@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 140 196" fill="none">
+  <defs>
+    <linearGradient id="stock_3C" x1="10" y1="0" x2="130" y2="196" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FDFBF6"/><stop offset="55%" stop-color="#F7F2E8"/><stop offset="100%" stop-color="#ECE4D5"/>
+    </linearGradient>
+    <linearGradient id="ink_3C" x1="0" y1="0" x2="0" y2="196" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#239B56"/><stop offset="100%" stop-color="#126334"/>
+    </linearGradient>
+    <radialGradient id="well_3C" cx="50%" cy="45%" r="60%">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.55"/><stop offset="100%" stop-color="#EDF7F1" stop-opacity="0.85"/>
+    </radialGradient>
+  </defs>
+  <rect x="1.5" y="1.5" width="137" height="193" rx="13" fill="url(#stock_3C)" stroke="#CFC4B2" stroke-width="2"/>
+  <rect x="3" y="3" width="134" height="190" rx="11.5" fill="none" stroke="#FFFFFF" stroke-opacity="0.8" stroke-width="1.2"/>
+  <rect x="8.5" y="8.5" width="123" height="179" rx="8.5" fill="none" stroke="#D7CEBE" stroke-opacity="0.7" stroke-width="1"/>
+  <rect x="13" y="72" width="114" height="110" rx="7" fill="url(#well_3C)" stroke="#197E43" stroke-opacity="0.1" stroke-width="1"/>
+  <path d="M35.55 34.72 Q38.80 35.56 40.48 37.63 Q42.17 39.70 42.17 42.91 Q42.17 47.68 38.52 50.16 Q34.86 52.64 27.87 52.64 Q25.39 52.64 22.91 52.24 Q20.43 51.84 18.00 51.05 L18.00 44.67 Q20.32 45.83 22.61 46.42 Q24.90 47.01 27.11 47.01 Q30.40 47.01 32.15 45.88 Q33.90 44.73 33.90 42.60 Q33.90 40.41 32.11 39.28 Q30.31 38.16 26.81 38.16 L23.50 38.16 L23.50 32.83 L26.98 32.83 Q30.10 32.83 31.62 31.85 Q33.15 30.87 33.15 28.87 Q33.15 27.03 31.66 26.02 Q30.18 25.01 27.47 25.01 Q25.48 25.01 23.44 25.46 Q21.40 25.91 19.38 26.79 L19.38 20.73 Q21.82 20.05 24.23 19.70 Q26.64 19.36 28.96 19.36 Q35.21 19.36 38.31 21.41 Q41.42 23.46 41.42 27.59 Q41.42 30.40 39.93 32.19 Q38.45 33.99 35.55 34.72 Z" fill="url(#ink_3C)"/>
+  <g transform="translate(88, 17) scale(0.35)"><path d="M50 11 C39 11 31 19 31 30 C31 36 34 42 38 45 C35 44 32 43 29 43 C19 43 11 51 11 61 C11 71 19 79 30 79 C38 79 44 74 47 68 C46 79 42 88 34 92 L66 92 C58 88 54 79 53 68 C56 74 62 79 70 79 C81 79 89 71 89 61 C89 51 81 43 71 43 C68 43 65 44 62 45 C66 42 69 36 69 30 C69 19 61 11 50 11 Z" fill="url(#ink_3C)"/></g>
+  <g transform="translate(29, 86) scale(0.82)"><path d="M50 11 C39 11 31 19 31 30 C31 36 34 42 38 45 C35 44 32 43 29 43 C19 43 11 51 11 61 C11 71 19 79 30 79 C38 79 44 74 47 68 C46 79 42 88 34 92 L66 92 C58 88 54 79 53 68 C56 74 62 79 70 79 C81 79 89 71 89 61 C89 51 81 43 71 43 C68 43 65 44 62 45 C66 42 69 36 69 30 C69 19 61 11 50 11 Z" fill="url(#ink_3C)"/></g>
+</svg>

@@ -1,0 +1,56 @@
+import emojis from '../config/emojis.json';
+
+export interface PreloadResult {
+  loaded: number;
+  total: number;
+  resolvedPaths: Record<string, string>;
+}
+
+const CORE_RASTER_ASSETS: Array<{ key: string; webp: string; fallback: string }> = [
+  { key: 'table',    webp: '/assets/raster/table-topdown.webp', fallback: '/assets/raster/table-topdown.png' },
+  { key: 'stool',    webp: '/assets/raster/stool-topdown.webp', fallback: '/assets/raster/stool-topdown.png' },
+  { key: 'floor',    webp: '/assets/raster/floor-wood.webp',    fallback: '/assets/raster/floor-wood.jpg' },
+  { key: 'cardBack', webp: '/assets/raster/card-back.webp',     fallback: '/assets/raster/card-back.png' },
+  { key: 'emblem',   webp: '/assets/raster/club-emblem.webp',   fallback: '/assets/raster/club-emblem.png' },
+];
+
+function loadWithFallback(primary: string, fallback: string): Promise<string> {
+  return new Promise((resolve) => {
+    const img = new Image();
+    img.onload = () => resolve(primary);
+    img.onerror = () => {
+      const fb = new Image();
+      fb.onload = () => resolve(fallback);
+      fb.onerror = () => resolve(fallback);
+      fb.src = fallback;
+    };
+    img.src = primary;
+  });
+}
+
+/**
+ * Call while user is in the Lobby so the poker table opens with zero flicker or pop-in.
+ */
+export async function preloadClubAssets(
+  onProgress?: (loaded: number, total: number) => void
+): Promise<PreloadResult> {
+  const queue = [
+    ...CORE_RASTER_ASSETS,
+    ...emojis.map((e) => ({ key: `emoji:${e.id}`, webp: e.src, fallback: e.fallback })),
+  ];
+
+  let loaded = 0;
+  const total = queue.length;
+  const resolvedPaths: Record<string, string> = {};
+
+  await Promise.all(
+    queue.map(async (item) => {
+      const winner = await loadWithFallback(item.webp, item.fallback);
+      resolvedPaths[item.key] = winner;
+      loaded += 1;
+      onProgress?.(loaded, total);
+    })
+  );
+
+  return { loaded, total, resolvedPaths };
+}

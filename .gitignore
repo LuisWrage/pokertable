@@ -1,0 +1,11 @@
+node_modules/
+dist/
+.partykit/
+.wrangler/
+*.zip
+*.log
+.env
+.env.*
+.DS_Store
+Thumbs.db
+coverage/

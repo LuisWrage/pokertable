@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 140 196" fill="none">
+  <defs>
+    <linearGradient id="stock_KD" x1="10" y1="0" x2="130" y2="196" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FDFBF6"/><stop offset="55%" stop-color="#F7F2E8"/><stop offset="100%" stop-color="#ECE4D5"/>
+    </linearGradient>
+    <linearGradient id="ink_KD" x1="0" y1="0" x2="0" y2="196" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#247CE5"/><stop offset="100%" stop-color="#124F9E"/>
+    </linearGradient>
+    <radialGradient id="well_KD" cx="50%" cy="45%" r="60%">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.55"/><stop offset="100%" stop-color="#EEF4FC" stop-opacity="0.85"/>
+    </radialGradient>
+  </defs>
+  <rect x="1.5" y="1.5" width="137" height="193" rx="13" fill="url(#stock_KD)" stroke="#CFC4B2" stroke-width="2"/>
+  <rect x="3" y="3" width="134" height="190" rx="11.5" fill="none" stroke="#FFFFFF" stroke-opacity="0.8" stroke-width="1.2"/>
+  <rect x="8.5" y="8.5" width="123" height="179" rx="8.5" fill="none" stroke="#C8A96A" stroke-opacity="0.55" stroke-width="1.2"/>
+  <rect x="11.5" y="11.5" width="117" height="173" rx="6.5" fill="none" stroke="#1964C4" stroke-opacity="0.16" stroke-width="0.9"/>
+  <rect x="13" y="72" width="114" height="110" rx="7" fill="url(#well_KD)" stroke="#1964C4" stroke-opacity="0.1" stroke-width="1"/>
+  <path d="M18.00 19.96 L26.27 19.96 L26.27 31.67 L38.19 19.96 L47.80 19.96 L32.35 35.15 L49.38 52.04 L39.03 52.04 L26.27 39.40 L26.27 52.04 L18.00 52.04 L18.00 19.96 Z" fill="url(#ink_KD)"/>
+  <g transform="translate(88, 17) scale(0.35)"><path d="M50 7 C57 24 72 41 85 50 C72 59 57 76 50 93 C43 76 28 59 15 50 C28 41 43 24 50 7 Z" fill="url(#ink_KD)"/></g>
+  <g transform="translate(29, 86) scale(0.82)"><path d="M50 7 C57 24 72 41 85 50 C72 59 57 76 50 93 C43 76 28 59 15 50 C28 41 43 24 50 7 Z" fill="url(#ink_KD)"/></g>
+</svg>

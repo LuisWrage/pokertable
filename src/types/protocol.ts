@@ -1,0 +1,107 @@
+import type { GameMode, HandActionRecord, StakeTierId } from './economy';
+
+export type Suit = 'S' | 'H' | 'D' | 'C';
+export type Rank = 'A' | 'K' | 'Q' | 'J' | 'T' | '9' | '8' | '7' | '6' | '5' | '4' | '3' | '2';
+export type CardCode = `${Rank}${Suit}`;
+
+export type Street = 'waiting' | 'preflop' | 'flop' | 'turn' | 'river' | 'showdown';
+export type PlayerActionType = 'fold' | 'check' | 'call' | 'bet' | 'raise' | 'allin';
+
+export interface RoomConfig {
+  roomCode: string;
+  /** Build 1 always runs 'casual'. Phase 2 unlocks 'competitive' with Club-Coins. */
+  mode: GameMode;
+  /** Optional competitive salon tier (used in Phase 2 when mode === 'competitive'). */
+  tierId?: StakeTierId;
+  maxSeats: number;         // 2..9
+  smallBlind: number;
+  bigBlind: number;
+  startingStack: number;
+  turnTimerSec: number;     // e.g. 25
+  allowRabbitHunt: boolean;
+  passwordHash?: string;
+}
+
+export interface LedgerEntry {
+  playerId: string;
+  name: string;
+  totalBuyIn: number;
+  rebuyCount: number;
+  currentStack: number;
+  netProfit: number;
+}
+
+export interface HandLogEntry {
+  handId: string;
+  timestamp: number;
+  summary: string;
+  sawFlop: boolean;
+  rakeCollected: number;
+  winners: Array<{ playerId: string; name: string; amount: number; handName?: string }>;
+  board: CardCode[];
+  /** Structured action trace stored for last-hand replay & Phase 2 skill-bonus calculation */
+  actions: HandActionRecord[];
+}
+
+export interface PublicSeatState {
+  seatIndex: number;
+  playerId: string;
+  name: string;
+  stack: number;
+  currentBet: number;
+  totalCommitted: number;
+  status: 'active' | 'folded' | 'allin' | 'sitting_out' | 'away';
+  isHost: boolean;
+  isConnected: boolean;
+  hasCards: boolean;
+  /** ONLY populated for viewer's own seat, at showdown, or when explicitly shown */
+  holeCards: CardCode[] | null;
+  shownCardIndices?: number[]; // e.g. [0] for Show One, [0, 1] for Show Both
+  lastActionLabel?: string;
+}
+
+export interface PublicTableState {
+  roomCode: string;
+  config: RoomConfig;
+  isPaused: boolean;
+  handId: string;
+  actionSeq: number;
+  street: Street;
+  board: CardCode[];
+  potTotal: number;
+  sidePots: Array<{ amount: number; eligiblePlayerIds: string[] }>;
+  dealerSeatIndex: number;
+  sbSeatIndex: number;
+  bbSeatIndex: number;
+  activeSeatIndex: number | null;
+  turnDeadlineTs: number | null;
+  currentHighBet: number;
+  minRaiseTo: number;
+  seats: Array<PublicSeatState | null>;
+  ledger: LedgerEntry[];
+  lastHandLog: HandLogEntry | null;
+  pendingRebuys: Array<{ playerId: string; name: string; amount: number }>;
+}
+
+/** Client -> Server Messages (with idempotency tokens for actions) */
+export type ClientMessage =
+  | { type: 'seat:join'; seatIndex: number; name: string; playerId?: string; seatToken?: string; password?: string }
+  | { type: 'seat:leave' }
+  | { type: 'seat:sitOut'; sittingOut: boolean }
+  | { type: 'game:action'; handId: string; actionSeq: number; action: PlayerActionType; amount?: number }
+  | { type: 'game:showCards'; handId: string; mode: 'none' | 'one' | 'both'; cardIndex?: 0 | 1 }
+  | { type: 'game:requestRebuy'; amount: number }
+  | { type: 'emoji:send'; emojiId: string }
+  | { type: 'admin:pause'; paused: boolean }
+  | { type: 'admin:approveRebuy'; playerId: string; approved: boolean }
+  | { type: 'admin:updateBlinds'; smallBlind: number; bigBlind: number }
+  | { type: 'admin:forceSitOut'; playerId: string }
+  | { type: 'admin:kick'; playerId: string }
+  | { type: 'admin:startHand' };
+
+/** Server -> Client Messages */
+export type ServerMessage =
+  | { type: 'session:auth'; playerId: string; seatToken: string }
+  | { type: 'state:sync'; state: PublicTableState }
+  | { type: 'emoji:broadcast'; seatIndex: number; playerId: string; emojiId: string; ts: number }
+  | { type: 'error'; code: string; message: string };

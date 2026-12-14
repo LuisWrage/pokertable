@@ -1,0 +1,66 @@
+[
+  {
+    "id": "sweat",
+    "label": "Schwitzen",
+    "shortcut": "1",
+    "radialDeg": 0,
+    "src": "/assets/emojis/sweat.webp",
+    "fallback": "/assets/emojis/sweat.png"
+  },
+  {
+    "id": "thinking",
+    "label": "Nachdenken",
+    "shortcut": "2",
+    "radialDeg": 45,
+    "src": "/assets/emojis/thinking.webp",
+    "fallback": "/assets/emojis/thinking.png"
+  },
+  {
+    "id": "laugh",
+    "label": "Haha",
+    "shortcut": "3",
+    "radialDeg": 90,
+    "src": "/assets/emojis/laugh.webp",
+    "fallback": "/assets/emojis/laugh.png"
+  },
+  {
+    "id": "cool",
+    "label": "Pokerface",
+    "shortcut": "4",
+    "radialDeg": 135,
+    "src": "/assets/emojis/cool.webp",
+    "fallback": "/assets/emojis/cool.png"
+  },
+  {
+    "id": "fire",
+    "label": "On Fire",
+    "shortcut": "5",
+    "radialDeg": 180,
+    "src": "/assets/emojis/fire.webp",
+    "fallback": "/assets/emojis/fire.png"
+  },
+  {
+    "id": "clap",
+    "label": "Nice Hand",
+    "shortcut": "6",
+    "radialDeg": 225,
+    "src": "/assets/emojis/clap.webp",
+    "fallback": "/assets/emojis/clap.png"
+  },
+  {
+    "id": "salt",
+    "label": "Salty",
+    "shortcut": "7",
+    "radialDeg": 270,
+    "src": "/assets/emojis/salt.webp",
+    "fallback": "/assets/emojis/salt.png"
+  },
+  {
+    "id": "skull",
+    "label": "Bust / Rip",
+    "shortcut": "8",
+    "radialDeg": 315,
+    "src": "/assets/emojis/skull.webp",
+    "fallback": "/assets/emojis/skull.png"
+  }
+]

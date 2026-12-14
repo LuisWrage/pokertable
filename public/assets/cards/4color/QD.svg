@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 140 196" fill="none">
+  <defs>
+    <linearGradient id="stock_QD" x1="10" y1="0" x2="130" y2="196" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FDFBF6"/><stop offset="55%" stop-color="#F7F2E8"/><stop offset="100%" stop-color="#ECE4D5"/>
+    </linearGradient>
+    <linearGradient id="ink_QD" x1="0" y1="0" x2="0" y2="196" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#247CE5"/><stop offset="100%" stop-color="#124F9E"/>
+    </linearGradient>
+    <radialGradient id="well_QD" cx="50%" cy="45%" r="60%">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.55"/><stop offset="100%" stop-color="#EEF4FC" stop-opacity="0.85"/>
+    </radialGradient>
+  </defs>
+  <rect x="1.5" y="1.5" width="137" height="193" rx="13" fill="url(#stock_QD)" stroke="#CFC4B2" stroke-width="2"/>
+  <rect x="3" y="3" width="134" height="190" rx="11.5" fill="none" stroke="#FFFFFF" stroke-opacity="0.8" stroke-width="1.2"/>
+  <rect x="8.5" y="8.5" width="123" height="179" rx="8.5" fill="none" stroke="#C8A96A" stroke-opacity="0.55" stroke-width="1.2"/>
+  <rect x="11.5" y="11.5" width="117" height="173" rx="6.5" fill="none" stroke="#1964C4" stroke-opacity="0.16" stroke-width="0.9"/>
+  <rect x="13" y="72" width="114" height="110" rx="7" fill="url(#well_QD)" stroke="#1964C4" stroke-opacity="0.1" stroke-width="1"/>
+  <path d="M35.38 49.70 L34.73 49.70 Q26.81 49.70 22.40 45.32 Q18.00 40.93 18.00 33.11 Q18.00 25.31 22.39 20.89 Q26.79 16.46 34.50 16.46 Q42.30 16.46 46.65 20.85 Q51.00 25.23 51.00 33.11 Q51.00 38.52 48.69 42.44 Q46.38 46.35 42.04 48.32 L48.50 55.54 L40.62 55.54 L35.38 49.70 Z M34.50 22.46 Q30.72 22.46 28.64 25.25 Q26.55 28.04 26.55 33.11 Q26.55 38.27 28.59 41.01 Q30.63 43.75 34.50 43.75 Q38.30 43.75 40.38 40.96 Q42.47 38.16 42.47 33.11 Q42.47 28.04 40.38 25.25 Q38.30 22.46 34.50 22.46 Z" fill="url(#ink_QD)"/>
+  <g transform="translate(88, 17) scale(0.35)"><path d="M50 7 C57 24 72 41 85 50 C72 59 57 76 50 93 C43 76 28 59 15 50 C28 41 43 24 50 7 Z" fill="url(#ink_QD)"/></g>
+  <g transform="translate(29, 86) scale(0.82)"><path d="M50 7 C57 24 72 41 85 50 C72 59 57 76 50 93 C43 76 28 59 15 50 C28 41 43 24 50 7 Z" fill="url(#ink_QD)"/></g>
+</svg>

@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" fill="none">
+  <defs>
+    <radialGradient id="cg_100" cx="35%" cy="30%" r="72%"><stop offset="0%" stop-color="#2B2523"/><stop offset="100%" stop-color="#14100E"/></radialGradient>
+    <linearGradient id="brass_100" x1="15" y1="15" x2="85" y2="85" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#F0D79A"/><stop offset="50%" stop-color="#C29B52"/><stop offset="100%" stop-color="#8A692C"/>
+    </linearGradient>
+  </defs>
+  <circle cx="50" cy="50" r="46.5" fill="url(#cg_100)" stroke="#19120E" stroke-width="2.5"/>
+  <circle cx="50" cy="50" r="44.5" fill="none" stroke="#FFFFFF" stroke-opacity="0.24" stroke-width="1.4"/>
+  <rect x="44.5" y="4.5" width="11" height="12.5" rx="2" fill="#D6B570" stroke="#1A120E" stroke-opacity="0.45" stroke-width="1" transform="rotate(0 50 50)"/>
+  <rect x="44.5" y="4.5" width="11" height="12.5" rx="2" fill="#D6B570" stroke="#1A120E" stroke-opacity="0.45" stroke-width="1" transform="rotate(60 50 50)"/>
+  <rect x="44.5" y="4.5" width="11" height="12.5" rx="2" fill="#D6B570" stroke="#1A120E" stroke-opacity="0.45" stroke-width="1" transform="rotate(120 50 50)"/>
+  <rect x="44.5" y="4.5" width="11" height="12.5" rx="2" fill="#D6B570" stroke="#1A120E" stroke-opacity="0.45" stroke-width="1" transform="rotate(180 50 50)"/>
+  <rect x="44.5" y="4.5" width="11" height="12.5" rx="2" fill="#D6B570" stroke="#1A120E" stroke-opacity="0.45" stroke-width="1" transform="rotate(240 50 50)"/>
+  <rect x="44.5" y="4.5" width="11" height="12.5" rx="2" fill="#D6B570" stroke="#1A120E" stroke-opacity="0.45" stroke-width="1" transform="rotate(300 50 50)"/>
+  <circle cx="50" cy="50" r="32.5" fill="none" stroke="#000000" stroke-opacity="0.38" stroke-width="3"/>
+  <circle cx="50" cy="50" r="30.5" fill="#1E1713" stroke="url(#brass_100)" stroke-width="2.6"/>
+  <circle cx="50" cy="50" r="25.5" fill="none" stroke="url(#brass_100)" stroke-opacity="0.6" stroke-width="1" stroke-dasharray="3 3"/>
+  <path d="M31.78 54.45 L34.93 54.45 L34.93 45.49 L31.70 46.16 L31.70 43.73 L34.91 43.06 L38.31 43.06 L38.31 54.45 L41.47 54.45 L41.47 56.92 L31.78 56.92 L31.78 54.45 Z M51.51 49.97 Q51.51 47.38 51.03 46.32 Q50.54 45.25 49.39 45.25 Q48.24 45.25 47.75 46.32 Q47.25 47.38 47.25 49.97 Q47.25 52.60 47.75 53.68 Q48.24 54.75 49.39 54.75 Q50.53 54.75 51.02 53.68 Q51.51 52.60 51.51 49.97 Z M55.08 50.00 Q55.08 53.45 53.60 55.32 Q52.12 57.19 49.39 57.19 Q46.65 57.19 45.17 55.32 Q43.68 53.45 43.68 50.00 Q43.68 46.55 45.17 44.68 Q46.65 42.81 49.39 42.81 Q52.12 42.81 53.60 44.68 Q55.08 46.55 55.08 50.00 Z M64.73 49.97 Q64.73 47.38 64.25 46.32 Q63.76 45.25 62.61 45.25 Q61.46 45.25 60.97 46.32 Q60.47 47.38 60.47 49.97 Q60.47 52.60 60.97 53.68 Q61.46 54.75 62.61 54.75 Q63.75 54.75 64.24 53.68 Q64.73 52.60 64.73 49.97 Z M68.30 50.00 Q68.30 53.45 66.82 55.32 Q65.34 57.19 62.61 57.19 Q59.87 57.19 58.39 55.32 Q56.90 53.45 56.90 50.00 Q56.90 46.55 58.39 44.68 Q59.87 42.81 62.61 42.81 Q65.34 42.81 66.82 44.68 Q68.30 46.55 68.30 50.00 Z" fill="#F5E9CE"/>
+</svg>

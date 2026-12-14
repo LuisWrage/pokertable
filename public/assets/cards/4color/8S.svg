@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 140 196" fill="none">
+  <defs>
+    <linearGradient id="stock_8S" x1="10" y1="0" x2="130" y2="196" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FDFBF6"/><stop offset="55%" stop-color="#F7F2E8"/><stop offset="100%" stop-color="#ECE4D5"/>
+    </linearGradient>
+    <linearGradient id="ink_8S" x1="0" y1="0" x2="0" y2="196" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#2B323C"/><stop offset="100%" stop-color="#12161B"/>
+    </linearGradient>
+    <radialGradient id="well_8S" cx="50%" cy="45%" r="60%">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.55"/><stop offset="100%" stop-color="#ECEFF2" stop-opacity="0.85"/>
+    </radialGradient>
+  </defs>
+  <rect x="1.5" y="1.5" width="137" height="193" rx="13" fill="url(#stock_8S)" stroke="#CFC4B2" stroke-width="2"/>
+  <rect x="3" y="3" width="134" height="190" rx="11.5" fill="none" stroke="#FFFFFF" stroke-opacity="0.8" stroke-width="1.2"/>
+  <rect x="8.5" y="8.5" width="123" height="179" rx="8.5" fill="none" stroke="#D7CEBE" stroke-opacity="0.7" stroke-width="1"/>
+  <rect x="13" y="72" width="114" height="110" rx="7" fill="url(#well_8S)" stroke="#1A1F26" stroke-opacity="0.1" stroke-width="1"/>
+  <path d="M30.63 37.66 Q28.31 37.66 27.06 38.93 Q25.82 40.20 25.82 42.56 Q25.82 44.93 27.06 46.19 Q28.31 47.44 30.63 47.44 Q32.93 47.44 34.16 46.19 Q35.38 44.93 35.38 42.56 Q35.38 40.18 34.16 38.92 Q32.93 37.66 30.63 37.66 Z M24.59 34.94 Q21.67 34.05 20.19 32.23 Q18.71 30.40 18.71 27.67 Q18.71 23.61 21.73 21.49 Q24.77 19.36 30.63 19.36 Q36.45 19.36 39.48 21.48 Q42.51 23.59 42.51 27.67 Q42.51 30.40 41.02 32.23 Q39.53 34.05 36.60 34.94 Q39.87 35.84 41.53 37.87 Q43.20 39.89 43.20 42.99 Q43.20 47.76 40.03 50.20 Q36.86 52.64 30.63 52.64 Q24.38 52.64 21.19 50.20 Q18.00 47.76 18.00 42.99 Q18.00 39.89 19.66 37.87 Q21.33 35.84 24.59 34.94 Z M26.52 28.51 Q26.52 30.42 27.59 31.45 Q28.66 32.48 30.63 32.48 Q32.56 32.48 33.61 31.45 Q34.67 30.42 34.67 28.51 Q34.67 26.60 33.61 25.58 Q32.56 24.56 30.63 24.56 Q28.66 24.56 27.59 25.59 Q26.52 26.62 26.52 28.51 Z" fill="url(#ink_8S)"/>
+  <g transform="translate(88, 17) scale(0.35)"><path d="M50 7 C35 28 13 44 13 62 C13 74 22 82 34 82 C40 82 45 79 48 74 C47 83 43 89 35 93 L65 93 C57 89 53 83 52 74 C55 79 60 82 66 82 C78 82 87 74 87 62 C87 44 65 28 50 7 Z" fill="url(#ink_8S)"/></g>
+  <g transform="translate(29, 86) scale(0.82)"><path d="M50 7 C35 28 13 44 13 62 C13 74 22 82 34 82 C40 82 45 79 48 74 C47 83 43 89 35 93 L65 93 C57 89 53 83 52 74 C55 79 60 82 66 82 C78 82 87 74 87 62 C87 44 65 28 50 7 Z" fill="url(#ink_8S)"/></g>
+</svg>

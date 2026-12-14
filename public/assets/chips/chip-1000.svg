@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" fill="none">
+  <defs>
+    <radialGradient id="cg_1000" cx="35%" cy="30%" r="72%"><stop offset="0%" stop-color="#C99330"/><stop offset="100%" stop-color="#8A5E14"/></radialGradient>
+    <linearGradient id="brass_1000" x1="15" y1="15" x2="85" y2="85" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#F0D79A"/><stop offset="50%" stop-color="#C29B52"/><stop offset="100%" stop-color="#8A692C"/>
+    </linearGradient>
+  </defs>
+  <circle cx="50" cy="50" r="46.5" fill="url(#cg_1000)" stroke="#19120E" stroke-width="2.5"/>
+  <circle cx="50" cy="50" r="44.5" fill="none" stroke="#FFFFFF" stroke-opacity="0.24" stroke-width="1.4"/>
+  <rect x="44.5" y="4.5" width="11" height="12.5" rx="2" fill="#241D19" stroke="#1A120E" stroke-opacity="0.45" stroke-width="1" transform="rotate(0 50 50)"/>
+  <rect x="44.5" y="4.5" width="11" height="12.5" rx="2" fill="#241D19" stroke="#1A120E" stroke-opacity="0.45" stroke-width="1" transform="rotate(60 50 50)"/>
+  <rect x="44.5" y="4.5" width="11" height="12.5" rx="2" fill="#241D19" stroke="#1A120E" stroke-opacity="0.45" stroke-width="1" transform="rotate(120 50 50)"/>
+  <rect x="44.5" y="4.5" width="11" height="12.5" rx="2" fill="#241D19" stroke="#1A120E" stroke-opacity="0.45" stroke-width="1" transform="rotate(180 50 50)"/>
+  <rect x="44.5" y="4.5" width="11" height="12.5" rx="2" fill="#241D19" stroke="#1A120E" stroke-opacity="0.45" stroke-width="1" transform="rotate(240 50 50)"/>
+  <rect x="44.5" y="4.5" width="11" height="12.5" rx="2" fill="#241D19" stroke="#1A120E" stroke-opacity="0.45" stroke-width="1" transform="rotate(300 50 50)"/>
+  <circle cx="50" cy="50" r="32.5" fill="none" stroke="#000000" stroke-opacity="0.38" stroke-width="3"/>
+  <circle cx="50" cy="50" r="30.5" fill="#F8F3E8" stroke="url(#brass_1000)" stroke-width="2.6"/>
+  <circle cx="50" cy="50" r="25.5" fill="none" stroke="url(#brass_1000)" stroke-opacity="0.6" stroke-width="1" stroke-dasharray="3 3"/>
+  <path d="M34.83 55.16 L38.48 55.16 L38.48 44.80 L34.73 45.57 L34.73 42.75 L38.46 41.98 L42.39 41.98 L42.39 55.16 L46.04 55.16 L46.04 58.02 L34.83 58.02 L34.83 55.16 Z M49.58 41.98 L53.71 41.98 L53.71 47.83 L59.67 41.98 L64.48 41.98 L56.75 49.58 L65.27 58.02 L60.09 58.02 L53.71 51.70 L53.71 58.02 L49.58 58.02 L49.58 41.98 Z" fill="#1E1713"/>
+</svg>
