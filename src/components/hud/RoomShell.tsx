@@ -87,7 +87,7 @@ export default function RoomShell({ roomCode, navigate }: Props) {
     return () => window.removeEventListener('keydown', onKey);
   }, [me, sendEmoji]);
 
-  // ---- sound triggers from state diffs ----
+  // ---- deal / flip sounds from state diffs ----
   const prev = useRef<PublicTableState | null>(null);
   useEffect(() => {
     if (!state) return;
@@ -100,23 +100,9 @@ export default function RoomShell({ roomCode, navigate }: Props) {
     }
     if (state.board.length > p.board.length) {
       soundEngine.play('cardFlip');
-      return;
     }
-    if (state.lastHandLog && state.lastHandLog.handId !== p.lastHandLog?.handId && state.lastHandLog.winners.length > 0) {
-      soundEngine.play('potWin');
-      return;
-    }
-    for (const s of state.seats) {
-      if (!s) continue;
-      const before = p.seats[s.seatIndex];
-      if (s.lastActionLabel && s.lastActionLabel !== before?.lastActionLabel) {
-        const l = s.lastActionLabel.toLowerCase();
-        if (l.includes('fold')) soundEngine.play('foldSlide');
-        else if (l.includes('check')) soundEngine.play('checkKnock');
-        else soundEngine.play('chipBet');
-        return;
-      }
-    }
+    // Seat actions (check/call/bet/raise/all-in/fold) and the pot win play their sound once per
+    // event from useSeatActionEvents (TableStage), timed to the matching table motion.
   }, [state]);
 
   const lastEmojiKey = useRef('');

@@ -15,6 +15,8 @@ export interface ChipStackProps {
   /** Seeds the deterministic jitter (player stack / street bet). */
   seatIndex?: number;
   className?: string;
+  /** Render exactly these columns instead of breaking `amount` down (e.g. one all-in column in flight). */
+  columns?: ChipColumn[];
 }
 
 function columnsFor(amount: number, variant: ChipVariant, seatIndex: number): ChipColumn[] {
@@ -44,8 +46,8 @@ function onSpriteError(e: SyntheticEvent<HTMLImageElement>, fallback: string) {
  * anchor: per column a soft multiply ground shadow, then each chip lifted by one vertical
  * step with a solid clay edge underneath (see .kyoto-chip-* in table.css).
  */
-export default function ChipStack({ amount, variant, seatIndex = 0, className }: ChipStackProps) {
-  const columns = columnsFor(amount, variant, seatIndex);
+export default function ChipStack({ amount, variant, seatIndex = 0, className, columns: given }: ChipStackProps) {
+  const columns = given ?? columnsFor(amount, variant, seatIndex);
   if (columns.length === 0) return null;
   return (
     <div className={`kyoto-chip-cluster ${VARIANT_CLASS[variant]} ${className ?? ''}`} data-chips={variant} aria-hidden>

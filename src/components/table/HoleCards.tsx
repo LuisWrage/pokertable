@@ -21,12 +21,29 @@ interface Props {
 
 const SPRING = { type: 'spring', stiffness: 300, damping: 28 } as const;
 
-/** Fanned hole-card pair centred on its anchor. Opponents slide toward the board when they fold. */
+/** Muck: ~36px (at a 1440px stage) toward the table centre, +12deg, fade out, 320ms glide. */
+const MUCK_CQW = 2.5;
+const MUCK = {
+  duration: 0.32,
+  ease: [0.22, 1, 0.36, 1],
+  // Opacity on an even curve so the slide stays readable before the cards are gone.
+  opacity: { duration: 0.32, ease: [0.33, 0, 0.67, 1] },
+} as const;
+
+/** Fanned hole-card pair centred on its anchor. Opponents muck toward the table centre when they fold. */
 export default function HoleCards({ seat, isHero, handId, mask, visible, folded, dealFrom, order, lookOf }: Props) {
   const reduce = useReducedMotion();
   const tilt = isHero ? 5 : 6;
   const len = Math.hypot(dealFrom.x, dealFrom.y) || 1;
-  const exit = { opacity: 0, x: `${(dealFrom.x / len) * 1}cqw`, y: `${(dealFrom.y / len) * 1}cqw` };
+  const exit = reduce
+    ? { opacity: 0, transition: { duration: 0.12 } }
+    : {
+        opacity: 0,
+        x: `${(dealFrom.x / len) * MUCK_CQW}cqw`,
+        y: `${(dealFrom.y / len) * MUCK_CQW}cqw`,
+        rotate: 12,
+        transition: MUCK,
+      };
   return (
     <AnimatePresence>
       {visible && (
@@ -34,7 +51,7 @@ export default function HoleCards({ seat, isHero, handId, mask, visible, folded,
           key={`${handId}-${seat.playerId}`}
           className={`pt-cards ${isHero ? 'pt-cards--hero' : 'pt-cards--opp'} ${folded ? 'is-folded' : ''}`}
           data-qa="hole-cards"
-          exit={{ ...exit, transition: { duration: 0.25 } }}
+          exit={exit}
         >
           {[0, 1].map((i) => {
             const code: CardCode | null = seat.holeCards?.[i] ?? null;

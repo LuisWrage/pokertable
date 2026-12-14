@@ -37,6 +37,9 @@
 /* ---------- 16:9 stage ---------- */
 .kyoto-stage {
   --s: calc(min(100vw, 100dvh * 16 / 9) / 1440);
+  /* Weighted tabletop curves (andon spec): glide / light and hanko stamp. No overshoot anywhere. */
+  --ease-glide: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-hanko: cubic-bezier(0.16, 1, 0.3, 1);
   position: relative;
   z-index: 2;
   container-type: inline-size;
@@ -46,6 +49,7 @@
 
 /* Zero-size anchor: children centre themselves on the layout point. */
 .kyoto-stage .pt-at { position: absolute; width: 0; height: 0; pointer-events: none; }
+.kyoto-stage .kyoto-z-floor-light { z-index: 2; }
 .kyoto-stage .kyoto-z-pot { z-index: 14; }
 .kyoto-stage .kyoto-z-stack { z-index: 15; }
 .kyoto-stage .kyoto-z-bet { z-index: 15; }
@@ -107,11 +111,13 @@
   width: 100%;
   aspect-ratio: 140 / 196;
   perspective: 600px;
-  transition: transform 300ms ease-out, opacity 300ms ease-out;
+  transition: transform 300ms var(--ease-glide), opacity 300ms var(--ease-glide);
 }
-.kyoto-stage .kyoto-pcard.is-lit { transform: translateY(-0.6cqw); }
-.kyoto-stage .kyoto-pcard.is-lit .kyoto-card { box-shadow: 0 0 0 1px var(--hairline-strong), 0 8px 16px rgba(4, 8, 14, 0.62); }
-.kyoto-stage .kyoto-pcard.is-dim { opacity: 0.5; }
+/* Showdown: the winning five lift 6px with a 1.5px washi frame, the rest dim to 0.65. */
+.kyoto-stage .kyoto-pcard.is-winning-card { transform: translateY(calc(-6 * var(--s))); }
+/* 1px sumi gap, then the crisp 1.5px washi frame (spread only, no blur). */
+.kyoto-stage .kyoto-pcard.is-winning-card .kyoto-card { box-shadow: 0 0 0 1px rgba(12, 19, 29, 0.92), 0 0 0 2.5px var(--washi-ivory), 0 8px 16px rgba(4, 8, 14, 0.62); }
+.kyoto-stage .kyoto-pcard.is-dimmed-by-showdown { opacity: 0.65; }
 .kyoto-stage .kyoto-pcard-flip { width: 100%; height: 100%; transform-style: preserve-3d; }
 .kyoto-stage .kyoto-card {
   display: block;
@@ -154,6 +160,7 @@
 /* ---------- Center pot readout (architectural plate, no pill) ---------- */
 .kyoto-stage .kyoto-pot-plate {
   position: absolute;
+  isolation: isolate;
   left: 0;
   top: 0;
   transform: translateY(-50%);
@@ -165,6 +172,23 @@
   background: rgba(18, 22, 30, 0.86);
   border: 1px solid var(--hairline);
   border-radius: var(--radius-xs);
+}
+/* Street sweep landed: the plate lights up once, softly (opacity-only light layer). */
+.kyoto-stage .kyoto-pot-glint {
+  position: absolute;
+  inset: -1px;
+  z-index: -1;
+  border: 1px solid var(--hairline-strong);
+  border-radius: inherit;
+  background: radial-gradient(ellipse at 50% 50%, rgba(237, 230, 216, 0.16) 0%, rgba(237, 230, 216, 0.05) 70%, rgba(237, 230, 216, 0) 100%);
+  opacity: 0;
+  animation: kyoto-pot-glint 760ms var(--ease-glide) both;
+  pointer-events: none;
+}
+@keyframes kyoto-pot-glint {
+  0% { opacity: 0; }
+  30% { opacity: 1; }
+  100% { opacity: 0; }
 }
 .kyoto-stage .kyoto-pot-label {
   font-size: clamp(7px, calc(10 * var(--s)), 12px);
@@ -284,10 +308,25 @@
   translate: -50% -50%;
   width: 7.4cqw;
   aspect-ratio: 1 / 1;
-  transition: opacity 200ms ease, filter 200ms ease;
+  transition: transform 280ms var(--ease-glide), opacity 320ms var(--ease-glide);
 }
+.kyoto-stage .kyoto-seat-body { position: absolute; inset: 0; }
 .kyoto-stage .kyoto-seat.is-hero { pointer-events: auto; cursor: pointer; }
-.kyoto-stage .kyoto-seat.is-folded { opacity: 0.48; filter: saturate(0.75); }
+/* Active stool: calm tactile micro-lift with a slightly deeper contact shadow. */
+.kyoto-stage .kyoto-seat.is-active { transform: scale(1.035); }
+.kyoto-stage .kyoto-seat-contact {
+  position: absolute;
+  inset: 6% 3% -7% 3%;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, rgba(3, 5, 8, 0.62) 0%, rgba(3, 5, 8, 0.34) 62%, rgba(3, 5, 8, 0) 100%);
+  opacity: 0;
+  transform: translateY(3%);
+  transition: opacity 280ms var(--ease-glide);
+  pointer-events: none;
+}
+.kyoto-stage .kyoto-seat.is-active .kyoto-seat-contact { opacity: 1; }
+/* Fold: the stool steps back into the shade. */
+.kyoto-stage .kyoto-seat.is-folded { opacity: 0.44; filter: saturate(0.65); transform: scale(0.96); }
 .kyoto-stage .kyoto-seat.is-away { opacity: 0.4; filter: grayscale(0.8); }
 .kyoto-stage .kyoto-stool-img {
   position: absolute;
@@ -313,7 +352,219 @@
   overflow: visible;
   pointer-events: none;
 }
-.kyoto-stage .kyoto-turn-arc { transition: stroke-dashoffset 250ms linear, stroke 300ms ease; }
+.kyoto-stage .kyoto-turn-arc { transition: stroke-dashoffset 250ms linear, stroke 900ms var(--ease-glide); }
+/* Crisp 3.5px washi light head riding the running end of the arc. */
+.kyoto-stage .kyoto-turn-head {
+  transform-box: view-box;
+  transform-origin: 50% 50%;
+  transition: transform 250ms linear;
+}
+/* Last 6 seconds: arc already crossfaded to vermilion; a very slow, calm breath (no flicker). */
+.kyoto-stage .kyoto-turn-svg.is-urgent .kyoto-turn-arc { animation: kyoto-breath 1.6s ease-in-out infinite; }
+@keyframes kyoto-breath {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.78; }
+}
+
+/* ---------- Andon floor light (under the stool, on the basalt) ---------- */
+.kyoto-stage .kyoto-floor-light {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 26cqw;
+  aspect-ratio: 1 / 1;
+  translate: -50% -50%;
+  pointer-events: none;
+}
+.kyoto-stage .kyoto-floor-light span {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  opacity: 0;
+}
+.kyoto-stage .kyoto-andon { transition: opacity 280ms var(--ease-glide); }
+.kyoto-stage .kyoto-floor-light.is-active .kyoto-andon { opacity: 1; }
+.kyoto-stage .kyoto-floor-light.is-urgent .kyoto-andon { animation: kyoto-breath 1.6s ease-in-out infinite; }
+.kyoto-stage .kyoto-floor-light .kyoto-andon-hinoki {
+  background: radial-gradient(circle, rgba(237, 230, 216, 0.18) 0%, rgba(210, 194, 172, 0.06) 45%, transparent 72%);
+  opacity: 1;
+  transition: opacity 900ms var(--ease-glide);
+}
+.kyoto-stage .kyoto-floor-light .kyoto-andon-vermilion {
+  background: radial-gradient(circle, rgba(184, 59, 42, 0.2) 0%, rgba(184, 59, 42, 0.07) 45%, transparent 72%);
+  transition: opacity 900ms var(--ease-glide);
+}
+.kyoto-stage .kyoto-floor-light.is-urgent .kyoto-andon-hinoki { opacity: 0; }
+.kyoto-stage .kyoto-floor-light.is-urgent .kyoto-andon-vermilion { opacity: 1; }
+/* Warm terracotta under-light: one 580ms sweep per bet/raise, standing while all-in. */
+.kyoto-stage .kyoto-floor-light .kyoto-floor-terracotta,
+.kyoto-stage .kyoto-floor-light .kyoto-floor-sweep {
+  background: radial-gradient(circle, rgba(184, 74, 48, 0.24) 0%, rgba(160, 70, 48, 0.09) 45%, transparent 72%);
+}
+.kyoto-stage .kyoto-floor-light .kyoto-floor-terracotta { transition: opacity 280ms var(--ease-glide); }
+.kyoto-stage .kyoto-floor-light.is-allin .kyoto-floor-terracotta { opacity: 1; }
+.kyoto-stage .kyoto-floor-light .kyoto-floor-sweep { animation: kyoto-floor-sweep 580ms var(--ease-glide) both; }
+@keyframes kyoto-floor-sweep {
+  0% { opacity: 0; }
+  28% { opacity: 1; }
+  100% { opacity: 0; }
+}
+/* Winner: a warm andon-lantern bloom, 2.2s. */
+.kyoto-stage .kyoto-floor-light .kyoto-floor-lantern {
+  inset: -8%;
+  background: radial-gradient(circle, rgba(237, 230, 216, 0.28) 0%, rgba(210, 194, 172, 0.1) 45%, transparent 72%);
+  animation: kyoto-lantern 2.2s var(--ease-glide) both;
+}
+@keyframes kyoto-lantern {
+  0% { opacity: 0; }
+  24% { opacity: 1; }
+  100% { opacity: 0; }
+}
+
+/* ---------- One-shot rim signatures on the stool ---------- */
+/* CHECK: a single 1px hinoki shock ring expanding calmly from the stool rim. */
+.kyoto-stage .kyoto-check-ripple {
+  position: absolute;
+  inset: 0.5%;
+  border: 1px solid var(--wood-hinoki);
+  border-radius: 50%;
+  opacity: 0;
+  animation: kyoto-check-ripple 520ms var(--ease-glide) both;
+  pointer-events: none;
+}
+@keyframes kyoto-check-ripple {
+  from { transform: scale(1); opacity: 0.55; }
+  to { transform: scale(1.38); opacity: 0; }
+}
+/* CALL: one calm indigo/washi rim pulse (hard hairline + flat aizome band, no blur). */
+.kyoto-stage .kyoto-call-rim {
+  position: absolute;
+  inset: -0.8%;
+  border: 1px solid rgba(237, 230, 216, 0.78);
+  border-radius: 50%;
+  box-shadow: 0 0 0 max(1.5px, calc(2.4 * var(--s))) rgba(29, 43, 62, 0.92);
+  opacity: 0;
+  animation: kyoto-call-rim 420ms var(--ease-glide) both;
+  pointer-events: none;
+}
+@keyframes kyoto-call-rim {
+  0% { opacity: 0; transform: scale(0.99); }
+  35% { opacity: 1; transform: scale(1); }
+  100% { opacity: 0; transform: scale(1.025); }
+}
+/* BET / RAISE: one vermilion light sweep around the hinoki rim, 580ms. */
+.kyoto-stage .kyoto-raise-sweep {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  transform: rotate(-90deg);
+  overflow: visible;
+  opacity: 0;
+  animation: kyoto-raise-sweep-fade 580ms var(--ease-glide) both;
+  pointer-events: none;
+}
+.kyoto-stage .kyoto-raise-sweep circle {
+  stroke: var(--accent-vermilion);
+  stroke-dasharray: 318.24;
+  stroke-dashoffset: 318.24;
+  animation: kyoto-raise-sweep-draw 580ms var(--ease-glide) both;
+}
+@keyframes kyoto-raise-sweep-draw {
+  0% { stroke-dashoffset: 318.24; }
+  55%, 100% { stroke-dashoffset: 0; }
+}
+@keyframes kyoto-raise-sweep-fade {
+  0% { opacity: 0; }
+  8%, 58% { opacity: 1; }
+  100% { opacity: 0; }
+}
+/* ALL-IN: a calm, standing vermilion frame on the stool rim. */
+.kyoto-stage .kyoto-allin-frame {
+  position: absolute;
+  inset: -1.2%;
+  border: max(1.5px, calc(2.2 * var(--s))) solid var(--accent-vermilion);
+  border-radius: 50%;
+  animation: kyoto-fade-in 280ms var(--ease-glide) both;
+  pointer-events: none;
+}
+@keyframes kyoto-fade-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+/* ---------- Action plaques (stool rim) ---------- */
+.kyoto-stage .kyoto-plaque {
+  position: absolute;
+  left: 50%;
+  top: 100%;
+  translate: -50% -62%;
+  z-index: 3;
+  display: inline-flex;
+  align-items: baseline;
+  gap: calc(5 * var(--s));
+  padding: max(1px, calc(2 * var(--s))) calc(7 * var(--s));
+  font-family: var(--font-ui);
+  font-size: clamp(7px, calc(10 * var(--s)), 12px);
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  line-height: 1.3;
+  text-transform: uppercase;
+  white-space: nowrap;
+  color: var(--washi-ivory);
+  border-radius: var(--radius-xs);
+  box-shadow: var(--shadow-contact-sm);
+  pointer-events: none;
+}
+.kyoto-stage .kyoto-plaque-amt {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  font-weight: 500;
+  letter-spacing: 0.02em;
+  text-transform: none;
+}
+.kyoto-stage .kyoto-plaque.is-check {
+  background: #17191E;
+  border: 1px solid var(--hairline-strong);
+  color: var(--wood-hinoki);
+}
+.kyoto-stage .kyoto-plaque.is-call {
+  background: #1D2B3E;
+  border: 1px solid rgba(237, 230, 216, 0.42);
+}
+.kyoto-stage .kyoto-plaque.is-bet,
+.kyoto-stage .kyoto-plaque.is-raise {
+  background: #B83B2A;
+  border: 1px solid var(--accent-vermilion-press);
+}
+/* Hanko seal: matte vermilion with a 1px inner washi line. */
+.kyoto-stage .kyoto-plaque.is-allin {
+  background: #B83B2A;
+  border: 1px solid var(--accent-vermilion-press);
+  outline: 1px solid rgba(237, 230, 216, 0.82);
+  outline-offset: calc(-1px - max(1.5px, calc(2.5 * var(--s))));
+  padding: max(2px, calc(4 * var(--s))) calc(9 * var(--s));
+}
+.kyoto-stage .kyoto-plaque.is-quiet { animation: kyoto-plaque-settle 220ms var(--ease-glide) both; }
+/* Hanko stamp: presses in from 1.12 to 1 in 130ms, no elastic rebound. */
+.kyoto-stage .kyoto-plaque.is-hanko { animation: kyoto-hanko 130ms var(--ease-hanko) both; }
+/* Closing action of a street: the label is already gone, so the plaque shows briefly. */
+.kyoto-stage .kyoto-plaque.is-transient { animation: kyoto-plaque-transient 1600ms var(--ease-glide) both; }
+@keyframes kyoto-plaque-settle {
+  from { opacity: 0; transform: translateY(calc(-3 * var(--s))); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes kyoto-hanko {
+  0% { opacity: 0; transform: scale(1.12); }
+  35% { opacity: 1; }
+  100% { opacity: 1; transform: scale(1); }
+}
+@keyframes kyoto-plaque-transient {
+  0% { opacity: 0; transform: scale(1.06); }
+  8% { opacity: 1; transform: scale(1); }
+  72% { opacity: 1; transform: scale(1); }
+  100% { opacity: 0; transform: scale(1); }
+}
 .kyoto-stage .kyoto-winner-mark {
   position: absolute;
   inset: -3%;
@@ -502,4 +753,28 @@
 @media (prefers-reduced-motion: reduce) {
   .kyoto-stage .kyoto-pcard, .kyoto-stage .pt-cards { transition-duration: 1ms; }
   .kyoto-stage .kyoto-winner-mark { animation: none; opacity: 0.8; }
+  /* Andon system: states stay readable, nothing moves or pulses. */
+  .kyoto-stage .kyoto-seat,
+  .kyoto-stage .kyoto-seat-contact,
+  .kyoto-stage .kyoto-turn-arc,
+  .kyoto-stage .kyoto-turn-head,
+  .kyoto-stage .kyoto-floor-light .kyoto-andon,
+  .kyoto-stage .kyoto-floor-light .kyoto-andon-hinoki,
+  .kyoto-stage .kyoto-floor-light .kyoto-andon-vermilion,
+  .kyoto-stage .kyoto-floor-light .kyoto-floor-terracotta { transition-duration: 1ms; }
+  .kyoto-stage .kyoto-seat.is-active,
+  .kyoto-stage .kyoto-seat.is-folded { transform: none; }
+  .kyoto-stage .kyoto-turn-svg.is-urgent .kyoto-turn-arc,
+  .kyoto-stage .kyoto-floor-light.is-urgent .kyoto-andon,
+  .kyoto-stage .kyoto-allin-frame,
+  .kyoto-stage .kyoto-plaque,
+  .kyoto-stage .kyoto-plaque.is-quiet,
+  .kyoto-stage .kyoto-plaque.is-hanko { animation: none; }
+  .kyoto-stage .kyoto-plaque.is-transient { animation: kyoto-plaque-transient 1600ms steps(1, end) both; }
+  .kyoto-stage .kyoto-check-ripple,
+  .kyoto-stage .kyoto-call-rim,
+  .kyoto-stage .kyoto-raise-sweep,
+  .kyoto-stage .kyoto-floor-light .kyoto-floor-sweep,
+  .kyoto-stage .kyoto-pot-glint { animation: none; display: none; }
+  .kyoto-stage .kyoto-floor-light .kyoto-floor-lantern { animation: none; opacity: 0.8; }
 }

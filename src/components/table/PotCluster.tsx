@@ -1,4 +1,3 @@
-import { useEffect, useRef, useState } from 'react';
 import { motion } from 'framer-motion';
 import ChipStack from './ChipStack';
 import { AmountText } from './BetTag';
@@ -8,37 +7,17 @@ interface Props {
   center: CenterLayout;
   /** Whole pot including street bets still in front of the players. */
   potTotal: number;
-  /** Chips already collected into the middle: potTotal - sum of street bets. */
-  collected: number;
-  /** Changes whenever a new street / hand starts (collected chips then wait for the flight). */
-  streetKey: string;
-  /** How long a rising pile waits for the bet chips to arrive after a street change. */
-  holdMs: number;
+  /** Collected chips to show in the middle (lags behind until the street sweep has landed). */
+  shown: number;
+  /** Changes each time a street sweep lands: the plate lights up once, softly. */
+  pulseKey: number;
   sideCount: number;
   sideTitle: string;
   text: string;
 }
 
 /** Architectural pot plate (hairline, 2px corners) plus the collected-pot clay chips. */
-export default function PotCluster({ center, potTotal, collected, streetKey, holdMs, sideCount, sideTitle, text }: Props) {
-  const [shown, setShown] = useState(collected);
-  const shownRef = useRef(collected);
-  const keyRef = useRef(streetKey);
-  useEffect(() => {
-    const streetChanged = keyRef.current !== streetKey;
-    keyRef.current = streetKey;
-    const apply = () => {
-      shownRef.current = collected;
-      setShown(collected);
-    };
-    if (streetChanged && collected > shownRef.current) {
-      const id = window.setTimeout(apply, holdMs);
-      return () => window.clearTimeout(id);
-    }
-    apply();
-    return undefined;
-  }, [collected, streetKey, holdMs]);
-
+export default function PotCluster({ center, potTotal, shown, pulseKey, sideCount, sideTitle, text }: Props) {
   if (potTotal <= 0) return null;
   return (
     <>
@@ -54,6 +33,7 @@ export default function PotCluster({ center, potTotal, collected, streetKey, hol
           animate={{ opacity: 1 }}
           transition={{ duration: 0.2 }}
         >
+          {pulseKey > 0 && <span key={pulseKey} className="kyoto-pot-glint" aria-hidden />}
           <span className="kyoto-pot-label">Pot</span>
           <span className="kyoto-pot-value tabular-nums">
             <AmountText text={text} />
