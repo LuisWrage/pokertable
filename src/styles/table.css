@@ -57,6 +57,7 @@
 .kyoto-stage .kyoto-z-stool { z-index: 16; }
 .kyoto-stage .kyoto-z-puck { z-index: 18; }
 .kyoto-stage .kyoto-z-hero-cards { z-index: 20; }
+.kyoto-stage .kyoto-z-hand { z-index: 21; }
 .kyoto-stage .kyoto-z-win { z-index: 22; }
 
 /* ---------- Hinoki + Aizome table, Kamon watermark ---------- */
@@ -119,6 +120,15 @@
 .kyoto-stage .kyoto-pcard.is-winning-card .kyoto-card { box-shadow: 0 0 0 1px rgba(12, 19, 29, 0.92), 0 0 0 2.5px var(--washi-ivory), 0 8px 16px rgba(4, 8, 14, 0.62); }
 .kyoto-stage .kyoto-pcard.is-dimmed-by-showdown { opacity: 0.65; }
 .kyoto-stage .kyoto-pcard-flip { width: 100%; height: 100%; transform-style: preserve-3d; }
+
+/* Hero hand-readout highlight (hud/HandReadout): hand cards lift with a washi hairline, the other hero/board cards dim.
+   Separate from the showdown look; only transform + opacity animate. */
+.kyoto-stage .kyoto-pcard.is-normal[data-hand-hl] {
+  transition: transform 180ms cubic-bezier(0.22, 1, 0.36, 1), opacity 180ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+.kyoto-stage .kyoto-pcard[data-hand-hl='on'] { transform: translateY(-4px); opacity: 1; }
+.kyoto-stage .kyoto-pcard[data-hand-hl='on'] .kyoto-card { outline: 1.5px solid var(--washi-ivory); outline-offset: 1px; }
+.kyoto-stage .kyoto-pcard[data-hand-hl='dim'] { opacity: 0.55; }
 .kyoto-stage .kyoto-card {
   display: block;
   width: 100%;
@@ -732,11 +742,11 @@
   border-radius: var(--radius-xs);
   pointer-events: none;
 }
-.kyoto-stage .kyoto-slot-caption {
+/* Hero hand readout: anchored on the hero cards, top just below the fanned pair, right edge clear of the stool rim. */
+.kyoto-stage .kyoto-slot-hand {
   position: absolute;
-  left: 1.2cqw;
-  bottom: 1.4cqw;
-  z-index: 20;
+  right: -1.4cqw;
+  top: calc(4.4cqw + 3px);
   pointer-events: none;
 }
 .kyoto-stage .kyoto-slot-hero-overlay,
@@ -746,7 +756,7 @@
   z-index: 30;
   pointer-events: none;
 }
-.kyoto-stage .kyoto-slot-caption > *,
+.kyoto-stage .kyoto-slot-hand > *,
 .kyoto-stage .kyoto-slot-hero-overlay > *,
 .kyoto-stage .kyoto-slot-overlay > * { pointer-events: auto; }
 
@@ -777,4 +787,6 @@
   .kyoto-stage .kyoto-floor-light .kyoto-floor-sweep,
   .kyoto-stage .kyoto-pot-glint { animation: none; display: none; }
   .kyoto-stage .kyoto-floor-light .kyoto-floor-lantern { animation: none; opacity: 0.8; }
+  .kyoto-stage .kyoto-pcard.is-normal[data-hand-hl] { transition-duration: 1ms; }
+  .kyoto-stage .kyoto-pcard[data-hand-hl='on'] { transform: none; }
 }

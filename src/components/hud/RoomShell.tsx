@@ -14,7 +14,7 @@ import CornerControls from './CornerControls';
 import CornerPlaque from './CornerPlaque';
 import EmojiTrigger from './EmojiTrigger';
 import EmojiTray from './EmojiTray';
-import HandStrengthCaption from './HandStrengthCaption';
+import HandReadout from './HandReadout';
 import JoinDialog from './JoinDialog';
 import PasswordGate from './PasswordGate';
 import ShowCardsBar from './ShowCardsBar';
@@ -177,8 +177,8 @@ export default function RoomShell({ roomCode, navigate }: Props) {
   );
 
   const heroHand =
-    state && me && me.holeCards && me.holeCards.length >= 2 ? (
-      <HandStrengthCaption hole={me.holeCards} board={state.board} folded={me.status === 'folded'} />
+    state && me && me.holeCards && me.holeCards.length > 0 && me.status !== 'folded' ? (
+      <HandReadout hole={me.holeCards} board={state.board} />
     ) : null;
 
   return (
@@ -195,6 +195,7 @@ export default function RoomShell({ roomCode, navigate }: Props) {
           onOwnSeat={() => setWheelOpen(true)}
           overlay={overlay}
           heroOverlay={heroOverlay}
+          heroCaption={heroHand}
           onInvite={invite}
         />
       )}
@@ -240,7 +241,6 @@ export default function RoomShell({ roomCode, navigate }: Props) {
       {state && me && (
         <div className="kyoto-hud-bl">
           <EmojiTrigger open={wheelOpen} disabled={emojiCooling} onClick={() => setWheelOpen((o) => !o)} />
-          {heroHand}
         </div>
       )}
       <EmojiTray open={wheelOpen && !!me} onPick={sendEmoji} onClose={() => setWheelOpen(false)} disabled={emojiCooling} />
