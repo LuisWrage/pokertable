@@ -14,7 +14,8 @@
     "test:watch": "vitest",
     "typecheck": "tsc --noEmit",
     "optimize-assets": "node scripts/optimize-assets.mjs",
-    "deploy:party": "partykit deploy"
+    "deploy:party": "partykit deploy",
+    "deploy": "npm run build && partykit deploy"
   },
   "engines": {
     "node": ">=20"

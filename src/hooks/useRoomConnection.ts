@@ -42,7 +42,10 @@ export const NAME_KEY = 'pokerclub:name';
 
 export function partyHost(): string {
   const env = (import.meta.env as Record<string, string | undefined>).VITE_PARTYKIT_HOST;
-  return env && env.length > 0 ? env : `${window.location.hostname}:1999`;
+  if (env && env.length > 0) return env;
+  // Dev (Vite on :5173) talks to the local PartyKit dev server on :1999.
+  // A production build is served by PartyKit itself, so the socket uses the same origin.
+  return import.meta.env.DEV ? `${window.location.hostname}:1999` : window.location.host;
 }
 
 function readJson<T>(storage: Storage, key: string): T | null {

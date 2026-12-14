@@ -2,5 +2,9 @@
   "$schema": "https://www.partykit.io/schema.json",
   "name": "pokertable",
   "main": "party/pokerRoom.ts",
-  "compatibilityDate": "2026-12-01"
+  "compatibilityDate": "2026-12-01",
+  "serve": {
+    "path": "dist",
+    "singlePageApp": true
+  }
 }
