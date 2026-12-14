@@ -31,7 +31,7 @@ export default function BoardSlots({ board, handId, lookOf }: Props) {
                 animate={{ opacity: 1, y: '0cqw', scale: 1 }}
                 transition={reduce ? { duration: 0.12 } : { type: 'spring', stiffness: 300, damping: 28, delay }}
               >
-                <PtCard code={code} look={lookOf(code)} flipDelay={delay + 0.04} />
+                <PtCard code={code} look={lookOf(code)} flipDelay={delay + 0.04} handHl />
               </motion.div>
             )}
           </div>

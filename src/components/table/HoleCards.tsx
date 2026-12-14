@@ -68,7 +68,7 @@ export default function HoleCards({ seat, isHero, handId, mask, visible, folded,
                 animate={{ opacity: 1, x: '0cqw', y: '0cqw', scale: 1, rotate: sign * tilt }}
                 transition={reduce ? { duration: 0.12 } : { ...SPRING, delay }}
               >
-                <PtCard code={faceUp ? code : null} look={faceUp && code ? lookOf(code) : 'normal'} flipDelay={delay + 0.05} />
+                <PtCard code={faceUp ? code : null} look={faceUp && code ? lookOf(code) : 'normal'} flipDelay={delay + 0.05} handHl={isHero} />
               </motion.div>
             );
           })}

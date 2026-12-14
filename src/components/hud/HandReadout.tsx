@@ -1,0 +1,76 @@
+import { useEffect, useId, useMemo, useRef, useState } from 'react';
+import type { CardCode } from '../../types/protocol';
+import { getHeroHandHighlight } from '../../utils/handHighlight';
+import { useSetHandHighlight } from '../table/handHighlightContext';
+import { germanHandText } from './handReadoutText';
+
+interface Props {
+  hole: CardCode[];
+  board: CardCode[];
+}
+
+/**
+ * Hero hand readout plate below the hole cards (`ZWEI PAARE / Asse & Zehnen`). Hover (mouse), keyboard focus or a
+ * tap (toggle) lights exactly the cards forming the hand on the table and dims the other hero and board cards.
+ */
+export default function HandReadout({ hole, board }: Props) {
+  const res = useMemo(() => getHeroHandHighlight(hole, board), [hole, board]);
+  const text = res ? germanHandText(res) : null;
+  const setLit = useSetHandHighlight();
+  const ref = useRef<HTMLButtonElement>(null);
+  const hintId = useId();
+  const [hover, setHover] = useState(false);
+  const [focusVisible, setFocusVisible] = useState(false);
+  const [pinned, setPinned] = useState(false);
+  const active = hover || focusVisible || pinned;
+  const cardsKey = res?.highlightedCards.join(',') ?? '';
+
+  useEffect(() => {
+    setLit(active && cardsKey ? new Set(cardsKey.split(',') as CardCode[]) : null);
+  }, [active, cardsKey, setLit]);
+  useEffect(() => () => setLit(null), [setLit]);
+
+  // A pinned highlight (tap / click / Enter) releases on a press anywhere else or on Escape.
+  useEffect(() => {
+    if (!pinned) return;
+    const onDown = (e: PointerEvent) => {
+      if (ref.current && e.target instanceof Node && !ref.current.contains(e.target)) setPinned(false);
+    };
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setPinned(false);
+    };
+    document.addEventListener('pointerdown', onDown, true);
+    document.addEventListener('keydown', onKey);
+    return () => {
+      document.removeEventListener('pointerdown', onDown, true);
+      document.removeEventListener('keydown', onKey);
+    };
+  }, [pinned]);
+
+  if (!res || !text) return null;
+  const spoken = text.detail ? `${text.label}, ${text.detail}` : text.label;
+  return (
+    <div className="kyoto-hand-readout" aria-live="polite">
+      <button
+        ref={ref}
+        type="button"
+        className={`kyoto-hand-plate ${active ? 'is-active' : ''} ${text.detail ? '' : 'is-single'}`}
+        data-qa="hand-readout"
+        aria-label={`Deine Hand: ${spoken}`}
+        aria-describedby={hintId}
+        aria-pressed={pinned}
+        onPointerEnter={(e) => { if (e.pointerType === 'mouse') setHover(true); }}
+        onPointerLeave={(e) => { if (e.pointerType === 'mouse') setHover(false); }}
+        onFocus={(e) => setFocusVisible(e.currentTarget.matches(':focus-visible'))}
+        onBlur={() => setFocusVisible(false)}
+        onClick={() => setPinned((p) => !p)}
+      >
+        <span className="kyoto-hand-label">{text.label}</span>
+        {text.detail && <span className="kyoto-hand-detail">{text.detail}</span>}
+      </button>
+      <span id={hintId} className="kyoto-sr-only">
+        Hebt die Karten dieser Hand auf dem Tisch hervor
+      </span>
+    </div>
+  );
+}

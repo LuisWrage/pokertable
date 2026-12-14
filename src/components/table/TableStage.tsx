@@ -13,6 +13,7 @@ import BoardSlots from './BoardSlots';
 import { useSeatActionEvents, type SeatActionEvent } from '../../hooks/useSeatActionEvents';
 import ChipFlightLayer, { EASE_GLIDE, WIN_LABEL_MS, useChipFlights } from './ChipFlightLayer';
 import ChipStack from './ChipStack';
+import { HandHighlightProvider } from './handHighlightContext';
 import HoleCards from './HoleCards';
 import { COMMUNITY, OVERLAY_ANCHOR, TABLE_FRAME, centerFor, layoutFor, offsetCqw, slotFor } from './layout';
 import PotCluster from './PotCluster';
@@ -30,7 +31,7 @@ export interface TableStageProps {
   onEmptySeat: (seatIndex: number) => void;
   onOwnSeat: () => void;
   overlay?: ReactNode;
-  /** Hero hand-strength caption, pinned bottom-left of the stage (only while the hero holds cards). */
+  /** Hero hand readout, directly below the hero's hole cards (only while the hero holds cards and has not folded). */
   heroCaption?: ReactNode;
   /** Show/Muck bar, centred at slot 0 `betChips`. */
   heroOverlay?: ReactNode;
@@ -89,6 +90,7 @@ export default function TableStage({
   const boardCentre = { x: COMMUNITY.centerX, y: COMMUNITY.centerY };
 
   return (
+    <HandHighlightProvider>
     <div className="kyoto-viewport kyoto-viewport--live">
       <div className="kyoto-stage">
         <div className="kyoto-table-wrap" style={{ left: pct(TABLE_FRAME.centerX), top: pct(TABLE_FRAME.centerY), width: pct(TABLE_FRAME.widthPct) }}>
@@ -264,7 +266,11 @@ export default function TableStage({
         })}
 
       {/* Slots owned by the HUD shell */}
-      {heroCaption && heroHasCards && <div className="kyoto-slot-caption">{heroCaption}</div>}
+      {heroCaption && heroHasCards && heroSlot && (
+        <div className="pt-at kyoto-z-hand" key={`hand-${state.handId}`} style={at(heroSlot.cards)}>
+          <div className="kyoto-slot-hand">{heroCaption}</div>
+        </div>
+      )}
       {heroOverlay && heroSlot && (
         <div className="kyoto-slot-hero-overlay" style={at(heroSlot.betChips)}>
           {heroOverlay}
@@ -277,5 +283,6 @@ export default function TableStage({
       )}
       </div>
     </div>
+    </HandHighlightProvider>
   );
 }
