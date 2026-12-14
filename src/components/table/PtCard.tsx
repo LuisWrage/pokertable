@@ -18,7 +18,10 @@ export default function PtCard({ code, look = 'normal', flipDelay = 0 }: Props) 
   const back = useRasterAsset('cardBack');
   const reduce = useReducedMotion();
   return (
-    <div className={`kyoto-pcard is-${look}`}>
+    <div
+      className={`kyoto-pcard is-${look}${look === 'lit' ? ' is-winning-card' : look === 'dim' ? ' is-dimmed-by-showdown' : ''}`}
+      data-winning={look === 'lit' ? 'true' : undefined}
+    >
       <motion.div
         key={code ?? 'back'}
         className="kyoto-pcard-flip"

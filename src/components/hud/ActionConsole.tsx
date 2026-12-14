@@ -53,10 +53,9 @@ export default function ActionConsole({ state, me, showBB, send }: Props) {
       const nowTs = Date.now();
       if (firedRef.current.key === key && nowTs - firedRef.current.at < 700) return;
       firedRef.current = { key, at: nowTs };
+      // The action sound plays once when the server echoes the action (useSeatActionEvents),
+      // in sync with the hanko stamp and chip slide, so it is not played here as well.
       soundEngine.unlock();
-      if (action === 'fold') soundEngine.play('foldSlide');
-      else if (action === 'check') soundEngine.play('checkKnock');
-      else soundEngine.play('chipBet');
       send({
         type: 'game:action',
         handId: state.handId,

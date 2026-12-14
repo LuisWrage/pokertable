@@ -1,5 +1,5 @@
 import { useMemo, type CSSProperties, type ReactNode } from 'react';
-import { motion } from 'framer-motion';
+import { motion, useReducedMotion } from 'framer-motion';
 import type { CardCode, PublicTableState } from '../../types/protocol';
 import emojis from '../../config/emojis.json';
 import { useRasterAsset } from '../../hooks/useRasterAsset';
@@ -10,12 +10,14 @@ import { visibleCardMask } from '../common/game';
 import '../../styles/table.css';
 import BetTag, { AmountText } from './BetTag';
 import BoardSlots from './BoardSlots';
-import ChipFlightLayer, { POT_HOLD_MS, useChipFlights } from './ChipFlightLayer';
+import { useSeatActionEvents, type SeatActionEvent } from '../../hooks/useSeatActionEvents';
+import ChipFlightLayer, { EASE_GLIDE, WIN_LABEL_MS, useChipFlights } from './ChipFlightLayer';
 import ChipStack from './ChipStack';
 import HoleCards from './HoleCards';
 import { COMMUNITY, OVERLAY_ANCHOR, TABLE_FRAME, centerFor, layoutFor, offsetCqw, slotFor } from './layout';
 import PotCluster from './PotCluster';
 import Seat from './Seat';
+import SeatFloorLight from './SeatFloorLight';
 import { computeShowdown, lookFor } from './showdown';
 
 export interface TableStageProps {
@@ -37,12 +39,14 @@ export interface TableStageProps {
 }
 
 const pct = (n: number) => `${n}%`;
+const NO_FX: SeatActionEvent[] = [];
 const at = (p: { x: number; y: number }): CSSProperties => ({ left: pct(p.x), top: pct(p.y) });
 
 export default function TableStage({
   state, mySeatIndex, emojiEvents, emojiMuted, showBB, onToggleBB, onEmptySeat, onOwnSeat, overlay,
   heroCaption, heroOverlay, onInvite,
 }: TableStageProps) {
+  const reduce = useReducedMotion();
   const tableImg = useRasterAsset('table');
   const emblem = useRasterAsset('emblem');
   const n = Math.min(9, Math.max(2, state.config.maxSeats));
@@ -59,9 +63,18 @@ export default function TableStage({
   const showdown = useMemo(() => computeShowdown(state), [state]);
   const lookOf = (code: CardCode) => lookFor(showdown, code);
 
-  const betSum = state.seats.reduce((sum, s) => sum + (s ? s.currentBet : 0), 0);
-  const collected = Math.max(0, state.potTotal - betSum);
-  const { flights, winLabels, removeFlight } = useChipFlights(state, slotOf, center);
+  const { events, lastStamp } = useSeatActionEvents(state);
+  const { flights, winLabels, betHold, potShown, potPulse, removeFlight } = useChipFlights(state, events, slotOf, center);
+  const fxBySeat = useMemo(() => {
+    const m = new Map<string, SeatActionEvent[]>();
+    for (const ev of events) {
+      const list = m.get(ev.playerId);
+      if (list) list.push(ev);
+      else m.set(ev.playerId, [ev]);
+    }
+    return m;
+  }, [events]);
+  const handOver = settled || state.lastHandLog?.handId === state.handId;
 
   const dealerSlot = state.dealerSeatIndex >= 0 ? slotOf(state.dealerSeatIndex) : undefined;
   const heroSeat = mySeatIndex !== null ? state.seats[mySeatIndex] ?? null : null;
@@ -92,9 +105,8 @@ export default function TableStage({
         <PotCluster
           center={center}
           potTotal={state.potTotal}
-          collected={collected}
-          streetKey={`${state.handId}-${state.street}`}
-          holdMs={POT_HOLD_MS}
+          shown={potShown}
+          pulseKey={potPulse}
           sideCount={sideCount}
           sideTitle={sideTitle}
           text={fmt(state.potTotal)}
@@ -138,8 +150,20 @@ export default function TableStage({
         const isActive = state.activeSeatIndex === seat.seatIndex;
         const dealFrom = offsetCqw(slot.cards, boardCentre);
         const label = winLabels.find((l) => l.seatIndex === seat.seatIndex);
+        const fx = fxBySeat.get(seat.playerId) ?? NO_FX;
+        const shownBet = betHold[seat.seatIndex] ?? seat.currentBet;
         return (
           <div key={seat.playerId || `seat-${seatIndex}`}>
+            {/* Andon floor light under the stool (above basalt + table rim, below everything else) */}
+            <div className="pt-at kyoto-z-floor-light" style={at(slot.stool)}>
+              <SeatFloorLight
+                active={isActive}
+                deadlineTs={isActive ? state.turnDeadlineTs : null}
+                allin={seat.status === 'allin' && !handOver}
+                fx={fx}
+              />
+            </div>
+
             {/* Player stack on the felt edge */}
             {seat.stack > 0 && (
               <div className="pt-at kyoto-z-stack" style={at(slot.stackChips)}>
@@ -175,31 +199,32 @@ export default function TableStage({
                 showBB={showBB}
                 onToggleBB={onToggleBB}
                 onOwnClick={onOwnSeat}
+                fx={fx}
+                stampId={lastStamp[seat.playerId]}
+                handOver={handOver}
               />
             </div>
 
-            {/* Street bet: clay chips + hairline amount */}
-            {seat.currentBet > 0 && (
-              <motion.div
-                key={`bet-${state.handId}-${state.street}-${seat.playerId}`}
-                className="pt-at kyoto-z-bet"
-                initial={{ left: pct(slot.stool.x), top: pct(slot.stool.y), opacity: 0 }}
-                animate={{ left: pct(slot.betChips.x), top: pct(slot.betChips.y), opacity: 1 }}
-                transition={{ type: 'spring', stiffness: 260, damping: 24 }}
-              >
-                <ChipStack amount={seat.currentBet} variant="streetBet" seatIndex={seat.seatIndex} />
-                <BetTag text={fmt(seat.currentBet)} />
-              </motion.div>
+            {/* Street bet: clay chips + hairline amount (chips arrive via ChipFlightLayer) */}
+            {shownBet > 0 && (
+              <div key={`bet-${state.handId}-${state.street}-${seat.playerId}`} className="pt-at kyoto-z-bet" style={at(slot.betChips)}>
+                <ChipStack amount={shownBet} variant="streetBet" seatIndex={seat.seatIndex} />
+                <BetTag text={fmt(shownBet)} />
+              </div>
             )}
 
-            {/* Win label */}
+            {/* Win label: a calm "+N" rising above the winner's stack */}
             {label && (
-              <div className="pt-at kyoto-z-win" style={at(slot.betChips)}>
+              <div className="pt-at kyoto-z-win" style={at(slot.stackChips)}>
                 <motion.span
                   className="kyoto-win tabular-nums"
-                  initial={{ opacity: 0, y: 6, scale: 0.85 }}
-                  animate={{ opacity: 1, y: 0, scale: 1 }}
-                  transition={{ type: 'spring', stiffness: 220, damping: 18 }}
+                  data-qa="win-amount"
+                  initial={{ opacity: 0, y: '-1.2cqw' }}
+                  animate={{
+                    opacity: [0, 1, 1, 0],
+                    y: reduce ? ['-2.6cqw', '-2.6cqw', '-2.6cqw', '-2.6cqw'] : ['-1.2cqw', '-2.6cqw', '-2.9cqw', '-3.2cqw'],
+                  }}
+                  transition={{ duration: WIN_LABEL_MS / 1000, times: [0, 0.3, 0.82, 1], ease: EASE_GLIDE }}
                 >
                   +<AmountText text={fmt(label.amount)} />
                 </motion.span>
