@@ -1,562 +1,502 @@
 /* ==========================================================================
-   Table stage — .pt-* namespace (owner: table-craft-engineer)
-   Imported only from src/components/table/TableStage.tsx.
-   1cqw = 1% of the 16:9 stage width. Tokens: src/styles/design-tokens.css.
+   Kyoto Indigo — live table stage (owner: table-craft-engineer, Pass 1)
+   Mirrors preview/kyoto-indigo-live-blueprint.html. Tokens: design-tokens.css.
+   Everything is scoped under .kyoto-viewport--live / .kyoto-stage so it can sit next to
+   the reference kyoto-indigo.css without class clashes.
+   --s = 1px at a 1440px-wide stage (blueprint pixel values scale with the stage).
    ========================================================================== */
 
-.pt-stage {
-  position: relative;
-  container-type: inline-size;
-  aspect-ratio: 16 / 9;
-  width: min(
-    calc(100vw - 2 * var(--stage-pad) - var(--pt-stage-reserve-x)),
-    calc((100dvh - 2 * var(--stage-pad)) * 16 / 9)
-  );
+/* ---------- Basalt floor + gallery spotlight (full viewport) ---------- */
+.kyoto-viewport.kyoto-viewport--live {
+  position: fixed;
+  inset: 0;
+  width: auto;
+  height: auto;
+  z-index: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  background-color: var(--bg-stone);
+  background-image: url('/assets/raster/floor-stone.webp');
+  background-size: cover;
+  background-position: center;
+  pointer-events: none;
   user-select: none;
   touch-action: manipulation;
 }
+.kyoto-viewport.kyoto-viewport--live::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(ellipse 68% 60% at 50% 47%, rgba(235, 224, 206, 0.08) 0%, rgba(18, 19, 22, 0) 58%, rgba(8, 9, 12, 0.64) 100%);
+  pointer-events: none;
+  z-index: 1;
+}
+
+/* ---------- 16:9 stage ---------- */
+.kyoto-stage {
+  --s: calc(min(100vw, 100dvh * 16 / 9) / 1440);
+  position: relative;
+  z-index: 2;
+  container-type: inline-size;
+  width: min(100vw, calc(100dvh * 16 / 9));
+  aspect-ratio: 16 / 9;
+}
 
 /* Zero-size anchor: children centre themselves on the layout point. */
-.pt-at { position: absolute; width: 0; height: 0; pointer-events: none; }
-.pt-z-stack { z-index: var(--z-stack-chips); }
-.pt-z-pot { z-index: var(--z-pot); }
-.pt-z-bet { z-index: var(--z-bet-chips); }
-.pt-z-cards { z-index: var(--z-cards); }
-.pt-z-stool { z-index: var(--z-stool); }
-.pt-z-puck { z-index: var(--z-pucks); }
-.pt-z-hero-cards { z-index: var(--z-hero-cards); }
-.pt-z-win { z-index: var(--z-win-label); }
+.kyoto-stage .pt-at { position: absolute; width: 0; height: 0; pointer-events: none; }
+.kyoto-stage .kyoto-z-pot { z-index: 14; }
+.kyoto-stage .kyoto-z-stack { z-index: 15; }
+.kyoto-stage .kyoto-z-bet { z-index: 15; }
+.kyoto-stage .kyoto-z-cards { z-index: 14; }
+.kyoto-stage .kyoto-z-stool { z-index: 16; }
+.kyoto-stage .kyoto-z-puck { z-index: 18; }
+.kyoto-stage .kyoto-z-hero-cards { z-index: 20; }
+.kyoto-stage .kyoto-z-win { z-index: 22; }
 
-/* ---------- Table, light, watermark ---------- */
-.pt-table {
+/* ---------- Hinoki + Aizome table, Kamon watermark ---------- */
+.kyoto-stage .kyoto-table-wrap {
   position: absolute;
-  left: 50%;
-  top: 44.44%;
-  width: var(--pt-table-w);
-  height: auto;
+  z-index: 1;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+}
+.kyoto-stage .kyoto-table-img {
   display: block;
-  translate: -50% -50%;
-  z-index: var(--z-table);
-  filter: var(--filter-table);
-  pointer-events: none;
+  width: 100%;
+  height: auto;
+  filter: drop-shadow(0 28px 46px rgba(0, 0, 0, 0.78)) drop-shadow(0 6px 12px rgba(0, 0, 0, 0.55));
 }
-.pt-table--css {
-  height: 62.38%;
-  box-sizing: border-box;
-  border: 2.8cqw solid var(--walnut-rich);
-  border-radius: 17.5cqw;
-  background: radial-gradient(ellipse at 50% 40%, var(--felt-emerald-lit) 0%, var(--felt-emerald) 55%, var(--felt-emerald-deep) 100%);
-  box-shadow: inset 0 0 0 0.6cqw var(--leather-espresso), inset 0 0 3cqw var(--felt-shadow);
+.kyoto-stage .kyoto-table-css {
+  border-radius: 999px;
+  border: 2.4cqw solid var(--wood-hinoki);
+  background: var(--felt-indigo);
 }
-.pt-lamp,
-.pt-felt-lamp {
+.kyoto-stage .kyoto-felt-watermark {
   position: absolute;
   left: 50%;
-  top: 44.44%;
-  translate: -50% -50%;
-  z-index: var(--z-felt-mark);
-  pointer-events: none;
-}
-.pt-lamp {
-  width: calc(var(--pt-table-w) * 1.24);
-  height: calc(62.38% * 1.24);
-  background: var(--salon-lamp);
-}
-.pt-felt-lamp {
-  width: calc(var(--pt-table-w) * 0.9);
-  height: 56%;
-  background: var(--felt-lamp);
+  top: 49%;
+  width: 15%;
+  transform: translate(-50%, -50%);
+  opacity: 0.065;
   mix-blend-mode: soft-light;
-}
-.pt-watermark {
-  position: absolute;
-  height: auto;
-  translate: -50% -50%;
-  opacity: var(--pt-watermark-opacity);
-  mix-blend-mode: soft-light;
-  z-index: var(--z-felt-mark);
   pointer-events: none;
 }
 
-/* ---------- Board slot marks + board cards ---------- */
-.pt-slot {
+/* ---------- Community board: 5 hairline slots + Washi cards ---------- */
+.kyoto-stage .kyoto-board {
   position: absolute;
-  width: var(--pt-card-w-board);
-  aspect-ratio: var(--pt-card-ratio);
-  translate: -50% -50%;
-  z-index: var(--z-board-slots);
-  opacity: var(--pt-slot-mark-opacity);
+  transform: translate(-50%, -50%);
+  display: flex;
+  align-items: center;
+  z-index: 12;
   pointer-events: none;
 }
-.pt-slot-c {
-  position: absolute;
-  width: var(--pt-slot-mark-len);
-  height: var(--pt-slot-mark-len);
-  border: 1px solid var(--brass-highlight);
+.kyoto-stage .kyoto-card-slot {
+  position: relative;
+  width: var(--card-w);
+  aspect-ratio: 140 / 196;
+  border: 1px solid rgba(210, 194, 172, 0.14);
+  border-radius: var(--radius-card);
+  background: rgba(12, 19, 29, 0.18);
 }
-.pt-slot-c.tl { left: 0; top: 0; border-right: 0; border-bottom: 0; border-top-left-radius: 2px; }
-.pt-slot-c.tr { right: 0; top: 0; border-left: 0; border-bottom: 0; border-top-right-radius: 2px; }
-.pt-slot-c.bl { left: 0; bottom: 0; border-right: 0; border-top: 0; border-bottom-left-radius: 2px; }
-.pt-slot-c.br { right: 0; bottom: 0; border-left: 0; border-top: 0; border-bottom-right-radius: 2px; }
+.kyoto-stage .kyoto-slot-card { width: 100%; height: 100%; }
 
-.pt-board-card {
-  position: absolute;
-  width: var(--pt-card-w-board);
-  translate: -50% -50%;
-  z-index: var(--z-board);
-  pointer-events: none;
-}
-
-/* ---------- Cards ---------- */
-.pt-card {
+.kyoto-stage .kyoto-pcard {
   width: 100%;
-  aspect-ratio: var(--pt-card-ratio);
+  aspect-ratio: 140 / 196;
   perspective: 600px;
-  transition: transform 300ms ease-out, opacity 300ms ease-out, filter 300ms ease-out;
+  transition: transform 300ms ease-out, opacity 300ms ease-out;
 }
-.pt-card.is-lit { transform: translateY(calc(-1 * var(--pt-showdown-lift))); }
-.pt-card.is-dim { opacity: 0.5; filter: saturate(0.7); }
-.pt-card-flip { width: 100%; height: 100%; transform-style: preserve-3d; }
-.pt-card-face {
+.kyoto-stage .kyoto-pcard.is-lit { transform: translateY(-0.6cqw); }
+.kyoto-stage .kyoto-pcard.is-lit .kyoto-card { box-shadow: 0 0 0 1px var(--hairline-strong), 0 8px 16px rgba(4, 8, 14, 0.62); }
+.kyoto-stage .kyoto-pcard.is-dim { opacity: 0.5; }
+.kyoto-stage .kyoto-pcard-flip { width: 100%; height: 100%; transform-style: preserve-3d; }
+.kyoto-stage .kyoto-card {
   display: block;
   width: 100%;
   height: 100%;
-  border-radius: var(--pt-card-radius);
-  filter: var(--filter-card);
-  transition: filter 300ms ease-out;
+  border-radius: var(--radius-card);
+  box-shadow: 0 1px 0 rgba(255, 250, 240, 0.25), 0 5px 12px rgba(4, 8, 14, 0.56), 0 1px 2px rgba(4, 8, 14, 0.72);
 }
-.pt-card.is-lit .pt-card-face { filter: var(--filter-winner-card); }
-.pt-card-back-css {
-  box-sizing: border-box;
-  background: repeating-linear-gradient(45deg, var(--velvet-bordeaux) 0 3px, var(--velvet-bordeaux-deep) 3px 6px);
-  border: 1px solid var(--brass-satin);
+.kyoto-stage .kyoto-card-back { object-fit: cover; box-shadow: 0 5px 12px rgba(4, 8, 14, 0.58), 0 1px 2px rgba(4, 8, 14, 0.75); }
+.kyoto-stage .kyoto-card-back-css {
+  background: var(--felt-indigo);
+  border: 1px solid var(--hairline-strong);
 }
 
-.pt-cards {
+/* ---------- Hole cards (anchor = pair centre) ---------- */
+.kyoto-stage .pt-cards {
   position: absolute;
   left: 0;
   top: 0;
   width: 0;
   height: 0;
-  transition: translate var(--dur-fast) var(--ease-out);
+  transition: translate 200ms cubic-bezier(0.22, 1, 0.36, 1);
 }
-.pt-cards--opp { --w: var(--pt-card-w-opp); --fan: var(--pt-card-fan-opp); }
-.pt-cards--hero { --w: var(--pt-card-w-hero); --fan: var(--pt-card-fan-hero); }
-.pt-cards.is-folded { opacity: 0.4; }
-.pt-hc {
+.kyoto-stage .pt-cards--opp { --w: 3.15cqw; --fan: 2.3cqw; }
+.kyoto-stage .pt-cards--hero { --w: 5.5cqw; --fan: 5.85cqw; }
+.kyoto-stage .pt-cards.is-folded { opacity: 0.4; }
+.kyoto-stage .pt-hc {
   position: absolute;
   width: var(--w);
   left: calc(var(--i) * var(--fan) - var(--w) / 2);
   top: calc(var(--w) * -0.7);
 }
-.pt-cards--hero .pt-hc { pointer-events: auto; }
-.pt-cards--hero .pt-hc::after {
-  content: '';
-  position: absolute;
-  left: 0;
-  right: 0;
-  top: 100%;
-  height: calc(var(--pt-hero-hover-lift) * 1.4);
-}
-.pt-cards--hero:hover { translate: 0 calc(-1 * var(--pt-hero-hover-lift)); }
-.pt-cards--hero:hover .pt-card-face { filter: var(--filter-card-lift); }
+.kyoto-stage .pt-cards--opp .kyoto-card { border-radius: 4px; box-shadow: 0 5px 10px rgba(4, 8, 14, 0.62), 0 1px 2px rgba(4, 8, 14, 0.78); }
+.kyoto-stage .pt-cards--hero .pt-hc { pointer-events: auto; }
+.kyoto-stage .pt-cards--hero .pt-hc::after { content: ''; position: absolute; left: 0; right: 0; top: 100%; height: 0.6cqw; }
+.kyoto-stage .pt-cards--hero:hover { translate: 0 -0.4cqw; }
 
-/* ---------- Stool ---------- */
-.pt-seat {
+/* ---------- Center pot readout (architectural plate, no pill) ---------- */
+.kyoto-stage .kyoto-pot-plate {
   position: absolute;
   left: 0;
   top: 0;
-  width: var(--pt-stool-d);
-  height: var(--pt-stool-d);
-  translate: -50% -50%;
-  border-radius: var(--radius-round);
-  transition: opacity var(--dur-base) ease, filter var(--dur-base) ease;
+  transform: translateY(-50%);
+  display: flex;
+  align-items: baseline;
+  gap: calc(8 * var(--s));
+  padding: calc(4 * var(--s)) calc(10 * var(--s));
+  white-space: nowrap;
+  background: rgba(18, 22, 30, 0.86);
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-xs);
 }
-.pt-seat.is-hero { width: var(--pt-stool-d-hero); height: var(--pt-stool-d-hero); pointer-events: auto; cursor: pointer; }
-.pt-seat.is-folded { opacity: 0.55; filter: saturate(0.6); }
-.pt-seat.is-away { opacity: 0.45; filter: grayscale(0.8); }
-.pt-disc { position: absolute; inset: 0; border-radius: var(--radius-round); }
-.pt-stool-art {
-  position: absolute;
-  inset: 0;
-  border-radius: var(--radius-round);
-  background: radial-gradient(circle at 50% 38%, var(--leather-espresso) 0%, var(--leather-espresso-deep) 100%);
-  background-size: cover;
-  background-position: center;
-  filter: var(--filter-stool);
+.kyoto-stage .kyoto-pot-label {
+  font-size: clamp(7px, calc(10 * var(--s)), 12px);
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--wood-hinoki-soft);
+  font-weight: 500;
 }
-.pt-stool-art:not([style]) { box-shadow: inset 0 0 0 0.3cqw var(--brass-deep), inset 0 0 0 0.45cqw var(--leather-espresso-deep); }
-.pt-seat.is-winner .pt-disc { animation: pt-winner 2400ms ease-out both; }
-@keyframes pt-winner {
-  0%, 70% { box-shadow: var(--glow-winner), 0 0 0.5cqw rgba(240, 214, 147, 0.5); }
-  100% { box-shadow: 0 0 0 rgba(240, 214, 147, 0); }
+.kyoto-stage .kyoto-pot-value {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  font-size: clamp(9px, calc(14 * var(--s)), 18px);
+  font-weight: 600;
+  color: var(--washi-ivory);
+}
+.kyoto-stage .kyoto-pot-side {
+  font-size: clamp(6px, calc(9 * var(--s)), 10px);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--ink-secondary);
+}
+.kyoto-stage .kyoto-unit { font-family: var(--font-ui); font-size: 0.7em; font-weight: 600; margin-left: 0.2em; letter-spacing: 0.06em; }
+@container (max-width: 760px) {
+  .kyoto-stage .kyoto-pot-label { display: none; }
 }
 
-.pt-name {
+/* ---------- 2.5D clay chips (all 3 zones) ---------- */
+.kyoto-stage .kyoto-chip-cluster {
+  --chip: calc(24 * var(--s));
   position: absolute;
-  left: 50%;
-  top: 30%;
+  left: 0;
+  top: 0;
+  width: 0;
+  height: 0;
+  pointer-events: none;
+}
+.kyoto-stage .kyoto-chip-cluster.is-stack { --chip: calc(22 * var(--s)); }
+.kyoto-stage .kyoto-chip-cluster.is-bet { --chip: calc(23 * var(--s)); }
+.kyoto-stage .kyoto-chip-cluster.is-pot { --chip: calc(25 * var(--s)); }
+.kyoto-stage .kyoto-chip-col {
+  position: absolute;
+  left: calc(var(--ox) * var(--s));
+  top: calc(var(--oy) * var(--s));
+  width: 0;
+  height: 0;
+}
+/* Soft multiply ground shadow under each column */
+.kyoto-stage .kyoto-chip-ground {
+  position: absolute;
+  left: 0;
+  top: calc(3 * var(--s));
+  width: var(--chip);
+  height: var(--chip);
   translate: -50% -50%;
-  max-width: 74%;
+  border-radius: 50%;
+  background: rgba(4, 7, 12, 0.58);
+  filter: blur(calc(3 * var(--s)));
+  mix-blend-mode: multiply;
+}
+/* One chip: -2.6px vertical step, 2.3px solid clay edge */
+.kyoto-stage .kyoto-chip-disc {
+  position: absolute;
+  left: calc(var(--jx) * var(--s));
+  top: calc(var(--i) * -2.6 * var(--s));
+  width: var(--chip);
+  height: var(--chip);
+  translate: -50% -50%;
+  border-radius: 50%;
+  box-shadow:
+    0 calc(2.3 * var(--s)) 0 var(--edge),
+    0 calc(2.9 * var(--s)) 0 var(--edge-shadow),
+    0 calc(3 * var(--s)) calc(4 * var(--s)) rgba(0, 0, 0, 0.45);
+}
+.kyoto-stage .kyoto-chip-disc img { display: block; width: 100%; height: 100%; border-radius: 50%; }
+
+.kyoto-stage .kyoto-bet-amount {
+  position: absolute;
+  left: 0;
+  top: calc(16 * var(--s));
+  transform: translateX(-50%);
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  font-size: clamp(8px, calc(11 * var(--s)), 14px);
+  font-weight: 500;
+  line-height: 1.3;
+  color: var(--washi-ivory);
+  background: rgba(16, 20, 28, 0.84);
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-xs);
+  padding: 0 calc(6 * var(--s));
+  white-space: nowrap;
+}
+.kyoto-stage .kyoto-flight { position: absolute; width: 0; height: 0; z-index: 24; pointer-events: none; }
+
+.kyoto-stage .kyoto-win {
+  position: absolute;
+  left: 0;
+  top: 0;
+  translate: -50% -50%;
+  padding: calc(3 * var(--s)) calc(9 * var(--s));
+  white-space: nowrap;
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  font-size: clamp(9px, calc(13 * var(--s)), 17px);
+  font-weight: 600;
+  color: var(--washi-ivory);
+  background: rgba(18, 22, 30, 0.92);
+  border: 1px solid var(--hairline-strong);
+  border-radius: var(--radius-xs);
+}
+
+/* ---------- Stool / seat (Pass 2 refines) ---------- */
+.kyoto-stage .kyoto-seat {
+  position: absolute;
+  left: 0;
+  top: 0;
+  translate: -50% -50%;
+  width: 7.4cqw;
+  aspect-ratio: 1 / 1;
+  transition: opacity 200ms ease, filter 200ms ease;
+}
+.kyoto-stage .kyoto-seat.is-hero { pointer-events: auto; cursor: pointer; }
+.kyoto-stage .kyoto-seat.is-folded { opacity: 0.48; filter: saturate(0.75); }
+.kyoto-stage .kyoto-seat.is-away { opacity: 0.4; filter: grayscale(0.8); }
+.kyoto-stage .kyoto-stool-img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  filter: drop-shadow(0 12px 18px rgba(0, 0, 0, 0.76)) drop-shadow(0 2px 4px rgba(0, 0, 0, 0.65));
+  pointer-events: none;
+}
+.kyoto-stage .kyoto-stool-css {
+  border-radius: 50%;
+  background: var(--surface-charcoal);
+  box-shadow: inset 0 0 0 0.45cqw var(--wood-hinoki);
+  filter: none;
+}
+.kyoto-stage .kyoto-turn-svg {
+  position: absolute;
+  inset: -4.5%;
+  width: 109%;
+  height: 109%;
+  transform: rotate(-90deg);
+  overflow: visible;
+  pointer-events: none;
+}
+.kyoto-stage .kyoto-turn-arc { transition: stroke-dashoffset 250ms linear, stroke 300ms ease; }
+.kyoto-stage .kyoto-winner-mark {
+  position: absolute;
+  inset: -3%;
+  border: 1px solid var(--wood-hinoki);
+  border-radius: 50%;
+  animation: kyoto-winner 2400ms ease-out both;
+  pointer-events: none;
+}
+@keyframes kyoto-winner {
+  0%, 70% { opacity: 1; box-shadow: 0 0 0 0.35cqw rgba(210, 194, 172, 0.18); }
+  100% { opacity: 0; box-shadow: 0 0 0 0 rgba(210, 194, 172, 0); }
+}
+.kyoto-stage .kyoto-stool-text {
+  position: absolute;
+  inset: 14%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  gap: 2px;
+  pointer-events: none;
+}
+.kyoto-stage .kyoto-host {
+  font-size: clamp(5px, 0.55cqw, 8px);
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--ink-muted);
+  line-height: 1;
+}
+.kyoto-stage .kyoto-player-name {
+  max-width: 100%;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font: 700 var(--fs-stool-name) / 1.15 var(--font-ui);
-  color: var(--ivory-linen);
-  text-shadow: 0 1px 0 rgba(0, 0, 0, 0.9), 0 0 4px rgba(0, 0, 0, 0.8);
+  font-size: clamp(8px, 0.88cqw, 14px);
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  line-height: 1.1;
+  color: var(--washi-ivory);
 }
-.pt-stack {
-  position: absolute;
-  left: 50%;
-  top: 54%;
-  translate: -50% -50%;
+.kyoto-stage .kyoto-player-stack {
   margin: 0;
   padding: 0;
   border: 0;
   background: none;
-  white-space: nowrap;
-  font-size: var(--fs-stool-stack);
-  font-weight: 600;
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  font-size: clamp(7px, 0.76cqw, 12px);
+  font-weight: 500;
   line-height: 1.1;
-  color: var(--brass-highlight);
-  text-shadow: 0 1px 0 rgba(0, 0, 0, 0.9), 0 0 3px rgba(0, 0, 0, 0.8);
+  color: var(--wood-hinoki);
+  white-space: nowrap;
 }
-button.pt-stack { cursor: pointer; pointer-events: auto; }
-.pt-unit { font-family: var(--font-ui); font-size: 0.7em; font-weight: 700; margin-left: 0.15em; letter-spacing: 0.04em; }
-.pt-host {
-  position: absolute;
-  left: 50%;
-  top: 9%;
-  translate: -50% 0;
-  font: 700 0.75cqw / 1 var(--font-ui);
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-  color: var(--brass-highlight);
-  opacity: 0.85;
-  text-shadow: 0 1px 0 rgba(0, 0, 0, 0.8);
-}
-
-/* Status pennant + seconds plate: fully inside the stool circle */
-.pt-flag,
-.pt-secs {
-  position: absolute;
-  left: 50%;
-  top: 82%;
-  translate: -50% -50%;
-  height: var(--pt-flag-h);
-  max-width: min(var(--pt-flag-maxw), 70%);
-  box-sizing: border-box;
-  padding: 0 0.4em;
+.kyoto-stage button.kyoto-player-stack { cursor: pointer; pointer-events: auto; }
+.kyoto-stage .kyoto-player-action-tag {
+  max-width: 100%;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  text-align: center;
-  line-height: var(--pt-flag-h);
-  font: 700 var(--fs-flag) / var(--pt-flag-h) var(--font-ui);
-  font-variant-numeric: tabular-nums lining-nums;
-  border-radius: var(--radius-flag);
-  border-top: 1px solid rgba(255, 236, 190, 0.35);
-  box-shadow: 0 0.12cqw 0.25cqw rgba(0, 0, 0, 0.5);
-  color: var(--flag-ink-light);
-  background: var(--sheen-top), var(--flag-check);
+  margin-top: 1px;
+  font-size: clamp(6px, 0.62cqw, 9px);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  line-height: 1.1;
+  color: var(--ink-secondary);
 }
-.pt-flag.is-check { background: var(--sheen-top), var(--flag-check); }
-.pt-flag.is-call { background: var(--sheen-top), var(--flag-call); color: var(--flag-ink-dark); }
-.pt-flag.is-raise { background: var(--sheen-top), var(--flag-raise); }
-.pt-flag.is-allin { background: var(--sheen-top), var(--flag-allin); color: var(--flag-ink-dark); }
-.pt-flag.is-fold { background: var(--sheen-top), var(--flag-fold); color: var(--ivory-dim); }
-.pt-flag.is-muted { background: var(--sheen-top), var(--flag-fold); color: var(--ivory-dim); font-weight: 600; }
-.pt-flag.is-hand {
-  background: var(--sheen-top), var(--brass-face);
-  color: var(--ink-on-brass);
-  font-size: calc(var(--fs-flag) * 0.9);
-  letter-spacing: -0.01em;
-  max-width: 64%;
-  padding: 0 0.3em;
-}
-.pt-flag-short { display: none; }
+.kyoto-stage .kyoto-player-action-tag.is-raise,
+.kyoto-stage .kyoto-player-action-tag.is-allin,
+.kyoto-stage .kyoto-player-action-tag.is-urgent { color: var(--accent-vermilion-hover); }
+.kyoto-stage .kyoto-player-action-tag.is-hand { color: var(--wood-hinoki); }
+.kyoto-stage .kyoto-player-action-tag.is-fold,
+.kyoto-stage .kyoto-player-action-tag.is-muted { color: var(--ink-muted); }
+.kyoto-stage .kyoto-flag-short { display: none; }
 @container (max-width: 760px) {
-  .pt-flag-long { display: none; }
-  .pt-flag-short { display: inline; }
-}
-.pt-secs {
-  font-family: var(--font-num);
-  font-variant-numeric: tabular-nums lining-nums;
-  font-feature-settings: 'tnum' 1, 'lnum' 1;
-  font-size: var(--fs-timer-secs);
-  background: var(--brass-face);
-  color: var(--ink-on-brass);
-  transition: background-color 300ms ease;
-}
-.pt-secs.is-urgent { background: var(--sheen-top), var(--timer-crimson); color: var(--flag-ink-light); }
-
-/* Turn timer ring (hugs the rim) + halo */
-.pt-ring {
-  position: absolute;
-  left: 50%;
-  top: 50%;
-  translate: -50% -50%;
-  transform: rotate(-90deg) scaleY(-1);
-  overflow: visible;
-  pointer-events: none;
-}
-.pt-ring-track,
-.pt-ring-arc { fill: none; }
-.pt-ring-track { stroke: var(--timer-track); }
-.pt-ring-arc {
-  stroke-linecap: round;
-  transition: stroke-dashoffset var(--dur-timer-tick) linear, stroke 300ms ease;
-}
-.pt-halo {
-  position: absolute;
-  left: 50%;
-  top: 50%;
-  width: 150%;
-  height: 150%;
-  translate: -50% -50%;
-  z-index: -1;
-  border-radius: var(--radius-round);
-  background: var(--timer-halo);
-  pointer-events: none;
-  animation: pt-breathe 2400ms ease-in-out infinite;
-}
-@keyframes pt-breathe {
-  0%, 100% { opacity: 0.65; }
-  50% { opacity: 1; }
+  .kyoto-stage .kyoto-flag-long { display: none; }
+  .kyoto-stage .kyoto-flag-short { display: inline; }
 }
 
 /* ---------- Empty seats ---------- */
-.pt-empty {
+.kyoto-stage .kyoto-empty {
   position: absolute;
   left: 0;
   top: 0;
   translate: -50% -50%;
-  width: calc(var(--pt-stool-d) * 0.82);
+  width: 6cqw;
   aspect-ratio: 1 / 1;
   display: grid;
   place-items: center;
   padding: 0;
   border: 0;
-  border-radius: var(--radius-round);
+  border-radius: 50%;
   background: none;
-  color: var(--brass-highlight);
-  opacity: 0.9;
+  color: var(--wood-hinoki-soft);
   pointer-events: none;
-  transition: opacity var(--dur-base) ease, filter var(--dur-base) ease;
+  transition: opacity 200ms ease;
 }
-.pt-empty img { position: absolute; inset: 0; width: 100%; height: 100%; }
-.pt-empty span {
+.kyoto-stage .kyoto-empty-ring {
+  position: absolute;
+  inset: 0;
+  border: 1px solid var(--hairline-strong);
+  border-radius: 50%;
+  background: rgba(18, 22, 30, 0.35);
+}
+.kyoto-stage .kyoto-empty span:not(.kyoto-empty-ring) {
   position: relative;
-  margin-top: 2.2cqw;
-  font: 700 0.8cqw / 1 var(--font-ui);
-  letter-spacing: 0.14em;
+  font-size: clamp(6px, 0.7cqw, 10px);
+  letter-spacing: 0.16em;
   text-transform: uppercase;
-  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.9);
 }
-.pt-empty.can-sit { pointer-events: auto; cursor: pointer; }
-.pt-empty.can-sit:hover { filter: brightness(1.15); }
-.pt-empty.is-quiet { opacity: 0.16; }
-.pt-empty.is-quiet:not(:disabled) { pointer-events: auto; cursor: pointer; }
-.pt-empty.is-quiet:not(:disabled):hover { opacity: 0.75; }
-.pt-empty-invite { opacity: 0; transition: opacity var(--dur-fast) ease; }
-.pt-empty:hover .pt-empty-invite { opacity: 1; }
+.kyoto-stage .kyoto-empty.can-sit { pointer-events: auto; cursor: pointer; }
+.kyoto-stage .kyoto-empty.can-sit:hover .kyoto-empty-ring { border-color: var(--wood-hinoki); }
+.kyoto-stage .kyoto-empty.is-quiet { opacity: 0.16; }
+.kyoto-stage .kyoto-empty.is-quiet:not(:disabled) { pointer-events: auto; cursor: pointer; }
+.kyoto-stage .kyoto-empty.is-quiet:not(:disabled):hover { opacity: 0.75; }
+.kyoto-stage .kyoto-empty-invite { opacity: 0; transition: opacity 140ms ease; }
+.kyoto-stage .kyoto-empty:hover .kyoto-empty-invite { opacity: 1; }
 
-/* ---------- Chips ---------- */
-.pt-chips {
-  --pitch: var(--pt-chip-col-pitch);
+/* ---------- Dealer puck ---------- */
+.kyoto-stage .kyoto-dealer-puck {
   position: absolute;
-  left: 0;
-  top: 0;
-  width: 0;
-  height: 0;
-  pointer-events: none;
-}
-.pt-chips--pot { --pitch: var(--pt-chip-col-pitch-pot); }
-.pt-chips-ground {
-  position: absolute;
-  left: 0;
-  top: calc(var(--pt-chip-d) * 0.25);
-  width: calc(((var(--cols) - 1) * var(--pitch) + var(--pt-chip-d)) * 1.2);
-  height: calc(((var(--cols) - 1) * var(--pitch) + var(--pt-chip-d)) * 0.45);
-  translate: -50% -50%;
-  border-radius: var(--radius-round);
-  background: var(--chip-ground);
-}
-.pt-chip-col {
-  position: absolute;
-  left: calc(var(--k) * var(--pitch));
-  top: 0;
-  width: 0;
-  height: 0;
-}
-.pt-chip {
-  position: absolute;
-  left: calc(var(--pt-chip-d) / -2);
-  top: calc(var(--pt-chip-d) / -2);
-  width: var(--pt-chip-d);
-  height: var(--pt-chip-d);
-  border-radius: var(--radius-round);
-  translate: var(--jx) calc(var(--j) * var(--pt-chip-step) * -1);
-  box-shadow: 0 var(--pt-chip-edge) 0 0 var(--edge);
-  filter: var(--filter-chip);
-}
-.pt-chip img { display: block; width: 100%; height: 100%; border-radius: var(--radius-round); }
-.pt-flight { position: absolute; width: 0; height: 0; z-index: var(--z-chip-flight); pointer-events: none; }
-
-/* ---------- Brass tags, plaques, win label ---------- */
-.pt-tag {
-  position: absolute;
-  height: var(--pt-bet-tag-h);
-  max-width: var(--pt-bet-tag-maxw);
-  min-width: 2.4cqw;
-  box-sizing: border-box;
-  padding: 0 0.45cqw;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  text-align: center;
-  white-space: nowrap;
-  font-size: var(--fs-bet-tag);
-  font-weight: 700;
-  line-height: var(--pt-bet-tag-h);
-  color: var(--ink-on-brass);
-  background: var(--brass-face);
-  border-radius: var(--radius-plaque);
-  box-shadow: var(--bevel-highlight), 0 0.15cqw 0.3cqw rgba(0, 0, 0, 0.55);
-}
-.pt-tag--right { left: 2.05cqw; top: 0.4cqw; translate: 0 -50%; }
-.pt-tag--left { right: 2.05cqw; top: 0.4cqw; translate: 0 -50%; }
-.pt-tag--below { left: 0; top: 1.65cqw; translate: -50% -50%; }
-
-.pt-plaque {
-  position: absolute;
-  left: 0;
-  top: 0;
-  translate: -50% -50%;
-  height: var(--pt-plaque-h);
-  min-width: 5.4cqw;
-  max-width: var(--pt-plaque-w);
-  box-sizing: border-box;
-  padding: 0 0.7cqw;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 0.45cqw;
-  white-space: nowrap;
-  color: var(--ink-on-brass);
-  background: var(--brass-face);
-  border-radius: var(--radius-plaque);
-  box-shadow: var(--bevel-highlight), var(--bevel-shade), 0 0.2cqw 0.5cqw rgba(0, 0, 0, 0.55);
-}
-.pt-plaque-label {
-  font: 700 var(--fs-pot-label) / 1 var(--font-ui);
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-  opacity: 0.78;
-}
-.pt-plaque-amount { font-size: var(--fs-pot-amount); font-weight: 700; line-height: 1; }
-.pt-plaque-side {
-  font: 700 clamp(6px, 0.62cqw, 9px) / 1 var(--font-ui);
-  padding: 0.12cqw 0.28cqw;
-  border-radius: 2px;
-  background: rgba(36, 23, 15, 0.18);
-}
-@container (max-width: 760px) {
-  .pt-plaque-label { display: none; }
-}
-
-.pt-win {
-  position: absolute;
-  left: 0;
-  top: 0;
-  translate: -50% -50%;
-  height: 1.9cqw;
-  box-sizing: border-box;
-  padding: 0 0.75cqw;
-  white-space: nowrap;
-  font-size: var(--fs-win-label);
-  font-weight: 700;
-  line-height: 1.9cqw;
-  font-family: var(--font-num);
-  font-variant-numeric: tabular-nums lining-nums;
-  font-feature-settings: 'tnum' 1, 'lnum' 1;
-  color: var(--ink-on-brass);
-  background: var(--brass-face);
-  border-radius: var(--radius-plaque);
-  box-shadow: var(--bevel-highlight), var(--glow-winner), 0 0.2cqw 0.5cqw rgba(0, 0, 0, 0.55);
-}
-
-/* ---------- Pucks ---------- */
-.pt-puck {
-  position: absolute;
-  left: 0;
-  top: 0;
   display: block;
-  translate: -50% -50%;
-  width: var(--pt-puck-blind-d);
+  width: calc(29 * var(--s));
+  min-width: 14px;
   height: auto;
-  filter: var(--filter-puck);
-  pointer-events: none;
-}
-.pt-puck--dealer { width: var(--pt-puck-dealer-d); }
-
-/* ---------- Emoji stickers ---------- */
-.pt-emoji {
-  position: absolute;
-  width: var(--pt-emoji-d);
-  height: var(--pt-emoji-d);
   translate: -50% -50%;
-  z-index: var(--z-emoji);
-  border-radius: var(--radius-round);
+  filter: drop-shadow(0 4px 6px rgba(4, 8, 14, 0.65));
   pointer-events: none;
-  filter: var(--filter-emoji);
-  animation: pt-emoji var(--dur-emoji) var(--ease-out) forwards;
 }
-.pt-emoji .sticker-img,
-.pt-emoji .sticker-token { width: 100%; height: 100%; }
-@keyframes pt-emoji {
-  0% { opacity: 0; transform: scale(0.4); box-shadow: 0 0 0 0 rgba(240, 214, 147, 0.35); }
-  14% { opacity: 1; transform: scale(1.12); box-shadow: 0 0 0 0.6cqw rgba(240, 214, 147, 0.35); }
-  26% { opacity: 1; transform: scale(1); box-shadow: 0 0 0 0.9cqw rgba(240, 214, 147, 0); }
-  82% { opacity: 1; transform: scale(1) translateY(0); }
-  100% { opacity: 0; transform: scale(0.96) translateY(calc(-1 * var(--pt-emoji-drift))); }
+
+/* ---------- Washi sumi stickers ---------- */
+.kyoto-stage .kyoto-emoji {
+  position: absolute;
+  width: calc(64 * var(--s));
+  min-width: 32px;
+  aspect-ratio: 1 / 1;
+  z-index: 32;
+  pointer-events: none;
+  filter: drop-shadow(0 8px 14px rgba(0, 0, 0, 0.62));
+  animation: kyoto-sticker-pop 2.8s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+.kyoto-stage .kyoto-emoji .sticker-img,
+.kyoto-stage .kyoto-emoji .sticker-token { display: block; width: 100%; height: 100%; object-fit: contain; }
+@keyframes kyoto-sticker-pop {
+  0% { opacity: 0; transform: translate(-50%, -35%) scale(0.55) rotate(-6deg); }
+  18% { opacity: 1; transform: translate(-50%, -52%) scale(1.06) rotate(2deg); }
+  32% { opacity: 1; transform: translate(-50%, -50%) scale(1) rotate(0deg); }
+  84% { opacity: 1; transform: translate(-50%, -58%) scale(1) rotate(0deg); }
+  100% { opacity: 0; transform: translate(-50%, -76%) scale(0.92) rotate(0deg); }
 }
 
 /* ---------- Overlay slots (content owned by the HUD shell) ---------- */
-.pt-pause {
+.kyoto-stage .kyoto-pause {
   position: absolute;
-  translate: -50% calc(-50% + 6cqw);
-  z-index: var(--z-pause-banner);
-  box-sizing: border-box;
-  padding: 0.7cqw 1.6cqw;
+  transform: translate(-50%, -50%);
+  z-index: 30;
+  padding: calc(6 * var(--s)) calc(14 * var(--s));
   white-space: nowrap;
-  font: 700 clamp(10px, 1.1cqw, 15px) / 1.2 var(--font-ui);
+  font-size: clamp(9px, calc(12 * var(--s)), 15px);
   letter-spacing: 0.04em;
-  color: var(--ink-on-brass);
-  background: var(--brass-face);
-  border-radius: var(--radius-plaque);
-  box-shadow: var(--bevel-highlight), var(--bevel-shade), 0 0.3cqw 0.8cqw rgba(0, 0, 0, 0.55);
+  color: var(--washi-ivory);
+  background: rgba(18, 22, 30, 0.92);
+  border: 1px solid var(--hairline-strong);
+  border-radius: var(--radius-xs);
   pointer-events: none;
 }
-.pt-slot-caption {
+.kyoto-stage .kyoto-slot-caption {
   position: absolute;
-  translate: 0 -50%;
-  margin-left: calc(var(--pt-hand-label-maxw) / -2);
-  width: var(--pt-hand-label-maxw);
-  z-index: var(--z-hero-cards);
+  left: 1.2cqw;
+  bottom: 1.4cqw;
+  z-index: 20;
   pointer-events: none;
 }
-.pt-slot-hero-overlay,
-.pt-slot-overlay {
+.kyoto-stage .kyoto-slot-hero-overlay,
+.kyoto-stage .kyoto-slot-overlay {
   position: absolute;
   translate: -50% -50%;
-  z-index: var(--z-table-overlay);
+  z-index: 30;
   pointer-events: none;
 }
-.pt-slot-caption > *,
-.pt-slot-hero-overlay > *,
-.pt-slot-overlay > * { pointer-events: auto; }
+.kyoto-stage .kyoto-slot-caption > *,
+.kyoto-stage .kyoto-slot-hero-overlay > *,
+.kyoto-stage .kyoto-slot-overlay > * { pointer-events: auto; }
 
 @media (prefers-reduced-motion: reduce) {
-  .pt-halo { animation: none; opacity: 0.85; }
-  .pt-card, .pt-card-face, .pt-cards { transition-duration: 1ms; }
+  .kyoto-stage .kyoto-pcard, .kyoto-stage .pt-cards { transition-duration: 1ms; }
+  .kyoto-stage .kyoto-winner-mark { animation: none; opacity: 0.8; }
 }

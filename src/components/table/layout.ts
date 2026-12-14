@@ -5,50 +5,45 @@ export interface Pt {
   y: number;
 }
 
-export type BetTagSide = 'right' | 'left' | 'below';
-
 export interface SlotLayout {
   seatIndex: number;
   angleDeg: number;
   stool: Pt;
   cards: Pt;
   betChips: Pt;
-  betTagSide: BetTagSide;
   stackChips: Pt;
   dealerButton: Pt;
-  blindPuck: Pt;
   emojiBubble: Pt;
-  /** Slot 0 (hero) only. */
-  handLabel?: Pt;
-  /** Optional narrower hand-caption width (cqw) for crowded layouts (7–9 seats). */
-  handLabelMaxwCqw?: number;
 }
 
 export interface CenterLayout {
+  /** Left edge of the architectural pot plate (stage %). */
   potPlaque: Pt;
+  /** Centre of the collected-pot chip pile (stage %). */
   potChips: Pt;
 }
 
-export interface StageLayout {
-  table: { x: number; y: number; wCqw: number; hPct: number };
-  board: { x: number; y: number; slotPitchCqw: number; slots: Pt[] };
-  watermark: { x: number; y: number; dCqw: number };
-  tableOverlay: Pt;
-}
-
 interface LayoutFile {
-  stage: StageLayout;
-  center: Record<string, CenterLayout>;
+  tableFrame: { centerX: number; centerY: number; widthPct: number; aspect: number };
+  communityCards: { centerX: number; centerY: number; cardWidthPct: number; gapPct: number };
+  centerPot: Pt;
+  layouts: Record<string, SlotLayout[]>;
 }
 
 const file = seatLayouts as unknown as LayoutFile;
-const layouts = seatLayouts as unknown as Record<string, SlotLayout[]>;
 
-/** Stage-wide geometry (table, board slots, watermark, overlay anchor). */
-export const STAGE: StageLayout = file.stage;
+export const TABLE_FRAME = file.tableFrame;
+export const COMMUNITY = file.communityCards;
+
+/** Where the HUD shell's centred overlay (e.g. "Hand starten") sits: between board and pot. */
+export const OVERLAY_ANCHOR: Pt = { x: file.centerPot.x, y: file.centerPot.y - 3.4 };
 
 /** Stage height in cqw (16:9). */
 export const STAGE_H_CQW = 56.25;
+
+/** Pot chip pile sits left of the plate, like the blueprint's flex zone (68px chip box + 18px gap). */
+const POT_CHIPS_DX = -3.4;
+const POT_PLATE_DX = 0.2;
 
 function seatCount(maxSeats: number): number {
   return Math.min(9, Math.max(2, maxSeats));
@@ -56,13 +51,16 @@ function seatCount(maxSeats: number): number {
 
 export function layoutFor(maxSeats: number): SlotLayout[] {
   const key = String(seatCount(maxSeats));
-  return layouts[key] ?? layouts['6'] ?? [];
+  return file.layouts[key] ?? file.layouts['6'] ?? [];
 }
 
-/** Pot plaque + pot chips anchors for an n-seat table. */
-export function centerFor(maxSeats: number): CenterLayout {
-  const key = String(seatCount(maxSeats));
-  return file.center[key] ?? file.center['6'] ?? { potPlaque: { x: 46.3, y: 34.79 }, potChips: { x: 53.7, y: 34.26 } };
+/** Pot plate + pot chips anchors (identical for every seat count). */
+export function centerFor(_maxSeats?: number): CenterLayout {
+  const c = file.centerPot;
+  return {
+    potChips: { x: c.x + POT_CHIPS_DX, y: c.y },
+    potPlaque: { x: c.x + POT_PLATE_DX, y: c.y },
+  };
 }
 
 /** Hero is always rotated to slot 0 (bottom centre). */

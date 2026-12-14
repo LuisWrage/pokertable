@@ -33,6 +33,7 @@ export default function HoleCards({ seat, isHero, handId, mask, visible, folded,
         <motion.div
           key={`${handId}-${seat.playerId}`}
           className={`pt-cards ${isHero ? 'pt-cards--hero' : 'pt-cards--opp'} ${folded ? 'is-folded' : ''}`}
+          data-qa="hole-cards"
           exit={{ ...exit, transition: { duration: 0.25 } }}
         >
           {[0, 1].map((i) => {

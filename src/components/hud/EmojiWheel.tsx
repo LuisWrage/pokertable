@@ -56,7 +56,7 @@ export default function EmojiWheel({ open, onPick, onClose, disabled }: Props) {
                   onClick={() => onPick(e.id)}
                   title={`${e.label} (${e.shortcut})`}
                 >
-                  <Sticker src={e.src} fallback={e.fallback} label={e.label} />
+                  <Sticker src={e.src} fallback={e.src} label={e.label} />
                   <span className="hud-wheel-key tabular-nums" aria-hidden="true">
                     {e.shortcut}
                   </span>

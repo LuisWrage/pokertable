@@ -19,7 +19,7 @@ interface Props {
   onOwnClick: () => void;
 }
 
-/** Stool with name, stack, status pennant and the precise turn-timer ring. */
+/** Hinoki stool with name, stack, action tag and the flush turn-timer arc. */
 export default function Seat({
   seat, isMe, isActive, isWinner, deadlineTs, timerSec, bigBlind, showBB, onToggleBB, onOwnClick,
 }: Props) {
@@ -29,11 +29,11 @@ export default function Seat({
   const remainingMs = deadlineTs !== null ? Math.max(0, deadlineTs - now) : 0;
   const frac = timerSec > 0 && deadlineTs !== null ? Math.min(1, remainingMs / (timerSec * 1000)) : 1;
   const secs = Math.ceil(remainingMs / 1000);
-  const urgent = timed && remainingMs <= 5000;
+  const urgent = timed && remainingMs <= 6000;
 
   const away = seat.status === 'away' || !seat.isConnected || seat.status === 'sitting_out';
   const classes = [
-    'pt-seat',
+    'kyoto-seat',
     isMe ? 'is-hero' : '',
     isActive ? 'is-active' : '',
     seat.status === 'folded' ? 'is-folded' : '',
@@ -49,49 +49,57 @@ export default function Seat({
   return (
     <div
       className={classes}
+      data-qa="seat"
       onClick={isMe ? onOwnClick : undefined}
       role={isMe ? 'button' : undefined}
       tabIndex={isMe ? 0 : undefined}
       onKeyDown={isMe ? (e) => { if (e.key === 'Enter') onOwnClick(); } : undefined}
       aria-label={isMe ? 'Emoji-Rad öffnen' : seat.name}
     >
-      {isActive && <span className="pt-halo" aria-hidden />}
-      <div className="pt-disc" aria-hidden>
-        <div className="pt-stool-art" style={stool ? { backgroundImage: `url(${stool})` } : undefined} />
-      </div>
       {timed && <TurnTimerRing frac={frac} secs={secs} hero={isMe} />}
-      {seat.isHost && <span className="pt-host">Host</span>}
-      <span className="pt-name">{seat.name}</span>
-      {isMe ? (
-        <button
-          type="button"
-          className="pt-stack tabular-nums"
-          title="Zwischen Chips und BB umschalten"
-          onClick={(e) => {
-            e.stopPropagation();
-            onToggleBB();
-          }}
-        >
-          <AmountText text={stackText} />
-        </button>
+      {stool ? (
+        <img className="kyoto-stool-img" src={stool} alt="" draggable={false} />
       ) : (
-        <span className="pt-stack tabular-nums">
-          <AmountText text={stackText} />
-        </span>
+        <span className="kyoto-stool-img kyoto-stool-css" aria-hidden />
       )}
-      {timed ? (
-        <span className={`pt-secs tabular-nums ${urgent ? 'is-urgent' : ''}`}>{secs}s</span>
-      ) : (
-        flag && <span className={`pt-flag is-${flag.kind}`}>{flag.short ? (
-            <>
-              <span className="pt-flag-long">{flag.text}</span>
-              <span className="pt-flag-short">{flag.short}</span>
-            </>
-          ) : (
-            flag.text
-          )}
-        </span>
-      )}
+      {isWinner && <span className="kyoto-winner-mark" data-qa="winner" aria-hidden />}
+      <div className="kyoto-stool-text">
+        {seat.isHost && <span className="kyoto-host">Host</span>}
+        <div className="kyoto-player-name">{seat.name}</div>
+        {isMe ? (
+          <button
+            type="button"
+            className="kyoto-player-stack tabular-nums"
+            title="Zwischen Chips und BB umschalten"
+            onClick={(e) => {
+              e.stopPropagation();
+              onToggleBB();
+            }}
+          >
+            <AmountText text={stackText} />
+          </button>
+        ) : (
+          <div className="kyoto-player-stack tabular-nums">
+            <AmountText text={stackText} />
+          </div>
+        )}
+        {timed ? (
+          <div className={`kyoto-player-action-tag tabular-nums ${urgent ? 'is-urgent' : ''}`}>{secs}s</div>
+        ) : (
+          flag && (
+            <div className={`kyoto-player-action-tag is-${flag.kind}`}>
+              {flag.short ? (
+                <>
+                  <span className="kyoto-flag-long">{flag.text}</span>
+                  <span className="kyoto-flag-short">{flag.short}</span>
+                </>
+              ) : (
+                flag.text
+              )}
+            </div>
+          )
+        )}
+      </div>
     </div>
   );
 }

@@ -19,7 +19,7 @@ interface Props {
   text: string;
 }
 
-/** Brass pot plaque plus the physical collected-pot chips. */
+/** Architectural pot plate (hairline, 2px corners) plus the collected-pot clay chips. */
 export default function PotCluster({ center, potTotal, collected, streetKey, holdMs, sideCount, sideTitle, text }: Props) {
   const [shown, setShown] = useState(collected);
   const shownRef = useRef(collected);
@@ -42,22 +42,23 @@ export default function PotCluster({ center, potTotal, collected, streetKey, hol
   if (potTotal <= 0) return null;
   return (
     <>
-      <div className="pt-at pt-z-pot" style={{ left: `${center.potChips.x}%`, top: `${center.potChips.y}%` }}>
+      <div className="pt-at kyoto-z-pot" style={{ left: `${center.potChips.x}%`, top: `${center.potChips.y}%` }}>
         {shown > 0 && <ChipStack amount={shown} variant="centerPot" />}
       </div>
-      <div className="pt-at pt-z-pot" style={{ left: `${center.potPlaque.x}%`, top: `${center.potPlaque.y}%` }}>
+      <div className="pt-at kyoto-z-pot" style={{ left: `${center.potPlaque.x}%`, top: `${center.potPlaque.y}%` }}>
         <motion.div
-          className="pt-plaque"
+          className="kyoto-pot-plate"
+          data-qa="pot"
           title={sideTitle || undefined}
-          initial={{ opacity: 0, scale: 0.92 }}
-          animate={{ opacity: 1, scale: 1 }}
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
           transition={{ duration: 0.2 }}
         >
-          <span className="pt-plaque-label">Pot</span>
-          <span className="pt-plaque-amount tabular-nums">
+          <span className="kyoto-pot-label">Pot</span>
+          <span className="kyoto-pot-value tabular-nums">
             <AmountText text={text} />
           </span>
-          {sideCount > 0 && <span className="pt-plaque-side">+{sideCount} Side</span>}
+          {sideCount > 0 && <span className="kyoto-pot-side">+{sideCount} Side</span>}
         </motion.div>
       </div>
     </>

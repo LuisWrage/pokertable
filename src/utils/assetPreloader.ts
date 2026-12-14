@@ -9,9 +9,9 @@ export interface PreloadResult {
 const CORE_RASTER_ASSETS: Array<{ key: string; webp: string; fallback: string }> = [
   { key: 'table',    webp: '/assets/raster/table-topdown.webp', fallback: '/assets/raster/table-topdown.png' },
   { key: 'stool',    webp: '/assets/raster/stool-topdown.webp', fallback: '/assets/raster/stool-topdown.png' },
-  { key: 'floor',    webp: '/assets/raster/floor-wood.webp',    fallback: '/assets/raster/floor-wood.jpg' },
+  { key: 'floor',    webp: '/assets/raster/floor-stone.webp',   fallback: '/assets/raster/floor-wood.webp' },
   { key: 'cardBack', webp: '/assets/raster/card-back.webp',     fallback: '/assets/raster/card-back.png' },
-  { key: 'emblem',   webp: '/assets/raster/club-emblem.webp',   fallback: '/assets/raster/club-emblem.png' },
+  { key: 'emblem',   webp: '/assets/raster/club-emblem.webp',   fallback: '/assets/raster/club-emblem.svg' },
 ];
 
 function loadWithFallback(primary: string, fallback: string): Promise<string> {
@@ -36,7 +36,7 @@ export async function preloadClubAssets(
 ): Promise<PreloadResult> {
   const queue = [
     ...CORE_RASTER_ASSETS,
-    ...emojis.map((e) => ({ key: `emoji:${e.id}`, webp: e.src, fallback: e.fallback })),
+    ...emojis.map((e) => ({ key: `emoji:${e.id}`, webp: e.src, fallback: e.src })),
   ];
 
   let loaded = 0;
