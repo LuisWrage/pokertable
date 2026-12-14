@@ -36,7 +36,7 @@ export const TABLE_FRAME = file.tableFrame;
 export const COMMUNITY = file.communityCards;
 
 /** Where the HUD shell's centred overlay (e.g. "Hand starten") sits: between board and pot. */
-export const OVERLAY_ANCHOR: Pt = { x: file.centerPot.x, y: file.centerPot.y - 3.4 };
+export const OVERLAY_ANCHOR: Pt = { x: file.centerPot.x, y: 54.8 };
 
 /** Stage height in cqw (16:9). */
 export const STAGE_H_CQW = 56.25;

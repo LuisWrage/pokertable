@@ -147,7 +147,9 @@
 .kyoto-stage .pt-cards--opp .kyoto-card { border-radius: 4px; box-shadow: 0 5px 10px rgba(4, 8, 14, 0.62), 0 1px 2px rgba(4, 8, 14, 0.78); }
 .kyoto-stage .pt-cards--hero .pt-hc { pointer-events: auto; }
 .kyoto-stage .pt-cards--hero .pt-hc::after { content: ''; position: absolute; left: 0; right: 0; top: 100%; height: 0.6cqw; }
-.kyoto-stage .pt-cards--hero:hover { translate: 0 -0.4cqw; }
+.kyoto-stage .pt-cards--hero:hover { translate: 0 -0.7cqw; }
+.kyoto-stage .pt-cards--hero .kyoto-card { transition: box-shadow 200ms ease; }
+.kyoto-stage .pt-cards--hero:hover .kyoto-card { box-shadow: 0 1px 0 rgba(255, 250, 240, 0.25), 0 12px 22px rgba(4, 8, 14, 0.58), 0 2px 3px rgba(4, 8, 14, 0.7); }
 
 /* ---------- Center pot readout (architectural plate, no pill) ---------- */
 .kyoto-stage .kyoto-pot-plate {
@@ -304,9 +306,9 @@
 }
 .kyoto-stage .kyoto-turn-svg {
   position: absolute;
-  inset: -4.5%;
-  width: 109%;
-  height: 109%;
+  inset: 0;
+  width: 100%;
+  height: 100%;
   transform: rotate(-90deg);
   overflow: visible;
   pointer-events: none;
@@ -379,6 +381,7 @@
   line-height: 1.1;
   color: var(--ink-secondary);
 }
+.kyoto-stage .kyoto-player-action-tag.tabular-nums { text-transform: none; letter-spacing: 0.06em; font-family: var(--font-mono); }
 .kyoto-stage .kyoto-player-action-tag.is-raise,
 .kyoto-stage .kyoto-player-action-tag.is-allin,
 .kyoto-stage .kyoto-player-action-tag.is-urgent { color: var(--accent-vermilion-hover); }

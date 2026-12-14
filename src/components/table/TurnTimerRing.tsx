@@ -6,7 +6,8 @@ interface Props {
   hero: boolean;
 }
 
-const R = 47;
+/** Stroke centre sits just outside the stool's hinoki rim (rim edge = 49.5% of the box). */
+const R = 50.65;
 const C = 2 * Math.PI * R;
 
 export function ringColor(secs: number): string {
@@ -26,7 +27,7 @@ export default function TurnTimerRing({ frac, secs, hero }: Props) {
         r={R}
         fill="none"
         stroke={ringColor(secs)}
-        strokeWidth="2.4"
+        strokeWidth="2.2"
         strokeDasharray={C}
         strokeDashoffset={C * (1 - clamped)}
         strokeLinecap="butt"
