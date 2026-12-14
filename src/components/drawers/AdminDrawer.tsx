@@ -27,7 +27,7 @@ export default function AdminDrawer({ open, onClose, state, myPlayerId, send }: 
       <section className="hud-section">
         <h3>Spiel</h3>
         <div className="hud-btn-row">
-          <button className="hud-btn hud-btn--brass" onClick={() => send({ type: 'admin:pause', paused: !state.isPaused })}>
+          <button className="hud-btn hud-btn--plain" onClick={() => send({ type: 'admin:pause', paused: !state.isPaused })}>
             {state.isPaused ? 'Pizzapause beenden' : 'Pizzapause'}
           </button>
           <button
@@ -53,7 +53,7 @@ export default function AdminDrawer({ open, onClose, state, myPlayerId, send }: 
             <span>BB</span>
             <input className="hud-field tabular-nums" type="number" min={1} value={bb} onChange={(e) => setBb(Number(e.target.value))} />
           </label>
-          <button className="hud-btn hud-btn--brass" disabled={!blindsValid} onClick={() => send({ type: 'admin:updateBlinds', smallBlind: sb, bigBlind: bb })}>
+          <button className="hud-btn hud-btn--plain" disabled={!blindsValid} onClick={() => send({ type: 'admin:updateBlinds', smallBlind: sb, bigBlind: bb })}>
             Übernehmen
           </button>
         </div>
@@ -95,7 +95,7 @@ export default function AdminDrawer({ open, onClose, state, myPlayerId, send }: 
                     Sit-Out
                   </button>
                   <button
-                    className="hud-btn hud-btn--raise"
+                    className="hud-btn hud-btn--danger"
                     onClick={() => {
                       if (window.confirm(`${s.name} wirklich vom Tisch entfernen?`)) send({ type: 'admin:kick', playerId: s.playerId });
                     }}

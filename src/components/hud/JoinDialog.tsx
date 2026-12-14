@@ -23,7 +23,7 @@ export default function JoinDialog({ seatIndex, needsPassword, startingStack, on
   };
 
   return (
-    <div className="hud-modal-backdrop" onClick={onCancel}>
+    <div className="hud-modal-scrim" onClick={onCancel}>
       <motion.form
         className="hud-modal"
         onSubmit={submit}

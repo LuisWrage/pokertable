@@ -26,24 +26,24 @@ function IconButton({ icon, label, tip, onClick, pressed, testId }: BtnProps) {
   return (
     <button
       type="button"
-      className={`hud-icon-btn ${isToggle ? (pressed ? 'is-on' : 'is-off') : ''}`}
+      className={`kyoto-icon-btn ${isToggle ? (pressed ? 'is-on' : 'is-off') : ''}`}
       onClick={onClick}
       aria-label={label}
       aria-pressed={isToggle ? pressed : undefined}
       data-hud={testId}
     >
-      <HudIcon name={icon} off={off} />
-      <span className="hud-tip" role="tooltip">
+      <HudIcon name={icon} off={off} size={16} />
+      <span className="kyoto-tip" role="tooltip">
         {tip}
       </span>
     </button>
   );
 }
 
-/** Floating top-right cluster of round brass/espresso icon buttons. */
+/** Floating top-right row of 34px architectural icon buttons. */
 export default function CornerControls({ soundOn, emojiOn, isHost, onToggleSound, onToggleEmoji, onLedger, onAdmin }: Props) {
   return (
-    <nav className="hud-corner-controls" aria-label="Tischsteuerung">
+    <nav className="kyoto-hud-tr" aria-label="Tischsteuerung">
       <IconButton
         icon="sound"
         label={soundOn ? 'Ton ausschalten' : 'Ton einschalten'}

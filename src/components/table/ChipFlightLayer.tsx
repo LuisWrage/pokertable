@@ -141,7 +141,7 @@ export default function ChipFlightLayer({ flights, onDone }: LayerProps) {
         return (
           <motion.div
             key={f.id}
-            className="pt-flight"
+            className="kyoto-flight"
             initial={{ left: `${f.from.x}%`, top: `${f.from.y}%`, opacity: 1 }}
             animate={{
               left: `${f.to.x}%`,

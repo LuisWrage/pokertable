@@ -7,14 +7,14 @@ interface Props {
   onChange: (v: number) => void;
 }
 
-/** Brass-knob range slider (native input, so keyboard and a11y behaviour stay intact). */
+/** Hairline hinoki range slider (native input, so keyboard and a11y behaviour stay intact). */
 const BetSlider = forwardRef<HTMLInputElement, Props>(function BetSlider({ min, max, value, onChange }, ref) {
   const span = Math.max(1, max - min);
   const fill = Math.min(100, Math.max(0, ((value - min) / span) * 100));
   return (
     <input
       ref={ref}
-      className="hud-slider"
+      className="kyoto-slider"
       type="range"
       min={min}
       max={Math.max(min, max)}

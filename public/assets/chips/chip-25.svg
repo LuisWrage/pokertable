@@ -1,20 +1,40 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" fill="none">
   <defs>
-    <radialGradient id="cg_25" cx="35%" cy="30%" r="72%"><stop offset="0%" stop-color="#1E7047"/><stop offset="100%" stop-color="#11462B"/></radialGradient>
-    <linearGradient id="brass_25" x1="15" y1="15" x2="85" y2="85" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="#F0D79A"/><stop offset="50%" stop-color="#C29B52"/><stop offset="100%" stop-color="#8A692C"/>
+    <radialGradient id="body_chip-25" cx="38%" cy="32%" r="68%">
+      <stop offset="0%" stop-color="#4D6B5E"/>
+      <stop offset="72%" stop-color="#3D574B"/>
+      <stop offset="100%" stop-color="#2A3F36"/>
+    </radialGradient>
+    <linearGradient id="inlay_chip-25" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#E6DFD2"/>
+      <stop offset="100%" stop-color="#CFC6B6"/>
     </linearGradient>
+    <radialGradient id="dish_chip-25" cx="56%" cy="58%" r="58%">
+      <stop offset="0%" stop-color="#4D6B5E"/>
+      <stop offset="85%" stop-color="#3D574B"/>
+      <stop offset="100%" stop-color="#2A3F36"/>
+    </radialGradient>
+    <clipPath id="clip_chip-25"><circle cx="50" cy="50" r="48"/></clipPath>
+    <filter id="grain_chip-25" x="0%" y="0%" width="100%" height="100%">
+      <feTurbulence type="fractalNoise" baseFrequency="1.4" numOctaves="3" stitchTiles="stitch" result="n"/>
+      <feColorMatrix type="saturate" values="0" in="n" result="g"/>
+      <feComponentTransfer in="g" result="a"><feFuncA type="linear" slope="0.09"/></feComponentTransfer>
+      <feBlend in="SourceGraphic" in2="a" mode="multiply"/>
+    </filter>
   </defs>
-  <circle cx="50" cy="50" r="46.5" fill="url(#cg_25)" stroke="#19120E" stroke-width="2.5"/>
-  <circle cx="50" cy="50" r="44.5" fill="none" stroke="#FFFFFF" stroke-opacity="0.24" stroke-width="1.4"/>
-  <rect x="44.5" y="4.5" width="11" height="12.5" rx="2" fill="#F2EADF" stroke="#1A120E" stroke-opacity="0.45" stroke-width="1" transform="rotate(0 50 50)"/>
-  <rect x="44.5" y="4.5" width="11" height="12.5" rx="2" fill="#F2EADF" stroke="#1A120E" stroke-opacity="0.45" stroke-width="1" transform="rotate(60 50 50)"/>
-  <rect x="44.5" y="4.5" width="11" height="12.5" rx="2" fill="#F2EADF" stroke="#1A120E" stroke-opacity="0.45" stroke-width="1" transform="rotate(120 50 50)"/>
-  <rect x="44.5" y="4.5" width="11" height="12.5" rx="2" fill="#F2EADF" stroke="#1A120E" stroke-opacity="0.45" stroke-width="1" transform="rotate(180 50 50)"/>
-  <rect x="44.5" y="4.5" width="11" height="12.5" rx="2" fill="#F2EADF" stroke="#1A120E" stroke-opacity="0.45" stroke-width="1" transform="rotate(240 50 50)"/>
-  <rect x="44.5" y="4.5" width="11" height="12.5" rx="2" fill="#F2EADF" stroke="#1A120E" stroke-opacity="0.45" stroke-width="1" transform="rotate(300 50 50)"/>
-  <circle cx="50" cy="50" r="32.5" fill="none" stroke="#000000" stroke-opacity="0.38" stroke-width="3"/>
-  <circle cx="50" cy="50" r="30.5" fill="#1E1713" stroke="url(#brass_25)" stroke-width="2.6"/>
-  <circle cx="50" cy="50" r="25.5" fill="none" stroke="url(#brass_25)" stroke-opacity="0.6" stroke-width="1" stroke-dasharray="3 3"/>
-  <path d="M40.52 55.19 L47.90 55.19 L47.90 58.37 L35.71 58.37 L35.71 55.19 L41.83 49.79 Q42.65 49.05 43.04 48.34 Q43.44 47.63 43.44 46.87 Q43.44 45.69 42.65 44.97 Q41.85 44.26 40.54 44.26 Q39.53 44.26 38.33 44.69 Q37.13 45.12 35.76 45.97 L35.76 42.29 Q37.22 41.81 38.64 41.56 Q40.07 41.30 41.44 41.30 Q44.45 41.30 46.12 42.63 Q47.78 43.95 47.78 46.32 Q47.78 47.69 47.08 48.88 Q46.37 50.06 44.10 52.05 L40.52 55.19 Z M52.33 41.60 L63.08 41.60 L63.08 44.78 L55.78 44.78 L55.78 47.38 Q56.27 47.24 56.77 47.17 Q57.27 47.09 57.81 47.09 Q60.88 47.09 62.58 48.63 Q64.29 50.16 64.29 52.90 Q64.29 55.62 62.43 57.16 Q60.57 58.70 57.27 58.70 Q55.85 58.70 54.45 58.42 Q53.05 58.15 51.67 57.58 L51.67 54.18 Q53.04 54.97 54.27 55.36 Q55.50 55.76 56.59 55.76 Q58.16 55.76 59.06 54.99 Q59.97 54.22 59.97 52.90 Q59.97 51.58 59.06 50.81 Q58.16 50.05 56.59 50.05 Q55.65 50.05 54.60 50.29 Q53.55 50.53 52.33 51.04 L52.33 41.60 Z" fill="#F5E9CE"/>
+  <g clip-path="url(#clip_chip-25)">
+    <circle cx="50" cy="50" r="48" fill="url(#body_chip-25)"/>
+    <rect x="41" y="2" width="18" height="15" rx="3.2" fill="url(#inlay_chip-25)" stroke="#2A3F36" stroke-opacity="0.35" stroke-width="0.6" transform="rotate(0 50 50)"/>
+      <rect x="41" y="2" width="18" height="15" rx="3.2" fill="url(#inlay_chip-25)" stroke="#2A3F36" stroke-opacity="0.35" stroke-width="0.6" transform="rotate(60 50 50)"/>
+      <rect x="41" y="2" width="18" height="15" rx="3.2" fill="url(#inlay_chip-25)" stroke="#2A3F36" stroke-opacity="0.35" stroke-width="0.6" transform="rotate(120 50 50)"/>
+      <rect x="41" y="2" width="18" height="15" rx="3.2" fill="url(#inlay_chip-25)" stroke="#2A3F36" stroke-opacity="0.35" stroke-width="0.6" transform="rotate(180 50 50)"/>
+      <rect x="41" y="2" width="18" height="15" rx="3.2" fill="url(#inlay_chip-25)" stroke="#2A3F36" stroke-opacity="0.35" stroke-width="0.6" transform="rotate(240 50 50)"/>
+      <rect x="41" y="2" width="18" height="15" rx="3.2" fill="url(#inlay_chip-25)" stroke="#2A3F36" stroke-opacity="0.35" stroke-width="0.6" transform="rotate(300 50 50)"/>
+    <circle cx="50" cy="50" r="32.5" fill="url(#dish_chip-25)" stroke="#2A3F36" stroke-opacity="0.58" stroke-width="1.6"/>
+    <circle cx="50" cy="50" r="30.2" fill="none" stroke="#FFFFFF" stroke-opacity="0.18" stroke-width="0.9"/>
+    <circle cx="50" cy="50" r="27.5" fill="none" stroke="#2A3F36" stroke-opacity="0.32" stroke-width="0.8"/>
+    <circle cx="50" cy="50" r="48" fill="#888888" opacity="0.22" filter="url(#grain_chip-25)"/>
+  </g>
+  <circle cx="50" cy="50" r="47.4" fill="none" stroke="#FFFFFF" stroke-opacity="0.18" stroke-width="1"/>
+  <circle cx="50" cy="50" r="48" fill="none" stroke="#0C0E12" stroke-opacity="0.55" stroke-width="1.2"/>
 </svg>

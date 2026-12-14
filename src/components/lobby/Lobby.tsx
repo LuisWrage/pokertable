@@ -4,7 +4,6 @@ import { preloadClubAssets } from '../../utils/assetPreloader';
 import { soundEngine } from '../../audio/soundEngine';
 import { generateRoomCode, roomUrl, extractRoomCode } from '../../hooks/useRoute';
 import { saveCreateParams } from '../../hooks/useRoomConnection';
-import { useRasterAsset } from '../../hooks/useRasterAsset';
 import Emblem from '../common/Emblem';
 import { copyText, fmtChips } from '../common/format';
 
@@ -21,7 +20,6 @@ const BLIND_PRESETS: Array<{ sb: number; bb: number }> = [
 const TIMER_OPTIONS = [15, 25, 40, 60];
 
 export default function Lobby({ navigate }: Props) {
-  const floor = useRasterAsset('floor');
   const [progress, setProgress] = useState<{ loaded: number; total: number }>({ loaded: 0, total: 0 });
   const [sb, setSb] = useState(5);
   const [bb, setBb] = useState(10);
@@ -70,7 +68,7 @@ export default function Lobby({ navigate }: Props) {
   };
 
   return (
-    <div className="hud-lobby" style={floor ? { backgroundImage: `url(${floor})` } : undefined} onPointerDown={() => soundEngine.unlock()}>
+    <div className="hud-lobby" onPointerDown={() => soundEngine.unlock()}>
       <div className="hud-lobby-vignette" />
       <motion.main
         className="hud-lobby-card"
@@ -82,7 +80,7 @@ export default function Lobby({ navigate }: Props) {
           <Emblem size={104} />
           <div>
             <h1 className="hud-lobby-title">Poker Club</h1>
-            <p className="hud-lobby-sub">Privater Salon für Freundesrunden</p>
+            <p className="hud-lobby-sub">Privater Club für Freundesrunden</p>
             <div className="hud-mode-row">
               <span className="hud-engraved">Casual Tisch</span>
               <span className="hud-mode-hint">Competitive Club-Coins — demnächst</span>
@@ -96,7 +94,7 @@ export default function Lobby({ navigate }: Props) {
             <p className="hud-note">Schick den Link an deine Runde. Wer ihn öffnet, sitzt direkt am Tisch.</p>
             <div className="hud-invite-row">
               <input className="hud-field tabular-nums" readOnly value={link} onFocus={(e) => e.currentTarget.select()} aria-label="Einladungslink" />
-              <button className="hud-btn hud-btn--brass" onClick={() => void copy()}>
+              <button className="hud-btn hud-btn--plain" onClick={() => void copy()}>
                 {copied ? 'Kopiert' : 'Link kopieren'}
               </button>
             </div>
@@ -188,7 +186,7 @@ export default function Lobby({ navigate }: Props) {
               placeholder="Einladungslink oder CLUB-8K4P9"
               aria-label="Einladungslink oder Code"
             />
-            <button type="submit" className="hud-btn hud-btn--brass">
+            <button type="submit" className="hud-btn hud-btn--plain">
               Beitreten
             </button>
           </div>
@@ -196,7 +194,7 @@ export default function Lobby({ navigate }: Props) {
         </form>
 
         {progress.total > 0 && progress.loaded < progress.total && (
-          <p className="hud-note hud-preload">Salon wird vorbereitet … {progress.loaded}/{progress.total}</p>
+          <p className="hud-note hud-preload">Tisch wird vorbereitet … {progress.loaded}/{progress.total}</p>
         )}
       </motion.main>
     </div>

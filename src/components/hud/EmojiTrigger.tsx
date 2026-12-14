@@ -1,24 +1,22 @@
-import HudIcon from './HudIcon';
-
 interface Props {
   open: boolean;
   disabled: boolean;
   onClick: () => void;
 }
 
-/** Round, unobtrusive emoji-wheel trigger at the bottom-left corner. */
+/** Washi sticker trigger of the bottom-left HUD box (E / click own stool / 1-8). */
 export default function EmojiTrigger({ open, disabled, onClick }: Props) {
   return (
     <button
       type="button"
-      className={`hud-emoji-trigger ${open ? 'is-open' : ''} ${disabled ? 'is-cooling' : ''}`}
+      className={`kyoto-icon-btn ${open ? 'is-open' : ''} ${disabled ? 'is-cooling' : ''}`}
       onClick={onClick}
       aria-label="Sticker senden"
       aria-haspopup="menu"
       aria-expanded={open}
-      title="Sticker senden (E)"
+      title="Reaktion senden (E)"
     >
-      <HudIcon name="face" size={24} />
+      <img src="/assets/emojis/laugh.webp" alt="" draggable={false} />
     </button>
   );
 }

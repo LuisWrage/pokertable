@@ -7,33 +7,33 @@ interface Props {
   allIn: boolean;
 }
 
-/** Slim idle controls at the bottom-right corner while it is not the hero's turn. */
+/** Idle bottom-right: ONLY two slim pre-action toggles (Check / Fold, Auto-Check). */
 export default function PreActions({ pre, onChange, allIn }: Props) {
   if (allIn) {
     return (
-      <div className="hud-pre hud-pre--whisper" role="status">
+      <div className="kyoto-pre kyoto-pre--whisper" role="status">
         All-In — Karten werden aufgedeckt
       </div>
     );
   }
   return (
-    <div className="hud-pre" role="group" aria-label="Vorab-Aktionen">
+    <div className="kyoto-pre" role="group" aria-label="Vorab-Aktionen">
       <button
         type="button"
-        className={`hud-toggle ${pre === 'checkfold' ? 'is-on' : ''}`}
+        className={`kyoto-pre-toggle ${pre === 'checkfold' ? 'is-on' : ''}`}
         aria-pressed={pre === 'checkfold'}
         onClick={() => onChange(pre === 'checkfold' ? null : 'checkfold')}
       >
-        <span className="hud-toggle-led" aria-hidden="true" />
+        <span className="kyoto-pre-led" aria-hidden="true" />
         Check / Fold
       </button>
       <button
         type="button"
-        className={`hud-toggle ${pre === 'autocheck' ? 'is-on' : ''}`}
+        className={`kyoto-pre-toggle ${pre === 'autocheck' ? 'is-on' : ''}`}
         aria-pressed={pre === 'autocheck'}
         onClick={() => onChange(pre === 'autocheck' ? null : 'autocheck')}
       >
-        <span className="hud-toggle-led" aria-hidden="true" />
+        <span className="kyoto-pre-led" aria-hidden="true" />
         Auto-Check
       </button>
     </div>

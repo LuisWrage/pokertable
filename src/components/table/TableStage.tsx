@@ -9,11 +9,11 @@ import { fmtAmount } from '../common/format';
 import { visibleCardMask } from '../common/game';
 import '../../styles/table.css';
 import BetTag, { AmountText } from './BetTag';
-import { BoardCards, BoardSlotMarks } from './BoardSlots';
+import BoardSlots from './BoardSlots';
 import ChipFlightLayer, { POT_HOLD_MS, useChipFlights } from './ChipFlightLayer';
 import ChipStack from './ChipStack';
 import HoleCards from './HoleCards';
-import { STAGE, centerFor, layoutFor, offsetCqw, slotFor } from './layout';
+import { COMMUNITY, OVERLAY_ANCHOR, TABLE_FRAME, centerFor, layoutFor, offsetCqw, slotFor } from './layout';
 import PotCluster from './PotCluster';
 import Seat from './Seat';
 import { computeShowdown, lookFor } from './showdown';
@@ -28,7 +28,7 @@ export interface TableStageProps {
   onEmptySeat: (seatIndex: number) => void;
   onOwnSeat: () => void;
   overlay?: ReactNode;
-  /** Hero hand-strength caption, rendered at layout slot 0 `handLabel` (only while the hero holds cards). */
+  /** Hero hand-strength caption, pinned bottom-left of the stage (only while the hero holds cards). */
   heroCaption?: ReactNode;
   /** Show/Muck bar, centred at slot 0 `betChips`. */
   heroOverlay?: ReactNode;
@@ -73,46 +73,38 @@ export default function TableStage({
     ? state.sidePots.map((p, i) => `${i === 0 ? 'Main' : 'Side'} ${fmt(p.amount)}`).join(' · ')
     : '';
 
-  const boardCentre = { x: STAGE.board.x, y: STAGE.board.y };
+  const boardCentre = { x: COMMUNITY.centerX, y: COMMUNITY.centerY };
 
   return (
-    <div className="pt-stage">
-      {tableImg ? (
-        <img className="pt-table" src={tableImg} alt="" draggable={false} />
-      ) : (
-        <div className="pt-table pt-table--css" aria-hidden />
-      )}
-      <div className="pt-lamp" aria-hidden />
-      <div className="pt-felt-lamp" aria-hidden />
-      {emblem && (
-        <img
-          className="pt-watermark"
-          src={emblem}
-          alt=""
-          draggable={false}
-          style={{ ...at(STAGE.watermark), width: `${STAGE.watermark.dCqw}cqw` }}
-        />
-      )}
-
-      <BoardSlotMarks />
-      <BoardCards board={state.board} handId={state.handId} lookOf={lookOf} />
-
-      <PotCluster
-        center={center}
-        potTotal={state.potTotal}
-        collected={collected}
-        streetKey={`${state.handId}-${state.street}`}
-        holdMs={POT_HOLD_MS}
-        sideCount={sideCount}
-        sideTitle={sideTitle}
-        text={fmt(state.potTotal)}
-      />
-
-      {state.isPaused && (
-        <div className="pt-pause" style={at(STAGE.tableOverlay)}>
-          Pizzapause — das Spiel ist pausiert
+    <div className="kyoto-viewport kyoto-viewport--live">
+      <div className="kyoto-stage">
+        <div className="kyoto-table-wrap" style={{ left: pct(TABLE_FRAME.centerX), top: pct(TABLE_FRAME.centerY), width: pct(TABLE_FRAME.widthPct) }}>
+          {tableImg ? (
+            <img className="kyoto-table-img" src={tableImg} alt="" draggable={false} />
+          ) : (
+            <div className="kyoto-table-img kyoto-table-css" style={{ aspectRatio: TABLE_FRAME.aspect }} aria-hidden />
+          )}
+          {emblem && <img className="kyoto-felt-watermark" src={emblem} alt="" draggable={false} />}
         </div>
-      )}
+
+        <BoardSlots board={state.board} handId={state.handId} lookOf={lookOf} />
+
+        <PotCluster
+          center={center}
+          potTotal={state.potTotal}
+          collected={collected}
+          streetKey={`${state.handId}-${state.street}`}
+          holdMs={POT_HOLD_MS}
+          sideCount={sideCount}
+          sideTitle={sideTitle}
+          text={fmt(state.potTotal)}
+        />
+
+        {state.isPaused && (
+          <div className="kyoto-pause" style={at(OVERLAY_ANCHOR)}>
+            Pizzapause — das Spiel ist pausiert
+          </div>
+        )}
 
       {/* Seats */}
       {Array.from({ length: n }, (_, seatIndex) => {
@@ -123,16 +115,17 @@ export default function TableStage({
           const canSit = mySeatIndex === null;
           const canInvite = !canSit && !!onInvite;
           return (
-            <div className="pt-at pt-z-stool" key={`empty-${seatIndex}`} style={at(slot.stool)}>
+            <div className="pt-at kyoto-z-stool" key={`empty-${seatIndex}`} style={at(slot.stool)}>
               <button
                 type="button"
-                className={`pt-empty ${canSit ? 'can-sit' : 'is-quiet'}`}
+                className={`kyoto-empty ${canSit ? 'can-sit' : 'is-quiet'}`}
+                data-qa={canSit ? 'empty-seat' : canInvite ? 'empty-seat-invite' : undefined}
                 disabled={!canSit && !canInvite}
                 onClick={() => (canSit ? onEmptySeat(seatIndex) : onInvite?.())}
                 aria-label={canSit ? `Platz ${seatIndex + 1} einnehmen` : 'Freund einladen'}
               >
-                <img src="/assets/ui/empty-seat-marker.svg" alt="" draggable={false} />
-                {canSit ? <span>Platz</span> : canInvite ? <span className="pt-empty-invite">Einladen</span> : null}
+                <span className="kyoto-empty-ring" aria-hidden />
+                {canSit ? <span>Platz</span> : canInvite ? <span className="kyoto-empty-invite">Einladen</span> : null}
               </button>
             </div>
           );
@@ -143,21 +136,19 @@ export default function TableStage({
         const hasCards = seat.hasCards || (seat.holeCards !== null && seat.holeCards.length > 0);
         const folded = seat.status === 'folded';
         const isActive = state.activeSeatIndex === seat.seatIndex;
-        const isBB = state.bbSeatIndex === seat.seatIndex;
-        const isSB = state.sbSeatIndex === seat.seatIndex;
         const dealFrom = offsetCqw(slot.cards, boardCentre);
         const label = winLabels.find((l) => l.seatIndex === seat.seatIndex);
         return (
           <div key={seat.playerId || `seat-${seatIndex}`}>
             {/* Player stack on the felt edge */}
             {seat.stack > 0 && (
-              <div className="pt-at pt-z-stack" style={at(slot.stackChips)}>
-                <ChipStack amount={seat.stack} variant="playerStack" className="pt-chips--player" />
+              <div className="pt-at kyoto-z-stack" style={at(slot.stackChips)}>
+                <ChipStack amount={seat.stack} variant="playerStack" seatIndex={seat.seatIndex} />
               </div>
             )}
 
             {/* Hole cards (hero in front of the stool, opponents behind it) */}
-            <div className={`pt-at ${isMe ? 'pt-z-hero-cards' : 'pt-z-cards'}`} style={at(slot.cards)}>
+            <div className={`pt-at ${isMe ? 'kyoto-z-hero-cards' : 'kyoto-z-cards'}`} style={at(slot.cards)}>
               <HoleCards
                 seat={seat}
                 isHero={isMe}
@@ -172,7 +163,7 @@ export default function TableStage({
             </div>
 
             {/* Stool */}
-            <div className="pt-at pt-z-stool" style={at(slot.stool)}>
+            <div className="pt-at kyoto-z-stool" style={at(slot.stool)}>
               <Seat
                 seat={seat}
                 isMe={isMe}
@@ -187,39 +178,25 @@ export default function TableStage({
               />
             </div>
 
-            {/* Street bet: physical chips inside the brass line + attached brass tag */}
+            {/* Street bet: clay chips + hairline amount */}
             {seat.currentBet > 0 && (
               <motion.div
                 key={`bet-${state.handId}-${state.street}-${seat.playerId}`}
-                className="pt-at pt-z-bet"
+                className="pt-at kyoto-z-bet"
                 initial={{ left: pct(slot.stool.x), top: pct(slot.stool.y), opacity: 0 }}
                 animate={{ left: pct(slot.betChips.x), top: pct(slot.betChips.y), opacity: 1 }}
                 transition={{ type: 'spring', stiffness: 260, damping: 24 }}
               >
-                <ChipStack amount={seat.currentBet} variant="streetBet" />
-                <BetTag text={fmt(seat.currentBet)} side={slot.betTagSide} />
+                <ChipStack amount={seat.currentBet} variant="streetBet" seatIndex={seat.seatIndex} />
+                <BetTag text={fmt(seat.currentBet)} />
               </motion.div>
-            )}
-
-            {/* SB / BB puck on its own anchor */}
-            {live && (isBB || isSB) && (
-              <div className="pt-at pt-z-puck" style={at(slot.blindPuck)}>
-                <motion.img
-                  className="pt-puck pt-puck--blind"
-                  src={isBB ? '/assets/chips/bb-button.svg' : '/assets/chips/sb-button.svg'}
-                  alt={isBB ? 'Big Blind' : 'Small Blind'}
-                  initial={{ scale: 0.4, opacity: 0 }}
-                  animate={{ scale: 1, opacity: 1 }}
-                  draggable={false}
-                />
-              </div>
             )}
 
             {/* Win label */}
             {label && (
-              <div className="pt-at pt-z-win" style={at(slot.betChips)}>
+              <div className="pt-at kyoto-z-win" style={at(slot.betChips)}>
                 <motion.span
-                  className="pt-win tabular-nums"
+                  className="kyoto-win tabular-nums"
                   initial={{ opacity: 0, y: 6, scale: 0.85 }}
                   animate={{ opacity: 1, y: 0, scale: 1 }}
                   transition={{ type: 'spring', stiffness: 220, damping: 18 }}
@@ -235,8 +212,9 @@ export default function TableStage({
       {/* Dealer puck slides between seats */}
       {dealerSlot && state.seats[state.dealerSeatIndex] && (
         <motion.img
-          className="pt-puck pt-puck--dealer pt-z-puck"
-          src="/assets/chips/dealer-button.svg"
+          className="kyoto-dealer-puck kyoto-z-puck"
+          data-qa="dealer-puck"
+          src="/assets/chips/dealer-puck.webp"
           alt="Dealer"
           draggable={false}
           initial={false}
@@ -254,34 +232,25 @@ export default function TableStage({
           const def = emojis.find((e) => e.id === ev.emojiId);
           if (!slot || !def) return null;
           return (
-            <div key={ev.key} className="pt-emoji" style={at(slot.emojiBubble)}>
-              <Sticker src={def.src} fallback={def.fallback} label={def.label} />
+            <div key={ev.key} className="kyoto-emoji" style={at(slot.emojiBubble)}>
+              <Sticker src={def.src} fallback={def.src} label={def.label} />
             </div>
           );
         })}
 
       {/* Slots owned by the HUD shell */}
-      {heroCaption && heroHasCards && heroSlot?.handLabel && (
-        <div
-          className="pt-slot-caption"
-          style={{
-            ...at(heroSlot.handLabel),
-            ...(heroSlot.handLabelMaxwCqw ? ({ '--pt-hand-label-maxw': `${heroSlot.handLabelMaxwCqw}cqw` } as CSSProperties) : {}),
-          }}
-        >
-          {heroCaption}
-        </div>
-      )}
+      {heroCaption && heroHasCards && <div className="kyoto-slot-caption">{heroCaption}</div>}
       {heroOverlay && heroSlot && (
-        <div className="pt-slot-hero-overlay" style={at(heroSlot.betChips)}>
+        <div className="kyoto-slot-hero-overlay" style={at(heroSlot.betChips)}>
           {heroOverlay}
         </div>
       )}
       {overlay && (
-        <div className="pt-slot-overlay" style={at(STAGE.tableOverlay)}>
+        <div className="kyoto-slot-overlay" style={at(OVERLAY_ANCHOR)}>
           {overlay}
         </div>
       )}
+      </div>
     </div>
   );
 }

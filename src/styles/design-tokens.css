@@ -1,366 +1,62 @@
-/* ==========================================================================
-   Poker Club — Design Tokens v2 · "Salon Noir" (owner: art-director)
-   --------------------------------------------------------------------------
-   Binding token set for the AAA overhaul (docs/DESIGN_OVERHAUL_PLAN.md).
-   Implementers READ these tokens; only the art-director edits this file.
-
-   Naming:
-     --pt-*   physical table geometry, in cqw (1cqw = 1% of the 16:9 stage
-              width). Mirrors "stage.sizesCqw" in src/config/seat-layouts.json.
-     --hud-*  / --console-*  floating HUD geometry, in px.
-     --face-* / --btn-shadow-*  tactile button materials.
-     --filter-*  ready-made `filter:` values (multi-layer contact shadows for
-              transparent PNG/SVG art). --shadow-* are `box-shadow:` values.
-   Rules: no `border-radius: 999px` pills for labels/badges, no flat black
-   rgba(0,0,0,.7) capsules, no system emoji, all numbers `.tabular-nums`.
-   ========================================================================== */
+/* ============================================================================
+   KYOTO INDIGO — QUIET ARCHITECTURE DESIGN TOKENS
+   Zero Gold · Zero Brass · Zero Glassmorphism · Zero Rounded Pills
+   ============================================================================ */
+/* Fonts (Shippori Mincho, Instrument Sans, IBM Plex Mono) are loaded once via <link> in index.html. */
 
 :root {
-  /* ---------- 1. Salon room ---------- */
-  --bg-salon-deep: #0F0B09;
-  --bg-salon-surface: #1A1310;
-  --bg-salon-elevated: #251B16;
-  --salon-floor-tint: rgba(15, 11, 9, 0.6);
+  /* Core Architecture Palette */
+  --bg-stone: #121316;
+  --surface-charcoal: #17191E;
+  --surface-elevated: #20232A;
+  --surface-press: #131519;
+  --felt-indigo: #1D2B3E;
+  --wood-hinoki: #D2C2AC;
+  --wood-hinoki-soft: rgba(210, 194, 172, 0.72);
+  --washi-ivory: #EDE6D8;
+  --ink-secondary: #9CA3AE;
+  --ink-muted: #6C7480;
 
-  /* ---------- 2. Felt ---------- */
-  --felt-emerald: #1F5B3F;
-  --felt-emerald-deep: #143D2A;
-  --felt-emerald-lit: #2A7550;
-  --felt-shadow: rgba(4, 14, 9, 0.55);
+  /* Single Signal Accent — Kyoto Vermilion */
+  --accent-vermilion: #B83B2A;
+  --accent-vermilion-hover: #C64433;
+  --accent-vermilion-press: #972D1F;
 
-  /* ---------- 3. Walnut ---------- */
-  --walnut-rich: #5B3822;
-  --walnut-dark: #3A2314;
-  --walnut-light: #7A4E2F;
+  /* Hairlines & Contact Shadows */
+  --hairline: rgba(210, 194, 172, 0.16);
+  --hairline-strong: rgba(210, 194, 172, 0.34);
+  --shadow-contact-sm: 0 3px 6px rgba(6, 8, 11, 0.52);
+  --shadow-contact-md: 0 10px 24px rgba(5, 7, 10, 0.62);
+  --shadow-table: 0 28px 64px rgba(0, 0, 0, 0.78), 0 8px 18px rgba(0, 0, 0, 0.56);
 
-  /* ---------- 4. Leather & velvet ---------- */
-  --leather-espresso: #3B281E;
-  --leather-espresso-deep: #24170F;
-  --velvet-espresso: #2E1F18;
-  --velvet-espresso-deep: #1A110C;
-  --velvet-emerald: #1D5E40;
-  --velvet-emerald-deep: #0F3824;
-  --velvet-bordeaux: #7A1F22;
-  --velvet-bordeaux-deep: #45100F;
+  /* Strict Architectural Geometry */
+  --radius-none: 0px;
+  --radius-xs: 2px;
+  --radius-sm: 3px;
+  --radius-card: 5px;
 
-  /* ---------- 5. Brass ---------- */
-  --brass-satin: #C9A65E;
-  --brass-highlight: #F0D693;
-  --brass-deep: #8E6B2F;
-  --brass-shadow: #4E3A18;
-  --brass-border: rgba(201, 166, 94, 0.55);
-  --brass-border-soft: rgba(201, 166, 94, 0.28);
-  /* 1px hairlines with a light fall-off (background of a 1px element) */
-  --brass-hairline: linear-gradient(90deg, rgba(201, 166, 94, 0) 0%, rgba(240, 214, 147, 0.85) 50%, rgba(201, 166, 94, 0) 100%);
-  --brass-hairline-top: linear-gradient(180deg, rgba(240, 214, 147, 0.75) 0%, rgba(201, 166, 94, 0.18) 100%);
-  /* polished brass face (plaques, slider knob, active toggles) */
-  --brass-face: linear-gradient(180deg, #F5E0A6 0%, #D7B46A 40%, #B08A42 78%, #8E6B2F 100%);
-  --brass-brushed: repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.05) 0 1px, rgba(0, 0, 0, 0.04) 1px 3px);
-
-  /* ---------- 6. Ivory text ---------- */
-  --ivory-linen: #FDFBF6;
-  --ivory-muted: #D6CCB9;
-  --ivory-dim: #9C907C;
-  --ink-on-brass: #24170F;
-
-  /* ---------- 7. Surfaces (no flat black capsules) ---------- */
-  --plate-espresso: linear-gradient(180deg, #33241C 0%, #21170F 100%);
-  --plate-espresso-flat: #251912;
-  --plate-velvet: radial-gradient(120% 140% at 50% 0%, #3A281F 0%, #22160F 70%);
-  --panel-glass: rgba(26, 19, 16, 0.86);
-  --scrim: rgba(10, 7, 5, 0.55);
-
-  /* ---------- 8. GTO-Wizard 4-colour suits ---------- */
-  --suit-spade: #1A1F26;
-  --suit-heart: #BD2B31;
-  --suit-diamond: #1964C4;
-  --suit-club: #197E43;
-
-  /* ---------- 9. Action semantics ---------- */
-  --action-fold: #4A3F38;
-  --action-check-call: #1F6B47;
-  --action-raise: #A8332B;
-  --action-allin: #C7912A;
-
-  /* status flag on the stool rim (Check / Call / Raise / Fold / All-In) */
-  --flag-check: #2F8A5E;
-  --flag-call: #C9A65E;
-  --flag-raise: #B23A33;
-  --flag-fold: #5A4E45;
-  --flag-allin: #D9A23A;
-  --flag-ink-light: #FDFBF6;
-  --flag-ink-dark: #24170F;
-
-  /* money deltas */
-  --money-pos: #7FCF9F;
-  --money-neg: #E0877D;
-
-  /* ---------- 10. Turn timer ---------- */
-  --timer-gold: #F0D693;
-  --timer-amber: #E3A23A;
-  --timer-crimson: #C8372D;
-  --timer-track: rgba(10, 6, 4, 0.55);
-  --timer-halo: radial-gradient(circle, rgba(240, 200, 120, 0.30) 0%, rgba(240, 200, 120, 0.10) 45%, rgba(240, 200, 120, 0) 70%);
-  --timer-amber-at: 0.5;   /* fraction remaining where gold -> amber */
-  --timer-crimson-secs: 5; /* last N seconds are crimson */
-
-  /* ---------- 11. Typography ---------- */
-  --font-display: 'Fraunces', Georgia, serif;
-  --font-ui: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
-  --font-mono: 'JetBrains Mono', ui-monospace, monospace;
-  --font-num: var(--font-mono);
-  --tracking-label: 0.08em;
-  --tracking-caps: 0.12em;
-
-  /* table type scale (only valid inside the stage container) */
-  --fs-stool-name: clamp(9px, 1.15cqw, 15px);
-  --fs-stool-stack: clamp(9px, 1.05cqw, 14px);
-  --fs-flag: clamp(8px, 0.92cqw, 12px);
-  --fs-timer-secs: clamp(8px, 0.92cqw, 12px);
-  --fs-bet-tag: clamp(8px, 1.08cqw, 14px);
-  --fs-pot-label: clamp(7px, 0.8cqw, 11px);
-  --fs-pot-amount: clamp(10px, 1.25cqw, 17px);
-  --fs-hand-label: clamp(10px, 1.12cqw, 15px);
-  --fs-win-label: clamp(10px, 1.3cqw, 17px);
-
-  /* HUD type scale (px) */
-  --fs-hud-xs: 11px;
-  --fs-hud-sm: 12.5px;
-  --fs-hud-md: 14px;
-  --fs-hud-lg: 16px;
-  --fs-hud-btn: 15px;
-
-  /* ---------- 12. Table geometry (cqw) — mirrors seat-layouts.json "stage" ---------- */
-  --pt-stage-aspect: 16 / 9;
-  --pt-table-w: 84cqw;              /* table image width; centred at x 50% / y 44.44% */
-  --pt-table-cy: 44.44%;
-  --pt-stool-d: 7.4cqw;
-  --pt-stool-d-hero: 8.4cqw;
-  --pt-ring-gap: 0.15cqw;           /* gap between stool rim and timer arc */
-  --pt-ring-stroke: 0.4cqw;
-  --pt-card-ratio: 5 / 7;
-  --pt-card-w-board: 5.2cqw;
-  --pt-card-w-opp: 3.2cqw;
-  --pt-card-w-hero: 5.4cqw;
-  --pt-card-fan-opp: 2.3cqw;        /* x offset of 2nd hole card */
-  --pt-card-fan-hero: 3.9cqw;
-  --pt-card-tilt: 6deg;
-  --pt-card-radius: 0.42cqw;
-  --pt-hero-hover-lift: 0.6cqw;
-  --pt-showdown-lift: 6px;
-  --pt-slot-pitch: 5.8cqw;
-  --pt-slot-mark-len: 0.9cqw;       /* corner-bracket arm length */
-  --pt-slot-mark-opacity: 0.12;
-  --pt-watermark-d: 16cqw;
-  --pt-watermark-opacity: 0.07;
-  --pt-chip-d: 2cqw;
-  --pt-chip-step: 0.17cqw;          /* vertical offset per stacked chip (~2.4px @1424px stage) */
-  --pt-chip-edge: max(1px, 0.14cqw);/* clay rim under each chip (spec.edgeColor) */
-  --pt-chip-col-pitch: 1.8cqw;      /* player-stack / bet columns */
-  --pt-chip-col-pitch-pot: 1.65cqw; /* centre-pot columns (max 4) */
-  --pt-puck-dealer-d: 2.5cqw;
-  --pt-puck-blind-d: 2.1cqw;
-  --pt-emoji-d: 5.8cqw;
-  --pt-emoji-drift: 0.8cqw;
-  --pt-bet-tag-h: 1.5cqw;
-  --pt-bet-tag-maxw: 4.6cqw;
-  --pt-plaque-w: 7cqw;
-  --pt-plaque-h: 2cqw;
-  --pt-hand-label-maxw: 18cqw;      /* 7-9 seat layouts narrow it to slot-0 handLabelMaxwCqw (13) inline */
-  --pt-flag-h: 1.5cqw;
-  --pt-flag-maxw: 6cqw;
-
-  /* ---------- 13. HUD geometry (px) ---------- */
-  --stage-pad: 8px;
-  --hud-edge: 10px;                 /* distance of floating HUD from viewport edges */
-  --hud-plaque-h: 44px;
-  --hud-plaque-maxw: 226px;         /* must stay inside TL safe zone (19% x 9% of stage) */
-  --hud-icon-btn: 42px;             /* 4 buttons + 3 gaps <= 16% of stage width */
-  --hud-icon-gap: 6px;
-  --hud-hit-min: 44px;              /* invisible hit area for touch */
-  --console-w: 360px;               /* must stay inside BR safe zone (30% x 18% of stage) */
-  --console-h: 116px;               /* 7 pad + 26 presets + 5 + 22 slider + 5 + 44 buttons + 7 pad */
-  --console-pad: 7px;
-  --console-preset-h: 26px;
-  --console-slider-h: 22px;
-  --console-btn-h: 44px;
-  --preaction-h: 34px;
-  --emoji-trigger-d: 44px;
-  --hud-sidebar-w: 176px;           /* compact landscape: right-hand rail */
-  --pt-stage-reserve-x: 0px;        /* horizontal space the stage must leave free (compact rail) */
-
-  /* ---------- 14. Radii (no 999px pills for text) ---------- */
-  --radius-hair: 2px;
-  --radius-xs: 4px;
-  --radius-sm: 6px;
-  --radius-md: 10px;
-  --radius-lg: 14px;
-  --radius-plaque: 5px;
-  --radius-flag: 2px 2px 7px 7px;   /* pennant hanging from the stool rim */
-  --radius-round: 50%;              /* only for circular objects: stools, pucks, icon buttons */
-
-  /* ---------- 15. Bevels & tactile buttons ---------- */
-  --bevel-highlight: inset 0 1px 0 rgba(255, 236, 190, 0.28);
-  --bevel-shade: inset 0 -2px 0 rgba(0, 0, 0, 0.38);
-  --bevel-rim: 0 0 0 1px rgba(240, 214, 147, 0.32);
-  --bevel-press: inset 0 2px 6px rgba(0, 0, 0, 0.55);
-  --btn-shadow-rest: var(--bevel-highlight), var(--bevel-shade), 0 3px 0 rgba(10, 6, 4, 0.92), 0 8px 16px rgba(0, 0, 0, 0.45);
-  --btn-shadow-hover: var(--bevel-highlight), var(--bevel-shade), 0 4px 0 rgba(10, 6, 4, 0.92), 0 12px 22px rgba(0, 0, 0, 0.5);
-  --btn-shadow-press: var(--bevel-press), 0 1px 0 rgba(10, 6, 4, 0.92), 0 3px 6px rgba(0, 0, 0, 0.4);
-  --btn-lift-hover: -1px;
-  --btn-sink-press: 2px;
-  --face-fold: linear-gradient(180deg, #4E3E34 0%, #33261F 52%, #241A15 100%);
-  --face-call: linear-gradient(180deg, #2E8459 0%, #1D5E40 50%, #113F2B 100%);
-  --face-raise: linear-gradient(180deg, #A93733 0%, #7A1F22 52%, #511214 100%);
-  --face-allin: linear-gradient(180deg, #E8B95A 0%, #C7912A 50%, #8E6420 100%);
-  --face-quiet: linear-gradient(180deg, #2F221B 0%, #1F1611 100%);
-  --face-brass: var(--brass-face);
-  --sheen-top: linear-gradient(180deg, rgba(255, 244, 214, 0.16) 0%, rgba(255, 244, 214, 0) 46%);
-
-  /* ---------- 16. Shadows ---------- */
-  /* small card thumbnails outside the stage (drawer mini-board) */
-  --shadow-card: 0 6px 14px rgba(10, 7, 5, 0.48);
-  /* floating HUD */
-  --shadow-hud: 0 10px 28px rgba(0, 0, 0, 0.5), 0 2px 6px rgba(0, 0, 0, 0.45);
-  --shadow-console: 0 18px 40px rgba(0, 0, 0, 0.6), 0 4px 10px rgba(0, 0, 0, 0.45);
-  --shadow-drawer: -24px 0 48px rgba(0, 0, 0, 0.55);
-  --glow-winner: 0 0 1.4cqw rgba(240, 214, 147, 0.55);
-  /* multi-layer contact shadows as filter values (transparent art) */
-  --filter-table: drop-shadow(0 1.6cqw 2.4cqw rgba(0, 0, 0, 0.62)) drop-shadow(0 0.4cqw 0.6cqw rgba(0, 0, 0, 0.5));
-  --filter-stool: drop-shadow(0 0.5cqw 0.7cqw rgba(0, 0, 0, 0.6)) drop-shadow(0 0.12cqw 0.15cqw rgba(0, 0, 0, 0.7));
-  --filter-card: drop-shadow(0 0.25cqw 0.3cqw rgba(8, 5, 3, 0.55)) drop-shadow(0 0.05cqw 0.06cqw rgba(8, 5, 3, 0.6));
-  --filter-card-lift: drop-shadow(0 0.9cqw 1.1cqw rgba(8, 5, 3, 0.5)) drop-shadow(0 0.2cqw 0.25cqw rgba(8, 5, 3, 0.55));
-  /* lamp catching the upper rim: separates dark chips (black 100 / purple 500) from walnut and felt */
-  --chip-rim-light: drop-shadow(0 calc(max(0.5px, 0.05cqw) * -1) max(0.5px, 0.04cqw) rgba(255, 228, 176, 0.5));
-  --filter-chip: var(--chip-rim-light) drop-shadow(0 0.08cqw 0.06cqw rgba(0, 0, 0, 0.6));
-  --filter-puck: drop-shadow(0 0.15cqw 0.15cqw rgba(0, 0, 0, 0.6)) drop-shadow(0 0.04cqw 0.04cqw rgba(0, 0, 0, 0.7));
-  --filter-emoji: drop-shadow(0 0.5cqw 0.8cqw rgba(0, 0, 0, 0.5)) drop-shadow(0 0 0.3cqw rgba(240, 214, 147, 0.25));
-  --filter-winner-card: drop-shadow(0 0 0.7cqw rgba(240, 214, 147, 0.6)) drop-shadow(0 0.6cqw 0.8cqw rgba(8, 5, 3, 0.5));
-  /* soft ellipse under every chip stack (background of a ::before) */
-  --chip-ground: radial-gradient(ellipse at center, rgba(0, 0, 0, 0.55) 0%, rgba(0, 0, 0, 0.25) 45%, rgba(0, 0, 0, 0) 72%);
-
-  /* ---------- 17. Light ---------- */
-  --salon-lamp: radial-gradient(ellipse 62% 58% at 50% 42%, rgba(255, 214, 150, 0.16) 0%, rgba(255, 200, 130, 0.06) 45%, rgba(0, 0, 0, 0) 72%);
-  --salon-vignette: radial-gradient(ellipse 88% 82% at 50% 45%, rgba(0, 0, 0, 0) 52%, rgba(8, 5, 3, 0.74) 100%);
-  --felt-lamp: radial-gradient(ellipse 48% 58% at 50% 46%, rgba(255, 236, 190, 0.10) 0%, rgba(0, 0, 0, 0) 70%);
-
-  /* ---------- 18. Motion (CSS); Framer equivalents in DESIGN_OVERHAUL_PLAN.md §7 ---------- */
-  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
-  --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
-  --ease-press: cubic-bezier(0.3, 0, 0.5, 1);
-  --dur-press: 90ms;
-  --dur-fast: 140ms;
-  --dur-base: 220ms;
-  --dur-slow: 380ms;
-  --dur-deal: 320ms;
-  --dur-flip: 300ms;
-  --dur-chip-slide: 420ms;
-  --dur-chip-to-pot: 520ms;
-  --dur-pot-to-winner: 760ms;
-  --dur-emoji: 2400ms;
-  --dur-timer-tick: 250ms;
-
-  /* ---------- 19. Z-layers ---------- */
-  /* inside .pt-stage (one stacking context) */
-  --z-table: 1;
-  --z-felt-mark: 2;
-  --z-board-slots: 3;
-  --z-stack-chips: 4;
-  --z-board: 5;
-  --z-pot: 6;
-  --z-bet-chips: 7;
-  --z-cards: 8;
-  --z-stool: 9;
-  --z-pucks: 11;
-  --z-hero-cards: 12;
-  --z-chip-flight: 14;
-  --z-win-label: 15;
-  --z-emoji: 16;
-  --z-table-overlay: 18;
-  --z-pause-banner: 20;
-  /* page level */
-  --z-stage: 10;
-  --z-hud: 100;
-  --z-console: 110;
-  --z-wheel-backdrop: 150;
-  --z-wheel: 160;
-  --z-drawer-backdrop: 200;
-  --z-drawer: 210;
-  --z-modal: 250;
-  --z-toast: 300;
-  --z-portrait-guard: 9999;
+  /* Typography */
+  --font-display: 'Shippori Mincho', Georgia, serif;
+  --font-ui: 'Instrument Sans', system-ui, -apple-system, sans-serif;
+  --font-mono: 'IBM Plex Mono', ui-monospace, monospace;
 }
 
-/* Tall desktop (e.g. 1440x900): the stage is width-bound, so the console may grow */
-@media (min-height: 860px) and (min-width: 1200px) {
-  :root {
-    --hud-edge: 12px;
-    --console-w: 380px;
-    --console-h: 128px;
-    --console-pad: 9px;
-    --console-preset-h: 28px;
-    --console-btn-h: 50px;
-  }
+*, *::before, *::after {
+  box-sizing: border-box;
 }
 
-/* Compact landscape (phones, e.g. 844x390): stage left-aligned, HUD rail on the right */
-@media (max-height: 520px) and (orientation: landscape) {
-  :root {
-    --stage-pad: 6px;
-    --hud-edge: 6px;
-    --hud-plaque-h: 34px;
-    --hud-plaque-maxw: 124px;
-    --hud-icon-btn: 40px;
-    --hud-icon-gap: 4px;
-    --console-w: 164px;
-    --console-h: auto;
-    --console-pad: 6px;
-    --console-preset-h: 30px;
-    --console-slider-h: 30px;
-    --console-btn-h: 44px;
-    --preaction-h: 32px;
-    --emoji-trigger-d: 40px;
-    --fs-hud-btn: 13px;
-    --pt-stage-reserve-x: var(--hud-sidebar-w);
-  }
+html, body {
+  margin: 0;
+  padding: 0;
+  background: var(--bg-stone);
+  color: var(--washi-ivory);
+  font-family: var(--font-ui);
+  -webkit-font-smoothing: antialiased;
+  overflow: hidden;
+  user-select: none;
 }
 
-@media (prefers-reduced-motion: reduce) {
-  :root {
-    --dur-deal: 1ms;
-    --dur-flip: 1ms;
-    --dur-chip-slide: 120ms;
-    --dur-chip-to-pot: 160ms;
-    --dur-pot-to-winner: 200ms;
-    --dur-emoji: 1600ms;
-  }
-}
-
-/* ==========================================================================
-   Global utilities (kept, used everywhere)
-   ========================================================================== */
 .tabular-nums {
-  font-family: var(--font-num);
-  font-variant-numeric: tabular-nums lining-nums;
-  font-feature-settings: 'tnum' 1, 'lnum' 1;
-}
-
-/* Mobile Portrait Orientation Guard (automatically prompts landscape on phones) */
-.portrait-guard {
-  display: none;
-  position: fixed;
-  inset: 0;
-  z-index: var(--z-portrait-guard);
-  background: radial-gradient(circle at 50% 35%, #231914 0%, var(--bg-salon-deep) 80%);
-  color: var(--ivory-linen);
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  text-align: center;
-  padding: 28px;
-  gap: 14px;
-}
-
-@media (max-width: 900px) and (orientation: portrait) {
-  .portrait-guard { display: flex; }
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
 }

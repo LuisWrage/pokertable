@@ -22,8 +22,8 @@ function isTypingTarget(t: EventTarget | null): boolean {
 }
 
 /**
- * Bottom-right action area. Not hero's turn: slim pre-action toggles only. Hero's turn: the tactile
- * console. All behaviour (hotkeys, presets, idempotency, pre-actions, turn ping) mirrors the legacy ActionBar.
+ * Bottom-right action area. Not hero's turn: slim pre-action toggles only. Hero's turn: the compact
+ * Kyoto action dock. All behaviour (hotkeys, presets, idempotency, pre-actions, turn ping) mirrors the legacy ActionBar.
  */
 export default function ActionConsole({ state, me, showBB, send }: Props) {
   const opts = useMemo(() => computeActionOptions(state, me), [state, me]);
@@ -158,7 +158,7 @@ export default function ActionConsole({ state, me, showBB, send }: Props) {
 
   return (
     <motion.div
-      className={`hud-console ${armed ? 'is-armed' : ''} ${opts.canRaise ? '' : 'is-plain'}`}
+      className={`kyoto-action-dock ${armed ? 'is-armed' : ''} ${opts.canRaise ? '' : 'is-plain'}`}
       role="group"
       aria-label="Aktionen"
       initial={{ opacity: 0, y: 12 }}
@@ -167,12 +167,12 @@ export default function ActionConsole({ state, me, showBB, send }: Props) {
     >
       {opts.canRaise && (
         <>
-          <div className="hud-presets">
+          <div className="kyoto-presets">
             {presets.map((p) => (
               <button
                 key={p.id}
                 type="button"
-                className={`hud-key tabular-nums ${p.id === activePresetId ? 'is-on' : ''}`}
+                className={`kyoto-preset-btn ${p.id === activePresetId ? 'is-active' : ''}`}
                 onClick={() => {
                   setAmount(p.amount);
                   setArmed(true);
@@ -182,26 +182,10 @@ export default function ActionConsole({ state, me, showBB, send }: Props) {
               </button>
             ))}
           </div>
-          <div className="hud-slider-row">
-            <button
-              type="button"
-              className="hud-key hud-step"
-              aria-label="Weniger"
-              onClick={() => setAmount(clamp(clampedAmount - bb, opts.minTo, opts.maxTo))}
-            >
-              −
-            </button>
+          <div className="kyoto-slider-row">
             <BetSlider ref={sliderRef} min={opts.minTo} max={maxTo} value={clampedAmount} onChange={(v) => { setAmount(v); setArmed(true); }} />
-            <button
-              type="button"
-              className="hud-key hud-step"
-              aria-label="Mehr"
-              onClick={() => setAmount(clamp(clampedAmount + bb, opts.minTo, opts.maxTo))}
-            >
-              +
-            </button>
             <input
-              className="hud-amount tabular-nums"
+              className="kyoto-slider-val"
               type="number"
               min={opts.minTo}
               max={opts.maxTo}
@@ -210,34 +194,28 @@ export default function ActionConsole({ state, me, showBB, send }: Props) {
               onBlur={() => setAmount(clampedAmount)}
               aria-label="Betrag"
             />
-            <span className="hud-amount-bb tabular-nums">{(clampedAmount / Math.max(1, bb)).toFixed(1)} BB</span>
+            <span className="kyoto-slider-bb">{(clampedAmount / Math.max(1, bb)).toFixed(1)} BB</span>
           </div>
         </>
       )}
-      <div className="hud-actions">
-        <button type="button" className="hud-act hud-act--fold" data-action="fold" onClick={() => doAction('fold')}>
-          <span className="hud-act-label">Fold</span>
-          <span className="hud-keycap" aria-hidden="true">F</span>
+      <div className="kyoto-action-row">
+        <button type="button" className="kyoto-btn kyoto-btn-fold" data-action="fold" title="Fold (F)" onClick={() => doAction('fold')}>
+          Fold
         </button>
-        <button type="button" className="hud-act hud-act--call" data-action={callAction} onClick={doCheckCall}>
-          <span className="hud-act-label">
-            {callWord}
-            {callAmt && <span className="tabular-nums"> {callAmt}</span>}
-          </span>
-          <span className="hud-keycap" aria-hidden="true">C</span>
+        <button type="button" className="kyoto-btn kyoto-btn-call" data-action={callAction} title="Check / Call (C)" onClick={doCheckCall}>
+          {callWord}
+          {callAmt && <span className="kyoto-btn-sub">{callAmt}</span>}
         </button>
         {opts.canRaise && (
           <button
             type="button"
-            className={`hud-act ${isAllInRaise ? 'hud-act--allin' : 'hud-act--raise'}`}
+            className="kyoto-btn kyoto-btn-raise"
             data-action={raiseAction}
+            title={`${isAllInRaise ? 'All-In' : aggressiveLabel} (R, Enter)`}
             onClick={doRaise}
           >
-            <span className="hud-act-label">
-              {isAllInRaise ? 'All-In' : aggressiveLabel}
-              <span className="tabular-nums"> {fmt(isAllInRaise ? opts.maxTo : clampedAmount)}</span>
-            </span>
-            <span className="hud-keycap" aria-hidden="true">R</span>
+            {isAllInRaise ? 'All-In' : aggressiveLabel}
+            <span className="kyoto-btn-sub">{fmt(isAllInRaise ? opts.maxTo : clampedAmount)}</span>
           </button>
         )}
       </div>

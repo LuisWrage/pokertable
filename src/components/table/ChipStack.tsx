@@ -1,13 +1,10 @@
-import type { CSSProperties } from 'react';
+import type { CSSProperties, SyntheticEvent } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import {
   buildCenterPotChips,
   buildPlayerStackChips,
   buildStreetBetChips,
-  CHIP_SPECS,
   type ChipColumn,
-  type ChipDenom,
-  type ChipStackLayout,
 } from '../../utils/chipBreakdown';
 
 export type ChipVariant = 'playerStack' | 'streetBet' | 'centerPot';
@@ -15,77 +12,72 @@ export type ChipVariant = 'playerStack' | 'streetBet' | 'centerPot';
 export interface ChipStackProps {
   amount: number;
   variant: ChipVariant;
+  /** Seeds the deterministic jitter (player stack / street bet). */
+  seatIndex?: number;
   className?: string;
 }
 
-const JITTER = [0.3, -0.5, 0.6, -0.2, 0.4, -0.6];
-
-function makeColumn(denom: ChipDenom, visualCount: number): ChipColumn {
-  return {
-    denom,
-    spec: CHIP_SPECS[denom],
-    visualCount,
-    jitterX: Array.from({ length: visualCount }, (_, i) => JITTER[(i + denom) % JITTER.length]),
-  };
-}
-
-/** A lone single 1K/500 chip looks sparse: show it as a high chip plus a column of smaller ones. */
-function enrichLone(layout: ChipStackLayout): ChipStackLayout {
-  const only = layout.columns.length === 1 ? layout.columns[0] : null;
-  if (!only || only.visualCount !== 1) return layout;
-  if (only.denom === 1000) return { ...layout, columns: [makeColumn(500, 1), makeColumn(100, 5)] };
-  if (only.denom === 500) return { ...layout, columns: [makeColumn(100, 3), makeColumn(100, 2)] };
-  return layout;
-}
-
-function layoutFor(amount: number, variant: ChipVariant): ChipStackLayout {
-  if (variant === 'playerStack') return enrichLone(buildPlayerStackChips(amount));
-  if (variant === 'streetBet') return buildStreetBetChips(amount);
+function columnsFor(amount: number, variant: ChipVariant, seatIndex: number): ChipColumn[] {
+  if (variant === 'playerStack') return buildPlayerStackChips(amount, seatIndex);
+  if (variant === 'streetBet') return buildStreetBetChips(amount, seatIndex);
   return buildCenterPotChips(amount);
 }
 
 const VARIANT_CLASS: Record<ChipVariant, string> = {
-  playerStack: 'pt-chips--player',
-  streetBet: 'pt-chips--bet',
-  centerPot: 'pt-chips--pot',
+  playerStack: 'is-stack',
+  streetBet: 'is-bet',
+  centerPot: 'is-pot',
 };
 
 type VarStyle = CSSProperties & Record<`--${string}`, string | number>;
 
+/** WebP sprite missing -> swap to the SVG fallback once. */
+function onSpriteError(e: SyntheticEvent<HTMLImageElement>, fallback: string) {
+  const img = e.currentTarget;
+  if (img.dataset.fb === '1') return;
+  img.dataset.fb = '1';
+  img.src = fallback;
+}
+
 /**
- * Physical 3D chip pile. Renders centred on its (zero-size) parent anchor: columns of
- * real chip art, each chip lifted by --pt-chip-step with a clay rim and a contact ellipse.
+ * Real 2.5D stoneware chip pile on the chipBreakdown API. Centred on its zero-size parent
+ * anchor: per column a soft multiply ground shadow, then each chip lifted by one vertical
+ * step with a solid clay edge underneath (see .kyoto-chip-* in table.css).
  */
-export default function ChipStack({ amount, variant, className }: ChipStackProps) {
-  const layout = layoutFor(amount, variant);
-  const cols = layout.columns.length;
-  if (cols === 0) return null;
-  const rootStyle: VarStyle = { '--cols': cols };
+export default function ChipStack({ amount, variant, seatIndex = 0, className }: ChipStackProps) {
+  const columns = columnsFor(amount, variant, seatIndex);
+  if (columns.length === 0) return null;
   return (
-    <div className={`pt-chips ${VARIANT_CLASS[variant]} ${className ?? ''}`} style={rootStyle} aria-hidden>
-      <span className="pt-chips-ground" />
-      {layout.columns.map((col, ci) => {
-        const colStyle: VarStyle = { '--k': ci - (cols - 1) / 2 };
+    <div className={`kyoto-chip-cluster ${VARIANT_CLASS[variant]} ${className ?? ''}`} data-chips={variant} aria-hidden>
+      {columns.map((col) => {
+        const colStyle: VarStyle = { '--ox': col.offsetX, '--oy': col.offsetY };
         return (
-          <span className="pt-chip-col" style={colStyle} key={ci}>
+          <span className="kyoto-chip-col" style={colStyle} key={col.denomination}>
+            <span className="kyoto-chip-ground" />
             <AnimatePresence initial={false}>
-              {Array.from({ length: col.visualCount }, (_, j) => {
+              {Array.from({ length: col.count }, (_, i) => {
                 const chipStyle: VarStyle = {
-                  '--j': j,
-                  '--jx': `${col.jitterX[j] ?? 0}px`,
-                  '--edge': col.spec.edgeColor,
+                  '--i': i,
+                  '--jx': col.jitters[i] ?? 0,
+                  '--edge': col.visual.edgeColor,
+                  '--edge-shadow': col.visual.edgeShadow,
                 };
                 return (
                   <motion.span
-                    key={`${col.denom}-${j}`}
-                    className="pt-chip"
+                    key={`${col.denomination}-${i}`}
+                    className="kyoto-chip-disc"
                     style={chipStyle}
                     initial={{ opacity: 0 }}
                     animate={{ opacity: 1 }}
                     exit={{ opacity: 0, transition: { duration: 0.15 } }}
                     transition={{ duration: 0.18 }}
                   >
-                    <img src={col.spec.assetPath} alt="" draggable={false} />
+                    <img
+                      src={col.visual.webpSrc}
+                      alt=""
+                      draggable={false}
+                      onError={(e) => onSpriteError(e, col.visual.svgFallbackSrc)}
+                    />
                   </motion.span>
                 );
               })}

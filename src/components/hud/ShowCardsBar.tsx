@@ -11,7 +11,7 @@ interface Props {
   windowMs?: number;
 }
 
-/** Show One / Show Both / Muck after an unpaid fold-win (4 s window), as a compact brass strip above the hero cards. */
+/** Show One / Show Both / Muck after an unpaid fold-win (4 s window), as a compact hairline strip above the hero cards. */
 export default function ShowCardsBar({ handId, cards, send, onDone, windowMs = 4000 }: Props) {
   const [left, setLeft] = useState(windowMs);
 
@@ -53,7 +53,7 @@ export default function ShowCardsBar({ handId, cards, send, onDone, windowMs = 4
           <img src={cardSrc(cards[1] ?? 'AS')} alt="" draggable={false} />
           <span>zeigen</span>
         </button>
-        <button type="button" className="hud-key hud-key--brass" onClick={() => pick('both')}>
+        <button type="button" className="hud-key is-on" onClick={() => pick('both')}>
           Beide
         </button>
         <button type="button" className="hud-key" onClick={() => pick('none')}>

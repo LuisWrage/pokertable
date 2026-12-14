@@ -1,20 +1,19 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 140 196" fill="none">
   <defs>
-    <linearGradient id="stock_9S" x1="10" y1="0" x2="130" y2="196" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="#FDFBF6"/><stop offset="55%" stop-color="#F7F2E8"/><stop offset="100%" stop-color="#ECE4D5"/>
+    <linearGradient id="k_washi_9S" x1="0" y1="0" x2="140" y2="196" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#F2ECE0"/>
+      <stop offset="55%" stop-color="#EAE2D3"/>
+      <stop offset="100%" stop-color="#E1D6C4"/>
     </linearGradient>
-    <linearGradient id="ink_9S" x1="0" y1="0" x2="0" y2="196" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="#2B323C"/><stop offset="100%" stop-color="#12161B"/>
+    <linearGradient id="k_ink_9S" x1="0" y1="0" x2="0" y2="196" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#1D2128"/>
+      <stop offset="100%" stop-color="#12151A"/>
     </linearGradient>
-    <radialGradient id="well_9S" cx="50%" cy="45%" r="60%">
-      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.55"/><stop offset="100%" stop-color="#ECEFF2" stop-opacity="0.85"/>
-    </radialGradient>
   </defs>
-  <rect x="1.5" y="1.5" width="137" height="193" rx="13" fill="url(#stock_9S)" stroke="#CFC4B2" stroke-width="2"/>
-  <rect x="3" y="3" width="134" height="190" rx="11.5" fill="none" stroke="#FFFFFF" stroke-opacity="0.8" stroke-width="1.2"/>
-  <rect x="8.5" y="8.5" width="123" height="179" rx="8.5" fill="none" stroke="#D7CEBE" stroke-opacity="0.7" stroke-width="1"/>
-  <rect x="13" y="72" width="114" height="110" rx="7" fill="url(#well_9S)" stroke="#1A1F26" stroke-opacity="0.1" stroke-width="1"/>
-  <path d="M20.13 51.29 L20.13 45.35 Q22.10 46.28 23.91 46.74 Q25.71 47.20 27.47 47.20 Q31.17 47.20 33.23 45.15 Q35.30 43.10 35.66 39.06 Q34.20 40.14 32.55 40.67 Q30.89 41.21 28.96 41.21 Q24.04 41.21 21.02 38.34 Q18.00 35.47 18.00 30.79 Q18.00 25.61 21.36 22.49 Q24.72 19.38 30.38 19.38 Q36.65 19.38 40.09 23.61 Q43.53 27.84 43.53 35.58 Q43.53 43.53 39.51 48.08 Q35.49 52.62 28.48 52.62 Q26.23 52.62 24.17 52.28 Q22.10 51.95 20.13 51.29 Z M30.33 35.84 Q32.51 35.84 33.60 34.44 Q34.69 33.03 34.69 30.21 Q34.69 27.42 33.60 26.00 Q32.51 24.58 30.33 24.58 Q28.16 24.58 27.07 26.00 Q25.98 27.42 25.98 30.21 Q25.98 33.03 27.07 34.44 Q28.16 35.84 30.33 35.84 Z" fill="url(#ink_9S)"/>
-  <g transform="translate(88, 17) scale(0.35)"><path d="M50 7 C35 28 13 44 13 62 C13 74 22 82 34 82 C40 82 45 79 48 74 C47 83 43 89 35 93 L65 93 C57 89 53 83 52 74 C55 79 60 82 66 82 C78 82 87 74 87 62 C87 44 65 28 50 7 Z" fill="url(#ink_9S)"/></g>
-  <g transform="translate(29, 86) scale(0.82)"><path d="M50 7 C35 28 13 44 13 62 C13 74 22 82 34 82 C40 82 45 79 48 74 C47 83 43 89 35 93 L65 93 C57 89 53 83 52 74 C55 79 60 82 66 82 C78 82 87 74 87 62 C87 44 65 28 50 7 Z" fill="url(#ink_9S)"/></g>
+  <rect x="1" y="1" width="138" height="194" rx="8" fill="url(#k_washi_9S)" stroke="#C9BFA9" stroke-width="1.5"/>
+  <rect x="2.5" y="2.5" width="135" height="191" rx="6.8" fill="none" stroke="#FAF6EE" stroke-opacity="0.55" stroke-width="1"/>
+  <rect x="7" y="7" width="126" height="182" rx="4.5" fill="none" stroke="#B7AC97" stroke-opacity="0.32" stroke-width="0.9"/>
+  <path d="M20.13 51.29 L20.13 45.35 Q22.10 46.28 23.91 46.74 Q25.71 47.20 27.47 47.20 Q31.17 47.20 33.23 45.15 Q35.30 43.10 35.66 39.06 Q34.20 40.14 32.55 40.67 Q30.89 41.21 28.96 41.21 Q24.04 41.21 21.02 38.34 Q18.00 35.47 18.00 30.79 Q18.00 25.61 21.36 22.49 Q24.72 19.38 30.38 19.38 Q36.65 19.38 40.09 23.61 Q43.53 27.84 43.53 35.58 Q43.53 43.53 39.51 48.08 Q35.49 52.62 28.48 52.62 Q26.23 52.62 24.17 52.28 Q22.10 51.95 20.13 51.29 Z M30.33 35.84 Q32.51 35.84 33.60 34.44 Q34.69 33.03 34.69 30.21 Q34.69 27.42 33.60 26.00 Q32.51 24.58 30.33 24.58 Q28.16 24.58 27.07 26.00 Q25.98 27.42 25.98 30.21 Q25.98 33.03 27.07 34.44 Q28.16 35.84 30.33 35.84 Z" fill="url(#k_ink_9S)"/>
+  <g transform="translate(88, 17) scale(0.35)"><path d="M50 7 C35 28 13 44 13 62 C13 74 22 82 34 82 C40 82 45 79 48 74 C47 83 43 89 35 93 L65 93 C57 89 53 83 52 74 C55 79 60 82 66 82 C78 82 87 74 87 62 C87 44 65 28 50 7 Z" fill="url(#k_ink_9S)"/></g>
+  <g transform="translate(29, 86) scale(0.82)"><path d="M50 7 C35 28 13 44 13 62 C13 74 22 82 34 82 C40 82 45 79 48 74 C47 83 43 89 35 93 L65 93 C57 89 53 83 52 74 C55 79 60 82 66 82 C78 82 87 74 87 62 C87 44 65 28 50 7 Z" fill="url(#k_ink_9S)"/></g>
 </svg>

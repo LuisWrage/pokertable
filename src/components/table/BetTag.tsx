@@ -1,5 +1,4 @@
 import type { ReactNode } from 'react';
-import type { BetTagSide } from './layout';
 
 /** Renders "2,5 BB" with a small unit; plain chip amounts pass through. */
 export function AmountText({ text }: { text: string }): ReactNode {
@@ -7,7 +6,7 @@ export function AmountText({ text }: { text: string }): ReactNode {
     return (
       <>
         {text.slice(0, -3)}
-        <small className="pt-unit">BB</small>
+        <small className="kyoto-unit">BB</small>
       </>
     );
   }
@@ -16,13 +15,12 @@ export function AmountText({ text }: { text: string }): ReactNode {
 
 interface Props {
   text: string;
-  side: BetTagSide;
 }
 
-/** Brass amount plaque attached to a street-bet pile. Rendered inside the bet anchor. */
-export default function BetTag({ text, side }: Props) {
+/** Compact hairline amount readout hanging under a street-bet pile (rendered inside the bet anchor). */
+export default function BetTag({ text }: Props) {
   return (
-    <span className={`pt-tag pt-tag--${side} tabular-nums`}>
+    <span className="kyoto-bet-amount tabular-nums">
       <AmountText text={text} />
     </span>
   );
