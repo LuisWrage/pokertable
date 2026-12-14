@@ -149,7 +149,8 @@
   translate: -50% 0;
   z-index: var(--z-hud);
   margin: 0;
-  max-width: 320px;
+  max-width: 460px;
+  white-space: nowrap;
   text-align: center;
   font-size: 12px;
   color: var(--ivory-dim);
@@ -311,14 +312,14 @@
   display: inline-block;
   max-width: var(--pt-hand-label-maxw);
   overflow: hidden;
-  text-overflow: ellipsis;
+  text-overflow: clip;
   white-space: nowrap;
   padding-bottom: 0.15cqw;
   border-bottom: 1px solid rgba(201, 166, 94, 0.3);
   font-family: var(--font-display);
   font-style: italic;
   font-weight: 500;
-  font-size: var(--fs-hand-label);
+  font-size: min(var(--fs-hand-label), max(8px, 0.9cqw));
   line-height: 1.2;
   color: rgba(214, 204, 185, 0.85);
   text-shadow: 0 1px 2px rgba(0, 0, 0, 0.85);
@@ -415,7 +416,7 @@
 .hud-console.is-armed { border-color: var(--brass-highlight); }
 
 .hud-presets { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 5px; height: var(--console-preset-h); }
-.hud-presets .hud-key { height: 100%; padding: 0 4px; }
+.hud-presets .hud-key { height: 100%; padding: 0 4px; white-space: nowrap; }
 
 .hud-slider-row { display: flex; align-items: center; gap: 6px; height: var(--console-slider-h); }
 .hud-step { flex: none; width: 24px; height: 22px; padding: 0; font-size: 15px; font-family: var(--font-ui); display: grid; place-items: center; }
@@ -653,7 +654,7 @@
   .hud-tip { display: none; }
 
   .hud-console { width: var(--console-w); gap: 4px; }
-  .hud-presets { grid-auto-flow: row; grid-template-columns: repeat(3, 1fr); grid-auto-columns: auto; height: auto; grid-auto-rows: var(--console-preset-h); }
+  .hud-presets { grid-auto-flow: row; grid-template-columns: repeat(2, 1fr); grid-auto-columns: auto; height: auto; grid-auto-rows: var(--console-preset-h); }
   .hud-slider-row { display: grid; grid-template-columns: 30px 1fr 30px; grid-auto-rows: 28px; gap: 4px; height: auto; align-items: center; }
   .hud-step { width: 30px; height: 28px; }
   .hud-slider { height: 28px; }
@@ -670,11 +671,22 @@
   .hud-lobby { padding: 10px; }
   .hud-lobby-card { width: min(760px, 100%); padding: 14px 18px; gap: 12px; }
   .hud-lobby-head { gap: 12px; }
-  .hud-lobby-head img, .hud-lobby-head .emblem-css { width: 60px !important; height: 60px !important; }
-  .hud-lobby-title { font-size: 1.6rem; }
-  .hud-lobby-sub { margin-bottom: 6px; }
-  .hud-lobby-section { gap: 10px; padding-top: 12px; }
-  .hud-field-grid { grid-template-columns: repeat(3, 1fr); gap: 10px; }
+  .hud-lobby { align-items: start; padding: 6px 10px; }
+  .hud-lobby-card { padding: 8px 16px 10px; gap: 6px; }
+  .hud-lobby-head { gap: 10px; }
+  .hud-lobby-head img, .hud-lobby-head .emblem-css { width: 38px !important; height: 38px !important; font-size: 7px !important; }
+  .hud-lobby-title { font-size: 1.25rem; }
+  .hud-lobby-sub { margin: 0; font-size: 12px; }
+  .hud-lobby-head .hud-mode-row { display: none; }
+  .hud-lobby-section { gap: 6px; padding-top: 6px; }
+  .hud-lobby-section h2 { font-size: 1rem; }
+  .hud-lobby-section .hud-key--lg { min-height: 30px; padding: 0 12px; font-size: 13px; }
+  .hud-key-row { gap: 6px; }
+  .hud-field-grid { grid-template-columns: repeat(3, 1fr); gap: 4px 10px; }
+  .hud-lobby-section .hud-field { min-height: 30px; height: 30px; padding-top: 0; padding-bottom: 0; }
+  .hud-lobby-section .hud-label { gap: 2px; }
+  .hud-lobby-section .hud-btn { min-height: 34px; }
+  .hud-lobby-section > .hud-note { display: none; }
   .hud-modal { padding: 16px; gap: 10px; }
 }
 

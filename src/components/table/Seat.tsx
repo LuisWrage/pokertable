@@ -82,7 +82,15 @@ export default function Seat({
       {timed ? (
         <span className={`pt-secs tabular-nums ${urgent ? 'is-urgent' : ''}`}>{secs}s</span>
       ) : (
-        flag && <span className={`pt-flag is-${flag.kind}`}>{flag.text}</span>
+        flag && <span className={`pt-flag is-${flag.kind}`}>{flag.short ? (
+            <>
+              <span className="pt-flag-long">{flag.text}</span>
+              <span className="pt-flag-short">{flag.short}</span>
+            </>
+          ) : (
+            flag.text
+          )}
+        </span>
       )}
     </div>
   );

@@ -41,13 +41,13 @@ function hasStraight(ranks: Set<number>): boolean {
   return false;
 }
 
-function drawSuffix(hole: CardCode[], board: CardCode[], category: number): string {
-  if (board.length < 3 || board.length > 4) return '';
+function drawSuffix(hole: CardCode[], board: CardCode[], category: number): string | null {
+  if (board.length < 3 || board.length > 4) return null;
   if (category < 5) {
     const counts = new Map<string, number>();
     for (const c of [...hole, ...board]) counts.set(suitOf(c), (counts.get(suitOf(c)) ?? 0) + 1);
     for (const [suit, n] of counts) {
-      if (n === 4 && hole.some((c) => suitOf(c) === suit)) return ' · Flush-Draw';
+      if (n === 4 && hole.some((c) => suitOf(c) === suit)) return 'Flush-Draw';
     }
   }
   if (category < 4) {
@@ -56,23 +56,28 @@ function drawSuffix(hole: CardCode[], board: CardCode[], category: number): stri
     for (let r = 2; r <= 14; r++) {
       if (all.has(r)) continue;
       const withR = new Set(all).add(r);
-      if (hasStraight(withR) && !hasStraight(new Set(boardRanks).add(r))) return ' · Straßen-Draw';
+      if (hasStraight(withR) && !hasStraight(new Set(boardRanks).add(r))) return 'Straßen-Draw';
     }
   }
-  return '';
+  return null;
 }
 
 /**
  * German hero hand-strength caption. Preflop: only pocket pairs. From the flop: made hand
  * (evaluateHand) plus an optional draw hint. Returns null when there is nothing to say.
  */
-export function describeHand(hole: CardCode[] | null, board: CardCode[]): string | null {
+export interface HandDescription {
+  main: string;
+  draw: string | null;
+}
+
+export function describeHandParts(hole: CardCode[] | null, board: CardCode[]): HandDescription | null {
   if (!hole || hole.length < 2) return null;
   const h = hole.slice(0, 2);
   if (board.length < 3) {
     const a = h[0];
     const b = h[1];
-    if (a && b && rankOf(a) === rankOf(b)) return `Paar ${plur(rankOf(a))}`;
+    if (a && b && rankOf(a) === rankOf(b)) return { main: `Paar ${plur(rankOf(a))}`, draw: null };
     return null;
   }
   const ev = evaluateHand([...h, ...board]);
@@ -82,25 +87,25 @@ export function describeHand(hole: CardCode[] | null, board: CardCode[]): string
   let text: string;
   switch (ev.category) {
     case 0:
-      text = `Höchste Karte ${sing(t0)}`;
+      text = `${sing(t0)} hoch`;
       break;
     case 1:
       text = `Paar ${plur(t0)}`;
       break;
     case 2:
-      text = `Zwei Paare, ${plur(t0)} und ${plur(t1)}`;
+      text = `${plur(t0)} und ${plur(t1)}`;
       break;
     case 3:
       text = `Drilling ${plur(t0)}`;
       break;
     case 4:
-      text = `Straße bis ${STRAIGHT_TO[t0] ?? 'zum Ass'}`;
+      text = `Straße ${STRAIGHT_TO[t0] ?? 'zum Ass'}`;
       break;
     case 5:
       text = `Flush, ${sing(t0)} hoch`;
       break;
     case 6:
-      text = `Full House, ${plur(t0)} über ${plur(t1)}`;
+      text = `${plur(t0)} voll ${plur(t1)}`;
       break;
     case 7:
       text = `Vierling ${plur(t0)}`;
@@ -108,5 +113,11 @@ export function describeHand(hole: CardCode[] | null, board: CardCode[]): string
     default:
       text = ev.name === 'Royal Flush' ? 'Royal Flush' : 'Straight Flush';
   }
-  return text + drawSuffix(h, board, ev.category);
+  return { main: text, draw: drawSuffix(h, board, ev.category) };
+}
+
+/** Single-string form (main + draw hint), used for title/aria. */
+export function describeHand(hole: CardCode[] | null, board: CardCode[]): string | null {
+  const d = describeHandParts(hole, board);
+  return d ? (d.draw ? `${d.main} · ${d.draw}` : d.main) : null;
 }

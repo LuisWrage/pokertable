@@ -87,7 +87,7 @@ Resulting stage sizes: **1440×900 → 1424×801**, **1280×720 → 1252×704**,
 | `dealerButton` | Dealer puck Ø 2.5 | The dealer button slides between these anchors. |
 | `blindPuck` | SB/BB puck Ø 2.1 | Separate from the dealer anchor, so heads-up (dealer = SB) never collides. |
 | `emojiBubble` | Sticker Ø 5.8 (+0.8 upward drift) | Outside the stool's wood rim. |
-| `handLabel` | Slot 0 only. Hero hand-strength caption, max 12.0×1.6, left-aligned from `x − 6`. | |
+| `handLabel` | Slot 0 only. Hero hand-strength caption box, `--pt-hand-label-maxw` (18) × 1.6, centred on the anchor; its left edge sits right of the hero-card footprint (x 55.9 in layouts 2–6). | Layouts 7–9 carry `handLabelMaxwCqw: 13` on slot 0 (the opponent stool ring at x ≈ 68.7 leaves only 13 cqw); TableStage sets it inline as `--pt-hand-label-maxw` on `.pt-slot-caption`. |
 | `angleDeg`, `seatIndex` | Unchanged semantics. | |
 
 Minimum clearance between any two footprints is **0.35cqw** (~5 px desktop). Verified for all 2–9 layouts (§9).
@@ -196,7 +196,7 @@ interface ChipStackProps { amount: number; variant: ChipVariant; className?: str
 - Use `buildPlayerStackChips` / `buildStreetBetChips` / `buildCenterPotChips` respectively.
 - Columns are centred on the anchor. Pitch is `--pt-chip-col-pitch` (pot: `--pt-chip-col-pitch-pot`).
 - Chip `j` of a column sits at `translateY(calc(-1 * j * var(--pt-chip-step)))`, `translateX(jitterX[j] px)`, and is `--pt-chip-d` wide.
-- Clay rim: each chip wrapper has `box-shadow: 0 var(--pt-chip-edge) 0 0 <spec.edgeColor>` with radius 50 %, plus `--filter-chip`.
+- Clay rim: each chip wrapper has `box-shadow: 0 var(--pt-chip-edge) 0 0 <spec.edgeColor>` with radius 50 %, plus `--filter-chip`. `--filter-chip` now starts with `--chip-rim-light` (lamp light catching the upper rim, warm ivory at 50 %), so dark chips (black 100, purple 500) read against walnut and felt.
 - Ground: a `::before` ellipse (`--chip-ground`, 120 % × 45 % of the pile) under the lowest chips.
 - The footprint must stay within the §2.4 sizes, because the column caps in `chipBreakdown.ts` guarantee it.
 - **Player stack** at `stackChips` for every seated player with `stack > 0`. It rerenders live: when the stack shrinks, top chips fade out over 150 ms.
@@ -366,7 +366,7 @@ for n in map(str, range(2, 10)):
         items.append((f's{k}.stack', box(wu(s['stackChips']), *sz['footprintStack'])))
         circles += [(f's{k}.dealer', wu(s['dealerButton']), sz['dealerButton']/2), (f's{k}.blind', wu(s['blindPuck']), sz['blindPuck']/2)]
         items.append((f's{k}.emoji', box(wu(s['emojiBubble']), sz['emoji'], sz['emoji'], 0.8)))
-        if 'handLabel' in s: items.append(('s0.handLabel', box(wu(s['handLabel']), *sz['footprintHandLabel'])))
+        if 'handLabel' in s: items.append(('s0.handLabel', box(wu(s['handLabel']), s.get('handLabelMaxwCqw', sz['footprintHandLabel'][0]), sz['footprintHandLabel'][1])))
     allb = [(nm, b, None) for nm, b in items] + [(nm, (p[0]-r, p[1]-r, p[0]+r, p[1]+r), (p, r)) for nm, p, r in circles]
     def hit(a, b):
         if a[2] and b[2]: return math.dist(a[2][0], b[2][0]) < a[2][1]+b[2][1]+G
@@ -395,6 +395,6 @@ print('TOTAL PROBLEMS', bad)
    - hud is done when `App` routes to `RoomShell` and every behaviour of `RoomView` / `ActionBar` / `RoomHeader` / `EmojiWheel` / `ShowCardsPanel` is preserved with the new presentation.
 2. **Step 3 (main session)**:
    - Delete `table/RoomView.tsx`, `ActionBar.tsx`, `RoomHeader.tsx`, `EmojiWheel.tsx`, `ShowCardsPanel.tsx`, `JoinDialog.tsx`, `PasswordGate.tsx`, and `common/ChipStack.tsx` if it is still present.
-   - Prune the dead legacy rules from `app.css` and the LEGACY block of `design-tokens.css` (art-director).
+   - Prune the dead legacy rules from `app.css` and the LEGACY block of `design-tokens.css` (art-director). **Done (fix round):** `app.css` keeps only the base reset and the `Emblem` rules; the legacy block and the unused `--shadow-table/-stool/-emoji` tokens are gone.
    - Then run `vitest`, `tsc` and `build`, and capture the 3-viewport screenshots.
 3. **Step 4**: `visual-qa-critic` grades against §8. Blockers route to the owner in the table.

@@ -20,7 +20,7 @@ export interface ChipVisualSpec {
 export const CHIP_SPECS: Record<ChipDenom, ChipVisualSpec> = {
   1000: { value: 1000, assetPath: '/assets/chips/chip-1000.svg', edgeColor: '#6E490D', accentColor: '#F0D79A' },
   500:  { value: 500,  assetPath: '/assets/chips/chip-500.svg',  edgeColor: '#2E143A', accentColor: '#E9D19E' },
-  100:  { value: 100,  assetPath: '/assets/chips/chip-100.svg',  edgeColor: '#0E0B09', accentColor: '#D6B570' },
+  100:  { value: 100,  assetPath: '/assets/chips/chip-100.svg',  edgeColor: '#2A221C', accentColor: '#D6B570' },
   25:   { value: 25,   assetPath: '/assets/chips/chip-25.svg',   edgeColor: '#0C3520', accentColor: '#F2EADF' },
   5:    { value: 5,    assetPath: '/assets/chips/chip-5.svg',    edgeColor: '#661216', accentColor: '#F2EADF' },
   1:    { value: 1,    assetPath: '/assets/chips/chip-1.svg',    edgeColor: '#A69A86', accentColor: '#7E6E5D' },

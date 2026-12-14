@@ -253,6 +253,7 @@ button.pt-stack { cursor: pointer; pointer-events: auto; }
   text-align: center;
   line-height: var(--pt-flag-h);
   font: 700 var(--fs-flag) / var(--pt-flag-h) var(--font-ui);
+  font-variant-numeric: tabular-nums lining-nums;
   border-radius: var(--radius-flag);
   border-top: 1px solid rgba(255, 236, 190, 0.35);
   box-shadow: 0 0.12cqw 0.25cqw rgba(0, 0, 0, 0.5);
@@ -265,8 +266,23 @@ button.pt-stack { cursor: pointer; pointer-events: auto; }
 .pt-flag.is-allin { background: var(--sheen-top), var(--flag-allin); color: var(--flag-ink-dark); }
 .pt-flag.is-fold { background: var(--sheen-top), var(--flag-fold); color: var(--ivory-dim); }
 .pt-flag.is-muted { background: var(--sheen-top), var(--flag-fold); color: var(--ivory-dim); font-weight: 600; }
-.pt-flag.is-hand { background: var(--sheen-top), var(--brass-face); color: var(--ink-on-brass); }
+.pt-flag.is-hand {
+  background: var(--sheen-top), var(--brass-face);
+  color: var(--ink-on-brass);
+  font-size: calc(var(--fs-flag) * 0.9);
+  letter-spacing: -0.01em;
+  max-width: 64%;
+  padding: 0 0.3em;
+}
+.pt-flag-short { display: none; }
+@container (max-width: 760px) {
+  .pt-flag-long { display: none; }
+  .pt-flag-short { display: inline; }
+}
 .pt-secs {
+  font-family: var(--font-num);
+  font-variant-numeric: tabular-nums lining-nums;
+  font-feature-settings: 'tnum' 1, 'lnum' 1;
   font-size: var(--fs-timer-secs);
   background: var(--brass-face);
   color: var(--ink-on-brass);
@@ -460,6 +476,9 @@ button.pt-stack { cursor: pointer; pointer-events: auto; }
   font-size: var(--fs-win-label);
   font-weight: 700;
   line-height: 1.9cqw;
+  font-family: var(--font-num);
+  font-variant-numeric: tabular-nums lining-nums;
+  font-feature-settings: 'tnum' 1, 'lnum' 1;
   color: var(--ink-on-brass);
   background: var(--brass-face);
   border-radius: var(--radius-plaque);

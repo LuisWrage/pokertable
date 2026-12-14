@@ -262,7 +262,13 @@ export default function TableStage({
 
       {/* Slots owned by the HUD shell */}
       {heroCaption && heroHasCards && heroSlot?.handLabel && (
-        <div className="pt-slot-caption" style={at(heroSlot.handLabel)}>
+        <div
+          className="pt-slot-caption"
+          style={{
+            ...at(heroSlot.handLabel),
+            ...(heroSlot.handLabelMaxwCqw ? ({ '--pt-hand-label-maxw': `${heroSlot.handLabelMaxwCqw}cqw` } as CSSProperties) : {}),
+          }}
+        >
           {heroCaption}
         </div>
       )}

@@ -5,20 +5,32 @@ export type FlagKind = 'check' | 'call' | 'raise' | 'allin' | 'fold' | 'hand' | 
 export interface SeatFlag {
   text: string;
   kind: FlagKind;
+  /** Shortest form for small stages (hand names only) */
+  short?: string;
 }
 
 const HAND_NAMES: Record<string, string> = {
   'Royal Flush': 'Royal Flush',
-  'Straight Flush': 'Straight Flush',
+  'Straight Flush': 'St. Flush',
   'Four of a Kind': 'Vierling',
   'Full House': 'Full House',
   Flush: 'Flush',
   Straight: 'Straße',
   'Three of a Kind': 'Drilling',
-  'Two Pair': 'Zwei Paare',
+  'Two Pair': '2 Paare',
   'One Pair': 'Paar',
   Pair: 'Paar',
-  'High Card': 'Höchste Karte',
+  'High Card': 'Hoch',
+};
+
+const HAND_SHORT: Record<string, string> = {
+  'Royal Flush': 'Royal',
+  'Straight Flush': 'St.Fl.',
+  'Four of a Kind': 'Vierl.',
+  'Full House': 'Full H.',
+  'Three of a Kind': 'Drill.',
+  'Two Pair': '2 Paar',
+  'High Card': 'Hoch',
 };
 
 const TIMEOUT_SUFFIX = ' (Zeit)';
@@ -35,7 +47,7 @@ export function seatFlag(seat: PublicSeatState): SeatFlag | null {
   if (seat.status === 'folded') return { text: withSuffix('Fold', label), kind: 'fold' };
 
   const hand = HAND_NAMES[label];
-  if (hand) return { text: hand, kind: 'hand' };
+  if (hand) return { text: hand, kind: 'hand', short: HAND_SHORT[label] };
 
   if (label.startsWith('Check')) return { text: withSuffix('Check', label), kind: 'check' };
   if (label.startsWith('Call')) return { text: withSuffix('Call', label), kind: 'call' };

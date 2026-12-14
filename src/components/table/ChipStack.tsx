@@ -4,6 +4,9 @@ import {
   buildCenterPotChips,
   buildPlayerStackChips,
   buildStreetBetChips,
+  CHIP_SPECS,
+  type ChipColumn,
+  type ChipDenom,
   type ChipStackLayout,
 } from '../../utils/chipBreakdown';
 
@@ -15,8 +18,28 @@ export interface ChipStackProps {
   className?: string;
 }
 
+const JITTER = [0.3, -0.5, 0.6, -0.2, 0.4, -0.6];
+
+function makeColumn(denom: ChipDenom, visualCount: number): ChipColumn {
+  return {
+    denom,
+    spec: CHIP_SPECS[denom],
+    visualCount,
+    jitterX: Array.from({ length: visualCount }, (_, i) => JITTER[(i + denom) % JITTER.length]),
+  };
+}
+
+/** A lone single 1K/500 chip looks sparse: show it as a high chip plus a column of smaller ones. */
+function enrichLone(layout: ChipStackLayout): ChipStackLayout {
+  const only = layout.columns.length === 1 ? layout.columns[0] : null;
+  if (!only || only.visualCount !== 1) return layout;
+  if (only.denom === 1000) return { ...layout, columns: [makeColumn(500, 1), makeColumn(100, 5)] };
+  if (only.denom === 500) return { ...layout, columns: [makeColumn(100, 3), makeColumn(100, 2)] };
+  return layout;
+}
+
 function layoutFor(amount: number, variant: ChipVariant): ChipStackLayout {
-  if (variant === 'playerStack') return buildPlayerStackChips(amount);
+  if (variant === 'playerStack') return enrichLone(buildPlayerStackChips(amount));
   if (variant === 'streetBet') return buildStreetBetChips(amount);
   return buildCenterPotChips(amount);
 }

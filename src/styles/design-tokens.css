@@ -166,7 +166,7 @@
   --pt-bet-tag-maxw: 4.6cqw;
   --pt-plaque-w: 7cqw;
   --pt-plaque-h: 2cqw;
-  --pt-hand-label-maxw: 12cqw;
+  --pt-hand-label-maxw: 18cqw;      /* 7-9 seat layouts narrow it to slot-0 handLabelMaxwCqw (13) inline */
   --pt-flag-h: 1.5cqw;
   --pt-flag-maxw: 6cqw;
 
@@ -218,11 +218,8 @@
   --sheen-top: linear-gradient(180deg, rgba(255, 244, 214, 0.16) 0%, rgba(255, 244, 214, 0) 46%);
 
   /* ---------- 16. Shadows ---------- */
-  /* legacy box-shadow values (still used by app.css) */
-  --shadow-table: 0 34px 72px rgba(0, 0, 0, 0.78), 0 10px 24px rgba(0, 0, 0, 0.55);
-  --shadow-stool: 0 12px 24px rgba(0, 0, 0, 0.65);
+  /* small card thumbnails outside the stage (drawer mini-board) */
   --shadow-card: 0 6px 14px rgba(10, 7, 5, 0.48);
-  --shadow-emoji: 0 10px 22px rgba(0, 0, 0, 0.55);
   /* floating HUD */
   --shadow-hud: 0 10px 28px rgba(0, 0, 0, 0.5), 0 2px 6px rgba(0, 0, 0, 0.45);
   --shadow-console: 0 18px 40px rgba(0, 0, 0, 0.6), 0 4px 10px rgba(0, 0, 0, 0.45);
@@ -233,7 +230,9 @@
   --filter-stool: drop-shadow(0 0.5cqw 0.7cqw rgba(0, 0, 0, 0.6)) drop-shadow(0 0.12cqw 0.15cqw rgba(0, 0, 0, 0.7));
   --filter-card: drop-shadow(0 0.25cqw 0.3cqw rgba(8, 5, 3, 0.55)) drop-shadow(0 0.05cqw 0.06cqw rgba(8, 5, 3, 0.6));
   --filter-card-lift: drop-shadow(0 0.9cqw 1.1cqw rgba(8, 5, 3, 0.5)) drop-shadow(0 0.2cqw 0.25cqw rgba(8, 5, 3, 0.55));
-  --filter-chip: drop-shadow(0 0.08cqw 0.06cqw rgba(0, 0, 0, 0.6));
+  /* lamp catching the upper rim: separates dark chips (black 100 / purple 500) from walnut and felt */
+  --chip-rim-light: drop-shadow(0 calc(max(0.5px, 0.05cqw) * -1) max(0.5px, 0.04cqw) rgba(255, 228, 176, 0.5));
+  --filter-chip: var(--chip-rim-light) drop-shadow(0 0.08cqw 0.06cqw rgba(0, 0, 0, 0.6));
   --filter-puck: drop-shadow(0 0.15cqw 0.15cqw rgba(0, 0, 0, 0.6)) drop-shadow(0 0.04cqw 0.04cqw rgba(0, 0, 0, 0.7));
   --filter-emoji: drop-shadow(0 0.5cqw 0.8cqw rgba(0, 0, 0, 0.5)) drop-shadow(0 0 0.3cqw rgba(240, 214, 147, 0.25));
   --filter-winner-card: drop-shadow(0 0 0.7cqw rgba(240, 214, 147, 0.6)) drop-shadow(0 0.6cqw 0.8cqw rgba(8, 5, 3, 0.5));
@@ -365,89 +364,3 @@
 @media (max-width: 900px) and (orientation: portrait) {
   .portrait-guard { display: flex; }
 }
-
-/* ==========================================================================
-   LEGACY v1 component rules — DO NOT build on these.
-   New table code uses the .pt-* namespace (src/styles/table.css), new HUD
-   code uses .hud-* (src/styles/hud.css). This block is deleted in the
-   integration step once no component references these class names.
-   ========================================================================== */
-.poker-stage {
-  position: relative;
-  width: min(1280px, 96vw);
-  aspect-ratio: 16 / 9;
-  overflow: hidden;
-  user-select: none;
-  touch-action: manipulation;
-}
-
-.poker-table-img {
-  position: absolute;
-  left: 50%;
-  top: 50%;
-  transform: translate(-50%, -50%);
-  width: 84%;
-  height: auto;
-  pointer-events: none;
-  filter: var(--filter-table);
-}
-
-.stool-seat {
-  position: absolute;
-  transform: translate(-50%, -50%);
-  width: clamp(64px, 7.6vw, 104px);
-  aspect-ratio: 1 / 1;
-  display: grid;
-  place-items: center;
-  filter: drop-shadow(var(--shadow-stool));
-  transition: transform 220ms cubic-bezier(0.22, 1, 0.36, 1), opacity 220ms ease;
-}
-
-.stool-seat.is-folded { opacity: 0.48; filter: saturate(0.55) drop-shadow(0 6px 12px rgba(0, 0, 0, 0.4)); }
-.stool-seat.is-away   { opacity: 0.38; filter: grayscale(0.75); }
-.stool-seat.is-active { transform: translate(-50%, -50%) scale(1.07); }
-
-.stool-name {
-  position: relative; z-index: 2; max-width: 68%; text-align: center;
-  font-family: var(--font-ui); font-weight: 700; font-size: clamp(11px, 1vw, 13.5px);
-  color: var(--ivory-linen); text-shadow: 0 1px 4px rgba(0, 0, 0, 0.92);
-  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
-}
-
-.stool-stack {
-  position: relative; z-index: 2; font-family: var(--font-mono);
-  font-size: clamp(10px, 0.85vw, 11.5px); font-weight: 600;
-  color: var(--brass-highlight); margin-top: 2px;
-  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.95);
-}
-
-/* Action buttons: minimum 44px touch height on mobile/tablet */
-.action-btn {
-  min-height: 44px;
-  padding: 0 18px;
-  border-radius: 10px;
-  font-family: var(--font-ui);
-  font-weight: 700;
-  border: 1px solid rgba(240, 214, 147, 0.25);
-  color: var(--ivory-linen);
-  cursor: pointer;
-  transition: transform 120ms ease, filter 120ms ease;
-}
-.action-btn:active { transform: scale(0.97); }
-
-@keyframes emojiPopFloat {
-  0%   { opacity: 0; transform: translate(-50%, -15%) scale(0.4) rotate(-8deg); }
-  16%  { opacity: 1; transform: translate(-50%, -56%) scale(1.12) rotate(3deg); }
-  30%  { opacity: 1; transform: translate(-50%, -50%) scale(1) rotate(0deg); }
-  80%  { opacity: 1; transform: translate(-50%, -62%) scale(1) rotate(0deg); }
-  100% { opacity: 0; transform: translate(-50%, -90%) scale(0.85) rotate(0deg); }
-}
-
-.emoji-bubble {
-  position: absolute; z-index: 60; width: clamp(54px, 5.4vw, 76px); aspect-ratio: 1 / 1;
-  pointer-events: none; filter: drop-shadow(var(--shadow-emoji));
-  animation: emojiPopFloat 2.6s cubic-bezier(0.22, 1, 0.36, 1) forwards;
-}
-
-@keyframes turnHaloSpin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
-.animate-turn-halo { animation: turnHaloSpin 18s linear infinite; }

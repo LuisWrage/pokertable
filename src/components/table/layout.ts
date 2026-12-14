@@ -20,6 +20,8 @@ export interface SlotLayout {
   emojiBubble: Pt;
   /** Slot 0 (hero) only. */
   handLabel?: Pt;
+  /** Optional narrower hand-caption width (cqw) for crowded layouts (7–9 seats). */
+  handLabelMaxwCqw?: number;
 }
 
 export interface CenterLayout {
