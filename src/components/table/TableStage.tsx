@@ -1,4 +1,4 @@
-import { useMemo, type CSSProperties, type ReactNode } from 'react';
+import { useMemo, useRef, type CSSProperties, type ReactNode } from 'react';
 import { motion, useReducedMotion } from 'framer-motion';
 import type { CardCode, PublicTableState } from '../../types/protocol';
 import emojis from '../../config/emojis.json';
@@ -14,6 +14,8 @@ import { useSeatActionEvents, type SeatActionEvent } from '../../hooks/useSeatAc
 import ChipFlightLayer, { EASE_GLIDE, WIN_LABEL_MS, useChipFlights } from './ChipFlightLayer';
 import ChipStack from './ChipStack';
 import { HandHighlightProvider } from './handHighlightContext';
+import HeroChipBetting from './HeroChipBetting';
+import { useBetDraft } from '../../hooks/useBetDraft';
 import HoleCards from './HoleCards';
 import { COMMUNITY, OVERLAY_ANCHOR, TABLE_FRAME, centerFor, layoutFor, offsetCqw, slotFor } from './layout';
 import PotCluster from './PotCluster';
@@ -37,6 +39,8 @@ export interface TableStageProps {
   heroOverlay?: ReactNode;
   /** Click on an empty-seat medallion while the hero is already seated. */
   onInvite?: () => void;
+  /** "− Betrag +" staging bar, placed directly above the hero's staged chip pile. */
+  heroStagingBar?: ReactNode;
 }
 
 const pct = (n: number) => `${n}%`;
@@ -45,8 +49,10 @@ const at = (p: { x: number; y: number }): CSSProperties => ({ left: pct(p.x), to
 
 export default function TableStage({
   state, mySeatIndex, emojiEvents, emojiMuted, showBB, onToggleBB, onEmptySeat, onOwnSeat, overlay,
-  heroCaption, heroOverlay, onInvite,
+  heroCaption, heroOverlay, onInvite, heroStagingBar,
 }: TableStageProps) {
+  const stageRef = useRef<HTMLDivElement>(null);
+  const betDraft = useBetDraft();
   const reduce = useReducedMotion();
   const tableImg = useRasterAsset('table');
   const emblem = useRasterAsset('emblem');
@@ -65,7 +71,7 @@ export default function TableStage({
   const lookOf = (code: CardCode) => lookFor(showdown, code);
 
   const { events, lastStamp } = useSeatActionEvents(state);
-  const { flights, winLabels, betHold, potShown, potPulse, removeFlight } = useChipFlights(state, events, slotOf, center);
+  const { flights, winLabels, betHold, potShown, potPulse, removeFlight } = useChipFlights(state, events, slotOf, center, betDraft?.ownGlideRef);
   const fxBySeat = useMemo(() => {
     const m = new Map<string, SeatActionEvent[]>();
     for (const ev of events) {
@@ -92,7 +98,7 @@ export default function TableStage({
   return (
     <HandHighlightProvider>
     <div className="kyoto-viewport kyoto-viewport--live">
-      <div className="kyoto-stage">
+      <div className="kyoto-stage" ref={stageRef}>
         <div className="kyoto-table-wrap" style={{ left: pct(TABLE_FRAME.centerX), top: pct(TABLE_FRAME.centerY), width: pct(TABLE_FRAME.widthPct) }}>
           {tableImg ? (
             <img className="kyoto-table-img" src={tableImg} alt="" draggable={false} />
@@ -166,8 +172,11 @@ export default function TableStage({
               />
             </div>
 
-            {/* Player stack on the felt edge */}
-            {seat.stack > 0 && (
+            {/* Player stack on the felt edge (hero: interactive betting columns + staged pile) */}
+            {isMe && (
+              <HeroChipBetting seat={seat} slot={slot} bigBlind={bb} stageRef={stageRef} stagingBar={heroStagingBar} />
+            )}
+            {!isMe && seat.stack > 0 && (
               <div className="pt-at kyoto-z-stack" style={at(slot.stackChips)}>
                 <ChipStack amount={seat.stack} variant="playerStack" seatIndex={seat.seatIndex} />
               </div>

@@ -75,7 +75,9 @@ export const KYOTO_CLAY_CHIPS: Record<ChipDenomination, ClayChipVisual> = {
   },
 };
 
-const DENOMS: ChipDenomination[] = [1000, 500, 100, 25, 5, 1];
+/** Fixed chip values, largest first (the single place to change the chip set). */
+export const CHIP_DENOMINATIONS: readonly ChipDenomination[] = [1000, 500, 100, 25, 5, 1];
+const DENOMS = CHIP_DENOMINATIONS;
 
 function deterministicJitter(seed: number, index: number): number {
   const x = Math.sin(seed * 127.1 + index * 311.7) * 43758.5453;
@@ -142,3 +144,48 @@ export function buildStreetBetChips(bet: number, seatIndex = 0): ChipColumn[] {
 export function buildCenterPotChips(pot: number): ChipColumn[] {
   return breakdown(pot, 4, 8, 97);
 }
+
+/** Smallest chip the hero bets with at this blind level: the largest denomination <= big blind. */
+export function baseBettingDenom(bigBlind: number): ChipDenomination {
+  const asc = [...CHIP_DENOMINATIONS].reverse();
+  let base: ChipDenomination = asc[0] ?? 1;
+  for (const d of asc) if (d <= Math.max(1, bigBlind)) base = d;
+  return base;
+}
+
+/**
+ * Denominations the hero can grab while betting: up to `maxColumns` consecutive chips starting at the
+ * blind-level base chip, each only while the hero can still afford one. Largest first.
+ */
+export function heroBettingDenoms(bigBlind: number, available: number, maxColumns = 4): ChipDenomination[] {
+  const asc = [...CHIP_DENOMINATIONS].reverse();
+  const start = asc.indexOf(baseBettingDenom(bigBlind));
+  return asc
+    .slice(Math.max(0, start), Math.max(0, start) + maxColumns)
+    .filter((d) => d <= available)
+    .reverse();
+}
+
+/**
+ * Hero's own stack as interactive betting columns (one column per denomination of heroBettingDenoms).
+ * Each column holds a plausible share of the stack: bigger chips first, while a few chips stay reserved for
+ * every smaller column so all columns read as real piles. Column offsets are set by the CSS row layout.
+ */
+export function buildHeroStackChips(available: number, bigBlind: number, seatIndex = 0, maxColumns = 4): ChipColumn[] {
+  const denoms = heroBettingDenoms(bigBlind, Math.floor(available), maxColumns);
+  let rem = Math.max(0, Math.floor(available));
+  return denoms.map((d, i) => {
+    const reserve = denoms.slice(i + 1).reduce((sum, small) => sum + small * 4, 0);
+    const count = Math.max(1, Math.min(7, Math.floor(Math.max(0, rem - reserve) / d)));
+    rem = Math.max(0, rem - count * d);
+    return {
+      denomination: d,
+      visual: KYOTO_CLAY_CHIPS[d],
+      count,
+      offsetX: 0,
+      offsetY: 0,
+      jitters: Array.from({ length: count }, (_, idx) => deterministicJitter(seatIndex * 19 + 3 + d, idx)),
+    };
+  });
+}
+

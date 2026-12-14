@@ -72,3 +72,25 @@ export function slotFor(seatIndex: number, heroSeat: number, n: number): number 
 export function offsetCqw(from: Pt, to: Pt): Pt {
   return { x: to.x - from.x, y: (to.y - from.y) * (STAGE_H_CQW / 100) };
 }
+
+/**
+ * The inner betting line painted into table-topdown.webp (1920x924): a stadium whose centre line runs
+ * x 263.5..1656.5, y 265..658 in image pixels. Converted to a stage-% rect via the table frame.
+ */
+const LINE_IMG = { left: 263.5 / 1920, top: 265 / 924, width: 1393 / 1920, height: 393 / 924 };
+const TABLE_H_PCT = (TABLE_FRAME.widthPct / TABLE_FRAME.aspect) * (100 / STAGE_H_CQW);
+export const BET_LINE = {
+  left: TABLE_FRAME.centerX - TABLE_FRAME.widthPct / 2 + LINE_IMG.left * TABLE_FRAME.widthPct,
+  top: TABLE_FRAME.centerY - TABLE_H_PCT / 2 + LINE_IMG.top * TABLE_H_PCT,
+  width: LINE_IMG.width * TABLE_FRAME.widthPct,
+  height: LINE_IMG.height * TABLE_H_PCT,
+};
+
+/**
+ * Hero's staged ("thrown") chip pile: on the felt just in front of the stack, right of the hole cards,
+ * below the betting line and the pot plate (identical for every seat count; the hero is always slot 0).
+ */
+export const HERO_STAGE_PILE: Pt = { x: 57.8, y: 70.2 };
+
+/** Centre plaque while chips hover the drop zone: between the board and the pot plate. */
+export const DROP_PLAQUE: Pt = { x: file.centerPot.x, y: 55.9 };
