@@ -1,20 +1,19 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 140 196" fill="none">
   <defs>
-    <linearGradient id="stock_TD" x1="10" y1="0" x2="130" y2="196" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="#FDFBF6"/><stop offset="55%" stop-color="#F7F2E8"/><stop offset="100%" stop-color="#ECE4D5"/>
+    <linearGradient id="k_washi_TD" x1="0" y1="0" x2="140" y2="196" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#F2ECE0"/>
+      <stop offset="55%" stop-color="#EAE2D3"/>
+      <stop offset="100%" stop-color="#E1D6C4"/>
     </linearGradient>
-    <linearGradient id="ink_TD" x1="0" y1="0" x2="0" y2="196" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="#247CE5"/><stop offset="100%" stop-color="#124F9E"/>
+    <linearGradient id="k_ink_TD" x1="0" y1="0" x2="0" y2="196" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#2E6091"/>
+      <stop offset="100%" stop-color="#1F466C"/>
     </linearGradient>
-    <radialGradient id="well_TD" cx="50%" cy="45%" r="60%">
-      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.55"/><stop offset="100%" stop-color="#EEF4FC" stop-opacity="0.85"/>
-    </radialGradient>
   </defs>
-  <rect x="1.5" y="1.5" width="137" height="193" rx="13" fill="url(#stock_TD)" stroke="#CFC4B2" stroke-width="2"/>
-  <rect x="3" y="3" width="134" height="190" rx="11.5" fill="none" stroke="#FFFFFF" stroke-opacity="0.8" stroke-width="1.2"/>
-  <rect x="8.5" y="8.5" width="123" height="179" rx="8.5" fill="none" stroke="#D7CEBE" stroke-opacity="0.7" stroke-width="1"/>
-  <rect x="13" y="72" width="114" height="110" rx="7" fill="url(#well_TD)" stroke="#1964C4" stroke-opacity="0.1" stroke-width="1"/>
-  <path d="M18.16 44.43 L24.14 44.43 L24.14 27.46 L18.00 28.73 L18.00 24.12 L24.10 22.86 L30.53 22.86 L30.53 44.43 L36.51 44.43 L36.51 49.10 L18.16 49.10 L18.16 44.43 Z M55.55 35.95 Q55.55 31.03 54.63 29.02 Q53.70 27.01 51.52 27.01 Q49.34 27.01 48.41 29.02 Q47.48 31.03 47.48 35.95 Q47.48 40.93 48.41 42.97 Q49.34 45.01 51.52 45.01 Q53.69 45.01 54.61 42.97 Q55.55 40.93 55.55 35.95 Z M62.31 36.01 Q62.31 42.53 59.50 46.07 Q56.69 49.62 51.52 49.62 Q46.33 49.62 43.52 46.07 Q40.71 42.53 40.71 36.01 Q40.71 29.47 43.52 25.93 Q46.33 22.38 51.52 22.38 Q56.69 22.38 59.50 25.93 Q62.31 29.47 62.31 36.01 Z" fill="url(#ink_TD)"/>
-  <g transform="translate(88, 17) scale(0.35)"><path d="M50 7 C57 24 72 41 85 50 C72 59 57 76 50 93 C43 76 28 59 15 50 C28 41 43 24 50 7 Z" fill="url(#ink_TD)"/></g>
-  <g transform="translate(29, 86) scale(0.82)"><path d="M50 7 C57 24 72 41 85 50 C72 59 57 76 50 93 C43 76 28 59 15 50 C28 41 43 24 50 7 Z" fill="url(#ink_TD)"/></g>
+  <rect x="1" y="1" width="138" height="194" rx="8" fill="url(#k_washi_TD)" stroke="#C9BFA9" stroke-width="1.5"/>
+  <rect x="2.5" y="2.5" width="135" height="191" rx="6.8" fill="none" stroke="#FAF6EE" stroke-opacity="0.55" stroke-width="1"/>
+  <rect x="7" y="7" width="126" height="182" rx="4.5" fill="none" stroke="#B7AC97" stroke-opacity="0.32" stroke-width="0.9"/>
+  <path d="M18.16 44.43 L24.14 44.43 L24.14 27.46 L18.00 28.73 L18.00 24.12 L24.10 22.86 L30.53 22.86 L30.53 44.43 L36.51 44.43 L36.51 49.10 L18.16 49.10 L18.16 44.43 Z M55.55 35.95 Q55.55 31.03 54.63 29.02 Q53.70 27.01 51.52 27.01 Q49.34 27.01 48.41 29.02 Q47.48 31.03 47.48 35.95 Q47.48 40.93 48.41 42.97 Q49.34 45.01 51.52 45.01 Q53.69 45.01 54.61 42.97 Q55.55 40.93 55.55 35.95 Z M62.31 36.01 Q62.31 42.53 59.50 46.07 Q56.69 49.62 51.52 49.62 Q46.33 49.62 43.52 46.07 Q40.71 42.53 40.71 36.01 Q40.71 29.47 43.52 25.93 Q46.33 22.38 51.52 22.38 Q56.69 22.38 59.50 25.93 Q62.31 29.47 62.31 36.01 Z" fill="url(#k_ink_TD)"/>
+  <g transform="translate(88, 17) scale(0.35)"><path d="M50 7 C57 24 72 41 85 50 C72 59 57 76 50 93 C43 76 28 59 15 50 C28 41 43 24 50 7 Z" fill="url(#k_ink_TD)"/></g>
+  <g transform="translate(29, 86) scale(0.82)"><path d="M50 7 C57 24 72 41 85 50 C72 59 57 76 50 93 C43 76 28 59 15 50 C28 41 43 24 50 7 Z" fill="url(#k_ink_TD)"/></g>
 </svg>

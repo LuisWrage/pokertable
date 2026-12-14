@@ -1,0 +1,83 @@
+#!/usr/bin/env node
+/**
+ * Deterministic Claude Code PostToolUse Hook — Kyoto Indigo Anti-Slop Guard
+ * Exit 0 = clean | Exit 2 = BLOCKS Claude and forces immediate fix with stderr diagnostics.
+ */
+import fs from 'node:fs';
+
+let rawInput = '';
+try {
+  rawInput = fs.readFileSync(0, 'utf8');
+} catch {
+  process.exit(0);
+}
+
+let targetFile = '';
+if (rawInput.trim()) {
+  try {
+    const payload = JSON.parse(rawInput);
+    targetFile = payload?.tool_input?.file_path || payload?.tool_input?.path || '';
+  } catch {
+    process.exit(0);
+  }
+} else if (process.argv[2]) {
+  targetFile = process.argv[2];
+}
+
+if (!targetFile) process.exit(0);
+const norm = targetFile.replace(/\\/g, '/');
+
+// Only audit frontend UI/style files (never block backend/engine/scripts/docs)
+const isFrontendCode =
+  /(^|\/)(src\/(components|styles|App\.tsx)|index\.html)/.test(norm) &&
+  /\.(tsx|ts|css|html)$/.test(norm);
+
+if (!isFrontendCode || !fs.existsSync(targetFile)) process.exit(0);
+
+const content = fs.readFileSync(targetFile, 'utf8');
+const lines = content.split(/\r?\n/);
+const violations = [];
+
+const RULES = [
+  {
+    name: 'No Glassmorphism Blur',
+    regex: /backdrop-filter|backdrop-blur/i,
+    hint: 'Kyoto Indigo uses matte charcoal (#14161B) + 1px hairline, NEVER backdrop-blur.',
+  },
+  {
+    name: 'No Old Salon Gold/Brass/Green Hexes',
+    regex: /#(C9A65E|F0D693|E8C36A|C8A96A|1F5B3F|24573D|7D5234|483226|5B3822)\b/i,
+    hint: 'Use Kyoto tokens from design-tokens.css (--wood-hinoki #D2C2AC, --felt-indigo #1D2B3E, --accent-vermilion #B83B2A).',
+  },
+  {
+    name: 'No Native OS Unicode Emojis in UI',
+    regex: /[😀😁😂🤣😅😎🤔🔥👏💀🧂❤️♠️♣️♦️]/u,
+    hint: 'Render Washi Sumi WebP stickers (/assets/emojis/*.webp) or SVG suit assets — never native OS emojis.',
+  },
+  {
+    name: 'No Full-Width "Nicht am Zug" Footer Bar',
+    regex: /Nicht am Zug/i,
+    hint: 'When Hero is idle, remove the bottom status bar completely; show only compact pre-action toggles.',
+  },
+  {
+    name: 'No Dashed Turn-Ring Regression',
+    regex: /turn-ring\.svg/i,
+    hint: 'Use a flush 2.2px SVG stroke-dashoffset progress arc (.kyoto-turn-svg) hugging the Hinoki stool rim.',
+  },
+];
+
+lines.forEach((line, idx) => {
+  if (/^\s*(\/\/|\*|\/\*|<!--)/.test(line)) return;
+  for (const rule of RULES) {
+    if (rule.regex.test(line)) {
+      violations.push(`${norm}:${idx + 1} [${rule.name}] -> ${rule.hint}`);
+    }
+  }
+});
+
+if (violations.length > 0) {
+  console.error('KYOTO ANTI-SLOP GUARD BLOCKED THIS EDIT:\n' + violations.join('\n'));
+  process.exit(2); // Official Claude Code blocking exit code
+}
+
+process.exit(0);

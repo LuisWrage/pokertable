@@ -1,20 +1,19 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 140 196" fill="none">
   <defs>
-    <linearGradient id="stock_2C" x1="10" y1="0" x2="130" y2="196" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="#FDFBF6"/><stop offset="55%" stop-color="#F7F2E8"/><stop offset="100%" stop-color="#ECE4D5"/>
+    <linearGradient id="k_washi_2C" x1="0" y1="0" x2="140" y2="196" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#F2ECE0"/>
+      <stop offset="55%" stop-color="#EAE2D3"/>
+      <stop offset="100%" stop-color="#E1D6C4"/>
     </linearGradient>
-    <linearGradient id="ink_2C" x1="0" y1="0" x2="0" y2="196" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="#239B56"/><stop offset="100%" stop-color="#126334"/>
+    <linearGradient id="k_ink_2C" x1="0" y1="0" x2="0" y2="196" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#336F58"/>
+      <stop offset="100%" stop-color="#22503E"/>
     </linearGradient>
-    <radialGradient id="well_2C" cx="50%" cy="45%" r="60%">
-      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.55"/><stop offset="100%" stop-color="#EDF7F1" stop-opacity="0.85"/>
-    </radialGradient>
   </defs>
-  <rect x="1.5" y="1.5" width="137" height="193" rx="13" fill="url(#stock_2C)" stroke="#CFC4B2" stroke-width="2"/>
-  <rect x="3" y="3" width="134" height="190" rx="11.5" fill="none" stroke="#FFFFFF" stroke-opacity="0.8" stroke-width="1.2"/>
-  <rect x="8.5" y="8.5" width="123" height="179" rx="8.5" fill="none" stroke="#D7CEBE" stroke-opacity="0.7" stroke-width="1"/>
-  <rect x="13" y="72" width="114" height="110" rx="7" fill="url(#well_2C)" stroke="#197E43" stroke-opacity="0.1" stroke-width="1"/>
-  <path d="M27.20 46.25 L41.31 46.25 L41.31 52.33 L18.00 52.33 L18.00 46.25 L29.71 35.91 Q31.28 34.49 32.03 33.14 Q32.78 31.79 32.78 30.33 Q32.78 28.07 31.27 26.70 Q29.76 25.32 27.24 25.32 Q25.31 25.32 23.01 26.15 Q20.71 26.97 18.09 28.61 L18.09 21.56 Q20.88 20.64 23.61 20.16 Q26.34 19.67 28.96 19.67 Q34.72 19.67 37.91 22.21 Q41.10 24.74 41.10 29.28 Q41.10 31.90 39.75 34.16 Q38.39 36.43 34.05 40.23 L27.20 46.25 Z" fill="url(#ink_2C)"/>
-  <g transform="translate(88, 17) scale(0.35)"><path d="M50 11 C39 11 31 19 31 30 C31 36 34 42 38 45 C35 44 32 43 29 43 C19 43 11 51 11 61 C11 71 19 79 30 79 C38 79 44 74 47 68 C46 79 42 88 34 92 L66 92 C58 88 54 79 53 68 C56 74 62 79 70 79 C81 79 89 71 89 61 C89 51 81 43 71 43 C68 43 65 44 62 45 C66 42 69 36 69 30 C69 19 61 11 50 11 Z" fill="url(#ink_2C)"/></g>
-  <g transform="translate(29, 86) scale(0.82)"><path d="M50 11 C39 11 31 19 31 30 C31 36 34 42 38 45 C35 44 32 43 29 43 C19 43 11 51 11 61 C11 71 19 79 30 79 C38 79 44 74 47 68 C46 79 42 88 34 92 L66 92 C58 88 54 79 53 68 C56 74 62 79 70 79 C81 79 89 71 89 61 C89 51 81 43 71 43 C68 43 65 44 62 45 C66 42 69 36 69 30 C69 19 61 11 50 11 Z" fill="url(#ink_2C)"/></g>
+  <rect x="1" y="1" width="138" height="194" rx="8" fill="url(#k_washi_2C)" stroke="#C9BFA9" stroke-width="1.5"/>
+  <rect x="2.5" y="2.5" width="135" height="191" rx="6.8" fill="none" stroke="#FAF6EE" stroke-opacity="0.55" stroke-width="1"/>
+  <rect x="7" y="7" width="126" height="182" rx="4.5" fill="none" stroke="#B7AC97" stroke-opacity="0.32" stroke-width="0.9"/>
+  <path d="M27.20 46.25 L41.31 46.25 L41.31 52.33 L18.00 52.33 L18.00 46.25 L29.71 35.91 Q31.28 34.49 32.03 33.14 Q32.78 31.79 32.78 30.33 Q32.78 28.07 31.27 26.70 Q29.76 25.32 27.24 25.32 Q25.31 25.32 23.01 26.15 Q20.71 26.97 18.09 28.61 L18.09 21.56 Q20.88 20.64 23.61 20.16 Q26.34 19.67 28.96 19.67 Q34.72 19.67 37.91 22.21 Q41.10 24.74 41.10 29.28 Q41.10 31.90 39.75 34.16 Q38.39 36.43 34.05 40.23 L27.20 46.25 Z" fill="url(#k_ink_2C)"/>
+  <g transform="translate(88, 17) scale(0.35)"><path d="M50 11 C39 11 31 19 31 30 C31 36 34 42 38 45 C35 44 32 43 29 43 C19 43 11 51 11 61 C11 71 19 79 30 79 C38 79 44 74 47 68 C46 79 42 88 34 92 L66 92 C58 88 54 79 53 68 C56 74 62 79 70 79 C81 79 89 71 89 61 C89 51 81 43 71 43 C68 43 65 44 62 45 C66 42 69 36 69 30 C69 19 61 11 50 11 Z" fill="url(#k_ink_2C)"/></g>
+  <g transform="translate(29, 86) scale(0.82)"><path d="M50 11 C39 11 31 19 31 30 C31 36 34 42 38 45 C35 44 32 43 29 43 C19 43 11 51 11 61 C11 71 19 79 30 79 C38 79 44 74 47 68 C46 79 42 88 34 92 L66 92 C58 88 54 79 53 68 C56 74 62 79 70 79 C81 79 89 71 89 61 C89 51 81 43 71 43 C68 43 65 44 62 45 C66 42 69 36 69 30 C69 19 61 11 50 11 Z" fill="url(#k_ink_2C)"/></g>
 </svg>

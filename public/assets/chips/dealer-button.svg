@@ -1,10 +1,13 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 80 80" fill="none">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" fill="none">
   <defs>
-    <radialGradient id="dg" cx="35%" cy="28%" r="72%"><stop offset="0%" stop-color="#FFFDF8"/><stop offset="100%" stop-color="#DDD2BE"/></radialGradient>
-    <linearGradient id="db" x1="10" y1="10" x2="70" y2="70" gradientUnits="userSpaceOnUse"><stop offset="0%" stop-color="#EED595"/><stop offset="100%" stop-color="#9A7634"/></linearGradient>
+    <radialGradient id="dp_body" cx="38%" cy="32%" r="68%">
+      <stop offset="0%" stop-color="#ECE5D8"/>
+      <stop offset="75%" stop-color="#D7CEBE"/>
+      <stop offset="100%" stop-color="#B6AC9B"/>
+    </radialGradient>
   </defs>
-  <circle cx="40" cy="40" r="37" fill="url(#dg)" stroke="#231914" stroke-width="2.5"/>
-  <circle cx="40" cy="40" r="31" fill="none" stroke="url(#db)" stroke-width="3"/>
-  <circle cx="40" cy="40" r="26" fill="none" stroke="#B79A5E" stroke-opacity="0.55" stroke-width="1"/>
-  <path d="M36.55 49.77 L38.72 49.77 Q42.38 49.77 44.07 47.43 Q45.77 45.09 45.77 39.98 Q45.77 34.90 44.08 32.56 Q42.39 30.22 38.72 30.22 L36.55 30.22 L36.55 49.77 Z M27.55 51.66 L27.55 49.77 L30.53 49.77 L30.53 30.22 L27.55 30.22 L27.55 28.33 L39.52 28.33 Q45.80 28.33 49.12 31.33 Q52.45 34.33 52.45 39.98 Q52.45 45.65 49.12 48.66 Q45.78 51.66 39.52 51.66 L27.55 51.66 Z" fill="#1E1612"/>
+  <circle cx="50" cy="50" r="47.5" fill="url(#dp_body)" stroke="#23262C" stroke-opacity="0.45" stroke-width="1.4"/>
+  <circle cx="50" cy="50" r="34" fill="none" stroke="#9B917F" stroke-opacity="0.65" stroke-width="1.5"/>
+  <circle cx="50" cy="50" r="31.5" fill="none" stroke="#FFFFFF" stroke-opacity="0.4" stroke-width="0.9"/>
+  <text x="50" y="61" text-anchor="middle" font-family="'Instrument Sans','Inter',system-ui,sans-serif" font-weight="700" font-size="34" fill="#23262C">D</text>
 </svg>

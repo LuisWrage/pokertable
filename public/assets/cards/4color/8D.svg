@@ -1,20 +1,19 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 140 196" fill="none">
   <defs>
-    <linearGradient id="stock_8D" x1="10" y1="0" x2="130" y2="196" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="#FDFBF6"/><stop offset="55%" stop-color="#F7F2E8"/><stop offset="100%" stop-color="#ECE4D5"/>
+    <linearGradient id="k_washi_8D" x1="0" y1="0" x2="140" y2="196" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#F2ECE0"/>
+      <stop offset="55%" stop-color="#EAE2D3"/>
+      <stop offset="100%" stop-color="#E1D6C4"/>
     </linearGradient>
-    <linearGradient id="ink_8D" x1="0" y1="0" x2="0" y2="196" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="#247CE5"/><stop offset="100%" stop-color="#124F9E"/>
+    <linearGradient id="k_ink_8D" x1="0" y1="0" x2="0" y2="196" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#2E6091"/>
+      <stop offset="100%" stop-color="#1F466C"/>
     </linearGradient>
-    <radialGradient id="well_8D" cx="50%" cy="45%" r="60%">
-      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.55"/><stop offset="100%" stop-color="#EEF4FC" stop-opacity="0.85"/>
-    </radialGradient>
   </defs>
-  <rect x="1.5" y="1.5" width="137" height="193" rx="13" fill="url(#stock_8D)" stroke="#CFC4B2" stroke-width="2"/>
-  <rect x="3" y="3" width="134" height="190" rx="11.5" fill="none" stroke="#FFFFFF" stroke-opacity="0.8" stroke-width="1.2"/>
-  <rect x="8.5" y="8.5" width="123" height="179" rx="8.5" fill="none" stroke="#D7CEBE" stroke-opacity="0.7" stroke-width="1"/>
-  <rect x="13" y="72" width="114" height="110" rx="7" fill="url(#well_8D)" stroke="#1964C4" stroke-opacity="0.1" stroke-width="1"/>
-  <path d="M30.63 37.66 Q28.31 37.66 27.06 38.93 Q25.82 40.20 25.82 42.56 Q25.82 44.93 27.06 46.19 Q28.31 47.44 30.63 47.44 Q32.93 47.44 34.16 46.19 Q35.38 44.93 35.38 42.56 Q35.38 40.18 34.16 38.92 Q32.93 37.66 30.63 37.66 Z M24.59 34.94 Q21.67 34.05 20.19 32.23 Q18.71 30.40 18.71 27.67 Q18.71 23.61 21.73 21.49 Q24.77 19.36 30.63 19.36 Q36.45 19.36 39.48 21.48 Q42.51 23.59 42.51 27.67 Q42.51 30.40 41.02 32.23 Q39.53 34.05 36.60 34.94 Q39.87 35.84 41.53 37.87 Q43.20 39.89 43.20 42.99 Q43.20 47.76 40.03 50.20 Q36.86 52.64 30.63 52.64 Q24.38 52.64 21.19 50.20 Q18.00 47.76 18.00 42.99 Q18.00 39.89 19.66 37.87 Q21.33 35.84 24.59 34.94 Z M26.52 28.51 Q26.52 30.42 27.59 31.45 Q28.66 32.48 30.63 32.48 Q32.56 32.48 33.61 31.45 Q34.67 30.42 34.67 28.51 Q34.67 26.60 33.61 25.58 Q32.56 24.56 30.63 24.56 Q28.66 24.56 27.59 25.59 Q26.52 26.62 26.52 28.51 Z" fill="url(#ink_8D)"/>
-  <g transform="translate(88, 17) scale(0.35)"><path d="M50 7 C57 24 72 41 85 50 C72 59 57 76 50 93 C43 76 28 59 15 50 C28 41 43 24 50 7 Z" fill="url(#ink_8D)"/></g>
-  <g transform="translate(29, 86) scale(0.82)"><path d="M50 7 C57 24 72 41 85 50 C72 59 57 76 50 93 C43 76 28 59 15 50 C28 41 43 24 50 7 Z" fill="url(#ink_8D)"/></g>
+  <rect x="1" y="1" width="138" height="194" rx="8" fill="url(#k_washi_8D)" stroke="#C9BFA9" stroke-width="1.5"/>
+  <rect x="2.5" y="2.5" width="135" height="191" rx="6.8" fill="none" stroke="#FAF6EE" stroke-opacity="0.55" stroke-width="1"/>
+  <rect x="7" y="7" width="126" height="182" rx="4.5" fill="none" stroke="#B7AC97" stroke-opacity="0.32" stroke-width="0.9"/>
+  <path d="M30.63 37.66 Q28.31 37.66 27.06 38.93 Q25.82 40.20 25.82 42.56 Q25.82 44.93 27.06 46.19 Q28.31 47.44 30.63 47.44 Q32.93 47.44 34.16 46.19 Q35.38 44.93 35.38 42.56 Q35.38 40.18 34.16 38.92 Q32.93 37.66 30.63 37.66 Z M24.59 34.94 Q21.67 34.05 20.19 32.23 Q18.71 30.40 18.71 27.67 Q18.71 23.61 21.73 21.49 Q24.77 19.36 30.63 19.36 Q36.45 19.36 39.48 21.48 Q42.51 23.59 42.51 27.67 Q42.51 30.40 41.02 32.23 Q39.53 34.05 36.60 34.94 Q39.87 35.84 41.53 37.87 Q43.20 39.89 43.20 42.99 Q43.20 47.76 40.03 50.20 Q36.86 52.64 30.63 52.64 Q24.38 52.64 21.19 50.20 Q18.00 47.76 18.00 42.99 Q18.00 39.89 19.66 37.87 Q21.33 35.84 24.59 34.94 Z M26.52 28.51 Q26.52 30.42 27.59 31.45 Q28.66 32.48 30.63 32.48 Q32.56 32.48 33.61 31.45 Q34.67 30.42 34.67 28.51 Q34.67 26.60 33.61 25.58 Q32.56 24.56 30.63 24.56 Q28.66 24.56 27.59 25.59 Q26.52 26.62 26.52 28.51 Z" fill="url(#k_ink_8D)"/>
+  <g transform="translate(88, 17) scale(0.35)"><path d="M50 7 C57 24 72 41 85 50 C72 59 57 76 50 93 C43 76 28 59 15 50 C28 41 43 24 50 7 Z" fill="url(#k_ink_8D)"/></g>
+  <g transform="translate(29, 86) scale(0.82)"><path d="M50 7 C57 24 72 41 85 50 C72 59 57 76 50 93 C43 76 28 59 15 50 C28 41 43 24 50 7 Z" fill="url(#k_ink_8D)"/></g>
 </svg>

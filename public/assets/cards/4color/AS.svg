@@ -1,21 +1,19 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 140 196" fill="none">
   <defs>
-    <linearGradient id="stock_AS" x1="10" y1="0" x2="130" y2="196" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="#FDFBF6"/><stop offset="55%" stop-color="#F7F2E8"/><stop offset="100%" stop-color="#ECE4D5"/>
+    <linearGradient id="k_washi_AS" x1="0" y1="0" x2="140" y2="196" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#F2ECE0"/>
+      <stop offset="55%" stop-color="#EAE2D3"/>
+      <stop offset="100%" stop-color="#E1D6C4"/>
     </linearGradient>
-    <linearGradient id="ink_AS" x1="0" y1="0" x2="0" y2="196" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="#2B323C"/><stop offset="100%" stop-color="#12161B"/>
+    <linearGradient id="k_ink_AS" x1="0" y1="0" x2="0" y2="196" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#1D2128"/>
+      <stop offset="100%" stop-color="#12151A"/>
     </linearGradient>
-    <radialGradient id="well_AS" cx="50%" cy="45%" r="60%">
-      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.55"/><stop offset="100%" stop-color="#ECEFF2" stop-opacity="0.85"/>
-    </radialGradient>
   </defs>
-  <rect x="1.5" y="1.5" width="137" height="193" rx="13" fill="url(#stock_AS)" stroke="#CFC4B2" stroke-width="2"/>
-  <rect x="3" y="3" width="134" height="190" rx="11.5" fill="none" stroke="#FFFFFF" stroke-opacity="0.8" stroke-width="1.2"/>
-  <rect x="8.5" y="8.5" width="123" height="179" rx="8.5" fill="none" stroke="#C8A96A" stroke-opacity="0.55" stroke-width="1.2"/>
-  <rect x="11.5" y="11.5" width="117" height="173" rx="6.5" fill="none" stroke="#1A1F26" stroke-opacity="0.16" stroke-width="0.9"/>
-  <rect x="13" y="72" width="114" height="110" rx="7" fill="url(#well_AS)" stroke="#1A1F26" stroke-opacity="0.1" stroke-width="1"/>
-  <path d="M41.29 46.20 L28.36 46.20 L26.32 52.04 L18.00 52.04 L29.88 19.96 L39.75 19.96 L51.63 52.04 L43.31 52.04 L41.29 46.20 Z M30.42 40.24 L39.21 40.24 L34.82 27.48 L30.42 40.24 Z" fill="url(#ink_AS)"/>
-  <g transform="translate(88, 17) scale(0.35)"><path d="M50 7 C35 28 13 44 13 62 C13 74 22 82 34 82 C40 82 45 79 48 74 C47 83 43 89 35 93 L65 93 C57 89 53 83 52 74 C55 79 60 82 66 82 C78 82 87 74 87 62 C87 44 65 28 50 7 Z" fill="url(#ink_AS)"/></g>
-  <g transform="translate(29, 86) scale(0.82)"><path d="M50 7 C35 28 13 44 13 62 C13 74 22 82 34 82 C40 82 45 79 48 74 C47 83 43 89 35 93 L65 93 C57 89 53 83 52 74 C55 79 60 82 66 82 C78 82 87 74 87 62 C87 44 65 28 50 7 Z" fill="url(#ink_AS)"/></g>
+  <rect x="1" y="1" width="138" height="194" rx="8" fill="url(#k_washi_AS)" stroke="#C9BFA9" stroke-width="1.5"/>
+  <rect x="2.5" y="2.5" width="135" height="191" rx="6.8" fill="none" stroke="#FAF6EE" stroke-opacity="0.55" stroke-width="1"/>
+  <rect x="7" y="7" width="126" height="182" rx="4.5" fill="none" stroke="#B7AC97" stroke-opacity="0.32" stroke-width="0.9"/>
+  <path d="M41.29 46.20 L28.36 46.20 L26.32 52.04 L18.00 52.04 L29.88 19.96 L39.75 19.96 L51.63 52.04 L43.31 52.04 L41.29 46.20 Z M30.42 40.24 L39.21 40.24 L34.82 27.48 L30.42 40.24 Z" fill="url(#k_ink_AS)"/>
+  <g transform="translate(88, 17) scale(0.35)"><path d="M50 7 C35 28 13 44 13 62 C13 74 22 82 34 82 C40 82 45 79 48 74 C47 83 43 89 35 93 L65 93 C57 89 53 83 52 74 C55 79 60 82 66 82 C78 82 87 74 87 62 C87 44 65 28 50 7 Z" fill="url(#k_ink_AS)"/></g>
+  <g transform="translate(29, 86) scale(0.82)"><path d="M50 7 C35 28 13 44 13 62 C13 74 22 82 34 82 C40 82 45 79 48 74 C47 83 43 89 35 93 L65 93 C57 89 53 83 52 74 C55 79 60 82 66 82 C78 82 87 74 87 62 C87 44 65 28 50 7 Z" fill="url(#k_ink_AS)"/></g>
 </svg>

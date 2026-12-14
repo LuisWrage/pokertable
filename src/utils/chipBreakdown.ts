@@ -1,128 +1,144 @@
 /**
- * Converts any chip amount into realistic, visually balanced casino chip stacks
- * for Player Stacks, Street Bets, and the Center Pot.
- *
- * Uses the 6 existing SVG chip assets in `public/assets/chips/chip-{value}.svg`
- * and pairs each denomination with its authentic clay-edge rim color so stacked
- * chips render with tangible 3D thickness and subtle organic micro-offset.
+ * Kyoto Indigo — 2.5D Stoneware Clay Chip Breakdown Engine
+ * Converts chip amounts into realistic physical chip columns rendered with
+ * matte ceramic clay sprites (WebP primary, SVG fallback) + vertical 2.5D depth.
  */
 
-export type ChipDenom = 1000 | 500 | 100 | 25 | 5 | 1;
+export type ChipDenomination = 1000 | 500 | 100 | 25 | 5 | 1;
 
-export interface ChipVisualSpec {
-  value: ChipDenom;
-  assetPath: string;
-  /** Darker clay lip color rendered 2px below each chip for physical stack depth */
+export interface ClayChipVisual {
+  denomination: ChipDenomination;
+  label: string;
+  webpSrc: string;
+  svgFallbackSrc: string;
   edgeColor: string;
-  accentColor: string;
+  edgeShadow: string;
 }
-
-export const CHIP_SPECS: Record<ChipDenom, ChipVisualSpec> = {
-  1000: { value: 1000, assetPath: '/assets/chips/chip-1000.svg', edgeColor: '#6E490D', accentColor: '#F0D79A' },
-  500:  { value: 500,  assetPath: '/assets/chips/chip-500.svg',  edgeColor: '#2E143A', accentColor: '#E9D19E' },
-  100:  { value: 100,  assetPath: '/assets/chips/chip-100.svg',  edgeColor: '#2A221C', accentColor: '#D6B570' },
-  25:   { value: 25,   assetPath: '/assets/chips/chip-25.svg',   edgeColor: '#0C3520', accentColor: '#F2EADF' },
-  5:    { value: 5,    assetPath: '/assets/chips/chip-5.svg',    edgeColor: '#661216', accentColor: '#F2EADF' },
-  1:    { value: 1,    assetPath: '/assets/chips/chip-1.svg',    edgeColor: '#A69A86', accentColor: '#7E6E5D' },
-};
-
-const DENOMS_DESC: ChipDenom[] = [1000, 500, 100, 25, 5, 1];
 
 export interface ChipColumn {
-  denom: ChipDenom;
-  spec: ChipVisualSpec;
-  /** Visual chips stacked in this column (clamped for clean silhouette) */
-  visualCount: number;
-  /** Deterministic micro-offsets in px so stacks feel hand-stacked, not robotic */
-  jitterX: number[];
+  denomination: ChipDenomination;
+  visual: ClayChipVisual;
+  count: number;
+  offsetX: number;
+  offsetY: number;
+  jitters: number[];
 }
 
-export interface ChipStackLayout {
-  totalAmount: number;
-  columns: ChipColumn[];
+export const KYOTO_CLAY_CHIPS: Record<ChipDenomination, ClayChipVisual> = {
+  1000: {
+    denomination: 1000,
+    label: '1K',
+    webpSrc: '/assets/chips/clay-1000.webp',
+    svgFallbackSrc: '/assets/chips/chip-1000.svg',
+    edgeColor: '#A99270',
+    edgeShadow: '#6E5B40',
+  },
+  500: {
+    denomination: 500,
+    label: '500',
+    webpSrc: '/assets/chips/clay-500.webp',
+    svgFallbackSrc: '/assets/chips/chip-500.svg',
+    edgeColor: '#2B3E54',
+    edgeShadow: '#162130',
+  },
+  100: {
+    denomination: 100,
+    label: '100',
+    webpSrc: '/assets/chips/clay-100.webp',
+    svgFallbackSrc: '/assets/chips/chip-100.svg',
+    edgeColor: '#22252B',
+    edgeShadow: '#0F1115',
+  },
+  25: {
+    denomination: 25,
+    label: '25',
+    webpSrc: '/assets/chips/clay-25.webp',
+    svgFallbackSrc: '/assets/chips/chip-25.svg',
+    edgeColor: '#3A5348',
+    edgeShadow: '#20312A',
+  },
+  5: {
+    denomination: 5,
+    label: '5',
+    webpSrc: '/assets/chips/clay-5.webp',
+    svgFallbackSrc: '/assets/chips/chip-5.svg',
+    edgeColor: '#8F3628',
+    edgeShadow: '#581D14',
+  },
+  1: {
+    denomination: 1,
+    label: '1',
+    webpSrc: '/assets/chips/clay-1.webp',
+    svgFallbackSrc: '/assets/chips/chip-1.svg',
+    edgeColor: '#C7BEAE',
+    edgeShadow: '#8B8376',
+  },
+};
+
+const DENOMS: ChipDenomination[] = [1000, 500, 100, 25, 5, 1];
+
+function deterministicJitter(seed: number, index: number): number {
+  const x = Math.sin(seed * 127.1 + index * 311.7) * 43758.5453;
+  return Number((((x - Math.floor(x)) - 0.5) * 1.4).toFixed(2));
 }
 
-/** Deterministic tiny horizontal jitter (-0.9px .. +0.9px) per chip */
-function chipJitter(denom: number, index: number): number {
-  const seed = Math.sin(denom * 12.9898 + (index + 1) * 78.233) * 43758.5453;
-  const frac = seed - Math.floor(seed);
-  return Number(((frac - 0.5) * 1.8).toFixed(2));
-}
+function breakdown(amount: number, maxColumns: number, maxChipsPerColumn: number, seed: number): ChipColumn[] {
+  if (amount <= 0) return [];
+  let rem = Math.round(amount);
+  const cols: ChipColumn[] = [];
 
-export interface BreakdownOptions {
-  /** Max visual columns side-by-side (e.g., 3 for player stack, 4 for center pot, 2 for street bet) */
-  maxColumns?: number;
-  /** Max chips stacked vertically per column (e.g., 6 for player stack, 7 for center pot, 5 for street bet) */
-  maxChipsPerColumn?: number;
-}
-
-/**
- * Breaks a chip amount into neat, realistic columns of stacked denominations.
- * Examples:
- * - Pot 30     -> 1x [25], 1x [5]
- * - Bet 15     -> 3x [5]
- * - Stack 990  -> 1x [500], 4x [100], 3x [25] (capped cleanly to 3 columns)
- */
-export function buildChipStackLayout(
-  amount: number,
-  options: BreakdownOptions = {}
-): ChipStackLayout {
-  const safeAmount = Math.max(0, Math.floor(amount));
-  const maxColumns = options.maxColumns ?? 3;
-  const maxChipsPerColumn = options.maxChipsPerColumn ?? 6;
-
-  if (safeAmount === 0) {
-    return { totalAmount: 0, columns: [] };
+  for (const d of DENOMS) {
+    if (cols.length >= maxColumns) break;
+    const rawCount = Math.floor(rem / d);
+    if (rawCount <= 0) continue;
+    rem -= rawCount * d;
+    const count = Math.min(rawCount, maxChipsPerColumn);
+    cols.push({
+      denomination: d,
+      visual: KYOTO_CLAY_CHIPS[d],
+      count,
+      offsetX: 0,
+      offsetY: 0,
+      jitters: Array.from({ length: count }, (_, idx) => deterministicJitter(seed + d, idx)),
+    });
   }
 
-  let remaining = safeAmount;
-  const rawCounts: Array<{ denom: ChipDenom; count: number }> = [];
-
-  for (const denom of DENOMS_DESC) {
-    const count = Math.floor(remaining / denom);
-    if (count > 0) {
-      rawCounts.push({ denom, count });
-      remaining -= count * denom;
-    }
+  if (cols.length === 0) {
+    cols.push({
+      denomination: 1,
+      visual: KYOTO_CLAY_CHIPS[1],
+      count: 1,
+      offsetX: 0,
+      offsetY: 0,
+      jitters: [0],
+    });
   }
 
-  // Keep highest-value denominations first so visual weight accurately reflects stack size
-  const selected = rawCounts.slice(0, maxColumns);
+  // Organic tight triangular/horizontal cluster offsets
+  const layouts: Record<number, Array<[number, number]>> = {
+    1: [[0, 0]],
+    2: [[-11, 1], [11, -1]],
+    3: [[-19, 3], [0, -3], [19, 2]],
+    4: [[-24, 3], [-8, -4], [9, 3], [24, -2]],
+  };
+  const pattern = layouts[Math.min(cols.length, 4)] ?? layouts[4];
+  cols.forEach((col, i) => {
+    const [ox, oy] = pattern[i] ?? [i * 18, 0];
+    col.offsetX = ox;
+    col.offsetY = oy;
+  });
 
-  // If a player has a huge stack (e.g., 5000 = 5x 1000) and only 1 denom, split tall piles cleanly if room
-  const expanded: Array<{ denom: ChipDenom; visualCount: number }> = [];
-  for (const item of selected) {
-    if (item.count > maxChipsPerColumn && selected.length < maxColumns) {
-      const firstCol = maxChipsPerColumn;
-      const secondCol = Math.min(maxChipsPerColumn, item.count - firstCol);
-      expanded.push({ denom: item.denom, visualCount: firstCol });
-      if (expanded.length < maxColumns && secondCol > 0) {
-        expanded.push({ denom: item.denom, visualCount: secondCol });
-      }
-    } else {
-      expanded.push({
-        denom: item.denom,
-        visualCount: Math.max(1, Math.min(maxChipsPerColumn, item.count)),
-      });
-    }
-  }
-
-  const columns: ChipColumn[] = expanded.slice(0, maxColumns).map(({ denom, visualCount }) => ({
-    denom,
-    spec: CHIP_SPECS[denom],
-    visualCount,
-    jitterX: Array.from({ length: visualCount }, (_, i) => chipJitter(denom, i)),
-  }));
-
-  return { totalAmount: safeAmount, columns };
+  return cols;
 }
 
-/** Preset helpers for the 3 table zones */
-export const buildPlayerStackChips = (stack: number) =>
-  buildChipStackLayout(stack, { maxColumns: 3, maxChipsPerColumn: 6 });
+export function buildPlayerStackChips(stack: number, seatIndex = 0): ChipColumn[] {
+  return breakdown(stack, 3, 7, seatIndex * 19 + 3);
+}
 
-export const buildStreetBetChips = (bet: number) =>
-  buildChipStackLayout(bet, { maxColumns: 2, maxChipsPerColumn: 5 });
+export function buildStreetBetChips(bet: number, seatIndex = 0): ChipColumn[] {
+  return breakdown(bet, 2, 6, seatIndex * 31 + 7);
+}
 
-export const buildCenterPotChips = (pot: number) =>
-  buildChipStackLayout(pot, { maxColumns: 4, maxChipsPerColumn: 7 });
+export function buildCenterPotChips(pot: number): ChipColumn[] {
+  return breakdown(pot, 4, 8, 97);
+}
