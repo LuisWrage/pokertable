@@ -17,15 +17,23 @@ export default function HandStrengthCaption({ hole, board, folded }: Props) {
   const main = parts?.main ?? '';
   const draw = parts?.draw ?? null;
 
-  // Draw hint is shown only when the whole line fits; otherwise it lives in title=.
+  // Draw hint is shown only when the whole line fits; otherwise it lives in title=. Re-checked on resize.
   useLayoutEffect(() => {
     const el = ref.current;
     if (!el || !draw) return;
-    setShowDraw(true);
-    const id = requestAnimationFrame(() => {
-      if (el.scrollWidth > el.clientWidth) setShowDraw(false);
-    });
-    return () => cancelAnimationFrame(id);
+    let raf = 0;
+    const check = () => {
+      cancelAnimationFrame(raf);
+      setShowDraw(true);
+      raf = requestAnimationFrame(() => {
+        if (el.scrollWidth > el.clientWidth) setShowDraw(false);
+      });
+    };
+    check();
+    const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(() => { if (el.clientWidth !== lastW.current) { lastW.current = el.clientWidth; check(); } }) : null;
+    const lastW = { current: el.clientWidth };
+    ro?.observe(el);
+    return () => { cancelAnimationFrame(raf); ro?.disconnect(); };
   }, [main, draw]);
 
   const full = parts ? (draw ? `${main} · ${draw}` : main) : '';

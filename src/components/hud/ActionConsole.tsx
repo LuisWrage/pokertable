@@ -147,6 +147,8 @@ export default function ActionConsole({ state, me, showBB, send }: Props) {
   const fmt = (v: number) => fmtAmount(v, bb, showBB);
   const maxTo = Math.max(opts.minTo, opts.maxTo);
   const clampedAmount = clamp(Math.round(amount), opts.minTo, maxTo);
+  // Several presets can resolve to the same amount (e.g. 33% and 50% both = min bet): highlight only the first.
+  const activePresetId = presets.find((p) => p.amount === clampedAmount)?.id;
   const isAllInRaise = clampedAmount >= opts.maxTo;
   const callWord = opts.canCheck ? 'Check' : opts.callIsAllIn ? 'All-In' : 'Call';
   const callAmt = opts.canCheck ? '' : fmt(opts.callAmount);
@@ -170,7 +172,7 @@ export default function ActionConsole({ state, me, showBB, send }: Props) {
               <button
                 key={p.id}
                 type="button"
-                className={`hud-key tabular-nums ${clampedAmount === p.amount ? 'is-on' : ''}`}
+                className={`hud-key tabular-nums ${p.id === activePresetId ? 'is-on' : ''}`}
                 onClick={() => {
                   setAmount(p.amount);
                   setArmed(true);
