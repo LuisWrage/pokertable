@@ -17,8 +17,8 @@ export default function LedgerDrawer({ open, onClose, state, me, send, onLeave }
   const pendingMine = me ? state.pendingRebuys.some((r) => r.playerId === me.playerId) : false;
   return (
     <Drawer open={open} title="Session-Ledger" onClose={onClose}>
-      <section className="drawer-section">
-        <table className="ledger-table">
+      <section className="hud-section">
+        <table className="hud-ledger">
           <thead>
             <tr>
               <th>Spieler</th>
@@ -31,7 +31,7 @@ export default function LedgerDrawer({ open, onClose, state, me, send, onLeave }
           <tbody>
             {state.ledger.length === 0 && (
               <tr>
-                <td colSpan={5} className="muted">Noch keine Spieler.</td>
+                <td colSpan={5} className="hud-empty">Noch keine Spieler.</td>
               </tr>
             )}
             {state.ledger.map((l) => (
@@ -40,7 +40,7 @@ export default function LedgerDrawer({ open, onClose, state, me, send, onLeave }
                 <td className="tabular-nums">{fmtChips(l.totalBuyIn)}</td>
                 <td className="tabular-nums">{l.rebuyCount}</td>
                 <td className="tabular-nums">{fmtChips(l.currentStack)}</td>
-                <td className={`tabular-nums ${l.netProfit > 0 ? 'pos' : l.netProfit < 0 ? 'neg' : ''}`}>
+                <td className={`tabular-nums ${l.netProfit > 0 ? 'is-pos' : l.netProfit < 0 ? 'is-neg' : ''}`}>
                   {l.netProfit > 0 ? '+' : ''}
                   {fmtChips(l.netProfit)}
                 </td>
@@ -50,19 +50,19 @@ export default function LedgerDrawer({ open, onClose, state, me, send, onLeave }
         </table>
       </section>
 
-      <section className="drawer-section">
+      <section className="hud-section">
         <h3>Letzte Hand</h3>
         {log ? (
-          <div className="last-hand">
+          <div className="hud-last-hand">
             <p>{log.summary}</p>
             {log.board.length > 0 && (
-              <div className="mini-board">
+              <div className="hud-mini-board">
                 {log.board.map((c) => (
                   <img key={c} src={cardSrc(c)} alt={c} />
                 ))}
               </div>
             )}
-            <ul className="winner-list">
+            <ul className="hud-winners">
               {log.winners.map((w) => (
                 <li key={w.playerId}>
                   <strong>{w.name}</strong> <span className="tabular-nums">+{fmtChips(w.amount)}</span>
@@ -70,29 +70,29 @@ export default function LedgerDrawer({ open, onClose, state, me, send, onLeave }
                 </li>
               ))}
             </ul>
-            <p className="muted small">{log.actions.length} Aktionen · {log.sawFlop ? 'mit Flop' : 'ohne Flop'}</p>
+            <p className="hud-note">{log.actions.length} Aktionen · {log.sawFlop ? 'mit Flop' : 'ohne Flop'}</p>
           </div>
         ) : (
-          <p className="muted">Noch keine Hand gespielt.</p>
+          <p className="hud-note">Noch keine Hand gespielt.</p>
         )}
       </section>
 
       {me && (
-        <section className="drawer-section">
+        <section className="hud-section">
           <h3>Mein Platz</h3>
-          <div className="drawer-actions">
+          <div className="hud-btn-row">
             <button
-              className="action-btn btn-brass"
+              className="hud-btn hud-btn--brass"
               disabled={pendingMine}
               onClick={() => send({ type: 'game:requestRebuy', amount: state.config.startingStack })}
             >
               {pendingMine ? 'Rebuy angefragt' : `Rebuy ${fmtChips(state.config.startingStack)} anfragen`}
             </button>
-            <button className="action-btn btn-quiet" onClick={() => send({ type: 'seat:sitOut', sittingOut: me.status !== 'sitting_out' })}>
+            <button className="hud-btn hud-btn--quiet" onClick={() => send({ type: 'seat:sitOut', sittingOut: me.status !== 'sitting_out' })}>
               {me.status === 'sitting_out' ? 'Wieder einsteigen' : 'Aussetzen'}
             </button>
             <button
-              className="action-btn btn-quiet"
+              className="hud-btn hud-btn--quiet"
               onClick={() => {
                 onLeave();
                 onClose();

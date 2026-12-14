@@ -1,18 +1,24 @@
-import type { ReactNode } from 'react';
-import { AnimatePresence, motion } from 'framer-motion';
-import type { PublicTableState } from '../../types/protocol';
+import { useMemo, type CSSProperties, type ReactNode } from 'react';
+import { motion } from 'framer-motion';
+import type { CardCode, PublicTableState } from '../../types/protocol';
 import emojis from '../../config/emojis.json';
 import { useRasterAsset } from '../../hooks/useRasterAsset';
 import type { EmojiEvent } from '../../hooks/useRoomConnection';
-import CardView from '../common/CardView';
-import ChipStack from '../common/ChipStack';
 import Sticker from '../common/Sticker';
 import { fmtAmount } from '../common/format';
 import { visibleCardMask } from '../common/game';
+import '../../styles/table.css';
+import BetTag, { AmountText } from './BetTag';
+import { BoardCards, BoardSlotMarks } from './BoardSlots';
+import ChipFlightLayer, { POT_HOLD_MS, useChipFlights } from './ChipFlightLayer';
+import ChipStack from './ChipStack';
+import HoleCards from './HoleCards';
+import { STAGE, centerFor, layoutFor, offsetCqw, slotFor } from './layout';
+import PotCluster from './PotCluster';
 import Seat from './Seat';
-import { blindMarkerPos, layoutFor, slotFor } from './layout';
+import { computeShowdown, lookFor } from './showdown';
 
-interface Props {
+export interface TableStageProps {
   state: PublicTableState;
   mySeatIndex: number | null;
   emojiEvents: EmojiEvent[];
@@ -22,59 +28,91 @@ interface Props {
   onEmptySeat: (seatIndex: number) => void;
   onOwnSeat: () => void;
   overlay?: ReactNode;
+  /** Hero hand-strength caption, rendered at layout slot 0 `handLabel` (only while the hero holds cards). */
+  heroCaption?: ReactNode;
+  /** Show/Muck bar, centred at slot 0 `betChips`. */
+  heroOverlay?: ReactNode;
+  /** Click on an empty-seat medallion while the hero is already seated. */
+  onInvite?: () => void;
 }
 
 const pct = (n: number) => `${n}%`;
+const at = (p: { x: number; y: number }): CSSProperties => ({ left: pct(p.x), top: pct(p.y) });
 
 export default function TableStage({
   state, mySeatIndex, emojiEvents, emojiMuted, showBB, onToggleBB, onEmptySeat, onOwnSeat, overlay,
-}: Props) {
+  heroCaption, heroOverlay, onInvite,
+}: TableStageProps) {
   const tableImg = useRasterAsset('table');
+  const emblem = useRasterAsset('emblem');
   const n = Math.min(9, Math.max(2, state.config.maxSeats));
   const slots = layoutFor(n);
+  const center = centerFor(n);
   const hero = mySeatIndex ?? 0;
   const bb = state.config.bigBlind;
-  const settled = state.street === 'waiting' || state.street === 'showdown';
+  const live = state.street !== 'waiting' && state.street !== 'showdown';
+  const settled = !live;
   const winners = settled ? state.lastHandLog?.winners ?? [] : [];
   const fmt = (v: number) => fmtAmount(v, bb, showBB);
   const slotOf = (seatIndex: number) => slots[slotFor(seatIndex, hero, n)];
 
+  const showdown = useMemo(() => computeShowdown(state), [state]);
+  const lookOf = (code: CardCode) => lookFor(showdown, code);
+
+  const betSum = state.seats.reduce((sum, s) => sum + (s ? s.currentBet : 0), 0);
+  const collected = Math.max(0, state.potTotal - betSum);
+  const { flights, winLabels, removeFlight } = useChipFlights(state, slotOf, center);
+
   const dealerSlot = state.dealerSeatIndex >= 0 ? slotOf(state.dealerSeatIndex) : undefined;
+  const heroSeat = mySeatIndex !== null ? state.seats[mySeatIndex] ?? null : null;
+  const heroSlot = slots[0];
+  const heroHasCards = !!heroSeat && heroSeat.status !== 'folded' && (heroSeat.hasCards || (heroSeat.holeCards?.length ?? 0) > 0);
+
+  const sideCount = state.sidePots.length > 1 ? state.sidePots.length - 1 : 0;
+  const sideTitle = sideCount
+    ? state.sidePots.map((p, i) => `${i === 0 ? 'Main' : 'Side'} ${fmt(p.amount)}`).join(' · ')
+    : '';
+
+  const boardCentre = { x: STAGE.board.x, y: STAGE.board.y };
 
   return (
-    <div className="poker-stage">
+    <div className="pt-stage">
       {tableImg ? (
-        <img className="poker-table-img" src={tableImg} alt="" draggable={false} />
+        <img className="pt-table" src={tableImg} alt="" draggable={false} />
       ) : (
-        <div className="table-css" aria-hidden>
-          <div className="table-css-felt" />
-        </div>
+        <div className="pt-table pt-table--css" aria-hidden />
+      )}
+      <div className="pt-lamp" aria-hidden />
+      <div className="pt-felt-lamp" aria-hidden />
+      {emblem && (
+        <img
+          className="pt-watermark"
+          src={emblem}
+          alt=""
+          draggable={false}
+          style={{ ...at(STAGE.watermark), width: `${STAGE.watermark.dCqw}cqw` }}
+        />
       )}
 
-      {/* Pot + board */}
-      <div className="table-center">
-        {state.potTotal > 0 && (
-          <motion.div className="pot-display" key="pot" layout initial={{ opacity: 0, scale: 0.9 }} animate={{ opacity: 1, scale: 1 }}>
-            <span className="pot-label">Pot</span>
-            <span className="pot-amount tabular-nums">{fmt(state.potTotal)}</span>
-            {state.sidePots.length > 1 && (
-              <span className="side-pots tabular-nums">
-                {state.sidePots.map((p, i) => (i === 0 ? `Main ${fmt(p.amount)}` : `Side ${fmt(p.amount)}`)).join(' · ')}
-              </span>
-            )}
-          </motion.div>
-        )}
-        <div className="board">
-          <AnimatePresence>
-            {state.board.map((c, i) => (
-              <CardView key={`${state.handId}-${c}`} code={c} delay={i < 3 ? i * 0.13 : 0} className="board-card" />
-            ))}
-          </AnimatePresence>
-        </div>
-        {overlay && <div className="table-overlay">{overlay}</div>}
-      </div>
+      <BoardSlotMarks />
+      <BoardCards board={state.board} handId={state.handId} lookOf={lookOf} />
 
-      {state.isPaused && <div className="pause-banner">Pizzapause — das Spiel ist pausiert</div>}
+      <PotCluster
+        center={center}
+        potTotal={state.potTotal}
+        collected={collected}
+        streetKey={`${state.handId}-${state.street}`}
+        holdMs={POT_HOLD_MS}
+        sideCount={sideCount}
+        sideTitle={sideTitle}
+        text={fmt(state.potTotal)}
+      />
+
+      {state.isPaused && (
+        <div className="pt-pause" style={at(STAGE.tableOverlay)}>
+          Pizzapause — das Spiel ist pausiert
+        </div>
+      )}
 
       {/* Seats */}
       {Array.from({ length: n }, (_, seatIndex) => {
@@ -83,38 +121,64 @@ export default function TableStage({
         const seat = state.seats[seatIndex] ?? null;
         if (!seat) {
           const canSit = mySeatIndex === null;
+          const canInvite = !canSit && !!onInvite;
           return (
-            <div className="anchor" key={`empty-${seatIndex}`} style={{ left: pct(slot.stool.x), top: pct(slot.stool.y) }}>
+            <div className="pt-at pt-z-stool" key={`empty-${seatIndex}`} style={at(slot.stool)}>
               <button
                 type="button"
-                className={`empty-seat ${canSit ? 'can-sit' : ''}`}
-                disabled={!canSit}
-                onClick={() => onEmptySeat(seatIndex)}
-                aria-label={`Platz ${seatIndex + 1} einnehmen`}
+                className={`pt-empty ${canSit ? 'can-sit' : 'is-quiet'}`}
+                disabled={!canSit && !canInvite}
+                onClick={() => (canSit ? onEmptySeat(seatIndex) : onInvite?.())}
+                aria-label={canSit ? `Platz ${seatIndex + 1} einnehmen` : 'Freund einladen'}
               >
                 <img src="/assets/ui/empty-seat-marker.svg" alt="" draggable={false} />
-                {canSit && <span>Platz nehmen</span>}
+                {canSit ? <span>Platz</span> : canInvite ? <span className="pt-empty-invite">Einladen</span> : null}
               </button>
             </div>
           );
         }
         const isMe = seat.seatIndex === mySeatIndex;
         const win = winners.find((w) => w.playerId === seat.playerId);
-        const isHeroSlot = isMe;
         const mask = visibleCardMask(seat, isMe);
-        const showCards = seat.hasCards || (seat.holeCards !== null && seat.holeCards.length > 0);
+        const hasCards = seat.hasCards || (seat.holeCards !== null && seat.holeCards.length > 0);
         const folded = seat.status === 'folded';
-        const blindPos = blindMarkerPos(slot);
+        const isActive = state.activeSeatIndex === seat.seatIndex;
+        const isBB = state.bbSeatIndex === seat.seatIndex;
+        const isSB = state.sbSeatIndex === seat.seatIndex;
+        const dealFrom = offsetCqw(slot.cards, boardCentre);
+        const label = winLabels.find((l) => l.seatIndex === seat.seatIndex);
         return (
           <div key={seat.playerId || `seat-${seatIndex}`}>
-            <div className="anchor" style={{ left: pct(slot.stool.x), top: pct(slot.stool.y) }}>
+            {/* Player stack on the felt edge */}
+            {seat.stack > 0 && (
+              <div className="pt-at pt-z-stack" style={at(slot.stackChips)}>
+                <ChipStack amount={seat.stack} variant="playerStack" className="pt-chips--player" />
+              </div>
+            )}
+
+            {/* Hole cards (hero in front of the stool, opponents behind it) */}
+            <div className={`pt-at ${isMe ? 'pt-z-hero-cards' : 'pt-z-cards'}`} style={at(slot.cards)}>
+              <HoleCards
+                seat={seat}
+                isHero={isMe}
+                handId={state.handId}
+                mask={mask}
+                visible={hasCards && (!folded || isMe)}
+                folded={folded}
+                dealFrom={dealFrom}
+                order={slotFor(seat.seatIndex, hero, n)}
+                lookOf={lookOf}
+              />
+            </div>
+
+            {/* Stool */}
+            <div className="pt-at pt-z-stool" style={at(slot.stool)}>
               <Seat
                 seat={seat}
                 isMe={isMe}
-                isActive={state.activeSeatIndex === seat.seatIndex}
+                isActive={isActive}
                 isWinner={!!win}
-                winAmount={win?.amount ?? 0}
-                deadlineTs={state.activeSeatIndex === seat.seatIndex ? state.turnDeadlineTs : null}
+                deadlineTs={isActive ? state.turnDeadlineTs : null}
                 timerSec={state.config.turnTimerSec}
                 bigBlind={bb}
                 showBB={showBB}
@@ -123,69 +187,55 @@ export default function TableStage({
               />
             </div>
 
-            {/* Hole cards */}
-            <div className="anchor" style={{ left: pct(slot.cards.x), top: pct(slot.cards.y) }}>
-              <AnimatePresence>
-                {showCards && !folded && (
-                  <motion.div
-                    key={`${state.handId}-${seat.playerId}`}
-                    className={`hole-cards ${isHeroSlot ? 'is-hero' : ''} ${win ? 'is-winner' : ''}`}
-                    exit={{ opacity: 0, y: -12, transition: { duration: 0.25 } }}
-                  >
-                    {[0, 1].map((i) => {
-                      const code = seat.holeCards?.[i] ?? null;
-                      const faceUp = !!code && mask[i];
-                      return (
-                        <CardView
-                          key={`${seat.playerId}-${i}-${faceUp ? code : 'back'}`}
-                          code={faceUp ? code : null}
-                          rotate={i === 0 ? -6 : 6}
-                          delay={(seat.seatIndex % n) * 0.06 + i * 0.1}
-                          highlight={!!win && faceUp}
-                        />
-                      );
-                    })}
-                  </motion.div>
-                )}
-              </AnimatePresence>
-            </div>
+            {/* Street bet: physical chips inside the brass line + attached brass tag */}
+            {seat.currentBet > 0 && (
+              <motion.div
+                key={`bet-${state.handId}-${state.street}-${seat.playerId}`}
+                className="pt-at pt-z-bet"
+                initial={{ left: pct(slot.stool.x), top: pct(slot.stool.y), opacity: 0 }}
+                animate={{ left: pct(slot.betChips.x), top: pct(slot.betChips.y), opacity: 1 }}
+                transition={{ type: 'spring', stiffness: 260, damping: 24 }}
+              >
+                <ChipStack amount={seat.currentBet} variant="streetBet" />
+                <BetTag text={fmt(seat.currentBet)} side={slot.betTagSide} />
+              </motion.div>
+            )}
 
-            {/* Bet chips */}
-            <div className="anchor" style={{ left: pct(slot.betChips.x), top: pct(slot.betChips.y) }}>
-              <AnimatePresence>
-                {seat.currentBet > 0 && (
-                  <ChipStack
-                    key={`bet-${state.handId}-${state.street}-${seat.playerId}`}
-                    amount={seat.currentBet}
-                    label={fmt(seat.currentBet)}
-                    fromX={(slot.stool.x - slot.betChips.x) * 4}
-                    fromY={(slot.stool.y - slot.betChips.y) * 4}
-                  />
-                )}
-              </AnimatePresence>
-            </div>
-
-            {/* SB / BB marker */}
-            {(state.sbSeatIndex === seat.seatIndex || state.bbSeatIndex === seat.seatIndex) && state.street !== 'waiting' && (
-              <div className="anchor" style={{ left: pct(blindPos.x), top: pct(blindPos.y) }}>
+            {/* SB / BB puck on its own anchor */}
+            {live && (isBB || isSB) && (
+              <div className="pt-at pt-z-puck" style={at(slot.blindPuck)}>
                 <motion.img
-                  className="role-button"
-                  src={state.bbSeatIndex === seat.seatIndex ? '/assets/chips/bb-button.svg' : '/assets/chips/sb-button.svg'}
-                  alt={state.bbSeatIndex === seat.seatIndex ? 'Big Blind' : 'Small Blind'}
+                  className="pt-puck pt-puck--blind"
+                  src={isBB ? '/assets/chips/bb-button.svg' : '/assets/chips/sb-button.svg'}
+                  alt={isBB ? 'Big Blind' : 'Small Blind'}
                   initial={{ scale: 0.4, opacity: 0 }}
                   animate={{ scale: 1, opacity: 1 }}
                   draggable={false}
                 />
               </div>
             )}
+
+            {/* Win label */}
+            {label && (
+              <div className="pt-at pt-z-win" style={at(slot.betChips)}>
+                <motion.span
+                  className="pt-win tabular-nums"
+                  initial={{ opacity: 0, y: 6, scale: 0.85 }}
+                  animate={{ opacity: 1, y: 0, scale: 1 }}
+                  transition={{ type: 'spring', stiffness: 220, damping: 18 }}
+                >
+                  +<AmountText text={fmt(label.amount)} />
+                </motion.span>
+              </div>
+            )}
           </div>
         );
       })}
 
-      {/* Dealer button (slides between seats) */}
+      {/* Dealer puck slides between seats */}
       {dealerSlot && state.seats[state.dealerSeatIndex] && (
         <motion.img
-          className="role-button dealer"
+          className="pt-puck pt-puck--dealer pt-z-puck"
           src="/assets/chips/dealer-button.svg"
           alt="Dealer"
           draggable={false}
@@ -195,6 +245,8 @@ export default function TableStage({
         />
       )}
 
+      <ChipFlightLayer flights={flights} onDone={removeFlight} />
+
       {/* Emoji stickers */}
       {!emojiMuted &&
         emojiEvents.map((ev) => {
@@ -202,11 +254,28 @@ export default function TableStage({
           const def = emojis.find((e) => e.id === ev.emojiId);
           if (!slot || !def) return null;
           return (
-            <div key={ev.key} className="emoji-bubble" style={{ left: pct(slot.emojiBubble.x), top: pct(slot.emojiBubble.y) }}>
+            <div key={ev.key} className="pt-emoji" style={at(slot.emojiBubble)}>
               <Sticker src={def.src} fallback={def.fallback} label={def.label} />
             </div>
           );
         })}
+
+      {/* Slots owned by the HUD shell */}
+      {heroCaption && heroHasCards && heroSlot?.handLabel && (
+        <div className="pt-slot-caption" style={at(heroSlot.handLabel)}>
+          {heroCaption}
+        </div>
+      )}
+      {heroOverlay && heroSlot && (
+        <div className="pt-slot-hero-overlay" style={at(heroSlot.betChips)}>
+          {heroOverlay}
+        </div>
+      )}
+      {overlay && (
+        <div className="pt-slot-overlay" style={at(STAGE.tableOverlay)}>
+          {overlay}
+        </div>
+      )}
     </div>
   );
 }

@@ -23,14 +23,14 @@ export default function Drawer({ open, title, onClose, children }: Props) {
       {open && (
         <>
           <motion.div
-            className="drawer-backdrop"
+            className="hud-drawer-backdrop"
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             onClick={onClose}
           />
           <motion.aside
-            className="drawer"
+            className="hud-drawer"
             role="dialog"
             aria-label={title}
             initial={{ x: '100%' }}
@@ -38,13 +38,13 @@ export default function Drawer({ open, title, onClose, children }: Props) {
             exit={{ x: '100%' }}
             transition={{ type: 'tween', duration: 0.26, ease: [0.22, 1, 0.36, 1] }}
           >
-            <header className="drawer-head">
+            <header className="hud-drawer-head">
               <h2>{title}</h2>
-              <button className="action-btn btn-quiet" onClick={onClose}>
+              <button type="button" className="hud-btn hud-btn--quiet hud-btn--sm" onClick={onClose}>
                 Schließen
               </button>
             </header>
-            <div className="drawer-body">{children}</div>
+            <div className="hud-drawer-body">{children}</div>
           </motion.aside>
         </>
       )}

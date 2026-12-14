@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { AnimatePresence } from 'framer-motion';
 import emojis from '../../config/emojis.json';
 import { soundEngine } from '../../audio/soundEngine';
@@ -7,14 +7,19 @@ import { useRasterAsset } from '../../hooks/useRasterAsset';
 import type { PublicTableState } from '../../types/protocol';
 import AdminDrawer from '../drawers/AdminDrawer';
 import LedgerDrawer from '../drawers/LedgerDrawer';
-import { fmtChips } from '../common/format';
-import ActionBar from './ActionBar';
+import { roomUrl } from '../../hooks/useRoute';
+import { copyText, fmtChips } from '../common/format';
+import TableStage from '../table/TableStage';
+import ActionConsole from './ActionConsole';
+import CornerControls from './CornerControls';
+import CornerPlaque from './CornerPlaque';
+import EmojiTrigger from './EmojiTrigger';
 import EmojiWheel from './EmojiWheel';
+import HandStrengthCaption from './HandStrengthCaption';
 import JoinDialog from './JoinDialog';
 import PasswordGate from './PasswordGate';
-import RoomHeader from './RoomHeader';
-import ShowCardsPanel from './ShowCardsPanel';
-import TableStage from './TableStage';
+import ShowCardsBar from './ShowCardsBar';
+import ToastStack from './ToastStack';
 
 interface Props {
   roomCode: string;
@@ -31,7 +36,8 @@ function isTyping(t: EventTarget | null): boolean {
   return t.isContentEditable;
 }
 
-export default function RoomView({ roomCode, navigate }: Props) {
+/** Page frame of a table: floor, stage dock, floating corner HUD, console, drawers, dialogs. */
+export default function RoomShell({ roomCode, navigate }: Props) {
   const conn = useRoomConnection(roomCode);
   const floor = useRasterAsset('floor');
   const { state, mySeatIndex, send, emojiEvents } = conn;
@@ -46,6 +52,7 @@ export default function RoomView({ roomCode, navigate }: Props) {
   const [joinSeat, setJoinSeat] = useState<number | null>(null);
   const [emojiCooling, setEmojiCooling] = useState(false);
   const [showPanelHand, setShowPanelHand] = useState<string | null>(null);
+  const [inviteCopied, setInviteCopied] = useState(false);
 
   // ---- emoji sending ----
   const coolRef = useRef(0);
@@ -138,6 +145,14 @@ export default function RoomView({ roomCode, navigate }: Props) {
   }, [logHandId]);
   const closeShowPanel = useCallback(() => setShowPanelHand(null), []);
 
+  const invite = useCallback(() => {
+    void copyText(roomUrl(roomCode)).then((ok) => {
+      if (!ok) return;
+      setInviteCopied(true);
+      window.setTimeout(() => setInviteCopied(false), 1800);
+    });
+  }, [roomCode]);
+
   // ---- derived UI ----
   const toggleSound = () => {
     const next = !soundOn;
@@ -154,34 +169,77 @@ export default function RoomView({ roomCode, navigate }: Props) {
   const seatedCount = state ? state.seats.filter((s) => s !== null).length : 0;
   const canStart = !!state && (state.street === 'waiting' || state.street === 'showdown') && seatedCount >= 2 && !state.isPaused;
 
-  const overlay = state ? (
-    <>
-      {state.street === 'waiting' && state.board.length === 0 && (
-        <div className="waiting-card">
-          {seatedCount < 2 ? (
-            <p>Warte auf Mitspieler — teile den Link.</p>
-          ) : me?.isHost && canStart ? (
-            <button className="action-btn btn-primary" onClick={() => send({ type: 'admin:startHand' })}>
-              Hand starten
-            </button>
+  const overlay =
+    state && state.street === 'waiting' && state.board.length === 0 ? (
+      <div className="hud-waiting">
+        {seatedCount < 2 ? (
+          <p>Warte auf Mitspieler — teile den Link.</p>
+        ) : me?.isHost && canStart ? (
+          <button type="button" className="hud-btn hud-btn--call" onClick={() => send({ type: 'admin:startHand' })}>
+            Hand starten
+          </button>
+        ) : (
+          <p>Warte auf den Host …</p>
+        )}
+      </div>
+    ) : null;
+
+  const heroOverlay = (
+    <AnimatePresence>
+      {showPanelHand && me?.holeCards && me.holeCards.length >= 2 && (
+        <ShowCardsBar key={showPanelHand} handId={showPanelHand} cards={me.holeCards} send={send} onDone={closeShowPanel} />
+      )}
+    </AnimatePresence>
+  );
+
+  const heroCaption =
+    state && me && me.holeCards && me.holeCards.length >= 2 ? (
+      <HandStrengthCaption hole={me.holeCards} board={state.board} folded={me.status === 'folded'} />
+    ) : undefined;
+
+  const floorStyle: CSSProperties | undefined = floor
+    ? { backgroundImage: `linear-gradient(var(--salon-floor-tint), var(--salon-floor-tint)), url(${floor})` }
+    : undefined;
+
+  return (
+    <div className="hud-room" style={floorStyle} onPointerDown={() => soundEngine.unlock()}>
+      <div className="hud-stage-dock">
+        {state && (
+          <TableStage
+            state={state}
+            mySeatIndex={mySeatIndex}
+            emojiEvents={emojiEvents}
+            emojiMuted={!emojiOn}
+            showBB={showBB}
+            onToggleBB={() => setShowBB((v) => !v)}
+            onEmptySeat={(i) => setJoinSeat(i)}
+            onOwnSeat={() => setWheelOpen(true)}
+            overlay={overlay}
+            heroCaption={heroCaption}
+            heroOverlay={heroOverlay}
+            onInvite={invite}
+          />
+        )}
+      </div>
+
+      {!state && (
+        <div className="hud-center-note">
+          {conn.fatal ? (
+            <p className="hud-note hud-note--lg">{conn.fatal}</p>
+          ) : conn.passwordPrompt ? (
+            <PasswordGate roomCode={roomCode} wrong={conn.passwordPrompt === 'wrong'} onSubmit={conn.submitPassword} />
           ) : (
-            <p>Warte auf den Host …</p>
+            <p className="hud-note hud-note--lg">Tisch {roomCode} wird geladen …</p>
           )}
         </div>
       )}
-      <AnimatePresence>
-        {showPanelHand && me?.holeCards && me.holeCards.length >= 2 && (
-          <ShowCardsPanel key={showPanelHand} handId={showPanelHand} cards={me.holeCards} send={send} onDone={closeShowPanel} />
-        )}
-      </AnimatePresence>
-    </>
-  ) : null;
 
-  return (
-    <div className="room" style={floor ? { backgroundImage: `linear-gradient(rgba(17,13,10,0.55), rgba(17,13,10,0.7)), url(${floor})` } : undefined} onPointerDown={() => soundEngine.unlock()}>
-      <RoomHeader
+      <CornerPlaque
         roomCode={roomCode}
         blindsLabel={state ? `${fmtChips(state.config.smallBlind)}/${fmtChips(state.config.bigBlind)}` : '—'}
+        onHome={() => navigate('/')}
+      />
+      <CornerControls
         soundOn={soundOn}
         emojiOn={emojiOn}
         isHost={!!me?.isHost}
@@ -189,50 +247,19 @@ export default function RoomView({ roomCode, navigate }: Props) {
         onToggleEmoji={toggleEmoji}
         onLedger={() => setLedgerOpen(true)}
         onAdmin={() => setAdminOpen(true)}
-        onHome={() => navigate('/')}
       />
 
-      {conn.status !== 'open' && (
-        <div className="conn-banner" role="status">
-          {conn.status === 'reconnecting' ? 'Verbindung getrennt — verbinde neu …' : 'Verbinde mit dem Tisch …'}
+      {inviteCopied && (
+        <div className="hud-invite-note" role="status">
+          Einladungslink kopiert
         </div>
       )}
-      <div className="toasts" aria-live="polite">
-        {conn.errors.map((e) => (
-          <button key={e.key} className="toast" onClick={() => conn.dismissError(e.key)}>
-            {e.message}
-          </button>
-        ))}
-      </div>
 
-      <main className="room-main">
-        {state ? (
-          <>
-            <TableStage
-              state={state}
-              mySeatIndex={mySeatIndex}
-              emojiEvents={emojiEvents}
-              emojiMuted={!emojiOn}
-              showBB={showBB}
-              onToggleBB={() => setShowBB((v) => !v)}
-              onEmptySeat={(i) => setJoinSeat(i)}
-              onOwnSeat={() => setWheelOpen(true)}
-              overlay={overlay}
-            />
-            {!me && <p className="spectator-note">Du schaust zu — tippe auf einen freien Platz, um dich zu setzen.</p>}
-          </>
-        ) : (
-          conn.fatal ? (
-            <p className="muted loading-note">{conn.fatal}</p>
-          ) : conn.passwordPrompt ? (
-            <PasswordGate roomCode={roomCode} wrong={conn.passwordPrompt === 'wrong'} onSubmit={conn.submitPassword} />
-          ) : (
-            <p className="muted loading-note">Tisch {roomCode} wird geladen …</p>
-          )
-        )}
-      </main>
+      <ToastStack status={conn.status} errors={conn.errors} dismissError={conn.dismissError} />
 
-      <div className="room-footer">{state && me && <ActionBar state={state} me={me} showBB={showBB} send={send} />}</div>
+      {state && me && <ActionConsole state={state} me={me} showBB={showBB} send={send} />}
+      {state && me && <EmojiTrigger open={wheelOpen} disabled={emojiCooling} onClick={() => setWheelOpen((o) => !o)} />}
+      {state && !me && <p className="hud-spectator">Du schaust zu — tippe auf einen freien Platz, um dich zu setzen.</p>}
 
       <EmojiWheel open={wheelOpen} onPick={sendEmoji} onClose={() => setWheelOpen(false)} disabled={emojiCooling} />
 

@@ -19,29 +19,22 @@ export default function PasswordGate({ roomCode, wrong, onSubmit }: Props) {
 
   return (
     <motion.form
-      className="modal-card password-gate"
+      className="hud-modal hud-modal--gate"
       onSubmit={submit}
       initial={{ opacity: 0, y: 16, scale: 0.96 }}
       animate={{ opacity: 1, y: 0, scale: 1 }}
     >
-      <h2>Privater Tisch</h2>
-      <p className="muted small">
+      <h2 className="hud-modal-title">Privater Tisch</h2>
+      <p className="hud-note">
         <span className="tabular-nums">{roomCode}</span> ist mit einem Passwort geschützt.
       </p>
-      <label>
+      <label className="hud-label">
         <span>Tisch-Passwort</span>
-        <input
-          className="field"
-          type="password"
-          autoComplete="off"
-          autoFocus
-          value={password}
-          onChange={(e) => setPassword(e.target.value)}
-        />
+        <input className="hud-field" type="password" autoComplete="off" autoFocus value={password} onChange={(e) => setPassword(e.target.value)} />
       </label>
-      {wrong && <p className="small password-error">Das Passwort stimmt nicht.</p>}
-      <div className="drawer-actions">
-        <button type="submit" className="action-btn btn-primary" disabled={password.length === 0}>
+      {wrong && <p className="hud-error">Das Passwort stimmt nicht.</p>}
+      <div className="hud-btn-row">
+        <button type="submit" className="hud-btn hud-btn--call" disabled={password.length === 0}>
           Tisch öffnen
         </button>
       </div>

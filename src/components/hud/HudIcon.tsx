@@ -1,0 +1,85 @@
+export type HudIconName = 'sound' | 'sticker' | 'ledger' | 'host' | 'copy' | 'check' | 'face';
+
+interface Props {
+  name: HudIconName;
+  /** Draws a diagonal slash over the glyph (muted state). */
+  off?: boolean;
+  size?: number;
+}
+
+/** Hand-drawn 24x24 line icons. No icon library, no OS emoji. */
+export default function HudIcon({ name, off = false, size = 20 }: Props) {
+  return (
+    <svg
+      className="hud-icon"
+      width={size}
+      height={size}
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={1.7}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+      focusable="false"
+    >
+      {name === 'sound' && (
+        <>
+          <path d="M4 9.5v5h3.6L13 19V5L7.6 9.5H4z" />
+          {!off && (
+            <>
+              <path d="M16 9.2a4.2 4.2 0 0 1 0 5.6" />
+              <path d="M18.6 6.6a8 8 0 0 1 0 10.8" />
+            </>
+          )}
+        </>
+      )}
+      {name === 'sticker' && (
+        <>
+          <path d="M6 4h12a2 2 0 0 1 2 2v8l-6 6H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z" />
+          <path d="M20 14h-4a2 2 0 0 0-2 2v4" />
+          {!off && (
+            <>
+              <circle cx="9" cy="9.5" r="0.8" fill="currentColor" stroke="none" />
+              <circle cx="14" cy="9.5" r="0.8" fill="currentColor" stroke="none" />
+              <path d="M8.6 13.2c1.2 1.3 3.2 1.3 4.4 0" />
+            </>
+          )}
+        </>
+      )}
+      {name === 'ledger' && (
+        <>
+          <path d="M6 3.5h10.5A2.5 2.5 0 0 1 19 6v14H8.5A2.5 2.5 0 0 1 6 17.5V3.5z" />
+          <path d="M6 17.5A2.5 2.5 0 0 1 8.5 15H19" />
+          <path d="M9.6 7.5h5.8" />
+          <path d="M9.6 10.8h5.8" />
+        </>
+      )}
+      {name === 'host' && (
+        <>
+          <circle cx="8" cy="15.5" r="3.6" />
+          <path d="M10.6 12.9L19.5 4" />
+          <path d="M16.2 7.3l2.3 2.3" />
+          <path d="M13.6 9.9l1.9 1.9" />
+          <circle cx="8" cy="15.5" r="0.9" fill="currentColor" stroke="none" />
+        </>
+      )}
+      {name === 'copy' && (
+        <>
+          <rect x="8.5" y="8.5" width="11" height="11" rx="2.2" />
+          <path d="M15.5 8.5V6.7a2.2 2.2 0 0 0-2.2-2.2H6.7a2.2 2.2 0 0 0-2.2 2.2v6.6a2.2 2.2 0 0 0 2.2 2.2h1.8" />
+        </>
+      )}
+      {name === 'check' && <path d="M5 12.8l4.4 4.4L19 7.4" />}
+      {name === 'face' && (
+        <>
+          <circle cx="12" cy="12" r="8.2" />
+          <circle cx="9" cy="10.2" r="0.95" fill="currentColor" stroke="none" />
+          <circle cx="15" cy="10.2" r="0.95" fill="currentColor" stroke="none" />
+          <path d="M8.2 14c1.9 2.3 5.7 2.3 7.6 0" />
+        </>
+      )}
+      {off && <path className="hud-icon-slash" d="M4.5 4.5l15 15" />}
+    </svg>
+  );
+}

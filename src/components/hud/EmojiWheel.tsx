@@ -12,6 +12,7 @@ interface Props {
 
 const RADIUS = 112;
 
+/** Radial 8-sticker menu on a velvet ring. */
 export default function EmojiWheel({ open, onPick, onClose, disabled }: Props) {
   useEffect(() => {
     if (!open) return;
@@ -26,17 +27,18 @@ export default function EmojiWheel({ open, onPick, onClose, disabled }: Props) {
     <AnimatePresence>
       {open && (
         <>
-          <motion.div className="wheel-backdrop" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={onClose} />
+          <motion.div className="hud-wheel-backdrop" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={onClose} />
           <motion.div
-            className="emoji-wheel"
+            className="hud-wheel"
             role="menu"
-            aria-label="Emoji-Rad"
+            aria-label="Sticker-Rad"
             initial={{ opacity: 0, scale: 0.6 }}
             animate={{ opacity: 1, scale: 1 }}
             exit={{ opacity: 0, scale: 0.7 }}
             transition={{ type: 'spring', stiffness: 320, damping: 26 }}
           >
-            <div className="wheel-hub">{disabled ? 'Kurz warten' : 'Emoji'}</div>
+            <div className="hud-wheel-ring" aria-hidden="true" />
+            <div className="hud-wheel-hub">{disabled ? 'Kurz warten' : 'Sticker'}</div>
             {emojis.map((e) => {
               const rad = (e.radialDeg * Math.PI) / 180;
               const x = Math.sin(rad) * RADIUS;
@@ -46,7 +48,7 @@ export default function EmojiWheel({ open, onPick, onClose, disabled }: Props) {
                   key={e.id}
                   type="button"
                   role="menuitem"
-                  className="wheel-item"
+                  className="hud-wheel-item"
                   style={{ x, y }}
                   disabled={disabled}
                   whileHover={{ scale: 1.14 }}
@@ -55,7 +57,9 @@ export default function EmojiWheel({ open, onPick, onClose, disabled }: Props) {
                   title={`${e.label} (${e.shortcut})`}
                 >
                   <Sticker src={e.src} fallback={e.fallback} label={e.label} />
-                  <kbd>{e.shortcut}</kbd>
+                  <span className="hud-wheel-key tabular-nums" aria-hidden="true">
+                    {e.shortcut}
+                  </span>
                 </motion.button>
               );
             })}

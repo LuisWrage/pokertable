@@ -1,8 +1,11 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { motion } from 'framer-motion';
 import type { ClientMessage, PlayerActionType, PublicSeatState, PublicTableState } from '../../types/protocol';
 import { soundEngine } from '../../audio/soundEngine';
 import { fmtAmount } from '../common/format';
 import { buildPresets, clamp, computeActionOptions, isHandLive } from '../common/game';
+import BetSlider from './BetSlider';
+import PreActions, { type PreAction } from './PreActions';
 
 interface Props {
   state: PublicTableState;
@@ -11,8 +14,6 @@ interface Props {
   send: (msg: ClientMessage) => void;
 }
 
-type PreAction = 'checkfold' | 'autocheck' | null;
-
 function isTypingTarget(t: EventTarget | null): boolean {
   if (!(t instanceof HTMLElement)) return false;
   if (t instanceof HTMLTextAreaElement || t instanceof HTMLSelectElement) return true;
@@ -20,7 +21,11 @@ function isTypingTarget(t: EventTarget | null): boolean {
   return t.isContentEditable;
 }
 
-export default function ActionBar({ state, me, showBB, send }: Props) {
+/**
+ * Bottom-right action area. Not hero's turn: slim pre-action toggles only. Hero's turn: the tactile
+ * console. All behaviour (hotkeys, presets, idempotency, pre-actions, turn ping) mirrors the legacy ActionBar.
+ */
+export default function ActionConsole({ state, me, showBB, send }: Props) {
   const opts = useMemo(() => computeActionOptions(state, me), [state, me]);
   const live = isHandLive(state);
   const inHand = live && (me.status === 'active' || me.status === 'allin') && me.hasCards;
@@ -101,7 +106,7 @@ export default function ActionBar({ state, me, showBB, send }: Props) {
     }
   }, [opts.isMyTurn, state.handId, state.actionSeq]);
 
-  // Keyboard shortcuts: F fold, C check/call, R arm/confirm raise.
+  // Keyboard shortcuts: F fold, C check/call, R arm/confirm raise, Enter confirm, Esc disarm.
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.ctrlKey || e.metaKey || e.altKey || isTypingTarget(e.target)) return;
@@ -135,39 +140,37 @@ export default function ActionBar({ state, me, showBB, send }: Props) {
 
   if (!inHand) return null;
 
-  const fmt = (v: number) => fmtAmount(v, bb, showBB);
-  const callLabel = opts.canCheck ? 'Check' : opts.callIsAllIn ? `All-In ${fmt(opts.callAmount)}` : `Call ${fmt(opts.callAmount)}`;
-  const aggressiveLabel = opts.aggressiveKind === 'bet' ? 'Bet' : 'Raise';
-  const clampedAmount = clamp(Math.round(amount), opts.minTo, Math.max(opts.minTo, opts.maxTo));
-
   if (!opts.isMyTurn) {
-    const waiting = me.status === 'allin';
-    return (
-      <div className="action-bar is-waiting" role="group" aria-label="Vorab-Aktionen">
-        <span className="action-hint">{waiting ? 'All-In — Karten werden aufgedeckt' : 'Nicht am Zug'}</span>
-        {!waiting && (
-          <div className="pre-actions">
-            <button className={`action-btn btn-pre ${pre === 'checkfold' ? 'is-on' : ''}`} onClick={() => setPre(pre === 'checkfold' ? null : 'checkfold')}>
-              Check / Fold
-            </button>
-            <button className={`action-btn btn-pre ${pre === 'autocheck' ? 'is-on' : ''}`} onClick={() => setPre(pre === 'autocheck' ? null : 'autocheck')}>
-              Auto-Check
-            </button>
-          </div>
-        )}
-      </div>
-    );
+    return <PreActions pre={pre} onChange={setPre} allIn={me.status === 'allin'} />;
   }
 
+  const fmt = (v: number) => fmtAmount(v, bb, showBB);
+  const maxTo = Math.max(opts.minTo, opts.maxTo);
+  const clampedAmount = clamp(Math.round(amount), opts.minTo, maxTo);
+  const isAllInRaise = clampedAmount >= opts.maxTo;
+  const callWord = opts.canCheck ? 'Check' : opts.callIsAllIn ? 'All-In' : 'Call';
+  const callAmt = opts.canCheck ? '' : fmt(opts.callAmount);
+  const callAction: PlayerActionType = opts.canCheck ? 'check' : opts.callIsAllIn ? 'allin' : 'call';
+  const aggressiveLabel = opts.aggressiveKind === 'bet' ? 'Bet' : 'Raise';
+  const raiseAction: PlayerActionType = isAllInRaise ? 'allin' : opts.aggressiveKind;
+
   return (
-    <div className="action-bar is-turn" role="group" aria-label="Aktionen">
+    <motion.div
+      className={`hud-console ${armed ? 'is-armed' : ''} ${opts.canRaise ? '' : 'is-plain'}`}
+      role="group"
+      aria-label="Aktionen"
+      initial={{ opacity: 0, y: 12 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ duration: 0.22, ease: 'easeOut' }}
+    >
       {opts.canRaise && (
-        <div className={`raise-panel ${armed ? 'is-armed' : ''}`}>
-          <div className="preset-row">
+        <>
+          <div className="hud-presets">
             {presets.map((p) => (
               <button
                 key={p.id}
-                className={`action-btn btn-preset ${clampedAmount === p.amount ? 'is-on' : ''}`}
+                type="button"
+                className={`hud-key tabular-nums ${clampedAmount === p.amount ? 'is-on' : ''}`}
                 onClick={() => {
                   setAmount(p.amount);
                   setArmed(true);
@@ -177,29 +180,26 @@ export default function ActionBar({ state, me, showBB, send }: Props) {
               </button>
             ))}
           </div>
-          <div className="slider-row">
-            <button className="action-btn btn-step" aria-label="Weniger" onClick={() => setAmount(clamp(clampedAmount - bb, opts.minTo, opts.maxTo))}>
+          <div className="hud-slider-row">
+            <button
+              type="button"
+              className="hud-key hud-step"
+              aria-label="Weniger"
+              onClick={() => setAmount(clamp(clampedAmount - bb, opts.minTo, opts.maxTo))}
+            >
               −
             </button>
-            <input
-              ref={sliderRef}
-              className="amount-slider"
-              type="range"
-              min={opts.minTo}
-              max={Math.max(opts.minTo, opts.maxTo)}
-              step={1}
-              value={clampedAmount}
-              onChange={(e) => {
-                setAmount(Number(e.target.value));
-                setArmed(true);
-              }}
-              aria-label="Einsatzhöhe"
-            />
-            <button className="action-btn btn-step" aria-label="Mehr" onClick={() => setAmount(clamp(clampedAmount + bb, opts.minTo, opts.maxTo))}>
+            <BetSlider ref={sliderRef} min={opts.minTo} max={maxTo} value={clampedAmount} onChange={(v) => { setAmount(v); setArmed(true); }} />
+            <button
+              type="button"
+              className="hud-key hud-step"
+              aria-label="Mehr"
+              onClick={() => setAmount(clamp(clampedAmount + bb, opts.minTo, opts.maxTo))}
+            >
               +
             </button>
             <input
-              className="field amount-input tabular-nums"
+              className="hud-amount tabular-nums"
               type="number"
               min={opts.minTo}
               max={opts.maxTo}
@@ -208,23 +208,37 @@ export default function ActionBar({ state, me, showBB, send }: Props) {
               onBlur={() => setAmount(clampedAmount)}
               aria-label="Betrag"
             />
-            <span className="amount-bb tabular-nums">{(clampedAmount / Math.max(1, bb)).toFixed(1)} BB</span>
+            <span className="hud-amount-bb tabular-nums">{(clampedAmount / Math.max(1, bb)).toFixed(1)} BB</span>
           </div>
-        </div>
+        </>
       )}
-      <div className="main-actions">
-        <button className="action-btn btn-fold" onClick={() => doAction('fold')}>
-          Fold <kbd>F</kbd>
+      <div className="hud-actions">
+        <button type="button" className="hud-act hud-act--fold" data-action="fold" onClick={() => doAction('fold')}>
+          <span className="hud-act-label">Fold</span>
+          <span className="hud-keycap" aria-hidden="true">F</span>
         </button>
-        <button className="action-btn btn-call" onClick={doCheckCall}>
-          {callLabel} <kbd>C</kbd>
+        <button type="button" className="hud-act hud-act--call" data-action={callAction} onClick={doCheckCall}>
+          <span className="hud-act-label">
+            {callWord}
+            {callAmt && <span className="tabular-nums"> {callAmt}</span>}
+          </span>
+          <span className="hud-keycap" aria-hidden="true">C</span>
         </button>
         {opts.canRaise && (
-          <button className="action-btn btn-raise" onClick={doRaise}>
-            {clampedAmount >= opts.maxTo ? `All-In ${fmt(opts.maxTo)}` : `${aggressiveLabel} ${fmt(clampedAmount)}`} <kbd>R</kbd>
+          <button
+            type="button"
+            className={`hud-act ${isAllInRaise ? 'hud-act--allin' : 'hud-act--raise'}`}
+            data-action={raiseAction}
+            onClick={doRaise}
+          >
+            <span className="hud-act-label">
+              {isAllInRaise ? 'All-In' : aggressiveLabel}
+              <span className="tabular-nums"> {fmt(isAllInRaise ? opts.maxTo : clampedAmount)}</span>
+            </span>
+            <span className="hud-keycap" aria-hidden="true">R</span>
           </button>
         )}
       </div>
-    </div>
+    </motion.div>
   );
 }

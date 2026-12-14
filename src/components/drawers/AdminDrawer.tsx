@@ -24,14 +24,15 @@ export default function AdminDrawer({ open, onClose, state, myPlayerId, send }: 
 
   return (
     <Drawer open={open} title="Host-Steuerung" onClose={onClose}>
-      <section className="drawer-section">
+      <section className="hud-section">
         <h3>Spiel</h3>
-        <div className="drawer-actions">
-          <button className="action-btn btn-brass" onClick={() => send({ type: 'admin:pause', paused: !state.isPaused })}>
+        <div className="hud-btn-row">
+          <button className="hud-btn hud-btn--brass" onClick={() => send({ type: 'admin:pause', paused: !state.isPaused })}>
             {state.isPaused ? 'Pizzapause beenden' : 'Pizzapause'}
           </button>
           <button
-            className="action-btn btn-primary"
+            type="button"
+            className="hud-btn hud-btn--call"
             disabled={state.street !== 'waiting' && state.street !== 'showdown'}
             onClick={() => send({ type: 'admin:startHand' })}
           >
@@ -40,38 +41,38 @@ export default function AdminDrawer({ open, onClose, state, myPlayerId, send }: 
         </div>
       </section>
 
-      <section className="drawer-section">
+      <section className="hud-section">
         <h3>Blinds anpassen</h3>
-        <p className="muted small">Gilt ab der nächsten Hand (Server entscheidet).</p>
-        <div className="blinds-row">
-          <label>
+        <p className="hud-note">Gilt ab der nächsten Hand (Server entscheidet).</p>
+        <div className="hud-blinds-row">
+          <label className="hud-label">
             <span>SB</span>
-            <input className="field tabular-nums" type="number" min={1} value={sb} onChange={(e) => setSb(Number(e.target.value))} />
+            <input className="hud-field tabular-nums" type="number" min={1} value={sb} onChange={(e) => setSb(Number(e.target.value))} />
           </label>
-          <label>
+          <label className="hud-label">
             <span>BB</span>
-            <input className="field tabular-nums" type="number" min={1} value={bb} onChange={(e) => setBb(Number(e.target.value))} />
+            <input className="hud-field tabular-nums" type="number" min={1} value={bb} onChange={(e) => setBb(Number(e.target.value))} />
           </label>
-          <button className="action-btn btn-brass" disabled={!blindsValid} onClick={() => send({ type: 'admin:updateBlinds', smallBlind: sb, bigBlind: bb })}>
+          <button className="hud-btn hud-btn--brass" disabled={!blindsValid} onClick={() => send({ type: 'admin:updateBlinds', smallBlind: sb, bigBlind: bb })}>
             Übernehmen
           </button>
         </div>
       </section>
 
-      <section className="drawer-section">
+      <section className="hud-section">
         <h3>Rebuy-Anfragen</h3>
-        {state.pendingRebuys.length === 0 && <p className="muted">Keine offenen Anfragen.</p>}
-        <ul className="admin-list">
+        {state.pendingRebuys.length === 0 && <p className="hud-note">Keine offenen Anfragen.</p>}
+        <ul className="hud-list">
           {state.pendingRebuys.map((r) => (
             <li key={r.playerId}>
               <span>
                 <strong>{r.name}</strong> <span className="tabular-nums">{fmtChips(r.amount)}</span>
               </span>
-              <span className="row-actions">
-                <button className="action-btn btn-primary" onClick={() => send({ type: 'admin:approveRebuy', playerId: r.playerId, approved: true })}>
+              <span className="hud-row-actions">
+                <button className="hud-btn hud-btn--call" onClick={() => send({ type: 'admin:approveRebuy', playerId: r.playerId, approved: true })}>
                   Genehmigen
                 </button>
-                <button className="action-btn btn-quiet" onClick={() => send({ type: 'admin:approveRebuy', playerId: r.playerId, approved: false })}>
+                <button className="hud-btn hud-btn--quiet" onClick={() => send({ type: 'admin:approveRebuy', playerId: r.playerId, approved: false })}>
                   Ablehnen
                 </button>
               </span>
@@ -80,21 +81,21 @@ export default function AdminDrawer({ open, onClose, state, myPlayerId, send }: 
         </ul>
       </section>
 
-      <section className="drawer-section">
+      <section className="hud-section">
         <h3>Spieler</h3>
-        <ul className="admin-list">
+        <ul className="hud-list">
           {seated.map((s) => (
             <li key={s.playerId}>
               <span>
-                <strong>{s.name}</strong> <span className="muted tabular-nums">{fmtChips(s.stack)}</span>
+                <strong>{s.name}</strong> <span className="hud-dim tabular-nums">{fmtChips(s.stack)}</span>
               </span>
               {s.playerId !== myPlayerId && (
-                <span className="row-actions">
-                  <button className="action-btn btn-quiet" onClick={() => send({ type: 'admin:forceSitOut', playerId: s.playerId })}>
+                <span className="hud-row-actions">
+                  <button className="hud-btn hud-btn--quiet" onClick={() => send({ type: 'admin:forceSitOut', playerId: s.playerId })}>
                     Sit-Out
                   </button>
                   <button
-                    className="action-btn btn-danger"
+                    className="hud-btn hud-btn--raise"
                     onClick={() => {
                       if (window.confirm(`${s.name} wirklich vom Tisch entfernen?`)) send({ type: 'admin:kick', playerId: s.playerId });
                     }}
