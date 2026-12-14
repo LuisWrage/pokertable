@@ -1,27 +1,255 @@
 {
+  "stage": {
+    "_doc": "Geometry contract v2 (art-director). All anchors are the VISUAL CENTRE of their element, x = % of stage width, y = % of stage height. Stage is a fixed 16:9 box; 1cqw = 1% of stage width. Sizes below are in cqw and mirror --pt-* tokens in src/styles/design-tokens.css. Seat arrays '2'..'9': slot 0 is always the viewer (hero) at bottom centre; slots increase clockwise on screen.",
+    "aspect": [
+      16,
+      9
+    ],
+    "table": {
+      "x": 50,
+      "y": 44.44,
+      "wCqw": 84,
+      "hPct": 62.38,
+      "imageAspect": 2.394
+    },
+    "feltCentre": {
+      "x": 50,
+      "y": 44.44
+    },
+    "bettingLine": {
+      "leftX": 18.68,
+      "rightX": 81.24,
+      "topY": 31.32,
+      "bottomY": 56.85
+    },
+    "board": {
+      "x": 50,
+      "y": 44.27,
+      "slotPitchCqw": 5.8,
+      "slots": [
+        {
+          "x": 38.4,
+          "y": 44.27
+        },
+        {
+          "x": 44.2,
+          "y": 44.27
+        },
+        {
+          "x": 50.0,
+          "y": 44.27
+        },
+        {
+          "x": 55.8,
+          "y": 44.27
+        },
+        {
+          "x": 61.6,
+          "y": 44.27
+        }
+      ]
+    },
+    "watermark": {
+      "x": 50,
+      "y": 44.27,
+      "dCqw": 16
+    },
+    "tableOverlay": {
+      "x": 50,
+      "y": 44.27
+    },
+    "sizesCqw": {
+      "stool": 7.4,
+      "stoolHero": 8.4,
+      "timerRingOuterOpp": 8.6,
+      "timerRingOuterHero": 9.5,
+      "cardBoard": 5.2,
+      "cardOpp": 3.2,
+      "cardHero": 5.4,
+      "chip": 2.0,
+      "chipPot": 2.0,
+      "dealerButton": 2.5,
+      "blindPuck": 2.1,
+      "emoji": 5.8,
+      "footprintOppCards": [
+        6.0,
+        4.9
+      ],
+      "footprintHeroCards": [
+        10.0,
+        8.0
+      ],
+      "footprintStack": [
+        5.4,
+        3.1
+      ],
+      "footprintBetChips": [
+        3.8,
+        2.8
+      ],
+      "footprintBetTag": [
+        4.6,
+        1.5
+      ],
+      "footprintPotPlaque": [
+        7.0,
+        2.0
+      ],
+      "footprintPotChips": [
+        7.0,
+        3.0
+      ],
+      "footprintHandLabel": [
+        12.0,
+        1.6
+      ]
+    },
+    "hudSafeZonesPct": {
+      "TL": {
+        "x0": 0,
+        "y0": 0,
+        "x1": 19,
+        "y1": 9
+      },
+      "TR": {
+        "x0": 84,
+        "y0": 0,
+        "x1": 100,
+        "y1": 8
+      },
+      "BR": {
+        "x0": 70,
+        "y0": 82,
+        "x1": 100,
+        "y1": 100
+      },
+      "BL": {
+        "x0": 0,
+        "y0": 90,
+        "x1": 6,
+        "y1": 100
+      }
+    },
+    "minGapCqw": 0.35
+  },
+  "center": {
+    "2": {
+      "potPlaque": {
+        "x": 55.9,
+        "y": 34.79
+      },
+      "potChips": {
+        "x": 63.3,
+        "y": 34.26
+      }
+    },
+    "3": {
+      "potPlaque": {
+        "x": 46.3,
+        "y": 34.79
+      },
+      "potChips": {
+        "x": 53.7,
+        "y": 34.26
+      }
+    },
+    "4": {
+      "potPlaque": {
+        "x": 55.9,
+        "y": 34.79
+      },
+      "potChips": {
+        "x": 63.3,
+        "y": 34.26
+      }
+    },
+    "5": {
+      "potPlaque": {
+        "x": 46.3,
+        "y": 34.79
+      },
+      "potChips": {
+        "x": 53.7,
+        "y": 34.26
+      }
+    },
+    "6": {
+      "potPlaque": {
+        "x": 55.9,
+        "y": 34.79
+      },
+      "potChips": {
+        "x": 63.3,
+        "y": 34.26
+      }
+    },
+    "7": {
+      "potPlaque": {
+        "x": 46.3,
+        "y": 34.79
+      },
+      "potChips": {
+        "x": 53.7,
+        "y": 34.26
+      }
+    },
+    "8": {
+      "potPlaque": {
+        "x": 55.9,
+        "y": 34.79
+      },
+      "potChips": {
+        "x": 63.3,
+        "y": 34.26
+      }
+    },
+    "9": {
+      "potPlaque": {
+        "x": 46.3,
+        "y": 34.79
+      },
+      "potChips": {
+        "x": 53.7,
+        "y": 34.26
+      }
+    }
+  },
   "2": [
     {
       "seatIndex": 0,
       "angleDeg": 90,
       "stool": {
         "x": 50.0,
-        "y": 88.5
+        "y": 81.42
       },
       "cards": {
         "x": 50.0,
-        "y": 74.5
+        "y": 65.24
       },
       "betChips": {
         "x": 50.0,
-        "y": 66.5
+        "y": 53.85
       },
       "dealerButton": {
-        "x": 42.47,
-        "y": 70.01
+        "x": 56.75,
+        "y": 60.98
       },
       "emojiBubble": {
-        "x": 54.2,
-        "y": 81.0
+        "x": 41.88,
+        "y": 84.49
+      },
+      "stackChips": {
+        "x": 41.85,
+        "y": 63.11
+      },
+      "blindPuck": {
+        "x": 59.5,
+        "y": 60.98
+      },
+      "betTagSide": "right",
+      "handLabel": {
+        "x": 61.45,
+        "y": 69.16
       }
     },
     {
@@ -29,24 +257,33 @@
       "angleDeg": 270,
       "stool": {
         "x": 50.0,
-        "y": 11.5
+        "y": 13.69
       },
       "cards": {
         "x": 50.0,
-        "y": 25.5
+        "y": 26.4
       },
       "betChips": {
         "x": 50.0,
-        "y": 33.5
+        "y": 34.04
       },
       "dealerButton": {
-        "x": 57.53,
-        "y": 29.99
+        "x": 54.75,
+        "y": 28.8
       },
       "emojiBubble": {
-        "x": 45.8,
-        "y": 19.0
-      }
+        "x": 57.85,
+        "y": 13.69
+      },
+      "stackChips": {
+        "x": 43.85,
+        "y": 25.33
+      },
+      "blindPuck": {
+        "x": 54.55,
+        "y": 24.0
+      },
+      "betTagSide": "left"
     }
   ],
   "3": [
@@ -55,72 +292,103 @@
       "angleDeg": 90,
       "stool": {
         "x": 50.0,
-        "y": 88.5
+        "y": 81.42
       },
       "cards": {
         "x": 50.0,
-        "y": 74.5
+        "y": 65.24
       },
       "betChips": {
         "x": 50.0,
-        "y": 66.5
+        "y": 53.85
       },
       "dealerButton": {
-        "x": 42.47,
-        "y": 70.01
+        "x": 56.75,
+        "y": 60.98
       },
       "emojiBubble": {
-        "x": 54.2,
-        "y": 81.0
+        "x": 41.88,
+        "y": 84.49
+      },
+      "stackChips": {
+        "x": 41.85,
+        "y": 63.11
+      },
+      "blindPuck": {
+        "x": 59.5,
+        "y": 60.98
+      },
+      "betTagSide": "right",
+      "handLabel": {
+        "x": 61.45,
+        "y": 69.16
       }
     },
     {
       "seatIndex": 1,
-      "angleDeg": 222,
+      "angleDeg": 200,
       "stool": {
-        "x": 14.96,
-        "y": 23.61
+        "x": 16.5,
+        "y": 22.4
       },
       "cards": {
-        "x": 25.36,
-        "y": 33.21
+        "x": 21.48,
+        "y": 34.53
       },
       "betChips": {
-        "x": 31.9,
-        "y": 38.69
+        "x": 24.54,
+        "y": 42.0
       },
       "dealerButton": {
-        "x": 32.83,
-        "y": 33.01
+        "x": 17.74,
+        "y": 42.36
       },
       "emojiBubble": {
-        "x": 10.76,
-        "y": 31.11
-      }
+        "x": 8.65,
+        "y": 22.4
+      },
+      "stackChips": {
+        "x": 27.11,
+        "y": 25.91
+      },
+      "blindPuck": {
+        "x": 16.31,
+        "y": 38.27
+      },
+      "betTagSide": "right"
     },
     {
       "seatIndex": 2,
-      "angleDeg": 318,
+      "angleDeg": 340,
       "stool": {
-        "x": 85.04,
-        "y": 23.61
+        "x": 83.5,
+        "y": 22.4
       },
       "cards": {
-        "x": 74.64,
-        "y": 33.21
+        "x": 78.52,
+        "y": 34.53
       },
       "betChips": {
-        "x": 68.1,
-        "y": 38.69
+        "x": 75.46,
+        "y": 42.0
       },
       "dealerButton": {
-        "x": 74.89,
-        "y": 39.62
+        "x": 82.26,
+        "y": 42.36
       },
       "emojiBubble": {
-        "x": 89.24,
-        "y": 31.11
-      }
+        "x": 91.35,
+        "y": 22.4
+      },
+      "stackChips": {
+        "x": 72.89,
+        "y": 25.91
+      },
+      "blindPuck": {
+        "x": 83.69,
+        "y": 38.27
+      },
+      "betTagSide": "left"
     }
   ],
   "4": [
@@ -129,96 +397,136 @@
       "angleDeg": 90,
       "stool": {
         "x": 50.0,
-        "y": 88.5
+        "y": 81.42
       },
       "cards": {
         "x": 50.0,
-        "y": 74.5
+        "y": 65.24
       },
       "betChips": {
         "x": 50.0,
-        "y": 66.5
+        "y": 53.85
       },
       "dealerButton": {
-        "x": 42.47,
-        "y": 70.01
+        "x": 56.75,
+        "y": 60.98
       },
       "emojiBubble": {
-        "x": 54.2,
-        "y": 81.0
+        "x": 41.88,
+        "y": 84.49
+      },
+      "stackChips": {
+        "x": 41.85,
+        "y": 63.11
+      },
+      "blindPuck": {
+        "x": 59.5,
+        "y": 60.98
+      },
+      "betTagSide": "right",
+      "handLabel": {
+        "x": 61.45,
+        "y": 69.16
       }
     },
     {
       "seatIndex": 1,
       "angleDeg": 180,
       "stool": {
-        "x": 4.5,
-        "y": 50.0
+        "x": 8.35,
+        "y": 44.44
       },
       "cards": {
-        "x": 18.0,
-        "y": 50.0
+        "x": 16.05,
+        "y": 44.44
       },
       "betChips": {
-        "x": 26.5,
-        "y": 50.0
+        "x": 21.7,
+        "y": 44.44
       },
       "dealerButton": {
-        "x": 22.63,
-        "y": 44.96
+        "x": 17.4,
+        "y": 51.91
       },
       "emojiBubble": {
-        "x": 6.0,
-        "y": 42.5
-      }
+        "x": 8.35,
+        "y": 30.49
+      },
+      "stackChips": {
+        "x": 15.45,
+        "y": 36.53
+      },
+      "blindPuck": {
+        "x": 14.7,
+        "y": 51.56
+      },
+      "betTagSide": "below"
     },
     {
       "seatIndex": 2,
       "angleDeg": 270,
       "stool": {
         "x": 50.0,
-        "y": 11.5
+        "y": 13.69
       },
       "cards": {
         "x": 50.0,
-        "y": 25.5
+        "y": 26.4
       },
       "betChips": {
         "x": 50.0,
-        "y": 33.5
+        "y": 34.04
       },
       "dealerButton": {
-        "x": 57.53,
-        "y": 29.99
+        "x": 54.75,
+        "y": 28.8
       },
       "emojiBubble": {
-        "x": 45.8,
-        "y": 19.0
-      }
+        "x": 57.85,
+        "y": 13.69
+      },
+      "stackChips": {
+        "x": 43.85,
+        "y": 25.33
+      },
+      "blindPuck": {
+        "x": 54.55,
+        "y": 24.0
+      },
+      "betTagSide": "left"
     },
     {
       "seatIndex": 3,
       "angleDeg": 0,
       "stool": {
-        "x": 95.5,
-        "y": 50.0
+        "x": 91.66,
+        "y": 44.44
       },
       "cards": {
-        "x": 82.0,
-        "y": 50.0
+        "x": 83.95,
+        "y": 44.44
       },
       "betChips": {
-        "x": 73.5,
-        "y": 50.0
+        "x": 78.3,
+        "y": 44.44
       },
       "dealerButton": {
-        "x": 77.37,
-        "y": 55.04
+        "x": 82.61,
+        "y": 51.91
       },
       "emojiBubble": {
-        "x": 94.0,
-        "y": 42.5
-      }
+        "x": 91.66,
+        "y": 30.49
+      },
+      "stackChips": {
+        "x": 84.55,
+        "y": 36.53
+      },
+      "blindPuck": {
+        "x": 85.3,
+        "y": 51.56
+      },
+      "betTagSide": "below"
     }
   ],
   "5": [
@@ -227,120 +535,169 @@
       "angleDeg": 90,
       "stool": {
         "x": 50.0,
-        "y": 88.5
+        "y": 81.42
       },
       "cards": {
         "x": 50.0,
-        "y": 74.5
+        "y": 65.24
       },
       "betChips": {
         "x": 50.0,
-        "y": 66.5
+        "y": 53.85
       },
       "dealerButton": {
-        "x": 42.47,
-        "y": 70.01
+        "x": 56.75,
+        "y": 60.98
       },
       "emojiBubble": {
-        "x": 54.2,
-        "y": 81.0
+        "x": 41.88,
+        "y": 84.49
+      },
+      "stackChips": {
+        "x": 41.85,
+        "y": 63.11
+      },
+      "blindPuck": {
+        "x": 59.5,
+        "y": 60.98
+      },
+      "betTagSide": "right",
+      "handLabel": {
+        "x": 61.45,
+        "y": 69.16
       }
     },
     {
       "seatIndex": 1,
-      "angleDeg": 152,
+      "angleDeg": 166,
       "stool": {
-        "x": 9.22,
-        "y": 68.91
+        "x": 11.33,
+        "y": 61.67
       },
       "cards": {
-        "x": 21.32,
-        "y": 62.04
+        "x": 18.41,
+        "y": 53.1
       },
       "betChips": {
-        "x": 28.94,
-        "y": 58.11
+        "x": 23.66,
+        "y": 46.73
       },
       "dealerButton": {
-        "x": 22.84,
-        "y": 55.75
+        "x": 22.6,
+        "y": 59.77
       },
       "emojiBubble": {
-        "x": 6.0,
-        "y": 61.41
-      }
+        "x": 3.48,
+        "y": 61.67
+      },
+      "stackChips": {
+        "x": 13.99,
+        "y": 43.47
+      },
+      "blindPuck": {
+        "x": 20.26,
+        "y": 62.18
+      },
+      "betTagSide": "right"
     },
     {
       "seatIndex": 2,
-      "angleDeg": 224,
+      "angleDeg": 220,
       "stool": {
-        "x": 15.95,
-        "y": 22.66
+        "x": 29.41,
+        "y": 13.87
       },
       "cards": {
-        "x": 26.05,
-        "y": 32.6
+        "x": 29.41,
+        "y": 26.58
       },
       "betChips": {
-        "x": 32.41,
-        "y": 38.28
+        "x": 29.41,
+        "y": 35.32
       },
       "dealerButton": {
-        "x": 33.6,
-        "y": 32.62
+        "x": 24.66,
+        "y": 28.98
       },
       "emojiBubble": {
-        "x": 11.75,
-        "y": 30.16
-      }
+        "x": 37.26,
+        "y": 13.87
+      },
+      "stackChips": {
+        "x": 35.56,
+        "y": 25.51
+      },
+      "blindPuck": {
+        "x": 24.86,
+        "y": 24.18
+      },
+      "betTagSide": "left"
     },
     {
       "seatIndex": 3,
-      "angleDeg": 316,
+      "angleDeg": 320,
       "stool": {
-        "x": 84.05,
-        "y": 22.66
+        "x": 70.59,
+        "y": 13.87
       },
       "cards": {
-        "x": 73.95,
-        "y": 32.6
+        "x": 70.59,
+        "y": 26.58
       },
       "betChips": {
-        "x": 67.59,
-        "y": 38.28
+        "x": 70.59,
+        "y": 35.4
       },
       "dealerButton": {
-        "x": 74.45,
-        "y": 39.01
+        "x": 75.34,
+        "y": 28.98
       },
       "emojiBubble": {
-        "x": 88.25,
-        "y": 30.16
-      }
+        "x": 78.44,
+        "y": 13.87
+      },
+      "stackChips": {
+        "x": 64.44,
+        "y": 25.51
+      },
+      "blindPuck": {
+        "x": 75.14,
+        "y": 24.18
+      },
+      "betTagSide": "right"
     },
     {
       "seatIndex": 4,
-      "angleDeg": 28,
+      "angleDeg": 14,
       "stool": {
-        "x": 90.78,
-        "y": 68.91
+        "x": 88.67,
+        "y": 61.67
       },
       "cards": {
-        "x": 78.68,
-        "y": 62.04
+        "x": 81.59,
+        "y": 53.1
       },
       "betChips": {
-        "x": 71.06,
-        "y": 58.11
+        "x": 76.34,
+        "y": 46.73
       },
       "dealerButton": {
-        "x": 71.86,
-        "y": 63.79
+        "x": 77.4,
+        "y": 59.77
       },
       "emojiBubble": {
-        "x": 94.0,
-        "y": 61.41
-      }
+        "x": 96.52,
+        "y": 61.67
+      },
+      "stackChips": {
+        "x": 86.01,
+        "y": 43.47
+      },
+      "blindPuck": {
+        "x": 79.74,
+        "y": 62.18
+      },
+      "betTagSide": "left"
     }
   ],
   "6": [
@@ -349,144 +706,202 @@
       "angleDeg": 90,
       "stool": {
         "x": 50.0,
-        "y": 88.5
+        "y": 81.42
       },
       "cards": {
         "x": 50.0,
-        "y": 74.5
+        "y": 65.24
       },
       "betChips": {
         "x": 50.0,
-        "y": 66.5
+        "y": 53.85
       },
       "dealerButton": {
-        "x": 42.47,
-        "y": 70.01
+        "x": 56.75,
+        "y": 60.98
       },
       "emojiBubble": {
-        "x": 54.2,
-        "y": 81.0
+        "x": 41.88,
+        "y": 84.49
+      },
+      "stackChips": {
+        "x": 41.85,
+        "y": 63.11
+      },
+      "blindPuck": {
+        "x": 59.5,
+        "y": 60.98
+      },
+      "betTagSide": "right",
+      "handLabel": {
+        "x": 61.45,
+        "y": 69.16
       }
     },
     {
       "seatIndex": 1,
-      "angleDeg": 146,
+      "angleDeg": 157,
       "stool": {
-        "x": 11.42,
-        "y": 72.29
+        "x": 16.21,
+        "y": 70.13
       },
       "cards": {
-        "x": 22.87,
-        "y": 64.19
+        "x": 20.76,
+        "y": 57.61
       },
       "betChips": {
-        "x": 30.07,
-        "y": 59.55
+        "x": 23.49,
+        "y": 50.11
       },
       "dealerButton": {
-        "x": 23.64,
-        "y": 57.81
+        "x": 26.2,
+        "y": 60.99
       },
       "emojiBubble": {
-        "x": 7.22,
-        "y": 64.79
-      }
+        "x": 8.36,
+        "y": 70.13
+      },
+      "stackChips": {
+        "x": 14.61,
+        "y": 51.35
+      },
+      "blindPuck": {
+        "x": 24.56,
+        "y": 64.83
+      },
+      "betTagSide": "right"
     },
     {
       "seatIndex": 2,
-      "angleDeg": 214,
+      "angleDeg": 203,
       "stool": {
-        "x": 11.42,
-        "y": 27.71
+        "x": 16.21,
+        "y": 18.76
       },
       "cards": {
-        "x": 22.87,
-        "y": 35.81
+        "x": 20.76,
+        "y": 31.28
       },
       "betChips": {
-        "x": 30.07,
-        "y": 40.45
+        "x": 23.49,
+        "y": 38.78
       },
       "dealerButton": {
-        "x": 30.01,
-        "y": 34.72
+        "x": 16.79,
+        "y": 38.7
       },
       "emojiBubble": {
-        "x": 7.22,
-        "y": 35.21
-      }
+        "x": 8.36,
+        "y": 18.76
+      },
+      "stackChips": {
+        "x": 26.66,
+        "y": 23.24
+      },
+      "blindPuck": {
+        "x": 15.49,
+        "y": 34.48
+      },
+      "betTagSide": "right"
     },
     {
       "seatIndex": 3,
       "angleDeg": 270,
       "stool": {
         "x": 50.0,
-        "y": 11.5
+        "y": 13.69
       },
       "cards": {
         "x": 50.0,
-        "y": 25.5
+        "y": 26.4
       },
       "betChips": {
         "x": 50.0,
-        "y": 33.5
+        "y": 34.04
       },
       "dealerButton": {
-        "x": 57.53,
-        "y": 29.99
+        "x": 54.75,
+        "y": 28.8
       },
       "emojiBubble": {
-        "x": 45.8,
-        "y": 19.0
-      }
+        "x": 57.85,
+        "y": 13.69
+      },
+      "stackChips": {
+        "x": 43.85,
+        "y": 25.33
+      },
+      "blindPuck": {
+        "x": 54.55,
+        "y": 24.0
+      },
+      "betTagSide": "left"
     },
     {
       "seatIndex": 4,
-      "angleDeg": 326,
+      "angleDeg": 337,
       "stool": {
-        "x": 88.58,
-        "y": 27.71
+        "x": 83.79,
+        "y": 18.76
       },
       "cards": {
-        "x": 77.13,
-        "y": 35.81
+        "x": 79.24,
+        "y": 31.28
       },
       "betChips": {
-        "x": 69.93,
-        "y": 40.45
+        "x": 76.51,
+        "y": 38.78
       },
       "dealerButton": {
-        "x": 76.36,
-        "y": 42.19
+        "x": 83.21,
+        "y": 38.7
       },
       "emojiBubble": {
-        "x": 92.78,
-        "y": 35.21
-      }
+        "x": 91.64,
+        "y": 18.76
+      },
+      "stackChips": {
+        "x": 73.34,
+        "y": 23.24
+      },
+      "blindPuck": {
+        "x": 84.51,
+        "y": 34.48
+      },
+      "betTagSide": "left"
     },
     {
       "seatIndex": 5,
-      "angleDeg": 34,
+      "angleDeg": 23,
       "stool": {
-        "x": 88.58,
-        "y": 72.29
+        "x": 83.79,
+        "y": 70.13
       },
       "cards": {
-        "x": 77.13,
-        "y": 64.19
+        "x": 79.24,
+        "y": 57.61
       },
       "betChips": {
-        "x": 69.93,
-        "y": 59.55
+        "x": 76.51,
+        "y": 50.11
       },
       "dealerButton": {
-        "x": 69.99,
-        "y": 65.28
+        "x": 73.8,
+        "y": 60.99
       },
       "emojiBubble": {
-        "x": 92.78,
-        "y": 64.79
-      }
+        "x": 91.64,
+        "y": 70.13
+      },
+      "stackChips": {
+        "x": 85.44,
+        "y": 51.71
+      },
+      "blindPuck": {
+        "x": 75.44,
+        "y": 64.83
+      },
+      "betTagSide": "left"
     }
   ],
   "7": [
@@ -495,168 +910,235 @@
       "angleDeg": 90,
       "stool": {
         "x": 50.0,
-        "y": 88.5
+        "y": 81.42
       },
       "cards": {
         "x": 50.0,
-        "y": 74.5
+        "y": 65.24
       },
       "betChips": {
         "x": 50.0,
-        "y": 66.5
+        "y": 53.85
       },
       "dealerButton": {
-        "x": 42.47,
-        "y": 70.01
+        "x": 56.75,
+        "y": 60.98
       },
       "emojiBubble": {
-        "x": 54.2,
-        "y": 81.0
+        "x": 41.88,
+        "y": 84.49
+      },
+      "stackChips": {
+        "x": 41.85,
+        "y": 63.11
+      },
+      "blindPuck": {
+        "x": 59.5,
+        "y": 60.98
+      },
+      "betTagSide": "right",
+      "handLabel": {
+        "x": 61.45,
+        "y": 69.16
       }
     },
     {
       "seatIndex": 1,
-      "angleDeg": 140,
+      "angleDeg": 150,
       "stool": {
-        "x": 14.01,
-        "y": 75.41
+        "x": 22.5,
+        "y": 72.18
       },
       "cards": {
-        "x": 24.69,
-        "y": 66.17
+        "x": 23.97,
+        "y": 58.78
       },
       "betChips": {
-        "x": 31.41,
-        "y": 60.89
+        "x": 29.5,
+        "y": 53.9
       },
       "dealerButton": {
-        "x": 24.7,
-        "y": 59.76
+        "x": 29.73,
+        "y": 59.38
       },
       "emojiBubble": {
-        "x": 9.81,
-        "y": 67.91
-      }
+        "x": 14.65,
+        "y": 72.18
+      },
+      "stackChips": {
+        "x": 17.17,
+        "y": 57.51
+      },
+      "blindPuck": {
+        "x": 28.69,
+        "y": 63.88
+      },
+      "betTagSide": "right"
     },
     {
       "seatIndex": 2,
-      "angleDeg": 192,
+      "angleDeg": 185,
       "stool": {
-        "x": 5.38,
-        "y": 41.2
+        "x": 8.4,
+        "y": 38.22
       },
       "cards": {
-        "x": 18.62,
-        "y": 44.4
+        "x": 16.37,
+        "y": 41.11
       },
       "betChips": {
-        "x": 26.95,
-        "y": 46.23
+        "x": 22.03,
+        "y": 43.17
       },
       "dealerButton": {
-        "x": 24.32,
-        "y": 40.88
+        "x": 16.74,
+        "y": 49.87
       },
       "emojiBubble": {
-        "x": 6.0,
-        "y": 33.7
-      }
+        "x": 8.4,
+        "y": 24.27
+      },
+      "stackChips": {
+        "x": 16.88,
+        "y": 31.3
+      },
+      "blindPuck": {
+        "x": 14.13,
+        "y": 48.56
+      },
+      "betTagSide": "below"
     },
     {
       "seatIndex": 3,
-      "angleDeg": 242,
+      "angleDeg": 229,
       "stool": {
-        "x": 26.61,
-        "y": 15.75
+        "x": 35.0,
+        "y": 13.69
       },
       "cards": {
-        "x": 33.55,
-        "y": 28.21
+        "x": 35.0,
+        "y": 26.4
       },
       "betChips": {
-        "x": 37.92,
-        "y": 35.32
+        "x": 35.0,
+        "y": 34.04
       },
       "dealerButton": {
-        "x": 41.48,
-        "y": 30.16
+        "x": 30.25,
+        "y": 28.8
       },
       "emojiBubble": {
-        "x": 22.41,
-        "y": 23.25
-      }
+        "x": 27.15,
+        "y": 13.69
+      },
+      "stackChips": {
+        "x": 41.15,
+        "y": 25.33
+      },
+      "blindPuck": {
+        "x": 30.45,
+        "y": 24.0
+      },
+      "betTagSide": "left"
     },
     {
       "seatIndex": 4,
-      "angleDeg": 298,
+      "angleDeg": 311,
       "stool": {
-        "x": 73.39,
-        "y": 15.75
+        "x": 65.0,
+        "y": 13.69
       },
       "cards": {
-        "x": 66.45,
-        "y": 28.21
+        "x": 65.0,
+        "y": 26.4
       },
       "betChips": {
-        "x": 62.08,
-        "y": 35.32
+        "x": 65.0,
+        "y": 34.04
       },
       "dealerButton": {
-        "x": 69.32,
-        "y": 34.26
+        "x": 69.75,
+        "y": 28.8
       },
       "emojiBubble": {
-        "x": 77.59,
-        "y": 23.25
-      }
+        "x": 72.85,
+        "y": 13.69
+      },
+      "stackChips": {
+        "x": 58.85,
+        "y": 25.33
+      },
+      "blindPuck": {
+        "x": 69.55,
+        "y": 24.0
+      },
+      "betTagSide": "right"
     },
     {
       "seatIndex": 5,
-      "angleDeg": 348,
+      "angleDeg": 355,
       "stool": {
-        "x": 94.62,
-        "y": 41.2
+        "x": 91.6,
+        "y": 38.22
       },
       "cards": {
-        "x": 81.38,
-        "y": 44.4
+        "x": 83.63,
+        "y": 41.11
       },
       "betChips": {
-        "x": 73.05,
-        "y": 46.23
+        "x": 77.97,
+        "y": 43.17
       },
       "dealerButton": {
-        "x": 78.0,
-        "y": 50.46
+        "x": 83.26,
+        "y": 49.87
       },
       "emojiBubble": {
-        "x": 94.0,
-        "y": 33.7
-      }
+        "x": 91.6,
+        "y": 24.27
+      },
+      "stackChips": {
+        "x": 83.12,
+        "y": 31.3
+      },
+      "blindPuck": {
+        "x": 85.87,
+        "y": 48.56
+      },
+      "betTagSide": "below"
     },
     {
       "seatIndex": 6,
-      "angleDeg": 40,
+      "angleDeg": 30,
       "stool": {
-        "x": 85.99,
-        "y": 75.41
+        "x": 77.5,
+        "y": 72.18
       },
       "cards": {
-        "x": 75.31,
-        "y": 66.17
+        "x": 76.03,
+        "y": 58.78
       },
       "betChips": {
-        "x": 68.59,
-        "y": 60.89
+        "x": 70.5,
+        "y": 53.9
       },
       "dealerButton": {
-        "x": 67.91,
-        "y": 66.59
+        "x": 71.13,
+        "y": 59.38
       },
       "emojiBubble": {
-        "x": 90.19,
-        "y": 67.91
-      }
+        "x": 85.35,
+        "y": 72.18
+      },
+      "stackChips": {
+        "x": 82.83,
+        "y": 57.51
+      },
+      "blindPuck": {
+        "x": 71.66,
+        "y": 64.18
+      },
+      "betTagSide": "left"
     }
   ],
   "8": [
@@ -665,192 +1147,268 @@
       "angleDeg": 90,
       "stool": {
         "x": 50.0,
-        "y": 88.5
+        "y": 81.42
       },
       "cards": {
         "x": 50.0,
-        "y": 74.5
+        "y": 65.24
       },
       "betChips": {
         "x": 50.0,
-        "y": 66.5
+        "y": 53.85
       },
       "dealerButton": {
-        "x": 42.47,
-        "y": 70.01
+        "x": 56.75,
+        "y": 60.98
       },
       "emojiBubble": {
-        "x": 54.2,
-        "y": 81.0
+        "x": 41.88,
+        "y": 84.49
+      },
+      "stackChips": {
+        "x": 41.85,
+        "y": 63.11
+      },
+      "blindPuck": {
+        "x": 59.5,
+        "y": 60.98
+      },
+      "betTagSide": "right",
+      "handLabel": {
+        "x": 61.45,
+        "y": 69.16
       }
     },
     {
       "seatIndex": 1,
-      "angleDeg": 134,
+      "angleDeg": 147,
       "stool": {
-        "x": 16.98,
-        "y": 78.25
+        "x": 24.5,
+        "y": 74.22
       },
       "cards": {
-        "x": 26.78,
-        "y": 67.98
+        "x": 24.96,
+        "y": 61.21
       },
       "betChips": {
-        "x": 32.95,
-        "y": 62.11
+        "x": 30.4,
+        "y": 53.9
       },
       "dealerButton": {
-        "x": 26.02,
-        "y": 61.58
+        "x": 29.93,
+        "y": 59.36
       },
       "emojiBubble": {
-        "x": 12.78,
-        "y": 70.75
-      }
+        "x": 16.65,
+        "y": 74.22
+      },
+      "stackChips": {
+        "x": 18.54,
+        "y": 61.57
+      },
+      "blindPuck": {
+        "x": 29.56,
+        "y": 64.13
+      },
+      "betTagSide": "right"
     },
     {
       "seatIndex": 2,
       "angleDeg": 180,
       "stool": {
-        "x": 4.5,
-        "y": 50.0
+        "x": 8.3,
+        "y": 44.44
       },
       "cards": {
-        "x": 18.0,
-        "y": 50.0
+        "x": 16.0,
+        "y": 44.44
       },
       "betChips": {
-        "x": 26.5,
-        "y": 50.0
+        "x": 21.66,
+        "y": 44.44
       },
       "dealerButton": {
-        "x": 22.63,
-        "y": 44.96
+        "x": 17.35,
+        "y": 51.91
       },
       "emojiBubble": {
-        "x": 6.0,
-        "y": 42.5
-      }
+        "x": 8.3,
+        "y": 30.49
+      },
+      "stackChips": {
+        "x": 15.4,
+        "y": 36.53
+      },
+      "blindPuck": {
+        "x": 14.65,
+        "y": 51.56
+      },
+      "betTagSide": "below"
     },
     {
       "seatIndex": 3,
-      "angleDeg": 226,
+      "angleDeg": 215,
       "stool": {
-        "x": 16.98,
-        "y": 21.75
+        "x": 25.5,
+        "y": 13.69
       },
       "cards": {
-        "x": 26.78,
-        "y": 32.02
+        "x": 25.52,
+        "y": 26.41
       },
       "betChips": {
-        "x": 32.95,
-        "y": 37.89
+        "x": 25.53,
+        "y": 34.95
       },
       "dealerButton": {
-        "x": 34.38,
-        "y": 32.26
+        "x": 20.77,
+        "y": 28.84
       },
       "emojiBubble": {
-        "x": 12.78,
-        "y": 29.25
-      }
+        "x": 33.35,
+        "y": 13.69
+      },
+      "stackChips": {
+        "x": 31.68,
+        "y": 25.32
+      },
+      "blindPuck": {
+        "x": 20.96,
+        "y": 24.03
+      },
+      "betTagSide": "below"
     },
     {
       "seatIndex": 4,
       "angleDeg": 270,
       "stool": {
         "x": 50.0,
-        "y": 11.5
+        "y": 13.69
       },
       "cards": {
         "x": 50.0,
-        "y": 25.5
+        "y": 26.4
       },
       "betChips": {
         "x": 50.0,
-        "y": 33.5
+        "y": 34.04
       },
       "dealerButton": {
-        "x": 57.53,
-        "y": 29.99
+        "x": 54.75,
+        "y": 28.8
       },
       "emojiBubble": {
-        "x": 45.8,
-        "y": 19.0
-      }
+        "x": 57.85,
+        "y": 13.69
+      },
+      "stackChips": {
+        "x": 43.85,
+        "y": 25.33
+      },
+      "blindPuck": {
+        "x": 54.55,
+        "y": 24.0
+      },
+      "betTagSide": "left"
     },
     {
       "seatIndex": 5,
-      "angleDeg": 314,
+      "angleDeg": 325,
       "stool": {
-        "x": 83.02,
-        "y": 21.75
+        "x": 74.5,
+        "y": 13.69
       },
       "cards": {
-        "x": 73.22,
-        "y": 32.02
+        "x": 74.48,
+        "y": 26.41
       },
       "betChips": {
-        "x": 67.05,
-        "y": 37.89
+        "x": 74.47,
+        "y": 35.02
       },
       "dealerButton": {
-        "x": 73.98,
-        "y": 38.42
+        "x": 79.23,
+        "y": 28.84
       },
       "emojiBubble": {
-        "x": 87.22,
-        "y": 29.25
-      }
+        "x": 66.65,
+        "y": 13.69
+      },
+      "stackChips": {
+        "x": 68.32,
+        "y": 25.32
+      },
+      "blindPuck": {
+        "x": 79.04,
+        "y": 24.03
+      },
+      "betTagSide": "below"
     },
     {
       "seatIndex": 6,
       "angleDeg": 0,
       "stool": {
-        "x": 95.5,
-        "y": 50.0
+        "x": 91.7,
+        "y": 44.44
       },
       "cards": {
-        "x": 82.0,
-        "y": 50.0
+        "x": 84.0,
+        "y": 44.44
       },
       "betChips": {
-        "x": 73.5,
-        "y": 50.0
+        "x": 78.32,
+        "y": 44.44
       },
       "dealerButton": {
-        "x": 77.37,
-        "y": 55.04
+        "x": 82.65,
+        "y": 51.91
       },
       "emojiBubble": {
-        "x": 94.0,
-        "y": 42.5
-      }
+        "x": 91.7,
+        "y": 30.49
+      },
+      "stackChips": {
+        "x": 84.6,
+        "y": 36.53
+      },
+      "blindPuck": {
+        "x": 85.35,
+        "y": 51.56
+      },
+      "betTagSide": "below"
     },
     {
       "seatIndex": 7,
-      "angleDeg": 46,
+      "angleDeg": 33,
       "stool": {
-        "x": 83.02,
-        "y": 78.25
+        "x": 75.5,
+        "y": 74.22
       },
       "cards": {
-        "x": 73.22,
-        "y": 67.98
+        "x": 75.04,
+        "y": 61.21
       },
       "betChips": {
-        "x": 67.05,
-        "y": 62.11
+        "x": 69.6,
+        "y": 53.9
       },
       "dealerButton": {
-        "x": 65.62,
-        "y": 67.74
+        "x": 70.07,
+        "y": 59.36
       },
       "emojiBubble": {
-        "x": 87.22,
-        "y": 70.75
-      }
+        "x": 83.35,
+        "y": 74.22
+      },
+      "stackChips": {
+        "x": 81.46,
+        "y": 61.57
+      },
+      "blindPuck": {
+        "x": 70.44,
+        "y": 64.13
+      },
+      "betTagSide": "left"
     }
   ],
   "9": [
@@ -859,216 +1417,301 @@
       "angleDeg": 90,
       "stool": {
         "x": 50.0,
-        "y": 88.5
+        "y": 81.42
       },
       "cards": {
         "x": 50.0,
-        "y": 74.5
+        "y": 65.24
       },
       "betChips": {
         "x": 50.0,
-        "y": 66.5
+        "y": 53.85
       },
       "dealerButton": {
-        "x": 42.47,
-        "y": 70.01
+        "x": 56.75,
+        "y": 60.98
       },
       "emojiBubble": {
-        "x": 54.2,
-        "y": 81.0
+        "x": 41.88,
+        "y": 84.49
+      },
+      "stackChips": {
+        "x": 41.85,
+        "y": 63.11
+      },
+      "blindPuck": {
+        "x": 59.5,
+        "y": 60.98
+      },
+      "betTagSide": "right",
+      "handLabel": {
+        "x": 61.45,
+        "y": 69.16
       }
     },
     {
       "seatIndex": 1,
-      "angleDeg": 128,
+      "angleDeg": 144,
       "stool": {
-        "x": 20.31,
-        "y": 80.78
+        "x": 27.0,
+        "y": 74.22
       },
       "cards": {
-        "x": 29.12,
-        "y": 69.58
+        "x": 27.0,
+        "y": 61.51
       },
       "betChips": {
-        "x": 34.66,
-        "y": 63.19
+        "x": 29.5,
+        "y": 53.9
       },
       "dealerButton": {
-        "x": 27.57,
-        "y": 63.26
+        "x": 31.95,
+        "y": 59.11
       },
       "emojiBubble": {
-        "x": 16.11,
-        "y": 73.28
-      }
+        "x": 19.15,
+        "y": 74.22
+      },
+      "stackChips": {
+        "x": 20.85,
+        "y": 62.58
+      },
+      "blindPuck": {
+        "x": 31.55,
+        "y": 63.91
+      },
+      "betTagSide": "right"
     },
     {
       "seatIndex": 2,
-      "angleDeg": 166,
+      "angleDeg": 170,
       "stool": {
-        "x": 5.69,
-        "y": 60.14
+        "x": 9.4,
+        "y": 57.6
       },
       "cards": {
-        "x": 18.84,
-        "y": 56.45
+        "x": 17.08,
+        "y": 51.34
       },
       "betChips": {
-        "x": 27.12,
-        "y": 54.35
+        "x": 24.4,
+        "y": 48.98
       },
       "dealerButton": {
-        "x": 22.0,
-        "y": 50.46
+        "x": 21.65,
+        "y": 56.84
       },
       "emojiBubble": {
-        "x": 6.0,
-        "y": 52.64
-      }
+        "x": 4.2,
+        "y": 44.44
+      },
+      "stackChips": {
+        "x": 14.14,
+        "y": 42.27
+      },
+      "blindPuck": {
+        "x": 16.73,
+        "y": 61.68
+      },
+      "betTagSide": "below"
     },
     {
       "seatIndex": 3,
-      "angleDeg": 206,
+      "angleDeg": 197,
       "stool": {
-        "x": 8.58,
-        "y": 32.27
+        "x": 12.6,
+        "y": 24.53
       },
       "cards": {
-        "x": 20.87,
-        "y": 38.72
+        "x": 19.08,
+        "y": 34.5
       },
       "betChips": {
-        "x": 28.61,
-        "y": 42.4
+        "x": 24.4,
+        "y": 38.67
       },
       "dealerButton": {
-        "x": 27.57,
-        "y": 36.74
+        "x": 18.46,
+        "y": 43.56
       },
       "emojiBubble": {
-        "x": 6.0,
-        "y": 39.77
-      }
+        "x": 4.75,
+        "y": 24.53
+      },
+      "stackChips": {
+        "x": 23.34,
+        "y": 24.12
+      },
+      "blindPuck": {
+        "x": 14.35,
+        "y": 36.97
+      },
+      "betTagSide": "below"
     },
     {
       "seatIndex": 4,
-      "angleDeg": 246,
+      "angleDeg": 232,
       "stool": {
-        "x": 29.38,
-        "y": 14.64
+        "x": 36.6,
+        "y": 13.69
       },
       "cards": {
-        "x": 35.5,
-        "y": 27.5
+        "x": 36.6,
+        "y": 26.4
       },
       "betChips": {
-        "x": 39.35,
-        "y": 34.84
+        "x": 36.6,
+        "y": 34.04
       },
       "dealerButton": {
-        "x": 43.48,
-        "y": 29.85
+        "x": 31.85,
+        "y": 28.8
       },
       "emojiBubble": {
-        "x": 25.18,
-        "y": 22.14
-      }
+        "x": 28.75,
+        "y": 13.69
+      },
+      "stackChips": {
+        "x": 42.75,
+        "y": 25.33
+      },
+      "blindPuck": {
+        "x": 32.05,
+        "y": 24.0
+      },
+      "betTagSide": "left"
     },
     {
       "seatIndex": 5,
-      "angleDeg": 294,
+      "angleDeg": 308,
       "stool": {
-        "x": 70.62,
-        "y": 14.64
+        "x": 63.4,
+        "y": 13.69
       },
       "cards": {
-        "x": 64.5,
-        "y": 27.5
+        "x": 63.4,
+        "y": 26.4
       },
       "betChips": {
-        "x": 60.65,
-        "y": 34.84
+        "x": 63.4,
+        "y": 34.04
       },
       "dealerButton": {
-        "x": 67.91,
-        "y": 33.41
+        "x": 68.15,
+        "y": 28.8
       },
       "emojiBubble": {
-        "x": 74.82,
-        "y": 22.14
-      }
+        "x": 71.25,
+        "y": 13.69
+      },
+      "stackChips": {
+        "x": 57.25,
+        "y": 25.33
+      },
+      "blindPuck": {
+        "x": 67.95,
+        "y": 24.0
+      },
+      "betTagSide": "right"
     },
     {
       "seatIndex": 6,
-      "angleDeg": 334,
+      "angleDeg": 343,
       "stool": {
-        "x": 91.42,
-        "y": 32.27
+        "x": 87.4,
+        "y": 24.53
       },
       "cards": {
-        "x": 79.13,
-        "y": 38.72
+        "x": 80.92,
+        "y": 34.5
       },
       "betChips": {
-        "x": 71.39,
-        "y": 42.4
+        "x": 75.6,
+        "y": 38.67
       },
       "dealerButton": {
-        "x": 77.37,
-        "y": 44.96
+        "x": 81.95,
+        "y": 43.91
       },
       "emojiBubble": {
-        "x": 94.0,
-        "y": 39.77
-      }
+        "x": 95.25,
+        "y": 24.53
+      },
+      "stackChips": {
+        "x": 76.66,
+        "y": 24.12
+      },
+      "blindPuck": {
+        "x": 85.45,
+        "y": 36.95
+      },
+      "betTagSide": "below"
     },
     {
       "seatIndex": 7,
-      "angleDeg": 14,
+      "angleDeg": 10,
       "stool": {
-        "x": 94.31,
-        "y": 60.14
+        "x": 90.6,
+        "y": 57.6
       },
       "cards": {
-        "x": 81.16,
-        "y": 56.45
+        "x": 82.92,
+        "y": 51.34
       },
       "betChips": {
-        "x": 72.88,
-        "y": 54.35
+        "x": 75.6,
+        "y": 48.98
       },
       "dealerButton": {
-        "x": 75.3,
-        "y": 59.76
+        "x": 78.35,
+        "y": 56.84
       },
       "emojiBubble": {
-        "x": 94.0,
-        "y": 52.64
-      }
+        "x": 95.8,
+        "y": 44.44
+      },
+      "stackChips": {
+        "x": 86.26,
+        "y": 42.4
+      },
+      "blindPuck": {
+        "x": 83.25,
+        "y": 60.47
+      },
+      "betTagSide": "below"
     },
     {
       "seatIndex": 8,
-      "angleDeg": 52,
+      "angleDeg": 36,
       "stool": {
-        "x": 79.69,
-        "y": 80.78
+        "x": 73.0,
+        "y": 74.22
       },
       "cards": {
-        "x": 70.88,
-        "y": 69.58
+        "x": 73.0,
+        "y": 61.51
       },
       "betChips": {
-        "x": 65.34,
-        "y": 63.19
+        "x": 70.5,
+        "y": 53.9
       },
       "dealerButton": {
-        "x": 63.12,
-        "y": 68.69
+        "x": 68.39,
+        "y": 59.36
       },
       "emojiBubble": {
-        "x": 83.89,
-        "y": 73.28
-      }
+        "x": 80.85,
+        "y": 74.22
+      },
+      "stackChips": {
+        "x": 79.15,
+        "y": 62.58
+      },
+      "blindPuck": {
+        "x": 68.59,
+        "y": 64.16
+      },
+      "betTagSide": "left"
     }
   ]
 }
