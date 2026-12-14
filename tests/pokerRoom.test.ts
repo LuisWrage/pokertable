@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { PokerTable, type TableTimings } from '../party/pokerTable';
+import { LIMITS, PokerTable, type TableTimings } from '../party/pokerTable';
 import { parseClientMessage } from '../party/clientMessages';
 import { createCasualEconomyAdapter } from '../src/engine/economyHooks';
 import { createShuffledDeck } from '../src/engine/pokerEngine';
@@ -56,6 +56,7 @@ function makeHarness(opts: HarnessOptions = {}) {
     onHandCompleted: vi.fn(base.onHandCompleted),
   } satisfies EconomyAdapter;
   const decks = [...(opts.decks ?? [])];
+  const closes: Array<{ conn: string; code: number }> = [];
 
   const table = new PokerTable({
     roomCode: 'CLUB-TEST',
@@ -69,6 +70,9 @@ function makeHarness(opts: HarnessOptions = {}) {
         list.push(JSON.parse(JSON.stringify(msg)) as ServerMessage);
         inbox.set(connId, list);
       },
+      close(connId, code) {
+        closes.push({ conn: connId, code });
+      },
     },
   });
 
@@ -77,6 +81,7 @@ function makeHarness(opts: HarnessOptions = {}) {
     economy,
     records,
     inbox,
+    closes,
     async connect(conn: string, params: Record<string, string> = {}) {
       await table.connect(conn, params);
     },
@@ -85,6 +90,9 @@ function makeHarness(opts: HarnessOptions = {}) {
     },
     async send(conn: string, msg: ClientMessage) {
       await table.handleRaw(conn, JSON.stringify(msg));
+    },
+    syncCount(conn: string): number {
+      return h.messages(conn).filter((m) => m.type === 'state:sync').length;
     },
     messages(conn: string): ServerMessage[] {
       return inbox.get(conn) ?? [];
@@ -180,7 +188,7 @@ describe('PokerTable — room setup, seats & host', () => {
     expect(h.table.getRoomInfo()).toMatchObject({ configured: true, hasPassword: true, seatsTaken: 2 });
 
     // A later connection with different create params cannot reconfigure the room.
-    await h.connect('x', { sb: '500', bb: '1000' });
+    await h.connect('x', { sb: '500', bb: '1000', pw: 'pizza' });
     expect(h.state('x').config.bigBlind).toBe(20);
   });
 
@@ -664,5 +672,323 @@ describe('PokerTable — emojis, admin & economy hooks', () => {
     await h.send('b', { type: 'admin:pause', paused: true });
     expect(h.errors('b')).toEqual([]);
     expect(h.state('spec').isPaused).toBe(true);
+  });
+});
+
+/* ----------------------------------------------------------------------------------------- */
+/* QA / security regression tests                                                            */
+/* ----------------------------------------------------------------------------------------- */
+
+/** Heads-up hand where Anna (button/SB, seat 0) shoves 72o into Ben's aces and busts. */
+async function bustAnna(h: Harness) {
+  await h.send('a', { type: 'admin:startHand' });
+  await h.act('a', 'allin');
+  await h.act('b', 'call');
+  await h.tick(3 * 1200); // runout -> showdown
+  await h.tick(5000); // showdown hold -> table cleared, only Ben has chips
+}
+const BUST_DECK = () => riggedDeck([['AS', 'AH'], ['7D', '2C']], ['KC', '9H', '4S', 'JD', '3H']);
+
+describe('Regression — rebuy approval cannot be bypassed by leave + rejoin', () => {
+  it('a busted player re-sits with 0 chips and only gets chips through rebuy request + host approval', async () => {
+    const h = makeHarness({ decks: [BUST_DECK()] });
+    const ids = await setupTable(h, 2);
+    const authA = h.auth('a');
+    await bustAnna(h);
+    expect(h.state('spec').seats[0]?.stack).toBe(0);
+    expect(h.economy.onPlayerBuyIn).toHaveBeenCalledTimes(2);
+
+    await h.send('a', { type: 'seat:leave' });
+    expect(h.economy.onPlayerCashOut).toHaveBeenLastCalledWith(expect.objectContaining({ playerId: ids.a, remainingStack: 0 }));
+    // Same socket, same stored identity -> back with 0, no buy-in.
+    await h.join('a', 3, 'Anna', { playerId: authA.playerId, seatToken: authA.seatToken });
+    let s = h.state('spec');
+    expect(s.seats[3]).toMatchObject({ playerId: ids.a, stack: 0, status: 'sitting_out' });
+    expect(h.lastError('a')).toBe('NO_CHIPS');
+    expect(h.economy.onPlayerBuyIn).toHaveBeenCalledTimes(2);
+
+    // Fresh browser (no token) under the same name (case-insensitive) -> same identity, still 0.
+    await h.send('a', { type: 'seat:leave' });
+    await h.disconnect('a');
+    await h.connect('a2');
+    await h.join('a2', 4, 'anna');
+    expect(h.auth('a2').playerId).toBe(ids.a);
+    expect(h.auth('a2').seatToken).not.toBe(authA.seatToken); // name-based reclaim rotates the token
+    s = h.state('spec');
+    expect(s.seats[4]).toMatchObject({ playerId: ids.a, stack: 0 });
+    expect(h.economy.onPlayerBuyIn).toHaveBeenCalledTimes(2);
+    expect(s.ledger.filter((l) => l.name.toLowerCase() === 'anna')).toHaveLength(1);
+
+    // The only way back to chips: request + approval by the (new) host Ben.
+    await h.send('a2', { type: 'game:requestRebuy', amount: 2000 });
+    await h.send('b', { type: 'admin:approveRebuy', playerId: ids.a, approved: true });
+    s = h.state('spec');
+    expect(s.seats[4]).toMatchObject({ stack: 2000, status: 'active' });
+    expect(s.ledger.find((l) => l.playerId === ids.a)).toMatchObject({ totalBuyIn: 4000, rebuyCount: 1, currentStack: 2000, netProfit: -2000 });
+    expect(h.economy.onPlayerBuyIn).toHaveBeenCalledTimes(3);
+  });
+
+  it('a player who cashed out chips re-sits with exactly that stack (also after a kick); first joins get startingStack', async () => {
+    const h = makeHarness();
+    const ids = await setupTable(h, 2);
+    await h.send('a', { type: 'admin:startHand' });
+    await h.act('a', 'fold'); // Ben wins the blinds: 2010
+    await h.send('b', { type: 'seat:leave' }); // during the show window: vacated at once
+    expect(h.economy.onPlayerCashOut).toHaveBeenLastCalledWith(expect.objectContaining({ playerId: ids.b, remainingStack: 2010 }));
+    await h.tick(4000);
+
+    await h.join('b', 4, 'Ben');
+    let s = h.state('spec');
+    expect(s.seats[4]).toMatchObject({ playerId: ids.b, stack: 2010 });
+    // Economy: the cashed-out chips go back on the table (buy-in of exactly 2010), ledger unchanged.
+    expect(h.economy.onPlayerBuyIn).toHaveBeenLastCalledWith(expect.objectContaining({ playerId: ids.b, requestedAmount: 2010 }));
+    expect(s.ledger.find((l) => l.playerId === ids.b)).toMatchObject({ totalBuyIn: 2000, currentStack: 2010, netProfit: 10 });
+
+    // Kick + rejoin under the same name from a new socket: same stack, same ledger row.
+    await h.send('a', { type: 'admin:kick', playerId: ids.b });
+    await h.connect('b2');
+    await h.join('b2', 5, 'Ben');
+    s = h.state('spec');
+    expect(s.seats[5]).toMatchObject({ playerId: ids.b, stack: 2010 });
+    expect(s.ledger.filter((l) => l.name === 'Ben')).toHaveLength(1);
+
+    // Name already seated -> rejected; brand-new players still get the starting stack.
+    await h.connect('d');
+    await h.join('d', 2, 'ben');
+    expect(h.lastError('d')).toBe('NAME_TAKEN');
+    await h.join('d', 2, 'Dora');
+    expect(h.state('spec').seats[2]?.stack).toBe(2000);
+    expect(h.state('spec').ledger.find((l) => l.name === 'Dora')).toMatchObject({ totalBuyIn: 2000 });
+  });
+});
+
+describe('Regression — flood control', () => {
+  it('token bucket: 40 burst, then dropped with one RATE_LIMITED notice; refills at 20/s; sustained abuse closes the socket', async () => {
+    const h = makeHarness();
+    await setupTable(h, 2);
+    for (let i = 0; i < 45; i++) await h.send('spec', { type: 'seat:sitOut', sittingOut: true });
+    expect(h.errors('spec').filter((c) => c === 'NOT_SEATED')).toHaveLength(LIMITS.msgBurst);
+    expect(h.errors('spec').filter((c) => c === 'RATE_LIMITED')).toHaveLength(1);
+
+    await h.tick(1000);
+    for (let i = 0; i < 25; i++) await h.send('spec', { type: 'seat:sitOut', sittingOut: true });
+    expect(h.errors('spec').filter((c) => c === 'NOT_SEATED')).toHaveLength(LIMITS.msgBurst + 20);
+    expect(h.closes).toEqual([]);
+
+    for (let i = 0; i < LIMITS.maxDroppedPerWindow + 5; i++) await h.send('spec', { type: 'seat:sitOut', sittingOut: true });
+    expect(h.closes).toEqual([{ conn: 'spec', code: 1008 }]);
+    // Other sockets are unaffected.
+    await h.send('a', { type: 'emoji:send', emojiId: 'fire' });
+    expect(h.errors('a')).toEqual([]);
+  });
+
+  it('caps the internal queue and the number of connections per room', async () => {
+    const h = makeHarness();
+    for (let i = 0; i < 7; i++) await h.connect(`f${i}`);
+    const pending: Promise<void>[] = [];
+    for (let i = 0; i < 7; i++) {
+      for (let k = 0; k < LIMITS.msgBurst; k++) pending.push(h.table.handleRaw(`f${i}`, JSON.stringify({ type: 'seat:leave' })));
+    }
+    expect(h.table.debugStats().queuedMessages).toBe(LIMITS.maxQueuedMessages);
+    await Promise.all(pending);
+    const busy = [...h.inbox.keys()].flatMap((c) => h.errors(c)).filter((c) => c === 'SERVER_BUSY');
+    expect(busy).toHaveLength(7 * LIMITS.msgBurst - LIMITS.maxQueuedMessages);
+    expect(h.table.debugStats().queuedMessages).toBe(0);
+
+    const h2 = makeHarness();
+    await h2.connect('a', CREATE);
+    await h2.join('a', 0, 'Anna');
+    const authA = h2.auth('a');
+    for (let i = 1; i < LIMITS.maxConnections; i++) await h2.connect(`s${i}`);
+    await h2.connect('overflow');
+    expect(h2.lastError('overflow')).toBe('ROOM_FULL');
+    expect(h2.closes).toEqual([{ conn: 'overflow', code: 1013 }]);
+    expect(h2.syncCount('overflow')).toBe(0);
+    // A seated player reconnecting with a valid token is never locked out.
+    await h2.connect('a-again', { pid: authA.playerId, token: authA.seatToken });
+    expect(h2.auth('a-again').playerId).toBe(authA.playerId);
+  });
+
+  it('does not re-broadcast state for rejected or no-op messages', async () => {
+    const h = makeHarness();
+    await setupTable(h, 3);
+    await h.send('a', { type: 'admin:startHand' });
+    const before = h.syncCount('spec');
+    await h.act('b', 'call'); // not Ben's turn
+    await h.send('b', { type: 'admin:pause', paused: true }); // not host
+    await h.send('a', { type: 'admin:pause', paused: false }); // already running: no-op
+    await h.send('spec', { type: 'emoji:send', emojiId: 'fire' });
+    await h.table.handleRaw('c', '{bad json');
+    expect(h.syncCount('spec')).toBe(before);
+    await h.act('a', 'call'); // real change -> exactly one sync per socket
+    expect(h.syncCount('spec')).toBe(before + 1);
+  });
+});
+
+describe('Regression — password gates viewing', () => {
+  it('sends no state or emoji to unauthorized sockets; pw query param, seat:join password and seat token authorize', async () => {
+    const h = makeHarness();
+    await h.connect('a', { ...CREATE, pw: 'pizza' }); // creator socket is authorized
+    await h.join('a', 0, 'Anna');
+    const ids = { a: h.auth('a').playerId };
+
+    await h.connect('nopw');
+    expect(h.errors('nopw')).toEqual(['PASSWORD_REQUIRED']);
+    await h.connect('badpw', { pw: 'salami' });
+    expect(h.errors('badpw')).toEqual(['WRONG_PASSWORD']);
+    await h.connect('good', { pw: 'pizza' });
+    expect(h.state('good').seats[0]?.name).toBe('Anna');
+
+    await h.send('a', { type: 'emoji:send', emojiId: 'fire' });
+    await h.send('a', { type: 'seat:sitOut', sittingOut: true });
+    expect(h.messages('good').some((m) => m.type === 'emoji:broadcast')).toBe(true);
+    for (const c of ['nopw', 'badpw']) {
+      expect(h.messages(c).filter((m) => m.type === 'state:sync' || m.type === 'emoji:broadcast')).toEqual([]);
+    }
+    // Everything but seat:join is ignored while unauthorized.
+    const n = h.messages('nopw').length;
+    await h.send('nopw', { type: 'emoji:send', emojiId: 'fire' });
+    await h.send('nopw', { type: 'admin:startHand' });
+    expect(h.messages('nopw')).toHaveLength(n);
+    expect(JSON.stringify(h.messages('nopw'))).not.toContain(ids.a);
+
+    // seat:join with the right password authorizes and seats.
+    await h.join('nopw', 1, 'Ben', { password: 'pizza' });
+    expect(h.state('nopw').seats[1]?.name).toBe('Ben');
+    const authB = h.auth('nopw');
+
+    // Reconnect with pid + token works without the password.
+    await h.disconnect('nopw');
+    await h.connect('b2', { pid: authB.playerId, token: authB.seatToken });
+    expect(h.errors('b2')).toEqual([]);
+    expect(h.state('b2').seats[1]?.isConnected).toBe(true);
+
+    // Brute force: the socket is closed after LIMITS.maxWrongPasswords wrong guesses.
+    for (let i = 0; i < LIMITS.maxWrongPasswords - 1; i++) await h.join('badpw', 2, 'X', { password: `guess${i}` });
+    expect(h.closes).toEqual([{ conn: 'badpw', code: 1008 }]);
+
+    // HTTP room info: flags and stakes only.
+    expect(Object.keys(h.table.getRoomInfo()).sort()).toEqual(
+      ['bigBlind', 'configured', 'handInProgress', 'hasPassword', 'maxSeats', 'mode', 'roomCode', 'seatsTaken', 'smallBlind', 'startingStack', 'turnTimerSec'].sort()
+    );
+  });
+
+  it('sockets that connected before the room got its password lose their view', async () => {
+    const h = makeHarness();
+    await h.connect('early');
+    expect(h.syncCount('early')).toBe(1);
+    expect(await h.table.configure({ password: 'pizza' })).toBe(true);
+    expect(h.lastError('early')).toBe('PASSWORD_REQUIRED');
+    await h.connect('b', { pw: 'pizza' });
+    await h.join('b', 0, 'Ben');
+    expect(h.syncCount('early')).toBe(1);
+  });
+});
+
+describe('Regression — bookkeeping, emoji cooldown, pause & all-in leave', () => {
+  it('prunes departed players from the live player map and caps the departed memory', async () => {
+    const h = makeHarness();
+    await setupTable(h, 2);
+    expect(h.table.debugStats()).toMatchObject({ players: 2, departed: 0 });
+    await h.send('b', { type: 'seat:leave' });
+    expect(h.table.debugStats()).toMatchObject({ players: 1, departed: 1 });
+    await h.join('b', 1, 'Ben');
+    expect(h.table.debugStats()).toMatchObject({ players: 2, departed: 0 });
+
+    for (let i = 0; i < LIMITS.maxDepartedPlayers + 10; i++) {
+      const c = `t${i}`;
+      await h.connect(c);
+      await h.join(c, 2, `Gast${i}`);
+      await h.send(c, { type: 'seat:leave' });
+      await h.disconnect(c);
+    }
+    const stats = h.table.debugStats();
+    expect(stats.departed).toBe(LIMITS.maxDepartedPlayers);
+    expect(stats.players).toBe(2);
+    expect(h.state('spec').ledger).toHaveLength(LIMITS.maxDepartedPlayers + 2);
+  });
+
+  it('emoji cooldown survives leave / rejoin, even under a new identity on the same socket', async () => {
+    const h = makeHarness();
+    const ids = await setupTable(h, 2);
+    await h.send('b', { type: 'emoji:send', emojiId: 'fire' });
+    await h.send('b', { type: 'seat:leave' });
+    await h.join('b', 1, 'Ben');
+    await h.send('b', { type: 'emoji:send', emojiId: 'fire' });
+    expect(h.lastError('b')).toBe('RATE_LIMITED');
+
+    await h.send('a', { type: 'admin:kick', playerId: ids.b });
+    await h.join('b', 1, 'Bob'); // kicked socket, new name -> brand-new identity
+    expect(h.auth('b').playerId).not.toBe(ids.b);
+    await h.send('b', { type: 'emoji:send', emojiId: 'fire' });
+    expect(h.lastError('b')).toBe('RATE_LIMITED');
+    await h.tick(1500);
+    await h.send('b', { type: 'emoji:send', emojiId: 'fire' });
+    expect(h.messages('spec').filter((m) => m.type === 'emoji:broadcast')).toHaveLength(2);
+  });
+
+  it('pause freezes the all-in runout and the showdown hold; resume continues with the remaining time', async () => {
+    const h = makeHarness({ decks: [BUST_DECK()] });
+    await setupTable(h, 2);
+    await h.send('a', { type: 'admin:startHand' });
+    await h.act('a', 'allin');
+    await h.act('b', 'call');
+    await h.tick(1200);
+    expect(h.state('spec').board).toHaveLength(3);
+    await h.tick(700);
+    await h.send('a', { type: 'admin:pause', paused: true });
+    await h.tick(60_000);
+    expect(h.state('spec').board).toHaveLength(3);
+    await h.send('a', { type: 'admin:pause', paused: false });
+    await h.tick(499);
+    expect(h.state('spec').board).toHaveLength(3);
+    await h.tick(1);
+    expect(h.state('spec').board).toHaveLength(4);
+    await h.tick(1200);
+    const handId = h.state('spec').handId;
+    expect(h.state('spec').street).toBe('showdown');
+
+    await h.tick(2000);
+    await h.send('a', { type: 'admin:pause', paused: true });
+    await h.tick(60_000);
+    expect(h.state('spec').street).toBe('showdown');
+    expect(h.state('spec').handId).toBe(handId);
+    await h.send('a', { type: 'admin:pause', paused: false });
+    await h.tick(2999);
+    expect(h.state('spec').street).toBe('showdown');
+    await h.tick(1);
+    expect(h.state('spec').street).toBe('waiting'); // Anna busted -> no next hand
+  });
+
+  it('an all-in player who leaves is not folded: stays in to showdown and is cashed out after the hand', async () => {
+    // Button seat 0 -> deal order seat1 (Ben), seat2 (Cleo), seat0 (Anna)
+    const deck = riggedDeck([['7D', '2C'], ['KS', 'KD'], ['AS', 'AH']], ['QC', '9H', '4S', 'JD', '3H']);
+    const h = makeHarness({ decks: [deck] });
+    const ids = await setupTable(h, 3);
+    await h.send('a', { type: 'admin:startHand' });
+    await h.act('a', 'allin');
+    await h.send('a', { type: 'seat:leave' });
+    let s = h.state('spec');
+    expect(s.seats[0]).toMatchObject({ playerId: ids.a, status: 'allin' });
+    expect(h.economy.onPlayerCashOut).not.toHaveBeenCalled();
+
+    await h.act('b', 'fold');
+    await h.act('c', 'call'); // Cleo all-in too -> runout
+    await h.tick(3 * 1200);
+    s = h.state('spec');
+    expect(s.street).toBe('showdown');
+    expect(s.lastHandLog?.winners).toEqual([{ playerId: ids.a, name: 'Anna', amount: 4010, handName: 'One Pair' }]);
+    expect(s.seats[0]?.stack).toBe(4010);
+    expect(h.economy.onPlayerCashOut).not.toHaveBeenCalled();
+
+    await h.tick(5000);
+    s = h.state('spec');
+    expect(s.seats[0]).toBeNull();
+    expect(h.economy.onPlayerCashOut).toHaveBeenCalledWith(expect.objectContaining({ playerId: ids.a, remainingStack: 4010 }));
+    expect(s.ledger.find((l) => l.playerId === ids.a)).toMatchObject({ currentStack: 4010, netProfit: 2010 });
+    expect(s.seats[1]?.isHost).toBe(true); // host role passed on
+    // Anna's old socket is now a spectator and may re-sit with her 4010.
+    await h.join('a', 0, 'Anna');
+    expect(h.state('spec').seats[0]).toMatchObject({ playerId: ids.a, stack: 4010 });
   });
 });

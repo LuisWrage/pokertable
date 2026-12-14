@@ -85,12 +85,18 @@ export interface RoomConnection {
   send: (msg: ClientMessage) => void;
   joinSeat: (seatIndex: number, name: string, password?: string) => void;
   leaveSeat: () => void;
-  /** True when the room requires a password to take a seat (from GET room info or a PASSWORD_REQUIRED error). */
-  hasPassword: boolean;
+  /** Set when the server withholds the table until the room password is given. */
+  passwordPrompt: 'required' | 'wrong' | null;
+  /** Store the password for this room and reconnect with it. */
+  submitPassword: (password: string) => void;
+  /** Set when the server closed the connection for good (room full, flooding, too many wrong passwords). */
+  fatal: string | null;
 }
 
+export const PW_KEY = (room: string) => `pokerclub:pw:${room}`;
+
 /** Server error codes that are handled silently instead of being shown as a toast. */
-const SILENT_ERRORS = new Set(['STALE_ACTION']);
+const SILENT_ERRORS = new Set(['STALE_ACTION', 'SERVER_BUSY']);
 /** Server error codes meaning the stored identity is no longer valid for this room. */
 const SESSION_INVALID_ERRORS = new Set(['SESSION_EXPIRED', 'INVALID_SEAT_TOKEN', 'KICKED']);
 
@@ -108,7 +114,8 @@ export function useRoomConnection(roomCode: string): RoomConnection {
   const [playerId, setPlayerId] = useState<string | null>(() => loadSession(roomCode)?.playerId ?? null);
   const [emojiEvents, setEmojiEvents] = useState<EmojiEvent[]>([]);
   const [errors, setErrors] = useState<ServerError[]>([]);
-  const [hasPassword, setHasPassword] = useState(false);
+  const [passwordPrompt, setPasswordPrompt] = useState<'required' | 'wrong' | null>(null);
+  const [fatal, setFatal] = useState<string | null>(null);
   const socketRef = useRef<PartySocket | null>(null);
   const counter = useRef(0);
   const hasOpenedRef = useRef(false);
@@ -125,6 +132,8 @@ export function useRoomConnection(roomCode: string): RoomConnection {
   useEffect(() => {
     hasOpenedRef.current = false;
     setStatus('connecting');
+    setPasswordPrompt(null);
+    setFatal(null);
     setState(null);
     setPlayerId(loadSession(roomCode)?.playerId ?? null);
 
@@ -144,6 +153,14 @@ export function useRoomConnection(roomCode: string): RoomConnection {
           q.seats = String(create.seats);
           if (create.pw) q.pw = create.pw;
         }
+        if (!q.pw) {
+          try {
+            const pw = window.sessionStorage.getItem(PW_KEY(roomCode));
+            if (pw) q.pw = pw;
+          } catch {
+            /* storage unavailable */
+          }
+        }
         const sess = loadSession(roomCode);
         if (sess) {
           q.pid = sess.playerId;
@@ -154,17 +171,6 @@ export function useRoomConnection(roomCode: string): RoomConnection {
     });
     socketRef.current = socket;
 
-    // Room info (password flag is never part of the broadcast state).
-    let cancelled = false;
-    const proto = window.location.protocol === 'https:' ? 'https' : 'http';
-    fetch(`${proto}://${partyHost()}/parties/${PARTY_NAME}/${encodeURIComponent(roomCode)}`)
-      .then((r) => (r.ok ? r.json() : null))
-      .then((info: { hasPassword?: boolean } | null) => {
-        if (!cancelled && info && typeof info.hasPassword === 'boolean') setHasPassword(info.hasPassword);
-      })
-      .catch(() => {
-        /* room info is optional; PASSWORD_REQUIRED still flips the flag */
-      });
 
     const onOpen = () => {
       hasOpenedRef.current = true;
@@ -182,7 +188,16 @@ export function useRoomConnection(roomCode: string): RoomConnection {
         socket.send(JSON.stringify(msg));
       }
     };
-    const onClose = () => setStatus(hasOpenedRef.current ? 'reconnecting' : 'connecting');
+    const onClose = (ev: CloseEvent) => {
+      // 1008 = policy violation (flooding / too many wrong passwords), 1013 = room full: stop reconnecting.
+      if (ev.code === 1008 || ev.code === 1013) {
+        socket.close();
+        setStatus('closed');
+        setFatal(ev.code === 1013 ? 'Der Tisch ist voll.' : 'Die Verbindung wurde vom Tisch beendet.');
+        return;
+      }
+      setStatus(hasOpenedRef.current ? 'reconnecting' : 'connecting');
+    };
     const onMessage = (ev: MessageEvent) => {
       let msg: ServerMessage;
       try {
@@ -198,6 +213,7 @@ export function useRoomConnection(roomCode: string): RoomConnection {
           break;
         }
         case 'state:sync':
+          setPasswordPrompt(null);
           setState(msg.state);
           break;
         case 'emoji:broadcast': {
@@ -208,7 +224,17 @@ export function useRoomConnection(roomCode: string): RoomConnection {
           break;
         }
         case 'error': {
-          if (msg.code === 'PASSWORD_REQUIRED' || msg.code === 'WRONG_PASSWORD') setHasPassword(true);
+          if (msg.code === 'PASSWORD_REQUIRED' || msg.code === 'WRONG_PASSWORD') {
+            if (msg.code === 'WRONG_PASSWORD') {
+              try {
+                window.sessionStorage.removeItem(PW_KEY(roomCode));
+              } catch {
+                /* storage unavailable */
+              }
+            }
+            setPasswordPrompt(msg.code === 'WRONG_PASSWORD' ? 'wrong' : 'required');
+            break;
+          }
           if (SESSION_INVALID_ERRORS.has(msg.code)) {
             // Stored identity is stale (server restart, kick): forget it so the user can sit down fresh.
             clearSession(roomCode);
@@ -229,7 +255,6 @@ export function useRoomConnection(roomCode: string): RoomConnection {
     socket.addEventListener('message', onMessage);
 
     return () => {
-      cancelled = true;
       socket.removeEventListener('open', onOpen);
       socket.removeEventListener('close', onClose);
       socket.removeEventListener('message', onMessage);
@@ -274,6 +299,19 @@ export function useRoomConnection(roomCode: string): RoomConnection {
     [roomCode, send]
   );
 
+  const submitPassword = useCallback(
+    (password: string) => {
+      try {
+        window.sessionStorage.setItem(PW_KEY(roomCode), password);
+      } catch {
+        /* storage unavailable */
+      }
+      setPasswordPrompt(null);
+      socketRef.current?.reconnect();
+    },
+    [roomCode]
+  );
+
   const leaveSeat = useCallback(() => {
     const prev = loadSession(roomCode);
     if (prev) saveSession(roomCode, { playerId: prev.playerId, seatToken: prev.seatToken, name: prev.name });
@@ -286,5 +324,5 @@ export function useRoomConnection(roomCode: string): RoomConnection {
     return seat ? seat.seatIndex : null;
   }, [state, playerId]);
 
-  return { status, state, playerId, mySeatIndex, emojiEvents, errors, dismissError, send, joinSeat, leaveSeat, hasPassword };
+  return { status, state, playerId, mySeatIndex, emojiEvents, errors, dismissError, send, joinSeat, leaveSeat, passwordPrompt, submitPassword, fatal };
 }

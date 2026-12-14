@@ -66,7 +66,33 @@ export const DEFAULT_TIMINGS: TableTimings = {
 export interface TableTransport {
   /** Deliver one server message to one connection. */
   send(connId: string, msg: ServerMessage): void;
+  /** Close a connection (flood abuse, room full, password brute force). Optional for tests. */
+  close?(connId: string, code: number, reason: string): void;
 }
+
+/** Abuse limits. Exported so tests and the room wrapper share one source of truth. */
+export const LIMITS = {
+  /** Token bucket per connection: sustained rate and burst size. */
+  msgRefillPerSec: 20,
+  msgBurst: 40,
+  /** More dropped frames than this within the window closes the connection. */
+  abuseWindowMs: 10_000,
+  maxDroppedPerWindow: 100,
+  /** Client messages waiting in the serial task queue (all connections together). */
+  maxQueuedMessages: 256,
+  /** WebSocket connections per room (players + spectators). */
+  maxConnections: 40,
+  /** Wrong password attempts per connection before it is closed. */
+  maxWrongPasswords: 5,
+  /** Departed players kept for ledger / re-seat memory. */
+  maxDepartedPlayers: 64,
+} as const;
+
+/** WebSocket close codes used by the table. */
+export const CLOSE_CODES = {
+  policyViolation: 1008,
+  tryAgainLater: 1013,
+} as const;
 
 export interface PokerTableOptions {
   roomCode: string;
@@ -103,9 +129,44 @@ type BettingStreet = Exclude<Street, 'waiting' | 'showdown'>;
 type ActionSource = 'player' | 'timeout' | 'auto';
 
 interface ConnInfo {
+  /** Seated player bound to this socket (null = spectator / not seated). */
   playerId: string | null;
+  /** Player who last left from this socket — lets the same socket re-sit with its old stack. */
+  lastPlayerId: string | null;
+  /** Password rooms: false until the socket proved it may watch (password, seat token, creator). */
+  authorized: boolean;
+  wrongPasswords: number;
+  /** Emoji cooldown keyed per connection (survives leave / rejoin under a new identity). */
+  lastEmojiTs: number;
 }
 
+interface RateState {
+  tokens: number;
+  lastRefill: number;
+  windowStart: number;
+  dropped: number;
+  closed: boolean;
+}
+
+/**
+ * Compact memory of a player who left / was kicked. Keeps the ledger row and the cashed-out
+ * stack so a returning player re-sits with that stack instead of a fresh buy-in.
+ */
+interface DepartedPlayer {
+  playerId: string;
+  /** '' when kicked: the old token can no longer be used. */
+  seatToken: string;
+  name: string;
+  nameKey: string;
+  totalBuyIn: number;
+  rebuyCount: number;
+  cashedOut: number;
+  kicked: boolean;
+  lastEmojiTs: number;
+  departedAt: number;
+}
+
+/** Seated player (the `players` map only ever contains seated players). */
 interface PlayerMeta {
   playerId: string;
   seatToken: string;
@@ -121,9 +182,8 @@ interface PlayerMeta {
   lastEmojiTs: number;
   totalBuyIn: number;
   rebuyCount: number;
-  /** Stack at the time the player left / was kicked (frozen ledger value). */
-  cashedOut: number | null;
-  kicked: boolean;
+  /** Left while all-in / during a runout: stays in the hand, vacated + cashed out after it. */
+  leavePending: boolean;
 }
 
 interface HandState {
@@ -166,6 +226,10 @@ function sanitizeName(raw: string): string {
     .slice(0, MAX_NAME_LENGTH);
 }
 
+function nameKeyOf(name: string): string {
+  return name.normalize('NFKC').toLowerCase();
+}
+
 function newPlayerId(): string {
   return typeof crypto.randomUUID === 'function' ? crypto.randomUUID() : `p-${randomHex(16)}`;
 }
@@ -189,15 +253,28 @@ export class PokerTable {
   private creatorConnId: string | null = null;
   private hostPlayerId: string | null = null;
   private readonly conns = new Map<string, ConnInfo>();
+  /** Seated players only. Players who leave are moved to `departed` (compact, capped). */
   private readonly players = new Map<string, PlayerMeta>();
+  private readonly departed = new Map<string, DepartedPlayer>();
+  /** First-buy-in order of every ledger row (keeps the ledger order stable across leave/rejoin). */
+  private readonly ledgerOrder = new Map<string, number>();
+  private ledgerSeq = 0;
   private readonly reservedSeats = new Set<number>();
+  private readonly rates = new Map<string, RateState>();
+  /** Per connection: fingerprint + viewer of the last state:sync (skip identical re-sends). */
+  private readonly synced = new Map<string, { fp: string; playerId: string | null }>();
+  private queuedMessages = 0;
   private hand: HandState | null = null;
   private handCounter = 0;
   private autoDeal = false;
   private pendingBlinds: { smallBlind: number; bigBlind: number } | null = null;
 
   private turnTimer: ReturnType<typeof setTimeout> | null = null;
+  /** Runout steps and show/showdown hold. Frozen (remaining time kept) while the table is paused. */
   private phaseTimer: ReturnType<typeof setTimeout> | null = null;
+  private phaseTask: { fn: () => void | Promise<void>; dueAt: number; gen: number } | null = null;
+  private phaseRemainingMs: number | null = null;
+  private phaseGen = 0;
   private autoStartTimer: ReturnType<typeof setTimeout> | null = null;
   private queue: Promise<void> = Promise.resolve();
 
@@ -214,28 +291,56 @@ export class PokerTable {
 
   /* ---------------------------------- public entry points --------------------------------- */
 
-  /** A WebSocket connected. `params` = URL query (create params and/or pid+token reconnect). */
+  /**
+   * A WebSocket connected. `params` = URL query: create params (creator), `pid`+`token`
+   * (reconnect) and/or `pw` (room password, required to watch a password-protected room).
+   */
   connect(connId: string, params: Record<string, string | undefined> = {}): Promise<void> {
+    this.rateOf(connId);
     return this.enqueue(async () => {
-      this.conns.set(connId, { playerId: null });
-
-      const setup = parseSetupFromQuery(params);
-      if (setup && (await this.applySetup(setup))) {
-        this.creatorConnId = connId;
-      }
-
       const pid = params.pid ?? params.playerId;
       const token = params.token ?? params.seatToken;
+      if (this.conns.size >= LIMITS.maxConnections && !(pid && token && this.seatedTokenMatches(pid, token))) {
+        this.sendError(connId, 'ROOM_FULL', 'Dieser Tisch hat zu viele Verbindungen.');
+        this.closeConn(connId, CLOSE_CODES.tryAgainLater, 'room full');
+        return;
+      }
+      const conn: ConnInfo = {
+        playerId: null,
+        lastPlayerId: null,
+        authorized: false,
+        wrongPasswords: 0,
+        lastEmojiTs: Number.NEGATIVE_INFINITY,
+      };
+      this.conns.set(connId, conn);
+
+      const setup = parseSetupFromQuery(params);
+      if (setup && (await this.applySetup(setup, connId))) {
+        this.creatorConnId = connId;
+      }
+      if (!this.passwordHash || this.creatorConnId === connId) conn.authorized = true;
+
       if (pid && token) {
         const meta = this.players.get(pid);
-        if (meta && !meta.kicked && meta.seatIndex !== null && safeEqual(meta.seatToken, token)) {
+        const gone = this.departed.get(pid);
+        if (meta && safeEqual(meta.seatToken, token)) {
+          conn.authorized = true;
           this.bindConnection(connId, meta);
           this.send(connId, { type: 'session:auth', playerId: meta.playerId, seatToken: meta.seatToken });
-        } else if (!meta || meta.kicked) {
+        } else if (gone && !gone.kicked && safeEqual(gone.seatToken, token)) {
+          conn.authorized = true; // left earlier with a valid identity: may watch and re-sit
+          conn.lastPlayerId = gone.playerId;
+        } else if ((!meta && !gone) || gone?.kicked) {
           this.sendError(connId, 'SESSION_EXPIRED', 'Deine Sitzung ist abgelaufen — bitte setz dich neu hin.');
-        } else if (meta.seatIndex !== null) {
+        } else if (meta) {
           this.sendError(connId, 'INVALID_SEAT_TOKEN', 'Ungültiger Sitz-Schlüssel.');
         }
+      }
+
+      if (!conn.authorized) {
+        const pw = params.pw ?? params.password;
+        if (!(await this.checkPassword(connId, pw))) return; // error sent; no state for this socket
+        conn.authorized = true;
       }
       this.broadcastState();
     });
@@ -243,9 +348,11 @@ export class PokerTable {
 
   /** A WebSocket closed or errored. */
   disconnect(connId: string): Promise<void> {
+    this.rates.delete(connId);
     return this.enqueue(() => {
       const info = this.conns.get(connId);
       this.conns.delete(connId);
+      this.synced.delete(connId);
       if (this.creatorConnId === connId) this.creatorConnId = null;
       if (info?.playerId) {
         const meta = this.players.get(info.playerId);
@@ -259,8 +366,13 @@ export class PokerTable {
     });
   }
 
-  /** Raw inbound frame from a WebSocket. */
+  /** Raw inbound frame from a WebSocket. Flood control happens here, before anything is queued. */
   handleRaw(connId: string, raw: unknown): Promise<void> {
+    if (!this.takeToken(connId)) return Promise.resolve();
+    if (this.queuedMessages >= LIMITS.maxQueuedMessages) {
+      this.sendError(connId, 'SERVER_BUSY', 'Der Tisch ist gerade überlastet — Nachricht verworfen.');
+      return Promise.resolve();
+    }
     const parsed = parseClientMessage(raw);
     if (!parsed.ok) {
       this.sendError(connId, parsed.code, parsed.message);
@@ -271,14 +383,17 @@ export class PokerTable {
 
   /** Structurally validated client message. */
   handleMessage(connId: string, msg: ClientMessage): Promise<void> {
-    return this.enqueue(() => this.dispatch(connId, msg));
+    this.queuedMessages += 1;
+    return this.enqueue(() => this.dispatch(connId, msg)).finally(() => {
+      this.queuedMessages -= 1;
+    });
   }
 
   /** HTTP POST setup. Returns false if the room is already configured / occupied. */
   configure(setup: RoomSetupInput): Promise<boolean> {
     let ok = false;
     return this.enqueue(async () => {
-      ok = await this.applySetup(setup);
+      ok = await this.applySetup(setup, null);
       if (ok) this.broadcastState();
     }).then(() => ok);
   }
@@ -316,6 +431,16 @@ export class PokerTable {
     return this.state;
   }
 
+  /** TEST/DEBUG ONLY — sizes of the internal bookkeeping maps. */
+  debugStats(): { connections: number; players: number; departed: number; queuedMessages: number } {
+    return {
+      connections: this.conns.size,
+      players: this.players.size,
+      departed: this.departed.size,
+      queuedMessages: this.queuedMessages,
+    };
+  }
+
   dispose(): void {
     this.clearTurnTimer();
     this.clearPhaseTimer();
@@ -344,16 +469,103 @@ export class PokerTable {
     this.send(connId, { type: 'error', code, message });
   }
 
+  private closeConn(connId: string, code: number, reason: string): void {
+    try {
+      this.transport.close?.(connId, code, reason);
+    } catch (err) {
+      this.logger.error('[pokerTable] close failed', err);
+    }
+  }
+
+  private rateOf(connId: string): RateState {
+    let r = this.rates.get(connId);
+    if (!r) {
+      const t = this.now();
+      r = { tokens: LIMITS.msgBurst, lastRefill: t, windowStart: t, dropped: 0, closed: false };
+      this.rates.set(connId, r);
+    }
+    return r;
+  }
+
+  /** Token bucket (20/s, burst 40). Excess frames are dropped; sustained abuse closes the socket. */
+  private takeToken(connId: string): boolean {
+    const r = this.rateOf(connId);
+    if (r.closed) return false;
+    const t = this.now();
+    if (t > r.lastRefill) {
+      r.tokens = Math.min(LIMITS.msgBurst, r.tokens + ((t - r.lastRefill) / 1000) * LIMITS.msgRefillPerSec);
+      r.lastRefill = t;
+    }
+    if (r.tokens >= 1) {
+      r.tokens -= 1;
+      return true;
+    }
+    if (t - r.windowStart > LIMITS.abuseWindowMs) {
+      r.windowStart = t;
+      r.dropped = 0;
+    }
+    r.dropped += 1;
+    if (r.dropped === 1) {
+      this.sendError(connId, 'RATE_LIMITED', 'Zu viele Nachrichten — bitte langsamer.');
+    }
+    if (r.dropped > LIMITS.maxDroppedPerWindow) {
+      r.closed = true;
+      this.closeConn(connId, CLOSE_CODES.policyViolation, 'flood');
+    }
+    return false;
+  }
+
+  /**
+   * Sends state:sync to every authorized connection whose view actually changed since the
+   * last sync (server-state fingerprint + viewer identity). Rejected / no-op messages cost one
+   * fingerprint and send nothing.
+   */
   private broadcastState(): void {
     this.refreshDerivedState();
+    const fp = JSON.stringify(this.state);
     for (const [connId, info] of this.conns) {
+      if (!info.authorized) continue; // password rooms: no state before authorization
+      const last = this.synced.get(connId);
+      if (last && last.fp === fp && last.playerId === info.playerId) continue;
+      this.synced.set(connId, { fp, playerId: info.playerId });
       // ANTI-CHEAT: every connection only ever receives its own sanitized view.
       this.send(connId, { type: 'state:sync', state: sanitizeStateForPlayer(this.state, info.playerId) });
     }
   }
 
   private broadcast(msg: ServerMessage): void {
-    for (const connId of this.conns.keys()) this.send(connId, msg);
+    for (const [connId, info] of this.conns) if (info.authorized) this.send(connId, msg);
+  }
+
+  /** Password check for an unauthorized socket. Sends PASSWORD_REQUIRED / WRONG_PASSWORD on failure. */
+  private async checkPassword(connId: string, candidate: string | undefined): Promise<boolean> {
+    if (!this.passwordHash) return true;
+    const pw = normalizePassword(candidate);
+    if (!pw) {
+      this.sendError(connId, 'PASSWORD_REQUIRED', 'Dieser Tisch ist passwortgeschützt.');
+      return false;
+    }
+    if (safeEqual(await hashPassword(this.roomCode, pw), this.passwordHash)) return true;
+    this.sendError(connId, 'WRONG_PASSWORD', 'Falsches Passwort.');
+    const conn = this.conns.get(connId);
+    if (conn) {
+      conn.wrongPasswords += 1;
+      if (conn.wrongPasswords >= LIMITS.maxWrongPasswords) {
+        this.closeConn(connId, CLOSE_CODES.policyViolation, 'too many wrong passwords');
+      }
+    }
+    return false;
+  }
+
+  private seatedTokenMatches(playerId: string, token: string): boolean {
+    const meta = this.players.get(playerId);
+    return Boolean(meta && safeEqual(meta.seatToken, token));
+  }
+
+  private tokenMatches(playerId: string, token: string): boolean {
+    if (this.seatedTokenMatches(playerId, token)) return true;
+    const gone = this.departed.get(playerId);
+    return Boolean(gone && !gone.kicked && safeEqual(gone.seatToken, token));
   }
 
   private createInitialState(config: RoomConfig): ServerTableState {
@@ -382,7 +594,7 @@ export class PokerTable {
     };
   }
 
-  private async applySetup(setup: RoomSetupInput): Promise<boolean> {
+  private async applySetup(setup: RoomSetupInput, creatorConnId: string | null): Promise<boolean> {
     if (this.explicitlyConfigured) return false;
     if (this.state.seats.some(Boolean) || this.reservedSeats.size > 0 || this.hand) return false;
     const config = buildRoomConfig(this.roomCode, setup);
@@ -391,6 +603,15 @@ export class PokerTable {
     this.state.config = config;
     this.state.seats = Array.from({ length: config.maxSeats }, () => null);
     this.explicitlyConfigured = true;
+    if (this.passwordHash) {
+      // Sockets that connected before the room got its password must prove it now.
+      for (const [connId, info] of this.conns) {
+        if (connId === creatorConnId || !info.authorized) continue;
+        info.authorized = false;
+        this.synced.delete(connId);
+        this.sendError(connId, 'PASSWORD_REQUIRED', 'Dieser Tisch ist passwortgeschützt.');
+      }
+    }
     return true;
   }
 
@@ -399,13 +620,13 @@ export class PokerTable {
   private async dispatch(connId: string, msg: ClientMessage): Promise<void> {
     const conn = this.conns.get(connId);
     if (!conn) return; // connection already gone
-    const meta = conn.playerId ? this.players.get(conn.playerId) ?? null : null;
-    const seated = meta && meta.seatIndex !== null ? meta : null;
-
     if (msg.type === 'seat:join') {
       await this.handleJoin(connId, conn, msg);
       return;
     }
+    // Password rooms: an unauthorized socket may only authorize itself via seat:join.
+    if (!conn.authorized) return;
+    const seated = conn.playerId ? this.players.get(conn.playerId) ?? null : null;
     if (!seated) {
       this.sendError(connId, 'NOT_SEATED', 'Du sitzt nicht am Tisch.');
       return;
@@ -432,7 +653,7 @@ export class PokerTable {
         this.handleRequestRebuy(connId, seated, msg.amount);
         break;
       case 'emoji:send':
-        this.handleEmoji(connId, seated, msg.emojiId);
+        this.handleEmoji(connId, conn, seated, msg.emojiId);
         return; // emoji does not change table state
       case 'admin:pause':
         this.handlePause(msg.paused);
@@ -453,39 +674,40 @@ export class PokerTable {
         this.handleStartHand(connId);
         break;
     }
-    this.broadcastState();
+    this.broadcastState(); // no-op when nothing visible changed
   }
 
   /* ------------------------------------ seats & sessions ---------------------------------- */
 
   private async handleJoin(connId: string, conn: ConnInfo, msg: Extract<ClientMessage, { type: 'seat:join' }>) {
-    // 1) Reconnect / identity reuse via playerId + seatToken.
-    let reuse: PlayerMeta | null = null;
-    if (msg.playerId && msg.seatToken) {
-      const known = this.players.get(msg.playerId);
-      if (known && !known.kicked && safeEqual(known.seatToken, msg.seatToken)) {
-        if (known.seatIndex !== null) {
-          const bound = conn.playerId ? this.players.get(conn.playerId) : null;
-          if (bound && bound.seatIndex !== null && bound !== known) {
-            this.sendError(connId, 'ALREADY_SEATED', 'Diese Verbindung sitzt bereits am Tisch.');
-            return;
-          }
-          this.bindConnection(connId, known);
-          this.send(connId, { type: 'session:auth', playerId: known.playerId, seatToken: known.seatToken });
-          this.broadcastState();
-          return;
-        }
-        reuse = known; // left earlier — same identity, ledger continues
-      }
-      // Unknown / wrong token: ignore the claimed id and treat as a fresh player.
+    // 0) Password rooms: a valid seat token or the correct password authorizes this socket.
+    if (!conn.authorized) {
+      const tokenOk = Boolean(msg.playerId && msg.seatToken && this.tokenMatches(msg.playerId, msg.seatToken));
+      if (!tokenOk && !(await this.checkPassword(connId, msg.password))) return;
+      if (!this.conns.has(connId)) return;
+      conn.authorized = true;
+      this.broadcastState(); // first state:sync for this socket, even if the join fails below
     }
 
-    const bound = conn.playerId ? this.players.get(conn.playerId) ?? null : null;
-    if (bound && bound.seatIndex !== null) {
+    // 1) Reconnect of a SEATED player via playerId + seatToken: just rebind the socket.
+    if (msg.playerId && msg.seatToken) {
+      const known = this.players.get(msg.playerId);
+      if (known && safeEqual(known.seatToken, msg.seatToken)) {
+        const bound = conn.playerId ? this.players.get(conn.playerId) : null;
+        if (bound && bound !== known) {
+          this.sendError(connId, 'ALREADY_SEATED', 'Diese Verbindung sitzt bereits am Tisch.');
+          return;
+        }
+        this.bindConnection(connId, known);
+        this.send(connId, { type: 'session:auth', playerId: known.playerId, seatToken: known.seatToken });
+        this.broadcastState();
+        return;
+      }
+    }
+    if (conn.playerId && this.players.has(conn.playerId)) {
       this.sendError(connId, 'ALREADY_SEATED', 'Du sitzt bereits am Tisch.');
       return;
     }
-    if (!reuse && bound && !bound.kicked) reuse = bound;
 
     const seatIndex = msg.seatIndex;
     if (seatIndex < 0 || seatIndex >= this.state.config.maxSeats) {
@@ -501,66 +723,103 @@ export class PokerTable {
       this.sendError(connId, 'SEAT_TAKEN', 'Dieser Platz ist schon besetzt.');
       return;
     }
-    if (this.passwordHash && !reuse) {
-      const pw = normalizePassword(msg.password);
-      if (!pw) {
-        this.sendError(connId, 'PASSWORD_REQUIRED', 'Dieser Tisch ist passwortgeschützt.');
-        return;
-      }
-      if (!safeEqual(await hashPassword(this.roomCode, pw), this.passwordHash)) {
-        this.sendError(connId, 'WRONG_PASSWORD', 'Falsches Passwort.');
+    const nameKey = nameKeyOf(name);
+    for (const m of this.players.values()) {
+      if (nameKeyOf(m.name) === nameKey) {
+        this.sendError(connId, 'NAME_TAKEN', 'Dieser Name sitzt schon am Tisch.');
         return;
       }
     }
 
-    const playerId = reuse?.playerId ?? newPlayerId();
-    this.reservedSeats.add(seatIndex);
-    let granted = 0;
-    try {
-      const result = await this.economy.onPlayerBuyIn({
-        playerId,
-        roomCode: this.roomCode,
-        requestedAmount: this.state.config.startingStack,
-        tierId: this.state.config.tierId,
-      });
-      if (!result.approved || result.grantedStack <= 0) {
-        this.sendError(connId, 'BUYIN_REJECTED', result.reason ?? 'Buy-In abgelehnt.');
-        return;
+    // 2) Returning player (same identity, same socket, or same name in this room session):
+    //    re-sits with the stack they cashed out — never with a fresh buy-in.
+    let returning: DepartedPlayer | null = null;
+    let keepToken = false;
+    if (msg.playerId && msg.seatToken) {
+      const gone = this.departed.get(msg.playerId);
+      if (gone && !gone.kicked && safeEqual(gone.seatToken, msg.seatToken)) {
+        returning = gone;
+        keepToken = true;
       }
-      granted = result.grantedStack;
+    }
+    if (!returning && conn.lastPlayerId) {
+      const gone = this.departed.get(conn.lastPlayerId);
+      if (gone && !gone.kicked) {
+        returning = gone;
+        keepToken = true;
+      }
+    }
+    if (!returning) returning = this.findDepartedByName(nameKey); // token is rotated below
+
+    const playerId = returning?.playerId ?? newPlayerId();
+    this.reservedSeats.add(seatIndex);
+    let stack = 0;
+    let addedBuyIn = 0;
+    try {
+      if (returning) {
+        const carry = returning.cashedOut;
+        if (carry > 0) {
+          // The cashed-out chips go back on the table (economy: debit what onPlayerCashOut credited).
+          const result = await this.economy.onPlayerBuyIn({
+            playerId,
+            roomCode: this.roomCode,
+            requestedAmount: carry,
+            tierId: this.state.config.tierId,
+          });
+          if (!result.approved || result.grantedStack < carry) {
+            if (result.approved && result.grantedStack > 0) await this.cashOut(playerId, result.grantedStack);
+            this.sendError(connId, 'BUYIN_REJECTED', result.reason ?? 'Buy-In abgelehnt.');
+            return;
+          }
+          stack = carry;
+        }
+        // carry === 0: busted. Sits down with 0 and must go through game:requestRebuy + host approval.
+      } else {
+        const result = await this.economy.onPlayerBuyIn({
+          playerId,
+          roomCode: this.roomCode,
+          requestedAmount: this.state.config.startingStack,
+          tierId: this.state.config.tierId,
+        });
+        if (!result.approved || result.grantedStack <= 0) {
+          this.sendError(connId, 'BUYIN_REJECTED', result.reason ?? 'Buy-In abgelehnt.');
+          return;
+        }
+        stack = result.grantedStack;
+        addedBuyIn = stack;
+      }
     } finally {
       this.reservedSeats.delete(seatIndex);
     }
-    if (!this.conns.has(connId)) return; // socket vanished during the buy-in
+    if (!this.conns.has(connId)) {
+      // Socket vanished during the buy-in: hand the chips straight back.
+      if (stack > 0) await this.cashOut(playerId, stack);
+      return;
+    }
 
-    const meta: PlayerMeta = reuse ?? {
+    if (returning) this.departed.delete(playerId);
+    const meta: PlayerMeta = {
       playerId,
-      seatToken: randomHex(24),
+      seatToken: returning && keepToken ? returning.seatToken : randomHex(24),
       name,
-      seatIndex: null,
+      seatIndex,
       connIds: new Set(),
       sitOutRequested: false,
       autoFoldPending: false,
       pendingStackGrant: 0,
-      lastEmojiTs: Number.NEGATIVE_INFINITY,
-      totalBuyIn: 0,
-      rebuyCount: 0,
-      cashedOut: null,
-      kicked: false,
+      lastEmojiTs: returning?.lastEmojiTs ?? Number.NEGATIVE_INFINITY,
+      totalBuyIn: (returning?.totalBuyIn ?? 0) + addedBuyIn,
+      rebuyCount: returning?.rebuyCount ?? 0,
+      leavePending: false,
     };
-    meta.name = name;
-    meta.seatIndex = seatIndex;
-    meta.sitOutRequested = false;
-    meta.autoFoldPending = false;
-    meta.cashedOut = null;
-    meta.totalBuyIn += granted;
     this.players.set(playerId, meta);
+    if (!this.ledgerOrder.has(playerId)) this.ledgerOrder.set(playerId, ++this.ledgerSeq);
 
     const seat: ServerSeatState = {
       seatIndex,
       playerId,
       name,
-      stack: granted,
+      stack,
       currentBet: 0,
       totalCommitted: 0,
       status: 'active',
@@ -570,12 +829,23 @@ export class PokerTable {
       holeCards: null,
       serverHoleCards: null,
     };
+    seat.status = this.idleStatus(seat, meta);
     this.state.seats[seatIndex] = seat;
+    conn.lastPlayerId = null;
     this.bindConnection(connId, meta);
     this.send(connId, { type: 'session:auth', playerId, seatToken: meta.seatToken });
+    if (stack <= 0) this.sendError(connId, 'NO_CHIPS', 'Keine Chips mehr — frag einen Rebuy an.');
     this.ensureHost();
     this.scheduleAutoStart();
     this.broadcastState();
+  }
+
+  private findDepartedByName(nameKey: string): DepartedPlayer | null {
+    let best: DepartedPlayer | null = null;
+    for (const d of this.departed.values()) {
+      if (d.nameKey === nameKey && (!best || d.departedAt >= best.departedAt)) best = d;
+    }
+    return best;
   }
 
   private bindConnection(connId: string, meta: PlayerMeta): void {
@@ -587,6 +857,7 @@ export class PokerTable {
       if (prev && prev.connIds.size === 0) this.onPlayerWentAway(prev);
     }
     conn.playerId = meta.playerId;
+    conn.authorized = true;
     const wasAway = meta.connIds.size === 0;
     meta.connIds.add(connId);
     const seat = this.seatOf(meta);
@@ -610,32 +881,93 @@ export class PokerTable {
   }
 
   private async handleLeave(meta: PlayerMeta): Promise<void> {
-    const remaining = this.vacateSeat(meta);
+    if (meta.leavePending) return;
+    const seat = this.seatOf(meta);
+    if (!seat) return;
+    if (this.mustStayInHand(seat)) {
+      // All-in (or the board is already running out): folding would only burn their equity.
+      // They stay in until showdown and are vacated + cashed out when the hand is finished.
+      meta.leavePending = true;
+      meta.sitOutRequested = true;
+      meta.autoFoldPending = false;
+      this.state.pendingRebuys = this.state.pendingRebuys.filter((r) => r.playerId !== meta.playerId);
+      return;
+    }
+    const remaining = this.vacateSeat(meta, false);
     this.ensureHost();
     this.broadcastState();
-    await this.cashOut(meta, remaining);
+    await this.cashOut(meta.playerId, remaining);
   }
 
-  /** Removes the player from the seat (folding a live hand first). Returns chips to cash out. */
-  private vacateSeat(meta: PlayerMeta): number {
+  /** Live in a hand whose outcome no longer needs a decision from this player. */
+  private mustStayInHand(seat: ServerSeatState): boolean {
+    const hand = this.hand;
+    if (!hand || hand.phase === 'complete' || !this.isLive(seat)) return false;
+    return seat.status === 'allin' || hand.phase === 'runout';
+  }
+
+  /**
+   * Removes the player from the seat (folding a live hand first), moves them to the compact
+   * `departed` memory and returns the chips to cash out.
+   */
+  private vacateSeat(meta: PlayerMeta, kicked: boolean): number {
     const seat = this.seatOf(meta);
     if (!seat) return 0;
     this.foldOutOfTurn(seat.seatIndex, 'auto');
     const remaining = seat.stack + meta.pendingStackGrant;
     meta.pendingStackGrant = 0;
-    meta.cashedOut = remaining;
     meta.seatIndex = null;
     meta.autoFoldPending = false;
+    meta.leavePending = false;
     this.state.seats[seat.seatIndex] = null;
     this.state.pendingRebuys = this.state.pendingRebuys.filter((r) => r.playerId !== meta.playerId);
     if (this.hostPlayerId === meta.playerId) this.hostPlayerId = null;
+
+    for (const cid of meta.connIds) {
+      const c = this.conns.get(cid);
+      if (!c) continue;
+      c.playerId = null;
+      c.lastPlayerId = kicked ? null : meta.playerId;
+    }
+    meta.connIds.clear();
+    this.players.delete(meta.playerId);
+    this.departed.set(meta.playerId, {
+      playerId: meta.playerId,
+      seatToken: kicked ? '' : meta.seatToken,
+      name: meta.name,
+      nameKey: nameKeyOf(meta.name),
+      totalBuyIn: meta.totalBuyIn,
+      rebuyCount: meta.rebuyCount,
+      cashedOut: remaining,
+      kicked,
+      lastEmojiTs: meta.lastEmojiTs,
+      departedAt: this.now(),
+    });
+    this.pruneDeparted();
     return remaining;
   }
 
-  private async cashOut(meta: PlayerMeta, remainingStack: number): Promise<void> {
+  /** Caps the departed memory: drops net-zero rows without rebuys first, then the oldest. */
+  private pruneDeparted(): void {
+    while (this.departed.size > LIMITS.maxDepartedPlayers) {
+      let victim: DepartedPlayer | null = null;
+      for (const d of this.departed.values()) {
+        const trivial = d.rebuyCount === 0 && d.cashedOut === d.totalBuyIn;
+        if (trivial && (!victim || d.departedAt < victim.departedAt)) victim = d;
+      }
+      if (!victim) {
+        for (const d of this.departed.values()) if (!victim || d.departedAt < victim.departedAt) victim = d;
+      }
+      if (!victim) return;
+      this.departed.delete(victim.playerId);
+      this.ledgerOrder.delete(victim.playerId);
+    }
+  }
+
+  private async cashOut(playerId: string, remainingStack: number): Promise<void> {
     try {
       await this.economy.onPlayerCashOut({
-        playerId: meta.playerId,
+        playerId,
         roomCode: this.roomCode,
         remainingStack,
         tierId: this.state.config.tierId,
@@ -687,9 +1019,11 @@ export class PokerTable {
     if (paused) {
       this.clearTurnTimer();
       this.clearAutoStartTimer();
+      this.freezePhaseTimer();
       this.state.turnDeadlineTs = null;
     } else {
       if (this.hand?.phase === 'betting' && this.state.activeSeatIndex !== null) this.startTurnTimer();
+      this.resumePhaseTimer();
       this.scheduleAutoStart();
     }
   }
@@ -751,18 +1085,13 @@ export class PokerTable {
       this.sendError(connId, 'CANNOT_KICK_SELF', 'Du kannst dich nicht selbst entfernen.');
       return;
     }
-    const remaining = this.vacateSeat(meta);
-    meta.kicked = true;
-    meta.seatToken = ''; // invalidate reconnect
-    for (const cid of meta.connIds) {
-      this.sendError(cid, 'KICKED', 'Du wurdest vom Gastgeber vom Tisch entfernt.');
-      const c = this.conns.get(cid);
-      if (c) c.playerId = null; // stays connected as spectator only
-    }
-    meta.connIds.clear();
+    for (const cid of meta.connIds) this.sendError(cid, 'KICKED', 'Du wurdest vom Gastgeber vom Tisch entfernt.');
+    // Kicked: token invalidated, sockets stay connected as spectators only. Re-sitting under
+    // the same name restores the cashed-out stack (no fresh buy-in).
+    const remaining = this.vacateSeat(meta, true);
     this.ensureHost();
     this.broadcastState();
-    await this.cashOut(meta, remaining);
+    await this.cashOut(meta.playerId, remaining);
   }
 
   /* ---------------------------------------- rebuys ---------------------------------------- */
@@ -798,7 +1127,10 @@ export class PokerTable {
       return;
     }
     const seat = this.seatOf(meta);
-    if (!seat) return; // left while the economy call was pending
+    if (!seat) {
+      await this.cashOut(playerId, result.grantedStack); // left while the economy call was pending
+      return;
+    }
     meta.totalBuyIn += result.grantedStack;
     meta.rebuyCount += 1;
     if (this.isParticipant(seat) && this.hand?.phase !== 'complete') {
@@ -812,17 +1144,20 @@ export class PokerTable {
 
   /* ---------------------------------------- emojis ---------------------------------------- */
 
-  private handleEmoji(connId: string, meta: PlayerMeta, emojiId: string): void {
+  private handleEmoji(connId: string, conn: ConnInfo, meta: PlayerMeta, emojiId: string): void {
     if (!EMOJI_IDS.has(emojiId)) {
       this.sendError(connId, 'UNKNOWN_EMOJI', 'Unbekannter Sticker.');
       return;
     }
     const ts = this.now();
-    if (ts - meta.lastEmojiTs < this.timings.emojiCooldownMs) {
+    // Keyed per player AND per connection: leaving / rejoining (even as a new identity)
+    // or a second tab cannot reset the cooldown.
+    if (ts - Math.max(meta.lastEmojiTs, conn.lastEmojiTs) < this.timings.emojiCooldownMs) {
       this.sendError(connId, 'RATE_LIMITED', 'Nicht so schnell mit den Stickern.');
       return;
     }
     meta.lastEmojiTs = ts;
+    conn.lastEmojiTs = ts;
     this.broadcast({ type: 'emoji:broadcast', seatIndex: meta.seatIndex!, playerId: meta.playerId, emojiId, ts });
   }
 
@@ -1292,16 +1627,12 @@ export class PokerTable {
       return;
     }
     const handId = hand.handId;
-    this.clearPhaseTimer();
-    this.phaseTimer = setTimeout(() => {
-      void this.enqueue(() => {
-        this.phaseTimer = null;
-        if (this.hand?.handId !== handId || this.hand.phase !== 'runout') return;
-        this.dealNextStreet();
-        this.scheduleRunoutStep();
-        this.broadcastState();
-      });
-    }, this.timings.runoutStepMs);
+    this.schedulePhase(this.timings.runoutStepMs, () => {
+      if (this.hand?.handId !== handId || this.hand.phase !== 'runout') return;
+      this.dealNextStreet();
+      this.scheduleRunoutStep();
+      this.broadcastState();
+    });
   }
 
   private showdown(): void {
@@ -1455,19 +1786,19 @@ export class PokerTable {
 
     const handId = hand.handId;
     const hold = hand.reachedShowdown ? this.timings.showdownHoldMs : this.timings.showWindowMs;
-    this.clearPhaseTimer();
-    this.phaseTimer = setTimeout(() => {
-      void this.enqueue(() => {
-        this.phaseTimer = null;
-        this.finishHand(handId);
-      });
-    }, hold);
+    this.schedulePhase(hold, () => this.finishHand(handId));
   }
 
   /** Clears the table after the show/showdown window and deals the next hand if appropriate. */
-  private finishHand(handId: string): void {
+  private async finishHand(handId: string): Promise<void> {
     if (!this.hand || this.hand.handId !== handId) return;
     this.hand = null;
+    // Players who left while all-in / during the runout are vacated now, with their final stack.
+    const cashOuts: Array<{ playerId: string; amount: number }> = [];
+    for (const meta of [...this.players.values()]) {
+      if (meta.leavePending) cashOuts.push({ playerId: meta.playerId, amount: this.vacateSeat(meta, false) });
+    }
+    if (cashOuts.length) this.ensureHost();
     for (const seat of this.state.seats) {
       if (!seat) continue;
       const meta = this.players.get(seat.playerId)!;
@@ -1491,6 +1822,7 @@ export class PokerTable {
     });
     if (this.autoDeal && !this.state.isPaused) this.tryStartHand();
     this.broadcastState();
+    for (const c of cashOuts) await this.cashOut(c.playerId, c.amount);
   }
 
   /* ------------------------------------- show / muck -------------------------------------- */
@@ -1591,30 +1923,27 @@ export class PokerTable {
     return Array.from({ length: n }, (_, k) => (start + k) % n);
   }
 
-  /** Ledger, connection flags and pending rebuy names are derived right before each broadcast. */
+  /** Ledger and connection flags are derived right before each broadcast. */
   private refreshDerivedState(): void {
     const handLive = Boolean(this.hand && this.hand.phase !== 'complete');
-    const ledger: LedgerEntry[] = [];
-    for (const meta of this.players.values()) {
-      if (meta.totalBuyIn === 0) continue;
-      const seat = this.seatOf(meta);
-      let currentStack: number;
-      if (seat) {
-        currentStack = seat.stack + meta.pendingStackGrant + (handLive ? seat.totalCommitted : 0);
-        seat.isConnected = meta.connIds.size > 0;
-      } else {
-        currentStack = meta.cashedOut ?? 0;
-      }
-      ledger.push({
-        playerId: meta.playerId,
-        name: meta.name,
-        totalBuyIn: meta.totalBuyIn,
-        rebuyCount: meta.rebuyCount,
-        currentStack,
-        netProfit: currentStack - meta.totalBuyIn,
+    const rows: Array<{ order: number; entry: LedgerEntry }> = [];
+    const push = (playerId: string, name: string, totalBuyIn: number, rebuyCount: number, currentStack: number) => {
+      if (totalBuyIn === 0) return;
+      rows.push({
+        order: this.ledgerOrder.get(playerId) ?? Number.MAX_SAFE_INTEGER,
+        entry: { playerId, name, totalBuyIn, rebuyCount, currentStack, netProfit: currentStack - totalBuyIn },
       });
+    };
+    for (const meta of this.players.values()) {
+      const seat = this.seatOf(meta);
+      if (!seat) continue;
+      seat.isConnected = meta.connIds.size > 0;
+      const currentStack = seat.stack + meta.pendingStackGrant + (handLive ? seat.totalCommitted : 0);
+      push(meta.playerId, meta.name, meta.totalBuyIn, meta.rebuyCount, currentStack);
     }
-    this.state.ledger = ledger;
+    for (const d of this.departed.values()) push(d.playerId, d.name, d.totalBuyIn, d.rebuyCount, d.cashedOut);
+    rows.sort((x, y) => x.order - y.order);
+    this.state.ledger = rows.map((r) => r.entry);
   }
 
   private clearTurnTimer(): void {
@@ -1622,9 +1951,52 @@ export class PokerTable {
     this.turnTimer = null;
   }
 
+  /** Runs `fn` (inside the task queue) after `ms`; starts frozen if the table is paused. */
+  private schedulePhase(ms: number, fn: () => void | Promise<void>): void {
+    this.clearPhaseTimer();
+    const gen = ++this.phaseGen;
+    this.phaseTask = { fn, dueAt: this.now() + ms, gen };
+    if (this.state.isPaused) {
+      this.phaseRemainingMs = ms;
+      return;
+    }
+    this.armPhaseTimer(ms, gen);
+  }
+
+  private armPhaseTimer(ms: number, gen: number): void {
+    this.phaseTimer = setTimeout(() => {
+      void this.enqueue(async () => {
+        const task = this.phaseTask;
+        if (!task || task.gen !== gen) return; // cleared or replaced meanwhile
+        if (this.phaseRemainingMs !== null) return; // paused after the timer fired: resume re-arms it
+        this.phaseTimer = null;
+        this.phaseTask = null;
+        await task.fn();
+      });
+    }, ms);
+  }
+
+  /** Pause: stop the runout / show-window clock but remember how much time was left. */
+  private freezePhaseTimer(): void {
+    if (!this.phaseTask || this.phaseRemainingMs !== null) return;
+    if (this.phaseTimer) clearTimeout(this.phaseTimer);
+    this.phaseTimer = null;
+    this.phaseRemainingMs = Math.max(0, this.phaseTask.dueAt - this.now());
+  }
+
+  private resumePhaseTimer(): void {
+    if (!this.phaseTask || this.phaseRemainingMs === null) return;
+    const ms = this.phaseRemainingMs;
+    this.phaseRemainingMs = null;
+    this.phaseTask.dueAt = this.now() + ms;
+    this.armPhaseTimer(ms, this.phaseTask.gen);
+  }
+
   private clearPhaseTimer(): void {
     if (this.phaseTimer) clearTimeout(this.phaseTimer);
     this.phaseTimer = null;
+    this.phaseTask = null;
+    this.phaseRemainingMs = null;
   }
 
   private clearAutoStartTimer(): void {

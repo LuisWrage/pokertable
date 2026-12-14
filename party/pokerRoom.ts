@@ -26,6 +26,10 @@ function json(body: unknown, status = 200): Response {
  * WebSocket:  wss://<host>/parties/main/<ROOM_CODE>
  *   Creator's first connect may carry setup query params: sb, bb, stack, timer, seats, pw
  *   Reconnect query params: pid (playerId), token (seatToken)
+ *   Password rooms: every other socket must send `pw` (or a valid pid+token, or authorize later
+ *   via seat:join { password }) — until then it receives no state:sync / emoji broadcasts,
+ *   only an `error` PASSWORD_REQUIRED / WRONG_PASSWORD.
+ *   Flood control: 20 msgs/s per socket (burst 40), max 40 sockets per room.
  * HTTP:
  *   GET  /parties/main/<ROOM_CODE>  -> RoomInfo (configured, hasPassword, blinds, seats taken …)
  *   POST /parties/main/<ROOM_CODE>  -> configure an empty, unconfigured room (JSON RoomSetupInput)
@@ -46,6 +50,9 @@ export default class PokerRoom implements Party.Server {
       transport: {
         send: (connId, msg) => {
           this.room.getConnection(connId)?.send(JSON.stringify(msg));
+        },
+        close: (connId, code, reason) => {
+          this.room.getConnection(connId)?.close(code, reason);
         },
       },
     });

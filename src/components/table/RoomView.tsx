@@ -11,6 +11,7 @@ import { fmtChips } from '../common/format';
 import ActionBar from './ActionBar';
 import EmojiWheel from './EmojiWheel';
 import JoinDialog from './JoinDialog';
+import PasswordGate from './PasswordGate';
 import RoomHeader from './RoomHeader';
 import ShowCardsPanel from './ShowCardsPanel';
 import TableStage from './TableStage';
@@ -221,7 +222,13 @@ export default function RoomView({ roomCode, navigate }: Props) {
             {!me && <p className="spectator-note">Du schaust zu — tippe auf einen freien Platz, um dich zu setzen.</p>}
           </>
         ) : (
-          <p className="muted loading-note">Tisch {roomCode} wird geladen …</p>
+          conn.fatal ? (
+            <p className="muted loading-note">{conn.fatal}</p>
+          ) : conn.passwordPrompt ? (
+            <PasswordGate roomCode={roomCode} wrong={conn.passwordPrompt === 'wrong'} onSubmit={conn.submitPassword} />
+          ) : (
+            <p className="muted loading-note">Tisch {roomCode} wird geladen …</p>
+          )
         )}
       </main>
 
@@ -239,7 +246,7 @@ export default function RoomView({ roomCode, navigate }: Props) {
       {joinSeat !== null && state && (
         <JoinDialog
           seatIndex={joinSeat}
-          needsPassword={conn.hasPassword || !!state.config.passwordHash}
+          needsPassword={false}
           startingStack={state.config.startingStack}
           onCancel={() => setJoinSeat(null)}
           onJoin={(name, pw) => {

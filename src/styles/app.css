@@ -349,3 +349,7 @@ label > span { display: block; font-size: 0.74rem; letter-spacing: 0.04em; text-
 @media (prefers-reduced-motion: reduce) {
   .animate-turn-halo { animation: none; }
 }
+
+/* ---------- Password gate ---------- */
+.password-gate { width: min(420px, 92vw); margin: 10vh auto 0; }
+.password-error { color: var(--action-raise); margin: 0; }
