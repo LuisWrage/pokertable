@@ -1,0 +1,132 @@
+import type { RoomConfig } from '../src/types/protocol';
+
+/**
+ * Room setup supplied by the creating host — either as WebSocket query params on the
+ * creator's first connect (`?sb=10&bb=20&stack=2000&timer=25&seats=9&pw=...`) or as a
+ * JSON body on `POST /parties/main/<room>`.
+ */
+export interface RoomSetupInput {
+  smallBlind?: number;
+  bigBlind?: number;
+  startingStack?: number;
+  turnTimerSec?: number;
+  maxSeats?: number;
+  password?: string;
+}
+
+export const DEFAULT_ROOM_SETUP = {
+  smallBlind: 10,
+  bigBlind: 20,
+  startingStack: 2000,
+  turnTimerSec: 25,
+  maxSeats: 9,
+} as const;
+
+export const LIMITS = {
+  minSeats: 2,
+  maxSeats: 9,
+  minTimerSec: 5,
+  maxTimerSec: 120,
+  maxBlind: 1_000_000,
+  maxStack: 1_000_000_000,
+  maxPasswordLength: 64,
+} as const;
+
+function toInt(value: unknown): number | undefined {
+  if (value === undefined || value === null || value === '') return undefined;
+  const n = typeof value === 'number' ? value : Number(value);
+  if (!Number.isFinite(n)) return undefined;
+  return Math.floor(n);
+}
+
+function clamp(n: number, min: number, max: number): number {
+  return Math.min(max, Math.max(min, n));
+}
+
+/** Reads setup params from a connection query. Returns null if the query carries no setup at all. */
+export function parseSetupFromQuery(params: Record<string, string | undefined>): RoomSetupInput | null {
+  const pick = (...keys: string[]) => {
+    for (const k of keys) if (params[k] !== undefined) return params[k];
+    return undefined;
+  };
+  const sb = pick('sb', 'smallBlind');
+  const bb = pick('bb', 'bigBlind');
+  const stack = pick('stack', 'startingStack');
+  const timer = pick('timer', 'turnTimerSec');
+  const seats = pick('seats', 'maxSeats');
+  const pw = pick('pw', 'password');
+  if ([sb, bb, stack, timer, seats].every((v) => v === undefined)) return null;
+  return {
+    smallBlind: toInt(sb),
+    bigBlind: toInt(bb),
+    startingStack: toInt(stack),
+    turnTimerSec: toInt(timer),
+    maxSeats: toInt(seats),
+    password: typeof pw === 'string' ? pw : undefined,
+  };
+}
+
+/** Reads setup from an untrusted JSON body (HTTP POST). */
+export function parseSetupFromJson(body: unknown): RoomSetupInput | null {
+  if (!body || typeof body !== 'object') return null;
+  const b = body as Record<string, unknown>;
+  return {
+    smallBlind: toInt(b.smallBlind ?? b.sb),
+    bigBlind: toInt(b.bigBlind ?? b.bb),
+    startingStack: toInt(b.startingStack ?? b.stack),
+    turnTimerSec: toInt(b.turnTimerSec ?? b.timer),
+    maxSeats: toInt(b.maxSeats ?? b.seats),
+    password: typeof (b.password ?? b.pw) === 'string' ? String(b.password ?? b.pw) : undefined,
+  };
+}
+
+/**
+ * Builds a sane, clamped casual RoomConfig. `passwordHash` is deliberately NEVER put into the
+ * config because the config is broadcast to every client inside PublicTableState.
+ */
+export function buildRoomConfig(roomCode: string, input: RoomSetupInput | null): RoomConfig {
+  const smallBlind = clamp(input?.smallBlind ?? DEFAULT_ROOM_SETUP.smallBlind, 1, LIMITS.maxBlind);
+  let bigBlind = input?.bigBlind ?? smallBlind * 2;
+  if (bigBlind < smallBlind) bigBlind = smallBlind * 2;
+  bigBlind = clamp(bigBlind, smallBlind, LIMITS.maxBlind * 2);
+  const startingStack = clamp(input?.startingStack ?? DEFAULT_ROOM_SETUP.startingStack, bigBlind, LIMITS.maxStack);
+  return {
+    roomCode,
+    mode: 'casual',
+    maxSeats: clamp(input?.maxSeats ?? DEFAULT_ROOM_SETUP.maxSeats, LIMITS.minSeats, LIMITS.maxSeats),
+    smallBlind,
+    bigBlind,
+    startingStack,
+    turnTimerSec: clamp(input?.turnTimerSec ?? DEFAULT_ROOM_SETUP.turnTimerSec, LIMITS.minTimerSec, LIMITS.maxTimerSec),
+    allowRabbitHunt: false,
+  };
+}
+
+export function normalizePassword(pw: string | undefined): string | null {
+  if (typeof pw !== 'string') return null;
+  const trimmed = pw.trim().slice(0, LIMITS.maxPasswordLength);
+  return trimmed.length > 0 ? trimmed : null;
+}
+
+/** SHA-256(roomCode:password) as hex. Kept server-side only. */
+export async function hashPassword(roomCode: string, password: string): Promise<string> {
+  const data = new TextEncoder().encode(`${roomCode}:${password}`);
+  const digest = await crypto.subtle.digest('SHA-256', data);
+  return Array.from(new Uint8Array(digest), (b) => b.toString(16).padStart(2, '0')).join('');
+}
+
+/** Length-independent constant-time-ish string comparison for secrets. */
+export function safeEqual(a: string, b: string): boolean {
+  let diff = a.length ^ b.length;
+  const len = Math.max(a.length, b.length);
+  for (let i = 0; i < len; i++) {
+    diff |= (a.charCodeAt(i) || 0) ^ (b.charCodeAt(i) || 0);
+  }
+  return diff === 0;
+}
+
+export function randomHex(bytes: number): string {
+  const buf = new Uint8Array(bytes);
+  crypto.getRandomValues(buf);
+  return Array.from(buf, (b) => b.toString(16).padStart(2, '0')).join('');
+}

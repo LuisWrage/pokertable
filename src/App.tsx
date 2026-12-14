@@ -1,11 +1,18 @@
-/**
- * Platzhalter aus Schritt 1 (Fundament).
- * Lobby, Salon-Tisch, Action-Bar usw. baut der `salon-ui-artisan` in Schritt 3.
- */
+import Lobby from './components/lobby/Lobby';
+import RoomView from './components/table/RoomView';
+import { useRoute } from './hooks/useRoute';
+
 export default function App() {
+  const { route, navigate } = useRoute();
   return (
-    <main style={{ minHeight: '100dvh', display: 'grid', placeItems: 'center' }}>
-      <h1>Poker Club</h1>
-    </main>
+    <>
+      {route.name === 'room' ? <RoomView key={route.roomCode} roomCode={route.roomCode} navigate={navigate} /> : <Lobby navigate={navigate} />}
+      {route.name === 'lobby' && (
+        <div className="portrait-guard">
+          <h2 style={{ fontFamily: 'var(--font-display)', margin: 0 }}>Bitte Gerät quer drehen</h2>
+          <p style={{ margin: 0, color: 'var(--ivory-muted)' }}>Der Salon braucht das Querformat.</p>
+        </div>
+      )}
+    </>
   );
 }

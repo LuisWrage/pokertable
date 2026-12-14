@@ -1,0 +1,106 @@
+import type { ClientMessage, PlayerActionType } from '../src/types/protocol';
+
+/** Hard cap for inbound frames — every legit ClientMessage is far below this. */
+export const MAX_MESSAGE_BYTES = 2048;
+
+export type ParseResult =
+  | { ok: true; msg: ClientMessage }
+  | { ok: false; code: string; message: string };
+
+const ACTIONS: readonly PlayerActionType[] = ['fold', 'check', 'call', 'bet', 'raise', 'allin'];
+
+const isStr = (v: unknown, max = 128): v is string => typeof v === 'string' && v.length <= max;
+const isInt = (v: unknown): v is number => typeof v === 'number' && Number.isSafeInteger(v);
+const isBool = (v: unknown): v is boolean => typeof v === 'boolean';
+const optStr = (v: unknown, max = 128) => v === undefined || isStr(v, max);
+
+function bad(message: string): ParseResult {
+  return { ok: false, code: 'BAD_MESSAGE', message };
+}
+
+/**
+ * Strict structural validation of an untrusted WebSocket frame.
+ * Game-rule validation (turn, legality, amounts vs. stack) happens later in PokerTable.
+ */
+export function parseClientMessage(raw: unknown): ParseResult {
+  if (typeof raw !== 'string') return bad('Nur Text-Nachrichten erlaubt.');
+  if (raw.length > MAX_MESSAGE_BYTES) return bad('Nachricht zu groß.');
+  let data: unknown;
+  try {
+    data = JSON.parse(raw);
+  } catch {
+    return bad('Ungültiges JSON.');
+  }
+  if (!data || typeof data !== 'object' || Array.isArray(data)) return bad('Ungültige Nachricht.');
+  const m = data as Record<string, unknown>;
+
+  switch (m.type) {
+    case 'seat:join':
+      if (!isInt(m.seatIndex) || !isStr(m.name, 64)) return bad('seat:join braucht seatIndex und name.');
+      if (!optStr(m.playerId) || !optStr(m.seatToken) || !optStr(m.password, 256)) return bad('Ungültige seat:join-Felder.');
+      return {
+        ok: true,
+        msg: {
+          type: 'seat:join',
+          seatIndex: m.seatIndex,
+          name: m.name,
+          playerId: m.playerId as string | undefined,
+          seatToken: m.seatToken as string | undefined,
+          password: m.password as string | undefined,
+        },
+      };
+    case 'seat:leave':
+      return { ok: true, msg: { type: 'seat:leave' } };
+    case 'seat:sitOut':
+      if (!isBool(m.sittingOut)) return bad('seat:sitOut braucht sittingOut.');
+      return { ok: true, msg: { type: 'seat:sitOut', sittingOut: m.sittingOut } };
+    case 'game:action':
+      if (!isStr(m.handId) || !isInt(m.actionSeq)) return bad('game:action braucht handId und actionSeq.');
+      if (!ACTIONS.includes(m.action as PlayerActionType)) return bad('Unbekannte Aktion.');
+      if (m.amount !== undefined && !isInt(m.amount)) return bad('amount muss eine ganze Zahl sein.');
+      return {
+        ok: true,
+        msg: {
+          type: 'game:action',
+          handId: m.handId,
+          actionSeq: m.actionSeq,
+          action: m.action as PlayerActionType,
+          amount: m.amount as number | undefined,
+        },
+      };
+    case 'game:showCards':
+      if (!isStr(m.handId)) return bad('game:showCards braucht handId.');
+      if (m.mode !== 'none' && m.mode !== 'one' && m.mode !== 'both') return bad('Ungültiger Show-Modus.');
+      if (m.cardIndex !== undefined && m.cardIndex !== 0 && m.cardIndex !== 1) return bad('cardIndex muss 0 oder 1 sein.');
+      if (m.mode === 'one' && m.cardIndex === undefined) return bad('Show One braucht cardIndex.');
+      return {
+        ok: true,
+        msg: { type: 'game:showCards', handId: m.handId, mode: m.mode, cardIndex: m.cardIndex as 0 | 1 | undefined },
+      };
+    case 'game:requestRebuy':
+      if (!isInt(m.amount)) return bad('Rebuy braucht amount.');
+      return { ok: true, msg: { type: 'game:requestRebuy', amount: m.amount } };
+    case 'emoji:send':
+      if (!isStr(m.emojiId, 32)) return bad('emoji:send braucht emojiId.');
+      return { ok: true, msg: { type: 'emoji:send', emojiId: m.emojiId } };
+    case 'admin:pause':
+      if (!isBool(m.paused)) return bad('admin:pause braucht paused.');
+      return { ok: true, msg: { type: 'admin:pause', paused: m.paused } };
+    case 'admin:approveRebuy':
+      if (!isStr(m.playerId) || !isBool(m.approved)) return bad('admin:approveRebuy braucht playerId und approved.');
+      return { ok: true, msg: { type: 'admin:approveRebuy', playerId: m.playerId, approved: m.approved } };
+    case 'admin:updateBlinds':
+      if (!isInt(m.smallBlind) || !isInt(m.bigBlind)) return bad('Blinds müssen ganze Zahlen sein.');
+      return { ok: true, msg: { type: 'admin:updateBlinds', smallBlind: m.smallBlind, bigBlind: m.bigBlind } };
+    case 'admin:forceSitOut':
+      if (!isStr(m.playerId)) return bad('admin:forceSitOut braucht playerId.');
+      return { ok: true, msg: { type: 'admin:forceSitOut', playerId: m.playerId } };
+    case 'admin:kick':
+      if (!isStr(m.playerId)) return bad('admin:kick braucht playerId.');
+      return { ok: true, msg: { type: 'admin:kick', playerId: m.playerId } };
+    case 'admin:startHand':
+      return { ok: true, msg: { type: 'admin:startHand' } };
+    default:
+      return { ok: false, code: 'UNKNOWN_MESSAGE', message: 'Unbekannter Nachrichtentyp.' };
+  }
+}

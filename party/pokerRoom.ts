@@ -1,15 +1,96 @@
 import type * as Party from 'partykit/server';
+import { createCasualEconomyAdapter } from '../src/engine/economyHooks';
+import type { CompletedHandRecord } from '../src/types/economy';
+import { PokerTable } from './pokerTable';
+import { parseSetupFromJson } from './roomConfig';
+
+/** Completed hands kept in room memory (Build 1: no DB). Phase 2 persists via its own adapter. */
+const MAX_HAND_HISTORY = 50;
+
+const CORS_HEADERS: Record<string, string> = {
+  'Access-Control-Allow-Origin': '*',
+  'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
+  'Access-Control-Allow-Headers': 'Content-Type',
+};
+
+function json(body: unknown, status = 200): Response {
+  return new Response(JSON.stringify(body), {
+    status,
+    headers: { 'Content-Type': 'application/json', ...CORS_HEADERS },
+  });
+}
 
 /**
- * Platzhalter aus Schritt 1 (Fundament).
- * Der server-autoritative Tisch-Room wird in Schritt 2 vom `poker-server-architect`
- * auf Basis von src/engine/pokerEngine.ts und src/types/protocol.ts gebaut.
+ * Server-authoritative No-Limit Hold'em table (PartyKit party "main").
+ *
+ * WebSocket:  wss://<host>/parties/main/<ROOM_CODE>
+ *   Creator's first connect may carry setup query params: sb, bb, stack, timer, seats, pw
+ *   Reconnect query params: pid (playerId), token (seatToken)
+ * HTTP:
+ *   GET  /parties/main/<ROOM_CODE>  -> RoomInfo (configured, hasPassword, blinds, seats taken …)
+ *   POST /parties/main/<ROOM_CODE>  -> configure an empty, unconfigured room (JSON RoomSetupInput)
+ *
+ * All game logic lives in the transport-agnostic `PokerTable` (party/pokerTable.ts).
  */
 export default class PokerRoom implements Party.Server {
-  constructor(readonly room: Party.Room) {}
+  readonly table: PokerTable;
+  readonly handHistory: CompletedHandRecord[] = [];
 
-  onConnect(conn: Party.Connection) {
-    conn.send(JSON.stringify({ type: 'server:placeholder', roomId: this.room.id }));
+  constructor(readonly room: Party.Room) {
+    this.table = new PokerTable({
+      roomCode: room.id,
+      economy: createCasualEconomyAdapter((record) => {
+        this.handHistory.push(record);
+        if (this.handHistory.length > MAX_HAND_HISTORY) this.handHistory.shift();
+      }),
+      transport: {
+        send: (connId, msg) => {
+          this.room.getConnection(connId)?.send(JSON.stringify(msg));
+        },
+      },
+    });
+  }
+
+  async onConnect(conn: Party.Connection, ctx: Party.ConnectionContext): Promise<void> {
+    let params: Record<string, string> = {};
+    try {
+      params = Object.fromEntries(new URL(ctx.request.url).searchParams.entries());
+    } catch {
+      /* malformed URL: treat as plain spectator */
+    }
+    await this.table.connect(conn.id, params);
+  }
+
+  async onMessage(message: string | ArrayBuffer | ArrayBufferView, sender: Party.Connection): Promise<void> {
+    await this.table.handleRaw(sender.id, typeof message === 'string' ? message : null);
+  }
+
+  async onClose(conn: Party.Connection): Promise<void> {
+    await this.table.disconnect(conn.id);
+  }
+
+  async onError(conn: Party.Connection): Promise<void> {
+    await this.table.disconnect(conn.id);
+  }
+
+  async onRequest(req: Party.Request): Promise<Response> {
+    if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: CORS_HEADERS });
+    if (req.method === 'GET') return json(this.table.getRoomInfo());
+    if (req.method === 'POST') {
+      let body: unknown = null;
+      try {
+        body = await req.json();
+      } catch {
+        return json({ error: 'BAD_REQUEST' }, 400);
+      }
+      const setup = parseSetupFromJson(body);
+      if (!setup) return json({ error: 'BAD_REQUEST' }, 400);
+      const ok = await this.table.configure(setup);
+      return ok
+        ? json(this.table.getRoomInfo(), 201)
+        : json({ error: 'ALREADY_CONFIGURED', ...this.table.getRoomInfo() }, 409);
+    }
+    return json({ error: 'METHOD_NOT_ALLOWED' }, 405);
   }
 }
 
