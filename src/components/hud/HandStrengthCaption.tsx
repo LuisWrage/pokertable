@@ -17,23 +17,33 @@ export default function HandStrengthCaption({ hole, board, folded }: Props) {
   const main = parts?.main ?? '';
   const draw = parts?.draw ?? null;
 
-  // Draw hint is shown only when the whole line fits; otherwise it lives in title=. Re-checked on resize.
+  // Draw hint is shown only when the whole line fits; otherwise it lives in title=. The fit is decided by
+  // measuring the FULL string off-DOM (canvas) against the fixed-width parent slot, so toggling the hint never
+  // changes what is observed (no feedback loop) and no clipped text is ever rendered.
   useLayoutEffect(() => {
     const el = ref.current;
-    if (!el || !draw) return;
-    let raf = 0;
+    const host = el?.parentElement;
+    if (!el || !host || !draw) { setShowDraw(true); return; }
+    const ctx = document.createElement('canvas').getContext('2d');
+    const fullText = `${main} · ${draw}`;
     const check = () => {
-      cancelAnimationFrame(raf);
-      setShowDraw(true);
-      raf = requestAnimationFrame(() => {
-        if (el.scrollWidth > el.clientWidth) setShowDraw(false);
-      });
+      if (!ctx) return;
+      const cs = getComputedStyle(el);
+      ctx.font = `${cs.fontStyle} ${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`;
+      const ls = parseFloat(cs.letterSpacing) || 0;
+      const textW = ctx.measureText(fullText).width + ls * fullText.length;
+      const maxW = parseFloat(cs.maxWidth);
+      const avail = Math.min(host.clientWidth, Number.isFinite(maxW) ? maxW : Infinity);
+      setShowDraw(textW + 2 <= avail);
     };
     check();
-    const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(() => { if (el.clientWidth !== lastW.current) { lastW.current = el.clientWidth; check(); } }) : null;
-    const lastW = { current: el.clientWidth };
-    ro?.observe(el);
-    return () => { cancelAnimationFrame(raf); ro?.disconnect(); };
+    let lastW = host.clientWidth;
+    const ro = typeof ResizeObserver !== 'undefined'
+      ? new ResizeObserver(() => { if (host.clientWidth !== lastW) { lastW = host.clientWidth; check(); } })
+      : null;
+    ro?.observe(host);
+    void document.fonts?.ready.then(check);
+    return () => ro?.disconnect();
   }, [main, draw]);
 
   const full = parts ? (draw ? `${main} · ${draw}` : main) : '';
