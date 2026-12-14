@@ -10,7 +10,7 @@ export type RasterKey = 'table' | 'stool' | 'floor' | 'cardBack' | 'emblem';
 const SOURCES: Record<RasterKey, readonly string[]> = {
   table: ['/assets/raster/table-topdown.webp', '/assets/raster/table-topdown.png'],
   stool: ['/assets/raster/stool-topdown.webp', '/assets/raster/stool-topdown.png'],
-  floor: ['/assets/raster/floor-wood.webp', '/assets/raster/floor-wood.jpg'],
+  floor: ['/assets/raster/floor-stone.webp', '/assets/raster/floor-wood.webp'],
   cardBack: ['/assets/raster/card-back.webp', '/assets/raster/card-back.png'],
   emblem: ['/assets/raster/club-emblem.webp', '/assets/raster/club-emblem.png'],
 };

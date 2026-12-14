@@ -9,7 +9,7 @@ interface Props {
 
 /**
  * Emoji sticker. Images are not generated yet: until they exist we render a small
- * labelled brass token (never an OS emoji).
+ * labelled hairline token (never an OS emoji).
  */
 export default function Sticker({ src, fallback, label, className }: Props) {
   const url = useResolvedImage([src, fallback]);

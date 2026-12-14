@@ -2,7 +2,7 @@
    KYOTO INDIGO — QUIET ARCHITECTURE DESIGN TOKENS
    Zero Gold · Zero Brass · Zero Glassmorphism · Zero Rounded Pills
    ============================================================================ */
-@import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Instrument+Sans:wght@400;500;600;700&family=Shippori+Mincho:wght@500;600&display=swap');
+/* Fonts (Shippori Mincho, Instrument Sans, IBM Plex Mono) are loaded once via <link> in index.html. */
 
 :root {
   /* Core Architecture Palette */

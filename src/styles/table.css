@@ -69,7 +69,7 @@
   filter: drop-shadow(0 28px 46px rgba(0, 0, 0, 0.78)) drop-shadow(0 6px 12px rgba(0, 0, 0, 0.55));
 }
 .kyoto-stage .kyoto-table-css {
-  border-radius: 999px;
+  border-radius: 100vmax;
   border: 2.4cqw solid var(--wood-hinoki);
   background: var(--felt-indigo);
 }

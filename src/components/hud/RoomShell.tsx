@@ -1,9 +1,8 @@
-import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AnimatePresence } from 'framer-motion';
 import emojis from '../../config/emojis.json';
 import { soundEngine } from '../../audio/soundEngine';
 import { useRoomConnection } from '../../hooks/useRoomConnection';
-import { useRasterAsset } from '../../hooks/useRasterAsset';
 import type { PublicTableState } from '../../types/protocol';
 import AdminDrawer from '../drawers/AdminDrawer';
 import LedgerDrawer from '../drawers/LedgerDrawer';
@@ -14,7 +13,7 @@ import ActionConsole from './ActionConsole';
 import CornerControls from './CornerControls';
 import CornerPlaque from './CornerPlaque';
 import EmojiTrigger from './EmojiTrigger';
-import EmojiWheel from './EmojiWheel';
+import EmojiTray from './EmojiTray';
 import HandStrengthCaption from './HandStrengthCaption';
 import JoinDialog from './JoinDialog';
 import PasswordGate from './PasswordGate';
@@ -36,10 +35,9 @@ function isTyping(t: EventTarget | null): boolean {
   return t.isContentEditable;
 }
 
-/** Page frame of a table: floor, stage dock, floating corner HUD, console, drawers, dialogs. */
+/** Page frame of a table: table stage, floating corner HUD, console, drawers, dialogs. */
 export default function RoomShell({ roomCode, navigate }: Props) {
   const conn = useRoomConnection(roomCode);
-  const floor = useRasterAsset('floor');
   const { state, mySeatIndex, send, emojiEvents } = conn;
   const me = state && mySeatIndex !== null ? state.seats[mySeatIndex] ?? null : null;
 
@@ -192,35 +190,28 @@ export default function RoomShell({ roomCode, navigate }: Props) {
     </AnimatePresence>
   );
 
-  const heroCaption =
+  const heroHand =
     state && me && me.holeCards && me.holeCards.length >= 2 ? (
       <HandStrengthCaption hole={me.holeCards} board={state.board} folded={me.status === 'folded'} />
-    ) : undefined;
-
-  const floorStyle: CSSProperties | undefined = floor
-    ? { backgroundImage: `linear-gradient(var(--salon-floor-tint), var(--salon-floor-tint)), url(${floor})` }
-    : undefined;
+    ) : null;
 
   return (
-    <div className="hud-room" style={floorStyle} onPointerDown={() => soundEngine.unlock()}>
-      <div className="hud-stage-dock">
-        {state && (
-          <TableStage
-            state={state}
-            mySeatIndex={mySeatIndex}
-            emojiEvents={emojiEvents}
-            emojiMuted={!emojiOn}
-            showBB={showBB}
-            onToggleBB={() => setShowBB((v) => !v)}
-            onEmptySeat={(i) => setJoinSeat(i)}
-            onOwnSeat={() => setWheelOpen(true)}
-            overlay={overlay}
-            heroCaption={heroCaption}
-            heroOverlay={heroOverlay}
-            onInvite={invite}
-          />
-        )}
-      </div>
+    <div className="hud-room" onPointerDown={() => soundEngine.unlock()}>
+      {state && (
+        <TableStage
+          state={state}
+          mySeatIndex={mySeatIndex}
+          emojiEvents={emojiEvents}
+          emojiMuted={!emojiOn}
+          showBB={showBB}
+          onToggleBB={() => setShowBB((v) => !v)}
+          onEmptySeat={(i) => setJoinSeat(i)}
+          onOwnSeat={() => setWheelOpen(true)}
+          overlay={overlay}
+          heroOverlay={heroOverlay}
+          onInvite={invite}
+        />
+      )}
 
       {!state && (
         <div className="hud-center-note">
@@ -236,7 +227,11 @@ export default function RoomShell({ roomCode, navigate }: Props) {
 
       <CornerPlaque
         roomCode={roomCode}
-        blindsLabel={state ? `${fmtChips(state.config.smallBlind)}/${fmtChips(state.config.bigBlind)}` : '—'}
+        blindsLabel={state ? `${fmtChips(state.config.smallBlind)} / ${fmtChips(state.config.bigBlind)}` : '—'}
+        showBB={showBB}
+        copied={inviteCopied}
+        onCopy={invite}
+        onToggleBB={() => setShowBB((v) => !v)}
         onHome={() => navigate('/')}
       />
       <CornerControls
@@ -249,19 +244,23 @@ export default function RoomShell({ roomCode, navigate }: Props) {
         onAdmin={() => setAdminOpen(true)}
       />
 
-      {inviteCopied && (
-        <div className="hud-invite-note" role="status">
-          Einladungslink kopiert
+      <ToastStack
+        status={conn.status}
+        errors={conn.errors}
+        dismissError={conn.dismissError}
+        notice={inviteCopied ? 'Einladungslink kopiert' : null}
+      />
+
+      {state && me && (
+        <div className="kyoto-hud-bl">
+          <EmojiTrigger open={wheelOpen} disabled={emojiCooling} onClick={() => setWheelOpen((o) => !o)} />
+          {heroHand}
         </div>
       )}
-
-      <ToastStack status={conn.status} errors={conn.errors} dismissError={conn.dismissError} />
+      <EmojiTray open={wheelOpen && !!me} onPick={sendEmoji} onClose={() => setWheelOpen(false)} disabled={emojiCooling} />
 
       {state && me && <ActionConsole state={state} me={me} showBB={showBB} send={send} />}
-      {state && me && <EmojiTrigger open={wheelOpen} disabled={emojiCooling} onClick={() => setWheelOpen((o) => !o)} />}
       {state && !me && <p className="hud-spectator">Du schaust zu — tippe auf einen freien Platz, um dich zu setzen.</p>}
-
-      <EmojiWheel open={wheelOpen} onPick={sendEmoji} onClose={() => setWheelOpen(false)} disabled={emojiCooling} />
 
       {state && (
         <>
@@ -285,7 +284,7 @@ export default function RoomShell({ roomCode, navigate }: Props) {
 
       <div className="portrait-guard">
         <h2 style={{ fontFamily: 'var(--font-display)', margin: 0 }}>Bitte Gerät quer drehen</h2>
-        <p style={{ margin: 0, color: 'var(--ivory-muted)' }}>Der Salon-Tisch braucht das Querformat.</p>
+        <p style={{ margin: 0 }}>Der Tisch braucht das Querformat.</p>
       </div>
     </div>
   );

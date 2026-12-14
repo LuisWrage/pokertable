@@ -1,24 +1,40 @@
-/* Poker Club — global base styles. All colours come from design-tokens.css.
-   Table rules live in table.css (.pt-*), HUD/lobby/drawer rules in hud.css (.hud-*).
-   The v1 component rules (room header, action bar, pills, drawers, modals, lobby,
-   stage/seat/card/chip rules, sticker duplicates) were removed in the step-3 prune. */
+/* Kyoto Indigo — global base reset only. Tokens: design-tokens.css · Table: table.css · HUD/lobby/drawers: hud.css */
 *, *::before, *::after { box-sizing: border-box; }
 html, body, #root { margin: 0; min-height: 100%; }
 body {
-  background: var(--bg-salon-deep);
-  color: var(--ivory-linen);
+  background: var(--bg-stone);
+  color: var(--washi-ivory);
   font-family: var(--font-ui);
   -webkit-font-smoothing: antialiased;
 }
 button { font: inherit; }
 
-/* ---------- Emblem (common/Emblem.tsx; sized inline) ---------- */
-.emblem-img { object-fit: contain; filter: drop-shadow(0 6px 12px rgba(0,0,0,0.5)); }
+/* Emblem (common/Emblem.tsx; sized inline) */
+.emblem-img { object-fit: contain; border-radius: 50%; }
 .emblem-css {
   display: grid; place-items: center; border-radius: 50%;
-  font-family: var(--font-display); font-weight: 700; color: var(--brass-highlight);
-  background: radial-gradient(circle at 50% 35%, var(--felt-emerald) 0%, var(--felt-emerald-deep) 100%);
-  border: 3px solid var(--brass-satin);
-  box-shadow: inset 0 0 0 4px var(--felt-emerald-deep), inset 0 0 0 5px rgba(240,214,147,0.45), 0 6px 14px rgba(0,0,0,0.5);
+  font-family: var(--font-display); font-weight: 600; color: var(--wood-hinoki);
+  background: var(--felt-indigo);
+  border: 1px solid var(--hairline-strong);
   letter-spacing: 0.04em;
+}
+
+/* Portrait guard: phones in portrait are asked to rotate. */
+.portrait-guard {
+  display: none;
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  padding: 28px;
+  text-align: center;
+  background: var(--bg-stone);
+  color: var(--washi-ivory);
+}
+.portrait-guard p { color: var(--ink-secondary); }
+@media (max-width: 900px) and (orientation: portrait) {
+  .portrait-guard { display: flex; }
 }

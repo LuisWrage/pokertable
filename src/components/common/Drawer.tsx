@@ -23,7 +23,7 @@ export default function Drawer({ open, title, onClose, children }: Props) {
       {open && (
         <>
           <motion.div
-            className="hud-drawer-backdrop"
+            className="hud-drawer-scrim"
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}

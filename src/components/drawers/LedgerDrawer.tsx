@@ -82,7 +82,7 @@ export default function LedgerDrawer({ open, onClose, state, me, send, onLeave }
           <h3>Mein Platz</h3>
           <div className="hud-btn-row">
             <button
-              className="hud-btn hud-btn--brass"
+              className="hud-btn hud-btn--plain"
               disabled={pendingMine}
               onClick={() => send({ type: 'game:requestRebuy', amount: state.config.startingStack })}
             >

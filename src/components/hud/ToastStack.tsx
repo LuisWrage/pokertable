@@ -6,6 +6,8 @@ interface Props {
   status: ConnectionStatus;
   errors: ServerError[];
   dismissError: (key: string) => void;
+  /** Neutral confirmation (e.g. invite link copied), shown first in the stack. */
+  notice?: string | null;
 }
 
 const TOAST_MS = 5000;
@@ -32,11 +34,16 @@ function Toast({ err, onDismiss }: { err: ServerError; onDismiss: (key: string) 
   );
 }
 
-/** Top-centre stack: connection plate plus up to 3 error toasts (auto-dismiss after 5 s). */
-export default function ToastStack({ status, errors, dismissError }: Props) {
+/** Top-centre stack: notice, connection plate plus up to 3 error toasts (auto-dismiss after 5 s). */
+export default function ToastStack({ status, errors, dismissError, notice }: Props) {
   const shown = errors.slice(-MAX_TOASTS);
   return (
     <div className="hud-top-center" aria-live="polite">
+      {notice && (
+        <div className="kyoto-toast" role="status">
+          {notice}
+        </div>
+      )}
       {status !== 'open' && (
         <div className="hud-conn" role="status">
           {status === 'reconnecting' ? 'Verbindung getrennt — verbinde neu …' : 'Verbinde mit dem Tisch …'}
