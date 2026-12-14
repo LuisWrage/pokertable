@@ -790,3 +790,155 @@
   .kyoto-stage .kyoto-pcard.is-normal[data-hand-hl] { transition-duration: 1ms; }
   .kyoto-stage .kyoto-pcard[data-hand-hl='on'] { transform: none; }
 }
+
+/* ==========================================================================
+   Hero chip betting (HeroChipBetting): grab-able stack columns, staged pile,
+   magnetic drop zone on the betting line, floating chips. Transform/opacity only.
+   ========================================================================== */
+.kyoto-stage .kyoto-z-staged { z-index: 19; }
+.kyoto-stage .kyoto-z-plaque { z-index: 23; }
+
+/* Hero stack as one column per chip value. Hit targets keep >= 24-30px even when chips are ~11px. */
+.kyoto-stage .kyoto-chip-cluster.is-hero {
+  --pitch: max(calc(30 * var(--s)), 24px);
+  --shift: 0px;
+  --hit-h: max(36px, calc(var(--chip) + 30 * var(--s)));
+}
+.kyoto-stage .kyoto-chip-cluster.is-hero.is-compact { --shift: -8px; }
+.kyoto-stage .kyoto-hero-col {
+  position: absolute;
+  left: calc((var(--ci) - (var(--cn) - 1) / 2) * var(--pitch) + var(--shift));
+  top: 0;
+  width: var(--pitch);
+  height: var(--hit-h);
+  translate: -50% calc(-100% + var(--chip) / 2 + 6px);
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-xs);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  pointer-events: none;
+  -webkit-tap-highlight-color: transparent;
+}
+.kyoto-stage .kyoto-hero-col > .kyoto-chip-col { left: 50%; top: calc(100% - var(--chip) / 2 - 6px); }
+.kyoto-stage .kyoto-chip-cluster.is-live .kyoto-hero-col { pointer-events: auto; cursor: grab; touch-action: none; }
+.kyoto-stage .kyoto-chip-cluster.is-live .kyoto-hero-col:active { cursor: grabbing; }
+.kyoto-stage .kyoto-hero-col .kyoto-chip-disc:last-child { transition: transform 140ms var(--ease-glide); }
+.kyoto-stage .kyoto-hero-col-val {
+  position: absolute;
+  left: 50%;
+  top: calc(100% - 3px);
+  translate: -50% 0;
+  padding: 0 3px;
+  background: rgba(18, 22, 30, 0.9);
+  border-radius: var(--radius-xs);
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  font-size: 10px;
+  font-weight: 500;
+  line-height: 13px;
+  color: var(--wood-hinoki);
+  white-space: nowrap;
+  opacity: 0;
+  transition: opacity 140ms ease;
+  pointer-events: none;
+}
+@media (hover: hover) {
+  .kyoto-stage .kyoto-chip-cluster.is-live .kyoto-hero-col:hover .kyoto-chip-disc:last-child { transform: translateY(-3px); }
+  .kyoto-stage .kyoto-chip-cluster.is-live .kyoto-hero-col:hover .kyoto-hero-col-val { opacity: 1; }
+}
+.kyoto-stage .kyoto-chip-cluster.is-live .kyoto-hero-col:focus-visible { outline: 1px solid var(--washi-ivory); outline-offset: 1px; }
+.kyoto-stage .kyoto-chip-cluster.is-live .kyoto-hero-col:focus-visible .kyoto-chip-disc:last-child { transform: translateY(-3px); }
+.kyoto-stage .kyoto-chip-cluster.is-live .kyoto-hero-col:focus-visible .kyoto-hero-col-val { opacity: 1; }
+
+/* Staged ("thrown") pile, draggable as one bundle. */
+.kyoto-stage .kyoto-staged-pile {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: max(30px, calc(66 * var(--s)));
+  height: max(30px, calc(46 * var(--s)));
+  translate: -50% -60%;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-xs);
+  background: transparent;
+  pointer-events: auto;
+  cursor: grab;
+  touch-action: none;
+  -webkit-tap-highlight-color: transparent;
+  transition: opacity 120ms ease;
+}
+.kyoto-stage .kyoto-staged-pile > .kyoto-chip-cluster { left: 50%; top: 60%; }
+.kyoto-stage .kyoto-staged-pile.is-lifted { opacity: 0; }
+.kyoto-stage .kyoto-staged-pile:focus-visible { outline: 1px solid var(--washi-ivory); outline-offset: 2px; }
+/* "− Betrag +" bar directly above the staged pile. */
+.kyoto-stage .kyoto-slot-stage-bar {
+  position: absolute;
+  left: 0;
+  bottom: calc(28 * var(--s) + 2px);
+  translate: -50% 0;
+  pointer-events: none;
+}
+.kyoto-stage .kyoto-slot-stage-bar > * { pointer-events: auto; }
+
+/* Magnetic drop zone: the hinoki betting line lifts calmly (hinoki for call / bet, vermilion for raise / all-in). */
+.kyoto-stage .kyoto-bet-zone { position: absolute; z-index: 3; pointer-events: none; }
+.kyoto-stage .kyoto-bet-zone svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.kyoto-stage .kyoto-bet-zone rect {
+  fill: none;
+  stroke-width: max(1.5px, calc(2.6 * var(--s)));
+  opacity: 0;
+  transition: opacity 180ms var(--ease-glide);
+}
+.kyoto-stage .kyoto-bet-zone-calm { stroke: rgba(210, 194, 172, 0.58); }
+.kyoto-stage .kyoto-bet-zone-raise { stroke: rgba(184, 59, 42, 0.68); }
+.kyoto-stage .kyoto-bet-zone.is-over.is-calm .kyoto-bet-zone-calm,
+.kyoto-stage .kyoto-bet-zone.is-over.is-raise .kyoto-bet-zone-raise { opacity: 1; }
+.kyoto-stage .kyoto-drop-plaque {
+  position: absolute;
+  left: 0;
+  top: 0;
+  translate: -50% -50%;
+  padding: calc(4 * var(--s)) calc(12 * var(--s));
+  background: rgba(18, 22, 30, 0.94);
+  border: 1px solid var(--hairline-strong);
+  border-radius: var(--radius-xs);
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  font-size: clamp(10px, calc(13 * var(--s)), 15px);
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  line-height: 1.3;
+  color: var(--washi-ivory);
+  white-space: nowrap;
+  opacity: 0;
+  transition: opacity 160ms var(--ease-glide);
+  pointer-events: none;
+}
+.kyoto-stage .kyoto-drop-plaque:empty { display: none; }
+.kyoto-stage .kyoto-drop-plaque.is-on { opacity: 1; }
+.kyoto-stage .kyoto-drop-plaque.is-raise { border-left: 2px solid var(--accent-vermilion); }
+
+/* Floating chips under the pointer (2.5D lift: slightly larger, shadow drops away). */
+.kyoto-stage .kyoto-drag-ghost { position: absolute; left: 0; top: 0; width: 0; height: 0; z-index: 30; pointer-events: none; }
+.kyoto-stage .kyoto-drag-lift { position: absolute; left: 0; top: 0; width: 0; height: 0; transition: transform 160ms var(--ease-glide); }
+.kyoto-stage .kyoto-drag-lift.is-lifted { transform: translateY(calc(-3 * var(--s))) scale(1.06); }
+.kyoto-stage .kyoto-drag-lift.is-lifted.is-landing { transform: none; }
+.kyoto-stage .kyoto-drag-lift .kyoto-chip-ground { transition: transform 160ms var(--ease-glide), opacity 160ms ease; }
+.kyoto-stage .kyoto-drag-lift.is-lifted:not(.is-landing) .kyoto-chip-ground { transform: translateY(calc(5 * var(--s))) scale(1.18); opacity: 0.7; }
+body.is-chip-dragging,
+body.is-chip-dragging * { cursor: grabbing !important; }
+
+@media (prefers-reduced-motion: reduce) {
+  /* No lift, no glide: chips are placed instantly; the drop-zone light only switches. */
+  .kyoto-stage .kyoto-hero-col .kyoto-chip-disc:last-child { transition: none; transform: none !important; }
+  .kyoto-stage .kyoto-drag-lift,
+  .kyoto-stage .kyoto-drag-lift .kyoto-chip-ground,
+  .kyoto-stage .kyoto-bet-zone rect,
+  .kyoto-stage .kyoto-drop-plaque,
+  .kyoto-stage .kyoto-staged-pile { transition: none; }
+}

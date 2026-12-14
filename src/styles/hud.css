@@ -376,37 +376,6 @@
 .kyoto-action-dock.is-armed { border-color: var(--hairline-strong); }
 .kyoto-presets { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 6px; }
 .kyoto-slider-row { display: flex; align-items: center; gap: 10px; }
-.kyoto-slider {
-  -webkit-appearance: none;
-  appearance: none;
-  flex: 1;
-  min-width: 0;
-  height: 16px;
-  margin: 0;
-  padding: 0;
-  background: transparent;
-  outline: none;
-  cursor: pointer;
-}
-.kyoto-slider::-webkit-slider-runnable-track {
-  height: 2px;
-  background: linear-gradient(90deg, var(--wood-hinoki-soft) 0, var(--wood-hinoki-soft) var(--fill, 0%), var(--hairline-strong) var(--fill, 0%), var(--hairline-strong) 100%);
-}
-.kyoto-slider::-webkit-slider-thumb {
-  -webkit-appearance: none;
-  appearance: none;
-  width: 14px;
-  height: 14px;
-  margin-top: -6px;
-  background: var(--wood-hinoki);
-  border: 1px solid var(--bg-stone);
-  border-radius: 2px;
-  cursor: pointer;
-}
-.kyoto-slider::-moz-range-track { height: 2px; background: var(--hairline-strong); }
-.kyoto-slider::-moz-range-progress { height: 2px; background: var(--wood-hinoki-soft); }
-.kyoto-slider::-moz-range-thumb { width: 12px; height: 12px; background: var(--wood-hinoki); border: 1px solid var(--bg-stone); border-radius: 2px; }
-.kyoto-slider:focus-visible::-webkit-slider-thumb { outline: 1px solid var(--washi-ivory); outline-offset: 2px; }
 .kyoto-slider-val {
   width: 62px;
   height: 22px;
@@ -671,4 +640,141 @@
   display: grid; place-items: center; width: 100%; height: 100%; padding: 4px; text-align: center;
   font-size: 0.62rem; line-height: 1.05; font-weight: 600; color: var(--wood-hinoki);
   background: var(--surface-elevated); border: 1px solid var(--hairline-strong); border-radius: var(--radius-xs); word-break: break-word;
+}
+
+/* ---------- Kyoto precision slider (replaces the native range input) ---------- */
+.kyoto-pslider {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  height: 28px;
+  display: flex;
+  align-items: center;
+  cursor: pointer;
+  touch-action: none;
+  outline: none;
+  -webkit-tap-highlight-color: transparent;
+}
+.kyoto-pslider.is-dragging { cursor: grabbing; }
+.kyoto-pslider-track { position: relative; flex: 1; height: 2px; margin: 0 7px; background: var(--hairline-strong); }
+.kyoto-pslider-fill { position: absolute; inset: 0; background: var(--wood-hinoki-soft); transform-origin: 0 50%; transform: scaleX(var(--frac, 0)); }
+.kyoto-pslider-rail { position: absolute; inset: 0; transform: translateX(calc(var(--frac, 0) * 100%)); pointer-events: none; }
+.kyoto-pslider-thumb {
+  position: absolute;
+  left: 0;
+  top: 50%;
+  width: 14px;
+  height: 14px;
+  translate: -50% -50%;
+  background: var(--wood-hinoki);
+  border: 1px solid var(--bg-stone);
+  border-radius: var(--radius-xs);
+}
+.kyoto-pslider:focus-visible .kyoto-pslider-thumb { outline: 1px solid var(--washi-ivory); outline-offset: 2px; }
+/* Fine mode: washi thumb with a 1px vermilion centre notch and a tiny FEIN label. */
+.kyoto-pslider.is-fine .kyoto-pslider-thumb { background: #EDE6D8; }
+.kyoto-pslider.is-fine .kyoto-pslider-thumb::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: 1px;
+  bottom: 1px;
+  width: 1px;
+  translate: -50% 0;
+  background: #B83B2A;
+}
+.kyoto-pslider-fine {
+  position: absolute;
+  left: 50%;
+  bottom: calc(100% + 3px);
+  translate: -50% 0;
+  font-family: var(--font-mono);
+  font-size: 9px;
+  font-weight: 500;
+  letter-spacing: 0.12em;
+  line-height: 1;
+  color: var(--washi-ivory);
+  pointer-events: none;
+}
+
+/* ---------- "− Betrag +" staging bar (above the staged pile; inside the dock on compact landscape) ---------- */
+.kyoto-stage-bar {
+  position: relative;
+  display: inline-flex;
+  align-items: stretch;
+  height: 28px;
+  background: rgba(18, 22, 30, 0.94);
+  border: 1px solid var(--hairline-strong);
+  border-radius: 2px;
+  box-shadow: 0 6px 14px rgba(0, 0, 0, 0.5);
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  color: var(--washi-ivory);
+  white-space: nowrap;
+}
+.kyoto-stage-bar-btn {
+  width: 26px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--wood-hinoki);
+  font-family: var(--font-mono);
+  font-size: 14px;
+  line-height: 1;
+  cursor: pointer;
+  touch-action: manipulation;
+  transition: color 120ms ease, background 120ms ease;
+}
+.kyoto-stage-bar-val,
+.kyoto-stage-bar-val + .kyoto-stage-bar-btn,
+.kyoto-stage-bar-btn + .kyoto-stage-bar-btn { border-left: 1px solid var(--hairline); }
+.kyoto-stage-bar-btn:hover:not(:disabled) { color: var(--washi-ivory); background: rgba(237, 230, 216, 0.06); }
+.kyoto-stage-bar-btn:disabled { color: var(--ink-muted); cursor: default; }
+.kyoto-stage-bar-btn:focus-visible { outline: 1px solid var(--washi-ivory); outline-offset: -2px; }
+.kyoto-stage-bar-clear { color: var(--ink-secondary); font-size: 13px; }
+.kyoto-stage-bar-val {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-width: 66px;
+  padding: 0 8px;
+  font-size: 13px;
+  font-weight: 600;
+}
+.kyoto-stage-bar-step { font-size: 9px; font-weight: 500; letter-spacing: 0.04em; color: var(--ink-muted); transition: color 120ms ease; }
+.kyoto-stage-bar:hover .kyoto-stage-bar-step { color: var(--wood-hinoki); }
+/* Below-minimum attempt: one calm hinoki pulse (opacity only). */
+.kyoto-stage-bar-pulse {
+  position: absolute;
+  inset: -1px;
+  border: 1px solid #D2C2AC;
+  border-radius: 2px;
+  background: rgba(210, 194, 172, 0.14);
+  opacity: 0;
+  pointer-events: none;
+  animation: kyoto-stage-pulse 560ms ease-out 1;
+}
+@keyframes kyoto-stage-pulse {
+  0% { opacity: 0; }
+  22% { opacity: 1; }
+  100% { opacity: 0; }
+}
+.kyoto-stage-bar--dock { display: none; }
+.kyoto-slider-slot { display: contents; }
+.kyoto-btn-raise.is-short .kyoto-btn-sub { opacity: 0.72; }
+@media (max-height: 520px) {
+  /* Phone landscape: the felt has no free band above the staged pile (pot plate, opponents' bets,
+     action dock), so the stepper sits in the dock's slider row instead of the amount field. */
+  .kyoto-stage-bar--table { display: none; }
+  .kyoto-stage-bar--dock { display: inline-flex; position: absolute; right: 0; top: 50%; translate: 0 -50%; height: 26px; }
+  .kyoto-stage-bar--dock .kyoto-stage-bar-btn { width: 22px; }
+  .kyoto-stage-bar--dock .kyoto-stage-bar-val { min-width: 48px; padding: 0 4px; font-size: 12px; }
+  .kyoto-stage-bar--dock .kyoto-stage-bar-step { display: none; }
+  .kyoto-slider-slot { position: relative; display: flex; flex: none; width: 118px; height: 28px; justify-content: flex-end; align-items: center; }
+  .kyoto-slider-row.is-staging .kyoto-slider-val { display: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .kyoto-stage-bar-btn, .kyoto-stage-bar-step { transition: none; }
 }

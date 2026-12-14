@@ -6,8 +6,10 @@ interface Props {
   status: ConnectionStatus;
   errors: ServerError[];
   dismissError: (key: string) => void;
-  /** Neutral confirmation (e.g. invite link copied), shown first in the stack. */
+  /** Neutral confirmation (e.g. invite link copied, staged chips below the minimum), shown first in the stack. */
   notice?: string | null;
+  /** Changes when the same notice text is raised again, so it is re-announced. */
+  noticeKey?: string | number;
 }
 
 const TOAST_MS = 5000;
@@ -35,12 +37,12 @@ function Toast({ err, onDismiss }: { err: ServerError; onDismiss: (key: string) 
 }
 
 /** Top-centre stack: notice, connection plate plus up to 3 error toasts (auto-dismiss after 5 s). */
-export default function ToastStack({ status, errors, dismissError, notice }: Props) {
+export default function ToastStack({ status, errors, dismissError, notice, noticeKey }: Props) {
   const shown = errors.slice(-MAX_TOASTS);
   return (
     <div className="hud-top-center" aria-live="polite">
       {notice && (
-        <div className="kyoto-toast" role="status">
+        <div className="kyoto-toast" role="status" key={noticeKey} data-qa="notice-toast">
           {notice}
         </div>
       )}

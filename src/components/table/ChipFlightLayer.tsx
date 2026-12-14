@@ -1,8 +1,9 @@
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type MutableRefObject } from 'react';
 import { animate, motion, useMotionValue, useReducedMotion, useTransform } from 'framer-motion';
 import type { PublicTableState } from '../../types/protocol';
 import { buildPlayerStackChips, type ChipColumn } from '../../utils/chipBreakdown';
 import { MOTION, slideSeconds, type SeatActionEvent } from '../../hooks/useSeatActionEvents';
+import type { OwnGlide } from '../../hooks/useBetDraft';
 import ChipStack, { type ChipVariant } from './ChipStack';
 import { STAGE_H_CQW, type CenterLayout, type Pt, type SlotLayout } from './layout';
 
@@ -65,12 +66,15 @@ const useIsoLayoutEffect = typeof window === 'undefined' ? useEffect : useLayout
  * - all-in: every stack column slides in, staggered 35ms per column
  * - street change: every bet pile glides into the centre pot (340ms), then the pot plate lights up
  * - hand end: the pot glides to the winner's stack (420ms), then "+N" rises above it
+ * - the hero's own drag / staged commit (`ownGlide`): those chips already glide from the drop point, so the
+ *   echoed stack -> bet flight is skipped and the bet pile only waits until that glide has landed
  */
 export function useChipFlights(
   state: PublicTableState,
   events: SeatActionEvent[],
   slotOf: (seatIndex: number) => SlotLayout | undefined,
   center: CenterLayout,
+  ownGlide?: MutableRefObject<OwnGlide | null>,
 ): Result {
   const reduce = useReducedMotion() ?? false;
   const betSum = state.seats.reduce((sum, s) => sum + (s ? s.currentBet : 0), 0);
@@ -113,8 +117,25 @@ export function useChipFlights(
       const slide = slideSeconds(ev);
 
       if (slide > 0 && ev.amount > 0) {
-        if (reduce) continue; // reduced motion: piles simply update in place
         const liveBet = seat && seat.playerId === ev.playerId ? seat.currentBet : 0;
+        const own = ownGlide?.current;
+        if (own && own.seatIndex === ev.seatIndex && performance.now() - own.at < own.ms + 1500) {
+          ownGlide.current = null;
+          const remain = own.at + own.ms - performance.now();
+          if (remain > 0 && liveBet > 0) {
+            holds[ev.seatIndex] = Math.max(0, liveBet - ev.amount);
+            const seatIndex = ev.seatIndex;
+            later(remain, () =>
+              setBetHold((h) => {
+                const rest = { ...h };
+                delete rest[seatIndex];
+                return rest;
+              }),
+            );
+          }
+          continue;
+        }
+        if (reduce) continue; // reduced motion: piles simply update in place
         if (liveBet > 0) {
           holds[ev.seatIndex] = Math.max(0, liveBet - ev.amount);
           const seatIndex = ev.seatIndex;

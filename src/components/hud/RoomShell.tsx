@@ -3,11 +3,12 @@ import { AnimatePresence } from 'framer-motion';
 import emojis from '../../config/emojis.json';
 import { soundEngine } from '../../audio/soundEngine';
 import { useRoomConnection } from '../../hooks/useRoomConnection';
+import { BetDraftProvider, useBetDraftController } from '../../hooks/useBetDraft';
 import type { PublicTableState } from '../../types/protocol';
 import AdminDrawer from '../drawers/AdminDrawer';
 import LedgerDrawer from '../drawers/LedgerDrawer';
 import { roomUrl } from '../../hooks/useRoute';
-import { copyText, fmtChips } from '../common/format';
+import { copyText, fmtAmount, fmtChips } from '../common/format';
 import TableStage from '../table/TableStage';
 import ActionConsole from './ActionConsole';
 import CornerControls from './CornerControls';
@@ -18,6 +19,7 @@ import HandReadout from './HandReadout';
 import JoinDialog from './JoinDialog';
 import PasswordGate from './PasswordGate';
 import ShowCardsBar from './ShowCardsBar';
+import StagingBar from './StagingBar';
 import ToastStack from './ToastStack';
 
 interface Props {
@@ -51,6 +53,11 @@ export default function RoomShell({ roomCode, navigate }: Props) {
   const [emojiCooling, setEmojiCooling] = useState(false);
   const [showPanelHand, setShowPanelHand] = useState<string | null>(null);
   const [inviteCopied, setInviteCopied] = useState(false);
+
+  // ---- shared bet draft (staged chips, stepper, slider, presets, BET / RAISE) ----
+  const bigBlind = state?.config.bigBlind ?? 0;
+  const fmtBet = useCallback((n: number) => fmtAmount(n, bigBlind, showBB), [bigBlind, showBB]);
+  const betDraft = useBetDraftController({ state, me, send, fmt: fmtBet });
 
   // ---- emoji sending ----
   const coolRef = useRef(0);
@@ -182,6 +189,7 @@ export default function RoomShell({ roomCode, navigate }: Props) {
     ) : null;
 
   return (
+    <BetDraftProvider value={betDraft}>
     <div className="hud-room" onPointerDown={() => soundEngine.unlock()}>
       {state && (
         <TableStage
@@ -196,6 +204,7 @@ export default function RoomShell({ roomCode, navigate }: Props) {
           overlay={overlay}
           heroOverlay={heroOverlay}
           heroCaption={heroHand}
+          heroStagingBar={<StagingBar variant="table" />}
           onInvite={invite}
         />
       )}
@@ -235,7 +244,8 @@ export default function RoomShell({ roomCode, navigate }: Props) {
         status={conn.status}
         errors={conn.errors}
         dismissError={conn.dismissError}
-        notice={inviteCopied ? 'Einladungslink kopiert' : null}
+        notice={inviteCopied ? 'Einladungslink kopiert' : betDraft.notice?.text ?? null}
+        noticeKey={inviteCopied ? 'invite' : betDraft.notice?.key}
       />
 
       {state && me && (
@@ -245,7 +255,7 @@ export default function RoomShell({ roomCode, navigate }: Props) {
       )}
       <EmojiTray open={wheelOpen && !!me} onPick={sendEmoji} onClose={() => setWheelOpen(false)} disabled={emojiCooling} />
 
-      {state && me && <ActionConsole state={state} me={me} showBB={showBB} send={send} />}
+      {state && me && <ActionConsole state={state} me={me} showBB={showBB} />}
       {state && !me && <p className="hud-spectator">Du schaust zu — tippe auf einen freien Platz, um dich zu setzen.</p>}
 
       {state && (
@@ -273,5 +283,6 @@ export default function RoomShell({ roomCode, navigate }: Props) {
         <p style={{ margin: 0 }}>Der Tisch braucht das Querformat.</p>
       </div>
     </div>
+    </BetDraftProvider>
   );
 }
