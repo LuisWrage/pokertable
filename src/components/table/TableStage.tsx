@@ -20,6 +20,7 @@ import { useBetDraft } from '../../hooks/useBetDraft';
 import HoleCards, { HOLE_GEOMETRY, type FoldDrag } from './HoleCards';
 import TableShowCards from './TableShowCards';
 import MuckPeek from './MuckPeek';
+import { nextMuckedHand, shouldShowMuck, type MuckedHand } from '../../utils/dragFold';
 import WinPlus from './WinPlus';
 import { COMMUNITY, FOLD_HINT, OVERLAY_ANCHOR, TABLE_FRAME, WIN_PLUS, centerFor, layoutFor, offsetCqw, slotFor } from './layout';
 import PotCluster from './PotCluster';
@@ -92,21 +93,21 @@ export default function TableStage({
   const heroSeat = mySeatIndex !== null ? state.seats[mySeatIndex] ?? null : null;
   const heroSlot = slots[0];
 
-  // ---- hero's own folded hand: client-only muck pile (never sent to anyone), cleared with the next hand ----
-  const [muckedHeroHand, setMuckedHeroHand] = useState<{ handId: string; cards: CardCode[] } | null>(null);
-  const heroCardsRef = useRef<{ handId: string; cards: CardCode[] } | null>(null);
-  const heroCards = heroSeat?.holeCards?.filter(Boolean) ?? [];
-  if (heroSeat && heroSeat.status !== 'folded' && heroCards.length >= 2) heroCardsRef.current = { handId: state.handId, cards: heroCards };
-  const heroFolded = !!heroSeat && heroSeat.status === 'folded';
+  // ---- hero's own folded hand: client-only muck pile (never sent to anyone), dropped with the next hand ----
+  const [muckedHeroHand, setMuckedHeroHand] = useState<MuckedHand | null>(null);
+  const heroCardsRef = useRef<MuckedHand | null>(null);
+  const heroCards = (heroSeat?.holeCards?.filter(Boolean) ?? []) as CardCode[];
+  const heroStatus = heroSeat?.status ?? null;
+  if (heroSeat && heroStatus !== 'folded' && heroCards.length >= 2) heroCardsRef.current = { handId: state.handId, cards: heroCards };
+  const heroFolded = heroStatus === 'folded';
+  const heroCardsKey = heroCards.join('-');
   useEffect(() => {
-    const known = heroCardsRef.current;
-    if (heroFolded && known && known.handId === state.handId) {
-      setMuckedHeroHand((cur) => (cur?.handId === state.handId ? cur : { handId: state.handId, cards: known.cards }));
-    }
-  }, [heroFolded, state.handId]);
-  useEffect(() => {
-    setMuckedHeroHand((cur) => (cur && cur.handId !== state.handId ? null : cur));
-  }, [state.handId]);
+    setMuckedHeroHand((cur) =>
+      nextMuckedHand(cur, { handId: state.handId, status: heroStatus, cards: heroFolded ? [] : heroCards, known: heroCardsRef.current }),
+    );
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [state.handId, heroStatus, heroCardsKey]);
+  const showMuck = shouldShowMuck(muckedHeroHand, state.handId, heroStatus);
 
   // ---- drag the hole cards into the centre to fold ----
   const [foldHover, setFoldHover] = useState(false);
@@ -327,9 +328,7 @@ export default function TableStage({
       )}
 
       {/* Hero's own folded cards: small, face down, private hover peek */}
-      {muckedHeroHand && muckedHeroHand.handId === state.handId && heroFolded && (
-        <MuckPeek key={`muck-${muckedHeroHand.handId}`} cards={muckedHeroHand.cards} />
-      )}
+      {showMuck && muckedHeroHand && <MuckPeek key={`muck-${muckedHeroHand.handId}`} cards={muckedHeroHand.cards} />}
 
       {/* Drag-to-fold: calm FOLD hint in the centre while the cards hover the inner betting line */}
       <div className="pt-at kyoto-z-fold-hint" style={at(FOLD_HINT)}>

@@ -39,6 +39,12 @@ export interface HandLogEntry {
   rakeCollected: number;
   winners: Array<{ playerId: string; name: string; amount: number; handName?: string }>;
   board: CardCode[];
+  /**
+   * Hole cards of the winners that were LEGALLY revealed, keyed by winner playerId (split pot: one entry per
+   * winner). Showdown: both cards. Win without showdown: absent until the winner shows in the post-hand window
+   * (Show One -> e.g. [card, null], Show Both -> both cards). Never contains unshown cards.
+   */
+  revealedHoleCards?: Record<string, Array<CardCode | null>>;
   /** Structured action trace stored for last-hand replay & Phase 2 skill-bonus calculation */
   actions: HandActionRecord[];
 }

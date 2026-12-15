@@ -1,7 +1,8 @@
-import { useRef, useState, type PointerEvent as ReactPointerEvent, type RefObject } from 'react';
+import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent, type RefObject } from 'react';
 import { AnimatePresence, motion, useReducedMotion, type MotionStyle } from 'framer-motion';
 import type { CardCode, PublicSeatState } from '../../types/protocol';
 import { pointInBetZone } from '../../utils/betZone';
+import { dragForHand, heroHandKey, idleFoldDrag, reduceFoldDrag, type FoldDragEvent, type FoldDragState } from '../../utils/dragFold';
 import PtCard, { type CardLook } from './PtCard';
 import { BET_LINE, type Pt } from './layout';
 
@@ -53,8 +54,6 @@ const MUCK = {
   opacity: { duration: 0.32, ease: [0.33, 0, 0.67, 1] },
 } as const;
 
-/** Pointer travel (px) before a press on the hero cards becomes a drag. */
-const DRAG_THRESHOLD = 8;
 /** Showdown reveal: card 2 turns 70ms after card 1. */
 const REVEAL_STAGGER = 0.07;
 
@@ -68,16 +67,19 @@ export default function HoleCards({ seat, isHero, handId, mask, tabled = NONE_TA
   // Face-up at the seat (and not thrown onto the felt).
   const revealed = !isHero && mask.some((m, i) => m && !tabled[i]);
 
-  // ---- hero drag-to-fold ----
-  const [drag, setDrag] = useState<{ x: number; y: number } | null>(null);
-  const [over, setOver] = useState(false);
-  const dropped = useRef(false);
-  const everDragged = useRef(false);
-  const press = useRef<{ id: number; x: number; y: number; active: boolean } | null>(null);
+  // ---- hero drag-to-fold (pure rules in utils/dragFold.ts) ----
+  // Identity of this hand on the felt: drag state of an earlier hand can never apply to it.
+  const handKey = heroHandKey(handId, isHero ? seat.holeCards : null);
+  const [dragRaw, setDragRaw] = useState<FoldDragState>(() => idleFoldDrag(handKey));
+  const ds = dragForHand(dragRaw, handKey);
+  const dsRef = useRef(ds);
+  dsRef.current = ds;
   const canDrag = isHero && !!foldDrag?.enabled && !folded;
+  const foldRef = useRef(foldDrag);
+  foldRef.current = foldDrag;
 
   const inCentre = (clientX: number, clientY: number) => {
-    const r = foldDrag?.stageRef.current?.getBoundingClientRect();
+    const r = foldRef.current?.stageRef.current?.getBoundingClientRect();
     if (!r) return false;
     const zone = {
       left: r.left + (BET_LINE.left / 100) * r.width,
@@ -87,54 +89,70 @@ export default function HoleCards({ seat, isHero, handId, mask, tabled = NONE_TA
     };
     return pointInBetZone(zone, clientX, clientY);
   };
-  const overRef = useRef(false);
-  const setOverState = (v: boolean) => {
-    if (overRef.current === v) return;
-    overRef.current = v;
-    setOver(v);
-    foldDrag?.onOver(v);
+  const apply = (ev: FoldDragEvent) => {
+    const before = dsRef.current;
+    const step = reduceFoldDrag(before, ev);
+    dsRef.current = step.state;
+    setDragRaw(step.state);
+    if (before.overZone !== step.state.overZone) foldRef.current?.onOver(step.state.overZone);
+    document.body.classList.toggle('is-card-dragging', step.state.active);
+    return step;
   };
-  const endDrag = () => {
-    press.current = null;
-    setDrag(null);
-    setOverState(false);
+
+  // Hard reset whenever the hand identity changes (new hand, new cards): no stale offset, hover or pointer.
+  useEffect(() => {
+    setDragRaw(idleFoldDrag(handKey));
     document.body.classList.remove('is-card-dragging');
+    foldRef.current?.onOver(false);
+  }, [handKey]);
+  // Off the clock (or folded): an unfinished drag is dropped.
+  useEffect(() => {
+    if (!canDrag && dsRef.current.pointerId !== null) apply({ type: 'cancel', handKey });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [canDrag]);
+  useEffect(() => () => document.body.classList.remove('is-card-dragging'), []);
+
+  const release = (e: ReactPointerEvent<HTMLDivElement>) => {
+    if (e.currentTarget.hasPointerCapture?.(e.pointerId)) e.currentTarget.releasePointerCapture(e.pointerId);
   };
   const onPointerDown = (e: ReactPointerEvent<HTMLDivElement>) => {
     if (!canDrag || e.button !== 0) return;
-    press.current = { id: e.pointerId, x: e.clientX, y: e.clientY, active: false };
+    apply({ type: 'down', handKey, pointerId: e.pointerId, x: e.clientX, y: e.clientY, enabled: canDrag });
     e.currentTarget.setPointerCapture(e.pointerId);
   };
   const onPointerMove = (e: ReactPointerEvent<HTMLDivElement>) => {
-    const p = press.current;
-    if (!p || p.id !== e.pointerId) return;
-    const dx = e.clientX - p.x;
-    const dy = e.clientY - p.y;
-    if (!p.active) {
-      if (Math.hypot(dx, dy) < DRAG_THRESHOLD) return;
-      p.active = true;
-      everDragged.current = true;
-      document.body.classList.add('is-card-dragging');
-    }
-    setDrag({ x: dx, y: dy });
-    setOverState(inCentre(e.clientX, e.clientY));
+    if (dsRef.current.pointerId !== e.pointerId) return;
+    apply({ type: 'move', handKey, pointerId: e.pointerId, x: e.clientX, y: e.clientY, inZone: inCentre(e.clientX, e.clientY) });
   };
   const onPointerUp = (e: ReactPointerEvent<HTMLDivElement>) => {
-    const p = press.current;
-    if (!p || p.id !== e.pointerId) return;
-    if (p.active && inCentre(e.clientX, e.clientY) && foldDrag?.onFold()) {
-      dropped.current = true;
-      press.current = null;
-      setOverState(false);
-      document.body.classList.remove('is-card-dragging');
-      return; // the cards stay where they were dropped and leave with the fold
-    }
-    endDrag();
+    if (dsRef.current.pointerId !== e.pointerId) return;
+    release(e);
+    const fd = foldRef.current;
+    // Hit test on this very pointerup event, never from state of an earlier move.
+    const step = apply({
+      type: 'up',
+      handKey,
+      pointerId: e.pointerId,
+      x: e.clientX,
+      y: e.clientY,
+      inZone: inCentre(e.clientX, e.clientY),
+      heroStatus: folded ? 'folded' : seat.status,
+      isHeroTurn: !!fd?.enabled,
+    });
+    if (step.fold && !fd?.onFold()) apply({ type: 'reset', handKey });
+  };
+  const onPointerCancel = (e: ReactPointerEvent<HTMLDivElement>) => {
+    if (dsRef.current.pointerId !== e.pointerId) return;
+    release(e);
+    apply({ type: 'cancel', handKey });
   };
 
+  const drag = ds.offset;
+  const over = ds.overZone;
+  const dropped = ds.dropped !== null;
   const exit = reduce
     ? { opacity: 0, transition: { duration: 0.12 } }
-    : dropped.current
+    : dropped
       ? { opacity: 0, scale: 0.7, transition: MUCK }
       : {
           opacity: 0,
@@ -148,7 +166,7 @@ export default function HoleCards({ seat, isHero, handId, mask, tabled = NONE_TA
     <AnimatePresence>
       {visible && (
         <motion.div
-          key={`${handId}-${seat.playerId}`}
+          key={isHero ? handKey : `${handId}-${seat.playerId}`}
           className={[
             'pt-cards',
             isHero ? 'pt-cards--hero' : 'pt-cards--opp',
@@ -161,13 +179,13 @@ export default function HoleCards({ seat, isHero, handId, mask, tabled = NONE_TA
             .filter(Boolean)
             .join(' ')}
           data-qa="hole-cards"
-          animate={isHero ? { x: drag ? drag.x : dropped.current ? undefined : 0, y: drag ? drag.y : dropped.current ? undefined : 0 } : undefined}
+          animate={isHero ? { x: drag ? drag.x : ds.dropped ? ds.dropped.x : 0, y: drag ? drag.y : ds.dropped ? ds.dropped.y : 0 } : undefined}
           transition={drag ? { duration: 0 } : SPRING_BACK}
           exit={exit}
           onPointerDown={isHero ? onPointerDown : undefined}
           onPointerMove={isHero ? onPointerMove : undefined}
           onPointerUp={isHero ? onPointerUp : undefined}
-          onPointerCancel={isHero ? endDrag : undefined}
+          onPointerCancel={isHero ? onPointerCancel : undefined}
         >
           {[0, 1].map((i) => {
             const raw = seat.holeCards?.[i] ?? null;
@@ -189,7 +207,7 @@ export default function HoleCards({ seat, isHero, handId, mask, tabled = NONE_TA
                 style={style}
                 initial={{ opacity: 0, x: `${dealFrom.x}cqw`, y: `${dealFrom.y}cqw`, scale: 0.7, rotate: sign * tilt - 16 }}
                 animate={{ opacity: 1, x: '0cqw', y: '0cqw', scale: 1, rotate: sign * (dragging ? tilt * 0.4 : tilt) }}
-                transition={reduce ? { duration: 0.12 } : { ...SPRING, delay: everDragged.current ? 0 : delay }}
+                transition={reduce ? { duration: 0.12 } : { ...SPRING, delay: ds.active || dropped ? 0 : delay }}
               >
                 <PtCard
                   code={faceUp ? code : null}
