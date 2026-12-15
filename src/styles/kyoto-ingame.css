@@ -379,24 +379,38 @@
 .kyoto-stage .kyoto-seat.is-hero.is-sticker-open::after { box-shadow: 0 0 0 1px rgba(228, 213, 188, 0.42); }
 .kyoto-stage .kyoto-seat.is-hero.is-folded.is-sticker-open { transform: scale(1.06); opacity: 0.92; filter: drop-shadow(0 7px 12px rgba(0, 0, 0, 0.5)); }
 
-/* ---------- 7. Ledger "Letzte Hand": winner hand cards above the board ---------- */
-.kyoto-ledger-hands { display: flex; flex-wrap: wrap; gap: 10px 18px; margin: 2px 0 10px; }
-.kyoto-ledger-hand { display: grid; gap: 5px; justify-items: start; }
-.kyoto-ledger-label { font-family: var(--font-ui); font-size: 11.5px; font-weight: 500; color: #9CA3AE; }
-.kyoto-ledger-label.is-board { color: #7F8794; }
+/* ---------- 7. Ledger "Letzte Hand": shown hands side by side above the board (winner first) ---------- */
+.kyoto-ledger-hands { display: flex; flex-wrap: wrap; gap: 14px 16px; align-items: flex-start; margin: 2px 0 0; }
+.kyoto-ledger-hand { display: grid; gap: 5px; justify-items: start; min-width: 0; }
+.kyoto-ledger-label {
+  max-width: 82px;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font-family: var(--font-ui);
+  font-size: 11.5px;
+  font-weight: 500;
+  color: #9CA3AE;
+}
+.kyoto-ledger-hand.is-winner .kyoto-ledger-label { font-weight: 600; color: #E4D5BC; }
+.kyoto-ledger-label.is-board { max-width: none; color: #7F8794; }
 .kyoto-ledger-hole { display: flex; gap: 4px; }
 .kyoto-ledger-card.is-hole {
   display: block;
-  width: 38px;
+  width: 36px;
   aspect-ratio: 5 / 7;
   height: auto;
   object-fit: cover;
   border-radius: 4px;
-  box-shadow: 0 0 0 1px rgba(210, 194, 172, 0.42), 0 4px 10px rgba(0, 0, 0, 0.45);
+  box-shadow: 0 3px 8px rgba(0, 0, 0, 0.42);
 }
+/* Winner: fine warm hinoki rim, so the winning hand reads first. Others stay calmer, without the rim. */
+.kyoto-ledger-hand.is-winner .kyoto-ledger-card.is-hole { box-shadow: 0 0 0 1px rgba(210, 194, 172, 0.45), 0 4px 10px rgba(0, 0, 0, 0.45); }
+.kyoto-ledger-hand.is-other .kyoto-ledger-card.is-hole { opacity: 0.9; }
 .kyoto-ledger-back-css { background: #1D2B3E; }
-.kyoto-ledger-hint { font-size: 11px; color: #7F8794; }
-.kyoto-ledger-board { display: grid; gap: 5px; margin-bottom: 10px; }
+.kyoto-ledger-rank { font-family: var(--font-ui); font-size: 10.5px; color: #A3AAB5; }
+.kyoto-ledger-hand.is-other .kyoto-ledger-rank { color: #6F7784; }
+.kyoto-ledger-board { display: grid; gap: 5px; margin-top: 12px; margin-bottom: 10px; }
 .kyoto-ledger-board .hud-mini-board { margin-bottom: 0; }
 
 /* ---------- 8. Drawer foot: "Zur Lobby" ---------- */

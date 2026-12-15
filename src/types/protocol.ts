@@ -31,6 +31,21 @@ export interface LedgerEntry {
   netProfit: number;
 }
 
+/**
+ * One player's LEGALLY revealed hole cards in the last hand (ledger "Letzte Hand"). Only cards that were tabled at
+ * the showdown or shown voluntarily (Show One / Show Both) ever appear here; folded or mucked cards never do.
+ */
+export interface LastHandRevealedHand {
+  seatIndex: number;
+  playerId: string;
+  playerName: string;
+  /** Always 2 entries: the card when shown, null when it stayed face down (e.g. Show One). */
+  cards: Array<CardCode | null>;
+  isWinner: boolean;
+  /** Evaluated hand name (e.g. "Two Pair"), only for hands that were scored at the showdown. */
+  handRankLabel?: string;
+}
+
 export interface HandLogEntry {
   handId: string;
   timestamp: number;
@@ -45,6 +60,11 @@ export interface HandLogEntry {
    * (Show One -> e.g. [card, null], Show Both -> both cards). Never contains unshown cards.
    */
   revealedHoleCards?: Record<string, Array<CardCode | null>>;
+  /**
+   * Every legally revealed hand of this hand, winners first, then the others in seat order: all showdown hands plus
+   * voluntary Show One / Show Both (also from folded players in the post-hand window). Absent when nothing was shown.
+   */
+  revealedHands?: LastHandRevealedHand[];
   /** Structured action trace stored for last-hand replay & Phase 2 skill-bonus calculation */
   actions: HandActionRecord[];
 }
