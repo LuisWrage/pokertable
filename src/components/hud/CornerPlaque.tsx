@@ -14,7 +14,6 @@ interface Props {
 
 /** Floating top-left plate: kamon, room code (1-click invite copy), blinds, BB toggle. */
 export default function CornerPlaque({ roomCode, blindsLabel, showBB, copied, onCopy, onToggleBB, onHome }: Props) {
-  const shortCode = roomCode.replace(/^CLUB-/, '');
   return (
     <div className="kyoto-hud-tl">
       <button type="button" className="kyoto-hud-kamon" onClick={onHome} aria-label="Zur Lobby" title="Zur Lobby">
@@ -27,7 +26,7 @@ export default function CornerPlaque({ roomCode, blindsLabel, showBB, copied, on
         aria-label={`Einladungslink für ${roomCode} kopieren`}
         title="Einladungslink kopieren"
       >
-        <span>KYOTO · {shortCode}</span>
+        <span className="tabular-nums">{roomCode}</span>
         <HudIcon name={copied ? 'check' : 'copy'} size={13} />
       </button>
       <span className="kyoto-hud-blinds">{blindsLabel}</span>

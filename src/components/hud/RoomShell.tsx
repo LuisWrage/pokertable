@@ -58,7 +58,7 @@ export default function RoomShell({ roomCode, navigate }: Props) {
 
   // Lobby "Zuletzt gespielt": remember this table once the player has taken a seat.
   const seatedHere = mySeatIndex !== null;
-  const blindsTag = state ? `${state.config.smallBlind}/${state.config.bigBlind} · CASUAL` : null;
+  const blindsTag = state ? `${state.config.smallBlind} / ${state.config.bigBlind} · ${state.config.maxSeats} Plätze` : null;
   useEffect(() => {
     if (seatedHere && blindsTag) recordRecentRoom(roomCode, blindsTag);
   }, [seatedHere, blindsTag, roomCode]);
