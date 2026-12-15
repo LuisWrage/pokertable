@@ -16,6 +16,7 @@ import ChipFlightLayer, { EASE_GLIDE, WIN_LABEL_MS, useChipFlights } from './Chi
 import ChipStack from './ChipStack';
 import { HandHighlightProvider } from './handHighlightContext';
 import HeroChipBetting from './HeroChipBetting';
+import HeroStickerCircles, { useStickerHover } from './HeroStickerCircles';
 import { useBetDraft } from '../../hooks/useBetDraft';
 import HoleCards, { HOLE_GEOMETRY, type FoldDrag } from './HoleCards';
 import TableShowCards from './TableShowCards';
@@ -36,9 +37,13 @@ export interface TableStageProps {
   showBB: boolean;
   onToggleBB: () => void;
   onEmptySeat: (seatIndex: number) => void;
-  onOwnSeat: () => void;
+  /** Hero sticker circles next to the hero's own name circle (hover / tap). */
+  stickerOpen: boolean;
+  onStickerOpenChange: (open: boolean) => void;
+  onStickerPick: (emojiId: string) => void;
+  stickerCooling: boolean;
   overlay?: ReactNode;
-  /** Hero micro bar (hand readout + sticker trigger), directly below the hero's hole cards while the hero is seated. */
+  /** Hero micro bar (hand readout), directly below the hero's hole cards while the hero is seated. */
   heroCaption?: ReactNode;
   /** Show/Muck bar, centred at slot 0 `betChips`. */
   heroOverlay?: ReactNode;
@@ -53,7 +58,8 @@ const NO_FX: SeatActionEvent[] = [];
 const at = (p: { x: number; y: number }): CSSProperties => ({ left: pct(p.x), top: pct(p.y) });
 
 export default function TableStage({
-  state, mySeatIndex, emojiEvents, emojiMuted, showBB, onToggleBB, onEmptySeat, onOwnSeat, overlay,
+  state, mySeatIndex, emojiEvents, emojiMuted, showBB, onToggleBB, onEmptySeat, overlay,
+  stickerOpen, onStickerOpenChange, onStickerPick, stickerCooling,
   heroCaption, heroOverlay, onInvite, heroStagingBar,
 }: TableStageProps) {
   const stageRef = useRef<HTMLDivElement>(null);
@@ -122,6 +128,37 @@ export default function TableStage({
   useEffect(() => {
     if (!foldDrag.enabled) setFoldHover(false);
   }, [foldDrag.enabled]);
+
+  // ---- hero sticker circles: hover intent over name circle + bridge, tap toggle, outside press / Esc closes ----
+  const stickerZoneRef = useRef<HTMLDivElement>(null);
+  const stickerHover = useStickerHover(stickerOpen, onStickerOpenChange);
+  const onOwnSeat = useCallback(
+    (pointerType: string) => {
+      stickerHover.cancel();
+      // Mouse users open by hovering; a click keeps it open. Touch / pen / keyboard toggle.
+      if (pointerType === 'mouse') onStickerOpenChange(true);
+      else onStickerOpenChange(!stickerOpen);
+    },
+    [stickerOpen, onStickerOpenChange, stickerHover],
+  );
+  useEffect(() => {
+    if (!stickerOpen) return;
+    const onDown = (e: PointerEvent) => {
+      const t = e.target;
+      if (!(t instanceof Element)) return;
+      if (stickerZoneRef.current?.contains(t) || t.closest('.kyoto-seat.is-hero')) return;
+      onStickerOpenChange(false);
+    };
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onStickerOpenChange(false);
+    };
+    document.addEventListener('pointerdown', onDown, true);
+    window.addEventListener('keydown', onKey);
+    return () => {
+      document.removeEventListener('pointerdown', onDown, true);
+      window.removeEventListener('keydown', onKey);
+    };
+  }, [stickerOpen, onStickerOpenChange]);
 
   const sideCount = state.sidePots.length > 1 ? state.sidePots.length - 1 : 0;
   const sideTitle = sideCount
@@ -269,11 +306,28 @@ export default function TableStage({
                 showBB={showBB}
                 onToggleBB={onToggleBB}
                 onOwnClick={onOwnSeat}
+                stickerOpen={isMe && stickerOpen}
+                onHeroPointerEnter={isMe ? stickerHover.enter : undefined}
+                onHeroPointerLeave={isMe ? stickerHover.leave : undefined}
                 fx={fx}
                 stampId={lastStamp[seat.playerId]}
                 handOver={handOver}
               />
             </div>
+
+            {/* Hero-only sticker circles, sliding out of the right rim of the own name circle */}
+            {isMe && (
+              <div className="pt-at kyoto-z-sticker" style={at(slot.stool)}>
+                <HeroStickerCircles
+                  ref={stickerZoneRef}
+                  open={stickerOpen}
+                  cooling={stickerCooling}
+                  onPick={onStickerPick}
+                  onZoneEnter={stickerHover.enter}
+                  onZoneLeave={stickerHover.leave}
+                />
+              </div>
+            )}
 
             {/* Street bet: clay chips + hairline amount (chips arrive via ChipFlightLayer) */}
             {shownBet > 0 && (

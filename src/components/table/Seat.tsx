@@ -21,7 +21,12 @@ interface Props {
   bigBlind: number;
   showBB: boolean;
   onToggleBB: () => void;
-  onOwnClick: () => void;
+  /** Click / tap / Enter on the hero's own name circle (pointerType '' for keyboard). */
+  onOwnClick: (pointerType: string) => void;
+  /** Hero sticker menu is open: the name circle lifts softly (scale + contact shadow + hinoki rim). */
+  stickerOpen?: boolean;
+  onHeroPointerEnter?: (e: React.PointerEvent) => void;
+  onHeroPointerLeave?: (e: React.PointerEvent) => void;
   /** Live choreography events of this seat (check ripple, call pulse, raise sweep, ...). */
   fx?: SeatActionEvent[];
   /** Id of the seat's latest stamped action this hand (re-stamps the plaque once). */
@@ -49,7 +54,7 @@ const KNOCK_KEYFRAMES: Keyframe[] = [
 /** Hinoki stool with name, stack, action plaque and the flush turn-timer arc. */
 export default function Seat({
   seat, isMe, isActive, isWinner, deadlineTs, timerSec, bigBlind, showBB, onToggleBB, onOwnClick,
-  fx = [], stampId, handOver = false,
+  fx = [], stampId, handOver = false, stickerOpen = false, onHeroPointerEnter, onHeroPointerLeave,
 }: Props) {
   const stool = useRasterAsset('stool');
   const reduce = useReducedMotion();
@@ -83,6 +88,7 @@ export default function Seat({
     away ? 'is-away' : '',
     isWinner ? 'is-winner' : '',
     allin ? 'is-allin' : '',
+    isMe && stickerOpen ? 'is-sticker-open' : '',
   ]
     .filter(Boolean)
     .join(' ');
@@ -99,11 +105,15 @@ export default function Seat({
     <div
       className={classes}
       data-qa="seat"
-      onClick={isMe ? onOwnClick : undefined}
+      onClick={isMe ? (e) => onOwnClick(e.detail === 0 ? '' : (e.nativeEvent as PointerEvent).pointerType ?? 'mouse') : undefined}
+      onPointerEnter={isMe ? onHeroPointerEnter : undefined}
+      onPointerLeave={isMe ? onHeroPointerLeave : undefined}
       role={isMe ? 'button' : undefined}
       tabIndex={isMe ? 0 : undefined}
-      onKeyDown={isMe ? (e) => { if (e.key === 'Enter') onOwnClick(); } : undefined}
-      aria-label={isMe ? 'Emoji-Rad öffnen' : seat.name}
+      onKeyDown={isMe ? (e) => { if (e.key === 'Enter') onOwnClick(''); } : undefined}
+      aria-label={isMe ? 'Sticker senden' : seat.name}
+      aria-haspopup={isMe ? 'menu' : undefined}
+      aria-expanded={isMe ? stickerOpen : undefined}
     >
       <span className="kyoto-seat-contact" aria-hidden />
       <div className="kyoto-seat-body" ref={bodyRef}>

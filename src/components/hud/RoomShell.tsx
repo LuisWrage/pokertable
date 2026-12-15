@@ -11,7 +11,9 @@ import { roomUrl } from '../../hooks/useRoute';
 import { recordRecentRoom } from '../../utils/recentRooms';
 import { copyText, fmtAmount, fmtChips } from '../common/format';
 import TableStage from '../table/TableStage';
+import { computeActionOptions } from '../common/game';
 import ActionConsole from './ActionConsole';
+import ChipLeaderboard from './ChipLeaderboard';
 import CornerControls from './CornerControls';
 import CornerPlaque from './CornerPlaque';
 import HandReadout from './HandReadout';
@@ -22,6 +24,7 @@ import ShowCardsBar from './ShowCardsBar';
 import StagingBar from './StagingBar';
 import ToastStack from './ToastStack';
 import TurnBanner from './TurnBanner';
+import '../../styles/kyoto-ingame.css';
 
 interface Props {
   roomCode: string;
@@ -39,7 +42,7 @@ function isTyping(t: EventTarget | null): boolean {
 }
 
 /** Page frame of a table: table stage, floating corner HUD, console, drawers, dialogs. */
-export default function RoomShell({ roomCode }: Props) {
+export default function RoomShell({ roomCode, navigate }: Props) {
   const conn = useRoomConnection(roomCode);
   const { state, mySeatIndex, send, emojiEvents } = conn;
   const me = state && mySeatIndex !== null ? state.seats[mySeatIndex] ?? null : null;
@@ -52,7 +55,6 @@ export default function RoomShell({ roomCode }: Props) {
   const [adminOpen, setAdminOpen] = useState(false);
   const [joinSeat, setJoinSeat] = useState<number | null>(null);
   const [emojiCooling, setEmojiCooling] = useState(false);
-  const [lastSticker, setLastSticker] = useState<string | null>(null);
   const [showPanelHand, setShowPanelHand] = useState<string | null>(null);
   const [inviteCopied, setInviteCopied] = useState(false);
 
@@ -80,7 +82,6 @@ export default function RoomShell({ roomCode }: Props) {
       window.setTimeout(() => setEmojiCooling(false), EMOJI_COOLDOWN_MS);
       soundEngine.unlock();
       send({ type: 'emoji:send', emojiId });
-      setLastSticker(emojiId);
       setWheelOpen(false);
     },
     [me, send]
@@ -157,7 +158,7 @@ export default function RoomShell({ roomCode }: Props) {
     void copyText(roomUrl(roomCode)).then((ok) => {
       if (!ok) return;
       setInviteCopied(true);
-      window.setTimeout(() => setInviteCopied(false), 1600);
+      window.setTimeout(() => setInviteCopied(false), 1800);
     });
   }, [roomCode]);
 
@@ -173,6 +174,18 @@ export default function RoomShell({ roomCode }: Props) {
     window.localStorage.setItem(EMOJI_MUTE_KEY, String(!next));
     setEmojiOn(next);
   };
+
+  const heroTurn = !!state && !!me && computeActionOptions(state, me).isMyTurn;
+
+  // ---- back to the lobby (ledger drawer): remember the room, close the socket, client-side route to "/" ----
+  const exitToLobby = useCallback(() => {
+    if (state) recordRecentRoom(roomCode, `${state.config.smallBlind} / ${state.config.bigBlind} · ${state.config.maxSeats} Plätze`);
+    else recordRecentRoom(roomCode);
+    setLedgerOpen(false);
+    setWheelOpen(false);
+    conn.disconnect();
+    navigate('/');
+  }, [state, roomCode, conn, navigate]);
 
   const seatedCount = state ? state.seats.filter((s) => s !== null).length : 0;
   const canStart = !!state && (state.street === 'waiting' || state.street === 'showdown') && seatedCount >= 2 && !state.isPaused;
@@ -205,17 +218,8 @@ export default function RoomShell({ roomCode }: Props) {
       <HandReadout key={state.handId} hole={me.holeCards} board={state.board} />
     ) : null;
 
-  // Hero micro bar under the hole cards: hand strength + 1-click sticker strip (also while folded / between hands).
-  const heroBar = me ? (
-    <HeroMicroBar
-      hand={heroHand}
-      open={wheelOpen}
-      onOpenChange={setWheelOpen}
-      onPick={sendEmoji}
-      cooling={emojiCooling}
-      lastStickerId={lastSticker}
-    />
-  ) : null;
+  // Hero micro bar under the hole cards: hand strength (stickers: hover circles at the hero's name circle).
+  const heroBar = me && heroHand ? <HeroMicroBar hand={heroHand} /> : null;
 
   return (
     <BetDraftProvider value={betDraft}>
@@ -229,7 +233,10 @@ export default function RoomShell({ roomCode }: Props) {
           showBB={showBB}
           onToggleBB={() => setShowBB((v) => !v)}
           onEmptySeat={(i) => setJoinSeat(i)}
-          onOwnSeat={() => setWheelOpen(true)}
+          stickerOpen={wheelOpen}
+          onStickerOpenChange={setWheelOpen}
+          onStickerPick={sendEmoji}
+          stickerCooling={emojiCooling}
           overlay={overlay}
           heroOverlay={heroOverlay}
           heroCaption={heroBar}
@@ -279,11 +286,21 @@ export default function RoomShell({ roomCode }: Props) {
 
 
       {state && me && <ActionConsole state={state} me={me} showBB={showBB} />}
+      {state && <ChipLeaderboard state={state} mySeatIndex={mySeatIndex} showBB={showBB} heroTurn={heroTurn} />}
       {state && !me && <p className="hud-spectator">Du schaust zu — tippe auf einen freien Platz, um dich zu setzen.</p>}
 
       {state && (
         <>
-          <LedgerDrawer open={ledgerOpen} onClose={() => setLedgerOpen(false)} state={state} me={me} send={send} onLeave={conn.leaveSeat} />
+          <LedgerDrawer
+            open={ledgerOpen}
+            onClose={() => setLedgerOpen(false)}
+            state={state}
+            me={me}
+            send={send}
+            onLeave={conn.leaveSeat}
+            showBB={showBB}
+            onExitToLobby={exitToLobby}
+          />
           {me?.isHost && <AdminDrawer open={adminOpen} onClose={() => setAdminOpen(false)} state={state} myPlayerId={conn.playerId} send={send} />}
         </>
       )}

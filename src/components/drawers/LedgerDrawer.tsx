@@ -1,7 +1,10 @@
-import type { ClientMessage, PublicSeatState, PublicTableState } from '../../types/protocol';
+import { useEffect, useState } from 'react';
+import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
+import type { CardCode, ClientMessage, HandLogEntry, PublicSeatState, PublicTableState } from '../../types/protocol';
+import { useRasterAsset } from '../../hooks/useRasterAsset';
 import Drawer from '../common/Drawer';
 import { fmtChips } from '../common/format';
-import { cardSrc } from '../common/game';
+import { cardSrc, isHandLive } from '../common/game';
 
 interface Props {
   open: boolean;
@@ -10,13 +13,104 @@ interface Props {
   me: PublicSeatState | null;
   send: (msg: ClientMessage) => void;
   onLeave: () => void;
+  showBB?: boolean;
+  /** Leave the room and return to the start lobby. */
+  onExitToLobby: () => void;
 }
 
-export default function LedgerDrawer({ open, onClose, state, me, send, onLeave }: Props) {
+/** "Anna gewinnt 1.268 mit Two Pair" — chip numbers with German thousands dots, like the "+1.268" lines. */
+function headline(log: HandLogEntry): string {
+  if (log.winners.length === 0) return 'Hand beendet';
+  const showdown = log.winners.some((w) => w.handName);
+  return (
+    log.winners.map((w) => `${w.name} gewinnt ${fmtChips(w.amount)}${w.handName ? ` mit ${w.handName}` : ''}`).join(', ') +
+    (showdown ? '' : ' (ohne Showdown)')
+  );
+}
+
+function WinnerCards({ cards, back }: { cards: Array<CardCode | null>; back: string | null }) {
+  return (
+    <div className="kyoto-ledger-hole">
+      {[0, 1].map((i) => {
+        const c = cards[i] ?? null;
+        return c ? (
+          <img key={i} className="kyoto-ledger-card is-hole" src={cardSrc(c)} alt={c} draggable={false} />
+        ) : back ? (
+          <img key={i} className="kyoto-ledger-card is-hole is-back" src={back} alt="Verdeckt" draggable={false} />
+        ) : (
+          <span key={i} className="kyoto-ledger-card is-hole is-back kyoto-ledger-back-css" aria-label="Verdeckt" />
+        );
+      })}
+    </div>
+  );
+}
+
+export default function LedgerDrawer({ open, onClose, state, me, send, onLeave, onExitToLobby }: Props) {
+  const reduce = useReducedMotion();
+  const back = useRasterAsset('cardBack');
   const log = state.lastHandLog;
   const pendingMine = me ? state.pendingRebuys.some((r) => r.playerId === me.playerId) : false;
+  // Hero holds live cards in a running hand: leaving needs one more, inline confirmation (no window.confirm).
+  const inLiveHand = !!me && isHandLive(state) && me.hasCards && (me.status === 'active' || me.status === 'allin');
+  const [confirmExit, setConfirmExit] = useState(false);
+  useEffect(() => {
+    if (!open || !inLiveHand) setConfirmExit(false);
+  }, [open, inLiveHand]);
+
+  const exit = () => {
+    if (inLiveHand && !confirmExit) {
+      setConfirmExit(true);
+      return;
+    }
+    onExitToLobby();
+  };
+
+  const fade = { duration: reduce ? 0.1 : 0.2, ease: [0.22, 1, 0.36, 1] } as const;
+  const footer = (
+    <div className="kyoto-exit">
+      <AnimatePresence mode="wait" initial={false}>
+        {confirmExit ? (
+          <motion.div
+            key="confirm"
+            className="kyoto-exit-confirm"
+            initial={{ opacity: 0, y: reduce ? 0 : 4 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0 }}
+            transition={fade}
+          >
+            <p className="kyoto-exit-question">Mitten in der Hand verlassen?</p>
+            <div className="kyoto-exit-row">
+              <button type="button" className="kyoto-exit-btn is-cancel" onClick={() => setConfirmExit(false)}>
+                Abbrechen
+              </button>
+              <button type="button" className="kyoto-exit-btn is-danger" data-qa="exit-confirm" onClick={onExitToLobby}>
+                <span className="kyoto-ui-icon kyoto-ui-icon--exit" aria-hidden="true" />
+                Zur Lobby
+              </button>
+            </div>
+          </motion.div>
+        ) : (
+          <motion.button
+            key="exit"
+            type="button"
+            className="kyoto-exit-btn is-main"
+            data-qa="exit-lobby"
+            onClick={exit}
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={fade}
+          >
+            <span className="kyoto-ui-icon kyoto-ui-icon--exit" aria-hidden="true" />
+            Zur Lobby
+          </motion.button>
+        )}
+      </AnimatePresence>
+    </div>
+  );
+
   return (
-    <Drawer open={open} title="Session-Ledger" onClose={onClose}>
+    <Drawer open={open} title="Session-Ledger" onClose={onClose} footer={footer}>
       <section className="hud-section">
         <table className="hud-ledger">
           <thead>
@@ -54,12 +148,30 @@ export default function LedgerDrawer({ open, onClose, state, me, send, onLeave }
         <h3>Letzte Hand</h3>
         {log ? (
           <div className="hud-last-hand">
-            <p>{log.summary}</p>
+            <p>{headline(log)}</p>
+            {log.winners.length > 0 && (
+              <div className="kyoto-ledger-hands" data-qa="ledger-winner-cards">
+                {log.winners.map((w) => {
+                  const cards = log.revealedHoleCards?.[w.playerId] ?? [null, null];
+                  const hidden = cards.every((c) => !c);
+                  return (
+                    <div key={w.playerId} className="kyoto-ledger-hand">
+                      <span className="kyoto-ledger-label">Hand · {w.name}</span>
+                      <WinnerCards cards={cards} back={back} />
+                      {hidden && <span className="kyoto-ledger-hint">Nicht gezeigt</span>}
+                    </div>
+                  );
+                })}
+              </div>
+            )}
             {log.board.length > 0 && (
-              <div className="hud-mini-board">
-                {log.board.map((c) => (
-                  <img key={c} src={cardSrc(c)} alt={c} />
-                ))}
+              <div className="kyoto-ledger-board">
+                <span className="kyoto-ledger-label is-board">Tisch</span>
+                <div className="hud-mini-board">
+                  {log.board.map((c) => (
+                    <img key={c} src={cardSrc(c)} alt={c} />
+                  ))}
+                </div>
               </div>
             )}
             <ul className="hud-winners">
