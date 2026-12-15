@@ -15,19 +15,19 @@ describe('getHeroHandHighlight — empty and preflop', () => {
     expect(hl(['KD', 'KS'], [])).toEqual({ label: 'Pair', detail: 'Kings', highlightedCards: ['KS', 'KD'] });
   });
 
-  it('preflop unpaired hand is High Card with only the top card', () => {
-    expect(hl(['7C', 'AH'], [])).toEqual({ label: 'High Card', detail: 'Ace-high', highlightedCards: ['AH'] });
+  it('preflop unpaired hand is High Card with both hole cards, top card featured', () => {
+    expect(hl(['7C', 'AH'], [])).toEqual({ label: 'High Card', detail: 'Ace-high', highlightedCards: ['AH', '7C'], featuredCard: 'AH' });
   });
 
   it('single hole card still yields a high card', () => {
-    expect(hl(['9D'], [])).toEqual({ label: 'High Card', detail: 'Nine-high', highlightedCards: ['9D'] });
+    expect(hl(['9D'], [])).toEqual({ label: 'High Card', detail: 'Nine-high', highlightedCards: ['9D'], featuredCard: '9D' });
   });
 });
 
 describe('getHeroHandHighlight — every category', () => {
-  it('High Card on the flop highlights just the highest card', () => {
+  it('High Card on the flop highlights all five cards, the highest one featured', () => {
     const r = hl(['AH', '9C'], ['2D', '5S', 'JC']);
-    expect(r).toEqual({ label: 'High Card', detail: 'Ace-high', highlightedCards: ['AH'] });
+    expect(r).toEqual({ label: 'High Card', detail: 'Ace-high', highlightedCards: ['AH', 'JC', '9C', '5S', '2D'], featuredCard: 'AH' });
   });
 
   it('Pair excludes kickers', () => {
@@ -185,5 +185,37 @@ describe('germanHandText — HUD display text', () => {
     expect(germanHandText(hl(['KH', '4C'], ['KD', 'KS', '4D'])!)).toEqual({ label: 'Full House', detail: 'Könige voll Vieren' });
     expect(germanHandText(hl(['9H', '9C'], ['9D', '9S', 'AH'])!)).toEqual({ label: 'Vierling', detail: 'Neunen' });
     expect(germanHandText(hl(['AS', 'KS'], ['QS', 'JS', 'TS'])!)).toEqual({ label: 'Royal Flush', detail: null });
+  });
+});
+
+describe('getHeroHandHighlight — High Card focus (five best cards + featured card)', () => {
+  it('river High Card keeps exactly the five strongest of seven cards', () => {
+    const r = hl(['KD', '3C'], ['QS', '9H', '7D', '5C', '2S']);
+    expect(r?.label).toBe('High Card');
+    expect(r?.highlightedCards).toEqual(['KD', 'QS', '9H', '7D', '5C']);
+    expect(r?.featuredCard).toBe('KD');
+    expect(r?.highlightedCards).toHaveLength(5);
+  });
+
+  it('turn High Card: featured card can be a board card when it outranks both hole cards', () => {
+    const r = hl(['9C', '4D'], ['AS', 'JH', '7C', '2D']);
+    expect(r?.highlightedCards).toEqual(['AS', 'JH', '9C', '7C', '4D']);
+    expect(r?.featuredCard).toBe('AS');
+  });
+
+  it('featured card is always contained in the highlighted five', () => {
+    const r = hl(['8S', '6H'], ['TD', '4C', '2H']);
+    expect(r?.highlightedCards).toContain(r?.featuredCard);
+    expect(r?.featuredCard).toBe('TD');
+  });
+
+  it('preflop High Card highlights both hole cards, highest first', () => {
+    const r = hl(['5S', 'QD'], []);
+    expect(r).toEqual({ label: 'High Card', detail: 'Queen-high', highlightedCards: ['QD', '5S'], featuredCard: 'QD' });
+  });
+
+  it('made hands carry no featured card', () => {
+    expect(hl(['KH', 'QC'], ['KD', '7S', '2C'])?.featuredCard).toBeUndefined();
+    expect(hl(['KD', 'KS'], [])?.featuredCard).toBeUndefined();
   });
 });

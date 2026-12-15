@@ -15,6 +15,17 @@ const HEAD_R = 1.65;
 /** Last 6 seconds: hinoki -> kyoto vermilion. */
 export const URGENT_SECS = 6;
 
+/**
+ * Escalating andon pulse of the seat on the clock, from the share of turn time left:
+ * calm (> 50 %), stronger (25-50 %), urgent (<= 25 %).
+ */
+export type TurnPhase = 'calm' | 'mid' | 'urgent';
+export function turnPhase(remainingRatio: number): TurnPhase {
+  if (remainingRatio > 0.5) return 'calm';
+  if (remainingRatio > 0.25) return 'mid';
+  return 'urgent';
+}
+
 export function ringColor(secs: number): string {
   return secs <= URGENT_SECS ? 'var(--accent-vermilion)' : 'var(--wood-hinoki)';
 }

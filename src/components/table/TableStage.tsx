@@ -1,4 +1,4 @@
-import { useMemo, useRef, type CSSProperties, type ReactNode } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { motion, useReducedMotion } from 'framer-motion';
 import type { CardCode, PublicTableState } from '../../types/protocol';
 import emojis from '../../config/emojis.json';
@@ -16,8 +16,10 @@ import ChipStack from './ChipStack';
 import { HandHighlightProvider } from './handHighlightContext';
 import HeroChipBetting from './HeroChipBetting';
 import { useBetDraft } from '../../hooks/useBetDraft';
-import HoleCards from './HoleCards';
-import { COMMUNITY, OVERLAY_ANCHOR, TABLE_FRAME, centerFor, layoutFor, offsetCqw, slotFor } from './layout';
+import HoleCards, { type FoldDrag } from './HoleCards';
+import MuckPeek from './MuckPeek';
+import WinPlus from './WinPlus';
+import { COMMUNITY, FOLD_HINT, OVERLAY_ANCHOR, TABLE_FRAME, WIN_PLUS, centerFor, layoutFor, offsetCqw, slotFor } from './layout';
 import PotCluster from './PotCluster';
 import Seat from './Seat';
 import SeatFloorLight from './SeatFloorLight';
@@ -67,7 +69,7 @@ export default function TableStage({
   const fmt = (v: number) => fmtAmount(v, bb, showBB);
   const slotOf = (seatIndex: number) => slots[slotFor(seatIndex, hero, n)];
 
-  const showdown = useMemo(() => computeShowdown(state), [state]);
+  const showdown = useMemo(() => computeShowdown(state, mySeatIndex), [state, mySeatIndex]);
   const lookOf = (code: CardCode) => lookFor(showdown, code);
 
   const { events, lastStamp } = useSeatActionEvents(state);
@@ -82,11 +84,42 @@ export default function TableStage({
     return m;
   }, [events]);
   const handOver = settled || state.lastHandLog?.handId === state.handId;
+  const heroWinLabel = mySeatIndex !== null ? winLabels.find((l) => l.seatIndex === mySeatIndex) : undefined;
 
   const dealerSlot = state.dealerSeatIndex >= 0 ? slotOf(state.dealerSeatIndex) : undefined;
   const heroSeat = mySeatIndex !== null ? state.seats[mySeatIndex] ?? null : null;
   const heroSlot = slots[0];
   const heroHasCards = !!heroSeat && heroSeat.status !== 'folded' && (heroSeat.hasCards || (heroSeat.holeCards?.length ?? 0) > 0);
+
+  // ---- hero's own folded hand: client-only muck pile (never sent to anyone), cleared with the next hand ----
+  const [muckedHeroHand, setMuckedHeroHand] = useState<{ handId: string; cards: CardCode[] } | null>(null);
+  const heroCardsRef = useRef<{ handId: string; cards: CardCode[] } | null>(null);
+  const heroCards = heroSeat?.holeCards?.filter(Boolean) ?? [];
+  if (heroSeat && heroSeat.status !== 'folded' && heroCards.length >= 2) heroCardsRef.current = { handId: state.handId, cards: heroCards };
+  const heroFolded = !!heroSeat && heroSeat.status === 'folded';
+  useEffect(() => {
+    const known = heroCardsRef.current;
+    if (heroFolded && known && known.handId === state.handId) {
+      setMuckedHeroHand((cur) => (cur?.handId === state.handId ? cur : { handId: state.handId, cards: known.cards }));
+    }
+  }, [heroFolded, state.handId]);
+  useEffect(() => {
+    setMuckedHeroHand((cur) => (cur && cur.handId !== state.handId ? null : cur));
+  }, [state.handId]);
+
+  // ---- drag the hole cards into the centre to fold ----
+  const [foldHover, setFoldHover] = useState(false);
+  const submit = betDraft?.submit;
+  const onFold = useCallback(() => !!submit?.('fold'), [submit]);
+  const foldDrag: FoldDrag = {
+    enabled: !!betDraft?.opts.isMyTurn && live && !state.isPaused,
+    stageRef,
+    onOver: setFoldHover,
+    onFold,
+  };
+  useEffect(() => {
+    if (!foldDrag.enabled) setFoldHover(false);
+  }, [foldDrag.enabled]);
 
   const sideCount = state.sidePots.length > 1 ? state.sidePots.length - 1 : 0;
   const sideTitle = sideCount
@@ -106,6 +139,7 @@ export default function TableStage({
             <div className="kyoto-table-img kyoto-table-css" style={{ aspectRatio: TABLE_FRAME.aspect }} aria-hidden />
           )}
           {emblem && <img className="kyoto-felt-watermark" src={emblem} alt="" draggable={false} />}
+          {heroWinLabel && <span key={`rim-${heroWinLabel.id}`} className="kyoto-table-jade" aria-hidden />}
         </div>
 
         <BoardSlots board={state.board} handId={state.handId} lookOf={lookOf} />
@@ -166,6 +200,8 @@ export default function TableStage({
             <div className="pt-at kyoto-z-floor-light" style={at(slot.stool)}>
               <SeatFloorLight
                 active={isActive}
+                hero={isMe}
+                timerSec={state.config.turnTimerSec}
                 deadlineTs={isActive ? state.turnDeadlineTs : null}
                 allin={seat.status === 'allin' && !handOver}
                 fx={fx}
@@ -183,17 +219,18 @@ export default function TableStage({
             )}
 
             {/* Hole cards (hero in front of the stool, opponents behind it) */}
-            <div className={`pt-at ${isMe ? 'kyoto-z-hero-cards' : 'kyoto-z-cards'}`} style={at(slot.cards)}>
+            <div className={`pt-at ${isMe ? 'kyoto-z-hero-cards' : mask.some(Boolean) ? 'kyoto-z-shown' : 'kyoto-z-cards'}`} style={at(slot.cards)}>
               <HoleCards
                 seat={seat}
                 isHero={isMe}
                 handId={state.handId}
                 mask={mask}
-                visible={hasCards && (!folded || isMe)}
+                visible={hasCards && !folded}
                 folded={folded}
                 dealFrom={dealFrom}
                 order={slotFor(seat.seatIndex, hero, n)}
                 lookOf={lookOf}
+                foldDrag={isMe ? foldDrag : undefined}
               />
             </div>
 
@@ -225,7 +262,7 @@ export default function TableStage({
             )}
 
             {/* Win label: a calm "+N" rising above the winner's stack */}
-            {label && (
+            {label && !isMe && (
               <div className="pt-at kyoto-z-win" style={at(slot.stackChips)}>
                 <motion.span
                   className="kyoto-win tabular-nums"
@@ -237,7 +274,7 @@ export default function TableStage({
                   }}
                   transition={{ duration: WIN_LABEL_MS / 1000, times: [0, 0.3, 0.82, 1], ease: EASE_GLIDE }}
                 >
-                  +<AmountText text={fmt(label.amount)} />
+                  +<AmountText text={fmt(label.net)} />
                 </motion.span>
               </div>
             )}
@@ -260,6 +297,25 @@ export default function TableStage({
       )}
 
       <ChipFlightLayer flights={flights} onDone={removeFlight} />
+
+      {/* Hero won: big net "+N" on the table axis (jade washi, mono, 1.8s) */}
+      {heroWinLabel && (
+        <div className="pt-at kyoto-z-win-plus" key={`plus-${heroWinLabel.id}`} style={at(WIN_PLUS)}>
+          <WinPlus text={fmt(heroWinLabel.net)} />
+        </div>
+      )}
+
+      {/* Hero's own folded cards: small, face down, private hover peek */}
+      {muckedHeroHand && muckedHeroHand.handId === state.handId && heroFolded && (
+        <MuckPeek key={`muck-${muckedHeroHand.handId}`} cards={muckedHeroHand.cards} />
+      )}
+
+      {/* Drag-to-fold: calm FOLD hint in the centre while the cards hover the inner betting line */}
+      <div className="pt-at kyoto-z-fold-hint" style={at(FOLD_HINT)}>
+        <div className={`kyoto-fold-hint ${foldHover ? 'is-on' : ''}`} aria-hidden={!foldHover}>
+          Fold
+        </div>
+      </div>
 
       {/* Emoji stickers */}
       {!emojiMuted &&

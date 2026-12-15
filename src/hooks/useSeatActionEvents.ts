@@ -34,6 +34,11 @@ export interface SeatActionEvent {
   delay: number;
   /** The action closed the street / hand in the same snapshot (its label is already cleared). */
   closing?: boolean;
+  /**
+   * win only: the winner's net result of the hand (pot share minus everything the seat put in). Falls back to the
+   * pot share when the hand was not net positive (split pot, chopped blinds).
+   */
+  net?: number;
 }
 
 /** Motion timings (seconds). Easing and durations follow the Kyoto andon spec. */
@@ -185,6 +190,13 @@ const CHECK_SOUND_LEAD_S = 0.04;
 /** How long an event stays in the live list (longest consumer: the 2.2s win bloom). */
 const EVENT_TTL_MS = 3200;
 
+/** Net win of a hand: final stack minus the stack at hand start; the pot share when that is not positive. */
+export function netWin(amount: number, startStack: number | undefined, finalStack: number | undefined): number {
+  if (startStack === undefined || finalStack === undefined) return amount;
+  const net = finalStack - startStack;
+  return net > 0 ? net : amount;
+}
+
 // Layout effects run before paint, so a held bet pile never flashes its new amount for a frame.
 const useIsoLayoutEffect = typeof window === 'undefined' ? useEffect : useLayoutEffect;
 
@@ -203,6 +215,7 @@ export interface SeatActionEvents {
 export function useSeatActionEvents(state: PublicTableState, opts: { sound?: boolean } = {}): SeatActionEvents {
   const sound = opts.sound ?? true;
   const prevRef = useRef<PublicTableState | null>(null);
+  const handStartRef = useRef<{ handId: string; stacks: Map<string, number> }>({ handId: '', stacks: new Map() });
   const idRef = useRef(1);
   const timers = useRef<number[]>([]);
   const [events, setEvents] = useState<SeatActionEvent[]>([]);
@@ -220,9 +233,19 @@ export function useSeatActionEvents(state: PublicTableState, opts: { sound?: boo
     const prev = prevRef.current;
     prevRef.current = state;
     if (prev && prev.handId !== state.handId) setLastStamp({});
+    // Stack each seat sat down with in this hand (stack + everything already committed), for the net "+N".
+    if (handStartRef.current.handId !== state.handId) handStartRef.current = { handId: state.handId, stacks: new Map() };
+    const starts = handStartRef.current.stacks;
+    for (const s of state.seats) {
+      if (s && !starts.has(s.playerId) && state.lastHandLog?.handId !== state.handId) starts.set(s.playerId, s.stack + s.totalCommitted);
+    }
     const drafts = diffSeatActions(prev, state);
     if (drafts.length === 0) return;
-    const fresh = drafts.map((d) => ({ ...d, id: idRef.current++ }));
+    const fresh = drafts.map((d) => {
+      const ev: SeatActionEvent = { ...d, id: idRef.current++ };
+      if (ev.kind === 'win') ev.net = netWin(ev.amount, starts.get(ev.playerId), state.seats[ev.seatIndex]?.stack);
+      return ev;
+    });
     setEvents((list) => [...list, ...fresh]);
 
     const stamps: Record<string, number> = {};
