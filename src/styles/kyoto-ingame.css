@@ -235,23 +235,25 @@
 .hud-room .kyoto-pre-toggle.is-on .kyoto-pre-led { background: #4EA0E3; border-color: #4EA0E3; }
 .hud-room .kyoto-pre--whisper { border-radius: 7px; background: rgba(20, 22, 28, 0.86); border-color: rgba(255, 255, 255, 0.07); }
 
-/* ---------- 5. "Du bist am Zug": frameless white bold type with a soft pulse (hero only) ---------- */
-.kyoto-turn-banner-slot.is-hero-turn { top: 20px; height: auto; }
-.kyoto-hero-turn {
+/* ---------- 5. Turn banner: frameless type for every state, one calm hierarchy ---------- */
+.kyoto-turn-text {
   background: transparent;
   border: none;
   box-shadow: none;
   padding: 0;
   pointer-events: none;
   white-space: nowrap;
-  color: #FFFFFF;
   font-family: var(--font-ui);
-  font-size: clamp(17px, 1.45vw, 21px);
-  font-weight: 700;
   letter-spacing: -0.015em;
   line-height: 1.2;
   text-shadow: 0 2px 14px rgba(0, 0, 0, 0.78);
 }
+/* "Du bist am Zug": white bold with the soft pulse on the inner span. */
+.kyoto-turn-text.is-hero { color: #FFFFFF; font-size: clamp(17px, 1.45vw, 21px); font-weight: 700; }
+/* "<Name> ist am Zug": same type, a step smaller and warm ink, static. */
+.kyoto-turn-text.is-quiet { color: rgba(242, 236, 226, 0.82); font-size: clamp(16px, 1.35vw, 19px); font-weight: 700; }
+/* "Showdown", "Warte auf Spieler": quietest, static. */
+.kyoto-turn-text.is-phase { color: rgba(237, 230, 216, 0.62); font-size: clamp(15px, 1.2vw, 17px); font-weight: 600; }
 @keyframes kyotoHeroTurnPulse {
   0%, 100% { transform: scale(1); opacity: 0.72; }
   50% { transform: scale(1.055); opacity: 1; }
@@ -262,50 +264,102 @@
   will-change: transform, opacity;
 }
 
-/* ---------- 6. Hero sticker circles next to the hero's own name circle ---------- */
-.kyoto-stage .kyoto-z-sticker { z-index: 46; }
-.kyoto-stage .kyoto-sticker-zone {
+/* ---------- 6. Hero sticker orbit: 8 discs on a full circle around the hero's own name circle ---------- */
+.kyoto-stage .kyoto-hero-anchor {
+  --orbit-r: clamp(56px, 5.65cqw, 84px);
+  --orbit-d: clamp(26px, 2.35cqw, 38px);
+  --orbit-cy: 0px;
+  /* Closing: drop back under cards and chips only after the inward wave (7 x 20ms + 170ms). */
+  transition: z-index 0s linear 320ms;
+}
+.kyoto-stage .kyoto-hero-anchor.is-orbit-open { z-index: 48; transition-delay: 0s; }
+.kyoto-stage .kyoto-hero-anchor > .kyoto-seat { z-index: 2; }
+.kyoto-stage .kyoto-sticker-orbit {
   position: absolute;
+  left: 50%;
+  top: calc(50% + var(--orbit-cy));
+  z-index: 1;
+  width: 0;
+  height: 0;
   pointer-events: none;
 }
-.kyoto-stage .kyoto-sticker-zone.is-open { pointer-events: auto; }
-.kyoto-stage .kyoto-sticker-circle {
+/* Outer hit circle: (radius + disc radius) * 2 + 2 x 20px buffer. */
+.kyoto-stage .kyoto-orbit-hit {
   position: absolute;
-  min-width: 26px;
-  min-height: 26px;
-  padding: 0;
-  background: none;
-  border: none;
+  left: 0;
+  top: 0;
+  width: calc((var(--orbit-r) + var(--orbit-d) / 2) * 2 + 40px);
+  aspect-ratio: 1 / 1;
+  translate: -50% -50%;
   border-radius: 50%;
-  cursor: pointer;
   pointer-events: none;
-  -webkit-tap-highlight-color: transparent;
 }
-.kyoto-stage .kyoto-sticker-zone.is-open .kyoto-sticker-circle { pointer-events: auto; }
-.kyoto-stage .kyoto-sticker-circle:disabled { cursor: default; }
-.kyoto-stage .kyoto-sticker-disc {
+.kyoto-stage .kyoto-sticker-orbit.is-open .kyoto-orbit-hit { pointer-events: auto; }
+.kyoto-stage .kyoto-orbit-ring { position: absolute; left: 0; top: 0; width: 0; height: 0; }
+/* Orbit wrapper: carries the staggered wave (out clockwise, back counter-clockwise). */
+.kyoto-stage .kyoto-orbit-item {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: var(--orbit-d);
+  height: var(--orbit-d);
+  transform: translate(-50%, -50%) translate(0px, 0px) scale(0.35);
+  opacity: 0;
+  pointer-events: none;
+  transition:
+    transform 170ms cubic-bezier(0.4, 0, 0.2, 1) calc((7 - var(--i)) * 20ms),
+    opacity 170ms cubic-bezier(0.4, 0, 0.2, 1) calc((7 - var(--i)) * 20ms);
+}
+.kyoto-stage .kyoto-sticker-orbit.is-open .kyoto-orbit-item {
+  transform: translate(-50%, -50%) translate(var(--ox), var(--oy)) scale(1);
+  opacity: 1;
+  pointer-events: auto;
+  transition:
+    transform 230ms cubic-bezier(0.22, 1.08, 0.36, 1) calc(var(--i) * 35ms),
+    opacity 150ms ease calc(var(--i) * 35ms);
+}
+/* Inner button: instant hover / press feedback, never delayed by the wave. */
+.kyoto-stage .kyoto-sticker-circle {
   display: grid;
   place-items: center;
   width: 100%;
   height: 100%;
-  border-radius: 50%;
+  padding: 0;
   background: #181B22;
-  box-shadow: 0 0 0 1px rgba(210, 194, 172, 0.24), 0 4px 12px rgba(0, 0, 0, 0.62);
-  transition: transform 140ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 140ms ease;
+  border: 1px solid rgba(210, 194, 172, 0.24);
+  border-radius: 50%;
+  box-shadow: 0 2px 5px rgba(0, 0, 0, 0.55);
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition: transform 130ms cubic-bezier(0.22, 1, 0.36, 1), border-color 130ms ease;
+  transition-delay: 0ms;
 }
-.kyoto-stage .kyoto-sticker-disc img { width: 78%; height: 78%; object-fit: contain; display: block; pointer-events: none; }
-.kyoto-stage .kyoto-sticker-circle:hover:not(:disabled) .kyoto-sticker-disc,
-.kyoto-stage .kyoto-sticker-circle:focus-visible .kyoto-sticker-disc {
-  transform: scale(1.16);
-  box-shadow: 0 0 0 1px #E4D5BC, 0 6px 14px rgba(0, 0, 0, 0.62);
+.kyoto-stage .kyoto-sticker-circle img { width: 76%; height: 76%; object-fit: contain; display: block; pointer-events: none; }
+.kyoto-stage .kyoto-sticker-circle:hover:not(:disabled),
+.kyoto-stage .kyoto-sticker-circle:focus-visible {
+  transform: scale(1.22);
+  border-color: #E4D5BC;
 }
 .kyoto-stage .kyoto-sticker-circle:focus-visible { outline: none; }
-.kyoto-stage .kyoto-sticker-circle:active:not(:disabled) .kyoto-sticker-disc { transform: scale(0.92); transition-duration: 80ms; }
-.kyoto-stage .kyoto-sticker-circle:disabled .kyoto-sticker-disc { opacity: 0.5; }
+.kyoto-stage .kyoto-sticker-circle:active:not(:disabled) { transform: scale(0.9); transition-duration: 70ms; }
+.kyoto-stage .kyoto-sticker-circle:disabled { cursor: default; opacity: 0.5; }
+
+@media (max-height: 700px) {
+  .kyoto-stage .kyoto-hero-anchor { --orbit-r: clamp(52px, 5.1cqw, 84px); --orbit-cy: -4px; }
+}
+/* Phone landscape: the stool sits on the bottom edge, so the ring tightens and rises a little more. */
+@media (max-height: 520px) {
+  .kyoto-stage .kyoto-hero-anchor { --orbit-r: clamp(44px, 5.1cqw, 84px); --orbit-cy: -8px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .kyoto-stage .kyoto-orbit-item,
+  .kyoto-stage .kyoto-sticker-orbit.is-open .kyoto-orbit-item { transition: opacity 90ms linear 0ms; transform: translate(-50%, -50%) translate(var(--ox), var(--oy)) scale(1); }
+  .kyoto-stage .kyoto-sticker-circle { transition: none; }
+}
 
 /* The hero's own name circle lifts while the sticker menu is open (translate stays a separate property). */
 .kyoto-stage .kyoto-seat.is-hero {
-  transition: transform 260ms cubic-bezier(0.22, 1, 0.36, 1), filter 260ms cubic-bezier(0.22, 1, 0.36, 1), opacity 320ms var(--ease-glide);
+  transition: transform 240ms cubic-bezier(0.22, 1, 0.36, 1), filter 240ms cubic-bezier(0.22, 1, 0.36, 1), opacity 320ms var(--ease-glide);
 }
 .kyoto-stage .kyoto-seat.is-hero::after {
   content: '';
@@ -314,8 +368,10 @@
   border-radius: 50%;
   box-shadow: 0 0 0 1px rgba(228, 213, 188, 0);
   pointer-events: none;
-  transition: box-shadow 260ms cubic-bezier(0.22, 1, 0.36, 1);
+  transition: box-shadow 240ms cubic-bezier(0.22, 1, 0.36, 1);
 }
+/* Closed: a quiet click hint only (pointer cursor + a slightly lighter hinoki rim), hover never opens the menu. */
+.kyoto-stage .kyoto-seat.is-hero:not(.is-sticker-open):hover::after { box-shadow: 0 0 0 1px rgba(228, 213, 188, 0.2); }
 .kyoto-stage .kyoto-seat.is-hero.is-sticker-open {
   transform: scale(1.085);
   filter: drop-shadow(0 7px 12px rgba(0, 0, 0, 0.5));
@@ -392,7 +448,7 @@
 @media (prefers-reduced-motion: reduce) {
   .kyoto-hero-turn-pulse { animation: none; opacity: 1; transform: scale(1); }
   .kyoto-leaderboard, .kyoto-hud-invite, .kyoto-hud-invite-face, .kyoto-leaderboard-chevron,
-  .kyoto-stage .kyoto-sticker-disc, .kyoto-stage .kyoto-seat.is-hero, .kyoto-stage .kyoto-seat.is-hero::after,
+  .kyoto-stage .kyoto-seat.is-hero, .kyoto-stage .kyoto-seat.is-hero::after,
   .hud-room .kyoto-btn, .kyoto-exit-btn { transition: none; }
 }
 
@@ -400,5 +456,5 @@
 .kyoto-stage .kyoto-slot-hand { right: calc(-3.5cqw + clamp(22px, calc(28 * var(--s)), 32px) + max(3px, calc(4 * var(--s)))); }
 /* One-line ranking: compact width, the leader's name truncates. */
 .kyoto-leaderboard.is-collapsed { width: 188px; }
-/* Phone landscape: circles mirrored to the left of the stool cover the hand plate while open; it steps back. */
-.kyoto-stage:has(.kyoto-sticker-zone.is-open.is-left) .kyoto-slot-hand { opacity: 0; transition: opacity 160ms ease; }
+/* Tight layouts (hero on the clock, stool at the dock's left): title-only pill, the full list opens on click. */
+.kyoto-leaderboard.is-collapsed.is-mini { width: 112px; }

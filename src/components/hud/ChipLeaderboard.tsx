@@ -81,11 +81,17 @@ function useDock(heroTurn: boolean): Dock {
 const WIDTH = 216;
 const COLLAPSED_H = 36;
 const COLLAPSED_W = 188;
+/** Title-only pill ("Ranking" + chevron) for tight phone / 1280 layouts left of the dock. */
+const MINI_W = 112;
+/** Air kept around every stool (names and rims stay readable). */
+const SEAT_MARGIN = 8;
 /** Expanded board height for n rows: padding 20 + head 22 + gap 6 + rows (max 146 scroll height) + 2 border. */
 const expandedHeight = (rows: number) => 20 + 22 + 6 + Math.min(146, rows * 26) + 2;
 
 interface Spot {
   collapsed: boolean;
+  /** Title-only pill. */
+  mini?: boolean;
   bottom: number;
   right: number;
 }
@@ -107,19 +113,26 @@ function useSpot(heroTurn: boolean, dock: Dock, rows: number): Spot {
             { collapsed: false, bottom: dock.lift, right: edge },
             { collapsed: true, bottom: dock.lift, right: edge },
             { collapsed: true, bottom: EDGE_BOTTOM, right: edge + dock.width + DOCK_GAP },
+            { collapsed: true, mini: true, bottom: EDGE_BOTTOM, right: edge + dock.width + DOCK_GAP },
           ]
         : [
             { collapsed: false, bottom: EDGE_BOTTOM, right: edge },
             { collapsed: true, bottom: EDGE_BOTTOM, right: edge },
           ];
-      // Stools are round: test the box against each stool circle, not its square bounding box.
+      // Stools are round: test the box against each stool circle (+8px air), not its square bounding box.
+      // The hero's stool counts with its full sticker orbit, so the ring never opens under the board.
       const seats = [...document.querySelectorAll('.kyoto-stage .kyoto-seat, .kyoto-stage .kyoto-empty')]
-        .map((el) => el.getBoundingClientRect())
-        .filter((r) => r.width > 0)
-        .map((r) => ({ x: r.left + r.width / 2, y: r.top + r.height / 2, r: r.width / 2 }));
+        .map((el) => {
+          const r = el.getBoundingClientRect();
+          const hit = el.classList.contains('is-hero') ? el.parentElement?.querySelector('.kyoto-orbit-hit') : null;
+          const orbit = hit ? hit.getBoundingClientRect().width / 2 - 20 : 0;
+          return { r, radius: Math.max(r.width / 2, orbit) };
+        })
+        .filter(({ r }) => r.width > 0)
+        .map(({ r, radius }) => ({ x: r.left + r.width / 2, y: r.top + r.height / 2, r: radius + SEAT_MARGIN }));
       const free = (c: Spot) => {
         const box = {
-          left: w - c.right - (c.collapsed ? COLLAPSED_W : WIDTH),
+          left: w - c.right - (c.mini ? MINI_W : c.collapsed ? COLLAPSED_W : WIDTH),
           right: w - c.right,
           top: h - c.bottom - (c.collapsed ? COLLAPSED_H : expandedHeight(rows)),
           bottom: h - c.bottom,
@@ -130,8 +143,10 @@ function useSpot(heroTurn: boolean, dock: Dock, rows: number): Spot {
           return dx * dx + dy * dy < s.r * s.r;
         });
       };
-      const pick = candidates.find(free) ?? candidates[1]!;
-      setSpot((cur) => (cur.collapsed === pick.collapsed && cur.bottom === pick.bottom && cur.right === pick.right ? cur : pick));
+      const pick = candidates.find(free) ?? candidates[candidates.length - 1]!;
+      setSpot((cur) =>
+        cur.collapsed === pick.collapsed && !!cur.mini === !!pick.mini && cur.bottom === pick.bottom && cur.right === pick.right ? cur : pick,
+      );
     };
     check();
     const t = window.setTimeout(check, 420); // seats settle after their entry motion
@@ -196,7 +211,7 @@ export default function ChipLeaderboard({ state, mySeatIndex, showBB, heroTurn }
   return (
     <section
       ref={boxRef}
-      className={`kyoto-leaderboard ${open ? 'is-open' : 'is-collapsed'} ${heroTurn ? 'is-lifted' : ''}`}
+      className={`kyoto-leaderboard ${open ? 'is-open' : 'is-collapsed'} ${!open && spot.mini ? 'is-mini' : ''} ${heroTurn ? 'is-lifted' : ''}`}
       style={{ bottom: `${spot.bottom}px`, right: `${spot.right}px` }}
       aria-label="Ranking nach Chips"
       data-qa="leaderboard"
@@ -208,7 +223,7 @@ export default function ChipLeaderboard({ state, mySeatIndex, showBB, heroTurn }
         onClick={() => setPinned(open ? 'closed' : 'open')}
       >
         <span className="kyoto-leaderboard-title">Ranking</span>
-        {!open && (
+        {!open && !spot.mini && (
           <span className="kyoto-leaderboard-preview">
             <span className="kyoto-leaderboard-sep" aria-hidden="true">·</span>
             <span className="kyoto-leaderboard-rank tabular-nums is-first">1.</span>

@@ -10,7 +10,8 @@
 /* ---------- Button ---------- */
 .kyoto-stage .kyoto-tomato-btn {
   position: absolute;
-  right: 0;
+  /* Outside the hero's sticker orbit (--orbit-r + half a disc, see kyoto-ingame.css) plus a small gap. */
+  right: calc(clamp(56px, 5.65cqw, 84px) + clamp(26px, 2.35cqw, 38px) / 2 + 0.5cqw);
   top: 0;
   translate: 0 -50%;
   pointer-events: auto;
