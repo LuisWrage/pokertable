@@ -88,6 +88,7 @@ export interface RoomConnection {
   send: (msg: ClientMessage) => void;
   joinSeat: (seatIndex: number, name: string, password?: string) => void;
   leaveSeat: () => void;
+  disconnect: () => void;
   /** Set when the server withholds the table until the room password is given. */
   passwordPrompt: 'required' | 'wrong' | null;
   /** Store the password for this room and reconnect with it. */
@@ -321,11 +322,19 @@ export function useRoomConnection(roomCode: string): RoomConnection {
     send({ type: 'seat:leave' });
   }, [roomCode, send]);
 
+  /** Leave the room for good (back to the lobby): closes the socket without the auto-reconnect loop. */
+  const disconnect = useCallback(() => {
+    const s = socketRef.current;
+    socketRef.current = null;
+    s?.close();
+    setStatus('closed');
+  }, []);
+
   const mySeatIndex = useMemo(() => {
     if (!state || !playerId) return null;
     const seat = state.seats.find((s) => s !== null && s.playerId === playerId);
     return seat ? seat.seatIndex : null;
   }, [state, playerId]);
 
-  return { status, state, playerId, mySeatIndex, emojiEvents, errors, dismissError, send, joinSeat, leaveSeat, passwordPrompt, submitPassword, fatal };
+  return { status, state, playerId, mySeatIndex, emojiEvents, errors, dismissError, send, joinSeat, leaveSeat, disconnect, passwordPrompt, submitPassword, fatal };
 }

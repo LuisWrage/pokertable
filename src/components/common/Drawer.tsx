@@ -6,9 +6,11 @@ interface Props {
   title: string;
   onClose: () => void;
   children: ReactNode;
+  /** Pinned to the bottom of the panel, outside the scrolling body. */
+  footer?: ReactNode;
 }
 
-export default function Drawer({ open, title, onClose, children }: Props) {
+export default function Drawer({ open, title, onClose, children, footer }: Props) {
   useEffect(() => {
     if (!open) return;
     const onKey = (e: KeyboardEvent) => {
@@ -30,7 +32,7 @@ export default function Drawer({ open, title, onClose, children }: Props) {
             onClick={onClose}
           />
           <motion.aside
-            className="hud-drawer"
+            className="hud-drawer kyoto-drawer-panel"
             role="dialog"
             aria-label={title}
             initial={{ x: '100%' }}
@@ -45,6 +47,7 @@ export default function Drawer({ open, title, onClose, children }: Props) {
               </button>
             </header>
             <div className="hud-drawer-body">{children}</div>
+            {footer && <footer className="kyoto-drawer-foot">{footer}</footer>}
           </motion.aside>
         </>
       )}

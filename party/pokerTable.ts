@@ -1742,6 +1742,18 @@ export class PokerTable {
       : 'Hand beendet';
 
     const actions = hand.actions.map((a) => ({ ...a }));
+    // Winner hand cards for the ledger: only what was tabled at the showdown (a fold-win reveals nothing here;
+    // Show One / Show Both add cards later in handleShowCards).
+    const revealedHoleCards: Record<string, Array<CardCode | null>> = {};
+    if (hand.reachedShowdown) {
+      for (const w of winners) {
+        const c = hand.contrib.get(w.playerId);
+        const seat = c ? this.state.seats[c.seatIndex] : null;
+        if (seat && seat.playerId === w.playerId && seat.serverHoleCards && seat.serverHoleCards.length === 2) {
+          revealedHoleCards[w.playerId] = [...seat.serverHoleCards];
+        }
+      }
+    }
     this.state.lastHandLog = {
       handId: hand.handId,
       timestamp: endedAt,
@@ -1750,6 +1762,7 @@ export class PokerTable {
       rakeCollected: rake.rakeAmount,
       winners,
       board,
+      ...(Object.keys(revealedHoleCards).length ? { revealedHoleCards } : {}),
       actions,
     };
 
@@ -1852,6 +1865,16 @@ export class PokerTable {
     if (merged.size === (seat.shownCardIndices?.length ?? 0)) return; // already on the felt
     seat.shownCardIndices = [...merged].sort((a, b) => a - b);
     seat.revealSeq = (seat.revealSeq ?? 0) + 1; // broadcast to every client: throw the new card(s) onto the table
+    // Ledger "Letzte Hand": a winner who shows after a fold-win gets exactly the shown card(s) in the log.
+    const log = this.state.lastHandLog;
+    if (log && log.handId === hand.handId && log.winners.some((w) => w.playerId === meta.playerId)) {
+      const shown = seat.shownCardIndices;
+      const cards = seat.serverHoleCards;
+      log.revealedHoleCards = {
+        ...log.revealedHoleCards,
+        [meta.playerId]: [0, 1].map((i) => (shown.includes(i) ? cards[i] ?? null : null)),
+      };
+    }
   }
 
   /* ---------------------------------------- helpers --------------------------------------- */

@@ -10,7 +10,7 @@ interface Props {
 
 /**
  * Borderless top-left corner info lying directly on the basalt floor.
- * Line 1: blinds + BB toggle. Line 2: room code as a quiet text button that copies the invite link.
+ * Line 1: blinds + BB toggle. Line 2: borderless "Freunde einladen · CODE" button that copies the invite link.
  */
 export default function CornerPlaque({ roomCode, blindsLabel, showBB, copied, onCopy, onToggleBB }: Props) {
   return (
@@ -29,20 +29,22 @@ export default function CornerPlaque({ roomCode, blindsLabel, showBB, copied, on
       </div>
       <button
         type="button"
-        className={`kyoto-hud-room ${copied ? 'is-copied' : ''}`}
+        className={`kyoto-hud-invite ${copied ? 'is-copied' : ''}`}
+        data-qa="invite"
         onClick={onCopy}
-        aria-label={copied ? 'Link kopiert' : `Einladungslink für ${roomCode} kopieren`}
+        aria-label={copied ? 'Link kopiert' : `Freunde einladen: Einladungslink für ${roomCode} kopieren`}
+        title="Einladungslink kopieren"
       >
-        {copied ? (
-          <span aria-live="polite">Link kopiert</span>
-        ) : (
-          <>
-            <span className="kyoto-hud-code">{roomCode}</span>
-            <span className="kyoto-hud-copy-hint" aria-hidden="true">
-              · Link kopieren
-            </span>
-          </>
-        )}
+        <span className="kyoto-hud-invite-face is-idle" aria-hidden={copied}>
+          <span className="kyoto-ui-icon kyoto-ui-icon--user-plus" aria-hidden="true" />
+          <span>Freunde einladen</span>
+          <span className="kyoto-hud-invite-dot" aria-hidden="true">·</span>
+          <span className="kyoto-hud-code tabular-nums">{roomCode}</span>
+        </span>
+        <span className="kyoto-hud-invite-face is-done" aria-hidden={!copied} aria-live="polite">
+          <span className="kyoto-ui-icon kyoto-ui-icon--check" aria-hidden="true" />
+          {copied ? <span>Link kopiert</span> : null}
+        </span>
       </button>
     </div>
   );

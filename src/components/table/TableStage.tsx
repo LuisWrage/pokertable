@@ -16,10 +16,12 @@ import ChipFlightLayer, { EASE_GLIDE, WIN_LABEL_MS, useChipFlights } from './Chi
 import ChipStack from './ChipStack';
 import { HandHighlightProvider } from './handHighlightContext';
 import HeroChipBetting from './HeroChipBetting';
+import HeroStickerCircles, { useStickerHover } from './HeroStickerCircles';
 import { useBetDraft } from '../../hooks/useBetDraft';
 import HoleCards, { HOLE_GEOMETRY, type FoldDrag } from './HoleCards';
 import TableShowCards from './TableShowCards';
 import MuckPeek from './MuckPeek';
+import { nextMuckedHand, shouldShowMuck, type MuckedHand } from '../../utils/dragFold';
 import WinPlus from './WinPlus';
 import { COMMUNITY, FOLD_HINT, OVERLAY_ANCHOR, TABLE_FRAME, WIN_PLUS, centerFor, layoutFor, offsetCqw, slotFor } from './layout';
 import PotCluster from './PotCluster';
@@ -35,9 +37,13 @@ export interface TableStageProps {
   showBB: boolean;
   onToggleBB: () => void;
   onEmptySeat: (seatIndex: number) => void;
-  onOwnSeat: () => void;
+  /** Hero sticker circles next to the hero's own name circle (hover / tap). */
+  stickerOpen: boolean;
+  onStickerOpenChange: (open: boolean) => void;
+  onStickerPick: (emojiId: string) => void;
+  stickerCooling: boolean;
   overlay?: ReactNode;
-  /** Hero micro bar (hand readout + sticker trigger), directly below the hero's hole cards while the hero is seated. */
+  /** Hero micro bar (hand readout), directly below the hero's hole cards while the hero is seated. */
   heroCaption?: ReactNode;
   /** Show/Muck bar, centred at slot 0 `betChips`. */
   heroOverlay?: ReactNode;
@@ -52,7 +58,8 @@ const NO_FX: SeatActionEvent[] = [];
 const at = (p: { x: number; y: number }): CSSProperties => ({ left: pct(p.x), top: pct(p.y) });
 
 export default function TableStage({
-  state, mySeatIndex, emojiEvents, emojiMuted, showBB, onToggleBB, onEmptySeat, onOwnSeat, overlay,
+  state, mySeatIndex, emojiEvents, emojiMuted, showBB, onToggleBB, onEmptySeat, overlay,
+  stickerOpen, onStickerOpenChange, onStickerPick, stickerCooling,
   heroCaption, heroOverlay, onInvite, heroStagingBar,
 }: TableStageProps) {
   const stageRef = useRef<HTMLDivElement>(null);
@@ -92,21 +99,21 @@ export default function TableStage({
   const heroSeat = mySeatIndex !== null ? state.seats[mySeatIndex] ?? null : null;
   const heroSlot = slots[0];
 
-  // ---- hero's own folded hand: client-only muck pile (never sent to anyone), cleared with the next hand ----
-  const [muckedHeroHand, setMuckedHeroHand] = useState<{ handId: string; cards: CardCode[] } | null>(null);
-  const heroCardsRef = useRef<{ handId: string; cards: CardCode[] } | null>(null);
-  const heroCards = heroSeat?.holeCards?.filter(Boolean) ?? [];
-  if (heroSeat && heroSeat.status !== 'folded' && heroCards.length >= 2) heroCardsRef.current = { handId: state.handId, cards: heroCards };
-  const heroFolded = !!heroSeat && heroSeat.status === 'folded';
+  // ---- hero's own folded hand: client-only muck pile (never sent to anyone), dropped with the next hand ----
+  const [muckedHeroHand, setMuckedHeroHand] = useState<MuckedHand | null>(null);
+  const heroCardsRef = useRef<MuckedHand | null>(null);
+  const heroCards = (heroSeat?.holeCards?.filter(Boolean) ?? []) as CardCode[];
+  const heroStatus = heroSeat?.status ?? null;
+  if (heroSeat && heroStatus !== 'folded' && heroCards.length >= 2) heroCardsRef.current = { handId: state.handId, cards: heroCards };
+  const heroFolded = heroStatus === 'folded';
+  const heroCardsKey = heroCards.join('-');
   useEffect(() => {
-    const known = heroCardsRef.current;
-    if (heroFolded && known && known.handId === state.handId) {
-      setMuckedHeroHand((cur) => (cur?.handId === state.handId ? cur : { handId: state.handId, cards: known.cards }));
-    }
-  }, [heroFolded, state.handId]);
-  useEffect(() => {
-    setMuckedHeroHand((cur) => (cur && cur.handId !== state.handId ? null : cur));
-  }, [state.handId]);
+    setMuckedHeroHand((cur) =>
+      nextMuckedHand(cur, { handId: state.handId, status: heroStatus, cards: heroFolded ? [] : heroCards, known: heroCardsRef.current }),
+    );
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [state.handId, heroStatus, heroCardsKey]);
+  const showMuck = shouldShowMuck(muckedHeroHand, state.handId, heroStatus);
 
   // ---- drag the hole cards into the centre to fold ----
   const [foldHover, setFoldHover] = useState(false);
@@ -121,6 +128,37 @@ export default function TableStage({
   useEffect(() => {
     if (!foldDrag.enabled) setFoldHover(false);
   }, [foldDrag.enabled]);
+
+  // ---- hero sticker circles: hover intent over name circle + bridge, tap toggle, outside press / Esc closes ----
+  const stickerZoneRef = useRef<HTMLDivElement>(null);
+  const stickerHover = useStickerHover(stickerOpen, onStickerOpenChange);
+  const onOwnSeat = useCallback(
+    (pointerType: string) => {
+      stickerHover.cancel();
+      // Mouse users open by hovering; a click keeps it open. Touch / pen / keyboard toggle.
+      if (pointerType === 'mouse') onStickerOpenChange(true);
+      else onStickerOpenChange(!stickerOpen);
+    },
+    [stickerOpen, onStickerOpenChange, stickerHover],
+  );
+  useEffect(() => {
+    if (!stickerOpen) return;
+    const onDown = (e: PointerEvent) => {
+      const t = e.target;
+      if (!(t instanceof Element)) return;
+      if (stickerZoneRef.current?.contains(t) || t.closest('.kyoto-seat.is-hero')) return;
+      onStickerOpenChange(false);
+    };
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onStickerOpenChange(false);
+    };
+    document.addEventListener('pointerdown', onDown, true);
+    window.addEventListener('keydown', onKey);
+    return () => {
+      document.removeEventListener('pointerdown', onDown, true);
+      window.removeEventListener('keydown', onKey);
+    };
+  }, [stickerOpen, onStickerOpenChange]);
 
   const sideCount = state.sidePots.length > 1 ? state.sidePots.length - 1 : 0;
   const sideTitle = sideCount
@@ -268,11 +306,28 @@ export default function TableStage({
                 showBB={showBB}
                 onToggleBB={onToggleBB}
                 onOwnClick={onOwnSeat}
+                stickerOpen={isMe && stickerOpen}
+                onHeroPointerEnter={isMe ? stickerHover.enter : undefined}
+                onHeroPointerLeave={isMe ? stickerHover.leave : undefined}
                 fx={fx}
                 stampId={lastStamp[seat.playerId]}
                 handOver={handOver}
               />
             </div>
+
+            {/* Hero-only sticker circles, sliding out of the right rim of the own name circle */}
+            {isMe && (
+              <div className="pt-at kyoto-z-sticker" style={at(slot.stool)}>
+                <HeroStickerCircles
+                  ref={stickerZoneRef}
+                  open={stickerOpen}
+                  cooling={stickerCooling}
+                  onPick={onStickerPick}
+                  onZoneEnter={stickerHover.enter}
+                  onZoneLeave={stickerHover.leave}
+                />
+              </div>
+            )}
 
             {/* Street bet: clay chips + hairline amount (chips arrive via ChipFlightLayer) */}
             {shownBet > 0 && (
@@ -327,9 +382,7 @@ export default function TableStage({
       )}
 
       {/* Hero's own folded cards: small, face down, private hover peek */}
-      {muckedHeroHand && muckedHeroHand.handId === state.handId && heroFolded && (
-        <MuckPeek key={`muck-${muckedHeroHand.handId}`} cards={muckedHeroHand.cards} />
-      )}
+      {showMuck && muckedHeroHand && <MuckPeek key={`muck-${muckedHeroHand.handId}`} cards={muckedHeroHand.cards} />}
 
       {/* Drag-to-fold: calm FOLD hint in the centre while the cards hover the inner betting line */}
       <div className="pt-at kyoto-z-fold-hint" style={at(FOLD_HINT)}>
