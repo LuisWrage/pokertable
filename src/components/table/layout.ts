@@ -14,6 +14,8 @@ export interface SlotLayout {
   stackChips: Pt;
   dealerButton: Pt;
   emojiBubble: Pt;
+  /** Table-show landing spot of thrown cards (scripts/compute-show-landing.mjs), with the landed pair's fan (cqw). */
+  showCards?: Pt & { fan?: number };
 }
 
 export interface CenterLayout {

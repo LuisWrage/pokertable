@@ -57,6 +57,12 @@ export interface PublicSeatState {
   /** ONLY populated for viewer's own seat, at showdown, or when explicitly shown */
   holeCards: CardCode[] | null;
   shownCardIndices?: number[]; // e.g. [0] for Show One, [0, 1] for Show Both
+  /**
+   * Bumped (per hand) every time this seat tables new cards: Show One / Show Both after a fold-win, the all-in
+   * runout and the showdown. Every client at the table receives it, so all of them throw exactly the newly shown
+   * card(s) onto the felt at the same moment. Reset when the next hand is dealt.
+   */
+  revealSeq?: number;
   lastActionLabel?: string;
 }
 

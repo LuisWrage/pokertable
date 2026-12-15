@@ -84,6 +84,19 @@ export function visibleCardMask(seat: PublicSeatState, isMe: boolean): boolean[]
   return cards.map(() => true);
 }
 
+/**
+ * Which of a seat's cards are tabled ("thrown onto the felt") right now: Show One / Show Both after a fold-win,
+ * the all-in runout, or the showdown (every hand still live). Same answer for every viewer, the hero included.
+ */
+export function tabledCardMask(seat: PublicSeatState, street: PublicTableState['street']): boolean[] {
+  const cards = seat.holeCards;
+  if (!cards || !seat.hasCards) return [false, false];
+  const shown = seat.shownCardIndices;
+  if (shown && shown.length > 0) return [0, 1].map((i) => shown.includes(i) && Boolean(cards[i]));
+  if (street === 'showdown' && seat.status !== 'folded') return [0, 1].map((i) => Boolean(cards[i]));
+  return [false, false];
+}
+
 export function cardSrc(code: CardCode): string {
   return `/assets/cards/4color/${code}.svg`;
 }

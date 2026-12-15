@@ -20,6 +20,11 @@ interface Props {
   flipDelay?: number;
   /** Takes part in the hero hand-readout highlight (hero hole cards and board cards only). */
   handHl?: boolean;
+  /**
+   * Thrown onto the felt (table show): always turn from the kumiko back, timed by the throw choreography.
+   * `duration` is the length of the turn in seconds.
+   */
+  thrown?: { duration: number; delay: number } | null;
 }
 
 /** Real 3D turn of a card that was lying face down: rotateY 180 -> 0 over 380ms. */
@@ -35,13 +40,13 @@ function Back() {
 }
 
 /** One physical card: face or back, flip on reveal, showdown lift/dim via CSS classes. */
-export default function PtCard({ code, look = 'normal', flipDelay = 0, handHl = false }: Props) {
+export default function PtCard({ code, look = 'normal', flipDelay = 0, handHl = false, thrown = null }: Props) {
   const reduce = useReducedMotion();
   const hl = useHandHighlightMark(handHl ? code : null);
   // A card that was on the table face down and turns face up (showdown / Show One / Show Both) gets the
   // double-faced 3D turn; a card dealt face up keeps the short deal flip.
   const wasBack = useRef(code === null);
-  const reveal = code !== null && wasBack.current;
+  const reveal = code !== null && (wasBack.current || thrown !== null);
   if (code === null) wasBack.current = true;
 
   const winning = look === 'lit' || look === 'sd-hero' || look === 'sd-opp' || look === 'sd-both';
@@ -57,7 +62,13 @@ export default function PtCard({ code, look = 'normal', flipDelay = 0, handHl = 
           className="kyoto-pcard-flip is-3d"
           initial={{ rotateY: reduce ? 0 : 180 }}
           animate={{ rotateY: 0 }}
-          transition={reduce ? { duration: 0 } : { ...REVEAL, delay: flipDelay }}
+          transition={
+            reduce
+              ? { duration: 0 }
+              : thrown
+                ? { duration: thrown.duration, delay: thrown.delay, ease: [0.45, 0, 0.25, 1] }
+                : { ...REVEAL, delay: flipDelay }
+          }
         >
           <div className="kyoto-pcard-face">
             <img className="kyoto-card" src={cardSrc(code)} alt={code} draggable={false} />

@@ -1,0 +1,23 @@
+/* Kyoto Indigo — in-game polish layer: table-show throw, hero micro bar + inline sticker strip. */
+
+/* ---------- Table show: cards thrown onto the felt (TableShowCards) ---------- */
+/* Above every chip (14), stool (16), opponent card (19/28) and plaque (23). */
+.kyoto-stage .kyoto-z-throw { z-index: 29; }
+.kyoto-stage .kyoto-throw { position: absolute; left: 0; top: 0; width: 0; height: 0; }
+.kyoto-stage .kyoto-throw-card {
+  position: absolute;
+  top: calc(3.5cqw * -0.7);
+  width: 3.5cqw;
+  margin-left: -1.75cqw;
+  transform-origin: 50% 50%;
+  perspective: 800px;
+  pointer-events: none;
+}
+.kyoto-stage .kyoto-throw-card .kyoto-pcard { perspective: 800px; }
+.kyoto-stage .kyoto-throw-card .kyoto-card { border-radius: 4px; box-shadow: none; }
+.kyoto-stage .kyoto-throw-shadow {
+  position: absolute;
+  inset: 0;
+  border-radius: 4px;
+  pointer-events: none;
+}

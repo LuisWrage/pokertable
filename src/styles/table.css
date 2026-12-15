@@ -370,12 +370,12 @@ body.is-card-dragging * { cursor: grabbing !important; }
   border-radius: 100vmax;
   box-shadow: inset 0 0 0 1.5px rgba(110, 231, 168, 0.55), inset 0 0 calc(26 * var(--s)) rgba(47, 179, 109, 0.32);
   opacity: 0;
-  animation: kyoto-jade-shimmer 500ms var(--ease-glide) both;
+  animation: kyoto-jade-shimmer 900ms ease-in-out both;
   pointer-events: none;
 }
 @keyframes kyoto-jade-shimmer {
   0% { opacity: 0; }
-  30% { opacity: 1; }
+  30% { opacity: 0.92; }
   100% { opacity: 0; }
 }
 
@@ -448,7 +448,7 @@ body.is-card-dragging * { cursor: grabbing !important; }
   overflow: visible;
   pointer-events: none;
 }
-.kyoto-stage .kyoto-turn-arc { transition: stroke-dashoffset 250ms linear, stroke 900ms var(--ease-glide); }
+.kyoto-stage .kyoto-turn-arc { transition: stroke-dashoffset 250ms linear, stroke 450ms ease; }
 /* Crisp 3.5px washi light head riding the running end of the arc. */
 .kyoto-stage .kyoto-turn-head {
   transform-box: view-box;
@@ -478,28 +478,29 @@ body.is-card-dragging * { cursor: grabbing !important; }
   border-radius: 50%;
   opacity: 0;
 }
-.kyoto-stage .kyoto-andon { transition: opacity 280ms var(--ease-glide); }
+.kyoto-stage .kyoto-andon { transition: opacity 450ms ease; }
 .kyoto-stage .kyoto-floor-light.is-active .kyoto-andon { opacity: 1; }
-/* Escalating andon wave: bigger and faster the closer the clock gets to 0. */
-.kyoto-stage .kyoto-floor-light.is-calm .kyoto-andon { --wave: 1.09; animation: kyoto-andon-wave 1.8s ease-in-out infinite; }
-.kyoto-stage .kyoto-floor-light.is-mid .kyoto-andon { --wave: 1.18; animation: kyoto-andon-wave 1.1s ease-in-out infinite; }
-.kyoto-stage .kyoto-floor-light.is-urgent .kyoto-andon { --wave: 1.3; animation: kyoto-andon-wave 0.62s ease-in-out infinite; }
+/* Escalating andon wave: bigger and faster the closer the clock gets to 0. Each colour layer runs its own
+   constant sine wave the whole time; a phase change only cross-fades the layers (450ms), so nothing restarts. */
+.kyoto-stage .kyoto-floor-light .kyoto-andon-hinoki { --wave: 1.09; animation: kyoto-andon-wave 1.8s ease-in-out infinite; }
+.kyoto-stage .kyoto-floor-light .kyoto-andon-amber { --wave: 1.18; animation: kyoto-andon-wave 1.1s ease-in-out infinite; }
+.kyoto-stage .kyoto-floor-light .kyoto-andon-vermilion { --wave: 1.3; animation: kyoto-andon-wave 0.62s ease-in-out infinite; }
 @keyframes kyoto-andon-wave {
-  0%, 100% { transform: scale(1); opacity: 0.82; }
-  50% { transform: scale(var(--wave)); opacity: 1; }
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(var(--wave)); }
 }
 .kyoto-stage .kyoto-floor-light .kyoto-andon-hinoki {
-  background: radial-gradient(circle, rgba(237, 230, 216, 0.18) 0%, rgba(210, 194, 172, 0.06) 45%, transparent 72%);
+  background: radial-gradient(circle, rgba(237, 230, 216, 0.18) 0%, rgba(222, 208, 188, 0.11) 28%, rgba(210, 194, 172, 0.04) 58%, transparent 100%);
   opacity: 1;
-  transition: opacity 900ms var(--ease-glide);
+  transition: opacity 450ms ease;
 }
 .kyoto-stage .kyoto-floor-light .kyoto-andon-vermilion {
-  background: radial-gradient(circle, rgba(217, 68, 50, 0.26) 0%, rgba(217, 68, 50, 0.09) 45%, transparent 72%);
-  transition: opacity 900ms var(--ease-glide);
+  background: radial-gradient(circle, rgba(192, 61, 43, 0.26) 0%, rgba(192, 61, 43, 0.15) 28%, rgba(192, 61, 43, 0.05) 58%, transparent 100%);
+  transition: opacity 450ms ease;
 }
 .kyoto-stage .kyoto-floor-light .kyoto-andon-amber {
-  background: radial-gradient(circle, rgba(232, 196, 150, 0.22) 0%, rgba(214, 160, 96, 0.08) 45%, transparent 72%);
-  transition: opacity 900ms var(--ease-glide);
+  background: radial-gradient(circle, rgba(232, 196, 150, 0.22) 0%, rgba(222, 178, 122, 0.13) 28%, rgba(214, 160, 96, 0.04) 58%, transparent 100%);
+  transition: opacity 450ms ease;
 }
 .kyoto-stage .kyoto-floor-light.is-mid .kyoto-andon-hinoki,
 .kyoto-stage .kyoto-floor-light.is-urgent .kyoto-andon-hinoki { opacity: 0; }
@@ -508,21 +509,22 @@ body.is-card-dragging * { cursor: grabbing !important; }
 /* Warm terracotta under-light: one 580ms sweep per bet/raise, standing while all-in. */
 .kyoto-stage .kyoto-floor-light .kyoto-floor-terracotta,
 .kyoto-stage .kyoto-floor-light .kyoto-floor-sweep {
-  background: radial-gradient(circle, rgba(184, 74, 48, 0.24) 0%, rgba(160, 70, 48, 0.09) 45%, transparent 72%);
+  background: radial-gradient(circle, rgba(192, 61, 43, 0.26) 0%, rgba(192, 61, 43, 0.15) 28%, rgba(176, 64, 44, 0.05) 58%, transparent 100%);
 }
-.kyoto-stage .kyoto-floor-light .kyoto-floor-terracotta { transition: opacity 280ms var(--ease-glide); }
+.kyoto-stage .kyoto-floor-light .kyoto-floor-terracotta { transition: opacity 450ms ease; }
 .kyoto-stage .kyoto-floor-light.is-allin .kyoto-floor-terracotta { opacity: 1; }
-.kyoto-stage .kyoto-floor-light .kyoto-floor-sweep { animation: kyoto-floor-sweep 580ms var(--ease-glide) both; }
-@keyframes kyoto-floor-sweep {
-  0% { opacity: 0; }
-  28% { opacity: 1; }
-  100% { opacity: 0; }
+/* Every light signature shares one soft bell: fade + swell in (20 %), then a long velvet glow-out. */
+.kyoto-stage .kyoto-floor-light .kyoto-floor-sweep { animation: kyoto-light-bell 920ms var(--ease-glide) both; }
+@keyframes kyoto-light-bell {
+  0% { opacity: 0; transform: scale(0.88); }
+  20% { opacity: 0.92; transform: scale(1.03); }
+  100% { opacity: 0; transform: scale(1.24); }
 }
-/* CHECK / CALL: a short aizome-blue light on the basalt under the stool, 520ms. */
+/* CHECK / CALL: diffuse aizome-blue ambient light on the basalt under the stool, 820ms. */
 .kyoto-stage .kyoto-floor-light .kyoto-floor-blue {
   inset: 10%;
-  background: radial-gradient(circle, rgba(96, 165, 250, 0.34) 0%, rgba(59, 140, 226, 0.12) 44%, transparent 70%);
-  animation: kyoto-flash 520ms var(--ease-glide) both;
+  background: radial-gradient(circle, rgba(96, 165, 250, 0.32) 0%, rgba(59, 140, 226, 0.18) 28%, rgba(59, 140, 226, 0.06) 58%, transparent 100%);
+  animation: kyoto-light-bell 820ms var(--ease-glide) both;
 }
 @keyframes kyoto-flash {
   0% { opacity: 0; }
@@ -532,21 +534,23 @@ body.is-card-dragging * { cursor: grabbing !important; }
 /* Winner: jade andon light. Hero: one 900ms flash. Opponent: two clear pulses over 1.8s. */
 .kyoto-stage .kyoto-floor-light .kyoto-floor-jade {
   inset: -4%;
-  background: radial-gradient(circle, rgba(74, 222, 128, 0.42) 0%, rgba(47, 179, 109, 0.14) 42%, transparent 70%);
+  background: radial-gradient(circle, rgba(52, 199, 123, 0.4) 0%, rgba(52, 199, 123, 0.22) 28%, rgba(47, 179, 109, 0.07) 58%, transparent 100%);
 }
-.kyoto-stage .kyoto-floor-light .kyoto-floor-jade.is-hero { animation: kyoto-jade-once 900ms var(--ease-glide) both; }
-.kyoto-stage .kyoto-floor-light .kyoto-floor-jade.is-opp { animation: kyoto-jade-twice 1.8s ease-in-out both; }
+.kyoto-stage .kyoto-floor-light .kyoto-floor-jade.is-hero { animation: kyoto-light-bell 1000ms var(--ease-glide) both; }
+.kyoto-stage .kyoto-floor-light .kyoto-floor-jade.is-opp { animation: kyoto-jade-twice 1.9s ease-in-out both; }
+/* Rim signatures: the same bell, but the stool rim swells far less than the floor light. */
 @keyframes kyoto-jade-once {
-  0% { opacity: 0; transform: scale(0.9); }
-  24% { opacity: 1; transform: scale(1.04); }
-  100% { opacity: 0; transform: scale(1.08); }
+  0% { opacity: 0; transform: scale(0.97); }
+  20% { opacity: 0.92; transform: scale(1.01); }
+  100% { opacity: 0; transform: scale(1.06); }
 }
+/* Two calm sine swells (opponent win): no hard edges, the light never snaps on or off. */
 @keyframes kyoto-jade-twice {
   0% { opacity: 0; transform: scale(0.92); }
-  18% { opacity: 1; transform: scale(1.04); }
-  46% { opacity: 0.18; transform: scale(1); }
-  64% { opacity: 1; transform: scale(1.06); }
-  100% { opacity: 0; transform: scale(1.08); }
+  25% { opacity: 0.9; transform: scale(1.04); }
+  50% { opacity: 0.28; transform: scale(1.02); }
+  75% { opacity: 0.86; transform: scale(1.07); }
+  100% { opacity: 0; transform: scale(1.12); }
 }
 
 /* ---------- One-shot rim signatures on the stool ---------- */
@@ -554,15 +558,17 @@ body.is-card-dragging * { cursor: grabbing !important; }
 .kyoto-stage .kyoto-check-ripple {
   position: absolute;
   inset: 0.5%;
-  border: 1px solid rgba(96, 165, 250, 0.65);
+  border: 1.5px solid rgba(96, 165, 250, 0.45);
   border-radius: 50%;
   opacity: 0;
-  animation: kyoto-check-ripple 520ms var(--ease-glide) both;
+  animation: kyoto-check-ripple 780ms var(--ease-glide) both;
   pointer-events: none;
 }
+/* A fine aizome shock wave: eases in, never flashes, fades out while it travels. */
 @keyframes kyoto-check-ripple {
-  from { transform: scale(1); opacity: 1; }
-  to { transform: scale(1.38); opacity: 0; }
+  0% { transform: scale(0.98); opacity: 0; }
+  24% { transform: scale(1.1); opacity: 0.5; }
+  100% { transform: scale(1.4); opacity: 0; }
 }
 /* CHECK / CALL: a short, clear blue light arc on the hinoki rim (520ms, soft fade). */
 .kyoto-stage .kyoto-blue-rim {
@@ -570,47 +576,51 @@ body.is-card-dragging * { cursor: grabbing !important; }
   inset: -1.2%;
   border: max(1.5px, calc(2.2 * var(--s))) solid #60A5FA;
   border-radius: 50%;
-  box-shadow: 0 0 calc(12 * var(--s)) rgba(59, 140, 226, 0.55), inset 0 0 calc(8 * var(--s)) rgba(59, 140, 226, 0.35);
+  box-shadow: 0 0 calc(14 * var(--s)) rgba(59, 140, 226, 0.42), inset 0 0 calc(8 * var(--s)) rgba(59, 140, 226, 0.26);
   opacity: 0;
-  animation: kyoto-blue-rim 520ms var(--ease-glide) both;
+  animation: kyoto-jade-once 820ms var(--ease-glide) both;
   pointer-events: none;
-}
-@keyframes kyoto-blue-rim {
-  0% { opacity: 0; transform: scale(0.99); }
-  22% { opacity: 1; transform: scale(1.01); }
-  100% { opacity: 0; transform: scale(1.03); }
 }
 /* WIN: jade light on the hinoki rim. Hero: one bright 900ms impulse; opponent: bright #4ADE80 ring, 2 pulses / 1.8s. */
 .kyoto-stage .kyoto-win-rim {
   position: absolute;
   inset: -1.6%;
-  border: max(1.5px, calc(2.4 * var(--s))) solid #4ADE80;
+  border: max(1.5px, calc(2.4 * var(--s))) solid #34C77B;
   border-radius: 50%;
-  box-shadow: 0 0 calc(16 * var(--s)) rgba(74, 222, 128, 0.55), inset 0 0 calc(10 * var(--s)) rgba(47, 179, 109, 0.4);
+  box-shadow: 0 0 calc(18 * var(--s)) rgba(52, 199, 123, 0.42), inset 0 0 calc(10 * var(--s)) rgba(47, 179, 109, 0.3);
   opacity: 0;
   pointer-events: none;
 }
-.kyoto-stage .kyoto-win-rim.is-hero { animation: kyoto-jade-once 900ms var(--ease-glide) both; }
-.kyoto-stage .kyoto-win-rim.is-opp { animation: kyoto-jade-twice 1.8s ease-in-out both; }
+.kyoto-stage .kyoto-win-rim.is-hero { animation: kyoto-jade-once 1000ms var(--ease-glide) both; }
+.kyoto-stage .kyoto-win-rim.is-opp { animation: kyoto-jade-twice 1.9s ease-in-out both; }
 /* On the clock: an andon wave leaves the rim, larger and faster as the turn runs out. */
-.kyoto-stage .kyoto-turn-pulse {
+/* Three wave layers run all the time at their own constant tempo; the urgency phase only cross-fades them
+   (450ms), so a phase change never restarts, jumps or flickers. */
+.kyoto-stage .kyoto-turn-pulse { position: absolute; inset: -1%; pointer-events: none; }
+.kyoto-stage .kyoto-turn-pulse-layer {
   position: absolute;
-  inset: -1%;
-  border: 1.5px solid #D2C2AC;
-  border-radius: 50%;
+  inset: 0;
   opacity: 0;
-  pointer-events: none;
+  transition: opacity 450ms ease;
 }
-.kyoto-stage .kyoto-turn-pulse.is-calm { --pulse: 1.09; animation: kyoto-turn-pulse 1.8s ease-out infinite; }
-.kyoto-stage .kyoto-turn-pulse.is-mid { --pulse: 1.18; border-color: #E2B77E; animation: kyoto-turn-pulse 1.1s ease-out infinite; }
-.kyoto-stage .kyoto-turn-pulse.is-urgent {
-  --pulse: 1.3;
-  border-color: #D94432;
-  box-shadow: 0 0 calc(10 * var(--s)) rgba(217, 68, 50, 0.4);
-  animation: kyoto-turn-pulse 0.62s ease-out infinite;
+.kyoto-stage .kyoto-turn-pulse-layer::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border: 1.5px solid var(--pulse-color);
+  border-radius: 50%;
+  animation: kyoto-turn-pulse var(--pulse-dur) ease-in-out infinite;
 }
+.kyoto-stage .kyoto-turn-pulse-layer.is-calm { --pulse: 1.09; --pulse-dur: 1.8s; --pulse-color: #D2C2AC; }
+.kyoto-stage .kyoto-turn-pulse-layer.is-mid { --pulse: 1.18; --pulse-dur: 1.1s; --pulse-color: #E2B77E; }
+.kyoto-stage .kyoto-turn-pulse-layer.is-urgent { --pulse: 1.3; --pulse-dur: 0.62s; --pulse-color: #D94432; }
+.kyoto-stage .kyoto-turn-pulse-layer.is-urgent::after { box-shadow: 0 0 calc(10 * var(--s)) rgba(217, 68, 50, 0.32); }
+.kyoto-stage .kyoto-turn-pulse.is-calm .kyoto-turn-pulse-layer.is-calm,
+.kyoto-stage .kyoto-turn-pulse.is-mid .kyoto-turn-pulse-layer.is-mid,
+.kyoto-stage .kyoto-turn-pulse.is-urgent .kyoto-turn-pulse-layer.is-urgent { opacity: 1; }
 @keyframes kyoto-turn-pulse {
-  0% { transform: scale(1); opacity: 0.75; }
+  0% { transform: scale(1); opacity: 0; }
+  22% { opacity: 0.7; }
   100% { transform: scale(var(--pulse)); opacity: 0; }
 }
 /* BET / RAISE: one vermilion light sweep around the hinoki rim, 580ms. */
@@ -622,14 +632,14 @@ body.is-card-dragging * { cursor: grabbing !important; }
   transform: rotate(-90deg);
   overflow: visible;
   opacity: 0;
-  animation: kyoto-raise-sweep-fade 580ms var(--ease-glide) both;
+  animation: kyoto-raise-sweep-fade 920ms var(--ease-glide) both;
   pointer-events: none;
 }
 .kyoto-stage .kyoto-raise-sweep circle {
-  stroke: var(--accent-vermilion);
+  stroke: #C03D2B;
   stroke-dasharray: 318.24;
   stroke-dashoffset: 318.24;
-  animation: kyoto-raise-sweep-draw 580ms var(--ease-glide) both;
+  animation: kyoto-raise-sweep-draw 920ms var(--ease-glide) both;
 }
 @keyframes kyoto-raise-sweep-draw {
   0% { stroke-dashoffset: 318.24; }
@@ -637,7 +647,8 @@ body.is-card-dragging * { cursor: grabbing !important; }
 }
 @keyframes kyoto-raise-sweep-fade {
   0% { opacity: 0; }
-  8%, 58% { opacity: 1; }
+  20% { opacity: 0.92; }
+  55% { opacity: 0.8; }
   100% { opacity: 0; }
 }
 /* ALL-IN: a calm, standing vermilion frame on the stool rim. */
@@ -731,12 +742,14 @@ body.is-card-dragging * { cursor: grabbing !important; }
   inset: -3%;
   border: 1px solid rgba(110, 231, 168, 0.7);
   border-radius: 50%;
-  animation: kyoto-winner 2400ms ease-out both;
+  animation: kyoto-winner 2400ms ease-in-out both;
   pointer-events: none;
 }
 @keyframes kyoto-winner {
-  0%, 70% { opacity: 1; box-shadow: 0 0 0 0.35cqw rgba(74, 222, 128, 0.14); }
-  100% { opacity: 0; box-shadow: 0 0 0 0 rgba(74, 222, 128, 0); }
+  0% { opacity: 0; box-shadow: 0 0 0 0 rgba(52, 199, 123, 0); }
+  18% { opacity: 1; box-shadow: 0 0 0 0.35cqw rgba(52, 199, 123, 0.14); }
+  62% { opacity: 0.9; box-shadow: 0 0 0 0.3cqw rgba(52, 199, 123, 0.12); }
+  100% { opacity: 0; box-shadow: 0 0 0 0.1cqw rgba(52, 199, 123, 0); }
 }
 .kyoto-stage .kyoto-stool-text {
   position: absolute;
@@ -985,8 +998,8 @@ body.is-card-dragging * { cursor: grabbing !important; }
 @media (prefers-reduced-motion: reduce) {
   .kyoto-stage .kyoto-pcard, .kyoto-stage .pt-cards { transition-duration: 1ms; }
   .kyoto-stage .kyoto-pcard.is-normal[data-hand-hl='feat'] { animation: none; }
-  .kyoto-stage .kyoto-turn-pulse { animation: none; opacity: 0.6; }
-  .kyoto-stage .kyoto-floor-light .kyoto-andon { animation: none !important; transform: none; }
+  .kyoto-stage .kyoto-turn-pulse-layer::after { animation: none; opacity: 0.6; }
+  .kyoto-stage .kyoto-floor-light .kyoto-andon span { animation: none !important; transform: none; }
   .kyoto-stage .kyoto-floor-light .kyoto-floor-blue,
   .kyoto-stage .kyoto-blue-rim,
   .kyoto-stage .kyoto-table-jade { animation-timing-function: steps(1, end); }

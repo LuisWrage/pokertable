@@ -6,8 +6,9 @@ import { useRasterAsset } from '../../hooks/useRasterAsset';
 import type { EmojiEvent } from '../../hooks/useRoomConnection';
 import Sticker from '../common/Sticker';
 import { fmtAmount } from '../common/format';
-import { visibleCardMask } from '../common/game';
+import { tabledCardMask, visibleCardMask } from '../common/game';
 import '../../styles/table.css';
+import '../../styles/kyoto-polish.css';
 import BetTag, { AmountText } from './BetTag';
 import BoardSlots from './BoardSlots';
 import { useSeatActionEvents, type SeatActionEvent } from '../../hooks/useSeatActionEvents';
@@ -16,7 +17,8 @@ import ChipStack from './ChipStack';
 import { HandHighlightProvider } from './handHighlightContext';
 import HeroChipBetting from './HeroChipBetting';
 import { useBetDraft } from '../../hooks/useBetDraft';
-import HoleCards, { type FoldDrag } from './HoleCards';
+import HoleCards, { HOLE_GEOMETRY, type FoldDrag } from './HoleCards';
+import TableShowCards from './TableShowCards';
 import MuckPeek from './MuckPeek';
 import WinPlus from './WinPlus';
 import { COMMUNITY, FOLD_HINT, OVERLAY_ANCHOR, TABLE_FRAME, WIN_PLUS, centerFor, layoutFor, offsetCqw, slotFor } from './layout';
@@ -187,6 +189,9 @@ export default function TableStage({
         const isMe = seat.seatIndex === mySeatIndex;
         const win = winners.find((w) => w.playerId === seat.playerId);
         const mask = visibleCardMask(seat, isMe);
+        const tabled = tabledCardMask(seat, state.street);
+        const land = slot.showCards ?? slot.betChips;
+        const geo = isMe ? HOLE_GEOMETRY.hero : HOLE_GEOMETRY.opp;
         const hasCards = seat.hasCards || (seat.holeCards !== null && seat.holeCards.length > 0);
         const folded = seat.status === 'folded';
         const isActive = state.activeSeatIndex === seat.seatIndex;
@@ -225,12 +230,29 @@ export default function TableStage({
                 isHero={isMe}
                 handId={state.handId}
                 mask={mask}
+                tabled={tabled}
                 visible={hasCards && !folded}
                 folded={folded}
                 dealFrom={dealFrom}
                 order={slotFor(seat.seatIndex, hero, n)}
                 lookOf={lookOf}
                 foldDrag={isMe ? foldDrag : undefined}
+              />
+            </div>
+
+            {/* Table show: tabled cards thrown onto the felt in front of the player (above chips and stools) */}
+            <div className="pt-at kyoto-z-throw" style={at(land)}>
+              <TableShowCards
+                handId={state.handId}
+                playerId={seat.playerId}
+                cards={seat.holeCards ?? []}
+                tabled={tabled}
+                from={offsetCqw(land, slot.cards)}
+                holeFan={geo.fan}
+                holeWidth={geo.width}
+                fan={slot.showCards?.fan ?? 3.3}
+                isHero={isMe}
+                lookOf={lookOf}
               />
             </div>
 

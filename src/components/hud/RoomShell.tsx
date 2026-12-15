@@ -116,7 +116,14 @@ export default function RoomShell({ roomCode, navigate }: Props) {
     }
     if (state.board.length > p.board.length) {
       soundEngine.play('cardFlip');
+      return;
     }
+    // A seat tabled cards (Show One / Show Both / runout / showdown): one flip with the throw onto the felt.
+    const thrown = state.seats.some((seat, i) => {
+      const before = p.seats[i];
+      return !!seat && (seat.revealSeq ?? 0) > (before && before.playerId === seat.playerId ? before.revealSeq ?? 0 : 0);
+    });
+    if (thrown) soundEngine.play('cardFlip');
     // Seat actions (check/call/bet/raise/all-in/fold) and the pot win play their sound once per
     // event from useSeatActionEvents (TableStage), timed to the matching table motion.
   }, [state]);
