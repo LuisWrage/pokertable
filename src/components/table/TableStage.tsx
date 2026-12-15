@@ -332,6 +332,9 @@ export default function TableStage({
                 fx={fx}
                 stampId={lastStamp[seat.playerId]}
                 handOver={handOver}
+                onTakeOver={
+                  mySeatIndex === null && seat.isBot && !seat.reservedForPlayerId ? () => onEmptySeat(seat.seatIndex) : undefined
+                }
               />
             </div>
 

@@ -245,7 +245,10 @@ export default function ChipLeaderboard({ state, mySeatIndex, showBB, heroTurn }
               className={`kyoto-leaderboard-row ${s.seatIndex === mySeatIndex ? 'is-hero' : ''}`}
             >
               <span className={`kyoto-leaderboard-rank tabular-nums ${i === 0 ? 'is-first' : ''}`}>{i + 1}</span>
-              <span className="kyoto-leaderboard-name">{s.name}</span>
+              <span className="kyoto-leaderboard-name">
+                {s.name}
+                {s.isBot && <span className="kyoto-bot-tag">Bot</span>}
+              </span>
               <span className={`kyoto-leaderboard-amount tabular-nums ${s.stack <= 0 ? 'is-zero' : ''}`}>
                 <AmountText text={fmt(s.stack)} />
               </span>

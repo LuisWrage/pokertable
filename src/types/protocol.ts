@@ -20,6 +20,11 @@ export interface RoomConfig {
   turnTimerSec: number;     // e.g. 25
   allowRabbitHunt: boolean;
   passwordHash?: string;
+  /**
+   * "Leere Plätze mit Bots füllen": every free seat is taken by a server-side bot that makes room for real
+   * players. Off by default; set when the table is created and switchable live by the host.
+   */
+  fillEmptySeatsWithBots: boolean;
 }
 
 export interface LedgerEntry {
@@ -29,6 +34,8 @@ export interface LedgerEntry {
   rebuyCount: number;
   currentStack: number;
   netProfit: number;
+  /** Row of a bot (ledger tag "Bot"). */
+  isBot?: boolean;
 }
 
 /**
@@ -90,6 +97,18 @@ export interface PublicSeatState {
    */
   revealSeq?: number;
   lastActionLabel?: string;
+  /** Seat is played by a server-side bot (stool label "Bot"). */
+  isBot?: boolean;
+  /**
+   * Bot play style. Kept server-side: the server never broadcasts it (players must not read the bots).
+   * Declared for debugging / tests only.
+   */
+  botStyle?: 'tag' | 'lag' | 'calling-station' | 'nit';
+  /**
+   * A real player asked for this bot's seat while a hand was running: the bot leaves right after the hand and
+   * the reserving player sits down. Opaque reservation id (becomes the new player's id for first-time players).
+   */
+  reservedForPlayerId?: string | null;
 }
 
 export interface PublicTableState {
@@ -148,7 +167,9 @@ export type ClientMessage =
   | { type: 'admin:updateBlinds'; smallBlind: number; bigBlind: number }
   | { type: 'admin:forceSitOut'; playerId: string }
   | { type: 'admin:kick'; playerId: string }
-  | { type: 'admin:startHand' };
+  | { type: 'admin:startHand' }
+  /** Host: switch "Leere Plätze mit Bots füllen" on or off (live). */
+  | { type: 'host:setFillBots'; enabled: boolean };
 
 /** Server -> Client Messages */
 export type ServerMessage =

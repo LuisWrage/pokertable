@@ -274,7 +274,11 @@ export default function RoomShell({ roomCode, navigate }: Props) {
   const overlay =
     state && state.street === 'waiting' && state.board.length === 0 ? (
       <div className="hud-waiting">
-        {seatedCount < 2 ? (
+        {state.config.fillEmptySeatsWithBots && !me ? (
+          <p>Klick auf einen Bot-Platz, um mitzuspielen.</p>
+        ) : state.config.fillEmptySeatsWithBots && seatedCount >= 2 && !state.isPaused ? (
+          <p>Die Bots sind bereit, gleich geht es los.</p>
+        ) : seatedCount < 2 ? (
           <p>Warte auf Mitspieler — teile den Link.</p>
         ) : me?.isHost && canStart ? (
           <button type="button" className="hud-btn hud-btn--call" onClick={() => send({ type: 'admin:startHand' })}>
@@ -374,7 +378,13 @@ export default function RoomShell({ roomCode, navigate }: Props) {
 
       {state && me && <ActionConsole state={state} me={me} showBB={showBB} />}
       {state && <ChipLeaderboard state={state} mySeatIndex={mySeatIndex} showBB={showBB} heroTurn={heroTurn} />}
-      {state && !me && <p className="hud-spectator">Du schaust zu — tippe auf einen freien Platz, um dich zu setzen.</p>}
+      {state && !me && (
+        <p className="hud-spectator">
+          {state.config.fillEmptySeatsWithBots
+            ? 'Du schaust zu — klick auf einen Bot-Platz, um ihn zu übernehmen.'
+            : 'Du schaust zu — tippe auf einen freien Platz, um dich zu setzen.'}
+        </p>
+      )}
 
       {state && (
         <>

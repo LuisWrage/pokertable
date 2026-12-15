@@ -51,6 +51,8 @@ export interface CreateParams {
   timer: number;
   seats: number;
   pw?: string;
+  /** "Leere Plätze mit Bots füllen". */
+  bots?: boolean;
 }
 
 export const PARTY_NAME = 'main';
@@ -180,6 +182,7 @@ export function useRoomConnection(roomCode: string): RoomConnection {
           q.timer = String(create.timer);
           q.seats = String(create.seats);
           if (create.pw) q.pw = create.pw;
+          if (create.bots) q.bots = '1';
         }
         if (!q.pw) {
           try {

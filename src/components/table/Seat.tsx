@@ -10,6 +10,7 @@ import { AmountText } from './BetTag';
 import TurnTimerRing, { URGENT_SECS, turnPhase } from './TurnTimerRing';
 import { MOTION } from '../../hooks/useSeatActionEvents';
 import { seatFlag } from './seatFlag';
+import '../../styles/kyoto-bots.css';
 
 interface Props {
   seat: PublicSeatState;
@@ -31,6 +32,8 @@ interface Props {
   stampId?: number;
   /** The hand is decided (showdown / won): action plaques and the all-in frame step back. */
   handOver?: boolean;
+  /** Spectator view of a bot stool: click takes the seat over ("Platz übernehmen"). */
+  onTakeOver?: () => void;
 }
 
 /** Rim-hugging circle in the same geometry as the turn arc (TurnTimerRing). */
@@ -52,7 +55,7 @@ const KNOCK_KEYFRAMES: Keyframe[] = [
 /** Hinoki stool with name, stack, action plaque and the flush turn-timer arc. */
 export default function Seat({
   seat, isMe, isActive, isWinner, deadlineTs, timerSec, bigBlind, showBB, onToggleBB, onOwnClick,
-  fx = [], stampId, handOver = false, stickerOpen = false,
+  fx = [], stampId, handOver = false, onTakeOver, stickerOpen = false,
 }: Props) {
   const stool = useRasterAsset('stool');
   const reduce = useReducedMotion();
@@ -87,6 +90,7 @@ export default function Seat({
     isWinner ? 'is-winner' : '',
     allin ? 'is-allin' : '',
     isMe && stickerOpen ? 'is-sticker-open' : '',
+    onTakeOver ? 'can-take' : '',
   ]
     .filter(Boolean)
     .join(' ');
@@ -103,15 +107,31 @@ export default function Seat({
     <div
       className={classes}
       data-qa="seat"
-      onClick={isMe ? (e) => onOwnClick(e.detail === 0 ? '' : (e.nativeEvent as PointerEvent).pointerType ?? 'mouse') : undefined}
-      role={isMe ? 'button' : undefined}
-      tabIndex={isMe ? 0 : undefined}
-      onKeyDown={isMe ? (e) => { if (e.key === 'Enter') onOwnClick(''); } : undefined}
-      aria-label={isMe ? 'Sticker senden' : seat.name}
+      onClick={
+        isMe
+          ? (e) => onOwnClick(e.detail === 0 ? '' : (e.nativeEvent as PointerEvent).pointerType ?? 'mouse')
+          : onTakeOver
+      }
+      role={isMe || onTakeOver ? 'button' : undefined}
+      tabIndex={isMe || onTakeOver ? 0 : undefined}
+      onKeyDown={
+        isMe
+          ? (e) => { if (e.key === 'Enter') onOwnClick(''); }
+          : onTakeOver
+            ? (e) => { if (e.key === 'Enter') onTakeOver(); }
+            : undefined
+      }
+      title={onTakeOver ? 'Platz übernehmen' : undefined}
+      aria-label={isMe ? 'Sticker senden' : onTakeOver ? `Platz von ${seat.name} übernehmen` : seat.name}
       aria-haspopup={isMe ? 'menu' : undefined}
       aria-expanded={isMe ? stickerOpen : undefined}
     >
       <span className="kyoto-seat-contact" aria-hidden />
+      {seat.isBot && !isMe && (onTakeOver || seat.reservedForPlayerId) && (
+        <span className={`kyoto-takeover-hint${seat.reservedForPlayerId ? ' is-reserved' : ''}`} aria-hidden>
+          {seat.reservedForPlayerId ? 'Reserviert' : 'Platz übernehmen'}
+        </span>
+      )}
       <div className="kyoto-seat-body" ref={bodyRef}>
         {phase && (
           // One element for the whole turn: the phase only cross-fades its three constant wave layers.
@@ -148,6 +168,7 @@ export default function Seat({
         {isWinner && <span className="kyoto-winner-mark" data-qa="winner" aria-hidden />}
         <div className="kyoto-stool-text">
           {seat.isHost && <span className="kyoto-host">Host</span>}
+          {seat.isBot && <span className="kyoto-host">Bot</span>}
           <div className="kyoto-player-name">{seat.name}</div>
           {isMe ? (
             <button

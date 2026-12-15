@@ -12,6 +12,8 @@ export interface RoomSetupInput {
   turnTimerSec?: number;
   maxSeats?: number;
   password?: string;
+  /** "Leere Plätze mit Bots füllen" (query `bots=1`, JSON `fillEmptySeatsWithBots: true`). */
+  fillEmptySeatsWithBots?: boolean;
 }
 
 export const DEFAULT_ROOM_SETUP = {
@@ -39,6 +41,14 @@ function toInt(value: unknown): number | undefined {
   return Math.floor(n);
 }
 
+function toBool(value: unknown): boolean | undefined {
+  if (value === undefined || value === null || value === '') return undefined;
+  if (typeof value === 'boolean') return value;
+  if (value === 1 || value === '1' || value === 'true' || value === 'on') return true;
+  if (value === 0 || value === '0' || value === 'false' || value === 'off') return false;
+  return undefined;
+}
+
 function clamp(n: number, min: number, max: number): number {
   return Math.min(max, Math.max(min, n));
 }
@@ -55,6 +65,7 @@ export function parseSetupFromQuery(params: Record<string, string | undefined>):
   const timer = pick('timer', 'turnTimerSec');
   const seats = pick('seats', 'maxSeats');
   const pw = pick('pw', 'password');
+  const bots = pick('bots', 'fillEmptySeatsWithBots');
   if ([sb, bb, stack, timer, seats].every((v) => v === undefined)) return null;
   return {
     smallBlind: toInt(sb),
@@ -63,6 +74,7 @@ export function parseSetupFromQuery(params: Record<string, string | undefined>):
     turnTimerSec: toInt(timer),
     maxSeats: toInt(seats),
     password: typeof pw === 'string' ? pw : undefined,
+    fillEmptySeatsWithBots: toBool(bots),
   };
 }
 
@@ -77,6 +89,7 @@ export function parseSetupFromJson(body: unknown): RoomSetupInput | null {
     turnTimerSec: toInt(b.turnTimerSec ?? b.timer),
     maxSeats: toInt(b.maxSeats ?? b.seats),
     password: typeof (b.password ?? b.pw) === 'string' ? String(b.password ?? b.pw) : undefined,
+    fillEmptySeatsWithBots: toBool(b.fillEmptySeatsWithBots ?? b.bots),
   };
 }
 
@@ -99,6 +112,7 @@ export function buildRoomConfig(roomCode: string, input: RoomSetupInput | null):
     startingStack,
     turnTimerSec: clamp(input?.turnTimerSec ?? DEFAULT_ROOM_SETUP.turnTimerSec, LIMITS.minTimerSec, LIMITS.maxTimerSec),
     allowRabbitHunt: false,
+    fillEmptySeatsWithBots: input?.fillEmptySeatsWithBots === true,
   };
 }
 
