@@ -24,7 +24,7 @@ export default function PotCluster({ center, potTotal, shown, pulseKey, sideCoun
       <div className="pt-at kyoto-z-pot" style={{ left: `${center.potChips.x}%`, top: `${center.potChips.y}%` }}>
         {shown > 0 && <ChipStack amount={shown} variant="centerPot" />}
       </div>
-      <div className="pt-at kyoto-z-pot" style={{ left: `${center.potPlaque.x}%`, top: `${center.potPlaque.y}%` }}>
+      <div className="pt-at kyoto-z-pot kyoto-pot-zone" style={{ left: `${center.potPlaque.x}%`, top: `${center.potPlaque.y}%` }}>
         <motion.div
           className="kyoto-pot-plate"
           data-qa="pot"

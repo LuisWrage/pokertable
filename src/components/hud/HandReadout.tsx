@@ -24,10 +24,11 @@ export default function HandReadout({ hole, board }: Props) {
   const [pinned, setPinned] = useState(false);
   const active = hover || focusVisible || pinned;
   const cardsKey = res?.highlightedCards.join(',') ?? '';
+  const featured = res?.featuredCard;
 
   useEffect(() => {
-    setLit(active && cardsKey ? new Set(cardsKey.split(',') as CardCode[]) : null);
-  }, [active, cardsKey, setLit]);
+    setLit(active && cardsKey ? { lit: new Set(cardsKey.split(',') as CardCode[]), featured } : null);
+  }, [active, cardsKey, featured, setLit]);
   useEffect(() => () => setLit(null), [setLit]);
 
   // A pinned highlight (tap / click / Enter) releases on a press anywhere else or on Escape.

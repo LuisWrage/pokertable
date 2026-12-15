@@ -486,6 +486,53 @@ describe('PokerTable — validation & anti-cheat', () => {
 });
 
 describe('PokerTable — timer, disconnect & reconnect', () => {
+  it('turn timeout: auto-CHECK when nothing is to call, auto-FOLD when facing a bet (mid-street, labels kept)', async () => {
+    const h = makeHarness();
+    await setupTable(h, 3, { ...CREATE, timer: '10' });
+    const connOf = ['a', 'b', 'c'];
+    await h.send('a', { type: 'admin:startHand' });
+    // Preflop: everyone calls / checks through to the flop.
+    for (let i = 0; i < 6 && h.state('spec').street === 'preflop'; i++) {
+      const s = h.state('spec');
+      const seat = s.seats[s.activeSeatIndex!]!;
+      await h.act(connOf[seat.seatIndex]!, seat.currentBet < s.currentHighBet ? 'call' : 'check');
+    }
+    let s = h.state('spec');
+    expect(s.street).toBe('flop');
+    expect(s.currentHighBet).toBe(0);
+
+    // First to act on the flop lets the clock run out with nothing to call -> automatic check.
+    const first = s.activeSeatIndex!;
+    const stackBefore = s.seats[first]!.stack;
+    await h.tick(9_999);
+    expect(h.state('spec').activeSeatIndex).toBe(first);
+    await h.tick(1);
+    s = h.state('spec');
+    expect(s.street).toBe('flop');
+    expect(s.seats[first]?.status).toBe('active');
+    expect(s.seats[first]?.lastActionLabel).toBe('Check (Zeit)');
+    expect(s.seats[first]?.stack).toBe(stackBefore);
+    expect(s.activeSeatIndex).not.toBe(first);
+
+    // The next player bets, the third calls: the timed-out player now faces a bet.
+    const second = s.activeSeatIndex!;
+    await h.act(connOf[second]!, 'bet', 40);
+    s = h.state('spec');
+    const third = s.activeSeatIndex!;
+    await h.act(connOf[third]!, 'call');
+    s = h.state('spec');
+    expect(s.activeSeatIndex).toBe(first);
+    expect(s.seats[first]!.currentBet).toBeLessThan(s.currentHighBet);
+
+    // Facing a bet the clock runs out -> automatic fold.
+    await h.tick(10_000);
+    s = h.state('spec');
+    expect(s.seats[first]?.status).toBe('folded');
+    expect(s.seats[first]?.lastActionLabel).toBe('Fold (Zeit)');
+    expect(s.seats[first]?.stack).toBe(stackBefore);
+    expect(s.street).toBe('turn');
+  });
+
   it('auto-folds facing a bet and auto-checks when checking is possible after the turn timer', async () => {
     const h = makeHarness();
     await setupTable(h, 3, { ...CREATE, timer: '10' });

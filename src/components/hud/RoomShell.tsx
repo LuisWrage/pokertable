@@ -22,6 +22,7 @@ import PasswordGate from './PasswordGate';
 import ShowCardsBar from './ShowCardsBar';
 import StagingBar from './StagingBar';
 import ToastStack from './ToastStack';
+import TurnBanner from './TurnBanner';
 
 interface Props {
   roomCode: string;
@@ -238,6 +239,7 @@ export default function RoomShell({ roomCode, navigate }: Props) {
         onToggleBB={() => setShowBB((v) => !v)}
         onHome={() => navigate('/')}
       />
+      {state && <TurnBanner state={state} mySeatIndex={mySeatIndex} />}
       <CornerControls
         soundOn={soundOn}
         emojiOn={emojiOn}

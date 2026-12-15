@@ -33,7 +33,10 @@ export interface Flight {
 export interface WinLabel {
   id: number;
   seatIndex: number;
+  /** Pot share. */
   amount: number;
+  /** Net result of the hand ("+N"); the pot share when the hand was not net positive. */
+  net: number;
 }
 
 /** "+N" stays this long (it rises, rests, then fades within this window). */
@@ -216,9 +219,11 @@ export function useChipFlights(
           fadeOut: true,
         });
         const labelId = idRef.current++;
-        const showAt = (ev.delay + duration) * 1000;
+        // Lands together with the potWin cascade (played at 60% of the glide in useSeatActionEvents).
+        const showAt = (ev.delay + duration * 0.6) * 1000;
         const { seatIndex, amount } = ev;
-        later(showAt, () => setWinLabels((l) => [...l, { id: labelId, seatIndex, amount }]));
+        const net = ev.net ?? amount;
+        later(showAt, () => setWinLabels((l) => [...l, { id: labelId, seatIndex, amount, net }]));
         later(showAt + WIN_LABEL_MS, () => setWinLabels((l) => l.filter((x) => x.id !== labelId)));
       }
     }
