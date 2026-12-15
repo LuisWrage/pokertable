@@ -1,6 +1,13 @@
 import { useEffect, useState } from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
-import type { CardCode, ClientMessage, HandLogEntry, PublicSeatState, PublicTableState } from '../../types/protocol';
+import type {
+  CardCode,
+  ClientMessage,
+  HandLogEntry,
+  LastHandRevealedHand,
+  PublicSeatState,
+  PublicTableState,
+} from '../../types/protocol';
 import { useRasterAsset } from '../../hooks/useRasterAsset';
 import Drawer from '../common/Drawer';
 import { fmtChips } from '../common/format';
@@ -26,6 +33,47 @@ function headline(log: HandLogEntry): string {
     log.winners.map((w) => `${w.name} gewinnt ${fmtChips(w.amount)}${w.handName ? ` mit ${w.handName}` : ''}`).join(', ') +
     (showdown ? '' : ' (ohne Showdown)')
   );
+}
+
+interface ShownHand {
+  playerId: string;
+  name: string;
+  cards: Array<CardCode | null>;
+  isWinner: boolean;
+  rank?: string;
+}
+
+/**
+ * Hands for "Letzte Hand": winners first (also a fold-winner who showed nothing, as two backs), then every other
+ * legally shown hand in seat order. Falls back to the winner-only map when the server sends no revealedHands.
+ */
+function shownHands(log: HandLogEntry): ShownHand[] {
+  const revealed: LastHandRevealedHand[] = log.revealedHands ?? [];
+  const byId = new Map(revealed.map((r) => [r.playerId, r]));
+  const winners: ShownHand[] = log.winners.map((w) => {
+    const r = byId.get(w.playerId);
+    return {
+      playerId: w.playerId,
+      name: w.name,
+      cards: r?.cards ?? log.revealedHoleCards?.[w.playerId] ?? [null, null],
+      isWinner: true,
+      rank: r?.handRankLabel ?? w.handName,
+    };
+  });
+  const winnerIds = new Set(log.winners.map((w) => w.playerId));
+  const others: ShownHand[] = revealed
+    .filter((r) => !winnerIds.has(r.playerId))
+    .sort((a, b) => a.seatIndex - b.seatIndex)
+    .map((r) => ({ playerId: r.playerId, name: r.playerName, cards: r.cards, isWinner: false, rank: r.handRankLabel }));
+  return [...winners, ...others];
+}
+
+function handCaption(h: ShownHand): string | null {
+  const shown = h.cards.filter(Boolean).length;
+  if (h.rank && shown === 2) return h.rank;
+  if (shown === 0) return 'Nicht gezeigt';
+  if (shown === 1) return 'Eine Karte gezeigt';
+  return null;
 }
 
 function WinnerCards({ cards, back }: { cards: Array<CardCode | null>; back: string | null }) {
@@ -149,21 +197,31 @@ export default function LedgerDrawer({ open, onClose, state, me, send, onLeave, 
         {log ? (
           <div className="hud-last-hand">
             <p>{headline(log)}</p>
-            {log.winners.length > 0 && (
-              <div className="kyoto-ledger-hands" data-qa="ledger-winner-cards">
-                {log.winners.map((w) => {
-                  const cards = log.revealedHoleCards?.[w.playerId] ?? [null, null];
-                  const hidden = cards.every((c) => !c);
-                  return (
-                    <div key={w.playerId} className="kyoto-ledger-hand">
-                      <span className="kyoto-ledger-label">Hand · {w.name}</span>
-                      <WinnerCards cards={cards} back={back} />
-                      {hidden && <span className="kyoto-ledger-hint">Nicht gezeigt</span>}
-                    </div>
-                  );
-                })}
-              </div>
-            )}
+            {(() => {
+              const hands = shownHands(log);
+              if (hands.length === 0) return null;
+              return (
+                <div className="kyoto-ledger-hands" data-qa="ledger-shown-hands">
+                  {hands.map((h) => {
+                    const caption = handCaption(h);
+                    return (
+                      <div
+                        key={h.playerId}
+                        className={`kyoto-ledger-hand${h.isWinner ? ' is-winner' : ' is-other'}`}
+                        data-qa={h.isWinner ? 'ledger-winner-cards' : 'ledger-shown-cards'}
+                      >
+                        <span className="kyoto-ledger-label">
+                          {h.name}
+                          {h.isWinner && <span className="kyoto-ledger-win"> · Gewinner</span>}
+                        </span>
+                        <WinnerCards cards={h.cards} back={back} />
+                        {caption && <span className="kyoto-ledger-hint">{caption}</span>}
+                      </div>
+                    );
+                  })}
+                </div>
+              );
+            })()}
             {log.board.length > 0 && (
               <div className="kyoto-ledger-board">
                 <span className="kyoto-ledger-label is-board">Tisch</span>

@@ -20,6 +20,7 @@ import type {
   CardCode,
   ClientMessage,
   HandLogEntry,
+  LastHandRevealedHand,
   LedgerEntry,
   PlayerActionType,
   PublicTableState,
@@ -1853,6 +1854,25 @@ export class PokerTable {
         }
       }
     }
+    // All hands tabled at the showdown (winners and losers). Folded seats are never part of liveContribs.
+    const revealedHands: LastHandRevealedHand[] = [];
+    if (hand.reachedShowdown) {
+      const winnerIds = new Set(winners.map((w) => w.playerId));
+      for (const c of this.liveContribs()) {
+        const seat = this.state.seats[c.seatIndex];
+        if (!seat || seat.playerId !== c.playerId || !seat.serverHoleCards || seat.serverHoleCards.length !== 2) continue;
+        const label = handNames.get(c.playerId);
+        revealedHands.push({
+          seatIndex: c.seatIndex,
+          playerId: c.playerId,
+          playerName: hand.names.get(c.playerId) ?? seat.name,
+          cards: [...seat.serverHoleCards],
+          isWinner: winnerIds.has(c.playerId),
+          ...(label ? { handRankLabel: label } : {}),
+        });
+      }
+      revealedHands.sort((a, b) => a.seatIndex - b.seatIndex);
+    }
     this.state.lastHandLog = {
       handId: hand.handId,
       timestamp: endedAt,
@@ -1862,6 +1882,7 @@ export class PokerTable {
       winners,
       board,
       ...(Object.keys(revealedHoleCards).length ? { revealedHoleCards } : {}),
+      ...(revealedHands.length ? { revealedHands } : {}),
       actions,
     };
 
@@ -1966,13 +1987,27 @@ export class PokerTable {
     seat.revealSeq = (seat.revealSeq ?? 0) + 1; // broadcast to every client: throw the new card(s) onto the table
     // Ledger "Letzte Hand": a winner who shows after a fold-win gets exactly the shown card(s) in the log.
     const log = this.state.lastHandLog;
-    if (log && log.handId === hand.handId && log.winners.some((w) => w.playerId === meta.playerId)) {
+    if (log && log.handId === hand.handId) {
       const shown = seat.shownCardIndices;
       const cards = seat.serverHoleCards;
-      log.revealedHoleCards = {
-        ...log.revealedHoleCards,
-        [meta.playerId]: [0, 1].map((i) => (shown.includes(i) ? cards[i] ?? null : null)),
-      };
+      const visible = [0, 1].map((i) => (shown.includes(i) ? cards[i] ?? null : null));
+      const isWinner = log.winners.some((w) => w.playerId === meta.playerId);
+      if (isWinner) {
+        const had = log.revealedHoleCards?.[meta.playerId];
+        log.revealedHoleCards = { ...log.revealedHoleCards, [meta.playerId]: visible.map((c, i) => c ?? had?.[i] ?? null) };
+      }
+      // Every player who shows (winner, loser or folded) joins the ledger's revealed hands with exactly the shown card(s).
+      const hands = (log.revealedHands ?? []).filter((r) => r.playerId !== meta.playerId);
+      const prev = log.revealedHands?.find((r) => r.playerId === meta.playerId);
+      hands.push({
+        ...prev,
+        seatIndex: seat.seatIndex,
+        playerId: meta.playerId,
+        playerName: prev?.playerName ?? hand.names.get(meta.playerId) ?? seat.name,
+        cards: visible.map((c, i) => c ?? prev?.cards[i] ?? null),
+        isWinner,
+      });
+      log.revealedHands = hands.sort((a, b) => a.seatIndex - b.seatIndex);
     }
   }
 

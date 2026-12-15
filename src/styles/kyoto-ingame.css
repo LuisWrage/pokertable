@@ -379,7 +379,7 @@
 .kyoto-stage .kyoto-seat.is-hero.is-sticker-open::after { box-shadow: 0 0 0 1px rgba(228, 213, 188, 0.42); }
 .kyoto-stage .kyoto-seat.is-hero.is-folded.is-sticker-open { transform: scale(1.06); opacity: 0.92; filter: drop-shadow(0 7px 12px rgba(0, 0, 0, 0.5)); }
 
-/* ---------- 7. Ledger "Letzte Hand": winner hand cards above the board ---------- */
+/* ---------- 7. Ledger "Letzte Hand": winner + every other shown hand above the board ---------- */
 .kyoto-ledger-hands { display: flex; flex-wrap: wrap; gap: 10px 18px; margin: 2px 0 10px; }
 .kyoto-ledger-hand { display: grid; gap: 5px; justify-items: start; }
 .kyoto-ledger-label { font-family: var(--font-ui); font-size: 11.5px; font-weight: 500; color: #9CA3AE; }
@@ -397,6 +397,10 @@
 .kyoto-ledger-back-css { background: #1D2B3E; }
 .kyoto-ledger-hint { font-size: 11px; color: #7F8794; }
 .kyoto-ledger-board { display: grid; gap: 5px; margin-bottom: 10px; }
+.kyoto-ledger-hand.is-winner .kyoto-ledger-label { color: #E4D5BC; }
+.kyoto-ledger-win { color: #8FB8A4; font-weight: 500; }
+.kyoto-ledger-hand.is-other .kyoto-ledger-card.is-hole { opacity: 0.86; box-shadow: 0 0 0 1px rgba(210, 194, 172, 0.24), 0 3px 8px rgba(0, 0, 0, 0.4); }
+.kyoto-ledger-hand.is-winner + .kyoto-ledger-hand.is-other { padding-left: 18px; border-left: 1px solid rgba(255, 255, 255, 0.08); }
 .kyoto-ledger-board .hud-mini-board { margin-bottom: 0; }
 
 /* ---------- 8. Drawer foot: "Zur Lobby" ---------- */
