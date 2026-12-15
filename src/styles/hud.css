@@ -129,52 +129,73 @@
   letter-spacing: 0;
 }
 
-/* ---------- Top-left plate: kamon, room code, blinds, BB toggle ---------- */
+/* ---------- Top-left corner info: borderless, lying directly on the basalt floor ---------- */
 .kyoto-hud-tl {
   position: fixed;
-  top: var(--hud-edge-top);
-  left: var(--hud-edge-x);
+  top: 22px;
+  left: 26px;
   z-index: 40;
   display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 7px 12px;
-  background: var(--plate);
-  border: 1px solid var(--k-edge);
-  border-radius: var(--radius-ui);
+  flex-direction: column;
+  align-items: flex-start;
+  padding: 0;
+  background: transparent;
+  border: none;
+  box-shadow: none;
+  font-family: var(--font-ui);
+  text-shadow: 0 1px 8px rgba(0, 0, 0, 0.75);
 }
-.kyoto-hud-kamon { display: grid; place-items: center; padding: 0; border: 0; background: none; cursor: pointer; flex: none; border-radius: 50%; }
-.kyoto-hud-kamon .emblem-img, .kyoto-hud-kamon .emblem-css { display: block; }
+.kyoto-hud-line { display: flex; align-items: center; gap: 10px; }
+.kyoto-hud-blinds {
+  font-size: 15px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.2;
+  color: #F2ECE2;
+  white-space: nowrap;
+}
+.kyoto-hud-toggle {
+  height: 24px;
+  padding: 0 8px;
+  border: none;
+  border-radius: 6px;
+  background: rgba(255, 255, 255, 0.05);
+  color: #8B929E;
+  font-family: var(--font-ui);
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1;
+  text-shadow: none;
+  cursor: pointer;
+  transition: background 150ms ease, color 150ms ease;
+}
+.kyoto-hud-toggle:hover { background: rgba(255, 255, 255, 0.10); color: #F2ECE2; }
+.kyoto-hud-toggle.is-active { background: #24344C; color: #F2ECE2; }
 .kyoto-hud-room {
   display: inline-flex;
-  align-items: center;
-  gap: 7px;
+  align-items: baseline;
+  gap: 5px;
+  margin-top: 3px;
   padding: 0;
-  border: 0;
+  border: none;
   background: none;
-  color: var(--washi-ivory);
-  font-family: var(--font-mono);
+  color: #7F8794;
+  font-family: var(--font-ui);
   font-size: 12px;
-  font-weight: 600;
-  letter-spacing: 0.01em;
-  white-space: nowrap;
-  cursor: pointer;
-}
-.kyoto-hud-room .hud-icon { color: var(--ink-muted); transition: color 140ms ease; }
-.kyoto-hud-room:hover .hud-icon, .kyoto-hud-room.is-copied .hud-icon { color: var(--wood-hinoki); }
-.kyoto-hud-blinds {
-  font-family: var(--font-mono);
+  font-weight: 400;
   font-variant-numeric: tabular-nums;
-  font-size: 11px;
-  color: var(--wood-hinoki-soft);
-  padding-left: 10px;
-  border-left: 1px solid var(--k-edge);
+  line-height: 1.3;
   white-space: nowrap;
+  text-shadow: inherit;
+  cursor: pointer;
+  transition: color 180ms ease;
 }
-.kyoto-hud-tl .kyoto-preset-btn { height: 22px; padding: 0 8px; margin-left: 2px; }
+.kyoto-hud-room:hover, .kyoto-hud-room:focus-visible, .kyoto-hud-room.is-copied { color: #D2C2AC; }
+.kyoto-hud-copy-hint { opacity: 0; transition: opacity 180ms ease; }
+.kyoto-hud-room:hover .kyoto-hud-copy-hint, .kyoto-hud-room:focus-visible .kyoto-hud-copy-hint { opacity: 1; }
 
-/* ---------- Top-right icon buttons ---------- */
-.kyoto-hud-tr { position: fixed; top: var(--hud-edge-top); right: var(--hud-edge-x); z-index: 40; display: flex; gap: 6px; }
+/* ---------- Top-right icon buttons: free-standing glyphs, tonal fill only on hover / active ---------- */
+.kyoto-hud-tr { position: fixed; top: var(--hud-edge-top); right: var(--hud-edge-x); z-index: 40; display: flex; gap: 4px; }
 .kyoto-icon-btn {
   position: relative;
   width: 34px;
@@ -183,16 +204,17 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  background: var(--plate);
-  border: 1px solid var(--k-edge);
-  border-radius: var(--radius-ui);
-  color: var(--wood-hinoki-soft);
+  background: transparent;
+  border: none;
+  border-radius: 6px;
+  box-shadow: none;
+  color: #9CA3AE;
   cursor: pointer;
-  transition: border-color 140ms ease, color 140ms ease, transform 90ms ease;
+  transition: background 150ms ease, color 150ms ease;
 }
-.kyoto-icon-btn:hover { border-color: var(--k-edge-strong); color: var(--washi-ivory); }
-.kyoto-icon-btn:active { transform: translateY(1px); }
-.kyoto-icon-btn.is-on { color: var(--washi-ivory); }
+.kyoto-icon-btn:hover, .kyoto-icon-btn:active { background: rgba(255, 255, 255, 0.07); color: #F2ECE2; }
+.kyoto-icon-btn.is-on { color: #9CA3AE; }
+.kyoto-icon-btn.is-on:hover { color: #F2ECE2; }
 .kyoto-icon-btn.is-off { color: var(--ink-muted); }
 .hud-icon { display: block; overflow: visible; }
 .hud-icon-slash { stroke-width: 1.8; }
@@ -201,7 +223,7 @@
   top: calc(100% + 8px);
   right: 0;
   padding: 4px 8px;
-  border: 1px solid var(--k-edge);
+  border: none;
   border-radius: var(--radius-ui);
   background: var(--plate-solid);
   color: var(--ink-secondary);
@@ -496,8 +518,7 @@
 /* ---------- Compact landscape (phones) ---------- */
 @media (max-height: 520px) {
   :root { --hud-edge-x: 14px; --hud-edge-top: 10px; --hud-edge-bottom: 12px; }
-  .kyoto-hud-tl { gap: 8px; padding: 5px 9px; }
-  .kyoto-hud-blinds { padding-left: 8px; }
+  .kyoto-hud-tl { top: 12px; left: 16px; }
   .kyoto-hud-tr .kyoto-icon-btn { width: 32px; height: 32px; }
   .kyoto-tip { display: none; }
   .kyoto-action-dock { width: min(330px, calc(100vw - 2 * var(--hud-edge-x))); gap: 7px; padding: 8px; }

@@ -39,7 +39,7 @@ function isTyping(t: EventTarget | null): boolean {
 }
 
 /** Page frame of a table: table stage, floating corner HUD, console, drawers, dialogs. */
-export default function RoomShell({ roomCode, navigate }: Props) {
+export default function RoomShell({ roomCode }: Props) {
   const conn = useRoomConnection(roomCode);
   const { state, mySeatIndex, send, emojiEvents } = conn;
   const me = state && mySeatIndex !== null ? state.seats[mySeatIndex] ?? null : null;
@@ -157,7 +157,7 @@ export default function RoomShell({ roomCode, navigate }: Props) {
     void copyText(roomUrl(roomCode)).then((ok) => {
       if (!ok) return;
       setInviteCopied(true);
-      window.setTimeout(() => setInviteCopied(false), 1800);
+      window.setTimeout(() => setInviteCopied(false), 1600);
     });
   }, [roomCode]);
 
@@ -257,7 +257,6 @@ export default function RoomShell({ roomCode, navigate }: Props) {
         copied={inviteCopied}
         onCopy={invite}
         onToggleBB={() => setShowBB((v) => !v)}
-        onHome={() => navigate('/')}
       />
       {state && <TurnBanner state={state} mySeatIndex={mySeatIndex} />}
       <CornerControls
@@ -274,8 +273,8 @@ export default function RoomShell({ roomCode, navigate }: Props) {
         status={conn.status}
         errors={conn.errors}
         dismissError={conn.dismissError}
-        notice={inviteCopied ? 'Einladungslink kopiert' : betDraft.notice?.text ?? null}
-        noticeKey={inviteCopied ? 'invite' : betDraft.notice?.key}
+        notice={betDraft.notice?.text ?? null}
+        noticeKey={betDraft.notice?.key}
       />
 
 

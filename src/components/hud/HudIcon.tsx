@@ -5,10 +5,12 @@ interface Props {
   /** Draws a diagonal slash over the glyph (muted state). */
   off?: boolean;
   size?: number;
+  /** Line weight in viewBox units (24x24). */
+  stroke?: number;
 }
 
 /** Hand-drawn 24x24 line icons. No icon library, no OS emoji. */
-export default function HudIcon({ name, off = false, size = 20 }: Props) {
+export default function HudIcon({ name, off = false, size = 20, stroke = 1.7 }: Props) {
   return (
     <svg
       className="hud-icon"
@@ -17,7 +19,7 @@ export default function HudIcon({ name, off = false, size = 20 }: Props) {
       viewBox="0 0 24 24"
       fill="none"
       stroke="currentColor"
-      strokeWidth={1.7}
+      strokeWidth={stroke}
       strokeLinecap="round"
       strokeLinejoin="round"
       aria-hidden="true"

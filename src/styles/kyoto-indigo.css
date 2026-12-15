@@ -261,32 +261,33 @@
 /* --- Floating Corner HUD (ZERO Top Navbar, ZERO Full-Width Footer) --- */
 .kyoto-hud-tl {
   position: fixed;
-  top: 18px;
-  left: 22px;
+  top: 22px;
+  left: 26px;
   display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 7px 12px;
-  background: rgba(20, 22, 27, 0.88);
-  border: 1px solid var(--k-edge);
-  border-radius: var(--radius-ui);
+  flex-direction: column;
+  align-items: flex-start;
+  padding: 0;
+  background: transparent;
+  border: none;
+  box-shadow: none;
+  text-shadow: 0 1px 8px rgba(0, 0, 0, 0.75);
   z-index: 40;
 }
 
 .kyoto-hud-room {
-  font-family: var(--font-mono);
+  margin-top: 3px;
+  font-family: var(--font-ui);
   font-size: 12px;
-  font-weight: 600;
-  letter-spacing: 0.01em;
-  color: var(--washi-ivory);
+  font-variant-numeric: tabular-nums;
+  color: #7F8794;
 }
 
 .kyoto-hud-blinds {
-  font-family: var(--font-mono);
-  font-size: 11px;
-  color: var(--wood-hinoki-soft);
-  padding-left: 10px;
-  border-left: 1px solid var(--k-edge);
+  font-family: var(--font-ui);
+  font-size: 15px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: #F2ECE2;
 }
 
 .kyoto-hud-tr {
@@ -294,7 +295,7 @@
   top: 18px;
   right: 22px;
   display: flex;
-  gap: 6px;
+  gap: 4px;
   z-index: 40;
 }
 
@@ -304,21 +305,18 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  background: rgba(20, 22, 27, 0.88);
-  border: 1px solid var(--k-edge);
-  border-radius: var(--radius-ui);
-  color: var(--wood-hinoki-soft);
+  background: transparent;
+  border: none;
+  border-radius: 6px;
+  color: #9CA3AE;
   cursor: pointer;
-  transition: border-color 140ms ease, color 140ms ease, transform 90ms ease;
+  transition: background 150ms ease, color 150ms ease;
 }
 
-.kyoto-icon-btn:hover {
-  border-color: var(--hairline-strong);
-  color: var(--washi-ivory);
-}
-
+.kyoto-icon-btn:hover,
 .kyoto-icon-btn:active {
-  transform: translateY(1px);
+  background: rgba(255, 255, 255, 0.07);
+  color: #F2ECE2;
 }
 
 /* --- Bottom-Right Compact Action Console (Only when Hero acts) --- */
