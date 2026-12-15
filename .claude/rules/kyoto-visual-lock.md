@@ -16,4 +16,5 @@ paths:
   - NO `rounded-full` status pills (`CASUAL`, `POT 30`, `24s`, `Check`) — use `2px–3px` corners + `1px solid var(--hairline)`.
   - NO dashed circular timer ring — use flush `2.2px` SVG `stroke-dashoffset` arc (`.kyoto-turn-svg`).
   - NO native OS emojis — use Washi Sumi `.webp` stickers only.
-- **Typography & Numbers:** `Shippori Mincho` (display), `Instrument Sans` (UI), `IBM Plex Mono` with `font-variant-numeric: tabular-nums` on every stack, bet, pot, and timer.
+- **Typography & Numbers:** Fonts are self-hosted via `@fontsource` (imported in `src/main.tsx`), never Google Fonts. `Cormorant Garamond` only for the brand name, `DM Sans Variable` for every word (sentence case, no `text-transform: uppercase`, no wide tracking), `IBM Plex Mono` with `tabular-nums` only for real numbers and room codes (stack, bet, pot, timer).
+- **No terminal tells:** no `[ CASUAL ]` bracket labels, no ALL-CAPS mono field labels, no box-in-box 1px frames around groups, no greyed-out Phase-2 teaser buttons in the lobby.

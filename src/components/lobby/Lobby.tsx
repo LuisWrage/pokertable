@@ -29,9 +29,15 @@ const TIMER_OPTIONS: readonly number[] = presets.timerOptionsSec;
 const DEFAULT_STAKE = STAKES[0] as StakePreset;
 const DEFAULT_TIMER = 25;
 const DEFAULT_SEATS = 6;
+const DEFAULT_STACK_BB = 100;
+const MIN_STACK_BB = 10;
+const MAX_STACK_BB = 1000;
+const MAX_PASSWORD = 64;
+
+const blindsLabel = (p: StakePreset) => `${p.smallBlind} / ${p.bigBlind}`;
 
 type Tab = 'create' | 'join';
-type IconName = 'arrow-right' | 'check' | 'chevron-down' | 'clock' | 'copy' | 'lock' | 'sliders' | 'users';
+type IconName = 'arrow-right' | 'check' | 'copy';
 
 /** 1.4px hairline icons from /assets/ui/icons, tinted with currentColor via CSS mask. */
 function UiIcon({ name, className }: { name: IconName; className?: string }) {
@@ -41,14 +47,15 @@ function UiIcon({ name, className }: { name: IconName; className?: string }) {
 function BrandEmblem() {
   const url = useRasterAsset('emblem');
   if (url) return <img className="kyoto-lobby-emblem" src={url} alt="Poker Club Kamon" draggable={false} />;
-  return <Emblem size={44} />;
+  return <Emblem size={40} />;
 }
 
 export default function Lobby({ navigate }: Props) {
   const [tab, setTab] = useState<Tab>('create');
   const [stake, setStake] = useState<StakePreset>(DEFAULT_STAKE);
   const [seats, setSeats] = useState(DEFAULT_SEATS);
-  const [stack, setStack] = useState(DEFAULT_STAKE.defaultStack);
+  // Start stack is chosen in big blinds, so it follows the blinds automatically (default 100 × BB).
+  const [stackBB, setStackBB] = useState(DEFAULT_STACK_BB);
   const [timer, setTimer] = useState(DEFAULT_TIMER);
   const [password, setPassword] = useState('');
   const [advancedOpen, setAdvancedOpen] = useState(false);
@@ -63,14 +70,9 @@ export default function Lobby({ navigate }: Props) {
   }, []);
 
   const { smallBlind: sb, bigBlind: bb } = stake;
-  const stackValid = Number.isFinite(stack) && stack >= bb * 10;
+  const stackValid = Number.isInteger(stackBB) && stackBB >= MIN_STACK_BB && stackBB <= MAX_STACK_BB;
+  const stack = stackBB * bb;
   const link = useMemo(() => (created ? roomUrl(created) : ''), [created]);
-  const stackBB = Math.round(stack / Math.max(1, bb));
-
-  const pickStake = (p: StakePreset) => {
-    setStake(p);
-    setStack(p.defaultStack);
-  };
 
   const create = (e: FormEvent) => {
     e.preventDefault();
@@ -81,7 +83,7 @@ export default function Lobby({ navigate }: Props) {
     }
     const code = generateRoomCode();
     saveCreateParams(code, { sb, bb, stack, timer, seats, ...(password.trim() ? { pw: password.trim() } : {}) });
-    recordRecentRoom(code, `${stake.label} · CASUAL`);
+    recordRecentRoom(code, `${blindsLabel(stake)} · ${seats} Plätze`);
     setRecent(readRecentRooms(2));
     setCreated(code);
     setCopied(false);
@@ -122,19 +124,16 @@ export default function Lobby({ navigate }: Props) {
 
   return (
     <div className="kyoto-lobby" onPointerDown={() => soundEngine.unlock()}>
-      {/* LEFT 64 %: live cropped Kyoto tabletop */}
-      <section className="kyoto-lobby-stage" aria-label="Salon-Vorschau">
+      {/* Left 62 %: large, intimate tabletop; its right half runs under the panel. */}
+      <section className="kyoto-lobby-stage" aria-label="Tisch-Vorschau">
         <div className="kyoto-lobby-brand">
           <BrandEmblem />
-          <div>
-            <h1 className="kyoto-lobby-title">POKER CLUB</h1>
-            <p className="kyoto-lobby-subtitle">KYOTO · PRIVATE SALON</p>
-          </div>
+          <h1 className="kyoto-lobby-title">Poker Club</h1>
         </div>
         <LobbyTablePreview stakeId={stake.id} seats={seats} />
       </section>
 
-      {/* RIGHT 36 %: full-height control panel */}
+      {/* Right 38 %: calm control panel */}
       <aside className="kyoto-lobby-panel">
         <div className="kyoto-lobby-tabs" role="tablist" aria-label="Lobby">
           <button
@@ -144,7 +143,7 @@ export default function Lobby({ navigate }: Props) {
             className={`kyoto-lobby-tab${tab === 'create' ? ' is-active' : ''}`}
             onClick={() => switchTab('create')}
           >
-            NEUER TISCH
+            Neuer Tisch
           </button>
           <button
             type="button"
@@ -153,219 +152,218 @@ export default function Lobby({ navigate }: Props) {
             className={`kyoto-lobby-tab${tab === 'join' ? ' is-active' : ''}`}
             onClick={() => switchTab('join')}
           >
-            BEITRETEN
+            Beitreten
           </button>
         </div>
 
         {tab === 'create' && created && (
           <div className="kyoto-lobby-pane" role="tabpanel">
-            <div className="kyoto-field-group">
-              <div className="kyoto-field-label">
-                <span>DEIN TISCH IST BEREIT</span>
-                <span className="tabular-nums">
-                  {stake.label} · {seats} PLÄTZE
-                </span>
+            <div className="kyoto-lobby-body">
+              <div className="kyoto-lobby-heading">
+                <h2 className="kyoto-lobby-focus-title">Dein Tisch ist bereit</h2>
+                <p className="kyoto-lobby-note">
+                  Blinds <span className="kyoto-num">{blindsLabel(stake)}</span>, {seats} Plätze. Schick den Link an deine Runde –
+                  wer ihn öffnet, sitzt direkt am Tisch.
+                </p>
               </div>
-              <p className="kyoto-lobby-note">Schick den Link an deine Runde. Wer ihn öffnet, sitzt direkt am Tisch.</p>
+              <div className="kyoto-field">
+                <div className="kyoto-field-label">
+                  <span>Einladungslink</span>
+                  <span className="kyoto-field-meta tabular-nums">{created}</span>
+                </div>
+                <div className="kyoto-invite-row">
+                  <input className="kyoto-input" readOnly value={link} onFocus={(e) => e.currentTarget.select()} aria-label="Einladungslink" />
+                  <button type="button" className="kyoto-square-btn" onClick={() => void copy()} aria-label={copied ? 'Kopiert' : 'Link kopieren'}>
+                    <UiIcon name={copied ? 'check' : 'copy'} />
+                  </button>
+                </div>
+                <p className="kyoto-lobby-status" aria-live="polite">
+                  {copied ? 'Link kopiert' : ' '}
+                </p>
+              </div>
+              <button type="button" className="kyoto-text-btn" onClick={() => setCreated(null)}>
+                Anderen Tisch einrichten
+              </button>
             </div>
-            <div className="kyoto-field-group">
-              <div className="kyoto-field-label">
-                <span>EINLADUNGSLINK</span>
-                <span className="tabular-nums">{created}</span>
-              </div>
-              <div className="kyoto-invite-row">
-                <input className="kyoto-input" readOnly value={link} onFocus={(e) => e.currentTarget.select()} aria-label="Einladungslink" />
-                <button type="button" className="kyoto-square-btn" onClick={() => void copy()} aria-label={copied ? 'Kopiert' : 'Link kopieren'}>
-                  <UiIcon name={copied ? 'check' : 'copy'} />
-                </button>
-              </div>
-              <p className="kyoto-lobby-note kyoto-lobby-note--status" aria-live="polite">
-                {copied ? 'Link kopiert' : ' '}
-              </p>
-            </div>
-            <button type="button" className="kyoto-text-btn" onClick={() => setCreated(null)}>
-              Anderen Tisch einrichten
-            </button>
             <button type="button" className="kyoto-lobby-cta" onClick={() => navigate(`/room/${created}`)}>
-              TISCH BETRETEN
+              Tisch betreten
             </button>
           </div>
         )}
 
         {tab === 'create' && !created && (
           <form className="kyoto-lobby-pane" role="tabpanel" onSubmit={create}>
-            <div className="kyoto-mode-grid">
-              <button type="button" className="kyoto-mode-btn is-active" aria-pressed="true">
-                [ CASUAL ]
-              </button>
-              <button
-                type="button"
-                className="kyoto-mode-btn is-locked"
-                disabled
-                title="Club-Coins & Competitive Salons folgen in Phase 2"
-              >
-                <UiIcon name="lock" />[ COMPETITIVE · PHASE 2 ]
-              </button>
-            </div>
+            <div className="kyoto-lobby-body">
+              <h2 className="kyoto-lobby-focus-title">Tisch eröffnen</h2>
 
-            <div className="kyoto-field-group">
-              <div className="kyoto-field-label">
-                <span>EINSÄTZE (BLINDS)</span>
-                <span className="tabular-nums">
-                  START · {fmtChips(stack)} ({stackBB} BB)
+              <div className="kyoto-field">
+                <span className="kyoto-field-label" id="lobby-blinds-label">
+                  Blinds
                 </span>
+                <div className="kyoto-stakes-grid" role="radiogroup" aria-labelledby="lobby-blinds-label">
+                  {STAKES.map((p) => (
+                    <button
+                      type="button"
+                      role="radio"
+                      aria-checked={p.id === stake.id}
+                      key={p.id}
+                      className={`kyoto-stake-tile${p.id === stake.id ? ' is-active' : ''}`}
+                      onClick={() => setStake(p)}
+                    >
+                      {blindsLabel(p)}
+                    </button>
+                  ))}
+                </div>
               </div>
-              <div className="kyoto-stakes-grid" role="radiogroup" aria-label="Blinds">
-                {STAKES.map((p) => (
-                  <button
-                    type="button"
-                    role="radio"
-                    aria-checked={p.id === stake.id}
-                    key={p.id}
-                    className={`kyoto-stake-tile${p.id === stake.id ? ' is-active' : ''}`}
-                    onClick={() => pickStake(p)}
-                  >
-                    <span>{p.label}</span>
-                    <span className="kyoto-stake-dot" style={{ background: p.chipAccentColor }} />
-                  </button>
-                ))}
-              </div>
-            </div>
 
-            <div className="kyoto-field-group">
-              <div className="kyoto-field-label">
-                <span>PLÄTZE</span>
-                <span className="kyoto-field-readout">
-                  <UiIcon name="users" />
-                  {seats} SPIELER
+              <div className="kyoto-field">
+                <span className="kyoto-field-label" id="lobby-seats-label">
+                  Plätze
                 </span>
+                <div className="kyoto-seat-row" role="radiogroup" aria-labelledby="lobby-seats-label">
+                  {SEAT_OPTIONS.map((n) => (
+                    <button
+                      type="button"
+                      role="radio"
+                      aria-checked={n === seats}
+                      key={n}
+                      className={`kyoto-seat-btn${n === seats ? ' is-active' : ''}`}
+                      onClick={() => setSeats(n)}
+                    >
+                      {n}
+                    </button>
+                  ))}
+                </div>
               </div>
-              <div className="kyoto-segment-row" role="radiogroup" aria-label="Plätze">
-                {SEAT_OPTIONS.map((n) => (
-                  <button
-                    type="button"
-                    role="radio"
-                    aria-checked={n === seats}
-                    key={n}
-                    className={`kyoto-segment-btn${n === seats ? ' is-active' : ''}`}
-                    onClick={() => setSeats(n)}
-                  >
-                    {n}
-                  </button>
-                ))}
-              </div>
-            </div>
 
-            <div className={`kyoto-accordion${advancedOpen ? ' is-open' : ''}`}>
-              <button
-                type="button"
-                className="kyoto-accordion-trigger"
-                aria-expanded={advancedOpen}
-                onClick={() => setAdvancedOpen((v) => !v)}
-              >
-                <span>Feineinstellungen</span>
-                <UiIcon name="chevron-down" className="kyoto-accordion-chevron" />
-              </button>
-              <div className="kyoto-accordion-body">
-                <div className="kyoto-inline-grid">
-                  <div>
-                    <label className="kyoto-sub-label" htmlFor="lobby-stack">
-                      Start-Stack
-                    </label>
-                    <input
-                      className={`kyoto-input${stackValid ? '' : ' is-invalid'}`}
-                      id="lobby-stack"
-                      type="number"
-                      min={bb * 10}
-                      step={bb}
-                      value={stack}
-                      onChange={(e) => setStack(Number(e.target.value))}
-                    />
+              <div className={`kyoto-more${advancedOpen ? ' is-open' : ''}`}>
+                <button
+                  type="button"
+                  className="kyoto-more-trigger"
+                  aria-expanded={advancedOpen}
+                  aria-controls="lobby-more-options"
+                  onClick={() => setAdvancedOpen((v) => !v)}
+                >
+                  Weitere Optionen <span className="kyoto-more-chevron" aria-hidden>›</span>
+                </button>
+                {advancedOpen && (
+                  <div className="kyoto-more-body" id="lobby-more-options">
+                    <div className="kyoto-inline-grid">
+                      <div className="kyoto-field kyoto-field--tight">
+                        <label className="kyoto-field-label" htmlFor="lobby-stack">
+                          <span>Start-Stack</span>
+                          <span className="kyoto-field-meta">
+                            <span className="kyoto-num">{stackValid ? fmtChips(stack) : '–'}</span> Chips
+                          </span>
+                        </label>
+                        <div className={`kyoto-input-suffix${stackValid ? '' : ' is-invalid'}`}>
+                          <input
+                            className="kyoto-input kyoto-input--num"
+                            id="lobby-stack"
+                            type="number"
+                            inputMode="numeric"
+                            min={MIN_STACK_BB}
+                            max={MAX_STACK_BB}
+                            step={10}
+                            value={Number.isFinite(stackBB) ? stackBB : ''}
+                            onChange={(e) => setStackBB(Math.floor(Number(e.target.value)))}
+                          />
+                          <span className="kyoto-input-unit">× BB</span>
+                        </div>
+                      </div>
+                      <div className="kyoto-field kyoto-field--tight">
+                        <label className="kyoto-field-label" htmlFor="lobby-timer">
+                          Zug-Timer
+                        </label>
+                        <select className="kyoto-input" id="lobby-timer" value={timer} onChange={(e) => setTimer(Number(e.target.value))}>
+                          {TIMER_OPTIONS.map((t) => (
+                            <option key={t} value={t}>
+                              {t} Sekunden
+                            </option>
+                          ))}
+                        </select>
+                      </div>
+                    </div>
+                    <div className="kyoto-field kyoto-field--tight">
+                      <label className="kyoto-field-label" htmlFor="lobby-pw">
+                        <span>Passwort</span>
+                        <span className="kyoto-field-meta">optional</span>
+                      </label>
+                      <input
+                        className="kyoto-input"
+                        id="lobby-pw"
+                        type="text"
+                        autoComplete="off"
+                        maxLength={MAX_PASSWORD}
+                        value={password}
+                        onChange={(e) => setPassword(e.target.value)}
+                        placeholder="Offen für alle mit Link"
+                      />
+                    </div>
+                    {!stackValid && (
+                      <p className="kyoto-lobby-error">
+                        Der Start-Stack muss zwischen {MIN_STACK_BB} und {fmtChips(MAX_STACK_BB)} Big Blinds liegen.
+                      </p>
+                    )}
                   </div>
-                  <div>
-                    <label className="kyoto-sub-label" htmlFor="lobby-timer">
-                      <UiIcon name="clock" />
-                      Zug-Timer
-                    </label>
-                    <select className="kyoto-input" id="lobby-timer" value={timer} onChange={(e) => setTimer(Number(e.target.value))}>
-                      {TIMER_OPTIONS.map((t) => (
-                        <option key={t} value={t}>
-                          {t} Sekunden
-                        </option>
-                      ))}
-                    </select>
-                  </div>
-                </div>
-                <div>
-                  <label className="kyoto-sub-label" htmlFor="lobby-pw">
-                    <UiIcon name="lock" />
-                    Raum-Passwort (optional)
-                  </label>
-                  <input
-                    className="kyoto-input"
-                    id="lobby-pw"
-                    type="text"
-                    autoComplete="off"
-                    value={password}
-                    onChange={(e) => setPassword(e.target.value)}
-                    placeholder="Offen für alle mit Link"
-                  />
-                </div>
-                {!stackValid && <p className="kyoto-lobby-error">Start-Stack braucht mindestens 10 Big Blinds ({fmtChips(bb * 10)}).</p>}
+                )}
               </div>
             </div>
 
             <button type="submit" className="kyoto-lobby-cta">
-              TISCH ERÖFFNEN
+              Tisch eröffnen
             </button>
           </form>
         )}
 
         {tab === 'join' && (
           <form className="kyoto-lobby-pane" role="tabpanel" onSubmit={join}>
-            <div className="kyoto-field-group">
-              <label className="kyoto-field-label" htmlFor="lobby-join">
-                <span>RAUMCODE ODER EINLADUNGSLINK</span>
-              </label>
-              <input
-                className={`kyoto-input kyoto-code-input${joinError ? ' is-invalid' : ''}`}
-                id="lobby-join"
-                value={joinInput}
-                onChange={onJoinInput}
-                placeholder="CLUB-8K4P9"
-                autoComplete="off"
-                spellCheck={false}
-              />
-              {joinError && <p className="kyoto-lobby-error">{joinError}</p>}
+            <div className="kyoto-lobby-body">
+              <h2 className="kyoto-lobby-focus-title">Tisch beitreten</h2>
+              <div className="kyoto-field">
+                <label className="kyoto-field-label" htmlFor="lobby-join">
+                  Raumcode oder Einladungslink
+                </label>
+                <input
+                  className={`kyoto-input kyoto-code-input${joinError ? ' is-invalid' : ''}`}
+                  id="lobby-join"
+                  value={joinInput}
+                  onChange={onJoinInput}
+                  placeholder="CLUB-8K4P9"
+                  autoComplete="off"
+                  spellCheck={false}
+                />
+                {joinError && <p className="kyoto-lobby-error">{joinError}</p>}
+              </div>
+
+              {recent.length > 0 && (
+                <div className="kyoto-field">
+                  <span className="kyoto-field-label">Zuletzt gespielt</span>
+                  <div className="kyoto-recent-list">
+                    {recent.map((r) => (
+                      <button
+                        type="button"
+                        key={r.code}
+                        className="kyoto-recent-item"
+                        onClick={() => {
+                          setJoinInput(r.code);
+                          setJoinError(null);
+                        }}
+                      >
+                        <span className="tabular-nums">{r.code}</span>
+                        <span className="kyoto-recent-meta">
+                          {r.label}
+                          <UiIcon name="arrow-right" />
+                        </span>
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              )}
             </div>
 
-            {recent.length > 0 && (
-              <div className="kyoto-field-group">
-                <div className="kyoto-field-label">
-                  <span>ZULETZT GESPIELT</span>
-                </div>
-                {recent.map((r) => (
-                  <button
-                    type="button"
-                    key={r.code}
-                    className="kyoto-recent-item"
-                    onClick={() => {
-                      setJoinInput(r.code);
-                      setJoinError(null);
-                    }}
-                  >
-                    <span className="tabular-nums">{r.code}</span>
-                    <span className="kyoto-recent-meta">
-                      {r.label}
-                      <UiIcon name="arrow-right" />
-                    </span>
-                  </button>
-                ))}
-              </div>
-            )}
-
             <button type="submit" className="kyoto-lobby-cta">
-              TISCH BEITRETEN
+              Tisch beitreten
             </button>
           </form>
         )}

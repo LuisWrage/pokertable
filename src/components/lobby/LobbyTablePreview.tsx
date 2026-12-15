@@ -4,7 +4,7 @@ import { KYOTO_CLAY_CHIPS } from '../../utils/chipBreakdown';
 import type { ChipDenomination } from '../../utils/chipBreakdown';
 
 /**
- * Left 64 % of the lobby: a cropped, real Kyoto tabletop built from the same raster assets as
+ * Left 62 % of the lobby: a cropped, real Kyoto tabletop built from the same raster assets as
  * the game (table, stools, card back, 4-colour Washi cards, clay chips). Purely decorative —
  * it re-renders live when the host picks seats or blinds in the side panel.
  */
@@ -43,9 +43,9 @@ const STAKE_COLUMNS: Record<string, ReadonlyArray<{ d: ChipDenomination; c: numb
 };
 
 const COLUMN_OFFSETS: ReadonlyArray<readonly [number, number]> = [
-  [-16, 2],
-  [0, -4],
-  [16, 3],
+  [-19, 2],
+  [0, -5],
+  [19, 3],
 ];
 
 function columnsFor(stakeId: string, mult: number) {
@@ -68,7 +68,7 @@ function ChipCluster({ stakeId, mult }: { stakeId: string; mult: number }) {
                 className="kyoto-lobby-chip-disc"
                 style={{
                   left: (((ci * 7 + i * 11) % 5) - 2) * 0.35,
-                  top: -i * 2.5,
+                  top: -i * 3,
                   backgroundImage: `url('${visual.webpSrc}')`,
                   boxShadow: `0 2.2px 0 ${visual.edgeShadow}, 0 3px 4px rgba(0, 0, 0, 0.42)`,
                   animationDelay: `${i * 22}ms`,
@@ -94,7 +94,7 @@ export default function LobbyTablePreview({ stakeId, seats }: Props) {
     if (!el || typeof ResizeObserver === 'undefined') return;
     const ro = new ResizeObserver(([entry]) => {
       const w = entry?.contentRect.width ?? DESIGN_SCENE_WIDTH;
-      setK(Math.min(1.1, Math.max(0.42, w / DESIGN_SCENE_WIDTH)));
+      setK(Math.min(1.6, Math.max(0.42, w / DESIGN_SCENE_WIDTH)));
     });
     ro.observe(el);
     return () => ro.disconnect();
