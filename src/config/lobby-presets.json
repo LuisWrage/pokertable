@@ -1,0 +1,57 @@
+{
+  "stakePresets": [
+    {
+      "id": "5-10",
+      "label": "5/10",
+      "smallBlind": 5,
+      "bigBlind": 10,
+      "defaultStack": 1000,
+      "chipAccentColor": "#E5DDD0",
+      "chipDenom": 1,
+      "previewStackAmount": 1000
+    },
+    {
+      "id": "10-20",
+      "label": "10/20",
+      "smallBlind": 10,
+      "bigBlind": 20,
+      "defaultStack": 2000,
+      "chipAccentColor": "#B83B2A",
+      "chipDenom": 5,
+      "previewStackAmount": 2000
+    },
+    {
+      "id": "25-50",
+      "label": "25/50",
+      "smallBlind": 25,
+      "bigBlind": 50,
+      "defaultStack": 5000,
+      "chipAccentColor": "#4E6F5E",
+      "chipDenom": 25,
+      "previewStackAmount": 5000
+    },
+    {
+      "id": "50-100",
+      "label": "50/100",
+      "smallBlind": 50,
+      "bigBlind": 100,
+      "defaultStack": 10000,
+      "chipAccentColor": "#4C5361",
+      "chipDenom": 100,
+      "previewStackAmount": 10000
+    }
+  ],
+  "seatOptions": [
+    2,
+    4,
+    6,
+    8,
+    9
+  ],
+  "timerOptionsSec": [
+    15,
+    25,
+    40,
+    60
+  ]
+}

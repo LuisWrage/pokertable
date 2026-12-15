@@ -522,7 +522,10 @@
 .hud-drawer {
   position: fixed; top: 0; right: 0; bottom: 0; z-index: 71;
   width: min(420px, 100vw); display: flex; flex-direction: column;
-  background: var(--surface-charcoal);
+  background-color: var(--surface-charcoal);
+  /* Same matte Shikkui plaster as the lobby panel, so every side surface shares one material. */
+  background-image: url('/assets/textures/sumi-plaster-tile.webp');
+  background-size: 256px 256px;
   border-left: 1px solid var(--hairline-strong);
   box-shadow: -18px 0 36px rgba(0, 0, 0, 0.6);
   color: var(--washi-ivory);
@@ -566,37 +569,6 @@
 .hud-modal-title { margin: 0; font-family: var(--font-display); font-weight: 600; font-size: 1.3rem; letter-spacing: 0.02em; }
 .hud-modal--gate { width: min(420px, 92vw); }
 
-/* ---------- Lobby ---------- */
-.hud-lobby {
-  position: relative; min-height: 100dvh; display: grid; place-items: center; padding: 28px 16px;
-  background-color: var(--bg-stone);
-  background-image: url('/assets/raster/floor-stone.webp');
-  background-size: cover; background-position: center;
-  color: var(--washi-ivory);
-}
-.hud-lobby-vignette {
-  position: absolute; inset: 0; pointer-events: none;
-  background: radial-gradient(ellipse 68% 60% at 50% 47%, rgba(235, 224, 206, 0.06) 0%, rgba(18, 19, 22, 0) 58%, rgba(8, 9, 12, 0.64) 100%);
-}
-.hud-lobby-card {
-  position: relative; width: min(640px, 100%); display: grid; gap: 22px; padding: 28px;
-  background: var(--surface-charcoal);
-  border: 1px solid var(--hairline-strong); border-radius: var(--radius-sm);
-  box-shadow: var(--shadow-table);
-}
-.hud-lobby-head { display: flex; gap: 20px; align-items: center; }
-.hud-lobby-title { margin: 0; font-family: var(--font-display); font-weight: 600; font-size: 2rem; letter-spacing: 0.04em; }
-.hud-lobby-sub { margin: 2px 0 10px; color: var(--ink-secondary); }
-.hud-mode-row { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
-.hud-mode-hint { font-size: 12px; color: var(--ink-muted); }
-.hud-lobby-section { display: grid; gap: 14px; padding-top: 18px; border-top: 1px solid var(--hairline); }
-.hud-lobby-section h2 { margin: 0; font-family: var(--font-display); font-weight: 600; font-size: 1.1rem; letter-spacing: 0.02em; }
-.hud-lobby-section p { margin: 0; }
-.hud-key-row { display: flex; flex-wrap: wrap; gap: 10px; }
-.hud-field-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 14px; }
-.hud-invite-row { display: flex; gap: 10px; }
-.hud-preload { text-align: center; color: var(--ink-muted); }
-
 /* ---------- Compact landscape (phones) ---------- */
 @media (max-height: 520px) {
   :root { --hud-edge-x: 14px; --hud-edge-top: 10px; --hud-edge-bottom: 12px; }
@@ -612,21 +584,6 @@
   .kyoto-btn-sub { font-size: 10px; margin-top: 1px; }
   .hud-top-center { top: 56px; max-width: min(300px, 40vw); }
   .hud-spectator { max-width: 300px; }
-  .hud-lobby { align-items: start; padding: 6px 10px; }
-  .hud-lobby-card { width: min(760px, 100%); padding: 8px 16px 10px; gap: 6px; }
-  .hud-lobby-head { gap: 10px; }
-  .hud-lobby-head img, .hud-lobby-head .emblem-css { width: 38px !important; height: 38px !important; font-size: 10px !important; }
-  .hud-lobby-title { font-size: 1.2rem; }
-  .hud-lobby-sub { margin: 0; font-size: 12px; }
-  .hud-lobby-head .hud-mode-row { display: none; }
-  .hud-lobby-section { gap: 6px; padding-top: 6px; }
-  .hud-lobby-section h2 { font-size: 1rem; }
-  .hud-lobby-section .hud-key--lg { min-height: 28px; padding: 0 12px; font-size: 12px; }
-  .hud-key-row { gap: 6px; }
-  .hud-field-grid { grid-template-columns: repeat(3, 1fr); gap: 4px 10px; }
-  .hud-lobby-section .hud-field { min-height: 28px; height: 28px; padding-top: 0; padding-bottom: 0; }
-  .hud-lobby-section .hud-btn { min-height: 32px; }
-  .hud-lobby-section > .hud-note { display: none; }
   .hud-modal { padding: 16px; gap: 10px; }
 }
 
