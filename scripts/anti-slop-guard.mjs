@@ -64,11 +64,30 @@ const RULES = [
     regex: /turn-ring\.svg/i,
     hint: 'Use a flush 2.2px SVG stroke-dashoffset progress arc (.kyoto-turn-svg) hugging the Hinoki stool rim.',
   },
+  {
+    name: 'No Google Fonts CDN',
+    files: /\.(css|html)$/,
+    regex: /@import\s+url\(\s*['"]?https?:\/\/fonts\.(googleapis|gstatic)\.com|<link[^>]+fonts\.(googleapis|gstatic)\.com/i,
+    hint: 'Fonts are bundled via @fontsource (imported at the top of src/main.tsx). Never load fonts from fonts.googleapis.com.',
+  },
+  {
+    name: 'No CLI Bracket Labels',
+    files: /\.(tsx|jsx)$/,
+    regex: /\[\s*(CASUAL|COMPETITIVE)\b|\[\s+[A-ZÄÖÜ]{3,}[A-ZÄÖÜ0-9 ·.\-]*\s+\]/,
+    hint: 'No terminal-style "[ CASUAL ]" labels. Write plain sentence-case German in DM Sans.',
+  },
+  {
+    name: 'No Phase-2 Placeholder in the Lobby',
+    files: /(^|\/)src\/(components\/lobby\/|App\.tsx)/,
+    regex: /phase\s*[-·]?\s*2/i,
+    hint: 'Do not ship greyed-out "Phase 2" teaser buttons in the production lobby. Phase-2 lives in docs/ECONOMY_ROADMAP.md.',
+  },
 ];
 
 lines.forEach((line, idx) => {
   if (/^\s*(\/\/|\*|\/\*|<!--)/.test(line)) return;
   for (const rule of RULES) {
+    if (rule.files && !rule.files.test(norm)) continue;
     if (rule.regex.test(line)) {
       violations.push(`${norm}:${idx + 1} [${rule.name}] -> ${rule.hint}`);
     }
