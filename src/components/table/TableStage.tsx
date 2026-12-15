@@ -6,8 +6,9 @@ import { useRasterAsset } from '../../hooks/useRasterAsset';
 import type { EmojiEvent } from '../../hooks/useRoomConnection';
 import Sticker from '../common/Sticker';
 import { fmtAmount } from '../common/format';
-import { visibleCardMask } from '../common/game';
+import { tabledCardMask, visibleCardMask } from '../common/game';
 import '../../styles/table.css';
+import '../../styles/kyoto-polish.css';
 import BetTag, { AmountText } from './BetTag';
 import BoardSlots from './BoardSlots';
 import { useSeatActionEvents, type SeatActionEvent } from '../../hooks/useSeatActionEvents';
@@ -16,7 +17,8 @@ import ChipStack from './ChipStack';
 import { HandHighlightProvider } from './handHighlightContext';
 import HeroChipBetting from './HeroChipBetting';
 import { useBetDraft } from '../../hooks/useBetDraft';
-import HoleCards, { type FoldDrag } from './HoleCards';
+import HoleCards, { HOLE_GEOMETRY, type FoldDrag } from './HoleCards';
+import TableShowCards from './TableShowCards';
 import MuckPeek from './MuckPeek';
 import WinPlus from './WinPlus';
 import { COMMUNITY, FOLD_HINT, OVERLAY_ANCHOR, TABLE_FRAME, WIN_PLUS, centerFor, layoutFor, offsetCqw, slotFor } from './layout';
@@ -35,7 +37,7 @@ export interface TableStageProps {
   onEmptySeat: (seatIndex: number) => void;
   onOwnSeat: () => void;
   overlay?: ReactNode;
-  /** Hero hand readout, directly below the hero's hole cards (only while the hero holds cards and has not folded). */
+  /** Hero micro bar (hand readout + sticker trigger), directly below the hero's hole cards while the hero is seated. */
   heroCaption?: ReactNode;
   /** Show/Muck bar, centred at slot 0 `betChips`. */
   heroOverlay?: ReactNode;
@@ -89,7 +91,6 @@ export default function TableStage({
   const dealerSlot = state.dealerSeatIndex >= 0 ? slotOf(state.dealerSeatIndex) : undefined;
   const heroSeat = mySeatIndex !== null ? state.seats[mySeatIndex] ?? null : null;
   const heroSlot = slots[0];
-  const heroHasCards = !!heroSeat && heroSeat.status !== 'folded' && (heroSeat.hasCards || (heroSeat.holeCards?.length ?? 0) > 0);
 
   // ---- hero's own folded hand: client-only muck pile (never sent to anyone), cleared with the next hand ----
   const [muckedHeroHand, setMuckedHeroHand] = useState<{ handId: string; cards: CardCode[] } | null>(null);
@@ -187,6 +188,9 @@ export default function TableStage({
         const isMe = seat.seatIndex === mySeatIndex;
         const win = winners.find((w) => w.playerId === seat.playerId);
         const mask = visibleCardMask(seat, isMe);
+        const tabled = tabledCardMask(seat, state.street);
+        const land = slot.showCards ?? slot.betChips;
+        const geo = isMe ? HOLE_GEOMETRY.hero : HOLE_GEOMETRY.opp;
         const hasCards = seat.hasCards || (seat.holeCards !== null && seat.holeCards.length > 0);
         const folded = seat.status === 'folded';
         const isActive = state.activeSeatIndex === seat.seatIndex;
@@ -225,12 +229,29 @@ export default function TableStage({
                 isHero={isMe}
                 handId={state.handId}
                 mask={mask}
+                tabled={tabled}
                 visible={hasCards && !folded}
                 folded={folded}
                 dealFrom={dealFrom}
                 order={slotFor(seat.seatIndex, hero, n)}
                 lookOf={lookOf}
                 foldDrag={isMe ? foldDrag : undefined}
+              />
+            </div>
+
+            {/* Table show: tabled cards thrown onto the felt in front of the player (above chips and stools) */}
+            <div className="pt-at kyoto-z-throw" style={at(land)}>
+              <TableShowCards
+                handId={state.handId}
+                playerId={seat.playerId}
+                cards={seat.holeCards ?? []}
+                tabled={tabled}
+                from={offsetCqw(land, slot.cards)}
+                holeFan={geo.fan}
+                holeWidth={geo.width}
+                fan={slot.showCards?.fan ?? 3.3}
+                isHero={isMe}
+                lookOf={lookOf}
               />
             </div>
 
@@ -331,8 +352,8 @@ export default function TableStage({
         })}
 
       {/* Slots owned by the HUD shell */}
-      {heroCaption && heroHasCards && heroSlot && (
-        <div className="pt-at kyoto-z-hand" key={`hand-${state.handId}`} style={at(heroSlot.cards)}>
+      {heroCaption && heroSeat && heroSlot && (
+        <div className="pt-at kyoto-z-hand" style={at(heroSlot.cards)}>
           <div className="kyoto-slot-hand">{heroCaption}</div>
         </div>
       )}

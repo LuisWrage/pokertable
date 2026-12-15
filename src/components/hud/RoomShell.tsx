@@ -14,9 +14,8 @@ import TableStage from '../table/TableStage';
 import ActionConsole from './ActionConsole';
 import CornerControls from './CornerControls';
 import CornerPlaque from './CornerPlaque';
-import EmojiTrigger from './EmojiTrigger';
-import EmojiTray from './EmojiTray';
 import HandReadout from './HandReadout';
+import HeroMicroBar from './HeroMicroBar';
 import JoinDialog from './JoinDialog';
 import PasswordGate from './PasswordGate';
 import ShowCardsBar from './ShowCardsBar';
@@ -53,6 +52,7 @@ export default function RoomShell({ roomCode, navigate }: Props) {
   const [adminOpen, setAdminOpen] = useState(false);
   const [joinSeat, setJoinSeat] = useState<number | null>(null);
   const [emojiCooling, setEmojiCooling] = useState(false);
+  const [lastSticker, setLastSticker] = useState<string | null>(null);
   const [showPanelHand, setShowPanelHand] = useState<string | null>(null);
   const [inviteCopied, setInviteCopied] = useState(false);
 
@@ -80,6 +80,7 @@ export default function RoomShell({ roomCode, navigate }: Props) {
       window.setTimeout(() => setEmojiCooling(false), EMOJI_COOLDOWN_MS);
       soundEngine.unlock();
       send({ type: 'emoji:send', emojiId });
+      setLastSticker(emojiId);
       setWheelOpen(false);
     },
     [me, send]
@@ -116,7 +117,14 @@ export default function RoomShell({ roomCode, navigate }: Props) {
     }
     if (state.board.length > p.board.length) {
       soundEngine.play('cardFlip');
+      return;
     }
+    // A seat tabled cards (Show One / Show Both / runout / showdown): one flip with the throw onto the felt.
+    const thrown = state.seats.some((seat, i) => {
+      const before = p.seats[i];
+      return !!seat && (seat.revealSeq ?? 0) > (before && before.playerId === seat.playerId ? before.revealSeq ?? 0 : 0);
+    });
+    if (thrown) soundEngine.play('cardFlip');
     // Seat actions (check/call/bet/raise/all-in/fold) and the pot win play their sound once per
     // event from useSeatActionEvents (TableStage), timed to the matching table motion.
   }, [state]);
@@ -194,8 +202,20 @@ export default function RoomShell({ roomCode, navigate }: Props) {
 
   const heroHand =
     state && me && me.holeCards && me.holeCards.length > 0 && me.status !== 'folded' ? (
-      <HandReadout hole={me.holeCards} board={state.board} />
+      <HandReadout key={state.handId} hole={me.holeCards} board={state.board} />
     ) : null;
+
+  // Hero micro bar under the hole cards: hand strength + 1-click sticker strip (also while folded / between hands).
+  const heroBar = me ? (
+    <HeroMicroBar
+      hand={heroHand}
+      open={wheelOpen}
+      onOpenChange={setWheelOpen}
+      onPick={sendEmoji}
+      cooling={emojiCooling}
+      lastStickerId={lastSticker}
+    />
+  ) : null;
 
   return (
     <BetDraftProvider value={betDraft}>
@@ -212,7 +232,7 @@ export default function RoomShell({ roomCode, navigate }: Props) {
           onOwnSeat={() => setWheelOpen(true)}
           overlay={overlay}
           heroOverlay={heroOverlay}
-          heroCaption={heroHand}
+          heroCaption={heroBar}
           heroStagingBar={<StagingBar variant="table" />}
           onInvite={invite}
         />
@@ -258,12 +278,6 @@ export default function RoomShell({ roomCode, navigate }: Props) {
         noticeKey={inviteCopied ? 'invite' : betDraft.notice?.key}
       />
 
-      {state && me && (
-        <div className="kyoto-hud-bl">
-          <EmojiTrigger open={wheelOpen} disabled={emojiCooling} onClick={() => setWheelOpen((o) => !o)} />
-        </div>
-      )}
-      <EmojiTray open={wheelOpen && !!me} onPick={sendEmoji} onClose={() => setWheelOpen(false)} disabled={emojiCooling} />
 
       {state && me && <ActionConsole state={state} me={me} showBB={showBB} />}
       {state && !me && <p className="hud-spectator">Du schaust zu — tippe auf einen freien Platz, um dich zu setzen.</p>}

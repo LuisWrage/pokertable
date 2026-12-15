@@ -21,6 +21,8 @@ interface Props {
   handId: string;
   /** Which of the two cards are face-up for this viewer. */
   mask: boolean[];
+  /** Cards thrown onto the felt (TableShowCards): their place at the seat stays empty. */
+  tabled?: boolean[];
   /** Whether the pair is on the table at all. */
   visible: boolean;
   folded: boolean;
@@ -31,6 +33,12 @@ interface Props {
   lookOf: (code: CardCode) => CardLook;
   foldDrag?: FoldDrag;
 }
+
+/** Card width / fan (cqw) of a pair at the seat; mirrors .pt-cards--opp / --hero in table.css. */
+export const HOLE_GEOMETRY = {
+  opp: { width: 3.15, fan: 2.3 },
+  hero: { width: 5.5, fan: 5.85 },
+} as const;
 
 const SPRING = { type: 'spring', stiffness: 300, damping: 28 } as const;
 /** Soft return of cards dropped outside the centre. */
@@ -51,11 +59,14 @@ const DRAG_THRESHOLD = 8;
 const REVEAL_STAGGER = 0.07;
 
 /** Fanned hole-card pair centred on its anchor. Opponents muck toward the table centre when they fold. */
-export default function HoleCards({ seat, isHero, handId, mask, visible, folded, dealFrom, order, lookOf, foldDrag }: Props) {
+const NONE_TABLED = [false, false];
+
+export default function HoleCards({ seat, isHero, handId, mask, tabled = NONE_TABLED, visible, folded, dealFrom, order, lookOf, foldDrag }: Props) {
   const reduce = useReducedMotion();
   const tilt = isHero ? 5 : 6;
   const len = Math.hypot(dealFrom.x, dealFrom.y) || 1;
-  const revealed = !isHero && mask.some(Boolean);
+  // Face-up at the seat (and not thrown onto the felt).
+  const revealed = !isHero && mask.some((m, i) => m && !tabled[i]);
 
   // ---- hero drag-to-fold ----
   const [drag, setDrag] = useState<{ x: number; y: number } | null>(null);
@@ -164,7 +175,13 @@ export default function HoleCards({ seat, isHero, handId, mask, visible, folded,
             const faceUp = code !== null && mask[i] === true;
             const sign = i === 0 ? -1 : 1;
             const delay = order * 0.06 + i * 0.1;
-            const style = { '--i': sign * 0.5, originX: 0.5, originY: 1 } as unknown as MotionStyle;
+            const style = {
+              '--i': sign * 0.5,
+              originX: 0.5,
+              originY: 1,
+              // Thrown onto the felt: the card left the seat (the other one, if any, stays put).
+              visibility: tabled[i] ? 'hidden' : undefined,
+            } as unknown as MotionStyle;
             return (
               <motion.div
                 key={i}

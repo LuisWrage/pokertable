@@ -39,3 +39,12 @@ export async function copyText(text: string): Promise<boolean> {
     }
   }
 }
+
+/**
+ * Calm sentence case for engine/bet-rounding action words (`MIN RAISE 120` -> `Min. Raise 120`, `ALL-IN` -> `All-In`).
+ * Numbers and units are left as they are.
+ */
+const ACTION_WORDS: Record<string, string> = { MIN: 'Min.', CALL: 'Call', BET: 'Bet', RAISE: 'Raise', 'ALL-IN': 'All-In', CHECK: 'Check', FOLD: 'Fold' };
+export function actionCase(text: string): string {
+  return text.replace(/\b(ALL-IN|MIN|CALL|BET|RAISE|CHECK|FOLD)\b/g, (w) => ACTION_WORDS[w] ?? w);
+}

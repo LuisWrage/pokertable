@@ -485,6 +485,33 @@ describe('PokerTable — validation & anti-cheat', () => {
   });
 });
 
+describe('PokerTable — table show broadcast (revealSeq)', () => {
+  it('bumps revealSeq once per newly shown card set and sends it to every connection', async () => {
+    const deck = riggedDeck([['QC', 'JC'], ['9S', '9D']], ['2C', '7D', '4H', '3S', '5D']);
+    const h = makeHarness({ decks: [deck] });
+    await setupTable(h, 2);
+    await h.send('a', { type: 'admin:startHand' });
+    const handId = h.state('a').handId;
+    expect(h.state('a').seats[1]?.revealSeq).toBeUndefined();
+    await h.act('a', 'fold'); // Ben wins without showdown
+
+    await h.send('b', { type: 'game:showCards', handId, mode: 'one', cardIndex: 0 });
+    expect(h.state('a').seats[1]?.revealSeq).toBe(1);
+    expect(h.state('b').seats[1]?.revealSeq).toBe(1);
+    expect(h.state('a').seats[1]?.holeCards).toEqual(['QC', '']);
+
+    await h.send('b', { type: 'game:showCards', handId, mode: 'one', cardIndex: 0 }); // same card again: no new throw
+    expect(h.state('a').seats[1]?.revealSeq).toBe(1);
+
+    await h.send('b', { type: 'game:showCards', handId, mode: 'both' });
+    expect(h.state('a').seats[1]?.revealSeq).toBe(2);
+    expect(h.state('a').seats[1]?.holeCards).toEqual(['QC', 'JC']);
+
+    await h.tick(4000); // next hand dealt: reset
+    expect(h.state('a').seats[1]?.revealSeq).toBeUndefined();
+  });
+});
+
 describe('PokerTable — timer, disconnect & reconnect', () => {
   it('turn timeout: auto-CHECK when nothing is to call, auto-FOLD when facing a bet (mid-street, labels kept)', async () => {
     const h = makeHarness();

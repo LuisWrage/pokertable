@@ -2,19 +2,19 @@
   "theme": "kyoto-indigo",
   "stageAspectRatio": "16/9",
   "tableFrame": {
-    "centerX": 50.0,
+    "centerX": 50,
     "centerY": 49.3,
-    "widthPct": 74.0,
+    "widthPct": 74,
     "aspect": 2.078
   },
   "communityCards": {
-    "centerX": 50.0,
+    "centerX": 50,
     "centerY": 46.8,
     "cardWidthPct": 5.45,
     "gapPct": 0.9
   },
   "centerPot": {
-    "x": 50.0,
+    "x": 50,
     "y": 59.8
   },
   "layouts": {
@@ -44,7 +44,12 @@
         },
         "emojiBubble": {
           "x": 60.6,
-          "y": 85.0
+          "y": 85
+        },
+        "showCards": {
+          "x": 39.2,
+          "y": 60,
+          "fan": 3.3
         }
       },
       {
@@ -73,15 +78,20 @@
         "emojiBubble": {
           "x": 60.5,
           "y": 13.5
+        },
+        "showCards": {
+          "x": 50,
+          "y": 33,
+          "fan": 3.3
         }
       }
     ],
     "3": [
       {
         "seatIndex": 0,
-        "angleDeg": 90.0,
+        "angleDeg": 90,
         "stool": {
-          "x": 50.0,
+          "x": 50,
           "y": 86.5
         },
         "cards": {
@@ -102,12 +112,17 @@
         },
         "emojiBubble": {
           "x": 60.6,
-          "y": 85.0
+          "y": 85
+        },
+        "showCards": {
+          "x": 39.2,
+          "y": 60,
+          "fan": 3.3
         }
       },
       {
         "seatIndex": 1,
-        "angleDeg": 210.0,
+        "angleDeg": 210,
         "stool": {
           "x": 15.5,
           "y": 30.7
@@ -131,11 +146,16 @@
         "emojiBubble": {
           "x": 6.5,
           "y": 35.7
+        },
+        "showCards": {
+          "x": 37.6,
+          "y": 33,
+          "fan": 3.3
         }
       },
       {
         "seatIndex": 2,
-        "angleDeg": 330.0,
+        "angleDeg": 330,
         "stool": {
           "x": 84.5,
           "y": 30.7
@@ -153,21 +173,26 @@
           "y": 41.3
         },
         "dealerButton": {
-          "x": 74.0,
+          "x": 74,
           "y": 32.4
         },
         "emojiBubble": {
           "x": 93.5,
           "y": 35.7
+        },
+        "showCards": {
+          "x": 62.4,
+          "y": 33,
+          "fan": 3.3
         }
       }
     ],
     "4": [
       {
         "seatIndex": 0,
-        "angleDeg": 90.0,
+        "angleDeg": 90,
         "stool": {
-          "x": 50.0,
+          "x": 50,
           "y": 86.5
         },
         "cards": {
@@ -188,12 +213,17 @@
         },
         "emojiBubble": {
           "x": 60.6,
-          "y": 85.0
+          "y": 85
+        },
+        "showCards": {
+          "x": 39.2,
+          "y": 60,
+          "fan": 3.3
         }
       },
       {
         "seatIndex": 1,
-        "angleDeg": 180.0,
+        "angleDeg": 180,
         "stool": {
           "x": 10.2,
           "y": 49.3
@@ -216,18 +246,23 @@
         },
         "emojiBubble": {
           "x": 5.6,
-          "y": 38.0
+          "y": 38
+        },
+        "showCards": {
+          "x": 30,
+          "y": 45.4,
+          "fan": 3.3
         }
       },
       {
         "seatIndex": 2,
-        "angleDeg": 270.0,
+        "angleDeg": 270,
         "stool": {
-          "x": 50.0,
+          "x": 50,
           "y": 12.1
         },
         "cards": {
-          "x": 50.0,
+          "x": 50,
           "y": 24.3
         },
         "stackChips": {
@@ -235,7 +270,7 @@
           "y": 22.5
         },
         "betChips": {
-          "x": 50.0,
+          "x": 50,
           "y": 33.3
         },
         "dealerButton": {
@@ -243,13 +278,18 @@
           "y": 22.5
         },
         "emojiBubble": {
-          "x": 59.0,
+          "x": 59,
           "y": 17.1
+        },
+        "showCards": {
+          "x": 50,
+          "y": 33,
+          "fan": 3.3
         }
       },
       {
         "seatIndex": 3,
-        "angleDeg": 0.0,
+        "angleDeg": 0,
         "stool": {
           "x": 89.8,
           "y": 49.3
@@ -272,16 +312,21 @@
         },
         "emojiBubble": {
           "x": 94.4,
-          "y": 38.0
+          "y": 38
+        },
+        "showCards": {
+          "x": 70,
+          "y": 49.2,
+          "fan": 3.3
         }
       }
     ],
     "5": [
       {
         "seatIndex": 0,
-        "angleDeg": 90.0,
+        "angleDeg": 90,
         "stool": {
-          "x": 50.0,
+          "x": 50,
           "y": 86.5
         },
         "cards": {
@@ -302,19 +347,24 @@
         },
         "emojiBubble": {
           "x": 60.6,
-          "y": 85.0
+          "y": 85
+        },
+        "showCards": {
+          "x": 39.2,
+          "y": 60,
+          "fan": 3.3
         }
       },
       {
         "seatIndex": 1,
-        "angleDeg": 162.0,
+        "angleDeg": 162,
         "stool": {
           "x": 12.1,
           "y": 60.8
         },
         "cards": {
           "x": 22.6,
-          "y": 57.0
+          "y": 57
         },
         "stackChips": {
           "x": 18.1,
@@ -329,13 +379,18 @@
           "y": 61.4
         },
         "emojiBubble": {
-          "x": 6.0,
+          "x": 6,
           "y": 55.8
+        },
+        "showCards": {
+          "x": 29.2,
+          "y": 53.2,
+          "fan": 3.3
         }
       },
       {
         "seatIndex": 2,
-        "angleDeg": 234.0,
+        "angleDeg": 234,
         "stool": {
           "x": 26.6,
           "y": 19.2
@@ -349,21 +404,26 @@
           "y": 20.5
         },
         "betChips": {
-          "x": 38.0,
+          "x": 38,
           "y": 36.4
         },
         "dealerButton": {
           "x": 26.7,
-          "y": 30.0
+          "y": 30
         },
         "emojiBubble": {
           "x": 17.6,
           "y": 24.2
+        },
+        "showCards": {
+          "x": 41.6,
+          "y": 33,
+          "fan": 3.3
         }
       },
       {
         "seatIndex": 3,
-        "angleDeg": 306.0,
+        "angleDeg": 306,
         "stool": {
           "x": 73.4,
           "y": 19.2
@@ -377,7 +437,7 @@
           "y": 30.3
         },
         "betChips": {
-          "x": 62.0,
+          "x": 62,
           "y": 36.4
         },
         "dealerButton": {
@@ -387,18 +447,23 @@
         "emojiBubble": {
           "x": 82.4,
           "y": 24.2
+        },
+        "showCards": {
+          "x": 58.4,
+          "y": 33,
+          "fan": 3.3
         }
       },
       {
         "seatIndex": 4,
-        "angleDeg": 18.0,
+        "angleDeg": 18,
         "stool": {
           "x": 87.9,
           "y": 60.8
         },
         "cards": {
           "x": 77.4,
-          "y": 57.0
+          "y": 57
         },
         "stackChips": {
           "x": 77.3,
@@ -413,8 +478,13 @@
           "y": 53.7
         },
         "emojiBubble": {
-          "x": 94.0,
+          "x": 94,
           "y": 55.8
+        },
+        "showCards": {
+          "x": 64.8,
+          "y": 59.6,
+          "fan": 3.3
         }
       }
     ],
@@ -423,7 +493,7 @@
         "seatIndex": 0,
         "angleDeg": 90,
         "stool": {
-          "x": 50.0,
+          "x": 50,
           "y": 86.5
         },
         "cards": {
@@ -444,7 +514,12 @@
         },
         "emojiBubble": {
           "x": 60.6,
-          "y": 85.0
+          "y": 85
+        },
+        "showCards": {
+          "x": 39.2,
+          "y": 60,
+          "fan": 3.3
         }
       },
       {
@@ -467,12 +542,17 @@
           "y": 59.8
         },
         "dealerButton": {
-          "x": 27.0,
+          "x": 27,
           "y": 69.5
         },
         "emojiBubble": {
           "x": 7.6,
           "y": 59.4
+        },
+        "showCards": {
+          "x": 29.2,
+          "y": 54.8,
+          "fan": 3.3
         }
       },
       {
@@ -495,40 +575,50 @@
           "y": 39.2
         },
         "dealerButton": {
-          "x": 27.0,
+          "x": 27,
           "y": 29.5
         },
         "emojiBubble": {
           "x": 7.6,
           "y": 39.4
+        },
+        "showCards": {
+          "x": 36.8,
+          "y": 33,
+          "fan": 3.3
         }
       },
       {
         "seatIndex": 3,
         "angleDeg": 270,
         "stool": {
-          "x": 50.0,
+          "x": 50,
           "y": 12.2
         },
         "cards": {
-          "x": 50.0,
+          "x": 50,
           "y": 24.8
         },
         "stackChips": {
           "x": 58.2,
-          "y": 23.0
+          "y": 23
         },
         "betChips": {
-          "x": 50.0,
+          "x": 50,
           "y": 34.5
         },
         "dealerButton": {
-          "x": 42.0,
+          "x": 42,
           "y": 23.5
         },
         "emojiBubble": {
-          "x": 60.0,
+          "x": 60,
           "y": 12.8
+        },
+        "showCards": {
+          "x": 50,
+          "y": 33,
+          "fan": 3.3
         }
       },
       {
@@ -551,12 +641,17 @@
           "y": 39.2
         },
         "dealerButton": {
-          "x": 73.0,
+          "x": 73,
           "y": 29.5
         },
         "emojiBubble": {
           "x": 92.4,
           "y": 39.4
+        },
+        "showCards": {
+          "x": 63,
+          "y": 33,
+          "fan": 3.3
         }
       },
       {
@@ -579,21 +674,26 @@
           "y": 59.8
         },
         "dealerButton": {
-          "x": 73.0,
+          "x": 73,
           "y": 69.5
         },
         "emojiBubble": {
           "x": 92.4,
           "y": 59.4
+        },
+        "showCards": {
+          "x": 64.8,
+          "y": 59.6,
+          "fan": 3.3
         }
       }
     ],
     "7": [
       {
         "seatIndex": 0,
-        "angleDeg": 90.0,
+        "angleDeg": 90,
         "stool": {
-          "x": 50.0,
+          "x": 50,
           "y": 86.5
         },
         "cards": {
@@ -614,7 +714,12 @@
         },
         "emojiBubble": {
           "x": 60.6,
-          "y": 85.0
+          "y": 85
+        },
+        "showCards": {
+          "x": 39.2,
+          "y": 60,
+          "fan": 3.3
         }
       },
       {
@@ -633,7 +738,7 @@
           "y": 62.4
         },
         "betChips": {
-          "x": 34.0,
+          "x": 34,
           "y": 59.3
         },
         "dealerButton": {
@@ -643,6 +748,11 @@
         "emojiBubble": {
           "x": 9.9,
           "y": 67.5
+        },
+        "showCards": {
+          "x": 30,
+          "y": 57,
+          "fan": 3.3
         }
       },
       {
@@ -650,7 +760,7 @@
         "angleDeg": 192.9,
         "stool": {
           "x": 11.2,
-          "y": 41.0
+          "y": 41
         },
         "cards": {
           "x": 21.9,
@@ -661,7 +771,7 @@
           "y": 35.2
         },
         "betChips": {
-          "x": 30.0,
+          "x": 30,
           "y": 45.7
         },
         "dealerButton": {
@@ -669,8 +779,13 @@
           "y": 47.3
         },
         "emojiBubble": {
-          "x": 6.0,
-          "y": 46.0
+          "x": 6,
+          "y": 46
+        },
+        "showCards": {
+          "x": 30,
+          "y": 43.8,
+          "fan": 3.3
         }
       },
       {
@@ -699,6 +814,11 @@
         "emojiBubble": {
           "x": 23.7,
           "y": 20.8
+        },
+        "showCards": {
+          "x": 43.8,
+          "y": 33,
+          "fan": 3.3
         }
       },
       {
@@ -721,12 +841,17 @@
           "y": 34.9
         },
         "dealerButton": {
-          "x": 58.0,
+          "x": 58,
           "y": 23.4
         },
         "emojiBubble": {
           "x": 76.3,
           "y": 20.8
+        },
+        "showCards": {
+          "x": 56.2,
+          "y": 33,
+          "fan": 3.3
         }
       },
       {
@@ -734,7 +859,7 @@
         "angleDeg": 347.1,
         "stool": {
           "x": 88.8,
-          "y": 41.0
+          "y": 41
         },
         "cards": {
           "x": 78.1,
@@ -745,7 +870,7 @@
           "y": 53.6
         },
         "betChips": {
-          "x": 70.0,
+          "x": 70,
           "y": 45.7
         },
         "dealerButton": {
@@ -753,8 +878,13 @@
           "y": 39.4
         },
         "emojiBubble": {
-          "x": 94.0,
-          "y": 46.0
+          "x": 94,
+          "y": 46
+        },
+        "showCards": {
+          "x": 70,
+          "y": 46.4,
+          "fan": 3.3
         }
       },
       {
@@ -773,7 +903,7 @@
           "y": 74.8
         },
         "betChips": {
-          "x": 66.0,
+          "x": 66,
           "y": 59.3
         },
         "dealerButton": {
@@ -783,15 +913,20 @@
         "emojiBubble": {
           "x": 90.1,
           "y": 67.5
+        },
+        "showCards": {
+          "x": 64.8,
+          "y": 59.6,
+          "fan": 3.3
         }
       }
     ],
     "8": [
       {
         "seatIndex": 0,
-        "angleDeg": 90.0,
+        "angleDeg": 90,
         "stool": {
-          "x": 50.0,
+          "x": 50,
           "y": 86.5
         },
         "cards": {
@@ -812,19 +947,24 @@
         },
         "emojiBubble": {
           "x": 60.6,
-          "y": 85.0
+          "y": 85
+        },
+        "showCards": {
+          "x": 39.2,
+          "y": 60,
+          "fan": 3.3
         }
       },
       {
         "seatIndex": 1,
-        "angleDeg": 135.0,
+        "angleDeg": 135,
         "stool": {
           "x": 21.9,
           "y": 75.6
         },
         "cards": {
           "x": 29.6,
-          "y": 67.0
+          "y": 67
         },
         "stackChips": {
           "x": 23.1,
@@ -841,11 +981,16 @@
         "emojiBubble": {
           "x": 12.9,
           "y": 70.6
+        },
+        "showCards": {
+          "x": 30,
+          "y": 58.2,
+          "fan": 3.3
         }
       },
       {
         "seatIndex": 2,
-        "angleDeg": 180.0,
+        "angleDeg": 180,
         "stool": {
           "x": 10.2,
           "y": 49.3
@@ -867,16 +1012,21 @@
           "y": 53.3
         },
         "emojiBubble": {
-          "x": 6.0,
+          "x": 6,
           "y": 54.3
+        },
+        "showCards": {
+          "x": 30,
+          "y": 47.4,
+          "fan": 3.3
         }
       },
       {
         "seatIndex": 3,
-        "angleDeg": 225.0,
+        "angleDeg": 225,
         "stool": {
           "x": 21.9,
-          "y": 23.0
+          "y": 23
         },
         "cards": {
           "x": 29.6,
@@ -888,7 +1038,7 @@
         },
         "betChips": {
           "x": 35.5,
-          "y": 38.0
+          "y": 38
         },
         "dealerButton": {
           "x": 23.6,
@@ -896,18 +1046,23 @@
         },
         "emojiBubble": {
           "x": 12.9,
-          "y": 28.0
+          "y": 28
+        },
+        "showCards": {
+          "x": 39.8,
+          "y": 33,
+          "fan": 3.3
         }
       },
       {
         "seatIndex": 4,
-        "angleDeg": 270.0,
+        "angleDeg": 270,
         "stool": {
-          "x": 50.0,
+          "x": 50,
           "y": 12.1
         },
         "cards": {
-          "x": 50.0,
+          "x": 50,
           "y": 24.3
         },
         "stackChips": {
@@ -915,7 +1070,7 @@
           "y": 22.5
         },
         "betChips": {
-          "x": 50.0,
+          "x": 50,
           "y": 33.3
         },
         "dealerButton": {
@@ -923,16 +1078,21 @@
           "y": 22.5
         },
         "emojiBubble": {
-          "x": 59.0,
+          "x": 59,
           "y": 17.1
+        },
+        "showCards": {
+          "x": 50,
+          "y": 33,
+          "fan": 3.3
         }
       },
       {
         "seatIndex": 5,
-        "angleDeg": 315.0,
+        "angleDeg": 315,
         "stool": {
           "x": 78.1,
-          "y": 23.0
+          "y": 23
         },
         "cards": {
           "x": 70.4,
@@ -944,7 +1104,7 @@
         },
         "betChips": {
           "x": 64.5,
-          "y": 38.0
+          "y": 38
         },
         "dealerButton": {
           "x": 67.7,
@@ -952,12 +1112,17 @@
         },
         "emojiBubble": {
           "x": 87.1,
-          "y": 28.0
+          "y": 28
+        },
+        "showCards": {
+          "x": 60.2,
+          "y": 33,
+          "fan": 3.3
         }
       },
       {
         "seatIndex": 6,
-        "angleDeg": 0.0,
+        "angleDeg": 0,
         "stool": {
           "x": 89.8,
           "y": 49.3
@@ -979,20 +1144,25 @@
           "y": 45.2
         },
         "emojiBubble": {
-          "x": 94.0,
+          "x": 94,
           "y": 54.3
+        },
+        "showCards": {
+          "x": 70,
+          "y": 48.8,
+          "fan": 3.3
         }
       },
       {
         "seatIndex": 7,
-        "angleDeg": 45.0,
+        "angleDeg": 45,
         "stool": {
           "x": 78.1,
           "y": 75.6
         },
         "cards": {
           "x": 70.4,
-          "y": 67.0
+          "y": 67
         },
         "stackChips": {
           "x": 65.8,
@@ -1009,15 +1179,20 @@
         "emojiBubble": {
           "x": 87.1,
           "y": 70.6
+        },
+        "showCards": {
+          "x": 64.8,
+          "y": 59.6,
+          "fan": 3.3
         }
       }
     ],
     "9": [
       {
         "seatIndex": 0,
-        "angleDeg": 90.0,
+        "angleDeg": 90,
         "stool": {
-          "x": 50.0,
+          "x": 50,
           "y": 86.5
         },
         "cards": {
@@ -1038,12 +1213,17 @@
         },
         "emojiBubble": {
           "x": 60.6,
-          "y": 85.0
+          "y": 85
+        },
+        "showCards": {
+          "x": 39.2,
+          "y": 60,
+          "fan": 3.3
         }
       },
       {
         "seatIndex": 1,
-        "angleDeg": 130.0,
+        "angleDeg": 130,
         "stool": {
           "x": 24.4,
           "y": 77.8
@@ -1067,11 +1247,16 @@
         "emojiBubble": {
           "x": 15.4,
           "y": 72.8
+        },
+        "showCards": {
+          "x": 31.4,
+          "y": 59.6,
+          "fan": 3.3
         }
       },
       {
         "seatIndex": 2,
-        "angleDeg": 170.0,
+        "angleDeg": 170,
         "stool": {
           "x": 10.8,
           "y": 55.8
@@ -1095,11 +1280,16 @@
         "emojiBubble": {
           "x": 5.6,
           "y": 44.2
+        },
+        "showCards": {
+          "x": 30,
+          "y": 48.8,
+          "fan": 3.3
         }
       },
       {
         "seatIndex": 3,
-        "angleDeg": 210.0,
+        "angleDeg": 210,
         "stool": {
           "x": 15.5,
           "y": 30.7
@@ -1123,11 +1313,16 @@
         "emojiBubble": {
           "x": 6.5,
           "y": 35.7
+        },
+        "showCards": {
+          "x": 34.6,
+          "y": 33,
+          "fan": 3.3
         }
       },
       {
         "seatIndex": 4,
-        "angleDeg": 250.0,
+        "angleDeg": 250,
         "stool": {
           "x": 36.4,
           "y": 14.3
@@ -1141,7 +1336,7 @@
           "y": 22.9
         },
         "betChips": {
-          "x": 43.0,
+          "x": 43,
           "y": 34.3
         },
         "dealerButton": {
@@ -1151,11 +1346,16 @@
         "emojiBubble": {
           "x": 27.4,
           "y": 19.3
+        },
+        "showCards": {
+          "x": 45.6,
+          "y": 33,
+          "fan": 3.3
         }
       },
       {
         "seatIndex": 5,
-        "angleDeg": 290.0,
+        "angleDeg": 290,
         "stool": {
           "x": 63.6,
           "y": 14.3
@@ -1169,7 +1369,7 @@
           "y": 25.7
         },
         "betChips": {
-          "x": 57.0,
+          "x": 57,
           "y": 34.3
         },
         "dealerButton": {
@@ -1179,11 +1379,16 @@
         "emojiBubble": {
           "x": 72.6,
           "y": 19.3
+        },
+        "showCards": {
+          "x": 54.4,
+          "y": 33,
+          "fan": 3.3
         }
       },
       {
         "seatIndex": 6,
-        "angleDeg": 330.0,
+        "angleDeg": 330,
         "stool": {
           "x": 84.5,
           "y": 30.7
@@ -1201,17 +1406,22 @@
           "y": 41.3
         },
         "dealerButton": {
-          "x": 74.0,
+          "x": 74,
           "y": 32.4
         },
         "emojiBubble": {
           "x": 93.5,
           "y": 35.7
+        },
+        "showCards": {
+          "x": 65.4,
+          "y": 33,
+          "fan": 3.3
         }
       },
       {
         "seatIndex": 7,
-        "angleDeg": 10.0,
+        "angleDeg": 10,
         "stool": {
           "x": 89.2,
           "y": 55.8
@@ -1230,16 +1440,21 @@
         },
         "dealerButton": {
           "x": 81.8,
-          "y": 50.0
+          "y": 50
         },
         "emojiBubble": {
           "x": 94.4,
           "y": 44.2
+        },
+        "showCards": {
+          "x": 70,
+          "y": 48.8,
+          "fan": 3.3
         }
       },
       {
         "seatIndex": 8,
-        "angleDeg": 50.0,
+        "angleDeg": 50,
         "stool": {
           "x": 75.6,
           "y": 77.8
@@ -1263,6 +1478,11 @@
         "emojiBubble": {
           "x": 84.6,
           "y": 72.8
+        },
+        "showCards": {
+          "x": 64.8,
+          "y": 59.6,
+          "fan": 3.3
         }
       }
     ]

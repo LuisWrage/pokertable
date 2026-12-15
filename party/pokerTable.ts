@@ -1233,6 +1233,7 @@ export class PokerTable {
       seat.totalCommitted = 0;
       seat.serverHoleCards = null;
       seat.shownCardIndices = undefined;
+      seat.revealSeq = undefined;
       seat.lastActionLabel = undefined;
       if (eligible.includes(seat.seatIndex)) {
         seat.status = 'active';
@@ -1615,7 +1616,10 @@ export class PokerTable {
     hand.phase = 'runout';
     for (const c of this.liveContribs()) {
       const seat = this.state.seats[c.seatIndex];
-      if (seat && seat.playerId === c.playerId) seat.shownCardIndices = [0, 1];
+      if (seat && seat.playerId === c.playerId) {
+        seat.shownCardIndices = [0, 1];
+        seat.revealSeq = (seat.revealSeq ?? 0) + 1;
+      }
     }
     this.scheduleRunoutStep();
   }
@@ -1653,6 +1657,8 @@ export class PokerTable {
       scores.set(c.playerId, evaluated.score);
       handNames.set(c.playerId, evaluated.name);
       seat.lastActionLabel = evaluated.name;
+      // Tabled at showdown (already face-up after an all-in runout: no second throw).
+      if (!(seat.shownCardIndices && seat.shownCardIndices.length === 2)) seat.revealSeq = (seat.revealSeq ?? 0) + 1;
     }
     const potTotal = this.committedTotal();
     const rake = this.economy.calculateRake({
@@ -1804,6 +1810,7 @@ export class PokerTable {
       const meta = this.players.get(seat.playerId)!;
       seat.serverHoleCards = null;
       seat.shownCardIndices = undefined;
+      seat.revealSeq = undefined;
       seat.lastActionLabel = undefined;
       seat.currentBet = 0;
       seat.totalCommitted = 0;
@@ -1842,7 +1849,9 @@ export class PokerTable {
     if (msg.mode === 'none') return; // muck: nothing revealed
     const add = msg.mode === 'both' ? [0, 1] : [msg.cardIndex ?? 0];
     const merged = new Set([...(seat.shownCardIndices ?? []), ...add]);
+    if (merged.size === (seat.shownCardIndices?.length ?? 0)) return; // already on the felt
     seat.shownCardIndices = [...merged].sort((a, b) => a - b);
+    seat.revealSeq = (seat.revealSeq ?? 0) + 1; // broadcast to every client: throw the new card(s) onto the table
   }
 
   /* ---------------------------------------- helpers --------------------------------------- */

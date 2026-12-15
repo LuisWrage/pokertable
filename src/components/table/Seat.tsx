@@ -107,7 +107,14 @@ export default function Seat({
     >
       <span className="kyoto-seat-contact" aria-hidden />
       <div className="kyoto-seat-body" ref={bodyRef}>
-        {phase && <span key={phase} className={`kyoto-turn-pulse is-${phase}`} aria-hidden />}
+        {phase && (
+          // One element for the whole turn: the phase only cross-fades its three constant wave layers.
+          <span className={`kyoto-turn-pulse is-${phase}`} aria-hidden>
+            <span className="kyoto-turn-pulse-layer is-calm" />
+            <span className="kyoto-turn-pulse-layer is-mid" />
+            <span className="kyoto-turn-pulse-layer is-urgent" />
+          </span>
+        )}
         {timed && <TurnTimerRing frac={frac} secs={secs} hero={isMe} />}
         {stool ? (
           <img className="kyoto-stool-img" src={stool} alt="" draggable={false} />
