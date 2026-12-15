@@ -121,3 +121,22 @@ export const FOLD_HINT: Pt = { x: file.centerPot.x, y: 55.9 };
  * action console on the right.
  */
 export const TOMATO_BUTTON: Pt = { x: 50, y: 88.6 };
+
+/** Shared tabletop glide easing (fast start, soft landing), as used by the card reveals. */
+export const TABLETOP_EASE = [0.22, 1, 0.36, 1] as const;
+
+/**
+ * Where late community cards (rabbit hunt) leave the kumiko card stack: centred just above the board, where the
+ * dealer would hold the remaining deck.
+ */
+export const DEAL_DECK: Pt = { x: COMMUNITY.centerX, y: COMMUNITY.centerY - 10.4 };
+
+/** Offset (cqw) from board slot `index` (0..4) back to the deck, i.e. the card's starting point for the deal glide. */
+export function getDealOffsetFromDeck(index: number): { x: number; y: number } {
+  const pitch = COMMUNITY.cardWidthPct + COMMUNITY.gapPct;
+  const slotX = COMMUNITY.centerX + (index - 2) * pitch;
+  return {
+    x: DEAL_DECK.x - slotX,
+    y: ((DEAL_DECK.y - COMMUNITY.centerY) * STAGE_H_CQW) / 100,
+  };
+}

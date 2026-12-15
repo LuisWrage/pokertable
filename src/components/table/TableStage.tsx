@@ -26,6 +26,7 @@ import WinPlus from './WinPlus';
 import TomatoThrowOverlay from './TomatoThrowOverlay';
 import { COMMUNITY, FOLD_HINT, OVERLAY_ANCHOR, TABLE_FRAME, TOMATO_BUTTON, WIN_PLUS, centerFor, layoutFor, offsetCqw, slotFor } from './layout';
 import '../../styles/kyoto-tomato.css';
+import '../../styles/kyoto-rabbit.css';
 import PotCluster from './PotCluster';
 import Seat from './Seat';
 import SeatFloorLight from './SeatFloorLight';
@@ -62,6 +63,8 @@ export interface TableStageProps {
   onTomatoTarget?: (seatIndex: number) => void;
   /** "Tomate werfen" button, left of the hero's stool. */
   tomatoButton?: ReactNode;
+  /** Dealer-only "Letzte Karten aufdecken" (post-hand), left of the tomato button in the same row. */
+  revealBoardButton?: ReactNode;
 }
 
 const pct = (n: number) => `${n}%`;
@@ -72,7 +75,7 @@ export default function TableStage({
   state, mySeatIndex, emojiEvents, emojiMuted, showBB, onToggleBB, onEmptySeat, overlay,
   stickerOpen, onStickerOpenChange, onStickerPick, stickerCooling,
   heroCaption, heroOverlay, onInvite, heroStagingBar,
-  tomatoEvents, tomatoSound = true, tomatoTargeting = false, onTomatoTarget, tomatoButton,
+  tomatoEvents, tomatoSound = true, tomatoTargeting = false, onTomatoTarget, tomatoButton, revealBoardButton,
 }: TableStageProps) {
   const stageRef = useRef<HTMLDivElement>(null);
   const betDraft = useBetDraft();
@@ -192,7 +195,7 @@ export default function TableStage({
           {heroWinLabel && <span key={`rim-${heroWinLabel.id}`} className="kyoto-table-jade" aria-hidden />}
         </div>
 
-        <BoardSlots board={state.board} handId={state.handId} lookOf={lookOf} />
+        <BoardSlots board={state.board} handId={state.handId} lookOf={lookOf} rabbitCards={state.rabbitHuntCards ?? []} />
 
         <PotCluster
           center={center}
@@ -436,9 +439,12 @@ export default function TableStage({
       )}
 
       {/* Slots owned by the HUD shell */}
-      {tomatoButton && heroSeat && (
+      {(tomatoButton || revealBoardButton) && heroSeat && (
         <div className="pt-at kyoto-z-tomato-btn" style={at(TOMATO_BUTTON)}>
-          {tomatoButton}
+          <div className="kyoto-posthand-row">
+            {revealBoardButton}
+            {tomatoButton}
+          </div>
         </div>
       )}
       {heroCaption && heroSeat && heroSlot && (

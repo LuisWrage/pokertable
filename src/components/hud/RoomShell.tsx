@@ -25,6 +25,7 @@ import StagingBar from './StagingBar';
 import ToastStack from './ToastStack';
 import TurnBanner from './TurnBanner';
 import TomatoButton from './TomatoButton';
+import RevealBoardButton from './RevealBoardButton';
 import '../../styles/kyoto-ingame.css';
 
 interface Props {
@@ -213,6 +214,27 @@ export default function RoomShell({ roomCode, navigate }: Props) {
     </AnimatePresence>
   );
 
+  // ---- Letzte Karten aufdecken: dealer only, post-hand window of a hand that ended before the river ----
+  const canRevealBoard =
+    !!state &&
+    !!me &&
+    !!state.canDealerRevealRemainingBoard &&
+    state.board.length < 5 &&
+    (state.rabbitHuntCards?.length ?? 0) === 0 &&
+    mySeatIndex !== null &&
+    mySeatIndex === state.dealerSeatIndex;
+  const revealBoard = useCallback(() => {
+    soundEngine.unlock();
+    send({ type: 'table:revealRemainingBoard' });
+  }, [send]);
+  const revealBoardButton = (
+    <AnimatePresence>
+      {canRevealBoard && state && (
+        <RevealBoardButton key={`reveal-${state.handId}`} boardLength={state.board.length} onReveal={revealBoard} />
+      )}
+    </AnimatePresence>
+  );
+
   const invite = useCallback(() => {
     void copyText(roomUrl(roomCode)).then((ok) => {
       if (!ok) return;
@@ -306,6 +328,7 @@ export default function RoomShell({ roomCode, navigate }: Props) {
           tomatoTargeting={tomatoAiming && tomatoReady}
           onTomatoTarget={throwTomato}
           tomatoButton={tomatoButton}
+          revealBoardButton={revealBoardButton}
         />
       )}
 

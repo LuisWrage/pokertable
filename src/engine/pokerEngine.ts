@@ -424,6 +424,30 @@ export interface ServerSeatState extends PublicSeatState {
   serverHoleCards: CardCode[] | null;
 }
 
+/**
+ * Rabbit hunt for a hand that is ALREADY over: the community cards that would have come, read from the hand's
+ * remaining deck in exactly the regular deal order (one burn card before the flop, the turn and the river).
+ * Pure: never mutates `remainingDeck`, never touches pots, winners or the real board.
+ */
+export function drawRabbitHuntCards(remainingDeck: readonly CardCode[], boardLength: number): CardCode[] {
+  if (boardLength >= 5 || boardLength < 0) return [];
+  const deck = [...remainingDeck];
+  const out: CardCode[] = [];
+  const take = (): CardCode => {
+    const card = deck.shift();
+    if (!card) throw new Error('Deck exhausted');
+    return card;
+  };
+  let len = boardLength;
+  while (len < 5) {
+    take(); // burn
+    const n = len === 0 ? 3 : 1;
+    for (let i = 0; i < n; i++) out.push(take());
+    len += n;
+  }
+  return out;
+}
+
 export interface ServerTableState extends Omit<PublicTableState, 'seats'> {
   seats: Array<ServerSeatState | null>;
   deck: CardCode[]; // Never sent to any client!
