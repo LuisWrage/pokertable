@@ -20,3 +20,4 @@ paths:
 - **No terminal tells:** no `[ CASUAL ]` bracket labels, no ALL-CAPS mono field labels, no box-in-box 1px frames around groups, no greyed-out Phase-2 teaser buttons in the lobby.
 - **Light & motion:** every action light (check/call aizome, bet/raise vermilion `#C03D2B`, win jade `#34C77B`) uses the soft bell `0% 0/0.88 → 20% 0.92/1.03 → 100% 0/1.24` with multi-stop radial gradients; urgency phases cross-fade constant wave layers (450ms) and never restart an animation.
 - **Shown cards are thrown onto the felt** (`TableShowCards`, landing spots from `scripts/compute-show-landing.mjs`); never flip them in place at the seat.
+- **Hero sticker orbit:** stickers open only by clicking the hero's own name circle (never on hover), as a full 8-disc ring every 45deg from -67.5deg, and close when the mouse leaves the outer hit circle (130ms tolerance); the ranking treats the hero stool plus its orbit and every stool (+8px air) as no-go zones (luis, 2026-12-15).
