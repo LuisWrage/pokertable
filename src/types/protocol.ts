@@ -93,6 +93,21 @@ export interface PublicTableState {
   ledger: LedgerEntry[];
   lastHandLog: HandLogEntry | null;
   pendingRebuys: Array<{ playerId: string; name: string; amount: number }>;
+  /**
+   * Rabbit hunt ("Letzte Karten aufdecken"): the community cards that WOULD have come after a hand that ended
+   * early (fold win, board < 5). Drawn once from the hand's real remaining deck in deal order (burn + card) when
+   * the dealer asks for it. Kept apart from `board` and `lastHandLog.board`, so pot, winners and ledger never
+   * change. Reset to [] whenever a hand is dealt or the table is cleared. The three rabbit-hunt fields are always
+   * set by the server; optional only so older state snapshots (and fixtures) stay valid.
+   */
+  rabbitHuntCards?: CardCode[];
+  /**
+   * True only in the post-hand window of a hand that ended with board < 5 and was not rabbit-hunted yet.
+   * The button shows only for the player on `dealerSeatIndex`; the server checks that again.
+   */
+  canDealerRevealRemainingBoard?: boolean;
+  /** Server epoch ms when the post-hand window ends and the table moves on to the next hand; null otherwise. */
+  nextHandAt?: number | null;
 }
 
 /** Client -> Server Messages (with idempotency tokens for actions) */
@@ -106,6 +121,8 @@ export type ClientMessage =
   | { type: 'emoji:send'; emojiId: string }
   /** Spend the one tomato earned this hand (bad beat / painful fold) on another occupied seat. */
   | { type: 'table:throwTomato'; targetSeatIndex: number }
+  /** Dealer only, once per hand, after an early end: reveal the board cards that would have come. */
+  | { type: 'table:revealRemainingBoard' }
   | { type: 'admin:pause'; paused: boolean }
   | { type: 'admin:approveRebuy'; playerId: string; approved: boolean }
   | { type: 'admin:updateBlinds'; smallBlind: number; bigBlind: number }

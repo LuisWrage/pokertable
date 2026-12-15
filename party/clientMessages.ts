@@ -86,6 +86,8 @@ export function parseClientMessage(raw: unknown): ParseResult {
     case 'table:throwTomato':
       if (!isInt(m.targetSeatIndex)) return bad('table:throwTomato braucht targetSeatIndex.');
       return { ok: true, msg: { type: 'table:throwTomato', targetSeatIndex: m.targetSeatIndex } };
+    case 'table:revealRemainingBoard':
+      return { ok: true, msg: { type: 'table:revealRemainingBoard' } };
     case 'admin:pause':
       if (!isBool(m.paused)) return bad('admin:pause braucht paused.');
       return { ok: true, msg: { type: 'admin:pause', paused: m.paused } };

@@ -1,0 +1,67 @@
+/* ==========================================================================================
+   Letzte Karten aufdecken (rabbit hunt) — dealer button, late board cards, calm label.
+   Matte aizome, DM Sans sentence case, no blur, no pill.
+   ========================================================================================== */
+
+/* ---------- Dealer button (sits in .kyoto-posthand-row, left of "Tomate werfen") ---------- */
+.kyoto-stage .kyoto-rabbit-btn {
+  position: relative;
+  flex: none;
+  pointer-events: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: clamp(5px, 0.5cqw, 7px);
+  height: clamp(28px, 2.64cqw, 38px);
+  padding: 0 clamp(9px, 0.9cqw, 13px) 2px clamp(8px, 0.8cqw, 11px);
+  border: 1px solid rgba(210, 194, 172, 0.28);
+  border-radius: 7px;
+  white-space: nowrap;
+  font-family: var(--font-ui);
+  font-size: clamp(11px, 0.9cqw, 13px);
+  font-weight: 600;
+  letter-spacing: 0;
+  line-height: 1;
+  color: #EDE4D6;
+  background: linear-gradient(180deg, #2B3D57 0%, #202F45 100%);
+  /* top light edge + 2px pressure edge + soft contact shadow */
+  box-shadow:
+    inset 0 1px 0 rgba(236, 226, 210, 0.16),
+    0 2px 0 #141E2D,
+    0 6px 14px rgba(0, 0, 0, 0.42);
+  cursor: pointer;
+  transition: background 160ms ease, box-shadow 160ms ease, transform 120ms ease, opacity 180ms ease;
+}
+.kyoto-stage .kyoto-rabbit-btn:hover { background: linear-gradient(180deg, #314562 0%, #24344C 100%); }
+.kyoto-stage .kyoto-rabbit-btn:active {
+  transform: translateY(2px);
+  box-shadow: inset 0 1px 0 rgba(236, 226, 210, 0.12), 0 0 0 #141E2D, 0 3px 8px rgba(0, 0, 0, 0.4);
+}
+.kyoto-stage .kyoto-rabbit-btn:focus-visible { outline: 2px solid rgba(210, 194, 172, 0.7); outline-offset: 2px; }
+.kyoto-stage .kyoto-rabbit-btn.is-sent { opacity: 0; pointer-events: none; }
+.kyoto-stage .kyoto-rabbit-btn-icon {
+  flex: none;
+  width: 15px;
+  height: 15px;
+  background: currentColor;
+  -webkit-mask: url('/assets/ui/icons/cards.svg') center / contain no-repeat;
+  mask: url('/assets/ui/icons/cards.svg') center / contain no-repeat;
+}
+
+/* ---------- Late board cards: clearly apart from the real board ---------- */
+.kyoto-stage .kyoto-rabbit-card .kyoto-pcard {
+  border-radius: var(--radius-card);
+  box-shadow: 0 0 0 1px rgba(210, 194, 172, 0.35), 0 0.4cqw 0.8cqw rgba(3, 7, 13, 0.5);
+}
+.kyoto-stage .kyoto-rabbit-label {
+  position: absolute;
+  top: calc(100% + 0.55cqw);
+  translate: -50% 0;
+  white-space: nowrap;
+  font-family: var(--font-ui);
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0;
+  color: rgba(210, 194, 172, 0.74);
+  text-shadow: 0 1px 2px rgba(3, 7, 13, 0.7);
+  pointer-events: none;
+}

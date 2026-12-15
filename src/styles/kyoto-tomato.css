@@ -8,12 +8,23 @@
 .kyoto-stage .kyoto-z-tomato-target { z-index: 45; }
 
 /* ---------- Button ---------- */
-.kyoto-stage .kyoto-tomato-btn {
+/* Post-hand action row (e.g. "Letzte Karten aufdecken", "Tomate werfen"): right-anchored where the tomato button
+   always sat, growing to the left, so the tomato keeps its exact place and nothing overlaps. */
+.kyoto-stage .kyoto-posthand-row {
   position: absolute;
   /* Outside the hero's sticker orbit (--orbit-r + half a disc, see kyoto-ingame.css) plus a small gap. */
   right: calc(clamp(56px, 5.65cqw, 84px) + clamp(26px, 2.35cqw, 38px) / 2 + 0.5cqw);
   top: 0;
   translate: 0 -50%;
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 8px;
+  pointer-events: none;
+}
+.kyoto-stage .kyoto-tomato-btn {
+  position: relative;
+  flex: none;
   pointer-events: auto;
   display: inline-flex;
   align-items: center;
@@ -147,9 +158,16 @@
   pointer-events: none;
   opacity: 0;
   transform: translate(-50%, -50%);
-  filter: drop-shadow(0 4px 8px rgba(0, 0, 0, 0.55));
 }
-.kyoto-stage .kyoto-tomato-splat img { display: block; width: 100%; height: 100%; }
+/* Light integration lives on the inner img, apart from the wrapper's animated fade, so the 360ms fade-out never jumps:
+   slightly dimmed and desaturated to sit in the muted gallery light above the hinoki stool. */
+.kyoto-stage .kyoto-tomato-splat img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  opacity: 0.93;
+  filter: brightness(0.90) saturate(0.92) drop-shadow(0 3px 6px rgba(0, 0, 0, 0.62));
+}
 .kyoto-stage .kyoto-tomato-drops {
   position: absolute;
   z-index: 51;

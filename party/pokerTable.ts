@@ -4,6 +4,7 @@ import {
   computeBlindAndFirstActorSeats,
   createShuffledDeck,
   distributeShowdownPots,
+  drawRabbitHuntCards,
   evaluateHand,
   evaluateRaiseLegality,
   isActionIdempotentValid,
@@ -56,6 +57,8 @@ export interface TableTimings {
   emojiCooldownMs: number;
   /** How long an earned tomato stays throwable. */
   tomatoWindowMs: number;
+  /** Rabbit hunt: the post-hand window restarts once with at least this long (from the click), so all can look. */
+  rabbitHuntHoldMs: number;
 }
 
 export const DEFAULT_TIMINGS: TableTimings = {
@@ -65,6 +68,7 @@ export const DEFAULT_TIMINGS: TableTimings = {
   autoStartDelayMs: 2500,
   emojiCooldownMs: 1500,
   tomatoWindowMs: TOMATO_WINDOW_MS,
+  rabbitHuntHoldMs: 5000,
 };
 
 export interface TableTransport {
@@ -596,6 +600,9 @@ export class PokerTable {
       ledger: [],
       lastHandLog: null,
       pendingRebuys: [],
+      rabbitHuntCards: [],
+      canDealerRevealRemainingBoard: false,
+      nextHandAt: null,
       deck: [],
     };
   }
@@ -664,6 +671,9 @@ export class PokerTable {
       case 'table:throwTomato':
         this.handleThrowTomato(connId, seated, msg.targetSeatIndex);
         return; // the throw does not change table state
+      case 'table:revealRemainingBoard':
+        this.handleRevealRemainingBoard(connId, seated);
+        break;
       case 'admin:pause':
         this.handlePause(msg.paused);
         break;
@@ -1036,9 +1046,11 @@ export class PokerTable {
       this.clearAutoStartTimer();
       this.freezePhaseTimer();
       this.state.turnDeadlineTs = null;
+      if (this.hand?.phase === 'complete') this.state.nextHandAt = null;
     } else {
       if (this.hand?.phase === 'betting' && this.state.activeSeatIndex !== null) this.startTurnTimer();
       this.resumePhaseTimer();
+      if (this.hand?.phase === 'complete' && this.phaseTask) this.state.nextHandAt = this.phaseTask.dueAt;
       this.scheduleAutoStart();
     }
   }
@@ -1343,6 +1355,9 @@ export class PokerTable {
       turnDeadlineTs: null,
       currentHighBet: cfg.bigBlind,
       minRaiseTo: cfg.bigBlind * 2,
+      rabbitHuntCards: [],
+      canDealerRevealRemainingBoard: false,
+      nextHandAt: null,
       deck,
     });
 
@@ -1904,7 +1919,15 @@ export class PokerTable {
 
     const handId = hand.handId;
     const hold = hand.reachedShowdown ? this.timings.showdownHoldMs : this.timings.showWindowMs;
-    this.schedulePhase(hold, () => this.finishHand(handId));
+    this.state.rabbitHuntCards = [];
+    this.state.canDealerRevealRemainingBoard = this.state.board.length < 5;
+    this.schedulePostHand(handId, hold);
+  }
+
+  /** (Re)starts the post-hand window and publishes when it ends (null while the table is paused). */
+  private schedulePostHand(handId: string, ms: number): void {
+    this.schedulePhase(ms, () => this.finishHand(handId));
+    this.state.nextHandAt = this.phaseRemainingMs === null && this.phaseTask ? this.phaseTask.dueAt : null;
   }
 
   /** Clears the table after the show/showdown window and deals the next hand if appropriate. */
@@ -1938,6 +1961,9 @@ export class PokerTable {
       turnDeadlineTs: null,
       currentHighBet: 0,
       minRaiseTo: 0,
+      rabbitHuntCards: [],
+      canDealerRevealRemainingBoard: false,
+      nextHandAt: null,
     });
     if (this.autoDeal && !this.state.isPaused) this.tryStartHand();
     this.broadcastState();
@@ -1974,6 +2000,35 @@ export class PokerTable {
         [meta.playerId]: [0, 1].map((i) => (shown.includes(i) ? cards[i] ?? null : null)),
       };
     }
+  }
+
+  /* ------------------------------------- rabbit hunt -------------------------------------- */
+
+  /**
+   * "Letzte Karten aufdecken": the player on the dealer seat of a hand that ended early may reveal, once, the
+   * community cards that would have come. Cards come from the hand's real remaining deck (server-only until now)
+   * in deal order. Pot, winners, `board` and `lastHandLog.board` stay untouched; the post-hand window restarts
+   * once so every client sees the reveal before the next hand.
+   */
+  private handleRevealRemainingBoard(connId: string, meta: PlayerMeta): void {
+    const hand = this.hand;
+    const reject = (message: string) => this.sendError(connId, 'REVEAL_NOT_ALLOWED', message);
+    if (!hand || hand.phase !== 'complete') return reject('Aufdecken geht erst, wenn die Hand vorbei ist.');
+    if (this.state.board.length >= 5) return reject('Das Board liegt schon komplett.');
+    if ((this.state.rabbitHuntCards?.length ?? 0) > 0 || !this.state.canDealerRevealRemainingBoard) {
+      return reject('Die Karten wurden in dieser Hand schon aufgedeckt.');
+    }
+    const dealerSeat = this.state.seats[hand.dealerSeat];
+    if (!dealerSeat || dealerSeat.playerId !== meta.playerId || meta.seatIndex !== hand.dealerSeat) {
+      return reject('Nur der Spieler mit dem Dealer-Button darf aufdecken.');
+    }
+    const cards = drawRabbitHuntCards(hand.deck, this.state.board.length);
+    if (cards.length !== 5 - this.state.board.length) return reject('Aufdecken ist gerade nicht möglich.');
+    this.state.rabbitHuntCards = cards;
+    this.state.canDealerRevealRemainingBoard = false;
+    this.state.actionSeq += 1;
+    const hold = Math.max(this.timings.showWindowMs, this.timings.rabbitHuntHoldMs);
+    this.schedulePostHand(hand.handId, hold);
   }
 
   /* ---------------------------------------- helpers --------------------------------------- */
