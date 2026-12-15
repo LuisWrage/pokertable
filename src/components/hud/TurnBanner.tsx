@@ -25,43 +25,29 @@ function bannerFor(state: PublicTableState, mySeatIndex: number | null): Banner 
 }
 
 /**
- * Slim "who is on the clock" plate, top centre, on one line with the corner HUD (no full-width bar, 2px corners,
- * hairline, no blur). Quiet for other players; the hero's own turn is frameless white bold type with a soft pulse,
- * a terse phase status between hands.
+ * "Who is on the clock", top centre: frameless type only (no plate, frame, background or dot) for every state.
+ * Calm hierarchy: the hero's own turn is white bold with a soft pulse, another player's turn is static warm ink,
+ * phase texts (Showdown, Warte auf Spieler) are quieter still. A text change fades in over 180ms.
  */
 export default function TurnBanner({ state, mySeatIndex }: Props) {
   const reduce = useReducedMotion();
   const b = bannerFor(state, mySeatIndex);
   const hero = b?.tone === 'hero';
   return (
-    <div className={`kyoto-turn-banner-slot ${hero ? 'is-hero-turn' : ''}`} aria-live="polite">
+    <div className="kyoto-turn-banner-slot" aria-live="polite">
       <AnimatePresence mode="wait" initial={false}>
-        {b && hero && (
-          // Hero's turn: frameless white bold type, no plate; the inner span breathes (scale + opacity).
+        {b && (
           <motion.div
-            key="hero"
-            className="kyoto-hero-turn"
+            // The hero key stays constant during the hero's turn so the pulse never restarts mid-turn.
+            key={hero ? 'hero' : b.key}
+            className={`kyoto-turn-text is-${b.tone}`}
             data-qa="turn-banner"
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
-            exit={{ opacity: 0, transition: { duration: 0.14 } }}
-            transition={{ duration: reduce ? 0.12 : 0.24, ease: [0.22, 1, 0.36, 1] }}
+            exit={{ opacity: 0, transition: { duration: 0.08, ease: 'easeOut' } }}
+            transition={{ duration: reduce ? 0.12 : 0.18, ease: 'easeOut' }}
           >
-            <span className="kyoto-hero-turn-pulse">{b.text}</span>
-          </motion.div>
-        )}
-        {b && !hero && (
-          <motion.div
-            key={b.key}
-            className={`kyoto-turn-banner is-${b.tone}`}
-            data-qa="turn-banner"
-            initial={reduce ? { opacity: 0 } : { opacity: 0, y: -4 }}
-            animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={{ opacity: 0, transition: { duration: 0.14 } }}
-            transition={{ duration: reduce ? 0.12 : 0.26, ease: [0.16, 1, 0.3, 1] }}
-          >
-            <span className="kyoto-turn-banner-dot" aria-hidden />
-            <span className="kyoto-turn-banner-text">{b.text}</span>
+            {hero ? <span className="kyoto-hero-turn-pulse">{b.text}</span> : b.text}
           </motion.div>
         )}
       </AnimatePresence>

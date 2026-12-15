@@ -235,23 +235,25 @@
 .hud-room .kyoto-pre-toggle.is-on .kyoto-pre-led { background: #4EA0E3; border-color: #4EA0E3; }
 .hud-room .kyoto-pre--whisper { border-radius: 7px; background: rgba(20, 22, 28, 0.86); border-color: rgba(255, 255, 255, 0.07); }
 
-/* ---------- 5. "Du bist am Zug": frameless white bold type with a soft pulse (hero only) ---------- */
-.kyoto-turn-banner-slot.is-hero-turn { top: 20px; height: auto; }
-.kyoto-hero-turn {
+/* ---------- 5. Turn banner: frameless type for every state, one calm hierarchy ---------- */
+.kyoto-turn-text {
   background: transparent;
   border: none;
   box-shadow: none;
   padding: 0;
   pointer-events: none;
   white-space: nowrap;
-  color: #FFFFFF;
   font-family: var(--font-ui);
-  font-size: clamp(17px, 1.45vw, 21px);
-  font-weight: 700;
   letter-spacing: -0.015em;
   line-height: 1.2;
   text-shadow: 0 2px 14px rgba(0, 0, 0, 0.78);
 }
+/* "Du bist am Zug": white bold with the soft pulse on the inner span. */
+.kyoto-turn-text.is-hero { color: #FFFFFF; font-size: clamp(17px, 1.45vw, 21px); font-weight: 700; }
+/* "<Name> ist am Zug": same type, a step smaller and warm ink, static. */
+.kyoto-turn-text.is-quiet { color: rgba(242, 236, 226, 0.82); font-size: clamp(16px, 1.35vw, 19px); font-weight: 700; }
+/* "Showdown", "Warte auf Spieler": quietest, static. */
+.kyoto-turn-text.is-phase { color: rgba(237, 230, 216, 0.62); font-size: clamp(15px, 1.2vw, 17px); font-weight: 600; }
 @keyframes kyotoHeroTurnPulse {
   0%, 100% { transform: scale(1); opacity: 0.72; }
   50% { transform: scale(1.055); opacity: 1; }
