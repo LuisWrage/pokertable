@@ -8,6 +8,7 @@ import type { PublicTableState } from '../../types/protocol';
 import AdminDrawer from '../drawers/AdminDrawer';
 import LedgerDrawer from '../drawers/LedgerDrawer';
 import { roomUrl } from '../../hooks/useRoute';
+import { recordRecentRoom } from '../../utils/recentRooms';
 import { copyText, fmtAmount, fmtChips } from '../common/format';
 import TableStage from '../table/TableStage';
 import ActionConsole from './ActionConsole';
@@ -53,6 +54,13 @@ export default function RoomShell({ roomCode, navigate }: Props) {
   const [emojiCooling, setEmojiCooling] = useState(false);
   const [showPanelHand, setShowPanelHand] = useState<string | null>(null);
   const [inviteCopied, setInviteCopied] = useState(false);
+
+  // Lobby "Zuletzt gespielt": remember this table once the player has taken a seat.
+  const seatedHere = mySeatIndex !== null;
+  const blindsTag = state ? `${state.config.smallBlind}/${state.config.bigBlind} · CASUAL` : null;
+  useEffect(() => {
+    if (seatedHere && blindsTag) recordRecentRoom(roomCode, blindsTag);
+  }, [seatedHere, blindsTag, roomCode]);
 
   // ---- shared bet draft (staged chips, stepper, slider, presets, BET / RAISE) ----
   const bigBlind = state?.config.bigBlind ?? 0;
