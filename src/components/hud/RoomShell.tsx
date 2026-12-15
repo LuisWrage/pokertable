@@ -24,6 +24,7 @@ import ShowCardsBar from './ShowCardsBar';
 import StagingBar from './StagingBar';
 import ToastStack from './ToastStack';
 import TurnBanner from './TurnBanner';
+import TomatoButton from './TomatoButton';
 import '../../styles/kyoto-ingame.css';
 
 interface Props {
@@ -57,6 +58,8 @@ export default function RoomShell({ roomCode, navigate }: Props) {
   const [emojiCooling, setEmojiCooling] = useState(false);
   const [showPanelHand, setShowPanelHand] = useState<string | null>(null);
   const [inviteCopied, setInviteCopied] = useState(false);
+  const [tomatoAiming, setTomatoAiming] = useState(false);
+  const [tomatoSpent, setTomatoSpent] = useState<string | null>(null);
 
   // Lobby "Zuletzt gespielt": remember this table once the player has taken a seat.
   const seatedHere = mySeatIndex !== null;
@@ -154,6 +157,62 @@ export default function RoomShell({ roomCode, navigate }: Props) {
   }, [logHandId]);
   const closeShowPanel = useCallback(() => setShowPanelHand(null), []);
 
+  // ---- Tomate werfen: one earned throw (bad beat / painful fold), 2-click target choice ----
+  const charge = conn.tomatoCharge;
+  const chargeKey = charge ? `${charge.handId}-${charge.deadline}` : null;
+  const tomatoReady = !!charge && !!me && chargeKey !== tomatoSpent;
+  const expireTomato = useCallback(() => {
+    setTomatoSpent(chargeKey);
+    setTomatoAiming(false);
+  }, [chargeKey]);
+  const throwTomato = useCallback(
+    (targetSeatIndex: number) => {
+      soundEngine.unlock();
+      send({ type: 'table:throwTomato', targetSeatIndex });
+      setTomatoSpent(chargeKey);
+      setTomatoAiming(false);
+    },
+    [send, chargeKey],
+  );
+  useEffect(() => {
+    if (!tomatoReady) setTomatoAiming(false);
+  }, [tomatoReady]);
+  useEffect(() => {
+    if (!tomatoAiming) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setTomatoAiming(false);
+    };
+    // A press anywhere but a target ring or the button itself cancels (the charge stays until it expires).
+    const onDown = (e: PointerEvent) => {
+      const t = e.target;
+      if (t instanceof Element && t.closest('.kyoto-tomato-target, .kyoto-tomato-btn')) return;
+      setTomatoAiming(false);
+    };
+    window.addEventListener('keydown', onKey);
+    document.addEventListener('pointerdown', onDown, true);
+    return () => {
+      window.removeEventListener('keydown', onKey);
+      document.removeEventListener('pointerdown', onDown, true);
+    };
+  }, [tomatoAiming]);
+  const tomatoButton = (
+    <AnimatePresence>
+      {tomatoReady && charge && (
+        <TomatoButton
+          key={chargeKey}
+          charge={charge}
+          targeting={tomatoAiming}
+          onToggle={() => {
+            soundEngine.unlock();
+            setWheelOpen(false);
+            setTomatoAiming((v) => !v);
+          }}
+          onExpire={expireTomato}
+        />
+      )}
+    </AnimatePresence>
+  );
+
   const invite = useCallback(() => {
     void copyText(roomUrl(roomCode)).then((ok) => {
       if (!ok) return;
@@ -242,6 +301,11 @@ export default function RoomShell({ roomCode, navigate }: Props) {
           heroCaption={heroBar}
           heroStagingBar={<StagingBar variant="table" />}
           onInvite={invite}
+          tomatoEvents={conn.tomatoEvents}
+          tomatoSound={soundOn}
+          tomatoTargeting={tomatoAiming && tomatoReady}
+          onTomatoTarget={throwTomato}
+          tomatoButton={tomatoButton}
         />
       )}
 

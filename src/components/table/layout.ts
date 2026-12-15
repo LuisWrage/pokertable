@@ -114,3 +114,10 @@ export const WIN_PLUS: Pt = { x: 50, y: 58.2 };
 
 /** "FOLD" hint while the hero drags the hole cards into the centre. */
 export const FOLD_HINT: Pt = { x: file.centerPot.x, y: 55.9 };
+
+/**
+ * "Tomate werfen" button: right edge just left of the hero's stool rim (stool 50 / 86.5, r 3.7cqw), vertically on
+ * the stool's centre line. Clear of the hero cards + hand plate above, the action console (right) and the
+ * sticker circles (right of the stool).
+ */
+export const TOMATO_BUTTON: Pt = { x: 45.2, y: 88.6 };

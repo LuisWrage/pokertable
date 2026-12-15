@@ -104,6 +104,8 @@ export type ClientMessage =
   | { type: 'game:showCards'; handId: string; mode: 'none' | 'one' | 'both'; cardIndex?: 0 | 1 }
   | { type: 'game:requestRebuy'; amount: number }
   | { type: 'emoji:send'; emojiId: string }
+  /** Spend the one tomato earned this hand (bad beat / painful fold) on another occupied seat. */
+  | { type: 'table:throwTomato'; targetSeatIndex: number }
   | { type: 'admin:pause'; paused: boolean }
   | { type: 'admin:approveRebuy'; playerId: string; approved: boolean }
   | { type: 'admin:updateBlinds'; smallBlind: number; bigBlind: number }
@@ -116,4 +118,12 @@ export type ServerMessage =
   | { type: 'session:auth'; playerId: string; seatToken: string }
   | { type: 'state:sync'; state: PublicTableState }
   | { type: 'emoji:broadcast'; seatIndex: number; playerId: string; emojiId: string; ts: number }
+  /**
+   * Sent ONLY to the player who earned (or lost) a tomato. `handId` = the qualifying hand, `expiresAt` = server
+   * epoch ms, `remainingMs` = time left when sent (client clocks drift); `null` = no tomato (thrown, expired or
+   * ended with the next hand). Never carries cards or reasons.
+   */
+  | { type: 'table:tomatoCharge'; charge: { handId: string; expiresAt: number; remainingMs: number } | null }
+  /** Broadcast to every authorized connection in the room: play the throw from seat to seat. */
+  | { type: 'table:tomatoThrown'; id: string; fromSeatIndex: number; targetSeatIndex: number; thrownAt: number }
   | { type: 'error'; code: string; message: string };

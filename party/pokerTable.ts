@@ -15,6 +15,7 @@ import {
   type SidePot,
 } from '../src/engine/pokerEngine';
 import { createCasualEconomyAdapter } from '../src/engine/economyHooks';
+import { isGoodHandForTomato, TOMATO_WINDOW_MS, type TomatoTriggerInput } from '../src/utils/tomatoTrigger';
 import type {
   CardCode,
   ClientMessage,
@@ -53,6 +54,8 @@ export interface TableTimings {
   autoStartDelayMs: number;
   /** Emoji rate limit per player. */
   emojiCooldownMs: number;
+  /** How long an earned tomato stays throwable. */
+  tomatoWindowMs: number;
 }
 
 export const DEFAULT_TIMINGS: TableTimings = {
@@ -61,6 +64,7 @@ export const DEFAULT_TIMINGS: TableTimings = {
   runoutStepMs: 1200,
   autoStartDelayMs: 2500,
   emojiCooldownMs: 1500,
+  tomatoWindowMs: TOMATO_WINDOW_MS,
 };
 
 export interface TableTransport {
@@ -184,6 +188,8 @@ interface PlayerMeta {
   rebuyCount: number;
   /** Left while all-in / during a runout: stays in the hand, vacated + cashed out after it. */
   leavePending: boolean;
+  /** One tomato earned by a bad beat / painful fold in `handId`. Server-only; consumed by the throw. */
+  tomatoCharge: { handId: string; expiresAt: number } | null;
 }
 
 interface HandState {
@@ -655,6 +661,9 @@ export class PokerTable {
       case 'emoji:send':
         this.handleEmoji(connId, conn, seated, msg.emojiId);
         return; // emoji does not change table state
+      case 'table:throwTomato':
+        this.handleThrowTomato(connId, seated, msg.targetSeatIndex);
+        return; // the throw does not change table state
       case 'admin:pause':
         this.handlePause(msg.paused);
         break;
@@ -811,6 +820,7 @@ export class PokerTable {
       totalBuyIn: (returning?.totalBuyIn ?? 0) + addedBuyIn,
       rebuyCount: returning?.rebuyCount ?? 0,
       leavePending: false,
+      tomatoCharge: null,
     };
     this.players.set(playerId, meta);
     if (!this.ledgerOrder.has(playerId)) this.ledgerOrder.set(playerId, ++this.ledgerSeq);
@@ -860,6 +870,11 @@ export class PokerTable {
     conn.authorized = true;
     const wasAway = meta.connIds.size === 0;
     meta.connIds.add(connId);
+    // Reconnect / second tab: hand the still valid tomato to this socket too.
+    if (meta.tomatoCharge && meta.tomatoCharge.expiresAt > this.now()) {
+      const { handId, expiresAt } = meta.tomatoCharge;
+      this.send(connId, { type: 'table:tomatoCharge', charge: { handId, expiresAt, remainingMs: expiresAt - this.now() } });
+    }
     const seat = this.seatOf(meta);
     if (seat) {
       seat.isConnected = true;
@@ -1159,6 +1174,71 @@ export class PokerTable {
     meta.lastEmojiTs = ts;
     conn.lastEmojiTs = ts;
     this.broadcast({ type: 'emoji:broadcast', seatIndex: meta.seatIndex!, playerId: meta.playerId, emojiId, ts });
+  }
+
+  /* ---------------------------------------- tomato ---------------------------------------- */
+
+  private tomatoSeq = 0;
+
+  private sendTomatoCharge(meta: PlayerMeta): void {
+    const c = meta.tomatoCharge;
+    const charge = c ? { handId: c.handId, expiresAt: c.expiresAt, remainingMs: Math.max(0, c.expiresAt - this.now()) } : null;
+    for (const cid of meta.connIds) this.send(cid, { type: 'table:tomatoCharge', charge });
+  }
+
+  /** Grants one tomato for the current hand when the (private) hole cards qualify. Never broadcasts cards. */
+  private maybeGrantTomato(seat: ServerSeatState, input: TomatoTriggerInput): void {
+    const hand = this.hand;
+    const meta = this.players.get(seat.playerId);
+    if (!hand || !meta || meta.seatIndex !== seat.seatIndex) return;
+    if (meta.tomatoCharge?.handId === hand.handId) return; // exactly one per hand
+    if (!isGoodHandForTomato(input)) return;
+    meta.tomatoCharge = { handId: hand.handId, expiresAt: this.now() + this.timings.tomatoWindowMs };
+    this.sendTomatoCharge(meta);
+  }
+
+  /** A hand ended: tomatoes earned in an earlier hand are gone (window = until the next hand ends). */
+  private expireStaleTomatoes(currentHandId: string): void {
+    for (const meta of this.players.values()) {
+      if (meta.tomatoCharge && meta.tomatoCharge.handId !== currentHandId) {
+        meta.tomatoCharge = null;
+        this.sendTomatoCharge(meta);
+      }
+    }
+  }
+
+  private handleThrowTomato(connId: string, meta: PlayerMeta, targetSeatIndex: number): void {
+    const charge = meta.tomatoCharge;
+    const ts = this.now();
+    if (!charge || charge.expiresAt <= ts) {
+      if (charge) {
+        meta.tomatoCharge = null;
+        this.sendTomatoCharge(meta);
+      }
+      this.sendError(connId, 'NO_TOMATO', 'Keine Tomate verfügbar.');
+      return;
+    }
+    const fromSeatIndex = meta.seatIndex;
+    if (fromSeatIndex === null) {
+      this.sendError(connId, 'NOT_SEATED', 'Du sitzt nicht am Tisch.');
+      return;
+    }
+    const target =
+      targetSeatIndex >= 0 && targetSeatIndex < this.state.seats.length ? this.state.seats[targetSeatIndex] : null;
+    if (!target || targetSeatIndex === fromSeatIndex) {
+      this.sendError(connId, 'BAD_TOMATO_TARGET', 'Wähle einen anderen besetzten Platz.');
+      return;
+    }
+    // Consume first: one throw per charge, no matter how many frames arrive.
+    meta.tomatoCharge = null;
+    this.sendTomatoCharge(meta);
+    this.broadcast({
+      type: 'table:tomatoThrown',
+      id: `t${++this.tomatoSeq}-${randomHex(4)}`,
+      fromSeatIndex,
+      targetSeatIndex,
+      thrownAt: ts,
+    });
   }
 
   /* --------------------------------------- hand flow -------------------------------------- */
@@ -1505,6 +1585,9 @@ export class PokerTable {
     hand.raiseLocked.delete(seatIndex);
     seat.lastActionLabel = source === 'timeout' ? `${label} (Zeit)` : label;
     this.recordAction(seat, recorded, pay, potBefore);
+    if (action === 'fold' && source === 'player') {
+      this.maybeGrantTomato(seat, { kind: 'fold', holeCards: seat.serverHoleCards ?? [], board: [...this.state.board] });
+    }
     this.state.potTotal = this.committedTotal();
 
     this.clearTurnTimer();
@@ -1670,6 +1753,21 @@ export class PokerTable {
     const pots = this.applyRake(this.computePots(), rake.rakeAmount);
     const seatByPlayer = new Map([...hand.contrib.values()].map((c) => [c.playerId, c.seatIndex]));
     const payouts = distributeShowdownPots(pots, scores, seatByPlayer, hand.dealerSeat, this.state.config.maxSeats);
+    // Bad beats: every showdown loser whose hand qualifies earns one tomato (checked on server-side cards only).
+    const won = new Map<string, number>();
+    for (const p of payouts) won.set(p.playerId, (won.get(p.playerId) ?? 0) + p.amount);
+    for (const c of this.liveContribs()) {
+      const seat = this.state.seats[c.seatIndex];
+      if (!seat || seat.playerId !== c.playerId) continue;
+      this.maybeGrantTomato(seat, {
+        kind: 'showdown',
+        holeCards: seat.serverHoleCards ?? [],
+        board: [...this.state.board],
+        netResult: (won.get(c.playerId) ?? 0) - c.committed,
+        potTotal,
+        bigBlind: hand.bigBlind,
+      });
+    }
     this.completeHand(payouts, rake, handNames, potTotal);
   }
 
@@ -1700,6 +1798,7 @@ export class PokerTable {
   ): void {
     const hand = this.hand!;
     const endedAt = this.now();
+    this.expireStaleTomatoes(hand.handId);
 
     const winners: HandLogEntry['winners'] = [];
     for (const p of payouts) {
