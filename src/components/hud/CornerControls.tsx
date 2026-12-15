@@ -32,7 +32,7 @@ function IconButton({ icon, label, tip, onClick, pressed, testId }: BtnProps) {
       aria-pressed={isToggle ? pressed : undefined}
       data-hud={testId}
     >
-      <HudIcon name={icon} off={off} size={16} />
+      <HudIcon name={icon} off={off} size={17} stroke={1.4} />
       <span className="kyoto-tip" role="tooltip">
         {tip}
       </span>
@@ -40,7 +40,7 @@ function IconButton({ icon, label, tip, onClick, pressed, testId }: BtnProps) {
   );
 }
 
-/** Floating top-right row of 34px architectural icon buttons. */
+/** Floating top-right row of borderless 34px icon buttons; tonal fill only on hover / active. */
 export default function CornerControls({ soundOn, emojiOn, isHost, onToggleSound, onToggleEmoji, onLedger, onAdmin }: Props) {
   return (
     <nav className="kyoto-hud-tr" aria-label="Tischsteuerung">

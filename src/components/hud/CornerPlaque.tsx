@@ -1,6 +1,3 @@
-import Emblem from '../common/Emblem';
-import HudIcon from './HudIcon';
-
 interface Props {
   roomCode: string;
   blindsLabel: string;
@@ -9,35 +6,43 @@ interface Props {
   copied: boolean;
   onCopy: () => void;
   onToggleBB: () => void;
-  onHome: () => void;
 }
 
-/** Floating top-left plate: kamon, room code (1-click invite copy), blinds, BB toggle. */
-export default function CornerPlaque({ roomCode, blindsLabel, showBB, copied, onCopy, onToggleBB, onHome }: Props) {
+/**
+ * Borderless top-left corner info lying directly on the basalt floor.
+ * Line 1: blinds + BB toggle. Line 2: room code as a quiet text button that copies the invite link.
+ */
+export default function CornerPlaque({ roomCode, blindsLabel, showBB, copied, onCopy, onToggleBB }: Props) {
   return (
     <div className="kyoto-hud-tl">
-      <button type="button" className="kyoto-hud-kamon" onClick={onHome} aria-label="Zur Lobby" title="Zur Lobby">
-        <Emblem size={22} />
-      </button>
+      <div className="kyoto-hud-line">
+        <span className="kyoto-hud-blinds">{blindsLabel}</span>
+        <button
+          type="button"
+          className={`kyoto-hud-toggle ${showBB ? 'is-active' : ''}`}
+          aria-pressed={showBB}
+          onClick={onToggleBB}
+          title="Zwischen Chips und BB umschalten"
+        >
+          BB
+        </button>
+      </div>
       <button
         type="button"
         className={`kyoto-hud-room ${copied ? 'is-copied' : ''}`}
         onClick={onCopy}
-        aria-label={`Einladungslink für ${roomCode} kopieren`}
-        title="Einladungslink kopieren"
+        aria-label={copied ? 'Link kopiert' : `Einladungslink für ${roomCode} kopieren`}
       >
-        <span className="tabular-nums">{roomCode}</span>
-        <HudIcon name={copied ? 'check' : 'copy'} size={13} />
-      </button>
-      <span className="kyoto-hud-blinds">{blindsLabel}</span>
-      <button
-        type="button"
-        className={`kyoto-preset-btn ${showBB ? 'is-active' : ''}`}
-        aria-pressed={showBB}
-        onClick={onToggleBB}
-        title="Zwischen Chips und BB umschalten"
-      >
-        BB
+        {copied ? (
+          <span aria-live="polite">Link kopiert</span>
+        ) : (
+          <>
+            <span className="kyoto-hud-code">{roomCode}</span>
+            <span className="kyoto-hud-copy-hint" aria-hidden="true">
+              · Link kopieren
+            </span>
+          </>
+        )}
       </button>
     </div>
   );

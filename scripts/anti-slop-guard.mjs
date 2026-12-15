@@ -82,6 +82,12 @@ const RULES = [
     regex: /phase\s*[-·]?\s*2/i,
     hint: 'Do not ship greyed-out "Phase 2" teaser buttons in the production lobby. Phase-2 lives in docs/ECONOMY_ROADMAP.md.',
   },
+  {
+    name: 'No Internal Theme Name In Visible UI',
+    files: /(^|\/)(src\/(components\/|App\.tsx)|index\.html)/,
+    regex: /KYOTO\s*[·•\-–—]|Kyoto\s*[·•–—]/,
+    hint: 'The theme name "Kyoto" is internal. Never render "KYOTO ·" / "KYOTO -" in the game; show only blinds and room code.',
+  },
 ];
 
 lines.forEach((line, idx) => {
