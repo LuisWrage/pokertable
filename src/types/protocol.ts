@@ -61,7 +61,7 @@ export interface HandLogEntry {
    */
   revealedHoleCards?: Record<string, Array<CardCode | null>>;
   /**
-   * Every legally revealed hand of this hand, winners and losers alike, in seat order: all showdown hands plus
+   * Every legally revealed hand of this hand, winners first, then the others in seat order: all showdown hands plus
    * voluntary Show One / Show Both (also from folded players in the post-hand window). Absent when nothing was shown.
    */
   revealedHands?: LastHandRevealedHand[];

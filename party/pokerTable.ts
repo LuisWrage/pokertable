@@ -224,6 +224,11 @@ interface ActionError {
 const EMOJI_IDS = new Set<string>((emojiConfig as Array<{ id: string }>).map((e) => e.id));
 const MAX_NAME_LENGTH = 18;
 
+/** Ledger order for revealed hands: winners first, then everyone else, each group in seat order. */
+function byWinnerThenSeat(a: LastHandRevealedHand, b: LastHandRevealedHand): number {
+  return Number(b.isWinner) - Number(a.isWinner) || a.seatIndex - b.seatIndex;
+}
+
 function sanitizeName(raw: string): string {
   // Strip control chars, collapse whitespace, cap length.
   return raw
@@ -1871,7 +1876,7 @@ export class PokerTable {
           ...(label ? { handRankLabel: label } : {}),
         });
       }
-      revealedHands.sort((a, b) => a.seatIndex - b.seatIndex);
+      revealedHands.sort(byWinnerThenSeat);
     }
     this.state.lastHandLog = {
       handId: hand.handId,
@@ -2007,7 +2012,7 @@ export class PokerTable {
         cards: visible.map((c, i) => c ?? prev?.cards[i] ?? null),
         isWinner,
       });
-      log.revealedHands = hands.sort((a, b) => a.seatIndex - b.seatIndex);
+      log.revealedHands = hands.sort(byWinnerThenSeat);
     }
   }
 

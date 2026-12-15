@@ -68,12 +68,10 @@ function shownHands(log: HandLogEntry): ShownHand[] {
   return [...winners, ...others];
 }
 
+/** Under the cards: the showdown hand name, or "Nicht gezeigt" for a winner who tabled nothing. */
 function handCaption(h: ShownHand): string | null {
-  const shown = h.cards.filter(Boolean).length;
-  if (h.rank && shown === 2) return h.rank;
-  if (shown === 0) return 'Nicht gezeigt';
-  if (shown === 1) return 'Eine Karte gezeigt';
-  return null;
+  if (h.cards.every((c) => !c)) return 'Nicht gezeigt';
+  return h.rank ?? null;
 }
 
 function WinnerCards({ cards, back }: { cards: Array<CardCode | null>; back: string | null }) {
@@ -210,12 +208,11 @@ export default function LedgerDrawer({ open, onClose, state, me, send, onLeave, 
                         className={`kyoto-ledger-hand${h.isWinner ? ' is-winner' : ' is-other'}`}
                         data-qa={h.isWinner ? 'ledger-winner-cards' : 'ledger-shown-cards'}
                       >
-                        <span className="kyoto-ledger-label">
+                        <span className="kyoto-ledger-label" title={h.name}>
                           {h.name}
-                          {h.isWinner && <span className="kyoto-ledger-win"> · Gewinner</span>}
                         </span>
                         <WinnerCards cards={h.cards} back={back} />
-                        {caption && <span className="kyoto-ledger-hint">{caption}</span>}
+                        {caption && <span className="kyoto-ledger-rank">{caption}</span>}
                       </div>
                     );
                   })}
