@@ -38,6 +38,7 @@ const STADIUM_MARGIN = 4; // cqw beyond the painted betting line
 const PAIR_GAPS = [2.2, 1.4, 0.6, 0];
 /** A landing may drift at most this far (cqw) from halfway between the hole cards and the table centre. */
 const MAX_DRIFT = 9;
+const FANS = [3.3, 2.5];
 
 const rect = (p, w, h) => ({ x0: p.x - w / 2, x1: p.x + w / 2, y0: p.y - h / 2, y1: p.y + h / 2 });
 const hit = (a, b) => a.x0 < b.x1 && b.x0 < a.x1 && a.y0 < b.y1 && b.y0 < a.y1;
@@ -51,49 +52,71 @@ function nearLine(p) {
 }
 
 for (const [n, slots] of Object.entries(f.layouts)) {
-  const obstacles = [BOARD, POT];
+  // Hero's betting columns + staged chip pile (layout.ts HERO_STAGE_PILE) stay clear as well.
+  const obstacles = [BOARD, POT, rect(slots[0].stackChips, 9, 7 * H), rect({ x: 57.8, y: 70.2 }, 6, 6 * H)];
   slots.forEach((s, i) => {
     obstacles.push(rect(s.stool, 7.6, 7.6 * H));
     const hero = i === 0;
-    obstacles.push({ own: hero ? -1 : i, ...rect(s.cards, hero ? 11.75 : 5.6, (hero ? 5.5 : 3.4) * (196 / 140) * H + 0.6) });
+    // Hero: the whole fanned pair. Opponents: the core of their own pair, so a Show One card may tuck in next to
+    // the card that stays face down, but never covers it.
+    const own = hero ? 1 : 0.55;
+    obstacles.push(rect(s.cards, (hero ? 11.75 : 5.6) * own, ((hero ? 5.5 : 3.4) * (196 / 140) * H + 0.6) * own));
   });
-  let chosen = null;
-  let chosenWorst = Infinity;
-  for (const gap of PAIR_GAPS) {
-    const placed = [];
-    let worst = 0;
-    for (const [i, s] of slots.entries()) {
-      const ideal = { x: s.cards.x + (50 - s.cards.x) * 0.5, y: s.cards.y + (T.centerY - s.cards.y) * 0.5 };
-      let best = null;
-      let bestCost = Infinity;
-      for (const fan of [3.3, 2.5, 1.8]) {
-        if (best) break;
-        const w = fan + CARD_W + 0.6;
-        for (let x = 15; x <= 85; x += 0.2) {
-          for (let y = 20; y <= 80; y += 0.2) {
-            const p = { x, y };
-            if (!nearLine(p)) continue;
-            const r = rect(p, w, PAIR_H);
-            if (obstacles.some((o) => o.own !== i && hit(o, r))) continue;
-            if (placed.some((o) => hit({ x0: o.r.x0 - gap, x1: o.r.x1 + gap, y0: o.r.y0 - gap * H, y1: o.r.y1 + gap * H }, r))) continue;
-            const cost = Math.hypot(x - ideal.x, (y - ideal.y) / H);
-            if (cost < bestCost) {
-              bestCost = cost;
-              best = { x: Math.round(x * 10) / 10, y: Math.round(y * 10) / 10, fan, r };
-            }
-          }
+  // Free spots per slot against the static obstacles, cheapest first (cost = distance from the ideal point).
+  const candidates = slots.map((s) => {
+    const ideal = { x: s.cards.x + (50 - s.cards.x) * 0.5, y: s.cards.y + (T.centerY - s.cards.y) * 0.5 };
+    const list = [];
+    for (const fan of FANS) {
+      const w = fan + CARD_W + 0.6;
+      for (let x = 15; x <= 85; x += 0.2) {
+        for (let y = 20; y <= 80; y += 0.2) {
+          const p = { x: Math.round(x * 10) / 10, y: Math.round(y * 10) / 10 };
+          if (!nearLine(p)) continue;
+          const r = rect(p, w, PAIR_H);
+          if (obstacles.some((o) => hit(o, r))) continue;
+          // A tighter fan only counts as a fallback: it costs a little extra.
+          list.push({ ...p, fan, r, cost: Math.hypot(p.x - ideal.x, (p.y - ideal.y) / H) + (3.3 - fan) * 1.5 });
         }
       }
-      if (!best) { worst = Infinity; break; }
-      worst = Math.max(worst, bestCost);
-      placed.push(best);
     }
-    if (worst < chosenWorst) {
-      chosen = placed;
-      chosenWorst = worst;
+    return list.sort((a, b) => a.cost - b.cost);
+  });
+  // Greedy placement in many slot orders (hero always first); keep the layout whose worst drift is smallest.
+  let seed = 7;
+  const rand = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+  const orders = [slots.map((_, i) => i)];
+  for (let k = 0; k < 400; k++) {
+    const rest = slots.map((_, i) => i).slice(1);
+    for (let j = rest.length - 1; j > 0; j--) {
+      const m = Math.floor(rand() * (j + 1));
+      [rest[j], rest[m]] = [rest[m], rest[j]];
     }
-    if (worst <= MAX_DRIFT) break;
+    orders.push([0, ...rest]);
   }
+  let chosen = null;
+  let chosenScore = [Infinity, Infinity];
+  for (const gap of PAIR_GAPS) {
+    for (const order of orders) {
+      const placed = new Array(slots.length).fill(null);
+      let worst = 0;
+      let sum = 0;
+      for (const i of order) {
+        const pick = candidates[i].find((c) =>
+          placed.every((o) => !o || !hit({ x0: o.r.x0 - gap, x1: o.r.x1 + gap, y0: o.r.y0 - gap * H, y1: o.r.y1 + gap * H }, c.r)),
+        );
+        if (!pick) { worst = Infinity; break; }
+        placed[i] = pick;
+        worst = Math.max(worst, pick.cost);
+        sum += pick.cost;
+      }
+      if (worst < chosenScore[0] - 1e-9 || (Math.abs(worst - chosenScore[0]) < 1e-9 && sum < chosenScore[1])) {
+        chosen = placed;
+        chosenScore = [worst, sum];
+      }
+    }
+    if (chosenScore[0] <= MAX_DRIFT) break;
+  }
+  const chosenWorst = chosenScore[0];
   if (!chosen) throw new Error(`no free show landing for ${n} seats`);
   slots.forEach((s, i) => { s.showCards = { x: chosen[i].x, y: chosen[i].y, fan: chosen[i].fan }; });
   console.log(n, `drift ${chosenWorst.toFixed(1)}`, slots.map((s) => `${s.showCards.x},${s.showCards.y}${s.showCards.fan !== 3.3 ? ` fan ${s.showCards.fan}` : ''}`).join(' | '));

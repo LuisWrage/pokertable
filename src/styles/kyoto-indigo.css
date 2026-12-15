@@ -123,14 +123,13 @@
   gap: 8px;
   padding: 4px 10px;
   background: rgba(18, 22, 30, 0.86);
-  border: 1px solid var(--hairline);
-  border-radius: var(--radius-xs);
+  border: 1px solid var(--k-edge);
+  border-radius: var(--radius-ui);
 }
 
 .kyoto-pot-label {
   font-size: 10px;
-  letter-spacing: 0.16em;
-  text-transform: uppercase;
+  letter-spacing: 0.01em;
   color: var(--wood-hinoki-soft);
   font-weight: 500;
 }
@@ -213,8 +212,7 @@
 
 .kyoto-player-action-tag {
   font-size: 9px;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
+  letter-spacing: 0.01em;
   color: var(--ink-secondary);
   margin-top: 1px;
 }
@@ -254,8 +252,8 @@
   font-weight: 500;
   color: var(--washi-ivory);
   background: rgba(16, 20, 28, 0.84);
-  border: 1px solid var(--hairline);
-  border-radius: var(--radius-xs);
+  border: 1px solid var(--k-edge);
+  border-radius: var(--radius-ui);
   padding: 1px 6px;
   white-space: nowrap;
 }
@@ -270,8 +268,8 @@
   gap: 12px;
   padding: 7px 12px;
   background: rgba(20, 22, 27, 0.88);
-  border: 1px solid var(--hairline);
-  border-radius: var(--radius-xs);
+  border: 1px solid var(--k-edge);
+  border-radius: var(--radius-ui);
   z-index: 40;
 }
 
@@ -279,7 +277,7 @@
   font-family: var(--font-mono);
   font-size: 12px;
   font-weight: 600;
-  letter-spacing: 0.08em;
+  letter-spacing: 0.01em;
   color: var(--washi-ivory);
 }
 
@@ -288,7 +286,7 @@
   font-size: 11px;
   color: var(--wood-hinoki-soft);
   padding-left: 10px;
-  border-left: 1px solid var(--hairline);
+  border-left: 1px solid var(--k-edge);
 }
 
 .kyoto-hud-tr {
@@ -307,8 +305,8 @@
   align-items: center;
   justify-content: center;
   background: rgba(20, 22, 27, 0.88);
-  border: 1px solid var(--hairline);
-  border-radius: var(--radius-xs);
+  border: 1px solid var(--k-edge);
+  border-radius: var(--radius-ui);
   color: var(--wood-hinoki-soft);
   cursor: pointer;
   transition: border-color 140ms ease, color 140ms ease, transform 90ms ease;
@@ -330,8 +328,8 @@
   bottom: 20px;
   width: 376px;
   background: rgba(20, 22, 27, 0.94);
-  border: 1px solid var(--hairline);
-  border-radius: var(--radius-sm);
+  border: 1px solid var(--k-edge);
+  border-radius: var(--radius-panel);
   padding: 12px;
   box-shadow: 0 18px 36px rgba(0, 0, 0, 0.65);
   z-index: 45;
@@ -349,8 +347,8 @@
 .kyoto-preset-btn {
   height: 26px;
   background: var(--surface-elevated);
-  border: 1px solid var(--hairline);
-  border-radius: var(--radius-xs);
+  border: 1px solid var(--k-edge);
+  border-radius: var(--radius-ui);
   color: var(--ink-secondary);
   font-family: var(--font-mono);
   font-size: 11px;
@@ -407,12 +405,11 @@
 
 .kyoto-btn {
   height: 44px;
-  border-radius: var(--radius-xs);
+  border-radius: var(--radius-ui);
   font-family: var(--font-ui);
   font-size: 13px;
   font-weight: 600;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
+  letter-spacing: 0.01em;
   cursor: pointer;
   display: flex;
   flex-direction: column;
@@ -428,7 +425,7 @@
 
 .kyoto-btn-fold {
   background: transparent;
-  border: 1px solid var(--hairline);
+  border: 1px solid var(--k-edge);
   color: var(--ink-secondary);
 }
 
@@ -439,7 +436,7 @@
 
 .kyoto-btn-call {
   background: var(--surface-elevated);
-  border: 1px solid var(--hairline-strong);
+  border: 1px solid var(--k-edge-strong);
   color: var(--washi-ivory);
 }
 

@@ -176,7 +176,7 @@
 .kyoto-stage .kyoto-card-back { object-fit: cover; box-shadow: 0 5px 12px rgba(4, 8, 14, 0.58), 0 1px 2px rgba(4, 8, 14, 0.75); }
 .kyoto-stage .kyoto-card-back-css {
   background: var(--felt-indigo);
-  border: 1px solid var(--hairline-strong);
+  border: 1px solid var(--k-edge-strong);
 }
 
 /* ---------- Hole cards (anchor = pair centre) ---------- */
@@ -229,15 +229,15 @@ body.is-card-dragging * { cursor: grabbing !important; }
   padding: calc(4 * var(--s)) calc(10 * var(--s));
   white-space: nowrap;
   background: rgba(18, 22, 30, 0.86);
-  border: 1px solid var(--hairline);
-  border-radius: var(--radius-xs);
+  border: 1px solid var(--k-edge);
+  border-radius: var(--radius-ui);
 }
 /* Street sweep landed: the plate lights up once, softly (opacity-only light layer). */
 .kyoto-stage .kyoto-pot-glint {
   position: absolute;
   inset: -1px;
   z-index: -1;
-  border: 1px solid var(--hairline-strong);
+  border: 1px solid var(--k-edge-strong);
   border-radius: inherit;
   background: radial-gradient(ellipse at 50% 50%, rgba(237, 230, 216, 0.16) 0%, rgba(237, 230, 216, 0.05) 70%, rgba(237, 230, 216, 0) 100%);
   opacity: 0;
@@ -250,10 +250,10 @@ body.is-card-dragging * { cursor: grabbing !important; }
   100% { opacity: 0; }
 }
 .kyoto-stage .kyoto-pot-label {
-  font-size: clamp(7px, calc(10 * var(--s)), 12px);
-  letter-spacing: 0.16em;
-  text-transform: uppercase;
-  color: var(--wood-hinoki-soft);
+  font-family: var(--font-ui);
+  font-size: clamp(8px, calc(11.5 * var(--s)), 13.5px);
+  letter-spacing: 0;
+  color: rgba(214, 198, 174, 0.82);
   font-weight: 500;
 }
 .kyoto-stage .kyoto-pot-value {
@@ -265,11 +265,10 @@ body.is-card-dragging * { cursor: grabbing !important; }
 }
 .kyoto-stage .kyoto-pot-side {
   font-size: clamp(6px, calc(9 * var(--s)), 10px);
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
+  letter-spacing: 0.01em;
   color: var(--ink-secondary);
 }
-.kyoto-stage .kyoto-unit { font-family: var(--font-ui); font-size: 0.7em; font-weight: 600; margin-left: 0.2em; letter-spacing: 0.06em; }
+.kyoto-stage .kyoto-unit { font-family: var(--font-ui); font-size: 0.7em; font-weight: 600; margin-left: 0.2em; letter-spacing: 0.01em; }
 @container (max-width: 760px) {
   .kyoto-stage .kyoto-pot-label { display: none; }
 }
@@ -335,8 +334,8 @@ body.is-card-dragging * { cursor: grabbing !important; }
   line-height: 1.3;
   color: var(--washi-ivory);
   background: rgba(16, 20, 28, 0.84);
-  border: 1px solid var(--hairline);
-  border-radius: var(--radius-xs);
+  border: 1px solid var(--k-edge);
+  border-radius: var(--radius-tag);
   padding: 0 calc(6 * var(--s));
   white-space: nowrap;
 }
@@ -359,7 +358,7 @@ body.is-card-dragging * { cursor: grabbing !important; }
   text-shadow: 0 1px 0 rgba(4, 18, 10, 0.9), 0 3px 6px rgba(2, 6, 10, 0.85), 0 10px 26px rgba(2, 6, 10, 0.7);
   pointer-events: none;
 }
-.kyoto-stage .kyoto-win-plus .kyoto-unit { font-size: 0.5em; letter-spacing: 0.08em; }
+.kyoto-stage .kyoto-win-plus .kyoto-unit { font-size: 0.5em; letter-spacing: 0.01em; }
 /* Hero won: a brief jade shimmer along the inner rim of the table (500ms, opacity only). */
 .kyoto-stage .kyoto-table-jade {
   position: absolute;
@@ -392,8 +391,8 @@ body.is-card-dragging * { cursor: grabbing !important; }
   font-weight: 600;
   color: var(--washi-ivory);
   background: rgba(18, 22, 30, 0.92);
-  border: 1px solid var(--hairline-strong);
-  border-radius: var(--radius-xs);
+  border: 1px solid var(--k-edge-strong);
+  border-radius: var(--radius-ui);
 }
 
 /* ---------- Stool / seat (Pass 2 refines) ---------- */
@@ -677,14 +676,13 @@ body.is-card-dragging * { cursor: grabbing !important; }
   gap: calc(5 * var(--s));
   padding: max(1px, calc(2 * var(--s))) calc(7 * var(--s));
   font-family: var(--font-ui);
-  font-size: clamp(7px, calc(10 * var(--s)), 12px);
+  font-size: clamp(7.5px, calc(11 * var(--s)), 13px);
   font-weight: 600;
-  letter-spacing: 0.14em;
+  letter-spacing: 0;
   line-height: 1.3;
-  text-transform: uppercase;
   white-space: nowrap;
   color: var(--washi-ivory);
-  border-radius: var(--radius-xs);
+  border-radius: var(--radius-tag);
   box-shadow: var(--shadow-contact-sm);
   pointer-events: none;
 }
@@ -697,7 +695,7 @@ body.is-card-dragging * { cursor: grabbing !important; }
 }
 .kyoto-stage .kyoto-plaque.is-check {
   background: #17191E;
-  border: 1px solid var(--hairline-strong);
+  border: 1px solid var(--k-edge-strong);
   color: var(--wood-hinoki);
 }
 .kyoto-stage .kyoto-plaque.is-call {
@@ -763,9 +761,9 @@ body.is-card-dragging * { cursor: grabbing !important; }
   pointer-events: none;
 }
 .kyoto-stage .kyoto-host {
-  font-size: clamp(5px, 0.55cqw, 8px);
-  letter-spacing: 0.16em;
-  text-transform: uppercase;
+  font-size: clamp(6px, 0.6cqw, 9px);
+  font-weight: 500;
+  letter-spacing: 0;
   color: var(--ink-muted);
   line-height: 1;
 }
@@ -774,11 +772,12 @@ body.is-card-dragging * { cursor: grabbing !important; }
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font-size: clamp(8px, 0.88cqw, 14px);
+  font-family: var(--font-ui);
+  font-size: clamp(8.5px, 0.95cqw, 15px);
   font-weight: 600;
-  letter-spacing: 0.02em;
+  letter-spacing: -0.005em;
   line-height: 1.1;
-  color: var(--washi-ivory);
+  color: #F4EFE6;
 }
 .kyoto-stage .kyoto-player-stack {
   margin: 0;
@@ -790,7 +789,7 @@ body.is-card-dragging * { cursor: grabbing !important; }
   font-size: clamp(7px, 0.76cqw, 12px);
   font-weight: 500;
   line-height: 1.1;
-  color: var(--wood-hinoki);
+  color: #D6C6AE;
   white-space: nowrap;
 }
 .kyoto-stage button.kyoto-player-stack { cursor: pointer; pointer-events: auto; }
@@ -800,13 +799,14 @@ body.is-card-dragging * { cursor: grabbing !important; }
   text-overflow: ellipsis;
   white-space: nowrap;
   margin-top: 1px;
-  font-size: clamp(6px, 0.62cqw, 9px);
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
+  font-family: var(--font-ui);
+  font-size: clamp(6.5px, 0.68cqw, 10.5px);
+  font-weight: 500;
+  letter-spacing: 0;
   line-height: 1.1;
   color: var(--ink-secondary);
 }
-.kyoto-stage .kyoto-player-action-tag.tabular-nums { text-transform: none; letter-spacing: 0.06em; font-family: var(--font-mono); }
+.kyoto-stage .kyoto-player-action-tag.tabular-nums { letter-spacing: 0; font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
 .kyoto-stage .kyoto-player-action-tag.is-raise,
 .kyoto-stage .kyoto-player-action-tag.is-allin,
 .kyoto-stage .kyoto-player-action-tag.is-urgent { color: var(--accent-vermilion-hover); }
@@ -840,15 +840,16 @@ body.is-card-dragging * { cursor: grabbing !important; }
 .kyoto-stage .kyoto-empty-ring {
   position: absolute;
   inset: 0;
-  border: 1px solid var(--hairline-strong);
+  border: 1px solid var(--k-edge-strong);
   border-radius: 50%;
   background: rgba(18, 22, 30, 0.35);
 }
 .kyoto-stage .kyoto-empty span:not(.kyoto-empty-ring) {
   position: relative;
   font-size: clamp(6px, 0.7cqw, 10px);
-  letter-spacing: 0.16em;
-  text-transform: uppercase;
+  font-family: var(--font-ui);
+  font-weight: 500;
+  letter-spacing: 0;
 }
 .kyoto-stage .kyoto-empty.can-sit { pointer-events: auto; cursor: pointer; }
 .kyoto-stage .kyoto-empty.can-sit:hover .kyoto-empty-ring { border-color: var(--wood-hinoki); }
@@ -899,11 +900,11 @@ body.is-card-dragging * { cursor: grabbing !important; }
   padding: calc(6 * var(--s)) calc(14 * var(--s));
   white-space: nowrap;
   font-size: clamp(9px, calc(12 * var(--s)), 15px);
-  letter-spacing: 0.04em;
+  letter-spacing: 0.01em;
   color: var(--washi-ivory);
   background: rgba(18, 22, 30, 0.92);
-  border: 1px solid var(--hairline-strong);
-  border-radius: var(--radius-xs);
+  border: 1px solid var(--k-edge-strong);
+  border-radius: var(--radius-ui);
   pointer-events: none;
 }
 /* Hero micro bar (hand plate + sticker trigger): anchored on the hero cards, top just below the fanned pair.
@@ -935,12 +936,11 @@ body.is-card-dragging * { cursor: grabbing !important; }
   background: rgba(20, 22, 27, 0.94);
   border: 1px solid rgba(160, 88, 66, 0.72);
   border-left: 2px solid #A0583E;
-  border-radius: var(--radius-xs);
+  border-radius: var(--radius-ui);
   font-family: var(--font-ui);
   font-size: clamp(10px, calc(13 * var(--s)), 15px);
   font-weight: 600;
-  letter-spacing: 0.22em;
-  text-transform: uppercase;
+  letter-spacing: 0.01em;
   line-height: 1.3;
   color: var(--washi-ivory);
   white-space: nowrap;
@@ -961,7 +961,7 @@ body.is-card-dragging * { cursor: grabbing !important; }
   margin: 0;
   padding: 0;
   border: 0;
-  border-radius: var(--radius-xs);
+  border-radius: var(--radius-ui);
   background: transparent;
   cursor: zoom-in;
   pointer-events: auto;
@@ -984,13 +984,12 @@ body.is-card-dragging * { cursor: grabbing !important; }
   translate: -50% calc(-1 * (3.9cqw + 14px));
   padding: 1px calc(6 * var(--s));
   background: rgba(20, 22, 27, 0.92);
-  border: 1px solid var(--hairline);
-  border-radius: var(--radius-xs);
+  border: 1px solid var(--k-edge);
+  border-radius: var(--radius-tag);
   font-family: var(--font-ui);
   font-size: clamp(8px, calc(9.5 * var(--s)), 11px);
   font-weight: 600;
-  letter-spacing: 0.2em;
-  text-transform: uppercase;
+  letter-spacing: 0.01em;
   color: var(--wood-hinoki);
   white-space: nowrap;
   pointer-events: none;
@@ -1060,7 +1059,7 @@ body.is-card-dragging * { cursor: grabbing !important; }
   margin: 0;
   padding: 0;
   border: 0;
-  border-radius: var(--radius-xs);
+  border-radius: var(--radius-ui);
   background: transparent;
   color: inherit;
   font: inherit;
@@ -1078,7 +1077,7 @@ body.is-card-dragging * { cursor: grabbing !important; }
   translate: -50% 0;
   padding: 0 3px;
   background: rgba(18, 22, 30, 0.9);
-  border-radius: var(--radius-xs);
+  border-radius: var(--radius-tag);
   font-family: var(--font-mono);
   font-variant-numeric: tabular-nums;
   font-size: 10px;
@@ -1109,7 +1108,7 @@ body.is-card-dragging * { cursor: grabbing !important; }
   margin: 0;
   padding: 0;
   border: 0;
-  border-radius: var(--radius-xs);
+  border-radius: var(--radius-ui);
   background: transparent;
   pointer-events: auto;
   cursor: grab;
@@ -1150,13 +1149,13 @@ body.is-card-dragging * { cursor: grabbing !important; }
   translate: -50% -50%;
   padding: calc(4 * var(--s)) calc(12 * var(--s));
   background: rgba(18, 22, 30, 0.94);
-  border: 1px solid var(--hairline-strong);
-  border-radius: var(--radius-xs);
-  font-family: var(--font-mono);
+  border: 1px solid var(--k-edge-strong);
+  border-radius: var(--radius-ui);
+  font-family: var(--font-ui);
   font-variant-numeric: tabular-nums;
   font-size: clamp(10px, calc(13 * var(--s)), 15px);
   font-weight: 600;
-  letter-spacing: 0.08em;
+  letter-spacing: 0;
   line-height: 1.3;
   color: var(--washi-ivory);
   white-space: nowrap;

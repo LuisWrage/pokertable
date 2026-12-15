@@ -3,6 +3,7 @@ import { useReducedMotion } from 'framer-motion';
 import type { ClientMessage, PlayerActionType, PublicSeatState, PublicTableState } from '../types/protocol';
 import { soundEngine } from '../audio/soundEngine';
 import { computeActionOptions, type ActionOptions } from '../components/common/game';
+import { actionCase } from '../components/common/format';
 import { betResolutionText, resolveDraggedBetAction, type DraggedBetResolution } from '../utils/betRounding';
 import { baseBettingDenom } from '../utils/chipBreakdown';
 
@@ -211,10 +212,10 @@ export function useBetDraftController({ state, me, send, fmt }: Params): BetDraf
         setPulseKey((k) => k + 1);
         let hint = betResolutionText(res, fmt).hint;
         if (notARaise) {
-          const word = opts.minTo >= opts.maxTo ? 'ALL-IN' : opts.aggressiveKind === 'bet' ? 'BET' : 'RAISE';
-          hint = `MIN ${word} ${fmt(opts.minTo)}`;
+          const word = opts.minTo >= opts.maxTo ? 'All-In' : opts.aggressiveKind === 'bet' ? 'Bet' : 'Raise';
+          hint = `Min. ${word} ${fmt(opts.minTo)}`;
         }
-        showNotice(`${hint} — WEITERE CHIPS ZIEHEN`);
+        showNotice(`${actionCase(hint)} – weitere Chips ziehen`);
         return res;
       }
       const sent =

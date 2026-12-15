@@ -21,7 +21,7 @@ import {
   type ChipColumn,
   type ChipDenomination,
 } from '../../utils/chipBreakdown';
-import { fmtChips } from '../common/format';
+import { actionCase, fmtChips } from '../common/format';
 import { EASE_GLIDE } from './ChipFlightLayer';
 import ChipStack from './ChipStack';
 import { BET_LINE, DROP_PLAQUE, HERO_STAGE_PILE, STAGE_H_CQW, type Pt, type SlotLayout } from './layout';
@@ -315,7 +315,7 @@ export default function HeroChipBetting({ seat, slot, bigBlind, stageRef, stagin
   const pileHidden = !!drag && (drag.bundle || drag.toPile);
   const res = drag ? ctl?.resolve(drag.amount) ?? null : null;
   const tone = res && (res.actionType === 'raise' || res.actionType === 'allin') && res.status === 'valid' ? 'raise' : 'calm';
-  const plaque = res && ctl ? betResolutionText(res, ctl.fmt).plaque : '';
+  const plaque = res && ctl ? actionCase(betResolutionText(res, ctl.fmt).plaque) : '';
   const zoneOver = !!drag && drag.phase === 'drag' && drag.over;
 
   return (
