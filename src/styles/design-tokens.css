@@ -36,8 +36,8 @@
   --radius-card: 5px;
 
   /* Typography */
-  --font-display: 'Shippori Mincho', Georgia, serif;
-  --font-ui: 'Instrument Sans', system-ui, -apple-system, sans-serif;
+  --font-display: 'Cormorant Garamond', Georgia, serif;
+  --font-ui: 'DM Sans Variable', -apple-system, BlinkMacSystemFont, sans-serif;
   --font-mono: 'IBM Plex Mono', ui-monospace, monospace;
 }
 
