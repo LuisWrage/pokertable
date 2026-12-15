@@ -1,10 +1,16 @@
+import { useRef } from 'react';
 import { motion, useReducedMotion } from 'framer-motion';
 import type { CardCode } from '../../types/protocol';
 import { useRasterAsset } from '../../hooks/useRasterAsset';
 import { cardSrc } from '../common/game';
 import { useHandHighlightMark } from './handHighlightContext';
 
-export type CardLook = 'normal' | 'lit' | 'dim';
+/**
+ * - `lit` / `dim`: showdown winners' five vs the rest (dim = filter only, never opacity)
+ * - `sd-hero` / `sd-opp` / `sd-both`: an opponent won the showdown: hero's hand (white), the winner's hand (red),
+ *   cards in both hands (white + red double frame)
+ */
+export type CardLook = 'normal' | 'lit' | 'dim' | 'sd-hero' | 'sd-opp' | 'sd-both';
 
 interface Props {
   /** `null` renders the card back. */
@@ -16,32 +22,61 @@ interface Props {
   handHl?: boolean;
 }
 
+/** Real 3D turn of a card that was lying face down: rotateY 180 -> 0 over 380ms. */
+const REVEAL = { duration: 0.38, ease: [0.22, 1, 0.36, 1] } as const;
+
+function Back() {
+  const back = useRasterAsset('cardBack');
+  return back ? (
+    <img className="kyoto-card kyoto-card-back" src={back} alt="" draggable={false} />
+  ) : (
+    <div className="kyoto-card kyoto-card-back-css" aria-hidden />
+  );
+}
+
 /** One physical card: face or back, flip on reveal, showdown lift/dim via CSS classes. */
 export default function PtCard({ code, look = 'normal', flipDelay = 0, handHl = false }: Props) {
-  const back = useRasterAsset('cardBack');
   const reduce = useReducedMotion();
   const hl = useHandHighlightMark(handHl ? code : null);
+  // A card that was on the table face down and turns face up (showdown / Show One / Show Both) gets the
+  // double-faced 3D turn; a card dealt face up keeps the short deal flip.
+  const wasBack = useRef(code === null);
+  const reveal = code !== null && wasBack.current;
+  if (code === null) wasBack.current = true;
+
+  const winning = look === 'lit' || look === 'sd-hero' || look === 'sd-opp' || look === 'sd-both';
   return (
     <div
-      className={`kyoto-pcard is-${look}${look === 'lit' ? ' is-winning-card' : look === 'dim' ? ' is-dimmed-by-showdown' : ''}`}
-      data-winning={look === 'lit' ? 'true' : undefined}
+      className={`kyoto-pcard is-${look}${winning ? ' is-winning-card' : look === 'dim' ? ' is-dimmed-by-showdown' : ''}`}
+      data-winning={winning ? 'true' : undefined}
       data-hand-hl={handHl && code ? hl : undefined}
     >
-      <motion.div
-        key={code ?? 'back'}
-        className="kyoto-pcard-flip"
-        initial={{ rotateY: code ? 90 : 0 }}
-        animate={{ rotateY: 0 }}
-        transition={{ duration: reduce ? 0.12 : 0.3, delay: reduce ? 0 : flipDelay, ease: 'easeOut' }}
-      >
-        {code ? (
-          <img className="kyoto-card" src={cardSrc(code)} alt={code} draggable={false} />
-        ) : back ? (
-          <img className="kyoto-card kyoto-card-back" src={back} alt="" draggable={false} />
-        ) : (
-          <div className="kyoto-card kyoto-card-back-css" aria-hidden />
-        )}
-      </motion.div>
+      {reveal ? (
+        <motion.div
+          key={`reveal-${code}`}
+          className="kyoto-pcard-flip is-3d"
+          initial={{ rotateY: reduce ? 0 : 180 }}
+          animate={{ rotateY: 0 }}
+          transition={reduce ? { duration: 0 } : { ...REVEAL, delay: flipDelay }}
+        >
+          <div className="kyoto-pcard-face">
+            <img className="kyoto-card" src={cardSrc(code)} alt={code} draggable={false} />
+          </div>
+          <div className="kyoto-pcard-face is-back" aria-hidden>
+            <Back />
+          </div>
+        </motion.div>
+      ) : (
+        <motion.div
+          key={code ?? 'back'}
+          className="kyoto-pcard-flip"
+          initial={{ rotateY: code ? 90 : 0 }}
+          animate={{ rotateY: 0 }}
+          transition={{ duration: reduce ? 0.12 : 0.3, delay: reduce ? 0 : flipDelay, ease: 'easeOut' }}
+        >
+          {code ? <img className="kyoto-card" src={cardSrc(code)} alt={code} draggable={false} /> : <Back />}
+        </motion.div>
+      )}
     </div>
   );
 }

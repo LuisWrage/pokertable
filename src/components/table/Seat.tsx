@@ -7,7 +7,8 @@ import { useNow } from '../../hooks/useNow';
 import { fmtAmount } from '../common/format';
 import ActionPlaque from './ActionPlaque';
 import { AmountText } from './BetTag';
-import TurnTimerRing, { URGENT_SECS } from './TurnTimerRing';
+import TurnTimerRing, { URGENT_SECS, turnPhase } from './TurnTimerRing';
+import { MOTION } from '../../hooks/useSeatActionEvents';
 import { seatFlag } from './seatFlag';
 
 interface Props {
@@ -59,6 +60,7 @@ export default function Seat({
   const frac = timerSec > 0 && deadlineTs !== null ? Math.min(1, remainingMs / (timerSec * 1000)) : 1;
   const secs = Math.ceil(remainingMs / 1000);
   const urgent = timed && secs <= URGENT_SECS;
+  const phase = timed ? turnPhase(frac) : null;
 
   // Wood knock on CHECK: two -1.5px lifts of the stool body (WAAPI: transform only, runs once).
   const lastCheck = [...fx].reverse().find((e) => e.kind === 'check');
@@ -105,6 +107,7 @@ export default function Seat({
     >
       <span className="kyoto-seat-contact" aria-hidden />
       <div className="kyoto-seat-body" ref={bodyRef}>
+        {phase && <span key={phase} className={`kyoto-turn-pulse is-${phase}`} aria-hidden />}
         {timed && <TurnTimerRing frac={frac} secs={secs} hero={isMe} />}
         {stool ? (
           <img className="kyoto-stool-img" src={stool} alt="" draggable={false} />
@@ -114,7 +117,12 @@ export default function Seat({
         {allin && <span className="kyoto-allin-frame" aria-hidden />}
         {fx.map((ev) => {
           const delay = { animationDelay: `${ev.delay}s` };
-          if (ev.kind === 'call') return <span key={ev.id} className="kyoto-call-rim" style={delay} aria-hidden />;
+          if (ev.kind === 'call' || ev.kind === 'check') return <span key={ev.id} className="kyoto-blue-rim" style={delay} aria-hidden />;
+          if (ev.kind === 'win') {
+            // Synced with the potWin cascade (60% into the pot glide).
+            const at = { animationDelay: `${ev.delay + MOTION.toWinner * 0.6}s` };
+            return <span key={ev.id} className={`kyoto-win-rim ${isMe ? 'is-hero' : 'is-opp'}`} style={at} aria-hidden />;
+          }
           if (ev.kind === 'bet' || ev.kind === 'raise') {
             return (
               <svg key={ev.id} className="kyoto-raise-sweep" viewBox="0 0 100 100" style={delay} aria-hidden>

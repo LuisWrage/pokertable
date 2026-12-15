@@ -9,8 +9,13 @@ export interface HandHighlightResult {
   label: string;
   /** Compact detail, e.g. "Kings", "Aces & Tens", "Ace-high", "Kings full of Fours". */
   detail?: string;
-  /** Exactly the cards (from holeCards + board) that form this hand, highest first as they form it. */
+  /**
+   * Exactly the cards (from holeCards + board) that form this hand, highest first as they form it.
+   * High Card: the five strongest cards (preflop: both hole cards).
+   */
   highlightedCards: CardCode[];
+  /** High Card only: the single highest card (on a rank tie a hero hole card wins over a board card). */
+  featuredCard?: CardCode;
 }
 
 export type HandLabel =
@@ -84,6 +89,7 @@ function result(label: HandLabel, cards: Parsed[], detail?: string): HandHighlig
 export function getHeroHandHighlight(holeCards: CardCode[], board: CardCode[]): HandHighlightResult | null {
   if (!holeCards || holeCards.length === 0) return null;
   const seen = new Set<CardCode>();
+  const hole = new Set<CardCode>(holeCards);
   const cards: Parsed[] = [];
   for (const code of [...holeCards, ...(board ?? [])]) {
     if (seen.has(code) || cardRank(code) === 0) continue;
@@ -139,6 +145,11 @@ export function getHeroHandHighlight(holeCards: CardCode[], board: CardCode[]): 
   if (p1 && p2) return result('Two Pair', [...p1, ...p2], `${plural(p1[0]!.rank)} & ${plural(p2[0]!.rank)}`);
   if (p1) return result('Pair', p1, plural(p1[0]!.rank));
 
-  const top = cards[0]!;
-  return result('High Card', [top], high(top.rank));
+  // High Card: the five strongest cards; the featured card is the highest one (hole card first on a rank tie).
+  const five = cards.slice(0, 5);
+  const topRank = five[0]!.rank;
+  const featured = five.find((c) => c.rank === topRank && hole.has(c.code)) ?? five[0]!;
+  const out = result('High Card', five, high(topRank));
+  out.featuredCard = featured.code;
+  return out;
 }

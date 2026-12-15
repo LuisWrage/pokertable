@@ -17,7 +17,7 @@ export interface SlotLayout {
 }
 
 export interface CenterLayout {
-  /** Left edge of the architectural pot plate (stage %). */
+  /** Centre of the architectural pot plate (stage %): always on the 50% axis of the board. */
   potPlaque: Pt;
   /** Centre of the collected-pot chip pile (stage %). */
   potChips: Pt;
@@ -41,9 +41,12 @@ export const OVERLAY_ANCHOR: Pt = { x: file.centerPot.x, y: 54.8 };
 /** Stage height in cqw (16:9). */
 export const STAGE_H_CQW = 56.25;
 
-/** Pot chip pile sits left of the plate, like the blueprint's flex zone (68px chip box + 18px gap). */
-const POT_CHIPS_DX = -3.4;
-const POT_PLATE_DX = 0.2;
+/**
+ * Pot zone on one vertical axis: the collected clay chips stand centred between the board and the plate, the
+ * plate sits centred below them. The chip pile's width never moves the pot number off the 50% axis.
+ */
+const POT_CHIPS_DY = -2.3;
+const POT_PLATE_DY = 1.2;
 
 function seatCount(maxSeats: number): number {
   return Math.min(9, Math.max(2, maxSeats));
@@ -58,8 +61,8 @@ export function layoutFor(maxSeats: number): SlotLayout[] {
 export function centerFor(_maxSeats?: number): CenterLayout {
   const c = file.centerPot;
   return {
-    potChips: { x: c.x + POT_CHIPS_DX, y: c.y },
-    potPlaque: { x: c.x + POT_PLATE_DX, y: c.y },
+    potChips: { x: c.x, y: c.y + POT_CHIPS_DY },
+    potPlaque: { x: c.x, y: c.y + POT_PLATE_DY },
   };
 }
 
@@ -94,3 +97,18 @@ export const HERO_STAGE_PILE: Pt = { x: 57.8, y: 70.2 };
 
 /** Centre plaque while chips hover the drop zone: between the board and the pot plate. */
 export const DROP_PLAQUE: Pt = { x: file.centerPot.x, y: 55.9 };
+
+/**
+ * Hero's own folded cards: small crossed muck pile left of the pot chips, below the board and above the betting
+ * line (clear of community cards, the pot plate and every seat's bet chips in all 2..9 layouts).
+ */
+export const MUCK_PILE: Pt = { x: 41.4, y: 57.4 };
+
+/** Private peek of the hero's muck: enlarged pair above the top edge of the board zone. */
+export const MUCK_PEEK: Pt = { x: 50, y: 30.6 };
+
+/** Big net "+N" when the hero wins a pot: centred on the table axis, where the pot stood. */
+export const WIN_PLUS: Pt = { x: 50, y: 58.2 };
+
+/** "FOLD" hint while the hero drags the hole cards into the centre. */
+export const FOLD_HINT: Pt = { x: file.centerPot.x, y: 55.9 };
