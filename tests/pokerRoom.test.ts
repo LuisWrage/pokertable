@@ -1066,3 +1066,149 @@ describe('Regression — bookkeeping, emoji cooldown, pause & all-in leave', () 
     expect(h.state('spec').seats[0]).toMatchObject({ playerId: ids.a, stack: 4010 });
   });
 });
+
+/* ----------------------------------------------------------------------------------------- */
+/* Tomate werfen (bad beat / painful fold)                                                    */
+/* ----------------------------------------------------------------------------------------- */
+
+describe('PokerTable — tomato throw', () => {
+  const charges = (h: Harness, conn: string) =>
+    h.messages(conn).flatMap((m) => (m.type === 'table:tomatoCharge' ? [m.charge] : []));
+  const throws = (h: Harness, conn: string) =>
+    h.messages(conn).flatMap((m) => (m.type === 'table:tomatoThrown' ? [m] : []));
+
+  it('a painful preflop fold earns exactly one throw that is broadcast to everyone, then consumed', async () => {
+    // Heads-up, deal order seat1 (Ben), seat0 (Anna). Anna folds pocket nines.
+    const deck = riggedDeck([['QC', 'JC'], ['9S', '9D']], ['2C', '7D', '4H', '3S', '5D']);
+    const h = makeHarness({ decks: [deck] });
+    await setupTable(h, 2);
+    await h.send('a', { type: 'admin:startHand' });
+    const handId = h.state('a').handId;
+    await h.act('a', 'fold');
+
+    const earned = charges(h, 'a');
+    expect(earned).toHaveLength(1);
+    expect(earned[0]).toEqual({ handId, expiresAt: Date.now() + 15_000, remainingMs: 15_000 });
+    expect(charges(h, 'b')).toHaveLength(0); // private to the folder
+    expect(charges(h, 'spec')).toHaveLength(0);
+    // Nothing about the folded cards leaks through the charge message.
+    expect(JSON.stringify(h.messages('b'))).not.toContain('9S');
+
+    await h.send('a', { type: 'table:throwTomato', targetSeatIndex: 1 });
+    for (const conn of ['a', 'b', 'spec']) {
+      const t = throws(h, conn);
+      expect(t).toHaveLength(1);
+      expect(t[0]).toMatchObject({ fromSeatIndex: 0, targetSeatIndex: 1, thrownAt: Date.now() });
+      expect(typeof t[0]!.id).toBe('string');
+    }
+    expect(charges(h, 'a').at(-1)).toBeNull(); // consumed
+
+    await h.send('a', { type: 'table:throwTomato', targetSeatIndex: 1 }); // no double throw
+    expect(h.lastError('a')).toBe('NO_TOMATO');
+    expect(throws(h, 'b')).toHaveLength(1);
+  });
+
+  it('rejects a throw without a charge (ordinary fold) and never broadcasts it', async () => {
+    const deck = riggedDeck([['QC', 'JC'], ['7S', '2D']], ['2C', '7D', '4H', '3S', '5D']);
+    const h = makeHarness({ decks: [deck] });
+    await setupTable(h, 2);
+    await h.send('a', { type: 'admin:startHand' });
+    await h.act('a', 'fold'); // 7-2 offsuit: no tomato
+    expect(charges(h, 'a')).toHaveLength(0);
+    await h.send('a', { type: 'table:throwTomato', targetSeatIndex: 1 });
+    expect(h.lastError('a')).toBe('NO_TOMATO');
+    expect(throws(h, 'b')).toHaveLength(0);
+  });
+
+  it('rejects the own seat and empty / invalid seats and keeps the charge for a valid target', async () => {
+    const deck = riggedDeck([['QC', 'JC'], ['AS', 'KD']], ['2C', '7D', '4H', '3S', '5D']);
+    const h = makeHarness({ decks: [deck] });
+    await setupTable(h, 2);
+    await h.send('a', { type: 'admin:startHand' });
+    await h.act('a', 'fold'); // AK
+    expect(charges(h, 'a')).toHaveLength(1);
+
+    await h.send('a', { type: 'table:throwTomato', targetSeatIndex: 0 });
+    expect(h.lastError('a')).toBe('BAD_TOMATO_TARGET');
+    await h.send('a', { type: 'table:throwTomato', targetSeatIndex: 4 });
+    expect(h.lastError('a')).toBe('BAD_TOMATO_TARGET');
+    await h.send('a', { type: 'table:throwTomato', targetSeatIndex: 99 });
+    expect(h.lastError('a')).toBe('BAD_TOMATO_TARGET');
+    expect(throws(h, 'spec')).toHaveLength(0);
+
+    await h.send('a', { type: 'table:throwTomato', targetSeatIndex: 1 });
+    expect(throws(h, 'spec')).toHaveLength(1);
+    // Spectators can never throw.
+    await h.send('spec', { type: 'table:throwTomato', targetSeatIndex: 1 });
+    expect(h.lastError('spec')).toBe('NOT_SEATED');
+  });
+
+  it('a bad beat at showdown (all-in runout) earns the loser a tomato, not the winner', async () => {
+    // Ben KK, Anna AA, board brings Ben a set.
+    const deck = riggedDeck([['KC', 'KD'], ['AS', 'AD']], ['KH', '7D', '4H', '3S', '9C']);
+    const h = makeHarness({ decks: [deck] });
+    await setupTable(h, 2);
+    await h.send('a', { type: 'admin:startHand' });
+    const handId = h.state('a').handId;
+    await h.act('a', 'allin');
+    await h.act('b', 'call');
+    await h.tick(10_000);
+    expect(h.state('a').lastHandLog?.handId).toBe(handId);
+    expect(h.state('a').lastHandLog?.winners[0]?.name).toBe('Ben');
+
+    expect(charges(h, 'a')[0]).toMatchObject({ handId });
+    expect(charges(h, 'b')).toHaveLength(0);
+    await h.send('a', { type: 'table:throwTomato', targetSeatIndex: 1 });
+    expect(throws(h, 'b')).toHaveLength(1);
+  });
+
+  it('a lost showdown with a weak hand earns nothing', async () => {
+    const deck = riggedDeck([['KC', 'KD'], ['7S', '2D']], ['KH', '8D', '4H', '3S', '9C']);
+    const h = makeHarness({ decks: [deck] });
+    await setupTable(h, 2);
+    await h.send('a', { type: 'admin:startHand' });
+    await h.act('a', 'allin');
+    await h.act('b', 'call');
+    await h.tick(10_000);
+    expect(charges(h, 'a')).toHaveLength(0);
+    expect(charges(h, 'b')).toHaveLength(0);
+  });
+
+  it('the charge expires after 15 s', async () => {
+    const deck = riggedDeck([['QC', 'JC'], ['9S', '9D']], ['2C', '7D', '4H', '3S', '5D']);
+    const h = makeHarness({ decks: [deck], timings: { autoStartDelayMs: 60_000 } });
+    await setupTable(h, 2);
+    await h.send('a', { type: 'admin:startHand' });
+    await h.act('a', 'fold');
+    await h.tick(15_000);
+    await h.send('a', { type: 'table:throwTomato', targetSeatIndex: 1 });
+    expect(h.lastError('a')).toBe('NO_TOMATO');
+    expect(throws(h, 'b')).toHaveLength(0);
+  });
+
+  it('the charge ends when the next hand ends, even inside the window', async () => {
+    const d1 = riggedDeck([['QC', 'JC'], ['9S', '9D']], ['2C', '7D', '4H', '3S', '5D']);
+    const d2 = riggedDeck([['QC', 'JC'], ['7S', '2D']], ['2C', '7D', '4H', '3S', '5D']);
+    const h = makeHarness({ decks: [d1, d2], timings: { tomatoWindowMs: 120_000 } });
+    await setupTable(h, 2);
+    await h.send('a', { type: 'admin:startHand' });
+    const first = h.state('a').handId;
+    await h.act('a', 'fold'); // earns the tomato
+    await h.tick(4000); // next hand dealt
+    expect(h.state('a').handId).not.toBe(first);
+    const seated = h.state('a').activeSeatIndex === 0 ? 'a' : 'b';
+    await h.act(seated, 'fold'); // second hand ends
+    expect(charges(h, 'a').at(-1)).toBeNull();
+    await h.send('a', { type: 'table:throwTomato', targetSeatIndex: 1 });
+    expect(h.lastError('a')).toBe('NO_TOMATO');
+  });
+
+  it('parses table:throwTomato strictly', () => {
+    expect(parseClientMessage(JSON.stringify({ type: 'table:throwTomato', targetSeatIndex: 2 }))).toEqual({
+      ok: true,
+      msg: { type: 'table:throwTomato', targetSeatIndex: 2 },
+    });
+    expect(parseClientMessage(JSON.stringify({ type: 'table:throwTomato', targetSeatIndex: '2' })).ok).toBe(false);
+    expect(parseClientMessage(JSON.stringify({ type: 'table:throwTomato' })).ok).toBe(false);
+  });
+});

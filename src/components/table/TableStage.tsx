@@ -3,7 +3,7 @@ import { motion, useReducedMotion } from 'framer-motion';
 import type { CardCode, PublicTableState } from '../../types/protocol';
 import emojis from '../../config/emojis.json';
 import { useRasterAsset } from '../../hooks/useRasterAsset';
-import type { EmojiEvent } from '../../hooks/useRoomConnection';
+import type { EmojiEvent, TomatoEvent } from '../../hooks/useRoomConnection';
 import Sticker from '../common/Sticker';
 import { fmtAmount } from '../common/format';
 import { tabledCardMask, visibleCardMask } from '../common/game';
@@ -23,7 +23,9 @@ import TableShowCards from './TableShowCards';
 import MuckPeek from './MuckPeek';
 import { nextMuckedHand, shouldShowMuck, type MuckedHand } from '../../utils/dragFold';
 import WinPlus from './WinPlus';
-import { COMMUNITY, FOLD_HINT, OVERLAY_ANCHOR, TABLE_FRAME, WIN_PLUS, centerFor, layoutFor, offsetCqw, slotFor } from './layout';
+import TomatoThrowOverlay from './TomatoThrowOverlay';
+import { COMMUNITY, FOLD_HINT, OVERLAY_ANCHOR, TABLE_FRAME, TOMATO_BUTTON, WIN_PLUS, centerFor, layoutFor, offsetCqw, slotFor } from './layout';
+import '../../styles/kyoto-tomato.css';
 import PotCluster from './PotCluster';
 import Seat from './Seat';
 import SeatFloorLight from './SeatFloorLight';
@@ -51,6 +53,15 @@ export interface TableStageProps {
   onInvite?: () => void;
   /** "− Betrag +" staging bar, placed directly above the hero's staged chip pile. */
   heroStagingBar?: ReactNode;
+  /** Tomato throws to play (every client). Hidden while stickers / effects are muted. */
+  tomatoEvents?: TomatoEvent[];
+  /** Sound on for the throw + splat. */
+  tomatoSound?: boolean;
+  /** Hero is choosing a tomato target: every other occupied stool becomes a target. */
+  tomatoTargeting?: boolean;
+  onTomatoTarget?: (seatIndex: number) => void;
+  /** "Tomate werfen" button, left of the hero's stool. */
+  tomatoButton?: ReactNode;
 }
 
 const pct = (n: number) => `${n}%`;
@@ -61,6 +72,7 @@ export default function TableStage({
   state, mySeatIndex, emojiEvents, emojiMuted, showBB, onToggleBB, onEmptySeat, overlay,
   stickerOpen, onStickerOpenChange, onStickerPick, stickerCooling,
   heroCaption, heroOverlay, onInvite, heroStagingBar,
+  tomatoEvents, tomatoSound = true, tomatoTargeting = false, onTomatoTarget, tomatoButton,
 }: TableStageProps) {
   const stageRef = useRef<HTMLDivElement>(null);
   const betDraft = useBetDraft();
@@ -292,11 +304,12 @@ export default function TableStage({
               />
             </div>
 
-            {/* Stool (hero: one anchor for stool + radial sticker orbit, so the discs glide out from behind the rim) */}
+            {/* Stool (data-tomato-seat: tomato impact shake anchor; hero: one anchor for stool + radial sticker orbit, so the discs glide out from behind the rim) */}
             <div
               ref={isMe ? stickerZoneRef : undefined}
               className={`pt-at kyoto-z-stool ${isMe ? 'kyoto-hero-anchor' : ''} ${isMe && stickerOpen ? 'is-orbit-open' : ''}`}
               style={at(slot.stool)}
+              data-tomato-seat={seat.seatIndex}
               onPointerEnter={isMe ? orbitHover.enter : undefined}
               onPointerLeave={isMe ? orbitHover.leave : undefined}
             >
@@ -318,6 +331,24 @@ export default function TableStage({
                 handOver={handOver}
               />
             </div>
+
+            {/* Tomato target ring over every other occupied stool while the hero aims */}
+            {tomatoTargeting && !isMe && (
+              <div className="pt-at kyoto-z-tomato-target" style={at(slot.stool)}>
+                <button
+                  type="button"
+                  className="kyoto-tomato-target"
+                  data-qa="tomato-target"
+                  aria-label={`Tomate auf ${seat.name} werfen`}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    onTomatoTarget?.(seat.seatIndex);
+                  }}
+                >
+                  <span className="kyoto-tomato-target-ring" aria-hidden />
+                </button>
+              </div>
+            )}
 
             {/* Street bet: clay chips + hairline amount (chips arrive via ChipFlightLayer) */}
             {shownBet > 0 && (
@@ -394,7 +425,22 @@ export default function TableStage({
           );
         })}
 
+      {/* Tomato throws: arc flight, impact splat, 1.2s stick (all clients) */}
+      {!emojiMuted && tomatoEvents && tomatoEvents.length > 0 && (
+        <TomatoThrowOverlay
+          events={tomatoEvents}
+          stageRef={stageRef}
+          stoolOf={(i) => slotOf(i)?.stool}
+          sound={tomatoSound}
+        />
+      )}
+
       {/* Slots owned by the HUD shell */}
+      {tomatoButton && heroSeat && (
+        <div className="pt-at kyoto-z-tomato-btn" style={at(TOMATO_BUTTON)}>
+          {tomatoButton}
+        </div>
+      )}
       {heroCaption && heroSeat && heroSlot && (
         <div className="pt-at kyoto-z-hand" style={at(heroSlot.cards)}>
           <div className="kyoto-slot-hand">{heroCaption}</div>

@@ -11,7 +11,9 @@ export type PokerSoundName =
   | 'potWin'
   | 'turnPing'
   | 'emojiPop'
-  | 'foldSlide';
+  | 'foldSlide'
+  | 'tomatoThrow'
+  | 'tomatoSplat';
 
 class PokerSoundEngine {
   private ctx: AudioContext | null = null;
@@ -78,6 +80,8 @@ class PokerSoundEngine {
       case 'turnPing':   return this.playTurnPing(ctx);
       case 'emojiPop':   return this.playEmojiPop(ctx);
       case 'foldSlide':  return this.playFoldSlide(ctx);
+      case 'tomatoThrow': return this.playTomatoThrow(ctx);
+      case 'tomatoSplat': return this.playTomatoSplat(ctx);
     }
   }
 
@@ -254,6 +258,62 @@ class PokerSoundEngine {
     src.connect(filter).connect(g).connect(ctx.destination);
     src.start(now);
     src.stop(now + 0.13);
+  }
+
+  /** Tomato leaving the hand: soft air whoosh, band-passed noise sweeping upward (180ms). */
+  private playTomatoThrow(ctx: AudioContext): void {
+    if (!this.noiseBuffer) return;
+    const now = ctx.currentTime;
+    const src = ctx.createBufferSource();
+    src.buffer = this.noiseBuffer;
+
+    const filter = ctx.createBiquadFilter();
+    filter.type = 'bandpass';
+    filter.frequency.setValueAtTime(520, now);
+    filter.frequency.exponentialRampToValueAtTime(1650, now + 0.11);
+    filter.frequency.exponentialRampToValueAtTime(900, now + 0.18);
+    filter.Q.value = 2.4;
+
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(0.001, now);
+    g.gain.exponentialRampToValueAtTime(0.09 * this.volume, now + 0.06);
+    g.gain.exponentialRampToValueAtTime(0.0008, now + 0.18);
+
+    src.connect(filter).connect(g).connect(ctx.destination);
+    src.start(now);
+    src.stop(now + 0.19);
+  }
+
+  /** Tomato hitting a stool: dry, short splat (sine drop 190 -> 65 Hz + filtered noise burst, 140ms). */
+  private playTomatoSplat(ctx: AudioContext): void {
+    const now = ctx.currentTime;
+    const osc = ctx.createOscillator();
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(190, now);
+    osc.frequency.exponentialRampToValueAtTime(65, now + 0.12);
+    const og = ctx.createGain();
+    og.gain.setValueAtTime(0.001, now);
+    og.gain.exponentialRampToValueAtTime(0.2 * this.volume, now + 0.006);
+    og.gain.exponentialRampToValueAtTime(0.0008, now + 0.14);
+    osc.connect(og).connect(ctx.destination);
+    osc.start(now);
+    osc.stop(now + 0.15);
+
+    if (!this.noiseBuffer) return;
+    const src = ctx.createBufferSource();
+    src.buffer = this.noiseBuffer;
+    const filter = ctx.createBiquadFilter();
+    filter.type = 'lowpass';
+    filter.frequency.setValueAtTime(1800, now);
+    filter.frequency.exponentialRampToValueAtTime(420, now + 0.1);
+    filter.Q.value = 0.8;
+    const ng = ctx.createGain();
+    ng.gain.setValueAtTime(0.001, now);
+    ng.gain.exponentialRampToValueAtTime(0.11 * this.volume, now + 0.004);
+    ng.gain.exponentialRampToValueAtTime(0.0008, now + 0.09);
+    src.connect(filter).connect(ng).connect(ctx.destination);
+    src.start(now);
+    src.stop(now + 0.1);
   }
 }
 

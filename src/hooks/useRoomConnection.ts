@@ -19,6 +19,24 @@ export interface EmojiEvent {
   ts: number;
 }
 
+/** One tomato throw, played by every client at the table. */
+export interface TomatoEvent {
+  id: string;
+  fromSeatIndex: number;
+  targetSeatIndex: number;
+  thrownAt: number;
+}
+
+/** The hero's own earned tomato. `deadline` is in LOCAL epoch ms (server clock drift removed). */
+export interface TomatoCharge {
+  handId: string;
+  deadline: number;
+  windowMs: number;
+}
+
+/** How long a throw event stays mounted: 420ms flight + 140ms burst + 1200ms stick + 360ms fade, with headroom. */
+const TOMATO_EVENT_TTL_MS = 2600;
+
 export interface ServerError {
   key: string;
   code: string;
@@ -83,6 +101,8 @@ export interface RoomConnection {
   playerId: string | null;
   mySeatIndex: number | null;
   emojiEvents: EmojiEvent[];
+  tomatoEvents: TomatoEvent[];
+  tomatoCharge: TomatoCharge | null;
   errors: ServerError[];
   dismissError: (key: string) => void;
   send: (msg: ClientMessage) => void;
@@ -100,7 +120,7 @@ export interface RoomConnection {
 export const PW_KEY = (room: string) => `pokerclub:pw:${room}`;
 
 /** Server error codes that are handled silently instead of being shown as a toast. */
-const SILENT_ERRORS = new Set(['STALE_ACTION', 'SERVER_BUSY']);
+const SILENT_ERRORS = new Set(['STALE_ACTION', 'SERVER_BUSY', 'NO_TOMATO']);
 /** Server error codes meaning the stored identity is no longer valid for this room. */
 const SESSION_INVALID_ERRORS = new Set(['SESSION_EXPIRED', 'INVALID_SEAT_TOKEN', 'KICKED']);
 
@@ -117,6 +137,8 @@ export function useRoomConnection(roomCode: string): RoomConnection {
   const [state, setState] = useState<PublicTableState | null>(null);
   const [playerId, setPlayerId] = useState<string | null>(() => loadSession(roomCode)?.playerId ?? null);
   const [emojiEvents, setEmojiEvents] = useState<EmojiEvent[]>([]);
+  const [tomatoEvents, setTomatoEvents] = useState<TomatoEvent[]>([]);
+  const [tomatoCharge, setTomatoCharge] = useState<TomatoCharge | null>(null);
   const [errors, setErrors] = useState<ServerError[]>([]);
   const [passwordPrompt, setPasswordPrompt] = useState<'required' | 'wrong' | null>(null);
   const [fatal, setFatal] = useState<string | null>(null);
@@ -139,6 +161,8 @@ export function useRoomConnection(roomCode: string): RoomConnection {
     setPasswordPrompt(null);
     setFatal(null);
     setState(null);
+    setTomatoCharge(null);
+    setTomatoEvents([]);
     setPlayerId(loadSession(roomCode)?.playerId ?? null);
 
     const socket = new PartySocket({
@@ -225,6 +249,24 @@ export function useRoomConnection(roomCode: string): RoomConnection {
           const evt: EmojiEvent = { key, seatIndex: msg.seatIndex, playerId: msg.playerId, emojiId: msg.emojiId, ts: msg.ts };
           setEmojiEvents((prev) => [...prev.slice(-12), evt]);
           window.setTimeout(() => setEmojiEvents((prev) => prev.filter((e) => e.key !== key)), 2800);
+          break;
+        }
+        case 'table:tomatoCharge': {
+          const c = msg.charge;
+          setTomatoCharge(
+            c && c.remainingMs > 0 ? { handId: c.handId, deadline: Date.now() + c.remainingMs, windowMs: Math.max(c.remainingMs, 15_000) } : null,
+          );
+          break;
+        }
+        case 'table:tomatoThrown': {
+          const evt: TomatoEvent = {
+            id: msg.id,
+            fromSeatIndex: msg.fromSeatIndex,
+            targetSeatIndex: msg.targetSeatIndex,
+            thrownAt: msg.thrownAt,
+          };
+          setTomatoEvents((prev) => (prev.some((e) => e.id === evt.id) ? prev : [...prev.slice(-6), evt]));
+          window.setTimeout(() => setTomatoEvents((prev) => prev.filter((e) => e.id !== evt.id)), TOMATO_EVENT_TTL_MS);
           break;
         }
         case 'error': {
@@ -336,5 +378,5 @@ export function useRoomConnection(roomCode: string): RoomConnection {
     return seat ? seat.seatIndex : null;
   }, [state, playerId]);
 
-  return { status, state, playerId, mySeatIndex, emojiEvents, errors, dismissError, send, joinSeat, leaveSeat, disconnect, passwordPrompt, submitPassword, fatal };
+  return { status, state, playerId, mySeatIndex, emojiEvents, tomatoEvents, tomatoCharge, errors, dismissError, send, joinSeat, leaveSeat, disconnect, passwordPrompt, submitPassword, fatal };
 }

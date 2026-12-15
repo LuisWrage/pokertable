@@ -83,6 +83,9 @@ export function parseClientMessage(raw: unknown): ParseResult {
     case 'emoji:send':
       if (!isStr(m.emojiId, 32)) return bad('emoji:send braucht emojiId.');
       return { ok: true, msg: { type: 'emoji:send', emojiId: m.emojiId } };
+    case 'table:throwTomato':
+      if (!isInt(m.targetSeatIndex)) return bad('table:throwTomato braucht targetSeatIndex.');
+      return { ok: true, msg: { type: 'table:throwTomato', targetSeatIndex: m.targetSeatIndex } };
     case 'admin:pause':
       if (!isBool(m.paused)) return bad('admin:pause braucht paused.');
       return { ok: true, msg: { type: 'admin:pause', paused: m.paused } };
