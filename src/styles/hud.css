@@ -46,7 +46,7 @@
 .hud-btn:active:not(:disabled) { transform: translateY(1px); }
 .hud-btn:disabled { opacity: 0.4; cursor: not-allowed; }
 .hud-btn:focus-visible, .hud-key:focus-visible, .kyoto-btn:focus-visible, .kyoto-preset-btn:focus-visible,
-.kyoto-icon-btn:focus-visible, .kyoto-pre-toggle:focus-visible, .kyoto-emoji-btn:focus-visible, .hud-field:focus-visible {
+.kyoto-icon-btn:focus-visible, .kyoto-pre-toggle:focus-visible, .kyoto-sticker-pick:focus-visible, .kyoto-sticker-trigger:focus-visible, .hud-field:focus-visible {
   outline: 1px solid var(--wood-hinoki);
   outline-offset: 2px;
 }
@@ -224,91 +224,7 @@
 .kyoto-preset-btn:hover, .kyoto-preset-btn.is-active { border-color: var(--hairline-strong); color: var(--washi-ivory); }
 .kyoto-preset-btn.is-active { background: var(--felt-indigo); }
 
-/* ---------- Bottom-left: sticker trigger + tray ---------- */
-.kyoto-hud-bl { position: fixed; left: var(--hud-edge-x); bottom: var(--hud-edge-bottom); z-index: 40; display: flex; align-items: center; gap: 8px; }
-.kyoto-hud-bl .kyoto-icon-btn { width: 36px; height: 36px; }
-.kyoto-hud-bl .kyoto-icon-btn img { width: 24px; height: 24px; object-fit: contain; display: block; }
-.kyoto-hud-bl .kyoto-icon-btn.is-open { border-color: var(--hairline-strong); }
-.kyoto-hud-bl .kyoto-icon-btn.is-cooling img { opacity: 0.5; }
-
-.kyoto-emoji-scrim { position: fixed; inset: 0; z-index: 49; background: transparent; }
-.kyoto-emoji-tray {
-  position: fixed;
-  left: var(--hud-edge-x);
-  bottom: 64px;
-  z-index: 50;
-  display: grid;
-  grid-template-columns: repeat(4, 48px);
-  gap: 6px;
-  padding: 8px;
-  background: rgba(18, 20, 25, 0.96);
-  border: 1px solid var(--hairline-strong);
-  border-radius: var(--radius-xs);
-  box-shadow: 0 18px 34px rgba(0, 0, 0, 0.72);
-}
-.kyoto-emoji-btn {
-  position: relative;
-  width: 48px;
-  height: 48px;
-  padding: 4px;
-  background: transparent;
-  border: 1px solid transparent;
-  border-radius: var(--radius-xs);
-  cursor: pointer;
-  transition: border-color 120ms ease, transform 120ms ease;
-}
-.kyoto-emoji-btn:hover:not(:disabled) { border-color: var(--hairline-strong); transform: translateY(-2px); }
-.kyoto-emoji-btn:disabled { opacity: 0.4; cursor: not-allowed; }
-.kyoto-emoji-btn img { width: 100%; height: 100%; object-fit: contain; display: block; }
-.kyoto-emoji-key {
-  position: absolute;
-  right: 2px;
-  bottom: 1px;
-  font-family: var(--font-mono);
-  font-size: 9px;
-  line-height: 1;
-  color: var(--ink-muted);
-  pointer-events: none;
-}
-
 /* ---------- Hero hand readout (on the table, below the hero cards; HandReadout.tsx) ---------- */
-.kyoto-hand-plate {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: clamp(1px, calc(2 * var(--s)), 3px);
-  min-height: 24px;
-  margin: 0;
-  padding: clamp(3px, calc(5 * var(--s)), 6px) clamp(6px, calc(10 * var(--s)), 12px);
-  background: rgba(23, 25, 30, 0.9);
-  border: 1px solid var(--hairline);
-  border-radius: var(--radius-xs);
-  color: var(--washi-ivory);
-  font-family: var(--font-ui);
-  text-align: left;
-  white-space: nowrap;
-  cursor: pointer;
-  -webkit-tap-highlight-color: transparent;
-}
-.kyoto-hand-plate:hover, .kyoto-hand-plate.is-active { border-color: var(--hairline-strong); }
-.kyoto-hand-plate[aria-pressed='true'] { border-color: var(--wood-hinoki-soft); }
-.kyoto-hand-plate:focus-visible { outline: 1px solid var(--wood-hinoki); outline-offset: 2px; }
-.kyoto-hand-label {
-  font-size: clamp(8px, calc(9.5 * var(--s)), 11px);
-  font-weight: 600;
-  letter-spacing: 0.16em;
-  text-transform: uppercase;
-  line-height: 1.15;
-  color: var(--wood-hinoki);
-}
-.kyoto-hand-detail {
-  font-size: clamp(9.5px, calc(12.5 * var(--s)), 14px);
-  font-weight: 600;
-  letter-spacing: 0.01em;
-  line-height: 1.2;
-  color: var(--washi-ivory);
-}
-.kyoto-hand-plate.is-single .kyoto-hand-label { font-size: clamp(9px, calc(11 * var(--s)), 13px); color: var(--washi-ivory); }
 .kyoto-sr-only {
   position: absolute;
   width: 1px;
@@ -576,7 +492,6 @@
   .kyoto-hud-blinds { padding-left: 8px; }
   .kyoto-hud-tr .kyoto-icon-btn { width: 32px; height: 32px; }
   .kyoto-tip { display: none; }
-  .kyoto-emoji-tray { bottom: 58px; }
   .kyoto-action-dock { width: min(330px, calc(100vw - 2 * var(--hud-edge-x))); gap: 7px; padding: 8px; }
   .kyoto-action-dock .kyoto-preset-btn { height: 24px; font-size: 10px; }
   .kyoto-slider-bb { display: none; }
@@ -588,7 +503,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .hud-btn, .hud-key, .kyoto-btn, .kyoto-icon-btn, .kyoto-pre-toggle, .kyoto-emoji-btn, .hud-show-card { transition: none; }
+  .hud-btn, .hud-key, .kyoto-btn, .kyoto-icon-btn, .kyoto-pre-toggle, .kyoto-sticker-pick, .kyoto-sticker-trigger, .hud-show-card { transition: none; }
 }
 
 /* Sticker fallback token (common/Sticker.tsx) when a webp is missing */

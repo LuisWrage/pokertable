@@ -37,7 +37,7 @@ export interface TableStageProps {
   onEmptySeat: (seatIndex: number) => void;
   onOwnSeat: () => void;
   overlay?: ReactNode;
-  /** Hero hand readout, directly below the hero's hole cards (only while the hero holds cards and has not folded). */
+  /** Hero micro bar (hand readout + sticker trigger), directly below the hero's hole cards while the hero is seated. */
   heroCaption?: ReactNode;
   /** Show/Muck bar, centred at slot 0 `betChips`. */
   heroOverlay?: ReactNode;
@@ -91,7 +91,6 @@ export default function TableStage({
   const dealerSlot = state.dealerSeatIndex >= 0 ? slotOf(state.dealerSeatIndex) : undefined;
   const heroSeat = mySeatIndex !== null ? state.seats[mySeatIndex] ?? null : null;
   const heroSlot = slots[0];
-  const heroHasCards = !!heroSeat && heroSeat.status !== 'folded' && (heroSeat.hasCards || (heroSeat.holeCards?.length ?? 0) > 0);
 
   // ---- hero's own folded hand: client-only muck pile (never sent to anyone), cleared with the next hand ----
   const [muckedHeroHand, setMuckedHeroHand] = useState<{ handId: string; cards: CardCode[] } | null>(null);
@@ -353,8 +352,8 @@ export default function TableStage({
         })}
 
       {/* Slots owned by the HUD shell */}
-      {heroCaption && heroHasCards && heroSlot && (
-        <div className="pt-at kyoto-z-hand" key={`hand-${state.handId}`} style={at(heroSlot.cards)}>
+      {heroCaption && heroSeat && heroSlot && (
+        <div className="pt-at kyoto-z-hand" style={at(heroSlot.cards)}>
           <div className="kyoto-slot-hand">{heroCaption}</div>
         </div>
       )}

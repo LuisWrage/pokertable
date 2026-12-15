@@ -4,13 +4,16 @@ import { getHeroHandHighlight } from '../../utils/handHighlight';
 import { useSetHandHighlight } from '../table/handHighlightContext';
 import { germanHandText } from './handReadoutText';
 
+/** Read as one phrase ("Paar Könige", "Drilling Achten"); every other hand gets a quiet "·" ("Flush · Ass hoch"). */
+const JOINED = new Set(['Paar', 'Drilling', 'Vierling']);
+
 interface Props {
   hole: CardCode[];
   board: CardCode[];
 }
 
 /**
- * Hero hand readout plate below the hole cards (`ZWEI PAARE / Asse & Zehnen`). Hover (mouse), keyboard focus or a
+ * Hero hand readout plate below the hole cards (`Zwei Paare · Asse & Zehnen`). Hover (mouse), keyboard focus or a
  * tap (toggle) lights exactly the cards forming the hand on the table and dims the other hero and board cards.
  */
 export default function HandReadout({ hole, board }: Props) {
@@ -67,7 +70,12 @@ export default function HandReadout({ hole, board }: Props) {
         onClick={() => setPinned((p) => !p)}
       >
         <span className="kyoto-hand-label">{text.label}</span>
-        {text.detail && <span className="kyoto-hand-detail">{text.detail}</span>}
+        {text.detail && (
+          <>
+            {!JOINED.has(text.label) && <span className="kyoto-hand-sep" aria-hidden>·</span>}
+            <span className="kyoto-hand-detail">{text.detail}</span>
+          </>
+        )}
       </button>
       <span id={hintId} className="kyoto-sr-only">
         Hebt die Karten dieser Hand auf dem Tisch hervor
