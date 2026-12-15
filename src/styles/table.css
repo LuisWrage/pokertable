@@ -764,7 +764,7 @@ body.is-card-dragging * { cursor: grabbing !important; }
   font-size: clamp(6px, 0.6cqw, 9px);
   font-weight: 500;
   letter-spacing: 0;
-  color: var(--ink-muted);
+  color: rgba(210, 194, 172, 0.72);
   line-height: 1;
 }
 .kyoto-stage .kyoto-player-name {

@@ -16,7 +16,7 @@ import ChipFlightLayer, { EASE_GLIDE, WIN_LABEL_MS, useChipFlights } from './Chi
 import ChipStack from './ChipStack';
 import { HandHighlightProvider } from './handHighlightContext';
 import HeroChipBetting from './HeroChipBetting';
-import HeroStickerCircles, { useStickerHover } from './HeroStickerCircles';
+import HeroStickerCircles, { useOrbitHover } from './HeroStickerCircles';
 import { useBetDraft } from '../../hooks/useBetDraft';
 import HoleCards, { HOLE_GEOMETRY, type FoldDrag } from './HoleCards';
 import TableShowCards from './TableShowCards';
@@ -129,17 +129,16 @@ export default function TableStage({
     if (!foldDrag.enabled) setFoldHover(false);
   }, [foldDrag.enabled]);
 
-  // ---- hero sticker circles: hover intent over name circle + bridge, tap toggle, outside press / Esc closes ----
+  // ---- hero sticker orbit: click on the own name circle toggles, mouse leaving the outer hit circle closes ----
   const stickerZoneRef = useRef<HTMLDivElement>(null);
-  const stickerHover = useStickerHover(stickerOpen, onStickerOpenChange);
+  const orbitHover = useOrbitHover(stickerOpen, onStickerOpenChange);
   const onOwnSeat = useCallback(
-    (pointerType: string) => {
-      stickerHover.cancel();
-      // Mouse users open by hovering; a click keeps it open. Touch / pen / keyboard toggle.
-      if (pointerType === 'mouse') onStickerOpenChange(true);
-      else onStickerOpenChange(!stickerOpen);
+    (_pointerType: string) => {
+      orbitHover.cancel();
+      // Hover never opens: one click / tap / Enter toggles for every pointer type.
+      onStickerOpenChange(!stickerOpen);
     },
-    [stickerOpen, onStickerOpenChange, stickerHover],
+    [stickerOpen, onStickerOpenChange, orbitHover],
   );
   useEffect(() => {
     if (!stickerOpen) return;
@@ -293,8 +292,15 @@ export default function TableStage({
               />
             </div>
 
-            {/* Stool */}
-            <div className="pt-at kyoto-z-stool" style={at(slot.stool)}>
+            {/* Stool (hero: one anchor for stool + radial sticker orbit, so the discs glide out from behind the rim) */}
+            <div
+              ref={isMe ? stickerZoneRef : undefined}
+              className={`pt-at kyoto-z-stool ${isMe ? 'kyoto-hero-anchor' : ''} ${isMe && stickerOpen ? 'is-orbit-open' : ''}`}
+              style={at(slot.stool)}
+              onPointerEnter={isMe ? orbitHover.enter : undefined}
+              onPointerLeave={isMe ? orbitHover.leave : undefined}
+            >
+              {isMe && <HeroStickerCircles open={stickerOpen} cooling={stickerCooling} onPick={onStickerPick} />}
               <Seat
                 seat={seat}
                 isMe={isMe}
@@ -307,27 +313,11 @@ export default function TableStage({
                 onToggleBB={onToggleBB}
                 onOwnClick={onOwnSeat}
                 stickerOpen={isMe && stickerOpen}
-                onHeroPointerEnter={isMe ? stickerHover.enter : undefined}
-                onHeroPointerLeave={isMe ? stickerHover.leave : undefined}
                 fx={fx}
                 stampId={lastStamp[seat.playerId]}
                 handOver={handOver}
               />
             </div>
-
-            {/* Hero-only sticker circles, sliding out of the right rim of the own name circle */}
-            {isMe && (
-              <div className="pt-at kyoto-z-sticker" style={at(slot.stool)}>
-                <HeroStickerCircles
-                  ref={stickerZoneRef}
-                  open={stickerOpen}
-                  cooling={stickerCooling}
-                  onPick={onStickerPick}
-                  onZoneEnter={stickerHover.enter}
-                  onZoneLeave={stickerHover.leave}
-                />
-              </div>
-            )}
 
             {/* Street bet: clay chips + hairline amount (chips arrive via ChipFlightLayer) */}
             {shownBet > 0 && (
