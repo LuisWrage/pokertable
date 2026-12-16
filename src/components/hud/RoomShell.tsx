@@ -290,10 +290,26 @@ export default function RoomShell({ roomCode, navigate }: Props) {
       </div>
     ) : null;
 
+  // The reveal menu stays for the post-hand window (until the next deal), at least 4s.
+  const nextHandAt = state?.nextHandAt ?? null;
+  const revealWindowMs = useMemo(
+    () => (nextHandAt ? Math.max(4000, nextHandAt - Date.now() - 250) : 4000),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [showPanelHand, nextHandAt],
+  );
+
   const heroOverlay = (
     <AnimatePresence>
       {showPanelHand && me?.holeCards && me.holeCards.length >= 2 && (
-        <ShowCardsBar key={showPanelHand} handId={showPanelHand} cards={me.holeCards} send={send} onDone={closeShowPanel} />
+        <ShowCardsBar
+          key={showPanelHand}
+          handId={showPanelHand}
+          cards={me.holeCards}
+          shown={me.shownCardIndices ?? []}
+          send={send}
+          onDone={closeShowPanel}
+          windowMs={revealWindowMs}
+        />
       )}
     </AnimatePresence>
   );

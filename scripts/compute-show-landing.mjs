@@ -53,7 +53,7 @@ function nearLine(p) {
 
 for (const [n, slots] of Object.entries(f.layouts)) {
   // Hero's betting columns + staged chip pile (layout.ts HERO_STAGE_PILE) stay clear as well.
-  const obstacles = [BOARD, POT, rect(slots[0].stackChips, 9, 7 * H), rect({ x: 57.8, y: 70.2 }, 6, 6 * H)];
+  const obstacles = [BOARD, POT, rect(slots[0].stackChips, 9, 7 * H), rect({ x: 62.6, y: 67.8 }, 6, 6 * H)];
   slots.forEach((s, i) => {
     obstacles.push(rect(s.stool, 7.6, 7.6 * H));
     const hero = i === 0;

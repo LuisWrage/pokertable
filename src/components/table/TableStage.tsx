@@ -27,8 +27,10 @@ import TomatoThrowOverlay from './TomatoThrowOverlay';
 import { COMMUNITY, FOLD_HINT, OVERLAY_ANCHOR, TABLE_FRAME, TOMATO_BUTTON, WIN_PLUS, centerFor, layoutFor, offsetCqw, slotFor } from './layout';
 import '../../styles/kyoto-tomato.css';
 import '../../styles/kyoto-rabbit.css';
+import '../../styles/kyoto-callouts.css';
 import PotCluster from './PotCluster';
 import Seat from './Seat';
+import SeatActionCallout from './SeatActionCallout';
 import SeatFloorLight from './SeatFloorLight';
 import { computeShowdown, lookFor } from './showdown';
 
@@ -48,7 +50,7 @@ export interface TableStageProps {
   overlay?: ReactNode;
   /** Hero micro bar (hand readout), directly below the hero's hole cards while the hero is seated. */
   heroCaption?: ReactNode;
-  /** Show/Muck bar, centred at slot 0 `betChips`. */
+  /** Post-hand "Zeigen" menu: right of the hero's stool (mirrors the post-hand row on the left), outside the sticker orbit. */
   heroOverlay?: ReactNode;
   /** Click on an empty-seat medallion while the hero is already seated. */
   onInvite?: () => void;
@@ -338,6 +340,16 @@ export default function TableStage({
               />
             </div>
 
+            {/* Frameless WIN / action callout right above the stool (one per seat, above every table layer) */}
+            <div className="pt-at kyoto-z-callout" style={at(slot.stool)}>
+              <SeatActionCallout
+                seatIndex={seat.seatIndex}
+                handId={state.handId}
+                events={fx}
+                top={slot.stool.y < 16 && Math.abs(slot.stool.x - 50) < 6}
+              />
+            </div>
+
             {/* Tomato target ring over every other occupied stool while the hero aims */}
             {tomatoTargeting && !isMe && (
               <div className="pt-at kyoto-z-tomato-target" style={at(slot.stool)}>
@@ -359,8 +371,8 @@ export default function TableStage({
             {/* Street bet: clay chips + hairline amount (chips arrive via ChipFlightLayer) */}
             {shownBet > 0 && (
               <div key={`bet-${state.handId}-${state.street}-${seat.playerId}`} className="pt-at kyoto-z-bet" style={at(slot.betChips)}>
-                <ChipStack amount={shownBet} variant="streetBet" seatIndex={seat.seatIndex} />
-                <BetTag text={fmt(shownBet)} />
+                <ChipStack amount={shownBet} variant="streetBet" seatIndex={seat.seatIndex} compact={!!slot.betCompact} />
+                <BetTag text={fmt(shownBet)} side={!!slot.betCompact} />
               </div>
             )}
 
@@ -455,9 +467,9 @@ export default function TableStage({
           <div className="kyoto-slot-hand">{heroCaption}</div>
         </div>
       )}
-      {heroOverlay && heroSlot && (
-        <div className="kyoto-slot-hero-overlay" style={at(heroSlot.betChips)}>
-          {heroOverlay}
+      {heroOverlay && heroSeat && (
+        <div className="pt-at kyoto-z-reveal" style={at(TOMATO_BUTTON)}>
+          <div className="kyoto-reveal-slot">{heroOverlay}</div>
         </div>
       )}
       {overlay && (

@@ -137,8 +137,9 @@ export function buildPlayerStackChips(stack: number, seatIndex = 0): ChipColumn[
   return breakdown(stack, 3, 7, seatIndex * 19 + 3);
 }
 
-export function buildStreetBetChips(bet: number, seatIndex = 0): ChipColumn[] {
-  return breakdown(bet, 2, 6, seatIndex * 31 + 7);
+/** `maxPerColumn` 2 = compact pile for the thin band between betting line and board (`betCompact` slots). */
+export function buildStreetBetChips(bet: number, seatIndex = 0, maxPerColumn = 6): ChipColumn[] {
+  return breakdown(bet, 2, maxPerColumn, seatIndex * 31 + 7);
 }
 
 export function buildCenterPotChips(pot: number): ChipColumn[] {

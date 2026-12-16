@@ -1,18 +1,19 @@
+import { useEffect, useRef } from 'react';
+import { TURN_TIMER_FAST_PULSE, getTurnTimerColor } from '../../utils/turnTimerColor';
+
 interface Props {
-  /** Fraction of the turn time left, 0..1. */
-  frac: number;
-  /** Whole seconds left (ceil). */
-  secs: number;
+  /** Server epoch ms when the turn times out (null = no clock: calm full white ring). */
+  deadlineTs: number | null;
+  /** Full turn time in seconds. */
+  timerSec: number;
   hero: boolean;
 }
 
-/** Stroke centre sits just outside the stool's hinoki rim (rim edge = 49.5% of the box). */
-const R = 50.65;
+/** Stroke centre on the outer edge of the stool's hinoki rim (rim edge = 49.5% of the box, stroke 3.8 units). */
+const R = 51.4;
 const C = 2 * Math.PI * R;
-/** Light head: a 3.5px washi dot at a 1440px stage (svg box = 106px, so 1 unit ~ 1.07px). */
-const HEAD_R = 1.65;
 
-/** Last 6 seconds: hinoki -> kyoto vermilion. */
+/** Last 6 seconds: the seat's seconds tag turns urgent. */
 export const URGENT_SECS = 6;
 
 /**
@@ -26,38 +27,83 @@ export function turnPhase(remainingRatio: number): TurnPhase {
   return 'urgent';
 }
 
-export function ringColor(secs: number): string {
-  return secs <= URGENT_SECS ? 'var(--accent-vermilion)' : 'var(--wood-hinoki)';
+function progressOf(deadlineTs: number | null, timerSec: number): number {
+  if (deadlineTs === null || timerSec <= 0) return 1;
+  return Math.min(1, Math.max(0, (deadlineTs - Date.now()) / (timerSec * 1000)));
 }
 
 /**
- * Flush 2.2px SVG progress arc hugging the stool rim (blueprint .kyoto-turn-svg), with a crisp
- * washi light head riding on the running end of the arc. In the last 6 seconds the arc shifts
- * smoothly to vermilion and breathes slowly (see .kyoto-turn-svg.is-urgent in table.css).
+ * Turn timer contour around the stool of the player on the clock (hero, opponents and bots): a soft white track and a
+ * slightly thicker arc that runs down smoothly from 12 o'clock at 60 fps (requestAnimationFrame, no React render per
+ * frame) and shifts white -> yellow -> orange -> red with a soft glow in the same colour (getTurnTimerColor).
+ *
+ * Two identical arc layers carry the breathing pulse (calm 1.8s, fast 0.95s in the last 20 %); the tempo change is a
+ * 450ms cross-fade between them, so no animation ever restarts. Lives inside the stool body, so it scales with the
+ * active / sticker lift of the stool. Unmounts the moment the turn moves on.
  */
-export default function TurnTimerRing({ frac, secs, hero }: Props) {
-  const clamped = Math.min(1, Math.max(0, frac));
-  const urgent = secs <= URGENT_SECS;
+export default function TurnTimerRing({ deadlineTs, timerSec, hero }: Props) {
+  const svgRef = useRef<SVGSVGElement>(null);
+  const arcs = useRef<Array<SVGCircleElement | null>>([]);
+
+  useEffect(() => {
+    const svg = svgRef.current;
+    if (!svg) return;
+    let raf = 0;
+    let lastFast: boolean | null = null;
+    const paint = () => {
+      const p = progressOf(deadlineTs, timerSec);
+      const color = getTurnTimerColor(p);
+      const offset = String(C * (1 - p));
+      for (const arc of arcs.current) {
+        if (!arc) continue;
+        arc.setAttribute('stroke-dashoffset', offset);
+        arc.style.stroke = color.css;
+      }
+      svg.style.filter = color.glow;
+      const fast = deadlineTs !== null && p <= TURN_TIMER_FAST_PULSE;
+      if (fast !== lastFast) {
+        svg.classList.toggle('is-fast', fast);
+        lastFast = fast;
+      }
+      if (deadlineTs !== null && p > 0) raf = window.requestAnimationFrame(paint);
+    };
+    paint();
+    return () => window.cancelAnimationFrame(raf);
+  }, [deadlineTs, timerSec]);
+
+  const arc = (i: number) => (
+    <circle
+      ref={(el) => {
+        arcs.current[i] = el;
+      }}
+      className="kyoto-timer-arc"
+      cx="50"
+      cy="50"
+      r={R}
+      fill="none"
+      strokeWidth="3.8"
+      strokeLinecap="round"
+      strokeDasharray={C}
+      strokeDashoffset={0}
+      transform="rotate(-90 50 50)"
+    />
+  );
+
   return (
-    <svg className={`kyoto-turn-svg ${hero ? 'is-hero' : ''} ${urgent ? 'is-urgent' : ''}`} viewBox="0 0 100 100" aria-hidden>
-      <circle cx="50" cy="50" r={R} fill="none" stroke="rgba(210,194,172,0.16)" strokeWidth="2.2" />
-      <circle
-        className="kyoto-turn-arc"
-        cx="50"
-        cy="50"
-        r={R}
-        fill="none"
-        style={{ stroke: ringColor(secs) }}
-        strokeWidth="2.2"
-        strokeDasharray={C}
-        strokeDashoffset={C * (1 - clamped)}
-        strokeLinecap="butt"
-      />
-      {clamped > 0 && (
-        <g className="kyoto-turn-head" style={{ transform: `rotate(${clamped * 360}deg)` }}>
-          <circle cx={50 + R} cy="50" r={HEAD_R} fill="#EDE6D8" />
-        </g>
-      )}
+    <svg
+      ref={svgRef}
+      className={`kyoto-timer-ring ${hero ? 'is-hero' : ''} ${deadlineTs === null ? 'is-idle' : ''}`}
+      data-qa="turn-timer-ring"
+      viewBox="0 0 100 100"
+      aria-hidden
+    >
+      <circle className="kyoto-timer-track" cx="50" cy="50" r={R} fill="none" strokeWidth="3.4" />
+      <g className="kyoto-timer-layer is-calm">
+        <g className="kyoto-timer-breath">{arc(0)}</g>
+      </g>
+      <g className="kyoto-timer-layer is-fast">
+        <g className="kyoto-timer-breath">{arc(1)}</g>
+      </g>
     </svg>
   );
 }

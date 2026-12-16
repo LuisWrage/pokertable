@@ -15,12 +15,14 @@ export function AmountText({ text }: { text: string }): ReactNode {
 
 interface Props {
   text: string;
+  /** Label beside the pile instead of under it (`betCompact` slots). */
+  side?: boolean;
 }
 
 /** Compact hairline amount readout hanging under a street-bet pile (rendered inside the bet anchor). */
-export default function BetTag({ text }: Props) {
+export default function BetTag({ text, side = false }: Props) {
   return (
-    <span className="kyoto-bet-amount tabular-nums">
+    <span className={`kyoto-bet-amount tabular-nums${side ? ' is-side' : ''}`}>
       <AmountText text={text} />
     </span>
   );
