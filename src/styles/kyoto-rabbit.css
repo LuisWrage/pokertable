@@ -1,50 +1,89 @@
 /* ==========================================================================================
-   Letzte Karten aufdecken (rabbit hunt) — dealer button, late board cards, calm label.
+   Letzte Karten aufdecken (rabbit hunt) — face-down cards on the empty board slots, late cards, calm labels.
    Matte aizome, DM Sans sentence case, no blur, no pill.
    ========================================================================================== */
 
-/* ---------- Dealer button (sits in .kyoto-posthand-row, left of "Tomate werfen") ---------- */
-.kyoto-stage .kyoto-rabbit-btn {
+/* ---------- Dealer: face-down kumiko cards in the missing board slots (diegetic reveal) ---------- */
+/* The slot frame stays under the card; the card itself carries a hairline hinoki rim that breathes. */
+.kyoto-stage .kyoto-card-slot.has-hunt { border-color: transparent; background: transparent; }
+.kyoto-stage .kyoto-hunt-card { pointer-events: none; }
+.kyoto-stage .kyoto-hunt-lift {
   position: relative;
-  flex: none;
+  width: 100%;
+  height: 100%;
+  border-radius: var(--radius-card);
+  box-shadow: 0 6px 14px rgba(0, 0, 0, 0.48);
+  transition: transform 170ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+.kyoto-stage .kyoto-hunt-lift::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  box-shadow: 0 0 0 1px rgba(210, 194, 172, 0.42);
+  pointer-events: none;
+  animation: kyotoHuntBreath 2.2s ease-in-out infinite;
+  transition: box-shadow 170ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+@keyframes kyotoHuntBreath {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.55; }
+}
+/* One shared hover/focus group: every face-down card lifts together, the rim clears, the label turns white. */
+.kyoto-stage .kyoto-board:has(.kyoto-hunt-hit:hover:not(:disabled), .kyoto-hunt-hit:focus-visible) .kyoto-hunt-lift {
+  transform: translateY(-5px) scale(1.035);
+}
+.kyoto-stage .kyoto-board:has(.kyoto-hunt-hit:hover:not(:disabled), .kyoto-hunt-hit:focus-visible) .kyoto-hunt-lift::after {
+  box-shadow: 0 0 0 1px rgba(228, 213, 188, 0.78);
+  animation: none;
+  opacity: 1;
+}
+.kyoto-stage .kyoto-board:has(.kyoto-hunt-hit:hover:not(:disabled), .kyoto-hunt-hit:focus-visible) .kyoto-hunt-label {
+  color: #FFFFFF;
+}
+.kyoto-stage .kyoto-hunt-card.is-sent .kyoto-hunt-lift::after { animation: none; }
+
+/* Invisible hit area over the face-down slots and the label under them (no box, no frame, no fill). */
+.kyoto-stage .kyoto-hunt-hit {
+  position: absolute;
+  top: -6px;
+  height: calc(100% + 6px + 0.55cqw + 22px);
+  translate: -50% 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  appearance: none;
+  cursor: pointer;
   pointer-events: auto;
-  display: inline-flex;
-  align-items: center;
-  gap: clamp(5px, 0.5cqw, 7px);
-  height: clamp(28px, 2.64cqw, 38px);
-  padding: 0 clamp(9px, 0.9cqw, 13px) 2px clamp(8px, 0.8cqw, 11px);
-  border: 1px solid rgba(210, 194, 172, 0.28);
-  border-radius: 7px;
+  z-index: 3;
+}
+.kyoto-stage .kyoto-hunt-hit:disabled { cursor: default; pointer-events: none; }
+.kyoto-stage .kyoto-hunt-hit:focus-visible { outline: none; }
+
+/* Frameless mini label on the felt, centred under the face-down slots, above the pot. */
+.kyoto-stage .kyoto-hunt-label {
+  position: absolute;
+  top: calc(100% + 0.55cqw);
+  translate: -50% 0;
   white-space: nowrap;
   font-family: var(--font-ui);
-  font-size: clamp(11px, 0.9cqw, 13px);
+  font-size: 11.5px;
   font-weight: 600;
   letter-spacing: 0;
-  line-height: 1;
-  color: #EDE4D6;
-  background: linear-gradient(180deg, #2B3D57 0%, #202F45 100%);
-  /* top light edge + 2px pressure edge + soft contact shadow */
-  box-shadow:
-    inset 0 1px 0 rgba(236, 226, 210, 0.16),
-    0 2px 0 #141E2D,
-    0 6px 14px rgba(0, 0, 0, 0.42);
-  cursor: pointer;
-  transition: background 160ms ease, box-shadow 160ms ease, transform 120ms ease, opacity 180ms ease;
+  line-height: 1.2;
+  color: #E4D5BC;
+  text-shadow: 0 1px 8px rgba(0, 0, 0, 0.85);
+  transition: color 170ms cubic-bezier(0.22, 1, 0.36, 1);
+  pointer-events: none;
+  z-index: 2;
 }
-.kyoto-stage .kyoto-rabbit-btn:hover { background: linear-gradient(180deg, #314562 0%, #24344C 100%); }
-.kyoto-stage .kyoto-rabbit-btn:active {
-  transform: translateY(2px);
-  box-shadow: inset 0 1px 0 rgba(236, 226, 210, 0.12), 0 0 0 #141E2D, 0 3px 8px rgba(0, 0, 0, 0.4);
-}
-.kyoto-stage .kyoto-rabbit-btn:focus-visible { outline: 2px solid rgba(210, 194, 172, 0.7); outline-offset: 2px; }
-.kyoto-stage .kyoto-rabbit-btn.is-sent { opacity: 0; pointer-events: none; }
-.kyoto-stage .kyoto-rabbit-btn-icon {
-  flex: none;
-  width: 15px;
-  height: 15px;
-  background: currentColor;
-  -webkit-mask: url('/assets/ui/icons/cards.svg') center / contain no-repeat;
-  mask: url('/assets/ui/icons/cards.svg') center / contain no-repeat;
+
+@media (prefers-reduced-motion: reduce) {
+  .kyoto-stage .kyoto-hunt-lift,
+  .kyoto-stage .kyoto-hunt-lift::after,
+  .kyoto-stage .kyoto-hunt-label { transition: none; }
+  .kyoto-stage .kyoto-hunt-lift::after { animation: none; }
 }
 
 /* ---------- Late board cards: clearly apart from the real board ---------- */

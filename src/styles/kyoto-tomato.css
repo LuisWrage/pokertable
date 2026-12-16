@@ -8,7 +8,7 @@
 .kyoto-stage .kyoto-z-tomato-target { z-index: 45; }
 
 /* ---------- Button ---------- */
-/* Post-hand action row (e.g. "Letzte Karten aufdecken", "Tomate werfen"): right-anchored where the tomato button
+/* Post-hand action row ("Tomate werfen"): right-anchored where the tomato button
    always sat, growing to the left, so the tomato keeps its exact place and nothing overlaps. */
 .kyoto-stage .kyoto-posthand-row {
   position: absolute;
