@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { AnimatePresence } from 'framer-motion';
 import emojis from '../../config/emojis.json';
 import { soundEngine } from '../../audio/soundEngine';
@@ -31,6 +31,7 @@ import MobilePortraitTable from '../mobile/MobilePortraitTable';
 import MobileRankingSheet from '../mobile/MobileRankingSheet';
 import MobileTopHud from '../mobile/MobileTopHud';
 import { KyotoSwitchRow } from '../ui/KyotoSwitch';
+import { cardRevealMenuInput, revealTablePhase, shouldShowCardRevealMenu } from '../../utils/cardRevealMenu';
 import '../../styles/kyoto-ingame.css';
 import '../../styles/kyoto-atmosphere.css';
 import '../../styles/kyoto-fold.css';
@@ -65,7 +66,8 @@ export default function RoomShell({ roomCode, navigate }: Props) {
   const [adminOpen, setAdminOpen] = useState(false);
   const [joinSeat, setJoinSeat] = useState<number | null>(null);
   const [emojiCooling, setEmojiCooling] = useState(false);
-  const [showPanelHand, setShowPanelHand] = useState<string | null>(null);
+  // Hand whose reveal menu the hero finished with "Beide zeigen" (the menu's visibility itself is derived).
+  const [revealClosedHand, setRevealClosedHand] = useState<string | null>(null);
   const [inviteCopied, setInviteCopied] = useState(false);
   const [tomatoAiming, setTomatoAiming] = useState(false);
   const [tomatoSpent, setTomatoSpent] = useState<string | null>(null);
@@ -155,20 +157,15 @@ export default function RoomShell({ roomCode, navigate }: Props) {
     }
   }, [emojiEvents, emojiOn]);
 
-  // ---- show one / both / muck window after an unpaid fold-win ----
-  const log = state?.lastHandLog ?? null;
-  const logHandId = log?.handId ?? null;
+  // ---- show one / both window after an unpaid fold-win ----
+  // Single source of truth for desktop and mobile: derived from the current server snapshot only. A new hand
+  // (preflop / new handId) or the end of the window makes it false in the same render as the new hole cards.
   const myId = conn.playerId;
-  const iWonUnshown = useMemo(() => {
-    if (!log || !me || !me.holeCards || me.holeCards.length < 2) return false;
-    if (me.shownCardIndices && me.shownCardIndices.length > 0) return false;
-    return log.winners.some((w) => w.playerId === myId && !w.handName);
-  }, [log, me, myId]);
-  useEffect(() => {
-    if (logHandId && iWonUnshown) setShowPanelHand((cur) => (cur === logHandId ? cur : logHandId));
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [logHandId]);
-  const closeShowPanel = useCallback(() => setShowPanelHand(null), []);
+  const revealMenuOpen = shouldShowCardRevealMenu(cardRevealMenuInput(state, me, myId, revealClosedHand));
+  const revealHandId = revealMenuOpen ? state?.showWindowHandId ?? null : null;
+  const closeShowPanel = useCallback(() => {
+    if (revealHandId) setRevealClosedHand(revealHandId);
+  }, [revealHandId]);
 
   // ---- Tomate werfen: one earned throw (bad beat / painful fold), 2-click target choice ----
   const charge = conn.tomatoCharge;
@@ -295,25 +292,18 @@ export default function RoomShell({ roomCode, navigate }: Props) {
       </div>
     ) : null;
 
-  // The reveal menu stays for the post-hand window (until the next deal), at least 4s.
-  const nextHandAt = state?.nextHandAt ?? null;
-  const revealWindowMs = useMemo(
-    () => (nextHandAt ? Math.max(4000, nextHandAt - Date.now() - 250) : 4000),
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [showPanelHand, nextHandAt],
-  );
-
   const heroOverlay = (
-    <AnimatePresence>
-      {showPanelHand && me?.holeCards && me.holeCards.length >= 2 && (
+    // Keyed by hand and phase: when the next hand is dealt or the window closes, the whole presence group is
+    // replaced, so the menu unmounts at once (no exit fade over the new cards). Only "Beide zeigen" fades out.
+    <AnimatePresence key={`${state?.handId ?? ''}:${revealTablePhase(state ?? { street: 'waiting', handId: '' })}`}>
+      {revealMenuOpen && revealHandId && me?.holeCards && (
         <ShowCardsBar
-          key={showPanelHand}
-          handId={showPanelHand}
+          key={revealHandId}
+          handId={revealHandId}
           cards={me.holeCards}
           shown={me.shownCardIndices ?? []}
           send={send}
           onDone={closeShowPanel}
-          windowMs={revealWindowMs}
         />
       )}
     </AnimatePresence>
@@ -330,7 +320,7 @@ export default function RoomShell({ roomCode, navigate }: Props) {
   if (mobilePortrait) {
     const blinds = state ? `${fmtChips(state.config.smallBlind)}/${fmtChips(state.config.bigBlind)}` : '—';
     const iosHint = !mobile.isStandalone && !mobile.canRequestFullscreen;
-    const showMenuReveal = !!(showPanelHand && me?.holeCards && me.holeCards.length >= 2);
+    const showMenuReveal = revealMenuOpen;
     return (
       <BetDraftProvider value={betDraft}>
       <div className="m-room" data-qa="mobile-room" onPointerDown={() => soundEngine.unlock()}>
