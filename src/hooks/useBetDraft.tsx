@@ -162,7 +162,7 @@ export function useBetDraftController({ state, me, send, fmt }: Params): BetDraf
       setRawDraft((d) => Math.max(0, Math.min(heroStack, d + denom)));
       setStepDenom(denom);
       soundEngine.unlock();
-      soundEngine.play('chipBet'); // staging click (the real action's chip sound plays on the server echo)
+      soundEngine.play('chipSingle', { gain: 0.8 }); // staging click (the real action's chip sound plays on the server echo)
     },
     [heroStack],
   );

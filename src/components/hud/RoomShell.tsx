@@ -2,6 +2,8 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AnimatePresence } from 'framer-motion';
 import emojis from '../../config/emojis.json';
 import { soundEngine } from '../../audio/soundEngine';
+import { tableStateCues } from '../../audio/tableCues';
+import { useHeroTimerTicks } from '../../hooks/useHeroTimerTicks';
 import { NAME_KEY, useRoomConnection } from '../../hooks/useRoomConnection';
 import { BetDraftProvider, useBetDraftController } from '../../hooks/useBetDraft';
 import type { PublicTableState } from '../../types/protocol';
@@ -240,37 +242,30 @@ export default function RoomShell({ roomCode, navigate }: Props) {
     return () => window.removeEventListener('keydown', onKey);
   }, [me, sendEmoji]);
 
-  // ---- deal / flip sounds from state diffs ----
+  // ---- deal / flip / show sounds from state diffs (one place, so desktop and mobile never double up) ----
   const prev = useRef<PublicTableState | null>(null);
+  const cueTimers = useRef<number[]>([]);
+  useEffect(() => () => cueTimers.current.forEach((t) => window.clearTimeout(t)), []);
   useEffect(() => {
     if (!state) return;
     const p = prev.current;
     prev.current = state;
     if (!p) return;
-    if (state.handId !== p.handId && state.street !== 'waiting') {
-      soundEngine.play('cardDeal');
-      return;
+    const cues = tableStateCues(p, state, mySeatIndex);
+    for (const cue of cues) {
+      if (cue.at <= 0) soundEngine.play(cue.name, { gain: cue.gain });
+      else cueTimers.current.push(window.setTimeout(() => soundEngine.play(cue.name, { gain: cue.gain }), cue.at));
     }
-    if (state.board.length > p.board.length) {
-      soundEngine.play('cardFlip');
-      return;
-    }
-    // A seat tabled cards (Show One / Show Both / runout / showdown): one flip with the throw onto the felt.
-    const thrown = state.seats.some((seat, i) => {
-      const before = p.seats[i];
-      return !!seat && (seat.revealSeq ?? 0) > (before && before.playerId === seat.playerId ? before.revealSeq ?? 0 : 0);
-    });
-    if (thrown) soundEngine.play('cardFlip');
     // Seat actions (check/call/bet/raise/all-in/fold) and the pot win play their sound once per
     // event from useSeatActionEvents (TableStage), timed to the matching table motion.
-  }, [state]);
+  }, [state, mySeatIndex]);
 
   const lastEmojiKey = useRef('');
   useEffect(() => {
     const last = emojiEvents[emojiEvents.length - 1];
     if (last && last.key !== lastEmojiKey.current) {
       lastEmojiKey.current = last.key;
-      if (emojiOn) soundEngine.play('emojiPop');
+      if (emojiOn) soundEngine.play('stickerPop');
     }
   }, [emojiEvents, emojiOn]);
 
@@ -376,6 +371,7 @@ export default function RoomShell({ roomCode, navigate }: Props) {
   };
 
   const heroTurn = !!state && !!me && computeActionOptions(state, me).isMyTurn;
+  useHeroTimerTicks(state?.turnDeadlineTs ?? null, heroTurn);
 
   // ---- back to the lobby (ledger drawer): remember the room, close the socket, client-side route to "/" ----
   const exitToLobby = useCallback(() => {

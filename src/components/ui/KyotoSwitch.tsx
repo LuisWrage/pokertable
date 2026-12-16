@@ -1,5 +1,6 @@
 import { useId, type ReactNode } from 'react';
 import '../../styles/kyoto-switch.css';
+import { soundEngine } from '../../audio/soundEngine';
 
 interface SwitchProps {
   checked: boolean;
@@ -34,7 +35,10 @@ export function KyotoSwitch({
       aria-checked={checked}
       disabled={disabled}
       className={`kyoto-switch${className ? ` ${className}` : ''}`}
-      onClick={() => onChange(!checked)}
+      onClick={() => {
+        soundEngine.play('uiSwitch');
+        onChange(!checked);
+      }}
       {...aria}
     >
       <span className="kyoto-switch-thumb" aria-hidden />

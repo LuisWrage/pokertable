@@ -10,3 +10,4 @@ dist/
 Thumbs.db
 coverage/
 .claude/qa-screenshots/
+tmp/

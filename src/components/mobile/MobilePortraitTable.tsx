@@ -214,7 +214,7 @@ export default function MobilePortraitTable({
   const showdown = useMemo(() => computeShowdown(state, mySeatIndex), [state, mySeatIndex]);
   const lookOf = (code: CardCode) => lookFor(showdown, code);
 
-  const { events } = useSeatActionEvents(state);
+  const { events } = useSeatActionEvents(state, { heroPlayerId: mySeatIndex !== null ? state.seats[mySeatIndex]?.playerId ?? null : null });
   const { flights, winLabels, betHold, potShown, removeFlight } = useChipFlights(state, events, flightSlotOf, POT_CENTER, betDraft?.ownGlideRef);
   const fxBySeat = useMemo(() => {
     const m = new Map<string, SeatActionEvent[]>();

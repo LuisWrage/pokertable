@@ -77,7 +77,7 @@ export default function MobileActionDock({ state, me, showBB }: Props) {
     const key = `${state.handId}:${state.actionSeq}`;
     if (pinged.current !== key) {
       pinged.current = key;
-      soundEngine.play('turnPing');
+      soundEngine.play('turnChime');
     }
   }, [opts.isMyTurn, state.handId, state.actionSeq]);
 
@@ -149,7 +149,10 @@ export default function MobileActionDock({ state, me, showBB }: Props) {
                   key={p.id}
                   type="button"
                   className={`m-preset ${p.id === activePreset ? 'is-active' : ''}`}
-                  onClick={() => setValue(p.amount)}
+                  onClick={() => {
+                    soundEngine.play('uiSwitch');
+                    setValue(p.amount);
+                  }}
                 >
                   {p.label}
                 </button>

@@ -106,7 +106,7 @@ export default function ActionConsole({ state, me, showBB }: Props) {
     const key = `${state.handId}:${state.actionSeq}`;
     if (pinged.current !== key) {
       pinged.current = key;
-      soundEngine.play('turnPing');
+      soundEngine.play('turnChime');
     }
   }, [opts.isMyTurn, state.handId, state.actionSeq]);
 
@@ -201,7 +201,10 @@ export default function ActionConsole({ state, me, showBB }: Props) {
                 key={p.id}
                 type="button"
                 className={`kyoto-preset-btn ${p.id === activePresetId ? 'is-active' : ''}`}
-                onClick={() => setTotal(p.amount)}
+                onClick={() => {
+                  soundEngine.play('uiSwitch');
+                  setTotal(p.amount);
+                }}
               >
                 {p.label}
               </button>
