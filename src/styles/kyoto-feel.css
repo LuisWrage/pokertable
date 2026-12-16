@@ -1,0 +1,240 @@
+/* ==========================================================================
+   Kyoto Indigo: feel, motion and stability polish (desktop + phone).
+   1. Soft turn hand-over (timer ring fades instead of mounting hard)
+   2. Calm opponent card backs (vector miniature, one constant compositor layer)
+   3. Phone: 4x2 sticker tray, compact bets, callouts above the tile, fine timer ring, solid folded tiles,
+      seamless status bar, shown-card toss, tap-to-highlight
+   Matte surfaces, DM Sans for words, IBM Plex Mono + tabular-nums for numbers, no blur.
+   ========================================================================== */
+
+/* ---------- 1. Turn hand-over (utils/turnHandoff.ts) ----------
+   The ring layer is mounted on every occupied seat. `is-on` fades it in (220ms, 0.96 -> 1), `is-off` fades the
+   frozen ring out (200ms, 1.02 -> 1), `is-never` shows nothing. Nothing else changes layout. */
+.kyoto-stage .kyoto-timer-ring,
+.kyoto-stage.is-portrait .m-tile-timer {
+  opacity: 0;
+  transform-origin: 50% 50%;
+}
+.kyoto-stage .kyoto-timer-ring.is-never,
+.kyoto-stage.is-portrait .m-tile-timer.is-never { visibility: hidden; }
+.kyoto-stage .kyoto-timer-ring.is-on,
+.kyoto-stage.is-portrait .m-tile-timer.is-on { animation: kyoto-turn-in 220ms cubic-bezier(0.22, 1, 0.36, 1) both; }
+.kyoto-stage .kyoto-timer-ring.is-off,
+.kyoto-stage.is-portrait .m-tile-timer.is-off { animation: kyoto-turn-out 200ms cubic-bezier(0.22, 1, 0.36, 1) both; }
+/* Off the clock the breathing layers rest (the fading ring keeps its last look, hidden rings cost nothing). */
+.kyoto-stage .kyoto-timer-ring:not(.is-on) .kyoto-timer-breath,
+.kyoto-stage.is-portrait .m-tile-timer:not(.is-on) .m-tile-timer-layer { animation-play-state: paused; }
+@keyframes kyoto-turn-in {
+  from { opacity: 0; transform: scale(0.96); }
+  to { opacity: 1; transform: scale(1); }
+}
+@keyframes kyoto-turn-out {
+  from { opacity: 1; transform: scale(1.02); visibility: visible; }
+  to { opacity: 0; transform: scale(1); visibility: hidden; }
+}
+/* The seat's own lift, rim and light follow with the same calm curve. */
+.kyoto-stage .kyoto-seat {
+  transition:
+    opacity 220ms cubic-bezier(0.22, 1, 0.36, 1),
+    transform 240ms cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 220ms ease,
+    box-shadow 240ms ease;
+}
+.kyoto-stage.is-portrait .m-tile {
+  transition:
+    opacity 220ms cubic-bezier(0.22, 1, 0.36, 1),
+    transform 240ms cubic-bezier(0.22, 1, 0.36, 1),
+    background-color 220ms ease,
+    border-color 220ms ease,
+    box-shadow 240ms ease;
+}
+@media (prefers-reduced-motion: reduce) {
+  .kyoto-stage .kyoto-timer-ring.is-on,
+  .kyoto-stage.is-portrait .m-tile-timer.is-on { animation: none; opacity: 1; }
+  .kyoto-stage .kyoto-timer-ring.is-off,
+  .kyoto-stage.is-portrait .m-tile-timer.is-off { animation: none; opacity: 0; visibility: hidden; }
+  .kyoto-stage .kyoto-seat,
+  .kyoto-stage.is-portrait .m-tile { transition-duration: 1ms; }
+}
+
+/* ---------- 2. Opponent card backs: no flicker, no moire ----------
+   One permanent compositor layer per back (never toggled by state updates), whole-pixel card size, and a vector
+   miniature without the 1px kumiko lattice. */
+.kyoto-stage .kyoto-card-back-mini {
+  transform: translate3d(0, 0, 0);
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+  contain: paint;
+  object-fit: fill;
+}
+@supports (width: round(1cqw, 2px)) {
+  .kyoto-stage .pt-cards--opp { --w: round(3.15cqw, 2px); --fan: round(2.3cqw, 2px); }
+  .kyoto-stage .pt-cards--opp.is-revealed { --fan: round(2.95cqw, 2px); }
+}
+
+/* ---------- 3. Phone (portrait stage) ---------- */
+
+/* 3.1 Sticker trigger: its own 38px button right of the hero tile */
+.kyoto-stage.is-portrait .m-z-sticker-btn { z-index: 30; }
+.kyoto-stage.is-portrait .m-sticker-btn {
+  position: absolute;
+  left: 0;
+  top: 0;
+  translate: -50% -50%;
+  width: 38px;
+  height: 38px;
+  box-sizing: border-box;
+  padding: 0;
+  display: grid;
+  place-items: center;
+  border-radius: 10px;
+  background: #161920;
+  border: 1px solid rgba(255, 255, 255, 0.10);
+  pointer-events: auto;
+  cursor: pointer;
+  transition: transform 110ms cubic-bezier(0.22, 1, 0.36, 1), background-color 140ms ease, border-color 140ms ease;
+}
+.kyoto-stage.is-portrait .m-sticker-btn img { width: 22px; height: 22px; object-fit: contain; opacity: 0.88; }
+.kyoto-stage.is-portrait .m-sticker-btn.is-on { background: #1D2230; border-color: rgba(255, 255, 255, 0.22); }
+.kyoto-stage.is-portrait .m-sticker-btn:active { transform: scale(0.94); }
+.kyoto-stage.is-portrait .m-sticker-btn:focus-visible { outline: 1px solid var(--wood-hinoki); outline-offset: 2px; }
+
+/* 3.1 The 4x2 tray: solid matte basalt, strictly above the hero's cards, the table and everything else */
+.kyoto-stage.is-portrait .m-z-tray { z-index: 90; }
+.kyoto-stage.is-portrait .m-tray-away {
+  position: absolute;
+  left: -100vw;
+  top: -100vh;
+  width: 300vw;
+  height: 300vh;
+  pointer-events: auto;
+}
+.kyoto-stage.is-portrait .m-tray {
+  position: absolute;
+  left: 0;
+  top: 0;
+  translate: -50% -100%;
+  box-sizing: border-box;
+  display: grid;
+  grid-template-columns: repeat(4, 48px);
+  gap: 6px;
+  padding: 8px;
+  border-radius: 12px;
+  background: #151820;
+  border: 1px solid rgba(255, 255, 255, 0.11);
+  box-shadow: 0 14px 34px rgba(0, 0, 0, 0.68);
+  pointer-events: auto;
+  transform-origin: 50% 100%;
+  animation: m-tray-in 170ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+@keyframes m-tray-in {
+  from { opacity: 0; transform: translateY(8px) scale(0.95); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+.kyoto-stage.is-portrait .m-tray-item {
+  width: 48px;
+  height: 48px;
+  padding: 0;
+  display: grid;
+  place-items: center;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition: transform 90ms ease, background-color 90ms ease;
+}
+.kyoto-stage.is-portrait .m-tray-item img { width: 38px; height: 38px; object-fit: contain; }
+.kyoto-stage.is-portrait .m-tray-item:active { transform: scale(0.92); background: #1D2230; }
+.kyoto-stage.is-portrait .m-tray-item:disabled { opacity: 0.45; }
+.kyoto-stage.is-portrait .m-tray-item:focus-visible { outline: 1px solid var(--wood-hinoki); outline-offset: -1px; }
+
+/* 3.2 Compact street bets: 21px chips, crisp mono amount right below, centred on the anchor */
+.kyoto-stage.is-portrait .m-bet .kyoto-chip-cluster { --chip: 21px; left: 0; top: -7px; }
+.kyoto-stage.is-portrait .m-bet .kyoto-bet-amount {
+  top: 4px;
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  font-size: 11.5px;
+  font-weight: 600;
+  line-height: 14px;
+  color: #FFFFFF;
+  text-shadow: 0 1px 6px rgba(0, 0, 0, 0.9);
+  white-space: nowrap;
+}
+
+/* 3.3 Folded tiles: solid matte silhouette; dimmed stack clearly apart from "· Fold" */
+.kyoto-stage.is-portrait .m-tile.is-folded {
+  opacity: 1;
+  padding: 0 4px;
+  background: #13161C;
+  border: 1px solid rgba(255, 255, 255, 0.09);
+}
+.kyoto-stage.is-portrait .m-tile.is-folded .m-tile-stack { color: #646C7A; }
+.kyoto-stage.is-portrait .m-tile.is-folded:not(.is-hero) .m-tile-stack { font-size: 11px; }
+.kyoto-stage.is-portrait .m-tile.is-folded .m-tile-tag.is-fold { flex: none; margin-left: 2px; color: #565E6C; white-space: nowrap; }
+.kyoto-stage.is-portrait .m-tile.is-folded .m-tile-tag.is-fold::before { content: '\00B7'; margin-right: 3px; }
+.kyoto-stage.is-portrait .m-tile.is-hero.is-folded { padding: 0 11px; }
+.kyoto-stage.is-portrait .m-tile.is-hero .m-tile-tag { flex: none; margin-left: 6px; }
+.kyoto-stage.is-portrait .m-tile.is-hero .m-tile-stack + .m-tile-tag { order: 3; }
+
+/* 3.3 Finer timer contour on the tile: 2.2 stroke from 12 o'clock, hairline track (glow set per frame) */
+.kyoto-stage.is-portrait .m-tile-timer-track { stroke: rgba(255, 255, 255, 0.10); }
+
+/* 3.4 Seamless status bar: edge-to-edge basalt from y = 0 with a soft top fade instead of a hard black seam */
+html:has(.m-room),
+html:has(.m-room) body { background: #0B0D11; }
+.m-room::before {
+  content: '';
+  position: fixed;
+  z-index: 1;
+  left: 0;
+  right: 0;
+  top: 0;
+  height: calc(env(safe-area-inset-top, 0px) + 46px);
+  background: linear-gradient(to bottom, #0B0D11 0%, rgba(11, 13, 17, 0.72) 52%, transparent 100%);
+  pointer-events: none;
+}
+
+/* 3.5 Opponent card backs at whole pixels; shown hands pitch forward toward the board while they turn */
+.kyoto-stage.is-portrait .m-opp-card {
+  width: var(--opp-w, 7cqw);
+  left: calc(var(--i) * var(--opp-fan, 3.4cqw) - var(--opp-w, 7cqw) / 2);
+  top: calc(var(--opp-w, 7cqw) * -0.7);
+}
+.kyoto-stage.is-portrait .m-opp-cards.is-shown { animation: m-opp-pitch 380ms cubic-bezier(0.22, 1, 0.36, 1) both; }
+@keyframes m-opp-pitch {
+  0% { scale: 1; translate: 0 0; }
+  45% { scale: 1.42; translate: calc(var(--tx, 0px) * 0.6) calc(var(--ty, 0px) * 0.6 - 1.2cqw); }
+  100% { scale: 1.3; translate: var(--tx, 0px) var(--ty, 0px); }
+}
+.kyoto-stage.is-portrait .m-opp-cards.is-shown .kyoto-card { box-shadow: 0 3px 8px rgba(0, 0, 0, 0.52); }
+
+/* 3.6 Hero cards: tap target (best-hand highlight) and the forward toss of shown cards onto the felt */
+.kyoto-stage.is-portrait .m-hero-pair.can-tap .m-hero-card { pointer-events: auto; }
+.kyoto-stage.is-portrait .m-hero-pair.can-tap:not(.can-drag) { touch-action: manipulation; }
+.kyoto-stage.is-portrait .m-hero-card.is-tossed .kyoto-pcard.is-normal .kyoto-card,
+.kyoto-stage.is-portrait .m-hero-card.is-tossed .kyoto-pcard.is-dimmed-by-showdown .kyoto-card {
+  /* precise, tight contact shadow on the linen once the card has landed */
+  box-shadow: 0 3px 8px rgba(0, 0, 0, 0.52);
+}
+.kyoto-stage.is-portrait .m-hero-card.is-tossed .kyoto-card {
+  animation: m-toss-shadow 380ms cubic-bezier(0.22, 1, 0.36, 1) var(--toss-delay, 0s) backwards;
+}
+@keyframes m-toss-shadow {
+  0% { box-shadow: 0 1px 0 rgba(255, 250, 240, 0.25), 0 10px 18px rgba(4, 8, 14, 0.6), 0 2px 3px rgba(4, 8, 14, 0.72); }
+  35% { box-shadow: 0 0 0 rgba(255, 250, 240, 0), 0 24px 34px rgba(4, 8, 14, 0.34), 0 9px 14px rgba(4, 8, 14, 0.2); }
+  100% { box-shadow: 0 0 0 rgba(255, 250, 240, 0), 0 3px 8px rgba(0, 0, 0, 0.52), 0 0 0 rgba(0, 0, 0, 0); }
+}
+/* Tap highlight on: the hand-strength line below the tile lights up a little */
+.kyoto-stage.is-portrait .m-hand .kyoto-hand-plate { transition: color 200ms ease, text-shadow 200ms ease; }
+.kyoto-stage.is-portrait .m-hand .kyoto-hand-plate.is-active {
+  color: #FFFFFF;
+  text-shadow: 0 0 12px rgba(237, 230, 216, 0.5), 0 1px 6px rgba(0, 0, 0, 0.7);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .kyoto-stage.is-portrait .m-tray { animation: none; }
+  .kyoto-stage.is-portrait .m-opp-cards.is-shown,
+  .kyoto-stage.is-portrait .m-hero-card.is-tossed .kyoto-card { animation: none; }
+}

@@ -6,6 +6,7 @@ import {
   BET_LINE_INSET,
   MIN_STAGE_H,
   OPP_CARD_FAN,
+  OPP_CARD_W,
   TABLE_CORNER,
   TABLE_RAIL,
   cssAt,
@@ -22,7 +23,7 @@ import { useSeatActionEvents, type SeatActionEvent } from '../../hooks/useSeatAc
 import { useBetDraft } from '../../hooks/useBetDraft';
 import Sticker from '../common/Sticker';
 import { fmtAmount } from '../common/format';
-import { visibleCardMask } from '../common/game';
+import { tabledCardMask, visibleCardMask } from '../common/game';
 import BetTag, { AmountText } from '../table/BetTag';
 import BoardSlots, { type BoardGeom } from '../table/BoardSlots';
 import ChipFlightLayer, { EASE_GLIDE, WIN_LABEL_MS, useChipFlights } from '../table/ChipFlightLayer';
@@ -37,7 +38,7 @@ import TomatoThrowOverlay from '../table/TomatoThrowOverlay';
 import WinPlus from '../table/WinPlus';
 import MobileHeroCards from './MobileHeroCards';
 import MobileSeatTile, { MobileEmptyTile } from './MobileSeatTile';
-import MobileStickerFan from './MobileStickerFan';
+import MobileStickerTray, { MobileStickerTrigger } from './MobileStickerTray';
 import '../../styles/table.css';
 import '../../styles/kyoto-polish.css';
 import '../../styles/kyoto-tomato.css';
@@ -70,6 +71,8 @@ export interface MobilePortraitTableProps {
 }
 
 const NO_FX: SeatActionEvent[] = [];
+/** Forward pitch (cqw) of an opponent's shown hand toward the board. */
+const OPP_SHOW_PITCH = 4.2;
 /** Widest stage (px): the oval is min(92vw, 390px) wide, i.e. 92 % of at most ~424px. */
 const MAX_STAGE_W = 424;
 
@@ -138,15 +141,15 @@ function OppCards({ seat, at, mask, lookOf, handId, g }: {
   const hasCards = seat.hasCards || (seat.holeCards !== null && seat.holeCards.length > 0);
   const shown = mask.some(Boolean);
   const toCentre = { x: (g.pot.x - at.x) * 0.25, y: (g.board.cy - at.y) * 0.25 };
-  // Shown hands are thrown a little onto the felt (toward the board), clear of the tile.
+  // Shown hands get a short forward pitch onto the felt (toward the board, clear of the tile) while they turn.
   const len = Math.hypot(g.board.cx - at.x, g.board.cy - at.y) || 1;
-  const throwTo = { '--tx': `${((g.board.cx - at.x) / len) * 3}cqw`, '--ty': `${((g.board.cy - at.y) / len) * 3}cqw` } as CSSProperties;
+  const throwTo = { '--tx': `${((g.board.cx - at.x) / len) * OPP_SHOW_PITCH}cqw`, '--ty': `${((g.board.cy - at.y) / len) * OPP_SHOW_PITCH}cqw` } as CSSProperties;
   return (
     <div className={`pt-at ${shown ? 'kyoto-z-shown' : 'kyoto-z-cards'}`} style={{ ...cssAt(at), ...throwTo }}>
       <AnimatePresence>
         {hasCards && !folded && (
           <motion.div
-            key={`opp-${handId}`}
+            key={`seat-${seat.seatIndex}-hole-${handId}`}
             className={`m-opp-cards ${shown ? 'is-shown' : ''}`}
             data-qa="opp-cards"
             initial={reduce ? { opacity: 0 } : { opacity: 0, x: `${toCentre.x}cqw`, y: `${toCentre.y}cqw` }}
@@ -157,8 +160,8 @@ function OppCards({ seat, at, mask, lookOf, handId, g }: {
             {[0, 1].map((i) => {
               const code = mask[i] ? seat.holeCards?.[i] ?? null : null;
               return (
-                <div key={i} className="m-opp-card" style={{ '--i': i - 0.5, '--fan': `${OPP_CARD_FAN}cqw` } as CSSProperties}>
-                  <PtCard code={code} look={code ? lookOf(code) : 'normal'} />
+                <div key={`seat-${seat.seatIndex}-hole-${i}`} className="m-opp-card" style={{ '--i': i - 0.5 } as CSSProperties}>
+                  <PtCard code={code} look={code ? lookOf(code) : 'normal'} flipDelay={0.06 + i * 0.07} mini />
                 </div>
               );
             })}
@@ -185,7 +188,6 @@ export default function MobilePortraitTable({
   const fit = useStageFit(zoneRef);
   const g = useMemo(() => portraitGeometry(fit.h), [fit.h]);
   const H = g.h;
-  const stickerZoneRef = useRef<HTMLDivElement>(null);
   const betDraft = useBetDraft();
   const reduce = useReducedMotion();
   const emblem = useRasterAsset('emblem');
@@ -228,14 +230,16 @@ export default function MobilePortraitTable({
   const heroSeat = mySeatIndex !== null ? state.seats[mySeatIndex] ?? null : null;
   const dealerSlot = state.dealerSeatIndex >= 0 && state.seats[state.dealerSeatIndex] ? slotOf(state.dealerSeatIndex) : undefined;
 
-  // Sticker fan: a tap on the hero's own stool toggles it, a tap anywhere else closes it.
-  const onOwnSeat = useCallback(() => onStickerOpenChange(!stickerOpen), [stickerOpen, onStickerOpenChange]);
+  // Sticker tray: its own trigger button beside the hero tile toggles it; a tap anywhere else (also outside the
+  // stage: HUD, dock) closes it without swallowing that tap.
+  const toggleStickers = useCallback(() => onStickerOpenChange(!stickerOpen), [stickerOpen, onStickerOpenChange]);
+  const closeStickers = useCallback(() => onStickerOpenChange(false), [onStickerOpenChange]);
   useEffect(() => {
     if (!stickerOpen) return;
     const onDown = (e: PointerEvent) => {
       const t = e.target;
       if (!(t instanceof Element)) return;
-      if (stickerZoneRef.current?.contains(t)) return;
+      if (t.closest('[data-sticker-zone]')) return;
       onStickerOpenChange(false);
     };
     document.addEventListener('pointerdown', onDown, true);
@@ -256,7 +260,14 @@ export default function MobilePortraitTable({
         className="kyoto-stage is-portrait"
         ref={stageRef}
         data-qa="portrait-table"
-        style={{ width: `${fit.w}px`, height: `${(fit.w * H) / 100}px`, ['--s' as string]: `${fit.w / 450}px` }}
+        style={{
+          width: `${fit.w}px`,
+          height: `${(fit.w * H) / 100}px`,
+          ['--s' as string]: `${fit.w / 450}px`,
+          // Whole-pixel size and fan of the small opponent card backs: no subpixel shimmer.
+          ['--opp-w' as string]: `${Math.round((fit.w * OPP_CARD_W) / 100)}px`,
+          ['--opp-fan' as string]: `${Math.round((fit.w * OPP_CARD_FAN) / 100)}px`,
+        }}
       >
         {/* Compact Hinoki oval: rail, Aizome felt set into it, white betting line close to the rail */}
         <div
@@ -352,12 +363,10 @@ export default function MobilePortraitTable({
               )}
 
               <div
-                ref={isMe ? stickerZoneRef : undefined}
-                className={`pt-at kyoto-z-stool ${isMe ? 'kyoto-hero-anchor' : ''} ${isMe && stickerOpen ? 'm-fan-open' : ''}`}
+                className={`pt-at kyoto-z-stool ${isMe ? 'kyoto-hero-anchor' : ''}`}
                 style={cssAt(slot.stool)}
                 data-tomato-seat={seat.seatIndex}
               >
-                {isMe && <MobileStickerFan open={stickerOpen} cooling={stickerCooling} onPick={onStickerPick} />}
                 <MobileSeatTile
                   seat={seat}
                   isMe={isMe}
@@ -367,15 +376,14 @@ export default function MobilePortraitTable({
                   timerSec={state.config.turnTimerSec}
                   bigBlind={bb}
                   showBB={showBB}
-                  onOwnClick={onOwnSeat}
-                  stickerOpen={isMe && stickerOpen}
                   fx={fx}
                   handOver={handOver}
                   onTakeOver={mySeatIndex === null && seat.isBot && !seat.reservedForPlayerId ? () => onEmptySeat(seat.seatIndex) : undefined}
                 />
               </div>
 
-              <div className={`pt-at kyoto-z-callout ${slot.calloutBelow ? 'm-callout-below' : ''} ${isMe ? 'm-callout-left' : ''}`} style={cssAt(slot.stool)}>
+              {/* Always above the tile (top rail included): a callout never lies on card backs. */}
+              <div className={`pt-at kyoto-z-callout ${isMe ? 'm-callout-left' : ''}`} style={cssAt(slot.stool)}>
                 <SeatActionCallout seatIndex={seat.seatIndex} handId={state.handId} events={fx} />
               </div>
 
@@ -406,7 +414,7 @@ export default function MobilePortraitTable({
               )}
 
               {label && !isMe && (
-                <div className="pt-at kyoto-z-win" style={cssAt(slot.calloutBelow ? { x: slot.stool.x, y: slot.stool.y + 9.5 } : { x: slot.stool.x, y: slot.stool.y - 9.5 })}>
+                <div className="pt-at kyoto-z-win" style={cssAt(slot.topRail ? { x: slot.stool.x, y: slot.stool.y + 9.5 } : { x: slot.stool.x, y: slot.stool.y - 9.5 })}>
                   <motion.span
                     className="kyoto-win m-win tabular-nums"
                     data-qa="win-amount"
@@ -431,7 +439,21 @@ export default function MobilePortraitTable({
             lookOf={lookOf}
             canDragFold={canDragFold}
             onFold={onFold}
+            tabled={tabledCardMask(heroSeat, state.street)}
+            live={live}
           />
+        )}
+
+        {/* Sticker trigger: its own button right of the hero tile; the 4x2 tray floats above cards and table */}
+        {heroSeat && !spectator && (
+          <div className="pt-at m-z-sticker-btn" style={cssAt(g.stickerBtn)}>
+            <MobileStickerTrigger open={stickerOpen} onToggle={toggleStickers} />
+          </div>
+        )}
+        {heroSeat && stickerOpen && (
+          <div className="pt-at m-z-tray" style={cssAt(g.stickerTray)}>
+            <MobileStickerTray cooling={stickerCooling} onPick={onStickerPick} onClose={closeStickers} />
+          </div>
         )}
 
         {dealerSlot && (

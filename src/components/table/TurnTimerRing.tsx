@@ -1,5 +1,6 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { TURN_TIMER_FAST_PULSE, getTurnTimerColor } from '../../utils/turnTimerColor';
+import { nextTurnRingState, paintedProgress, turnProgress, type TurnRingState } from '../../utils/turnHandoff';
 
 interface Props {
   /** Server epoch ms when the turn times out (null = no clock: calm full white ring). */
@@ -7,6 +8,8 @@ interface Props {
   /** Full turn time in seconds. */
   timerSec: number;
   hero: boolean;
+  /** Seat is on the clock. The ring stays mounted on every seat; this only fades it in / out (default true). */
+  active?: boolean;
 }
 
 /** Stroke centre on the outer edge of the stool's hinoki rim (rim edge = 49.5% of the box, stroke 3.8 units). */
@@ -27,11 +30,6 @@ export function turnPhase(remainingRatio: number): TurnPhase {
   return 'urgent';
 }
 
-function progressOf(deadlineTs: number | null, timerSec: number): number {
-  if (deadlineTs === null || timerSec <= 0) return 1;
-  return Math.min(1, Math.max(0, (deadlineTs - Date.now()) / (timerSec * 1000)));
-}
-
 /**
  * Turn timer contour around the stool of the player on the clock (hero, opponents and bots): a soft white track and a
  * slightly thicker arc that runs down smoothly from 12 o'clock at 60 fps (requestAnimationFrame, no React render per
@@ -39,11 +37,19 @@ function progressOf(deadlineTs: number | null, timerSec: number): number {
  *
  * Two identical arc layers carry the breathing pulse (calm 1.8s, fast 0.95s in the last 20 %); the tempo change is a
  * 450ms cross-fade between them, so no animation ever restarts. Lives inside the stool body, so it scales with the
- * active / sticker lift of the stool. Unmounts the moment the turn moves on.
+ * active / sticker lift of the stool.
+ *
+ * Soft hand-over (utils/turnHandoff.ts): the ring is mounted on every occupied stool. When the turn moves on it
+ * keeps its last progress and colour and fades out in 200ms; the next seat's ring fades in over 220ms.
  */
-export default function TurnTimerRing({ deadlineTs, timerSec, hero }: Props) {
+export default function TurnTimerRing({ deadlineTs, timerSec, hero, active = true }: Props) {
   const svgRef = useRef<SVGSVGElement>(null);
   const arcs = useRef<Array<SVGCircleElement | null>>([]);
+  const lastPainted = useRef<number | null>(null);
+  // State adjusted during render: the fade class changes in the same commit as the turn.
+  const [ring, setRing] = useState<TurnRingState>(() => nextTurnRingState('never', active));
+  const nextRing = nextTurnRingState(ring, active);
+  if (nextRing !== ring) setRing(nextRing);
 
   useEffect(() => {
     const svg = svgRef.current;
@@ -51,7 +57,9 @@ export default function TurnTimerRing({ deadlineTs, timerSec, hero }: Props) {
     let raf = 0;
     let lastFast: boolean | null = null;
     const paint = () => {
-      const p = progressOf(deadlineTs, timerSec);
+      // Off the clock: the last painted progress and colour stay frozen under the fade-out.
+      const p = paintedProgress(active, turnProgress(deadlineTs, timerSec, Date.now()), lastPainted.current);
+      lastPainted.current = p;
       const color = getTurnTimerColor(p);
       const offset = String(C * (1 - p));
       for (const arc of arcs.current) {
@@ -60,16 +68,16 @@ export default function TurnTimerRing({ deadlineTs, timerSec, hero }: Props) {
         arc.style.stroke = color.css;
       }
       svg.style.filter = color.glow;
-      const fast = deadlineTs !== null && p <= TURN_TIMER_FAST_PULSE;
-      if (fast !== lastFast) {
+      const fast = active && deadlineTs !== null && p <= TURN_TIMER_FAST_PULSE;
+      if (active && fast !== lastFast) {
         svg.classList.toggle('is-fast', fast);
         lastFast = fast;
       }
-      if (deadlineTs !== null && p > 0) raf = window.requestAnimationFrame(paint);
+      if (active && deadlineTs !== null && p > 0) raf = window.requestAnimationFrame(paint);
     };
     paint();
     return () => window.cancelAnimationFrame(raf);
-  }, [deadlineTs, timerSec]);
+  }, [deadlineTs, timerSec, active]);
 
   const arc = (i: number) => (
     <circle
@@ -92,8 +100,9 @@ export default function TurnTimerRing({ deadlineTs, timerSec, hero }: Props) {
   return (
     <svg
       ref={svgRef}
-      className={`kyoto-timer-ring ${hero ? 'is-hero' : ''} ${deadlineTs === null ? 'is-idle' : ''}`}
-      data-qa="turn-timer-ring"
+      className={`kyoto-timer-ring is-${ring} ${hero ? 'is-hero' : ''} ${active && deadlineTs === null ? 'is-idle' : ''}`}
+      data-qa={active ? 'turn-timer-ring' : undefined}
+      data-turn={ring}
       viewBox="0 0 100 100"
       aria-hidden
     >

@@ -1,8 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import { detectMobileLayout } from '../src/hooks/useMobileLayout';
 import {
+  BET_MIN_GAP_PX,
   BOARD_CARD_W,
   MIN_STAGE_H,
+  betDistancePx,
+  puckInsideBetLine,
+  puckOnFelt,
   TILE,
   betBox,
   boardBox,
@@ -167,17 +171,82 @@ describe('portrait geometry (Kyoto seat tiles, 6-max and 9-max)', () => {
         }
       });
 
-      it('dealer pucks hug their tile without covering tiles, cards, bets or the board', () => {
+      it('dealer pucks cover no tile, cards, bet, board or pot', () => {
         for (const slots of layouts(g)) for (const s of slots) {
           expect(boxesOverlap(puckBox(s), boardBox(g)), `puck ${s.clock} vs board`).toBe(false);
+          expect(boxesOverlap(puckBox(s), potBox(g)), `puck ${s.clock} vs pot`).toBe(false);
           for (const o of slots) {
             expect(boxesOverlap(puckBox(s), tileBox(o)), `puck ${s.clock} vs tile ${o.clock}`).toBe(false);
             expect(boxesOverlap(puckBox(s), betBox(o)), `puck ${s.clock} vs bet ${o.clock}`).toBe(false);
             if (!o.heroTile) expect(boxesOverlap(puckBox(s), oppCardsBox(o)), `puck ${s.clock} vs cards ${o.clock}`).toBe(false);
           }
-          expect(puckBox(s).left).toBeGreaterThanOrEqual(0);
-          expect(puckBox(s).right).toBeLessThanOrEqual(100);
+          if (!slots.includes(g.spectatorBottom)) expect(boxesOverlap(puckBox(s), heroCardsBox(g)), `puck ${s.clock} vs hero cards`).toBe(false);
         }
+      });
+
+      it('every dealer puck lies strictly on the blue felt: >= 4px clear of the wood rail, inside the white line', () => {
+        for (const s of all(g)) {
+          expect(puckOnFelt(g, s, 4 / PX_360), `puck ${s.clock} on the felt`).toBe(true);
+          expect(puckInsideBetLine(g, s, 0.25), `puck ${s.clock} inside the betting line`).toBe(true);
+        }
+      });
+
+      it('the dealer puck sits right beside the dealer\'s own cards', () => {
+        for (const s of all(g)) {
+          const cards = s.heroTile ? heroCardsBox(g) : oppCardsBox(s);
+          const p = puckBox(s);
+          const gapX = Math.max(0, p.left - cards.right, cards.left - p.right);
+          const gapY = Math.max(0, p.top - cards.bottom, cards.top - p.bottom);
+          expect(Math.hypot(gapX, gapY), `puck ${s.clock} near its cards`).toBeLessThanOrEqual(3.5);
+        }
+      });
+
+      it(`any two bet anchors are >= ${BET_MIN_GAP_PX}px apart on a 360px phone`, () => {
+        for (const slots of layouts(g)) {
+          for (const [i, j] of pairs(slots.length)) {
+            expect(betDistancePx(slots[i], slots[j], 360), `n=${slots.length} bet ${slots[i].clock}/${slots[j].clock}`).toBeGreaterThanOrEqual(BET_MIN_GAP_PX);
+          }
+        }
+      });
+
+      it('every bet stays on its owner\'s side of the table (never clumped in the middle)', () => {
+        const o = g.opponents;
+        expect(o[12].bet.x).toBe(50);
+        expect(o[10].bet.x).toBeGreaterThanOrEqual(27);
+        expect(o[10].bet.x).toBeLessThanOrEqual(31);
+        expect(o[2].bet.x).toBeCloseTo(100 - o[10].bet.x, 6);
+        expect(o[8].bet.x).toBeGreaterThanOrEqual(26);
+        expect(o[8].bet.x).toBeLessThanOrEqual(30);
+        expect(o[4].bet.x).toBeCloseTo(100 - o[8].bet.x, 6);
+        for (const c of [8, 9, 10, 11]) expect(o[c].bet.x, `bet ${c} left half`).toBeLessThan(46);
+        for (const c of [1, 2, 3, 4]) expect(o[c].bet.x, `bet ${c} right half`).toBeGreaterThan(54);
+        // 12 o'clock: between its card backs and the board. 10: below its cards, above the board.
+        expect(betBox(o[12]).top).toBeGreaterThanOrEqual(oppCardsBox(o[12]).bottom);
+        expect(betBox(o[12]).bottom).toBeLessThan(boardBox(g).top);
+        expect(betBox(o[10]).top).toBeGreaterThanOrEqual(oppCardsBox(o[10]).bottom);
+        expect(betBox(o[10]).bottom).toBeLessThan(boardBox(g).top);
+        // 8: above its own cards (between the seat and the pot), well above the hero's cards.
+        expect(betBox(o[8]).bottom).toBeLessThanOrEqual(oppCardsBox(o[8]).top);
+        expect(betBox(o[8]).top).toBeGreaterThan(potBox(g).bottom);
+        expect(heroCardsBox(g).top - betBox(o[8]).bottom).toBeGreaterThan(10);
+      });
+
+      it('9-max: the 8 o\'clock bet is clearly closer to its own cards than to the 9 o\'clock cards above it', () => {
+        const o = g.opponents;
+        const own = oppCardsBox(o[8]).top - betBox(o[8]).bottom;
+        const other = betBox(o[8]).top - oppCardsBox(o[9]).bottom;
+        expect(own).toBeLessThan(1.5);
+        expect(other).toBeGreaterThanOrEqual(3.5);
+        // The same lane rule on the right side.
+        expect(betBox(o[4]).top - oppCardsBox(o[3]).bottom).toBeGreaterThanOrEqual(3.5);
+      });
+
+      it('the hero bet sits between pot and hole cards with >= 18px of free felt above the cards', () => {
+        const bet = betBox(g.hero);
+        expect(g.hero.bet.x).toBe(50);
+        expect(bet.top).toBeGreaterThan(potBox(g).bottom + 1);
+        expect((heroCardsBox(g).top - bet.bottom) * PX_360).toBeGreaterThanOrEqual(18);
+        expect(g.hero.bet.y).toBeLessThan(g.hero.cards.y);
       });
 
       it('the hero zone (cards, status tile, hand strength) stays inside the stage, below the pot', () => {

@@ -11,6 +11,7 @@ import { roomUrl } from '../../hooks/useRoute';
 import { recordRecentRoom } from '../../utils/recentRooms';
 import { copyText, fmtAmount, fmtChips } from '../common/format';
 import TableStage from '../table/TableStage';
+import TableEdgeGlow from '../table/TableEdgeGlow';
 import { computeActionOptions } from '../common/game';
 import ActionConsole from './ActionConsole';
 import ChipLeaderboard from './ChipLeaderboard';
@@ -37,6 +38,7 @@ import '../../styles/kyoto-ingame.css';
 import '../../styles/kyoto-atmosphere.css';
 import '../../styles/kyoto-fold.css';
 import '../../styles/kyoto-mobile.css';
+import '../../styles/kyoto-feel.css';
 
 interface Props {
   roomCode: string;
@@ -334,6 +336,7 @@ export default function RoomShell({ roomCode, navigate }: Props) {
       <BetDraftProvider value={betDraft}>
       <div className="m-room" data-qa="mobile-room" onPointerDown={() => soundEngine.unlock()}>
         <div className="m-floor" aria-hidden />
+        <TableEdgeGlow state={state} me={me} mySeatIndex={mySeatIndex} />
         <MobileTopHud
           state={state}
           mySeatIndex={mySeatIndex}
@@ -475,6 +478,7 @@ export default function RoomShell({ roomCode, navigate }: Props) {
   return (
     <BetDraftProvider value={betDraft}>
     <div className={mobile.isMobile ? 'hud-room is-mobile-landscape' : 'hud-room'} onPointerDown={() => soundEngine.unlock()}>
+      <TableEdgeGlow state={state} me={me} mySeatIndex={mySeatIndex} />
       {state && (
         <TableStage
           state={state}

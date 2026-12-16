@@ -4,6 +4,7 @@ import type { CardCode } from '../../types/protocol';
 import { soundEngine } from '../../audio/soundEngine';
 import { useRasterAsset } from '../../hooks/useRasterAsset';
 import { cardSrc } from '../common/game';
+import { MiniBack } from './PtCard';
 import {
   FOLD_EASE,
   FOLD_SHADOW,
@@ -197,7 +198,7 @@ export function OppFoldMuck({ toCentre, tilt, onDone }: OppProps) {
               animate={{ boxShadow: reduce ? FOLD_SHADOW.rest : FOLD_SHADOW.flat }}
               transition={{ duration: reduce ? 0 : OPP_FOLD.glide, ease: FOLD_EASE }}
             />
-            <Back />
+            <MiniBack />
           </motion.div>
         );
       })}

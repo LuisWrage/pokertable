@@ -1,4 +1,4 @@
-import { useRef } from 'react';
+import { memo, useRef } from 'react';
 import { motion, useReducedMotion } from 'framer-motion';
 import type { CardCode } from '../../types/protocol';
 import { useRasterAsset } from '../../hooks/useRasterAsset';
@@ -30,10 +30,35 @@ interface Props {
    * the back is decoded before a fold turns the card over (hero hole cards).
    */
   faces3d?: boolean;
+  /**
+   * Small opponent hole card (22..45px wide): its back is the calm vector miniature instead of the detailed kumiko
+   * raster, which shimmers (moire) when it is scaled that far down.
+   */
+  mini?: boolean;
 }
 
 /** Real 3D turn of a card that was lying face down: rotateY 180 -> 0 over 380ms. */
 const REVEAL = { duration: 0.38, ease: [0.22, 1, 0.36, 1] } as const;
+
+/** Vector miniature of the indigo card back: hinoki inner frame + centre diamond, no high-frequency 1px lattice. */
+export const CARD_BACK_MINI_SRC = '/assets/cards/card-back-mini.svg';
+
+/**
+ * Static face-down opponent card. Memoised without props, so a table state tick never re-renders it; the image
+ * decodes synchronously once and keeps one constant compositor layer (see .kyoto-card-back-mini in kyoto-feel.css).
+ */
+export const MiniBack = memo(function MiniBack() {
+  return (
+    <img
+      className="kyoto-card kyoto-card-back kyoto-card-back-mini"
+      src={CARD_BACK_MINI_SRC}
+      alt=""
+      draggable={false}
+      decoding="sync"
+      loading="eager"
+    />
+  );
+});
 
 function Back() {
   const back = useRasterAsset('cardBack');
@@ -45,7 +70,7 @@ function Back() {
 }
 
 /** One physical card: face or back, flip on reveal, showdown lift/dim via CSS classes. */
-export default function PtCard({ code, look = 'normal', flipDelay = 0, handHl = false, thrown = null, faces3d = false }: Props) {
+export default function PtCard({ code, look = 'normal', flipDelay = 0, handHl = false, thrown = null, faces3d = false, mini = false }: Props) {
   const reduce = useReducedMotion();
   const hl = useHandHighlightMark(handHl ? code : null);
   // A card that was on the table face down and turns face up (showdown / Show One / Show Both) gets the
@@ -79,7 +104,7 @@ export default function PtCard({ code, look = 'normal', flipDelay = 0, handHl = 
             <img className="kyoto-card" src={cardSrc(code)} alt={code} draggable={false} />
           </div>
           <div className="kyoto-pcard-face is-back" aria-hidden>
-            <Back />
+            {mini ? <MiniBack /> : <Back />}
           </div>
         </motion.div>
       ) : (
@@ -101,6 +126,8 @@ export default function PtCard({ code, look = 'normal', flipDelay = 0, handHl = 
             </>
           ) : code ? (
             <img className="kyoto-card" src={cardSrc(code)} alt={code} draggable={false} />
+          ) : mini ? (
+            <MiniBack />
           ) : (
             <Back />
           )}

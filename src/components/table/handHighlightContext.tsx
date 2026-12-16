@@ -1,6 +1,7 @@
 import { createContext, useCallback, useContext, useMemo, useState, type ReactNode } from 'react';
 import type { CardCode } from '../../types/protocol';
 import { nextHeroCardsHover, type HeroCardsHoverEvent } from '../../utils/bestHandHover';
+import { nextTapHighlight, type TapHighlightEvent } from '../../utils/tapHighlight';
 
 /**
  * Hero hand highlight: the HUD readout plate publishes the cards of the hero's made hand while it (or the hero's
@@ -23,19 +24,23 @@ type Lit = HandHl | null;
 export interface HeroCardsPointer {
   isHoveringHeroCards: boolean;
   isDraggingToFold: boolean;
+  /** Phone: best-hand highlight pinned by a tap on the hero's own cards. */
+  isTapHighlighted: boolean;
 }
 
 export interface HeroCardsPointerApi {
   hover: (ev: HeroCardsHoverEvent) => void;
   setDragging: (dragging: boolean) => void;
+  /** Phone tap-to-highlight events (tap on the cards, press outside, drag start, fold, hand end, new hand). */
+  tap: (ev: TapHighlightEvent) => void;
 }
 
-const IDLE_POINTER: HeroCardsPointer = { isHoveringHeroCards: false, isDraggingToFold: false };
+const IDLE_POINTER: HeroCardsPointer = { isHoveringHeroCards: false, isDraggingToFold: false, isTapHighlighted: false };
 
 const LitContext = createContext<Lit>(null);
 const SetContext = createContext<(lit: Lit) => void>(() => {});
 const PointerContext = createContext<HeroCardsPointer>(IDLE_POINTER);
-const PointerApiContext = createContext<HeroCardsPointerApi>({ hover: () => {}, setDragging: () => {} });
+const PointerApiContext = createContext<HeroCardsPointerApi>({ hover: () => {}, setDragging: () => {}, tap: () => {} });
 
 export function HandHighlightProvider({ children }: { children: ReactNode }) {
   const [lit, setLit] = useState<Lit>(null);
@@ -50,10 +55,20 @@ export function HandHighlightProvider({ children }: { children: ReactNode }) {
     setPointer((p) => {
       if (p.isDraggingToFold === dragging) return p;
       // Drag start hides the highlight at once; drag end (back or folded) restarts the card hover from false.
-      return { isDraggingToFold: dragging, isHoveringHeroCards: nextHeroCardsHover(p.isHoveringHeroCards, { type: 'drag' }) };
+      return {
+        isDraggingToFold: dragging,
+        isHoveringHeroCards: nextHeroCardsHover(p.isHoveringHeroCards, { type: 'drag' }),
+        isTapHighlighted: dragging ? nextTapHighlight(p.isTapHighlighted, { type: 'drag-start' }) : p.isTapHighlighted,
+      };
     });
   }, []);
-  const api = useMemo(() => ({ hover, setDragging }), [hover, setDragging]);
+  const tap = useCallback((ev: TapHighlightEvent) => {
+    setPointer((p) => {
+      const next = nextTapHighlight(p.isTapHighlighted, ev);
+      return next === p.isTapHighlighted ? p : { ...p, isTapHighlighted: next };
+    });
+  }, []);
+  const api = useMemo(() => ({ hover, setDragging, tap }), [hover, setDragging, tap]);
   return (
     <SetContext.Provider value={setLit}>
       <PointerApiContext.Provider value={api}>
