@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AnimatePresence } from 'framer-motion';
 import emojis from '../../config/emojis.json';
 import { soundEngine } from '../../audio/soundEngine';
@@ -39,6 +39,17 @@ import '../../styles/kyoto-atmosphere.css';
 import '../../styles/kyoto-fold.css';
 import '../../styles/kyoto-mobile.css';
 import '../../styles/kyoto-feel.css';
+import '../../styles/kyoto-competitive.css';
+import { clearJoinIntent, readJoinIntent, saveSummary } from '../../competitive/clientSession';
+import { strikesInWindow } from '../../competitive/competitiveEngine';
+import { abandonOpenSession, applySettlement } from '../../competitive/profileStore';
+import { getTier } from '../../competitive/tiers';
+import { useCompetitiveProfile } from '../../hooks/useCompetitiveProfile';
+import AfkKickPopover from '../competitive/AfkKickPopover';
+import CompetitiveExitModal from '../competitive/CompetitiveExitModal';
+import OrbitStatus from '../competitive/OrbitStatus';
+import PresenceOverlay from '../competitive/PresenceOverlay';
+import { CompetitiveTableContext, type CompetitiveTableApi } from '../competitive/competitiveContext';
 
 interface Props {
   roomCode: string;
@@ -46,6 +57,8 @@ interface Props {
 }
 
 const EMOJI_MUTE_KEY = 'pokerclub:emojiMuted';
+/** Join errors after which a competitive buy-in goes straight back to the bankroll. */
+const COMPETITIVE_JOIN_FAILURES = new Set(['TABLE_FULL', 'BUYIN_OUT_OF_RANGE', 'COMPETITIVE_JOIN_REQUIRED', 'NAME_TAKEN', 'BUYIN_REJECTED', 'INVALID_NAME']);
 const EMOJI_COOLDOWN_MS = 1500;
 
 function isTyping(t: EventTarget | null): boolean {
@@ -78,6 +91,107 @@ export default function RoomShell({ roomCode, navigate }: Props) {
   // Phones get their own layout (portrait table + thumb dock); desktop viewports never match.
   const mobile = useMobileLayout();
   const mobilePortrait = mobile.isMobile && mobile.orientation === 'portrait';
+
+  // ---- competitive (ranked test tables): auto seat, settlement, exit dialog, AFK vote ----
+  const competitive = state?.config.mode === 'competitive' && !!state.config.competitiveTierId;
+  const compTier = competitive && state?.config.competitiveTierId ? getTier(state.config.competitiveTierId) : null;
+  const { profile, update: updateProfile } = useCompetitiveProfile();
+  const [exitOpen, setExitOpen] = useState(false);
+  const [leaving, setLeaving] = useState(false);
+  const [afkTarget, setAfkTarget] = useState<{ seatIndex: number; rect: DOMRect } | null>(null);
+  const joinSentRef = useRef(false);
+  const settledRef = useRef(false);
+
+  // Lobby -> table: sit down once with the chosen buy-in (the server picks the chair).
+  useEffect(() => {
+    if (!competitive || conn.status !== 'open' || mySeatIndex !== null || joinSentRef.current) return;
+    const intent = readJoinIntent(roomCode);
+    if (!intent) return;
+    joinSentRef.current = true;
+    conn.joinSeat(0, intent.name, undefined, { buyIn: intent.buyIn, strikesInLast24h: intent.strikesInLast24h, currentRp: intent.currentRp });
+  }, [competitive, conn, mySeatIndex, roomCode]);
+  useEffect(() => {
+    if (competitive && mySeatIndex !== null) clearJoinIntent(roomCode);
+  }, [competitive, mySeatIndex, roomCode]);
+  // Seat refused: the buy-in goes back to the bankroll and the player returns to the lobby.
+  useEffect(() => {
+    if (!competitive || mySeatIndex !== null || !readJoinIntent(roomCode)) return;
+    if (!conn.errors.some((e) => COMPETITIVE_JOIN_FAILURES.has(e.code))) return;
+    clearJoinIntent(roomCode);
+    updateProfile(abandonOpenSession);
+    conn.disconnect();
+    navigate('/');
+  }, [competitive, mySeatIndex, conn, roomCode, updateProfile, navigate]);
+
+  // Settled (leave, AFK kick, disconnect): book it into the profile and show the summary in the lobby.
+  const settlement = conn.competitiveSettlement;
+  useEffect(() => {
+    if (!settlement || settledRef.current) return;
+    settledRef.current = true;
+    const now = Date.now();
+    const rpBefore = profile.rp;
+    const next = updateProfile((p) => applySettlement(p, settlement, now));
+    saveSummary({ settlement, rpBefore, rpAfter: next.rp, bankrollAfter: next.bankroll, lockedUntil: next.competitiveLockedUntil });
+    clearJoinIntent(roomCode);
+    conn.disconnect();
+    navigate('/');
+  }, [settlement, profile.rp, updateProfile, roomCode, conn, navigate]);
+
+  const compTableApi = useMemo<CompetitiveTableApi | null>(
+    () => (competitive ? { onAfkSeat: (seatIndex, rect) => setAfkTarget({ seatIndex, rect }) } : null),
+    [competitive],
+  );
+  const afkSeat = afkTarget && state ? state.seats[afkTarget.seatIndex] ?? null : null;
+  useEffect(() => {
+    if (afkTarget && (!afkSeat || !afkSeat.competitive?.isAfk)) setAfkTarget(null);
+  }, [afkTarget, afkSeat]);
+  const activePlayersCount = state
+    ? state.seats.filter((x) => x && x.isConnected && x.status !== 'sitting_out' && !x.competitive?.isAfk).length
+    : 0;
+  const myComp = competitive ? me?.competitive ?? null : null;
+  const orbitStatus = myComp ? <OrbitStatus comp={myComp} compact={mobilePortrait} /> : null;
+  const competitiveDrawer = competitive
+    ? {
+        onLeaveTable: () => {
+          setLedgerOpen(false);
+          setExitOpen(true);
+        },
+        onSimulateAfk: () => send({ type: 'competitive:simulateAfk' }),
+      }
+    : undefined;
+  const competitiveLayer =
+    competitive && state ? (
+      <>
+        {exitOpen && compTier && me && myComp && (
+          <CompetitiveExitModal
+            tier={compTier}
+            comp={myComp}
+            stack={me.stack + me.totalCommitted}
+            activePlayersCount={activePlayersCount}
+            strikesInLast24h={strikesInWindow(profile.earlyLeaveTimestamps, Date.now()).length}
+            leaving={leaving}
+            onStay={() => setExitOpen(false)}
+            onLeave={() => {
+              setLeaving(true);
+              conn.leaveSeat();
+            }}
+          />
+        )}
+        {afkTarget && afkSeat?.competitive?.isAfk && me && (
+          <AfkKickPopover
+            seat={afkSeat}
+            rect={afkTarget.rect}
+            myPlayerId={conn.playerId}
+            onVote={() => send({ type: 'table:voteKickAfk', targetSeatIndex: afkSeat.seatIndex })}
+            onClose={() => setAfkTarget(null)}
+          />
+        )}
+        {myComp?.isAfk && <PresenceOverlay comp={myComp} onConfirm={() => send({ type: 'table:confirmPresence' })} />}
+        {!me && !readJoinIntent(roomCode) && (
+          <p className="hud-spectator kc-spectator">Competitive-Tische startest du in der Lobby unter Competitive.</p>
+        )}
+      </>
+    ) : null;
 
   // Lobby "Zuletzt gespielt": remember this table once the player has taken a seat.
   const seatedHere = mySeatIndex !== null;
@@ -281,7 +395,9 @@ export default function RoomShell({ roomCode, navigate }: Props) {
   const overlay =
     state && state.street === 'waiting' && state.board.length === 0 && !spectatorCta ? (
       <div className="hud-waiting">
-        {state.config.fillEmptySeatsWithBots && !me ? (
+        {competitive ? (
+          <p>{me ? 'Deine Gegner nehmen Platz, gleich geht es los.' : 'Competitive-Tisch wird vorbereitet …'}</p>
+        ) : state.config.fillEmptySeatsWithBots && !me ? (
           <p>Klick auf einen Bot-Platz, um mitzuspielen.</p>
         ) : state.config.fillEmptySeatsWithBots && seatedCount >= 2 && !state.isPaused ? (
           <p>Die Bots sind bereit, gleich geht es los.</p>
@@ -334,6 +450,7 @@ export default function RoomShell({ roomCode, navigate }: Props) {
     };
     return (
       <BetDraftProvider value={betDraft}>
+      <CompetitiveTableContext.Provider value={compTableApi}>
       <div className="m-room" data-qa="mobile-room" onPointerDown={() => soundEngine.unlock()}>
         <div className="m-floor" aria-hidden />
         <TableEdgeGlow state={state} me={me} mySeatIndex={mySeatIndex} />
@@ -350,6 +467,8 @@ export default function RoomShell({ roomCode, navigate }: Props) {
           onFullscreen={toggleFullscreen}
           onRanking={() => setRankingOpen(true)}
           onMenu={() => setLedgerOpen(true)}
+          status={orbitStatus}
+          hideInvite={competitive}
         />
 
         <main className="m-table-zone">
@@ -400,7 +519,7 @@ export default function RoomShell({ roomCode, navigate }: Props) {
             <div className="kyoto-stage m-scope m-reveal">{heroOverlay}</div>
           ) : state && me ? (
             <MobileActionDock state={state} me={me} showBB={showBB} />
-          ) : state ? (
+          ) : state && !competitive ? (
             <QuickSeat seats={state.seats} onSeat={quickSeat} />
           ) : null}
         </footer>
@@ -425,6 +544,7 @@ export default function RoomShell({ roomCode, navigate }: Props) {
               onLeave={conn.leaveSeat}
               showBB={showBB}
               onExitToLobby={exitToLobby}
+              competitive={competitiveDrawer}
               sheet
               extras={
                 <section className="hud-section m-menu-settings">
@@ -470,13 +590,16 @@ export default function RoomShell({ roomCode, navigate }: Props) {
             }}
           />
         )}
+        {competitiveLayer}
       </div>
+      </CompetitiveTableContext.Provider>
       </BetDraftProvider>
     );
   }
 
   return (
     <BetDraftProvider value={betDraft}>
+    <CompetitiveTableContext.Provider value={compTableApi}>
     <div className={mobile.isMobile ? 'hud-room is-mobile-landscape' : 'hud-room'} onPointerDown={() => soundEngine.unlock()}>
       <TableEdgeGlow state={state} me={me} mySeatIndex={mySeatIndex} />
       {state && (
@@ -526,6 +649,8 @@ export default function RoomShell({ roomCode, navigate }: Props) {
         copied={inviteCopied}
         onCopy={invite}
         onToggleBB={() => setShowBB((v) => !v)}
+        status={orbitStatus}
+        hideInvite={competitive}
       />
       {state && <TurnBanner state={state} mySeatIndex={mySeatIndex} />}
       <CornerControls
@@ -549,7 +674,7 @@ export default function RoomShell({ roomCode, navigate }: Props) {
 
       {state && me && <ActionConsole state={state} me={me} showBB={showBB} />}
       {state && <ChipLeaderboard state={state} mySeatIndex={mySeatIndex} showBB={showBB} heroTurn={heroTurn} />}
-      {state && !me && (
+      {state && !me && !competitive && (
         <p className="hud-spectator">
           {state.config.fillEmptySeatsWithBots
             ? 'Du schaust zu — klick auf einen Bot-Platz, um ihn zu übernehmen.'
@@ -568,6 +693,7 @@ export default function RoomShell({ roomCode, navigate }: Props) {
             onLeave={conn.leaveSeat}
             showBB={showBB}
             onExitToLobby={exitToLobby}
+            competitive={competitiveDrawer}
           />
           {me?.isHost && <AdminDrawer open={adminOpen} onClose={() => setAdminOpen(false)} state={state} myPlayerId={conn.playerId} send={send} />}
         </>
@@ -586,11 +712,14 @@ export default function RoomShell({ roomCode, navigate }: Props) {
         />
       )}
 
+      {competitiveLayer}
+
       <div className="portrait-guard">
         <h2 style={{ fontFamily: 'var(--font-display)', margin: 0 }}>Bitte Gerät quer drehen</h2>
         <p style={{ margin: 0 }}>Der Tisch braucht das Querformat.</p>
       </div>
     </div>
+    </CompetitiveTableContext.Provider>
     </BetDraftProvider>
   );
 }

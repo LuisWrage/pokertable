@@ -1,3 +1,5 @@
+import type { ReactNode } from 'react';
+
 interface Props {
   roomCode: string;
   blindsLabel: string;
@@ -6,13 +8,17 @@ interface Props {
   copied: boolean;
   onCopy: () => void;
   onToggleBB: () => void;
+  /** Competitive: quiet orbit / escrow readout right beside the blinds. */
+  status?: ReactNode;
+  /** Competitive tables are matched from the lobby, not by invite link. */
+  hideInvite?: boolean;
 }
 
 /**
  * Borderless top-left corner info lying directly on the basalt floor.
  * Line 1: blinds + BB toggle. Line 2: borderless "Freunde einladen · CODE" button that copies the invite link.
  */
-export default function CornerPlaque({ roomCode, blindsLabel, showBB, copied, onCopy, onToggleBB }: Props) {
+export default function CornerPlaque({ roomCode, blindsLabel, showBB, copied, onCopy, onToggleBB, status, hideInvite = false }: Props) {
   return (
     <div className="kyoto-hud-tl">
       <div className="kyoto-hud-line">
@@ -26,7 +32,9 @@ export default function CornerPlaque({ roomCode, blindsLabel, showBB, copied, on
         >
           BB
         </button>
+        {status}
       </div>
+      {!hideInvite && (
       <button
         type="button"
         className={`kyoto-hud-invite ${copied ? 'is-copied' : ''}`}
@@ -46,6 +54,7 @@ export default function CornerPlaque({ roomCode, blindsLabel, showBB, copied, on
           {copied ? <span>Link kopiert</span> : null}
         </span>
       </button>
+      )}
     </div>
   );
 }

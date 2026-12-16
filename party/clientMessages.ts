@@ -1,4 +1,4 @@
-import type { ClientMessage, PlayerActionType } from '../src/types/protocol';
+import type { ClientMessage, CompetitiveJoinInfo, PlayerActionType } from '../src/types/protocol';
 
 /** Hard cap for inbound frames — every legit ClientMessage is far below this. */
 export const MAX_MESSAGE_BYTES = 2048;
@@ -38,6 +38,17 @@ export function parseClientMessage(raw: unknown): ParseResult {
     case 'seat:join':
       if (!isInt(m.seatIndex) || !isStr(m.name, 64)) return bad('seat:join braucht seatIndex und name.');
       if (!optStr(m.playerId) || !optStr(m.seatToken) || !optStr(m.password, 256)) return bad('Ungültige seat:join-Felder.');
+      let competitive: CompetitiveJoinInfo | undefined;
+      if (m.competitive !== undefined) {
+        const c = m.competitive as Record<string, unknown> | null;
+        if (!c || typeof c !== 'object' || !isInt(c.buyIn) || !isInt(c.strikesInLast24h) || !isInt(c.currentRp)) {
+          return bad('Ungültige Competitive-Angaben.');
+        }
+        if (c.buyIn <= 0 || c.strikesInLast24h < 0 || c.strikesInLast24h > 1000 || c.currentRp < 0 || c.currentRp > 10_000_000) {
+          return bad('Ungültige Competitive-Angaben.');
+        }
+        competitive = { buyIn: c.buyIn, strikesInLast24h: c.strikesInLast24h, currentRp: c.currentRp };
+      }
       return {
         ok: true,
         msg: {
@@ -47,6 +58,7 @@ export function parseClientMessage(raw: unknown): ParseResult {
           playerId: m.playerId as string | undefined,
           seatToken: m.seatToken as string | undefined,
           password: m.password as string | undefined,
+          ...(competitive ? { competitive } : {}),
         },
       };
     case 'seat:leave':
@@ -108,6 +120,13 @@ export function parseClientMessage(raw: unknown): ParseResult {
     case 'host:setFillBots':
       if (!isBool(m.enabled)) return bad('host:setFillBots braucht enabled.');
       return { ok: true, msg: { type: 'host:setFillBots', enabled: m.enabled } };
+    case 'table:voteKickAfk':
+      if (!isInt(m.targetSeatIndex)) return bad('table:voteKickAfk braucht targetSeatIndex.');
+      return { ok: true, msg: { type: 'table:voteKickAfk', targetSeatIndex: m.targetSeatIndex } };
+    case 'table:confirmPresence':
+      return { ok: true, msg: { type: 'table:confirmPresence' } };
+    case 'competitive:simulateAfk':
+      return { ok: true, msg: { type: 'competitive:simulateAfk' } };
     default:
       return { ok: false, code: 'UNKNOWN_MESSAGE', message: 'Unbekannter Nachrichtentyp.' };
   }

@@ -31,6 +31,8 @@ import { isGoodHandForTomato, TOMATO_WINDOW_MS, type TomatoTriggerInput } from '
 import type {
   CardCode,
   ClientMessage,
+  CompetitiveJoinInfo,
+  CompetitiveSessionSettlement,
   HandLogEntry,
   LastHandRevealedHand,
   LedgerEntry,
@@ -42,8 +44,20 @@ import type {
 } from '../src/types/protocol';
 import type { CompletedHandRecord, EconomyAdapter, HandActionRecord, RakeResult } from '../src/types/economy';
 import { parseClientMessage } from './clientMessages';
+import { BOT_NAMES } from './botNames';
 import {
+  calculateSessionRpDelta,
+  evaluateEarlyLeavePenalty,
+  hasKickMajority,
+  kickVotesNeeded,
+  nextTimeoutHands,
+  AFK_TIMEOUT_HANDS,
+} from '../src/competitive/competitiveEngine';
+import { getTier, type CompetitiveTier } from '../src/competitive/tiers';
+import {
+  buildCompetitiveRoomConfig,
   buildRoomConfig,
+  parseCompetitiveRoomCode,
   hashPassword,
   normalizePassword,
   parseSetupFromQuery,
@@ -73,6 +87,15 @@ export interface TableTimings {
   rabbitHuntHoldMs: number;
   /** Fixed bot think time (tests). null = human-like 600–1650 ms from computeBotThinkDelayMs. */
   botThinkMs: number | null;
+  /** Competitive: an AFK seat is checked / folded this fast instead of waiting for the shot clock. */
+  afkFastFoldMs: number;
+  /** Competitive: "Noch da?" grace period once a kick vote has a majority. */
+  afkGraceMs: number;
+  /** Competitive: a disconnected seat stays reserved this long before the session is settled. */
+  reconnectGraceMs: number;
+  /** Competitive test phase: simulated opponents join a human's kick vote after a random delay in this range. */
+  simVoteMinMs: number;
+  simVoteMaxMs: number;
 }
 
 export const DEFAULT_TIMINGS: TableTimings = {
@@ -84,10 +107,15 @@ export const DEFAULT_TIMINGS: TableTimings = {
   tomatoWindowMs: TOMATO_WINDOW_MS,
   rabbitHuntHoldMs: 5000,
   botThinkMs: null,
+  afkFastFoldMs: 250,
+  afkGraceMs: 8000,
+  reconnectGraceMs: 90_000,
+  simVoteMinMs: 1200,
+  simVoteMaxMs: 2200,
 };
 
-/** Curated bot names (names a human at the table already uses are skipped). */
-export const BOT_NAMES = ['Kenji', 'Mina', 'Sora', 'Taro', 'Hana', 'Ren', 'Yuki', 'Kaito', 'Daiki', 'Nori'] as const;
+/** Curated bot names (names a human at the table already uses are skipped). Shared with competitive opponents. */
+export { BOT_NAMES };
 /** A bot that wins a pot above this many big blinds may (rarely) send a sticker. */
 const BOT_STICKER_MIN_BB = 25;
 const BOT_STICKER_CHANCE = 0.12;
@@ -198,6 +226,31 @@ interface DepartedPlayer {
   departedAt: number;
   /** Bots never hand their seat memory / stack to a human with the same name. */
   isBot: boolean;
+  /** Competitive: the settlement of this session, re-sent if the player's socket comes back with its token. */
+  settlement?: CompetitiveSessionSettlement;
+}
+
+/** Competitive bookkeeping of one seated player (humans and simulated opponents). Server-only. */
+interface CompetitiveTrack {
+  buyInTotal: number;
+  activeHands: number;
+  consecutiveTimeoutHands: number;
+  isAfk: boolean;
+  kickVotes: Set<string>;
+  graceDeadlineAt: number | null;
+  pendingKick: boolean;
+  /** Current hand: own decision taken / turn reached / shot clock ran out. */
+  actedThisHand: boolean;
+  hadTurnThisHand: boolean;
+  hadTimeoutThisHand: boolean;
+  /** Profile values from the join (test phase: the profile lives on the client). */
+  strikesInLast24h: number;
+  currentRp: number;
+  /** Why the seat is being settled once a pending leave (all-in) completes. */
+  exitReason: CompetitiveSessionSettlement['reason'] | null;
+  graceTimer: ReturnType<typeof setTimeout> | null;
+  disconnectTimer: ReturnType<typeof setTimeout> | null;
+  voteTimers: Array<ReturnType<typeof setTimeout>>;
 }
 
 /** Seated player (the `players` map only ever contains seated players). */
@@ -224,6 +277,10 @@ interface PlayerMeta {
   isBot: boolean;
   /** Bot play style (server-only, never broadcast). */
   botStyle: BotStyle | null;
+  /** Competitive test phase: bot that stands in for a real opponent. */
+  isSimulatedOpponent: boolean;
+  /** Competitive rooms only. */
+  comp: CompetitiveTrack | null;
 }
 
 /** A spectator asked for a bot's seat during a hand: executed right after the hand. */
@@ -363,7 +420,15 @@ export class PokerTable {
     this.now = opts.now ?? (() => Date.now());
     this.logger = opts.logger ?? console;
     this.botRng = opts.botRng ?? Math.random;
-    this.state = this.createInitialState(buildRoomConfig(this.roomCode, null));
+    const competitiveTier = parseCompetitiveRoomCode(this.roomCode);
+    if (competitiveTier) {
+      // Competitive tables are configured by their code alone (fixed tier rules, never by query / HTTP setup).
+      this.state = this.createInitialState(buildCompetitiveRoomConfig(this.roomCode, competitiveTier));
+      this.state.competitive = { tierId: competitiveTier, shotClockSec: this.state.config.turnTimerSec, rabbitHuntEnabled: false };
+      this.explicitlyConfigured = true;
+    } else {
+      this.state = this.createInitialState(buildRoomConfig(this.roomCode, null));
+    }
   }
 
   /* ---------------------------------- public entry points --------------------------------- */
@@ -408,6 +473,8 @@ export class PokerTable {
         } else if (gone && !gone.kicked && safeEqual(gone.seatToken, token)) {
           conn.authorized = true; // left earlier with a valid identity: may watch and re-sit
           conn.lastPlayerId = gone.playerId;
+          // Competitive: a session settled while this player was away (90 s disconnect, AFK kick) is handed over now.
+          if (gone.settlement) this.send(connId, { type: 'competitive:sessionSettled', settlement: gone.settlement });
         } else if ((!meta && !gone) || gone?.kicked) {
           this.sendError(connId, 'SESSION_EXPIRED', 'Deine Sitzung ist abgelaufen — bitte setz dich neu hin.');
         } else if (meta) {
@@ -538,6 +605,21 @@ export class PokerTable {
     this.clearTurnTimer();
     this.clearPhaseTimer();
     this.clearAutoStartTimer();
+    for (const meta of this.players.values()) this.clearCompTimers(meta);
+  }
+
+  /** TEST/DEBUG ONLY — server-side competitive bookkeeping of a seat. */
+  debugCompetitive(seatIndex: number): { activeHands: number; consecutiveTimeoutHands: number; isAfk: boolean; pendingKick: boolean } | null {
+    const seat = this.state.seats[seatIndex];
+    const c = seat ? this.players.get(seat.playerId)?.comp : null;
+    return c ? { activeHands: c.activeHands, consecutiveTimeoutHands: c.consecutiveTimeoutHands, isAfk: c.isAfk, pendingKick: c.pendingKick } : null;
+  }
+
+  /** TEST/DEBUG ONLY — force the AFK state of a seat (as if it had timed out twice in a row). */
+  debugMarkAfk(seatIndex: number): void {
+    const seat = this.state.seats[seatIndex];
+    const meta = seat ? this.players.get(seat.playerId) : undefined;
+    if (meta?.comp) this.markAfk(meta);
   }
 
   /* --------------------------------------- plumbing --------------------------------------- */
@@ -728,6 +810,21 @@ export class PokerTable {
       this.sendError(connId, 'NOT_SEATED', 'Du sitzt nicht am Tisch.');
       return;
     }
+    if (this.isCompetitive()) {
+      // Fixed competitive rules: no host controls (blinds, pause, bots, kick), no rebuys, no rabbit hunt.
+      if (
+        msg.type.startsWith('admin:') ||
+        msg.type.startsWith('host:') ||
+        msg.type === 'game:requestRebuy' ||
+        msg.type === 'table:revealRemainingBoard'
+      ) {
+        this.sendError(connId, 'COMPETITIVE_LOCKED', 'Im Competitive-Modus gelten feste Tischregeln.');
+        return;
+      }
+    } else if (msg.type === 'table:voteKickAfk' || msg.type === 'table:confirmPresence' || msg.type === 'competitive:simulateAfk') {
+      this.sendError(connId, 'NOT_COMPETITIVE', 'Nur an Competitive-Tischen möglich.');
+      return;
+    }
     if ((msg.type.startsWith('admin:') || msg.type.startsWith('host:')) && seated.playerId !== this.hostPlayerId) {
       this.sendError(connId, 'NOT_HOST', 'Nur der Gastgeber darf das.');
       return;
@@ -779,6 +876,15 @@ export class PokerTable {
       case 'host:setFillBots':
         this.handleSetFillBots(msg.enabled);
         break;
+      case 'table:voteKickAfk':
+        this.handleVoteKick(connId, seated, msg.targetSeatIndex);
+        break;
+      case 'table:confirmPresence':
+        this.handleConfirmPresence(seated);
+        break;
+      case 'competitive:simulateAfk':
+        this.handleSimulateAfk(connId);
+        break;
     }
     this.broadcastState(); // no-op when nothing visible changed
   }
@@ -821,7 +927,26 @@ export class PokerTable {
       return;
     }
 
-    const seatIndex = msg.seatIndex;
+    const competitive = this.isCompetitive();
+    let compJoin: CompetitiveJoinInfo | null = null;
+    if (competitive) {
+      const tier = this.competitiveTier()!;
+      if (!msg.competitive) {
+        this.sendError(connId, 'COMPETITIVE_JOIN_REQUIRED', 'Competitive-Tische startest du aus der Competitive-Lobby.');
+        return;
+      }
+      if (msg.competitive.buyIn < tier.minBuyIn || msg.competitive.buyIn > tier.maxBuyIn) {
+        this.sendError(connId, 'BUYIN_OUT_OF_RANGE', `Buy-In zwischen ${tier.minBuyIn} und ${tier.maxBuyIn} Chips.`);
+        return;
+      }
+      compJoin = msg.competitive;
+    }
+    // Competitive: the player never picks a chair; the server seats them on a free or simulated seat.
+    const seatIndex = competitive ? this.pickCompetitiveSeat(msg.seatIndex) : msg.seatIndex;
+    if (competitive && seatIndex < 0) {
+      this.sendError(connId, 'TABLE_FULL', 'Dieser Competitive-Tisch ist voll.');
+      return;
+    }
     if (seatIndex < 0 || seatIndex >= this.state.config.maxSeats) {
       this.sendError(connId, 'INVALID_SEAT', 'Diesen Platz gibt es nicht.');
       return;
@@ -853,7 +978,7 @@ export class PokerTable {
     if (occupant && occupantMeta?.isBot) {
       if (this.isParticipant(occupant)) {
         // The bot holds cards in the running hand: reserve the seat, take it over right after the hand.
-        this.reserveBotSeat(connId, seatIndex, { ...msg, name });
+        this.reserveBotSeat(connId, seatIndex, { ...msg, seatIndex, name });
         return;
       }
       this.seatReservations.delete(seatIndex);
@@ -864,21 +989,22 @@ export class PokerTable {
     //    re-sits with the stack they cashed out — never with a fresh buy-in.
     let returning: DepartedPlayer | null = null;
     let keepToken = false;
-    if (msg.playerId && msg.seatToken) {
+    // Competitive: every session is a fresh buy-in from the bankroll (no stack memory between sessions).
+    if (!competitive && msg.playerId && msg.seatToken) {
       const gone = this.departed.get(msg.playerId);
       if (gone && !gone.kicked && safeEqual(gone.seatToken, msg.seatToken)) {
         returning = gone;
         keepToken = true;
       }
     }
-    if (!returning && conn.lastPlayerId) {
+    if (!competitive && !returning && conn.lastPlayerId) {
       const gone = this.departed.get(conn.lastPlayerId);
       if (gone && !gone.kicked) {
         returning = gone;
         keepToken = true;
       }
     }
-    if (!returning) returning = this.findDepartedByName(nameKey); // token is rotated below
+    if (!competitive && !returning) returning = this.findDepartedByName(nameKey); // token is rotated below
 
     const playerId = returning?.playerId ?? preferredPlayerId ?? newPlayerId();
     this.reservedSeats.add(seatIndex);
@@ -907,7 +1033,7 @@ export class PokerTable {
         const result = await this.economy.onPlayerBuyIn({
           playerId,
           roomCode: this.roomCode,
-          requestedAmount: this.state.config.startingStack,
+          requestedAmount: compJoin ? compJoin.buyIn : this.state.config.startingStack,
           tierId: this.state.config.tierId,
         });
         if (!result.approved || result.grantedStack <= 0) {
@@ -943,6 +1069,8 @@ export class PokerTable {
       tomatoCharge: null,
       isBot: false,
       botStyle: null,
+      isSimulatedOpponent: false,
+      comp: compJoin ? this.newCompTrack(stack, compJoin.strikesInLast24h, compJoin.currentRp) : null,
     };
     this.players.set(playerId, meta);
     if (!this.ledgerOrder.has(playerId)) this.ledgerOrder.set(playerId, ++this.ledgerSeq);
@@ -996,6 +1124,11 @@ export class PokerTable {
     conn.authorized = true;
     const wasAway = meta.connIds.size === 0;
     meta.connIds.add(connId);
+    // Competitive: back within the 90 s reconnect window — the seat was kept, no penalty.
+    if (meta.comp?.disconnectTimer) {
+      clearTimeout(meta.comp.disconnectTimer);
+      meta.comp.disconnectTimer = null;
+    }
     // Reconnect / second tab: hand the still valid tomato to this socket too.
     if (meta.tomatoCharge && meta.tomatoCharge.expiresAt > this.now()) {
       const { handId, expiresAt } = meta.tomatoCharge;
@@ -1019,12 +1152,23 @@ export class PokerTable {
     // During a hand the hand-status (active/folded/allin) must stay intact — the turn timer
     // will check/fold for them and they can resume via playerId + seatToken.
     if (!this.isParticipant(seat)) seat.status = 'away';
+    if (meta.comp && !meta.isBot && !meta.comp.disconnectTimer) {
+      // Competitive: the seat stays reserved for 90 s; whoever does not come back is settled as a leave.
+      const playerId = meta.playerId;
+      meta.comp.disconnectTimer = setTimeout(() => {
+        void this.enqueue(() => this.onReconnectGraceOver(playerId));
+      }, this.timings.reconnectGraceMs);
+    }
   }
 
   private async handleLeave(meta: PlayerMeta): Promise<void> {
     if (meta.leavePending) return;
     const seat = this.seatOf(meta);
     if (!seat) return;
+    if (meta.comp && !meta.isBot) {
+      await this.leaveCompetitive(meta, 'leave');
+      return;
+    }
     if (this.mustStayInHand(seat)) {
       // All-in (or the board is already running out): folding would only burn their equity.
       // They stay in until showdown and are vacated + cashed out when the hand is finished.
@@ -1057,6 +1201,7 @@ export class PokerTable {
     if (!seat) return 0;
     this.foldOutOfTurn(seat.seatIndex, 'auto');
     const remaining = seat.stack + meta.pendingStackGrant;
+    this.clearCompTimers(meta);
     meta.pendingStackGrant = 0;
     meta.seatIndex = null;
     meta.autoFoldPending = false;
@@ -1143,6 +1288,10 @@ export class PokerTable {
   private ensureHost(): void {
     const all = this.state.seats.filter((s): s is ServerSeatState => s !== null);
     for (const s of all) s.isHost = false;
+    if (this.isCompetitive()) {
+      this.hostPlayerId = null; // competitive tables have no host: the rules are fixed
+      return;
+    }
     const seated = all.filter((s) => !this.players.get(s.playerId)?.isBot); // a bot is never the host
     let host = this.hostPlayerId ? seated.find((s) => s.playerId === this.hostPlayerId) ?? null : null;
     if (!host) {
@@ -1412,6 +1561,10 @@ export class PokerTable {
    *  off — bots that are not holding cards leave at once, bots still in the hand leave right after it.
    */
   private syncBotSeats(): void {
+    if (this.isCompetitive()) {
+      this.syncSimulatedOpponents();
+      return;
+    }
     if (!this.state.config.fillEmptySeatsWithBots) {
       for (const meta of [...this.players.values()]) {
         if (!meta.isBot) continue;
@@ -1457,6 +1610,9 @@ export class PokerTable {
     const style = BOT_STYLES[Math.floor(this.botRng() * BOT_STYLES.length) % BOT_STYLES.length]!;
     const name = this.pickBotName();
     const playerId = `bot-${seatIndex}-${randomHex(4)}`;
+    const tier = this.competitiveTier();
+    // Competitive: a simulated opponent with a random buy-in inside the tier's range (whole big blinds).
+    const stack = tier ? this.randomSimBuyIn(tier) : cfg.startingStack;
     const meta: PlayerMeta = {
       playerId,
       seatToken: '',
@@ -1467,12 +1623,14 @@ export class PokerTable {
       autoFoldPending: false,
       pendingStackGrant: 0,
       lastEmojiTs: Number.NEGATIVE_INFINITY,
-      totalBuyIn: cfg.startingStack,
+      totalBuyIn: stack,
       rebuyCount: 0,
       leavePending: false,
       tomatoCharge: null,
       isBot: true,
       botStyle: style,
+      isSimulatedOpponent: Boolean(tier),
+      comp: tier ? this.newCompTrack(stack, 0, 0) : null,
     };
     this.players.set(playerId, meta);
     this.ledgerOrder.set(playerId, ++this.ledgerSeq);
@@ -1480,7 +1638,7 @@ export class PokerTable {
       seatIndex,
       playerId,
       name,
-      stack: cfg.startingStack,
+      stack,
       currentBet: 0,
       totalCommitted: 0,
       // Sat down during a running hand: waits for the next deal.
@@ -1492,6 +1650,7 @@ export class PokerTable {
       serverHoleCards: null,
       isBot: true,
       reservedForPlayerId: null,
+      ...(tier ? { isSimulatedOpponent: true } : {}),
     };
   }
 
@@ -1550,6 +1709,10 @@ export class PokerTable {
 
   /** Bots never sit busted: back to the table's standard buy-in before the next hand (ledger: one rebuy). */
   private rebuyBustedBots(): void {
+    if (this.isCompetitive()) {
+      this.retireBustedSims(); // competitive: a busted opponent leaves, a fresh one follows after one hand
+      return;
+    }
     for (const meta of this.players.values()) {
       if (!meta.isBot) continue;
       const seat = this.seatOf(meta);
@@ -1607,6 +1770,7 @@ export class PokerTable {
     const seat = this.state.seats[seatIndex];
     const meta = seat ? this.players.get(seat.playerId) : undefined;
     if (!seat || !meta?.isBot) return;
+    if (meta.comp?.isAfk) return; // a simulated AFK opponent is fast-folded by the shot clock
     const ctx = this.botContext(seat, meta);
     const decision = decideBotAction(ctx, this.botRng);
     const delay = this.timings.botThinkMs ?? computeBotThinkDelayMs(decision, ctx.street, this.botRng);
@@ -1726,6 +1890,11 @@ export class PokerTable {
       seat.shownCardIndices = undefined;
       seat.revealSeq = undefined;
       seat.lastActionLabel = undefined;
+      if (meta.comp) {
+        meta.comp.actedThisHand = false;
+        meta.comp.hadTurnThisHand = false;
+        meta.comp.hadTimeoutThisHand = false;
+      }
       if (eligible.includes(seat.seatIndex)) {
         seat.status = 'active';
         seat.serverHoleCards = [];
@@ -1837,6 +2006,7 @@ export class PokerTable {
     this.state.turnDeadlineTs = null;
     const seat = this.state.seats[seatIndex]!;
     const meta = this.players.get(seat.playerId);
+    if (meta?.comp) meta.comp.hadTurnThisHand = true;
     if (meta?.autoFoldPending) {
       this.applyAction(seatIndex, 'fold', undefined, 'auto');
       return;
@@ -1846,7 +2016,10 @@ export class PokerTable {
 
   private startTurnTimer(): void {
     this.clearTurnTimer();
-    const ms = this.state.config.turnTimerSec * 1000;
+    const active = this.state.activeSeatIndex !== null ? this.state.seats[this.state.activeSeatIndex] : null;
+    const afk = Boolean(active && this.players.get(active.playerId)?.comp?.isAfk);
+    // Competitive: an AFK seat no longer blocks the table — fast check / fold instead of the full shot clock.
+    const ms = afk ? this.timings.afkFastFoldMs : this.state.config.turnTimerSec * 1000;
     this.state.turnDeadlineTs = this.now() + ms;
     const handId = this.state.handId;
     const seq = this.state.actionSeq;
@@ -1866,6 +2039,9 @@ export class PokerTable {
     const seat = this.state.seats[seatIndex]!;
     const canCheck = seat.currentBet >= this.state.currentHighBet;
     this.applyAction(seatIndex, canCheck ? 'check' : 'fold', undefined, 'timeout');
+    // Competitive: an AFK seat whose kick is due leaves as soon as it is out of the pot.
+    const meta = this.players.get(seat.playerId);
+    if (meta?.comp?.pendingKick && this.seatOf(meta) && !this.isLive(seat)) void this.executeAfkKick(meta);
     this.broadcastState();
   }
 
@@ -2003,6 +2179,17 @@ export class PokerTable {
     hand.raiseLocked.delete(seatIndex);
     seat.lastActionLabel = source === 'timeout' ? `${label} (Zeit)` : label;
     this.recordAction(seat, recorded, pay, potBefore);
+    const actorMeta = this.players.get(seat.playerId);
+    if (actorMeta?.comp) {
+      if (source === 'player') {
+        actorMeta.comp.actedThisHand = true;
+        this.clearAfk(actorMeta); // any real action button: present again, running kick vote cancelled
+      } else if (source === 'timeout') {
+        actorMeta.comp.hadTimeoutThisHand = true;
+      } else if (source === 'bot') {
+        actorMeta.comp.actedThisHand = true;
+      }
+    }
     if (action === 'fold' && source === 'player') {
       this.maybeGrantTomato(seat, { kind: 'fold', holeCards: seat.serverHoleCards ?? [], board: [...this.state.board] });
     }
@@ -2344,8 +2531,10 @@ export class PokerTable {
 
     const handId = hand.handId;
     const hold = hand.reachedShowdown ? this.timings.showdownHoldMs : this.timings.showWindowMs;
+    this.updateCompetitiveAfterHand(hand);
     this.state.rabbitHuntCards = [];
-    this.state.canDealerRevealRemainingBoard = this.state.board.length < 5;
+    // Rabbit hunt is a casual feature only: competitive tables never offer it.
+    this.state.canDealerRevealRemainingBoard = !this.isCompetitive() && this.state.board.length < 5;
     this.state.showWindowHandId = handId;
     this.schedulePostHand(handId, hold);
   }
@@ -2363,7 +2552,15 @@ export class PokerTable {
     // Players who left while all-in / during the runout are vacated now, with their final stack.
     const cashOuts: Array<{ playerId: string; amount: number }> = [];
     for (const meta of [...this.players.values()]) {
-      if (meta.leavePending) cashOuts.push({ playerId: meta.playerId, amount: this.vacateSeat(meta, false) });
+      if (meta.leavePending && meta.comp && !meta.isBot) {
+        cashOuts.push({ playerId: meta.playerId, amount: this.settleCompetitiveExit(meta, meta.comp.exitReason ?? 'leave') });
+      } else if (meta.leavePending) {
+        cashOuts.push({ playerId: meta.playerId, amount: this.vacateSeat(meta, false) });
+      } else if (meta.comp?.pendingKick && this.seatOf(meta)) {
+        // Grace period ran out during the hand: removed now that the hand is over.
+        if (meta.isBot) this.retireSim(meta);
+        else cashOuts.push({ playerId: meta.playerId, amount: this.settleCompetitiveExit(meta, 'afk_kick') });
+      }
     }
     if (cashOuts.length) this.ensureHost();
     for (const seat of this.state.seats) {
@@ -2484,6 +2681,391 @@ export class PokerTable {
     this.schedulePostHand(hand.handId, hold);
   }
 
+  /* ------------------------------------- competitive -------------------------------------- */
+
+  private isCompetitive(): boolean {
+    return this.state.config.mode === 'competitive' && Boolean(this.state.config.competitiveTierId);
+  }
+
+  private competitiveTier(): CompetitiveTier | null {
+    const id = this.state.config.competitiveTierId;
+    return this.state.config.mode === 'competitive' && id ? getTier(id) : null;
+  }
+
+  private newCompTrack(buyIn: number, strikesInLast24h: number, currentRp: number): CompetitiveTrack {
+    return {
+      buyInTotal: buyIn,
+      activeHands: 0,
+      consecutiveTimeoutHands: 0,
+      isAfk: false,
+      kickVotes: new Set(),
+      graceDeadlineAt: null,
+      pendingKick: false,
+      actedThisHand: false,
+      hadTurnThisHand: false,
+      hadTimeoutThisHand: false,
+      strikesInLast24h,
+      currentRp,
+      exitReason: null,
+      graceTimer: null,
+      disconnectTimer: null,
+      voteTimers: [],
+    };
+  }
+
+  private clearCompTimers(meta: PlayerMeta): void {
+    const c = meta.comp;
+    if (!c) return;
+    if (c.graceTimer) clearTimeout(c.graceTimer);
+    if (c.disconnectTimer) clearTimeout(c.disconnectTimer);
+    for (const t of c.voteTimers) clearTimeout(t);
+    c.graceTimer = null;
+    c.disconnectTimer = null;
+    c.voteTimers = [];
+  }
+
+  /** Random simulated buy-in between the tier's min and max, in whole big blinds. */
+  private randomSimBuyIn(tier: CompetitiveTier): number {
+    const steps = Math.floor((tier.maxBuyIn - tier.minBuyIn) / tier.bigBlind);
+    const k = Math.min(steps, Math.floor(this.botRng() * (steps + 1)));
+    return tier.minBuyIn + k * tier.bigBlind;
+  }
+
+  /**
+   * Seat for a joining competitive player: the requested chair if free, else any free chair, else a simulated
+   * opponent's chair (taken over at once between hands, reserved while it holds cards). -1 = table full of humans.
+   */
+  private pickCompetitiveSeat(requested: number): number {
+    const n = this.state.config.maxSeats;
+    const inRange = (i: number) => Number.isInteger(i) && i >= 0 && i < n;
+    const free = (i: number) => !this.state.seats[i] && !this.reservedSeats.has(i);
+    const simSeat = (i: number) => this.isBotSeat(i) && !this.seatReservations.has(i) && !this.reservedSeats.has(i);
+    const idleSim = (i: number) => simSeat(i) && !this.isParticipant(this.state.seats[i]!);
+    const all = Array.from({ length: n }, (_, i) => i);
+    for (const test of [free, idleSim, simSeat]) {
+      if (inRange(requested) && test(requested)) return requested;
+      const hit = all.find(test);
+      if (hit !== undefined) return hit;
+    }
+    return -1;
+  }
+
+  /** Seats that cannot get a new simulated opponent yet (busted one left, a fresh one follows after one hand). */
+  private readonly simCooldown = new Map<number, number>();
+
+  private syncSimulatedOpponents(): void {
+    if (this.humanSeatedCount() === 0 && this.seatReservations.size === 0) {
+      // Nobody real at the table any more: the simulated opponents leave too (no bots-only table).
+      for (const meta of [...this.players.values()]) {
+        if (!meta.isBot) continue;
+        const seat = this.seatOf(meta);
+        if (seat && this.hand && this.isLive(seat)) {
+          meta.leavePending = true;
+          meta.sitOutRequested = true;
+        } else {
+          this.removeBot(meta);
+        }
+      }
+      this.simCooldown.clear();
+      return;
+    }
+    for (const meta of this.players.values()) {
+      if (meta.isBot && meta.leavePending && !meta.comp?.pendingKick) {
+        meta.leavePending = false;
+        meta.sitOutRequested = false;
+      }
+    }
+    for (let i = 0; i < this.state.config.maxSeats; i++) {
+      const readyAt = this.simCooldown.get(i);
+      if (readyAt !== undefined && this.handCounter < readyAt) continue;
+      this.simCooldown.delete(i);
+      if (!this.state.seats[i] && !this.reservedSeats.has(i)) this.addBot(i);
+    }
+    this.autoDeal = true;
+    this.scheduleAutoStart();
+  }
+
+  /** A simulated opponent leaves its chair; a fresh one sits down after the next hand. */
+  private retireSim(meta: PlayerMeta): void {
+    const seatIndex = meta.seatIndex;
+    this.removeBot(meta);
+    if (seatIndex !== null) this.simCooldown.set(seatIndex, this.handCounter + 1);
+  }
+
+  private retireBustedSims(): void {
+    for (const meta of [...this.players.values()]) {
+      if (!meta.isBot) continue;
+      const seat = this.seatOf(meta);
+      if (seat && seat.stack + meta.pendingStackGrant <= 0) this.retireSim(meta);
+    }
+  }
+
+  /** Players who count for kick majorities and the "< 3 active players" exception: seated, present, not AFK. */
+  private activeNonAfkPlayerIds(exceptPlayerId: string | null = null): string[] {
+    const out: string[] = [];
+    for (const seat of this.state.seats) {
+      if (!seat || seat.playerId === exceptPlayerId) continue;
+      const meta = this.players.get(seat.playerId);
+      if (!meta || meta.comp?.isAfk || meta.sitOutRequested || meta.leavePending) continue;
+      if (!meta.isBot && meta.connIds.size === 0) continue;
+      out.push(seat.playerId);
+    }
+    return out;
+  }
+
+  private publicCompState(meta: PlayerMeta, currentStack: number): NonNullable<ServerSeatState['competitive']> {
+    const c = meta.comp!;
+    const tier = this.competitiveTier()!;
+    const required = tier.requiredActiveHands;
+    const eligibleVoters = this.activeNonAfkPlayerIds(meta.playerId).length;
+    return {
+      sessionBuyInTotal: c.buyInTotal,
+      activeHandsPlayed: c.activeHands,
+      requiredActiveHands: required,
+      commitmentFulfilled: c.activeHands >= required,
+      escrowRp: meta.isBot ? 0 : calculateSessionRpDelta(currentStack - c.buyInTotal, tier.bigBlind, tier),
+      consecutiveTimeoutHands: c.consecutiveTimeoutHands,
+      isAfk: c.isAfk,
+      canVoteKick: c.isAfk && !c.pendingKick,
+      kickVotes: [...c.kickVotes],
+      kickVotesNeeded: kickVotesNeeded(eligibleVoters),
+      afkGraceDeadlineAt: c.graceDeadlineAt,
+      pendingAfkKick: c.pendingKick,
+    };
+  }
+
+  /** End of a hand: active-hand counter (own decisions only) and the AFK streak of every dealt-in seat. */
+  private updateCompetitiveAfterHand(hand: HandState): void {
+    if (!this.isCompetitive()) return;
+    for (const contrib of hand.contrib.values()) {
+      const meta = this.players.get(contrib.playerId);
+      const c = meta?.comp;
+      if (!meta || !c) continue;
+      if (!meta.isBot) {
+        // A hand counts when the player decided themselves — or the hand never reached them (walk) while present.
+        // Any shot-clock timeout in the hand makes it a non-counting hand.
+        const counted = !c.hadTimeoutThisHand && !c.isAfk && (c.actedThisHand || !c.hadTurnThisHand);
+        if (counted) c.activeHands += 1;
+      }
+      if (meta.isBot && c.isAfk) continue; // simulated AFK opponents stay AFK (test helper)
+      if (!c.hadTurnThisHand) continue; // a hand that never reached the seat neither extends nor resets the streak
+      c.consecutiveTimeoutHands = nextTimeoutHands(c.consecutiveTimeoutHands, c.hadTimeoutThisHand);
+      if (c.consecutiveTimeoutHands >= AFK_TIMEOUT_HANDS && !c.isAfk) this.markAfk(meta);
+    }
+  }
+
+  private markAfk(meta: PlayerMeta): void {
+    const c = meta.comp!;
+    c.consecutiveTimeoutHands = Math.max(c.consecutiveTimeoutHands, AFK_TIMEOUT_HANDS);
+    c.isAfk = true;
+    // Already on the clock: switch to the fast fold right away.
+    const seat = this.seatOf(meta);
+    if (seat && this.hand?.phase === 'betting' && this.state.activeSeatIndex === seat.seatIndex && !this.state.isPaused) {
+      this.startTurnTimer();
+    }
+  }
+
+  /** "Ich bin da" or any real action: AFK state, kick vote and grace period are cleared. */
+  private clearAfk(meta: PlayerMeta): void {
+    const c = meta.comp;
+    if (!c) return;
+    c.consecutiveTimeoutHands = 0;
+    c.isAfk = false;
+    c.kickVotes.clear();
+    c.graceDeadlineAt = null;
+    c.pendingKick = false;
+    if (c.graceTimer) clearTimeout(c.graceTimer);
+    c.graceTimer = null;
+    for (const t of c.voteTimers) clearTimeout(t);
+    c.voteTimers = [];
+  }
+
+  private handleConfirmPresence(meta: PlayerMeta): void {
+    if (!meta.comp) return;
+    const wasAfk = meta.comp.isAfk;
+    this.clearAfk(meta);
+    const seat = this.seatOf(meta);
+    // Back on the clock with the full shot clock if it is the player's turn right now.
+    if (wasAfk && seat && this.hand?.phase === 'betting' && this.state.activeSeatIndex === seat.seatIndex && !this.state.isPaused) {
+      this.startTurnTimer();
+    }
+  }
+
+  private handleVoteKick(connId: string, voter: PlayerMeta, targetSeatIndex: number): void {
+    const target = targetSeatIndex >= 0 && targetSeatIndex < this.state.seats.length ? this.state.seats[targetSeatIndex] : null;
+    const targetMeta = target ? this.players.get(target.playerId) : undefined;
+    if (!target || !targetMeta?.comp || targetMeta === voter) {
+      this.sendError(connId, 'BAD_KICK_TARGET', 'Diesen Platz kannst du nicht melden.');
+      return;
+    }
+    if (!targetMeta.comp.isAfk) {
+      this.sendError(connId, 'NOT_AFK', 'Nur Spieler, die AFK sind, können entfernt werden.');
+      return;
+    }
+    if (voter.comp?.isAfk) {
+      this.sendError(connId, 'VOTER_AFK', 'Bestätige zuerst, dass du da bist.');
+      return;
+    }
+    if (targetMeta.comp.pendingKick || targetMeta.comp.kickVotes.has(voter.playerId)) return;
+    this.addKickVote(targetMeta, voter.playerId);
+    // Test phase: the simulated opponents follow a human's vote after a realistic pause.
+    if (!voter.isBot) this.scheduleSimVotes(targetMeta);
+  }
+
+  private scheduleSimVotes(targetMeta: PlayerMeta): void {
+    const c = targetMeta.comp!;
+    const targetId = targetMeta.playerId;
+    for (const pid of this.activeNonAfkPlayerIds(targetId)) {
+      const sim = this.players.get(pid);
+      if (!sim?.isSimulatedOpponent || c.kickVotes.has(pid)) continue;
+      const span = Math.max(0, this.timings.simVoteMaxMs - this.timings.simVoteMinMs);
+      const delay = this.timings.simVoteMinMs + Math.floor(this.botRng() * (span + 1));
+      const t = setTimeout(() => {
+        void this.enqueue(() => {
+          const tm = this.players.get(targetId);
+          const voter = this.players.get(pid);
+          if (!tm?.comp?.isAfk || tm.comp.pendingKick || !voter || voter.comp?.isAfk || !this.seatOf(voter)) return;
+          if (tm.comp.kickVotes.has(pid)) return;
+          this.addKickVote(tm, pid);
+          this.broadcastState();
+        });
+      }, delay);
+      c.voteTimers.push(t);
+    }
+  }
+
+  private addKickVote(targetMeta: PlayerMeta, voterId: string): void {
+    const c = targetMeta.comp!;
+    c.kickVotes.add(voterId);
+    if (c.graceDeadlineAt !== null) return;
+    const eligible = new Set(this.activeNonAfkPlayerIds(targetMeta.playerId));
+    const votes = [...c.kickVotes].filter((v) => eligible.has(v)).length;
+    if (!hasKickMajority(votes, eligible.size)) return;
+    // Majority: 8 s "Noch da?" grace period for the AFK player.
+    c.graceDeadlineAt = this.now() + this.timings.afkGraceMs;
+    const targetId = targetMeta.playerId;
+    c.graceTimer = setTimeout(() => {
+      void this.enqueue(async () => {
+        await this.onAfkGraceOver(targetId);
+        this.broadcastState();
+      });
+    }, this.timings.afkGraceMs);
+  }
+
+  private async onAfkGraceOver(playerId: string): Promise<void> {
+    const meta = this.players.get(playerId);
+    const c = meta?.comp;
+    if (!meta || !c || !c.isAfk || c.graceDeadlineAt === null) return;
+    c.graceTimer = null;
+    c.graceDeadlineAt = null;
+    c.pendingKick = true;
+    const seat = this.seatOf(meta);
+    if (!seat) return;
+    // Still holding live cards in a running hand: removed once out of the pot (fast fold) or when the hand ends.
+    if (this.hand && this.hand.phase !== 'complete' && this.isLive(seat)) return;
+    await this.executeAfkKick(meta);
+  }
+
+  private async executeAfkKick(meta: PlayerMeta): Promise<void> {
+    if (!this.seatOf(meta)) return;
+    if (meta.isBot) {
+      this.retireSim(meta);
+      this.syncBotSeats();
+      return;
+    }
+    for (const cid of meta.connIds) this.sendError(cid, 'AFK_KICKED', 'Du wurdest wegen Abwesenheit vom Tisch entfernt.');
+    const remaining = this.settleCompetitiveExit(meta, 'afk_kick');
+    this.syncBotSeats();
+    await this.cashOut(meta.playerId, remaining);
+  }
+
+  private async onReconnectGraceOver(playerId: string): Promise<void> {
+    const meta = this.players.get(playerId);
+    if (!meta?.comp) return;
+    meta.comp.disconnectTimer = null;
+    if (meta.connIds.size > 0 || !this.seatOf(meta)) return;
+    await this.leaveCompetitive(meta, 'disconnect');
+    this.broadcastState();
+  }
+
+  /** Leave (button, 90 s disconnect): settled now, or after the hand when the player is all-in / in a runout. */
+  private async leaveCompetitive(meta: PlayerMeta, reason: CompetitiveSessionSettlement['reason']): Promise<void> {
+    const seat = this.seatOf(meta);
+    if (!seat || !meta.comp) return;
+    if (this.mustStayInHand(seat)) {
+      meta.leavePending = true;
+      meta.sitOutRequested = true;
+      meta.autoFoldPending = false;
+      meta.comp.exitReason = reason;
+      return;
+    }
+    const remaining = this.settleCompetitiveExit(meta, reason);
+    this.syncBotSeats();
+    this.broadcastState();
+    await this.cashOut(meta.playerId, remaining);
+  }
+
+  /**
+   * Vacates a competitive seat and settles the session: payout, session RP and — before the orbit commitment is met —
+   * the early-leave penalty (escrow forfeits, strike escalation). The settlement goes to the player's sockets and
+   * stays in the departed memory for a socket that comes back later. Returns the chips to cash out.
+   */
+  private settleCompetitiveExit(meta: PlayerMeta, reason: CompetitiveSessionSettlement['reason']): number {
+    const c = meta.comp!;
+    const tier = this.competitiveTier()!;
+    const connIds = [...meta.connIds];
+    const activePlayersCount = this.activeNonAfkPlayerIds(null).length;
+    const remaining = this.vacateSeat(meta, false);
+    const netChips = remaining - c.buyInTotal;
+    const escrowRp = calculateSessionRpDelta(netChips, tier.bigBlind, tier);
+    const commitmentFulfilled = c.activeHands >= tier.requiredActiveHands;
+    const isBroke = remaining <= 0;
+    const result = evaluateEarlyLeavePenalty({
+      tier,
+      commitmentFulfilled,
+      isBroke,
+      activePlayersCount,
+      strikesInLast24h: c.strikesInLast24h,
+      escrowRp,
+      currentRp: c.currentRp,
+    });
+    const settlement: CompetitiveSessionSettlement = {
+      roomCode: this.roomCode,
+      tierId: tier.id,
+      reason: isBroke && reason === 'leave' ? 'broke' : reason,
+      buyInTotal: c.buyInTotal,
+      payoutChips: remaining,
+      netChips,
+      activeHandsPlayed: c.activeHands,
+      requiredActiveHands: tier.requiredActiveHands,
+      commitmentFulfilled,
+      escrowRp,
+      escrowForfeited: result.escrowForfeited,
+      rpDeduction: result.rpDeduction,
+      rpDelta: result.rpDelta,
+      penaltyApplied: result.penaltyApplied,
+      severity: result.severity,
+      strikeCount: result.nextStrikeCount,
+      newLockDurationMs: result.lockDurationMs,
+    };
+    for (const cid of connIds) this.send(cid, { type: 'competitive:sessionSettled', settlement });
+    const gone = this.departed.get(meta.playerId);
+    if (gone) gone.settlement = settlement;
+    this.ensureHost();
+    return remaining;
+  }
+
+  /** Test helper ("Test: Gegner AFK simulieren"): one random simulated opponent goes AFK. */
+  private handleSimulateAfk(connId: string): void {
+    const sims = [...this.players.values()].filter((m) => m.isSimulatedOpponent && m.comp && !m.comp.isAfk && this.seatOf(m));
+    if (sims.length === 0) {
+      this.sendError(connId, 'NO_SIM_OPPONENT', 'Kein simulierter Gegner verfügbar.');
+      return;
+    }
+    const pick = sims[Math.floor(this.botRng() * sims.length) % sims.length]!;
+    this.markAfk(pick);
+  }
+
   /* ---------------------------------------- helpers --------------------------------------- */
 
   private seatOf(meta: PlayerMeta): ServerSeatState | null {
@@ -2585,10 +3167,14 @@ export class PokerTable {
       seat.isConnected = meta.isBot || meta.connIds.size > 0;
       const currentStack = seat.stack + meta.pendingStackGrant + (handLive ? seat.totalCommitted : 0);
       push(meta.playerId, meta.name, meta.totalBuyIn, meta.rebuyCount, currentStack, meta.isBot);
+      if (meta.comp) seat.competitive = this.publicCompState(meta, currentStack);
     }
     for (const d of this.departed.values()) push(d.playerId, d.name, d.totalBuyIn, d.rebuyCount, d.cashedOut, d.isBot);
     rows.sort((x, y) => x.order - y.order);
     this.state.ledger = rows.map((r) => r.entry);
+    if (this.isCompetitive()) {
+      for (const entry of this.state.ledger) if (entry.isBot) entry.isSimulatedOpponent = true;
+    }
   }
 
   private clearTurnTimer(): void {

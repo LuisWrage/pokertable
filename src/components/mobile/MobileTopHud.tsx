@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import type { PublicTableState } from '../../types/protocol';
 import TurnBanner from '../hud/TurnBanner';
 
@@ -14,6 +15,10 @@ interface Props {
   onFullscreen: () => void;
   onRanking: () => void;
   onMenu: () => void;
+  /** Competitive: orbit / escrow readout beside the blinds. */
+  status?: ReactNode;
+  /** Competitive tables have no invite link. */
+  hideInvite?: boolean;
 }
 
 /**
@@ -22,7 +27,7 @@ interface Props {
  */
 export default function MobileTopHud({
   state, mySeatIndex, blindsLabel, showBB, onToggleBB, copied, onInvite,
-  canFullscreen, isFullscreen, onFullscreen, onRanking, onMenu,
+  canFullscreen, isFullscreen, onFullscreen, onRanking, onMenu, status, hideInvite = false,
 }: Props) {
   return (
     <header className="m-hud" data-qa="mobile-hud">
@@ -37,6 +42,8 @@ export default function MobileTopHud({
           {blindsLabel}
           {showBB && <span className="m-hud-unit">BB</span>}
         </button>
+        {status}
+        {!hideInvite && (
         <button
           type="button"
           className={`m-icon ${copied ? 'is-done' : ''}`}
@@ -46,7 +53,8 @@ export default function MobileTopHud({
         >
           <span className={`kyoto-ui-icon ${copied ? 'kyoto-ui-icon--check' : 'kyoto-ui-icon--user-plus'}`} aria-hidden />
         </button>
-        {copied && (
+        )}
+        {copied && !hideInvite && (
           <span className="m-hud-copied" role="status">
             Kopiert
           </span>

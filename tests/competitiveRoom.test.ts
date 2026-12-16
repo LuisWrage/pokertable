@@ -1,0 +1,400 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { PokerTable, BOT_NAMES, type TableTimings } from '../party/pokerTable';
+import { parseClientMessage } from '../party/clientMessages';
+import { buildCompetitiveRoomConfig, parseCompetitiveRoomCode } from '../party/roomConfig';
+import { createSeededRng } from '../src/engine/botBrain';
+import { createShuffledDeck } from '../src/engine/pokerEngine';
+import type {
+  ClientMessage,
+  CompetitiveJoinInfo,
+  CompetitiveSessionSettlement,
+  PublicTableState,
+  ServerMessage,
+} from '../src/types/protocol';
+
+const ROOM = 'COMP-BASALT-T3ST1';
+const JOIN: CompetitiveJoinInfo = { buyIn: 1500, strikesInLast24h: 0, currentRp: 100 };
+
+function makeHarness(timings: Partial<TableTimings> = {}, seed = 11, roomCode = ROOM) {
+  const inbox = new Map<string, ServerMessage[]>();
+  const table = new PokerTable({
+    roomCode,
+    deckFactory: createShuffledDeck,
+    botRng: createSeededRng(seed),
+    timings: {
+      botThinkMs: 20,
+      autoStartDelayMs: 100,
+      showWindowMs: 200,
+      showdownHoldMs: 200,
+      runoutStepMs: 50,
+      ...timings,
+    },
+    transport: {
+      send(connId, msg) {
+        const list = inbox.get(connId) ?? [];
+        list.push(JSON.parse(JSON.stringify(msg)) as ServerMessage);
+        inbox.set(connId, list);
+      },
+    },
+  });
+  const h = {
+    table,
+    messages: (conn: string) => inbox.get(conn) ?? [],
+    async connect(conn: string, params: Record<string, string> = {}) {
+      await table.connect(conn, params);
+    },
+    async disconnect(conn: string) {
+      await table.disconnect(conn);
+    },
+    async send(conn: string, msg: ClientMessage) {
+      await table.handleRaw(conn, JSON.stringify(msg));
+    },
+    state(conn: string): PublicTableState {
+      const syncs = h.messages(conn).filter((m) => m.type === 'state:sync');
+      const last = syncs[syncs.length - 1];
+      if (!last || last.type !== 'state:sync') throw new Error(`no state for ${conn}`);
+      return last.state;
+    },
+    errors: (conn: string) => h.messages(conn).flatMap((m) => (m.type === 'error' ? [m.code] : [])),
+    settlements: (conn: string): CompetitiveSessionSettlement[] =>
+      h.messages(conn).flatMap((m) => (m.type === 'competitive:sessionSettled' ? [m.settlement] : [])),
+    authId(conn: string): string | null {
+      const a = h.messages(conn).filter((m) => m.type === 'session:auth');
+      const last = a[a.length - 1];
+      return last && last.type === 'session:auth' ? last.playerId : null;
+    },
+    async join(conn: string, name: string, seatIndex = 0, competitive: CompetitiveJoinInfo | null = JOIN) {
+      await h.send(conn, { type: 'seat:join', seatIndex, name, ...(competitive ? { competitive } : {}) });
+    },
+    mySeat(conn: string): number | null {
+      const id = h.authId(conn);
+      const seat = id ? h.state(conn).seats.find((s) => s?.playerId === id) : null;
+      return seat ? seat.seatIndex : null;
+    },
+    async tick(ms: number) {
+      await vi.advanceTimersByTimeAsync(ms);
+      await table.idle();
+    },
+    handNo(conn: string): number {
+      const id = h.state(conn).handId;
+      return id ? Number(id.split('-')[0]) : 0;
+    },
+    /** Lets time pass; `actors` check when free, otherwise fold. Others (absent humans) let the clock run. */
+    async play(ms: number, actors: string[], step = 50) {
+      for (let t = 0; t < ms; t += step) {
+        for (const conn of actors) {
+          const seat = h.mySeat(conn);
+          const s = h.state(conn);
+          if (seat === null || s.activeSeatIndex !== seat || s.street === 'showdown' || s.street === 'waiting') continue;
+          const me = s.seats[seat]!;
+          const action = me.currentBet >= s.currentHighBet ? 'check' : 'fold';
+          await h.send(conn, { type: 'game:action', handId: s.handId, actionSeq: s.actionSeq, action });
+        }
+        await h.tick(step);
+      }
+    },
+    /** Plays until `n` more hands have been dealt. */
+    async playHands(n: number, actors: string[], watch: string) {
+      const target = h.handNo(watch) + n;
+      for (let i = 0; i < 4000 && h.handNo(watch) < target; i++) await h.play(50, actors);
+    },
+  };
+  return h;
+}
+
+function assertNoLeak(h: ReturnType<typeof makeHarness>, conn: string) {
+  const me = h.authId(conn);
+  for (const m of h.messages(conn)) {
+    if (m.type !== 'state:sync') continue;
+    const raw = JSON.stringify(m.state);
+    expect(raw).not.toContain('serverHoleCards');
+    expect(raw).not.toContain('"deck"');
+    expect(raw).not.toContain('botStyle');
+    for (const seat of m.state.seats) {
+      if (!seat || !seat.holeCards || seat.playerId === me) continue;
+      const showdown = m.state.street === 'showdown' && seat.status !== 'folded';
+      expect(showdown || (seat.shownCardIndices?.length ?? 0) > 0).toBe(true);
+    }
+  }
+}
+
+describe('competitive room config and protocol', () => {
+  it('derives the tier from the COMP-<TIER>-<CODE> room id', () => {
+    expect(parseCompetitiveRoomCode('COMP-BASALT-7K2PQ')).toBe('basalt');
+    expect(parseCompetitiveRoomCode('comp-shogun-abc12')).toBe('shogun');
+    expect(parseCompetitiveRoomCode('COMP-GOLD-7K2PQ')).toBeNull();
+    expect(parseCompetitiveRoomCode('CLUB-7K2PQ')).toBeNull();
+    const cfg = buildCompetitiveRoomConfig('COMP-HINOKI-AAAAA', 'hinoki');
+    expect(cfg).toMatchObject({ mode: 'competitive', competitiveTierId: 'hinoki', maxSeats: 6, smallBlind: 100, bigBlind: 200, turnTimerSec: 20, allowRabbitHunt: false });
+  });
+
+  it('parses the new client messages strictly', () => {
+    expect(parseClientMessage(JSON.stringify({ type: 'table:voteKickAfk', targetSeatIndex: 2 }))).toEqual({ ok: true, msg: { type: 'table:voteKickAfk', targetSeatIndex: 2 } });
+    expect(parseClientMessage(JSON.stringify({ type: 'table:voteKickAfk', targetSeatIndex: 'x' })).ok).toBe(false);
+    expect(parseClientMessage(JSON.stringify({ type: 'table:confirmPresence' })).ok).toBe(true);
+    const join = parseClientMessage(JSON.stringify({ type: 'seat:join', seatIndex: 0, name: 'A', competitive: JOIN }));
+    expect(join.ok && join.msg.type === 'seat:join' && join.msg.competitive).toEqual(JOIN);
+    expect(parseClientMessage(JSON.stringify({ type: 'seat:join', seatIndex: 0, name: 'A', competitive: { buyIn: -5, strikesInLast24h: 0, currentRp: 0 } })).ok).toBe(false);
+    // Casual joins stay byte-identical.
+    expect(parseClientMessage(JSON.stringify({ type: 'seat:join', seatIndex: 1, name: 'B' }))).toEqual({
+      ok: true,
+      msg: { type: 'seat:join', seatIndex: 1, name: 'B', playerId: undefined, seatToken: undefined, password: undefined },
+    });
+  });
+});
+
+describe('competitive room — table, simulated opponents, orbit commitment, AFK', () => {
+  beforeEach(() => {
+    vi.useFakeTimers();
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it('starts 6-max with five simulated opponents and blocks host controls and rabbit hunt', async () => {
+    const h = makeHarness();
+    await h.connect('luis', { sb: '1', bb: '2', stack: '50', timer: '5', seats: '9' }); // setup params are ignored
+    let s = h.state('luis');
+    expect(s.config).toMatchObject({ mode: 'competitive', competitiveTierId: 'basalt', maxSeats: 6, smallBlind: 10, bigBlind: 20, turnTimerSec: 20 });
+    expect(s.competitive).toEqual({ tierId: 'basalt', shotClockSec: 20, rabbitHuntEnabled: false });
+    expect(s.seats.filter(Boolean)).toHaveLength(0); // no simulated players before a human sits down
+
+    await h.join('luis', 'Luis', 0, null);
+    expect(h.errors('luis')).toContain('COMPETITIVE_JOIN_REQUIRED');
+    await h.join('luis', 'Luis', 0, { ...JOIN, buyIn: 5000 });
+    expect(h.errors('luis')).toContain('BUYIN_OUT_OF_RANGE');
+
+    await h.join('luis', 'Luis', 0);
+    s = h.state('luis');
+    const me = s.seats[0]!;
+    expect(me.name).toBe('Luis');
+    expect(me.stack).toBe(1500);
+    expect(me.isHost).toBe(false);
+    expect(me.competitive).toMatchObject({ sessionBuyInTotal: 1500, activeHandsPlayed: 0, requiredActiveHands: 18, commitmentFulfilled: false, escrowRp: 0, isAfk: false });
+    const sims = s.seats.filter((x) => x && x.playerId !== me.playerId);
+    expect(sims).toHaveLength(5);
+    for (const sim of sims) {
+      expect(sim!.isBot).toBe(true);
+      expect(sim!.isSimulatedOpponent).toBe(true);
+      expect(BOT_NAMES).toContain(sim!.name);
+      expect(sim!.stack).toBeGreaterThanOrEqual(1000);
+      expect(sim!.stack).toBeLessThanOrEqual(2000);
+      expect(sim!.stack % 20).toBe(0);
+      expect(sim!.isHost).toBe(false);
+    }
+
+    for (const msg of [
+      { type: 'admin:pause', paused: true },
+      { type: 'admin:updateBlinds', smallBlind: 50, bigBlind: 100 },
+      { type: 'host:setFillBots', enabled: false },
+      { type: 'admin:startHand' },
+      { type: 'game:requestRebuy', amount: 1000 },
+      { type: 'table:revealRemainingBoard' },
+    ] as ClientMessage[]) {
+      await h.send('luis', msg);
+    }
+    expect(h.errors('luis').filter((c) => c === 'COMPETITIVE_LOCKED')).toHaveLength(6);
+
+    await h.playHands(4, ['luis'], 'luis');
+    expect(h.state('luis').config.smallBlind).toBe(10);
+    expect(h.state('luis').isPaused).toBe(false);
+    for (const m of h.messages('luis')) {
+      if (m.type === 'state:sync') expect(m.state.canDealerRevealRemainingBoard).toBe(false);
+    }
+    // Ledger: simulated rows carry the quiet "Sim" hint, chips are conserved.
+    const ledger = h.state('luis').ledger;
+    expect(ledger.filter((l) => l.isSimulatedOpponent).length).toBeGreaterThanOrEqual(5);
+    expect(ledger.find((l) => l.name === 'Luis')!.isSimulatedOpponent).toBeFalsy();
+    assertNoLeak(h, 'luis');
+    h.table.dispose();
+  });
+
+  it('counts voluntary decisions as active hands, timeout hands never', async () => {
+    const h = makeHarness();
+    await h.connect('luis');
+    await h.join('luis', 'Luis', 0);
+    await h.playHands(5, ['luis'], 'luis');
+    await h.play(3000, ['luis']);
+    const counted = h.table.debugCompetitive(0)!.activeHands;
+    expect(counted).toBeGreaterThanOrEqual(4);
+    expect(h.state('luis').seats[0]!.competitive!.activeHandsPlayed).toBe(counted);
+
+    // Now the player stops acting: every hand that reaches them times out and does not count.
+    const before = h.table.debugCompetitive(0)!.activeHands;
+    let timeoutHands = 0;
+    for (let i = 0; i < 6 && timeoutHands < 1; i++) {
+      await h.playHands(1, [], 'luis');
+      timeoutHands = h.table.debugCompetitive(0)!.consecutiveTimeoutHands;
+    }
+    expect(timeoutHands).toBeGreaterThanOrEqual(1);
+    expect(h.table.debugCompetitive(0)!.activeHands).toBeLessThanOrEqual(before + 1); // at most walks
+    h.table.dispose();
+  });
+
+  it('two timeout hands in a row mark the seat AFK with a fast fold; a real action clears it', async () => {
+    const h = makeHarness();
+    await h.connect('luis');
+    await h.join('luis', 'Luis', 0);
+    for (let i = 0; i < 40 && !h.table.debugCompetitive(0)!.isAfk; i++) await h.playHands(1, [], 'luis');
+    expect(h.table.debugCompetitive(0)!.isAfk).toBe(true);
+    expect(h.state('luis').seats[0]!.competitive).toMatchObject({ isAfk: true, canVoteKick: true });
+
+    // Next turn: checked / folded within 250 ms instead of 20 s.
+    for (let i = 0; i < 4000; i++) {
+      const s = h.state('luis');
+      if (s.activeSeatIndex === 0 && s.street !== 'showdown') break;
+      await h.tick(25);
+    }
+    const s = h.state('luis');
+    expect(s.activeSeatIndex).toBe(0);
+    expect(s.turnDeadlineTs! - Date.now()).toBeLessThanOrEqual(250);
+    await h.tick(300);
+    expect(h.state('luis').activeSeatIndex).not.toBe(0);
+
+    // "Ich bin da": AFK state and streak reset.
+    await h.send('luis', { type: 'table:confirmPresence' });
+    expect(h.table.debugCompetitive(0)).toMatchObject({ isAfk: false, consecutiveTimeoutHands: 0 });
+    h.table.dispose();
+  });
+
+  it('never lets anyone kick an active (non-AFK) player', async () => {
+    const h = makeHarness();
+    await h.connect('luis');
+    await h.join('luis', 'Luis', 0);
+    await h.send('luis', { type: 'table:voteKickAfk', targetSeatIndex: 3 });
+    expect(h.errors('luis')).toContain('NOT_AFK');
+    await h.send('luis', { type: 'table:voteKickAfk', targetSeatIndex: 0 });
+    expect(h.errors('luis')).toContain('BAD_KICK_TARGET');
+    expect(h.state('luis').seats[3]).not.toBeNull();
+    h.table.dispose();
+  });
+
+  async function twoHumansWithAfkMara() {
+    const h = makeHarness();
+    await h.connect('luis');
+    await h.join('luis', 'Luis', 0);
+    await h.connect('mara');
+    await h.join('mara', 'Mara', 3);
+    // Mara's seat: a simulated opponent was there; she takes it at once or right after the running hand.
+    for (let i = 0; i < 400 && h.mySeat('mara') === null; i++) await h.play(50, ['luis']);
+    const maraSeat = h.mySeat('mara')!;
+    expect(maraSeat).not.toBeNull();
+    expect(h.state('luis').seats.filter((x) => x && !x.isSimulatedOpponent)).toHaveLength(2);
+    h.table.debugMarkAfk(maraSeat);
+    return { h, maraSeat };
+  }
+
+  it('a majority kick vote starts the 8 s grace period; "Ich bin da" cancels it', async () => {
+    const { h, maraSeat } = await twoHumansWithAfkMara();
+    await h.send('luis', { type: 'table:voteKickAfk', targetSeatIndex: maraSeat });
+    let comp = h.state('luis').seats[maraSeat]!.competitive!;
+    expect(comp.kickVotes).toHaveLength(1);
+    expect(comp.kickVotesNeeded).toBe(3);
+    expect(comp.afkGraceDeadlineAt).toBeNull();
+    await h.play(2300, ['luis']); // simulated opponents join within 1.2–2.2 s
+    comp = h.state('mara').seats[maraSeat]!.competitive!;
+    expect(comp.kickVotes.length).toBeGreaterThanOrEqual(3);
+    expect(comp.afkGraceDeadlineAt).not.toBeNull();
+    await h.send('mara', { type: 'table:confirmPresence' });
+    comp = h.state('mara').seats[maraSeat]!.competitive!;
+    expect(comp).toMatchObject({ isAfk: false, kickVotes: [], afkGraceDeadlineAt: null, pendingAfkKick: false });
+    await h.play(10_000, ['luis', 'mara']);
+    expect(h.mySeat('mara')).toBe(maraSeat);
+    expect(h.settlements('mara')).toHaveLength(0);
+    h.table.dispose();
+  });
+
+  it('a kick before the orbit commitment applies the early-leave penalty', async () => {
+    const { h, maraSeat } = await twoHumansWithAfkMara();
+    await h.send('luis', { type: 'table:voteKickAfk', targetSeatIndex: maraSeat });
+    await h.play(2300 + 8000 + 30_000, ['luis']);
+    expect(h.mySeat('mara')).toBeNull();
+    expect(h.errors('mara')).toContain('AFK_KICKED');
+    const [st] = h.settlements('mara');
+    expect(st).toMatchObject({ reason: 'afk_kick', penaltyApplied: true, commitmentFulfilled: false, severity: 'warning_first', strikeCount: 1, rpDeduction: 15, newLockDurationMs: 0 });
+    expect(st!.payoutChips).toBeGreaterThanOrEqual(0);
+    h.table.dispose();
+  });
+
+  it('a kick after the orbit commitment pays chips and RP normally', async () => {
+    const h = makeHarness();
+    await h.connect('luis');
+    await h.join('luis', 'Luis', 0);
+    await h.connect('mara');
+    await h.join('mara', 'Mara', 3);
+    for (let i = 0; i < 400 && h.mySeat('mara') === null; i++) await h.play(50, ['luis']);
+    const maraSeat = h.mySeat('mara')!;
+    for (let i = 0; i < 80 && h.table.debugCompetitive(maraSeat)!.activeHands < 18; i++) await h.playHands(1, ['luis', 'mara'], 'luis');
+    expect(h.state('mara').seats[maraSeat]!.competitive!.commitmentFulfilled).toBe(true);
+    h.table.debugMarkAfk(maraSeat);
+    await h.send('luis', { type: 'table:voteKickAfk', targetSeatIndex: maraSeat });
+    await h.play(2300 + 8000 + 30_000, ['luis']);
+    expect(h.mySeat('mara')).toBeNull();
+    const [st] = h.settlements('mara');
+    expect(st).toMatchObject({ reason: 'afk_kick', penaltyApplied: false, commitmentFulfilled: true, rpDeduction: 0, escrowForfeited: 0, newLockDurationMs: 0 });
+    expect(st!.rpDelta).toBe(Math.max(-100, st!.escrowRp));
+    h.table.dispose();
+  });
+
+  it('settles an early leave with the strike escalation from the profile (2nd leave = 5 min lock)', async () => {
+    const h = makeHarness();
+    await h.connect('luis');
+    await h.join('luis', 'Luis', 0, { buyIn: 2000, strikesInLast24h: 1, currentRp: 100 });
+    await h.playHands(2, ['luis'], 'luis');
+    await h.send('luis', { type: 'seat:leave' });
+    for (let i = 0; i < 200 && h.settlements('luis').length === 0; i++) await h.play(50, ['luis']);
+    const [st] = h.settlements('luis');
+    expect(st).toMatchObject({ reason: expect.stringMatching(/leave|broke/), penaltyApplied: true, severity: 'lock_5m', strikeCount: 2, newLockDurationMs: 5 * 60 * 1000 });
+    expect(st!.buyInTotal).toBe(2000);
+    expect(st!.netChips).toBe(st!.payoutChips - 2000);
+    // The last human left: the simulated opponents leave the table too.
+    await h.tick(2000);
+    expect(h.state('luis').seats.filter(Boolean)).toHaveLength(0);
+    h.table.dispose();
+  });
+
+  it('keeps a disconnected seat for 90 s: back in time = no penalty, otherwise settled as a leave', async () => {
+    const h = makeHarness();
+    await h.connect('luis');
+    await h.join('luis', 'Luis', 0);
+    const pid = h.authId('luis')!;
+    const token = (h.messages('luis').find((m) => m.type === 'session:auth') as Extract<ServerMessage, { type: 'session:auth' }>).seatToken;
+    await h.disconnect('luis');
+    await h.connect('watch');
+    await h.tick(60_000);
+    expect(h.state('watch').seats[0]?.playerId).toBe(pid);
+    await h.connect('luis2', { pid, token });
+    await h.tick(60_000);
+    expect(h.state('watch').seats[0]?.playerId).toBe(pid);
+    expect(h.settlements('luis2')).toHaveLength(0);
+
+    await h.disconnect('luis2');
+    await h.tick(95_000);
+    expect(h.state('watch').seats.find((x) => x?.playerId === pid)).toBeUndefined();
+    // The settlement waits for the player's next socket.
+    await h.connect('luis3', { pid, token });
+    const [st] = h.settlements('luis3');
+    expect(st).toMatchObject({ reason: expect.stringMatching(/disconnect|broke/) });
+    h.table.dispose();
+  });
+
+  it('the test helper marks one simulated opponent AFK', async () => {
+    const h = makeHarness();
+    await h.connect('luis');
+    await h.join('luis', 'Luis', 0);
+    await h.send('luis', { type: 'competitive:simulateAfk' });
+    const afk = h.state('luis').seats.filter((x) => x?.competitive?.isAfk);
+    expect(afk).toHaveLength(1);
+    expect(afk[0]!.isSimulatedOpponent).toBe(true);
+    // Casual rooms reject the competitive-only messages.
+    const casual = makeHarness({}, 3, 'CLUB-CASUAL');
+    await casual.connect('a', { sb: '10', bb: '20', stack: '2000', timer: '25', seats: '6' });
+    await casual.send('a', { type: 'seat:join', seatIndex: 0, name: 'A' });
+    await casual.send('a', { type: 'table:confirmPresence' });
+    expect(casual.errors('a')).toContain('NOT_COMPETITIVE');
+    expect(casual.state('a').competitive).toBeUndefined();
+    expect(casual.state('a').seats[0]!.competitive).toBeUndefined();
+    h.table.dispose();
+    casual.table.dispose();
+  });
+});

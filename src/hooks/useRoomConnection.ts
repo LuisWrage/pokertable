@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import PartySocket from 'partysocket';
-import type { ClientMessage, PublicTableState, ServerMessage } from '../types/protocol';
+import type { ClientMessage, CompetitiveJoinInfo, CompetitiveSessionSettlement, PublicTableState, ServerMessage } from '../types/protocol';
 
 export type ConnectionStatus = 'connecting' | 'open' | 'reconnecting' | 'closed';
 
@@ -108,7 +108,9 @@ export interface RoomConnection {
   errors: ServerError[];
   dismissError: (key: string) => void;
   send: (msg: ClientMessage) => void;
-  joinSeat: (seatIndex: number, name: string, password?: string) => void;
+  joinSeat: (seatIndex: number, name: string, password?: string, competitive?: CompetitiveJoinInfo) => void;
+  /** Competitive: the settlement of this player's session (set once, when the server settled the seat). */
+  competitiveSettlement: CompetitiveSessionSettlement | null;
   leaveSeat: () => void;
   disconnect: () => void;
   /** Set when the server withholds the table until the room password is given. */
@@ -144,6 +146,7 @@ export function useRoomConnection(roomCode: string): RoomConnection {
   const [errors, setErrors] = useState<ServerError[]>([]);
   const [passwordPrompt, setPasswordPrompt] = useState<'required' | 'wrong' | null>(null);
   const [fatal, setFatal] = useState<string | null>(null);
+  const [competitiveSettlement, setCompetitiveSettlement] = useState<CompetitiveSessionSettlement | null>(null);
   const socketRef = useRef<PartySocket | null>(null);
   const counter = useRef(0);
   const hasOpenedRef = useRef(false);
@@ -247,6 +250,9 @@ export function useRoomConnection(roomCode: string): RoomConnection {
           setPasswordPrompt(null);
           setState(msg.state);
           break;
+        case 'competitive:sessionSettled':
+          setCompetitiveSettlement(msg.settlement);
+          break;
         case 'emoji:broadcast': {
           const key = `${msg.ts}-${msg.playerId}-${counter.current++}`;
           const evt: EmojiEvent = { key, seatIndex: msg.seatIndex, playerId: msg.playerId, emojiId: msg.emojiId, ts: msg.ts };
@@ -313,7 +319,7 @@ export function useRoomConnection(roomCode: string): RoomConnection {
   }, [roomCode]);
 
   const joinSeat = useCallback(
-    (seatIndex: number, name: string, password?: string) => {
+    (seatIndex: number, name: string, password?: string, competitive?: CompetitiveJoinInfo) => {
       const prev = loadSession(roomCode);
       try {
         window.localStorage.setItem(NAME_KEY, name);
@@ -327,6 +333,7 @@ export function useRoomConnection(roomCode: string): RoomConnection {
         name,
         ...(prev ? { playerId: prev.playerId, seatToken: prev.seatToken } : {}),
         ...(password ? { password } : {}),
+        ...(competitive ? { competitive } : {}),
       };
       send(msg);
       // First-time visitors have no identity until session:auth arrives; remember the seat then.
@@ -381,5 +388,8 @@ export function useRoomConnection(roomCode: string): RoomConnection {
     return seat ? seat.seatIndex : null;
   }, [state, playerId]);
 
-  return { status, state, playerId, mySeatIndex, emojiEvents, tomatoEvents, tomatoCharge, errors, dismissError, send, joinSeat, leaveSeat, disconnect, passwordPrompt, submitPassword, fatal };
+  return {
+    status, state, playerId, mySeatIndex, emojiEvents, tomatoEvents, tomatoCharge, errors, dismissError, send, joinSeat, leaveSeat,
+    disconnect, passwordPrompt, submitPassword, fatal, competitiveSettlement,
+  };
 }

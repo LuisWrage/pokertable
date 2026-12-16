@@ -378,7 +378,11 @@ export default function MobilePortraitTable({
                   showBB={showBB}
                   fx={fx}
                   handOver={handOver}
-                  onTakeOver={mySeatIndex === null && seat.isBot && !seat.reservedForPlayerId ? () => onEmptySeat(seat.seatIndex) : undefined}
+                  onTakeOver={
+                    mySeatIndex === null && seat.isBot && !seat.reservedForPlayerId && state.config.mode !== 'competitive'
+                      ? () => onEmptySeat(seat.seatIndex)
+                      : undefined
+                  }
                 />
               </div>
 
