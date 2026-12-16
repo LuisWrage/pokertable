@@ -400,6 +400,9 @@ html:has(.m-room) body {
 }
 .kyoto-stage.is-portrait .m-hand .kyoto-hand-label,
 .kyoto-stage.is-portrait .m-hand .kyoto-hand-detail { white-space: nowrap; }
+/* No separator dot here: where the hand breaks into two lines it would hang at the end of the first one. Weight
+   and colour already set the name apart from the cards. */
+.kyoto-stage.is-portrait .m-hand .kyoto-hand-sep { display: none; }
 
 /* Tomato targets: every opponent stool becomes a big red touch target */
 .kyoto-stage.is-portrait .kyoto-tomato-target { width: calc(var(--seat-d, 16.4cqw) + 12px); }
