@@ -176,7 +176,10 @@ export default function LedgerDrawer({ open, onClose, state, me, send, onLeave, 
             )}
             {state.ledger.map((l) => (
               <tr key={l.playerId} className={me?.playerId === l.playerId ? 'is-me' : ''}>
-                <td>{l.name}</td>
+                <td>
+                  {l.name}
+                  {l.isBot && <span className="kyoto-bot-tag">Bot</span>}
+                </td>
                 <td className="tabular-nums">{fmtChips(l.totalBuyIn)}</td>
                 <td className="tabular-nums">{l.rebuyCount}</td>
                 <td className="tabular-nums">{fmtChips(l.currentStack)}</td>

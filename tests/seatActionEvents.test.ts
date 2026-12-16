@@ -20,7 +20,7 @@ const seat = (i: number, over: Partial<PublicSeatState> = {}): PublicSeatState =
 const table = (over: Partial<PublicTableState>): PublicTableState =>
   ({
     roomCode: 'CLUB-TEST1',
-    config: { roomCode: 'CLUB-TEST1', mode: 'casual', maxSeats: 3, smallBlind: 10, bigBlind: 20, startingStack: 1000, turnTimerSec: 10, allowRabbitHunt: false },
+    config: { roomCode: 'CLUB-TEST1', mode: 'casual', maxSeats: 3, smallBlind: 10, bigBlind: 20, startingStack: 1000, turnTimerSec: 10, allowRabbitHunt: false, fillEmptySeatsWithBots: false },
     isPaused: false,
     handId: 'h1',
     actionSeq: 5,

@@ -105,6 +105,9 @@ export function parseClientMessage(raw: unknown): ParseResult {
       return { ok: true, msg: { type: 'admin:kick', playerId: m.playerId } };
     case 'admin:startHand':
       return { ok: true, msg: { type: 'admin:startHand' } };
+    case 'host:setFillBots':
+      if (!isBool(m.enabled)) return bad('host:setFillBots braucht enabled.');
+      return { ok: true, msg: { type: 'host:setFillBots', enabled: m.enabled } };
     default:
       return { ok: false, code: 'UNKNOWN_MESSAGE', message: 'Unbekannter Nachrichtentyp.' };
   }

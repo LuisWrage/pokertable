@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import type { ClientMessage, PublicTableState } from '../../types/protocol';
 import Drawer from '../common/Drawer';
 import { fmtChips } from '../common/format';
+import BotSwitch from '../common/BotSwitch';
 
 interface Props {
   open: boolean;
@@ -24,6 +25,20 @@ export default function AdminDrawer({ open, onClose, state, myPlayerId, send }: 
 
   return (
     <Drawer open={open} title="Host-Steuerung" onClose={onClose}>
+      <section className="hud-section">
+        <h3>Tisch-Einstellungen</h3>
+        <BotSwitch
+          id="host-bots"
+          checked={!!state.config.fillEmptySeatsWithBots}
+          onChange={(enabled) => send({ type: 'host:setFillBots', enabled })}
+          note={
+            state.config.fillEmptySeatsWithBots
+              ? 'Bots machen Platz, sobald sich echte Spieler setzen.'
+              : 'Freie Plätze werden sofort mit Bots besetzt.'
+          }
+        />
+      </section>
+
       <section className="hud-section">
         <h3>Spiel</h3>
         <div className="hud-btn-row">
@@ -87,9 +102,11 @@ export default function AdminDrawer({ open, onClose, state, myPlayerId, send }: 
           {seated.map((s) => (
             <li key={s.playerId}>
               <span>
-                <strong>{s.name}</strong> <span className="hud-dim tabular-nums">{fmtChips(s.stack)}</span>
+                <strong>{s.name}</strong>
+                {s.isBot && <span className="kyoto-bot-tag">Bot</span>}{' '}
+                <span className="hud-dim tabular-nums">{fmtChips(s.stack)}</span>
               </span>
-              {s.playerId !== myPlayerId && (
+              {s.playerId !== myPlayerId && !s.isBot && (
                 <span className="hud-row-actions">
                   <button className="hud-btn hud-btn--quiet" onClick={() => send({ type: 'admin:forceSitOut', playerId: s.playerId })}>
                     Sit-Out

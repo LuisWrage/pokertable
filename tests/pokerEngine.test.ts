@@ -95,7 +95,7 @@ describe('Poker Engine — Core Edge Cases', () => {
         bigBlind: 20,
         startingStack: 2000,
         turnTimerSec: 25,
-        allowRabbitHunt: false,
+        allowRabbitHunt: false, fillEmptySeatsWithBots: false,
       },
       isPaused: false,
       handId: 'h1',

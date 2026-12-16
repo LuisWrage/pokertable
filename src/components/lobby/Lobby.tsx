@@ -8,6 +8,7 @@ import { useRasterAsset } from '../../hooks/useRasterAsset';
 import { readRecentRooms, recordRecentRoom, smartExtractRoomCode, type RecentRoom } from '../../utils/recentRooms';
 import Emblem from '../common/Emblem';
 import { copyText, fmtChips } from '../common/format';
+import BotSwitch from '../common/BotSwitch';
 import LobbyTablePreview from './LobbyTablePreview';
 
 interface Props {
@@ -58,6 +59,7 @@ export default function Lobby({ navigate }: Props) {
   const [stackBB, setStackBB] = useState(DEFAULT_STACK_BB);
   const [timer, setTimer] = useState(DEFAULT_TIMER);
   const [password, setPassword] = useState('');
+  const [fillBots, setFillBots] = useState(false);
   const [advancedOpen, setAdvancedOpen] = useState(false);
   const [created, setCreated] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
@@ -82,7 +84,15 @@ export default function Lobby({ navigate }: Props) {
       return;
     }
     const code = generateRoomCode();
-    saveCreateParams(code, { sb, bb, stack, timer, seats, ...(password.trim() ? { pw: password.trim() } : {}) });
+    saveCreateParams(code, {
+      sb,
+      bb,
+      stack,
+      timer,
+      seats,
+      ...(password.trim() ? { pw: password.trim() } : {}),
+      ...(fillBots ? { bots: true } : {}),
+    });
     recordRecentRoom(code, `${blindsLabel(stake)} · ${seats} Plätze`);
     setRecent(readRecentRooms(2));
     setCreated(code);
@@ -300,6 +310,7 @@ export default function Lobby({ navigate }: Props) {
                         placeholder="Offen für alle mit Link"
                       />
                     </div>
+                    <BotSwitch checked={fillBots} onChange={setFillBots} id="lobby-bots" />
                     {!stackValid && (
                       <p className="kyoto-lobby-error">
                         Der Start-Stack muss zwischen {MIN_STACK_BB} und {fmtChips(MAX_STACK_BB)} Big Blinds liegen.
