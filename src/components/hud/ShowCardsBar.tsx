@@ -9,9 +9,8 @@ interface Props {
   /** Hole card indices the server already tabled for the hero this hand (`shownCardIndices`). */
   shown: readonly number[];
   send: (msg: ClientMessage) => void;
+  /** Called once both cards are picked: the parent closes the menu for this hand (fade-out). */
   onDone: () => void;
-  /** How long the menu stays open (the post-hand window). */
-  windowMs?: number;
 }
 
 /** One washi card face, decorative (the button carries the label). */
@@ -25,15 +24,13 @@ function Face({ code, className }: { code: CardCode | undefined; className: stri
  * only the first card, only the second card. A single shown card leaves its button calm and disabled with a small
  * check; once both cards are on the felt the menu fades out. No words inside the buttons: the cards speak.
  */
-export default function ShowCardsBar({ handId, cards, shown, send, onDone, windowMs = 4000 }: Props) {
+export default function ShowCardsBar({ handId, cards, shown, send, onDone }: Props) {
   const [picked, setPicked] = useState<number[]>([]);
   const isShown = (i: number) => shown.includes(i) || picked.includes(i);
   const allShown = isShown(0) && isShown(1);
 
-  useEffect(() => {
-    const id = window.setTimeout(onDone, windowMs);
-    return () => window.clearTimeout(id);
-  }, [windowMs, onDone]);
+  // No local timer: the parent unmounts the menu as soon as the server closes the post-hand window or deals the
+  // next hand (shouldShowCardRevealMenu), so it can never outlive the ended hand.
 
   // Both cards on the felt: let the menu fade out (180ms exit in the parent's AnimatePresence).
   useEffect(() => {

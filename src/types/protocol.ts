@@ -147,6 +147,12 @@ export interface PublicTableState {
   canDealerRevealRemainingBoard?: boolean;
   /** Server epoch ms when the post-hand window ends and the table moves on to the next hand; null otherwise. */
   nextHandAt?: number | null;
+  /**
+   * The hand whose post-hand show window is open right now (Show One / Show Both allowed), null otherwise.
+   * Set when a hand completes, cleared before the next hand is dealt and when the table moves on. The only
+   * source for the reveal menu: `lastHandLog` stays for the ledger and never grants a show by itself.
+   */
+  showWindowHandId?: string | null;
 }
 
 /** Client -> Server Messages (with idempotency tokens for actions) */

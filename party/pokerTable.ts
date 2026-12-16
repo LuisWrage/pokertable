@@ -294,6 +294,21 @@ function newPlayerId(): string {
 /* PokerTable — transport-agnostic, server-authoritative room core                             */
 /* ------------------------------------------------------------------------------------------ */
 
+/**
+ * Server-side show-card guard (pure). Show One / Show Both is accepted only while the hand is complete, its
+ * post-hand window is open, and the message names exactly that hand.
+ */
+export function isShowWindowOpen(input: {
+  handPhase: 'betting' | 'runout' | 'complete' | null;
+  handId: string | null;
+  showWindowHandId: string | null;
+  requestedHandId: string;
+}): boolean {
+  const { handPhase, handId, showWindowHandId, requestedHandId } = input;
+  if (handPhase !== 'complete' || !handId) return false;
+  return showWindowHandId === handId && requestedHandId === handId;
+}
+
 export class PokerTable {
   readonly roomCode: string;
   private readonly economy: EconomyAdapter;
@@ -671,6 +686,7 @@ export class PokerTable {
       rabbitHuntCards: [],
       canDealerRevealRemainingBoard: false,
       nextHandAt: null,
+      showWindowHandId: null,
       deck: [],
     };
   }
@@ -1733,6 +1749,7 @@ export class PokerTable {
       rabbitHuntCards: [],
       canDealerRevealRemainingBoard: false,
       nextHandAt: null,
+      showWindowHandId: null,
       deck,
     });
 
@@ -2321,6 +2338,7 @@ export class PokerTable {
     const hold = hand.reachedShowdown ? this.timings.showdownHoldMs : this.timings.showWindowMs;
     this.state.rabbitHuntCards = [];
     this.state.canDealerRevealRemainingBoard = this.state.board.length < 5;
+    this.state.showWindowHandId = handId;
     this.schedulePostHand(handId, hold);
   }
 
@@ -2368,6 +2386,7 @@ export class PokerTable {
       rabbitHuntCards: [],
       canDealerRevealRemainingBoard: false,
       nextHandAt: null,
+      showWindowHandId: null,
     });
     if (this.autoDeal && !this.state.isPaused) this.tryStartHand();
     this.broadcastState();
@@ -2383,7 +2402,15 @@ export class PokerTable {
   ): void {
     const hand = this.hand;
     const seat = this.seatOf(meta);
-    if (!hand || hand.phase !== 'complete' || msg.handId !== hand.handId || !seat || !hand.contrib.has(meta.playerId)) {
+    // Strict guard: only the hand that just ended, only inside its post-hand window. A late click from the previous
+    // hand (handId mismatch) or any click while a hand is dealt / being played never reveals a card.
+    const allowed = isShowWindowOpen({
+      handPhase: hand?.phase ?? null,
+      handId: hand?.handId ?? null,
+      showWindowHandId: this.state.showWindowHandId ?? null,
+      requestedHandId: msg.handId,
+    });
+    if (!hand || !allowed || !seat || !hand.contrib.has(meta.playerId)) {
       this.sendError(connId, 'SHOW_NOT_ALLOWED', 'Karten zeigen ist gerade nicht möglich.');
       return;
     }

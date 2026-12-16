@@ -483,6 +483,44 @@ describe('PokerTable — validation & anti-cheat', () => {
     expect(s.seats[1]?.shownCardIndices).toBeUndefined();
     expect(s.seats[1]?.holeCards).toBeNull();
   });
+
+  it('closes the show window the moment the next hand is dealt and rejects a stale show click from the old hand', async () => {
+    const deck1 = riggedDeck([['QC', 'JC'], ['9S', '9D']], ['2C', '7D', '4H', '3S', '5D']);
+    const deck2 = riggedDeck([['AS', 'KS'], ['8H', '8C']], ['2D', '3D', '4D', '6C', '7C']);
+    const h = makeHarness({ decks: [deck1, deck2] });
+    const ids = await setupTable(h, 2);
+    await h.send('a', { type: 'admin:startHand' });
+    const oldHand = h.state('a').handId;
+    expect(h.state('a').showWindowHandId).toBeNull(); // no window while the hand is played
+    await h.act('a', 'fold'); // Ben wins without showdown
+
+    let s = h.state('b');
+    expect(s.showWindowHandId).toBe(oldHand);
+    expect(s.lastHandLog?.winners[0]?.playerId).toBe(ids.b);
+
+    await h.tick(4000); // window over: next hand dealt
+    s = h.state('b');
+    const newHand = s.handId;
+    expect(newHand).not.toBe(oldHand);
+    expect(s.street).toBe('preflop');
+    expect(s.showWindowHandId).toBeNull(); // permission gone in the very first state of the new hand
+    expect(s.lastHandLog?.handId).toBe(oldHand); // ledger summary stays, but grants nothing
+    expect(s.seats[1]?.shownCardIndices).toBeUndefined();
+
+    // Late click from the old menu (old handId) and a forged one with the new handId during preflop.
+    await h.send('b', { type: 'game:showCards', handId: oldHand, mode: 'both' });
+    expect(h.lastError('b')).toBe('SHOW_NOT_ALLOWED');
+    await h.send('b', { type: 'game:showCards', handId: newHand, mode: 'one', cardIndex: 0 });
+    expect(h.lastError('b')).toBe('SHOW_NOT_ALLOWED');
+
+    for (const viewer of ['a', 'spec']) {
+      const seat = h.state(viewer).seats[1];
+      expect(seat?.holeCards).toBeNull(); // none of Ben's new cards leaked
+      expect(seat?.shownCardIndices).toBeUndefined();
+      expect(seat?.revealSeq).toBeUndefined();
+    }
+    expect(JSON.stringify(h.messages('a'))).not.toMatch(/"8H"|"8C"/);
+  });
 });
 
 describe('PokerTable — table show broadcast (revealSeq)', () => {
