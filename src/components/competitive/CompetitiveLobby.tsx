@@ -9,7 +9,7 @@ import {
 } from '../../competitive/competitiveEngine';
 import { generateCompetitiveRoomCode, saveJoinIntent } from '../../competitive/clientSession';
 import { claimDailyReload, isCompetitiveLocked, startSession } from '../../competitive/profileStore';
-import { buildSeasonLeaderboard, localPosition } from '../../competitive/seasonLeaderboard';
+import { buildSeasonLeaderboard, localPosition, SEASON_LABEL } from '../../competitive/seasonLeaderboard';
 import { COMPETITIVE_TIERS, getRankForRp, type CompetitiveTier, type TierId } from '../../competitive/tiers';
 import { useCompetitiveProfile } from '../../hooks/useCompetitiveProfile';
 import { useNow } from '../../hooks/useNow';
@@ -69,7 +69,10 @@ export default function CompetitiveLobby({ navigate }: Props) {
   const reloadAvailable = canClaimDailyReload(profile.bankroll, profile.lastDailyReloadAt, now);
   const reloadWait = msUntilDailyReload(profile.lastDailyReloadAt, now);
 
-  const tier = selected ? COMPETITIVE_TIERS.find((t) => t.id === selected) ?? null : null;
+  const fallbackTier =
+    COMPETITIVE_TIERS.find((t) => !tierLock(t, profile.rp, profile.bankroll, calculateRatholingMinBuyIn(t, profile.ratholingLocks, now))) ??
+    COMPETITIVE_TIERS[0];
+  const tier = (selected ? COMPETITIVE_TIERS.find((t) => t.id === selected) : null) ?? fallbackTier;
   const effMin = tier ? calculateRatholingMinBuyIn(tier, profile.ratholingLocks, now) : 0;
   const effMax = tier ? Math.min(tier.maxBuyIn, profile.bankroll) : 0;
   const tierBlocked = tier ? tierLock(tier, profile.rp, profile.bankroll, effMin) : null;
@@ -96,26 +99,27 @@ export default function CompetitiveLobby({ navigate }: Props) {
 
   return (
     <div className="kc-lobby" data-qa="competitive-lobby">
-      <section className="kc-card kc-status" aria-label="Dein Competitive-Profil">
-        <div className="kc-status-left">
-          <input
-            className="kc-name-input"
-            value={name}
-            maxLength={MAX_NAME}
-            onChange={(e) => setName(e.target.value)}
-            placeholder="Dein Name"
-            aria-label="Spielername"
-            spellCheck={false}
-            autoComplete="off"
-          />
-          <div className="kc-rank-line">
-            <Emblem src={rank.iconPath} size={28} alt={rank.name} />
-            <span className="kc-rank-name">{rank.name}</span>
-            <span className="kc-num kc-rp">{fmtInt(profile.rp)} RP</span>
+      <header className="kc-head" aria-label="Dein Competitive-Profil">
+        <div className="kc-head-left">
+          <Emblem src={rank.iconPath} size={30} alt={rank.name} />
+          <div className="kc-head-id">
+            <input
+              className="kc-name-input"
+              value={name}
+              maxLength={MAX_NAME}
+              onChange={(e) => setName(e.target.value)}
+              placeholder="Dein Name"
+              aria-label="Spielername"
+              spellCheck={false}
+              autoComplete="off"
+            />
+            <span className="kc-head-rank">
+              {rank.name} · <span className="kc-num">{fmtInt(profile.rp)} RP</span>
+            </span>
           </div>
         </div>
-        <div className="kc-status-right">
-          <span className="kc-label">Bankroll</span>
+        <div className="kc-head-right">
+          <span className="kc-head-label">Bankroll</span>
           <span className="kc-num kc-bankroll" data-qa="bankroll">
             {fmtInt(profile.bankroll)} Chips
           </span>
@@ -126,9 +130,11 @@ export default function CompetitiveLobby({ navigate }: Props) {
               disabled={!reloadAvailable}
               onClick={() => update((p) => claimDailyReload(p, Date.now()))}
             >
-              <LineIcon name="reload" size={14} />
+              <LineIcon name="reload" size={13} />
               {reloadAvailable ? (
-                <>Tages-Reload (+{fmtInt(DAILY_RELOAD_AMOUNT)})</>
+                <>
+                  Tages-Reload <span className="kc-num">+{fmtInt(DAILY_RELOAD_AMOUNT)}</span>
+                </>
               ) : (
                 <>
                   Reload in <span className="kc-num">{fmtLongClock(reloadWait)}</span>
@@ -137,15 +143,15 @@ export default function CompetitiveLobby({ navigate }: Props) {
             </button>
           )}
         </div>
-      </section>
+      </header>
 
       {locked && (
-        <div className="kc-lock-note" role="status" data-qa="competitive-lock">
-          <LineIcon name="lock" size={16} />
+        <p className="kc-lock-note" role="status" data-qa="competitive-lock">
+          <LineIcon name="lock" size={14} />
           <span>
             Competitive pausiert · noch <span className="kc-num">{fmtClock(lockLeft)}</span> — Casual bleibt frei spielbar
           </span>
-        </div>
+        </p>
       )}
 
       <div className="kc-subnav" role="tablist" aria-label="Competitive">
@@ -160,11 +166,11 @@ export default function CompetitiveLobby({ navigate }: Props) {
 
       {tab === 'tables' && (
         <div className="kc-tables" role="tabpanel">
-          <div className="kc-tier-grid" role="radiogroup" aria-label="Stake-Tier">
+          <div className="kc-tier-list" role="radiogroup" aria-label="Stake-Tier">
             {COMPETITIVE_TIERS.map((t) => {
               const min = calculateRatholingMinBuyIn(t, profile.ratholingLocks, now);
               const lockText = tierLock(t, profile.rp, profile.bankroll, min);
-              const active = t.id === selected;
+              const active = t.id === tier?.id;
               return (
                 <button
                   type="button"
@@ -176,51 +182,48 @@ export default function CompetitiveLobby({ navigate }: Props) {
                   style={{ ['--tier-accent' as string]: t.accentColor }}
                   onClick={() => setSelected(t.id)}
                 >
-                  <span className="kc-tier-head">
-                    <Emblem src={t.iconPath} size={24} />
-                    <span className="kc-tier-name">{t.name}</span>
-                    <span className="kc-num kc-tier-blinds">
-                      {fmtInt(t.smallBlind)} / {fmtInt(t.bigBlind)}
+                  <Emblem src={t.iconPath} size={24} />
+                  <span className="kc-tier-main">
+                    <span className="kc-tier-title">
+                      <span className="kc-tier-name">{t.name}</span>
+                      <span className="kc-num kc-tier-blinds">
+                        {fmtInt(t.smallBlind)} / {fmtInt(t.bigBlind)}
+                      </span>
+                    </span>
+                    <span className="kc-tier-meta">
+                      Buy-In <span className="kc-num">{fmtInt(t.minBuyIn)}–{fmtInt(t.maxBuyIn)}</span> · <span className="kc-num">{t.requiredOrbits}</span> Orbits ·{' '}
+                      <span className="kc-num">{fmtFactor(t.rpMultiplier)}</span> RP
                     </span>
                   </span>
-                  <span className="kc-tier-row">
-                    <span>Buy-In</span>
-                    <span className="kc-num">
-                      {fmtInt(t.minBuyIn)} – {fmtInt(t.maxBuyIn)}
-                    </span>
+                  <span className="kc-tier-state">
+                    {lockText ? (
+                      <>
+                        <LineIcon name="lock" size={13} />
+                        {lockText}
+                      </>
+                    ) : (
+                      <>
+                        <span className="kc-tier-dot" aria-hidden />
+                        Bereit
+                      </>
+                    )}
                   </span>
-                  <span className="kc-tier-row">
-                    <span>RP-Faktor</span>
-                    <span className="kc-num">{fmtFactor(t.rpMultiplier)}</span>
-                  </span>
-                  <span className="kc-tier-row">
-                    <span>Pflicht</span>
-                    <span>
-                      <span className="kc-num">{t.requiredOrbits}</span> Orbits · <span className="kc-num">{t.requiredActiveHands}</span> Hände
-                    </span>
-                  </span>
-                  {lockText && (
-                    <span className="kc-tier-lock">
-                      <LineIcon name="lock" size={12} />
-                      {lockText}
-                    </span>
-                  )}
                 </button>
               );
             })}
           </div>
 
           {tier && (
-            <div className="kc-card kc-buyin" data-qa="buyin">
+            <div className="kc-buyin" data-qa="buyin">
               {tierBlocked ? (
                 <p className="kc-buyin-blocked">
-                  <LineIcon name="lock" size={14} />
+                  <LineIcon name="lock" size={13} />
                   {tier.name} ist noch gesperrt: {tierBlocked}.
                 </p>
               ) : (
                 <>
                   <label className="kc-buyin-label" htmlFor="kc-buyin-range">
-                    <span>Buy-In {tier.name}</span>
+                    <span>Buy-In</span>
                     <span className="kc-num kc-buyin-value">{fmtInt(buyIn)} Chips</span>
                   </label>
                   <input
@@ -232,6 +235,7 @@ export default function CompetitiveLobby({ navigate }: Props) {
                     step={tier.bigBlind}
                     value={buyIn}
                     disabled={effMax <= effMin}
+                    style={{ ['--fill' as string]: `${effMax > effMin ? Math.round(((buyIn - effMin) / (effMax - effMin)) * 100) : 100}%` }}
                     onChange={(e) => setBuyIn(Number(e.target.value))}
                   />
                   <div className="kc-range-ends">
@@ -244,13 +248,18 @@ export default function CompetitiveLobby({ navigate }: Props) {
                 </>
               )}
               <button type="button" className="kc-primary" data-qa="competitive-start" disabled={!canStart} onClick={start}>
-                Tisch suchen & spielen
+                {tier.name} spielen ·{' '}
+                <span className="kc-num">
+                  {fmtInt(tier.smallBlind)}/{fmtInt(tier.bigBlind)}
+                </span>
               </button>
               {!nameOk && <p className="kc-hint">Bitte gib oben deinen Namen ein.</p>}
             </div>
           )}
 
-          <p className="kc-test-note">Testmodus · Gegner werden aktuell lokal simuliert (ohne Konto)</p>
+          <p className="kc-meta-label">
+            <span className="kc-num">6</span>-Max Ranked · {SEASON_LABEL}
+          </p>
         </div>
       )}
 
