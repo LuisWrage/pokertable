@@ -55,21 +55,19 @@
   .kyoto-switch, .kyoto-switch-knob { transition: none; }
 }
 
-/* ---- "Bot" tag in ranking, ledger and host drawer ---- */
+/* ---- "Bot" in ranking, ledger and host drawer: a quiet inline label next to the name, no box ---- */
 .kyoto-bot-tag {
   flex: none;
-  display: inline-block;
+  display: inline;
   margin-left: 6px;
-  padding: 0 5px;
-  border: 1px solid rgba(127, 135, 148, 0.35);
-  border-radius: 6px;
+  padding: 0;
+  border: none;
+  background: none;
   font-family: var(--font-ui);
-  font-size: 10px;
+  font-size: 10.5px;
   font-weight: 500;
-  line-height: 14px;
   letter-spacing: 0;
-  color: #7F8794;
-  vertical-align: 1px;
+  color: #6F7784;
 }
 
 /* ---- bot stool: take-over for spectators ---- */
@@ -101,5 +99,4 @@
 .kyoto-stage .kyoto-takeover-hint.is-reserved { color: #7F8794; border-color: rgba(127, 135, 148, 0.3); }
 .kyoto-stage .kyoto-seat.can-take { pointer-events: auto; }
 
-/* Spectator hint sits bottom-left: the ranking owns the bottom-right corner. */
-.hud-spectator { right: auto; left: var(--hud-edge-x); }
+/* Spectator hint stays bottom-right: the ranking owns the bottom-left corner. */

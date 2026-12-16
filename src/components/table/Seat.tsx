@@ -5,7 +5,6 @@ import type { SeatActionEvent } from '../../hooks/useSeatActionEvents';
 import { useRasterAsset } from '../../hooks/useRasterAsset';
 import { useNow } from '../../hooks/useNow';
 import { fmtAmount } from '../common/format';
-import ActionPlaque from './ActionPlaque';
 import { AmountText } from './BetTag';
 import TurnTimerRing, { URGENT_SECS, turnPhase } from './TurnTimerRing';
 import { MOTION } from '../../hooks/useSeatActionEvents';
@@ -28,7 +27,7 @@ interface Props {
   stickerOpen?: boolean;
   /** Live choreography events of this seat (check ripple, call pulse, raise sweep, ...). */
   fx?: SeatActionEvent[];
-  /** Id of the seat's latest stamped action this hand (re-stamps the plaque once). */
+  /** Id of the seat's latest stamped action this hand (unused here since the rim plaque left; kept for callers). */
   stampId?: number;
   /** The hand is decided (showdown / won): action plaques and the all-in frame step back. */
   handOver?: boolean;
@@ -39,7 +38,7 @@ interface Props {
 /** Rim-hugging circle in the same geometry as the turn arc (TurnTimerRing). */
 const RIM_R = 50.65;
 
-/** Rim flags that moved out to the ActionPlaque; the rest (fold, hand names, away) stay inside. */
+/** Action flags shown by the callouts above the stool; the rest (fold, hand names, away) stay inside. */
 const PLAQUE_FLAGS = new Set(['check', 'call', 'raise', 'allin']);
 
 /** Two wood-knock lifts of the stool, timed to the checkKnock double hit. */
@@ -55,7 +54,7 @@ const KNOCK_KEYFRAMES: Keyframe[] = [
 /** Hinoki stool with name, stack, action plaque and the flush turn-timer arc. */
 export default function Seat({
   seat, isMe, isActive, isWinner, deadlineTs, timerSec, bigBlind, showBB, onToggleBB, onOwnClick,
-  fx = [], stampId, handOver = false, onTakeOver, stickerOpen = false,
+  fx = [], handOver = false, onTakeOver, stickerOpen = false,
 }: Props) {
   const stool = useRasterAsset('stool');
   const reduce = useReducedMotion();
@@ -98,10 +97,6 @@ export default function Seat({
   const flag = seatFlag(seat);
   const innerFlag = flag && !PLAQUE_FLAGS.has(flag.kind) ? flag : null;
   const stackText = fmtAmount(seat.stack, bigBlind, showBB);
-  const fmt = (v: number) => fmtAmount(v, bigBlind, showBB);
-  // Only the seat's newest stamped action may flash as a transient plaque, and only if it closed the street.
-  const newestStamp = [...fx].reverse().find((e) => e.kind === 'check' || e.kind === 'call' || e.kind === 'bet' || e.kind === 'raise' || e.kind === 'allin');
-  const transient = newestStamp?.closing && newestStamp.kind !== 'bet' && newestStamp.kind !== 'raise' ? newestStamp : undefined;
 
   return (
     <div
@@ -210,7 +205,6 @@ export default function Seat({
           <span key={ev.id} className="kyoto-check-ripple" style={{ animationDelay: `${ev.delay}s` }} aria-hidden />
         ) : null,
       )}
-      <ActionPlaque seat={seat} handOver={handOver} stampId={stampId} transient={transient} fmt={fmt} />
     </div>
   );
 }
