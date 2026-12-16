@@ -15,13 +15,45 @@ export type SteadyGlow = 'none' | 'blue' | 'orange';
 export type PulseColor = 'red' | 'orange' | 'blue';
 
 export const EDGE_GLOW = {
-  blue: { rgb: '78, 163, 222', steadyPeak: 0.24, steadyMs: 2200, pulsePeak: 0.28, riseMs: 90, totalMs: 420 },
-  orange: { rgb: '230, 126, 43', steadyPeak: 0.28, steadyMs: 1900, pulsePeak: 0.3, riseMs: 90, totalMs: 440 },
-  red: { rgb: '217, 68, 60', steadyPeak: 0, steadyMs: 0, pulsePeak: 0.36, riseMs: 100, totalMs: 500 },
+  blue: { rgb: '78, 163, 222', steadyPeak: 0.24, steadyMs: 3000, pulsePeak: 0.28, riseMs: 252, totalMs: 900 },
+  orange: { rgb: '230, 126, 43', steadyPeak: 0.28, steadyMs: 2700, pulsePeak: 0.3, riseMs: 263, totalMs: 940 },
+  red: { rgb: '217, 68, 60', steadyPeak: 0, steadyMs: 0, pulsePeak: 0.36, riseMs: 280, totalMs: 1000 },
 } as const;
 
+/**
+ * Every pulse has the same shape, only stretched: the peak sits at this share of its run. It must match the
+ * `28%` keyframe of `kyoto-edge-pulse` in styles/kyoto-edge-glow.css (tests/tableEdgeGlow.test.ts checks both).
+ */
+export const PULSE_RISE_SHARE = 0.28;
+
+/** Layer A fades in over this long when the hero's turn starts (a soft swell, not a switch). */
+export const STEADY_FADE_IN_MS = 420;
 /** Layer A fades out over this long when the hero's turn ends. */
-export const STEADY_FADE_MS = 260;
+export const STEADY_FADE_MS = 320;
+/** A red fold pulse dims layer A over this long (fast, but never a hard cut). */
+export const STEADY_CUT_MS = 160;
+/** At most this many one-shot pulses glow at once; a newer one overlays the older ones instead of restarting. */
+export const MAX_LIVE_PULSES = 3;
+
+export interface LivePulse {
+  /** Unique per fired pulse: the React key of its layer. */
+  pulseKey: number;
+  color: PulseColor;
+}
+
+/**
+ * Adds a fired pulse on top of the ones still fading. Bots often act within a few hundred ms of each other; a
+ * restart of one shared layer would drop the running glow to 0 and flash it back (the old "jerky" look).
+ */
+export function pushPulse(live: readonly LivePulse[], next: LivePulse, max = MAX_LIVE_PULSES): LivePulse[] {
+  const out = [...live, next];
+  return out.length > max ? out.slice(out.length - max) : out;
+}
+
+/** Removes a pulse once its animation has finished. */
+export function dropPulse(live: readonly LivePulse[], pulseKey: number): LivePulse[] {
+  return live.some((p) => p.pulseKey === pulseKey) ? live.filter((p) => p.pulseKey !== pulseKey) : (live as LivePulse[]);
+}
 
 export interface SteadyInput {
   /** The local hero is on the clock (never true for spectators, folded heroes, other seats' turns, showdown). */

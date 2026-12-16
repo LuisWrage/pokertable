@@ -23,67 +23,62 @@
 }
 
 /* ---------- Layer A: steady breath while the hero is on the clock ---------- */
+/* Swells in over 420ms, eases out over 320ms (a red fold dims it in 160ms); sine easing, never a switch. */
 .kyoto-edge-light {
   opacity: 0;
-  transition: opacity var(--fade, 260ms) ease-out;
+  transition: opacity var(--fade, 420ms) cubic-bezier(0.37, 0, 0.63, 1);
+  will-change: opacity;
 }
 .kyoto-edge-light::before {
   content: '';
   position: absolute;
   inset: 0;
+  opacity: 0.62;
+  will-change: opacity;
 }
 .kyoto-edge-light.is-blue::before {
   box-shadow: inset 0 0 var(--edge-near) 6px rgba(78, 163, 222, 0.24), inset 0 0 var(--edge-far) 12px rgba(78, 163, 222, 0.11);
-  animation: kyoto-edge-breath 2.2s ease-in-out infinite;
+  animation: kyoto-edge-breath 3s cubic-bezier(0.37, 0, 0.63, 1) infinite alternate;
 }
 .kyoto-edge-light.is-orange::before {
   box-shadow: inset 0 0 var(--edge-near) 6px rgba(230, 126, 43, 0.28), inset 0 0 var(--edge-far) 12px rgba(230, 126, 43, 0.13);
-  animation: kyoto-edge-breath 1.9s ease-in-out infinite;
+  animation: kyoto-edge-breath 2.7s cubic-bezier(0.37, 0, 0.63, 1) infinite alternate;
 }
 .kyoto-edge-steady.is-blue .kyoto-edge-light.is-blue,
 .kyoto-edge-steady.is-orange .kyoto-edge-light.is-orange { opacity: 1; }
 /* Off the clock nothing breathes (no hidden animation work). */
 .kyoto-edge-steady.is-none .kyoto-edge-light::before { animation-play-state: paused; }
-/* A red fold pulse cuts the steady light at once. */
-.kyoto-edge-steady.is-cut .kyoto-edge-light { opacity: 0; transition: none; }
+/* A red fold pulse dims the steady light quickly (duration via --fade). */
+.kyoto-edge-steady.is-cut .kyoto-edge-light { opacity: 0; }
+/* One breath = one half cycle (alternate): a single smooth sine from dim to full and back, no corner at the turn. */
 @keyframes kyoto-edge-breath {
-  0%, 100% { opacity: 0.55; }
-  50% { opacity: 1; }
+  from { opacity: 0.62; }
+  to { opacity: 1; }
 }
 
-/* ---------- Layer B: one-shot action pulses (quick rise, soft decay) ---------- */
+/* ---------- Layer B: one-shot action pulses (soft swell, long exhale) ---------- */
+/* Same shape for every colour, stretched by the inline duration (900 / 940 / 1000ms). The peak at 28% must match
+   PULSE_RISE_SHARE in utils/tableEdgeGlow.ts. Pulses overlay each other, so a quick series never flashes. */
 .kyoto-edge-pulse {
   opacity: 0;
-  animation: kyoto-edge-pulse 440ms linear both;
+  animation: kyoto-edge-pulse 940ms linear both;
+  will-change: opacity;
 }
 .kyoto-edge-pulse.is-red { box-shadow: inset 0 0 var(--edge-near) 6px rgba(217, 68, 60, 0.36), inset 0 0 var(--edge-far) 12px rgba(217, 68, 60, 0.17); }
 .kyoto-edge-pulse.is-orange { box-shadow: inset 0 0 var(--edge-near) 6px rgba(230, 126, 43, 0.30), inset 0 0 var(--edge-far) 12px rgba(230, 126, 43, 0.14); }
 .kyoto-edge-pulse.is-blue { box-shadow: inset 0 0 var(--edge-near) 6px rgba(78, 163, 222, 0.28), inset 0 0 var(--edge-far) 12px rgba(78, 163, 222, 0.13); }
-/* Rise 0 -> 100ms of 500ms (red), 0 -> 90ms of 440ms (orange), 0 -> 90ms of 420ms (blue). */
-.kyoto-edge-pulse.is-red { animation-name: kyoto-edge-pulse-red; }
-.kyoto-edge-pulse.is-blue { animation-name: kyoto-edge-pulse-blue; }
 @keyframes kyoto-edge-pulse {
-  0% { opacity: 0; animation-timing-function: cubic-bezier(0.33, 1, 0.68, 1); }
-  20.5% { opacity: 1; animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1); }
-  100% { opacity: 0; }
-}
-@keyframes kyoto-edge-pulse-red {
-  0% { opacity: 0; animation-timing-function: cubic-bezier(0.33, 1, 0.68, 1); }
-  20% { opacity: 1; animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1); }
-  100% { opacity: 0; }
-}
-@keyframes kyoto-edge-pulse-blue {
-  0% { opacity: 0; animation-timing-function: cubic-bezier(0.33, 1, 0.68, 1); }
-  21.4% { opacity: 1; animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1); }
+  0% { opacity: 0; animation-timing-function: cubic-bezier(0.37, 0, 0.63, 1); }
+  28% { opacity: 1; animation-timing-function: cubic-bezier(0.33, 0, 0.2, 1); }
   100% { opacity: 0; }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  /* Layer A: calm and static. Layer B: a quieter short fade without the hard flash. */
+  /* Layer A: calm and static. Layer B: a quieter, even softer fade. */
   .kyoto-edge-light::before { animation: none; opacity: 0.7; }
   .kyoto-edge-pulse.is-red,
   .kyoto-edge-pulse.is-orange,
-  .kyoto-edge-pulse.is-blue { animation-name: kyoto-edge-pulse-calm; animation-timing-function: ease-out; }
+  .kyoto-edge-pulse.is-blue { animation-name: kyoto-edge-pulse-calm; animation-timing-function: cubic-bezier(0.37, 0, 0.63, 1); }
   @keyframes kyoto-edge-pulse-calm {
     0% { opacity: 0; }
     35% { opacity: 0.45; }

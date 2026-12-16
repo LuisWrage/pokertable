@@ -27,3 +27,4 @@ paths:
 - Mobile portrait: every street bet stays on its owner's side right at the owner's cards (never clumped mid-table, any two bet anchors >= 44px apart at 360px); the dealer puck lies fully on the blue felt inside the white line.
 - Mobile portrait: seat callouts float above the tile (never over card backs); the sticker menu is a solid 4x2 tray above the hero cards (z-index 90) with its own 38px trigger beside the hero tile.
 - Small opponent card backs (<= 45px) use `/assets/cards/card-back-mini.svg` (`PtCard mini`), never the detailed kumiko raster; turn rings stay mounted and cross-fade (`utils/turnHandoff.ts`), never mount/unmount hard.
+- Screen-edge glow pulses swell softly (>=220ms sine rise, >=600ms exhale) and overlay instead of restarting; never a hard switch (luis 2026-12-16: the short pulse looked jerky and cheap on the phone).
