@@ -20,7 +20,22 @@ interface Props {
    */
   canReveal?: boolean;
   onReveal?: () => void;
+  /**
+   * Board geometry: stage-% centre, card width and gap in cqw, deal origin per slot (cqw offset). Defaults to the
+   * 16:9 table (seat-layouts.json); the portrait phone table passes its own.
+   */
+  geom?: BoardGeom;
 }
+
+export interface BoardGeom {
+  centerX: number;
+  centerY: number;
+  cardWidthPct: number;
+  gapPct: number;
+  dealFrom: (index: number) => { x: number; y: number };
+}
+
+const DESKTOP_GEOM: BoardGeom = { ...COMMUNITY, dealFrom: getDealOffsetFromDeck };
 
 /** Stagger between the late cards leaving the deck. */
 const RABBIT_STAGGER_S = 0.09;
@@ -30,7 +45,7 @@ const HUNT_FLIP_S = 0.38;
 const HUNT_EASE = [0.22, 1, 0.36, 1] as const;
 
 /** Five hairline slots (always visible) holding the dealt Washi community cards. */
-export default function BoardSlots({ board, handId, lookOf, rabbitCards = [], canReveal = false, onReveal }: Props) {
+export default function BoardSlots({ board, handId, lookOf, rabbitCards = [], canReveal = false, onReveal, geom = DESKTOP_GEOM }: Props) {
   const reduce = useReducedMotion();
   const rabbitStart = board.length;
   const rabbitKey = rabbitCards.length ? `${handId}-${rabbitCards.join('')}` : '';
@@ -66,21 +81,21 @@ export default function BoardSlots({ board, handId, lookOf, rabbitCards = [], ca
   }, [rabbitKey]);
 
   const lastRabbit = rabbitStart + rabbitCards.length - 1;
-  const pitch = COMMUNITY.cardWidthPct + COMMUNITY.gapPct;
+  const pitch = geom.cardWidthPct + geom.gapPct;
   /** Horizontal centre (cqw from the board centre, which is slot 2) of the slots from `rabbitStart` on. */
   const lateCentre = (last: number) => ((rabbitStart + last) / 2 - 2) * pitch;
 
   return (
     <div
       className="kyoto-board"
-      style={{ left: `${COMMUNITY.centerX}%`, top: `${COMMUNITY.centerY}%`, gap: `${COMMUNITY.gapPct}cqw`, ['--card-w' as string]: `${COMMUNITY.cardWidthPct}cqw` }}
+      style={{ left: `${geom.centerX}%`, top: `${geom.centerY}%`, gap: `${geom.gapPct}cqw`, ['--card-w' as string]: `${geom.cardWidthPct}cqw` }}
     >
       {Array.from({ length: 5 }, (_, i) => {
         const code = board[i];
         const delay = i < 3 ? i * 0.13 : 0;
         const rabbit = !code && i >= rabbitStart ? rabbitCards[i - rabbitStart] : undefined;
         const order = i - rabbitStart;
-        const from = getDealOffsetFromDeck(i);
+        const from = geom.dealFrom(i);
         return (
           <div className={`kyoto-card-slot${rabbit ? ' has-rabbit' : ''}${showHunt && !code ? ' has-hunt' : ''}`} key={i}>
             {code && (
@@ -160,7 +175,7 @@ export default function BoardSlots({ board, handId, lookOf, rabbitCards = [], ca
           disabled={huntSent}
           style={{
             left: `calc(50% + ${lateCentre(4)}cqw)`,
-            width: `${huntCount * pitch - COMMUNITY.gapPct}cqw`,
+            width: `${huntCount * pitch - geom.gapPct}cqw`,
           }}
           onClick={(e) => {
             e.stopPropagation();

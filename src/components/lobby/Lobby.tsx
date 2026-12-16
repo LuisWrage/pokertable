@@ -1,5 +1,7 @@
 import { useEffect, useMemo, useState, type ChangeEvent, type FormEvent } from 'react';
 import presets from '../../config/lobby-presets.json';
+import { useMobileLayout } from '../../hooks/useMobileLayout';
+import '../../styles/kyoto-mobile.css';
 import { preloadClubAssets } from '../../utils/assetPreloader';
 import { soundEngine } from '../../audio/soundEngine';
 import { generateRoomCode, roomUrl, extractRoomCode } from '../../hooks/useRoute';
@@ -53,6 +55,7 @@ function BrandEmblem() {
 
 export default function Lobby({ navigate }: Props) {
   const [tab, setTab] = useState<Tab>('create');
+  const mobile = useMobileLayout();
   const [stake, setStake] = useState<StakePreset>(DEFAULT_STAKE);
   const [seats, setSeats] = useState(DEFAULT_SEATS);
   // Start stack is chosen in big blinds, so it follows the blinds automatically (default 100 × BB).
@@ -133,7 +136,7 @@ export default function Lobby({ navigate }: Props) {
   };
 
   return (
-    <div className="kyoto-lobby" onPointerDown={() => soundEngine.unlock()}>
+    <div className={mobile.isMobile ? 'kyoto-lobby is-mobile' : 'kyoto-lobby'} onPointerDown={() => soundEngine.unlock()}>
       {/* Left 62 %: large, intimate tabletop; its right half runs under the panel. */}
       <section className="kyoto-lobby-stage" aria-label="Tisch-Vorschau">
         <div className="kyoto-lobby-brand">

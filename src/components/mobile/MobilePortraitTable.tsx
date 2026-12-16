@@ -1,0 +1,447 @@
+import { useCallback, useEffect, useMemo, useRef, type CSSProperties, type ReactNode } from 'react';
+import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
+import type { CardCode, PublicSeatState, PublicTableState } from '../../types/protocol';
+import emojis from '../../config/emojis.json';
+import {
+  HERO_HAND,
+  HERO_WIN_PLUS,
+  OPP_CARD_FAN,
+  PORTRAIT_BOARD,
+  PORTRAIT_POT,
+  PORTRAIT_STAGE,
+  PORTRAIT_TABLE,
+  cssAt,
+  mobileLayoutFor,
+  toStagePct,
+  type MPt,
+  type MobileSlot,
+} from '../../config/mobileSeatAnchors';
+import { useRasterAsset } from '../../hooks/useRasterAsset';
+import type { EmojiEvent, TomatoEvent } from '../../hooks/useRoomConnection';
+import { useSeatActionEvents, type SeatActionEvent } from '../../hooks/useSeatActionEvents';
+import { useBetDraft } from '../../hooks/useBetDraft';
+import Sticker from '../common/Sticker';
+import { fmtAmount } from '../common/format';
+import { visibleCardMask } from '../common/game';
+import BetTag, { AmountText } from '../table/BetTag';
+import BoardSlots, { type BoardGeom } from '../table/BoardSlots';
+import ChipFlightLayer, { EASE_GLIDE, WIN_LABEL_MS, useChipFlights } from '../table/ChipFlightLayer';
+import ChipStack from '../table/ChipStack';
+import { HandHighlightProvider } from '../table/handHighlightContext';
+import type { CenterLayout, SlotLayout } from '../table/layout';
+import { slotFor } from '../table/layout';
+import PtCard, { type CardLook } from '../table/PtCard';
+import Seat from '../table/Seat';
+import SeatActionCallout from '../table/SeatActionCallout';
+import { computeShowdown, lookFor } from '../table/showdown';
+import TomatoThrowOverlay from '../table/TomatoThrowOverlay';
+import WinPlus from '../table/WinPlus';
+import MobileHeroCards from './MobileHeroCards';
+import MobileStickerFan from './MobileStickerFan';
+import '../../styles/table.css';
+import '../../styles/kyoto-polish.css';
+import '../../styles/kyoto-tomato.css';
+import '../../styles/kyoto-rabbit.css';
+import '../../styles/kyoto-callouts.css';
+
+export interface MobilePortraitTableProps {
+  state: PublicTableState;
+  mySeatIndex: number | null;
+  emojiEvents: EmojiEvent[];
+  emojiMuted: boolean;
+  showBB: boolean;
+  onToggleBB: () => void;
+  onEmptySeat: (seatIndex: number) => void;
+  stickerOpen: boolean;
+  onStickerOpenChange: (open: boolean) => void;
+  onStickerPick: (emojiId: string) => void;
+  stickerCooling: boolean;
+  /** Centred table overlay ("Hand starten", waiting notes). */
+  overlay?: ReactNode;
+  /** Hand readout below the hero cards. */
+  heroCaption?: ReactNode;
+  onInvite?: () => void;
+  tomatoEvents?: TomatoEvent[];
+  tomatoSound?: boolean;
+  tomatoTargeting?: boolean;
+  onTomatoTarget?: (seatIndex: number) => void;
+  canRevealBoard?: boolean;
+  onRevealBoard?: () => void;
+}
+
+const NO_FX: SeatActionEvent[] = [];
+const H = PORTRAIT_STAGE.h;
+const pctY = (y: number) => (y / H) * 100;
+
+/** Board geometry for BoardSlots in the portrait stage (deck above the board). */
+const BOARD_GEOM: BoardGeom = {
+  centerX: PORTRAIT_BOARD.cx,
+  centerY: pctY(PORTRAIT_BOARD.cy),
+  cardWidthPct: PORTRAIT_BOARD.cardW,
+  gapPct: PORTRAIT_BOARD.gap,
+  dealFrom: (i) => ({ x: -(i - 2) * (PORTRAIT_BOARD.cardW + PORTRAIT_BOARD.gap), y: -16 }),
+};
+
+/** Stage-% slot for the shared chip flight rules (stack = stool: portrait draws no personal stacks). */
+function toSlotLayout(s: MobileSlot, seatIndex: number): SlotLayout {
+  const stool = toStagePct(s.stool);
+  return {
+    seatIndex,
+    angleDeg: 0,
+    stool,
+    cards: toStagePct(s.cards),
+    betChips: toStagePct(s.bet),
+    stackChips: stool,
+    dealerButton: toStagePct(s.dealer),
+    emojiBubble: stool,
+  };
+}
+
+const POT_CENTER: CenterLayout = {
+  potChips: toStagePct({ x: PORTRAIT_POT.x - 13, y: PORTRAIT_POT.y }),
+  potPlaque: toStagePct(PORTRAIT_POT),
+};
+
+/** Small opponent card backs (or the shown faces at showdown, a little larger). */
+function OppCards({ seat, at, mask, lookOf, handId }: {
+  seat: PublicSeatState;
+  at: MPt;
+  mask: boolean[];
+  lookOf: (code: CardCode) => CardLook;
+  handId: string;
+}) {
+  const reduce = useReducedMotion();
+  const folded = seat.status === 'folded';
+  const hasCards = seat.hasCards || (seat.holeCards !== null && seat.holeCards.length > 0);
+  const shown = mask.some(Boolean);
+  const toCentre = { x: (PORTRAIT_POT.x - at.x) * 0.25, y: (PORTRAIT_BOARD.cy - at.y) * 0.25 };
+  // Shown hands are thrown a little onto the felt (toward the board), clear of the stool.
+  const len = Math.hypot(PORTRAIT_BOARD.cx - at.x, PORTRAIT_BOARD.cy - at.y) || 1;
+  const throwTo = { '--tx': `${((PORTRAIT_BOARD.cx - at.x) / len) * 6.5}cqw`, '--ty': `${((PORTRAIT_BOARD.cy - at.y) / len) * 6.5}cqw` } as CSSProperties;
+  return (
+    <div className={`pt-at ${shown ? 'kyoto-z-shown' : 'kyoto-z-cards'}`} style={{ ...cssAt(at), ...throwTo }}>
+      <AnimatePresence>
+        {hasCards && !folded && (
+          <motion.div
+            key={`opp-${handId}`}
+            className={`m-opp-cards ${shown ? 'is-shown' : ''}`}
+            data-qa="opp-cards"
+            initial={reduce ? { opacity: 0 } : { opacity: 0, x: `${toCentre.x}cqw`, y: `${toCentre.y}cqw` }}
+            animate={{ opacity: 1, x: '0cqw', y: '0cqw' }}
+            exit={reduce ? { opacity: 0 } : { opacity: 0, x: `${toCentre.x}cqw`, y: `${toCentre.y}cqw`, rotate: 12 }}
+            transition={{ duration: 0.32, ease: EASE_GLIDE }}
+          >
+            {[0, 1].map((i) => {
+              const code = mask[i] ? seat.holeCards?.[i] ?? null : null;
+              return (
+                <div key={i} className="m-opp-card" style={{ '--i': i - 0.5, '--fan': `${OPP_CARD_FAN}cqw` } as CSSProperties}>
+                  <PtCard code={code} look={code ? lookOf(code) : 'normal'} />
+                </div>
+              );
+            })}
+          </motion.div>
+        )}
+      </AnimatePresence>
+    </div>
+  );
+}
+
+/**
+ * Dedicated portrait phone table: vertical Hinoki stadium with Aizome felt, big board in the middle, the hero's
+ * big hole cards bottom centre, up to 8 opponents around the left edge, the top cap and the right edge
+ * (src/config/mobileSeatAnchors.ts). Same pieces as the landscape table (stools with timer ring, callouts, clay
+ * bets, chip flights, rabbit hunt, stickers, tomato throws), laid out for one thumb.
+ */
+export default function MobilePortraitTable({
+  state, mySeatIndex, emojiEvents, emojiMuted, showBB, onToggleBB, onEmptySeat,
+  stickerOpen, onStickerOpenChange, onStickerPick, stickerCooling, overlay, heroCaption, onInvite,
+  tomatoEvents, tomatoSound = true, tomatoTargeting = false, onTomatoTarget, canRevealBoard = false, onRevealBoard,
+}: MobilePortraitTableProps) {
+  const stageRef = useRef<HTMLDivElement>(null);
+  const stickerZoneRef = useRef<HTMLDivElement>(null);
+  const betDraft = useBetDraft();
+  const reduce = useReducedMotion();
+  const emblem = useRasterAsset('emblem');
+  const n = Math.min(9, Math.max(2, state.config.maxSeats));
+  const slots = useMemo(() => mobileLayoutFor(n), [n]);
+  const hero = mySeatIndex ?? 0;
+  const bb = state.config.bigBlind;
+  const live = state.street !== 'waiting' && state.street !== 'showdown';
+  const settled = !live;
+  const winners = settled ? state.lastHandLog?.winners ?? [] : [];
+  const fmt = (v: number) => fmtAmount(v, bb, showBB);
+  const slotOf = useCallback((seatIndex: number) => slots[slotFor(seatIndex, hero, n)], [slots, hero, n]);
+  const flightSlotOf = useCallback((seatIndex: number) => {
+    const s = slotOf(seatIndex);
+    return s ? toSlotLayout(s, seatIndex) : undefined;
+  }, [slotOf]);
+
+  const showdown = useMemo(() => computeShowdown(state, mySeatIndex), [state, mySeatIndex]);
+  const lookOf = (code: CardCode) => lookFor(showdown, code);
+
+  const { events, lastStamp } = useSeatActionEvents(state);
+  const { flights, winLabels, betHold, potShown, removeFlight } = useChipFlights(state, events, flightSlotOf, POT_CENTER, betDraft?.ownGlideRef);
+  const fxBySeat = useMemo(() => {
+    const m = new Map<string, SeatActionEvent[]>();
+    for (const ev of events) {
+      const list = m.get(ev.playerId);
+      if (list) list.push(ev);
+      else m.set(ev.playerId, [ev]);
+    }
+    return m;
+  }, [events]);
+  const handOver = settled || state.lastHandLog?.handId === state.handId;
+  const heroWinLabel = mySeatIndex !== null ? winLabels.find((l) => l.seatIndex === mySeatIndex) : undefined;
+  const heroSeat = mySeatIndex !== null ? state.seats[mySeatIndex] ?? null : null;
+  const dealerSlot = state.dealerSeatIndex >= 0 && state.seats[state.dealerSeatIndex] ? slotOf(state.dealerSeatIndex) : undefined;
+
+  // Sticker fan: a tap on the hero's own stool toggles it, a tap anywhere else closes it.
+  const onOwnSeat = useCallback(() => onStickerOpenChange(!stickerOpen), [stickerOpen, onStickerOpenChange]);
+  useEffect(() => {
+    if (!stickerOpen) return;
+    const onDown = (e: PointerEvent) => {
+      const t = e.target;
+      if (!(t instanceof Element)) return;
+      if (stickerZoneRef.current?.contains(t)) return;
+      onStickerOpenChange(false);
+    };
+    document.addEventListener('pointerdown', onDown, true);
+    return () => document.removeEventListener('pointerdown', onDown, true);
+  }, [stickerOpen, onStickerOpenChange]);
+
+  const submit = betDraft?.submit;
+  const onFold = useCallback(() => !!submit?.('fold'), [submit]);
+  const canDragFold = !!betDraft?.opts.isMyTurn && live && !state.isPaused;
+
+  const t = PORTRAIT_TABLE;
+  const sideCount = state.sidePots.length > 1 ? state.sidePots.length - 1 : 0;
+
+  return (
+    <HandHighlightProvider>
+      <div className="kyoto-stage is-portrait" ref={stageRef} data-qa="portrait-table">
+        {/* Vertical Hinoki stadium: rail, Aizome felt, white betting line */}
+        <div
+          className="m-table"
+          style={{ left: `${t.cx - t.r}cqw`, top: `${t.y0 - t.r}cqw`, width: `${2 * t.r}cqw`, height: `${t.y1 - t.y0 + 2 * t.r}cqw` }}
+          aria-hidden
+        >
+          <div className="m-table-felt" style={{ inset: `${t.rail}cqw` }}>
+            <div className="m-table-line" style={{ inset: `${t.betLineInset - t.rail}cqw` }} />
+            {emblem && <img className="m-table-emblem" src={emblem} alt="" draggable={false} />}
+          </div>
+          {heroWinLabel && <span key={`rim-${heroWinLabel.id}`} className="m-table-jade" />}
+        </div>
+
+        <BoardSlots
+          board={state.board}
+          handId={state.handId}
+          lookOf={lookOf}
+          rabbitCards={state.rabbitHuntCards ?? []}
+          canReveal={canRevealBoard}
+          onReveal={onRevealBoard}
+          geom={BOARD_GEOM}
+        />
+
+        {/* Pot: frameless "Pot 1.250" with compact chips beside it */}
+        {state.potTotal > 0 && (
+          <div className="pt-at kyoto-z-pot" style={cssAt(PORTRAIT_POT)}>
+            <div className="m-pot" data-qa="pot">
+              {potShown > 0 && (
+                <span className="m-pot-chips">
+                  <ChipStack amount={potShown} variant="centerPot" compact />
+                </span>
+              )}
+              <span className="m-pot-label">Pot</span>
+              <span className="m-pot-value tabular-nums">
+                <AmountText text={fmt(state.potTotal)} />
+              </span>
+              {sideCount > 0 && <span className="m-pot-side">+{sideCount} Side</span>}
+            </div>
+          </div>
+        )}
+
+        {state.isPaused && (
+          <div className="pt-at kyoto-z-win-plus" style={cssAt({ x: 50, y: 54 })}>
+            <div className="m-pause">Pizzapause — das Spiel ist pausiert</div>
+          </div>
+        )}
+
+        {Array.from({ length: n }, (_, seatIndex) => {
+          const slot = slotOf(seatIndex);
+          if (!slot) return null;
+          const seat = state.seats[seatIndex] ?? null;
+          if (!seat) {
+            const canSit = mySeatIndex === null;
+            const canInvite = !canSit && !!onInvite;
+            return (
+              <div className="pt-at kyoto-z-stool" key={`empty-${seatIndex}`} style={cssAt(slot.stool)}>
+                <button
+                  type="button"
+                  className={`kyoto-empty ${canSit ? 'can-sit' : 'is-quiet'}`}
+                  data-qa={canSit ? 'empty-seat' : canInvite ? 'empty-seat-invite' : undefined}
+                  disabled={!canSit && !canInvite}
+                  onClick={() => (canSit ? onEmptySeat(seatIndex) : onInvite?.())}
+                  aria-label={canSit ? `Platz ${seatIndex + 1} einnehmen` : 'Freund einladen'}
+                >
+                  <span className="kyoto-empty-ring" aria-hidden />
+                  {canSit ? <span>Platz</span> : canInvite ? <span className="kyoto-empty-invite">Einladen</span> : null}
+                </button>
+              </div>
+            );
+          }
+          const isMe = seat.seatIndex === mySeatIndex;
+          const win = winners.find((w) => w.playerId === seat.playerId);
+          const isActive = state.activeSeatIndex === seat.seatIndex;
+          const label = winLabels.find((l) => l.seatIndex === seat.seatIndex);
+          const fx = fxBySeat.get(seat.playerId) ?? NO_FX;
+          const shownBet = betHold[seat.seatIndex] ?? seat.currentBet;
+          return (
+            <div key={seat.playerId || `seat-${seatIndex}`}>
+              {!isMe && (
+                <OppCards seat={seat} at={slot.cards} mask={visibleCardMask(seat, false)} lookOf={lookOf} handId={state.handId} />
+              )}
+
+              <div
+                ref={isMe ? stickerZoneRef : undefined}
+                className={`pt-at kyoto-z-stool ${isMe ? 'kyoto-hero-anchor' : ''} ${isMe && stickerOpen ? 'm-fan-open' : ''}`}
+                style={cssAt(slot.stool)}
+                data-tomato-seat={seat.seatIndex}
+              >
+                {isMe && <MobileStickerFan open={stickerOpen} cooling={stickerCooling} onPick={onStickerPick} />}
+                <Seat
+                  seat={seat}
+                  isMe={isMe}
+                  isActive={isActive}
+                  isWinner={!!win}
+                  deadlineTs={isActive ? state.turnDeadlineTs : null}
+                  timerSec={state.config.turnTimerSec}
+                  bigBlind={bb}
+                  showBB={showBB}
+                  onToggleBB={onToggleBB}
+                  onOwnClick={onOwnSeat}
+                  stickerOpen={isMe && stickerOpen}
+                  fx={fx}
+                  stampId={lastStamp[seat.playerId]}
+                  handOver={handOver}
+                  onTakeOver={mySeatIndex === null && seat.isBot && !seat.reservedForPlayerId ? () => onEmptySeat(seat.seatIndex) : undefined}
+                />
+              </div>
+
+              <div className={`pt-at kyoto-z-callout ${slot.calloutBelow ? 'm-callout-below' : ''} ${isMe ? 'm-callout-left' : ''}`} style={cssAt(slot.stool)}>
+                <SeatActionCallout seatIndex={seat.seatIndex} handId={state.handId} events={fx} />
+              </div>
+
+              {tomatoTargeting && !isMe && (
+                <div className="pt-at kyoto-z-tomato-target" style={cssAt(slot.stool)}>
+                  <button
+                    type="button"
+                    className="kyoto-tomato-target m-tomato-target"
+                    data-qa="tomato-target"
+                    aria-label={`Tomate auf ${seat.name} werfen`}
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      onTomatoTarget?.(seat.seatIndex);
+                    }}
+                  >
+                    <span className="kyoto-tomato-target-ring" aria-hidden />
+                  </button>
+                </div>
+              )}
+
+              {shownBet > 0 && (
+                <div key={`bet-${state.handId}-${state.street}-${seat.playerId}`} className="pt-at kyoto-z-bet" style={cssAt(slot.bet)}>
+                  <div className="m-bet" data-qa="bet">
+                    <ChipStack amount={shownBet} variant="streetBet" seatIndex={seat.seatIndex} compact />
+                    <BetTag text={fmt(shownBet)} />
+                  </div>
+                </div>
+              )}
+
+              {label && !isMe && (
+                <div className="pt-at kyoto-z-win" style={cssAt(slot.calloutBelow ? { x: slot.stool.x, y: slot.stool.y + 19 } : { x: slot.stool.x, y: slot.stool.y + 13 })}>
+                  <motion.span
+                    className="kyoto-win m-win tabular-nums"
+                    data-qa="win-amount"
+                    initial={{ opacity: 0, y: 0 }}
+                    animate={{ opacity: [0, 1, 1, 0], y: reduce ? [0, 0, 0, 0] : [0, -6, -8, -10] }}
+                    transition={{ duration: WIN_LABEL_MS / 1000, times: [0, 0.3, 0.82, 1], ease: EASE_GLIDE }}
+                  >
+                    +<AmountText text={fmt(label.net)} />
+                  </motion.span>
+                </div>
+              )}
+            </div>
+          );
+        })}
+
+        {/* Hero: big hole cards bottom centre (touch drag up to fold, 3D fold onto the felt) */}
+        {heroSeat && (
+          <MobileHeroCards
+            seat={heroSeat}
+            handId={state.handId}
+            lookOf={lookOf}
+            canDragFold={canDragFold}
+            onFold={onFold}
+          />
+        )}
+
+        {dealerSlot && (
+          <motion.img
+            className="kyoto-dealer-puck kyoto-z-puck m-puck"
+            data-qa="dealer-puck"
+            src="/assets/chips/dealer-puck.webp"
+            alt="Dealer"
+            draggable={false}
+            initial={false}
+            animate={{ left: `${dealerSlot.dealer.x}cqw`, top: `${dealerSlot.dealer.y}cqw` }}
+            transition={{ type: 'spring', stiffness: 150, damping: 20 }}
+          />
+        )}
+
+        <ChipFlightLayer flights={flights} onDone={removeFlight} stageHCqw={H} />
+
+        {heroWinLabel && (
+          <div className="pt-at kyoto-z-win-plus" key={`plus-${heroWinLabel.id}`} style={cssAt(HERO_WIN_PLUS)}>
+            <WinPlus text={fmt(heroWinLabel.net)} />
+          </div>
+        )}
+
+        {!emojiMuted &&
+          emojiEvents.map((ev) => {
+            const slot = slotOf(ev.seatIndex);
+            const def = emojis.find((e) => e.id === ev.emojiId);
+            if (!slot || !def) return null;
+            return (
+              <div key={ev.key} className="kyoto-emoji m-emoji" style={cssAt(slot.stool)}>
+                <Sticker src={def.src} fallback={def.src} label={def.label} />
+              </div>
+            );
+          })}
+
+        {!emojiMuted && tomatoEvents && tomatoEvents.length > 0 && (
+          <TomatoThrowOverlay
+            events={tomatoEvents}
+            stageRef={stageRef}
+            stoolOf={(i) => {
+              const s = slotOf(i);
+              return s ? toStagePct(s.stool) : undefined;
+            }}
+            sound={tomatoSound}
+          />
+        )}
+
+        {heroCaption && heroSeat && (
+          <div className="pt-at kyoto-z-hand" style={cssAt(HERO_HAND)}>
+            <div className="m-hand">{heroCaption}</div>
+          </div>
+        )}
+
+        {overlay && (
+          <div className="m-overlay" style={cssAt({ x: 50, y: 99.5 })}>
+            {overlay}
+          </div>
+        )}
+      </div>
+    </HandHighlightProvider>
+  );
+}

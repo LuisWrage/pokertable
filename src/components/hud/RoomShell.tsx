@@ -25,9 +25,16 @@ import StagingBar from './StagingBar';
 import ToastStack from './ToastStack';
 import TurnBanner from './TurnBanner';
 import TomatoButton from './TomatoButton';
+import { toggleFullscreen, useMobileLayout } from '../../hooks/useMobileLayout';
+import MobileActionDock from '../mobile/MobileActionDock';
+import MobilePortraitTable from '../mobile/MobilePortraitTable';
+import MobileRankingSheet from '../mobile/MobileRankingSheet';
+import MobileTopHud from '../mobile/MobileTopHud';
+import { KyotoSwitchRow } from '../ui/KyotoSwitch';
 import '../../styles/kyoto-ingame.css';
 import '../../styles/kyoto-atmosphere.css';
 import '../../styles/kyoto-fold.css';
+import '../../styles/kyoto-mobile.css';
 
 interface Props {
   roomCode: string;
@@ -62,6 +69,10 @@ export default function RoomShell({ roomCode, navigate }: Props) {
   const [inviteCopied, setInviteCopied] = useState(false);
   const [tomatoAiming, setTomatoAiming] = useState(false);
   const [tomatoSpent, setTomatoSpent] = useState<string | null>(null);
+  const [rankingOpen, setRankingOpen] = useState(false);
+  // Phones get their own layout (portrait table + thumb dock); desktop viewports never match.
+  const mobile = useMobileLayout();
+  const mobilePortrait = mobile.isMobile && mobile.orientation === 'portrait';
 
   // Lobby "Zuletzt gespielt": remember this table once the player has taken a seat.
   const seatedHere = mySeatIndex !== null;
@@ -269,7 +280,7 @@ export default function RoomShell({ roomCode, navigate }: Props) {
     state && state.street === 'waiting' && state.board.length === 0 ? (
       <div className="hud-waiting">
         {state.config.fillEmptySeatsWithBots && !me ? (
-          <p>Klick auf einen Bot-Platz, um mitzuspielen.</p>
+          <p>{mobilePortrait ? 'Tippe' : 'Klick'} auf einen Bot-Platz, um mitzuspielen.</p>
         ) : state.config.fillEmptySeatsWithBots && seatedCount >= 2 && !state.isPaused ? (
           <p>Die Bots sind bereit, gleich geht es los.</p>
         ) : seatedCount < 2 ? (
@@ -316,9 +327,157 @@ export default function RoomShell({ roomCode, navigate }: Props) {
   // Hero micro bar under the hole cards: hand strength (stickers: hover circles at the hero's name circle).
   const heroBar = me && heroHand ? <HeroMicroBar hand={heroHand} /> : null;
 
+  if (mobilePortrait) {
+    const blinds = state ? `${fmtChips(state.config.smallBlind)}/${fmtChips(state.config.bigBlind)}` : '—';
+    const iosHint = !mobile.isStandalone && !mobile.canRequestFullscreen;
+    const showMenuReveal = !!(showPanelHand && me?.holeCards && me.holeCards.length >= 2);
+    return (
+      <BetDraftProvider value={betDraft}>
+      <div className="m-room" data-qa="mobile-room" onPointerDown={() => soundEngine.unlock()}>
+        <div className="m-floor" aria-hidden />
+        <MobileTopHud
+          state={state}
+          mySeatIndex={mySeatIndex}
+          blindsLabel={blinds}
+          showBB={showBB}
+          onToggleBB={() => setShowBB((v) => !v)}
+          copied={inviteCopied}
+          onInvite={invite}
+          canFullscreen={mobile.canRequestFullscreen}
+          isFullscreen={mobile.isFullscreen}
+          onFullscreen={toggleFullscreen}
+          onRanking={() => setRankingOpen(true)}
+          onMenu={() => setLedgerOpen(true)}
+        />
+
+        <main className="m-table-zone">
+          {state ? (
+            <MobilePortraitTable
+              state={state}
+              mySeatIndex={mySeatIndex}
+              emojiEvents={emojiEvents}
+              emojiMuted={!emojiOn}
+              showBB={showBB}
+              onToggleBB={() => setShowBB((v) => !v)}
+              onEmptySeat={(i) => setJoinSeat(i)}
+              stickerOpen={wheelOpen}
+              onStickerOpenChange={setWheelOpen}
+              onStickerPick={sendEmoji}
+              stickerCooling={emojiCooling}
+              overlay={overlay}
+              heroCaption={
+                me && me.holeCards && me.holeCards.length > 0 && me.status !== 'folded' ? (
+                  <HandReadout key={state.handId} hole={me.holeCards} board={state.board} tapPulseMs={1600} />
+                ) : null
+              }
+              onInvite={invite}
+              tomatoEvents={conn.tomatoEvents}
+              tomatoSound={soundOn}
+              tomatoTargeting={tomatoAiming && tomatoReady}
+              onTomatoTarget={throwTomato}
+              canRevealBoard={canRevealBoard}
+              onRevealBoard={revealBoard}
+            />
+          ) : (
+            <div className="hud-center-note">
+              {conn.fatal ? (
+                <p className="hud-note hud-note--lg">{conn.fatal}</p>
+              ) : conn.passwordPrompt ? (
+                <PasswordGate roomCode={roomCode} wrong={conn.passwordPrompt === 'wrong'} onSubmit={conn.submitPassword} />
+              ) : (
+                <p className="hud-note hud-note--lg">Tisch {roomCode} wird geladen …</p>
+              )}
+            </div>
+          )}
+        </main>
+
+        {tomatoReady && me && <div className="kyoto-stage m-scope m-tomato-slot">{tomatoButton}</div>}
+
+        <footer className="m-dock-zone">
+          {showMenuReveal && me?.holeCards ? (
+            <div className="kyoto-stage m-scope m-reveal">{heroOverlay}</div>
+          ) : state && me ? (
+            <MobileActionDock state={state} me={me} showBB={showBB} />
+          ) : state ? (
+            <p className="m-dock-whisper">
+              {state.config.fillEmptySeatsWithBots ? 'Du schaust zu — tippe auf einen Bot-Platz.' : 'Du schaust zu — tippe auf einen freien Platz.'}
+            </p>
+          ) : null}
+        </footer>
+
+        <ToastStack
+          status={conn.status}
+          errors={conn.errors}
+          dismissError={conn.dismissError}
+          notice={betDraft.notice?.text ?? null}
+          noticeKey={betDraft.notice?.key}
+        />
+
+        {state && (
+          <>
+            <MobileRankingSheet open={rankingOpen} onClose={() => setRankingOpen(false)} state={state} mySeatIndex={mySeatIndex} showBB={showBB} />
+            <LedgerDrawer
+              open={ledgerOpen}
+              onClose={() => setLedgerOpen(false)}
+              state={state}
+              me={me}
+              send={send}
+              onLeave={conn.leaveSeat}
+              showBB={showBB}
+              onExitToLobby={exitToLobby}
+              sheet
+              extras={
+                <section className="hud-section m-menu-settings">
+                  <h3>Einstellungen</h3>
+                  <KyotoSwitchRow checked={soundOn} onChange={toggleSound} label="Ton" />
+                  <KyotoSwitchRow checked={emojiOn} onChange={toggleEmoji} label="Sticker und Tomaten" />
+                  {me?.isHost && (
+                    <button
+                      type="button"
+                      className="m-menu-link"
+                      data-qa="mobile-host"
+                      onClick={() => {
+                        setLedgerOpen(false);
+                        setAdminOpen(true);
+                      }}
+                    >
+                      Host-Einstellungen
+                    </button>
+                  )}
+                </section>
+              }
+              note={
+                iosHint ? (
+                  <p className="m-ios-hint" data-qa="ios-hint">
+                    Ohne Browser-Leisten spielen: Teilen → Zum Home-Bildschirm
+                  </p>
+                ) : null
+              }
+            />
+            {me?.isHost && <AdminDrawer open={adminOpen} onClose={() => setAdminOpen(false)} state={state} myPlayerId={conn.playerId} send={send} sheet />}
+          </>
+        )}
+
+        {joinSeat !== null && state && (
+          <JoinDialog
+            seatIndex={joinSeat}
+            needsPassword={false}
+            startingStack={state.config.startingStack}
+            onCancel={() => setJoinSeat(null)}
+            onJoin={(name, pw) => {
+              conn.joinSeat(joinSeat, name, pw);
+              setJoinSeat(null);
+            }}
+          />
+        )}
+      </div>
+      </BetDraftProvider>
+    );
+  }
+
   return (
     <BetDraftProvider value={betDraft}>
-    <div className="hud-room" onPointerDown={() => soundEngine.unlock()}>
+    <div className={mobile.isMobile ? 'hud-room is-mobile-landscape' : 'hud-room'} onPointerDown={() => soundEngine.unlock()}>
       {state && (
         <TableStage
           state={state}

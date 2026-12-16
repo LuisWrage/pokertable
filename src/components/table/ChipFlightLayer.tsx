@@ -251,11 +251,11 @@ export function useChipFlights(
 }
 
 /** One chip pile gliding between two stage anchors (transform + opacity only). */
-function FlightPile({ f, onDone }: { f: Flight; onDone: (id: number) => void }) {
+function FlightPile({ f, onDone, stageH }: { f: Flight; onDone: (id: number) => void; stageH: number }) {
   const p = useMotionValue(0);
   const [started, setStarted] = useState(f.delay <= 0);
   const dx = f.to.x - f.from.x;
-  const dy = (f.to.y - f.from.y) * (STAGE_H_CQW / 100);
+  const dy = (f.to.y - f.from.y) * (stageH / 100);
   const x = useTransform(p, (v) => `${dx * v}cqw`);
   const y = useTransform(p, (v) => `${dy * v - 4 * f.arc * v * (1 - v)}cqw`);
   const opacity = useTransform(p, (v) => (f.fadeOut && v > 0.82 ? Math.max(0, (1 - v) / 0.18) : 1));
@@ -287,14 +287,16 @@ function FlightPile({ f, onDone }: { f: Flight; onDone: (id: number) => void }) 
 interface LayerProps {
   flights: Flight[];
   onDone: (id: number) => void;
+  /** Stage height in cqw (16:9 table: 56.25; the portrait phone table passes its own). */
+  stageHCqw?: number;
 }
 
 /** Animates chip piles between stage anchors; each pile is positioned once and moved by transform. */
-export default function ChipFlightLayer({ flights, onDone }: LayerProps) {
+export default function ChipFlightLayer({ flights, onDone, stageHCqw = STAGE_H_CQW }: LayerProps) {
   return (
     <>
       {flights.map((f) => (
-        <FlightPile key={f.id} f={f} onDone={onDone} />
+        <FlightPile key={f.id} f={f} onDone={onDone} stageH={stageHCqw} />
       ))}
     </>
   );

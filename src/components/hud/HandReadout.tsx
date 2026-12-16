@@ -11,6 +11,8 @@ const JOINED = new Set(['Paar', 'Drilling', 'Vierling']);
 interface Props {
   hole: CardCode[];
   board: CardCode[];
+  /** Phone layout: a tap lights the hand's cards for this long (ms) instead of pinning it until the next press. */
+  tapPulseMs?: number;
 }
 
 /**
@@ -18,7 +20,7 @@ interface Props {
  * tap (toggle) lights exactly the cards forming the hand on the table and dims the other hero and board cards.
  * Hovering the hero's own hole cards (mouse / pen) lights the very same highlight; a running drag-to-fold hides it.
  */
-export default function HandReadout({ hole, board }: Props) {
+export default function HandReadout({ hole, board, tapPulseMs }: Props) {
   const res = useMemo(() => getHeroHandHighlight(hole, board), [hole, board]);
   const text = res ? germanHandText(res) : null;
   const setLit = useSetHandHighlight();
@@ -54,6 +56,13 @@ export default function HandReadout({ hole, board }: Props) {
   }, [isBestHandHighlighted, isDraggingToFold, cardsKey, featured, setLit]);
   useEffect(() => () => setLit(null), [setLit]);
 
+  // Phone: a tap shows the hand for a moment, then releases by itself.
+  useEffect(() => {
+    if (!pinned || !tapPulseMs) return;
+    const t = window.setTimeout(() => setPinned(false), tapPulseMs);
+    return () => window.clearTimeout(t);
+  }, [pinned, tapPulseMs]);
+
   // A pinned highlight (tap / click / Enter) releases on a press anywhere else or on Escape.
   useEffect(() => {
     if (!pinned) return;
@@ -87,7 +96,7 @@ export default function HandReadout({ hole, board }: Props) {
         onPointerLeave={(e) => { if (e.pointerType === 'mouse') setHover(false); }}
         onFocus={(e) => setFocusVisible(e.currentTarget.matches(':focus-visible'))}
         onBlur={() => setFocusVisible(false)}
-        onClick={() => setPinned((p) => !p)}
+        onClick={() => setPinned((p) => (tapPulseMs ? true : !p))}
       >
         <span className="kyoto-hand-label">{text.label}</span>
         {text.detail && (

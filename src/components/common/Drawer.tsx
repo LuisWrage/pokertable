@@ -8,9 +8,11 @@ interface Props {
   children: ReactNode;
   /** Pinned to the bottom of the panel, outside the scrolling body. */
   footer?: ReactNode;
+  /** Phone layout: full-width bottom sheet (slides up) instead of the right side panel. */
+  sheet?: boolean;
 }
 
-export default function Drawer({ open, title, onClose, children, footer }: Props) {
+export default function Drawer({ open, title, onClose, children, footer, sheet = false }: Props) {
   useEffect(() => {
     if (!open) return;
     const onKey = (e: KeyboardEvent) => {
@@ -32,12 +34,12 @@ export default function Drawer({ open, title, onClose, children, footer }: Props
             onClick={onClose}
           />
           <motion.aside
-            className="hud-drawer kyoto-drawer-panel"
+            className={`hud-drawer kyoto-drawer-panel${sheet ? ' is-sheet' : ''}`}
             role="dialog"
             aria-label={title}
-            initial={{ x: '100%' }}
-            animate={{ x: 0 }}
-            exit={{ x: '100%' }}
+            initial={sheet ? { y: '100%' } : { x: '100%' }}
+            animate={sheet ? { y: 0 } : { x: 0 }}
+            exit={sheet ? { y: '100%' } : { x: '100%' }}
             transition={{ type: 'tween', duration: 0.26, ease: [0.22, 1, 0.36, 1] }}
           >
             <header className="hud-drawer-head">

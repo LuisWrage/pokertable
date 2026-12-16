@@ -10,9 +10,11 @@ interface Props {
   state: PublicTableState;
   myPlayerId: string | null;
   send: (msg: ClientMessage) => void;
+  /** Phone layout: bottom sheet. */
+  sheet?: boolean;
 }
 
-export default function AdminDrawer({ open, onClose, state, myPlayerId, send }: Props) {
+export default function AdminDrawer({ open, onClose, state, myPlayerId, send, sheet = false }: Props) {
   const [sb, setSb] = useState(state.config.smallBlind);
   const [bb, setBb] = useState(state.config.bigBlind);
   useEffect(() => {
@@ -24,7 +26,7 @@ export default function AdminDrawer({ open, onClose, state, myPlayerId, send }: 
   const blindsValid = sb > 0 && bb >= sb;
 
   return (
-    <Drawer open={open} title="Host-Steuerung" onClose={onClose}>
+    <Drawer open={open} title="Host-Steuerung" onClose={onClose} sheet={sheet}>
       <section className="hud-section">
         <h3>Tisch-Einstellungen</h3>
         <KyotoSwitchRow
