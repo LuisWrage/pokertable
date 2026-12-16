@@ -63,8 +63,12 @@ export interface TableStageProps {
   onTomatoTarget?: (seatIndex: number) => void;
   /** "Tomate werfen" button, left of the hero's stool. */
   tomatoButton?: ReactNode;
-  /** Dealer-only "Letzte Karten aufdecken" (post-hand), left of the tomato button in the same row. */
-  revealBoardButton?: ReactNode;
+  /**
+   * Dealer only, post-hand window of a hand that ended before the river: the missing board slots show
+   * clickable face-down cards ("Letzte Karten aufdecken"), see BoardSlots.
+   */
+  canRevealBoard?: boolean;
+  onRevealBoard?: () => void;
 }
 
 const pct = (n: number) => `${n}%`;
@@ -75,7 +79,8 @@ export default function TableStage({
   state, mySeatIndex, emojiEvents, emojiMuted, showBB, onToggleBB, onEmptySeat, overlay,
   stickerOpen, onStickerOpenChange, onStickerPick, stickerCooling,
   heroCaption, heroOverlay, onInvite, heroStagingBar,
-  tomatoEvents, tomatoSound = true, tomatoTargeting = false, onTomatoTarget, tomatoButton, revealBoardButton,
+  tomatoEvents, tomatoSound = true, tomatoTargeting = false, onTomatoTarget, tomatoButton,
+  canRevealBoard = false, onRevealBoard,
 }: TableStageProps) {
   const stageRef = useRef<HTMLDivElement>(null);
   const betDraft = useBetDraft();
@@ -195,7 +200,14 @@ export default function TableStage({
           {heroWinLabel && <span key={`rim-${heroWinLabel.id}`} className="kyoto-table-jade" aria-hidden />}
         </div>
 
-        <BoardSlots board={state.board} handId={state.handId} lookOf={lookOf} rabbitCards={state.rabbitHuntCards ?? []} />
+        <BoardSlots
+          board={state.board}
+          handId={state.handId}
+          lookOf={lookOf}
+          rabbitCards={state.rabbitHuntCards ?? []}
+          canReveal={canRevealBoard}
+          onReveal={onRevealBoard}
+        />
 
         <PotCluster
           center={center}
@@ -442,10 +454,9 @@ export default function TableStage({
       )}
 
       {/* Slots owned by the HUD shell */}
-      {(tomatoButton || revealBoardButton) && heroSeat && (
+      {tomatoButton && heroSeat && (
         <div className="pt-at kyoto-z-tomato-btn" style={at(TOMATO_BUTTON)}>
           <div className="kyoto-posthand-row">
-            {revealBoardButton}
             {tomatoButton}
           </div>
         </div>

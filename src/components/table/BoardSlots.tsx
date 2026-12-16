@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import type { CardCode } from '../../types/protocol';
 import { soundEngine } from '../../audio/soundEngine';
@@ -14,17 +14,39 @@ interface Props {
    * (index board.length..4), visibly apart from the real board, and never feed the hand highlight.
    */
   rabbitCards?: CardCode[];
+  /**
+   * Dealer only, post-hand window of a hand that ended before the river: the missing slots hold face-down
+   * kumiko cards that turn over on click (one shared click/hover group, plus the small label under them).
+   */
+  canReveal?: boolean;
+  onReveal?: () => void;
 }
 
 /** Stagger between the late cards leaving the deck. */
 const RABBIT_STAGGER_S = 0.09;
 const RABBIT_GLIDE_S = 0.46;
+/** In-place turn of the dealer's own face-down cards (rotateY 180 -> 0, i.e. back -> face). */
+const HUNT_FLIP_S = 0.38;
+const HUNT_EASE = [0.22, 1, 0.36, 1] as const;
 
 /** Five hairline slots (always visible) holding the dealt Washi community cards. */
-export default function BoardSlots({ board, handId, lookOf, rabbitCards = [] }: Props) {
+export default function BoardSlots({ board, handId, lookOf, rabbitCards = [], canReveal = false, onReveal }: Props) {
   const reduce = useReducedMotion();
   const rabbitStart = board.length;
   const rabbitKey = rabbitCards.length ? `${handId}-${rabbitCards.join('')}` : '';
+
+  // The hand in which this client clicked the face-down cards: its late cards turn over in place instead of
+  // gliding in from the deck (everyone else still sees the glide).
+  const [revealedIn, setRevealedIn] = useState<string | null>(null);
+  const flipInPlace = revealedIn === handId;
+  const showHunt = canReveal && !!onReveal && rabbitCards.length === 0 && board.length < 5;
+  const huntSent = showHunt && flipInPlace;
+  const huntCount = 5 - rabbitStart;
+  const reveal = () => {
+    if (!onReveal || revealedIn === handId) return;
+    setRevealedIn(handId);
+    onReveal();
+  };
 
   // One flip sound per late card, in step with its glide (every client at the table hears the reveal).
   const playedFor = useRef('');
@@ -35,8 +57,9 @@ export default function BoardSlots({ board, handId, lookOf, rabbitCards = [] }: 
       soundEngine.play('cardFlip');
       return;
     }
+    const lead = flipInPlace ? 0.02 : RABBIT_GLIDE_S * 0.6;
     const ids = rabbitCards.map((_, i) =>
-      window.setTimeout(() => soundEngine.play('cardFlip'), (i * RABBIT_STAGGER_S + RABBIT_GLIDE_S * 0.6) * 1000),
+      window.setTimeout(() => soundEngine.play('cardFlip'), (i * RABBIT_STAGGER_S + lead) * 1000),
     );
     return () => ids.forEach((id) => window.clearTimeout(id));
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -44,6 +67,8 @@ export default function BoardSlots({ board, handId, lookOf, rabbitCards = [] }: 
 
   const lastRabbit = rabbitStart + rabbitCards.length - 1;
   const pitch = COMMUNITY.cardWidthPct + COMMUNITY.gapPct;
+  /** Horizontal centre (cqw from the board centre, which is slot 2) of the slots from `rabbitStart` on. */
+  const lateCentre = (last: number) => ((rabbitStart + last) / 2 - 2) * pitch;
 
   return (
     <div
@@ -57,7 +82,7 @@ export default function BoardSlots({ board, handId, lookOf, rabbitCards = [] }: 
         const order = i - rabbitStart;
         const from = getDealOffsetFromDeck(i);
         return (
-          <div className={`kyoto-card-slot${rabbit ? ' has-rabbit' : ''}`} key={i}>
+          <div className={`kyoto-card-slot${rabbit ? ' has-rabbit' : ''}${showHunt && !code ? ' has-hunt' : ''}`} key={i}>
             {code && (
               <motion.div
                 key={`${handId}-${code}`}
@@ -71,28 +96,94 @@ export default function BoardSlots({ board, handId, lookOf, rabbitCards = [] }: 
               </motion.div>
             )}
             <AnimatePresence>
+              {showHunt && !code && (
+                <motion.div
+                  key={`${handId}-hunt-${i}`}
+                  className={`kyoto-slot-card kyoto-hunt-card${huntSent ? ' is-sent' : ''}`}
+                  data-qa="rabbit-hunt-back"
+                  initial={{ opacity: 0 }}
+                  animate={{ opacity: 0.88 }}
+                  // the face-up card takes its place at once; a fade would show two cards for a moment
+                  exit={{ opacity: 0, transition: { duration: flipInPlace ? 0 : 0.2 } }}
+                  transition={{ duration: reduce ? 0 : 0.22, ease: HUNT_EASE }}
+                >
+                  <div className="kyoto-hunt-lift">
+                    <PtCard code={null} />
+                  </div>
+                </motion.div>
+              )}
+            </AnimatePresence>
+            <AnimatePresence>
               {rabbit && (
                 <motion.div
                   key={`${handId}-rabbit-${rabbit}`}
                   className="kyoto-slot-card kyoto-rabbit-card"
                   data-qa="rabbit-card"
-                  initial={reduce ? { opacity: 0 } : { opacity: 0, x: `${from.x}cqw`, y: `${from.y}cqw`, scale: 0.92 }}
+                  initial={
+                    flipInPlace
+                      ? { opacity: 0.88 }
+                      : reduce
+                        ? { opacity: 0 }
+                        : { opacity: 0, x: `${from.x}cqw`, y: `${from.y}cqw`, scale: 0.92 }
+                  }
                   animate={{ opacity: 0.88, x: '0cqw', y: '0cqw', scale: 1 }}
                   exit={{ opacity: 0, transition: { duration: 0.24 } }}
                   transition={
-                    reduce
-                      ? { duration: 0.16 }
+                    reduce || flipInPlace
+                      ? { duration: reduce ? 0.16 : 0 }
                       : { duration: RABBIT_GLIDE_S, delay: order * RABBIT_STAGGER_S, ease: TABLETOP_EASE }
                   }
                 >
-                  {/* leaves the deck face down (kumiko back) and turns face up as it lands */}
-                  <PtCard code={rabbit} thrown={{ duration: 0.38, delay: reduce ? 0 : order * RABBIT_STAGGER_S + RABBIT_GLIDE_S * 0.55 }} />
+                  {/* dealer: the face-down card turns over where it lies; everyone else: it leaves the deck face
+                      down (kumiko back) and turns face up as it lands */}
+                  <PtCard
+                    code={rabbit}
+                    thrown={{
+                      duration: HUNT_FLIP_S,
+                      delay: reduce ? 0 : flipInPlace ? order * RABBIT_STAGGER_S : order * RABBIT_STAGGER_S + RABBIT_GLIDE_S * 0.55,
+                    }}
+                  />
                 </motion.div>
               )}
             </AnimatePresence>
           </div>
         );
       })}
+      {/* One click/hover target over all face-down slots and their label (cards and label stay purely visual). */}
+      {showHunt && (
+        <button
+          key={`${handId}-hunt-hit`}
+          type="button"
+          className="kyoto-hunt-hit"
+          data-qa="rabbit-hunt-reveal"
+          aria-label={huntCount === 1 ? 'Letzte Karte aufdecken' : 'Letzte Karten aufdecken'}
+          disabled={huntSent}
+          style={{
+            left: `calc(50% + ${lateCentre(4)}cqw)`,
+            width: `${huntCount * pitch - COMMUNITY.gapPct}cqw`,
+          }}
+          onClick={(e) => {
+            e.stopPropagation();
+            reveal();
+          }}
+        />
+      )}
+      <AnimatePresence>
+        {showHunt && !huntSent && (
+          <motion.span
+            key={`${handId}-hunt-label`}
+            className="kyoto-hunt-label"
+            aria-hidden
+            style={{ left: `calc(50% + ${lateCentre(4)}cqw)` }}
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0, transition: { duration: reduce ? 0 : 0.14 } }}
+            transition={{ duration: reduce ? 0 : 0.22, ease: HUNT_EASE }}
+          >
+            {huntCount === 1 ? 'Aufdecken' : 'Karten aufdecken'}
+          </motion.span>
+        )}
+      </AnimatePresence>
       <AnimatePresence>
         {rabbitCards.length > 0 && (
           <motion.span
@@ -100,12 +191,19 @@ export default function BoardSlots({ board, handId, lookOf, rabbitCards = [] }: 
             className="kyoto-rabbit-label"
             style={{
               // centred under the revealed slots (board is centred on slot 2)
-              left: `calc(50% + ${((rabbitStart + lastRabbit) / 2 - 2) * pitch}cqw)`,
+              left: `calc(50% + ${lateCentre(lastRabbit)}cqw)`,
             }}
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0, transition: { duration: 0.2 } }}
-            transition={{ duration: 0.3, delay: reduce ? 0 : rabbitCards.length * RABBIT_STAGGER_S + RABBIT_GLIDE_S }}
+            transition={{
+              duration: reduce ? 0.12 : 0.3,
+              delay: reduce
+                ? 0
+                : flipInPlace
+                  ? (rabbitCards.length - 1) * RABBIT_STAGGER_S + HUNT_FLIP_S * 0.6
+                  : rabbitCards.length * RABBIT_STAGGER_S + RABBIT_GLIDE_S,
+            }}
           >
             Wäre gekommen
           </motion.span>
