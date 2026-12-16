@@ -6,62 +6,95 @@ import { cardSrc } from '../common/game';
 interface Props {
   handId: string;
   cards: CardCode[];
+  /** Hole card indices the server already tabled for the hero this hand (`shownCardIndices`). */
+  shown: readonly number[];
   send: (msg: ClientMessage) => void;
   onDone: () => void;
+  /** How long the menu stays open (the post-hand window). */
   windowMs?: number;
 }
 
-/** Show One / Show Both / Muck after an unpaid fold-win (4 s window), as a compact hairline strip above the hero cards. */
-export default function ShowCardsBar({ handId, cards, send, onDone, windowMs = 4000 }: Props) {
-  const [left, setLeft] = useState(windowMs);
+/** One washi card face, decorative (the button carries the label). */
+function Face({ code, className }: { code: CardCode | undefined; className: string }) {
+  if (!code) return null;
+  return <img className={className} src={cardSrc(code)} alt="" draggable={false} />;
+}
+
+/**
+ * Post-hand reveal menu: a quiet "Zeigen" title over exactly three card buttons — both cards (slightly fanned pair),
+ * only the first card, only the second card. A single shown card leaves its button calm and disabled with a small
+ * check; once both cards are on the felt the menu fades out. No words inside the buttons: the cards speak.
+ */
+export default function ShowCardsBar({ handId, cards, shown, send, onDone, windowMs = 4000 }: Props) {
+  const [picked, setPicked] = useState<number[]>([]);
+  const isShown = (i: number) => shown.includes(i) || picked.includes(i);
+  const allShown = isShown(0) && isShown(1);
 
   useEffect(() => {
-    const start = Date.now();
-    const id = window.setInterval(() => {
-      const rem = windowMs - (Date.now() - start);
-      setLeft(Math.max(0, rem));
-      if (rem <= 0) {
-        window.clearInterval(id);
-        onDone();
-      }
-    }, 100);
-    return () => window.clearInterval(id);
+    const id = window.setTimeout(onDone, windowMs);
+    return () => window.clearTimeout(id);
   }, [windowMs, onDone]);
 
-  const pick = (mode: 'none' | 'one' | 'both', cardIndex?: 0 | 1) => {
-    send({ type: 'game:showCards', handId, mode, ...(cardIndex !== undefined ? { cardIndex } : {}) });
-    onDone();
+  // Both cards on the felt: let the menu fade out (180ms exit in the parent's AnimatePresence).
+  useEffect(() => {
+    if (allShown) onDone();
+  }, [allShown, onDone]);
+
+  const showOne = (cardIndex: 0 | 1) => {
+    if (isShown(cardIndex)) return;
+    setPicked((p) => [...p, cardIndex]);
+    send({ type: 'game:showCards', handId, mode: 'one', cardIndex });
+  };
+  const showBoth = () => {
+    setPicked([0, 1]);
+    send({ type: 'game:showCards', handId, mode: 'both' });
   };
 
+  const [c0, c1] = cards;
   return (
     <motion.div
-      className="hud-show"
+      className="kyoto-reveal"
       role="group"
       aria-label="Karten zeigen"
-      initial={{ opacity: 0, y: 10 }}
+      data-qa="reveal-menu"
+      initial={{ opacity: 0, y: 6 }}
       animate={{ opacity: 1, y: 0 }}
-      exit={{ opacity: 0, y: 8 }}
-      transition={{ duration: 0.2 }}
+      exit={{ opacity: 0, transition: { duration: 0.18 } }}
+      transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
     >
-      <span className="hud-show-title">Karten zeigen?</span>
-      <div className="hud-show-row">
-        <button type="button" className="hud-show-card" onClick={() => pick('one', 0)} aria-label="Erste Karte zeigen">
-          <img src={cardSrc(cards[0] ?? 'AS')} alt="" draggable={false} />
-          <span>zeigen</span>
+      <span className="kyoto-reveal-title">Zeigen</span>
+      <div className="kyoto-reveal-row">
+        <button
+          type="button"
+          className={`kyoto-reveal-btn is-both ${allShown ? 'is-shown' : ''}`}
+          onClick={showBoth}
+          disabled={allShown}
+          aria-label="Beide Karten zeigen"
+          title="Beide Karten zeigen"
+          data-qa="reveal-both"
+        >
+          <span className="kyoto-reveal-lift">
+            <Face code={c0} className="kyoto-reveal-card is-left" />
+            <Face code={c1} className="kyoto-reveal-card is-right" />
+          </span>
         </button>
-        <button type="button" className="hud-show-card" onClick={() => pick('one', 1)} aria-label="Zweite Karte zeigen">
-          <img src={cardSrc(cards[1] ?? 'AS')} alt="" draggable={false} />
-          <span>zeigen</span>
-        </button>
-        <button type="button" className="hud-key is-on" onClick={() => pick('both')}>
-          Beide
-        </button>
-        <button type="button" className="hud-key" onClick={() => pick('none')}>
-          Muck
-        </button>
-      </div>
-      <div className="hud-show-timer" aria-hidden="true">
-        <div style={{ width: `${(left / windowMs) * 100}%` }} />
+        {([0, 1] as const).map((i) => (
+          <button
+            key={i}
+            type="button"
+            className={`kyoto-reveal-btn is-single ${isShown(i) ? 'is-shown' : ''}`}
+            onClick={() => showOne(i)}
+            disabled={isShown(i)}
+            aria-label={i === 0 ? 'Erste Karte zeigen' : 'Zweite Karte zeigen'}
+            title="Nur diese Karte zeigen"
+            data-qa={`reveal-card-${i}`}
+          >
+            <span className="kyoto-reveal-lift">
+              <Face code={i === 0 ? c0 : c1} className="kyoto-reveal-card" />
+            </span>
+            {isShown(i) && <span className="kyoto-reveal-check" aria-hidden />}
+          </button>
+        ))}
       </div>
     </motion.div>
   );

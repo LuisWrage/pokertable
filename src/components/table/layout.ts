@@ -13,6 +13,11 @@ export interface SlotLayout {
   betChips: Pt;
   stackChips: Pt;
   dealerButton: Pt;
+  /**
+   * The bet sits in the thin band between the betting line and the board (top seats, hero): the amount label
+   * stands right of a low pile (max 2 chips per column) instead of under it (scripts/compute-zone-anchors.ts).
+   */
+  betCompact?: boolean;
   emojiBubble: Pt;
   /** Table-show landing spot of thrown cards (scripts/compute-show-landing.mjs), with the landed pair's fan (cqw). */
   showCards?: Pt & { fan?: number };
@@ -92,19 +97,19 @@ export const BET_LINE = {
 };
 
 /**
- * Hero's staged ("thrown") chip pile: on the felt just in front of the stack, right of the hole cards,
- * below the betting line and the pot plate (identical for every seat count; the hero is always slot 0).
+ * Hero's staged ("thrown") chip pile: on the bottom felt band right next to the hero's stack (zone 2, between the
+ * hero stack and the 5 o'clock seat's stack in every 2..9 layout), below the "− Betrag +" bar.
  */
-export const HERO_STAGE_PILE: Pt = { x: 57.8, y: 70.2 };
+export const HERO_STAGE_PILE: Pt = { x: 62.6, y: 67.8 };
 
 /** Centre plaque while chips hover the drop zone: between the board and the pot plate. */
 export const DROP_PLAQUE: Pt = { x: file.centerPot.x, y: 55.9 };
 
 /**
- * Hero's own folded cards: small crossed muck pile left of the pot chips, below the board and above the betting
- * line (clear of community cards, the pot plate and every seat's bet chips in all 2..9 layouts).
+ * Hero's own folded cards: small crossed muck pile where the hero's hole cards were held (bottom felt band), clear
+ * of the pot, the hero's stack and every seat's bet chips in all 2..9 layouts.
  */
-export const MUCK_PILE: Pt = { x: 41.4, y: 57.4 };
+export const MUCK_PILE: Pt = { x: 43.3, y: 67.4 };
 
 /** Private peek of the hero's muck: enlarged pair above the top edge of the board zone. */
 export const MUCK_PEEK: Pt = { x: 50, y: 30.6 };

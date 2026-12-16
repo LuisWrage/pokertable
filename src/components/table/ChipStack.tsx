@@ -17,11 +17,13 @@ export interface ChipStackProps {
   className?: string;
   /** Render exactly these columns instead of breaking `amount` down (e.g. one all-in column in flight). */
   columns?: ChipColumn[];
+  /** Street bet in a thin band (slot `betCompact`): at most 2 chips per column. */
+  compact?: boolean;
 }
 
-function columnsFor(amount: number, variant: ChipVariant, seatIndex: number): ChipColumn[] {
+function columnsFor(amount: number, variant: ChipVariant, seatIndex: number, compact: boolean): ChipColumn[] {
   if (variant === 'playerStack') return buildPlayerStackChips(amount, seatIndex);
-  if (variant === 'streetBet') return buildStreetBetChips(amount, seatIndex);
+  if (variant === 'streetBet') return buildStreetBetChips(amount, seatIndex, compact ? 2 : 6);
   return buildCenterPotChips(amount);
 }
 
@@ -46,8 +48,8 @@ function onSpriteError(e: SyntheticEvent<HTMLImageElement>, fallback: string) {
  * anchor: per column a soft multiply ground shadow, then each chip lifted by one vertical
  * step with a solid clay edge underneath (see .kyoto-chip-* in table.css).
  */
-export default function ChipStack({ amount, variant, seatIndex = 0, className, columns: given }: ChipStackProps) {
-  const columns = given ?? columnsFor(amount, variant, seatIndex);
+export default function ChipStack({ amount, variant, seatIndex = 0, className, columns: given, compact = false }: ChipStackProps) {
+  const columns = given ?? columnsFor(amount, variant, seatIndex, compact);
   if (columns.length === 0) return null;
   return (
     <div className={`kyoto-chip-cluster ${VARIANT_CLASS[variant]} ${className ?? ''}`} data-chips={variant} aria-hidden>

@@ -136,7 +136,7 @@ export default function Seat({
             <span className="kyoto-turn-pulse-layer is-urgent" />
           </span>
         )}
-        {timed && <TurnTimerRing frac={frac} secs={secs} hero={isMe} />}
+        {isActive && !handOver && <TurnTimerRing deadlineTs={deadlineTs} timerSec={timerSec} hero={isMe} />}
         {stool ? (
           <img className="kyoto-stool-img" src={stool} alt="" draggable={false} />
         ) : (
