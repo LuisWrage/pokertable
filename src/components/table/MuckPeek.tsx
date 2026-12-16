@@ -3,6 +3,7 @@ import { motion, useReducedMotion } from 'framer-motion';
 import type { CardCode } from '../../types/protocol';
 import { useRasterAsset } from '../../hooks/useRasterAsset';
 import { cardSrc } from '../common/game';
+import { heroFoldTotal } from '../../utils/foldThrow';
 import { MUCK_PEEK, MUCK_PILE, offsetCqw } from './layout';
 
 interface Props {
@@ -50,7 +51,8 @@ export default function MuckPeek({ cards }: Props) {
         className="kyoto-muck"
         initial={reduce ? { opacity: 0 } : { opacity: 0, scale: 0.9 }}
         animate={{ opacity: 1, scale: 1 }}
-        transition={{ duration: 0.26, delay: reduce ? 0 : 0.22, ease: [0.22, 1, 0.36, 1] }}
+        // Appears once the physical fold throw (FoldThrow) has swept the pair into the muck.
+        transition={{ duration: 0.26, delay: heroFoldTotal(!!reduce) - 0.08, ease: [0.22, 1, 0.36, 1] }}
       >
         <button
           ref={ref}

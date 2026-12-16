@@ -12,6 +12,7 @@ export type PokerSoundName =
   | 'turnPing'
   | 'emojiPop'
   | 'foldSlide'
+  | 'feltTap'
   | 'tomatoThrow'
   | 'tomatoSplat';
 
@@ -80,6 +81,7 @@ class PokerSoundEngine {
       case 'turnPing':   return this.playTurnPing(ctx);
       case 'emojiPop':   return this.playEmojiPop(ctx);
       case 'foldSlide':  return this.playFoldSlide(ctx);
+      case 'feltTap':    return this.playFeltTap(ctx);
       case 'tomatoThrow': return this.playTomatoThrow(ctx);
       case 'tomatoSplat': return this.playTomatoSplat(ctx);
     }
@@ -258,6 +260,29 @@ class PokerSoundEngine {
     src.connect(filter).connect(g).connect(ctx.destination);
     src.start(now);
     src.stop(now + 0.13);
+  }
+
+  /** Folded cards touching down on the felt: a very soft, low-passed short tap (~60ms), far below the fold whoosh. */
+  private playFeltTap(ctx: AudioContext): void {
+    if (!this.noiseBuffer) return;
+    const now = ctx.currentTime;
+    const src = ctx.createBufferSource();
+    src.buffer = this.noiseBuffer;
+
+    const filter = ctx.createBiquadFilter();
+    filter.type = 'lowpass';
+    filter.frequency.setValueAtTime(620, now);
+    filter.frequency.exponentialRampToValueAtTime(260, now + 0.05);
+    filter.Q.value = 0.7;
+
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(0.001, now);
+    g.gain.exponentialRampToValueAtTime(0.07 * this.volume, now + 0.005);
+    g.gain.exponentialRampToValueAtTime(0.0008, now + 0.06);
+
+    src.connect(filter).connect(g).connect(ctx.destination);
+    src.start(now);
+    src.stop(now + 0.07);
   }
 
   /** Tomato leaving the hand: soft air whoosh, band-passed noise sweeping upward (180ms). */
