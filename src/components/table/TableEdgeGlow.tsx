@@ -3,11 +3,15 @@ import type { PublicSeatState, PublicTableState } from '../../types/protocol';
 import { computeActionOptions } from '../common/game';
 import {
   EDGE_GLOW,
+  STEADY_CUT_MS,
+  STEADY_FADE_IN_MS,
   STEADY_FADE_MS,
+  dropPulse,
+  pushPulse,
   steadyGlow,
   stepEdgeGlow,
   type EdgeGlowTracker,
-  type PulseColor,
+  type LivePulse,
 } from '../../utils/tableEdgeGlow';
 import '../../styles/kyoto-edge-glow.css';
 
@@ -19,12 +23,6 @@ interface Props {
   workMode?: boolean;
 }
 
-interface Pulse {
-  /** Unique per fired pulse: remounts the one-shot layer, so the animation always starts from 0. */
-  pulseKey: number;
-  color: PulseColor;
-}
-
 /**
  * Atmospheric screen-edge glow (desktop and phone): a fixed, click-through overlay whose soft inset light comes in
  * from the screen edges in the Kyoto action colours. Two independent layers (rules in utils/tableEdgeGlow.ts):
@@ -32,7 +30,8 @@ interface Pulse {
  * - Layer A: calm breathing light only while the local hero is on the clock (blue: check possible, orange: a bet
  *   to answer). Fades out in 260ms when the turn ends.
  * - Layer B: one short pulse per real action (hero fold: red, another player's bet / raise: orange, a call after
- *   a raise: blue), keyed by `pulseKey`. A red pulse cuts layer A at once.
+ *   a raise: blue), keyed by `pulseKey`. Pulses that follow each other quickly overlay instead of restarting, so
+ *   the light never drops to 0 and flashes back. A red pulse dims layer A quickly.
  *
  * Only opacity animates; the inset box-shadows themselves are static.
  */
@@ -40,49 +39,52 @@ export default function TableEdgeGlow({ state, me, mySeatIndex, workMode = false
   const prevRef = useRef<PublicTableState | null>(null);
   const trackerRef = useRef<EdgeGlowTracker | null>(null);
   const seq = useRef(0);
-  const [pulse, setPulse] = useState<Pulse | null>(null);
+  const [pulses, setPulses] = useState<LivePulse[]>([]);
 
   useEffect(() => {
     if (!state) {
       // Back in the lobby / reconnecting: forget everything, the next snapshot only seeds the tracker.
       prevRef.current = null;
       trackerRef.current = null;
-      setPulse(null);
+      setPulses([]);
       return;
     }
     const step = stepEdgeGlow(prevRef.current, state, mySeatIndex, trackerRef.current);
     prevRef.current = state;
     trackerRef.current = step.tracker;
-    if (step.reset) setPulse(null);
-    else if (step.pulse) setPulse({ pulseKey: ++seq.current, color: step.pulse });
+    if (step.reset) setPulses([]);
+    else if (step.pulse) {
+      const next: LivePulse = { pulseKey: ++seq.current, color: step.pulse };
+      setPulses((live) => pushPulse(live, next));
+    }
   }, [state, mySeatIndex]);
 
   if (workMode || !state) return null;
 
   const opts = computeActionOptions(state, me);
   const steady = steadyGlow({ isHeroTurn: opts.isMyTurn, callAmount: opts.toCall, workMode });
-  const cut = pulse?.color === 'red';
-  const pulseCfg = pulse ? EDGE_GLOW[pulse.color] : null;
+  const cut = pulses.some((p) => p.color === 'red');
+  const fadeMs = cut ? STEADY_CUT_MS : steady === 'none' ? STEADY_FADE_MS : STEADY_FADE_IN_MS;
 
   return (
     <div className="kyoto-edge-glow" data-qa="edge-glow" data-steady={steady} aria-hidden>
       <div
         className={`kyoto-edge-steady is-${steady}${cut ? ' is-cut' : ''}`}
-        style={{ '--fade': `${STEADY_FADE_MS}ms` } as CSSProperties}
+        style={{ '--fade': `${fadeMs}ms` } as CSSProperties}
       >
         <span className="kyoto-edge-light is-blue" />
         <span className="kyoto-edge-light is-orange" />
       </div>
-      {pulse && pulseCfg && (
+      {pulses.map((p) => (
         <span
-          key={pulse.pulseKey}
-          className={`kyoto-edge-pulse is-${pulse.color}`}
+          key={p.pulseKey}
+          className={`kyoto-edge-pulse is-${p.color}`}
           data-qa="edge-pulse"
-          data-color={pulse.color}
-          style={{ animationDuration: `${pulseCfg.totalMs}ms` }}
-          onAnimationEnd={() => setPulse((p) => (p && p.pulseKey === pulse.pulseKey ? null : p))}
+          data-color={p.color}
+          style={{ animationDuration: `${EDGE_GLOW[p.color].totalMs}ms` }}
+          onAnimationEnd={() => setPulses((live) => dropPulse(live, p.pulseKey))}
         />
-      )}
+      ))}
     </div>
   );
 }

@@ -1,6 +1,23 @@
 import { describe, expect, it } from 'vitest';
 import type { PublicSeatState, PublicTableState } from '../src/types/protocol';
-import { EDGE_GLOW, initEdgeGlowTracker, steadyGlow, stepEdgeGlow, type EdgeGlowTracker, type PulseColor } from '../src/utils/tableEdgeGlow';
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
+import {
+  EDGE_GLOW,
+  MAX_LIVE_PULSES,
+  PULSE_RISE_SHARE,
+  STEADY_CUT_MS,
+  STEADY_FADE_IN_MS,
+  STEADY_FADE_MS,
+  dropPulse,
+  initEdgeGlowTracker,
+  pushPulse,
+  steadyGlow,
+  stepEdgeGlow,
+  type EdgeGlowTracker,
+  type LivePulse,
+  type PulseColor,
+} from '../src/utils/tableEdgeGlow';
 
 const HERO = 0;
 
@@ -208,5 +225,44 @@ describe('layer B: one-shot pulses', () => {
     });
     expect(run([start, heroFolds], null).pulses).toEqual([null, null]);
     expect(run([start, heroLimps, oppRaises], null).pulses).toEqual([null, null, 'orange']);
+  });
+});
+
+describe('smooth pulses (no jerky flash on phones)', () => {
+  const css = readFileSync(resolve(__dirname, '../src/styles/kyoto-edge-glow.css'), 'utf8');
+
+  it('every pulse swells for at least 220ms and exhales for at least 600ms', () => {
+    for (const c of ['red', 'orange', 'blue'] as const) {
+      expect(EDGE_GLOW[c].riseMs).toBeGreaterThanOrEqual(220);
+      expect(EDGE_GLOW[c].totalMs - EDGE_GLOW[c].riseMs).toBeGreaterThanOrEqual(600);
+    }
+  });
+
+  it('the CSS peak keyframe matches the configured rise share', () => {
+    const block = css.slice(css.indexOf('@keyframes kyoto-edge-pulse {'));
+    expect(block).toContain(`${Math.round(PULSE_RISE_SHARE * 100)}% { opacity: 1;`);
+    for (const c of ['red', 'orange', 'blue'] as const) {
+      expect(Math.abs(EDGE_GLOW[c].riseMs / EDGE_GLOW[c].totalMs - PULSE_RISE_SHARE)).toBeLessThan(0.01);
+    }
+  });
+
+  it('the steady light never switches hard: no transition: none, and a red cut still fades', () => {
+    expect(css).not.toMatch(/transition:\s*none/);
+    expect(STEADY_CUT_MS).toBeGreaterThanOrEqual(120);
+    expect(STEADY_FADE_IN_MS).toBeGreaterThanOrEqual(STEADY_FADE_MS);
+  });
+
+  it('a quick series of pulses overlays instead of restarting one layer', () => {
+    let live: LivePulse[] = [];
+    live = pushPulse(live, { pulseKey: 1, color: 'orange' });
+    live = pushPulse(live, { pulseKey: 2, color: 'blue' });
+    expect(live.map((p) => p.pulseKey)).toEqual([1, 2]);
+    live = pushPulse(live, { pulseKey: 3, color: 'orange' });
+    live = pushPulse(live, { pulseKey: 4, color: 'red' });
+    expect(live.map((p) => p.pulseKey)).toEqual([2, 3, 4]);
+    expect(live.length).toBeLessThanOrEqual(MAX_LIVE_PULSES);
+    live = dropPulse(live, 3);
+    expect(live.map((p) => p.pulseKey)).toEqual([2, 4]);
+    expect(dropPulse(live, 99)).toBe(live);
   });
 });
