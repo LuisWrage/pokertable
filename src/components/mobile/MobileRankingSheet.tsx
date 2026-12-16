@@ -9,16 +9,18 @@ interface Props {
   state: PublicTableState;
   mySeatIndex: number | null;
   showBB: boolean;
+  /** Bottom sheet (portrait phone). False: the usual side drawer (action column layout). */
+  sheet?: boolean;
 }
 
 /** Phone: the chip ranking as a bottom sheet, so no box ever blocks a corner of the table. */
-export default function MobileRankingSheet({ open, onClose, state, mySeatIndex, showBB }: Props) {
+export default function MobileRankingSheet({ open, onClose, state, mySeatIndex, showBB, sheet = true }: Props) {
   const rows = state.seats
     .filter((s): s is NonNullable<typeof s> => s !== null)
     .slice()
     .sort((a, b) => b.stack - a.stack);
   return (
-    <Drawer open={open} title="Ranking" onClose={onClose} sheet>
+    <Drawer open={open} title="Ranking" onClose={onClose} sheet={sheet}>
       <ol className="m-ranking" data-qa="ranking-sheet">
         {rows.map((s, i) => (
           <li key={s.playerId} className={s.seatIndex === mySeatIndex ? 'is-me' : ''}>

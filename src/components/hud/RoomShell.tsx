@@ -28,7 +28,7 @@ import StagingBar from './StagingBar';
 import ToastStack from './ToastStack';
 import TurnBanner from './TurnBanner';
 import TomatoButton from './TomatoButton';
-import { toggleFullscreen, useMobileLayout } from '../../hooks/useMobileLayout';
+import { toggleFullscreen, useMobileLayout, useTableLayoutMode } from '../../hooks/useMobileLayout';
 import MobileActionDock from '../mobile/MobileActionDock';
 import MobilePortraitTable from '../mobile/MobilePortraitTable';
 import MobileRankingSheet from '../mobile/MobileRankingSheet';
@@ -40,6 +40,7 @@ import '../../styles/kyoto-ingame.css';
 import '../../styles/kyoto-atmosphere.css';
 import '../../styles/kyoto-fold.css';
 import '../../styles/kyoto-mobile.css';
+import '../../styles/kyoto-landscape.css';
 import '../../styles/kyoto-feel.css';
 import '../../styles/kyoto-competitive.css';
 import { clearJoinIntent, readJoinIntent, saveSummary } from '../../competitive/clientSession';
@@ -92,7 +93,10 @@ export default function RoomShell({ roomCode, navigate }: Props) {
   const [rankingOpen, setRankingOpen] = useState(false);
   // Phones get their own layout (portrait table + thumb dock); desktop viewports never match.
   const mobile = useMobileLayout();
-  const mobilePortrait = mobile.isMobile && mobile.orientation === 'portrait';
+  // One of three layouts, chosen from the usable width and height: portrait phone, action column docked right,
+  // or the floating desktop console (only where it clears every seat).
+  const layoutMode = useTableLayoutMode(state?.config.maxSeats ?? 9);
+  const mobilePortrait = layoutMode === 'portrait';
 
   // ---- competitive (ranked test tables): auto seat, settlement, exit dialog, AFK vote ----
   const competitive = state?.config.mode === 'competitive' && !!state.config.competitiveTierId;
@@ -206,6 +210,15 @@ export default function RoomShell({ roomCode, navigate }: Props) {
   const bigBlind = state?.config.bigBlind ?? 0;
   const fmtBet = useCallback((n: number) => fmtAmount(n, bigBlind, showBB), [bigBlind, showBB]);
   const betDraft = useBetDraftController({ state, me, send, fmt: fmtBet });
+  // Rotation / resize across a layout boundary: the draft, the open amount controls and the pre-action stay as
+  // they are; only fresh buttons ignore taps for a moment and open drag gestures end without an action.
+  const layoutChanged = betDraft.layoutChanged;
+  const lastMode = useRef(layoutMode);
+  useEffect(() => {
+    if (lastMode.current === layoutMode) return;
+    lastMode.current = layoutMode;
+    layoutChanged();
+  }, [layoutMode, layoutChanged]);
 
   // ---- emoji sending ----
   const coolRef = useRef(0);
@@ -434,6 +447,29 @@ export default function RoomShell({ roomCode, navigate }: Props) {
   // Hero micro bar under the hole cards: hand strength (stickers: hover circles at the hero's name circle).
   const heroBar = me && heroHand ? <HeroMicroBar hand={heroHand} /> : null;
 
+  // Table settings inside the menu (phone layouts: the top line stays free for the table).
+  const menuSettings = (
+    <section className="hud-section m-menu-settings">
+      <h3>Einstellungen</h3>
+      <KyotoSwitchRow checked={soundOn} onChange={toggleSound} label="Ton" />
+      <KyotoSwitchRow checked={emojiOn} onChange={toggleEmoji} label="Sticker und Tomaten" />
+      {mobile.canRequestFullscreen && <KyotoSwitchRow checked={mobile.isFullscreen} onChange={toggleFullscreen} label="Vollbild" />}
+      {me?.isHost && (
+        <button
+          type="button"
+          className="m-menu-link"
+          data-qa="mobile-host"
+          onClick={() => {
+            setLedgerOpen(false);
+            setAdminOpen(true);
+          }}
+        >
+          Host-Einstellungen
+        </button>
+      )}
+    </section>
+  );
+
   if (mobilePortrait) {
     const blinds = state ? `${fmtChips(state.config.smallBlind)}/${fmtChips(state.config.bigBlind)}` : '—';
     const iosHint = !mobile.isStandalone && !mobile.canRequestFullscreen;
@@ -447,7 +483,7 @@ export default function RoomShell({ roomCode, navigate }: Props) {
     return (
       <BetDraftProvider value={betDraft}>
       <CompetitiveTableContext.Provider value={compTableApi}>
-      <div className={`m-room${competitive ? ' is-competitive' : ''}`} data-qa="mobile-room" onPointerDown={() => soundEngine.unlock()}>
+      <div className={`m-room${competitive ? ' is-competitive' : ''}`} data-qa="mobile-room" data-layout="portrait" onPointerDown={() => soundEngine.unlock()}>
         <div className="m-floor" aria-hidden />
         <TableEdgeGlow state={state} me={me} mySeatIndex={mySeatIndex} />
         <MobileTopHud
@@ -458,9 +494,6 @@ export default function RoomShell({ roomCode, navigate }: Props) {
           onToggleBB={() => setShowBB((v) => !v)}
           copied={inviteCopied}
           onInvite={invite}
-          canFullscreen={mobile.canRequestFullscreen}
-          isFullscreen={mobile.isFullscreen}
-          onFullscreen={toggleFullscreen}
           onRanking={() => setRankingOpen(true)}
           onMenu={() => setLedgerOpen(true)}
           status={orbitStatus}
@@ -507,9 +540,8 @@ export default function RoomShell({ roomCode, navigate }: Props) {
           )}
         </main>
 
-        {tomatoReady && me && <div className="kyoto-stage m-scope m-tomato-slot">{tomatoButton}</div>}
-
         <footer className="m-dock-zone">
+          {tomatoReady && me && <div className="kyoto-stage m-scope m-tomato-slot">{tomatoButton}</div>}
           {showMenuReveal && me?.holeCards ? (
             <div className="kyoto-stage m-scope m-reveal">{heroOverlay}</div>
           ) : state && me ? (
@@ -541,26 +573,7 @@ export default function RoomShell({ roomCode, navigate }: Props) {
               onExitToLobby={exitToLobby}
               competitive={competitiveDrawer}
               sheet
-              extras={
-                <section className="hud-section m-menu-settings">
-                  <h3>Einstellungen</h3>
-                  <KyotoSwitchRow checked={soundOn} onChange={toggleSound} label="Ton" />
-                  <KyotoSwitchRow checked={emojiOn} onChange={toggleEmoji} label="Sticker und Tomaten" />
-                  {me?.isHost && (
-                    <button
-                      type="button"
-                      className="m-menu-link"
-                      data-qa="mobile-host"
-                      onClick={() => {
-                        setLedgerOpen(false);
-                        setAdminOpen(true);
-                      }}
-                    >
-                      Host-Einstellungen
-                    </button>
-                  )}
-                </section>
-              }
+              extras={menuSettings}
               note={
                 iosHint ? (
                   <p className="m-ios-hint" data-qa="ios-hint">
@@ -592,10 +605,13 @@ export default function RoomShell({ roomCode, navigate }: Props) {
     );
   }
 
+  // Action column docked right: `flat` is the phone on its side, otherwise a desktop window with a crowded table.
+  const column = layoutMode === 'landscape' || layoutMode === 'column';
+  const flat = layoutMode === 'landscape';
   return (
     <BetDraftProvider value={betDraft}>
     <CompetitiveTableContext.Provider value={compTableApi}>
-    <div className={`${mobile.isMobile ? 'hud-room is-mobile-landscape' : 'hud-room'}${competitive ? ' is-competitive' : ''}`} onPointerDown={() => soundEngine.unlock()}>
+    <div className={`hud-room${column ? ' is-column' : ''}${flat ? ' is-mobile-landscape' : ''}${competitive ? ' is-competitive' : ''}`} data-layout={layoutMode} onPointerDown={() => soundEngine.unlock()}>
       <TableEdgeGlow state={state} me={me} mySeatIndex={mySeatIndex} />
       {state && (
         <TableStage
@@ -655,6 +671,8 @@ export default function RoomShell({ roomCode, navigate }: Props) {
         onToggleEmoji={toggleEmoji}
         onLedger={() => setLedgerOpen(true)}
         onAdmin={() => setAdminOpen(true)}
+        onRanking={flat ? () => setRankingOpen(true) : undefined}
+        compact={flat}
       />
 
       <ToastStack
@@ -666,8 +684,11 @@ export default function RoomShell({ roomCode, navigate }: Props) {
       />
 
 
-      {state && me && <ActionConsole state={state} me={me} showBB={showBB} />}
-      {state && <ChipLeaderboard state={state} mySeatIndex={mySeatIndex} showBB={showBB} heroTurn={heroTurn} />}
+      {state && me && <ActionConsole state={state} me={me} showBB={showBB} column={column} />}
+      {state && !flat && <ChipLeaderboard state={state} mySeatIndex={mySeatIndex} showBB={showBB} heroTurn={heroTurn} />}
+      {state && flat && (
+        <MobileRankingSheet open={rankingOpen} onClose={() => setRankingOpen(false)} state={state} mySeatIndex={mySeatIndex} showBB={showBB} sheet={false} />
+      )}
       {state && !me && !competitive && (
         <p className="hud-spectator">
           {state.config.fillEmptySeatsWithBots
@@ -688,6 +709,7 @@ export default function RoomShell({ roomCode, navigate }: Props) {
             showBB={showBB}
             onExitToLobby={exitToLobby}
             competitive={competitiveDrawer}
+            extras={flat ? menuSettings : undefined}
           />
           {me?.isHost && <AdminDrawer open={adminOpen} onClose={() => setAdminOpen(false)} state={state} myPlayerId={conn.playerId} send={send} />}
         </>
@@ -708,10 +730,6 @@ export default function RoomShell({ roomCode, navigate }: Props) {
 
       {competitiveLayer}
 
-      <div className="portrait-guard">
-        <h2 style={{ fontFamily: 'var(--font-display)', margin: 0 }}>Bitte Gerät quer drehen</h2>
-        <p style={{ margin: 0 }}>Der Tisch braucht das Querformat.</p>
-      </div>
     </div>
     </CompetitiveTableContext.Provider>
     </BetDraftProvider>

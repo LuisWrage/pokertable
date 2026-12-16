@@ -3,12 +3,11 @@ import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import type { CardCode, PublicSeatState, PublicTableState } from '../../types/protocol';
 import emojis from '../../config/emojis.json';
 import {
-  BET_LINE_INSET,
   MIN_STAGE_H,
   OPP_CARD_FAN,
   OPP_CARD_W,
+  SEAT_D,
   TABLE_CORNER,
-  TABLE_RAIL,
   cssAt,
   mobileLayoutFor,
   portraitGeometry,
@@ -21,6 +20,7 @@ import { useRasterAsset } from '../../hooks/useRasterAsset';
 import type { EmojiEvent, TomatoEvent } from '../../hooks/useRoomConnection';
 import { useSeatActionEvents, type SeatActionEvent } from '../../hooks/useSeatActionEvents';
 import { useBetDraft } from '../../hooks/useBetDraft';
+import { useDealLedger } from '../../utils/dealLedger';
 import Sticker from '../common/Sticker';
 import { fmtAmount } from '../common/format';
 import { tabledCardMask, visibleCardMask } from '../common/game';
@@ -32,12 +32,12 @@ import { HandHighlightProvider } from '../table/handHighlightContext';
 import type { CenterLayout, SlotLayout } from '../table/layout';
 import { slotFor } from '../table/layout';
 import PtCard, { type CardLook } from '../table/PtCard';
+import Seat from '../table/Seat';
 import SeatActionCallout from '../table/SeatActionCallout';
 import { computeShowdown, lookFor } from '../table/showdown';
 import TomatoThrowOverlay from '../table/TomatoThrowOverlay';
 import WinPlus from '../table/WinPlus';
 import MobileHeroCards from './MobileHeroCards';
-import MobileSeatTile, { MobileEmptyTile } from './MobileSeatTile';
 import MobileStickerTray, { MobileStickerTrigger } from './MobileStickerTray';
 import '../../styles/table.css';
 import '../../styles/kyoto-polish.css';
@@ -56,7 +56,7 @@ export interface MobilePortraitTableProps {
   onStickerOpenChange: (open: boolean) => void;
   onStickerPick: (emojiId: string) => void;
   stickerCooling: boolean;
-  /** Centred table overlay ("Hand starten", waiting notes). */
+  /** Table overlay between hands: the "Hand starten" button or one short waiting line on the free cloth. */
   overlay?: ReactNode;
   /** Hand readout below the hero cards. */
   heroCaption?: ReactNode;
@@ -71,9 +71,8 @@ export interface MobilePortraitTableProps {
 
 const NO_FX: SeatActionEvent[] = [];
 /** Forward pitch (cqw) of an opponent's shown hand toward the board. */
-const OPP_SHOW_PITCH = 4.2;
-/** Widest stage (px): the oval is min(92vw, 390px) wide, i.e. 92 % of at most ~424px. */
-const MAX_STAGE_W = 424;
+/** Widest stage (px): phones use their full width; a tablet upright keeps the phone proportions, a little larger. */
+const MAX_STAGE_W = 460;
 
 /** Board geometry for BoardSlots in the portrait stage (deck above the board). */
 function boardGeom(g: PortraitGeometry): BoardGeom {
@@ -86,7 +85,7 @@ function boardGeom(g: PortraitGeometry): BoardGeom {
   };
 }
 
-/** Stage-% slot for the shared chip flight rules (stack = tile: portrait draws no personal stacks). */
+/** Stage-% slot for the shared chip flight rules (stack = stool: portrait draws no personal stacks). */
 function toSlotLayout(s: MobileSlot, seatIndex: number, h: number): SlotLayout {
   const stool = toStagePct(s.stool, h);
   return {
@@ -127,22 +126,27 @@ function useStageFit(zoneRef: RefObject<HTMLDivElement | null>): { w: number; h:
 }
 
 /** Small opponent card backs (or the shown faces at showdown, a little larger). */
-function OppCards({ seat, at, mask, lookOf, handId, g }: {
+function OppCards({ seat, at, shownAt, mask, lookOf, handId, g }: {
   seat: PublicSeatState;
   at: MPt;
+  /** Where the hand lies once it is shown (geometry: clear of every other shown hand and of the board). */
+  shownAt?: MPt;
   mask: boolean[];
   lookOf: (code: CardCode) => CardLook;
   handId: string;
   g: PortraitGeometry;
 }) {
   const reduce = useReducedMotion();
+  const isFreshDeal = useDealLedger();
   const folded = seat.status === 'folded';
   const hasCards = seat.hasCards || (seat.holeCards !== null && seat.holeCards.length > 0);
   const shown = mask.some(Boolean);
+  // Same event keys as the landscape table (HoleCards): one deal per hand, seat and card.
+  const dealFresh = [0, 1].map((i) => isFreshDeal(`hole:${handId}:${seat.seatIndex}:${i}`)).some(Boolean);
   const toCentre = { x: (g.pot.x - at.x) * 0.25, y: (g.board.cy - at.y) * 0.25 };
-  // Shown hands get a short forward pitch onto the felt (toward the board, clear of the tile) while they turn.
-  const len = Math.hypot(g.board.cx - at.x, g.board.cy - at.y) || 1;
-  const throwTo = { '--tx': `${((g.board.cx - at.x) / len) * OPP_SHOW_PITCH}cqw`, '--ty': `${((g.board.cy - at.y) / len) * OPP_SHOW_PITCH}cqw` } as CSSProperties;
+  // Shown hands get a short forward pitch onto the felt (toward the board, clear of the stool) while they turn.
+  const to = shownAt ?? at;
+  const throwTo = { '--tx': `${to.x - at.x}cqw`, '--ty': `${to.y - at.y}cqw` } as CSSProperties;
   return (
     <div className={`pt-at ${shown ? 'kyoto-z-shown' : 'kyoto-z-cards'}`} style={{ ...cssAt(at), ...throwTo }}>
       <AnimatePresence>
@@ -151,7 +155,7 @@ function OppCards({ seat, at, mask, lookOf, handId, g }: {
             key={`seat-${seat.seatIndex}-hole-${handId}`}
             className={`m-opp-cards ${shown ? 'is-shown' : ''}`}
             data-qa="opp-cards"
-            initial={reduce ? { opacity: 0 } : { opacity: 0, x: `${toCentre.x}cqw`, y: `${toCentre.y}cqw` }}
+            initial={!dealFresh ? false : reduce ? { opacity: 0 } : { opacity: 0, x: `${toCentre.x}cqw`, y: `${toCentre.y}cqw` }}
             animate={{ opacity: 1, x: '0cqw', y: '0cqw' }}
             exit={reduce ? { opacity: 0 } : { opacity: 0, x: `${toCentre.x}cqw`, y: `${toCentre.y}cqw`, rotate: 12 }}
             transition={{ duration: 0.32, ease: EASE_GLIDE }}
@@ -160,7 +164,7 @@ function OppCards({ seat, at, mask, lookOf, handId, g }: {
               const code = mask[i] ? seat.holeCards?.[i] ?? null : null;
               return (
                 <div key={`seat-${seat.seatIndex}-hole-${i}`} className="m-opp-card" style={{ '--i': i - 0.5 } as CSSProperties}>
-                  <PtCard code={code} look={code ? lookOf(code) : 'normal'} flipDelay={0.06 + i * 0.07} mini />
+                  <PtCard code={code} look={code ? lookOf(code) : 'normal'} flipDelay={0.06 + i * 0.07} mini instant={!isFreshDeal(`hole:${handId}:${seat.seatIndex}:${i}:${code ?? 'back'}`)} />
                 </div>
               );
             })}
@@ -172,10 +176,10 @@ function OppCards({ seat, at, mask, lookOf, handId, g }: {
 }
 
 /**
- * Dedicated portrait phone table: vertical Hinoki stadium with Aizome felt, big board in the middle, the hero's
- * big hole cards bottom centre, up to 8 opponents around the left edge, the top cap and the right edge
- * (src/config/mobileSeatAnchors.ts). Same pieces as the landscape table (stools with timer ring, callouts, clay
- * bets, chip flights, rabbit hunt, stickers, tomato throws), laid out for one thumb.
+ * Portrait phone table: the desktop table turned on its long axis. Same Hinoki rail, padded edge, Aizome cloth and
+ * betting line (cut from the desktop raster), the same round stools with timer ring and seconds, the same cards,
+ * chips and dealer puck; only the anchors differ (src/config/mobileSeatAnchors.ts): the hero bottom centre with
+ * the big hole cards in front, up to 8 opponents along the contour. Text, cards and light stay upright.
  */
 export default function MobilePortraitTable({
   state, mySeatIndex, emojiEvents, emojiMuted, showBB, onEmptySeat,
@@ -229,8 +233,8 @@ export default function MobilePortraitTable({
   const heroSeat = mySeatIndex !== null ? state.seats[mySeatIndex] ?? null : null;
   const dealerSlot = state.dealerSeatIndex >= 0 && state.seats[state.dealerSeatIndex] ? slotOf(state.dealerSeatIndex) : undefined;
 
-  // Sticker tray: its own trigger button beside the hero tile toggles it; a tap anywhere else (also outside the
-  // stage: HUD, dock) closes it without swallowing that tap.
+  // Sticker tray: the own stool or the trigger button beside it toggles it; a tap anywhere else (also outside the
+  // stage: HUD, dock) closes it without swallowing that tap, and it never picks a sticker on its way out.
   const toggleStickers = useCallback(() => onStickerOpenChange(!stickerOpen), [stickerOpen, onStickerOpenChange]);
   const closeStickers = useCallback(() => onStickerOpenChange(false), [onStickerOpenChange]);
   useEffect(() => {
@@ -244,6 +248,11 @@ export default function MobilePortraitTable({
     document.addEventListener('pointerdown', onDown, true);
     return () => document.removeEventListener('pointerdown', onDown, true);
   }, [stickerOpen, onStickerOpenChange]);
+  // The own turn starts: the tray makes room for the decision (cards, bet and amount stay in view).
+  const myTurn = mySeatIndex !== null && state.activeSeatIndex === mySeatIndex && live;
+  useEffect(() => {
+    if (myTurn) onStickerOpenChange(false);
+  }, [myTurn, state.handId, onStickerOpenChange]);
 
   const submit = betDraft?.submit;
   const onFold = useCallback(() => !!submit?.('fold'), [submit]);
@@ -256,19 +265,20 @@ export default function MobilePortraitTable({
     <HandHighlightProvider>
       <div className="m-stage-fit" ref={zoneRef}>
       <div
-        className="kyoto-stage is-portrait"
+        className={`kyoto-stage is-portrait${n <= 6 ? ' is-roomy' : ''}`}
         ref={stageRef}
         data-qa="portrait-table"
         style={{
           width: `${fit.w}px`,
           height: `${(fit.w * H) / 100}px`,
           ['--s' as string]: `${fit.w / 450}px`,
+          ['--seat-d' as string]: `${Math.round((fit.w * SEAT_D) / 100)}px`,
           // Whole-pixel size and fan of the small opponent card backs: no subpixel shimmer.
           ['--opp-w' as string]: `${Math.round((fit.w * OPP_CARD_W) / 100)}px`,
           ['--opp-fan' as string]: `${Math.round((fit.w * OPP_CARD_FAN) / 100)}px`,
         }}
       >
-        {/* Compact Hinoki oval: rail, Aizome felt set into it, white betting line close to the rail */}
+        {/* The desktop table on its long axis: upper cap, straight run (as long as the oval needs), lower cap */}
         <div
           className="m-table"
           style={{
@@ -276,23 +286,15 @@ export default function MobilePortraitTable({
             top: `${t.top}cqw`,
             width: `${t.right - t.left}cqw`,
             height: `${t.bottom - t.top}cqw`,
-            borderRadius: `${TABLE_CORNER.rx}cqw / ${TABLE_CORNER.ry}cqw`,
+            borderRadius: `${TABLE_CORNER.rx}cqw`,
           }}
           aria-hidden
         >
-          <div
-            className="m-table-felt"
-            style={{ inset: `${TABLE_RAIL}cqw`, borderRadius: `${TABLE_CORNER.rx - TABLE_RAIL}cqw / ${TABLE_CORNER.ry - TABLE_RAIL}cqw` }}
-          >
-            <div
-              className="m-table-line"
-              style={{
-                inset: `${BET_LINE_INSET - TABLE_RAIL}cqw`,
-                borderRadius: `${TABLE_CORNER.rx - BET_LINE_INSET}cqw / ${TABLE_CORNER.ry - BET_LINE_INSET}cqw`,
-              }}
-            />
-            {emblem && <img className="m-table-emblem" src={emblem} alt="" draggable={false} />}
-          </div>
+          <img className="m-table-piece is-mid" src="/assets/raster/table-portrait-mid.webp" alt="" draggable={false} style={{ top: `calc(${TABLE_CORNER.ry}cqw - 2px)`, height: `calc(${t.bottom - t.top - 2 * TABLE_CORNER.ry}cqw + 4px)` }} />
+          <img className="m-table-piece is-top" src="/assets/raster/table-portrait-top.webp" alt="" draggable={false} style={{ height: `${TABLE_CORNER.ry}cqw` }} />
+          <img className="m-table-piece is-bottom" src="/assets/raster/table-portrait-bottom.webp" alt="" draggable={false} style={{ height: `${TABLE_CORNER.ry}cqw` }} />
+          <span className="m-table-light" />
+          {emblem && <img className="m-table-emblem" src={emblem} alt="" draggable={false} />}
           {heroWinLabel && <span key={`rim-${heroWinLabel.id}`} className="m-table-jade" />}
         </div>
 
@@ -339,13 +341,17 @@ export default function MobilePortraitTable({
             const canInvite = !canSit && !!onInvite;
             return (
               <div className="pt-at kyoto-z-stool" key={`empty-${seatIndex}`} style={cssAt(slot.stool)}>
-                <MobileEmptyTile
-                  canSit={canSit}
-                  canInvite={canInvite}
-                  seatIndex={seatIndex}
-                  onSit={() => onEmptySeat(seatIndex)}
-                  onInvite={onInvite}
-                />
+                <button
+                  type="button"
+                  className={`kyoto-empty ${canSit ? 'can-sit' : 'is-quiet'}`}
+                  data-qa={canSit ? 'empty-seat' : canInvite ? 'empty-seat-invite' : undefined}
+                  disabled={!canSit && !canInvite}
+                  onClick={() => (canSit ? onEmptySeat(seatIndex) : onInvite?.())}
+                  aria-label={canSit ? `Platz ${seatIndex + 1} einnehmen` : 'Freund einladen'}
+                >
+                  <span className="kyoto-empty-ring" aria-hidden />
+                  {canSit ? <span>Platz</span> : canInvite ? <span>Einladen</span> : null}
+                </button>
               </div>
             );
           }
@@ -358,15 +364,16 @@ export default function MobilePortraitTable({
           return (
             <div key={seat.playerId || `seat-${seatIndex}`}>
               {!isMe && (
-                <OppCards seat={seat} at={slot.cards} mask={visibleCardMask(seat, false)} lookOf={lookOf} handId={state.handId} g={g} />
+                <OppCards seat={seat} at={slot.cards} shownAt={slot.shown} mask={visibleCardMask(seat, false)} lookOf={lookOf} handId={state.handId} g={g} />
               )}
 
               <div
                 className={`pt-at kyoto-z-stool ${isMe ? 'kyoto-hero-anchor' : ''}`}
                 style={cssAt(slot.stool)}
                 data-tomato-seat={seat.seatIndex}
+                data-sticker-zone={isMe ? '' : undefined}
               >
-                <MobileSeatTile
+                <Seat
                   seat={seat}
                   isMe={isMe}
                   isActive={isActive}
@@ -375,6 +382,8 @@ export default function MobilePortraitTable({
                   timerSec={state.config.turnTimerSec}
                   bigBlind={bb}
                   showBB={showBB}
+                  onOwnClick={toggleStickers}
+                  stickerOpen={isMe && stickerOpen}
                   fx={fx}
                   handOver={handOver}
                   onTakeOver={
@@ -385,8 +394,9 @@ export default function MobilePortraitTable({
                 />
               </div>
 
-              {/* Always above the tile (top rail included): a callout never lies on card backs. */}
-              <div className={`pt-at kyoto-z-callout ${isMe ? 'm-callout-left' : ''}`} style={cssAt(slot.stool)}>
+              {/* Always above the stool (top rail included): a callout never lies on card backs. The hero's own
+                  callout sits left of the stool, right above the hand strength. */}
+              <div className={`pt-at kyoto-z-callout ${isMe ? 'm-callout-side' : slot.stool.x < 20 ? 'm-callout-in-right' : slot.stool.x > 80 ? 'm-callout-in-left' : ''}`} style={cssAt(slot.stool)}>
                 <SeatActionCallout seatIndex={seat.seatIndex} handId={state.handId} events={fx} />
               </div>
 
@@ -417,7 +427,7 @@ export default function MobilePortraitTable({
               )}
 
               {label && !isMe && (
-                <div className="pt-at kyoto-z-win" style={cssAt(slot.topRail ? { x: slot.stool.x, y: slot.stool.y + 9.5 } : { x: slot.stool.x, y: slot.stool.y - 9.5 })}>
+                <div className="pt-at kyoto-z-win" style={cssAt(slot.topRail ? { x: slot.stool.x, y: slot.stool.y + SEAT_D / 2 + 3 } : { x: slot.stool.x, y: slot.stool.y - SEAT_D / 2 - 3 })}>
                   <motion.span
                     className="kyoto-win m-win tabular-nums"
                     data-qa="win-amount"
@@ -447,7 +457,7 @@ export default function MobilePortraitTable({
           />
         )}
 
-        {/* Sticker trigger: its own button right of the hero tile; the 4x2 tray floats above cards and table */}
+        {/* Sticker trigger: a 44px button right of the own stool; the 4x2 tray opens on the cloth above the hole cards */}
         {heroSeat && !spectator && (
           <div className="pt-at m-z-sticker-btn" style={cssAt(g.stickerBtn)}>
             <MobileStickerTrigger open={stickerOpen} onToggle={toggleStickers} />
@@ -511,7 +521,7 @@ export default function MobilePortraitTable({
         )}
 
         {overlay && (
-          <div className="m-overlay" style={cssAt({ x: 50, y: g.pot.y + 2 })}>
+          <div className="m-overlay" style={cssAt(g.note)}>
             {overlay}
           </div>
         )}

@@ -9,6 +9,7 @@ export interface GermanHandText {
 const LABEL_DE: Record<string, string> = {
   'High Card': 'Höchste Karte',
   Pair: 'Paar',
+  'One Pair': 'Paar',
   'Two Pair': 'Zwei Paare',
   'Three of a Kind': 'Drilling',
   Straight: 'Straße',
@@ -28,6 +29,11 @@ const PLURAL: Record<number, string> = {
   2: 'Zweien', 3: 'Dreien', 4: 'Vieren', 5: 'Fünfen', 6: 'Sechsen', 7: 'Siebenen', 8: 'Achten', 9: 'Neunen',
   10: 'Zehnen', 11: 'Buben', 12: 'Damen', 13: 'Könige', 14: 'Asse',
 };
+
+/** The table's German name for a hand rank label of the engine ("One Pair" -> "Paar"); unknown labels pass through. */
+export function germanHandLabel(label: string): string {
+  return LABEL_DE[label] ?? label;
+}
 
 export function germanHandText(r: HandHighlightResult): GermanHandText {
   const ranks = r.highlightedCards.map(cardRank);

@@ -8,6 +8,10 @@ interface Props {
   onToggleEmoji: () => void;
   onLedger: () => void;
   onAdmin: () => void;
+  /** Action column layout: the ranking opens from here instead of the bottom-left plate. */
+  onRanking?: () => void;
+  /** Action column layout: sound and sticker switches live in the menu, the row keeps 44px touch targets. */
+  compact?: boolean;
 }
 
 interface BtnProps {
@@ -41,9 +45,11 @@ function IconButton({ icon, label, tip, onClick, pressed, testId }: BtnProps) {
 }
 
 /** Floating top-right row of borderless 34px icon buttons; tonal fill only on hover / active. */
-export default function CornerControls({ soundOn, emojiOn, isHost, onToggleSound, onToggleEmoji, onLedger, onAdmin }: Props) {
+export default function CornerControls({ soundOn, emojiOn, isHost, onToggleSound, onToggleEmoji, onLedger, onAdmin, onRanking, compact = false }: Props) {
   return (
-    <nav className="kyoto-hud-tr" aria-label="Tischsteuerung">
+    <nav className={`kyoto-hud-tr${compact ? ' is-compact' : ''}`} aria-label="Tischsteuerung">
+      {!compact && (
+        <>
       <IconButton
         icon="sound"
         label={soundOn ? 'Ton ausschalten' : 'Ton einschalten'}
@@ -60,6 +66,13 @@ export default function CornerControls({ soundOn, emojiOn, isHost, onToggleSound
         onClick={onToggleEmoji}
         testId="stickers"
       />
+        </>
+      )}
+      {onRanking && (
+        <button type="button" className="kyoto-icon-btn" onClick={onRanking} aria-label="Ranking öffnen" data-hud="ranking">
+          <span className="kyoto-ui-icon kyoto-ui-icon--ranking" aria-hidden />
+        </button>
+      )}
       <IconButton icon="ledger" label="Ledger öffnen" tip="Ledger" onClick={onLedger} testId="ledger" />
       {isHost && <IconButton icon="host" label="Host-Steuerung öffnen" tip="Host" onClick={onAdmin} testId="host" />}
     </nav>

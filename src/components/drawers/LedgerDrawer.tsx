@@ -13,6 +13,7 @@ import { useRasterAsset } from '../../hooks/useRasterAsset';
 import Drawer from '../common/Drawer';
 import { fmtChips } from '../common/format';
 import { cardSrc, isHandLive } from '../common/game';
+import { germanHandLabel } from '../hud/handReadoutText';
 
 interface Props {
   open: boolean;
@@ -81,7 +82,8 @@ function shownHands(log: HandLogEntry): ShownHand[] {
 /** Under the cards: the showdown hand name, or "Nicht gezeigt" for a winner who tabled nothing. */
 function handCaption(h: ShownHand): string | null {
   if (h.cards.every((c) => !c)) return 'Nicht gezeigt';
-  return h.rank ?? null;
+  // Same German names as the hand readout at the table (the server sends the engine's English labels).
+  return h.rank ? germanHandLabel(h.rank) : null;
 }
 
 function WinnerCards({ cards, back }: { cards: Array<CardCode | null>; back: string | null }) {
@@ -240,7 +242,11 @@ export default function LedgerDrawer({ open, onClose, state, me, send, onLeave, 
               log.winners.map((w) => (
                 <div key={w.playerId} className="kd-last-head">
                   <span className="kd-last-title">{w.name} gewinnt</span>
-                  <span className="kd-num kd-last-amount">+{fmtChips(w.amount)}</span>
+                  {/* The pot a winner takes is not the net result: the own stake is part of it. Net is the column above. */}
+                  <span className="kd-last-amount" data-qa="ledger-pot-won">
+                    <span className="kd-last-unit">Pot</span>
+                    <span className="kd-num">{fmtChips(w.amount)}</span>
+                  </span>
                 </div>
               ))
             )}

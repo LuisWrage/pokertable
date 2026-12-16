@@ -1,3 +1,4 @@
+import { useDealLedger } from '../../utils/dealLedger';
 import { useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import type { CardCode } from '../../types/protocol';
@@ -47,6 +48,7 @@ const HUNT_EASE = [0.22, 1, 0.36, 1] as const;
 /** Five hairline slots (always visible) holding the dealt Washi community cards. */
 export default function BoardSlots({ board, handId, lookOf, rabbitCards = [], canReveal = false, onReveal, geom = DESKTOP_GEOM }: Props) {
   const reduce = useReducedMotion();
+  const isFreshDeal = useDealLedger();
   const rabbitStart = board.length;
   const rabbitKey = rabbitCards.length ? `${handId}-${rabbitCards.join('')}` : '';
 
@@ -103,11 +105,11 @@ export default function BoardSlots({ board, handId, lookOf, rabbitCards = [], ca
                 key={`${handId}-${code}`}
                 className="kyoto-slot-card"
                 data-qa="board-card"
-                initial={{ opacity: 0, y: '-1.6cqw', scale: 0.9 }}
+                initial={isFreshDeal(`board:${handId}:${i}:${code}`) ? { opacity: 0, y: '-1.6cqw', scale: 0.9 } : false}
                 animate={{ opacity: 1, y: '0cqw', scale: 1 }}
                 transition={reduce ? { duration: 0.12 } : { type: 'spring', stiffness: 300, damping: 28, delay }}
               >
-                <PtCard code={code} look={lookOf(code)} flipDelay={delay + 0.04} handHl />
+                <PtCard code={code} look={lookOf(code)} flipDelay={delay + 0.04} handHl instant={!isFreshDeal(`board:${handId}:${i}:${code}`)} />
               </motion.div>
             )}
             <AnimatePresence>

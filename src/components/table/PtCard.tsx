@@ -36,6 +36,11 @@ interface Props {
    * raster, which shimmers (moire) when it is scaled that far down.
    */
   mini?: boolean;
+  /**
+   * The card was already dealt / turned earlier on this page (layout change, remount): place it as it lies,
+   * without the deal flip or the reveal turn.
+   */
+  instant?: boolean;
 }
 
 /** Real 3D turn of a card that was lying face down: rotateY 180 -> 0 over 380ms. */
@@ -74,7 +79,7 @@ function Back() {
 }
 
 /** One physical card: face or back, flip on reveal, showdown lift/dim via CSS classes. */
-export default function PtCard({ code, look = 'normal', flipDelay = 0, handHl = false, thrown = null, faces3d = false, mini = false }: Props) {
+export default function PtCard({ code, look = 'normal', flipDelay = 0, handHl = false, thrown = null, faces3d = false, mini = false, instant = false }: Props) {
   const reduce = useReducedMotion();
   const hl = useHandHighlightMark(handHl ? code : null);
   // A card that was on the table face down and turns face up (showdown / Show One / Show Both) gets the
@@ -94,7 +99,7 @@ export default function PtCard({ code, look = 'normal', flipDelay = 0, handHl = 
         <motion.div
           key={`reveal-${code}`}
           className="kyoto-pcard-flip is-3d"
-          initial={{ rotateY: reduce ? 0 : 180 }}
+          initial={instant ? false : { rotateY: reduce ? 0 : 180 }}
           animate={{ rotateY: 0 }}
           transition={
             reduce
@@ -115,7 +120,7 @@ export default function PtCard({ code, look = 'normal', flipDelay = 0, handHl = 
         <motion.div
           key={code ?? 'back'}
           className="kyoto-pcard-flip"
-          initial={{ rotateY: code ? 90 : 0 }}
+          initial={instant ? false : { rotateY: code ? 90 : 0 }}
           animate={{ rotateY: 0 }}
           transition={{ duration: reduce ? 0.12 : 0.3, delay: reduce ? 0 : flipDelay, ease: 'easeOut' }}
         >

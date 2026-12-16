@@ -1,8 +1,10 @@
+import { useDealLedger } from '../../utils/dealLedger';
+import { useBetDraft } from '../../hooks/useBetDraft';
 import { useEffect, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent } from 'react';
 import { animate, motion, useMotionValue, useReducedMotion } from 'framer-motion';
 import type { CardCode, PublicSeatState } from '../../types/protocol';
 import { soundEngine } from '../../audio/soundEngine';
-import { HERO_CARD_FAN, HERO_CARD_W, cssAt, type PortraitGeometry } from '../../config/mobileSeatAnchors';
+import { HERO_CARD_FAN, HERO_CARD_W, HERO_SHOW, cssAt, type PortraitGeometry } from '../../config/mobileSeatAnchors';
 import { isDragToFoldStart, isHeroCardsTap } from '../../utils/tapHighlight';
 import { useHeroCardsPointer, useHeroCardsPointerApi } from '../table/handHighlightContext';
 import PtCard, { type CardLook } from '../table/PtCard';
@@ -16,11 +18,12 @@ const EASE = [0.22, 1, 0.36, 1] as const;
 export const SHOW_TOSS = {
   duration: 0.38,
   stagger: 0.05,
-  /** Organic scatter (cqw, ~10px on a 390px phone) and resting tilt of card 1 / card 2. */
-  dx: [-2.6, 2.6],
-  rotate: [-7, 6],
-  /** Perspective: the card gets smaller as it lands further up the table. */
-  scale: 0.84,
+  /** The pair closes up as it lands (cqw) so it lies between the shown hands of the 8 and 4 o'clock seats;
+      resting tilt of card 1 / card 2. */
+  dx: [HERO_SHOW.dx, -HERO_SHOW.dx],
+  rotate: [-HERO_SHOW.tilt, HERO_SHOW.tilt - 1],
+  /** Lands at the size of a board card: the hand is on the table now. */
+  scale: HERO_SHOW.scale,
   /** Height peak of the arc. */
   peakAt: 0.35,
   peakScale: 1.04,
@@ -54,6 +57,7 @@ const NONE_TABLED = [false, false];
  */
 export default function MobileHeroCards({ g, seat, handId, lookOf, canDragFold, onFold, tabled = NONE_TABLED, live = true }: Props) {
   const reduce = useReducedMotion();
+  const isFreshDeal = useDealLedger();
   const cards = (seat.holeCards?.filter(Boolean) ?? []) as CardCode[];
   const folded = seat.status === 'folded';
   const wrapRef = useRef<HTMLDivElement>(null);
@@ -89,6 +93,14 @@ export default function MobileHeroCards({ g, seat, handId, lookOf, canDragFold, 
   useEffect(() => {
     y.set(0);
   }, [handId, y]);
+  // Layout change (rotation, resize across a breakpoint): an open swipe ends without an action.
+  const gestureEpoch = useBetDraft()?.gestureEpoch ?? 0;
+  useEffect(() => {
+    press.current = null;
+    setDrag(null);
+    setArmed(false);
+    y.set(0);
+  }, [gestureEpoch, y]);
   useEffect(() => {
     if (folded) void animate(y, 0, { duration: 0.46, ease: EASE });
   }, [folded, y]);
@@ -175,7 +187,7 @@ export default function MobileHeroCards({ g, seat, handId, lookOf, canDragFold, 
       <motion.div
         key={`hero-${handId}`}
         className="m-hero-throw"
-        initial={reduce ? { opacity: 0 } : { opacity: 0, scale: 0.9 }}
+        initial={![0, 1].map((i) => isFreshDeal(`hole:${handId}:${seat.seatIndex}:${i}`)).some(Boolean) ? false : reduce ? { opacity: 0 } : { opacity: 0, scale: 0.9 }}
         animate={
           throwing
             ? { opacity: reduce ? 0.6 : 0.82, x: `${land.x}cqw`, y: `${land.y}cqw`, scale: 0.4 }
@@ -237,7 +249,7 @@ export default function MobileHeroCards({ g, seat, handId, lookOf, canDragFold, 
               animate={target}
               transition={transition}
             >
-              <PtCard code={code} look={throwing ? 'normal' : lookOf(code)} handHl={!throwing} faces3d />
+              <PtCard code={code} look={throwing ? 'normal' : lookOf(code)} handHl={!throwing} faces3d instant={!isFreshDeal(`hole:${handId}:${seat.seatIndex}:${i}:${code}`)} />
             </motion.div>
           );
         })}

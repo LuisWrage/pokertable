@@ -13,6 +13,8 @@ interface Props {
   topHeight: number;
   /** Phones get no mouse parallax. */
   parallax: boolean;
+  /** No room between top line and menu: the table steps out (the floor and the light stay). */
+  cramped?: boolean;
 }
 
 const MAX_SHIFT_PX = 4;
@@ -31,7 +33,7 @@ function prefersReducedMotion(): boolean {
  * front of the player's place. It is not decoration. The felt signet, the cards and the chips follow the selection in
  * the dock below (tier, buy-in, blinds), and the room steps back when Rangliste or Shop are in front.
  */
-export default function LobbyStageCanvas({ scene, dockHeight, topHeight, parallax }: Props) {
+export default function LobbyStageCanvas({ scene, dockHeight, topHeight, parallax, cramped = false }: Props) {
   const table = useRasterAsset('table');
   const stool = useRasterAsset('stool');
   const cardBack = useRasterAsset('cardBack');
@@ -85,7 +87,7 @@ export default function LobbyStageCanvas({ scene, dockHeight, topHeight, paralla
 
   return (
     <div
-      className={`lc-stage is-${scene.mode} is-${scene.focus}${scene.cards === 'hidden' ? ' is-locked' : ''}`}
+      className={`lc-stage is-${scene.mode} is-${scene.focus}${scene.cards === 'hidden' ? ' is-locked' : ''}${cramped ? ' is-cramped' : ''}`}
       style={rootStyle}
       data-qa="lobby-stage"
       data-stage-mode={scene.mode}
