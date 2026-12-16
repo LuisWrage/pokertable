@@ -391,7 +391,7 @@
   font-weight: 500;
   color: #9CA3AE;
 }
-.kyoto-ledger-hand.is-winner .kyoto-ledger-label { font-weight: 600; color: #E4D5BC; }
+.kyoto-ledger-hand.is-winner .kyoto-ledger-label { font-weight: 600; color: #EFF2F6; }
 .kyoto-ledger-label.is-board { max-width: none; color: #7F8794; }
 .kyoto-ledger-hole { display: flex; gap: 4px; }
 .kyoto-ledger-card.is-hole {
@@ -403,8 +403,8 @@
   border-radius: 4px;
   box-shadow: 0 3px 8px rgba(0, 0, 0, 0.42);
 }
-/* Winner: fine warm hinoki rim, so the winning hand reads first. Others stay calmer, without the rim. */
-.kyoto-ledger-hand.is-winner .kyoto-ledger-card.is-hole { box-shadow: 0 0 0 1px rgba(210, 194, 172, 0.45), 0 4px 10px rgba(0, 0, 0, 0.45); }
+/* Winner: fine light rim, so the winning hand reads first. Others stay calmer, without the rim. */
+.kyoto-ledger-hand.is-winner .kyoto-ledger-card.is-hole { box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.22), 0 4px 10px rgba(0, 0, 0, 0.45); }
 .kyoto-ledger-hand.is-other .kyoto-ledger-card.is-hole { opacity: 0.9; }
 .kyoto-ledger-back-css { background: #1D2B3E; }
 .kyoto-ledger-rank { font-family: var(--font-ui); font-size: 10.5px; color: #A3AAB5; }
@@ -412,37 +412,7 @@
 .kyoto-ledger-board { display: grid; gap: 5px; margin-top: 12px; margin-bottom: 10px; }
 .kyoto-ledger-board .hud-mini-board { margin-bottom: 0; }
 
-/* ---------- 8. Drawer foot: "Zur Lobby" ---------- */
-.kyoto-drawer-foot { margin-top: auto; padding: 16px 18px 18px; border-top: 1px solid rgba(255, 255, 255, 0.08); }
-.kyoto-exit-btn {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  height: 42px;
-  padding: 0 14px;
-  border-radius: 7px;
-  font-family: var(--font-ui);
-  font-size: 13.5px;
-  font-weight: 500;
-  cursor: pointer;
-  transition: background-color 160ms ease, border-color 160ms ease, color 160ms ease;
-}
-.kyoto-exit-btn .kyoto-ui-icon { width: 15px; height: 15px; vertical-align: 0; }
-.kyoto-exit-btn.is-main,
-.kyoto-exit-btn.is-cancel {
-  width: 100%;
-  background: rgba(255, 255, 255, 0.04);
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  color: #D8D3C9;
-}
-.kyoto-exit-btn.is-main:hover { background: rgba(196, 67, 57, 0.14); border-color: rgba(196, 67, 57, 0.35); color: #F5C2BC; }
-.kyoto-exit-btn.is-cancel:hover { background: rgba(255, 255, 255, 0.07); color: #F2ECE2; }
-.kyoto-exit-btn.is-danger { width: 100%; background: #B83B32; border: 1px solid rgba(255, 195, 190, 0.18); color: #FFF7F5; }
-.kyoto-exit-btn.is-danger:hover { background: #C44339; }
-.kyoto-exit-btn:focus-visible { outline: 1.5px solid #F2ECE2; outline-offset: 2px; }
-.kyoto-exit-question { margin: 0 0 8px; font-size: 12.5px; color: #D8D3C9; }
-.kyoto-exit-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+/* ---------- 8. Drawer foot: "Zur Lobby" lives in kyoto-drawers.css ---------- */
 
 /* ---------- Compact landscape (phones) ---------- */
 @media (max-height: 520px) {
@@ -461,7 +431,7 @@
   .kyoto-hero-turn-pulse { animation: none; opacity: 1; transform: scale(1); }
   .kyoto-leaderboard, .kyoto-hud-invite, .kyoto-hud-invite-face, .kyoto-leaderboard-chevron,
   .kyoto-stage .kyoto-seat.is-hero, .kyoto-stage .kyoto-seat.is-hero::after,
-  .hud-room .kyoto-btn, .kyoto-exit-btn { transition: none; }
+  .hud-room .kyoto-btn { transition: none; }
 }
 
 /* Hand plate keeps its place under the hero cards now that the sticker trigger moved to the name circle. */

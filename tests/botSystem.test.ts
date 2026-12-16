@@ -602,3 +602,55 @@ describe('room — fill empty seats with bots', () => {
     expect(h.table.debugBotTimerPending()).toBe(false);
   });
 });
+
+describe('ledger — no ghost or duplicate bot rows', () => {
+  beforeEach(() => {
+    vi.useFakeTimers();
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  const names = (s: PublicTableState) => s.ledger.map((l) => l.name.toLowerCase());
+
+  it('bots that leave exactly even leave no row behind, however often the seats are refilled', async () => {
+    const h = makeHarness();
+    await h.connect('host', CREATE);
+    await h.join('host', 0, 'Luis');
+    for (let i = 0; i < 4; i++) {
+      await h.send('host', { type: 'host:setFillBots', enabled: true });
+      await h.send('host', { type: 'host:setFillBots', enabled: false });
+    }
+    await h.send('host', { type: 'host:setFillBots', enabled: true });
+    const s = h.state('host');
+    const seatedBots = s.seats.filter((x) => x?.isBot).map((x) => x!.playerId).sort();
+    expect(s.ledger.filter((l) => l.isBot).map((l) => l.playerId).sort()).toEqual(seatedBots);
+    expect(new Set(names(s)).size).toBe(s.ledger.length);
+    expect(new Set(s.ledger.map((l) => l.playerId)).size).toBe(s.ledger.length);
+    h.table.dispose();
+  });
+
+  it('a departed bot with a real result keeps its row, and no new bot reuses its name', async () => {
+    const h = makeHarness();
+    await h.connect('host', CREATE);
+    await h.join('host', 0, 'Luis');
+    await h.send('host', { type: 'host:setFillBots', enabled: true });
+    const server = h.table.debugServerState();
+    const winner = server.seats.find((x) => x?.isBot)!;
+    winner.stack += 150; // left the table up +150
+    const winnerName = winner.name;
+    await h.send('host', { type: 'host:setFillBots', enabled: false });
+    for (let i = 0; i < 3; i++) {
+      await h.send('host', { type: 'host:setFillBots', enabled: true });
+      await h.send('host', { type: 'host:setFillBots', enabled: false });
+    }
+    await h.send('host', { type: 'host:setFillBots', enabled: true });
+    const s = h.state('host');
+    const row = s.ledger.find((l) => l.playerId === winner.playerId)!;
+    expect(row.netProfit).toBe(150);
+    expect(s.seats.filter((x) => x?.isBot).map((x) => x!.name)).not.toContain(winnerName);
+    expect(names(s).filter((n) => n === winnerName.toLowerCase())).toHaveLength(1);
+    expect(new Set(names(s)).size).toBe(s.ledger.length);
+    h.table.dispose();
+  });
+});

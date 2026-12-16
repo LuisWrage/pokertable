@@ -1073,6 +1073,12 @@ export class PokerTable {
     }
     meta.connIds.clear();
     this.players.delete(meta.playerId);
+    // A bot that leaves exactly even (no rebuy, stack == buy-in) is a ledger ghost: it never comes back, so no row
+    // and no memory. Otherwise a later bot drawing the same name would show up as a duplicate "Ren" row.
+    if (meta.isBot && meta.rebuyCount === 0 && remaining === meta.totalBuyIn) {
+      this.ledgerOrder.delete(meta.playerId);
+      return remaining;
+    }
     this.departed.set(meta.playerId, {
       playerId: meta.playerId,
       seatToken: kicked ? '' : meta.seatToken,
@@ -1437,6 +1443,8 @@ export class PokerTable {
   private pickBotName(): string {
     const used = new Set<string>();
     for (const m of this.players.values()) used.add(nameKeyOf(m.name));
+    // Names still standing in the ledger (departed rows) stay reserved too: one name = one ledger row.
+    for (const d of this.departed.values()) used.add(d.nameKey);
     const free = BOT_NAMES.filter((n) => !used.has(nameKeyOf(n)));
     if (free.length > 0) return free[Math.floor(this.botRng() * free.length) % free.length]!;
     for (let k = 2; ; k++) {
