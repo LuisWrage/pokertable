@@ -7,18 +7,24 @@ import {
   betDistancePx,
   puckInsideBetLine,
   puckOnFelt,
-  TILE,
+  SEAT_D,
+  TABLE_H,
+  cardsOnFelt,
+  seatBox,
+  seatHitsBox,
+  seatsTouch,
   betBox,
   boardBox,
   boxInsideBetLine,
   boxesOverlap,
   heroCardsBox,
+  heroShownBox,
+  shownCardsBox,
   mobileLayoutFor,
   oppCardsBox,
   portraitGeometry,
   potBox,
   puckBox,
-  tileBox,
   toStagePct,
   type MobileSlot,
   type PortraitGeometry,
@@ -65,7 +71,7 @@ describe('detectMobileLayout', () => {
 });
 
 /** Stage heights (cqw) of real phones: compact 360x740, Safari with bars, 390x844, 430x932 standalone, very tall. */
-const HEIGHTS = [MIN_STAGE_H, 150, 158, 166, 175, 187, 200];
+const HEIGHTS = [MIN_STAGE_H, 158, 166, 175, 187, 200];
 /** Pixel width of one cqw on the narrowest supported phone (360px). */
 const PX_360 = 3.6;
 
@@ -84,7 +90,7 @@ const pairs = (n: number) => {
   return out;
 };
 
-describe('portrait geometry (Kyoto seat tiles, 6-max and 9-max)', () => {
+describe('portrait geometry (round stools along the stadium, 2..9 seats)', () => {
   it('has the hero plus 8 opponents for 9-max, clockwise from the hero', () => {
     const nine = mobileLayoutFor(9);
     expect(nine).toHaveLength(9);
@@ -103,97 +109,107 @@ describe('portrait geometry (Kyoto seat tiles, 6-max and 9-max)', () => {
     describe(`stage ${h.toFixed(1)}cqw tall`, () => {
       const g = portraitGeometry(h);
 
-      it('the oval is wide and compact (92 wide, 108..118 tall)', () => {
+      it('the table is the desktop stadium on its long axis (94 wide, half-round caps, 112..122 tall)', () => {
         const th = g.table.bottom - g.table.top;
-        expect(g.table.right - g.table.left).toBe(92);
-        expect(th).toBeGreaterThanOrEqual(108);
-        expect(th).toBeLessThanOrEqual(118.001);
+        expect(g.table.right - g.table.left).toBe(94);
+        expect(th).toBeGreaterThanOrEqual(TABLE_H.min - 0.001);
+        expect(th).toBeLessThanOrEqual(TABLE_H.max + 0.001);
       });
 
-      it('every seat tile keeps at least 6px to the screen edges (even at 360px) and stays in the stage', () => {
+      it('every stool keeps at least 4px to the screen edges (even at 360px) and stays in the stage', () => {
         for (const s of all(g)) {
-          const b = tileBox(s);
-          const w = s.heroTile ? b.right - b.left : Math.max(TILE.w, 72 / PX_360);
-          const left = s.stool.x - w / 2;
-          const right = s.stool.x + w / 2;
-          expect(left * PX_360, `tile ${s.clock} left`).toBeGreaterThanOrEqual(6);
-          expect((100 - right) * PX_360, `tile ${s.clock} right`).toBeGreaterThanOrEqual(6);
-          expect(b.top, `tile ${s.clock} top`).toBeGreaterThanOrEqual(0);
-          expect(b.bottom, `tile ${s.clock} bottom`).toBeLessThanOrEqual(g.h);
+          const b = seatBox(s);
+          expect(b.left * PX_360, `stool ${s.clock} left`).toBeGreaterThanOrEqual(4);
+          expect((100 - b.right) * PX_360, `stool ${s.clock} right`).toBeGreaterThanOrEqual(4);
+          expect(b.top, `stool ${s.clock} top`).toBeGreaterThanOrEqual(0);
+          expect(b.bottom, `stool ${s.clock} bottom`).toBeLessThanOrEqual(g.h);
         }
       });
 
-      it('no two seat tiles overlap in any 2..9 layout', () => {
+      it('stools are large enough to read (>= 56px on a 360px phone)', () => {
+        expect(SEAT_D * PX_360).toBeGreaterThanOrEqual(56);
+      });
+
+      it('no two stools touch in any 2..9 layout', () => {
         for (const slots of layouts(g)) {
           const n = slots.length;
           for (const [i, j] of pairs(slots.length)) {
-            expect(boxesOverlap(tileBox(slots[i]), tileBox(slots[j]), 1), `n=${n} ${slots[i].clock}/${slots[j].clock}`).toBe(false);
+            expect(seatsTouch(slots[i], slots[j], 1), `n=${n} ${slots[i].clock}/${slots[j].clock}`).toBe(false);
           }
         }
       });
 
-      it('the 5 board slots lie strictly inside the white betting line with >= 14px air at the sides', () => {
+      it('the 5 board slots lie strictly inside the betting line with >= 14px air at the sides', () => {
         const b = boardBox(g);
         expect(boxInsideBetLine(g, b, 14 / 3.9)).toBe(true);
         expect(b.right - b.left).toBeCloseTo(5 * BOARD_CARD_W + 4 * 1.03, 1);
       });
 
-      it('no tile touches the board or the pot', () => {
-        for (const s of all(g)) {
-          expect(boxesOverlap(tileBox(s), boardBox(g), 1), `tile ${s.clock} vs board`).toBe(false);
-          expect(boxesOverlap(tileBox(s), potBox(g), 1), `tile ${s.clock} vs pot`).toBe(false);
-        }
+      it('the pot sits centred right below the board', () => {
+        expect(g.pot.x).toBe(50);
+        expect(potBox(g).top).toBeGreaterThan(boardBox(g).bottom);
+        expect(potBox(g).top - boardBox(g).bottom).toBeLessThan(3);
       });
 
-      it('no bet anchor collides with the board, the pot, a tile, card backs or another bet', () => {
+      it('no stool touches the board or the pot, and no side stool sits beside the board', () => {
+        for (const s of all(g)) {
+          expect(seatHitsBox(s, boardBox(g), 1), `stool ${s.clock} vs board`).toBe(false);
+          expect(seatHitsBox(s, potBox(g), 1), `stool ${s.clock} vs pot`).toBe(false);
+        }
+        for (const c of [8, 9, 3, 4]) expect(seatBox(g.opponents[c]).top, `stool ${c} below the board`).toBeGreaterThan(boardBox(g).bottom);
+        for (const c of [10, 2]) expect(g.opponents[c].stool.y, `stool ${c} above the board`).toBeLessThan(boardBox(g).top);
+      });
+
+      it('no bet anchor collides with the board, the pot, a stool, card backs or another bet', () => {
         for (const slots of layouts(g)) for (const s of slots) {
           expect(boxesOverlap(betBox(s), boardBox(g), 1), `bet ${s.clock} vs board`).toBe(false);
           expect(boxesOverlap(betBox(s), potBox(g), 1), `bet ${s.clock} vs pot`).toBe(false);
           expect(boxInsideBetLine(g, betBox(s)), `bet ${s.clock} inside the betting line`).toBe(true);
           for (const o of slots) {
-            expect(boxesOverlap(betBox(s), tileBox(o)), `bet ${s.clock} vs tile ${o.clock}`).toBe(false);
-            if (!o.heroTile) expect(boxesOverlap(betBox(s), oppCardsBox(o)), `bet ${s.clock} vs cards ${o.clock}`).toBe(false);
+            expect(seatHitsBox(o, betBox(s)), `bet ${s.clock} vs stool ${o.clock}`).toBe(false);
+            if (!o.hero) expect(boxesOverlap(betBox(s), oppCardsBox(o)), `bet ${s.clock} vs cards ${o.clock}`).toBe(false);
             if (o !== s) expect(boxesOverlap(betBox(s), betBox(o), 1), `bet ${s.clock} vs bet ${o.clock}`).toBe(false);
           }
-          if (!s.heroTile && !slots.some((x) => x === g.spectatorBottom)) expect(boxesOverlap(betBox(s), heroCardsBox(g), 0.5), `bet ${s.clock} vs hero cards`).toBe(false);
+          if (!s.hero && !slots.some((x) => x === g.spectatorBottom)) expect(boxesOverlap(betBox(s), heroCardsBox(g), 0.5), `bet ${s.clock} vs hero cards`).toBe(false);
         }
       });
 
-      it('card backs sit on the felt, clear of the board, the pot, the hero cards and every tile', () => {
-        for (const slots of layouts(g)) for (const s of slots.filter((x) => !x.heroTile)) {
+      it('card backs lie on the cloth, clear of the board, the pot, the hero cards and every stool', () => {
+        for (const slots of layouts(g)) for (const s of slots.filter((x) => !x.hero)) {
+          expect(cardsOnFelt(g, s), `cards ${s.clock} on the cloth`).toBe(true);
           expect(boxesOverlap(oppCardsBox(s), boardBox(g)), `cards ${s.clock} vs board`).toBe(false);
           expect(boxesOverlap(oppCardsBox(s), potBox(g)), `cards ${s.clock} vs pot`).toBe(false);
           if (!slots.includes(g.spectatorBottom)) expect(boxesOverlap(oppCardsBox(s), heroCardsBox(g)), `cards ${s.clock} vs hero cards`).toBe(false);
-          for (const o of slots) expect(boxesOverlap(oppCardsBox(s), tileBox(o)), `cards ${s.clock} vs tile ${o.clock}`).toBe(false);
-          for (const o of slots.filter((x) => x !== s && !x.heroTile)) {
+          for (const o of slots) expect(seatHitsBox(o, oppCardsBox(s)), `cards ${s.clock} vs stool ${o.clock}`).toBe(false);
+          for (const o of slots.filter((x) => x !== s && !x.hero)) {
             expect(boxesOverlap(oppCardsBox(s), oppCardsBox(o)), `cards ${s.clock} vs cards ${o.clock}`).toBe(false);
           }
         }
       });
 
-      it('dealer pucks cover no tile, cards, bet, board or pot', () => {
+      it('dealer pucks cover no stool, cards, bet, board or pot', () => {
         for (const slots of layouts(g)) for (const s of slots) {
           expect(boxesOverlap(puckBox(s), boardBox(g)), `puck ${s.clock} vs board`).toBe(false);
           expect(boxesOverlap(puckBox(s), potBox(g)), `puck ${s.clock} vs pot`).toBe(false);
           for (const o of slots) {
-            expect(boxesOverlap(puckBox(s), tileBox(o)), `puck ${s.clock} vs tile ${o.clock}`).toBe(false);
+            expect(seatHitsBox(o, puckBox(s)), `puck ${s.clock} vs stool ${o.clock}`).toBe(false);
             expect(boxesOverlap(puckBox(s), betBox(o)), `puck ${s.clock} vs bet ${o.clock}`).toBe(false);
-            if (!o.heroTile) expect(boxesOverlap(puckBox(s), oppCardsBox(o)), `puck ${s.clock} vs cards ${o.clock}`).toBe(false);
+            if (!o.hero) expect(boxesOverlap(puckBox(s), oppCardsBox(o)), `puck ${s.clock} vs cards ${o.clock}`).toBe(false);
           }
           if (!slots.includes(g.spectatorBottom)) expect(boxesOverlap(puckBox(s), heroCardsBox(g)), `puck ${s.clock} vs hero cards`).toBe(false);
         }
       });
 
-      it('every dealer puck lies strictly on the blue felt: >= 4px clear of the wood rail, inside the white line', () => {
+      it('every dealer puck lies strictly on the blue cloth: >= 4px clear of the rail, inside the betting line', () => {
         for (const s of all(g)) {
-          expect(puckOnFelt(g, s, 4 / PX_360), `puck ${s.clock} on the felt`).toBe(true);
+          expect(puckOnFelt(g, s, 4 / PX_360), `puck ${s.clock} on the cloth`).toBe(true);
           expect(puckInsideBetLine(g, s, 0.25), `puck ${s.clock} inside the betting line`).toBe(true);
         }
       });
 
       it('the dealer puck sits right beside the dealer\'s own cards', () => {
         for (const s of all(g)) {
-          const cards = s.heroTile ? heroCardsBox(g) : oppCardsBox(s);
+          const cards = s.hero ? heroCardsBox(g) : oppCardsBox(s);
           const p = puckBox(s);
           const gapX = Math.max(0, p.left - cards.right, cards.left - p.right);
           const gapY = Math.max(0, p.top - cards.bottom, cards.top - p.bottom);
@@ -209,21 +225,22 @@ describe('portrait geometry (Kyoto seat tiles, 6-max and 9-max)', () => {
         }
       });
 
-      it('every bet stays on its owner\'s side of the table (never clumped in the middle)', () => {
+      it('every seat has its own lane: cards in front of the stool, the bet further toward the centre', () => {
         const o = g.opponents;
+        const centre = { x: 50, y: (g.table.top + g.table.bottom) / 2 };
+        const d = (p: { x: number; y: number }) => Math.hypot(p.x - centre.x, (p.y - centre.y) * 0.8);
+        for (const s of Object.values(o)) {
+          expect(d(s.cards), `cards ${s.clock} in front of the stool`).toBeLessThan(d(s.stool));
+          expect(d(s.bet), `bet ${s.clock} toward the centre`).toBeLessThan(d(s.cards));
+        }
         expect(o[12].bet.x).toBe(50);
-        expect(o[10].bet.x).toBeGreaterThanOrEqual(27);
-        expect(o[10].bet.x).toBeLessThanOrEqual(31);
         expect(o[2].bet.x).toBeCloseTo(100 - o[10].bet.x, 6);
-        expect(o[8].bet.x).toBeGreaterThanOrEqual(26);
-        expect(o[8].bet.x).toBeLessThanOrEqual(30);
         expect(o[4].bet.x).toBeCloseTo(100 - o[8].bet.x, 6);
         for (const c of [8, 9, 10, 11]) expect(o[c].bet.x, `bet ${c} left half`).toBeLessThan(46);
         for (const c of [1, 2, 3, 4]) expect(o[c].bet.x, `bet ${c} right half`).toBeGreaterThan(54);
-        // 12 o'clock: between its card backs and the board. 10: below its cards, above the board.
+        // 12 and 10 o'clock: the bet stays above the board.
         expect(betBox(o[12]).top).toBeGreaterThanOrEqual(oppCardsBox(o[12]).bottom);
         expect(betBox(o[12]).bottom).toBeLessThan(boardBox(g).top);
-        expect(betBox(o[10]).top).toBeGreaterThanOrEqual(oppCardsBox(o[10]).bottom);
         expect(betBox(o[10]).bottom).toBeLessThan(boardBox(g).top);
         // 8: above its own cards (between the seat and the pot), well above the hero's cards.
         expect(betBox(o[8]).bottom).toBeLessThanOrEqual(oppCardsBox(o[8]).top);
@@ -241,7 +258,7 @@ describe('portrait geometry (Kyoto seat tiles, 6-max and 9-max)', () => {
         expect(betBox(o[4]).top - oppCardsBox(o[3]).bottom).toBeGreaterThanOrEqual(3.5);
       });
 
-      it('the hero bet sits between pot and hole cards with >= 18px of free felt above the cards', () => {
+      it('the hero bet sits between pot and hole cards with >= 18px of free cloth above the cards', () => {
         const bet = betBox(g.hero);
         expect(g.hero.bet.x).toBe(50);
         expect(bet.top).toBeGreaterThan(potBox(g).bottom + 1);
@@ -249,10 +266,39 @@ describe('portrait geometry (Kyoto seat tiles, 6-max and 9-max)', () => {
         expect(g.hero.bet.y).toBeLessThan(g.hero.cards.y);
       });
 
-      it('the hero zone (cards, status tile, hand strength) stays inside the stage, below the pot', () => {
+      it('the hero sits bottom centre: cards in front, the stool below them, hand strength beside the stool', () => {
+        expect(g.hero.stool.x).toBe(50);
         expect(heroCardsBox(g).top).toBeGreaterThan(potBox(g).bottom);
-        expect(g.heroHand.y + 3.5).toBeLessThanOrEqual(g.h + 0.01);
-        expect(tileBox(g.hero).top).toBeGreaterThan(heroCardsBox(g).bottom);
+        expect(seatBox(g.hero).top).toBeGreaterThan(heroCardsBox(g).bottom);
+        expect(seatBox(g.hero).bottom).toBeLessThanOrEqual(g.h + 0.01);
+        // Hand strength: right end left of the stool, on the floor below the table contour.
+        expect(g.heroHand.x).toBeLessThan(seatBox(g.hero).left - 2);
+        expect(g.heroHand.y - 4).toBeGreaterThan(g.table.bottom);
+        // Sticker trigger (44px): right of the stool, inside the stage.
+        expect(g.stickerBtn.x - 5.6).toBeGreaterThan(seatBox(g.hero).right + 2);
+        expect(g.stickerBtn.x + 6.2).toBeLessThanOrEqual(100);
+      });
+
+      it('the sticker tray opens above the own hole cards, never on them', () => {
+        expect(g.stickerTray.y).toBeLessThan(heroCardsBox(g).top);
+      });
+
+      it('shown hands never lie on each other, on the board, on the pot or on the hero\'s shown hand', () => {
+        for (let n = 2; n <= 9; n++) {
+          const opp = mobileLayoutFor(n, g).slice(1);
+          const mine = heroShownBox(g);
+          expect(mine.top).toBeGreaterThan(potBox(g).bottom);
+          for (let i = 0; i < opp.length; i++) {
+            const a = shownCardsBox(opp[i]);
+            expect(boxesOverlap(a, boardBox(g), 0.3), `${n}-max ${opp[i].clock} on board`).toBe(false);
+            expect(boxesOverlap(a, potBox(g)), `${n}-max ${opp[i].clock} on pot`).toBe(false);
+            expect(boxesOverlap(a, mine, 0.3), `${n}-max ${opp[i].clock} on hero shown hand`).toBe(false);
+            for (const other of opp) if (other !== opp[i]) expect(seatHitsBox(other, a), `${n}-max ${opp[i].clock} on stool ${other.clock}`).toBe(false);
+            for (let j = i + 1; j < opp.length; j++) {
+              expect(boxesOverlap(a, shownCardsBox(opp[j]), 0.3), `${n}-max ${opp[i].clock} / ${opp[j].clock}`).toBe(false);
+            }
+          }
+        }
       });
     });
   }

@@ -272,6 +272,16 @@ export default function HeroChipBetting({ seat, slot, bigBlind, stageRef, stagin
     if (dragRef.current?.phase === 'drag') finishReturn(press.origin);
   }, [live, finishReturn]);
 
+  // Layout change (rotation, resize across a breakpoint): an open chip drag ends without betting.
+  const gestureEpoch = ctl?.gestureEpoch ?? 0;
+  useEffect(() => {
+    if (!pressRef.current) return;
+    pressRef.current = null;
+    detach.current();
+    document.body.classList.remove('is-chip-dragging');
+    setDrag(null);
+  }, [gestureEpoch, setDrag]);
+
   const onPress = (e: ReactPointerEvent<HTMLElement>, source: DragSource) => {
     if (!live || pressRef.current || dragRef.current) return;
     if (e.pointerType === 'mouse' && e.button !== 0) return;

@@ -1,6 +1,6 @@
 /**
- * Soft hand-over of the turn marker (timer ring + glow) between two seats. Pure rules, shared by the desktop
- * stool ring (TurnTimerRing) and the phone tile ring (TileTimerRing); tests/turnHandoff.test.ts.
+ * Soft hand-over of the turn marker (timer ring + glow) between two seats. Pure rules for the stool ring
+ * (TurnTimerRing, desktop and phone table); tests/turnHandoff.test.ts.
  *
  * The ring layer stays mounted on every occupied seat. Its state only picks a CSS animation:
  * - `never`: this seat has not been on the clock since it mounted (invisible, nothing animates)

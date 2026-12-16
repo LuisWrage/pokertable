@@ -278,12 +278,15 @@
 }
 
 @media (max-width: 767px) and (orientation: portrait) {
-  /* Phone: the table runs off both sides, the felt fills the width, the room melts into basalt below. */
-  .lc-stage { --dock-clear: var(--dock-h); --table-w: min(176vw, calc((100dvh - var(--top-h) - var(--dock-h) - 84px) * 2.078)); }
+  /* Phone: the whole table with every stool stands in the room that is left above the menu. Nothing runs off the
+     sides (the stools reach 7 % beyond the wood on each side, 10 % above and below). */
+  .lc-stage { --dock-clear: var(--dock-h); --table-w: min(84vw, calc((100dvh - var(--top-h) - var(--dock-h) - 28px) * 1.66)); --table-y: calc(var(--top-h) + (100dvh - var(--top-h) - var(--dock-h)) / 2); }
   .lc-table { --s: 0.135cqw; }
-  .lc-signet { top: 36%; }
-  .lc-signet-text { font-size: 4cqw; }
+  .lc-signet-text { font-size: 4.4cqw; }
 }
+/* No room for the picture: it steps out, the lit floor stays. */
+.lc-plane { transition: transform 240ms ease-out, opacity 260ms ease; }
+.lc-stage.is-cramped .lc-plane { opacity: 0; }
 
 /* ============================================================================ corner HUD (top) */
 .lc-top-wrap { position: absolute; top: 0; left: 0; right: 0; z-index: 20; padding-top: env(safe-area-inset-top, 0px); }
@@ -1022,4 +1025,116 @@
   .lc-sheet,
   .lc-result,
   .lc-result-emblem { animation: none; }
+}
+
+
+/* ============================================================================ phones and touch: targets, rotation */
+/* The height the keyboard and the browser bars leave (dvh, with the classic unit as fallback). */
+.lc-lobby { height: 100vh; }
+@supports (height: 100dvh) { .lc-lobby { height: 100dvh; } }
+
+@media (max-width: 900px), (pointer: coarse) {
+  /* Every control answers on at least 44 x 44 CSS px; neighbouring targets never share a point. */
+  .lc-nav-item { display: inline-flex; align-items: center; justify-content: center; min-width: 44px; min-height: 44px; padding-block: 0; }
+  .lc-coins { justify-content: center; min-width: 44px; min-height: 44px; }
+  .lc-name { min-height: 44px; }
+  .lc-name-edit { min-height: 44px; }
+  .lc-status { gap: 6px; }
+  .lc-identity { gap: 6px; }
+  /* Options: the figure stands centred in a 44px target, the row is pulled back so the first figure still lines
+     up with its label; the active stroke is the underline of the figure itself. */
+  .lc-options { gap: 4px; margin-left: -4px; font-family: var(--font-mono); font-size: 16px; }
+  .lc-options--1ch { margin-left: max(-15px, calc((1ch - 44px) / 2)); }
+  .lc-options--2ch { margin-left: calc((2ch - 44px) / 2); }
+  .lc-option {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 44px;
+    min-height: 44px;
+    padding: 0 4px;
+    border-bottom: 0;
+    font-size: 16px;
+  }
+  .lc-option.is-active { text-decoration: underline 2px var(--lc-line); text-underline-offset: 8px; }
+  .lc-line-input { min-height: 44px; }
+  .lc-text-btn { min-height: 44px; }
+  .lc-field--switch .kyoto-switch-row { min-height: 44px; padding: 0; }
+  .lc-field--switch .kyoto-switch { position: relative; }
+  .lc-field--switch .kyoto-switch::after { content: ''; position: absolute; inset: -9px 0; }
+  .lc-recent button, .lc-recent a { min-height: 44px; display: inline-flex; align-items: center; }
+  .lc-tier { min-height: 46px; }
+  .lc-scale-track { height: 40px; }
+  .lc-scale-line, .lc-scale-fill { top: 19px; }
+  .lc-scale-tick { top: 16px; }
+  .lc-scale-marker { top: 11px; }
+  .lc-scale-stops { height: 44px; margin-top: 0; }
+  .lc-scale-stop { align-items: flex-start; min-width: 44px; height: 44px; padding-top: 2px; }
+  .lc-scale-stop.is-half { justify-content: center; }
+  .lc-scale-stop.is-max { justify-content: flex-end; }
+}
+@media (max-width: 900px) {
+  /* The empty name reads in full ("Name wählen"); a chosen name may shorten, the placeholder may not. */
+  .lc-name { max-width: 11ch; }
+  .lc-name.is-empty { max-width: none; overflow: visible; }
+  .lc-fields { gap: 6px 22px; }
+  .lc-field { gap: 0; }
+  .lc-pane { gap: 8px; }
+  .lc-dock--casual { max-height: calc(100dvh - var(--lobby-top, 90px) - 12px); }
+}
+@media (max-width: 767px) {
+  /* The scrolling menu clips at its own edge: it reaches out to the screen edge so nothing of the first option's
+     target is cut. */
+  .lc-dock--casual { margin-inline: -16px; padding-inline: 16px; }
+}
+@media (max-width: 374px) {
+  .lc-brand-name { display: none; }
+}
+
+/* Phone in landscape: one top line, the menu owns the room below it and scrolls inside when it has to. The table
+   picture has no room here and steps out (.is-cramped), so the heading never stands on top of it. */
+@media (max-height: 520px) and (orientation: landscape) {
+  .lc-top { grid-template-columns: auto 1fr auto; grid-template-rows: 48px; column-gap: 18px; height: auto; }
+  .lc-nav { grid-row: 1; grid-column: 2; justify-content: center; gap: clamp(10px, 2.4vw, 28px); }
+  .lc-status { grid-column: 3; }
+  .lc-top-wrap { padding-left: env(safe-area-inset-left, 0px); padding-right: env(safe-area-inset-right, 0px); }
+  .lc-dock-wrap {
+    padding: 0 max(20px, env(safe-area-inset-right, 0px)) max(10px, env(safe-area-inset-bottom, 0px)) max(20px, env(safe-area-inset-left, 0px));
+  }
+  .lc-dock--casual,
+  .lc-dock--competitive { max-height: calc(100dvh - var(--lobby-top, 48px) - 14px); overflow-y: auto; overscroll-behavior: contain; }
+  .lc-dock--casual,
+  .lc-dock--competitive { margin-inline: -20px; padding-inline: 20px; }
+  /* Competitive: stake list left, the chosen stake right; everything shrinks to the width that is there. */
+  .lc-dock--competitive { flex-direction: row; align-items: flex-end; gap: 20px; }
+  .lc-tiers { flex-direction: column; gap: 0; width: 216px; }
+  .lc-tier {
+    flex: none;
+    grid-template-columns: 20px minmax(0, 1fr) auto 12px;
+    grid-template-rows: auto;
+    gap: 10px;
+    height: auto;
+    padding: 0 0 0 14px;
+  }
+  .lc-tier .kc-emblem { width: 20px; height: 20px; }
+  .lc-tier::before { left: 0; right: auto; top: 10px; bottom: 10px; width: 2px; height: auto; transform: scaleY(0); transform-origin: center; }
+  .lc-tier.is-active::before { transform: scaleY(1); }
+  .lc-tier-name { font-size: 14px; }
+  .lc-tier-lock { grid-column: auto; grid-row: auto; width: 12px; }
+  .lc-tier-blinds { grid-column: auto; grid-row: auto; font-size: 12.5px; }
+  .lc-hero { flex: 1 1 0; gap: 8px; }
+  .lc-hero-play { flex-direction: row; align-items: center; gap: 16px; }
+  .lc-hero-buyin { flex: 1 1 auto; gap: 14px; min-width: 0; }
+  .lc-buyin-value { min-width: 84px; }
+  .lc-scale { flex: 1 1 130px; width: auto; min-width: 130px; }
+  .lc-hero-play .lc-cta { flex: none; min-width: 148px; }
+  .lc-split { grid-template-columns: minmax(0, 1.75fr) minmax(0, 1fr); gap: 0; }
+  .lc-pane--create { padding-right: 20px; }
+  .lc-pane--join { padding: 0 0 0 20px; border-top: 0; border-left: 1px solid rgba(236, 228, 214, 0.12); }
+}
+@media (max-height: 520px) and (orientation: landscape) and (max-width: 760px) {
+  .lc-brand-name { display: none; }
+  /* Narrow landscape: the scale gets the whole line, the action its own line below. */
+  .lc-hero-play { flex-wrap: wrap; justify-content: flex-end; gap: 6px 16px; }
+  .lc-hero-buyin { flex: 1 1 100%; }
 }

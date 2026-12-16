@@ -119,6 +119,14 @@ export default function TableStage({
   const dealerSlot = state.dealerSeatIndex >= 0 ? slotOf(state.dealerSeatIndex) : undefined;
   const heroSeat = mySeatIndex !== null ? state.seats[mySeatIndex] ?? null : null;
   const heroSlot = slots[0];
+  // Floor between the own stool and the next stool to its left on the bottom row (centre to centre, cqw): the
+  // phone landscape layout sets the hand strength there and wraps it inside this room.
+  const handRoomCqw = useMemo(() => {
+    const hero = slots[0]?.stool;
+    if (!hero) return 40;
+    const left = slots.slice(1).map((sl) => sl.stool).filter((st) => st.x < hero.x && st.y > 60);
+    return left.length ? Math.min(40, hero.x - Math.max(...left.map((st) => st.x))) : 40;
+  }, [slots]);
 
   // ---- hero's own folded hand: client-only muck pile (never sent to anyone), dropped with the next hand ----
   const [muckedHeroHand, setMuckedHeroHand] = useState<MuckedHand | null>(null);
@@ -482,7 +490,7 @@ export default function TableStage({
       )}
       {heroCaption && heroSeat && heroSlot && (
         <div className="pt-at kyoto-z-hand" style={at(heroSlot.cards)}>
-          <div className="kyoto-slot-hand">{heroCaption}</div>
+          <div className="kyoto-slot-hand" style={{ ['--hand-room' as string]: handRoomCqw }}>{heroCaption}</div>
         </div>
       )}
       {heroOverlay && heroSeat && (

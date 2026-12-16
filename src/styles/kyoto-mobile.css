@@ -13,7 +13,8 @@
 /* ---------- Viewport architecture ----------
    Edge-to-edge basalt: html/body and the floor layer paint #111318 behind the status bar / Dynamic Island and behind
    Safari's floating address bar (100lvh). The interactive shell lives strictly in 100dvh as a flex column:
-   top HUD (40px) / table zone (flex 1) / thumb zone (fixed height). */
+   top HUD (44px) / table zone (flex 1) / thumb zone (72px; it grows by the amount drawer while that is open, and
+   the table is laid out in the space that is left). */
 html:has(.m-room),
 html:has(.m-room) body {
   height: 100%;
@@ -23,12 +24,11 @@ html:has(.m-room) body {
   background: #111318;
 }
 .m-room {
-  --m-hud-h: 40px;
+  --m-hud-h: 44px;
   --m-dock-h: 72px;
   position: fixed;
-  inset: 0;
-  height: 100dvh;
-  min-height: 100dvh;
+  inset: 0 0 auto 0;
+  height: var(--app-h, 100vh);
   box-sizing: border-box;
   display: flex;
   flex-direction: column;
@@ -72,13 +72,13 @@ html:has(.m-room) body {
     radial-gradient(ellipse 110% 80% at 50% 42%, rgba(17, 19, 24, 0) 40%, rgba(17, 19, 24, 0.85) 100%);
 }
 
-/* ---------- Zone A: top HUD, one 40px line ---------- */
+/* ---------- Zone A: top HUD, one 44px line (every control is a 44px touch target) ---------- */
 .m-hud {
   position: relative;
   z-index: 40;
   flex: 0 0 var(--m-hud-h);
   height: var(--m-hud-h);
-  padding: 0 max(6px, env(safe-area-inset-right, 0px)) 0 max(8px, env(safe-area-inset-left, 0px));
+  padding: 0 max(4px, env(safe-area-inset-right, 0px)) 0 max(4px, env(safe-area-inset-left, 0px));
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
   align-items: center;
@@ -88,8 +88,9 @@ html:has(.m-room) body {
 .m-hud-right { justify-content: flex-end; }
 .m-hud-mid { display: flex; justify-content: center; min-width: 0; }
 .m-hud-blinds {
-  height: 36px;
-  padding: 0 6px;
+  height: 44px;
+  min-width: 44px;
+  padding: 0 8px;
   border: 0;
   background: none;
   color: #E6DCCB;
@@ -104,8 +105,8 @@ html:has(.m-room) body {
 .m-hud-unit { margin-left: 4px; font-family: var(--font-ui); font-size: 10.5px; font-weight: 600; color: #93B3DB; }
 .m-hud-copied { font-size: 12px; font-weight: 600; color: #8FD3AE; white-space: nowrap; }
 .m-icon {
-  width: 36px;
-  height: 36px;
+  width: 44px;
+  height: 44px;
   flex: none;
   display: grid;
   place-items: center;
@@ -150,50 +151,41 @@ html:has(.m-room) body {
 }
 .kyoto-stage.is-portrait .pt-at { position: absolute; }
 
-/* Compact Hinoki oval: a richer, more sculpted rail (10.5px), deep Aizome linen set into it, white betting line
-   ~11px inside the rail (radii and insets come inline from mobileSeatAnchors) */
+/* The desktop table on its long axis: three pieces cut from the desktop raster (scripts/build-portrait-table.py).
+   Upper and lower cap are half-rounds; the straight run between them shows as much of its piece as the oval is
+   long. Rail (4.2cqw of Hinoki), padded edge, Aizome cloth and the cream betting line are all in the pieces. */
 .kyoto-stage.is-portrait .m-table {
   position: absolute;
   z-index: 1;
-  background:
-    linear-gradient(90deg, rgba(255, 248, 236, 0.12), rgba(0, 0, 0, 0) 26%, rgba(0, 0, 0, 0) 74%, rgba(0, 0, 0, 0.16)),
-    linear-gradient(180deg, #DCCDB7 0%, #CDBBA2 50%, #B9A68B 100%);
-  box-shadow:
-    0 7cqw 12cqw rgba(0, 0, 0, 0.7),
-    0 1.6cqw 3cqw rgba(0, 0, 0, 0.55),
-    inset 0 1px 0 rgba(255, 250, 240, 0.42),
-    inset 0 -1.5px 0 rgba(70, 52, 30, 0.35),
-    inset 0 0 0 1px rgba(255, 250, 240, 0.16);
+  /* Contact shadow on the stone floor, as under the desktop table. */
+  box-shadow: 0 7cqw 12cqw rgba(0, 0, 0, 0.7), 0 1.6cqw 3cqw rgba(0, 0, 0, 0.55);
   pointer-events: none;
 }
-.kyoto-stage.is-portrait .m-table::before {
-  content: '';
+.kyoto-stage.is-portrait .m-table-piece {
   position: absolute;
-  inset: 0;
-  border-radius: inherit;
-  background: url('/assets/textures/washi-grain-overlay.webp');
-  background-size: 160px;
-  mix-blend-mode: multiply;
-  opacity: 0.35;
+  left: 0;
+  width: 100%;
+  display: block;
+  object-fit: fill;
 }
-.kyoto-stage.is-portrait .m-table-felt {
+.kyoto-stage.is-portrait .m-table-piece.is-top { top: 0; }
+.kyoto-stage.is-portrait .m-table-piece.is-bottom { bottom: 0; }
+/* The straight run keeps its scale and shows its middle part. It reaches 2px under each cap (set inline), so no
+   hairline can open at fractional sizes. */
+.kyoto-stage.is-portrait .m-table-piece.is-mid { object-fit: cover; object-position: center; }
+/* Soft overhead light on the cloth (the desktop stage lights its table the same way). */
+.kyoto-stage.is-portrait .m-table-light {
   position: absolute;
-  overflow: hidden;
+  inset: 5.5cqw;
+  border-radius: 41.5cqw;
   background:
-    radial-gradient(ellipse 70% 50% at 50% 46%, rgba(64, 96, 140, 0.30) 0%, rgba(29, 43, 62, 0) 70%),
-    url('/assets/textures/aizome-weave-tile.webp'),
-    #1D2B3E;
-  background-size: auto, 48px, auto;
-  box-shadow: inset 0 0 0 1px rgba(8, 12, 18, 0.72), inset 0 6px 16px rgba(0, 0, 0, 0.58), inset 0 -2px 8px rgba(4, 8, 14, 0.4);
-}
-.kyoto-stage.is-portrait .m-table-line {
-  position: absolute;
-  border: 1px solid rgba(255, 255, 255, 0.24);
+    radial-gradient(ellipse 72% 46% at 50% 42%, rgba(96, 128, 170, 0.16) 0%, rgba(29, 43, 62, 0) 72%),
+    radial-gradient(ellipse 100% 100% at 50% 50%, rgba(4, 8, 14, 0) 58%, rgba(4, 8, 14, 0.3) 100%);
 }
 .kyoto-stage.is-portrait .m-table-emblem {
   position: absolute;
   left: 50%;
-  top: 33%;
+  top: 31%;
   width: 22cqw;
   translate: -50% -50%;
   opacity: 0.06;
@@ -252,158 +244,52 @@ html:has(.m-room) body {
   white-space: nowrap;
 }
 
-/* ---------- Kyoto seat tiles (opponents 46px plates, hero wide status tile) ---------- */
-.kyoto-stage.is-portrait .m-tile {
-  position: absolute;
-  left: 0;
-  top: 0;
-  translate: -50% -50%;
-  width: clamp(72px, 19.5cqw, 84px);
-  height: 46px;
-  box-sizing: border-box;
-  padding: 0 7px;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 1px;
-  border-radius: 10px;
-  background: #161920;
-  border: 1.5px solid rgba(210, 194, 172, 0.55);
-  box-shadow: 0 6px 14px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.05);
-  color: #F2F4F8;
-  font-family: var(--font-ui);
-  transition: transform 140ms cubic-bezier(0.22, 1, 0.36, 1), background-color 200ms ease, border-color 200ms ease;
-}
-.kyoto-stage.is-portrait .m-tile-line1,
-.kyoto-stage.is-portrait .m-tile-line2 {
-  display: flex;
-  align-items: baseline;
-  justify-content: center;
-  gap: 4px;
-  max-width: 100%;
-  min-width: 0;
-}
-.kyoto-stage.is-portrait .m-tile-name {
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  font-size: 12px;
-  font-weight: 600;
-  line-height: 15px;
-  color: #F2F4F8;
-}
-.kyoto-stage.is-portrait .m-tile-bot { flex: none; font-size: 9.5px; font-weight: 600; color: #788191; }
-.kyoto-stage.is-portrait .m-tile-stack {
-  font-family: var(--font-mono);
-  font-variant-numeric: tabular-nums;
-  font-size: 12.5px;
-  font-weight: 600;
-  line-height: 16px;
-  color: #D8C7AD;
-  white-space: nowrap;
-}
-.kyoto-stage.is-portrait .m-tile-tag { font-size: 9.5px; font-weight: 600; color: #788191; }
-.kyoto-stage.is-portrait .m-tile.is-allin .m-tile-tag { color: #E0705F; }
-.kyoto-stage.is-portrait .m-tile-hint {
-  position: absolute;
-  top: calc(100% + 3px);
-  left: 50%;
-  translate: -50% 0;
-  font-size: 9.5px;
-  color: #788191;
-  white-space: nowrap;
-}
+/* ---------- Seats: the desktop stool (table/Seat.tsx), sized for the phone ----------
+   Same raster stool, same ring for active / folded / winner, the same timer arc and seconds line. Only the
+   diameter (--seat-d, whole pixels) and the type sizes are set here. */
+.kyoto-stage.is-portrait .kyoto-seat { width: var(--seat-d, 16.4cqw); }
+.kyoto-stage.is-portrait .kyoto-stool-text { inset: 12%; gap: 1px; }
+/* Name and stack come first; the name ends inside the dark disc (the chord is shorter above the centre). */
+.kyoto-stage.is-portrait .kyoto-player-name { max-width: 96%; font-size: 11.5px; line-height: 14px; letter-spacing: -0.012em; }
+.kyoto-stage.is-portrait .kyoto-player-stack { font-size: 11px; line-height: 13px; }
+/* Long values keep every digit: the type steps down instead of running out of the stool. */
+.kyoto-stage.is-portrait .kyoto-player-stack.is-long { font-size: 9.5px; letter-spacing: -0.02em; }
+.kyoto-stage.is-portrait .kyoto-player-stack.is-xlong { font-size: 8.5px; letter-spacing: -0.03em; }
+.kyoto-stage.is-portrait .kyoto-player-action-tag { margin-top: 0; font-size: 9.5px; line-height: 11px; }
+.kyoto-stage.is-portrait .kyoto-player-action-tag.tabular-nums { font-size: 10.5px; font-weight: 600; color: #FFFFFF; }
+.kyoto-stage.is-portrait .kyoto-allin-word { display: block; font-weight: 600; color: #F4EFE6; }
+/* Host / bot hints are the first thing to go: only a roomy table (up to 6 seats) shows them, and only while
+   the stool has no status line. */
+.kyoto-stage.is-portrait .kyoto-host { display: none; font-size: 8.5px; }
+.kyoto-stage.is-portrait.is-roomy .kyoto-stool-text:not(:has(.kyoto-player-action-tag)) .kyoto-host { display: block; }
+.kyoto-stage.is-portrait .kyoto-takeover-hint { font-size: 10px; }
+/* Free seat: the desktop ring, phone sized (the whole circle is the touch target). */
+.kyoto-stage.is-portrait .kyoto-empty { width: var(--seat-d, 16.4cqw); }
+/* The stools stand on the rail here, so a free seat is a solid dark disc (a see-through one smears the wood). */
+.kyoto-stage.is-portrait .kyoto-empty-ring { inset: 9%; border-style: dashed; border-color: rgba(201, 190, 173, 0.55); background: #14171D; box-shadow: 0 2px 6px rgba(0, 0, 0, 0.45); }
+.kyoto-stage.is-portrait .kyoto-empty span:not(.kyoto-empty-ring) { font-size: 10.5px; font-weight: 600; color: #C9BEAD; }
+.kyoto-stage.is-portrait .kyoto-empty.is-quiet { opacity: 1; }
+.kyoto-stage.is-portrait .kyoto-empty.is-quiet span:not(.kyoto-empty-ring) { color: #8F8778; }
+.kyoto-stage.is-portrait .kyoto-empty.can-sit:active .kyoto-empty-ring,
+.kyoto-stage.is-portrait .kyoto-empty.is-quiet:not(:disabled):active .kyoto-empty-ring { border-color: var(--wood-hinoki); }
+.kyoto-stage.is-portrait .kyoto-seat.can-take:active { transform: scale(0.96); }
 
-/* Fold: fully opaque, darker and desaturated */
-.kyoto-stage.is-portrait .m-tile.is-folded { background: #111318; border-color: rgba(255, 255, 255, 0.08); box-shadow: 0 4px 10px rgba(0, 0, 0, 0.45); }
-.kyoto-stage.is-portrait .m-tile.is-folded .m-tile-name { color: #6E7684; }
-.kyoto-stage.is-portrait .m-tile.is-folded .m-tile-stack { color: #5A6270; }
-.kyoto-stage.is-portrait .m-tile.is-folded .m-tile-bot,
-.kyoto-stage.is-portrait .m-tile.is-folded .m-tile-tag { color: #4E5563; }
-.kyoto-stage.is-portrait .m-tile.is-away .m-tile-name { color: #8A92A0; }
-/* Winner: emerald edge */
-.kyoto-stage.is-portrait .m-tile.is-winner { border-color: rgba(52, 199, 123, 0.85); box-shadow: 0 6px 14px rgba(0, 0, 0, 0.55), 0 0 0 1px rgba(52, 199, 123, 0.25), 0 0 14px rgba(52, 199, 123, 0.22); }
-.kyoto-stage.is-portrait .m-tile-winner { position: absolute; inset: -1.5px; border-radius: 10px; pointer-events: none; }
-/* On the clock: the hairline steps back for the timer ring */
-.kyoto-stage.is-portrait .m-tile.is-active { border-color: rgba(255, 255, 255, 0.12); background: #1A1E27; }
-/* Spectator: tappable bot tiles */
-.kyoto-stage.is-portrait .m-tile.can-take,
-.kyoto-stage.is-portrait .m-tile-empty:not(:disabled) { pointer-events: auto; cursor: pointer; }
-.kyoto-stage.is-portrait .m-tile.can-take:active { transform: scale(0.96); }
-
-/* Action light along the tile edge (call / check aizome, bet / raise vermilion, win jade), soft bell */
-.kyoto-stage.is-portrait .m-tile-rim {
-  position: absolute;
-  inset: -1.5px;
-  border-radius: 10px;
-  pointer-events: none;
-  opacity: 0;
-  animation: m-tile-rim 900ms cubic-bezier(0.22, 1, 0.36, 1) both;
+/* Callouts right above the stool. Stools at the screen edge align theirs to the stool's outer edge; the hero's
+   own callout sits left of the own stool, right above the hand strength. */
+.kyoto-stage.is-portrait .kyoto-callout-anchor { bottom: calc(var(--seat-d, 16.4cqw) / 2 + 4px); }
+.kyoto-stage.is-portrait .kyoto-callout-anchor.is-top { bottom: calc(var(--seat-d, 16.4cqw) / 2 + 1px); }
+.kyoto-stage.is-portrait .m-callout-in-right .kyoto-callout-anchor { left: calc(var(--seat-d, 16.4cqw) / -2); transform: none; }
+.kyoto-stage.is-portrait .m-callout-in-left .kyoto-callout-anchor { left: auto; right: calc(var(--seat-d, 16.4cqw) / -2); transform: none; }
+.kyoto-stage.is-portrait .m-callout-side .kyoto-callout-anchor {
+  left: auto;
+  right: calc(var(--seat-d, 16.4cqw) / 2 + 2.6cqw);
+  bottom: 20px;
+  transform: none;
 }
-.kyoto-stage.is-portrait .m-tile-rim.is-blue { box-shadow: 0 0 0 1.5px rgba(76, 152, 214, 0.9), 0 0 12px rgba(76, 152, 214, 0.45); }
-.kyoto-stage.is-portrait .m-tile-rim.is-raise { box-shadow: 0 0 0 1.5px rgba(192, 61, 43, 0.95), 0 0 12px rgba(192, 61, 43, 0.5); }
-.kyoto-stage.is-portrait .m-tile-rim.is-win { box-shadow: 0 0 0 2px rgba(52, 199, 123, 0.95), 0 0 16px rgba(52, 199, 123, 0.5); animation-duration: 1400ms; }
-@keyframes m-tile-rim {
-  0% { opacity: 0; transform: scale(0.98); }
-  20% { opacity: 1; transform: scale(1.02); }
-  100% { opacity: 0; transform: scale(1.06); }
-}
-
-/* Rect turn timer along the tile edge (rAF stroke + colour, breathing pulse) */
-.kyoto-stage.is-portrait .m-tile-timer {
-  position: absolute;
-  inset: -1.5px;
-  width: calc(100% + 3px);
-  height: calc(100% + 3px);
-  overflow: visible;
-  pointer-events: none;
-}
-.kyoto-stage.is-portrait .m-tile-timer-track { stroke: rgba(255, 255, 255, 0.14); }
-.kyoto-stage.is-portrait .m-tile-timer-layer { transition: opacity 450ms ease; }
-.kyoto-stage.is-portrait .m-tile-timer-layer.is-calm { opacity: 1; animation: m-tile-breath 1.8s ease-in-out infinite; }
-.kyoto-stage.is-portrait .m-tile-timer-layer.is-fast { opacity: 0; animation: m-tile-breath 0.95s ease-in-out infinite; }
-.kyoto-stage.is-portrait .m-tile-timer.is-fast .m-tile-timer-layer.is-calm { opacity: 0; }
-.kyoto-stage.is-portrait .m-tile-timer.is-fast .m-tile-timer-layer.is-fast { opacity: 1; }
-@keyframes m-tile-breath {
-  0%, 100% { stroke-opacity: 1; }
-  50% { stroke-opacity: 0.62; }
-}
-
-/* Hero status tile: one calm symmetric line (name left, stack right) below the big hole cards */
-.kyoto-stage.is-portrait .m-tile.is-hero {
-  width: 40cqw;
-  min-width: 140px;
-  height: 35px;
-  flex-direction: row;
-  padding: 0 11px;
-}
-.kyoto-stage.is-portrait .m-tile-row { display: flex; align-items: center; gap: 7px; width: 100%; min-width: 0; }
-.kyoto-stage.is-portrait .m-tile.is-hero .m-tile-name { flex: 0 1 auto; }
-.kyoto-stage.is-portrait .m-tile.is-hero .m-tile-stack { flex: none; margin-left: auto; font-size: 13px; color: #E6E9EF; }
-/* Free seat: calm dashed plate with "+ Frei" */
-.kyoto-stage.is-portrait .m-tile.m-tile-empty {
-  flex-direction: row;
-  gap: 5px;
-  background: rgba(17, 19, 24, 0.55);
-  border: 1.5px dashed rgba(210, 194, 172, 0.32);
-  box-shadow: none;
-  color: #A9B0BC;
-  cursor: pointer;
-}
-.kyoto-stage.is-portrait .m-tile-empty.is-quiet { opacity: 0.6; cursor: default; }
-.kyoto-stage.is-portrait .m-tile-empty:not(:disabled):active { transform: scale(0.96); }
-.kyoto-stage.is-portrait .m-tile-plus { font-size: 16px; font-weight: 500; line-height: 1; color: #D2C2AC; }
-.kyoto-stage.is-portrait .m-tile-free { font-size: 12px; font-weight: 600; }
-
-/* Callouts right above the stool; top-cap stools get them below */
-.kyoto-stage.is-portrait .kyoto-callout-anchor { bottom: 27px; }
-.kyoto-stage.is-portrait .m-callout-left .kyoto-callout-anchor { bottom: auto; top: 0; left: auto; right: calc(20cqw + 8px); transform: translateY(-50%); }
 .kyoto-stage.is-portrait .kyoto-callout { font-size: 13px; }
 .kyoto-stage.is-portrait .kyoto-callout.is-win { font-size: 15px; }
 
-/* Opponent card backs (small) and shown hands (larger, thrown a little toward the felt) */
+/* Opponent card backs (small) and shown hands (larger, at their own anchor: scale = OPP_SHOW.scale) */
 .kyoto-stage.is-portrait .m-opp-cards {
   position: absolute;
   left: 0;
@@ -436,7 +322,10 @@ html:has(.m-room) body {
   position: absolute;
   left: 0;
   top: 9px;
+  /* table.css centres with transform; only one of the two may shift the label */
+  transform: none;
   translate: -50% 0;
+  white-space: nowrap;
   font-size: 11.5px;
   font-weight: 600;
   padding: 0;
@@ -484,36 +373,51 @@ html:has(.m-room) body {
 .kyoto-stage.is-portrait .m-hero-pair.is-dragging .m-fold-hint { color: rgba(244, 239, 230, 0.7); }
 .kyoto-stage.is-portrait .m-hero-pair.is-armed .m-fold-hint { color: #FFFFFF; }
 
-/* Hand strength: frameless, centred, 12.5px; a tap lights the five cards for 1.6s */
-.kyoto-stage.is-portrait .m-hand { position: absolute; left: 0; top: 0; translate: -50% -50%; pointer-events: auto; white-space: nowrap; }
+/* Hand strength: on the dark floor left of the own stool, right-aligned toward it; a long hand breaks into two
+   lines (rank / cards). A tap lights the five cards for 1.6s. */
+.kyoto-stage.is-portrait .m-hand { position: absolute; right: 0; top: 0; translate: 0 -50%; pointer-events: auto; }
 .kyoto-stage.is-portrait .m-hand .kyoto-hand-plate,
 .kyoto-stage.is-portrait .m-hand .kyoto-hand-plate[aria-pressed='true'],
 .kyoto-stage.is-portrait .m-hand .kyoto-hand-plate.is-active {
-  height: 28px;
-  padding: 0 8px;
+  box-sizing: border-box;
+  min-height: 44px;
+  height: auto;
+  width: max-content;
+  max-width: 36cqw;
+  padding: 4px 0 4px 6px;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  align-content: center;
+  column-gap: 5px;
   background: transparent;
   border-color: transparent;
   box-shadow: none;
   font-size: 12.5px;
+  line-height: 16px;
+  text-align: right;
   text-shadow: 0 1px 6px rgba(0, 0, 0, 0.7);
 }
+.kyoto-stage.is-portrait .m-hand .kyoto-hand-label,
+.kyoto-stage.is-portrait .m-hand .kyoto-hand-detail { white-space: nowrap; }
 
 /* Tomato targets: every opponent stool becomes a big red touch target */
-.kyoto-stage.is-portrait .kyoto-tomato-target { width: 21cqw; }
+.kyoto-stage.is-portrait .kyoto-tomato-target { width: calc(var(--seat-d, 16.4cqw) + 12px); }
 .kyoto-stage.is-portrait .kyoto-tomato-target-ring { inset: -1cqw; box-shadow: 0 0 0 2px rgba(217, 74, 58, 0.8), 0 0 4cqw rgba(217, 74, 58, 0.3); }
 
-/* Centred table overlay ("Hand starten", waiting notes) */
+/* Between hands: the "Hand starten" button or one short line on the free cloth below the pot (never over a
+   name: the widest line is 56cqw, the side stools end at 18cqw). */
 .kyoto-stage.is-portrait .m-overlay {
   position: absolute;
   z-index: 45;
   translate: -50% -50%;
-  width: 70cqw;
+  width: 56cqw;
   display: flex;
   justify-content: center;
   text-align: center;
 }
 .kyoto-stage.is-portrait .m-overlay .hud-waiting { position: static; transform: none; }
-.kyoto-stage.is-portrait .m-overlay p { font-size: 13px; margin: 0; }
+.kyoto-stage.is-portrait .m-overlay p { font-size: 13px; line-height: 17px; margin: 0; color: #D9DDE3; text-shadow: 0 1px 6px rgba(0, 0, 0, 0.7); }
 .kyoto-stage.is-portrait .m-overlay .hud-btn { min-height: 48px; padding: 0 22px; font-size: 15px; }
 
 /* Shared scope for desktop pieces reused outside the stage (tomato button, "Zeigen" menu) */
@@ -525,12 +429,14 @@ html:has(.m-room) body {
   container-type: normal;
 }
 
-/* ---------- Zone C bottom: thumb dock (fixed height, so the table never jumps between states) ---------- */
+/* ---------- Zone C bottom: thumb dock ----------
+   72px in every state of a hand (turn, waiting, spectating), so the table never jumps on a turn change. Only the
+   amount drawer adds its own height, and the table zone above is measured again with that height reserved. */
 .m-dock-zone {
   position: relative;
   z-index: 30;
-  flex: 0 0 var(--m-dock-h);
-  height: var(--m-dock-h);
+  flex: 0 0 auto;
+  min-height: var(--m-dock-h);
   box-sizing: border-box;
   padding: 0 max(10px, env(safe-area-inset-right, 0px)) 0 max(10px, env(safe-area-inset-left, 0px));
   display: flex;
@@ -564,7 +470,7 @@ html:has(.m-room) body {
 .m-dock-whisper { margin: 0 0 12px; font-size: 12.5px; color: var(--ink-secondary); text-align: center; width: 100%; }
 .m-actions { display: grid; grid-template-columns: repeat(auto-fit, minmax(0, 1fr)); gap: 8px; }
 .m-btn {
-  height: 50px;
+  height: 52px;
   min-width: 0;
   display: flex;
   flex-direction: column;
@@ -586,57 +492,89 @@ html:has(.m-room) body {
 .m-btn:active { transform: translateY(1px); box-shadow: none; }
 .m-btn:focus-visible { outline: 1.5px solid #F2ECE2; outline-offset: 2px; }
 
-/* Raise drawer: slides up over the three buttons (the table does not move) */
+/* Amount drawer: in the flow above the three buttons (its full height is reserved, nothing is covered).
+   Tall screens: quick sizes, then "- slider + amount". Short screens (<= 760px): one compact row "- amount +",
+   and "Schnellwahl" swaps the quick sizes into that same row. Every control is a 44px target. */
 .m-raise {
-  position: absolute;
-  left: -2px;
-  right: -2px;
-  bottom: calc(100% + 8px);
-  padding: 8px;
+  box-sizing: border-box;
+  margin: 0 0 8px;
+  padding: 6px;
   border-radius: 8px;
-  background: rgba(16, 18, 24, 0.96);
+  background: #14161C;
   border: 1px solid rgba(255, 255, 255, 0.08);
-  box-shadow: 0 -8px 24px rgba(0, 0, 0, 0.45);
   display: flex;
   flex-direction: column;
   gap: 6px;
 }
-.m-raise-presets { display: flex; height: 36px; border-radius: 6px; background: #161920; overflow: hidden; }
+.m-raise-presets { display: flex; gap: 4px; height: 44px; }
 .m-preset {
   flex: 1;
   min-width: 0;
-  border: 0;
-  border-right: 1px solid rgba(255, 255, 255, 0.06);
-  background: transparent;
-  color: #D8CFC0;
-  font-family: var(--font-ui);
-  font-size: 13px;
-  font-weight: 600;
-  cursor: pointer;
-}
-.m-preset.is-active { background: #D2C2AC; color: #1A1C21; }
-.m-raise-close { flex: none; width: 40px; border: 0; background: transparent; color: #B7AE9F; display: grid; place-items: center; cursor: pointer; }
-.m-raise-row { display: flex; align-items: center; gap: 6px; height: 44px; }
-.m-step {
-  flex: none;
-  width: 40px;
-  height: 40px;
-  display: grid;
-  place-items: center;
+  height: 44px;
+  padding: 0;
   border: 0;
   border-radius: 6px;
-  background: #1D212B;
-  color: #EDE6D8;
+  background: rgba(255, 255, 255, 0.05);
+  color: #C2C8D1;
+  font-family: var(--font-ui);
+  font-size: 13.5px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
   cursor: pointer;
 }
-.m-step:disabled { opacity: 0.35; }
+.m-preset.is-active { background: #24344C; color: #FFFFFF; font-weight: 600; }
+.m-raise-less { display: none; flex: 0 0 44px; place-items: center; color: #8B929E; }
+.m-raise-row { display: flex; align-items: center; gap: 4px; height: 44px; }
+.m-step,
+.m-raise-close {
+  flex: none;
+  width: 44px;
+  height: 44px;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  background: rgba(255, 255, 255, 0.05);
+  color: #E6DCCB;
+  cursor: pointer;
+}
+.m-raise-close { background: transparent; color: #8B929E; }
+.m-step:disabled { color: #5F6672; }
+.m-step:active:not(:disabled), .m-preset:active, .m-raise-more:active { background: rgba(255, 255, 255, 0.1); }
 .m-slider { flex: 1; min-width: 0; display: flex; align-items: center; }
 .m-slider .kyoto-pslider { height: 44px; }
 .m-slider .kyoto-pslider-track { height: 4px; margin: 0 13px; border-radius: 2px; }
 .m-slider .kyoto-pslider-fill { border-radius: 2px; background: #D2C2AC; }
 .m-slider .kyoto-pslider-thumb { width: 26px; height: 26px; border-radius: 50%; background: #D2C2AC; border: 2px solid #111317; box-shadow: 0 2px 6px rgba(0, 0, 0, 0.5); }
 .m-slider .kyoto-pslider-hint, .m-slider .kyoto-sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
-.m-raise-amount { flex: none; min-width: 64px; text-align: right; font-family: var(--font-mono); font-variant-numeric: tabular-nums; font-size: 15px; font-weight: 700; color: #FFFFFF; }
+.m-raise-amount { flex: none; min-width: 60px; padding: 0 4px; text-align: right; font-family: var(--font-mono); font-variant-numeric: tabular-nums; font-size: 15px; font-weight: 700; color: #FFFFFF; white-space: nowrap; }
+.m-raise-more {
+  display: none;
+  flex: none;
+  height: 44px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 6px;
+  background: rgba(255, 255, 255, 0.05);
+  color: #C2C8D1;
+  font-family: var(--font-ui);
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+}
+.m-preset:focus-visible, .m-step:focus-visible, .m-raise-close:focus-visible, .m-raise-more:focus-visible { outline: 1.5px solid #F2ECE2; outline-offset: -2px; }
+@media (max-height: 760px) {
+  .m-raise-presets { display: none; }
+  .m-slider { display: none; }
+  .m-raise-more { display: block; order: 4; }
+  .m-raise-less { display: grid; }
+  .m-raise-amount { order: 2; flex: 1; min-width: 0; text-align: center; font-size: 16px; }
+  .m-step[aria-label='Mehr'] { order: 3; }
+  .m-raise-close { order: 5; }
+  .m-dock.has-presets .m-raise-presets { display: flex; }
+  .m-dock.has-presets .m-raise-row { display: none; }
+}
 
 /* Not the hero's turn: one slim pre-action row */
 .m-dock--pre { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 4px; }
@@ -666,13 +604,14 @@ html:has(.m-room) body {
 .m-reveal .kyoto-reveal-btn.is-both { min-width: 92px; min-height: 64px; }
 .m-reveal .kyoto-reveal-btn.is-single { width: 70px; min-height: 64px; }
 
-/* Tomato button above the dock, bottom left of the table */
+/* Tomato button right above the dock, bottom right (the hand strength owns the bottom left); it moves with the
+   dock when the amount drawer opens. */
 .kyoto-stage.m-scope.m-tomato-slot {
   z-index: 35;
-  left: max(10px, env(safe-area-inset-left, 0px));
-  bottom: calc(var(--m-dock-h) + max(10px, env(safe-area-inset-bottom, 0px)) + 6px);
+  right: max(8px, env(safe-area-inset-right, 0px));
+  bottom: calc(100% + 6px);
 }
-.m-tomato-slot .kyoto-tomato-btn { min-height: 40px; }
+.m-tomato-slot .kyoto-tomato-btn { min-height: 44px; }
 .m-tomato-slot .kyoto-tomato-btn-hint { display: none; }
 
 /* Toasts sit under the HUD */
@@ -727,66 +666,6 @@ html:has(.m-room) body {
 .m-ranking-tag { font-size: 11px; color: var(--ink-muted); }
 .m-ranking-stack { font-family: var(--font-mono); font-variant-numeric: tabular-nums; font-weight: 600; color: #E6DCCB; }
 .m-ranking-empty { color: var(--ink-muted); }
-
-/* ---------- Phone landscape fallback: 30px HUD line, actions docked right, table scaled without clipping ---------- */
-.hud-room.is-mobile-landscape {
-  --m-land-dock: 132px;
-  --m-land-hud: 30px;
-  touch-action: manipulation;
-  overscroll-behavior: none;
-}
-.hud-room.is-mobile-landscape .kyoto-viewport--live {
-  box-sizing: border-box;
-  padding: var(--m-land-hud) calc(var(--m-land-dock) + env(safe-area-inset-right, 0px)) 0 env(safe-area-inset-left, 0px);
-}
-.hud-room.is-mobile-landscape .kyoto-stage {
-  --s: calc(min(100vw - var(--m-land-dock) - 12px, (100dvh - var(--m-land-hud)) * 16 / 9) / 1440);
-  width: min(100vw - var(--m-land-dock) - 12px, calc((100dvh - var(--m-land-hud)) * 16 / 9));
-}
-.hud-room.is-mobile-landscape .kyoto-hud-tl {
-  top: max(2px, env(safe-area-inset-top, 0px));
-  left: max(8px, env(safe-area-inset-left, 0px));
-  height: 28px;
-  flex-direction: row;
-  align-items: center;
-  gap: 6px;
-}
-.hud-room.is-mobile-landscape .kyoto-hud-tl .kyoto-hud-invite { margin: 0; }
-.hud-room.is-mobile-landscape .kyoto-hud-invite-face.is-idle > span:not(.kyoto-ui-icon) { display: none; }
-.hud-room.is-mobile-landscape .kyoto-hud-tr { top: max(0px, env(safe-area-inset-top, 0px)); right: max(6px, env(safe-area-inset-right, 0px)); }
-.hud-room.is-mobile-landscape .kyoto-hud-tr .kyoto-icon-btn { width: 30px; height: 30px; }
-.hud-room.is-mobile-landscape .kyoto-turn-banner-slot { top: max(4px, env(safe-area-inset-top, 0px)); }
-.hud-room.is-mobile-landscape .kyoto-turn-text.is-hero,
-.hud-room.is-mobile-landscape .kyoto-turn-text.is-quiet { font-size: 14px; }
-.hud-room.is-mobile-landscape .kyoto-turn-text.is-phase { font-size: 13px; }
-/* Compact action column docked right */
-.hud-room.is-mobile-landscape .kyoto-action-dock {
-  top: auto;
-  right: max(6px, env(safe-area-inset-right, 0px));
-  bottom: max(6px, env(safe-area-inset-bottom, 0px));
-  width: calc(var(--m-land-dock) - 8px);
-  max-height: calc(100dvh - var(--m-land-hud) - 12px);
-  gap: 6px;
-  padding: 6px;
-}
-.hud-room.is-mobile-landscape .kyoto-action-dock .kyoto-presets { grid-auto-flow: row; grid-template-columns: 1fr 1fr; grid-auto-columns: auto; height: auto; gap: 2px; }
-.hud-room.is-mobile-landscape .kyoto-action-dock .kyoto-preset-btn { height: 26px; font-size: 11px; }
-.hud-room.is-mobile-landscape .kyoto-slider-row { flex-wrap: wrap; gap: 2px 6px; }
-.hud-room.is-mobile-landscape .kyoto-slider-row .kyoto-pslider { flex-basis: 100%; height: 30px; }
-.hud-room.is-mobile-landscape .kyoto-slider-bb { display: none; }
-.hud-room.is-mobile-landscape .kyoto-slider-slot { margin-left: auto; }
-.hud-room.is-mobile-landscape .kyoto-action-row,
-.hud-room.is-mobile-landscape .kyoto-action-dock.is-plain .kyoto-action-row { grid-template-columns: 1fr; gap: 6px; }
-.hud-room.is-mobile-landscape .kyoto-btn { height: 44px; font-size: 13.5px; }
-.hud-room.is-mobile-landscape .kyoto-pre {
-  right: max(6px, env(safe-area-inset-right, 0px));
-  bottom: max(6px, env(safe-area-inset-bottom, 0px));
-  width: calc(var(--m-land-dock) - 8px);
-  flex-direction: column;
-  gap: 6px;
-}
-.hud-room.is-mobile-landscape .kyoto-pre-toggle { height: 40px; justify-content: center; }
-.hud-room.is-mobile-landscape .portrait-guard { display: none; }
 
 /* ---------- Mobile lobby: one column, thumb-sized controls, scrolls inside 100dvh ---------- */
 .kyoto-lobby.is-mobile {

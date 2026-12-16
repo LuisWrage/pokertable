@@ -3,19 +3,18 @@
  * unit, so distances are isotropic). The stage is 100cqw wide; its height H (cqw) follows the screen: the shell
  * measures the space between the top HUD and the thumb dock and passes H to `portraitGeometry(H)`.
  *
- *   - Table: wide, compact Hinoki oval (92 wide, 108..118 tall, elliptical corners), Aizome felt, white betting
- *     line ~11px inside the rail. Extra height beyond 118 is split evenly into calm air above the table and above the dock.
- *   - Board at ~41 % of the oval, pot directly below it.
- *   - Hero (slot 0): big hole cards overlapping the bottom rail, the hero status tile below them, the hand strength
- *     below that (the "hero zone" at the bottom of the stage; the action dock lives outside the stage).
- *   - Opponents: Kyoto seat tiles (19.5 x 11.8, i.e. ~76 x 46px on a 390px phone). Top rail 11 / 12 / 1 o'clock,
- *     left column 10 (above the board), 9 and 8 (below the board), right column mirrored (2, 3, 4). Side tiles never
- *     sit beside the board: on a phone a tile next to the 5 board cards would always touch them.
- *   - Card backs hug the tile edge that faces the table. Every street bet stays on its own side of the table, right
- *     at the owner's cards (10 o'clock: below its cards, 8 o'clock: above them, 9 o'clock: below the pot edge, top
- *     rail: below / beside the cards, hero: half way between pot and hole cards), never clumped in the middle; any
- *     two bet anchors are >= 44px apart on a 360px phone.
- *   - The dealer puck always lies on the blue felt inside the white betting line, right beside the dealer's cards.
+ * The table is the desktop table turned on its long axis (scripts/build-portrait-table.py cuts it from the same
+ * raster): a stadium 94 wide and 112..122 tall with half-round caps, 4.2 of Hinoki rail, the dark padded edge,
+ * Aizome cloth and the cream betting line 8 inside the outer edge.
+ *
+ *   - Seats are the same round stools as on the desktop (name, stack, timer ring and seconds inside), 16.4 across.
+ *     The hero sits bottom centre below the table, the own hole cards lie fanned in front of the stool.
+ *   - Opponents follow the contour: 12 o'clock (short-handed) or 11 / 1 on the upper cap, 10 / 2 where the cap
+ *     meets the sides, 9 / 3 and 8 / 4 down the sides, below the board. A side stool never sits beside the board.
+ *   - Every seat has its own lane toward the centre: card backs right in front of the stool, the street bet one
+ *     step further in, the dealer puck beside the cards. Any two bet anchors are >= 44px apart on a 360px phone.
+ *   - Board: five fixed slots in one row; the pot centred right below it.
+ *   - The dealer puck always lies on the blue cloth inside the betting line.
  *
  * Pure data + helpers without imports: used by the table, the hero cards, the chip flights and
  * tests/mobileLayout.test.ts.
@@ -36,18 +35,21 @@ export interface MBox {
 /** Card faces are 140:196. */
 export const CARD_RATIO = 196 / 140;
 
-/** Kyoto seat tile footprint (cqw): clamp(72px, 19.5cqw, 84px) x 46px; 46px = 11.8cqw on a 390px phone. */
-export const TILE = { w: 19.5, h: 11.8 } as const;
-/** Hero status tile (name + stack + sticker trigger) below the hero cards. */
-export const HERO_TILE = { w: 40, h: 9 } as const;
-/** Sticker trigger: its own 38px button right of the hero tile (8px gap). */
-export const STICKER_BTN = { w: 9.8, gap: 2.1 } as const;
+/** Round stool diameter (cqw): 59px on a 360px phone, 64px at 393px, 70px on the widest stage. */
+export const SEAT_D = 16.4;
+const SEAT_R = SEAT_D / 2;
+/** Sticker trigger: a 44px button right of the hero stool. */
+export const STICKER_BTN = { w: 11.2, gap: 2.4 } as const;
 /** 4x2 sticker tray: 4 x 48px + 3 x 6px + 2 x 8px padding + hairline = 228 x 120px (cqw on a 390px phone). */
 export const STICKER_TRAY = { w: 58.5, h: 30.8 } as const;
 /** Opponent card back width and fan (cqw). */
 export const OPP_CARD_W = 7;
 export const OPP_CARD_FAN = 3.4;
-/** Hero hole cards: clamp(68px, 19vw, 82px) wide, centre distance of the two cards (cqw). */
+/** Hero hole cards: 19cqw wide, centre distance of the two cards (cqw). */
+/** A shown opponent hand lies larger on the cloth, a short pitch away from its stool. */
+export const OPP_SHOW = { scale: 1.3, pitch: 4.2 } as const;
+/** The hero's shown hand: tossed `rise` cqw up the table, closed up by `dx` per card, at the size of a board card. */
+export const HERO_SHOW = { scale: 0.66, dx: 3.8, rise: 16.4, tilt: 7 } as const;
 export const HERO_CARD_W = 19;
 export const HERO_CARD_FAN = 16.5;
 /** Dealer puck diameter (cqw). */
@@ -58,40 +60,51 @@ export const BET_BOX = { w: 10, h: 9 } as const;
 export const BET_MIN_GAP_PX = 44;
 /** Pot readout footprint ("Pot 12.500" + compact chips in one row). */
 export const POT_BOX = { w: 34, h: 6 } as const;
-/** Community cards: width 12.6cqw (= clamp(44px, 12.6vw, 54px) on 350..430px phones), gap 4px. */
+/** Community cards: width 12.6cqw, gap 4px. */
 export const BOARD_CARD_W = 12.6;
 export const BOARD_GAP = 1.03;
 
-/** Table: x from 4 to 96, rail 10.5px, betting line 11px inside the rail, elliptical corner radii. */
-export const TABLE_X = { left: 4, right: 96 } as const;
-export const TABLE_RAIL = 2.7;
-export const BET_LINE_INSET = 4.9;
-export const TABLE_CORNER = { rx: 46, ry: 42 } as const;
+/** Table: x from 3 to 97 with half-round caps (radius 47). */
+export const TABLE_X = { left: 3, right: 97 } as const;
+/** Visible Hinoki wood of the rail (16.5px on a 393px phone). */
+export const TABLE_WOOD = 4.2;
+/** Wood + dark padded edge: the blue cloth starts here. */
+export const TABLE_RAIL = 5.5;
+/** Cream betting line: distance from the outer table edge. */
+export const BET_LINE_INSET = 8;
+export const TABLE_CORNER = { rx: 47, ry: 47 } as const;
 /** Oval height range (cqw). Below the minimum the shell narrows the stage instead. */
-export const TABLE_H = { min: 108, max: 118 } as const;
+export const TABLE_H = { min: 112, max: 122 } as const;
 
-/** Fixed parts of the stage around the oval: 16px top air (room for the top-rail callout above its tile) + half a
- * tile on top, hero zone below. */
-const TOP_FIXED = 4.2 + TILE.h / 2;
-/** From the hero card centre (= bottom table edge) down to the bottom of the hand strength line. */
-const HERO_ZONE = HERO_CARD_W * CARD_RATIO / 2 + 1.2 + HERO_TILE.h + 1 + 7;
+/** Fixed parts of the stage around the oval: air for the callout above the top stool + half a stool on top. */
+const TOP_FIXED = 4.6 + SEAT_R;
+/** Hero cards: their centre lies this far above the bottom table edge. */
+const HERO_CARDS_UP = 1;
+const HERO_CARD_H = HERO_CARD_W * CARD_RATIO;
+/** Air between the fanned hole cards and the own stool (the active ring stays whole). */
+const HERO_STOOL_GAP = 1.6;
+/** From the bottom table edge down to the end of the stage: lower half of the cards, the hero stool, 1.2 of air. */
+const HERO_ZONE = HERO_CARD_H / 2 - HERO_CARDS_UP + HERO_STOOL_GAP + SEAT_D + 1.2;
 /** Smallest stage height (cqw) the layout supports; shorter screens get a narrower stage. */
 export const MIN_STAGE_H = TOP_FIXED + TABLE_H.min + HERO_ZONE;
 
 export interface MobileSlot {
   /** Clock position on the portrait table (hero = 6). */
   clock: number;
-  /** Seat tile centre (hero: the status tile). */
+  /** Stool centre. */
   stool: MPt;
-  /** Hole cards (opponents: small backs at the tile edge facing the table; hero: big pair). */
+  /** Hole cards (opponents: small backs in front of the stool; hero: big pair). */
   cards: MPt;
   /** Street bet chips (amount below the chips). */
   bet: MPt;
   dealer: MPt;
-  /** Top-rail tile: the "+N" win label goes below the tile (the action callout always floats above it). */
+  /** Centre of the hand once it is shown (opponents). Set so that shown hands never lie on each other, on the
+      board or on the hero's shown hand. */
+  shown?: MPt;
+  /** Top-rail stool: the "+N" win label goes below the stool (the action callout always floats above it). */
   topRail?: boolean;
-  /** The hero's own wide status tile (below the big hole cards). */
-  heroTile?: boolean;
+  /** The hero's own stool (below the big hole cards). */
+  hero?: boolean;
 }
 
 export interface PortraitGeometry {
@@ -102,34 +115,33 @@ export interface PortraitGeometry {
   board: { cx: number; cy: number; cardW: number; gap: number };
   pot: MPt;
   hero: MobileSlot;
-  /** Hand strength line below the hero status tile. */
+  /** Hand strength: on the dark floor left of the hero stool (the anchor is the right end of the text). */
   heroHand: MPt;
   /** Where the hero's folded cards land: small and face down below the pot. */
   heroFoldLand: MPt;
   /** Where the hero's shown cards land after the forward toss: on the free lower felt, above the hole cards. */
   heroShowLand: MPt;
-  /** Sticker trigger button (right of the hero tile) and the bottom centre of the 4x2 tray above the hero tile. */
+  /** Sticker trigger button (right of the hero stool) and the bottom centre of the 4x2 tray (above the hole cards). */
   stickerBtn: MPt;
   stickerTray: MPt;
   /** Big "+N" when the hero wins: on the pot. */
   heroWinPlus: MPt;
+  /** Short table notes ("Warte auf den Host"): on the free cloth below the pot. */
+  note: MPt;
   /** Every opponent position by clock hour. */
   opponents: Record<number, MobileSlot>;
 
-  /** Spectators see seat 0 as a normal tile on the bottom rail (where the hero cards would be). */
+  /** Spectators see seat 0 as a normal stool on the bottom rail (where the hero cards would be). */
   spectatorBottom: MobileSlot;
 }
 
 function mirror(s: MobileSlot, clock: number): MobileSlot {
   const m = (p: MPt): MPt => ({ x: 100 - p.x, y: p.y });
-  return { clock, stool: m(s.stool), cards: m(s.cards), bet: m(s.bet), dealer: m(s.dealer), topRail: s.topRail };
+  return { clock, stool: m(s.stool), cards: m(s.cards), bet: m(s.bet), dealer: m(s.dealer), shown: s.shown ? m(s.shown) : undefined, topRail: s.topRail };
 }
 
-/** Left column tile: card backs right of the tile (on the felt); bet, cards and puck offsets come per seat. */
-function sideLeft(clock: number, y: number, cardsDy: number, bet: MPt, dealer: MPt): MobileSlot {
-  const x = 1.6 + 10.2;
-  return { clock, stool: { x, y }, cards: { x: x + 15.5, y: y + cardsDy }, bet, dealer };
-}
+/** Side stools keep this centre x at least (4px to the screen edge on a 360px phone, active scale included). */
+const SIDE_X = 9.6;
 
 /**
  * The whole portrait layout for a stage `stageH` cqw tall. Pure: the same input always gives the same anchors.
@@ -140,56 +152,93 @@ export function portraitGeometry(stageH: number): PortraitGeometry {
   const slack = h - TOP_FIXED - HERO_ZONE - th;
   const ty = TOP_FIXED + slack * 0.5;
   const tb = ty + th;
+  /** Extra oval length beyond the minimum: 40 % opens the upper cap, 60 % the lower half. */
   const e = th - TABLE_H.min;
+  const R = TABLE_CORNER.rx;
+  /** Outer contour (left side) at height y. */
+  const contourX = (y: number): number => {
+    const dy = y < ty + R ? ty + R - y : y > tb - R ? y - (tb - R) : 0;
+    return 50 - Math.sqrt(Math.max(0, R * R - dy * dy));
+  };
+  const sideStool = (y: number): MPt => ({ x: Math.max(SIDE_X, contourX(y)), y });
 
-  const board = { cx: 50, cy: ty + th * 0.43, cardW: BOARD_CARD_W, gap: BOARD_GAP };
+  const board = { cx: 50, cy: ty + 48.6 + e * 0.4, cardW: BOARD_CARD_W, gap: BOARD_GAP };
+  const cy = board.cy;
   const boardHalfH = (BOARD_CARD_W * CARD_RATIO) / 2;
-  const pot: MPt = { x: 50, y: board.cy + boardHalfH + 2 + POT_BOX.h / 2 };
+  const pot: MPt = { x: 50, y: cy + boardHalfH + 2 + POT_BOX.h / 2 };
 
-  const heroCardsY = tb;
-  const heroCardTop = heroCardsY - (HERO_CARD_W * CARD_RATIO) / 2;
-  const heroTileY = heroCardsY + (HERO_CARD_W * CARD_RATIO) / 2 + 1.2 + HERO_TILE.h / 2;
+  const heroCardsY = tb - HERO_CARDS_UP;
+  const heroCardTop = heroCardsY - HERO_CARD_H / 2;
+  const heroStoolY = heroCardsY + HERO_CARD_H / 2 + HERO_STOOL_GAP + SEAT_R;
   const hero: MobileSlot = {
     clock: 6,
-    heroTile: true,
-    stool: { x: 50, y: heroTileY },
+    hero: true,
+    stool: { x: 50, y: heroStoolY },
     cards: { x: 50, y: heroCardsY },
-    // Half way between the pot and the hole cards, with >= 18px of free felt above the cards.
+    // Between the pot and the hole cards, with >= 18px of free cloth above the cards.
     bet: { x: 50, y: heroCardTop - 14.7 },
-    // On the felt right above the right hole card.
-    dealer: { x: 73.6, y: heroCardTop - 3.4 },
+    // On the cloth right above the right hole card.
+    dealer: { x: 65.2, y: heroCardTop - 3.2 },
   };
 
-  // Top rail: 11 and 1 o'clock (9-max), 12 o'clock (short-handed). Card backs below the tile.
-  const p11: MobileSlot = {
-    clock: 11,
-    topRail: true,
-    stool: { x: 33, y: ty },
-    cards: { x: 33, y: ty + 11.2 },
-    bet: { x: 43.5, y: ty + 12.6 },
-    dealer: { x: 35.5, y: ty + 19.3 },
-  };
+  // Upper cap. 12 o'clock (short-handed): cards, then the bet straight down the middle.
   const p12: MobileSlot = {
     clock: 12,
     topRail: true,
     stool: { x: 50, y: ty },
-    cards: { x: 50, y: ty + 12 },
-    bet: { x: 50, y: ty + 23 },
-    dealer: { x: 59.5, y: ty + 13 },
+    cards: { x: 50, y: ty + 14 },
+    bet: { x: 50, y: ty + 24.2 },
+    dealer: { x: 59.6, y: ty + 15.2 },
   };
-  // Left column: 10 above the board, 9 and 8 below it (the extra height of a taller oval spreads them out).
-  const boardTop = board.cy - boardHalfH;
-  const y10 = ty + 26 + e * 0.2;
-  const c10 = y10 - 4.9;
-  // 10 o'clock: bet directly below its own cards, centred in the gap down to the board.
-  const p10 = sideLeft(10, y10, -4.9, { x: 29, y: (c10 + 4.9 + boardTop - 1) / 2 + 0.2 }, { x: 36, y: c10 + 1.4 });
-  const y9 = board.cy + 17.2 + e * 0.15;
-  // 9 o'clock: bet below the left pot edge, puck between its cards and its bet.
-  const p9 = sideLeft(9, y9, -3, { x: 43, y: pot.y + POT_BOX.h / 2 + 1.6 + BET_BOX.h / 2 }, { x: 35.2, y: pot.y + POT_BOX.h / 2 + 3.2 });
-  // 8 o'clock sits low enough that its bet (directly above its own cards, toward the pot) is clearly closer to
-  // its own cards than to the 9 o'clock cards above it; it never drifts down to the hero's cards.
-  const y8 = y9 + 23 + e * 0.2;
-  const p8 = sideLeft(8, y8, -3, { x: 27.5, y: y8 - 13 }, { x: 36, y: y8 - 2 });
+  // 11 / 1 o'clock (7 and 9 seats): the stool on the cap, cards below it, the bet beside the cards toward 12.
+  const x11 = 32;
+  const p11: MobileSlot = {
+    clock: 11,
+    topRail: true,
+    stool: { x: x11, y: ty + R - Math.sqrt(R * R - (50 - x11) * (50 - x11)) },
+    cards: { x: 33.4, y: ty + 17.6 },
+    bet: { x: 43.8, y: ty + 16.6 },
+    dealer: { x: 44.5, y: ty + 25.5 },
+  };
+  // 10 / 2 o'clock: where the cap runs into the side. Cards in front of the stool, the bet one step further in,
+  // the puck below the cards (all above the board).
+  const y10 = ty + 27 + e * 0.1;
+  const p10: MobileSlot = {
+    clock: 10,
+    stool: sideStool(y10),
+    cards: { x: 24.5, y: y10 + 1.6 },
+    bet: { x: 35, y: y10 + 3.5 },
+    dealer: { x: 22, y: y10 + 9.25 },
+  };
+  // 9 / 3 o'clock: below the board. Cards in front, the puck between cards and bet, the bet below the pot edge.
+  const y9 = cy + 18.5 + e * 0.1;
+  const p9: MobileSlot = {
+    clock: 9,
+    stool: sideStool(y9),
+    cards: { x: 24.4, y: y9 - 0.5 },
+    bet: { x: 41, y: y9 + 4.4 },
+    dealer: { x: 32.8, y: y9 + 2 },
+  };
+  // 8 / 4 o'clock: on the lower cap. Cards in front, the bet right above its own cards (clearly nearer to them
+  // than to the 9 o'clock cards), the puck beside the cards; never down at the hero's cards.
+  const y8 = y9 + 24 + e * 0.25;
+  const p8: MobileSlot = {
+    clock: 8,
+    stool: sideStool(y8),
+    cards: { x: 26.8, y: y8 - 1.5 },
+    bet: { x: 28, y: y8 - 11.3 },
+    dealer: { x: 35.2, y: y8 - 2 },
+  };
+
+  // Shown hands: a short pitch toward the board. Two seats pitch sideways instead: 11 / 1 o'clock would land on
+  // the 10 / 2 o'clock hand, 9 / 3 o'clock would land on the board.
+  const pitched = (at: MPt): MPt => {
+    const len = Math.hypot(board.cx - at.x, cy - at.y) || 1;
+    return { x: at.x + ((board.cx - at.x) / len) * OPP_SHOW.pitch, y: at.y + ((cy - at.y) / len) * OPP_SHOW.pitch };
+  };
+  for (const s of [p8, p10, p12]) s.shown = pitched(s.cards);
+  p11.shown = { x: p11.cards.x + 3.6, y: p11.cards.y };
+  p9.shown = { x: p9.cards.x + 1.6, y: p9.cards.y + 0.6 };
 
   const opponents: Record<number, MobileSlot> = {
     8: p8, 9: p9, 10: p10, 11: p11, 12: p12,
@@ -202,19 +251,20 @@ export function portraitGeometry(stageH: number): PortraitGeometry {
     board,
     pot,
     hero,
-    heroHand: { x: 50, y: heroTileY + HERO_TILE.h / 2 + 1 + 3.5 },
+    heroHand: { x: 50 - SEAT_R - 2.6, y: heroStoolY },
     heroFoldLand: { x: 50, y: pot.y + 10.2 },
-    heroShowLand: { x: 50, y: heroCardsY - 16.4 },
-    stickerBtn: { x: 50 + HERO_TILE.w / 2 + STICKER_BTN.gap + STICKER_BTN.w / 2, y: heroTileY },
-    stickerTray: { x: 50, y: heroTileY - HERO_TILE.h / 2 - 1.6 },
+    heroShowLand: { x: 50, y: heroCardsY - HERO_SHOW.rise },
+    stickerBtn: { x: 50 + SEAT_R + STICKER_BTN.gap + STICKER_BTN.w / 2, y: heroStoolY },
+    stickerTray: { x: 50, y: heroCardTop - 1.6 },
     heroWinPlus: { x: 50, y: pot.y + 5 },
+    note: { x: 50, y: pot.y + POT_BOX.h / 2 + 5 },
     opponents,
     spectatorBottom: {
       clock: 6,
       stool: { x: 50, y: tb },
-      cards: { x: 50, y: tb - 12 },
-      bet: { x: 50, y: tb - 23 },
-      dealer: { x: 59.5, y: tb - 13 },
+      cards: { x: 50, y: tb - 14 },
+      bet: { x: 50, y: tb - 24.2 },
+      dealer: { x: 59.6, y: tb - 15.2 },
     },
   };
 }
@@ -262,12 +312,51 @@ export function potBox(g: PortraitGeometry): MBox {
   return boxAround(g.pot, POT_BOX.w, POT_BOX.h);
 }
 
-export function tileBox(s: MobileSlot): MBox {
-  return s.heroTile ? boxAround(s.stool, HERO_TILE.w, HERO_TILE.h) : boxAround(s.stool, TILE.w, TILE.h);
+/** Bounding box of the round stool. */
+export function seatBox(s: MobileSlot): MBox {
+  return boxAround(s.stool, SEAT_D, SEAT_D);
+}
+
+/** Does the round stool of `s` reach into box `b` (with `air` cqw to spare)? */
+export function seatHitsBox(s: MobileSlot, b: MBox, air = 0): boolean {
+  const nx = Math.min(Math.max(s.stool.x, b.left), b.right);
+  const ny = Math.min(Math.max(s.stool.y, b.top), b.bottom);
+  return Math.hypot(s.stool.x - nx, s.stool.y - ny) < SEAT_D / 2 + air;
+}
+
+/** Do two round stools touch (with `air` cqw to spare)? */
+export function seatsTouch(a: MobileSlot, b: MobileSlot, air = 0): boolean {
+  return Math.hypot(a.stool.x - b.stool.x, a.stool.y - b.stool.y) < SEAT_D + air;
 }
 
 export function oppCardsBox(s: MobileSlot): MBox {
   return boxAround(s.cards, OPP_CARD_W + OPP_CARD_FAN, OPP_CARD_W * CARD_RATIO);
+}
+
+/** All four corners of the opponent's card backs lie on the blue cloth. */
+export function cardsOnFelt(g: PortraitGeometry, s: MobileSlot, air = 0): boolean {
+  const b = oppCardsBox(s);
+  return [
+    { x: b.left, y: b.top },
+    { x: b.right, y: b.top },
+    { x: b.left, y: b.bottom },
+    { x: b.right, y: b.bottom },
+  ].every((p) => insideFelt(g, p, air));
+}
+
+/** Footprint of a shown opponent hand. */
+export function shownCardsBox(s: MobileSlot): MBox {
+  return boxAround(s.shown ?? s.cards, (OPP_CARD_W + OPP_CARD_FAN) * OPP_SHOW.scale, OPP_CARD_W * CARD_RATIO * OPP_SHOW.scale);
+}
+
+/** Footprint of the hero's shown hand on the cloth (the cards pivot at 90 % of their height, tilt included). */
+export function heroShownBox(g: PortraitGeometry): MBox {
+  const w = HERO_CARD_W * HERO_SHOW.scale;
+  const hgt = w * CARD_RATIO;
+  const slack = Math.sin((HERO_SHOW.tilt * Math.PI) / 180) * hgt;
+  const half = HERO_CARD_FAN / 2 - HERO_SHOW.dx + w / 2 + slack;
+  const pivotY = g.hero.cards.y - (HERO_CARD_W * CARD_RATIO) / 2 + 0.9 * HERO_CARD_W * CARD_RATIO - HERO_SHOW.rise;
+  return { left: 50 - half, right: 50 + half, top: pivotY - 0.9 * hgt - 1, bottom: pivotY + 0.1 * hgt + 1 };
 }
 
 export function heroCardsBox(g: PortraitGeometry): MBox {

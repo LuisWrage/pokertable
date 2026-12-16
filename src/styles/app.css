@@ -19,22 +19,7 @@ button { font: inherit; }
   letter-spacing: 0.04em;
 }
 
-/* Portrait guard: phones in portrait are asked to rotate. */
-.portrait-guard {
-  display: none;
-  position: fixed;
-  inset: 0;
-  z-index: 9999;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 12px;
-  padding: 28px;
-  text-align: center;
-  background: var(--bg-stone);
-  color: var(--washi-ivory);
-}
-.portrait-guard p { color: var(--ink-secondary); }
-@media (max-width: 900px) and (orientation: portrait) {
-  .portrait-guard { display: flex; }
-}
+/* Usable viewport height: dvh follows the browser chrome on phones; vh is the fallback for older engines.
+   useViewportHeight() overrides --app-h from VisualViewport where the on-screen keyboard shrinks the view. */
+:root { --app-h: 100vh; }
+@supports (height: 100dvh) { :root { --app-h: 100dvh; } }

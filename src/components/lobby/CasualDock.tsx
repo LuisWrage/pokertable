@@ -186,7 +186,7 @@ export default function CasualDock({ navigate, active, onPreview }: Props) {
                 <span className="lc-label" id="lobby-seats-label">
                   Plätze
                 </span>
-                <div className="lc-options" role="radiogroup" aria-labelledby="lobby-seats-label">
+                <div className="lc-options lc-options--1ch" role="radiogroup" aria-labelledby="lobby-seats-label">
                   {SEAT_OPTIONS.map((n) => (
                     <button
                       type="button"
@@ -232,7 +232,7 @@ export default function CasualDock({ navigate, active, onPreview }: Props) {
                     <span className="lc-label" id="lobby-timer-label">
                       Zug-Timer in Sekunden
                     </span>
-                    <div className="lc-options" role="radiogroup" aria-labelledby="lobby-timer-label">
+                    <div className="lc-options lc-options--2ch" role="radiogroup" aria-labelledby="lobby-timer-label">
                       {TIMER_OPTIONS.map((t) => (
                         <button
                           type="button"

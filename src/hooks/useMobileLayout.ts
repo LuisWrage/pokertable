@@ -1,4 +1,6 @@
 import { useEffect, useState } from 'react';
+import type { TableLayoutMode } from '../utils/actionSession';
+import { tableLayoutMode } from '../utils/tableLayoutMode';
 
 /**
  * Phone detection for the dedicated mobile layout (portrait table, thumb dock, slim HUD).
@@ -114,4 +116,33 @@ export function toggleFullscreen(): void {
   }
   if (root.requestFullscreen) void root.requestFullscreen({ navigationUI: 'hide' }).catch(() => {});
   else root.webkitRequestFullscreen?.();
+}
+
+/**
+ * Layout family of the table screen for the current viewport (see utils/tableLayoutMode.ts). Re-evaluated on
+ * resize, rotation and pointer changes; the returned value only changes when the family changes.
+ */
+export function useTableLayoutMode(maxSeats: number): TableLayoutMode {
+  const read = () => {
+    const env = readEnv();
+    return tableLayoutMode({ width: env.width, height: env.height, coarse: env.coarse }, maxSeats);
+  };
+  const [mode, setMode] = useState<TableLayoutMode>(read);
+  useEffect(() => {
+    const update = () => setMode(read());
+    update();
+    const queries = ['(pointer: coarse)', '(orientation: portrait)'].map((q) => window.matchMedia(q));
+    for (const q of queries) q.addEventListener('change', update);
+    window.addEventListener('resize', update);
+    window.addEventListener('orientationchange', update);
+    window.visualViewport?.addEventListener('resize', update);
+    return () => {
+      for (const q of queries) q.removeEventListener('change', update);
+      window.removeEventListener('resize', update);
+      window.removeEventListener('orientationchange', update);
+      window.visualViewport?.removeEventListener('resize', update);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [maxSeats]);
+  return mode;
 }
