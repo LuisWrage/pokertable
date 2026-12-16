@@ -40,7 +40,6 @@ export interface TableStageProps {
   emojiEvents: EmojiEvent[];
   emojiMuted: boolean;
   showBB: boolean;
-  onToggleBB: () => void;
   onEmptySeat: (seatIndex: number) => void;
   /** Hero sticker circles next to the hero's own name circle (hover / tap). */
   stickerOpen: boolean;
@@ -78,7 +77,7 @@ const NO_FX: SeatActionEvent[] = [];
 const at = (p: { x: number; y: number }): CSSProperties => ({ left: pct(p.x), top: pct(p.y) });
 
 export default function TableStage({
-  state, mySeatIndex, emojiEvents, emojiMuted, showBB, onToggleBB, onEmptySeat, overlay,
+  state, mySeatIndex, emojiEvents, emojiMuted, showBB, onEmptySeat, overlay,
   stickerOpen, onStickerOpenChange, onStickerPick, stickerCooling,
   heroCaption, heroOverlay, onInvite, heroStagingBar,
   tomatoEvents, tomatoSound = true, tomatoTargeting = false, onTomatoTarget, tomatoButton,
@@ -340,7 +339,6 @@ export default function TableStage({
                 timerSec={state.config.turnTimerSec}
                 bigBlind={bb}
                 showBB={showBB}
-                onToggleBB={onToggleBB}
                 onOwnClick={onOwnSeat}
                 stickerOpen={isMe && stickerOpen}
                 fx={fx}

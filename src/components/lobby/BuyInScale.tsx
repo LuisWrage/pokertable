@@ -112,7 +112,8 @@ export default function BuyInScale({ min, max, step, value, onChange, disabled =
             disabled={off}
             onClick={() => onChange(s.value)}
           >
-            {s.label} <span className="lc-num">{fmtInt(s.value)}</span>
+            <span>{s.label}</span>
+            <span className="lc-num">{fmtInt(s.value)}</span>
           </button>
         ))}
       </div>

@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
 import type { SeasonRank } from '../../competitive/tiers';
 import { fmtInt } from '../competitive/format';
 import { LOBBY_VIEWS, MAX_PLAYER_NAME, type LobbyView } from './lobbyState';
+import Qty from './Qty';
 
 interface Props {
   view: LobbyView;
@@ -20,9 +21,10 @@ interface Props {
 }
 
 /**
- * The one calm line above the room: club mark, the four flat destinations, and a compact status strip (bankroll,
- * coins, identity) divided by hairlines. The player name is plain type; only a click turns it into an underlined
- * inline edit (Enter / blur saves, Escape cancels).
+ * Corner HUD above the room, without any bar or box behind it: club mark on the left, the four flat destinations in
+ * the middle (the active one carries a 2px washi stroke under its word), bankroll, coins and identity on the right.
+ * The player name is plain type; only a click turns it into an underlined inline edit (Enter / blur saves, Escape
+ * cancels).
  */
 export default function LobbyTopBar({ view, onNavigate, bankroll, coins, rank, rp, name, onCommitName, editRequest = 0, initialEditing = false }: Props) {
   const [editing, setEditing] = useState(initialEditing);
@@ -65,7 +67,7 @@ export default function LobbyTopBar({ view, onNavigate, bankroll, coins, rank, r
   return (
     <header className="lc-top" data-qa="lobby-top">
       <div className="lc-brand">
-        <img className="lc-brand-mark" src="/assets/raster/club-emblem.webp" width={26} height={26} alt="" draggable={false} />
+        <img className="lc-brand-mark" src="/assets/raster/club-emblem.webp" width={22} height={22} alt="" draggable={false} />
         <span className="lc-brand-name">Poker Club</span>
       </div>
 
@@ -79,27 +81,20 @@ export default function LobbyTopBar({ view, onNavigate, bankroll, coins, rank, r
             data-qa={`mode-${v.id}`}
             onClick={() => onNavigate(v.id)}
           >
-            {v.label}
+            <span className="lc-nav-word">{v.label}</span>
           </button>
         ))}
       </nav>
 
       <div className="lc-status">
-        <span className="lc-status-item" title="Bankroll · Spiel-Chips">
-          <span className="lc-num lc-status-value" data-qa="bankroll">
-            {fmtInt(bankroll)}
-          </span>
-          <span className="lc-status-unit">Chips</span>
-        </span>
-        <span className="lc-status-rule" aria-hidden />
-        <button type="button" className="lc-status-item lc-coins" title="Coins · zum Shop" data-qa="coins" onClick={() => onNavigate('shop')}>
+        <Qty className="lc-bankroll" value={fmtInt(bankroll)} unit="Chips" qa="bankroll" />
+        <button type="button" className="lc-coins" title="Coins · zum Shop" data-qa="coins" onClick={() => onNavigate('shop')}>
           <img src="/assets/ui/icons/coin.svg" width={15} height={15} alt="" draggable={false} />
           <span className="lc-num lc-coins-value">{fmtInt(coins)}</span>
           <span className="lc-visually-hidden">Coins</span>
         </button>
-        <span className="lc-status-rule" aria-hidden />
         <span className="lc-identity">
-          <img className="lc-identity-rank" src={rank.iconPath} width={20} height={20} alt={rank.name} draggable={false} />
+          <img className="lc-identity-rank" src={rank.iconPath} width={22} height={22} alt={rank.name} draggable={false} />
           {editing ? (
             <input
               ref={inputRef}
@@ -121,7 +116,7 @@ export default function LobbyTopBar({ view, onNavigate, bankroll, coins, rank, r
               {name || 'Name wählen'}
             </button>
           )}
-          <span className="lc-num lc-identity-rp">{fmtInt(rp)} RP</span>
+          <Qty className="lc-identity-rp" value={fmtInt(rp)} unit="RP" />
         </span>
       </div>
     </header>

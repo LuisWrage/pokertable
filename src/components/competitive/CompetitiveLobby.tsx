@@ -1,4 +1,4 @@
-import { useEffect, useState, type CSSProperties } from 'react';
+import { useEffect, useState, type CSSProperties, type ReactNode } from 'react';
 import {
   calculateRatholingMinBuyIn,
   canClaimDailyReload,
@@ -14,6 +14,7 @@ import { useNow } from '../../hooks/useNow';
 import { soundEngine } from '../../audio/soundEngine';
 import BuyInScale from '../lobby/BuyInScale';
 import { MAX_PLAYER_NAME } from '../lobby/lobbyState';
+import Qty from '../lobby/Qty';
 import type { CompetitivePreview } from '../lobby/stageScene';
 import { Emblem, LineIcon } from './CompIcon';
 import { fmtClock, fmtFactor, fmtInt, fmtLongClock } from './format';
@@ -42,9 +43,10 @@ export function tierLockReason(tier: CompetitiveTier, rp: number, bankroll: numb
 }
 
 /**
- * Competitive as an edge-anchored console: one hairline row of four stake columns (pure type, no cards) above one
- * band with context, the tactile buy-in scale and the single primary action. Hovering or choosing a tier, and every
- * move of the buy-in, is reported upwards so the table shows that tier's chips and felt signet.
+ * Competitive as an asymmetric game menu at the lower edge, floating on the room's shadow without a bar behind it:
+ * bottom left the four stakes as a plain type list, bottom right the chosen stake in large type with the tactile
+ * buy-in scale and the single primary action. Hovering or choosing a tier, and every move of the buy-in, is reported
+ * upwards so the table shows that tier's chips and felt signet.
  */
 export default function CompetitiveLobby({ navigate, active, profile, update, name, onNeedName, onPreview }: Props) {
   const [selected, setSelected] = useState<TierId | null>(null);
@@ -98,9 +100,35 @@ export default function CompetitiveLobby({ navigate, active, profile, update, na
     navigate(`/room/${code}`);
   };
 
+  // What the one primary action says. A tier that is only previewed keeps the button in place, quietly switched off.
+  let cta: ReactNode = 'Platz nehmen';
+  if (locked) {
+    cta = (
+      <>
+        <LineIcon name="lock" size={13} />
+        <span className="lc-num">{fmtClock(lockLeft)}</span>
+      </>
+    );
+  } else if (blocked === 'rp') {
+    cta = (
+      <span>
+        Ab <Qty value={fmtInt(tier.unlockRp)} unit="RP" /> freigeschaltet
+      </span>
+    );
+  } else if (blocked === 'bankroll') {
+    cta = 'Bankroll reicht nicht';
+  }
+
+  const rangeMin = blocked ? tier.minBuyIn : effMin;
+  const rangeMax = blocked ? tier.maxBuyIn : effMax;
+  const middle = tier.minBuyIn + (tier.maxBuyIn - tier.minBuyIn) / 2;
+  // First paint (before the range effect ran) already stands on the middle of the range, never on 0.
+  const shownValue = blocked ? middle : Math.min(rangeMax, Math.max(rangeMin, buyIn || middle));
+
   return (
     <section className="lc-dock lc-dock--competitive" data-qa="competitive-lobby" aria-label="Competitive">
-      <div className="lc-rail" role="radiogroup" aria-label="Stake-Tier">
+      {/* Left: the four stakes as a plain type list. No boxes; the active one carries a 2px mark in its colour. */}
+      <div className="lc-tiers" role="radiogroup" aria-label="Stake-Tier">
         {COMPETITIVE_TIERS.map((t) => {
           const reason = tierLockReason(t, profile.rp, profile.bankroll, minFor(t));
           const isActive = t.id === tier.id;
@@ -114,6 +142,7 @@ export default function CompetitiveLobby({ navigate, active, profile, update, na
               data-qa={`tier-${t.id}`}
               className={`lc-tier${isActive ? ' is-active' : ''}${reason ? ' is-locked' : ''}`}
               style={style}
+              title={reason === 'rp' ? `Ab ${fmtInt(t.unlockRp)} RP` : reason === 'bankroll' ? 'Bankroll reicht nicht' : undefined}
               onClick={() => {
                 soundEngine.unlock();
                 setSelected(t.id);
@@ -125,108 +154,90 @@ export default function CompetitiveLobby({ navigate, active, profile, update, na
               onFocus={() => setHovered(t.id)}
               onBlur={() => setHovered(null)}
             >
-              <span className="lc-tier-head">
-                <span className="lc-tier-id">
-                  <Emblem src={t.iconPath} size={18} />
-                  <span className="lc-tier-name">{t.name}</span>
-                </span>
-                {reason === 'rp' ? (
-                  <span className="lc-tier-state is-lock">
-                    <LineIcon name="lock" size={12} />
-                    <span className="lc-num">{fmtInt(t.unlockRp)} RP</span>
-                  </span>
-                ) : reason === 'bankroll' ? (
-                  <span className="lc-tier-state is-lock">
-                    <LineIcon name="lock" size={12} />
-                    <span className="lc-tier-state-word">Bankroll</span>
-                  </span>
-                ) : (
-                  <span className="lc-tier-state lc-num" title="RP-Faktor">
-                    {fmtFactor(t.rpMultiplier)}
-                  </span>
-                )}
-              </span>
+              <Emblem src={t.iconPath} size={20} />
+              <span className="lc-tier-name">{t.name}</span>
               <span className="lc-num lc-tier-blinds">
                 {fmtInt(t.smallBlind)}/{fmtInt(t.bigBlind)}
               </span>
-              <span className="lc-tier-foot">
-                <span className="lc-num">
-                  {fmtInt(t.minBuyIn)}–{fmtInt(t.maxBuyIn)}
-                </span>{' '}
-                · <span className="lc-num">{t.requiredOrbits}</span> Orbits
-              </span>
+              <span className="lc-tier-lock">{reason && <LineIcon name="lock" size={12} />}</span>
             </button>
           );
         })}
       </div>
 
-      <div className="lc-band" data-qa="buyin">
-        <div className="lc-band-context">
-          <p className="lc-context-line">
-            {tier.name} · <span className="lc-num">{COMPETITIVE_MAX_SEATS}</span>-Max · <span className="lc-num">{tier.requiredActiveHands}</span> Hände Pflicht
+      {/* Right: the chosen stake in large type, the buy-in and the one action. */}
+      <div className="lc-hero" data-qa="buyin" style={{ '--tier-accent': tier.accentColor } as TierStyle}>
+        <div className="lc-hero-head">
+          <p className="lc-hero-blinds" data-qa="hero-blinds" aria-label={`Blinds ${tier.smallBlind} / ${tier.bigBlind}`}>
+            <span className="lc-num">{fmtInt(tier.smallBlind)}</span>
+            <span className="lc-hero-slash" aria-hidden>
+              /
+            </span>
+            <span className="lc-num">{fmtInt(tier.bigBlind)}</span>
           </p>
-          {locked ? (
-            <p className="lc-context-note is-alert" role="status" data-qa="competitive-lock">
-              <LineIcon name="lock" size={12} />
-              <span>
-                Competitive pausiert · noch <span className="lc-num">{fmtClock(lockLeft)}</span>
+          <div className="lc-hero-id">
+            <p className="lc-hero-name">{tier.name}</p>
+            <p className="lc-hero-meta">
+              <span className="lc-num">{COMPETITIVE_MAX_SEATS}</span>-Max · <span className="lc-num">{tier.requiredOrbits}</span> Orbits Pflicht ·{' '}
+              <Qty value={fmtFactor(tier.rpMultiplier)} unit="RP" />
+            </p>
+          </div>
+          <p className="lc-hero-note" data-qa="hero-note">
+            {locked ? (
+              <span className="lc-context-note is-alert" role="status" data-qa="competitive-lock">
+                Competitive pausiert · Casual bleibt frei spielbar
               </span>
-            </p>
-          ) : profile.bankroll < DAILY_RELOAD_THRESHOLD ? (
-            <button
-              type="button"
-              className="lc-text-btn lc-reload"
-              disabled={!reloadAvailable}
-              onClick={() => update((p) => claimDailyReload(p, Date.now()))}
-            >
-              <LineIcon name="reload" size={12} />
-              {reloadAvailable ? (
-                <span>
-                  Tages-Reload (<span className="lc-num">+{fmtInt(DAILY_RELOAD_AMOUNT)}</span>)
-                </span>
-              ) : (
-                <span>
-                  Reload in <span className="lc-num">{fmtLongClock(reloadWait)}</span>
-                </span>
-              )}
-            </button>
-          ) : !blocked && effMin > tier.minBuyIn ? (
-            <p className="lc-context-note">
-              Nach Gewinn-Ausstieg: mindestens <span className="lc-num">{fmtInt(effMin)}</span> Chips
-            </p>
-          ) : null}
+            ) : profile.bankroll < DAILY_RELOAD_THRESHOLD ? (
+              <button
+                type="button"
+                className="lc-text-btn lc-reload"
+                data-qa="daily-reload"
+                disabled={!reloadAvailable}
+                onClick={() => update((p) => claimDailyReload(p, Date.now()))}
+              >
+                <LineIcon name="reload" size={12} />
+                {reloadAvailable ? (
+                  <span>
+                    Tages-Reload (<span className="lc-num">+{fmtInt(DAILY_RELOAD_AMOUNT)}</span>)
+                  </span>
+                ) : (
+                  <span>
+                    Reload in <span className="lc-num">{fmtLongClock(reloadWait)}</span>
+                  </span>
+                )}
+              </button>
+            ) : blocked === 'rp' ? (
+              <span className="lc-context-note" data-qa="tier-locked-note">
+                Noch <Qty value={fmtInt(Math.max(0, tier.unlockRp - profile.rp))} unit="RP" /> · Vorschau auf dem Tisch
+              </span>
+            ) : blocked === 'bankroll' ? (
+              <span className="lc-context-note" data-qa="tier-locked-note">
+                Mindestens <Qty value={fmtInt(effMin)} unit="Chips" /> Bankroll
+              </span>
+            ) : effMin > tier.minBuyIn ? (
+              <span className="lc-context-note">
+                Nach Gewinn-Ausstieg: mindestens <Qty value={fmtInt(effMin)} unit="Chips" />
+              </span>
+            ) : null}
+          </p>
         </div>
 
-        {blocked ? (
-          <p className="lc-band-locked" data-qa="tier-locked-note">
-            <LineIcon name="lock" size={13} />
-            {blocked === 'rp' ? (
-              <span>
-                Ab <span className="lc-num">{fmtInt(tier.unlockRp)} RP</span> freigeschaltet · noch{' '}
-                <span className="lc-num">{fmtInt(Math.max(0, tier.unlockRp - profile.rp))} RP</span>
-              </span>
-            ) : (
-              <span>
-                Bankroll reicht nicht · mindestens <span className="lc-num">{fmtInt(effMin)}</span> Chips
-              </span>
-            )}
-          </p>
-        ) : (
-          <>
-            <div className="lc-band-buyin">
-              <p className="lc-buyin-value">
-                <span className="lc-num lc-buyin-number" data-qa="buyin-value">
-                  {fmtInt(buyIn)}
-                </span>
-                <span className="lc-buyin-unit">Chips</span>
-              </p>
-              <BuyInScale min={effMin} max={effMax} step={tier.bigBlind} value={buyIn} onChange={setBuyIn} />
-            </div>
-            <button type="button" className="lc-cta" data-qa="competitive-start" disabled={!canStart} onClick={start}>
-              Platz nehmen
-            </button>
-          </>
-        )}
+        <div className="lc-hero-play">
+          <div className="lc-hero-buyin">
+            <Qty className="lc-buyin-value" numClassName="lc-buyin-number" value={fmtInt(shownValue)} unit="Chips" qa="buyin-value" />
+            <BuyInScale min={rangeMin} max={rangeMax} step={tier.bigBlind} value={shownValue} onChange={setBuyIn} disabled={!!blocked} />
+          </div>
+          <button
+            type="button"
+            className={`lc-cta${blocked || locked ? ' is-quiet' : ''}`}
+            data-qa="competitive-start"
+            disabled={!canStart}
+            onClick={start}
+          >
+            {cta}
+          </button>
+        </div>
+
       </div>
     </section>
   );

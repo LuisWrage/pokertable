@@ -22,7 +22,6 @@ interface Props {
   timerSec: number;
   bigBlind: number;
   showBB: boolean;
-  onToggleBB: () => void;
   /** Click / tap / Enter on the hero's own name circle (pointerType '' for keyboard). */
   onOwnClick: (pointerType: string) => void;
   /** Hero sticker menu is open: the name circle lifts softly (scale + contact shadow + hinoki rim). */
@@ -55,7 +54,7 @@ const KNOCK_KEYFRAMES: Keyframe[] = [
 
 /** Hinoki stool with name, stack, action plaque and the flush turn-timer arc. */
 export default function Seat({
-  seat, isMe, isActive, isWinner, deadlineTs, timerSec, bigBlind, showBB, onToggleBB, onOwnClick,
+  seat, isMe, isActive, isWinner, deadlineTs, timerSec, bigBlind, showBB, onOwnClick,
   fx = [], handOver = false, onTakeOver, stickerOpen = false,
 }: Props) {
   const stool = useRasterAsset('stool');
@@ -174,23 +173,11 @@ export default function Seat({
           {seat.isHost && <span className="kyoto-host">Host</span>}
           {seat.isBot && !seat.isSimulatedOpponent && <span className="kyoto-host">Bot</span>}
           <div className="kyoto-player-name">{seat.name}</div>
-          {isMe ? (
-            <button
-              type="button"
-              className="kyoto-player-stack tabular-nums"
-              title="Zwischen Chips und BB umschalten"
-              onClick={(e) => {
-                e.stopPropagation();
-                onToggleBB();
-              }}
-            >
-              <AmountText text={stackText} />
-            </button>
-          ) : (
-            <div className="kyoto-player-stack tabular-nums">
-              <AmountText text={stackText} />
-            </div>
-          )}
+          {/* Plain read-out: chips / BB is switched only in the top-left HUD. A click anywhere in the own name circle
+              falls through to the seat and opens the sticker menu. */}
+          <div className="kyoto-player-stack tabular-nums">
+            <AmountText text={stackText} />
+          </div>
           {afk && !timed ? (
             // Competitive AFK: one calm status line ("AFK · Fold") instead of an extra tag above the name.
             <div className="kyoto-player-action-tag kc-afk-line" data-qa="afk-tag">

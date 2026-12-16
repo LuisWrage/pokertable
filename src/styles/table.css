@@ -792,7 +792,6 @@ body.is-card-dragging * { cursor: grabbing !important; }
   color: #D6C6AE;
   white-space: nowrap;
 }
-.kyoto-stage button.kyoto-player-stack { cursor: pointer; pointer-events: auto; }
 .kyoto-stage .kyoto-player-action-tag {
   max-width: 100%;
   overflow: hidden;

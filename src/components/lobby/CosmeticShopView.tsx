@@ -3,6 +3,7 @@ import { SHOP_CATALOG, SHOP_CATEGORY_LABEL, type ShopItem } from '../../shop/cat
 import { buildStageColumns } from './stageScene';
 import ChipStack from '../table/ChipStack';
 import { fmtInt } from '../competitive/format';
+import Qty from './Qty';
 
 /** Three staggered clay columns for the chip showcase (ivory, copper-graded, hinoki tan). */
 const SHOWCASE_CHIPS = buildStageColumns([1, 5, 1000], [4, 6, 3]);
@@ -51,8 +52,9 @@ function Exhibit({ item }: { item: ShopItem }) {
 }
 
 /**
- * Atelier & Shop: a quiet catalogue in a hairline grid (4 across, 2 x 2 on a phone). Nothing is for sale yet; every
- * compartment shows its planned coin price and "Bald", and a click answers with one calm line instead of a dead end.
+ * Atelier & Shop: four open display compartments over the dimmed room, divided only by vertical hairlines (no
+ * cards, no plinth boxes, no spot gradients). Nothing is for sale yet; every compartment shows its planned coin price
+ * and "Bald", and a click answers with one calm line instead of a dead end.
  */
 export default function CosmeticShopView({ coins }: { coins: number }) {
   const [opened, setOpened] = useState<string | null>(null);
@@ -68,11 +70,9 @@ export default function CosmeticShopView({ coins }: { coins: number }) {
         <div className="lc-wallet">
           <p className="lc-wallet-coins">
             <img src="/assets/ui/icons/coin.svg" width={18} height={18} alt="" draggable={false} />
-            <span className="lc-num" data-qa="shop-coins">
-              {fmtInt(coins)} Coins
-            </span>
+            <Qty value={fmtInt(coins)} unit="Coins" qa="shop-coins" />
           </p>
-          <p className="lc-wallet-note">Freischaltung im nächsten Update</p>
+          <p className="lc-wallet-note">Bald verfügbar</p>
         </div>
       </header>
 
@@ -105,7 +105,7 @@ export default function CosmeticShopView({ coins }: { coins: number }) {
       <p className={`lc-shop-foot${openedItem ? ' is-shown' : ''}`} role="status" aria-live="polite" data-qa="shop-preview-note">
         {openedItem ? (
           <>
-            {SHOP_CATEGORY_LABEL[openedItem.category]} {openedItem.name}: {openedItem.subtitle}. Vorschau · Coins werden über Season-Meilensteine verdient
+            {SHOP_CATEGORY_LABEL[openedItem.category]} · {openedItem.name}: Vorschau · Coins werden über Season-Meilensteine verdient
           </>
         ) : (
           'Fach antippen für die Vorschau'

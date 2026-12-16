@@ -128,6 +128,8 @@ export interface SoundEngineOptions {
 export interface PlayOptions {
   /** Extra gain on top of the mix table (e.g. 0.7 for an opponent's fold). */
   gain?: number;
+  /** Playback-rate factor for sampled sounds (1 = as recorded). The session summary raises it tick by tick. */
+  rate?: number;
 }
 
 function browserAudioContext(): AudioCtxCtor | null {
@@ -383,7 +385,8 @@ export class PokerSoundEngine {
         src.buffer = buffer;
         const g = ctx.createGain();
         const varyGain = spec.vary ? 1 + (this.random() * 2 - 1) * 0.06 : 1;
-        if (spec.vary) src.playbackRate.value = 0.96 + this.random() * 0.08;
+        const rate = (spec.vary ? 0.96 + this.random() * 0.08 : 1) * (opts.rate ?? 1);
+        if (rate !== 1) src.playbackRate.value = rate;
         g.gain.value = spec.baseGain * varyGain * extra;
         src.connect(g).connect(this.master);
         this.track(src);

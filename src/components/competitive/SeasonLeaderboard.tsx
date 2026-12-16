@@ -3,6 +3,7 @@ import { buildSeasonLeaderboard, SEASON_LABEL } from '../../competitive/seasonLe
 import type { CompetitiveProfile } from '../../competitive/profileStore';
 import { getRankForRp, rankProgress } from '../../competitive/tiers';
 import { Emblem, LineIcon } from './CompIcon';
+import Qty from '../lobby/Qty';
 import { fmtInt } from './format';
 
 function fmtBb(n: number): string {
@@ -12,8 +13,9 @@ function fmtBb(n: number): string {
 }
 
 /**
- * Season board set like a printed ranking table: a large season title, the player's own standing with a 2px
- * progress line, then plain rows divided by hairlines. The own row carries a 2px washi line on the left, no box.
+ * Season board set like a printed ranking table, floating without any sheet or card over the dimmed room: a large
+ * season title, the player's own standing with a 2px progress line, then plain rows divided by hairlines. The own
+ * row carries a 2px washi line on the left, no box.
  */
 export default function SeasonLeaderboard({ profile, name }: { profile: CompetitiveProfile; name: string }) {
   const rows = useMemo(
@@ -25,9 +27,12 @@ export default function SeasonLeaderboard({ profile, name }: { profile: Competit
   const progress = rankProgress(profile.rp);
 
   // Open on the player's own row, not on the top of a table they may be far down in.
-  const ownRow = useRef<HTMLTableRowElement>(null);
+  const ownRow = useRef<HTMLDivElement>(null);
   useEffect(() => {
-    ownRow.current?.scrollIntoView({ block: 'center' });
+    const row = ownRow.current;
+    const box = row?.parentElement;
+    // Scroll only the list itself (scrollIntoView would also move the fixed lobby behind it).
+    if (row && box) box.scrollTop = row.offsetTop - box.offsetTop - (box.clientHeight - row.offsetHeight) / 2;
   }, []);
 
   return (
@@ -44,12 +49,12 @@ export default function SeasonLeaderboard({ profile, name }: { profile: Competit
           <Emblem src={rank.iconPath} size={28} alt={rank.name} />
           <div className="lc-standing-body">
             <p className="lc-standing-rank">
-              {rank.name} · <span className="lc-num">{fmtInt(profile.rp)} RP</span>
+              {rank.name} · <Qty value={fmtInt(profile.rp)} unit="RP" />
             </p>
             <p className="lc-standing-next">
               {progress.next ? (
                 <>
-                  Noch <span className="lc-num">{fmtInt(progress.missingRp)} RP</span> bis {progress.next.name}
+                  Noch <Qty value={fmtInt(progress.missingRp)} unit="RP" /> bis {progress.next.name}
                 </>
               ) : (
                 'Höchste RP-Liga · Meister über die Top 25'
@@ -62,47 +67,48 @@ export default function SeasonLeaderboard({ profile, name }: { profile: Competit
         </div>
       </header>
 
-      <div className="lc-board-scroll">
-        <table className="lc-rows">
-          <thead>
-            <tr>
-              <th className="lc-col-pos">#</th>
-              <th>Spieler</th>
-              <th>Liga</th>
-              <th className="lc-col-num lc-col-bb">Netto BB</th>
-              <th className="lc-col-num">RP</th>
-            </tr>
-          </thead>
-          <tbody>
-            {rows.map((r) => (
-              <tr key={r.playerId} className={r.isYou ? 'is-you' : undefined} ref={r.isYou ? ownRow : undefined}>
-                <td className="lc-col-pos lc-num">
-                  {r.position === 1 ? (
-                    <span className="lc-crown" title="Platz 1">
-                      <LineIcon name="crown-minimal" size={14} />
-                    </span>
-                  ) : (
-                    r.position
-                  )}
-                </td>
-                <td>
-                  <span className="lc-player">
-                    {r.name}
-                    {r.isYou && <span className="lc-you">Du</span>}
+      {/* Column heads stand outside the scroll area, so the rows can pass under a soft fade instead of a solid bar. */}
+      <div className="lc-rows" role="table" aria-label="Season-Rangliste">
+        <div className="lc-row lc-row--head" role="row">
+          <span role="columnheader">#</span>
+          <span role="columnheader">Spieler</span>
+          <span role="columnheader">Liga</span>
+          <span role="columnheader" className="lc-col-num lc-col-bb">
+            Netto BB
+          </span>
+          <span role="columnheader" className="lc-col-num">
+            RP
+          </span>
+        </div>
+        <div className="lc-board-scroll" role="rowgroup">
+          {rows.map((r) => (
+            <div key={r.playerId} role="row" className={`lc-row${r.isYou ? ' is-you' : ''}`} ref={r.isYou ? ownRow : undefined}>
+              <span role="cell" className="lc-num lc-col-pos">
+                {r.position === 1 ? (
+                  <span className="lc-crown" title="Platz 1">
+                    <LineIcon name="crown-minimal" size={14} />
                   </span>
-                </td>
-                <td>
-                  <span className="lc-league">
-                    <Emblem src={r.rank.iconPath} size={18} />
-                    {r.rank.name}
-                  </span>
-                </td>
-                <td className={`lc-col-num lc-col-bb lc-num ${r.netBb > 0 ? 'is-pos' : r.netBb < 0 ? 'is-neg' : ''}`}>{fmtBb(r.netBb)}</td>
-                <td className="lc-col-num lc-num">{fmtInt(r.rp)}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
+                ) : (
+                  r.position
+                )}
+              </span>
+              <span role="cell" className="lc-player">
+                <span className="lc-player-name">{r.name}</span>
+                {r.isYou && <span className="lc-you">Du</span>}
+              </span>
+              <span role="cell" className="lc-league">
+                <Emblem src={r.rank.iconPath} size={18} />
+                {r.rank.name}
+              </span>
+              <span role="cell" className={`lc-col-num lc-col-bb lc-num ${r.netBb > 0 ? 'is-pos' : r.netBb < 0 ? 'is-neg' : ''}`}>
+                {fmtBb(r.netBb)}
+              </span>
+              <span role="cell" className="lc-col-num lc-num">
+                {fmtInt(r.rp)}
+              </span>
+            </div>
+          ))}
+        </div>
       </div>
     </section>
   );

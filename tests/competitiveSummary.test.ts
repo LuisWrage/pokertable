@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
@@ -8,6 +10,8 @@ import {
   SUMMARY_COUNT_END_MS,
   SUMMARY_COUNT_START_MS,
   SUMMARY_REVEAL_MS,
+  summaryCountNumber,
+  summaryCountProgress,
   summaryCountText,
   summaryFinalFrame,
   summaryFrameAt,
@@ -142,28 +146,97 @@ describe('summary progression: four phases', () => {
   });
 });
 
-describe('summary sheet', () => {
+describe('summary count without the unit', () => {
+  it('gives the bare signed number for the mono figure', () => {
+    expect(summaryCountNumber(0, 46)).toBe('+0');
+    expect(summaryCountNumber(46, 46)).toBe('+46');
+    expect(summaryCountNumber(0, -15)).toBe('−0');
+    expect(summaryCountNumber(-15, -15)).toBe('−15');
+    expect(summaryCountNumber(0, 0)).toBe('0');
+    expect(summaryCountNumber(1_200, 1_200)).toBe('+1.200');
+  });
+
+  it('reports the progress of the count-up for the rising chip ticks', () => {
+    expect(summaryCountProgress(0)).toBe(0);
+    expect(summaryCountProgress(SUMMARY_COUNT_START_MS)).toBe(0);
+    expect(summaryCountProgress((SUMMARY_COUNT_START_MS + SUMMARY_COUNT_END_MS) / 2)).toBeCloseTo(0.5, 6);
+    expect(summaryCountProgress(SUMMARY_COUNT_END_MS + 500)).toBe(1);
+  });
+});
+
+describe('post-match screen', () => {
   const render = (s: CompetitiveSummary) => renderToStaticMarkup(createElement(CompetitiveSummaryModal, { summary: s, onClose: () => undefined }));
+  const css = readFileSync(resolve('src/styles/lobbyCraft.css'), 'utf8');
+  const section = css.slice(css.indexOf('= post-match screen'));
+  const rule = (selector: string): string => {
+    const at = section.indexOf(`\n${selector} {`);
+    expect(at, selector).toBeGreaterThanOrEqual(0);
+    return section.slice(at, section.indexOf('}', at));
+  };
 
   it('opens on the previous standing: no "Noch X RP bis ..." yet', () => {
     const html = render(summary({ rpBefore: 120, rpAfter: 166 }));
     expect(html).toContain('data-phase="rest"');
     expect(html).not.toContain('data-qa="summary-next"');
     expect(html).not.toMatch(/Noch .* bis Silber/);
-    expect(html).toContain('+0 RP');
+    expect(html).toMatch(/data-qa="summary-rp">\+0<\/span><span class="lc-result-rp-unit">RP</);
     expect(html).toContain('aria-label="+46 RP"');
-    expect(html).toMatch(/>120 RP</);
+    expect(html).toMatch(/data-qa="summary-total">120<\/span><span class="lc-qty-unit">RP</);
   });
 
-  it('is an editorial sheet: title, three bare rows, one washi action, no inner boxes', () => {
+  it('is one open column: context, 56px emblem, figure, line, strip, compact action', () => {
     const html = render(summary());
-    expect(html).toContain('Session-Abrechnung');
     expect(html).toContain('Tisch verlassen');
-    for (const row of ['Netto-Chips', 'Bankroll neu', 'Aktive Hände']) expect(html).toContain(row);
-    expect(html.split('<dt>').length - 1).toBe(3);
+    expect(html).toContain('width="56" height="56"');
     expect(html).toContain('class="lc-cta lc-result-continue"');
-    for (const old of ['kc-primary', 'kc-scorecard', 'kc-card']) expect(html).not.toContain(old);
-    expect(html).toContain('width="48"');
+    for (const old of ['kc-primary', 'kc-scorecard', 'kc-card', 'kc-modal-scrim', 'lc-result-glow', 'lc-result-rows', 'is-pulsing']) expect(html).not.toContain(old);
+  });
+
+  it('has no box, no frame, no glow and no full-width button', () => {
+    const root = rule('.lc-result');
+    for (const decl of ['position: fixed', 'inset: 0', 'background: rgba(9, 11, 15, 0.9)', 'display: flex', 'align-items: center', 'justify-content: center']) {
+      expect(root).toContain(decl);
+    }
+    const column = rule('.lc-result-column');
+    expect(column).toContain('max-width: 480px');
+    expect(column).not.toMatch(/background|border|box-shadow/);
+    expect(section).not.toMatch(/radial-gradient|#0F1218|box-shadow|blur\(/);
+    const button = rule('.lc-result-continue');
+    expect(button).toContain('min-width: 190px');
+    expect(button).toContain('height: 44px');
+    expect(button).toContain('margin-top: 36px');
+    expect(section).not.toMatch(/\.lc-result-continue[^}]*width: 100%/);
+  });
+
+  it('sets the figure at 56px with a separate 16px unit and a sharp 4px line', () => {
+    expect(rule('.lc-result-rp-value')).toMatch(/font-size: 56px;[\s\S]*font-weight: 700;[\s\S]*letter-spacing: -0\.04em/);
+    expect(rule('.lc-result-rp-unit')).toMatch(/margin-left: 6px;[\s\S]*font-size: 16px;[\s\S]*font-weight: 500/);
+    expect(rule('.lc-result-rp.is-pos')).toContain('#4CC38A');
+    expect(rule('.lc-result-rp.is-neg')).toContain('#E86A61');
+    expect(rule('.lc-result-rp')).toContain('#8A93A2');
+    expect(rule('.lc-result-track')).toContain('height: 4px');
+    expect(rule('.lc-result-league')).toContain('margin: 28px 0');
+    expect(rule('.lc-result-next')).toContain('min-height: 24px');
+  });
+
+  it('shows the three figures side by side as a strip, not as a receipt table', () => {
+    const html = render(summary({ bankrollAfter: 6_850 }, { netChips: 1_850, activeHandsPlayed: 34 }));
+    for (const label of ['Netto-Chips', 'Bankroll', 'Pflicht-Hände']) expect(html).toContain(`<dt>${label}</dt>`);
+    expect(html.split('<dt>').length - 1).toBe(3);
+    expect(html).toContain('>+1.850<');
+    expect(html).toContain('>6.850<');
+    // "34/18": the two parts touch, no space and no spaced slash.
+    expect(html).toMatch(/<span class="lc-num">34<\/span><span class="lc-num lc-result-hands-of">\/18<\/span>/);
+    const strip = rule('.lc-result-strip');
+    expect(strip).toContain('grid-template-columns: repeat(3, 1fr)');
+    expect(rule('.lc-result-strip > div + div')).toContain('border-left: 1px solid rgba(236, 228, 214, 0.08)');
+  });
+
+  it('never puts a unit or a gap into a monospace figure', () => {
+    const html = render(summary({ rpBefore: 120, rpAfter: 166 }));
+    const mono = [...html.matchAll(/<span class="lc-num[^"]*"[^>]*>([^<]*)<\/span>/g)].map((m) => m[1] ?? '');
+    expect(mono.length).toBeGreaterThan(3);
+    for (const t of mono) expect(t, t).not.toMatch(/RP|Chips|\s/);
   });
 
   it('shows a consistent 0 RP when the floor swallowed the penalty', () => {
@@ -174,10 +247,9 @@ describe('summary sheet', () => {
       ),
     );
     expect(html).toContain('aria-label="0 RP"');
-    expect(html).toContain('>0 RP<');
-    expect(html).toContain('Untergrenze erreicht · Abbruch-Strafe −15 RP');
+    expect(html).toContain('Untergrenze erreicht · Strafe −15 RP');
     expect(html).toContain('Vorzeitiger Abbruch');
     // The big number never shows the deduction that did not land.
-    expect(html).toMatch(/data-qa="summary-rp"[^>]*>0 RP</);
+    expect(html).toMatch(/class="lc-result-rp is-zero"[^>]*><span[^>]*data-qa="summary-rp">0<\/span>/);
   });
 });
