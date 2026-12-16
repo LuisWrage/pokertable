@@ -27,6 +27,7 @@ export default function CornerPlaque({ roomCode, blindsLabel, showBB, copied, on
           type="button"
           className={`kyoto-hud-toggle ${showBB ? 'is-active' : ''}`}
           aria-pressed={showBB}
+          data-qa="bb-toggle"
           onClick={onToggleBB}
           title="Zwischen Chips und BB umschalten"
         >

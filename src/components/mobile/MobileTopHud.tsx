@@ -10,9 +10,6 @@ interface Props {
   onToggleBB: () => void;
   copied: boolean;
   onInvite: () => void;
-  canFullscreen: boolean;
-  isFullscreen: boolean;
-  onFullscreen: () => void;
   onRanking: () => void;
   onMenu: () => void;
   /** Competitive: orbit / escrow readout beside the blinds. */
@@ -22,12 +19,13 @@ interface Props {
 }
 
 /**
- * One-line phone HUD (~40px + safe area), no plates, no boxes. Left: blinds (tap: chips / BB) and the invite icon.
- * Centre: whose turn it is. Right: at most three 36px icons (fullscreen, ranking, menu).
+ * One-line phone HUD (44px + safe area), no plates, no boxes. Left: blinds (tap: chips / BB) and the invite icon.
+ * Centre: the status zone (whose turn it is, short table notes). Right: ranking and menu. Every control is a
+ * 44px touch target; fullscreen lives in the menu.
  */
 export default function MobileTopHud({
   state, mySeatIndex, blindsLabel, showBB, onToggleBB, copied, onInvite,
-  canFullscreen, isFullscreen, onFullscreen, onRanking, onMenu, status, hideInvite = false,
+  onRanking, onMenu, status, hideInvite = false,
 }: Props) {
   return (
     <header className="m-hud" data-qa="mobile-hud">
@@ -37,6 +35,7 @@ export default function MobileTopHud({
           className={`m-hud-blinds tabular-nums ${showBB ? 'is-bb' : ''}`}
           aria-pressed={showBB}
           aria-label="Zwischen Chips und BB umschalten"
+          data-qa="bb-toggle"
           onClick={onToggleBB}
         >
           {blindsLabel}
@@ -63,18 +62,6 @@ export default function MobileTopHud({
       {/* Waiting / spectating between hands: the centre stays empty instead of "Warte auf Spieler". */}
       <div className="m-hud-mid">{state && state.street !== 'waiting' && <TurnBanner state={state} mySeatIndex={mySeatIndex} />}</div>
       <nav className="m-hud-right" aria-label="Tischsteuerung">
-        {canFullscreen && (
-          <button
-            type="button"
-            className="m-icon"
-            data-qa="fullscreen"
-            aria-label={isFullscreen ? 'Vollbild verlassen' : 'Vollbild'}
-            aria-pressed={isFullscreen}
-            onClick={onFullscreen}
-          >
-            <span className={`kyoto-ui-icon ${isFullscreen ? 'kyoto-ui-icon--fullscreen-exit' : 'kyoto-ui-icon--fullscreen'}`} aria-hidden />
-          </button>
-        )}
         <button type="button" className="m-icon" data-qa="ranking" aria-label="Ranking öffnen" onClick={onRanking}>
           <span className="kyoto-ui-icon kyoto-ui-icon--ranking" aria-hidden />
         </button>

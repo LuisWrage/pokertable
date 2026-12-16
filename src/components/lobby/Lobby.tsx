@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { useMobileLayout } from '../../hooks/useMobileLayout';
 import { preloadClubAssets } from '../../utils/assetPreloader';
 import { soundEngine } from '../../audio/soundEngine';
@@ -25,6 +25,9 @@ import {
 } from './stageScene';
 import '../../styles/kyoto-competitive.css';
 import '../../styles/lobbyCraft.css';
+
+/** Least free height (px) between top line and menu in which the table still reads as a table. */
+const MIN_ROOM_PX = 128;
 
 interface Props {
   navigate: (path: string) => void;
@@ -99,11 +102,13 @@ export default function Lobby({ navigate }: Props) {
   const dockRef = useRef<HTMLDivElement>(null);
   const [topHeight, setTopHeight] = useState(60);
   const [dockHeight, setDockHeight] = useState(0);
+  const [viewH, setViewH] = useState(() => (typeof window === 'undefined' ? 800 : window.innerHeight));
   useLayoutEffect(() => {
     const top = topRef.current;
     const dock = dockRef.current;
     if (!top || !dock || typeof ResizeObserver === 'undefined') return;
     const measure = () => {
+      setViewH(window.innerHeight);
       setTopHeight(top.getBoundingClientRect().height);
       // A hidden dock measures 0: keep the last height, so the room behind Rangliste / Shop stays where it was.
       const h = dock.getBoundingClientRect().height;
@@ -113,17 +118,25 @@ export default function Lobby({ navigate }: Props) {
     const ro = new ResizeObserver(measure);
     ro.observe(top);
     ro.observe(dock);
-    return () => ro.disconnect();
+    window.addEventListener('resize', measure);
+    return () => {
+      ro.disconnect();
+      window.removeEventListener('resize', measure);
+    };
   }, []);
+  // The table is the room's picture, not a control: where the menu leaves no room for it (phone in landscape, a
+  // short phone with all options open) it steps out instead of standing tiny behind the form.
+  const cramped = isTableView(view) && dockHeight > 0 && viewH - topHeight - dockHeight < MIN_ROOM_PX;
 
   return (
     <div
       className={`lc-lobby is-${view}${mobile.isMobile ? ' is-mobile' : ''}`}
+      style={{ '--lobby-top': `${Math.round(topHeight)}px` } as CSSProperties}
       data-qa="lobby"
       data-view={view}
       onPointerDown={() => soundEngine.unlock()}
     >
-      <LobbyStageCanvas scene={stageScene} dockHeight={dockHeight} topHeight={topHeight} parallax={!mobile.isMobile} />
+      <LobbyStageCanvas scene={stageScene} dockHeight={dockHeight} topHeight={topHeight} parallax={!mobile.isMobile} cramped={cramped} />
 
       <div className="lc-top-wrap" ref={topRef}>
         <LobbyTopBar

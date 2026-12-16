@@ -1,4 +1,4 @@
-import { useEffect, type ReactNode } from 'react';
+import { useEffect, useRef, type ReactNode } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import '../../styles/kyoto-drawers.css';
 
@@ -23,6 +23,18 @@ export default function Drawer({ open, title, onClose, children, footer, sheet =
     return () => window.removeEventListener('keydown', onKey);
   }, [open, onClose]);
 
+  // Focus goes into the panel while it is open and back to the control that opened it afterwards.
+  const panelRef = useRef<HTMLElement>(null);
+  useEffect(() => {
+    if (!open) return;
+    const opener = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    const raf = requestAnimationFrame(() => panelRef.current?.focus({ preventScroll: true }));
+    return () => {
+      cancelAnimationFrame(raf);
+      if (opener && opener.isConnected && opener !== document.body) opener.focus({ preventScroll: true });
+    };
+  }, [open]);
+
   return (
     <AnimatePresence>
       {open && (
@@ -36,6 +48,8 @@ export default function Drawer({ open, title, onClose, children, footer, sheet =
           />
           <motion.aside
             className={`hud-drawer kyoto-drawer-panel${sheet ? ' is-sheet' : ''}`}
+            ref={panelRef}
+            tabIndex={-1}
             role="dialog"
             aria-label={title}
             initial={sheet ? { y: '100%' } : { x: '100%' }}

@@ -1,0 +1,102 @@
+/**
+ * Lobby on phones: nothing cut off, no page scroll sideways, touch targets, the casual form with timer + password.
+ *   node scripts/qa/lobby.mjs <WxH,...> [tag]
+ */
+import { launch, openPage, BASE, settle, shot } from './harness.mjs';
+
+const sizes = (process.argv[2] ?? '390x844,402x874,844x390').split(',').map((s) => s.split('x').map(Number));
+const tag = process.argv[3] ?? 'lobby';
+const all = [];
+const browser = await launch();
+const audit = (page, minTarget) => page.evaluate((minTarget) => {
+  const vw = window.innerWidth;
+  const vh = window.innerHeight;
+  const out = [];
+  const vis = (el) => {
+    const r = el.getBoundingClientRect();
+    const cs = getComputedStyle(el);
+    return r.width > 1 && r.height > 1 && cs.visibility !== 'hidden' && cs.display !== 'none' && Number(cs.opacity) > 0.05;
+  };
+  // Text that is clipped by its own box (ellipsis or hidden overflow).
+  for (const el of document.querySelectorAll('h1, h2, h3, p, span, label, button, a, input, div')) {
+    if (!vis(el) || el.children.length > 0) continue;
+    const cs = getComputedStyle(el);
+    const r = el.getBoundingClientRect();
+    if (r.bottom < 0 || r.top > vh) continue;
+    const txt = (el.tagName === 'INPUT' ? el.placeholder || el.value : el.textContent || '').trim();
+    if (!txt) continue;
+    if (el.tagName === 'INPUT') {
+      const probe = document.createElement('span');
+      probe.style.cssText = `position:absolute;visibility:hidden;white-space:nowrap;font:${cs.font};letter-spacing:${cs.letterSpacing}`;
+      probe.textContent = txt;
+      document.body.appendChild(probe);
+      const need = probe.getBoundingClientRect().width + parseFloat(cs.paddingLeft) + parseFloat(cs.paddingRight);
+      probe.remove();
+      if (need > r.width + 1) out.push(`input text cut: "${txt.slice(0, 30)}" needs ${Math.round(need)} has ${Math.round(r.width)}`);
+    } else if (el.scrollWidth > el.clientWidth + 1 && cs.overflowX !== 'visible') {
+      out.push(`text cut: "${txt.slice(0, 30)}" ${el.scrollWidth}>${el.clientWidth} .${el.className.toString().slice(0, 30)}`);
+    }
+    if (r.left < -1 || r.right > vw + 1) out.push(`outside the screen: "${txt.slice(0, 30)}" ${Math.round(r.left)}..${Math.round(r.right)} of ${vw}`);
+  }
+  // Images / previews cut by the screen edge.
+  for (const el of document.querySelectorAll('img, svg, canvas, [data-qa="lobby-stage"] *')) {
+    if (!vis(el) || el.classList.contains('lc-floor')) continue; // the floor overscans on purpose
+    const r = el.getBoundingClientRect();
+    if (r.width < 24 || r.bottom < 0 || r.top > vh) continue;
+    if (r.left < -1 || r.right > vw + 1) out.push(`cut by the screen: <${el.tagName.toLowerCase()} .${el.className.toString().slice(0, 30)}> ${Math.round(r.left)}..${Math.round(r.right)} of ${vw}`);
+  }
+  for (const el of document.querySelectorAll('button, a[href], input, select, [role="tab"], [role="switch"], [role="button"]')) {
+    if (!vis(el) || el.disabled) continue;
+    const r0 = el.getBoundingClientRect();
+    if (r0.bottom < 0 || r0.top > vh) continue;
+    // What a finger reaches counts (a target may be carried by an enlarged hit area).
+    const cx = r0.left + r0.width / 2;
+    const cy = r0.top + r0.height / 2;
+    const reach = (dx, dy) => {
+      const t = document.elementFromPoint(cx + dx, cy + dy);
+      return !!t && (t === el || el.contains(t) || t.contains(el) && t.tagName === 'LABEL');
+    };
+    if (!reach(0, 0)) continue; // covered or scrolled under something: not reachable here at all
+    let rw = 0;
+    let rh = 0;
+    for (let d = 1; d <= 40; d++) { if (reach(d - 0.5, 0) && reach(-(d - 0.5), 0)) rw = 2 * d; else break; }
+    for (let d = 1; d <= 40; d++) { if (reach(0, d - 0.5) && reach(0, -(d - 0.5))) rh = 2 * d; else break; }
+    const r = { width: Math.max(rw, 0), height: Math.max(rh, 0) };
+    if (r.width < minTarget - 0.5 || r.height < minTarget - 0.5) out.push(`target ${Math.round(r.width)}x${Math.round(r.height)}: "${(el.getAttribute('aria-label') || el.textContent || el.placeholder || '').trim().slice(0, 28)}" .${el.className.toString().slice(0, 28)}`);
+  }
+  const de = document.documentElement;
+  if (de.scrollWidth > vw + 1) out.push(`page scrolls sideways: ${de.scrollWidth} in ${vw}`);
+  return [...new Set(out)];
+}, minTarget);
+
+for (const [w, h] of sizes) {
+  const id = `${w}x${h}`;
+  const page = await openPage(browser, { w, h, dpr: 2 });
+  await page.goto(`${BASE}/`);
+  await settle(page, 1800);
+  const station = async (name) => {
+    const problems = await audit(page, 44);
+    await shot(page, `${tag}/${id}-${name}`);
+    all.push({ id, name, problems });
+    console.log(`${id} ${name} ${problems.length ? 'PROBLEMS\n  ' + problems.join('\n  ') : 'ok'}`);
+  };
+  await station('1-start');
+  const more = page.locator('.lc-text-btn', { hasText: 'Timer und Passwort' });
+  if (await more.isVisible().catch(() => false)) {
+    await more.tap();
+    await settle(page, 700);
+    await station('2-casual-options');
+    await page.locator('.lc-text-btn', { hasText: 'Weniger Optionen' }).tap();
+  }
+  for (const v of ['competitive', 'rangliste', 'shop']) {
+    await page.locator(`[data-qa="mode-${v}"]`).tap();
+    await settle(page, 900);
+    await station(`3-${v}`);
+  }
+  console.log(`${id} errors ${page.errors.slice(0, 3)}`);
+  await page.context().close();
+}
+await browser.close();
+const bad = all.filter((s) => s.problems.length);
+console.log(`\n${all.length} stations, ${bad.length} with problems`);
+process.exit(0);

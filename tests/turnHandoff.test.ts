@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest';
 import { TURN_FADE_IN_MS, TURN_FADE_OUT_MS, nextTurnRingState, paintedProgress, turnProgress } from '../src/utils/turnHandoff';
-import { tileRingPath } from '../src/components/mobile/MobileSeatTile';
 
 describe('soft turn hand-over', () => {
   it('a seat that was never on the clock shows nothing and never plays a fade-out', () => {
@@ -33,13 +32,5 @@ describe('soft turn hand-over', () => {
     expect(paintedProgress(false, turnProgress(null, 10, 0), 0.37)).toBe(0.37);
     // Never painted: full ring (it is invisible anyway).
     expect(paintedProgress(false, 1, null)).toBe(1);
-  });
-
-  it('the phone tile ring starts at 12 o\'clock (top centre) and closes its path', () => {
-    const d = tileRingPath(76, 46, 10);
-    expect(d.startsWith('M 38 0 ')).toBe(true);
-    expect(d.endsWith('Z')).toBe(true);
-    // Clockwise: first leg runs right along the top edge.
-    expect(d).toContain('H 66');
   });
 });

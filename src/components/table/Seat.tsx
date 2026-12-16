@@ -124,7 +124,7 @@ export default function Seat({
               ? (e) => { if (e.key === 'Enter') onAfk(e.currentTarget); }
               : undefined
       }
-      title={onTakeOver ? 'Platz übernehmen' : seat.isSimulatedOpponent ? 'Simulierter Gegner (Testmodus)' : undefined}
+      title={onTakeOver ? 'Platz übernehmen' : seat.isSimulatedOpponent ? 'Simulierter Gegner (Testmodus)' : seat.name}
       aria-label={isMe ? 'Sticker senden' : onTakeOver ? `Platz von ${seat.name} übernehmen` : onAfk ? `${seat.name} ist AFK` : seat.name}
       aria-haspopup={isMe ? 'menu' : undefined}
       aria-expanded={isMe ? stickerOpen : undefined}
@@ -175,7 +175,7 @@ export default function Seat({
           <div className="kyoto-player-name">{seat.name}</div>
           {/* Plain read-out: chips / BB is switched only in the top-left HUD. A click anywhere in the own name circle
               falls through to the seat and opens the sticker menu. */}
-          <div className="kyoto-player-stack tabular-nums">
+          <div className={`kyoto-player-stack tabular-nums ${stackText.length >= 11 ? 'is-xlong' : stackText.length >= 9 ? 'is-long' : ''}`}>
             <AmountText text={stackText} />
           </div>
           {afk && !timed ? (
@@ -187,7 +187,7 @@ export default function Seat({
           ) : timed ? (
             <div className={`kyoto-player-action-tag tabular-nums ${urgent ? 'is-urgent' : ''}`}>{secs}s</div>
           ) : (
-            innerFlag && (
+            innerFlag ? (
               <div className={`kyoto-player-action-tag is-${innerFlag.kind}`}>
                 {innerFlag.short ? (
                   <>
@@ -198,6 +198,9 @@ export default function Seat({
                   innerFlag.text
                 )}
               </div>
+            ) : (
+              // Phone layouts name the state in words as well (the desktop keeps its frame alone).
+              allin && <div className="kyoto-player-action-tag kyoto-allin-word">All-In</div>
             )
           )}
         </div>

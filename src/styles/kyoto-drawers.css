@@ -265,7 +265,9 @@
   font-weight: 600;
   color: var(--kd-title);
 }
-.kd-last-amount { flex: none; font-size: 13px; font-weight: 600; color: var(--kd-pos); }
+/* The pot a winner takes: a plain amount with its word, not a signed gain (the net result is the Netto column). */
+.kd-last-amount { flex: none; display: inline-flex; align-items: baseline; gap: 6px; font-size: 13px; font-weight: 600; color: var(--kd-title); }
+.kd-last-unit { font-size: 11px; font-weight: 500; color: var(--kd-muted); }
 .kd-last-meta { margin: 0; font-size: 11.5px; color: var(--kd-muted); }
 .kd-board { display: flex; gap: 4px; }
 .kd-board img { height: 52px; border-radius: 4px; box-shadow: 0 3px 8px rgba(0, 0, 0, 0.42); }
@@ -297,4 +299,18 @@
 @media (prefers-reduced-motion: reduce) {
   .kd-btn, .kd-close, .kd-field input { transition: none; }
   .kd-btn:active:not(:disabled) { transform: none; }
+}
+
+/* The panel takes the focus when it opens (so it returns to its button afterwards); it shows no ring of its own. */
+.kyoto-drawer-panel:focus { outline: none; }
+
+/* Touch: every control in a drawer or sheet answers on at least 44 x 44 CSS px. */
+@media (pointer: coarse), (max-width: 900px) {
+  .kd-close { width: 44px; height: 44px; margin: -6px; }
+  .kd-btn,
+  .kd-grid2 > .kd-btn,
+  .kd-grid2.is-compact > .kd-btn { height: 44px; }
+  .kd-field input { height: 44px; }
+  .kd-btn.is-sm { height: 44px; min-width: 44px; }
+  .kyoto-drawer-panel .kyoto-switch-row { min-height: 48px; }
 }

@@ -4,6 +4,8 @@ import type { ClientMessage, PlayerActionType, PublicSeatState, PublicTableState
 import { soundEngine } from '../audio/soundEngine';
 import { computeActionOptions, type ActionOptions } from '../components/common/game';
 import { actionCase } from '../components/common/format';
+import { clamp } from '../components/common/game';
+import { TAP_GUARD_MS, boundsNotice, raiseButtonView, type PreAction, type RaiseButtonView } from '../utils/actionSession';
 import { betResolutionText, resolveDraggedBetAction, type DraggedBetResolution } from '../utils/betRounding';
 import { baseBettingDenom } from '../utils/chipBreakdown';
 
@@ -90,6 +92,31 @@ export interface BetDraftApi {
   /** Validate + send a staged / dragged amount; below the minimum it stays staged and the stepper pulses. */
   commitAmount: (amount: number, o?: CommitOptions) => DraggedBetResolution;
   ownGlideRef: MutableRefObject<OwnGlide | null>;
+
+  // ---- one action session above every layout (portrait dock, landscape column, desktop console) ----
+  /** The raise controls are open / armed (phone: the amount drawer; desktop: the armed dock). */
+  raiseOpen: boolean;
+  setRaiseOpen: (open: boolean) => void;
+  /** Street total the raise controls show: the draft once chips are staged, otherwise the minimum raise. */
+  raiseTotal: number;
+  /** What the Bet / Raise button says and sends for the current draft. */
+  raiseView: RaiseButtonView;
+  /** Queued pre-action of this hand (Check / Fold, Auto-Check). */
+  pre: PreAction;
+  setPre: (p: PreAction) => void;
+  fold: () => boolean;
+  checkCall: () => boolean;
+  /** Send the draft as bet / raise / all-in (below the minimum: stays staged, the stepper pulses). */
+  confirmRaise: () => boolean;
+  /**
+   * False for a short moment after the action buttons appeared or moved (own turn began, layout changed, the
+   * raise drawer opened): a tap that was aimed at the old screen never lands on a fresh button.
+   */
+  tapAllowed: (kind?: 'action' | 'confirm') => boolean;
+  /** The layout changed (rotation, resize across a breakpoint): hold taps briefly and cancel open gestures. */
+  layoutChanged: () => void;
+  /** Bumped on every layout change: open drag / pointer gestures end without an action. */
+  gestureEpoch: number;
 }
 
 const BetDraftContext = createContext<BetDraftApi | null>(null);
@@ -124,6 +151,10 @@ export function useBetDraftController({ state, me, send, fmt }: Params): BetDraf
   const [pulseKey, setPulseKey] = useState(0);
   const [commitState, setCommit] = useState<PendingCommit | null>(null);
   const [notice, setNotice] = useState<BetNotice | null>(null);
+  const [raiseOpen, setRaiseOpenState] = useState(false);
+  const [pre, setPre] = useState<PreAction>(null);
+  const [gestureEpoch, setGestureEpoch] = useState(0);
+  const guardRef = useRef<{ action: number; confirm: number }>({ action: 0, confirm: 0 });
   const firedRef = useRef<{ key: string; at: number }>({ key: '', at: 0 });
   const ownGlideRef = useRef<OwnGlide | null>(null);
   const idRef = useRef(1);
@@ -134,11 +165,31 @@ export function useBetDraftController({ state, me, send, fmt }: Params): BetDraf
   const enabled = opts.isMyTurn && heroStack > 0 && !commit;
   const draft = enabled ? Math.max(0, Math.min(heroStack, rawDraft)) : 0;
 
-  // A new turn / street / hand starts from an empty staging area.
+  // A new decision point (turn / street / hand) starts from a fresh draft. Nothing else resets it: not a resize,
+  // not the BB switch, not a server snapshot that repeats the same hand and action number.
   useEffect(() => {
     setRawDraft(0);
     setStepDenom(baseDenom);
+    setRaiseOpenState(false);
   }, [turnKey, opts.isMyTurn, baseDenom]);
+
+  // Pre-actions are valid for one hand only.
+  useEffect(() => {
+    setPre(null);
+  }, [handId]);
+
+  // The action buttons appear with the own turn: a tap that started before must not hit them.
+  useEffect(() => {
+    if (opts.isMyTurn) guardRef.current.action = performance.now() + TAP_GUARD_MS;
+  }, [turnKey, opts.isMyTurn]);
+
+  // Turn ping once per own decision point (never again after a rotation).
+  const pinged = useRef('');
+  useEffect(() => {
+    if (!opts.isMyTurn || pinged.current === turnKey) return;
+    pinged.current = turnKey;
+    soundEngine.play('turnChime');
+  }, [opts.isMyTurn, turnKey]);
 
   useEffect(
     () => () => {
@@ -240,6 +291,83 @@ export function useBetDraftController({ state, me, send, fmt }: Params): BetDraf
     [resolve, fmt, opts, showNotice, submit, me, turnKey, reduce],
   );
 
+  // ---- shared actions ----
+  const maxTo = Math.max(opts.minTo, opts.maxTo);
+  const raiseTotal = draft > 0 ? Math.min(currentBet + draft, maxTo) : opts.minTo;
+  const raiseView = useMemo(
+    () => raiseButtonView({ opts, draft, total: currentBet + draft, resolution: draft > 0 ? resolve(draft) : null }),
+    [opts, draft, currentBet, resolve],
+  );
+
+  const setRaiseOpen = useCallback((open: boolean) => {
+    if (open) guardRef.current.confirm = performance.now() + TAP_GUARD_MS;
+    setRaiseOpenState(open);
+  }, []);
+
+  const act = useCallback(
+    (action: PlayerActionType, amount?: number) => {
+      if (!submit(action, amount)) return false;
+      setPre(null);
+      setRaiseOpenState(false);
+      return true;
+    },
+    [submit],
+  );
+  const fold = useCallback(() => act('fold'), [act]);
+  const checkCall = useCallback(
+    () => (opts.canCheck ? act('check') : opts.callIsAllIn ? act('allin') : act('call')),
+    [opts.canCheck, opts.callIsAllIn, act],
+  );
+  const confirmRaise = useCallback(() => {
+    if (!opts.canRaise || !opts.isMyTurn) return false;
+    if (draft > 0) {
+      const res = commitAmount(draft, { aggressiveOnly: true, from: null });
+      const ok = res.status === 'valid' && res.actionType !== 'call';
+      if (ok) {
+        setPre(null);
+        setRaiseOpenState(false);
+      }
+      return ok;
+    }
+    return opts.minTo >= opts.maxTo ? act('allin') : act(opts.aggressiveKind, opts.minTo);
+  }, [opts, draft, commitAmount, act]);
+
+  // Queued pre-actions fire as soon as it is the hero's turn (no tap involved, so no tap guard).
+  useEffect(() => {
+    if (!opts.isMyTurn || !pre) return;
+    if (pre === 'checkfold') act(opts.canCheck ? 'check' : 'fold');
+    else if (pre === 'autocheck') {
+      if (opts.canCheck) act('check');
+      else setPre(null);
+    }
+  }, [opts.isMyTurn, opts.canCheck, pre, act]);
+
+  // The limits changed inside the same decision point (stack or minimum moved): bring the draft back inside
+  // them, say so, and let the player confirm again on purpose.
+  const boundsRef = useRef<{ key: string; minTo: number; maxTo: number }>({ key: '', minTo: 0, maxTo: 0 });
+  useEffect(() => {
+    const prev = boundsRef.current;
+    boundsRef.current = { key: turnKey, minTo: opts.minTo, maxTo: opts.maxTo };
+    if (prev.key !== turnKey || !enabled || rawDraft <= 0) return;
+    if (prev.minTo === opts.minTo && prev.maxTo === opts.maxTo) return;
+    const total = currentBet + rawDraft;
+    const text = boundsNotice(total, opts, fmt);
+    if (!text) return;
+    setRawDraft(Math.max(0, clamp(total, opts.minTo, Math.max(opts.minTo, opts.maxTo)) - currentBet));
+    guardRef.current.confirm = performance.now() + TAP_GUARD_MS * 2;
+    setRaiseOpenState(true);
+    showNotice(text);
+  }, [turnKey, opts, enabled, rawDraft, currentBet, fmt, showNotice]);
+
+  const tapAllowed = useCallback((kind: 'action' | 'confirm' = 'action') => {
+    const now = performance.now();
+    return now >= guardRef.current.action && (kind === 'action' || now >= guardRef.current.confirm);
+  }, []);
+  const layoutChanged = useCallback(() => {
+    guardRef.current.action = performance.now() + TAP_GUARD_MS;
+    setGestureEpoch((n) => n + 1);
+  }, []);
+
   return useMemo<BetDraftApi>(
     () => ({
       turnKey,
@@ -265,7 +393,20 @@ export function useBetDraftController({ state, me, send, fmt }: Params): BetDraf
       submit,
       commitAmount,
       ownGlideRef,
+      raiseOpen,
+      setRaiseOpen,
+      raiseTotal,
+      raiseView,
+      pre,
+      setPre,
+      fold,
+      checkCall,
+      confirmRaise,
+      tapAllowed,
+      layoutChanged,
+      gestureEpoch,
     }),
-    [turnKey, enabled, me, heroStack, currentBet, bigBlind, opts, draft, stepDenom, pulseKey, commit, notice, fmt, resolve, setDraft, setTotal, addChip, stepBy, clear, submit, commitAmount],
+    [turnKey, enabled, me, heroStack, currentBet, bigBlind, opts, draft, stepDenom, pulseKey, commit, notice, fmt, resolve, setDraft, setTotal, addChip, stepBy, clear, submit, commitAmount,
+      raiseOpen, setRaiseOpen, raiseTotal, raiseView, pre, fold, checkCall, confirmRaise, tapAllowed, layoutChanged, gestureEpoch],
   );
 }

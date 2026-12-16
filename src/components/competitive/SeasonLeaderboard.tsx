@@ -94,7 +94,8 @@ export default function SeasonLeaderboard({ profile, name }: { profile: Competit
               </span>
               <span role="cell" className="lc-player">
                 <span className="lc-player-name">{r.name}</span>
-                {r.isYou && <span className="lc-you">Du</span>}
+                {/* Without a profile name the row is already called "Du": the marker would only repeat it. */}
+                {r.isYou && r.name !== 'Du' && <span className="lc-you">Du</span>}
               </span>
               <span role="cell" className="lc-league">
                 <Emblem src={r.rank.iconPath} size={18} />

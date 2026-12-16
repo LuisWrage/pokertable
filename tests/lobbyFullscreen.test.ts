@@ -536,7 +536,7 @@ describe('stack read-out on the seat no longer switches chips / BB', () => {
   const read = (p: string) => readFileSync(resolve(p), 'utf8');
 
   it('the seat and the table have no toggle prop left', () => {
-    for (const file of ['src/components/table/Seat.tsx', 'src/components/table/TableStage.tsx', 'src/components/mobile/MobilePortraitTable.tsx', 'src/components/mobile/MobileSeatTile.tsx']) {
+    for (const file of ['src/components/table/Seat.tsx', 'src/components/table/TableStage.tsx', 'src/components/mobile/MobilePortraitTable.tsx']) {
       expect(read(file), file).not.toContain('onToggleBB');
     }
     expect(read('src/components/table/Seat.tsx')).not.toMatch(/<button[^>]*\n?[^>]*kyoto-player-stack/);

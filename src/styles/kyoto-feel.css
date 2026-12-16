@@ -10,20 +10,15 @@
 /* ---------- 1. Turn hand-over (utils/turnHandoff.ts) ----------
    The ring layer is mounted on every occupied seat. `is-on` fades it in (220ms, 0.96 -> 1), `is-off` fades the
    frozen ring out (200ms, 1.02 -> 1), `is-never` shows nothing. Nothing else changes layout. */
-.kyoto-stage .kyoto-timer-ring,
-.kyoto-stage.is-portrait .m-tile-timer {
+.kyoto-stage .kyoto-timer-ring {
   opacity: 0;
   transform-origin: 50% 50%;
 }
-.kyoto-stage .kyoto-timer-ring.is-never,
-.kyoto-stage.is-portrait .m-tile-timer.is-never { visibility: hidden; }
-.kyoto-stage .kyoto-timer-ring.is-on,
-.kyoto-stage.is-portrait .m-tile-timer.is-on { animation: kyoto-turn-in 220ms cubic-bezier(0.22, 1, 0.36, 1) both; }
-.kyoto-stage .kyoto-timer-ring.is-off,
-.kyoto-stage.is-portrait .m-tile-timer.is-off { animation: kyoto-turn-out 200ms cubic-bezier(0.22, 1, 0.36, 1) both; }
+.kyoto-stage .kyoto-timer-ring.is-never { visibility: hidden; }
+.kyoto-stage .kyoto-timer-ring.is-on { animation: kyoto-turn-in 220ms cubic-bezier(0.22, 1, 0.36, 1) both; }
+.kyoto-stage .kyoto-timer-ring.is-off { animation: kyoto-turn-out 200ms cubic-bezier(0.22, 1, 0.36, 1) both; }
 /* Off the clock the breathing layers rest (the fading ring keeps its last look, hidden rings cost nothing). */
-.kyoto-stage .kyoto-timer-ring:not(.is-on) .kyoto-timer-breath,
-.kyoto-stage.is-portrait .m-tile-timer:not(.is-on) .m-tile-timer-layer { animation-play-state: paused; }
+.kyoto-stage .kyoto-timer-ring:not(.is-on) .kyoto-timer-breath { animation-play-state: paused; }
 @keyframes kyoto-turn-in {
   from { opacity: 0; transform: scale(0.96); }
   to { opacity: 1; transform: scale(1); }
@@ -40,21 +35,10 @@
     border-color 220ms ease,
     box-shadow 240ms ease;
 }
-.kyoto-stage.is-portrait .m-tile {
-  transition:
-    opacity 220ms cubic-bezier(0.22, 1, 0.36, 1),
-    transform 240ms cubic-bezier(0.22, 1, 0.36, 1),
-    background-color 220ms ease,
-    border-color 220ms ease,
-    box-shadow 240ms ease;
-}
 @media (prefers-reduced-motion: reduce) {
-  .kyoto-stage .kyoto-timer-ring.is-on,
-  .kyoto-stage.is-portrait .m-tile-timer.is-on { animation: none; opacity: 1; }
-  .kyoto-stage .kyoto-timer-ring.is-off,
-  .kyoto-stage.is-portrait .m-tile-timer.is-off { animation: none; opacity: 0; visibility: hidden; }
-  .kyoto-stage .kyoto-seat,
-  .kyoto-stage.is-portrait .m-tile { transition-duration: 1ms; }
+  .kyoto-stage .kyoto-timer-ring.is-on { animation: none; opacity: 1; }
+  .kyoto-stage .kyoto-timer-ring.is-off { animation: none; opacity: 0; visibility: hidden; }
+  .kyoto-stage .kyoto-seat { transition-duration: 1ms; }
 }
 
 /* ---------- 2. Opponent card backs: no flicker, no moire ----------
@@ -74,15 +58,15 @@
 
 /* ---------- 3. Phone (portrait stage) ---------- */
 
-/* 3.1 Sticker trigger: its own 38px button right of the hero tile */
+/* 3.1 Sticker trigger: its own 44px button right of the own stool */
 .kyoto-stage.is-portrait .m-z-sticker-btn { z-index: 30; }
 .kyoto-stage.is-portrait .m-sticker-btn {
   position: absolute;
   left: 0;
   top: 0;
   translate: -50% -50%;
-  width: 38px;
-  height: 38px;
+  width: 44px;
+  height: 44px;
   box-sizing: border-box;
   padding: 0;
   display: grid;
@@ -94,7 +78,7 @@
   cursor: pointer;
   transition: transform 110ms cubic-bezier(0.22, 1, 0.36, 1), background-color 140ms ease, border-color 140ms ease;
 }
-.kyoto-stage.is-portrait .m-sticker-btn img { width: 22px; height: 22px; object-fit: contain; opacity: 0.88; }
+.kyoto-stage.is-portrait .m-sticker-btn img { width: 24px; height: 24px; object-fit: contain; opacity: 0.88; }
 .kyoto-stage.is-portrait .m-sticker-btn.is-on { background: #1D2230; border-color: rgba(255, 255, 255, 0.22); }
 .kyoto-stage.is-portrait .m-sticker-btn:active { transform: scale(0.94); }
 .kyoto-stage.is-portrait .m-sticker-btn:focus-visible { outline: 1px solid var(--wood-hinoki); outline-offset: 2px; }
@@ -149,37 +133,20 @@
 .kyoto-stage.is-portrait .m-tray-item:disabled { opacity: 0.45; }
 .kyoto-stage.is-portrait .m-tray-item:focus-visible { outline: 1px solid var(--wood-hinoki); outline-offset: -1px; }
 
-/* 3.2 Compact street bets: 21px chips, crisp mono amount right below, centred on the anchor */
-.kyoto-stage.is-portrait .m-bet .kyoto-chip-cluster { --chip: 21px; left: 0; top: -7px; }
+/* 3.2 Compact street bets: 21px chips, crisp mono amount right below, centred on the anchor. Chips and amount
+   together stay inside the bet box of the geometry (9cqw tall), also on a 360px phone. */
+.kyoto-stage.is-portrait .m-bet .kyoto-chip-cluster { --chip: 21px; left: 0; top: -8px; }
 .kyoto-stage.is-portrait .m-bet .kyoto-bet-amount {
-  top: 4px;
+  top: 3px;
   font-family: var(--font-mono);
   font-variant-numeric: tabular-nums;
   font-size: 11.5px;
   font-weight: 600;
-  line-height: 14px;
+  line-height: 12px;
   color: #FFFFFF;
   text-shadow: 0 1px 6px rgba(0, 0, 0, 0.9);
   white-space: nowrap;
 }
-
-/* 3.3 Folded tiles: solid matte silhouette; dimmed stack clearly apart from "· Fold" */
-.kyoto-stage.is-portrait .m-tile.is-folded {
-  opacity: 1;
-  padding: 0 4px;
-  background: #13161C;
-  border: 1px solid rgba(255, 255, 255, 0.09);
-}
-.kyoto-stage.is-portrait .m-tile.is-folded .m-tile-stack { color: #646C7A; }
-.kyoto-stage.is-portrait .m-tile.is-folded:not(.is-hero) .m-tile-stack { font-size: 11px; }
-.kyoto-stage.is-portrait .m-tile.is-folded .m-tile-tag.is-fold { flex: none; margin-left: 2px; color: #565E6C; white-space: nowrap; }
-.kyoto-stage.is-portrait .m-tile.is-folded .m-tile-tag.is-fold::before { content: '\00B7'; margin-right: 3px; }
-.kyoto-stage.is-portrait .m-tile.is-hero.is-folded { padding: 0 11px; }
-.kyoto-stage.is-portrait .m-tile.is-hero .m-tile-tag { flex: none; margin-left: 6px; }
-.kyoto-stage.is-portrait .m-tile.is-hero .m-tile-stack + .m-tile-tag { order: 3; }
-
-/* 3.3 Finer timer contour on the tile: 2.2 stroke from 12 o'clock, hairline track (glow set per frame) */
-.kyoto-stage.is-portrait .m-tile-timer-track { stroke: rgba(255, 255, 255, 0.10); }
 
 /* 3.4 Seamless status bar: edge-to-edge basalt from y = 0 with a soft top fade instead of a hard black seam */
 html:has(.m-room),
@@ -226,7 +193,7 @@ html:has(.m-room) body { background: #0B0D11; }
   35% { box-shadow: 0 0 0 rgba(255, 250, 240, 0), 0 24px 34px rgba(4, 8, 14, 0.34), 0 9px 14px rgba(4, 8, 14, 0.2); }
   100% { box-shadow: 0 0 0 rgba(255, 250, 240, 0), 0 3px 8px rgba(0, 0, 0, 0.52), 0 0 0 rgba(0, 0, 0, 0); }
 }
-/* Tap highlight on: the hand-strength line below the tile lights up a little */
+/* Tap highlight on: the hand-strength line beside the stool lights up a little */
 .kyoto-stage.is-portrait .m-hand .kyoto-hand-plate { transition: color 200ms ease, text-shadow 200ms ease; }
 .kyoto-stage.is-portrait .m-hand .kyoto-hand-plate.is-active {
   color: #FFFFFF;
