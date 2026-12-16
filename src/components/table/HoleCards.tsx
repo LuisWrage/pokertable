@@ -267,7 +267,7 @@ export default function HoleCards({ seat, isHero, handId, mask, tabled = NONE_TA
             } as unknown as MotionStyle;
             return (
               <motion.div
-                key={i}
+                key={`seat-${seat.seatIndex}-hole-${i}`}
                 className="pt-hc"
                 style={style}
                 initial={{ opacity: 0, x: `${dealFrom.x}cqw`, y: `${dealFrom.y}cqw`, scale: 0.7, rotate: sign * tilt - 16 }}
@@ -280,6 +280,7 @@ export default function HoleCards({ seat, isHero, handId, mask, tabled = NONE_TA
                   flipDelay={isHero ? delay + 0.05 : i * REVEAL_STAGGER}
                   handHl={isHero}
                   faces3d={isHero}
+                  mini={!isHero}
                 />
               </motion.div>
             );

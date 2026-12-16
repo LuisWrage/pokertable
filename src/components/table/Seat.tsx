@@ -128,15 +128,15 @@ export default function Seat({
         </span>
       )}
       <div className="kyoto-seat-body" ref={bodyRef}>
-        {phase && (
-          // One element for the whole turn: the phase only cross-fades its three constant wave layers.
-          <span className={`kyoto-turn-pulse is-${phase}`} aria-hidden>
-            <span className="kyoto-turn-pulse-layer is-calm" />
-            <span className="kyoto-turn-pulse-layer is-mid" />
-            <span className="kyoto-turn-pulse-layer is-urgent" />
-          </span>
-        )}
-        {isActive && !handOver && <TurnTimerRing deadlineTs={deadlineTs} timerSec={timerSec} hero={isMe} />}
+        {/* Always mounted: the phase class only cross-fades the three constant wave layers (450ms), also when the
+            turn arrives or moves on. */}
+        <span className={`kyoto-turn-pulse ${phase ? `is-${phase}` : 'is-off'}`} aria-hidden>
+          <span className="kyoto-turn-pulse-layer is-calm" />
+          <span className="kyoto-turn-pulse-layer is-mid" />
+          <span className="kyoto-turn-pulse-layer is-urgent" />
+        </span>
+        {/* Mounted on every stool: the turn hand-over is a cross-fade, never a hard mount / unmount. */}
+        <TurnTimerRing deadlineTs={deadlineTs} timerSec={timerSec} hero={isMe} active={isActive && !handOver} />
         {stool ? (
           <img className="kyoto-stool-img" src={stool} alt="" draggable={false} />
         ) : (

@@ -29,7 +29,7 @@ export default function HandReadout({ hole, board, tapPulseMs }: Props) {
   const [hover, setHover] = useState(false);
   const [focusVisible, setFocusVisible] = useState(false);
   const [pinned, setPinned] = useState(false);
-  const { isHoveringHeroCards, isDraggingToFold } = useHeroCardsPointer();
+  const { isHoveringHeroCards, isDraggingToFold, isTapHighlighted } = useHeroCardsPointer();
   const isHoveringHandRank = hover || focusVisible || pinned;
   const cardsKey = res?.highlightedCards.join(',') ?? '';
   const featured = res?.featuredCard;
@@ -38,6 +38,7 @@ export default function HandReadout({ hole, board, tapPulseMs }: Props) {
     isHoveringHeroCards,
     isDraggingToFold,
     hasEvaluatedBestHand: cardsKey !== '',
+    isTapHighlighted,
   });
 
   // On: at once. Off: after a short grace, so moving between the cards and the label never flickers;

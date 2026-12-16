@@ -11,6 +11,7 @@ const CORE_RASTER_ASSETS: Array<{ key: string; webp: string; fallback: string }>
   { key: 'stool',    webp: '/assets/raster/stool-topdown.webp', fallback: '/assets/raster/stool-topdown.png' },
   { key: 'floor',    webp: '/assets/raster/floor-stone.webp',   fallback: '/assets/raster/floor-wood.webp' },
   { key: 'cardBack', webp: '/assets/raster/card-back.webp',     fallback: '/assets/raster/card-back.png' },
+  { key: 'cardBackMini', webp: '/assets/cards/card-back-mini.svg', fallback: '/assets/cards/card-back-mini.svg' },
   { key: 'emblem',   webp: '/assets/raster/club-emblem.webp',   fallback: '/assets/raster/club-emblem.svg' },
 ];
 

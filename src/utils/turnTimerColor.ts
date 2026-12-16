@@ -15,6 +15,8 @@ export interface TurnTimerColor {
   css: string;
   /** Soft two-step glow in the same colour. */
   glow: string;
+  /** Finer, more controlled glow for the thin phone tile ring. */
+  glowFine: string;
 }
 
 type Rgb = readonly [number, number, number];
@@ -55,6 +57,7 @@ export function getTurnTimerColor(progress: number): TurnTimerColor {
     b,
     css: `rgb(${r}, ${g}, ${b})`,
     glow: `drop-shadow(0 0 5px rgba(${r}, ${g}, ${b}, 0.58)) drop-shadow(0 0 11px rgba(${r}, ${g}, ${b}, 0.26))`,
+    glowFine: `drop-shadow(0 0 3px rgba(${r}, ${g}, ${b}, 0.42))`,
   };
 }
 

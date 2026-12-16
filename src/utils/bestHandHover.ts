@@ -21,6 +21,8 @@ export interface BestHandHighlightInput {
   isDraggingToFold: boolean;
   /** The hero holds cards with an evaluated best hand (label text exists). */
   hasEvaluatedBestHand: boolean;
+  /** Phone: the hero tapped their own hole cards (utils/tapHighlight.ts); stays until the next tap / press outside. */
+  isTapHighlighted?: boolean;
 }
 
 export function deriveBestHandHighlight({
@@ -28,8 +30,9 @@ export function deriveBestHandHighlight({
   isHoveringHeroCards,
   isDraggingToFold,
   hasEvaluatedBestHand,
+  isTapHighlighted = false,
 }: BestHandHighlightInput): boolean {
-  return !isDraggingToFold && hasEvaluatedBestHand && (isHoveringHandRank || isHoveringHeroCards);
+  return !isDraggingToFold && hasEvaluatedBestHand && (isHoveringHandRank || isHoveringHeroCards || isTapHighlighted);
 }
 
 export type HeroCardsHoverEvent =
