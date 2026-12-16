@@ -2,6 +2,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { motion, useReducedMotion } from 'framer-motion';
 import type { PublicTableState } from '../../types/protocol';
 import { fmtAmount } from '../common/format';
+import { STICKER_HIT_PX, STICKER_RING_GAP_PX } from '../../utils/stickerMenu';
 import { AmountText } from '../table/BetTag';
 
 interface Props {
@@ -54,8 +55,8 @@ function useFullFits(rows: number): boolean {
       const seats = [...document.querySelectorAll('.kyoto-stage .kyoto-seat, .kyoto-stage .kyoto-empty')]
         .map((el) => {
           const r = el.getBoundingClientRect();
-          const hit = el.classList.contains('is-hero') ? el.parentElement?.querySelector('.kyoto-orbit-hit') : null;
-          const orbit = hit ? hit.getBoundingClientRect().width / 2 - 20 : 0;
+          // Hero: seat circle + the sticker menu's reach (ring outside the circle, see utils/stickerMenu.ts).
+          const orbit = el.classList.contains('is-hero') ? r.width / 2 + STICKER_RING_GAP_PX + STICKER_HIT_PX : 0;
           return { r, radius: Math.max(r.width / 2, orbit) };
         })
         .filter(({ r }) => r.width > 0)

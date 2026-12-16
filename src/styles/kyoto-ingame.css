@@ -263,98 +263,13 @@
   will-change: transform, opacity;
 }
 
-/* ---------- 6. Hero sticker orbit: 8 discs on a full circle around the hero's own name circle ---------- */
+/* ---------- 6. Hero sticker menu: rendered in a portal (kyoto-sticker-menu.css); the stool rises while it is open ---------- */
 .kyoto-stage .kyoto-hero-anchor {
-  --orbit-r: clamp(56px, 5.65cqw, 84px);
-  --orbit-d: clamp(26px, 2.35cqw, 38px);
-  --orbit-cy: 0px;
   /* Closing: drop back under cards and chips only after the inward wave (7 x 20ms + 170ms). */
   transition: z-index 0s linear 320ms;
 }
 .kyoto-stage .kyoto-hero-anchor.is-orbit-open { z-index: 48; transition-delay: 0s; }
 .kyoto-stage .kyoto-hero-anchor > .kyoto-seat { z-index: 2; }
-.kyoto-stage .kyoto-sticker-orbit {
-  position: absolute;
-  left: 50%;
-  top: calc(50% + var(--orbit-cy));
-  z-index: 1;
-  width: 0;
-  height: 0;
-  pointer-events: none;
-}
-/* Outer hit circle: (radius + disc radius) * 2 + 2 x 20px buffer. */
-.kyoto-stage .kyoto-orbit-hit {
-  position: absolute;
-  left: 0;
-  top: 0;
-  width: calc((var(--orbit-r) + var(--orbit-d) / 2) * 2 + 40px);
-  aspect-ratio: 1 / 1;
-  translate: -50% -50%;
-  border-radius: 50%;
-  pointer-events: none;
-}
-.kyoto-stage .kyoto-sticker-orbit.is-open .kyoto-orbit-hit { pointer-events: auto; }
-.kyoto-stage .kyoto-orbit-ring { position: absolute; left: 0; top: 0; width: 0; height: 0; }
-/* Orbit wrapper: carries the staggered wave (out clockwise, back counter-clockwise). */
-.kyoto-stage .kyoto-orbit-item {
-  position: absolute;
-  left: 0;
-  top: 0;
-  width: var(--orbit-d);
-  height: var(--orbit-d);
-  transform: translate(-50%, -50%) translate(0px, 0px) scale(0.35);
-  opacity: 0;
-  pointer-events: none;
-  transition:
-    transform 170ms cubic-bezier(0.4, 0, 0.2, 1) calc((7 - var(--i)) * 20ms),
-    opacity 170ms cubic-bezier(0.4, 0, 0.2, 1) calc((7 - var(--i)) * 20ms);
-}
-.kyoto-stage .kyoto-sticker-orbit.is-open .kyoto-orbit-item {
-  transform: translate(-50%, -50%) translate(var(--ox), var(--oy)) scale(1);
-  opacity: 1;
-  pointer-events: auto;
-  transition:
-    transform 230ms cubic-bezier(0.22, 1.08, 0.36, 1) calc(var(--i) * 35ms),
-    opacity 150ms ease calc(var(--i) * 35ms);
-}
-/* Inner button: instant hover / press feedback, never delayed by the wave. */
-.kyoto-stage .kyoto-sticker-circle {
-  display: grid;
-  place-items: center;
-  width: 100%;
-  height: 100%;
-  padding: 0;
-  background: #181B22;
-  border: 1px solid rgba(210, 194, 172, 0.24);
-  border-radius: 50%;
-  box-shadow: 0 2px 5px rgba(0, 0, 0, 0.55);
-  cursor: pointer;
-  -webkit-tap-highlight-color: transparent;
-  transition: transform 130ms cubic-bezier(0.22, 1, 0.36, 1), border-color 130ms ease;
-  transition-delay: 0ms;
-}
-.kyoto-stage .kyoto-sticker-circle img { width: 76%; height: 76%; object-fit: contain; display: block; pointer-events: none; }
-.kyoto-stage .kyoto-sticker-circle:hover:not(:disabled),
-.kyoto-stage .kyoto-sticker-circle:focus-visible {
-  transform: scale(1.22);
-  border-color: #E4D5BC;
-}
-.kyoto-stage .kyoto-sticker-circle:focus-visible { outline: none; }
-.kyoto-stage .kyoto-sticker-circle:active:not(:disabled) { transform: scale(0.9); transition-duration: 70ms; }
-.kyoto-stage .kyoto-sticker-circle:disabled { cursor: default; opacity: 0.5; }
-
-@media (max-height: 700px) {
-  .kyoto-stage .kyoto-hero-anchor { --orbit-r: clamp(52px, 5.1cqw, 84px); --orbit-cy: -4px; }
-}
-/* Phone landscape: the stool sits on the bottom edge, so the ring tightens and rises a little more. */
-@media (max-height: 520px) {
-  .kyoto-stage .kyoto-hero-anchor { --orbit-r: clamp(44px, 5.1cqw, 84px); --orbit-cy: -8px; }
-}
-@media (prefers-reduced-motion: reduce) {
-  .kyoto-stage .kyoto-orbit-item,
-  .kyoto-stage .kyoto-sticker-orbit.is-open .kyoto-orbit-item { transition: opacity 90ms linear 0ms; transform: translate(-50%, -50%) translate(var(--ox), var(--oy)) scale(1); }
-  .kyoto-stage .kyoto-sticker-circle { transition: none; }
-}
 
 /* The hero's own name circle lifts while the sticker menu is open (translate stays a separate property). */
 .kyoto-stage .kyoto-seat.is-hero {
@@ -406,7 +321,6 @@
 /* Winner: fine light rim, so the winning hand reads first. Others stay calmer, without the rim. */
 .kyoto-ledger-hand.is-winner .kyoto-ledger-card.is-hole { box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.22), 0 4px 10px rgba(0, 0, 0, 0.45); }
 .kyoto-ledger-hand.is-other .kyoto-ledger-card.is-hole { opacity: 0.9; }
-.kyoto-ledger-back-css { background: #1D2B3E; }
 .kyoto-ledger-rank { font-family: var(--font-ui); font-size: 10.5px; color: #A3AAB5; }
 .kyoto-ledger-hand.is-other .kyoto-ledger-rank { color: #6F7784; }
 .kyoto-ledger-board { display: grid; gap: 5px; margin-top: 12px; margin-bottom: 10px; }

@@ -1,0 +1,77 @@
+/* ---------- Desktop radial sticker menu (portal on document.body, above table, cards and action dock) ----------
+   Geometry and hover tolerance: src/utils/stickerMenu.ts. Mobile portrait keeps its own 4x2 tray. */
+.kyoto-sticker-menu {
+  position: fixed;
+  inset: 0;
+  z-index: 95;
+  pointer-events: none;
+}
+/* Invisible safe zone: one round-capped stroke through all sticker centres, 22px wider than the hit targets. */
+.kyoto-sticker-safe {
+  position: absolute;
+  inset: 0;
+  overflow: visible;
+  pointer-events: none;
+}
+.kyoto-sticker-safe path { pointer-events: none; }
+.kyoto-sticker-menu.is-open .kyoto-sticker-safe path { pointer-events: stroke; }
+
+.kyoto-sticker-ring { position: absolute; inset: 0; }
+/* Item wrapper carries the wave: out of the seat centre clockwise, back in counter-clockwise. */
+.kyoto-sticker-item {
+  position: absolute;
+  transform: translate(-50%, -50%) translate(var(--from-x), var(--from-y)) scale(0.35);
+  opacity: 0;
+  pointer-events: none;
+  transition:
+    transform 170ms cubic-bezier(0.4, 0, 0.2, 1) calc((7 - var(--i)) * 20ms),
+    opacity 150ms cubic-bezier(0.4, 0, 0.2, 1) calc((7 - var(--i)) * 20ms);
+}
+.kyoto-sticker-menu.is-open .kyoto-sticker-item {
+  transform: translate(-50%, -50%);
+  opacity: 1;
+  pointer-events: auto;
+  transition:
+    transform 230ms cubic-bezier(0.22, 1.08, 0.36, 1) calc(var(--i) * 30ms),
+    opacity 140ms ease calc(var(--i) * 30ms);
+}
+/* 46px hit target (transparent); the visible disc inside scales on hover without moving any neighbour. */
+.kyoto-sticker-circle {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  background: transparent;
+  border: 0;
+  border-radius: 50%;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.kyoto-sticker-disc {
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  background: #181B22;
+  border: 1px solid rgba(210, 194, 172, 0.24);
+  border-radius: 50%;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.55);
+  transition: transform 120ms ease-out, border-color 120ms ease-out;
+}
+.kyoto-sticker-disc img { width: 76%; height: 76%; object-fit: contain; display: block; pointer-events: none; }
+.kyoto-sticker-circle:hover:not(:disabled) .kyoto-sticker-disc,
+.kyoto-sticker-circle:focus-visible .kyoto-sticker-disc {
+  transform: scale(1.14);
+  border-color: #E4D5BC;
+}
+.kyoto-sticker-circle:focus-visible { outline: none; }
+.kyoto-sticker-circle:active:not(:disabled) .kyoto-sticker-disc { transform: scale(0.92); transition-duration: 70ms; }
+.kyoto-sticker-circle:disabled { cursor: default; }
+.kyoto-sticker-circle:disabled .kyoto-sticker-disc { opacity: 0.5; }
+
+@media (prefers-reduced-motion: reduce) {
+  .kyoto-sticker-item,
+  .kyoto-sticker-menu.is-open .kyoto-sticker-item { transform: translate(-50%, -50%); transition: opacity 90ms linear 0ms; }
+  .kyoto-sticker-disc { transition: none; }
+}

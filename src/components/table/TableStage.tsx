@@ -16,7 +16,7 @@ import ChipFlightLayer, { EASE_GLIDE, WIN_LABEL_MS, useChipFlights } from './Chi
 import ChipStack from './ChipStack';
 import { HandHighlightProvider } from './handHighlightContext';
 import HeroChipBetting from './HeroChipBetting';
-import HeroStickerCircles, { useOrbitHover } from './HeroStickerCircles';
+import HeroStickerCircles, { useStickerHoverIntent } from './HeroStickerCircles';
 import { useBetDraft } from '../../hooks/useBetDraft';
 import HoleCards, { HOLE_GEOMETRY, type FoldDrag } from './HoleCards';
 import TableShowCards from './TableShowCards';
@@ -150,23 +150,22 @@ export default function TableStage({
     if (!foldDrag.enabled) setFoldHover(false);
   }, [foldDrag.enabled]);
 
-  // ---- hero sticker orbit: click on the own name circle toggles, mouse leaving the outer hit circle closes ----
+  // ---- hero sticker menu: click on the own name circle toggles; leaving seat + menu closes after 300ms ----
   const stickerZoneRef = useRef<HTMLDivElement>(null);
-  const orbitHover = useOrbitHover(stickerOpen, onStickerOpenChange);
+  const stickerHover = useStickerHoverIntent(stickerOpen, onStickerOpenChange);
   const onOwnSeat = useCallback(
     (_pointerType: string) => {
-      orbitHover.cancel();
-      // Hover never opens: one click / tap / Enter toggles for every pointer type.
-      onStickerOpenChange(!stickerOpen);
+      // Hover never opens: one click / tap / Enter toggles for every pointer type (blocked 250ms after a pick).
+      stickerHover.intent.toggle();
     },
-    [stickerOpen, onStickerOpenChange, orbitHover],
+    [stickerHover],
   );
   useEffect(() => {
     if (!stickerOpen) return;
     const onDown = (e: PointerEvent) => {
       const t = e.target;
       if (!(t instanceof Element)) return;
-      if (stickerZoneRef.current?.contains(t) || t.closest('.kyoto-seat.is-hero')) return;
+      if (stickerZoneRef.current?.contains(t) || t.closest('.kyoto-seat.is-hero') || t.closest('.kyoto-sticker-menu')) return;
       onStickerOpenChange(false);
     };
     const onKey = (e: KeyboardEvent) => {
@@ -326,10 +325,18 @@ export default function TableStage({
               className={`pt-at kyoto-z-stool ${isMe ? 'kyoto-hero-anchor' : ''} ${isMe && stickerOpen ? 'is-orbit-open' : ''}`}
               style={at(slot.stool)}
               data-tomato-seat={seat.seatIndex}
-              onPointerEnter={isMe ? orbitHover.enter : undefined}
-              onPointerLeave={isMe ? orbitHover.leave : undefined}
+              onPointerEnter={isMe ? stickerHover.enter : undefined}
+              onPointerLeave={isMe ? stickerHover.leave : undefined}
             >
-              {isMe && <HeroStickerCircles open={stickerOpen} cooling={stickerCooling} onPick={onStickerPick} />}
+              {isMe && (
+                <HeroStickerCircles
+                  open={stickerOpen}
+                  cooling={stickerCooling}
+                  onPick={onStickerPick}
+                  anchorRef={stickerZoneRef}
+                  hover={stickerHover}
+                />
+              )}
               <Seat
                 seat={seat}
                 isMe={isMe}
