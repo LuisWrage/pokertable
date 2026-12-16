@@ -361,7 +361,8 @@ describe('shop showcase', () => {
       expect(item.previewAssets.length).toBeGreaterThan(0);
       for (const asset of item.previewAssets) {
         expect(asset.startsWith('/assets/')).toBe(true);
-        expect(asset).toMatch(/\.webp$/);
+        // Raster sprites, or the game's own card back (CARD_BACK_SRC), never new clip-art.
+        expect(asset).toMatch(/\.webp$|^\/assets\/cards\/card-back[\w-]*\.svg$/);
         expect(existsSync(resolve('public', `.${asset}`)), asset).toBe(true);
       }
     }

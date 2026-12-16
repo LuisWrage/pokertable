@@ -1,103 +1,181 @@
-import { useCallback, useEffect, useRef } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import emojis from '../../config/emojis.json';
+import {
+  STICKER_SAFE_BUFFER_PX,
+  StickerHoverIntent,
+  computeStickerLayout,
+  safeZonePath,
+  type Rect,
+  type StickerLayout,
+} from '../../utils/stickerMenu';
+import '../../styles/kyoto-sticker-menu.css';
+
+/** The hero's name circle lifts by this much while the menu is open (kyoto-ingame.css .is-sticker-open). */
+const SEAT_OPEN_SCALE = 1.085;
 
 /**
- * Hero-only radial sticker orbit: the 8 Washi Sumi stickers sit as single round discs on a full circle around the
- * hero's own name circle, every 45deg clockwise from -67.5deg (about 1 o'clock), so no disc sits on 6 o'clock.
- * Rendered inside the hero's stool anchor below the stool (z 1 < stool z 2): the discs glide out from behind the
- * hinoki rim and back behind it. Radius and disc size live in CSS (--orbit-r / --orbit-d, kyoto-ingame.css).
+ * One controller per table: the seat circle, the safe zone and every sticker report enter / leave to it, so the
+ * 300ms grace timer spans all of them. Only mouse pointers start the timer (touch taps never "leave").
  */
-export const ORBIT_START_DEG = -67.5;
-export const ORBIT_STEP_DEG = 45;
-
-/** Unit vector of sticker i on the orbit (clockwise in screen space: +y points down). */
-export function orbitUnit(i: number): { x: number; y: number; deg: number } {
-  const deg = ORBIT_START_DEG + i * ORBIT_STEP_DEG;
-  const rad = (deg * Math.PI) / 180;
-  return { x: Math.cos(rad), y: Math.sin(rad), deg };
+export function useStickerHoverIntent(open: boolean, setOpen: (open: boolean) => void) {
+  const openRef = useRef(open);
+  openRef.current = open;
+  const setRef = useRef(setOpen);
+  setRef.current = setOpen;
+  const intent = useMemo(
+    () => new StickerHoverIntent({ isOpen: () => openRef.current, setOpen: (o) => setRef.current(o) }),
+    [],
+  );
+  useEffect(() => () => intent.dispose(), [intent]);
+  useEffect(() => {
+    if (!open) intent.cancel();
+  }, [open, intent]);
+  const enter = useCallback((e: React.PointerEvent) => {
+    if (e.pointerType === 'mouse') intent.enter();
+  }, [intent]);
+  const leave = useCallback((e: React.PointerEvent) => {
+    if (e.pointerType === 'mouse') intent.leave();
+  }, [intent]);
+  return { intent, enter, leave };
 }
 
-/** Close tolerance after the mouse left the outer hit circle; cancelled on immediate re-entry. */
-export const STICKER_CLOSE_MS = 130;
+export type StickerHover = ReturnType<typeof useStickerHoverIntent>;
 
-/**
- * Mouse leave intent for the open orbit: leaving the outer hit circle (name circle + 8 discs + 20px) starts a
- * 130ms timer that collapses the ring; re-entering cancels it. Hovering never opens the menu.
- */
-export function useOrbitHover(open: boolean, onOpenChange: (open: boolean) => void) {
-  const timer = useRef<number | null>(null);
-  const cancel = useCallback(() => {
-    if (timer.current !== null) window.clearTimeout(timer.current);
-    timer.current = null;
-  }, []);
-  useEffect(() => cancel, [cancel]);
-  useEffect(() => {
-    if (!open) cancel();
-  }, [open, cancel]);
-  const enter = useCallback(
-    (e: React.PointerEvent) => {
-      if (e.pointerType === 'mouse') cancel();
-    },
-    [cancel],
-  );
-  const leave = useCallback(
-    (e: React.PointerEvent) => {
-      if (e.pointerType !== 'mouse' || !open) return;
-      cancel();
-      timer.current = window.setTimeout(() => {
-        timer.current = null;
-        onOpenChange(false);
-      }, STICKER_CLOSE_MS);
-    },
-    [open, onOpenChange, cancel],
-  );
-  return { enter, leave, cancel };
+/** Seat circle centre + radius in viewport px, without the open-state lift (read back out of the transform). */
+function measureSeat(anchor: HTMLElement): { cx: number; cy: number; seatR: number } | null {
+  const seat = anchor.querySelector<HTMLElement>('.kyoto-seat.is-hero');
+  if (!seat) return null;
+  const r = seat.getBoundingClientRect();
+  if (r.width === 0) return null;
+  let own = 1;
+  const t = getComputedStyle(seat).transform;
+  if (t && t !== 'none' && typeof DOMMatrix !== 'undefined') own = Math.hypot(new DOMMatrix(t).a, new DOMMatrix(t).b) || 1;
+  return { cx: r.left + r.width / 2, cy: r.top + r.height / 2, seatR: (r.width / own / 2) * SEAT_OPEN_SCALE };
+}
+
+function dockRects(): Rect[] {
+  return Array.from(document.querySelectorAll<HTMLElement>('.kyoto-action-dock'))
+    .map((el) => el.getBoundingClientRect())
+    .filter((r) => r.width > 0 && r.height > 0)
+    .map((r) => ({ left: r.left, top: r.top, right: r.right, bottom: r.bottom }));
 }
 
 interface Props {
   open: boolean;
   cooling: boolean;
   onPick: (emojiId: string) => void;
+  /** The hero's stool anchor (holds the seat circle). */
+  anchorRef: React.RefObject<HTMLElement | null>;
+  hover: StickerHover;
 }
 
-const fx = (n: number) => n.toFixed(5);
+interface Placed {
+  layout: StickerLayout;
+  cx: number;
+  cy: number;
+}
 
-export default function HeroStickerCircles({ open, cooling, onPick }: Props) {
-  return (
-    <div className={`kyoto-sticker-orbit ${open ? 'is-open' : ''}`} data-qa="sticker-circles" aria-hidden={!open}>
-      {/* Outer hit circle: keeps the ring open while the mouse is anywhere between stool, gaps and discs. */}
-      <span className="kyoto-orbit-hit" data-qa="sticker-hit" aria-hidden />
-      <div className="kyoto-orbit-ring" role="menu" aria-label="Sticker">
-        {emojis.map((e, i) => {
-          const u = orbitUnit(i);
-          const style = {
-            '--i': i,
-            '--ox': `calc(var(--orbit-r) * ${fx(u.x)})`,
-            '--oy': `calc(var(--orbit-r) * ${fx(u.y)})`,
-          } as React.CSSProperties;
-          return (
-            <div key={e.id} className="kyoto-orbit-item" style={style}>
-              <button
-                type="button"
-                role="menuitem"
-                tabIndex={open ? 0 : -1}
-                className="kyoto-sticker-circle"
-                data-qa="sticker-circle"
-                data-sticker={e.id}
-                disabled={cooling}
-                title={`${e.label} (${e.shortcut})`}
-                aria-label={e.label}
-                onClick={(ev) => {
-                  ev.stopPropagation();
-                  onPick(e.id);
-                }}
-              >
-                <img src={e.src} alt="" draggable={false} />
-              </button>
-            </div>
-          );
-        })}
-      </div>
-    </div>
+/**
+ * Hero-only radial sticker menu. Rendered in a portal on document.body (z-index 95, position fixed), so nothing of
+ * the table (seat circle, hole cards, rail, action dock, overflow clipping) can ever cover or cut it. The 8 stickers
+ * sit outside the seat circle; near the bottom edge they spread as a crown over the seat (see utils/stickerMenu.ts).
+ * Behind them an invisible safe zone (stroke through all sticker centres + 22px buffer) bridges the seat, the gaps
+ * between stickers and slight overshoot, so the 300ms close timer never starts on the way to a sticker.
+ */
+export default function HeroStickerCircles({ open, cooling, onPick, anchorRef, hover }: Props) {
+  const [placed, setPlaced] = useState<Placed | null>(null);
+
+  const place = useCallback(() => {
+    const anchor = anchorRef.current;
+    if (!anchor) return;
+    const seat = measureSeat(anchor);
+    if (!seat) return;
+    const layout = computeStickerLayout({
+      ...seat,
+      viewportW: window.innerWidth,
+      viewportH: window.innerHeight,
+      obstacles: dockRects(),
+    });
+    setPlaced({ layout, cx: seat.cx, cy: seat.cy });
+  }, [anchorRef]);
+
+  useLayoutEffect(() => {
+    if (!open) return;
+    place();
+    window.addEventListener('resize', place);
+    window.addEventListener('scroll', place, true);
+    return () => {
+      window.removeEventListener('resize', place);
+      window.removeEventListener('scroll', place, true);
+    };
+  }, [open, place]);
+
+  if (typeof document === 'undefined') return null;
+  const layout = placed?.layout;
+  const strokeW = layout ? layout.size + STICKER_SAFE_BUFFER_PX * 2 : 0;
+
+  return createPortal(
+    <div className={`kyoto-sticker-menu ${open && layout ? 'is-open' : ''}`} data-qa="sticker-circles" aria-hidden={!open}>
+      {placed && layout && (
+        <>
+          <svg className="kyoto-sticker-safe" width="100%" height="100%" aria-hidden>
+            <path
+              d={safeZonePath(layout, 0, 0)}
+              data-qa="sticker-hit"
+              fill="none"
+              stroke="transparent"
+              strokeWidth={strokeW}
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              onPointerEnter={hover.enter}
+              onPointerLeave={hover.leave}
+            />
+          </svg>
+          <div className="kyoto-sticker-ring" role="menu" aria-label="Sticker">
+            {emojis.map((e, i) => {
+              const p = layout.points[i];
+              if (!p) return null;
+              const style = {
+                '--i': i,
+                left: `${p.x}px`,
+                top: `${p.y}px`,
+                width: `${layout.size}px`,
+                height: `${layout.size}px`,
+                '--from-x': `${(placed.cx - p.x).toFixed(1)}px`,
+                '--from-y': `${(placed.cy - p.y).toFixed(1)}px`,
+              } as React.CSSProperties;
+              return (
+                <div key={e.id} className="kyoto-sticker-item" style={style}>
+                  <button
+                    type="button"
+                    role="menuitem"
+                    tabIndex={open ? 0 : -1}
+                    className="kyoto-sticker-circle"
+                    data-qa="sticker-circle"
+                    data-sticker={e.id}
+                    disabled={cooling}
+                    title={`${e.label} (${e.shortcut})`}
+                    aria-label={e.label}
+                    onPointerEnter={hover.enter}
+                    onPointerLeave={hover.leave}
+                    onClick={(ev) => {
+                      ev.stopPropagation();
+                      hover.intent.pick();
+                      onPick(e.id);
+                    }}
+                  >
+                    <span className="kyoto-sticker-disc">
+                      <img src={e.src} alt="" draggable={false} />
+                    </span>
+                  </button>
+                </div>
+              );
+            })}
+          </div>
+        </>
+      )}
+    </div>,
+    document.body,
   );
 }

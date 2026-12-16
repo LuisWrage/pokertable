@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { motion, useReducedMotion } from 'framer-motion';
 import type { CardCode } from '../../types/protocol';
-import { useRasterAsset } from '../../hooks/useRasterAsset';
+import { CardBack } from './PtCard';
 import { cardSrc } from '../common/game';
 import { heroFoldTotal } from '../../utils/foldThrow';
 import { MUCK_PEEK, MUCK_PILE, offsetCqw } from './layout';
@@ -27,7 +27,6 @@ const pct = (n: number) => `${n}%`;
  */
 export default function MuckPeek({ cards }: Props) {
   const reduce = useReducedMotion();
-  const back = useRasterAsset('cardBack');
   const [hover, setHover] = useState(false);
   const [pinned, setPinned] = useState(false);
   const ref = useRef<HTMLButtonElement>(null);
@@ -86,7 +85,7 @@ export default function MuckPeek({ cards }: Props) {
                 <img className="kyoto-card" src={cardSrc(code)} alt={peek ? code : ''} draggable={false} />
               </div>
               <div className="kyoto-pcard-face is-back" aria-hidden>
-                {back ? <img className="kyoto-card kyoto-card-back" src={back} alt="" draggable={false} /> : <div className="kyoto-card kyoto-card-back-css" />}
+                <CardBack />
               </div>
             </motion.div>
           );

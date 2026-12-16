@@ -5,13 +5,12 @@ import { useEffect, useState } from 'react';
  * loadable URL (WebP primary, PNG/JPG fallback) or `null` so components can render a
  * token-based CSS fallback instead of a broken image.
  */
-export type RasterKey = 'table' | 'stool' | 'floor' | 'cardBack' | 'emblem';
+export type RasterKey = 'table' | 'stool' | 'floor' | 'emblem';
 
 const SOURCES: Record<RasterKey, readonly string[]> = {
   table: ['/assets/raster/table-topdown.webp', '/assets/raster/table-topdown.png'],
   stool: ['/assets/raster/stool-topdown.webp', '/assets/raster/stool-topdown.png'],
   floor: ['/assets/raster/floor-stone.webp', '/assets/raster/floor-wood.webp'],
-  cardBack: ['/assets/raster/card-back.webp', '/assets/raster/card-back.png'],
   emblem: ['/assets/raster/club-emblem.webp', '/assets/raster/club-emblem.png'],
 };
 
