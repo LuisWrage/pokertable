@@ -6,6 +6,8 @@ import { TURN_TIMER_FAST_PULSE, getTurnTimerColor } from '../../utils/turnTimerC
 import { nextTurnRingState, paintedProgress, turnProgress, type TurnRingState } from '../../utils/turnHandoff';
 import { fmtAmount } from '../common/format';
 import { AmountText } from '../table/BetTag';
+import { useCompetitiveTable } from '../competitive/competitiveContext';
+import { LineIcon } from '../competitive/CompIcon';
 
 /**
  * Turn timer along the rounded tile edge: one `<rect rx="10">` with pathLength 100 that runs down at 60 fps
@@ -161,11 +163,22 @@ export default function MobileSeatTile({
     isWinner ? 'is-winner' : '',
     allin ? 'is-allin' : '',
     onTakeOver ? 'can-take' : '',
+    !isMe && !onTakeOver && seat.competitive?.isAfk ? 'is-afk-kickable' : '',
   ]
     .filter(Boolean)
     .join(' ');
   const stack = fmtAmount(seat.stack, bigBlind, showBB);
-  const onClick = isMe ? undefined : onTakeOver;
+  const compTable = useCompetitiveTable();
+  const afk = !!seat.competitive?.isAfk;
+  const onClick = isMe
+    ? undefined
+    : onTakeOver ??
+      (compTable && afk
+        ? () => {
+            const el = document.querySelector(`[data-seat-tile="${seat.seatIndex}"]`);
+            if (el) compTable.onAfkSeat(seat.seatIndex, el.getBoundingClientRect());
+          }
+        : undefined);
   const tag = folded ? 'Fold' : allin ? 'All-in' : away ? 'Weg' : null;
   // Folded: the dimmed stack and its "Fold" label never share a squeezed line. Short stacks keep the label on
   // the stack line with a clear gap; long ones move it up beside the name.
@@ -205,7 +218,13 @@ export default function MobileSeatTile({
       ) : (
         <>
           <div className="m-tile-line1">
-            {seat.isBot && !tagUp && <span className="m-tile-bot">Bot</span>}
+            {seat.isBot && !seat.isSimulatedOpponent && !tagUp && <span className="m-tile-bot">Bot</span>}
+            {afk && (
+              <span className="kc-afk-tag is-tile" data-qa="afk-tag">
+                <LineIcon name="afk" size={12} />
+                AFK
+              </span>
+            )}
             <span className="m-tile-name">{seat.name}</span>
             {tag && tagUp && <span className="m-tile-tag is-fold">{tag}</span>}
           </div>

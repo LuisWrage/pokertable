@@ -12,6 +12,11 @@ import Emblem from '../common/Emblem';
 import { copyText, fmtChips } from '../common/format';
 import { KyotoSwitchRow } from '../ui/KyotoSwitch';
 import LobbyTablePreview from './LobbyTablePreview';
+import CompetitiveLobby from '../competitive/CompetitiveLobby';
+import CompetitiveSummaryModal from '../competitive/CompetitiveSummaryModal';
+import { clearSummary, readSummary, type CompetitiveSummary } from '../../competitive/clientSession';
+import { useCompetitiveRecovery } from '../../hooks/useCompetitiveRecovery';
+import '../../styles/kyoto-competitive.css';
 
 interface Props {
   navigate: (path: string) => void;
@@ -40,6 +45,17 @@ const MAX_PASSWORD = 64;
 const blindsLabel = (p: StakePreset) => `${p.smallBlind} / ${p.bigBlind}`;
 
 type Tab = 'create' | 'join';
+type Mode = 'casual' | 'competitive';
+const MODE_KEY = 'kyoto_lobby_mode';
+
+function readMode(): Mode {
+  if (readSummary()) return 'competitive';
+  try {
+    return window.localStorage.getItem(MODE_KEY) === 'competitive' ? 'competitive' : 'casual';
+  } catch {
+    return 'casual';
+  }
+}
 type IconName = 'arrow-right' | 'check' | 'copy';
 
 /** 1.4px hairline icons from /assets/ui/icons, tinted with currentColor via CSS mask. */
@@ -54,6 +70,20 @@ function BrandEmblem() {
 }
 
 export default function Lobby({ navigate }: Props) {
+  const [mode, setModeState] = useState<Mode>(readMode);
+  const [summary, setSummary] = useState<CompetitiveSummary | null>(() => readSummary());
+  const setMode = (next: Mode) => {
+    setModeState(next);
+    try {
+      window.localStorage.setItem(MODE_KEY, next);
+    } catch {
+      /* storage unavailable */
+    }
+  };
+  useCompetitiveRecovery((s) => {
+    setSummary(s);
+    setModeState('competitive');
+  });
   const [tab, setTab] = useState<Tab>('create');
   const mobile = useMobileLayout();
   const [stake, setStake] = useState<StakePreset>(DEFAULT_STAKE);
@@ -136,7 +166,10 @@ export default function Lobby({ navigate }: Props) {
   };
 
   return (
-    <div className={mobile.isMobile ? 'kyoto-lobby is-mobile' : 'kyoto-lobby'} onPointerDown={() => soundEngine.unlock()}>
+    <div
+      className={`kyoto-lobby${mobile.isMobile ? ' is-mobile' : ''}${mode === 'competitive' ? ' is-competitive' : ''}`}
+      onPointerDown={() => soundEngine.unlock()}
+    >
       {/* Left 62 %: large, intimate tabletop; its right half runs under the panel. */}
       <section className="kyoto-lobby-stage" aria-label="Tisch-Vorschau">
         <div className="kyoto-lobby-brand">
@@ -148,6 +181,33 @@ export default function Lobby({ navigate }: Props) {
 
       {/* Right 38 %: calm control panel */}
       <aside className="kyoto-lobby-panel">
+        <div className="kc-mode-switch" role="tablist" aria-label="Spielmodus">
+          <button
+            type="button"
+            role="tab"
+            aria-selected={mode === 'casual'}
+            className={`kc-mode-btn${mode === 'casual' ? ' is-active' : ''}`}
+            data-qa="mode-casual"
+            onClick={() => setMode('casual')}
+          >
+            Casual
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={mode === 'competitive'}
+            className={`kc-mode-btn${mode === 'competitive' ? ' is-active' : ''}`}
+            data-qa="mode-competitive"
+            onClick={() => setMode('competitive')}
+          >
+            Competitive
+          </button>
+        </div>
+
+        {mode === 'competitive' && <CompetitiveLobby navigate={navigate} />}
+
+        {mode === 'casual' && (
+        <>
         <div className="kyoto-lobby-tabs" role="tablist" aria-label="Lobby">
           <button
             type="button"
@@ -381,7 +441,18 @@ export default function Lobby({ navigate }: Props) {
             </button>
           </form>
         )}
+        </>
+        )}
       </aside>
+      {summary && (
+        <CompetitiveSummaryModal
+          summary={summary}
+          onClose={() => {
+            clearSummary();
+            setSummary(null);
+          }}
+        />
+      )}
     </div>
   );
 }

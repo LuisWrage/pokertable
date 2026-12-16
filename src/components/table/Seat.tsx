@@ -10,6 +10,8 @@ import TurnTimerRing, { URGENT_SECS, turnPhase } from './TurnTimerRing';
 import { MOTION } from '../../hooks/useSeatActionEvents';
 import { seatFlag } from './seatFlag';
 import '../../styles/kyoto-bots.css';
+import { useCompetitiveTable } from '../competitive/competitiveContext';
+import { LineIcon } from '../competitive/CompIcon';
 
 interface Props {
   seat: PublicSeatState;
@@ -57,6 +59,10 @@ export default function Seat({
   fx = [], handOver = false, onTakeOver, stickerOpen = false,
 }: Props) {
   const stool = useRasterAsset('stool');
+  const compTable = useCompetitiveTable();
+  const afk = !!seat.competitive?.isAfk;
+  // Competitive: a click on another player's AFK stool opens the kick vote popover.
+  const onAfk = compTable && afk && !isMe ? (el: HTMLElement) => compTable.onAfkSeat(seat.seatIndex, el.getBoundingClientRect()) : undefined;
   const reduce = useReducedMotion();
   const bodyRef = useRef<HTMLDivElement>(null);
   const timed = isActive && deadlineTs !== null;
@@ -90,6 +96,7 @@ export default function Seat({
     allin ? 'is-allin' : '',
     isMe && stickerOpen ? 'is-sticker-open' : '',
     onTakeOver ? 'can-take' : '',
+    onAfk && !onTakeOver ? 'is-afk-kickable' : '',
   ]
     .filter(Boolean)
     .join(' ');
@@ -105,19 +112,21 @@ export default function Seat({
       onClick={
         isMe
           ? (e) => onOwnClick(e.detail === 0 ? '' : (e.nativeEvent as PointerEvent).pointerType ?? 'mouse')
-          : onTakeOver
+          : onTakeOver ?? (onAfk ? (e) => onAfk(e.currentTarget) : undefined)
       }
-      role={isMe || onTakeOver ? 'button' : undefined}
-      tabIndex={isMe || onTakeOver ? 0 : undefined}
+      role={isMe || onTakeOver || onAfk ? 'button' : undefined}
+      tabIndex={isMe || onTakeOver || onAfk ? 0 : undefined}
       onKeyDown={
         isMe
           ? (e) => { if (e.key === 'Enter') onOwnClick(''); }
           : onTakeOver
             ? (e) => { if (e.key === 'Enter') onTakeOver(); }
-            : undefined
+            : onAfk
+              ? (e) => { if (e.key === 'Enter') onAfk(e.currentTarget); }
+              : undefined
       }
-      title={onTakeOver ? 'Platz übernehmen' : undefined}
-      aria-label={isMe ? 'Sticker senden' : onTakeOver ? `Platz von ${seat.name} übernehmen` : seat.name}
+      title={onTakeOver ? 'Platz übernehmen' : seat.isSimulatedOpponent ? 'Simulierter Gegner (Testmodus)' : undefined}
+      aria-label={isMe ? 'Sticker senden' : onTakeOver ? `Platz von ${seat.name} übernehmen` : onAfk ? `${seat.name} ist AFK` : seat.name}
       aria-haspopup={isMe ? 'menu' : undefined}
       aria-expanded={isMe ? stickerOpen : undefined}
     >
@@ -163,7 +172,13 @@ export default function Seat({
         {isWinner && <span className="kyoto-winner-mark" data-qa="winner" aria-hidden />}
         <div className="kyoto-stool-text">
           {seat.isHost && <span className="kyoto-host">Host</span>}
-          {seat.isBot && <span className="kyoto-host">Bot</span>}
+          {seat.isBot && !seat.isSimulatedOpponent && <span className="kyoto-host">Bot</span>}
+          {afk && (
+            <span className="kc-afk-tag" data-qa="afk-tag">
+              <LineIcon name="afk" size={12} />
+              AFK
+            </span>
+          )}
           <div className="kyoto-player-name">{seat.name}</div>
           {isMe ? (
             <button

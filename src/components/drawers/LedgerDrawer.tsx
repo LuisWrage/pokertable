@@ -28,6 +28,11 @@ interface Props {
   sheet?: boolean;
   extras?: ReactNode;
   note?: ReactNode;
+  /**
+   * Competitive tables: no rebuy / seat section, the footer opens the transparent exit dialog ("Tisch verlassen")
+   * and a small test helper sits at the very bottom. Absent at casual tables (unchanged drawer).
+   */
+  competitive?: { onLeaveTable: () => void; onSimulateAfk: () => void };
 }
 
 /** One row per playerId (first wins), so a stale or repeated entry can never render twice. */
@@ -96,7 +101,7 @@ function WinnerCards({ cards, back }: { cards: Array<CardCode | null>; back: str
   );
 }
 
-export default function LedgerDrawer({ open, onClose, state, me, send, onLeave, onExitToLobby, sheet = false, extras, note }: Props) {
+export default function LedgerDrawer({ open, onClose, state, me, send, onLeave, onExitToLobby, sheet = false, extras, note, competitive }: Props) {
   const reduce = useReducedMotion();
   const back = useRasterAsset('cardBack');
   const log = state.lastHandLog;
@@ -117,7 +122,20 @@ export default function LedgerDrawer({ open, onClose, state, me, send, onLeave, 
   };
 
   const fade = { duration: reduce ? 0.1 : 0.2, ease: [0.22, 1, 0.36, 1] } as const;
-  const footer = (
+  const competitiveFooter = competitive ? (
+    <div className="kd-exit">
+      <button
+        type="button"
+        className="kd-btn is-secondary is-wide"
+        data-qa="competitive-exit-open"
+        onClick={me ? competitive.onLeaveTable : onExitToLobby}
+      >
+        <span className="kyoto-ui-icon kyoto-ui-icon--exit" aria-hidden="true" />
+        {me ? 'Tisch verlassen' : 'Zur Lobby'}
+      </button>
+    </div>
+  ) : null;
+  const footer = competitiveFooter ?? (
     <div className="kd-exit">
       <AnimatePresence mode="wait" initial={false}>
         {confirmExit ? (
@@ -192,7 +210,11 @@ export default function LedgerDrawer({ open, onClose, state, me, send, onLeave, 
                   <td>
                     <span className="kd-ledger-name">
                       <span className="kd-row-label">{l.name}</span>
-                      {l.isBot && <span className="kd-tag">Bot</span>}
+                      {l.isBot && (
+                        <span className="kd-tag" title={l.isSimulatedOpponent ? 'Simulierter Gegner (Testmodus)' : undefined}>
+                          {l.isSimulatedOpponent ? 'Sim' : 'Bot'}
+                        </span>
+                      )}
                     </span>
                   </td>
                   <td className="kd-num">{fmtChips(l.totalBuyIn)}</td>
@@ -261,7 +283,7 @@ export default function LedgerDrawer({ open, onClose, state, me, send, onLeave, 
         )}
       </section>
 
-      {me && (
+      {me && !competitive && (
         <section className="hud-section">
           <h3>Mein Platz</h3>
           <div className="kd-stack">
@@ -289,6 +311,13 @@ export default function LedgerDrawer({ open, onClose, state, me, send, onLeave, 
               </button>
             </div>
           </div>
+        </section>
+      )}
+      {competitive && me && (
+        <section className="hud-section">
+          <button type="button" className="kd-btn is-secondary is-wide kc-test-btn" data-qa="simulate-afk" onClick={competitive.onSimulateAfk}>
+            Test: Gegner AFK simulieren
+          </button>
         </section>
       )}
       {note}

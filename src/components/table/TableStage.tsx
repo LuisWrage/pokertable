@@ -347,7 +347,9 @@ export default function TableStage({
                 stampId={lastStamp[seat.playerId]}
                 handOver={handOver}
                 onTakeOver={
-                  mySeatIndex === null && seat.isBot && !seat.reservedForPlayerId ? () => onEmptySeat(seat.seatIndex) : undefined
+                  mySeatIndex === null && seat.isBot && !seat.reservedForPlayerId && state.config.mode !== 'competitive'
+                    ? () => onEmptySeat(seat.seatIndex)
+                    : undefined
                 }
               />
             </div>
