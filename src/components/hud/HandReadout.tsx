@@ -1,7 +1,8 @@
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import type { CardCode } from '../../types/protocol';
+import { BEST_HAND_LEAVE_GRACE_MS, deriveBestHandHighlight } from '../../utils/bestHandHover';
 import { getHeroHandHighlight } from '../../utils/handHighlight';
-import { useSetHandHighlight } from '../table/handHighlightContext';
+import { useHeroCardsPointer, useSetHandHighlight } from '../table/handHighlightContext';
 import { germanHandText } from './handReadoutText';
 
 /** Read as one phrase ("Paar Könige", "Drilling Achten"); every other hand gets a quiet "·" ("Flush · Ass hoch"). */
@@ -15,6 +16,7 @@ interface Props {
 /**
  * Hero hand readout plate below the hole cards (`Zwei Paare · Asse & Zehnen`). Hover (mouse), keyboard focus or a
  * tap (toggle) lights exactly the cards forming the hand on the table and dims the other hero and board cards.
+ * Hovering the hero's own hole cards (mouse / pen) lights the very same highlight; a running drag-to-fold hides it.
  */
 export default function HandReadout({ hole, board }: Props) {
   const res = useMemo(() => getHeroHandHighlight(hole, board), [hole, board]);
@@ -25,13 +27,31 @@ export default function HandReadout({ hole, board }: Props) {
   const [hover, setHover] = useState(false);
   const [focusVisible, setFocusVisible] = useState(false);
   const [pinned, setPinned] = useState(false);
-  const active = hover || focusVisible || pinned;
+  const { isHoveringHeroCards, isDraggingToFold } = useHeroCardsPointer();
+  const isHoveringHandRank = hover || focusVisible || pinned;
   const cardsKey = res?.highlightedCards.join(',') ?? '';
   const featured = res?.featuredCard;
+  const isBestHandHighlighted = deriveBestHandHighlight({
+    isHoveringHandRank,
+    isHoveringHeroCards,
+    isDraggingToFold,
+    hasEvaluatedBestHand: cardsKey !== '',
+  });
 
+  // On: at once. Off: after a short grace, so moving between the cards and the label never flickers;
+  // a drag-to-fold clears it at once.
   useEffect(() => {
-    setLit(active && cardsKey ? { lit: new Set(cardsKey.split(',') as CardCode[]), featured } : null);
-  }, [active, cardsKey, featured, setLit]);
+    if (isBestHandHighlighted) {
+      setLit({ lit: new Set(cardsKey.split(',') as CardCode[]), featured });
+      return;
+    }
+    if (isDraggingToFold) {
+      setLit(null);
+      return;
+    }
+    const t = window.setTimeout(() => setLit(null), BEST_HAND_LEAVE_GRACE_MS);
+    return () => window.clearTimeout(t);
+  }, [isBestHandHighlighted, isDraggingToFold, cardsKey, featured, setLit]);
   useEffect(() => () => setLit(null), [setLit]);
 
   // A pinned highlight (tap / click / Enter) releases on a press anywhere else or on Escape.
@@ -58,7 +78,7 @@ export default function HandReadout({ hole, board }: Props) {
       <button
         ref={ref}
         type="button"
-        className={`kyoto-hand-plate ${active ? 'is-active' : ''} ${text.detail ? '' : 'is-single'}`}
+        className={`kyoto-hand-plate ${isBestHandHighlighted ? 'is-active' : ''} ${text.detail ? '' : 'is-single'}`}
         data-qa="hand-readout"
         aria-label={`Deine Hand: ${spoken}`}
         aria-describedby={hintId}
