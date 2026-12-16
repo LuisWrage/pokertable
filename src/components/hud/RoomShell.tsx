@@ -451,7 +451,7 @@ export default function RoomShell({ roomCode, navigate }: Props) {
     return (
       <BetDraftProvider value={betDraft}>
       <CompetitiveTableContext.Provider value={compTableApi}>
-      <div className="m-room" data-qa="mobile-room" onPointerDown={() => soundEngine.unlock()}>
+      <div className={`m-room${competitive ? ' is-competitive' : ''}`} data-qa="mobile-room" onPointerDown={() => soundEngine.unlock()}>
         <div className="m-floor" aria-hidden />
         <TableEdgeGlow state={state} me={me} mySeatIndex={mySeatIndex} />
         <MobileTopHud
@@ -600,7 +600,7 @@ export default function RoomShell({ roomCode, navigate }: Props) {
   return (
     <BetDraftProvider value={betDraft}>
     <CompetitiveTableContext.Provider value={compTableApi}>
-    <div className={mobile.isMobile ? 'hud-room is-mobile-landscape' : 'hud-room'} onPointerDown={() => soundEngine.unlock()}>
+    <div className={`${mobile.isMobile ? 'hud-room is-mobile-landscape' : 'hud-room'}${competitive ? ' is-competitive' : ''}`} onPointerDown={() => soundEngine.unlock()}>
       <TableEdgeGlow state={state} me={me} mySeatIndex={mySeatIndex} />
       {state && (
         <TableStage

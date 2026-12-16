@@ -173,12 +173,6 @@ export default function Seat({
         <div className="kyoto-stool-text">
           {seat.isHost && <span className="kyoto-host">Host</span>}
           {seat.isBot && !seat.isSimulatedOpponent && <span className="kyoto-host">Bot</span>}
-          {afk && (
-            <span className="kc-afk-tag" data-qa="afk-tag">
-              <LineIcon name="afk" size={12} />
-              AFK
-            </span>
-          )}
           <div className="kyoto-player-name">{seat.name}</div>
           {isMe ? (
             <button
@@ -197,7 +191,13 @@ export default function Seat({
               <AmountText text={stackText} />
             </div>
           )}
-          {timed ? (
+          {afk && !timed ? (
+            // Competitive AFK: one calm status line ("AFK · Fold") instead of an extra tag above the name.
+            <div className="kyoto-player-action-tag kc-afk-line" data-qa="afk-tag">
+              <LineIcon name="afk" size={10} />
+              AFK{innerFlag ? ` · ${innerFlag.short ?? innerFlag.text}` : ''}
+            </div>
+          ) : timed ? (
             <div className={`kyoto-player-action-tag tabular-nums ${urgent ? 'is-urgent' : ''}`}>{secs}s</div>
           ) : (
             innerFlag && (
