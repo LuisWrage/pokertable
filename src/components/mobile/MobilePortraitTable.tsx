@@ -51,7 +51,6 @@ export interface MobilePortraitTableProps {
   emojiEvents: EmojiEvent[];
   emojiMuted: boolean;
   showBB: boolean;
-  onToggleBB: () => void;
   onEmptySeat: (seatIndex: number) => void;
   stickerOpen: boolean;
   onStickerOpenChange: (open: boolean) => void;

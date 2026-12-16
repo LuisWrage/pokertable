@@ -1,9 +1,10 @@
-import { useEffect, useRef, useState, type CSSProperties } from 'react';
+import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
 import { soundEngine } from '../../audio/soundEngine';
 import type { CompetitiveSummary } from '../../competitive/clientSession';
 import {
   SUMMARY_REVEAL_MS,
-  summaryCountText,
+  summaryCountNumber,
+  summaryCountProgress,
   summaryFinalFrame,
   summaryFrameAt,
   summaryRpText,
@@ -11,6 +12,7 @@ import {
 } from '../../competitive/summaryProgression';
 import { getTier } from '../../competitive/tiers';
 import { useNow } from '../../hooks/useNow';
+import Qty from '../lobby/Qty';
 import { Emblem, LineIcon } from './CompIcon';
 import { fmtClock, fmtInt, fmtSigned } from './format';
 import '../../styles/lobbyCraft.css';
@@ -24,7 +26,7 @@ function contextLabel(s: Settlement): string {
   return s.penaltyApplied ? 'Vorzeitiger Abbruch' : 'Tisch verlassen';
 }
 
-const TICK_EVERY_MS = 120;
+const TICK_EVERY_MS = 105;
 
 function prefersReducedMotion(): boolean {
   return typeof window !== 'undefined' && typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -32,9 +34,9 @@ function prefersReducedMotion(): boolean {
 
 /**
  * Drives the four-phase reveal (see summaryProgression.ts) with requestAnimationFrame. `skip()` jumps to the end.
- * Starts on the previous RP total; with reduced motion the final sheet is shown at once.
+ * Starts on the previous RP total; with reduced motion the final state is shown at once.
  */
-function useSummaryFrames(rpBefore: number, rpAfter: number): { frame: SummaryFrame; skip: () => void } {
+function useSummaryFrames(rpBefore: number, rpAfter: number): { frame: SummaryFrame; skip: () => boolean } {
   const [frame, setFrame] = useState<SummaryFrame>(() => summaryFrameAt(0, rpBefore, rpAfter));
   const raf = useRef(0);
   const finished = useRef(false);
@@ -47,16 +49,16 @@ function useSummaryFrames(rpBefore: number, rpAfter: number): { frame: SummaryFr
       return;
     }
     const start = performance.now();
-    let lastTick = 0;
+    let lastTick = -TICK_EVERY_MS;
     const step = (now: number) => {
       if (finished.current) return;
       const elapsed = now - start;
       const next = summaryFrameAt(elapsed, rpBefore, rpAfter);
       setFrame(next);
-      // Quiet chip ticks while a gain counts up (the sound engine honours the global mute).
+      // Quiet chip ticks that climb in pitch while a gain counts up (the sound engine honours the global mute).
       if (next.counting && rpAfter > rpBefore && elapsed - lastTick >= TICK_EVERY_MS) {
         lastTick = elapsed;
-        soundEngine.play('chipTick');
+        soundEngine.play('chipTick', { rate: 0.9 + summaryCountProgress(elapsed) * 0.42 });
       }
       if (elapsed < SUMMARY_REVEAL_MS) raf.current = requestAnimationFrame(step);
       else finished.current = true;
@@ -65,23 +67,24 @@ function useSummaryFrames(rpBefore: number, rpAfter: number): { frame: SummaryFr
     return () => cancelAnimationFrame(raf.current);
   }, [rpBefore, rpAfter]);
 
-  const skip = () => {
-    if (finished.current) return;
+  /** Fast-forwards a running reveal. Returns false when it had already finished. */
+  const skip = (): boolean => {
+    if (finished.current) return false;
     finished.current = true;
     cancelAnimationFrame(raf.current);
     setFrame(summaryFinalFrame(rpBefore, rpAfter));
+    return true;
   };
   return { frame, skip };
 }
 
-type GlowStyle = CSSProperties & Record<'--league', string>;
-
 /**
- * Session settlement back in the lobby, set as a sharp-edged result sheet: league emblem and the effective RP change
- * in large type, one progress line, then three bare hairline rows. No inner boxes.
+ * Session settlement back in the lobby as a full-bleed post-match screen: no sheet, no frame, no glow. One open,
+ * centred column on the darkened room: context line, the league emblem above the effective RP change in monumental
+ * type, one sharp progress line, three figures side by side like a broadcast strip, one compact action.
  * The big number is always what really happened to the RP balance (rpAfter - rpBefore). When the RP floor of 0
- * swallowed (part of) a penalty, the caption says so instead of listing a deduction that never landed.
- * A click anywhere on the sheet fast-forwards the reveal.
+ * swallowed (part of) a penalty, the caption says so instead of showing a deduction that never landed.
+ * A click anywhere on the screen fast-forwards the reveal.
  */
 export default function CompetitiveSummaryModal({ summary, onClose }: { summary: CompetitiveSummary; onClose: () => void }) {
   const s = summary.settlement;
@@ -94,59 +97,71 @@ export default function CompetitiveSummaryModal({ summary, onClose }: { summary:
   const floorHit = s.penaltyApplied && s.rpDeduction > 0 && summary.rpAfter === 0 && -effective < s.rpDeduction;
   const tone = effective > 0 ? 'is-pos' : effective < 0 ? 'is-neg' : 'is-zero';
   let caption: string | null = null;
-  if (floorHit) caption = `Untergrenze erreicht · Abbruch-Strafe −${fmtInt(s.rpDeduction)} RP`;
+  if (floorHit) caption = `Untergrenze erreicht · Strafe −${fmtInt(s.rpDeduction)} RP`;
   else if (s.penaltyApplied && s.rpDeduction > 0) caption = 'Strafe für den vorzeitigen Abbruch';
   else if (s.commitmentFulfilled && s.escrowRp > 0) caption = `inklusive Escrow +${fmtInt(s.escrowRp)} RP`;
   const forfeited = s.penaltyApplied && s.escrowForfeited > 0 ? `+${fmtInt(s.escrowForfeited)} RP Escrow verfallen` : null;
 
   const rank = frame.rank;
   const missing = frame.nextRank ? Math.max(0, frame.nextRank.minRp - summary.rpAfter) : 0;
-  const glow: GlowStyle = { '--league': rank.accentColor };
   const percent = Math.round(frame.fraction * 1000) / 10;
 
-  return (
-    <div className="kc-modal-scrim lc-result-scrim" role="presentation">
-      <div
-        className="lc-result"
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="kc-summary-title"
-        data-qa="competitive-summary"
-        data-phase={frame.phase}
-        onClick={skip}
-      >
-        <header className="lc-result-head">
-          <p className="lc-result-context">
-            {tier.name}{' '}
-            <span className="lc-num">
-              {fmtInt(tier.smallBlind)}/{fmtInt(tier.bigBlind)}
-            </span>{' '}
-            · {contextLabel(s)}
-          </p>
-          <h2 className="lc-result-title" id="kc-summary-title">
-            Session-Abrechnung
-          </h2>
-        </header>
+  // Keyboard: the screen itself holds the focus (no ring around the button on arrival). Enter / Space / Escape first
+  // fast-forward a running reveal, then continue.
+  const rootRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    rootRef.current?.focus({ preventScroll: true });
+  }, []);
+  const onKey = (e: KeyboardEvent<HTMLDivElement>) => {
+    if (e.target !== e.currentTarget) return;
+    if (e.key !== 'Enter' && e.key !== ' ' && e.key !== 'Escape') return;
+    e.preventDefault();
+    if (!skip()) onClose();
+  };
 
-        <div className="lc-result-hero" style={glow}>
-          <span className={`lc-result-emblem${frame.counting && effective > 0 ? ' is-pulsing' : ''}`}>
-            <span className="lc-result-glow" aria-hidden />
-            <span className="lc-result-emblem-pop" key={rank.id}>
-              <Emblem src={rank.iconPath} size={48} alt={rank.name} />
-            </span>
+  return (
+    <div
+      className="lc-result"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="kc-summary-title"
+      data-qa="competitive-summary"
+      data-phase={frame.phase}
+      ref={rootRef}
+      tabIndex={-1}
+      onKeyDown={onKey}
+      onClick={skip}
+    >
+      <div className="lc-result-column">
+        <h2 className="lc-visually-hidden" id="kc-summary-title">
+          Session-Abrechnung
+        </h2>
+        <p className="lc-result-context">
+          {tier.name}{' '}
+          <span className="lc-num">
+            {fmtInt(tier.smallBlind)}/{fmtInt(tier.bigBlind)}
+          </span>{' '}
+          · {contextLabel(s)}
+        </p>
+
+        <div className="lc-result-hero">
+          {/* Keyed by league: a promotion swaps the emblem with one crisp scale pop. No light behind it. */}
+          <span className="lc-result-emblem" key={rank.id}>
+            <Emblem src={rank.iconPath} size={56} alt={rank.name} />
           </span>
-          <p className="lc-result-rp">
-            <span className={`lc-num lc-result-rp-value ${tone}`} data-qa="summary-rp" aria-label={summaryRpText(effective)}>
-              {summaryCountText(frame.shownDelta, effective)}
+          <p className={`lc-result-rp ${tone}`} aria-label={summaryRpText(effective)}>
+            <span className="lc-num lc-result-rp-value" data-qa="summary-rp">
+              {summaryCountNumber(frame.shownDelta, effective)}
             </span>
-            {caption && <span className="lc-result-caption">{caption}</span>}
+            <span className="lc-result-rp-unit">RP</span>
           </p>
+          {caption && <p className="lc-result-caption">{caption}</p>}
         </div>
 
         <div className="lc-result-league">
           <p className="lc-result-league-line">
-            <span>{rank.name}</span>
-            <span className="lc-num">{fmtInt(Math.round(frame.barRp))} RP</span>
+            <span className="lc-result-league-name">{rank.name}</span>
+            <Qty value={fmtInt(Math.round(frame.barRp))} unit="RP" qa="summary-total" />
           </p>
           <div className="lc-result-track" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(percent)}>
             <span className="lc-result-fill" style={{ width: `${percent}%`, background: rank.accentColor }} />
@@ -155,7 +170,7 @@ export default function CompetitiveSummaryModal({ summary, onClose }: { summary:
             {frame.revealNext &&
               (frame.nextRank ? (
                 <span data-qa="summary-next">
-                  Noch <span className="lc-num">{fmtInt(missing)} RP</span> bis {frame.nextRank.name}
+                  Noch <Qty value={fmtInt(missing)} unit="RP" /> bis {frame.nextRank.name}
                 </span>
               ) : (
                 <span data-qa="summary-next">Höchste RP-Liga erreicht</span>
@@ -163,19 +178,20 @@ export default function CompetitiveSummaryModal({ summary, onClose }: { summary:
           </p>
         </div>
 
-        <dl className="lc-result-rows">
+        <dl className="lc-result-strip">
           <div>
             <dt>Netto-Chips</dt>
             <dd className={`lc-num ${s.netChips > 0 ? 'is-pos' : s.netChips < 0 ? 'is-neg' : ''}`}>{fmtSigned(s.netChips)}</dd>
           </div>
           <div>
-            <dt>Bankroll neu</dt>
+            <dt>Bankroll</dt>
             <dd className="lc-num">{fmtInt(summary.bankrollAfter)}</dd>
           </div>
           <div>
-            <dt>Aktive Hände</dt>
-            <dd className="lc-num">
-              {s.activeHandsPlayed} / {s.requiredActiveHands}
+            <dt>Pflicht-Hände</dt>
+            <dd className="lc-result-hands">
+              <span className="lc-num">{s.activeHandsPlayed}</span>
+              <span className="lc-num lc-result-hands-of">/{s.requiredActiveHands}</span>
             </dd>
           </div>
         </dl>
@@ -191,7 +207,7 @@ export default function CompetitiveSummaryModal({ summary, onClose }: { summary:
           <p className="lc-result-note is-lock">
             <LineIcon name="lock" size={13} />
             <span>
-              Competitive pausiert · noch <span className="lc-num">{fmtClock(lockLeft)}</span> — Casual bleibt frei spielbar
+              Competitive pausiert · noch <span className="lc-num">{fmtClock(lockLeft)}</span> · Casual bleibt frei spielbar
             </span>
           </p>
         )}
@@ -203,7 +219,6 @@ export default function CompetitiveSummaryModal({ summary, onClose }: { summary:
             e.stopPropagation();
             onClose();
           }}
-          autoFocus
         >
           Weiter
         </button>

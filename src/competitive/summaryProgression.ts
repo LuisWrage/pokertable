@@ -85,3 +85,17 @@ export function summaryCountText(shownDelta: number, effective: number): string 
   if (shownDelta === 0 && effective !== 0) return `${effective > 0 ? '+' : '−'}0 RP`;
   return summaryRpText(shownDelta);
 }
+
+/**
+ * The same count as `summaryCountText`, without the unit: "+0", "+46", "−15", "0". The sheet sets the number in the
+ * mono face and the "RP" beside it as its own smaller word, so the two never share one monospace string.
+ */
+export function summaryCountNumber(shownDelta: number, effective: number): string {
+  const text = summaryCountText(shownDelta, effective);
+  return text.slice(0, text.length - ' RP'.length);
+}
+
+/** 0..1 progress of the count-up (phase 2): drives the rising pitch of the chip ticks. */
+export function summaryCountProgress(elapsedMs: number): number {
+  return clamp01((elapsedMs - SUMMARY_COUNT_START_MS) / (SUMMARY_COUNT_END_MS - SUMMARY_COUNT_START_MS));
+}

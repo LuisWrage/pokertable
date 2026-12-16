@@ -90,8 +90,9 @@ export default function Lobby({ navigate }: Props) {
   // Rangliste / Shop keep the last lit table behind them, stepped back.
   const stageScene = useMemo(() => {
     const lit = stageSceneFor(isTableView(view) ? view : tableView, competitivePreview, casualPreview);
-    return isTableView(view) ? lit : { ...lit, focus: 'dimmed' as const };
-  }, [view, tableView, competitivePreview, casualPreview]);
+    // The post-match screen also steps the room back, so nothing bright shines through its figures.
+    return isTableView(view) && !summary ? lit : { ...lit, focus: 'dimmed' as const };
+  }, [view, tableView, competitivePreview, casualPreview, summary]);
 
   // The table centres itself in the room left between the top line and the dock: both are measured, not guessed.
   const topRef = useRef<HTMLDivElement>(null);

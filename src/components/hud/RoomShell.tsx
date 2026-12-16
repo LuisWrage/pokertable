@@ -475,7 +475,6 @@ export default function RoomShell({ roomCode, navigate }: Props) {
               emojiEvents={emojiEvents}
               emojiMuted={!emojiOn}
               showBB={showBB}
-              onToggleBB={() => setShowBB((v) => !v)}
               onEmptySeat={(i) => setJoinSeat(i)}
               stickerOpen={wheelOpen}
               onStickerOpenChange={setWheelOpen}
@@ -605,7 +604,6 @@ export default function RoomShell({ roomCode, navigate }: Props) {
           emojiEvents={emojiEvents}
           emojiMuted={!emojiOn}
           showBB={showBB}
-          onToggleBB={() => setShowBB((v) => !v)}
           onEmptySeat={(i) => setJoinSeat(i)}
           stickerOpen={wheelOpen}
           onStickerOpenChange={setWheelOpen}
