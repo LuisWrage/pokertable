@@ -8,7 +8,7 @@ import { useRasterAsset } from '../../hooks/useRasterAsset';
 import { readRecentRooms, recordRecentRoom, smartExtractRoomCode, type RecentRoom } from '../../utils/recentRooms';
 import Emblem from '../common/Emblem';
 import { copyText, fmtChips } from '../common/format';
-import BotSwitch from '../common/BotSwitch';
+import { KyotoSwitchRow } from '../ui/KyotoSwitch';
 import LobbyTablePreview from './LobbyTablePreview';
 
 interface Props {
@@ -310,7 +310,7 @@ export default function Lobby({ navigate }: Props) {
                         placeholder="Offen für alle mit Link"
                       />
                     </div>
-                    <BotSwitch checked={fillBots} onChange={setFillBots} id="lobby-bots" />
+                    <KyotoSwitchRow checked={fillBots} onChange={setFillBots} id="lobby-bots" label="Leere Plätze mit Bots füllen" />
                     {!stackValid && (
                       <p className="kyoto-lobby-error">
                         Der Start-Stack muss zwischen {MIN_STACK_BB} und {fmtChips(MAX_STACK_BB)} Big Blinds liegen.
