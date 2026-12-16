@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import type {
   CardCode,
@@ -23,6 +23,10 @@ interface Props {
   showBB?: boolean;
   /** Leave the room and return to the start lobby. */
   onExitToLobby: () => void;
+  /** Phone layout: bottom sheet with the table settings on top and a quiet note at the very bottom. */
+  sheet?: boolean;
+  extras?: ReactNode;
+  note?: ReactNode;
 }
 
 /** "Anna gewinnt 1.268 mit Two Pair" — chip numbers with German thousands dots, like the "+1.268" lines. */
@@ -91,7 +95,7 @@ function WinnerCards({ cards, back }: { cards: Array<CardCode | null>; back: str
   );
 }
 
-export default function LedgerDrawer({ open, onClose, state, me, send, onLeave, onExitToLobby }: Props) {
+export default function LedgerDrawer({ open, onClose, state, me, send, onLeave, onExitToLobby, sheet = false, extras, note }: Props) {
   const reduce = useReducedMotion();
   const back = useRasterAsset('cardBack');
   const log = state.lastHandLog;
@@ -156,7 +160,8 @@ export default function LedgerDrawer({ open, onClose, state, me, send, onLeave, 
   );
 
   return (
-    <Drawer open={open} title="Session-Ledger" onClose={onClose} footer={footer}>
+    <Drawer open={open} title={sheet ? 'Menü' : 'Session-Ledger'} onClose={onClose} footer={footer} sheet={sheet}>
+      {extras}
       <section className="hud-section">
         <table className="hud-ledger">
           <thead>
@@ -273,6 +278,7 @@ export default function LedgerDrawer({ open, onClose, state, me, send, onLeave, 
           </div>
         </section>
       )}
+      {note}
     </Drawer>
   );
 }
