@@ -7,6 +7,7 @@ export type PokerSoundName =
   | 'cardDeal'
   | 'cardFlip'
   | 'chipBet'
+  | 'chipTick'
   | 'checkKnock'
   | 'potWin'
   | 'turnPing'
@@ -76,6 +77,7 @@ class PokerSoundEngine {
       case 'cardDeal':   return this.playCardDeal(ctx);
       case 'cardFlip':   return this.playCardFlip(ctx);
       case 'chipBet':    return this.playChipBet(ctx);
+      case 'chipTick':   return this.playChipTick(ctx);
       case 'checkKnock': return this.playCheckKnock(ctx);
       case 'potWin':     return this.playPotWin(ctx);
       case 'turnPing':   return this.playTurnPing(ctx);
@@ -154,6 +156,28 @@ class PokerSoundEngine {
         osc.start(t);
         osc.stop(t + 0.055);
       });
+    });
+  }
+
+  /** One quiet clay chip set down on a stack (lobby buy-in preview, RP count-up): a single short ceramic tick. */
+  private playChipTick(ctx: AudioContext): void {
+    const t = ctx.currentTime;
+    const baseFreq = 2480 + (Math.random() * 220 - 110);
+    [1, 1.58].forEach((mult, hIdx) => {
+      const osc = ctx.createOscillator();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(baseFreq * mult, t);
+      osc.frequency.exponentialRampToValueAtTime(baseFreq * mult * 0.95, t + 0.03);
+
+      const g = ctx.createGain();
+      const peak = (0.045 / (hIdx + 1)) * this.volume;
+      g.gain.setValueAtTime(0.0006, t);
+      g.gain.exponentialRampToValueAtTime(peak, t + 0.002);
+      g.gain.exponentialRampToValueAtTime(0.0004, t + 0.034);
+
+      osc.connect(g).connect(ctx.destination);
+      osc.start(t);
+      osc.stop(t + 0.04);
     });
   }
 

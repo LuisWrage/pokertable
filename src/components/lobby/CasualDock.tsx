@@ -1,0 +1,340 @@
+import { useEffect, useMemo, useState, type ChangeEvent, type FormEvent } from 'react';
+import presets from '../../config/lobby-presets.json';
+import { soundEngine } from '../../audio/soundEngine';
+import { generateRoomCode, roomUrl, extractRoomCode } from '../../hooks/useRoute';
+import { saveCreateParams } from '../../hooks/useRoomConnection';
+import { readRecentRooms, recordRecentRoom, smartExtractRoomCode, type RecentRoom } from '../../utils/recentRooms';
+import { copyText, fmtChips } from '../common/format';
+import { KyotoSwitchRow } from '../ui/KyotoSwitch';
+import type { CasualPreview } from './stageScene';
+
+interface Props {
+  navigate: (path: string) => void;
+  active: boolean;
+  /** Live blinds / stack / seats for the table above. */
+  onPreview: (preview: CasualPreview) => void;
+}
+
+interface StakePreset {
+  id: string;
+  label: string;
+  smallBlind: number;
+  bigBlind: number;
+  defaultStack: number;
+  chipAccentColor: string;
+}
+
+const STAKES: readonly StakePreset[] = presets.stakePresets;
+const SEAT_OPTIONS: readonly number[] = presets.seatOptions;
+const TIMER_OPTIONS: readonly number[] = presets.timerOptionsSec;
+const DEFAULT_STAKE = STAKES[0] as StakePreset;
+const DEFAULT_TIMER = 25;
+const DEFAULT_SEATS = 6;
+const DEFAULT_STACK_BB = 100;
+const MIN_STACK_BB = 10;
+const MAX_STACK_BB = 1000;
+const MAX_PASSWORD = 64;
+
+const blindsLabel = (p: StakePreset) => `${p.smallBlind}/${p.bigBlind}`;
+
+/**
+ * Casual in the same edge-anchored console as Competitive: one vertical hairline divides "Neuen Tisch eröffnen"
+ * from "Mit Code beitreten". Same rules, validation and room hand-off as before: only the shell changed.
+ */
+export default function CasualDock({ navigate, active, onPreview }: Props) {
+  const [stake, setStake] = useState<StakePreset>(DEFAULT_STAKE);
+  const [seats, setSeats] = useState(DEFAULT_SEATS);
+  // Start stack is chosen in big blinds, so it follows the blinds automatically (default 100 × BB).
+  const [stackBB, setStackBB] = useState(DEFAULT_STACK_BB);
+  const [timer, setTimer] = useState(DEFAULT_TIMER);
+  const [password, setPassword] = useState('');
+  const [fillBots, setFillBots] = useState(false);
+  const [moreOpen, setMoreOpen] = useState(false);
+  const [created, setCreated] = useState<string | null>(null);
+  const [copied, setCopied] = useState(false);
+  const [joinInput, setJoinInput] = useState('');
+  const [joinError, setJoinError] = useState<string | null>(null);
+  const [recent, setRecent] = useState<RecentRoom[]>(() => readRecentRooms(2));
+
+  const { smallBlind: sb, bigBlind: bb } = stake;
+  const stackValid = Number.isInteger(stackBB) && stackBB >= MIN_STACK_BB && stackBB <= MAX_STACK_BB;
+  const stack = stackBB * bb;
+  const link = useMemo(() => (created ? roomUrl(created) : ''), [created]);
+
+  useEffect(() => {
+    if (active) onPreview({ smallBlind: sb, bigBlind: bb, stackBB, seats });
+  }, [active, sb, bb, stackBB, seats, onPreview]);
+
+  useEffect(() => {
+    if (active) setRecent(readRecentRooms(2));
+  }, [active]);
+
+  const create = (e: FormEvent) => {
+    e.preventDefault();
+    soundEngine.unlock();
+    if (!stackValid) return;
+    const code = generateRoomCode();
+    saveCreateParams(code, {
+      sb,
+      bb,
+      stack,
+      timer,
+      seats,
+      ...(password.trim() ? { pw: password.trim() } : {}),
+      ...(fillBots ? { bots: true } : {}),
+    });
+    recordRecentRoom(code, `${blindsLabel(stake)} · ${seats} Plätze`);
+    setRecent(readRecentRooms(2));
+    setCreated(code);
+    setCopied(false);
+  };
+
+  const copy = async () => {
+    soundEngine.unlock();
+    const ok = await copyText(link);
+    setCopied(ok);
+    if (ok) window.setTimeout(() => setCopied(false), 2200);
+  };
+
+  const onJoinInput = (e: ChangeEvent<HTMLInputElement>) => {
+    const raw = e.target.value;
+    // Smart paste: a pasted invite link or message collapses to its CLUB-XXXXX code.
+    const looksPasted = raw.includes('/') || /\s/.test(raw.trim()) || raw.length > 24;
+    const extracted = looksPasted ? smartExtractRoomCode(raw) : null;
+    setJoinInput(extracted ?? raw.toUpperCase());
+    setJoinError(null);
+  };
+
+  const join = (e: FormEvent) => {
+    e.preventDefault();
+    soundEngine.unlock();
+    const code = smartExtractRoomCode(joinInput) ?? extractRoomCode(joinInput);
+    if (!code) {
+      setJoinError('Bitte einen gültigen Einladungslink oder Code (CLUB-XXXXX) eingeben.');
+      return;
+    }
+    recordRecentRoom(code);
+    navigate(`/room/${code}`);
+  };
+
+  return (
+    <section className="lc-dock lc-dock--casual" data-qa="casual-lobby" aria-label="Casual">
+      <div className="lc-split">
+        {created ? (
+          <div className="lc-pane lc-pane--create" data-qa="casual-created">
+            <div className="lc-pane-head">
+              <h2 className="lc-pane-title">Dein Tisch ist bereit</h2>
+              <p className="lc-pane-note">
+                Blinds <span className="lc-num">{blindsLabel(stake)}</span>, <span className="lc-num">{seats}</span> Plätze. Wer den Link öffnet, sitzt direkt am Tisch.
+              </p>
+            </div>
+            <div className="lc-fields">
+              <div className="lc-field lc-field--wide">
+                <label className="lc-label" htmlFor="lobby-invite">
+                  Einladungslink · <span className="lc-num">{created}</span>
+                </label>
+                <div className="lc-inline">
+                  <input
+                    className="lc-line-input lc-num"
+                    id="lobby-invite"
+                    readOnly
+                    value={link}
+                    onFocus={(e) => e.currentTarget.select()}
+                  />
+                  <button type="button" className="lc-text-btn" onClick={() => void copy()} aria-live="polite">
+                    {copied ? 'Kopiert' : 'Link kopieren'}
+                  </button>
+                </div>
+              </div>
+            </div>
+            <div className="lc-pane-actions">
+              <button type="button" className="lc-text-btn" onClick={() => setCreated(null)}>
+                Anderen Tisch einrichten
+              </button>
+              <button type="button" className="lc-cta" data-qa="casual-enter" onClick={() => navigate(`/room/${created}`)}>
+                Tisch betreten
+              </button>
+            </div>
+          </div>
+        ) : (
+          <form className="lc-pane lc-pane--create" onSubmit={create}>
+            <div className="lc-pane-head">
+              <h2 className="lc-pane-title">Neuen Tisch eröffnen</h2>
+            </div>
+            <div className="lc-fields">
+              <div className="lc-field">
+                <span className="lc-label" id="lobby-blinds-label">
+                  Blinds
+                </span>
+                <div className="lc-options" role="radiogroup" aria-labelledby="lobby-blinds-label">
+                  {STAKES.map((p) => (
+                    <button
+                      type="button"
+                      role="radio"
+                      aria-checked={p.id === stake.id}
+                      key={p.id}
+                      className={`lc-option lc-num${p.id === stake.id ? ' is-active' : ''}`}
+                      onClick={() => setStake(p)}
+                    >
+                      {blindsLabel(p)}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              <div className="lc-field">
+                <span className="lc-label" id="lobby-seats-label">
+                  Plätze
+                </span>
+                <div className="lc-options" role="radiogroup" aria-labelledby="lobby-seats-label">
+                  {SEAT_OPTIONS.map((n) => (
+                    <button
+                      type="button"
+                      role="radio"
+                      aria-checked={n === seats}
+                      key={n}
+                      className={`lc-option lc-num${n === seats ? ' is-active' : ''}`}
+                      onClick={() => setSeats(n)}
+                    >
+                      {n}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              <div className="lc-field">
+                <label className="lc-label" htmlFor="lobby-stack">
+                  Startstack · <span className="lc-num">{stackValid ? fmtChips(stack) : '–'}</span> Chips
+                </label>
+                <div className={`lc-inline lc-stack${stackValid ? '' : ' is-invalid'}`}>
+                  <input
+                    className="lc-line-input lc-line-input--num lc-num"
+                    id="lobby-stack"
+                    type="number"
+                    inputMode="numeric"
+                    min={MIN_STACK_BB}
+                    max={MAX_STACK_BB}
+                    step={10}
+                    value={Number.isFinite(stackBB) ? stackBB : ''}
+                    onChange={(e) => setStackBB(Math.floor(Number(e.target.value)))}
+                  />
+                  <span className="lc-unit">× BB</span>
+                </div>
+              </div>
+
+              <div className="lc-field lc-field--switch">
+                <KyotoSwitchRow checked={fillBots} onChange={setFillBots} id="lobby-bots" label="Mit Bots" />
+              </div>
+
+              {moreOpen && (
+                <>
+                  <div className="lc-field" id="lobby-more-options">
+                    <span className="lc-label" id="lobby-timer-label">
+                      Zug-Timer in Sekunden
+                    </span>
+                    <div className="lc-options" role="radiogroup" aria-labelledby="lobby-timer-label">
+                      {TIMER_OPTIONS.map((t) => (
+                        <button
+                          type="button"
+                          role="radio"
+                          aria-checked={t === timer}
+                          key={t}
+                          className={`lc-option lc-num${t === timer ? ' is-active' : ''}`}
+                          onClick={() => setTimer(t)}
+                        >
+                          {t}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                  <div className="lc-field lc-field--grow">
+                    <label className="lc-label" htmlFor="lobby-pw">
+                      Passwort · optional
+                    </label>
+                    <input
+                      className="lc-line-input"
+                      id="lobby-pw"
+                      type="text"
+                      autoComplete="off"
+                      maxLength={MAX_PASSWORD}
+                      value={password}
+                      onChange={(e) => setPassword(e.target.value)}
+                      placeholder="Offen für alle mit Link"
+                    />
+                  </div>
+                </>
+              )}
+            </div>
+            {!stackValid && (
+              <p className="lc-error">
+                Der Startstack muss zwischen {MIN_STACK_BB} und {fmtChips(MAX_STACK_BB)} Big Blinds liegen.
+              </p>
+            )}
+            <div className="lc-pane-actions">
+              <button
+                type="button"
+                className="lc-text-btn"
+                aria-expanded={moreOpen}
+                aria-controls="lobby-more-options"
+                onClick={() => setMoreOpen((v) => !v)}
+              >
+                {moreOpen ? 'Weniger Optionen' : 'Timer und Passwort'}
+              </button>
+              <button type="submit" className="lc-cta" data-qa="casual-create">
+                Tisch eröffnen
+              </button>
+            </div>
+          </form>
+        )}
+
+        <form className="lc-pane lc-pane--join" onSubmit={join}>
+          <div className="lc-pane-head">
+            <h2 className="lc-pane-title">Mit Code beitreten</h2>
+          </div>
+          <div className="lc-fields">
+            <div className="lc-field lc-field--wide">
+              <label className="lc-label" htmlFor="lobby-join">
+                Raumcode oder Einladungslink
+              </label>
+              <input
+                className={`lc-line-input lc-code-input lc-num${joinError ? ' is-invalid' : ''}`}
+                id="lobby-join"
+                value={joinInput}
+                onChange={onJoinInput}
+                placeholder="CLUB-XXXXX"
+                autoComplete="off"
+                spellCheck={false}
+              />
+            </div>
+          </div>
+          {joinError && <p className="lc-error">{joinError}</p>}
+          {recent.length > 0 && (
+            <p className="lc-recent">
+              <span className="lc-recent-label">Zuletzt</span>
+              {recent.map((r) => (
+                <button
+                  type="button"
+                  key={r.code}
+                  className="lc-text-btn lc-recent-item"
+                  title={r.label}
+                  onClick={() => {
+                    setJoinInput(r.code);
+                    setJoinError(null);
+                  }}
+                >
+                  <span className="lc-num">{r.code}</span>
+                </button>
+              ))}
+            </p>
+          )}
+          <div className="lc-pane-actions">
+            <span />
+            <button type="submit" className="lc-ghost" data-qa="casual-join">
+              Beitreten
+            </button>
+          </div>
+        </form>
+      </div>
+    </section>
+  );
+}

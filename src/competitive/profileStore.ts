@@ -40,6 +40,8 @@ export interface CompetitiveProfile {
   ratholingLocks: RatholingLocks;
   /** Buy-in that left the bankroll for a table whose settlement has not arrived yet. */
   openSession: CompetitiveOpenSession | null;
+  /** Cosmetic-shop currency (Phase-1: shown only, earned later through season milestones). */
+  coins: number;
 }
 
 export interface CompetitiveProfileRepository {
@@ -74,6 +76,7 @@ export function createDefaultProfile(displayName = ''): CompetitiveProfile {
     competitiveLockedUntil: null,
     ratholingLocks: {},
     openSession: null,
+    coins: 0,
   };
 }
 
@@ -113,6 +116,7 @@ export function normalizeProfile(raw: unknown, now: number): CompetitiveProfile 
             startedAt: num(r.openSession.startedAt, now),
           }
         : null,
+    coins: Math.max(0, Math.floor(num(r.coins, 0))),
   };
 }
 
