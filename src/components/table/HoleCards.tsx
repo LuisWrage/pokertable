@@ -1,8 +1,10 @@
-import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent, type RefObject } from 'react';
+import { useCallback, useEffect, useRef, useState, type PointerEvent as ReactPointerEvent, type RefObject } from 'react';
 import { AnimatePresence, motion, useReducedMotion, type MotionStyle } from 'framer-motion';
 import type { CardCode, PublicSeatState } from '../../types/protocol';
 import { pointInBetZone } from '../../utils/betZone';
 import { dragForHand, heroHandKey, idleFoldDrag, reduceFoldDrag, type FoldDragEvent, type FoldDragState } from '../../utils/dragFold';
+import { foldRunForHand, nextFoldRun, type FoldThrowRun, type SeatCardsSnapshot } from '../../utils/foldThrow';
+import { HeroFoldThrow, OppFoldMuck } from './FoldThrow';
 import { useHeroCardsPointerApi } from './handHighlightContext';
 import PtCard, { type CardLook } from './PtCard';
 import { BET_LINE, type Pt } from './layout';
@@ -114,11 +116,42 @@ export default function HoleCards({ seat, isHero, handId, mask, tabled = NONE_TA
   }, [canDrag]);
   useEffect(() => () => document.body.classList.remove('is-card-dragging'), []);
 
+  // ---- physical fold (utils/foldThrow.ts): a local throw instance bound to this handId takes over the pair ----
+  // Last live look of the pair in this hand: face-up cards and a drag release offset, read when the fold arrives
+  // (the server state may already have changed the cards or reset the drag by then).
+  const liveRef = useRef<{ handId: string; cards: Array<CardCode | null>; release: { x: number; y: number } | null } | null>(null);
+  if (visible && !folded) {
+    liveRef.current = {
+      handId,
+      cards: [0, 1].map((i) => (isHero && mask[i] && seat.holeCards?.[i] ? (seat.holeCards[i] as CardCode) : null)),
+      release: isHero ? ds.dropped : null,
+    };
+  }
+  const snap: SeatCardsSnapshot = { handId, visible, folded };
+  const [foldTrack, setFoldTrack] = useState<{ prev: SeatCardsSnapshot; run: FoldThrowRun | null }>(() => ({ prev: snap, run: null }));
+  const prevSnap = foldTrack.prev;
+  if (prevSnap.handId !== handId || prevSnap.visible !== visible || prevSnap.folded !== folded) {
+    // Adjusting state while rendering: the throw exists in the very commit where the pair leaves, no blank frame.
+    const live = liveRef.current && liveRef.current.handId === handId ? liveRef.current : null;
+    setFoldTrack({
+      prev: snap,
+      run: nextFoldRun(foldTrack.run, prevSnap, snap, {
+        kind: isHero ? 'hero' : 'opp',
+        cards: live?.cards ?? [null, null],
+        release: live?.release ?? null,
+      }),
+    });
+  }
+  const foldRun = foldRunForHand(foldTrack.run, handId);
+  const throwing = foldRun !== null;
+  const endFold = useCallback(() => setFoldTrack((t) => (t.run ? { ...t, run: null } : t)), []);
+
   // ---- hero cards as a second source of the best-hand highlight (same look as hovering the label) ----
   const heroPointer = useHeroCardsPointerApi();
   const reportsHover = isHero && visible && !folded;
   // Drag-to-fold wins: a real drag (>= 24px) hides the highlight; its end restarts the card hover from false.
-  const dragActive = isHero && ds.active;
+  // A running fold throw counts like a drag: the best-hand highlight is off at once, never after the hover grace.
+  const dragActive = isHero && (ds.active || throwing);
   useEffect(() => {
     if (isHero) heroPointer.setDragging(dragActive);
   }, [isHero, dragActive, heroPointer]);
@@ -176,7 +209,7 @@ export default function HoleCards({ seat, isHero, handId, mask, tabled = NONE_TA
   const drag = ds.offset;
   const over = ds.overZone;
   const dropped = ds.dropped !== null;
-  const exit = reduce
+  const muckExit = reduce
     ? { opacity: 0, transition: { duration: 0.12 } }
     : dropped
       ? { opacity: 0, scale: 0.7, transition: MUCK }
@@ -187,9 +220,12 @@ export default function HoleCards({ seat, isHero, handId, mask, tabled = NONE_TA
           rotate: 12,
           transition: MUCK,
         };
+  // The leaving pair reads `custom` at exit time: a fold throw took over -> gone at once, else the old muck glide.
+  const exitVariants = { gone: (isThrowing: boolean) => (isThrowing ? { opacity: 0, transition: { duration: 0 } } : muckExit) };
   const dragging = drag !== null;
   return (
-    <AnimatePresence>
+    <>
+    <AnimatePresence custom={throwing}>
       {visible && (
         <motion.div
           key={isHero ? handKey : `${handId}-${seat.playerId}`}
@@ -207,7 +243,8 @@ export default function HoleCards({ seat, isHero, handId, mask, tabled = NONE_TA
           data-qa="hole-cards"
           animate={isHero ? { x: drag ? drag.x : ds.dropped ? ds.dropped.x : 0, y: drag ? drag.y : ds.dropped ? ds.dropped.y : 0 } : undefined}
           transition={drag ? { duration: 0 } : SPRING_BACK}
-          exit={exit}
+          variants={exitVariants}
+          exit="gone"
           onPointerDown={isHero ? onPointerDown : undefined}
           onPointerMove={isHero ? onPointerMove : undefined}
           onPointerUp={isHero ? onPointerUp : undefined}
@@ -242,6 +279,7 @@ export default function HoleCards({ seat, isHero, handId, mask, tabled = NONE_TA
                   look={faceUp && code ? lookOf(code) : 'normal'}
                   flipDelay={isHero ? delay + 0.05 : i * REVEAL_STAGGER}
                   handHl={isHero}
+                  faces3d={isHero}
                 />
               </motion.div>
             );
@@ -249,5 +287,12 @@ export default function HoleCards({ seat, isHero, handId, mask, tabled = NONE_TA
         </motion.div>
       )}
     </AnimatePresence>
+    {foldRun &&
+      (foldRun.kind === 'hero' ? (
+        <HeroFoldThrow key={`fold-${foldRun.handId}`} cards={foldRun.cards} release={foldRun.release} toCentre={dealFrom} onDone={endFold} />
+      ) : (
+        <OppFoldMuck key={`fold-${foldRun.handId}`} toCentre={dealFrom} tilt={tilt} onDone={endFold} />
+      ))}
+    </>
   );
 }

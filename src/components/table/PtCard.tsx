@@ -25,6 +25,11 @@ interface Props {
    * `duration` is the length of the turn in seconds.
    */
   thrown?: { duration: number; delay: number } | null;
+  /**
+   * Always build the face-up card as a real double-faced 3D card (washi face + kumiko back, backface hidden), so
+   * the back is decoded before a fold turns the card over (hero hole cards).
+   */
+  faces3d?: boolean;
 }
 
 /** Real 3D turn of a card that was lying face down: rotateY 180 -> 0 over 380ms. */
@@ -40,7 +45,7 @@ function Back() {
 }
 
 /** One physical card: face or back, flip on reveal, showdown lift/dim via CSS classes. */
-export default function PtCard({ code, look = 'normal', flipDelay = 0, handHl = false, thrown = null }: Props) {
+export default function PtCard({ code, look = 'normal', flipDelay = 0, handHl = false, thrown = null, faces3d = false }: Props) {
   const reduce = useReducedMotion();
   const hl = useHandHighlightMark(handHl ? code : null);
   // A card that was on the table face down and turns face up (showdown / Show One / Show Both) gets the
@@ -52,7 +57,7 @@ export default function PtCard({ code, look = 'normal', flipDelay = 0, handHl = 
   const winning = look === 'lit' || look === 'sd-hero' || look === 'sd-opp' || look === 'sd-both';
   return (
     <div
-      className={`kyoto-pcard is-${look}${winning ? ' is-winning-card' : look === 'dim' ? ' is-dimmed-by-showdown' : ''}`}
+      className={`kyoto-pcard is-${look}${winning ? ' is-winning-card' : look === 'dim' ? ' is-dimmed-by-showdown' : ''}${faces3d ? ' is-faces-3d' : ''}`}
       data-winning={winning ? 'true' : undefined}
       data-hand-hl={handHl && code ? hl : undefined}
     >
@@ -85,7 +90,20 @@ export default function PtCard({ code, look = 'normal', flipDelay = 0, handHl = 
           animate={{ rotateY: 0 }}
           transition={{ duration: reduce ? 0.12 : 0.3, delay: reduce ? 0 : flipDelay, ease: 'easeOut' }}
         >
-          {code ? <img className="kyoto-card" src={cardSrc(code)} alt={code} draggable={false} /> : <Back />}
+          {code && faces3d ? (
+            <>
+              <div className="kyoto-pcard-face">
+                <img className="kyoto-card" src={cardSrc(code)} alt={code} draggable={false} />
+              </div>
+              <div className="kyoto-pcard-face is-back" aria-hidden>
+                <Back />
+              </div>
+            </>
+          ) : code ? (
+            <img className="kyoto-card" src={cardSrc(code)} alt={code} draggable={false} />
+          ) : (
+            <Back />
+          )}
         </motion.div>
       )}
     </div>
