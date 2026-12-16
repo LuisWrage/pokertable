@@ -1,5 +1,6 @@
 import { useEffect, type ReactNode } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
+import '../../styles/kyoto-drawers.css';
 
 interface Props {
   open: boolean;
@@ -43,9 +44,11 @@ export default function Drawer({ open, title, onClose, children, footer, sheet =
             transition={{ type: 'tween', duration: 0.26, ease: [0.22, 1, 0.36, 1] }}
           >
             <header className="hud-drawer-head">
-              <h2>{title}</h2>
-              <button type="button" className="hud-btn hud-btn--quiet hud-btn--sm" onClick={onClose}>
-                Schließen
+              <h2 className="kd-title">{title}</h2>
+              <button type="button" className="kd-close" aria-label="Schließen" onClick={onClose}>
+                <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true">
+                  <path d="M3.5 3.5l9 9M12.5 3.5l-9 9" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
+                </svg>
               </button>
             </header>
             <div className="hud-drawer-body">{children}</div>

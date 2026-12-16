@@ -44,13 +44,13 @@ export default function AdminDrawer({ open, onClose, state, myPlayerId, send, sh
 
       <section className="hud-section">
         <h3>Spiel</h3>
-        <div className="hud-btn-row">
-          <button className="hud-btn hud-btn--plain" onClick={() => send({ type: 'admin:pause', paused: !state.isPaused })}>
+        <div className="kd-grid2">
+          <button type="button" className="kd-btn is-secondary" onClick={() => send({ type: 'admin:pause', paused: !state.isPaused })}>
             {state.isPaused ? 'Pizzapause beenden' : 'Pizzapause'}
           </button>
           <button
             type="button"
-            className="hud-btn hud-btn--call"
+            className="kd-btn is-secondary"
             disabled={state.street !== 'waiting' && state.street !== 'showdown'}
             onClick={() => send({ type: 'admin:startHand' })}
           >
@@ -61,69 +61,89 @@ export default function AdminDrawer({ open, onClose, state, myPlayerId, send, sh
 
       <section className="hud-section">
         <h3>Blinds anpassen</h3>
-        <p className="hud-note">Gilt ab der nächsten Hand (Server entscheidet).</p>
-        <div className="hud-blinds-row">
-          <label className="hud-label">
+        <div className="kd-blinds">
+          <label className="kd-field">
             <span>SB</span>
-            <input className="hud-field tabular-nums" type="number" min={1} value={sb} onChange={(e) => setSb(Number(e.target.value))} />
+            <input type="number" min={1} inputMode="numeric" value={sb} onChange={(e) => setSb(Number(e.target.value))} />
           </label>
-          <label className="hud-label">
+          <label className="kd-field">
             <span>BB</span>
-            <input className="hud-field tabular-nums" type="number" min={1} value={bb} onChange={(e) => setBb(Number(e.target.value))} />
+            <input type="number" min={1} inputMode="numeric" value={bb} onChange={(e) => setBb(Number(e.target.value))} />
           </label>
-          <button className="hud-btn hud-btn--plain" disabled={!blindsValid} onClick={() => send({ type: 'admin:updateBlinds', smallBlind: sb, bigBlind: bb })}>
+          <button
+            type="button"
+            className="kd-btn is-primary"
+            disabled={!blindsValid}
+            onClick={() => send({ type: 'admin:updateBlinds', smallBlind: sb, bigBlind: bb })}
+          >
             Übernehmen
           </button>
         </div>
+        <p className="kd-hint">Gilt ab der nächsten Hand.</p>
       </section>
 
       <section className="hud-section">
         <h3>Rebuy-Anfragen</h3>
-        {state.pendingRebuys.length === 0 && <p className="hud-note">Keine offenen Anfragen.</p>}
-        <ul className="hud-list">
-          {state.pendingRebuys.map((r) => (
-            <li key={r.playerId}>
-              <span>
-                <strong>{r.name}</strong> <span className="tabular-nums">{fmtChips(r.amount)}</span>
-              </span>
-              <span className="hud-row-actions">
-                <button className="hud-btn hud-btn--call" onClick={() => send({ type: 'admin:approveRebuy', playerId: r.playerId, approved: true })}>
-                  Genehmigen
-                </button>
-                <button className="hud-btn hud-btn--quiet" onClick={() => send({ type: 'admin:approveRebuy', playerId: r.playerId, approved: false })}>
-                  Ablehnen
-                </button>
-              </span>
-            </li>
-          ))}
-        </ul>
+        {state.pendingRebuys.length === 0 ? (
+          <div className="kd-card kd-empty">Keine offenen Anfragen</div>
+        ) : (
+          <ul className="kd-card kd-rows">
+            {state.pendingRebuys.map((r) => (
+              <li key={r.playerId} className="kd-row">
+                <span className="kd-row-name">
+                  {r.name}
+                  <span className="kd-num kd-row-amount">{fmtChips(r.amount)}</span>
+                </span>
+                <span className="kd-row-actions">
+                  <button
+                    type="button"
+                    className="kd-btn is-jade is-sm"
+                    onClick={() => send({ type: 'admin:approveRebuy', playerId: r.playerId, approved: true })}
+                  >
+                    Ja
+                  </button>
+                  <button
+                    type="button"
+                    className="kd-btn is-secondary is-sm"
+                    onClick={() => send({ type: 'admin:approveRebuy', playerId: r.playerId, approved: false })}
+                  >
+                    Nein
+                  </button>
+                </span>
+              </li>
+            ))}
+          </ul>
+        )}
       </section>
 
       <section className="hud-section">
         <h3>Spieler</h3>
-        <ul className="hud-list">
+        <ul className="kd-card kd-rows" data-qa="host-players">
           {seated.map((s) => (
-            <li key={s.playerId}>
-              <span>
-                <strong>{s.name}</strong>
-                {s.isBot && <span className="kyoto-bot-tag">Bot</span>}{' '}
-                <span className="hud-dim tabular-nums">{fmtChips(s.stack)}</span>
+            <li key={s.playerId} className="kd-row">
+              <span className="kd-row-name">
+                <span className="kd-row-label">{s.name}</span>
+                {s.isBot ? <span className="kd-tag">Bot</span> : s.isHost ? <span className="kd-tag">Host</span> : null}
               </span>
-              {s.playerId !== myPlayerId && !s.isBot && (
-                <span className="hud-row-actions">
-                  <button className="hud-btn hud-btn--quiet" onClick={() => send({ type: 'admin:forceSitOut', playerId: s.playerId })}>
-                    Sit-Out
-                  </button>
-                  <button
-                    className="hud-btn hud-btn--danger"
-                    onClick={() => {
-                      if (window.confirm(`${s.name} wirklich vom Tisch entfernen?`)) send({ type: 'admin:kick', playerId: s.playerId });
-                    }}
-                  >
-                    Kick
-                  </button>
-                </span>
-              )}
+              <span className="kd-row-end">
+                {s.playerId !== myPlayerId && !s.isBot && (
+                  <span className="kd-row-actions">
+                    <button type="button" className="kd-btn is-ghost is-sm" onClick={() => send({ type: 'admin:forceSitOut', playerId: s.playerId })}>
+                      Sit-Out
+                    </button>
+                    <button
+                      type="button"
+                      className="kd-btn is-ghost is-danger is-sm"
+                      onClick={() => {
+                        if (window.confirm(`${s.name} wirklich vom Tisch entfernen?`)) send({ type: 'admin:kick', playerId: s.playerId });
+                      }}
+                    >
+                      Kick
+                    </button>
+                  </span>
+                )}
+                <span className="kd-num kd-row-stack">{fmtChips(s.stack)}</span>
+              </span>
             </li>
           ))}
         </ul>
