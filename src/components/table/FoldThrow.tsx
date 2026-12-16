@@ -33,15 +33,20 @@ function Back() {
 }
 
 /** Calls `onDone` once the whole choreography has run; every handle is cleared on unmount (new hand, leave). */
-function useFoldTimers(totalS: number, onDone: () => void, feltTapS: number | null) {
+function useFoldTimers(totalS: number, onDone: () => void, foldSound: boolean) {
   const done = useRef(onDone);
   done.current = onDone;
+  const voiced = useRef(false);
   useEffect(() => {
+    // Hero only: one cardFold take (paper whoosh, half turn, felt landing) starts with the throw itself.
+    if (foldSound && !voiced.current) {
+      voiced.current = true;
+      soundEngine.play('cardFold');
+    }
     const timers: number[] = [];
-    if (feltTapS !== null) timers.push(window.setTimeout(() => soundEngine.play('feltTap'), feltTapS * 1000));
     timers.push(window.setTimeout(() => done.current(), totalS * 1000 + 40));
     return () => timers.forEach((t) => window.clearTimeout(t));
-  }, [totalS, feltTapS]);
+  }, [totalS, foldSound]);
 }
 
 interface HeroProps {
@@ -66,7 +71,7 @@ interface HeroProps {
 export function HeroFoldThrow({ cards, release, toCentre, onDone }: HeroProps) {
   const reduce = !!useReducedMotion();
   const total = heroFoldTotal(reduce);
-  useFoldTimers(total, onDone, reduce ? null : HERO_FOLD.feltTapDelay);
+  useFoldTimers(total, onDone, true);
   // Frozen at the fold: later renders (state ticks) never re-target a running throw.
   const [plans] = useState(() => [heroCardThrow(0, release, toCentre), heroCardThrow(1, release, toCentre)]);
 
@@ -170,7 +175,7 @@ interface OppProps {
 /** Opponent fold: the face-down pair glides onto the felt toward the centre (340ms), rests (180ms), fades (200ms). */
 export function OppFoldMuck({ toCentre, tilt, onDone }: OppProps) {
   const reduce = !!useReducedMotion();
-  useFoldTimers(oppFoldTotal(reduce), onDone, null);
+  useFoldTimers(oppFoldTotal(reduce), onDone, false);
   const [plans] = useState(() => [oppMuck(toCentre, -1), oppMuck(toCentre, 1)]);
   return (
     <div className="pt-cards pt-cards--opp kyoto-fold-throw is-opp" data-qa="opp-fold-muck" aria-hidden>

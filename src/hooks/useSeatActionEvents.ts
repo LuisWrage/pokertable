@@ -174,15 +174,37 @@ export function diffSeatActions(prev: PublicTableState | null, next: PublicTable
   return out;
 }
 
-const SOUND: Partial<Record<SeatActionKind, PokerSoundName>> = {
-  check: 'checkKnock',
-  call: 'chipBet',
-  bet: 'chipBet',
-  raise: 'chipBet',
-  allin: 'chipBet',
-  fold: 'foldSlide',
-  win: 'potWin',
-};
+/**
+ * The cue for one seat event. Calls up to one big blind sound like a single chip; the hero's own fold is
+ * voiced by the 3D fold throw (cardFold), so only opponents' folds play here, as a soft card slide.
+ */
+export function seatActionSound(
+  ev: Pick<SeatActionEvent, 'kind' | 'amount' | 'playerId'>,
+  bigBlind: number,
+  heroPlayerId: string | null,
+): { name: PokerSoundName; gain?: number } | null {
+  switch (ev.kind) {
+    case 'check':
+      return { name: 'checkTap' };
+    case 'call':
+      return { name: bigBlind > 0 && ev.amount <= bigBlind ? 'chipSingle' : 'chipBet' };
+    case 'bet':
+      return { name: 'chipBet' };
+    case 'raise':
+      return { name: 'chipRaise' };
+    case 'allin':
+      return { name: 'chipAllIn' };
+    case 'fold':
+      return heroPlayerId !== null && ev.playerId === heroPlayerId ? null : { name: 'cardDeal', gain: 0.7 };
+    case 'win':
+      return { name: 'chipPotWin' };
+    default:
+      return null;
+  }
+}
+
+/** The hero's own win chime lands just after the chip cascade starts. */
+const WIN_HERO_LAG_MS = 80;
 
 /** The knock animation lifts first; the wood hit lands ~40ms in. */
 const CHECK_SOUND_LEAD_S = 0.04;
@@ -210,10 +232,15 @@ export interface SeatActionEvents {
 /**
  * Emits each derived event once (keyed by an increasing id) and plays its sound once via the
  * shared soundEngine, timed to the event's motion start. Sounds for seat actions and the pot win
- * live here only; RoomShell keeps deal/flip sounds.
+ * live here only; RoomShell keeps deal/flip sounds. The hero's fold is voiced by FoldThrow.
  */
-export function useSeatActionEvents(state: PublicTableState, opts: { sound?: boolean } = {}): SeatActionEvents {
+export function useSeatActionEvents(
+  state: PublicTableState,
+  opts: { sound?: boolean; heroPlayerId?: string | null } = {},
+): SeatActionEvents {
   const sound = opts.sound ?? true;
+  const heroRef = useRef<string | null>(null);
+  heroRef.current = opts.heroPlayerId ?? null;
   const prevRef = useRef<PublicTableState | null>(null);
   const handStartRef = useRef<{ handId: string; stacks: Map<string, number> }>({ handId: '', stacks: new Map() });
   const idRef = useRef(1);
@@ -257,14 +284,20 @@ export function useSeatActionEvents(state: PublicTableState, opts: { sound?: boo
     if (Object.keys(stamps).length > 0) setLastStamp((m) => ({ ...m, ...stamps }));
 
     let wonPlayed = false;
+    const later = (ms: number, fn: () => void) => {
+      if (ms <= 0) fn();
+      else timers.current.push(window.setTimeout(fn, ms));
+    };
     for (const ev of fresh) {
-      const name = SOUND[ev.kind];
-      if (sound && name) {
-        if (ev.kind === 'win' && wonPlayed) continue; // one cascade per hand, not per winner
+      const cue = sound ? seatActionSound(ev, state.config.bigBlind, heroRef.current) : null;
+      if (cue && !(ev.kind === 'win' && wonPlayed)) {
+        // one cascade per hand, not per winner
         if (ev.kind === 'win') wonPlayed = true;
         const at = (ev.delay + (ev.kind === 'check' ? CHECK_SOUND_LEAD_S : ev.kind === 'win' ? MOTION.toWinner * 0.6 : 0)) * 1000;
-        if (at <= 0) soundEngine.play(name);
-        else timers.current.push(window.setTimeout(() => soundEngine.play(name), at));
+        later(at, () => soundEngine.play(cue.name, { gain: cue.gain }));
+        if (ev.kind === 'win' && heroRef.current !== null && fresh.some((w) => w.kind === 'win' && w.playerId === heroRef.current)) {
+          later(at + WIN_HERO_LAG_MS, () => soundEngine.play('winHero'));
+        }
       }
       const ttl = ev.delay * 1000 + EVENT_TTL_MS;
       timers.current.push(window.setTimeout(() => setEvents((list) => list.filter((x) => x.id !== ev.id)), ttl));

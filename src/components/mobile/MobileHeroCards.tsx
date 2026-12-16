@@ -69,7 +69,7 @@ export default function MobileHeroCards({ g, seat, handId, lookOf, canDragFold, 
   useEffect(() => {
     if (folded && !prevFolded.current && known.current?.handId === handId) {
       setFoldedIn(handId);
-      if (!reduce) window.setTimeout(() => soundEngine.play('feltTap'), 300);
+      soundEngine.play('cardFold');
     }
     prevFolded.current = folded;
   }, [folded, handId, reduce]);

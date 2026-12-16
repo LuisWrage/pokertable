@@ -1,0 +1,63 @@
+import type { PublicTableState } from '../types/protocol';
+import type { PokerSoundName } from './soundEngine';
+
+export interface TableCue {
+  name: PokerSoundName;
+  /** ms after the snapshot arrived. */
+  at: number;
+  gain?: number;
+}
+
+/** Deal rhythm: one card impulse every 65 ms, never more than 5 (a 9-max deal must not rattle). */
+export const DEAL_STEP_MS = 65;
+export const DEAL_MAX_IMPULSES = 5;
+/** The puck settles first, the cards follow. */
+export const DEAL_LEAD_MS = 90;
+/** Flop cards turn 0 / 90 / 180 ms apart; a runout keeps the same step. */
+export const FLIP_STEP_MS = 90;
+/** Several seats tabling cards at the showdown: a small stagger so the flips stay distinct. */
+export const SHOW_STEP_MS = 80;
+const SHOW_MAX = 4;
+
+/**
+ * Sounds for table-level changes between two snapshots: the new deal, board cards and tabled hole cards.
+ * Seat actions and the pot win are voiced by useSeatActionEvents; rabbit-hunt cards by BoardSlots.
+ */
+export function tableStateCues(prev: PublicTableState, next: PublicTableState, mySeatIndex: number | null): TableCue[] {
+  if (next.handId !== prev.handId && next.street !== 'waiting') {
+    const dealt = next.seats.filter((s) => !!s && s.status !== 'sitting_out' && s.status !== 'away').length;
+    const impulses = Math.max(1, Math.min(DEAL_MAX_IMPULSES, dealt));
+    const cues: TableCue[] = [];
+    if (next.dealerSeatIndex !== prev.dealerSeatIndex) cues.push({ name: 'dealerMove', at: 0 });
+    const lead = cues.length > 0 ? DEAL_LEAD_MS : 0;
+    for (let i = 0; i < impulses; i++) cues.push({ name: 'cardDeal', at: lead + i * DEAL_STEP_MS });
+    return cues;
+  }
+
+  const added = next.board.length - prev.board.length;
+  if (added > 0) {
+    return Array.from({ length: added }, (_, i) => ({ name: 'cardFlip' as const, at: i * FLIP_STEP_MS }));
+  }
+
+  // Seats that tabled cards (Show One / Show Both / showdown): the hero's own forward toss, opponents' flips.
+  const cues: TableCue[] = [];
+  let n = 0;
+  next.seats.forEach((seat, i) => {
+    const before = prev.seats[i];
+    const prevSeq = before && seat && before.playerId === seat.playerId ? before.revealSeq ?? 0 : 0;
+    if (!seat || (seat.revealSeq ?? 0) <= prevSeq || n >= SHOW_MAX) return;
+    cues.push({ name: i === mySeatIndex ? 'cardToss' : 'cardFlip', at: n * SHOW_STEP_MS });
+    n++;
+  });
+  return cues;
+}
+
+/** Seconds of the hero's clock that tick audibly (5, 4, 3, 2, 1). */
+export const TIMER_TICK_FROM_S = 5;
+
+/** The whole second the clock shows (1..5) when it should tick, else null. */
+export function timerTickSecond(deadlineTs: number | null, now: number): number | null {
+  if (deadlineTs === null) return null;
+  const left = Math.ceil((deadlineTs - now) / 1000);
+  return left >= 1 && left <= TIMER_TICK_FROM_S ? left : null;
+}

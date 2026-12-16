@@ -1,9 +1,44 @@
 /**
- * Procedural Web Audio API Sound Engine for Private Poker Club
- * Zero external MP3 dependencies, instant zero-latency playback, subtle dry salon acoustics.
+ * Low-latency Web Audio sound engine for the poker table.
+ *
+ * - Studio foley MP3s (public/assets/audio, made by scripts/generate-sounds.mjs) are decoded once into
+ *   AudioBuffers right after the first user gesture and played through BufferSources: no <audio> latency.
+ * - Until a buffer is decoded (or when a file is missing) the old procedural synth plays instead, so a cue
+ *   is never silent. Without an AudioContext (SSR, Vitest/Node) every call is a no-op.
+ * - Variants per event with no immediate repeat, micro pitch (0.96-1.04) and gain (+-6 %) variation,
+ *   per-event cooldowns, a mix table, a master volume and a soft limiter before the destination.
+ * - Global mute (persisted) and WORK-mode stealth mute: both silence running sounds at once.
  */
 
-export type PokerSoundName =
+/** Semantic events the game plays. */
+export type SoundEvent =
+  | 'cardDeal'
+  | 'cardFlip'
+  | 'cardFold'
+  | 'cardToss'
+  | 'chipSingle'
+  | 'chipTick'
+  | 'chipBet'
+  | 'chipRaise'
+  | 'chipAllIn'
+  | 'chipPotWin'
+  | 'checkTap'
+  | 'dealerMove'
+  | 'turnChime'
+  | 'timerTick'
+  | 'winHero'
+  | 'stickerPop'
+  | 'tomatoThrow'
+  | 'tomatoSplat'
+  | 'uiSwitch'
+  | 'sliderTick';
+
+/** Names used before the foley engine; still accepted and mapped onto the new events. */
+export type LegacySoundName = 'checkKnock' | 'potWin' | 'turnPing' | 'emojiPop' | 'foldSlide' | 'feltTap';
+
+export type PokerSoundName = SoundEvent | LegacySoundName;
+
+type SynthName =
   | 'cardDeal'
   | 'cardFlip'
   | 'chipBet'
@@ -17,43 +52,145 @@ export type PokerSoundName =
   | 'tomatoThrow'
   | 'tomatoSplat';
 
-class PokerSoundEngine {
+interface SoundSpec {
+  /** Asset ids in public/assets/audio (without .mp3). */
+  variants: readonly string[];
+  /** Mix level before the master volume. */
+  baseGain: number;
+  /** Minimum gap between two plays of this event (ms). */
+  cooldownMs?: number;
+  /** Micro pitch / gain variation (foley only; tonal cues stay exact). */
+  vary?: boolean;
+  /** Procedural stand-in while the buffer is not decoded yet. */
+  synth?: SynthName;
+}
+
+export const AUDIO_BASE = '/assets/audio/';
+
+/** Mix hierarchy: quiet UI ticks at the bottom, the all-in push on top. */
+export const SOUND_SPECS: Record<SoundEvent, SoundSpec> = {
+  sliderTick: { variants: ['slider-tick'], baseGain: 0.18, cooldownMs: 50, vary: true },
+  dealerMove: { variants: ['dealer-move'], baseGain: 0.22, vary: true, synth: 'feltTap' },
+  chipTick: { variants: ['chip-single'], baseGain: 0.2, cooldownMs: 40, vary: true, synth: 'chipTick' },
+  uiSwitch: { variants: ['ui-switch'], baseGain: 0.24, cooldownMs: 40, vary: true, synth: 'chipTick' },
+  timerTick: { variants: ['timer-tick'], baseGain: 0.3, cooldownMs: 850, vary: false, synth: 'chipTick' },
+  cardDeal: { variants: ['card-deal-1', 'card-deal-2'], baseGain: 0.38, cooldownMs: 35, vary: true, synth: 'cardDeal' },
+  stickerPop: { variants: ['sticker-pop'], baseGain: 0.42, cooldownMs: 60, vary: true, synth: 'emojiPop' },
+  chipSingle: { variants: ['chip-single'], baseGain: 0.45, cooldownMs: 30, vary: true, synth: 'chipTick' },
+  turnChime: { variants: ['turn-chime'], baseGain: 0.5, cooldownMs: 300, vary: false, synth: 'turnPing' },
+  cardToss: { variants: ['card-toss'], baseGain: 0.5, vary: true, synth: 'cardFlip' },
+  cardFold: { variants: ['card-fold'], baseGain: 0.52, vary: true, synth: 'foldSlide' },
+  cardFlip: { variants: ['card-flip-1', 'card-flip-2'], baseGain: 0.55, cooldownMs: 30, vary: true, synth: 'cardFlip' },
+  checkTap: { variants: ['check-tap-1', 'check-tap-2'], baseGain: 0.56, vary: true, synth: 'checkKnock' },
+  chipBet: { variants: ['chip-bet-1', 'chip-bet-2'], baseGain: 0.58, cooldownMs: 30, vary: true, synth: 'chipBet' },
+  winHero: { variants: ['win-hero'], baseGain: 0.62, vary: false, synth: 'turnPing' },
+  tomatoThrow: { variants: ['tomato-throw'], baseGain: 0.5, vary: true, synth: 'tomatoThrow' },
+  tomatoSplat: { variants: ['tomato-splat'], baseGain: 0.66, vary: true, synth: 'tomatoSplat' },
+  chipRaise: { variants: ['chip-raise'], baseGain: 0.68, vary: true, synth: 'chipBet' },
+  chipPotWin: { variants: ['chip-pot-win'], baseGain: 0.72, cooldownMs: 400, vary: true, synth: 'potWin' },
+  chipAllIn: { variants: ['chip-allin'], baseGain: 0.78, vary: true, synth: 'chipBet' },
+};
+
+const LEGACY: Record<LegacySoundName, { event: SoundEvent; gain: number }> = {
+  checkKnock: { event: 'checkTap', gain: 1 },
+  potWin: { event: 'chipPotWin', gain: 1 },
+  turnPing: { event: 'turnChime', gain: 1 },
+  emojiPop: { event: 'stickerPop', gain: 1 },
+  foldSlide: { event: 'cardDeal', gain: 0.7 },
+  feltTap: { event: 'dealerMove', gain: 1 },
+};
+
+export function resolveSound(name: PokerSoundName): { event: SoundEvent; gain: number } {
+  return name in LEGACY ? LEGACY[name as LegacySoundName] : { event: name as SoundEvent, gain: 1 };
+}
+
+/** Every asset file the engine can load. */
+export const SOUND_ASSET_IDS: readonly string[] = [...new Set(Object.values(SOUND_SPECS).flatMap((s) => s.variants))];
+
+const MUTED_KEY = 'pokerclub:muted';
+const VOLUME_KEY = 'pokerclub:volume';
+const DEFAULT_VOLUME = 0.85;
+
+type StorageLike = Pick<Storage, 'getItem' | 'setItem'>;
+type AudioCtxCtor = new () => AudioContext;
+
+export interface SoundEngineOptions {
+  /** AudioContext constructor; `null` disables audio (Node/SSR). Defaults to the browser's. */
+  audioContext?: AudioCtxCtor | null;
+  now?: () => number;
+  random?: () => number;
+  storage?: StorageLike | null;
+  fetchAsset?: ((url: string) => Promise<ArrayBuffer>) | null;
+  /** Install the one-time global pointerdown/keydown unlock listeners (browser default: true). */
+  autoUnlock?: boolean;
+}
+
+export interface PlayOptions {
+  /** Extra gain on top of the mix table (e.g. 0.7 for an opponent's fold). */
+  gain?: number;
+}
+
+function browserAudioContext(): AudioCtxCtor | null {
+  if (typeof window === 'undefined') return null;
+  const w = window as unknown as { AudioContext?: AudioCtxCtor; webkitAudioContext?: AudioCtxCtor };
+  return w.AudioContext ?? w.webkitAudioContext ?? null;
+}
+
+function browserStorage(): StorageLike | null {
+  try {
+    return typeof window !== 'undefined' ? window.localStorage : null;
+  } catch {
+    return null;
+  }
+}
+
+function browserFetch(): ((url: string) => Promise<ArrayBuffer>) | null {
+  if (typeof fetch !== 'function') return null;
+  return async (url) => {
+    const res = await fetch(url);
+    if (!res.ok) throw new Error(`HTTP ${res.status} for ${url}`);
+    return res.arrayBuffer();
+  };
+}
+
+export class PokerSoundEngine {
+  private readonly Ctor: AudioCtxCtor | null;
+  private readonly now: () => number;
+  private readonly random: () => number;
+  private readonly storage: StorageLike | null;
+  private readonly fetchAsset: ((url: string) => Promise<ArrayBuffer>) | null;
+
   private ctx: AudioContext | null = null;
+  private master: GainNode | null = null;
   private noiseBuffer: AudioBuffer | null = null;
+  private readonly buffers = new Map<string, AudioBuffer>();
+  private preloading: Promise<void> | null = null;
+  private readonly active = new Set<AudioScheduledSourceNode>();
+  private readonly lastPlayedAt = new Map<SoundEvent, number>();
+  private readonly lastVariant = new Map<SoundEvent, string>();
+  private unlockCleanup: (() => void) | null = null;
+
   private muted = false;
-  private volume = 0.7;
+  private stealth = false;
+  private volume = DEFAULT_VOLUME;
 
-  constructor() {
-    if (typeof window !== 'undefined') {
-      const saved = window.localStorage.getItem('pokerclub:muted');
-      if (saved === 'true') this.muted = true;
-    }
+  constructor(opts: SoundEngineOptions = {}) {
+    this.Ctor = opts.audioContext === undefined ? browserAudioContext() : opts.audioContext;
+    this.now = opts.now ?? (() => (typeof performance !== 'undefined' ? performance.now() : Date.now()));
+    this.random = opts.random ?? Math.random;
+    this.storage = opts.storage === undefined ? browserStorage() : opts.storage;
+    this.fetchAsset = opts.fetchAsset === undefined ? browserFetch() : opts.fetchAsset;
+
+    const savedMuted = this.storage?.getItem(MUTED_KEY);
+    if (savedMuted === 'true') this.muted = true;
+    const savedVolume = Number.parseFloat(this.storage?.getItem(VOLUME_KEY) ?? '');
+    if (Number.isFinite(savedVolume)) this.volume = Math.max(0, Math.min(1, savedVolume));
+
+    const autoUnlock = opts.autoUnlock ?? (typeof window !== 'undefined' && typeof document !== 'undefined');
+    if (autoUnlock && this.Ctor) this.installUnlockListeners();
   }
 
-  private ensureContext(): AudioContext | null {
-    if (typeof window === 'undefined' || this.muted) return null;
-    if (!this.ctx) {
-      const AudioCtx = window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
-      if (!AudioCtx) return null;
-      this.ctx = new AudioCtx();
-    }
-    if (this.ctx.state === 'suspended') {
-      void this.ctx.resume();
-    }
-    if (!this.noiseBuffer && this.ctx) {
-      const len = Math.floor(this.ctx.sampleRate * 0.25);
-      const buf = this.ctx.createBuffer(1, len, this.ctx.sampleRate);
-      const data = buf.getChannelData(0);
-      for (let i = 0; i < len; i++) data[i] = Math.random() * 2 - 1;
-      this.noiseBuffer = buf;
-    }
-    return this.ctx;
-  }
-
-  /** Call once inside any user click/tap handler to unlock browser audio */
-  public unlock(): void {
-    this.ensureContext();
-  }
+  // ---------------------------------------------------------------- state
 
   public isMuted(): boolean {
     return this.muted;
@@ -61,308 +198,281 @@ class PokerSoundEngine {
 
   public setMuted(muted: boolean): void {
     this.muted = muted;
-    if (typeof window !== 'undefined') {
-      window.localStorage.setItem('pokerclub:muted', String(muted));
-    }
+    this.storage?.setItem(MUTED_KEY, String(muted));
+    if (muted) this.stopAll();
+  }
+
+  public getVolume(): number {
+    return this.volume;
   }
 
   public setVolume(v: number): void {
     this.volume = Math.max(0, Math.min(1, v));
+    this.storage?.setItem(VOLUME_KEY, String(this.volume));
+    this.applyMasterGain();
   }
 
-  public play(sound: PokerSoundName): void {
+  public isStealthMuted(): boolean {
+    return this.stealth;
+  }
+
+  /** WORK mode: silence everything at once and play nothing until it is switched off again. */
+  public setStealthMuted(on: boolean): void {
+    this.stealth = on;
+    if (on) this.stopAll();
+    this.applyMasterGain();
+  }
+
+  // ---------------------------------------------------------------- unlock + preload
+
+  /** Resume the context inside a user gesture (also done automatically on the first pointerdown/keydown). */
+  public unlock(): void {
     const ctx = this.ensureContext();
     if (!ctx) return;
-    switch (sound) {
-      case 'cardDeal':   return this.playCardDeal(ctx);
-      case 'cardFlip':   return this.playCardFlip(ctx);
-      case 'chipBet':    return this.playChipBet(ctx);
-      case 'chipTick':   return this.playChipTick(ctx);
-      case 'checkKnock': return this.playCheckKnock(ctx);
-      case 'potWin':     return this.playPotWin(ctx);
-      case 'turnPing':   return this.playTurnPing(ctx);
-      case 'emojiPop':   return this.playEmojiPop(ctx);
-      case 'foldSlide':  return this.playFoldSlide(ctx);
-      case 'feltTap':    return this.playFeltTap(ctx);
-      case 'tomatoThrow': return this.playTomatoThrow(ctx);
-      case 'tomatoSplat': return this.playTomatoSplat(ctx);
+    if (ctx.state === 'suspended') {
+      void ctx.resume().catch(() => undefined);
+    }
+    try {
+      // iOS Safari only unlocks output once a source has started inside the gesture.
+      const silent = ctx.createBuffer(1, 1, ctx.sampleRate);
+      const src = ctx.createBufferSource();
+      src.buffer = silent;
+      src.connect(ctx.destination);
+      src.start(0);
+    } catch {
+      /* ignore */
+    }
+    void this.preload();
+  }
+
+  /** Decode every asset once; safe to call repeatedly. Resolves when all loads settled. */
+  public async preload(): Promise<void> {
+    const ctx = this.ensureContext();
+    if (!ctx || !this.fetchAsset) return;
+    if (this.preloading) return this.preloading;
+    const fetchAsset = this.fetchAsset;
+    this.preloading = Promise.all(
+      SOUND_ASSET_IDS.map(async (id) => {
+        try {
+          const data = await fetchAsset(`${AUDIO_BASE}${id}.mp3`);
+          const buf = await ctx.decodeAudioData(data);
+          this.buffers.set(id, buf);
+        } catch {
+          // Missing or undecodable file: the synth stand-in keeps the cue audible.
+        }
+      }),
+    ).then(() => undefined);
+    return this.preloading;
+  }
+
+  public hasBuffer(id: string): boolean {
+    return this.buffers.has(id);
+  }
+
+  private installUnlockListeners(): void {
+    if (this.unlockCleanup || typeof window === 'undefined') return;
+    const handler = () => {
+      this.unlock();
+      if (this.ctx && this.ctx.state === 'running') this.unlockCleanup?.();
+    };
+    const opts = { capture: true, passive: true } as const;
+    window.addEventListener('pointerdown', handler, opts);
+    window.addEventListener('keydown', handler, opts);
+    window.addEventListener('touchend', handler, opts);
+    this.unlockCleanup = () => {
+      window.removeEventListener('pointerdown', handler, opts);
+      window.removeEventListener('keydown', handler, opts);
+      window.removeEventListener('touchend', handler, opts);
+      this.unlockCleanup = null;
+    };
+  }
+
+  private ensureContext(): AudioContext | null {
+    if (this.ctx) return this.ctx;
+    if (!this.Ctor) return null;
+    try {
+      const ctx = new this.Ctor();
+      const master = ctx.createGain();
+      const limiter = ctx.createDynamicsCompressor();
+      limiter.threshold.value = -8;
+      limiter.knee.value = 6;
+      limiter.ratio.value = 12;
+      limiter.attack.value = 0.002;
+      limiter.release.value = 0.12;
+      master.connect(limiter);
+      limiter.connect(ctx.destination);
+      this.ctx = ctx;
+      this.master = master;
+      this.applyMasterGain();
+      const len = Math.floor(ctx.sampleRate * 0.25);
+      const noise = ctx.createBuffer(1, len, ctx.sampleRate);
+      const data = noise.getChannelData(0);
+      for (let i = 0; i < len; i++) data[i] = Math.random() * 2 - 1;
+      this.noiseBuffer = noise;
+    } catch {
+      this.ctx = null;
+      this.master = null;
+    }
+    return this.ctx;
+  }
+
+  private applyMasterGain(): void {
+    if (!this.ctx || !this.master) return;
+    const target = this.stealth ? 0 : this.volume;
+    const p = this.master.gain;
+    try {
+      p.cancelScheduledValues(this.ctx.currentTime);
+      p.setTargetAtTime(target, this.ctx.currentTime, 0.008);
+    } catch {
+      p.value = target;
     }
   }
 
-  /** Crisp linen playing card flick across felt */
-  private playCardDeal(ctx: AudioContext): void {
-    if (!this.noiseBuffer) return;
-    const now = ctx.currentTime;
-    const src = ctx.createBufferSource();
-    src.buffer = this.noiseBuffer;
-
-    const filter = ctx.createBiquadFilter();
-    filter.type = 'bandpass';
-    filter.frequency.setValueAtTime(2400 + Math.random() * 450, now);
-    filter.Q.value = 1.8;
-
-    const gain = ctx.createGain();
-    gain.gain.setValueAtTime(0.001, now);
-    gain.gain.exponentialRampToValueAtTime(0.22 * this.volume, now + 0.008);
-    gain.gain.exponentialRampToValueAtTime(0.0008, now + 0.065);
-
-    src.connect(filter).connect(gain).connect(ctx.destination);
-    src.start(now);
-    src.stop(now + 0.075);
+  private stopAll(): void {
+    for (const src of this.active) {
+      try {
+        src.stop();
+      } catch {
+        /* already stopped */
+      }
+    }
+    this.active.clear();
   }
 
-  private playCardFlip(ctx: AudioContext): void {
-    if (!this.noiseBuffer) return;
-    const now = ctx.currentTime;
-    const src = ctx.createBufferSource();
-    src.buffer = this.noiseBuffer;
-
-    const filter = ctx.createBiquadFilter();
-    filter.type = 'highpass';
-    filter.frequency.setValueAtTime(1800, now);
-
-    const gain = ctx.createGain();
-    gain.gain.setValueAtTime(0.001, now);
-    gain.gain.exponentialRampToValueAtTime(0.16 * this.volume, now + 0.012);
-    gain.gain.exponentialRampToValueAtTime(0.0008, now + 0.085);
-
-    src.connect(filter).connect(gain).connect(ctx.destination);
-    src.start(now);
-    src.stop(now + 0.09);
+  private track(src: AudioScheduledSourceNode): void {
+    this.active.add(src);
+    src.onended = () => this.active.delete(src);
   }
 
-  /** Authentic Paulson clay chip double-clack */
-  private playChipBet(ctx: AudioContext): void {
-    const now = ctx.currentTime;
-    const offsets = [0, 0.032 + Math.random() * 0.014];
-    offsets.forEach((offset, idx) => {
-      const t = now + offset;
-      const baseFreq = 2650 + (idx * 240) + (Math.random() * 180 - 90);
+  // ---------------------------------------------------------------- playback
 
-      // Ceramic ping harmonics
-      [1, 1.58, 2.32].forEach((mult, hIdx) => {
-        const osc = ctx.createOscillator();
-        osc.type = 'sine';
-        osc.frequency.setValueAtTime(baseFreq * mult, t);
-        osc.frequency.exponentialRampToValueAtTime(baseFreq * mult * 0.96, t + 0.045);
+  /** Next variant for an event: random, never the same file twice in a row when there is a choice. */
+  public nextVariant(event: SoundEvent): string {
+    const variants = SOUND_SPECS[event].variants;
+    if (variants.length === 1) return variants[0] as string;
+    const last = this.lastVariant.get(event);
+    const pool = variants.filter((v) => v !== last);
+    const pick = pool[Math.min(pool.length - 1, Math.floor(this.random() * pool.length))] as string;
+    this.lastVariant.set(event, pick);
+    return pick;
+  }
 
+  /**
+   * Play a cue. Returns true when it was dispatched to the audio graph, false when it was dropped
+   * (muted, WORK mode, cooldown, or no audio available).
+   */
+  public play(name: PokerSoundName, opts: PlayOptions = {}): boolean {
+    if (this.muted || this.stealth) return false;
+    const { event, gain: aliasGain } = resolveSound(name);
+    const spec = SOUND_SPECS[event];
+    const t = this.now();
+    const last = this.lastPlayedAt.get(event);
+    if (spec.cooldownMs && last !== undefined && t - last < spec.cooldownMs) return false;
+
+    const ctx = this.ensureContext();
+    if (!ctx || !this.master) return false;
+    if (ctx.state === 'suspended') void ctx.resume().catch(() => undefined);
+    this.lastPlayedAt.set(event, t);
+
+    const extra = (opts.gain ?? 1) * aliasGain;
+    const variant = this.nextVariant(event);
+    const buffer = this.buffers.get(variant);
+    try {
+      if (buffer) {
+        const src = ctx.createBufferSource();
+        src.buffer = buffer;
         const g = ctx.createGain();
-        const peak = (0.14 / (hIdx + 1)) * this.volume;
-        g.gain.setValueAtTime(0.0008, t);
-        g.gain.exponentialRampToValueAtTime(peak, t + 0.003);
-        g.gain.exponentialRampToValueAtTime(0.0005, t + 0.048);
-
-        osc.connect(g).connect(ctx.destination);
-        osc.start(t);
-        osc.stop(t + 0.055);
-      });
-    });
-  }
-
-  /** One quiet clay chip set down on a stack (lobby buy-in preview, RP count-up): a single short ceramic tick. */
-  private playChipTick(ctx: AudioContext): void {
-    const t = ctx.currentTime;
-    const baseFreq = 2480 + (Math.random() * 220 - 110);
-    [1, 1.58].forEach((mult, hIdx) => {
-      const osc = ctx.createOscillator();
-      osc.type = 'sine';
-      osc.frequency.setValueAtTime(baseFreq * mult, t);
-      osc.frequency.exponentialRampToValueAtTime(baseFreq * mult * 0.95, t + 0.03);
-
-      const g = ctx.createGain();
-      const peak = (0.045 / (hIdx + 1)) * this.volume;
-      g.gain.setValueAtTime(0.0006, t);
-      g.gain.exponentialRampToValueAtTime(peak, t + 0.002);
-      g.gain.exponentialRampToValueAtTime(0.0004, t + 0.034);
-
-      osc.connect(g).connect(ctx.destination);
-      osc.start(t);
-      osc.stop(t + 0.04);
-    });
-  }
-
-  /** Warm walnut double-knock on table rail for Check */
-  private playCheckKnock(ctx: AudioContext): void {
-    const now = ctx.currentTime;
-    [0, 0.115].forEach((offset, i) => {
-      const t = now + offset;
-      const osc = ctx.createOscillator();
-      osc.type = 'triangle';
-      osc.frequency.setValueAtTime(i === 0 ? 185 : 172, t);
-      osc.frequency.exponentialRampToValueAtTime(78, t + 0.065);
-
-      const lp = ctx.createBiquadFilter();
-      lp.type = 'lowpass';
-      lp.frequency.value = 520;
-
-      const g = ctx.createGain();
-      g.gain.setValueAtTime(0.001, t);
-      g.gain.exponentialRampToValueAtTime(0.32 * this.volume, t + 0.004);
-      g.gain.exponentialRampToValueAtTime(0.0008, t + 0.07);
-
-      osc.connect(lp).connect(g).connect(ctx.destination);
-      osc.start(t);
-      osc.stop(t + 0.08);
-    });
-  }
-
-  /** Cascade of clay chips swept across felt to winner */
-  private playPotWin(ctx: AudioContext): void {
-    const now = ctx.currentTime;
-    for (let i = 0; i < 6; i++) {
-      const t = now + i * 0.048 + Math.random() * 0.012;
-      const osc = ctx.createOscillator();
-      osc.type = 'sine';
-      osc.frequency.setValueAtTime(2400 + i * 165 + Math.random() * 120, t);
-
-      const g = ctx.createGain();
-      g.gain.setValueAtTime(0.0008, t);
-      g.gain.exponentialRampToValueAtTime(0.11 * this.volume, t + 0.003);
-      g.gain.exponentialRampToValueAtTime(0.0005, t + 0.055);
-
-      osc.connect(g).connect(ctx.destination);
-      osc.start(t);
-      osc.stop(t + 0.065);
+        const varyGain = spec.vary ? 1 + (this.random() * 2 - 1) * 0.06 : 1;
+        if (spec.vary) src.playbackRate.value = 0.96 + this.random() * 0.08;
+        g.gain.value = spec.baseGain * varyGain * extra;
+        src.connect(g).connect(this.master);
+        this.track(src);
+        src.start(ctx.currentTime);
+      } else if (spec.synth) {
+        this.playSynth(ctx, spec.synth, spec.baseGain * extra * 1.4);
+      }
+    } catch {
+      return false;
     }
+    return true;
   }
 
-  /** Subtle muted brass chime when action arrives on Hero */
-  private playTurnPing(ctx: AudioContext): void {
-    const now = ctx.currentTime;
-    [587.33, 880].forEach((freq, idx) => {
-      const t = now + idx * 0.065;
-      const osc = ctx.createOscillator();
-      osc.type = 'sine';
-      osc.frequency.setValueAtTime(freq, t);
+  // ---------------------------------------------------------------- procedural stand-ins
 
+  private playSynth(ctx: AudioContext, name: SynthName, vol: number): void {
+    const out = this.master;
+    if (!out) return;
+    const now = ctx.currentTime;
+    const noise = (filterType: BiquadFilterType, f0: number, f1: number | null, q: number, peak: number, attack: number, end: number) => {
+      if (!this.noiseBuffer) return;
+      const src = ctx.createBufferSource();
+      src.buffer = this.noiseBuffer;
+      const filter = ctx.createBiquadFilter();
+      filter.type = filterType;
+      filter.frequency.setValueAtTime(f0, now);
+      if (f1 !== null) filter.frequency.exponentialRampToValueAtTime(f1, now + end * 0.9);
+      filter.Q.value = q;
+      const g = ctx.createGain();
+      g.gain.setValueAtTime(0.001, now);
+      g.gain.exponentialRampToValueAtTime(Math.max(0.0011, peak * vol), now + attack);
+      g.gain.exponentialRampToValueAtTime(0.0008, now + end);
+      src.connect(filter).connect(g).connect(out);
+      this.track(src);
+      src.start(now);
+      src.stop(now + end + 0.01);
+    };
+    const tone = (type: OscillatorType, f0: number, f1: number | null, at: number, peak: number, attack: number, end: number) => {
+      const t = now + at;
+      const osc = ctx.createOscillator();
+      osc.type = type;
+      osc.frequency.setValueAtTime(f0, t);
+      if (f1 !== null) osc.frequency.exponentialRampToValueAtTime(f1, t + end * 0.9);
       const g = ctx.createGain();
       g.gain.setValueAtTime(0.0008, t);
-      g.gain.exponentialRampToValueAtTime((idx === 0 ? 0.11 : 0.08) * this.volume, t + 0.01);
-      g.gain.exponentialRampToValueAtTime(0.0005, t + 0.28);
-
-      osc.connect(g).connect(ctx.destination);
+      g.gain.exponentialRampToValueAtTime(Math.max(0.0009, peak * vol), t + attack);
+      g.gain.exponentialRampToValueAtTime(0.0005, t + end);
+      osc.connect(g).connect(out);
+      this.track(osc);
       osc.start(t);
-      osc.stop(t + 0.3);
-    });
-  }
-
-  /** Soft tactile pop for GTO-style emoji sticker */
-  private playEmojiPop(ctx: AudioContext): void {
-    const now = ctx.currentTime;
-    const osc = ctx.createOscillator();
-    osc.type = 'sine';
-    osc.frequency.setValueAtTime(340, now);
-    osc.frequency.exponentialRampToValueAtTime(760, now + 0.055);
-
-    const g = ctx.createGain();
-    g.gain.setValueAtTime(0.001, now);
-    g.gain.exponentialRampToValueAtTime(0.14 * this.volume, now + 0.01);
-    g.gain.exponentialRampToValueAtTime(0.0006, now + 0.075);
-
-    osc.connect(g).connect(ctx.destination);
-    osc.start(now);
-    osc.stop(now + 0.085);
-  }
-
-  private playFoldSlide(ctx: AudioContext): void {
-    if (!this.noiseBuffer) return;
-    const now = ctx.currentTime;
-    const src = ctx.createBufferSource();
-    src.buffer = this.noiseBuffer;
-
-    const filter = ctx.createBiquadFilter();
-    filter.type = 'bandpass';
-    filter.frequency.setValueAtTime(1400, now);
-    filter.frequency.exponentialRampToValueAtTime(700, now + 0.11);
-    filter.Q.value = 1.2;
-
-    const g = ctx.createGain();
-    g.gain.setValueAtTime(0.001, now);
-    g.gain.exponentialRampToValueAtTime(0.12 * this.volume, now + 0.018);
-    g.gain.exponentialRampToValueAtTime(0.0008, now + 0.12);
-
-    src.connect(filter).connect(g).connect(ctx.destination);
-    src.start(now);
-    src.stop(now + 0.13);
-  }
-
-  /** Folded cards touching down on the felt: a very soft, low-passed short tap (~60ms), far below the fold whoosh. */
-  private playFeltTap(ctx: AudioContext): void {
-    if (!this.noiseBuffer) return;
-    const now = ctx.currentTime;
-    const src = ctx.createBufferSource();
-    src.buffer = this.noiseBuffer;
-
-    const filter = ctx.createBiquadFilter();
-    filter.type = 'lowpass';
-    filter.frequency.setValueAtTime(620, now);
-    filter.frequency.exponentialRampToValueAtTime(260, now + 0.05);
-    filter.Q.value = 0.7;
-
-    const g = ctx.createGain();
-    g.gain.setValueAtTime(0.001, now);
-    g.gain.exponentialRampToValueAtTime(0.07 * this.volume, now + 0.005);
-    g.gain.exponentialRampToValueAtTime(0.0008, now + 0.06);
-
-    src.connect(filter).connect(g).connect(ctx.destination);
-    src.start(now);
-    src.stop(now + 0.07);
-  }
-
-  /** Tomato leaving the hand: soft air whoosh, band-passed noise sweeping upward (180ms). */
-  private playTomatoThrow(ctx: AudioContext): void {
-    if (!this.noiseBuffer) return;
-    const now = ctx.currentTime;
-    const src = ctx.createBufferSource();
-    src.buffer = this.noiseBuffer;
-
-    const filter = ctx.createBiquadFilter();
-    filter.type = 'bandpass';
-    filter.frequency.setValueAtTime(520, now);
-    filter.frequency.exponentialRampToValueAtTime(1650, now + 0.11);
-    filter.frequency.exponentialRampToValueAtTime(900, now + 0.18);
-    filter.Q.value = 2.4;
-
-    const g = ctx.createGain();
-    g.gain.setValueAtTime(0.001, now);
-    g.gain.exponentialRampToValueAtTime(0.09 * this.volume, now + 0.06);
-    g.gain.exponentialRampToValueAtTime(0.0008, now + 0.18);
-
-    src.connect(filter).connect(g).connect(ctx.destination);
-    src.start(now);
-    src.stop(now + 0.19);
-  }
-
-  /** Tomato hitting a stool: dry, short splat (sine drop 190 -> 65 Hz + filtered noise burst, 140ms). */
-  private playTomatoSplat(ctx: AudioContext): void {
-    const now = ctx.currentTime;
-    const osc = ctx.createOscillator();
-    osc.type = 'sine';
-    osc.frequency.setValueAtTime(190, now);
-    osc.frequency.exponentialRampToValueAtTime(65, now + 0.12);
-    const og = ctx.createGain();
-    og.gain.setValueAtTime(0.001, now);
-    og.gain.exponentialRampToValueAtTime(0.2 * this.volume, now + 0.006);
-    og.gain.exponentialRampToValueAtTime(0.0008, now + 0.14);
-    osc.connect(og).connect(ctx.destination);
-    osc.start(now);
-    osc.stop(now + 0.15);
-
-    if (!this.noiseBuffer) return;
-    const src = ctx.createBufferSource();
-    src.buffer = this.noiseBuffer;
-    const filter = ctx.createBiquadFilter();
-    filter.type = 'lowpass';
-    filter.frequency.setValueAtTime(1800, now);
-    filter.frequency.exponentialRampToValueAtTime(420, now + 0.1);
-    filter.Q.value = 0.8;
-    const ng = ctx.createGain();
-    ng.gain.setValueAtTime(0.001, now);
-    ng.gain.exponentialRampToValueAtTime(0.11 * this.volume, now + 0.004);
-    ng.gain.exponentialRampToValueAtTime(0.0008, now + 0.09);
-    src.connect(filter).connect(ng).connect(ctx.destination);
-    src.start(now);
-    src.stop(now + 0.1);
+      osc.stop(t + end + 0.01);
+    };
+    switch (name) {
+      case 'cardDeal':
+        return noise('bandpass', 2400 + this.random() * 450, null, 1.8, 0.3, 0.008, 0.065);
+      case 'cardFlip':
+        return noise('highpass', 1800, null, 0.7, 0.24, 0.012, 0.085);
+      case 'foldSlide':
+        return noise('bandpass', 1400, 700, 1.2, 0.18, 0.018, 0.12);
+      case 'feltTap':
+        return noise('lowpass', 620, 260, 0.7, 0.12, 0.005, 0.06);
+      case 'tomatoThrow':
+        return noise('bandpass', 520, 1650, 2.4, 0.14, 0.06, 0.18);
+      case 'tomatoSplat':
+        tone('sine', 190, 65, 0, 0.3, 0.006, 0.14);
+        return noise('lowpass', 1800, 420, 0.8, 0.16, 0.004, 0.09);
+      case 'chipBet':
+        [0, 0.032 + this.random() * 0.014].forEach((at, i) => {
+          const f = 2650 + i * 240 + (this.random() * 180 - 90);
+          [1, 1.58, 2.32].forEach((m, h) => tone('sine', f * m, f * m * 0.96, at, 0.2 / (h + 1), 0.003, 0.048));
+        });
+        return;
+      case 'chipTick': {
+        const f = 2480 + (this.random() * 220 - 110);
+        tone('sine', f, f * 0.95, 0, 0.12, 0.002, 0.034);
+        return tone('sine', f * 1.58, f * 1.5, 0, 0.06, 0.002, 0.034);
+      }
+      case 'checkKnock':
+        tone('triangle', 185, 78, 0, 0.45, 0.004, 0.07);
+        return tone('triangle', 172, 78, 0.115, 0.45, 0.004, 0.07);
+      case 'potWin':
+        for (let i = 0; i < 6; i++) tone('sine', 2400 + i * 165 + this.random() * 120, null, i * 0.048, 0.16, 0.003, 0.055);
+        return;
+      case 'turnPing':
+        tone('sine', 587.33, null, 0, 0.16, 0.01, 0.28);
+        return tone('sine', 880, null, 0.065, 0.12, 0.01, 0.28);
+      case 'emojiPop':
+        return tone('sine', 340, 760, 0, 0.2, 0.01, 0.075);
+    }
   }
 }
 
