@@ -52,7 +52,8 @@ export default function MobileTopHud({
           </span>
         )}
       </div>
-      <div className="m-hud-mid">{state && <TurnBanner state={state} mySeatIndex={mySeatIndex} />}</div>
+      {/* Waiting / spectating between hands: the centre stays empty instead of "Warte auf Spieler". */}
+      <div className="m-hud-mid">{state && state.street !== 'waiting' && <TurnBanner state={state} mySeatIndex={mySeatIndex} />}</div>
       <nav className="m-hud-right" aria-label="Tischsteuerung">
         {canFullscreen && (
           <button

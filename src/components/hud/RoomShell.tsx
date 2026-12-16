@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { AnimatePresence } from 'framer-motion';
 import emojis from '../../config/emojis.json';
 import { soundEngine } from '../../audio/soundEngine';
-import { useRoomConnection } from '../../hooks/useRoomConnection';
+import { NAME_KEY, useRoomConnection } from '../../hooks/useRoomConnection';
 import { BetDraftProvider, useBetDraftController } from '../../hooks/useBetDraft';
 import type { PublicTableState } from '../../types/protocol';
 import AdminDrawer from '../drawers/AdminDrawer';
@@ -30,6 +30,7 @@ import MobileActionDock from '../mobile/MobileActionDock';
 import MobilePortraitTable from '../mobile/MobilePortraitTable';
 import MobileRankingSheet from '../mobile/MobileRankingSheet';
 import MobileTopHud from '../mobile/MobileTopHud';
+import QuickSeat from '../mobile/QuickSeat';
 import { KyotoSwitchRow } from '../ui/KyotoSwitch';
 import { cardRevealMenuInput, revealTablePhase, shouldShowCardRevealMenu } from '../../utils/cardRevealMenu';
 import '../../styles/kyoto-ingame.css';
@@ -273,11 +274,13 @@ export default function RoomShell({ roomCode, navigate }: Props) {
   const seatedCount = state ? state.seats.filter((s) => s !== null).length : 0;
   const canStart = !!state && (state.street === 'waiting' || state.street === 'showdown') && seatedCount >= 2 && !state.isPaused;
 
+  // Phone portrait spectator: the call to action lives in the thumb zone ("Platz nehmen"), never on the felt.
+  const spectatorCta = mobilePortrait && !!state && !me;
   const overlay =
-    state && state.street === 'waiting' && state.board.length === 0 ? (
+    state && state.street === 'waiting' && state.board.length === 0 && !spectatorCta ? (
       <div className="hud-waiting">
         {state.config.fillEmptySeatsWithBots && !me ? (
-          <p>{mobilePortrait ? 'Tippe' : 'Klick'} auf einen Bot-Platz, um mitzuspielen.</p>
+          <p>Klick auf einen Bot-Platz, um mitzuspielen.</p>
         ) : state.config.fillEmptySeatsWithBots && seatedCount >= 2 && !state.isPaused ? (
           <p>Die Bots sind bereit, gleich geht es los.</p>
         ) : seatedCount < 2 ? (
@@ -321,6 +324,12 @@ export default function RoomShell({ roomCode, navigate }: Props) {
     const blinds = state ? `${fmtChips(state.config.smallBlind)}/${fmtChips(state.config.bigBlind)}` : '—';
     const iosHint = !mobile.isStandalone && !mobile.canRequestFullscreen;
     const showMenuReveal = revealMenuOpen;
+    // One tap: sit down at once with the remembered name, otherwise ask for it on the usual join dialog.
+    const quickSeat = (seatIndex: number) => {
+      const name = window.localStorage.getItem(NAME_KEY)?.trim();
+      if (name) conn.joinSeat(seatIndex, name.slice(0, 16));
+      else setJoinSeat(seatIndex);
+    };
     return (
       <BetDraftProvider value={betDraft}>
       <div className="m-room" data-qa="mobile-room" onPointerDown={() => soundEngine.unlock()}>
@@ -389,9 +398,7 @@ export default function RoomShell({ roomCode, navigate }: Props) {
           ) : state && me ? (
             <MobileActionDock state={state} me={me} showBB={showBB} />
           ) : state ? (
-            <p className="m-dock-whisper">
-              {state.config.fillEmptySeatsWithBots ? 'Du schaust zu — tippe auf einen Bot-Platz.' : 'Du schaust zu — tippe auf einen freien Platz.'}
-            </p>
+            <QuickSeat seats={state.seats} onSeat={quickSeat} />
           ) : null}
         </footer>
 

@@ -2,16 +2,16 @@ import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } f
 import { animate, motion, useMotionValue, useReducedMotion } from 'framer-motion';
 import type { CardCode, PublicSeatState } from '../../types/protocol';
 import { soundEngine } from '../../audio/soundEngine';
-import { HERO_CARD_FAN, HERO_CARD_W, HERO_FOLD_LAND, cssAt, mobileLayoutFor } from '../../config/mobileSeatAnchors';
+import { HERO_CARD_FAN, HERO_CARD_W, cssAt, type PortraitGeometry } from '../../config/mobileSeatAnchors';
 import PtCard, { type CardLook } from '../table/PtCard';
 
 /** Swipe up at least this far (px) and let go to fold; a tap never folds. */
 export const SWIPE_FOLD_PX = 48;
 
-const HERO_AT = mobileLayoutFor(2)[0].cards;
 const EASE = [0.22, 1, 0.36, 1] as const;
 
 interface Props {
+  g: PortraitGeometry;
   seat: PublicSeatState;
   handId: string;
   lookOf: (code: CardCode) => CardLook;
@@ -25,7 +25,7 @@ interface Props {
  * (touch-action none, upward swipe >= 48px). A fold turns both cards 180deg onto the kumiko back while they glide
  * onto the felt below the pot and land small and face down; they rest there until the next hand.
  */
-export default function MobileHeroCards({ seat, handId, lookOf, canDragFold, onFold }: Props) {
+export default function MobileHeroCards({ g, seat, handId, lookOf, canDragFold, onFold }: Props) {
   const reduce = useReducedMotion();
   const cards = (seat.holeCards?.filter(Boolean) ?? []) as CardCode[];
   const folded = seat.status === 'folded';
@@ -84,7 +84,8 @@ export default function MobileHeroCards({ seat, handId, lookOf, canDragFold, onF
   const pair = folded ? (foldedIn === handId ? known.current?.cards ?? [] : []) : cards;
   if (pair.length < 2) return null;
   const throwing = folded;
-  const land = { x: HERO_FOLD_LAND.x - HERO_AT.x, y: HERO_FOLD_LAND.y - HERO_AT.y };
+  const HERO_AT = g.hero.cards;
+  const land = { x: g.heroFoldLand.x - HERO_AT.x, y: g.heroFoldLand.y - HERO_AT.y };
 
   return (
     <div className="pt-at kyoto-z-hero-cards" style={cssAt(HERO_AT)}>
