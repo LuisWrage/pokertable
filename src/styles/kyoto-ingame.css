@@ -52,13 +52,13 @@
 .kyoto-hud-invite.is-copied .kyoto-hud-invite-face.is-done { opacity: 1; transform: none; }
 .kyoto-hud-invite.is-copied { color: #E4D5BC; }
 
-/* ---------- 2. Live chip ranking, bottom right ---------- */
+/* ---------- 2. Live chip ranking, resting bottom left (fixed: it never moves with the action dock) ---------- */
 .kyoto-leaderboard {
   position: fixed;
-  right: 22px;
+  left: 22px;
   bottom: 20px;
   z-index: 44;
-  width: 216px;
+  width: 212px;
   padding: 10px 12px;
   background: rgba(20, 22, 28, 0.86);
   border: 1px solid rgba(255, 255, 255, 0.07);
@@ -66,7 +66,6 @@
   box-shadow: 0 8px 20px rgba(0, 0, 0, 0.42);
   color: #D8D3C9;
   font-family: var(--font-ui);
-  transition: bottom 240ms cubic-bezier(0.22, 1, 0.36, 1), right 240ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 .kyoto-leaderboard.is-collapsed { padding: 6px 12px; }
 .kyoto-leaderboard-head {
@@ -104,8 +103,8 @@
 .kyoto-leaderboard-list {
   list-style: none;
   margin: 6px -6px 0;
-  padding: 0;
-  max-height: 146px;
+  padding: 4px 0;
+  max-height: 152px;
   overflow-y: auto;
   overflow-x: hidden;
 }
@@ -447,11 +446,10 @@
 
 /* ---------- Compact landscape (phones) ---------- */
 @media (max-height: 520px) {
-  .kyoto-leaderboard { right: 14px; width: 196px; padding: 8px 10px; }
+  .kyoto-leaderboard { left: 14px; width: 196px; padding: 8px 10px; }
   .kyoto-leaderboard.is-collapsed { padding: 5px 10px; }
   .kyoto-leaderboard-list { max-height: 104px; }
-  /* Phones: no room beside the ranking without touching the hero stool, so the toggles stack above it. */
-  .hud-room .kyoto-pre { right: 14px; bottom: calc(20px + var(--kyoto-lb-h, 36px) + 8px); }
+  .hud-room .kyoto-pre { right: 14px; }
   .hud-room .kyoto-pre-toggle { height: 28px; padding: 0 10px; font-size: 11.5px; }
   .hud-room .kyoto-btn { height: 38px; font-size: 12.5px; }
   .hud-room .kyoto-btn-sub { font-size: 10px; margin-top: 1px; }
@@ -470,5 +468,3 @@
 .kyoto-stage .kyoto-slot-hand { right: calc(-3.5cqw + clamp(22px, calc(28 * var(--s)), 32px) + max(3px, calc(4 * var(--s)))); }
 /* One-line ranking: compact width, the leader's name truncates. */
 .kyoto-leaderboard.is-collapsed { width: 188px; }
-/* Tight layouts (hero on the clock, stool at the dock's left): title-only pill, the full list opens on click. */
-.kyoto-leaderboard.is-collapsed.is-mini { width: 112px; }

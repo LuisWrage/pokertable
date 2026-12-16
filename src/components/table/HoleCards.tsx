@@ -62,7 +62,8 @@ const NONE_TABLED = [false, false];
 
 export default function HoleCards({ seat, isHero, handId, mask, tabled = NONE_TABLED, visible, folded, dealFrom, order, lookOf, foldDrag }: Props) {
   const reduce = useReducedMotion();
-  const tilt = isHero ? 5 : 6;
+  // Hero: the organic fan (±2.5deg) lives on the inner card layer in kyoto-atmosphere.css, apart from the drag wrapper.
+  const tilt = isHero ? 0 : 6;
   const len = Math.hypot(dealFrom.x, dealFrom.y) || 1;
   // Face-up at the seat (and not thrown onto the felt).
   const revealed = !isHero && mask.some((m, i) => m && !tabled[i]);

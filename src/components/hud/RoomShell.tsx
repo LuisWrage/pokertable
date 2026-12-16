@@ -27,6 +27,7 @@ import TurnBanner from './TurnBanner';
 import TomatoButton from './TomatoButton';
 import RevealBoardButton from './RevealBoardButton';
 import '../../styles/kyoto-ingame.css';
+import '../../styles/kyoto-atmosphere.css';
 
 interface Props {
   roomCode: string;
