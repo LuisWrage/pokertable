@@ -1,4 +1,5 @@
 import type { RoomConfig } from '../src/types/protocol';
+import { COMPETITIVE_MAX_SEATS, COMPETITIVE_SHOT_CLOCK_SEC, getTier, isTierId, type TierId } from '../src/competitive/tiers';
 
 /**
  * Room setup supplied by the creating host — either as WebSocket query params on the
@@ -143,4 +144,38 @@ export function randomHex(bytes: number): string {
   const buf = new Uint8Array(bytes);
   crypto.getRandomValues(buf);
   return Array.from(buf, (b) => b.toString(16).padStart(2, '0')).join('');
+}
+
+/* ------------------------------------------------------------------------------------------ */
+/* Competitive rooms                                                                           */
+/* ------------------------------------------------------------------------------------------ */
+
+const COMPETITIVE_CODE_RE = /^COMP-([A-Z]+)-[A-Z0-9]{3,12}$/;
+
+/**
+ * Competitive room-id convention `COMP-<TIER>-<SESSION>` (e.g. COMP-AIZOME-7K2PQ). The tier comes from the code
+ * itself, so a competitive table can never be configured with other blinds by query params or HTTP setup.
+ */
+export function parseCompetitiveRoomCode(roomCode: string): TierId | null {
+  const m = COMPETITIVE_CODE_RE.exec(roomCode.toUpperCase());
+  if (!m || !m[1]) return null;
+  const id = m[1].toLowerCase();
+  return isTierId(id) ? id : null;
+}
+
+/** Fixed 6-max competitive config: blinds strictly from the tier, 20 s shot clock, no rabbit hunt, no host bots. */
+export function buildCompetitiveRoomConfig(roomCode: string, tierId: TierId): RoomConfig {
+  const tier = getTier(tierId);
+  return {
+    roomCode,
+    mode: 'competitive',
+    competitiveTierId: tierId,
+    maxSeats: COMPETITIVE_MAX_SEATS,
+    smallBlind: tier.smallBlind,
+    bigBlind: tier.bigBlind,
+    startingStack: tier.minBuyIn,
+    turnTimerSec: COMPETITIVE_SHOT_CLOCK_SEC,
+    allowRabbitHunt: false,
+    fillEmptySeatsWithBots: false,
+  };
 }

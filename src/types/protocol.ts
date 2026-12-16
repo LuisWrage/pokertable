@@ -1,4 +1,5 @@
 import type { GameMode, HandActionRecord, StakeTierId } from './economy';
+import type { TierId } from '../competitive/tiers';
 
 export type Suit = 'S' | 'H' | 'D' | 'C';
 export type Rank = 'A' | 'K' | 'Q' | 'J' | 'T' | '9' | '8' | '7' | '6' | '5' | '4' | '3' | '2';
@@ -9,7 +10,7 @@ export type PlayerActionType = 'fold' | 'check' | 'call' | 'bet' | 'raise' | 'al
 
 export interface RoomConfig {
   roomCode: string;
-  /** Build 1 always runs 'casual'. Phase 2 unlocks 'competitive' with Club-Coins. */
+  /** 'casual' for every invite-link room; 'competitive' for the ranked test tables (COMP-<TIER>-<CODE>). */
   mode: GameMode;
   /** Optional competitive salon tier (used in Phase 2 when mode === 'competitive'). */
   tierId?: StakeTierId;
@@ -25,6 +26,69 @@ export interface RoomConfig {
    * players. Off by default; set when the table is created and switchable live by the host.
    */
   fillEmptySeatsWithBots: boolean;
+  /**
+   * Competitive mode (Phase-1 test version): the stake tier of a `mode: 'competitive'` room. Casual rooms never set
+   * it. Kept apart from `tierId` (the Phase-2 Club-Coin salons of docs/ECONOMY_ROADMAP.md).
+   */
+  competitiveTierId?: TierId;
+}
+
+/**
+ * Per-seat competitive bookkeeping, broadcast inside `PublicSeatState.competitive` (competitive rooms only).
+ * Contains no cards and nothing private: every player may see who is AFK and who still owes hands.
+ */
+export interface CompetitiveSeatState {
+  /** Chips this player bought in for in this session. */
+  sessionBuyInTotal: number;
+  /** Hands the player actively played (own decisions; timeout hands never count). */
+  activeHandsPlayed: number;
+  requiredActiveHands: number;
+  commitmentFulfilled: boolean;
+  /** Live session RP (calculateSessionRpDelta of the current net result). */
+  escrowRp: number;
+  consecutiveTimeoutHands: number;
+  isAfk: boolean;
+  /** AFK seats may be voted off the table (active players are never kickable). */
+  canVoteKick: boolean;
+  /** playerIds that voted to kick this AFK seat. */
+  kickVotes: string[];
+  /** Votes needed for the strict majority of the active, non-AFK players. */
+  kickVotesNeeded: number;
+  /** Server epoch ms: the AFK player must confirm presence before this, otherwise they are removed. */
+  afkGraceDeadlineAt: number | null;
+  /** Grace period ran out: removed as soon as the seat is out of the pot. */
+  pendingAfkKick: boolean;
+}
+
+/** Room-level competitive info (competitive rooms only). */
+export interface CompetitiveRoomState {
+  tierId: TierId;
+  shotClockSec: number;
+  rabbitHuntEnabled: false;
+}
+
+/** Final settlement of one competitive session (sent to the leaving player only). */
+export interface CompetitiveSessionSettlement {
+  roomCode: string;
+  tierId: TierId;
+  reason: 'leave' | 'afk_kick' | 'disconnect' | 'broke';
+  buyInTotal: number;
+  /** Chips paid back to the bankroll. */
+  payoutChips: number;
+  netChips: number;
+  activeHandsPlayed: number;
+  requiredActiveHands: number;
+  commitmentFulfilled: boolean;
+  /** Session RP before any penalty. */
+  escrowRp: number;
+  escrowForfeited: number;
+  rpDeduction: number;
+  /** Total RP change for the profile. */
+  rpDelta: number;
+  penaltyApplied: boolean;
+  severity: 'none' | 'warning_first' | 'lock_5m' | 'ranking_warning';
+  strikeCount: number;
+  newLockDurationMs: number;
 }
 
 export interface LedgerEntry {
@@ -36,6 +100,8 @@ export interface LedgerEntry {
   netProfit: number;
   /** Row of a bot (ledger tag "Bot"). */
   isBot?: boolean;
+  /** Row of a simulated competitive opponent (quiet ledger hint "Sim"). */
+  isSimulatedOpponent?: boolean;
 }
 
 /**
@@ -109,6 +175,10 @@ export interface PublicSeatState {
    * the reserving player sits down. Opaque reservation id (becomes the new player's id for first-time players).
    */
   reservedForPlayerId?: string | null;
+  /** Competitive test phase: a server-simulated opponent (bot brain, no "Bot" tag on the stool). */
+  isSimulatedOpponent?: boolean;
+  /** Competitive rooms only: orbit commitment, escrow and AFK state of this seat. */
+  competitive?: CompetitiveSeatState;
 }
 
 export interface PublicTableState {
@@ -153,11 +223,22 @@ export interface PublicTableState {
    * source for the reveal menu: `lastHandLog` stays for the ledger and never grants a show by itself.
    */
   showWindowHandId?: string | null;
+  /** Competitive rooms only (absent in casual rooms). */
+  competitive?: CompetitiveRoomState;
 }
 
 /** Client -> Server Messages (with idempotency tokens for actions) */
 export type ClientMessage =
-  | { type: 'seat:join'; seatIndex: number; name: string; playerId?: string; seatToken?: string; password?: string }
+  | {
+      type: 'seat:join';
+      seatIndex: number;
+      name: string;
+      playerId?: string;
+      seatToken?: string;
+      password?: string;
+      /** Competitive rooms: chosen buy-in plus the profile values the settlement needs (test phase, no account). */
+      competitive?: CompetitiveJoinInfo;
+    }
   | { type: 'seat:leave' }
   | { type: 'seat:sitOut'; sittingOut: boolean }
   | { type: 'game:action'; handId: string; actionSeq: number; action: PlayerActionType; amount?: number }
@@ -175,7 +256,19 @@ export type ClientMessage =
   | { type: 'admin:kick'; playerId: string }
   | { type: 'admin:startHand' }
   /** Host: switch "Leere Plätze mit Bots füllen" on or off (live). */
-  | { type: 'host:setFillBots'; enabled: boolean };
+  | { type: 'host:setFillBots'; enabled: boolean }
+  /** Competitive: vote to kick an AFK seat (one vote per active player). */
+  | { type: 'table:voteKickAfk'; targetSeatIndex: number }
+  /** Competitive: "Ich bin da" — clears the own AFK state and any running kick vote. */
+  | { type: 'table:confirmPresence' }
+  /** Competitive test helper: mark a random simulated opponent AFK. */
+  | { type: 'competitive:simulateAfk' };
+
+export interface CompetitiveJoinInfo {
+  buyIn: number;
+  strikesInLast24h: number;
+  currentRp: number;
+}
 
 /** Server -> Client Messages */
 export type ServerMessage =
@@ -190,4 +283,6 @@ export type ServerMessage =
   | { type: 'table:tomatoCharge'; charge: { handId: string; expiresAt: number; remainingMs: number } | null }
   /** Broadcast to every authorized connection in the room: play the throw from seat to seat. */
   | { type: 'table:tomatoThrown'; id: string; fromSeatIndex: number; targetSeatIndex: number; thrownAt: number }
+  /** Competitive: the session of THIS player was settled (leave, AFK kick or 90s disconnect). */
+  | { type: 'competitive:sessionSettled'; settlement: CompetitiveSessionSettlement }
   | { type: 'error'; code: string; message: string };
