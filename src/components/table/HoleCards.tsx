@@ -3,6 +3,7 @@ import { AnimatePresence, motion, useReducedMotion, type MotionStyle } from 'fra
 import type { CardCode, PublicSeatState } from '../../types/protocol';
 import { pointInBetZone } from '../../utils/betZone';
 import { dragForHand, heroHandKey, idleFoldDrag, reduceFoldDrag, type FoldDragEvent, type FoldDragState } from '../../utils/dragFold';
+import { useHeroCardsPointerApi } from './handHighlightContext';
 import PtCard, { type CardLook } from './PtCard';
 import { BET_LINE, type Pt } from './layout';
 
@@ -113,6 +114,30 @@ export default function HoleCards({ seat, isHero, handId, mask, tabled = NONE_TA
   }, [canDrag]);
   useEffect(() => () => document.body.classList.remove('is-card-dragging'), []);
 
+  // ---- hero cards as a second source of the best-hand highlight (same look as hovering the label) ----
+  const heroPointer = useHeroCardsPointerApi();
+  const reportsHover = isHero && visible && !folded;
+  // Drag-to-fold wins: a real drag (>= 24px) hides the highlight; its end restarts the card hover from false.
+  const dragActive = isHero && ds.active;
+  useEffect(() => {
+    if (isHero) heroPointer.setDragging(dragActive);
+  }, [isHero, dragActive, heroPointer]);
+  // New hand, fold, leaving the seat or cards gone: never carry a card hover into the next hand.
+  useEffect(() => {
+    if (!reportsHover) return;
+    heroPointer.hover({ type: 'reset' });
+    return () => {
+      heroPointer.hover({ type: 'reset' });
+      heroPointer.setDragging(false);
+    };
+  }, [reportsHover, handKey, heroPointer]);
+  const onHeroEnter = (e: ReactPointerEvent<HTMLDivElement>) => {
+    if (reportsHover && !dsRef.current.active) heroPointer.hover({ type: 'enter', pointerType: e.pointerType });
+  };
+  const onHeroLeave = (e: ReactPointerEvent<HTMLDivElement>) => {
+    heroPointer.hover({ type: 'leave', pointerType: e.pointerType });
+  };
+
   const release = (e: ReactPointerEvent<HTMLDivElement>) => {
     if (e.currentTarget.hasPointerCapture?.(e.pointerId)) e.currentTarget.releasePointerCapture(e.pointerId);
   };
@@ -187,6 +212,8 @@ export default function HoleCards({ seat, isHero, handId, mask, tabled = NONE_TA
           onPointerMove={isHero ? onPointerMove : undefined}
           onPointerUp={isHero ? onPointerUp : undefined}
           onPointerCancel={isHero ? onPointerCancel : undefined}
+          onPointerEnter={isHero ? onHeroEnter : undefined}
+          onPointerLeave={isHero ? onHeroLeave : undefined}
         >
           {[0, 1].map((i) => {
             const raw = seat.holeCards?.[i] ?? null;

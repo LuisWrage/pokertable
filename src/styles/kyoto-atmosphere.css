@@ -204,6 +204,10 @@
 /* The lift moves to the cards themselves; the wrapper no longer jumps. */
 .kyoto-stage .pt-cards--hero:hover { translate: none; }
 .kyoto-stage .pt-cards--hero:not(.is-dragging):not(.is-folded):hover .kyoto-pcard { translate: 0 -5px; }
+/* Hovering the hero cards also lights the best hand (hud/HandReadout): then the highlight alone sets the lift,
+   exactly as when hovering the label. Cards in the hand rise with their washi hairline, a non-counting hero card
+   settles back and dims. Only the inner card layer moves, the drag-to-fold wrapper keeps its transforms. */
+.kyoto-stage .pt-cards--hero:not(.is-dragging):not(.is-folded):hover .kyoto-pcard[data-hand-hl]:not([data-hand-hl='off']) { translate: 0 1px; }
 
 @media (prefers-reduced-motion: reduce) {
   .kyoto-stage .kyoto-seat .kyoto-stool-img { transition: none; }
