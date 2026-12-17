@@ -24,6 +24,13 @@ function weighted<T extends string>(weights: Record<T, number>, rng: Rng): T {
 
 /** Select from remaining buckets, respecting live names and the historical ledger. */
 export function profileName(used: Set<string>, normalize: (s: string) => string, rng: Rng): string {
+  // The pool holds thousands of names, so a few random draws almost always find a free one without
+  // filtering the whole list; the exhaustive filter below only runs for a nearly full room or ledger.
+  for (let attempt = 0; attempt < 24; attempt++) {
+    const group = nameGroups[Number(weighted(Object.fromEntries(nameGroups.map((g, i) => [String(i), g.weight])), rng))];
+    const name = choose(group.names, rng);
+    if (!used.has(normalize(name))) return name;
+  }
   const groups = nameGroups.map(g => ({ ...g, names: g.names.filter(n => !used.has(normalize(n))) }))
     .filter(g => g.names.length);
   if (groups.length) {
