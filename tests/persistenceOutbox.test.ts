@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { canonicalJson, sha256Hex } from '../party/persistence/digest';
 import { ROOM_MIGRATIONS } from '../party/persistence/roomMigrations';
 import {
-  maintainOutbox, RETENTION_MS, backoffMs, migrateRoom, nextDelivery, nextWakeMs, recordOutcome, resumeInstance, settleHand, drain,
+  OUTBOX_LIMIT, maintainOutbox, RETENTION_MS, backoffMs, migrateRoom, nextDelivery, nextWakeMs, recordOutcome, resumeInstance, settleHand, drain,
   type SettleInput,
 } from '../party/persistence/outbox';
 import { migrationFiles, rows, sqliteRoomStorage } from './support/sqlite';
@@ -49,14 +49,31 @@ describe('room migrations', () => {
   });
   it('applies once with its own version table', () => {
     const s = sqliteRoomStorage();
-    expect(migrateRoom(s, T)).toEqual(['0001_outbox.sql', '0002_settlement.sql']);
+    expect(migrateRoom(s, T)).toEqual(['0001_outbox.sql', '0002_settlement.sql', '0003_rake.sql']);
     expect(migrateRoom(s, T + 1)).toEqual([]);
     expect(rows(s.db, 'SELECT name, applied_ms FROM room_schema_migrations ORDER BY name'))
-      .toEqual([{ name: '0001_outbox.sql', applied_ms: T }, { name: '0002_settlement.sql', applied_ms: T }]);
+      .toEqual([{ name: '0001_outbox.sql', applied_ms: T }, { name: '0002_settlement.sql', applied_ms: T }, { name: '0003_rake.sql', applied_ms: T }]);
   });
 });
 
 describe('settlement + outbox', () => {
+  it('accepts a legacy zero-rake replay at capacity and rejects a new hand atomically', () => {
+    const s = room();
+    const a = settleHand(s, settleInput('i1', 1), T);
+    expect(JSON.parse(nextDelivery(s, T)!.payload)).not.toHaveProperty('rake');
+    s.sql.exec(`WITH RECURSIVE n(i) AS (VALUES(1) UNION ALL SELECT i+1 FROM n WHERE i < ?)
+      INSERT INTO settlement_outbox SELECT 't:'||i,'t','h'||i,i,1,'{}',0,0,0,NULL FROM n`, OUTBOX_LIMIT - 1);
+    expect(settleHand(s, settleInput('i1', 1, { rake: 0 }), T)).toEqual({ ...a, created: false });
+    expect(() => settleHand(s, settleInput('i1', 2), T)).toThrow(/outbox full/);
+    expect(rows(s.db, 'SELECT seq FROM room_settlements')).toEqual([{ seq: 1 }]);
+  });
+
+  it.each([-1, 0.5, 1])('rejects invalid or unbalanced rake %s', rake => {
+    const s = room();
+    expect(() => settleHand(s, settleInput('i1', 1, { rake }), T)).toThrow(/rake/);
+    expect(nextDelivery(s, T)).toBeNull();
+  });
+
   it('writes settlement and outbox atomically with per-instance seq and a stable digest', () => {
     const s = room();
     const a = settleHand(s, settleInput('i1', 1), T);

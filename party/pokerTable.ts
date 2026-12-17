@@ -1,7 +1,7 @@
 import { practiceMove, skillFor, type Skill } from './botSkill';
 import { isPublicCasual } from '../src/utils/publicCasual';
 import type { CasualReport } from './matchmaking/casualPool';
-import { migrateRoom, settleHand, pruneDelivered, type RoomStorageLike, type SettleInput } from './persistence/outbox';
+import { migrateRoom, outboxFull, settleHand, pruneDelivered, type RoomStorageLike, type SettleInput } from './persistence/outbox';
 import emojiConfig from '../src/config/emojis.json';
 import {
   buildSidePots,
@@ -317,6 +317,7 @@ interface HandState {
   starts: Map<string, { startChips: number; visitId: string }>;
   awards: SettleInput['awards'];
   pending?: SettleInput;
+  settlementFailures?: number;
   handId: string;
   startedAt: number;
   deck: CardCode[];
@@ -1420,7 +1421,7 @@ export class PokerTable {
   /* ---------------------------------------- admin ----------------------------------------- */
 
   private handlePause(paused: boolean): void {
-    if (this.state.isPaused === paused) return;
+    if (this.state.settlementError || this.state.isPaused === paused) return;
     this.state.isPaused = paused;
     if (paused) {
       this.cancelReactions();
@@ -2064,10 +2065,34 @@ export class PokerTable {
       ? balancing.publicTable.fresh.countdownSeconds * 1000 : this.timings.autoStartDelayMs);
   }
 
+  private haltSettlement(reason: NonNullable<PublicTableState['settlementError']>): void {
+    this.clearPhaseTimer();
+    this.handlePause(true);
+    this.state.settlementError = reason;
+    this.state.nextHandAt = null;
+    this.broadcastState();
+  }
+
   private tryStartHand(): boolean {
     if (this.hand || this.state.isPaused) return false;
     const eligible = this.eligibleSeatIndices();
     if (!this.canDeal(eligible)) return false;
+    // Reserve room for the next event before taking blinds. One hand at a time per room.
+    if (this.storage) {
+      try {
+        if (outboxFull(this.storage)) {
+          pruneDelivered(this.storage, this.now());
+          if (outboxFull(this.storage)) {
+            this.haltSettlement('outbox_full');
+            return false;
+          }
+        }
+      } catch (err) {
+        this.logger.error('[outbox] capacity check failed', err);
+        this.haltSettlement('storage_error');
+        return false;
+      }
+    }
     this.clearAutoStartTimer();
     this.clearPhaseTimer();
 
@@ -2656,7 +2681,7 @@ export class PokerTable {
     this.completeHand(payouts, rake, new Map(), potTotal);
   }
 
-  private settlement(hand: HandState, settledMs: number): SettleInput {
+  private settlement(hand: HandState, settledMs: number, rake: number): SettleInput {
     const results = [...hand.contrib.values()].map(c => {
       const { playerId } = c;
       const start = hand.starts.get(playerId)!;
@@ -2671,7 +2696,7 @@ export class PokerTable {
       return m?.visitId !== r.visitId || m.leavePending || m.comp?.pendingKick || (m.isBot && r.endChips === 0);
     }).map(({ playerId, visitId, endChips }) => ({ playerId, visitId, endChips, exitedMs: settledMs }));
     return { instanceId: this.roomCode, handId: hand.handId, pool: this.match?.pool ?? 'practice',
-      bigBlind: hand.bigBlind, startedMs: hand.startedAt, settledMs, results, awards: hand.awards, exits,
+      bigBlind: hand.bigBlind, startedMs: hand.startedAt, settledMs, rake, results, awards: hand.awards, exits,
       stacks: Object.fromEntries(results.map(r => [r.playerId, r.endChips])) };
   }
 
@@ -2685,10 +2710,16 @@ export class PokerTable {
     const endedAt = hand.pending?.settledMs ?? this.now();
     if (this.storage) {
       // Freeze bytes across retries, even for an unknown commit outcome. Publish credits only after success.
-      hand.pending ??= this.settlement(hand, endedAt);
+      hand.pending ??= this.settlement(hand, endedAt, rake.rakeAmount);
       try {
         settleHand(this.storage, hand.pending, endedAt);
       } catch (err) {
+        hand.settlementFailures = (hand.settlementFailures ?? 0) + 1;
+        if (hand.settlementFailures >= 3) {
+          this.logger.error('[settlement] halted after three failures', err);
+          this.haltSettlement('storage_error');
+          return;
+        }
         this.logger.error('[settlement] retrying frozen hand', err);
         this.schedulePhase(3000, () => {
           if (this.hand !== hand || !hand.pending) return;

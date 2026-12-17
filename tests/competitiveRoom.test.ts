@@ -1,5 +1,6 @@
 import { sqliteRoomStorage } from './support/sqlite';
-import { nextDelivery, type RoomStorageLike } from '../party/persistence/outbox';
+import { createCasualEconomyAdapter } from '../src/engine/economyHooks';
+import { nextDelivery, OUTBOX_LIMIT, type RoomStorageLike } from '../party/persistence/outbox';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { PokerTable, BOT_NAMES, type TableTimings } from '../party/pokerTable';
 import { parseClientMessage } from '../party/clientMessages';
@@ -17,10 +18,10 @@ import type {
 const ROOM = 'COMP-BASALT-T3ST1';
 const JOIN: CompetitiveJoinInfo = { buyIn: 1500, strikesInLast24h: 0, currentRp: 100 };
 
-function makeHarness(timings: Partial<TableTimings> = {}, seed = 11, roomCode = ROOM, storage?: RoomStorageLike) {
+function makeHarness(timings: Partial<TableTimings> = {}, seed = 11, roomCode = ROOM, storage?: RoomStorageLike, economy = createCasualEconomyAdapter()) {
   const inbox = new Map<string, ServerMessage[]>();
   const table = new PokerTable({
-    roomCode, storage,
+    roomCode, storage, economy,
     // Separate seeded shuffle stream: clock/AFK fixtures must not depend on random bust-outs.
     deckFactory: (() => {
       const rand = createSeededRng(seed + 500);
@@ -163,6 +164,63 @@ describe('competitive room — table, simulated opponents, orbit commitment, AFK
   });
   afterEach(() => {
     vi.useRealTimers();
+  });
+
+  it('settles a nonzero test rake and deals again', async () => {
+    const s = sqliteRoomStorage();
+    const economy = createCasualEconomyAdapter();
+    economy.calculateRake = ({ potTotal }) => ({ rakeAmount: 1, netPotAfterRake: potTotal - 1 });
+    const h = makeHarness({}, 11, ROOM, s, economy);
+    try {
+      await h.connect('a');
+      await h.join('a', 'Alba');
+      for (let i = 0; i < 400 && h.handNo('a') < 2; i++) await h.play(50, ['a']);
+      expect(h.handNo('a')).toBe(2);
+      expect(h.state('a').settlementError).toBeUndefined();
+      expect(s.sql.exec('SELECT rake FROM room_settlements').toArray()).toEqual([{ rake: 1 }]);
+      const event = JSON.parse(nextDelivery(s, Date.now())!.payload);
+      expect(event.rake).toBe(1);
+      expect(event.results.reduce((n: number, r: { startChips: number; endChips: number }) =>
+        n + r.startChips - r.endChips, 0)).toBe(1);
+    } finally { h.table.dispose(); }
+  });
+
+  it('stops after three failed writes and publishes a safe status to reconnecting clients', async () => {
+    const s = sqliteRoomStorage();
+    const h = makeHarness({}, 11, ROOM, s);
+    const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const write = vi.fn(() => { throw Error('private storage detail'); });
+    s.transactionSync = write;
+    try {
+      await h.connect('a');
+      await h.join('a', 'Alba');
+      await h.play(10000, ['a']);
+      await h.tick(60000);
+      expect(write).toHaveBeenCalledTimes(3);
+      await h.connect('watch');
+      for (const id of ['a', 'watch']) {
+        expect(h.state(id)).toMatchObject({ isPaused: true, settlementError: 'storage_error' });
+        expect(JSON.stringify(h.messages(id))).not.toContain('private storage detail');
+      }
+      expect(nextDelivery(s, Date.now())).toBeNull();
+      expect(h.handNo('a')).toBe(1);
+    } finally { h.table.dispose(); error.mockRestore(); }
+  });
+
+  it('stops before the first deal with a full unsent outbox', async () => {
+    const s = sqliteRoomStorage();
+    const h = makeHarness({}, 11, ROOM, s);
+    try {
+      s.sql.exec(`WITH RECURSIVE n(i) AS (VALUES(1) UNION ALL SELECT i+1 FROM n WHERE i < ?)
+        INSERT INTO settlement_outbox SELECT 't:'||i,'t','h'||i,i,1,'{}',0,0,0,NULL FROM n`, OUTBOX_LIMIT);
+      await h.connect('a');
+      await h.join('a', 'Alba');
+      await h.tick(5000);
+      expect(h.state('a')).toMatchObject({ isPaused: true, settlementError: 'outbox_full' });
+      expect(h.state('a').seats[0]?.stack).toBe(JOIN.buyIn);
+      expect(h.handNo('a')).toBe(0);
+      expect(s.sql.exec('SELECT count(*) AS n FROM settlement_outbox').toArray()).toEqual([{ n: OUTBOX_LIMIT }]);
+    } finally { h.table.dispose(); }
   });
 
   it('does not migrate a private room', () => {

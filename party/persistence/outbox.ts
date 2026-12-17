@@ -64,11 +64,18 @@ export function migrateRoom(storage: RoomStorageLike, nowMs: number, migrations:
   return applied;
 }
 
+// Room-wide, including retained acknowledgements. Never discard an unacknowledged event.
+export const OUTBOX_LIMIT = 10_000;
+export function outboxFull(storage: RoomStorageLike): boolean {
+  return storage.sql.exec<{ n: number }>('SELECT count(*) AS n FROM settlement_outbox').toArray()[0]!.n >= OUTBOX_LIMIT;
+}
+
 export interface SettleInput {
   instanceId: string;
   handId: string;
   pool: Pool;
   bigBlind: number;
+  rake?: number;
   startedMs: number;
   settledMs: number;
   results: SettledResult[];
@@ -96,6 +103,8 @@ export function settleHand(storage: RoomStorageLike, input: SettleInput, nowMs: 
     const event: SettledHandEvent = {
       v: EVENT_SCHEMA_VERSION, eventId, instanceId: input.instanceId, handId: input.handId, pool: input.pool, seq,
       bigBlind: input.bigBlind, startedMs: input.startedMs, settledMs: input.settledMs,
+      // Preserve the exact digest of legacy no-rake hands on replay.
+      ...(input.rake === undefined || input.rake === 0 ? {} : { rake: input.rake }),
       results: input.results, awards: input.awards, exits: input.exits ?? [],
     };
     const errors = validateEvent(event);
@@ -105,9 +114,11 @@ export function settleHand(storage: RoomStorageLike, input: SettleInput, nowMs: 
       if (existing.digest !== digest) throw new Error(`hand ${eventId} already settled with different content`);
       return { eventId, seq, digest, created: false };
     }
+    // A replay of the last available slot must still succeed after a lost commit acknowledgement.
+    if (outboxFull(storage)) throw new Error('room outbox full');
     storage.sql.exec(
-      'INSERT INTO room_settlements(instance_id, hand_id, seq, event_id, digest, settled_ms, stacks) VALUES (?, ?, ?, ?, ?, ?, ?)',
-      input.instanceId, input.handId, seq, eventId, digest, input.settledMs, JSON.stringify(input.stacks),
+      'INSERT INTO room_settlements(instance_id, hand_id, seq, event_id, digest, settled_ms, stacks, rake) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
+      input.instanceId, input.handId, seq, eventId, digest, input.settledMs, JSON.stringify(input.stacks), input.rake ?? 0,
     );
     storage.sql.exec(
       `INSERT INTO settlement_outbox(event_id, instance_id, hand_id, seq, schema_version, payload, created_ms, attempts, retry_ms, delivered_ms)

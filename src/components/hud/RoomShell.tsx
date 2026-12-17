@@ -435,6 +435,13 @@ export default function RoomShell({ roomCode, navigate }: Props) {
   // Public tables: a server seat makes room for a person, so "Mitspielen" stays available; the room answers
   // TABLE_FULL only when six people sit. The client cannot (and must not) tell which seats are AI.
   const openSeat = Math.max(0, state?.seats.findIndex(s => !s) ?? 0);
+  const settlementAlert = state?.settlementError && (
+    <div className="hud-center-note" role="alert">
+      <p className="hud-note hud-note--lg">{state.settlementError === 'outbox_full'
+        ? 'Tisch pausiert – Speicher voll. Es startet keine neue Hand.'
+        : 'Tisch pausiert – die Abrechnung muss geprüft werden.'}</p>
+    </div>
+  );
   const busted = publicCasual && !!me && me.stack === 0 && !me.hasCards;
   const playPublic = () => {
     if (hop.current || conn.status !== 'open') return;
@@ -611,6 +618,7 @@ export default function RoomShell({ roomCode, navigate }: Props) {
           ) : null}
         </footer>
 
+        {settlementAlert}
         <ToastStack
           status={conn.status}
           errors={conn.errors}
@@ -735,6 +743,7 @@ export default function RoomShell({ roomCode, navigate }: Props) {
         compact={flat}
       />
 
+      {settlementAlert}
       <ToastStack
         status={conn.status}
         errors={conn.errors}

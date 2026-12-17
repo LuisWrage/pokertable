@@ -188,6 +188,7 @@ export interface PublicTableState {
   roomCode: string;
   config: RoomConfig;
   isPaused: boolean;
+  settlementError?: 'outbox_full' | 'storage_error';
   handId: string;
   actionSeq: number;
   street: Street;

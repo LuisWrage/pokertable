@@ -1,0 +1,1 @@
+ALTER TABLE room_settlements ADD COLUMN rake INTEGER NOT NULL DEFAULT 0 CHECK(rake >= 0);
