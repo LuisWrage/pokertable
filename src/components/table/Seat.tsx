@@ -84,7 +84,7 @@ export default function Seat({
   }, [knockId, knockDelay, reduce]);
 
   const away = seat.status === 'away' || !seat.isConnected || seat.status === 'sitting_out';
-  const allin = seat.status === 'allin' && !handOver;
+  const allin = seat.status === 'allin' && seat.stack === 0 && !handOver;
   const classes = [
     'kyoto-seat',
     isMe ? 'is-hero' : '',

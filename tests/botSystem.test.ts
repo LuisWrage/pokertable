@@ -528,7 +528,7 @@ describe('room — fill empty seats with bots', () => {
     h.table.dispose();
   });
 
-  it('a bot takes the chair back when a human stands up; all humans gone = no endless bot loop', async () => {
+  it('a spectator keeps a started game alive until the last connection leaves', async () => {
     const h = makeHarness();
     await h.connect('host', CREATE_BOTS);
     await h.join('host', 0, 'Luis');
@@ -542,11 +542,12 @@ describe('room — fill empty seats with bots', () => {
     await h.send('host', { type: 'seat:leave' });
     await h.connect('watch');
     expect(h.state('watch').seats.every((x) => x?.isBot)).toBe(true);
-    await h.tick(20_000); // the running hand (if any) ends ...
     const handId = h.state('watch').handId;
-    await h.tick(60_000); // ... and no new one starts
-    expect(h.state('watch').handId).toBe(handId);
-    expect(h.state('watch').street).toBe('waiting');
+    await h.tick(3500);
+    expect(h.state('watch').handId).not.toBe(handId);
+    for (const id of ['watch', 'host', 'mara']) await h.table.disconnect(id);
+    await h.tick(60_000);
+    expect(h.table.viewFor(null).street).toBe('waiting');
     expect(h.table.debugBotTimerPending()).toBe(false);
     h.table.dispose();
   });

@@ -244,6 +244,7 @@ export default function RoomShell({ roomCode, navigate }: Props) {
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.ctrlKey || e.metaKey || e.altKey || isTyping(e.target) || !me) return;
+      if (e.key === 'Escape') setWheelOpen(false);
       if (e.key.toLowerCase() === 'e') {
         e.preventDefault();
         setWheelOpen((o) => !o);
@@ -401,6 +402,7 @@ export default function RoomShell({ roomCode, navigate }: Props) {
   }, [state, roomCode, conn, navigate]);
 
   const seatedCount = state ? state.seats.filter((s) => s !== null).length : 0;
+  const readyCount = state?.seats.filter(s => s?.isConnected && s.stack > 0 && s.status !== 'sitting_out').length ?? 0;
   const canStart = !!state && (state.street === 'waiting' || state.street === 'showdown') && seatedCount >= 2 && !state.isPaused;
 
   // Phone portrait spectator: the call to action lives in the thumb zone ("Platz nehmen"), never on the felt.
@@ -409,7 +411,8 @@ export default function RoomShell({ roomCode, navigate }: Props) {
     state && state.street === 'waiting' && state.board.length === 0 && !spectatorCta ? (
       <div className="hud-waiting">
         {competitive ? (
-          <p>{me ? 'Deine Gegner nehmen Platz, gleich geht es los.' : 'Competitive-Tisch wird vorbereitet …'}</p>
+          <p>{state.isPaused ? 'Tisch pausiert' : readyCount >= 2 ? 'Die nächste Hand wird vorbereitet …'
+            : me ? 'Deine Gegner nehmen Platz, gleich geht es los.' : 'Competitive-Tisch wird vorbereitet …'}</p>
         ) : state.config.fillEmptySeatsWithBots && !me ? (
           <p>Wähle „Platz übernehmen“, um mitzuspielen.</p>
         ) : state.config.fillEmptySeatsWithBots && seatedCount >= 2 && !state.isPaused ? (

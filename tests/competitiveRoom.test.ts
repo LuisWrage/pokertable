@@ -192,6 +192,21 @@ describe('competitive room — table, simulated opponents, orbit commitment, AFK
     } finally { h.table.dispose(); error.mockRestore(); }
   });
 
+  it('continues past showdown with zero chips on the connected human seat', async () => {
+    const h = makeHarness();
+    await h.connect('watch');
+    await h.join('watch', 'Pia');
+    h.table.debugServerState().seats[0]!.stack = 0;
+    await h.tick(105);
+    const first = h.state('watch');
+    expect(first.handId).not.toBe('');
+    expect(first.seats[0]?.status).toBe('sitting_out');
+    await h.tick(5000);
+    expect(h.handNo('watch')).toBeGreaterThan(1);
+    expect(h.state('watch').seats[0]?.hasCards).toBe(false);
+    h.table.dispose();
+  });
+
   it('opens gradually with default arrival times, then deals only after the countdown', async () => {
     const h = makeHarness({ botArrivalMs: null, botThinkMs: 20000 });
     await h.connect('luis');

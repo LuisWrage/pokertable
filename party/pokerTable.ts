@@ -516,6 +516,7 @@ export class PokerTable {
         if (!(await this.checkPassword(connId, pw))) return; // error sent; no state for this socket
         conn.authorized = true;
       }
+      if (this.autoDeal) this.scheduleAutoStart();
       this.broadcastState();
     });
   }
@@ -1611,9 +1612,13 @@ export class PokerTable {
     return n;
   }
 
-  /** At least two ready players, and never a bots-only hand: one ready human must be dealt in. */
+  private hasAudience(): boolean {
+    return [...this.conns.values()].some(c => c.authorized && !(this.isCompetitive() && c.lastPlayerId));
+  }
+
+  /** Once a game has started, a connected spectator or busted seat may keep watching. */
   private canDeal(eligible: number[]): boolean {
-    return eligible.length >= 2 && eligible.some((i) => !this.isBotSeat(i));
+    return eligible.length >= 2 && (eligible.some((i) => !this.isBotSeat(i)) || (this.autoDeal && this.hasAudience()));
   }
 
   /**
@@ -1654,7 +1659,7 @@ export class PokerTable {
       else this.addBot(i);
     }
     if (!this.humanSeatedCount()) this.cancelArrivals();
-    if (this.humanSeatedCount() > 0) {
+    if (this.humanSeatedCount() > 0 || (this.autoDeal && this.hasAudience())) {
       this.autoDeal = true;
       this.scheduleAutoStart();
     }
@@ -3117,7 +3122,7 @@ export class PokerTable {
   }
 
   private syncSimulatedOpponents(): void {
-    if (this.humanSeatedCount() === 0 && this.seatReservations.size === 0) {
+    if (this.humanSeatedCount() === 0 && this.seatReservations.size === 0 && !(this.autoDeal && this.hasAudience())) {
       // Nobody real at the table any more: the simulated opponents leave too (no bots-only table).
       for (const meta of [...this.players.values()]) {
         if (!meta.isBot) continue;

@@ -270,12 +270,6 @@ export default function MobilePortraitTable({
     document.addEventListener('pointerdown', onDown, true);
     return () => document.removeEventListener('pointerdown', onDown, true);
   }, [stickerOpen, onStickerOpenChange]);
-  // The own turn starts: the tray makes room for the decision (cards, bet and amount stay in view).
-  const myTurn = mySeatIndex !== null && state.activeSeatIndex === mySeatIndex && live;
-  useEffect(() => {
-    if (myTurn) onStickerOpenChange(false);
-  }, [myTurn, state.handId, onStickerOpenChange]);
-
   const submit = betDraft?.submit;
   const onFold = useCallback(() => !!submit?.('fold'), [submit]);
   // ---- own folded pair: remembered above the layout switch (utils/heroMuck.ts) ----
