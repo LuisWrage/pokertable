@@ -175,19 +175,32 @@ function integrityOf(row: OutboxRow): string | null {
   return null;
 }
 
-/** The next event to send: the head of some non-halted instance whose retry time has come. */
-export function nextDelivery(storage: RoomStorageLike, nowMs: number): OutboxDelivery | null {
-  // LEFT JOIN: a head without a receipt must surface (and halt), not disappear from the queue.
-  const row = storage.sql.exec<OutboxRow>(`SELECT o.event_id, o.instance_id, o.hand_id, o.seq, o.schema_version, o.payload,
-      o.attempts, o.retry_ms, o.context, s.event_id AS r_event, s.instance_id AS r_instance, s.hand_id AS r_hand,
-      s.seq AS r_seq, s.digest AS r_digest
-    FROM (${HEAD_SQL} AND o.retry_ms <= ? ORDER BY o.retry_ms, o.instance_id LIMIT 1) h
-    JOIN settlement_outbox o ON o.event_id = h.event_id
-    LEFT JOIN room_settlements s ON s.event_id = o.event_id`, nowMs).toArray()[0];
-  if (!row) return null;
+const ROW_SQL = `SELECT o.event_id, o.instance_id, o.hand_id, o.seq, o.schema_version, o.payload,
+    o.attempts, o.retry_ms, o.context, s.event_id AS r_event, s.instance_id AS r_instance, s.hand_id AS r_hand,
+    s.seq AS r_seq, s.digest AS r_digest
+  FROM settlement_outbox o LEFT JOIN room_settlements s ON s.event_id = o.event_id`;
+
+function toDelivery(row: OutboxRow): OutboxDelivery {
   return { eventId: row.event_id, instanceId: row.instance_id, seq: row.seq, payload: row.payload,
     digest: row.r_digest ?? sha256Hex(row.payload), attempts: row.attempts, context: row.context ?? null,
     integrity: integrityOf(row) };
+}
+
+/** The next event to send: the head of some non-halted instance whose retry time has come. */
+export function nextDelivery(storage: RoomStorageLike, nowMs: number): OutboxDelivery | null {
+  // LEFT JOIN: a head without a receipt must surface (and halt), not disappear from the queue.
+  const head = storage.sql.exec<{ event_id: string }>(
+    `${HEAD_SQL} AND o.retry_ms <= ? ORDER BY o.retry_ms, o.instance_id LIMIT 1`, nowMs).toArray()[0];
+  if (!head) return null;
+  const row = storage.sql.exec<OutboxRow>(`${ROW_SQL} WHERE o.event_id = ?`, head.event_id).toArray()[0];
+  return row ? toDelivery(row) : null;
+}
+
+/** The lowest undelivered row of one instance, halted or not, due or not (operator checks). */
+export function headOf(storage: RoomStorageLike, instanceId: string): OutboxDelivery | null {
+  const row = storage.sql.exec<OutboxRow>(`${ROW_SQL} WHERE o.instance_id = ? AND o.delivered_ms IS NULL
+    ORDER BY o.seq LIMIT 1`, instanceId).toArray()[0];
+  return row ? toDelivery(row) : null;
 }
 
 /** When the DO alarm should fire next (null = nothing pending or everything halted). */

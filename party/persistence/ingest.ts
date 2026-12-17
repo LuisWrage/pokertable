@@ -84,12 +84,13 @@ export function seasonStatement(db: D1Like, startedMs: number, anchorMs = SEASON
  * kind contradicts the ledger, a known visit changed seat/player or is closed, or the chip chain of a visit
  * breaks. Because it runs before any registration, a refused or raced delivery changes nothing (Codex R2, R7, R8).
  */
-export function guardStatement(db: D1Like, e: SettledHandEvent, ctx: LedgerContext | null): D1PreparedLike {
+export function guardStatement(db: D1Like, e: SettledHandEvent, ctx: LedgerContext | null, legacy = false): D1PreparedLike {
   return db.prepare(`INSERT INTO ingest_guard(event_id, instance_id, hand_id, seq, pool, results, players, visits)
     VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8)`)
     .bind(e.eventId, e.instanceId, e.handId, e.seq, e.pool,
       JSON.stringify(e.results.map(r => ({ playerId: r.playerId, visitId: r.visitId, startChips: r.startChips }))),
-      JSON.stringify((ctx?.players ?? []).map(p => ({ id: p.id, kind: p.kind }))),
+      // A legacy context only guesses kinds: send NULL so the guard never compares a guess (decision 1A).
+      JSON.stringify((ctx?.players ?? []).map(p => ({ id: p.id, kind: legacy ? null : p.kind }))),
       JSON.stringify((ctx?.visits ?? []).map(v => ({ id: v.id, playerId: v.playerId, seat: v.seat }))));
 }
 
@@ -134,13 +135,26 @@ export function handStatements(db: D1Like, e: SettledHandEvent, digest: string, 
  * between hands would otherwise block the seat (one_occupant) forever. A visit that takes part in THIS hand is
  * never closed by that inference (Codex R3).
  */
-export function registrationStatements(db: D1Like, e: SettledHandEvent, ctx: LedgerContext): D1PreparedLike[] {
+export function registrationStatements(db: D1Like, e: SettledHandEvent, ctx: LedgerContext, legacy = false): D1PreparedLike[] {
   const out: D1PreparedLike[] = [];
   const i = ctx.instance;
   out.push(db.prepare(`INSERT INTO table_instances(id, room_code, pool, tier, capacity, opened_ms, closed_ms)
     SELECT ?1, ?2, ?3, ?4, ?5, ?6, NULL WHERE NOT EXISTS (SELECT 1 FROM table_instances WHERE id = ?1)`)
     .bind(e.instanceId, i.roomCode, e.pool, i.tier, i.capacity, Math.min(i.openedMs, e.startedMs)));
   for (const p of ctx.players) {
+    if (legacy) {
+      // Decision 1A: a player CREATED from a legacy row is marked "Altbestand" (kind and name are guesses).
+      // Written before the player row (deferred FK), so an already known player is never marked.
+      out.push(db.prepare(`INSERT INTO legacy_players(player_id, first_event_id, marked_ms)
+        SELECT ?1, ?2, ?3 WHERE NOT EXISTS (SELECT 1 FROM players WHERE id = ?1)
+          AND NOT EXISTS (SELECT 1 FROM legacy_players WHERE player_id = ?1)`)
+        .bind(p.id, e.eventId, e.startedMs));
+    } else {
+      // A real context confirms a player marked "Altbestand": correct kind and name, then lift the marker.
+      out.push(db.prepare(`UPDATE players SET kind = ?2, display_name = ?3
+        WHERE id = ?1 AND EXISTS (SELECT 1 FROM legacy_players WHERE player_id = ?1)`).bind(p.id, p.kind, p.name));
+      out.push(db.prepare('DELETE FROM legacy_players WHERE player_id = ?1').bind(p.id));
+    }
     // name_key is per id: guest names are not unique across tables (accounts reserve names later).
     out.push(db.prepare(`INSERT INTO players(id, kind, guest_id, display_name, name_key, created_ms, archived_ms)
       SELECT ?1, ?2, NULL, ?3, ?4, ?5, NULL WHERE NOT EXISTS (SELECT 1 FROM players WHERE id = ?1)`)
@@ -228,8 +242,9 @@ export async function ingestHand(db: D1Like, delivery: { payload: string; digest
       ctx = legacyContext(event, known.map(v => ({ id: v.id, playerId: v.player_id, seat: v.seat, open: v.exited_ms === null })));
       if (!ctx) return { status: 'review', reason: 'legacy row: no free seat for a new visit' };
     }
-    const reg = ctx ? registrationStatements(db, event, ctx) : [];
-    await db.batch([guardStatement(db, event, ctx), ...reg, ...handStatements(db, event, digest, opts.anchorMs)]);
+    const legacy = delivery.context === null;
+    const reg = ctx ? registrationStatements(db, event, ctx, legacy) : [];
+    await db.batch([guardStatement(db, event, ctx, legacy), ...reg, ...handStatements(db, event, digest, opts.anchorMs)]);
     return { status: 'applied' };
   } catch (err) {
     const message = err instanceof Error ? err.message : String(err);

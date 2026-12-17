@@ -139,6 +139,41 @@ describe('2F review fixes', () => {
   });
 });
 
+describe('Decision 1A: players from legacy rows are marked "Altbestand"', () => {
+  it('marks legacy players, keeps them out of stats and person counts, and lets a real context confirm them', async () => {
+    const { room, db, send } = fixture();
+    settleHand(room, hand(1), T); // legacy row: context NULL
+    await runTransport(room, T, send);
+    expect(rows(db.db, 'SELECT player_id FROM legacy_players ORDER BY player_id')).toEqual([{ player_id: 'A' }, { player_id: 'B' }]);
+    expect(rows(db.db, 'SELECT count(*) n FROM counted_players')).toEqual([{ n: 0 }]);
+    expect(rows(db.db, 'SELECT count(*) n FROM hand_stats')).toEqual([{ n: 0 }]);
+    expect(rows(db.db, 'SELECT count(*) n FROM lifetime_stats')).toEqual([{ n: 0 }]);
+    // The room now sends a real context: B turns out to be a simulated opponent (same id, kind ai).
+    settleHand(room, withContext(hand(2), { B: 'ai' }), T);
+    await runTransport(room, T, send);
+    expect(outboxStatus(room, T)).toMatchObject({ pending: 0, halted: [] });
+    expect(rows(db.db, 'SELECT id, kind FROM players ORDER BY id')).toEqual([{ id: 'A', kind: 'human' }, { id: 'B', kind: 'ai' }]);
+    expect(rows(db.db, 'SELECT count(*) n FROM legacy_players')).toEqual([{ n: 0 }]);
+    expect(rows(db.db, 'SELECT player_id, hands FROM lifetime_stats ORDER BY player_id'))
+      .toEqual([{ player_id: 'A', hands: 2 }, { player_id: 'B', hands: 2 }]);
+  });
+
+  it('a legacy row never re-marks a confirmed player, and a guessed kind never halts a later real context', async () => {
+    const { room, db, send } = fixture();
+    settleHand(room, withContext(hand(1), { B: 'ai' }), T);
+    await runTransport(room, T, send);
+    const other = fixture().room;
+    // Another instance with an old row for the same ids (guessed human for B).
+    const old = hand(1, ['A', 'B'], 'other');
+    old.results.forEach(r => { r.visitId = 'other-' + r.visitId; });
+    settleHand(other, old, T);
+    await runTransport(other, T, send);
+    expect(outboxStatus(other, T)).toMatchObject({ pending: 0, halted: [] });
+    expect(rows(db.db, 'SELECT count(*) n FROM legacy_players')).toEqual([{ n: 0 }]);
+    expect(rows(db.db, "SELECT kind FROM players WHERE id = 'B'")).toEqual([{ kind: 'ai' }]);
+  });
+});
+
 describe('R11 variants: the pool of a matchmaker table is fixed by its code', () => {
   async function coldJoin(code: string, storage = fixture().room) {
     vi.useFakeTimers();
