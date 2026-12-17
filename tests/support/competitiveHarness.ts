@@ -13,10 +13,10 @@ import type { ClientMessage, CompetitiveJoinInfo, PublicTableState, ServerMessag
 export const JOIN: CompetitiveJoinInfo = { buyIn: 1500, strikesInLast24h: 0, currentRp: 100 };
 
 export function competitiveHarness(o: { roomCode?: string; storage?: RoomStorageLike; seed?: number; onSettled?: () => void;
-  timings?: Partial<TableTimings> } = {}) {
+  timings?: Partial<TableTimings>; Table?: typeof PokerTable } = {}) {
   const seed = o.seed ?? 11;
   const inbox = new Map<string, ServerMessage[]>();
-  const table = new PokerTable({
+  const table = new (o.Table ?? PokerTable)({
     roomCode: o.roomCode ?? 'COMP-BASALT-TR4NS', storage: o.storage, onSettled: o.onSettled,
     economy: createCasualEconomyAdapter(),
     deckFactory: (() => {

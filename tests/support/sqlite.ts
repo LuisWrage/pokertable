@@ -63,6 +63,12 @@ export function sqliteD1(): FakeD1 {
     db.exec('BEGIN;\n' + m.sql + '\nCOMMIT;');
     db.prepare('INSERT INTO d1_migrations VALUES (?)').run(m.name);
   }
+  return existingLedger(db);
+}
+
+/** For offline upgrade tests against a local, already migrated SQLite copy. */
+export function existingLedger(db: DatabaseSync): FakeD1 {
+  db.exec('PRAGMA foreign_keys = ON');
   const outage = () => { if (fake.down) throw new Error('D1_ERROR: Network connection lost.'); };
   const statement = (sql: string, params: unknown[] = []): D1PreparedLike & { sql: string; params: unknown[] } => ({
     sql, params,
