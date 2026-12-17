@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { PublicSeatState, PublicTableState } from '../src/types/protocol';
-import { diffSeatActions, netWin } from '../src/hooks/useSeatActionEvents';
+import { diffSeatActions } from '../src/hooks/useSeatActionEvents';
 
 const seat = (i: number, over: Partial<PublicSeatState> = {}): PublicSeatState => ({
   seatIndex: i,
@@ -63,15 +63,24 @@ describe('client signal for server turn timeouts', () => {
   });
 });
 
-describe('netWin (big "+N" for the winner)', () => {
-  it('is the final stack minus the stack the seat started the hand with', () => {
-    expect(netWin(300, 1000, 1240)).toBe(240);
+describe('showdown identity and signed amounts', () => {
+  const end = (net: number) => table({ street: 'showdown', lastHandLog: {
+    handId: 'h1', timestamp: 0, summary: '', sawFlop: true, rakeCollected: 0, board: [], actions: [],
+    winners: [30, 50].map(amount => ({ playerId: 'p2', name: 'P2', amount })),
+    winnerNet: { p2: net },
+  } });
+  it.each([40, 0, -10])('uses net %i even before payout, combining shares by player', net => {
+    const result = end(net);
+    const wins = diffSeatActions(table({}), result).filter(e => e.kind === 'win');
+    expect(wins).toEqual([expect.objectContaining({ playerId: 'p2', seatIndex: 2, amount: 80, net })]);
+    expect(diffSeatActions(result, result)).toEqual([]);
   });
-  it('falls back to the pot share when the hand was not net positive (split pot)', () => {
-    expect(netWin(50, 1000, 990)).toBe(50);
-    expect(netWin(50, 1000, 1000)).toBe(50);
-  });
-  it('falls back to the pot share without a known start stack', () => {
-    expect(netWin(120, undefined, 1500)).toBe(120);
+  it('ignores a stale log or missing recipient', () => {
+    const result = end(40);
+    result.seats[2] = seat(2, { playerId: 'replacement' });
+    expect(diffSeatActions(table({}), result).some(e => e.kind === 'win')).toBe(false);
+    const stale = end(40);
+    stale.lastHandLog!.handId = 'older';
+    expect(diffSeatActions(table({}), stale).some(e => e.kind === 'win')).toBe(false);
   });
 });

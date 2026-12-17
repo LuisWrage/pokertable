@@ -125,6 +125,10 @@ export interface HandLogEntry {
   summary: string;
   sawFlop: boolean;
   rakeCollected: number;
+  /** Unmatched showdown chips, included in gross commitments but excluded from winners. */
+  uncalledReturn?: { playerId: string; amount: number };
+  /** Signed result before any deferred grants, independent of animation phase. */
+  winnerNet?: Record<string, number>;
   winners: Array<{ playerId: string; name: string; amount: number; handName?: string }>;
   board: CardCode[];
   /**

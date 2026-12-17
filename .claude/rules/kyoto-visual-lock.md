@@ -54,3 +54,4 @@ paths:
 - Phone sticker wings keep 10px to every stool; on short phones they move down and the right wing steps past the sticker button into the floor beside the stage (`stickerWingBox`, `scripts/qa/sticker-air.mjs`). The hand strength grows downward from the stool's centre line.
 - An opponent's "+N" stands on the callout line beside the word WIN, never on it, on the stool or on the hand (`scripts/qa/win-label.mjs`).
 - Every QA script exits with its real result (`process.exit(fails.length ? 1 : 0)`); `scripts/qa/run-all.mjs` records the exit codes. Performance is measured on the production build (`scripts/qa/perf.mjs`), WebKit with WebKitGTK (`scripts/qa/webkit.mjs`), which is not iOS Safari.
+- Bind the winner rim, WIN and payout flight to the contested prize in this room and hand. An unmatched showdown return is never a win. Only show +N for a positive server net (scripts/qa/winner-identity.mjs).

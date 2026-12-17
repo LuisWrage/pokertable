@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { soundEngine, type PokerSoundName } from '../audio/soundEngine';
 import type { PublicSeatState, PublicTableState } from '../types/protocol';
 
@@ -34,11 +34,10 @@ export interface SeatActionEvent {
   delay: number;
   /** The action closed the street / hand in the same snapshot (its label is already cleared). */
   closing?: boolean;
-  /**
-   * win only: the winner's net result of the hand (pot share minus everything the seat put in). Falls back to the
-   * pot share when the hand was not net positive (split pot, chopped blinds).
-   */
+  /** Signed server result. Older snapshots may lack it. */
   net?: number;
+  handId?: string;
+  roomCode?: string;
 }
 
 /** Motion timings (seconds). Easing and durations follow the Kyoto andon spec. */
@@ -113,7 +112,7 @@ function actionOf(p: PublicSeatState, n: PublicSeatState, prev: PublicTableState
 
 /** Pure diff of two public snapshots into choreography events (ids assigned by the caller). */
 export function diffSeatActions(prev: PublicTableState | null, next: PublicTableState): Draft[] {
-  if (!prev) return [];
+  if (!prev || prev.roomCode !== next.roomCode) return [];
   const out: Draft[] = [];
   const sameHand = prev.handId === next.handId;
 
@@ -143,7 +142,7 @@ export function diffSeatActions(prev: PublicTableState | null, next: PublicTable
   // 2) Street change / hand end: every street bet sweeps into the centre pot.
   const betsCleared = next.seats.every((s) => !s || s.currentBet === 0);
   const streetChanged = prev.street !== next.street;
-  const handEnded = next.lastHandLog !== null && next.lastHandLog.handId !== prev.lastHandLog?.handId;
+  const handEnded = next.lastHandLog?.handId === next.handId && next.lastHandLog.handId !== prev.lastHandLog?.handId;
   // Bets only ever clear when a betting round closes. The staged showdown (utils/showdownStages.ts) shows that
   // moment one view before the street label changes, so cleared bets alone close the round as well.
   const hadBets = prev.seats.some((s) => !!s && s.currentBet > 0) || out.some((ev) => ev.amount > 0);
@@ -168,11 +167,16 @@ export function diffSeatActions(prev: PublicTableState | null, next: PublicTable
   // 3) Hand result: pot shares slide to the winners' stacks.
   if (handEnded && next.lastHandLog) {
     const delay = collectEnd > 0 ? collectEnd + MOTION.settle : slideEnd > 0 ? slideEnd + MOTION.settle : 0.1;
-    for (const w of next.lastHandLog.winners) {
-      if (w.amount <= 0) continue;
-      const seat = next.seats.find((s) => s !== null && s.playerId === w.playerId);
+    const prizes = new Map<string, number>();
+    for (const { playerId, amount } of next.lastHandLog.winners) {
+      if (amount > 0) prizes.set(playerId, (prizes.get(playerId) ?? 0) + amount);
+    }
+    for (const [playerId, amount] of prizes) {
+      const seat = next.seats.find((s) => s !== null && s.playerId === playerId);
       if (!seat) continue;
-      out.push({ kind: 'win', seatIndex: seat.seatIndex, playerId: seat.playerId, amount: w.amount, stackBefore: seat.stack - w.amount, delay });
+      out.push({ kind: 'win', seatIndex: seat.seatIndex, playerId, amount, delay,
+        stackBefore: Math.max(0, seat.stack - amount), net: next.lastHandLog.winnerNet?.[playerId],
+        handId: next.handId, roomCode: next.roomCode });
     }
   }
   return out;
@@ -216,13 +220,6 @@ const CHECK_SOUND_LEAD_S = 0.04;
 /** How long an event stays in the live list (longest consumer: the 2.2s win bloom). */
 const EVENT_TTL_MS = 3200;
 
-/** Net win of a hand: final stack minus the stack at hand start; the pot share when that is not positive. */
-export function netWin(amount: number, startStack: number | undefined, finalStack: number | undefined): number {
-  if (startStack === undefined || finalStack === undefined) return amount;
-  const net = finalStack - startStack;
-  return net > 0 ? net : amount;
-}
-
 // Layout effects run before paint, so a held bet pile never flashes its new amount for a frame.
 const useIsoLayoutEffect = typeof window === 'undefined' ? useEffect : useLayoutEffect;
 
@@ -246,7 +243,6 @@ export function useSeatActionEvents(
   const heroRef = useRef<string | null>(null);
   heroRef.current = opts.heroPlayerId ?? null;
   const prevRef = useRef<PublicTableState | null>(null);
-  const handStartRef = useRef<{ handId: string; stacks: Map<string, number> }>({ handId: '', stacks: new Map() });
   const idRef = useRef(1);
   const timers = useRef<number[]>([]);
   const [events, setEvents] = useState<SeatActionEvent[]>([]);
@@ -263,20 +259,15 @@ export function useSeatActionEvents(
   useIsoLayoutEffect(() => {
     const prev = prevRef.current;
     prevRef.current = state;
-    if (prev && prev.handId !== state.handId) setLastStamp({});
-    // Stack each seat sat down with in this hand (stack + everything already committed), for the net "+N".
-    if (handStartRef.current.handId !== state.handId) handStartRef.current = { handId: state.handId, stacks: new Map() };
-    const starts = handStartRef.current.stacks;
-    for (const s of state.seats) {
-      if (s && !starts.has(s.playerId) && state.lastHandLog?.handId !== state.handId) starts.set(s.playerId, s.stack + s.totalCommitted);
+    if (prev && (prev.handId !== state.handId || prev.roomCode !== state.roomCode)) {
+      for (const t of timers.current) window.clearTimeout(t);
+      timers.current = [];
+      setEvents([]);
+      setLastStamp({});
     }
     const drafts = diffSeatActions(prev, state);
     if (drafts.length === 0) return;
-    const fresh = drafts.map((d) => {
-      const ev: SeatActionEvent = { ...d, id: idRef.current++ };
-      if (ev.kind === 'win') ev.net = netWin(ev.amount, starts.get(ev.playerId), state.seats[ev.seatIndex]?.stack);
-      return ev;
-    });
+    const fresh = drafts.map(d => ({ ...d, id: idRef.current++ }));
     setEvents((list) => [...list, ...fresh]);
 
     const stamps: Record<string, number> = {};
@@ -308,5 +299,9 @@ export function useSeatActionEvents(
     }
   }, [state]);
 
-  return { events, lastStamp };
+  const current = useMemo(() => events.filter(e => e.kind !== 'win' || (
+    e.roomCode === state.roomCode && e.handId === state.handId &&
+    state.seats[e.seatIndex]?.playerId === e.playerId
+  )), [events, state]);
+  return { events: current, lastStamp };
 }

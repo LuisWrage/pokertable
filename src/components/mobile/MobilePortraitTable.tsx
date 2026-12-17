@@ -228,7 +228,7 @@ export default function MobilePortraitTable({
   const bb = state.config.bigBlind;
   const live = state.street !== 'waiting' && state.street !== 'showdown';
   const settled = !live;
-  const winners = settled ? state.lastHandLog?.winners ?? [] : [];
+  const winners = settled && state.lastHandLog?.handId === state.handId ? state.lastHandLog.winners : [];
   const fmt = (v: number) => fmtAmount(v, bb, showBB);
   const slotOf = useCallback((seatIndex: number) => slots[slotFor(seatIndex, hero, n)], [slots, hero, n]);
   const flightSlotOf = useCallback((seatIndex: number) => {
@@ -251,7 +251,7 @@ export default function MobilePortraitTable({
     return m;
   }, [events]);
   const handOver = settled || state.lastHandLog?.handId === state.handId;
-  const heroWinLabel = mySeatIndex !== null ? winLabels.find((l) => l.seatIndex === mySeatIndex) : undefined;
+  const heroWinLabel = mySeatIndex !== null ? winLabels.find((l) => l.playerId === state.seats[mySeatIndex]?.playerId) : undefined;
   const heroSeat = mySeatIndex !== null ? state.seats[mySeatIndex] ?? null : null;
   const dealerSlot = state.dealerSeatIndex >= 0 && state.seats[state.dealerSeatIndex] ? slotOf(state.dealerSeatIndex) : undefined;
 
@@ -412,7 +412,7 @@ export default function MobilePortraitTable({
           const isMe = seat.seatIndex === mySeatIndex;
           const win = winners.find((w) => w.playerId === seat.playerId);
           const isActive = state.activeSeatIndex === seat.seatIndex;
-          const label = winLabels.find((l) => l.seatIndex === seat.seatIndex);
+          const label = winLabels.find((l) => l.playerId === seat.playerId);
           const fx = fxBySeat.get(seat.playerId) ?? NO_FX;
           const shownBet = betHold[seat.seatIndex] ?? seat.currentBet;
           return (

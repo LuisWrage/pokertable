@@ -309,6 +309,45 @@ describe('PokerTable — hand state machine', () => {
     expect(s.activeSeatIndex).toBe(1); // BB first postflop
   });
 
+  it('returns an unmatched overbet without marking the losing shover as a winner', async () => {
+    const deck = riggedDeck([['AS', 'AH'], ['KS', 'KH']], ['2C', '7D', '9H', '3S', '5D']);
+    const h = makeHarness({ decks: [deck] });
+    const ids = await setupTable(h, 2, { ...CREATE, stack: '1000' });
+    await h.send('a', { type: 'game:requestRebuy', amount: 3000 });
+    await h.send('a', { type: 'admin:approveRebuy', playerId: ids.a, approved: true });
+    await h.send('a', { type: 'admin:startHand' });
+    await h.act('a', 'allin');
+    await h.act('b', 'call');
+    await h.tick(3600);
+    for (const viewer of ['a', 'b', 'spec']) {
+      const s = h.state(viewer);
+      expect(s.seats.slice(0, 2).map((x) => x?.stack)).toEqual([3000, 2000]);
+      expect(s.lastHandLog?.uncalledReturn).toEqual({ playerId: ids.a, amount: 3000 });
+      expect(s.lastHandLog?.winnerNet).toEqual({ [ids.b]: 1000 });
+      expect(s.lastHandLog?.winners.map((w) => [w.playerId, w.amount])).toEqual([[ids.b, 2000]]);
+      expect(s.lastHandLog?.revealedHands?.filter((x) => x.isWinner).map((x) => x.playerId)).toEqual([ids.b]);
+    }
+  });
+
+  it('separates the excess even if the biggest stack wins the contested pot', async () => {
+    const deck = riggedDeck([['KS', 'KH'], ['AS', 'AH']], ['2C', '7D', '9H', '3S', '5D']);
+    const h = makeHarness({ decks: [deck] });
+    const ids = await setupTable(h, 2, { ...CREATE, stack: '1000' });
+    await h.send('a', { type: 'game:requestRebuy', amount: 3000 });
+    await h.send('a', { type: 'admin:approveRebuy', playerId: ids.a, approved: true });
+    await h.send('a', { type: 'admin:startHand' });
+    await h.act('a', 'allin');
+    await h.act('b', 'call');
+    await h.tick(3600);
+    const s = h.state('spec');
+    expect(s.seats[0]?.stack).toBe(5000);
+    expect(s.lastHandLog?.winnerNet).toEqual({ [ids.a]: 1000 });
+    expect(h.records[0]).toMatchObject({
+      potTotal: 5000, uncalledReturn: { playerId: ids.a, amount: 3000 },
+      winners: [{ playerId: ids.a, amount: 2000 }],
+    });
+  });
+
   it('builds main + side pot on a 3-way all-in, tables the hands and runs the board out', async () => {
     // Stacks: Anna 1000, Ben 2000, Cleo 3000 (via approved rebuys). Deal order 1,2,0.
     const deck = riggedDeck(

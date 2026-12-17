@@ -67,6 +67,8 @@ export interface CompletedHandRecord {
   potTotal: number;
   rakeCollected: number;
   actions: HandActionRecord[];
+  /** Unmatched showdown chips, included in gross commitments but excluded from winners. */
+  uncalledReturn?: { playerId: string; amount: number };
   winners: Array<{
     playerId: string;
     amount: number;

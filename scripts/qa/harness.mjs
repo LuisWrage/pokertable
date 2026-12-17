@@ -6,11 +6,10 @@
  * Nothing here ships with the app; it needs `vite` on :5173 (npm run dev:web) and a Playwright install.
  */
 import { createRequire } from 'node:module';
-import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { pathToFileURL } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const require = createRequire(import.meta.url);
 function loadPlaywright() {
@@ -25,7 +24,7 @@ function loadPlaywright() {
 }
 export const playwright = loadPlaywright();
 
-const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..', '..');
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 export const BASE = process.env.QA_BASE ?? 'http://localhost:5173';
 export const OUT = process.env.QA_OUT ?? path.join(ROOT, '.claude', 'qa-screenshots');
 
@@ -34,9 +33,12 @@ export async function loadServer() {
   if (serverMod) return serverMod;
   const out = path.join(os.tmpdir(), 'pokertable-qa', 'table.mjs');
   fs.mkdirSync(path.dirname(out), { recursive: true });
-  execFileSync(path.join(ROOT, 'node_modules', '.bin', 'esbuild'), [
-    path.join(ROOT, 'party', 'pokerTable.ts'), '--bundle', '--format=esm', '--platform=node', `--outfile=${out}`, '--log-level=error',
-  ]);
+  const { build } = await import('vite');
+  await build({
+    configFile: false, publicDir: false, logLevel: 'error',
+    build: { ssr: path.join(ROOT, 'party', 'pokerTable.ts'), outDir: path.dirname(out),
+      emptyOutDir: false, rolldownOptions: { output: { entryFileNames: 'table.mjs' } } },
+  });
   serverMod = await import(`${pathToFileURL(out).href}?t=${Date.now()}`);
   return serverMod;
 }
@@ -243,7 +245,7 @@ function mulberry(a) {
 }
 
 export async function launch() {
-  return playwright.chromium.launch();
+  return playwright.chromium.launch({ executablePath: process.env.QA_CHROMIUM });
 }
 
 /** New page at a CSS-pixel size; `touch` emulates a phone (coarse pointer, touch events). */
@@ -252,6 +254,16 @@ export async function openPage(browser, { w, h, touch = w <= 1024 && h <= 1024 ?
     viewport: { width: w, height: h }, deviceScaleFactor: dpr, hasTouch: touch, isMobile: touch, reducedMotion,
   });
   const page = await context.newPage();
+  if (process.env.QA_DIST) {
+    const dir = path.resolve(process.env.QA_DIST);
+    await page.route('**/*', route => {
+      const url = new URL(route.request().url());
+      if (url.origin !== new URL(BASE).origin) return route.abort();
+      const file = path.resolve(dir, '.' + decodeURIComponent(url.pathname));
+      if (!file.startsWith(dir + path.sep) && file !== dir) return route.abort();
+      return route.fulfill({ path: fs.statSync(file, { throwIfNoEntry: false })?.isFile() ? file : path.join(dir, 'index.html') });
+    });
+  }
   page.errors = [];
   page.on('pageerror', (e) => page.errors.push(String(e)));
   page.on('console', (m) => {

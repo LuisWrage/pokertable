@@ -2406,6 +2406,14 @@ export class PokerTable {
     const endedAt = this.now();
     this.expireStaleTomatoes(hand.handId);
 
+    // The pot builder pays the unmatched top layer back to its sole contributor.
+    // Keep that transfer intact, but never advertise it as a contested pot win.
+    // Count folded contributions too: dead money in a real side pot is a prize.
+    const [high, second] = [...hand.contrib.values()].sort((a, b) => b.committed - a.committed);
+    const excess = hand.reachedShowdown && high && !high.folded && second
+      ? high.committed - second.committed : 0;
+    let uncalledReturn: PayoutResult | undefined;
+    const winnerNet: Record<string, number> = {};
     const winners: HandLogEntry['winners'] = [];
     for (const p of payouts) {
       if (p.amount <= 0) continue;
@@ -2415,10 +2423,15 @@ export class PokerTable {
         seat.stack += p.amount;
         if (!hand.reachedShowdown) seat.lastActionLabel = `Gewinnt ${p.amount}`;
       }
+      const returned = p.playerId === high?.playerId ? Math.min(excess, p.amount) : 0;
+      if (returned) uncalledReturn = { playerId: p.playerId, amount: returned };
+      const prize = p.amount - returned;
+      if (prize <= 0) continue;
+      winnerNet[p.playerId] = p.amount - (c?.committed ?? 0);
       winners.push({
         playerId: p.playerId,
         name: hand.names.get(p.playerId) ?? '?',
-        amount: p.amount,
+        amount: prize,
         handName: handNames.get(p.playerId),
       });
     }
@@ -2486,6 +2499,8 @@ export class PokerTable {
       sawFlop: hand.sawFlop,
       rakeCollected: rake.rakeAmount,
       winners,
+      winnerNet,
+      ...(uncalledReturn ? { uncalledReturn } : {}),
       board,
       ...(Object.keys(revealedHoleCards).length ? { revealedHoleCards } : {}),
       ...(revealedHands.length ? { revealedHands } : {}),
@@ -2509,6 +2524,7 @@ export class PokerTable {
       potTotal,
       rakeCollected: rake.rakeAmount,
       actions: actions.map((a) => ({ ...a })),
+      ...(uncalledReturn ? { uncalledReturn } : {}),
       winners: winners.map(({ playerId, amount, handName }) => ({ playerId, amount, handName })),
     };
     this.economy.onHandCompleted(record).catch((err: unknown) => {
