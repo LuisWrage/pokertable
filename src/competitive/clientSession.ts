@@ -26,6 +26,8 @@ const SUMMARY_KEY = 'kyoto_comp_summary';
 export interface CompetitiveJoinIntent extends CompetitiveJoinInfo {
   tierId: TierId;
   name: string;
+  /** Public tables: the matchmaker's seat hold for this room. */
+  matchReservationId?: string;
 }
 
 function read<T>(key: string): T | null {

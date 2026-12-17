@@ -62,7 +62,7 @@ interface Props {
 
 const EMOJI_MUTE_KEY = 'pokerclub:emojiMuted';
 /** Join errors after which a competitive buy-in goes straight back to the bankroll. */
-const COMPETITIVE_JOIN_FAILURES = new Set(['TABLE_FULL', 'BUYIN_OUT_OF_RANGE', 'COMPETITIVE_JOIN_REQUIRED', 'NAME_TAKEN', 'BUYIN_REJECTED', 'INVALID_NAME']);
+const COMPETITIVE_JOIN_FAILURES = new Set(['RESERVATION_EXPIRED', 'TABLE_FULL', 'BUYIN_OUT_OF_RANGE', 'COMPETITIVE_JOIN_REQUIRED', 'NAME_TAKEN', 'BUYIN_REJECTED', 'INVALID_NAME']);
 const EMOJI_COOLDOWN_MS = 1500;
 
 function isTyping(t: EventTarget | null): boolean {
@@ -118,7 +118,7 @@ export default function RoomShell({ roomCode, navigate }: Props) {
     const intent = readJoinIntent(roomCode);
     if (!intent) return;
     joinSentRef.current = true;
-    conn.joinSeat(0, intent.name, undefined, { buyIn: intent.buyIn, strikesInLast24h: intent.strikesInLast24h, currentRp: intent.currentRp });
+    conn.joinSeat(0, intent.name, undefined, { buyIn: intent.buyIn, strikesInLast24h: intent.strikesInLast24h, currentRp: intent.currentRp }, intent.matchReservationId);
   }, [competitive, conn, mySeatIndex, roomCode]);
   useEffect(() => {
     if (competitive && mySeatIndex !== null) clearJoinIntent(roomCode);

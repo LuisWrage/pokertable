@@ -8,8 +8,11 @@
 import { Server, routePartykitRequest, type Connection, type ConnectionContext } from 'partyserver';
 import type * as Party from 'partykit/server';
 import PokerRoom from '../party/pokerRoom';
+import { MatchDirectory, bracketOfCode, type MatchEnv } from './matchDirectory';
 
-type Env = { Main: DurableObjectNamespace; ASSETS: Fetcher };
+export { MatchDirectory };
+
+type Env = MatchEnv & { ASSETS: Fetcher };
 
 export class Main extends Server<Env> {
   private poker: PokerRoom | null = null;
@@ -45,10 +48,54 @@ export class Main extends Server<Env> {
   onRequest(req: Request) {
     return this.room.onRequest(req as unknown as Party.Request);
   }
+
+  /* Matchmaking RPC (only callable by other Durable Objects / the worker, never from the internet). */
+
+  private matchTable() {
+    const table = this.room.table;
+    const bracket = bracketOfCode(this.name);
+    const dir = this.env.MatchDirectory;
+    if (bracket && dir) {
+      const stub = dir.get(dir.idFromName('global'));
+      const code = this.name;
+      table.attachMatchmaker({
+        pool: bracket.pool,
+        confirmed: (id) => this.ctx.waitUntil(stub.confirmed(code, id)),
+        report: (r) => this.ctx.waitUntil(stub.report(code, r)),
+      });
+    }
+    return table;
+  }
+
+  async mmHold(h: { reservationId: string; playerId: string; seatIndex: number; expiresAt: number }): Promise<boolean> {
+    return this.matchTable().matchHold(h);
+  }
+
+  async mmRelease(reservationId: string): Promise<void> {
+    this.matchTable().matchRelease(reservationId);
+  }
+
+  async mmFill(count: number): Promise<number> {
+    return this.matchTable().matchFill(count);
+  }
+
+  async mmReleaseSim(): Promise<number> {
+    return this.matchTable().matchReleaseSim();
+  }
+
+  async mmFreeSeats(): Promise<number[]> {
+    return this.matchTable().matchFreeSeats();
+  }
 }
 
 export default {
   async fetch(request: Request, env: Env): Promise<Response> {
+    const url = new URL(request.url);
+    if (url.pathname.startsWith('/api/match/')) {
+      // Matchmaking is only active once the MatchDirectory binding exists (needs an approved deploy).
+      if (!env.MatchDirectory) return new Response(JSON.stringify({ error: 'MATCHMAKING_OFF' }), { status: 404, headers: { 'Content-Type': 'application/json' } });
+      return env.MatchDirectory.get(env.MatchDirectory.idFromName('global')).fetch(request);
+    }
     return (await routePartykitRequest(request, env)) ?? env.ASSETS.fetch(request);
   },
 } satisfies ExportedHandler<Env>;

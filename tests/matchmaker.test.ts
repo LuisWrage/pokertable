@@ -214,4 +214,22 @@ describe('matchmaking: table control', () => {
     const y = await mm.request({ playerId: 'Y', bracket: ranked, rating: 1050, preference: 'existing' });
     expect(y).toMatchObject({ status: 'reserved', roomCode: lo.roomCode });
   });
+
+  it('restart: the empty directory re-learns tables from room reports and never double-books a chair still held in the room', async () => {
+    const { mm, rooms } = setup();
+    const a = await mm.request({ playerId: 'A', bracket: practice, rating: 1200, preference: 'fresh' });
+    const b = await mm.request({ playerId: 'B', bracket: practice, rating: 1200, preference: 'existing' });
+    if (a.status !== 'reserved' || b.status !== 'reserved') throw new Error();
+    rooms.seat(a.roomCode, a.reservationId); // A sat down; B's hold is still valid inside the room
+    const port: RoomPort = {
+      hold: async (c, h) => rooms.hold(c, h), release: async (c, id) => rooms.release(c, id),
+      fill: async (c, n) => rooms.fill(c, n), releaseSim: async (c) => rooms.releaseSim(c), freeSeats: async (c) => rooms.freeSeats(c),
+    };
+    const fresh = new Matchmaker(port, () => 2_000_000, () => 0.5, () => 'NEW');
+    await fresh.report(a.roomCode, rooms.report(a.roomCode), practice);
+    const c = await fresh.request({ playerId: 'C', bracket: practice, rating: 1200, preference: 'existing' });
+    if (c.status !== 'reserved') throw new Error(JSON.stringify(c));
+    expect(c.roomCode).toBe(a.roomCode);
+    expect([a.seatIndex, b.seatIndex]).not.toContain(c.seatIndex);
+  });
 });

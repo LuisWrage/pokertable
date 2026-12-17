@@ -261,9 +261,14 @@ export class Matchmaker {
   }
 
   /** Latest occupancy from a room. A room that reports zero people and holds nothing is closed for the directory. */
-  report(roomCode: string, rep: RoomReport): Promise<void> {
+  report(roomCode: string, rep: RoomReport, bracket?: Bracket): Promise<void> {
     return this.serial(async () => {
-    const t = this.tables.get(roomCode);
+    let t = this.tables.get(roomCode);
+    // After a restart the directory is empty: rooms that still have people re-register with their report.
+    if (!t && bracket && rep.humans > 0) {
+      t = this.open(bracket, roomCode);
+      t.openedAt = this.now() - 60_000;
+    }
     if (!t) return;
     t.report = { ...rep, humanRatings: [...rep.humanRatings] };
     this.opening.forEach((code, k) => { if (code === roomCode) this.opening.delete(k); });
@@ -367,8 +372,7 @@ export class Matchmaker {
       expiresAt: h.expiresAt, waitMs: 0, fresh: h.fresh };
   }
 
-  private open(bracket: Bracket): TableEntry {
-    const roomCode = this.newRoomCode(bracket);
+  private open(bracket: Bracket, roomCode = this.newRoomCode(bracket)): TableEntry {
     const t: TableEntry = { roomCode, bracket, openedAt: this.now(), holds: new Map(), fillDueAt: null, releaseRequested: false, freshFill: false,
       report: { humans: 0, sims: 0, humanRatings: [], handRunning: false } };
     this.tables.set(roomCode, t);

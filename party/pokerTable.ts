@@ -2907,7 +2907,14 @@ export class PokerTable {
 
   /* ------------------------------ public tables (matchmaker, 2B) ------------------------------ */
 
-  private readonly match: MatchListener | null;
+  private match: MatchListener | null;
+
+  /** The directory adopts this room (first hold). From then on it owns arrivals; the local 2A timer stops. */
+  attachMatchmaker(listener: MatchListener): void {
+    if (this.match) return;
+    this.match = listener;
+    this.cancelArrivals();
+  }
   /** Chairs the matchmaker holds for a person on the way in (seatIndex -> hold). Expire on their own clock. */
   private readonly matchHolds = new Map<number, { reservationId: string; playerId: string; expiresAt: number }>();
   private lastMatchReport = '';
