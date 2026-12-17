@@ -2,7 +2,9 @@
 
 Stand 17.12.2026 · [GitHub-Branch](https://github.com/LuisWrage/pokertable/tree/claude/project-thread-t5s6bt) · Basis `codex/step-2a-table-life` @ `ecac6a8` (enthält den 2A-Funktionscommit `36ff2a5`)
 
-**Kein Merge, kein Deployment, keine Live-Migration.** Alles hier liegt nur auf dem Branch `claude/project-thread-t5s6bt`. main und die Live-Seite sind unverändert. Es wurden keine Cloudflare-Ressourcen, Bindings, Datenbanken oder Zugangsdaten angelegt.
+**Nachtrag 17.12.2026, 11:23 Uhr (Berlin):** Luis hat Merge und Deployment **mit eingeschaltetem Matchmaking** freigegeben. `wrangler.jsonc` bindet jetzt `MatchDirectory` (Durable-Object-Migration `v2`) und leitet `/api/*` an den Worker. Damit ist das Matchmaking live, und die Lobby zeigt die Auswahl. Weiterhin gilt: kein D1, keine globalen Migrationen, Wertung, Outbox und Simulation sind nicht verdrahtet. Die Tabellen unten beschreiben den Stand vor diesem Nachtrag.
+
+Ursprünglich: **Kein Merge, kein Deployment, keine Live-Migration.** Es wurden keine Cloudflare-Ressourcen, Bindings, Datenbanken oder Zugangsdaten angelegt.
 
 ## Kurzfassung
 

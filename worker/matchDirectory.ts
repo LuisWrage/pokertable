@@ -1,8 +1,7 @@
 /**
- * Matchmaking directory as one Durable Object (Schritt 2B). NOT bound in wrangler.jsonc yet: binding it creates a new
- * Durable Object class on the next deploy, which needs Luis's explicit go. See docs/PokerTable_Codex_Uebergabe_2B.md
- * for the exact wrangler block. Without the binding the worker answers 404 on /api/match/* and the lobby falls back
- * to its old behaviour (a fresh competitive room code per session).
+ * Matchmaking directory as one Durable Object (Schritt 2B). Bound in wrangler.jsonc (migration v2) since Luis's go on
+ * 2026-12-17. Without the binding the worker answers 404 on /api/match/* and the lobby falls back to its old
+ * behaviour (a fresh competitive room code per session).
  *
  * One instance named "global" serializes every seat decision (the pure Matchmaker queues its own work). It talks to
  * rooms only through Durable Object RPC on the Main class (mmHold, mmRelease, mmFill, mmReleaseSim, mmFreeSeats), which
