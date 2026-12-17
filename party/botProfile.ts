@@ -89,7 +89,7 @@ export function thinkMs(move: BotDecision, ctx: BotDecisionContext, p: Profile, 
   return Math.max(0, Math.min(remaining - 250, max, Math.max(min, Math.round((base + extra) * p.pace))));
 }
 
-export function shouldLeave(p: Profile, now: number, chips: number, bb: number) {
-  return p.hands >= p.handLimit || now >= p.expiresAt || chips >= publicTable.leaveAtBB * bb
+export function shouldLeave(p: Profile, now: number, chips: number, bb: number, startingChips = 0) {
+  return p.hands >= p.handLimit || now >= p.expiresAt || (chips > startingChips && chips >= publicTable.leaveAtBB * bb)
     || (publicTable.leaveOnBust && chips === 0);
 }

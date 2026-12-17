@@ -603,6 +603,33 @@ describe('room — fill empty seats with bots', () => {
     }
   });
 
+  it('rotates a dealt-in deep stack after settlement and protects the replacement slot', async () => {
+    for (const claim of [false, true]) {
+      const h = makeHarness({ botArrivalMs: 1500, botThinkMs: 5000 });
+      await h.connect('host', { ...CREATE_BOTS, seats: '2' });
+      await h.join('host', 0, 'Luis');
+      const old = h.table.debugServerState().seats[1]!;
+      old.stack = 5200;
+      await h.tick(150);
+      const hand = h.state('host');
+      await h.send('host', { type: 'game:action', handId: hand.handId, actionSeq: hand.actionSeq, action: 'fold' });
+      expect(h.state('host').seats[1]?.playerId).toBe(old.playerId);
+      await h.tick(300);
+      expect(h.state('host').seats[1]).toBeNull();
+      if (claim) {
+        await h.connect('guest');
+        await h.join('guest', 1, 'Gast');
+      }
+      await h.tick(1600);
+      const seat = h.state('host').seats[1]!;
+      expect(seat.playerId).not.toBe(old.playerId);
+      if (claim) expect(seat.name).toBe('Gast');
+      else expect(seat.isBot).toBe(true);
+      expect(h.state('host').ledger.some(r => r.playerId === old.playerId)).toBe(true);
+      h.table.dispose();
+    }
+  });
+
   it('pause and dispose clear the pending bot move', async () => {
     const h = makeHarness({ botThinkMs: 5000 });
     await h.connect('host', CREATE_BOTS);

@@ -98,7 +98,7 @@ export interface LedgerEntry {
   rebuyCount: number;
   currentStack: number;
   netProfit: number;
-  /** Row of a bot (ledger tag "Bot"). */
+  /** Server-controlled ledger row. */
   isBot?: boolean;
   /** Row of a simulated competitive opponent. */
   isSimulatedOpponent?: boolean;
@@ -169,13 +169,8 @@ export interface PublicSeatState {
    */
   revealSeq?: number;
   lastActionLabel?: string;
-  /** Seat is played by a server-side bot (stool label "Bot"). */
+  /** Server seat, eligible for takeover in private games. */
   isBot?: boolean;
-  /**
-   * Bot play style. Kept server-side: the server never broadcasts it (players must not read the bots).
-   * Declared for debugging / tests only.
-   */
-  botStyle?: 'tag' | 'lag' | 'calling-station' | 'nit';
   /**
    * A real player asked for this bot's seat while a hand was running: the bot leaves right after the hand and
    * the reserving player sits down. Opaque reservation id (becomes the new player's id for first-time players).
