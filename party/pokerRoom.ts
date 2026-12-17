@@ -1,3 +1,4 @@
+import type { RoomStorageLike } from './persistence/outbox';
 import type * as Party from 'partykit/server';
 import { createCasualEconomyAdapter } from '../src/engine/economyHooks';
 import type { CompletedHandRecord } from '../src/types/economy';
@@ -40,9 +41,9 @@ export default class PokerRoom implements Party.Server {
   readonly table: PokerTable;
   readonly handHistory: CompletedHandRecord[] = [];
 
-  constructor(readonly room: Party.Room) {
+  constructor(readonly room: Party.Room, storage?: RoomStorageLike) {
     this.table = new PokerTable({
-      roomCode: room.id,
+      roomCode: room.id, storage,
       economy: createCasualEconomyAdapter((record) => {
         this.handHistory.push(record);
         if (this.handHistory.length > MAX_HAND_HISTORY) this.handHistory.shift();

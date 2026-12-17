@@ -1,3 +1,7 @@
+import { practiceMove, skillFor, type Skill } from './botSkill';
+import { isPublicCasual } from '../src/utils/publicCasual';
+import type { CasualReport } from './matchmaking/casualPool';
+import { migrateRoom, outboxFull, settleHand, pruneDelivered, type RoomStorageLike, type SettleInput } from './persistence/outbox';
 import emojiConfig from '../src/config/emojis.json';
 import {
   buildSidePots,
@@ -171,6 +175,7 @@ export interface PokerTableOptions {
    * executes and reports back; without a listener the table keeps its local 2A seat lifecycle.
    */
   match?: MatchListener;
+  storage?: RoomStorageLike;
 }
 
 export interface MatchListener {
@@ -271,6 +276,8 @@ interface CompetitiveTrack {
 
 /** Seated player (the `players` map only ever contains seated players). */
 interface PlayerMeta {
+  skill?: Skill;
+  visitId: string;
   playerId: string;
   seatToken: string;
   name: string;
@@ -307,6 +314,10 @@ interface SeatReservation {
 }
 
 interface HandState {
+  starts: Map<string, { startChips: number; visitId: string }>;
+  awards: SettleInput['awards'];
+  pending?: SettleInput;
+  settlementFailures?: number;
   handId: string;
   startedAt: number;
   deck: CardCode[];
@@ -412,6 +423,12 @@ export class PokerTable {
   private readonly synced = new Map<string, { fp: string; playerId: string | null }>();
   private queuedMessages = 0;
   private hand: HandState | null = null;
+  private readonly storage?: RoomStorageLike;
+  readonly publicCasual: boolean;
+  onCasualReport?: (report: CasualReport) => void;
+  private lastCasualReport = '';
+  private lastReportAt = 0;
+  private classicSeat = -1;
   private handCounter = 0;
   private autoDeal = false;
   private pendingBlinds: { smallBlind: number; bigBlind: number } | null = null;
@@ -432,6 +449,7 @@ export class PokerTable {
 
   constructor(opts: PokerTableOptions) {
     this.roomCode = opts.roomCode;
+    this.publicCasual = isPublicCasual(this.roomCode);
     this.transport = opts.transport;
     this.economy = opts.economy ?? createCasualEconomyAdapter();
     this.timings = { ...DEFAULT_TIMINGS, ...opts.timings };
@@ -442,12 +460,21 @@ export class PokerTable {
     this.match = opts.match ?? null;
     const competitiveTier = parseCompetitiveRoomCode(this.roomCode);
     if (competitiveTier) {
+      this.storage = opts.storage;
+      if (this.storage) migrateRoom(this.storage, this.now());
       // Competitive tables are configured by their code alone (fixed tier rules, never by query / HTTP setup).
       this.state = this.createInitialState(buildCompetitiveRoomConfig(this.roomCode, competitiveTier));
       this.state.competitive = { tierId: competitiveTier, shotClockSec: this.state.config.turnTimerSec, rabbitHuntEnabled: false };
       this.explicitlyConfigured = true;
     } else {
-      this.state = this.createInitialState(buildRoomConfig(this.roomCode, null));
+      this.state = this.createInitialState(buildRoomConfig(this.roomCode, this.publicCasual ? {
+        smallBlind: 5, bigBlind: 10, startingStack: balancing.stacks.startBB * 10,
+        maxSeats: balancing.publicTable.seats, turnTimerSec: 25, fillEmptySeatsWithBots: true,
+      } : null));
+      if (this.publicCasual) {
+        this.explicitlyConfigured = true;
+        this.classicSeat = this.botRng() < 0.28 ? 1 : -1;
+      }
     }
   }
 
@@ -507,6 +534,11 @@ export class PokerTable {
         if (!(await this.checkPassword(connId, pw))) return; // error sent; no state for this socket
         conn.authorized = true;
       }
+      if (this.publicCasual) {
+        this.releaseAbsentSeats();
+        this.syncBotSeats();
+      }
+      if (this.autoDeal) this.scheduleAutoStart();
       this.broadcastState();
     });
   }
@@ -520,6 +552,7 @@ export class PokerTable {
       this.synced.delete(connId);
       if (this.creatorConnId === connId) this.creatorConnId = null;
       this.dropReservationsOf(connId);
+      if (this.publicCasual && !this.hasAudience()) this.cancelArrivals();
       if (info?.playerId) {
         const meta = this.players.get(info.playerId);
         if (meta) {
@@ -527,6 +560,7 @@ export class PokerTable {
           if (meta.connIds.size === 0) this.onPlayerWentAway(meta);
         }
       }
+      if (this.publicCasual) { this.releaseAbsentSeats(); this.scheduleArrival(); }
       this.ensureHost();
       this.broadcastState();
     });
@@ -720,6 +754,17 @@ export class PokerTable {
   private broadcastState(): void {
     this.refreshDerivedState();
     this.reportToMatchmaker();
+    if (this.onCasualReport) {
+      // People only: a server seat makes room for a person, so it never blocks a chair in the directory.
+      const report = { watching: this.conns.size, occupied: this.state.seats.filter(s => s && !this.players.get(s.playerId)?.isBot).length,
+        running: !!this.hand && this.hand.phase !== 'complete' };
+      const key = JSON.stringify(report);
+      if (key !== this.lastCasualReport || this.now() - this.lastReportAt > 30000) {
+        this.lastCasualReport = key;
+        this.lastReportAt = this.now();
+        this.onCasualReport(report);
+      }
+    }
     const fp = JSON.stringify(this.state);
     for (const [connId, info] of this.conns) {
       if (!info.authorized) continue; // password rooms: no state before authorization
@@ -868,7 +913,16 @@ export class PokerTable {
         this.handleShowCards(connId, seated, msg);
         break;
       case 'game:requestRebuy':
-        this.handleRequestRebuy(connId, seated, msg.amount);
+        if (this.publicCasual) {
+          const seat = this.seatOf(seated);
+          if (!seat || seat.stack > 0 || seated.pendingStackGrant || this.isParticipant(seat)) {
+            this.sendError(connId, 'INVALID_AMOUNT', 'Erst nach der Hand mit leerem Stack nachkaufen.');
+            return;
+          }
+          this.handleRequestRebuy(connId, seated, this.state.config.startingStack);
+          await this.handleApproveRebuy(connId, seated.playerId, true);
+          if (seat.stack > 0) this.handleSitOut(connId, seated, false);
+        } else this.handleRequestRebuy(connId, seated, msg.amount);
         break;
       case 'emoji:send':
         this.handleEmoji(connId, conn, seated, msg.emojiId);
@@ -974,7 +1028,13 @@ export class PokerTable {
       this.sendError(connId, 'RESERVATION_EXPIRED', 'Deine Platzreservierung ist abgelaufen. Bitte such erneut.');
       return;
     }
-    const seatIndex = held !== undefined ? held : competitive ? this.pickCompetitiveSeat(msg.seatIndex) : msg.seatIndex;
+    const seatIndex = this.publicCasual
+      ? (preferredPlayerId !== undefined ? msg.seatIndex : this.publicSeatFor(connId))
+      : held !== undefined ? held : competitive ? this.pickCompetitiveSeat(msg.seatIndex) : msg.seatIndex;
+    if (this.publicCasual && seatIndex < 0) {
+      this.sendError(connId, 'TABLE_FULL', 'Dieser Tisch ist voll. Wähle den nächsten Tisch.');
+      return;
+    }
     if (competitive && seatIndex < 0) {
       this.sendError(connId, 'TABLE_FULL', 'Dieser Competitive-Tisch ist voll.');
       return;
@@ -1040,7 +1100,7 @@ export class PokerTable {
         keepToken = true;
       }
     }
-    if (!competitive && !returning) returning = this.findDepartedByName(nameKey); // token is rotated below
+    if (!competitive && !this.publicCasual && !returning) returning = this.findDepartedByName(nameKey); // token is rotated below
 
     const playerId = returning?.playerId ?? preferredPlayerId ?? newPlayerId();
     this.reservedSeats.add(seatIndex);
@@ -1091,6 +1151,7 @@ export class PokerTable {
     if (returning) this.departed.delete(playerId);
     const meta: PlayerMeta = {
       playerId,
+      visitId: newPlayerId(),
       seatToken: returning && keepToken ? returning.seatToken : randomHex(24),
       name,
       seatIndex,
@@ -1303,7 +1364,8 @@ export class PokerTable {
   }
 
   private async cashOut(playerId: string, remainingStack: number): Promise<void> {
-    if (playerId.startsWith('bot-')) return; // bot chips never touch the economy
+    // Mixed rooms use opaque IDs, so accounting must rely on the server's role.
+    if (this.players.get(playerId)?.isBot || this.departed.get(playerId)?.isBot || playerId.startsWith('bot-')) return;
     try {
       await this.economy.onPlayerCashOut({
         playerId,
@@ -1332,7 +1394,7 @@ export class PokerTable {
   private ensureHost(): void {
     const all = this.state.seats.filter((s): s is ServerSeatState => s !== null);
     for (const s of all) s.isHost = false;
-    if (this.isCompetitive()) {
+    if (this.isCompetitive() || this.publicCasual) {
       this.hostPlayerId = null; // competitive tables have no host: the rules are fixed
       return;
     }
@@ -1359,7 +1421,7 @@ export class PokerTable {
   /* ---------------------------------------- admin ----------------------------------------- */
 
   private handlePause(paused: boolean): void {
-    if (this.state.isPaused === paused) return;
+    if (this.state.settlementError || this.state.isPaused === paused) return;
     this.state.isPaused = paused;
     if (paused) {
       this.cancelReactions();
@@ -1441,7 +1503,7 @@ export class PokerTable {
     this.ensureHost();
     this.syncBotSeats();
     this.broadcastState();
-    await this.cashOut(meta.playerId, remaining);
+    if (!meta.isBot) await this.cashOut(meta.playerId, remaining);
   }
 
   /* ---------------------------------------- rebuys ---------------------------------------- */
@@ -1601,9 +1663,13 @@ export class PokerTable {
     return n;
   }
 
-  /** At least two ready players, and never a bots-only hand: one ready human must be dealt in. */
+  private hasAudience(): boolean {
+    return [...this.conns.values()].some(c => c.authorized && !(this.isCompetitive() && c.lastPlayerId));
+  }
+
+  /** Once a game has started, a connected spectator or busted seat may keep watching. */
   private canDeal(eligible: number[]): boolean {
-    return eligible.length >= 2 && eligible.some((i) => !this.isBotSeat(i));
+    return eligible.length >= 2 && (eligible.some((i) => !this.isBotSeat(i)) || (this.autoDeal && this.hasAudience()));
   }
 
   /**
@@ -1612,7 +1678,54 @@ export class PokerTable {
    *        about to leave stay, and with at least one seated human the table deals on its own;
    *  off — bots that are not holding cards leave at once, bots still in the hand leave right after it.
    */
+  /** A closed casual socket cannot permanently block a public chair. Dealt seats finish first. */
+  private releaseAbsentSeats(): void {
+    for (const meta of [...this.players.values()]) {
+      if (meta.isBot || meta.connIds.size || meta.seatIndex === null) continue;
+      const seat = this.seatOf(meta);
+      if (!seat || this.isParticipant(seat)) continue;
+      const remaining = this.vacateSeat(meta, false);
+      void this.cashOut(meta.playerId, remaining);
+    }
+  }
+
+  /**
+   * Public casual: an empty chair first, otherwise a server seat makes room (between hands at once, else right after
+   * the hand via the takeover reservation). So up to six people can sit; bots never keep a person out.
+   */
+  private publicSeatFor(connId: string): number {
+    const seats = this.state.seats;
+    const free = seats.findIndex((s, i) => !s && !this.reservedSeats.has(i) && !this.seatReservations.has(i));
+    if (free >= 0) return free;
+    const own = [...this.seatReservations].find(([, r]) => r.connId === connId)?.[0];
+    if (own !== undefined) return own;
+    const bots = seats.flatMap((s, i) => (s && this.isBotSeat(i) && !this.seatReservations.has(i) && !this.reservedSeats.has(i) ? [s] : []));
+    const idle = bots.find((s) => !this.isParticipant(s));
+    return (idle ?? bots.find((s) => !this.isLive(s)) ?? bots[0])?.seatIndex ?? -1;
+  }
+
   private syncBotSeats(): void {
+    if (this.publicCasual) {
+      if (!this.hasAudience()) { this.cancelArrivals(); return; }
+      this.autoDeal = true;
+      if (!this.hand && this.handCounter === 0 && !this.state.seats.some(Boolean)) {
+        const initial = between([2, 3], this.botRng);
+        for (let i = 0; i < initial; i++) this.addBot(i);
+        this.tryStartHand();
+        // Cold start only. Play real legal moves on the dealt deck, never synthesize cards or a pot.
+        const target = between([0, 3], this.botRng);
+        for (let i=0; i<24 && this.state.board.length < (target ? target + 2 : 0); i++) {
+          const index = this.state.activeSeatIndex;
+          if (index === null || !this.isBotSeat(index)) break;
+          const seat = this.state.seats[index]!;
+          const move = this.botMove(seat, this.players.get(seat.playerId)!);
+          if (this.applyAction(index, move.action, move.amount, 'bot')) break;
+        }
+      }
+      this.scheduleArrival();
+      this.scheduleAutoStart();
+      return;
+    }
     if (this.isCompetitive()) {
       this.syncSimulatedOpponents();
       return;
@@ -1644,7 +1757,7 @@ export class PokerTable {
       else this.addBot(i);
     }
     if (!this.humanSeatedCount()) this.cancelArrivals();
-    if (this.humanSeatedCount() > 0) {
+    if (this.humanSeatedCount() > 0 || (this.autoDeal && this.hasAudience())) {
       this.autoDeal = true;
       this.scheduleAutoStart();
     }
@@ -1662,13 +1775,15 @@ export class PokerTable {
     this.coolingSeats.delete(seatIndex);
     const cfg = this.state.config;
     const profile = createProfile(this.botRng, this.now(), this.isCompetitive());
-    const name = this.pickBotName();
-    const playerId = `bot-${seatIndex}-${randomHex(4)}`;
+    const classic = this.publicCasual && seatIndex === this.classicSeat;
+    const name = classic && ![...this.players.values()].some(p => nameKeyOf(p.name) === 'koi') ? 'Koi' : this.pickBotName();
+    const playerId = this.publicCasual || this.isCompetitive() ? newPlayerId() : `bot-${seatIndex}-${randomHex(4)}`;
     const tier = this.competitiveTier();
     // Competitive: a simulated opponent with a random buy-in inside the tier's range (whole big blinds).
     const stack = tier ? this.randomSimBuyIn(tier) : cfg.startingStack;
     const meta: PlayerMeta = {
       playerId,
+      visitId: newPlayerId(),
       seatToken: '',
       name,
       seatIndex,
@@ -1682,6 +1797,7 @@ export class PokerTable {
       leavePending: false,
       tomatoCharge: null,
       isBot: true,
+      ...(tier || (this.publicCasual && !classic) ? { skill: skillFor(tier?.id, this.botRng) } : {}),
       profile,
       isSimulatedOpponent: Boolean(tier),
       comp: tier ? this.newCompTrack(stack, 0, 0) : null,
@@ -1703,6 +1819,7 @@ export class PokerTable {
       holeCards: null,
       serverHoleCards: null,
       isBot: true,
+      ...(!tier && (!this.publicCasual || classic) ? { isExplicitBot: true } : {}),
       ...(profile.frame ? { frame: profile.frame } : {}),
       reservedForPlayerId: null,
       ...(tier ? { isSimulatedOpponent: true } : {}),
@@ -1737,7 +1854,9 @@ export class PokerTable {
     this.seatReservations.set(seatIndex, { connId, reservationId, msg });
     const seat = this.state.seats[seatIndex];
     if (seat) seat.reservedForPlayerId = reservationId;
-    this.sendError(connId, 'SEAT_RESERVED', 'Platz reserviert — du übernimmst ihn direkt nach dieser Hand.');
+    this.sendError(connId, 'SEAT_RESERVED', this.publicCasual
+      ? 'Ein Platz wird frei. Du sitzt ab der nächsten Hand am Tisch.'
+      : 'Platz reserviert — du übernimmst ihn direkt nach dieser Hand.');
     this.broadcastState();
   }
 
@@ -1813,7 +1932,12 @@ export class PokerTable {
     };
   }
 
-  /** Active seat is a bot: decide now, act after a human-like think time (one pending move at most). */
+  private botMove(seat: ServerSeatState, meta: PlayerMeta, ctx = this.botContext(seat, meta)): BotDecision {
+    const move = meta.skill ? practiceMove(ctx, meta.skill, this.botRng) : decideBotAction(ctx, this.botRng);
+    return varyMove(move, ctx, meta.profile!, this.botRng);
+  }
+
+  /** Decide now, act later. Keep one pending move at most. */
   private scheduleBotTurn(): void {
     this.clearBotTimer();
     const hand = this.hand;
@@ -1825,9 +1949,10 @@ export class PokerTable {
     if (meta.comp?.isAfk) return; // a simulated AFK opponent is fast-folded by the shot clock
     const ctx = this.botContext(seat, meta);
     const profile = meta.profile!;
-    const decision = varyMove(decideBotAction(ctx, this.botRng), ctx, profile, this.botRng);
+    const decision = this.botMove(seat, meta, ctx);
     const remaining = (this.state.turnDeadlineTs ?? this.now()) - this.now();
-    const delay = this.timings.botThinkMs ?? thinkMs(decision, ctx, profile, remaining, this.botRng);
+    const delay = this.timings.botThinkMs ?? (seat.isExplicitBot && this.publicCasual
+      ? between([700, 950], this.botRng) : thinkMs(decision, ctx, profile, remaining, this.botRng));
     const handId = hand.handId;
     const seq = this.state.actionSeq;
     this.botActionTimeout = setTimeout(() => {
@@ -1866,6 +1991,7 @@ export class PokerTable {
     const meta = this.players.get(id);
     const profile = meta?.profile;
     const hand = this.hand;
+    if (this.publicCasual && meta?.seatIndex === this.classicSeat) return;
     if (!hand || !meta || !profile || this.state.isPaused || this.reactions.has(id)
       || !this.reactionBudget.allow(profile, this.handCounter, this.now())) return;
     const plan = planReaction(event, profile, this.botRng);
@@ -1939,10 +2065,34 @@ export class PokerTable {
       ? balancing.publicTable.fresh.countdownSeconds * 1000 : this.timings.autoStartDelayMs);
   }
 
+  private haltSettlement(reason: NonNullable<PublicTableState['settlementError']>): void {
+    this.clearPhaseTimer();
+    this.handlePause(true);
+    this.state.settlementError = reason;
+    this.state.nextHandAt = null;
+    this.broadcastState();
+  }
+
   private tryStartHand(): boolean {
     if (this.hand || this.state.isPaused) return false;
     const eligible = this.eligibleSeatIndices();
     if (!this.canDeal(eligible)) return false;
+    // Reserve room for the next event before taking blinds. One hand at a time per room.
+    if (this.storage) {
+      try {
+        if (outboxFull(this.storage)) {
+          pruneDelivered(this.storage, this.now());
+          if (outboxFull(this.storage)) {
+            this.haltSettlement('outbox_full');
+            return false;
+          }
+        }
+      } catch (err) {
+        this.logger.error('[outbox] capacity check failed', err);
+        this.haltSettlement('storage_error');
+        return false;
+      }
+    }
     this.clearAutoStartTimer();
     this.clearPhaseTimer();
 
@@ -1956,7 +2106,7 @@ export class PokerTable {
     const pos = computeBlindAndFirstActorSeats(eligible, dealer);
 
     this.handCounter += 1;
-    const handId = `${this.handCounter}-${randomHex(3)}`;
+    const handId = `${this.handCounter}-${randomHex(this.storage ? 16 : 3)}`;
     const deck = [...this.deckFactory()];
     const hand: HandState = {
       handId,
@@ -1967,6 +2117,7 @@ export class PokerTable {
       bbSeat: pos.bbSeat,
       smallBlind: cfg.smallBlind,
       bigBlind: cfg.bigBlind,
+      starts: new Map(), awards: [],
       contrib: new Map(),
       names: new Map(),
       toAct: new Set(),
@@ -1998,6 +2149,7 @@ export class PokerTable {
       if (eligible.includes(seat.seatIndex)) {
         seat.status = 'active';
         seat.serverHoleCards = [];
+        hand.starts.set(seat.playerId, { startChips: seat.stack, visitId: meta.visitId });
         hand.contrib.set(seat.playerId, { playerId: seat.playerId, seatIndex: seat.seatIndex, committed: 0, folded: false });
         hand.names.set(seat.playerId, seat.name);
       } else {
@@ -2489,7 +2641,8 @@ export class PokerTable {
     });
     const pots = this.applyRake(this.computePots(), rake.rakeAmount);
     const seatByPlayer = new Map([...hand.contrib.values()].map((c) => [c.playerId, c.seatIndex]));
-    const payouts = distributeShowdownPots(pots, scores, seatByPlayer, hand.dealerSeat, this.state.config.maxSeats);
+    const payouts = distributeShowdownPots(pots, scores, seatByPlayer, hand.dealerSeat, this.state.config.maxSeats,
+      (potNo, playerId, chips) => hand.awards.push({ potNo, playerId, chips }));
     // Bad beats: every showdown loser whose hand qualifies earns one tomato (checked on server-side cards only).
     const won = new Map<string, number>();
     for (const p of payouts) won.set(p.playerId, (won.get(p.playerId) ?? 0) + p.amount);
@@ -2524,7 +2677,27 @@ export class PokerTable {
       tierId: this.state.config.tierId,
     });
     const payouts: PayoutResult[] = winner ? [{ playerId: winner.playerId, amount: rake.netPotAfterRake }] : [];
+    if (winner && rake.netPotAfterRake > 0) hand.awards.push({ potNo: 0, playerId: winner.playerId, chips: rake.netPotAfterRake });
     this.completeHand(payouts, rake, new Map(), potTotal);
+  }
+
+  private settlement(hand: HandState, settledMs: number, rake: number): SettleInput {
+    const results = [...hand.contrib.values()].map(c => {
+      const { playerId } = c;
+      const start = hand.starts.get(playerId)!;
+      const returned = hand.uncalledReturn?.playerId === playerId ? hand.uncalledReturn.amount : 0;
+      const won = hand.awards.reduce((n, a) => n + (a.playerId === playerId ? a.chips : 0), 0);
+      // A folded player may already have cashed out. The current seat could belong to somebody else.
+      return { ...start, playerId, committed: c.committed + returned, returned,
+        endChips: start.startChips - c.committed + won, showdown: hand.reachedShowdown && !c.folded };
+    });
+    const exits = results.filter(r => {
+      const m = this.players.get(r.playerId);
+      return m?.visitId !== r.visitId || m.leavePending || m.comp?.pendingKick || (m.isBot && r.endChips === 0);
+    }).map(({ playerId, visitId, endChips }) => ({ playerId, visitId, endChips, exitedMs: settledMs }));
+    return { instanceId: this.roomCode, handId: hand.handId, pool: this.match?.pool ?? 'practice',
+      bigBlind: hand.bigBlind, startedMs: hand.startedAt, settledMs, rake, results, awards: hand.awards, exits,
+      stacks: Object.fromEntries(results.map(r => [r.playerId, r.endChips])) };
   }
 
   private completeHand(
@@ -2534,7 +2707,32 @@ export class PokerTable {
     potTotal: number
   ): void {
     const hand = this.hand!;
-    const endedAt = this.now();
+    const endedAt = hand.pending?.settledMs ?? this.now();
+    if (this.storage) {
+      // Freeze bytes across retries, even for an unknown commit outcome. Publish credits only after success.
+      hand.pending ??= this.settlement(hand, endedAt, rake.rakeAmount);
+      try {
+        settleHand(this.storage, hand.pending, endedAt);
+      } catch (err) {
+        hand.settlementFailures = (hand.settlementFailures ?? 0) + 1;
+        if (hand.settlementFailures >= 3) {
+          this.logger.error('[settlement] halted after three failures', err);
+          this.haltSettlement('storage_error');
+          return;
+        }
+        this.logger.error('[settlement] retrying frozen hand', err);
+        this.schedulePhase(3000, () => {
+          if (this.hand !== hand || !hand.pending) return;
+          this.completeHand(payouts, rake, handNames, potTotal);
+          this.broadcastState();
+        });
+        return;
+      }
+      hand.pending = undefined;
+      if (this.handCounter % 32 === 0) {
+        try { pruneDelivered(this.storage, endedAt); } catch (err) { this.logger.error('[outbox] prune', err); }
+      }
+    }
     this.expireStaleTomatoes(hand.handId);
 
     // The unmatched top was already handed back when betting closed (returnUncalled), so every payout here is a
@@ -2697,7 +2895,8 @@ export class PokerTable {
       if (meta.leavePending && meta.comp && !meta.isBot) {
         cashOuts.push({ playerId: meta.playerId, amount: this.settleCompetitiveExit(meta, meta.comp.exitReason ?? 'leave') });
       } else if (meta.leavePending) {
-        cashOuts.push({ playerId: meta.playerId, amount: this.vacateSeat(meta, false) });
+        const amount = this.vacateSeat(meta, false);
+        if (!meta.isBot) cashOuts.push({ playerId: meta.playerId, amount });
       } else if (meta.comp?.pendingKick && this.seatOf(meta)) {
         // Grace period ran out during the hand: removed now that the hand is over.
         if (meta.isBot) this.retireSim(meta);
@@ -2727,6 +2926,7 @@ export class PokerTable {
       // Custom private games can start above 250 BB. Do not churn every seat after one hand.
       if (shouldLeave(meta.profile, this.now(), stack, finished.bigBlind, meta.totalBuyIn)) this.retireSim(meta);
     }
+    if (this.publicCasual) this.releaseAbsentSeats();
     this.rebuyBustedBots();
     this.syncBotSeats();
     Object.assign(this.state, {
@@ -2926,6 +3126,8 @@ export class PokerTable {
   }
 
   private chairFree(i: number): boolean {
+    // A halted table (settlementError) deals no more hands: the matchmaker must not seat anybody here.
+    if (this.state.settlementError) return false;
     return !this.state.seats[i] && !this.reservedSeats.has(i) && !this.seatReservations.has(i) && !this.matchHeld(i);
   }
 
@@ -2951,7 +3153,7 @@ export class PokerTable {
    * chairs, so one chair stays free for a person joining at once. Returns how many sat down.
    */
   async matchFill(count: number): Promise<number> {
-    if (!this.isCompetitive() || this.humanSeatedCount() === 0 || this.match?.pool === 'ranked') return 0;
+    if (!this.isCompetitive() || this.state.settlementError || this.humanSeatedCount() === 0 || this.match?.pool === 'ranked') return 0;
     let added = 0;
     await this.enqueue(() => {
       const target = balancing.publicTable.target;
@@ -2975,6 +3177,7 @@ export class PokerTable {
    * otherwise right after its hand. Returns the chair that becomes free, or -1.
    */
   matchReleaseSim(): number {
+    if (this.state.settlementError) return -1;
     const sims = [...this.players.values()].filter((m) => m.isBot && m.seatIndex !== null && !m.leavePending);
     const idle = sims.find((m) => !this.isParticipant(this.state.seats[m.seatIndex!]!));
     const pick = idle ?? sims[0];
@@ -3023,11 +3226,13 @@ export class PokerTable {
   }
 
   private freeArrivalSeat(): number {
+    if (this.publicCasual && this.state.seats.filter(Boolean).length >= balancing.publicTable.target) return -1;
     return this.state.seats.findIndex((s, i) => !s && !this.reservedSeats.has(i) && !this.matchHeld(i) &&
-      !this.seatReservations.has(i) && (this.isCompetitive() || this.coolingSeats.has(i)));
+      !this.seatReservations.has(i) && (this.isCompetitive() || this.publicCasual || this.coolingSeats.has(i)));
   }
 
   private humanPresent(): boolean {
+    if (this.publicCasual) return this.hasAudience();
     return [...this.players.values()].some(p => !p.isBot && p.seatIndex !== null && p.connIds.size > 0 && !p.leavePending);
   }
 
@@ -3043,7 +3248,7 @@ export class PokerTable {
     if (this.isCompetitive() && this.handCounter === 0 && count <= 2) {
       const window = count === 1 ? fresh.secondAtSeconds : fresh.thirdAtSeconds;
       delay = Math.max(0, this.firstJoinAt + between(window, this.botRng) * 1000 - now);
-    } else if (this.isCompetitive() && count >= 3 && !this.coolingSeats.size) {
+    } else if ((this.isCompetitive() || this.publicCasual) && count >= 3 && !this.coolingSeats.size) {
       delay = between(fresh.furtherGapSeconds, this.botRng) * 1000;
     }
     const timer = setTimeout(() => {
@@ -3064,7 +3269,7 @@ export class PokerTable {
   }
 
   private syncSimulatedOpponents(): void {
-    if (this.humanSeatedCount() === 0 && this.seatReservations.size === 0) {
+    if (this.humanSeatedCount() === 0 && this.seatReservations.size === 0 && !(this.autoDeal && this.hasAudience())) {
       // Nobody real at the table any more: the simulated opponents leave too (no bots-only table).
       for (const meta of [...this.players.values()]) {
         if (!meta.isBot) continue;
@@ -3291,7 +3496,7 @@ export class PokerTable {
   private async leaveCompetitive(meta: PlayerMeta, reason: CompetitiveSessionSettlement['reason']): Promise<void> {
     const seat = this.seatOf(meta);
     if (!seat || !meta.comp) return;
-    if (this.mustStayInHand(seat)) {
+    if (this.hand?.pending || this.mustStayInHand(seat)) {
       meta.leavePending = true;
       meta.sitOutRequested = true;
       meta.autoFoldPending = false;
@@ -3385,6 +3590,7 @@ export class PokerTable {
 
   private idleStatus(seat: ServerSeatState, meta: PlayerMeta): ServerSeatState['status'] {
     if (!seat.isConnected) return 'away';
+    if (this.publicCasual && this.hand && !this.isParticipant(seat)) return 'sitting_out';
     if (meta.sitOutRequested || seat.stack + meta.pendingStackGrant <= 0) return 'sitting_out';
     return 'active';
   }

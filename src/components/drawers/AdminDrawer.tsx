@@ -45,7 +45,9 @@ export default function AdminDrawer({ open, onClose, state, myPlayerId, send, sh
       <section className="hud-section">
         <h3>Spiel</h3>
         <div className="kd-grid2">
-          <button type="button" className="kd-btn is-secondary" onClick={() => send({ type: 'admin:pause', paused: !state.isPaused })}>
+          <button type="button" className="kd-btn is-secondary" disabled={!!state.settlementError}
+            title={state.settlementError ? 'Die Pause kommt von der Abrechnung, nicht vom Host.' : undefined}
+            onClick={() => send({ type: 'admin:pause', paused: !state.isPaused })}>
             {state.isPaused ? 'Pizzapause beenden' : 'Pizzapause'}
           </button>
           <button

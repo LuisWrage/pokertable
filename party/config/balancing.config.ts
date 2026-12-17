@@ -27,6 +27,15 @@ export const balancing = {
     thinkMs: [900, 5200], sizingPotPct: [33, 50, 67, 75, 100], breakSeconds: [60, 900],
     endSessionPct: { switch: 30, pause: 45, logout: 25 },
   },
+  // Server-side practice tuning. Probabilities are conditional on a specific decision, not VPIP targets.
+  botSkill: {
+    elo: { middle: 1300, high: 1650 },
+    // The test bankroll has RP, not verified Elo. Use the fixed table tier until a rated source exists.
+    tableBand: { basalt: 'low', aizome: 'middle', hinoki: 'middle', shogun: 'high' },
+    low:    { loose: .75, enterWeak: .64, callWithAirChance: .38, chaseDraw: .56, bluffFrequency: .19, chaosNoise: .34, foldEquityRespect: .28 },
+    middle: { loose: .36, enterWeak: .33, callWithAirChance: .14, chaseDraw: .22, bluffFrequency: .11, chaosNoise: .13, foldEquityRespect: .68 },
+    high:   { loose: .07, enterWeak: .09, callWithAirChance: .03, chaseDraw: .05, bluffFrequency: .05, chaosNoise: .03, foldEquityRespect: .94 },
+  },
   reactions: {
     pct: {
       joined: odds(5, 15, 20, 35), smallPot: odds(0, 3, 8, 5), mediumPot: odds(0, 0, 0, 0),

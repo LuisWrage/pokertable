@@ -89,7 +89,7 @@ class Schema(unittest.TestCase):
         room = sqlite3.connect(":memory:", isolation_level=None)
         self.addCleanup(room.close)
         migrate(room, "room")
-        settle = "INSERT INTO room_settlements VALUES ('t','h{0}',{0},'t:h{0}','{1}',5,'{{}}')"
+        settle = "INSERT INTO room_settlements(instance_id,hand_id,seq,event_id,digest,settled_ms,stacks) VALUES ('t','h{0}',{0},'t:h{0}','{1}',5,'{{}}')"
         enqueue = "INSERT INTO settlement_outbox VALUES ('t:h{0}','t','h{0}',{0},1,'{{}}',0,0,0,NULL)"
         room.executescript("BEGIN;" + settle.format(1, "a" * 64) + ";" + enqueue.format(1) + ";COMMIT;")
         with self.assertRaises(sqlite3.IntegrityError):  # enqueue fails -> settlement must roll back too

@@ -33,6 +33,8 @@ export interface SettledHandEvent {
   pool: Pool;
   seq: number;
   bigBlind: number;
+  /** Absent in original v1 payloads, equivalent to zero. */
+  rake?: number;
   startedMs: number;
   settledMs: number;
   results: SettledResult[];
@@ -51,7 +53,7 @@ export function validateEvent(e: SettledHandEvent): string[] {
   if (!['private', 'ranked', 'practice', 'simulation'].includes(e.pool)) errors.push('pool');
   if (e.results.length < 1) errors.push('no participants');
   errors.push(...validateHand({
-    eventId: e.eventId, startedMs: e.startedMs, bigBlind: e.bigBlind, awards: e.awards,
+    eventId: e.eventId, startedMs: e.startedMs, bigBlind: e.bigBlind, awards: e.awards, rake: e.rake,
     players: e.results.map(r => ({ ...r })),
   }));
   const results = new Map(e.results.map(r => [r.playerId, r]));

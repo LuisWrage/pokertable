@@ -1,3 +1,6 @@
+import { sqliteRoomStorage } from './support/sqlite';
+import { createCasualEconomyAdapter } from '../src/engine/economyHooks';
+import { nextDelivery, OUTBOX_LIMIT, type RoomStorageLike } from '../party/persistence/outbox';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { PokerTable, BOT_NAMES, type TableTimings } from '../party/pokerTable';
 import { parseClientMessage } from '../party/clientMessages';
@@ -15,11 +18,22 @@ import type {
 const ROOM = 'COMP-BASALT-T3ST1';
 const JOIN: CompetitiveJoinInfo = { buyIn: 1500, strikesInLast24h: 0, currentRp: 100 };
 
-function makeHarness(timings: Partial<TableTimings> = {}, seed = 11, roomCode = ROOM) {
+function makeHarness(timings: Partial<TableTimings> = {}, seed = 11, roomCode = ROOM, storage?: RoomStorageLike, economy = createCasualEconomyAdapter()) {
   const inbox = new Map<string, ServerMessage[]>();
   const table = new PokerTable({
-    roomCode,
-    deckFactory: createShuffledDeck,
+    roomCode, storage, economy,
+    // Separate seeded shuffle stream: clock/AFK fixtures must not depend on random bust-outs.
+    deckFactory: (() => {
+      const rand = createSeededRng(seed + 500);
+      return () => {
+        const d = createShuffledDeck().sort();
+        for (let i=d.length-1; i>0; i--) {
+          const j = Math.floor(rand() * (i+1));
+          [d[i],d[j]] = [d[j]!,d[i]!];
+        }
+        return d;
+      };
+    })(),
     botRng: createSeededRng(seed),
     timings: {
       botThinkMs: 20,
@@ -152,6 +166,121 @@ describe('competitive room — table, simulated opponents, orbit commitment, AFK
     vi.useRealTimers();
   });
 
+  it('settles a nonzero test rake and deals again', async () => {
+    const s = sqliteRoomStorage();
+    const economy = createCasualEconomyAdapter();
+    economy.calculateRake = ({ potTotal }) => ({ rakeAmount: 1, netPotAfterRake: potTotal - 1 });
+    const h = makeHarness({}, 11, ROOM, s, economy);
+    try {
+      await h.connect('a');
+      await h.join('a', 'Alba');
+      for (let i = 0; i < 400 && h.handNo('a') < 2; i++) await h.play(50, ['a']);
+      expect(h.handNo('a')).toBe(2);
+      expect(h.state('a').settlementError).toBeUndefined();
+      expect(s.sql.exec('SELECT rake FROM room_settlements').toArray()).toEqual([{ rake: 1 }]);
+      const event = JSON.parse(nextDelivery(s, Date.now())!.payload);
+      expect(event.rake).toBe(1);
+      expect(event.results.reduce((n: number, r: { startChips: number; endChips: number }) =>
+        n + r.startChips - r.endChips, 0)).toBe(1);
+    } finally { h.table.dispose(); }
+  });
+
+  it('stops after three failed writes and publishes a safe status to reconnecting clients', async () => {
+    const s = sqliteRoomStorage();
+    const h = makeHarness({}, 11, ROOM, s);
+    const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const write = vi.fn(() => { throw Error('private storage detail'); });
+    s.transactionSync = write;
+    try {
+      await h.connect('a');
+      await h.join('a', 'Alba');
+      await h.play(10000, ['a']);
+      await h.tick(60000);
+      expect(write).toHaveBeenCalledTimes(3);
+      await h.connect('watch');
+      for (const id of ['a', 'watch']) {
+        expect(h.state(id)).toMatchObject({ isPaused: true, settlementError: 'storage_error' });
+        expect(JSON.stringify(h.messages(id))).not.toContain('private storage detail');
+      }
+      expect(nextDelivery(s, Date.now())).toBeNull();
+      expect(h.handNo('a')).toBe(1);
+    } finally { h.table.dispose(); error.mockRestore(); }
+  });
+
+  it('stops before the first deal with a full unsent outbox', async () => {
+    const s = sqliteRoomStorage();
+    const h = makeHarness({}, 11, ROOM, s);
+    try {
+      s.sql.exec(`WITH RECURSIVE n(i) AS (VALUES(1) UNION ALL SELECT i+1 FROM n WHERE i < ?)
+        INSERT INTO settlement_outbox SELECT 't:'||i,'t','h'||i,i,1,'{}',0,0,0,NULL FROM n`, OUTBOX_LIMIT);
+      await h.connect('a');
+      await h.join('a', 'Alba');
+      await h.tick(5000);
+      expect(h.state('a')).toMatchObject({ isPaused: true, settlementError: 'outbox_full' });
+      // The matchmaker must not seat anybody at a halted table (2E review fix).
+      expect(h.table.matchFreeSeats()).toEqual([]);
+      expect(h.table.matchHold({ reservationId: 'r1', playerId: 'p1', seatIndex: 5, expiresAt: Date.now() + 60000 })).toBe(false);
+      expect(h.table.matchReleaseSim()).toBe(-1);
+      expect(await h.table.matchFill(2)).toBe(0);
+      expect(h.state('a').seats[0]?.stack).toBe(JOIN.buyIn);
+      expect(h.handNo('a')).toBe(0);
+      expect(s.sql.exec('SELECT count(*) AS n FROM settlement_outbox').toArray()).toEqual([{ n: OUTBOX_LIMIT }]);
+    } finally { h.table.dispose(); }
+  });
+
+  it('does not migrate a private room', () => {
+    const s = sqliteRoomStorage();
+    makeHarness({}, 11, 'CLUB-ABCDE', s).table.dispose();
+    expect(s.sql.exec("SELECT name FROM sqlite_master WHERE type='table'").toArray()).toHaveLength(0);
+  });
+
+  it.each(['before', 'after'])('persists exactly one frozen event when failing %s commit', async when => {
+    const s = sqliteRoomStorage();
+    const h = makeHarness({}, 11, ROOM, s);
+    const original = s.transactionSync.bind(s);
+    const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+    let failed = false;
+    s.transactionSync = fn => {
+      if (failed) return original(fn);
+      failed = true;
+      original(() => {
+        fn();
+        if (when === 'before') throw Error('abort');
+      });
+      throw Error('lost ack');
+    };
+    try {
+      await h.connect('a');
+      await h.join('a', 'Alba');
+      for (let i=0; i<200 && !failed; i++) await h.play(50, ['a']);
+      expect(failed).toBe(true);
+      expect(s.sql.exec('SELECT * FROM room_settlements').toArray()).toHaveLength(when === 'before' ? 0 : 1);
+      await h.tick(3000);
+      expect(error).toHaveBeenCalledTimes(1);
+      expect(s.sql.exec('SELECT * FROM room_settlements').toArray()).toHaveLength(1);
+      expect(s.sql.exec('SELECT * FROM settlement_outbox').toArray()).toHaveLength(1);
+      const event = JSON.parse(nextDelivery(s, Date.now())!.payload);
+      expect(event).toMatchObject({ seq: 1, pool: 'practice', instanceId: ROOM, handId: h.state('a').handId });
+      expect(event.results).toHaveLength(6);
+      for (const r of event.results) expect(h.state('a').seats.find(x => x?.playerId === r.playerId)?.stack).toBe(r.endChips);
+    } finally { h.table.dispose(); error.mockRestore(); }
+  });
+
+  it('continues past showdown with zero chips on the connected human seat', async () => {
+    const h = makeHarness();
+    await h.connect('watch');
+    await h.join('watch', 'Pia');
+    h.table.debugServerState().seats[0]!.stack = 0;
+    await h.tick(105);
+    const first = h.state('watch');
+    expect(first.handId).not.toBe('');
+    expect(first.seats[0]?.status).toBe('sitting_out');
+    await h.tick(5000);
+    expect(h.handNo('watch')).toBeGreaterThan(1);
+    expect(h.state('watch').seats[0]?.hasCards).toBe(false);
+    h.table.dispose();
+  });
+
   it('opens gradually with default arrival times, then deals only after the countdown', async () => {
     const h = makeHarness({ botArrivalMs: null, botThinkMs: 20000 });
     await h.connect('luis');
@@ -183,7 +312,7 @@ describe('competitive room — table, simulated opponents, orbit commitment, AFK
     await h.tick(500);
     const st = h.state('luis');
     expect(st.seats[1]?.name).toBe('Mara');
-    expect(st.seats[2]).toMatchObject({ isBot: true, status: 'sitting_out', hasCards: false });
+    expect(st.seats[2]).toMatchObject({ status: 'sitting_out', hasCards: false });
     expect(st.seats.filter(Boolean)).toHaveLength(3);
     h.table.dispose();
     await h.tick(15000);
@@ -223,8 +352,9 @@ describe('competitive room — table, simulated opponents, orbit commitment, AFK
     const sims = s.seats.filter((x) => x && x.playerId !== me.playerId);
     expect(sims).toHaveLength(5);
     for (const sim of sims) {
-      expect(sim!.isBot).toBe(true);
-      expect(sim!.isSimulatedOpponent).toBe(true);
+      expect(h.table.debugServerState().seats[sim!.seatIndex]!.isBot).toBe(true);
+      expect(sim).not.toHaveProperty('isBot');
+      expect(sim).not.toHaveProperty('isSimulatedOpponent');
       expect(BOT_NAMES).toContain(sim!.name);
       expect(sim!.stack).toBeGreaterThanOrEqual(1000);
       expect(sim!.stack).toBeLessThanOrEqual(2000);
@@ -250,9 +380,10 @@ describe('competitive room — table, simulated opponents, orbit commitment, AFK
     for (const m of h.messages('luis')) {
       if (m.type === 'state:sync') expect(m.state.canDealerRevealRemainingBoard).toBe(false);
     }
-    // Ledger: simulated rows carry the quiet "Sim" hint, chips are conserved.
+    // Ledger uses the same privacy boundary as seats.
     const ledger = h.state('luis').ledger;
-    expect(ledger.filter((l) => l.isSimulatedOpponent).length).toBeGreaterThanOrEqual(5);
+    expect(ledger.length).toBeGreaterThanOrEqual(6);
+    expect(ledger.some(l => 'isBot' in l || 'isSimulatedOpponent' in l)).toBe(false);
     expect(ledger.find((l) => l.name === 'Luis')!.isSimulatedOpponent).toBeFalsy();
     assertNoLeak(h, 'luis');
     h.table.dispose();
@@ -328,7 +459,7 @@ describe('competitive room — table, simulated opponents, orbit commitment, AFK
     for (let i = 0; i < 400 && h.mySeat('mara') === null; i++) await h.play(50, ['luis']);
     const maraSeat = h.mySeat('mara')!;
     expect(maraSeat).not.toBeNull();
-    expect(h.state('luis').seats.filter((x) => x && !x.isSimulatedOpponent)).toHaveLength(2);
+    expect(h.table.debugServerState().seats.filter((x) => x && !x.isSimulatedOpponent)).toHaveLength(2);
     h.table.debugMarkAfk(maraSeat);
     return { h, maraSeat };
   }
@@ -434,7 +565,7 @@ describe('competitive room — table, simulated opponents, orbit commitment, AFK
     await h.send('luis', { type: 'competitive:simulateAfk' });
     const afk = h.state('luis').seats.filter((x) => x?.competitive?.isAfk);
     expect(afk).toHaveLength(1);
-    expect(afk[0]!.isSimulatedOpponent).toBe(true);
+    expect(h.table.debugServerState().seats[afk[0]!.seatIndex]?.isSimulatedOpponent).toBe(true);
     // Casual rooms reject the competitive-only messages.
     const casual = makeHarness({}, 3, 'CLUB-CASUAL');
     await casual.connect('a', { sb: '10', bb: '20', stack: '2000', timer: '25', seats: '6' });

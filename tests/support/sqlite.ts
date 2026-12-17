@@ -16,7 +16,7 @@ export const MIGRATIONS = join(import.meta.dirname, '..', '..', 'migrations');
 export function migrationFiles(scope: 'room' | 'global') {
   const dir = join(MIGRATIONS, scope);
   return readdirSync(dir).filter(f => f.endsWith('.sql')).sort()
-    .map(name => ({ name, sql: readFileSync(join(dir, name), 'utf8') }));
+    .map(name => ({ name, sql: readFileSync(join(dir, name), 'utf8').replace(/\r\n/g, '\n') }));
 }
 
 const isMulti = (sql: string) => sql.trim().replace(/;\s*$/, '').includes(';');

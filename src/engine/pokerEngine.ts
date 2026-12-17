@@ -1,3 +1,4 @@
+import { isPublicCasual } from '../utils/publicCasual';
 import type {
   CardCode,
   PublicSeatState,
@@ -279,11 +280,12 @@ export function distributeShowdownPots(
   handScores: Map<string, number>,
   seatByPlayer: Map<string, number>,
   dealerSeatIndex: number,
-  maxSeats: number
+  maxSeats: number,
+  onShare?: (potNo: number, playerId: string, chips: number) => void
 ): PayoutResult[] {
   const totals = new Map<string, number>();
 
-  for (const pot of pots) {
+  for (const [potNo, pot] of pots.entries()) {
     if (pot.eligiblePlayerIds.length === 0) continue;
 
     let bestScore = -1;
@@ -312,6 +314,7 @@ export function distributeShowdownPots(
     for (const pid of winners) {
       const extra = remainder > 0 ? 1 : 0;
       if (remainder > 0) remainder -= 1;
+      if (baseShare + extra > 0) onShare?.(potNo, pid, baseShare + extra);
       totals.set(pid, (totals.get(pid) ?? 0) + baseShare + extra);
     }
   }
@@ -457,11 +460,19 @@ export function sanitizeStateForPlayer(
   serverState: ServerTableState,
   viewerPlayerId: string | null
 ): PublicTableState {
+  const mixed = serverState.config.mode === 'competitive' || isPublicCasual(serverState.roomCode);
   const isShowdown = serverState.street === 'showdown';
 
   const sanitizedSeats: Array<PublicSeatState | null> = serverState.seats.map((seat) => {
     if (!seat) return null;
     const { serverHoleCards, ...publicRest } = seat;
+    if (mixed) {
+      delete publicRest.isBot;
+      delete publicRest.isSimulatedOpponent;
+      delete publicRest.reservedForPlayerId;
+      // Only server profiles currently supply these, so do not expose inventory as a proxy flag.
+      delete publicRest.frame;
+    }
 
     let visibleCards: CardCode[] | null = null;
     if (serverHoleCards) {
@@ -487,6 +498,7 @@ export function sanitizeStateForPlayer(
   const { deck: _strippedDeck, seats: _rawSeats, ...rest } = serverState;
   return {
     ...rest,
+    ...(mixed ? { ledger: serverState.ledger.map(({isBot, isSimulatedOpponent, ...row}) => row) } : {}),
     seats: sanitizedSeats,
   };
 }

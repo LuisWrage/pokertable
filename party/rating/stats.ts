@@ -85,7 +85,8 @@ export function validateHand(input: HandStatsInput): string[] {
     if (potKeys.has(key)) errors.push(`duplicate award ${key}`);
     potKeys.add(key);
   }
-  const rake = input.rake ?? 0;
+  const rake = input.rake === undefined ? 0 : input.rake;
+  if (!Number.isSafeInteger(rake) || rake < 0) errors.push('rake');
   const committed = input.players.reduce((s, p) => s + p.committed, 0);
   const paid = input.players.reduce((s, p) => s + p.returned, 0) + input.awards.reduce((s, a) => s + a.chips, 0);
   if (committed !== paid + rake) errors.push(`conservation committed=${committed} paid=${paid} rake=${rake}`);

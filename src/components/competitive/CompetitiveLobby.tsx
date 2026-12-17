@@ -99,6 +99,10 @@ export default function CompetitiveLobby({ navigate, active, profile, update, na
   // answers null and the old flow (own fresh room, local arrivals) stays exactly as it was.
   const [preference, setPreference] = useState<MatchPreference>('existing');
   const [listing, setListing] = useState<MatchListing | null>(null);
+  const [retryAt, setRetryAt] = useState(0);
+  // A 429 says matchmaking is ON. Without a listing yet, never fall back to an own fresh table (buy-in) after it.
+  const sawLimit = useRef(false);
+  const retrySeconds = Math.max(0, Math.ceil((retryAt - now) / 1000));
   const [asking, setAsking] = useState(false);
   const [waiting, setWaiting] = useState<{ waitMs: number | null } | null>(null);
   const pending = useRef<{ tierId: TierId; buyIn: number; displayName: string; strikes: number } | null>(null);
@@ -106,14 +110,22 @@ export default function CompetitiveLobby({ navigate, active, profile, update, na
   useEffect(() => {
     if (!active || locked) return;
     let alive = true;
-    const load = () => void fetchMatchListing(tier.id).then((l) => alive && setListing(l));
+    const load = () => {
+      if (Date.now() < retryAt) return;
+      let limited = false;
+      void fetchMatchListing(tier.id, fetch, seconds => {
+        limited = true;
+        sawLimit.current = true;
+        if (alive) setRetryAt(Date.now() + seconds * 1000);
+      }).then(l => { if (alive && !limited) setListing(l); });
+    };
     load();
     const id = window.setInterval(load, 5000);
     return () => {
       alive = false;
       window.clearInterval(id);
     };
-  }, [active, locked, tier.id]);
+  }, [active, locked, tier.id, retryAt]);
 
   const enterRoom = useCallback(
     (code: string, p: { tierId: TierId; buyIn: number; displayName: string; strikes: number }, matchReservationId?: string) => {
@@ -128,6 +140,13 @@ export default function CompetitiveLobby({ navigate, active, profile, update, na
     (r: MatchRequestResult | null): boolean => {
       const p = pending.current;
       if (!p) return true;
+      if (r?.status === 'limited') {
+        sawLimit.current = true;
+        pending.current = null;
+        setWaiting(null);
+        setRetryAt(Date.now() + r.seconds * 1000);
+        return true;
+      }
       if (r?.status === 'reserved') {
         pending.current = null;
         setWaiting(null);
@@ -149,14 +168,14 @@ export default function CompetitiveLobby({ navigate, active, profile, update, na
 
   // Waiting for a chair after a hand: ask again every 3 s (idempotent per browser, keeps the place in the queue).
   useEffect(() => {
-    if (!waiting || !active) return;
+    if (!waiting || !active || retrySeconds) return;
     const id = window.setInterval(() => {
       const p = pending.current;
       if (!p) return;
       void requestMatchSeat({ tierId: p.tierId, rating: profile.rp, preference: 'existing' }).then(handleResult);
     }, 3000);
     return () => window.clearInterval(id);
-  }, [waiting, active, profile.rp, handleResult]);
+  }, [waiting, active, profile.rp, handleResult, retrySeconds]);
 
   const cancelWaiting = () => {
     pending.current = null;
@@ -165,7 +184,7 @@ export default function CompetitiveLobby({ navigate, active, profile, update, na
   };
 
   const start = () => {
-    if (!canStart || asking || waiting) return;
+    if (!canStart || asking || waiting || retrySeconds) return;
     soundEngine.unlock();
     if (!nameOk) {
       onNeedName();
@@ -177,7 +196,7 @@ export default function CompetitiveLobby({ navigate, active, profile, update, na
       displayName: name.trim().slice(0, MAX_PLAYER_NAME),
       strikes: strikesInWindow(profile.earlyLeaveTimestamps, Date.now()).length,
     };
-    if (!listing) {
+    if (!listing && !sawLimit.current) {
       enterRoom(generateCompetitiveRoomCode(p.tierId), p);
       return;
     }
@@ -360,10 +379,10 @@ export default function CompetitiveLobby({ navigate, active, profile, update, na
             type="button"
             className={`lc-cta${blocked || locked ? ' is-quiet' : ''}`}
             data-qa="competitive-start"
-            disabled={!canStart || asking || !!waiting}
+            disabled={!canStart || asking || !!waiting || retrySeconds > 0}
             onClick={start}
           >
-            {cta}
+            {retrySeconds > 0 ? `Bitte warte ${retrySeconds} s` : cta}
           </button>
         </div>
 

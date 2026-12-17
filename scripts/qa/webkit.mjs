@@ -83,6 +83,8 @@ try {
   check(a.out.length === 0, `lobby ${a.size}: nothing cut or broken ${a.out.join(' | ')}`);
 
   // 2. Open a bot table and sit down (local worker, bots only).
+  await b.js(() => { document.querySelector('[data-qa="casual-private"]').click(); return true; });
+  await b.wait(() => !!document.getElementById('lobby-bots'), 5000);
   await b.js(() => { const el = document.getElementById('lobby-bots'); if (el && el.getAttribute('aria-checked') !== 'true') el.click(); return true; });
   await b.sleep(300);
   check(await b.clickText('button', 'Tisch eröffnen'), 'lobby: "Tisch eröffnen" pressed');

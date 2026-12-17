@@ -7,6 +7,8 @@
  */
 import { Server, routePartykitRequest, type Connection, type ConnectionContext } from 'partyserver';
 import type * as Party from 'partykit/server';
+import { maintainOutbox, type RoomStorageLike } from '../party/persistence/outbox';
+import { parseCompetitiveRoomCode } from '../party/roomConfig';
 import PokerRoom from '../party/pokerRoom';
 import { MatchDirectory, bracketOfCode, type MatchEnv } from './matchDirectory';
 
@@ -24,9 +26,22 @@ export class Main extends Server<Env> {
         id: this.name,
         getConnection: (id: string) => this.getConnection(id),
       } as unknown as Party.Room;
-      this.poker = new PokerRoom(roomShim);
+      this.poker = new PokerRoom(roomShim, this.ctx.storage as unknown as RoomStorageLike);
+      const dir = this.env.MatchDirectory;
+      if (dir && this.poker.table.publicCasual) {
+        const code = this.name;
+        const stub = dir.get(dir.idFromName('global'));
+        this.poker.table.onCasualReport = r => this.ctx.waitUntil(stub.casualReport(code, r));
+      }
     }
     return this.poker;
+  }
+
+  async onAlarm() {
+    if (!parseCompetitiveRoomCode(this.name)) return;
+    void this.room; // apply room migrations on cold wake
+    const due = await maintainOutbox(this.ctx.storage as unknown as RoomStorageLike, Date.now());
+    if (due !== null) await this.ctx.storage.setAlarm(due);
   }
 
   onConnect(conn: Connection, ctx: ConnectionContext) {

@@ -1,3 +1,4 @@
+import { watchCasual } from '../../utils/publicCasual';
 import { useEffect, useMemo, useRef, useState, type ChangeEvent, type FormEvent } from 'react';
 import presets from '../../config/lobby-presets.json';
 import { soundEngine } from '../../audio/soundEngine';
@@ -42,6 +43,28 @@ const blindsLabel = (p: StakePreset) => `${p.smallBlind}/${p.bigBlind}`;
  * from "Mit Code beitreten". Same rules, validation and room hand-off as before: only the shell changed.
  */
 export default function CasualDock({ navigate, active, onPreview }: Props) {
+  const [privateOpen, setPrivateOpen] = useState(false);
+  const [finding, setFinding] = useState(false);
+  const [watchError, setWatchError] = useState('');
+  const pending = useRef<AbortController | null>(null);
+  useEffect(() => () => { pending.current?.abort(); pending.current = null; }, [active]);
+  useEffect(() => { if (!active) setFinding(false); }, [active]);
+  async function watch() {
+    if (pending.current) return;
+    soundEngine.unlock();
+    const controller = new AbortController();
+    pending.current = controller;
+    setFinding(true);
+    setWatchError('');
+    try {
+      const code = await watchCasual(undefined, controller.signal);
+      if (!controller.signal.aborted) navigate('/room/' + code);
+    } catch (e) {
+      if (!controller.signal.aborted) setWatchError(e instanceof Error ? e.message : 'Bitte erneut versuchen.');
+    } finally {
+      if (pending.current === controller) { pending.current = null; setFinding(false); }
+    }
+  }
   const [stake, setStake] = useState<StakePreset>(DEFAULT_STAKE);
   const [seats, setSeats] = useState(DEFAULT_SEATS);
   // Start stack is chosen in big blinds, so it follows the blinds automatically (default 100 × BB).
@@ -122,8 +145,28 @@ export default function CasualDock({ navigate, active, onPreview }: Props) {
     navigate(`/room/${code}`);
   };
 
+  if (!privateOpen) return (
+    <section className="lc-dock lc-dock--casual" data-qa="casual-lobby" aria-label="Casual">
+      <div className="lc-split casual-paths">
+        <div className="lc-pane lc-pane--create">
+          <h2 className="lc-pane-title">Privater Tisch</h2>
+          <p className="lc-pane-note">Mit Freunden spielen, per Code beitreten oder Plätze mit Bots füllen.</p>
+          <button type="button" className="lc-ghost" data-qa="casual-private" disabled={finding}
+            onClick={() => setPrivateOpen(true)}>Privaten Tisch erstellen</button>
+        </div>
+        <div className="lc-pane lc-pane--join">
+          <h2 className="lc-pane-title">Öffentliche Runde</h2>
+          <p className="lc-pane-note">Erst zuschauen, dann mit 100 BB einsteigen. Auch unmarkierte Plätze können KI-Spieler sein.</p>
+          {watchError && <p className="lc-error" role="alert">{watchError}</p>}
+          <button type="button" className="lc-cta" data-qa="casual-public" disabled={finding}
+            onClick={() => void watch()}>{finding ? 'Tisch wird gesucht …' : 'Öffentlicher Runde beitreten'}</button>
+        </div>
+      </div>
+    </section>
+  );
   return (
     <section className="lc-dock lc-dock--casual" data-qa="casual-lobby" aria-label="Casual">
+      <button type="button" className="lc-text-btn casual-back" onClick={() => setPrivateOpen(false)}>‹ Zurück zur Auswahl</button>
       <div className="lc-split">
         {created ? (
           <div className="lc-pane lc-pane--create" data-qa="casual-created">
@@ -164,7 +207,7 @@ export default function CasualDock({ navigate, active, onPreview }: Props) {
         ) : (
           <form className="lc-pane lc-pane--create" onSubmit={create}>
             <div className="lc-pane-head">
-              <h2 className="lc-pane-title">Neuen Tisch eröffnen</h2>
+              <h2 className="lc-pane-title">Privaten Tisch erstellen</h2>
             </div>
             <div className="lc-fields">
               <div className="lc-field">
@@ -228,7 +271,7 @@ export default function CasualDock({ navigate, active, onPreview }: Props) {
               </div>
 
               <div className="lc-field lc-field--switch">
-                <KyotoSwitchRow checked={fillBots} onChange={setFillBots} id="lobby-bots" label="Mit Bots" />
+                <KyotoSwitchRow checked={fillBots} onChange={setFillBots} id="lobby-bots" label="Mit Bots auffüllen" />
               </div>
 
               {moreOpen && (

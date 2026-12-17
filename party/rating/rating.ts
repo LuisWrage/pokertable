@@ -178,7 +178,7 @@ export type RatingEffect =
   | { type: 'finalRank'; row: FinalRankRow }
   | { type: 'badge'; row: BadgeRow };
 
-interface OpenMember extends BlockMemberMath { eventId: string; ordinal: number }
+export interface OpenMember extends BlockMemberMath { eventId: string; ordinal: number }
 interface OpenBlock { id: string; seasonIndex: number; initialMilli: number; k: number; members: OpenMember[] }
 
 export interface PlayerRating {
@@ -371,10 +371,14 @@ export class RatingEngine {
     return s;
   }
 
+  protected scoreBlock(_playerId: string, k: number, members: readonly OpenMember[]): number {
+    return blockChangeMilli(k, members);
+  }
+
   private post(s: PlayerRating, reason: CloseReason, postedMs: number, effects: RatingEffect[]) {
     const block = s.open;
     if (!block) return;
-    const change = blockChangeMilli(block.k, block.members);
+    const change = this.scoreBlock(s.playerId, block.k, block.members);
     const before = s.ratingMilli;
     s.ratingMilli = before + change;
     s.open = null;

@@ -169,6 +169,8 @@ export interface PublicSeatState {
    */
   revealSeq?: number;
   lastActionLabel?: string;
+  /** Classic training bot, marked on the seat. */
+  isExplicitBot?: boolean;
   /** Server seat, eligible for takeover in private games. */
   isBot?: boolean;
   /**
@@ -186,6 +188,7 @@ export interface PublicTableState {
   roomCode: string;
   config: RoomConfig;
   isPaused: boolean;
+  settlementError?: 'outbox_full' | 'storage_error';
   handId: string;
   actionSeq: number;
   street: Street;

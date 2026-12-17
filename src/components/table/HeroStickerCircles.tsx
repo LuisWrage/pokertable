@@ -16,7 +16,7 @@ const SEAT_OPEN_SCALE = 1.085;
 
 /**
  * One controller per table: the seat circle, the safe zone and every sticker report enter / leave to it, so the
- * 300ms grace timer spans all of them. Only mouse pointers start the timer (touch taps never "leave").
+ * open state survives movement between targets and table updates.
  */
 export function useStickerHoverIntent(open: boolean, setOpen: (open: boolean) => void) {
   const openRef = useRef(open);
@@ -35,7 +35,8 @@ export function useStickerHoverIntent(open: boolean, setOpen: (open: boolean) =>
     if (e.pointerType === 'mouse') intent.enter();
   }, [intent]);
   const leave = useCallback((e: React.PointerEvent) => {
-    if (e.pointerType === 'mouse') intent.leave();
+    // Movement and layout shifts never dismiss a menu opened by a click.
+    if (e.pointerType === 'mouse') intent.cancel();
   }, [intent]);
   return { intent, enter, leave };
 }
@@ -81,7 +82,7 @@ interface Placed {
  * the table (seat circle, hole cards, rail, action dock, overflow clipping) can ever cover or cut it. The 8 stickers
  * sit outside the seat circle; near the bottom edge they spread as a crown over the seat (see utils/stickerMenu.ts).
  * Behind them an invisible safe zone (stroke through all sticker centres + 22px buffer) bridges the seat, the gaps
- * between stickers and slight overshoot, so the 300ms close timer never starts on the way to a sticker.
+ * between stickers and slight overshoot, so clicks between adjacent stickers remain inside the menu.
  */
 export default function HeroStickerCircles({ open, cooling, onPick, anchorRef, hover }: Props) {
   const [placed, setPlaced] = useState<Placed | null>(null);

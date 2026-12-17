@@ -53,6 +53,7 @@ import '../../styles/kyoto-polish.css';
 import '../../styles/kyoto-tomato.css';
 import '../../styles/kyoto-rabbit.css';
 import '../../styles/kyoto-callouts.css';
+import { pauseNotice } from '../../utils/pauseNotice';
 
 export interface MobilePortraitTableProps {
   state: PublicTableState;
@@ -270,12 +271,6 @@ export default function MobilePortraitTable({
     document.addEventListener('pointerdown', onDown, true);
     return () => document.removeEventListener('pointerdown', onDown, true);
   }, [stickerOpen, onStickerOpenChange]);
-  // The own turn starts: the tray makes room for the decision (cards, bet and amount stay in view).
-  const myTurn = mySeatIndex !== null && state.activeSeatIndex === mySeatIndex && live;
-  useEffect(() => {
-    if (myTurn) onStickerOpenChange(false);
-  }, [myTurn, state.handId, onStickerOpenChange]);
-
   const submit = betDraft?.submit;
   const onFold = useCallback(() => !!submit?.('fold'), [submit]);
   // ---- own folded pair: remembered above the layout switch (utils/heroMuck.ts) ----
@@ -311,6 +306,7 @@ export default function MobilePortraitTable({
     };
   }, [g]);
   const canDragFold = !!betDraft?.opts.isMyTurn && live && !state.isPaused;
+  const pause = pauseNotice(state);
 
   const t = g.table;
   const sideCount = state.sidePots.length > 1 ? state.sidePots.length - 1 : 0;
@@ -380,9 +376,9 @@ export default function MobilePortraitTable({
           </div>
         )}
 
-        {state.isPaused && (
-          <div className="pt-at kyoto-z-win-plus" style={cssAt({ x: 50, y: g.board.cy - 15 })}>
-            <div className="m-pause">Pizzapause — das Spiel ist pausiert</div>
+        {pause && (
+          <div className="pt-at kyoto-z-win-plus" style={cssAt({ x: 50, y: pause.alert ? g.pot.y + 11 : g.board.cy - 15 })}>
+            <div className={`m-pause${pause.alert ? ' is-alert' : ''}`} {...(pause.alert ? { role: 'alert' } : {})}>{pause.text}</div>
           </div>
         )}
 

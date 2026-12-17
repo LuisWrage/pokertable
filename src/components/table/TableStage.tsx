@@ -21,6 +21,7 @@ import { useBetDraft } from '../../hooks/useBetDraft';
 import HoleCards, { HOLE_GEOMETRY, type FoldDrag } from './HoleCards';
 import TableShowCards from './TableShowCards';
 import MuckPeek from './MuckPeek';
+import { pauseNotice } from '../../utils/pauseNotice';
 import { heroHandOf, heroMuckKey, heroMuckLanded, keepOnlyHeroHand, markHeroMuckLanded, rememberHeroHand } from '../../utils/heroMuck';
 import { nextMuckedHand, shouldShowMuck, type MuckedHand } from '../../utils/dragFold';
 import WinPlus from './WinPlus';
@@ -166,6 +167,10 @@ export default function TableStage({
   }, [state.handId, heroStatus, heroCardsKey, muckKeyStr]);
   const showMuck = shouldShowMuck(muckedHeroHand, state.handId, heroStatus);
 
+  const pause = pauseNotice(state);
+  // Settlement halt: between the board's bottom edge (53.6 %) and the pot plaque, so no card is covered.
+  const ALERT_ANCHOR = { x: OVERLAY_ANCHOR.x, y: 56.6 };
+
   // ---- drag the hole cards into the centre to fold ----
   const [foldHover, setFoldHover] = useState(false);
   const submit = betDraft?.submit;
@@ -180,7 +185,7 @@ export default function TableStage({
     if (!foldDrag.enabled) setFoldHover(false);
   }, [foldDrag.enabled]);
 
-  // ---- hero sticker menu: click on the own name circle toggles; leaving seat + menu closes after 300ms ----
+  // ---- hero sticker menu: click toggles; Escape, explicit selection and outside taps close ----
   const stickerZoneRef = useRef<HTMLDivElement>(null);
   const stickerHover = useStickerHoverIntent(stickerOpen, onStickerOpenChange);
   const onOwnSeat = useCallback(
@@ -249,9 +254,10 @@ export default function TableStage({
           text={fmt(state.potTotal)}
         />
 
-        {state.isPaused && (
-          <div className="kyoto-pause" style={at(OVERLAY_ANCHOR)}>
-            Pizzapause — das Spiel ist pausiert
+        {pause && (
+          <div className={`kyoto-pause${pause.alert ? ' is-alert' : ''}`} style={at(pause.alert ? ALERT_ANCHOR : OVERLAY_ANCHOR)}
+            {...(pause.alert ? { role: 'alert' } : {})}>
+            {pause.text}
           </div>
         )}
 

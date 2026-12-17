@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { canonicalJson, sha256Hex } from '../party/persistence/digest';
 import { ROOM_MIGRATIONS } from '../party/persistence/roomMigrations';
 import {
-  backoffMs, migrateRoom, nextDelivery, nextWakeMs, recordOutcome, resumeInstance, settleHand, drain,
+  OUTBOX_LIMIT, maintainOutbox, RETENTION_MS, backoffMs, migrateRoom, nextDelivery, nextWakeMs, recordOutcome, resumeInstance, settleHand, drain,
   type SettleInput,
 } from '../party/persistence/outbox';
 import { migrationFiles, rows, sqliteRoomStorage } from './support/sqlite';
@@ -49,14 +49,31 @@ describe('room migrations', () => {
   });
   it('applies once with its own version table', () => {
     const s = sqliteRoomStorage();
-    expect(migrateRoom(s, T)).toEqual(['0001_outbox.sql', '0002_settlement.sql']);
+    expect(migrateRoom(s, T)).toEqual(['0001_outbox.sql', '0002_settlement.sql', '0003_rake.sql']);
     expect(migrateRoom(s, T + 1)).toEqual([]);
     expect(rows(s.db, 'SELECT name, applied_ms FROM room_schema_migrations ORDER BY name'))
-      .toEqual([{ name: '0001_outbox.sql', applied_ms: T }, { name: '0002_settlement.sql', applied_ms: T }]);
+      .toEqual([{ name: '0001_outbox.sql', applied_ms: T }, { name: '0002_settlement.sql', applied_ms: T }, { name: '0003_rake.sql', applied_ms: T }]);
   });
 });
 
 describe('settlement + outbox', () => {
+  it('accepts a legacy zero-rake replay at capacity and rejects a new hand atomically', () => {
+    const s = room();
+    const a = settleHand(s, settleInput('i1', 1), T);
+    expect(JSON.parse(nextDelivery(s, T)!.payload)).not.toHaveProperty('rake');
+    s.sql.exec(`WITH RECURSIVE n(i) AS (VALUES(1) UNION ALL SELECT i+1 FROM n WHERE i < ?)
+      INSERT INTO settlement_outbox SELECT 't:'||i,'t','h'||i,i,1,'{}',0,0,0,NULL FROM n`, OUTBOX_LIMIT - 1);
+    expect(settleHand(s, settleInput('i1', 1, { rake: 0 }), T)).toEqual({ ...a, created: false });
+    expect(() => settleHand(s, settleInput('i1', 2), T)).toThrow(/outbox full/);
+    expect(rows(s.db, 'SELECT seq FROM room_settlements')).toEqual([{ seq: 1 }]);
+  });
+
+  it.each([-1, 0.5, 1])('rejects invalid or unbalanced rake %s', rake => {
+    const s = room();
+    expect(() => settleHand(s, settleInput('i1', 1, { rake }), T)).toThrow(/rake/);
+    expect(nextDelivery(s, T)).toBeNull();
+  });
+
   it('writes settlement and outbox atomically with per-instance seq and a stable digest', () => {
     const s = room();
     const a = settleHand(s, settleInput('i1', 1), T);
@@ -126,4 +143,17 @@ describe('settlement + outbox', () => {
     expect(rows(s.db, 'SELECT attempts, retry_ms, delivered_ms FROM settlement_outbox'))
       .toEqual([{ attempts: 1, retry_ms: T + 1000, delivered_ms: null }]);
   });
+});
+
+it('keeps unsent rows dormant and only prunes acknowledged payloads after the recovery window', async () => {
+  const s = room();
+  settleHand(s, settleInput('X',1), T);
+  settleHand(s, settleInput('X',2), T);
+  expect(await maintainOutbox(s, T)).toBeNull();
+  recordOutcome(s, nextDelivery(s, T)!, { status: 'duplicate' }, T);
+  expect(await maintainOutbox(s, T+1)).toBe(T+RETENTION_MS);
+  expect(await maintainOutbox(s, T+RETENTION_MS)).toBeNull();
+  expect(s.sql.exec('SELECT seq FROM settlement_outbox').toArray()).toEqual([{seq:2}]);
+  expect(s.sql.exec('SELECT seq FROM room_settlements').toArray()).toHaveLength(2);
+  expect(nextDelivery(s, T+RETENTION_MS)?.seq).toBe(2);
 });

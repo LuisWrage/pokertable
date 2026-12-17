@@ -1,3 +1,4 @@
+import { CasualPool, type CasualReport } from '../party/matchmaking/casualPool';
 /**
  * Matchmaking directory as one Durable Object (Schritt 2B). Bound in wrangler.jsonc (migration v2) since Luis's go on
  * 2026-12-17. Without the binding the worker answers 404 on /api/match/* and the lobby falls back to its old
@@ -8,6 +9,8 @@
  * is not reachable from the internet. State is in memory: after an eviction the rooms re-register with their next
  * report, and holds still valid inside a room keep their chair (the room refuses a second hold).
  */
+import { MatchRateLimit } from '../party/matchmaking/rateLimit';
+import type { SqlStorageLike } from '../party/persistence/outbox';
 import { DurableObject } from 'cloudflare:workers';
 import { getServerByName } from 'partyserver';
 import { Matchmaker, type Bracket, type Pool, type RoomPort, type RoomReport } from '../party/matchmaking/matchmaker';
@@ -39,10 +42,18 @@ export function bracketOfCode(code: string): Bracket | null {
 }
 
 export class MatchDirectory extends DurableObject<MatchEnv> {
+  private readonly casual = new CasualPool(Date.now, () => 'CASUAL-' + crypto.randomUUID().slice(0,8).toUpperCase());
+
+  async casualReport(code: string, report: CasualReport) {
+    this.casual.report(code, report);
+  }
+
   private readonly mm: Matchmaker;
+  private readonly budget: MatchRateLimit;
 
   constructor(ctx: DurableObjectState, env: MatchEnv) {
     super(ctx, env);
+    this.budget = new MatchRateLimit(ctx.storage.sql as unknown as SqlStorageLike);
     const room = (code: string) => getServerByName(env.Main, code);
     const port: RoomPort = {
       hold: async (code, h) => (await room(code)).mmHold(h),
@@ -55,11 +66,12 @@ export class MatchDirectory extends DurableObject<MatchEnv> {
   }
 
   private async arm(): Promise<void> {
-    const due = this.mm.nextDueAt();
-    if (due !== null) await this.ctx.storage.setAlarm(Math.max(Date.now() + 250, due));
+    const due = Math.min(this.mm.nextDueAt() ?? Infinity, this.budget.nextExpiry() ?? Infinity);
+    if (Number.isFinite(due)) await this.ctx.storage.setAlarm(Math.max(Date.now() + 250, due));
   }
 
   async alarm(): Promise<void> {
+    this.budget.sweep(Date.now());
     await this.mm.tick();
     await this.arm();
   }
@@ -80,6 +92,14 @@ export class MatchDirectory extends DurableObject<MatchEnv> {
     const url = new URL(req.url);
     const json = (body: unknown, status = 200) =>
       new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' } });
+    const blocked = (seconds: number) => {
+      const res = json({ error: 'RATE_LIMITED' }, 429);
+      res.headers.set('Retry-After', String(seconds));
+      return res;
+    };
+    const retry = this.budget.charge(req.headers, Date.now());
+    if (retry) return blocked(retry);
+    this.ctx.waitUntil(this.arm());
     const bracket = (pool: unknown, tier: unknown): Bracket | null =>
       (pool === 'practice' || pool === 'ranked') && typeof tier === 'string' && isTierId(tier) ? { pool: pool as Pool, tierId: tier as TierId } : null;
 
@@ -94,6 +114,11 @@ export class MatchDirectory extends DurableObject<MatchEnv> {
     } catch {
       return json({ error: 'BAD_REQUEST' }, 400);
     }
+    if (!body || typeof body !== 'object') return json({ error: 'BAD_REQUEST' }, 400);
+    if (url.pathname === '/api/match/watch') {
+      const roomCode = this.casual.pick(typeof body.exclude === 'string' ? body.exclude : undefined);
+      return roomCode ? json({ roomCode }) : json({ error: 'POOL_FULL' }, 503);
+    }
     const playerId = typeof body.playerId === 'string' && /^[A-Za-z0-9_-]{8,64}$/.test(body.playerId) ? body.playerId : null;
     if (!playerId) return json({ error: 'BAD_REQUEST' }, 400);
     if (url.pathname.endsWith('/cancel')) {
@@ -105,6 +130,8 @@ export class MatchDirectory extends DurableObject<MatchEnv> {
       const rating = typeof body.rating === 'number' && Number.isFinite(body.rating) ? Math.max(0, Math.min(10_000, body.rating)) : null;
       const preference = body.preference === 'fresh' ? 'fresh' : 'existing';
       if (!b || rating === null) return json({ error: 'BAD_REQUEST' }, 400);
+      const wait = this.budget.charge(req.headers, Date.now(), playerId);
+      if (wait) return blocked(wait);
       const result = await this.mm.request({ playerId, bracket: b, rating, preference });
       await this.arm();
       return json(result);
