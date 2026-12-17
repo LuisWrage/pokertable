@@ -92,7 +92,10 @@ interface TableEntry {
   freshFill: boolean;
 }
 
-export interface Waiter { playerId: string; rating: number; bracket: Bracket; since: number; roomCode: string }
+export interface Waiter { playerId: string; rating: number; bracket: Bracket; since: number; roomCode: string; seenAt: number }
+
+/** A waiting person asks again every 3 s; after this long without a sign (tab closed) the place in line is dropped. */
+export const WAITER_TTL_MS = 15_000;
 
 export type MatchResult =
   | { status: 'reserved'; reservationId: string; roomCode: string; seatIndex: number; expiresAt: number; waitMs: number; fresh: boolean }
@@ -197,6 +200,7 @@ export class Matchmaker {
     }
     const waiting = this.waiters.get(r.playerId);
     if (waiting && waiting.bracket.pool === r.bracket.pool && waiting.bracket.tierId === r.bracket.tierId) {
+      waiting.seenAt = this.now();
       const t = this.tables.get(waiting.roomCode);
       if (t) {
         const res = await this.tryHold(t, r.playerId, r.rating);
@@ -221,7 +225,7 @@ export class Matchmaker {
             full.releaseRequested = seat >= 0;
           }
           if (full.releaseRequested) {
-            this.waiters.set(r.playerId, { playerId: r.playerId, rating: r.rating, bracket: r.bracket, since: this.now(), roomCode: full.roomCode });
+            this.waiters.set(r.playerId, { playerId: r.playerId, rating: r.rating, bracket: r.bracket, since: this.now(), roomCode: full.roomCode, seenAt: this.now() });
             return { status: 'waiting', roomCode: full.roomCode, waitMs: this.releaseWait(full), reason: 'seat_after_hand' };
           }
         }
@@ -434,6 +438,7 @@ export class Matchmaker {
 
   private async expire(): Promise<void> {
     const now = this.now();
+    for (const w of [...this.waiters.values()]) if (now - w.seenAt >= WAITER_TTL_MS) this.waiters.delete(w.playerId);
     for (const t of this.tables.values()) {
       for (const h of [...t.holds.values()]) {
         // Exactly at expiresAt the hold is gone (a person can lose a seat by letting it run out).

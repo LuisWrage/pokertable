@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { DEFAULT_MATCH_CONFIG, Matchmaker, type Bracket, type RoomPort } from '../party/matchmaking/matchmaker';
+import { DEFAULT_MATCH_CONFIG, Matchmaker, WAITER_TTL_MS, type Bracket, type RoomPort } from '../party/matchmaking/matchmaker';
 
 /** In-memory rooms: the room is the authority for its chairs. */
 class FakeRooms {
@@ -189,6 +189,26 @@ describe('matchmaking: table control', () => {
     room.seats[room.seats.indexOf('s')] = null;
     await mm.report(a.roomCode, rooms.report(a.roomCode, false));
     expect(await mm.reservationOf('W')).toMatchObject({ roomCode: a.roomCode });
+  });
+
+  it('a waiting person who stops asking (tab closed) loses the place in line; the freed chair stays open', async () => {
+    const { mm, rooms, advance } = setup();
+    const a = await mm.request({ playerId: 'A', bracket: practice, rating: 1200, preference: 'fresh' });
+    if (a.status !== 'reserved') throw new Error();
+    rooms.seat(a.roomCode, a.reservationId); await mm.confirm(a.roomCode, a.reservationId);
+    rooms.fill(a.roomCode, 5);
+    await mm.report(a.roomCode, rooms.report(a.roomCode, true));
+    for (const t of (await mm.list(practice)).tables) if (t.roomCode !== a.roomCode) { rooms.fill(t.roomCode, 6); await mm.report(t.roomCode, { ...rooms.report(t.roomCode), humans: 1 }); }
+    expect((await mm.request({ playerId: 'W', bracket: practice, rating: 1200, preference: 'existing' })).status).toBe('waiting');
+    advance(WAITER_TTL_MS);
+    expect(mm.waiting()).toHaveLength(1);
+    await mm.tick();
+    expect(mm.waiting()).toHaveLength(0);
+    const room = rooms.room(a.roomCode);
+    room.seats[room.seats.indexOf('s')] = null;
+    await mm.report(a.roomCode, rooms.report(a.roomCode, false));
+    expect(await mm.reservationOf('W')).toBeNull();
+    expect((await mm.list(practice)).tables.find((t) => t.roomCode === a.roomCode)?.freeSeats).toBe(1);
   });
 
   it('lists free seats and an honest wait; an empty bracket offers a fresh table', async () => {
