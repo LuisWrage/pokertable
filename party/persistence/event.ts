@@ -44,7 +44,34 @@ export interface SettledHandEvent {
 
 export const eventIdFor = (instanceId: string, handId: string) => `${instanceId}:${handId}`;
 
+/**
+ * Structural check of untrusted JSON before any field is used (Codex review R4). Deterministic: a payload that
+ * fails here can never succeed later, so the caller classifies it as review, never as a transient error.
+ */
+export function eventShapeErrors(x: unknown): string[] {
+  const obj = (o: unknown): o is Record<string, unknown> => typeof o === 'object' && o !== null && !Array.isArray(o);
+  const int = (n: unknown) => Number.isSafeInteger(n);
+  const str = (s: unknown) => typeof s === 'string' && s.length > 0 && s.length <= 200;
+  if (!obj(x)) return ['shape'];
+  const errors: string[] = [];
+  if (x.v !== EVENT_SCHEMA_VERSION) errors.push('schema version');
+  for (const k of ['eventId', 'instanceId', 'handId', 'pool'] as const) if (!str(x[k])) errors.push(k);
+  for (const k of ['seq', 'bigBlind', 'startedMs', 'settledMs'] as const) if (!int(x[k])) errors.push(k);
+  if (x.rake !== undefined && !int(x.rake)) errors.push('rake');
+  const list = (k: string, item: (o: Record<string, unknown>) => boolean) => {
+    const a = x[k];
+    if (!Array.isArray(a) || a.length > 64 || !a.every(o => obj(o) && item(o))) errors.push(k);
+  };
+  list('results', r => str(r.playerId) && str(r.visitId) && int(r.startChips) && int(r.committed) && int(r.returned)
+    && int(r.endChips) && typeof r.showdown === 'boolean');
+  list('awards', a => int(a.potNo) && str(a.playerId) && int(a.chips));
+  list('exits', e => str(e.visitId) && str(e.playerId) && int(e.exitedMs) && int(e.endChips));
+  return errors;
+}
+
 export function validateEvent(e: SettledHandEvent): string[] {
+  const shape = eventShapeErrors(e);
+  if (shape.length) return shape.map(s => `shape ${s}`);
   const errors: string[] = [];
   if (e.v !== EVENT_SCHEMA_VERSION) errors.push('schema version');
   if (e.eventId !== eventIdFor(e.instanceId, e.handId)) errors.push('event id');

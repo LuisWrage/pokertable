@@ -7,7 +7,7 @@
     "directory": "./dist",
     "binding": "ASSETS",
     "not_found_handling": "single-page-application",
-    "run_worker_first": ["/parties/*", "/api/*"]
+    "run_worker_first": ["/parties/*", "/api/*", "/ops/*"]
   },
   "durable_objects": {
     "bindings": [
@@ -15,6 +15,9 @@
       { "name": "MatchDirectory", "class_name": "MatchDirectory" }
     ]
   },
+  // Stage 1 (decision 3, luis 17.12.2026): console logs only (outbox_pool_mismatch, outbox_delivery, ops), no
+  // per-request invocation logs. No LEDGER_DB binding: the transport stays off.
+  "observability": { "enabled": true, "logs": { "invocation_logs": false } },
   "migrations": [
     { "tag": "v1", "new_sqlite_classes": ["Main"] },
     { "tag": "v2", "new_sqlite_classes": ["MatchDirectory"] }

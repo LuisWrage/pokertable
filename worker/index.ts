@@ -7,14 +7,24 @@
  */
 import { Server, routePartykitRequest, type Connection, type ConnectionContext } from 'partyserver';
 import type * as Party from 'partykit/server';
-import { maintainOutbox, type RoomStorageLike } from '../party/persistence/outbox';
+import type { RoomStorageLike } from '../party/persistence/outbox';
+import type { D1Like } from '../party/persistence/ingest';
+import { ledgerSender, runTransport, WAKE_DELAY_MS } from '../party/persistence/transport';
 import { parseCompetitiveRoomCode } from '../party/roomConfig';
 import PokerRoom from '../party/pokerRoom';
 import { MatchDirectory, bracketOfCode, type MatchEnv } from './matchDirectory';
+import { checkedResume, opsStatus, poolMismatches, tokenMatches, type OpsResult } from '../party/persistence/ops';
+import { getServerByName } from 'partyserver';
 
 export { MatchDirectory };
 
-type Env = MatchEnv & { ASSETS: Fetcher };
+/**
+ * LEDGER_DB (2F): the global ledger (D1). Bound ONLY in wrangler.ledger-local.jsonc (local D1 simulation). Without
+ * it the rooms keep enqueueing and no transport runs, exactly as before 2F.
+ */
+type Env = MatchEnv & { ASSETS: Fetcher; LEDGER_DB?: D1Like;
+  /** Operator token (decision 4). Unset = the /ops/ route does not exist (404). Set only as a Worker secret. */
+  OPS_TOKEN?: string };
 
 export class Main extends Server<Env> {
   private poker: PokerRoom | null = null;
@@ -26,7 +36,23 @@ export class Main extends Server<Env> {
         id: this.name,
         getConnection: (id: string) => this.getConnection(id),
       } as unknown as Party.Room;
-      this.poker = new PokerRoom(roomShim, this.ctx.storage as unknown as RoomStorageLike);
+      const transport = !!this.env.LEDGER_DB && !!parseCompetitiveRoomCode(this.name);
+      this.poker = new PokerRoom(roomShim, this.ctx.storage as unknown as RoomStorageLike,
+        transport ? () => this.ctx.waitUntil(this.wakeTransport()) : undefined);
+      // Recovery after a restart or eviction: pending rows are delivered without waiting for the next hand.
+      if (transport) this.ctx.waitUntil(this.wakeTransport());
+      // Decision 3: report rows settled under the wrong pool before the R11 fix (read-only, one log line).
+      const pool = bracketOfCode(this.name)?.pool ?? null;
+      if (pool) {
+        try {
+          const m = poolMismatches(this.ctx.storage as unknown as RoomStorageLike, pool);
+          if (m.rows) console.error(JSON.stringify({ evt: 'outbox_pool_mismatch', room: this.name, rows: m.rows, firstSeq: m.firstSeq }));
+        } catch { /* no outbox table yet */ }
+      }
+      // A matchmaker room re-attaches itself on every (re)start. Its pool is fixed by the code (R11), so no local
+      // sims arrive; without the listener it would never report, the directory (in memory, empty after a deploy)
+      // would never re-learn it, and a person waiting at a practice table would get no opponents.
+      if (bracketOfCode(this.name) && this.env.MatchDirectory) this.matchTable();
       const dir = this.env.MatchDirectory;
       if (dir && this.poker.table.publicCasual) {
         const code = this.name;
@@ -37,11 +63,27 @@ export class Main extends Server<Env> {
     return this.poker;
   }
 
+  /** Deliver soon: an alarm in WAKE_DELAY_MS unless one is already set earlier. */
+  private async wakeTransport(): Promise<void> {
+    const at = Date.now() + WAKE_DELAY_MS;
+    try {
+      const current = await this.ctx.storage.getAlarm();
+      if (current === null || current > at) await this.ctx.storage.setAlarm(at);
+    } catch {
+      // Codex review (wake): record a failed alarm write. The next access or settled hand tries again.
+      console.error(JSON.stringify({ evt: 'outbox_wake_failed', room: this.name }));
+    }
+  }
+
   async onAlarm() {
     if (!parseCompetitiveRoomCode(this.name)) return;
-    void this.room; // apply room migrations on cold wake
-    const due = await maintainOutbox(this.ctx.storage as unknown as RoomStorageLike, Date.now());
-    if (due !== null) await this.ctx.storage.setAlarm(due);
+    const room = this.room; // apply room migrations on cold wake
+    const db = this.env.LEDGER_DB;
+    const log = (line: Record<string, string | number | null>) => console.error(JSON.stringify(line));
+    const run = await runTransport(this.ctx.storage as unknown as RoomStorageLike, Date.now(),
+      db ? ledgerSender(db, this.name, log) : undefined);
+    room.table.outboxDrained(); // lifts an outbox_full halt once there is room again
+    if (run.nextAlarmMs !== null) await this.ctx.storage.setAlarm(run.nextAlarmMs);
   }
 
   onConnect(conn: Connection, ctx: ConnectionContext) {
@@ -62,6 +104,29 @@ export class Main extends Server<Env> {
 
   onRequest(req: Request) {
     return this.room.onRequest(req as unknown as Party.Request);
+  }
+
+  /* Outbox operations RPC (decision 4). Only reachable through the token-guarded /ops/ route below. */
+
+  async opsStatus() {
+    this.room; // migrations on cold wake
+    const storage = this.ctx.storage as unknown as RoomStorageLike;
+    return { ...opsStatus(storage, Date.now()), alarmMs: await this.ctx.storage.getAlarm(),
+      poolMismatch: poolMismatches(storage, bracketOfCode(this.name)?.pool ?? null) };
+  }
+
+  async opsResume(expectedEventId: string): Promise<OpsResult> {
+    this.room;
+    const result = await checkedResume(this.ctx.storage as unknown as RoomStorageLike, this.name, expectedEventId, Date.now(),
+      this.env.LEDGER_DB);
+    if (result.ok) await this.wakeTransport();
+    return result;
+  }
+
+  async opsWake(): Promise<OpsResult> {
+    this.room;
+    await this.wakeTransport();
+    return { ok: true, reason: 'alarm set' };
   }
 
   /* Matchmaking RPC (only callable by other Durable Objects / the worker, never from the internet). */
@@ -111,6 +176,48 @@ export default {
       if (!env.MatchDirectory) return new Response(JSON.stringify({ error: 'MATCHMAKING_OFF' }), { status: 404, headers: { 'Content-Type': 'application/json' } });
       return env.MatchDirectory.get(env.MatchDirectory.idFromName('global')).fetch(request);
     }
+    if (url.pathname.startsWith('/ops/')) return ops(request, url, env);
     return (await routePartykitRequest(request, env)) ?? env.ASSETS.fetch(request);
   },
 } satisfies ExportedHandler<Env>;
+
+const json = (body: unknown, status = 200) =>
+  new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' } });
+
+/**
+ * GET  /ops/outbox/<ROOM>                       -> outbox status of one competitive room (no payloads)
+ * POST /ops/outbox/<ROOM> {"action":"resume","eventId":"…"} -> checked resume (see party/persistence/ops.ts)
+ * POST /ops/outbox/<ROOM> {"action":"wake"}     -> set the transport alarm
+ * Off unless the OPS_TOKEN secret exists (404, indistinguishable from an unknown path). Every call is logged
+ * without the token. Put Cloudflare Access in front of /ops/ at deploy time as a second factor.
+ */
+async function ops(request: Request, url: URL, env: Env): Promise<Response> {
+  if (!env.OPS_TOKEN) return new Response('Not found', { status: 404 });
+  const room = /^\/ops\/outbox\/([A-Za-z0-9-]{1,64})$/.exec(url.pathname)?.[1]?.toUpperCase() ?? null;
+  const auth = request.headers.get('Authorization');
+  const ok = tokenMatches(auth?.startsWith('Bearer ') ? auth.slice(7) : null, env.OPS_TOKEN);
+  const log = (fields: Record<string, unknown>) =>
+    console.log(JSON.stringify({ evt: 'ops', method: request.method, room, ...fields }));
+  if (!ok) { log({ result: 'unauthorized' }); return json({ error: 'UNAUTHORIZED' }, 401); }
+  if (!room || !parseCompetitiveRoomCode(room)) { log({ result: 'bad room' }); return json({ error: 'BAD_ROOM' }, 400); }
+  const stub = await getServerByName(env.Main as never, room) as unknown as Main;
+  if (request.method === 'GET') {
+    const status = await stub.opsStatus();
+    log({ result: 'status', pending: status.pending, halted: status.halted.length });
+    return json(status);
+  }
+  if (request.method !== 'POST') return json({ error: 'METHOD_NOT_ALLOWED' }, 405);
+  let body: { action?: unknown; eventId?: unknown } = {};
+  try { body = await request.json(); } catch { /* handled below */ }
+  let result: OpsResult;
+  if (body.action === 'resume' && typeof body.eventId === 'string' && body.eventId.length <= 200) {
+    result = await stub.opsResume(body.eventId);
+  } else if (body.action === 'wake') {
+    result = await stub.opsWake();
+  } else {
+    log({ result: 'bad request' });
+    return json({ error: 'BAD_REQUEST' }, 400);
+  }
+  log({ action: body.action, eventId: typeof body.eventId === 'string' ? body.eventId : null, ok: result.ok, reason: result.reason });
+  return json(result, result.ok ? 200 : 409);
+}

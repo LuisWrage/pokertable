@@ -41,9 +41,9 @@ export default class PokerRoom implements Party.Server {
   readonly table: PokerTable;
   readonly handHistory: CompletedHandRecord[] = [];
 
-  constructor(readonly room: Party.Room, storage?: RoomStorageLike) {
+  constructor(readonly room: Party.Room, storage?: RoomStorageLike, onSettled?: () => void) {
     this.table = new PokerTable({
-      roomCode: room.id, storage,
+      roomCode: room.id, storage, onSettled,
       economy: createCasualEconomyAdapter((record) => {
         this.handHistory.push(record);
         if (this.handHistory.length > MAX_HAND_HISTORY) this.handHistory.shift();

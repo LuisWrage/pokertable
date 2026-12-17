@@ -49,10 +49,10 @@ describe('room migrations', () => {
   });
   it('applies once with its own version table', () => {
     const s = sqliteRoomStorage();
-    expect(migrateRoom(s, T)).toEqual(['0001_outbox.sql', '0002_settlement.sql', '0003_rake.sql']);
+    expect(migrateRoom(s, T)).toEqual(['0001_outbox.sql', '0002_settlement.sql', '0003_rake.sql', '0004_transport.sql']);
     expect(migrateRoom(s, T + 1)).toEqual([]);
     expect(rows(s.db, 'SELECT name, applied_ms FROM room_schema_migrations ORDER BY name'))
-      .toEqual([{ name: '0001_outbox.sql', applied_ms: T }, { name: '0002_settlement.sql', applied_ms: T }, { name: '0003_rake.sql', applied_ms: T }]);
+      .toEqual([{ name: '0001_outbox.sql', applied_ms: T }, { name: '0002_settlement.sql', applied_ms: T }, { name: '0003_rake.sql', applied_ms: T }, { name: '0004_transport.sql', applied_ms: T }]);
   });
 });
 
@@ -62,7 +62,7 @@ describe('settlement + outbox', () => {
     const a = settleHand(s, settleInput('i1', 1), T);
     expect(JSON.parse(nextDelivery(s, T)!.payload)).not.toHaveProperty('rake');
     s.sql.exec(`WITH RECURSIVE n(i) AS (VALUES(1) UNION ALL SELECT i+1 FROM n WHERE i < ?)
-      INSERT INTO settlement_outbox SELECT 't:'||i,'t','h'||i,i,1,'{}',0,0,0,NULL FROM n`, OUTBOX_LIMIT - 1);
+      INSERT INTO settlement_outbox(event_id,instance_id,hand_id,seq,schema_version,payload,created_ms,attempts,retry_ms,delivered_ms) SELECT 't:'||i,'t','h'||i,i,1,'{}',0,0,0,NULL FROM n`, OUTBOX_LIMIT - 1);
     expect(settleHand(s, settleInput('i1', 1, { rake: 0 }), T)).toEqual({ ...a, created: false });
     expect(() => settleHand(s, settleInput('i1', 2), T)).toThrow(/outbox full/);
     expect(rows(s.db, 'SELECT seq FROM room_settlements')).toEqual([{ seq: 1 }]);
@@ -93,7 +93,7 @@ describe('settlement + outbox', () => {
   it('rolls back the settlement when the enqueue fails (failure before commit)', () => {
     const s = room();
     // Corrupt state: an outbox row already occupies seq 1 of i1 without a settlement.
-    s.sql.exec("INSERT INTO settlement_outbox VALUES ('x','i1','other',1,1,'{}',0,0,0,NULL)");
+    s.sql.exec("INSERT INTO settlement_outbox(event_id,instance_id,hand_id,seq,schema_version,payload,created_ms,attempts,retry_ms,delivered_ms) VALUES ('x','i1','other',1,1,'{}',0,0,0,NULL)");
     expect(() => settleHand(s, settleInput('i1', 1), T)).toThrow(/UNIQUE/);
     expect(rows(s.db, 'SELECT * FROM room_settlements')).toEqual([]);
     // invalid conservation never reaches storage either
