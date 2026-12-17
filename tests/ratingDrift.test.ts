@@ -49,3 +49,20 @@ describe('draft-tanh-v1 drift simulation (local, seeded)', () => {
     expect(r.skillCorrelation!).toBeCloseTo(0.8688, 4);
   });
 });
+
+it('compares isolated alternatives with identical deals, exits and closed tail blocks', () => {
+  for (const exitPct of [0.02, 0.1]) {
+    const runs = (['baseline', 'reset', 'bias', 'symmetric'] as const).map(v => {
+      const r = simulateDrift({exitPct}, v);
+      expect(r.chipBalance).toBe(0);
+      console.log([v, exitPct, r.exits, r.blocksPosted, r.driftPoints, r.resetDrift, r.sdPoints, r.skillCorrelation].join(' | '));
+      return r;
+    });
+    expect(new Set(runs.map(r => r.exits)).size).toBe(1);
+    expect(new Set(runs.map(r => r.blocksPosted)).size).toBe(1);
+    expect(runs[0]!.driftPoints).toBe(runs[1]!.driftPoints);
+    expect(runs[1]!.resetDrift).toBe(0);
+    expect(Math.abs(runs[2]!.driftPoints)).toBeLessThan(3);
+    expect(runs[3]!.driftPoints).toBe(0);
+  }
+}, 60000);

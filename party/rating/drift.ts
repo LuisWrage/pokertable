@@ -7,7 +7,9 @@
  * `exitPct` (closing a partial block via RatingEngine.exit) and is replaced by a waiting player. Everything runs
  * through the real RatingEngine, so block cuts, K schedule and rounding are the production ones.
  */
-import { RatingEngine, SEASON_ANCHOR_MS, START_MILLI, type RatingHandInput } from './rating';
+import { balancing } from '../config/balancing.config';
+import { roundHalfAway } from './stats';
+import { type OpenMember, expectation, kFactor, softReset, RatingEngine, SEASON_ANCHOR_MS, START_MILLI, type RatingHandInput } from './rating';
 import { nextFloat, nextGaussian, rngState, type RngState } from '../simulation/rng';
 
 export interface DriftOptions {
@@ -68,11 +70,53 @@ function correlation(xs: number[], ys: number[]): number | null {
   return xs.reduce((s, x, i) => s + (x - a.mean) * (ys[i]! - b.mean), 0) / (xs.length * a.sd * b.sd);
 }
 
-export function simulateDrift(input: Partial<DriftOptions> = {}): DriftReport {
+export type Variant = 'baseline' | 'reset' | 'bias' | 'symmetric';
+
+// Simulation-only override. Each pair books the exact same milli-points with opposite signs.
+// Different block closing times affect only when a credit is visible, not total supply.
+class StudyEngine extends RatingEngine {
+  private credits = new Map<string, number>();
+  constructor(private variant: Variant) { super(); }
+
+  override applyHand(hand: RatingHandInput) {
+    if (this.variant === 'symmetric') {
+      const seats = hand.players.map(p => {
+        const rating = this.ratingOf(p.playerId);
+        const state = this.get(p.playerId);
+        return { id: p.playerId, rating, net: (p.endChips - p.startChips) / hand.bigBlind,
+          k: state?.open?.k ?? kFactor(state?.ratedHands ?? 0, rating) };
+      });
+      const { bbPerHandScale, blockHands } = balancing.rating;
+      for (const [i, a] of seats.entries()) for (const b of seats.slice(i + 1)) {
+        const result = (1 + Math.tanh((a.net - b.net) / bbPerHandScale)) / 2;
+        const change = roundHalfAway(1000 * Math.min(a.k,b.k) * (result - expectation(a.rating, b.rating))
+          / (blockHands * (seats.length - 1)));
+        for (const [id, delta] of [[a.id, change], [b.id, -change]] as const) {
+          const key = hand.eventId + ':' + id;
+          this.credits.set(key, (this.credits.get(key) ?? 0) + delta);
+        }
+      }
+    }
+    return super.applyHand(hand);
+  }
+
+  protected override scoreBlock(id: string, k: number, members: readonly OpenMember[]) {
+    if (this.variant !== 'symmetric') return super.scoreBlock(id, k, members) + (this.variant === 'bias' ? 9 * members.length : 0);
+    return members.reduce((sum, m) => {
+      const key = m.eventId + ':' + id;
+      const credit = this.credits.get(key);
+      if (credit === undefined) throw Error('missing paired transfer');
+      this.credits.delete(key);
+      return sum + credit;
+    }, 0);
+  }
+}
+
+export function simulateDrift(input: Partial<DriftOptions> = {}, study?: Variant): DriftReport & { resetDrift?: number } {
   const o: DriftOptions = { ...DEFAULT_DRIFT, ...input };
   if (o.players < o.tables * 6) throw new Error('need at least 6 players per table');
   const rng = rngState(o.seed);
-  const engine = new RatingEngine();
+  const engine = study ? new StudyEngine(study) : new RatingEngine();
   const ids = Array.from({ length: o.players }, (_, i) => `h${String(i).padStart(4, '0')}`);
   const skill = new Map(ids.map(id => [id, nextGaussian(rng) * o.skillSd]));
   const handsOf = new Map(ids.map(id => [id, 0]));
@@ -144,10 +188,23 @@ export function simulateDrift(input: Partial<DriftOptions> = {}): DriftReport {
     if ((h + 1) % every === 0 || h === o.handsPerTable - 1) snapshot();
   }
 
+  // Same cut for all four runs. Preserve 2B defaults when no study was requested.
+  if (study) for (const id of ids) blocksPosted += engine.exit(id, clock + 700).filter(f => f.type === 'blockPosted').length;
   const finals = engine.allPlayers().map(p => ({ id: p.playerId, milli: p.ratingMilli }));
   const s = stats(finals.map(f => f.milli));
+  const afterReset = finals.map(f => softReset(f.milli));
+  if (study === 'reset') {
+    // Redistribute the integral rounding remainder in stable player order.
+    let budget = afterReset.reduce((sum, value) => sum + START_MILLI - value, 0);
+    for (let i=0; i<afterReset.length; i++) {
+      const add = Math.trunc(budget / (afterReset.length - i));
+      afterReset[i] = afterReset[i]! + add;
+      budget -= add;
+    }
+  }
   const outlier = finals.reduce((best, f) => (Math.abs(f.milli - START_MILLI) > Math.abs(best.milli - START_MILLI) ? f : best));
   return {
+    ...(study ? { resetDrift: (stats(afterReset).mean - START_MILLI) / 1000 } : {}),
     options: o, tableHands, playerHands, exits, blocksPosted, checkpoints,
     driftPoints: (s.mean - START_MILLI) / 1000,
     sdPoints: s.sd / 1000,
