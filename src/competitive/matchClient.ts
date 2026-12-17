@@ -19,6 +19,7 @@ export interface MatchListing {
 export type MatchRequestResult =
   | { status: 'reserved'; reservationId: string; roomCode: string; seatIndex: number; expiresAt: number; waitMs: number; fresh: boolean }
   | { status: 'waiting'; roomCode: string; waitMs: number | null; reason: string }
+  | { status: 'limited'; seconds: number }
   | { status: 'rejected'; reason: string };
 
 const PLAYER_KEY = 'kyoto_match_player';
@@ -50,9 +51,10 @@ function safeStorage(): Storage | null {
 
 type Fetch = typeof fetch;
 
-async function call<T>(f: Fetch, path: string, init?: RequestInit): Promise<T | null> {
+async function call<T>(f: Fetch, path: string, init?: RequestInit, limited?: (seconds: number) => void): Promise<T | null> {
   try {
     const res = await f(path, { ...init, headers: { 'Content-Type': 'application/json', ...(init?.headers ?? {}) } });
+    if (res.status === 429) limited?.(Math.max(1, Math.min(60, Math.ceil(Number(res.headers.get('Retry-After')) || 60))));
     if (!res.ok) return null;
     if (!(res.headers.get('Content-Type') ?? '').includes('application/json')) return null;
     return (await res.json()) as T;
@@ -65,8 +67,8 @@ const isListing = (x: unknown): x is MatchListing =>
   !!x && typeof x === 'object' && typeof (x as MatchListing).freeSeats === 'number' && Array.isArray((x as MatchListing).tables);
 
 /** Free seats and honest waits for one tier of the practice pool. `null` = matchmaking off or unreachable. */
-export async function fetchMatchListing(tierId: TierId, f: Fetch = fetch): Promise<MatchListing | null> {
-  const body = await call<unknown>(f, `/api/match/list?pool=practice&tier=${encodeURIComponent(tierId)}`);
+export async function fetchMatchListing(tierId: TierId, f: Fetch = fetch, limited?: (seconds: number) => void): Promise<MatchListing | null> {
+  const body = await call<unknown>(f, `/api/match/list?pool=practice&tier=${encodeURIComponent(tierId)}`, undefined, limited);
   return isListing(body) ? body : null;
 }
 
@@ -75,10 +77,12 @@ export async function requestMatchSeat(
   input: { tierId: TierId; rating: number; preference: MatchPreference },
   f: Fetch = fetch,
 ): Promise<MatchRequestResult | null> {
+  let wait = 0;
   const body = await call<MatchRequestResult>(f, '/api/match/request', {
     method: 'POST',
     body: JSON.stringify({ playerId: matchPlayerId(), pool: 'practice', tier: input.tierId, rating: input.rating, preference: input.preference }),
-  });
+  }, seconds => { wait = seconds; });
+  if (wait) return { status: 'limited', seconds: wait };
   return body && typeof body === 'object' && 'status' in body ? body : null;
 }
 

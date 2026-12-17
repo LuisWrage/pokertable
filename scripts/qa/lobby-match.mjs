@@ -31,6 +31,9 @@ async function page(browser, w, h, api) {
     const body = route.request().postData();
     p.calls.push({ path: url.pathname, body: body ? JSON.parse(body) : null });
     const r = api(url.pathname, body ? JSON.parse(body) : null);
+    if (r?.error === 'RATE_LIMITED') return route.fulfill({
+      status: 429, headers: { 'Retry-After':'60', 'Content-Type':'application/json' }, body: JSON.stringify(r),
+    });
     if (!r) return route.fulfill({ status: 404, contentType: 'application/json', body: '{"error":"MATCHMAKING_OFF"}' });
     return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(r) });
   });
@@ -127,6 +130,18 @@ for (const [w, h] of sizes) {
   check(p.calls.some((c) => c.path.endsWith('/cancel')), 'waiting', 'cancel reaches the directory');
   check(!(await p.locator('[data-qa="competitive-start"]').isDisabled()), 'waiting', 'CTA back after cancel');
   check(p.url().endsWith('/'), 'waiting', 'stays in the lobby');
+  await p.context().close();
+}
+
+// A rate limit must not fall through to a fresh room or start a local buy-in.
+for (const stage of ['list','request']) {
+  const p = await page(browser, 393, 852, path => path.endsWith('/' + stage) ? {error:'RATE_LIMITED'} : LISTING);
+  const cta = p.locator('[data-qa="competitive-start"]');
+  if (stage === 'request') await p.tapOrClick(cta);
+  await settle(p, 400);
+  check(await cta.isDisabled() && (await cta.textContent()).includes('Bitte warte'), stage, '429 shows cooldown');
+  check(p.url().endsWith('/') && await p.evaluate(() =>
+    !Object.keys(sessionStorage).some(k => k.startsWith('kyoto_comp_join:'))), stage, 'no room, no buy-in intent');
   await p.context().close();
 }
 
