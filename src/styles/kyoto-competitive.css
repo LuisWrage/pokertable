@@ -523,7 +523,6 @@
 .kc-presence-text { margin: 0; font-size: 13px; line-height: 1.45; color: #B7C0CE; }
 
 .kc-spectator { max-width: min(380px, 60vw); }
-.kc-test-btn { font-size: 12px; color: #B7C0CE; }
 
 /* ---------------------------------------------------------------- tablet / phone */
 @media (max-width: 960px) {

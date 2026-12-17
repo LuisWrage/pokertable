@@ -156,7 +156,7 @@ export default function CasualDock({ navigate, active, onPreview }: Props) {
         </div>
         <div className="lc-pane lc-pane--join">
           <h2 className="lc-pane-title">Öffentliche Runde</h2>
-          <p className="lc-pane-note">Erst zuschauen, dann mit 100 BB einsteigen. Auch unmarkierte Plätze können KI-Spieler sein.</p>
+          <p className="lc-pane-note">Erst zuschauen, dann mit 100 BB einsteigen.</p>
           {watchError && <p className="lc-error" role="alert">{watchError}</p>}
           <button type="button" className="lc-cta" data-qa="casual-public" disabled={finding}
             onClick={() => void watch()}>{finding ? 'Tisch wird gesucht …' : 'Öffentlicher Runde beitreten'}</button>

@@ -890,7 +890,7 @@ export class PokerTable {
         this.sendError(connId, 'COMPETITIVE_LOCKED', 'Im Competitive-Modus gelten feste Tischregeln.');
         return;
       }
-    } else if (msg.type === 'table:voteKickAfk' || msg.type === 'table:confirmPresence' || msg.type === 'competitive:simulateAfk') {
+    } else if (msg.type === 'table:voteKickAfk' || msg.type === 'table:confirmPresence') {
       this.sendError(connId, 'NOT_COMPETITIVE', 'Nur an Competitive-Tischen möglich.');
       return;
     }
@@ -959,9 +959,6 @@ export class PokerTable {
         break;
       case 'table:confirmPresence':
         this.handleConfirmPresence(seated);
-        break;
-      case 'competitive:simulateAfk':
-        this.handleSimulateAfk(connId);
         break;
     }
     this.broadcastState(); // no-op when nothing visible changed
@@ -3557,17 +3554,6 @@ export class PokerTable {
     if (gone) gone.settlement = settlement;
     this.ensureHost();
     return remaining;
-  }
-
-  /** Test helper ("Test: Gegner AFK simulieren"): one random simulated opponent goes AFK. */
-  private handleSimulateAfk(connId: string): void {
-    const sims = [...this.players.values()].filter((m) => m.isSimulatedOpponent && m.comp && !m.comp.isAfk && this.seatOf(m));
-    if (sims.length === 0) {
-      this.sendError(connId, 'NO_SIM_OPPONENT', 'Kein simulierter Gegner verfügbar.');
-      return;
-    }
-    const pick = sims[Math.floor(this.botRng() * sims.length) % sims.length]!;
-    this.markAfk(pick);
   }
 
   /* ---------------------------------------- helpers --------------------------------------- */
