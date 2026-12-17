@@ -106,7 +106,8 @@ describe('2F transport with a real competitive room', { timeout: 120_000 }, () =
     // Backoff is capped: about one attempt per 5 min, not a hot loop.
     expect(alarms).toBeLessThan((6 * 3_600_000) / BACKOFF_CAP_MS + 40);
     const status = outboxStatus(t.room, Date.now());
-    expect(status.lastError?.error).toMatch(/Network connection lost/);
+    expect(status.lastError?.error).toMatch(/^d1 unavailable: network$/); // neutral diagnosis, never provider text (Codex R12)
+    expect(status.lastError?.error).not.toMatch(/Network connection lost/);
     expect(status.oldestPendingAgeMs).toBeGreaterThan(6 * 3_600_000 - 60_000);
     expect(t.logs.length).toBeGreaterThan(0);
     expect(JSON.stringify(t.logs)).not.toContain('"results"'); // never the payload

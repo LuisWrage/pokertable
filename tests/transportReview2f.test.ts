@@ -1,4 +1,4 @@
-/** Independent acceptance checks. Deliberately opt in: a red result identifies an unmet invariant. */
+/** Independent acceptance checks by Codex (2F review). All 14 must stay green; never weaken an assertion. */
 import { competitiveHarness } from './support/competitiveHarness';
 import { sha256Hex } from '../party/persistence/digest';
 import { describe, expect, it, vi } from 'vitest';
@@ -26,7 +26,8 @@ function hand(n: number, ids=['A','B']): SettleInput {
     results,awards:[{potNo:0,playerId:ids[1],chips:2}],
     stacks:Object.fromEntries(results.map(r=>[r.playerId,r.endChips]))};
 }
-describe.runIf(process.env.REVIEW_2F === '1')('2F review', () => {
+// Fixed on claude/project-thread-uny3if: part of the regular suite since then (REVIEW_2F no longer needed).
+describe('2F review', () => {
   it('R1: local payload changed after settlement must not be acknowledged',async()=>{
     const {room,db,send}=fixture();
     settleHand(room,hand(1),T);

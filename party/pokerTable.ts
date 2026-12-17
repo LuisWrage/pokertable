@@ -66,6 +66,7 @@ import {
   buildCompetitiveRoomConfig,
   buildRoomConfig,
   parseCompetitiveRoomCode,
+  bracketOfCode,
   hashPassword,
   normalizePassword,
   parseSetupFromQuery,
@@ -472,6 +473,7 @@ export class PokerTable {
     this.logger = opts.logger ?? console;
     this.botRng = opts.botRng ?? Math.random;
     this.match = opts.match ?? null;
+    this.codePool = bracketOfCode(this.roomCode)?.pool ?? null;
     const competitiveTier = parseCompetitiveRoomCode(this.roomCode);
     if (competitiveTier) {
       this.storage = opts.storage;
@@ -2741,7 +2743,7 @@ export class PokerTable {
       visits: results.map(r => ({ id: r.visitId, playerId: r.playerId, seat: hand.contrib.get(r.playerId)!.seatIndex,
         joinedMs: Math.min(hand.who.get(r.playerId)?.joinedMs ?? hand.startedAt, hand.startedAt), startChips: r.startChips })),
     };
-    return { instanceId: this.roomCode, handId: hand.handId, pool: this.match?.pool ?? 'practice',
+    return { instanceId: this.roomCode, handId: hand.handId, pool: this.ledgerPool(),
       bigBlind: hand.bigBlind, startedMs: hand.startedAt, settledMs, rake, results, awards: hand.awards, exits, context,
       stacks: Object.fromEntries(results.map(r => [r.playerId, r.endChips])) };
   }
@@ -3155,10 +3157,24 @@ export class PokerTable {
   /* ------------------------------ public tables (matchmaker, 2B) ------------------------------ */
 
   private match: MatchListener | null;
+  /**
+   * Pool fixed by a matchmaker code (`COMP-<TIER>-M<P|R>…`) from construction on (Codex R11). Such a room never
+   * runs the local arrival timer: only the matchmaker seats simulated opponents, and never on a ranked table.
+   */
+  private readonly codePool: 'practice' | 'ranked' | null;
+
+  /** The pool written into every settlement: the code's pool if it has one, never a later RPC's guess. */
+  private ledgerPool(): 'practice' | 'ranked' {
+    return this.codePool ?? this.match?.pool ?? 'practice';
+  }
 
   /** The directory adopts this room (first hold). From then on it owns arrivals; the local 2A timer stops. */
   attachMatchmaker(listener: MatchListener): void {
     if (this.match) return;
+    if (this.codePool && listener.pool !== this.codePool) {
+      this.logger.error(`[${this.roomCode}] matchmaker pool ${listener.pool} contradicts code pool ${this.codePool}`);
+      return;
+    }
     this.match = listener;
     this.cancelArrivals();
   }
@@ -3200,7 +3216,7 @@ export class PokerTable {
    * chairs, so one chair stays free for a person joining at once. Returns how many sat down.
    */
   async matchFill(count: number): Promise<number> {
-    if (!this.isCompetitive() || this.state.settlementError || this.humanSeatedCount() === 0 || this.match?.pool === 'ranked') return 0;
+    if (!this.isCompetitive() || this.state.settlementError || this.humanSeatedCount() === 0 || this.ledgerPool() === 'ranked') return 0;
     let added = 0;
     await this.enqueue(() => {
       const target = balancing.publicTable.target;
@@ -3285,7 +3301,8 @@ export class PokerTable {
 
   private scheduleArrival(): void {
     // Public tables: the matchmaker decides arrivals (matchFill); no second, local refill timer for the same chair.
-    if (this.match) return;
+    // A matchmaker code owns its arrivals even before the first RPC attached the listener (Codex R11).
+    if (this.match || this.codePool) return;
     if (this.arrivalTimer !== null || this.state.isPaused || !this.humanPresent() || this.freeArrivalSeat() < 0) return;
     const { fresh, fillSeconds } = balancing.publicTable;
     const count = this.state.seats.filter(Boolean).length;
@@ -3338,7 +3355,9 @@ export class PokerTable {
         meta.sitOutRequested = false;
       }
     }
-    if (this.timings.botArrivalMs === 0) {
+    if (this.codePool) {
+      // Matchmaker table: arrivals only through matchFill (never on ranked), no local fill.
+    } else if (this.timings.botArrivalMs === 0) {
       for (let i = this.freeArrivalSeat(); i >= 0; i = this.freeArrivalSeat()) this.addBot(i);
     } else this.scheduleArrival();
     this.autoDeal = true;

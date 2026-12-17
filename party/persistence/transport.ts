@@ -13,7 +13,7 @@
  * not from the transport: the transport is at-least-once. A crash after the D1 commit but before the room
  * recorded the ack only means the next attempt is answered with 'duplicate' and acknowledged.
  */
-import { ingestHand, type D1Like } from './ingest';
+import { diagnose, ingestHand, type D1Like } from './ingest';
 import { drain, errorText, OUTBOX_LIMIT, pruneDelivered, RETENTION_MS, nextWakeMs, type IngestOutcome, type OutboxDelivery,
   type RoomStorageLike } from './outbox';
 
@@ -29,7 +29,7 @@ export function ledgerSender(db: D1Like, room: string, log: TransportLog): (d: O
     try {
       outcome = await ingestHand(db, d);
     } catch (err) {
-      outcome = { status: 'error', error: err instanceof Error ? err.message : String(err) };
+      outcome = { status: 'error', error: diagnose(err instanceof Error ? err.message : String(err)) };
     }
     if (outcome.status !== 'applied' && outcome.status !== 'duplicate') {
       log({
@@ -62,10 +62,15 @@ export interface TransportRun { sent: number; failed: number; nextAlarmMs: numbe
 
 /** One alarm run. Without a sender it only prunes (pre-2F behaviour, no retry alarm for pending rows). */
 export async function runTransport(storage: RoomStorageLike, nowMs: number,
-  send?: (d: OutboxDelivery) => Promise<IngestOutcome>, maxPerRun = MAX_PER_RUN): Promise<TransportRun> {
+  send?: (d: OutboxDelivery) => Promise<IngestOutcome>, maxPerRun = MAX_PER_RUN,
+  clock?: () => number): Promise<TransportRun> {
   let sent = 0, failed = 0;
+  // Default clock: the alarm's start plus real elapsed time, so answers that arrive late are timed when they
+  // arrive (Codex R13). Tests and the Worker can inject their own.
+  const started = Date.now();
+  const now = clock ?? (() => nowMs + Math.max(0, Date.now() - started));
   if (send) {
-    const report = await drain(storage, nowMs, send, maxPerRun);
+    const report = await drain(storage, nowMs, send, maxPerRun, now);
     sent = report.sent;
     failed = report.outcomes.filter(o => o.status !== 'applied' && o.status !== 'duplicate').length;
   }

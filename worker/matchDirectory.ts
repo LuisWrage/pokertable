@@ -15,6 +15,7 @@ import { DurableObject } from 'cloudflare:workers';
 import { getServerByName } from 'partyserver';
 import { Matchmaker, type Bracket, type Pool, type RoomPort, type RoomReport } from '../party/matchmaking/matchmaker';
 import { isTierId, type TierId } from '../src/competitive/tiers';
+import { bracketOfCode as roomBracketOfCode } from '../party/roomConfig';
 import type { Main } from './index';
 
 export interface MatchEnv {
@@ -34,11 +35,7 @@ export function matchRoomCode(b: Bracket): string {
 }
 
 export function bracketOfCode(code: string): Bracket | null {
-  const m = /^COMP-([A-Z]+)-M([PR])[A-Z0-9]{6}$/.exec(code.toUpperCase());
-  if (!m || !m[1]) return null;
-  const tierId = m[1].toLowerCase();
-  if (!isTierId(tierId)) return null;
-  return { tierId: tierId as TierId, pool: m[2] === 'R' ? 'ranked' : 'practice' };
+  return roomBracketOfCode(code);
 }
 
 export class MatchDirectory extends DurableObject<MatchEnv> {

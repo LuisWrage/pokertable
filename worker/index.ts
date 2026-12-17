@@ -50,8 +50,13 @@ export class Main extends Server<Env> {
   /** Deliver soon: an alarm in WAKE_DELAY_MS unless one is already set earlier. */
   private async wakeTransport(): Promise<void> {
     const at = Date.now() + WAKE_DELAY_MS;
-    const current = await this.ctx.storage.getAlarm();
-    if (current === null || current > at) await this.ctx.storage.setAlarm(at);
+    try {
+      const current = await this.ctx.storage.getAlarm();
+      if (current === null || current > at) await this.ctx.storage.setAlarm(at);
+    } catch {
+      // Codex review (wake): record a failed alarm write. The next access or settled hand tries again.
+      console.error(JSON.stringify({ evt: 'outbox_wake_failed', room: this.name }));
+    }
   }
 
   async onAlarm() {
