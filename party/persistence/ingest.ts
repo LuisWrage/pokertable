@@ -1,0 +1,217 @@
+/**
+ * Global side of the room -> shared DB data flow, written for Cloudflare D1 (Schritt 2B, Abschnitt 3).
+ * NOT ACTIVE: there is no D1 binding in wrangler.jsonc and nothing in the worker calls this.
+ *
+ * D1 has no interactive transactions (BEGIN/COMMIT are rejected). `db.batch([...])` is atomic but cannot run
+ * JavaScript between its statements. Therefore:
+ *
+ *   1. ONE read: digest of an existing hands row with this event_id, any other event already occupying the
+ *      (instance, seq) or (instance, hand) slot, and the instance's last seq.
+ *   2. Decide in JS: same event + same digest -> 'duplicate' (ack, nothing written); same event + different
+ *      digest -> 'review' (halt, nothing written); seq > last + 1 -> 'gap' with the missing seq.
+ *   3. ONE atomic batch of guarded statements (INSERT ... SELECT ... WHERE guards). Every statement re-checks
+ *      its precondition inside the batch, so a concurrent writer between step 1 and 3 can only turn the batch
+ *      into a no-op, never into a partial or double write. Statements after the hands insert only act if the
+ *      hands row with THIS digest exists, and only once (NOT EXISTS on their own key).
+ *   4. If the hands insert reported 0 changes, re-read and classify (raced duplicate / review / gap).
+ *
+ * Serialization choice: events of one table instance are delivered strictly in seq order by that room's single
+ * outbox (party/persistence/outbox.ts), so per-instance decisions never race in practice; the guards make the
+ * rare redelivery overlap harmless. Decisions that span instances are NOT made here. They go through one
+ * dedicated Durable Object acting as serializer, which can hold an interactive transaction in its own SQLite:
+ *   - seat reservation races across tables of a bracket (read free seats, pick, reserve) -> matchmaking DO;
+ *     D1 only backs it with the partial unique indexes one_occupant / one_seat as a last line of defence.
+ *   - rating projection: a player's rating depends on hands from different instances (read current rating and
+ *     open block, compute, write) -> one rating-ledger DO runs RatingEngine and writes its effects with
+ *     `ratingEffectStatements` (all guarded by their natural keys, so replays are idempotent).
+ *   - sum conservation across a visit (start of hand n+1 = end of hand n + applied refills) needs reads of the
+ *     previous hand and the refills table; the room is the single writer of its instance and checks it before
+ *     settling. Per-hand conservation is validated here again (validateEvent) before anything is written.
+ */
+import type { SettledHandEvent } from './event';
+import { validateEvent } from './event';
+import { sha256Hex } from './digest';
+import type { IngestOutcome } from './outbox';
+import type { RatingEffect } from '../rating/rating';
+import { seasonAt, seasonByIndex, SEASON_ANCHOR_MS } from '../rating/rating';
+
+export interface D1PreparedLike {
+  bind(...values: unknown[]): D1PreparedLike;
+  first<T = Record<string, unknown>>(): Promise<T | null>;
+  all<T = Record<string, unknown>>(): Promise<{ results: T[] }>;
+  run(): Promise<{ meta: { changes: number } }>;
+}
+export interface D1Like {
+  prepare(sql: string): D1PreparedLike;
+  /** Atomic: all statements commit together or none does. */
+  batch(statements: D1PreparedLike[]): Promise<Array<{ meta: { changes: number } }>>;
+}
+
+export interface IngestOptions { anchorMs?: number }
+
+interface ReadRow { same_digest: string | null; slot_event: string | null; last_seq: number }
+
+const READ_SQL = `SELECT
+  (SELECT digest FROM hands WHERE event_id = ?1) AS same_digest,
+  (SELECT event_id FROM hands WHERE instance_id = ?2 AND event_id <> ?1 AND (seq = ?3 OR hand_id = ?4) LIMIT 1) AS slot_event,
+  (SELECT coalesce(max(seq), 0) FROM hands WHERE instance_id = ?2) AS last_seq`;
+
+function classify(read: ReadRow, e: SettledHandEvent, digest: string): IngestOutcome | null {
+  if (read.same_digest !== null) {
+    return read.same_digest === digest ? { status: 'duplicate' }
+      : { status: 'review', reason: `event ${e.eventId} already stored with a different digest` };
+  }
+  if (read.slot_event !== null) return { status: 'review', reason: `slot of seq ${e.seq} held by ${read.slot_event}` };
+  if (e.seq > read.last_seq + 1) return { status: 'gap', missingSeq: read.last_seq + 1 };
+  if (e.seq <= read.last_seq) return { status: 'review', reason: `seq ${e.seq} behind last ${read.last_seq}` };
+  return null;
+}
+
+/** Guarded insert of a season window unless any season already overlaps it (the season_window trigger aborts). */
+export function seasonStatement(db: D1Like, startedMs: number, anchorMs = SEASON_ANCHOR_MS): D1PreparedLike | null {
+  const s = seasonAt(startedMs, anchorMs);
+  if (!s) return null;
+  return db.prepare(`INSERT INTO seasons(id, start_ms, end_ms, frozen_ms) SELECT ?1, ?2, ?3, NULL
+    WHERE NOT EXISTS (SELECT 1 FROM seasons WHERE start_ms < ?3 AND end_ms > ?2)`).bind(s.id, s.startMs, s.endMs);
+}
+
+export function handStatements(db: D1Like, e: SettledHandEvent, digest: string, anchorMs = SEASON_ANCHOR_MS): D1PreparedLike[] {
+  const results = JSON.stringify(e.results.map(r => ({ ...r, showdown: r.showdown ? 1 : 0 })));
+  const statements: D1PreparedLike[] = [];
+  const season = seasonStatement(db, e.startedMs, anchorMs);
+  if (season) statements.push(season);
+  // Guards: not stored yet, contiguous seq, and allowed participants for the pool (ranked = humans only,
+  // simulation = AI only). The pool/instance match itself is enforced by the hands -> table_instances FK.
+  statements.push(db.prepare(`INSERT INTO hands(event_id, instance_id, hand_id, pool, seq, bb, started_ms, settled_ms, digest)
+    SELECT ?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9
+    WHERE NOT EXISTS (SELECT 1 FROM hands WHERE event_id = ?1)
+      AND (SELECT coalesce(max(seq), 0) FROM hands WHERE instance_id = ?2) = ?5 - 1
+      AND NOT EXISTS (SELECT 1 FROM json_each(?10) j JOIN players p ON p.id = json_extract(j.value, '$.playerId')
+        WHERE (?4 = 'ranked' AND p.kind <> 'human') OR (?4 = 'simulation' AND p.kind <> 'ai'))`)
+    .bind(e.eventId, e.instanceId, e.handId, e.pool, e.seq, e.bigBlind, e.startedMs, e.settledMs, digest, results));
+  const mine = `EXISTS (SELECT 1 FROM hands WHERE event_id = ?1 AND digest = ?2)`;
+  statements.push(db.prepare(`INSERT INTO results(event_id, instance_id, player_id, visit_id, start_chips, committed, returned, end_chips, showdown)
+    SELECT ?1, ?3, json_extract(j.value, '$.playerId'), json_extract(j.value, '$.visitId'),
+      json_extract(j.value, '$.startChips'), json_extract(j.value, '$.committed'), json_extract(j.value, '$.returned'),
+      json_extract(j.value, '$.endChips'), json_extract(j.value, '$.showdown')
+    FROM json_each(?4) j
+    WHERE ${mine} AND NOT EXISTS (SELECT 1 FROM results WHERE event_id = ?1)`)
+    .bind(e.eventId, digest, e.instanceId, results));
+  if (e.awards.length) {
+    statements.push(db.prepare(`INSERT INTO awards(event_id, pot_no, player_id, chips)
+      SELECT ?1, json_extract(j.value, '$.potNo'), json_extract(j.value, '$.playerId'), json_extract(j.value, '$.chips')
+      FROM json_each(?3) j
+      WHERE ${mine} AND NOT EXISTS (SELECT 1 FROM awards WHERE event_id = ?1)`)
+      .bind(e.eventId, digest, JSON.stringify(e.awards)));
+  }
+  for (const x of e.exits) {
+    statements.push(db.prepare(`UPDATE visits SET status = 'closed', exited_ms = ?3, end_chips = ?4, reserved_until_ms = NULL
+      WHERE id = ?5 AND player_id = ?6 AND instance_id = ?7 AND exited_ms IS NULL AND ${mine}`)
+      .bind(e.eventId, digest, x.exitedMs, x.endChips, x.visitId, x.playerId, e.instanceId));
+  }
+  return statements;
+}
+
+// Deterministic failures: retrying the same batch can never succeed, so stop and ask for review.
+const isConstraint = (message: string) =>
+  /\b(constraint failed|foreign key|unique|not null)\b|SQLITE_CONSTRAINT|invalid seat|season overlap|invalid block|immutable/i.test(message);
+
+/**
+ * Apply one delivered event. Returns the outcome the room outbox records. Transient failures ('error') are
+ * retried with backoff; deterministic failures (constraint/trigger violations, invalid payload) become 'review'.
+ */
+export async function ingestHand(db: D1Like, delivery: { payload: string; digest: string }, opts: IngestOptions = {}): Promise<IngestOutcome> {
+  const digest = sha256Hex(delivery.payload);
+  if (digest !== delivery.digest) return { status: 'review', reason: 'digest does not match payload' };
+  let event: SettledHandEvent;
+  try {
+    event = JSON.parse(delivery.payload) as SettledHandEvent;
+  } catch {
+    return { status: 'review', reason: 'payload is not JSON' };
+  }
+  const errors = validateEvent(event);
+  if (errors.length) return { status: 'review', reason: `invalid event: ${errors.join(', ')}` };
+
+  const read = async () => (await db.prepare(READ_SQL).bind(event.eventId, event.instanceId, event.seq, event.handId).first<ReadRow>())!;
+  try {
+    const decided = classify(await read(), event, digest);
+    if (decided) return decided;
+    const results = await db.batch(handStatements(db, event, digest, opts.anchorMs));
+    const handIndex = seasonAt(event.startedMs, opts.anchorMs ?? SEASON_ANCHOR_MS) ? 1 : 0;
+    if (results[handIndex]!.meta.changes === 1) return { status: 'applied' };
+    // The guarded insert did nothing: someone else won the race, or a participant/seq guard refused it.
+    return classify(await read(), event, digest)
+      ?? { status: 'review', reason: 'guard rejected the hand (participants not allowed for this pool)' };
+  } catch (err) {
+    const message = err instanceof Error ? err.message : String(err);
+    return isConstraint(message) ? { status: 'review', reason: message } : { status: 'error', error: message };
+  }
+}
+
+/**
+ * Translate RatingEngine effects into guarded statements for one atomic batch (run by the single rating-ledger
+ * serializer). Every statement is keyed by its natural id, so replaying the same effects is a no-op.
+ */
+export function ratingEffectStatements(db: D1Like, effects: readonly RatingEffect[], anchorMs = SEASON_ANCHOR_MS): D1PreparedLike[] {
+  const out: D1PreparedLike[] = [];
+  const seasons = new Set<string>();
+  const ensureSeason = (id: string) => {
+    if (seasons.has(id)) return;
+    seasons.add(id);
+    const w = seasonByIndex(Number(id.slice(1)) - 1, anchorMs);
+    out.push(seasonStatement(db, w.startMs, anchorMs)!);
+  };
+  const history = (h: Extract<RatingEffect, { history: unknown }>['history']) => {
+    ensureSeason(h.season_id);
+    out.push(db.prepare(`INSERT INTO rating_history(id, player_id, season_id, pool, kind, block_id, day_utc, before_milli, after_milli, at_ms)
+      SELECT ?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10 WHERE NOT EXISTS (SELECT 1 FROM rating_history WHERE id = ?1)`)
+      .bind(h.id, h.player_id, h.season_id, h.pool, h.kind, h.block_id, h.day_utc, h.before_milli, h.after_milli, h.at_ms));
+  };
+  for (const fx of effects) {
+    switch (fx.type) {
+      case 'blockOpened': {
+        const r = fx.row;
+        ensureSeason(r.season_id);
+        out.push(db.prepare(`INSERT INTO rating_blocks(id, player_id, season_id, pool, formula, initial_milli, k, reason, posted_ms)
+          SELECT ?1, ?2, ?3, ?4, ?5, ?6, ?7, NULL, NULL WHERE NOT EXISTS (SELECT 1 FROM rating_blocks WHERE id = ?1)`)
+          .bind(r.id, r.player_id, r.season_id, r.pool, r.formula, r.initial_milli, r.k));
+        break;
+      }
+      case 'memberAdded': {
+        const r = fx.row;
+        out.push(db.prepare(`INSERT INTO block_members(block_id, player_id, pool, event_id, ordinal, opponents_milli, self_milli)
+          SELECT ?1, ?2, ?3, ?4, ?5, ?6, ?7 WHERE NOT EXISTS (SELECT 1 FROM block_members WHERE event_id = ?4 AND player_id = ?2)`)
+          .bind(r.block_id, r.player_id, r.pool, r.event_id, r.ordinal, r.opponents_milli, r.self_milli));
+        break;
+      }
+      case 'blockPosted':
+        out.push(db.prepare('UPDATE rating_blocks SET reason = ?2, posted_ms = ?3 WHERE id = ?1 AND posted_ms IS NULL')
+          .bind(fx.blockId, fx.reason, fx.postedMs));
+        history(fx.history);
+        break;
+      case 'decay':
+      case 'reset':
+        history(fx.history);
+        break;
+      case 'finalRank': {
+        const r = fx.row;
+        out.push(db.prepare(`INSERT INTO final_ranks(season_id, pool, player_id, rank_no, rating_milli)
+          SELECT ?1, ?2, ?3, ?4, ?5 WHERE NOT EXISTS (SELECT 1 FROM final_ranks WHERE season_id = ?1 AND pool = ?2 AND player_id = ?3)`)
+          .bind(r.season_id, r.pool, r.player_id, r.rank_no, r.rating_milli));
+        break;
+      }
+      case 'badge': {
+        const r = fx.row;
+        out.push(db.prepare(`INSERT INTO season_badges(season_id, pool, player_id, item_id, awarded_ms)
+          SELECT ?1, ?2, ?3, ?4, ?5 WHERE NOT EXISTS (SELECT 1 FROM season_badges WHERE season_id = ?1 AND player_id = ?3)`)
+          .bind(r.season_id, r.pool, r.player_id, r.item_id, r.awarded_ms));
+        out.push(db.prepare(`INSERT INTO entitlements(player_id, item_id, source, source_key, line_id, from_ms, until_ms, revoked_ms)
+          SELECT ?1, ?2, 'season', ?3, NULL, ?4, NULL, NULL
+          WHERE NOT EXISTS (SELECT 1 FROM entitlements WHERE player_id = ?1 AND item_id = ?2 AND source = 'season' AND source_key = ?3)`)
+          .bind(r.player_id, r.item_id, r.season_id, r.awarded_ms));
+        break;
+      }
+    }
+  }
+  return out;
+}

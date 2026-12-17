@@ -85,6 +85,23 @@ class Schema(unittest.TestCase):
         self.run_sql("INSERT INTO rating_history VALUES ('d','B','s','ranked','decay',NULL,8,1408000,1400000,10)")
         self.rejected("INSERT INTO rating_history VALUES ('d2','B','s','ranked','decay',NULL,8,1408000,1400000,11)")
 
+    def test_room_settlement_and_outbox_commit_together(self):
+        room = sqlite3.connect(":memory:", isolation_level=None)
+        self.addCleanup(room.close)
+        migrate(room, "room")
+        settle = "INSERT INTO room_settlements VALUES ('t','h{0}',{0},'t:h{0}','{1}',5,'{{}}')"
+        enqueue = "INSERT INTO settlement_outbox VALUES ('t:h{0}','t','h{0}',{0},1,'{{}}',0,0,0,NULL)"
+        room.executescript("BEGIN;" + settle.format(1, "a" * 64) + ";" + enqueue.format(1) + ";COMMIT;")
+        with self.assertRaises(sqlite3.IntegrityError):  # enqueue fails -> settlement must roll back too
+            room.executescript("BEGIN;" + settle.format(2, "b" * 64) + ";" + enqueue.format(1) + ";")
+        room.execute("ROLLBACK")
+        self.assertEqual(room.execute("SELECT count(*) FROM room_settlements").fetchone(), (1,))
+        with self.assertRaises(sqlite3.IntegrityError):
+            room.execute(settle.format(3, "short"))
+        room.execute("INSERT INTO outbox_halts VALUES ('t','t:h1','review',NULL,0)")
+        with self.assertRaises(sqlite3.IntegrityError):
+            room.execute("INSERT INTO outbox_halts VALUES ('t','t:h1','gap',NULL,1)")
+
     def test_purchase_and_temporary_rights(self):
         self.db.executescript("""
           INSERT INTO accounts VALUES ('A','human',0);

@@ -1,0 +1,226 @@
+/**
+ * Room side of the room -> shared DB data flow (Schritt 2B, Abschnitt 3). NOT ACTIVE in the live room yet.
+ *
+ * Works on a minimal interface that a Durable Object's `ctx.storage` satisfies directly:
+ *   storage.sql.exec(sql, ...bindings) -> iterable cursor with toArray()
+ *   storage.transactionSync(fn)        -> runs fn atomically (DO SQLite rejects BEGIN/COMMIT in exec)
+ *
+ * Guarantees
+ * - settleHand writes the durable room settlement row AND the outbox row in ONE transactionSync. Either both
+ *   exist or neither. The digest is computed synchronously from the exact payload bytes that are committed.
+ * - Per instance, delivery is strictly ordered by seq: only the lowest undelivered seq is ever offered.
+ * - A row is marked delivered only after the global side acknowledged it ('applied' or 'duplicate').
+ * - Failures back off exponentially (1 s, 2 s, 4 s ... capped at 5 min). 'review' halts the instance until an
+ *   operator resumes it; 'gap' rewinds delivery to the missing seq if this room still has it, else halts.
+ * - No timers: the caller sets a DO alarm to `nextWakeMs()` and passes its own clock into every call.
+ */
+import type { Migration } from './roomMigrations';
+import { ROOM_MIGRATIONS } from './roomMigrations';
+import { EVENT_SCHEMA_VERSION, encodeEvent, eventIdFor, validateEvent, type SettledAward, type SettledExit,
+  type SettledHandEvent, type SettledResult, type Pool } from './event';
+import { sha256Hex } from './digest';
+
+export type SqlValue = string | number | null | ArrayBuffer;
+export interface SqlCursorLike<T> extends Iterable<T> { toArray(): T[] }
+export interface SqlStorageLike {
+  exec<T = Record<string, SqlValue>>(query: string, ...bindings: SqlValue[]): SqlCursorLike<T>;
+}
+export interface RoomStorageLike {
+  sql: SqlStorageLike;
+  transactionSync<T>(fn: () => T): T;
+}
+
+export type IngestOutcome =
+  | { status: 'applied' }
+  | { status: 'duplicate' }
+  | { status: 'review'; reason: string }
+  | { status: 'gap'; missingSeq: number }
+  | { status: 'error'; error: string };
+
+export const BACKOFF_BASE_MS = 1_000;
+export const BACKOFF_CAP_MS = 5 * 60_000;
+
+export function backoffMs(attempts: number): number {
+  return Math.min(BACKOFF_CAP_MS, BACKOFF_BASE_MS * 2 ** Math.max(0, Math.min(attempts - 1, 30)));
+}
+
+const VERSION_TABLE = `CREATE TABLE IF NOT EXISTS room_schema_migrations (
+  name TEXT PRIMARY KEY NOT NULL, applied_ms INTEGER NOT NULL
+) STRICT`;
+
+/** Apply pending room migrations in name order, each with its version row in one transaction. */
+export function migrateRoom(storage: RoomStorageLike, nowMs: number, migrations: readonly Migration[] = ROOM_MIGRATIONS): string[] {
+  storage.sql.exec(VERSION_TABLE);
+  const done = new Set(storage.sql.exec<{ name: string }>('SELECT name FROM room_schema_migrations').toArray().map(r => r.name));
+  const applied: string[] = [];
+  for (const m of [...migrations].sort((a, b) => (a.name < b.name ? -1 : 1))) {
+    if (done.has(m.name)) continue;
+    storage.transactionSync(() => {
+      storage.sql.exec(m.sql);
+      storage.sql.exec('INSERT INTO room_schema_migrations(name, applied_ms) VALUES (?, ?)', m.name, nowMs);
+    });
+    applied.push(m.name);
+  }
+  return applied;
+}
+
+export interface SettleInput {
+  instanceId: string;
+  handId: string;
+  pool: Pool;
+  bigBlind: number;
+  startedMs: number;
+  settledMs: number;
+  results: SettledResult[];
+  awards: SettledAward[];
+  exits?: SettledExit[];
+  /** End stacks to restore the table after a restart (room-local only, not part of the event). */
+  stacks: Record<string, number>;
+}
+
+export interface SettleResult { eventId: string; seq: number; digest: string; created: boolean }
+
+/**
+ * Durably settle a finished hand and enqueue its event, atomically. Calling it again for the same hand with the
+ * same content returns the existing row (created=false); different content throws (the hand is already final).
+ */
+export function settleHand(storage: RoomStorageLike, input: SettleInput, nowMs: number): SettleResult {
+  return storage.transactionSync(() => {
+    const eventId = eventIdFor(input.instanceId, input.handId);
+    const existing = storage.sql.exec<{ seq: number; digest: string }>(
+      'SELECT seq, digest FROM room_settlements WHERE instance_id = ? AND hand_id = ?', input.instanceId, input.handId,
+    ).toArray()[0];
+    const seq = existing?.seq ?? (storage.sql.exec<{ n: number }>(
+      'SELECT coalesce(max(seq), 0) + 1 AS n FROM room_settlements WHERE instance_id = ?', input.instanceId,
+    ).toArray()[0]!.n);
+    const event: SettledHandEvent = {
+      v: EVENT_SCHEMA_VERSION, eventId, instanceId: input.instanceId, handId: input.handId, pool: input.pool, seq,
+      bigBlind: input.bigBlind, startedMs: input.startedMs, settledMs: input.settledMs,
+      results: input.results, awards: input.awards, exits: input.exits ?? [],
+    };
+    const errors = validateEvent(event);
+    if (errors.length) throw new Error(`invalid settlement ${eventId}: ${errors.join(', ')}`);
+    const { payload, digest } = encodeEvent(event);
+    if (existing) {
+      if (existing.digest !== digest) throw new Error(`hand ${eventId} already settled with different content`);
+      return { eventId, seq, digest, created: false };
+    }
+    storage.sql.exec(
+      'INSERT INTO room_settlements(instance_id, hand_id, seq, event_id, digest, settled_ms, stacks) VALUES (?, ?, ?, ?, ?, ?, ?)',
+      input.instanceId, input.handId, seq, eventId, digest, input.settledMs, JSON.stringify(input.stacks),
+    );
+    storage.sql.exec(
+      `INSERT INTO settlement_outbox(event_id, instance_id, hand_id, seq, schema_version, payload, created_ms, attempts, retry_ms, delivered_ms)
+       VALUES (?, ?, ?, ?, ?, ?, ?, 0, ?, NULL)`,
+      eventId, input.instanceId, input.handId, seq, EVENT_SCHEMA_VERSION, payload, nowMs, nowMs,
+    );
+    return { eventId, seq, digest, created: true };
+  });
+}
+
+export interface OutboxDelivery {
+  eventId: string;
+  instanceId: string;
+  seq: number;
+  payload: string;
+  digest: string;
+  attempts: number;
+}
+
+interface OutboxRow { event_id: string; instance_id: string; seq: number; payload: string; attempts: number; retry_ms: number }
+
+const HEAD_SQL = `SELECT o.event_id, o.instance_id, o.seq, o.payload, o.attempts, o.retry_ms FROM settlement_outbox o
+  WHERE o.delivered_ms IS NULL
+    AND o.seq = (SELECT min(x.seq) FROM settlement_outbox x WHERE x.instance_id = o.instance_id AND x.delivered_ms IS NULL)
+    AND NOT EXISTS (SELECT 1 FROM outbox_halts h WHERE h.instance_id = o.instance_id)`;
+
+/** The next event to send: the head of some non-halted instance whose retry time has come. */
+export function nextDelivery(storage: RoomStorageLike, nowMs: number): OutboxDelivery | null {
+  const row = storage.sql.exec<OutboxRow>(`${HEAD_SQL} AND o.retry_ms <= ? ORDER BY o.retry_ms, o.instance_id LIMIT 1`, nowMs)
+    .toArray()[0];
+  if (!row) return null;
+  return { eventId: row.event_id, instanceId: row.instance_id, seq: row.seq, payload: row.payload,
+    digest: sha256Hex(row.payload), attempts: row.attempts };
+}
+
+/** When the DO alarm should fire next (null = nothing pending or everything halted). */
+export function nextWakeMs(storage: RoomStorageLike): number | null {
+  const row = storage.sql.exec<{ t: number | null }>(`SELECT min(retry_ms) AS t FROM (${HEAD_SQL})`).toArray()[0];
+  return row?.t ?? null;
+}
+
+export function recordOutcome(storage: RoomStorageLike, delivery: OutboxDelivery, outcome: IngestOutcome, nowMs: number): void {
+  storage.transactionSync(() => {
+    const attempts = delivery.attempts + 1;
+    switch (outcome.status) {
+      case 'applied':
+      case 'duplicate':
+        storage.sql.exec('UPDATE settlement_outbox SET delivered_ms = ?, attempts = ? WHERE event_id = ? AND delivered_ms IS NULL',
+          nowMs, attempts, delivery.eventId);
+        return;
+      case 'error':
+        storage.sql.exec('UPDATE settlement_outbox SET attempts = ?, retry_ms = ? WHERE event_id = ?',
+          attempts, nowMs + backoffMs(attempts), delivery.eventId);
+        return;
+      case 'review':
+        storage.sql.exec('UPDATE settlement_outbox SET attempts = ? WHERE event_id = ?', attempts, delivery.eventId);
+        halt(storage, delivery, 'review', outcome.reason, nowMs);
+        return;
+      case 'gap': {
+        storage.sql.exec('UPDATE settlement_outbox SET attempts = ? WHERE event_id = ?', attempts, delivery.eventId);
+        const have = storage.sql.exec<{ n: number }>(
+          'SELECT count(*) AS n FROM settlement_outbox WHERE instance_id = ? AND seq >= ? AND seq < ?',
+          delivery.instanceId, outcome.missingSeq, delivery.seq).toArray()[0]!.n;
+        if (outcome.missingSeq >= delivery.seq || have !== delivery.seq - outcome.missingSeq) {
+          halt(storage, delivery, 'gap', `global expects seq ${outcome.missingSeq}, room cannot resend it`, nowMs);
+          return;
+        }
+        // The shared DB lost acknowledged events (e.g. restored from a backup): resend from the missing seq.
+        storage.sql.exec('UPDATE settlement_outbox SET delivered_ms = NULL, retry_ms = ? WHERE instance_id = ? AND seq >= ?',
+          nowMs, delivery.instanceId, outcome.missingSeq);
+        return;
+      }
+    }
+  });
+}
+
+function halt(storage: RoomStorageLike, d: OutboxDelivery, reason: 'review' | 'gap', detail: string, nowMs: number) {
+  storage.sql.exec(
+    'INSERT INTO outbox_halts(instance_id, event_id, reason, detail, at_ms) VALUES (?, ?, ?, ?, ?) ON CONFLICT(instance_id) DO NOTHING',
+    d.instanceId, d.eventId, reason, detail, nowMs);
+}
+
+/** Operator action after a review: lift the halt; delivery resumes with the same head. */
+export function resumeInstance(storage: RoomStorageLike, instanceId: string, nowMs: number): void {
+  storage.transactionSync(() => {
+    storage.sql.exec('DELETE FROM outbox_halts WHERE instance_id = ?', instanceId);
+    storage.sql.exec('UPDATE settlement_outbox SET retry_ms = ? WHERE instance_id = ? AND delivered_ms IS NULL', nowMs, instanceId);
+  });
+}
+
+export interface DrainReport { sent: number; outcomes: Array<{ eventId: string; status: IngestOutcome['status'] }> }
+
+/**
+ * Deliver due events one by one (bounded by maxPerRun). `send` performs the transport (RPC to the ingest
+ * Worker/DO) and may throw; a throw counts as a transient error. Run only one drain per room at a time (the DO
+ * alarm); a concurrent duplicate send is harmless because ingest acks identical digests.
+ */
+export async function drain(
+  storage: RoomStorageLike, nowMs: number, send: (d: OutboxDelivery) => Promise<IngestOutcome>, maxPerRun = 20,
+): Promise<DrainReport> {
+  const report: DrainReport = { sent: 0, outcomes: [] };
+  for (let i = 0; i < maxPerRun; i++) {
+    const d = nextDelivery(storage, nowMs);
+    if (!d) break;
+    let outcome: IngestOutcome;
+    try {
+      outcome = await send(d);
+    } catch (err) {
+      outcome = { status: 'error', error: err instanceof Error ? err.message : String(err) };
+    }
+    recordOutcome(storage, d, outcome, nowMs);
+    report.sent += 1;
+    report.outcomes.push({ eventId: d.eventId, status: outcome.status });
+  }
+  return report;
+}
