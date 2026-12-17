@@ -245,6 +245,8 @@ export type ClientMessage =
       password?: string;
       /** Competitive rooms: chosen buy-in plus the profile values the settlement needs (test phase, no account). */
       competitive?: CompetitiveJoinInfo;
+      /** Public tables: the matchmaker's seat hold. The held chair is used; nobody else may take it meanwhile. */
+      matchReservationId?: string;
     }
   | { type: 'seat:leave' }
   | { type: 'seat:sitOut'; sittingOut: boolean }

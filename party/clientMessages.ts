@@ -37,7 +37,9 @@ export function parseClientMessage(raw: unknown): ParseResult {
   switch (m.type) {
     case 'seat:join':
       if (!isInt(m.seatIndex) || !isStr(m.name, 64)) return bad('seat:join braucht seatIndex und name.');
-      if (!optStr(m.playerId) || !optStr(m.seatToken) || !optStr(m.password, 256)) return bad('Ungültige seat:join-Felder.');
+      if (!optStr(m.playerId) || !optStr(m.seatToken) || !optStr(m.password, 256) || !optStr(m.matchReservationId, 64)) {
+        return bad('Ungültige seat:join-Felder.');
+      }
       let competitive: CompetitiveJoinInfo | undefined;
       if (m.competitive !== undefined) {
         const c = m.competitive as Record<string, unknown> | null;
@@ -59,6 +61,7 @@ export function parseClientMessage(raw: unknown): ParseResult {
           seatToken: m.seatToken as string | undefined,
           password: m.password as string | undefined,
           ...(competitive ? { competitive } : {}),
+          ...(typeof m.matchReservationId === 'string' ? { matchReservationId: m.matchReservationId } : {}),
         },
       };
     case 'seat:leave':

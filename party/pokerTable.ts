@@ -44,6 +44,7 @@ import type { CompletedHandRecord, EconomyAdapter, HandActionRecord, RakeResult 
 import { parseClientMessage } from './clientMessages';
 import { lostAsFavorite, planReaction, potReaction, ReactionBudget, reactionDelay, shownBluff } from './botReactions';
 import { BOT_NAMES } from './botNames';
+import type { RoomReport } from './matchmaking/matchmaker';
 import { balancing } from './config/balancing.config';
 import { between, createProfile, profileName, shouldLeave, thinkMs, varyMove, type Profile, type Reaction } from './botProfile';
 import {
@@ -165,6 +166,20 @@ export interface PokerTableOptions {
   logger?: Pick<Console, 'error'>;
   /** Injectable randomness for bots (style, names, decisions, think time). Defaults to Math.random. */
   botRng?: () => number;
+  /**
+   * Public tables (Schritt 2B): the matchmaker decides seats, fills and releases (party/matchmaking). The room only
+   * executes and reports back; without a listener the table keeps its local 2A seat lifecycle.
+   */
+  match?: MatchListener;
+}
+
+export interface MatchListener {
+  /** 'ranked' tables are human-only: the room refuses every simulated opponent. */
+  pool: 'practice' | 'ranked';
+  /** A held chair was taken by the person it was held for. */
+  confirmed(reservationId: string): void;
+  /** Occupancy changed (called after state broadcasts, deduplicated). */
+  report(r: RoomReport): void;
 }
 
 /** Room summary served over HTTP GET (lobby preview, password prompt). Contains no secrets. */
@@ -424,6 +439,7 @@ export class PokerTable {
     this.now = opts.now ?? (() => Date.now());
     this.logger = opts.logger ?? console;
     this.botRng = opts.botRng ?? Math.random;
+    this.match = opts.match ?? null;
     const competitiveTier = parseCompetitiveRoomCode(this.roomCode);
     if (competitiveTier) {
       // Competitive tables are configured by their code alone (fixed tier rules, never by query / HTTP setup).
@@ -703,6 +719,7 @@ export class PokerTable {
    */
   private broadcastState(): void {
     this.refreshDerivedState();
+    this.reportToMatchmaker();
     const fp = JSON.stringify(this.state);
     for (const [connId, info] of this.conns) {
       if (!info.authorized) continue; // password rooms: no state before authorization
@@ -949,7 +966,15 @@ export class PokerTable {
       compJoin = msg.competitive;
     }
     // Competitive: the player never picks a chair; the server seats them on a free or simulated seat.
-    const seatIndex = competitive ? this.pickCompetitiveSeat(msg.seatIndex) : msg.seatIndex;
+    // Public tables: the chair the matchmaker held for this person (validated below).
+    const held = msg.matchReservationId
+      ? [...this.matchHolds].find(([i, h]) => h.reservationId === msg.matchReservationId && this.matchHeld(i))?.[0]
+      : undefined;
+    if (msg.matchReservationId && held === undefined) {
+      this.sendError(connId, 'RESERVATION_EXPIRED', 'Deine Platzreservierung ist abgelaufen. Bitte such erneut.');
+      return;
+    }
+    const seatIndex = held !== undefined ? held : competitive ? this.pickCompetitiveSeat(msg.seatIndex) : msg.seatIndex;
     if (competitive && seatIndex < 0) {
       this.sendError(connId, 'TABLE_FULL', 'Dieser Competitive-Tisch ist voll.');
       return;
@@ -967,6 +992,10 @@ export class PokerTable {
     const occupantMeta = occupant ? this.players.get(occupant.playerId) ?? null : null;
     if ((occupant && !occupantMeta?.isBot) || this.reservedSeats.has(seatIndex)) {
       this.sendError(connId, 'SEAT_TAKEN', 'Dieser Platz ist schon besetzt.');
+      return;
+    }
+    if (held === undefined && this.matchHeld(seatIndex)) {
+      this.sendError(connId, 'SEAT_TAKEN', 'Dieser Platz ist schon für jemanden reserviert.');
       return;
     }
     const nameKey = nameKeyOf(name);
@@ -1102,6 +1131,10 @@ export class PokerTable {
     this.send(connId, { type: 'session:auth', playerId, seatToken: meta.seatToken });
     if (stack <= 0) this.sendError(connId, 'NO_CHIPS', 'Keine Chips mehr — frag einen Rebuy an.');
     this.dropReservationsOf(connId);
+    if (held !== undefined) {
+      this.matchHolds.delete(held);
+      this.match?.confirmed(msg.matchReservationId!);
+    }
     this.coolingSeats.delete(seatIndex);
     this.renameBotsNamed(nameKey);
     this.ensureHost();
@@ -2860,7 +2893,7 @@ export class PokerTable {
   private pickCompetitiveSeat(requested: number): number {
     const n = this.state.config.maxSeats;
     const inRange = (i: number) => Number.isInteger(i) && i >= 0 && i < n;
-    const free = (i: number) => !this.state.seats[i] && !this.reservedSeats.has(i);
+    const free = (i: number) => !this.state.seats[i] && !this.reservedSeats.has(i) && !this.matchHeld(i);
     const simSeat = (i: number) => this.isBotSeat(i) && !this.seatReservations.has(i) && !this.reservedSeats.has(i);
     const idleSim = (i: number) => simSeat(i) && !this.isParticipant(this.state.seats[i]!);
     const all = Array.from({ length: n }, (_, i) => i);
@@ -2870,6 +2903,104 @@ export class PokerTable {
       if (hit !== undefined) return hit;
     }
     return -1;
+  }
+
+  /* ------------------------------ public tables (matchmaker, 2B) ------------------------------ */
+
+  private readonly match: MatchListener | null;
+  /** Chairs the matchmaker holds for a person on the way in (seatIndex -> hold). Expire on their own clock. */
+  private readonly matchHolds = new Map<number, { reservationId: string; playerId: string; expiresAt: number }>();
+  private lastMatchReport = '';
+
+  private matchHeld(seatIndex: number): boolean {
+    const h = this.matchHolds.get(seatIndex);
+    if (h && this.now() >= h.expiresAt) this.matchHolds.delete(seatIndex);
+    return this.matchHolds.has(seatIndex);
+  }
+
+  private chairFree(i: number): boolean {
+    return !this.state.seats[i] && !this.reservedSeats.has(i) && !this.seatReservations.has(i) && !this.matchHeld(i);
+  }
+
+  /** Matchmaker: hold a free chair. Refused when anybody sits there or another hold is still valid. */
+  matchHold(h: { reservationId: string; playerId: string; seatIndex: number; expiresAt: number }): boolean {
+    if (!Number.isInteger(h.seatIndex) || h.seatIndex < 0 || h.seatIndex >= this.state.config.maxSeats) return false;
+    if (!this.chairFree(h.seatIndex) || h.expiresAt <= this.now()) return false;
+    this.matchHolds.set(h.seatIndex, { reservationId: h.reservationId, playerId: h.playerId, expiresAt: h.expiresAt });
+    return true;
+  }
+
+  matchRelease(reservationId: string): void {
+    for (const [i, h] of this.matchHolds) if (h.reservationId === reservationId) this.matchHolds.delete(i);
+  }
+
+  /** Free chairs in seat order (not held, not reserved, nobody sitting). */
+  matchFreeSeats(): number[] {
+    return Array.from({ length: this.state.config.maxSeats }, (_, i) => i).filter((i) => this.chairFree(i));
+  }
+
+  /**
+   * Matchmaker: add up to `count` simulated opponents (practice tables only), never past the target of occupied
+   * chairs, so one chair stays free for a person joining at once. Returns how many sat down.
+   */
+  async matchFill(count: number): Promise<number> {
+    if (!this.isCompetitive() || this.humanSeatedCount() === 0 || this.match?.pool === 'ranked') return 0;
+    let added = 0;
+    await this.enqueue(() => {
+      const target = balancing.publicTable.target;
+      for (const i of this.matchFreeSeats()) {
+        const occupied = this.state.seats.filter(Boolean).length + this.matchHolds.size;
+        if (added >= count || occupied >= target) break;
+        this.addBot(i);
+        added += 1;
+      }
+      if (added) {
+        this.autoDeal = true;
+        this.scheduleAutoStart();
+        this.broadcastState();
+      }
+    });
+    return added;
+  }
+
+  /**
+   * Matchmaker: a person waits for this full table. One simulated opponent leaves: at once if it holds no cards,
+   * otherwise right after its hand. Returns the chair that becomes free, or -1.
+   */
+  matchReleaseSim(): number {
+    const sims = [...this.players.values()].filter((m) => m.isBot && m.seatIndex !== null && !m.leavePending);
+    const idle = sims.find((m) => !this.isParticipant(this.state.seats[m.seatIndex!]!));
+    const pick = idle ?? sims[0];
+    if (!pick || pick.seatIndex === null) return -1;
+    const seatIndex = pick.seatIndex;
+    if (idle) {
+      this.removeBot(pick);
+      this.broadcastState();
+    } else {
+      pick.leavePending = true;
+      pick.sitOutRequested = true;
+    }
+    return seatIndex;
+  }
+
+  matchReport(): RoomReport {
+    const humans = [...this.players.values()].filter((m) => !m.isBot && m.seatIndex !== null);
+    return {
+      humans: humans.length,
+      sims: [...this.players.values()].filter((m) => m.isBot && m.seatIndex !== null && !m.leavePending).length,
+      humanRatings: humans.map((m) => m.comp?.currentRp ?? 1200),
+      handRunning: Boolean(this.hand && this.hand.phase !== 'complete'),
+      handEndsAt: this.state.nextHandAt ?? null,
+    };
+  }
+
+  private reportToMatchmaker(): void {
+    if (!this.match) return;
+    const r = this.matchReport();
+    const fp = JSON.stringify([r.humans, r.sims, r.humanRatings, r.handRunning]);
+    if (fp === this.lastMatchReport) return;
+    this.lastMatchReport = fp;
+    this.match.report(r);
   }
 
   // Local seat lifecycle only. No cross-room search, queue or skill matching.
@@ -2885,7 +3016,7 @@ export class PokerTable {
   }
 
   private freeArrivalSeat(): number {
-    return this.state.seats.findIndex((s, i) => !s && !this.reservedSeats.has(i) &&
+    return this.state.seats.findIndex((s, i) => !s && !this.reservedSeats.has(i) && !this.matchHeld(i) &&
       !this.seatReservations.has(i) && (this.isCompetitive() || this.coolingSeats.has(i)));
   }
 
@@ -2894,6 +3025,8 @@ export class PokerTable {
   }
 
   private scheduleArrival(): void {
+    // Public tables: the matchmaker decides arrivals (matchFill); no second, local refill timer for the same chair.
+    if (this.match) return;
     if (this.arrivalTimer !== null || this.state.isPaused || !this.humanPresent() || this.freeArrivalSeat() < 0) return;
     const { fresh, fillSeconds } = balancing.publicTable;
     const count = this.state.seats.filter(Boolean).length;
