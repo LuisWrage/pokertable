@@ -51,3 +51,24 @@ describe('table personas', () => {
     expect(shouldLeave({ ...p, hands: p.handLimit }, 0, 100, 10)).toBe(true);
   });
 });
+
+describe('shared seat appearance', () => {
+  it('keeps individual labels out and gives gameplay rings priority over cosmetics', async () => {
+    const { createElement } = await import('react');
+    const { renderToStaticMarkup } = await import('react-dom/server');
+    const { default: Seat } = await import('../src/components/table/Seat');
+    const render = (active: boolean, won: boolean, isBot = true) => renderToStaticMarkup(createElement(Seat, {
+      seat: { seatIndex: 2, playerId: 'p', name: 'Sora', stack: 1200, currentBet: 0, totalCommitted: 0,
+        isHost: false, isConnected: true, isBot, isSimulatedOpponent: isBot, status: 'active', hasCards: false,
+        holeCards: null, frame: 'frame_bamboo' },
+      isMe: false, isActive: active, isWinner: won, deadlineTs: null, timerSec: 20,
+      bigBlind: 20, showBB: false, onOwnClick: () => {},
+    }));
+    const normal = render(false, false);
+    expect(normal).toEqual(render(false, false, false));
+    expect(normal).toContain('data-finish="frame_bamboo"');
+    expect(render(true, false)).not.toContain('data-finish');
+    expect(render(false, true)).not.toContain('data-finish');
+    expect(render(false, true)).toContain('data-qa="winner"');
+  });
+});
