@@ -97,3 +97,38 @@ QA_2E_SOURCE=<export d9c4b3c> QA_2F_EMPTY_LEDGER=<ledger nach 0001-0005> QA_2E_R
 ```
 
 Wrangler A → B wie in Abschnitt 2, mit identischem Worker-Namen in beiden Konfigurationen.
+
+## 6 · Nachtrag: Luis' Entscheidungen 1A, 2, 3, 4 (17.12.2026, 20:51)
+
+Luis hat entschieden: „1A, 2 ok, 3 ja, 4 ja“. Umgesetzt in `7741443` und dem folgenden Commit.
+
+**1A · Herkunftsmarke „Altbestand“.** Globale Migration `0006_legacy_origin.sql`: Tabelle `legacy_players` (FK auf players, DEFERRABLE INITIALLY DEFERRED). Ein Spieler, der aus einer Altzeile (Kontext SQL-NULL) neu angelegt wird, bekommt die Marke. Die Marke wird vor der Spielerzeile geschrieben und nur, wenn der Spieler noch nicht existiert. Ein anderswo angelegter Spieler wird also nie markiert. `hand_stats` (und damit `visit_stats`, `lifetime_stats`, `season_stats`) sowie die neue View `counted_players` schließen markierte Spieler aus. Kommt derselbe Spieler später mit echtem Kontext, korrigiert die Registrierung Art und Name und hebt die Marke auf. Danach zählen auch seine alten Hände, denn die Identität ist dann bestätigt. Der Guard vergleicht geschätzte Arten nie, ein Altkontext sendet `kind: null`. Der Art-Check gilt nicht für markierte Spieler. Für bestehende Registrierungen vor 0006 gibt es keine Rückfüllung. Das produktive Ledger ist leer, nur lokale Testdaten sind betroffen.
+
+**2 · Bilanz über Handgrenzen.** Bleibt wie in Abschnitt 1 (R7). Refill-, Eintritts- und Austrittsereignisse kommen vor Wallet und Statistik.
+
+**3 · Live-Prüfung, nur lesend.** Ausgeführt am 17.12.2026 um 21:2x Berlin:
+- `GET /api/match/list` für alle 4 Stufen × 2 Pools auf dem Live-Worker. Der Matchmaker kennt aktuell **keinen Ranked-Tisch**. Einziger Tisch: `COMP-BASALT-MP5NUU9E` (Practice, 1 Mensch, 4 Sims, korrekt). Nebenwirkung: Jede Anfrage zählt wie in der Lobby gegen das Rate-Limit.
+- Cloudflare-API (nur GET): Namespace `pokertable_Main` hat 101 Durable Objects, alle mit gespeicherten Daten. Die API liefert nur Hash-IDs, keine Raumcodes und keinen Speicherinhalt. Observability ist nicht aktiv.
+- **Ergebnis:** Den Inhalt der Outboxen der Live-Räume kann man von außen nicht lesen, ohne neuen Code zu deployen. Deshalb ist eine Fehlbuchung weder belegt noch ausgeschlossen. Der Codepfad dafür ist real: Nach jedem Neustart eines Raums (Deploy, Eviction) ist der Matcher-Listener weg, und vor dem R11-Fix kamen lokale Sims an einen Ranked-Tisch.
+- **Neu, nur lesend:** `poolMismatches()` zählt Outbox-Zeilen eines Matchmaker-Raums, deren Pool vom Code abweicht. Jeder Raum schreibt beim Aufwachen höchstens eine Logzeile `outbox_pool_mismatch`, und der Ops-Status zeigt `poolMismatch`. Lokal nachgestellt: Der 2E-Stand spielt bei direktem Join auf `COMP-BASALT-MRQA2F01` 3 Practice-Hände mit Sims. Der neue Stand meldet `rows 3`, überträgt sie als Practice-Instanz, und die ersten echten Ranked-Hände halten danach mit `ingest guard: pool` an. Eine Freigabe ohne Behebung der Ursache hält korrekt erneut an.
+
+**4 · Betriebsweg.** `party/persistence/ops.ts` und `worker/index.ts`:
+- `GET /ops/outbox/<ROOM>` liefert Status ohne Payloads (pending, delivered, Halts, letzter Fehler, Alarm, poolMismatch).
+- `POST … {"action":"resume","eventId":"…"}` prüft vor der Freigabe: Halt besteht auf genau diesem Event, Kopf besteht die Quittungsprüfung, das Ledger hält das Event nicht mit anderem Digest, bei gap ist die erwartete seq noch im Raum. Bei unerreichbarem Ledger wird verweigert. Nach Erfolg wird der Alarm gesetzt.
+- `POST … {"action":"wake"}` setzt den Alarm.
+- Ohne Secret `OPS_TOKEN` ist der Pfad 404. Bearer-Token mit konstanter Laufzeit, Mindestlänge 32. Jede Anfrage wird ohne Token protokolliert (`evt: ops`). `"/ops/*"` steht jetzt in `run_worker_first` beider Configs, ohne Secret ist das wirkungslos. Empfehlung für das Deployment: Cloudflare Access vor `/ops/` als zweiter Faktor.
+
+**Tests und echte Exit-Codes (Nachtrag):**
+
+| Befehl | Exit | Befund |
+|---|---:|---|
+| `npx tsc --noEmit`, `… -p worker/tsconfig.json` | 0, 0 | |
+| `npx vitest run` | 0 | 886 bestanden, 4 übersprungen (neu: `tests/outboxOps.test.ts` mit 8 Tests, 2 Tests zu 1A) |
+| `npm run build` | 0 | |
+| `python3 scripts/qa/schema.py -v` | 0 | 5 von 5 mit 0006 |
+| `tests/upgrade2f.test.ts` mit Ledger-Fixture **nach 0005** | 1 | erwartet: Das Fixture hat 0006 nicht, Altzeilen scheitern an fehlender `legacy_players`. Ein Ledger muss voll migriert sein. |
+| `tests/upgrade2f.test.ts` mit Ledger-Fixture **nach 0006** (`wrangler d1 migrations apply`) | 0 | 2 von 2 |
+| `wrangler d1 migrations apply` 0006 auf das befüllte Ledger aus Lauf A → B | 0 | 10 Hände, FK leer |
+| Wrangler A2 (2E) → C (neu), neuer Ordner, `--var OPS_TOKEN:<zufällig>` | — | siehe `logs/C-ops.log`, `logs/C-final-check.txt`: 401 ohne/mit falschem Token, 400 bei falschem Raum, Status vor/nach Alarm (7 und 3 Zeilen übertragen), `not halted` 409, wake 200, Pool-Halt und Wiederhalt nach Freigabe. Ledger: alle 9 Altspieler markiert, `counted_players` 0, keine FK- oder Erhaltungsverletzung. |
+
+**Neue offene Entscheidung für Luis:** Wie sollen Altzeilen mit falschem Pool in Matchmaker-Räumen behandelt werden, falls es sie live gibt? Vorschlag: Beim Aktivieren alle Räume mit `outbox_pool_mismatch` über den Ops-Status sichten. Die falsch gebuchten Practice-Zeilen bleiben Practice, für die Instanz endet die Übertragung mit einem kontrollierten review-Halt. Erst danach eine eigene Bereinigung festlegen.

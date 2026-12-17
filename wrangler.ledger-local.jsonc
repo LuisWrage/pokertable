@@ -7,7 +7,7 @@
   "name": "pokertable-ledger-local",
   "main": "worker/index.ts",
   "compatibility_date": "2026-12-01",
-  "assets": { "directory": "./dist", "binding": "ASSETS", "not_found_handling": "single-page-application", "run_worker_first": ["/parties/*", "/api/*"] },
+  "assets": { "directory": "./dist", "binding": "ASSETS", "not_found_handling": "single-page-application", "run_worker_first": ["/parties/*", "/api/*", "/ops/*"] },
   "durable_objects": { "bindings": [{ "name": "Main", "class_name": "Main" }, { "name": "MatchDirectory", "class_name": "MatchDirectory" }] },
   "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Main"] }, { "tag": "v2", "new_sqlite_classes": ["MatchDirectory"] }],
   "d1_databases": [{ "binding": "LEDGER_DB", "database_name": "pokertable-ledger-local", "database_id": "00000000-0000-0000-0000-00000000f2f2", "migrations_dir": "migrations/global" }]
