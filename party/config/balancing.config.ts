@@ -1,0 +1,83 @@
+/** Draft v1. Server only. No schedulers, writes, or game effects on import. */
+export const archetypes = ['nit', 'tag', 'lag', 'casual'] as const;
+type Style = typeof archetypes[number];
+type Odds = Record<Style, number>;
+type Event = 'joined' | 'smallPot' | 'mediumPot' | 'bigPot' | 'badBeat' | 'bluffShown' | 'hit';
+const odds = (nit: number, tag: number, lag: number, casual: number): Odds => ({ nit, tag, lag, casual });
+
+export const balancing = {
+  version: 1,
+  pools: { ranked: 'humans_only', mixed: 'practice', simulation: 'isolated', discloseAI: true },
+  profiles: {
+    nameLockDays: 90,
+    names: [
+      { weight: 30, examples: ['Lukas', 'Mina', 'Tobi_M', 'Jana', 'Sora'] },
+      { weight: 35, examples: ['kuroi', 'minttea', 'nordlicht', 'driftwood', 'sencha'] },
+      { weight: 20, examples: ['daniel.r', 'lena_hh', 'julian_98', 'fuchs94'] },
+      { weight: 15, examples: ['rivercheck', 'smallblind', 'kicker_k'] },
+    ],
+    temperament: { nit: 'calm', tag: 'neutral', lag: 'aggressive', casual: 'neutral' },
+    stylePct: odds(20, 35, 25, 20),
+    casual: { lifetimeHours: [24, 72], hands: [80, 200] },
+    simulation: { lifetimeHours: [168, 336], hands: [400, 1000], dailyCollectionPct: 5 },
+    inventoryPct: { base: 48, emotes: 15, skinOrFrame: 12, regular: 15, pass: 10 },
+    extras: { emotes: [1, 3], skinOrFrame: 1, regular: { skin: 1, emotes: [2, 4], badge: 1 }, passBadges: [1, 2] },
+    weightedPass: { lowerPct: 8, upperPct: 16, upperPopulationPct: 20 },
+    // Proposals. Pick only from legal actions and use information available to that seat.
+    thinkMs: [900, 5200], sizingPotPct: [33, 50, 67, 75, 100], breakSeconds: [60, 900],
+    endSessionPct: { switch: 30, pause: 45, logout: 25 },
+  },
+  reactions: {
+    pct: {
+      joined: odds(5, 15, 20, 35), smallPot: odds(0, 3, 8, 5), mediumPot: odds(0, 0, 0, 0),
+      bigPot: odds(10, 25, 45, 30), badBeat: odds(5, 20, 55, 40),
+      bluffShown: odds(0, 15, 50, 20), hit: odds(5, 15, 60, 45),
+    } satisfies Record<Event, Odds>,
+    smallBelowBB: 15, bigFromBB: 25, losingEquityAbovePct: 70,
+    joinedConditionalPct: { hello: 70, neutral: 30 }, badBeatThrowConditionalPct: odds(0, 0, 30, 30),
+    delayMs: { min: 900, max: 2800, mean: 1850, sigma: 400 },
+    joinDelayMs: { min: 1500, max: 4500, mean: 3000, sigma: 600 },
+    minSeconds: 45, minHands: 3, perHand: 2, tableGapSeconds: 4, throwWindowHands: 10,
+    allowChains: false, joinBeforeDeal: 'next_hand', bluff: 'shown_high_card_after_river_bet_and_folds',
+  },
+  publicTable: {
+    seats: 6, target: 5, refillAtMost: 3, fillCount: [1, 2], fillSeconds: [8, 20], eloRadius: 150,
+    openAtPct: 85, releaseOneAfterHand: true, defaultJoin: 'existing',
+    fresh: { secondAtSeconds: [4, 8], thirdAtSeconds: [9, 15], countdownSeconds: 3,
+      furtherGapSeconds: [15, 35], firstHands: [2, 3] },
+    aiHands: [18, 65], leaveAtBB: 250, leaveOnBust: true,
+  },
+  stacks: { startBB: 100, refillBelowBB: 20, betweenHands: true, freeBusts: 3,
+    rollingMinutes: 60, delaySeconds: 30, returnWindowMinutes: 30, rakePct: 0 },
+  simulation: { handsPerHour: [15, 40], timeZone: 'Europe/Berlin', peakHours: [19, 23], quietHours: [3, 7] },
+  rating: { formula: 'draft-tanh-v1', start: 1200, blockHands: 10, provisionalHands: 30,
+    highAt: 1800, k: { provisional: 32, standard: 16, high: 12 }, scale: 400, bbPerHandScale: 5,
+    decay: { graceDays: 7, daily: 15, floor: 1400 } },
+  season: { anchorUtc: '2027-01-01T00:00:00Z', days: 30, keepFraction: 0.5,
+    topPct: [1, 10, 25], minimumHands: 100, ties: 'shared_rank', boundary: 'hand_start' },
+} as const;
+
+export function inventoryWeights(band: 'base' | 'lower' | 'upper') {
+  const { inventoryPct: q, weightedPass: w } = balancing.profiles;
+  if (band === 'base') return q;
+  const pass = band === 'upper' ? w.upperPct : w.lowerPct;
+  const factor = (100 - pass) / (100 - q.pass);
+  return { base: q.base * factor, emotes: q.emotes * factor,
+    skinOrFrame: q.skinOrFrame * factor, regular: q.regular * factor, pass };
+}
+
+export function validateBalancing(config = balancing) {
+  const { profiles: p, reactions: r, publicTable: t, stacks: s } = config;
+  const groups = [Object.values(p.stylePct), p.names.map(n => n.weight), Object.values(p.inventoryPct),
+    Object.values(r.joinedConditionalPct), Object.values(p.endSessionPct)];
+  const probabilities = [...groups.flat(), ...Object.values(r.pct).flatMap(v => Object.values(v)),
+    ...Object.values(r.badBeatThrowConditionalPct), ...Object.values(p.weightedPass),
+    p.simulation.dailyCollectionPct, t.openAtPct, r.losingEquityAbovePct];
+  if (probabilities.some(x => !Number.isFinite(x) || x < 0 || x > 100)
+    || groups.some(g => g.reduce((a: number, b) => a + b, 0) !== 100)) throw Error('Invalid percentages');
+  for (const d of [r.delayMs, r.joinDelayMs]) {
+    if (!(d.min > 0 && d.min <= d.mean && d.mean <= d.max && d.sigma > 0)) throw Error('Invalid delay');
+  }
+  if (t.refillAtMost >= t.target || t.target >= t.seats || s.refillBelowBB >= s.startBB
+    || r.smallBelowBB >= r.bigFromBB || t.target * 100 >= t.openAtPct * t.seats) throw Error('Invalid thresholds');
+}
