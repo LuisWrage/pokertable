@@ -1,3 +1,4 @@
+import { practiceMove, skillFor, type Skill } from './botSkill';
 import { isPublicCasual } from '../src/utils/publicCasual';
 import type { CasualReport } from './matchmaking/casualPool';
 import { migrateRoom, settleHand, pruneDelivered, type RoomStorageLike, type SettleInput } from './persistence/outbox';
@@ -275,6 +276,7 @@ interface CompetitiveTrack {
 
 /** Seated player (the `players` map only ever contains seated players). */
 interface PlayerMeta {
+  skill?: Skill;
   visitId: string;
   playerId: string;
   seatToken: string;
@@ -1698,8 +1700,7 @@ export class PokerTable {
           const index = this.state.activeSeatIndex;
           if (index === null || !this.isBotSeat(index)) break;
           const seat = this.state.seats[index]!;
-          const ctx = this.botContext(seat, this.players.get(seat.playerId)!);
-          const move = decideBotAction(ctx, this.botRng);
+          const move = this.botMove(seat, this.players.get(seat.playerId)!);
           if (this.applyAction(index, move.action, move.amount, 'bot')) break;
         }
       }
@@ -1778,6 +1779,7 @@ export class PokerTable {
       leavePending: false,
       tomatoCharge: null,
       isBot: true,
+      ...(tier || (this.publicCasual && !classic) ? { skill: skillFor(tier?.id, this.botRng) } : {}),
       profile,
       isSimulatedOpponent: Boolean(tier),
       comp: tier ? this.newCompTrack(stack, 0, 0) : null,
@@ -1911,6 +1913,11 @@ export class PokerTable {
   }
 
   /** Active seat is a bot: decide now, act after a human-like think time (one pending move at most). */
+  private botMove(seat: ServerSeatState, meta: PlayerMeta, ctx = this.botContext(seat, meta)): BotDecision {
+    const move = meta.skill ? practiceMove(ctx, meta.skill, this.botRng) : decideBotAction(ctx, this.botRng);
+    return varyMove(move, ctx, meta.profile!, this.botRng);
+  }
+
   private scheduleBotTurn(): void {
     this.clearBotTimer();
     const hand = this.hand;
@@ -1922,7 +1929,7 @@ export class PokerTable {
     if (meta.comp?.isAfk) return; // a simulated AFK opponent is fast-folded by the shot clock
     const ctx = this.botContext(seat, meta);
     const profile = meta.profile!;
-    const decision = varyMove(decideBotAction(ctx, this.botRng), ctx, profile, this.botRng);
+    const decision = this.botMove(seat, meta, ctx);
     const remaining = (this.state.turnDeadlineTs ?? this.now()) - this.now();
     const delay = this.timings.botThinkMs ?? (seat.isExplicitBot && this.publicCasual
       ? between([700, 950], this.botRng) : thinkMs(decision, ctx, profile, remaining, this.botRng));
