@@ -106,7 +106,7 @@ Luis hat entschieden: „1A, 2 ok, 3 ja, 4 ja“. Umgesetzt in `7741443` und dem
 
 **2 · Bilanz über Handgrenzen.** Bleibt wie in Abschnitt 1 (R7). Refill-, Eintritts- und Austrittsereignisse kommen vor Wallet und Statistik.
 
-**3 · Live-Prüfung, nur lesend.** Ausgeführt am 17.12.2026 um 21:2x Berlin:
+**3 · Live-Prüfung, nur lesend.** Ausgeführt am Abend des 17.12.2026:
 - `GET /api/match/list` für alle 4 Stufen × 2 Pools auf dem Live-Worker. Der Matchmaker kennt aktuell **keinen Ranked-Tisch**. Einziger Tisch: `COMP-BASALT-MP5NUU9E` (Practice, 1 Mensch, 4 Sims, korrekt). Nebenwirkung: Jede Anfrage zählt wie in der Lobby gegen das Rate-Limit.
 - Cloudflare-API (nur GET): Namespace `pokertable_Main` hat 101 Durable Objects, alle mit gespeicherten Daten. Die API liefert nur Hash-IDs, keine Raumcodes und keinen Speicherinhalt. Observability ist nicht aktiv.
 - **Ergebnis:** Den Inhalt der Outboxen der Live-Räume kann man von außen nicht lesen, ohne neuen Code zu deployen. Deshalb ist eine Fehlbuchung weder belegt noch ausgeschlossen. Der Codepfad dafür ist real: Nach jedem Neustart eines Raums (Deploy, Eviction) ist der Matcher-Listener weg, und vor dem R11-Fix kamen lokale Sims an einen Ranked-Tisch.
