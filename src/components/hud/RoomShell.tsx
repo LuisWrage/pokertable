@@ -432,18 +432,28 @@ export default function RoomShell({ roomCode, navigate }: Props) {
   const canStart = !!state && (state.street === 'waiting' || state.street === 'showdown') && seatedCount >= 2 && !state.isPaused;
 
   // Phone portrait spectator: the call to action lives in the thumb zone ("Platz nehmen"), never on the felt.
-  const openSeat = state?.seats.findIndex(s => !s) ?? -1;
+  // Public tables: a server seat makes room for a person, so "Mitspielen" stays available; the room answers
+  // TABLE_FULL only when six people sit. The client cannot (and must not) tell which seats are AI.
+  const openSeat = Math.max(0, state?.seats.findIndex(s => !s) ?? 0);
+  const busted = publicCasual && !!me && me.stack === 0 && !me.hasCards;
   const playPublic = () => {
-    if (hop.current || openSeat < 0 || conn.status !== 'open') return;
+    if (hop.current || conn.status !== 'open') return;
     const name = window.localStorage.getItem(NAME_KEY)?.trim();
     if (name) conn.joinSeat(openSeat, name.slice(0, 16));
     else setJoinSeat(openSeat);
   };
-  const watchControls = state && publicCasual && !me ? (
+  const watchControls = busted ? (
+    <div className="casual-watch casual-watch--rebuy" data-qa="rebuy-controls">
+      <span role="status">Dein Stack ist leer. Mit 100 BB spielst du ab der nächsten Hand weiter.</span>
+      <button className="hud-btn hud-btn--call" type="button" data-qa="casual-rebuy" disabled={conn.status !== 'open'}
+        onClick={() => send({ type: 'game:requestRebuy', amount: state!.config.startingStack })}>Nachkaufen · 100 BB</button>
+      <button className="hud-btn" type="button" data-qa="casual-stand" onClick={() => conn.leaveSeat()}>Aufstehen</button>
+    </div>
+  ) : state && publicCasual && !me ? (
     <div className="casual-watch" data-qa="watch-controls">
       <span role="status">{hopError || 'Auch unmarkierte Plätze können KI-Spieler sein.'}</span>
-      <button className="hud-btn hud-btn--call" type="button" data-qa="casual-play" disabled={hopping || openSeat < 0 || conn.status !== 'open'}
-        onClick={playPublic}>{openSeat < 0 ? 'Tisch voll' : 'Mitspielen · 100 BB'}</button>
+      <button className="hud-btn hud-btn--call" type="button" data-qa="casual-play" disabled={hopping || conn.status !== 'open'}
+        onClick={playPublic}>Mitspielen · 100 BB</button>
       <button className="hud-btn" type="button" data-qa="next-table" disabled={hopping} onClick={() => void nextTable()}>
         {hopping ? 'Suche …' : 'Nächster Tisch'}
       </button>
@@ -594,7 +604,7 @@ export default function RoomShell({ roomCode, navigate }: Props) {
           {tomatoReady && me && <div className="kyoto-stage m-scope m-tomato-slot">{tomatoButton}</div>}
           {showMenuReveal && me?.holeCards ? (
             <div className="kyoto-stage m-scope m-reveal">{heroOverlay}</div>
-          ) : state && me ? (
+          ) : busted ? watchControls : state && me ? (
             <MobileActionDock state={state} me={me} showBB={showBB} />
           ) : publicCasual ? watchControls : state && !competitive ? (
             <QuickSeat seats={state.seats} onSeat={quickSeat} />

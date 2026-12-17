@@ -1,5 +1,6 @@
 import { isPublicCasual } from '../../src/utils/publicCasual';
 
+/** `occupied` counts seated people only; server seats yield to a person. */
 export interface CasualReport { watching: number; occupied: number; running: boolean }
 
 /** Bounded directory. Room reports include viewers, never identities. One cold start shared by concurrent visitors. */
@@ -16,7 +17,8 @@ export class CasualPool {
   pick(exclude?: string): string | null {
     for (const [code,r] of this.rooms) if (r.until <= this.now()) this.rooms.delete(code);
     const candidates = [...this.rooms].filter(([code,r]) => code !== exclude && r.occupied < 6 && r.watching < 36);
-    candidates.sort(([,a],[,b]) => Number(b.running) - Number(a.running) || a.occupied - b.occupied);
+    // Running tables first, then the one with the most people (still below six): public play should meet people.
+    candidates.sort(([,a],[,b]) => Number(b.running) - Number(a.running) || b.occupied - a.occupied);
     const chosen = candidates[0];
     if (chosen) return chosen[0];
     if (this.rooms.size >= 128) return null;

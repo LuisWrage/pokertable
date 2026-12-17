@@ -100,6 +100,8 @@ export default function CompetitiveLobby({ navigate, active, profile, update, na
   const [preference, setPreference] = useState<MatchPreference>('existing');
   const [listing, setListing] = useState<MatchListing | null>(null);
   const [retryAt, setRetryAt] = useState(0);
+  // A 429 says matchmaking is ON. Without a listing yet, never fall back to an own fresh table (buy-in) after it.
+  const sawLimit = useRef(false);
   const retrySeconds = Math.max(0, Math.ceil((retryAt - now) / 1000));
   const [asking, setAsking] = useState(false);
   const [waiting, setWaiting] = useState<{ waitMs: number | null } | null>(null);
@@ -113,6 +115,7 @@ export default function CompetitiveLobby({ navigate, active, profile, update, na
       let limited = false;
       void fetchMatchListing(tier.id, fetch, seconds => {
         limited = true;
+        sawLimit.current = true;
         if (alive) setRetryAt(Date.now() + seconds * 1000);
       }).then(l => { if (alive && !limited) setListing(l); });
     };
@@ -138,6 +141,7 @@ export default function CompetitiveLobby({ navigate, active, profile, update, na
       const p = pending.current;
       if (!p) return true;
       if (r?.status === 'limited') {
+        sawLimit.current = true;
         pending.current = null;
         setWaiting(null);
         setRetryAt(Date.now() + r.seconds * 1000);
@@ -192,7 +196,7 @@ export default function CompetitiveLobby({ navigate, active, profile, update, na
       displayName: name.trim().slice(0, MAX_PLAYER_NAME),
       strikes: strikesInWindow(profile.earlyLeaveTimestamps, Date.now()).length,
     };
-    if (!listing) {
+    if (!listing && !sawLimit.current) {
       enterRoom(generateCompetitiveRoomCode(p.tierId), p);
       return;
     }

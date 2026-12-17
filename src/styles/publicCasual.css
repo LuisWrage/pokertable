@@ -9,7 +9,7 @@
 .casual-watch .hud-btn { font-size: clamp(12px, 3.2vw, 15px); min-height: 44px; padding: 5px 8px; }
 .hud-room > .casual-watch { position: absolute; z-index: 45; bottom: max(12px, env(safe-area-inset-bottom)); inset-inline: 0; }
 .kyoto-stage .kyoto-seat .kyoto-stool-text .kyoto-host.kyoto-classic {
-  display: block; position: absolute; left: 50%; top: -1px; transform: translate(-50%, -50%);
+  display: block; position: absolute; left: 50%; top: -1px; transform: translate(-50%, -88%);
   font: 600 9px/1.2 var(--font-ui); color: #e6d9bb; background: #232836;
   padding: 1px 4px; border: 1px solid #827461; border-radius: 4px; letter-spacing: .05em;
 }
@@ -18,7 +18,10 @@
   .casual-paths .lc-pane { gap: 8px; }
 }
 @media (max-height: 500px) and (orientation: landscape) {
-  .hud-room > .casual-watch { bottom: max(4px, env(safe-area-inset-bottom)); grid-template-columns: minmax(115px, 170px) 1fr 1fr; width: min(80vw, 500px); }
-  .casual-watch span { grid-column: auto; font-size: 11px; }
+  /* Low landscape: the own (bottom centre) stool sits where a bottom bar would go, so the controls take the free
+     right edge as a column, like the action column of a seated player. */
+  .hud-room > .casual-watch { inset-inline: auto; margin: 0; right: max(10px, env(safe-area-inset-right));
+    bottom: max(10px, env(safe-area-inset-bottom)); grid-template-columns: 1fr; width: min(24vw, 210px); }
+  .casual-watch span { grid-column: auto; font-size: 11px; text-align: left; }
   .casual-paths .lc-pane { gap: 6px; }
 }

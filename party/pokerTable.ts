@@ -754,7 +754,8 @@ export class PokerTable {
     this.refreshDerivedState();
     this.reportToMatchmaker();
     if (this.onCasualReport) {
-      const report = { watching: this.conns.size, occupied: this.state.seats.filter(Boolean).length,
+      // People only: a server seat makes room for a person, so it never blocks a chair in the directory.
+      const report = { watching: this.conns.size, occupied: this.state.seats.filter(s => s && !this.players.get(s.playerId)?.isBot).length,
         running: !!this.hand && this.hand.phase !== 'complete' };
       const key = JSON.stringify(report);
       if (key !== this.lastCasualReport || this.now() - this.lastReportAt > 30000) {
@@ -1027,7 +1028,7 @@ export class PokerTable {
       return;
     }
     const seatIndex = this.publicCasual
-      ? this.state.seats.findIndex((s,i) => !s && !this.reservedSeats.has(i))
+      ? (preferredPlayerId !== undefined ? msg.seatIndex : this.publicSeatFor(connId))
       : held !== undefined ? held : competitive ? this.pickCompetitiveSeat(msg.seatIndex) : msg.seatIndex;
     if (this.publicCasual && seatIndex < 0) {
       this.sendError(connId, 'TABLE_FULL', 'Dieser Tisch ist voll. Wähle den nächsten Tisch.');
@@ -1687,6 +1688,21 @@ export class PokerTable {
     }
   }
 
+  /**
+   * Public casual: an empty chair first, otherwise a server seat makes room (between hands at once, else right after
+   * the hand via the takeover reservation). So up to six people can sit; bots never keep a person out.
+   */
+  private publicSeatFor(connId: string): number {
+    const seats = this.state.seats;
+    const free = seats.findIndex((s, i) => !s && !this.reservedSeats.has(i) && !this.seatReservations.has(i));
+    if (free >= 0) return free;
+    const own = [...this.seatReservations].find(([, r]) => r.connId === connId)?.[0];
+    if (own !== undefined) return own;
+    const bots = seats.flatMap((s, i) => (s && this.isBotSeat(i) && !this.seatReservations.has(i) && !this.reservedSeats.has(i) ? [s] : []));
+    const idle = bots.find((s) => !this.isParticipant(s));
+    return (idle ?? bots.find((s) => !this.isLive(s)) ?? bots[0])?.seatIndex ?? -1;
+  }
+
   private syncBotSeats(): void {
     if (this.publicCasual) {
       if (!this.hasAudience()) { this.cancelArrivals(); return; }
@@ -1837,7 +1853,9 @@ export class PokerTable {
     this.seatReservations.set(seatIndex, { connId, reservationId, msg });
     const seat = this.state.seats[seatIndex];
     if (seat) seat.reservedForPlayerId = reservationId;
-    this.sendError(connId, 'SEAT_RESERVED', 'Platz reserviert — du übernimmst ihn direkt nach dieser Hand.');
+    this.sendError(connId, 'SEAT_RESERVED', this.publicCasual
+      ? 'Ein Platz wird frei. Du sitzt ab der nächsten Hand am Tisch.'
+      : 'Platz reserviert — du übernimmst ihn direkt nach dieser Hand.');
     this.broadcastState();
   }
 

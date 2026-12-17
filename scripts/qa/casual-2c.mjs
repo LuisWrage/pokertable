@@ -2,6 +2,13 @@
 import assert from 'node:assert/strict';
 import { BASE, MockRoom, heroTurnScene, launch, openPage, settle, shot } from './harness.mjs';
 if (!process.env.QA_DIST) throw Error('Set QA_DIST to the built dist directory');
+// Desktop/landscape menus stay in the DOM at opacity 0 when closed, so Playwright's isVisible() is not enough.
+const stickersOpen = p => p.evaluate(() => [...document.querySelectorAll('[data-qa="sticker-circle"]')].some(b => {
+  const menu = b.closest('.kyoto-sticker-menu');
+  if (menu && !menu.classList.contains('is-open')) return false;
+  const r = b.getBoundingClientRect();
+  return r.width > 0 && r.height > 0 && getComputedStyle(b).visibility !== 'hidden';
+}));
 const sizes = ['375x667','667x375','393x852','852x393','402x874','874x402','440x956','956x440','1440x900'];
 const browser = await launch();
 try {
@@ -56,10 +63,13 @@ try {
       mock.patch=s=>({...s, activeSeatIndex:0, actionSeq:s.actionSeq+2});
       mock.resend();
       await settle(p,650);
-      assert(await sticker.isVisible(),id+' sticker closed on turn');
+      assert(await stickersOpen(p),id+' sticker closed on turn');
       await shot(p,'2c/'+id+'-stickers');
       await p.keyboard.press('Escape');
-      await sticker.waitFor({state:'hidden',timeout:3000});
+      await p.waitForFunction(() => ![...document.querySelectorAll('[data-qa="sticker-circle"]')].some(b => {
+        const menu = b.closest('.kyoto-sticker-menu');
+        return menu ? menu.classList.contains('is-open') : b.getBoundingClientRect().width > 0;
+      }), null, {timeout:3000});
     } finally { await scene.page.context().close(); scene.room.table.dispose(); }
     console.log('ok',id);
   }
