@@ -1,5 +1,6 @@
 import { germanHandLabel } from '../components/hud/handReadoutText';
-import type { HandLogEntry } from '../types/protocol';
+import { evaluateHand } from '../engine/pokerEngine';
+import type { CardCode, HandLogEntry } from '../types/protocol';
 
 /** "Sora", "Sora und Mara", "Sora, Mara und Tom". */
 function names(list: string[]): string {
@@ -11,11 +12,32 @@ function names(list: string[]): string {
  * One calm line for the status area once a hand is decided: who wins and with what.
  *   one winner               "Sora gewinnt · Zwei Paare"      (own win: "Du gewinnst · Zwei Paare")
  *   win without showdown     "Sora gewinnt"
- *   same hand, several       "Geteilter Pot · Sora und Mara · Straße"
- *   side pots, other hands   "Sora und Mara gewinnen"
- * A player who wins several pots (main and side pot) is named once. Reads `log.winners` only.
+ *   tied hands, several      "Geteilter Pot · Sora und Mara · Straße"
+ *   main pot and side pots   "Sora und Mara gewinnen"
+ * A player who wins several pots (main and side pot) is named once.
+ *
+ * A split pot is only named when the winners' tabled hands are really equal (same score from their own cards and
+ * the board). The same hand category alone proves nothing: aces win the main pot and kings the side pot, both with
+ * "Pair". Without tabled cards for every winner the line never claims a split.
  */
-export function winnerLine(log: Pick<HandLogEntry, 'winners'> | null, heroPlayerId: string | null): string | null {
+export type WinnerLineLog = Pick<HandLogEntry, 'winners'> & Partial<Pick<HandLogEntry, 'board' | 'revealedHands' | 'revealedHoleCards'>>;
+
+/** True when every winner tabled both cards and all of them hold exactly the same hand value. */
+export function winnersTie(log: WinnerLineLog, playerIds: string[]): boolean {
+  const board = log.board ?? [];
+  if (playerIds.length < 2 || board.length < 3) return false;
+  let first: number | null = null;
+  for (const id of playerIds) {
+    const cards = log.revealedHands?.find((r) => r.playerId === id)?.cards ?? log.revealedHoleCards?.[id];
+    if (!cards || cards.length !== 2 || cards.some((c) => !c)) return false;
+    const score = evaluateHand([...(cards as CardCode[]), ...board]).score;
+    if (first === null) first = score;
+    else if (score !== first) return false;
+  }
+  return true;
+}
+
+export function winnerLine(log: WinnerLineLog | null, heroPlayerId: string | null): string | null {
   if (!log) return null;
   const byId = new Map<string, { name: string; hand?: string; amount: number }>();
   for (const w of log.winners) {
@@ -33,7 +55,9 @@ export function winnerLine(log: Pick<HandLogEntry, 'winners'> | null, heroPlayer
     return `${w.name} ${w.name === 'Du' ? 'gewinnst' : 'gewinnt'}${h ? ` · ${h}` : ''}`;
   }
   const who = names(list.map((w) => w.name));
-  const sameHand = list.every((w) => w.hand && w.hand === list[0].hand);
-  if (sameHand) return `Geteilter Pot · ${who} · ${hand(list[0].hand)}`;
+  if (winnersTie(log, [...byId.keys()])) {
+    const h = hand(list[0].hand);
+    return `Geteilter Pot · ${who}${h ? ` · ${h}` : ''}`;
+  }
   return `${who} gewinnen`;
 }

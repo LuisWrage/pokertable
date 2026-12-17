@@ -49,3 +49,8 @@ paths:
 - Type floor at the table: names 11px, stacks and bets 10px, units 9px, contrast 4.5:1. Action buttons are matte (no gradient, no gloss lip, radius 8px). A fold never pulses the table edge.
 - A showdown plays in order: last action, bets to the pot, cards, winner mark, payout; the status line names winner and hand. Chip flights never cover a card index.
 - Lobby: number rows are real columns (Min, Mitte, Max), a note gets its own line before any type shrinks; while Rangliste or Shop is in front the table picture steps back (phones: out); an error keeps its retry in view.
+- Korrektur vor dem Merge (2026-12-17): "Geteilter Pot" only when the winners' five-card hands are equal (`winnersTie`), never because the hand category matches; main pot plus side pot reads "X und Y gewinnen".
+- An all-in runout is staged like a showdown: closing call, bets to the pot, hands open once, flop, turn, river one after another, then winner mark, then payout. No card enters twice (`scripts/qa/showdown-allin.mjs`).
+- Phone sticker wings keep 10px to every stool; on short phones they move down and the right wing steps past the sticker button into the floor beside the stage (`stickerWingBox`, `scripts/qa/sticker-air.mjs`). The hand strength grows downward from the stool's centre line.
+- An opponent's "+N" stands on the callout line beside the word WIN, never on it, on the stool or on the hand (`scripts/qa/win-label.mjs`).
+- Every QA script exits with its real result (`process.exit(fails.length ? 1 : 0)`); `scripts/qa/run-all.mjs` records the exit codes. Performance is measured on the production build (`scripts/qa/perf.mjs`), WebKit with WebKitGTK (`scripts/qa/webkit.mjs`), which is not iOS Safari.

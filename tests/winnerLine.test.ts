@@ -1,4 +1,6 @@
 import { describe, expect, it } from 'vitest';
+import { buildSidePots, distributeShowdownPots, evaluateHand } from '../src/engine/pokerEngine';
+import type { CardCode } from '../src/types/protocol';
 import { winnerLine } from '../src/utils/winnerLine';
 
 const w = (playerId: string, name: string, amount: number, handName?: string) => ({ playerId, name, amount, handName });
@@ -14,8 +16,34 @@ describe('winner line in the status area', () => {
     expect(winnerLine({ winners: [w('s', 'Sora', 30)] }, 'h')).toBe('Sora gewinnt');
   });
   it('a split pot names every winner once and the shared hand', () => {
-    expect(winnerLine({ winners: [w('s', 'Sora', 40, 'Straight'), w('m', 'Mara', 40, 'Straight')] }, 'h')).toBe('Geteilter Pot · Sora und Mara · Straße');
-    expect(winnerLine({ winners: [w('s', 'Sora', 30, 'Straight'), w('m', 'Mara', 30, 'Straight'), w('h', 'Hero', 30, 'Straight')] }, 'h')).toBe('Geteilter Pot · Sora, Mara und Du · Straße');
+    const board: CardCode[] = ['5C', '6D', '7H', '8S', '9C'];
+    const two = { board, revealedHoleCards: { s: ['AS', 'KD'], m: ['AH', 'QC'] } as Record<string, CardCode[]> };
+    expect(winnerLine({ ...two, winners: [w('s', 'Sora', 40, 'Straight'), w('m', 'Mara', 40, 'Straight')] }, 'h')).toBe('Geteilter Pot · Sora und Mara · Straße');
+    const three = { board, revealedHoleCards: { ...two.revealedHoleCards, h: ['2S', '2D'] } as Record<string, CardCode[]> };
+    expect(winnerLine({ ...three, winners: [w('s', 'Sora', 30, 'Straight'), w('m', 'Mara', 30, 'Straight'), w('h', 'Hero', 30, 'Straight')] }, 'h')).toBe('Geteilter Pot · Sora, Mara und Du · Straße');
+  });
+  it('the same hand category is not a split: aces take the main pot, kings the side pot (100 / 300 / 300)', () => {
+    const board: CardCode[] = ['2C', '4D', '7H', '9S', 'JC'];
+    const holes: Record<string, CardCode[]> = { a: ['AS', 'AH'], k: ['KS', 'KH'], q: ['QS', 'QH'] };
+    const names: Record<string, string> = { a: 'Asta', k: 'Kai', q: 'Quinn' };
+    const committed: Record<string, number> = { a: 100, k: 300, q: 300 };
+    const ids = ['a', 'k', 'q'];
+    const pots = buildSidePots(ids.map((id, i) => ({ playerId: id, seatIndex: i, committed: committed[id], folded: false })));
+    const evals = new Map(ids.map((id) => [id, evaluateHand([...holes[id], ...board])]));
+    const payouts = distributeShowdownPots(pots, new Map(ids.map((id) => [id, evals.get(id)!.score])), new Map(ids.map((id, i) => [id, i])), 0, 6);
+    // The engine's own result: 300 to the aces, 400 to the kings, both hands are called "Pair".
+    expect(Object.fromEntries(payouts.map((p) => [p.playerId, p.amount]))).toEqual({ a: 300, k: 400 });
+    expect(evals.get('a')!.name).toBe(evals.get('k')!.name);
+    const winners = payouts.map((p) => w(p.playerId, names[p.playerId], p.amount, evals.get(p.playerId)!.name));
+    const log = { winners, board, revealedHands: ids.map((id, i) => ({ seatIndex: i, playerId: id, playerName: names[id], cards: holes[id], isWinner: id !== 'q', handRankLabel: evals.get(id)!.name })) };
+    const line = winnerLine(log, 'q');
+    expect(line).toBe('Asta und Kai gewinnen');
+    expect(line).not.toMatch(/Geteilt/);
+    expect(winnerLine(log, 'a')).toBe('Du und Kai gewinnen');
+  });
+  it('never claims a split without tabled cards for every winner', () => {
+    expect(winnerLine({ winners: [w('s', 'Sora', 40, 'Pair'), w('m', 'Mara', 40, 'Pair')] }, 'h')).toBe('Sora und Mara gewinnen');
+    expect(winnerLine({ winners: [w('s', 'Sora', 40, 'Pair'), w('m', 'Mara', 40, 'Pair')], board: ['2C', '4D', '7H', '9S', 'JC'], revealedHoleCards: { s: ['AS', 'AH'] } }, 'h')).toBe('Sora und Mara gewinnen');
   });
   it('main pot and side pot of the same player count once', () => {
     expect(winnerLine({ winners: [w('s', 'Sora', 300, 'Full House'), w('s', 'Sora', 120, 'Full House')] }, 'h')).toBe('Sora gewinnt · Full House');

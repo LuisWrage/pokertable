@@ -135,4 +135,4 @@ for (const [w, h] of sizes) {
 }
 await browser.close();
 console.log(fails.length ? `\n${fails.length} FAILED` : '\nall text zone checks passed');
-process.exit(0);
+process.exit(fails.length ? 1 : 0);

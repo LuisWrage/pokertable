@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { diffSeatActions } from '../src/hooks/useSeatActionEvents';
 import type { PublicSeatState, PublicTableState } from '../src/types/protocol';
-import { PAY_AFTER_MARK_MS, stageShowdown } from '../src/utils/showdownStages';
+import { BOARD_DEAL_MS, BOARD_READ_MS, PAY_AFTER_MARK_MS, stageRunoutStart, stageShowdown, stageSnapshot } from '../src/utils/showdownStages';
 
 const seat = (i: number, over: Partial<PublicSeatState> = {}): PublicSeatState => ({
   seatIndex: i, playerId: `p${i}`, name: i === 0 ? 'Hero' : 'Sora', stack: 1960, currentBet: 0, totalCommitted: 40,
@@ -83,5 +83,73 @@ describe('showdown in phases (one server snapshot, four views)', () => {
 
   it('a spectator sees the same phases', () => {
     expect(stageShowdown(before, result, null)?.map((s) => s.phase)).toEqual(['action', 'reveal', 'mark', 'paid']);
+  });
+});
+
+// All-in before the flop: Sora shoved 2.000, the hero is on the clock.
+const shove = table({
+  street: 'preflop', board: [], potTotal: 2020, currentHighBet: 2000, actionSeq: 3,
+  seats: [seat(0, { stack: 1980, currentBet: 20, holeCards: ['8D', '7H'], lastActionLabel: 'Call' }), seat(1, { stack: 0, currentBet: 2000, status: 'allin', lastActionLabel: 'All-In 2000' })],
+});
+// The call: bets cleared, both hands tabled, nobody left to act; the board follows.
+const open = table({
+  street: 'preflop', board: [], potTotal: 4000, currentHighBet: 0, actionSeq: 4, activeSeatIndex: null, turnDeadlineTs: null,
+  seats: [
+    seat(0, { stack: 0, status: 'allin', holeCards: ['8D', '7H'], shownCardIndices: [0, 1], revealSeq: 1, lastActionLabel: 'Call 2000' }),
+    seat(1, { stack: 0, status: 'allin', holeCards: ['3H', 'KS'], shownCardIndices: [0, 1], revealSeq: 1, lastActionLabel: 'All-In 2000' }),
+  ],
+});
+const turn = { ...open, street: 'turn', board: ['3C', 'JH', '6S', '5S'], actionSeq: 6 } as PublicTableState;
+// The last runout snapshot: river card, showdown, hand names, winner and payout at once.
+const runoutEnd = table({
+  street: 'showdown', board: ['3C', 'JH', '6S', '5S', 'KC'], potTotal: 0, currentHighBet: 0, actionSeq: 7, activeSeatIndex: null, turnDeadlineTs: null, showWindowHandId: 'h1',
+  seats: [
+    seat(0, { stack: 0, status: 'allin', holeCards: ['8D', '7H'], shownCardIndices: [0, 1], revealSeq: 1, lastActionLabel: 'Hoch' }),
+    seat(1, { stack: 4000, status: 'allin', holeCards: ['3H', 'KS'], shownCardIndices: [0, 1], revealSeq: 1, lastActionLabel: '2 Paar' }),
+  ],
+  lastHandLog: { handId: 'h1', timestamp: 1, summary: '', sawFlop: true, rakeCollected: 0, winners: [{ playerId: 'p1', name: 'Sora', amount: 4000, handName: 'Two Pair' }], board: ['3C', 'JH', '6S', '5S', 'KC'], actions: [] },
+});
+
+describe('all-in runout', () => {
+  it('start: first the call and the sweep with closed hands, then the hands turn once', () => {
+    const st = stageRunoutStart(shove, open, 0)!;
+    expect(st.map((s) => s.phase)).toEqual(['action', 'reveal']);
+    const a = st[0].state;
+    expect(a.seats[1]!.holeCards).toBeNull();
+    expect(a.seats[1]!.revealSeq).toBeUndefined();
+    expect(a.seats[0]!.shownCardIndices).toBeUndefined();
+    expect(a.seats[0]!.lastActionLabel).toBe('Call 2000');
+    expect(a.potTotal).toBe(4000);
+    expect(st[1].state).toBe(open);
+    expect(st[1].atMs).toBeGreaterThan(0);
+    // The reveal counter moves exactly once over both views.
+    expect(st[1].state.seats[1]!.revealSeq).toBe(1);
+    expect(diffSeatActions(a, open)).toEqual([]);
+  });
+
+  it('a street of the runout is never staged (the cards already lie open)', () => {
+    expect(stageSnapshot(open, { ...open, street: 'flop', board: ['3C', 'JH', '6S'], actionSeq: 5 } as PublicTableState, 0)).toBeNull();
+    expect(stageSnapshot(open, open, 0)).toBeNull();
+  });
+
+  it('end: the river lands and is read, then the win is marked, then paid; no reveal view, no second throw', () => {
+    const st = stageSnapshot(turn, runoutEnd, 0)!;
+    expect(st.map((s) => s.phase)).toEqual(['action', 'mark', 'paid']);
+    const a = st[0].state;
+    expect(a.board).toHaveLength(5);
+    expect(a.street).toBe('turn');
+    expect(a.lastHandLog).toBeNull();
+    expect(a.seats[1]!.lastActionLabel).toBe('All-In 2000');
+    expect(a.seats[1]!.stack).toBe(0);
+    expect(st.every((s) => s.state.seats[1]!.revealSeq === 1 && s.state.seats[0]!.revealSeq === 1)).toBe(true);
+    expect(st.every((s) => JSON.stringify(s.state.seats[1]!.holeCards) === JSON.stringify(['3H', 'KS']))).toBe(true);
+    expect(st[1].atMs).toBeGreaterThanOrEqual(BOARD_DEAL_MS + BOARD_READ_MS);
+    expect(st[1].state.seats[1]!.stack).toBe(0);
+    expect(st[1].state.lastHandLog?.winners[0].amount).toBe(4000);
+    expect(st[2].state).toBe(runoutEnd);
+  });
+
+  it('a call that ends the betting on the river keeps the four showdown views', () => {
+    expect(stageSnapshot(before, result, 0)?.map((s) => s.phase)).toEqual(['action', 'reveal', 'mark', 'paid']);
   });
 });

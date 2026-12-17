@@ -44,7 +44,7 @@ for (const [w, h] of sizes) {
   const covered = await page.evaluate(() => {
     const out = [];
     const wings = [...document.querySelectorAll('[data-qa="sticker-tray"]')].map((el) => el.getBoundingClientRect());
-    const sels = ['[data-qa="seat"] .kyoto-seat-body', '.m-opp-cards .kyoto-card', '.m-opp-cards img', '.kyoto-bet-amount', '.m-bet .kyoto-chip-cluster > *', '[data-qa="pot"]', '.kyoto-pot', '.kyoto-board-slot', '[data-qa="dealer-puck"]', '.m-dock', '.m-hand', '[data-qa="hero-cards"] .kyoto-card', '.kyoto-seat-allin, .kyoto-allin-word'];
+    const sels = ['[data-qa="seat"] .kyoto-seat-body', '.m-opp-cards .kyoto-card', '.m-opp-cards img', '.kyoto-bet-amount', '.m-bet .kyoto-chip-cluster > *', '[data-qa="pot"]', '.kyoto-pot', '.kyoto-board-slot', '[data-qa="dealer-puck"]', '.m-dock', '.m-hand .kyoto-hand-label', '.m-hand .kyoto-hand-detail', '[data-qa="hero-cards"] .kyoto-card', '.kyoto-seat-allin, .kyoto-allin-word'];
     for (const s of sels) for (const el of document.querySelectorAll(s)) {
       const r = el.getBoundingClientRect();
       if (!r.width || !r.height) continue;
@@ -77,7 +77,7 @@ for (const [w, h] of sizes) {
     const b = document.querySelector('[data-qa="sticker-bubble"]')?.getBoundingClientRect();
     if (!b) return null;
     const hits = [];
-    for (const s of ['[data-qa="seat"] .kyoto-seat-body', '[data-qa="hero-cards"] .kyoto-card', '.m-hand', '.kyoto-bet-amount', '.m-opp-cards img', '.m-opp-cards .kyoto-card']) for (const el of document.querySelectorAll(s)) {
+    for (const s of ['[data-qa="seat"] .kyoto-seat-body', '[data-qa="hero-cards"] .kyoto-card', '.m-hand .kyoto-hand-label', '.m-hand .kyoto-hand-detail', '.kyoto-bet-amount', '.m-opp-cards img', '.m-opp-cards .kyoto-card']) for (const el of document.querySelectorAll(s)) {
       const r = el.getBoundingClientRect();
       if (r.width && r.left < b.right - 1 && b.left < r.right - 1 && r.top < b.bottom - 1 && b.top < r.bottom - 1) hits.push(s);
     }

@@ -99,7 +99,8 @@
   position: absolute;
   left: 0;
   top: 0;
-  translate: -50% calc(-100% - 24px);
+  /* The anchor is the wing's bottom centre; its height above the stool row comes from `stickerWingBox`. */
+  translate: -50% -100%;
   box-sizing: border-box;
   display: grid;
   grid-template-columns: repeat(2, 44px);

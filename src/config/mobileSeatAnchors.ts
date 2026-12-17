@@ -40,8 +40,8 @@ export const SEAT_D = 16.4;
 const SEAT_R = SEAT_D / 2;
 /** Sticker trigger: a 44px button right of the hero stool. */
 export const STICKER_BTN = { w: 11.2, gap: 2.4 } as const;
-/** One sticker wing: 2 x 2 targets of 44px plus hairline, ending 24px above the stool centre line (2px above the button row). */
-export const STICKER_WING = { wPx: 90, hPx: 90, liftPx: 24 } as const;
+/** One sticker wing: 2 x 2 targets of 44px plus padding and hairline (92px), ending 24px above the stool centre line (2px above the button row). */
+export const STICKER_WING = { wPx: 92, hPx: 92, liftPx: 24 } as const;
 /** Opponent card back width and fan (cqw). */
 export const OPP_CARD_W = 7;
 export const OPP_CARD_FAN = 3.4;
@@ -460,10 +460,53 @@ export function betDistancePx(a: MobileSlot, b: MobileSlot, widthPx = 360): numb
 }
 
 /** Box of one sticker wing in cqw at a given phone width (the wing is sized in px: 2 x 2 targets of 44px). */
-export function stickerWingBox(g: PortraitGeometry, side: 'left' | 'right', widthPx = 360): MBox {
+/** Air a wing keeps to a stool above it, and to the centre line of the own stool row below it (px). */
+export const STICKER_WING_AIR = { stoolPx: 10, rowPx: 12, edgePx: 4 } as const;
+
+/**
+ * Where a sticker wing lies at a given stage width (cqw box). It starts 24px above the own stool row; where a
+ * lower side stool comes closer than 8px from above (small phones with 8 or 9 seats), the wing moves down as far
+ * as the row below allows, and the right wing steps out past the sticker button so it can move down with the left.
+ * Where it cannot step out far enough, it stays above the button row instead.
+ */
+export function stickerWingBox(g: PortraitGeometry, side: 'left' | 'right', widthPx = 360, sideRoomPx = 0): MBox {
   const px = widthPx / 100;
   const at = g.stickerWings[side];
   const w = STICKER_WING.wPx / px;
-  const bottom = at.y - STICKER_WING.liftPx / px;
-  return { left: at.x - w / 2, right: at.x + w / 2, top: bottom - STICKER_WING.hPx / px, bottom };
+  const h = STICKER_WING.hPx / px;
+  let cx = at.x;
+  let bottom = at.y - STICKER_WING.liftPx / px;
+  let need = 0;
+  for (const s of Object.values(g.opponents)) {
+    if (s.stool.y >= at.y) continue;
+    const dx = Math.max(0, Math.abs(s.stool.x - cx) - w / 2);
+    if (dx >= SEAT_R) continue;
+    // Lowest point of the round stool above the wing's span.
+    const reach = s.stool.y + Math.sqrt(SEAT_R * SEAT_R - dx * dx);
+    need = Math.max(need, reach + STICKER_WING_AIR.stoolPx / px - (bottom - h));
+  }
+  const shift = Math.min(Math.max(0, need), (STICKER_WING.liftPx - STICKER_WING_AIR.rowPx) / px);
+  if (shift > 0) {
+    bottom += shift;
+    if (side === 'right') {
+      // Below the button's top edge now: stand clear of the button sideways, inside the screen.
+      // The button is centred on its anchor and at least a 44px target.
+      const btnRight = g.stickerBtn.x + Math.max(STICKER_BTN.w / 2, 22 / px) + 3 / px;
+      const out = Math.max(0, btnRight - (cx - w / 2));
+      // `sideRoomPx`: floor between the stage and the screen edge (the stage is narrower than a short phone).
+      cx = Math.max(cx, Math.min(cx + out, 100 + (Math.max(0, sideRoomPx) - STICKER_WING_AIR.edgePx) / px - w / 2));
+    }
+  }
+  if (shift > 0 && side === 'right') {
+    const btnRight = g.stickerBtn.x + Math.max(STICKER_BTN.w / 2, 22 / px) + 2 / px;
+    const btnTop = g.stickerBtn.y - 22 / px - 2 / px;
+    if (cx - w / 2 < btnRight) bottom = Math.min(bottom, btnTop);
+  }
+  return { left: cx - w / 2, right: cx + w / 2, top: bottom - h, bottom };
+}
+
+/** Bottom-centre point of a wing (for `cssAt`). */
+export function stickerWingAnchor(g: PortraitGeometry, side: 'left' | 'right', widthPx: number, sideRoomPx = 0): MPt {
+  const b = stickerWingBox(g, side, widthPx, sideRoomPx);
+  return { x: (b.left + b.right) / 2, y: b.bottom };
 }

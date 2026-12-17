@@ -41,8 +41,15 @@ const audit = (page, minTarget) => page.evaluate((minTarget) => {
   // Images / previews cut by the screen edge.
   for (const el of document.querySelectorAll('img, svg, canvas, [data-qa="lobby-stage"] *')) {
     if (!vis(el) || el.classList.contains('lc-floor')) continue; // the floor overscans on purpose
-    const r = el.getBoundingClientRect();
-    if (r.width < 24 || r.bottom < 0 || r.top > vh) continue;
+    const full = el.getBoundingClientRect();
+    // What is drawn counts: an exhibit crops its material picture inside its own frame (overflow hidden) on purpose.
+    const r = { left: full.left, right: full.right, top: full.top, bottom: full.bottom, width: full.width };
+    for (let p = el.parentElement; p && p !== document.documentElement; p = p.parentElement) {
+      if (getComputedStyle(p).overflowX === 'visible') continue;
+      const c = p.getBoundingClientRect();
+      r.left = Math.max(r.left, c.left); r.right = Math.min(r.right, c.right);
+    }
+    if (r.width < 24 || r.bottom < 0 || r.top > vh || r.right <= r.left) continue;
     if (r.left < -1 || r.right > vw + 1) out.push(`cut by the screen: <${el.tagName.toLowerCase()} .${el.className.toString().slice(0, 30)}> ${Math.round(r.left)}..${Math.round(r.right)} of ${vw}`);
   }
   for (const el of document.querySelectorAll('button, a[href], input, select, [role="tab"], [role="switch"], [role="button"]')) {
@@ -99,4 +106,4 @@ for (const [w, h] of sizes) {
 await browser.close();
 const bad = all.filter((s) => s.problems.length);
 console.log(`\n${all.length} stations, ${bad.length} with problems`);
-process.exit(0);
+process.exit(bad.length ? 1 : 0);

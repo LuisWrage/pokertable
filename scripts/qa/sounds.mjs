@@ -57,4 +57,4 @@ const folds = s.filter((n) => /fold/i.test(n));
 check(folds.length === 1, `the own fold sounds once (${s.join(',')})`);
 await browser.close();
 console.log(fails.length ? `\n${fails.length} FAILED` : '\nall sound checks passed');
-process.exit(0);
+process.exit(fails.length ? 1 : 0);

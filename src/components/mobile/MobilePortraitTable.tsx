@@ -12,6 +12,7 @@ import {
   SEAT_D,
   TABLE_CORNER,
   cssAt,
+  stickerWingAnchor,
   mobileLayoutFor,
   portraitGeometry,
   toStagePct,
@@ -117,8 +118,8 @@ function toSlotLayout(s: MobileSlot, seatIndex: number, h: number): SlotLayout {
  * Stage size from the table zone: full width up to 424px; a zone shorter than the layout needs narrows the stage
  * (keeps every anchor in proportion). Returns the stage width (px) and its height in cqw.
  */
-function useStageFit(zoneRef: RefObject<HTMLDivElement | null>): { w: number; h: number } {
-  const [fit, setFit] = useState({ w: 390, h: 187 });
+function useStageFit(zoneRef: RefObject<HTMLDivElement | null>): { w: number; h: number; side: number } {
+  const [fit, setFit] = useState({ w: 390, h: 187, side: 0 });
   useLayoutEffect(() => {
     const el = zoneRef.current;
     if (!el) return;
@@ -128,7 +129,9 @@ function useStageFit(zoneRef: RefObject<HTMLDivElement | null>): { w: number; h:
       if (zw <= 0 || zh <= 0) return;
       const w = Math.min(zw, MAX_STAGE_W, (zh * 100) / MIN_STAGE_H);
       const h = Math.max(MIN_STAGE_H, (zh / w) * 100);
-      setFit((cur) => (Math.abs(cur.w - w) < 0.5 && Math.abs(cur.h - h) < 0.05 ? cur : { w, h }));
+      // Floor left and right of the stage (the stage is narrower than the zone on short phones).
+      const side = Math.max(0, (zw - w) / 2);
+      setFit((cur) => (Math.abs(cur.w - w) < 0.5 && Math.abs(cur.h - h) < 0.05 && Math.abs(cur.side - side) < 0.5 ? cur : { w, h, side }));
     };
     measure();
     const ro = new ResizeObserver(measure);
@@ -478,12 +481,13 @@ export default function MobilePortraitTable({
               )}
 
               {label && !isMe && (
-                <div className="pt-at kyoto-z-win" style={cssAt(slot.topRail ? { x: slot.stool.x, y: slot.stool.y + SEAT_D / 2 + 3 } : { x: slot.stool.x, y: slot.stool.y - SEAT_D / 2 - 3 })}>
+                // On the callout's line, beside the word WIN (never on it, on the stool or on the hand below).
+                <div className={`pt-at kyoto-z-win m-win-at ${slot.stool.x > 80 ? 'is-in-left' : slot.stool.x < 20 ? 'is-in-right' : ''}`} style={cssAt(slot.stool)}>
                   <motion.span
                     className="kyoto-win m-win tabular-nums"
                     data-qa="win-amount"
                     initial={{ opacity: 0, y: 0 }}
-                    animate={{ opacity: [0, 1, 1, 0], y: reduce ? [0, 0, 0, 0] : [0, -6, -8, -10] }}
+                    animate={{ opacity: [0, 1, 1, 0], y: reduce ? [0, 0, 0, 0] : [3, 0, 0, 0] }}
                     transition={{ duration: WIN_LABEL_MS / 1000, times: [0, 0.3, 0.82, 1], ease: EASE_GLIDE }}
                   >
                     +<AmountText text={fmt(label.net)} />
@@ -531,8 +535,8 @@ export default function MobilePortraitTable({
             cooling={stickerCooling}
             onPick={onStickerPick}
             onClose={closeStickers}
-            left={cssAt(g.stickerWings.left)}
-            right={cssAt(g.stickerWings.right)}
+            left={cssAt(stickerWingAnchor(g, 'left', fit.w, fit.side))}
+            right={cssAt(stickerWingAnchor(g, 'right', fit.w, fit.side))}
           />
         )}
 

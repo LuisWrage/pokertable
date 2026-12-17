@@ -21,6 +21,12 @@ import type { PublicSeatState, PublicTableState } from '../types/protocol';
  */
 export type ShowdownPhase = 'action' | 'reveal' | 'mark' | 'paid';
 
+/** A community card needs this long to land and turn (the flop's three cards are staggered). */
+export const BOARD_DEAL_MS = 450;
+export const FLOP_STAGGER_MS = 260;
+/** The last community card of an all-in runout is read this long before the winner is marked. */
+export const BOARD_READ_MS = 650;
+
 export interface ShowdownStage {
   phase: ShowdownPhase;
   /** Milliseconds after the snapshot arrived. */
@@ -76,15 +82,63 @@ export function stageShowdown(prev: PublicTableState | null, next: PublicTableSt
   for (const ev of diffSeatActions(prev, action)) {
     sweepEnd = Math.max(sweepEnd, ev.kind === 'collect' ? ev.delay + MOTION.collect : ev.delay + slideSeconds(ev));
   }
-  const nothingNew = actionSeats.every((s, i) => !s || (s.holeCards === next.seats[i]?.holeCards && s.lastActionLabel === next.seats[i]?.lastActionLabel));
+  const sameCards = (x: PublicSeatState['holeCards'], y: PublicSeatState['holeCards']) => JSON.stringify(x ?? null) === JSON.stringify(y ?? null);
+  const handsTurn = actionSeats.some((s, i) => !!s && !sameCards(s.holeCards, next.seats[i]?.holeCards ?? null));
   const revealAt = Math.round(sweepEnd * 1000) + REVEAL_LEAD_MS;
-  const markAt = revealAt + (nothingNew ? 0 : REVEAL_HOLD_MS);
+  // End of an all-in runout: the hands lie open since the call, this snapshot deals the last community card(s)
+  // together with the result. Nothing turns, so there is no reveal view: the card lands, is read, then the win is
+  // marked. Hand names and the winner never appear before that card can be read.
+  const dealt = Math.max(0, next.board.length - prev.board.length);
+  const boardRead = dealt > 0 ? BOARD_DEAL_MS + (dealt >= 3 ? FLOP_STAGGER_MS : 0) + BOARD_READ_MS : 0;
+  if (!handsTurn) {
+    const markAt = Math.max(revealAt, boardRead);
+    return [
+      { phase: 'action', atMs: 0, state: action },
+      { phase: 'mark', atMs: markAt, state: mark },
+      { phase: 'paid', atMs: markAt + PAY_AFTER_MARK_MS, state: next },
+    ];
+  }
+  const markAt = Math.max(revealAt + REVEAL_HOLD_MS, boardRead);
   return [
     { phase: 'action', atMs: 0, state: action },
     { phase: 'reveal', atMs: revealAt, state: reveal },
     { phase: 'mark', atMs: markAt, state: mark },
     { phase: 'paid', atMs: markAt + PAY_AFTER_MARK_MS, state: next },
   ];
+}
+
+/**
+ * Start of an all-in runout. The server sends the closing call, the cleared street bets and the tabled hands in
+ * one snapshot (the board follows street by street). Played as two views: first the call and the sweep of the
+ * bets with the hands still face down, then the snapshot itself, where the hands turn once. The reveal counter of
+ * the first view is the old one, so a hand is thrown exactly once. Null when nothing is tabled by this snapshot.
+ */
+export function stageRunoutStart(prev: PublicTableState | null, next: PublicTableState, mySeatIndex: number | null): ShowdownStage[] | null {
+  if (!prev || prev.handId !== next.handId || !next.handId) return null;
+  if (next.street === 'showdown' || next.street === 'waiting' || prev.street !== next.street) return null;
+  if (next.activeSeatIndex !== null || prev.activeSeatIndex === null) return null;
+  if (next.lastHandLog && next.lastHandLog.handId === next.handId) return null;
+  const opens = next.seats.some((s, i) => i !== mySeatIndex && shows(s) && s!.status !== 'folded' && !shows(prev.seats[i] ?? null));
+  if (!opens) return null;
+  const seats = next.seats.map((s, i) => {
+    const p = prev.seats[i];
+    if (!s || !p || p.playerId !== s.playerId) return s;
+    return { ...s, holeCards: p.holeCards, shownCardIndices: p.shownCardIndices, revealSeq: p.revealSeq };
+  });
+  const action: PublicTableState = { ...next, seats };
+  let sweepEnd = 0;
+  for (const ev of diffSeatActions(prev, action)) {
+    sweepEnd = Math.max(sweepEnd, ev.kind === 'collect' ? ev.delay + MOTION.collect : ev.delay + slideSeconds(ev));
+  }
+  return [
+    { phase: 'action', atMs: 0, state: action },
+    { phase: 'reveal', atMs: Math.round(sweepEnd * 1000) + REVEAL_LEAD_MS, state: next },
+  ];
+}
+
+/** The views a new snapshot is played through, or null when it is shown as it is. */
+export function stageSnapshot(prev: PublicTableState | null, next: PublicTableState, mySeatIndex: number | null): ShowdownStage[] | null {
+  return stageShowdown(prev, next, mySeatIndex) ?? stageRunoutStart(prev, next, mySeatIndex);
 }
 
 /**
@@ -103,7 +157,7 @@ export function useStagedTableState(live: PublicTableState | null, mySeatIndex: 
     timers.current = [];
     const prev = last.current;
     last.current = live;
-    const stages = live && !reduced && document.visibilityState !== 'hidden' ? stageShowdown(prev, live, mySeatIndex) : null;
+    const stages = live && !reduced && document.visibilityState !== 'hidden' ? stageSnapshot(prev, live, mySeatIndex) : null;
     if (!live || !stages) {
       shown.current = live;
       rerender((n) => n + 1);
@@ -125,7 +179,7 @@ export function useStagedTableState(live: PublicTableState | null, mySeatIndex: 
 
   // Render with a new snapshot, before the effect ran: show its first view at once (never a frame of the result).
   if (live !== last.current) {
-    const stages = live && !reduced ? stageShowdown(last.current, live, mySeatIndex) : null;
+    const stages = live && !reduced ? stageSnapshot(last.current, live, mySeatIndex) : null;
     return stages ? stages[0].state : live;
   }
   return shown.current;
