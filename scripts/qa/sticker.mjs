@@ -1,10 +1,11 @@
 /**
  * Sticker tray on the phone: lies outside the own hand, closes when the own turn starts and never picks a sticker
  * by closing. A tap on a sticker sends exactly that one.
- *   node scripts/qa/sticker.mjs <WxH,...>
+ *   node scripts/qa/sticker.mjs <WxH,...> [seats]
  */
 import { launch, openPage, MockRoom, BASE, settle, shot, defaultPolicy } from './harness.mjs';
 
+const seats = Number(process.argv[3] ?? 6);
 const sizes = (process.argv[2] ?? '360x800,393x852').split(',').map((s) => s.split('x').map(Number));
 const fails = [];
 const check = (ok, msg) => {
@@ -22,7 +23,7 @@ const hit = (a, b) => a && b && a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y 
 const browser = await launch();
 for (const [w, h] of sizes) {
   const id = `${w}x${h}`;
-  const room = await new MockRoom({ seats: 6 }).init();
+  const room = await new MockRoom({ seats, sb: 50, bb: 100, stack: 10000 }).init();
   const page = await openPage(browser, { w, h, dpr: 2 });
   await room.attach(page);
   await page.goto(`${BASE}/room/CLUB-QA234`);
@@ -34,21 +35,34 @@ for (const [w, h] of sizes) {
   // Opponents are still to act: open the tray while waiting.
   await page.locator('[data-qa="sticker-trigger"]').tap();
   await settle(page, 400);
-  const tray = await rect(page, '[data-qa="sticker-tray"]');
-  const cards = await rect(page, '[data-qa="hero-cards"]');
+  const trays = await page.evaluate(() => [...document.querySelectorAll('[data-qa="sticker-tray"]')].map((el) => { const r = el.getBoundingClientRect(); return { x: r.left, y: r.top, w: r.width, h: r.height }; }));
   const cardRects = await page.evaluate(() => [...document.querySelectorAll('[data-qa="hero-cards"] .kyoto-card')].map((el) => { const r = el.getBoundingClientRect(); return { x: r.left, y: r.top, w: r.width, h: r.height }; }));
-  check(!!tray, `${id} tray opens`);
-  check(!!tray && cardRects.length >= 2 && !cardRects.some((c) => hit(tray, c)), `${id} tray lies outside the own hand (tray ${tray && Math.round(tray.y)}..${tray && Math.round(tray.y + tray.h)}, cards from ${cardRects[0] && Math.round(cardRects[0].y)})`);
-  check(!!tray && tray.x >= 0 && tray.x + tray.w <= w && tray.y >= 0, `${id} tray inside the screen`);
+  check(trays.length === 2, `${id} menu opens as two wings`);
+  check(cardRects.length >= 2 && !trays.some((t) => cardRects.some((c) => hit(t, c))), `${id} wings lie outside the own hand`);
+  check(trays.every((t) => t.x >= 0 && t.x + t.w <= w && t.y >= 0 && t.y + t.h <= h), `${id} wings inside the screen`);
+  // Nothing of the game lies under an open wing: opponent hands, stools (name, stack, timer), bets, pot, board, dealer puck, dock.
+  const covered = await page.evaluate(() => {
+    const out = [];
+    const wings = [...document.querySelectorAll('[data-qa="sticker-tray"]')].map((el) => el.getBoundingClientRect());
+    const sels = ['[data-qa="seat"] .kyoto-seat-body', '.m-opp-cards .kyoto-card', '.m-opp-cards img', '.kyoto-bet-amount', '.m-bet .kyoto-chip-cluster > *', '[data-qa="pot"]', '.kyoto-pot', '.kyoto-board-slot', '[data-qa="dealer-puck"]', '.m-dock', '.m-hand .kyoto-hand-label', '.m-hand .kyoto-hand-detail', '[data-qa="hero-cards"] .kyoto-card', '.kyoto-seat-allin, .kyoto-allin-word'];
+    for (const s of sels) for (const el of document.querySelectorAll(s)) {
+      const r = el.getBoundingClientRect();
+      if (!r.width || !r.height) continue;
+      for (const t of wings) if (r.left < t.right - 0.5 && t.left < r.right - 0.5 && r.top < t.bottom - 0.5 && t.top < r.bottom - 0.5) out.push(`${s} ${Math.round(r.left)},${Math.round(r.top)} ${Math.round(r.width)}x${Math.round(r.height)}`);
+    }
+    return out;
+  });
+  check(covered.length === 0, `${id} wings cover nothing of the game ${covered.slice(0, 4).join(' | ')}`);
+  const names = await page.evaluate(() => [document.querySelector('.kyoto-hero-anchor [data-qa="seat"]')?.getAttribute('aria-label'), document.querySelector('[data-qa="sticker-trigger"]')?.getAttribute('aria-label'), document.querySelector('[role="menu"]')?.getAttribute('aria-label')]);
+  check(new Set(names).size === 3 && names.every(Boolean), `${id} own seat, button and menu have different names (${names.join(' / ')})`);
   const small = await page.evaluate(() => [...document.querySelectorAll('[data-qa="sticker-circle"]')].map((el) => el.getBoundingClientRect()).filter((r) => r.width < 43.5 || r.height < 43.5).length);
   check(small === 0, `${id} every sticker target is at least 44px (${small} smaller)`);
   await shot(page, `sticker/${id}-open`);
-  void cards;
   const sentBefore = room.sent.filter((m) => /emoji|sticker|reaction/i.test(m.type)).length;
   // The own turn starts: the tray closes by itself and sends nothing.
   await room.runTo(0, defaultPolicy);
   await settle(page, 900);
-  check(!(await page.locator('[data-qa="sticker-tray"]').isVisible().catch(() => false)), `${id} tray closes when the own turn starts`);
+  check(!(await page.locator('[data-qa="sticker-tray"]').first().isVisible().catch(() => false)), `${id} tray closes when the own turn starts`);
   const sentAfter = room.sent.filter((m) => /emoji|sticker|reaction/i.test(m.type)).length;
   check(sentAfter === sentBefore, `${id} closing picks no sticker (${sentAfter - sentBefore} sent)`);
   check(room.actions().length === 0, `${id} no game action from the tray`);
@@ -58,6 +72,19 @@ for (const [w, h] of sizes) {
   await settle(page, 300);
   await page.locator('[data-qa="sticker-circle"]').nth(2).tap();
   await settle(page, 500);
+  // The sent sticker shows beside the own cards: not on the own name, stack or timer, not on a card.
+  const bubble = await page.evaluate(() => {
+    const b = document.querySelector('[data-qa="sticker-bubble"]')?.getBoundingClientRect();
+    if (!b) return null;
+    const hits = [];
+    for (const s of ['[data-qa="seat"] .kyoto-seat-body', '[data-qa="hero-cards"] .kyoto-card', '.m-hand .kyoto-hand-label', '.m-hand .kyoto-hand-detail', '.kyoto-bet-amount', '.m-opp-cards img', '.m-opp-cards .kyoto-card']) for (const el of document.querySelectorAll(s)) {
+      const r = el.getBoundingClientRect();
+      if (r.width && r.left < b.right - 1 && b.left < r.right - 1 && r.top < b.bottom - 1 && b.top < r.bottom - 1) hits.push(s);
+    }
+    return { hits, x: Math.round(b.left), y: Math.round(b.top), w: Math.round(b.width) };
+  });
+  check(!!bubble && bubble.hits.length === 0, `${id} own sticker shows clear of name, hand and bets ${JSON.stringify(bubble)}`);
+  await shot(page, `sticker/${id}-sent`);
   const types = room.sent.map((m) => m.type).filter((t) => /emoji|sticker|reaction/i.test(t));
   check(types.length - sentBefore === 1, `${id} one tap sends one sticker (${types.join(',')})`);
   check(room.actions().length === 0, `${id} the sticker tap is no game action`);

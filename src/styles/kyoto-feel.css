@@ -83,8 +83,10 @@
 .kyoto-stage.is-portrait .m-sticker-btn:active { transform: scale(0.94); }
 .kyoto-stage.is-portrait .m-sticker-btn:focus-visible { outline: 1px solid var(--wood-hinoki); outline-offset: 2px; }
 
-/* 3.1 The 4x2 tray: solid matte basalt, strictly above the hero's cards, the table and everything else */
+/* 3.1 Sticker menu: two 2 x 2 wings on solid matte basalt in the free flanks beside the own hole cards. The
+   wings end 2px above the sticker button row and never reach an opponent hand, a bet or the pot. */
 .kyoto-stage.is-portrait .m-z-tray { z-index: 90; }
+.kyoto-stage.is-portrait .m-tray-menu { display: contents; }
 .kyoto-stage.is-portrait .m-tray-away {
   position: absolute;
   left: -100vw;
@@ -97,16 +99,16 @@
   position: absolute;
   left: 0;
   top: 0;
+  /* The anchor is the wing's bottom centre; its height above the stool row comes from `stickerWingBox`. */
   translate: -50% -100%;
   box-sizing: border-box;
   display: grid;
-  grid-template-columns: repeat(4, 48px);
-  gap: 6px;
-  padding: 8px;
-  border-radius: 12px;
+  grid-template-columns: repeat(2, 44px);
+  padding: 1px;
+  border-radius: 10px;
   background: #151820;
   border: 1px solid rgba(255, 255, 255, 0.11);
-  box-shadow: 0 14px 34px rgba(0, 0, 0, 0.68);
+  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.6);
   pointer-events: auto;
   transform-origin: 50% 100%;
   animation: m-tray-in 170ms cubic-bezier(0.22, 1, 0.36, 1) both;
@@ -115,9 +117,12 @@
   from { opacity: 0; transform: translateY(8px) scale(0.95); }
   to { opacity: 1; transform: translateY(0) scale(1); }
 }
+@media (prefers-reduced-motion: reduce) {
+  .kyoto-stage.is-portrait .m-tray { animation: none; }
+}
 .kyoto-stage.is-portrait .m-tray-item {
-  width: 48px;
-  height: 48px;
+  width: 44px;
+  height: 44px;
   padding: 0;
   display: grid;
   place-items: center;
@@ -128,7 +133,7 @@
   -webkit-tap-highlight-color: transparent;
   transition: transform 90ms ease, background-color 90ms ease;
 }
-.kyoto-stage.is-portrait .m-tray-item img { width: 38px; height: 38px; object-fit: contain; }
+.kyoto-stage.is-portrait .m-tray-item img { width: 35px; height: 35px; object-fit: contain; }
 .kyoto-stage.is-portrait .m-tray-item:active { transform: scale(0.92); background: #1D2230; }
 .kyoto-stage.is-portrait .m-tray-item:disabled { opacity: 0.45; }
 .kyoto-stage.is-portrait .m-tray-item:focus-visible { outline: 1px solid var(--wood-hinoki); outline-offset: -1px; }
@@ -205,3 +210,46 @@ html:has(.m-room) body { background: #0B0D11; }
   .kyoto-stage.is-portrait .m-opp-cards.is-shown,
   .kyoto-stage.is-portrait .m-hero-card.is-tossed .kyoto-card { animation: none; }
 }
+
+/* ---------- Card back while its file is loading or missing ----------
+   The same calm indigo field with frame and diamond, inlined: never a pattern, never a flash of another motif. */
+.kyoto-card-back,
+.lc-card-back {
+  background: #1B2A3C
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 140 196' preserveAspectRatio='none'%3E%3Crect width='140' height='196' rx='10' fill='%231B2A3C'/%3E%3Crect x='13' y='13' width='114' height='170' rx='4' fill='%231D2E42' stroke='%23D2C2AC' stroke-width='5' stroke-opacity='0.82'/%3E%3Cpath d='M70 52 L106 98 L70 144 L34 98 Z' fill='%2317263A' stroke='%23D2C2AC' stroke-width='5' stroke-linejoin='round' stroke-opacity='0.9'/%3E%3C/svg%3E")
+    center / 100% 100% no-repeat;
+}
+
+/* ==========================================================================
+   Calm action buttons (desktop console, action column, phone dock)
+   Same colours, same places, same sizes: red folds, blue checks / calls, orange bets / raises. Matte fill instead of
+   a gradient with a gloss edge and a 3D lip; one fine outline, one radius, white text at 4.5:1 or better, and a
+   clear pressed state (darker fill, pressed-in shadow). No glass, no neon.
+   ========================================================================== */
+.hud-room .kyoto-btn,
+.m-btn {
+  border-radius: 8px;
+  box-shadow: 0 1px 0 rgba(0, 0, 0, 0.4), 0 4px 10px rgba(0, 0, 0, 0.32);
+  transition: background-color 120ms ease, box-shadow 120ms ease, transform 90ms ease, filter 140ms ease;
+}
+.hud-room .kyoto-btn-fold,
+.m-btn--fold { background: #A8433A; border: 1px solid rgba(255, 214, 208, 0.2); color: #FFFFFF; }
+.hud-room .kyoto-btn-call,
+.m-btn--call { background: #3875AB; border: 1px solid rgba(214, 234, 252, 0.22); color: #FFFFFF; }
+.hud-room .kyoto-btn-raise,
+.m-btn--raise { background: #B5561C; border: 1px solid rgba(255, 226, 200, 0.22); color: #FFFFFF; }
+@media (hover: hover) {
+  .hud-room .kyoto-btn-fold:hover { background: #B34C42; color: #FFFFFF; border-color: rgba(255, 214, 208, 0.28); }
+  .hud-room .kyoto-btn-call:hover { background: #3F7FB8; }
+  .hud-room .kyoto-btn-raise:hover { background: #C05E22; }
+}
+.hud-room .kyoto-btn:active,
+.m-btn:active { transform: translateY(1px); box-shadow: inset 0 2px 5px rgba(0, 0, 0, 0.38); }
+.hud-room .kyoto-btn-fold:active,
+.m-btn--fold:active { background: #8E362E; }
+.hud-room .kyoto-btn-call:active,
+.m-btn--call:active { background: #2F6392; }
+.hud-room .kyoto-btn-raise:active,
+.m-btn--raise:active { background: #984616; }
+.hud-room .kyoto-btn-sub,
+.m-btn-amt { opacity: 1; }

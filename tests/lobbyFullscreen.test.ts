@@ -281,11 +281,11 @@ describe('buy-in scale', () => {
     expect(snapBuyIn(1_810, 2_000, 20, 1)).toBe(2_000);
   });
 
-  it('offers Min, 50% and Max as stop points', () => {
+  it('offers Min, Mitte and Max as stop points', () => {
     const tier = getTier('basalt');
     expect(buyInStops(tier.minBuyIn, tier.maxBuyIn, tier.bigBlind).map((s) => [s.label, s.value])).toEqual([
       ['Min', 1_000],
-      ['50%', 1_500],
+      ['Mitte', 1_500],
       ['Max', 2_000],
     ]);
   });
@@ -361,7 +361,8 @@ describe('shop showcase', () => {
       expect(item.previewAssets.length).toBeGreaterThan(0);
       for (const asset of item.previewAssets) {
         expect(asset.startsWith('/assets/')).toBe(true);
-        expect(asset).toMatch(/\.webp$/);
+        // Raster sprites, or the game's own card back (CARD_BACK_SRC), never new clip-art.
+        expect(asset).toMatch(/\.webp$|^\/assets\/cards\/card-back[\w-]*\.svg$/);
         expect(existsSync(resolve('public', `.${asset}`)), asset).toBe(true);
       }
     }

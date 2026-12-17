@@ -1,10 +1,9 @@
 import { memo, useRef } from 'react';
 import { motion, useReducedMotion } from 'framer-motion';
 import type { CardCode } from '../../types/protocol';
-import { useRasterAsset } from '../../hooks/useRasterAsset';
+import { useCardBack } from '../../hooks/useCardBack';
 import { cardSrc } from '../common/game';
 import { useHandHighlightMark } from './handHighlightContext';
-import { useCompetitiveTable } from '../competitive/competitiveContext';
 
 /**
  * - `lit` / `dim`: showdown winners' five vs the rest (dim = filter only, never opacity)
@@ -27,14 +26,11 @@ interface Props {
    */
   thrown?: { duration: number; delay: number } | null;
   /**
-   * Always build the face-up card as a real double-faced 3D card (washi face + kumiko back, backface hidden), so
+   * Always build the face-up card as a real double-faced 3D card (washi face + vector back, backface hidden), so
    * the back is decoded before a fold turns the card over (hero hole cards).
    */
   faces3d?: boolean;
-  /**
-   * Small opponent hole card (22..45px wide): its back is the calm vector miniature instead of the detailed kumiko
-   * raster, which shimmers (moire) when it is scaled that far down.
-   */
+  /** Small opponent hole card (22..45px wide): the back gets its own constant compositor layer (no flicker). */
   mini?: boolean;
   /**
    * The card was already dealt / turned earlier on this page (layout change, remount): place it as it lies,
@@ -46,21 +42,16 @@ interface Props {
 /** Real 3D turn of a card that was lying face down: rotateY 180 -> 0 over 380ms. */
 const REVEAL = { duration: 0.38, ease: [0.22, 1, 0.36, 1] } as const;
 
-/** Vector miniature of the indigo card back: hinoki inner frame + centre diamond, no high-frequency 1px lattice. */
-export const CARD_BACK_MINI_SRC = '/assets/cards/card-back-mini.svg';
-/** Competitive tables: deep aizome indigo miniature (hinoki outer frame, indigo inner frame, filled diamond). */
-export const CARD_BACK_MINI_COMPETITIVE_SRC = '/assets/cards/card-back-mini-indigo.svg';
-
 /**
  * Static face-down opponent card. Memoised without props, so a table state tick never re-renders it; the image
  * decodes synchronously once and keeps one constant compositor layer (see .kyoto-card-back-mini in kyoto-feel.css).
  */
 export const MiniBack = memo(function MiniBack() {
-  const competitive = useCompetitiveTable() !== null;
+  const src = useCardBack();
   return (
     <img
       className="kyoto-card kyoto-card-back kyoto-card-back-mini"
-      src={competitive ? CARD_BACK_MINI_COMPETITIVE_SRC : CARD_BACK_MINI_SRC}
+      src={src}
       alt=""
       draggable={false}
       decoding="sync"
@@ -69,14 +60,12 @@ export const MiniBack = memo(function MiniBack() {
   );
 });
 
-function Back() {
-  const back = useRasterAsset('cardBack');
-  return back ? (
-    <img className="kyoto-card kyoto-card-back" src={back} alt="" draggable={false} />
-  ) : (
-    <div className="kyoto-card kyoto-card-back-css" aria-hidden />
-  );
+/** Card back of a hero / board card: the same vector back as the opponents (CARD_BACK_SRC), decoded eagerly. */
+export function CardBack() {
+  const src = useCardBack();
+  return <img className="kyoto-card kyoto-card-back" src={src} alt="" draggable={false} decoding="sync" loading="eager" />;
 }
+const Back = CardBack;
 
 /** One physical card: face or back, flip on reveal, showdown lift/dim via CSS classes. */
 export default function PtCard({ code, look = 'normal', flipDelay = 0, handHl = false, thrown = null, faces3d = false, mini = false, instant = false }: Props) {

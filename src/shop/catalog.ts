@@ -1,3 +1,5 @@
+import { CARD_BACK_SRC } from '../config/assets';
+
 /**
  * Cosmetic shop catalogue (Phase-1 showcase). Every item is `coming_soon`: prices are shown, nothing can be bought
  * yet. A later purchase / equip flow only has to read `status`, `coinPrice` and `previewKey` from here.
@@ -37,7 +39,7 @@ export const SHOP_CATALOG: readonly ShopItem[] = [
     coinPrice: 450,
     rarityAccent: '#D9BA78',
     previewKey: 'kintsugi-back',
-    previewAssets: ['/assets/raster/card-back.webp'],
+    previewAssets: [CARD_BACK_SRC],
     status: 'coming_soon',
   },
   {

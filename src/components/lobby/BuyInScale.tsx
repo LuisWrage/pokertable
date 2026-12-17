@@ -23,13 +23,13 @@ export function snapBuyIn(min: number, max: number, step: number, fraction: numb
 export function buyInStops(min: number, max: number, step: number): Array<{ id: 'min' | 'half' | 'max'; label: string; value: number; fraction: number }> {
   return [
     { id: 'min', label: 'Min', value: min, fraction: 0 },
-    { id: 'half', label: '50%', value: snapBuyIn(min, max, step, 0.5), fraction: 0.5 },
+    { id: 'half', label: 'Mitte', value: snapBuyIn(min, max, step, 0.5), fraction: 0.5 },
     { id: 'max', label: 'Max', value: max, fraction: 1 },
   ];
 }
 
 /**
- * Tactile buy-in scale instead of a browser range input: a 2px line with three stop points (Min, 50%, Max) and a
+ * Tactile buy-in scale instead of a browser range input: a 2px line with three stop points (Min, Mitte, Max) and a
  * 10 x 18 marker. Drag anywhere on the line, click a stop, or use the arrow keys (role="slider").
  */
 export default function BuyInScale({ min, max, step, value, onChange, disabled = false }: Props) {

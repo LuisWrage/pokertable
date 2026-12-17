@@ -28,6 +28,12 @@ export interface CenterLayout {
   potPlaque: Pt;
   /** Centre of the collected-pot chip pile (stage %). */
   potChips: Pt;
+  /** Box of the five community cards (stage %): a pot share never flies across it, it passes one of its ends. */
+  boardBox?: { left: number; right: number; top: number; bottom: number };
+  /** Progress at which a pot share fades (portrait: the pile is gone before it reaches the winner's tabled cards). */
+  winFadeFrom?: number;
+  /** Stage height in cqw (default: the 16:9 table). */
+  stageHCqw?: number;
 }
 
 interface LayoutFile {
@@ -70,6 +76,12 @@ export function centerFor(_maxSeats?: number): CenterLayout {
   return {
     potChips: { x: c.x, y: c.y + POT_CHIPS_DY },
     potPlaque: { x: c.x, y: c.y + POT_PLATE_DY },
+    boardBox: (() => {
+      const g = file.communityCards;
+      const w = 5 * g.cardWidthPct + 4 * g.gapPct;
+      const h = ((g.cardWidthPct * 196) / 140 / STAGE_H_CQW) * 100;
+      return { left: g.centerX - w / 2, right: g.centerX + w / 2, top: g.centerY - h / 2, bottom: g.centerY + h / 2 };
+    })(),
   };
 }
 

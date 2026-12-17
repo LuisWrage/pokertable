@@ -48,3 +48,8 @@ const ACTION_WORDS: Record<string, string> = { MIN: 'Min.', CALL: 'Call', BET: '
 export function actionCase(text: string): string {
   return text.replace(/\b(ALL-IN|MIN|CALL|BET|RAISE|CHECK|FOLD)\b/g, (w) => ACTION_WORDS[w] ?? w);
 }
+
+/** "0 Aktionen", "1 Aktion", "2 Aktionen": the ledger's action count with the German singular. */
+export function actionCountLabel(n: number): string {
+  return `${n} ${n === 1 ? 'Aktion' : 'Aktionen'}`;
+}

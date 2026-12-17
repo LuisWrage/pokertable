@@ -109,8 +109,11 @@ describe('layer A: steady glow only while the local hero is on the clock', () =>
     expect(EDGE_GLOW.blue.rgb).toBe('78, 163, 222');
     expect(EDGE_GLOW.orange.rgb).toBe('230, 126, 43');
     expect(EDGE_GLOW.red.rgb).toBe('217, 68, 60');
-    expect(EDGE_GLOW.blue.steadyPeak).toBeLessThanOrEqual(0.24);
-    expect(EDGE_GLOW.orange.steadyPeak).toBeLessThanOrEqual(0.28);
+    // Pulled back: the edge only tints the room, the seat and the buttons carry the turn.
+    expect(EDGE_GLOW.blue.steadyPeak).toBeLessThanOrEqual(0.14);
+    expect(EDGE_GLOW.orange.steadyPeak).toBeLessThanOrEqual(0.14);
+    expect(EDGE_GLOW.blue.pulsePeak).toBeLessThanOrEqual(0.2);
+    expect(EDGE_GLOW.orange.pulsePeak).toBeLessThanOrEqual(0.2);
   });
 });
 
@@ -122,14 +125,14 @@ describe('layer B: one-shot pulses', () => {
     expect(initEdgeGlowTracker(start).hasRaiseOnCurrentStreet).toBe(false);
   });
 
-  it('hero fold -> one red pulse', () => {
+  it('hero fold -> no edge pulse at all (a normal fold is no alarm; the seat shows it)', () => {
     const heroFolds = table({
       actionSeq: 2, activeSeatIndex: 1,
       seats: [seat(0, { status: 'folded', lastActionLabel: 'Fold' }), seat(1, { currentBet: 10 }), seat(2, { currentBet: 20 })],
     });
-    expect(run([start, heroFolds]).pulses).toEqual([null, 'red']);
+    expect(run([start, heroFolds]).pulses).toEqual([null, null]);
     // The same snapshot again (a tick without a new action) fires nothing.
-    expect(run([start, heroFolds, { ...heroFolds }]).pulses).toEqual([null, 'red', null]);
+    expect(run([start, heroFolds, { ...heroFolds }]).pulses).toEqual([null, null, null]);
   });
 
   it('an opponent\'s fold -> no pulse', () => {
@@ -250,6 +253,11 @@ describe('smooth pulses (no jerky flash on phones)', () => {
     expect(css).not.toMatch(/transition:\s*none/);
     expect(STEADY_CUT_MS).toBeGreaterThanOrEqual(120);
     expect(STEADY_FADE_IN_MS).toBeGreaterThanOrEqual(STEADY_FADE_MS);
+  });
+
+  it('the steady light does not loop: no endless breathing animation on the edge', () => {
+    expect(css).not.toMatch(/kyoto-edge-breath/);
+    expect(css).not.toMatch(/infinite/);
   });
 
   it('a quick series of pulses overlays instead of restarting one layer', () => {

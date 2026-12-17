@@ -144,9 +144,13 @@ export function diffSeatActions(prev: PublicTableState | null, next: PublicTable
   const betsCleared = next.seats.every((s) => !s || s.currentBet === 0);
   const streetChanged = prev.street !== next.street;
   const handEnded = next.lastHandLog !== null && next.lastHandLog.handId !== prev.lastHandLog?.handId;
-  if (streetChanged || handEnded) for (const ev of out) ev.closing = true;
+  // Bets only ever clear when a betting round closes. The staged showdown (utils/showdownStages.ts) shows that
+  // moment one view before the street label changes, so cleared bets alone close the round as well.
+  const hadBets = prev.seats.some((s) => !!s && s.currentBet > 0) || out.some((ev) => ev.amount > 0);
+  const roundClosed = streetChanged || handEnded || (betsCleared && hadBets && next.activeSeatIndex === null);
+  if (roundClosed) for (const ev of out) ev.closing = true;
   let collectEnd = 0;
-  if (betsCleared && (streetChanged || handEnded)) {
+  if (betsCleared && roundClosed) {
     const start = slideEnd > 0 ? slideEnd + MOTION.settle : 0;
     let i = 0;
     for (const p of prev.seats) {

@@ -2,9 +2,8 @@ import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import { motion, useReducedMotion, type Easing, type Transition } from 'framer-motion';
 import type { CardCode } from '../../types/protocol';
 import { soundEngine } from '../../audio/soundEngine';
-import { useRasterAsset } from '../../hooks/useRasterAsset';
 import { cardSrc } from '../common/game';
-import { MiniBack } from './PtCard';
+import { CardBack, MiniBack } from './PtCard';
 import {
   FOLD_EASE,
   FOLD_SHADOW,
@@ -23,14 +22,7 @@ import {
 
 const cqw = (n: number) => `${n}cqw`;
 
-function Back() {
-  const back = useRasterAsset('cardBack');
-  return back ? (
-    <img className="kyoto-card kyoto-card-back" src={back} alt="" draggable={false} />
-  ) : (
-    <div className="kyoto-card kyoto-card-back-css" aria-hidden />
-  );
-}
+const Back = CardBack;
 
 /** Calls `onDone` once the whole choreography has run; every handle is cleared on unmount (new hand, leave). */
 function useFoldTimers(totalS: number, onDone: () => void, foldSound: boolean) {

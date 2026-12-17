@@ -27,9 +27,9 @@ interface Props {
  * Atmospheric screen-edge glow (desktop and phone): a fixed, click-through overlay whose soft inset light comes in
  * from the screen edges in the Kyoto action colours. Two independent layers (rules in utils/tableEdgeGlow.ts):
  *
- * - Layer A: calm breathing light only while the local hero is on the clock (blue: check possible, orange: a bet
+ * - Layer A: still, faint light only while the local hero is on the clock (blue: check possible, orange: a bet
  *   to answer). Fades out in 260ms when the turn ends.
- * - Layer B: one short pulse per real action (hero fold: red, another player's bet / raise: orange, a call after
+ * - Layer B: one short pulse per real action (never for a fold; another player's bet / raise: orange, a call after
  *   a raise: blue), keyed by `pulseKey`. Pulses that follow each other quickly overlay instead of restarting, so
  *   the light never drops to 0 and flashes back. A red pulse dims layer A quickly.
  *

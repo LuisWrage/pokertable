@@ -49,6 +49,11 @@ export function clamp(n: number, lo: number, hi: number): number {
   return Math.max(lo, Math.min(hi, n));
 }
 
+/** Raise multiple as shown on the quick sizes: decimal comma and a real multiplication sign ("2,2×", "3×"). */
+export function multipleLabel(m: number): string {
+  return `${String(m).replace('.', ',')}\u00D7`;
+}
+
 export interface Preset {
   id: string;
   label: string;
@@ -61,7 +66,8 @@ export function buildPresets(state: PublicTableState, opts: ActionOptions): Pres
   const fit = (n: number) => clamp(Math.round(n), opts.minTo, opts.maxTo);
   if (state.street === 'preflop') {
     const base = state.currentHighBet > bb ? state.currentHighBet : bb;
-    for (const m of [2.2, 2.5, 3]) out.push({ id: `x${m}`, label: `${m}x`, amount: fit(base * m) });
+    // German display ("2,2×"); id, amount and rounding are unchanged.
+    for (const m of [2.2, 2.5, 3]) out.push({ id: `x${m}`, label: multipleLabel(m), amount: fit(base * m) });
   } else {
     const potAfterCall = state.potTotal + opts.toCall;
     for (const p of [0.33, 0.5, 0.75]) {

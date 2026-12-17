@@ -1,3 +1,4 @@
+import { CARD_BACK_SOURCES } from '../config/assets';
 import emojis from '../config/emojis.json';
 
 export interface PreloadResult {
@@ -10,8 +11,8 @@ const CORE_RASTER_ASSETS: Array<{ key: string; webp: string; fallback: string }>
   { key: 'table',    webp: '/assets/raster/table-topdown.webp', fallback: '/assets/raster/table-topdown.png' },
   { key: 'stool',    webp: '/assets/raster/stool-topdown.webp', fallback: '/assets/raster/stool-topdown.png' },
   { key: 'floor',    webp: '/assets/raster/floor-stone.webp',   fallback: '/assets/raster/floor-wood.webp' },
-  { key: 'cardBack', webp: '/assets/raster/card-back.webp',     fallback: '/assets/raster/card-back.png' },
-  { key: 'cardBackMini', webp: '/assets/cards/card-back-mini.svg', fallback: '/assets/cards/card-back-mini.svg' },
+  // Card backs (CARD_BACK_SRC + competitive variant): decoded before the table opens, so a 3D fold never flashes.
+  ...CARD_BACK_SOURCES.map((src, i) => ({ key: i === 0 ? 'cardBack' : 'cardBackCompetitive', webp: src, fallback: src })),
   { key: 'emblem',   webp: '/assets/raster/club-emblem.webp',   fallback: '/assets/raster/club-emblem.svg' },
 ];
 

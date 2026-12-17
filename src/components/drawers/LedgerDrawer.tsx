@@ -9,9 +9,9 @@ import type {
   PublicSeatState,
   PublicTableState,
 } from '../../types/protocol';
-import { useRasterAsset } from '../../hooks/useRasterAsset';
+import { cardBackSrc } from '../../config/assets';
 import Drawer from '../common/Drawer';
-import { fmtChips } from '../common/format';
+import { actionCountLabel, fmtChips } from '../common/format';
 import { cardSrc, isHandLive } from '../common/game';
 import { germanHandLabel } from '../hud/handReadoutText';
 
@@ -86,17 +86,15 @@ function handCaption(h: ShownHand): string | null {
   return h.rank ? germanHandLabel(h.rank) : null;
 }
 
-function WinnerCards({ cards, back }: { cards: Array<CardCode | null>; back: string | null }) {
+function WinnerCards({ cards, back }: { cards: Array<CardCode | null>; back: string }) {
   return (
     <div className="kyoto-ledger-hole">
       {[0, 1].map((i) => {
         const c = cards[i] ?? null;
         return c ? (
           <img key={i} className="kyoto-ledger-card is-hole" src={cardSrc(c)} alt={c} draggable={false} />
-        ) : back ? (
-          <img key={i} className="kyoto-ledger-card is-hole is-back" src={back} alt="Verdeckt" draggable={false} />
         ) : (
-          <span key={i} className="kyoto-ledger-card is-hole is-back kyoto-ledger-back-css" aria-label="Verdeckt" />
+          <img key={i} className="kyoto-ledger-card is-hole is-back" src={back} alt="Verdeckt" draggable={false} />
         );
       })}
     </div>
@@ -105,7 +103,7 @@ function WinnerCards({ cards, back }: { cards: Array<CardCode | null>; back: str
 
 export default function LedgerDrawer({ open, onClose, state, me, send, onLeave, onExitToLobby, sheet = false, extras, note, competitive }: Props) {
   const reduce = useReducedMotion();
-  const back = useRasterAsset('cardBack');
+  const back = cardBackSrc(!!competitive);
   const log = state.lastHandLog;
   const pendingMine = me ? state.pendingRebuys.some((r) => r.playerId === me.playerId) : false;
   // Hero holds live cards in a running hand: leaving needs one more, inline confirmation (no window.confirm).
@@ -281,7 +279,7 @@ export default function LedgerDrawer({ open, onClose, state, me, send, onLeave, 
               </div>
             )}
             <p className="kd-last-meta">
-              {showdown ? 'Showdown' : 'Ohne Showdown'} · {log.actions.length} Aktionen
+              {showdown ? 'Showdown' : 'Ohne Showdown'} · {actionCountLabel(log.actions.length)}
             </p>
           </div>
         ) : (

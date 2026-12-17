@@ -199,7 +199,6 @@
   box-shadow: 0 1px 2px rgba(4, 8, 14, 0.8), 0 0.9cqw 1.8cqw rgba(4, 8, 14, 0.55);
 }
 .lc-card-back { transform: rotateY(180deg); }
-.lc-card-back--plain { background: #24344C; }
 
 /* The player's buy-in as a real clay pile (ChipStack). */
 .lc-felt-chips { position: absolute; left: 57%; top: 71%; width: 0; height: 0; }
@@ -288,6 +287,8 @@
 /* No room for the picture: it steps out, the lit floor stays. */
 .lc-plane { transition: transform 240ms ease-out, opacity 260ms ease; }
 .lc-stage.is-cramped .lc-plane { opacity: 0; }
+/* Rangliste and Shop in front: the table falls back to a faint outline, so rows and numbers read first. */
+.lc-stage.is-dimmed .lc-plane { opacity: 0.3; }
 
 /* ============================================================================ corner HUD (top) */
 .lc-top-wrap { position: absolute; top: 0; left: 0; right: 0; z-index: 20; padding-top: env(safe-area-inset-top, 0px); }
@@ -503,13 +504,12 @@
 .lc-scale-track:active .lc-scale-marker { transform: scaleY(1.12); }
 .lc-scale.is-off { opacity: 0.5; }
 .lc-scale.is-off .lc-scale-track { cursor: default; }
-.lc-scale-stops { position: relative; height: 16px; margin-top: 1px; }
+/* Three real columns under the line (Min left, Mitte centred, Max right): no stop can run into its neighbour. */
+.lc-scale-stops { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); column-gap: 10px; margin: 1px -5px 0; }
 .lc-scale-stop {
   display: inline-flex;
   align-items: baseline;
   gap: 4px;
-  position: absolute;
-  top: 0;
   padding: 0;
   background: none;
   border: 0;
@@ -523,9 +523,9 @@
   transition: color 140ms ease;
 }
 .lc-scale-stop .lc-num { font-size: 10.5px; }
-.lc-scale-stop.is-min { left: -5px; }
-.lc-scale-stop.is-half { left: 50%; translate: -50% 0; }
-.lc-scale-stop.is-max { right: -5px; }
+.lc-scale-stop.is-min { justify-self: start; }
+.lc-scale-stop.is-half { justify-self: center; }
+.lc-scale-stop.is-max { justify-self: end; }
 .lc-scale-stop:hover:not(:disabled),
 .lc-scale-stop.is-active { color: var(--lc-text); }
 .lc-scale-stop:disabled { cursor: default; }
@@ -652,6 +652,7 @@
 .lc-code-input { width: 100%; font-size: 22px; font-weight: 600; letter-spacing: 0.02em; }
 .lc-unit { font-size: 12px; color: var(--lc-dim); white-space: nowrap; }
 .lc-error { margin: -6px 0 0; font-size: 12px; line-height: 1.4; color: #E86A61; }
+.lc-nowrap { white-space: nowrap; }
 .lc-recent { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 16px; margin: -4px 0 0; font-size: 12px; color: var(--lc-dim); }
 .lc-pane-actions { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-top: auto; }
 /* The existing KyotoSwitch, set inline without its row frame. */
@@ -924,6 +925,33 @@
   .lc-fach-text { flex: 1 1 auto; min-width: 0; padding: 0 4px 0 12px; }
   .lc-shop-foot { padding-top: 16px; }
 }
+/* Rangliste and Shop on phones and low windows: the table picture steps out, so no ghost of it stands behind a
+   heading or a row; the lit floor stays. The sheet starts right under the measured top line. */
+@media (max-width: 900px), (max-height: 520px) {
+  .lc-stage.is-dimmed .lc-plane { opacity: 0; }
+  .lc-main { padding-top: calc(var(--lobby-top, 94px) + 14px + env(safe-area-inset-top, 0px)); }
+}
+@media (max-width: 900px) {
+  /* The chosen compartment opens: its exhibit takes the row's full width and real height, the type moves below. */
+  .lc-fach.is-open { flex-direction: column; align-items: stretch; padding-bottom: 12px; }
+  .lc-fach.is-open .lc-exhibit { width: 100%; height: clamp(190px, 44dvh, 260px); }
+  .lc-fach.is-open .lc-exhibit-chips { --s: 2.6px; }
+  .lc-fach.is-open .lc-exhibit-table { left: 12%; top: -24%; width: 150%; }
+  .lc-fach.is-open .lc-fach-text { padding: 6px 4px 0 12px; }
+}
+@media (max-height: 520px) and (orientation: landscape) {
+  /* Low landscape: heading and standing share one line, so the rows get the height. */
+  .lc-main { padding-top: calc(var(--lobby-top, 48px) + 8px); padding-bottom: max(8px, env(safe-area-inset-bottom, 0px)); padding-left: max(20px, env(safe-area-inset-left, 0px)); padding-right: max(20px, env(safe-area-inset-right, 0px)); }
+  .lc-sheet-head { flex-direction: row; align-items: flex-end; padding-bottom: 10px; }
+  .lc-sheet-heading { gap: 4px; }
+  .lc-sheet-title { font-size: 22px; }
+  .lc-standing { flex: 0 1 300px; }
+  .lc-wallet { flex-direction: column; align-items: flex-end; text-align: right; }
+  .lc-row { min-height: 44px; }
+  .lc-fach.is-open { flex-direction: row; align-items: center; padding-bottom: 0; }
+  .lc-fach.is-open .lc-exhibit { flex: none; width: 46%; height: clamp(170px, 56dvh, 230px); }
+  .lc-fach.is-open .lc-exhibit-table { left: 10%; top: -26%; width: 190%; }
+}
 @media (max-width: 420px) {
   .lc-row { grid-template-columns: 34px minmax(0, 1fr) 100px 52px; }
   .lc-row .lc-col-bb { display: none; }
@@ -1041,6 +1069,8 @@
   .lc-name { min-height: 44px; }
   .lc-name-edit { min-height: 44px; }
   .lc-status { gap: 6px; }
+  /* The tab row is as tall as its targets, so the menu below starts under the tab line, not on it. */
+  .lc-top { grid-template-rows: 50px 44px; }
   .lc-identity { gap: 6px; }
   /* Options: the figure stands centred in a 44px target, the row is pulled back so the first figure still lines
      up with its label; the active stroke is the underline of the figure itself. */
@@ -1069,10 +1099,11 @@
   .lc-scale-line, .lc-scale-fill { top: 19px; }
   .lc-scale-tick { top: 16px; }
   .lc-scale-marker { top: 11px; }
-  .lc-scale-stops { height: 44px; margin-top: 0; }
-  .lc-scale-stop { align-items: flex-start; min-width: 44px; height: 44px; padding-top: 2px; }
-  .lc-scale-stop.is-half { justify-content: center; }
-  .lc-scale-stop.is-max { justify-content: flex-end; }
+  /* Touch: word above its number, so three stops fit side by side at full type size on the narrowest scale. */
+  .lc-scale-stops { margin: 0; column-gap: 8px; }
+  .lc-scale-stop { flex-direction: column; align-items: flex-start; gap: 0; min-width: 44px; height: 44px; padding-top: 2px; line-height: 15px; }
+  .lc-scale-stop.is-half { align-items: center; }
+  .lc-scale-stop.is-max { align-items: flex-end; }
 }
 @media (max-width: 900px) {
   /* The empty name reads in full ("Name wählen"); a chosen name may shorten, the placeholder may not. */
@@ -1081,7 +1112,11 @@
   .lc-fields { gap: 6px 22px; }
   .lc-field { gap: 0; }
   .lc-pane { gap: 8px; }
-  .lc-dock--casual { max-height: calc(100dvh - var(--lobby-top, 90px) - 12px); }
+  /* Scrolled rows dissolve under the tab line instead of being cut hard right below it. */
+  .lc-dock--casual { max-height: calc(100dvh - var(--lobby-top, 94px) - 22px); padding-top: 10px; -webkit-mask-image: linear-gradient(180deg, transparent 0, #000 10px); mask-image: linear-gradient(180deg, transparent 0, #000 10px); }
+  /* While the name is being typed the wordmark steps back first; the emblem stays, bankroll and coins keep their place. */
+  .lc-top.is-editing .lc-brand-name { display: none; }
+  .lc-top.is-editing .lc-name-edit { max-width: 46vw; }
 }
 @media (max-width: 767px) {
   /* The scrolling menu clips at its own edge: it reaches out to the screen edge so nothing of the first option's
@@ -1124,10 +1159,14 @@
   .lc-tier-lock { grid-column: auto; grid-row: auto; width: 12px; }
   .lc-tier-blinds { grid-column: auto; grid-row: auto; font-size: 12.5px; }
   .lc-hero { flex: 1 1 0; gap: 8px; }
+  /* The unlock or reload line gets its own row under the stake: it never prints over the meta line. */
+  .lc-hero-head { flex-wrap: wrap; row-gap: 8px; }
+  .lc-hero-note { flex: 1 1 100%; justify-content: flex-start; padding: 0; }
+  .lc-hero-note:empty { display: none; }
   .lc-hero-play { flex-direction: row; align-items: center; gap: 16px; }
-  .lc-hero-buyin { flex: 1 1 auto; gap: 14px; min-width: 0; }
+  .lc-hero-buyin { flex: 1 1 auto; gap: 20px; min-width: 0; }
   .lc-buyin-value { min-width: 84px; }
-  .lc-scale { flex: 1 1 130px; width: auto; min-width: 130px; }
+  .lc-scale { flex: 1 1 168px; width: auto; min-width: 168px; }
   .lc-hero-play .lc-cta { flex: none; min-width: 148px; }
   .lc-split { grid-template-columns: minmax(0, 1.75fr) minmax(0, 1fr); gap: 0; }
   .lc-pane--create { padding-right: 20px; }

@@ -179,13 +179,18 @@
   margin: calc(var(--stage-w) * -0.0253) calc(var(--stage-w) * -0.055) calc(var(--stage-w) * -0.031);
 }
 .hud-room.is-mobile-landscape .kyoto-stage .kyoto-seat { width: max(7.4cqw, min(50px, 12.8vh)); }
-.hud-room.is-mobile-landscape .kyoto-stage .kyoto-player-name { font-size: clamp(9.5px, 0.95cqw, 15px); }
-.hud-room.is-mobile-landscape .kyoto-stage .kyoto-player-stack { font-size: clamp(8.5px, 0.76cqw, 12px); }
-.hud-room.is-mobile-landscape .kyoto-stage .kyoto-player-stack.is-long,
-.hud-room.is-mobile-landscape .kyoto-stage .kyoto-player-stack.is-xlong { font-size: 8px; letter-spacing: -0.03em; }
-.hud-room.is-mobile-landscape .kyoto-stage .kyoto-player-action-tag { font-size: clamp(8px, 0.68cqw, 10.5px); }
+/* Legible seat text on the small landscape stool (50px): name 11px, stack 10px, time 11px. The three lines fit
+   the dark disc with tight leading; long names end with an ellipsis (the full name stands in the ranking). */
+.hud-room.is-mobile-landscape .kyoto-stage .kyoto-player-name { font-size: clamp(11px, 0.95cqw, 15px); line-height: 1.04; letter-spacing: -0.015em; }
+.hud-room.is-mobile-landscape .kyoto-stage .kyoto-player-stack { font-size: clamp(10px, 0.76cqw, 12px); line-height: 1.04; }
+.hud-room.is-mobile-landscape .kyoto-stage .kyoto-player-stack.is-wide { letter-spacing: -0.05em; }
+.hud-room.is-mobile-landscape .kyoto-stage .kyoto-player-stack.is-wide .kyoto-unit { margin-left: 0.05em; letter-spacing: -0.02em; }
+.hud-room.is-mobile-landscape .kyoto-stage .kyoto-player-stack.is-long { font-size: 9.5px; letter-spacing: -0.05em; }
+.hud-room.is-mobile-landscape .kyoto-stage .kyoto-player-stack.is-xlong { font-size: 9px; letter-spacing: -0.05em; }
+.hud-room.is-mobile-landscape .kyoto-stage .kyoto-player-action-tag { margin-top: 0; font-size: 10px; line-height: 1.04; }
+.hud-room.is-mobile-landscape .kyoto-stage .kyoto-player-action-tag.tabular-nums { font-size: 11px; }
 .hud-room.is-mobile-landscape .kyoto-stage .kyoto-allin-word { display: block; font-weight: 600; color: #F4EFE6; }
-.hud-room.is-mobile-landscape .kyoto-stage .kyoto-stool-text { inset: 12%; gap: 1px; }
+.hud-room.is-mobile-landscape .kyoto-stage .kyoto-stool-text { inset: 9%; gap: 0; }
 /* The name line sits above the centre of the circle, where the chord is shorter: it ends inside the dark disc. */
 .hud-room.is-mobile-landscape .kyoto-stage .kyoto-player-name { max-width: 94%; }
 .hud-room.is-mobile-landscape .kyoto-stage .kyoto-host { display: none; }
@@ -228,21 +233,25 @@
 .hud-room.is-mobile-landscape .kyoto-turn-text.is-phase { font-size: 13px; }
 .hud-room.is-mobile-landscape .kyoto-turn-text.is-quiet { max-width: 38vw; overflow: hidden; text-overflow: ellipsis; }
 
-/* Hand strength: on the dark floor left of the own name circle (never on the bright rail or on the name). */
-.hud-room.is-mobile-landscape .kyoto-stage .kyoto-slot-hand {
+/* Stool radius of the table stage (callouts and the hand strength keep their distance from it). */
+.hud-room .kyoto-stage { --seat-r: 3.7cqw; }
+.hud-room.is-mobile-landscape .kyoto-stage { --seat-r: max(3.7cqw, min(25px, 6.4vh)); }
+
+/* Hand strength (desktop, column and phone landscape): on the dark floor left of the own name circle, on the stool's
+   centre line. Never on the bright rail, never on the own ring. The slot is anchored on the stool centre. */
+.hud-room .kyoto-stage .kyoto-slot-hand {
   left: auto;
-  right: calc(-6.7cqw + max(3.7cqw, min(25px, 6.4vh)) + 10px);
-  top: 9.2cqw;
+  right: calc(var(--seat-r) + 12px);
+  top: 0;
   translate: 0 -50%;
 }
-.hud-room.is-mobile-landscape .kyoto-stage .kyoto-hero-bar { justify-content: flex-end; }
+.hud-room .kyoto-stage .kyoto-hero-bar { justify-content: flex-end; }
 /* The line never runs under the next stool: its room ends there (--hand-room, centre to centre, set by the stage).
    A long hand ("Full House / Siebenen voll Sechsen") breaks after the name instead; nothing is cut. */
-.hud-room.is-mobile-landscape .kyoto-stage .kyoto-hand-plate {
-  font-size: 12.5px;
+.hud-room .kyoto-stage .kyoto-hand-plate {
   min-height: 28px;
   width: max-content;
-  max-width: calc(var(--hand-room, 40) * 1cqw - 2 * max(3.7cqw, min(25px, 6.4vh)) - 20px);
+  max-width: calc(var(--hand-room, 40) * 1cqw - 2 * var(--seat-r) - 24px);
   flex-wrap: wrap;
   justify-content: flex-end;
   align-content: center;
@@ -251,8 +260,9 @@
   text-align: right;
   line-height: 1.15;
 }
-.hud-room.is-mobile-landscape .kyoto-stage .kyoto-hand-label { white-space: nowrap; }
-.hud-room.is-mobile-landscape .kyoto-stage .kyoto-hand-sep { display: none; }
+.hud-room.is-mobile-landscape .kyoto-stage .kyoto-hand-plate { font-size: 12.5px; }
+.hud-room .kyoto-stage .kyoto-hand-label { white-space: nowrap; }
+.hud-room .kyoto-stage .kyoto-hand-sep { display: none; }
 .hud-room.is-mobile-landscape .kyoto-stage .kyoto-hand-plate::after {
   content: '';
   position: absolute;
@@ -261,3 +271,33 @@
 
 /* Spectator hint: a short line in the head zone instead of a box over the bottom stools. */
 .hud-room.is-mobile-landscape .hud-spectator { display: none; }
+
+/* Own folded pair: a finger-sized target on the small pile. */
+@media (pointer: coarse) {
+  .hud-room.is-column .kyoto-stage .kyoto-muck-hit { width: 44px; height: 48px; }
+}
+
+/* ---------- Legible numbers and status text at the table (desktop, column, landscape) ----------
+   No seat text below 10px, no bet below 10px. The remaining time is light, bold and tabular: the ring carries the
+   urgency (colour and pulse), the digits stay readable. The "BB" unit keeps its own size (it no longer multiplies
+   a small value down to 5 or 6px). */
+.hud-room .kyoto-stage .kyoto-player-name { font-size: clamp(11px, 0.95cqw, 15px); }
+.hud-room .kyoto-stage .kyoto-player-stack { font-size: clamp(10px, 0.76cqw, 12px); }
+.hud-room .kyoto-stage .kyoto-player-action-tag { font-size: clamp(10px, 0.68cqw, 10.5px); }
+.hud-room .kyoto-stage .kyoto-player-action-tag.tabular-nums,
+.hud-room .kyoto-stage .kyoto-player-action-tag.tabular-nums.is-urgent {
+  font-size: clamp(11px, 0.78cqw, 12px);
+  font-weight: 600;
+  color: #F4EFE6;
+}
+.hud-room .kyoto-stage .kyoto-player-action-tag.is-raise,
+.hud-room .kyoto-stage .kyoto-player-action-tag.is-allin { color: #E8846C; }
+.hud-room .kyoto-stage .kyoto-bet-amount { font-size: clamp(10px, calc(11 * var(--s)), 14px); }
+.hud-room .kyoto-stage .kyoto-unit,
+.m-room .kyoto-stage .kyoto-unit { font-size: max(0.82em, 9px); font-weight: 500; }
+.hud-room .kyoto-stage .kyoto-win-plus .kyoto-unit,
+.m-room .kyoto-stage .kyoto-win-plus .kyoto-unit { font-size: max(0.5em, 11px); }
+.hud-room .kyoto-stage .kyoto-host { font-size: clamp(9px, 0.6cqw, 9.5px); }
+/* Phone landscape: the own cards are larger than the table scale, so the amount under a pile stays tight to it. */
+.hud-room.is-mobile-landscape .kyoto-stage .kyoto-bet-amount:not(.is-side) { line-height: 1.12; top: calc(16 * var(--s) - 2px); }
+.hud-room.is-mobile-landscape .kyoto-turn-text.is-result { font-size: 13px; max-width: 46vw; overflow: hidden; text-overflow: ellipsis; }

@@ -23,6 +23,8 @@ export interface LayoutEnv {
 export const PORTRAIT_MAX_WIDTH = 680;
 /** Upright touch tablets up to this width keep the phone layout as well. */
 export const PORTRAIT_TOUCH_MAX_WIDTH = 900;
+/** From this height / width ratio on, an upright window up to PORTRAIT_TOUCH_MAX_WIDTH is upright for a mouse too. */
+export const UPRIGHT_MIN_RATIO = 1.2;
 /** A viewport this short never has room for the floating console. */
 export const FLAT_MAX_HEIGHT = 520;
 
@@ -89,6 +91,9 @@ export function desktopConsoleFits(width: number, height: number, maxSeats: numb
 export function tableLayoutMode(env: LayoutEnv, maxSeats = 9): TableLayoutMode {
   const upright = env.height >= env.width;
   if (upright && (env.width <= PORTRAIT_MAX_WIDTH || (env.coarse && env.width <= PORTRAIT_TOUCH_MAX_WIDTH))) return 'portrait';
+  // A clearly upright mouse window in the tablet range (e.g. 768 x 1024): the 16:9 table would be a small oval
+  // between two large empty areas. It gets the upright table as well; the pointer does not matter for that.
+  if (upright && env.width <= PORTRAIT_TOUCH_MAX_WIDTH && env.height / env.width >= UPRIGHT_MIN_RATIO) return 'portrait';
   if (!upright && env.height <= FLAT_MAX_HEIGHT) return 'landscape';
   // Touch (tablet on its side, large upright tablet): the floating console is built for a mouse (26px quick
   // sizes). Fingers get the docked column with its 44px targets.

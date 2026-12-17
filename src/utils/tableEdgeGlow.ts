@@ -4,10 +4,11 @@ import type { PublicTableState } from '../types/protocol';
 /**
  * Screen-edge glow (components/table/TableEdgeGlow.tsx): pure rules, no React / DOM (tests/tableEdgeGlow.test.ts).
  *
- * Layer A, steady breath, strictly while the local hero is on the clock:
+ * Layer A, a still and faint light, strictly while the local hero is on the clock (it does not breathe: the
+ *   own seat ring and the action buttons carry the turn, the edge only tints the room):
  *   blue (#4EA3DE) when a check is possible, orange (#E67E2B) when there is something to call.
  * Layer B, one-shot pulses on real new actions (never on the first snapshot after a join / reload):
- *   red    (#D9443C): the hero folds (button, shortcut, drag-to-fold); never for an opponent's fold
+ *   no pulse for a fold, neither the hero's nor an opponent's: a normal fold is no alarm, the seat shows it
  *   orange (#E67E2B): another player or bot bets / raises (or shoves all-in above the current street bet)
  *   blue   (#4EA3DE): anybody calls after the street has already seen a raise (a plain preflop limp does not count)
  */
@@ -15,9 +16,10 @@ export type SteadyGlow = 'none' | 'blue' | 'orange';
 export type PulseColor = 'red' | 'orange' | 'blue';
 
 export const EDGE_GLOW = {
-  blue: { rgb: '78, 163, 222', steadyPeak: 0.24, steadyMs: 3000, pulsePeak: 0.28, riseMs: 252, totalMs: 900 },
-  orange: { rgb: '230, 126, 43', steadyPeak: 0.28, steadyMs: 2700, pulsePeak: 0.3, riseMs: 263, totalMs: 940 },
-  red: { rgb: '217, 68, 60', steadyPeak: 0, steadyMs: 0, pulsePeak: 0.36, riseMs: 280, totalMs: 1000 },
+  blue: { rgb: '78, 163, 222', steadyPeak: 0.13, steadyMs: 0, pulsePeak: 0.18, riseMs: 252, totalMs: 900 },
+  orange: { rgb: '230, 126, 43', steadyPeak: 0.14, steadyMs: 0, pulsePeak: 0.2, riseMs: 263, totalMs: 940 },
+  // Kept for the pulse layer's type; no rule fires it any more.
+  red: { rgb: '217, 68, 60', steadyPeak: 0, steadyMs: 0, pulsePeak: 0.2, riseMs: 280, totalMs: 1000 },
 } as const;
 
 /**
@@ -124,7 +126,7 @@ export function stepEdgeGlow(
     const raises =
       ev.kind === 'raise' || ev.kind === 'bet' || (ev.kind === 'allin' && betAfter > prev.currentHighBet);
     if (ev.kind === 'fold') {
-      if (isHero) fire('red');
+      // No edge light for a fold (own or foreign): the seat dims and the cards leave, that is the whole cue.
     } else if (raises) {
       raised = true;
       if (!isHero) fire('orange');

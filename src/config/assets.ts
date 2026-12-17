@@ -1,0 +1,14 @@
+/**
+ * Single source of truth for the card back. Every face-down card in the app (opponent hole cards, hero hole cards
+ * and the 3D fold turn, muck pile, rabbit-hunt board cards, ledger "Nicht gezeigt", lobby preview) renders this
+ * vector back: one hinoki frame + one centre diamond, crisp at 22px and at 120px (viewBox 140 x 196 = card ratio 5:7).
+ */
+export const CARD_BACK_SRC = '/assets/cards/card-back.svg';
+/** Competitive tables: the same back in deep aizome indigo (filled diamond, no vermilion seal). */
+export const CARD_BACK_COMPETITIVE_SRC = '/assets/cards/card-back-competitive.svg';
+
+export const CARD_BACK_SOURCES = [CARD_BACK_SRC, CARD_BACK_COMPETITIVE_SRC] as const;
+
+export function cardBackSrc(competitive: boolean): string {
+  return competitive ? CARD_BACK_COMPETITIVE_SRC : CARD_BACK_SRC;
+}

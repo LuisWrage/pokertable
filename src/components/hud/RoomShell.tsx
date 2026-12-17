@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { AnimatePresence } from 'framer-motion';
+import { AnimatePresence, useReducedMotion } from 'framer-motion';
+import { useStagedTableState } from '../../utils/showdownStages';
 import emojis from '../../config/emojis.json';
 import { soundEngine } from '../../audio/soundEngine';
 import { tableStateCues } from '../../audio/tableCues';
@@ -74,7 +75,10 @@ function isTyping(t: EventTarget | null): boolean {
 /** Page frame of a table: table stage, floating corner HUD, console, drawers, dialogs. */
 export default function RoomShell({ roomCode, navigate }: Props) {
   const conn = useRoomConnection(roomCode);
-  const { state, mySeatIndex, send, emojiEvents } = conn;
+  const { state: liveState, mySeatIndex, send, emojiEvents } = conn;
+  // A showdown result is played in phases (action, reveal, mark, paid); everything else is the server snapshot.
+  const reducedMotion = useReducedMotion();
+  const state = useStagedTableState(liveState, mySeatIndex, !!reducedMotion);
   const me = state && mySeatIndex !== null ? state.seats[mySeatIndex] ?? null : null;
 
   const [showBB, setShowBB] = useState(false);

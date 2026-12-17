@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, type CSSProperties } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { soundEngine } from '../../audio/soundEngine';
 import { useRasterAsset } from '../../hooks/useRasterAsset';
+import { cardBackSrc } from '../../config/assets';
 import ChipStack from '../table/ChipStack';
 import { chipSignature, stoolSlots, type StageScene } from './stageScene';
 
@@ -36,7 +37,6 @@ function prefersReducedMotion(): boolean {
 export default function LobbyStageCanvas({ scene, dockHeight, topHeight, parallax, cramped = false }: Props) {
   const table = useRasterAsset('table');
   const stool = useRasterAsset('stool');
-  const cardBack = useRasterAsset('cardBack');
   const planeRef = useRef<HTMLDivElement>(null);
 
   // Mouse parallax: the table plane drifts at most 4px against the floor. Written straight to the node (no re-render).
@@ -131,7 +131,7 @@ export default function LobbyStageCanvas({ scene, dockHeight, topHeight, paralla
                 <span className={`lc-card lc-card--${i === 0 ? 'a' : 'b'}`} key={card}>
                   <span className="lc-card-flip">
                     <img className="lc-card-face" src={`/assets/cards/4color/${card}.svg`} alt="" draggable={false} />
-                    {cardBack ? <img className="lc-card-back" src={cardBack} alt="" draggable={false} /> : <span className="lc-card-back lc-card-back--plain" />}
+                    <img className="lc-card-back" src={cardBackSrc(scene.mode === 'competitive')} alt="" draggable={false} />
                   </span>
                 </span>
               ))}

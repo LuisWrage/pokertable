@@ -6,11 +6,19 @@ import type { CardCode, PublicSeatState } from '../../types/protocol';
 import { soundEngine } from '../../audio/soundEngine';
 import { HERO_CARD_FAN, HERO_CARD_W, HERO_SHOW, cssAt, type PortraitGeometry } from '../../config/mobileSeatAnchors';
 import { isDragToFoldStart, isHeroCardsTap } from '../../utils/tapHighlight';
+import { acceptsPointer, isArmed, swipeFolds, type SwipeEndKind, type SwipeGesture } from '../../utils/swipeFold';
+import { heroHandOf, rememberHeroHand, type HeroMuckKey } from '../../utils/heroMuck';
 import { useHeroCardsPointer, useHeroCardsPointerApi } from '../table/handHighlightContext';
 import PtCard, { type CardLook } from '../table/PtCard';
 
-/** Swipe up at least this far (px) and let go to fold; a tap never folds. */
-export const SWIPE_FOLD_PX = 48;
+export { SWIPE_FOLD_PX } from '../../utils/swipeFold';
+
+/** The fold throw of the big pair: glide 460ms, card 2 starts 45ms later and turns for 400ms. */
+export const HERO_THROW_S = 0.46;
+/** The thrown pair stays this long (s) before the muck pile (MuckPeek) has taken its place. */
+export const HERO_THROW_HOLD_S = HERO_THROW_S + 0.3;
+/** Size and lie of the pair once it has landed; the portrait muck pile uses the same numbers. */
+export const HERO_LAND = { scale: 0.34, rotate: [-8, 6] } as const;
 
 const EASE = [0.22, 1, 0.36, 1] as const;
 
@@ -41,6 +49,10 @@ interface Props {
   tabled?: boolean[];
   /** The hand is live (not waiting / showdown): its end clears the tap highlight. */
   live?: boolean;
+  /** Current decision point (`handId:actionSeq`): a swipe only folds in the turn it started in. */
+  turnKey: string;
+  /** Identity of the hero's hand (table, player, seat, hand) for the shared fold memory. */
+  muckKey: HeroMuckKey | null;
 }
 
 const NONE_TABLED = [false, false];
@@ -55,7 +67,7 @@ const NONE_TABLED = [false, false];
  * - A card the hero shows (Show One / Show Both / showdown) is tossed forward onto the free lower felt and stays
  *   there, face up, until the next hand.
  */
-export default function MobileHeroCards({ g, seat, handId, lookOf, canDragFold, onFold, tabled = NONE_TABLED, live = true }: Props) {
+export default function MobileHeroCards({ g, seat, handId, lookOf, canDragFold, onFold, tabled = NONE_TABLED, live = true, turnKey, muckKey }: Props) {
   const reduce = useReducedMotion();
   const isFreshDeal = useDealLedger();
   const cards = (seat.holeCards?.filter(Boolean) ?? []) as CardCode[];
@@ -64,45 +76,99 @@ export default function MobileHeroCards({ g, seat, handId, lookOf, canDragFold, 
   const pointerApi = useHeroCardsPointerApi();
   const { isTapHighlighted } = useHeroCardsPointer();
 
-  // Remember the pair of this hand (a folded seat may no longer carry its cards).
-  const known = useRef<{ handId: string; cards: CardCode[] } | null>(null);
-  if (!folded && cards.length >= 2) known.current = { handId, cards };
-  // Fold seen live in this hand (mounting into an already folded seat throws nothing).
+  // The pair of this hand lives above the layout switch (utils/heroMuck.ts); a folded seat no longer carries it.
+  if (muckKey && !folded && cards.length >= 2) rememberHeroHand(muckKey, cards);
+  const knownCards = muckKey ? heroHandOf(muckKey) : null;
+  // "Throw now" is decided while rendering, so the frame in which the seat turns to folded already shows the pair
+  // on its way (no empty frame). Only a fold seen live by this tree throws; mounting into a folded hand, a
+  // rotation or reduced motion place the pile at once (MuckPeek).
   const prevFolded = useRef(folded);
-  const [foldedIn, setFoldedIn] = useState<string | null>(null);
+  const throwHand = useRef<string | null>(null);
+  if (folded && !prevFolded.current && knownCards && !reduce) throwHand.current = handId;
+  const foldSeenLive = folded && !prevFolded.current;
+  const [throwDone, setThrowDone] = useState<string | null>(null);
   useEffect(() => {
-    if (folded && !prevFolded.current && known.current?.handId === handId) {
-      setFoldedIn(handId);
-      soundEngine.play('cardFold');
-    }
+    if (foldSeenLive) soundEngine.play('cardFold');
     prevFolded.current = folded;
-  }, [folded, handId, reduce]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [folded, handId]);
+  const throwingNow = folded && throwHand.current === handId && throwDone !== handId;
+  useEffect(() => {
+    if (!throwingNow) return;
+    const t = window.setTimeout(() => setThrowDone(handId), HERO_THROW_HOLD_S * 1000);
+    return () => window.clearTimeout(t);
+  }, [throwingNow, handId]);
 
   const y = useMotionValue(0);
-  const [drag, setDrag] = useState<{ id: number; startY: number } | null>(null);
+  // One gesture at a time: the pointer that started it, where, and in which turn.
+  const gesture = useRef<SwipeGesture | null>(null);
+  const captureEl = useRef<HTMLDivElement | null>(null);
+  const [dragging, setDragging] = useState(false);
   const [armed, setArmed] = useState(false);
   // Every press on the cards (also off the clock): decides between tap and drag.
   const press = useRef<{ id: number; x: number; y: number; t: number; dragging: boolean } | null>(null);
+  const live_ = useRef({ turnKey, canDragFold });
+  live_.current = { turnKey, canDragFold };
 
-  useEffect(() => {
-    if (!canDragFold) {
-      setDrag(null);
-      setArmed(false);
+  /** Ends the gesture. Only a real pointerup of the same pointer, past the threshold, in the same valid turn folds. */
+  const endGesture = (kind: SwipeEndKind, pointerId: number, clientY: number): void => {
+    const g0 = gesture.current;
+    if (!g0) return;
+    if (kind === 'up' || kind === 'cancel' || kind === 'lost-capture') {
+      if (pointerId !== g0.pointerId) return;
     }
-  }, [canDragFold]);
+    gesture.current = null;
+    press.current = null;
+    const el = captureEl.current;
+    captureEl.current = null;
+    if (el && kind !== 'lost-capture') {
+      try {
+        if (el.hasPointerCapture(g0.pointerId)) el.releasePointerCapture(g0.pointerId);
+      } catch {
+        /* the pointer is already gone */
+      }
+    }
+    setDragging(false);
+    setArmed(false);
+    const now = { turnKey: live_.current.turnKey, canFold: live_.current.canDragFold, visible: typeof document === 'undefined' || document.visibilityState === 'visible' };
+    if (swipeFolds(g0, { kind, pointerId, clientY }, now) && onFold()) return;
+    void animate(y, 0, { type: 'spring', stiffness: 300, damping: 28 });
+  };
+  const abort = (kind: SwipeEndKind): void => {
+    press.current = null;
+    if (gesture.current) endGesture(kind, gesture.current.pointerId, 0);
+  };
+  const abortRef = useRef(abort);
+  abortRef.current = abort;
+
+  // Turn passed on, pause, hand over: an open swipe ends without an action.
   useEffect(() => {
+    abortRef.current('turn-lost');
+  }, [canDragFold, turnKey]);
+  useEffect(() => {
+    abortRef.current('turn-lost');
     y.set(0);
   }, [handId, y]);
   // Layout change (rotation, resize across a breakpoint): an open swipe ends without an action.
   const gestureEpoch = useBetDraft()?.gestureEpoch ?? 0;
   useEffect(() => {
-    press.current = null;
-    setDrag(null);
-    setArmed(false);
+    abortRef.current('layout');
     y.set(0);
   }, [gestureEpoch, y]);
+  // Tab hidden / window blurred: the release will never arrive here in a trustworthy way.
   useEffect(() => {
-    if (folded) void animate(y, 0, { duration: 0.46, ease: EASE });
+    const onHide = () => { if (document.visibilityState !== 'visible') abortRef.current('hidden'); };
+    const onBlur = () => abortRef.current('hidden');
+    document.addEventListener('visibilitychange', onHide);
+    window.addEventListener('blur', onBlur);
+    return () => {
+      document.removeEventListener('visibilitychange', onHide);
+      window.removeEventListener('blur', onBlur);
+      abortRef.current('unmount');
+    };
+  }, []);
+  useEffect(() => {
+    if (folded) void animate(y, 0, { duration: HERO_THROW_S, ease: EASE });
   }, [folded, y]);
 
   // ---- tap highlight lifecycle: new hand, fold and hand end reset it at once ----
@@ -136,10 +202,19 @@ export default function MobileHeroCards({ g, seat, handId, lookOf, canDragFold, 
   const interactive = !folded;
   const onDown = (e: ReactPointerEvent<HTMLDivElement>) => {
     if (!interactive) return;
+    // A second finger never takes over (or restarts) a running press.
+    if (press.current && press.current.id !== e.pointerId) return;
+    if (!acceptsPointer(gesture.current, e.pointerId)) return;
     press.current = { id: e.pointerId, x: e.clientX, y: e.clientY, t: performance.now(), dragging: false };
     if (!canDragFold) return;
-    e.currentTarget.setPointerCapture(e.pointerId);
-    setDrag({ id: e.pointerId, startY: e.clientY });
+    try {
+      e.currentTarget.setPointerCapture(e.pointerId);
+      captureEl.current = e.currentTarget;
+    } catch {
+      captureEl.current = null;
+    }
+    gesture.current = { pointerId: e.pointerId, startY: e.clientY, turnKey };
+    setDragging(true);
   };
   const onMove = (e: ReactPointerEvent<HTMLDivElement>) => {
     const p = press.current;
@@ -147,24 +222,30 @@ export default function MobileHeroCards({ g, seat, handId, lookOf, canDragFold, 
       p.dragging = true;
       pointerApi.tap({ type: 'drag-start' });
     }
-    if (!drag || drag.id !== e.pointerId) return;
-    const dy = Math.min(0, e.clientY - drag.startY);
-    y.set(dy);
-    setArmed(dy <= -SWIPE_FOLD_PX);
+    const g0 = gesture.current;
+    if (!g0 || g0.pointerId !== e.pointerId) return;
+    y.set(Math.min(0, e.clientY - g0.startY));
+    setArmed(isArmed(g0, e.clientY));
   };
   const onUp = (e: ReactPointerEvent<HTMLDivElement>) => {
     const p = press.current;
     if (p && p.id === e.pointerId) {
       press.current = null;
       const sample = { dx: e.clientX - p.x, dy: e.clientY - p.y, ms: performance.now() - p.t, pointerType: e.pointerType };
-      if (e.type === 'pointerup' && !p.dragging && isHeroCardsTap(sample)) pointerApi.tap({ type: 'tap-cards' });
+      if (!p.dragging && isHeroCardsTap(sample)) pointerApi.tap({ type: 'tap-cards' });
     }
-    if (!drag || drag.id !== e.pointerId) return;
-    setDrag(null);
-    setArmed(false);
-    const dy = e.clientY - drag.startY;
-    if (dy <= -SWIPE_FOLD_PX && onFold()) return;
-    void animate(y, 0, { type: 'spring', stiffness: 300, damping: 28 });
+    endGesture('up', e.pointerId, e.clientY);
+  };
+  // The system took the pointer away (scroll, palm, incoming call sheet): never an action, never a tap.
+  const onCancel = (e: ReactPointerEvent<HTMLDivElement>) => {
+    if (press.current?.id === e.pointerId) press.current = null;
+    endGesture('cancel', e.pointerId, e.clientY);
+  };
+  // Capture lost before a release. After a regular pointerup the gesture is already closed, so this cannot fire twice.
+  const onLostCapture = (e: ReactPointerEvent<HTMLDivElement>) => {
+    if (gesture.current?.pointerId !== e.pointerId) return;
+    if (press.current?.id === e.pointerId) press.current = null;
+    endGesture('lost-capture', e.pointerId, e.clientY);
   };
 
   // ---- shown cards: forward toss onto the felt; cards already lying there keep their place ----
@@ -175,7 +256,7 @@ export default function MobileHeroCards({ g, seat, handId, lookOf, canDragFold, 
     for (const i of [0, 1]) if (tabled[i]) seenToss.current.idx.add(i);
   });
 
-  const pair = folded ? (foldedIn === handId ? known.current?.cards ?? [] : []) : cards;
+  const pair = folded ? (throwingNow ? knownCards ?? [] : []) : cards;
   if (pair.length < 2) return null;
   const throwing = folded;
   const HERO_AT = g.hero.cards;
@@ -190,21 +271,22 @@ export default function MobileHeroCards({ g, seat, handId, lookOf, canDragFold, 
         initial={![0, 1].map((i) => isFreshDeal(`hole:${handId}:${seat.seatIndex}:${i}`)).some(Boolean) ? false : reduce ? { opacity: 0 } : { opacity: 0, scale: 0.9 }}
         animate={
           throwing
-            ? { opacity: reduce ? 0.6 : 0.82, x: `${land.x}cqw`, y: `${land.y}cqw`, scale: 0.4 }
+            ? { opacity: 1, x: `${land.x}cqw`, y: `${land.y}cqw`, scale: HERO_LAND.scale }
             : { opacity: 1, x: '0cqw', y: '0cqw', scale: 1 }
         }
-        transition={{ duration: throwing ? (reduce ? 0.2 : 0.46) : 0.32, ease: EASE }}
+        transition={{ duration: throwing ? HERO_THROW_S : 0.32, ease: EASE }}
       >
       <motion.div
         ref={wrapRef}
-        className={`m-hero-pair ${interactive ? 'can-tap' : ''} ${canDragFold ? 'can-drag' : ''} ${drag ? 'is-dragging' : ''} ${armed ? 'is-armed' : ''} ${throwing ? 'is-folded' : ''} ${isTapHighlighted ? 'is-tap-lit' : ''}`}
+        className={`m-hero-pair ${interactive ? 'can-tap' : ''} ${canDragFold ? 'can-drag' : ''} ${dragging ? 'is-dragging' : ''} ${armed ? 'is-armed' : ''} ${throwing ? 'is-folded' : ''} ${isTapHighlighted ? 'is-tap-lit' : ''}`}
         data-qa="hero-cards"
         data-hero-cards
         style={{ y }}
         onPointerDown={onDown}
         onPointerMove={onMove}
         onPointerUp={onUp}
-        onPointerCancel={onUp}
+        onPointerCancel={onCancel}
+        onLostPointerCapture={onLostCapture}
         onPointerEnter={(e) => { if (interactive) pointerApi.hover({ type: 'enter', pointerType: e.pointerType }); }}
         onPointerLeave={(e) => pointerApi.hover({ type: 'leave', pointerType: e.pointerType })}
       >
@@ -214,7 +296,7 @@ export default function MobileHeroCards({ g, seat, handId, lookOf, canDragFold, 
           const delay = reduce ? 0 : order * SHOW_TOSS.stagger;
           const restRot = i === 0 ? -2.5 : 2.5;
           const target = throwing
-            ? { x: '0cqw', y: '0cqw', scale: 1, rotate: i === 0 ? -8 : 6, rotateY: reduce ? 0 : 180 }
+            ? { x: '0cqw', y: '0cqw', scale: 1, rotate: HERO_LAND.rotate[i], rotateY: 180 }
             : tossed
               ? reduce
                 ? { x: `${SHOW_TOSS.dx[i]}cqw`, y: `${tossY}cqw`, scale: SHOW_TOSS.scale, rotate: SHOW_TOSS.rotate[i], rotateY: 0 }

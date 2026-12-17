@@ -45,8 +45,8 @@
 .kyoto-stage .kyoto-callout-anchor {
   position: absolute;
   left: 50%;
-  /* the anchor sits on the stool centre: the stool is 7.4cqw wide */
-  bottom: calc(3.7cqw + 6px);
+  /* the anchor sits on the stool centre: --seat-r is the stool radius of the layout */
+  bottom: calc(var(--seat-r, 3.7cqw) + 6px);
   transform: translateX(-50%);
   background: transparent;
   border: none;
@@ -56,7 +56,15 @@
   user-select: none;
   white-space: nowrap;
 }
-.kyoto-stage .kyoto-callout-anchor.is-top { bottom: calc(3.7cqw + 1px); }
+.kyoto-stage .kyoto-callout-anchor.is-top { bottom: calc(var(--seat-r, 3.7cqw) + 1px); }
+/* Own text areas: below the stool (bottom row) or right of it (own seat, top-centre seat), never on rail or cards. */
+.kyoto-stage .kyoto-callout-anchor.is-below { bottom: auto; top: calc(var(--seat-r, 3.7cqw) + 5px); }
+.kyoto-stage .kyoto-callout-anchor.is-right {
+  bottom: auto;
+  top: 0;
+  left: calc(var(--seat-r, 3.7cqw) + 9px);
+  transform: translateY(-50%);
+}
 .kyoto-stage .kyoto-callout {
   display: block;
   font-family: var(--font-ui);
