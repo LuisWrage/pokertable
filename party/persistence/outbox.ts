@@ -1,5 +1,6 @@
 /**
- * Room side of the room -> shared DB data flow (Schritt 2B, Abschnitt 3). Competitive rooms enqueue locally. No D1 transport enabled.
+ * Room side of the room -> shared DB data flow (Schritt 2B, Abschnitt 3). Competitive rooms enqueue locally; the 2F
+ * transport (party/persistence/transport.ts) delivers when the Worker has a LEDGER_DB binding.
  *
  * Works on a minimal interface that a Durable Object's `ctx.storage` satisfies directly:
  *   storage.sql.exec(sql, ...bindings) -> iterable cursor with toArray()
@@ -19,6 +20,7 @@ import { ROOM_MIGRATIONS } from './roomMigrations';
 import { EVENT_SCHEMA_VERSION, encodeEvent, eventIdFor, validateEvent, type SettledAward, type SettledExit,
   type SettledHandEvent, type SettledResult, type Pool } from './event';
 import { sha256Hex } from './digest';
+import type { LedgerContext } from './context';
 
 export type SqlValue = string | number | null | ArrayBuffer;
 export interface SqlCursorLike<T> extends Iterable<T> { toArray(): T[] }
@@ -81,6 +83,8 @@ export interface SettleInput {
   results: SettledResult[];
   awards: SettledAward[];
   exits?: SettledExit[];
+  /** Registration data for the global ledger (2F). Frozen in the outbox row, never part of the digest. */
+  context?: LedgerContext;
   /** End stacks to restore the table after a restart (room-local only, not part of the event). */
   stacks: Record<string, number>;
 }
@@ -121,9 +125,10 @@ export function settleHand(storage: RoomStorageLike, input: SettleInput, nowMs: 
       input.instanceId, input.handId, seq, eventId, digest, input.settledMs, JSON.stringify(input.stacks), input.rake ?? 0,
     );
     storage.sql.exec(
-      `INSERT INTO settlement_outbox(event_id, instance_id, hand_id, seq, schema_version, payload, created_ms, attempts, retry_ms, delivered_ms)
-       VALUES (?, ?, ?, ?, ?, ?, ?, 0, ?, NULL)`,
+      `INSERT INTO settlement_outbox(event_id, instance_id, hand_id, seq, schema_version, payload, created_ms, attempts, retry_ms, delivered_ms, context)
+       VALUES (?, ?, ?, ?, ?, ?, ?, 0, ?, NULL, ?)`,
       eventId, input.instanceId, input.handId, seq, EVENT_SCHEMA_VERSION, payload, nowMs, nowMs,
+      input.context ? JSON.stringify(input.context) : null,
     );
     return { eventId, seq, digest, created: true };
   });
@@ -136,11 +141,13 @@ export interface OutboxDelivery {
   payload: string;
   digest: string;
   attempts: number;
+  /** Frozen registration context (JSON) or null for rows settled before 2F. */
+  context: string | null;
 }
 
-interface OutboxRow { event_id: string; instance_id: string; seq: number; payload: string; attempts: number; retry_ms: number }
+interface OutboxRow { event_id: string; instance_id: string; seq: number; payload: string; attempts: number; retry_ms: number; context: string | null }
 
-const HEAD_SQL = `SELECT o.event_id, o.instance_id, o.seq, o.payload, o.attempts, o.retry_ms FROM settlement_outbox o
+const HEAD_SQL = `SELECT o.event_id, o.instance_id, o.seq, o.payload, o.attempts, o.retry_ms, o.context FROM settlement_outbox o
   WHERE o.delivered_ms IS NULL
     AND o.seq = (SELECT min(x.seq) FROM settlement_outbox x WHERE x.instance_id = o.instance_id AND x.delivered_ms IS NULL)
     AND NOT EXISTS (SELECT 1 FROM outbox_halts h WHERE h.instance_id = o.instance_id)`;
@@ -151,7 +158,7 @@ export function nextDelivery(storage: RoomStorageLike, nowMs: number): OutboxDel
     .toArray()[0];
   if (!row) return null;
   return { eventId: row.event_id, instanceId: row.instance_id, seq: row.seq, payload: row.payload,
-    digest: sha256Hex(row.payload), attempts: row.attempts };
+    digest: sha256Hex(row.payload), attempts: row.attempts, context: row.context ?? null };
 }
 
 /** When the DO alarm should fire next (null = nothing pending or everything halted). */
@@ -166,19 +173,21 @@ export function recordOutcome(storage: RoomStorageLike, delivery: OutboxDelivery
     switch (outcome.status) {
       case 'applied':
       case 'duplicate':
-        storage.sql.exec('UPDATE settlement_outbox SET delivered_ms = ?, attempts = ? WHERE event_id = ? AND delivered_ms IS NULL',
-          nowMs, attempts, delivery.eventId);
+        storage.sql.exec(`UPDATE settlement_outbox SET delivered_ms = ?, attempts = ?, last_attempt_ms = ?
+          WHERE event_id = ? AND delivered_ms IS NULL`, nowMs, attempts, nowMs, delivery.eventId);
         return;
       case 'error':
-        storage.sql.exec('UPDATE settlement_outbox SET attempts = ?, retry_ms = ? WHERE event_id = ?',
-          attempts, nowMs + backoffMs(attempts), delivery.eventId);
+        storage.sql.exec('UPDATE settlement_outbox SET attempts = ?, retry_ms = ?, last_error = ?, last_attempt_ms = ? WHERE event_id = ?',
+          attempts, nowMs + backoffMs(attempts), errorText(outcome.error), nowMs, delivery.eventId);
         return;
       case 'review':
-        storage.sql.exec('UPDATE settlement_outbox SET attempts = ? WHERE event_id = ?', attempts, delivery.eventId);
+        storage.sql.exec('UPDATE settlement_outbox SET attempts = ?, last_error = ?, last_attempt_ms = ? WHERE event_id = ?',
+          attempts, errorText(`review: ${outcome.reason}`), nowMs, delivery.eventId);
         halt(storage, delivery, 'review', outcome.reason, nowMs);
         return;
       case 'gap': {
-        storage.sql.exec('UPDATE settlement_outbox SET attempts = ? WHERE event_id = ?', attempts, delivery.eventId);
+        storage.sql.exec('UPDATE settlement_outbox SET attempts = ?, last_error = ?, last_attempt_ms = ? WHERE event_id = ?',
+          attempts, errorText(`gap: ledger expects seq ${outcome.missingSeq}`), nowMs, delivery.eventId);
         const have = storage.sql.exec<{ n: number }>(
           'SELECT count(*) AS n FROM settlement_outbox WHERE instance_id = ? AND seq >= ? AND seq < ?',
           delivery.instanceId, outcome.missingSeq, delivery.seq).toArray()[0]!.n;
@@ -193,6 +202,11 @@ export function recordOutcome(storage: RoomStorageLike, delivery: OutboxDelivery
       }
     }
   });
+}
+
+/** Operator-facing error text: one line, bounded, never the payload. */
+export function errorText(message: string): string {
+  return message.replace(/\s+/g, ' ').trim().slice(0, 300);
 }
 
 function halt(storage: RoomStorageLike, d: OutboxDelivery, reason: 'review' | 'gap', detail: string, nowMs: number) {
@@ -246,7 +260,7 @@ export function pruneDelivered(storage: RoomStorageLike, now: number): void {
     ORDER BY o.delivered_ms LIMIT 128)`, now - RETENTION_MS);
 }
 
-/** No transport means no retry alarm for pending rows. */
+/** Pre-2F helper kept for tests. The Worker uses runTransport (transport.ts). No sender = no retry alarm. */
 export async function maintainOutbox(storage: RoomStorageLike, now: number,
   send?: (d: OutboxDelivery) => Promise<IngestOutcome>): Promise<number | null> {
   if (send) await drain(storage, now, send);
@@ -255,4 +269,36 @@ export async function maintainOutbox(storage: RoomStorageLike, now: number,
     WHERE o.delivered_ms IS NOT NULL AND NOT EXISTS (SELECT 1 FROM outbox_halts h WHERE h.instance_id=o.instance_id)`).toArray()[0]!.t;
   const due = Math.min(first === null ? Infinity : first + RETENTION_MS, (send && nextWakeMs(storage)) ?? Infinity);
   return Number.isFinite(due) ? Math.max(now + 250, due) : null;
+}
+
+export interface OutboxStatus {
+  pending: number;
+  delivered: number;
+  /** Age of the oldest unacknowledged event (ms), null if none. */
+  oldestPendingAgeMs: number | null;
+  halted: Array<{ instanceId: string; eventId: string; reason: string; detail: string | null }>;
+  lastError: { eventId: string; attempts: number; error: string; atMs: number } | null;
+  full: boolean;
+}
+
+/** Operator view of one room's outbox (counts only, never payloads). */
+export function outboxStatus(storage: RoomStorageLike, nowMs: number): OutboxStatus {
+  const c = storage.sql.exec<{ pending: number; delivered: number; oldest: number | null }>(`SELECT
+    sum(delivered_ms IS NULL) AS pending, sum(delivered_ms IS NOT NULL) AS delivered,
+    min(CASE WHEN delivered_ms IS NULL THEN created_ms END) AS oldest FROM settlement_outbox`).toArray()[0]!;
+  const halted = storage.sql.exec<{ instance_id: string; event_id: string; reason: string; detail: string | null }>(
+    'SELECT instance_id, event_id, reason, detail FROM outbox_halts ORDER BY at_ms').toArray()
+    .map(h => ({ instanceId: h.instance_id, eventId: h.event_id, reason: h.reason, detail: h.detail }));
+  const e = storage.sql.exec<{ event_id: string; attempts: number; last_error: string; last_attempt_ms: number }>(
+    `SELECT event_id, attempts, last_error, last_attempt_ms FROM settlement_outbox
+     WHERE delivered_ms IS NULL AND last_error IS NOT NULL ORDER BY last_attempt_ms DESC LIMIT 1`).toArray()[0];
+  const pending = c.pending ?? 0;
+  const delivered = c.delivered ?? 0;
+  return {
+    pending, delivered,
+    oldestPendingAgeMs: c.oldest === null ? null : Math.max(0, nowMs - c.oldest),
+    halted,
+    lastError: e ? { eventId: e.event_id, attempts: e.attempts, error: e.last_error, atMs: e.last_attempt_ms } : null,
+    full: pending + delivered >= OUTBOX_LIMIT,
+  };
 }

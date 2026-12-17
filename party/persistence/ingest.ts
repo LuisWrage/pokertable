@@ -1,6 +1,7 @@
 /**
  * Global side of the room -> shared DB data flow, written for Cloudflare D1 (Schritt 2B, Abschnitt 3).
- * NOT ACTIVE: there is no D1 binding in wrangler.jsonc and nothing in the worker calls this.
+ * 2F: called by the room's outbox transport (worker/index.ts) when the Worker has a LEDGER_DB binding. There is no
+ * such binding in wrangler.jsonc yet, so production does not call this; wrangler.ledger-local.jsonc binds a local D1.
  *
  * D1 has no interactive transactions (BEGIN/COMMIT are rejected). `db.batch([...])` is atomic but cannot run
  * JavaScript between its statements. Therefore:
@@ -31,6 +32,7 @@
 import type { SettledHandEvent } from './event';
 import { validateEvent } from './event';
 import { sha256Hex } from './digest';
+import { ledgerContext, parseContext, type LedgerContext } from './context';
 import type { IngestOutcome } from './outbox';
 import type { RatingEffect } from '../rating/rating';
 import { seasonAt, seasonByIndex, SEASON_ANCHOR_MS } from '../rating/rating';
@@ -82,13 +84,13 @@ export function handStatements(db: D1Like, e: SettledHandEvent, digest: string, 
   if (season) statements.push(season);
   // Guards: not stored yet, contiguous seq, and allowed participants for the pool (ranked = humans only,
   // simulation = AI only). The pool/instance match itself is enforced by the hands -> table_instances FK.
-  statements.push(db.prepare(`INSERT INTO hands(event_id, instance_id, hand_id, pool, seq, bb, started_ms, settled_ms, digest)
-    SELECT ?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9
+  statements.push(db.prepare(`INSERT INTO hands(event_id, instance_id, hand_id, pool, seq, bb, started_ms, settled_ms, digest, rake)
+    SELECT ?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?11
     WHERE NOT EXISTS (SELECT 1 FROM hands WHERE event_id = ?1)
       AND (SELECT coalesce(max(seq), 0) FROM hands WHERE instance_id = ?2) = ?5 - 1
       AND NOT EXISTS (SELECT 1 FROM json_each(?10) j JOIN players p ON p.id = json_extract(j.value, '$.playerId')
         WHERE (?4 = 'ranked' AND p.kind <> 'human') OR (?4 = 'simulation' AND p.kind <> 'ai'))`)
-    .bind(e.eventId, e.instanceId, e.handId, e.pool, e.seq, e.bigBlind, e.startedMs, e.settledMs, digest, results));
+    .bind(e.eventId, e.instanceId, e.handId, e.pool, e.seq, e.bigBlind, e.startedMs, e.settledMs, digest, results, e.rake ?? 0));
   const mine = `EXISTS (SELECT 1 FROM hands WHERE event_id = ?1 AND digest = ?2)`;
   statements.push(db.prepare(`INSERT INTO results(event_id, instance_id, player_id, visit_id, start_chips, committed, returned, end_chips, showdown)
     SELECT ?1, ?3, json_extract(j.value, '$.playerId'), json_extract(j.value, '$.visitId'),
@@ -112,6 +114,37 @@ export function handStatements(db: D1Like, e: SettledHandEvent, digest: string, 
   return statements;
 }
 
+/**
+ * Guarded, idempotent registration of the instance, players and visits a hand refers to (2F). Runs in the SAME
+ * atomic batch before the hand insert. Every statement is keyed by its natural id, so redelivery is a no-op.
+ * A new visit on a seat (or a new visit of the same player) closes the previous open visit of that instance:
+ * the room only reports exits of players who took part in a hand, so someone who left between hands would
+ * otherwise block the seat (one_occupant) forever.
+ */
+export function registrationStatements(db: D1Like, e: SettledHandEvent, ctx: LedgerContext): D1PreparedLike[] {
+  const out: D1PreparedLike[] = [];
+  const i = ctx.instance;
+  out.push(db.prepare(`INSERT INTO table_instances(id, room_code, pool, tier, capacity, opened_ms, closed_ms)
+    SELECT ?1, ?2, ?3, ?4, ?5, ?6, NULL WHERE NOT EXISTS (SELECT 1 FROM table_instances WHERE id = ?1)`)
+    .bind(e.instanceId, i.roomCode, e.pool, i.tier, i.capacity, Math.min(i.openedMs, e.startedMs)));
+  for (const p of ctx.players) {
+    // name_key is per id: guest names are not unique across tables (accounts reserve names later).
+    out.push(db.prepare(`INSERT INTO players(id, kind, guest_id, display_name, name_key, created_ms, archived_ms)
+      SELECT ?1, ?2, NULL, ?3, ?4, ?5, NULL WHERE NOT EXISTS (SELECT 1 FROM players WHERE id = ?1)`)
+      .bind(p.id, p.kind, p.name, `id:${p.id}`, e.startedMs));
+  }
+  for (const v of ctx.visits) {
+    out.push(db.prepare(`UPDATE visits SET status = 'closed', exited_ms = max(joined_ms, ?3), reserved_until_ms = NULL
+      WHERE instance_id = ?1 AND exited_ms IS NULL AND id <> ?2 AND (seat = ?4 OR player_id = ?5)
+        AND NOT EXISTS (SELECT 1 FROM visits WHERE id = ?2)`)
+      .bind(e.instanceId, v.id, e.startedMs, v.seat, v.playerId));
+    out.push(db.prepare(`INSERT INTO visits(id, instance_id, player_id, seat, status, joined_ms, start_chips, entry_bb)
+      SELECT ?1, ?2, ?3, ?4, 'playing', ?5, ?6, ?7 WHERE NOT EXISTS (SELECT 1 FROM visits WHERE id = ?1)`)
+      .bind(v.id, e.instanceId, v.playerId, v.seat, v.joinedMs, v.startChips, e.bigBlind));
+  }
+  return out;
+}
+
 // Deterministic failures: retrying the same batch can never succeed, so stop and ask for review.
 const isConstraint = (message: string) =>
   /\b(constraint failed|foreign key|unique|not null)\b|SQLITE_CONSTRAINT|invalid seat|season overlap|invalid block|immutable/i.test(message);
@@ -120,7 +153,8 @@ const isConstraint = (message: string) =>
  * Apply one delivered event. Returns the outcome the room outbox records. Transient failures ('error') are
  * retried with backoff; deterministic failures (constraint/trigger violations, invalid payload) become 'review'.
  */
-export async function ingestHand(db: D1Like, delivery: { payload: string; digest: string }, opts: IngestOptions = {}): Promise<IngestOutcome> {
+export async function ingestHand(db: D1Like, delivery: { payload: string; digest: string; context?: string | null },
+  opts: IngestOptions = {}): Promise<IngestOutcome> {
   const digest = sha256Hex(delivery.payload);
   if (digest !== delivery.digest) return { status: 'review', reason: 'digest does not match payload' };
   let event: SettledHandEvent;
@@ -136,8 +170,11 @@ export async function ingestHand(db: D1Like, delivery: { payload: string; digest
   try {
     const decided = classify(await read(), event, digest);
     if (decided) return decided;
-    const results = await db.batch(handStatements(db, event, digest, opts.anchorMs));
-    const handIndex = seasonAt(event.startedMs, opts.anchorMs ?? SEASON_ANCHOR_MS) ? 1 : 0;
+    // Without a context field (direct callers, pre-2F tests) the instance, players and visits must already exist.
+    const reg = delivery.context === undefined ? []
+      : registrationStatements(db, event, ledgerContext(event, parseContext(delivery.context)));
+    const results = await db.batch([...reg, ...handStatements(db, event, digest, opts.anchorMs)]);
+    const handIndex = reg.length + (seasonAt(event.startedMs, opts.anchorMs ?? SEASON_ANCHOR_MS) ? 1 : 0);
     if (results[handIndex]!.meta.changes === 1) return { status: 'applied' };
     // The guarded insert did nothing: someone else won the race, or a participant/seq guard refused it.
     return classify(await read(), event, digest)

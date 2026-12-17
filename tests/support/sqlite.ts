@@ -50,6 +50,8 @@ export interface FakeD1 extends D1Like {
   db: DatabaseSync;
   /** Throw before COMMIT when the predicate matches (statement index within the batch, SQL). */
   failBatch: ((index: number, sql: string) => boolean) | null;
+  /** Simulated outage: every read and batch throws a transient (non-constraint) error while true. */
+  down: boolean;
   batches: number;
 }
 
@@ -61,17 +63,19 @@ export function sqliteD1(): FakeD1 {
     db.exec('BEGIN;\n' + m.sql + '\nCOMMIT;');
     db.prepare('INSERT INTO d1_migrations VALUES (?)').run(m.name);
   }
+  const outage = () => { if (fake.down) throw new Error('D1_ERROR: Network connection lost.'); };
   const statement = (sql: string, params: unknown[] = []): D1PreparedLike & { sql: string; params: unknown[] } => ({
     sql, params,
     bind: (...values: unknown[]) => statement(sql, values),
-    first: async <T>() => (db.prepare(sql).get(...(params as Array<string | number | null>)) as T | undefined) ?? null,
+    first: async <T>() => (outage(), db.prepare(sql).get(...(params as Array<string | number | null>)) as T | undefined) ?? null,
     all: async <T>() => ({ results: db.prepare(sql).all(...(params as Array<string | number | null>)) as T[] }),
     run: async () => ({ meta: { changes: Number(db.prepare(sql).run(...(params as Array<string | number | null>)).changes) } }),
   });
   const fake: FakeD1 = {
-    db, failBatch: null, batches: 0,
+    db, failBatch: null, down: false, batches: 0,
     prepare: (sql: string) => statement(sql),
     batch: async (statements: D1PreparedLike[]) => {
+      outage();
       fake.batches += 1;
       db.exec('BEGIN');
       try {

@@ -212,7 +212,7 @@ describe('competitive room — table, simulated opponents, orbit commitment, AFK
     const h = makeHarness({}, 11, ROOM, s);
     try {
       s.sql.exec(`WITH RECURSIVE n(i) AS (VALUES(1) UNION ALL SELECT i+1 FROM n WHERE i < ?)
-        INSERT INTO settlement_outbox SELECT 't:'||i,'t','h'||i,i,1,'{}',0,0,0,NULL FROM n`, OUTBOX_LIMIT);
+        INSERT INTO settlement_outbox(event_id,instance_id,hand_id,seq,schema_version,payload,created_ms,attempts,retry_ms,delivered_ms) SELECT 't:'||i,'t','h'||i,i,1,'{}',0,0,0,NULL FROM n`, OUTBOX_LIMIT);
       await h.connect('a');
       await h.join('a', 'Alba');
       await h.tick(5000);

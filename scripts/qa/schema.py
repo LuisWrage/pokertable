@@ -58,11 +58,11 @@ class Schema(unittest.TestCase):
         room = sqlite3.connect(":memory:", isolation_level=None)
         self.addCleanup(room.close)
         migrate(room, "room")
-        enqueue = "INSERT INTO settlement_outbox VALUES ('event','t','h',1,1,'{}',0,0,0,NULL)"
+        enqueue = "INSERT INTO settlement_outbox(event_id,instance_id,hand_id,seq,schema_version,payload,created_ms,attempts,retry_ms,delivered_ms) VALUES ('event','t','h',1,1,'{}',0,0,0,NULL)"
         room.execute(enqueue)
         with self.assertRaises(sqlite3.IntegrityError):
             room.execute(enqueue)
-        hand = "INSERT INTO hands VALUES ('event','t','h','ranked',1,10,5,10,'digest')"
+        hand = "INSERT INTO hands(event_id,instance_id,hand_id,pool,seq,bb,started_ms,settled_ms,digest) VALUES ('event','t','h','ranked',1,10,5,10,'digest')"
         self.run_sql("BEGIN")
         self.run_sql(hand)
         self.run_sql("ROLLBACK")
@@ -90,7 +90,7 @@ class Schema(unittest.TestCase):
         self.addCleanup(room.close)
         migrate(room, "room")
         settle = "INSERT INTO room_settlements(instance_id,hand_id,seq,event_id,digest,settled_ms,stacks) VALUES ('t','h{0}',{0},'t:h{0}','{1}',5,'{{}}')"
-        enqueue = "INSERT INTO settlement_outbox VALUES ('t:h{0}','t','h{0}',{0},1,'{{}}',0,0,0,NULL)"
+        enqueue = "INSERT INTO settlement_outbox(event_id,instance_id,hand_id,seq,schema_version,payload,created_ms,attempts,retry_ms,delivered_ms) VALUES ('t:h{0}','t','h{0}',{0},1,'{{}}',0,0,0,NULL)"
         room.executescript("BEGIN;" + settle.format(1, "a" * 64) + ";" + enqueue.format(1) + ";COMMIT;")
         with self.assertRaises(sqlite3.IntegrityError):  # enqueue fails -> settlement must roll back too
             room.executescript("BEGIN;" + settle.format(2, "b" * 64) + ";" + enqueue.format(1) + ";")

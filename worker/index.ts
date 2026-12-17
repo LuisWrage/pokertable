@@ -7,14 +7,20 @@
  */
 import { Server, routePartykitRequest, type Connection, type ConnectionContext } from 'partyserver';
 import type * as Party from 'partykit/server';
-import { maintainOutbox, type RoomStorageLike } from '../party/persistence/outbox';
+import type { RoomStorageLike } from '../party/persistence/outbox';
+import type { D1Like } from '../party/persistence/ingest';
+import { ledgerSender, runTransport, WAKE_DELAY_MS } from '../party/persistence/transport';
 import { parseCompetitiveRoomCode } from '../party/roomConfig';
 import PokerRoom from '../party/pokerRoom';
 import { MatchDirectory, bracketOfCode, type MatchEnv } from './matchDirectory';
 
 export { MatchDirectory };
 
-type Env = MatchEnv & { ASSETS: Fetcher };
+/**
+ * LEDGER_DB (2F): the global ledger (D1). Bound ONLY in wrangler.ledger-local.jsonc (local D1 simulation). Without
+ * it the rooms keep enqueueing and no transport runs, exactly as before 2F.
+ */
+type Env = MatchEnv & { ASSETS: Fetcher; LEDGER_DB?: D1Like };
 
 export class Main extends Server<Env> {
   private poker: PokerRoom | null = null;
@@ -26,7 +32,11 @@ export class Main extends Server<Env> {
         id: this.name,
         getConnection: (id: string) => this.getConnection(id),
       } as unknown as Party.Room;
-      this.poker = new PokerRoom(roomShim, this.ctx.storage as unknown as RoomStorageLike);
+      const transport = !!this.env.LEDGER_DB && !!parseCompetitiveRoomCode(this.name);
+      this.poker = new PokerRoom(roomShim, this.ctx.storage as unknown as RoomStorageLike,
+        transport ? () => this.ctx.waitUntil(this.wakeTransport()) : undefined);
+      // Recovery after a restart or eviction: pending rows are delivered without waiting for the next hand.
+      if (transport) this.ctx.waitUntil(this.wakeTransport());
       const dir = this.env.MatchDirectory;
       if (dir && this.poker.table.publicCasual) {
         const code = this.name;
@@ -37,11 +47,22 @@ export class Main extends Server<Env> {
     return this.poker;
   }
 
+  /** Deliver soon: an alarm in WAKE_DELAY_MS unless one is already set earlier. */
+  private async wakeTransport(): Promise<void> {
+    const at = Date.now() + WAKE_DELAY_MS;
+    const current = await this.ctx.storage.getAlarm();
+    if (current === null || current > at) await this.ctx.storage.setAlarm(at);
+  }
+
   async onAlarm() {
     if (!parseCompetitiveRoomCode(this.name)) return;
-    void this.room; // apply room migrations on cold wake
-    const due = await maintainOutbox(this.ctx.storage as unknown as RoomStorageLike, Date.now());
-    if (due !== null) await this.ctx.storage.setAlarm(due);
+    const room = this.room; // apply room migrations on cold wake
+    const db = this.env.LEDGER_DB;
+    const log = (line: Record<string, string | number | null>) => console.error(JSON.stringify(line));
+    const run = await runTransport(this.ctx.storage as unknown as RoomStorageLike, Date.now(),
+      db ? ledgerSender(db, this.name, log) : undefined);
+    room.table.outboxDrained(); // lifts an outbox_full halt once there is room again
+    if (run.nextAlarmMs !== null) await this.ctx.storage.setAlarm(run.nextAlarmMs);
   }
 
   onConnect(conn: Connection, ctx: ConnectionContext) {
