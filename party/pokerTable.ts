@@ -17,8 +17,6 @@ import {
 } from '../src/engine/pokerEngine';
 import { createCasualEconomyAdapter } from '../src/engine/economyHooks';
 import {
-  BOT_STYLES,
-  computeBotThinkDelayMs,
   decideBotAction,
   legalizeBotAction,
   type BotDecision,
@@ -45,6 +43,7 @@ import type {
 import type { CompletedHandRecord, EconomyAdapter, HandActionRecord, RakeResult } from '../src/types/economy';
 import { parseClientMessage } from './clientMessages';
 import { BOT_NAMES } from './botNames';
+import { createProfile, profileName, thinkMs, varyMove, type Profile } from './botProfile';
 import {
   calculateSessionRpDelta,
   evaluateEarlyLeavePenalty,
@@ -276,7 +275,7 @@ interface PlayerMeta {
   /** Server-side bot: no sockets, always "connected", acts through the bot brain. */
   isBot: boolean;
   /** Bot play style (server-only, never broadcast). */
-  botStyle: BotStyle | null;
+  profile?: Profile;
   /** Competitive test phase: bot that stands in for a real opponent. */
   isSimulatedOpponent: boolean;
   /** Competitive rooms only. */
@@ -593,7 +592,7 @@ export class PokerTable {
   /** TEST/DEBUG ONLY — style of the bot on a seat (never part of any broadcast). */
   debugBotStyle(seatIndex: number): BotStyle | null {
     const seat = this.state.seats[seatIndex];
-    return seat ? this.players.get(seat.playerId)?.botStyle ?? null : null;
+    return seat ? this.players.get(seat.playerId)?.profile?.style ?? null : null;
   }
 
   /** TEST/DEBUG ONLY — whether a bot move is currently scheduled. */
@@ -1068,7 +1067,6 @@ export class PokerTable {
       leavePending: false,
       tomatoCharge: null,
       isBot: false,
-      botStyle: null,
       isSimulatedOpponent: false,
       comp: compJoin ? this.newCompTrack(stack, compJoin.strikesInLast24h, compJoin.currentRp) : null,
     };
@@ -1598,16 +1596,12 @@ export class PokerTable {
     for (const m of this.players.values()) used.add(nameKeyOf(m.name));
     // Names still standing in the ledger (departed rows) stay reserved too: one name = one ledger row.
     for (const d of this.departed.values()) used.add(d.nameKey);
-    const free = BOT_NAMES.filter((n) => !used.has(nameKeyOf(n)));
-    if (free.length > 0) return free[Math.floor(this.botRng() * free.length) % free.length]!;
-    for (let k = 2; ; k++) {
-      for (const n of BOT_NAMES) if (!used.has(nameKeyOf(`${n} ${k}`))) return `${n} ${k}`;
-    }
+    return profileName(used, nameKeyOf, this.botRng);
   }
 
   private addBot(seatIndex: number): void {
     const cfg = this.state.config;
-    const style = BOT_STYLES[Math.floor(this.botRng() * BOT_STYLES.length) % BOT_STYLES.length]!;
+    const profile = createProfile(this.botRng, this.now(), this.isCompetitive());
     const name = this.pickBotName();
     const playerId = `bot-${seatIndex}-${randomHex(4)}`;
     const tier = this.competitiveTier();
@@ -1628,7 +1622,7 @@ export class PokerTable {
       leavePending: false,
       tomatoCharge: null,
       isBot: true,
-      botStyle: style,
+      profile,
       isSimulatedOpponent: Boolean(tier),
       comp: tier ? this.newCompTrack(stack, 0, 0) : null,
     };
@@ -1649,6 +1643,7 @@ export class PokerTable {
       holeCards: null,
       serverHoleCards: null,
       isBot: true,
+      ...(profile.frame ? { frame: profile.frame } : {}),
       reservedForPlayerId: null,
       ...(tier ? { isSimulatedOpponent: true } : {}),
     };
@@ -1743,7 +1738,7 @@ export class PokerTable {
   private botContext(seat: ServerSeatState, meta: PlayerMeta): BotDecisionContext {
     const hand = this.hand!;
     return {
-      style: meta.botStyle ?? 'tag',
+      style: meta.profile?.style ?? 'tag',
       holeCards: [...(seat.serverHoleCards ?? [])],
       board: [...this.state.board],
       street: this.state.street as BotStreet,
@@ -1772,8 +1767,10 @@ export class PokerTable {
     if (!seat || !meta?.isBot) return;
     if (meta.comp?.isAfk) return; // a simulated AFK opponent is fast-folded by the shot clock
     const ctx = this.botContext(seat, meta);
-    const decision = decideBotAction(ctx, this.botRng);
-    const delay = this.timings.botThinkMs ?? computeBotThinkDelayMs(decision, ctx.street, this.botRng);
+    const profile = meta.profile!;
+    const decision = varyMove(decideBotAction(ctx, this.botRng), ctx, profile, this.botRng);
+    const remaining = (this.state.turnDeadlineTs ?? this.now()) - this.now();
+    const delay = this.timings.botThinkMs ?? thinkMs(decision, ctx, profile, remaining, this.botRng);
     const handId = hand.handId;
     const seq = this.state.actionSeq;
     this.botActionTimeout = setTimeout(() => {

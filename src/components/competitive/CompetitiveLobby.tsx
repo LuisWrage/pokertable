@@ -176,7 +176,7 @@ export default function CompetitiveLobby({ navigate, active, profile, update, na
             <span className="lc-num">{fmtInt(tier.bigBlind)}</span>
           </p>
           <div className="lc-hero-id">
-            <p className="lc-hero-name">{tier.name}</p>
+            <p className="lc-hero-name">{tier.name} · mit Bots</p>
             <p className="lc-hero-meta">
               <span className="lc-num">{COMPETITIVE_MAX_SEATS}</span>-Max · <span className="lc-num">{tier.requiredOrbits}</span> Orbits Pflicht ·{' '}
               <Qty value={fmtFactor(tier.rpMultiplier)} unit="RP" />

@@ -26,7 +26,6 @@ export default function MobileRankingSheet({ open, onClose, state, mySeatIndex, 
           <li key={s.playerId} className={s.seatIndex === mySeatIndex ? 'is-me' : ''}>
             <span className="m-ranking-pos tabular-nums">{i + 1}.</span>
             <span className="m-ranking-name">{s.name}</span>
-            {s.isBot && !s.isSimulatedOpponent && <span className="m-ranking-tag">Bot</span>}
             <span className="m-ranking-stack tabular-nums">
               <AmountText text={fmtAmount(s.stack, state.config.bigBlind, showBB)} />
             </span>

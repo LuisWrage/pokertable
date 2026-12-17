@@ -7,7 +7,7 @@ const odds = (nit: number, tag: number, lag: number, casual: number): Odds => ({
 
 export const balancing = {
   version: 1,
-  pools: { ranked: 'humans_only', mixed: 'practice', simulation: 'isolated', discloseAI: true },
+  pools: { ranked: 'humans_only', mixed: 'practice', simulation: 'isolated', disclosure: 'mode' },
   profiles: {
     nameLockDays: 90,
     names: [

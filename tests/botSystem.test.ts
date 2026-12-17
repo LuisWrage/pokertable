@@ -337,6 +337,7 @@ function assertNoBotLeak(h: ReturnType<typeof makeHarness>, conn: string): numbe
     expect(raw).not.toContain('serverHoleCards');
     expect(raw).not.toContain('"deck"');
     expect(raw).not.toContain('botStyle');
+    expect(raw).not.toMatch(/\"(profile|items|archetype|handLimit|pace|sizing)\":/);
     for (const seat of m.state.seats) {
       if (!seat?.isBot || !seat.holeCards) continue;
       const showdown = m.state.street === 'showdown' && seat.status !== 'folded';

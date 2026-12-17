@@ -210,11 +210,6 @@ export default function LedgerDrawer({ open, onClose, state, me, send, onLeave, 
                   <td>
                     <span className="kd-ledger-name">
                       <span className="kd-row-label">{l.name}</span>
-                      {l.isBot && (
-                        <span className="kd-tag" title={l.isSimulatedOpponent ? 'Simulierter Gegner (Testmodus)' : undefined}>
-                          {l.isSimulatedOpponent ? 'Sim' : 'Bot'}
-                        </span>
-                      )}
                     </span>
                   </td>
                   <td className="kd-num">{fmtChips(l.totalBuyIn)}</td>

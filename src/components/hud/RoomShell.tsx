@@ -411,7 +411,7 @@ export default function RoomShell({ roomCode, navigate }: Props) {
         {competitive ? (
           <p>{me ? 'Deine Gegner nehmen Platz, gleich geht es los.' : 'Competitive-Tisch wird vorbereitet …'}</p>
         ) : state.config.fillEmptySeatsWithBots && !me ? (
-          <p>Klick auf einen Bot-Platz, um mitzuspielen.</p>
+          <p>Wähle „Platz übernehmen“, um mitzuspielen.</p>
         ) : state.config.fillEmptySeatsWithBots && seatedCount >= 2 && !state.isPaused ? (
           <p>Die Bots sind bereit, gleich geht es los.</p>
         ) : seatedCount < 2 ? (
@@ -696,7 +696,7 @@ export default function RoomShell({ roomCode, navigate }: Props) {
       {state && !me && !competitive && (
         <p className="hud-spectator">
           {state.config.fillEmptySeatsWithBots
-            ? 'Du schaust zu — klick auf einen Bot-Platz, um ihn zu übernehmen.'
+            ? 'Du schaust zu. Wähle einen verfügbaren Platz.'
             : 'Du schaust zu — tippe auf einen freien Platz, um dich zu setzen.'}
         </p>
       )}

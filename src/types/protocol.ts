@@ -100,7 +100,7 @@ export interface LedgerEntry {
   netProfit: number;
   /** Row of a bot (ledger tag "Bot"). */
   isBot?: boolean;
-  /** Row of a simulated competitive opponent (quiet ledger hint "Sim"). */
+  /** Row of a simulated competitive opponent. */
   isSimulatedOpponent?: boolean;
 }
 
@@ -147,6 +147,8 @@ export interface HandLogEntry {
 }
 
 export interface PublicSeatState {
+  /** Optional cosmetic. No inventory, strategy or account status. */
+  frame?: 'frame_bamboo' | 'frame_indigo_ink' | 'frame_weekpass_gold';
   seatIndex: number;
   playerId: string;
   name: string;
