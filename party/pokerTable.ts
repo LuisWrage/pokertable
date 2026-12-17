@@ -1362,7 +1362,8 @@ export class PokerTable {
   }
 
   private async cashOut(playerId: string, remainingStack: number): Promise<void> {
-    if (playerId.startsWith('bot-')) return; // bot chips never touch the economy
+    // Mixed rooms use opaque IDs, so accounting must rely on the server's role.
+    if (this.players.get(playerId)?.isBot || this.departed.get(playerId)?.isBot || playerId.startsWith('bot-')) return;
     try {
       await this.economy.onPlayerCashOut({
         playerId,
@@ -1500,7 +1501,7 @@ export class PokerTable {
     this.ensureHost();
     this.syncBotSeats();
     this.broadcastState();
-    await this.cashOut(meta.playerId, remaining);
+    if (!meta.isBot) await this.cashOut(meta.playerId, remaining);
   }
 
   /* ---------------------------------------- rebuys ---------------------------------------- */
@@ -1912,12 +1913,12 @@ export class PokerTable {
     };
   }
 
-  /** Active seat is a bot: decide now, act after a human-like think time (one pending move at most). */
   private botMove(seat: ServerSeatState, meta: PlayerMeta, ctx = this.botContext(seat, meta)): BotDecision {
     const move = meta.skill ? practiceMove(ctx, meta.skill, this.botRng) : decideBotAction(ctx, this.botRng);
     return varyMove(move, ctx, meta.profile!, this.botRng);
   }
 
+  /** Decide now, act later. Keep one pending move at most. */
   private scheduleBotTurn(): void {
     this.clearBotTimer();
     const hand = this.hand;
@@ -2845,7 +2846,8 @@ export class PokerTable {
       if (meta.leavePending && meta.comp && !meta.isBot) {
         cashOuts.push({ playerId: meta.playerId, amount: this.settleCompetitiveExit(meta, meta.comp.exitReason ?? 'leave') });
       } else if (meta.leavePending) {
-        cashOuts.push({ playerId: meta.playerId, amount: this.vacateSeat(meta, false) });
+        const amount = this.vacateSeat(meta, false);
+        if (!meta.isBot) cashOuts.push({ playerId: meta.playerId, amount });
       } else if (meta.comp?.pendingKick && this.seatOf(meta)) {
         // Grace period ran out during the hand: removed now that the hand is over.
         if (meta.isBot) this.retireSim(meta);

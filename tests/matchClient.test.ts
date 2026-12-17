@@ -44,3 +44,12 @@ describe('match client', () => {
     expect(await fetchMatchListing('basalt', ok as unknown as typeof fetch)).toMatchObject({ freeSeats: 2 });
   });
 });
+
+it('does not turn a 429 into a local table or an automatic buy-in', async () => {
+  const blocked = async () => new Response(null, {status:429, headers:{'Retry-After':'14'}});
+  const wait = vi.fn();
+  expect(await fetchMatchListing('basalt', blocked, wait)).toBeNull();
+  expect(wait).toHaveBeenCalledWith(14);
+  expect(await requestMatchSeat({tierId:'basalt', rating:1200, preference:'existing'},blocked))
+    .toEqual({status:'limited',seconds:14});
+});

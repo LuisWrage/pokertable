@@ -180,7 +180,7 @@ export default function TableStage({
     if (!foldDrag.enabled) setFoldHover(false);
   }, [foldDrag.enabled]);
 
-  // ---- hero sticker menu: click on the own name circle toggles; leaving seat + menu closes after 300ms ----
+  // ---- hero sticker menu: click toggles; Escape, explicit selection and outside taps close ----
   const stickerZoneRef = useRef<HTMLDivElement>(null);
   const stickerHover = useStickerHoverIntent(stickerOpen, onStickerOpenChange);
   const onOwnSeat = useCallback(

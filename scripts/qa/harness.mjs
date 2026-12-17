@@ -84,7 +84,7 @@ export class MockRoom {
     const { PokerTable } = await loadServer();
     const decks = [...this.o.decks];
     this.table = new PokerTable({
-      roomCode: 'CLUB-QA234',
+      roomCode: this.o.roomCode ?? 'CLUB-QA234',
       deckFactory: () => decks.shift() ?? heroDeck(this.o.seats),
       now: this.o.frozen ? () => this.clock : undefined,
       botRng: mulberry(7),

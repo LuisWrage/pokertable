@@ -21,7 +21,18 @@ function makeHarness(timings: Partial<TableTimings> = {}, seed = 11, roomCode = 
   const inbox = new Map<string, ServerMessage[]>();
   const table = new PokerTable({
     roomCode, storage,
-    deckFactory: createShuffledDeck,
+    // Separate seeded shuffle stream: clock/AFK fixtures must not depend on random bust-outs.
+    deckFactory: (() => {
+      const rand = createSeededRng(seed + 500);
+      return () => {
+        const d = createShuffledDeck().sort();
+        for (let i=d.length-1; i>0; i--) {
+          const j = Math.floor(rand() * (i+1));
+          [d[i],d[j]] = [d[j]!,d[i]!];
+        }
+        return d;
+      };
+    })(),
     botRng: createSeededRng(seed),
     timings: {
       botThinkMs: 20,

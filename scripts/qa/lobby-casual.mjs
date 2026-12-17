@@ -23,6 +23,9 @@ for (const [w, h] of sizes) {
     console.log(`${problems.length ? 'FAIL' : 'ok  '} ${id} ${problems.join(' | ')}`);
     if (problems.length) fails.push(id);
   };
+  await station('entry');
+  await hit(page.locator('[data-qa="casual-private"]'));
+  await settle(page, 400);
   const more = page.locator('.lc-text-btn', { hasText: 'Timer und Passwort' });
   if (await more.count()) {
     await more.scrollIntoViewIfNeeded();

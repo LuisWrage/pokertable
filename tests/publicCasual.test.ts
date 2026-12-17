@@ -1,3 +1,4 @@
+import { createShuffledDeck } from '../src/engine/pokerEngine';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { CasualPool } from '../party/matchmaking/casualPool';
 import { PokerTable } from '../party/pokerTable';
@@ -7,7 +8,7 @@ import { type PublicTableState } from '../src/types/protocol';
 const code = 'CASUAL-A1B2C3D4';
 function room(seed = 7) {
   const states = new Map<string, PublicTableState>();
-  const table = new PokerTable({roomCode: code, botRng: createSeededRng(seed),
+  const table = new PokerTable({roomCode: code, deckFactory: () => createShuffledDeck().sort(), botRng: createSeededRng(seed),
     timings: {botThinkMs: 40, botArrivalMs: 500, autoStartDelayMs: 50, showWindowMs: 200, showdownHoldMs: 200, runoutStepMs: 30},
     transport: {send(id,msg) { if (msg.type === 'state:sync') states.set(id, structuredClone(msg.state)); }},
   });
@@ -73,4 +74,21 @@ it('keeps at most one optional classic bot, and honours the audience-only target
   }
   expect(marked).toBeGreaterThan(3);
   expect(marked).toBeLessThan(20);
+});
+
+it('serializes competing observers, reserves no chair just for watching and never deals late arrivals into this hand', async () => {
+  const {table, state} = room(39);
+  await table.connect('watch');
+  const first = state();
+  const free = first.seats.filter(s => !s).length;
+  const ids = Array.from({length:free+2}, (_,i) => 'person'+i);
+  await Promise.all(ids.map(id => table.connect(id)));
+  expect(state().seats.filter(s => !s)).toHaveLength(free);
+  await Promise.all(ids.map(id => table.handleRaw(id, JSON.stringify({type:'seat:join',name:id,seatIndex:1}))));
+  const occupied = state().seats.filter(s => s?.name.startsWith('person'));
+  expect(occupied).toHaveLength(free);
+  expect(new Set(occupied.map(s=>s!.playerId)).size).toBe(free);
+  expect(occupied.every(s => !s?.hasCards && s?.stack===1000)).toBe(true);
+  expect(state().handId).toBe(first.handId);
+  table.dispose();
 });
