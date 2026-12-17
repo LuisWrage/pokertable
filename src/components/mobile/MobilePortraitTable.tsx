@@ -565,7 +565,7 @@ export default function MobilePortraitTable({
           emojiEvents.map((ev) => {
             const slot = slotOf(ev.seatIndex);
             const def = emojis.find((e) => e.id === ev.emojiId);
-            if (!slot || !def) return null;
+            if (!slot || !def || state.seats[ev.seatIndex]?.playerId !== ev.playerId) return null;
             return (
               <div
                 key={ev.key}

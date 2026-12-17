@@ -42,8 +42,9 @@ import type {
 } from '../src/types/protocol';
 import type { CompletedHandRecord, EconomyAdapter, HandActionRecord, RakeResult } from '../src/types/economy';
 import { parseClientMessage } from './clientMessages';
+import { lostAsFavorite, planReaction, potReaction, ReactionBudget, reactionDelay, shownBluff } from './botReactions';
 import { BOT_NAMES } from './botNames';
-import { createProfile, profileName, thinkMs, varyMove, type Profile } from './botProfile';
+import { createProfile, profileName, thinkMs, varyMove, type Profile, type Reaction } from './botProfile';
 import {
   calculateSessionRpDelta,
   evaluateEarlyLeavePenalty,
@@ -115,10 +116,7 @@ export const DEFAULT_TIMINGS: TableTimings = {
 
 /** Curated bot names (names a human at the table already uses are skipped). Shared with competitive opponents. */
 export { BOT_NAMES };
-/** A bot that wins a pot above this many big blinds may (rarely) send a sticker. */
-const BOT_STICKER_MIN_BB = 25;
-const BOT_STICKER_CHANCE = 0.12;
-const BOT_STICKERS = ['cool', 'clap', 'laugh'] as const;
+
 
 export interface TableTransport {
   /** Deliver one server message to one connection. */
@@ -308,6 +306,7 @@ interface HandState {
   lastFullRaiseSize: number;
   actions: HandActionRecord[];
   sawFlop: boolean;
+  publicBoardAtLock?: CardCode[];
   phase: 'betting' | 'runout' | 'complete';
   reachedShowdown: boolean;
   /** Bets / raises on the current street (blinds excluded) — bot context. */
@@ -601,6 +600,7 @@ export class PokerTable {
   }
 
   dispose(): void {
+    this.cancelReactions();
     this.clearTurnTimer();
     this.clearPhaseTimer();
     this.clearAutoStartTimer();
@@ -1215,6 +1215,9 @@ export class PokerTable {
       c.lastPlayerId = kicked ? null : meta.playerId;
     }
     meta.connIds.clear();
+    const reaction = this.reactions.get(meta.playerId);
+    if (reaction) clearTimeout(reaction);
+    this.reactions.delete(meta.playerId);
     this.players.delete(meta.playerId);
     // A bot that leaves exactly even (no rebuy, stack == buy-in) is a ledger ghost: it never comes back, so no row
     // and no memory. Otherwise a later bot drawing the same name would show up as a duplicate "Ren" row.
@@ -1316,6 +1319,7 @@ export class PokerTable {
     if (this.state.isPaused === paused) return;
     this.state.isPaused = paused;
     if (paused) {
+      this.cancelReactions();
       this.clearTurnTimer();
       this.clearAutoStartTimer();
       this.freezePhaseTimer();
@@ -1477,7 +1481,7 @@ export class PokerTable {
   private maybeGrantTomato(seat: ServerSeatState, input: TomatoTriggerInput): void {
     const hand = this.hand;
     const meta = this.players.get(seat.playerId);
-    if (!hand || !meta || meta.isBot || meta.seatIndex !== seat.seatIndex) return;
+    if (!hand || !meta || (meta.isBot && input.kind !== 'showdown') || meta.seatIndex !== seat.seatIndex) return;
     if (meta.tomatoCharge?.handId === hand.handId) return; // exactly one per hand
     if (!isGoodHandForTomato(input)) return;
     meta.tomatoCharge = { handId: hand.handId, expiresAt: this.now() + this.timings.tomatoWindowMs };
@@ -1519,6 +1523,12 @@ export class PokerTable {
     // Consume first: one throw per charge, no matter how many frames arrive.
     meta.tomatoCharge = null;
     this.sendTomatoCharge(meta);
+    this.throwTomato(fromSeatIndex, targetSeatIndex, ts);
+    // Only a human throw triggers a response, never a reply chain.
+    if (target.isBot) this.react(target.playerId, 'hit', meta.playerId);
+  }
+
+  private throwTomato(fromSeatIndex: number, targetSeatIndex: number, ts: number): void {
     this.broadcast({
       type: 'table:tomatoThrown',
       id: `t${++this.tomatoSeq}-${randomHex(4)}`,
@@ -1797,18 +1807,60 @@ export class PokerTable {
     this.broadcastState();
   }
 
-  /** Rarely, a bot that won a big pot sends a calm sticker (cool / clap / laugh). */
-  private maybeSendBotSticker(winners: HandLogEntry['winners'], bigBlind: number): void {
-    for (const w of winners) {
-      const meta = this.players.get(w.playerId);
-      if (!meta?.isBot || meta.seatIndex === null) continue;
-      if (w.amount <= BOT_STICKER_MIN_BB * bigBlind) continue;
-      if (this.botRng() >= BOT_STICKER_CHANCE) continue;
-      const emojiId = BOT_STICKERS[Math.floor(this.botRng() * BOT_STICKERS.length) % BOT_STICKERS.length]!;
-      const ts = this.now();
-      meta.lastEmojiTs = ts;
-      this.broadcast({ type: 'emoji:broadcast', seatIndex: meta.seatIndex, playerId: meta.playerId, emojiId, ts });
-    }
+  private readonly reactionBudget = new ReactionBudget();
+  private readonly reactions = new Map<string, ReturnType<typeof setTimeout>>();
+
+  private cancelReactions(): void {
+    for (const timer of this.reactions.values()) clearTimeout(timer);
+    this.reactions.clear();
+  }
+
+  private react(id: string, event: Reaction, targetId?: string, verify?: () => boolean): void {
+    const meta = this.players.get(id);
+    const profile = meta?.profile;
+    const hand = this.hand;
+    if (!hand || !meta || !profile || this.state.isPaused || this.reactions.has(id)
+      || !this.reactionBudget.allow(profile, this.handCounter, this.now())) return;
+    const plan = planReaction(event, profile, this.botRng);
+    if (!plan || (verify && !verify())) return;
+    const index = meta.seatIndex;
+    const timer = setTimeout(() => {
+      void this.enqueue(() => {
+        if (this.reactions.get(id) !== timer) return;
+        this.reactions.delete(id);
+        if (this.hand !== hand || this.state.isPaused || index === null || meta.seatIndex !== index ||
+            this.players.get(id) !== meta || !this.seatOf(meta) || meta.leavePending || meta.comp?.isAfk ||
+            !this.humanSeatedCount() || (event === 'joined' && hand.phase === 'complete')) return;
+        const target = targetId ? this.players.get(targetId) : undefined;
+        if (targetId && (!target || !this.seatOf(target) || target.leavePending)) return;
+        const now = this.now();
+        const charge = meta.tomatoCharge;
+        if (plan === 'tomato' && charge && charge.handId === hand.handId && charge.expiresAt > now &&
+            target && target.seatIndex !== null && target.seatIndex !== index &&
+            this.reactionBudget.take(profile, this.handCounter, now, true)) {
+          meta.tomatoCharge = null;
+          this.throwTomato(index, target.seatIndex, now);
+          return;
+        }
+        const emojiId = plan === 'tomato' ? 'sweat' : plan;
+        if (!EMOJI_IDS.has(emojiId) || !this.reactionBudget.take(profile, this.handCounter, now, false)) return;
+        meta.lastEmojiTs = now;
+        this.broadcast({ type: 'emoji:broadcast', seatIndex: index, playerId: id, emojiId, ts: now });
+      });
+    }, reactionDelay(event, this.botRng));
+    this.reactions.set(id, timer);
+  }
+
+  private reactToResult(hand: HandState, log: HandLogEntry): void {
+    for (const w of log.winners) this.react(w.playerId, potReaction(w.amount, hand.bigBlind));
+    const board = hand.publicBoardAtLock;
+    if (!board || log.revealedHands?.length !== 2 || log.winners.length !== 1) return;
+    const loser = log.revealedHands.find(h => !h.isWinner);
+    const winner = log.revealedHands.find(h => h.isWinner);
+    if (!loser || !winner) return;
+    const a = loser.cards.filter((c): c is CardCode => c !== null);
+    const b = winner.cards.filter((c): c is CardCode => c !== null);
+    this.react(loser.playerId, 'badBeat', winner.playerId, () => lostAsFavorite(a, b, board));
   }
 
   /* --------------------------------------- hand flow -------------------------------------- */
@@ -1927,6 +1979,10 @@ export class PokerTable {
       deck,
     });
 
+    for (const id of hand.contrib.keys()) {
+      const p = this.players.get(id)?.profile;
+      if (p && ++p.hands === 1) this.react(id, 'joined');
+    }
     this.postBlind(pos.sbSeat, cfg.smallBlind, 'SB');
     this.postBlind(pos.bbSeat, cfg.bigBlind, 'BB');
     this.state.potTotal = this.committedTotal();
@@ -2300,6 +2356,7 @@ export class PokerTable {
   private startRunout(): void {
     const hand = this.hand!;
     hand.phase = 'runout';
+    hand.publicBoardAtLock = [...this.state.board];
     for (const c of this.liveContribs()) {
       const seat = this.state.seats[c.seatIndex];
       if (seat && seat.playerId === c.playerId) {
@@ -2433,7 +2490,7 @@ export class PokerTable {
       });
     }
     winners.sort((a, b) => b.amount - a.amount);
-    this.maybeSendBotSticker(winners, hand.bigBlind);
+
 
     for (const seat of this.state.seats) {
       if (!seat) continue;
@@ -2504,6 +2561,7 @@ export class PokerTable {
       actions,
     };
 
+    this.reactToResult(hand, this.state.lastHandLog);
     const record: CompletedHandRecord = {
       handId: hand.handId,
       roomCode: this.roomCode,
@@ -2561,6 +2619,7 @@ export class PokerTable {
   /** Clears the table after the show/showdown window and deals the next hand if appropriate. */
   private async finishHand(handId: string): Promise<void> {
     if (!this.hand || this.hand.handId !== handId) return;
+    this.cancelReactions();
     this.hand = null;
     // Players who left while all-in / during the runout are vacated now, with their final stack.
     const cashOuts: Array<{ playerId: string; amount: number }> = [];
@@ -2662,6 +2721,9 @@ export class PokerTable {
         isWinner,
       });
       log.revealedHands = hands.sort(byWinnerThenSeat);
+      if (shownBluff(log, meta.playerId)) {
+        for (const id of hand.contrib.keys()) if (id !== meta.playerId) this.react(id, 'bluffShown', meta.playerId);
+      }
     }
   }
 

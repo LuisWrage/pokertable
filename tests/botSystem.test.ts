@@ -262,12 +262,12 @@ describe('botBrain — play styles and think time', () => {
 /* Room integration                                                                          */
 /* ----------------------------------------------------------------------------------------- */
 
-function makeHarness(timings: Partial<TableTimings> = {}, seed = 7) {
+function makeHarness(timings: Partial<TableTimings> = {}, seed = 7, rng = createSeededRng(seed)) {
   const inbox = new Map<string, ServerMessage[]>();
   const table = new PokerTable({
     roomCode: 'CLUB-BOTS',
     deckFactory: createShuffledDeck,
-    botRng: createSeededRng(seed),
+    botRng: rng,
     timings: { botThinkMs: 20, autoStartDelayMs: 100, showWindowMs: 200, showdownHoldMs: 200, runoutStepMs: 50, ...timings },
     transport: {
       send(connId, msg) {
@@ -584,6 +584,23 @@ describe('room — fill empty seats with bots', () => {
     expect(row.rebuyCount).toBeGreaterThanOrEqual(1);
     expect(row.totalBuyIn).toBeGreaterThanOrEqual(4000);
     h.table.dispose();
+  });
+
+  it('emits at most one greeting in the first four seconds and drops stale timers on pause', async () => {
+    for (const paused of [false, true]) {
+      const h = makeHarness({ botThinkMs: 8000 }, 7, () => 0);
+      await h.connect('host', CREATE_BOTS);
+      await h.join('host', 0, 'Luis');
+      await h.tick(200);
+      if (paused) await h.send('host', { type: 'admin:pause', paused: true });
+      await h.tick(4000);
+      expect(h.messages('host').filter(m => m.type === 'emoji:broadcast')).toHaveLength(0);
+      await h.tick(600);
+      const events = h.messages('host').filter(m => m.type === 'emoji:broadcast');
+      expect(events).toHaveLength(paused ? 0 : 1);
+      if (!paused) expect(events[0]).toMatchObject({ emojiId: 'clap' });
+      h.table.dispose();
+    }
   });
 
   it('pause and dispose clear the pending bot move', async () => {

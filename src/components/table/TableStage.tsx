@@ -484,7 +484,7 @@ export default function TableStage({
         emojiEvents.map((ev) => {
           const slot = slotOf(ev.seatIndex);
           const def = emojis.find((e) => e.id === ev.emojiId);
-          if (!slot || !def) return null;
+          if (!slot || !def || state.seats[ev.seatIndex]?.playerId !== ev.playerId) return null;
           return (
             <div key={ev.key} className="kyoto-emoji" style={at(slot.emojiBubble)}>
               <Sticker src={def.src} fallback={def.src} label={def.label} />
