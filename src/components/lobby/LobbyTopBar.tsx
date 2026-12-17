@@ -65,7 +65,7 @@ export default function LobbyTopBar({ view, onNavigate, bankroll, coins, rank, r
   };
 
   return (
-    <header className="lc-top" data-qa="lobby-top">
+    <header className={`lc-top${editing ? ' is-editing' : ''}`} data-qa="lobby-top">
       <div className="lc-brand">
         <img className="lc-brand-mark" src="/assets/raster/club-emblem.webp" width={22} height={22} alt="" draggable={false} />
         <span className="lc-brand-name">Poker Club</span>

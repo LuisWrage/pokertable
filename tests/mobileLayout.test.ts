@@ -20,6 +20,7 @@ import {
   heroCardsBox,
   heroShownBox,
   shownCardsBox,
+  stickerWingBox,
   mobileLayoutFor,
   oppCardsBox,
   portraitGeometry,
@@ -279,8 +280,23 @@ describe('portrait geometry (round stools along the stadium, 2..9 seats)', () =>
         expect(g.stickerBtn.x + 6.2).toBeLessThanOrEqual(100);
       });
 
-      it('the sticker tray opens above the own hole cards, never on them', () => {
-        expect(g.stickerTray.y).toBeLessThan(heroCardsBox(g).top);
+      it('the sticker wings lie beside the own hole cards and hide no stool, hand, bet or puck at 2..9 seats', () => {
+        for (const widthPx of [343, 360, 393, 440]) {
+          for (const side of ['left', 'right'] as const) {
+            const wing = stickerWingBox(g, side, widthPx);
+            expect(wing.left * (widthPx / 100), `${side} wing left @${widthPx}`).toBeGreaterThanOrEqual(2);
+            expect((100 - wing.right) * (widthPx / 100), `${side} wing right @${widthPx}`).toBeGreaterThanOrEqual(2);
+            expect(boxesOverlap(wing, heroCardsBox(g)), `${side} wing on the own cards @${widthPx}`).toBe(false);
+            expect(boxesOverlap(wing, betBox(g.hero)), `${side} wing on the own bet @${widthPx}`).toBe(false);
+            expect(boxesOverlap(wing, puckBox(g.hero)), `${side} wing on the own puck @${widthPx}`).toBe(false);
+            for (const s of Object.values(g.opponents)) {
+              expect(seatHitsBox(s, wing), `${side} wing on stool ${s.clock} @${widthPx}`).toBe(false);
+              expect(boxesOverlap(wing, oppCardsBox(s)), `${side} wing on hand ${s.clock} @${widthPx}`).toBe(false);
+              expect(boxesOverlap(wing, betBox(s)), `${side} wing on bet ${s.clock} @${widthPx}`).toBe(false);
+              expect(boxesOverlap(wing, puckBox(s)), `${side} wing on puck ${s.clock} @${widthPx}`).toBe(false);
+            }
+          }
+        }
       });
 
       it('shown hands never lie on each other, on the board, on the pot or on the hero\'s shown hand', () => {

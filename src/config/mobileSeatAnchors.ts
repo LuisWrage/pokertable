@@ -40,8 +40,8 @@ export const SEAT_D = 16.4;
 const SEAT_R = SEAT_D / 2;
 /** Sticker trigger: a 44px button right of the hero stool. */
 export const STICKER_BTN = { w: 11.2, gap: 2.4 } as const;
-/** 4x2 sticker tray: 4 x 48px + 3 x 6px + 2 x 8px padding + hairline = 228 x 120px (cqw on a 390px phone). */
-export const STICKER_TRAY = { w: 58.5, h: 30.8 } as const;
+/** One sticker wing: 2 x 2 targets of 44px plus hairline, ending 24px above the stool centre line (2px above the button row). */
+export const STICKER_WING = { wPx: 90, hPx: 90, liftPx: 24 } as const;
 /** Opponent card back width and fan (cqw). */
 export const OPP_CARD_W = 7;
 export const OPP_CARD_FAN = 3.4;
@@ -52,6 +52,8 @@ export const OPP_SHOW = { scale: 1.3, pitch: 4.2 } as const;
 export const HERO_SHOW = { scale: 0.66, dx: 3.8, rise: 16.4, tilt: 7 } as const;
 export const HERO_CARD_W = 19;
 export const HERO_CARD_FAN = 16.5;
+/** Centre line of the free flank between the screen edge and the own hole cards. */
+const HERO_FLANK_X = (50 - (HERO_CARD_W + HERO_CARD_FAN) / 2) / 2;
 /** Dealer puck diameter (cqw). */
 export const PUCK_D = 5.4;
 /** Street bet footprint (chips + amount below them). */
@@ -123,7 +125,10 @@ export interface PortraitGeometry {
   heroShowLand: MPt;
   /** Sticker trigger button (right of the hero stool) and the bottom centre of the 4x2 tray (above the hole cards). */
   stickerBtn: MPt;
-  stickerTray: MPt;
+  /** Sticker menu: two 2 x 2 wings in the free flanks left and right of the own hole cards (anchor = bottom centre). */
+  stickerWings: { left: MPt; right: MPt };
+  /** Where the own sent sticker shows: the free right flank beside the own cards, never on the own name. */
+  heroSticker: MPt;
   /** Big "+N" when the hero wins: on the pot. */
   heroWinPlus: MPt;
   /** Short table notes ("Warte auf den Host"): on the free cloth below the pot. */
@@ -252,10 +257,17 @@ export function portraitGeometry(stageH: number): PortraitGeometry {
     pot,
     hero,
     heroHand: { x: 50 - SEAT_R - 2.6, y: heroStoolY },
-    heroFoldLand: { x: 50, y: pot.y + 10.2 },
+    // Fixed free zone of the own folded pair: on the centre line, in the gap between the 9 / 3 o'clock bets (with
+    // their amount below the chips) and the hero's own bet. Board, pot, every bet, the dealer puck and all hands
+    // stay clear at 2 to 9 seats (tests/mobileLayout.test.ts).
+    heroFoldLand: { x: 50, y: (p9.bet.y + hero.bet.y) / 2 + 0.2 },
     heroShowLand: { x: 50, y: heroCardsY - HERO_SHOW.rise },
     stickerBtn: { x: 50 + SEAT_R + STICKER_BTN.gap + STICKER_BTN.w / 2, y: heroStoolY },
-    stickerTray: { x: 50, y: heroCardTop - 1.6 },
+    stickerWings: {
+      left: { x: HERO_FLANK_X, y: heroStoolY },
+      right: { x: 100 - HERO_FLANK_X, y: heroStoolY },
+    },
+    heroSticker: { x: 100 - HERO_FLANK_X, y: heroCardsY },
     heroWinPlus: { x: 50, y: pot.y + 5 },
     note: { x: 50, y: pot.y + POT_BOX.h / 2 + 5 },
     opponents,
@@ -273,7 +285,8 @@ export function portraitGeometry(stageH: number): PortraitGeometry {
 const SUBSETS: Record<number, number[]> = {
   1: [12],
   2: [10, 2],
-  3: [10, 12, 2],
+  // Four-handed: hero below, one opposite, two flanks at pot height (not all three in the upper third).
+  3: [9, 12, 3],
   4: [8, 10, 2, 4],
   5: [8, 10, 12, 2, 4],
   6: [8, 10, 11, 1, 2, 4],
@@ -444,4 +457,13 @@ export function puckInsideBetLine(g: PortraitGeometry, s: MobileSlot, air = 0): 
 /** Centre distance of two bet anchors in px on a phone `widthPx` wide. */
 export function betDistancePx(a: MobileSlot, b: MobileSlot, widthPx = 360): number {
   return (Math.hypot(a.bet.x - b.bet.x, a.bet.y - b.bet.y) * widthPx) / 100;
+}
+
+/** Box of one sticker wing in cqw at a given phone width (the wing is sized in px: 2 x 2 targets of 44px). */
+export function stickerWingBox(g: PortraitGeometry, side: 'left' | 'right', widthPx = 360): MBox {
+  const px = widthPx / 100;
+  const at = g.stickerWings[side];
+  const w = STICKER_WING.wPx / px;
+  const bottom = at.y - STICKER_WING.liftPx / px;
+  return { left: at.x - w / 2, right: at.x + w / 2, top: bottom - STICKER_WING.hPx / px, bottom };
 }

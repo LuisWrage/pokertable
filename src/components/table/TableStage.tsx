@@ -21,6 +21,7 @@ import { useBetDraft } from '../../hooks/useBetDraft';
 import HoleCards, { HOLE_GEOMETRY, type FoldDrag } from './HoleCards';
 import TableShowCards from './TableShowCards';
 import MuckPeek from './MuckPeek';
+import { heroHandOf, heroMuckKey, heroMuckLanded, keepOnlyHeroHand, markHeroMuckLanded, rememberHeroHand } from '../../utils/heroMuck';
 import { nextMuckedHand, shouldShowMuck, type MuckedHand } from '../../utils/dragFold';
 import WinPlus from './WinPlus';
 import TomatoThrowOverlay from './TomatoThrowOverlay';
@@ -33,6 +34,18 @@ import Seat from './Seat';
 import SeatActionCallout from './SeatActionCallout';
 import SeatFloorLight from './SeatFloorLight';
 import { computeShowdown, lookFor } from './showdown';
+
+/**
+ * Text area of a seat's action callout. Own seat: right of the stool (the hand strength lies left of it). Top-centre
+ * seat: right of the stool (the status line lies above). Bottom row: below the stool, on the dark floor (above lie
+ * the bright rail and that seat's cards). Everyone else: above the stool.
+ */
+export function calloutSide(stool: { x: number; y: number }, isMe: boolean): 'above' | 'below' | 'right' {
+  if (isMe) return 'right';
+  if (stool.y < 16 && Math.abs(stool.x - 50) < 6) return 'right';
+  if (stool.y > 62) return 'below';
+  return 'above';
+}
 
 export interface TableStageProps {
   state: PublicTableState;
@@ -129,19 +142,28 @@ export default function TableStage({
   }, [slots]);
 
   // ---- hero's own folded hand: client-only muck pile (never sent to anyone), dropped with the next hand ----
-  const [muckedHeroHand, setMuckedHeroHand] = useState<MuckedHand | null>(null);
-  const heroCardsRef = useRef<MuckedHand | null>(null);
+  // The pair is remembered above the layout switch (utils/heroMuck.ts): after a rotation the pile lies there at once.
   const heroCards = (heroSeat?.holeCards?.filter(Boolean) ?? []) as CardCode[];
   const heroStatus = heroSeat?.status ?? null;
-  if (heroSeat && heroStatus !== 'folded' && heroCards.length >= 2) heroCardsRef.current = { handId: state.handId, cards: heroCards };
+  const muckKey = heroSeat?.playerId ? { roomCode: state.roomCode, playerId: heroSeat.playerId, seatIndex: heroSeat.seatIndex, handId: state.handId } : null;
+  const muckKeyStr = muckKey ? heroMuckKey(muckKey) : '';
+  keepOnlyHeroHand(muckKey);
+  if (muckKey && heroStatus !== 'folded' && heroCards.length >= 2) rememberHeroHand(muckKey, heroCards);
+  const knownHero = muckKey ? heroHandOf(muckKey) : null;
   const heroFolded = heroStatus === 'folded';
   const heroCardsKey = heroCards.join('-');
+  // Mounted into a hand the hero has already folded: the pile is simply there (no throw, no wait).
+  const [settledHand] = useState(() => (heroFolded && !!muckKey && heroMuckLanded(muckKey) ? state.handId : null));
+  const [muckedHeroHand, setMuckedHeroHand] = useState<MuckedHand | null>(() =>
+    heroFolded && knownHero ? { handId: state.handId, cards: knownHero.slice(0, 2) } : null,
+  );
   useEffect(() => {
     setMuckedHeroHand((cur) =>
-      nextMuckedHand(cur, { handId: state.handId, status: heroStatus, cards: heroFolded ? [] : heroCards, known: heroCardsRef.current }),
+      nextMuckedHand(cur, { handId: state.handId, status: heroStatus, cards: heroFolded ? [] : heroCards, known: knownHero ? { handId: state.handId, cards: knownHero } : null }),
     );
+    if (heroFolded && muckKey) markHeroMuckLanded(muckKey);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [state.handId, heroStatus, heroCardsKey]);
+  }, [state.handId, heroStatus, heroCardsKey, muckKeyStr]);
   const showMuck = shouldShowMuck(muckedHeroHand, state.handId, heroStatus);
 
   // ---- drag the hole cards into the centre to fold ----
@@ -373,7 +395,7 @@ export default function TableStage({
                 seatIndex={seat.seatIndex}
                 handId={state.handId}
                 events={fx}
-                top={slot.stool.y < 16 && Math.abs(slot.stool.x - 50) < 6}
+                side={calloutSide(slot.stool, isMe)}
               />
             </div>
 
@@ -448,7 +470,7 @@ export default function TableStage({
       )}
 
       {/* Hero's own folded cards: small, face down, private hover peek */}
-      {showMuck && muckedHeroHand && <MuckPeek key={`muck-${muckedHeroHand.handId}`} cards={muckedHeroHand.cards} />}
+      {showMuck && muckedHeroHand && <MuckPeek key={`muck-${muckedHeroHand.handId}`} cards={muckedHeroHand.cards} settled={settledHand === muckedHeroHand.handId} />}
 
       {/* Drag-to-fold: calm FOLD hint in the centre while the cards hover the inner betting line */}
       <div className="pt-at kyoto-z-fold-hint" style={at(FOLD_HINT)}>
@@ -489,7 +511,7 @@ export default function TableStage({
         </div>
       )}
       {heroCaption && heroSeat && heroSlot && (
-        <div className="pt-at kyoto-z-hand" style={at(heroSlot.cards)}>
+        <div className="pt-at kyoto-z-hand" style={at(heroSlot.stool)}>
           <div className="kyoto-slot-hand" style={{ ['--hand-room' as string]: handRoomCqw }}>{heroCaption}</div>
         </div>
       )}

@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { SHOP_CATALOG, SHOP_CATEGORY_LABEL, type ShopItem } from '../../shop/catalog';
 import { buildStageColumns } from './stageScene';
 import ChipStack from '../table/ChipStack';
@@ -59,6 +59,13 @@ function Exhibit({ item }: { item: ShopItem }) {
 export default function CosmeticShopView({ coins }: { coins: number }) {
   const [opened, setOpened] = useState<string | null>(null);
   const openedItem = SHOP_CATALOG.find((i) => i.id === opened) ?? null;
+  const openRef = useRef<HTMLButtonElement>(null);
+  // An opened compartment grows on phones: keep the whole exhibit inside the visible part of the list.
+  useEffect(() => {
+    if (!opened) return;
+    const id = requestAnimationFrame(() => openRef.current?.scrollIntoView({ block: 'nearest' }));
+    return () => cancelAnimationFrame(id);
+  }, [opened]);
 
   return (
     <section className="lc-sheet lc-shop" data-qa="shop" aria-label="Shop">
@@ -84,6 +91,7 @@ export default function CosmeticShopView({ coins }: { coins: number }) {
             className={`lc-fach${opened === item.id ? ' is-open' : ''}`}
             data-qa={`shop-item-${item.id}`}
             aria-pressed={opened === item.id}
+            ref={opened === item.id ? openRef : undefined}
             onClick={() => setOpened((cur) => (cur === item.id ? null : item.id))}
           >
             <Exhibit item={item} />

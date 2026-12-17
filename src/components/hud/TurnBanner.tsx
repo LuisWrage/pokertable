@@ -1,5 +1,6 @@
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import type { PublicTableState } from '../../types/protocol';
+import { winnerLine } from '../../utils/winnerLine';
 
 interface Props {
   state: PublicTableState;
@@ -9,11 +10,17 @@ interface Props {
 interface Banner {
   key: string;
   text: string;
-  tone: 'quiet' | 'hero' | 'phase';
+  tone: 'quiet' | 'hero' | 'phase' | 'result';
 }
 
 function bannerFor(state: PublicTableState, mySeatIndex: number | null): Banner | null {
   const seated = state.seats.filter((s) => s !== null).length;
+  // Hand decided: who wins and with what, in the free status area (the table itself stays clear).
+  if (state.lastHandLog && state.lastHandLog.handId === state.handId && (state.street === 'showdown' || state.street === 'waiting')) {
+    const heroId = mySeatIndex !== null ? state.seats[mySeatIndex]?.playerId ?? null : null;
+    const line = winnerLine(state.lastHandLog, heroId);
+    if (line) return { key: `win-${state.handId}`, text: line, tone: 'result' };
+  }
   if (state.street === 'showdown') return { key: `sd-${state.handId}`, text: 'Showdown', tone: 'phase' };
   if (state.street === 'waiting') return seated < 2 ? { key: 'wait', text: 'Warte auf Spieler', tone: 'phase' } : null;
   const active = state.activeSeatIndex;
@@ -41,7 +48,7 @@ export default function TurnBanner({ state, mySeatIndex }: Props) {
             // The hero key stays constant during the hero's turn so the pulse never restarts mid-turn.
             key={hero ? 'hero' : b.key}
             className={`kyoto-turn-text is-${b.tone}`}
-            data-qa="turn-banner"
+            data-qa={b.tone === 'result' ? 'winner-line' : 'turn-banner'}
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0, transition: { duration: 0.08, ease: 'easeOut' } }}

@@ -98,6 +98,8 @@ export default function ActionConsole({ state, me, showBB, column = false }: Pro
   if (!inHand) return null;
 
   if (!opts.isMyTurn) {
+    // Nobody is on the clock any more (the last call closed the hand): nothing is left to choose in advance.
+    if (state.activeSeatIndex === null && me.status !== 'allin') return null;
     return <PreActions pre={pre} onChange={(p) => draft?.setPre(p)} allIn={me.status === 'allin'} column={column} />;
   }
 
@@ -260,7 +262,7 @@ export default function ActionConsole({ state, me, showBB, column = false }: Pro
               />
               <StagingBar variant="dock" />
             </span>
-            <span className="kyoto-slider-bb">{(sliderValue / Math.max(1, bb)).toFixed(1)} BB</span>
+            <span className="kyoto-slider-bb">{(sliderValue / Math.max(1, bb)).toFixed(1).replace('.', ',')} BB</span>
           </div>
         </>
       )}

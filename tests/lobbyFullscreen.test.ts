@@ -281,11 +281,11 @@ describe('buy-in scale', () => {
     expect(snapBuyIn(1_810, 2_000, 20, 1)).toBe(2_000);
   });
 
-  it('offers Min, 50% and Max as stop points', () => {
+  it('offers Min, Mitte and Max as stop points', () => {
     const tier = getTier('basalt');
     expect(buyInStops(tier.minBuyIn, tier.maxBuyIn, tier.bigBlind).map((s) => [s.label, s.value])).toEqual([
       ['Min', 1_000],
-      ['50%', 1_500],
+      ['Mitte', 1_500],
       ['Max', 2_000],
     ]);
   });

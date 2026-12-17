@@ -64,16 +64,22 @@ interface Props {
   events: readonly SeatActionEvent[];
   /** Top-centre stool right under the turn banner: callout hugs the stool rim. */
   top?: boolean;
+  /**
+   * Text area of the callout around the stool. Default "above". The desktop and landscape table use "below" for
+   * the bottom row (above lies the bright rail with that seat's cards) and "right" for the own seat and the
+   * top-centre seat (the own hand strength lies left, the status line above).
+   */
+  side?: 'above' | 'below' | 'right';
 }
 
 /**
- * Frameless white callout right above a player's stool: a bold "WIN" for every winner (split pots: all of them) and
+ * Frameless white callout at a player's stool (above it, or in the seat's own free text area, see `side`): a bold "WIN" for every winner (split pots: all of them) and
  * the finished action ("Raise", "Check", "Fold", "Call", "Bet", "All-In") for humans and bots alike. One callout per
  * seat at a time (keyed `${seatIndex}-${eventId}`, so a new action replaces a running one at once); the outer wrapper
  * only positions, the inner span carries the pop / hold / fade. Callouts of a finished hand vanish when the next hand
  * is dealt.
  */
-export default function SeatActionCallout({ seatIndex, handId, events, top = false }: Props) {
+export default function SeatActionCallout({ seatIndex, handId, events, top = false, side = 'above' }: Props) {
   // Hand each event arrived in: a new deal (handId change) drops callouts that are still running.
   const seenIn = useRef(new Map<number, string>());
   const ev = pickCallout(events);
@@ -84,7 +90,7 @@ export default function SeatActionCallout({ seatIndex, handId, events, top = fal
   if (!ev || seenIn.current.get(ev.id) !== handId) return null;
   const fam = FAMILY[ev.kind] as CalloutKind;
   return (
-    <div className={`kyoto-callout-anchor ${top ? 'is-top' : ''}`} aria-hidden>
+    <div className={`kyoto-callout-anchor ${top ? 'is-top' : ''} ${side !== 'above' ? `is-${side}` : ''}`} data-side={side} aria-hidden>
       <span
         key={`${seatIndex}-${ev.id}`}
         className={`kyoto-callout is-${fam}`}

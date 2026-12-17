@@ -253,10 +253,10 @@ html:has(.m-room) body {
 .kyoto-stage.is-portrait .kyoto-player-name { max-width: 96%; font-size: 11.5px; line-height: 14px; letter-spacing: -0.012em; }
 .kyoto-stage.is-portrait .kyoto-player-stack { font-size: 11px; line-height: 13px; }
 /* Long values keep every digit: the type steps down instead of running out of the stool. */
-.kyoto-stage.is-portrait .kyoto-player-stack.is-long { font-size: 9.5px; letter-spacing: -0.02em; }
-.kyoto-stage.is-portrait .kyoto-player-stack.is-xlong { font-size: 8.5px; letter-spacing: -0.03em; }
-.kyoto-stage.is-portrait .kyoto-player-action-tag { margin-top: 0; font-size: 9.5px; line-height: 11px; }
-.kyoto-stage.is-portrait .kyoto-player-action-tag.tabular-nums { font-size: 10.5px; font-weight: 600; color: #FFFFFF; }
+.kyoto-stage.is-portrait .kyoto-player-stack.is-long { font-size: 10px; letter-spacing: -0.03em; }
+.kyoto-stage.is-portrait .kyoto-player-stack.is-xlong { font-size: 9px; letter-spacing: -0.05em; }
+.kyoto-stage.is-portrait .kyoto-player-action-tag { margin-top: 0; font-size: 10px; line-height: 11px; }
+.kyoto-stage.is-portrait .kyoto-player-action-tag.tabular-nums { font-size: 11.5px; line-height: 12px; font-weight: 600; color: #FFFFFF; }
 .kyoto-stage.is-portrait .kyoto-allin-word { display: block; font-weight: 600; color: #F4EFE6; }
 /* Host / bot hints are the first thing to go: only a roomy table (up to 6 seats) shows them, and only while
    the stool has no status line. */
@@ -339,7 +339,7 @@ html:has(.m-room) body {
 .kyoto-stage.is-portrait .kyoto-dealer-puck.m-puck { width: 5.4cqw; min-width: 18px; }
 .kyoto-stage.is-portrait .m-win { font-size: 13px; }
 .kyoto-stage.is-portrait .kyoto-win-plus { font-size: 34px; }
-.kyoto-stage.is-portrait .m-emoji { width: 16cqw; translate: -50% -50%; }
+.kyoto-stage.is-portrait .m-emoji { width: 11cqw; min-width: 38px; translate: -50% -50%; }
 
 /* Hero: big hole cards, organic fan, swipe up to fold */
 .kyoto-stage.is-portrait .m-hero-throw { position: absolute; left: 0; top: 0; width: 0; height: 0; transform-style: preserve-3d; perspective: 900px; }
@@ -699,3 +699,9 @@ html:has(.m-room) body {
   .kyoto-stage.is-portrait .m-opp-cards { transition: none; }
   .kyoto-stage.is-portrait .m-table-jade { animation: none; }
 }
+
+/* Own folded pair (table/MuckPeek.tsx with the portrait geometry): a 48px touch target on the small pile; the
+   caption sits above the two peeked cards (19cqw wide each). */
+.kyoto-stage.is-portrait .kyoto-muck-hit { width: 48px; height: 52px; cursor: pointer; }
+.kyoto-stage.is-portrait .kyoto-muck-caption { translate: -50% calc(-1 * (13.3cqw + 18px)); padding: 2px 7px; font-size: 11px; }
+.m-hud .kyoto-turn-text.is-result { font-size: 13px; max-width: 58vw; overflow: hidden; text-overflow: ellipsis; }

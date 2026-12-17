@@ -352,3 +352,5 @@
 .kyoto-stage .kyoto-slot-hand { right: calc(-3.5cqw + clamp(22px, calc(28 * var(--s)), 32px) + max(3px, calc(4 * var(--s)))); }
 /* One-line ranking: compact width, the leader's name truncates. */
 .kyoto-leaderboard.is-collapsed { width: 188px; }
+/* Winner line ("Sora gewinnt · Zwei Paare"): light and calm in the status area, one line, never over the table. */
+.kyoto-turn-text.is-result { color: #F2ECE2; font-size: clamp(15px, 1.25vw, 18px); font-weight: 600; white-space: nowrap; }

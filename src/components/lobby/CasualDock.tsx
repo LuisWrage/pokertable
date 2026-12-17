@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, type ChangeEvent, type FormEvent } from 'react';
+import { useEffect, useMemo, useRef, useState, type ChangeEvent, type FormEvent } from 'react';
 import presets from '../../config/lobby-presets.json';
 import { soundEngine } from '../../audio/soundEngine';
 import { generateRoomCode, roomUrl, extractRoomCode } from '../../hooks/useRoute';
@@ -53,7 +53,12 @@ export default function CasualDock({ navigate, active, onPreview }: Props) {
   const [created, setCreated] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
   const [joinInput, setJoinInput] = useState('');
-  const [joinError, setJoinError] = useState<string | null>(null);
+  const [joinError, setJoinError] = useState(false);
+  const joinActionsRef = useRef<HTMLDivElement>(null);
+  // The error opens above the action: bring both back into view, so the retry is never below the visible menu.
+  useEffect(() => {
+    if (joinError) joinActionsRef.current?.scrollIntoView({ block: 'nearest' });
+  }, [joinError]);
   const [recent, setRecent] = useState<RecentRoom[]>(() => readRecentRooms(2));
 
   const { smallBlind: sb, bigBlind: bb } = stake;
@@ -102,7 +107,7 @@ export default function CasualDock({ navigate, active, onPreview }: Props) {
     const looksPasted = raw.includes('/') || /\s/.test(raw.trim()) || raw.length > 24;
     const extracted = looksPasted ? smartExtractRoomCode(raw) : null;
     setJoinInput(extracted ?? raw.toUpperCase());
-    setJoinError(null);
+    setJoinError(false);
   };
 
   const join = (e: FormEvent) => {
@@ -110,7 +115,7 @@ export default function CasualDock({ navigate, active, onPreview }: Props) {
     soundEngine.unlock();
     const code = smartExtractRoomCode(joinInput) ?? extractRoomCode(joinInput);
     if (!code) {
-      setJoinError('Bitte einen gültigen Einladungslink oder Code (CLUB-XXXXX) eingeben.');
+      setJoinError(true);
       return;
     }
     recordRecentRoom(code);
@@ -307,7 +312,11 @@ export default function CasualDock({ navigate, active, onPreview }: Props) {
               />
             </div>
           </div>
-          {joinError && <p className="lc-error">{joinError}</p>}
+          {joinError && (
+            <p className="lc-error" role="alert" data-qa="join-error">
+              Bitte einen gültigen Einladungslink oder Code eingeben, zum Beispiel <span className="lc-num lc-nowrap">CLUB-XXXXX</span>.
+            </p>
+          )}
           {recent.length > 0 && (
             <p className="lc-recent">
               <span className="lc-recent-label">Zuletzt</span>
@@ -319,7 +328,7 @@ export default function CasualDock({ navigate, active, onPreview }: Props) {
                   title={r.label}
                   onClick={() => {
                     setJoinInput(r.code);
-                    setJoinError(null);
+                    setJoinError(false);
                   }}
                 >
                   <span className="lc-num">{r.code}</span>
@@ -327,7 +336,7 @@ export default function CasualDock({ navigate, active, onPreview }: Props) {
               ))}
             </p>
           )}
-          <div className="lc-pane-actions">
+          <div className="lc-pane-actions" ref={joinActionsRef}>
             <span />
             <button type="submit" className="lc-ghost" data-qa="casual-join">
               Beitreten

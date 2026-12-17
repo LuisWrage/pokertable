@@ -52,6 +52,8 @@ export default function MobileActionDock({ state, me, showBB }: Props) {
         </div>
       );
     }
+    // Nobody is on the clock any more (the last call closed the hand): nothing is left to choose in advance.
+    if (state.activeSeatIndex === null) return null;
     return (
       <div className="m-dock m-dock--pre" role="group" aria-label="Vorab-Aktionen">
         {(['checkfold', 'autocheck'] as const).map((p) => (

@@ -91,6 +91,7 @@ export class MockRoom {
         send: (connId, msg) => {
           const ws = this.pageConns.get(connId);
           if (ws) {
+            if (msg.type === 'state:sync') this.lastPageSync = { connId, msg };
             let out = msg;
             if (msg.type === 'state:sync' && this.patch) out = { ...msg, state: this.patch(structuredClone(msg.state)) };
             try {
@@ -200,6 +201,16 @@ export class MockRoom {
       await this.npcAct(a, action, amount);
     }
     return this.state();
+  }
+
+  /** Send the page its last table state again, through the current `patch` (a state change under the finger). */
+  resend() {
+    const l = this.lastPageSync;
+    const ws = l && this.pageConns.get(l.connId);
+    if (!ws) return false;
+    const state = this.patch ? this.patch(structuredClone(l.msg.state)) : l.msg.state;
+    ws.send(JSON.stringify({ ...l.msg, state }));
+    return true;
   }
 
   /** Game actions the page itself sent. */

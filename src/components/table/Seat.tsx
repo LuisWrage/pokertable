@@ -125,7 +125,7 @@ export default function Seat({
               : undefined
       }
       title={onTakeOver ? 'Platz übernehmen' : seat.isSimulatedOpponent ? 'Simulierter Gegner (Testmodus)' : seat.name}
-      aria-label={isMe ? 'Sticker senden' : onTakeOver ? `Platz von ${seat.name} übernehmen` : onAfk ? `${seat.name} ist AFK` : seat.name}
+      aria-label={isMe ? `Dein Platz, ${seat.name}: Sticker senden` : onTakeOver ? `Platz von ${seat.name} übernehmen` : onAfk ? `${seat.name} ist AFK` : seat.name}
       aria-haspopup={isMe ? 'menu' : undefined}
       aria-expanded={isMe ? stickerOpen : undefined}
     >
@@ -175,7 +175,7 @@ export default function Seat({
           <div className="kyoto-player-name">{seat.name}</div>
           {/* Plain read-out: chips / BB is switched only in the top-left HUD. A click anywhere in the own name circle
               falls through to the seat and opens the sticker menu. */}
-          <div className={`kyoto-player-stack tabular-nums ${stackText.length >= 11 ? 'is-xlong' : stackText.length >= 9 ? 'is-long' : ''}`}>
+          <div className={`kyoto-player-stack tabular-nums ${stackText.length >= 11 ? 'is-xlong' : stackText.length >= 9 ? 'is-long' : stackText.length >= 8 ? 'is-wide' : ''}`}>
             <AmountText text={stackText} />
           </div>
           {afk && !timed ? (

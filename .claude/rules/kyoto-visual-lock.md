@@ -43,3 +43,9 @@ paths:
 - Ledger: hand names use the table's German names (`germanHandLabel`), and the pot a winner takes is written as "Pot N" without a plus sign; only the Netto column is signed.
 - Phone landscape hand strength: sits on the dark floor left of the own stool and ends before the next stool (`--hand-room` from `TableStage`); a long hand breaks after its name ("Full House" / "Siebenen voll Sechsen"), it is never cut and never runs under a neighbour.
 - The floating desktop console gives way to the docked column only where a round stool really reaches into it (circle test in `desktopConsoleFits`, not the bounding box); 9 seats at 1920 x 1080 keep the console.
+- Korrektur V2 (2026-12-17): a pointercancel never folds; a swipe folds only past 48px on a real pointerup. Tests go through the real event path (`scripts/qa/swipe-fold.mjs`).
+- One card back per mode (`cardBackSrc`), ratio 140:196, everywhere: opponents, own flip, fold pile, peek, ledger. The inlined fallback is a calm indigo field with frame and diamond, never a pattern. Check with `scripts/qa/cardbacks.mjs`.
+- Seat callouts and the hand strength have their own text areas (`calloutSide`, `--seat-r`): never on wood, a card, a stool or the status line. Check with `scripts/qa/text-zones.mjs`.
+- Type floor at the table: names 11px, stacks and bets 10px, units 9px, contrast 4.5:1. Action buttons are matte (no gradient, no gloss lip, radius 8px). A fold never pulses the table edge.
+- A showdown plays in order: last action, bets to the pot, cards, winner mark, payout; the status line names winner and hand. Chip flights never cover a card index.
+- Lobby: number rows are real columns (Min, Mitte, Max), a note gets its own line before any type shrinks; while Rangliste or Shop is in front the table picture steps back (phones: out); an error keeps its retry in view.

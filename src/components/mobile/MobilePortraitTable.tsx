@@ -3,6 +3,9 @@ import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import type { CardCode, PublicSeatState, PublicTableState } from '../../types/protocol';
 import emojis from '../../config/emojis.json';
 import {
+  HERO_CARD_FAN,
+  CARD_RATIO,
+  HERO_CARD_W,
   MIN_STAGE_H,
   OPP_CARD_FAN,
   OPP_CARD_W,
@@ -26,7 +29,7 @@ import { fmtAmount } from '../common/format';
 import { tabledCardMask, visibleCardMask } from '../common/game';
 import BetTag, { AmountText } from '../table/BetTag';
 import BoardSlots, { type BoardGeom } from '../table/BoardSlots';
-import ChipFlightLayer, { EASE_GLIDE, WIN_LABEL_MS, useChipFlights } from '../table/ChipFlightLayer';
+import ChipFlightLayer, { EASE_GLIDE, WIN_LABEL_MS, boardBoxOf, useChipFlights } from '../table/ChipFlightLayer';
 import ChipStack from '../table/ChipStack';
 import { HandHighlightProvider } from '../table/handHighlightContext';
 import type { CenterLayout, SlotLayout } from '../table/layout';
@@ -37,7 +40,12 @@ import SeatActionCallout from '../table/SeatActionCallout';
 import { computeShowdown, lookFor } from '../table/showdown';
 import TomatoThrowOverlay from '../table/TomatoThrowOverlay';
 import WinPlus from '../table/WinPlus';
-import MobileHeroCards from './MobileHeroCards';
+import MobileHeroCards, { HERO_LAND, HERO_THROW_S } from './MobileHeroCards';
+import MuckPeek, { type MuckGeom } from '../table/MuckPeek';
+import { heroHandOf, heroMuckLanded, keepOnlyHeroHand, markHeroMuckLanded } from '../../utils/heroMuck';
+
+/** Width of one card of the hero's private fold peek (cqw of the portrait stage). */
+const MUCK_PEEK_W = 19;
 import MobileStickerTray, { MobileStickerTrigger } from './MobileStickerTray';
 import '../../styles/table.css';
 import '../../styles/kyoto-polish.css';
@@ -85,16 +93,21 @@ function boardGeom(g: PortraitGeometry): BoardGeom {
   };
 }
 
+/** A sent sticker shows above the sender's stool, clear of name, stack and timer (the stool keeps its text). */
+const stickerSpot = (stool: { x: number; y: number }) => ({ x: stool.x, y: stool.y - SEAT_D / 2 - 2.7 });
+
 /** Stage-% slot for the shared chip flight rules (stack = stool: portrait draws no personal stacks). */
 function toSlotLayout(s: MobileSlot, seatIndex: number, h: number): SlotLayout {
   const stool = toStagePct(s.stool, h);
+  // Own chips leave and arrive right above the own hole cards: a call or a won pot never slides across them.
+  const own = s.clock === 6 ? toStagePct({ x: s.cards.x, y: s.cards.y - (HERO_CARD_W * CARD_RATIO) / 2 - 2.6 }, h) : null;
   return {
     seatIndex,
     angleDeg: 0,
     stool,
     cards: toStagePct(s.cards, h),
     betChips: toStagePct(s.bet, h),
-    stackChips: stool,
+    stackChips: own ?? stool,
     dealerButton: toStagePct(s.dealer, h),
     emojiBubble: stool,
   };
@@ -199,8 +212,14 @@ export default function MobilePortraitTable({
   const slots = useMemo(() => mobileLayoutFor(n, g, spectator), [n, g, spectator]);
   const BOARD_GEOM = useMemo(() => boardGeom(g), [g]);
   const POT_CENTER: CenterLayout = useMemo(
-    () => ({ potChips: toStagePct({ x: g.pot.x - 12, y: g.pot.y }, H), potPlaque: toStagePct(g.pot, H) }),
-    [g, H],
+    () => ({
+      potChips: toStagePct({ x: g.pot.x - 12, y: g.pot.y }, H),
+      potPlaque: toStagePct(g.pot, H),
+      boardBox: boardBoxOf(BOARD_GEOM, H),
+      winFadeFrom: 0.56,
+      stageHCqw: H,
+    }),
+    [g, H, BOARD_GEOM],
   );
   const hero = mySeatIndex ?? 0;
   const bb = state.config.bigBlind;
@@ -256,6 +275,38 @@ export default function MobilePortraitTable({
 
   const submit = betDraft?.submit;
   const onFold = useCallback(() => !!submit?.('fold'), [submit]);
+  // ---- own folded pair: remembered above the layout switch (utils/heroMuck.ts) ----
+  const heroFolded = heroSeat?.status === 'folded';
+  const muckKey = useMemo(
+    () => (heroSeat?.playerId ? { roomCode: state.roomCode, playerId: heroSeat.playerId, seatIndex: heroSeat.seatIndex, handId: state.handId } : null),
+    [heroSeat?.playerId, heroSeat?.seatIndex, state.roomCode, state.handId],
+  );
+  keepOnlyHeroHand(muckKey);
+  const muckCards = muckKey && heroFolded ? heroHandOf(muckKey) : null;
+  // Mounted into a hand that is already folded (rotation, reconnect of the view): the pile lies there at once.
+  const settledHand = useRef<string | null>(null);
+  const firstRender = useRef(true);
+  if (firstRender.current) {
+    firstRender.current = false;
+    if (heroFolded && muckKey && heroMuckLanded(muckKey)) settledHand.current = state.handId;
+  }
+  useEffect(() => {
+    if (heroFolded && muckKey) markHeroMuckLanded(muckKey);
+  }, [heroFolded, muckKey]);
+  const muckGeom = useMemo<MuckGeom>(() => {
+    const w = HERO_CARD_W * HERO_LAND.scale;
+    return {
+      at: cssAt(g.heroFoldLand),
+      lift: { x: g.board.cx - g.heroFoldLand.x, y: g.board.cy - g.heroFoldLand.y },
+      peekW: MUCK_PEEK_W,
+      scale: w / MUCK_PEEK_W,
+      gap: MUCK_PEEK_W + 1.4,
+      rest: [
+        { x: -(HERO_CARD_FAN / 2) * HERO_LAND.scale, rotate: HERO_LAND.rotate[0] },
+        { x: (HERO_CARD_FAN / 2) * HERO_LAND.scale, rotate: HERO_LAND.rotate[1] },
+      ],
+    };
+  }, [g]);
   const canDragFold = !!betDraft?.opts.isMyTurn && live && !state.isPaused;
 
   const t = g.table;
@@ -454,19 +505,35 @@ export default function MobilePortraitTable({
             onFold={onFold}
             tabled={tabledCardMask(heroSeat, state.street)}
             live={live}
+            turnKey={`${state.handId}:${state.actionSeq}`}
+            muckKey={muckKey}
+          />
+        )}
+        {/* Own folded pair: small and face down in its free zone; a tap turns it over for the hero alone */}
+        {heroSeat && heroFolded && muckCards && (
+          <MuckPeek
+            key={`muck-${state.handId}`}
+            cards={muckCards}
+            settled={settledHand.current === state.handId || !!reduce}
+            appearDelay={HERO_THROW_S - 0.04}
+            geom={muckGeom}
           />
         )}
 
-        {/* Sticker trigger: a 44px button right of the own stool; the 4x2 tray opens on the cloth above the hole cards */}
+        {/* Sticker trigger: a 44px button right of the own stool; the menu opens as two wings in the free flanks beside the own hole cards */}
         {heroSeat && !spectator && (
           <div className="pt-at m-z-sticker-btn" style={cssAt(g.stickerBtn)}>
             <MobileStickerTrigger open={stickerOpen} onToggle={toggleStickers} />
           </div>
         )}
         {heroSeat && stickerOpen && (
-          <div className="pt-at m-z-tray" style={cssAt(g.stickerTray)}>
-            <MobileStickerTray cooling={stickerCooling} onPick={onStickerPick} onClose={closeStickers} />
-          </div>
+          <MobileStickerTray
+            cooling={stickerCooling}
+            onPick={onStickerPick}
+            onClose={closeStickers}
+            left={cssAt(g.stickerWings.left)}
+            right={cssAt(g.stickerWings.right)}
+          />
         )}
 
         {dealerSlot && (
@@ -496,7 +563,12 @@ export default function MobilePortraitTable({
             const def = emojis.find((e) => e.id === ev.emojiId);
             if (!slot || !def) return null;
             return (
-              <div key={ev.key} className="kyoto-emoji m-emoji" style={cssAt(slot.stool)}>
+              <div
+                key={ev.key}
+                className="kyoto-emoji m-emoji"
+                data-qa="sticker-bubble"
+                style={cssAt(ev.seatIndex === mySeatIndex ? g.heroSticker : stickerSpot(slot.stool))}
+              >
                 <Sticker src={def.src} fallback={def.src} label={def.label} />
               </div>
             );

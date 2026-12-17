@@ -11,7 +11,7 @@ import type {
 } from '../../types/protocol';
 import { cardBackSrc } from '../../config/assets';
 import Drawer from '../common/Drawer';
-import { fmtChips } from '../common/format';
+import { actionCountLabel, fmtChips } from '../common/format';
 import { cardSrc, isHandLive } from '../common/game';
 import { germanHandLabel } from '../hud/handReadoutText';
 
@@ -279,7 +279,7 @@ export default function LedgerDrawer({ open, onClose, state, me, send, onLeave, 
               </div>
             )}
             <p className="kd-last-meta">
-              {showdown ? 'Showdown' : 'Ohne Showdown'} · {log.actions.length} Aktionen
+              {showdown ? 'Showdown' : 'Ohne Showdown'} · {actionCountLabel(log.actions.length)}
             </p>
           </div>
         ) : (

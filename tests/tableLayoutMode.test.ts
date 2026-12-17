@@ -30,9 +30,14 @@ describe('table layout mode from width and height', () => {
     expect(FLAT_MAX_HEIGHT).toBeGreaterThanOrEqual(440);
   });
 
-  it('an upright touch tablet keeps the phone layout, an upright desktop window does not', () => {
+  it('an upright window in the tablet range gets the upright table for touch and mouse (no small oval between empty areas)', () => {
     expect(mode(768, 1024, true)).toBe('portrait');
-    expect(mode(768, 1024, false)).not.toBe('portrait');
+    expect(mode(768, 1024, false)).toBe('portrait');
+    expect(mode(820, 1180, false)).toBe('portrait');
+    // Nearly square or wide mouse windows keep the 16:9 table.
+    expect(mode(900, 1000, false)).not.toBe('portrait');
+    expect(mode(1000, 1300, false)).not.toBe('portrait');
+    expect(mode(1024, 768, false)).not.toBe('portrait');
   });
 
   it('a touch tablet on its side gets the docked column with finger-sized targets, never the mouse console', () => {
