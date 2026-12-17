@@ -1,5 +1,5 @@
 import type { PublicSeatState } from '../../types/protocol';
-import { pickQuickSeat } from './quickSeat';
+import { pickQuickSeat } from './pickQuickSeat';
 
 interface Props {
   seats: ReadonlyArray<PublicSeatState | null>;
