@@ -238,7 +238,7 @@ describe('competitive room — table, simulated opponents, orbit commitment, AFK
     await h.tick(500);
     const st = h.state('luis');
     expect(st.seats[1]?.name).toBe('Mara');
-    expect(st.seats[2]).toMatchObject({ isBot: true, status: 'sitting_out', hasCards: false });
+    expect(st.seats[2]).toMatchObject({ status: 'sitting_out', hasCards: false });
     expect(st.seats.filter(Boolean)).toHaveLength(3);
     h.table.dispose();
     await h.tick(15000);
@@ -278,8 +278,9 @@ describe('competitive room — table, simulated opponents, orbit commitment, AFK
     const sims = s.seats.filter((x) => x && x.playerId !== me.playerId);
     expect(sims).toHaveLength(5);
     for (const sim of sims) {
-      expect(sim!.isBot).toBe(true);
-      expect(sim!.isSimulatedOpponent).toBe(true);
+      expect(h.table.debugServerState().seats[sim!.seatIndex]!.isBot).toBe(true);
+      expect(sim).not.toHaveProperty('isBot');
+      expect(sim).not.toHaveProperty('isSimulatedOpponent');
       expect(BOT_NAMES).toContain(sim!.name);
       expect(sim!.stack).toBeGreaterThanOrEqual(1000);
       expect(sim!.stack).toBeLessThanOrEqual(2000);
@@ -305,9 +306,10 @@ describe('competitive room — table, simulated opponents, orbit commitment, AFK
     for (const m of h.messages('luis')) {
       if (m.type === 'state:sync') expect(m.state.canDealerRevealRemainingBoard).toBe(false);
     }
-    // Ledger: simulated rows carry the quiet "Sim" hint, chips are conserved.
+    // Ledger uses the same privacy boundary as seats.
     const ledger = h.state('luis').ledger;
-    expect(ledger.filter((l) => l.isSimulatedOpponent).length).toBeGreaterThanOrEqual(5);
+    expect(ledger.length).toBeGreaterThanOrEqual(6);
+    expect(ledger.some(l => 'isBot' in l || 'isSimulatedOpponent' in l)).toBe(false);
     expect(ledger.find((l) => l.name === 'Luis')!.isSimulatedOpponent).toBeFalsy();
     assertNoLeak(h, 'luis');
     h.table.dispose();
@@ -383,7 +385,7 @@ describe('competitive room — table, simulated opponents, orbit commitment, AFK
     for (let i = 0; i < 400 && h.mySeat('mara') === null; i++) await h.play(50, ['luis']);
     const maraSeat = h.mySeat('mara')!;
     expect(maraSeat).not.toBeNull();
-    expect(h.state('luis').seats.filter((x) => x && !x.isSimulatedOpponent)).toHaveLength(2);
+    expect(h.table.debugServerState().seats.filter((x) => x && !x.isSimulatedOpponent)).toHaveLength(2);
     h.table.debugMarkAfk(maraSeat);
     return { h, maraSeat };
   }
@@ -489,7 +491,7 @@ describe('competitive room — table, simulated opponents, orbit commitment, AFK
     await h.send('luis', { type: 'competitive:simulateAfk' });
     const afk = h.state('luis').seats.filter((x) => x?.competitive?.isAfk);
     expect(afk).toHaveLength(1);
-    expect(afk[0]!.isSimulatedOpponent).toBe(true);
+    expect(h.table.debugServerState().seats[afk[0]!.seatIndex]?.isSimulatedOpponent).toBe(true);
     // Casual rooms reject the competitive-only messages.
     const casual = makeHarness({}, 3, 'CLUB-CASUAL');
     await casual.connect('a', { sb: '10', bb: '20', stack: '2000', timer: '25', seats: '6' });

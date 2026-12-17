@@ -1,3 +1,4 @@
+import { CasualPool, type CasualReport } from '../party/matchmaking/casualPool';
 /**
  * Matchmaking directory as one Durable Object (Schritt 2B). Bound in wrangler.jsonc (migration v2) since Luis's go on
  * 2026-12-17. Without the binding the worker answers 404 on /api/match/* and the lobby falls back to its old
@@ -41,6 +42,12 @@ export function bracketOfCode(code: string): Bracket | null {
 }
 
 export class MatchDirectory extends DurableObject<MatchEnv> {
+  private readonly casual = new CasualPool(Date.now, () => 'CASUAL-' + crypto.randomUUID().slice(0,8).toUpperCase());
+
+  async casualReport(code: string, report: CasualReport) {
+    this.casual.report(code, report);
+  }
+
   private readonly mm: Matchmaker;
   private readonly budget: MatchRateLimit;
 
@@ -108,6 +115,10 @@ export class MatchDirectory extends DurableObject<MatchEnv> {
       return json({ error: 'BAD_REQUEST' }, 400);
     }
     if (!body || typeof body !== 'object') return json({ error: 'BAD_REQUEST' }, 400);
+    if (url.pathname === '/api/match/watch') {
+      const roomCode = this.casual.pick(typeof body.exclude === 'string' ? body.exclude : undefined);
+      return roomCode ? json({ roomCode }) : json({ error: 'POOL_FULL' }, 503);
+    }
     const playerId = typeof body.playerId === 'string' && /^[A-Za-z0-9_-]{8,64}$/.test(body.playerId) ? body.playerId : null;
     if (!playerId) return json({ error: 'BAD_REQUEST' }, 400);
     if (url.pathname.endsWith('/cancel')) {

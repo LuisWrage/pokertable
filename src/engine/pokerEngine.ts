@@ -1,3 +1,4 @@
+import { isPublicCasual } from '../utils/publicCasual';
 import type {
   CardCode,
   PublicSeatState,
@@ -459,11 +460,19 @@ export function sanitizeStateForPlayer(
   serverState: ServerTableState,
   viewerPlayerId: string | null
 ): PublicTableState {
+  const mixed = serverState.config.mode === 'competitive' || isPublicCasual(serverState.roomCode);
   const isShowdown = serverState.street === 'showdown';
 
   const sanitizedSeats: Array<PublicSeatState | null> = serverState.seats.map((seat) => {
     if (!seat) return null;
     const { serverHoleCards, ...publicRest } = seat;
+    if (mixed) {
+      delete publicRest.isBot;
+      delete publicRest.isSimulatedOpponent;
+      delete publicRest.reservedForPlayerId;
+      // Only server profiles currently supply these, so do not expose inventory as a proxy flag.
+      delete publicRest.frame;
+    }
 
     let visibleCards: CardCode[] | null = null;
     if (serverHoleCards) {
@@ -489,6 +498,7 @@ export function sanitizeStateForPlayer(
   const { deck: _strippedDeck, seats: _rawSeats, ...rest } = serverState;
   return {
     ...rest,
+    ...(mixed ? { ledger: serverState.ledger.map(({isBot, isSimulatedOpponent, ...row}) => row) } : {}),
     seats: sanitizedSeats,
   };
 }

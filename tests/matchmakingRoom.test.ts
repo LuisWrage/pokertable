@@ -110,7 +110,7 @@ describe('matchmaking with real rooms', () => {
     await w.join(a.roomCode, 'ca', 'Anna', a.reservationId);
     for (let i = 0; i < 12; i++) await w.tick(2_000);
     const s = w.room(a.roomCode).viewFor(null);
-    const sims = s.seats.filter((x) => x?.isBot).length;
+    const sims = w.room(a.roomCode).debugServerState().seats.filter((x) => x?.isBot).length;
     expect(sims).toBeGreaterThanOrEqual(1);
     expect(s.seats.filter(Boolean).length).toBeLessThanOrEqual(5);
     expect(s.handId).not.toBe('');
@@ -122,7 +122,7 @@ describe('matchmaking with real rooms', () => {
     if (a.status !== 'reserved') throw new Error();
     await w.join(a.roomCode, 'ca', 'Anna', a.reservationId);
     await w.tick(30_000);
-    expect(w.room(a.roomCode).viewFor(null).seats.filter((x) => x?.isBot)).toHaveLength(0);
+    expect(w.room(a.roomCode).debugServerState().seats.filter((x) => x?.isBot)).toHaveLength(0);
     const b = await w.mm.request({ playerId: 'B', bracket: ranked, rating: 1250, preference: 'existing' });
     expect(b).toMatchObject({ status: 'reserved', roomCode: a.roomCode });
   });
@@ -144,6 +144,6 @@ describe('matchmaking with real rooms', () => {
     let res = await w.mm.reservationOf('C');
     for (let i = 0; i < 60 && !res; i++) { await w.tick(1_000); res = await w.mm.reservationOf('C'); }
     expect(res).toMatchObject({ roomCode: a.roomCode });
-    expect(w.room(a.roomCode).viewFor(null).seats.filter((x) => x?.isBot)).toHaveLength(3);
+    expect(w.room(a.roomCode).debugServerState().seats.filter((x) => x?.isBot)).toHaveLength(3);
   });
 });

@@ -1,3 +1,5 @@
+import { isPublicCasual, watchCasual } from '../../utils/publicCasual';
+import '../../styles/publicCasual.css';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AnimatePresence, useReducedMotion } from 'framer-motion';
 import { useStagedTableState } from '../../utils/showdownStages';
@@ -75,6 +77,30 @@ function isTyping(t: EventTarget | null): boolean {
 /** Page frame of a table: table stage, floating corner HUD, console, drawers, dialogs. */
 export default function RoomShell({ roomCode, navigate }: Props) {
   const conn = useRoomConnection(roomCode);
+  const publicCasual = isPublicCasual(roomCode);
+  const [hopping, setHopping] = useState(false);
+  const [hopError, setHopError] = useState('');
+  const hop = useRef<AbortController | null>(null);
+  useEffect(() => () => hop.current?.abort(), []);
+  async function nextTable() {
+    if (hop.current) return;
+    const controller = new AbortController();
+    hop.current = controller;
+    setHopping(true);
+    setHopError('');
+    try {
+      const code = await watchCasual(roomCode, controller.signal);
+      if (!controller.signal.aborted) {
+        conn.disconnect();
+        navigate('/room/' + code);
+      }
+    } catch (err) {
+      if (!controller.signal.aborted) setHopError(err instanceof Error ? err.message : 'Bitte erneut versuchen.');
+    } finally {
+      hop.current = null;
+      if (!controller.signal.aborted) setHopping(false);
+    }
+  }
   const { state: liveState, mySeatIndex, send, emojiEvents } = conn;
   // A showdown result is played in phases (action, reveal, mark, paid); everything else is the server snapshot.
   const reducedMotion = useReducedMotion();
@@ -406,9 +432,26 @@ export default function RoomShell({ roomCode, navigate }: Props) {
   const canStart = !!state && (state.street === 'waiting' || state.street === 'showdown') && seatedCount >= 2 && !state.isPaused;
 
   // Phone portrait spectator: the call to action lives in the thumb zone ("Platz nehmen"), never on the felt.
+  const openSeat = state?.seats.findIndex(s => !s) ?? -1;
+  const playPublic = () => {
+    if (hop.current || openSeat < 0 || conn.status !== 'open') return;
+    const name = window.localStorage.getItem(NAME_KEY)?.trim();
+    if (name) conn.joinSeat(openSeat, name.slice(0, 16));
+    else setJoinSeat(openSeat);
+  };
+  const watchControls = state && publicCasual && !me ? (
+    <div className="casual-watch" data-qa="watch-controls">
+      <span role="status">{hopError || 'Auch unmarkierte Plätze können KI-Spieler sein.'}</span>
+      <button className="hud-btn hud-btn--call" type="button" data-qa="casual-play" disabled={hopping || openSeat < 0 || conn.status !== 'open'}
+        onClick={playPublic}>{openSeat < 0 ? 'Tisch voll' : 'Mitspielen · 100 BB'}</button>
+      <button className="hud-btn" type="button" data-qa="next-table" disabled={hopping} onClick={() => void nextTable()}>
+        {hopping ? 'Suche …' : 'Nächster Tisch'}
+      </button>
+    </div>
+  ) : null;
   const spectatorCta = mobilePortrait && !!state && !me;
   const overlay =
-    state && state.street === 'waiting' && state.board.length === 0 && !spectatorCta ? (
+    state && !publicCasual && state.street === 'waiting' && state.board.length === 0 && !spectatorCta ? (
       <div className="hud-waiting">
         {competitive ? (
           <p>{state.isPaused ? 'Tisch pausiert' : readyCount >= 2 ? 'Die nächste Hand wird vorbereitet …'
@@ -504,7 +547,7 @@ export default function RoomShell({ roomCode, navigate }: Props) {
           onRanking={() => setRankingOpen(true)}
           onMenu={() => setLedgerOpen(true)}
           status={orbitStatus}
-          hideInvite={competitive}
+          hideInvite={competitive || publicCasual}
         />
 
         <main className="m-table-zone">
@@ -515,7 +558,7 @@ export default function RoomShell({ roomCode, navigate }: Props) {
               emojiEvents={emojiEvents}
               emojiMuted={!emojiOn}
               showBB={showBB}
-              onEmptySeat={(i) => setJoinSeat(i)}
+              onEmptySeat={publicCasual ? playPublic : (i) => setJoinSeat(i)}
               stickerOpen={wheelOpen}
               onStickerOpenChange={setWheelOpen}
               onStickerPick={sendEmoji}
@@ -526,7 +569,7 @@ export default function RoomShell({ roomCode, navigate }: Props) {
                   <HandReadout key={state.handId} hole={me.holeCards} board={state.board} tapPulseMs={1600} />
                 ) : null
               }
-              onInvite={invite}
+              onInvite={publicCasual ? undefined : invite}
               tomatoEvents={conn.tomatoEvents}
               tomatoSound={soundOn}
               tomatoTargeting={tomatoAiming && tomatoReady}
@@ -553,7 +596,7 @@ export default function RoomShell({ roomCode, navigate }: Props) {
             <div className="kyoto-stage m-scope m-reveal">{heroOverlay}</div>
           ) : state && me ? (
             <MobileActionDock state={state} me={me} showBB={showBB} />
-          ) : state && !competitive ? (
+          ) : publicCasual ? watchControls : state && !competitive ? (
             <QuickSeat seats={state.seats} onSeat={quickSeat} />
           ) : null}
         </footer>
@@ -627,7 +670,7 @@ export default function RoomShell({ roomCode, navigate }: Props) {
           emojiEvents={emojiEvents}
           emojiMuted={!emojiOn}
           showBB={showBB}
-          onEmptySeat={(i) => setJoinSeat(i)}
+          onEmptySeat={publicCasual ? playPublic : (i) => setJoinSeat(i)}
           stickerOpen={wheelOpen}
           onStickerOpenChange={setWheelOpen}
           onStickerPick={sendEmoji}
@@ -636,7 +679,7 @@ export default function RoomShell({ roomCode, navigate }: Props) {
           heroOverlay={heroOverlay}
           heroCaption={heroBar}
           heroStagingBar={<StagingBar variant="table" />}
-          onInvite={invite}
+          onInvite={publicCasual ? undefined : invite}
           tomatoEvents={conn.tomatoEvents}
           tomatoSound={soundOn}
           tomatoTargeting={tomatoAiming && tomatoReady}
@@ -667,7 +710,7 @@ export default function RoomShell({ roomCode, navigate }: Props) {
         onCopy={invite}
         onToggleBB={() => setShowBB((v) => !v)}
         status={orbitStatus}
-        hideInvite={competitive}
+        hideInvite={competitive || publicCasual}
       />
       {state && <TurnBanner state={state} mySeatIndex={mySeatIndex} />}
       <CornerControls
@@ -696,7 +739,8 @@ export default function RoomShell({ roomCode, navigate }: Props) {
       {state && flat && (
         <MobileRankingSheet open={rankingOpen} onClose={() => setRankingOpen(false)} state={state} mySeatIndex={mySeatIndex} showBB={showBB} sheet={false} />
       )}
-      {state && !me && !competitive && (
+      {watchControls}
+      {state && !me && !competitive && !publicCasual && (
         <p className="hud-spectator">
           {state.config.fillEmptySeatsWithBots
             ? 'Du schaust zu. Wähle einen verfügbaren Platz.'

@@ -27,6 +27,12 @@ export class Main extends Server<Env> {
         getConnection: (id: string) => this.getConnection(id),
       } as unknown as Party.Room;
       this.poker = new PokerRoom(roomShim, this.ctx.storage as unknown as RoomStorageLike);
+      const dir = this.env.MatchDirectory;
+      if (dir && this.poker.table.publicCasual) {
+        const code = this.name;
+        const stub = dir.get(dir.idFromName('global'));
+        this.poker.table.onCasualReport = r => this.ctx.waitUntil(stub.casualReport(code, r));
+      }
     }
     return this.poker;
   }

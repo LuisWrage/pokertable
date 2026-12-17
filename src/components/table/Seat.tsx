@@ -124,6 +124,7 @@ export default function Seat({
               ? (e) => { if (e.key === 'Enter') onAfk(e.currentTarget); }
               : undefined
       }
+      aria-description={seat.isExplicitBot ? 'Klassischer Bot' : undefined}
       title={onTakeOver ? 'Platz übernehmen' : seat.name}
       aria-label={isMe ? `Dein Platz, ${seat.name}: Sticker senden` : onTakeOver ? `Platz von ${seat.name} übernehmen` : onAfk ? `${seat.name} ist AFK` : seat.name}
       aria-haspopup={isMe ? 'menu' : undefined}
@@ -174,6 +175,7 @@ export default function Seat({
         {isWinner && <span className="kyoto-winner-mark" data-qa="winner" aria-hidden />}
         <div className="kyoto-stool-text">
           {seat.isHost && <span className="kyoto-host">Host</span>}
+          {seat.isExplicitBot && <span className="kyoto-host kyoto-classic" data-qa="classic-bot">BOT</span>}
           <div className="kyoto-player-name">{seat.name}</div>
           {/* Plain read-out: chips / BB is switched only in the top-left HUD. A click anywhere in the own name circle
               falls through to the seat and opens the sticker menu. */}

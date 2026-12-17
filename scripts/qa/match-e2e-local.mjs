@@ -52,8 +52,7 @@ const seated = state?.seats?.filter(Boolean).length ?? 0;
 check(filledAt !== null && filledAt <= 10_000, `first opponent after ${filledAt} ms`);
 check(seated >= 3 && seated <= 5, `table filled to ${seated} of 6 (target 5, one chair stays free)`);
 check(Boolean(state?.handId), `a hand runs (${state?.handId ?? '-'}, ${state?.street ?? '-'})`);
-// Info only (pre-existing since PR 30 / 2A, not part of 2B): the wire state still carries isBot / isSimulatedOpponent.
-console.log(`info seats flagged isBot on the wire: ${state?.seats?.filter((s) => s?.isBot).length ?? 0}`);
+check(!!state && !/isSimulatedOpponent|isBot|bot-/.test(JSON.stringify(state)), 'no private seat flags in mixed state');
 ws.close();
 console.log(fails.length ? `\n${fails.length} FAILED` : '\nall local e2e checks passed');
 process.exit(fails.length ? 1 : 0);
