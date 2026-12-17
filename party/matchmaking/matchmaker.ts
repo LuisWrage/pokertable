@@ -151,9 +151,11 @@ export class Matchmaker {
     return this.serial(async () => {
     await this.expire();
     const tables = this.inBracket(bracket).map((t) => this.listing(t));
-    const freeSeats = tables.reduce((n, t) => n + t.freeSeats, 0);
-    const open = tables.filter((t) => t.freeSeats > 0).map((t) => t.waitMs ?? Infinity);
-    const releasable = this.inBracket(bracket).some((t) => bracket.pool === 'practice' && t.report.sims > 0);
+    // "An bestehenden Tisch setzen" only counts tables where somebody already plays; an empty spare table is "frisch".
+    const live = tables.filter((t) => t.players > 0 || t.freeSeats < this.cfg.seats);
+    const freeSeats = live.reduce((n, t) => n + t.freeSeats, 0);
+    const open = live.filter((t) => t.freeSeats > 0).map((t) => t.waitMs ?? Infinity);
+    const releasable = bracket.pool === 'practice' && live.some((t) => t.players - t.humans > 0);
     let existingWaitMs: number | null;
     if (open.length) existingWaitMs = Math.min(...open) === Infinity ? null : Math.min(...open);
     else if (releasable) existingWaitMs = this.cfg.handEstimateMs;

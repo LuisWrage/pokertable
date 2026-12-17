@@ -473,6 +473,26 @@
 .lc-hero-meta { margin: 0; font-size: 12.5px; color: #9099A8; white-space: nowrap; }
 .lc-hero-meta .lc-num { font-size: 12px; }
 .lc-hero-play { display: flex; align-items: center; gap: 28px; }
+/* Public tables (2B): two plain text choices and one honest status line. No pills, no boxes. */
+.lc-match { display: flex; align-items: baseline; flex-wrap: wrap; column-gap: 22px; row-gap: 4px; min-width: 0; }
+.lc-match-options { display: flex; gap: 18px; }
+.lc-match-option {
+  padding: 0 0 3px;
+  background: none;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  border-radius: 0;
+  color: #9099A8;
+  font-family: var(--font-ui);
+  font-size: 12.5px;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: color 140ms ease, border-color 140ms ease;
+}
+.lc-match-option:hover { color: #DCE0E8; }
+.lc-match-option.is-active { color: #F2EDE4; border-bottom-color: var(--tier-accent, var(--lc-line)); }
+.lc-match-status { margin: 0; font-size: 12px; line-height: 16px; color: #9099A8; white-space: nowrap; }
 .lc-hero-buyin { display: flex; align-items: center; gap: 22px; }
 .lc-buyin-value { min-width: 96px; }
 .lc-buyin-number { font-size: 20px; font-weight: 700; letter-spacing: -0.02em; color: #F2EDE4; }
@@ -1063,6 +1083,17 @@
 @supports (height: 100dvh) { .lc-lobby { height: 100dvh; } }
 
 @media (max-width: 900px), (pointer: coarse) {
+  /* Match choice: 44px touch rows; on narrow phones the two choices share the line and the status sits below. */
+  .lc-match { column-gap: 16px; row-gap: 0; }
+  .lc-match-options { gap: 14px; flex-wrap: wrap; }
+  .lc-match-option { display: inline-flex; align-items: center; min-height: 44px; padding: 0; font-size: 13.5px; border-bottom: 0; text-decoration: none; }
+  .lc-match-option.is-active { text-decoration: underline 2px var(--tier-accent, var(--lc-line)); text-underline-offset: 7px; }
+  .lc-match .lc-text-btn { min-height: 44px; }
+}
+@media (max-width: 440px) {
+  /* Both choices on one line even at 375 px; the status line follows below. */
+  .lc-match-options { flex-wrap: nowrap; gap: 12px; }
+  .lc-match-option { font-size: 12.5px; letter-spacing: -0.005em; }
   /* Every control answers on at least 44 x 44 CSS px; neighbouring targets never share a point. */
   .lc-nav-item { display: inline-flex; align-items: center; justify-content: center; min-width: 44px; min-height: 44px; padding-block: 0; }
   .lc-coins { justify-content: center; min-width: 44px; min-height: 44px; }

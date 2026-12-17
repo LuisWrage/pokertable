@@ -200,6 +200,17 @@ describe('matchmaking: table control', () => {
     expect(await mm.list(practice)).toMatchObject({ freeSeats: 5, existingWaitMs: 0 });
   });
 
+  it('does not sell an empty spare table as "bestehender Tisch"', async () => {
+    const { mm } = setup();
+    // A table the directory knows but where nobody sits (opened, then the person cancelled).
+    const f = await mm.request({ playerId: 'F', bracket: practice, rating: 1200, preference: 'fresh' });
+    expect(f.status).toBe('reserved');
+    await mm.cancel('F');
+    const l = await mm.list(practice);
+    expect(l.tables).toHaveLength(1);
+    expect(l).toMatchObject({ freeSeats: 0, existingWaitMs: 8000, freshWaitMs: 8000 });
+  });
+
   it('prefers a table within ±150 of the own rating', async () => {
     const { mm, rooms } = setup();
     const lo = await mm.request({ playerId: 'L', bracket: ranked, rating: 1000, preference: 'fresh' });
