@@ -49,6 +49,10 @@ export class Main extends Server<Env> {
           if (m.rows) console.error(JSON.stringify({ evt: 'outbox_pool_mismatch', room: this.name, rows: m.rows, firstSeq: m.firstSeq }));
         } catch { /* no outbox table yet */ }
       }
+      // A matchmaker room re-attaches itself on every (re)start. Its pool is fixed by the code (R11), so no local
+      // sims arrive; without the listener it would never report, the directory (in memory, empty after a deploy)
+      // would never re-learn it, and a person waiting at a practice table would get no opponents.
+      if (bracketOfCode(this.name) && this.env.MatchDirectory) this.matchTable();
       const dir = this.env.MatchDirectory;
       if (dir && this.poker.table.publicCasual) {
         const code = this.name;
