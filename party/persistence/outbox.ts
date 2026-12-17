@@ -1,5 +1,5 @@
 /**
- * Room side of the room -> shared DB data flow (Schritt 2B, Abschnitt 3). NOT ACTIVE in the live room yet.
+ * Room side of the room -> shared DB data flow (Schritt 2B, Abschnitt 3). Competitive rooms enqueue locally. No D1 transport enabled.
  *
  * Works on a minimal interface that a Durable Object's `ctx.storage` satisfies directly:
  *   storage.sql.exec(sql, ...bindings) -> iterable cursor with toArray()
@@ -223,4 +223,25 @@ export async function drain(
     report.outcomes.push({ eventId: d.eventId, status: outcome.status });
   }
   return report;
+}
+
+export const RETENTION_MS = 7 * 86_400_000;
+
+/** Keep the settlement/sequence ledger forever. Keep acknowledged payloads for a recovery window. */
+export function pruneDelivered(storage: RoomStorageLike, now: number): void {
+  storage.sql.exec(`DELETE FROM settlement_outbox WHERE event_id IN (
+    SELECT o.event_id FROM settlement_outbox o WHERE o.delivered_ms <= ?
+    AND NOT EXISTS (SELECT 1 FROM outbox_halts h WHERE h.instance_id=o.instance_id)
+    ORDER BY o.delivered_ms LIMIT 128)`, now - RETENTION_MS);
+}
+
+/** No transport means no retry alarm for pending rows. */
+export async function maintainOutbox(storage: RoomStorageLike, now: number,
+  send?: (d: OutboxDelivery) => Promise<IngestOutcome>): Promise<number | null> {
+  if (send) await drain(storage, now, send);
+  pruneDelivered(storage, now);
+  const first = storage.sql.exec<{ t: number | null }>(`SELECT min(o.delivered_ms) AS t FROM settlement_outbox o
+    WHERE o.delivered_ms IS NOT NULL AND NOT EXISTS (SELECT 1 FROM outbox_halts h WHERE h.instance_id=o.instance_id)`).toArray()[0]!.t;
+  const due = Math.min(first === null ? Infinity : first + RETENTION_MS, (send && nextWakeMs(storage)) ?? Infinity);
+  return Number.isFinite(due) ? Math.max(now + 250, due) : null;
 }

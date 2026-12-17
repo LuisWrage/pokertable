@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { canonicalJson, sha256Hex } from '../party/persistence/digest';
 import { ROOM_MIGRATIONS } from '../party/persistence/roomMigrations';
 import {
-  backoffMs, migrateRoom, nextDelivery, nextWakeMs, recordOutcome, resumeInstance, settleHand, drain,
+  maintainOutbox, RETENTION_MS, backoffMs, migrateRoom, nextDelivery, nextWakeMs, recordOutcome, resumeInstance, settleHand, drain,
   type SettleInput,
 } from '../party/persistence/outbox';
 import { migrationFiles, rows, sqliteRoomStorage } from './support/sqlite';
@@ -126,4 +126,17 @@ describe('settlement + outbox', () => {
     expect(rows(s.db, 'SELECT attempts, retry_ms, delivered_ms FROM settlement_outbox'))
       .toEqual([{ attempts: 1, retry_ms: T + 1000, delivered_ms: null }]);
   });
+});
+
+it('keeps unsent rows dormant and only prunes acknowledged payloads after the recovery window', async () => {
+  const s = room();
+  settleHand(s, settleInput('X',1), T);
+  settleHand(s, settleInput('X',2), T);
+  expect(await maintainOutbox(s, T)).toBeNull();
+  recordOutcome(s, nextDelivery(s, T)!, { status: 'duplicate' }, T);
+  expect(await maintainOutbox(s, T+1)).toBe(T+RETENTION_MS);
+  expect(await maintainOutbox(s, T+RETENTION_MS)).toBeNull();
+  expect(s.sql.exec('SELECT seq FROM settlement_outbox').toArray()).toEqual([{seq:2}]);
+  expect(s.sql.exec('SELECT seq FROM room_settlements').toArray()).toHaveLength(2);
+  expect(nextDelivery(s, T+RETENTION_MS)?.seq).toBe(2);
 });

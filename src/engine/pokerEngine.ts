@@ -279,11 +279,12 @@ export function distributeShowdownPots(
   handScores: Map<string, number>,
   seatByPlayer: Map<string, number>,
   dealerSeatIndex: number,
-  maxSeats: number
+  maxSeats: number,
+  onShare?: (potNo: number, playerId: string, chips: number) => void
 ): PayoutResult[] {
   const totals = new Map<string, number>();
 
-  for (const pot of pots) {
+  for (const [potNo, pot] of pots.entries()) {
     if (pot.eligiblePlayerIds.length === 0) continue;
 
     let bestScore = -1;
@@ -312,6 +313,7 @@ export function distributeShowdownPots(
     for (const pid of winners) {
       const extra = remainder > 0 ? 1 : 0;
       if (remainder > 0) remainder -= 1;
+      if (baseShare + extra > 0) onShare?.(potNo, pid, baseShare + extra);
       totals.set(pid, (totals.get(pid) ?? 0) + baseShare + extra);
     }
   }

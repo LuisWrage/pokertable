@@ -1,3 +1,5 @@
+import { sqliteRoomStorage } from './support/sqlite';
+import { nextDelivery, type RoomStorageLike } from '../party/persistence/outbox';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { PokerTable, BOT_NAMES, type TableTimings } from '../party/pokerTable';
 import { parseClientMessage } from '../party/clientMessages';
@@ -15,10 +17,10 @@ import type {
 const ROOM = 'COMP-BASALT-T3ST1';
 const JOIN: CompetitiveJoinInfo = { buyIn: 1500, strikesInLast24h: 0, currentRp: 100 };
 
-function makeHarness(timings: Partial<TableTimings> = {}, seed = 11, roomCode = ROOM) {
+function makeHarness(timings: Partial<TableTimings> = {}, seed = 11, roomCode = ROOM, storage?: RoomStorageLike) {
   const inbox = new Map<string, ServerMessage[]>();
   const table = new PokerTable({
-    roomCode,
+    roomCode, storage,
     deckFactory: createShuffledDeck,
     botRng: createSeededRng(seed),
     timings: {
@@ -150,6 +152,44 @@ describe('competitive room — table, simulated opponents, orbit commitment, AFK
   });
   afterEach(() => {
     vi.useRealTimers();
+  });
+
+  it('does not migrate a private room', () => {
+    const s = sqliteRoomStorage();
+    makeHarness({}, 11, 'CLUB-ABCDE', s).table.dispose();
+    expect(s.sql.exec("SELECT name FROM sqlite_master WHERE type='table'").toArray()).toHaveLength(0);
+  });
+
+  it.each(['before', 'after'])('persists exactly one frozen event when failing %s commit', async when => {
+    const s = sqliteRoomStorage();
+    const h = makeHarness({}, 11, ROOM, s);
+    const original = s.transactionSync.bind(s);
+    const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+    let failed = false;
+    s.transactionSync = fn => {
+      if (failed) return original(fn);
+      failed = true;
+      original(() => {
+        fn();
+        if (when === 'before') throw Error('abort');
+      });
+      throw Error('lost ack');
+    };
+    try {
+      await h.connect('a');
+      await h.join('a', 'Alba');
+      for (let i=0; i<200 && !failed; i++) await h.play(50, ['a']);
+      expect(failed).toBe(true);
+      expect(s.sql.exec('SELECT * FROM room_settlements').toArray()).toHaveLength(when === 'before' ? 0 : 1);
+      await h.tick(3000);
+      expect(error).toHaveBeenCalledTimes(1);
+      expect(s.sql.exec('SELECT * FROM room_settlements').toArray()).toHaveLength(1);
+      expect(s.sql.exec('SELECT * FROM settlement_outbox').toArray()).toHaveLength(1);
+      const event = JSON.parse(nextDelivery(s, Date.now())!.payload);
+      expect(event).toMatchObject({ seq: 1, pool: 'practice', instanceId: ROOM, handId: h.state('a').handId });
+      expect(event.results).toHaveLength(6);
+      for (const r of event.results) expect(h.state('a').seats.find(x => x?.playerId === r.playerId)?.stack).toBe(r.endChips);
+    } finally { h.table.dispose(); error.mockRestore(); }
   });
 
   it('opens gradually with default arrival times, then deals only after the countdown', async () => {

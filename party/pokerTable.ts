@@ -1,3 +1,4 @@
+import { migrateRoom, settleHand, pruneDelivered, type RoomStorageLike, type SettleInput } from './persistence/outbox';
 import emojiConfig from '../src/config/emojis.json';
 import {
   buildSidePots,
@@ -171,6 +172,7 @@ export interface PokerTableOptions {
    * executes and reports back; without a listener the table keeps its local 2A seat lifecycle.
    */
   match?: MatchListener;
+  storage?: RoomStorageLike;
 }
 
 export interface MatchListener {
@@ -271,6 +273,7 @@ interface CompetitiveTrack {
 
 /** Seated player (the `players` map only ever contains seated players). */
 interface PlayerMeta {
+  visitId: string;
   playerId: string;
   seatToken: string;
   name: string;
@@ -307,6 +310,9 @@ interface SeatReservation {
 }
 
 interface HandState {
+  starts: Map<string, { startChips: number; visitId: string }>;
+  awards: SettleInput['awards'];
+  pending?: SettleInput;
   handId: string;
   startedAt: number;
   deck: CardCode[];
@@ -412,6 +418,7 @@ export class PokerTable {
   private readonly synced = new Map<string, { fp: string; playerId: string | null }>();
   private queuedMessages = 0;
   private hand: HandState | null = null;
+  private readonly storage?: RoomStorageLike;
   private handCounter = 0;
   private autoDeal = false;
   private pendingBlinds: { smallBlind: number; bigBlind: number } | null = null;
@@ -442,6 +449,8 @@ export class PokerTable {
     this.match = opts.match ?? null;
     const competitiveTier = parseCompetitiveRoomCode(this.roomCode);
     if (competitiveTier) {
+      this.storage = opts.storage;
+      if (this.storage) migrateRoom(this.storage, this.now());
       // Competitive tables are configured by their code alone (fixed tier rules, never by query / HTTP setup).
       this.state = this.createInitialState(buildCompetitiveRoomConfig(this.roomCode, competitiveTier));
       this.state.competitive = { tierId: competitiveTier, shotClockSec: this.state.config.turnTimerSec, rabbitHuntEnabled: false };
@@ -1091,6 +1100,7 @@ export class PokerTable {
     if (returning) this.departed.delete(playerId);
     const meta: PlayerMeta = {
       playerId,
+      visitId: newPlayerId(),
       seatToken: returning && keepToken ? returning.seatToken : randomHex(24),
       name,
       seatIndex,
@@ -1669,6 +1679,7 @@ export class PokerTable {
     const stack = tier ? this.randomSimBuyIn(tier) : cfg.startingStack;
     const meta: PlayerMeta = {
       playerId,
+      visitId: newPlayerId(),
       seatToken: '',
       name,
       seatIndex,
@@ -1956,7 +1967,7 @@ export class PokerTable {
     const pos = computeBlindAndFirstActorSeats(eligible, dealer);
 
     this.handCounter += 1;
-    const handId = `${this.handCounter}-${randomHex(3)}`;
+    const handId = `${this.handCounter}-${randomHex(this.storage ? 16 : 3)}`;
     const deck = [...this.deckFactory()];
     const hand: HandState = {
       handId,
@@ -1967,6 +1978,7 @@ export class PokerTable {
       bbSeat: pos.bbSeat,
       smallBlind: cfg.smallBlind,
       bigBlind: cfg.bigBlind,
+      starts: new Map(), awards: [],
       contrib: new Map(),
       names: new Map(),
       toAct: new Set(),
@@ -1998,6 +2010,7 @@ export class PokerTable {
       if (eligible.includes(seat.seatIndex)) {
         seat.status = 'active';
         seat.serverHoleCards = [];
+        hand.starts.set(seat.playerId, { startChips: seat.stack, visitId: meta.visitId });
         hand.contrib.set(seat.playerId, { playerId: seat.playerId, seatIndex: seat.seatIndex, committed: 0, folded: false });
         hand.names.set(seat.playerId, seat.name);
       } else {
@@ -2489,7 +2502,8 @@ export class PokerTable {
     });
     const pots = this.applyRake(this.computePots(), rake.rakeAmount);
     const seatByPlayer = new Map([...hand.contrib.values()].map((c) => [c.playerId, c.seatIndex]));
-    const payouts = distributeShowdownPots(pots, scores, seatByPlayer, hand.dealerSeat, this.state.config.maxSeats);
+    const payouts = distributeShowdownPots(pots, scores, seatByPlayer, hand.dealerSeat, this.state.config.maxSeats,
+      (potNo, playerId, chips) => hand.awards.push({ potNo, playerId, chips }));
     // Bad beats: every showdown loser whose hand qualifies earns one tomato (checked on server-side cards only).
     const won = new Map<string, number>();
     for (const p of payouts) won.set(p.playerId, (won.get(p.playerId) ?? 0) + p.amount);
@@ -2524,7 +2538,27 @@ export class PokerTable {
       tierId: this.state.config.tierId,
     });
     const payouts: PayoutResult[] = winner ? [{ playerId: winner.playerId, amount: rake.netPotAfterRake }] : [];
+    if (winner && rake.netPotAfterRake > 0) hand.awards.push({ potNo: 0, playerId: winner.playerId, chips: rake.netPotAfterRake });
     this.completeHand(payouts, rake, new Map(), potTotal);
+  }
+
+  private settlement(hand: HandState, settledMs: number): SettleInput {
+    const results = [...hand.contrib.values()].map(c => {
+      const { playerId } = c;
+      const start = hand.starts.get(playerId)!;
+      const returned = hand.uncalledReturn?.playerId === playerId ? hand.uncalledReturn.amount : 0;
+      const won = hand.awards.reduce((n, a) => n + (a.playerId === playerId ? a.chips : 0), 0);
+      // A folded player may already have cashed out. The current seat could belong to somebody else.
+      return { ...start, playerId, committed: c.committed + returned, returned,
+        endChips: start.startChips - c.committed + won, showdown: hand.reachedShowdown && !c.folded };
+    });
+    const exits = results.filter(r => {
+      const m = this.players.get(r.playerId);
+      return m?.visitId !== r.visitId || m.leavePending || m.comp?.pendingKick || (m.isBot && r.endChips === 0);
+    }).map(({ playerId, visitId, endChips }) => ({ playerId, visitId, endChips, exitedMs: settledMs }));
+    return { instanceId: this.roomCode, handId: hand.handId, pool: this.match?.pool ?? 'practice',
+      bigBlind: hand.bigBlind, startedMs: hand.startedAt, settledMs, results, awards: hand.awards, exits,
+      stacks: Object.fromEntries(results.map(r => [r.playerId, r.endChips])) };
   }
 
   private completeHand(
@@ -2534,7 +2568,26 @@ export class PokerTable {
     potTotal: number
   ): void {
     const hand = this.hand!;
-    const endedAt = this.now();
+    const endedAt = hand.pending?.settledMs ?? this.now();
+    if (this.storage) {
+      // Freeze bytes across retries, even for an unknown commit outcome. Publish credits only after success.
+      hand.pending ??= this.settlement(hand, endedAt);
+      try {
+        settleHand(this.storage, hand.pending, endedAt);
+      } catch (err) {
+        this.logger.error('[settlement] retrying frozen hand', err);
+        this.schedulePhase(3000, () => {
+          if (this.hand !== hand || !hand.pending) return;
+          this.completeHand(payouts, rake, handNames, potTotal);
+          this.broadcastState();
+        });
+        return;
+      }
+      hand.pending = undefined;
+      if (this.handCounter % 32 === 0) {
+        try { pruneDelivered(this.storage, endedAt); } catch (err) { this.logger.error('[outbox] prune', err); }
+      }
+    }
     this.expireStaleTomatoes(hand.handId);
 
     // The unmatched top was already handed back when betting closed (returnUncalled), so every payout here is a
@@ -3291,7 +3344,7 @@ export class PokerTable {
   private async leaveCompetitive(meta: PlayerMeta, reason: CompetitiveSessionSettlement['reason']): Promise<void> {
     const seat = this.seatOf(meta);
     if (!seat || !meta.comp) return;
-    if (this.mustStayInHand(seat)) {
+    if (this.hand?.pending || this.mustStayInHand(seat)) {
       meta.leavePending = true;
       meta.sitOutRequested = true;
       meta.autoFoldPending = false;
