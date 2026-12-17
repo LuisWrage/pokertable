@@ -140,3 +140,22 @@ it('keeps unsent rows dormant and only prunes acknowledged payloads after the re
   expect(s.sql.exec('SELECT seq FROM room_settlements').toArray()).toHaveLength(2);
   expect(nextDelivery(s, T+RETENTION_MS)?.seq).toBe(2);
 });
+
+it('bounds pruning, preserves halted recovery rows and never resets the sequence', async () => {
+  const s = room();
+  for (let n=1;n<=129;n++) settleHand(s,settleInput('active',n),T);
+  settleHand(s,settleInput('review',1),T);
+  settleHand(s,settleInput('review',2),T);
+  await drain(s,T,async d=>d.instanceId==='review' && d.seq===2
+    ? {status:'review',reason:'conflict'} : {status:'applied'}, 140);
+  const due = T+RETENTION_MS;
+  expect(await maintainOutbox(s,due)).toBe(due+250);
+  expect(rows(s.db,"SELECT seq FROM settlement_outbox WHERE instance_id='active'")).toHaveLength(1);
+  expect(await maintainOutbox(s,due+250)).toBeNull();
+  expect(rows(s.db,'SELECT instance_id,seq FROM settlement_outbox ORDER BY seq')).toEqual([
+    {instance_id:'review',seq:1},{instance_id:'review',seq:2},
+  ]);
+  expect(settleHand(s,settleInput('active',130),due+500).seq).toBe(130);
+  expect(settleHand(s,settleInput('active',1),due+500).created).toBe(false);
+  expect(nextDelivery(s,due+500)?.seq).toBe(130);
+});

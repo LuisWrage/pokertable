@@ -1,3 +1,4 @@
+import type { SettledHandEvent } from '../party/persistence/event';
 import { sqliteRoomStorage } from './support/sqlite';
 import { nextDelivery, type RoomStorageLike } from '../party/persistence/outbox';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -21,7 +22,18 @@ function makeHarness(timings: Partial<TableTimings> = {}, seed = 11, roomCode = 
   const inbox = new Map<string, ServerMessage[]>();
   const table = new PokerTable({
     roomCode, storage,
-    deckFactory: createShuffledDeck,
+    // Separate seeded deck stream so an accidental bust does not change clock/AFK fixtures.
+    deckFactory: (() => {
+      const rand = createSeededRng(seed + 500);
+      return () => {
+        const d = createShuffledDeck().sort();
+        for (let i=d.length-1; i>0; i--) {
+          const j = Math.floor(rand() * (i+1));
+          [d[i],d[j]] = [d[j]!,d[i]!];
+        }
+        return d;
+      };
+    })(),
     botRng: createSeededRng(seed),
     timings: {
       botThinkMs: 20,
@@ -190,6 +202,41 @@ describe('competitive room — table, simulated opponents, orbit commitment, AFK
       expect(event.results).toHaveLength(6);
       for (const r of event.results) expect(h.state('a').seats.find(x => x?.playerId === r.playerId)?.stack).toBe(r.endChips);
     } finally { h.table.dispose(); error.mockRestore(); }
+  });
+
+  it('keeps main pot, side pot and return separate in the actual competitive SQLite event', async () => {
+    const s = sqliteRoomStorage();
+    const h = makeHarness({botArrivalMs: 20000, showdownHoldMs: 5000}, 11, ROOM, s);
+    const players = ['Deep', 'Mid', 'Short'];
+    try {
+      for (const [i,name] of players.entries()) {
+        await h.connect(name);
+        await h.join(name, name, i, {...JOIN,buyIn:2000-i*500});
+      }
+      await h.tick(105);
+      for (const player of players) {
+        const state = h.state(player);
+        expect(state.activeSeatIndex).toBe(h.mySeat(player));
+        await h.send(player, {type:'game:action', action:'allin', handId:state.handId, actionSeq:state.actionSeq});
+        expect(h.errors(player)).toEqual([]);
+      }
+      expect(nextDelivery(s, Date.now())).toBeNull();
+      await h.tick(1000);
+      const event = JSON.parse(nextDelivery(s, Date.now())!.payload) as SettledHandEvent;
+      expect(event.results).toHaveLength(3);
+      expect(event.results.find(r => r.playerId === h.authId('Deep'))).toMatchObject({
+        startChips:2000, committed:2000, returned:500, showdown:true,
+      });
+      const pot = (n: number) => event.awards.filter(a=>a.potNo===n).reduce((sum,a)=>sum+a.chips,0);
+      expect([pot(0),pot(1),pot(2)]).toEqual([3000,1000,0]);
+      const row = s.sql.exec<{stacks:string}>('SELECT stacks FROM room_settlements').toArray()[0]!;
+      const stacks = JSON.parse(row.stacks);
+      for (const r of event.results) {
+        expect(stacks[r.playerId]).toBe(r.endChips);
+        expect(h.state('Deep').seats.find(x=>x?.playerId===r.playerId)?.stack).toBe(r.endChips);
+      }
+      expect(event.results.reduce((n,r)=>n+r.endChips,0)).toBe(4500);
+    } finally { h.table.dispose(); }
   });
 
   it('opens gradually with default arrival times, then deals only after the countdown', async () => {
