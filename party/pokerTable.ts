@@ -3126,6 +3126,8 @@ export class PokerTable {
   }
 
   private chairFree(i: number): boolean {
+    // A halted table (settlementError) deals no more hands: the matchmaker must not seat anybody here.
+    if (this.state.settlementError) return false;
     return !this.state.seats[i] && !this.reservedSeats.has(i) && !this.seatReservations.has(i) && !this.matchHeld(i);
   }
 
@@ -3151,7 +3153,7 @@ export class PokerTable {
    * chairs, so one chair stays free for a person joining at once. Returns how many sat down.
    */
   async matchFill(count: number): Promise<number> {
-    if (!this.isCompetitive() || this.humanSeatedCount() === 0 || this.match?.pool === 'ranked') return 0;
+    if (!this.isCompetitive() || this.state.settlementError || this.humanSeatedCount() === 0 || this.match?.pool === 'ranked') return 0;
     let added = 0;
     await this.enqueue(() => {
       const target = balancing.publicTable.target;
@@ -3175,6 +3177,7 @@ export class PokerTable {
    * otherwise right after its hand. Returns the chair that becomes free, or -1.
    */
   matchReleaseSim(): number {
+    if (this.state.settlementError) return -1;
     const sims = [...this.players.values()].filter((m) => m.isBot && m.seatIndex !== null && !m.leavePending);
     const idle = sims.find((m) => !this.isParticipant(this.state.seats[m.seatIndex!]!));
     const pick = idle ?? sims[0];

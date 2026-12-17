@@ -217,6 +217,11 @@ describe('competitive room — table, simulated opponents, orbit commitment, AFK
       await h.join('a', 'Alba');
       await h.tick(5000);
       expect(h.state('a')).toMatchObject({ isPaused: true, settlementError: 'outbox_full' });
+      // The matchmaker must not seat anybody at a halted table (2E review fix).
+      expect(h.table.matchFreeSeats()).toEqual([]);
+      expect(h.table.matchHold({ reservationId: 'r1', playerId: 'p1', seatIndex: 5, expiresAt: Date.now() + 60000 })).toBe(false);
+      expect(h.table.matchReleaseSim()).toBe(-1);
+      expect(await h.table.matchFill(2)).toBe(0);
       expect(h.state('a').seats[0]?.stack).toBe(JOIN.buyIn);
       expect(h.handNo('a')).toBe(0);
       expect(s.sql.exec('SELECT count(*) AS n FROM settlement_outbox').toArray()).toEqual([{ n: OUTBOX_LIMIT }]);
