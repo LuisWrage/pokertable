@@ -123,7 +123,7 @@ export default function AdminDrawer({ open, onClose, state, myPlayerId, send, sh
             <li key={s.playerId} className="kd-row">
               <span className="kd-row-name">
                 <span className="kd-row-label">{s.name}</span>
-                {s.isBot ? <span className="kd-tag">Bot</span> : s.isHost ? <span className="kd-tag">Host</span> : null}
+                {s.isHost ? <span className="kd-tag">Host</span> : null}
               </span>
               <span className="kd-row-end">
                 {s.playerId !== myPlayerId && !s.isBot && (

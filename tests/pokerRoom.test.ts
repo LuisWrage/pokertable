@@ -309,6 +309,137 @@ describe('PokerTable — hand state machine', () => {
     expect(s.activeSeatIndex).toBe(1); // BB first postflop
   });
 
+  it('returns an unmatched overbet without marking the losing shover as a winner', async () => {
+    const deck = riggedDeck([['AS', 'AH'], ['KS', 'KH']], ['2C', '7D', '9H', '3S', '5D']);
+    const h = makeHarness({ decks: [deck] });
+    const ids = await setupTable(h, 2, { ...CREATE, stack: '1000' });
+    await h.send('a', { type: 'game:requestRebuy', amount: 3000 });
+    await h.send('a', { type: 'admin:approveRebuy', playerId: ids.a, approved: true });
+    await h.send('a', { type: 'admin:startHand' });
+    await h.act('a', 'allin');
+    await h.act('b', 'call');
+    await h.tick(3600);
+    for (const viewer of ['a', 'b', 'spec']) {
+      const s = h.state(viewer);
+      expect(s.seats.slice(0, 2).map((x) => x?.stack)).toEqual([3000, 2000]);
+      expect(s.lastHandLog?.uncalledReturn).toEqual({ playerId: ids.a, amount: 3000 });
+      expect(s.lastHandLog?.winnerNet).toEqual({ [ids.b]: 1000 });
+      expect(s.lastHandLog?.winners.map((w) => [w.playerId, w.amount])).toEqual([[ids.b, 2000]]);
+      expect(s.lastHandLog?.revealedHands?.filter((x) => x.isWinner).map((x) => x.playerId)).toEqual([ids.b]);
+    }
+  });
+
+  it('separates the excess even if the biggest stack wins the contested pot', async () => {
+    const deck = riggedDeck([['KS', 'KH'], ['AS', 'AH']], ['2C', '7D', '9H', '3S', '5D']);
+    const h = makeHarness({ decks: [deck] });
+    const ids = await setupTable(h, 2, { ...CREATE, stack: '1000' });
+    await h.send('a', { type: 'game:requestRebuy', amount: 3000 });
+    await h.send('a', { type: 'admin:approveRebuy', playerId: ids.a, approved: true });
+    await h.send('a', { type: 'admin:startHand' });
+    await h.act('a', 'allin');
+    await h.act('b', 'call');
+    await h.tick(3600);
+    const s = h.state('spec');
+    expect(s.seats[0]?.stack).toBe(5000);
+    expect(s.lastHandLog?.winnerNet).toEqual({ [ids.a]: 1000 });
+    expect(h.records[0]).toMatchObject({
+      potTotal: 2000, uncalledReturn: { playerId: ids.a, amount: 3000 },
+      winners: [{ playerId: ids.a, amount: 2000 }],
+    });
+  });
+
+  it('hands the uncalled top back when betting closes: pot 2000, no side pot, once', async () => {
+    const deck = riggedDeck([['AS', 'AH'], ['KS', 'KH']], ['2C', '7D', '9H', '3S', '5D']);
+    const h = makeHarness({ decks: [deck] });
+    const ids = await setupTable(h, 2, { ...CREATE, stack: '1000' });
+    await h.send('a', { type: 'game:requestRebuy', amount: 3000 });
+    await h.send('a', { type: 'admin:approveRebuy', playerId: ids.a, approved: true });
+    await h.send('a', { type: 'admin:startHand' });
+    const before = h.state('spec').seats.slice(0, 2).reduce((n, x) => n + (x?.stack ?? 0) + (x?.currentBet ?? 0), 0);
+    await h.act('a', 'allin');
+    await h.act('b', 'call');
+    for (const viewer of ['a', 'b', 'spec']) {
+      const s = h.state(viewer);
+      expect(s.activeSeatIndex).toBeNull();
+      expect(s.potTotal).toBe(2000);
+      expect(s.sidePots).toEqual([{ amount: 2000, eligiblePlayerIds: expect.arrayContaining([ids.a, ids.b]) }]);
+      expect(s.seats[0]?.stack).toBe(3000);
+      expect(s.seats[0]?.totalCommitted).toBe(1000);
+      expect(s.uncalledReturn).toEqual({ handId: s.handId, playerId: ids.a, seatIndex: 0, amount: 3000 });
+    }
+    await h.tick(3600);
+    const s = h.state('spec');
+    // Chip conservation: nothing credited twice.
+    expect(s.seats.slice(0, 2).reduce((n, x) => n + (x?.stack ?? 0), 0)).toBe(before);
+    expect(s.seats.slice(0, 2).map((x) => x?.stack)).toEqual([3000, 2000]);
+    expect(s.lastHandLog?.winners.map((w) => [w.playerId, w.amount])).toEqual([[ids.b, 2000]]);
+    expect(s.lastHandLog?.winnerNet).toEqual({ [ids.b]: 1000 });
+  });
+
+  it('returns only the top above the second-biggest of three unequal all-ins (real side pot stays a prize)', async () => {
+    // Anna 1000, Ben 2000, Cleo 5000 (deal order b, c, a). Cleo has the worst hand; Ben wins main + side.
+    const deck = riggedDeck([['AS', 'AH'], ['6S', '6H'], ['KS', 'KH']], ['2C', '7D', '9H', '3S', '5D']);
+    const h = makeHarness({ decks: [deck] });
+    const ids = await setupTable(h, 3, { ...CREATE, stack: '1000' });
+    await h.send('b', { type: 'game:requestRebuy', amount: 1000 });
+    await h.send('c', { type: 'game:requestRebuy', amount: 4000 });
+    await h.send('a', { type: 'admin:approveRebuy', playerId: ids.b, approved: true });
+    await h.send('a', { type: 'admin:approveRebuy', playerId: ids.c, approved: true });
+    await h.send('a', { type: 'admin:startHand' });
+    await h.act('a', 'allin');
+    await h.act('b', 'allin');
+    await h.act('c', 'allin');
+    let s = h.state('spec');
+    expect(s.uncalledReturn).toMatchObject({ playerId: ids.c, amount: 3000 });
+    expect(s.potTotal).toBe(5000);
+    expect(s.sidePots.map((p) => p.amount)).toEqual([3000, 2000]);
+    await h.tick(3600);
+    s = h.state('spec');
+    expect(s.seats.slice(0, 3).map((x) => x?.stack)).toEqual([0, 5000, 3000]);
+    expect(s.lastHandLog?.winners.map((w) => [w.playerId, w.amount])).toEqual([[ids.b, 5000]]);
+    expect(s.lastHandLog?.revealedHands?.filter((x) => x.isWinner).map((x) => x.playerId)).toEqual([ids.b]);
+  });
+
+  it('counts a folded contribution for the return level and keeps its dead money as a prize', async () => {
+    // Anna 1000 all-in, Ben calls 1000, Cleo raises to 3000, Ben folds: Cleo gets 2000 back, Anna wins 3000.
+    const deck = riggedDeck([['KS', 'KH'], ['QS', 'QH'], ['AS', 'AH']], ['2C', '7D', '9H', '3S', '5D']);
+    const h = makeHarness({ decks: [deck] });
+    const ids = await setupTable(h, 3, { ...CREATE, stack: '1000' });
+    await h.send('b', { type: 'game:requestRebuy', amount: 3000 });
+    await h.send('c', { type: 'game:requestRebuy', amount: 5000 });
+    await h.send('a', { type: 'admin:approveRebuy', playerId: ids.b, approved: true });
+    await h.send('a', { type: 'admin:approveRebuy', playerId: ids.c, approved: true });
+    await h.send('a', { type: 'admin:startHand' });
+    await h.act('a', 'allin');
+    await h.act('b', 'call');
+    await h.act('c', 'raise', 3000);
+    await h.act('b', 'fold');
+    let s = h.state('spec');
+    expect(s.uncalledReturn).toMatchObject({ playerId: ids.c, amount: 2000 });
+    expect(s.potTotal).toBe(3000);
+    await h.tick(5000);
+    s = h.state('spec');
+    expect(s.seats.slice(0, 3).map((x) => x?.stack)).toEqual([3000, 3000, 5000]);
+    expect(s.lastHandLog?.winners.map((w) => [w.playerId, w.amount])).toEqual([[ids.a, 3000]]);
+    expect(h.records[0]).toMatchObject({ potTotal: 3000, uncalledReturn: { playerId: ids.c, amount: 2000 } });
+  });
+
+  it('splits the contested pot after the return without crediting the return twice', async () => {
+    const deck = riggedDeck([['AS', 'KH'], ['AD', 'KC']], ['2C', '7D', '9H', '3S', '5D']);
+    const h = makeHarness({ decks: [deck] });
+    const ids = await setupTable(h, 2, { ...CREATE, stack: '1000' });
+    await h.send('a', { type: 'game:requestRebuy', amount: 3000 });
+    await h.send('a', { type: 'admin:approveRebuy', playerId: ids.a, approved: true });
+    await h.send('a', { type: 'admin:startHand' });
+    await h.act('a', 'allin');
+    await h.act('b', 'call');
+    await h.tick(3600);
+    const s = h.state('spec');
+    expect(s.seats.slice(0, 2).map((x) => x?.stack)).toEqual([4000, 1000]);
+    expect(s.lastHandLog?.winners.map((w) => w.amount)).toEqual([1000, 1000]);
+    expect(s.lastHandLog?.winnerNet).toEqual({ [ids.a]: 0, [ids.b]: 0 });
+  });
+
   it('builds main + side pot on a 3-way all-in, tables the hands and runs the board out', async () => {
     // Stacks: Anna 1000, Ben 2000, Cleo 3000 (via approved rebuys). Deal order 1,2,0.
     const deck = riggedDeck(

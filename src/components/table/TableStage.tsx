@@ -108,7 +108,7 @@ export default function TableStage({
   const bb = state.config.bigBlind;
   const live = state.street !== 'waiting' && state.street !== 'showdown';
   const settled = !live;
-  const winners = settled ? state.lastHandLog?.winners ?? [] : [];
+  const winners = settled && state.lastHandLog?.handId === state.handId ? state.lastHandLog.winners : [];
   const fmt = (v: number) => fmtAmount(v, bb, showBB);
   const slotOf = (seatIndex: number) => slots[slotFor(seatIndex, hero, n)];
 
@@ -127,7 +127,7 @@ export default function TableStage({
     return m;
   }, [events]);
   const handOver = settled || state.lastHandLog?.handId === state.handId;
-  const heroWinLabel = mySeatIndex !== null ? winLabels.find((l) => l.seatIndex === mySeatIndex) : undefined;
+  const heroWinLabel = mySeatIndex !== null ? winLabels.find((l) => l.playerId === state.seats[mySeatIndex]?.playerId) : undefined;
 
   const dealerSlot = state.dealerSeatIndex >= 0 ? slotOf(state.dealerSeatIndex) : undefined;
   const heroSeat = mySeatIndex !== null ? state.seats[mySeatIndex] ?? null : null;
@@ -289,7 +289,7 @@ export default function TableStage({
         const folded = seat.status === 'folded';
         const isActive = state.activeSeatIndex === seat.seatIndex;
         const dealFrom = offsetCqw(slot.cards, boardCentre);
-        const label = winLabels.find((l) => l.seatIndex === seat.seatIndex);
+        const label = winLabels.find((l) => l.playerId === seat.playerId);
         const fx = fxBySeat.get(seat.playerId) ?? NO_FX;
         const shownBet = betHold[seat.seatIndex] ?? seat.currentBet;
         return (
@@ -484,7 +484,7 @@ export default function TableStage({
         emojiEvents.map((ev) => {
           const slot = slotOf(ev.seatIndex);
           const def = emojis.find((e) => e.id === ev.emojiId);
-          if (!slot || !def) return null;
+          if (!slot || !def || state.seats[ev.seatIndex]?.playerId !== ev.playerId) return null;
           return (
             <div key={ev.key} className="kyoto-emoji" style={at(slot.emojiBubble)}>
               <Sticker src={def.src} fallback={def.src} label={def.label} />

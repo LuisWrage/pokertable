@@ -348,7 +348,7 @@ describe('portrait geometry (round stools along the stadium, 2..9 seats)', () =>
 
 describe('quick seat (spectator CTA)', () => {
   it('prefers the free or bot-held 6 o\'clock seat, then free seats, then bots', async () => {
-    const { pickQuickSeat } = await import('../src/components/mobile/quickSeat');
+    const { pickQuickSeat } = await import('../src/components/mobile/pickQuickSeat');
     const bot = { isBot: true, reservedForPlayerId: null };
     const human = { isBot: false, reservedForPlayerId: null };
     expect(pickQuickSeat([null, human, null])).toBe(0);

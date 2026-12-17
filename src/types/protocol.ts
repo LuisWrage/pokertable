@@ -98,9 +98,9 @@ export interface LedgerEntry {
   rebuyCount: number;
   currentStack: number;
   netProfit: number;
-  /** Row of a bot (ledger tag "Bot"). */
+  /** Server-controlled ledger row. */
   isBot?: boolean;
-  /** Row of a simulated competitive opponent (quiet ledger hint "Sim"). */
+  /** Row of a simulated competitive opponent. */
   isSimulatedOpponent?: boolean;
 }
 
@@ -125,6 +125,10 @@ export interface HandLogEntry {
   summary: string;
   sawFlop: boolean;
   rakeCollected: number;
+  /** Unmatched showdown chips, included in gross commitments but excluded from winners. */
+  uncalledReturn?: { playerId: string; amount: number };
+  /** Signed result before any deferred grants, independent of animation phase. */
+  winnerNet?: Record<string, number>;
   winners: Array<{ playerId: string; name: string; amount: number; handName?: string }>;
   board: CardCode[];
   /**
@@ -143,6 +147,8 @@ export interface HandLogEntry {
 }
 
 export interface PublicSeatState {
+  /** Optional cosmetic. No inventory, strategy or account status. */
+  frame?: 'frame_bamboo' | 'frame_indigo_ink' | 'frame_weekpass_gold';
   seatIndex: number;
   playerId: string;
   name: string;
@@ -163,13 +169,8 @@ export interface PublicSeatState {
    */
   revealSeq?: number;
   lastActionLabel?: string;
-  /** Seat is played by a server-side bot (stool label "Bot"). */
+  /** Server seat, eligible for takeover in private games. */
   isBot?: boolean;
-  /**
-   * Bot play style. Kept server-side: the server never broadcasts it (players must not read the bots).
-   * Declared for debugging / tests only.
-   */
-  botStyle?: 'tag' | 'lag' | 'calling-station' | 'nit';
   /**
    * A real player asked for this bot's seat while a hand was running: the bot leaves right after the hand and
    * the reserving player sits down. Opaque reservation id (becomes the new player's id for first-time players).
@@ -223,6 +224,12 @@ export interface PublicTableState {
    * source for the reveal menu: `lastHandLog` stays for the ledger and never grants a show by itself.
    */
   showWindowHandId?: string | null;
+  /**
+   * The unmatched top of the biggest contribution, handed back to its owner the moment betting closed for the
+   * hand (all-in not fully called). Already in that seat's stack and no longer in `potTotal` / `sidePots`; the
+   * client flies it from the pot back once. Never a win. Cleared when the next hand is dealt.
+   */
+  uncalledReturn?: { handId: string; playerId: string; seatIndex: number; amount: number } | null;
   /** Competitive rooms only (absent in casual rooms). */
   competitive?: CompetitiveRoomState;
 }
@@ -238,6 +245,8 @@ export type ClientMessage =
       password?: string;
       /** Competitive rooms: chosen buy-in plus the profile values the settlement needs (test phase, no account). */
       competitive?: CompetitiveJoinInfo;
+      /** Public tables: the matchmaker's seat hold. The held chair is used; nobody else may take it meanwhile. */
+      matchReservationId?: string;
     }
   | { type: 'seat:leave' }
   | { type: 'seat:sitOut'; sittingOut: boolean }

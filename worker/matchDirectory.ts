@@ -1,0 +1,114 @@
+/**
+ * Matchmaking directory as one Durable Object (Schritt 2B). Bound in wrangler.jsonc (migration v2) since Luis's go on
+ * 2026-12-17. Without the binding the worker answers 404 on /api/match/* and the lobby falls back to its old
+ * behaviour (a fresh competitive room code per session).
+ *
+ * One instance named "global" serializes every seat decision (the pure Matchmaker queues its own work). It talks to
+ * rooms only through Durable Object RPC on the Main class (mmHold, mmRelease, mmFill, mmReleaseSim, mmFreeSeats), which
+ * is not reachable from the internet. State is in memory: after an eviction the rooms re-register with their next
+ * report, and holds still valid inside a room keep their chair (the room refuses a second hold).
+ */
+import { DurableObject } from 'cloudflare:workers';
+import { getServerByName } from 'partyserver';
+import { Matchmaker, type Bracket, type Pool, type RoomPort, type RoomReport } from '../party/matchmaking/matchmaker';
+import { isTierId, type TierId } from '../src/competitive/tiers';
+import type { Main } from './index';
+
+export interface MatchEnv {
+  Main: DurableObjectNamespace<Main>;
+  MatchDirectory?: DurableObjectNamespace<MatchDirectory>;
+}
+
+const CODE_ALPHABET = '23456789ABCDEFGHJKMNPQRSTUVWXYZ';
+
+/** `COMP-<TIER>-M<P|R><6>`: the tier stays parseable by the existing room config, the pool sits in the code. */
+export function matchRoomCode(b: Bracket): string {
+  const bytes = new Uint8Array(6);
+  crypto.getRandomValues(bytes);
+  let out = `COMP-${b.tierId.toUpperCase()}-M${b.pool === 'ranked' ? 'R' : 'P'}`;
+  for (const x of bytes) out += CODE_ALPHABET[x % CODE_ALPHABET.length];
+  return out;
+}
+
+export function bracketOfCode(code: string): Bracket | null {
+  const m = /^COMP-([A-Z]+)-M([PR])[A-Z0-9]{6}$/.exec(code.toUpperCase());
+  if (!m || !m[1]) return null;
+  const tierId = m[1].toLowerCase();
+  if (!isTierId(tierId)) return null;
+  return { tierId: tierId as TierId, pool: m[2] === 'R' ? 'ranked' : 'practice' };
+}
+
+export class MatchDirectory extends DurableObject<MatchEnv> {
+  private readonly mm: Matchmaker;
+
+  constructor(ctx: DurableObjectState, env: MatchEnv) {
+    super(ctx, env);
+    const room = (code: string) => getServerByName(env.Main, code);
+    const port: RoomPort = {
+      hold: async (code, h) => (await room(code)).mmHold(h),
+      release: async (code, id) => (await room(code)).mmRelease(id),
+      fill: async (code, count) => (await room(code)).mmFill(count),
+      releaseSim: async (code) => (await room(code)).mmReleaseSim(),
+      freeSeats: async (code) => (await room(code)).mmFreeSeats(),
+    };
+    this.mm = new Matchmaker(port, () => Date.now(), Math.random, matchRoomCode);
+  }
+
+  private async arm(): Promise<void> {
+    const due = this.mm.nextDueAt();
+    if (due !== null) await this.ctx.storage.setAlarm(Math.max(Date.now() + 250, due));
+  }
+
+  async alarm(): Promise<void> {
+    await this.mm.tick();
+    await this.arm();
+  }
+
+  /** RPC from a room. */
+  async report(roomCode: string, r: RoomReport): Promise<void> {
+    await this.mm.report(roomCode, r, bracketOfCode(roomCode) ?? undefined);
+    await this.arm();
+  }
+
+  async confirmed(roomCode: string, reservationId: string): Promise<void> {
+    await this.mm.confirm(roomCode, reservationId);
+    await this.arm();
+  }
+
+  /** Public HTTP API, routed by the worker from /api/match/*. */
+  async fetch(req: Request): Promise<Response> {
+    const url = new URL(req.url);
+    const json = (body: unknown, status = 200) =>
+      new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' } });
+    const bracket = (pool: unknown, tier: unknown): Bracket | null =>
+      (pool === 'practice' || pool === 'ranked') && typeof tier === 'string' && isTierId(tier) ? { pool: pool as Pool, tierId: tier as TierId } : null;
+
+    if (req.method === 'GET' && url.pathname.endsWith('/list')) {
+      const b = bracket(url.searchParams.get('pool'), url.searchParams.get('tier'));
+      return b ? json(await this.mm.list(b)) : json({ error: 'BAD_REQUEST' }, 400);
+    }
+    if (req.method !== 'POST') return json({ error: 'METHOD_NOT_ALLOWED' }, 405);
+    let body: Record<string, unknown>;
+    try {
+      body = (await req.json()) as Record<string, unknown>;
+    } catch {
+      return json({ error: 'BAD_REQUEST' }, 400);
+    }
+    const playerId = typeof body.playerId === 'string' && /^[A-Za-z0-9_-]{8,64}$/.test(body.playerId) ? body.playerId : null;
+    if (!playerId) return json({ error: 'BAD_REQUEST' }, 400);
+    if (url.pathname.endsWith('/cancel')) {
+      await this.mm.cancel(playerId);
+      return json({ ok: true });
+    }
+    if (url.pathname.endsWith('/request')) {
+      const b = bracket(body.pool, body.tier);
+      const rating = typeof body.rating === 'number' && Number.isFinite(body.rating) ? Math.max(0, Math.min(10_000, body.rating)) : null;
+      const preference = body.preference === 'fresh' ? 'fresh' : 'existing';
+      if (!b || rating === null) return json({ error: 'BAD_REQUEST' }, 400);
+      const result = await this.mm.request({ playerId, bracket: b, rating, preference });
+      await this.arm();
+      return json(result);
+    }
+    return json({ error: 'NOT_FOUND' }, 404);
+  }
+}

@@ -108,7 +108,7 @@ export interface RoomConnection {
   errors: ServerError[];
   dismissError: (key: string) => void;
   send: (msg: ClientMessage) => void;
-  joinSeat: (seatIndex: number, name: string, password?: string, competitive?: CompetitiveJoinInfo) => void;
+  joinSeat: (seatIndex: number, name: string, password?: string, competitive?: CompetitiveJoinInfo, matchReservationId?: string) => void;
   /** Competitive: the settlement of this player's session (set once, when the server settled the seat). */
   competitiveSettlement: CompetitiveSessionSettlement | null;
   leaveSeat: () => void;
@@ -319,7 +319,7 @@ export function useRoomConnection(roomCode: string): RoomConnection {
   }, [roomCode]);
 
   const joinSeat = useCallback(
-    (seatIndex: number, name: string, password?: string, competitive?: CompetitiveJoinInfo) => {
+    (seatIndex: number, name: string, password?: string, competitive?: CompetitiveJoinInfo, matchReservationId?: string) => {
       const prev = loadSession(roomCode);
       try {
         window.localStorage.setItem(NAME_KEY, name);
@@ -334,6 +334,7 @@ export function useRoomConnection(roomCode: string): RoomConnection {
         ...(prev ? { playerId: prev.playerId, seatToken: prev.seatToken } : {}),
         ...(password ? { password } : {}),
         ...(competitive ? { competitive } : {}),
+        ...(matchReservationId ? { matchReservationId } : {}),
       };
       send(msg);
       // First-time visitors have no identity until session:auth arrives; remember the seat then.

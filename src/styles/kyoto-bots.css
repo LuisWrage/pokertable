@@ -1,19 +1,13 @@
-/* Bots: quiet "Bot" tags and take-over hint on bot stools. (The switch lives in kyoto-switch.css.) */
-
-/* ---- "Bot" in ranking, ledger and host drawer: a quiet inline label next to the name, no box ---- */
-.kyoto-bot-tag {
-  flex: none;
-  display: inline;
-  margin-left: 6px;
-  padding: 0;
-  border: none;
-  background: none;
-  font-family: var(--font-ui);
-  font-size: 10.5px;
-  font-weight: 500;
-  letter-spacing: 0;
-  color: #6F7784;
+/* Quiet inner trim on the existing stool. Action and winner effects have priority. */
+.kyoto-stage .kyoto-seat-finish {
+  position: absolute;
+  inset: 9%;
+  border-radius: 50%;
+  border: 1px solid rgba(187, 176, 134, .62);
+  pointer-events: none;
 }
+.kyoto-stage .kyoto-seat-finish[data-finish="frame_indigo_ink"] { border-color: rgba(130, 156, 195, .72); }
+.kyoto-stage .kyoto-seat-finish[data-finish="frame_weekpass_gold"] { border-color: rgba(216, 174, 98, .78); }
 
 /* ---- bot stool: take-over for spectators ---- */
 .kyoto-stage .kyoto-seat.can-take { cursor: pointer; }

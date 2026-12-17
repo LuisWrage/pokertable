@@ -1,4 +1,4 @@
-import { useEffect, useState, type CSSProperties, type ReactNode } from 'react';
+import { useCallback, useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import {
   calculateRatholingMinBuyIn,
   canClaimDailyReload,
@@ -8,6 +8,16 @@ import {
   strikesInWindow,
 } from '../../competitive/competitiveEngine';
 import { generateCompetitiveRoomCode, saveJoinIntent } from '../../competitive/clientSession';
+import {
+  cancelMatchSeat,
+  fetchMatchListing,
+  formatMatchWait,
+  matchStatusLine,
+  requestMatchSeat,
+  type MatchListing,
+  type MatchPreference,
+  type MatchRequestResult,
+} from '../../competitive/matchClient';
 import { claimDailyReload, isCompetitiveLocked, startSession, type CompetitiveProfile } from '../../competitive/profileStore';
 import { COMPETITIVE_MAX_SEATS, COMPETITIVE_TIERS, type CompetitiveTier, type TierId } from '../../competitive/tiers';
 import { useNow } from '../../hooks/useNow';
@@ -85,19 +95,97 @@ export default function CompetitiveLobby({ navigate, active, profile, update, na
   const nameOk = name.trim().length > 0;
   const canStart = !blocked && !locked && buyIn >= effMin && buyIn <= effMax;
 
+  // Public tables (2B): the lobby asks the matchmaker for a seat. While the directory is not deployed every call
+  // answers null and the old flow (own fresh room, local arrivals) stays exactly as it was.
+  const [preference, setPreference] = useState<MatchPreference>('existing');
+  const [listing, setListing] = useState<MatchListing | null>(null);
+  const [asking, setAsking] = useState(false);
+  const [waiting, setWaiting] = useState<{ waitMs: number | null } | null>(null);
+  const pending = useRef<{ tierId: TierId; buyIn: number; displayName: string; strikes: number } | null>(null);
+
+  useEffect(() => {
+    if (!active || locked) return;
+    let alive = true;
+    const load = () => void fetchMatchListing(tier.id).then((l) => alive && setListing(l));
+    load();
+    const id = window.setInterval(load, 5000);
+    return () => {
+      alive = false;
+      window.clearInterval(id);
+    };
+  }, [active, locked, tier.id]);
+
+  const enterRoom = useCallback(
+    (code: string, p: { tierId: TierId; buyIn: number; displayName: string; strikes: number }, matchReservationId?: string) => {
+      update((prof) => startSession({ ...prof, displayName: p.displayName }, { roomCode: code, tierId: p.tierId, buyIn: p.buyIn, startedAt: Date.now() }));
+      saveJoinIntent(code, { tierId: p.tierId, name: p.displayName, buyIn: p.buyIn, strikesInLast24h: p.strikes, currentRp: profile.rp, matchReservationId });
+      navigate(`/room/${code}`);
+    },
+    [navigate, profile.rp, update],
+  );
+
+  const handleResult = useCallback(
+    (r: MatchRequestResult | null): boolean => {
+      const p = pending.current;
+      if (!p) return true;
+      if (r?.status === 'reserved') {
+        pending.current = null;
+        setWaiting(null);
+        enterRoom(r.roomCode, p, r.reservationId);
+        return true;
+      }
+      if (r?.status === 'waiting') {
+        setWaiting({ waitMs: r.waitMs });
+        return false;
+      }
+      // Off, unreachable or refused: the old way, an own fresh table.
+      pending.current = null;
+      setWaiting(null);
+      enterRoom(generateCompetitiveRoomCode(p.tierId), p);
+      return true;
+    },
+    [enterRoom],
+  );
+
+  // Waiting for a chair after a hand: ask again every 3 s (idempotent per browser, keeps the place in the queue).
+  useEffect(() => {
+    if (!waiting || !active) return;
+    const id = window.setInterval(() => {
+      const p = pending.current;
+      if (!p) return;
+      void requestMatchSeat({ tierId: p.tierId, rating: profile.rp, preference: 'existing' }).then(handleResult);
+    }, 3000);
+    return () => window.clearInterval(id);
+  }, [waiting, active, profile.rp, handleResult]);
+
+  const cancelWaiting = () => {
+    pending.current = null;
+    setWaiting(null);
+    void cancelMatchSeat();
+  };
+
   const start = () => {
-    if (!canStart) return;
+    if (!canStart || asking || waiting) return;
     soundEngine.unlock();
     if (!nameOk) {
       onNeedName();
       return;
     }
-    const code = generateCompetitiveRoomCode(tier.id);
-    const displayName = name.trim().slice(0, MAX_PLAYER_NAME);
-    const strikes = strikesInWindow(profile.earlyLeaveTimestamps, Date.now()).length;
-    update((p) => startSession({ ...p, displayName }, { roomCode: code, tierId: tier.id, buyIn, startedAt: Date.now() }));
-    saveJoinIntent(code, { tierId: tier.id, name: displayName, buyIn, strikesInLast24h: strikes, currentRp: profile.rp });
-    navigate(`/room/${code}`);
+    const p = {
+      tierId: tier.id,
+      buyIn,
+      displayName: name.trim().slice(0, MAX_PLAYER_NAME),
+      strikes: strikesInWindow(profile.earlyLeaveTimestamps, Date.now()).length,
+    };
+    if (!listing) {
+      enterRoom(generateCompetitiveRoomCode(p.tierId), p);
+      return;
+    }
+    pending.current = p;
+    setAsking(true);
+    void requestMatchSeat({ tierId: p.tierId, rating: profile.rp, preference })
+      .then(handleResult)
+      .finally(() => setAsking(false));
   };
 
   // What the one primary action says. A tier that is only previewed keeps the button in place, quietly switched off.
@@ -176,7 +264,7 @@ export default function CompetitiveLobby({ navigate, active, profile, update, na
             <span className="lc-num">{fmtInt(tier.bigBlind)}</span>
           </p>
           <div className="lc-hero-id">
-            <p className="lc-hero-name">{tier.name}</p>
+            <p className="lc-hero-name">{tier.name} · mit Bots</p>
             <p className="lc-hero-meta">
               <span className="lc-num">{COMPETITIVE_MAX_SEATS}</span>-Max · <span className="lc-num">{tier.requiredOrbits}</span> Orbits Pflicht ·{' '}
               <Qty value={fmtFactor(tier.rpMultiplier)} unit="RP" />
@@ -222,6 +310,47 @@ export default function CompetitiveLobby({ navigate, active, profile, update, na
           </p>
         </div>
 
+        {listing && !blocked && !locked && (
+          <div className="lc-match" data-qa="match-choice">
+            {waiting ? (
+              <>
+                <p className="lc-match-status" role="status" data-qa="match-status">
+                  Alle Plätze belegt · Platz nach der Hand {formatMatchWait(waiting.waitMs)}
+                </p>
+                <button type="button" className="lc-text-btn" data-qa="match-cancel" onClick={cancelWaiting}>
+                  Abbrechen
+                </button>
+              </>
+            ) : (
+              <>
+                <div className="lc-match-options" role="radiogroup" aria-label="Tisch">
+                  {(
+                    [
+                      ['existing', 'An bestehenden Tisch setzen'],
+                      ['fresh', 'Frischen Tisch suchen'],
+                    ] as const
+                  ).map(([id, label]) => (
+                    <button
+                      key={id}
+                      type="button"
+                      role="radio"
+                      aria-checked={preference === id}
+                      data-qa={`match-${id}`}
+                      className={`lc-match-option${preference === id ? ' is-active' : ''}`}
+                      onClick={() => setPreference(id)}
+                    >
+                      {label}
+                    </button>
+                  ))}
+                </div>
+                <p className="lc-match-status" data-qa="match-status">
+                  {matchStatusLine(listing, preference)}
+                </p>
+              </>
+            )}
+          </div>
+        )}
+
         <div className="lc-hero-play">
           <div className="lc-hero-buyin">
             <Qty className="lc-buyin-value" numClassName="lc-buyin-number" value={fmtInt(shownValue)} unit="Chips" qa="buyin-value" />
@@ -231,7 +360,7 @@ export default function CompetitiveLobby({ navigate, active, profile, update, na
             type="button"
             className={`lc-cta${blocked || locked ? ' is-quiet' : ''}`}
             data-qa="competitive-start"
-            disabled={!canStart}
+            disabled={!canStart || asking || !!waiting}
             onClick={start}
           >
             {cta}

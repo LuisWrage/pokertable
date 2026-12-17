@@ -124,7 +124,7 @@ export default function Seat({
               ? (e) => { if (e.key === 'Enter') onAfk(e.currentTarget); }
               : undefined
       }
-      title={onTakeOver ? 'Platz übernehmen' : seat.isSimulatedOpponent ? 'Simulierter Gegner (Testmodus)' : seat.name}
+      title={onTakeOver ? 'Platz übernehmen' : seat.name}
       aria-label={isMe ? `Dein Platz, ${seat.name}: Sticker senden` : onTakeOver ? `Platz von ${seat.name} übernehmen` : onAfk ? `${seat.name} ist AFK` : seat.name}
       aria-haspopup={isMe ? 'menu' : undefined}
       aria-expanded={isMe ? stickerOpen : undefined}
@@ -150,6 +150,9 @@ export default function Seat({
         ) : (
           <span className="kyoto-stool-img kyoto-stool-css" aria-hidden />
         )}
+        {seat.frame && !allin && !isWinner && !isActive && (
+          <span className="kyoto-seat-finish" data-finish={seat.frame} aria-hidden />
+        )}
         {allin && <span className="kyoto-allin-frame" aria-hidden />}
         {fx.map((ev) => {
           const delay = { animationDelay: `${ev.delay}s` };
@@ -171,7 +174,6 @@ export default function Seat({
         {isWinner && <span className="kyoto-winner-mark" data-qa="winner" aria-hidden />}
         <div className="kyoto-stool-text">
           {seat.isHost && <span className="kyoto-host">Host</span>}
-          {seat.isBot && !seat.isSimulatedOpponent && <span className="kyoto-host">Bot</span>}
           <div className="kyoto-player-name">{seat.name}</div>
           {/* Plain read-out: chips / BB is switched only in the top-left HUD. A click anywhere in the own name circle
               falls through to the seat and opens the sticker menu. */}

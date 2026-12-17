@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { PublicSeatState, PublicTableState } from '../src/types/protocol';
-import { diffSeatActions, netWin } from '../src/hooks/useSeatActionEvents';
+import { diffSeatActions } from '../src/hooks/useSeatActionEvents';
 
 const seat = (i: number, over: Partial<PublicSeatState> = {}): PublicSeatState => ({
   seatIndex: i,
@@ -63,15 +63,54 @@ describe('client signal for server turn timeouts', () => {
   });
 });
 
-describe('netWin (big "+N" for the winner)', () => {
-  it('is the final stack minus the stack the seat started the hand with', () => {
-    expect(netWin(300, 1000, 1240)).toBe(240);
+describe('showdown identity and signed amounts', () => {
+  const end = (net: number) => table({ street: 'showdown', lastHandLog: {
+    handId: 'h1', timestamp: 0, summary: '', sawFlop: true, rakeCollected: 0, board: [], actions: [],
+    winners: [30, 50].map(amount => ({ playerId: 'p2', name: 'P2', amount })),
+    winnerNet: { p2: net },
+  } });
+  it.each([40, 0, -10])('uses net %i even before payout, combining shares by player', net => {
+    const result = end(net);
+    const wins = diffSeatActions(table({}), result).filter(e => e.kind === 'win');
+    expect(wins).toEqual([expect.objectContaining({ playerId: 'p2', seatIndex: 2, amount: 80, net })]);
+    expect(diffSeatActions(result, result)).toEqual([]);
   });
-  it('falls back to the pot share when the hand was not net positive (split pot)', () => {
-    expect(netWin(50, 1000, 990)).toBe(50);
-    expect(netWin(50, 1000, 1000)).toBe(50);
+  it('ignores a stale log or missing recipient', () => {
+    const result = end(40);
+    result.seats[2] = seat(2, { playerId: 'replacement' });
+    expect(diffSeatActions(table({}), result).some(e => e.kind === 'win')).toBe(false);
+    const stale = end(40);
+    stale.lastHandLog!.handId = 'older';
+    expect(diffSeatActions(table({}), stale).some(e => e.kind === 'win')).toBe(false);
   });
-  it('falls back to the pot share without a known start stack', () => {
-    expect(netWin(120, undefined, 1500)).toBe(120);
+});
+
+describe('uncalled return when betting closes', () => {
+  // Deep (seat 0) shoved 4000, Short (seat 2) called all-in for 1000. The server already handed 3000 back.
+  const shove = table({
+    street: 'preflop', board: [], potTotal: 5000, currentHighBet: 4000, activeSeatIndex: 2,
+    seats: [seat(0, { stack: 0, currentBet: 4000, lastActionLabel: 'All-In 4000' }), null as unknown as PublicSeatState, seat(2, { stack: 1000, currentBet: 0 })],
+  });
+  const closed = table({
+    street: 'preflop', board: [], potTotal: 2000, currentHighBet: 0, activeSeatIndex: null, actionSeq: 6,
+    seats: [seat(0, { stack: 3000, currentBet: 0, lastActionLabel: 'All-In 4000' }), null as unknown as PublicSeatState, seat(2, { stack: 0, currentBet: 0, lastActionLabel: 'Call 1000' })],
+    uncalledReturn: { handId: 'h1', playerId: 'p0', seatIndex: 0, amount: 3000 },
+  });
+
+  it('flies the 3000 back once, after the sweep, and never as a win', () => {
+    const ev = diffSeatActions(shove, closed);
+    const ret = ev.filter((e) => e.kind === 'return');
+    expect(ret).toEqual([expect.objectContaining({ seatIndex: 0, playerId: 'p0', amount: 3000, stackBefore: 0, handId: 'h1' })]);
+    const lastCollect = Math.max(...ev.filter((e) => e.kind === 'collect').map((e) => e.delay));
+    expect(ret[0]!.delay).toBeGreaterThan(lastCollect);
+    expect(ev.some((e) => e.kind === 'win')).toBe(false);
+    // Later snapshots of the same hand do not replay it.
+    expect(diffSeatActions(closed, { ...closed, street: 'flop', board: ['2C', '7D', '9H'], actionSeq: 7 }).some((e) => e.kind === 'return')).toBe(false);
+  });
+
+  it('ignores a return of another hand or a seat that changed hands', () => {
+    expect(diffSeatActions(shove, { ...closed, uncalledReturn: { ...closed.uncalledReturn!, handId: 'old' } }).some((e) => e.kind === 'return')).toBe(false);
+    const swapped = { ...closed, seats: [seat(0, { playerId: 'other', stack: 3000 }), null, closed.seats[2]!] } as PublicTableState;
+    expect(diffSeatActions(shove, swapped).some((e) => e.kind === 'return')).toBe(false);
   });
 });

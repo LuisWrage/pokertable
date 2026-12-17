@@ -153,3 +153,30 @@ describe('all-in runout', () => {
     expect(stageSnapshot(before, result, 0)?.map((s) => s.phase)).toEqual(['action', 'reveal', 'mark', 'paid']);
   });
 });
+
+describe('uncalled return at the start of a runout', () => {
+  // Sora shoved 4.000 into the hero's 2.000 (hero called all-in). The server returned 2.000 with the closing call.
+  const deepShove = table({
+    street: 'preflop', board: [], potTotal: 4020, currentHighBet: 4000, actionSeq: 3,
+    seats: [seat(0, { stack: 1980, currentBet: 20, holeCards: ['8D', '7H'] }), seat(1, { stack: 0, currentBet: 4000, status: 'allin', lastActionLabel: 'All-In 4000' })],
+  });
+  const closed = table({
+    street: 'preflop', board: [], potTotal: 4000, currentHighBet: 0, actionSeq: 4, activeSeatIndex: null, turnDeadlineTs: null,
+    uncalledReturn: { handId: 'h1', playerId: 'p1', seatIndex: 1, amount: 2000 },
+    seats: [
+      seat(0, { stack: 0, status: 'allin', holeCards: ['8D', '7H'], shownCardIndices: [0, 1], revealSeq: 1, lastActionLabel: 'Call 1980' }),
+      seat(1, { stack: 2000, status: 'allin', holeCards: ['3H', 'KS'], shownCardIndices: [0, 1], revealSeq: 1, lastActionLabel: 'All-In 4000' }),
+    ],
+  });
+
+  it('holds the returned chips off the stack until the flight has landed, then shows them once', () => {
+    const st = stageRunoutStart(deepShove, closed, 0)!;
+    expect(st.map((s) => s.phase)).toEqual(['action', 'reveal']);
+    expect(st[0].state.seats[1]!.stack).toBe(0);
+    const ret = diffSeatActions(deepShove, st[0].state).find((e) => e.kind === 'return')!;
+    expect(ret).toMatchObject({ amount: 2000, seatIndex: 1 });
+    expect(st[1].atMs).toBeGreaterThanOrEqual(Math.round((ret.delay + 0.42) * 1000));
+    expect(st[1].state.seats[1]!.stack).toBe(2000);
+    expect(diffSeatActions(st[0].state, st[1].state).some((e) => e.kind === 'return')).toBe(false);
+  });
+});

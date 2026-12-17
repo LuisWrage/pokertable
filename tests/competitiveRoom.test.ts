@@ -23,6 +23,7 @@ function makeHarness(timings: Partial<TableTimings> = {}, seed = 11, roomCode = 
     botRng: createSeededRng(seed),
     timings: {
       botThinkMs: 20,
+      botArrivalMs: 0, // existing AFK and settlement fixtures need a full table
       autoStartDelayMs: 100,
       showWindowMs: 200,
       showdownHoldMs: 200,
@@ -149,6 +150,54 @@ describe('competitive room — table, simulated opponents, orbit commitment, AFK
   });
   afterEach(() => {
     vi.useRealTimers();
+  });
+
+  it('opens gradually with default arrival times, then deals only after the countdown', async () => {
+    const h = makeHarness({ botArrivalMs: null, botThinkMs: 20000 });
+    await h.connect('luis');
+    await h.join('luis', 'Luis', 0);
+    const count = () => h.state('luis').seats.filter(Boolean).length;
+    expect(count()).toBe(1);
+    await h.tick(3999);
+    expect(count()).toBe(1);
+    await h.tick(4001);
+    expect(count()).toBe(2);
+    expect(h.handNo('luis')).toBe(0);
+    await h.tick(7000);
+    expect(count()).toBe(3);
+    await h.tick(3000);
+    expect(h.handNo('luis')).toBe(1);
+    await h.tick(17000);
+    expect(count()).toBeGreaterThanOrEqual(3);
+    assertNoLeak(h, 'luis');
+    h.table.dispose();
+  });
+
+  it('rechecks the free seat on a delayed arrival and waits for a new hand before dealing the newcomer in', async () => {
+    const h = makeHarness({ botArrivalMs: 1000, botThinkMs: 20000 });
+    await h.connect('luis');
+    await h.join('luis', 'Luis', 0);
+    await h.tick(500);
+    await h.connect('mara');
+    await h.join('mara', 'Mara', 1);
+    await h.tick(500);
+    const st = h.state('luis');
+    expect(st.seats[1]?.name).toBe('Mara');
+    expect(st.seats[2]).toMatchObject({ isBot: true, status: 'sitting_out', hasCards: false });
+    expect(st.seats.filter(Boolean)).toHaveLength(3);
+    h.table.dispose();
+    await h.tick(15000);
+    expect(h.state('luis').seats.filter(Boolean)).toHaveLength(3);
+  });
+
+  it('cancels the queued arrival when the only player leaves before the first hand', async () => {
+    const h = makeHarness({ botArrivalMs: null });
+    await h.connect('luis');
+    await h.join('luis', 'Luis', 0);
+    await h.send('luis', { type: 'seat:leave' });
+    await h.tick(25000);
+    expect(h.state('luis').seats.filter(Boolean)).toHaveLength(0);
+    h.table.dispose();
   });
 
   it('starts 6-max with five simulated opponents and blocks host controls and rabbit hunt', async () => {

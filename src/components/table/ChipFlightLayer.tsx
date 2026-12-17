@@ -11,6 +11,8 @@ import { STAGE_H_CQW, type CenterLayout, type Pt, type SlotLayout } from './layo
 export const EASE_GLIDE: [number, number, number, number] = [0.22, 1, 0.36, 1];
 
 export interface Flight {
+  /** Pot -> seat flights (win, uncalled return) are bound to this room, hand and seat holder. */
+  winner?: Pick<WinLabel, 'roomCode' | 'handId' | 'playerId' | 'seatIndex'>;
   id: number;
   amount: number;
   variant: ChipVariant;
@@ -95,11 +97,14 @@ export function routeAroundBoard(from: Pt, to: Pt, box: Box | undefined, stageHC
 }
 
 export interface WinLabel {
+  roomCode: string;
+  handId: string;
+  playerId: string;
   id: number;
   seatIndex: number;
   /** Pot share. */
   amount: number;
-  /** Net result of the hand ("+N"); the pot share when the hand was not net positive. */
+  /** Net result of the hand ("+N"); only displayed for a positive result. */
   net: number;
 }
 
@@ -156,6 +161,7 @@ export function useChipFlights(
   const idRef = useRef(1);
   const timers = useRef<number[]>([]);
   const potTimer = useRef<number | null>(null);
+  const scope = useRef({ room: state.roomCode, hand: state.handId });
 
   useEffect(
     () => () => {
@@ -167,6 +173,16 @@ export function useChipFlights(
   );
 
   useIsoLayoutEffect(() => {
+    if (scope.current.hand !== state.handId || scope.current.room !== state.roomCode) {
+      scope.current = { room: state.roomCode, hand: state.handId };
+      for (const timer of timers.current) window.clearTimeout(timer);
+      timers.current = [];
+      if (potTimer.current !== null) window.clearTimeout(potTimer.current);
+      potTimer.current = null;
+      setFlights([]);
+      setBetHold({});
+      setWinLabels([]);
+    }
     const later = (ms: number, fn: () => void) => {
       timers.current.push(window.setTimeout(fn, ms));
     };
@@ -176,6 +192,7 @@ export function useChipFlights(
     const next: Flight[] = [];
     const holds: Record<number, number> = {};
     let potLandS = -1;
+    let returned: { amount: number; startS: number } | null = null;
 
     for (const ev of fresh) {
       const slot = slotOf(ev.seatIndex);
@@ -270,12 +287,39 @@ export function useChipFlights(
         continue;
       }
 
-      if (ev.kind === 'win') {
+      if (ev.kind === 'return') {
+        // The unmatched top leaves the pot once and lands on its owner's stack. No rim, no WIN, no +N.
+        if (ev.handId !== state.handId || ev.roomCode !== state.roomCode || seat?.playerId !== ev.playerId) continue;
         const duration = reduce ? REDUCED_S : MOTION.toWinner;
         next.push({
           id: idRef.current++,
           amount: ev.amount,
           variant: 'centerPot',
+          winner: { handId: ev.handId, roomCode: ev.roomCode, playerId: ev.playerId, seatIndex: ev.seatIndex },
+          from: center.potChips,
+          to: slot.stackChips,
+          delay: ev.delay,
+          duration,
+          arc: reduce ? 0 : 1.1,
+          hiddenBeforeStart: true,
+          fadeOut: true,
+          via: routeAroundBoard(center.potChips, slot.stackChips, center.boardBox, center.stageHCqw),
+          avoid: center.boardBox,
+          fadeFrom: center.winFadeFrom,
+        });
+        returned = { amount: ev.amount, startS: ev.delay };
+        continue;
+      }
+
+      if (ev.kind === 'win') {
+        if (ev.handId !== state.handId || ev.roomCode !== state.roomCode || seat?.playerId !== ev.playerId) continue;
+        const winner = { handId: ev.handId, roomCode: ev.roomCode, playerId: ev.playerId, seatIndex: ev.seatIndex };
+        const duration = reduce ? REDUCED_S : MOTION.toWinner;
+        next.push({
+          id: idRef.current++,
+          amount: ev.amount,
+          variant: 'centerPot',
+          winner,
           from: center.potChips,
           to: slot.stackChips,
           delay: ev.delay,
@@ -290,9 +334,9 @@ export function useChipFlights(
         const labelId = idRef.current++;
         // Lands together with the potWin cascade (played at 60% of the glide in useSeatActionEvents).
         const showAt = (ev.delay + duration * 0.6) * 1000;
-        const { seatIndex, amount } = ev;
-        const net = ev.net ?? amount;
-        later(showAt, () => setWinLabels((l) => [...l, { id: labelId, seatIndex, amount, net }]));
+        const { amount, net } = ev;
+        if (net === undefined || net <= 0) continue;
+        later(showAt, () => setWinLabels((l) => [...l, { id: labelId, ...winner, amount, net }]));
         later(showAt + WIN_LABEL_MS, () => setWinLabels((l) => l.filter((x) => x.id !== labelId)));
       }
     }
@@ -304,19 +348,26 @@ export function useChipFlights(
     if (potLandS >= 0) {
       if (potTimer.current !== null) window.clearTimeout(potTimer.current);
       const target = collected;
+      // With an uncalled return the swept total shows first, then the return lifts off and the pot drops to the
+      // contested amount (collected no longer contains it).
+      const shownFirst = returned ? target + returned.amount : target;
       potTimer.current = window.setTimeout(() => {
         potTimer.current = null;
-        setPotShown(target);
-        if (target > 0) setPotPulse((n) => n + 1);
+        setPotShown(shownFirst);
+        if (shownFirst > 0) setPotPulse((n) => n + 1);
       }, potLandS * 1000);
+      if (returned) later(Math.max(potLandS, returned.startS) * 1000 + 1, () => setPotShown(target));
     } else if (potTimer.current === null) {
       setPotShown(collected);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [events, collected]);
+  }, [events, collected, state.roomCode, state.handId]);
 
   const removeFlight = useCallback((id: number) => setFlights((f) => f.filter((x) => x.id !== id)), []);
-  return { flights, winLabels, betHold, potShown, potPulse, removeFlight };
+  const current = (w: NonNullable<Flight['winner']>) => w.roomCode === state.roomCode &&
+    w.handId === state.handId && state.seats[w.seatIndex]?.playerId === w.playerId;
+  return { flights: flights.filter(f => !f.winner || current(f.winner)),
+    winLabels: winLabels.filter(current), betHold, potShown, potPulse, removeFlight };
 }
 
 /** One chip pile gliding between two stage anchors (transform + opacity only). */

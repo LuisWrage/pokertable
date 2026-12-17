@@ -262,12 +262,12 @@ describe('botBrain — play styles and think time', () => {
 /* Room integration                                                                          */
 /* ----------------------------------------------------------------------------------------- */
 
-function makeHarness(timings: Partial<TableTimings> = {}, seed = 7) {
+function makeHarness(timings: Partial<TableTimings> = {}, seed = 7, rng = createSeededRng(seed), deckFactory: () => CardCode[] = createShuffledDeck) {
   const inbox = new Map<string, ServerMessage[]>();
   const table = new PokerTable({
     roomCode: 'CLUB-BOTS',
-    deckFactory: createShuffledDeck,
-    botRng: createSeededRng(seed),
+    deckFactory,
+    botRng: rng,
     timings: { botThinkMs: 20, autoStartDelayMs: 100, showWindowMs: 200, showdownHoldMs: 200, runoutStepMs: 50, ...timings },
     transport: {
       send(connId, msg) {
@@ -337,6 +337,7 @@ function assertNoBotLeak(h: ReturnType<typeof makeHarness>, conn: string): numbe
     expect(raw).not.toContain('serverHoleCards');
     expect(raw).not.toContain('"deck"');
     expect(raw).not.toContain('botStyle');
+    expect(raw).not.toMatch(/\"(profile|items|archetype|handLimit|pace|sizing)\":/);
     for (const seat of m.state.seats) {
       if (!seat?.isBot || !seat.holeCards) continue;
       const showdown = m.state.street === 'showdown' && seat.status !== 'folded';
@@ -583,6 +584,79 @@ describe('room — fill empty seats with bots', () => {
     expect(row.rebuyCount).toBeGreaterThanOrEqual(1);
     expect(row.totalBuyIn).toBeGreaterThanOrEqual(4000);
     h.table.dispose();
+  });
+
+  it('emits at most one greeting in the first four seconds and drops stale timers on pause', async () => {
+    for (const paused of [false, true]) {
+      const h = makeHarness({ botThinkMs: 8000 }, 7, () => 0);
+      await h.connect('host', CREATE_BOTS);
+      await h.join('host', 0, 'Luis');
+      await h.tick(200);
+      if (paused) await h.send('host', { type: 'admin:pause', paused: true });
+      await h.tick(4000);
+      expect(h.messages('host').filter(m => m.type === 'emoji:broadcast')).toHaveLength(0);
+      await h.tick(600);
+      const events = h.messages('host').filter(m => m.type === 'emoji:broadcast');
+      expect(events).toHaveLength(paused ? 0 : 1);
+      if (!paused) expect(events[0]).toMatchObject({ emojiId: 'clap' });
+      h.table.dispose();
+    }
+  });
+
+  it('uses a real earned throw once after losing with aces and retires only after showdown', async () => {
+    // Dealt in order BB (bot), button (host), burn, flop, burn, turn, burn, river.
+    const top: CardCode[] = ['AS','KC','AD','KD','2S','KH','7D','4H','6H','3S','8D','9C'];
+    let roll = .65; // LAG, no greeting
+    const h = makeHarness({ showdownHoldMs: 5000, botArrivalMs: 8000 }, 7, () => roll,
+      () => [...top, ...createShuffledDeck().filter(c => !top.includes(c))]);
+    await h.connect('host', { ...CREATE_BOTS, seats: '2' });
+    await h.join('host', 0, 'Luis');
+    await h.tick(150);
+    const hand = h.state('host');
+    const old = hand.seats[1]!.playerId;
+    expect(h.table.debugBotStyle(1)).toBe('lag');
+    roll = .1; // accepted reaction and throwable
+    await h.send('host', { type: 'game:action', handId: hand.handId, actionSeq: hand.actionSeq, action: 'allin' });
+    await h.tick(500);
+    expect(h.state('host').lastHandLog?.winners[0]?.name).toBe('Luis');
+    expect(h.state('host').seats[1]?.stack).toBe(0);
+    const throws = () => h.messages('host').filter(m => m.type === 'table:tomatoThrown');
+    expect(throws()).toHaveLength(0);
+    await h.tick(3000);
+    expect(throws()).toEqual([expect.objectContaining({ fromSeatIndex: 1, targetSeatIndex: 0 })]);
+    expect(h.state('host').seats[1]?.playerId).toBe(old);
+    await h.tick(2200);
+    expect(h.state('host').seats[1]).toBeNull();
+    expect(throws()).toHaveLength(1);
+    expect(h.state('host').ledger.find(l => l.playerId === old)?.currentStack).toBe(0);
+    h.table.dispose();
+  });
+
+  it('rotates a dealt-in deep stack after settlement and protects the replacement slot', async () => {
+    for (const claim of [false, true]) {
+      const h = makeHarness({ botArrivalMs: 1500, botThinkMs: 5000 });
+      await h.connect('host', { ...CREATE_BOTS, seats: '2' });
+      await h.join('host', 0, 'Luis');
+      const old = h.table.debugServerState().seats[1]!;
+      old.stack = 5200;
+      await h.tick(150);
+      const hand = h.state('host');
+      await h.send('host', { type: 'game:action', handId: hand.handId, actionSeq: hand.actionSeq, action: 'fold' });
+      expect(h.state('host').seats[1]?.playerId).toBe(old.playerId);
+      await h.tick(300);
+      expect(h.state('host').seats[1]).toBeNull();
+      if (claim) {
+        await h.connect('guest');
+        await h.join('guest', 1, 'Gast');
+      }
+      await h.tick(1600);
+      const seat = h.state('host').seats[1]!;
+      expect(seat.playerId).not.toBe(old.playerId);
+      if (claim) expect(seat.name).toBe('Gast');
+      else expect(seat.isBot).toBe(true);
+      expect(h.state('host').ledger.some(r => r.playerId === old.playerId)).toBe(true);
+      h.table.dispose();
+    }
   });
 
   it('pause and dispose clear the pending bot move', async () => {
