@@ -224,6 +224,12 @@ export interface PublicTableState {
    * source for the reveal menu: `lastHandLog` stays for the ledger and never grants a show by itself.
    */
   showWindowHandId?: string | null;
+  /**
+   * The unmatched top of the biggest contribution, handed back to its owner the moment betting closed for the
+   * hand (all-in not fully called). Already in that seat's stack and no longer in `potTotal` / `sidePots`; the
+   * client flies it from the pot back once. Never a win. Cleared when the next hand is dealt.
+   */
+  uncalledReturn?: { handId: string; playerId: string; seatIndex: number; amount: number } | null;
   /** Competitive rooms only (absent in casual rooms). */
   competitive?: CompetitiveRoomState;
 }

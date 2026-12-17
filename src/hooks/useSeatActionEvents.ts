@@ -10,12 +10,13 @@ import type { PublicSeatState, PublicTableState } from '../types/protocol';
  * - blind: forced blind posted at the start of a hand (chip slide only, no stamp, no sound)
  * - collect: a seat's street bet sweeping into the centre pot (street change or hand end)
  * - win: pot share sliding to a winner's stack
+ * - return: the unmatched top of an all-in flying back from the pot to its owner when betting closed (never a win)
  *
  * The server collapses the action that closes a betting round into the same broadcast as the
  * street change (bets reset to 0, an active seat's label is cleared), so that closing action is
  * inferred from the seat that was on the clock in the previous snapshot.
  */
-export type SeatActionKind = 'blind' | 'check' | 'call' | 'bet' | 'raise' | 'allin' | 'fold' | 'collect' | 'win';
+export type SeatActionKind = 'blind' | 'check' | 'call' | 'bet' | 'raise' | 'allin' | 'fold' | 'collect' | 'win' | 'return';
 
 export interface SeatActionEvent {
   /** Unique, monotonically increasing per client. */
@@ -62,7 +63,7 @@ function labelNumber(label: string): number {
   return m && m[1] ? Number(m[1]) : 0;
 }
 
-function classifyLabel(label: string): Exclude<SeatActionKind, 'collect' | 'win'> | null {
+function classifyLabel(label: string): Exclude<SeatActionKind, 'collect' | 'win' | 'return'> | null {
   if (label.startsWith('Check')) return 'check';
   if (label.startsWith('Call')) return 'call';
   if (label.startsWith('Bet')) return 'bet';
@@ -164,9 +165,23 @@ export function diffSeatActions(prev: PublicTableState | null, next: PublicTable
     if (i === 0) collectEnd = start;
   }
 
-  // 3) Hand result: pot shares slide to the winners' stacks.
+  // 3) Betting closed with an all-in not fully called: the unmatched top flies back once, right after the sweep.
+  let returnEnd = 0;
+  const ret = next.uncalledReturn;
+  if (ret && ret.handId === next.handId && prev.uncalledReturn?.handId !== next.handId && ret.amount > 0) {
+    const seat = next.seats[ret.seatIndex];
+    if (seat && seat.playerId === ret.playerId) {
+      const delay = collectEnd > 0 ? collectEnd + MOTION.settle : slideEnd > 0 ? slideEnd + MOTION.settle : 0.1;
+      out.push({ kind: 'return', seatIndex: ret.seatIndex, playerId: ret.playerId, amount: ret.amount, delay,
+        stackBefore: Math.max(0, seat.stack - ret.amount), handId: next.handId, roomCode: next.roomCode });
+      returnEnd = delay + MOTION.toWinner;
+    }
+  }
+
+  // 4) Hand result: pot shares slide to the winners' stacks.
   if (handEnded && next.lastHandLog) {
-    const delay = collectEnd > 0 ? collectEnd + MOTION.settle : slideEnd > 0 ? slideEnd + MOTION.settle : 0.1;
+    const delay = returnEnd > 0 ? returnEnd + MOTION.settle
+      : collectEnd > 0 ? collectEnd + MOTION.settle : slideEnd > 0 ? slideEnd + MOTION.settle : 0.1;
     const prizes = new Map<string, number>();
     for (const { playerId, amount } of next.lastHandLog.winners) {
       if (amount > 0) prizes.set(playerId, (prizes.get(playerId) ?? 0) + amount);
@@ -206,6 +221,8 @@ export function seatActionSound(
       return heroPlayerId !== null && ev.playerId === heroPlayerId ? null : { name: 'cardDeal', gain: 0.7 };
     case 'win':
       return { name: 'chipPotWin' };
+    case 'return':
+      return { name: 'chipBet', gain: 0.6 };
     default:
       return null;
   }
@@ -288,7 +305,7 @@ export function useSeatActionEvents(
       if (cue && !(ev.kind === 'win' && wonPlayed)) {
         // one cascade per hand, not per winner
         if (ev.kind === 'win') wonPlayed = true;
-        const at = (ev.delay + (ev.kind === 'check' ? CHECK_SOUND_LEAD_S : ev.kind === 'win' ? MOTION.toWinner * 0.6 : 0)) * 1000;
+        const at = (ev.delay + (ev.kind === 'check' ? CHECK_SOUND_LEAD_S : ev.kind === 'win' || ev.kind === 'return' ? MOTION.toWinner * 0.6 : 0)) * 1000;
         later(at, () => soundEngine.play(cue.name, { gain: cue.gain }));
         if (ev.kind === 'win' && heroRef.current !== null && fresh.some((w) => w.kind === 'win' && w.playerId === heroRef.current)) {
           later(at + WIN_HERO_LAG_MS, () => soundEngine.play('winHero'));
@@ -299,7 +316,7 @@ export function useSeatActionEvents(
     }
   }, [state]);
 
-  const current = useMemo(() => events.filter(e => e.kind !== 'win' || (
+  const current = useMemo(() => events.filter(e => (e.kind !== 'win' && e.kind !== 'return') || (
     e.roomCode === state.roomCode && e.handId === state.handId &&
     state.seats[e.seatIndex]?.playerId === e.playerId
   )), [events, state]);

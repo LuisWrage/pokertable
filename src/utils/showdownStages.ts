@@ -44,6 +44,26 @@ export const PAY_AFTER_MARK_MS = Math.round((0.1 + MOTION.toWinner) * 1000) + 40
 const shows = (s: PublicSeatState | null): boolean => !!s && !!s.holeCards && s.holeCards.some(Boolean);
 
 /**
+ * The unmatched top of an all-in comes back with the snapshot that closes betting. In the first view it is still
+ * on its way (the return flight of useChipFlights), so the owner's stack shows it only from the next view on.
+ */
+function holdReturn(prev: PublicTableState, next: PublicTableState, seats: Array<PublicSeatState | null>): Array<PublicSeatState | null> {
+  const r = next.uncalledReturn;
+  if (!r || r.handId !== next.handId || prev.uncalledReturn?.handId === next.handId) return seats;
+  return seats.map((s, i) => (s && i === r.seatIndex && s.playerId === r.playerId ? { ...s, stack: Math.max(0, s.stack - r.amount) } : s));
+}
+
+/** End of the chip motion of one view (bet slides, sweep, uncalled return). */
+function motionEnd(prev: PublicTableState, view: PublicTableState): number {
+  let end = 0;
+  for (const ev of diffSeatActions(prev, view)) {
+    const e = ev.kind === 'collect' ? ev.delay + MOTION.collect : ev.kind === 'return' ? ev.delay + MOTION.toWinner : ev.delay + slideSeconds(ev);
+    end = Math.max(end, e);
+  }
+  return end;
+}
+
+/**
  * The views of a hand-ending showdown snapshot, or null when the snapshot is shown as it is: first snapshot after
  * a join, another hand, a win without showdown (nobody tables cards, nothing to order), or a result that was
  * already on screen.
@@ -73,15 +93,12 @@ export function stageShowdown(prev: PublicTableState | null, next: PublicTableSt
   });
   const base = { ...next, potTotal: potBeforePay, lastHandLog: prev.lastHandLog, showWindowHandId: prev.showWindowHandId ?? null, canDealerRevealRemainingBoard: false };
   // The street label stays as it was: at "showdown" every live hand counts as tabled, the own one included.
-  const action: PublicTableState = { ...base, street: prev.street, seats: actionSeats };
+  const action: PublicTableState = { ...base, street: prev.street, seats: holdReturn(prev, next, actionSeats) };
   const reveal: PublicTableState = { ...base, seats: next.seats.map(unpaid) };
   const mark: PublicTableState = { ...next, potTotal: potBeforePay, seats: next.seats.map(unpaid) };
 
   // The sweep ends when the last street bet has reached the pot (same clock as the chip choreography).
-  let sweepEnd = 0;
-  for (const ev of diffSeatActions(prev, action)) {
-    sweepEnd = Math.max(sweepEnd, ev.kind === 'collect' ? ev.delay + MOTION.collect : ev.delay + slideSeconds(ev));
-  }
+  const sweepEnd = motionEnd(prev, action);
   const sameCards = (x: PublicSeatState['holeCards'], y: PublicSeatState['holeCards']) => JSON.stringify(x ?? null) === JSON.stringify(y ?? null);
   const handsTurn = actionSeats.some((s, i) => !!s && !sameCards(s.holeCards, next.seats[i]?.holeCards ?? null));
   const revealAt = Math.round(sweepEnd * 1000) + REVEAL_LEAD_MS;
@@ -125,11 +142,8 @@ export function stageRunoutStart(prev: PublicTableState | null, next: PublicTabl
     if (!s || !p || p.playerId !== s.playerId) return s;
     return { ...s, holeCards: p.holeCards, shownCardIndices: p.shownCardIndices, revealSeq: p.revealSeq };
   });
-  const action: PublicTableState = { ...next, seats };
-  let sweepEnd = 0;
-  for (const ev of diffSeatActions(prev, action)) {
-    sweepEnd = Math.max(sweepEnd, ev.kind === 'collect' ? ev.delay + MOTION.collect : ev.delay + slideSeconds(ev));
-  }
+  const action: PublicTableState = { ...next, seats: holdReturn(prev, next, seats) };
+  const sweepEnd = motionEnd(prev, action);
   return [
     { phase: 'action', atMs: 0, state: action },
     { phase: 'reveal', atMs: Math.round(sweepEnd * 1000) + REVEAL_LEAD_MS, state: next },

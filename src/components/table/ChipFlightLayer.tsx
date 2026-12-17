@@ -11,6 +11,7 @@ import { STAGE_H_CQW, type CenterLayout, type Pt, type SlotLayout } from './layo
 export const EASE_GLIDE: [number, number, number, number] = [0.22, 1, 0.36, 1];
 
 export interface Flight {
+  /** Pot -> seat flights (win, uncalled return) are bound to this room, hand and seat holder. */
   winner?: Pick<WinLabel, 'roomCode' | 'handId' | 'playerId' | 'seatIndex'>;
   id: number;
   amount: number;
@@ -191,6 +192,7 @@ export function useChipFlights(
     const next: Flight[] = [];
     const holds: Record<number, number> = {};
     let potLandS = -1;
+    let returned: { amount: number; startS: number } | null = null;
 
     for (const ev of fresh) {
       const slot = slotOf(ev.seatIndex);
@@ -285,6 +287,30 @@ export function useChipFlights(
         continue;
       }
 
+      if (ev.kind === 'return') {
+        // The unmatched top leaves the pot once and lands on its owner's stack. No rim, no WIN, no +N.
+        if (ev.handId !== state.handId || ev.roomCode !== state.roomCode || seat?.playerId !== ev.playerId) continue;
+        const duration = reduce ? REDUCED_S : MOTION.toWinner;
+        next.push({
+          id: idRef.current++,
+          amount: ev.amount,
+          variant: 'centerPot',
+          winner: { handId: ev.handId, roomCode: ev.roomCode, playerId: ev.playerId, seatIndex: ev.seatIndex },
+          from: center.potChips,
+          to: slot.stackChips,
+          delay: ev.delay,
+          duration,
+          arc: reduce ? 0 : 1.1,
+          hiddenBeforeStart: true,
+          fadeOut: true,
+          via: routeAroundBoard(center.potChips, slot.stackChips, center.boardBox, center.stageHCqw),
+          avoid: center.boardBox,
+          fadeFrom: center.winFadeFrom,
+        });
+        returned = { amount: ev.amount, startS: ev.delay };
+        continue;
+      }
+
       if (ev.kind === 'win') {
         if (ev.handId !== state.handId || ev.roomCode !== state.roomCode || seat?.playerId !== ev.playerId) continue;
         const winner = { handId: ev.handId, roomCode: ev.roomCode, playerId: ev.playerId, seatIndex: ev.seatIndex };
@@ -322,11 +348,15 @@ export function useChipFlights(
     if (potLandS >= 0) {
       if (potTimer.current !== null) window.clearTimeout(potTimer.current);
       const target = collected;
+      // With an uncalled return the swept total shows first, then the return lifts off and the pot drops to the
+      // contested amount (collected no longer contains it).
+      const shownFirst = returned ? target + returned.amount : target;
       potTimer.current = window.setTimeout(() => {
         potTimer.current = null;
-        setPotShown(target);
-        if (target > 0) setPotPulse((n) => n + 1);
+        setPotShown(shownFirst);
+        if (shownFirst > 0) setPotPulse((n) => n + 1);
       }, potLandS * 1000);
+      if (returned) later(Math.max(potLandS, returned.startS) * 1000 + 1, () => setPotShown(target));
     } else if (potTimer.current === null) {
       setPotShown(collected);
     }

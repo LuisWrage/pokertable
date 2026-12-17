@@ -313,6 +313,8 @@ interface HandState {
   publicBoardAtLock?: CardCode[];
   phase: 'betting' | 'runout' | 'complete';
   reachedShowdown: boolean;
+  /** Unmatched top of the biggest contribution, returned when betting closed for the hand. */
+  uncalledReturn?: PayoutResult;
   /** Bets / raises on the current street (blinds excluded) — bot context. */
   raisesThisStreet: number;
   /** Last preflop raiser (bot c-bet logic). */
@@ -770,6 +772,7 @@ export class PokerTable {
       lastHandLog: null,
       pendingRebuys: [],
       rabbitHuntCards: [],
+      uncalledReturn: null,
       canDealerRevealRemainingBoard: false,
       nextHandAt: null,
       showWindowHandId: null,
@@ -1988,6 +1991,7 @@ export class PokerTable {
       currentHighBet: cfg.bigBlind,
       minRaiseTo: cfg.bigBlind * 2,
       rabbitHuntCards: [],
+      uncalledReturn: null,
       canDealerRevealRemainingBoard: false,
       nextHandAt: null,
       showWindowHandId: null,
@@ -2312,6 +2316,29 @@ export class PokerTable {
     }
   }
 
+  /**
+   * Betting is over for the hand and one live contribution stands above all others (an all-in that was not
+   * fully called): that unmatched top goes straight back to its owner, as at a real table. It never enters a
+   * pot, is never raked and is never a win. Folded contributions count for the level, so dead money in a real
+   * side pot stays a prize. Runs once per hand; a second call finds the top already matched.
+   */
+  private returnUncalled(): void {
+    const hand = this.hand!;
+    const [high, second] = [...hand.contrib.values()].sort((a, b) => b.committed - a.committed);
+    if (!high || !second || high.folded || hand.uncalledReturn) return;
+    const excess = high.committed - second.committed;
+    if (excess <= 0) return;
+    high.committed -= excess;
+    const seat = this.state.seats[high.seatIndex];
+    if (seat && seat.playerId === high.playerId) {
+      seat.stack += excess;
+      seat.totalCommitted = Math.max(0, seat.totalCommitted - excess);
+    }
+    hand.uncalledReturn = { playerId: high.playerId, amount: excess };
+    this.state.uncalledReturn = { handId: hand.handId, playerId: high.playerId, seatIndex: high.seatIndex, amount: excess };
+    this.state.potTotal = this.committedTotal();
+  }
+
   private endBettingRound(): void {
     const hand = this.hand!;
     this.clearTurnTimer();
@@ -2320,6 +2347,8 @@ export class PokerTable {
       seat.currentBet = 0;
       if (seat.status === 'active') seat.lastActionLabel = undefined;
     }
+    // Only possible when nobody can bet any more (river close or runout); see returnUncalled.
+    if (this.state.street === 'river' || this.ableSeatIndices().length <= 1) this.returnUncalled();
     this.state.sidePots = this.computePots();
     this.state.currentHighBet = 0;
     this.state.minRaiseTo = hand.bigBlind;
@@ -2475,13 +2504,9 @@ export class PokerTable {
     const endedAt = this.now();
     this.expireStaleTomatoes(hand.handId);
 
-    // The pot builder pays the unmatched top layer back to its sole contributor.
-    // Keep that transfer intact, but never advertise it as a contested pot win.
-    // Count folded contributions too: dead money in a real side pot is a prize.
-    const [high, second] = [...hand.contrib.values()].sort((a, b) => b.committed - a.committed);
-    const excess = hand.reachedShowdown && high && !high.folded && second
-      ? high.committed - second.committed : 0;
-    let uncalledReturn: PayoutResult | undefined;
+    // The unmatched top was already handed back when betting closed (returnUncalled), so every payout here is a
+    // contested pot share. winnerNet: payout minus what the player left in the pots.
+    const uncalledReturn = hand.uncalledReturn;
     const winnerNet: Record<string, number> = {};
     const winners: HandLogEntry['winners'] = [];
     for (const p of payouts) {
@@ -2492,15 +2517,11 @@ export class PokerTable {
         seat.stack += p.amount;
         if (!hand.reachedShowdown) seat.lastActionLabel = `Gewinnt ${p.amount}`;
       }
-      const returned = p.playerId === high?.playerId ? Math.min(excess, p.amount) : 0;
-      if (returned) uncalledReturn = { playerId: p.playerId, amount: returned };
-      const prize = p.amount - returned;
-      if (prize <= 0) continue;
       winnerNet[p.playerId] = p.amount - (c?.committed ?? 0);
       winners.push({
         playerId: p.playerId,
         name: hand.names.get(p.playerId) ?? '?',
-        amount: prize,
+        amount: p.amount,
         handName: handNames.get(p.playerId),
       });
     }
@@ -2686,6 +2707,7 @@ export class PokerTable {
       currentHighBet: 0,
       minRaiseTo: 0,
       rabbitHuntCards: [],
+      uncalledReturn: null,
       canDealerRevealRemainingBoard: false,
       nextHandAt: null,
       showWindowHandId: null,
