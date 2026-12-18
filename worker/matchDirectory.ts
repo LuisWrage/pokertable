@@ -10,6 +10,8 @@ import { CasualPool, type CasualReport } from '../party/matchmaking/casualPool';
  * report, and holds still valid inside a room keep their chair (the room refuses a second hold).
  */
 import { MatchRateLimit } from '../party/matchmaking/rateLimit';
+import { RegularLeases, type LeaseSnapshot } from '../party/matchmaking/regularLeases';
+import { REGULARS } from '../party/botNames';
 import type { SqlStorageLike } from '../party/persistence/outbox';
 import { DurableObject } from 'cloudflare:workers';
 import { getServerByName } from 'partyserver';
@@ -43,6 +45,39 @@ export class MatchDirectory extends DurableObject<MatchEnv> {
 
   async casualReport(code: string, report: CasualReport) {
     this.casual.report(code, report);
+  }
+
+  /* Regular bot names (luis, 2026-12-18): each one is leased to one room at a time. Persisted, so a restart of
+     this object does not hand out a name that still sits at a table. */
+  private leases: RegularLeases | null = null;
+
+  private async regularLeases(): Promise<RegularLeases> {
+    this.leases ??= new RegularLeases(REGULARS, (await this.ctx.storage.get<LeaseSnapshot>('regular-leases')) ?? {});
+    return this.leases;
+  }
+
+  private async saveLeases(l: RegularLeases): Promise<void> {
+    await this.ctx.storage.put('regular-leases', l.snapshot());
+  }
+
+  async leaseRegulars(room: string, count: number, exclude: string[]): Promise<string[]> {
+    const l = await this.regularLeases();
+    const names = l.lease(room, count, exclude, Date.now(), Math.random);
+    if (names.length) await this.saveLeases(l);
+    return names;
+  }
+
+  async renewRegulars(room: string, names: string[]): Promise<string[]> {
+    const l = await this.regularLeases();
+    const kept = l.renew(room, names, Date.now());
+    await this.saveLeases(l);
+    return kept;
+  }
+
+  async releaseRegulars(room: string, names: string[]): Promise<void> {
+    const l = await this.regularLeases();
+    l.release(room, names);
+    await this.saveLeases(l);
   }
 
   private readonly mm: Matchmaker;

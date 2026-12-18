@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { BOT_NAMES, PokerTable, type TableTimings } from '../party/pokerTable';
+import { PokerTable, type TableTimings } from '../party/pokerTable';
+import { isBotName } from '../party/botNames';
 import { parseClientMessage } from '../party/clientMessages';
 import { buildRoomConfig, parseSetupFromJson, parseSetupFromQuery } from '../party/roomConfig';
 import {
@@ -383,7 +384,7 @@ describe('room — fill empty seats with bots', () => {
     expect(s.seats[0]!.isHost).toBe(true);
     expect(h.bots('host')).toHaveLength(5);
     for (const b of h.bots('host')) {
-      expect(BOT_NAMES).toContain(b!.name);
+      expect(isBotName(b!.name)).toBe(true);
       expect(b!.isHost).toBe(false);
       expect(b!.stack).toBe(2000);
       expect(b!.isConnected).toBe(true);

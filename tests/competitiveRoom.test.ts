@@ -2,7 +2,8 @@ import { sqliteRoomStorage } from './support/sqlite';
 import { createCasualEconomyAdapter } from '../src/engine/economyHooks';
 import { nextDelivery, OUTBOX_LIMIT, type RoomStorageLike } from '../party/persistence/outbox';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { PokerTable, BOT_NAMES, type TableTimings } from '../party/pokerTable';
+import { PokerTable, type TableTimings } from '../party/pokerTable';
+import { isBotName } from '../party/botNames';
 import { parseClientMessage } from '../party/clientMessages';
 import { buildCompetitiveRoomConfig, parseCompetitiveRoomCode } from '../party/roomConfig';
 import { createSeededRng } from '../src/engine/botBrain';
@@ -355,7 +356,7 @@ describe('competitive room — table, simulated opponents, orbit commitment, AFK
       expect(h.table.debugServerState().seats[sim!.seatIndex]!.isBot).toBe(true);
       expect(sim).not.toHaveProperty('isBot');
       expect(sim).not.toHaveProperty('isSimulatedOpponent');
-      expect(BOT_NAMES).toContain(sim!.name);
+      expect(isBotName(sim!.name)).toBe(true);
       expect(sim!.stack).toBeGreaterThanOrEqual(1000);
       expect(sim!.stack).toBeLessThanOrEqual(2000);
       expect(sim!.stack % 20).toBe(0);

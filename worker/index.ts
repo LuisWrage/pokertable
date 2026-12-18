@@ -59,6 +59,15 @@ export class Main extends Server<Env> {
         const stub = dir.get(dir.idFromName('global'));
         this.poker.table.onCasualReport = r => this.ctx.waitUntil(stub.casualReport(code, r));
       }
+      if (dir && (this.poker.table.publicCasual || bracketOfCode(this.name)?.pool === 'practice')) {
+        const code = this.name;
+        const stub = dir.get(dir.idFromName('global'));
+        this.poker.table.attachRegulars({
+          lease: (count, exclude) => stub.leaseRegulars(code, count, exclude),
+          renew: (names) => stub.renewRegulars(code, names),
+          release: (names) => this.ctx.waitUntil(stub.releaseRegulars(code, names).catch(() => {})),
+        });
+      }
     }
     return this.poker;
   }
@@ -86,8 +95,12 @@ export class Main extends Server<Env> {
     if (run.nextAlarmMs !== null) await this.ctx.storage.setAlarm(run.nextAlarmMs);
   }
 
-  onConnect(conn: Connection, ctx: ConnectionContext) {
-    return this.room.onConnect(conn as unknown as Party.Connection, ctx as unknown as Party.ConnectionContext);
+  async onConnect(conn: Connection, ctx: ConnectionContext) {
+    // Regular names first (renew seated ones, lease a few), so the first bots a person sees can be regulars.
+    // The socket opens only after onConnect resolves; a slow directory costs at most REGULARS_WAIT_MS.
+    const room = this.room;
+    await Promise.race([room.table.prepareRegulars().catch(() => {}), new Promise(r => setTimeout(r, REGULARS_WAIT_MS))]);
+    return room.onConnect(conn as unknown as Party.Connection, ctx as unknown as Party.ConnectionContext);
   }
 
   onMessage(conn: Connection, message: string | ArrayBuffer | ArrayBufferView) {
@@ -167,6 +180,8 @@ export class Main extends Server<Env> {
     return this.matchTable().matchFreeSeats();
   }
 }
+
+const REGULARS_WAIT_MS = 400;
 
 export default {
   async fetch(request: Request, env: Env): Promise<Response> {
