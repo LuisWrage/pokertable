@@ -7,6 +7,7 @@ const MINUTES = Number(process.env.MINUTES ?? 4);
 const code = `CASUAL-L${Date.now().toString(36).toUpperCase().slice(-7)}`;
 const ws = new WebSocket(`${BASE.replace('http', 'ws')}/parties/main/${code}`);
 let state = null, me = null, joined = false, myEmotes = 0;
+const foldWins = new Set();
 const log = { botEmotes: 0, repliesWithin5s: 0, tomatoes: 0, botTomatoes: 0, shows: 0, hands: new Set(), emojis: {} };
 let lastMine = -1e9;
 const shownSeen = new Set();
@@ -21,8 +22,14 @@ ws.onmessage = (ev) => {
   if (m.type !== 'state:sync') return;
   state = m.state;
   if (state.handId) log.hands.add(state.handId);
+  const l = state.lastHandLog;
+  if (l && l.winners.length === 1 && !l.revealedHands?.length && l.winners[0].playerId !== me) foldWins.add(l.handId);
   for (const s of state.seats) if (s && s.playerId !== me && s.shownCardIndices?.length && !shownSeen.has(state.handId + s.playerId)) {
-    shownSeen.add(state.handId + s.playerId); log.shows++;
+    shownSeen.add(state.handId + s.playerId);
+    const l = state.lastHandLog;
+    // Showdowns open cards anyway; count only a fold-win winner who chose to show.
+    if (!(l && l.handId === state.handId && l.winners.length === 1 && l.winners[0].playerId === s.playerId && !l.revealedHands?.some((r) => r.playerId !== s.playerId))) continue;
+    log.shows++;
     console.log(`show: ${s.name} ${JSON.stringify(s.holeCards)} board ${state.board.join(' ')}`);
   }
   if (!joined) {
@@ -41,5 +48,5 @@ const timer = setInterval(() => { lastMine = Date.now(); ws.send(JSON.stringify(
 await new Promise((r) => setTimeout(r, MINUTES * 60_000));
 clearInterval(timer);
 ws.close();
-console.log(JSON.stringify({ code, minutes: MINUTES, hands: log.hands.size, myEmotes, ...log, hands_: undefined }, (k, v) => (v instanceof Set ? v.size : v)));
+console.log(JSON.stringify({ code, minutes: MINUTES, hands: log.hands.size, botFoldWins: foldWins.size, myEmotes, ...log, hands_: undefined }, (k, v) => (v instanceof Set ? v.size : v)));
 process.exit(0);
