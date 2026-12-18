@@ -1,0 +1,7 @@
+// QA ONLY, never deploy. Local run: as is. Against the real test D1: set database_id and "remote": true.
+{
+  "name": "pokertable-d1-probe",
+  "main": "index.ts",
+  "compatibility_date": "2026-12-01",
+  "d1_databases": [{ "binding": "LEDGER_DB", "database_name": "pokertable-ledger-test", "database_id": "00000000-0000-0000-0000-0000000d1d1d", "migrations_dir": "../../../migrations/global" }]
+}
