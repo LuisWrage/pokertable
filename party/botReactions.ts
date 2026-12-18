@@ -55,18 +55,31 @@ export function lostAsFavorite(loser: CardCode[], winner: CardCode[], boardAtLoc
 }
 
 export function reactionDelay(event: Reaction, rng: Rng) {
-  const d = event === 'joined' ? rules.joinDelayMs : rules.delayMs;
+  const d = event === 'joined' || event === 'welcome' ? rules.joinDelayMs : rules.delayMs;
   const normal = Math.sqrt(-2 * Math.log(Math.max(1e-9, rng()))) * Math.cos(2 * Math.PI * rng());
   return Math.round(Math.max(d.min, Math.min(d.max, d.mean + normal * d.sigma)));
 }
 
+/** Answer to an emote, by what was sent. Teasing replies to sweat/salt/skull, mirrored joy otherwise. */
+const REPLIES: Record<string, readonly string[]> = {
+  laugh: ['laugh', 'laugh', 'cool'], clap: ['clap', 'clap', 'cool'], fire: ['fire', 'clap', 'cool'],
+  cool: ['cool', 'clap'], sweat: ['laugh', 'sweat', 'thinking'], thinking: ['thinking', 'laugh'],
+  salt: ['laugh', 'salt', 'sweat'], skull: ['laugh', 'skull', 'sweat'],
+};
+
 // Only existing in-game art. Draft catalog rights do not create purchases.
-export function planReaction(event: Reaction, p: Profile, rng: Rng) {
+export function planReaction(event: Reaction, p: Profile, rng: Rng, about?: string) {
   if (rng() * 100 >= rules.pct[event][p.archetype]) return null;
   switch (event) {
     case 'joined': return rng() * 100 < rules.joinedConditionalPct.hello ? 'clap' : 'thinking';
+    case 'welcome': return rng() < 0.7 ? 'clap' : 'cool';
+    case 'emoteReply': {
+      const options = REPLIES[about ?? ''] ?? ['clap'];
+      const pick = options[Math.min(options.length - 1, Math.floor(rng() * options.length))]!;
+      return pick === 'fire' && !p.items.has('emote_koi_splash') ? 'clap' : pick;
+    }
     case 'smallPot': return 'cool';
-    case 'mediumPot': return null;
+    case 'mediumPot': return rng() < 0.5 ? 'cool' : 'clap';
     case 'bigPot': return p.items.has('emote_koi_splash') ? 'fire' : 'clap';
     case 'badBeat': return rng() * 100 < rules.badBeatThrowConditionalPct[p.archetype] ? 'tomato' : 'sweat';
     case 'bluffShown': return p.items.has('emote_fox_smirk') ? 'laugh' : 'thinking';
@@ -93,4 +106,22 @@ export class ReactionBudget {
     if (throwing) p.lastThrow = p.hands;
     return true;
   }
+}
+
+/**
+ * What a fold-win winner held, judged from its own cards and the board at the end: 'bluff' (high card after the
+ * flop, or a weak unpaired hand preflop), 'strong' (trips or better, or JJ+/AK preflop) or null (nothing worth
+ * showing). Only the winner's own cards are read; no other private card is touched.
+ */
+export function foldWinShowKind(hole: CardCode[], board: CardCode[]): 'bluff' | 'strong' | null {
+  if (hole.length !== 2) return null;
+  const rank = (c: CardCode) => '23456789TJQKA'.indexOf(c[0]!);
+  const [a, b] = [rank(hole[0]!), rank(hole[1]!)].sort((x, y) => y - x) as [number, number];
+  if (board.length < 3) {
+    if ((a === b && a >= 9) || (a === 12 && b === 11)) return 'strong';
+    return a !== b && a < 9 && hole[0]![1] !== hole[1]![1] ? 'bluff' : null;
+  }
+  const category = evaluateHand([...hole, ...board]).category;
+  if (category >= 3) return 'strong';
+  return category === 0 ? 'bluff' : null;
 }

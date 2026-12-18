@@ -48,7 +48,7 @@ import type {
 } from '../src/types/protocol';
 import type { CompletedHandRecord, EconomyAdapter, HandActionRecord, RakeResult } from '../src/types/economy';
 import { parseClientMessage } from './clientMessages';
-import { lostAsFavorite, planReaction, potReaction, ReactionBudget, reactionDelay, shownBluff } from './botReactions';
+import { foldWinShowKind, lostAsFavorite, planReaction, potReaction, ReactionBudget, reactionDelay, shownBluff } from './botReactions';
 import { isRegularName } from './botNames';
 import type { RoomReport } from './matchmaking/matchmaker';
 import { balancing } from './config/balancing.config';
@@ -1236,6 +1236,9 @@ export class PokerTable {
     this.syncBotSeats(); // seat freed during the buy-in (or a takeover) is refilled; enables auto-start with bots
     this.scheduleAutoStart();
     this.broadcastState();
+    // A newcomer at a table that is already playing (often still waiting for the next deal) gets a greeting now
+    // and then. The first person at a fresh table does not: the bots greet with their own arrival instead.
+    if (this.handCounter > 0 && !returning) this.inviteReplies(playerId, 'welcome', undefined, 1);
   }
 
   private findDepartedByName(nameKey: string): DepartedPlayer | null {
@@ -1606,6 +1609,7 @@ export class PokerTable {
     meta.lastEmojiTs = ts;
     conn.lastEmojiTs = ts;
     this.broadcast({ type: 'emoji:broadcast', seatIndex: meta.seatIndex!, playerId: meta.playerId, emojiId, ts });
+    this.inviteReplies(meta.playerId, 'emoteReply', emojiId, balancing.reactions.maxRepliesHuman);
   }
 
   /* ---------------------------------------- tomato ---------------------------------------- */
@@ -1622,7 +1626,7 @@ export class PokerTable {
   private maybeGrantTomato(seat: ServerSeatState, input: TomatoTriggerInput): void {
     const hand = this.hand;
     const meta = this.players.get(seat.playerId);
-    if (!hand || !meta || (meta.isBot && input.kind !== 'showdown') || meta.seatIndex !== seat.seatIndex) return;
+    if (!hand || !meta || meta.seatIndex !== seat.seatIndex) return;
     if (meta.tomatoCharge?.handId === hand.handId) return; // exactly one per hand
     if (!isGoodHandForTomato(input)) return;
     meta.tomatoCharge = { handId: hand.handId, expiresAt: this.now() + this.timings.tomatoWindowMs };
@@ -2032,17 +2036,71 @@ export class PokerTable {
   private cancelReactions(): void {
     for (const timer of this.reactions.values()) clearTimeout(timer);
     this.reactions.clear();
+    for (const timer of this.botThrows.values()) clearTimeout(timer);
+    this.botThrows.clear();
+    for (const timer of this.botShows.values()) clearTimeout(timer);
+    this.botShows.clear();
   }
 
-  private react(id: string, event: Reaction, targetId?: string, verify?: () => boolean): void {
+  private readonly botThrows = new Map<string, ReturnType<typeof setTimeout>>();
+  private readonly botShows = new Map<string, ReturnType<typeof setTimeout>>();
+
+  /**
+   * A bot that earned a tomato in this hand always throws it (luis, 2026-12-18), at the biggest winner, a moment
+   * after the hand ends. Same rule as for people: one per hand, only inside the window, only while someone watches.
+   */
+  private scheduleBotThrow(meta: PlayerMeta, hand: HandState, log: HandLogEntry): boolean {
+    const charge = meta.tomatoCharge;
+    if (!meta.isBot || !charge || charge.handId !== hand.handId || this.botThrows.has(meta.playerId)) return false;
+    const target = [...log.winners].filter(w => w.playerId !== meta.playerId).sort((a, b) => b.amount - a.amount)[0];
+    if (!target) return false;
+    const id = meta.playerId;
+    const timer = setTimeout(() => {
+      void this.enqueue(() => {
+        if (this.botThrows.get(id) !== timer) return;
+        this.botThrows.delete(id);
+        const now = this.now();
+        const c = meta.tomatoCharge;
+        const to = this.players.get(target.playerId);
+        if (this.hand !== hand || this.state.isPaused || this.players.get(id) !== meta || meta.seatIndex === null
+          || !c || c.handId !== hand.handId || c.expiresAt <= now || !this.humanPresent()
+          || !to || to.seatIndex === null || to.seatIndex === meta.seatIndex) return;
+        meta.tomatoCharge = null;
+        this.throwTomato(meta.seatIndex, to.seatIndex, now);
+        // A person who gets hit by a bot may get a laugh from another bot, never a chain.
+      });
+    }, reactionDelay('badBeat', this.botRng));
+    this.botThrows.set(id, timer);
+    return true;
+  }
+
+  /**
+   * Other bots may answer an emote (or greet a newcomer): shuffled, at most `max` of them. A reply never invites
+   * another reply, so there are no chains.
+   */
+  private inviteReplies(fromId: string, event: 'emoteReply' | 'welcome', about: string | undefined, max: number): void {
+    if (max <= 0) return;
+    const bots = [...this.players.values()].filter(m => m.isBot && m.profile && m.seatIndex !== null && m.playerId !== fromId);
+    for (let i = bots.length - 1; i > 0; i--) {
+      const j = Math.floor(this.botRng() * (i + 1));
+      [bots[i], bots[j]] = [bots[j]!, bots[i]!];
+    }
+    let n = 0;
+    for (const b of bots) {
+      if (n >= max) break;
+      if (this.react(b.playerId, event, fromId, undefined, about)) n++;
+    }
+  }
+
+  private react(id: string, event: Reaction, targetId?: string, verify?: () => boolean, about?: string): boolean {
     const meta = this.players.get(id);
     const profile = meta?.profile;
     const hand = this.hand;
-    if (this.publicCasual && meta?.seatIndex === this.classicSeat) return;
+    if (this.publicCasual && meta?.seatIndex === this.classicSeat) return false;
     if (!hand || !meta || !profile || this.state.isPaused || this.reactions.has(id)
-      || !this.reactionBudget.allow(profile, this.handCounter, this.now())) return;
-    const plan = planReaction(event, profile, this.botRng);
-    if (!plan || (verify && !verify())) return;
+      || !this.reactionBudget.allow(profile, this.handCounter, this.now())) return false;
+    const plan = planReaction(event, profile, this.botRng, about);
+    if (!plan || (verify && !verify())) return false;
     const index = meta.seatIndex;
     const timer = setTimeout(() => {
       void this.enqueue(() => {
@@ -2066,12 +2124,19 @@ export class PokerTable {
         if (!EMOJI_IDS.has(emojiId) || !this.reactionBudget.take(profile, this.handCounter, now, false)) return;
         meta.lastEmojiTs = now;
         this.broadcast({ type: 'emoji:broadcast', seatIndex: index, playerId: id, emojiId, ts: now });
+        if (event !== 'emoteReply' && event !== 'welcome') {
+          this.inviteReplies(id, 'emoteReply', emojiId, balancing.reactions.maxRepliesBot);
+        }
       });
     }, reactionDelay(event, this.botRng));
     this.reactions.set(id, timer);
+    return true;
   }
 
   private reactToResult(hand: HandState, log: HandLogEntry): void {
+    const throwing = new Set<string>();
+    for (const meta of this.players.values()) if (this.scheduleBotThrow(meta, hand, log)) throwing.add(meta.playerId);
+    this.maybeBotShow(hand, log);
     for (const w of log.winners) this.react(w.playerId, potReaction(w.amount, hand.bigBlind));
     const board = hand.publicBoardAtLock;
     if (!board || log.revealedHands?.length !== 2 || log.winners.length !== 1) return;
@@ -2080,7 +2145,39 @@ export class PokerTable {
     if (!loser || !winner) return;
     const a = loser.cards.filter((c): c is CardCode => c !== null);
     const b = winner.cards.filter((c): c is CardCode => c !== null);
-    this.react(loser.playerId, 'badBeat', winner.playerId, () => lostAsFavorite(a, b, board));
+    if (!throwing.has(loser.playerId)) this.react(loser.playerId, 'badBeat', winner.playerId, () => lostAsFavorite(a, b, board));
+  }
+
+  /**
+   * Fold-win: the winning bot now and then shows its cards, mostly when it bluffed or held a monster (luis,
+   * 2026-12-18). Never at a showdown (cards are open there anyway), never every time.
+   */
+  private maybeBotShow(hand: HandState, log: HandLogEntry): void {
+    if (hand.reachedShowdown || log.winners.length !== 1) return;
+    const meta = this.players.get(log.winners[0]!.playerId);
+    const seat = meta ? this.seatOf(meta) : null;
+    if (!meta?.isBot || !seat?.serverHoleCards || seat.serverHoleCards.length !== 2) return;
+    const kind = foldWinShowKind(seat.serverHoleCards, [...this.state.board]);
+    const pct = kind === 'bluff' ? balancing.reactions.showBluffPct : kind === 'strong' ? balancing.reactions.showStrongPct : 0;
+    if (!pct || this.botRng() * 100 >= pct) return;
+    const id = meta.playerId;
+    const mode = this.botRng() < 0.8 ? 'both' : 'one';
+    const cardIndex = this.botRng() < 0.5 ? 0 : 1;
+    const win = this.timings.showWindowMs;
+    const delay = win >= 2000 ? 600 + Math.floor(this.botRng() * Math.min(1400, win - 1200)) : Math.floor(win / 3);
+    const timer = setTimeout(() => {
+      void this.enqueue(() => {
+        if (this.botShows.get(id) !== timer) return;
+        this.botShows.delete(id);
+        const s = this.seatOf(meta);
+        if (this.hand !== hand || this.state.isPaused || !s || !this.humanPresent()) return;
+        if (!isShowWindowOpen({ handPhase: hand.phase, handId: hand.handId, showWindowHandId: this.state.showWindowHandId ?? null,
+          requestedHandId: hand.handId })) return;
+        this.revealCards(meta, s, hand, mode, cardIndex);
+        this.broadcastState();
+      });
+    }, delay);
+    this.botShows.set(id, timer);
   }
 
   /* --------------------------------------- hand flow -------------------------------------- */
@@ -2515,7 +2612,7 @@ export class PokerTable {
         actorMeta.comp.actedThisHand = true;
       }
     }
-    if (action === 'fold' && source === 'player') {
+    if (action === 'fold' && (source === 'player' || source === 'bot')) {
       this.maybeGrantTomato(seat, { kind: 'fold', holeCards: seat.serverHoleCards ?? [], board: [...this.state.board] });
     }
     this.state.potTotal = this.committedTotal();
@@ -3049,9 +3146,14 @@ export class PokerTable {
       this.sendError(connId, 'SHOW_NOT_ALLOWED', 'Karten zeigen ist gerade nicht möglich.');
       return;
     }
-    if (!seat.serverHoleCards || seat.serverHoleCards.length !== 2) return;
     if (msg.mode === 'none') return; // muck: nothing revealed
-    const add = msg.mode === 'both' ? [0, 1] : [msg.cardIndex ?? 0];
+    this.revealCards(meta, seat, hand, msg.mode, msg.cardIndex ?? 0);
+  }
+
+  /** Puts the chosen hole card(s) on the felt and into the ledger. Callers have checked the show window. */
+  private revealCards(meta: PlayerMeta, seat: ServerSeatState, hand: HandState, mode: 'both' | 'one', cardIndex: number): void {
+    if (!seat.serverHoleCards || seat.serverHoleCards.length !== 2) return;
+    const add = mode === 'both' ? [0, 1] : [cardIndex];
     const merged = new Set([...(seat.shownCardIndices ?? []), ...add]);
     if (merged.size === (seat.shownCardIndices?.length ?? 0)) return; // already on the felt
     seat.shownCardIndices = [...merged].sort((a, b) => a - b);
