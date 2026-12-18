@@ -10,8 +10,13 @@ describe('public reactions', () => {
     expect(lag.archetype).toBe('lag');
     expect(planReaction('badBeat', lag, () => .29)).toBe('tomato');
     expect(planReaction('badBeat', lag, () => .30)).toBe('sweat');
-    expect(planReaction('badBeat', lag, () => .55)).toBeNull();
-    expect(planReaction('mediumPot', lag, () => 0)).toBeNull();
+    // 2026-12-18 (luis: bots emote more often): lag badBeat 55 -> 60 %, mediumPot now answers.
+    expect(planReaction('badBeat', lag, () => .59)).toBe('sweat');
+    expect(planReaction('badBeat', lag, () => .60)).toBeNull();
+    expect(planReaction('mediumPot', lag, () => 0)).toBe('cool');
+    expect(planReaction('welcome', lag, () => 0)).toBe('clap');
+    expect(planReaction('emoteReply', lag, () => 0, 'laugh')).toBe('laugh');
+    expect(planReaction('emoteReply', lag, () => .99)).toBeNull();
     expect(reactionDelay('joined', () => 0)).toBe(4500);
     expect(reactionDelay('hit', () => 0)).toBe(2800);
   });
@@ -20,15 +25,18 @@ describe('public reactions', () => {
     const make = () => createProfile(() => .4, 0, false);
     const a = make(), b = make(), c = make();
     const budget = new ReactionBudget();
+    // 2026-12-18 tuning: table gap 3 s, 3 per hand, per bot 20 s and 1 hand apart.
+    const d = make();
     expect(budget.take(a, 1, 0, true)).toBe(true);
-    expect(budget.take(b, 1, 3999, false)).toBe(false);
-    expect(budget.take(b, 1, 4000, false)).toBe(true);
-    expect(budget.take(c, 1, 8000, false)).toBe(false);
-    a.hands = 2;
-    expect(budget.take(a, 3, 45000, false)).toBe(false);
-    a.hands = 3;
-    expect(budget.take(a, 4, 44999, false)).toBe(false);
-    expect(budget.take(a, 4, 45000, false)).toBe(true);
+    expect(budget.take(b, 1, 2999, false)).toBe(false);
+    expect(budget.take(b, 1, 3000, false)).toBe(true);
+    expect(budget.take(c, 1, 6000, false)).toBe(true);
+    expect(budget.take(d, 1, 9000, false)).toBe(false); // fourth in the same hand
+    a.hands = 0;
+    expect(budget.take(a, 3, 20000, false)).toBe(false); // no hand played since
+    a.hands = 1;
+    expect(budget.take(a, 4, 19999, false)).toBe(false);
+    expect(budget.take(a, 4, 20000, false)).toBe(true);
     a.hands = 9;
     expect(budget.take(a, 10, 100000, true)).toBe(false);
     a.hands = 10;

@@ -2,7 +2,7 @@
 export const archetypes = ['nit', 'tag', 'lag', 'casual'] as const;
 type Style = typeof archetypes[number];
 type Odds = Record<Style, number>;
-type Event = 'joined' | 'smallPot' | 'mediumPot' | 'bigPot' | 'badBeat' | 'bluffShown' | 'hit';
+type Event = 'joined' | 'smallPot' | 'mediumPot' | 'bigPot' | 'badBeat' | 'bluffShown' | 'hit' | 'welcome' | 'emoteReply';
 const odds = (nit: number, tag: number, lag: number, casual: number): Odds => ({ nit, tag, lag, casual });
 
 export const balancing = {
@@ -38,15 +38,21 @@ export const balancing = {
   },
   reactions: {
     pct: {
-      joined: odds(5, 15, 20, 35), smallPot: odds(0, 3, 8, 5), mediumPot: odds(0, 0, 0, 0),
-      bigPot: odds(10, 25, 45, 30), badBeat: odds(5, 20, 55, 40),
-      bluffShown: odds(0, 15, 50, 20), hit: odds(5, 15, 60, 45),
+      // luis 2026-12-18: bots emote more often, answer emotes and greet newcomers.
+      joined: odds(15, 30, 40, 50), smallPot: odds(3, 8, 15, 12), mediumPot: odds(2, 8, 15, 10),
+      bigPot: odds(20, 40, 60, 45), badBeat: odds(10, 30, 60, 50),
+      bluffShown: odds(5, 25, 60, 35), hit: odds(15, 30, 70, 55),
+      welcome: odds(15, 30, 40, 45), emoteReply: odds(15, 30, 45, 40),
     } satisfies Record<Event, Odds>,
     smallBelowBB: 15, bigFromBB: 25, losingEquityAbovePct: 70,
     joinedConditionalPct: { hello: 70, neutral: 30 }, badBeatThrowConditionalPct: odds(0, 0, 30, 30),
     delayMs: { min: 900, max: 2800, mean: 1850, sigma: 400 },
     joinDelayMs: { min: 1500, max: 4500, mean: 3000, sigma: 600 },
-    minSeconds: 45, minHands: 3, perHand: 2, tableGapSeconds: 4, throwWindowHands: 10,
+    minSeconds: 20, minHands: 1, perHand: 3, tableGapSeconds: 3, throwWindowHands: 10,
+    /** Replies per emote: a person's emote may get up to two, a bot's one; a reply never gets a reply. */
+    maxRepliesHuman: 2, maxRepliesBot: 1,
+    /** Fold-win: share of hands a bot shows when it bluffed or held a monster. Never at showdown, never always. */
+    showBluffPct: 30, showStrongPct: 25,
     allowChains: false, joinBeforeDeal: 'next_hand', bluff: 'shown_high_card_after_river_bet_and_folds',
   },
   publicTable: {
@@ -81,7 +87,7 @@ export function validateBalancing(config = balancing) {
     Object.values(r.joinedConditionalPct), Object.values(p.endSessionPct)];
   const probabilities = [...groups.flat(), ...Object.values(r.pct).flatMap(v => Object.values(v)),
     ...Object.values(r.badBeatThrowConditionalPct), ...Object.values(p.weightedPass),
-    p.simulation.dailyCollectionPct, t.openAtPct, r.losingEquityAbovePct];
+    p.simulation.dailyCollectionPct, t.openAtPct, r.losingEquityAbovePct, r.showBluffPct, r.showStrongPct];
   if (probabilities.some(x => !Number.isFinite(x) || x < 0 || x > 100)
     || groups.some(g => g.reduce((a: number, b) => a + b, 0) !== 100)) throw Error('Invalid percentages');
   for (const d of [r.delayMs, r.joinDelayMs]) {
