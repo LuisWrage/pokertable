@@ -1,7 +1,7 @@
 import { catalog, type ItemId } from '../src/config/catalog.config';
 import { computeBotThinkDelayMs, legalizeBotAction, type BotDecision, type BotDecisionContext, type BotStyle, type Rng } from '../src/engine/botBrain';
 import { balancing as cfg, inventoryWeights } from './config/balancing.config';
-import { nameGroups } from './botNames';
+import { generateBotName } from './botNames';
 
 const { profiles, publicTable } = cfg;
 export type Archetype = keyof typeof profiles.stylePct;
@@ -22,22 +22,9 @@ function weighted<T extends string>(weights: Record<T, number>, rng: Rng): T {
   return keys[keys.length - 1];
 }
 
-/** Select from remaining buckets, respecting live names and the historical ledger. */
+/** A fresh generated name, free in `used` (keys made with `normalize`). Regulars are leased elsewhere. */
 export function profileName(used: Set<string>, normalize: (s: string) => string, rng: Rng): string {
-  const groups = nameGroups.map(g => ({ ...g, names: g.names.filter(n => !used.has(normalize(n))) }))
-    .filter(g => g.names.length);
-  if (groups.length) {
-    const group = weighted(Object.fromEntries(groups.map((g, i) => [String(i), g.weight])), rng);
-    return choose(groups[Number(group)].names, rng);
-  }
-  // Alphabetic suffixes keep even a long-running room collision-free.
-  const stem = choose(nameGroups[1].names, rng).slice(0, 7);
-  for (let k = 0; ; k++) {
-    let n = k, suffix = '';
-    do { suffix = String.fromCharCode(97 + n % 26) + suffix; n = Math.floor(n / 26) - 1; } while (n >= 0);
-    const candidate = stem + '_' + suffix;
-    if (!used.has(normalize(candidate))) return candidate;
-  }
+  return generateBotName(rng, key => used.has(normalize(key)));
 }
 
 const frames = ['frame_bamboo', 'frame_indigo_ink'] as const;

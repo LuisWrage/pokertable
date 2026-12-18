@@ -49,7 +49,7 @@ import type {
 import type { CompletedHandRecord, EconomyAdapter, HandActionRecord, RakeResult } from '../src/types/economy';
 import { parseClientMessage } from './clientMessages';
 import { lostAsFavorite, planReaction, potReaction, ReactionBudget, reactionDelay, shownBluff } from './botReactions';
-import { BOT_NAMES } from './botNames';
+import { isRegularName } from './botNames';
 import type { RoomReport } from './matchmaking/matchmaker';
 import { balancing } from './config/balancing.config';
 import { between, createProfile, profileName, shouldLeave, thinkMs, varyMove, type Profile, type Reaction } from './botProfile';
@@ -126,8 +126,20 @@ export const DEFAULT_TIMINGS: TableTimings = {
   simVoteMaxMs: 2200,
 };
 
-/** Curated bot names (names a human at the table already uses are skipped). Shared with competitive opponents. */
-export { BOT_NAMES };
+/**
+ * Regular bot names (luis, 2026-12-18): a recurring "player" sits at one table at a time. The worker connects the
+ * room to the MatchDirectory, which leases each regular to one room. Without a client every bot gets a generated name.
+ */
+export interface RegularNameClient {
+  lease(count: number, exclude: string[]): Promise<string[]>;
+  renew(names: string[]): Promise<string[]>;
+  release(names: string[]): void;
+}
+/** Share of new unmarked bots that come from the regular cast; the rest get a fresh generated name. */
+export const REGULAR_SHARE = 0.9;
+const REGULAR_POOL = 2;
+const REGULAR_RENEW_MS = 5 * 60_000;
+const REGULAR_IDLE_MS = 30_000;
 
 
 export interface TableTransport {
@@ -569,6 +581,7 @@ export class PokerTable {
       if (this.creatorConnId === connId) this.creatorConnId = null;
       this.dropReservationsOf(connId);
       if (this.publicCasual && !this.hasAudience()) this.cancelArrivals();
+      if (this.regulars && !this.hasAudience()) this.scheduleRegularIdleCheck();
       if (info?.playerId) {
         const meta = this.players.get(info.playerId);
         if (meta) {
@@ -672,6 +685,10 @@ export class PokerTable {
   }
 
   dispose(): void {
+    if (this.regularTimer) clearInterval(this.regularTimer);
+    this.regularTimer = null;
+    if (this.regularIdleTimer) clearTimeout(this.regularIdleTimer);
+    this.regularIdleTimer = null;
     this.cancelArrivals();
     this.cancelReactions();
     this.clearTurnTimer();
@@ -1340,6 +1357,7 @@ export class PokerTable {
     if (reaction) clearTimeout(reaction);
     this.reactions.delete(meta.playerId);
     this.players.delete(meta.playerId);
+    if (meta.isBot) this.releaseRegular(meta.name);
     // A bot that leaves exactly even (no rebuy, stack == buy-in) is a ledger ghost: it never comes back, so no row
     // and no memory. Otherwise a later bot drawing the same name would show up as a duplicate "Ren" row.
     if (meta.isBot && meta.rebuyCount === 0 && remaining === meta.totalBuyIn) {
@@ -1781,10 +1799,18 @@ export class PokerTable {
   }
 
   private pickBotName(): string {
-    const used = new Set<string>();
-    for (const m of this.players.values()) used.add(nameKeyOf(m.name));
-    // Names still standing in the ledger (departed rows) stay reserved too: one name = one ledger row.
-    for (const d of this.departed.values()) used.add(d.nameKey);
+    const used = this.usedNameKeys();
+    if (this.regulars && this.usesRegulars() && this.regularPool.length && this.botRng() < REGULAR_SHARE) {
+      while (this.regularPool.length) {
+        const name = this.regularPool.shift()!;
+        if (!used.has(nameKeyOf(name))) {
+          void this.topUpRegulars();
+          return name;
+        }
+        this.regulars.release([name]);
+      }
+    }
+    if (this.regulars) void this.topUpRegulars();
     return profileName(used, nameKeyOf, this.botRng);
   }
 
@@ -1793,7 +1819,9 @@ export class PokerTable {
     const cfg = this.state.config;
     const profile = createProfile(this.botRng, this.now(), this.isCompetitive());
     const classic = this.publicCasual && seatIndex === this.classicSeat;
-    const name = classic && ![...this.players.values()].some(p => nameKeyOf(p.name) === 'koi') ? 'Koi' : this.pickBotName();
+    // The marked classic bot used to be "Koi" at every table at once; it now gets a generated name like any
+    // explicit bot, so no name shows up at two tables at the same time (luis, 2026-12-18).
+    const name = classic ? profileName(this.usedNameKeys(), nameKeyOf, this.botRng) : this.pickBotName();
     const playerId = this.publicCasual || this.isCompetitive() ? newPlayerId() : `bot-${seatIndex}-${randomHex(4)}`;
     const tier = this.competitiveTier();
     // Competitive: a simulated opponent with a random buy-in inside the tier's range (whole big blinds).
@@ -1860,6 +1888,7 @@ export class PokerTable {
   private renameBotsNamed(nameKey: string): void {
     for (const meta of this.players.values()) {
       if (!meta.isBot || nameKeyOf(meta.name) !== nameKey) continue;
+      this.releaseRegular(meta.name);
       meta.name = this.pickBotName();
       const seat = this.seatOf(meta);
       if (seat) seat.name = meta.name;
@@ -3166,6 +3195,123 @@ export class PokerTable {
   /** The pool written into every settlement: the code's pool if it has one, never a later RPC's guess. */
   private ledgerPool(): 'practice' | 'ranked' {
     return this.codePool ?? this.match?.pool ?? 'practice';
+  }
+
+  private regulars: RegularNameClient | null = null;
+  /** Regulars leased for this room but not seated yet. */
+  private regularPool: string[] = [];
+  private regularFetch: Promise<void> | null = null;
+  private regularTimer: ReturnType<typeof setInterval> | null = null;
+  private regularIdleTimer: ReturnType<typeof setTimeout> | null = null;
+
+  /** The last viewer left: give the regulars back soon, so they can sit at a table someone is watching. */
+  private scheduleRegularIdleCheck(): void {
+    if (this.regularIdleTimer) return;
+    this.regularIdleTimer = setTimeout(() => {
+      this.regularIdleTimer = null;
+      void this.renewRegulars();
+    }, REGULAR_IDLE_MS);
+  }
+
+  /** Only unmarked bots (public casual, competitive practice) represent players; explicit BOT seats stay generated. */
+  private usesRegulars(): boolean {
+    return this.publicCasual || (this.isCompetitive() && this.ledgerPool() !== 'ranked');
+  }
+
+  /**
+   * Worker: connect the lease client. Call `prepareRegulars` before a connection is accepted so the first bots a
+   * person sees can already be regulars.
+   */
+  attachRegulars(client: RegularNameClient): void {
+    if (this.regulars || !this.usesRegulars()) return;
+    this.regulars = client;
+  }
+
+  /** TEST/DEBUG ONLY — regulars leased but not seated yet. */
+  debugRegularPool(): string[] {
+    return [...this.regularPool];
+  }
+
+  private seatedRegularBots(): PlayerMeta[] {
+    return [...this.players.values()].filter(m => m.isBot && m.seatIndex !== null && isRegularName(m.name));
+  }
+
+  private usedNameKeys(): Set<string> {
+    const used = new Set<string>();
+    for (const m of this.players.values()) used.add(nameKeyOf(m.name));
+    // Names still standing in the ledger (departed rows) stay reserved too: one name = one ledger row.
+    for (const d of this.departed.values()) used.add(d.nameKey);
+    return used;
+  }
+
+  /**
+   * Renews the names of seated regulars and tops up the pool. A seated regular whose lease went to another room
+   * (this room was idle) leaves: at once when it holds no cards, else after its hand.
+   */
+  async prepareRegulars(): Promise<void> {
+    const client = this.regulars;
+    if (!client) return;
+    if (!this.regularTimer) this.regularTimer = setInterval(() => void this.renewRegulars(), REGULAR_RENEW_MS);
+    await this.renewRegulars(true);
+    await this.topUpRegulars();
+  }
+
+  private async renewRegulars(force = false): Promise<void> {
+    const client = this.regulars;
+    if (!client) return;
+    const seated = this.seatedRegularBots();
+    if (!force && !this.hasAudience() && !this.humanSeatedCount()) {
+      // Nobody watches: give the names back so they can play elsewhere. prepareRegulars renews on the next visit.
+      client.release([...this.regularPool, ...seated.map(m => m.name)]);
+      this.regularPool = [];
+      if (this.regularTimer) clearInterval(this.regularTimer);
+      this.regularTimer = null;
+      return;
+    }
+    const names = [...this.regularPool, ...seated.map(m => m.name)];
+    if (!names.length) return;
+    let kept: string[];
+    try { kept = await client.renew(names); } catch { return; } // directory unreachable: keep going, retry later
+    const keep = new Set(kept.map(n => n.toLowerCase()));
+    this.regularPool = this.regularPool.filter(n => keep.has(n.toLowerCase()));
+    await this.enqueue(() => {
+      let changed = false;
+      for (const meta of this.seatedRegularBots()) {
+        if (keep.has(meta.name.toLowerCase()) || meta.leavePending) continue;
+        const seat = this.seatOf(meta);
+        if (seat && this.hand && this.isParticipant(seat)) {
+          meta.leavePending = true;
+          meta.sitOutRequested = true;
+        } else {
+          this.removeBot(meta);
+          changed = true;
+        }
+      }
+      if (changed) this.broadcastState();
+    });
+  }
+
+  private topUpRegulars(): Promise<void> {
+    const client = this.regulars;
+    if (!client) return Promise.resolve();
+    if (this.regularFetch) return this.regularFetch;
+    const want = REGULAR_POOL - this.regularPool.length;
+    if (want <= 0) return Promise.resolve();
+    const exclude = [...this.usedNameKeys(), ...this.regularPool.map(n => n.toLowerCase())];
+    this.regularFetch = client.lease(want, exclude)
+      .then(names => {
+        const used = this.usedNameKeys();
+        const back: string[] = [];
+        for (const n of names) (used.has(nameKeyOf(n)) || this.regularPool.includes(n) ? back : this.regularPool).push(n);
+        if (back.length) client.release(back);
+      })
+      .catch(() => { /* directory unreachable: generated names only until the next try */ })
+      .finally(() => { this.regularFetch = null; });
+    return this.regularFetch;
+  }
+
+  private releaseRegular(name: string): void {
+    if (this.regulars && isRegularName(name)) this.regulars.release([name]);
   }
 
   /** The directory adopts this room (first hold). From then on it owns arrivals; the local 2A timer stops. */
