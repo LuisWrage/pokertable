@@ -7,7 +7,8 @@ import { encodeEvent, type SettledHandEvent } from '../../../party/persistence/e
 import { CONTEXT_VERSION, type LedgerContext } from '../../../party/persistence/context';
 import { ingestHand, type D1Like } from '../../../party/persistence/ingest';
 
-interface Env { LEDGER_DB: D1Like & { prepare(sql: string): any } }
+export type ProbeDb = D1Like & { prepare(sql: string): any };
+interface Env { LEDGER_DB: ProbeDb }
 const T = Date.UTC(2026, 11, 18, 12);
 
 function hand(inst: string, n: number, ids: string[], pool: SettledHandEvent['pool'] = 'practice', chips = 100000): SettledHandEvent {
@@ -26,10 +27,8 @@ function ctx(e: SettledHandEvent, kind: 'human' | 'ai' = 'human'): string {
 }
 const deliver = (e: SettledHandEvent, context: string | null = ctx(e)) => ({ ...encodeEvent(e), context });
 
-export default {
-  async fetch(req: Request, env: Env): Promise<Response> {
-    if (new URL(req.url).pathname !== '/run') return new Response('probe', { status: 404 });
-    const db = env.LEDGER_DB;
+/** All D1-specific checks; used by the worker below and by d1-http.ts (D1 HTTP API, atomic batch). */
+export async function runProbe(db: ProbeDb) {
     const run = Date.now().toString(36);
     const q = async (sql: string, ...b: unknown[]) => (await db.prepare(sql).bind(...b).all()).results;
     const out: Record<string, unknown> = {};
@@ -91,6 +90,12 @@ export default {
     out.fiftyHandsMs = Date.now() - t0; out.fiftyApplied = applied;
     ok.fifty = applied === 50;
 
-    return Response.json({ ok, allOk: Object.values(ok).every(Boolean), out });
+    return { ok, allOk: Object.values(ok).every(Boolean), out };
+}
+
+export default {
+  async fetch(req: Request, env: Env): Promise<Response> {
+    if (new URL(req.url).pathname !== '/run') return new Response('probe', { status: 404 });
+    return Response.json(await runProbe(env.LEDGER_DB));
   },
 };
