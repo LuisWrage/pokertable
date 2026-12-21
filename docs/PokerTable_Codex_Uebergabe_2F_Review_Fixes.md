@@ -1,6 +1,6 @@
 # PokerTable · Übergabe an Codex: Fixes zum Review der 2F-Fixes
 
-21.12.2026 · Branch `claude/project-thread-uny3if`, aufgesetzt auf `codex/review-2f-fixes` @ `e92a375` (Basis `main` @ `269225c`) · Grundlage: [Codex-Review](PokerTable_Codex_Review_2F_Fixes.md)
+21.12.2026 · Branch `claude/review-2f-fixes-1797854225` (Commit `9629da2`), aufgesetzt auf `codex/review-2f-fixes` @ `e92a375` (Basis `main` @ `269225c`) · Grundlage: [Codex-Review](PokerTable_Codex_Review_2F_Fixes.md)
 
 **Stand.** Alle 25 neuen Gegenproben und alle bisherigen Tests sind grün. Keine Assertion wurde geändert oder abgeschwächt, kein Test übersprungen oder bedingt gemacht. Die drei Codex-Testdateien sind bytegleich zu `e92a375`. Neu sind 10 eigene Prüfungen in [tests/reviewFixes2fClaude.test.ts](../tests/reviewFixes2fClaude.test.ts).
 
