@@ -1240,7 +1240,7 @@ export class PokerTable {
     conn.lastPlayerId = null;
     this.bindConnection(connId, meta);
     this.send(connId, { type: 'session:auth', playerId, seatToken: meta.seatToken });
-    if (stack <= 0) this.sendError(connId, 'NO_CHIPS', 'Keine Chips mehr — frag einen Rebuy an.');
+    if (stack <= 0) this.sendError(connId, 'NO_CHIPS', 'Keine Chips mehr. Frag einen Rebuy an.');
     this.dropReservationsOf(connId);
     if (held !== undefined) {
       this.matchHolds.delete(held);
@@ -1439,7 +1439,7 @@ export class PokerTable {
     if (!this.isParticipant(seat)) seat.status = this.idleStatus(seat, meta);
     if (!sittingOut) {
       if (seat.stack + meta.pendingStackGrant <= 0) {
-        this.sendError(connId, 'NO_CHIPS', 'Keine Chips mehr — frag einen Rebuy an.');
+        this.sendError(connId, 'NO_CHIPS', 'Keine Chips mehr. Frag einen Rebuy an.');
       }
       this.scheduleAutoStart();
     }

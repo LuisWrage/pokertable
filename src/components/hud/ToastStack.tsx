@@ -48,7 +48,7 @@ export default function ToastStack({ status, errors, dismissError, notice, notic
       )}
       {status !== 'open' && (
         <div className="hud-conn" role="status">
-          {status === 'reconnecting' ? 'Verbindung getrennt — verbinde neu …' : 'Verbinde mit dem Tisch …'}
+          {status === 'reconnecting' ? 'Verbindung getrennt. Verbinde neu …' : 'Verbinde mit dem Tisch …'}
         </div>
       )}
       <AnimatePresence initial={false}>

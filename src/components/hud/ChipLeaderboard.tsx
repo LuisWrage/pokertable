@@ -3,6 +3,7 @@ import { motion, useReducedMotion } from 'framer-motion';
 import type { PublicTableState } from '../../types/protocol';
 import { fmtAmount } from '../common/format';
 import { STICKER_HIT_PX, STICKER_RING_GAP_PX } from '../../utils/stickerMenu';
+import { placeOf } from '../../utils/ranking';
 import { AmountText } from '../table/BetTag';
 
 interface Props {
@@ -133,7 +134,7 @@ export default function ChipLeaderboard({ state, mySeatIndex, showBB }: Props) {
   return (
     <section
       className={`kyoto-leaderboard ${open ? 'is-open' : 'is-collapsed'}`}
-      aria-label="Ranking nach Chips"
+      aria-label="Rangliste nach Chips"
       data-qa="leaderboard"
     >
       <button
@@ -142,7 +143,7 @@ export default function ChipLeaderboard({ state, mySeatIndex, showBB }: Props) {
         aria-expanded={open}
         onClick={() => setPinned(open ? 'closed' : 'open')}
       >
-        <span className="kyoto-leaderboard-title">Ranking</span>
+        <span className="kyoto-leaderboard-title">Rangliste</span>
         {!open && (
           <span className="kyoto-leaderboard-preview">
             <span className="kyoto-leaderboard-sep" aria-hidden="true">·</span>
@@ -167,7 +168,7 @@ export default function ChipLeaderboard({ state, mySeatIndex, showBB }: Props) {
               transition={ROW_GLIDE}
               className={`kyoto-leaderboard-row ${s.seatIndex === mySeatIndex ? 'is-hero' : ''}`}
             >
-              <span className={`kyoto-leaderboard-rank tabular-nums ${i === 0 ? 'is-first' : ''}`}>{i + 1}</span>
+              <span className={`kyoto-leaderboard-rank tabular-nums ${placeOf(rows, i) === 1 ? 'is-first' : ''}`}>{placeOf(rows, i)}</span>
               <span className="kyoto-leaderboard-name">
                 {s.name}
               </span>

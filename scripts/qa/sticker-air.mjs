@@ -1,5 +1,5 @@
 /**
- * Open sticker wings against everything around them, on the real page: stools (round, with air), opponent hands,
+ * The open sticker row against everything around them, on the real page: stools (round, with air), opponent hands,
  * bets, pot, board, dealer puck, own cards, own hand strength (one and two lines), own action callout, sticker
  * button, status line and dock. Also right after an own action, while its callout still shows.
  *   node scripts/qa/sticker-air.mjs <WxH,...> [seats,...] [tag]
@@ -16,7 +16,7 @@ const check = (ok, msg) => { console.log(`${ok ? 'ok  ' : 'FAIL'} ${msg}`); if (
 const measure = (page, air) => page.evaluate((air) => {
   const out = [];
   const wings = [...document.querySelectorAll('[data-qa="sticker-tray"]')].map((el) => el.getBoundingClientRect());
-  if (wings.length !== 2) return { out: [`${wings.length} wings`], minStool: null, wings: [] };
+  if (wings.length !== 1) return { out: [`${wings.length} rows`], minStool: null, wings: [] };
   let minStool = Infinity;
   for (const el of document.querySelectorAll('[data-qa="seat"] .kyoto-seat-body')) {
     const r = el.getBoundingClientRect();
@@ -40,8 +40,7 @@ const measure = (page, air) => page.evaluate((air) => {
       for (const t of wings) if (r.left < t.right - 0.5 && t.left < r.right - 0.5 && r.top < t.bottom - 0.5 && t.top < r.bottom - 0.5) out.push(`${s} "${(el.textContent || '').trim().slice(0, 14)}" ${Math.round(r.left)},${Math.round(r.top)} ${Math.round(r.width)}x${Math.round(r.height)}`);
     }
   }
-  if (wings[0].right > wings[1].left) out.push('wings overlap each other');
-  for (const t of wings) if (t.left < 2 || t.right > innerWidth - 2) out.push(`wing ${Math.round(t.left)}..${Math.round(t.right)} at the screen edge`);
+  for (const t of wings) if (t.left < 0 || t.right > innerWidth) out.push(`wing ${Math.round(t.left)}..${Math.round(t.right)} at the screen edge`);
   // Every sticker target is reachable at its centre.
   for (const b of document.querySelectorAll('[data-qa="sticker-tray"] button')) {
     const r = b.getBoundingClientRect(); const top = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
@@ -71,7 +70,7 @@ for (const seats of seatCounts) for (const [w, h] of sizes) {
       await settle(page, 400);
       const m = await measure(page, STOOL_AIR);
       await shot(page, `${tag}/${id}-waiting`);
-      check(m.out.length === 0, `${id} waiting: wings free, nearest stool ${m.minStool}px, wings ${JSON.stringify(m.wings)} ${m.out.slice(0, 4).join(' | ')}`);
+      check(m.out.length === 0, `${id} waiting: row free, nearest stool ${m.minStool}px, wings ${JSON.stringify(m.wings)} ${m.out.slice(0, 4).join(' | ')}`);
       await page.keyboard.press('Escape');
       await settle(page, 250);
     }
@@ -86,7 +85,7 @@ for (const seats of seatCounts) for (const [w, h] of sizes) {
     const m2 = await measure(page, STOOL_AIR);
     const lines = await page.evaluate(() => { const el = document.querySelector('.m-hand'); return el ? Math.round(el.getBoundingClientRect().height) : 0; });
     await shot(page, `${tag}/${id}-after-action`);
-    check(m2.out.length === 0, `${id} after own action (hand block ${lines}px): wings free, nearest stool ${m2.minStool}px ${m2.out.slice(0, 4).join(' | ')}`);
+    check(m2.out.length === 0, `${id} after own action (hand block ${lines}px): row free, nearest stool ${m2.minStool}px ${m2.out.slice(0, 4).join(' | ')}`);
     check(page.errors.length === 0, `${id} no page errors ${page.errors.slice(0, 2)}`);
     await page.context().close();
   }

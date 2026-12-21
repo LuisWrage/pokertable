@@ -23,6 +23,7 @@ const RUNS = [
   q('flows'),
   q('stress', '393x852,852x393', '9', 'r3-stress'),
   q('overlays', '393x852,852x393'),
+  q('table-logic'),
   q('swipe-fold'),
   q('chip-motion', '393x852,393x660,360x740', '6,9'),
   q('chip-paint', '393x852:6,360x740:9'),

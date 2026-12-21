@@ -194,9 +194,10 @@ export default function TableStage({
   const onOwnSeat = useCallback(
     (_pointerType: string) => {
       // Hover never opens: one click / tap / Enter toggles for every pointer type (blocked 250ms after a pick).
-      stickerHover.intent.toggle();
+      // With stickers switched off there is nothing to send.
+      if (!emojiMuted) stickerHover.intent.toggle();
     },
-    [stickerHover],
+    [stickerHover, emojiMuted],
   );
   useEffect(() => {
     if (!stickerOpen) return;

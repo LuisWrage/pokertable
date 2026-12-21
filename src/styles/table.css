@@ -851,7 +851,7 @@ body.is-card-dragging * { cursor: grabbing !important; }
 }
 .kyoto-stage .kyoto-empty span:not(.kyoto-empty-ring) {
   position: relative;
-  font-size: clamp(6px, 0.7cqw, 10px);
+  font-size: max(10px, 0.7cqw);
   font-family: var(--font-ui);
   font-weight: 500;
   letter-spacing: 0;

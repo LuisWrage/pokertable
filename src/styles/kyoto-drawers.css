@@ -314,3 +314,4 @@
   .kd-btn.is-sm { height: 44px; min-width: 44px; }
   .kyoto-drawer-panel .kyoto-switch-row { min-height: 48px; }
 }
+.kd-hint.is-error { color: #F29C96; }

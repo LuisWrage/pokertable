@@ -4,6 +4,7 @@ import type { PlayerActionType, PublicSeatState, PublicTableState } from '../../
 import { soundEngine } from '../../audio/soundEngine';
 import { useBetDraft } from '../../hooks/useBetDraft';
 import { getCoarseSliderStep, stepBetAmount } from '../../utils/betRounding';
+import { isModalOpen } from '../../utils/modalOpen';
 import { fmtAmount } from '../common/format';
 import { buildPresets, clamp, computeActionOptions, isHandLive } from '../common/game';
 import KyotoPrecisionSlider from './KyotoPrecisionSlider';
@@ -65,7 +66,7 @@ export default function ActionConsole({ state, me, showBB, column = false }: Pro
   // Keyboard shortcuts: F fold, C check/call, R arm/confirm raise, Enter confirm, Esc disarm + clear staged chips.
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.ctrlKey || e.metaKey || e.altKey || isTypingTarget(e.target)) return;
+      if (e.ctrlKey || e.metaKey || e.altKey || isTypingTarget(e.target) || isModalOpen()) return;
       const k = e.key.toLowerCase();
       if (!opts.isMyTurn) return;
       if (k === 'f') {

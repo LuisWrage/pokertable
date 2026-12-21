@@ -359,7 +359,7 @@ export default function HeroChipBetting({ seat, slot, bigBlind, stageRef, stagin
             className={`kyoto-chip-cluster is-stack is-hero ${live ? 'is-live' : ''} ${compact ? 'is-compact' : ''}`}
             data-chips="playerStack"
             role={live ? 'group' : undefined}
-            aria-label={live ? 'Deine Chips — klicken zum Setzen, ziehen zum Werfen' : undefined}
+            aria-label={live ? 'Deine Chips: klicken zum Setzen, ziehen zum Werfen' : undefined}
             aria-hidden={live ? undefined : true}
           >
             {cols.map((col, i) => (
@@ -416,7 +416,7 @@ export default function HeroChipBetting({ seat, slot, bigBlind, stageRef, stagin
             type="button"
             className={`kyoto-staged-pile ${pileHidden ? 'is-lifted' : ''}`}
             data-qa="staged-pile"
-            aria-label={`Gesetzte Chips ${ctl?.fmt(staged) ?? staged} — Enter wirft sie in die Mitte`}
+            aria-label={`Gesetzte Chips ${ctl?.fmt(staged) ?? staged}. Enter wirft sie in die Mitte`}
             onPointerDown={(e) => onPress(e, { kind: 'pile' })}
             onKeyDown={(e) => {
               if (e.key === 'Enter' && ctl) {

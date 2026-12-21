@@ -1,10 +1,13 @@
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import type { PublicTableState } from '../../types/protocol';
+import { isPublicCasual } from '../../utils/publicCasual';
 import { winnerLine } from '../../utils/winnerLine';
 
 interface Props {
   state: PublicTableState;
   mySeatIndex: number | null;
+  /** Phone portrait: the host's break is named here, the cloth stays free. */
+  showPause?: boolean;
 }
 
 interface Banner {
@@ -13,7 +16,7 @@ interface Banner {
   tone: 'quiet' | 'hero' | 'phase' | 'result';
 }
 
-function bannerFor(state: PublicTableState, mySeatIndex: number | null): Banner | null {
+function bannerFor(state: PublicTableState, mySeatIndex: number | null, showPause: boolean): Banner | null {
   const seated = state.seats.filter((s) => s !== null).length;
   // Hand decided: who wins and with what, in the free status area (the table itself stays clear).
   if (state.lastHandLog && state.lastHandLog.handId === state.handId && (state.street === 'showdown' || state.street === 'waiting')) {
@@ -22,7 +25,9 @@ function bannerFor(state: PublicTableState, mySeatIndex: number | null): Banner 
     if (line) return { key: `win-${state.handId}`, text: line, tone: 'result' };
   }
   if (state.street === 'showdown') return { key: `sd-${state.handId}`, text: 'Showdown', tone: 'phase' };
-  if (state.street === 'waiting') return seated < 2 ? { key: 'wait', text: 'Warte auf Spieler', tone: 'phase' } : null;
+  // Private and competitive tables say this on the cloth already.
+  if (state.street === 'waiting') return seated < 2 && isPublicCasual(state.roomCode) ? { key: 'wait', text: 'Warte auf Spieler', tone: 'phase' } : null;
+  if (showPause && state.isPaused && !state.settlementError) return { key: 'pause', text: 'Pizzapause', tone: 'quiet' };
   const active = state.activeSeatIndex;
   if (active === null || state.isPaused) return null;
   const seat = state.seats[active];
@@ -36,9 +41,9 @@ function bannerFor(state: PublicTableState, mySeatIndex: number | null): Banner 
  * Calm hierarchy: the hero's own turn is white bold with a soft pulse, another player's turn is static warm ink,
  * phase texts (Showdown, Warte auf Spieler) are quieter still. A text change fades in over 180ms.
  */
-export default function TurnBanner({ state, mySeatIndex }: Props) {
+export default function TurnBanner({ state, mySeatIndex, showPause = false }: Props) {
   const reduce = useReducedMotion();
-  const b = bannerFor(state, mySeatIndex);
+  const b = bannerFor(state, mySeatIndex, showPause);
   const hero = b?.tone === 'hero';
   return (
     <div className="kyoto-turn-banner-slot" aria-live="polite">
