@@ -16,8 +16,14 @@
     ]
   },
   // Stage 1 (decision 3, luis 17.12.2026): console logs only (outbox_pool_mismatch, outbox_delivery, ops), no
-  // per-request invocation logs. No LEDGER_DB binding: the transport stays off.
+  // per-request invocation logs.
   "observability": { "enabled": true, "logs": { "invocation_logs": false } },
+  // Stage 2 (2F): global ledger. With this binding deployed, every competitive room sends its settled hands to D1.
+  // Created 2026-12-21 (weur); global migrations 0001-0006 applied with
+  //   npx wrangler d1 migrations apply LEDGER_DB --remote
+  "d1_databases": [
+    { "binding": "LEDGER_DB", "database_name": "pokertable-ledger", "database_id": "5ea85e4c-85d8-4014-81ea-1d9684c38e50", "migrations_dir": "migrations/global" }
+  ],
   "migrations": [
     { "tag": "v1", "new_sqlite_classes": ["Main"] },
     { "tag": "v2", "new_sqlite_classes": ["MatchDirectory"] }
