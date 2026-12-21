@@ -380,7 +380,9 @@ describe('Atelier (equip phase, luis 2026-12-21)', () => {
     const html = renderToStaticMarkup(createElement(CosmeticShopView));
     expect(html).not.toMatch(/Kaufen<|Jetzt kaufen/);
     expect(html).toMatch(/data-qa="equip-frame-frame_weekpass_gold"[^>]*>/);
-    expect(html).toMatch(/aria-disabled="true"[^>]*data-qa="equip-frame-frame_weekpass_gold"/);
+    // Locked pieces can still be tapped to look at them in the try-on; they show the lock, never "Tragen".
+    expect(html).toMatch(/class="lc-fach is-locked"[^>]*data-qa="equip-frame-frame_weekpass_gold"/);
+    expect(html).toMatch(/data-qa="equip-frame-frame_weekpass_gold"[^>]*>(?:(?!<\/button>).)*Wochenpass/s);
   });
 });
 

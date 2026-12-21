@@ -229,6 +229,44 @@ export function tableLoadout(l: CosmeticLoadout): CosmeticLoadout {
 }
 
 /**
+ * Puts one catalog piece into its slot of `next` (stickers are collected in `stickers`). False when the piece has no
+ * finished art and so no place to show (unknown id, a throw or sticker still waiting for its picture).
+ */
+function placePiece(next: CosmeticLoadout, stickers: string[], id: string): boolean {
+  const item = catalogItem(id);
+  if (!item) return false;
+  switch (item.category) {
+    case 'deck': if (!isDeck(id)) return false; next.deck = id; return true;
+    case 'frame': if (!isFrame(id)) return false; next.frame = id; return true;
+    case 'badge': if (!isBadge(id)) return false; next.badge = id; return true;
+    case 'title': if (!isTitle(id)) return false; next.title = id; return true;
+    case 'background': if (!isBackground(id)) return false; next.background = id; return true;
+    case 'chips': if (!isChipSkin(id)) return false; next.chips = id; return true;
+    case 'win': if (!isWin(id)) return false; next.win = id; return true;
+    case 'throw': {
+      const t = id.slice('throw_'.length);
+      if (!isThrow(t)) return false;
+      if (t === 'tomato') delete next.throw;
+      else next.throw = t;
+      return true;
+    }
+    case 'emote': {
+      const sticker = STICKERS.find((s) => s.itemId === id);
+      if (!sticker) return false;
+      stickers.push(sticker.id);
+      return true;
+    }
+    default: return false;
+  }
+}
+
+function withStickers(l: CosmeticLoadout, next: CosmeticLoadout, stickers: string[]): CosmeticLoadout {
+  if (!stickers.length) return next;
+  const rest = emoteBar(l.emotes).map((s) => s.id).filter((id) => !stickers.includes(id));
+  return { ...next, emotes: [...stickers, ...rest].slice(0, EMOTE_BAR_SIZE) };
+}
+
+/**
  * Wear everything of a set that can be worn right now (preview phase: no ownership yet). Set stickers move to the
  * front of the tray. `worn` counts the pieces put on, `waiting` the ones still locked or without art.
  */
@@ -236,41 +274,19 @@ export function equipBundle(l: CosmeticLoadout, itemIds: readonly string[], now?
   const next: CosmeticLoadout = { ...l };
   const stickers: string[] = [];
   let worn = 0;
-  let waiting = 0;
-  for (const id of itemIds) {
-    const item = catalogItem(id);
-    if (!item || !canEquip(id, now)) {
-      waiting++;
-      continue;
-    }
-    switch (item.category) {
-      case 'deck': next.deck = id as DeckId; break;
-      case 'frame': next.frame = id as FrameId; break;
-      case 'badge': next.badge = id as BadgeId; break;
-      case 'title': next.title = id as TitleId; break;
-      case 'background': next.background = id as BackgroundId; break;
-      case 'chips': next.chips = id as ChipSkinId; break;
-      case 'win': next.win = id as WinEffectId; break;
-      case 'throw': {
-        const t = id.slice('throw_'.length);
-        if (!isThrow(t)) { waiting++; continue; }
-        if (t === 'tomato') delete next.throw;
-        else next.throw = t;
-        break;
-      }
-      case 'emote': {
-        const sticker = STICKERS.find((s) => s.itemId === id);
-        if (!sticker) { waiting++; continue; }
-        stickers.push(sticker.id);
-        break;
-      }
-      default: waiting++; continue;
-    }
-    worn++;
-  }
-  if (stickers.length) {
-    const rest = emoteBar(l.emotes).map((s) => s.id).filter((id) => !stickers.includes(id));
-    next.emotes = [...stickers, ...rest].slice(0, EMOTE_BAR_SIZE);
-  }
-  return { loadout: sanitizeLoadout(next), worn, waiting };
+  for (const id of itemIds) if (canEquip(id, now) && placePiece(next, stickers, id)) worn++;
+  return { loadout: sanitizeLoadout(withStickers(l, next, stickers)), worn, waiting: itemIds.length - worn };
+}
+
+/**
+ * Try-on for the Atelier: the look of `l` with these pieces put on, locked ones included (looking is always allowed,
+ * wearing is not). Never sent anywhere. `shown` are the pieces with finished art, `missing` the ones still waiting.
+ */
+export function tryOnLook(l: CosmeticLoadout, itemIds: readonly string[]): { look: CosmeticLoadout; shown: string[]; missing: string[] } {
+  const next: CosmeticLoadout = { ...l };
+  const stickers: string[] = [];
+  const shown: string[] = [];
+  const missing: string[] = [];
+  for (const id of itemIds) (placePiece(next, stickers, id) ? shown : missing).push(id);
+  return { look: withStickers(l, next, stickers), shown, missing };
 }

@@ -1359,3 +1359,21 @@
   .lc-switch-row { padding: 0 8px; }
   .lc-season-note { grid-template-columns: 1fr; padding: 0 8px; }
 }
+
+/* Atelier try-on entry points: a set row and a catalog row open the try-on (AtelierTryOn.tsx). */
+.lc-row-open {
+  justify-self: start;
+  max-width: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  font-family: inherit;
+  font-size: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.lc-row-open:focus-visible { outline: 1px solid var(--lc-line); outline-offset: 3px; }
+.lc-set-row.is-tappable,
+.lc-later-row.is-tappable { cursor: pointer; transition: background 160ms var(--lc-ease); }
+.lc-set-row.is-tappable:hover,
+.lc-later-row.is-tappable:hover { background: rgba(236, 228, 214, 0.03); }

@@ -17,6 +17,7 @@ import {
   BADGE_IDS,
   BADGE_SRC,
   CHIP_SKIN_IDS,
+  CHIP_SKIN_SRC,
   DECK_BACK_SRC,
   DECK_IDS,
   EMOTE_BAR_SIZE,
@@ -32,9 +33,16 @@ import {
   equipBundle,
   equipState,
   throwItemId,
+  tryOnLook,
+  type BackgroundId,
+  type BadgeId,
+  type ChipSkinId,
   type CosmeticLoadout,
+  type DeckId,
   type EquipState,
   type StickerDef,
+  type ThrowId,
+  type WinEffectId,
 } from '../../cosmetics/loadout';
 import { setLoadout, useLoadout } from '../../cosmetics/loadoutStore';
 import { setOthersFx, useOthersFx } from '../../cosmetics/fxPrefs';
@@ -42,6 +50,7 @@ import ChipStack from '../table/ChipStack';
 import WinMoment from '../table/WinMoment';
 import { KyotoSwitch } from '../ui/KyotoSwitch';
 import Qty from './Qty';
+import AtelierTryOn, { type TryOnSpec } from './AtelierTryOn';
 import '../../styles/kyoto-cosmetics.css';
 
 const STOOL_SRC = '/assets/raster/stool-topdown.webp';
@@ -109,12 +118,18 @@ interface Choice {
   exhibit: ReactNode;
 }
 
+/** What the try-on shows: one compartment of a shelf, a set, or a catalog row whose art is still to come. */
+type TryTarget =
+  | { kind: 'item'; slot: keyof CosmeticLoadout; choice: Choice }
+  | { kind: 'set'; id: string }
+  | { kind: 'catalog'; id: string };
+
 function catalogChoice(value: string, itemId: string, exhibit: ReactNode): Choice {
   return { value, itemId, name: catalogItem(itemId)?.nameDe ?? value, exhibit };
 }
 
 /** One compartment of a slot: the real asset as exhibit; a click wears it at once (radio semantics per slot). */
-function Fach({ slot, choice, worn, onWear }: { slot: string; choice: Choice; worn: boolean; onWear: () => void }) {
+function Fach({ slot, choice, worn, onTry }: { slot: string; choice: Choice; worn: boolean; onTry: () => void }) {
   const item = choice.itemId ? catalogItem(choice.itemId) : undefined;
   const state: EquipState = choice.itemId ? equipState(choice.itemId) : 'free';
   const wearable = state === 'free' || state === 'preview';
@@ -126,10 +141,10 @@ function Fach({ slot, choice, worn, onWear }: { slot: string; choice: Choice; wo
       type="button"
       role="radio"
       aria-checked={worn}
-      aria-disabled={!wearable}
+      aria-haspopup="dialog"
       className={`lc-fach${worn ? ' is-open' : ''}${wearable ? '' : ' is-locked'}`}
       data-qa={`equip-${slot}-${choice.value ?? 'default'}`}
-      onClick={() => wearable && !worn && onWear()}
+      onClick={onTry}
     >
       {choice.exhibit}
       <span className="lc-fach-text">
@@ -151,12 +166,12 @@ function Fach({ slot, choice, worn, onWear }: { slot: string; choice: Choice; wo
   );
 }
 
-function Shelf({ title, slot, choices, worn, onWear, small = false }: {
+function Shelf({ title, slot, choices, worn, onTry, small = false }: {
   title: string;
   slot: keyof CosmeticLoadout;
   choices: Choice[];
   worn: string | undefined;
-  onWear: (value: string | undefined) => void;
+  onTry: (target: TryTarget) => void;
   small?: boolean;
 }) {
   return (
@@ -164,7 +179,7 @@ function Shelf({ title, slot, choices, worn, onWear, small = false }: {
       <h3 className="lc-shelf-title">{title}</h3>
       <div className={`lc-vitrine lc-vitrine--equip${small ? ' lc-vitrine--small' : ''}`} role="radiogroup" aria-label={title}>
         {choices.map((c) => (
-          <Fach key={c.value ?? 'default'} slot={slot} choice={c} worn={worn === c.value} onWear={() => onWear(c.value)} />
+          <Fach key={c.value ?? 'default'} slot={slot} choice={c} worn={worn === c.value} onTry={() => onTry({ kind: 'item', slot, choice: c })} />
         ))}
       </div>
     </>
@@ -265,6 +280,167 @@ const FLOORS: Choice[] = [
   ...BACKGROUND_IDS.map((id) => catalogChoice(id, id, floorExhibit(BACKGROUND_SRC[id]))),
 ];
 
+const SLOT_LABEL: Partial<Record<keyof CosmeticLoadout, string>> = {
+  deck: 'Kartenrücken', frame: 'Hocker-Rahmen', chips: 'Chip-Set', win: 'Gewinn-Moment', throw: 'Wurf',
+  badge: 'Abzeichen', title: 'Titel', background: 'Boden',
+};
+
+/** One sentence on why a piece cannot be worn yet. */
+function lockNote(state: EquipState, id: string): string | undefined {
+  const item = catalogItem(id);
+  if (!item) return undefined;
+  if (state === 'season') {
+    const season = seasons.find((x) => x.id === item.season);
+    if (!season) return undefined;
+    const day = new Intl.DateTimeFormat('de-DE', { day: 'numeric', month: 'long', timeZone: 'UTC' });
+    return `Gibt es nur in der Saison „${season.nameDe}“, ${day.format(new Date(season.startsAt))} bis ${day.format(new Date(Date.parse(season.endsAt) - 1))}.`;
+  }
+  if (state === 'earned') {
+    if (item.sources.includes('season')) return 'Wird in der Saison mit Ranglisten-Händen erspielt.';
+    if (item.sources.includes('milestone')) return 'Wird als Meilenstein verdient.';
+    return 'Kommt mit dem Wochenpass.';
+  }
+  if (state === 'soon') return 'Die Grafik folgt. Dann siehst du es hier an deinem Platz.';
+  return undefined;
+}
+
+/** Small picture of a piece for the try-on list (null: a title, or art still to come). */
+function pieceThumb(id: string): ReactNode {
+  const item = catalogItem(id);
+  if (!item) return null;
+  const stool = (over?: ReactNode) => (
+    <span className="lc-try-mini-stool">
+      <img src={STOOL_SRC} alt="" draggable={false} />
+      {over}
+    </span>
+  );
+  switch (item.category) {
+    case 'deck': return (DECK_IDS as readonly string[]).includes(id) ? <img src={DECK_BACK_SRC[id as DeckId]} alt="" /> : null;
+    case 'frame': return (FRAME_IDS as readonly string[]).includes(id) ? stool(<span className="lc-stool-ring" data-finish={id} />) : null;
+    case 'chips': return (CHIP_SKIN_IDS as readonly string[]).includes(id) ? (
+      <span className="lc-try-mini-chip">
+        <img src="/assets/chips/clay-25.webp" alt="" />
+        <img src={CHIP_SKIN_SRC[id as ChipSkinId]} alt="" />
+      </span>
+    ) : null;
+    case 'win': return (WIN_IDS as readonly string[]).includes(id) ? stool(<img className="lc-win-rest" src={WIN_REST_SRC[id as WinEffectId]} alt="" />) : null;
+    case 'throw': {
+      const t = id.slice('throw_'.length) as ThrowId;
+      return THROW_IDS.includes(t) ? <img src={THROW_ART[t].flight} alt="" /> : null;
+    }
+    case 'badge': return (BADGE_IDS as readonly string[]).includes(id) ? <img src={BADGE_SRC[id as BadgeId]} alt="" /> : null;
+    case 'background': return (BACKGROUND_IDS as readonly string[]).includes(id) ? <img src={BACKGROUND_SRC[id as BackgroundId]} alt="" /> : null;
+    case 'emote': {
+      const sticker = STICKERS.find((x) => x.itemId === id);
+      return sticker ? <img src={sticker.src} alt="" /> : null;
+    }
+    default: return null;
+  }
+}
+
+/** Price line of one piece, as its compartment shows it. */
+function itemPrice(id: string | undefined): ReactNode {
+  if (!id) return priceLabel(0);
+  const item = catalogItem(id);
+  if (!item) return null;
+  const single = item.priceCents !== null && item.priceCents >= SINGLE_SALE_MIN_CENTS;
+  if (equipState(id) === 'preview' && single) return <><s>{saleLabel(id)}</s> <span className="is-gold">gratis in der Vorschau</span></>;
+  return saleLabel(id) || (item.sources.includes('season') ? 'Saison' : item.sources.includes('milestone') ? 'Meilenstein' : 'Wochenpass');
+}
+
+function buildTryOn(
+  target: TryTarget,
+  loadout: CosmeticLoadout,
+  setNote: { id: string; text: string } | null,
+  actions: { wear: (patch: Partial<CosmeticLoadout>) => void; close: () => void; onSetNote: (n: { id: string; text: string }) => void },
+): TryOnSpec {
+  if (target.kind === 'set') {
+    const b = bundles.find((x) => x.id === target.id) as Bundle;
+    const items = bundleItems(b.id);
+    const { look, shown, missing } = tryOnLook(loadout, items);
+    const wait = setWait(b);
+    const cats = shown.map((id) => catalogItem(id)?.category);
+    return {
+      key: `set:${b.id}`,
+      kicker: 'Set',
+      title: b.nameDe,
+      look,
+      playWin: cats.includes('win'),
+      playThrow: cats.includes('throw'),
+      price: (
+        <>
+          <s><Qty value={eurNumber(bundleValueCents(b.id))} unit="€" /></s>
+          <Qty value={eurNumber(b.priceCents)} unit="€" />
+          <span>für {items.length} Stücke</span>
+        </>
+      ),
+      note: missing.length ? `Grafik folgt: ${missing.map((id) => catalogItem(id)?.nameDe ?? id).join(', ')}.` : undefined,
+      pieces: items.map((id) => {
+        const state = equipState(id);
+        return {
+          id,
+          name: catalogItem(id)?.nameDe ?? id,
+          thumb: pieceThumb(id),
+          status: state === 'free' || state === 'preview' ? '' : state === 'soon' ? 'Grafik folgt' : lockLabel(state, id),
+        };
+      }),
+      action: wait
+        ? { label: wait, enabled: false, run: () => {} }
+        : {
+            label: setNote?.id === b.id ? setNote.text : 'Set anlegen',
+            enabled: true,
+            run: () => {
+              actions.onSetNote({ id: b.id, text: wearSet(loadout, b.id) });
+              actions.close();
+            },
+          },
+    };
+  }
+  if (target.kind === 'catalog') {
+    const item = catalogItem(target.id);
+    const state = equipState(target.id);
+    return {
+      key: `catalog:${target.id}`,
+      kicker: CATEGORY_LABEL[item?.category ?? ''] ?? '',
+      title: item?.nameDe ?? target.id,
+      look: loadout,
+      playWin: false,
+      playThrow: false,
+      price: itemPrice(target.id),
+      note: lockNote(state === 'preview' ? 'soon' : state, target.id) ?? lockNote('soon', target.id),
+      action: { label: state === 'free' ? 'Basis' : lockLabel(state, target.id), enabled: false, run: () => {} },
+    };
+  }
+  const { slot, choice } = target;
+  const id = choice.itemId;
+  const state: EquipState = id ? equipState(id) : 'free';
+  const wearable = state === 'free' || state === 'preview';
+  const worn = loadout[slot] === choice.value;
+  const look = id ? tryOnLook(loadout, [id]).look : (() => { const l = { ...loadout }; delete l[slot]; return l; })();
+  return {
+    key: `item:${slot}:${choice.value ?? 'default'}`,
+    kicker: (id ? CATEGORY_LABEL[catalogItem(id)?.category ?? ''] : SLOT_LABEL[slot]) ?? '',
+    title: choice.name,
+    look,
+    playWin: slot === 'win' && !!look.win,
+    playThrow: slot === 'throw',
+    price: itemPrice(id),
+    note: wearable ? undefined : lockNote(state, id ?? ''),
+    action: worn
+      ? { label: 'Getragen', enabled: false, run: () => {} }
+      : wearable
+        ? {
+            label: 'Tragen',
+            enabled: true,
+            run: () => {
+              actions.wear({ [slot]: choice.value } as Partial<CosmeticLoadout>);
+              actions.close();
+            },
+          }
+        : { label: lockLabel(state, id ?? ''), enabled: false, run: () => {} },
+  };
+}
+
 /** Catalog items that have no shelf yet (shown as quiet hairline rows). */
 const SHELVED = new Set<string>([
   ...DECK_IDS, ...FRAME_IDS, ...BADGE_IDS, ...TITLE_IDS, ...BACKGROUND_IDS, ...THROW_IDS.map(throwItemId),
@@ -344,16 +520,35 @@ function EmoteShelf({ chosen, onChange }: { chosen: string[] | undefined; onChan
   );
 }
 
+/** Where a set stands today: sold now, or waiting for its season ("Ab April" / "Nächstes Jahr"). */
+function setWait(b: Bundle): string | null {
+  const phase = bundlePhase(b.id);
+  if (phase !== 'upcoming' && phase !== 'ended') return null;
+  const season = seasons.find((x) => x.id === b.season);
+  return phase === 'upcoming' && season ? `Ab ${monthDe.format(new Date(season.startsAt))}` : 'Nächstes Jahr';
+}
+
+/** Wears every piece of a set that can be worn today; the answer is the note for the set's button. */
+function wearSet(loadout: CosmeticLoadout, id: string): string {
+  const r = equipBundle(loadout, bundleItems(id));
+  setLoadout(r.loadout);
+  return r.waiting ? `${r.worn} angelegt, ${r.waiting} folgen` : 'Alles angelegt';
+}
+
 /**
  * Sets: one theme, several pieces, 30 to 40 % below their single prices (the only way small pieces will be sold).
- * Nothing is bought yet; "Anlegen" wears every piece of the set that can be worn today.
+ * Nothing is bought yet; a tap on the row opens the try-on, "Anlegen" wears every piece that can be worn today.
  */
-function SetShelf({ loadout }: { loadout: CosmeticLoadout }) {
-  const [note, setNote] = useState<{ id: string; text: string } | null>(null);
+function SetShelf({ loadout, note, onNote, onTry }: {
+  loadout: CosmeticLoadout;
+  note: { id: string; text: string } | null;
+  onNote: (note: { id: string; text: string }) => void;
+  onTry: (target: TryTarget) => void;
+}) {
   const sets: readonly Bundle[] = bundles.filter((b) => b.kind === 'set');
   return (
     <>
-      <h3 className="lc-shelf-title">Sets · ein Thema, günstiger als einzeln</h3>
+      <h3 className="lc-shelf-title">Sets · ein Thema, günstiger als einzeln · antippen zum Ansehen</h3>
       <ul className="lc-later lc-sets" data-qa="shop-sets">
         {sets.map((b) => {
           const parts = b.entries.map((e) => {
@@ -361,13 +556,12 @@ function SetShelf({ loadout }: { loadout: CosmeticLoadout }) {
             return pack ? `${pack.nameDe} (${pack.entries.length})` : catalogItem(e)?.nameDe ?? e;
           });
           const value = bundleValueCents(b.id);
-          const phase = bundlePhase(b.id);
-          const season = seasons.find((x) => x.id === b.season);
-          const waits = phase === 'upcoming' || phase === 'ended';
-          const waitLabel = phase === 'upcoming' && season ? `Ab ${monthDe.format(new Date(season.startsAt))}` : 'Nächstes Jahr';
+          const wait = setWait(b);
           return (
-            <li key={b.id} className="lc-set-row" data-qa={`set-${b.id}`}>
-              <span className="lc-set-name">{b.nameDe}</span>
+            <li key={b.id} className="lc-set-row is-tappable" data-qa={`set-${b.id}`} onClick={() => onTry({ kind: 'set', id: b.id })}>
+              <button type="button" className="lc-set-name lc-row-open" aria-haspopup="dialog" data-qa={`set-open-${b.id}`}>
+                {b.nameDe}
+              </button>
               <span className="lc-set-parts">{parts.join(' · ')}</span>
               <span className="lc-set-price">
                 <s><Qty value={eurNumber(value)} unit="€" /></s>
@@ -377,14 +571,13 @@ function SetShelf({ loadout }: { loadout: CosmeticLoadout }) {
                 type="button"
                 className="lc-set-wear"
                 data-qa={`set-wear-${b.id}`}
-                disabled={waits}
-                onClick={() => {
-                  const r = equipBundle(loadout, bundleItems(b.id));
-                  setLoadout(r.loadout);
-                  setNote({ id: b.id, text: r.waiting ? `${r.worn} angelegt, ${r.waiting} folgen` : 'Alles angelegt' });
+                disabled={!!wait}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  onNote({ id: b.id, text: wearSet(loadout, b.id) });
                 }}
               >
-                {waits ? waitLabel : note?.id === b.id ? note.text : 'Anlegen'}
+                {wait ?? (note?.id === b.id ? note.text : 'Anlegen')}
               </button>
             </li>
           );
@@ -424,6 +617,10 @@ export default function CosmeticShopView() {
   const loadout = useLoadout();
   const othersFx = useOthersFx();
   const wear = (patch: Partial<CosmeticLoadout>) => setLoadout({ ...loadout, ...patch });
+  const [target, setTarget] = useState<TryTarget | null>(null);
+  const [setNote, setSetNote] = useState<{ id: string; text: string } | null>(null);
+  const close = () => setTarget(null);
+  const spec = target ? buildTryOn(target, loadout, setNote, { wear, close, onSetNote: setSetNote }) : null;
 
   return (
     <section className="lc-sheet lc-shop" data-qa="shop" aria-label="Atelier">
@@ -437,10 +634,10 @@ export default function CosmeticShopView() {
         </div>
       </header>
 
-      <Shelf title="Kartenrücken" slot="deck" choices={DECKS} worn={loadout.deck} onWear={(v) => wear({ deck: v as CosmeticLoadout['deck'] })} />
-      <Shelf title="Hocker-Rahmen" slot="frame" choices={FRAMES} worn={loadout.frame} onWear={(v) => wear({ frame: v as CosmeticLoadout['frame'] })} />
-      <Shelf title="Chip-Set · Glasur und Inlay, die Wertfarben bleiben" slot="chips" choices={CHIPSETS} worn={loadout.chips} onWear={(v) => wear({ chips: v as CosmeticLoadout['chips'] })} />
-      <Shelf title="Gewinn-Moment · nach einem Showdown oder ab 20 BB Pot" slot="win" choices={WINS} worn={loadout.win} onWear={(v) => wear({ win: v as CosmeticLoadout['win'] })} />
+      <Shelf title="Kartenrücken" slot="deck" choices={DECKS} worn={loadout.deck} onTry={setTarget} />
+      <Shelf title="Hocker-Rahmen" slot="frame" choices={FRAMES} worn={loadout.frame} onTry={setTarget} />
+      <Shelf title="Chip-Set · Glasur und Inlay, die Wertfarben bleiben" slot="chips" choices={CHIPSETS} worn={loadout.chips} onTry={setTarget} />
+      <Shelf title="Gewinn-Moment · nach einem Showdown oder ab 20 BB Pot" slot="win" choices={WINS} worn={loadout.win} onTry={setTarget} />
       <div className="lc-switch-row">
         <span id="fx-others-label">Gewinn-Momente der anderen dezent zeigen</span>
         <KyotoSwitch
@@ -450,12 +647,12 @@ export default function CosmeticShopView() {
         />
       </div>
       <EmoteShelf chosen={loadout.emotes} onChange={(ids) => wear({ emotes: ids })} />
-      <Shelf title="Wurf-Motiv für die verdiente Tomate" slot="throw" choices={THROWS} worn={loadout.throw} onWear={(v) => wear({ throw: v as CosmeticLoadout['throw'] })} small />
-      <Shelf title="Abzeichen am Hocker" slot="badge" choices={BADGES} worn={loadout.badge} onWear={(v) => wear({ badge: v as CosmeticLoadout['badge'] })} small />
-      <Shelf title="Titel über dem Namen" slot="title" choices={TITLES} worn={loadout.title} onWear={(v) => wear({ title: v as CosmeticLoadout['title'] })} small />
-      <Shelf title="Boden um den Tisch" slot="background" choices={FLOORS} worn={loadout.background} onWear={(v) => wear({ background: v as CosmeticLoadout['background'] })} />
+      <Shelf title="Wurf-Motiv für die verdiente Tomate" slot="throw" choices={THROWS} worn={loadout.throw} onTry={setTarget} small />
+      <Shelf title="Abzeichen am Hocker" slot="badge" choices={BADGES} worn={loadout.badge} onTry={setTarget} small />
+      <Shelf title="Titel über dem Namen" slot="title" choices={TITLES} worn={loadout.title} onTry={setTarget} small />
+      <Shelf title="Boden um den Tisch" slot="background" choices={FLOORS} worn={loadout.background} onTry={setTarget} />
 
-      <SetShelf loadout={loadout} />
+      <SetShelf loadout={loadout} note={setNote} onNote={setSetNote} onTry={setTarget} />
       <SeasonNote />
 
       {LATER.length > 0 && (
@@ -465,9 +662,9 @@ export default function CosmeticShopView() {
             {LATER.map((i) => {
               const s = equipState(i.id);
               return (
-                <li key={i.id} className="lc-later-row" data-qa={`shop-item-${i.id}`}>
+                <li key={i.id} className="lc-later-row is-tappable" data-qa={`shop-item-${i.id}`} onClick={() => setTarget({ kind: 'catalog', id: i.id })}>
                   <span className="lc-later-cat">{CATEGORY_LABEL[i.category] ?? i.category}</span>
-                  <span className="lc-later-name">{i.nameDe}</span>
+                  <button type="button" className="lc-later-name lc-row-open" aria-haspopup="dialog">{i.nameDe}</button>
                   <span className="lc-later-price">
                     {i.priceCents !== null && i.priceCents >= SINGLE_SALE_MIN_CENTS ? (
                       <Qty value={eurNumber(i.priceCents)} unit="€" />
@@ -483,6 +680,7 @@ export default function CosmeticShopView() {
         </>
       )}
       <div className="lc-shop-end" aria-hidden />
+      <AtelierTryOn spec={spec} onClose={close} />
     </section>
   );
 }

@@ -42,8 +42,15 @@ for (const [w, h] of sizes) {
     check(/4 angelegt, 1 folgen/.test(label ?? ''), `${id} set note "${label}"`);
     await page.locator('[data-qa="shop-sets"]').scrollIntoViewIfNeeded();
     await page.screenshot({ path: `${OUT}/atelier-${id}-sets-worn.png` });
-    await page.locator('[data-qa="equip-chips-chips_copper_ivory"]').click();
-    await page.locator('[data-qa="equip-win-win_sakura_wind"]').click();
+    // A tap opens the try-on; "Tragen" there wears the piece and closes it.
+    const wearVia = async (sel) => {
+      await page.locator(sel).click();
+      await page.locator('[data-qa="tryon"]').waitFor({ timeout: 3000 });
+      await page.locator('[data-qa="tryon-wear"]').click();
+      await page.locator('[data-qa="tryon"]').waitFor({ state: 'detached', timeout: 3000 });
+    };
+    await wearVia('[data-qa="equip-chips-chips_copper_ivory"]');
+    await wearVia('[data-qa="equip-win-win_sakura_wind"]');
     const lo2 = JSON.parse(await page.evaluate(() => localStorage.getItem('pokerclub:loadout')));
     check(lo2.chips === 'chips_copper_ivory' && lo2.win === 'win_sakura_wind', `${id} chips + win worn`);
     const sw = page.locator('.lc-switch-row [role="switch"]');
@@ -53,6 +60,48 @@ for (const [w, h] of sizes) {
     const yuki = await page.locator('[data-qa="equip-deck-deck_yuki"]').textContent();
     // Season 1 starts 2027-01-01 (UTC); until then the Yuki card back waits for it.
     if (Date.now() < Date.UTC(2027, 0, 1)) check(/Ab Januar/.test(yuki ?? ''), `${id} Yuki waits for the season: "${yuki}"`);
+
+    // ---------- Try-on: tap a set, a locked piece, a win moment and a catalog row ----------
+    const stageSrcs = () => page.evaluate(() => [...document.querySelectorAll('[data-qa="tryon-stage"] img')].map((i) => new URL(i.src).pathname));
+    await page.locator('[data-qa="set-open-set_sakura"]').click();
+    await page.locator('[data-qa="tryon"]').waitFor({ timeout: 3000 });
+    for (const t of [250, 700, 1300]) { await page.waitForTimeout(t === 250 ? 250 : t === 700 ? 450 : 600); await page.screenshot({ path: `${OUT}/tryon-${id}-sakura-set-${t}.png` }); }
+    const sak = { srcs: await stageSrcs(), pieces: await page.locator('[data-qa="tryon-pieces"] li').count(), btn: await page.locator('[data-qa="tryon-wear"]').textContent(), off: await page.locator('[data-qa="tryon-wear"]').isDisabled() };
+    check(sak.srcs.includes('/assets/cards/deck-sakura.svg') && sak.pieces === 3, `${id} Sakura set try-on shows the Sakura back and 3 pieces ${JSON.stringify(sak)}`);
+    if (Date.now() < Date.UTC(2027, 3, 1)) check(sak.off && /Ab April/.test(sak.btn ?? ''), `${id} Sakura set try-on waits for April "${sak.btn}"`);
+    await page.locator('[data-qa="tryon-stage"]').click();
+    await page.waitForTimeout(300);
+    check((await page.locator('[data-qa="tryon-stage"] [data-qa="win-moment"]').count()) === 1, `${id} tap on the stage replays the sakura wind`);
+    await page.locator('[data-qa="tryon-close"]').click();
+    await page.locator('[data-qa="tryon"]').waitFor({ state: 'detached', timeout: 3000 });
+
+    await page.locator('[data-qa="equip-deck-deck_yuki"]').click();
+    await page.locator('[data-qa="tryon"]').waitFor({ timeout: 3000 });
+    await page.waitForTimeout(350);
+    await page.screenshot({ path: `${OUT}/tryon-${id}-yuki.png` });
+    const yk = { srcs: await stageSrcs(), btn: await page.locator('[data-qa="tryon-wear"]').textContent(), off: await page.locator('[data-qa="tryon-wear"]').isDisabled() };
+    check(yk.srcs.includes('/assets/cards/deck-yuki.svg') && yk.off, `${id} locked Yuki can be looked at, not worn ${JSON.stringify(yk)}`);
+    await page.keyboard.press('Escape');
+    await page.locator('[data-qa="tryon"]').waitFor({ state: 'detached', timeout: 3000 });
+    const lo3 = JSON.parse(await page.evaluate(() => localStorage.getItem('pokerclub:loadout')));
+    check(lo3.deck === 'deck_kitsune', `${id} looking does not wear (${lo3.deck})`);
+
+    await page.locator('[data-qa="equip-win-win_ink_stroke"]').click();
+    await page.locator('[data-qa="tryon"]').waitFor({ timeout: 3000 });
+    await page.waitForTimeout(700);
+    await page.screenshot({ path: `${OUT}/tryon-${id}-ink.png` });
+    check((await page.locator('[data-qa="tryon-stage"] [data-qa="win-moment"]').getAttribute('data-effect')) === 'win_ink_stroke', `${id} the ink ensō plays in the try-on`);
+    await page.locator('.lc-try-scrim').click({ position: { x: 10, y: 10 } });
+    await page.locator('[data-qa="tryon"]').waitFor({ state: 'detached', timeout: 3000 });
+
+    await page.locator('[data-qa="shop-item-win_lantern_glow"]').scrollIntoViewIfNeeded();
+    await page.locator('[data-qa="shop-item-win_lantern_glow"]').click();
+    await page.locator('[data-qa="tryon"]').waitFor({ timeout: 3000 });
+    const note = await page.locator('.lc-try-note').textContent();
+    check(/Grafik folgt/.test(note ?? ''), `${id} a catalog row opens the try-on: "${note}"`);
+    await page.screenshot({ path: `${OUT}/tryon-${id}-catalog.png` });
+    await page.locator('[data-qa="tryon-close"]').click();
+
     if (w > 900) {
       const ex = page.locator('[data-qa="equip-win-win_sakura_wind"] .lc-exhibit');
       await ex.scrollIntoViewIfNeeded();

@@ -10,7 +10,7 @@ import {
   smallItemsWithoutHome, validateBundles, validateCatalog,
 } from '../src/config/catalog.config';
 import {
-  BADGE_SRC, CHIP_SKIN_IDS, CHIP_SKIN_SRC, DECK_BACK_SRC, DECK_IDS, FRAME_IDS, STICKERS, THROW_ART, WIN_IDS, canEquip,
+  BADGE_SRC, CHIP_SKIN_IDS, CHIP_SKIN_SRC, DECK_BACK_SRC, DECK_IDS, FRAME_IDS, STICKERS, THROW_ART, WIN_IDS, canEquip, tryOnLook,
   canUseSticker, emoteBar, equipBundle, equipState, sanitizeLoadout, tableLoadout,
 } from '../src/cosmetics/loadout';
 import { WIN_MOMENT_MIN_BB, ensoPath, sakuraPetals, shouldPlayWinMoment } from '../src/cosmetics/winMoment';
@@ -230,6 +230,20 @@ describe('assortment v2 (luis 2026-12-21: "alles genau so wie du es empfohlen ha
     expect(equipState('frame_snow', at('2027-02-01T00:00:00Z'))).toBe('earned');
     expect(equipState('chips_snow')).toBe('earned');
     expect(sanitizeLoadout({ deck: 'deck_yuki' })).toEqual({});
+  });
+
+  it('try-on shows locked pieces too and names the ones whose art is missing, without wearing anything', () => {
+    const base = { deck: 'deck_kitsune' as const };
+    const t = tryOnLook(base, bundleItems('set_sakura'));
+    expect(t.look.deck).toBe('deck_sakura'); // locked until April, still shown
+    expect(t.look.throw).toBe('sakura');
+    expect(t.look.win).toBe('win_sakura_wind');
+    expect(t.missing).toEqual([]);
+    const k = tryOnLook(base, bundleItems('set_kitsune'));
+    expect(k.missing).toEqual(['win_fox_fire']);
+    expect(k.look.emotes?.slice(0, 2)).toEqual(['fox_smirk', 'fan_hide']);
+    expect(tryOnLook(base, ['frame_weekpass_gold']).look.frame).toBe('frame_weekpass_gold');
+    expect(base).toEqual({ deck: 'deck_kitsune' });
   });
 
   it('the Sakura set and its card back wait for season 2, the Origami set is sold all year', () => {
