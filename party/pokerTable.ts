@@ -50,6 +50,7 @@ import type { CompletedHandRecord, EconomyAdapter, HandActionRecord, RakeResult 
 import { parseClientMessage } from './clientMessages';
 import { foldWinShowKind, lostAsFavorite, planReaction, potReaction, ReactionBudget, reactionDelay, shownBluff } from './botReactions';
 import { isRegularName } from './botNames';
+import { lookForBot } from './botLook';
 import type { RoomReport } from './matchmaking/matchmaker';
 import { balancing } from './config/balancing.config';
 import { canUseSticker, sanitizeLoadout, type CosmeticLoadout } from '../src/cosmetics/loadout';
@@ -1889,7 +1890,8 @@ export class PokerTable {
       serverHoleCards: null,
       isBot: true,
       ...(!tier && (!this.publicCasual || classic) ? { isExplicitBot: true } : {}),
-      ...(profile.frame ? { frame: profile.frame } : {}),
+      // Some bots wear nothing, some one piece, some a whole set; a regular always comes in the same look.
+      ...lookForBot({ name, playerId, regular: isRegularName(name), tier: profile.inventory, explicit: !tier && (!this.publicCasual || classic) }, this.now()),
       reservedForPlayerId: null,
       ...(tier ? { isSimulatedOpponent: true } : {}),
     };

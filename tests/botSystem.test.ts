@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { PokerTable, type TableTimings } from '../party/pokerTable';
 import { isBotName } from '../party/botNames';
+import { canEquip, throwItemId } from '../src/cosmetics/loadout';
 import { parseClientMessage } from '../party/clientMessages';
 import { buildRoomConfig, parseSetupFromJson, parseSetupFromQuery } from '../party/roomConfig';
 import {
@@ -336,7 +337,8 @@ function assertNoBotLeak(h: ReturnType<typeof makeHarness>, conn: string): numbe
     if (m.type !== 'state:sync') continue;
     const raw = JSON.stringify(m.state);
     expect(raw).not.toContain('serverHoleCards');
-    expect(raw).not.toContain('"deck"');
+    // The only "deck" allowed on the wire is a seat's card back (a cosmetic id), never the server's card deck.
+    expect(raw.replace(/"deck":"deck_[a-z_]+"/g, '')).not.toContain('"deck"');
     expect(raw).not.toContain('botStyle');
     expect(raw).not.toMatch(/\"(profile|items|archetype|handLimit|pace|sizing)\":/);
     for (const seat of m.state.seats) {
@@ -390,6 +392,11 @@ describe('room — fill empty seats with bots', () => {
       expect(b!.isConnected).toBe(true);
       expect(b!.playerId).toMatch(/^bot-\d-[0-9a-f]+$/);
       expect(h.table.debugBotStyle(b!.seatIndex)).toMatch(/^(tag|lag|calling-station|nit)$/);
+      // Bots wear a fixed look of pieces a player can wear too (party/botLook.ts); the table shows it like any seat's.
+      for (const id of [b!.frame, b!.deck, b!.chips, b!.badge, b!.title, b!.win]) {
+        if (id) expect(id === 'frame_weekpass_gold' || canEquip(id), id).toBe(true);
+      }
+      if (b!.throw) expect(canEquip(throwItemId(b!.throw)), b!.throw).toBe(true);
     }
     expect(new Set(h.bots('host').map((b) => b!.name)).size).toBe(5);
 
