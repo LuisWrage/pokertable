@@ -13,6 +13,8 @@ import CompetitiveSummaryModal from '../competitive/CompetitiveSummaryModal';
 import SeasonLeaderboard from '../competitive/SeasonLeaderboard';
 import CasualDock from './CasualDock';
 import CosmeticShopView from './CosmeticShopView';
+import AccountSheet from './AccountSheet';
+import { renameAccount, useAccount } from '../../account/accountStore';
 import LobbyStageCanvas from './LobbyStageCanvas';
 import LobbyTopBar from './LobbyTopBar';
 import { commitPlayerName, isTableView, readLobbyView, readPlayerName, writeLobbyView, type LobbyView } from './lobbyState';
@@ -57,6 +59,16 @@ export default function Lobby({ navigate }: Props) {
   const { profile, update } = useCompetitiveProfile();
   const [name, setName] = useState(() => readPlayerName(localStore(), profile));
   const [nameEditRequest, setNameEditRequest] = useState(0);
+  const account = useAccount();
+  // Signed in: the account's name is the name (the store already wrote it to storage and the profile).
+  const accountName = account.account?.name ?? null;
+  useEffect(() => {
+    if (accountName) setName(accountName);
+  }, [accountName]);
+  // Coming back from Google / Discord: show the result in the account view.
+  useEffect(() => {
+    if (account.returned) setView('konto');
+  }, [account.returned]);
   const [competitivePreview, setCompetitivePreview] = useState<CompetitivePreview>(DEFAULT_COMPETITIVE_PREVIEW);
   const [casualPreview, setCasualPreview] = useState<CasualPreview>(DEFAULT_CASUAL_PREVIEW);
 
@@ -78,8 +90,12 @@ export default function Lobby({ navigate }: Props) {
   }, []);
 
   const onCommitName = useCallback(
-    (raw: string) => setName((prev) => commitPlayerName(raw, prev, localStore(), update)),
-    [update],
+    (raw: string) => {
+      const next = commitPlayerName(raw, name, localStore(), update);
+      setName(next);
+      renameAccount(next);
+    },
+    [name, update],
   );
   const onCompetitivePreview = useCallback((p: CompetitivePreview) => setCompetitivePreview((cur) => (samePreview(cur, p) ? cur : p)), []);
   const onCasualPreview = useCallback((p: CasualPreview) => setCasualPreview((cur) => (samePreview(cur, p) ? cur : p)), []);
@@ -149,12 +165,14 @@ export default function Lobby({ navigate }: Props) {
           name={name}
           onCommitName={onCommitName}
           editRequest={nameEditRequest}
+          accountLabel={account.status === 'guest' ? 'Anmelden' : account.status === 'signed-in' ? 'Konto' : null}
         />
       </div>
 
       <main className="lc-main">
         {view === 'rangliste' && <SeasonLeaderboard profile={profile} name={name.trim()} />}
         {view === 'shop' && <CosmeticShopView />}
+        {view === 'konto' && <AccountSheet />}
       </main>
 
       {/* Both consoles stay mounted, so a half-configured table or an invite link survives a look at the shop. */}

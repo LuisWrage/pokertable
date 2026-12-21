@@ -18,6 +18,8 @@ interface Props {
   editRequest?: number;
   /** Opens in edit mode (first paint); mainly for tests. */
   initialEditing?: boolean;
+  /** Account word beside the name: 'Anmelden' for a guest, 'Konto' when signed in, absent while accounts are off. */
+  accountLabel?: string | null;
 }
 
 /**
@@ -26,7 +28,7 @@ interface Props {
  * The player name is plain type; only a click turns it into an underlined inline edit (Enter / blur saves, Escape
  * cancels).
  */
-export default function LobbyTopBar({ view, onNavigate, bankroll, coins, rank, rp, name, onCommitName, editRequest = 0, initialEditing = false }: Props) {
+export default function LobbyTopBar({ view, onNavigate, bankroll, coins, rank, rp, name, onCommitName, editRequest = 0, initialEditing = false, accountLabel = null }: Props) {
   const [editing, setEditing] = useState(initialEditing);
   const [draft, setDraft] = useState(name);
   const inputRef = useRef<HTMLInputElement>(null);
@@ -117,6 +119,17 @@ export default function LobbyTopBar({ view, onNavigate, bankroll, coins, rank, r
             </button>
           )}
           <Qty className="lc-identity-rp" value={fmtInt(rp)} unit="RP" />
+          {accountLabel && (
+            <button
+              type="button"
+              className={`lc-account-link${view === 'konto' ? ' is-active' : ''}`}
+              aria-current={view === 'konto' ? 'page' : undefined}
+              onClick={() => onNavigate('konto')}
+              data-qa="account"
+            >
+              {accountLabel}
+            </button>
+          )}
         </span>
       </div>
     </header>

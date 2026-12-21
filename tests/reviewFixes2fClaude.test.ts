@@ -169,7 +169,8 @@ describe('migration 0007 on a ledger written by the 0006 code', () => {
     const raw = new DatabaseSync(':memory:');
     raw.exec('PRAGMA foreign_keys = ON');
     const files = migrationFiles('global');
-    expect(files.map(f => f.name).at(-1)).toBe('0007_guard_cost_provenance.sql');
+    // Later migrations (0008 accounts) are not part of this upgrade step: 0007 is the 7th file.
+    expect(files[6]!.name).toBe('0007_guard_cost_provenance.sql');
     for (const m of files.slice(0, 6)) raw.exec('BEGIN;\n' + m.sql + '\nCOMMIT;');
     // State as the 0006 code leaves it after one legacy hand (A, B marked, visits without seat provenance).
     const { room, send } = fixture();

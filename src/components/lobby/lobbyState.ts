@@ -4,7 +4,8 @@
  */
 import type { CompetitiveProfile, KeyValueStorage } from '../../competitive/profileStore';
 
-export type LobbyView = 'casual' | 'competitive' | 'rangliste' | 'shop';
+/** `konto` (account) is opened from the name in the top line and is not part of the flat navigation. */
+export type LobbyView = 'casual' | 'competitive' | 'rangliste' | 'shop' | 'konto';
 
 /** One flat navigation, in display order. There is no second tab level below it. */
 export const LOBBY_VIEWS: ReadonlyArray<{ id: LobbyView; label: string }> = [
