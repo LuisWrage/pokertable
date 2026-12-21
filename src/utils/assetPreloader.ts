@@ -1,3 +1,4 @@
+import { DECK_BACK_SRC } from '../cosmetics/loadout';
 import { CARD_BACK_SOURCES } from '../config/assets';
 import emojis from '../config/emojis.json';
 
@@ -14,6 +15,8 @@ const CORE_RASTER_ASSETS: Array<{ key: string; webp: string; fallback: string }>
   // Card backs (CARD_BACK_SRC + competitive variant): decoded before the table opens, so a 3D fold never flashes.
   ...CARD_BACK_SOURCES.map((src, i) => ({ key: i === 0 ? 'cardBack' : 'cardBackCompetitive', webp: src, fallback: src })),
   { key: 'emblem',   webp: '/assets/raster/club-emblem.webp',   fallback: '/assets/raster/club-emblem.svg' },
+  // Equippable card backs: other players may wear any of them, so they decode before the table opens too.
+  ...Object.entries(DECK_BACK_SRC).map(([id, src]) => ({ key: id, webp: src, fallback: src })),
 ];
 
 function loadWithFallback(primary: string, fallback: string): Promise<string> {

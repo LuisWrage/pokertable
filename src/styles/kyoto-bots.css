@@ -1,13 +1,13 @@
-/* Quiet inner trim on the existing stool. Action and winner effects have priority. */
+/* Inner trim on the existing stool (worn frame, bots and players). Action and winner effects have priority. */
 .kyoto-stage .kyoto-seat-finish {
   position: absolute;
   inset: 9%;
   border-radius: 50%;
-  border: 1px solid rgba(187, 176, 134, .62);
+  border: 2px solid rgba(187, 176, 134, .8);
   pointer-events: none;
 }
-.kyoto-stage .kyoto-seat-finish[data-finish="frame_indigo_ink"] { border-color: rgba(130, 156, 195, .72); }
-.kyoto-stage .kyoto-seat-finish[data-finish="frame_weekpass_gold"] { border-color: rgba(216, 174, 98, .78); }
+.kyoto-stage .kyoto-seat-finish[data-finish="frame_indigo_ink"] { border-color: rgba(130, 156, 195, .9); }
+.kyoto-stage .kyoto-seat-finish[data-finish="frame_weekpass_gold"] { border-color: rgba(216, 174, 98, .92); }
 
 /* ---- bot stool: take-over for spectators ---- */
 .kyoto-stage .kyoto-seat.can-take { cursor: pointer; }

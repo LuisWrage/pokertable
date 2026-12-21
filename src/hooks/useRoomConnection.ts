@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import PartySocket from 'partysocket';
+import { getLoadout, useLoadout } from '../cosmetics/loadoutStore';
 import type { ClientMessage, CompetitiveJoinInfo, CompetitiveSessionSettlement, PublicTableState, ServerMessage } from '../types/protocol';
 
 export type ConnectionStatus = 'connecting' | 'open' | 'reconnecting' | 'closed';
@@ -218,6 +219,7 @@ export function useRoomConnection(roomCode: string): RoomConnection {
           name: sess.name ?? window.localStorage.getItem(NAME_KEY) ?? 'Gast',
           playerId: sess.playerId,
           seatToken: sess.seatToken,
+          loadout: getLoadout(),
         };
         socket.send(JSON.stringify(msg));
       }
@@ -335,6 +337,7 @@ export function useRoomConnection(roomCode: string): RoomConnection {
         ...(password ? { password } : {}),
         ...(competitive ? { competitive } : {}),
         ...(matchReservationId ? { matchReservationId } : {}),
+        loadout: getLoadout(),
       };
       send(msg);
       // First-time visitors have no identity until session:auth arrives; remember the seat then.
@@ -388,6 +391,17 @@ export function useRoomConnection(roomCode: string): RoomConnection {
     const seat = state.seats.find((s) => s !== null && s.playerId === playerId);
     return seat ? seat.seatIndex : null;
   }, [state, playerId]);
+
+  // Equip while seated: a changed loadout (Atelier in another tab, or here) reaches the table at once.
+  const loadout = useLoadout();
+  const seatedRef = useRef(false);
+  useEffect(() => {
+    const seated = mySeatIndex !== null;
+    const justSeated = seated && !seatedRef.current;
+    seatedRef.current = seated;
+    if (!seated || justSeated) return; // the join itself already carried the loadout
+    send({ type: 'cosmetics:equip', loadout });
+  }, [loadout, mySeatIndex, send]);
 
   return {
     status, state, playerId, mySeatIndex, emojiEvents, tomatoEvents, tomatoCharge, errors, dismissError, send, joinSeat, leaveSeat,

@@ -40,7 +40,8 @@ import {
   stoolSlots,
 } from '../src/components/lobby/stageScene';
 import { NAME_KEY } from '../src/hooks/useRoomConnection';
-import { SHOP_CATALOG, SHOP_CATEGORY_LABEL } from '../src/shop/catalog';
+import { catalog } from '../src/config/catalog.config';
+import { DECK_BACK_SRC } from '../src/cosmetics/loadout';
 
 function memoryStorage(seed: Record<string, string> = {}): KeyValueStorage & { data: Map<string, string> } {
   const data = new Map(Object.entries(seed));
@@ -347,41 +348,32 @@ describe('coins in the competitive profile', () => {
   });
 });
 
-describe('shop showcase', () => {
-  it('lists four typed compartments, all coming soon, with their coin prices', () => {
-    expect(SHOP_CATALOG).toHaveLength(4);
-    expect(SHOP_CATALOG.map((i) => i.category)).toEqual(['card_back', 'table_finish', 'chips', 'stickers']);
-    expect(SHOP_CATALOG.map((i) => i.coinPrice)).toEqual([450, 900, 600, 350]);
-    expect(SHOP_CATALOG.every((i) => i.status === 'coming_soon')).toBe(true);
-    expect(new Set(SHOP_CATALOG.map((i) => i.id)).size).toBe(4);
-  });
-
-  it('stages every compartment from real game assets that exist in public/assets', () => {
-    for (const item of SHOP_CATALOG) {
-      expect(item.previewAssets.length).toBeGreaterThan(0);
-      for (const asset of item.previewAssets) {
-        expect(asset.startsWith('/assets/')).toBe(true);
-        // Raster sprites, or the game's own card back (CARD_BACK_SRC), never new clip-art.
-        expect(asset).toMatch(/\.webp$|^\/assets\/cards\/card-back[\w-]*\.svg$/);
-        expect(existsSync(resolve('public', `.${asset}`)), asset).toBe(true);
-      }
-    }
-  });
-
-  it('renders the four compartments with price and "Bald", without drawn clip-art', () => {
-    const html = renderToStaticMarkup(createElement(CosmeticShopView, { coins: 0 }));
-    expect(count(html, 'data-qa="shop-item-')).toBe(4);
-    expect(count(html, '>Bald<')).toBe(4);
-    for (const item of SHOP_CATALOG) {
-      expect(html).toContain(item.name.replace('&', '&amp;'));
-      expect(html).toContain(SHOP_CATEGORY_LABEL[item.category]);
-      expect(html).toContain(`>${item.coinPrice}<`);
-      for (const asset of item.previewAssets) expect(html).toContain(asset);
-    }
+describe('Atelier (equip phase, luis 2026-12-21)', () => {
+  it('shows every catalog item: decks and frames as wearable shelves, the rest as hairline rows', () => {
+    const html = renderToStaticMarkup(createElement(CosmeticShopView));
+    expect(count(html, 'data-qa="equip-deck-')).toBe(4);
+    expect(count(html, 'data-qa="equip-frame-')).toBe(4);
+    const rest = catalog.filter((i) => i.category !== 'deck' && i.category !== 'frame');
+    expect(count(html, 'data-qa="shop-item-')).toBe(rest.length);
+    for (const i of catalog) expect(html).toContain(i.nameDe.replace('&', '&amp;'));
+    expect(html).toContain('role="radiogroup"');
     expect(html).not.toContain('<svg');
-    expect(html).toContain('data-chips="playerStack"');
-    expect(html).toMatch(/data-qa="shop-coins">0<\/span><span class="lc-qty-unit">Coins</);
-    expect(html).toContain('Bald verfügbar');
+  });
+
+  it('stages decks only from real card backs that exist in public/assets', () => {
+    const html = renderToStaticMarkup(createElement(CosmeticShopView));
+    for (const src of Object.values(DECK_BACK_SRC)) {
+      expect(html).toContain(src);
+      expect(existsSync(resolve('public', `.${src}`)), src).toBe(true);
+    }
+    expect(html).toContain('/assets/raster/stool-topdown.webp');
+  });
+
+  it('nothing is for sale: no buy button, pass items stay locked', () => {
+    const html = renderToStaticMarkup(createElement(CosmeticShopView));
+    expect(html).not.toMatch(/Kaufen<|Jetzt kaufen/);
+    expect(html).toMatch(/data-qa="equip-frame-frame_weekpass_gold"[^>]*>/);
+    expect(html).toMatch(/aria-disabled="true"[^>]*data-qa="equip-frame-frame_weekpass_gold"/);
   });
 });
 
@@ -526,9 +518,8 @@ describe('reading views stand free in front of the dimmed room', () => {
     expect(rule('.lc-row')).not.toMatch(/background|border-radius/);
   });
 
-  it('a click on a shop compartment answers with the calm preview note', () => {
+  it('the Atelier draws no inline svg of its own', () => {
     const src = readFileSync(resolve('src/components/lobby/CosmeticShopView.tsx'), 'utf8');
-    expect(src).toContain('Vorschau · Coins werden über Season-Meilensteine verdient');
     expect(src).not.toContain('<svg');
   });
 });

@@ -1,5 +1,6 @@
 import type { GameMode, HandActionRecord, StakeTierId } from './economy';
 import type { TierId } from '../competitive/tiers';
+import type { CosmeticLoadout, DeckId, FrameId } from '../cosmetics/loadout';
 
 export type Suit = 'S' | 'H' | 'D' | 'C';
 export type Rank = 'A' | 'K' | 'Q' | 'J' | 'T' | '9' | '8' | '7' | '6' | '5' | '4' | '3' | '2';
@@ -147,8 +148,10 @@ export interface HandLogEntry {
 }
 
 export interface PublicSeatState {
-  /** Optional cosmetic. No inventory, strategy or account status. */
-  frame?: 'frame_bamboo' | 'frame_indigo_ink' | 'frame_weekpass_gold';
+  /** Optional cosmetic stool frame (bots and players). No inventory, strategy or account status. */
+  frame?: FrameId;
+  /** Optional cosmetic card back: this seat's face-down cards use it for everyone at the table. */
+  deck?: DeckId;
   seatIndex: number;
   playerId: string;
   name: string;
@@ -250,7 +253,11 @@ export type ClientMessage =
       competitive?: CompetitiveJoinInfo;
       /** Public tables: the matchmaker's seat hold. The held chair is used; nobody else may take it meanwhile. */
       matchReservationId?: string;
+      /** What the player wears (frame, card back). The server keeps only items that can be worn right now. */
+      loadout?: CosmeticLoadout;
     }
+  /** Change frame / card back while seated. Same server check as on join. */
+  | { type: 'cosmetics:equip'; loadout: CosmeticLoadout }
   | { type: 'seat:leave' }
   | { type: 'seat:sitOut'; sittingOut: boolean }
   | { type: 'game:action'; handId: string; actionSeq: number; action: PlayerActionType; amount?: number }
