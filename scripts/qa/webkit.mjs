@@ -82,10 +82,10 @@ try {
   await b.shot(file('1-lobby-upright'));
   check(a.out.length === 0, `lobby ${a.size}: nothing cut or broken ${a.out.join(' | ')}`);
 
-  // 2. Open a bot table and sit down (local worker, bots only).
-  await b.js(() => { document.querySelector('[data-qa="casual-private"]').click(); return true; });
-  await b.wait(() => !!document.getElementById('lobby-bots'), 5000);
-  await b.js(() => { const el = document.getElementById('lobby-bots'); if (el && el.getAttribute('aria-checked') !== 'true') el.click(); return true; });
+  // 2. Open a public table and sit down (local worker; the seats fill up on their own).
+  await b.js(() => { document.querySelector('[data-qa="casual-create-open"]').click(); return true; });
+  await b.wait(() => !!document.querySelector('[data-qa="access-public"]'), 5000);
+  await b.js(() => { document.querySelector('[data-qa="access-public"]').click(); return true; });
   await b.sleep(300);
   check(await b.clickText('button', 'Tisch eröffnen'), 'lobby: "Tisch eröffnen" pressed');
   await b.wait(() => !!document.querySelector('[data-qa="casual-enter"]'), 10000);
@@ -96,7 +96,7 @@ try {
   a = await b.js(AUDIT, { table: true });
   await b.shot(file('2-table-spectator'));
   check(a.out.length === 0, `spectator ${a.size}: nothing cut or covered (${a.seats} seats) ${a.out.join(' | ')}`);
-  check(await b.clickText('[data-qa="quick-seat"]', ''), 'quick seat pressed');
+  check(await b.clickText('[data-qa="casual-play"]', ''), '"Mitspielen" pressed');
   const nameField = await b.wait(() => !!document.querySelector('.hud-modal input.hud-field'), 6000);
   if (nameField) {
     const [input] = await b.find('.hud-modal input.hud-field');

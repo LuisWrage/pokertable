@@ -2,11 +2,10 @@ import { watchCasual } from '../../utils/publicCasual';
 import { useEffect, useMemo, useRef, useState, type ChangeEvent, type FormEvent } from 'react';
 import presets from '../../config/lobby-presets.json';
 import { soundEngine } from '../../audio/soundEngine';
-import { generateRoomCode, roomUrl, extractRoomCode } from '../../hooks/useRoute';
+import { generateInviteKey, generateRoomCode, roomUrl, extractRoomCode } from '../../hooks/useRoute';
 import { saveCreateParams } from '../../hooks/useRoomConnection';
 import { readRecentRooms, recordRecentRoom, smartExtractRoomCode, type RecentRoom } from '../../utils/recentRooms';
 import { copyText, fmtChips } from '../common/format';
-import { KyotoSwitchRow } from '../ui/KyotoSwitch';
 import type { CasualPreview } from './stageScene';
 
 interface Props {
@@ -43,7 +42,7 @@ const blindsLabel = (p: StakePreset) => `${p.smallBlind}/${p.bigBlind}`;
  * from "Mit Code beitreten". Same rules, validation and room hand-off as before: only the shell changed.
  */
 export default function CasualDock({ navigate, active, onPreview }: Props) {
-  const [privateOpen, setPrivateOpen] = useState(false);
+  const [setupOpen, setSetupOpen] = useState(false);
   const [finding, setFinding] = useState(false);
   const [watchError, setWatchError] = useState('');
   const pending = useRef<AbortController | null>(null);
@@ -71,7 +70,7 @@ export default function CasualDock({ navigate, active, onPreview }: Props) {
   const [stackBB, setStackBB] = useState(DEFAULT_STACK_BB);
   const [timer, setTimer] = useState(DEFAULT_TIMER);
   const [password, setPassword] = useState('');
-  const [fillBots, setFillBots] = useState(false);
+  const [isPublic, setIsPublic] = useState(false);
   const [moreOpen, setMoreOpen] = useState(false);
   const [created, setCreated] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
@@ -102,18 +101,21 @@ export default function CasualDock({ navigate, active, onPreview }: Props) {
     soundEngine.unlock();
     if (!stackValid) return;
     const code = generateRoomCode();
+    const inviteKey = isPublic ? generateInviteKey() : undefined;
     saveCreateParams(code, {
       sb,
       bb,
       stack,
       timer,
       seats,
-      ...(password.trim() ? { pw: password.trim() } : {}),
-      ...(fillBots ? { bots: true } : {}),
+      visibility: isPublic ? 'public' : 'private',
+      ...(inviteKey ? { inviteKey } : {}),
+      ...(!isPublic && password.trim() ? { pw: password.trim() } : {}),
     });
-    recordRecentRoom(code, `${blindsLabel(stake)} · ${seats} Plätze`);
+    const inviteCode = inviteKey ? `${code}-${inviteKey}` : code;
+    recordRecentRoom(inviteCode, `${blindsLabel(stake)} · ${seats} Plätze`);
     setRecent(readRecentRooms(2));
-    setCreated(code);
+    setCreated(inviteCode);
     setCopied(false);
   };
 
@@ -145,14 +147,14 @@ export default function CasualDock({ navigate, active, onPreview }: Props) {
     navigate(`/room/${code}`);
   };
 
-  if (!privateOpen) return (
+  if (!setupOpen) return (
     <section className="lc-dock lc-dock--casual" data-qa="casual-lobby" aria-label="Casual">
       <div className="lc-split casual-paths">
         <div className="lc-pane lc-pane--create">
-          <h2 className="lc-pane-title">Privater Tisch</h2>
-          <p className="lc-pane-note">Mit Freunden spielen, per Code beitreten oder Plätze mit Bots füllen.</p>
-          <button type="button" className="lc-ghost" data-qa="casual-private" disabled={finding}
-            onClick={() => setPrivateOpen(true)}>Privaten Tisch erstellen</button>
+          <h2 className="lc-pane-title">Eigener Tisch</h2>
+          <p className="lc-pane-note">Privat mit Freunden oder offen für alle. Auch zum Beitreten per Code.</p>
+          <button type="button" className="lc-ghost" data-qa="casual-create-open" disabled={finding}
+            onClick={() => setSetupOpen(true)}>Tisch erstellen</button>
         </div>
         <div className="lc-pane lc-pane--join">
           <h2 className="lc-pane-title">Öffentliche Runde</h2>
@@ -166,14 +168,17 @@ export default function CasualDock({ navigate, active, onPreview }: Props) {
   );
   return (
     <section className="lc-dock lc-dock--casual" data-qa="casual-lobby" aria-label="Casual">
-      <button type="button" className="lc-text-btn casual-back" onClick={() => setPrivateOpen(false)}>‹ Zurück zur Auswahl</button>
+      <button type="button" className="lc-text-btn casual-back" onClick={() => setSetupOpen(false)}>‹ Zurück zur Auswahl</button>
       <div className="lc-split">
         {created ? (
           <div className="lc-pane lc-pane--create" data-qa="casual-created">
             <div className="lc-pane-head">
               <h2 className="lc-pane-title">Dein Tisch ist bereit</h2>
               <p className="lc-pane-note">
-                Blinds <span className="lc-num">{blindsLabel(stake)}</span>, <span className="lc-num">{seats}</span> Plätze. Wer den Link öffnet, sitzt direkt am Tisch.
+                Blinds <span className="lc-num">{blindsLabel(stake)}</span>, <span className="lc-num">{seats}</span> Plätze.{' '}
+                {isPublic
+                  ? 'Jeder kann dazukommen. Wer deinen Link nutzt, hat Vorrang, wenn der Tisch voll ist.'
+                  : 'Nur wer den Link hat, kommt an den Tisch.'}
               </p>
             </div>
             <div className="lc-fields">
@@ -207,9 +212,33 @@ export default function CasualDock({ navigate, active, onPreview }: Props) {
         ) : (
           <form className="lc-pane lc-pane--create" onSubmit={create}>
             <div className="lc-pane-head">
-              <h2 className="lc-pane-title">Privaten Tisch erstellen</h2>
+              <h2 className="lc-pane-title">Tisch erstellen</h2>
             </div>
             <div className="lc-fields">
+              <div className="lc-field lc-field--wide">
+                <span className="lc-label" id="lobby-access-label">
+                  Zugang
+                </span>
+                <div className="lc-options" role="radiogroup" aria-labelledby="lobby-access-label" aria-describedby="lobby-access-note">
+                  {[false, true].map((open) => (
+                    <button
+                      type="button"
+                      role="radio"
+                      aria-checked={open === isPublic}
+                      key={String(open)}
+                      data-qa={open ? 'access-public' : 'access-private'}
+                      className={`lc-option lc-option--word${open === isPublic ? ' is-active' : ''}`}
+                      onClick={() => setIsPublic(open)}
+                    >
+                      {open ? 'Öffentlich' : 'Privat'}
+                    </button>
+                  ))}
+                </div>
+                <p className="lc-pane-note" id="lobby-access-note">
+                  {isPublic ? 'Jeder kann dazukommen, eingeladene Gäste haben Vorrang.' : 'Nur wer den Link hat, kommt an den Tisch.'}
+                </p>
+              </div>
+
               <div className="lc-field">
                 <span className="lc-label" id="lobby-blinds-label">
                   Blinds
@@ -270,10 +299,6 @@ export default function CasualDock({ navigate, active, onPreview }: Props) {
                 </div>
               </div>
 
-              <div className="lc-field lc-field--switch">
-                <KyotoSwitchRow checked={fillBots} onChange={setFillBots} id="lobby-bots" label="Mit Bots auffüllen" />
-              </div>
-
               {moreOpen && (
                 <>
                   <div className="lc-field" id="lobby-more-options">
@@ -295,7 +320,7 @@ export default function CasualDock({ navigate, active, onPreview }: Props) {
                       ))}
                     </div>
                   </div>
-                  <div className="lc-field lc-field--grow">
+                  {!isPublic && <div className="lc-field lc-field--grow">
                     <label className="lc-label" htmlFor="lobby-pw">
                       Passwort · optional
                     </label>
@@ -309,7 +334,7 @@ export default function CasualDock({ navigate, active, onPreview }: Props) {
                       onChange={(e) => setPassword(e.target.value)}
                       placeholder="Offen für alle mit Link"
                     />
-                  </div>
+                  </div>}
                 </>
               )}
             </div>
@@ -326,7 +351,7 @@ export default function CasualDock({ navigate, active, onPreview }: Props) {
                 aria-controls="lobby-more-options"
                 onClick={() => setMoreOpen((v) => !v)}
               >
-                {moreOpen ? 'Weniger Optionen' : 'Timer und Passwort'}
+                {moreOpen ? 'Weniger Optionen' : isPublic ? 'Zug-Timer' : 'Timer und Passwort'}
               </button>
               <button type="submit" className="lc-cta" data-qa="casual-create">
                 Tisch eröffnen

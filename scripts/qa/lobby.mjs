@@ -88,7 +88,7 @@ for (const [w, h] of sizes) {
     console.log(`${id} ${name} ${problems.length ? 'PROBLEMS\n  ' + problems.join('\n  ') : 'ok'}`);
   };
   await station('1-start');
-  await page.locator('[data-qa="casual-private"]').click();
+  await page.locator('[data-qa="casual-create-open"]').click();
   await settle(page, 400);
   const more = page.locator('.lc-text-btn', { hasText: 'Timer und Passwort' });
   if (await more.isVisible().catch(() => false)) {

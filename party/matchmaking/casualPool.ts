@@ -1,7 +1,13 @@
-import { isPublicCasual } from '../../src/utils/publicCasual';
+import { isListableCode } from '../../src/utils/publicCasual';
 
 /** `occupied` counts seated people only; server seats yield to a person. */
-export interface CasualReport { watching: number; occupied: number; running: boolean }
+export interface CasualReport {
+  watching: number; occupied: number; running: boolean;
+  /** Chairs of the table (default 6). Tables created by a player have 2 to 9. */
+  seats?: number;
+  /** Not offered to anyone right now (paused by its host). */
+  closed?: boolean;
+}
 
 /** Bounded directory. Room reports include viewers, never identities. One cold start shared by concurrent visitors. */
 export class CasualPool {
@@ -9,15 +15,15 @@ export class CasualPool {
   constructor(private now: () => number, private code: () => string) {}
 
   report(code: string, r: CasualReport) {
-    if (!isPublicCasual(code)) return;
-    if (!r.watching) this.rooms.delete(code);
+    if (!isListableCode(code)) return;
+    if (!r.watching || r.closed) this.rooms.delete(code);
     else if (this.rooms.has(code) || this.rooms.size < 128) this.rooms.set(code, { ...r, until: this.now() + 120000 });
   }
 
   pick(exclude?: string): string | null {
     for (const [code,r] of this.rooms) if (r.until <= this.now()) this.rooms.delete(code);
-    const candidates = [...this.rooms].filter(([code,r]) => code !== exclude && r.occupied < 6 && r.watching < 36);
-    // Running tables first, then the one with the most people (still below six): public play should meet people.
+    const candidates = [...this.rooms].filter(([code,r]) => code !== exclude && r.occupied < (r.seats ?? 6) && r.watching < 36);
+    // Running tables first, then the one with the most people (with a chair left for one more): public play should meet people.
     candidates.sort(([,a],[,b]) => Number(b.running) - Number(a.running) || b.occupied - a.occupied);
     const chosen = candidates[0];
     if (chosen) return chosen[0];

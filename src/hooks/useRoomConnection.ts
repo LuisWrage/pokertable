@@ -55,8 +55,9 @@ export interface CreateParams {
   timer: number;
   seats: number;
   pw?: string;
-  /** "Leere Plätze mit Bots füllen". */
-  bots?: boolean;
+  visibility?: 'private' | 'public';
+  /** Public table: key of the invite link (see `splitInviteCode`). */
+  inviteKey?: string;
 }
 
 export const PARTY_NAME = 'main';
@@ -140,7 +141,7 @@ function clearSession(room: string): void {
   }
 }
 
-export function useRoomConnection(roomCode: string): RoomConnection {
+export function useRoomConnection(roomCode: string, inviteKey?: string): RoomConnection {
   const [status, setStatus] = useState<ConnectionStatus>('connecting');
   const [state, setState] = useState<PublicTableState | null>(null);
   const [playerId, setPlayerId] = useState<string | null>(() => loadSession(roomCode)?.playerId ?? null);
@@ -189,8 +190,10 @@ export function useRoomConnection(roomCode: string): RoomConnection {
           q.timer = String(create.timer);
           q.seats = String(create.seats);
           if (create.pw) q.pw = create.pw;
-          if (create.bots) q.bots = '1';
+          if (create.visibility) q.vis = create.visibility;
+          if (create.inviteKey) q.inv = create.inviteKey;
         }
+        if (!q.inv && inviteKey) q.inv = inviteKey;
         if (!q.pw) {
           try {
             const pw = window.sessionStorage.getItem(PW_KEY(roomCode));
@@ -302,6 +305,11 @@ export function useRoomConnection(roomCode: string): RoomConnection {
             setPlayerId(null);
             if (msg.code !== 'KICKED') break;
           }
+          if (msg.code === 'SEAT_YIELDED') {
+            // The chair went to an invited guest: a reconnect must not sit down again by itself.
+            const prev = loadSession(roomCode);
+            if (prev) saveSession(roomCode, { playerId: prev.playerId, seatToken: prev.seatToken, name: prev.name });
+          }
           if (SILENT_ERRORS.has(msg.code)) break;
           const key = `err-${Date.now()}-${counter.current++}`;
           setErrors((prev) => [...prev.slice(-3), { key, code: msg.code, message: msg.message }]);
@@ -322,7 +330,7 @@ export function useRoomConnection(roomCode: string): RoomConnection {
       socket.close();
       socketRef.current = null;
     };
-  }, [roomCode]);
+  }, [roomCode, inviteKey]);
 
   const joinSeat = useCallback(
     (seatIndex: number, name: string, password?: string, competitive?: CompetitiveJoinInfo, matchReservationId?: string) => {

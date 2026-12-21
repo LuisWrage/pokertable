@@ -28,6 +28,11 @@ export interface RoomConfig {
    */
   fillEmptySeatsWithBots: boolean;
   /**
+   * Table created by a player: 'public' is listed for everyone and gives invited guests priority on a full table,
+   * absent / 'private' is reached through the link only. Fixed when the table is created.
+   */
+  visibility?: 'private' | 'public';
+  /**
    * Competitive mode (Phase-1 test version): the stake tier of a `mode: 'competitive'` room. Casual rooms never set
    * it. Kept apart from `tierId` (the Phase-2 Club-Coin salons of docs/ECONOMY_ROADMAP.md).
    */

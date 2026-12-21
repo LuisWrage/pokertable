@@ -1,4 +1,4 @@
-import { isPublicCasual } from '../../utils/publicCasual';
+import { isPublicTable } from '../../utils/publicCasual';
 import { useEffect, useState, type ReactNode } from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import type {
@@ -290,10 +290,10 @@ export default function LedgerDrawer({ open, onClose, state, me, send, onLeave, 
             <button
               type="button"
               className="kd-btn is-primary is-wide"
-              disabled={pendingMine || (isPublicCasual(state.roomCode) && (me.stack > 0 || me.hasCards))}
+              disabled={pendingMine || (isPublicTable(state) && (me.stack > 0 || me.hasCards))}
               onClick={() => send({ type: 'game:requestRebuy', amount: state.config.startingStack })}
             >
-              {isPublicCasual(state.roomCode) ? 'Bei leerem Stack 100 BB nachkaufen' : pendingMine ? 'Rebuy angefragt' : `Rebuy ${fmtChips(state.config.startingStack)} anfragen`}
+              {isPublicTable(state) ? `Bei leerem Stack ${Math.round(state.config.startingStack / state.config.bigBlind)} BB nachkaufen` : pendingMine ? 'Rebuy angefragt' : `Rebuy ${fmtChips(state.config.startingStack)} anfragen`}
             </button>
             <div className="kd-grid2 is-compact">
               <button type="button" className="kd-btn is-secondary" onClick={() => send({ type: 'seat:sitOut', sittingOut: me.status !== 'sitting_out' })}>
