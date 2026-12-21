@@ -13,6 +13,25 @@ export interface ClayChipVisual {
   svgFallbackSrc: string;
   edgeColor: string;
   edgeShadow: string;
+  /** Clay and rim marks as the sprite shows them: painted under the picture (see `chipDiscVars`). */
+  face: string;
+  mark: string;
+  /** The sprite fills its box; the others leave room at the right and the bottom. */
+  fullSprite?: boolean;
+}
+
+/**
+ * Colours of one chip for CSS. A chip is never only its shadow: until the browser has painted the sprite (iPhone:
+ * every pile that starts to move is a new picture), the disc below shows the same clay and rim marks.
+ */
+export function chipDiscVars(visual: ClayChipVisual): Record<'--edge' | '--edge-shadow' | '--face' | '--mark' | '--fit', string> {
+  return {
+    '--edge': visual.edgeColor,
+    '--edge-shadow': visual.edgeShadow,
+    '--face': visual.face,
+    '--mark': visual.mark,
+    '--fit': visual.fullSprite ? '3% 3.6% 3.6% 3%' : '3.2% 11.3% 11.3% 3.2%',
+  };
 }
 
 export interface ChipColumn {
@@ -32,6 +51,9 @@ export const KYOTO_CLAY_CHIPS: Record<ChipDenomination, ClayChipVisual> = {
     svgFallbackSrc: '/assets/chips/chip-1000.svg',
     edgeColor: '#A99270',
     edgeShadow: '#6E5B40',
+    face: '#C4AF90',
+    mark: '#34373D',
+    fullSprite: true,
   },
   500: {
     denomination: 500,
@@ -40,6 +62,8 @@ export const KYOTO_CLAY_CHIPS: Record<ChipDenomination, ClayChipVisual> = {
     svgFallbackSrc: '/assets/chips/chip-500.svg',
     edgeColor: '#2B3E54',
     edgeShadow: '#162130',
+    face: '#435566',
+    mark: '#DCD2BE',
   },
   100: {
     denomination: 100,
@@ -48,6 +72,8 @@ export const KYOTO_CLAY_CHIPS: Record<ChipDenomination, ClayChipVisual> = {
     svgFallbackSrc: '/assets/chips/chip-100.svg',
     edgeColor: '#22252B',
     edgeShadow: '#0F1115',
+    face: '#444546',
+    mark: '#DCC9B0',
   },
   25: {
     denomination: 25,
@@ -56,6 +82,8 @@ export const KYOTO_CLAY_CHIPS: Record<ChipDenomination, ClayChipVisual> = {
     svgFallbackSrc: '/assets/chips/chip-25.svg',
     edgeColor: '#3A5348',
     edgeShadow: '#20312A',
+    face: '#6D7C69',
+    mark: '#DDD4C2',
   },
   5: {
     denomination: 5,
@@ -64,6 +92,8 @@ export const KYOTO_CLAY_CHIPS: Record<ChipDenomination, ClayChipVisual> = {
     svgFallbackSrc: '/assets/chips/chip-5.svg',
     edgeColor: '#8F3628',
     edgeShadow: '#581D14',
+    face: '#A85B43',
+    mark: '#D1C6B5',
   },
   1: {
     denomination: 1,
@@ -72,6 +102,8 @@ export const KYOTO_CLAY_CHIPS: Record<ChipDenomination, ClayChipVisual> = {
     svgFallbackSrc: '/assets/chips/chip-1.svg',
     edgeColor: '#C7BEAE',
     edgeShadow: '#8B8376',
+    face: '#DAD1BF',
+    mark: '#393F42',
   },
 };
 
