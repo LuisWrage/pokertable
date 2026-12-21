@@ -1,6 +1,10 @@
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
-import type { CardCode } from '../../types/protocol';
+import { useReducedMotion } from 'framer-motion';
+import { boardReadS, ownCardsReadS } from '../../config/cardMotion';
+import { useBoardLead } from '../../hooks/useSeatActionEvents';
+import type { CardCode, PublicTableState } from '../../types/protocol';
 import { BEST_HAND_LEAVE_GRACE_MS, deriveBestHandHighlight } from '../../utils/bestHandHover';
+import { useDealLedger } from '../../utils/dealLedger';
 import { getHeroHandHighlight } from '../../utils/handHighlight';
 import { useHeroCardsPointer, useSetHandHighlight } from '../table/handHighlightContext';
 import { germanHandText } from './handReadoutText';
@@ -112,4 +116,41 @@ export default function HandReadout({ hole, board, tapPulseMs }: Props) {
       </span>
     </div>
   );
+}
+
+interface LiveProps extends Omit<Props, 'board'> {
+  state: PublicTableState;
+  /** Position of the own seat in the deal (0 = first card). */
+  dealOrder: number;
+  /** Seconds the deal waited for the cards of the last hand to leave (`useDealLead`). */
+  dealLead: number;
+}
+
+/**
+ * The readout of a running hand (keyed by `handId`). It names only what the player can already see: nothing while the
+ * own cards still lie on their backs, and a new board card once it has turned over. The snapshot carries the card up
+ * to a second before that (sweep of the bets, glide, turn).
+ */
+export function LiveHandReadout({ state, dealOrder, dealLead, ...rest }: LiveProps) {
+  const reduce = !!useReducedMotion();
+  const lead = useBoardLead(state);
+  const dealt = useDealLedger()(`readout:${state.handId}`);
+  const count = state.board.length;
+  const [ownSeen, setOwnSeen] = useState(!dealt || reduce);
+  const [boardSeen, setBoardSeen] = useState(count);
+  useEffect(() => {
+    if (ownSeen) return;
+    const t = window.setTimeout(() => setOwnSeen(true), (dealLead + ownCardsReadS(dealOrder)) * 1000);
+    return () => window.clearTimeout(t);
+    // the wait belongs to the deal; later snapshots of the hand do not restart it
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  useEffect(() => {
+    if (count <= boardSeen) return;
+    const t = window.setTimeout(() => setBoardSeen(count), reduce ? 0 : boardReadS(count - boardSeen, lead) * 1000);
+    return () => window.clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [count]);
+  const board = useMemo(() => state.board.slice(0, boardSeen), [state.board, boardSeen]);
+  return ownSeen ? <HandReadout {...rest} board={board} /> : null;
 }

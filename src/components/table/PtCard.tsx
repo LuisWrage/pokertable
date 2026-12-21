@@ -1,6 +1,7 @@
-import { memo, useRef } from 'react';
+import { memo } from 'react';
 import { motion, useReducedMotion } from 'framer-motion';
 import type { CardCode } from '../../types/protocol';
+import { CARD_TURN_EASE, REVEAL_TURN_S } from '../../config/cardMotion';
 import { useCardBack } from '../../hooks/useCardBack';
 import { cardSrc } from '../common/game';
 import { useHandHighlightMark } from './handHighlightContext';
@@ -16,31 +17,22 @@ interface Props {
   /** `null` renders the card back. */
   code: CardCode | null;
   look?: CardLook;
-  /** Delay (s) before the flip starts. */
+  /** Delay (s) before the turn from the back onto the face starts. */
   flipDelay?: number;
+  /** Length (s) of that turn. */
+  flipDuration?: number;
   /** Takes part in the hero hand-readout highlight (hero hole cards and board cards only). */
   handHl?: boolean;
-  /**
-   * Thrown onto the felt (table show): always turn from the kumiko back, timed by the throw choreography.
-   * `duration` is the length of the turn in seconds.
-   */
-  thrown?: { duration: number; delay: number } | null;
-  /**
-   * Always build the face-up card as a real double-faced 3D card (washi face + vector back, backface hidden), so
-   * the back is decoded before a fold turns the card over (hero hole cards).
-   */
+  /** Own hole cards: perspective of a card that is turned over again by a fold. */
   faces3d?: boolean;
   /** Small opponent hole card (22..45px wide): the back gets its own constant compositor layer (no flicker). */
   mini?: boolean;
   /**
-   * The card was already dealt / turned earlier on this page (layout change, remount): place it as it lies,
-   * without the deal flip or the reveal turn.
+   * The card was already dealt / turned earlier on this page (layout change, remount), or its owner has always
+   * seen the face: place it as it lies, without a turn.
    */
   instant?: boolean;
 }
-
-/** Real 3D turn of a card that was lying face down: rotateY 180 -> 0 over 380ms. */
-const REVEAL = { duration: 0.38, ease: [0.22, 1, 0.36, 1] } as const;
 
 /**
  * Static face-down opponent card. Memoised without props, so a table state tick never re-renders it; the image
@@ -65,18 +57,14 @@ export function CardBack() {
   const src = useCardBack();
   return <img className="kyoto-card kyoto-card-back" src={src} alt="" draggable={false} decoding="sync" loading="eager" />;
 }
-const Back = CardBack;
-
-/** One physical card: face or back, flip on reveal, showdown lift/dim via CSS classes. */
-export default function PtCard({ code, look = 'normal', flipDelay = 0, handHl = false, thrown = null, faces3d = false, mini = false, instant = false }: Props) {
+/**
+ * One physical card. Face down it is the back alone; with a face it is a real double-faced 3D card that turns from
+ * its back (rotateY 180 -> 0), whether it was just dealt or has been lying there face down. Showdown lift / dim are
+ * CSS classes.
+ */
+export default function PtCard({ code, look = 'normal', flipDelay = 0, flipDuration = REVEAL_TURN_S, handHl = false, faces3d = false, mini = false, instant = false }: Props) {
   const reduce = useReducedMotion();
   const hl = useHandHighlightMark(handHl ? code : null);
-  // A card that was on the table face down and turns face up (showdown / Show One / Show Both) gets the
-  // double-faced 3D turn; a card dealt face up keeps the short deal flip.
-  const wasBack = useRef(code === null);
-  const reveal = code !== null && (wasBack.current || thrown !== null);
-  if (code === null) wasBack.current = true;
-
   const winning = look === 'lit' || look === 'sd-hero' || look === 'sd-opp' || look === 'sd-both';
   return (
     <div
@@ -84,52 +72,23 @@ export default function PtCard({ code, look = 'normal', flipDelay = 0, handHl = 
       data-winning={winning ? 'true' : undefined}
       data-hand-hl={handHl && code ? hl : undefined}
     >
-      {reveal ? (
+      {code ? (
         <motion.div
-          key={`reveal-${code}`}
+          key={code}
           className="kyoto-pcard-flip is-3d"
-          initial={instant ? false : { rotateY: reduce ? 0 : 180 }}
-          animate={{ rotateY: 0 }}
-          transition={
-            reduce
-              ? { duration: 0 }
-              : thrown
-                ? { duration: thrown.duration, delay: thrown.delay, ease: [0.45, 0, 0.25, 1] }
-                : { ...REVEAL, delay: flipDelay }
-          }
+          initial={instant || reduce ? false : { transform: 'rotateY(180deg)' }}
+          animate={{ transform: 'rotateY(0deg)' }}
+          transition={reduce ? { duration: 0 } : { duration: flipDuration, delay: flipDelay, ease: CARD_TURN_EASE }}
         >
           <div className="kyoto-pcard-face">
             <img className="kyoto-card" src={cardSrc(code)} alt={code} draggable={false} />
           </div>
           <div className="kyoto-pcard-face is-back" aria-hidden>
-            {mini ? <MiniBack /> : <Back />}
+            {mini ? <MiniBack /> : <CardBack />}
           </div>
         </motion.div>
       ) : (
-        <motion.div
-          key={code ?? 'back'}
-          className="kyoto-pcard-flip"
-          initial={instant ? false : { rotateY: code ? 90 : 0 }}
-          animate={{ rotateY: 0 }}
-          transition={{ duration: reduce ? 0.12 : 0.3, delay: reduce ? 0 : flipDelay, ease: 'easeOut' }}
-        >
-          {code && faces3d ? (
-            <>
-              <div className="kyoto-pcard-face">
-                <img className="kyoto-card" src={cardSrc(code)} alt={code} draggable={false} />
-              </div>
-              <div className="kyoto-pcard-face is-back" aria-hidden>
-                <Back />
-              </div>
-            </>
-          ) : code ? (
-            <img className="kyoto-card" src={cardSrc(code)} alt={code} draggable={false} />
-          ) : mini ? (
-            <MiniBack />
-          ) : (
-            <Back />
-          )}
-        </motion.div>
+        <div key="back" className="kyoto-pcard-flip">{mini ? <MiniBack /> : <CardBack />}</div>
       )}
     </div>
   );

@@ -1,4 +1,5 @@
 import type { PublicTableState } from '../types/protocol';
+import { BOARD_STAGGER_S, BOARD_TURN_AT_S, dealLeadS } from '../config/cardMotion';
 import { boardLeadS } from '../hooks/useSeatActionEvents';
 import type { PokerSoundName } from './soundEngine';
 
@@ -14,8 +15,9 @@ export const DEAL_STEP_MS = 65;
 export const DEAL_MAX_IMPULSES = 5;
 /** The puck settles first, the cards follow. */
 export const DEAL_LEAD_MS = 90;
-/** Flop cards turn 0 / 90 / 180 ms apart; a runout keeps the same step. */
-export const FLIP_STEP_MS = 90;
+/** The board cards turn one after the other (config/cardMotion.ts); each flip is heard as its card turns. */
+export const FLIP_STEP_MS = Math.round(BOARD_STAGGER_S * 1000);
+export const FLIP_LEAD_MS = Math.round(BOARD_TURN_AT_S * 1000);
 /** Several seats tabling cards at the showdown: a small stagger so the flips stay distinct. */
 export const SHOW_STEP_MS = 80;
 const SHOW_MAX = 4;
@@ -30,15 +32,15 @@ export function tableStateCues(prev: PublicTableState, next: PublicTableState, m
     const impulses = Math.max(1, Math.min(DEAL_MAX_IMPULSES, dealt));
     const cues: TableCue[] = [];
     if (next.dealerSeatIndex !== prev.dealerSeatIndex) cues.push({ name: 'dealerMove', at: 0 });
-    const lead = cues.length > 0 ? DEAL_LEAD_MS : 0;
+    const lead = Math.max(cues.length > 0 ? DEAL_LEAD_MS : 0, Math.round(dealLeadS(prev, next) * 1000));
     for (let i = 0; i < impulses; i++) cues.push({ name: 'cardDeal', at: lead + i * DEAL_STEP_MS });
     return cues;
   }
 
   const added = next.board.length - prev.board.length;
   if (added > 0) {
-    // The street bets are swept into the pot first (BoardSlots waits the same time), then the cards turn.
-    const lead = Math.round(boardLeadS(prev, next) * 1000);
+    // The street bets are swept into the pot first (BoardSlots waits the same time), then the cards glide in and turn.
+    const lead = Math.round(boardLeadS(prev, next) * 1000) + FLIP_LEAD_MS;
     return Array.from({ length: added }, (_, i) => ({ name: 'cardFlip' as const, at: lead + i * FLIP_STEP_MS }));
   }
 

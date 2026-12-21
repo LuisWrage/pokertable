@@ -11,6 +11,7 @@ import '../../styles/table.css';
 import '../../styles/kyoto-polish.css';
 import BetTag, { AmountText } from './BetTag';
 import BoardSlots from './BoardSlots';
+import { useDealLead } from '../../config/cardMotion';
 import { useBoardLead, useSeatActionEvents, type SeatActionEvent } from '../../hooks/useSeatActionEvents';
 import ChipFlightLayer, { EASE_GLIDE, WIN_LABEL_MS, useChipFlights } from './ChipFlightLayer';
 import ChipStack from './ChipStack';
@@ -119,6 +120,7 @@ export default function TableStage({
   const { events, lastStamp } = useSeatActionEvents(state, { heroPlayerId: mySeatIndex !== null ? state.seats[mySeatIndex]?.playerId ?? null : null });
   const { flights, winLabels, betHold, potShown, potPulse, removeFlight } = useChipFlights(state, events, slotOf, center, betDraft?.ownGlideRef);
   const boardLead = useBoardLead(state);
+  const dealLead = useDealLead(state);
   const fxBySeat = useMemo(() => {
     const m = new Map<string, SeatActionEvent[]>();
     for (const ev of events) {
@@ -336,6 +338,7 @@ export default function TableStage({
                 folded={folded}
                 dealFrom={dealFrom}
                 order={slotFor(seat.seatIndex, hero, n)}
+                dealLead={dealLead}
                 lookOf={lookOf}
                 foldDrag={isMe ? foldDrag : undefined}
               />
