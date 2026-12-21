@@ -50,6 +50,7 @@ import type { CompletedHandRecord, EconomyAdapter, HandActionRecord, RakeResult 
 import { parseClientMessage } from './clientMessages';
 import { foldWinShowKind, lostAsFavorite, planReaction, potReaction, ReactionBudget, reactionDelay, shownBluff } from './botReactions';
 import { isRegularName } from './botNames';
+import { lookForBot } from './botLook';
 import type { RoomReport } from './matchmaking/matchmaker';
 import { balancing } from './config/balancing.config';
 import { canUseSticker, sanitizeLoadout, type CosmeticLoadout } from '../src/cosmetics/loadout';
@@ -933,7 +934,7 @@ export class PokerTable {
         this.sendError(connId, 'COMPETITIVE_LOCKED', 'Im Competitive-Modus gelten feste Tischregeln.');
         return;
       }
-    } else if (msg.type === 'table:voteKickAfk' || msg.type === 'table:confirmPresence' || msg.type === 'competitive:simulateAfk') {
+    } else if (msg.type === 'table:voteKickAfk' || msg.type === 'table:confirmPresence') {
       this.sendError(connId, 'NOT_COMPETITIVE', 'Nur an Competitive-Tischen möglich.');
       return;
     }
@@ -1007,9 +1008,6 @@ export class PokerTable {
         break;
       case 'table:confirmPresence':
         this.handleConfirmPresence(seated);
-        break;
-      case 'competitive:simulateAfk':
-        this.handleSimulateAfk(connId);
         break;
     }
     this.broadcastState(); // no-op when nothing visible changed
@@ -1889,7 +1887,8 @@ export class PokerTable {
       serverHoleCards: null,
       isBot: true,
       ...(!tier && (!this.publicCasual || classic) ? { isExplicitBot: true } : {}),
-      ...(profile.frame ? { frame: profile.frame } : {}),
+      // Some bots wear nothing, some one piece, some a whole set; a regular always comes in the same look.
+      ...lookForBot({ name, playerId, regular: isRegularName(name), tier: profile.inventory, explicit: !tier && (!this.publicCasual || classic) }, this.now()),
       reservedForPlayerId: null,
       ...(tier ? { isSimulatedOpponent: true } : {}),
     };
@@ -3923,17 +3922,6 @@ export class PokerTable {
     if (gone) gone.settlement = settlement;
     this.ensureHost();
     return remaining;
-  }
-
-  /** Test helper ("Test: Gegner AFK simulieren"): one random simulated opponent goes AFK. */
-  private handleSimulateAfk(connId: string): void {
-    const sims = [...this.players.values()].filter((m) => m.isSimulatedOpponent && m.comp && !m.comp.isAfk && this.seatOf(m));
-    if (sims.length === 0) {
-      this.sendError(connId, 'NO_SIM_OPPONENT', 'Kein simulierter Gegner verfügbar.');
-      return;
-    }
-    const pick = sims[Math.floor(this.botRng() * sims.length) % sims.length]!;
-    this.markAfk(pick);
   }
 
   /* ---------------------------------------- helpers --------------------------------------- */

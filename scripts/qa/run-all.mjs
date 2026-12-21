@@ -25,6 +25,7 @@ const RUNS = [
   q('overlays', '393x852,852x393'),
   q('swipe-fold'),
   q('chip-motion', '393x852,393x660,360x740', '6,9'),
+  q('chip-paint', '393x852:6,360x740:9'),
   q('card-motion', '393x852:6,360x740:9,1366x768:6'),
   q('fold-frames', '402x874', '9'),
   q('fold-frames', '393x852', '6', 'reduce'),
@@ -50,6 +51,7 @@ const RUNS = [
   q('land-states', '852x393', '9', 'r3-land'),
   q('win-label', '375x667,393x852,440x956', '2,6,9', 'r3-win-label'),
   q('cosmetics', '393x852,1440x900', 'r3-cosmetics'),
+  q('bot-looks', '1440x900,393x852', 'r3-bot-looks'),
   // Production build: `npx vite preview --port 4173` (the dev server runs React in development mode).
   { env: { QA_BASE: 'http://localhost:4173' }, cmd: q('perf', '393x852:9,375x667:9,1366x768:6', 'r3-perf') },
   // WebKitGTK over WebDriver; see webkit.mjs for what it needs.

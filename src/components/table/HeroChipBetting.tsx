@@ -15,6 +15,7 @@ import { COMMIT_GLIDE_MS, useBetDraft, type BetDraftApi, type PendingCommit, typ
 import { betResolutionText } from '../../utils/betRounding';
 import { pointInBetZone } from '../../utils/betZone';
 import {
+  chipDiscVars,
   KYOTO_CLAY_CHIPS,
   buildHeroStackChips,
   buildStreetBetChips,
@@ -385,15 +386,15 @@ export default function HeroChipBetting({ seat, slot, bigBlind, stageRef, stagin
                       <motion.span
                         key={`${col.denomination}-${j}`}
                         className="kyoto-chip-disc"
-                        style={{ '--i': j, '--jx': col.jitters[j] ?? 0, '--edge': col.visual.edgeColor, '--edge-shadow': col.visual.edgeShadow } as VarStyle}
+                        style={{ '--i': j, '--jx': col.jitters[j] ?? 0, ...chipDiscVars(col.visual) } as VarStyle}
                         initial={{ opacity: 0 }}
                         animate={{ opacity: 1 }}
                         exit={{ opacity: 0, transition: { duration: 0.12 } }}
                         transition={{ duration: 0.16 }}
                       >
-                        <img src={col.visual.webpSrc} alt="" draggable={false} />
+                        <img src={col.visual.webpSrc} alt="" decoding="sync" draggable={false} />
                         {seat.chips && (
-                          <img className="kyoto-chip-skin" data-d={col.denomination} src={CHIP_SKIN_SRC[seat.chips]} alt="" draggable={false} />
+                          <img className="kyoto-chip-skin" data-d={col.denomination} src={CHIP_SKIN_SRC[seat.chips]} alt="" decoding="sync" draggable={false} />
                         )}
                       </motion.span>
                     ))}

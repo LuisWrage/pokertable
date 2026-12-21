@@ -75,7 +75,7 @@ export const SOUND_SPECS: Record<SoundEvent, SoundSpec> = {
   uiSwitch: { variants: ['ui-switch'], baseGain: 0.24, cooldownMs: 40, vary: true, synth: 'chipTick' },
   timerTick: { variants: ['timer-tick'], baseGain: 0.3, cooldownMs: 850, vary: false, synth: 'chipTick' },
   cardDeal: { variants: ['card-deal-1', 'card-deal-2'], baseGain: 0.38, cooldownMs: 35, vary: true, synth: 'cardDeal' },
-  stickerPop: { variants: ['sticker-pop'], baseGain: 0.42, cooldownMs: 60, vary: true, synth: 'emojiPop' },
+  stickerPop: { variants: ['sticker-pop'], baseGain: 0.5, cooldownMs: 60, vary: true, synth: 'emojiPop' },
   chipSingle: { variants: ['chip-single'], baseGain: 0.45, cooldownMs: 30, vary: true, synth: 'chipTick' },
   turnChime: { variants: ['turn-chime'], baseGain: 0.5, cooldownMs: 300, vary: false, synth: 'turnPing' },
   cardToss: { variants: ['card-toss'], baseGain: 0.5, vary: true, synth: 'cardFlip' },

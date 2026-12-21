@@ -52,7 +52,7 @@ for (const [w, h] of sizes) {
   check((await p.locator('[data-qa="match-choice"]').count()) === 1, id, 'choice row visible');
   check((await p.locator('[data-qa="match-existing"]').getAttribute('aria-checked')) === 'true', id, 'default = An bestehenden Tisch setzen');
   check((await text(p, 'match-status')) === '2 freie Plätze · sofort', id, `status existing: ${await text(p, 'match-status')}`);
-  check((await p.locator('.lc-hero-name').textContent())?.includes('· mit Bots'), id, 'mode hint kept');
+  check((await p.locator('.lc-hero-name').textContent())?.includes('· mit Bots') === false, id, 'no bot hint');
   let problems = await p.evaluate(textAudit);
   check(!problems.length, id, `text audit existing ${problems.join(' | ')}`);
   await shot(p, `lobby-match/${id}-existing`);

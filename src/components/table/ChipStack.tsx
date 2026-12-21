@@ -4,6 +4,7 @@ import {
   buildCenterPotChips,
   buildPlayerStackChips,
   buildStreetBetChips,
+  chipDiscVars,
   type ChipColumn,
 } from '../../utils/chipBreakdown';
 import { CHIP_SKIN_SRC, type ChipSkinId } from '../../cosmetics/loadout';
@@ -49,7 +50,7 @@ function onSpriteError(e: SyntheticEvent<HTMLImageElement>, fallback: string) {
 
 /**
  * Real 2.5D stoneware chip pile on the chipBreakdown API. Centred on its zero-size parent
- * anchor: per column a soft multiply ground shadow, then each chip lifted by one vertical
+ * anchor: per column a soft ground shadow, then each chip lifted by one vertical
  * step with a solid clay edge underneath (see .kyoto-chip-* in table.css).
  */
 export default function ChipStack({ amount, variant, seatIndex = 0, className, columns: given, compact = false, skin }: ChipStackProps) {
@@ -73,8 +74,7 @@ export default function ChipStack({ amount, variant, seatIndex = 0, className, c
                 const chipStyle: VarStyle = {
                   '--i': i,
                   '--jx': col.jitters[i] ?? 0,
-                  '--edge': col.visual.edgeColor,
-                  '--edge-shadow': col.visual.edgeShadow,
+                  ...chipDiscVars(col.visual),
                 };
                 return (
                   <motion.span
@@ -89,11 +89,12 @@ export default function ChipStack({ amount, variant, seatIndex = 0, className, c
                     <img
                       src={col.visual.webpSrc}
                       alt=""
+                      decoding="sync"
                       draggable={false}
                       onError={(e) => onSpriteError(e, col.visual.svgFallbackSrc)}
                     />
                     {skinSrc && (
-                      <img className="kyoto-chip-skin" data-d={col.denomination} src={skinSrc} alt="" draggable={false} />
+                      <img className="kyoto-chip-skin" data-d={col.denomination} src={skinSrc} alt="" decoding="sync" draggable={false} />
                     )}
                   </motion.span>
                 );

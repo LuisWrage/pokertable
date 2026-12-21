@@ -8,6 +8,7 @@ import {
   type ProviderId,
   type ReturnResult,
 } from '../../account/accountStore';
+import ProviderMark from './ProviderMark';
 
 const PROVIDER_NAME: Record<ProviderId, string> = { google: 'Google', discord: 'Discord' };
 
@@ -73,8 +74,9 @@ export default function AccountSheet() {
         {line && <p className="lc-account-line" role="status" data-qa="account-line">{line}</p>}
         <div className="lc-account-actions">
           {providers.map((p) => (
-            <button key={p} type="button" className="lc-cta" onClick={() => signInWith(p)} data-qa={`signin-${p}`}>
-              Weiter mit {PROVIDER_NAME[p]}
+            <button key={p} type="button" className={`lc-signin is-${p}`} onClick={() => signInWith(p)} data-qa={`signin-${p}`}>
+              <ProviderMark provider={p} />
+              Mit {PROVIDER_NAME[p]} anmelden
             </button>
           ))}
           {providers.length === 0 && <p className="lc-sheet-sub">Gerade ist keine Anmeldung eingerichtet.</p>}

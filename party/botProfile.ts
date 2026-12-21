@@ -52,7 +52,7 @@ export function createProfile(rng: Rng, now: number, competitive: boolean, band:
   }
   const limits = competitive ? profiles.simulation : profiles.casual;
   return {
-    archetype, style, frame: frame as typeof frame, items, pace: 0.85 + rng() * 0.6, sizing: 0.9 + rng() * 0.2,
+    archetype, style, inventory: tier, frame: frame as typeof frame, items, pace: 0.85 + rng() * 0.6, sizing: 0.9 + rng() * 0.2,
     hands: 0, handLimit: Math.min(between(publicTable.aiHands, rng), between(limits.hands, rng)),
     expiresAt: now + between(limits.lifetimeHours, rng) * 3600000,
     lastAt: -Infinity, lastHand: -Infinity, lastThrow: -Infinity,

@@ -290,18 +290,26 @@ body.is-card-dragging * { cursor: grabbing !important; }
   width: 0;
   height: 0;
 }
-/* Soft multiply ground shadow under each column */
+/* Soft ground shadow under each column: the profile of a disc of chip size blurred by 3s, written as a gradient.
+   No filter and no blend mode, so a moving pile is one plain picture for the browser. */
 .kyoto-stage .kyoto-chip-ground {
   position: absolute;
   left: 0;
   top: calc(3 * var(--s));
-  width: var(--chip);
-  height: var(--chip);
+  width: calc(var(--chip) + 18 * var(--s));
+  height: calc(var(--chip) + 18 * var(--s));
   translate: -50% -50%;
-  border-radius: 50%;
-  background: rgba(4, 7, 12, 0.58);
-  filter: blur(calc(3 * var(--s)));
-  mix-blend-mode: multiply;
+  background: radial-gradient(
+    circle closest-side,
+    rgba(0, 1, 3, 0.578) calc(100% - 18 * var(--s)),
+    rgba(0, 1, 3, 0.54) calc(100% - 14 * var(--s)),
+    rgba(0, 1, 3, 0.465) calc(100% - 12 * var(--s)),
+    rgba(0, 1, 3, 0.335) calc(100% - 10 * var(--s)),
+    rgba(0, 1, 3, 0.187) calc(100% - 8 * var(--s)),
+    rgba(0, 1, 3, 0.077) calc(100% - 6 * var(--s)),
+    rgba(0, 1, 3, 0.022) calc(100% - 4 * var(--s)),
+    rgba(0, 1, 3, 0) 100%
+  );
 }
 /* One chip: -2.6px vertical step, 2.3px solid clay edge */
 .kyoto-stage .kyoto-chip-disc {
@@ -336,7 +344,7 @@ body.is-card-dragging * { cursor: grabbing !important; }
   padding: 0 calc(6 * var(--s));
   white-space: nowrap;
 }
-.kyoto-stage .kyoto-flight { position: absolute; width: 0; height: 0; z-index: 14; pointer-events: none; }
+.kyoto-stage .kyoto-flight { position: absolute; width: 0; height: 0; z-index: 14; pointer-events: none; will-change: transform; }
 
 /* Hero won: big net "+N", light jade washi on a dark depth shadow (mono, tabular). */
 .kyoto-stage .kyoto-win-plus {
