@@ -113,7 +113,8 @@
   border-radius: var(--radius-card);
   background: rgba(12, 19, 29, 0.18);
 }
-.kyoto-stage .kyoto-slot-card { width: 100%; height: 100%; }
+/* Absolute: a card that is leaving never pushes the next one out of its slot. */
+.kyoto-stage .kyoto-slot-card { position: absolute; inset: 0; }
 
 .kyoto-stage .kyoto-pcard {
   width: 100%;

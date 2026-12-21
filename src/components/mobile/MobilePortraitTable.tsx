@@ -1,7 +1,8 @@
 import { SeatDeck } from '../../hooks/useCardBack';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode, type RefObject } from 'react';
-import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
+import { AnimatePresence, motion, useReducedMotion, type MotionStyle } from 'framer-motion';
 import type { CardCode, PublicSeatState, PublicTableState } from '../../types/protocol';
+import { CARD_FADE_S, CARD_GLIDE_EASE, CARD_THROW_EASE, CLEAR_S, DEAL_GLIDE_S, REVEAL_STAGGER_S, dealDelayS, dealOrder, useDealLead } from '../../config/cardMotion';
 import { stickerById } from '../../cosmetics/loadout';
 import {
   HERO_CARD_FAN,
@@ -103,11 +104,14 @@ function boardGeom(g: PortraitGeometry): BoardGeom {
     cardWidthPct: g.board.cardW,
     gapPct: g.board.gap,
     dealFrom: (i) => ({ x: -(i - 2) * (g.board.cardW + g.board.gap), y: -16 }),
+    drop: 13,
   };
 }
 
+/** Highest sticker centre (cqw): the status line above the stage stays free. */
+const STICKER_TOP = 3.6;
 /** A sent sticker shows above the sender's stool, clear of name, stack and timer (the stool keeps its text). */
-const stickerSpot = (stool: { x: number; y: number }) => ({ x: stool.x, y: stool.y - SEAT_D / 2 - 2.7 });
+const stickerSpot = (stool: { x: number; y: number }) => ({ x: stool.x, y: Math.max(STICKER_TOP, stool.y - SEAT_D / 2 - 5.8) });
 
 /**
  * Stage-% slot for the shared chip flight rules. Opponents' chips come out from under their stool; the own chips
@@ -188,7 +192,11 @@ function useRaiseLift(zoneRef: RefObject<HTMLDivElement | null>, open: boolean, 
 const RAISE_GAP = 8;
 
 /** Small opponent card backs (or the shown faces at showdown, a little larger). */
-function OppCards({ seat, at, shownAt, mask, lookOf, handId, g }: {
+/** A folded hand leaves for the middle: a third of the way, solid at first, gone before it reaches the board. */
+const MUCK_WAY = 0.34;
+const MUCK = { duration: 0.4, ease: CARD_THROW_EASE, opacity: { duration: 0.2, delay: 0.18, ease: 'easeInOut' } } as const;
+
+function OppCards({ seat, at, shownAt, mask, lookOf, handId, g, order, lead }: {
   seat: PublicSeatState;
   at: MPt;
   /** Where the hand lies once it is shown (geometry: clear of every other shown hand and of the board). */
@@ -197,6 +205,10 @@ function OppCards({ seat, at, shownAt, mask, lookOf, handId, g }: {
   lookOf: (code: CardCode) => CardLook;
   handId: string;
   g: PortraitGeometry;
+  /** Position of this seat in the deal (0 = first card). */
+  order: number;
+  /** Seconds the deal waits for the cards of the last hand to leave. */
+  lead: number;
 }) {
   const reduce = useReducedMotion();
   const isFreshDeal = useDealLedger();
@@ -204,31 +216,49 @@ function OppCards({ seat, at, shownAt, mask, lookOf, handId, g }: {
   const hasCards = seat.hasCards || (seat.holeCards !== null && seat.holeCards.length > 0);
   const shown = mask.some(Boolean);
   // Same event keys as the landscape table (HoleCards): one deal per hand, seat and card.
-  const dealFresh = [0, 1].map((i) => isFreshDeal(`hole:${handId}:${seat.seatIndex}:${i}`)).some(Boolean);
-  const toCentre = { x: (g.pot.x - at.x) * 0.25, y: (g.board.cy - at.y) * 0.25 };
+  const dealt = [0, 1].map((i) => isFreshDeal(`hole:${handId}:${seat.seatIndex}:${i}`));
+  /** Way (cqw) from the seat to the deck in the middle of the board: the deal comes from there, a fold leaves for it. */
+  const toDeck = { x: g.board.cx - at.x, y: g.board.cy - at.y };
+  // A fold leaves for the middle; at the end of the hand the cards fade where they lie, together with the board.
+  // `custom` is read when the pair leaves, so it knows which of the two it is.
+  const leave = {
+    leave: (byFold: boolean) =>
+      byFold && !reduce
+        ? { opacity: 0, transform: `translate(${toDeck.x * MUCK_WAY}cqw, ${toDeck.y * MUCK_WAY}cqw) rotate(14deg)`, transition: MUCK }
+        : { opacity: 0, transition: { duration: reduce ? 0.12 : CLEAR_S } },
+  };
   // Shown hands get a short forward pitch onto the felt (toward the board, clear of the stool) while they turn.
   const to = shownAt ?? at;
   const throwTo = { '--tx': `${to.x - at.x}cqw`, '--ty': `${to.y - at.y}cqw` } as CSSProperties;
   return (
     <SeatDeck deck={seat.deck}>
     <div className={`pt-at ${shown ? 'kyoto-z-shown' : 'kyoto-z-cards'}`} style={{ ...cssAt(at), ...throwTo }}>
-      <AnimatePresence>
+      <AnimatePresence custom={folded}>
         {hasCards && !folded && (
           <motion.div
             key={`seat-${seat.seatIndex}-hole-${handId}`}
             className={`m-opp-cards ${shown ? 'is-shown' : ''}`}
             data-qa="opp-cards"
-            initial={!dealFresh ? false : reduce ? { opacity: 0 } : { opacity: 0, x: `${toCentre.x}cqw`, y: `${toCentre.y}cqw` }}
-            animate={{ opacity: 1, x: '0cqw', y: '0cqw' }}
-            exit={reduce ? { opacity: 0 } : { opacity: 0, x: `${toCentre.x}cqw`, y: `${toCentre.y}cqw`, rotate: 12 }}
-            transition={{ duration: 0.32, ease: EASE_GLIDE }}
+            initial={reduce && dealt.some(Boolean) ? { opacity: 0 } : false}
+            animate={{ opacity: 1, transform: 'translate(0cqw, 0cqw) rotate(0deg)' }}
+            variants={leave}
+            exit="leave"
+            transition={{ duration: 0.12 }}
           >
             {[0, 1].map((i) => {
               const code = mask[i] ? seat.holeCards?.[i] ?? null : null;
               return (
-                <div key={`seat-${seat.seatIndex}-hole-${i}`} className="m-opp-card" style={{ '--i': i - 0.5 } as CSSProperties}>
-                  <PtCard code={code} look={code ? lookOf(code) : 'normal'} flipDelay={0.06 + i * 0.07} mini instant={!isFreshDeal(`hole:${handId}:${seat.seatIndex}:${i}:${code ?? 'back'}`)} />
-                </div>
+                <motion.div
+                  key={`seat-${seat.seatIndex}-hole-${i}`}
+                  className="m-opp-card"
+                  style={{ '--i': i - 0.5 } as MotionStyle}
+                  // card by card out of the deck, on its back, like on the desktop table
+                  initial={dealt[i] && !reduce ? { opacity: 0, transform: `translate(${toDeck.x}cqw, ${toDeck.y}cqw)` } : false}
+                  animate={{ opacity: 1, transform: 'translate(0cqw, 0cqw)' }}
+                  transition={{ duration: DEAL_GLIDE_S, delay: lead + dealDelayS(order, i), ease: CARD_GLIDE_EASE, opacity: { duration: CARD_FADE_S, delay: lead + dealDelayS(order, i) } }}
+                >
+                  <PtCard code={code} look={code ? lookOf(code) : 'normal'} flipDelay={0.04 + i * REVEAL_STAGGER_S} mini instant={!isFreshDeal(`hole:${handId}:${seat.seatIndex}:${i}:${code ?? 'back'}`)} />
+                </motion.div>
               );
             })}
           </motion.div>
@@ -299,6 +329,7 @@ export default function MobilePortraitTable({
   // own bet flies like every other one.
   const { flights, winLabels, betHold, stackHold, potShown, removeFlight } = useChipFlights(state, events, flightSlotOf, POT_CENTER);
   const boardLead = useBoardLead(state);
+  const dealLead = useDealLead(state);
   const potColumns = useMemo(() => buildCenterPotChips(potShown, g.potPileMax), [potShown, g.potPileMax]);
   const fxBySeat = useMemo(() => {
     const m = new Map<string, SeatActionEvent[]>();
@@ -478,7 +509,7 @@ export default function MobilePortraitTable({
           return (
             <div key={seat.playerId || `seat-${seatIndex}`}>
               {!isMe && (
-                <OppCards seat={seat} at={slot.cards} shownAt={slot.shown} mask={visibleCardMask(seat, false)} lookOf={lookOf} handId={state.handId} g={g} />
+                <OppCards seat={seat} at={slot.cards} shownAt={slot.shown} mask={visibleCardMask(seat, false)} lookOf={lookOf} handId={state.handId} g={g} order={dealOrder(state.seats, state.dealerSeatIndex, seat.seatIndex)} lead={dealLead} />
               )}
 
               <div
@@ -575,6 +606,8 @@ export default function MobilePortraitTable({
             canDragFold={canDragFold}
             onFold={onFold}
             tabled={tabledCardMask(heroSeat, state.street)}
+            dealOrder={dealOrder(state.seats, state.dealerSeatIndex, heroSeat.seatIndex)}
+            dealLead={dealLead}
             live={live}
             turnKey={`${state.handId}:${state.actionSeq}`}
             muckKey={muckKey}

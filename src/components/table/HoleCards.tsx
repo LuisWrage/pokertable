@@ -3,6 +3,7 @@ import { useBetDraft } from '../../hooks/useBetDraft';
 import { useCallback, useEffect, useRef, useState, type PointerEvent as ReactPointerEvent, type RefObject } from 'react';
 import { AnimatePresence, motion, useReducedMotion, type MotionStyle } from 'framer-motion';
 import type { CardCode, PublicSeatState } from '../../types/protocol';
+import { CARD_FADE_S, DEAL_TURN_AT_S, DEAL_TURN_S, REVEAL_STAGGER_S, dealDelayS } from '../../config/cardMotion';
 import { pointInBetZone } from '../../utils/betZone';
 import { dragForHand, heroHandKey, idleFoldDrag, reduceFoldDrag, type FoldDragEvent, type FoldDragState } from '../../utils/dragFold';
 import { foldRunForHand, nextFoldRun, type FoldThrowRun, type SeatCardsSnapshot } from '../../utils/foldThrow';
@@ -37,6 +38,8 @@ interface Props {
   dealFrom: Pt;
   /** Deal stagger index (slot order). */
   order: number;
+  /** Seconds the deal waits for the cards of the last hand to leave. */
+  dealLead?: number;
   lookOf: (code: CardCode) => CardLook;
   foldDrag?: FoldDrag;
 }
@@ -60,13 +63,10 @@ const MUCK = {
   opacity: { duration: 0.32, ease: [0.33, 0, 0.67, 1] },
 } as const;
 
-/** Showdown reveal: card 2 turns 70ms after card 1. */
-const REVEAL_STAGGER = 0.07;
-
 /** Fanned hole-card pair centred on its anchor. Opponents muck toward the table centre when they fold. */
 const NONE_TABLED = [false, false];
 
-export default function HoleCards({ seat, isHero, handId, mask, tabled = NONE_TABLED, visible, folded, dealFrom, order, lookOf, foldDrag }: Props) {
+export default function HoleCards({ seat, isHero, handId, mask, tabled = NONE_TABLED, visible, folded, dealFrom, order, dealLead = 0, lookOf, foldDrag }: Props) {
   const reduce = useReducedMotion();
   const isFreshDeal = useDealLedger();
   // Hero: the organic fan (±2.5deg) lives on the inner card layer in kyoto-atmosphere.css, apart from the drag wrapper.
@@ -267,7 +267,7 @@ export default function HoleCards({ seat, isHero, handId, mask, tabled = NONE_TA
             const code: CardCode | null = raw ? raw : null;
             const faceUp = code !== null && mask[i] === true;
             const sign = i === 0 ? -1 : 1;
-            const delay = order * 0.06 + i * 0.1;
+            const delay = dealLead + dealDelayS(order, i);
             // Deal and flip belong to the deal event: a remount (rotation, layout change) only places the card.
             const fresh = isFreshDeal(`hole:${handId}:${seat.seatIndex}:${i}`);
             const freshFace = isFreshDeal(`hole:${handId}:${seat.seatIndex}:${i}:${faceUp ? code : 'back'}`);
@@ -285,12 +285,13 @@ export default function HoleCards({ seat, isHero, handId, mask, tabled = NONE_TA
                 style={style}
                 initial={fresh ? { opacity: 0, x: `${dealFrom.x}cqw`, y: `${dealFrom.y}cqw`, scale: 0.7, rotate: sign * tilt - 16 } : false}
                 animate={{ opacity: 1, x: '0cqw', y: '0cqw', scale: 1, rotate: sign * (dragging ? tilt * 0.4 : tilt) }}
-                transition={reduce ? { duration: 0.12 } : { ...SPRING, delay: ds.active || dropped ? 0 : delay }}
+                transition={reduce ? { duration: 0.12 } : { ...SPRING, delay: ds.active || dropped ? 0 : delay, opacity: { duration: CARD_FADE_S, delay } }}
               >
                 <PtCard
                   code={faceUp ? code : null}
                   look={faceUp && code ? lookOf(code) : 'normal'}
-                  flipDelay={isHero ? delay + 0.05 : i * REVEAL_STAGGER}
+                  flipDelay={isHero ? delay + DEAL_TURN_AT_S : i * REVEAL_STAGGER_S}
+                  flipDuration={isHero ? DEAL_TURN_S : undefined}
                   handHl={isHero}
                   faces3d={isHero}
                   mini={!isHero}
