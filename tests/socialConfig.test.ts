@@ -14,10 +14,12 @@ describe('versioned catalog proposal', () => {
     ];
     expect(catalog.slice(0, 29).map(i => i.id)).toEqual(expected);
     expect(catalog.slice(0, 29).map(i => i.priceCents)).toEqual([
-      0, 0, 0, 0, ...Array(8).fill(30), 0, 49, 49, 49, null, null, 99, 149, 99, 79, 99, null, 129, 49, 49, 49, 49,
+      0, 0, 0, 0, ...Array(8).fill(30), 0, 0, 49, 49, null, null, 99, 149, 99, 79, 99, null, 129, 49, 49, 49, 49,
     ]);
-    expect(catalog.slice(29).every(i => i.priceCents === null)).toBe(true);
-    expect(products).toHaveLength(21);
+    expect(catalog.slice(29, 34).every(i => i.priceCents === null)).toBe(true);
+    // Sold alone only from 0,99 EUR (Stripe charges EUR from 0,50 only); smaller pieces come in sets, packs or the pass.
+    expect(products.every(p => p.priceCents >= 99)).toBe(true);
+    expect(products.filter(p => p.sku.startsWith('bundle_'))).toHaveLength(4);
     expect(new Set(products.map(p => p.sku)).size).toBe(products.length);
     expect(weekPass).toMatchObject({ priceCents: 99, durationHours: 168, autoRenew: false });
     expect(daily.slots).toBe(3);
@@ -25,7 +27,7 @@ describe('versioned catalog proposal', () => {
   });
   it('detects duplicates, missing rewards and mispriced items', () => {
     expect(() => validateCatalog([...catalog, catalog[0]])).toThrow(/Duplicate/);
-    expect(() => validateCatalog(catalog.slice(0, -1))).toThrow(/Missing/);
+    expect(() => validateCatalog(catalog.filter(i => i.id !== 'badge_pass_28'))).toThrow(/Missing/);
     expect(() => validateCatalog([{ ...catalog[0], priceCents: 1 }, ...catalog.slice(1)])).toThrow(/Invalid/);
   });
 });

@@ -349,10 +349,12 @@ describe('coins in the competitive profile', () => {
 });
 
 describe('Atelier (equip phase, luis 2026-12-21)', () => {
-  it('shows every catalog item on a wearable shelf (decks, frames, stickers, throws, badges, titles, floor)', () => {
+  it('shows every catalog item on a shelf or in the catalog list (decks, frames, chips, wins, stickers, throws, badges, titles, floor)', () => {
     const html = renderToStaticMarkup(createElement(CosmeticShopView));
-    expect(count(html, 'data-qa="equip-deck-')).toBe(4);
-    expect(count(html, 'data-qa="equip-frame-')).toBe(4);
+    expect(count(html, 'data-qa="equip-deck-')).toBe(7);
+    expect(count(html, 'data-qa="equip-frame-')).toBe(7);
+    expect(count(html, 'data-qa="equip-chips-')).toBe(5);
+    expect(count(html, 'data-qa="equip-win-')).toBe(3);
     expect(count(html, 'data-qa="equip-throw-')).toBe(6);
     expect(count(html, 'data-qa="equip-badge-')).toBe(8);
     expect(count(html, 'data-qa="equip-title-')).toBe(3);

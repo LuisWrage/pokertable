@@ -1,11 +1,20 @@
 import { useState, type ReactNode } from 'react';
 import { CARD_BACK_SRC } from '../../config/assets';
-import { catalog } from '../../config/catalog.config';
+import {
+  SINGLE_SALE_MIN_CENTS,
+  bundleItems,
+  bundleValueCents,
+  bundles,
+  bundlesOf,
+  catalog,
+  seasons,
+} from '../../config/catalog.config';
 import {
   BACKGROUND_IDS,
   BACKGROUND_SRC,
   BADGE_IDS,
   BADGE_SRC,
+  CHIP_SKIN_IDS,
   DECK_BACK_SRC,
   DECK_IDS,
   EMOTE_BAR_SIZE,
@@ -14,9 +23,11 @@ import {
   THROW_ART,
   THROW_IDS,
   TITLE_IDS,
+  WIN_IDS,
   canUseSticker,
   catalogItem,
   emoteBar,
+  equipBundle,
   equipState,
   throwItemId,
   type CosmeticLoadout,
@@ -24,7 +35,12 @@ import {
   type StickerDef,
 } from '../../cosmetics/loadout';
 import { setLoadout, useLoadout } from '../../cosmetics/loadoutStore';
+import { setOthersFx, useOthersFx } from '../../cosmetics/fxPrefs';
+import ChipStack from '../table/ChipStack';
+import WinMoment from '../table/WinMoment';
+import { KyotoSwitch } from '../ui/KyotoSwitch';
 import Qty from './Qty';
+import '../../styles/kyoto-cosmetics.css';
 
 const STOOL_SRC = '/assets/raster/stool-topdown.webp';
 const STONE_SRC = '/assets/raster/floor-stone.webp';
@@ -37,6 +53,8 @@ const CATEGORY_LABEL: Record<string, string> = {
   background: 'Boden',
   badge: 'Abzeichen',
   title: 'Titel',
+  chips: 'Chip-Set',
+  win: 'Gewinn-Moment',
 };
 
 const eur = new Intl.NumberFormat('de-DE', { style: 'currency', currency: 'EUR' });
@@ -48,10 +66,31 @@ function priceLabel(cents: number | null): string {
   return cents === 0 ? 'Gratis' : eur.format(cents / 100);
 }
 
+/**
+ * How an item will be sold (luis, 2026-12-21): alone only from 0,99 €; cheaper pieces come in a set or the week pass.
+ */
+function saleLabel(id: string): string {
+  const item = catalogItem(id);
+  if (!item || item.priceCents === null) return '';
+  if (item.priceCents === 0 || item.priceCents >= SINGLE_SALE_MIN_CENTS) return priceLabel(item.priceCents);
+  const set = bundlesOf(id).find((b) => b.kind === 'set') ?? bundlesOf(id)[0];
+  if (set) return `Set ${set.nameDe.replace('Sticker-Paket ', '')}`;
+  if (item.weekPassIncluded) return 'Wochenpass';
+  return priceLabel(item.priceCents);
+}
+
+const monthDe = new Intl.DateTimeFormat('de-DE', { month: 'long', timeZone: 'UTC' });
+
 /** What a locked item says instead of "Tragen". */
 function lockLabel(state: EquipState, id: string): string {
+  const item = catalogItem(id);
+  if (state === 'season') {
+    const season = seasons.find((x) => x.id === item?.season);
+    if (season && Date.now() < Date.parse(season.startsAt)) return `Ab ${monthDe.format(new Date(season.startsAt))}`;
+    return 'Nächstes Jahr';
+  }
   if (state === 'earned') {
-    const src = catalogItem(id)?.sources ?? [];
+    const src = item?.sources ?? [];
     if (src.includes('season')) return 'Saison';
     if (src.includes('milestone')) return 'Meilenstein';
     return 'Wochenpass';
@@ -78,7 +117,8 @@ function Fach({ slot, choice, worn, onWear }: { slot: string; choice: Choice; wo
   const state: EquipState = choice.itemId ? equipState(choice.itemId) : 'free';
   const wearable = state === 'free' || state === 'preview';
   const status = worn ? 'Getragen' : wearable ? 'Tragen' : lockLabel(state, choice.itemId ?? '');
-  const cents = item ? item.priceCents : 0;
+  const label = item ? saleLabel(item.id) : priceLabel(0);
+  const single = !!item && item.priceCents !== null && item.priceCents >= SINGLE_SALE_MIN_CENTS;
   return (
     <button
       type="button"
@@ -94,12 +134,12 @@ function Fach({ slot, choice, worn, onWear }: { slot: string; choice: Choice; wo
         <span className="lc-fach-name">{choice.name}</span>
         <span className="lc-fach-foot">
           <span className="lc-fach-price">
-            {state === 'preview' ? (
+            {state === 'preview' && single ? (
               <>
-                <s>{priceLabel(cents)}</s> gratis
+                <s>{label}</s> gratis
               </>
             ) : (
-              priceLabel(cents)
+              label
             )}
           </span>
           <span className={`lc-fach-status${worn ? ' is-worn' : ''}`}>{status}</span>
@@ -144,6 +184,31 @@ const stoolExhibit = (frame?: string) => (
     </span>
   </span>
 );
+/** The real ChipStack with the set's glaze (three columns of the player's stack). */
+const chipExhibit = (skin?: (typeof CHIP_SKIN_IDS)[number]) => (
+  <span className="lc-exhibit lc-exhibit--object">
+    <span className="lc-exhibit-chips lc-exhibit-chipset">
+      <ChipStack amount={1625} variant="playerStack" seatIndex={2} skin={skin} />
+    </span>
+  </span>
+);
+/** Rest state of each win moment (the effect's own art), shown on the stool; a hover plays the effect again. */
+const WIN_REST_SRC: Record<(typeof WIN_IDS)[number], string> = {
+  win_sakura_wind: '/assets/fx/win-sakura-rest.svg',
+  win_ink_stroke: '/assets/fx/win-ink-enso.svg',
+};
+function WinExhibit({ effect }: { effect?: (typeof WIN_IDS)[number] }) {
+  const [play, setPlay] = useState(0);
+  return (
+    <span className="lc-exhibit lc-exhibit--stool" onMouseEnter={() => effect && setPlay((n) => n + 1)}>
+      <span className="lc-exhibit-stool">
+        <img src={STOOL_SRC} alt="" draggable={false} />
+        {effect && play === 0 && <img className="lc-win-rest" src={WIN_REST_SRC[effect]} alt="" draggable={false} />}
+        {effect && play > 0 && <WinMoment key={play} effect={effect} delay={0} seed={play} subtle={false} />}
+      </span>
+    </span>
+  );
+}
 const objectExhibit = (src: string | null, text?: string) => (
   <span className="lc-exhibit lc-exhibit--object">
     {src ? <img className="lc-exhibit-object" src={src} alt="" draggable={false} /> : <span className="lc-exhibit-word">{text}</span>}
@@ -185,6 +250,14 @@ const TITLES: Choice[] = [
   { value: undefined, itemId: undefined, name: 'Ohne Titel', exhibit: objectExhibit(null, '—') },
   ...TITLE_IDS.map((id) => catalogChoice(id, id, titleExhibit(catalogItem(id)?.nameDe ?? ''))),
 ];
+const CHIPSETS: Choice[] = [
+  { value: undefined, itemId: undefined, name: 'Ton, natur', exhibit: chipExhibit() },
+  ...CHIP_SKIN_IDS.map((id) => catalogChoice(id, id, chipExhibit(id))),
+];
+const WINS: Choice[] = [
+  { value: undefined, itemId: undefined, name: 'Ohne', exhibit: <WinExhibit /> },
+  ...WIN_IDS.map((id) => catalogChoice(id, id, <WinExhibit effect={id} />)),
+];
 const FLOORS: Choice[] = [
   { value: undefined, itemId: undefined, name: 'Basalt', exhibit: floorExhibit(STONE_SRC) },
   ...BACKGROUND_IDS.map((id) => catalogChoice(id, id, floorExhibit(BACKGROUND_SRC[id]))),
@@ -193,6 +266,7 @@ const FLOORS: Choice[] = [
 /** Catalog items that have no shelf yet (shown as quiet hairline rows). */
 const SHELVED = new Set<string>([
   ...DECK_IDS, ...FRAME_IDS, ...BADGE_IDS, ...TITLE_IDS, ...BACKGROUND_IDS, ...THROW_IDS.map(throwItemId),
+  ...CHIP_SKIN_IDS, ...WIN_IDS,
   ...STICKERS.flatMap((s) => (s.itemId ? [s.itemId] : [])),
 ]);
 const LATER = catalog.filter((i) => !SHELVED.has(i.id));
@@ -238,7 +312,7 @@ function EmoteShelf({ chosen, onChange }: { chosen: string[] | undefined; onChan
           const state: EquipState = s.itemId ? equipState(s.itemId) : 'free';
           const usable = canUseSticker(s.id);
           const inBar = bar.some((b) => b.id === s.id);
-          const price = s.itemId ? catalogItem(s.itemId)?.priceCents ?? 0 : 0;
+          const label = s.itemId ? saleLabel(s.itemId) : '';
           return (
             <button
               key={s.id}
@@ -253,9 +327,7 @@ function EmoteShelf({ chosen, onChange }: { chosen: string[] | undefined; onChan
               <span className="lc-emote-name">{s.label}</span>
               <span className="lc-emote-price">
                 {state === 'preview' ? (
-                  <>
-                    <s>{priceLabel(price)}</s> gratis
-                  </>
+                  label
                 ) : usable ? (
                   'Basis'
                 ) : (
@@ -271,6 +343,71 @@ function EmoteShelf({ chosen, onChange }: { chosen: string[] | undefined; onChan
 }
 
 /**
+ * Sets: one theme, several pieces, 30 to 40 % below their single prices (the only way small pieces will be sold).
+ * Nothing is bought yet; "Anlegen" wears every piece of the set that can be worn today.
+ */
+function SetShelf({ loadout }: { loadout: CosmeticLoadout }) {
+  const [note, setNote] = useState<{ id: string; text: string } | null>(null);
+  const sets = bundles.filter((b) => b.kind === 'set');
+  return (
+    <>
+      <h3 className="lc-shelf-title">Sets · ein Thema, günstiger als einzeln</h3>
+      <ul className="lc-later lc-sets" data-qa="shop-sets">
+        {sets.map((b) => {
+          const parts = b.entries.map((e) => {
+            const pack = bundles.find((x) => x.id === e);
+            return pack ? `${pack.nameDe} (${pack.entries.length})` : catalogItem(e)?.nameDe ?? e;
+          });
+          const value = bundleValueCents(b.id);
+          return (
+            <li key={b.id} className="lc-set-row" data-qa={`set-${b.id}`}>
+              <span className="lc-set-name">{b.nameDe}</span>
+              <span className="lc-set-parts">{parts.join(' · ')}</span>
+              <span className="lc-set-price">
+                <s><Qty value={eurNumber(value)} unit="€" /></s>
+                <Qty value={eurNumber(b.priceCents)} unit="€" />
+              </span>
+              <button
+                type="button"
+                className="lc-set-wear"
+                data-qa={`set-wear-${b.id}`}
+                onClick={() => {
+                  const r = equipBundle(loadout, bundleItems(b.id));
+                  setLoadout(r.loadout);
+                  setNote({ id: b.id, text: r.waiting ? `${r.worn} angelegt, ${r.waiting} folgen` : 'Alles angelegt' });
+                }}
+              >
+                {note?.id === b.id ? note.text : 'Anlegen'}
+              </button>
+            </li>
+          );
+        })}
+      </ul>
+    </>
+  );
+}
+
+/** Next season: what can be bought while it runs and what is earned by playing it. */
+function SeasonNote() {
+  const season = seasons[0];
+  const items = catalog.filter((i) => i.season === season.id);
+  const buy = items.filter((i) => i.sources.includes('purchase')).map((i) => i.nameDe);
+  const earn = items.filter((i) => !i.sources.includes('purchase')).map((i) => i.nameDe);
+  const from = new Date(season.startsAt);
+  const to = new Date(Date.parse(season.endsAt) - 1);
+  const day = new Intl.DateTimeFormat('de-DE', { day: 'numeric', month: 'long', timeZone: 'UTC' });
+  return (
+    <p className="lc-season-note" data-qa="season-note">
+      <span className="lc-season-name">Saison 1 · {season.nameDe}</span>
+      <span>
+        {day.format(from)} bis {day.format(to)}. Zu kaufen, solange sie läuft: {buy.join(', ')}. Erspielt mit
+        Ranglisten-Händen: {earn.join(', ')}. Saison-Stücke kommen nach einem Jahr wieder.
+      </span>
+    </p>
+  );
+}
+
+/**
  * Atelier: everything a player can wear (card back, stool frame, sticker tray, throw motif, badge, title, floor) and
  * what the catalog plans. Nothing can be bought yet. Finished purchasable items are free to wear during the preview
  * phase; pass, season and milestone items stay locked. The choice is stored on this device and sent to the table on
@@ -278,6 +415,7 @@ function EmoteShelf({ chosen, onChange }: { chosen: string[] | undefined; onChan
  */
 export default function CosmeticShopView() {
   const loadout = useLoadout();
+  const othersFx = useOthersFx();
   const wear = (patch: Partial<CosmeticLoadout>) => setLoadout({ ...loadout, ...patch });
 
   return (
@@ -294,15 +432,28 @@ export default function CosmeticShopView() {
 
       <Shelf title="Kartenrücken" slot="deck" choices={DECKS} worn={loadout.deck} onWear={(v) => wear({ deck: v as CosmeticLoadout['deck'] })} />
       <Shelf title="Hocker-Rahmen" slot="frame" choices={FRAMES} worn={loadout.frame} onWear={(v) => wear({ frame: v as CosmeticLoadout['frame'] })} />
+      <Shelf title="Chip-Set · Glasur und Inlay, die Wertfarben bleiben" slot="chips" choices={CHIPSETS} worn={loadout.chips} onWear={(v) => wear({ chips: v as CosmeticLoadout['chips'] })} />
+      <Shelf title="Gewinn-Moment · nach einem Showdown oder ab 20 BB Pot" slot="win" choices={WINS} worn={loadout.win} onWear={(v) => wear({ win: v as CosmeticLoadout['win'] })} />
+      <div className="lc-switch-row">
+        <span id="fx-others-label">Gewinn-Momente der anderen dezent zeigen</span>
+        <KyotoSwitch
+          checked={othersFx === 'subtle'}
+          onChange={(on) => setOthersFx(on ? 'subtle' : 'full')}
+          aria-labelledby="fx-others-label"
+        />
+      </div>
       <EmoteShelf chosen={loadout.emotes} onChange={(ids) => wear({ emotes: ids })} />
       <Shelf title="Wurf-Motiv für die verdiente Tomate" slot="throw" choices={THROWS} worn={loadout.throw} onWear={(v) => wear({ throw: v as CosmeticLoadout['throw'] })} small />
       <Shelf title="Abzeichen am Hocker" slot="badge" choices={BADGES} worn={loadout.badge} onWear={(v) => wear({ badge: v as CosmeticLoadout['badge'] })} small />
       <Shelf title="Titel über dem Namen" slot="title" choices={TITLES} worn={loadout.title} onWear={(v) => wear({ title: v as CosmeticLoadout['title'] })} small />
       <Shelf title="Boden um den Tisch" slot="background" choices={FLOORS} worn={loadout.background} onWear={(v) => wear({ background: v as CosmeticLoadout['background'] })} />
 
+      <SetShelf loadout={loadout} />
+      <SeasonNote />
+
       {LATER.length > 0 && (
         <>
-          <h3 className="lc-shelf-title">Im Katalog</h3>
+          <h3 className="lc-shelf-title">Im Katalog · Grafik folgt</h3>
           <ul className="lc-later" data-qa="shop-later">
             {LATER.map((i) => {
               const s = equipState(i.id);
@@ -311,7 +462,11 @@ export default function CosmeticShopView() {
                   <span className="lc-later-cat">{CATEGORY_LABEL[i.category] ?? i.category}</span>
                   <span className="lc-later-name">{i.nameDe}</span>
                   <span className="lc-later-price">
-                    {i.priceCents === null ? '' : i.priceCents === 0 ? 'Gratis' : <Qty value={eurNumber(i.priceCents)} unit="€" />}
+                    {i.priceCents !== null && i.priceCents >= SINGLE_SALE_MIN_CENTS ? (
+                      <Qty value={eurNumber(i.priceCents)} unit="€" />
+                    ) : (
+                      saleLabel(i.id)
+                    )}
                   </span>
                   <span className="lc-later-status">{s === 'free' ? 'Basis' : lockLabel(s, i.id)}</span>
                 </li>

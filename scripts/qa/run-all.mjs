@@ -47,6 +47,7 @@ const RUNS = [
   q('before', '393x852,375x667,852x393,1366x768', '9', 'r3-overview'),
   q('land-states', '852x393', '9', 'r3-land'),
   q('win-label', '375x667,393x852,440x956', '2,6,9', 'r3-win-label'),
+  q('cosmetics', '393x852,1440x900', 'r3-cosmetics'),
   // Production build: `npx vite preview --port 4173` (the dev server runs React in development mode).
   { env: { QA_BASE: 'http://localhost:4173' }, cmd: q('perf', '393x852:9,375x667:9,1366x768:6', 'r3-perf') },
   // WebKitGTK over WebDriver; see webkit.mjs for what it needs.

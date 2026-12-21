@@ -1,9 +1,10 @@
-import { catalog, type ItemId } from '../config/catalog.config';
+import { catalog, seasonPhase, type ItemId } from '../config/catalog.config';
 
 /**
  * Equip phase (no purchases yet). Shared by client and room server.
  *
- * A loadout is what a player wears at the table: a stool frame and a card back. Everybody at the table sees both.
+ * A loadout is what a player wears at the table: stool frame, card back, chip set, win moment, stickers, throw motif,
+ * badge and title. Everybody at the table sees them (the floor stays in the own view).
  * Ownership does not exist yet; instead `equipState` decides per item whether it can be worn right now:
  * - base items are always free,
  * - purchasable items with a finished asset are open during the preview phase (`PREVIEW_OPEN`),
@@ -15,8 +16,16 @@ import { catalog, type ItemId } from '../config/catalog.config';
 /** Preview phase: every finished purchasable item can be worn for free. Flip to false once buying exists. */
 export const PREVIEW_OPEN = true;
 
-export const FRAME_IDS = ['frame_bamboo', 'frame_indigo_ink', 'frame_weekpass_gold'] as const;
-export const DECK_IDS = ['deck_indigo_wave', 'deck_washi_minimal', 'deck_kintsugi'] as const;
+export const FRAME_IDS = [
+  'frame_bamboo', 'frame_indigo_ink', 'frame_vermilion', 'frame_copper', 'frame_weekpass_gold', 'frame_snow',
+] as const;
+export const DECK_IDS = [
+  'deck_indigo_wave', 'deck_washi_minimal', 'deck_kintsugi', 'deck_kitsune', 'deck_asanoha', 'deck_yuki',
+] as const;
+/** Chip sets: a glaze / inlay layer over every chip of the seat's stack and bets. Value colours never change. */
+export const CHIP_SKIN_IDS = ['chips_pearl', 'chips_sumi_lacquer', 'chips_copper_ivory', 'chips_snow'] as const;
+/** Win moments with a finished effect (the others wait for their art and stay "Bald" in the catalog). */
+export const WIN_IDS = ['win_sakura_wind', 'win_ink_stroke'] as const;
 export const BADGE_IDS = [
   'badge_origami', 'badge_tea_master', 'badge_season_01', 'badge_season_10', 'badge_season_25', 'badge_pass_07', 'badge_pass_28',
 ] as const;
@@ -27,6 +36,14 @@ export type DeckId = (typeof DECK_IDS)[number];
 export type BadgeId = (typeof BADGE_IDS)[number];
 export type TitleId = (typeof TITLE_IDS)[number];
 export type BackgroundId = (typeof BACKGROUND_IDS)[number];
+export type ChipSkinId = (typeof CHIP_SKIN_IDS)[number];
+export type WinEffectId = (typeof WIN_IDS)[number];
+export const CHIP_SKIN_SRC: Record<ChipSkinId, string> = {
+  chips_pearl: '/assets/chips/skin-pearl.svg',
+  chips_sumi_lacquer: '/assets/chips/skin-sumi-lacquer.svg',
+  chips_copper_ivory: '/assets/chips/skin-copper-ivory.svg',
+  chips_snow: '/assets/chips/skin-snow.svg',
+};
 
 /** Throw motifs for the earned tomato charge. 'tomato' is the standard motif and needs nothing equipped. */
 export const THROW_IDS = ['tomato', 'paper_plane', 'sakura', 'shuriken_foam', 'gold_coin', 'sushi'] as const;
@@ -108,6 +125,10 @@ export interface CosmeticLoadout {
   title?: TitleId;
   /** Floor around the table, in the player's own view only (never sent to the table). */
   background?: BackgroundId;
+  /** Glaze / inlay over the seat's own chips (stack and bets; the pot stays neutral). */
+  chips?: ChipSkinId;
+  /** Short effect at the stool when this player wins a showdown or a big pot. */
+  win?: WinEffectId;
 }
 
 /** Equippable items whose art is finished (frames are drawn by CSS on the stool, decks are vector backs). */
@@ -115,14 +136,18 @@ export const DECK_BACK_SRC: Record<DeckId, string> = {
   deck_indigo_wave: '/assets/cards/deck-indigo-wave.svg',
   deck_washi_minimal: '/assets/cards/deck-washi.svg',
   deck_kintsugi: '/assets/cards/deck-kintsugi.svg',
+  deck_kitsune: '/assets/cards/deck-kitsune.svg',
+  deck_asanoha: '/assets/cards/deck-asanoha.svg',
+  deck_yuki: '/assets/cards/deck-yuki.svg',
 };
 const READY: ReadonlySet<ItemId> = new Set<ItemId>([
-  ...FRAME_IDS, ...DECK_IDS, ...BADGE_IDS, ...TITLE_IDS, ...BACKGROUND_IDS,
+  ...FRAME_IDS, ...DECK_IDS, ...BADGE_IDS, ...TITLE_IDS, ...BACKGROUND_IDS, ...CHIP_SKIN_IDS, ...WIN_IDS,
   ...THROW_IDS.map(throwItemId),
   ...STICKERS.flatMap((s) => (s.itemId ? [s.itemId] : [])),
 ]);
 
-export type EquipState = 'free' | 'preview' | 'earned' | 'soon';
+/** 'season': bought only while its season runs (upcoming or ended right now). */
+export type EquipState = 'free' | 'preview' | 'earned' | 'season' | 'soon';
 
 type CatalogItem = (typeof catalog)[number];
 const byId = new Map<string, CatalogItem>(catalog.map((i) => [i.id, i]));
@@ -132,21 +157,23 @@ export function catalogItem(id: string): CatalogItem | undefined {
 }
 
 /**
- * Can this item be worn now? 'free' and 'preview' can; 'earned' (pass / season / milestone) and 'soon' (no art yet)
- * cannot.
+ * Can this item be worn now? 'free' and 'preview' can; 'earned' (pass / season / milestone), 'season' (a seasonal
+ * piece outside its season) and 'soon' (no art yet) cannot. Client and server ask with their own clock.
  */
-export function equipState(id: string): EquipState {
+export function equipState(id: string, now: number = Date.now()): EquipState {
   const item = byId.get(id);
   if (!item) return 'soon';
   // Earned only: no base and no purchase source (week pass, season, milestone). Rotation emotes can also be bought.
   if (!item.isFreeBase && !item.sources.includes('purchase')) return 'earned';
   if (!READY.has(item.id) && !item.isFreeBase) return 'soon';
   if (item.isFreeBase) return 'free';
+  const phase = seasonPhase(item.season, now);
+  if (phase === 'upcoming' || phase === 'ended') return 'season';
   return PREVIEW_OPEN ? 'preview' : 'soon';
 }
 
-export function canEquip(id: string): boolean {
-  const s = equipState(id);
+export function canEquip(id: string, now?: number): boolean {
+  const s = equipState(id, now);
   return s === 'free' || s === 'preview';
 }
 
@@ -157,6 +184,8 @@ const isThrow = oneOf(THROW_IDS);
 const isBadge = oneOf(BADGE_IDS);
 const isTitle = oneOf(TITLE_IDS);
 const isBackground = oneOf(BACKGROUND_IDS);
+const isChipSkin = oneOf(CHIP_SKIN_IDS);
+const isWin = oneOf(WIN_IDS);
 
 /**
  * Untrusted input -> loadout of wearable items only. Unknown, locked or wrongly typed slots are dropped silently
@@ -179,13 +208,15 @@ export function sanitizeLoadout(raw: unknown): CosmeticLoadout {
   if (isBadge(r.badge) && canEquip(r.badge)) out.badge = r.badge;
   if (isTitle(r.title) && canEquip(r.title)) out.title = r.title;
   if (isBackground(r.background) && canEquip(r.background)) out.background = r.background;
+  if (isChipSkin(r.chips) && canEquip(r.chips)) out.chips = r.chips;
+  if (isWin(r.win) && canEquip(r.win)) out.win = r.win;
   return out;
 }
 
 export function sameLoadout(a: CosmeticLoadout, b: CosmeticLoadout): boolean {
   return JSON.stringify(sanitizeOrder(a)) === JSON.stringify(sanitizeOrder(b));
 }
-const KEYS = ['frame', 'deck', 'emotes', 'throw', 'badge', 'title', 'background'] as const;
+const KEYS = ['frame', 'deck', 'emotes', 'throw', 'badge', 'title', 'background', 'chips', 'win'] as const;
 function sanitizeOrder(l: CosmeticLoadout) {
   return KEYS.map((k) => l[k] ?? null);
 }
@@ -194,4 +225,51 @@ function sanitizeOrder(l: CosmeticLoadout) {
 export function tableLoadout(l: CosmeticLoadout): CosmeticLoadout {
   const { background: _bg, ...rest } = l;
   return rest;
+}
+
+/**
+ * Wear everything of a set that can be worn right now (preview phase: no ownership yet). Set stickers move to the
+ * front of the tray. `worn` counts the pieces put on, `waiting` the ones still locked or without art.
+ */
+export function equipBundle(l: CosmeticLoadout, itemIds: readonly string[], now?: number): { loadout: CosmeticLoadout; worn: number; waiting: number } {
+  const next: CosmeticLoadout = { ...l };
+  const stickers: string[] = [];
+  let worn = 0;
+  let waiting = 0;
+  for (const id of itemIds) {
+    const item = catalogItem(id);
+    if (!item || !canEquip(id, now)) {
+      waiting++;
+      continue;
+    }
+    switch (item.category) {
+      case 'deck': next.deck = id as DeckId; break;
+      case 'frame': next.frame = id as FrameId; break;
+      case 'badge': next.badge = id as BadgeId; break;
+      case 'title': next.title = id as TitleId; break;
+      case 'background': next.background = id as BackgroundId; break;
+      case 'chips': next.chips = id as ChipSkinId; break;
+      case 'win': next.win = id as WinEffectId; break;
+      case 'throw': {
+        const t = id.slice('throw_'.length);
+        if (!isThrow(t)) { waiting++; continue; }
+        if (t === 'tomato') delete next.throw;
+        else next.throw = t;
+        break;
+      }
+      case 'emote': {
+        const sticker = STICKERS.find((s) => s.itemId === id);
+        if (!sticker) { waiting++; continue; }
+        stickers.push(sticker.id);
+        break;
+      }
+      default: waiting++; continue;
+    }
+    worn++;
+  }
+  if (stickers.length) {
+    const rest = emoteBar(l.emotes).map((s) => s.id).filter((id) => !stickers.includes(id));
+    next.emotes = [...stickers, ...rest].slice(0, EMOTE_BAR_SIZE);
+  }
+  return { loadout: sanitizeLoadout(next), worn, waiting };
 }

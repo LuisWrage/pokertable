@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 140 196" width="140" height="196">
+  <defs><clipPath id="p"><rect x="13" y="13" width="114" height="170" rx="4"/></clipPath></defs>
+  <rect width="140" height="196" rx="10" fill="#1B1A1F"/>
+  <rect x="2.5" y="2.5" width="135" height="191" rx="8" fill="none" stroke="#111014" stroke-width="5"/>
+  <rect x="13" y="13" width="114" height="170" rx="4" fill="#201E24"/>
+  <g clip-path="url(#p)">
+    <circle cx="70" cy="102" r="47" fill="none" stroke="#B83B2A" stroke-width="2" stroke-opacity="0.55"/>
+    <circle cx="70" cy="102" r="53" fill="none" stroke="#B83B2A" stroke-width="0.9" stroke-opacity="0.35"/>
+    <path d="M24 34 H116 M24 170 H116" stroke="#B83B2A" stroke-width="1.6" stroke-opacity="0.5"/>
+    <path d="M70 82 C75 80 79 78 83 75 L97 50 C100 62 102 76 103 88 C107 94 108 100 106 106 C100 122 84 136 70 147 C56 136 40 122 34 106 C32 100 33 94 37 88 C38 76 40 62 43 50 L57 75 C61 78 65 80 70 82 Z" fill="#ECE3D2"/>
+    <path d="M85.5 76.5 L95.5 57 C97.5 66 98.5 76 99 85 C95 81 90 78.5 85.5 76.5 Z" fill="#B83B2A"/><path d="M54.5 76.5 L44.5 57 C42.5 66 41.5 76 41 85 C45 81 50 78.5 54.5 76.5 Z" fill="#B83B2A"/>
+    <path d="M77 104 C82 98 89 95 97 95 C91 101 84 104 77 104 Z" fill="#B83B2A"/><path d="M63 104 C58 98 51 95 43 95 C49 101 56 104 63 104 Z" fill="#B83B2A"/>
+    <path d="M79 102.5 C84 99.5 89 98 94 97.6" stroke="#1C1B20" stroke-width="1.4" fill="none" stroke-linecap="round"/>
+    <path d="M61 102.5 C56 99.5 51 98 46 97.6" stroke="#1C1B20" stroke-width="1.4" fill="none" stroke-linecap="round"/>
+    <path d="M70 86 C73 90 74.5 94 72 98 C71 99.5 69 99.5 68 98 C65.5 94 67 90 70 86 Z" fill="#B83B2A"/>
+    <path d="M80 118 L94 114 M79 123 L91 121 M60 118 L46 114 M61 123 L49 121" stroke="#B83B2A" stroke-width="1.4" stroke-linecap="round" stroke-opacity="0.8"/>
+    <path d="M65.5 138.5 C68 137 72 137 74.5 138.5 C73.5 141.5 71.5 143.5 70 144.5 C68.5 143.5 66.5 141.5 65.5 138.5 Z" fill="#1C1B20"/>
+  </g>
+  <rect x="13" y="13" width="114" height="170" rx="4" fill="none" stroke="#B83B2A" stroke-width="4"/>
+</svg>

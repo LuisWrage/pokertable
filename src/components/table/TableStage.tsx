@@ -318,7 +318,7 @@ export default function TableStage({
             )}
             {!isMe && seat.stack > 0 && (
               <div className="pt-at kyoto-z-stack" style={at(slot.stackChips)}>
-                <ChipStack amount={seat.stack} variant="playerStack" seatIndex={seat.seatIndex} />
+                <ChipStack amount={seat.stack} variant="playerStack" seatIndex={seat.seatIndex} skin={seat.chips} />
               </div>
             )}
 
@@ -426,7 +426,7 @@ export default function TableStage({
             {/* Street bet: clay chips + hairline amount (chips arrive via ChipFlightLayer) */}
             {shownBet > 0 && (
               <div key={`bet-${state.handId}-${state.street}-${seat.playerId}`} className="pt-at kyoto-z-bet" style={at(slot.betChips)}>
-                <ChipStack amount={shownBet} variant="streetBet" seatIndex={seat.seatIndex} compact={!!slot.betCompact} />
+                <ChipStack amount={shownBet} variant="streetBet" seatIndex={seat.seatIndex} compact={!!slot.betCompact} skin={seat.chips} />
                 <BetTag text={fmt(shownBet)} side={!!slot.betCompact} />
               </div>
             )}

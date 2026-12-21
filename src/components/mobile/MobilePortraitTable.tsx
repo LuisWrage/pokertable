@@ -473,7 +473,7 @@ export default function MobilePortraitTable({
               {shownBet > 0 && (
                 <div key={`bet-${state.handId}-${state.street}-${seat.playerId}`} className="pt-at kyoto-z-bet" style={cssAt(slot.bet)}>
                   <div className="m-bet" data-qa="bet">
-                    <ChipStack amount={shownBet} variant="streetBet" seatIndex={seat.seatIndex} compact />
+                    <ChipStack amount={shownBet} variant="streetBet" seatIndex={seat.seatIndex} compact skin={seat.chips} />
                     <BetTag text={fmt(shownBet)} />
                   </div>
                 </div>

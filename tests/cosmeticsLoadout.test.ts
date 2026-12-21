@@ -4,8 +4,16 @@ import { resolve } from 'node:path';
 import { PokerTable } from '../party/pokerTable';
 import { parseClientMessage } from '../party/clientMessages';
 import { createCasualEconomyAdapter } from '../src/engine/economyHooks';
-import { catalog } from '../src/config/catalog.config';
-import { BADGE_SRC, DECK_BACK_SRC, DECK_IDS, FRAME_IDS, STICKERS, THROW_ART, canEquip, canUseSticker, emoteBar, equipState, sanitizeLoadout, tableLoadout } from '../src/cosmetics/loadout';
+import { readFileSync } from 'node:fs';
+import {
+  SINGLE_SALE_MIN_CENTS, bundleItems, bundleRestCents, bundleValueCents, bundles, catalog, products, seasonPhase,
+  smallItemsWithoutHome, validateBundles, validateCatalog,
+} from '../src/config/catalog.config';
+import {
+  BADGE_SRC, CHIP_SKIN_IDS, CHIP_SKIN_SRC, DECK_BACK_SRC, DECK_IDS, FRAME_IDS, STICKERS, THROW_ART, WIN_IDS, canEquip,
+  canUseSticker, emoteBar, equipBundle, equipState, sanitizeLoadout, tableLoadout,
+} from '../src/cosmetics/loadout';
+import { WIN_MOMENT_MIN_BB, ensoPath, sakuraPetals, shouldPlayWinMoment } from '../src/cosmetics/winMoment';
 import type { ClientMessage, PublicTableState, ServerMessage } from '../src/types/protocol';
 
 describe('equip rules (no purchases yet)', () => {
@@ -148,5 +156,144 @@ describe('stickers, throws, badges, titles, floor (luis asset pack, 2026-12-21)'
     expect((seat as unknown as Record<string, unknown>).background).toBeUndefined();
     await h.send('a', { type: 'emoji:send', emojiId: 'koi_splash' });
     expect(h.inbox('b').some((m) => m.type === 'emoji:broadcast' && m.emojiId === 'koi_splash')).toBe(true);
+  });
+});
+
+describe('assortment v2 (luis 2026-12-21: "alles genau so wie du es empfohlen hast")', () => {
+  const at = (iso: string) => Date.parse(iso);
+
+  it('the tomato is the free house throw', () => {
+    const tomato = catalog.find((i) => i.id === 'throw_tomato')!;
+    expect(tomato.priceCents).toBe(0);
+    expect(equipState('throw_tomato')).toBe('free');
+  });
+
+  it('sets carry the agreed contents and prices, each 30 to 40 % below the single value', () => {
+    validateCatalog();
+    expect(bundleValueCents('set_teahouse')).toBe(405);
+    expect(bundleValueCents('set_night_market')).toBe(436);
+    expect(bundleValueCents('set_kitsune')).toBe(357);
+    expect(bundles.map((b) => [b.id, b.priceCents])).toEqual([
+      ['pack_teahouse', 99], ['set_teahouse', 249], ['set_night_market', 299], ['set_kitsune', 249],
+    ]);
+    for (const b of bundles.filter((x) => x.kind === 'set')) {
+      const off = 1 - b.priceCents / bundleValueCents(b.id);
+      expect(off, b.id).toBeGreaterThanOrEqual(0.3);
+      expect(off, b.id).toBeLessThanOrEqual(0.4);
+    }
+    expect(bundleItems('set_teahouse')).toEqual([
+      'emote_tea_sip', 'badge_tea_master', 'deck_washi_minimal', 'frame_bamboo', 'throw_onigiri',
+      'emote_tea_bowl', 'emote_bow_deep', 'emote_wagashi', 'emote_gong',
+    ]);
+  });
+
+  it('nothing is sold alone below 0,99 EUR; sets bring the small pieces', () => {
+    expect(SINGLE_SALE_MIN_CENTS).toBe(99);
+    expect(products.every((p) => p.priceCents >= 99)).toBe(true);
+    expect(products.some((p) => p.itemId === 'frame_bamboo')).toBe(false); // 0,79 EUR: only in the Teehaus set
+    // Open question for luis: these small pieces have no set or pass yet.
+    expect(smallItemsWithoutHome()).toEqual(['throw_sakura', 'throw_shuriken_foam', 'badge_origami', 'title_quiet_shark', 'throw_kamifusen']);
+  });
+
+  it('owners of some parts pay the rest of a set, never below 0,99 EUR', () => {
+    expect(bundleRestCents('set_kitsune', new Set())).toBe(249);
+    expect(bundleRestCents('set_kitsune', new Set(['deck_kitsune', 'frame_vermilion']))).toBe(Math.round((249 * 159) / 357));
+    expect(bundleRestCents('set_kitsune', new Set(['deck_kitsune', 'frame_vermilion', 'win_fox_fire', 'emote_fox_smirk']))).toBe(99);
+    expect(bundleRestCents('set_kitsune', new Set(bundleItems('set_kitsune')))).toBe(0);
+    expect(bundleRestCents('set_teahouse', new Set(['emote_tea_bowl', 'emote_bow_deep']))).toBeLessThan(249);
+  });
+
+  it('rejects bundles that are not cheaper, too cheap or hold unknown or unsellable items', () => {
+    const base = { id: 'x', kind: 'set' as const, nameDe: 'X', priceCents: 249, entries: ['deck_kitsune', 'frame_vermilion'] };
+    expect(() => validateBundles(catalog, [base])).toThrow(/not cheaper/);
+    expect(() => validateBundles(catalog, [{ ...base, priceCents: 49 }])).toThrow(/minimum/);
+    expect(() => validateBundles(catalog, [{ ...base, priceCents: 99, entries: ['nope', 'deck_kitsune'] }])).toThrow(/entry/);
+    expect(() => validateBundles(catalog, [{ ...base, priceCents: 99, entries: ['frame_snow', 'deck_kitsune'] }])).toThrow(/entry/);
+  });
+
+  it('season pieces: Yuki and the snow garden only while winter runs, the earned ones stay locked', () => {
+    expect(seasonPhase('winter_2027', at('2026-12-21T12:00:00Z'))).toBe('upcoming');
+    expect(seasonPhase('winter_2027', at('2027-02-01T00:00:00Z'))).toBe('active');
+    expect(seasonPhase('winter_2027', at('2027-04-01T00:00:00Z'))).toBe('ended');
+    expect(equipState('deck_yuki')).toBe('season');
+    expect(equipState('deck_yuki', at('2027-02-01T00:00:00Z'))).toBe('preview');
+    expect(equipState('deck_yuki', at('2027-05-01T00:00:00Z'))).toBe('season');
+    expect(equipState('frame_snow', at('2027-02-01T00:00:00Z'))).toBe('earned');
+    expect(equipState('chips_snow')).toBe('earned');
+    expect(sanitizeLoadout({ deck: 'deck_yuki' })).toEqual({});
+  });
+
+  it('chip sets and win moments are wearable slots, checked like every other slot', () => {
+    expect(sanitizeLoadout({ chips: 'chips_pearl', win: 'win_ink_stroke' })).toEqual({ chips: 'chips_pearl', win: 'win_ink_stroke' });
+    expect(sanitizeLoadout({ chips: 'chips_snow', win: 'win_crane_flight' })).toEqual({});
+    expect(sanitizeLoadout({ chips: 'win_ink_stroke', win: 'chips_pearl' })).toEqual({});
+    expect(tableLoadout({ chips: 'chips_copper_ivory', win: 'win_sakura_wind' })).toEqual({ chips: 'chips_copper_ivory', win: 'win_sakura_wind' });
+    expect(equipState('win_lantern_glow')).toBe('soon'); // waits for its art
+    for (const id of [...CHIP_SKIN_IDS, ...WIN_IDS, ...DECK_IDS, ...FRAME_IDS]) expect(catalog.some((i) => i.id === id), id).toBe(true);
+    for (const src of Object.values(CHIP_SKIN_SRC)) expect(existsSync(resolve('public', `.${src}`)), src).toBe(true);
+  });
+
+  it('"Anlegen" wears what a set can give today and keeps the tray at eight', () => {
+    const k = equipBundle({ emotes: ['koi_splash'] }, bundleItems('set_kitsune'));
+    expect(k.loadout).toMatchObject({ deck: 'deck_kitsune', frame: 'frame_vermilion' });
+    expect(k.loadout.emotes!.slice(0, 3)).toEqual(['fox_smirk', 'fan_hide', 'koi_splash']);
+    expect(k.loadout.emotes).toHaveLength(8);
+    expect([k.worn, k.waiting]).toEqual([4, 1]); // Fuchsfeuer waits for its art
+    const t = equipBundle({}, bundleItems('set_teahouse'));
+    expect(t.loadout).toMatchObject({ deck: 'deck_washi_minimal', frame: 'frame_bamboo', badge: 'badge_tea_master' });
+    expect([t.worn, t.waiting]).toEqual([4, 5]);
+    const n = equipBundle({}, bundleItems('set_night_market'));
+    expect(n.loadout).toMatchObject({ background: 'bg_kyoto_night', frame: 'frame_indigo_ink', title: 'title_night_owl' });
+  });
+
+  it('a win moment plays only after a showdown or for a pot of at least 20 big blinds', () => {
+    expect(WIN_MOMENT_MIN_BB).toBe(20);
+    expect(shouldPlayWinMoment({ showdown: true, amount: 30 }, 20)).toBe(true);
+    expect(shouldPlayWinMoment({ amount: 399 }, 20)).toBe(false);
+    expect(shouldPlayWinMoment({ amount: 400 }, 20)).toBe(true);
+    expect(shouldPlayWinMoment({ amount: 400 }, 0)).toBe(false);
+  });
+
+  it('petals are the same on every client and land on the stool rim', () => {
+    const a = Array.from({ length: 16 * 8 }, (_, k) => {
+      const ang = ((k % 16) / 16) * Math.PI * 2;
+      return sakuraPetals(Math.cos(ang), Math.sin(ang), 1000 + k, k % 3 === 0);
+    }).flat();
+    expect(sakuraPetals(0, -1, 42, false)).toEqual(sakuraPetals(0, -1, 42, false));
+    expect(sakuraPetals(0, -1, 42, false)).toHaveLength(12);
+    expect(sakuraPetals(1, 0, 42, true)).toHaveLength(5);
+    for (const p of a) {
+      const r = Math.hypot(p.ex, p.ey);
+      expect(r).toBeGreaterThanOrEqual(0.47);
+      expect(r).toBeLessThanOrEqual(0.55);
+      // Never across the cushion with name and stack: both legs of the path keep to the rim or outside it.
+      const dist = (ax: number, ay: number, bx: number, by: number) => {
+        const vx = bx - ax, vy = by - ay;
+        const t = Math.max(0, Math.min(1, -(ax * vx + ay * vy) / (vx * vx + vy * vy)));
+        return Math.hypot(ax + t * vx, ay + t * vy);
+      };
+      expect(dist(p.sx, p.sy, p.mx, p.my)).toBeGreaterThanOrEqual(0.43);
+      expect(dist(p.mx, p.my, p.ex, p.ey)).toBeGreaterThanOrEqual(0.43);
+      expect(p.delay).toBeLessThan(0.5);
+    }
+  });
+
+  it('the Atelier rest picture of the ink circle is the same ensō the table draws', () => {
+    expect(readFileSync(resolve('public/assets/fx/win-ink-enso.svg'), 'utf8')).toContain(ensoPath());
+    expect(existsSync(resolve('public/assets/fx/win-sakura-rest.svg'))).toBe(true);
+  });
+
+  it('the table shows chip set and win moment of a seat to everyone', async () => {
+    const h = harness();
+    await h.table.connect('a', { sb: '10', bb: '20', stack: '2000', timer: '25', seats: '6' });
+    await h.table.connect('b', {});
+    await h.send('a', { type: 'seat:join', seatIndex: 0, name: 'Anna', loadout: { chips: 'chips_pearl', win: 'win_sakura_wind' } });
+    await h.send('b', { type: 'seat:join', seatIndex: 1, name: 'Ben', loadout: { chips: 'chips_snow' } });
+    expect(h.state('b').seats[0]).toMatchObject({ chips: 'chips_pearl', win: 'win_sakura_wind' });
+    expect(h.state('a').seats[1]!.chips).toBeUndefined();
+    await h.send('a', { type: 'cosmetics:equip', loadout: { win: 'win_ink_stroke' } });
+    const after = h.state('b').seats[0]!;
+    expect(after.win).toBe('win_ink_stroke');
+    expect(after.chips).toBeUndefined();
   });
 });
