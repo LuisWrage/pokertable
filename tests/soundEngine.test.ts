@@ -232,3 +232,83 @@ describe('table cues', () => {
     expect(timerTickSecond(5_000, 5_000)).toBeNull();
   });
 });
+
+describe('sound after an app switch (iOS interruption)', () => {
+  function stallableEngine(resumeBehaviour: 'resolve' | 'reject' | 'hang') {
+    const made: { state: string; resumes: number; closed: boolean }[] = [];
+    const { Ctor: Base } = fakeContextClass();
+    class Ctx extends (Base as unknown as new () => { state: string }) {
+      resumes = 0;
+      closed = false;
+      constructor() {
+        super();
+        made.push(this as unknown as (typeof made)[number]);
+      }
+      resume() {
+        this.resumes++;
+        if (resumeBehaviour === 'reject') return Promise.reject(new Error('InvalidStateError'));
+        if (resumeBehaviour === 'hang') return new Promise<void>(() => undefined);
+        this.state = 'running';
+        return Promise.resolve();
+      }
+      close() {
+        this.closed = true;
+        this.state = 'closed';
+        return Promise.resolve();
+      }
+    }
+    const e = new PokerSoundEngine({
+      audioContext: Ctx as unknown as new () => AudioContext,
+      storage: null,
+      autoUnlock: false,
+      fetchAsset: null,
+    });
+    return { e, made };
+  }
+
+  it('treats WebKit "interrupted" like "suspended" and resumes on play and on the next gesture', async () => {
+    const { e, made } = stallableEngine('resolve');
+    e.unlock();
+    made[0].state = 'interrupted';
+    expect(e.isStalled()).toBe(true);
+    e.play('stickerPop');
+    expect(made[0].resumes).toBe(1);
+    made[0].state = 'interrupted';
+    e.unlock();
+    await Promise.resolve();
+    expect(made[0].resumes).toBe(2);
+    expect(e.isStalled()).toBe(false);
+    expect(made.length).toBe(1);
+  });
+
+  it('rebuilds a context whose resume is rejected after the interruption', async () => {
+    const { e, made } = stallableEngine('reject');
+    e.unlock();
+    made[0].state = 'interrupted';
+    e.unlock();
+    await new Promise((r) => setTimeout(r, 0));
+    expect(made[0].closed).toBe(true);
+    e.unlock();
+    expect(made.length).toBe(2);
+    expect(e.play('stickerPop')).toBe(true);
+  });
+
+  it('rebuilds a context that stays stuck after a resume that never settles', async () => {
+    const { e, made } = stallableEngine('hang');
+    e.unlock();
+    made[0].state = 'suspended';
+    e.unlock();
+    await new Promise((r) => setTimeout(r, 450));
+    expect(made[0].closed).toBe(true);
+    e.unlock();
+    expect(made.length).toBe(2);
+  });
+
+  it('replaces a context the browser closed', () => {
+    const { e, made } = stallableEngine('resolve');
+    e.unlock();
+    made[0].state = 'closed';
+    expect(e.play('stickerPop')).toBe(true);
+    expect(made.length).toBe(2);
+  });
+});
