@@ -81,7 +81,7 @@ for (const seats of seatCounts) for (const [w, h] of sizes) {
     await act.tap();
     await page.waitForTimeout(160);
     await trigger.tap();
-    await page.waitForTimeout(260);
+    await page.waitForTimeout(520); // the stickers have landed, the callout still shows (CALLOUT_MS)
     const m2 = await measure(page, STOOL_AIR);
     const lines = await page.evaluate(() => { const el = document.querySelector('.m-hand'); return el ? Math.round(el.getBoundingClientRect().height) : 0; });
     await shot(page, `${tag}/${id}-after-action`);

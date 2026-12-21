@@ -6,8 +6,10 @@
 /** Width of one target: 44px and more, but never wider than this. */
 export const ROW_MAX_ITEM_PX = 50;
 export const ROW_H_PX = 52;
-/** Free floor between the row and the action buttons, and between the row and the lifted table (px). */
+/** Free floor between the row and the action buttons (px). */
 export const ROW_GAP_PX = 4;
+/** Air between the row and the lifted table (the own stool stands closest). */
+export const ROW_AIR_PX = 8;
 /** How far above / below the row a sliding finger still holds its sticker (px): the thumb covers the row itself. */
 const HOLD_ABOVE_PX = 64;
 const HOLD_BELOW_PX = 22;

@@ -56,7 +56,7 @@ import { heroHandOf, heroMuckLanded, keepOnlyHeroHand, markHeroMuckLanded } from
 /** Width of one card of the hero's private fold peek (cqw of the portrait stage). */
 const MUCK_PEEK_W = 19;
 import { MobileStickerTrigger, type StickerRowHandle } from './MobileStickerRow';
-import { ROW_GAP_PX } from '../../utils/stickerRow';
+import { ROW_AIR_PX, ROW_GAP_PX } from '../../utils/stickerRow';
 import '../../styles/table.css';
 import '../../styles/kyoto-polish.css';
 import '../../styles/kyoto-tomato.css';
@@ -183,7 +183,7 @@ function useStageLift(zoneRef: RefObject<HTMLDivElement | null>, open: 'raise' |
     const room = zoneRef.current?.closest('.m-room');
     if (open === 'stickers') {
       const row = room?.querySelector<HTMLElement>('.m-sticker-row');
-      return setNeed(row ? row.offsetHeight + 2 * ROW_GAP_PX : 0);
+      return setNeed(row ? row.offsetHeight + ROW_GAP_PX + ROW_AIR_PX : 0);
     }
     const drawer = open ? room?.querySelector<HTMLElement>('.m-raise') : null;
     const dock = room?.querySelector<HTMLElement>('.m-dock-zone');

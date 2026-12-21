@@ -492,7 +492,7 @@ html:has(.m-room) body {
 .m-btn:focus-visible { outline: 1.5px solid #F2ECE2; outline-offset: 2px; }
 
 /* Amount row: opens above the three buttons, over the lower end of the table zone; the table steps back with one
-   transform (useRaiseLift), so nothing is covered and nothing is laid out again. Quick sizes, then "- slider +
+   transform (useStageLift), so nothing is covered and nothing is laid out again. Quick sizes, then "- slider +
    amount". Very short screens (<= 600px): one row "- amount +", and "Schnellwahl" swaps the quick sizes into it.
    Every control is a 44px target. */
 .m-raise {
