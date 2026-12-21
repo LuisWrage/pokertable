@@ -1377,3 +1377,47 @@
 .lc-later-row.is-tappable { cursor: pointer; transition: background 160ms var(--lc-ease); }
 .lc-set-row.is-tappable:hover,
 .lc-later-row.is-tappable:hover { background: rgba(236, 228, 214, 0.03); }
+
+/* ============================================================================ Konto (account) reading view */
+/* Same law as Rangliste / Shop: type and 1px hairlines in front of the dimmed room, no card, no box. */
+.lc-account { width: min(620px, 100%); }
+.lc-account-line { margin: 0 0 20px; font-size: 13.5px; line-height: 1.45; color: #E9E2D5; }
+.lc-account-actions { display: flex; flex-wrap: wrap; gap: 12px; padding: 4px 0 24px; }
+.lc-account-fine { margin: 0; padding-top: 16px; border-top: 1px solid rgba(236, 228, 214, 0.10); font-size: 12px; line-height: 1.45; color: #858E9D; }
+.lc-account-rows { display: flex; flex-direction: column; border-top: 1px solid rgba(236, 228, 214, 0.10); }
+.lc-account-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  min-height: 64px;
+  border-bottom: 1px solid var(--lc-hair-soft);
+  color: #C3C9D3;
+  font-size: 14px;
+}
+.lc-account-confirm { display: inline-flex; gap: 10px; }
+.lc-ghost.is-danger { border-color: rgba(232, 106, 97, 0.55); color: #F0A39C; }
+.lc-ghost.is-danger:hover { border-color: #E86A61; }
+.lc-ghost:disabled { opacity: 0.5; cursor: default; }
+/* The account word beside the name: plain small type, no pill. */
+.lc-account-link {
+  padding: 1px 0;
+  background: none;
+  border: 0;
+  border-bottom: 1px solid transparent;
+  border-radius: 0;
+  color: #9099A8;
+  font-family: var(--font-ui);
+  font-size: 12.5px;
+  font-weight: 500;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: color 140ms ease, border-color 160ms ease;
+}
+.lc-account-link:hover, .lc-account-link.is-active { color: #F2ECE2; border-bottom-color: rgba(236, 228, 214, 0.36); }
+@media (max-width: 900px) {
+  .lc-account-actions .lc-cta { flex: 1 1 100%; min-height: 46px; }
+  .lc-account-row { flex-wrap: wrap; padding: 10px 0; }
+  .lc-account-row .lc-ghost { min-width: 120px; min-height: 44px; }
+  .lc-account-link { min-height: 44px; }
+}

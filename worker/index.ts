@@ -15,6 +15,7 @@ import PokerRoom from '../party/pokerRoom';
 import { MatchDirectory, bracketOfCode, type MatchEnv } from './matchDirectory';
 import { checkedResume, opsStatus, poolMismatches, tokenMatches, type OpsResult } from '../party/persistence/ops';
 import { getServerByName } from 'partyserver';
+import { handleAccount, type AccountEnv } from './accounts';
 
 export { MatchDirectory };
 
@@ -22,7 +23,7 @@ export { MatchDirectory };
  * LEDGER_DB (2F): the global ledger (D1). Bound ONLY in wrangler.ledger-local.jsonc (local D1 simulation). Without
  * it the rooms keep enqueueing and no transport runs, exactly as before 2F.
  */
-type Env = MatchEnv & { ASSETS: Fetcher; LEDGER_DB?: D1Like;
+type Env = MatchEnv & AccountEnv & { ASSETS: Fetcher; LEDGER_DB?: D1Like;
   /** Operator token (decision 4). Unset = the /ops/ route does not exist (404). Set only as a Worker secret. */
   OPS_TOKEN?: string };
 
@@ -206,6 +207,8 @@ export default {
       return env.MatchDirectory.get(env.MatchDirectory.idFromName('global')).fetch(request);
     }
     if (url.pathname.startsWith('/ops/')) return ops(request, url, env);
+    // Accounts (Google / Discord sign-in): 404 ACCOUNTS_OFF until the ACCOUNTS var is "on" (needs migration 0008).
+    if (url.pathname.startsWith('/api/account/')) return handleAccount(request, env);
     return (await routePartykitRequest(request, env)) ?? env.ASSETS.fetch(request);
   },
 } satisfies ExportedHandler<Env>;
