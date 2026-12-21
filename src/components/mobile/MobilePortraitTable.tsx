@@ -565,7 +565,7 @@ export default function MobilePortraitTable({
               {shownBet > 0 && (
                 <div key={`bet-${state.handId}-${state.street}-${seat.playerId}`} className="pt-at kyoto-z-bet" style={cssAt(betChipsAt(slot))}>
                   <div className="m-bet" data-qa="bet">
-                    <ChipStack amount={shownBet} variant="streetBet" columns={buildStreetBetChips(shownBet, seat.seatIndex, g.betPerColumn)} />
+                    <ChipStack amount={shownBet} variant="streetBet" columns={buildStreetBetChips(shownBet, seat.seatIndex, g.betPerColumn)} skin={seat.chips} />
                     <BetTag text={fmt(shownBet)} />
                   </div>
                 </div>
@@ -592,7 +592,7 @@ export default function MobilePortraitTable({
         {/* The own stack on the cloth, as on the desktop: chips leave from here and a won pot lands here */}
         {heroSeat && g.heroStack && heroStackShown > 0 && (
           <div className="pt-at kyoto-z-stack" style={cssAt(g.heroStack)} data-qa="hero-stack">
-            <ChipStack amount={heroStackShown} variant="playerStack" columns={buildHeroPile(heroStackShown, bb, heroSeat.seatIndex)} />
+            <ChipStack amount={heroStackShown} variant="playerStack" columns={buildHeroPile(heroStackShown, bb, heroSeat.seatIndex)} skin={heroSeat.chips} />
           </div>
         )}
 

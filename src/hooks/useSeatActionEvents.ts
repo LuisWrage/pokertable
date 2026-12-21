@@ -37,6 +37,8 @@ export interface SeatActionEvent {
   closing?: boolean;
   /** Signed server result. Older snapshots may lack it. */
   net?: number;
+  /** win only: the pot was decided at a showdown (hands were scored), not by everyone else folding. */
+  showdown?: boolean;
   handId?: string;
   roomCode?: string;
 }
@@ -242,12 +244,13 @@ export function diffSeatActions(prev: PublicTableState | null, next: PublicTable
     for (const { playerId, amount } of next.lastHandLog.winners) {
       if (amount > 0) prizes.set(playerId, (prizes.get(playerId) ?? 0) + amount);
     }
+    const showdown = next.lastHandLog.winners.some((w) => !!w.handName);
     for (const [playerId, amount] of prizes) {
       const seat = next.seats.find((s) => s !== null && s.playerId === playerId);
       if (!seat) continue;
       out.push({ kind: 'win', seatIndex: seat.seatIndex, playerId, amount, delay,
         stackBefore: Math.max(0, seat.stack - amount), net: next.lastHandLog.winnerNet?.[playerId],
-        handId: next.handId, roomCode: next.roomCode });
+        handId: next.handId, roomCode: next.roomCode, showdown });
     }
   }
   return out;

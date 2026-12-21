@@ -1,4 +1,4 @@
-import { BADGE_SRC, DECK_BACK_SRC, STICKERS, THROW_ART } from '../cosmetics/loadout';
+import { BADGE_SRC, CHIP_SKIN_SRC, DECK_BACK_SRC, STICKERS, THROW_ART } from '../cosmetics/loadout';
 import { CARD_BACK_SOURCES } from '../config/assets';
 import { cardSrc } from '../components/common/game';
 import type { CardCode } from '../types/protocol';
@@ -67,6 +67,8 @@ export async function preloadClubAssets(
       { key: `throw:${id}:impact`, webp: a.impact, fallback: a.impact },
     ]),
     ...Object.entries(BADGE_SRC).map(([id, src]) => ({ key: id, webp: src, fallback: src })),
+    // Chip sets: tiny vector glazes, decoded early so a stack never flashes neutral first.
+    ...Object.entries(CHIP_SKIN_SRC).map(([id, src]) => ({ key: id, webp: src, fallback: src })),
   ];
 
   let loaded = 0;

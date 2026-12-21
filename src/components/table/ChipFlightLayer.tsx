@@ -5,6 +5,7 @@ import { buildCenterPotChips, buildPlayerStackChips, buildStreetBetChips, type C
 import { MOTION, diffSeatActions, slideSeconds, type SeatActionEvent } from '../../hooks/useSeatActionEvents';
 import type { OwnGlide } from '../../hooks/useBetDraft';
 import ChipStack, { type ChipVariant } from './ChipStack';
+import type { ChipSkinId } from '../../cosmetics/loadout';
 import { STAGE_H_CQW, type CenterLayout, type Pt, type SlotLayout } from './layout';
 
 /** Weighted tabletop glide (spec): no overshoot, no bounce. */
@@ -21,6 +22,8 @@ export interface Flight {
   id: number;
   amount: number;
   variant: ChipVariant;
+  /** Chip set of the seat whose chips fly (bets and collects); pot flights stay neutral like the pot. */
+  skin?: ChipSkinId;
   /** Renders exactly these columns (one all-in column, or a pot share sized like the pot pile). */
   columns?: ChipColumn[];
   /** Same pile as the resting bet it leaves or becomes: seat (jitter) and chips per column. */
@@ -243,6 +246,7 @@ export function useChipFlights(
       if (!slot) continue;
       const seat = state.seats[ev.seatIndex];
       const slide = slideSeconds(ev);
+      const skin = seat && seat.playerId === ev.playerId ? seat.chips : undefined;
 
       if (slide > 0 && ev.amount > 0) {
         const liveBet = seat && seat.playerId === ev.playerId ? seat.currentBet : 0;
@@ -272,6 +276,7 @@ export function useChipFlights(
               id: idRef.current++,
               amount: col.denomination * col.count,
               variant: 'playerStack',
+              skin,
               columns: [{ ...col, offsetX: 0, offsetY: 0 }],
               from: { x: slot.stackChips.x + off.x, y: slot.stackChips.y + off.y },
               to: { x: slot.betChips.x + off.x * 0.6, y: slot.betChips.y + off.y * 0.6 },
@@ -287,6 +292,7 @@ export function useChipFlights(
             id: idRef.current++,
             amount: ev.amount,
             variant: 'streetBet',
+            skin,
             bet: { seatIndex: ev.seatIndex, perColumn: perColumnOf(slot) },
             from: slot.stackChips,
             to: slot.betChips,
@@ -313,6 +319,7 @@ export function useChipFlights(
           preAmount: airborne ? Math.max(0, ev.amount - airborne.amount) : ev.amount,
           preFor: airborne ? (airborne.until - now) / 1000 : 0,
           variant: 'streetBet',
+          skin,
           bet: { seatIndex: ev.seatIndex, perColumn: perColumnOf(slot) },
           from: slot.betChips,
           to: center.potChips,
@@ -470,7 +477,7 @@ function FlightPile({ f, onDone, stageH }: { f: Flight; onDone: (id: number) => 
   const amount = started || whole ? f.amount : f.preAmount ?? f.amount;
   return (
     <motion.div className={`kyoto-flight${f.under ? ' is-under' : ''}${landed ? ' is-landed' : ''}`} style={{ left: `${f.from.x}%`, top: `${f.from.y}%`, x, y, opacity }}>
-      <ChipStack amount={amount} variant={f.variant} columns={f.columns ?? (f.bet ? buildStreetBetChips(amount, f.bet.seatIndex, f.bet.perColumn) : undefined)} />
+      <ChipStack amount={amount} variant={f.variant} skin={f.skin} columns={f.columns ?? (f.bet ? buildStreetBetChips(amount, f.bet.seatIndex, f.bet.perColumn) : undefined)} />
     </motion.div>
   );
 }
