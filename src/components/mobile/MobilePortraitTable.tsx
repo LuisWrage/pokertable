@@ -106,8 +106,10 @@ function boardGeom(g: PortraitGeometry): BoardGeom {
   };
 }
 
+/** Highest sticker centre (cqw): the status line above the stage stays free. */
+const STICKER_TOP = 3.6;
 /** A sent sticker shows above the sender's stool, clear of name, stack and timer (the stool keeps its text). */
-const stickerSpot = (stool: { x: number; y: number }) => ({ x: stool.x, y: stool.y - SEAT_D / 2 - 2.7 });
+const stickerSpot = (stool: { x: number; y: number }) => ({ x: stool.x, y: Math.max(STICKER_TOP, stool.y - SEAT_D / 2 - 5.8) });
 
 /**
  * Stage-% slot for the shared chip flight rules. Opponents' chips come out from under their stool; the own chips

@@ -183,6 +183,11 @@ export class MockRoom {
     });
   }
 
+  /** An opponent sends a sticker. */
+  async npcSay(seatIndex, emojiId) {
+    await this.table.handleMessage(`npc-${seatIndex}`, { type: 'emoji:send', emojiId });
+  }
+
   async start() {
     const host = this.state().seats.find((s) => s && s.isHost);
     const conn = host && this.npc.has(`npc-${host.seatIndex}`) ? `npc-${host.seatIndex}` : this.pageConnId;
