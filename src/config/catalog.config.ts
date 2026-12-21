@@ -72,6 +72,7 @@ export const catalog = [
   item('deck_kitsune', 'deck', 'Kitsune', 99, paid, 'fine'),
   item('deck_asanoha', 'deck', 'Asanoha', 99, paid, 'fine'),
   item('deck_yuki', 'deck', 'Yuki', 99, paid, 'special', 'winter_2027'),
+  item('deck_sakura', 'deck', 'Sakura', 99, paid, 'fine', 'sakura_2027'),
   item('frame_vermilion', 'frame', 'Zinnober', 99, paid, 'fine'),
   item('frame_copper', 'frame', 'Kupfer', 99, paid, 'fine'),
   item('frame_snow', 'frame', 'Schnee', null, earnedInSeason, 'special', 'winter_2027'),
@@ -118,6 +119,8 @@ export interface Bundle {
   priceCents: number;
   /** Catalog item ids, or (sets only) pack ids. */
   entries: readonly string[];
+  /** A season set is sold and worn only while its season runs (like a season item). */
+  season?: SeasonId;
 }
 export const bundles = [
   {
@@ -135,6 +138,15 @@ export const bundles = [
   {
     id: 'set_kitsune', kind: 'set', nameDe: 'Kitsune', priceCents: 249,
     entries: ['emote_fox_smirk', 'emote_fan_hide', 'deck_kitsune', 'frame_vermilion', 'win_fox_fire'],
+  },
+  // luis, 2026-12-21 (card): the small pieces without a home go into an Origami set now and a Sakura set in season 2.
+  {
+    id: 'set_origami', kind: 'set', nameDe: 'Origami', priceCents: 149,
+    entries: ['throw_shuriken_foam', 'throw_kamifusen', 'badge_origami', 'title_quiet_shark', 'emote_crane_clap'],
+  },
+  {
+    id: 'set_sakura', kind: 'set', nameDe: 'Sakura', priceCents: 149, season: 'sakura_2027',
+    entries: ['throw_sakura', 'win_sakura_wind', 'deck_sakura'],
   },
 ] as const satisfies readonly Bundle[];
 export type BundleId = (typeof bundles)[number]['id'];
@@ -175,6 +187,11 @@ export function bundleRestCents(id: string, owned: ReadonlySet<string>): number 
   if (missingValue === 0) return 0;
   const scaled = Math.round((b.priceCents * missingValue) / bundleValueCents(id));
   return Math.min(b.priceCents, Math.max(SINGLE_SALE_MIN_CENTS, scaled));
+}
+
+/** Where a bundle's season stands (none = sold all year). */
+export function bundlePhase(id: string, now: number = Date.now()): ReturnType<typeof seasonPhase> {
+  return seasonPhase((bundleById.get(id)?.season ?? null) as SeasonId | null, now);
 }
 
 /** Sets and packs an item belongs to. */
@@ -246,8 +263,10 @@ export function validateBundles(items: readonly CatalogItem[] = catalog, list: r
   const byId = new Map<string, CatalogItem>(items.map(i => [i.id, i]));
   const bundleIds = new Set(list.map(b => b.id));
   if (bundleIds.size !== list.length) throw Error('Duplicate bundle ID');
+  const seasonIds = new Set<string>(seasons.map(s => s.id));
   for (const b of list) {
     if (!Number.isSafeInteger(b.priceCents) || b.priceCents < SINGLE_SALE_MIN_CENTS) throw Error('Bundle below minimum ' + b.id);
+    if (b.season !== undefined && !seasonIds.has(b.season)) throw Error('Invalid bundle season ' + b.id);
     if (new Set(b.entries).size !== b.entries.length || !b.entries.length) throw Error('Invalid bundle ' + b.id);
     let value = 0;
     for (const e of b.entries) {
@@ -259,6 +278,8 @@ export function validateBundles(items: readonly CatalogItem[] = catalog, list: r
       }
       const i = byId.get(e);
       if (!i || !i.sources.includes('purchase') || i.priceCents === null) throw Error('Invalid bundle entry ' + e);
+      // A season piece is only sold in its own season, so only a set of that season may carry it.
+      if (i.season !== null && i.season !== b.season) throw Error('Season entry outside its season set ' + e);
       value += i.priceCents;
     }
     if (b.priceCents >= value) throw Error('Bundle not cheaper ' + b.id);

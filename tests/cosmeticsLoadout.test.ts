@@ -6,7 +6,7 @@ import { parseClientMessage } from '../party/clientMessages';
 import { createCasualEconomyAdapter } from '../src/engine/economyHooks';
 import { readFileSync } from 'node:fs';
 import {
-  SINGLE_SALE_MIN_CENTS, bundleItems, bundleRestCents, bundleValueCents, bundles, catalog, products, seasonPhase,
+  SINGLE_SALE_MIN_CENTS, bundleItems, bundlePhase, bundleRestCents, bundlesOf, bundleValueCents, bundles, catalog, products, seasonPhase,
   smallItemsWithoutHome, validateBundles, validateCatalog,
 } from '../src/config/catalog.config';
 import {
@@ -173,8 +173,11 @@ describe('assortment v2 (luis 2026-12-21: "alles genau so wie du es empfohlen ha
     expect(bundleValueCents('set_teahouse')).toBe(405);
     expect(bundleValueCents('set_night_market')).toBe(436);
     expect(bundleValueCents('set_kitsune')).toBe(357);
+    expect(bundleValueCents('set_origami')).toBe(226);
+    expect(bundleValueCents('set_sakura')).toBe(247);
     expect(bundles.map((b) => [b.id, b.priceCents])).toEqual([
       ['pack_teahouse', 99], ['set_teahouse', 249], ['set_night_market', 299], ['set_kitsune', 249],
+      ['set_origami', 149], ['set_sakura', 149],
     ]);
     for (const b of bundles.filter((x) => x.kind === 'set')) {
       const off = 1 - b.priceCents / bundleValueCents(b.id);
@@ -191,8 +194,10 @@ describe('assortment v2 (luis 2026-12-21: "alles genau so wie du es empfohlen ha
     expect(SINGLE_SALE_MIN_CENTS).toBe(99);
     expect(products.every((p) => p.priceCents >= 99)).toBe(true);
     expect(products.some((p) => p.itemId === 'frame_bamboo')).toBe(false); // 0,79 EUR: only in the Teehaus set
-    // Open question for luis: these small pieces have no set or pass yet.
-    expect(smallItemsWithoutHome()).toEqual(['throw_sakura', 'throw_shuriken_foam', 'badge_origami', 'title_quiet_shark', 'throw_kamifusen']);
+    // luis, 2026-12-21: the last five went into the Origami set and the Sakura set of season 2.
+    expect(smallItemsWithoutHome()).toEqual([]);
+    expect(bundleItems('set_origami')).toEqual(['throw_shuriken_foam', 'throw_kamifusen', 'badge_origami', 'title_quiet_shark', 'emote_crane_clap']);
+    expect(bundlesOf('throw_sakura').map((b) => b.id)).toEqual(['set_sakura']);
   });
 
   it('owners of some parts pay the rest of a set, never below 0,99 EUR', () => {
@@ -209,6 +214,10 @@ describe('assortment v2 (luis 2026-12-21: "alles genau so wie du es empfohlen ha
     expect(() => validateBundles(catalog, [{ ...base, priceCents: 49 }])).toThrow(/minimum/);
     expect(() => validateBundles(catalog, [{ ...base, priceCents: 99, entries: ['nope', 'deck_kitsune'] }])).toThrow(/entry/);
     expect(() => validateBundles(catalog, [{ ...base, priceCents: 99, entries: ['frame_snow', 'deck_kitsune'] }])).toThrow(/entry/);
+    // A season piece only in a set of its own season; a set's season must exist.
+    expect(() => validateBundles(catalog, [{ ...base, priceCents: 149, entries: ['deck_yuki', 'deck_kitsune'] }])).toThrow(/Season entry/);
+    expect(() => validateBundles(catalog, [{ ...base, priceCents: 149, entries: ['deck_sakura', 'deck_kitsune'], season: 'winter_2027' as const }])).toThrow(/Season entry/);
+    expect(() => validateBundles(catalog, [{ ...base, priceCents: 99, season: 'nope' as never }])).toThrow(/season/);
   });
 
   it('season pieces: Yuki and the snow garden only while winter runs, the earned ones stay locked', () => {
@@ -221,6 +230,16 @@ describe('assortment v2 (luis 2026-12-21: "alles genau so wie du es empfohlen ha
     expect(equipState('frame_snow', at('2027-02-01T00:00:00Z'))).toBe('earned');
     expect(equipState('chips_snow')).toBe('earned');
     expect(sanitizeLoadout({ deck: 'deck_yuki' })).toEqual({});
+  });
+
+  it('the Sakura set and its card back wait for season 2, the Origami set is sold all year', () => {
+    expect(bundlePhase('set_origami')).toBe('none');
+    expect(bundlePhase('set_sakura', at('2026-12-21T12:00:00Z'))).toBe('upcoming');
+    expect(bundlePhase('set_sakura', at('2027-05-01T00:00:00Z'))).toBe('active');
+    expect(bundlePhase('set_sakura', at('2027-07-01T00:00:00Z'))).toBe('ended');
+    expect(equipState('deck_sakura', at('2026-12-21T12:00:00Z'))).toBe('season');
+    expect(equipState('deck_sakura', at('2027-05-01T00:00:00Z'))).toBe('preview');
+    expect(existsSync(resolve('public', `.${DECK_BACK_SRC.deck_sakura}`))).toBe(true);
   });
 
   it('chip sets and win moments are wearable slots, checked like every other slot', () => {

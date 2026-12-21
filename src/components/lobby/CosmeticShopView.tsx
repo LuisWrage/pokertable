@@ -2,7 +2,9 @@ import { useState, type ReactNode } from 'react';
 import { CARD_BACK_SRC } from '../../config/assets';
 import {
   SINGLE_SALE_MIN_CENTS,
+  type Bundle,
   bundleItems,
+  bundlePhase,
   bundleValueCents,
   bundles,
   bundlesOf,
@@ -348,7 +350,7 @@ function EmoteShelf({ chosen, onChange }: { chosen: string[] | undefined; onChan
  */
 function SetShelf({ loadout }: { loadout: CosmeticLoadout }) {
   const [note, setNote] = useState<{ id: string; text: string } | null>(null);
-  const sets = bundles.filter((b) => b.kind === 'set');
+  const sets: readonly Bundle[] = bundles.filter((b) => b.kind === 'set');
   return (
     <>
       <h3 className="lc-shelf-title">Sets · ein Thema, günstiger als einzeln</h3>
@@ -359,6 +361,10 @@ function SetShelf({ loadout }: { loadout: CosmeticLoadout }) {
             return pack ? `${pack.nameDe} (${pack.entries.length})` : catalogItem(e)?.nameDe ?? e;
           });
           const value = bundleValueCents(b.id);
+          const phase = bundlePhase(b.id);
+          const season = seasons.find((x) => x.id === b.season);
+          const waits = phase === 'upcoming' || phase === 'ended';
+          const waitLabel = phase === 'upcoming' && season ? `Ab ${monthDe.format(new Date(season.startsAt))}` : 'Nächstes Jahr';
           return (
             <li key={b.id} className="lc-set-row" data-qa={`set-${b.id}`}>
               <span className="lc-set-name">{b.nameDe}</span>
@@ -371,13 +377,14 @@ function SetShelf({ loadout }: { loadout: CosmeticLoadout }) {
                 type="button"
                 className="lc-set-wear"
                 data-qa={`set-wear-${b.id}`}
+                disabled={waits}
                 onClick={() => {
                   const r = equipBundle(loadout, bundleItems(b.id));
                   setLoadout(r.loadout);
                   setNote({ id: b.id, text: r.waiting ? `${r.worn} angelegt, ${r.waiting} folgen` : 'Alles angelegt' });
                 }}
               >
-                {note?.id === b.id ? note.text : 'Anlegen'}
+                {waits ? waitLabel : note?.id === b.id ? note.text : 'Anlegen'}
               </button>
             </li>
           );

@@ -34,6 +34,10 @@ for (const [w, h] of sizes) {
     await page.waitForTimeout(200);
     const lo = JSON.parse(await page.evaluate(() => localStorage.getItem('pokerclub:loadout')));
     check(lo.deck === 'deck_kitsune' && lo.frame === 'frame_vermilion' && lo.emotes?.[0] === 'fox_smirk', `${id} Kitsune set worn ${JSON.stringify(lo)}`);
+    if (Date.now() < Date.UTC(2027, 3, 1)) {
+      const sakura = page.locator('[data-qa="set-wear-set_sakura"]');
+      check((await sakura.isDisabled()) && /Ab April/.test((await sakura.textContent()) ?? ''), `${id} Sakura set waits for season 2: "${await sakura.textContent()}"`);
+    }
     const label = await page.locator('[data-qa="set-wear-set_kitsune"]').textContent();
     check(/4 angelegt, 1 folgen/.test(label ?? ''), `${id} set note "${label}"`);
     await page.locator('[data-qa="shop-sets"]').scrollIntoViewIfNeeded();

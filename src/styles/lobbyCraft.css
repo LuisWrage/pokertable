@@ -1338,6 +1338,7 @@
   transition: border-color 160ms var(--lc-ease), background 160ms var(--lc-ease);
 }
 .lc-set-wear:hover { border-color: rgba(236, 228, 214, 0.5); background: rgba(236, 228, 214, 0.04); }
+.lc-set-wear:disabled { border-color: rgba(236, 228, 214, 0.1); color: rgba(234, 226, 210, 0.5); cursor: default; background: none; }
 .lc-season-note {
   flex: none;
   display: grid;

@@ -19,7 +19,7 @@ describe('versioned catalog proposal', () => {
     expect(catalog.slice(29, 34).every(i => i.priceCents === null)).toBe(true);
     // Sold alone only from 0,99 EUR (Stripe charges EUR from 0,50 only); smaller pieces come in sets, packs or the pass.
     expect(products.every(p => p.priceCents >= 99)).toBe(true);
-    expect(products.filter(p => p.sku.startsWith('bundle_'))).toHaveLength(4);
+    expect(products.filter(p => p.sku.startsWith('bundle_'))).toHaveLength(6);
     expect(new Set(products.map(p => p.sku)).size).toBe(products.length);
     expect(weekPass).toMatchObject({ priceCents: 99, durationHours: 168, autoRenew: false });
     expect(daily.slots).toBe(3);

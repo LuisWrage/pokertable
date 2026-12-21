@@ -20,7 +20,7 @@ export const FRAME_IDS = [
   'frame_bamboo', 'frame_indigo_ink', 'frame_vermilion', 'frame_copper', 'frame_weekpass_gold', 'frame_snow',
 ] as const;
 export const DECK_IDS = [
-  'deck_indigo_wave', 'deck_washi_minimal', 'deck_kintsugi', 'deck_kitsune', 'deck_asanoha', 'deck_yuki',
+  'deck_indigo_wave', 'deck_washi_minimal', 'deck_kintsugi', 'deck_kitsune', 'deck_asanoha', 'deck_yuki', 'deck_sakura',
 ] as const;
 /** Chip sets: a glaze / inlay layer over every chip of the seat's stack and bets. Value colours never change. */
 export const CHIP_SKIN_IDS = ['chips_pearl', 'chips_sumi_lacquer', 'chips_copper_ivory', 'chips_snow'] as const;
@@ -139,6 +139,7 @@ export const DECK_BACK_SRC: Record<DeckId, string> = {
   deck_kitsune: '/assets/cards/deck-kitsune.svg',
   deck_asanoha: '/assets/cards/deck-asanoha.svg',
   deck_yuki: '/assets/cards/deck-yuki.svg',
+  deck_sakura: '/assets/cards/deck-sakura.svg',
 };
 const READY: ReadonlySet<ItemId> = new Set<ItemId>([
   ...FRAME_IDS, ...DECK_IDS, ...BADGE_IDS, ...TITLE_IDS, ...BACKGROUND_IDS, ...CHIP_SKIN_IDS, ...WIN_IDS,
