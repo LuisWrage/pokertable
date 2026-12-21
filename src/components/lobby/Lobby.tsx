@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { useMobileLayout } from '../../hooks/useMobileLayout';
-import { preloadClubAssets } from '../../utils/assetPreloader';
+import { preloadCards, preloadClubAssets } from '../../utils/assetPreloader';
 import { soundEngine } from '../../audio/soundEngine';
 import { clearSummary, readSummary, type CompetitiveSummary } from '../../competitive/clientSession';
 import { buildSeasonLeaderboard, localPosition } from '../../competitive/seasonLeaderboard';
@@ -74,6 +74,7 @@ export default function Lobby({ navigate }: Props) {
   });
 
   useEffect(() => {
+    preloadCards();
     void preloadClubAssets(() => undefined);
   }, []);
 

@@ -1,5 +1,7 @@
 import { BADGE_SRC, CHIP_SKIN_SRC, DECK_BACK_SRC, STICKERS, THROW_ART } from '../cosmetics/loadout';
 import { CARD_BACK_SOURCES } from '../config/assets';
+import { cardSrc } from '../components/common/game';
+import type { CardCode } from '../types/protocol';
 
 export interface PreloadResult {
   loaded: number;
@@ -17,6 +19,24 @@ const CORE_RASTER_ASSETS: Array<{ key: string; webp: string; fallback: string }>
   // Equippable card backs: other players may wear any of them, so they decode before the table opens too.
   ...Object.entries(DECK_BACK_SRC).map(([id, src]) => ({ key: id, webp: src, fallback: src })),
 ];
+
+/** The preloaded pictures stay referenced, so the browser does not drop them again before they are dealt. */
+const held: HTMLImageElement[] = [];
+
+/**
+ * Every card that can turn up: the 52 faces and all backs, small vector files. A face that is only fetched when its
+ * card is dealt arrives while the card is already turning over (100 to 250 ms on the live site against a turn of
+ * 340 ms). Called by the lobby and by the room, because an invite link opens the room without the lobby.
+ */
+export function preloadCards(): void {
+  if (held.length > 0) return;
+  const faces = [...'SHDC'].flatMap((suit) => [...'AKQJT98765432'].map((rank) => cardSrc(`${rank}${suit}` as CardCode)));
+  for (const src of [...CARD_BACK_SOURCES, ...Object.values(DECK_BACK_SRC), ...faces]) {
+    const img = new Image();
+    img.src = src;
+    held.push(img);
+  }
+}
 
 function loadWithFallback(primary: string, fallback: string): Promise<string> {
   return new Promise((resolve) => {

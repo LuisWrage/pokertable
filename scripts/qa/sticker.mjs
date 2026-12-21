@@ -91,6 +91,26 @@ for (const [w, h] of sizes) {
   const types = room.sent.map((m) => m.type).filter((t) => /emoji|sticker|reaction/i.test(t));
   check(types.length - sentBefore === 1, `${id} one tap sends one sticker (${types.join(',')})`);
   check(room.actions().length === 0, `${id} the sticker tap is no game action`);
+  // Every opponent's sticker stands whole on the screen, centred over its own stool and clear of the name and the cards.
+  for (const s of room.state().seats) if (s && s.seatIndex !== 0) await room.npcSay(s.seatIndex, 'cool');
+  await settle(page, 1000);
+  const others = await page.evaluate(() => {
+    const box = (el) => { const r = el.getBoundingClientRect(); return { l: r.left, r: r.right, t: r.top, b: r.bottom, x: (r.left + r.right) / 2 }; };
+    const over = (a, b) => a.l < b.r - 1 && b.l < a.r - 1 && a.t < b.b - 1 && b.t < a.b - 1;
+    const stools = [...document.querySelectorAll('[data-qa="seat"] .kyoto-seat-body')].map(box);
+    const texts = [...document.querySelectorAll('.m-hud .kyoto-turn-text, [data-qa="seat"] .kyoto-player-name, [data-qa="seat"] .kyoto-player-stack, .m-opp-cards img, [data-qa="hero-cards"] .kyoto-card')].map(box);
+    return [...document.querySelectorAll('[data-qa="sticker-bubble"]')].map(box).map((b) => ({
+      cut: b.l < 0 || b.r > window.innerWidth || b.t < 0,
+      off: Math.min(...stools.filter((s) => s.t > b.t - 4).map((s) => Math.abs(s.x - b.x))),
+      covers: texts.some((t) => over(b, t)),
+      at: `${Math.round(b.l)},${Math.round(b.t)}`,
+    }));
+  });
+  check(others.length >= seats - 1, `${id} every opponent's sticker shows (${others.length})`);
+  check(others.every((o) => !o.cut), `${id} no sticker is cut off by the screen (${others.filter((o) => o.cut).map((o) => o.at).join(' ') || 'none'})`);
+  check(others.filter((o) => o.off < 2).length >= seats - 1, `${id} stickers stand centred over their stools`);
+  check(others.every((o) => !o.covers), `${id} no sticker covers the status line, a name, a stack or a card (${others.filter((o) => o.covers).map((o) => o.at).join(' ') || 'none'})`);
+  await shot(page, `sticker/${id}-others`);
   check(page.errors.length === 0, `${id} no page errors ${page.errors.slice(0, 2)}`);
   await page.context().close();
 }

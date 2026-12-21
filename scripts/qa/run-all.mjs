@@ -25,6 +25,7 @@ const RUNS = [
   q('overlays', '393x852,852x393'),
   q('swipe-fold'),
   q('chip-motion', '393x852,393x660,360x740', '6,9'),
+  q('card-motion', '393x852:6,360x740:9,1366x768:6'),
   q('fold-frames', '402x874', '9'),
   q('fold-frames', '393x852', '6', 'reduce'),
   q('sticker', '375x667,393x852,440x956', '9'),

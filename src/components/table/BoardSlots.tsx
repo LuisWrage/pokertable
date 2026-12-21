@@ -2,6 +2,7 @@ import { useDealLedger } from '../../utils/dealLedger';
 import { useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import type { CardCode } from '../../types/protocol';
+import { BOARD_GLIDE_S, BOARD_SIDEWAYS, BOARD_STAGGER_S, BOARD_TURN_AT_S, BOARD_TURN_S, CARD_FADE_S, CARD_GLIDE_EASE, CLEAR_S } from '../../config/cardMotion';
 import { soundEngine } from '../../audio/soundEngine';
 import PtCard, { type CardLook } from './PtCard';
 import { COMMUNITY, getDealOffsetFromDeck, TABLETOP_EASE } from './layout';
@@ -35,10 +36,13 @@ export interface BoardGeom {
   centerY: number;
   cardWidthPct: number;
   gapPct: number;
+  /** The card stack the late cards (rabbit hunt) leave from, as an offset (cqw) per slot. */
   dealFrom: (index: number) => { x: number; y: number };
+  /** How far (cqw) above its slot a community card appears: clear of the cards of the seat above the board. */
+  drop: number;
 }
 
-const DESKTOP_GEOM: BoardGeom = { ...COMMUNITY, dealFrom: getDealOffsetFromDeck };
+const DESKTOP_GEOM: BoardGeom = { ...COMMUNITY, dealFrom: getDealOffsetFromDeck, drop: 3 };
 
 /** Stagger between the late cards leaving the deck. */
 const RABBIT_STAGGER_S = 0.09;
@@ -97,24 +101,28 @@ export default function BoardSlots({ board, handId, lookOf, rabbitCards = [], ca
       {Array.from({ length: 5 }, (_, i) => {
         const code = board[i];
         // Sweep first, then the deal: `dealLead` is the time the street bets need into the pot.
-        const delay = (reduce ? 0 : dealLead) + (i < 3 ? i * 0.13 : 0);
+        const delay = (reduce ? 0 : dealLead) + (i < 3 ? i * BOARD_STAGGER_S : 0);
         const rabbit = !code && i >= rabbitStart ? rabbitCards[i - rabbitStart] : undefined;
         const order = i - rabbitStart;
         const from = geom.dealFrom(i);
         return (
           <div className={`kyoto-card-slot${rabbit ? ' has-rabbit' : ''}${showHunt && !code ? ' has-hunt' : ''}`} key={i}>
-            {code && (
-              <motion.div
-                key={`${handId}-${code}`}
-                className="kyoto-slot-card"
-                data-qa="board-card"
-                initial={isFreshDeal(`board:${handId}:${i}:${code}`) ? { opacity: 0, y: '-1.6cqw', scale: 0.9 } : false}
-                animate={{ opacity: 1, y: '0cqw', scale: 1 }}
-                transition={reduce ? { duration: 0.12 } : { type: 'spring', stiffness: 300, damping: 28, delay, opacity: { duration: 0.14, delay } }}
-              >
-                <PtCard code={code} look={lookOf(code)} flipDelay={delay + 0.04} handHl instant={!isFreshDeal(`board:${handId}:${i}:${code}`)} />
-              </motion.div>
-            )}
+            <AnimatePresence>
+              {code && (
+                <motion.div
+                  key={`${handId}-${code}`}
+                  className="kyoto-slot-card"
+                  data-qa="board-card"
+                  initial={!isFreshDeal(`board:${handId}:${i}:${code}`) ? false : reduce ? { opacity: 0 } : { opacity: 0, transform: `translate(${from.x * BOARD_SIDEWAYS}cqw, ${-geom.drop}cqw) scale(0.9)` }}
+                  animate={{ opacity: 1, transform: 'translate(0cqw, 0cqw) scale(1)' }}
+                  exit={{ opacity: 0, transition: { duration: reduce ? 0.12 : CLEAR_S } }}
+                  transition={reduce ? { duration: 0.12 } : { duration: BOARD_GLIDE_S, delay, ease: CARD_GLIDE_EASE, opacity: { duration: CARD_FADE_S, delay } }}
+                >
+                  {/* it leaves the deck on its back and turns face up as it lands */}
+                  <PtCard code={code} look={lookOf(code)} flipDelay={delay + BOARD_TURN_AT_S} flipDuration={BOARD_TURN_S} handHl instant={!isFreshDeal(`board:${handId}:${i}:${code}`)} />
+                </motion.div>
+              )}
+            </AnimatePresence>
             <AnimatePresence>
               {showHunt && !code && (
                 <motion.div
@@ -158,10 +166,8 @@ export default function BoardSlots({ board, handId, lookOf, rabbitCards = [], ca
                       down (kumiko back) and turns face up as it lands */}
                   <PtCard
                     code={rabbit}
-                    thrown={{
-                      duration: HUNT_FLIP_S,
-                      delay: reduce ? 0 : flipInPlace ? order * RABBIT_STAGGER_S : order * RABBIT_STAGGER_S + RABBIT_GLIDE_S * 0.55,
-                    }}
+                    flipDuration={HUNT_FLIP_S}
+                    flipDelay={flipInPlace ? order * RABBIT_STAGGER_S : order * RABBIT_STAGGER_S + RABBIT_GLIDE_S * 0.55}
                   />
                 </motion.div>
               )}

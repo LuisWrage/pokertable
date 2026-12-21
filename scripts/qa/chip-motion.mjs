@@ -5,7 +5,7 @@
  * never depends on the machine. Checked for a call, a raise through the amount row, a fast call right before the
  * street change, two sweeps (empty board, cards on the board) and a won pot:
  *   - the table never moves by itself: the stage keeps its layout size, the raise only transforms it
- *   - one chip size everywhere; a pile starts and lands exactly where the resting pile lies
+ *   - one chip size everywhere (table coordinates); a pile starts and lands exactly where the resting pile lies
  *   - no jump: the first frame of a flight covers less than a quarter of its way
  *   - nothing blinks: a flight is never transparent before it has landed, and a bet that leaves is always drawn
  *   - the sweep starts after the last call has landed; the pot grows when the chips arrive, not before
@@ -43,12 +43,17 @@ async function run(browser, w, h, seats) {
 
   const probe = () => page.evaluate(() => {
     const stage = document.querySelector('[data-qa="portrait-table"]');
+    // Everything in the table's own coordinates: after a raise the whole stage glides back down (a CSS transition,
+    // which runs in real time, not on the stepped clock), and that is no movement of a chip on the table.
+    const s0 = stage.getBoundingClientRect();
+    const k = s0.width / stage.offsetWidth;
+    const own = (x, y) => ({ x: (x - s0.x) / k, y: (y - s0.y) / k });
     const discs = (el) => [...el.querySelectorAll('.kyoto-chip-disc')].map((d) => {
       const r = d.getBoundingClientRect();
-      return { x: r.x + r.width / 2, y: r.y + r.height / 2, w: r.width };
+      return { ...own(r.x + r.width / 2, r.y + r.height / 2), w: r.width / k };
     });
     // Anchor of a pile = the zero-size element it hangs on.
-    const at = (el) => { const r = el.getBoundingClientRect(); return { x: r.x, y: r.y }; };
+    const at = (el) => { const r = el.getBoundingClientRect(); return own(r.x, r.y); };
     return {
       stage: { w: stage.offsetWidth, h: stage.offsetHeight },
       flights: [...stage.querySelectorAll('.kyoto-flight')].map((f) => ({
@@ -93,7 +98,7 @@ async function run(browser, w, h, seats) {
   const raise = await film(40, 'raise', w === 393 && seats === 6 ? 4 : 0);
   common(raise, 'raise', rest);
   const own = raise.filter((f) => f.flights.length).map((f) => f.flights.at(-1));
-  const spot = raise.at(-1).bets.find((b) => Math.abs(b.x - w / 2) < 3);
+  const spot = raise.at(-1).bets.find((b) => Math.abs(b.x - rest.stage.w / 2) < 3);
   check(!!spot && near(own.at(-1), spot), `raise: the flight ends on the resting pile (${own.at(-1)?.x.toFixed(1)},${own.at(-1)?.y.toFixed(1)} / ${spot?.x.toFixed(1)},${spot?.y.toFixed(1)})`);
 
   // ---- 2. everybody calls at once: the last calls and the street change arrive within a few milliseconds ----

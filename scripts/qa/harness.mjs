@@ -31,15 +31,16 @@ export const OUT = process.env.QA_OUT ?? path.join(ROOT, '.claude', 'qa-screensh
 let serverMod = null;
 export async function loadServer() {
   if (serverMod) return serverMod;
-  const out = path.join(os.tmpdir(), 'pokertable-qa', 'table.mjs');
-  fs.mkdirSync(path.dirname(out), { recursive: true });
+  // One folder per process: scripts that run side by side must not overwrite each other's bundle while it is read.
+  const out = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'pokertable-qa-')), 'table.mjs');
   const { build } = await import('vite');
   await build({
     configFile: false, publicDir: false, logLevel: 'error',
     build: { ssr: path.join(ROOT, 'party', 'pokerTable.ts'), outDir: path.dirname(out),
       emptyOutDir: false, rolldownOptions: { output: { entryFileNames: 'table.mjs' } } },
   });
-  serverMod = await import(`${pathToFileURL(out).href}?t=${Date.now()}`);
+  serverMod = await import(pathToFileURL(out).href);
+  fs.rmSync(path.dirname(out), { recursive: true, force: true });
   return serverMod;
 }
 
@@ -181,6 +182,11 @@ export class MockRoom {
     await this.table.handleMessage(`npc-${seatIndex}`, {
       type: 'game:action', handId: st.handId, actionSeq: st.actionSeq, action, ...(amount !== undefined ? { amount } : {}),
     });
+  }
+
+  /** An opponent sends a sticker. */
+  async npcSay(seatIndex, emojiId) {
+    await this.table.handleMessage(`npc-${seatIndex}`, { type: 'emoji:send', emojiId });
   }
 
   async start() {

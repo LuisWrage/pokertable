@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { PokerSoundEngine, SOUND_ASSET_IDS, SOUND_SPECS, resolveSound } from '../src/audio/soundEngine';
-import { DEAL_MAX_IMPULSES, DEAL_STEP_MS, FLIP_STEP_MS, tableStateCues, timerTickSecond } from '../src/audio/tableCues';
+import { DEAL_MAX_IMPULSES, DEAL_STEP_MS, FLIP_LEAD_MS, FLIP_STEP_MS, tableStateCues, timerTickSecond } from '../src/audio/tableCues';
 import { seatActionSound } from '../src/hooks/useSeatActionEvents';
 import type { PublicSeatState, PublicTableState } from '../src/types/protocol';
 
@@ -208,11 +208,11 @@ describe('table cues', () => {
     expect((deals[1]?.at ?? 0) - (deals[0]?.at ?? 0)).toBe(DEAL_STEP_MS);
   });
 
-  it('flips the flop 0 / 90 / 180 ms and turn / river once', () => {
+  it('flips each flop card as it turns over, turn / river once', () => {
     const flop = tableStateCues(table({ board: [] }), table({ board: ['As', 'Kd', '7c'] as never }), 0);
-    expect(flop.map((c) => c.at)).toEqual([0, FLIP_STEP_MS, 2 * FLIP_STEP_MS]);
+    expect(flop.map((c) => c.at)).toEqual([FLIP_LEAD_MS, FLIP_LEAD_MS + FLIP_STEP_MS, FLIP_LEAD_MS + 2 * FLIP_STEP_MS]);
     const turn = tableStateCues(table({ board: ['As', 'Kd', '7c'] as never }), table({ board: ['As', 'Kd', '7c', '2h'] as never }), 0);
-    expect(turn).toEqual([{ name: 'cardFlip', at: 0 }]);
+    expect(turn).toEqual([{ name: 'cardFlip', at: FLIP_LEAD_MS }]);
   });
 
   it("tosses the hero's shown cards and flips opponents'", () => {
