@@ -1421,3 +1421,11 @@
   .lc-account-row .lc-ghost { min-width: 120px; min-height: 44px; }
   .lc-account-link { min-height: 44px; }
 }
+@media (max-width: 599px) {
+  /* The account word needs the wordmark's room: the emblem alone stands for the club, the numbers stay clear. */
+  .lc-top:has(.lc-account-link) .lc-brand-name { display: none; }
+}
+@media (max-width: 374px) {
+  .lc-top:has(.lc-account-link) .lc-status { gap: 2px; }
+  .lc-top:has(.lc-account-link) .lc-identity-rank { display: none; }
+}
