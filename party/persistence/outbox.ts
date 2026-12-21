@@ -203,6 +203,25 @@ export function headOf(storage: RoomStorageLike, instanceId: string): OutboxDeli
   return row ? toDelivery(row) : null;
 }
 
+/**
+ * Null when the room holds every seq in [fromSeq, toSeq) of the instance, each matching its receipt; otherwise a
+ * short reason (operator check before a gap resume, Codex re-review O2).
+ */
+export function rowsIntact(storage: RoomStorageLike, instanceId: string, fromSeq: number, toSeq: number): string | null {
+  if (fromSeq >= toSeq) return fromSeq === toSeq ? null : 'ledger is ahead of the head';
+  const rows = storage.sql.exec<OutboxRow>(`${ROW_SQL} WHERE o.instance_id = ? AND o.seq >= ? AND o.seq < ? ORDER BY o.seq`,
+    instanceId, fromSeq, toSeq).toArray();
+  for (let i = 0, want = fromSeq; want < toSeq; i++, want++) {
+    if (rows[i]?.seq === want) continue;
+    return i === 0 ? `room keeps only from ${rows[0]?.seq ?? toSeq}` : `room cannot resend seq ${want}`;
+  }
+  for (const r of rows) {
+    const bad = integrityOf(r);
+    if (bad) return `seq ${r.seq}: ${bad}`;
+  }
+  return null;
+}
+
 /** When the DO alarm should fire next (null = nothing pending or everything halted). */
 export function nextWakeMs(storage: RoomStorageLike): number | null {
   const row = storage.sql.exec<{ t: number | null }>(`SELECT min(retry_ms) AS t FROM (${HEAD_SQL})`).toArray()[0];

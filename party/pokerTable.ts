@@ -137,7 +137,10 @@ export interface RegularNameClient {
   release(names: string[]): void;
 }
 /** Share of new unmarked bots that come from the regular cast; the rest get a fresh generated name. */
-export const REGULAR_SHARE = 0.9;
+export /** Matchmaker report: re-send a confirmed, unchanged state after this long; retry backoff cap (W4). */
+const MATCH_REPORT_REFRESH_MS = 60_000;
+const MATCH_REPORT_RETRY_CAP_MS = 30_000;
+const REGULAR_SHARE = 0.9;
 const REGULAR_POOL = 2;
 const REGULAR_RENEW_MS = 5 * 60_000;
 const REGULAR_IDLE_MS = 30_000;
@@ -201,8 +204,11 @@ export interface MatchListener {
   pool: 'practice' | 'ranked';
   /** A held chair was taken by the person it was held for. */
   confirmed(reservationId: string): void;
-  /** Occupancy changed (called after state broadcasts, deduplicated). */
-  report(r: RoomReport): void;
+  /**
+   * Occupancy changed (called after state broadcasts, deduplicated). A returned promise is the delivery: only a
+   * resolved report counts as known to the directory; a rejected one is retried with backoff (latest state).
+   */
+  report(r: RoomReport): void | Promise<unknown>;
 }
 
 /** Room summary served over HTTP GET (lobby preview, password prompt). Contains no secrets. */
@@ -686,6 +692,9 @@ export class PokerTable {
   }
 
   dispose(): void {
+    this.disposed = true;
+    if (this.matchReportRetry) clearTimeout(this.matchReportRetry);
+    this.matchReportRetry = null;
     if (this.regularTimer) clearInterval(this.regularTimer);
     this.regularTimer = null;
     if (this.regularIdleTimer) clearTimeout(this.regularIdleTimer);
@@ -3438,7 +3447,13 @@ export class PokerTable {
   }
   /** Chairs the matchmaker holds for a person on the way in (seatIndex -> hold). Expire on their own clock. */
   private readonly matchHolds = new Map<number, { reservationId: string; playerId: string; expiresAt: number }>();
+  /** Fingerprint of the last report the directory CONFIRMED ('' = none or the last one failed). */
   private lastMatchReport = '';
+  private lastMatchReportAt = 0;
+  private matchReportInflight: string | null = null;
+  private matchReportFailures = 0;
+  private matchReportRetry: ReturnType<typeof setTimeout> | null = null;
+  private disposed = false;
 
   private matchHeld(seatIndex: number): boolean {
     const h = this.matchHolds.get(seatIndex);
@@ -3525,13 +3540,40 @@ export class PokerTable {
     };
   }
 
-  private reportToMatchmaker(): void {
+  /**
+   * Codex re-review W4: deduplicate only CONFIRMED reports. A report in flight is not sent twice; a failed one
+   * is retried with backoff (1 s, 2 s ... 30 s) and always carries the newest state. A confirmed state is also
+   * re-sent after MATCH_REPORT_REFRESH_MS on the next broadcast, so a directory that lost its memory re-learns
+   * an unchanged table. No local sim fallback: ranked tables stay human-only.
+   */
+  private reportToMatchmaker(retry = false): void {
     if (!this.match) return;
+    if (retry) this.matchReportRetry = null;
     const r = this.matchReport();
     const fp = JSON.stringify([r.humans, r.sims, r.humanRatings, r.handRunning]);
-    if (fp === this.lastMatchReport) return;
-    this.lastMatchReport = fp;
-    this.match.report(r);
+    const fresh = this.now() - this.lastMatchReportAt < MATCH_REPORT_REFRESH_MS;
+    if (!retry && ((fp === this.lastMatchReport && fresh) || fp === this.matchReportInflight)) return;
+    if (!retry && this.matchReportRetry) return; // a retry is due soon and sends the newest state
+    this.matchReportInflight = fp;
+    let sent: void | Promise<unknown>;
+    try {
+      sent = this.match.report(r);
+    } catch (err) {
+      sent = Promise.reject(err);
+    }
+    Promise.resolve(sent).then(() => {
+      if (this.matchReportInflight === fp) this.matchReportInflight = null;
+      this.lastMatchReport = fp;
+      this.lastMatchReportAt = this.now();
+      this.matchReportFailures = 0;
+    }, () => {
+      if (this.matchReportInflight === fp) this.matchReportInflight = null;
+      this.lastMatchReport = '';
+      this.matchReportFailures += 1;
+      if (this.matchReportRetry || this.disposed) return;
+      const wait = Math.min(MATCH_REPORT_RETRY_CAP_MS, 1000 * 2 ** Math.min(this.matchReportFailures - 1, 5));
+      this.matchReportRetry = setTimeout(() => this.reportToMatchmaker(true), wait);
+    });
   }
 
   // Local seat lifecycle only. No cross-room search, queue or skill matching.

@@ -40,6 +40,9 @@ export function checkContext(raw: string, e: SettledHandEvent): ContextCheck {
   const i = c.instance;
   if (!isObj(i) || !isStr(i.roomCode, 64) || !(i.tier === null || isStr(i.tier, 32)) || !isInt(i.capacity)
     || i.capacity < 2 || i.capacity > 9 || !isInt(i.openedMs)) return { ok: false, reason: 'context instance' };
+  // I1 (Codex re-review): the room writes roomCode = instanceId (party/pokerTable.ts settlement()). Anything else
+  // is local corruption and must not register a foreign room code (live_room index) under this instance.
+  if (i.roomCode !== e.instanceId) return { ok: false, reason: 'context instance' };
   if (!Array.isArray(c.players) || !Array.isArray(c.visits)) return { ok: false, reason: 'context shape' };
   if (c.players.length !== e.results.length || c.visits.length !== e.results.length) {
     return { ok: false, reason: 'context participants' };
@@ -69,6 +72,8 @@ export function checkContext(raw: string, e: SettledHandEvent): ContextCheck {
     const p = players.get(r.playerId);
     const v = visits.get(r.visitId);
     if (!p || !v || v.playerId !== r.playerId) return { ok: false, reason: 'context participants' };
+    // I1: the room freezes the hand's start stack as the visit start; a context-only change is refused.
+    if (v.startChips !== r.startChips) return { ok: false, reason: 'context visit' };
     out.players.push(p);
     out.visits.push(v);
   }
@@ -76,25 +81,54 @@ export function checkContext(raw: string, e: SettledHandEvent): ContextCheck {
 }
 
 /** A visit the ledger already knows for this instance (read just before the batch). */
-export interface KnownVisit { id: string; playerId: string; seat: number; open: boolean }
+export interface KnownVisit {
+  id: string; playerId: string; seat: number; open: boolean;
+  /** Seat guessed from a legacy row (legacy_visits). Missing = false. */
+  guessed?: boolean;
+  /** Closed only provisionally by an earlier legacy row (legacy_exits): may be reopened. Missing = false. */
+  provisional?: boolean;
+}
 
 export const LEGACY_CAPACITY = 6;
 
+export interface LegacyPlan {
+  context: LedgerContext;
+  /** Open guessed visits that sit this hand out: closed PROVISIONALLY (legacy_exits), before the guard. */
+  closes: string[];
+  /** Provisionally closed participants that come back: reopened on `seat`, before the guard. */
+  reopens: Array<{ id: string; seat: number }>;
+}
+
 /**
- * Context for a row settled before 2F (SQL NULL). Seats are unknown, so:
- *   - a visit the ledger already knows keeps its seat;
- *   - a new visit takes the lowest seat that no participant of this hand holds and no other new visit took.
- *     A non-participant's open visit on that seat is closed by the registration (inferred leave). Participants
- *     are never closed by inference.
- * Kind = human except in the simulation pool. All of this is an estimate (see the 2F handover, risk 1 and 3).
- * Returns null when no seat is left (the delivery then goes to review).
+ * Context for a row settled before 2F (SQL NULL). Seats and exits are unknown; presence in a hand is the only
+ * evidence (Codex re-review L1/L3, and R3 of the first review). So every inferred exit is reversible:
+ *   - an open GUESSED visit that does not take part in this hand is closed provisionally (legacy_exits). If the
+ *     same visit takes part in a later hand (legacy or real), it is reopened and the inferred exit disappears;
+ *     only the room's own exit records (event.exits) are final. Visits with a real seat are never closed here;
+ *   - a known visit keeps its seat; a reopened one keeps it too unless an open visit took it meanwhile, then it
+ *     gets the lowest free seat (its seat was a guess anyway);
+ *   - a new visit takes the lowest seat that nobody holds and that no provisionally closed visit may want back;
+ *     only when there is none, the seat of a provisionally closed visit. Open visits are never displaced.
+ * Every new visit is marked as a guessed seat (legacy_visits); a later real context may move it once.
+ * Kind = human except in the simulation pool. Returns null when there is no seat left (review, nothing written).
  */
-export function legacyContext(e: SettledHandEvent, known: readonly KnownVisit[]): LedgerContext | null {
+export function legacyContext(e: SettledHandEvent, known: readonly KnownVisit[]): LegacyPlan | null {
   const byId = new Map(known.map(v => [v.id, v]));
-  const taken = new Set<number>();
+  const participants = new Set(e.results.map(r => r.visitId));
+  const closes = known.filter(v => v.open && v.guessed && !participants.has(v.id)).map(v => v.id);
+  const held = new Set(known.filter(v => v.open && !closes.includes(v.id)).map(v => v.seat));
+  const wanted = new Set(known.filter(v => v.provisional && !v.open && !participants.has(v.id)).map(v => v.seat));
+  for (const id of closes) wanted.add(byId.get(id)!.seat);
+  const seats = Array.from({ length: LEGACY_CAPACITY }, (_, s) => s);
+  const reopens: LegacyPlan['reopens'] = [];
   for (const r of e.results) {
     const k = byId.get(r.visitId);
-    if (k) taken.add(k.seat);
+    if (!k || k.open || !k.provisional) continue;
+    const seat = !held.has(k.seat) && k.seat < LEGACY_CAPACITY ? k.seat : seats.find(s => !held.has(s) && !wanted.has(s))
+      ?? seats.find(s => !held.has(s));
+    if (seat === undefined) return null;
+    held.add(seat);
+    reopens.push({ id: k.id, seat });
   }
   const out: LedgerContext = {
     v: CONTEXT_VERSION,
@@ -103,13 +137,14 @@ export function legacyContext(e: SettledHandEvent, known: readonly KnownVisit[])
   };
   for (const r of e.results) {
     out.players.push({ id: r.playerId, kind: e.pool === 'simulation' ? 'ai' : 'human', name: clean(r.playerId) });
-    let seat = byId.get(r.visitId)?.seat;
+    const k = byId.get(r.visitId);
+    let seat = reopens.find(x => x.id === r.visitId)?.seat ?? k?.seat;
     if (seat === undefined) {
-      seat = Array.from({ length: LEGACY_CAPACITY }, (_, s) => s).find(s => !taken.has(s));
+      seat = seats.find(s => !held.has(s) && !wanted.has(s)) ?? seats.find(s => !held.has(s));
       if (seat === undefined) return null;
-      taken.add(seat);
+      held.add(seat);
     }
     out.visits.push({ id: r.visitId, playerId: r.playerId, seat, joinedMs: e.startedMs, startChips: r.startChips });
   }
-  return out;
+  return { context: out, closes, reopens };
 }
