@@ -289,8 +289,7 @@ export type ClientMessage =
   /** Competitive: vote to kick an AFK seat (one vote per active player). */
   | { type: 'table:voteKickAfk'; targetSeatIndex: number }
   /** Competitive: "Ich bin da" — clears the own AFK state and any running kick vote. */
-  | { type: 'table:confirmPresence' }
-  /** Competitive test helper: mark a random simulated opponent AFK. */;
+  | { type: 'table:confirmPresence' };
 
 export interface CompetitiveJoinInfo {
   buyIn: number;
