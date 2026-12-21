@@ -1,5 +1,5 @@
+import { BADGE_SRC, DECK_BACK_SRC, STICKERS, THROW_ART } from '../cosmetics/loadout';
 import { CARD_BACK_SOURCES } from '../config/assets';
-import emojis from '../config/emojis.json';
 
 export interface PreloadResult {
   loaded: number;
@@ -14,6 +14,8 @@ const CORE_RASTER_ASSETS: Array<{ key: string; webp: string; fallback: string }>
   // Card backs (CARD_BACK_SRC + competitive variant): decoded before the table opens, so a 3D fold never flashes.
   ...CARD_BACK_SOURCES.map((src, i) => ({ key: i === 0 ? 'cardBack' : 'cardBackCompetitive', webp: src, fallback: src })),
   { key: 'emblem',   webp: '/assets/raster/club-emblem.webp',   fallback: '/assets/raster/club-emblem.svg' },
+  // Equippable card backs: other players may wear any of them, so they decode before the table opens too.
+  ...Object.entries(DECK_BACK_SRC).map(([id, src]) => ({ key: id, webp: src, fallback: src })),
 ];
 
 function loadWithFallback(primary: string, fallback: string): Promise<string> {
@@ -38,7 +40,13 @@ export async function preloadClubAssets(
 ): Promise<PreloadResult> {
   const queue = [
     ...CORE_RASTER_ASSETS,
-    ...emojis.map((e) => ({ key: `emoji:${e.id}`, webp: e.src, fallback: e.src })),
+    ...STICKERS.map((e) => ({ key: `emoji:${e.id}`, webp: e.src, fallback: e.src })),
+    // Throw motifs and badges other players may wear.
+    ...Object.entries(THROW_ART).flatMap(([id, a]) => [
+      { key: `throw:${id}`, webp: a.flight, fallback: a.flight },
+      { key: `throw:${id}:impact`, webp: a.impact, fallback: a.impact },
+    ]),
+    ...Object.entries(BADGE_SRC).map(([id, src]) => ({ key: id, webp: src, fallback: src })),
   ];
 
   let loaded = 0;

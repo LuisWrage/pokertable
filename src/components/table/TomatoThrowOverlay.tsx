@@ -3,6 +3,7 @@ import { useReducedMotion } from 'framer-motion';
 import { soundEngine } from '../../audio/soundEngine';
 import type { TomatoEvent } from '../../hooks/useRoomConnection';
 import type { Pt } from './layout';
+import { THROW_ART } from '../../cosmetics/loadout';
 
 /**
  * 2.5D tomato throw, played identically by every client at the table:
@@ -27,8 +28,6 @@ const STOOL_CQW = 7.4;
 const PROP_CQW = 3.4;
 const SPLAT_SCALE = 1.35;
 
-const PROP_SRC = '/assets/raster/tomato-prop.webp';
-const SPLAT_SRC = '/assets/raster/tomato-splat.webp';
 
 /** Deterministic 32-bit hash of the event id: every client rotates the splat the same way. */
 export function hashId(id: string): number {
@@ -90,6 +89,8 @@ function TomatoFlight({
   sound: boolean;
 }) {
   const reduce = !!useReducedMotion();
+  const motif = ev.motif ?? 'tomato';
+  const art = THROW_ART[motif];
   const propRef = useRef<HTMLImageElement>(null);
   const shadowRef = useRef<HTMLSpanElement>(null);
   const splatRef = useRef<HTMLDivElement>(null);
@@ -275,12 +276,13 @@ function TomatoFlight({
   return (
     <>
       <span ref={shadowRef} className="kyoto-tomato-shadow" aria-hidden />
-      <img ref={propRef} className="kyoto-tomato-prop" src={PROP_SRC} alt="" draggable={false} aria-hidden />
-      <div ref={splatRef} className="kyoto-tomato-splat" aria-hidden>
-        <img src={SPLAT_SRC} alt="" draggable={false} />
+      <img ref={propRef} className="kyoto-tomato-prop" src={art.flight} alt="" draggable={false} aria-hidden />
+      <div ref={splatRef} className="kyoto-tomato-splat" data-motif={motif} aria-hidden>
+        <img src={art.impact} alt="" draggable={false} />
       </div>
       <div ref={dropsRef} className="kyoto-tomato-drops" aria-hidden>
-        {Array.from({ length: reduce ? 0 : DROPS }, (_, i) => (
+        {/* Juice drops belong to the tomato only; other motifs land without them. */}
+        {Array.from({ length: reduce || motif !== 'tomato' ? 0 : DROPS }, (_, i) => (
           <span key={i} className="kyoto-tomato-drop" />
         ))}
       </div>

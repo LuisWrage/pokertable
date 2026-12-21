@@ -1,13 +1,13 @@
-/* Quiet inner trim on the existing stool. Action and winner effects have priority. */
+/* Inner trim on the existing stool (worn frame, bots and players). Action and winner effects have priority. */
 .kyoto-stage .kyoto-seat-finish {
   position: absolute;
   inset: 9%;
   border-radius: 50%;
-  border: 1px solid rgba(187, 176, 134, .62);
+  border: 2px solid rgba(187, 176, 134, .8);
   pointer-events: none;
 }
-.kyoto-stage .kyoto-seat-finish[data-finish="frame_indigo_ink"] { border-color: rgba(130, 156, 195, .72); }
-.kyoto-stage .kyoto-seat-finish[data-finish="frame_weekpass_gold"] { border-color: rgba(216, 174, 98, .78); }
+.kyoto-stage .kyoto-seat-finish[data-finish="frame_indigo_ink"] { border-color: rgba(130, 156, 195, .9); }
+.kyoto-stage .kyoto-seat-finish[data-finish="frame_weekpass_gold"] { border-color: rgba(216, 174, 98, .92); }
 
 /* ---- bot stool: take-over for spectators ---- */
 .kyoto-stage .kyoto-seat.can-take { cursor: pointer; }
@@ -39,3 +39,16 @@
 .kyoto-stage .kyoto-seat.can-take { pointer-events: auto; }
 
 /* Spectator hint stays bottom-right: the ranking owns the bottom-left corner. */
+
+/* Worn badge: a small washi seal on the stool rim (upper right), below every action light. */
+.kyoto-stage .kyoto-seat-badge {
+  position: absolute;
+  right: -2%;
+  top: -2%;
+  width: 30%;
+  height: 30%;
+  pointer-events: none;
+  filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.55));
+}
+/* Worn title: same quiet line as "Host", never brighter than the name. */
+.kyoto-stage .kyoto-seat-title { color: rgba(210, 194, 172, 0.78); }

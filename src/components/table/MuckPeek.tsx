@@ -1,3 +1,5 @@
+import { SeatDeck } from '../../hooks/useCardBack';
+import { useLoadout } from '../../cosmetics/loadoutStore';
 import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import { useBetDraft } from '../../hooks/useBetDraft';
 import { motion, useReducedMotion } from 'framer-motion';
@@ -80,7 +82,9 @@ export default function MuckPeek({ cards, settled = false, geom = DESKTOP_GEOM, 
   }, [pinned]);
 
   const t = reduce ? { duration: 0 } : FLIP;
+  const ownDeck = useLoadout().deck;
   return (
+    <SeatDeck deck={ownDeck}>
     <div className={`pt-at ${peek ? 'kyoto-z-peek' : 'kyoto-z-muck'}`} style={geom.at}>
       <motion.div
         className="kyoto-muck"
@@ -138,5 +142,6 @@ export default function MuckPeek({ cards, settled = false, geom = DESKTOP_GEOM, 
         </motion.span>
       </motion.div>
     </div>
+    </SeatDeck>
   );
 }

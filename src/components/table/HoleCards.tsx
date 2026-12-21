@@ -7,6 +7,7 @@ import { pointInBetZone } from '../../utils/betZone';
 import { dragForHand, heroHandKey, idleFoldDrag, reduceFoldDrag, type FoldDragEvent, type FoldDragState } from '../../utils/dragFold';
 import { foldRunForHand, nextFoldRun, type FoldThrowRun, type SeatCardsSnapshot } from '../../utils/foldThrow';
 import { HeroFoldThrow, OppFoldMuck } from './FoldThrow';
+import { SeatDeck } from '../../hooks/useCardBack';
 import { useHeroCardsPointerApi } from './handHighlightContext';
 import PtCard, { type CardLook } from './PtCard';
 import { BET_LINE, type Pt } from './layout';
@@ -233,7 +234,7 @@ export default function HoleCards({ seat, isHero, handId, mask, tabled = NONE_TA
   const exitVariants = { gone: (isThrowing: boolean) => (isThrowing ? { opacity: 0, transition: { duration: 0 } } : muckExit) };
   const dragging = drag !== null;
   return (
-    <>
+    <SeatDeck deck={seat.deck}>
     <AnimatePresence custom={throwing}>
       {visible && (
         <motion.div
@@ -307,6 +308,6 @@ export default function HoleCards({ seat, isHero, handId, mask, tabled = NONE_TA
       ) : (
         <OppFoldMuck key={`fold-${foldRun.handId}`} toCentre={dealFrom} tilt={tilt} onDone={endFold} />
       ))}
-    </>
+    </SeatDeck>
   );
 }

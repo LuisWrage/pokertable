@@ -52,6 +52,7 @@ import { foldWinShowKind, lostAsFavorite, planReaction, potReaction, ReactionBud
 import { isRegularName } from './botNames';
 import type { RoomReport } from './matchmaking/matchmaker';
 import { balancing } from './config/balancing.config';
+import { canUseSticker, sanitizeLoadout, type CosmeticLoadout } from '../src/cosmetics/loadout';
 import { between, createProfile, profileName, shouldLeave, thinkMs, varyMove, type Profile, type Reaction } from './botProfile';
 import {
   calculateSessionRpDelta,
@@ -972,6 +973,11 @@ export class PokerTable {
       case 'table:throwTomato':
         this.handleThrowTomato(connId, seated, msg.targetSeatIndex);
         return; // the throw does not change table state
+      case 'cosmetics:equip': {
+        const seat = this.seatOf(seated);
+        if (seat) applyLoadout(seat, msg.loadout);
+        break;
+      }
       case 'table:revealRemainingBoard':
         this.handleRevealRemainingBoard(connId, seated);
         break;
@@ -1037,6 +1043,8 @@ export class PokerTable {
           return;
         }
         this.bindConnection(connId, known);
+        const knownSeat = this.seatOf(known);
+        if (knownSeat && msg.loadout) applyLoadout(knownSeat, msg.loadout);
         this.send(connId, { type: 'session:auth', playerId: known.playerId, seatToken: known.seatToken });
         this.broadcastState();
         return;
@@ -1228,6 +1236,7 @@ export class PokerTable {
       holeCards: null,
       serverHoleCards: null,
     };
+    if (msg.loadout) applyLoadout(seat, msg.loadout);
     seat.status = this.idleStatus(seat, meta);
     this.state.seats[seatIndex] = seat;
     conn.lastPlayerId = null;
@@ -1604,7 +1613,7 @@ export class PokerTable {
   /* ---------------------------------------- emojis ---------------------------------------- */
 
   private handleEmoji(connId: string, conn: ConnInfo, meta: PlayerMeta, emojiId: string): void {
-    if (!EMOJI_IDS.has(emojiId)) {
+    if (!canUseSticker(emojiId)) {
       this.sendError(connId, 'UNKNOWN_EMOJI', 'Unbekannter Sticker.');
       return;
     }
@@ -1689,6 +1698,7 @@ export class PokerTable {
       fromSeatIndex,
       targetSeatIndex,
       thrownAt: ts,
+      ...(this.state.seats[fromSeatIndex]?.throw ? { motif: this.state.seats[fromSeatIndex]!.throw } : {}),
     });
   }
 
@@ -4100,5 +4110,14 @@ export class PokerTable {
   private clearAutoStartTimer(): void {
     if (this.autoStartTimer) clearTimeout(this.autoStartTimer);
     this.autoStartTimer = null;
+  }
+}
+
+/** Puts a (re-checked) loadout on a human seat: missing slots fall back to the default look. */
+function applyLoadout(seat: ServerSeatState, raw: CosmeticLoadout): void {
+  const l = sanitizeLoadout(raw);
+  for (const key of ['frame', 'deck', 'throw', 'badge', 'title'] as const) {
+    if (l[key]) (seat as unknown as Record<string, unknown>)[key] = l[key];
+    else delete seat[key];
   }
 }

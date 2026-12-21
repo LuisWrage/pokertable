@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import emojis from '../../config/emojis.json';
+import { useEmoteBar } from '../../cosmetics/loadoutStore';
 import {
   STICKER_SAFE_BUFFER_PX,
   StickerHoverIntent,
@@ -85,6 +85,7 @@ interface Placed {
  * between stickers and slight overshoot, so clicks between adjacent stickers remain inside the menu.
  */
 export default function HeroStickerCircles({ open, cooling, onPick, anchorRef, hover }: Props) {
+  const emojis = useEmoteBar();
   const [placed, setPlaced] = useState<Placed | null>(null);
 
   const place = useCallback(() => {

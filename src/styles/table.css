@@ -18,7 +18,7 @@
   justify-content: center;
   overflow: hidden;
   background-color: var(--bg-stone);
-  background-image: url('/assets/raster/floor-stone.webp');
+  background-image: var(--kyoto-floor, url('/assets/raster/floor-stone.webp'));
   background-size: cover;
   background-position: center;
   pointer-events: none;
