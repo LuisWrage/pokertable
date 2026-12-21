@@ -7,12 +7,18 @@ import {
   HERO_CARD_FAN,
   CARD_RATIO,
   HERO_CARD_W,
-  MIN_STAGE_H,
   OPP_CARD_FAN,
   OPP_CARD_W,
+  OPP_SHOW,
+  ROOMY_CARD_FAN,
+  ROOMY_CARD_W,
+  ROOMY_SHOW,
+  STAGE_AIR_TOP,
   SEAT_D,
   TABLE_CORNER,
+  betChipsAt,
   cssAt,
+  minStageH,
   stickerWingAnchor,
   mobileLayoutFor,
   portraitGeometry,
@@ -23,7 +29,7 @@ import {
 } from '../../config/mobileSeatAnchors';
 import { useRasterAsset } from '../../hooks/useRasterAsset';
 import type { EmojiEvent, TomatoEvent } from '../../hooks/useRoomConnection';
-import { useSeatActionEvents, type SeatActionEvent } from '../../hooks/useSeatActionEvents';
+import { useBoardLead, useSeatActionEvents, type SeatActionEvent } from '../../hooks/useSeatActionEvents';
 import { useBetDraft } from '../../hooks/useBetDraft';
 import { useDealLedger } from '../../utils/dealLedger';
 import Sticker from '../common/Sticker';
@@ -44,6 +50,7 @@ import TomatoThrowOverlay from '../table/TomatoThrowOverlay';
 import WinPlus from '../table/WinPlus';
 import MobileHeroCards, { HERO_LAND, HERO_THROW_S } from './MobileHeroCards';
 import MuckPeek, { type MuckGeom } from '../table/MuckPeek';
+import { buildCenterPotChips, buildHeroPile, buildStreetBetChips } from '../../utils/chipBreakdown';
 import { heroHandOf, heroMuckLanded, keepOnlyHeroHand, markHeroMuckLanded } from '../../utils/heroMuck';
 
 /** Width of one card of the hero's private fold peek (cqw of the portrait stage). */
@@ -81,7 +88,10 @@ export interface MobilePortraitTableProps {
 }
 
 const NO_FX: SeatActionEvent[] = [];
-/** Forward pitch (cqw) of an opponent's shown hand toward the board. */
+/** Stage width (px) at which one chip unit (--s) is 1px. */
+const STAGE_REF_W = 450;
+/** Free floor between the stage and the open amount row (px). */
+const RAISE_AIR = 4;
 /** Widest stage (px): phones use their full width; a tablet upright keeps the phone proportions, a little larger. */
 const MAX_STAGE_W = 460;
 
@@ -99,17 +109,20 @@ function boardGeom(g: PortraitGeometry): BoardGeom {
 /** A sent sticker shows above the sender's stool, clear of name, stack and timer (the stool keeps its text). */
 const stickerSpot = (stool: { x: number; y: number }) => ({ x: stool.x, y: stool.y - SEAT_D / 2 - 2.7 });
 
-/** Stage-% slot for the shared chip flight rules (stack = stool: portrait draws no personal stacks). */
-function toSlotLayout(s: MobileSlot, seatIndex: number, h: number): SlotLayout {
+/**
+ * Stage-% slot for the shared chip flight rules. Opponents' chips come out from under their stool; the own chips
+ * leave and return to the own stack on the cloth (roomy tables) or the spot right above the own hole cards.
+ */
+function toSlotLayout(s: MobileSlot, seatIndex: number, h: number, betPerColumn: number, heroStack?: MPt): SlotLayout {
   const stool = toStagePct(s.stool, h);
-  // Own chips leave and arrive right above the own hole cards: a call or a won pot never slides across them.
-  const own = s.clock === 6 ? toStagePct({ x: s.cards.x, y: s.cards.y - (HERO_CARD_W * CARD_RATIO) / 2 - 2.6 }, h) : null;
+  const own = heroStack ? toStagePct(heroStack, h) : s.clock === 6 ? toStagePct({ x: s.cards.x, y: s.cards.y - (HERO_CARD_W * CARD_RATIO) / 2 - 2.6 }, h) : null;
   return {
     seatIndex,
     angleDeg: 0,
     stool,
     cards: toStagePct(s.cards, h),
-    betChips: toStagePct(s.bet, h),
+    betChips: toStagePct(betChipsAt(s), h),
+    betPerColumn,
     stackChips: own ?? stool,
     dealerButton: toStagePct(s.dealer, h),
     emojiBubble: stool,
@@ -120,7 +133,7 @@ function toSlotLayout(s: MobileSlot, seatIndex: number, h: number): SlotLayout {
  * Stage size from the table zone: full width up to 424px; a zone shorter than the layout needs narrows the stage
  * (keeps every anchor in proportion). Returns the stage width (px) and its height in cqw.
  */
-function useStageFit(zoneRef: RefObject<HTMLDivElement | null>): { w: number; h: number; side: number } {
+function useStageFit(zoneRef: RefObject<HTMLDivElement | null>, minH: number): { w: number; h: number; side: number } {
   const [fit, setFit] = useState({ w: 390, h: 187, side: 0 });
   useLayoutEffect(() => {
     const el = zoneRef.current;
@@ -129,8 +142,8 @@ function useStageFit(zoneRef: RefObject<HTMLDivElement | null>): { w: number; h:
       const zw = el.clientWidth;
       const zh = el.clientHeight;
       if (zw <= 0 || zh <= 0) return;
-      const w = Math.min(zw, MAX_STAGE_W, (zh * 100) / MIN_STAGE_H);
-      const h = Math.max(MIN_STAGE_H, (zh / w) * 100);
+      const w = Math.min(zw, MAX_STAGE_W, (zh * 100) / minH);
+      const h = Math.max(minH, (zh / w) * 100);
       // Floor left and right of the stage (the stage is narrower than the zone on short phones).
       const side = Math.max(0, (zw - w) / 2);
       setFit((cur) => (Math.abs(cur.w - w) < 0.5 && Math.abs(cur.h - h) < 0.05 && Math.abs(cur.side - side) < 0.5 ? cur : { w, h, side }));
@@ -139,9 +152,40 @@ function useStageFit(zoneRef: RefObject<HTMLDivElement | null>): { w: number; h:
     const ro = new ResizeObserver(measure);
     ro.observe(el);
     return () => ro.disconnect();
-  }, [zoneRef]);
+  }, [zoneRef, minH]);
   return fit;
 }
+
+/**
+ * The amount row opens above the action buttons and lies over the lower end of the table zone. The table makes room
+ * with one calm transform (moved up, a little smaller) instead of being laid out again: no anchor changes, so chips
+ * in flight, cards and timers keep running on their own coordinates. Returns the stage style, or undefined.
+ */
+function useRaiseLift(zoneRef: RefObject<HTMLDivElement | null>, open: boolean, stage: { h: number; airTop: number }): CSSProperties | undefined {
+  const [need, setNeed] = useState(0);
+  useLayoutEffect(() => {
+    const room = zoneRef.current?.closest('.m-room');
+    const drawer = open ? room?.querySelector<HTMLElement>('.m-raise') : null;
+    const dock = room?.querySelector<HTMLElement>('.m-dock-zone');
+    const actions = room?.querySelector<HTMLElement>('.m-dock .m-actions');
+    if (!drawer || !dock || !actions) return setNeed(0);
+    const measure = () => setNeed(Math.max(0, drawer.offsetHeight + RAISE_GAP + actions.offsetHeight + RAISE_AIR - dock.clientHeight));
+    measure();
+    const ro = new ResizeObserver(measure);
+    ro.observe(drawer);
+    ro.observe(dock);
+    return () => ro.disconnect();
+  }, [zoneRef, open]);
+  if (need <= 0) return undefined;
+  const scale = Math.min(1, (stage.h - need) / (stage.h - stage.airTop));
+  return {
+    transform: `translateY(${(stage.h - need - stage.h * scale).toFixed(1)}px) scale(${scale.toFixed(4)})`,
+    // Undoes the scale on the sticker button, which stays a 44px target (.m-sticker-btn).
+    ['--unlift' as string]: (1 / scale).toFixed(4),
+  };
+}
+/** Gap between the amount row and the action buttons (px, `.m-raise` in kyoto-mobile.css). */
+const RAISE_GAP = 8;
 
 /** Small opponent card backs (or the shown faces at showdown, a little larger). */
 function OppCards({ seat, at, shownAt, mask, lookOf, handId, g }: {
@@ -208,22 +252,29 @@ export default function MobilePortraitTable({
 }: MobilePortraitTableProps) {
   const zoneRef = useRef<HTMLDivElement>(null);
   const stageRef = useRef<HTMLDivElement>(null);
-  const fit = useStageFit(zoneRef);
-  const g = useMemo(() => portraitGeometry(fit.h), [fit.h]);
+  const n = Math.min(9, Math.max(2, state.config.maxSeats));
+  const fit = useStageFit(zoneRef, minStageH(n));
+  const g = useMemo(() => portraitGeometry(fit.h, n), [fit.h, n]);
   const H = g.h;
   const betDraft = useBetDraft();
+  const raising = !!betDraft?.raiseOpen && betDraft.opts.isMyTurn && betDraft.opts.canRaise;
+  const lift = useRaiseLift(zoneRef, raising, {
+    h: (fit.w * H) / 100,
+    airTop: (Math.max(0, g.table.top - SEAT_D / 2 - STAGE_AIR_TOP) * fit.w) / 100,
+  });
   const reduce = useReducedMotion();
   const emblem = useRasterAsset('emblem');
-  const n = Math.min(9, Math.max(2, state.config.maxSeats));
   const spectator = mySeatIndex === null;
   const slots = useMemo(() => mobileLayoutFor(n, g, spectator), [n, g, spectator]);
   const BOARD_GEOM = useMemo(() => boardGeom(g), [g]);
   const POT_CENTER: CenterLayout = useMemo(
     () => ({
-      potChips: toStagePct({ x: g.pot.x - 12, y: g.pot.y }, H),
+      potChips: toStagePct(g.potPile, H),
       potPlaque: toStagePct(g.pot, H),
       boardBox: boardBoxOf(BOARD_GEOM, H),
-      winFadeFrom: 0.56,
+      underBoard: true,
+      potPileMax: g.potPileMax,
+      refW: STAGE_REF_W,
       stageHCqw: H,
     }),
     [g, H, BOARD_GEOM],
@@ -237,14 +288,18 @@ export default function MobilePortraitTable({
   const slotOf = useCallback((seatIndex: number) => slots[slotFor(seatIndex, hero, n)], [slots, hero, n]);
   const flightSlotOf = useCallback((seatIndex: number) => {
     const s = slotOf(seatIndex);
-    return s ? toSlotLayout(s, seatIndex, H) : undefined;
-  }, [slotOf, H]);
+    return s ? toSlotLayout(s, seatIndex, H, g.betPerColumn, seatIndex === mySeatIndex ? g.heroStack : undefined) : undefined;
+  }, [slotOf, H, g.betPerColumn, g.heroStack, mySeatIndex]);
 
   const showdown = useMemo(() => computeShowdown(state, mySeatIndex), [state, mySeatIndex]);
   const lookOf = (code: CardCode) => lookFor(showdown, code);
 
   const { events } = useSeatActionEvents(state, { heroPlayerId: mySeatIndex !== null ? state.seats[mySeatIndex]?.playerId ?? null : null });
-  const { flights, winLabels, betHold, potShown, removeFlight } = useChipFlights(state, events, flightSlotOf, POT_CENTER, betDraft?.ownGlideRef);
+  // No `ownGlide` here: only the 16:9 table draws the hero's own commit glide (HeroChipBetting). On the phone the
+  // own bet flies like every other one.
+  const { flights, winLabels, betHold, stackHold, potShown, removeFlight } = useChipFlights(state, events, flightSlotOf, POT_CENTER);
+  const boardLead = useBoardLead(state);
+  const potColumns = useMemo(() => buildCenterPotChips(potShown, g.potPileMax), [potShown, g.potPileMax]);
   const fxBySeat = useMemo(() => {
     const m = new Map<string, SeatActionEvent[]>();
     for (const ev of events) {
@@ -257,6 +312,8 @@ export default function MobilePortraitTable({
   const handOver = settled || state.lastHandLog?.handId === state.handId;
   const heroWinLabel = mySeatIndex !== null ? winLabels.find((l) => l.playerId === state.seats[mySeatIndex]?.playerId) : undefined;
   const heroSeat = mySeatIndex !== null ? state.seats[mySeatIndex] ?? null : null;
+  /** A won pot joins the own pile when it lands, not when the server books it. */
+  const heroStackShown = heroSeat ? stackHold[heroSeat.seatIndex] ?? heroSeat.stack : 0;
   const dealerSlot = state.dealerSeatIndex >= 0 && state.seats[state.dealerSeatIndex] ? slotOf(state.dealerSeatIndex) : undefined;
 
   // Sticker tray: the own stool or the trigger button beside it toggles it; a tap anywhere else (also outside the
@@ -318,17 +375,19 @@ export default function MobilePortraitTable({
     <HandHighlightProvider>
       <div className="m-stage-fit" ref={zoneRef}>
       <div
-        className={`kyoto-stage is-portrait${n <= 6 ? ' is-roomy' : ''}`}
+        className={`kyoto-stage is-portrait${g.roomy ? ' is-roomy' : ''}`}
         ref={stageRef}
         data-qa="portrait-table"
         style={{
           width: `${fit.w}px`,
           height: `${(fit.w * H) / 100}px`,
-          ['--s' as string]: `${fit.w / 450}px`,
+          ...lift,
+          ['--s' as string]: `${fit.w / STAGE_REF_W}px`,
           ['--seat-d' as string]: `${Math.round((fit.w * SEAT_D) / 100)}px`,
           // Whole-pixel size and fan of the small opponent card backs: no subpixel shimmer.
-          ['--opp-w' as string]: `${Math.round((fit.w * OPP_CARD_W) / 100)}px`,
-          ['--opp-fan' as string]: `${Math.round((fit.w * OPP_CARD_FAN) / 100)}px`,
+          ['--opp-w' as string]: `${Math.round((fit.w * (g.roomy ? ROOMY_CARD_W : OPP_CARD_W)) / 100)}px`,
+          ['--opp-fan' as string]: `${Math.round((fit.w * (g.roomy ? ROOMY_CARD_FAN : OPP_CARD_FAN)) / 100)}px`,
+          ['--opp-show' as string]: g.roomy ? ROOMY_SHOW.scale : OPP_SHOW.scale,
         }}
       >
         {/* The desktop table on its long axis: upper cap, straight run (as long as the oval needs), lower cap */}
@@ -359,17 +418,19 @@ export default function MobilePortraitTable({
           canReveal={canRevealBoard}
           onReveal={onRevealBoard}
           geom={BOARD_GEOM}
+          dealLead={boardLead}
         />
 
-        {/* Pot: frameless "Pot 1.250" with compact chips beside it */}
+        {/* Pot: the amount right below the board; the collected chips lie on the cloth at their own anchor, exactly
+            where every sweep lands */}
+        {potShown > 0 && (
+          <div className="pt-at kyoto-z-pot" style={cssAt(g.potPile)} data-qa="pot-pile">
+            <ChipStack amount={potShown} variant="centerPot" columns={potColumns} />
+          </div>
+        )}
         {state.potTotal > 0 && (
           <div className="pt-at kyoto-z-pot" style={cssAt(g.pot)}>
             <div className="m-pot" data-qa="pot">
-              {potShown > 0 && (
-                <span className="m-pot-chips">
-                  <ChipStack amount={potShown} variant="centerPot" compact />
-                </span>
-              )}
               <span className="m-pot-label">Pot</span>
               <span className="m-pot-value tabular-nums">
                 <AmountText text={fmt(state.potTotal)} />
@@ -471,9 +532,9 @@ export default function MobilePortraitTable({
               )}
 
               {shownBet > 0 && (
-                <div key={`bet-${state.handId}-${state.street}-${seat.playerId}`} className="pt-at kyoto-z-bet" style={cssAt(slot.bet)}>
+                <div key={`bet-${state.handId}-${state.street}-${seat.playerId}`} className="pt-at kyoto-z-bet" style={cssAt(betChipsAt(slot))}>
                   <div className="m-bet" data-qa="bet">
-                    <ChipStack amount={shownBet} variant="streetBet" seatIndex={seat.seatIndex} compact skin={seat.chips} />
+                    <ChipStack amount={shownBet} variant="streetBet" columns={buildStreetBetChips(shownBet, seat.seatIndex, g.betPerColumn)} skin={seat.chips} />
                     <BetTag text={fmt(shownBet)} />
                   </div>
                 </div>
@@ -496,6 +557,13 @@ export default function MobilePortraitTable({
             </div>
           );
         })}
+
+        {/* The own stack on the cloth, as on the desktop: chips leave from here and a won pot lands here */}
+        {heroSeat && g.heroStack && heroStackShown > 0 && (
+          <div className="pt-at kyoto-z-stack" style={cssAt(g.heroStack)} data-qa="hero-stack">
+            <ChipStack amount={heroStackShown} variant="playerStack" columns={buildHeroPile(heroStackShown, bb, heroSeat.seatIndex)} skin={heroSeat.chips} />
+          </div>
+        )}
 
         {/* Hero: big hole cards bottom centre (touch drag up to fold, 3D fold onto the felt) */}
         {heroSeat && (

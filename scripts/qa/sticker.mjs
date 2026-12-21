@@ -1,6 +1,6 @@
 /**
- * Sticker tray on the phone: lies outside the own hand, closes when the own turn starts and never picks a sticker
- * by closing. A tap on a sticker sends exactly that one.
+ * Sticker tray on the phone: lies outside the own hand, stays open until the player closes it (also when the own turn
+ * starts) and never picks a sticker by closing. A tap on a sticker sends exactly that one.
  *   node scripts/qa/sticker.mjs <WxH,...> [seats]
  */
 import { launch, openPage, MockRoom, BASE, settle, shot, defaultPolicy } from './harness.mjs';
@@ -59,10 +59,13 @@ for (const [w, h] of sizes) {
   check(small === 0, `${id} every sticker target is at least 44px (${small} smaller)`);
   await shot(page, `sticker/${id}-open`);
   const sentBefore = room.sent.filter((m) => /emoji|sticker|reaction/i.test(m.type)).length;
-  // The own turn starts: the tray closes by itself and sends nothing.
+  // The own turn starts: the tray stays, the player closes it with a tap beside it, and that sends nothing.
   await room.runTo(0, defaultPolicy);
   await settle(page, 900);
-  check(!(await page.locator('[data-qa="sticker-tray"]').first().isVisible().catch(() => false)), `${id} tray closes when the own turn starts`);
+  check(await page.locator('[data-qa="sticker-tray"]').first().isVisible(), `${id} tray stays open when the own turn starts`);
+  await page.touchscreen.tap(w / 2, 20);
+  await settle(page, 300);
+  check(!(await page.locator('[data-qa="sticker-tray"]').first().isVisible().catch(() => false)), `${id} a tap beside the tray closes it`);
   const sentAfter = room.sent.filter((m) => /emoji|sticker|reaction/i.test(m.type)).length;
   check(sentAfter === sentBefore, `${id} closing picks no sticker (${sentAfter - sentBefore} sent)`);
   check(room.actions().length === 0, `${id} no game action from the tray`);

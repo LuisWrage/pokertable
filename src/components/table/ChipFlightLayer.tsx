@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type MutableRefObject } from 'react';
 import { animate, motion, useMotionValue, useReducedMotion, useTransform } from 'framer-motion';
 import type { PublicTableState } from '../../types/protocol';
-import { buildPlayerStackChips, type ChipColumn } from '../../utils/chipBreakdown';
-import { MOTION, slideSeconds, type SeatActionEvent } from '../../hooks/useSeatActionEvents';
+import { buildCenterPotChips, buildPlayerStackChips, buildStreetBetChips, type ChipColumn } from '../../utils/chipBreakdown';
+import { MOTION, diffSeatActions, slideSeconds, type SeatActionEvent } from '../../hooks/useSeatActionEvents';
 import type { OwnGlide } from '../../hooks/useBetDraft';
 import ChipStack, { type ChipVariant } from './ChipStack';
 import type { ChipSkinId } from '../../cosmetics/loadout';
@@ -10,6 +10,11 @@ import { STAGE_H_CQW, type CenterLayout, type Pt, type SlotLayout } from './layo
 
 /** Weighted tabletop glide (spec): no overshoot, no bounce. */
 export const EASE_GLIDE: [number, number, number, number] = [0.22, 1, 0.36, 1];
+
+/** Chips pushed across the cloth: a short start, then friction. The first frame never jumps. */
+export const EASE_CHIP: [number, number, number, number] = [0.34, 0.08, 0.2, 1];
+/** A landed pile stays this long on top of the pile that takes over and cross-fades into it (s). */
+export const HANDOVER_S = 0.12;
 
 export interface Flight {
   /** Pot -> seat flights (win, uncalled return) are bound to this room, hand and seat holder. */
@@ -19,8 +24,10 @@ export interface Flight {
   variant: ChipVariant;
   /** Chip set of the seat whose chips fly (bets and collects); pot flights stay neutral like the pot. */
   skin?: ChipSkinId;
-  /** Renders exactly this one column (all-in push), centred on the flight anchor. */
-  column?: ChipColumn;
+  /** Renders exactly these columns (one all-in column, or a pot share sized like the pot pile). */
+  columns?: ChipColumn[];
+  /** Same pile as the resting bet it leaves or becomes: seat (jitter) and chips per column. */
+  bet?: { seatIndex: number; perColumn: number };
   /** Amount shown at the origin while the flight waits for its delay (defaults to `amount`). */
   preAmount?: number;
   from: Pt;
@@ -31,6 +38,10 @@ export interface Flight {
   arc: number;
   /** Invisible until the flight starts (pot share leaving a pot that has already been cleared). */
   hiddenBeforeStart?: boolean;
+  /** `preAmount` holds this long (s): then the seat's last call has landed on the pile that is about to be swept. */
+  preFor?: number;
+  /** The pile slides below the community cards (phone: the pot lies on the far side of the board). */
+  under?: boolean;
   /** Fade out over the last stretch instead of handing over to a pile at the target. */
   fadeOut: boolean;
   /** Progress (0..1) at which the fade-out starts; default 0.82. */
@@ -115,10 +126,12 @@ export interface WinLabel {
 export const WIN_LABEL_MS = 2200;
 const REDUCED_S = 0.12;
 
-/** Stage-% offset of a chip column inside its cluster (cluster offsets are 1440px-stage pixels). */
-function columnOffset(col: ChipColumn): Pt {
-  return { x: (col.offsetX / 1440) * 100, y: (col.offsetY / 810) * 100 };
+/** Stage-% offset of a chip column inside its cluster (cluster offsets are pixels of a `refW` wide stage). */
+function columnOffset(col: ChipColumn, refW = 1440, stageHCqw = STAGE_H_CQW): Pt {
+  return { x: (col.offsetX / refW) * 100, y: ((col.offsetY / refW) * 1e4) / stageHCqw };
 }
+
+const perColumnOf = (slot: SlotLayout): number => slot.betPerColumn ?? (slot.betCompact ? 2 : 6);
 
 interface Result {
   flights: Flight[];
@@ -129,6 +142,8 @@ interface Result {
   potShown: number;
   /** Increments each time a street sweep lands in the pot (pot plate light pulse). */
   potPulse: number;
+  /** Stack to show per seat while a pot share is still on its way to it (absent = live stack). */
+  stackHold: Record<number, number>;
   removeFlight: (id: number) => void;
 }
 
@@ -158,6 +173,7 @@ export function useChipFlights(
   const [flights, setFlights] = useState<Flight[]>([]);
   const [winLabels, setWinLabels] = useState<WinLabel[]>([]);
   const [betHold, setBetHold] = useState<Record<number, number>>({});
+  const [stackHold, setStackHold] = useState<Record<number, number>>({});
   const [potShown, setPotShown] = useState(collected);
   const [potPulse, setPotPulse] = useState(0);
   const seenRef = useRef(0);
@@ -165,6 +181,11 @@ export function useChipFlights(
   const timers = useRef<number[]>([]);
   const potTimer = useRef<number | null>(null);
   const scope = useRef({ room: state.roomCode, hand: state.handId });
+  /** Last snapshot this hook has seen, and the slides still in the air per seat (performance.now() of landing). */
+  const seen = useRef<PublicTableState | null>(null);
+  /** Community cards that lay on the table when the current sweep began. */
+  const boardLen = useRef(state.board.length);
+  const sliding = useRef(new Map<number, { amount: number; until: number }>());
 
   useEffect(
     () => () => {
@@ -184,10 +205,33 @@ export function useChipFlights(
       potTimer.current = null;
       setFlights([]);
       setBetHold({});
+      setStackHold({});
       setWinLabels([]);
+      sliding.current.clear();
     }
+    const prevState = seen.current;
+    seen.current = state;
+    // The events of a new snapshot reach this effect one pass later. Until then the pot keeps its old pile, or it
+    // would already show the chips that are still lying in front of the seats.
+    const sweepComing = prevState !== state && diffSeatActions(prevState, state).some((d) => d.kind === 'collect');
+    const boardBefore = prevState && prevState.handId === state.handId ? prevState.board.length : state.board.length;
+    if (prevState !== state) boardLen.current = boardBefore;
+    const under = !!center.underBoard && boardLen.current > 0;
+    const via = (from: Pt, to: Pt) => (center.underBoard ? undefined : routeAroundBoard(from, to, center.boardBox, center.stageHCqw));
+    const avoid = center.underBoard ? undefined : center.boardBox;
+    const now = performance.now();
+    const release = <T,>(set: (fn: (h: Record<number, T>) => Record<number, T>) => void, seatIndex: number) =>
+      set((h) => {
+        const rest = { ...h };
+        delete rest[seatIndex];
+        return rest;
+      });
     const later = (ms: number, fn: () => void) => {
       timers.current.push(window.setTimeout(fn, ms));
+    };
+    const holdStack = (seatIndex: number, amount: number, landS: number) => {
+      setStackHold((h) => ({ ...h, [seatIndex]: amount }));
+      later(landS * 1000, () => release(setStackHold, seatIndex));
     };
     const fresh = events.filter((e) => e.id > seenRef.current);
     if (fresh.length > 0) seenRef.current = Math.max(...fresh.map((e) => e.id));
@@ -213,13 +257,7 @@ export function useChipFlights(
           if (remain > 0 && liveBet > 0) {
             holds[ev.seatIndex] = Math.max(0, liveBet - ev.amount);
             const seatIndex = ev.seatIndex;
-            later(remain, () =>
-              setBetHold((h) => {
-                const rest = { ...h };
-                delete rest[seatIndex];
-                return rest;
-              }),
-            );
+            later(remain, () => release(setBetHold, seatIndex));
           }
           continue;
         }
@@ -227,24 +265,19 @@ export function useChipFlights(
         if (liveBet > 0) {
           holds[ev.seatIndex] = Math.max(0, liveBet - ev.amount);
           const seatIndex = ev.seatIndex;
-          later((ev.delay + slide) * 1000, () =>
-            setBetHold((h) => {
-              const rest = { ...h };
-              delete rest[seatIndex];
-              return rest;
-            }),
-          );
+          later((ev.delay + slide) * 1000, () => release(setBetHold, seatIndex));
         }
+        sliding.current.set(ev.seatIndex, { amount: ev.amount, until: now + (ev.delay + slide) * 1000 });
         if (ev.kind === 'allin') {
           const cols = buildPlayerStackChips(ev.stackBefore, ev.seatIndex);
           cols.forEach((col, i) => {
-            const off = columnOffset(col);
+            const off = columnOffset(col, center.refW, center.stageHCqw);
             next.push({
               id: idRef.current++,
               amount: col.denomination * col.count,
               variant: 'playerStack',
               skin,
-              column: { ...col, offsetX: 0, offsetY: 0 },
+              columns: [{ ...col, offsetX: 0, offsetY: 0 }],
               from: { x: slot.stackChips.x + off.x, y: slot.stackChips.y + off.y },
               to: { x: slot.betChips.x + off.x * 0.6, y: slot.betChips.y + off.y * 0.6 },
               delay: ev.delay + i * MOTION.allinColumnStagger,
@@ -260,6 +293,7 @@ export function useChipFlights(
             amount: ev.amount,
             variant: 'streetBet',
             skin,
+            bet: { seatIndex: ev.seatIndex, perColumn: perColumnOf(slot) },
             from: slot.stackChips,
             to: slot.betChips,
             delay: ev.delay,
@@ -273,22 +307,29 @@ export function useChipFlights(
 
       if (ev.kind === 'collect') {
         const duration = reduce ? REDUCED_S : MOTION.collect;
-        // A closing call/raise of this seat is still sliding in: show what was already there.
-        const sliding = fresh.find((e) => e.seatIndex === ev.seatIndex && slideSeconds(e) > 0 && e.amount > 0);
+        // A call or raise of this seat is still sliding in (this snapshot or the one before): show what was
+        // already there and add the rest the moment it lands. The live pile is gone, so no hold may keep a copy.
+        const slide = sliding.current.get(ev.seatIndex);
+        const airborne = !reduce && slide && slide.until > now ? slide : null;
+        sliding.current.delete(ev.seatIndex);
+        release(setBetHold, ev.seatIndex);
         next.push({
           id: idRef.current++,
           amount: ev.amount,
-          preAmount: sliding && !reduce ? Math.max(0, ev.amount - sliding.amount) : ev.amount,
+          preAmount: airborne ? Math.max(0, ev.amount - airborne.amount) : ev.amount,
+          preFor: airborne ? (airborne.until - now) / 1000 : 0,
           variant: 'streetBet',
           skin,
+          bet: { seatIndex: ev.seatIndex, perColumn: perColumnOf(slot) },
           from: slot.betChips,
           to: center.potChips,
           delay: ev.delay,
           duration,
           arc: 0,
-          fadeOut: true,
-          via: routeAroundBoard(slot.betChips, center.potChips, center.boardBox, center.stageHCqw),
-          avoid: center.boardBox,
+          fadeOut: false,
+          via: via(slot.betChips, center.potChips),
+          avoid,
+          under,
         });
         potLandS = Math.max(potLandS, ev.delay + duration);
         continue;
@@ -302,6 +343,7 @@ export function useChipFlights(
           id: idRef.current++,
           amount: ev.amount,
           variant: 'centerPot',
+          columns: center.potPileMax ? buildCenterPotChips(ev.amount, center.potPileMax) : undefined,
           winner: { handId: ev.handId, roomCode: ev.roomCode, playerId: ev.playerId, seatIndex: ev.seatIndex },
           from: center.potChips,
           to: slot.stackChips,
@@ -309,12 +351,14 @@ export function useChipFlights(
           duration,
           arc: reduce ? 0 : 1.1,
           hiddenBeforeStart: true,
-          fadeOut: true,
-          via: routeAroundBoard(center.potChips, slot.stackChips, center.boardBox, center.stageHCqw),
-          avoid: center.boardBox,
+          fadeOut: center.winFadeFrom !== undefined || !center.underBoard,
+          via: via(center.potChips, slot.stackChips),
+          avoid,
+          under: !!center.underBoard && state.board.length > 0,
           fadeFrom: center.winFadeFrom,
         });
         returned = { amount: ev.amount, startS: ev.delay };
+        holdStack(ev.seatIndex, ev.stackBefore, ev.delay + duration);
         continue;
       }
 
@@ -326,6 +370,7 @@ export function useChipFlights(
           id: idRef.current++,
           amount: ev.amount,
           variant: 'centerPot',
+          columns: center.potPileMax ? buildCenterPotChips(ev.amount, center.potPileMax) : undefined,
           winner,
           from: center.potChips,
           to: slot.stackChips,
@@ -333,11 +378,13 @@ export function useChipFlights(
           duration,
           arc: reduce ? 0 : 1.4,
           hiddenBeforeStart: true,
-          fadeOut: true,
-          via: routeAroundBoard(center.potChips, slot.stackChips, center.boardBox, center.stageHCqw),
-          avoid: center.boardBox,
+          fadeOut: center.winFadeFrom !== undefined || !center.underBoard,
+          via: via(center.potChips, slot.stackChips),
+          avoid,
+          under: !!center.underBoard && state.board.length > 0,
           fadeFrom: center.winFadeFrom,
         });
+        holdStack(ev.seatIndex, ev.stackBefore, ev.delay + duration);
         const labelId = idRef.current++;
         // Lands together with the potWin cascade (played at 60% of the glide in useSeatActionEvents).
         const showAt = (ev.delay + duration * 0.6) * 1000;
@@ -364,23 +411,25 @@ export function useChipFlights(
         if (shownFirst > 0) setPotPulse((n) => n + 1);
       }, potLandS * 1000);
       if (returned) later(Math.max(potLandS, returned.startS) * 1000 + 1, () => setPotShown(target));
-    } else if (potTimer.current === null) {
+    } else if (potTimer.current === null && !sweepComing) {
       setPotShown(collected);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [events, collected, state.roomCode, state.handId]);
+  }, [events, collected, state]);
 
   const removeFlight = useCallback((id: number) => setFlights((f) => f.filter((x) => x.id !== id)), []);
   const current = (w: NonNullable<Flight['winner']>) => w.roomCode === state.roomCode &&
     w.handId === state.handId && state.seats[w.seatIndex]?.playerId === w.playerId;
   return { flights: flights.filter(f => !f.winner || current(f.winner)),
-    winLabels: winLabels.filter(current), betHold, potShown, potPulse, removeFlight };
+    winLabels: winLabels.filter(current), betHold, stackHold, potShown, potPulse, removeFlight };
 }
 
 /** One chip pile gliding between two stage anchors (transform + opacity only). */
 function FlightPile({ f, onDone, stageH }: { f: Flight; onDone: (id: number) => void; stageH: number }) {
   const p = useMotionValue(0);
   const [started, setStarted] = useState(f.delay <= 0);
+  const [whole, setWhole] = useState((f.preFor ?? f.delay) <= 0);
+  const [landed, setLanded] = useState(false);
   const dx = f.to.x - f.from.x;
   const dy = (f.to.y - f.from.y) * (stageH / 100);
   // Curved path (pot share around the community cards): quadratic curve through the control point, no extra arc.
@@ -403,25 +452,32 @@ function FlightPile({ f, onDone, stageH }: { f: Flight; onDone: (id: number) => 
   const opacity = useTransform(p, (v) => (f.fadeOut && v > fadeFrom ? Math.max(0, 1 - (v - fadeFrom) / fadeLen) : 1) * clear(v));
 
   useEffect(() => {
-    const t = f.delay > 0 ? window.setTimeout(() => setStarted(true), f.delay * 1000) : null;
+    const timers: number[] = [];
+    if (f.delay > 0) timers.push(window.setTimeout(() => setStarted(true), f.delay * 1000));
+    if ((f.preFor ?? 0) > 0) timers.push(window.setTimeout(() => setWhole(true), f.preFor! * 1000));
     const controls = animate(p, 1, {
       duration: f.duration,
       delay: f.delay,
-      ease: EASE_GLIDE,
-      onComplete: () => onDone(f.id),
+      ease: EASE_CHIP,
+      onComplete: () => {
+        if (f.fadeOut) return onDone(f.id);
+        // The pile below takes over; this one fades on top of it, so nothing blinks in between.
+        setLanded(true);
+        timers.push(window.setTimeout(() => onDone(f.id), HANDOVER_S * 1000));
+      },
     });
     return () => {
-      if (t !== null) window.clearTimeout(t);
+      for (const t of timers) window.clearTimeout(t);
       controls.stop();
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   if (!started && f.hiddenBeforeStart) return null;
-  const amount = started ? f.amount : f.preAmount ?? f.amount;
+  const amount = started || whole ? f.amount : f.preAmount ?? f.amount;
   return (
-    <motion.div className="kyoto-flight" style={{ left: `${f.from.x}%`, top: `${f.from.y}%`, x, y, opacity }}>
-      <ChipStack amount={amount} variant={f.variant} skin={f.skin} columns={f.column ? [f.column] : undefined} />
+    <motion.div className={`kyoto-flight${f.under ? ' is-under' : ''}${landed ? ' is-landed' : ''}`} style={{ left: `${f.from.x}%`, top: `${f.from.y}%`, x, y, opacity }}>
+      <ChipStack amount={amount} variant={f.variant} skin={f.skin} columns={f.columns ?? (f.bet ? buildStreetBetChips(amount, f.bet.seatIndex, f.bet.perColumn) : undefined)} />
     </motion.div>
   );
 }
