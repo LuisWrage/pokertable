@@ -208,7 +208,6 @@ export default function RoomShell({ roomCode, navigate }: Props) {
           setLedgerOpen(false);
           setExitOpen(true);
         },
-        onSimulateAfk: () => send({ type: 'competitive:simulateAfk' }),
       }
     : undefined;
   const competitiveLayer =
@@ -449,7 +448,7 @@ export default function RoomShell({ roomCode, navigate }: Props) {
 
   // Phone portrait spectator: the call to action lives in the thumb zone ("Platz nehmen"), never on the felt.
   // Public tables: a server seat makes room for a person, so "Mitspielen" stays available; the room answers
-  // TABLE_FULL only when six people sit. The client cannot (and must not) tell which seats are AI.
+  // TABLE_FULL only when the table is full.
   const openSeat = Math.max(0, state?.seats.findIndex(s => !s) ?? 0);
   const busted = publicCasual && !!me && me.stack === 0 && !me.hasCards;
   const playPublic = () => {
@@ -467,7 +466,7 @@ export default function RoomShell({ roomCode, navigate }: Props) {
     </div>
   ) : state && publicCasual && !me ? (
     <div className="casual-watch" data-qa="watch-controls">
-      <span role="status">{hopError || 'Auch unmarkierte Plätze können KI-Spieler sein.'}</span>
+      <span role="status">{hopError || 'Du schaust zu.'}</span>
       <button className="hud-btn hud-btn--call" type="button" data-qa="casual-play" disabled={hopping || conn.status !== 'open'}
         onClick={playPublic}>Mitspielen · 100 BB</button>
       <button className="hud-btn" type="button" data-qa="next-table" disabled={hopping} onClick={() => void nextTable()}>

@@ -133,8 +133,6 @@ export function parseClientMessage(raw: unknown): ParseResult {
       return { ok: true, msg: { type: 'table:voteKickAfk', targetSeatIndex: m.targetSeatIndex } };
     case 'table:confirmPresence':
       return { ok: true, msg: { type: 'table:confirmPresence' } };
-    case 'competitive:simulateAfk':
-      return { ok: true, msg: { type: 'competitive:simulateAfk' } };
     default:
       return { ok: false, code: 'UNKNOWN_MESSAGE', message: 'Unbekannter Nachrichtentyp.' };
   }

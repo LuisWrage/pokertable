@@ -34,7 +34,7 @@ interface Props {
    * Competitive tables: no rebuy / seat section, the footer opens the transparent exit dialog ("Tisch verlassen")
    * and a small test helper sits at the very bottom. Absent at casual tables (unchanged drawer).
    */
-  competitive?: { onLeaveTable: () => void; onSimulateAfk: () => void };
+  competitive?: { onLeaveTable: () => void };
 }
 
 /** One row per playerId (first wins), so a stale or repeated entry can never render twice. */
@@ -311,13 +311,6 @@ export default function LedgerDrawer({ open, onClose, state, me, send, onLeave, 
               </button>
             </div>
           </div>
-        </section>
-      )}
-      {competitive && me && (
-        <section className="hud-section">
-          <button type="button" className="kd-btn is-secondary is-wide kc-test-btn" data-qa="simulate-afk" onClick={competitive.onSimulateAfk}>
-            Test: Gegner AFK simulieren
-          </button>
         </section>
       )}
       {note}

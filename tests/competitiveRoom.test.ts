@@ -560,14 +560,13 @@ describe('competitive room — table, simulated opponents, orbit commitment, AFK
     h.table.dispose();
   });
 
-  it('the test helper marks one simulated opponent AFK', async () => {
+  it('has no client message that probes for server opponents', async () => {
     const h = makeHarness();
     await h.connect('luis');
     await h.join('luis', 'Luis', 0);
-    await h.send('luis', { type: 'competitive:simulateAfk' });
-    const afk = h.state('luis').seats.filter((x) => x?.competitive?.isAfk);
-    expect(afk).toHaveLength(1);
-    expect(h.table.debugServerState().seats[afk[0]!.seatIndex]?.isSimulatedOpponent).toBe(true);
+    await h.send('luis', { type: 'competitive:simulateAfk' } as never);
+    expect(h.errors('luis')).toContain('UNKNOWN_MESSAGE');
+    expect(h.state('luis').seats.filter((x) => x?.competitive?.isAfk)).toHaveLength(0);
     // Casual rooms reject the competitive-only messages.
     const casual = makeHarness({}, 3, 'CLUB-CASUAL');
     await casual.connect('a', { sb: '10', bb: '20', stack: '2000', timer: '25', seats: '6' });
