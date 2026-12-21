@@ -2,6 +2,7 @@ import { BADGE_SRC, CHIP_SKIN_SRC, DECK_BACK_SRC, STICKERS, THROW_ART } from '..
 import { CARD_BACK_SOURCES } from '../config/assets';
 import { cardSrc } from '../components/common/game';
 import type { CardCode } from '../types/protocol';
+import { CHIP_DENOMINATIONS, KYOTO_CLAY_CHIPS } from './chipBreakdown';
 
 export interface PreloadResult {
   loaded: number;
@@ -24,14 +25,16 @@ const CORE_RASTER_ASSETS: Array<{ key: string; webp: string; fallback: string }>
 const held: HTMLImageElement[] = [];
 
 /**
- * Every card that can turn up: the 52 faces and all backs, small vector files. A face that is only fetched when its
+ * Everything that moves on the cloth. Chips and chip sets: each pile that starts to move is a new picture, so the
+ * sprites stay in memory. Every card that can turn up: the 52 faces and all backs, small vector files. A face that is only fetched when its
  * card is dealt arrives while the card is already turning over (100 to 250 ms on the live site against a turn of
  * 340 ms). Called by the lobby and by the room, because an invite link opens the room without the lobby.
  */
-export function preloadCards(): void {
+export function preloadTableSprites(): void {
   if (held.length > 0) return;
   const faces = [...'SHDC'].flatMap((suit) => [...'AKQJT98765432'].map((rank) => cardSrc(`${rank}${suit}` as CardCode)));
-  for (const src of [...CARD_BACK_SOURCES, ...Object.values(DECK_BACK_SRC), ...faces]) {
+  const chips = CHIP_DENOMINATIONS.map((d) => KYOTO_CLAY_CHIPS[d].webpSrc);
+  for (const src of [...chips, ...Object.values(CHIP_SKIN_SRC), ...CARD_BACK_SOURCES, ...Object.values(DECK_BACK_SRC), ...faces]) {
     const img = new Image();
     img.src = src;
     held.push(img);

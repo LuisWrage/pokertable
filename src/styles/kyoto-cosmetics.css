@@ -2,6 +2,19 @@
    Cosmetics at the table and in the Atelier: chip sets, the new stool frames, win moments.
    --------------------------------------------------------------------------------------------------------------- */
 
+/* The clay itself, under the sprite and a hair smaller. Without it a chip whose picture is not painted yet is a
+   black hole, because only its ground shadow shows. Colours and box: chipDiscVars() in chipBreakdown.ts. */
+.kyoto-chip-disc::before {
+  content: '';
+  position: absolute;
+  inset: var(--fit, 3.2% 11.3% 11.3% 3.2%);
+  z-index: -1;
+  border-radius: 50%;
+  background:
+    radial-gradient(circle closest-side, var(--face) 77%, transparent 78%),
+    repeating-conic-gradient(from 22.5deg, var(--mark) 0 15deg, var(--face) 15deg 60deg);
+}
+
 /* Chip set: one glaze / inlay layer over each clay chip. The sprites put the chip at centre 73.5 / radius 72.5 of
    their 160 box; the 1000 sprite fills it (centre 79.5 / radius 78.5), so its layer is moved and scaled to match. */
 .kyoto-chip-disc .kyoto-chip-skin {

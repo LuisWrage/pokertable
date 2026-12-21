@@ -53,11 +53,13 @@ async function run(browser, w, h, seats) {
       return { ...own(r.x + r.width / 2, r.y + r.height / 2), w: r.width / k };
     });
     // Anchor of a pile = the zero-size element it hangs on.
+    const ids = (window.__flightIds ??= new WeakMap());
+    const idOf = (el) => { if (!ids.has(el)) ids.set(el, (window.__flightN = (window.__flightN ?? 0) + 1)); return ids.get(el); };
     const at = (el) => { const r = el.getBoundingClientRect(); return own(r.x, r.y); };
     return {
       stage: { w: stage.offsetWidth, h: stage.offsetHeight },
       flights: [...stage.querySelectorAll('.kyoto-flight')].map((f) => ({
-        ...at(f), op: Number(getComputedStyle(f).opacity), landed: f.classList.contains('is-landed'), z: Number(getComputedStyle(f).zIndex), n: discs(f).length, size: discs(f)[0]?.w ?? 0,
+        ...at(f), id: idOf(f), op: Number(getComputedStyle(f).opacity), landed: f.classList.contains('is-landed'), z: Number(getComputedStyle(f).zIndex), n: discs(f).length, size: discs(f)[0]?.w ?? 0,
       })),
       bets: [...stage.querySelectorAll('.m-bet')].map((b) => ({ ...at(b), n: discs(b).length, size: discs(b)[0]?.w ?? 0, text: b.textContent })),
       pot: [...stage.querySelectorAll('[data-qa="pot-pile"]')].map((b) => ({ ...at(b), n: discs(b).length, size: discs(b)[0]?.w ?? 0 }))[0] ?? null,
@@ -157,10 +159,11 @@ async function run(browser, w, h, seats) {
   for (const [tag, frames] of [['raise', raise], ['sweep', sweep], ['under the board', second], ['win', win]]) {
     let worst = 0;
     for (let i = 1; i < frames.length; i++) {
-      const a = frames[i - 1].flights;
-      const b = frames[i].flights;
-      if (a.length !== b.length) continue;
-      for (let k = 0; k < a.length; k++) worst = Math.max(worst, Math.hypot(a[k].x - b[k].x, a[k].y - b[k].y));
+      // The same pile in both frames: one may land in the very frame in which the next one starts elsewhere.
+      for (const b of frames[i].flights) {
+        const a = frames[i - 1].flights.find((f) => f.id === b.id);
+        if (a) worst = Math.max(worst, Math.hypot(a.x - b.x, a.y - b.y));
+      }
     }
     check(worst < w * 0.09, `${tag}: no jump between two frames (largest step ${worst.toFixed(1)}px)`);
   }

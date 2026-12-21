@@ -25,7 +25,7 @@ import CornerControls from './CornerControls';
 import CornerPlaque from './CornerPlaque';
 import { LiveHandReadout } from './HandReadout';
 import { dealOrder, useDealLead } from '../../config/cardMotion';
-import { preloadCards } from '../../utils/assetPreloader';
+import { preloadTableSprites } from '../../utils/assetPreloader';
 import HeroMicroBar from './HeroMicroBar';
 import JoinDialog from './JoinDialog';
 import PasswordGate from './PasswordGate';
@@ -85,7 +85,7 @@ export default function RoomShell({ roomCode, navigate }: Props) {
   const [hopError, setHopError] = useState('');
   const hop = useRef<AbortController | null>(null);
   useEffect(() => () => hop.current?.abort(), []);
-  useEffect(preloadCards, []);
+  useEffect(preloadTableSprites, []);
   async function nextTable() {
     if (hop.current) return;
     const controller = new AbortController();
