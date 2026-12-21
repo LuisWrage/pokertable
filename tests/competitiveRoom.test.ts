@@ -124,7 +124,8 @@ function assertNoLeak(h: ReturnType<typeof makeHarness>, conn: string) {
     if (m.type !== 'state:sync') continue;
     const raw = JSON.stringify(m.state);
     expect(raw).not.toContain('serverHoleCards');
-    expect(raw).not.toContain('"deck"');
+    // The only "deck" allowed on the wire is a seat's card back (a cosmetic id), never the server's card deck.
+    expect(raw.replace(/"deck":"deck_[a-z_]+"/g, '')).not.toContain('"deck"');
     expect(raw).not.toContain('botStyle');
     for (const seat of m.state.seats) {
       if (!seat || !seat.holeCards || seat.playerId === me) continue;
