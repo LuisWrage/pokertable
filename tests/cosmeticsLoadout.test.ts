@@ -13,7 +13,7 @@ import {
   BADGE_SRC, CHIP_SKIN_IDS, CHIP_SKIN_SRC, DECK_BACK_SRC, DECK_IDS, FRAME_IDS, STICKERS, THROW_ART, WIN_IDS, canEquip, tryOnLook,
   canUseSticker, emoteBar, equipBundle, equipState, sanitizeLoadout, tableLoadout,
 } from '../src/cosmetics/loadout';
-import { WIN_MOMENT_MIN_BB, ensoPath, sakuraPetals, shouldPlayWinMoment } from '../src/cosmetics/winMoment';
+import { WIN_MOMENT_MIN_BB, ensoPath, goldSeam, sakuraPetals, shouldPlayWinMoment } from '../src/cosmetics/winMoment';
 import type { ClientMessage, PublicTableState, ServerMessage } from '../src/types/protocol';
 
 describe('equip rules (no purchases yet)', () => {
@@ -314,6 +314,24 @@ describe('assortment v2 (luis 2026-12-21: "alles genau so wie du es empfohlen ha
   it('the Atelier rest picture of the ink circle is the same ensō the table draws', () => {
     expect(readFileSync(resolve('public/assets/fx/win-ink-enso.svg'), 'utf8')).toContain(ensoPath());
     expect(existsSync(resolve('public/assets/fx/win-sakura-rest.svg'))).toBe(true);
+  });
+
+  it('Goldnaht: the rest picture is the seam the table draws, it stays on the hinoki rim and is earned, not sold', () => {
+    const g = goldSeam();
+    const svg = readFileSync(resolve('public/assets/fx/win-gold-seam.svg'), 'utf8');
+    for (const d of [g.main, ...g.branches]) expect(svg).toContain(d);
+    expect(goldSeam()).toEqual(g); // same seam on every client
+    for (const d of [g.main, ...g.branches]) {
+      for (const [, x, y] of d.matchAll(/([\d.]+) ([\d.]+)/g)) {
+        const r = Math.hypot(Number(x) - 50, Number(y) - 50);
+        expect(r, d).toBeGreaterThanOrEqual(42);
+        expect(r, d).toBeLessThanOrEqual(49.7);
+      }
+    }
+    expect(WIN_IDS).toContain('win_gold_seam');
+    expect(equipState('win_gold_seam')).toBe('earned');
+    expect(sanitizeLoadout({ win: 'win_gold_seam' })).toEqual({});
+    expect(tryOnLook({}, ['win_gold_seam']).look.win).toBe('win_gold_seam');
   });
 
   it('the table shows chip set and win moment of a seat to everyone', async () => {

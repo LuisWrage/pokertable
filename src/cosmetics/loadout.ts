@@ -25,7 +25,7 @@ export const DECK_IDS = [
 /** Chip sets: a glaze / inlay layer over every chip of the seat's stack and bets. Value colours never change. */
 export const CHIP_SKIN_IDS = ['chips_pearl', 'chips_sumi_lacquer', 'chips_copper_ivory', 'chips_snow'] as const;
 /** Win moments with a finished effect (the others wait for their art and stay "Bald" in the catalog). */
-export const WIN_IDS = ['win_sakura_wind', 'win_ink_stroke'] as const;
+export const WIN_IDS = ['win_sakura_wind', 'win_ink_stroke', 'win_gold_seam'] as const;
 export const BADGE_IDS = [
   'badge_origami', 'badge_tea_master', 'badge_season_01', 'badge_season_10', 'badge_season_25', 'badge_pass_07', 'badge_pass_28',
 ] as const;

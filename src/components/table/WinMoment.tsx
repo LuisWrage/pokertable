@@ -1,7 +1,7 @@
 import { useId, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { useReducedMotion } from 'framer-motion';
 import type { WinEffectId } from '../../cosmetics/loadout';
-import { PETAL_PATH as PETAL, PETAL_TONES, ensoPath, ensoSpine, ensoStreaks, sakuraPetals } from '../../cosmetics/winMoment';
+import { PETAL_PATH as PETAL, PETAL_TONES, ensoPath, ensoSpine, ensoStreaks, goldSeam, sakuraPetals } from '../../cosmetics/winMoment';
 import '../../styles/kyoto-cosmetics.css';
 
 type VarStyle = CSSProperties & Record<`--${string}`, string | number>;
@@ -27,7 +27,7 @@ export default function WinMoment({ effect, delay, seed, subtle }: Props) {
   const cls = `kyoto-win-moment is-${effect.slice('win_'.length).replace(/_/g, '-')}${subtle ? ' is-subtle' : ''}${reduce ? ' is-still' : ''}`;
   return (
     <span className={cls} style={style} data-qa="win-moment" data-effect={effect} aria-hidden>
-      {effect === 'win_sakura_wind' ? <SakuraWind seed={seed} subtle={subtle} /> : <InkEnso />}
+      {effect === 'win_sakura_wind' ? <SakuraWind seed={seed} subtle={subtle} /> : effect === 'win_gold_seam' ? <GoldSeamMoment /> : <InkEnso />}
     </span>
   );
 }
@@ -92,6 +92,30 @@ function InkEnso() {
         </mask>
       </defs>
       <path d={ENSO_D} fill="#16171B" mask={`url(#enso-${id})`} />
+    </svg>
+  );
+}
+
+const GOLD = goldSeam();
+
+/** Goldnaht: the mended crack draws itself in gold along the rim, a glint runs along it, then it fades. */
+function GoldSeamMoment() {
+  const id = useId().replace(/:/g, '');
+  const lines = [GOLD.main, ...GOLD.branches];
+  return (
+    <svg className="kyoto-wm-gold" viewBox="0 0 100 100">
+      <defs>
+        <mask id={`gold-${id}`} maskUnits="userSpaceOnUse" x="0" y="0" width="100" height="100">
+          {lines.map((d, i) => (
+            <path key={i} className={`kyoto-wm-gold-reveal${i ? ' is-branch' : ''}`} d={d} pathLength={100} fill="none" stroke="#fff" strokeWidth="6" strokeLinecap="round" strokeLinejoin="round" />
+          ))}
+        </mask>
+      </defs>
+      <g mask={`url(#gold-${id})`} fill="none" strokeLinecap="round" strokeLinejoin="round">
+        {lines.map((d, i) => <path key={`u${i}`} d={d} stroke="#2A1D0C" strokeOpacity="0.5" strokeWidth={i ? 2.2 : 2.9} />)}
+        {lines.map((d, i) => <path key={`g${i}`} d={d} stroke="#D8AE62" strokeWidth={i ? 1.2 : 1.6} />)}
+      </g>
+      <path className="kyoto-wm-gold-glint" d={GOLD.main} pathLength={100} fill="none" stroke="#F6E7BE" strokeWidth="1.6" strokeLinecap="round" />
     </svg>
   );
 }

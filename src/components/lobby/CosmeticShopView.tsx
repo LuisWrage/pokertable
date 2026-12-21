@@ -213,6 +213,7 @@ const chipExhibit = (skin?: (typeof CHIP_SKIN_IDS)[number]) => (
 const WIN_REST_SRC: Record<(typeof WIN_IDS)[number], string> = {
   win_sakura_wind: '/assets/fx/win-sakura-rest.svg',
   win_ink_stroke: '/assets/fx/win-ink-enso.svg',
+  win_gold_seam: '/assets/fx/win-gold-seam.svg',
 };
 function WinExhibit({ effect }: { effect?: (typeof WIN_IDS)[number] }) {
   const [play, setPlay] = useState(0);

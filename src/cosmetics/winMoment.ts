@@ -128,3 +128,51 @@ export function ensoStreaks(): string[] {
     return `M${(cx + rr * Math.cos(a0)).toFixed(2)} ${(cy + rr * Math.sin(a0)).toFixed(2)}A${rr} ${rr} 0 0 1 ${(cx + rr * Math.cos(a1)).toFixed(2)} ${(cy + rr * Math.sin(a1)).toFixed(2)}`;
   });
 }
+
+/**
+ * Goldnaht (kintsugi): a mended crack in gold runs along the top of the hinoki rim (the side facing the table), three
+ * short branches cross the rim and one lone crack sits low on the right (viewBox 0 0 100 100, the stool image).
+ * Fixed layout, so the rest picture in the Atelier and the moment at the table are the same seam.
+ */
+export interface GoldSeam {
+  /** Long seam along the rim, drawn first (pathLength 100). */
+  main: string;
+  /** Short cracks across the rim, drawn after the main seam reaches them. */
+  branches: string[];
+}
+
+export function goldSeam(): GoldSeam {
+  const next = rng(0x9a1d);
+  const at = (deg: number, r: number) => {
+    const a = (deg * Math.PI) / 180;
+    return [50 + r * Math.cos(a), 50 + r * Math.sin(a)] as const;
+  };
+  const fmt = ([x, y]: readonly [number, number]) => `${x.toFixed(2)} ${y.toFixed(2)}`;
+  const main: (readonly [number, number])[] = [];
+  const vertexDeg: number[] = [];
+  // Hinoki band of the stool image: dark ring inside r 42, outer edge at r 49.6. The seam wanders gently inside it.
+  for (let deg = 200; deg <= 322; ) {
+    const t = (deg - 200) / 122;
+    const r = 46.2 + 1.3 * Math.sin(t * 5.1 + 0.4) + (next() - 0.5) * 0.9;
+    main.push(at(deg, r));
+    vertexDeg.push(deg);
+    deg += 3.5 + next() * 3;
+  }
+  const crack = (deg: number, from: number, to: number) => {
+    const steps = 3;
+    const pts = [at(deg, from)];
+    for (let k = 1; k <= steps; k++) pts.push(at(deg + (next() - 0.5) * 5, from + ((to - from) * k) / steps));
+    return `M${pts.map(fmt).join('L')}`;
+  };
+  const branchAt = (idx: number, outward: boolean) => {
+    const deg = vertexDeg[idx];
+    const [x, y] = main[idx];
+    const r = Math.hypot(x - 50, y - 50);
+    return crack(deg, r, outward ? 49.3 : 42.4);
+  };
+  const third = Math.floor(main.length / 3);
+  return {
+    main: `M${main.map(fmt).join('L')}`,
+    branches: [branchAt(third, true), branchAt(third + 3, false), branchAt(main.length - 4, true), crack(62, 42.4, 49.3)],
+  };
+}

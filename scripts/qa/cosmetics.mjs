@@ -94,6 +94,15 @@ for (const [w, h] of sizes) {
     await page.locator('.lc-try-scrim').click({ position: { x: 10, y: 10 } });
     await page.locator('[data-qa="tryon"]').waitFor({ state: 'detached', timeout: 3000 });
 
+    // Goldnaht is earned (milestone), so it can be looked at but not worn.
+    await page.locator('[data-qa="equip-win-win_gold_seam"]').click();
+    await page.locator('[data-qa="tryon"]').waitFor({ timeout: 3000 });
+    for (const t of [450, 850]) { await page.waitForTimeout(t === 450 ? 450 : 400); await page.screenshot({ path: `${OUT}/tryon-${id}-gold-seam-${t}.png` }); }
+    const gs = { effect: await page.locator('[data-qa="tryon-stage"] [data-qa="win-moment"]').getAttribute('data-effect'), btn: await page.locator('[data-qa="tryon-wear"]').textContent(), off: await page.locator('[data-qa="tryon-wear"]').isDisabled() };
+    check(gs.effect === 'win_gold_seam' && gs.off && /Meilenstein/.test(gs.btn ?? ''), `${id} Goldnaht plays in the try-on, stays a milestone ${JSON.stringify(gs)}`);
+    await page.locator('[data-qa="tryon-close"]').click();
+    await page.locator('[data-qa="tryon"]').waitFor({ state: 'detached', timeout: 3000 });
+
     await page.locator('[data-qa="shop-item-win_lantern_glow"]').scrollIntoViewIfNeeded();
     await page.locator('[data-qa="shop-item-win_lantern_glow"]').click();
     await page.locator('[data-qa="tryon"]').waitFor({ timeout: 3000 });
