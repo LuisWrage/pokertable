@@ -84,6 +84,7 @@ await tap(A.page, '[data-qa="mode-shop"]');
 await settle(A.page, 800);
 await A.page.locator('[data-qa="equip-deck-deck_kintsugi"]').first().scrollIntoViewIfNeeded();
 await tap(A.page, '[data-qa="equip-deck-deck_kintsugi"]');
+await tap(A.page, '[data-qa="tryon-wear"]'); // the compartment opens the try-on; wearing closes it
 await settle(A.page, 1500);
 acc = (await me(A.page)).account;
 check(acc?.loadout?.deck === 'deck_kintsugi', `equip in the Atelier is written to the account (${acc?.loadout?.deck})`);

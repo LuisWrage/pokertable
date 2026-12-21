@@ -19,7 +19,8 @@ Migration `migrations/global/0008_accounts.sql`.
 1. https://console.cloud.google.com öffnen, oben ein neues Projekt "Pokertable" anlegen.
 2. Menü "Google Auth Platform" (früher "OAuth-Zustimmungsbildschirm") → "Jetzt starten":
    App-Name "Poker Club", Support-E-Mail, Zielgruppe **Extern**, Kontakt-E-Mail, speichern.
-3. "Zielgruppe": auf **In Produktion** stellen. Mit nur `openid profile` braucht es keine Google-Prüfung.
+3. "Zielgruppe": Solange der Status **Test** ist, können sich nur die dort eingetragenen Testnutzer anmelden (höchstens 100).
+   Für **In Produktion** verlangt Google unter "Branding" eine Startseite und eine Datenschutz-URL.
    (Ein Logo im Branding löst eine Markenprüfung aus, also vorerst ohne Logo.)
 4. "Clients" → "Client erstellen" → Typ **Webanwendung**, Name "Pokertable Web".
    Autorisierte Weiterleitungs-URI:
@@ -51,8 +52,9 @@ Fehlt ein Paar, wird dieser Anbieter einfach nicht angeboten.
 
 1. Migration 0008 auf die Produktions-D1: `npx wrangler d1 migrations apply LEDGER_DB --remote`
    (additiv; baut nur die nie beschriebene Tabelle `identities` mit 'discord' neu).
-2. Code deployen. Ohne die Variable `ACCOUNTS` bleibt alles aus (`/api/account/*` = 404, Lobby ohne "Anmelden").
-3. Secrets setzen (Schritt 3), dann in `wrangler.jsonc` `"vars": { "ACCOUNTS": "on" }` und erneut deployen.
+2. Secrets setzen (Schritt 3; geht auch im Cloudflare-Dashboard unter Worker, Einstellungen, Variablen und Geheimnisse).
+3. Code deployen. `wrangler.jsonc` enthält `"vars": { "ACCOUNTS": "on" }`. Ohne diese Variable ist der Login aus
+   (`/api/account/*` = 404, Lobby ohne "Anmelden").
 4. Prüfen: Lobby → "Anmelden" → Google → zurück mit "Konto angelegt". Logs: `account_signin`, keine `account_error`.
 
 Domainwechsel später: neue Redirect-URI bei Google und Discord ergänzen. Konten hängen an der Google-/Discord-Kennung,

@@ -24,6 +24,8 @@
   "d1_databases": [
     { "binding": "LEDGER_DB", "database_name": "pokertable-ledger", "database_id": "5ea85e4c-85d8-4014-81ea-1d9684c38e50", "migrations_dir": "migrations/global" }
   ],
+  // Accounts (Google + Discord login), docs/ACCOUNTS_SETUP.md. Remove to switch login off; needs migration 0008.
+  "vars": { "ACCOUNTS": "on" },
   "migrations": [
     { "tag": "v1", "new_sqlite_classes": ["Main"] },
     { "tag": "v2", "new_sqlite_classes": ["MatchDirectory"] }
