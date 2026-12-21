@@ -72,15 +72,20 @@ export class Main extends Server<Env> {
     return this.poker;
   }
 
-  /** Deliver soon: an alarm in WAKE_DELAY_MS unless one is already set earlier. */
-  private async wakeTransport(): Promise<void> {
+  /**
+   * Deliver soon: an alarm in WAKE_DELAY_MS unless one is already set earlier. Resolves true only when an alarm
+   * is proven to exist afterwards (already set, or written now). A failure is logged and reported to the caller
+   * (Codex re-review W2); the next access or settled hand tries again.
+   */
+  private async wakeTransport(): Promise<boolean> {
     const at = Date.now() + WAKE_DELAY_MS;
     try {
       const current = await this.ctx.storage.getAlarm();
       if (current === null || current > at) await this.ctx.storage.setAlarm(at);
+      return true;
     } catch {
-      // Codex review (wake): record a failed alarm write. The next access or settled hand tries again.
       console.error(JSON.stringify({ evt: 'outbox_wake_failed', room: this.name }));
+      return false;
     }
   }
 
@@ -132,13 +137,17 @@ export class Main extends Server<Env> {
     this.room;
     const result = await checkedResume(this.ctx.storage as unknown as RoomStorageLike, this.name, expectedEventId, Date.now(),
       this.env.LEDGER_DB);
-    if (result.ok) await this.wakeTransport();
+    if (!result.ok) return result;
+    // The halt is gone. Without an alarm a quiet room would not deliver: say so, and let the operator wake again.
+    if (!(await this.wakeTransport())) {
+      return { ok: false, resumed: true, retryable: true, reason: `${result.reason}, but the alarm could not be set: wake again` };
+    }
     return result;
   }
 
   async opsWake(): Promise<OpsResult> {
     this.room;
-    await this.wakeTransport();
+    if (!(await this.wakeTransport())) return { ok: false, retryable: true, reason: 'alarm could not be set' };
     return { ok: true, reason: 'alarm set' };
   }
 
@@ -154,7 +163,12 @@ export class Main extends Server<Env> {
       table.attachMatchmaker({
         pool: bracket.pool,
         confirmed: (id) => this.ctx.waitUntil(stub.confirmed(code, id)),
-        report: (r) => this.ctx.waitUntil(stub.report(code, r)),
+        // The promise goes back to the table: only a confirmed report counts as delivered (Codex re-review W4).
+        report: (r) => {
+          const sent = stub.report(code, r);
+          this.ctx.waitUntil(sent.catch(() => {}));
+          return sent;
+        },
       });
     }
     return table;
@@ -233,6 +247,7 @@ async function ops(request: Request, url: URL, env: Env): Promise<Response> {
     log({ result: 'bad request' });
     return json({ error: 'BAD_REQUEST' }, 400);
   }
-  log({ action: body.action, eventId: typeof body.eventId === 'string' ? body.eventId : null, ok: result.ok, reason: result.reason });
-  return json(result, result.ok ? 200 : 409);
+  log({ action: body.action, eventId: typeof body.eventId === 'string' ? body.eventId : null, ok: result.ok,
+    resumed: result.resumed ?? null, reason: result.reason });
+  return json(result, result.ok ? 200 : result.retryable ? 503 : 409);
 }

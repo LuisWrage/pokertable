@@ -33,7 +33,7 @@
 import type { SettledHandEvent } from './event';
 import { eventShapeErrors, validateEvent } from './event';
 import { sha256Hex } from './digest';
-import { checkContext, legacyContext, type LedgerContext } from './context';
+import { checkContext, legacyContext, type KnownVisit, type LedgerContext } from './context';
 import type { IngestOutcome } from './outbox';
 import type { RatingEffect } from '../rating/rating';
 import { seasonAt, seasonByIndex, SEASON_ANCHOR_MS } from '../rating/rating';
@@ -50,14 +50,23 @@ export interface D1Like {
   batch(statements: D1PreparedLike[]): Promise<Array<{ meta: { changes: number } }>>;
 }
 
-export interface IngestOptions { anchorMs?: number }
+export interface IngestOptions {
+  anchorMs?: number;
+  /**
+   * Dry run for operators (global migration 0007): the full batch runs and ends with the ingest_probe sentinel,
+   * which always aborts, so nothing is stored. 'applied' then means "would be applied now".
+   */
+  probe?: boolean;
+}
 
-interface ReadRow { same_digest: string | null; slot_event: string | null; last_seq: number }
+interface ReadRow { same_digest: string | null; slot_event: string | null; last_seq: number; provisional?: string | null }
 
+// provisional (migration 0007): participant visits closed only provisionally by a legacy row (JSON array).
 const READ_SQL = `SELECT
   (SELECT digest FROM hands WHERE event_id = ?1) AS same_digest,
   (SELECT event_id FROM hands WHERE instance_id = ?2 AND event_id <> ?1 AND (seq = ?3 OR hand_id = ?4) LIMIT 1) AS slot_event,
-  (SELECT coalesce(max(seq), 0) FROM hands WHERE instance_id = ?2) AS last_seq`;
+  (SELECT coalesce(max(seq), 0) FROM hands WHERE instance_id = ?2) AS last_seq,
+  (SELECT json_group_array(visit_id) FROM legacy_exits WHERE visit_id IN (SELECT value FROM json_each(?5))) AS provisional`;
 
 function classify(read: ReadRow, e: SettledHandEvent, digest: string): IngestOutcome | null {
   if (read.same_digest !== null) {
@@ -88,7 +97,9 @@ export function guardStatement(db: D1Like, e: SettledHandEvent, ctx: LedgerConte
   return db.prepare(`INSERT INTO ingest_guard(event_id, instance_id, hand_id, seq, pool, results, players, visits)
     VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8)`)
     .bind(e.eventId, e.instanceId, e.handId, e.seq, e.pool,
-      JSON.stringify(e.results.map(r => ({ playerId: r.playerId, visitId: r.visitId, startChips: r.startChips }))),
+      // startedMs per element: read by the 0007 trigger (closed instance, refill window), ignored by 0005/0006.
+      JSON.stringify(e.results.map(r => ({ playerId: r.playerId, visitId: r.visitId, startChips: r.startChips,
+        startedMs: e.startedMs }))),
       // A legacy context only guesses kinds: send NULL so the guard never compares a guess (decision 1A).
       JSON.stringify((ctx?.players ?? []).map(p => ({ id: p.id, kind: legacy ? null : p.kind }))),
       JSON.stringify((ctx?.visits ?? []).map(v => ({ id: v.id, playerId: v.playerId, seat: v.seat }))));
@@ -130,10 +141,17 @@ export function handStatements(db: D1Like, e: SettledHandEvent, digest: string, 
 /**
  * Guarded, idempotent registration of the instance, players and visits a hand refers to (2F). Runs in the SAME
  * atomic batch, after the guard and before the hand insert. Every statement is keyed by its natural id, so
- * redelivery is a no-op. A new visit on a seat (or a new visit of the same player) closes the previous open
- * visit of that instance: the room only reports exits of players who took part in a hand, so someone who left
- * between hands would otherwise block the seat (one_occupant) forever. A visit that takes part in THIS hand is
- * never closed by that inference (Codex R3).
+ * redelivery is a no-op.
+ *
+ * Real context (the room is authoritative): a new visit on a seat (or a new visit of the same player) closes the
+ * previous open visit of that instance, because the room only reports exits of players who took part in a hand.
+ * A visit whose seat was only guessed from a legacy row (legacy_visits, migration 0007) moves to the reported
+ * seat once and loses its marker (Codex re-review L3). A visit that takes part in THIS hand is never closed by
+ * inference (Codex R3). A player marked "Altbestand" is confirmed; if the confirmed kind contradicts hands already
+ * stored for that player, the player goes to identity_conflicts and stays out of every stats view (L2).
+ *
+ * Legacy row (context SQL NULL): nothing is closed here (see legacyExitStatements); every new visit and player
+ * is marked as a guess.
  */
 export function registrationStatements(db: D1Like, e: SettledHandEvent, ctx: LedgerContext, legacy = false): D1PreparedLike[] {
   const out: D1PreparedLike[] = [];
@@ -150,6 +168,13 @@ export function registrationStatements(db: D1Like, e: SettledHandEvent, ctx: Led
           AND NOT EXISTS (SELECT 1 FROM legacy_players WHERE player_id = ?1)`)
         .bind(p.id, e.eventId, e.startedMs));
     } else {
+      // L2: confirming a guessed identity must not pull it into stats of a pool it may not play in.
+      out.push(db.prepare(`INSERT INTO identity_conflicts(player_id, event_id, confirmed_kind, detected_ms)
+        SELECT ?1, ?2, ?3, ?4 WHERE EXISTS (SELECT 1 FROM legacy_players WHERE player_id = ?1)
+          AND NOT EXISTS (SELECT 1 FROM identity_conflicts WHERE player_id = ?1)
+          AND EXISTS (SELECT 1 FROM results r JOIN hands h ON h.event_id = r.event_id WHERE r.player_id = ?1
+            AND ((?3 = 'ai' AND h.pool = 'ranked') OR (?3 = 'human' AND h.pool = 'simulation')))`)
+        .bind(p.id, e.eventId, p.kind, e.startedMs));
       // A real context confirms a player marked "Altbestand": correct kind and name, then lift the marker.
       out.push(db.prepare(`UPDATE players SET kind = ?2, display_name = ?3
         WHERE id = ?1 AND EXISTS (SELECT 1 FROM legacy_players WHERE player_id = ?1)`).bind(p.id, p.kind, p.name));
@@ -162,14 +187,77 @@ export function registrationStatements(db: D1Like, e: SettledHandEvent, ctx: Led
   }
   const participants = JSON.stringify(ctx.visits.map(v => v.id));
   for (const v of ctx.visits) {
-    out.push(db.prepare(`UPDATE visits SET status = 'closed', exited_ms = max(joined_ms, ?3), reserved_until_ms = NULL
-      WHERE instance_id = ?1 AND exited_ms IS NULL AND id <> ?2 AND (seat = ?4 OR player_id = ?5)
-        AND id NOT IN (SELECT value FROM json_each(?6))
-        AND NOT EXISTS (SELECT 1 FROM visits WHERE id = ?2)`)
-      .bind(e.instanceId, v.id, e.startedMs, v.seat, v.playerId, participants));
+    if (!legacy) {
+      // Whoever the ledger still has on this seat (or this player's other open visit) has left: the room says so.
+      out.push(db.prepare(`UPDATE visits SET status = 'closed', exited_ms = max(joined_ms, ?3), reserved_until_ms = NULL
+        WHERE instance_id = ?1 AND exited_ms IS NULL AND id <> ?2 AND (seat = ?4 OR player_id = ?5)
+          AND id NOT IN (SELECT value FROM json_each(?6))
+          AND (NOT EXISTS (SELECT 1 FROM visits WHERE id = ?2)
+            OR (seat = ?4 AND EXISTS (SELECT 1 FROM legacy_visits l JOIN visits g ON g.id = l.visit_id
+              WHERE l.visit_id = ?2 AND g.seat <> ?4)))`)
+        .bind(e.instanceId, v.id, e.startedMs, v.seat, v.playerId, participants));
+      out.push(db.prepare(`UPDATE visits SET seat = ?2 WHERE id = ?1 AND seat <> ?2
+        AND EXISTS (SELECT 1 FROM legacy_visits WHERE visit_id = ?1)`).bind(v.id, v.seat));
+      out.push(db.prepare('DELETE FROM legacy_visits WHERE visit_id = ?1').bind(v.id));
+    } else {
+      out.push(db.prepare(`INSERT INTO legacy_visits(visit_id, first_event_id, marked_ms)
+        SELECT ?1, ?2, ?3 WHERE NOT EXISTS (SELECT 1 FROM visits WHERE id = ?1)
+          AND NOT EXISTS (SELECT 1 FROM legacy_visits WHERE visit_id = ?1)`)
+        .bind(v.id, e.eventId, e.startedMs));
+    }
     out.push(db.prepare(`INSERT INTO visits(id, instance_id, player_id, seat, status, joined_ms, start_chips, entry_bb)
       SELECT ?1, ?2, ?3, ?4, 'playing', ?5, ?6, ?7 WHERE NOT EXISTS (SELECT 1 FROM visits WHERE id = ?1)`)
       .bind(v.id, e.instanceId, v.playerId, v.seat, v.joinedMs, v.startChips, e.bigBlind));
+  }
+  return out;
+}
+
+/**
+ * Legacy row (Codex re-review L1, first review R3): before the guard, close the absent guessed visits
+ * PROVISIONALLY (recorded in legacy_exits) and reopen provisionally closed participants on their planned seat.
+ * Every statement re-checks its precondition, so a stale plan changes nothing and the guard or a constraint
+ * refuses the batch.
+ */
+export function legacyExitStatements(db: D1Like, e: SettledHandEvent, closes: readonly string[],
+  reopens: ReadonlyArray<{ id: string; seat: number }>): D1PreparedLike[] {
+  const out: D1PreparedLike[] = [];
+  for (const id of closes) {
+    out.push(db.prepare(`UPDATE visits SET status = 'closed', exited_ms = max(joined_ms, ?3), reserved_until_ms = NULL
+      WHERE id = ?2 AND instance_id = ?1 AND exited_ms IS NULL AND EXISTS (SELECT 1 FROM legacy_visits WHERE visit_id = ?2)`)
+      .bind(e.instanceId, id, e.startedMs));
+    out.push(db.prepare(`INSERT INTO legacy_exits(visit_id, event_id, marked_ms) SELECT ?1, ?2, ?3
+      WHERE EXISTS (SELECT 1 FROM visits WHERE id = ?1 AND exited_ms IS NOT NULL)
+        AND NOT EXISTS (SELECT 1 FROM legacy_exits WHERE visit_id = ?1)`).bind(id, e.eventId, e.startedMs));
+  }
+  for (const r of reopens) out.push(...reopenStatements(db, e, r.id, r.seat));
+  return out;
+}
+
+function reopenStatements(db: D1Like, e: SettledHandEvent, visitId: string, seat: number): D1PreparedLike[] {
+  return [
+    db.prepare(`UPDATE visits SET status = 'playing', exited_ms = NULL, end_chips = NULL, seat = ?3
+      WHERE id = ?1 AND instance_id = ?2 AND exited_ms IS NOT NULL AND EXISTS (SELECT 1 FROM legacy_exits WHERE visit_id = ?1)`)
+      .bind(visitId, e.instanceId, seat),
+    db.prepare(`DELETE FROM legacy_exits WHERE visit_id = ?1
+      AND EXISTS (SELECT 1 FROM visits WHERE id = ?1 AND exited_ms IS NULL)`).bind(visitId),
+  ];
+}
+
+/**
+ * Real context for a visit a legacy row closed only provisionally: the room says it still plays, on this seat.
+ * Whoever the ledger has on that seat (or another open visit of the player) and does not take part has left
+ * (the room is authoritative); then the visit is reopened there. Runs before the guard.
+ */
+export function reopenForContext(db: D1Like, e: SettledHandEvent, ctx: LedgerContext, provisional: ReadonlySet<string>): D1PreparedLike[] {
+  const out: D1PreparedLike[] = [];
+  const participants = JSON.stringify(ctx.visits.map(v => v.id));
+  for (const v of ctx.visits) {
+    if (!provisional.has(v.id)) continue;
+    out.push(db.prepare(`UPDATE visits SET status = 'closed', exited_ms = max(joined_ms, ?3), reserved_until_ms = NULL
+      WHERE instance_id = ?1 AND exited_ms IS NULL AND id <> ?2 AND (seat = ?4 OR player_id = ?5)
+        AND id NOT IN (SELECT value FROM json_each(?6))`)
+      .bind(e.instanceId, v.id, e.startedMs, v.seat, v.playerId, participants));
+    out.push(...reopenStatements(db, e, v.id, v.seat));
   }
   return out;
 }
@@ -179,7 +267,7 @@ export function registrationStatements(db: D1Like, e: SettledHandEvent, ctx: Led
  * survive; bound values, names and free provider text never reach logs, status or halts.
  */
 export function diagnose(message: string): string {
-  const guard = /ingest guard: (event stored|slot taken|seq|pool|player kind|participants|visit|chip chain)/.exec(message);
+  const guard = /ingest guard: (event stored|slot taken|seq|pool|instance closed|player kind|participants|visit|chip chain)/.exec(message);
   if (guard) return `ingest guard: ${guard[1]}`;
   const known = /(invalid seat or pool|close visit before reseating|season overlap|invalid block|immutable)/i.exec(message);
   if (known) return `trigger: ${known[1]!.toLowerCase()}`;
@@ -198,7 +286,9 @@ export function diagnose(message: string): string {
 const isConstraint = (message: string) =>
   /\b(constraint failed|foreign key|unique|not null)\b|SQLITE_CONSTRAINT|invalid seat|season overlap|invalid block|immutable|ingest guard/i.test(message);
 
-interface VisitRow { id: string; player_id: string; seat: number; exited_ms: number | null }
+interface VisitRow { id: string; player_id: string; seat: number; exited_ms: number | null; guessed: number; provisional: number }
+
+const PROBE_SENTINEL = 'ingest probe: rollback';
 
 /**
  * Apply one delivered event. Returns the outcome the room outbox records. Transient failures ('error') are
@@ -230,24 +320,44 @@ export async function ingestHand(db: D1Like, delivery: { payload: string; digest
     return { status: 'review', reason: 'invalid context: shape' };
   }
 
-  const read = async () => (await db.prepare(READ_SQL).bind(event.eventId, event.instanceId, event.seq, event.handId).first<ReadRow>())!;
+  const visitIds = JSON.stringify(event.results.map(r => r.visitId));
+  const read = async () => (await db.prepare(READ_SQL).bind(event.eventId, event.instanceId, event.seq, event.handId, visitIds)
+    .first<ReadRow>())!;
   try {
-    const decided = classify(await read(), event, digest);
+    const first = await read();
+    const decided = classify(first, event, digest);
     if (decided) return decided;
     let ctx: LedgerContext | null = stored;
+    let pre: D1PreparedLike[] = [];
     if (delivery.context === null) {
-      const known = (await db.prepare(`SELECT id, player_id, seat, exited_ms FROM visits
-        WHERE instance_id = ?1 AND (exited_ms IS NULL OR id IN (SELECT value FROM json_each(?2)))`)
-        .bind(event.instanceId, JSON.stringify(event.results.map(r => r.visitId))).all<VisitRow>()).results;
-      ctx = legacyContext(event, known.map(v => ({ id: v.id, playerId: v.player_id, seat: v.seat, open: v.exited_ms === null })));
-      if (!ctx) return { status: 'review', reason: 'legacy row: no free seat for a new visit' };
+      const known = (await db.prepare(`SELECT v.id, v.player_id, v.seat, v.exited_ms,
+          EXISTS (SELECT 1 FROM legacy_visits l WHERE l.visit_id = v.id) AS guessed,
+          EXISTS (SELECT 1 FROM legacy_exits x WHERE x.visit_id = v.id) AS provisional
+        FROM visits v WHERE v.instance_id = ?1 AND (v.exited_ms IS NULL OR v.id IN (SELECT value FROM json_each(?2))
+          OR v.id IN (SELECT visit_id FROM legacy_exits))`)
+        .bind(event.instanceId, visitIds).all<VisitRow>()).results
+        .map((v): KnownVisit => ({ id: v.id, playerId: v.player_id, seat: v.seat, open: v.exited_ms === null,
+          guessed: !!v.guessed, provisional: !!v.provisional }));
+      const plan = legacyContext(event, known);
+      if (!plan) return { status: 'review', reason: 'legacy row: no free seat for a new visit' };
+      ctx = plan.context;
+      pre = legacyExitStatements(db, event, plan.closes, plan.reopens);
+    } else if (ctx) {
+      const provisional = new Set<string>(JSON.parse(first.provisional ?? '[]') as string[]);
+      pre = reopenForContext(db, event, ctx, provisional);
     }
     const legacy = delivery.context === null;
     const reg = ctx ? registrationStatements(db, event, ctx, legacy) : [];
-    await db.batch([guardStatement(db, event, ctx, legacy), ...reg, ...handStatements(db, event, digest, opts.anchorMs)]);
+    const probe = opts.probe ? [db.prepare('INSERT INTO ingest_probe(event_id) VALUES (?1)').bind(event.eventId)] : [];
+    // pre: reversible legacy exits (closing and reopening guessed visits) must be visible to the guard. They are
+    // part of the same atomic batch, so a refused delivery leaves them undone as well.
+    await db.batch([...pre, guardStatement(db, event, ctx, legacy), ...reg, ...handStatements(db, event, digest, opts.anchorMs),
+      ...probe]);
     return { status: 'applied' };
   } catch (err) {
     const message = err instanceof Error ? err.message : String(err);
+    // Dry run: only the sentinel failed, so every real statement would have passed. Nothing was stored.
+    if (opts.probe && message.includes(PROBE_SENTINEL)) return { status: 'applied' };
     if (!isConstraint(message)) return { status: 'error', error: diagnose(message) };
     // The batch was rolled back as a whole. Someone may have won the race: classify against the current state.
     try {
