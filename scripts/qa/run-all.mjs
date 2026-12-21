@@ -24,6 +24,7 @@ const RUNS = [
   q('stress', '393x852,852x393', '9', 'r3-stress'),
   q('overlays', '393x852,852x393'),
   q('swipe-fold'),
+  q('chip-motion', '393x852,393x660,360x740', '6,9'),
   q('fold-frames', '402x874', '9'),
   q('fold-frames', '393x852', '6', 'reduce'),
   q('sticker', '375x667,393x852,440x956', '9'),

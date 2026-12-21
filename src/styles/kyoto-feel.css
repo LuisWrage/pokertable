@@ -65,6 +65,7 @@
   left: 0;
   top: 0;
   translate: -50% -50%;
+  scale: var(--unlift, 1);
   width: 44px;
   height: 44px;
   box-sizing: border-box;
@@ -138,21 +139,6 @@
 .kyoto-stage.is-portrait .m-tray-item:disabled { opacity: 0.45; }
 .kyoto-stage.is-portrait .m-tray-item:focus-visible { outline: 1px solid var(--wood-hinoki); outline-offset: -1px; }
 
-/* 3.2 Compact street bets: 21px chips, crisp mono amount right below, centred on the anchor. Chips and amount
-   together stay inside the bet box of the geometry (9cqw tall), also on a 360px phone. */
-.kyoto-stage.is-portrait .m-bet .kyoto-chip-cluster { --chip: 21px; left: 0; top: -8px; }
-.kyoto-stage.is-portrait .m-bet .kyoto-bet-amount {
-  top: 3px;
-  font-family: var(--font-mono);
-  font-variant-numeric: tabular-nums;
-  font-size: 11.5px;
-  font-weight: 600;
-  line-height: 12px;
-  color: #FFFFFF;
-  text-shadow: 0 1px 6px rgba(0, 0, 0, 0.9);
-  white-space: nowrap;
-}
-
 /* 3.4 Seamless status bar: edge-to-edge basalt from y = 0 with a soft top fade instead of a hard black seam */
 html:has(.m-room),
 html:has(.m-room) body { background: #0B0D11; }
@@ -177,8 +163,8 @@ html:has(.m-room) body { background: #0B0D11; }
 .kyoto-stage.is-portrait .m-opp-cards.is-shown { animation: m-opp-pitch 380ms cubic-bezier(0.22, 1, 0.36, 1) both; }
 @keyframes m-opp-pitch {
   0% { scale: 1; translate: 0 0; }
-  45% { scale: 1.42; translate: calc(var(--tx, 0px) * 0.6) calc(var(--ty, 0px) * 0.6 - 1.2cqw); }
-  100% { scale: 1.3; translate: var(--tx, 0px) var(--ty, 0px); }
+  45% { scale: calc(var(--opp-show, 1.3) * 1.09); translate: calc(var(--tx, 0px) * 0.6) calc(var(--ty, 0px) * 0.6 - 1.2cqw); }
+  100% { scale: var(--opp-show, 1.3); translate: var(--tx, 0px) var(--ty, 0px); }
 }
 .kyoto-stage.is-portrait .m-opp-cards.is-shown .kyoto-card { box-shadow: 0 3px 8px rgba(0, 0, 0, 0.52); }
 

@@ -106,7 +106,8 @@ function TomatoFlight({
     const drops = dropsRef.current;
     if (!stage || !prop || !shadow || !splat || !drops) return;
 
-    const rect = stage.getBoundingClientRect();
+    // Layout size, not the painted one: the phone stage may be scaled while the amount row is open.
+    const rect = { width: stage.offsetWidth, height: stage.offsetHeight };
     const g: Geometry = {
       x0: (from.x / 100) * rect.width,
       y0: (from.y / 100) * rect.height,

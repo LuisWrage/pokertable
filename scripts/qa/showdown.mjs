@@ -29,6 +29,8 @@ const RECORDER = () => {
         callouts: q('[data-qa="seat-callout"]').filter((el) => vis(el) > 0.3).map((el) => el.textContent),
         bets: q('.kyoto-bet-amount').filter((el) => vis(el) > 0.3).map((el) => el.textContent),
         flights: q('.kyoto-flight').filter((el) => vis(el) > 0.05).map(box),
+        // Phone: a sweep runs below the community cards (`is-under`), so it can never cover an index there.
+        above: q('.kyoto-flight:not(.is-under)').filter((el) => vis(el) > 0.05).map(box),
         oppFaces: q('img.kyoto-card[alt="3H"], img.kyoto-card[alt="KS"]').filter((el) => { if (vis(el) < 0.5) return false; const m = new DOMMatrixReadOnly(getComputedStyle(el.closest('.kyoto-pcard-flip') ?? el).transform); return !(m.m11 < 0); }).length,
         shown: q('[data-qa="shown-cards"], .m-opp-shown, .kyoto-shown-cards, .kyoto-table-show').filter((el) => vis(el) > 0.5).length,
         winner: q('[data-qa="winner"]').filter((el) => vis(el) > 0.3).length,
@@ -118,9 +120,9 @@ for (const [w, h] of sizes) {
     check(tl.stacksFinal !== null && tl.winnerMark !== null && tl.winnerMark <= tl.stacksFinal, `${id} the win is marked before the pot is paid (${tl.winnerMark} <= ${tl.stacksFinal})`);
   }
   check(tl.winnerLine !== null, `${id} a winner line names winner and hand`);
-  // Chip flights never cross the index corner (top left quarter) of a face-up card.
+  // Chip flights above the cards never cross the index corner (top left quarter) of a face-up card.
   let crossed = 0;
-  for (const f of frames) for (const fl of f.flights) {
+  for (const f of frames) for (const fl of f.above) {
     const corners = f.corners;
     const cx = fl[0] + fl[2] / 2, cy = fl[1] + fl[3] / 2;
     const hitC = corners.find((c) => cx > c[0] - 4 && cx < c[0] + c[2] + 4 && cy > c[1] - 4 && cy < c[1] + c[3] + 4);

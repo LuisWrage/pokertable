@@ -4,6 +4,9 @@ import {
   BET_MIN_GAP_PX,
   BOARD_CARD_W,
   MIN_STAGE_H,
+  ROOMY_TABLE_MIN,
+  minStageH,
+  heroStackBox,
   betDistancePx,
   puckInsideBetLine,
   puckOnFelt,
@@ -72,13 +75,13 @@ describe('detectMobileLayout', () => {
 });
 
 /** Stage heights (cqw) of real phones: compact 360x740, Safari with bars, 390x844, 430x932 standalone, very tall. */
-const HEIGHTS = [MIN_STAGE_H, 158, 166, 175, 187, 200];
+const HEIGHTS = [MIN_STAGE_H, 150, 158, 166, 175, 187, 200];
 /** Pixel width of one cqw on the narrowest supported phone (360px). */
 const PX_360 = 3.6;
 
 /** Every layout 2..9 of this stage (seats that are on the table together). */
 function layouts(g: PortraitGeometry): MobileSlot[][] {
-  const ns = [2, 3, 4, 5, 6, 7, 8, 9];
+  const ns = g.roomy ? [2, 3, 4, 5, 6] : [7, 8, 9];
   return [...ns.map((n) => mobileLayoutFor(n, g)), ...ns.map((n) => mobileLayoutFor(n, g, true))];
 }
 function all(g: PortraitGeometry): MobileSlot[] {
@@ -106,14 +109,14 @@ describe('portrait geometry (round stools along the stadium, 2..9 seats)', () =>
     for (let n = 2; n <= 9; n++) expect(mobileLayoutFor(n)).toHaveLength(n);
   });
 
-  for (const h of HEIGHTS) {
-    describe(`stage ${h.toFixed(1)}cqw tall`, () => {
-      const g = portraitGeometry(h);
+  for (const seats of [6, 9]) for (const h of [minStageH(seats), ...HEIGHTS.filter((x) => x > minStageH(seats))]) {
+    describe(`${seats === 6 ? '2 to 6' : '7 to 9'} seats, stage ${h.toFixed(1)}cqw tall`, () => {
+      const g = portraitGeometry(h, seats);
 
-      it('the table is the desktop stadium on its long axis (94 wide, half-round caps, 112..122 tall)', () => {
+      it('the table is the desktop stadium on its long axis (94 wide, half-round caps, 106..140 tall)', () => {
         const th = g.table.bottom - g.table.top;
         expect(g.table.right - g.table.left).toBe(94);
-        expect(th).toBeGreaterThanOrEqual(TABLE_H.min - 0.001);
+        expect(th).toBeGreaterThanOrEqual((g.roomy ? ROOMY_TABLE_MIN : TABLE_H.min) - 0.001);
         expect(th).toBeLessThanOrEqual(TABLE_H.max + 0.001);
       });
 
@@ -237,19 +240,25 @@ describe('portrait geometry (round stools along the stadium, 2..9 seats)', () =>
         expect(o[12].bet.x).toBe(50);
         expect(o[2].bet.x).toBeCloseTo(100 - o[10].bet.x, 6);
         expect(o[4].bet.x).toBeCloseTo(100 - o[8].bet.x, 6);
-        for (const c of [8, 9, 10, 11]) expect(o[c].bet.x, `bet ${c} left half`).toBeLessThan(46);
-        for (const c of [1, 2, 3, 4]) expect(o[c].bet.x, `bet ${c} right half`).toBeGreaterThan(54);
+        for (const c of [8, 9, 10, 11]) if (o[c]) expect(o[c].bet.x, `bet ${c} left half`).toBeLessThan(46);
+        for (const c of [1, 2, 3, 4]) if (o[c]) expect(o[c].bet.x, `bet ${c} right half`).toBeGreaterThan(54);
         // 12 and 10 o'clock: the bet stays above the board.
         expect(betBox(o[12]).top).toBeGreaterThanOrEqual(oppCardsBox(o[12]).bottom);
         expect(betBox(o[12]).bottom).toBeLessThan(boardBox(g).top);
         expect(betBox(o[10]).bottom).toBeLessThan(boardBox(g).top);
+        if (g.roomy) {
+          // Up to 6 seats: beside its own cards, one step toward the pot, never below the hero's bet.
+          expect(betBox(o[8]).left).toBeGreaterThanOrEqual(oppCardsBox(o[8]).right);
+          expect(betBox(o[8]).bottom).toBeLessThan(heroCardsBox(g).top);
+          return;
+        }
         // 8: above its own cards (between the seat and the pot), well above the hero's cards.
         expect(betBox(o[8]).bottom).toBeLessThanOrEqual(oppCardsBox(o[8]).top);
         expect(betBox(o[8]).top).toBeGreaterThan(potBox(g).bottom);
         expect(heroCardsBox(g).top - betBox(o[8]).bottom).toBeGreaterThan(10);
       });
 
-      it('9-max: the 8 o\'clock bet is clearly closer to its own cards than to the 9 o\'clock cards above it', () => {
+      it.skipIf(g.roomy)('9-max: the 8 o\'clock bet is clearly closer to its own cards than to the 9 o\'clock cards above it', () => {
         const o = g.opponents;
         const own = oppCardsBox(o[8]).top - betBox(o[8]).bottom;
         const other = betBox(o[8]).top - oppCardsBox(o[9]).bottom;
@@ -265,6 +274,19 @@ describe('portrait geometry (round stools along the stadium, 2..9 seats)', () =>
         expect(bet.top).toBeGreaterThan(potBox(g).bottom + 1);
         expect((heroCardsBox(g).top - bet.bottom) * PX_360).toBeGreaterThanOrEqual(18);
         expect(g.hero.bet.y).toBeLessThan(g.hero.cards.y);
+      });
+
+      it.runIf(g.roomy)('up to 6 seats: the own stack stands on the cloth beside the hole cards, clear of every neighbour', () => {
+        const b = heroStackBox(g.heroStack!);
+        expect(b.left).toBeGreaterThan(betBox(g.hero).right);
+        expect(b.top).toBeGreaterThan(potBox(g).bottom);
+        for (const slots of layouts(g)) for (const s of slots.filter((x) => !x.hero)) {
+          expect(seatHitsBox(s, b), `own stack vs stool ${s.clock}`).toBe(false);
+          expect(boxesOverlap(b, oppCardsBox(s)), `own stack vs cards ${s.clock}`).toBe(false);
+          expect(boxesOverlap(b, betBox(s)), `own stack vs bet ${s.clock}`).toBe(false);
+          expect(boxesOverlap(b, puckBox(s)), `own stack vs puck ${s.clock}`).toBe(false);
+        }
+        expect(boxesOverlap(b, puckBox(g.hero))).toBe(false);
       });
 
       it('the hero sits bottom centre: cards in front, the stool below them, hand strength beside the stool', () => {
@@ -322,7 +344,7 @@ describe('portrait geometry (round stools along the stadium, 2..9 seats)', () =>
       });
 
       it('shown hands never lie on each other, on the board, on the pot or on the hero\'s shown hand', () => {
-        for (let n = 2; n <= 9; n++) {
+        for (const n of g.roomy ? [2, 3, 4, 5, 6] : [7, 8, 9]) {
           const opp = mobileLayoutFor(n, g).slice(1);
           const mine = heroShownBox(g);
           expect(mine.top).toBeGreaterThan(potBox(g).bottom);
