@@ -1,6 +1,5 @@
-import { DECK_BACK_SRC } from '../cosmetics/loadout';
+import { BADGE_SRC, DECK_BACK_SRC, STICKERS, THROW_ART } from '../cosmetics/loadout';
 import { CARD_BACK_SOURCES } from '../config/assets';
-import emojis from '../config/emojis.json';
 
 export interface PreloadResult {
   loaded: number;
@@ -41,7 +40,13 @@ export async function preloadClubAssets(
 ): Promise<PreloadResult> {
   const queue = [
     ...CORE_RASTER_ASSETS,
-    ...emojis.map((e) => ({ key: `emoji:${e.id}`, webp: e.src, fallback: e.src })),
+    ...STICKERS.map((e) => ({ key: `emoji:${e.id}`, webp: e.src, fallback: e.src })),
+    // Throw motifs and badges other players may wear.
+    ...Object.entries(THROW_ART).flatMap(([id, a]) => [
+      { key: `throw:${id}`, webp: a.flight, fallback: a.flight },
+      { key: `throw:${id}:impact`, webp: a.impact, fallback: a.impact },
+    ]),
+    ...Object.entries(BADGE_SRC).map(([id, src]) => ({ key: id, webp: src, fallback: src })),
   ];
 
   let loaded = 0;

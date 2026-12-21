@@ -2,7 +2,7 @@ import { SeatDeck } from '../../hooks/useCardBack';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode, type RefObject } from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import type { CardCode, PublicSeatState, PublicTableState } from '../../types/protocol';
-import emojis from '../../config/emojis.json';
+import { stickerById } from '../../cosmetics/loadout';
 import {
   HERO_CARD_FAN,
   CARD_RATIO,
@@ -563,7 +563,7 @@ export default function MobilePortraitTable({
         {!emojiMuted &&
           emojiEvents.map((ev) => {
             const slot = slotOf(ev.seatIndex);
-            const def = emojis.find((e) => e.id === ev.emojiId);
+            const def = stickerById(ev.emojiId);
             if (!slot || !def || state.seats[ev.seatIndex]?.playerId !== ev.playerId) return null;
             return (
               <div

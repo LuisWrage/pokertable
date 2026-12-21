@@ -8,7 +8,7 @@
   width: 100vw;
   height: 100vh;
   background-color: var(--bg-stone);
-  background-image: url('/assets/raster/floor-stone.webp');
+  background-image: var(--kyoto-floor, url('/assets/raster/floor-stone.webp'));
   background-size: cover;
   background-position: center;
   display: flex;

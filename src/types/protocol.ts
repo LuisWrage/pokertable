@@ -1,6 +1,6 @@
 import type { GameMode, HandActionRecord, StakeTierId } from './economy';
 import type { TierId } from '../competitive/tiers';
-import type { CosmeticLoadout, DeckId, FrameId } from '../cosmetics/loadout';
+import type { BadgeId, CosmeticLoadout, DeckId, FrameId, ThrowId, TitleId } from '../cosmetics/loadout';
 
 export type Suit = 'S' | 'H' | 'D' | 'C';
 export type Rank = 'A' | 'K' | 'Q' | 'J' | 'T' | '9' | '8' | '7' | '6' | '5' | '4' | '3' | '2';
@@ -152,6 +152,12 @@ export interface PublicSeatState {
   frame?: FrameId;
   /** Optional cosmetic card back: this seat's face-down cards use it for everyone at the table. */
   deck?: DeckId;
+  /** Motif of this seat's earned throw (absent = tomato). */
+  throw?: ThrowId;
+  /** Small badge on the stool rim. */
+  badge?: BadgeId;
+  /** Title in the small line above the name (the host label wins). */
+  title?: TitleId;
   seatIndex: number;
   playerId: string;
   name: string;
@@ -301,7 +307,7 @@ export type ServerMessage =
    */
   | { type: 'table:tomatoCharge'; charge: { handId: string; expiresAt: number; remainingMs: number } | null }
   /** Broadcast to every authorized connection in the room: play the throw from seat to seat. */
-  | { type: 'table:tomatoThrown'; id: string; fromSeatIndex: number; targetSeatIndex: number; thrownAt: number }
+  | { type: 'table:tomatoThrown'; id: string; fromSeatIndex: number; targetSeatIndex: number; thrownAt: number; motif?: ThrowId }
   /** Competitive: the session of THIS player was settled (leave, AFK kick or 90s disconnect). */
   | { type: 'competitive:sessionSettled'; settlement: CompetitiveSessionSettlement }
   | { type: 'error'; code: string; message: string };

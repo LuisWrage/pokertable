@@ -17,12 +17,97 @@ export const PREVIEW_OPEN = true;
 
 export const FRAME_IDS = ['frame_bamboo', 'frame_indigo_ink', 'frame_weekpass_gold'] as const;
 export const DECK_IDS = ['deck_indigo_wave', 'deck_washi_minimal', 'deck_kintsugi'] as const;
+export const BADGE_IDS = [
+  'badge_origami', 'badge_tea_master', 'badge_season_01', 'badge_season_10', 'badge_season_25', 'badge_pass_07', 'badge_pass_28',
+] as const;
+export const TITLE_IDS = ['title_quiet_shark', 'title_night_owl'] as const;
+export const BACKGROUND_IDS = ['bg_kyoto_night'] as const;
 export type FrameId = (typeof FRAME_IDS)[number];
 export type DeckId = (typeof DECK_IDS)[number];
+export type BadgeId = (typeof BADGE_IDS)[number];
+export type TitleId = (typeof TITLE_IDS)[number];
+export type BackgroundId = (typeof BACKGROUND_IDS)[number];
+
+/** Throw motifs for the earned tomato charge. 'tomato' is the standard motif and needs nothing equipped. */
+export const THROW_IDS = ['tomato', 'paper_plane', 'sakura', 'shuriken_foam', 'gold_coin', 'sushi'] as const;
+export type ThrowId = (typeof THROW_IDS)[number];
+export const THROW_ART: Record<ThrowId, { flight: string; impact: string }> = {
+  tomato: { flight: '/assets/raster/tomato-prop.webp', impact: '/assets/raster/tomato-splat.webp' },
+  paper_plane: { flight: '/assets/throws/paper_plane_flight.webp', impact: '/assets/throws/paper_plane_impact.webp' },
+  sakura: { flight: '/assets/throws/sakura_flight.webp', impact: '/assets/throws/sakura_impact.webp' },
+  shuriken_foam: { flight: '/assets/throws/shuriken_foam_flight.webp', impact: '/assets/throws/shuriken_foam_impact.webp' },
+  gold_coin: { flight: '/assets/throws/gold_coin_flight.webp', impact: '/assets/throws/gold_coin_impact.webp' },
+  sushi: { flight: '/assets/throws/sushi_flight.webp', impact: '/assets/throws/sushi_impact.webp' },
+};
+export const throwItemId = (t: ThrowId) => `throw_${t}` as ItemId;
+
+export const BADGE_SRC: Record<BadgeId, string> = Object.fromEntries(
+  BADGE_IDS.map((id) => [id, `/assets/badges/${id.slice('badge_'.length)}.webp`]),
+) as Record<BadgeId, string>;
+export const BACKGROUND_SRC: Record<BackgroundId, string> = { bg_kyoto_night: '/assets/raster/floor-kyoto-night.webp' };
+
+/**
+ * Stickers (emotes). The first eight are the original tray (free, in its order); the rest come from the catalog.
+ * Sticker ids are what travels on the wire (`emoji:send`), catalog item ids decide whether one can be worn.
+ */
+export interface StickerDef {
+  id: string;
+  label: string;
+  src: string;
+  itemId?: ItemId;
+}
+const BASE_STICKERS: StickerDef[] = [
+  { id: 'sweat', label: 'Schwitzen', src: '/assets/emojis/sweat.webp', itemId: 'emote_sweat' },
+  { id: 'thinking', label: 'Nachdenken', src: '/assets/emojis/thinking.webp', itemId: 'emote_think' },
+  { id: 'laugh', label: 'Haha', src: '/assets/emojis/laugh.webp' },
+  { id: 'cool', label: 'Pokerface', src: '/assets/emojis/cool.webp' },
+  { id: 'fire', label: 'On Fire', src: '/assets/emojis/fire.webp' },
+  { id: 'clap', label: 'Nice Hand', src: '/assets/emojis/clap.webp' },
+  { id: 'salt', label: 'Salty', src: '/assets/emojis/salt.webp' },
+  { id: 'skull', label: 'Bust', src: '/assets/emojis/skull.webp' },
+];
+const CATALOG_STICKERS = ['nod', 'gg', 'tea_sip', 'fox_smirk', 'fan_hide', 'crane_clap', 'storm_cloud', 'lantern_glow', 'koi_splash', 'cat_wave'];
+export const STICKERS: readonly StickerDef[] = [
+  ...BASE_STICKERS,
+  ...CATALOG_STICKERS.map((id) => {
+    const itemId = `emote_${id}` as ItemId;
+    const label = catalog.find((i) => i.id === itemId)?.nameDe ?? id;
+    return { id, label, src: `/assets/emojis/${id}.webp`, itemId };
+  }),
+];
+const stickerMap = new Map(STICKERS.map((s) => [s.id, s]));
+export const stickerById = (id: string): StickerDef | undefined => stickerMap.get(id);
+export const EMOTE_BAR_SIZE = 8;
+export const DEFAULT_EMOTE_BAR: readonly string[] = BASE_STICKERS.map((s) => s.id);
+
+export function canUseSticker(id: string): boolean {
+  const s = stickerMap.get(id);
+  if (!s) return false;
+  return s.itemId ? canEquip(s.itemId) : true;
+}
+
+/**
+ * The eight stickers of a player's tray, in order: the chosen ones first, then the original stickers fill the free
+ * places. Always exactly eight, so radial menu, phone tray and shortcuts 1-8 keep their geometry.
+ */
+export function emoteBar(chosen: readonly string[] | undefined): StickerDef[] {
+  const ids: string[] = [];
+  for (const id of chosen ?? []) if (canUseSticker(id) && !ids.includes(id) && ids.length < EMOTE_BAR_SIZE) ids.push(id);
+  for (const id of DEFAULT_EMOTE_BAR) if (ids.length < EMOTE_BAR_SIZE && !ids.includes(id)) ids.push(id);
+  return ids.map((id) => stickerMap.get(id)!);
+}
 
 export interface CosmeticLoadout {
   frame?: FrameId;
   deck?: DeckId;
+  /** Up to eight sticker ids, in tray order (see emoteBar). Absent = the original tray. */
+  emotes?: string[];
+  /** Motif of the earned tomato throw. Absent = tomato. */
+  throw?: ThrowId;
+  badge?: BadgeId;
+  title?: TitleId;
+  /** Floor around the table, in the player's own view only (never sent to the table). */
+  background?: BackgroundId;
 }
 
 /** Equippable items whose art is finished (frames are drawn by CSS on the stool, decks are vector backs). */
@@ -31,7 +116,11 @@ export const DECK_BACK_SRC: Record<DeckId, string> = {
   deck_washi_minimal: '/assets/cards/deck-washi.svg',
   deck_kintsugi: '/assets/cards/deck-kintsugi.svg',
 };
-const READY: ReadonlySet<ItemId> = new Set<ItemId>([...FRAME_IDS, ...DECK_IDS]);
+const READY: ReadonlySet<ItemId> = new Set<ItemId>([
+  ...FRAME_IDS, ...DECK_IDS, ...BADGE_IDS, ...TITLE_IDS, ...BACKGROUND_IDS,
+  ...THROW_IDS.map(throwItemId),
+  ...STICKERS.flatMap((s) => (s.itemId ? [s.itemId] : [])),
+]);
 
 export type EquipState = 'free' | 'preview' | 'earned' | 'soon';
 
@@ -63,6 +152,11 @@ export function canEquip(id: string): boolean {
 
 const isFrame = (v: unknown): v is FrameId => typeof v === 'string' && (FRAME_IDS as readonly string[]).includes(v);
 const isDeck = (v: unknown): v is DeckId => typeof v === 'string' && (DECK_IDS as readonly string[]).includes(v);
+const oneOf = <T extends string>(list: readonly T[]) => (v: unknown): v is T => typeof v === 'string' && (list as readonly string[]).includes(v);
+const isThrow = oneOf(THROW_IDS);
+const isBadge = oneOf(BADGE_IDS);
+const isTitle = oneOf(TITLE_IDS);
+const isBackground = oneOf(BACKGROUND_IDS);
 
 /**
  * Untrusted input -> loadout of wearable items only. Unknown, locked or wrongly typed slots are dropped silently
@@ -74,9 +168,30 @@ export function sanitizeLoadout(raw: unknown): CosmeticLoadout {
   const out: CosmeticLoadout = {};
   if (isFrame(r.frame) && canEquip(r.frame)) out.frame = r.frame;
   if (isDeck(r.deck) && canEquip(r.deck)) out.deck = r.deck;
+  if (Array.isArray(r.emotes)) {
+    const ids: string[] = [];
+    for (const id of r.emotes.slice(0, 32)) {
+      if (typeof id === 'string' && canUseSticker(id) && !ids.includes(id) && ids.length < EMOTE_BAR_SIZE) ids.push(id);
+    }
+    if (ids.length) out.emotes = ids;
+  }
+  if (isThrow(r.throw) && r.throw !== 'tomato' && canEquip(throwItemId(r.throw))) out.throw = r.throw;
+  if (isBadge(r.badge) && canEquip(r.badge)) out.badge = r.badge;
+  if (isTitle(r.title) && canEquip(r.title)) out.title = r.title;
+  if (isBackground(r.background) && canEquip(r.background)) out.background = r.background;
   return out;
 }
 
 export function sameLoadout(a: CosmeticLoadout, b: CosmeticLoadout): boolean {
-  return a.frame === b.frame && a.deck === b.deck;
+  return JSON.stringify(sanitizeOrder(a)) === JSON.stringify(sanitizeOrder(b));
+}
+const KEYS = ['frame', 'deck', 'emotes', 'throw', 'badge', 'title', 'background'] as const;
+function sanitizeOrder(l: CosmeticLoadout) {
+  return KEYS.map((k) => l[k] ?? null);
+}
+
+/** What the table needs to know (the background stays in the player's own view). */
+export function tableLoadout(l: CosmeticLoadout): CosmeticLoadout {
+  const { background: _bg, ...rest } = l;
+  return rest;
 }

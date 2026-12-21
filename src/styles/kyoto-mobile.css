@@ -63,7 +63,7 @@ html:has(.m-room) body {
   inset: 0;
 }
 .m-floor::before {
-  background: url('/assets/raster/floor-stone.webp') center / cover;
+  background: var(--kyoto-floor, url('/assets/raster/floor-stone.webp')) center / cover;
   opacity: 0.24;
 }
 .m-floor::after {

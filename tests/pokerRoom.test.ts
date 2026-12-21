@@ -1277,6 +1277,17 @@ describe('PokerTable — tomato throw', () => {
     expect(throws(h, 'b')).toHaveLength(1);
   });
 
+  it('the throw carries the thrower\'s equipped motif (Atelier); no motif means tomato', async () => {
+    const deck = riggedDeck([['QC', 'JC'], ['9S', '9D']], ['2C', '7D', '4H', '3S', '5D']);
+    const h = makeHarness({ decks: [deck] });
+    await setupTable(h, 2);
+    await h.send('a', { type: 'cosmetics:equip', loadout: { throw: 'sakura' } });
+    await h.send('a', { type: 'admin:startHand' });
+    await h.act('a', 'fold');
+    await h.send('a', { type: 'table:throwTomato', targetSeatIndex: 1 });
+    expect(throws(h, 'b')[0]).toMatchObject({ fromSeatIndex: 0, targetSeatIndex: 1, motif: 'sakura' });
+  });
+
   it('rejects a throw without a charge (ordinary fold) and never broadcasts it', async () => {
     const deck = riggedDeck([['QC', 'JC'], ['7S', '2D']], ['2C', '7D', '4H', '3S', '5D']);
     const h = makeHarness({ decks: [deck] });

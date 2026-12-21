@@ -1,5 +1,5 @@
-import { useSyncExternalStore } from 'react';
-import { sanitizeLoadout, sameLoadout, type CosmeticLoadout } from './loadout';
+import { useMemo, useSyncExternalStore } from 'react';
+import { emoteBar, sanitizeLoadout, sameLoadout, type CosmeticLoadout, type StickerDef } from './loadout';
 
 /**
  * The player's loadout on this device (guest phase, no account yet): localStorage `pokerclub:loadout`.
@@ -53,4 +53,10 @@ export function subscribeLoadout(fn: () => void): () => void {
 
 export function useLoadout(): CosmeticLoadout {
   return useSyncExternalStore(subscribeLoadout, getLoadout, getLoadout);
+}
+
+/** The own sticker tray: eight stickers with their shortcut keys 1-8 (chosen ones first, see emoteBar). */
+export function useEmoteBar(): Array<StickerDef & { shortcut: string }> {
+  const chosen = useLoadout().emotes;
+  return useMemo(() => emoteBar(chosen).map((s, i) => ({ ...s, shortcut: String(i + 1) })), [chosen]);
 }

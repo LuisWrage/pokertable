@@ -5,7 +5,7 @@ import { PokerTable } from '../party/pokerTable';
 import { parseClientMessage } from '../party/clientMessages';
 import { createCasualEconomyAdapter } from '../src/engine/economyHooks';
 import { catalog } from '../src/config/catalog.config';
-import { DECK_BACK_SRC, DECK_IDS, FRAME_IDS, canEquip, equipState, sanitizeLoadout } from '../src/cosmetics/loadout';
+import { BADGE_SRC, DECK_BACK_SRC, DECK_IDS, FRAME_IDS, STICKERS, THROW_ART, canEquip, canUseSticker, emoteBar, equipState, sanitizeLoadout, tableLoadout } from '../src/cosmetics/loadout';
 import type { ClientMessage, PublicTableState, ServerMessage } from '../src/types/protocol';
 
 describe('equip rules (no purchases yet)', () => {
@@ -15,7 +15,9 @@ describe('equip rules (no purchases yet)', () => {
     expect(equipState('deck_kintsugi')).toBe('preview');
     expect(equipState('frame_weekpass_gold')).toBe('earned');
     expect(equipState('badge_season_01')).toBe('earned');
-    expect(equipState('bg_kyoto_night')).toBe('soon');
+    expect(equipState('bg_kyoto_night')).toBe('preview');
+    expect(equipState('throw_gold_coin')).toBe('earned');
+    expect(equipState('emote_tea_sip')).toBe('preview');
     expect(equipState('nope')).toBe('soon');
   });
 
@@ -65,7 +67,8 @@ function harness() {
     if (!last || last.type !== 'state:sync') throw new Error(`no state for ${conn}`);
     return last.state;
   };
-  return { table, send, state };
+  const inbox_ = (conn: string) => inbox.get(conn) ?? [];
+  return { table, send, state, inbox: inbox_ };
 }
 
 beforeEach(() => {
@@ -98,5 +101,52 @@ describe('loadout at the table', () => {
     await h.table.connect('a', { sb: '10', bb: '20', stack: '2000', timer: '25', seats: '6' });
     await h.send('a', { type: 'cosmetics:equip', loadout: { deck: 'deck_indigo_wave' } });
     expect(h.state('a').seats.every((s) => s === null)).toBe(true);
+  });
+});
+
+describe('stickers, throws, badges, titles, floor (luis asset pack, 2026-12-21)', () => {
+  it('every sticker, throw and badge asset exists on disk', () => {
+    for (const s of STICKERS) expect(existsSync(resolve('public', `.${s.src}`)), s.src).toBe(true);
+    for (const a of Object.values(THROW_ART)) {
+      expect(existsSync(resolve('public', `.${a.flight}`)), a.flight).toBe(true);
+      expect(existsSync(resolve('public', `.${a.impact}`)), a.impact).toBe(true);
+    }
+    for (const src of Object.values(BADGE_SRC)) expect(existsSync(resolve('public', `.${src}`)), src).toBe(true);
+  });
+
+  it('the tray always holds eight stickers, chosen first, no duplicates, locked ones dropped', () => {
+    expect(emoteBar(undefined).map((s) => s.id)).toEqual(['sweat', 'thinking', 'laugh', 'cool', 'fire', 'clap', 'salt', 'skull']);
+    const bar = emoteBar(['koi_splash', 'gg', 'koi_splash', 'nope']).map((s) => s.id);
+    expect(bar).toHaveLength(8);
+    expect(bar.slice(0, 2)).toEqual(['koi_splash', 'gg']);
+    expect(new Set(bar).size).toBe(8);
+  });
+
+  it('sanitizes the new slots; pass throws and earned badges stay locked; tomato is the default', () => {
+    expect(sanitizeLoadout({ throw: 'sakura', badge: 'badge_origami', title: 'title_night_owl', background: 'bg_kyoto_night' }))
+      .toEqual({ throw: 'sakura', badge: 'badge_origami', title: 'title_night_owl', background: 'bg_kyoto_night' });
+    expect(sanitizeLoadout({ throw: 'gold_coin', badge: 'badge_season_01' })).toEqual({});
+    expect(sanitizeLoadout({ throw: 'tomato' })).toEqual({});
+    expect(sanitizeLoadout({ emotes: ['nod', 'x', 'nod', 42] })).toEqual({ emotes: ['nod'] });
+    expect(tableLoadout({ background: 'bg_kyoto_night', deck: 'deck_kintsugi' })).toEqual({ deck: 'deck_kintsugi' });
+    expect(canUseSticker('tea_sip')).toBe(true);
+    expect(canUseSticker('laugh')).toBe(true);
+    expect(canUseSticker('nope')).toBe(false);
+  });
+
+  it('the table shows badge, title and throw motif; catalog stickers can be sent', async () => {
+    const h = harness();
+    await h.table.connect('a', { sb: '10', bb: '20', stack: '2000', timer: '25', seats: '6' });
+    await h.table.connect('b', {});
+    await h.send('a', {
+      type: 'seat:join', seatIndex: 0, name: 'Anna',
+      loadout: { badge: 'badge_tea_master', title: 'title_quiet_shark', throw: 'sakura', background: 'bg_kyoto_night' },
+    });
+    await h.send('b', { type: 'seat:join', seatIndex: 1, name: 'Ben' });
+    const seat = h.state('b').seats[0]!;
+    expect(seat).toMatchObject({ badge: 'badge_tea_master', title: 'title_quiet_shark', throw: 'sakura' });
+    expect((seat as unknown as Record<string, unknown>).background).toBeUndefined();
+    await h.send('a', { type: 'emoji:send', emojiId: 'koi_splash' });
+    expect(h.inbox('b').some((m) => m.type === 'emoji:broadcast' && m.emojiId === 'koi_splash')).toBe(true);
   });
 });

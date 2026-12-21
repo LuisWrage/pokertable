@@ -1,5 +1,5 @@
 import type { CSSProperties } from 'react';
-import emojis from '../../config/emojis.json';
+import { useEmoteBar } from '../../cosmetics/loadoutStore';
 
 interface TriggerProps {
   open: boolean;
@@ -47,6 +47,7 @@ interface TrayProps {
  * layer behind it closes it on any tap elsewhere on the table.
  */
 export default function MobileStickerTray({ cooling, onPick, onClose, left, right }: TrayProps) {
+  const emojis = useEmoteBar();
   const half = Math.ceil(emojis.length / 2);
   const wing = (list: typeof emojis, side: 'left' | 'right', at: CSSProperties) => (
     <div className="pt-at m-z-tray" style={at} role="none">

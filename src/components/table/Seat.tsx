@@ -1,3 +1,4 @@
+import { BADGE_SRC, catalogItem } from '../../cosmetics/loadout';
 import { useEffect, useRef } from 'react';
 import { useReducedMotion } from 'framer-motion';
 import type { PublicSeatState } from '../../types/protocol';
@@ -154,6 +155,9 @@ export default function Seat({
         {seat.frame && !allin && !isWinner && !isActive && (
           <span className="kyoto-seat-finish" data-finish={seat.frame} aria-hidden />
         )}
+        {seat.badge && BADGE_SRC[seat.badge] && (
+          <img className="kyoto-seat-badge" src={BADGE_SRC[seat.badge]} alt="" draggable={false} aria-hidden />
+        )}
         {allin && <span className="kyoto-allin-frame" aria-hidden />}
         {fx.map((ev) => {
           const delay = { animationDelay: `${ev.delay}s` };
@@ -176,6 +180,9 @@ export default function Seat({
         <div className="kyoto-stool-text">
           {seat.isHost && <span className="kyoto-host">Host</span>}
           {seat.isExplicitBot && <span className="kyoto-host kyoto-classic" data-qa="classic-bot">BOT</span>}
+          {!seat.isHost && !seat.isExplicitBot && seat.title && (
+            <span className="kyoto-host kyoto-seat-title" data-qa="seat-title">{catalogItem(seat.title)?.nameDe}</span>
+          )}
           <div className="kyoto-player-name">{seat.name}</div>
           {/* Plain read-out: chips / BB is switched only in the top-left HUD. A click anywhere in the own name circle
               falls through to the seat and opens the sticker menu. */}

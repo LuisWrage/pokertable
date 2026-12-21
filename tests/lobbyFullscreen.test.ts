@@ -349,13 +349,18 @@ describe('coins in the competitive profile', () => {
 });
 
 describe('Atelier (equip phase, luis 2026-12-21)', () => {
-  it('shows every catalog item: decks and frames as wearable shelves, the rest as hairline rows', () => {
+  it('shows every catalog item on a wearable shelf (decks, frames, stickers, throws, badges, titles, floor)', () => {
     const html = renderToStaticMarkup(createElement(CosmeticShopView));
     expect(count(html, 'data-qa="equip-deck-')).toBe(4);
     expect(count(html, 'data-qa="equip-frame-')).toBe(4);
-    const rest = catalog.filter((i) => i.category !== 'deck' && i.category !== 'frame');
-    expect(count(html, 'data-qa="shop-item-')).toBe(rest.length);
-    for (const i of catalog) expect(html).toContain(i.nameDe.replace('&', '&amp;'));
+    expect(count(html, 'data-qa="equip-throw-')).toBe(6);
+    expect(count(html, 'data-qa="equip-badge-')).toBe(8);
+    expect(count(html, 'data-qa="equip-title-')).toBe(3);
+    expect(count(html, 'data-qa="equip-background-')).toBe(2);
+    expect(count(html, 'data-qa="emote-slot-')).toBe(8);
+    expect(count(html, 'data-qa="emote-')).toBeGreaterThanOrEqual(18 + 8);
+    // The two original stickers keep their tray names (Schwitzen, Nachdenken).
+    for (const i of catalog.filter((c) => c.id !== 'emote_sweat' && c.id !== 'emote_think')) expect(html).toContain(i.nameDe.replace('&', '&amp;'));
     expect(html).toContain('role="radiogroup"');
     expect(html).not.toContain('<svg');
   });

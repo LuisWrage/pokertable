@@ -52,7 +52,7 @@ import { foldWinShowKind, lostAsFavorite, planReaction, potReaction, ReactionBud
 import { isRegularName } from './botNames';
 import type { RoomReport } from './matchmaking/matchmaker';
 import { balancing } from './config/balancing.config';
-import { sanitizeLoadout, type CosmeticLoadout } from '../src/cosmetics/loadout';
+import { canUseSticker, sanitizeLoadout, type CosmeticLoadout } from '../src/cosmetics/loadout';
 import { between, createProfile, profileName, shouldLeave, thinkMs, varyMove, type Profile, type Reaction } from './botProfile';
 import {
   calculateSessionRpDelta,
@@ -1604,7 +1604,7 @@ export class PokerTable {
   /* ---------------------------------------- emojis ---------------------------------------- */
 
   private handleEmoji(connId: string, conn: ConnInfo, meta: PlayerMeta, emojiId: string): void {
-    if (!EMOJI_IDS.has(emojiId)) {
+    if (!canUseSticker(emojiId)) {
       this.sendError(connId, 'UNKNOWN_EMOJI', 'Unbekannter Sticker.');
       return;
     }
@@ -1689,6 +1689,7 @@ export class PokerTable {
       fromSeatIndex,
       targetSeatIndex,
       thrownAt: ts,
+      ...(this.state.seats[fromSeatIndex]?.throw ? { motif: this.state.seats[fromSeatIndex]!.throw } : {}),
     });
   }
 
@@ -4073,8 +4074,8 @@ export class PokerTable {
 /** Puts a (re-checked) loadout on a human seat: missing slots fall back to the default look. */
 function applyLoadout(seat: ServerSeatState, raw: CosmeticLoadout): void {
   const l = sanitizeLoadout(raw);
-  if (l.frame) seat.frame = l.frame;
-  else delete seat.frame;
-  if (l.deck) seat.deck = l.deck;
-  else delete seat.deck;
+  for (const key of ['frame', 'deck', 'throw', 'badge', 'title'] as const) {
+    if (l[key]) (seat as unknown as Record<string, unknown>)[key] = l[key];
+    else delete seat[key];
+  }
 }

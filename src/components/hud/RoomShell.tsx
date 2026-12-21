@@ -3,7 +3,8 @@ import '../../styles/publicCasual.css';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AnimatePresence, useReducedMotion } from 'framer-motion';
 import { useStagedTableState } from '../../utils/showdownStages';
-import emojis from '../../config/emojis.json';
+import { useEmoteBar, useLoadout } from '../../cosmetics/loadoutStore';
+import { BACKGROUND_SRC } from '../../cosmetics/loadout';
 import { soundEngine } from '../../audio/soundEngine';
 import { tableStateCues } from '../../audio/tableCues';
 import { useHeroTimerTicks } from '../../hooks/useHeroTimerTicks';
@@ -109,6 +110,17 @@ export default function RoomShell({ roomCode, navigate }: Props) {
 
   const [showBB, setShowBB] = useState(false);
   const [soundOn, setSoundOn] = useState(() => !soundEngine.isMuted());
+  const emojis = useEmoteBar();
+  // Equipped floor ("Kyoto bei Nacht"): only in this player's own view, set for the room and cleared on leave.
+  const floor = useLoadout().background;
+  useEffect(() => {
+    const root = document.documentElement.style;
+    if (floor) root.setProperty('--kyoto-floor', `url('${BACKGROUND_SRC[floor]}')`);
+    else root.removeProperty('--kyoto-floor');
+    return () => {
+      root.removeProperty('--kyoto-floor');
+    };
+  }, [floor]);
   const [emojiOn, setEmojiOn] = useState(() => window.localStorage.getItem(EMOJI_MUTE_KEY) !== 'true');
   const [wheelOpen, setWheelOpen] = useState(false);
   const [ledgerOpen, setLedgerOpen] = useState(false);
@@ -284,7 +296,7 @@ export default function RoomShell({ roomCode, navigate }: Props) {
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [me, sendEmoji]);
+  }, [me, sendEmoji, emojis]);
 
   // ---- deal / flip / show sounds from state diffs (one place, so desktop and mobile never double up) ----
   const prev = useRef<PublicTableState | null>(null);

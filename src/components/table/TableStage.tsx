@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { motion, useReducedMotion } from 'framer-motion';
 import type { CardCode, PublicTableState } from '../../types/protocol';
-import emojis from '../../config/emojis.json';
+import { stickerById } from '../../cosmetics/loadout';
 import { useRasterAsset } from '../../hooks/useRasterAsset';
 import type { EmojiEvent, TomatoEvent } from '../../hooks/useRoomConnection';
 import Sticker from '../common/Sticker';
@@ -489,7 +489,7 @@ export default function TableStage({
       {!emojiMuted &&
         emojiEvents.map((ev) => {
           const slot = slotOf(ev.seatIndex);
-          const def = emojis.find((e) => e.id === ev.emojiId);
+          const def = stickerById(ev.emojiId);
           if (!slot || !def || state.seats[ev.seatIndex]?.playerId !== ev.playerId) return null;
           return (
             <div key={ev.key} className="kyoto-emoji" style={at(slot.emojiBubble)}>
