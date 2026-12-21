@@ -13,6 +13,9 @@ import { seatFlag } from './seatFlag';
 import '../../styles/kyoto-bots.css';
 import { useCompetitiveTable } from '../competitive/competitiveContext';
 import { LineIcon } from '../competitive/CompIcon';
+import WinMoment from './WinMoment';
+import { shouldPlayWinMoment } from '../../cosmetics/winMoment';
+import { useOthersFx } from '../../cosmetics/fxPrefs';
 
 interface Props {
   seat: PublicSeatState;
@@ -101,6 +104,10 @@ export default function Seat({
     .filter(Boolean)
     .join(' ');
 
+  // Equipped win moment: once per won showdown or big pot, after the payout glide (same beat as the win rim).
+  const othersFx = useOthersFx();
+  const winFx = seat.win ? [...fx].reverse().find((e) => e.kind === 'win' && shouldPlayWinMoment(e, bigBlind)) : undefined;
+
   const flag = seatFlag(seat);
   const innerFlag = flag && !PLAQUE_FLAGS.has(flag.kind) ? flag : null;
   const stackText = fmtAmount(seat.stack, bigBlind, showBB);
@@ -176,6 +183,15 @@ export default function Seat({
           }
           return null;
         })}
+        {winFx && seat.win && (
+          <WinMoment
+            key={winFx.id}
+            effect={seat.win}
+            delay={winFx.delay + MOTION.toWinner * 0.6}
+            seed={hashSeed(`${winFx.handId ?? ''}:${seat.playerId}`)}
+            subtle={!isMe && othersFx === 'subtle'}
+          />
+        )}
         {isWinner && <span className="kyoto-winner-mark" data-qa="winner" aria-hidden />}
         <div className="kyoto-stool-text">
           {seat.isHost && <span className="kyoto-host">Host</span>}
@@ -223,4 +239,11 @@ export default function Seat({
       )}
     </div>
   );
+}
+
+/** Stable small seed from a string (same petals on every client for the same win). */
+function hashSeed(s: string): number {
+  let h = 2166136261;
+  for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619);
+  return h >>> 0;
 }

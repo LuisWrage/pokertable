@@ -18,6 +18,8 @@ export interface SlotLayout {
    * stands right of a low pile (max 2 chips per column) instead of under it (scripts/compute-zone-anchors.ts).
    */
   betCompact?: boolean;
+  /** Chips per column of the street bet (default 6, `betCompact` 2). */
+  betPerColumn?: number;
   emojiBubble: Pt;
   /** Table-show landing spot of thrown cards (scripts/compute-show-landing.mjs), with the landed pair's fan (cqw). */
   showCards?: Pt & { fan?: number };
@@ -30,6 +32,12 @@ export interface CenterLayout {
   potChips: Pt;
   /** Box of the five community cards (stage %): a pot share never flies across it, it passes one of its ends. */
   boardBox?: { left: number; right: number; top: number; bottom: number };
+  /** The pot lies on the far side of the board (portrait): flights pass below the community cards, straight. */
+  underBoard?: boolean;
+  /** Largest pot pile (columns, chips per column); default: the 16:9 table's. */
+  potPileMax?: { columns: number; perColumn: number };
+  /** Stage width (px) at which one chip unit (--s) is 1px; default 1440. */
+  refW?: number;
   /** Progress at which a pot share fades (portrait: the pile is gone before it reaches the winner's tabled cards). */
   winFadeFrom?: number;
   /** Stage height in cqw (default: the 16:9 table). */

@@ -1,6 +1,6 @@
 import type { GameMode, HandActionRecord, StakeTierId } from './economy';
 import type { TierId } from '../competitive/tiers';
-import type { BadgeId, CosmeticLoadout, DeckId, FrameId, ThrowId, TitleId } from '../cosmetics/loadout';
+import type { BadgeId, ChipSkinId, CosmeticLoadout, DeckId, FrameId, ThrowId, TitleId, WinEffectId } from '../cosmetics/loadout';
 
 export type Suit = 'S' | 'H' | 'D' | 'C';
 export type Rank = 'A' | 'K' | 'Q' | 'J' | 'T' | '9' | '8' | '7' | '6' | '5' | '4' | '3' | '2';
@@ -158,6 +158,10 @@ export interface PublicSeatState {
   badge?: BadgeId;
   /** Title in the small line above the name (the host label wins). */
   title?: TitleId;
+  /** Chip set: glaze / inlay over this seat's stack and bet chips (value colours stay). */
+  chips?: ChipSkinId;
+  /** Win moment: short effect at this stool after a won showdown or a big pot. */
+  win?: WinEffectId;
   seatIndex: number;
   playerId: string;
   name: string;

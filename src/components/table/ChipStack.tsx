@@ -6,6 +6,8 @@ import {
   buildStreetBetChips,
   type ChipColumn,
 } from '../../utils/chipBreakdown';
+import { CHIP_SKIN_SRC, type ChipSkinId } from '../../cosmetics/loadout';
+import '../../styles/kyoto-cosmetics.css';
 
 export type ChipVariant = 'playerStack' | 'streetBet' | 'centerPot';
 
@@ -19,6 +21,8 @@ export interface ChipStackProps {
   columns?: ChipColumn[];
   /** Street bet in a thin band (slot `betCompact`): at most 2 chips per column. */
   compact?: boolean;
+  /** The owner's chip set: a glaze / inlay layer over every chip (value colours stay). Never on the shared pot. */
+  skin?: ChipSkinId;
 }
 
 function columnsFor(amount: number, variant: ChipVariant, seatIndex: number, compact: boolean): ChipColumn[] {
@@ -48,11 +52,17 @@ function onSpriteError(e: SyntheticEvent<HTMLImageElement>, fallback: string) {
  * anchor: per column a soft multiply ground shadow, then each chip lifted by one vertical
  * step with a solid clay edge underneath (see .kyoto-chip-* in table.css).
  */
-export default function ChipStack({ amount, variant, seatIndex = 0, className, columns: given, compact = false }: ChipStackProps) {
+export default function ChipStack({ amount, variant, seatIndex = 0, className, columns: given, compact = false, skin }: ChipStackProps) {
   const columns = given ?? columnsFor(amount, variant, seatIndex, compact);
   if (columns.length === 0) return null;
+  const skinSrc = skin ? CHIP_SKIN_SRC[skin] : undefined;
   return (
-    <div className={`kyoto-chip-cluster ${VARIANT_CLASS[variant]} ${className ?? ''}`} data-chips={variant} aria-hidden>
+    <div
+      className={`kyoto-chip-cluster ${VARIANT_CLASS[variant]} ${className ?? ''}`}
+      data-chips={variant}
+      data-skin={skinSrc ? skin : undefined}
+      aria-hidden
+    >
       {columns.map((col) => {
         const colStyle: VarStyle = { '--ox': col.offsetX, '--oy': col.offsetY };
         return (
@@ -82,6 +92,9 @@ export default function ChipStack({ amount, variant, seatIndex = 0, className, c
                       draggable={false}
                       onError={(e) => onSpriteError(e, col.visual.svgFallbackSrc)}
                     />
+                    {skinSrc && (
+                      <img className="kyoto-chip-skin" data-d={col.denomination} src={skinSrc} alt="" draggable={false} />
+                    )}
                   </motion.span>
                 );
               })}

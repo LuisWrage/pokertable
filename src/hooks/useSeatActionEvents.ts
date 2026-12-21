@@ -37,21 +37,79 @@ export interface SeatActionEvent {
   closing?: boolean;
   /** Signed server result. Older snapshots may lack it. */
   net?: number;
+  /** win only: the pot was decided at a showdown (hands were scored), not by everyone else folding. */
+  showdown?: boolean;
   handId?: string;
   roomCode?: string;
 }
 
 /** Motion timings (seconds). Easing and durations follow the Kyoto andon spec. */
 export const MOTION = {
-  callSlide: 0.26,
-  betPush: 0.24,
+  callSlide: 0.32,
+  betPush: 0.3,
   allinColumnStagger: 0.035,
-  collect: 0.34,
+  collect: 0.42,
   collectStagger: 0.03,
-  toWinner: 0.42,
+  toWinner: 0.52,
   /** Small breath between the closing chip slide and the sweep into the pot. */
   settle: 0.06,
 } as const;
+
+/**
+ * A call and the street change that follows it often arrive as two snapshots, a few milliseconds apart. The sweep
+ * (and everything after it: uncalled return, pot share) then waits until the chips of the earlier snapshot have
+ * landed; otherwise a pile would be collected while part of it is still in the air. `busyS`: seconds until the
+ * last running slide lands.
+ */
+export function afterRunningSlides<T extends { kind: SeatActionKind; delay: number }>(drafts: T[], busyS: number): T[] {
+  if (busyS <= 0) return drafts;
+  const late = (d: T) => d.kind === 'collect' || d.kind === 'return' || d.kind === 'win';
+  const first = Math.min(...drafts.filter(late).map((d) => d.delay));
+  const shift = busyS + MOTION.settle - first;
+  if (!Number.isFinite(shift) || shift <= 0) return drafts;
+  return drafts.map((d) => (late(d) ? { ...d, delay: d.delay + shift } : d));
+}
+
+/** Seconds until the last chip slide of these events lands (0: nothing slides). */
+export function slidesLandS(drafts: ReadonlyArray<Pick<SeatActionEvent, 'kind' | 'stackBefore' | 'delay' | 'amount'>>): number {
+  return drafts.reduce((end, d) => (d.amount > 0 && slideSeconds(d) > 0 ? Math.max(end, d.delay + slideSeconds(d)) : end), 0);
+}
+
+/** Seconds until the street bets of these events lie in the pot (0: nothing is swept). */
+export function sweepLandS(drafts: ReadonlyArray<Pick<SeatActionEvent, 'kind' | 'delay'>>): number {
+  return drafts.reduce((end, d) => (d.kind === 'collect' ? Math.max(end, d.delay + MOTION.collect) : end), 0);
+}
+
+/** Breath between the last chips landing in the pot and the first new community card. */
+const BOARD_BREATH_S = 0.04;
+
+/**
+ * New community cards wait until the street bets lie in the pot (sweep first, then the deal). 0 when nothing is
+ * swept or no card is new. `busyS`: chips of an earlier snapshot still on their way.
+ */
+export function boardLeadS(prev: PublicTableState | null, next: PublicTableState, busyS = 0): number {
+  if (!prev || prev.handId !== next.handId || next.board.length <= prev.board.length) return 0;
+  const land = sweepLandS(afterRunningSlides(diffSeatActions(prev, next), busyS));
+  return land > 0 ? land + BOARD_BREATH_S : 0;
+}
+
+/** Deal delay (s) of the community cards that arrive with this very snapshot (see `boardLeadS`). */
+export function useBoardLead(state: PublicTableState): number {
+  const ref = useRef<{ state: PublicTableState | null; until: number; lead: number }>({ state: null, until: 0, lead: 0 });
+  const cur = ref.current;
+  if (cur.state !== state) {
+    // Decided while rendering: the new card must not show for one frame before it knows that it has to wait.
+    const now = performance.now();
+    const busy = Math.max(0, (cur.until - now) / 1000);
+    const slides = slidesLandS(diffSeatActions(cur.state, state));
+    ref.current = {
+      state,
+      until: Math.max(cur.until, now + slides * 1000),
+      lead: cur.state && cur.state.board.length === state.board.length && cur.state.handId === state.handId ? cur.lead : boardLeadS(cur.state, state, busy),
+    };
+  }
+  return ref.current.lead;
+}
 
 /** Max number of all-in columns (matches buildPlayerStackChips). */
 const ALLIN_COLUMNS = 3;
@@ -186,12 +244,13 @@ export function diffSeatActions(prev: PublicTableState | null, next: PublicTable
     for (const { playerId, amount } of next.lastHandLog.winners) {
       if (amount > 0) prizes.set(playerId, (prizes.get(playerId) ?? 0) + amount);
     }
+    const showdown = next.lastHandLog.winners.some((w) => !!w.handName);
     for (const [playerId, amount] of prizes) {
       const seat = next.seats.find((s) => s !== null && s.playerId === playerId);
       if (!seat) continue;
       out.push({ kind: 'win', seatIndex: seat.seatIndex, playerId, amount, delay,
         stackBefore: Math.max(0, seat.stack - amount), net: next.lastHandLog.winnerNet?.[playerId],
-        handId: next.handId, roomCode: next.roomCode });
+        handId: next.handId, roomCode: next.roomCode, showdown });
     }
   }
   return out;
@@ -262,6 +321,8 @@ export function useSeatActionEvents(
   const prevRef = useRef<PublicTableState | null>(null);
   const idRef = useRef(1);
   const timers = useRef<number[]>([]);
+  /** performance.now() at which the last chip slide lands. */
+  const slidesUntil = useRef(0);
   const [events, setEvents] = useState<SeatActionEvent[]>([]);
   const [lastStamp, setLastStamp] = useState<Record<string, number>>({});
 
@@ -282,8 +343,10 @@ export function useSeatActionEvents(
       setEvents([]);
       setLastStamp({});
     }
-    const drafts = diffSeatActions(prev, state);
+    const now = performance.now();
+    const drafts = afterRunningSlides(diffSeatActions(prev, state), (slidesUntil.current - now) / 1000);
     if (drafts.length === 0) return;
+    slidesUntil.current = Math.max(slidesUntil.current, now + slidesLandS(drafts) * 1000);
     const fresh = drafts.map(d => ({ ...d, id: idRef.current++ }));
     setEvents((list) => [...list, ...fresh]);
 

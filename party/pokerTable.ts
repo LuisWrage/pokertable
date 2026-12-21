@@ -4116,7 +4116,7 @@ export class PokerTable {
 /** Puts a (re-checked) loadout on a human seat: missing slots fall back to the default look. */
 function applyLoadout(seat: ServerSeatState, raw: CosmeticLoadout): void {
   const l = sanitizeLoadout(raw);
-  for (const key of ['frame', 'deck', 'throw', 'badge', 'title'] as const) {
+  for (const key of ['frame', 'deck', 'throw', 'badge', 'title', 'chips', 'win'] as const) {
     if (l[key]) (seat as unknown as Record<string, unknown>)[key] = l[key];
     else delete seat[key];
   }

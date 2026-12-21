@@ -116,7 +116,11 @@ function breakdown(amount: number, maxColumns: number, maxChipsPerColumn: number
     });
   }
 
-  // Organic tight triangular/horizontal cluster offsets
+  return clustered(cols);
+}
+
+/** Organic tight triangular/horizontal cluster offsets. */
+function clustered(cols: ChipColumn[]): ChipColumn[] {
   const layouts: Record<number, Array<[number, number]>> = {
     1: [[0, 0]],
     2: [[-11, 1], [11, -1]],
@@ -142,8 +146,9 @@ export function buildStreetBetChips(bet: number, seatIndex = 0, maxPerColumn = 6
   return breakdown(bet, 2, maxPerColumn, seatIndex * 31 + 7);
 }
 
-export function buildCenterPotChips(pot: number): ChipColumn[] {
-  return breakdown(pot, 4, 8, 97);
+/** `max`: smaller pile where the cloth around the pot is narrow (portrait phone). */
+export function buildCenterPotChips(pot: number, max: { columns: number; perColumn: number } = { columns: 4, perColumn: 8 }): ChipColumn[] {
+  return breakdown(pot, max.columns, max.perColumn, 97);
 }
 
 /** Smallest chip the hero bets with at this blind level: the largest denomination <= big blind. */
@@ -190,3 +195,8 @@ export function buildHeroStackChips(available: number, bigBlind: number, seatInd
   });
 }
 
+/** The hero's stack as one tight pile (phone): the same playable chips as on the desktop, clustered like a bet. */
+export function buildHeroPile(stack: number, bigBlind: number, seatIndex = 0): ChipColumn[] {
+  const cols = buildHeroStackChips(stack, bigBlind, seatIndex, 3);
+  return cols.length > 0 ? clustered(cols) : buildPlayerStackChips(stack, seatIndex);
+}

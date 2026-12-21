@@ -23,7 +23,9 @@ import ActionConsole from './ActionConsole';
 import ChipLeaderboard from './ChipLeaderboard';
 import CornerControls from './CornerControls';
 import CornerPlaque from './CornerPlaque';
-import HandReadout from './HandReadout';
+import { LiveHandReadout } from './HandReadout';
+import { dealOrder, useDealLead } from '../../config/cardMotion';
+import { preloadCards } from '../../utils/assetPreloader';
 import HeroMicroBar from './HeroMicroBar';
 import JoinDialog from './JoinDialog';
 import PasswordGate from './PasswordGate';
@@ -83,6 +85,7 @@ export default function RoomShell({ roomCode, navigate }: Props) {
   const [hopError, setHopError] = useState('');
   const hop = useRef<AbortController | null>(null);
   useEffect(() => () => hop.current?.abort(), []);
+  useEffect(preloadCards, []);
   async function nextTable() {
     if (hop.current) return;
     const controller = new AbortController();
@@ -106,6 +109,7 @@ export default function RoomShell({ roomCode, navigate }: Props) {
   // A showdown result is played in phases (action, reveal, mark, paid); everything else is the server snapshot.
   const reducedMotion = useReducedMotion();
   const state = useStagedTableState(liveState, mySeatIndex, !!reducedMotion);
+  const dealLead = useDealLead(state);
   const me = state && mySeatIndex !== null ? state.seats[mySeatIndex] ?? null : null;
 
   const [showBB, setShowBB] = useState(false);
@@ -513,7 +517,7 @@ export default function RoomShell({ roomCode, navigate }: Props) {
 
   const heroHand =
     state && me && me.holeCards && me.holeCards.length > 0 && me.status !== 'folded' ? (
-      <HandReadout key={state.handId} hole={me.holeCards} board={state.board} />
+      <LiveHandReadout key={state.handId} state={state} hole={me.holeCards} dealOrder={0} dealLead={dealLead} />
     ) : null;
 
   // Hero micro bar under the hole cards: hand strength (stickers: hover circles at the hero's name circle).
@@ -588,7 +592,7 @@ export default function RoomShell({ roomCode, navigate }: Props) {
               overlay={overlay}
               heroCaption={
                 me && me.holeCards && me.holeCards.length > 0 && me.status !== 'folded' ? (
-                  <HandReadout key={state.handId} hole={me.holeCards} board={state.board} tapPulseMs={1600} />
+                  <LiveHandReadout key={state.handId} state={state} hole={me.holeCards} dealOrder={dealOrder(state.seats, state.dealerSeatIndex, me.seatIndex)} dealLead={dealLead} tapPulseMs={1600} />
                 ) : null
               }
               onInvite={publicCasual ? undefined : invite}

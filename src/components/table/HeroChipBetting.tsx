@@ -24,6 +24,7 @@ import {
 import { actionCase, fmtChips } from '../common/format';
 import { EASE_GLIDE } from './ChipFlightLayer';
 import ChipStack from './ChipStack';
+import { CHIP_SKIN_SRC, type ChipSkinId } from '../../cosmetics/loadout';
 import { BET_LINE, DROP_PLAQUE, HERO_STAGE_PILE, STAGE_H_CQW, type Pt, type SlotLayout } from './layout';
 
 interface Props {
@@ -391,6 +392,9 @@ export default function HeroChipBetting({ seat, slot, bigBlind, stageRef, stagin
                         transition={{ duration: 0.16 }}
                       >
                         <img src={col.visual.webpSrc} alt="" draggable={false} />
+                        {seat.chips && (
+                          <img className="kyoto-chip-skin" data-d={col.denomination} src={CHIP_SKIN_SRC[seat.chips]} alt="" draggable={false} />
+                        )}
                       </motion.span>
                     ))}
                   </AnimatePresence>
@@ -421,7 +425,7 @@ export default function HeroChipBetting({ seat, slot, bigBlind, stageRef, stagin
               }
             }}
           >
-            <ChipStack amount={staged} variant="streetBet" seatIndex={seat.seatIndex} />
+            <ChipStack amount={staged} variant="streetBet" seatIndex={seat.seatIndex} skin={seat.chips} />
           </button>
         )}
         {stagingBar && <div className="kyoto-slot-stage-bar">{stagingBar}</div>}
@@ -431,7 +435,7 @@ export default function HeroChipBetting({ seat, slot, bigBlind, stageRef, stagin
       {drag && (
         <motion.div className="kyoto-drag-ghost" style={{ x: gx, y: gy }} data-qa="drag-ghost" data-phase={drag.phase}>
           <div className={`kyoto-drag-lift ${reduce ? '' : 'is-lifted'} ${drag.phase === 'return' ? 'is-landing' : ''}`}>
-            <ChipStack amount={drag.amount} variant="streetBet" columns={drag.columns} />
+            <ChipStack amount={drag.amount} variant="streetBet" columns={drag.columns} skin={seat.chips} />
           </div>
         </motion.div>
       )}
@@ -444,6 +448,7 @@ export default function HeroChipBetting({ seat, slot, bigBlind, stageRef, stagin
           to={slot.betChips}
           amount={g.total}
           seatIndex={seat.seatIndex}
+          skin={seat.chips}
           settled={ctl?.commit?.id !== g.id}
           onDone={() => dropGlide(g.id)}
         />
@@ -455,7 +460,7 @@ export default function HeroChipBetting({ seat, slot, bigBlind, stageRef, stagin
 /** Short overlap after landing so the arriving pile and the real bet pile (same breakdown) hand over invisibly. */
 const LAND_LINGER_MS = 80;
 
-function CommitGlide({ from, to, amount, seatIndex, settled, onDone }: { from: StagePt; to: Pt; amount: number; seatIndex: number; settled: boolean; onDone: () => void }) {
+function CommitGlide({ from, to, amount, seatIndex, skin, settled, onDone }: { from: StagePt; to: Pt; amount: number; seatIndex: number; skin?: ChipSkinId; settled: boolean; onDone: () => void }) {
   const reduce = useReducedMotion() ?? false;
   const p = useMotionValue(reduce ? 1 : 0);
   const [landed, setLanded] = useState(reduce);
@@ -480,7 +485,7 @@ function CommitGlide({ from, to, amount, seatIndex, settled, onDone }: { from: S
   return (
     <motion.div className="kyoto-flight" data-qa="commit-glide" style={{ left: pct(from.x), top: pct(from.y), x, y }}>
       {/* Same breakdown as the hero's bet pile it turns into (the street total). */}
-      <ChipStack amount={amount} variant="streetBet" seatIndex={seatIndex} />
+      <ChipStack amount={amount} variant="streetBet" seatIndex={seatIndex} skin={skin} />
     </motion.div>
   );
 }

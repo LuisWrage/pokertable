@@ -349,10 +349,12 @@ describe('coins in the competitive profile', () => {
 });
 
 describe('Atelier (equip phase, luis 2026-12-21)', () => {
-  it('shows every catalog item on a wearable shelf (decks, frames, stickers, throws, badges, titles, floor)', () => {
+  it('shows every catalog item on a shelf or in the catalog list (decks, frames, chips, wins, stickers, throws, badges, titles, floor)', () => {
     const html = renderToStaticMarkup(createElement(CosmeticShopView));
-    expect(count(html, 'data-qa="equip-deck-')).toBe(4);
-    expect(count(html, 'data-qa="equip-frame-')).toBe(4);
+    expect(count(html, 'data-qa="equip-deck-')).toBe(8);
+    expect(count(html, 'data-qa="equip-frame-')).toBe(7);
+    expect(count(html, 'data-qa="equip-chips-')).toBe(5);
+    expect(count(html, 'data-qa="equip-win-')).toBe(4);
     expect(count(html, 'data-qa="equip-throw-')).toBe(6);
     expect(count(html, 'data-qa="equip-badge-')).toBe(8);
     expect(count(html, 'data-qa="equip-title-')).toBe(3);
@@ -378,7 +380,9 @@ describe('Atelier (equip phase, luis 2026-12-21)', () => {
     const html = renderToStaticMarkup(createElement(CosmeticShopView));
     expect(html).not.toMatch(/Kaufen<|Jetzt kaufen/);
     expect(html).toMatch(/data-qa="equip-frame-frame_weekpass_gold"[^>]*>/);
-    expect(html).toMatch(/aria-disabled="true"[^>]*data-qa="equip-frame-frame_weekpass_gold"/);
+    // Locked pieces can still be tapped to look at them in the try-on; they show the lock, never "Tragen".
+    expect(html).toMatch(/class="lc-fach is-locked"[^>]*data-qa="equip-frame-frame_weekpass_gold"/);
+    expect(html).toMatch(/data-qa="equip-frame-frame_weekpass_gold"[^>]*>(?:(?!<\/button>).)*Wochenpass/s);
   });
 });
 

@@ -1290,6 +1290,94 @@
 .lc-exhibit-title-line { font-size: 11px; font-weight: 500; color: rgba(210, 194, 172, 0.78); }
 .lc-exhibit-title-name { font-size: 15px; font-weight: 700; color: #F5EFE6; }
 
+/* Atelier, round 3: chip sets, win moments, sets, season (2026-12-21) */
+.lc-exhibit-chips.lc-exhibit-chipset { --s: 2.3px; top: 70%; }
+.lc-exhibit-chips.lc-exhibit-chipset .kyoto-chip-col:nth-child(n) { filter: none; }
+.lc-fach:hover .lc-exhibit-chips.lc-exhibit-chipset { transform: translateY(-3px); }
+.lc-exhibit-stool .lc-win-rest { position: absolute; inset: 0; width: 100%; height: 100%; filter: none; pointer-events: none; }
+.lc-switch-row {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  min-height: 48px;
+  padding: 0 16px;
+  border-bottom: 1px solid var(--lc-hair);
+  font-size: 13.5px;
+  color: #C3C9D3;
+}
+.lc-set-row {
+  display: grid;
+  grid-template-columns: 120px minmax(0, 1fr) 140px 150px;
+  align-items: center;
+  gap: 12px;
+  min-height: 56px;
+  padding: 8px 16px;
+  border-bottom: 1px solid var(--lc-hair-soft);
+  font-size: 13.5px;
+  color: #C3C9D3;
+}
+.lc-set-name { font-weight: 600; color: #F2ECE2; }
+.lc-set-parts { font-size: 12.5px; line-height: 1.45; color: #9CA4B1; }
+.lc-set-price { display: inline-flex; justify-content: flex-end; align-items: baseline; gap: 10px; color: #DFC280; white-space: nowrap; }
+.lc-set-price s { color: #858E9D; text-decoration-thickness: 1px; }
+.lc-set-wear {
+  justify-self: end;
+  min-width: 120px;
+  min-height: 36px;
+  padding: 0 14px;
+  border: 1px solid rgba(236, 228, 214, 0.22);
+  border-radius: 3px;
+  background: none;
+  color: #EAE2D2;
+  font: inherit;
+  font-size: 13px;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: border-color 160ms var(--lc-ease), background 160ms var(--lc-ease);
+}
+.lc-set-wear:hover { border-color: rgba(236, 228, 214, 0.5); background: rgba(236, 228, 214, 0.04); }
+.lc-set-wear:disabled { border-color: rgba(236, 228, 214, 0.1); color: rgba(234, 226, 210, 0.5); cursor: default; background: none; }
+.lc-season-note {
+  flex: none;
+  display: grid;
+  grid-template-columns: 120px minmax(0, 1fr);
+  gap: 12px;
+  margin: 18px 0 26px;
+  padding: 0 16px;
+  font-size: 12.5px;
+  line-height: 1.5;
+  color: #9CA4B1;
+}
+.lc-season-name { font-weight: 600; color: #DDE1E8; }
+@media (max-width: 900px) {
+  .lc-set-row { grid-template-columns: minmax(0, 1fr) auto; padding: 10px 8px; }
+  .lc-set-parts { grid-column: 1 / -1; grid-row: 2; }
+  .lc-set-price { grid-column: 1; justify-content: flex-start; }
+  .lc-set-wear { grid-column: 2; grid-row: 1 / span 1; min-height: 44px; }
+  .lc-switch-row { padding: 0 8px; }
+  .lc-season-note { grid-template-columns: 1fr; padding: 0 8px; }
+}
+
+/* Atelier try-on entry points: a set row and a catalog row open the try-on (AtelierTryOn.tsx). */
+.lc-row-open {
+  justify-self: start;
+  max-width: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  font-family: inherit;
+  font-size: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.lc-row-open:focus-visible { outline: 1px solid var(--lc-line); outline-offset: 3px; }
+.lc-set-row.is-tappable,
+.lc-later-row.is-tappable { cursor: pointer; transition: background 160ms var(--lc-ease); }
+.lc-set-row.is-tappable:hover,
+.lc-later-row.is-tappable:hover { background: rgba(236, 228, 214, 0.03); }
+
 /* ============================================================================ Konto (account) reading view */
 /* Same law as Rangliste / Shop: type and 1px hairlines in front of the dimmed room, no card, no box. */
 .lc-account { width: min(620px, 100%); }

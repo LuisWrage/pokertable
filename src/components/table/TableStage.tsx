@@ -11,7 +11,8 @@ import '../../styles/table.css';
 import '../../styles/kyoto-polish.css';
 import BetTag, { AmountText } from './BetTag';
 import BoardSlots from './BoardSlots';
-import { useSeatActionEvents, type SeatActionEvent } from '../../hooks/useSeatActionEvents';
+import { useDealLead } from '../../config/cardMotion';
+import { useBoardLead, useSeatActionEvents, type SeatActionEvent } from '../../hooks/useSeatActionEvents';
 import ChipFlightLayer, { EASE_GLIDE, WIN_LABEL_MS, useChipFlights } from './ChipFlightLayer';
 import ChipStack from './ChipStack';
 import { HandHighlightProvider } from './handHighlightContext';
@@ -118,6 +119,8 @@ export default function TableStage({
 
   const { events, lastStamp } = useSeatActionEvents(state, { heroPlayerId: mySeatIndex !== null ? state.seats[mySeatIndex]?.playerId ?? null : null });
   const { flights, winLabels, betHold, potShown, potPulse, removeFlight } = useChipFlights(state, events, slotOf, center, betDraft?.ownGlideRef);
+  const boardLead = useBoardLead(state);
+  const dealLead = useDealLead(state);
   const fxBySeat = useMemo(() => {
     const m = new Map<string, SeatActionEvent[]>();
     for (const ev of events) {
@@ -242,6 +245,7 @@ export default function TableStage({
           rabbitCards={state.rabbitHuntCards ?? []}
           canReveal={canRevealBoard}
           onReveal={onRevealBoard}
+          dealLead={boardLead}
         />
 
         <PotCluster
@@ -318,7 +322,7 @@ export default function TableStage({
             )}
             {!isMe && seat.stack > 0 && (
               <div className="pt-at kyoto-z-stack" style={at(slot.stackChips)}>
-                <ChipStack amount={seat.stack} variant="playerStack" seatIndex={seat.seatIndex} />
+                <ChipStack amount={seat.stack} variant="playerStack" seatIndex={seat.seatIndex} skin={seat.chips} />
               </div>
             )}
 
@@ -334,6 +338,7 @@ export default function TableStage({
                 folded={folded}
                 dealFrom={dealFrom}
                 order={slotFor(seat.seatIndex, hero, n)}
+                dealLead={dealLead}
                 lookOf={lookOf}
                 foldDrag={isMe ? foldDrag : undefined}
               />
@@ -426,7 +431,7 @@ export default function TableStage({
             {/* Street bet: clay chips + hairline amount (chips arrive via ChipFlightLayer) */}
             {shownBet > 0 && (
               <div key={`bet-${state.handId}-${state.street}-${seat.playerId}`} className="pt-at kyoto-z-bet" style={at(slot.betChips)}>
-                <ChipStack amount={shownBet} variant="streetBet" seatIndex={seat.seatIndex} compact={!!slot.betCompact} />
+                <ChipStack amount={shownBet} variant="streetBet" seatIndex={seat.seatIndex} compact={!!slot.betCompact} skin={seat.chips} />
                 <BetTag text={fmt(shownBet)} side={!!slot.betCompact} />
               </div>
             )}

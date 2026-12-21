@@ -1,6 +1,7 @@
 import { useEffect, useRef, type CSSProperties } from 'react';
-import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
+import { AnimatePresence, motion, useReducedMotion, type Easing } from 'framer-motion';
 import type { CardCode } from '../../types/protocol';
+import { CARD_THROW_EASE } from '../../config/cardMotion';
 import PtCard, { type CardLook } from './PtCard';
 import type { Pt } from './layout';
 
@@ -28,6 +29,8 @@ interface Props {
 export const THROW_CARD_W = 3.5;
 const EASE_THROW = [0.22, 1, 0.36, 1] as const;
 const THROW_S = 0.46;
+/** Up to the peak, then down onto the felt. */
+const ARC_EASE: Easing[] = ['easeOut', 'easeInOut'];
 /** Card 2 of a pair leaves 90ms after card 1. */
 const STAGGER_S = 0.09;
 /** Natural resting tilt on the felt. */
@@ -97,7 +100,7 @@ export default function TableShowCards({ handId, playerId, cards, tabled, from, 
                   animate={{ opacity: 1 }}
                   transition={{ duration: 0.12 }}
                 >
-                  <PtCard code={code} look={look} handHl={isHero} />
+                  <PtCard code={code} look={look} handHl={isHero} instant />
                 </motion.div>
               );
             }
@@ -108,17 +111,19 @@ export default function TableShowCards({ handId, playerId, cards, tabled, from, 
                 style={style}
                 initial={{ x: `${fx}cqw`, y: `${fy}cqw`, scale: startScale, rotate: startRot, opacity: 0 }}
                 animate={{
-                  x: [`${fx}cqw`, `${fx * 0.34}cqw`, '0cqw'],
-                  y: [`${fy}cqw`, `${fy * 0.34 - 1.1}cqw`, '0cqw'],
+                  x: '0cqw',
+                  y: '0cqw',
                   scale: [startScale, 1.16, 1.08],
                   rotate: [startRot, rest + sign * 9, rest],
-                  opacity: [0, 1, 1],
+                  opacity: 1,
                 }}
                 transition={{
                   duration: THROW_S,
                   delay,
-                  ease: EASE_THROW,
-                  times: [0, 0.52, 1],
+                  ease: CARD_THROW_EASE,
+                  // height and swing rest at their peak, the way over the felt runs through
+                  scale: { duration: THROW_S, delay, times: [0, 0.52, 1], ease: ARC_EASE },
+                  rotate: { duration: THROW_S, delay, times: [0, 0.52, 1], ease: ARC_EASE },
                   opacity: { duration: 0.08, delay },
                 }}
               >
@@ -127,13 +132,15 @@ export default function TableShowCards({ handId, playerId, cards, tabled, from, 
                   aria-hidden
                   initial={{ boxShadow: SHADOW.start }}
                   animate={{ boxShadow: [SHADOW.start, SHADOW.mid, SHADOW.land] }}
-                  transition={{ duration: THROW_S, delay, ease: EASE_THROW, times: [0, 0.52, 1] }}
+                  transition={{ duration: THROW_S, delay, ease: ARC_EASE, times: [0, 0.52, 1] }}
                 />
                 <PtCard
                   code={code}
                   look={look}
                   handHl={isHero}
-                  thrown={isHero ? null : { duration: THROW_S * 0.62, delay: delay + THROW_S * 0.12 }}
+                  instant={isHero}
+                  flipDuration={THROW_S * 0.7}
+                  flipDelay={delay + THROW_S * 0.12}
                 />
               </motion.div>
             );
