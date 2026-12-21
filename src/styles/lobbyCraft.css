@@ -1384,8 +1384,6 @@
 .lc-account-line { margin: 0 0 20px; font-size: 13.5px; line-height: 1.45; color: #E9E2D5; }
 .lc-account-actions { display: flex; flex-wrap: wrap; gap: 12px; padding: 4px 0 24px; }
 .lc-account-fine { margin: 0; padding-top: 16px; border-top: 1px solid rgba(236, 228, 214, 0.10); font-size: 12px; line-height: 1.45; color: #858E9D; }
-.lc-account-fine.is-plain { border-top: 0; }
-.lc-account-privacy { color: #C3C9D3; text-underline-offset: 3px; }
 .lc-account-rows { display: flex; flex-direction: column; border-top: 1px solid rgba(236, 228, 214, 0.10); }
 .lc-account-row {
   display: flex;

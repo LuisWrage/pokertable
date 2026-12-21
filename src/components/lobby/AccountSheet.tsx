@@ -24,8 +24,6 @@ const RETURN_LINE: Record<ReturnResult, string> = {
   abgemeldet: 'Du bist nicht mehr angemeldet. Bitte zuerst anmelden.',
 };
 
-const PrivacyLink = () => <a className="lc-account-privacy" href="/datenschutz" data-qa="privacy">Datenschutz</a>;
-
 const joinNames = (ps: ProviderId[]) => ps.map((p) => PROVIDER_NAME[p]).join(' und ');
 
 /**
@@ -81,7 +79,7 @@ export default function AccountSheet() {
         </div>
         <p className="lc-account-fine">
           Wir bekommen von {joinNames(providers.length ? providers : ['google', 'discord'])} nur eine Kennung und deinen
-          Anzeigenamen, keine E-Mail und keine Kontakte. <PrivacyLink />
+          Anzeigenamen, keine E-Mail und keine Kontakte.
         </p>
       </section>
     );
@@ -136,7 +134,6 @@ export default function AccountSheet() {
           )}
         </div>
       </div>
-      <p className="lc-account-fine is-plain"><PrivacyLink /></p>
     </section>
   );
 }
