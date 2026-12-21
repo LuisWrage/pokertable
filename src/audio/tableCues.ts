@@ -1,4 +1,5 @@
 import type { PublicTableState } from '../types/protocol';
+import { boardLeadS } from '../hooks/useSeatActionEvents';
 import type { PokerSoundName } from './soundEngine';
 
 export interface TableCue {
@@ -36,7 +37,9 @@ export function tableStateCues(prev: PublicTableState, next: PublicTableState, m
 
   const added = next.board.length - prev.board.length;
   if (added > 0) {
-    return Array.from({ length: added }, (_, i) => ({ name: 'cardFlip' as const, at: i * FLIP_STEP_MS }));
+    // The street bets are swept into the pot first (BoardSlots waits the same time), then the cards turn.
+    const lead = Math.round(boardLeadS(prev, next) * 1000);
+    return Array.from({ length: added }, (_, i) => ({ name: 'cardFlip' as const, at: lead + i * FLIP_STEP_MS }));
   }
 
   // Seats that tabled cards (Show One / Show Both / showdown): the hero's own forward toss, opponents' flips.

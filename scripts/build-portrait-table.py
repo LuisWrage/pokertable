@@ -10,7 +10,7 @@ closer to the rail.
 
 Output (10px per cqw, table 94cqw wide):
   table-portrait-top.webp     940 x 470   upper cap (semicircle)
-  table-portrait-mid.webp     940 x 300   straight section; the CSS shows as much of it as the oval is long
+  table-portrait-mid.webp     940 x 480   straight section; the CSS shows as much of it as the oval is long
   table-portrait-bottom.webp  940 x 470   lower cap
 
 Run: python3 scripts/build-portrait-table.py
@@ -26,7 +26,7 @@ OUT = ROOT / 'public/assets/raster'
 PX = 10                    # output px per cqw
 W = 94 * PX                # table width
 R = W // 2                 # cap radius
-MID = 30 * PX              # longest straight section (oval 122cqw tall) plus 2cqw, so "cover" never crops sideways
+MID = 48 * PX              # longest straight section (oval 140cqw tall) plus 2cqw, so "cover" never crops sideways
 H = 2 * R + MID
 K = 42 / 90                # depth scale: 90px of desktop wood -> 4.2cqw (16.5px on a 393px phone)
 S_EDGE = 6.0               # desktop raster: outer edge of the wood (px below the image edge)

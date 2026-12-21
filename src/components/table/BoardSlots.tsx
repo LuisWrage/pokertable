@@ -26,6 +26,8 @@ interface Props {
    * 16:9 table (seat-layouts.json); the portrait phone table passes its own.
    */
   geom?: BoardGeom;
+  /** Seconds the newest community cards wait for the sweep of the street bets (`useBoardLead`). */
+  dealLead?: number;
 }
 
 export interface BoardGeom {
@@ -46,7 +48,7 @@ const HUNT_FLIP_S = 0.38;
 const HUNT_EASE = [0.22, 1, 0.36, 1] as const;
 
 /** Five hairline slots (always visible) holding the dealt Washi community cards. */
-export default function BoardSlots({ board, handId, lookOf, rabbitCards = [], canReveal = false, onReveal, geom = DESKTOP_GEOM }: Props) {
+export default function BoardSlots({ board, handId, lookOf, rabbitCards = [], canReveal = false, onReveal, geom = DESKTOP_GEOM, dealLead = 0 }: Props) {
   const reduce = useReducedMotion();
   const isFreshDeal = useDealLedger();
   const rabbitStart = board.length;
@@ -94,7 +96,8 @@ export default function BoardSlots({ board, handId, lookOf, rabbitCards = [], ca
     >
       {Array.from({ length: 5 }, (_, i) => {
         const code = board[i];
-        const delay = i < 3 ? i * 0.13 : 0;
+        // Sweep first, then the deal: `dealLead` is the time the street bets need into the pot.
+        const delay = (reduce ? 0 : dealLead) + (i < 3 ? i * 0.13 : 0);
         const rabbit = !code && i >= rabbitStart ? rabbitCards[i - rabbitStart] : undefined;
         const order = i - rabbitStart;
         const from = geom.dealFrom(i);
@@ -107,7 +110,7 @@ export default function BoardSlots({ board, handId, lookOf, rabbitCards = [], ca
                 data-qa="board-card"
                 initial={isFreshDeal(`board:${handId}:${i}:${code}`) ? { opacity: 0, y: '-1.6cqw', scale: 0.9 } : false}
                 animate={{ opacity: 1, y: '0cqw', scale: 1 }}
-                transition={reduce ? { duration: 0.12 } : { type: 'spring', stiffness: 300, damping: 28, delay }}
+                transition={reduce ? { duration: 0.12 } : { type: 'spring', stiffness: 300, damping: 28, delay, opacity: { duration: 0.14, delay } }}
               >
                 <PtCard code={code} look={lookOf(code)} flipDelay={delay + 0.04} handHl instant={!isFreshDeal(`board:${handId}:${i}:${code}`)} />
               </motion.div>

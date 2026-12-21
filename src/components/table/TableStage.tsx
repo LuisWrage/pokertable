@@ -11,7 +11,7 @@ import '../../styles/table.css';
 import '../../styles/kyoto-polish.css';
 import BetTag, { AmountText } from './BetTag';
 import BoardSlots from './BoardSlots';
-import { useSeatActionEvents, type SeatActionEvent } from '../../hooks/useSeatActionEvents';
+import { useBoardLead, useSeatActionEvents, type SeatActionEvent } from '../../hooks/useSeatActionEvents';
 import ChipFlightLayer, { EASE_GLIDE, WIN_LABEL_MS, useChipFlights } from './ChipFlightLayer';
 import ChipStack from './ChipStack';
 import { HandHighlightProvider } from './handHighlightContext';
@@ -118,6 +118,7 @@ export default function TableStage({
 
   const { events, lastStamp } = useSeatActionEvents(state, { heroPlayerId: mySeatIndex !== null ? state.seats[mySeatIndex]?.playerId ?? null : null });
   const { flights, winLabels, betHold, potShown, potPulse, removeFlight } = useChipFlights(state, events, slotOf, center, betDraft?.ownGlideRef);
+  const boardLead = useBoardLead(state);
   const fxBySeat = useMemo(() => {
     const m = new Map<string, SeatActionEvent[]>();
     for (const ev of events) {
@@ -242,6 +243,7 @@ export default function TableStage({
           rabbitCards={state.rabbitHuntCards ?? []}
           canReveal={canRevealBoard}
           onReveal={onRevealBoard}
+          dealLead={boardLead}
         />
 
         <PotCluster
