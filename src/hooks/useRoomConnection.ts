@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import PartySocket from 'partysocket';
+import { getLoadout, useLoadout } from '../cosmetics/loadoutStore';
+import { tableLoadout, type ThrowId } from '../cosmetics/loadout';
 import type { ClientMessage, CompetitiveJoinInfo, CompetitiveSessionSettlement, PublicTableState, ServerMessage } from '../types/protocol';
 
 export type ConnectionStatus = 'connecting' | 'open' | 'reconnecting' | 'closed';
@@ -25,6 +27,8 @@ export interface TomatoEvent {
   fromSeatIndex: number;
   targetSeatIndex: number;
   thrownAt: number;
+  /** Equipped throw motif of the thrower (absent = tomato). */
+  motif?: ThrowId;
 }
 
 /** The hero's own earned tomato. `deadline` is in LOCAL epoch ms (server clock drift removed). */
@@ -218,6 +222,7 @@ export function useRoomConnection(roomCode: string): RoomConnection {
           name: sess.name ?? window.localStorage.getItem(NAME_KEY) ?? 'Gast',
           playerId: sess.playerId,
           seatToken: sess.seatToken,
+          loadout: tableLoadout(getLoadout()),
         };
         socket.send(JSON.stringify(msg));
       }
@@ -273,6 +278,7 @@ export function useRoomConnection(roomCode: string): RoomConnection {
             fromSeatIndex: msg.fromSeatIndex,
             targetSeatIndex: msg.targetSeatIndex,
             thrownAt: msg.thrownAt,
+            ...(msg.motif ? { motif: msg.motif } : {}),
           };
           setTomatoEvents((prev) => (prev.some((e) => e.id === evt.id) ? prev : [...prev.slice(-6), evt]));
           window.setTimeout(() => setTomatoEvents((prev) => prev.filter((e) => e.id !== evt.id)), TOMATO_EVENT_TTL_MS);
@@ -335,6 +341,7 @@ export function useRoomConnection(roomCode: string): RoomConnection {
         ...(password ? { password } : {}),
         ...(competitive ? { competitive } : {}),
         ...(matchReservationId ? { matchReservationId } : {}),
+        loadout: tableLoadout(getLoadout()),
       };
       send(msg);
       // First-time visitors have no identity until session:auth arrives; remember the seat then.
@@ -388,6 +395,17 @@ export function useRoomConnection(roomCode: string): RoomConnection {
     const seat = state.seats.find((s) => s !== null && s.playerId === playerId);
     return seat ? seat.seatIndex : null;
   }, [state, playerId]);
+
+  // Equip while seated: a changed loadout (Atelier in another tab, or here) reaches the table at once.
+  const loadout = useLoadout();
+  const seatedRef = useRef(false);
+  useEffect(() => {
+    const seated = mySeatIndex !== null;
+    const justSeated = seated && !seatedRef.current;
+    seatedRef.current = seated;
+    if (!seated || justSeated) return; // the join itself already carried the loadout
+    send({ type: 'cosmetics:equip', loadout: tableLoadout(loadout) });
+  }, [loadout, mySeatIndex, send]);
 
   return {
     status, state, playerId, mySeatIndex, emojiEvents, tomatoEvents, tomatoCharge, errors, dismissError, send, joinSeat, leaveSeat,

@@ -1,7 +1,8 @@
+import { SeatDeck } from '../../hooks/useCardBack';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode, type RefObject } from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import type { CardCode, PublicSeatState, PublicTableState } from '../../types/protocol';
-import emojis from '../../config/emojis.json';
+import { stickerById } from '../../cosmetics/loadout';
 import {
   HERO_CARD_FAN,
   CARD_RATIO,
@@ -165,6 +166,7 @@ function OppCards({ seat, at, shownAt, mask, lookOf, handId, g }: {
   const to = shownAt ?? at;
   const throwTo = { '--tx': `${to.x - at.x}cqw`, '--ty': `${to.y - at.y}cqw` } as CSSProperties;
   return (
+    <SeatDeck deck={seat.deck}>
     <div className={`pt-at ${shown ? 'kyoto-z-shown' : 'kyoto-z-cards'}`} style={{ ...cssAt(at), ...throwTo }}>
       <AnimatePresence>
         {hasCards && !folded && (
@@ -189,6 +191,7 @@ function OppCards({ seat, at, shownAt, mask, lookOf, handId, g }: {
         )}
       </AnimatePresence>
     </div>
+    </SeatDeck>
   );
 }
 
@@ -560,7 +563,7 @@ export default function MobilePortraitTable({
         {!emojiMuted &&
           emojiEvents.map((ev) => {
             const slot = slotOf(ev.seatIndex);
-            const def = emojis.find((e) => e.id === ev.emojiId);
+            const def = stickerById(ev.emojiId);
             if (!slot || !def || state.seats[ev.seatIndex]?.playerId !== ev.playerId) return null;
             return (
               <div

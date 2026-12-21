@@ -154,7 +154,7 @@ export default function Lobby({ navigate }: Props) {
 
       <main className="lc-main">
         {view === 'rangliste' && <SeasonLeaderboard profile={profile} name={name.trim()} />}
-        {view === 'shop' && <CosmeticShopView coins={profile.coins} />}
+        {view === 'shop' && <CosmeticShopView />}
       </main>
 
       {/* Both consoles stay mounted, so a half-configured table or an invite link survives a look at the shop. */}

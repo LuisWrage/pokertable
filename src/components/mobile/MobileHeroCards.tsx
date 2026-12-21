@@ -1,3 +1,4 @@
+import { SeatDeck } from '../../hooks/useCardBack';
 import { useDealLedger } from '../../utils/dealLedger';
 import { useBetDraft } from '../../hooks/useBetDraft';
 import { useEffect, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent } from 'react';
@@ -264,6 +265,7 @@ export default function MobileHeroCards({ g, seat, handId, lookOf, canDragFold, 
   const tossY = g.heroShowLand.y - HERO_AT.y;
 
   return (
+    <SeatDeck deck={seat.deck}>
     <div className="pt-at kyoto-z-hero-cards" style={cssAt(HERO_AT)}>
       <motion.div
         key={`hero-${handId}`}
@@ -343,5 +345,6 @@ export default function MobileHeroCards({ g, seat, handId, lookOf, canDragFold, 
       </motion.div>
       </motion.div>
     </div>
+    </SeatDeck>
   );
 }
