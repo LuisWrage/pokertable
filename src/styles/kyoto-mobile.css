@@ -81,7 +81,8 @@ html:has(.m-room) body {
   height: var(--m-hud-h);
   padding: 0 max(4px, env(safe-area-inset-right, 0px)) 0 max(4px, env(safe-area-inset-left, 0px));
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  /* The status is centred; long blinds push it aside instead of running under the invite button. */
+  grid-template-columns: minmax(max-content, 1fr) minmax(0, auto) minmax(max-content, 1fr);
   align-items: center;
   gap: 4px;
 }
@@ -260,21 +261,12 @@ html:has(.m-room) body {
 .kyoto-stage.is-portrait .kyoto-player-action-tag { margin-top: 0; font-size: 10px; line-height: 11px; }
 .kyoto-stage.is-portrait .kyoto-player-action-tag.tabular-nums { font-size: 11.5px; line-height: 12px; font-weight: 600; color: #FFFFFF; }
 .kyoto-stage.is-portrait .kyoto-allin-word { display: block; font-weight: 600; color: #F4EFE6; }
-/* Host / bot hints are the first thing to go: only a roomy table (up to 6 seats) shows them, and only while
-   the stool has no status line. */
-.kyoto-stage.is-portrait .kyoto-host { display: none; font-size: 8.5px; }
-.kyoto-stage.is-portrait.is-roomy .kyoto-stool-text:not(:has(.kyoto-player-action-tag)) .kyoto-host { display: block; }
+/* Host / bot hints are the first thing to go: they show only while the stool has no status line. */
+.kyoto-stage.is-portrait .kyoto-host { font-size: 9px; }
+.kyoto-stage.is-portrait .kyoto-stool-text:has(.kyoto-player-action-tag) .kyoto-host { display: none; }
 .kyoto-stage.is-portrait .kyoto-takeover-hint { font-size: 10px; }
 /* Free seat: the desktop ring, phone sized (the whole circle is the touch target). */
 .kyoto-stage.is-portrait .kyoto-empty { width: var(--seat-d, 16.4cqw); }
-/* The stools stand on the rail here, so a free seat is a solid dark disc (a see-through one smears the wood). */
-.kyoto-stage.is-portrait .kyoto-empty-ring { inset: 9%; border-color: rgba(201, 190, 173, 0.34); background: #14171D; box-shadow: 0 2px 6px rgba(0, 0, 0, 0.45); }
-.kyoto-stage.is-portrait .kyoto-empty span:not(.kyoto-empty-ring) { font-size: 10.5px; font-weight: 600; color: #C9BEAD; }
-.kyoto-stage.is-portrait .kyoto-empty.is-quiet { opacity: 1; }
-.kyoto-stage.is-portrait .m-empty-plus { position: relative; color: #A79D8D; }
-.kyoto-stage.is-portrait .kyoto-empty.is-quiet span:not(.kyoto-empty-ring) { color: #8F8778; }
-.kyoto-stage.is-portrait .kyoto-empty.can-sit:active .kyoto-empty-ring,
-.kyoto-stage.is-portrait .kyoto-empty.is-quiet:not(:disabled):active .kyoto-empty-ring { border-color: var(--wood-hinoki); }
 .kyoto-stage.is-portrait .kyoto-seat.can-take:active { transform: scale(0.96); }
 
 /* Callouts right above the stool. Stools at the screen edge align theirs to the stool's outer edge; the hero's
@@ -286,7 +278,7 @@ html:has(.m-room) body {
 .kyoto-stage.is-portrait .m-callout-side .kyoto-callout-anchor {
   left: auto;
   right: calc(var(--seat-d, 16.4cqw) / 2 + 2.6cqw);
-  bottom: 20px;
+  bottom: 13px;
   transform: none;
 }
 .kyoto-stage.is-portrait .kyoto-callout { font-size: 13px; }

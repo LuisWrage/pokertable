@@ -73,7 +73,13 @@ export default function CornerControls({ soundOn, emojiOn, isHost, onToggleSound
           <span className="kyoto-ui-icon kyoto-ui-icon--ranking" aria-hidden />
         </button>
       )}
-      <IconButton icon="ledger" label={compact ? 'Menü öffnen' : 'Abrechnung öffnen'} tip={compact ? 'Menü' : 'Abrechnung'} onClick={onLedger} testId="ledger" />
+      {compact ? (
+        <button type="button" className="kyoto-icon-btn" onClick={onLedger} aria-label="Menü öffnen" data-hud="ledger">
+          <span className="kyoto-ui-icon kyoto-ui-icon--menu" aria-hidden />
+        </button>
+      ) : (
+        <IconButton icon="ledger" label="Abrechnung öffnen" tip="Abrechnung" onClick={onLedger} testId="ledger" />
+      )}
       {isHost && <IconButton icon="host" label="Host-Steuerung öffnen" tip="Host" onClick={onAdmin} testId="host" />}
     </nav>
   );

@@ -257,7 +257,7 @@ body.is-card-dragging * { cursor: grabbing !important; }
   color: var(--washi-ivory);
 }
 .kyoto-stage .kyoto-pot-side {
-  font-size: clamp(6px, calc(9 * var(--s)), 10px);
+  font-size: clamp(10px, calc(9.5 * var(--s)), max(11px, 0.573cqw));
   letter-spacing: 0.01em;
   color: var(--ink-secondary);
 }
@@ -393,7 +393,7 @@ body.is-card-dragging * { cursor: grabbing !important; }
   white-space: nowrap;
   font-family: var(--font-mono);
   font-variant-numeric: tabular-nums;
-  font-size: clamp(9px, calc(13 * var(--s)), 17px);
+  font-size: clamp(9px, calc(13 * var(--s)), max(17px, 0.885cqw));
   font-weight: 600;
   color: var(--washi-ivory);
   background: rgba(18, 22, 30, 0.92);
@@ -835,29 +835,27 @@ body.is-card-dragging * { cursor: grabbing !important; }
   background: none;
   color: var(--wood-hinoki-soft);
   pointer-events: none;
-  transition: opacity 200ms ease;
 }
+/* Solid, so neither rail nor floor shows through. */
 .kyoto-stage .kyoto-empty-ring {
   position: absolute;
-  inset: 0;
-  border: 1px solid var(--k-edge-strong);
+  inset: 9%;
+  border: 1px solid rgba(201, 190, 173, 0.34);
   border-radius: 50%;
-  background: rgba(18, 22, 30, 0.35);
+  background: #14171D;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.45);
+  transition: border-color 140ms ease;
 }
-.kyoto-stage .kyoto-empty span:not(.kyoto-empty-ring) {
+.kyoto-stage .kyoto-empty-word {
   position: relative;
-  font-size: max(10px, 0.7cqw);
+  color: #C9BEAD;
   font-family: var(--font-ui);
-  font-weight: 500;
-  letter-spacing: 0;
+  font-size: clamp(10.5px, 0.83cqw, max(13px, 0.68cqw));
+  font-weight: 600;
 }
-.kyoto-stage .kyoto-empty.can-sit { pointer-events: auto; cursor: pointer; }
-.kyoto-stage .kyoto-empty.can-sit:hover .kyoto-empty-ring { border-color: var(--wood-hinoki); }
-.kyoto-stage .kyoto-empty.is-quiet { opacity: 0.16; }
-.kyoto-stage .kyoto-empty.is-quiet:not(:disabled) { pointer-events: auto; cursor: pointer; }
-.kyoto-stage .kyoto-empty.is-quiet:not(:disabled):hover { opacity: 0.75; }
-.kyoto-stage .kyoto-empty-invite { opacity: 0; transition: opacity 140ms ease; }
-.kyoto-stage .kyoto-empty:hover .kyoto-empty-invite { opacity: 1; }
+.kyoto-stage .kyoto-empty-plus { position: relative; width: clamp(18px, 1.4cqw, 34px); aspect-ratio: 1 / 1; color: #A79D8D; }
+.kyoto-stage .kyoto-empty:not(:disabled) { pointer-events: auto; cursor: pointer; }
+.kyoto-stage .kyoto-empty:not(:disabled):is(:hover, :active) .kyoto-empty-ring { border-color: var(--wood-hinoki); }
 
 /* ---------- Dealer puck ---------- */
 .kyoto-stage .kyoto-dealer-puck {
@@ -898,7 +896,7 @@ body.is-card-dragging * { cursor: grabbing !important; }
   z-index: 30;
   padding: calc(6 * var(--s)) calc(14 * var(--s));
   white-space: nowrap;
-  font-size: clamp(9px, calc(12 * var(--s)), 15px);
+  font-size: clamp(9px, calc(12 * var(--s)), max(15px, 0.781cqw));
   letter-spacing: 0.01em;
   color: var(--washi-ivory);
   background: rgba(18, 22, 30, 0.92);
@@ -937,7 +935,7 @@ body.is-card-dragging * { cursor: grabbing !important; }
   border-left: 2px solid #A0583E;
   border-radius: var(--radius-ui);
   font-family: var(--font-ui);
-  font-size: clamp(10px, calc(13 * var(--s)), 15px);
+  font-size: clamp(10px, calc(13 * var(--s)), max(15px, 0.781cqw));
   font-weight: 600;
   letter-spacing: 0.01em;
   line-height: 1.3;
@@ -986,7 +984,7 @@ body.is-card-dragging * { cursor: grabbing !important; }
   border: 1px solid var(--k-edge);
   border-radius: var(--radius-tag);
   font-family: var(--font-ui);
-  font-size: clamp(8px, calc(9.5 * var(--s)), 11px);
+  font-size: clamp(8px, calc(9.5 * var(--s)), max(11px, 0.573cqw));
   font-weight: 600;
   letter-spacing: 0.01em;
   color: var(--wood-hinoki);
@@ -1149,7 +1147,7 @@ body.is-card-dragging * { cursor: grabbing !important; }
   border-radius: var(--radius-ui);
   font-family: var(--font-ui);
   font-variant-numeric: tabular-nums;
-  font-size: clamp(10px, calc(13 * var(--s)), 15px);
+  font-size: clamp(10px, calc(13 * var(--s)), max(15px, 0.781cqw));
   font-weight: 600;
   letter-spacing: 0;
   line-height: 1.3;

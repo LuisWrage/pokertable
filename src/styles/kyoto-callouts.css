@@ -68,7 +68,7 @@
 .kyoto-stage .kyoto-callout {
   display: block;
   font-family: var(--font-ui);
-  font-size: clamp(13px, 1.12cqw, 16px);
+  font-size: clamp(13px, 1.12cqw, max(16px, 0.833cqw));
   font-weight: 700;
   line-height: 1;
   letter-spacing: -0.015em;
@@ -80,7 +80,7 @@
   will-change: transform, opacity;
 }
 .kyoto-stage .kyoto-callout.is-win {
-  font-size: clamp(15px, 1.35cqw, 20px);
+  font-size: clamp(15px, 1.35cqw, max(20px, 1.042cqw));
   font-weight: 800;
   animation-name: kyoto-callout-win;
   animation-duration: 2030ms;
@@ -149,8 +149,8 @@
 .kyoto-stage .kyoto-z-reveal { z-index: 44; }
 .kyoto-stage .kyoto-reveal-slot {
   position: absolute;
-  /* Mirror of .kyoto-posthand-row: outside the hero's sticker orbit (--orbit-r + half a disc) plus a small gap. */
-  left: calc(clamp(56px, 5.65cqw, 84px) + clamp(26px, 2.35cqw, 38px) / 2 + 0.5cqw);
+  /* Right of the word WIN, which stands beside the own stool in the same moment. */
+  left: calc(var(--seat-r, 3.7cqw) + max(60px, 4.2cqw));
   top: -20px;
   transform-origin: 0 0;
   pointer-events: none;

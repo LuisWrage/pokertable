@@ -13,7 +13,7 @@
 .kyoto-stage .kyoto-posthand-row {
   position: absolute;
   /* Outside the hero's sticker orbit (--orbit-r + half a disc, see kyoto-ingame.css) plus a small gap. */
-  right: calc(clamp(56px, 5.65cqw, 84px) + clamp(26px, 2.35cqw, 38px) / 2 + 0.5cqw);
+  right: calc(clamp(56px, 5.65cqw, max(84px, 4.375cqw)) + clamp(26px, 2.35cqw, max(38px, 1.979cqw)) / 2 + 0.5cqw);
   top: 0;
   translate: 0 -50%;
   display: flex;
@@ -28,14 +28,14 @@
   pointer-events: auto;
   display: inline-flex;
   align-items: center;
-  gap: clamp(4px, 0.48cqw, 7px);
-  height: clamp(26px, 2.64cqw, 38px);
-  padding: 0 clamp(8px, 0.9cqw, 13px) 2px clamp(7px, 0.76cqw, 11px);
+  gap: clamp(4px, 0.48cqw, max(7px, 0.365cqw));
+  height: clamp(26px, 2.64cqw, max(38px, 1.979cqw));
+  padding: 0 clamp(8px, 0.9cqw, max(13px, 0.677cqw)) 2px clamp(7px, 0.76cqw, max(11px, 0.573cqw));
   border: 0;
   border-radius: 7px;
   white-space: nowrap;
   font-family: var(--font-ui);
-  font-size: clamp(10.5px, 0.9cqw, 13px);
+  font-size: clamp(10.5px, 0.9cqw, max(13px, 0.677cqw));
   font-weight: 600;
   letter-spacing: 0;
   color: #FBEFE6;
@@ -62,8 +62,8 @@
 }
 .kyoto-stage .kyoto-tomato-btn-icon {
   flex: none;
-  width: clamp(12px, 1.04cqw, 15px);
-  height: clamp(12px, 1.04cqw, 15px);
+  width: clamp(12px, 1.04cqw, max(15px, 0.781cqw));
+  height: clamp(12px, 1.04cqw, max(15px, 0.781cqw));
   background: currentColor;
   -webkit-mask: url('/assets/ui/icons/tomato.svg') center / contain no-repeat;
   mask: url('/assets/ui/icons/tomato.svg') center / contain no-repeat;

@@ -15,6 +15,7 @@ import { useBoardLead, useSeatActionEvents, type SeatActionEvent } from '../../h
 import { betSeed, buildHeroRow, buildStackPile, pileColumns, tableChips } from '../../utils/chipBreakdown';
 import ChipFlightLayer, { EASE_GLIDE, WIN_LABEL_MS, betPileMax, useChipFlights } from './ChipFlightLayer';
 import ChipStack, { TableChipSkin } from './ChipStack';
+import { EmptySeat } from './EmptySeat';
 import { HandHighlightProvider } from './handHighlightContext';
 import HeroChipBetting from './HeroChipBetting';
 import HeroStickerCircles, { useStickerHoverIntent } from './HeroStickerCircles';
@@ -27,7 +28,7 @@ import { heroHandOf, heroMuckKey, heroMuckLanded, keepOnlyHeroHand, markHeroMuck
 import { nextMuckedHand, shouldShowMuck, type MuckedHand } from '../../utils/dragFold';
 import WinPlus from './WinPlus';
 import TomatoThrowOverlay from './TomatoThrowOverlay';
-import { COMMUNITY, FOLD_HINT, OVERLAY_ANCHOR, TABLE_FRAME, TOMATO_BUTTON, WIN_PLUS, centerFor, layoutFor, offsetCqw, slotFor } from './layout';
+import { COMMUNITY, FOLD_HINT, OVERLAY_ANCHOR, PAUSE_ANCHOR, TABLE_FRAME, TOMATO_BUTTON, WIN_PLUS, centerFor, layoutFor, offsetCqw, slotFor } from './layout';
 import '../../styles/kyoto-tomato.css';
 import '../../styles/kyoto-rabbit.css';
 import '../../styles/kyoto-callouts.css';
@@ -200,8 +201,6 @@ export default function TableStage({
   const showMuck = shouldShowMuck(muckedHeroHand, state.handId, heroStatus);
 
   const pause = pauseNotice(state);
-  // Settlement halt: between the board's bottom edge (53.6 %) and the pot plaque, so no card is covered.
-  const ALERT_ANCHOR = { x: OVERLAY_ANCHOR.x, y: 56.6 };
 
   // ---- drag the hole cards into the centre to fold ----
   const [foldHover, setFoldHover] = useState(false);
@@ -286,7 +285,7 @@ export default function TableStage({
         />
 
         {pause && (
-          <div className={`kyoto-pause${pause.alert ? ' is-alert' : ''}`} style={at(pause.alert ? ALERT_ANCHOR : OVERLAY_ANCHOR)}
+          <div className={`kyoto-pause${pause.alert ? ' is-alert' : ''}`} style={at(PAUSE_ANCHOR)}
             {...(pause.alert ? { role: 'alert' } : {})}>
             {pause.text}
           </div>
@@ -298,21 +297,9 @@ export default function TableStage({
         if (!slot) return null;
         const seat = state.seats[seatIndex] ?? null;
         if (!seat) {
-          const canSit = mySeatIndex === null;
-          const canInvite = !canSit && !!onInvite;
           return (
             <div className="pt-at kyoto-z-stool" key={`empty-${seatIndex}`} style={at(slot.stool)}>
-              <button
-                type="button"
-                className={`kyoto-empty ${canSit ? 'can-sit' : 'is-quiet'}`}
-                data-qa={canSit ? 'empty-seat' : canInvite ? 'empty-seat-invite' : undefined}
-                disabled={!canSit && !canInvite}
-                onClick={() => (canSit ? onEmptySeat(seatIndex) : onInvite?.())}
-                aria-label={canSit ? `Platz ${seatIndex + 1} einnehmen` : 'Freund einladen'}
-              >
-                <span className="kyoto-empty-ring" aria-hidden />
-                {canSit ? <span>Platz</span> : canInvite ? <span className="kyoto-empty-invite">Einladen</span> : null}
-              </button>
+              <EmptySeat seatIndex={seatIndex} canSit={mySeatIndex === null} onSit={onEmptySeat} onInvite={onInvite} />
             </div>
           );
         }

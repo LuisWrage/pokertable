@@ -153,7 +153,6 @@
   .hud-room.is-column:not(.is-mobile-landscape) .kyoto-col-slider .kyoto-pslider { height: 44px; }
   .hud-room.is-column:not(.is-mobile-landscape) .kyoto-col-step { min-width: 44px; min-height: 44px; }
   .hud-room.is-column .kyoto-hud-tr .kyoto-icon-btn { width: 44px; height: 44px; }
-  .hud-room.is-column:not(.is-mobile-landscape) .kyoto-hud-toggle { min-width: 44px; min-height: 44px; }
   .hud-room.is-column .kyoto-hud-invite { min-height: 44px; }
 }
 /* Short column (phone on its side): the quick sizes swap in for the amount row, in exactly the same height. */
@@ -191,6 +190,10 @@
 .hud-room .kyoto-pre.is-column .kyoto-pre-toggle { height: 44px; justify-content: flex-start; padding: 0 12px; font-size: 13px; }
 .hud-room .kyoto-pre--whisper.is-column { text-align: center; }
 
+/* Status line over the middle of the table, not of the window. */
+.hud-room.is-column:not(.is-mobile-landscape) .kyoto-turn-banner-slot {
+  left: calc(var(--safe-l) + 8px + (100vw - var(--col-w) - var(--safe-l) - var(--safe-r) - 20px) / 2);
+}
 /* ---------- Phone on its side: one 30px head zone, 44px touch targets, larger name circles ---------- */
 .hud-room.is-mobile-landscape {
   --land-hud: 30px;
@@ -246,9 +249,10 @@
   justify-self: start;
 }
 .hud-room.is-mobile-landscape .kyoto-hud-line { gap: 4px; height: 44px; }
-.hud-room.is-mobile-landscape .kyoto-hud-toggle { position: relative; height: 26px; padding: 0 9px; }
+.hud-room.is-column .kyoto-hud-toggle { position: relative; }
+.hud-room.is-mobile-landscape .kyoto-hud-toggle { height: 26px; padding: 0 9px; }
 /* 44px touch targets around the small glyphs (the visible control stays small). */
-.hud-room.is-mobile-landscape .kyoto-hud-toggle::after,
+.hud-room.is-column .kyoto-hud-toggle::after,
 .hud-room.is-mobile-landscape .kyoto-hud-invite::after {
   content: '';
   position: absolute;
@@ -319,23 +323,23 @@
    No seat text below 10px, no bet below 10px. The remaining time is light, bold and tabular: the ring carries the
    urgency (colour and pulse), the digits stay readable. The "BB" unit keeps its own size (it no longer multiplies
    a small value down to 5 or 6px). */
-.hud-room .kyoto-stage .kyoto-player-name { font-size: clamp(11px, 0.95cqw, 15px); }
-.hud-room .kyoto-stage .kyoto-player-stack { font-size: clamp(10px, 0.76cqw, 12px); }
-.hud-room .kyoto-stage .kyoto-player-action-tag { font-size: clamp(10px, 0.68cqw, 10.5px); }
+.hud-room .kyoto-stage .kyoto-player-name { font-size: clamp(11px, 0.95cqw, max(15px, 0.781cqw)); }
+.hud-room .kyoto-stage .kyoto-player-stack { font-size: clamp(10px, 0.76cqw, max(12px, 0.625cqw)); }
+.hud-room .kyoto-stage .kyoto-player-action-tag { font-size: clamp(10px, 0.68cqw, max(10.5px, 0.547cqw)); }
 .hud-room .kyoto-stage .kyoto-player-action-tag.tabular-nums,
 .hud-room .kyoto-stage .kyoto-player-action-tag.tabular-nums.is-urgent {
-  font-size: clamp(11px, 0.78cqw, 12px);
+  font-size: clamp(11px, 0.78cqw, max(12px, 0.625cqw));
   font-weight: 600;
   color: #F4EFE6;
 }
 .hud-room .kyoto-stage .kyoto-player-action-tag.is-raise,
 .hud-room .kyoto-stage .kyoto-player-action-tag.is-allin { color: #E8846C; }
-.hud-room .kyoto-stage .kyoto-bet-amount { font-size: clamp(10px, calc(11 * var(--s)), 14px); }
+.hud-room .kyoto-stage .kyoto-bet-amount { font-size: clamp(10px, calc(11 * var(--s)), max(14px, 0.729cqw)); }
 .hud-room .kyoto-stage .kyoto-unit,
 .m-room .kyoto-stage .kyoto-unit { font-size: max(0.82em, 9px); font-weight: 500; }
 .hud-room .kyoto-stage .kyoto-win-plus .kyoto-unit,
 .m-room .kyoto-stage .kyoto-win-plus .kyoto-unit { font-size: max(0.5em, 11px); }
-.hud-room .kyoto-stage .kyoto-host { font-size: clamp(9px, 0.6cqw, 9.5px); }
+.hud-room .kyoto-stage .kyoto-host { font-size: clamp(9px, 0.6cqw, max(9.5px, 0.495cqw)); }
 /* Phone landscape: the own cards are larger than the table scale, so the amount under a pile stays tight to it. */
 .hud-room.is-mobile-landscape .kyoto-stage .kyoto-bet-amount:not(.is-side) { line-height: 1.12; top: calc(16 * var(--s) - 2px); }
 .hud-room.is-mobile-landscape .kyoto-turn-text.is-result { font-size: 13px; max-width: 46vw; overflow: hidden; text-overflow: ellipsis; }

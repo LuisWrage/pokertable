@@ -38,6 +38,7 @@ import BetTag, { AmountText } from '../table/BetTag';
 import BoardSlots, { type BoardGeom } from '../table/BoardSlots';
 import ChipFlightLayer, { EASE_GLIDE, WIN_LABEL_MS, useChipFlights } from '../table/ChipFlightLayer';
 import ChipStack, { TableChipSkin } from '../table/ChipStack';
+import { EmptySeat } from '../table/EmptySeat';
 import { HandHighlightProvider } from '../table/handHighlightContext';
 import type { CenterLayout, SlotLayout } from '../table/layout';
 import { slotFor } from '../table/layout';
@@ -90,14 +91,6 @@ export interface MobilePortraitTableProps {
 }
 
 const NO_FX: SeatActionEvent[] = [];
-/** A free stool a seated player can fill with a friend. */
-function PlusGlyph() {
-  return (
-    <svg className="m-empty-plus" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" aria-hidden>
-      <path d="M12 6v12M6 12h12" />
-    </svg>
-  );
-}
 /** Stage width (px) at which one chip unit (--s) is 1px. */
 const STAGE_REF_W = 450;
 const noop = () => {};
@@ -502,21 +495,9 @@ export default function MobilePortraitTable({
           if (!slot) return null;
           const seat = state.seats[seatIndex] ?? null;
           if (!seat) {
-            const canSit = mySeatIndex === null;
-            const canInvite = !canSit && !!onInvite;
             return (
               <div className="pt-at kyoto-z-stool" key={`empty-${seatIndex}`} style={cssAt(slot.stool)}>
-                <button
-                  type="button"
-                  className={`kyoto-empty ${canSit ? 'can-sit' : 'is-quiet'}`}
-                  data-qa={canSit ? 'empty-seat' : canInvite ? 'empty-seat-invite' : undefined}
-                  disabled={!canSit && !canInvite}
-                  onClick={() => (canSit ? onEmptySeat(seatIndex) : onInvite?.())}
-                  aria-label={canSit ? `Platz ${seatIndex + 1} einnehmen` : 'Freund einladen'}
-                >
-                  <span className="kyoto-empty-ring" aria-hidden />
-                  {canSit ? <span>Platz</span> : canInvite ? <PlusGlyph /> : null}
-                </button>
+                <EmptySeat seatIndex={seatIndex} canSit={mySeatIndex === null} onSit={onEmptySeat} onInvite={onInvite} />
               </div>
             );
           }

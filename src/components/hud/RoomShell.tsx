@@ -645,10 +645,10 @@ export default function RoomShell({ roomCode, inviteKey, navigate }: Props) {
   );
 
   if (mobilePortrait) {
-    // In big blinds the line reads "0,5/1 BB": the unit always belongs to the numbers in front of it.
+    // In big blinds the line reads "0,5 / 1 BB": the unit always belongs to the numbers in front of it.
     const inBB = (v: number) => (v / Math.max(1, bigBlind)).toLocaleString('de-DE', { maximumFractionDigits: 2 });
     const blindsOf = showBB ? inBB : fmtChips;
-    const blinds = `${blindsOf(state.config.smallBlind)}/${blindsOf(state.config.bigBlind)}`;
+    const blinds = `${blindsOf(state.config.smallBlind)} / ${blindsOf(state.config.bigBlind)}`;
     const iosHint = !mobile.isStandalone && !mobile.canRequestFullscreen;
     const showMenuReveal = revealMenuOpen;
     return (
@@ -808,7 +808,7 @@ export default function RoomShell({ roomCode, inviteKey, navigate }: Props) {
 
       {me && !busted && <ActionConsole state={state} me={me} showBB={showBB} column={column} />}
       {column && <div className="kyoto-col-reveal">{heroOverlay}</div>}
-      {!flat && <ChipLeaderboard state={state} mySeatIndex={mySeatIndex} showBB={showBB} heroTurn={heroTurn} />}
+      {!flat && <ChipLeaderboard state={state} mySeatIndex={mySeatIndex} showBB={showBB} />}
       {flat && (
         <MobileRankingSheet open={rankingOpen} onClose={() => setRankingOpen(false)} state={state} mySeatIndex={mySeatIndex} showBB={showBB} sheet={false} />
       )}

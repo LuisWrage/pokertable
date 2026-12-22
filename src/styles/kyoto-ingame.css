@@ -58,7 +58,7 @@
   left: 22px;
   bottom: 20px;
   z-index: 44;
-  width: 212px;
+  width: 232px;
   padding: 10px 12px;
   background: rgba(20, 22, 28, 0.86);
   border: 1px solid rgba(255, 255, 255, 0.07);
@@ -90,6 +90,7 @@
 .kyoto-leaderboard-preview-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .kyoto-leaderboard-sep { color: #6C7480; }
 .kyoto-leaderboard-chevron {
+  flex: none;
   margin-left: auto;
   width: 12px;
   height: 12px;
@@ -104,7 +105,8 @@
   list-style: none;
   margin: 6px -6px 0;
   padding: 4px 0;
-  max-height: 152px;
+  /* Six whole rows; the rest scrolls. */
+  max-height: 164px;
   overflow-y: auto;
   overflow-x: hidden;
 }
@@ -327,9 +329,8 @@
 
 /* ---------- Compact landscape (phones) ---------- */
 @media (max-height: 520px) {
-  .kyoto-leaderboard { left: 14px; width: 196px; padding: 8px 10px; }
-  .kyoto-leaderboard.is-collapsed { padding: 5px 10px; }
-  .kyoto-leaderboard-list { max-height: 104px; }
+  .kyoto-leaderboard { left: 14px; }
+  .kyoto-leaderboard-list { max-height: 112px; }
   .hud-room .kyoto-pre-toggle { height: 28px; padding: 0 10px; font-size: 11.5px; }
   .hud-room .kyoto-btn { height: 38px; font-size: 12.5px; }
   .hud-room .kyoto-btn-sub { font-size: 10px; margin-top: 1px; }
@@ -346,7 +347,7 @@
 
 /* Hand plate keeps its place under the hero cards now that the sticker trigger moved to the name circle. */
 .kyoto-stage .kyoto-slot-hand { right: calc(-3.5cqw + clamp(22px, calc(28 * var(--s)), 32px) + max(3px, calc(4 * var(--s)))); }
-/* One-line ranking: compact width, the leader's name truncates. */
-.kyoto-leaderboard.is-collapsed { width: 188px; }
+/* One-line ranking: as wide as its line, so neither name nor amount is swallowed. */
+.kyoto-leaderboard.is-collapsed { width: max-content; max-width: 320px; }
 /* Winner line ("Sora gewinnt · Zwei Paare"): light and calm in the status area, one line, never over the table. */
 .kyoto-turn-text.is-result { color: #F2ECE2; font-size: clamp(15px, 1.25vw, 18px); font-weight: 600; white-space: nowrap; }

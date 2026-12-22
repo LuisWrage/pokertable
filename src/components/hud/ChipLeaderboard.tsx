@@ -10,8 +10,6 @@ interface Props {
   state: PublicTableState;
   mySeatIndex: number | null;
   showBB: boolean;
-  /** Hero is on the clock. The board rests bottom left, away from the action dock, so it no longer moves. */
-  heroTurn?: boolean;
 }
 
 /** Resting distance to the left and bottom edge (px). */
@@ -33,11 +31,11 @@ function useMedia(query: string): boolean {
   return match;
 }
 
-const WIDTH = 212;
+const WIDTH = 232;
 /** Air kept around every stool (names and rims stay readable). */
 const SEAT_MARGIN = 8;
 /** Scroll list: max height and inner block padding (the soft edge fades need a little air). */
-const LIST_MAX_H = 152;
+const LIST_MAX_H = 164;
 const LIST_PAD = 4;
 /** Expanded board height for n rows: padding 20 + head 22 + gap 6 + list + 2 border. */
 const expandedHeight = (rows: number) => 20 + 22 + 6 + Math.min(LIST_MAX_H, rows * 26 + 2 * LIST_PAD) + 2;
@@ -51,7 +49,10 @@ function useFullFits(rows: number): boolean {
   useLayoutEffect(() => {
     const check = () => {
       const h = window.innerHeight;
-      const box = { left: EDGE_LEFT, right: EDGE_LEFT + WIDTH, top: h - EDGE_BOTTOM - expandedHeight(rows), bottom: h - EDGE_BOTTOM };
+      const stage = document.querySelector('.kyoto-stage');
+      const zoom = (stage && Number(getComputedStyle(stage).getPropertyValue('--hud-zoom'))) || 1;
+      const bottom = h - EDGE_BOTTOM * zoom;
+      const box = { left: EDGE_LEFT * zoom, right: (EDGE_LEFT + WIDTH) * zoom, top: bottom - expandedHeight(rows) * zoom, bottom };
       // Stools are round: test the box against each stool circle (+8px air), not its square bounding box.
       const seats = [...document.querySelectorAll('.kyoto-stage .kyoto-seat, .kyoto-stage .kyoto-empty')]
         .map((el) => {
