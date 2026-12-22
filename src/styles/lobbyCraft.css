@@ -248,6 +248,8 @@
     0 calc(2.9 * var(--s)) 0 var(--edge-shadow),
     0 calc(3 * var(--s)) calc(4 * var(--s)) rgba(0, 0, 0, 0.45);
 }
+.lc-felt-chips .kyoto-chip-disc { animation: kyoto-chip-in 180ms ease-out; }
+@keyframes kyoto-chip-in { from { opacity: 0; } }
 .lc-felt-chips .kyoto-chip-disc img,
 .lc-exhibit-chips .kyoto-chip-disc img { display: block; width: 100%; height: 100%; border-radius: 50%; }
 

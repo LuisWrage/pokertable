@@ -1,7 +1,6 @@
 import {
   useCallback,
   useEffect,
-  useLayoutEffect,
   useRef,
   useState,
   type CSSProperties,
@@ -9,29 +8,28 @@ import {
   type ReactNode,
   type RefObject,
 } from 'react';
-import { AnimatePresence, animate, motion, useMotionValue, useReducedMotion, useTransform } from 'framer-motion';
+import { animate, motion, useMotionValue, useReducedMotion, useTransform } from 'framer-motion';
 import type { PublicSeatState } from '../../types/protocol';
 import { COMMIT_GLIDE_MS, useBetDraft, type BetDraftApi, type PendingCommit, type StagePt } from '../../hooks/useBetDraft';
 import { betResolutionText } from '../../utils/betRounding';
 import { pointInBetZone } from '../../utils/betZone';
-import {
-  chipDiscVars,
-  KYOTO_CLAY_CHIPS,
-  buildHeroStackChips,
-  buildStreetBetChips,
-  type ChipColumn,
-  type ChipDenomination,
-} from '../../utils/chipBreakdown';
+import { addChips, betSeed, pileColumns, type ChipColumn, type ChipCount, type ChipDenomination } from '../../utils/chipBreakdown';
 import { actionCase, fmtChips } from '../common/format';
-import { EASE_GLIDE } from './ChipFlightLayer';
-import ChipStack from './ChipStack';
-import { CHIP_SKIN_SRC, type ChipSkinId } from '../../cosmetics/loadout';
+import { EASE_GLIDE, betPileMax } from './ChipFlightLayer';
+import ChipStack, { ChipDisc } from './ChipStack';
 import { BET_LINE, DROP_PLAQUE, HERO_STAGE_PILE, STAGE_H_CQW, type Pt, type SlotLayout } from './layout';
 
 interface Props {
   seat: PublicSeatState;
   slot: SlotLayout;
-  bigBlind: number;
+  /** Stack to show (a won pot joins it when it lands). */
+  stack: number;
+  /** The own stack as a row of grab handles, for the chips that are still in it. */
+  rowOf: (available: number) => ChipColumn[];
+  /** Phone landscape: fewer, closer columns. */
+  compact: boolean;
+  /** Chips of the own street bet that already lie on the bet spot. */
+  betChips: ChipCount;
   stageRef: RefObject<HTMLDivElement | null>;
   /** "− Betrag +" bar (HUD), placed directly above the staged pile. */
   stagingBar?: ReactNode;
@@ -39,8 +37,6 @@ interface Props {
 
 /** Below this travel (px) a press is a click; from here on it is a drag. */
 const DRAG_THRESHOLD_PX = 6;
-/** Stage narrower than this (phone landscape): 3 hero columns so every hit target keeps its width. */
-const COMPACT_STAGE_PX = 760;
 /** On touch the floating chips ride above the finger so they stay visible. */
 const TOUCH_LIFT_PX = 26;
 
@@ -72,26 +68,10 @@ const pct = (n: number) => `${n}%`;
 const at = (p: Pt): CSSProperties => ({ left: pct(p.x), top: pct(p.y) });
 type VarStyle = CSSProperties & Record<`--${string}`, string | number>;
 
-function useStageWidth(ref: RefObject<HTMLDivElement | null>): number {
-  const [w, setW] = useState(1440);
-  useLayoutEffect(() => {
-    const el = ref.current;
-    if (!el) return;
-    setW(el.getBoundingClientRect().width);
-    if (typeof ResizeObserver === 'undefined') return;
-    const ro = new ResizeObserver((entries) => {
-      const e = entries[0];
-      if (e) setW(e.contentRect.width);
-    });
-    ro.observe(el);
-    return () => ro.disconnect();
-  }, [ref]);
-  return w;
-}
+/** The staged pile and everything lifted from it: as high as the open felt allows. */
+const STAGED_MAX = { columns: 2, perColumn: 6 };
 
-function singleChip(denom: ChipDenomination): ChipColumn[] {
-  return [{ denomination: denom, visual: KYOTO_CLAY_CHIPS[denom], count: 1, offsetX: 0, offsetY: 0, jitters: [0] }];
-}
+type Glide = PendingCommit & { columns: ChipColumn[]; end: ChipColumn[] };
 
 /**
  * Hero-only chip betting on the felt:
@@ -102,17 +82,14 @@ function singleChip(denom: ChipDenomination): ChipColumn[] {
  * - the commit glide from the drop point / pile onto the hero's betting spot.
  * Not the hero's turn: everything is inert, exactly like any other stack.
  */
-export default function HeroChipBetting({ seat, slot, bigBlind, stageRef, stagingBar }: Props) {
+export default function HeroChipBetting({ seat, slot, stack, rowOf, compact, betChips, stageRef, stagingBar }: Props) {
   const ctl = useBetDraft();
   const reduce = useReducedMotion() ?? false;
-  const stageW = useStageWidth(stageRef);
-  const compact = stageW < COMPACT_STAGE_PX;
   const live = !!ctl?.enabled;
 
   const ctlRef = useRef<BetDraftApi | null>(ctl);
   ctlRef.current = ctl;
-  const seatRef = useRef(seat.seatIndex);
-  seatRef.current = seat.seatIndex;
+  const pileOf = useCallback((chips: ChipCount) => pileColumns(chips, STAGED_MAX, betSeed(seat.seatIndex)), [seat.seatIndex]);
   const zoneRef = useRef<HTMLDivElement>(null);
   const pressRef = useRef<Press | null>(null);
   const dragRef = useRef<Drag | null>(null);
@@ -125,11 +102,13 @@ export default function HeroChipBetting({ seat, slot, bigBlind, stageRef, stagin
   }, []);
 
   // ---- commit glides (survive the server echo until they have landed) ----
-  const [glides, setGlides] = useState<PendingCommit[]>([]);
+  const [glides, setGlides] = useState<Glide[]>([]);
   const commitId = ctl?.commit?.id ?? 0;
   useEffect(() => {
     const c = ctlRef.current?.commit;
-    if (c && !glides.some((g) => g.id === c.id)) setGlides((list) => [...list, c]);
+    if (!c || glides.some((g) => g.id === c.id)) return;
+    const spot = (chips: ChipCount) => pileColumns(chips, betPileMax(slot), betSeed(seat.seatIndex));
+    setGlides((list) => [...list, { ...c, columns: spot(c.chips), end: spot(addChips(betChips, c.chips)) }]);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [commitId]);
   const dropGlide = useCallback((id: number) => setGlides((list) => list.filter((g) => g.id !== id)), []);
@@ -186,7 +165,7 @@ export default function HeroChipBetting({ seat, slot, bigBlind, stageRef, stagin
         d = {
           source: press.source,
           amount,
-          columns: bundle || press.source.kind !== 'column' ? buildStreetBetChips(amount, seatRef.current) : singleChip(press.source.denom),
+          columns: pileOf(bundle || press.source.kind !== 'column' ? c.draftChips : { [press.source.denom]: 1 }),
           bundle,
           phase: 'drag',
           over: false,
@@ -202,7 +181,7 @@ export default function HeroChipBetting({ seat, slot, bigBlind, stageRef, stagin
       if (over !== d.over) setDrag({ ...d, over });
     },
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [gx, gy, setDrag],
+    [gx, gy, setDrag, pileOf],
   );
 
   const onUp = useCallback(
@@ -227,7 +206,7 @@ export default function HeroChipBetting({ seat, slot, bigBlind, stageRef, stagin
       const lift = press.lift;
       if (e.type === 'pointerup' && c.enabled && overZone(e.clientX, e.clientY - lift)) {
         const pt = stagePoint(e.clientX, e.clientY - lift);
-        const res = c.commitAmount(d.amount, { from: pt.pct });
+        const res = c.commitAmount(d.amount, { from: pt.pct, chips: d.source.kind === 'column' && !d.bundle ? { [d.source.denom]: 1 } : undefined });
         if (res.status === 'valid') {
           // Sent: the commit glide takes over from the drop point.
           setDrag(null);
@@ -322,8 +301,7 @@ export default function HeroChipBetting({ seat, slot, bigBlind, stageRef, stagin
   const staged = live ? ctl?.draft ?? 0 : 0;
   const pending = ctl?.commit ? ctl.commit.amount : 0;
   const lifted = drag && !drag.bundle && drag.phase === 'drag' ? drag.amount : 0;
-  const available = Math.max(0, seat.stack - staged - pending - lifted);
-  const cols = buildHeroStackChips(available, bigBlind, seat.seatIndex, compact ? 3 : 4);
+  const cols = rowOf(Math.max(0, stack - staged - pending - lifted));
   const pileHidden = !!drag && (drag.bundle || drag.toPile);
   const res = drag ? ctl?.resolve(drag.amount) ?? null : null;
   const tone = res && (res.actionType === 'raise' || res.actionType === 'allin') && res.status === 'valid' ? 'raise' : 'calm';
@@ -381,24 +359,9 @@ export default function HeroChipBetting({ seat, slot, bigBlind, stageRef, stagin
               >
                 <span className="kyoto-chip-col">
                   <span className="kyoto-chip-ground" />
-                  <AnimatePresence initial={false}>
-                    {Array.from({ length: col.count }, (_, j) => (
-                      <motion.span
-                        key={`${col.denomination}-${j}`}
-                        className="kyoto-chip-disc"
-                        style={{ '--i': j, '--jx': col.jitters[j] ?? 0, ...chipDiscVars(col.visual) } as VarStyle}
-                        initial={{ opacity: 0 }}
-                        animate={{ opacity: 1 }}
-                        exit={{ opacity: 0, transition: { duration: 0.12 } }}
-                        transition={{ duration: 0.16 }}
-                      >
-                        <img src={col.visual.webpSrc} alt="" decoding="sync" draggable={false} />
-                        {seat.chips && (
-                          <img className="kyoto-chip-skin" data-d={col.denomination} src={CHIP_SKIN_SRC[seat.chips]} alt="" decoding="sync" draggable={false} />
-                        )}
-                      </motion.span>
-                    ))}
-                  </AnimatePresence>
+                  {Array.from({ length: col.count }, (_, j) => (
+                    <ChipDisc key={j} visual={col.visual} i={j} jitter={col.jitters[j] ?? 0} />
+                  ))}
                 </span>
                 <span className="kyoto-hero-col-val" aria-hidden>
                   {col.visual.label}
@@ -426,7 +389,7 @@ export default function HeroChipBetting({ seat, slot, bigBlind, stageRef, stagin
               }
             }}
           >
-            <ChipStack amount={staged} variant="streetBet" seatIndex={seat.seatIndex} skin={seat.chips} />
+            <ChipStack variant="streetBet" columns={pileOf(ctl?.draftChips ?? {})} className="is-staged" />
           </button>
         )}
         {stagingBar && <div className="kyoto-slot-stage-bar">{stagingBar}</div>}
@@ -436,7 +399,7 @@ export default function HeroChipBetting({ seat, slot, bigBlind, stageRef, stagin
       {drag && (
         <motion.div className="kyoto-drag-ghost" style={{ x: gx, y: gy }} data-qa="drag-ghost" data-phase={drag.phase}>
           <div className={`kyoto-drag-lift ${reduce ? '' : 'is-lifted'} ${drag.phase === 'return' ? 'is-landing' : ''}`}>
-            <ChipStack amount={drag.amount} variant="streetBet" columns={drag.columns} skin={seat.chips} />
+            <ChipStack variant="streetBet" columns={drag.columns} />
           </div>
         </motion.div>
       )}
@@ -447,9 +410,8 @@ export default function HeroChipBetting({ seat, slot, bigBlind, stageRef, stagin
           key={g.id}
           from={g.from ?? HERO_STAGE_PILE}
           to={slot.betChips}
-          amount={g.total}
-          seatIndex={seat.seatIndex}
-          skin={seat.chips}
+          columns={g.columns}
+          end={g.end}
           settled={ctl?.commit?.id !== g.id}
           onDone={() => dropGlide(g.id)}
         />
@@ -458,10 +420,10 @@ export default function HeroChipBetting({ seat, slot, bigBlind, stageRef, stagin
   );
 }
 
-/** Short overlap after landing so the arriving pile and the real bet pile (same breakdown) hand over invisibly. */
+/** Short overlap after landing so the arriving chips and the real bet pile (the same chips) hand over invisibly. */
 const LAND_LINGER_MS = 80;
 
-function CommitGlide({ from, to, amount, seatIndex, skin, settled, onDone }: { from: StagePt; to: Pt; amount: number; seatIndex: number; skin?: ChipSkinId; settled: boolean; onDone: () => void }) {
+function CommitGlide({ from, to, columns, end, settled, onDone }: { from: StagePt; to: Pt; columns: ChipColumn[]; end: ChipColumn[]; settled: boolean; onDone: () => void }) {
   const reduce = useReducedMotion() ?? false;
   const p = useMotionValue(reduce ? 1 : 0);
   const [landed, setLanded] = useState(reduce);
@@ -485,8 +447,7 @@ function CommitGlide({ from, to, amount, seatIndex, skin, settled, onDone }: { f
 
   return (
     <motion.div className="kyoto-flight" data-qa="commit-glide" style={{ left: pct(from.x), top: pct(from.y), x, y }}>
-      {/* Same breakdown as the hero's bet pile it turns into (the street total). */}
-      <ChipStack amount={amount} variant="streetBet" seatIndex={seatIndex} skin={skin} />
+      <ChipStack variant="streetBet" columns={columns} glide={{ p, end }} />
     </motion.div>
   );
 }

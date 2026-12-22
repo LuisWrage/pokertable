@@ -152,8 +152,6 @@ html:has(.m-room) body {
   transform-origin: 50% 0;
   transition: transform 280ms cubic-bezier(0.22, 1, 0.36, 1);
 }
-/* Chips on their way to or from the pot pass below the community cards, never over a card index. */
-.kyoto-stage.is-portrait .kyoto-flight.is-under { z-index: 11; }
 .kyoto-stage.is-portrait .pt-at { position: absolute; }
 
 /* The desktop table on its long axis: three pieces cut from the desktop raster (scripts/build-portrait-table.py).
@@ -317,9 +315,7 @@ html:has(.m-room) body {
    leaves, lands or is swept therefore never changes its size or its place. The amount hangs below the chips on the
    desktop's small dark tag. */
 .kyoto-stage.is-portrait { --chip-d: calc(24 * var(--s)); }
-.kyoto-stage.is-portrait .kyoto-chip-cluster.is-stack,
-.kyoto-stage.is-portrait .kyoto-chip-cluster.is-bet,
-.kyoto-stage.is-portrait .kyoto-chip-cluster.is-pot { --chip: var(--chip-d); }
+.kyoto-stage.is-portrait .kyoto-chip-cluster { --chip: var(--chip-d); }
 .kyoto-stage.is-portrait .m-bet { position: absolute; left: 0; top: 0; width: 0; height: 0; }
 .kyoto-stage.is-portrait .m-bet .kyoto-bet-amount { top: calc(14 * var(--s)); padding: 0 4px; font-size: 11px; font-weight: 600; line-height: 14px; }
 /* Seven to nine seats: the amount beside a hand has 44px of cloth. */

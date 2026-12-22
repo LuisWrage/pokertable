@@ -1,7 +1,8 @@
 /**
  * Cosmetics round 2 end to end: Atelier (sets, chip sets, win moments, season lock, "others subtle" switch) and a
- * heads-up table where both players wear chip sets and win moments. Checks: chip sets on stacks, bets and seat
- * flights while the pot and pot flights stay neutral; Sora's sakura wind and the hero's ink ensō mount on a win.
+ * heads-up table where both players wear chip sets and win moments. Checks: the viewer's own chip set dresses every
+ * chip of the table (stacks, bets, flights and pot) and no second look mixes in; Sora's sakura wind and the hero's ink
+ * ensō mount on a win.
  *   node scripts/qa/cosmetics.mjs [WxH,...] [tag]
  */
 import fs from 'node:fs';
@@ -139,12 +140,12 @@ for (const [w, h] of sizes) {
   await room.table.handleMessage('npc-1', { type: 'seat:join', seatIndex: 1, name: 'Sora', loadout: SORA });
   await room.table.handleMessage(room.pageConnId, { type: 'seat:join', seatIndex: 0, name: 'Hero', loadout: HERO });
   await page.evaluate(() => {
-    window.__fl = { skinned: new Set(), potSkinned: 0, flights: 0 };
+    window.__fl = { skinned: new Set(), bare: 0, flights: 0 };
     new MutationObserver(() => {
       for (const f of document.querySelectorAll('.kyoto-flight')) {
         if (f.__seen) continue; f.__seen = true; window.__fl.flights++;
         for (const i of f.querySelectorAll('.kyoto-chip-skin')) window.__fl.skinned.add(new URL(i.src).pathname);
-        window.__fl.potSkinned += f.querySelectorAll('[data-chips="centerPot"] .kyoto-chip-skin').length;
+        window.__fl.bare += f.querySelectorAll('.kyoto-chip-disc').length - f.querySelectorAll('.kyoto-chip-skin').length;
       }
     }).observe(document.body, { subtree: true, childList: true });
   });
@@ -157,7 +158,7 @@ for (const [w, h] of sizes) {
     pot: document.querySelectorAll('[data-chips="centerPot"] .kyoto-chip-skin').length,
     srcs: [...new Set([...document.querySelectorAll('.kyoto-chip-skin')].map((i) => new URL(i.src).pathname))],
   }));
-  check(skins.all > 0 && skins.pot === 0 && skins.srcs.length === 2, `${id} chip sets on stacks/bets, pot neutral ${JSON.stringify(skins)}`);
+  check(skins.all > 0 && skins.srcs.length === 1 && skins.srcs[0].includes('skin-copper-ivory'), `${id} the viewer's own chip set on every chip, no second one ${JSON.stringify(skins)}`);
   await page.screenshot({ path: `${OUT}/table-${id}-preflop.png` });
 
   async function playToShowdown(tag, riverBet) {
@@ -174,18 +175,20 @@ for (const [w, h] of sizes) {
         // Burst until the win moment mounts, then frames through its 1.5 s.
         const t0 = Date.now();
         while (Date.now() - t0 < 9000 && !(await page.locator('[data-qa="win-moment"]').count())) { await room.runTo(0, policy); await page.waitForTimeout(60); }
-        const found = await page.locator('[data-qa="win-moment"]').count();
+        // Read the effect now: the frames below can take longer than the 1.5 s it lasts.
+        const effects = await page.evaluate(() => [...document.querySelectorAll('[data-qa="win-moment"]')].map((e) => e.getAttribute('data-effect')));
+        const found = effects.length;
         check(found > 0, `${id} ${tag}: win moment mounted after ${Date.now() - t0} ms`);
         for (const t of [150, 450, 800, 1200]) { await page.waitForTimeout(t === 150 ? 150 : t - [150, 450, 800, 1200][[150, 450, 800, 1200].indexOf(t) - 1]); await page.screenshot({ path: `${OUT}/table-${id}-${tag}-${t}.png` }); }
-        return page.evaluate(() => [...document.querySelectorAll('[data-qa="win-moment"]')].map((e) => e.getAttribute('data-effect')));
+        return effects;
       }
     }
     return [];
   }
   const e1 = await playToShowdown('sora-wins', true);
   check(e1.includes('win_sakura_wind'), `${id} Sora's sakura wind plays ${e1}`);
-  const fl = await page.evaluate(() => ({ flights: window.__fl.flights, skinned: [...window.__fl.skinned], potSkinned: window.__fl.potSkinned }));
-  check(fl.skinned.some((s) => s.includes('skin-pearl')) && fl.potSkinned === 0, `${id} flights carry the seat's chip set, pot flights neutral ${JSON.stringify(fl)}`);
+  const fl = await page.evaluate(() => ({ flights: window.__fl.flights, skinned: [...window.__fl.skinned], bare: window.__fl.bare }));
+  check(fl.flights > 0 && fl.skinned.length === 1 && fl.bare === 0, `${id} every flying chip has the same look as the lying ones ${JSON.stringify(fl)}`);
   await page.waitForTimeout(4500);
   if (room.state().street === 'waiting' || room.state().street === 'showdown') await room.start().catch(() => {});
   await settle(page, 1500);

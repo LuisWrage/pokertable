@@ -7,7 +7,7 @@ import { actionCase } from '../components/common/format';
 import { clamp } from '../components/common/game';
 import { TAP_GUARD_MS, boundsNotice, raiseButtonView, type PreAction, type RaiseButtonView } from '../utils/actionSession';
 import { betResolutionText, resolveDraggedBetAction, type DraggedBetResolution } from '../utils/betRounding';
-import { baseBettingDenom } from '../utils/chipBreakdown';
+import { addChips, baseBettingDenom, countChips, stackKinds, tableChips, withoutChips, type ChipCount, type ChipDenomination } from '../utils/chipBreakdown';
 
 /**
  * One source of truth for the hero's bet size: `draft` (= the spec's draftBetAmount / stagedBetAmount).
@@ -37,6 +37,7 @@ export interface PendingCommit {
   key: string;
   /** Chips added by the action. */
   amount: number;
+  chips: ChipCount;
   /** Hero's street total after the action (what the bet pile will show). */
   total: number;
   /** Glide start (stage %); null = the staged pile. */
@@ -48,6 +49,9 @@ export interface OwnGlide {
   seatIndex: number;
   at: number;
   ms: number;
+  /** The very chips that were staged or dragged: they stay the same on the bet spot and in the pot. */
+  amount: number;
+  chips: ChipCount;
 }
 
 export interface BetNotice {
@@ -57,6 +61,8 @@ export interface BetNotice {
 
 export interface CommitOptions {
   from?: StagePt | null;
+  /** Dragged chips that are not the staged pile (a single chip off the stack). */
+  chips?: ChipCount;
   /** BET / RAISE button: an exact call amount is not a raise, so it is treated as below the min-raise. */
   aggressiveOnly?: boolean;
 }
@@ -71,6 +77,8 @@ export interface BetDraftApi {
   bigBlind: number;
   opts: ActionOptions;
   draft: number;
+  /** The chips of the draft: the ones that were clicked, or the amount counted out in the table's values. */
+  draftChips: ChipCount;
   /** currentBet + draft. */
   total: number;
   /** Denomination the − / + stepper moves by (last clicked chip column). */
@@ -146,7 +154,13 @@ export function useBetDraftController({ state, me, send, fmt }: Params): BetDraf
   const bigBlind = state?.config.bigBlind ?? 0;
   const baseDenom = baseBettingDenom(bigBlind);
 
-  const [rawDraft, setRawDraft] = useState(0);
+  const [rawDraft, setRawDraftState] = useState(0);
+  /** Chips picked one by one on the felt; null once the amount came from the slider, a preset or the keyboard. */
+  const [picked, setPicked] = useState<ChipCount | null>(null);
+  const setRawDraft = useCallback((amount: number, chips: ChipCount | null = null) => {
+    setRawDraftState(amount);
+    setPicked(chips);
+  }, []);
   const [stepDenom, setStepDenom] = useState<number>(baseDenom);
   const [pulseKey, setPulseKey] = useState(0);
   const [commitState, setCommit] = useState<PendingCommit | null>(null);
@@ -164,6 +178,9 @@ export function useBetDraftController({ state, me, send, fmt }: Params): BetDraf
   const commit = commitState && commitState.key === turnKey ? commitState : null;
   const enabled = opts.isMyTurn && heroStack > 0 && !commit;
   const draft = enabled ? Math.max(0, Math.min(heroStack, rawDraft)) : 0;
+  const smallBlind = state?.config.smallBlind ?? 0;
+  const kinds = useMemo(() => stackKinds(tableChips(smallBlind, bigBlind), heroStack, 4), [smallBlind, bigBlind, heroStack]);
+  const draftChips = useMemo(() => (draft > 0 && picked && draft === rawDraft ? picked : countChips(draft, kinds)), [draft, picked, rawDraft, kinds]);
 
   // A new decision point (turn / street / hand) starts from a fresh draft. Nothing else resets it: not a resize,
   // not the BB switch, not a server snapshot that repeats the same hand and action number.
@@ -171,7 +188,7 @@ export function useBetDraftController({ state, me, send, fmt }: Params): BetDraf
     setRawDraft(0);
     setStepDenom(baseDenom);
     setRaiseOpenState(false);
-  }, [turnKey, opts.isMyTurn, baseDenom]);
+  }, [turnKey, opts.isMyTurn, baseDenom, setRawDraft]);
 
   // Pre-actions are valid for one hand only.
   useEffect(() => {
@@ -204,24 +221,31 @@ export function useBetDraftController({ state, me, send, fmt }: Params): BetDraf
     [currentBet, highBet, minRaiseTo, heroStack],
   );
 
-  const setDraft = useCallback((amount: number) => setRawDraft(Math.max(0, Math.min(heroStack, Math.round(amount)))), [heroStack]);
+  const setDraft = useCallback((amount: number) => setRawDraft(Math.max(0, Math.min(heroStack, Math.round(amount)))), [heroStack, setRawDraft]);
   const setTotal = useCallback((total: number) => setDraft(total - currentBet), [setDraft, currentBet]);
-  const clear = useCallback(() => setRawDraft(0), []);
+  const clear = useCallback(() => setRawDraft(0), [setRawDraft]);
+
+  const moveBy = useCallback(
+    (denom: number, dir: 1 | -1) => {
+      const to = Math.max(0, Math.min(heroStack, draft + dir * denom));
+      const chip: ChipCount = { [denom as ChipDenomination]: 1 };
+      const whole = Math.abs(to - draft) === denom && (dir > 0 || !!draftChips[denom as ChipDenomination]);
+      setRawDraft(to, whole ? (dir > 0 ? addChips(draftChips, chip) : withoutChips(draftChips, chip)) : null);
+    },
+    [heroStack, draft, draftChips, setRawDraft],
+  );
 
   const addChip = useCallback(
     (denom: number) => {
-      setRawDraft((d) => Math.max(0, Math.min(heroStack, d + denom)));
+      moveBy(denom, 1);
       setStepDenom(denom);
       soundEngine.unlock();
       soundEngine.play('chipSingle', { gain: 0.8 }); // staging click (the real action's chip sound plays on the server echo)
     },
-    [heroStack],
+    [moveBy],
   );
 
-  const stepBy = useCallback(
-    (dir: 1 | -1) => setRawDraft((d) => Math.max(0, Math.min(heroStack, d + dir * stepDenom))),
-    [heroStack, stepDenom],
-  );
+  const stepBy = useCallback((dir: 1 | -1) => moveBy(stepDenom, dir), [moveBy, stepDenom]);
 
   const submit = useCallback(
     (action: PlayerActionType, amount?: number) => {
@@ -257,9 +281,10 @@ export function useBetDraftController({ state, me, send, fmt }: Params): BetDraf
   const commitAmount = useCallback(
     (amount: number, o: CommitOptions = {}) => {
       const res = resolve(amount);
+      const chips = res.amount === draft ? draftChips : o.chips ?? countChips(res.amount, kinds);
       const notARaise = o.aggressiveOnly && res.status === 'valid' && res.actionType === 'call';
       if (res.status === 'below_min' || notARaise) {
-        setRawDraft(res.amount);
+        setRawDraft(res.amount, chips);
         setPulseKey((k) => k + 1);
         let hint = betResolutionText(res, fmt).hint;
         if (notARaise) {
@@ -276,8 +301,8 @@ export function useBetDraftController({ state, me, send, fmt }: Params): BetDraf
             ? submit('call')
             : submit(res.actionType, res.targetTotal);
       if (sent && me) {
-        const next: PendingCommit = { id: idRef.current++, key: turnKey, amount: res.amount, total: res.targetTotal, from: o.from ?? null };
-        ownGlideRef.current = { seatIndex: me.seatIndex, at: performance.now(), ms: reduce ? 0 : COMMIT_GLIDE_MS };
+        const next: PendingCommit = { id: idRef.current++, key: turnKey, amount: res.amount, chips, total: res.targetTotal, from: o.from ?? null };
+        ownGlideRef.current = { seatIndex: me.seatIndex, at: performance.now(), ms: reduce ? 0 : COMMIT_GLIDE_MS, amount: res.amount, chips };
         setCommit(next);
         setRawDraft(0);
         if (commitTimer.current !== null) window.clearTimeout(commitTimer.current);
@@ -288,7 +313,7 @@ export function useBetDraftController({ state, me, send, fmt }: Params): BetDraf
       }
       return res;
     },
-    [resolve, fmt, opts, showNotice, submit, me, turnKey, reduce],
+    [resolve, fmt, opts, showNotice, submit, me, turnKey, reduce, draft, draftChips, kinds, setRawDraft],
   );
 
   // ---- shared actions ----
@@ -378,6 +403,7 @@ export function useBetDraftController({ state, me, send, fmt }: Params): BetDraf
       bigBlind,
       opts,
       draft,
+      draftChips,
       total: currentBet + draft,
       stepDenom,
       pulseKey,

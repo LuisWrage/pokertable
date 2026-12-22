@@ -54,6 +54,7 @@
    Chips never cover a card. */
 .kyoto-stage .kyoto-z-muck { z-index: 13; }
 .kyoto-stage .kyoto-z-pot { z-index: 14; }
+.kyoto-stage .kyoto-z-pot-amount { z-index: 15; } /* chips slide below the amount, it stays readable */
 .kyoto-stage .kyoto-z-stack { z-index: 14; }
 .kyoto-stage .kyoto-z-bet { z-index: 14; }
 .kyoto-stage .kyoto-z-stool { z-index: 16; }
@@ -272,7 +273,7 @@ body.is-card-dragging * { cursor: grabbing !important; }
 
 /* ---------- 2.5D clay chips (all 3 zones) ---------- */
 .kyoto-stage .kyoto-chip-cluster {
-  --chip: calc(24 * var(--s));
+  --chip: calc(23 * var(--s)); /* one size in stack, bet and pot: a chip never grows or shrinks on its way */
   position: absolute;
   left: 0;
   top: 0;
@@ -280,9 +281,6 @@ body.is-card-dragging * { cursor: grabbing !important; }
   height: 0;
   pointer-events: none;
 }
-.kyoto-stage .kyoto-chip-cluster.is-stack { --chip: calc(22 * var(--s)); }
-.kyoto-stage .kyoto-chip-cluster.is-bet { --chip: calc(23 * var(--s)); }
-.kyoto-stage .kyoto-chip-cluster.is-pot { --chip: calc(25 * var(--s)); }
 .kyoto-stage .kyoto-chip-col {
   position: absolute;
   left: calc(var(--ox) * var(--s));
@@ -290,6 +288,11 @@ body.is-card-dragging * { cursor: grabbing !important; }
   width: 0;
   height: 0;
 }
+/* A new colour joins a lying pile: the columns make room while the arriving chips fade into them. */
+.kyoto-stage .pt-at .kyoto-chip-cluster:not(.is-hero) > .kyoto-chip-col { transition: left 160ms var(--ease-glide), top 160ms var(--ease-glide); }
+/* Chips staged one by one appear softly on the staged pile. */
+.kyoto-stage .kyoto-chip-cluster.is-staged .kyoto-chip-disc { animation: kyoto-chip-in 160ms ease-out; }
+@keyframes kyoto-chip-in { from { opacity: 0; } }
 /* Soft ground shadow under each column: the profile of a disc of chip size blurred by 3s, written as a gradient.
    No filter and no blend mode, so a moving pile is one plain picture for the browser. */
 .kyoto-stage .kyoto-chip-ground {
@@ -345,6 +348,8 @@ body.is-card-dragging * { cursor: grabbing !important; }
   white-space: nowrap;
 }
 .kyoto-stage .kyoto-flight { position: absolute; width: 0; height: 0; z-index: 14; pointer-events: none; will-change: transform; }
+/* Chips on their way to or from the pot pass below the community cards, never over a card index. */
+.kyoto-stage .kyoto-flight.is-under { z-index: 11; }
 
 /* Hero won: big net "+N", light jade washi on a dark depth shadow (mono, tabular). */
 .kyoto-stage .kyoto-win-plus {
@@ -1107,7 +1112,7 @@ body.is-card-dragging * { cursor: grabbing !important; }
   position: absolute;
   left: 0;
   top: 0;
-  width: max(30px, calc(66 * var(--s)));
+  width: max(30px, calc(48 * var(--s))); /* the pile itself: a wider target would cover the chips beside it */
   height: max(30px, calc(46 * var(--s)));
   translate: -50% -60%;
   margin: 0;
@@ -1190,4 +1195,5 @@ body.is-chip-dragging * { cursor: grabbing !important; }
   .kyoto-stage .kyoto-bet-zone rect,
   .kyoto-stage .kyoto-drop-plaque,
   .kyoto-stage .kyoto-staged-pile { transition: none; }
+  .kyoto-stage .pt-at .kyoto-chip-cluster:not(.is-hero) > .kyoto-chip-col { transition: none; }
 }

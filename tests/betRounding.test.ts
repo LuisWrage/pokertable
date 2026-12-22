@@ -7,7 +7,7 @@ import {
   stepBetAmount,
 } from '../src/utils/betRounding';
 import { pointInBetZone } from '../src/utils/betZone';
-import { baseBettingDenom, buildHeroStackChips, heroBettingDenoms } from '../src/utils/chipBreakdown';
+import { baseBettingDenom } from '../src/utils/chipBreakdown';
 
 describe('getCoarseSliderStep', () => {
   it('maps blind levels to clean steps', () => {
@@ -219,25 +219,11 @@ describe('pointInBetZone (stadium betting line)', () => {
   });
 });
 
-describe('hero betting chips', () => {
-  it('starts at the largest chip not above the big blind', () => {
+describe('step of the amount bar', () => {
+  it('is the largest chip not above the big blind', () => {
     expect(baseBettingDenom(10)).toBe(5);
     expect(baseBettingDenom(2)).toBe(1);
     expect(baseBettingDenom(25)).toBe(25);
     expect(baseBettingDenom(200)).toBe(100);
-  });
-
-  it('offers up to four affordable denominations, largest first', () => {
-    expect(heroBettingDenoms(10, 1000)).toEqual([500, 100, 25, 5]);
-    expect(heroBettingDenoms(10, 1000, 3)).toEqual([100, 25, 5]);
-    expect(heroBettingDenoms(10, 80)).toEqual([25, 5]);
-    expect(heroBettingDenoms(10, 0)).toEqual([]);
-  });
-
-  it('builds one pile per denomination that adds up to the stack when it can', () => {
-    const cols = buildHeroStackChips(1000, 10);
-    expect(cols.map((c) => c.denomination)).toEqual([500, 100, 25, 5]);
-    expect(cols.every((c) => c.count >= 1 && c.count <= 7)).toBe(true);
-    expect(cols.reduce((s, c) => s + c.denomination * c.count, 0)).toBe(1000);
   });
 });

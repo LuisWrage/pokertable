@@ -26,6 +26,7 @@ const RUNS = [
   q('swipe-fold'),
   q('chip-motion', '393x852,393x660,360x740', '6,9'),
   q('chip-paint', '393x852:6,360x740:9'),
+  q('chip-colors', '393x852,1366x768'),
   q('card-motion', '393x852:6,360x740:9,1366x768:6'),
   q('fold-frames', '402x874', '9'),
   q('fold-frames', '393x852', '6', 'reduce'),

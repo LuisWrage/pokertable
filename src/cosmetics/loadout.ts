@@ -4,7 +4,8 @@ import { catalog, seasonPhase, type ItemId } from '../config/catalog.config';
  * Equip phase (no purchases yet). Shared by client and room server.
  *
  * A loadout is what a player wears at the table: stool frame, card back, chip set, win moment, stickers, throw motif,
- * badge and title. Everybody at the table sees them (the floor stays in the own view).
+ * badge and title. Everybody at the table sees them; the floor and the chip set stay in the own view (all chips of one
+ * table look alike).
  * Ownership does not exist yet; instead `equipState` decides per item whether it can be worn right now:
  * - base items are always free,
  * - purchasable items with a finished asset are open during the preview phase (`PREVIEW_OPEN`),
@@ -22,7 +23,7 @@ export const FRAME_IDS = [
 export const DECK_IDS = [
   'deck_indigo_wave', 'deck_washi_minimal', 'deck_kintsugi', 'deck_kitsune', 'deck_asanoha', 'deck_yuki', 'deck_sakura',
 ] as const;
-/** Chip sets: a glaze / inlay layer over every chip of the seat's stack and bets. Value colours never change. */
+/** Chip sets: a glaze / inlay layer over every chip of the table, in the own view. Value colours never change. */
 export const CHIP_SKIN_IDS = ['chips_pearl', 'chips_sumi_lacquer', 'chips_copper_ivory', 'chips_snow'] as const;
 /** Win moments with a finished effect (the others wait for their art and stay "Bald" in the catalog). */
 export const WIN_IDS = ['win_sakura_wind', 'win_ink_stroke', 'win_gold_seam'] as const;

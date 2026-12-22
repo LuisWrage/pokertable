@@ -266,7 +266,7 @@ function roomyGeometry(stageH: number): PortraitGeometry {
     board,
     pot,
     potPile: { x: 50, y: pot.y + POT_BOX.h / 2 + 6 + e * 0.05 },
-    potPileMax: { columns: 3, perColumn: 4 },
+    potPileMax: { columns: 3, perColumn: 6 },
     betPerColumn: e < 6 ? 3 : 5,
     heroStack: { x: 72.8, y: heroCardTop - 2 },
     hero,

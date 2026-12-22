@@ -30,16 +30,10 @@ export interface CenterLayout {
   potPlaque: Pt;
   /** Centre of the collected-pot chip pile (stage %). */
   potChips: Pt;
-  /** Box of the five community cards (stage %): a pot share never flies across it, it passes one of its ends. */
-  boardBox?: { left: number; right: number; top: number; bottom: number };
-  /** The pot lies on the far side of the board (portrait): flights pass below the community cards, straight. */
-  underBoard?: boolean;
   /** Largest pot pile (columns, chips per column); default: the 16:9 table's. */
   potPileMax?: { columns: number; perColumn: number };
   /** Stage width (px) at which one chip unit (--s) is 1px; default 1440. */
   refW?: number;
-  /** Progress at which a pot share fades (portrait: the pile is gone before it reaches the winner's tabled cards). */
-  winFadeFrom?: number;
   /** Stage height in cqw (default: the 16:9 table). */
   stageHCqw?: number;
 }
@@ -84,12 +78,6 @@ export function centerFor(_maxSeats?: number): CenterLayout {
   return {
     potChips: { x: c.x, y: c.y + POT_CHIPS_DY },
     potPlaque: { x: c.x, y: c.y + POT_PLATE_DY },
-    boardBox: (() => {
-      const g = file.communityCards;
-      const w = 5 * g.cardWidthPct + 4 * g.gapPct;
-      const h = ((g.cardWidthPct * 196) / 140 / STAGE_H_CQW) * 100;
-      return { left: g.centerX - w / 2, right: g.centerX + w / 2, top: g.centerY - h / 2, bottom: g.centerY + h / 2 };
-    })(),
   };
 }
 
@@ -118,9 +106,10 @@ export const BET_LINE = {
 
 /**
  * Hero's staged ("thrown") chip pile: on the bottom felt band right next to the hero's stack (zone 2, between the
- * hero stack and the 5 o'clock seat's stack in every 2..9 layout), below the "− Betrag +" bar.
+ * hero stack and the 5 o'clock seat's stack in every 2..9 layout), below the "− Betrag +" bar. Two columns wide it
+ * touches neither: the smallest chips of the own stack stay visible and can still be clicked.
  */
-export const HERO_STAGE_PILE: Pt = { x: 62.6, y: 67.8 };
+export const HERO_STAGE_PILE: Pt = { x: 63, y: 67.8 };
 
 /** Centre plaque while chips hover the drop zone: between the board and the pot plate. */
 export const DROP_PLAQUE: Pt = { x: file.centerPot.x, y: 55.9 };
