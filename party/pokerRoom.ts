@@ -3,7 +3,7 @@ import type * as Party from 'partykit/server';
 import { createCasualEconomyAdapter } from '../src/engine/economyHooks';
 import type { CompletedHandRecord } from '../src/types/economy';
 import { PokerTable } from './pokerTable';
-import { readJson } from './readJson';
+import { json, readJson } from './http';
 import { parseSetupFromJson } from './roomConfig';
 
 /** Completed hands kept in room memory (Build 1: no DB). Phase 2 persists via its own adapter. */
@@ -11,19 +11,6 @@ const MAX_HAND_HISTORY = 50;
 
 /** The longest legal room setup is well below this. */
 const MAX_SETUP_BYTES = 4096;
-
-const CORS_HEADERS: Record<string, string> = {
-  'Access-Control-Allow-Origin': '*',
-  'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
-  'Access-Control-Allow-Headers': 'Content-Type',
-};
-
-function json(body: unknown, status = 200): Response {
-  return new Response(JSON.stringify(body), {
-    status,
-    headers: { 'Content-Type': 'application/json', ...CORS_HEADERS },
-  });
-}
 
 /**
  * Server-authoritative No-Limit Hold'em table (PartyKit party "main").
@@ -86,7 +73,6 @@ export default class PokerRoom implements Party.Server {
   }
 
   async onRequest(req: Party.Request): Promise<Response> {
-    if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: CORS_HEADERS });
     if (req.method === 'GET') return json(this.table.getRoomInfo());
     if (req.method === 'POST') {
       const setup = parseSetupFromJson(await readJson(req.body as ReadableStream<Uint8Array> | null, MAX_SETUP_BYTES));

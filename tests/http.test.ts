@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { readJson } from '../party/readJson';
+import { json, readJson } from '../party/http';
 
 const stream = (...chunks: string[]) => new ReadableStream<Uint8Array>({
   start(c) {
@@ -26,4 +26,12 @@ it('tells no body from a broken one', async () => {
   expect(await readJson(null, 10)).toBeUndefined();
   expect(await readJson(stream(), 10)).toBeUndefined();
   expect(await readJson(stream('{oops'), 10)).toBeNull();
+});
+
+it('answers JSON without caching and without another site reading it', () => {
+  const res = json({ error: 'X' }, 404, { 'Retry-After': '3' });
+  expect(res.status).toBe(404);
+  expect(Object.fromEntries(res.headers)).toEqual({
+    'cache-control': 'no-store', 'content-type': 'application/json', 'retry-after': '3', 'x-content-type-options': 'nosniff',
+  });
 });

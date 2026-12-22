@@ -10,7 +10,7 @@ import type * as Party from 'partykit/server';
 import type { RoomStorageLike } from '../party/persistence/outbox';
 import type { D1Like } from '../party/persistence/ingest';
 import { ledgerSender, runTransport, WAKE_DELAY_MS } from '../party/persistence/transport';
-import { readJson } from '../party/readJson';
+import { json, readJson } from '../party/http';
 import { parseCompetitiveRoomCode } from '../party/roomConfig';
 import { isListableCode } from '../src/utils/publicCasual';
 import PokerRoom from '../party/pokerRoom';
@@ -211,7 +211,7 @@ export default {
     const url = new URL(request.url);
     if (url.pathname.startsWith('/api/match/')) {
       // Matchmaking is only active once the MatchDirectory binding exists (needs an approved deploy).
-      if (!env.MatchDirectory) return new Response(JSON.stringify({ error: 'MATCHMAKING_OFF' }), { status: 404, headers: { 'Content-Type': 'application/json' } });
+      if (!env.MatchDirectory) return json({ error: 'MATCHMAKING_OFF' }, 404);
       return env.MatchDirectory.get(env.MatchDirectory.idFromName('global')).fetch(request);
     }
     if (url.pathname.startsWith('/ops/')) return ops(request, url, env);
@@ -220,9 +220,6 @@ export default {
     return (await routePartykitRequest(request, env, { onBeforeConnect: gateParty, onBeforeRequest: gateParty })) ?? env.ASSETS.fetch(request);
   },
 } satisfies ExportedHandler<Env>;
-
-const json = (body: unknown, status = 200) =>
-  new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' } });
 
 /**
  * GET  /ops/outbox/<ROOM>                       -> outbox status of one competitive room (no payloads)

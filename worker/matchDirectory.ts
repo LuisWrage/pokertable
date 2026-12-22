@@ -12,7 +12,7 @@ import { CasualPool, type CasualReport } from '../party/matchmaking/casualPool';
 import { MatchRateLimit } from '../party/matchmaking/rateLimit';
 import { RegularLeases, type LeaseSnapshot } from '../party/matchmaking/regularLeases';
 import { REGULARS } from '../party/botNames';
-import { readJson } from '../party/readJson';
+import { json, readJson } from '../party/http';
 import type { SqlStorageLike } from '../party/persistence/outbox';
 import { DurableObject } from 'cloudflare:workers';
 import { getServerByName } from 'partyserver';
@@ -124,13 +124,7 @@ export class MatchDirectory extends DurableObject<MatchEnv> {
   /** Public HTTP API, routed by the worker from /api/match/*. */
   async fetch(req: Request): Promise<Response> {
     const url = new URL(req.url);
-    const json = (body: unknown, status = 200) =>
-      new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' } });
-    const blocked = (seconds: number) => {
-      const res = json({ error: 'RATE_LIMITED' }, 429);
-      res.headers.set('Retry-After', String(seconds));
-      return res;
-    };
+    const blocked = (seconds: number) => json({ error: 'RATE_LIMITED' }, 429, { 'Retry-After': String(seconds) });
     const retry = this.budget.charge(req.headers, Date.now());
     if (retry) return blocked(retry);
     this.ctx.waitUntil(this.arm());

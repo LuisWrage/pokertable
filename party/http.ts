@@ -1,3 +1,12 @@
+/** Every JSON answer of the server: never cached, never guessed to be another type. */
+export function json(body: unknown, status = 200, headers: HeadersInit = {}): Response {
+  const h = new Headers(headers);
+  h.set('Content-Type', 'application/json');
+  h.set('Cache-Control', 'no-store');
+  h.set('X-Content-Type-Options', 'nosniff');
+  return new Response(JSON.stringify(body), { status, headers: h });
+}
+
 /** Parses a JSON body of at most `maxBytes`. Reading stops at the limit; too long or broken gives null, no body undefined. */
 export async function readJson(body: ReadableStream<Uint8Array> | null, maxBytes: number): Promise<unknown> {
   if (!body) return undefined;

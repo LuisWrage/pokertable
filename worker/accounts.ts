@@ -25,7 +25,7 @@
  * the guest's name when the account was created by this very sign-in (it then carries the provider's name).
  */
 import type { D1Like, D1PreparedLike } from '../party/persistence/ingest';
-import { readJson } from '../party/readJson';
+import { json, readJson } from '../party/http';
 import { sanitizeLoadout, type CosmeticLoadout } from '../src/cosmetics/loadout';
 import { logFailure } from './logFailure';
 
@@ -144,12 +144,6 @@ export function cleanName(raw: unknown): string {
   return raw.replace(/[\u0000-\u001f\u007f]/g, '').replace(/\s+/g, ' ').trim().slice(0, MAX_NAME);
 }
 
-const json = (body: unknown, status = 200, headers: HeadersInit = {}) => {
-  const h = new Headers(headers);
-  h.set('Content-Type', 'application/json');
-  h.set('Cache-Control', 'no-store');
-  return new Response(JSON.stringify(body), { status, headers: h });
-};
 const fail = (code: string, status: number) => json({ error: code }, status);
 
 export function cookieName(secure: boolean, base = 'pt_session'): string {
