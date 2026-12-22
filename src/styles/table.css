@@ -152,6 +152,7 @@
   transform: translate(-50%, -50%);
   display: flex;
   align-items: baseline;
+  line-height: 1.15;
   white-space: nowrap;
   gap: calc(7 * var(--s));
   padding: calc(8 * var(--s)) calc(20 * var(--s));
