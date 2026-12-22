@@ -2,38 +2,29 @@ import { getTier, type CompetitiveTier } from '../src/competitive/tiers';
 import type { BotStyle } from '../src/engine/botBrain';
 import { createCasualEconomyAdapter } from '../src/engine/economyHooks';
 import {
-  buildSidePots,
   computeBlindAndFirstActorSeats,
   createShuffledDeck,
-  distributeShowdownPots,
-  evaluateHand,
   sanitizeStateForPlayer,
-  type PayoutResult,
   type PotContribution,
   type ServerSeatState,
   type ServerTableState,
-  type SidePot,
 } from '../src/engine/pokerEngine';
-import type { CompletedHandRecord, EconomyAdapter, RakeResult } from '../src/types/economy';
+import type { EconomyAdapter } from '../src/types/economy';
 import type {
   CardCode,
   ClientMessage,
-  HandLogEntry,
-  LastHandRevealedHand,
   LedgerEntry,
   PublicTableState,
   ServerMessage,
   Street,
 } from '../src/types/protocol';
 import { isPublicCasual } from '../src/utils/publicCasual';
-import { shouldLeave } from './botProfile';
 import { parseClientMessage } from './clientMessages';
 import { balancing } from './config/balancing.config';
 import type { CasualReport } from './matchmaking/casualPool';
 import type { RoomReport } from './matchmaking/matchmaker';
-import { migrateRoom, outboxFull, pruneDelivered, settleHand, type RoomStorageLike } from './persistence/outbox';
+import { migrateRoom, outboxFull, pruneDelivered, type RoomStorageLike } from './persistence/outbox';
 import { pruneForCapacity } from './persistence/transport';
-import { guestLeaves } from './publicCrowd';
 import {
   bracketOfCode,
   buildCompetitiveRoomConfig,
@@ -53,16 +44,10 @@ import { Chairs } from './table/chairs';
 import { CompetitiveSessions } from './table/competitive';
 import { Connections } from './table/connections';
 import { Emotes } from './table/emotes';
+import { HandEnd } from './table/handEnd';
 import { HostControls } from './table/hostControls';
 import { Matchmaking } from './table/matchmaking';
-import {
-  applyLoadout,
-  byWinnerThenSeat,
-  emptyTable,
-  type ConnInfo,
-  type HandState,
-  type PlayerMeta,
-} from './table/model';
+import { applyLoadout, emptyTable, type ConnInfo, type HandState, type PlayerMeta } from './table/model';
 import {
   DEFAULT_TIMINGS,
   LIMITS,
@@ -93,7 +78,7 @@ export class PokerTable {
   /** When this room object came up (opening time of the table for the ledger). */
   readonly openedMs: number;
   /** Called after a hand was durably settled, so the host can wake the outbox transport. */
-  private readonly onSettled?: () => void;
+  readonly onSettled?: () => void;
   readonly logger: Pick<Console, 'error'>;
 
   state: ServerTableState;
@@ -140,6 +125,7 @@ export class PokerTable {
   readonly setup = new RoomSetup(this);
   readonly betting = new Betting(this);
   readonly settlement = new Settlement(this);
+  readonly handEnd = new HandEnd(this);
 
   constructor(opts: PokerTableOptions) {
     this.roomCode = opts.roomCode;
@@ -768,7 +754,7 @@ export class PokerTable {
   private scheduleRunoutStep(): void {
     const hand = this.hand!;
     if (this.state.street === 'river') {
-      this.showdown();
+      this.handEnd.showdown();
       return;
     }
     const handId = hand.handId;
@@ -778,334 +764,6 @@ export class PokerTable {
       this.scheduleRunoutStep();
       this.broadcastState();
     });
-  }
-
-  showdown(): void {
-    const hand = this.hand!;
-    hand.phase = 'complete';
-    hand.reachedShowdown = true;
-    this.betting.clearTurnTimer();
-    this.clock.clear();
-    this.state.street = 'showdown';
-    this.state.activeSeatIndex = null;
-    this.state.turnDeadlineTs = null;
-
-    const scores = new Map<string, number>();
-    const handNames = new Map<string, string>();
-    for (const c of this.liveContribs()) {
-      const seat = this.state.seats[c.seatIndex]!;
-      const evaluated = evaluateHand([...(seat.serverHoleCards ?? []), ...this.state.board]);
-      scores.set(c.playerId, evaluated.score);
-      handNames.set(c.playerId, evaluated.name);
-      seat.lastActionLabel = evaluated.name;
-      // Tabled at showdown (already face-up after an all-in runout: no second throw).
-      if (!(seat.shownCardIndices && seat.shownCardIndices.length === 2)) seat.revealSeq = (seat.revealSeq ?? 0) + 1;
-    }
-    const potTotal = this.committedTotal();
-    const rake = this.economy.calculateRake({
-      potTotal,
-      bigBlind: hand.bigBlind,
-      sawFlop: hand.sawFlop,
-      tierId: this.state.config.tierId,
-    });
-    const pots = this.applyRake(this.computePots(), rake.rakeAmount);
-    const seatByPlayer = new Map([...hand.contrib.values()].map((c) => [c.playerId, c.seatIndex]));
-    const payouts = distributeShowdownPots(pots, scores, seatByPlayer, hand.dealerSeat, this.state.config.maxSeats,
-      (potNo, playerId, chips) => hand.awards.push({ potNo, playerId, chips }));
-    // Bad beats: every showdown loser whose hand qualifies earns one tomato (checked on server-side cards only).
-    const won = new Map<string, number>();
-    for (const p of payouts) won.set(p.playerId, (won.get(p.playerId) ?? 0) + p.amount);
-    for (const c of this.liveContribs()) {
-      const seat = this.state.seats[c.seatIndex];
-      if (!seat || seat.playerId !== c.playerId) continue;
-      this.emotes.maybeGrantTomato(seat, {
-        kind: 'showdown',
-        holeCards: seat.serverHoleCards ?? [],
-        board: [...this.state.board],
-        netResult: (won.get(c.playerId) ?? 0) - c.committed,
-        potTotal,
-        bigBlind: hand.bigBlind,
-      });
-    }
-    this.completeHand(payouts, rake, handNames, potTotal);
-  }
-
-  endHandByFold(): void {
-    const hand = this.hand!;
-    hand.phase = 'complete';
-    this.betting.clearTurnTimer();
-    this.clock.clear();
-    this.state.activeSeatIndex = null;
-    this.state.turnDeadlineTs = null;
-    const winner = this.liveContribs()[0];
-    const potTotal = this.committedTotal();
-    const rake = this.economy.calculateRake({
-      potTotal,
-      bigBlind: hand.bigBlind,
-      sawFlop: hand.sawFlop,
-      tierId: this.state.config.tierId,
-    });
-    const payouts: PayoutResult[] = winner ? [{ playerId: winner.playerId, amount: rake.netPotAfterRake }] : [];
-    if (winner && rake.netPotAfterRake > 0) hand.awards.push({ potNo: 0, playerId: winner.playerId, chips: rake.netPotAfterRake });
-    this.completeHand(payouts, rake, new Map(), potTotal);
-  }
-
-  private completeHand(
-    payouts: PayoutResult[],
-    rake: RakeResult,
-    handNames: Map<string, string>,
-    potTotal: number
-  ): void {
-    const hand = this.hand!;
-    const endedAt = hand.pending?.settledMs ?? this.now();
-    if (this.storage) {
-      // Freeze bytes across retries, even for an unknown commit outcome. Publish credits only after success.
-      hand.pending ??= this.settlement.eventOf(hand, endedAt, rake.rakeAmount);
-      try {
-        settleHand(this.storage, hand.pending, endedAt);
-      } catch (err) {
-        hand.settlementFailures = (hand.settlementFailures ?? 0) + 1;
-        if (hand.settlementFailures >= 3) {
-          this.logger.error('[settlement] halted after three failures', err);
-          this.settlement.halt('storage_error');
-          return;
-        }
-        this.logger.error('[settlement] retrying frozen hand', err);
-        this.clock.schedule(3000, () => {
-          if (this.hand !== hand || !hand.pending) return;
-          this.completeHand(payouts, rake, handNames, potTotal);
-          this.broadcastState();
-        });
-        return;
-      }
-      hand.pending = undefined;
-      try { this.onSettled?.(); } catch (err) { this.logger.error('[outbox] wake failed', err); }
-      if (this.handCounter % 32 === 0) {
-        try { pruneDelivered(this.storage, endedAt); } catch (err) { this.logger.error('[outbox] prune', err); }
-      }
-    }
-    this.emotes.expireStaleTomatoes(hand.handId);
-
-    // The unmatched top was already handed back when betting closed (returnUncalled), so every payout here is a
-    // contested pot share. winnerNet: payout minus what the player left in the pots.
-    const uncalledReturn = hand.uncalledReturn;
-    const winnerNet: Record<string, number> = {};
-    const winners: HandLogEntry['winners'] = [];
-    for (const p of payouts) {
-      if (p.amount <= 0) continue;
-      const c = hand.contrib.get(p.playerId);
-      const seat = c ? this.state.seats[c.seatIndex] : null;
-      if (seat && seat.playerId === p.playerId) {
-        seat.stack += p.amount;
-        if (!hand.reachedShowdown) seat.lastActionLabel = `Gewinnt ${p.amount}`;
-      }
-      winnerNet[p.playerId] = p.amount - (c?.committed ?? 0);
-      winners.push({
-        playerId: p.playerId,
-        name: hand.names.get(p.playerId) ?? '?',
-        amount: p.amount,
-        handName: handNames.get(p.playerId),
-      });
-    }
-    winners.sort((a, b) => b.amount - a.amount);
-
-    for (const seat of this.state.seats) {
-      if (!seat) continue;
-      seat.currentBet = 0;
-      seat.totalCommitted = 0;
-    }
-    Object.assign(this.state, {
-      potTotal: 0,
-      sidePots: [],
-      currentHighBet: 0,
-      minRaiseTo: 0,
-      activeSeatIndex: null,
-      turnDeadlineTs: null,
-    });
-    this.state.actionSeq += 1;
-
-    const board = [...this.state.board];
-    const summary = winners.length
-      ? winners
-          .map((w) => `${w.name} gewinnt ${w.amount}${w.handName ? ` mit ${w.handName}` : ''}`)
-          .join(', ') + (hand.reachedShowdown ? '' : ' (ohne Showdown)')
-      : 'Hand beendet';
-
-    const actions = hand.actions.map((a) => ({ ...a }));
-    // Winner hand cards for the ledger: only what was tabled at the showdown (a fold-win reveals nothing here;
-    // Show One / Show Both add cards later in handleShowCards).
-    const revealedHoleCards: Record<string, Array<CardCode | null>> = {};
-    if (hand.reachedShowdown) {
-      for (const w of winners) {
-        const c = hand.contrib.get(w.playerId);
-        const seat = c ? this.state.seats[c.seatIndex] : null;
-        if (seat && seat.playerId === w.playerId && seat.serverHoleCards && seat.serverHoleCards.length === 2) {
-          revealedHoleCards[w.playerId] = [...seat.serverHoleCards];
-        }
-      }
-    }
-    // All hands tabled at the showdown (winners and losers). Folded seats are never part of liveContribs.
-    const revealedHands: LastHandRevealedHand[] = [];
-    if (hand.reachedShowdown) {
-      const winnerIds = new Set(winners.map((w) => w.playerId));
-      for (const c of this.liveContribs()) {
-        const seat = this.state.seats[c.seatIndex];
-        if (!seat || seat.playerId !== c.playerId || !seat.serverHoleCards || seat.serverHoleCards.length !== 2) continue;
-        const label = handNames.get(c.playerId);
-        revealedHands.push({
-          seatIndex: c.seatIndex,
-          playerId: c.playerId,
-          playerName: hand.names.get(c.playerId) ?? seat.name,
-          cards: [...seat.serverHoleCards],
-          isWinner: winnerIds.has(c.playerId),
-          ...(label ? { handRankLabel: label } : {}),
-        });
-      }
-      revealedHands.sort(byWinnerThenSeat);
-    }
-    this.state.lastHandLog = {
-      handId: hand.handId,
-      timestamp: endedAt,
-      summary,
-      sawFlop: hand.sawFlop,
-      rakeCollected: rake.rakeAmount,
-      winners,
-      winnerNet,
-      ...(uncalledReturn ? { uncalledReturn } : {}),
-      board,
-      ...(Object.keys(revealedHoleCards).length ? { revealedHoleCards } : {}),
-      ...(revealedHands.length ? { revealedHands } : {}),
-      actions,
-    };
-
-    this.botSocial.reactToResult(hand, this.state.lastHandLog);
-    const record: CompletedHandRecord = {
-      handId: hand.handId,
-      roomCode: this.roomCode,
-      mode: this.state.config.mode,
-      tierId: this.state.config.tierId,
-      startedAt: hand.startedAt,
-      endedAt,
-      smallBlind: hand.smallBlind,
-      bigBlind: hand.bigBlind,
-      dealerSeatIndex: hand.dealerSeat,
-      playerCount: hand.contrib.size,
-      sawFlop: hand.sawFlop,
-      reachedShowdown: hand.reachedShowdown,
-      board,
-      potTotal,
-      rakeCollected: rake.rakeAmount,
-      actions: actions.map((a) => ({ ...a })),
-      ...(uncalledReturn ? { uncalledReturn } : {}),
-      winners: winners.map(({ playerId, amount, handName }) => ({ playerId, amount, handName })),
-    };
-    this.economy.onHandCompleted(record).catch((err: unknown) => {
-      this.logger.error('[pokerTable] onHandCompleted failed', err);
-    });
-
-    // Deferred effects that must never touch a live hand.
-    for (const meta of this.players.values()) {
-      meta.autoFoldPending = false;
-      const seat = this.seatOf(meta);
-      if (seat && meta.pendingStackGrant > 0) {
-        seat.stack += meta.pendingStackGrant;
-        meta.pendingStackGrant = 0;
-      }
-    }
-    this.setup.applyPendingBlinds();
-
-    const handId = hand.handId;
-    const hold = hand.reachedShowdown ? this.timings.showdownHoldMs : this.timings.showWindowMs;
-    this.competitive.updateAfterHand(hand);
-    this.state.rabbitHuntCards = [];
-    // Rabbit hunt is a casual feature only: competitive tables never offer it.
-    this.state.canDealerRevealRemainingBoard = !this.isCompetitive() && this.state.board.length < 5;
-    this.state.showWindowHandId = handId;
-    this.schedulePostHand(handId, hold);
-  }
-
-  /** (Re)starts the post-hand window and publishes when it ends (null while the table is paused). */
-  schedulePostHand(handId: string, ms: number): void {
-    this.clock.schedule(ms, () => this.finishHand(handId));
-    this.state.nextHandAt = this.clock.remainingMs === null && this.clock.task ? this.clock.task.dueAt : null;
-  }
-
-  /** Clears the table after the show/showdown window and deals the next hand if appropriate. */
-  private async finishHand(handId: string): Promise<void> {
-    if (!this.hand || this.hand.handId !== handId) return;
-    const finished = this.hand;
-    this.botSocial.cancelAll();
-    this.hand = null;
-    // Players who left while all-in / during the runout are vacated now, with their final stack.
-    const cashOuts: Array<{ playerId: string; amount: number }> = [];
-    for (const meta of [...this.players.values()]) {
-      if (meta.leavePending && meta.comp && !meta.isBot) {
-        cashOuts.push({ playerId: meta.playerId, amount: this.competitive.settleExit(meta, meta.comp.exitReason ?? 'leave') });
-      } else if (meta.leavePending) {
-        const amount = this.seating.vacate(meta);
-        if (!meta.isBot) cashOuts.push({ playerId: meta.playerId, amount });
-      } else if (meta.comp?.pendingKick && this.seatOf(meta)) {
-        // Grace period ran out during the hand: removed now that the hand is over.
-        if (meta.isBot) this.bots.retire(meta);
-        else cashOuts.push({ playerId: meta.playerId, amount: this.competitive.settleExit(meta, 'afk_kick') });
-      }
-    }
-    if (cashOuts.length) this.host.ensure();
-    for (const seat of this.state.seats) {
-      if (!seat) continue;
-      const meta = this.players.get(seat.playerId)!;
-      seat.serverHoleCards = null;
-      seat.shownCardIndices = undefined;
-      seat.revealSeq = undefined;
-      seat.lastActionLabel = undefined;
-      seat.currentBet = 0;
-      seat.totalCommitted = 0;
-      seat.status = this.idleStatus(seat, meta);
-    }
-    // Human reservations take precedence. Only seats actually dealt in may finish a session.
-    await this.chairs.keepPromises();
-    let left = 0;
-    for (const id of finished.contrib.keys()) {
-      const meta = this.players.get(id);
-      if (!meta?.profile) continue;
-      const seat = this.seatOf(meta);
-      if (!seat) continue;
-      const stack = seat.stack + meta.pendingStackGrant;
-      if (this.isOpenTable()) {
-        const leaves = guestLeaves({ hands: meta.profile.hands, handLimit: meta.profile.handLimit, stack,
-          startingStack: this.state.config.startingStack, rebuys: meta.rebuyCount }, this.botRng);
-        // Never a whole group at once: whoever else has played long enough gets up after one of the next hands.
-        if (leaves && (stack <= 0 || left === 0)) {
-          if (stack > 0) left += 1;
-          this.bots.retire(meta);
-        }
-        continue;
-      }
-      // Custom private games can start above 250 BB. Do not churn every seat after one hand.
-      if (shouldLeave(meta.profile, this.now(), stack, finished.bigBlind, meta.totalBuyIn)) this.bots.retire(meta);
-    }
-    if (this.isPublic()) this.chairs.releaseAbsent();
-    this.bots.rebuyBusted();
-    this.bots.sync();
-    Object.assign(this.state, {
-      street: 'waiting' as Street,
-      board: [],
-      deck: [],
-      potTotal: 0,
-      sidePots: [],
-      activeSeatIndex: null,
-      turnDeadlineTs: null,
-      currentHighBet: 0,
-      minRaiseTo: 0,
-      rabbitHuntCards: [],
-      uncalledReturn: null,
-      canDealerRevealRemainingBoard: false,
-      nextHandAt: null,
-      showWindowHandId: null,
-    });
-    if (this.autoDeal && !this.state.isPaused) this.tryStartHand();
-    this.broadcastState();
-    for (const c of cashOuts) await this.seating.cashOut(c.playerId, c.amount);
   }
 
   /* ------------------------------------- show / muck -------------------------------------- */
@@ -1163,35 +821,6 @@ export class PokerTable {
     let sum = 0;
     if (this.hand) for (const c of this.hand.contrib.values()) sum += c.committed;
     return sum;
-  }
-
-  /** Engine side pots + safety: a slice nobody live can win (everyone in it folded) rolls down. */
-  computePots(): SidePot[] {
-    const pots = buildSidePots([...this.hand!.contrib.values()]).map((p) => ({
-      amount: p.amount,
-      eligiblePlayerIds: [...p.eligiblePlayerIds],
-    }));
-    const out: SidePot[] = [];
-    for (const pot of pots) {
-      if (pot.eligiblePlayerIds.length === 0 && out.length > 0) out[out.length - 1].amount += pot.amount;
-      else out.push(pot);
-    }
-    if (out.length > 1 && out[0].eligiblePlayerIds.length === 0) {
-      out[1].amount += out[0].amount;
-      out.shift();
-    }
-    return out;
-  }
-
-  private applyRake(pots: SidePot[], rakeAmount: number): SidePot[] {
-    let rest = rakeAmount;
-    for (const pot of pots) {
-      if (rest <= 0) break;
-      const take = Math.min(rest, pot.amount);
-      pot.amount -= take;
-      rest -= take;
-    }
-    return pots;
   }
 
   clockwiseFrom(start: number): number[] {

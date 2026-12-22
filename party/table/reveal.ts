@@ -107,6 +107,6 @@ export class Reveal {
     this.table.state.canDealerRevealRemainingBoard = false;
     this.table.state.actionSeq += 1;
     const hold = Math.max(this.table.timings.showWindowMs, this.table.timings.rabbitHuntHoldMs);
-    this.table.schedulePostHand(hand.handId, hold);
+    this.table.handEnd.schedulePause(hand.handId, hold);
   }
 }

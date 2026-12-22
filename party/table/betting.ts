@@ -21,7 +21,7 @@ export class Betting {
   /** After any action: end the hand, end the round, or hand the turn to the next player. */
   continue(fromSeat: number, inclusive: boolean): void {
     if (this.table.liveContribs().length <= 1) {
-      this.table.endHandByFold();
+      this.table.handEnd.byFold();
       return;
     }
     if (this.isRoundComplete()) {
@@ -299,7 +299,7 @@ export class Betting {
     this.record(seat, 'fold', 0, potBefore);
 
     if (this.table.liveContribs().length <= 1) {
-      this.table.endHandByFold();
+      this.table.handEnd.byFold();
     } else if (hand.phase === 'betting' && this.isRoundComplete()) {
       this.endRound();
     }
@@ -338,7 +338,7 @@ export class Betting {
     }
     // Only possible when nobody can bet any more (river close or runout); see returnUncalled.
     if (this.table.state.street === 'river' || this.ableSeatIndices().length <= 1) this.returnUncalled();
-    this.table.state.sidePots = this.table.computePots();
+    this.table.state.sidePots = this.table.handEnd.computePots();
     this.table.state.currentHighBet = 0;
     this.table.state.minRaiseTo = hand.bigBlind;
     this.table.state.activeSeatIndex = null;
@@ -349,7 +349,7 @@ export class Betting {
     hand.raisesThisStreet = 0;
 
     if (this.table.state.street === 'river') {
-      this.table.showdown();
+      this.table.handEnd.showdown();
       return;
     }
     const able = this.ableSeatIndices();
