@@ -144,6 +144,20 @@ for (const [w, h] of sizes) {
   check(count().length === n0, `${id} a double tap on the trigger sends nothing`);
   await page.touchscreen.tap(w / 2, 20);
   await settle(page, 400);
+  // The same on a busy phone: the row appears late, and the second tap lands on it.
+  await page.evaluate(() => {
+    new MutationObserver((_, seen) => {
+      if (!document.querySelector('[data-qa="sticker-tray"]')) return;
+      seen.disconnect();
+      for (const end = performance.now() + 300; performance.now() < end;);
+    }).observe(document.body, { childList: true, subtree: true });
+  });
+  await page.touchscreen.tap(tr.x + tr.w / 2, tr.y + tr.h / 2);
+  await page.touchscreen.tap(tr.x + tr.w / 2, tr.y + tr.h / 2);
+  await settle(page, 400);
+  check(count().length === n0, `${id} a double tap on a busy phone sends nothing`);
+  await page.touchscreen.tap(w / 2, 20);
+  await settle(page, 400);
   check(room.actions().length === 0, `${id} no gesture on the stickers is a game action`);
   // Every opponent's sticker stands whole on the screen, centred over its own stool and clear of the name and the cards.
   for (const s of room.state().seats) if (s && s.seatIndex !== 0) await room.npcSay(s.seatIndex, 'cool');

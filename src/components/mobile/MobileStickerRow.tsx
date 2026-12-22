@@ -145,10 +145,16 @@ export default function MobileStickerRow({ cooling, onPick, onLand, ref }: RowPr
   const n = emojis.length;
   const [start] = useState(() => measureStart(n));
   const rowRef = useRef<HTMLDivElement>(null);
-  const openedAt = useRef(performance.now());
+  /** The first frame that shows the row. It opens where the trigger just was, so the second half of a double tap lands on it. */
+  const shownAt = useRef(Infinity);
+  useEffect(() => {
+    const frame = requestAnimationFrame((t) => { shownAt.current = t; });
+    return () => cancelAnimationFrame(frame);
+  }, []);
   const held = useRef<number | null>(null);
   const finger = useRef<number | null>(null);
-  const pickedAt = useRef(0);
+  /** A finger or the mouse is at work: its choice is made on release, the click that follows says nothing new. */
+  const pointed = useRef(false);
   const landed = useRef(false);
 
   const paint = (x: number | null, active: number | null) => {
@@ -178,7 +184,6 @@ export default function MobileStickerRow({ cooling, onPick, onLand, ref }: RowPr
   const pick = (i: number | null) => {
     const e = i === null ? undefined : emojis[i];
     if (!e || cooling) return;
-    pickedAt.current = performance.now();
     onPick(e.id);
   };
   const release = (x: number, y: number) => {
@@ -190,7 +195,8 @@ export default function MobileStickerRow({ cooling, onPick, onLand, ref }: RowPr
   useImperativeHandle(ref, () => ({ track, release, cancel }));
 
   const onDown = (e: ReactPointerEvent<HTMLDivElement>) => {
-    if (!e.isPrimary || performance.now() - openedAt.current < TAP_GUARD_MS) return;
+    pointed.current = true;
+    if (!e.isPrimary || performance.now() - shownAt.current < TAP_GUARD_MS) return;
     finger.current = e.pointerId;
     e.currentTarget.setPointerCapture(e.pointerId);
     track(e.clientX, e.clientY);
@@ -271,11 +277,9 @@ export default function MobileStickerRow({ cooling, onPick, onLand, ref }: RowPr
             landed.current = true;
             onLand();
           }}
-          onClick={() => {
-            // Touch and mouse are answered on release above; this is the way in for keyboard and screen reader.
-            const now = performance.now();
-            if (now - pickedAt.current < 500 || now - openedAt.current < TAP_GUARD_MS) return;
-            pick(i);
+          onClick={(ev) => {
+            // The way in for keyboard and screen reader.
+            if (ev.detail === 0 || !pointed.current) pick(i);
           }}
         >
           <img className="m-sticker-art" src={e.src} alt="" draggable={false} />
