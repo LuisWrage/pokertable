@@ -140,6 +140,7 @@ import {
   type TableTimings,
   type TableTransport,
 } from './table/options';
+import { PhaseClock } from './table/phaseClock';
 
 /** Matchmaker report: re-send a confirmed, unchanged state after this long. */
 const MATCH_REPORT_REFRESH_MS = 60_000;
@@ -177,14 +178,14 @@ export class PokerTable {
   private readonly transport: TableTransport;
   private readonly timings: TableTimings;
   private readonly deckFactory: () => CardCode[];
-  private readonly now: () => number;
+  readonly now: () => number;
   /** When this room object came up (opening time of the table for the ledger). */
   private readonly openedMs: number;
   /** Called after a hand was durably settled, so the host can wake the outbox transport. */
   private readonly onSettled?: () => void;
   private readonly logger: Pick<Console, 'error'>;
 
-  private state: ServerTableState;
+  state: ServerTableState;
   private passwordHash: string | null = null;
   private passwordGuesses = { left: LIMITS.roomPasswordGuesses as number, since: 0 };
   private explicitlyConfigured = false;
@@ -222,11 +223,6 @@ export class PokerTable {
   private readonly setupStore?: SetupStore;
 
   private turnTimer: ReturnType<typeof setTimeout> | null = null;
-  /** Runout steps and show/showdown hold. Frozen (remaining time kept) while the table is paused. */
-  private phaseTimer: ReturnType<typeof setTimeout> | null = null;
-  private phaseTask: { fn: () => void | Promise<void>; dueAt: number; gen: number } | null = null;
-  private phaseRemainingMs: number | null = null;
-  private phaseGen = 0;
   private autoStartTimer: ReturnType<typeof setTimeout> | null = null;
   /** Pending bot move of the active seat. Cleared with the turn timer (hand end, pause, reset, dispose). */
   private botActionTimeout: ReturnType<typeof setTimeout> | null = null;
@@ -235,6 +231,8 @@ export class PokerTable {
   private readonly seatReservations = new Map<number, SeatReservation>();
   private queue: Promise<void> = Promise.resolve();
   private disposed = false;
+
+  readonly clock = new PhaseClock(this);
 
   constructor(opts: PokerTableOptions) {
     this.roomCode = opts.roomCode;
@@ -466,7 +464,7 @@ export class PokerTable {
     this.cancelArrivals();
     this.cancelReactions();
     this.clearTurnTimer();
-    this.clearPhaseTimer();
+    this.clock.clear();
     this.clearAutoStartTimer();
     for (const meta of this.players.values()) this.clearCompTimers(meta);
   }
@@ -487,7 +485,7 @@ export class PokerTable {
 
   /* --------------------------------------- plumbing --------------------------------------- */
 
-  private enqueue(fn: () => void | Promise<void>): Promise<void> {
+  enqueue(fn: () => void | Promise<void>): Promise<void> {
     const run = this.queue.then(fn).catch((err: unknown) => {
       this.logger.error('[pokerTable] task failed', err);
     });
@@ -1284,14 +1282,14 @@ export class PokerTable {
       this.cancelReactions();
       this.clearTurnTimer();
       this.clearAutoStartTimer();
-      this.freezePhaseTimer();
+      this.clock.freeze();
       this.state.turnDeadlineTs = null;
       if (this.hand?.phase === 'complete') this.state.nextHandAt = null;
     } else {
       if (this.hand?.phase === 'betting' && this.state.activeSeatIndex !== null) this.startTurnTimer();
-      this.resumePhaseTimer();
+      this.clock.resume();
       if (this.coolingSeats.size || this.isOpenTable()) this.scheduleArrival();
-      if (this.hand?.phase === 'complete' && this.phaseTask) this.state.nextHandAt = this.phaseTask.dueAt;
+      if (this.hand?.phase === 'complete' && this.clock.task) this.state.nextHandAt = this.clock.task.dueAt;
       this.scheduleAutoStart();
     }
   }
@@ -2125,7 +2123,7 @@ export class PokerTable {
   }
 
   private haltSettlement(reason: NonNullable<PublicTableState['settlementError']>): void {
-    this.clearPhaseTimer();
+    this.clock.clear();
     this.handlePause(true);
     this.state.settlementError = reason;
     this.state.nextHandAt = null;
@@ -2154,7 +2152,7 @@ export class PokerTable {
       }
     }
     this.clearAutoStartTimer();
-    this.clearPhaseTimer();
+    this.clock.clear();
 
     this.applyPendingBlinds();
     const cfg = this.state.config;
@@ -2665,7 +2663,7 @@ export class PokerTable {
       return;
     }
     const handId = hand.handId;
-    this.schedulePhase(this.timings.runoutStepMs, () => {
+    this.clock.schedule(this.timings.runoutStepMs, () => {
       if (this.hand?.handId !== handId || this.hand.phase !== 'runout') return;
       this.dealNextStreet();
       this.scheduleRunoutStep();
@@ -2678,7 +2676,7 @@ export class PokerTable {
     hand.phase = 'complete';
     hand.reachedShowdown = true;
     this.clearTurnTimer();
-    this.clearPhaseTimer();
+    this.clock.clear();
     this.state.street = 'showdown';
     this.state.activeSeatIndex = null;
     this.state.turnDeadlineTs = null;
@@ -2727,7 +2725,7 @@ export class PokerTable {
     const hand = this.hand!;
     hand.phase = 'complete';
     this.clearTurnTimer();
-    this.clearPhaseTimer();
+    this.clock.clear();
     this.state.activeSeatIndex = null;
     this.state.turnDeadlineTs = null;
     const winner = this.liveContribs()[0];
@@ -2792,7 +2790,7 @@ export class PokerTable {
           return;
         }
         this.logger.error('[settlement] retrying frozen hand', err);
-        this.schedulePhase(3000, () => {
+        this.clock.schedule(3000, () => {
           if (this.hand !== hand || !hand.pending) return;
           this.completeHand(payouts, rake, handNames, potTotal);
           this.broadcastState();
@@ -2947,8 +2945,8 @@ export class PokerTable {
 
   /** (Re)starts the post-hand window and publishes when it ends (null while the table is paused). */
   private schedulePostHand(handId: string, ms: number): void {
-    this.schedulePhase(ms, () => this.finishHand(handId));
-    this.state.nextHandAt = this.phaseRemainingMs === null && this.phaseTask ? this.phaseTask.dueAt : null;
+    this.clock.schedule(ms, () => this.finishHand(handId));
+    this.state.nextHandAt = this.clock.remainingMs === null && this.clock.task ? this.clock.task.dueAt : null;
   }
 
   /** Clears the table after the show/showdown window and deals the next hand if appropriate. */
@@ -3961,54 +3959,6 @@ export class PokerTable {
   private clearBotTimer(): void {
     if (this.botActionTimeout) clearTimeout(this.botActionTimeout);
     this.botActionTimeout = null;
-  }
-
-  /** Runs `fn` (inside the task queue) after `ms`; starts frozen if the table is paused. */
-  private schedulePhase(ms: number, fn: () => void | Promise<void>): void {
-    this.clearPhaseTimer();
-    const gen = ++this.phaseGen;
-    this.phaseTask = { fn, dueAt: this.now() + ms, gen };
-    if (this.state.isPaused) {
-      this.phaseRemainingMs = ms;
-      return;
-    }
-    this.armPhaseTimer(ms, gen);
-  }
-
-  private armPhaseTimer(ms: number, gen: number): void {
-    this.phaseTimer = setTimeout(() => {
-      void this.enqueue(async () => {
-        const task = this.phaseTask;
-        if (!task || task.gen !== gen) return; // cleared or replaced meanwhile
-        if (this.phaseRemainingMs !== null) return; // paused after the timer fired: resume re-arms it
-        this.phaseTimer = null;
-        this.phaseTask = null;
-        await task.fn();
-      });
-    }, ms);
-  }
-
-  /** Pause: stop the runout / show-window clock but remember how much time was left. */
-  private freezePhaseTimer(): void {
-    if (!this.phaseTask || this.phaseRemainingMs !== null) return;
-    if (this.phaseTimer) clearTimeout(this.phaseTimer);
-    this.phaseTimer = null;
-    this.phaseRemainingMs = Math.max(0, this.phaseTask.dueAt - this.now());
-  }
-
-  private resumePhaseTimer(): void {
-    if (!this.phaseTask || this.phaseRemainingMs === null) return;
-    const ms = this.phaseRemainingMs;
-    this.phaseRemainingMs = null;
-    this.phaseTask.dueAt = this.now() + ms;
-    this.armPhaseTimer(ms, this.phaseTask.gen);
-  }
-
-  private clearPhaseTimer(): void {
-    if (this.phaseTimer) clearTimeout(this.phaseTimer);
-    this.phaseTimer = null;
-    this.phaseTask = null;
-    this.phaseRemainingMs = null;
   }
 
   private clearAutoStartTimer(): void {
