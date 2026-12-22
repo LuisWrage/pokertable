@@ -7,6 +7,8 @@ import {
   applyDailyReload,
   canClaimDailyReload,
   createRatholingLock,
+  DAILY_RELOAD_COOLDOWN_MS,
+  DAILY_RELOAD_THRESHOLD,
   strikesInWindow,
   type RatholingLocks,
 } from './competitiveEngine';
@@ -145,6 +147,12 @@ export function claimDailyReload(profile: CompetitiveProfile, now: number): Comp
 
 export function isCompetitiveLocked(profile: CompetitiveProfile, now: number): boolean {
   return profile.competitiveLockedUntil !== null && profile.competitiveLockedUntil > now;
+}
+
+/** When the last limit of this profile that runs on the clock ends: the lock, the reload wait, a buy-in floor. 0 when none runs. */
+export function lastProfileDeadline(profile: CompetitiveProfile): number {
+  const reloadAt = profile.bankroll < DAILY_RELOAD_THRESHOLD && profile.lastDailyReloadAt !== null ? profile.lastDailyReloadAt + DAILY_RELOAD_COOLDOWN_MS : 0;
+  return Math.max(0, profile.competitiveLockedUntil ?? 0, reloadAt, ...Object.values(profile.ratholingLocks).map((lock) => lock.expiresAt));
 }
 
 /** The buy-in leaves the bankroll when the player sits down at a competitive table. */

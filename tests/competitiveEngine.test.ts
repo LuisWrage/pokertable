@@ -21,6 +21,7 @@ import {
   applySettlement,
   claimDailyReload,
   createLocalProfileRepository,
+  lastProfileDeadline,
   startSession,
   PROFILE_STORAGE_KEY,
 } from '../src/competitive/profileStore';
@@ -207,6 +208,16 @@ describe('daily reload', () => {
     expect(next.bankroll).toBe(1500);
     expect(next.lastDailyReloadAt).toBe(10);
     expect(claimDailyReload(next, 20)).toBe(next); // second claim blocked
+  });
+
+  it('names the end of the last countdown, so the lobby can stop looking at the clock', () => {
+    const fresh = createLocalProfileRepository(memoryStorage(), () => 0).load();
+    expect(lastProfileDeadline(fresh)).toBe(0);
+    expect(lastProfileDeadline({ ...fresh, competitiveLockedUntil: 5000 })).toBe(5000);
+    expect(lastProfileDeadline({ ...fresh, ratholingLocks: { basalt: { minBuyIn: 900, expiresAt: 7000 }, hinoki: { minBuyIn: 900, expiresAt: 6000 } } })).toBe(7000);
+    // The reload wait only counts while the button is on the screen, with a small bankroll.
+    expect(lastProfileDeadline({ ...fresh, lastDailyReloadAt: 10 })).toBe(0);
+    expect(lastProfileDeadline({ ...fresh, bankroll: 40, lastDailyReloadAt: 10 })).toBe(10 + 24 * HOUR);
   });
 });
 

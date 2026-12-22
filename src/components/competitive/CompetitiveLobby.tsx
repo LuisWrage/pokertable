@@ -9,13 +9,13 @@ import {
 } from '../../competitive/competitiveEngine';
 import { clearRefusal, readRefusal, saveJoinIntent } from '../../competitive/clientSession';
 import { formatMatchWait, matchStatusLine, type MatchPreference } from '../../competitive/matchClient';
-import { claimDailyReload, isCompetitiveLocked, startSession, type CompetitiveProfile } from '../../competitive/profileStore';
+import { claimDailyReload, isCompetitiveLocked, lastProfileDeadline, startSession, type CompetitiveProfile } from '../../competitive/profileStore';
 import { claimTable } from '../../competitive/tableLock';
 import { COMPETITIVE_MAX_SEATS, COMPETITIVE_TIERS, type CompetitiveTier, type TierId } from '../../competitive/tiers';
 import { updateProfile } from '../../hooks/useCompetitiveProfile';
 import type { LeftTable } from '../../hooks/useLeftTable';
 import { useMatchmaking, type SearchPhase } from '../../hooks/useMatchmaking';
-import { useNow } from '../../hooks/useNow';
+import { useNowUntil } from '../../hooks/useNow';
 import type { Navigate } from '../../hooks/useRoute';
 import { soundEngine } from '../../audio/soundEngine';
 import BuyInScale from '../lobby/BuyInScale';
@@ -73,7 +73,7 @@ export default function CompetitiveLobby({ navigate, active, profile, name, onNe
   const [hovered, setHovered] = useState<TierId | null>(null);
   const [buyIn, setBuyIn] = useState(0);
   const [refusal, setRefusal] = useState(readRefusal);
-  const now = useNow(active);
+  const now = useNowUntil(active ? lastProfileDeadline(profile) : 0);
 
   const locked = isCompetitiveLocked(profile, now);
   const lockLeft = locked && profile.competitiveLockedUntil ? profile.competitiveLockedUntil - now : 0;
@@ -128,7 +128,8 @@ export default function CompetitiveLobby({ navigate, active, profile, name, onNe
     },
   });
   const matchTrouble = MATCH_TROUBLE[market.phase] ?? null;
-  const retrySeconds = Math.max(0, Math.ceil((market.pausedUntil - now) / 1000));
+  const pauseNow = useNowUntil(active ? market.pausedUntil : 0);
+  const retrySeconds = Math.max(0, Math.ceil((market.pausedUntil - pauseNow) / 1000));
 
   const start = () => {
     if (!canStart || market.searching || retrySeconds) return;
