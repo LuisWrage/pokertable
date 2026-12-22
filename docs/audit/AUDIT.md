@@ -26,7 +26,7 @@ Diese Datei ist das Gedächtnis des Audits: jeder Befund steht hier mit Beleg, U
 | --- | --- | --- |
 | 1 | Regeln, Fairness und Abrechnung: A-1, A-2, B-1 bis B-7, C-1 bis C-4, C-9, C-10 | behoben, jeder Fall mit eigenem Test |
 | 2 | Tische überstehen Neustart und Verbindungsabbruch: B-5, C-12, C-14, K-1 | behoben |
-| 3 | Kleine und quer gehaltene Bildschirme: D-1 bis D-22, D-51 bis D-56 | behoben |
+| 3 | Kleine und quer gehaltene Bildschirme: D-1 bis D-22, D-51 bis D-61 | behoben |
 | 4 | Gestaltungsdateien ohne Ordnung: G-1 bis G-9 | 17 statt 27 Dateien, eine Quelle für Farben und Ebenen |
 | 5 | Riesige Dateien: G-10, J-1 | Server in 24 Teile, Tischrahmen in Bausteine, Startseite lädt die Hälfte |
 
@@ -45,7 +45,7 @@ Diese Datei ist das Gedächtnis des Audits: jeder Befund steht hier mit Beleg, U
 | `npm audit` | 6 Meldungen (4 hoch, 2 mittel), alle über `partykit` und `zod` |
 | CSS-Werte | 244 Hex-Farben, 316 `rgba()`, 48 `z-index`-Werte, 62 Dauern, 18 Kurven, 54 Keyframes, 6 `!important` |
 
-Rote Browser-Prüfungen vorher: `sticker 375x667,393x852,440x956 9` und `sticker 360x740,402x874 4` (Sticker beim Flug kurz zu dunkel), `cardbacks 1366x768` (Zeitüberschreitung), `lobby 390x844,402x874,844x390` (zu kleine Tippfläche), `lobby-sheets` (abgeschnittene Shop-Namen, danach Zeitüberschreitung), `webkit` (startet nicht, der WebKit-Treiber fehlt in dieser Umgebung).
+Rote Browser-Prüfungen vorher: `sticker 375x667,393x852,440x956 9` und `sticker 360x740,402x874 4` (Sticker beim Flug kurz zu dunkel), `cardbacks 1366x768` (Zeitüberschreitung), `lobby 390x844,402x874,844x390` (zu kleine Tippfläche), `lobby-sheets` (abgeschnittene Shop-Namen, danach Zeitüberschreitung), `webkit` (startet nicht, der WebKit-Treiber fehlte in dieser Umgebung; für das Nachprüfen habe ich ihn installiert).
 
 Bilder pro Sekunde auf dem Produktions-Build, CPU vierfach gedrosselt: Austeilen Handy 39, Sticker Handy 41, Fold Handy 51, All-in Handy 57; Austeilen Desktop 43, **Fold Desktop 16**, All-in Desktop 52.
 
@@ -186,6 +186,11 @@ Beurteilt nur anhand von Bildern: 24 Bildschirme in 16 Größen (`scripts/qa/gal
 | D-54 | niedrig | 375 px breit: Der Hinweis „Tisch angehalten“ liegt auf den Hockern. `settlement-pause.mjs` war dort schon vorher rot. | Feste Höhe. | Zwischen die Plätze gesetzt. | behoben |
 | D-55 | niedrig | Zahlen sind in älteren Chrome-Versionen unter Linux 5 px höher als in neuen, Knöpfe rutschen. | Zeilenhöhe kam aus der Schriftdatei. | Feste Zeilenhöhe in `base.css`. | behoben (verglichen mit Chromium 153 und dem aktuellen) |
 | D-56 | niedrig | „Konto“ ist nach der Anmeldung nur 36 px hoch zu tippen. | Eigene Regel ohne Tippfläche. | 44 px. | behoben |
+| D-57 | hoch | iPhone und Safari: Der weiße Zeitring um den Spieler am Zug ist oben, unten, links und rechts abgeschnitten. Erst sichtbar, seit `webkit.mjs` hier läuft. | Der Ring ragt über seinen Zeichenkasten hinaus, und Safari schneidet bewegte Zeichnungen am Kasten ab. | Kasten größer als der Ring (`RIM_VIEWBOX`), ebenso der rote Bogen beim Raise. | behoben (Bilder vorher und nachher in WebKit) |
+| D-58 | mittel | Getragene Titel („Quiet Shark“) ragen auf dem Handy über den Holzring oder brechen auf dem Tablet in zwei Zeilen um. | Keine feste Zeile, Kreis oben schmaler als der Text. | Eine Zeile, etwas tiefer gesetzt; wo der Kreis zu klein ist, kein Titel. | behoben (`bot-looks.mjs`) |
+| D-59 | niedrig | Handy quer: Die angehobene Gewinnerkarte berührt die Tischkarten, die eigene Karte das Wort „Pot“, jeweils 2 bis 3 px. | Anheben in festen Pixeln, zu hohe Zeile. | Anheben in Prozent der Kartenhöhe, engere Zeile. | behoben (`flow.mjs`, `accept-turn.mjs`) |
+| D-60 | niedrig | Sechsstellige Stacks in Big Blinds liegen auf dem Holzring. | „Host“ nimmt die Zeile darüber. | „Host“ macht dann Platz. | behoben (`type-sizes.mjs`) |
+| D-61 | niedrig | Schalter „Effekte anderer dezent“ und einzelne Textknöpfe der Lobby sind nur 26 bis 36 px hoch zu tippen. | Eigene Bauteile ohne Tippfläche. | 44 px. | behoben (`lobby.mjs`) |
 
 ### E. Handy und Tablet
 
@@ -312,6 +317,7 @@ Kein Test wurde gelockert oder übersprungen, um grün zu werden (Übersprungen-
 | `scripts/qa/lobby.mjs` | misst jede Tippfläche, nachdem sie ins Bild gescrollt ist, und nach oben und unten getrennt | Vorher zählte eine vom Bildrand angeschnittene Zeile als zu klein, und Zeilen unterhalb des Bildes wurden gar nicht geprüft. Die neue Messung fand im Shop einen Schalter mit nur 26 px Höhe und Zeilen, deren Knopf nur 18 px hoch war; beide sind jetzt mindestens 44 px. |
 | `scripts/qa/sounds.mjs` | hört auf die Tondatei, die wirklich startet | Vorher brauchte es den Quelltext und lief nur auf dem Entwicklungs-Server. |
 | `scripts/qa/cardbacks.mjs` | sucht den heutigen Menü-Knopf | Der alte Name existiert nicht mehr, die Prüfung lief am Desktop immer ins Leere. |
+| `scripts/qa/webkit.mjs` | erwartet beim Zuschauen freie Plätze statt Gegner und eine Sticker-Reihe statt zwei Flügeln | Ein eigener öffentlicher Tisch beginnt seit dem 22.12. leer, und die Sticker sind seit dem 21.12. eine Reihe. Fehlt der Treiber, steht dort jetzt „skipped“ statt rot. |
 | `scripts/qa/connection-state.mjs` | setzt sich, sobald die Seite verbunden ist, statt nach 0,4 Sekunden | Unter Last kam die Seite später an, und die Prüfung war zufällig rot. |
 
 ## Offene Fragen

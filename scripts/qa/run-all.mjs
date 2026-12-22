@@ -69,7 +69,7 @@ const CHECKS = [
   ['', 'land-states', '852x393', '9'],
   ['', 'win-label', '375x667,393x852,440x956', '2,6,9'],
   ['', 'cosmetics', '393x852,1440x900'],
-  ['', 'bot-looks', '1440x900,393x852'],
+  ['', 'bot-looks', '1440x900,1024x768,844x390,393x852'],
   [ALONE, 'perf', '393x852:9,375x667:9,1366x768:6'],
   // Needs the WebKit driver of a Linux desktop, see webkit.mjs; reports "skipped" where that is missing.
   [ALONE, 'webkit'],
@@ -100,7 +100,8 @@ function run([, script, ...rest]) {
       const lines = fs.readFileSync(log, 'utf8').split('\n').map((l) => l.trim()).filter(Boolean);
       const row = { command, exit: code ?? signal, seconds: Math.round((Date.now() - started) / 1000), summary: lines.at(-1) ?? '' };
       rows.push(row);
-      console.log(`${row.exit === 0 ? 'ok  ' : 'FAIL'} ${String(row.seconds).padStart(4)}s  ${command}`);
+      const mark = row.exit !== 0 ? 'FAIL' : row.summary.startsWith('skipped') ? 'skip' : 'ok  ';
+      console.log(`${mark} ${String(row.seconds).padStart(4)}s  ${command}`);
       if (row.exit !== 0) for (const l of complaints(lines)) console.log(`             ${l.slice(0, 220)}`);
       resolve();
     });
@@ -124,5 +125,6 @@ await site?.close();
 const table = rows.map((r) => `| ${r.exit} | ${r.seconds}s | \`${r.command}\` | ${r.summary.replace(/\|/g, '/').slice(0, 90)} |`);
 fs.writeFileSync(path.join(dir, 'results.md'), ['| Exit | Dauer | Prüfung | Letzte Zeile |', '| --- | --- | --- | --- |', ...table, ''].join('\n'));
 const bad = rows.filter((r) => r.exit !== 0).length;
-console.log(bad ? `\n${bad} of ${rows.length} checks failed` : `\nall ${rows.length} checks passed`);
+const skipped = rows.filter((r) => r.exit === 0 && r.summary.startsWith('skipped')).length;
+console.log(bad ? `\n${bad} of ${rows.length} checks failed` : `\nall ${rows.length - skipped} checks passed${skipped ? `, ${skipped} skipped` : ''}`);
 process.exit(bad ? 1 : 0);
