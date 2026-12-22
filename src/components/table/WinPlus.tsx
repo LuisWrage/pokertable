@@ -1,4 +1,5 @@
-import { motion, useReducedMotion } from 'framer-motion';
+import { motion } from 'framer-motion';
+import { useReducedMotion } from '../../hooks/useReducedMotion';
 import { AmountText } from './BetTag';
 
 /** Visible time of the hero's big "+N" (rise, rest, soft fade). */

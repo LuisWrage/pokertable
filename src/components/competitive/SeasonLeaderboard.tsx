@@ -3,6 +3,7 @@ import { FIELD_STEP_MS, seasonFieldAt } from '../../competitive/seasonField';
 import { buildSeasonLeaderboard, SEASON_LABEL } from '../../competitive/seasonLeaderboard';
 import type { CompetitiveProfile } from '../../competitive/profileStore';
 import { getRankForRp, rankProgress } from '../../competitive/tiers';
+import { prefersReducedMotion } from '../../hooks/useReducedMotion';
 import { Emblem, LineIcon } from './CompIcon';
 import Qty from '../lobby/Qty';
 import { fmtInt } from './format';
@@ -72,8 +73,7 @@ export default function SeasonLeaderboard({ profile, name }: { profile: Competit
     if (list.current) list.current.scrollTop = ownTop();
   }, [ownTop]);
   const jump = () => {
-    const calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    list.current?.scrollTo({ top: atTop ? ownTop() : 0, behavior: calm ? 'auto' : 'smooth' });
+    list.current?.scrollTo({ top: atTop ? ownTop() : 0, behavior: prefersReducedMotion() ? 'auto' : 'smooth' });
   };
 
   return (

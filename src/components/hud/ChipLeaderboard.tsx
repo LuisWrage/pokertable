@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { motion, useReducedMotion } from 'framer-motion';
+import { motion } from 'framer-motion';
+import { useReducedMotion } from '../../hooks/useReducedMotion';
 import type { PublicTableState } from '../../types/protocol';
 import { fmtAmount } from '../common/format';
 import { STICKER_HIT_PX, STICKER_RING_GAP_PX } from '../../utils/stickerMenu';

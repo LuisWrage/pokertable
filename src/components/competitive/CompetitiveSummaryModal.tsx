@@ -13,6 +13,7 @@ import {
 import { getTier } from '../../competitive/tiers';
 import { useDialog } from '../../hooks/useDialog';
 import { useNow } from '../../hooks/useNow';
+import { prefersReducedMotion } from '../../hooks/useReducedMotion';
 import Qty from '../lobby/Qty';
 import { Emblem, LineIcon } from './CompIcon';
 import { fmtClock, fmtInt, fmtSigned } from './format';
@@ -27,10 +28,6 @@ function contextLabel(s: Settlement): string {
 }
 
 const TICK_EVERY_MS = 105;
-
-function prefersReducedMotion(): boolean {
-  return typeof window !== 'undefined' && typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-}
 
 /**
  * Drives the four-phase reveal (see summaryProgression.ts) with requestAnimationFrame. `skip()` jumps to the end.

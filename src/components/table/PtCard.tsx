@@ -1,5 +1,6 @@
 import { memo } from 'react';
-import { motion, useReducedMotion } from 'framer-motion';
+import { motion } from 'framer-motion';
+import { useReducedMotion } from '../../hooks/useReducedMotion';
 import type { CardCode } from '../../types/protocol';
 import { CARD_TURN_EASE, REVEAL_TURN_S } from '../../config/cardMotion';
 import { useCardBack } from '../../hooks/useCardBack';

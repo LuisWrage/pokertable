@@ -1,5 +1,5 @@
 import { useEffect, useEffectEvent, useId, useMemo, useRef, useState } from 'react';
-import { useReducedMotion } from 'framer-motion';
+import { useReducedMotion } from '../../hooks/useReducedMotion';
 import { boardReadS, ownCardsReadS } from '../../config/cardMotion';
 import { useBoardLead } from '../../hooks/useSeatActionEvents';
 import type { CardCode, PublicTableState } from '../../types/protocol';

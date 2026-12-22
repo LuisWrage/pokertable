@@ -1,5 +1,6 @@
 import { useEffect, useImperativeHandle, useRef, useState, type PointerEvent as ReactPointerEvent, type Ref, type RefObject } from 'react';
-import { motion, useReducedMotion, type Variants } from 'framer-motion';
+import { motion, type Variants } from 'framer-motion';
+import { useReducedMotion } from '../../hooks/useReducedMotion';
 import { useEmoteBar } from '../../cosmetics/loadoutStore';
 import {
   FLIGHT_MS, LANDED_FADE_MS, LANDED_HOLD_MS, ROW_GAP_PX, ROW_H_PX, ROW_TILT, rowWidth, stickerAt, swellAt,

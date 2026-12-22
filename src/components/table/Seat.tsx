@@ -1,6 +1,5 @@
 import { BADGE_SRC, catalogItem } from '../../cosmetics/loadout';
 import { useEffect, useRef } from 'react';
-import { useReducedMotion } from 'framer-motion';
 import type { PublicSeatState } from '../../types/protocol';
 import { STOOL_SRC } from '../../config/assets';
 import type { SeatActionEvent } from '../../hooks/useSeatActionEvents';
@@ -9,6 +8,7 @@ import { fmtOnTable } from '../common/format';
 import { AmountText } from './BetTag';
 import TurnTimerRing, { URGENT_SECS, turnPhase } from './TurnTimerRing';
 import { MOTION } from '../../hooks/useSeatActionEvents';
+import { useReducedMotion } from '../../hooks/useReducedMotion';
 import { seatFlag } from './seatFlag';
 import { useCompetitiveTable } from '../competitive/competitiveContext';
 import { LineIcon } from '../competitive/CompIcon';

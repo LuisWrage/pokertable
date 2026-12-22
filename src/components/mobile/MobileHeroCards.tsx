@@ -1,8 +1,9 @@
 import { SeatDeck } from '../../hooks/useCardBack';
 import { dealPlayed, markDealPlayed, shownCardKey, useDealLedger } from '../../utils/dealLedger';
 import { useBetDraft } from '../../hooks/useBetDraft';
+import { useReducedMotion } from '../../hooks/useReducedMotion';
 import { useCallback, useEffect, useEffectEvent, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent } from 'react';
-import { AnimatePresence, animate, motion, useMotionValue, useReducedMotion } from 'framer-motion';
+import { AnimatePresence, animate, motion, useMotionValue } from 'framer-motion';
 import type { CardCode, PublicSeatState } from '../../types/protocol';
 import { CARD_FADE_S, CARD_GLIDE_EASE, CARD_THROW_EASE, CLEAR_S, DEAL_GLIDE_S, DEAL_TURN_AT_S, DEAL_TURN_S, dealDelayS } from '../../config/cardMotion';
 import { soundEngine } from '../../audio/soundEngine';

@@ -1,7 +1,7 @@
 import { useDealLedger } from '../../utils/dealLedger';
 import { useBetDraft } from '../../hooks/useBetDraft';
 import { useCallback, useEffect, useEffectEvent, useRef, useState, type PointerEvent as ReactPointerEvent, type RefObject } from 'react';
-import { AnimatePresence, motion, useReducedMotion, type MotionStyle } from 'framer-motion';
+import { AnimatePresence, motion, type MotionStyle } from 'framer-motion';
 import type { CardCode, PublicSeatState } from '../../types/protocol';
 import { CARD_FADE_S, DEAL_TURN_AT_S, DEAL_TURN_S, REVEAL_STAGGER_S, dealDelayS } from '../../config/cardMotion';
 import { pointInBetZone } from '../../utils/betZone';
@@ -9,6 +9,7 @@ import { dragForHand, heroHandKey, idleFoldDrag, reduceFoldDrag, type FoldDragEv
 import { foldRunForHand, nextFoldRun, type FoldThrowRun, type SeatCardsSnapshot } from '../../utils/foldThrow';
 import { HeroFoldThrow, OppFoldMuck } from './FoldThrow';
 import { SeatDeck } from '../../hooks/useCardBack';
+import { useReducedMotion } from '../../hooks/useReducedMotion';
 import { useHeroCardsPointerApi } from './handHighlightContext';
 import PtCard, { type CardLook } from './PtCard';
 import { BET_LINE, type Pt } from './layout';

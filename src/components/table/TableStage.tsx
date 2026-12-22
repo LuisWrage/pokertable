@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useEffectEvent, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode, type RefObject } from 'react';
-import { motion, useReducedMotion } from 'framer-motion';
+import { motion } from 'framer-motion';
+import { useReducedMotion } from '../../hooks/useReducedMotion';
 import type { CardCode, PublicTableState } from '../../types/protocol';
 import { EMBLEM_SRC, TABLE_SRC } from '../../config/assets';
 import { stickerById } from '../../cosmetics/loadout';

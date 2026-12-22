@@ -1,5 +1,5 @@
 import { useId, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
-import { useReducedMotion } from 'framer-motion';
+import { useReducedMotion } from '../../hooks/useReducedMotion';
 import type { WinEffectId } from '../../cosmetics/loadout';
 import { PETAL_PATH as PETAL, PETAL_TONES, ensoPath, ensoSpine, ensoStreaks, goldSeam, sakuraPetals } from '../../cosmetics/winMoment';
 
@@ -21,7 +21,7 @@ interface Props {
  * cover the board, the pot or any amount; plays once for at most 1.5 s and leaves nothing behind.
  */
 export default function WinMoment({ effect, delay, seed, subtle }: Props) {
-  const reduce = useReducedMotion() ?? false;
+  const reduce = useReducedMotion();
   const style: VarStyle = { '--wm-delay': `${delay}s` };
   const cls = `kyoto-win-moment is-${effect.slice('win_'.length).replace(/_/g, '-')}${subtle ? ' is-subtle' : ''}${reduce ? ' is-still' : ''}`;
   return (

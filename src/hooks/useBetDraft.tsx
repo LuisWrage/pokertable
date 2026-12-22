@@ -1,5 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type MutableRefObject } from 'react';
-import { useReducedMotion } from 'framer-motion';
+import { useReducedMotion } from './useReducedMotion';
 import type { ClientMessage, PlayerActionType, PublicSeatState, PublicTableState } from '../types/protocol';
 import { soundEngine } from '../audio/soundEngine';
 import { computeActionOptions, type ActionOptions } from '../components/common/game';
@@ -144,7 +144,7 @@ interface Params {
 }
 
 export function useBetDraftController({ state, me, send, fmt }: Params): BetDraftApi {
-  const reduce = useReducedMotion() ?? false;
+  const reduce = useReducedMotion();
   const opts = useMemo(() => (state ? computeActionOptions(state, me) : computeActionOptions({} as PublicTableState, null)), [state, me]);
   const handId = state?.handId ?? '';
   const actionSeq = state?.actionSeq ?? 0;

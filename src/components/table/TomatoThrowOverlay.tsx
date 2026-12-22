@@ -1,5 +1,5 @@
 import { useEffectEvent, useLayoutEffect, useRef, type RefObject } from 'react';
-import { useReducedMotion } from 'framer-motion';
+import { useReducedMotion } from '../../hooks/useReducedMotion';
 import { soundEngine } from '../../audio/soundEngine';
 import type { TomatoEvent } from '../../hooks/useRoomConnection';
 import type { Pt } from './layout';

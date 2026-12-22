@@ -1,5 +1,5 @@
 import { useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
-import { useReducedMotion } from 'framer-motion';
+import { useReducedMotion } from '../../hooks/useReducedMotion';
 import type { StickerDef } from '../../cosmetics/loadout';
 import { FLIGHT_LOST_MS, isFlying, type SentSticker } from '../../utils/stickerRow';
 

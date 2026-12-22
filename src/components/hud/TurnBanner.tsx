@@ -1,4 +1,5 @@
-import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
+import { AnimatePresence, motion } from 'framer-motion';
+import { useReducedMotion } from '../../hooks/useReducedMotion';
 import type { PublicTableState } from '../../types/protocol';
 import { isPublicTable } from '../../utils/publicCasual';
 import { winnerLine } from '../../utils/winnerLine';
