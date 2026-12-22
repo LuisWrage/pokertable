@@ -11,7 +11,6 @@ import {
 import type { EconomyAdapter } from '../src/types/economy';
 import type { CardCode, ClientMessage, PublicTableState, ServerMessage } from '../src/types/protocol';
 import { isPublicCasual } from '../src/utils/publicCasual';
-import { parseClientMessage } from './clientMessages';
 import { balancing } from './config/balancing.config';
 import type { CasualReport } from './matchmaking/casualPool';
 import type { RoomReport } from './matchmaking/matchmaker';
@@ -38,10 +37,10 @@ import { Emotes } from './table/emotes';
 import { HandEnd } from './table/handEnd';
 import { HostControls } from './table/hostControls';
 import { Matchmaking } from './table/matchmaking';
-import { applyLoadout, emptyTable, type ConnInfo, type HandState, type PlayerMeta } from './table/model';
+import { Messages } from './table/messages';
+import { emptyTable, type ConnInfo, type HandState, type PlayerMeta } from './table/model';
 import {
   DEFAULT_TIMINGS,
-  LIMITS,
   type MatchListener,
   type PokerTableOptions,
   type RegularNameClient,
@@ -77,7 +76,6 @@ export class PokerTable {
   readonly conns = new Map<string, ConnInfo>();
   /** Seated players only. Players who leave are moved to `departed` (compact, capped). */
   readonly players = new Map<string, PlayerMeta>();
-  private queuedMessages = 0;
   hand: HandState | null = null;
   readonly storage?: RoomStorageLike;
   /**
@@ -115,6 +113,7 @@ export class PokerTable {
   readonly handEnd = new HandEnd(this);
   readonly dealing = new Dealing(this);
   readonly view = new TableView(this);
+  readonly messages = new Messages(this);
 
   constructor(opts: PokerTableOptions) {
     this.roomCode = opts.roomCode;
@@ -158,29 +157,6 @@ export class PokerTable {
   }
 
   /* ---------------------------------- public entry points --------------------------------- */
-
-  /** Raw inbound frame from a WebSocket. Flood control happens here, before anything is queued. */
-  handleRaw(connId: string, raw: unknown): Promise<void> {
-    if (!this.connections.takeToken(connId)) return Promise.resolve();
-    if (this.queuedMessages >= LIMITS.maxQueuedMessages) {
-      this.sendError(connId, 'SERVER_BUSY', 'Der Tisch ist gerade überlastet — Nachricht verworfen.');
-      return Promise.resolve();
-    }
-    const parsed = parseClientMessage(raw);
-    if (!parsed.ok) {
-      this.sendError(connId, parsed.code, parsed.message);
-      return Promise.resolve();
-    }
-    return this.handleMessage(connId, parsed.msg);
-  }
-
-  /** Structurally validated client message. */
-  handleMessage(connId: string, msg: ClientMessage): Promise<void> {
-    this.queuedMessages += 1;
-    return this.enqueue(() => this.dispatch(connId, msg)).finally(() => {
-      this.queuedMessages -= 1;
-    });
-  }
 
   /** HTTP POST setup. Returns false if the room is already configured / occupied. */
   configure(setup: RoomSetupInput): Promise<boolean> {
@@ -233,7 +209,7 @@ export class PokerTable {
       connections: this.conns.size,
       players: this.players.size,
       departed: this.seating.departed.size,
-      queuedMessages: this.queuedMessages,
+      queuedMessages: this.messages.queued,
     };
   }
 
@@ -326,6 +302,14 @@ export class PokerTable {
     return this.settlement.outboxDrained();
   }
 
+  handleRaw(connId: string, raw: unknown): Promise<void> {
+    return this.messages.receive(connId, raw);
+  }
+
+  handleMessage(connId: string, msg: ClientMessage): Promise<void> {
+    return this.messages.handle(connId, msg);
+  }
+
   /* --------------------------------------- plumbing --------------------------------------- */
 
   enqueue(fn: () => void | Promise<void>): Promise<void> {
@@ -361,110 +345,6 @@ export class PokerTable {
   }
 
   /* ------------------------------------- dispatching -------------------------------------- */
-
-  private async dispatch(connId: string, msg: ClientMessage): Promise<void> {
-    const conn = this.conns.get(connId);
-    if (!conn) return; // connection already gone
-    if (msg.type === 'seat:join') {
-      await this.seating.handleJoin(connId, conn, msg);
-      return;
-    }
-    // Password rooms: an unauthorized socket may only authorize itself via seat:join.
-    if (!conn.authorized) return;
-    const seated = conn.playerId ? this.players.get(conn.playerId) ?? null : null;
-    if (!seated) {
-      this.sendError(connId, 'NOT_SEATED', 'Du sitzt nicht am Tisch.');
-      return;
-    }
-    if (this.isCompetitive()) {
-      // Fixed competitive rules: no host controls (blinds, pause, bots, kick), no rebuys, no rabbit hunt.
-      if (
-        msg.type.startsWith('admin:') ||
-        msg.type.startsWith('host:') ||
-        msg.type === 'game:requestRebuy' ||
-        msg.type === 'table:revealRemainingBoard'
-      ) {
-        this.sendError(connId, 'COMPETITIVE_LOCKED', 'Im Competitive-Modus gelten feste Tischregeln.');
-        return;
-      }
-    } else if (msg.type === 'table:voteKickAfk' || msg.type === 'table:confirmPresence') {
-      this.sendError(connId, 'NOT_COMPETITIVE', 'Nur an Competitive-Tischen möglich.');
-      return;
-    }
-    if ((msg.type.startsWith('admin:') || msg.type.startsWith('host:')) && seated.playerId !== this.host.playerId) {
-      this.sendError(connId, 'NOT_HOST', 'Nur der Host darf das.');
-      return;
-    }
-
-    switch (msg.type) {
-      case 'seat:leave':
-        await this.seating.handleLeave(seated);
-        break;
-      case 'seat:sitOut':
-        this.seating.handleSitOut(connId, seated, msg.sittingOut);
-        break;
-      case 'game:action':
-        this.betting.handleAction(connId, seated, msg);
-        break;
-      case 'game:showCards':
-        this.reveal.handleShowCards(connId, seated, msg);
-        break;
-      case 'game:requestRebuy':
-        if (this.isPublic()) {
-          const seat = this.seatOf(seated);
-          if (!seat || seat.stack > 0 || seated.pendingStackGrant || this.isParticipant(seat)) {
-            this.sendError(connId, 'INVALID_AMOUNT', 'Erst nach der Hand mit leerem Stack nachkaufen.');
-            return;
-          }
-          this.host.handleRequestRebuy(connId, seated, this.state.config.startingStack);
-          await this.host.handleApproveRebuy(connId, seated.playerId, true);
-          if (seat.stack > 0) this.seating.handleSitOut(connId, seated, false);
-        } else this.host.handleRequestRebuy(connId, seated, msg.amount);
-        break;
-      case 'emoji:send':
-        this.emotes.handleSticker(connId, conn, seated, msg.emojiId);
-        return; // emoji does not change table state
-      case 'table:throwTomato':
-        this.emotes.handleThrowTomato(connId, seated, msg.targetSeatIndex);
-        return; // the throw does not change table state
-      case 'cosmetics:equip': {
-        const seat = this.seatOf(seated);
-        if (seat) applyLoadout(seat, msg.loadout);
-        break;
-      }
-      case 'table:revealRemainingBoard':
-        this.reveal.handleRevealRemainingBoard(connId, seated);
-        break;
-      case 'admin:pause':
-        this.host.handlePause(msg.paused);
-        break;
-      case 'admin:approveRebuy':
-        await this.host.handleApproveRebuy(connId, msg.playerId, msg.approved);
-        break;
-      case 'admin:updateBlinds':
-        this.host.handleUpdateBlinds(connId, msg.smallBlind, msg.bigBlind);
-        break;
-      case 'admin:forceSitOut':
-        this.host.handleForceSitOut(connId, msg.playerId);
-        break;
-      case 'admin:kick':
-        await this.host.handleKick(connId, seated, msg.playerId);
-        break;
-      case 'admin:startHand':
-        this.host.handleStartHand(connId);
-        break;
-      case 'host:setFillBots':
-        this.host.handleSetFillBots(msg.enabled);
-        break;
-      case 'table:voteKickAfk':
-        this.competitive.handleVoteKick(connId, seated, msg.targetSeatIndex);
-        break;
-      case 'table:confirmPresence':
-        this.competitive.handleConfirmPresence(seated);
-        break;
-    }
-    this.view.broadcast(); // no-op when nothing visible changed
-  }
 
   /* ------------------------------------ seats & sessions ---------------------------------- */
 
