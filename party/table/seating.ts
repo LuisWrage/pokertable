@@ -35,7 +35,7 @@ export class Seating {
       if (!tokenOk && !(await this.table.connections.checkPassword(connId, msg.password))) return;
       if (!this.table.conns.has(connId)) return;
       conn.authorized = true;
-      this.table.broadcastState(); // first state:sync for this socket, even if the join fails below
+      this.table.view.broadcast(); // first state:sync for this socket, even if the join fails below
     }
 
     // 1) Reconnect of a SEATED player via playerId + seatToken: just rebind the socket.
@@ -51,7 +51,7 @@ export class Seating {
         const knownSeat = this.table.seatOf(known);
         if (knownSeat && msg.loadout) applyLoadout(knownSeat, msg.loadout);
         this.table.send(connId, { type: 'session:auth', playerId: known.playerId, seatToken: known.seatToken });
-        this.table.broadcastState();
+        this.table.view.broadcast();
         return;
       }
     }
@@ -265,7 +265,7 @@ export class Seating {
     this.table.host.ensure();
     this.table.bots.sync(); // seat freed during the buy-in (or a takeover) is refilled; enables auto-start with bots
     this.table.dealing.scheduleAutoStart();
-    this.table.broadcastState();
+    this.table.view.broadcast();
     // A newcomer at a table that is already playing (often still waiting for the next deal) gets a greeting now
     // and then. The first person at a fresh table does not: the bots greet with their own arrival instead.
     if (this.table.handCounter > 0 && !returning) this.table.botSocial.inviteReplies(playerId, 'welcome', undefined, 1);
@@ -295,7 +295,7 @@ export class Seating {
     const remaining = this.vacate(meta);
     this.table.host.ensure();
     this.table.bots.sync(); // a bot takes the free chair again
-    this.table.broadcastState();
+    this.table.view.broadcast();
     await this.cashOut(meta.playerId, remaining);
   }
 

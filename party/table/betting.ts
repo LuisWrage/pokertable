@@ -103,7 +103,7 @@ export class Betting {
     // Competitive: an AFK seat whose kick is due leaves as soon as it is out of the pot.
     const meta = this.table.players.get(seat.playerId);
     if (meta?.comp?.pendingKick && this.table.seatOf(meta) && !this.table.isLive(seat)) void this.table.competitive.executeAfkKick(meta);
-    this.table.broadcastState();
+    this.table.view.broadcast();
   }
 
   handleAction(connId: string, meta: PlayerMeta, msg: Extract<ClientMessage, { type: 'game:action' }>): void {

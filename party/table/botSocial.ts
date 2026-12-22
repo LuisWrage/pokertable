@@ -163,7 +163,7 @@ export class BotSocial {
         if (!isShowWindowOpen({ handPhase: hand.phase, handId: hand.handId, showWindowHandId: this.table.state.showWindowHandId ?? null,
           requestedHandId: hand.handId })) return;
         this.table.reveal.show(meta, s, hand, mode, cardIndex);
-        this.table.broadcastState();
+        this.table.view.broadcast();
       });
     }, delay);
     this.shows.set(id, timer);

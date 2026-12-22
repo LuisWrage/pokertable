@@ -140,7 +140,7 @@ export class HostControls {
     const remaining = this.table.seating.vacate(meta);
     this.ensure();
     this.table.bots.sync();
-    this.table.broadcastState();
+    this.table.view.broadcast();
     if (!meta.isBot) await this.table.seating.cashOut(meta.playerId, remaining);
   }
 

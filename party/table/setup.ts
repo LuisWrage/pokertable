@@ -35,7 +35,7 @@ export class RoomSetup {
       for (const [connId, info] of this.table.conns) {
         if (connId === creatorConnId || !info.authorized) continue;
         info.authorized = false;
-        this.table.synced.delete(connId);
+        this.table.view.synced.delete(connId);
         this.table.sendError(connId, 'PASSWORD_REQUIRED', 'Dieser Tisch ist passwortgeschützt.');
       }
     }

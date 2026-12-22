@@ -74,7 +74,7 @@ export class Arrivals {
         this.table.bots.add(index);
         if (this.table.isOpenTable()) this.pairFollows = followsClosely(this.table.state.seats.filter(Boolean).length, this.table.botRng);
         this.table.bots.sync();
-        this.table.broadcastState();
+        this.table.view.broadcast();
       });
     }, this.table.timings.botArrivalMs ?? delay);
     this.timer = timer;

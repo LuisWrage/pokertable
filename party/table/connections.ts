@@ -73,7 +73,7 @@ export class Connections {
         this.table.bots.sync();
       }
       if (this.table.autoDeal) this.table.dealing.scheduleAutoStart();
-      this.table.broadcastState();
+      this.table.view.broadcast();
     });
   }
 
@@ -83,7 +83,7 @@ export class Connections {
     return this.table.enqueue(() => {
       const info = this.table.conns.get(connId);
       this.table.conns.delete(connId);
-      this.table.synced.delete(connId);
+      this.table.view.synced.delete(connId);
       if (this.table.host.creatorConnId === connId) this.table.host.creatorConnId = null;
       this.table.chairs.dropPromisesTo(connId);
       if (this.table.isPublic() && !this.table.hasAudience()) this.table.arrivals.cancel();
@@ -97,7 +97,7 @@ export class Connections {
       }
       if (this.table.isPublic()) { this.table.chairs.releaseAbsent(); this.table.arrivals.schedule(); }
       this.table.host.ensure();
-      this.table.broadcastState();
+      this.table.view.broadcast();
     });
   }
 

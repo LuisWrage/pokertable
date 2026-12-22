@@ -39,7 +39,7 @@ export class Dealing {
     this.autoStartTimer = setTimeout(() => {
       void this.table.enqueue(() => {
         this.autoStartTimer = null;
-        if (this.start()) this.table.broadcastState();
+        if (this.start()) this.table.view.broadcast();
       });
     }, opening && this.table.timings.botArrivalMs === null
       ? balancing.publicTable.fresh.countdownSeconds * 1000 : this.table.timings.autoStartDelayMs);
@@ -229,7 +229,7 @@ export class Dealing {
       if (this.table.hand?.handId !== handId || this.table.hand.phase !== 'runout') return;
       this.dealNextStreet();
       this.scheduleRunoutStep();
-      this.table.broadcastState();
+      this.table.view.broadcast();
     });
   }
 

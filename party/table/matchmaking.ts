@@ -89,7 +89,7 @@ export class Matchmaking {
       if (added) {
         this.table.autoDeal = true;
         this.table.dealing.scheduleAutoStart();
-        this.table.broadcastState();
+        this.table.view.broadcast();
       }
     });
     return added;
@@ -108,7 +108,7 @@ export class Matchmaking {
     const seatIndex = pick.seatIndex;
     if (idle) {
       this.table.bots.remove(pick);
-      this.table.broadcastState();
+      this.table.view.broadcast();
     } else {
       pick.leavePending = true;
       pick.sitOutRequested = true;

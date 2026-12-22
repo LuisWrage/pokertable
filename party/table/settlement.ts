@@ -26,7 +26,7 @@ export class Settlement {
     }
     this.table.state.settlementError = undefined;
     this.table.host.handlePause(false);
-    this.table.broadcastState();
+    this.table.view.broadcast();
     return true;
   }
 
@@ -35,7 +35,7 @@ export class Settlement {
     this.table.host.handlePause(true);
     this.table.state.settlementError = reason;
     this.table.state.nextHandAt = null;
-    this.table.broadcastState();
+    this.table.view.broadcast();
   }
 
   eventOf(hand: HandState, settledMs: number, rake: number): SettleInput {

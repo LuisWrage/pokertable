@@ -111,7 +111,7 @@ export class HandEnd {
         this.table.clock.schedule(3000, () => {
           if (this.table.hand !== hand || !hand.pending) return;
           this.complete(payouts, rake, handNames, potTotal);
-          this.table.broadcastState();
+          this.table.view.broadcast();
         });
         return;
       }
@@ -341,7 +341,7 @@ export class HandEnd {
       showWindowHandId: null,
     });
     if (this.table.autoDeal && !this.table.state.isPaused) this.table.dealing.start();
-    this.table.broadcastState();
+    this.table.view.broadcast();
     for (const c of cashOuts) await this.table.seating.cashOut(c.playerId, c.amount);
   }
 

@@ -121,7 +121,7 @@ export class BotNames {
           changed = true;
         }
       }
-      if (changed) this.table.broadcastState();
+      if (changed) this.table.view.broadcast();
     });
   }
 

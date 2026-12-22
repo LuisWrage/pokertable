@@ -99,7 +99,7 @@ export class BotTurns {
       const canCheck = seat.currentBet >= this.table.state.currentHighBet;
       this.table.betting.apply(seatIndex, canCheck ? 'check' : 'fold', undefined, 'bot');
     }
-    this.table.broadcastState();
+    this.table.view.broadcast();
   }
 
   clear(): void {

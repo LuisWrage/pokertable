@@ -9,7 +9,7 @@ import {
   type ServerTableState,
 } from '../src/engine/pokerEngine';
 import type { EconomyAdapter } from '../src/types/economy';
-import type { CardCode, ClientMessage, LedgerEntry, PublicTableState, ServerMessage } from '../src/types/protocol';
+import type { CardCode, ClientMessage, PublicTableState, ServerMessage } from '../src/types/protocol';
 import { isPublicCasual } from '../src/utils/publicCasual';
 import { parseClientMessage } from './clientMessages';
 import { balancing } from './config/balancing.config';
@@ -54,6 +54,7 @@ import { Reveal } from './table/reveal';
 import { Seating } from './table/seating';
 import { Settlement } from './table/settlement';
 import { RoomSetup } from './table/setup';
+import { TableView } from './table/view';
 
 /**
  * One room of the poker table: transport-agnostic and server-authoritative. The room wrapper (pokerRoom.ts) hands in
@@ -76,8 +77,6 @@ export class PokerTable {
   readonly conns = new Map<string, ConnInfo>();
   /** Seated players only. Players who leave are moved to `departed` (compact, capped). */
   readonly players = new Map<string, PlayerMeta>();
-  /** Per connection: fingerprint + viewer of the last state:sync (skip identical re-sends). */
-  readonly synced = new Map<string, { fp: string; playerId: string | null }>();
   private queuedMessages = 0;
   hand: HandState | null = null;
   readonly storage?: RoomStorageLike;
@@ -88,8 +87,6 @@ export class PokerTable {
   readonly codePool: 'practice' | 'ranked' | null;
   readonly publicCasual: boolean;
   onCasualReport?: (report: CasualReport) => void;
-  private lastCasualReport = '';
-  private lastReportAt = 0;
   handCounter = 0;
   autoDeal = false;
   readonly setupStore?: SetupStore;
@@ -117,6 +114,7 @@ export class PokerTable {
   readonly settlement = new Settlement(this);
   readonly handEnd = new HandEnd(this);
   readonly dealing = new Dealing(this);
+  readonly view = new TableView(this);
 
   constructor(opts: PokerTableOptions) {
     this.roomCode = opts.roomCode;
@@ -191,7 +189,7 @@ export class PokerTable {
       ok = await this.setup.apply(setup, null);
       if (ok) {
         this.bots.sync();
-        this.broadcastState();
+        this.view.broadcast();
       }
     }).then(() => ok);
   }
@@ -215,7 +213,7 @@ export class PokerTable {
 
   /** The exact payload a given viewer would receive (null = spectator). */
   viewFor(playerId: string | null): PublicTableState {
-    this.refreshDerivedState();
+    this.view.refresh();
     return sanitizeStateForPlayer(this.state, playerId);
   }
 
@@ -358,37 +356,6 @@ export class PokerTable {
     }
   }
 
-  /**
-   * Sends state:sync to every authorized connection whose view actually changed since the
-   * last sync (server-state fingerprint + viewer identity). Rejected / no-op messages cost one
-   * fingerprint and send nothing.
-   */
-  broadcastState(): void {
-    this.refreshDerivedState();
-    this.matchmaking.publish();
-    if (this.onCasualReport && this.isPublic()) {
-      // People only: a server seat makes room for a person, so it never blocks a chair in the directory.
-      const report = { watching: this.conns.size, occupied: this.state.seats.filter(s => s && !this.players.get(s.playerId)?.isBot).length,
-        running: !!this.hand && this.hand.phase !== 'complete',
-        ...(this.publicCasual ? {} : { seats: this.state.config.maxSeats, closed: this.state.isPaused }) };
-      const key = JSON.stringify(report);
-      if (key !== this.lastCasualReport || this.now() - this.lastReportAt > 30000) {
-        this.lastCasualReport = key;
-        this.lastReportAt = this.now();
-        this.onCasualReport(report);
-      }
-    }
-    const fp = JSON.stringify(this.state);
-    for (const [connId, info] of this.conns) {
-      if (!info.authorized) continue; // password rooms: no state before authorization
-      const last = this.synced.get(connId);
-      if (last && last.fp === fp && last.playerId === info.playerId) continue;
-      this.synced.set(connId, { fp, playerId: info.playerId });
-      // ANTI-CHEAT: every connection only ever receives its own sanitized view.
-      this.send(connId, { type: 'state:sync', state: sanitizeStateForPlayer(this.state, info.playerId), now: this.now() });
-    }
-  }
-
   broadcast(msg: ServerMessage): void {
     for (const [connId, info] of this.conns) if (info.authorized) this.send(connId, msg);
   }
@@ -496,7 +463,7 @@ export class PokerTable {
         this.competitive.handleConfirmPresence(seated);
         break;
     }
-    this.broadcastState(); // no-op when nothing visible changed
+    this.view.broadcast(); // no-op when nothing visible changed
   }
 
   /* ------------------------------------ seats & sessions ---------------------------------- */
@@ -597,39 +564,6 @@ export class PokerTable {
   clockwiseFrom(start: number): number[] {
     const n = this.state.config.maxSeats;
     return Array.from({ length: n }, (_, k) => (start + k) % n);
-  }
-
-  /** Ledger and connection flags are derived right before each broadcast. */
-  private refreshDerivedState(): void {
-    const handLive = Boolean(this.hand && this.hand.phase !== 'complete');
-    const rows: Array<{ order: number; entry: LedgerEntry }> = [];
-    const push = (
-      playerId: string,
-      name: string,
-      totalBuyIn: number,
-      rebuyCount: number,
-      currentStack: number,
-      isBot: boolean
-    ) => {
-      if (totalBuyIn === 0) return;
-      const entry: LedgerEntry = { playerId, name, totalBuyIn, rebuyCount, currentStack, netProfit: currentStack - totalBuyIn };
-      if (isBot) entry.isBot = true;
-      rows.push({ order: this.seating.ledgerOrder.get(playerId) ?? Number.MAX_SAFE_INTEGER, entry });
-    };
-    for (const meta of this.players.values()) {
-      const seat = this.seatOf(meta);
-      if (!seat) continue;
-      seat.isConnected = meta.isBot || meta.connIds.size > 0;
-      const currentStack = seat.stack + meta.pendingStackGrant + (handLive ? seat.totalCommitted : 0);
-      push(meta.playerId, meta.name, meta.totalBuyIn, meta.rebuyCount, currentStack, meta.isBot);
-      if (meta.comp) seat.competitive = this.competitive.publicState(meta, currentStack);
-    }
-    for (const d of this.seating.departed.values()) push(d.playerId, d.name, d.totalBuyIn, d.rebuyCount, d.cashedOut, d.isBot);
-    rows.sort((x, y) => x.order - y.order);
-    this.state.ledger = rows.map((r) => r.entry);
-    if (this.isCompetitive()) {
-      for (const entry of this.state.ledger) if (entry.isBot) entry.isSimulatedOpponent = true;
-    }
   }
 
 }

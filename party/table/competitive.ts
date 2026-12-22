@@ -175,7 +175,7 @@ export class CompetitiveSessions {
           if (!tm?.comp?.isAfk || tm.comp.pendingKick || !voter || voter.comp?.isAfk || !this.table.seatOf(voter)) return;
           if (tm.comp.kickVotes.has(pid)) return;
           this.addKickVote(tm, pid);
-          this.table.broadcastState();
+          this.table.view.broadcast();
         });
       }, delay);
       c.voteTimers.push(t);
@@ -195,7 +195,7 @@ export class CompetitiveSessions {
     c.graceTimer = setTimeout(() => {
       void this.table.enqueue(async () => {
         await this.onAfkGraceOver(targetId);
-        this.table.broadcastState();
+        this.table.view.broadcast();
       });
     }, this.table.timings.afkGraceMs);
   }
@@ -233,7 +233,7 @@ export class CompetitiveSessions {
     meta.comp.disconnectTimer = null;
     if (meta.connIds.size > 0 || !this.table.seatOf(meta)) return;
     await this.leave(meta, 'disconnect');
-    this.table.broadcastState();
+    this.table.view.broadcast();
   }
 
   /** Leave (button, 90 s disconnect): settled now, or after the hand when the player is all-in / in a runout. */
@@ -249,7 +249,7 @@ export class CompetitiveSessions {
     }
     const remaining = this.settleExit(meta, reason);
     this.table.bots.sync();
-    this.table.broadcastState();
+    this.table.view.broadcast();
     await this.table.seating.cashOut(meta.playerId, remaining);
   }
 
