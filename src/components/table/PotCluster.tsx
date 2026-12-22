@@ -29,7 +29,7 @@ export default function PotCluster({ center, potTotal, pile, pulseKey, sideCount
         <AnimatePresence>
           {potTotal > 0 && (
             <motion.div
-              className="kyoto-pot-plate"
+              className={`kyoto-pot-plate ${text.length >= 6 ? 'is-long' : ''}`}
               data-qa="pot"
               title={sideTitle || undefined}
               initial={{ opacity: 0 }}
@@ -42,7 +42,7 @@ export default function PotCluster({ center, potTotal, pile, pulseKey, sideCount
               <span className="kyoto-pot-value tabular-nums">
                 <AmountText text={text} />
               </span>
-              {sideCount > 0 && <span className="kyoto-pot-side">+{sideCount} Side</span>}
+              {sideCount > 0 && <span className="kyoto-pot-side">+{sideCount} Side Pot{sideCount > 1 ? 's' : ''}</span>}
             </motion.div>
           )}
         </AnimatePresence>

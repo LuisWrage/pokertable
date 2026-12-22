@@ -32,7 +32,7 @@ import type { EmojiEvent, TomatoEvent } from '../../hooks/useRoomConnection';
 import { useBoardLead, useSeatActionEvents, type SeatActionEvent } from '../../hooks/useSeatActionEvents';
 import { useBetDraft } from '../../hooks/useBetDraft';
 import { shownCardKey, useDealLedger } from '../../utils/dealLedger';
-import { fmtAmount } from '../common/format';
+import { fmtOnTable } from '../common/format';
 import { tabledCardMask, visibleCardMask } from '../common/game';
 import BetTag, { AmountText } from '../table/BetTag';
 import BoardSlots, { type BoardGeom } from '../table/BoardSlots';
@@ -330,7 +330,7 @@ export default function MobilePortraitTable({
   const live = state.street !== 'waiting' && state.street !== 'showdown';
   const settled = !live;
   const winners = settled && state.lastHandLog?.handId === state.handId ? state.lastHandLog.winners : [];
-  const fmt = (v: number) => fmtAmount(v, bb, showBB);
+  const fmt = (v: number) => fmtOnTable(v, bb, showBB);
   const slotOf = useCallback((seatIndex: number) => slots[slotFor(seatIndex, hero, n)], [slots, hero, n]);
   const flightSlotOf = useCallback((seatIndex: number) => {
     const s = slotOf(seatIndex);
@@ -483,7 +483,7 @@ export default function MobilePortraitTable({
                   <span className="m-pot-value tabular-nums">
                     <AmountText text={fmt(state.potTotal)} />
                   </span>
-                  {sideCount > 0 && <span className="m-pot-side">+{sideCount} Side</span>}
+                  {sideCount > 0 && <span className="m-pot-side">+{sideCount} Side Pot{sideCount > 1 ? 's' : ''}</span>}
                 </div>
               </motion.div>
             )}

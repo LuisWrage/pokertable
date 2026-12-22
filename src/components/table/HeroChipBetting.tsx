@@ -26,8 +26,8 @@ interface Props {
   stack: number;
   /** The own stack as a row of grab handles, for the chips that are still in it. */
   rowOf: (available: number) => ChipColumn[];
-  /** Phone landscape: fewer, closer columns. */
-  compact: boolean;
+  /** Distance (px) between the columns: also the width of one grab handle. */
+  columnPitch: number;
   /** Chips of the own street bet that already lie on the bet spot. */
   betChips: ChipCount;
   stageRef: RefObject<HTMLDivElement | null>;
@@ -99,7 +99,7 @@ const overZone = (zone: HTMLElement | null, clientX: number, clientY: number) =>
   return !!r && pointInBetZone(r, clientX, clientY);
 };
 
-export default function HeroChipBetting({ seat, slot, stack, rowOf, compact, betChips, stageRef, stagingBar }: Props) {
+export default function HeroChipBetting({ seat, slot, stack, rowOf, columnPitch, betChips, stageRef, stagingBar }: Props) {
   const ctl = useBetDraft();
   const reduce = useReducedMotion() ?? false;
   const live = !!ctl?.enabled;
@@ -332,18 +332,19 @@ export default function HeroChipBetting({ seat, slot, stack, rowOf, compact, bet
       {cols.length > 0 && (
         <div className="pt-at kyoto-z-stack" style={at(slot.stackChips)}>
           <div
-            className={`kyoto-chip-cluster is-stack is-hero ${live ? 'is-live' : ''} ${compact ? 'is-compact' : ''}`}
+            className={`kyoto-chip-cluster is-stack is-hero ${live ? 'is-live' : ''}`}
+            style={{ '--pitch': `${columnPitch}px` } as VarStyle}
             data-chips="playerStack"
             role={live ? 'group' : undefined}
             aria-label={live ? 'Deine Chips: klicken zum Setzen, ziehen zum Werfen' : undefined}
             aria-hidden={live ? undefined : true}
           >
-            {cols.map((col, i) => (
+            {cols.map((col) => (
               <button
                 key={col.denomination}
                 type="button"
                 className="kyoto-hero-col"
-                style={{ '--ci': i, '--cn': cols.length } as VarStyle}
+                style={{ '--ox': col.offsetX } as VarStyle}
                 data-qa="hero-chip-col"
                 data-denom={col.denomination}
                 disabled={!live}

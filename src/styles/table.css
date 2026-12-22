@@ -262,8 +262,9 @@ body.is-card-dragging * { cursor: grabbing !important; }
   color: var(--ink-secondary);
 }
 .kyoto-stage .kyoto-unit { font-family: var(--font-ui); font-size: 0.7em; font-weight: 600; margin-left: 0.2em; letter-spacing: 0.01em; }
+/* Small table: the bets beside it leave no room for the word once the number is long. */
 @container (max-width: 760px) {
-  .kyoto-stage .kyoto-pot-label { display: none; }
+  .kyoto-stage .kyoto-pot-plate.is-long .kyoto-pot-label { display: none; }
 }
 
 /* ---------- 2.5D clay chips (all 3 zones) ---------- */
@@ -1040,16 +1041,13 @@ body.is-card-dragging * { cursor: grabbing !important; }
 .kyoto-stage .kyoto-z-staged { z-index: 19; }
 .kyoto-stage .kyoto-z-plaque { z-index: 23; }
 
-/* Hero stack as one column per chip value. Hit targets keep >= 24-30px even when chips are ~11px. */
+/* Hero stack as one column per chip value; the distance (--pitch, --ox) comes from TableStage. */
 .kyoto-stage .kyoto-chip-cluster.is-hero {
-  --pitch: max(calc(30 * var(--s)), 24px);
-  --shift: 0px;
   --hit-h: max(36px, calc(var(--chip) + 30 * var(--s)));
 }
-.kyoto-stage .kyoto-chip-cluster.is-hero.is-compact { --shift: -8px; }
 .kyoto-stage .kyoto-hero-col {
   position: absolute;
-  left: calc((var(--ci) - (var(--cn) - 1) / 2) * var(--pitch) + var(--shift));
+  left: calc(var(--ox) * var(--s));
   top: 0;
   width: var(--pitch);
   height: var(--hit-h);

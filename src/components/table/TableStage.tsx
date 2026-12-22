@@ -4,7 +4,7 @@ import type { CardCode, PublicTableState } from '../../types/protocol';
 import { EMBLEM_SRC, TABLE_SRC } from '../../config/assets';
 import { stickerById } from '../../cosmetics/loadout';
 import type { EmojiEvent, TomatoEvent } from '../../hooks/useRoomConnection';
-import { fmtAmount } from '../common/format';
+import { fmtAmount, fmtOnTable } from '../common/format';
 import { tabledCardMask, visibleCardMask } from '../common/game';
 import '../../styles/table.css';
 import '../../styles/kyoto-polish.css';
@@ -129,7 +129,7 @@ export default function TableStage({
   const live = state.street !== 'waiting' && state.street !== 'showdown';
   const settled = !live;
   const winners = settled && state.lastHandLog?.handId === state.handId ? state.lastHandLog.winners : [];
-  const fmt = (v: number) => fmtAmount(v, bb, showBB);
+  const fmt = (v: number) => fmtOnTable(v, bb, showBB);
   const slotOf = (seatIndex: number) => slots[slotFor(seatIndex, hero, n)];
 
   const showdown = useMemo(() => computeShowdown(state, mySeatIndex), [state, mySeatIndex]);
@@ -140,11 +140,10 @@ export default function TableStage({
   const chipSet = useMemo(() => tableChips(smallBlind, bigBlind), [smallBlind, bigBlind]);
   const stageW = useStageWidth(stageRef);
   const compactRow = stageW < COMPACT_STAGE_PX;
-  /** The own stack as a row of grab handles (pitch and shift: `.is-hero` in table.css, in chip units). */
-  const heroRow = (available: number, stack: number, seatIndex: number) => {
-    const s = stageW / 1440;
-    return buildHeroRow(available, stack, chipSet, seatIndex, compactRow ? { columns: 3, pitch: Math.max(30, 24 / s), shift: -8 / s } : { columns: 4, pitch: Math.max(30, 24 / s), shift: 0 });
-  };
+  /** The own stack as a row of grab handles: on a small table three closer ones, clear of dealer puck and staged pile. */
+  const columnPitch = Math.max((30 * stageW) / 1440, compactRow ? 20 : 24);
+  const heroRow = (available: number, stack: number, seatIndex: number) =>
+    buildHeroRow(available, stack, chipSet, seatIndex, { columns: compactRow ? 3 : 4, pitch: (columnPitch * 1440) / stageW });
   const { flights, winLabels, betHold, stackHold, betChips, potPile, potPulse, removeFlight } = useChipFlights(state, events, slotOf, center, {
     ownGlide: betDraft?.ownGlideRef,
     stackPile: (seatIndex, stack) => (seatIndex === mySeatIndex ? heroRow(stack, stack, seatIndex) : undefined),
@@ -250,7 +249,7 @@ export default function TableStage({
 
   const sideCount = state.sidePots.length > 1 ? state.sidePots.length - 1 : 0;
   const sideTitle = sideCount
-    ? state.sidePots.map((p, i) => `${i === 0 ? 'Main' : 'Side'} ${fmt(p.amount)}`).join(' · ')
+    ? state.sidePots.map((p, i) => `${i === 0 ? 'Main Pot' : `Side Pot ${i}`}: ${fmtAmount(p.amount, bb, showBB)}`).join(' · ')
     : '';
 
   const boardCentre = { x: COMMUNITY.centerX, y: COMMUNITY.centerY };
@@ -353,7 +352,7 @@ export default function TableStage({
                 slot={slot}
                 stack={shownStack}
                 rowOf={(available) => heroRow(available, shownStack, seat.seatIndex)}
-                compact={compactRow}
+                columnPitch={columnPitch}
                 betChips={betChips(seat.seatIndex, shownBet)}
                 stageRef={stageRef}
                 stagingBar={heroStagingBar}

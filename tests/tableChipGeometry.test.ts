@@ -153,6 +153,16 @@ describe.each(COUNTS)('%i seats: 3-zone chip geometry', (n) => {
     });
   });
 
+  it('a shown hand lies nearer to its player than to anybody else', () => {
+    slots.forEach((s, i) => {
+      const land = toCqw(s.showCards ?? s.betChips);
+      const way = (o: SlotLayout) => dist(land, toCqw(o.stool)) + dist(land, toCqw(o.cards));
+      slots.forEach((o, j) => {
+        if (j !== i) expect(way(s), `hand of ${i} beside seat ${j}`).toBeLessThan(way(o));
+      });
+    });
+  });
+
   it('the anchors flights use are exactly these slots (stack -> bet -> pot -> winner stack)', () => {
     for (const s of slots) {
       expect(stadiumDistance(FELT, toCqw(s.stackChips))).toBeLessThan(0);

@@ -59,7 +59,7 @@ describe('one set of chip values per table', () => {
 
   it('the hero row adds up to the stack and keeps its values while chips are staged', () => {
     const set = tableChips(5, 10);
-    const row = { columns: 4, pitch: 30, shift: 0 };
+    const row = { columns: 4, pitch: 30 };
     const full = buildHeroRow(1000, 1000, set, 0, row);
     expect(full.map((c) => c.denomination)).toEqual([500, 100, 25, 5]);
     expect(full.map((c) => c.offsetX)).toEqual([-45, -15, 15, 45]);

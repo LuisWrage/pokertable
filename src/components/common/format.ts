@@ -12,6 +12,19 @@ export function fmtAmount(n: number, bigBlind: number, asBB: boolean): string {
   return `${new Intl.NumberFormat('de-DE', { maximumFractionDigits: 1 }).format(rounded)} BB`;
 }
 
+const MILLION = 1_000_000;
+const millions = new Intl.NumberFormat('de-DE', { maximumFractionDigits: 2 });
+
+/**
+ * An amount written on the table (seat, bet, pot): as `fmtAmount`, but from a million on in short ("1,25 Mio"), because
+ * nine digits fit neither a stool nor a bet label. Rounded down, so nobody looks richer than they are; the exact number
+ * stands in the action buttons, the ranking and the settlement.
+ */
+export function fmtOnTable(n: number, bigBlind: number, asBB: boolean): string {
+  if (n < MILLION || (asBB && bigBlind > 0)) return fmtAmount(n, bigBlind, asBB);
+  return `${millions.format(Math.floor(n / (MILLION / 100)) / 100)} Mio`;
+}
+
 export function initials(name: string): string {
   const parts = name.trim().split(/\s+/);
   const first = parts[0]?.[0] ?? '?';

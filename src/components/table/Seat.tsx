@@ -5,7 +5,7 @@ import type { PublicSeatState } from '../../types/protocol';
 import { STOOL_SRC } from '../../config/assets';
 import type { SeatActionEvent } from '../../hooks/useSeatActionEvents';
 import { useNow } from '../../hooks/useNow';
-import { fmtAmount } from '../common/format';
+import { fmtOnTable } from '../common/format';
 import { AmountText } from './BetTag';
 import TurnTimerRing, { URGENT_SECS, turnPhase } from './TurnTimerRing';
 import { MOTION } from '../../hooks/useSeatActionEvents';
@@ -109,7 +109,7 @@ export default function Seat({
 
   const flag = seatFlag(seat);
   const innerFlag = flag && !PLAQUE_FLAGS.has(flag.kind) ? flag : null;
-  const stackText = fmtAmount(seat.stack, bigBlind, showBB);
+  const stackText = fmtOnTable(seat.stack, bigBlind, showBB);
 
   return (
     <div
@@ -197,7 +197,7 @@ export default function Seat({
           <div className="kyoto-player-name">{seat.name}</div>
           {/* Plain read-out: chips / BB is switched only in the top-left HUD. A click anywhere in the own name circle
               falls through to the seat and opens the sticker menu. */}
-          <div className={`kyoto-player-stack tabular-nums ${stackText.length >= 11 ? 'is-xlong' : stackText.length >= 9 ? 'is-long' : stackText.length >= 8 ? 'is-wide' : ''}`}>
+          <div className={`kyoto-player-stack tabular-nums ${stackText.length >= 11 ? 'is-xlong' : stackText.length >= 9 ? 'is-long' : stackText.length >= 7 ? 'is-wide' : ''}`}>
             <AmountText text={stackText} />
           </div>
           {afk && !timed ? (
