@@ -18,7 +18,7 @@
     "preview:cf": "npm run build && wrangler dev"
   },
   "engines": {
-    "node": ">=20"
+    "node": ">=22"
   },
   "dependencies": {
     "@fontsource-variable/dm-sans": "^5.3.1",
