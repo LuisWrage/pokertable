@@ -48,7 +48,7 @@ export class BotNames {
 
   /** Only unmarked bots (public tables, competitive practice) represent players; explicit BOT seats stay generated. */
   private usesRegulars(): boolean {
-    return this.table.isPublic() || (this.table.isCompetitive() && this.table.ledgerPool() !== 'ranked');
+    return this.table.isPublic() || (this.table.isCompetitive() && this.table.matchmaking.ledgerPool() !== 'ranked');
   }
 
   /**

@@ -112,6 +112,7 @@ import {
   type SetupStore,
 } from './roomConfig';
 import { BotNames } from './table/botNames';
+import { Matchmaking } from './table/matchmaking';
 import {
   applyLoadout,
   byWinnerThenSeat,
@@ -142,10 +143,6 @@ import {
   type TableTransport,
 } from './table/options';
 import { PhaseClock } from './table/phaseClock';
-
-/** Matchmaker report: re-send a confirmed, unchanged state after this long. */
-const MATCH_REPORT_REFRESH_MS = 60_000;
-const MATCH_REPORT_RETRY_CAP_MS = 30_000;
 
 const EMOJI_IDS = new Set<string>((emojiConfig as Array<{ id: string }>).map((e) => e.id));
 
@@ -179,7 +176,7 @@ export class PokerTable {
   private readonly openedMs: number;
   /** Called after a hand was durably settled, so the host can wake the outbox transport. */
   private readonly onSettled?: () => void;
-  private readonly logger: Pick<Console, 'error'>;
+  readonly logger: Pick<Console, 'error'>;
 
   state: ServerTableState;
   private passwordHash: string | null = null;
@@ -194,7 +191,7 @@ export class PokerTable {
   /** First-buy-in order of every ledger row (keeps the ledger order stable across leave/rejoin). */
   private readonly ledgerOrder = new Map<string, number>();
   private ledgerSeq = 0;
-  private readonly reservedSeats = new Set<number>();
+  readonly reservedSeats = new Set<number>();
   private readonly rates = new Map<string, RateState>();
   /** Per connection: fingerprint + viewer of the last state:sync (skip identical re-sends). */
   private readonly synced = new Map<string, { fp: string; playerId: string | null }>();
@@ -205,7 +202,7 @@ export class PokerTable {
    * Pool fixed by a matchmaker code (`COMP-<TIER>-M<P|R>…`) from construction on. Such a room never
    * runs the local arrival timer: only the matchmaker seats simulated opponents, and never on a ranked table.
    */
-  private readonly codePool: 'practice' | 'ranked' | null;
+  readonly codePool: 'practice' | 'ranked' | null;
   readonly publicCasual: boolean;
   onCasualReport?: (report: CasualReport) => void;
   /** Public table of a player: key of the invite link. Server-only, never part of the state. */
@@ -214,7 +211,7 @@ export class PokerTable {
   private lastReportAt = 0;
   private classicSeat = -1;
   private handCounter = 0;
-  private autoDeal = false;
+  autoDeal = false;
   private pendingBlinds: { smallBlind: number; bigBlind: number } | null = null;
   private readonly setupStore?: SetupStore;
 
@@ -224,12 +221,13 @@ export class PokerTable {
   private botActionTimeout: ReturnType<typeof setTimeout> | null = null;
   readonly botRng: () => number;
   /** Bot seats claimed by spectators during a running hand (seatIndex -> reservation). */
-  private readonly seatReservations = new Map<number, SeatReservation>();
+  readonly seatReservations = new Map<number, SeatReservation>();
   private queue: Promise<void> = Promise.resolve();
-  private disposed = false;
+  disposed = false;
 
   readonly clock = new PhaseClock(this);
   readonly names = new BotNames(this);
+  readonly matchmaking = new Matchmaking(this);
 
   constructor(opts: PokerTableOptions) {
     this.roomCode = opts.roomCode;
@@ -243,7 +241,7 @@ export class PokerTable {
     this.onSettled = opts.onSettled;
     this.logger = opts.logger ?? console;
     this.botRng = opts.botRng ?? Math.random;
-    this.match = opts.match ?? null;
+    this.matchmaking.listener = opts.match ?? null;
     this.codePool = bracketOfCode(this.roomCode)?.pool ?? null;
     const competitiveTier = parseCompetitiveRoomCode(this.roomCode);
     if (competitiveTier) {
@@ -456,7 +454,7 @@ export class PokerTable {
 
   dispose(): void {
     this.disposed = true;
-    this.disposeMatchReports();
+    this.matchmaking.dispose();
     this.names.dispose();
     this.cancelArrivals();
     this.cancelReactions();
@@ -490,6 +488,34 @@ export class PokerTable {
 
   prepareRegulars(): Promise<void> {
     return this.names.prepare();
+  }
+
+  attachMatchmaker(listener: MatchListener): void {
+    return this.matchmaking.attach(listener);
+  }
+
+  matchHold(h: { reservationId: string; playerId: string; seatIndex: number; expiresAt: number }): boolean {
+    return this.matchmaking.hold(h);
+  }
+
+  matchRelease(reservationId: string): void {
+    return this.matchmaking.release(reservationId);
+  }
+
+  matchFreeSeats(): number[] {
+    return this.matchmaking.freeSeats();
+  }
+
+  matchFill(count: number): Promise<number> {
+    return this.matchmaking.fill(count);
+  }
+
+  matchReleaseSim(): number {
+    return this.matchmaking.releaseSim();
+  }
+
+  matchReport(): RoomReport {
+    return this.matchmaking.report();
   }
 
   /* --------------------------------------- plumbing --------------------------------------- */
@@ -567,7 +593,7 @@ export class PokerTable {
    */
   broadcastState(): void {
     this.refreshDerivedState();
-    this.reportToMatchmaker();
+    this.matchmaking.publish();
     if (this.onCasualReport && this.isPublic()) {
       // People only: a server seat makes room for a person, so it never blocks a chair in the directory.
       const report = { watching: this.conns.size, occupied: this.state.seats.filter(s => s && !this.players.get(s.playerId)?.isBot).length,
@@ -856,7 +882,7 @@ export class PokerTable {
     // Competitive: the player never picks a chair; the server seats them on a free or simulated seat.
     // Public tables: the chair the matchmaker held for this person (validated below).
     const held = msg.matchReservationId
-      ? [...this.matchHolds].find(([i, h]) => h.reservationId === msg.matchReservationId && this.matchHeld(i))?.[0]
+      ? [...this.matchmaking.holds].find(([i, h]) => h.reservationId === msg.matchReservationId && this.matchmaking.isHeld(i))?.[0]
       : undefined;
     if (msg.matchReservationId && held === undefined) {
       this.sendError(connId, 'RESERVATION_EXPIRED', 'Deine Platzreservierung ist abgelaufen. Bitte such erneut.');
@@ -891,7 +917,7 @@ export class PokerTable {
       this.sendError(connId, 'SEAT_TAKEN', 'Dieser Platz ist schon besetzt.');
       return;
     }
-    if (held === undefined && this.matchHeld(seatIndex)) {
+    if (held === undefined && this.matchmaking.isHeld(seatIndex)) {
       this.sendError(connId, 'SEAT_TAKEN', 'Dieser Platz ist schon für jemanden reserviert.');
       return;
     }
@@ -1036,8 +1062,8 @@ export class PokerTable {
     if (stack <= 0) this.sendError(connId, 'NO_CHIPS', 'Keine Chips mehr. Frag einen Nachkauf an.');
     this.dropReservationsOf(connId);
     if (held !== undefined) {
-      this.matchHolds.delete(held);
-      this.match?.confirmed(msg.matchReservationId!);
+      this.matchmaking.holds.delete(held);
+      this.matchmaking.listener?.confirmed(msg.matchReservationId!);
     }
     this.coolingSeats.delete(seatIndex);
     this.renameBotsNamed(nameKey);
@@ -1695,7 +1721,7 @@ export class PokerTable {
     }
   }
 
-  private addBot(seatIndex: number): void {
+  addBot(seatIndex: number): void {
     this.coolingSeats.delete(seatIndex);
     const cfg = this.state.config;
     const profile = createProfile(this.botRng, this.now(), this.isCompetitive());
@@ -2081,7 +2107,7 @@ export class PokerTable {
     return out;
   }
 
-  private scheduleAutoStart(): void {
+  scheduleAutoStart(): void {
     if (!this.autoDeal || this.hand || this.state.isPaused || this.autoStartTimer) return;
     const eligible = this.eligibleSeatIndices();
     if (!this.canDeal(eligible)) return;
@@ -2757,7 +2783,7 @@ export class PokerTable {
       visits: results.map(r => ({ id: r.visitId, playerId: r.playerId, seat: hand.contrib.get(r.playerId)!.seatIndex,
         joinedMs: Math.min(hand.who.get(r.playerId)?.joinedMs ?? hand.startedAt, hand.startedAt), startChips: r.startChips })),
     };
-    return { instanceId: this.roomCode, handId: hand.handId, pool: this.ledgerPool(),
+    return { instanceId: this.roomCode, handId: hand.handId, pool: this.matchmaking.ledgerPool(),
       bigBlind: hand.bigBlind, startedMs: hand.startedAt, settledMs, rake, results, awards: hand.awards, exits, context,
       stacks: Object.fromEntries(results.map(r => [r.playerId, r.endChips])) };
   }
@@ -3168,7 +3194,7 @@ export class PokerTable {
   private pickCompetitiveSeat(requested: number): number {
     const n = this.state.config.maxSeats;
     const inRange = (i: number) => Number.isInteger(i) && i >= 0 && i < n;
-    const free = (i: number) => !this.state.seats[i] && !this.reservedSeats.has(i) && !this.matchHeld(i);
+    const free = (i: number) => !this.state.seats[i] && !this.reservedSeats.has(i) && !this.matchmaking.isHeld(i);
     const simSeat = (i: number) => this.isBotSeat(i) && !this.seatReservations.has(i) && !this.reservedSeats.has(i);
     const idleSim = (i: number) => simSeat(i) && !this.isParticipant(this.state.seats[i]!);
     const all = Array.from({ length: n }, (_, i) => i);
@@ -3181,157 +3207,6 @@ export class PokerTable {
   }
 
   /* ------------------------------ public tables (matchmaker) ------------------------------ */
-
-  private match: MatchListener | null = null;
-  /** The pool written into every settlement: the code's pool if it has one, never a later RPC's guess. */
-  ledgerPool(): 'practice' | 'ranked' {
-    return this.codePool ?? this.match?.pool ?? 'practice';
-  }
-
-  private disposeMatchReports(): void {
-    if (this.matchReportRetry) clearTimeout(this.matchReportRetry);
-    this.matchReportRetry = null;
-  }
-
-  /** The directory adopts this room (first hold). From then on it owns arrivals; the table's own timer stops. */
-  attachMatchmaker(listener: MatchListener): void {
-    if (this.match) return;
-    if (this.codePool && listener.pool !== this.codePool) {
-      this.logger.error(`[${this.roomCode}] matchmaker pool ${listener.pool} contradicts code pool ${this.codePool}`);
-      return;
-    }
-    this.match = listener;
-    this.cancelArrivals();
-  }
-  /** Chairs the matchmaker holds for a person on the way in (seatIndex -> hold). Expire on their own clock. */
-  private readonly matchHolds = new Map<number, { reservationId: string; playerId: string; expiresAt: number }>();
-  /** Fingerprint of the last report the directory CONFIRMED ('' = none or the last one failed). */
-  private lastMatchReport = '';
-  private lastMatchReportAt = 0;
-  private matchReportInflight: string | null = null;
-  private matchReportFailures = 0;
-  private matchReportRetry: ReturnType<typeof setTimeout> | null = null;
-
-  private matchHeld(seatIndex: number): boolean {
-    const h = this.matchHolds.get(seatIndex);
-    if (h && this.now() >= h.expiresAt) this.matchHolds.delete(seatIndex);
-    return this.matchHolds.has(seatIndex);
-  }
-
-  private chairFree(i: number): boolean {
-    // A halted table (settlementError) deals no more hands: the matchmaker must not seat anybody here.
-    if (this.state.settlementError) return false;
-    return !this.state.seats[i] && !this.reservedSeats.has(i) && !this.seatReservations.has(i) && !this.matchHeld(i);
-  }
-
-  /** Matchmaker: hold a free chair. Refused when anybody sits there or another hold is still valid. */
-  matchHold(h: { reservationId: string; playerId: string; seatIndex: number; expiresAt: number }): boolean {
-    if (!Number.isInteger(h.seatIndex) || h.seatIndex < 0 || h.seatIndex >= this.state.config.maxSeats) return false;
-    if (!this.chairFree(h.seatIndex) || h.expiresAt <= this.now()) return false;
-    this.matchHolds.set(h.seatIndex, { reservationId: h.reservationId, playerId: h.playerId, expiresAt: h.expiresAt });
-    return true;
-  }
-
-  matchRelease(reservationId: string): void {
-    for (const [i, h] of this.matchHolds) if (h.reservationId === reservationId) this.matchHolds.delete(i);
-  }
-
-  /** Free chairs in seat order (not held, not reserved, nobody sitting). */
-  matchFreeSeats(): number[] {
-    return Array.from({ length: this.state.config.maxSeats }, (_, i) => i).filter((i) => this.chairFree(i));
-  }
-
-  /**
-   * Matchmaker: add up to `count` simulated opponents (practice tables only), never past the target of occupied
-   * chairs, so one chair stays free for a person joining at once. Returns how many sat down.
-   */
-  async matchFill(count: number): Promise<number> {
-    if (!this.isCompetitive() || this.state.settlementError || this.humanSeatedCount() === 0 || this.ledgerPool() === 'ranked') return 0;
-    let added = 0;
-    await this.enqueue(() => {
-      const target = balancing.publicTable.target;
-      for (const i of this.matchFreeSeats()) {
-        const occupied = this.state.seats.filter(Boolean).length + this.matchHolds.size;
-        if (added >= count || occupied >= target) break;
-        this.addBot(i);
-        added += 1;
-      }
-      if (added) {
-        this.autoDeal = true;
-        this.scheduleAutoStart();
-        this.broadcastState();
-      }
-    });
-    return added;
-  }
-
-  /**
-   * Matchmaker: a person waits for this full table. One simulated opponent leaves: at once if it holds no cards,
-   * otherwise right after its hand. Returns the chair that becomes free, or -1.
-   */
-  matchReleaseSim(): number {
-    if (this.state.settlementError) return -1;
-    const sims = [...this.players.values()].filter((m) => m.isBot && m.seatIndex !== null && !m.leavePending);
-    const idle = sims.find((m) => !this.isParticipant(this.state.seats[m.seatIndex!]!));
-    const pick = idle ?? sims[0];
-    if (!pick || pick.seatIndex === null) return -1;
-    const seatIndex = pick.seatIndex;
-    if (idle) {
-      this.removeBot(pick);
-      this.broadcastState();
-    } else {
-      pick.leavePending = true;
-      pick.sitOutRequested = true;
-    }
-    return seatIndex;
-  }
-
-  matchReport(): RoomReport {
-    const humans = [...this.players.values()].filter((m) => !m.isBot && m.seatIndex !== null);
-    return {
-      humans: humans.length,
-      sims: [...this.players.values()].filter((m) => m.isBot && m.seatIndex !== null && !m.leavePending).length,
-      humanRatings: humans.map((m) => m.comp?.currentRp ?? 1200),
-      handRunning: Boolean(this.hand && this.hand.phase !== 'complete'),
-      handEndsAt: this.state.nextHandAt ?? null,
-    };
-  }
-
-  /**
-   * Deduplicate only CONFIRMED reports. A report in flight is not sent twice; a failed one
-   * is retried with backoff (1 s, 2 s ... 30 s) and always carries the newest state. A confirmed state is also
-   * re-sent after MATCH_REPORT_REFRESH_MS on the next broadcast, so a directory that lost its memory re-learns
-   * an unchanged table. No local sim fallback: ranked tables stay human-only.
-   */
-  private reportToMatchmaker(retry = false): void {
-    if (!this.match) return;
-    if (retry) this.matchReportRetry = null;
-    const r = this.matchReport();
-    const fp = JSON.stringify([r.humans, r.sims, r.humanRatings, r.handRunning]);
-    const fresh = this.now() - this.lastMatchReportAt < MATCH_REPORT_REFRESH_MS;
-    if (!retry && ((fp === this.lastMatchReport && fresh) || fp === this.matchReportInflight)) return;
-    if (!retry && this.matchReportRetry) return; // a retry is due soon and sends the newest state
-    this.matchReportInflight = fp;
-    let sent: void | Promise<unknown>;
-    try {
-      sent = this.match.report(r);
-    } catch (err) {
-      sent = Promise.reject(err);
-    }
-    Promise.resolve(sent).then(() => {
-      if (this.matchReportInflight === fp) this.matchReportInflight = null;
-      this.lastMatchReport = fp;
-      this.lastMatchReportAt = this.now();
-      this.matchReportFailures = 0;
-    }, () => {
-      if (this.matchReportInflight === fp) this.matchReportInflight = null;
-      this.lastMatchReport = '';
-      this.matchReportFailures += 1;
-      if (this.matchReportRetry || this.disposed) return;
-      const wait = Math.min(MATCH_REPORT_RETRY_CAP_MS, 1000 * 2 ** Math.min(this.matchReportFailures - 1, 5));
-      this.matchReportRetry = setTimeout(() => this.reportToMatchmaker(true), wait);
-    });
-  }
 
   // Local seat lifecycle only. No cross-room search, queue or skill matching.
   private readonly coolingSeats = new Set<number>();
@@ -3349,7 +3224,7 @@ export class PokerTable {
     return this.crowd;
   }
 
-  private cancelArrivals(): void {
+  cancelArrivals(): void {
     if (this.arrivalTimer !== null) clearTimeout(this.arrivalTimer);
     this.arrivalTimer = null;
     this.firstJoinAt = null;
@@ -3364,7 +3239,7 @@ export class PokerTable {
       return free.length ? choose(free, this.botRng) : -1;
     }
     if (this.publicCasual && this.state.seats.filter(Boolean).length >= balancing.publicTable.target) return -1;
-    return this.state.seats.findIndex((s, i) => !s && !this.reservedSeats.has(i) && !this.matchHeld(i) &&
+    return this.state.seats.findIndex((s, i) => !s && !this.reservedSeats.has(i) && !this.matchmaking.isHeld(i) &&
       !this.seatReservations.has(i) && (this.isCompetitive() || this.publicCasual || this.coolingSeats.has(i)));
   }
 
@@ -3376,7 +3251,7 @@ export class PokerTable {
   private scheduleArrival(): void {
     // Public tables: the matchmaker decides arrivals (matchFill); no second, local refill timer for the same chair.
     // A matchmaker code owns its arrivals even before the first RPC attached the listener.
-    if (this.match || this.codePool) return;
+    if (this.matchmaking.listener || this.codePool) return;
     if (this.arrivalTimer !== null || this.state.isPaused || !this.humanPresent() || this.freeArrivalSeat() < 0) return;
     const { fresh, fillSeconds } = balancing.publicTable;
     const count = this.state.seats.filter(Boolean).length;
