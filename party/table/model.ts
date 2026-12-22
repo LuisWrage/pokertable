@@ -1,11 +1,12 @@
 import { sanitizeLoadout, type CosmeticLoadout } from '../../src/cosmetics/loadout';
-import type { PayoutResult, PotContribution, ServerSeatState } from '../../src/engine/pokerEngine';
+import type { PayoutResult, PotContribution, ServerSeatState, ServerTableState } from '../../src/engine/pokerEngine';
 import type { HandActionRecord } from '../../src/types/economy';
 import type {
   CardCode,
   ClientMessage,
   CompetitiveSessionSettlement,
   LastHandRevealedHand,
+  RoomConfig,
   Street,
 } from '../../src/types/protocol';
 import type { Profile } from '../botProfile';
@@ -200,4 +201,36 @@ export function applyLoadout(seat: ServerSeatState, raw: CosmeticLoadout): void 
     if (l[key]) (seat as unknown as Record<string, unknown>)[key] = l[key];
     else delete seat[key];
   }
+}
+
+/** A table nobody has sat down at yet. */
+export function emptyTable(roomCode: string, config: RoomConfig): ServerTableState {
+  return {
+    roomCode,
+    config,
+    isPaused: false,
+    handId: '',
+    actionSeq: 0,
+    street: 'waiting',
+    board: [],
+    potTotal: 0,
+    sidePots: [],
+    dealerSeatIndex: -1,
+    sbSeatIndex: -1,
+    bbSeatIndex: -1,
+    activeSeatIndex: null,
+    turnDeadlineTs: null,
+    currentHighBet: 0,
+    minRaiseTo: 0,
+    seats: Array.from({ length: config.maxSeats }, () => null),
+    ledger: [],
+    lastHandLog: null,
+    pendingRebuys: [],
+    rabbitHuntCards: [],
+    uncalledReturn: null,
+    canDealerRevealRemainingBoard: false,
+    nextHandAt: null,
+    showWindowHandId: null,
+    deck: [],
+  };
 }

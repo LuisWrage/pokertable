@@ -114,6 +114,7 @@ import {
 import {
   applyLoadout,
   byWinnerThenSeat,
+  emptyTable,
   nameKeyOf,
   newPlayerId,
   sanitizeName,
@@ -203,6 +204,11 @@ export class PokerTable {
   private queuedMessages = 0;
   private hand: HandState | null = null;
   private readonly storage?: RoomStorageLike;
+  /**
+   * Pool fixed by a matchmaker code (`COMP-<TIER>-M<P|R>…`) from construction on. Such a room never
+   * runs the local arrival timer: only the matchmaker seats simulated opponents, and never on a ranked table.
+   */
+  private readonly codePool: 'practice' | 'ranked' | null;
   readonly publicCasual: boolean;
   onCasualReport?: (report: CasualReport) => void;
   /** Public table of a player: key of the invite link. Server-only, never part of the state. */
@@ -228,6 +234,7 @@ export class PokerTable {
   /** Bot seats claimed by spectators during a running hand (seatIndex -> reservation). */
   private readonly seatReservations = new Map<number, SeatReservation>();
   private queue: Promise<void> = Promise.resolve();
+  private disposed = false;
 
   constructor(opts: PokerTableOptions) {
     this.roomCode = opts.roomCode;
@@ -248,11 +255,11 @@ export class PokerTable {
       this.storage = opts.storage;
       if (this.storage) migrateRoom(this.storage, this.now());
       // Competitive tables are configured by their code alone (fixed tier rules, never by query / HTTP setup).
-      this.state = this.createInitialState(buildCompetitiveRoomConfig(this.roomCode, competitiveTier));
+      this.state = emptyTable(this.roomCode, buildCompetitiveRoomConfig(this.roomCode, competitiveTier));
       this.state.competitive = { tierId: competitiveTier, shotClockSec: this.state.config.turnTimerSec, rabbitHuntEnabled: false };
       this.explicitlyConfigured = true;
     } else if (this.publicCasual) {
-      this.state = this.createInitialState(buildRoomConfig(this.roomCode, {
+      this.state = emptyTable(this.roomCode, buildRoomConfig(this.roomCode, {
         smallBlind: 5, bigBlind: 10, startingStack: balancing.stacks.startBB * 10,
         maxSeats: balancing.publicTable.seats, turnTimerSec: 25, fillEmptySeatsWithBots: true,
       }));
@@ -261,7 +268,7 @@ export class PokerTable {
     } else {
       this.setupStore = opts.setupStore;
       const saved = this.setupStore?.load() ?? null;
-      this.state = this.createInitialState(saved?.config ?? buildRoomConfig(this.roomCode, null));
+      this.state = emptyTable(this.roomCode, saved?.config ?? buildRoomConfig(this.roomCode, null));
       if (saved) {
         this.passwordHash = saved.passwordHash;
         this.inviteKey = saved.inviteKey;
@@ -454,12 +461,8 @@ export class PokerTable {
 
   dispose(): void {
     this.disposed = true;
-    if (this.matchReportRetry) clearTimeout(this.matchReportRetry);
-    this.matchReportRetry = null;
-    if (this.regularTimer) clearInterval(this.regularTimer);
-    this.regularTimer = null;
-    if (this.regularIdleTimer) clearTimeout(this.regularIdleTimer);
-    this.regularIdleTimer = null;
+    this.disposeMatchReports();
+    this.disposeRegulars();
     this.cancelArrivals();
     this.cancelReactions();
     this.clearTurnTimer();
@@ -644,37 +647,6 @@ export class PokerTable {
     if (this.seatedTokenMatches(playerId, token)) return true;
     const gone = this.departed.get(playerId);
     return Boolean(gone && !gone.kicked && safeEqual(gone.seatToken, token));
-  }
-
-  private createInitialState(config: RoomConfig): ServerTableState {
-    return {
-      roomCode: this.roomCode,
-      config,
-      isPaused: false,
-      handId: '',
-      actionSeq: 0,
-      street: 'waiting',
-      board: [],
-      potTotal: 0,
-      sidePots: [],
-      dealerSeatIndex: -1,
-      sbSeatIndex: -1,
-      bbSeatIndex: -1,
-      activeSeatIndex: null,
-      turnDeadlineTs: null,
-      currentHighBet: 0,
-      minRaiseTo: 0,
-      seats: Array.from({ length: config.maxSeats }, () => null),
-      ledger: [],
-      lastHandLog: null,
-      pendingRebuys: [],
-      rabbitHuntCards: [],
-      uncalledReturn: null,
-      canDealerRevealRemainingBoard: false,
-      nextHandAt: null,
-      showWindowHandId: null,
-      deck: [],
-    };
   }
 
   private async applySetup(setup: RoomSetupInput, creatorConnId: string | null): Promise<boolean> {
@@ -3219,13 +3191,7 @@ export class PokerTable {
 
   /* ------------------------------ public tables (matchmaker) ------------------------------ */
 
-  private match: MatchListener | null;
-  /**
-   * Pool fixed by a matchmaker code (`COMP-<TIER>-M<P|R>…`) from construction on. Such a room never
-   * runs the local arrival timer: only the matchmaker seats simulated opponents, and never on a ranked table.
-   */
-  private readonly codePool: 'practice' | 'ranked' | null;
-
+  private match: MatchListener | null = null;
   /** The pool written into every settlement: the code's pool if it has one, never a later RPC's guess. */
   private ledgerPool(): 'practice' | 'ranked' {
     return this.codePool ?? this.match?.pool ?? 'practice';
@@ -3349,6 +3315,18 @@ export class PokerTable {
     if (this.regulars && isRegularName(name)) this.regulars.release([name]);
   }
 
+  private disposeRegulars(): void {
+    if (this.regularTimer) clearInterval(this.regularTimer);
+    this.regularTimer = null;
+    if (this.regularIdleTimer) clearTimeout(this.regularIdleTimer);
+    this.regularIdleTimer = null;
+  }
+
+  private disposeMatchReports(): void {
+    if (this.matchReportRetry) clearTimeout(this.matchReportRetry);
+    this.matchReportRetry = null;
+  }
+
   /** The directory adopts this room (first hold). From then on it owns arrivals; the table's own timer stops. */
   attachMatchmaker(listener: MatchListener): void {
     if (this.match) return;
@@ -3367,7 +3345,6 @@ export class PokerTable {
   private matchReportInflight: string | null = null;
   private matchReportFailures = 0;
   private matchReportRetry: ReturnType<typeof setTimeout> | null = null;
-  private disposed = false;
 
   private matchHeld(seatIndex: number): boolean {
     const h = this.matchHolds.get(seatIndex);
