@@ -1,6 +1,6 @@
 /**
  * One picture of every main screen in every supported size, for before/after comparisons and design reviews.
- *   node scripts/qa/gallery.mjs [WxH,...|all] [scene,...|all] [tag]
+ *   node scripts/qa/gallery.mjs [WxH,...|all] [scene,...|all] [tag]        scene "blueprint": the drawn benchmark
  * Pictures land in <QA_OUT>/<tag>/<scene>/<WxH>.png. A page error or a missing screen fails the run.
  * QA_LANES (default 3) pages work side by side.
  */
@@ -156,6 +156,14 @@ const SCENES = {
   },
 };
 
+/** The drawn benchmark of the table (.claude/rules/kyoto-visual-lock.md), to lay beside the real one. Not part of "all". */
+const blueprint = async (ctx) => {
+  const page = await ctx.open();
+  await page.goto(new URL('../../preview/kyoto-indigo-live-blueprint.html', import.meta.url).href);
+  await settle(page, 400);
+  return page;
+};
+
 const wanted = arg(3, Object.keys(SCENES).join(',')).split(',');
 const jobs = wanted.flatMap((name) => sizes.map(([w, h]) => ({ name, w, h })));
 const fails = [];
@@ -167,7 +175,7 @@ async function lane() {
     const pages = [];
     const ctx = { id, open: async () => { const p = await openPage(browser, { w, h, dpr: w > 1000 ? 1 : 2 }); pages.push(p); return p; } };
     try {
-      const page = await SCENES[name](ctx);
+      const page = await { ...SCENES, blueprint }[name](ctx);
       await shot(page, `${tag}/${name}/${id}`);
       const errors = page.errors.filter((e) => !/404/.test(e));
       if (errors.length) fails.push(`${name} ${id}: ${errors[0].slice(0, 160)}`);

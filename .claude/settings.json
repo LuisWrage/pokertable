@@ -5,7 +5,6 @@
       "Bash(npx tsc --noEmit*)",
       "Bash(npm run build*)",
       "Bash(node scripts/anti-slop-guard.mjs*)",
-      "Bash(node scripts/visual-verify.mjs*)",
       "Bash(git status*)",
       "Bash(git diff*)"
     ],
