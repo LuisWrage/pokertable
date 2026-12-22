@@ -1,0 +1,173 @@
+/**
+ * The simulated field of the test season. Nobody's numbers are typed in: every player has a skill, an own rhythm and
+ * a first day, and plays sessions from the season start until `now`. Each session is booked with the same RP rules
+ * as a real one (`calculateSessionRpDelta`, tier multipliers, unlock limits, the floor at 0), so net BB, hands, RP
+ * and league always fit together, some players lose, and the table moves over the evening.
+ *
+ * Deterministic: the same moment gives the same table on every device. No I/O, no clock (time comes in).
+ * Replace `seasonFieldAt` by a server read once real ranked results are stored; the UI only knows `FieldPlayer`.
+ */
+import { calculateSessionRpDelta } from './competitiveEngine';
+import { COMPETITIVE_TIERS, type CompetitiveTier } from './tiers';
+
+export interface FieldPlayer {
+  id: string;
+  name: string;
+  rp: number;
+  netBb: number;
+  hands: number;
+  /** Place in the field 24 hours ago, null for a player who was not on the table then. */
+  placeYesterday: number | null;
+}
+
+const DAY_MS = 24 * 60 * 60 * 1000;
+/** First day of the simulated season, a Saturday. */
+export const SEASON_START_MS = Date.UTC(2026, 7, 1);
+const FIRST_WEEKDAY = new Date(SEASON_START_MS).getUTCDay();
+/** Berlin winter time: sessions cluster in the evening of the players, not of UTC. */
+const EVENING_SHIFT_MS = -60 * 60 * 1000;
+
+/** People one also meets at the tables, plus some who only show up here. At most 18 characters. */
+export const SEASON_CAST: readonly string[] = [
+  'Kenji', 'Hana', 'Ren', 'Yuki', 'Nico', 'Greta', 'Hannes', 'Merle', 'Oskar', 'Smilla', 'Tarek', 'Selin', 'Magnus', 'Ayla',
+  'Juri', 'Frieda', 'Lasse', 'Ines', 'Arvid', 'Femke', 'Kalle', 'Enno', 'Yara', 'Aiko', 'Bruno', 'Chiara', 'Dorian', 'Edda',
+  'Gesa', 'Jasper', 'Konrad', 'Liv', 'Mads', 'Piet', 'Svea', 'Tjark', 'Vito', 'Zeno', 'Esra', 'Haruto', 'Sakura', 'Mei',
+  'abendrot', 'nachtfalter', 'kintsugi', 'tanuki', 'zedernholz', 'ginkgo', 'polarstern', 'wolkenbruch', 'bernstein',
+  'stillwasser', 'nebelfuchs', 'kupferfalke', 'mondkranich', 'regenreiher', 'salzwiese', 'fjordblau', 'glutfuchs',
+  'tauwind', 'aschekater', 'zimtotter', 'eisenmoos', 'nordwindtee', 'matchamond',
+  'sam.k', 'lars_n', 'toni.s', 'nora_m', 'jens.hh', 'eva_koeln', 'ben.n', 'yannick.b', 'basti_ruhr', 'katha.ffm', 'domi_92',
+  'svenja_kiel', 'mehmet.b', 'rike_dd', 'olli.wien', 'andi_muc', 'vero.zh', 'nils_95', 'leon.hb', 'clara_ol', 'finn.88',
+  'hannah_s', 'malte.sh', 'mia_93', 'mats.kiel', 'keks_89',
+  'turncall', 'checkback', 'gutshot', 'overpair', 'acehigh', 'potodds', 'setmine', 'riverrat', 'tiltfrei', 'deepstack',
+  'nutflush', 'bluffbaron', 'blindhai', 'potcommitted', 'runitwice', 'floppedset', 'minraise', 'coolerkid', 'hijackhans',
+  'marek_77', 'Joris', 'tobi.ka', 'luzie_b', 'fold2win', 'Noemi', 'kaltstart', 'sepp_ibk', 'graupel', 'Emre', 'dreibett',
+  'jonte.sn', 'Alina', 'paul_h', 'sandbank', 'q7suited', 'Matteo', 'rheinkiesel', 'steff_81', 'Ronja', 'lowball_lu',
+  'tim.bre', 'Kasimir', 'halbmond', 'anni_le', 'barrel3', 'Dilara', 'moritz.w', 'kranichfeder', 'jo_erfurt', 'Sinan',
+  'schachmattes', 'nele.ac', 'c4_offsuit', 'Pauline', 'markus74', 'treibholz', 'vali_gr', 'Nuno', 'squeezeplay', 'herr_lehmann',
+  'lisbeth', 'dave.lux', 'ofenwarm', 'Tamara', 'kev_do', 'backdoor_b', 'Anouk', 'rainer.z', 'spaetschicht', 'milo_x',
+  'Birte', 'strassenende', 'jana.pb', 'openlimp', 'Viktor', 'hafenlicht', 'robin_ks', 'Zoe', 'tilt_o_mat', 'kathi.r',
+  'Ole', 'sieben_zwei', 'marlon.g', 'dachboden',
+];
+
+/* ---------- seeded randomness ---------- */
+
+function seedOf(text: string): number {
+  let h = 2166136261;
+  for (let i = 0; i < text.length; i++) h = Math.imul(h ^ text.charCodeAt(i), 16777619);
+  return h >>> 0;
+}
+
+function rngOf(seed: number): () => number {
+  let a = seed;
+  return () => {
+    a = (a + 0x6d2b79f5) | 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+/** Standard normal from two draws. */
+const normal = (r: () => number) => Math.sqrt(-2 * Math.log(1 - r())) * Math.cos(2 * Math.PI * r());
+
+/* ---------- one player's season ---------- */
+
+/** Spread of the win rate over the cast, big blinds per 100 hands. */
+const SKILL_SPREAD = 10;
+/** The higher the RP, the stronger the table: this many BB per 100 at 0 RP, plus one more for every `RP_PER_STEP`. */
+const FIELD_BASE = 1;
+const RP_PER_STEP = 220;
+/** Swing of a hand in 6-max no-limit, big blinds (about 95 BB per 100 hands). */
+const SWING_BB = 9.5;
+/** Nobody loses more than the buy-in, and hardly anyone stays with more than two and a half stacks. */
+const BUY_IN_BB = 100;
+const CASH_OUT_BB = 150;
+const MAX_SESSIONS_A_DAY = 9;
+
+interface Standing {
+  rp: number;
+  netBb: number;
+  hands: number;
+}
+
+/** The highest stake the RP open; now and then people sit down one lower. */
+function tierFor(rp: number, stepDown: boolean): CompetitiveTier {
+  let i = COMPETITIVE_TIERS.length - 1;
+  while (i > 0 && COMPETITIVE_TIERS[i]!.unlockRp > rp) i--;
+  return COMPETITIVE_TIERS[Math.max(0, i - (stepDown ? 1 : 0))]!;
+}
+
+/** Plays the season of one player and reads the standing at each of the given moments (ascending). */
+function playSeason(name: string, moments: readonly number[]): Array<Standing | null> {
+  const r = rngOf(seedOf(`s1:${name}`));
+  const skill = Math.max(-2, Math.min(2, normal(r))) * SKILL_SPREAD;
+  // Most play about once a day, a few play all evening. Whoever keeps losing sits down less often.
+  const perDay = Math.min(6, 1.1 * Math.exp(normal(r) * 0.9)) * (skill < -2 ? 0.45 : 1);
+  const firstDay = r() < 0.4 ? Math.floor(r() * 3) : Math.floor(-Math.log(1 - r()) * 30);
+  const lastDay = r() < 0.12 ? firstDay + 3 + Math.floor(r() * 30) : Infinity;
+
+  const at: Standing = { rp: 0, netBb: 0, hands: 0 };
+  const read: Array<Standing | null> = [];
+  const end = moments[moments.length - 1]!;
+  const until = (t: number) => {
+    while (read.length < moments.length && moments[read.length]! < t) read.push(at.hands > 0 ? { ...at } : null);
+  };
+
+  for (let day = firstDay; day <= lastDay; day++) {
+    const dawn = SEASON_START_MS + day * DAY_MS + EVENING_SHIFT_MS;
+    if (dawn > end) break;
+    const weekday = (FIRST_WEEKDAY + day) % 7;
+    const mean = perDay * (weekday === 0 || weekday === 6 ? 1.4 : 0.9);
+    const today: Array<{ endsAt: number; extra: number; luck: number; stepDown: boolean }> = [];
+    // Poisson count. The whole day is drawn before any of it is read, so a later moment never changes an earlier one.
+    for (let p = r(), stop = Math.exp(-mean); p > stop && today.length < MAX_SESSIONS_A_DAY; p *= r()) {
+      const hour = r() < 0.7 ? 20.5 + normal(r) * 2 : 9 + r() * 14;
+      today.push({ endsAt: dawn + Math.min(24.9, Math.max(7, hour)) * 60 * 60 * 1000, extra: -Math.log(1 - r()) * 15, luck: normal(r), stepDown: r() < 0.12 });
+    }
+    today.sort((a, b) => a.endsAt - b.endsAt);
+    for (const s of today) {
+      until(s.endsAt);
+      const tier = tierFor(at.rp, s.stepDown);
+      const hands = Math.min(140, Math.round(tier.requiredActiveHands + s.extra));
+      const winRate = skill - FIELD_BASE - at.rp / RP_PER_STEP;
+      const bb = Math.min(CASH_OUT_BB, Math.max(-BUY_IN_BB, (winRate * hands) / 100 + s.luck * SWING_BB * Math.sqrt(hands)));
+      const chips = Math.round((bb * tier.bigBlind) / tier.smallBlind) * tier.smallBlind;
+      at.rp = Math.max(0, at.rp + calculateSessionRpDelta(chips, tier.bigBlind, tier));
+      at.netBb = Math.round((at.netBb + chips / tier.bigBlind) * 10) / 10;
+      at.hands += hands;
+    }
+  }
+  until(Infinity);
+  return read;
+}
+
+/* ---------- the table ---------- */
+
+/** The table is played on in steps of this length. */
+export const FIELD_STEP_MS = 5 * 60 * 1000;
+
+let last: { step: number; field: readonly FieldPlayer[] } | null = null;
+
+/** Everyone who has played at least one ranked session by `now`, in no particular order. */
+export function seasonFieldAt(now: number): readonly FieldPlayer[] {
+  const step = Math.floor(now / FIELD_STEP_MS);
+  if (last?.step === step) return last.field;
+  const t = step * FIELD_STEP_MS;
+  const seasons = SEASON_CAST.map((name) => {
+    const [before, today] = playSeason(name, [t - DAY_MS, t]);
+    return { name, before: before ?? null, today: today ?? null };
+  });
+  const yesterday = seasons.flatMap((s) => (s.before ? [s.before.rp] : []));
+  const field = seasons.flatMap(({ name, before, today }) =>
+    today
+      ? [{
+          id: `s1-${name}`,
+          name,
+          ...today,
+          placeYesterday: before ? 1 + yesterday.filter((rp) => rp > before.rp).length : null,
+        }]
+      : [],
+  );
+  last = { step, field };
+  return field;
+}

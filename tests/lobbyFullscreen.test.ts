@@ -516,13 +516,16 @@ describe('reading views stand free in front of the dimmed room', () => {
   });
 
   it('the ranking is a row list with hairlines; the own row carries a 2px washi stroke', () => {
-    const profile = createDefaultProfile();
+    const fresh = renderToStaticMarkup(createElement(SeasonLeaderboard, { profile: createDefaultProfile(), name: 'Luis' }));
+    expect(fresh).toContain('du noch ohne Platz');
+    expect(count(fresh, 'class="lc-row is-you"')).toBe(0);
+    expect(fresh).toMatch(/>0<\/span><span class="lc-qty-unit">RP</);
+    const profile = { ...createDefaultProfile(), rp: 40, handsPlayed: 60, sessionsPlayed: 3 };
     const html = renderToStaticMarkup(createElement(SeasonLeaderboard, { profile, name: 'Luis' }));
     expect(html).toContain('Season 1');
     expect(html).not.toContain('<table');
-    expect(count(html, 'role="columnheader"')).toBe(5);
+    expect(count(html, 'role="columnheader"')).toBe(6);
     expect(count(html, 'class="lc-row is-you"')).toBe(1);
-    expect(html).toMatch(/>0<\/span><span class="lc-qty-unit">RP</);
     expect(rule('.lc-row.is-you')).toContain('inset 2px 0 0 var(--lc-washi)');
     expect(rule('.lc-row')).not.toMatch(/background|border-radius/);
   });

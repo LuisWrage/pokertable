@@ -765,6 +765,9 @@
 .lc-sheet-title { margin: 0; font-size: 32px; font-weight: 700; line-height: 1.02; letter-spacing: -0.03em; color: #F5EFE6; }
 .lc-sheet-sub { margin: 0; font-size: 13px; line-height: 1.45; color: #9099A8; }
 
+.lc-board-line { display: flex; align-items: baseline; gap: 4px 20px; }
+.lc-board-line .lc-text-btn { flex: none; }
+
 .lc-standing { display: flex; align-items: center; gap: 14px; min-width: 260px; }
 .lc-standing-body { flex: 1; display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 .lc-standing-rank { margin: 0; font-size: 14px; font-weight: 600; color: var(--lc-text); }
@@ -775,7 +778,7 @@
 .lc-rows { display: flex; flex-direction: column; min-height: 0; font-size: 14px; }
 .lc-row {
   display: grid;
-  grid-template-columns: 64px minmax(0, 1fr) 180px 110px 92px;
+  grid-template-columns: 88px minmax(0, 1fr) 150px 84px 112px 84px;
   align-items: center;
   min-height: 46px;
   padding: 0 16px;
@@ -794,7 +797,14 @@
 }
 .lc-board-scroll::-webkit-scrollbar { display: none; }
 .lc-row .lc-num { font-size: 13px; }
-.lc-row .lc-col-pos { color: #858E9D; }
+.lc-row .lc-col-pos { display: inline-flex; align-items: center; gap: 6px; color: #858E9D; }
+.lc-place { min-width: 26px; }
+/* Places gained or lost since yesterday: a small mark and the number, quiet beside the place itself. */
+.lc-row .lc-move { display: inline-flex; align-items: center; gap: 4px; font-size: 11px; }
+.lc-move::before { content: ''; width: 6px; height: 4px; background: currentColor; clip-path: polygon(50% 0, 100% 100%, 0 100%); }
+.lc-move.is-up { color: #6FAF92; }
+.lc-move.is-down { color: #A9776F; }
+.lc-move.is-down::before { clip-path: polygon(0 0, 100% 0, 50% 100%); }
 .lc-row .lc-col-num { text-align: right; }
 .lc-crown { display: inline-flex; color: #DFC280; vertical-align: -2px; }
 .lc-player { display: inline-flex; align-items: baseline; gap: 10px; min-width: 0; font-weight: 600; color: #DDE1E8; }
@@ -925,7 +935,8 @@
   .lc-sheet-title { font-size: 26px; }
   .lc-standing { min-width: 0; }
   .lc-wallet { flex-direction: row; align-items: baseline; justify-content: space-between; text-align: left; }
-  .lc-row { grid-template-columns: 38px minmax(0, 1fr) 104px 72px 56px; padding: 0 10px; }
+  .lc-row { grid-template-columns: 76px minmax(0, 1fr) 104px 64px 84px 56px; padding: 0 10px; }
+  .lc-board-line { justify-content: space-between; }
   /* Phone: the four compartments become four open rows under each other (exhibit left, type right). */
   .lc-vitrine { grid-template-columns: minmax(0, 1fr); }
   .lc-fach { flex-direction: row; align-items: center; border-left: 0; border-bottom: 1px solid var(--lc-hair); }
@@ -963,9 +974,9 @@
   .lc-fach.is-open .lc-exhibit { flex: none; width: 46%; height: clamp(170px, 56dvh, 230px); }
   .lc-fach.is-open .lc-exhibit-table { left: 10%; top: -26%; width: 190%; }
 }
-@media (max-width: 420px) {
-  .lc-row { grid-template-columns: 34px minmax(0, 1fr) 100px 52px; }
-  .lc-row .lc-col-bb { display: none; }
+@media (max-width: 640px) {
+  .lc-row { grid-template-columns: 68px minmax(0, 1fr) 86px 50px; }
+  .lc-row .lc-col-bb, .lc-row .lc-col-hands { display: none; }
 }
 
 /* ============================================================================ post-match screen */
@@ -1112,6 +1123,8 @@
   .lc-option.is-active { text-decoration: underline 2px var(--lc-line); text-underline-offset: 8px; }
   .lc-line-input { min-height: 44px; }
   .lc-text-btn { min-height: 44px; }
+  /* The 44px target takes the air above and below the line, not extra height. */
+  .lc-board-line .lc-text-btn { margin-block: -13px; }
   .lc-recent button, .lc-recent a { min-height: 44px; display: inline-flex; align-items: center; }
   .lc-tier { min-height: 46px; }
   .lc-scale-track { height: 40px; }

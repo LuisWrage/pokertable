@@ -23,7 +23,8 @@ import {
   startSession,
   PROFILE_STORAGE_KEY,
 } from '../src/competitive/profileStore';
-import { buildSeasonLeaderboard, localPosition, SEASON_FIELD } from '../src/competitive/seasonLeaderboard';
+import { buildSeasonLeaderboard, localPosition } from '../src/competitive/seasonLeaderboard';
+import { SEASON_START_MS, seasonFieldAt } from '../src/competitive/seasonField';
 import type { CompetitiveSessionSettlement } from '../src/types/protocol';
 
 const basalt = getTier('basalt');
@@ -284,16 +285,26 @@ describe('profile store and leaderboard', () => {
     expect(abandonOpenSession(p).bankroll).toBe(START_BANKROLL);
   });
 
-  it('sorts the local player live into the 24-player season field', () => {
-    expect(SEASON_FIELD).toHaveLength(24);
-    const rows = buildSeasonLeaderboard({ playerId: 'me', name: 'Luis', rp: 1000, netBb: 12 });
-    expect(rows).toHaveLength(25);
-    const me = rows.find((r) => r.isYou)!;
+  it('sorts the local player live into the season field', () => {
+    const field = seasonFieldAt(SEASON_START_MS + 143 * 24 * 60 * 60 * 1000);
+    const rows = buildSeasonLeaderboard({ playerId: 'me', name: 'Luis', rp: 1000, netBb: 812, hands: 5400 }, field);
+    expect(rows).toHaveLength(field.length + 1);
+    const at = rows.findIndex((r) => r.isYou);
+    const me = rows[at]!;
     expect(localPosition(rows)).toBe(me.position);
-    expect(rows[me.position - 2]!.rp).toBeGreaterThanOrEqual(1000);
-    expect(rows[me.position]!.rp).toBeLessThan(1000);
+    expect(rows[at - 1]!.rp).toBeGreaterThan(1000);
+    expect(rows[at + 1]!.rp).toBeLessThanOrEqual(1000);
     expect(me.rank.name).toBe('Gold');
-    expect(rows[0]!.rank.name).toBe('Meister');
-    expect(new Set(rows.map((r) => r.rank.id))).toEqual(new Set(['meister', 'platin', 'gold', 'silber', 'bronze']));
+    expect(rows[0]!.position).toBe(1);
+  });
+
+  it('equal RP share a place, and nobody is placed before the first ranked hand', () => {
+    const p = (name: string, rp: number) => ({ id: name, name, rp, netBb: 0, hands: 40, placeYesterday: null });
+    const field = [p('a', 300), p('b', 120), p('c', 120), p('d', 90)];
+    const you = { playerId: 'me', name: 'Luis', rp: 120, netBb: 0, hands: 30 };
+    expect(buildSeasonLeaderboard(you, field).map((r) => r.position)).toEqual([1, 2, 2, 2, 5]);
+    expect(buildSeasonLeaderboard(you, field)[1]!.isYou).toBe(true);
+    expect(localPosition(buildSeasonLeaderboard({ ...you, rp: 0, hands: 0 }, field))).toBeNull();
+    expect(buildSeasonLeaderboard({ ...you, name: 'B' }, field)).toHaveLength(4);
   });
 });
