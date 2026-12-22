@@ -5,7 +5,7 @@ import { soundEngine } from '../../audio/soundEngine';
 import { clearSummary, readSummary, type CompetitiveSummary } from '../../competitive/clientSession';
 import { buildSeasonLeaderboard, localPosition } from '../../competitive/seasonLeaderboard';
 import { getRank, getRankForRp } from '../../competitive/tiers';
-import type { KeyValueStorage } from '../../competitive/profileStore';
+import { deviceStore } from '../../utils/browserStorage';
 import { updateProfile, useCompetitiveProfile } from '../../hooks/useCompetitiveProfile';
 import { useLeftTable } from '../../hooks/useLeftTable';
 import type { Navigate } from '../../hooks/useRoute';
@@ -36,14 +36,6 @@ interface Props {
   navigate: Navigate;
 }
 
-function localStore(): KeyValueStorage | null {
-  try {
-    return window.localStorage;
-  } catch {
-    return null;
-  }
-}
-
 const samePreview = <T extends object>(a: T, b: T) => (Object.keys(a) as Array<keyof T>).every((k) => a[k] === b[k]);
 
 /**
@@ -53,12 +45,12 @@ const samePreview = <T extends object>(a: T, b: T) => (Object.keys(a) as Array<k
  */
 export default function Lobby({ navigate }: Props) {
   const [summary, setSummary] = useState<CompetitiveSummary | null>(() => readSummary());
-  const [view, setViewState] = useState<LobbyView>(() => readLobbyView(localStore(), !!readSummary()));
+  const [view, setViewState] = useState<LobbyView>(() => readLobbyView(deviceStore, !!readSummary()));
   /** The table the room keeps showing behind Rangliste / Shop. */
   const [tableView, setTableView] = useState<'casual' | 'competitive'>(() => (view === 'casual' ? 'casual' : 'competitive'));
   const mobile = useMobileLayout();
   const profile = useCompetitiveProfile();
-  const [name, setName] = useState(() => readPlayerName(localStore(), profile));
+  const [name, setName] = useState(() => readPlayerName(deviceStore, profile));
   const [nameEditRequest, setNameEditRequest] = useState(0);
   const account = useAccount();
   // Signed in: the account's name is the name (the store already wrote it to storage and the profile).
@@ -76,7 +68,7 @@ export default function Lobby({ navigate }: Props) {
   const setView = useCallback((next: LobbyView) => {
     setViewState(next);
     if (next === 'casual' || next === 'competitive') setTableView(next);
-    writeLobbyView(localStore(), next);
+    writeLobbyView(deviceStore, next);
   }, []);
 
   const leftTable = useLeftTable((s) => {
@@ -92,7 +84,7 @@ export default function Lobby({ navigate }: Props) {
 
   const onCommitName = useCallback(
     (raw: string) => {
-      const next = commitPlayerName(raw, name, localStore(), updateProfile);
+      const next = commitPlayerName(raw, name, deviceStore, updateProfile);
       setName(next);
       renameAccount(next);
     },

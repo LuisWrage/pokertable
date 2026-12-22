@@ -1,4 +1,5 @@
 import { useSyncExternalStore } from 'react';
+import { deviceStore } from '../utils/browserStorage';
 
 /**
  * How the win moments of OTHER players play on this device: 'full' or 'subtle' (fewer, fainter, no travel). The own
@@ -11,11 +12,7 @@ const listeners = new Set<() => void>();
 let current: OthersFx = read();
 
 function read(): OthersFx {
-  try {
-    return window.localStorage.getItem(FX_OTHERS_KEY) === 'subtle' ? 'subtle' : 'full';
-  } catch {
-    return 'full';
-  }
+  return deviceStore.getItem(FX_OTHERS_KEY) === 'subtle' ? 'subtle' : 'full';
 }
 
 export function getOthersFx(): OthersFx {
@@ -25,11 +22,7 @@ export function getOthersFx(): OthersFx {
 export function setOthersFx(next: OthersFx): void {
   if (next === current) return;
   current = next;
-  try {
-    window.localStorage.setItem(FX_OTHERS_KEY, next);
-  } catch {
-    /* private mode: keep it for this tab */
-  }
+  deviceStore.setItem(FX_OTHERS_KEY, next);
   listeners.forEach((l) => l());
 }
 

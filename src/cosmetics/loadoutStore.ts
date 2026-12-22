@@ -1,4 +1,5 @@
 import { useMemo, useSyncExternalStore } from 'react';
+import { deviceStore } from '../utils/browserStorage';
 import { emoteBar, sanitizeLoadout, sameLoadout, type CosmeticLoadout, type StickerDef } from './loadout';
 
 /**
@@ -12,7 +13,7 @@ let current: CosmeticLoadout = read();
 
 function read(): CosmeticLoadout {
   try {
-    const raw = window.localStorage.getItem(LOADOUT_KEY);
+    const raw = deviceStore.getItem(LOADOUT_KEY);
     return raw ? sanitizeLoadout(JSON.parse(raw)) : {};
   } catch {
     return {};
@@ -27,11 +28,7 @@ export function setLoadout(next: CosmeticLoadout): void {
   const clean = sanitizeLoadout(next);
   if (sameLoadout(clean, current)) return;
   current = clean;
-  try {
-    window.localStorage.setItem(LOADOUT_KEY, JSON.stringify(clean));
-  } catch {
-    /* private mode: keep it for this tab */
-  }
+  deviceStore.setItem(LOADOUT_KEY, JSON.stringify(clean));
   listeners.forEach((l) => l());
 }
 

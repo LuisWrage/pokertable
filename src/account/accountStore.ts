@@ -3,7 +3,8 @@ import { matchPlayerId } from '../competitive/matchClient';
 import { getLoadout, setLoadout, subscribeLoadout } from '../cosmetics/loadoutStore';
 import { sameLoadout, type CosmeticLoadout } from '../cosmetics/loadout';
 import { readProfile, updateProfile } from '../hooks/useCompetitiveProfile';
-import { PLAYER_NAME_KEY } from '../components/lobby/lobbyState';
+import { NAME_KEY } from '../room/roomSession';
+import { deviceStore } from '../utils/browserStorage';
 
 /**
  * Client side of the accounts (worker/accounts.ts). The session is an HttpOnly cookie; this module never sees it.
@@ -68,17 +69,11 @@ async function call<T>(path: string, init?: RequestInit): Promise<{ ok: boolean;
 
 /** What this device knows as a guest. Ids only travel when they look like ids. */
 export function guestCarry(): Record<string, unknown> {
-  let name: string | null = null;
-  try {
-    name = window.localStorage.getItem(PLAYER_NAME_KEY);
-  } catch {
-    /* storage unavailable */
-  }
   const profile = readProfile();
   return {
     matchId: matchPlayerId(),
     competitiveId: profile.playerId,
-    name: name ?? profile.displayName,
+    name: deviceStore.getItem(NAME_KEY) ?? profile.displayName,
     loadout: getLoadout(),
     profile,
   };
@@ -88,11 +83,7 @@ export function guestCarry(): Record<string, unknown> {
 function applyAccount(account: Account) {
   syncedLoadout = account.loadout;
   if (!sameLoadout(getLoadout(), account.loadout)) setLoadout(account.loadout);
-  try {
-    window.localStorage.setItem(PLAYER_NAME_KEY, account.name);
-  } catch {
-    /* storage unavailable */
-  }
+  deviceStore.setItem(NAME_KEY, account.name);
   updateProfile((p) => (p.displayName === account.name ? p : { ...p, displayName: account.name }));
 }
 

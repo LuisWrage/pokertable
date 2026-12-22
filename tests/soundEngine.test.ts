@@ -1,3 +1,4 @@
+import { memoryStorage } from './support/memoryStorage';
 import { describe, expect, it } from 'vitest';
 import { PokerSoundEngine, SOUND_ASSET_IDS, SOUND_SPECS, resolveSound } from '../src/audio/soundEngine';
 import { DEAL_MAX_IMPULSES, DEAL_STEP_MS, FLIP_LEAD_MS, FLIP_STEP_MS, tableStateCues, timerTickSecond } from '../src/audio/tableCues';
@@ -74,7 +75,7 @@ function engine(opts: { now?: () => number; random?: () => number } = {}) {
   const fake = fakeContextClass();
   const e = new PokerSoundEngine({
     audioContext: fake.Ctor,
-    storage: null,
+    storage: memoryStorage(),
     autoUnlock: false,
     fetchAsset: async (url) => new TextEncoder().encode(url).buffer as ArrayBuffer,
     ...opts,
@@ -152,7 +153,7 @@ describe('soundEngine', () => {
   });
 
   it('falls back without errors when there is no AudioContext', async () => {
-    const e = new PokerSoundEngine({ audioContext: null, storage: null, autoUnlock: false, fetchAsset: null });
+    const e = new PokerSoundEngine({ audioContext: null, storage: memoryStorage(), autoUnlock: false, fetchAsset: null });
     expect(() => e.unlock()).not.toThrow();
     await expect(e.preload()).resolves.toBeUndefined();
     expect(e.play('chipRaise')).toBe(false);
@@ -259,7 +260,7 @@ describe('sound after an app switch (iOS interruption)', () => {
     }
     const e = new PokerSoundEngine({
       audioContext: Ctx as unknown as new () => AudioContext,
-      storage: null,
+      storage: memoryStorage(),
       autoUnlock: false,
       fetchAsset: null,
     });

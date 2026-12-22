@@ -4,6 +4,7 @@
  * The directory only exists once the MatchDirectory binding is deployed. Until then every call answers `null`
  * ("off") and the lobby keeps its old flow (own fresh room code, opponents from the room's local arrivals).
  */
+import { deviceStore, type KeyValueStorage } from '../utils/browserStorage';
 import type { TierId } from './tiers';
 
 export type MatchPreference = 'existing' | 'fresh';
@@ -26,27 +27,15 @@ const PLAYER_KEY = 'kyoto_match_player';
 const ID_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789';
 
 /** A stable, anonymous id for this browser. Only used to make seat holds idempotent (double click, reload). */
-export function matchPlayerId(storage: Pick<Storage, 'getItem' | 'setItem'> | null = safeStorage()): string {
-  const existing = storage?.getItem(PLAYER_KEY);
+export function matchPlayerId(storage: KeyValueStorage = deviceStore): string {
+  const existing = storage.getItem(PLAYER_KEY);
   if (existing && /^[A-Za-z0-9_-]{8,64}$/.test(existing)) return existing;
   const bytes = new Uint8Array(20);
   crypto.getRandomValues(bytes);
   let id = 'p_';
   for (const b of bytes) id += ID_ALPHABET[b % ID_ALPHABET.length];
-  try {
-    storage?.setItem(PLAYER_KEY, id);
-  } catch {
-    /* private mode: the id lives for this page only */
-  }
+  storage.setItem(PLAYER_KEY, id);
   return id;
-}
-
-function safeStorage(): Storage | null {
-  try {
-    return typeof window !== 'undefined' ? window.localStorage : null;
-  } catch {
-    return null;
-  }
 }
 
 type Fetch = typeof fetch;

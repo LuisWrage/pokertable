@@ -6,27 +6,14 @@ import {
   PROFILE_STORAGE_KEY,
   settlesOpenSession,
   type CompetitiveProfile,
-  type CompetitiveProfileRepository,
 } from '../competitive/profileStore';
 import type { CompetitiveSessionSettlement } from '../types/protocol';
+import { deviceStore } from '../utils/browserStorage';
 
-let repo: CompetitiveProfileRepository | null = null;
+/** The one profile repository of this browser. */
+const repository = createLocalProfileRepository(deviceStore);
 let current: CompetitiveProfile | null = null;
 const listeners = new Set<() => void>();
-
-/** The one profile repository of this browser (localStorage in the Phase-1 test version). */
-function repository(): CompetitiveProfileRepository {
-  if (!repo) {
-    let storage: Storage | null = null;
-    try {
-      storage = window.localStorage;
-    } catch {
-      storage = null;
-    }
-    repo = createLocalProfileRepository(storage);
-  }
-  return repo;
-}
 
 function publish(profile: CompetitiveProfile): CompetitiveProfile {
   current = profile;
@@ -35,14 +22,14 @@ function publish(profile: CompetitiveProfile): CompetitiveProfile {
 }
 
 export function readProfile(): CompetitiveProfile {
-  return (current ??= repository().load());
+  return (current ??= repository.load());
 }
 
 /** Applies a pure transition to the stored profile, persists it and tells every view of it. */
 export function updateProfile(fn: (p: CompetitiveProfile) => CompetitiveProfile): CompetitiveProfile {
-  const stored = repository().load(); // another tab may have written since
+  const stored = repository.load(); // another tab may have written since
   const next = fn(stored);
-  if (next !== stored) repository().save(next);
+  if (next !== stored) repository.save(next);
   return publish(next);
 }
 
@@ -59,7 +46,7 @@ export function bookSettlement(settlement: CompetitiveSessionSettlement): Compet
 }
 
 function onStorage(e: StorageEvent): void {
-  if (e.key === PROFILE_STORAGE_KEY) publish(repository().load());
+  if (e.key === PROFILE_STORAGE_KEY) publish(repository.load());
 }
 
 function subscribe(onChange: () => void): () => void {

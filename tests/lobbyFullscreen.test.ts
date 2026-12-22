@@ -9,7 +9,6 @@ import {
   normalizeProfile,
   PROFILE_STORAGE_KEY,
   type CompetitiveProfile,
-  type KeyValueStorage,
 } from '../src/competitive/profileStore';
 import { COMPETITIVE_TIERS, getRank, getTier } from '../src/competitive/tiers';
 import CompetitiveLobby, { tierLockReason } from '../src/components/competitive/CompetitiveLobby';
@@ -25,7 +24,6 @@ import {
   LOBBY_VIEW_KEY,
   LOBBY_VIEWS,
   MAX_PLAYER_NAME,
-  PLAYER_NAME_KEY,
   readLobbyView,
   readPlayerName,
   writeLobbyView,
@@ -39,18 +37,10 @@ import {
   stageSceneFor,
   stoolSlots,
 } from '../src/components/lobby/stageScene';
-import { NAME_KEY } from '../src/hooks/useRoomConnection';
+import { NAME_KEY } from '../src/room/roomSession';
+import { memoryStorage } from './support/memoryStorage';
 import { catalog } from '../src/config/catalog.config';
 import { DECK_BACK_SRC } from '../src/cosmetics/loadout';
-
-function memoryStorage(seed: Record<string, string> = {}): KeyValueStorage & { data: Map<string, string> } {
-  const data = new Map(Object.entries(seed));
-  return {
-    data,
-    getItem: (k) => data.get(k) ?? null,
-    setItem: (k, v) => void data.set(k, v),
-  };
-}
 
 const count = (html: string, needle: string) => html.split(needle).length - 1;
 const chipTotal = (cols: ReturnType<typeof competitiveChipColumns>) => cols.reduce((n, c) => n + c.count, 0);
@@ -96,7 +86,7 @@ describe('flat four-point navigation', () => {
     }
     expect(readLobbyView(memoryStorage({ [LOBBY_VIEW_KEY]: 'competitive' }))).toBe('competitive');
     expect(readLobbyView(memoryStorage({ [LOBBY_VIEW_KEY]: 'tables' }))).toBe('casual');
-    expect(readLobbyView(null)).toBe('casual');
+    expect(readLobbyView(memoryStorage())).toBe('casual');
   });
 
   it('a pending session summary always opens Competitive', () => {
@@ -141,10 +131,6 @@ describe('inline player name', () => {
     expect(html).not.toContain('data-qa="name"');
   });
 
-  it('shares its storage key with the casual join dialog', () => {
-    expect(PLAYER_NAME_KEY).toBe(NAME_KEY);
-  });
-
   it('saves one edit for Casual (join name) and Competitive (profile) at once', () => {
     const storage = memoryStorage();
     const repo = createLocalProfileRepository(storage, () => 1_000);
@@ -155,24 +141,24 @@ describe('inline player name', () => {
     };
     const saved = commitPlayerName('  Luis   W.  ', '', storage, update);
     expect(saved).toBe('Luis W.');
-    expect(storage.data.get(PLAYER_NAME_KEY)).toBe('Luis W.');
+    expect(storage.data.get(NAME_KEY)).toBe('Luis W.');
     expect(repo.load().displayName).toBe('Luis W.');
     expect(readPlayerName(storage, repo.load())).toBe('Luis W.');
   });
 
   it('treats an empty edit as a cancel and caps the length', () => {
-    const storage = memoryStorage({ [PLAYER_NAME_KEY]: 'Luis' });
+    const storage = memoryStorage({ [NAME_KEY]: 'Luis' });
     let touched = 0;
     expect(commitPlayerName('   ', 'Luis', storage, () => void touched++)).toBe('Luis');
     expect(touched).toBe(0);
-    expect(storage.data.get(PLAYER_NAME_KEY)).toBe('Luis');
+    expect(storage.data.get(NAME_KEY)).toBe('Luis');
     const long = commitPlayerName('x'.repeat(40), 'Luis', storage, () => undefined);
     expect(long).toHaveLength(MAX_PLAYER_NAME);
   });
 
   it('falls back to the competitive profile name when no casual name is stored', () => {
     expect(readPlayerName(memoryStorage(), { displayName: 'Mara' })).toBe('Mara');
-    expect(readPlayerName(null, { displayName: '' })).toBe('');
+    expect(readPlayerName(memoryStorage(), { displayName: '' })).toBe('');
   });
 });
 

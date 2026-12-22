@@ -10,6 +10,8 @@
  * - Global mute (persisted) and WORK-mode stealth mute: both silence running sounds at once.
  */
 
+import { deviceStore, type KeyValueStorage } from '../utils/browserStorage';
+
 /** Semantic events the game plays. */
 export type SoundEvent =
   | 'cardDeal'
@@ -111,7 +113,6 @@ const MUTED_KEY = 'pokerclub:muted';
 const VOLUME_KEY = 'pokerclub:volume';
 const DEFAULT_VOLUME = 0.85;
 
-type StorageLike = Pick<Storage, 'getItem' | 'setItem'>;
 type AudioCtxCtor = new () => AudioContext;
 
 export interface SoundEngineOptions {
@@ -119,7 +120,7 @@ export interface SoundEngineOptions {
   audioContext?: AudioCtxCtor | null;
   now?: () => number;
   random?: () => number;
-  storage?: StorageLike | null;
+  storage?: KeyValueStorage;
   fetchAsset?: ((url: string) => Promise<ArrayBuffer>) | null;
   /** Install the one-time global pointerdown/keydown unlock listeners (browser default: true). */
   autoUnlock?: boolean;
@@ -147,14 +148,6 @@ function browserAudioContext(): AudioCtxCtor | null {
   return w.AudioContext ?? w.webkitAudioContext ?? null;
 }
 
-function browserStorage(): StorageLike | null {
-  try {
-    return typeof window !== 'undefined' ? window.localStorage : null;
-  } catch {
-    return null;
-  }
-}
-
 function browserFetch(): ((url: string) => Promise<ArrayBuffer>) | null {
   if (typeof fetch !== 'function') return null;
   return async (url) => {
@@ -168,7 +161,7 @@ export class PokerSoundEngine {
   private readonly Ctor: AudioCtxCtor | null;
   private readonly now: () => number;
   private readonly random: () => number;
-  private readonly storage: StorageLike | null;
+  private readonly storage: KeyValueStorage;
   private readonly fetchAsset: ((url: string) => Promise<ArrayBuffer>) | null;
 
   private ctx: AudioContext | null = null;
@@ -189,12 +182,12 @@ export class PokerSoundEngine {
     this.Ctor = opts.audioContext === undefined ? browserAudioContext() : opts.audioContext;
     this.now = opts.now ?? (() => (typeof performance !== 'undefined' ? performance.now() : Date.now()));
     this.random = opts.random ?? Math.random;
-    this.storage = opts.storage === undefined ? browserStorage() : opts.storage;
+    this.storage = opts.storage ?? deviceStore;
     this.fetchAsset = opts.fetchAsset === undefined ? browserFetch() : opts.fetchAsset;
 
-    const savedMuted = this.storage?.getItem(MUTED_KEY);
+    const savedMuted = this.storage.getItem(MUTED_KEY);
     if (savedMuted === 'true') this.muted = true;
-    const savedVolume = Number.parseFloat(this.storage?.getItem(VOLUME_KEY) ?? '');
+    const savedVolume = Number.parseFloat(this.storage.getItem(VOLUME_KEY) ?? '');
     if (Number.isFinite(savedVolume)) this.volume = Math.max(0, Math.min(1, savedVolume));
 
     const autoUnlock = opts.autoUnlock ?? (typeof window !== 'undefined' && typeof document !== 'undefined');
@@ -209,7 +202,7 @@ export class PokerSoundEngine {
 
   public setMuted(muted: boolean): void {
     this.muted = muted;
-    this.storage?.setItem(MUTED_KEY, String(muted));
+    this.storage.setItem(MUTED_KEY, String(muted));
     if (muted) this.stopAll();
   }
 
@@ -219,7 +212,7 @@ export class PokerSoundEngine {
 
   public setVolume(v: number): void {
     this.volume = Math.max(0, Math.min(1, v));
-    this.storage?.setItem(VOLUME_KEY, String(this.volume));
+    this.storage.setItem(VOLUME_KEY, String(this.volume));
     this.applyMasterGain();
   }
 

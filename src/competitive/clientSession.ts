@@ -3,6 +3,7 @@
  * hand-off (table -> lobby summary). sessionStorage only: nothing here leaves the browser tab.
  */
 import type { CompetitiveJoinInfo, CompetitiveSessionSettlement } from '../types/protocol';
+import { readObject, tabStore } from '../utils/browserStorage';
 import { isTierId, type TierId } from './tiers';
 
 const CODE_ALPHABET = '23456789ABCDEFGHJKMNPQRSTUVWXYZ';
@@ -17,6 +18,12 @@ export function generateCompetitiveRoomCode(tierId: TierId): string {
 }
 
 const JOIN_KEY = (room: string) => `kyoto_comp_join:${room}`;
+/** Why the table did not take the player; the lobby shows it once they are back there. */
+const REFUSAL_KEY = 'kyoto_comp_refusal';
+export const saveRefusal = (message: string) => tabStore.setItem(REFUSAL_KEY, message);
+export const readRefusal = () => tabStore.getItem(REFUSAL_KEY);
+export const clearRefusal = () => tabStore.removeItem(REFUSAL_KEY);
+
 const SUMMARY_KEY = 'kyoto_comp_summary';
 
 export interface CompetitiveJoinIntent extends CompetitiveJoinInfo {
@@ -26,34 +33,16 @@ export interface CompetitiveJoinIntent extends CompetitiveJoinInfo {
   matchReservationId?: string;
 }
 
-/** What an older build or another hand wrote is dropped, not trusted. */
-function read<T>(key: string, isValid: (v: Partial<T>) => boolean): T | null {
-  try {
-    const parsed: unknown = JSON.parse(window.sessionStorage.getItem(key) ?? 'null');
-    return parsed && typeof parsed === 'object' && isValid(parsed) ? (parsed as T) : null;
-  } catch {
-    return null;
-  }
-}
-
 const isNum = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v);
 
-function write(key: string, value: unknown): void {
-  try {
-    if (value === null) window.sessionStorage.removeItem(key);
-    else window.sessionStorage.setItem(key, JSON.stringify(value));
-  } catch {
-    /* storage unavailable */
-  }
-}
-
-export const saveJoinIntent = (room: string, intent: CompetitiveJoinIntent) => write(JOIN_KEY(room), intent);
+export const saveJoinIntent = (room: string, intent: CompetitiveJoinIntent) => tabStore.setItem(JOIN_KEY(room), JSON.stringify(intent));
 export const readJoinIntent = (room: string) =>
-  read<CompetitiveJoinIntent>(
+  readObject<CompetitiveJoinIntent>(
+    tabStore,
     JOIN_KEY(room),
     (i) => isTierId(i.tierId) && typeof i.name === 'string' && isNum(i.buyIn) && isNum(i.strikesInLast24h) && isNum(i.currentRp),
   );
-export const clearJoinIntent = (room: string) => write(JOIN_KEY(room), null);
+export const clearJoinIntent = (room: string) => tabStore.removeItem(JOIN_KEY(room));
 
 export interface CompetitiveSummary {
   settlement: CompetitiveSessionSettlement;
@@ -63,10 +52,11 @@ export interface CompetitiveSummary {
   lockedUntil: number | null;
 }
 
-export const saveSummary = (s: CompetitiveSummary) => write(SUMMARY_KEY, s);
+export const saveSummary = (s: CompetitiveSummary) => tabStore.setItem(SUMMARY_KEY, JSON.stringify(s));
 export const readSummary = () =>
-  read<CompetitiveSummary>(
+  readObject<CompetitiveSummary>(
+    tabStore,
     SUMMARY_KEY,
     (s) => isNum(s.rpBefore) && isNum(s.rpAfter) && isNum(s.bankrollAfter) && isTierId(s.settlement?.tierId) && isNum(s.settlement.netChips),
   );
-export const clearSummary = () => write(SUMMARY_KEY, null);
+export const clearSummary = () => tabStore.removeItem(SUMMARY_KEY);

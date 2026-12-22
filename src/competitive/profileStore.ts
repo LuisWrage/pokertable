@@ -12,6 +12,7 @@ import {
 } from './competitiveEngine';
 import { getTier, isTierId, type TierId } from './tiers';
 import type { CompetitiveSessionSettlement } from '../types/protocol';
+import { readObject, type KeyValueStorage } from '../utils/browserStorage';
 
 export const PROFILE_STORAGE_KEY = 'kyoto_competitive_profile_v1';
 export const START_BANKROLL = 5_000;
@@ -50,12 +51,6 @@ export interface CompetitiveProfile {
 export interface CompetitiveProfileRepository {
   load(): CompetitiveProfile;
   save(profile: CompetitiveProfile): void;
-}
-
-/** Minimal Storage shape (window.localStorage, or an in-memory map in tests). */
-export interface KeyValueStorage {
-  getItem(key: string): string | null;
-  setItem(key: string, value: string): void;
 }
 
 function newId(): string {
@@ -125,32 +120,16 @@ export function normalizeProfile(raw: unknown, now: number): CompetitiveProfile 
   };
 }
 
-/** localStorage-backed repository (Phase-1 test version, no account). */
-export function createLocalProfileRepository(storage: KeyValueStorage | null, clock: () => number = () => Date.now()): CompetitiveProfileRepository {
-  let memory: CompetitiveProfile | null = null;
+/** Repository of this browser (test version, no account). */
+export function createLocalProfileRepository(storage: KeyValueStorage, clock: () => number = () => Date.now()): CompetitiveProfileRepository {
+  const save = (profile: CompetitiveProfile) => storage.setItem(PROFILE_STORAGE_KEY, JSON.stringify(profile));
   return {
+    save,
     load() {
-      let raw: unknown = memory;
-      if (storage) {
-        try {
-          const s = storage.getItem(PROFILE_STORAGE_KEY);
-          raw = s ? JSON.parse(s) : null;
-        } catch {
-          raw = memory;
-        }
-      }
-      const profile = normalizeProfile(raw, clock());
-      if (!raw) this.save(profile); // keep the generated playerId stable
+      const stored = readObject<CompetitiveProfile>(storage, PROFILE_STORAGE_KEY, () => true);
+      const profile = normalizeProfile(stored, clock());
+      if (!stored) save(profile); // keep the generated playerId stable
       return profile;
-    },
-    save(profile) {
-      memory = profile;
-      if (!storage) return;
-      try {
-        storage.setItem(PROFILE_STORAGE_KEY, JSON.stringify(profile));
-      } catch {
-        /* storage full / unavailable: memory copy stays */
-      }
     },
   };
 }
