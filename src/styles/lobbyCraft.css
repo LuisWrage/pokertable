@@ -997,6 +997,8 @@
   from { opacity: 0; }
   to { opacity: 1; }
 }
+/* The room stays as a shadow behind the figures; its words would only be read through them. */
+.lc-lobby.has-result :is(.lc-top-wrap, .lc-main, .lc-dock-wrap) { visibility: hidden; }
 .lc-result-column { display: flex; flex-direction: column; align-items: center; width: 100%; max-width: 480px; margin: auto 0; text-align: center; }
 .lc-result-context { margin: 0; font-size: 12.5px; color: #7E8796; }
 .lc-result-context .lc-num { font-size: 12px; }
@@ -1055,6 +1057,17 @@
 
 @media (max-width: 420px) {
   .lc-result-strip dd { font-size: 17px; }
+}
+/* Phone on its side: the emblem and the big figure on the left, league, figures and the way on to their right. */
+@media (max-height: 520px) and (orientation: landscape) {
+  .lc-result { padding-block: 16px; }
+  .lc-result-column { display: grid; grid-template-columns: minmax(0, 4fr) minmax(0, 6fr); column-gap: 40px; max-width: 720px; }
+  .lc-result-context { grid-column: 1 / -1; margin-bottom: 14px; }
+  .lc-result-hero { grid-row: 2 / span 5; align-self: center; margin-top: 0; }
+  .lc-result-column > :not(.lc-result-context, .lc-result-hero, .lc-visually-hidden) { grid-column: 2; }
+  .lc-result-league { margin: 0 0 18px; }
+  .lc-result-note { margin-top: 14px; }
+  .lc-result-continue { justify-self: center; margin-top: 22px; }
 }
 
 @media (prefers-reduced-motion: reduce) {

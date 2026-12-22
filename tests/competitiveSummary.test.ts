@@ -164,8 +164,16 @@ describe('summary count without the unit', () => {
   });
 });
 
+describe('Meister', () => {
+  it('a place among the best 25 shows Meister, not Diamant', () => {
+    expect(summaryFinalFrame(2700, 2730, 12).rank.id).toBe('meister');
+    expect(summaryFinalFrame(2700, 2730, 40).rank.id).toBe('diamant');
+    expect(summaryFrameAt(0, 2590, 2640, 12).rank.id).toBe('platin');
+  });
+});
+
 describe('post-match screen', () => {
-  const render = (s: CompetitiveSummary) => renderToStaticMarkup(createElement(CompetitiveSummaryModal, { summary: s, onClose: () => undefined }));
+  const render = (s: CompetitiveSummary) => renderToStaticMarkup(createElement(CompetitiveSummaryModal, { summary: s, position: null, onClose: () => undefined }));
   const css = readFileSync(resolve('src/styles/lobbyCraft.css'), 'utf8');
   const section = css.slice(css.indexOf('= post-match screen'));
   const rule = (selector: string): string => {

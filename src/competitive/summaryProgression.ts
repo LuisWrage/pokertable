@@ -40,7 +40,8 @@ const clamp01 = (v: number) => Math.min(1, Math.max(0, v));
 /** Calm ease-out without overshoot. */
 const easeOut = (t: number) => 1 - Math.pow(1 - clamp01(t), 3);
 
-export function summaryFrameAt(elapsedMs: number, rpBefore: number, rpAfter: number): SummaryFrame {
+/** `position`: the place on the season board after the session (null = unknown); it decides between Diamant and Meister. */
+export function summaryFrameAt(elapsedMs: number, rpBefore: number, rpAfter: number, position: number | null = null): SummaryFrame {
   const t = Math.max(0, elapsedMs);
   const effective = rpAfter - rpBefore;
   const countT = clamp01((t - SUMMARY_COUNT_START_MS) / (SUMMARY_COUNT_END_MS - SUMMARY_COUNT_START_MS));
@@ -60,7 +61,7 @@ export function summaryFrameAt(elapsedMs: number, rpBefore: number, rpAfter: num
     phase,
     shownDelta,
     barRp,
-    rank: getRankForRp(barRp, null),
+    rank: getRankForRp(barRp, position),
     nextRank: progress.next,
     fraction: progress.fraction,
     counting: effective !== 0 && t >= SUMMARY_COUNT_START_MS && countT < 1,
@@ -70,8 +71,8 @@ export function summaryFrameAt(elapsedMs: number, rpBefore: number, rpAfter: num
 }
 
 /** Frame after the whole sequence (click to skip, reduced motion). */
-export function summaryFinalFrame(rpBefore: number, rpAfter: number): SummaryFrame {
-  return summaryFrameAt(SUMMARY_REVEAL_MS, rpBefore, rpAfter);
+export function summaryFinalFrame(rpBefore: number, rpAfter: number, position: number | null = null): SummaryFrame {
+  return summaryFrameAt(SUMMARY_REVEAL_MS, rpBefore, rpAfter, position);
 }
 
 /** "+14 RP", "−15 RP", "0 RP": no sign for a change that did not happen. */

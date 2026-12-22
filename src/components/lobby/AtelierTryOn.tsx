@@ -1,4 +1,4 @@
-import { useEffect, useEffectEvent, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { CARD_BACK_SRC, STONE_SRC, STOOL_SRC, TABLE_SRC } from '../../config/assets';
 import {
@@ -9,6 +9,7 @@ import {
   catalogItem,
   type CosmeticLoadout,
 } from '../../cosmetics/loadout';
+import { useDialog } from '../../hooks/useDialog';
 import { betSeed, buildStackPile, pileColumns, tableChips } from '../../utils/chipBreakdown';
 import ChipStack from '../table/ChipStack';
 import WinMoment from '../table/WinMoment';
@@ -55,23 +56,8 @@ export default function AtelierTryOn({ spec, onClose }: { spec: TryOnSpec | null
   const [play, setPlay] = useState(1);
   useEffect(() => setPlay((n) => n + 1), [spec?.key]);
 
-  // Focus moves once per opened panel, not on every new piece while it is open.
-  const open = spec !== null;
-  const close = useEffectEvent(onClose);
-  useEffect(() => {
-    if (!open) return;
-    const opener = document.activeElement instanceof HTMLElement ? document.activeElement : null;
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') close();
-    };
-    window.addEventListener('keydown', onKey);
-    const raf = requestAnimationFrame(() => panel.current?.focus({ preventScroll: true }));
-    return () => {
-      window.removeEventListener('keydown', onKey);
-      cancelAnimationFrame(raf);
-      if (opener && opener.isConnected && opener !== document.body) opener.focus({ preventScroll: true });
-    };
-  }, [open]);
+  // One dialog for as long as it is open: another piece inside it does not move the focus.
+  useDialog(panel, spec !== null, onClose);
 
   if (!spec || typeof document === 'undefined') return null;
   // A portal: the lobby sheets may carry transforms, which would pin a fixed panel to them instead of the window.

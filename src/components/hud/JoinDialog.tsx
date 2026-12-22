@@ -1,8 +1,8 @@
-import { useEffect, useId, useRef, useState, type FormEvent } from 'react';
+import { useId, useRef, useState, type FormEvent } from 'react';
 import { motion } from 'framer-motion';
 import { NAME_KEY } from '../../room/roomSession';
 import { deviceStore } from '../../utils/browserStorage';
-import { keepTabInside } from '../../utils/modalOpen';
+import { useDialog } from '../../hooks/useDialog';
 import { fmtChips } from '../common/format';
 
 interface Props {
@@ -20,14 +20,7 @@ export default function JoinDialog({ seatIndex, problem, startingStack, onJoin, 
 
   const formRef = useRef<HTMLFormElement>(null);
   const titleId = useId();
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onCancel();
-      keepTabInside(e, formRef.current);
-    };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [onCancel]);
+  useDialog(formRef, true, onCancel);
 
   const submit = (e: FormEvent) => {
     e.preventDefault();

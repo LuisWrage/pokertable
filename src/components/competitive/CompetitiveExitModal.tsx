@@ -1,7 +1,9 @@
+import { useRef } from 'react';
 import { strikeConsequence } from '../../competitive/competitiveEngine';
 import type { ExitTerms } from '../../competitive/exitTerms';
 import type { CompetitiveTier } from '../../competitive/tiers';
 import type { CompetitiveSeatState } from '../../types/protocol';
+import { useDialog } from '../../hooks/useDialog';
 import { fmtInt } from './format';
 
 interface Props {
@@ -17,6 +19,10 @@ interface Props {
 
 /** Transparent exit dialog: exactly what leaving now costs or pays. */
 export default function CompetitiveExitModal({ tier, comp, terms, strikesInLast24h, leaving, onStay, onLeave }: Props) {
+  const panel = useRef<HTMLDivElement>(null);
+  // While the settlement runs there is nothing left to decide.
+  const stay = leaving ? () => undefined : onStay;
+  useDialog(panel, true, stay);
   const missing = Math.max(0, comp.requiredActiveHands - comp.activeHandsPlayed);
   const next = strikeConsequence(tier, strikesInLast24h + 1);
   const escrow = Math.max(0, terms.rp);
@@ -24,8 +30,8 @@ export default function CompetitiveExitModal({ tier, comp, terms, strikesInLast2
   const lostEscrow = escrow > 0 ? `verfallen deine +${fmtInt(escrow)} RP aus dieser Runde und ` : '';
 
   return (
-    <div className="kc-modal-scrim" role="presentation" onClick={leaving ? undefined : onStay}>
-      <div className="kc-modal" role="dialog" aria-modal="true" aria-labelledby="kc-exit-title" data-qa="competitive-exit" onClick={(e) => e.stopPropagation()}>
+    <div className="kc-modal-scrim" role="presentation" onClick={stay}>
+      <div className="kc-modal" ref={panel} tabIndex={-1} role="dialog" aria-modal="true" aria-labelledby="kc-exit-title" data-qa="competitive-exit" onClick={(e) => e.stopPropagation()}>
         <h2 className="kc-modal-title" id="kc-exit-title">
           Tisch verlassen?
         </h2>

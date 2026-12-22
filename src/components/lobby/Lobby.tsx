@@ -147,7 +147,7 @@ export default function Lobby({ navigate }: Props) {
 
   return (
     <div
-      className={`lc-lobby is-${view}${mobile.isMobile ? ' is-mobile' : ''}`}
+      className={`lc-lobby is-${view}${mobile.isMobile ? ' is-mobile' : ''}${summary ? ' has-result' : ''}`}
       style={{ '--lobby-top': `${Math.round(topHeight)}px` } as CSSProperties}
       data-qa="lobby"
       data-view={view}
@@ -197,6 +197,7 @@ export default function Lobby({ navigate }: Props) {
       {summary && (
         <CompetitiveSummaryModal
           summary={summary}
+          position={position}
           onClose={() => {
             clearSummary();
             setSummary(null);
