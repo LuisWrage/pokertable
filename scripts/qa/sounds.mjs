@@ -8,16 +8,39 @@ import { launch, heroTurnScene, settle } from './harness.mjs';
 const [w, h] = (process.argv[2] ?? '393x852').split('x').map(Number);
 const fails = [];
 const check = (ok, msg) => { console.log(`${ok ? 'ok  ' : 'FAIL'} ${msg}`); if (!ok) fails.push(msg); };
-const browser = await launch();
-const { room, page } = await heroTurnScene(browser, { w, h, seats: 6, dpr: 1 });
-await page.evaluate(async () => {
-  const m = await import('/src/audio/soundEngine.ts');
+/** Writes down which sound file really starts to play. */
+function listen() {
   window.__snd = [];
-  const orig = m.soundEngine.play.bind(m.soundEngine);
-  m.soundEngine.play = (name, opts) => { window.__snd.push(name); return orig(name, opts); };
-});
+  window.__ready = new Set();
+  const fileOf = new WeakMap();
+  const { arrayBuffer } = Response.prototype;
+  Response.prototype.arrayBuffer = async function () {
+    const data = await arrayBuffer.call(this);
+    const file = this.url.match(/\/audio\/(.+)\.mp3/)?.[1];
+    if (file) fileOf.set(data, file);
+    return data;
+  };
+  const { decodeAudioData } = BaseAudioContext.prototype;
+  BaseAudioContext.prototype.decodeAudioData = async function (data) {
+    const file = fileOf.get(data);
+    const buffer = await decodeAudioData.call(this, data);
+    if (file) { fileOf.set(buffer, file); window.__ready.add(file); }
+    return buffer;
+  };
+  const { start } = AudioBufferSourceNode.prototype;
+  AudioBufferSourceNode.prototype.start = function (...at) {
+    const file = this.buffer && fileOf.get(this.buffer);
+    if (file) window.__snd.push(file);
+    return start.apply(this, at);
+  };
+}
+const browser = await launch();
+const { room, page } = await heroTurnScene(browser, { w, h, seats: 6, dpr: 1, init: listen });
+// The browser lets the page sound after the first touch; then every file is loaded.
+await page.locator('.kyoto-board, [data-qa="board"]').first().tap({ force: true });
+await page.waitForFunction(() => window.__ready.has('card-fold'), null, { timeout: 15000 });
 const take = () => page.evaluate(() => window.__snd.splice(0));
-const GAME = /deal|card|chip|bet|call|raise|fold|check|win|pot|allin|turn/i;
+const GAME = /card|chip|check|win|turn|dealer/;
 await settle(page, 600);
 await take();
 await page.setViewportSize({ width: h, height: w });

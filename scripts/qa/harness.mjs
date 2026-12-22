@@ -274,9 +274,10 @@ export function shot(page, name) {
  * Standard scene: `seats`-handed table, hero (seat 0, 7d 7s) on the clock facing a raise to 25
  * (pot 40, call 25, minimum raise 40).
  */
-export async function heroTurnScene(browser, { w, h, seats = 6, touch, dpr, room: roomOpts = {}, policy } = {}) {
+export async function heroTurnScene(browser, { w, h, seats = 6, touch, dpr, room: roomOpts = {}, policy, init } = {}) {
   const room = await new MockRoom({ seats, ...roomOpts }).init();
   const page = await openPage(browser, { w, h, touch, dpr });
+  if (init) await page.addInitScript(init);
   await room.attach(page);
   await page.goto(`${BASE}/room/CLUB-QA234`);
   await page.waitForFunction(() => !!document.querySelector('[data-qa="seat"], [data-qa="portrait-table"], .kyoto-stage'), null, { timeout: 15000 });
