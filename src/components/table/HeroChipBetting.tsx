@@ -8,7 +8,8 @@ import {
   type ReactNode,
   type RefObject,
 } from 'react';
-import { animate, motion, useMotionValue, useReducedMotion, useTransform } from 'framer-motion';
+import { animate, motion, useMotionValue, useTransform } from 'framer-motion';
+import { useReducedMotion } from '../../hooks/useReducedMotion';
 import type { PublicSeatState } from '../../types/protocol';
 import { COMMIT_GLIDE_MS, useBetDraft, type BetDraftApi, type PendingCommit, type StagePt } from '../../hooks/useBetDraft';
 import { betResolutionText } from '../../utils/betRounding';
@@ -16,6 +17,7 @@ import { pointInBetZone } from '../../utils/betZone';
 import { addChips, betSeed, pileColumns, type ChipColumn, type ChipCount, type ChipDenomination } from '../../utils/chipBreakdown';
 import { actionCase, fmtChips } from '../common/format';
 import { EASE_GLIDE, betPileMax } from './ChipFlightLayer';
+import GlidingChips from './GlidingChips';
 import ChipStack, { ChipDisc } from './ChipStack';
 import { BET_LINE, DROP_PLAQUE, HERO_STAGE_PILE, STAGE_H_CQW, type Pt, type SlotLayout } from './layout';
 
@@ -101,7 +103,7 @@ const overZone = (zone: HTMLElement | null, clientX: number, clientY: number) =>
 
 export default function HeroChipBetting({ seat, slot, stack, rowOf, columnPitch, betChips, stageRef, stagingBar }: Props) {
   const ctl = useBetDraft();
-  const reduce = useReducedMotion() ?? false;
+  const reduce = useReducedMotion();
   const live = !!ctl?.enabled;
 
   const ctlRef = useRef<BetDraftApi | null>(ctl);
@@ -423,7 +425,7 @@ export default function HeroChipBetting({ seat, slot, stack, rowOf, columnPitch,
 const LAND_LINGER_MS = 80;
 
 function CommitGlide({ from, to, columns, end, settled, onDone }: { from: StagePt; to: Pt; columns: ChipColumn[]; end: ChipColumn[]; settled: boolean; onDone: () => void }) {
-  const reduce = useReducedMotion() ?? false;
+  const reduce = useReducedMotion();
   const p = useMotionValue(reduce ? 1 : 0);
   const [landed, setLanded] = useState(reduce);
   const dx = to.x - from.x;
@@ -446,7 +448,7 @@ function CommitGlide({ from, to, columns, end, settled, onDone }: { from: StageP
 
   return (
     <motion.div className="kyoto-flight" data-qa="commit-glide" style={{ left: pct(from.x), top: pct(from.y), x, y }}>
-      <ChipStack variant="streetBet" columns={columns} glide={{ p, end }} />
+      <GlidingChips variant="streetBet" columns={columns} p={p} end={end} />
     </motion.div>
   );
 }

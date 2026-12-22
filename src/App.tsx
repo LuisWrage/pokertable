@@ -1,13 +1,23 @@
+import { lazy, Suspense } from 'react';
 import ErrorBoundary from './components/common/ErrorBoundary';
+import TableGate from './components/hud/TableGate';
 import Lobby from './components/lobby/Lobby';
-import RoomShell from './components/hud/RoomShell';
 import { useRoute } from './hooks/useRoute';
+import { openRoom } from './utils/appParts';
+
+const RoomShell = lazy(openRoom);
 
 export default function App() {
   const { route, navigate } = useRoute();
   return (
     <ErrorBoundary>
-      {route.name === 'room' ? <RoomShell key={route.roomCode} roomCode={route.roomCode} inviteKey={route.inviteKey} navigate={navigate} /> : <Lobby navigate={navigate} />}
+      {route.name === 'room' ? (
+        <Suspense fallback={<TableGate roomCode={route.roomCode} onLobby={() => navigate('/')} />}>
+          <RoomShell key={route.roomCode} roomCode={route.roomCode} inviteKey={route.inviteKey} navigate={navigate} />
+        </Suspense>
+      ) : (
+        <Lobby navigate={navigate} />
+      )}
     </ErrorBoundary>
   );
 }

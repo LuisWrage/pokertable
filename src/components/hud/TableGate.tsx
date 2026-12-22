@@ -1,24 +1,21 @@
 import { useEffect, useState } from 'react';
-import type { PasswordPrompt } from '../../hooks/useRoomConnection';
-import PasswordGate from './PasswordGate';
+import RoomGate from './RoomGate';
 
 interface Props {
   roomCode: string;
   /** Why the server closed the connection for good. */
-  fatal: string | null;
-  passwordPrompt: PasswordPrompt | null;
-  onPassword: (password: string) => void;
-  onRetry: () => void;
+  fatal?: string | null;
+  onRetry?: () => void;
   onLobby: () => void;
 }
 
 /** A table that needs longer than this to answer gets an explanation instead of an endless "wird geladen". */
 const SLOW_AFTER_MS = 6000;
 
-/** Everything that can stand between the player and the table: loading, no answer, password, closed. Always with a way back. */
-export default function TableGate({ roomCode, fatal, passwordPrompt, onPassword, onRetry, onLobby }: Props) {
+/** Everything that can stand between the player and the table: loading, no answer, closed. Always with a way back. */
+export default function TableGate({ roomCode, fatal, onRetry, onLobby }: Props) {
   const [slow, setSlow] = useState(false);
-  const loading = !fatal && !passwordPrompt;
+  const loading = !fatal;
   useEffect(() => {
     if (!loading) return;
     const id = window.setTimeout(() => setSlow(true), SLOW_AFTER_MS);
@@ -28,15 +25,8 @@ export default function TableGate({ roomCode, fatal, passwordPrompt, onPassword,
     };
   }, [loading]);
 
-  if (passwordPrompt) {
-    return (
-      <div className="hud-center-note">
-        <PasswordGate roomCode={roomCode} prompt={passwordPrompt} onSubmit={onPassword} onLobby={onLobby} />
-      </div>
-    );
-  }
   return (
-    <div className="hud-center-note">
+    <RoomGate>
       <div className="hud-gate" data-qa="table-gate">
         <p className="hud-note hud-note--lg" role="status">
           {fatal ?? (slow ? 'Der Tisch antwortet gerade nicht. Wir versuchen es weiter …' : `Tisch ${roomCode} wird geladen …`)}
@@ -52,6 +42,6 @@ export default function TableGate({ roomCode, fatal, passwordPrompt, onPassword,
           </button>
         </div>
       </div>
-    </div>
+    </RoomGate>
   );
 }

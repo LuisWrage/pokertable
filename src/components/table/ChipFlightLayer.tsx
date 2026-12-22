@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useEffectEvent, useLayoutEffect, useRef, useState, type MutableRefObject } from 'react';
-import { animate, motion, useMotionValue, useReducedMotion, useTransform } from 'framer-motion';
+import { animate, motion, useMotionValue, useTransform } from 'framer-motion';
+import { useReducedMotion } from '../../hooks/useReducedMotion';
 import type { PublicTableState } from '../../types/protocol';
 import {
   POT_PILE_MAX,
@@ -15,7 +16,8 @@ import {
 import { chipsAt, useChipLedger } from '../../utils/chipLedger';
 import { MOTION, diffSeatActions, slideSeconds, type SeatActionEvent } from '../../hooks/useSeatActionEvents';
 import type { OwnGlide } from '../../hooks/useBetDraft';
-import ChipStack, { type ChipVariant } from './ChipStack';
+import type { ChipVariant } from './ChipStack';
+import GlidingChips from './GlidingChips';
 import { STAGE_H_CQW, type CenterLayout, type Pt, type SlotLayout } from './layout';
 
 /** Weighted tabletop glide (spec): no overshoot, no bounce. */
@@ -113,7 +115,7 @@ export function useChipFlights(
     stackPile?: (seatIndex: number, stack: number) => ChipColumn[] | undefined;
   } = {},
 ): Result {
-  const reduce = useReducedMotion() ?? false;
+  const reduce = useReducedMotion();
   const { ownGlide } = opts;
   const stackPile = (seatIndex: number, stack: number) =>
     opts.stackPile?.(seatIndex, stack) ?? buildStackPile(stack, tableChips(state.config.smallBlind, state.config.bigBlind), seatIndex);
@@ -407,7 +409,7 @@ function FlightPile({ f, onDone, stageH }: { f: Flight; onDone: (id: number) => 
   const columns = started || whole ? f.columns : f.preColumns ?? f.columns;
   return (
     <motion.div className={`kyoto-flight${f.under ? ' is-under' : ''}${landed ? ' is-landed' : ''}`} style={{ left: `${f.from.x}%`, top: `${f.from.y}%`, x, y, opacity }}>
-      <ChipStack variant={f.variant} columns={columns} glide={{ p, start: f.start, end: f.end, joins: f.joins }} />
+      <GlidingChips variant={f.variant} columns={columns} p={p} start={f.start} end={f.end} joins={f.joins} />
     </motion.div>
   );
 }

@@ -1,6 +1,6 @@
 import { isPublicTable, watchCasual } from '../../utils/publicCasual';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { AnimatePresence, useReducedMotion } from 'framer-motion';
+import { AnimatePresence } from 'framer-motion';
 import { useStagedTableState } from '../../utils/showdownStages';
 import { useEmoteBar, useLoadout } from '../../cosmetics/loadoutStore';
 import { BACKGROUND_SRC } from '../../cosmetics/loadout';
@@ -31,6 +31,8 @@ import HeroMicroBar from './HeroMicroBar';
 import JoinDialog from './JoinDialog';
 import ShowCardsBar from './ShowCardsBar';
 import StagingBar from './StagingBar';
+import PasswordGate from './PasswordGate';
+import RoomGate from './RoomGate';
 import TableGate from './TableGate';
 import ToastStack from './ToastStack';
 import TurnBanner from './TurnBanner';
@@ -53,6 +55,7 @@ import { abandonOpenSession } from '../../competitive/profileStore';
 import { claimTable, releaseTable } from '../../competitive/tableLock';
 import { getTier } from '../../competitive/tiers';
 import { bookSettlement, readProfile, updateProfile, useCompetitiveProfile } from '../../hooks/useCompetitiveProfile';
+import { useReducedMotion } from '../../hooks/useReducedMotion';
 import AfkKickPopover from '../competitive/AfkKickPopover';
 import CompetitiveExitModal from '../competitive/CompetitiveExitModal';
 import OrbitStatus from '../competitive/OrbitStatus';
@@ -604,18 +607,12 @@ export default function RoomShell({ roomCode, inviteKey, navigate }: Props) {
   );
 
   if (!state) {
-    return (
-      <div className="hud-room">
-        <div className="kyoto-viewport kyoto-viewport--live" aria-hidden />
-        <TableGate
-          roomCode={roomCode}
-          fatal={conn.fatal}
-          passwordPrompt={conn.passwordPrompt}
-          onPassword={conn.submitPassword}
-          onRetry={conn.retry}
-          onLobby={() => navigate('/')}
-        />
-      </div>
+    return conn.passwordPrompt ? (
+      <RoomGate>
+        <PasswordGate roomCode={roomCode} prompt={conn.passwordPrompt} onSubmit={conn.submitPassword} onLobby={() => navigate('/')} />
+      </RoomGate>
+    ) : (
+      <TableGate roomCode={roomCode} fatal={conn.fatal} onRetry={conn.retry} onLobby={() => navigate('/')} />
     );
   }
 

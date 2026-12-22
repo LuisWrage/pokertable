@@ -1,5 +1,6 @@
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { useMobileLayout } from '../../hooks/useMobileLayout';
+import { afterPageLoad, openShop, preloadParts } from '../../utils/appParts';
 import { preloadTableSprites, preloadClubAssets } from '../../utils/assetPreloader';
 import { soundEngine } from '../../audio/soundEngine';
 import { clearSummary, readSummary, type CompetitiveSummary } from '../../competitive/clientSession';
@@ -13,7 +14,6 @@ import CompetitiveLobby from '../competitive/CompetitiveLobby';
 import CompetitiveSummaryModal from '../competitive/CompetitiveSummaryModal';
 import SeasonLeaderboard from '../competitive/SeasonLeaderboard';
 import CasualDock from './CasualDock';
-import CosmeticShopView from './CosmeticShopView';
 import AccountSheet from './AccountSheet';
 import { renameAccount, useAccount } from '../../account/accountStore';
 import type { AccountStatus } from '../../account/accountSync';
@@ -27,6 +27,8 @@ import {
   type CasualPreview,
   type CompetitivePreview,
 } from './stageScene';
+
+const CosmeticShopView = lazy(openShop);
 
 /** Least free height (px) between top line and menu in which the table still reads as a table. */
 const MIN_ROOM_PX = 128;
@@ -79,10 +81,16 @@ export default function Lobby({ navigate }: Props) {
     setTableView('competitive');
   });
 
-  useEffect(() => {
-    preloadTableSprites();
-    preloadClubAssets();
-  }, []);
+  // The start page comes first; then the table, the shop and their pictures, so nothing pops in later.
+  useEffect(
+    () =>
+      afterPageLoad(() => {
+        preloadParts();
+        preloadTableSprites();
+        preloadClubAssets();
+      }),
+    [],
+  );
 
   const onCommitName = useCallback(
     (raw: string) => {
@@ -170,7 +178,11 @@ export default function Lobby({ navigate }: Props) {
 
       <main className="lc-main">
         {view === 'rangliste' && <SeasonLeaderboard profile={profile} name={name.trim()} />}
-        {view === 'shop' && <CosmeticShopView />}
+        {view === 'shop' && (
+          <Suspense fallback={null}>
+            <CosmeticShopView />
+          </Suspense>
+        )}
         {view === 'konto' && <AccountSheet />}
       </main>
 

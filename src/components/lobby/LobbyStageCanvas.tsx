@@ -1,8 +1,7 @@
 import { useEffect, useMemo, useRef, type CSSProperties } from 'react';
-import { AnimatePresence, motion } from 'framer-motion';
 import { soundEngine } from '../../audio/soundEngine';
-import { STOOL_SRC, TABLE_SRC } from '../../config/assets';
-import { cardBackSrc } from '../../config/assets';
+import { STOOL_SRC, TABLE_SRC, cardBackSrc } from '../../config/assets';
+import { prefersReducedMotion } from '../../hooks/useReducedMotion';
 import ChipStack from '../table/ChipStack';
 import { chipSignature, stoolSlots, type StageScene } from './stageScene';
 
@@ -24,10 +23,6 @@ const TICK_GAP_MS = 55;
 const MAX_STOOLS = 9;
 
 type VarStyle = CSSProperties & Record<`--${string}`, string | number>;
-
-function prefersReducedMotion(): boolean {
-  return typeof window !== 'undefined' && typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-}
 
 /**
  * The whole lobby is this room: basalt floor, the real hinoki table, stools, two washi cards and a clay chip pile in
@@ -107,20 +102,11 @@ export default function LobbyStageCanvas({ scene, dockHeight, topHeight, paralla
             })}
 
             <div className="lc-signet">
-              <AnimatePresence initial={false}>
-                <motion.span
-                  key={signet}
-                  className="lc-signet-text"
-                  initial={{ opacity: 0 }}
-                  animate={{ opacity: 1 }}
-                  exit={{ opacity: 0 }}
-                  transition={{ duration: 0.32, ease: 'easeOut' }}
-                >
-                  {scene.signetName}
-                  <span className="lc-signet-dot"> · </span>
-                  <span className="lc-num">{scene.signetBlinds}</span>
-                </motion.span>
-              </AnimatePresence>
+              <span className="lc-signet-text" key={signet}>
+                {scene.signetName}
+                <span className="lc-signet-dot"> · </span>
+                <span className="lc-num">{scene.signetBlinds}</span>
+              </span>
             </div>
 
             <div className="lc-felt-cards">

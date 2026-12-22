@@ -1,6 +1,5 @@
 import { createContext, useContext, type CSSProperties, type ReactNode, type SyntheticEvent } from 'react';
-import { motion, useTransform, type MotionValue } from 'framer-motion';
-import { chipAt, chipDiscVars, placeIn, type ChipColumn, type ClayChipVisual } from '../../utils/chipBreakdown';
+import { chipAt, chipDiscVars, type ChipColumn, type ClayChipVisual } from '../../utils/chipBreakdown';
 import { CHIP_SKIN_SRC, type ChipSkinId } from '../../cosmetics/loadout';
 
 export type ChipVariant = 'playerStack' | 'streetBet' | 'centerPot';
@@ -18,11 +17,8 @@ export interface ChipStackProps {
   className?: string;
   /** Chip set; default: the one of the table. */
   skin?: ChipSkinId;
-  /**
-   * In flight (`p` 0 -> 1): every colour travels from its column in `start` to its column in `end`. `joins`: chips
-   * lie there already, so the ground shadow of the moving pile fades before it would darken theirs.
-   */
-  glide?: { p: MotionValue<number>; start?: ChipColumn[]; end?: ChipColumn[]; joins?: boolean };
+  /** Draws one column with its chips; default: it stands still. */
+  renderColumn?: (col: ChipColumn, chips: ReactNode) => ReactNode;
 }
 
 const VARIANT_CLASS: Record<ChipVariant, string> = {
@@ -53,26 +49,11 @@ export function ChipDisc({ visual, i, jitter }: { visual: ClayChipVisual; i: num
   );
 }
 
-function GlideColumn({ col, glide, children }: { col: ChipColumn; glide: NonNullable<ChipStackProps['glide']>; children: ReactNode }) {
-  const a = placeIn(col, glide.start);
-  const b = placeIn(col, glide.end);
-  const x = useTransform(glide.p, (v) => `calc(${(a.x + (b.x - a.x) * v - col.offsetX).toFixed(3)} * var(--s))`);
-  const y = useTransform(glide.p, (v) => `calc(${(a.y + (b.y - a.y) * v - col.offsetY).toFixed(3)} * var(--s))`);
-  const shade = useTransform(glide.p, (v) => (glide.joins ? Math.max(0, Math.min(1, (0.98 - v) / 0.2)) : 1));
-  const vars: VarStyle = { '--ox': col.offsetX, '--oy': col.offsetY };
-  return (
-    <motion.span className="kyoto-chip-col" style={{ ...vars, x, y }}>
-      <motion.span className="kyoto-chip-ground" style={{ opacity: shade }} />
-      {children}
-    </motion.span>
-  );
-}
-
 /**
  * Real 2.5D stoneware chip pile. Centred on its zero-size parent anchor: per column a soft ground shadow, then each
  * chip lifted by one vertical step with a solid clay edge underneath (see .kyoto-chip-* in table.css).
  */
-export default function ChipStack({ columns, variant, className, skin, glide }: ChipStackProps) {
+export default function ChipStack({ columns, variant, className, skin, renderColumn }: ChipStackProps) {
   const table = useContext(TableChipSkin);
   if (columns.length === 0) return null;
   const worn = skin ?? table;
@@ -82,8 +63,8 @@ export default function ChipStack({ columns, variant, className, skin, glide }: 
         {columns.map((col) => {
           const vars: VarStyle = { '--ox': col.offsetX, '--oy': col.offsetY };
           const chips = Array.from({ length: col.count }, (_, i) => <ChipDisc key={i} visual={chipAt(col, i)} i={i} jitter={col.jitters[i] ?? 0} />);
-          return glide ? (
-            <GlideColumn key={col.denomination} col={col} glide={glide}>{chips}</GlideColumn>
+          return renderColumn ? (
+            renderColumn(col, chips)
           ) : (
             <span className="kyoto-chip-col" style={vars} key={col.denomination}>
               <span className="kyoto-chip-ground" />
