@@ -286,7 +286,7 @@ export default function CompetitiveLobby({ navigate, active, profile, name, onNe
         ) : (
           refusal && (
             <p className="lc-match-status is-open" role="status" data-qa="join-refusal">
-              {refusal} Dein Buy-in ist zurück in der Bankroll.
+              {refusal} Dein Buy-In ist zurück in der Bankroll.
             </p>
           )
         )}

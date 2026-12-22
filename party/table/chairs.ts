@@ -78,7 +78,7 @@ export class Chairs {
     }
     this.table.sendError(connId, 'SEAT_RESERVED', this.table.isPublic()
       ? 'Ein Platz wird frei. Du sitzt ab der nächsten Hand am Tisch.'
-      : 'Platz reserviert — du übernimmst ihn direkt nach dieser Hand.');
+      : 'Platz reserviert. Du übernimmst ihn direkt nach dieser Hand.');
     this.table.view.broadcast();
   }
 

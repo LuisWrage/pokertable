@@ -70,7 +70,7 @@ echten Regeln spielen. Auch die Mitspieler, die öffentliche Tische füllen, sin
 `npm run deploy` baut die Seite und stellt sie zusammen mit dem Server online. Das passiert dabei:
 
 - **Laufende Hände enden sofort**, denn jeder Tisch startet neu. Selbst erstellte Tische behalten ihre Regeln und ihr
-  Passwort, aber niemand sitzt mehr und die Chips sind weg. An Competitive-Tischen bekommt jeder sein Buy-in zurück, und
+  Passwort, aber niemand sitzt mehr und die Chips sind weg. An Competitive-Tischen bekommt jeder sein Buy-In zurück, und
   die laufende Runde zählt nicht. Fertige Hände sind sicher.
 - Etwa eine Minute lang antworten alte und neue Version gemischt. Fehlt in dieser Zeit eine Datei, lädt die Seite sich
   einmal selbst neu.

@@ -26,7 +26,7 @@ Judge looks only by screenshots (`scripts/qa/gallery.mjs`), never by reading the
 - A number and its unit never share one monospace string: `Qty` in the lobby, the small unit in `BetTag` at the table. Fractions like `34/18` touch.
 - Smallest type at the table: names 11px, stacks and bets 10px, units 9px. Contrast at least 4.5:1. A long value steps its type down (`is-long`), it is never cut.
 - Numbers, times and codes are written by `src/utils/format.ts`. On the table a million and more is short ("1,25 Mio", rounded down); buttons, ranking and Abrechnung show the exact number.
-- One word per thing: Rangliste, Menü, Abrechnung, Host-Steuerung, Host, Aussetzen, Entfernen, Nachkaufen, Freie Plätze, Saison, Stufe, Main Pot, Side Pot N, "ist abwesend" (AFK only as the short tag on a stool). Poker words stay English (Check, Call, Raise, Fold, All-in, Big Blind). Address the player with "du".
+- One word per thing: Rangliste, Menü, Abrechnung, Host-Steuerung, Host, Aussetzen, Entfernen, Nachkaufen, Freie Plätze, Saison, Stufe, Main Pot, Side Pot N, "ist abwesend" (AFK only as the short tag on a stool). Poker words stay English (Check, Call, Raise, Fold, All-In, Buy-In, Startstack, Big Blind). Address the player with "du".
 - Full sentences, no dash as punctuation, no `[ LABEL ]`, no ALL-CAPS labels, no greyed-out teasers for things that do not exist, never the word "Kyoto".
 - Hand names are the German ones (`germanHandLabel`). The pot somebody takes is "Pot N" without a plus; only the net column carries a sign.
 

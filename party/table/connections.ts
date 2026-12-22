@@ -58,7 +58,7 @@ export class Connections {
           // Competitive: a session settled while this player was away (90 s disconnect, AFK kick) is handed over now.
           if (gone.settlement) this.table.send(connId, { type: 'competitive:sessionSettled', settlement: gone.settlement });
         } else if ((!meta && !gone) || meta?.kicked || gone?.kicked) {
-          this.table.sendError(connId, 'SESSION_EXPIRED', 'Deine Sitzung ist abgelaufen — bitte setz dich neu hin.');
+          this.table.sendError(connId, 'SESSION_EXPIRED', 'Deine Sitzung ist abgelaufen. Bitte setz dich neu hin.');
         } else if (meta) {
           this.table.sendError(connId, 'INVALID_SEAT_TOKEN', 'Ungültiger Sitz-Schlüssel.');
         }
@@ -130,7 +130,7 @@ export class Connections {
     }
     r.dropped += 1;
     if (r.dropped === 1) {
-      this.table.sendError(connId, 'RATE_LIMITED', 'Zu viele Nachrichten — bitte langsamer.');
+      this.table.sendError(connId, 'RATE_LIMITED', 'Zu viele Nachrichten auf einmal. Bitte warte kurz.');
     }
     if (r.dropped > LIMITS.maxDroppedPerWindow) {
       r.closed = true;

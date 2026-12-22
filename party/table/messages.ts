@@ -14,7 +14,7 @@ export class Messages {
   receive(connId: string, raw: unknown): Promise<void> {
     if (!this.table.connections.takeToken(connId)) return Promise.resolve();
     if (this.queued >= LIMITS.maxQueuedMessages) {
-      this.table.sendError(connId, 'SERVER_BUSY', 'Der Tisch ist gerade überlastet — Nachricht verworfen.');
+      this.table.sendError(connId, 'SERVER_BUSY', 'Der Tisch ist gerade überlastet. Bitte versuch es gleich noch einmal.');
       return Promise.resolve();
     }
     const parsed = parseClientMessage(raw);

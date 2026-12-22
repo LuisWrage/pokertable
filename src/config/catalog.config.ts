@@ -41,7 +41,7 @@ export const catalog = [
   item('emote_fan_hide', 'emote', 'Fächer vors Gesicht', 30, rotation),
   item('emote_crane_clap', 'emote', 'Kranich-Applaus', 30, rotation),
   item('emote_storm_cloud', 'emote', 'Bad-Beat-Gewitter', 30, rotation),
-  item('emote_lantern_glow', 'emote', 'All-in-Fokus', 30, rotation),
+  item('emote_lantern_glow', 'emote', 'All-In-Fokus', 30, rotation),
   item('emote_koi_splash', 'emote', 'Großer Pot', 30, rotation),
   item('emote_cat_wave', 'emote', 'Maneki-Neko winkt', 30, rotation),
   item('throw_paper_plane', 'throw', 'Origami-Flieger', 0, base),

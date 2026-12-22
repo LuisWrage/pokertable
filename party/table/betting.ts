@@ -1,3 +1,4 @@
+import { fmtChips } from '../../src/utils/format';
 import { evaluateRaiseLegality, isActionIdempotentValid, type ServerSeatState } from '../../src/engine/pokerEngine';
 import type { ClientMessage, PlayerActionType } from '../../src/types/protocol';
 import type { ActionError, ActionSource, BettingStreet, PlayerMeta } from './model';
@@ -114,7 +115,7 @@ export class Betting {
     }
     // Idempotency guard: drops double clicks, retries and stale UI actions.
     if (!isActionIdempotentValid(this.table.state.handId, this.table.state.actionSeq, msg.handId, msg.actionSeq)) {
-      this.table.sendError(connId, 'STALE_ACTION', 'Aktion veraltet oder doppelt — ignoriert.');
+      this.table.sendError(connId, 'STALE_ACTION', 'Diese Aktion kam zu spät oder doppelt und zählt nicht.');
       return;
     }
     if (this.table.state.isPaused) {
@@ -153,11 +154,11 @@ export class Betting {
         label = 'Fold';
         break;
       case 'check':
-        if (toCall > 0) return { code: 'CANNOT_CHECK', message: `Check nicht möglich — ${toCall} zu callen.` };
+        if (toCall > 0) return { code: 'CANNOT_CHECK', message: `Check geht nicht, es sind ${fmtChips(toCall)} zu callen.` };
         label = 'Check';
         break;
       case 'call':
-        if (toCall <= 0) return { code: 'NOTHING_TO_CALL', message: 'Nichts zu callen — checke stattdessen.' };
+        if (toCall <= 0) return { code: 'NOTHING_TO_CALL', message: 'Es gibt nichts zu callen. Du kannst checken.' };
         pay = Math.min(toCall, seat.stack);
         recorded = pay === seat.stack ? 'allin' : 'call';
         label = recorded === 'allin' ? `All-In ${pay}` : `Call ${pay}`;
@@ -165,8 +166,8 @@ export class Betting {
       case 'bet':
       case 'raise':
       case 'allin': {
-        if (action === 'bet' && highBet > 0) return { code: 'INVALID_ACTION', message: 'Es gibt schon einen Einsatz — nutze Raise.' };
-        if (action === 'raise' && highBet === 0) return { code: 'INVALID_ACTION', message: 'Noch kein Einsatz — nutze Bet.' };
+        if (action === 'bet' && highBet > 0) return { code: 'INVALID_ACTION', message: 'Es gibt schon einen Einsatz. Du kannst erhöhen.' };
+        if (action === 'raise' && highBet === 0) return { code: 'INVALID_ACTION', message: 'Es gibt noch keinen Einsatz. Du kannst selbst setzen.' };
         if (seat.stack <= 0) return { code: 'INVALID_ACTION', message: 'Keine Chips mehr.' };
         let target: number;
         if (action === 'allin') {
@@ -180,7 +181,7 @@ export class Betting {
         const isAllIn = target === maxTotal;
         if (target <= highBet) {
           if (!isAllIn) {
-            return { code: 'RAISE_TOO_SMALL', message: `Mindestens auf ${this.table.state.minRaiseTo} erhöhen.` };
+            return { code: 'RAISE_TOO_SMALL', message: `Du musst mindestens auf ${fmtChips(this.table.state.minRaiseTo)} erhöhen.` };
           }
           // All-in for no more than the call amount = calling all-in.
           pay = seat.stack;
@@ -191,7 +192,7 @@ export class Betting {
         if (hand.raiseLocked.has(seatIndex)) {
           return {
             code: 'RAISE_NOT_ALLOWED',
-            message: 'Ein zu kleines All-In öffnet die Setzrunde nicht erneut — nur Call oder Fold.',
+            message: 'Das All-In davor war zu klein für eine neue Erhöhung. Du kannst nur callen oder folden.',
           };
         }
         const legality = evaluateRaiseLegality({
@@ -202,7 +203,7 @@ export class Betting {
           isAllIn,
         });
         if (!legality.isValid) {
-          return { code: 'RAISE_TOO_SMALL', message: `Mindestens auf ${this.table.state.minRaiseTo} erhöhen.` };
+          return { code: 'RAISE_TOO_SMALL', message: `Du musst mindestens auf ${fmtChips(this.table.state.minRaiseTo)} erhöhen.` };
         }
         pay = target - seat.currentBet;
         recorded = isAllIn ? 'allin' : action;
