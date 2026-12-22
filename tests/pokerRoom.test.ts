@@ -309,6 +309,20 @@ describe('PokerTable — hand state machine', () => {
     expect(s.activeSeatIndex).toBe(1); // BB first postflop
   });
 
+  it('asks the small blind nothing when the big blind is all-in for less than the small blind', async () => {
+    const h = makeHarness({ decks: [riggedDeck([['AS', 'AH'], ['KS', 'KH']], ['2C', '7D', '9H', '3S', '5D'])] });
+    await setupTable(h, 2);
+    h.table.debugServerState().seats[1]!.stack = 4; // 10/20: less than the small blind
+    await h.send('a', { type: 'admin:startHand' });
+    let s = h.state('spec');
+    expect(s.activeSeatIndex).toBeNull();
+    expect(s.uncalledReturn).toMatchObject({ seatIndex: 0, amount: 6 });
+    await h.tick(3600);
+    s = h.state('spec');
+    expect(s.street).toBe('showdown');
+    expect(s.lastHandLog?.winners.map((w) => [w.name, w.amount])).toEqual([['Ben', 8]]);
+  });
+
   it('returns an unmatched overbet without marking the losing shover as a winner', async () => {
     const deck = riggedDeck([['AS', 'AH'], ['KS', 'KH']], ['2C', '7D', '9H', '3S', '5D']);
     const h = makeHarness({ decks: [deck] });

@@ -2548,9 +2548,12 @@ export class PokerTable {
     for (const i of [...hand.toAct]) if (!able.includes(i)) hand.toAct.delete(i);
     if (hand.toAct.size === 0) return true;
     if (able.length === 1) {
-      // Lone player with chips behind vs. all-ins: nothing to decide once the bet is matched.
-      const s = this.state.seats[able[0]]!;
-      if (s.currentBet >= this.state.currentHighBet) return true;
+      // Lone player with chips behind vs. all-ins: nothing to decide once every opponent's chips are matched. The
+      // chips count, not the bet to call: a big blind that is all-in for less asks nobody for the full blind.
+      const own = this.state.seats[able[0]]!.playerId;
+      const contribs = [...hand.contrib.values()];
+      const committed = contribs.find((c) => c.playerId === own)!.committed;
+      if (contribs.every((c) => c.playerId === own || c.committed <= committed)) return true;
     }
     return false;
   }
