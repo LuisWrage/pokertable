@@ -13,6 +13,21 @@ import {
 import { LIMITS } from './options';
 import type { Table } from './table';
 
+type JoinMessage = Extract<ClientMessage, { type: 'seat:join' }>;
+
+interface Chair {
+  seatIndex: number;
+  name: string;
+  /** Public table of a player: came with the invite link. */
+  invited: boolean;
+  /** Chair held by the matchmaker. */
+  held: number | undefined;
+  occupant: ServerSeatState | null;
+  /** Bot or guest who gives up the chair. */
+  yielding: PlayerMeta | null;
+  compJoin: CompetitiveJoinInfo | null;
+}
+
 /** Sitting down and getting up: buy-in, return with the remembered stack, cash-out, ledger memory. */
 export class Seating {
   readonly departed = new Map<string, DepartedPlayer>();
@@ -25,110 +40,14 @@ export class Seating {
   async handleJoin(
     connId: string,
     conn: ConnInfo,
-    msg: Extract<ClientMessage, { type: 'seat:join' }>,
+    msg: JoinMessage,
     /** Reservation id that becomes the playerId of a first-time player (bot-seat takeover after a hand). */
     preferredPlayerId?: string
   ) {
-    // 0) Password rooms: a valid seat token or the correct password authorizes this socket.
-    if (!conn.authorized) {
-      const tokenOk = Boolean(msg.playerId && msg.seatToken && this.table.connections.tokenMatches(msg.playerId, msg.seatToken));
-      if (!tokenOk && !(await this.table.connections.checkPassword(connId, msg.password))) return;
-      if (!this.table.conns.has(connId)) return;
-      conn.authorized = true;
-      this.table.view.broadcast(); // first state:sync for this socket, even if the join fails below
-    }
-
-    // 1) Reconnect of a SEATED player via playerId + seatToken: just rebind the socket.
-    if (msg.playerId && msg.seatToken) {
-      const known = this.table.players.get(msg.playerId);
-      if (known && safeEqual(known.seatToken, msg.seatToken)) {
-        const bound = conn.playerId ? this.table.players.get(conn.playerId) : null;
-        if (bound && bound !== known) {
-          this.table.sendError(connId, 'ALREADY_SEATED', 'Diese Verbindung sitzt bereits am Tisch.');
-          return;
-        }
-        this.table.connections.bind(connId, known);
-        const knownSeat = this.table.seatOf(known);
-        if (knownSeat && msg.loadout) applyLoadout(knownSeat, msg.loadout);
-        this.table.send(connId, { type: 'session:auth', playerId: known.playerId, seatToken: known.seatToken });
-        this.table.view.broadcast();
-        return;
-      }
-    }
-    if (conn.playerId && this.table.players.has(conn.playerId)) {
-      this.table.sendError(connId, 'ALREADY_SEATED', 'Du sitzt bereits am Tisch.');
-      return;
-    }
-
-    const competitive = this.table.isCompetitive();
-    let compJoin: CompetitiveJoinInfo | null = null;
-    if (competitive) {
-      const tier = this.table.competitiveTier()!;
-      if (!msg.competitive) {
-        this.table.sendError(connId, 'COMPETITIVE_JOIN_REQUIRED', 'Competitive-Tische startest du aus der Competitive-Lobby.');
-        return;
-      }
-      if (msg.competitive.buyIn < tier.minBuyIn || msg.competitive.buyIn > tier.maxBuyIn) {
-        this.table.sendError(connId, 'BUYIN_OUT_OF_RANGE', `Buy-In zwischen ${tier.minBuyIn.toLocaleString('de-DE')} und ${tier.maxBuyIn.toLocaleString('de-DE')} Chips.`);
-        return;
-      }
-      compJoin = msg.competitive;
-    }
-    // Competitive: the player never picks a chair; the server seats them on a free or simulated seat.
-    // Public tables: the chair the matchmaker held for this person (validated below).
-    const held = msg.matchReservationId
-      ? [...this.table.matchmaking.holds].find(([i, h]) => h.reservationId === msg.matchReservationId && this.table.matchmaking.isHeld(i))?.[0]
-      : undefined;
-    if (msg.matchReservationId && held === undefined) {
-      this.table.sendError(connId, 'RESERVATION_EXPIRED', 'Deine Platzreservierung ist abgelaufen. Bitte such erneut.');
-      return;
-    }
-    const invited = this.table.isOpenTable() && conn.invited;
-    const seatIndex = this.table.isPublic()
-      ? (preferredPlayerId !== undefined && !this.table.isOpenTable() ? msg.seatIndex : this.table.chairs.forPublicGuest(connId, invited, msg.seatIndex, preferredPlayerId !== undefined))
-      : held !== undefined ? held : competitive ? this.table.chairs.forCompetitivePlayer(msg.seatIndex) : msg.seatIndex;
-    if (this.table.isPublic() && seatIndex < 0) {
-      this.table.sendError(connId, 'TABLE_FULL', 'Dieser Tisch ist voll. Wähle den nächsten Tisch.');
-      return;
-    }
-    if (competitive && seatIndex < 0) {
-      this.table.sendError(connId, 'TABLE_FULL', 'Dieser Competitive-Tisch ist voll.');
-      return;
-    }
-    if (seatIndex < 0 || seatIndex >= this.table.state.config.maxSeats) {
-      this.table.sendError(connId, 'INVALID_SEAT', 'Diesen Platz gibt es nicht.');
-      return;
-    }
-    const name = sanitizeName(msg.name);
-    if (!name) {
-      this.table.sendError(connId, 'INVALID_NAME', 'Bitte gib einen Namen ein.');
-      return;
-    }
-    const occupant = this.table.state.seats[seatIndex];
-    const occupantMeta = occupant ? this.table.players.get(occupant.playerId) ?? null : null;
-    // Full public table: an invited guest may also take the chair of somebody who came in through the public list.
-    const yielding = occupantMeta && (occupantMeta.isBot || (invited && this.table.chairs.mustYield(occupantMeta))) ? occupantMeta : null;
-    if ((occupant && !yielding) || this.table.chairs.claimed.has(seatIndex)) {
-      this.table.sendError(connId, 'SEAT_TAKEN', 'Dieser Platz ist schon besetzt.');
-      return;
-    }
-    if (held === undefined && this.table.matchmaking.isHeld(seatIndex)) {
-      this.table.sendError(connId, 'SEAT_TAKEN', 'Dieser Platz ist schon für jemanden reserviert.');
-      return;
-    }
-    const nameKey = nameKeyOf(name);
-    for (const m of this.table.players.values()) {
-      if (m.isBot) continue; // a bot with this name is renamed once the human sits down
-      if (nameKeyOf(m.name) === nameKey) {
-        this.table.sendError(connId, 'NAME_TAKEN', 'Dieser Name sitzt schon am Tisch.');
-        return;
-      }
-    }
-    const reservation = this.table.chairs.promised.get(seatIndex);
-    if (reservation && reservation.connId !== connId) {
-      this.table.sendError(connId, 'SEAT_TAKEN', 'Dieser Platz ist schon für jemanden reserviert.');
-      return;
-    }
+    if (!(await this.mayJoin(connId, conn, msg)) || this.isBackAlready(connId, conn, msg)) return;
+    const chair = this.chooseChair(connId, conn, msg, preferredPlayerId);
+    if (!chair) return;
+    const { seatIndex, name, occupant, yielding, compJoin } = chair;
     if (occupant && yielding) {
       if (this.table.isParticipant(occupant)) {
         // The bot holds cards in the running hand: reserve the seat, take it over right after the hand.
@@ -141,67 +60,18 @@ export class Seating {
       else await this.table.chairs.yield(yielding);
     }
 
-    // 2) Returning player (same identity, same socket, or same name in this room session):
-    //    re-sits with the stack they cashed out — never with a fresh buy-in.
-    let returning: DepartedPlayer | null = null;
-    let keepToken = false;
     // Competitive: every session is a fresh buy-in from the bankroll (no stack memory between sessions).
-    if (!competitive && msg.playerId && msg.seatToken) {
-      const gone = this.departed.get(msg.playerId);
-      if (gone && !gone.kicked && safeEqual(gone.seatToken, msg.seatToken)) {
-        returning = gone;
-        keepToken = true;
-      }
-    }
-    if (!competitive && !returning && conn.lastPlayerId) {
-      const gone = this.departed.get(conn.lastPlayerId);
-      if (gone && !gone.kicked) {
-        returning = gone;
-        keepToken = true;
-      }
-    }
-    if (!competitive && !this.table.isPublic() && !returning) returning = this.findDepartedByName(nameKey); // token is rotated below
-
+    const { returning, keepToken } = compJoin ? { returning: null, keepToken: false } : this.findReturning(conn, msg, nameKeyOf(name));
     const playerId = returning?.playerId ?? preferredPlayerId ?? newPlayerId();
     this.table.chairs.claimed.add(seatIndex);
-    let stack = 0;
-    let addedBuyIn = 0;
+    let bought: { stack: number; addedBuyIn: number } | null;
     try {
-      if (returning) {
-        const carry = returning.cashedOut;
-        if (carry > 0) {
-          // The cashed-out chips go back on the table (economy: debit what onPlayerCashOut credited).
-          const result = await this.table.economy.onPlayerBuyIn({
-            playerId,
-            roomCode: this.table.roomCode,
-            requestedAmount: carry,
-            tierId: this.table.state.config.tierId,
-          });
-          if (!result.approved || result.grantedStack < carry) {
-            if (result.approved && result.grantedStack > 0) await this.cashOut(playerId, result.grantedStack);
-            this.table.sendError(connId, 'BUYIN_REJECTED', result.reason ?? 'Buy-In abgelehnt.');
-            return;
-          }
-          stack = carry;
-        }
-        // carry === 0: busted. Sits down with 0 and must go through game:requestRebuy + host approval.
-      } else {
-        const result = await this.table.economy.onPlayerBuyIn({
-          playerId,
-          roomCode: this.table.roomCode,
-          requestedAmount: compJoin ? compJoin.buyIn : this.table.state.config.startingStack,
-          tierId: this.table.state.config.tierId,
-        });
-        if (!result.approved || result.grantedStack <= 0) {
-          this.table.sendError(connId, 'BUYIN_REJECTED', result.reason ?? 'Buy-In abgelehnt.');
-          return;
-        }
-        stack = result.grantedStack;
-        addedBuyIn = stack;
-      }
+      bought = await this.buyIn(connId, playerId, returning, compJoin?.buyIn ?? this.table.state.config.startingStack);
     } finally {
       this.table.chairs.claimed.delete(seatIndex);
     }
+    if (!bought) return;
+    const { stack, addedBuyIn } = bought;
     if (!this.table.conns.has(connId)) {
       // Socket vanished during the buy-in: hand the chips straight back.
       if (stack > 0) await this.cashOut(playerId, stack);
@@ -228,7 +98,7 @@ export class Seating {
       tomatoCharge: null,
       isBot: false,
       isSimulatedOpponent: false,
-      invited,
+      invited: chair.invited,
       comp: compJoin ? this.table.competitive.newTrack(stack, compJoin.strikesInLast24h, compJoin.currentRp) : null,
     };
     this.table.players.set(playerId, meta);
@@ -256,12 +126,12 @@ export class Seating {
     this.table.send(connId, { type: 'session:auth', playerId, seatToken: meta.seatToken });
     if (stack <= 0) this.table.sendError(connId, 'NO_CHIPS', 'Keine Chips mehr. Frag einen Nachkauf an.');
     this.table.chairs.dropPromisesTo(connId);
-    if (held !== undefined) {
-      this.table.matchmaking.holds.delete(held);
+    if (chair.held !== undefined) {
+      this.table.matchmaking.holds.delete(chair.held);
       this.table.matchmaking.listener?.confirmed(msg.matchReservationId!);
     }
     this.table.arrivals.coolingSeats.delete(seatIndex);
-    this.table.bots.renameThoseCalled(nameKey);
+    this.table.bots.renameThoseCalled(nameKeyOf(name));
     this.table.host.ensure();
     this.table.bots.sync(); // seat freed during the buy-in (or a takeover) is refilled; enables auto-start with bots
     this.table.dealing.scheduleAutoStart();
@@ -269,6 +139,122 @@ export class Seating {
     // A newcomer at a table that is already playing (often still waiting for the next deal) gets a greeting now
     // and then. The first person at a fresh table does not: the bots greet with their own arrival instead.
     if (this.table.handCounter > 0 && !returning) this.table.botSocial.inviteReplies(playerId, 'welcome', undefined, 1);
+  }
+
+  /** Password rooms: a valid seat token or the correct password authorizes this socket. */
+  private async mayJoin(connId: string, conn: ConnInfo, msg: JoinMessage): Promise<boolean> {
+    if (conn.authorized) return true;
+    const tokenOk = Boolean(msg.playerId && msg.seatToken && this.table.connections.tokenMatches(msg.playerId, msg.seatToken));
+    if (!tokenOk && !(await this.table.connections.checkPassword(connId, msg.password))) return false;
+    if (!this.table.conns.has(connId)) return false;
+    conn.authorized = true;
+    this.table.view.broadcast(); // first state:sync for this socket, even if the join fails below
+    return true;
+  }
+
+  /** Whoever still sits here only gets the socket back (playerId + seatToken); nobody sits down twice. */
+  private isBackAlready(connId: string, conn: ConnInfo, msg: JoinMessage): boolean {
+    const own = conn.playerId ? this.table.players.get(conn.playerId) : undefined;
+    const known = msg.playerId && msg.seatToken ? this.table.players.get(msg.playerId) : undefined;
+    if (known && safeEqual(known.seatToken, msg.seatToken!)) {
+      if (own && own !== known) {
+        this.table.sendError(connId, 'ALREADY_SEATED', 'Diese Verbindung sitzt bereits am Tisch.');
+        return true;
+      }
+      this.table.connections.bind(connId, known);
+      const seat = this.table.seatOf(known);
+      if (seat && msg.loadout) applyLoadout(seat, msg.loadout);
+      this.table.send(connId, { type: 'session:auth', playerId: known.playerId, seatToken: known.seatToken });
+      this.table.view.broadcast();
+      return true;
+    }
+    if (own) this.table.sendError(connId, 'ALREADY_SEATED', 'Du sitzt bereits am Tisch.');
+    return Boolean(own);
+  }
+
+  /** The chair this player gets and who has to make room for it. Null: refused, and the player knows why. */
+  private chooseChair(connId: string, conn: ConnInfo, msg: JoinMessage, preferredPlayerId: string | undefined): Chair | null {
+    const refuse = (code: string, message: string) => {
+      this.table.sendError(connId, code, message);
+      return null;
+    };
+    const { chairs, matchmaking } = this.table;
+    const tier = this.table.competitiveTier();
+    if (tier) {
+      if (!msg.competitive) return refuse('COMPETITIVE_JOIN_REQUIRED', 'Competitive-Tische startest du aus der Competitive-Lobby.');
+      if (msg.competitive.buyIn < tier.minBuyIn || msg.competitive.buyIn > tier.maxBuyIn) {
+        return refuse('BUYIN_OUT_OF_RANGE', `Buy-In zwischen ${tier.minBuyIn.toLocaleString('de-DE')} und ${tier.maxBuyIn.toLocaleString('de-DE')} Chips.`);
+      }
+    }
+    // The chair the matchmaker held for this person.
+    const held = msg.matchReservationId
+      ? [...matchmaking.holds].find(([i, h]) => h.reservationId === msg.matchReservationId && matchmaking.isHeld(i))?.[0]
+      : undefined;
+    if (msg.matchReservationId && held === undefined) {
+      return refuse('RESERVATION_EXPIRED', 'Deine Platzreservierung ist abgelaufen. Bitte such erneut.');
+    }
+    const invited = this.table.isOpenTable() && conn.invited;
+    const seatIndex = this.seatFor(connId, msg.seatIndex, held, invited, preferredPlayerId !== undefined);
+    if (seatIndex < 0 && this.table.isPublic()) return refuse('TABLE_FULL', 'Dieser Tisch ist voll. Wähle den nächsten Tisch.');
+    if (seatIndex < 0 && tier) return refuse('TABLE_FULL', 'Dieser Competitive-Tisch ist voll.');
+    if (seatIndex < 0 || seatIndex >= this.table.state.config.maxSeats) return refuse('INVALID_SEAT', 'Diesen Platz gibt es nicht.');
+    const name = sanitizeName(msg.name);
+    if (!name) return refuse('INVALID_NAME', 'Bitte gib einen Namen ein.');
+
+    const occupant = this.table.state.seats[seatIndex];
+    const occupantMeta = occupant ? this.table.players.get(occupant.playerId) ?? null : null;
+    // Full public table: an invited guest may also take the chair of somebody who came in through the public list.
+    const yielding = occupantMeta && (occupantMeta.isBot || (invited && chairs.mustYield(occupantMeta))) ? occupantMeta : null;
+    if ((occupant && !yielding) || chairs.claimed.has(seatIndex)) return refuse('SEAT_TAKEN', 'Dieser Platz ist schon besetzt.');
+    if (held === undefined && matchmaking.isHeld(seatIndex)) return refuse('SEAT_TAKEN', 'Dieser Platz ist schon für jemanden reserviert.');
+    // A bot with this name is renamed once the player sits down.
+    if ([...this.table.players.values()].some((m) => !m.isBot && nameKeyOf(m.name) === nameKeyOf(name))) {
+      return refuse('NAME_TAKEN', 'Dieser Name sitzt schon am Tisch.');
+    }
+    const promised = chairs.promised.get(seatIndex);
+    if (promised && promised.connId !== connId) return refuse('SEAT_TAKEN', 'Dieser Platz ist schon für jemanden reserviert.');
+    return { seatIndex, name, invited, held, occupant, yielding, compJoin: tier ? msg.competitive! : null };
+  }
+
+  /** Only a private table lets its players pick the chair themselves. -1: none is free. */
+  private seatFor(connId: string, wanted: number, held: number | undefined, invited: boolean, takesOver: boolean): number {
+    if (this.table.isPublic()) {
+      return takesOver && !this.table.isOpenTable() ? wanted : this.table.chairs.forPublicGuest(connId, invited, wanted, takesOver);
+    }
+    if (held !== undefined) return held;
+    return this.table.isCompetitive() ? this.table.chairs.forCompetitivePlayer(wanted) : wanted;
+  }
+
+  /**
+   * Somebody who sat here before (same identity, same socket, or in private rounds the same name) sits down again with
+   * the stack they cashed out, never with a fresh buy-in. Found by name alone, they get a new seat token.
+   */
+  private findReturning(conn: ConnInfo, msg: JoinMessage, nameKey: string): { returning: DepartedPlayer | null; keepToken: boolean } {
+    const byToken = msg.playerId && msg.seatToken ? this.departed.get(msg.playerId) : undefined;
+    if (byToken && !byToken.kicked && safeEqual(byToken.seatToken, msg.seatToken!)) return { returning: byToken, keepToken: true };
+    const bySocket = conn.lastPlayerId ? this.departed.get(conn.lastPlayerId) : undefined;
+    if (bySocket && !bySocket.kicked) return { returning: bySocket, keepToken: true };
+    return { returning: this.table.isPublic() ? null : this.findDepartedByName(nameKey), keepToken: false };
+  }
+
+  /** The stack to sit down with. Null: refused, and the player knows why. */
+  private async buyIn(connId: string, playerId: string, returning: DepartedPlayer | null, fresh: number): Promise<{ stack: number; addedBuyIn: number } | null> {
+    // Busted before: sits down with 0 and must go through game:requestRebuy + host approval.
+    if (returning && returning.cashedOut <= 0) return { stack: 0, addedBuyIn: 0 };
+    // Cashed-out chips go back on the table (economy: debit what onPlayerCashOut credited).
+    const requestedAmount = returning ? returning.cashedOut : fresh;
+    const result = await this.table.economy.onPlayerBuyIn({
+      playerId,
+      roomCode: this.table.roomCode,
+      requestedAmount,
+      tierId: this.table.state.config.tierId,
+    });
+    if (!result.approved || result.grantedStack < (returning ? requestedAmount : 1)) {
+      if (returning && result.approved && result.grantedStack > 0) await this.cashOut(playerId, result.grantedStack);
+      this.table.sendError(connId, 'BUYIN_REJECTED', result.reason ?? 'Buy-In abgelehnt.');
+      return null;
+    }
+    return returning ? { stack: requestedAmount, addedBuyIn: 0 } : { stack: result.grantedStack, addedBuyIn: result.grantedStack };
   }
 
   private findDepartedByName(nameKey: string): DepartedPlayer | null {
