@@ -264,7 +264,8 @@ function roomyGeometry(stageH: number): PortraitGeometry {
     potPile: { x: 50, y: pot.y + POT_BOX.h / 2 + 6 + e * 0.05 },
     potPileMax: { columns: 3, perColumn: 6 },
     betPerColumn: e < 6 ? 3 : 5,
-    heroStack: { x: 72.8, y: heroCardTop - 2 },
+    // Inside the betting line and above the right hole card: neither covers it.
+    heroStack: { x: 71, y: heroCardTop - 2 - Math.min(2, e * 0.3) },
     hero,
     heroHand: { x: 50 - SEAT_R - 2.6, y: heroStoolY },
     // The folded pair stays in front of its owner, on the cloth the hole cards have just left.
