@@ -29,6 +29,8 @@ import {
   potBox,
   puckBox,
   toStagePct,
+  winLabelAt,
+  winLabelRange,
   type MobileSlot,
   type PortraitGeometry,
 } from '../src/config/mobileSeatAnchors';
@@ -315,6 +317,21 @@ describe('portrait geometry (round stools along the stadium, 2..9 seats)', () =>
             for (let j = i + 1; j < opp.length; j++) {
               expect(boxesOverlap(a, shownCardsBox(opp[j]), 0.3), `${n}-max ${opp[i].clock} / ${opp[j].clock}`).toBe(false);
             }
+          }
+        }
+      });
+
+      it('the "+N" of a won pot covers neither the status line, the board nor a shown hand, even on a 360px phone', () => {
+        for (const n of g.roomy ? [2, 3, 4, 5, 6] : [7, 8, 9]) {
+          const opp = mobileLayoutFor(n, g).slice(1);
+          for (const s of opp) {
+            const { top, bottom } = winLabelRange(s);
+            const board = boardBox(g);
+            expect(top, `${n}-max ${s.clock} on the status line`).toBeGreaterThanOrEqual(0);
+            expect(bottom <= board.top || top >= board.bottom, `${n}-max ${s.clock} on board`).toBe(true);
+            if (winLabelAt(s).side !== 'under-hand') continue;
+            const mine = { left: winLabelAt(s).at.x - 9.7, right: winLabelAt(s).at.x + 9.7, top, bottom };
+            for (const other of opp) expect(boxesOverlap(mine, shownCardsBox(other)), `${n}-max ${s.clock} on hand ${other.clock}`).toBe(false);
           }
         }
       });

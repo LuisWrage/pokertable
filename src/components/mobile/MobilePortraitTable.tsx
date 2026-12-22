@@ -19,6 +19,7 @@ import {
   SEAT_D,
   TABLE_CORNER,
   betChipsAt,
+  winLabelAt,
   cssAt,
   minStageH,
   mobileLayoutFor,
@@ -501,6 +502,7 @@ export default function MobilePortraitTable({
           const win = winners.find((w) => w.playerId === seat.playerId);
           const isActive = state.activeSeatIndex === seat.seatIndex;
           const label = winLabels.find((l) => l.playerId === seat.playerId);
+          const winAt = winLabelAt(slot);
           const fx = fxBySeat.get(seat.playerId) ?? NO_FX;
           const shownBet = betHold[seat.seatIndex] ?? seat.currentBet;
           return (
@@ -569,8 +571,7 @@ export default function MobilePortraitTable({
               )}
 
               {label && !isMe && (
-                // On the callout's line, beside the word WIN (never on it, on the stool or on the hand below).
-                <div className={`pt-at kyoto-z-win m-win-at ${slot.stool.x > 80 ? 'is-in-left' : slot.stool.x < 20 ? 'is-in-right' : ''}`} style={cssAt(slot.stool)}>
+                <div className={`pt-at kyoto-z-win m-win-at is-${winAt.side}`} style={cssAt(winAt.at)}>
                   <motion.span
                     className="kyoto-win m-win tabular-nums"
                     data-qa="win-amount"
