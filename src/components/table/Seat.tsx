@@ -123,17 +123,19 @@ export default function Seat({
       role={isMe || onTakeOver || onAfk ? 'button' : undefined}
       tabIndex={isMe || onTakeOver || onAfk ? 0 : undefined}
       onKeyDown={
-        isMe
-          ? (e) => { if (e.key === 'Enter') onOwnClick(''); }
-          : onTakeOver
-            ? (e) => { if (e.key === 'Enter') onTakeOver(); }
-            : onAfk
-              ? (e) => { if (e.key === 'Enter') onAfk(e.currentTarget); }
-              : undefined
+        isMe || onTakeOver || onAfk
+          ? (e) => {
+            if (e.key !== 'Enter' && e.key !== ' ') return;
+            e.preventDefault();
+            if (isMe) onOwnClick('');
+            else if (onTakeOver) onTakeOver();
+            else onAfk?.(e.currentTarget);
+          }
+          : undefined
       }
       aria-description={seat.isExplicitBot ? 'Klassischer Bot' : undefined}
       title={onTakeOver ? 'Platz übernehmen' : seat.name}
-      aria-label={isMe ? `Dein Platz, ${seat.name}: Sticker senden` : onTakeOver ? `Platz von ${seat.name} übernehmen` : onAfk ? `${seat.name} ist AFK` : seat.name}
+      aria-label={isMe ? `Dein Platz, ${seat.name}: Sticker senden` : onTakeOver ? `Platz von ${seat.name} übernehmen` : onAfk ? `${seat.name} ist abwesend` : seat.name}
       aria-haspopup={isMe ? 'menu' : undefined}
       aria-expanded={isMe ? stickerOpen : undefined}
     >

@@ -4,6 +4,7 @@ import type { CardCode } from '../../types/protocol';
 import { CARD_TURN_EASE, REVEAL_TURN_S } from '../../config/cardMotion';
 import { useCardBack } from '../../hooks/useCardBack';
 import { cardSrc } from '../common/game';
+import { germanCardName } from '../hud/handReadoutText';
 import { useHandHighlightMark } from './handHighlightContext';
 
 /**
@@ -81,7 +82,7 @@ export default function PtCard({ code, look = 'normal', flipDelay = 0, flipDurat
           transition={reduce ? { duration: 0 } : { duration: flipDuration, delay: flipDelay, ease: CARD_TURN_EASE }}
         >
           <div className="kyoto-pcard-face">
-            <img className="kyoto-card" src={cardSrc(code)} alt={code} draggable={false} />
+            <img className="kyoto-card" src={cardSrc(code)} alt={germanCardName(code)} draggable={false} />
           </div>
           <div className="kyoto-pcard-face is-back" aria-hidden>
             {mini ? <MiniBack /> : <CardBack />}
