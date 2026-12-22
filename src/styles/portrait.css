@@ -107,6 +107,7 @@ html:has(.m-room) body {
   cursor: pointer;
 }
 .m-hud-blinds.is-bb { color: #FFFFFF; }
+.m-hud-blinds.is-long { padding: 0 6px; font-size: var(--text-12); }
 .m-hud-unit { margin-left: 4px; font-family: var(--font-ui); font-size: var(--text-11); font-weight: 600; color: var(--bb-unit); }
 .m-hud-copied { font-size: var(--text-12); font-weight: 600; color: var(--signal-win-soft); white-space: nowrap; }
 .m-icon {
@@ -127,13 +128,15 @@ html:has(.m-room) body {
 .m-icon .kyoto-ui-icon { width: 20px; height: 20px; vertical-align: 0; }
 .m-icon:focus-visible, .m-hud-blinds:focus-visible { outline: 1px solid var(--wood-hinoki); outline-offset: 1px; }
 /* The shared turn banner sits in the HUD line instead of floating. */
-.m-hud .kyoto-turn-banner-slot { position: static; transform: none; z-index: auto; }
-.m-hud .kyoto-turn-text.is-quiet { max-width: 44vw; overflow: hidden; text-overflow: ellipsis; }
+.m-hud .kyoto-turn-banner-slot { position: static; transform: none; z-index: auto; min-width: 0; }
+/* One line between the buttons: a part without room falls to the next line, and that one is cut off. */
+.m-hud .kyoto-turn-text { display: flex; flex-wrap: wrap; justify-content: center; row-gap: 12px; min-width: 0; height: calc(1.2em + 12px); padding: 6px 2px; overflow: hidden; }
+.m-hud .kyoto-turn-text > span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
+.m-hud .kyoto-turn-text > .kyoto-hero-turn-pulse { overflow: visible; }
 .m-hud .kyoto-turn-text.is-hero,
 .m-hud .kyoto-turn-text.is-quiet { font-size: var(--text-14); font-weight: 700; }
-.m-hud .kyoto-turn-text.is-phase { font-size: var(--text-13); }
-
-.m-hud .kyoto-turn-text.is-result { font-size: var(--text-13); max-width: 58vw; overflow: hidden; text-overflow: ellipsis; }
+.m-hud .kyoto-turn-text.is-phase,
+.m-hud .kyoto-turn-text.is-result { font-size: var(--text-13); }
 
 /* ---------- Zone B (+ the hero cards / tile / hand strength of zone C): the measured stage ---------- */
 .m-table-zone {
@@ -241,6 +244,10 @@ html:has(.m-room) body {
 .kyoto-stage.is-portrait .m-pot-label { font-family: var(--font-ui); font-size: var(--text-13); font-weight: 600; color: var(--wood-hinoki); }
 .kyoto-stage.is-portrait .m-pot-value { font-family: var(--font-mono); font-variant-numeric: tabular-nums; font-size: var(--text-14); font-weight: 700; color: #FFFFFF; }
 .kyoto-stage.is-portrait .m-pot-side { font-size: var(--text-11); color: var(--ink-secondary); }
+/* 7 to 9 seats: the chips lie left of the amount and shown hands on both sides. A long amount grows to the right,
+   away from the chips, and the side pots go below it. */
+.kyoto-stage.is-portrait:not(.is-roomy) .m-pot { translate: max(-50%, -9.4cqw) -50%; }
+.kyoto-stage.is-portrait:not(.is-roomy) .m-pot-side { position: absolute; top: 100%; left: 50%; translate: -50%; }
 .kyoto-stage.is-portrait .m-pause {
   position: absolute;
   translate: -50% -50%;
@@ -332,6 +339,8 @@ html:has(.m-room) body {
 .kyoto-stage.is-portrait .m-win-at.is-in-right .m-win { left: calc(var(--seat-d, 16.4cqw) / -2 + 39px); }
 .kyoto-stage.is-portrait .m-win-at.is-in-left .m-win { left: auto; right: calc(var(--seat-d, 16.4cqw) / -2 + 39px); }
 .kyoto-stage.is-portrait .kyoto-win-plus { font-size: 34px; }
+/* 7 to 9 seats: the hands beside the pot stay readable. */
+.kyoto-stage.is-portrait:not(.is-roomy) .kyoto-win-plus.is-long { font-size: 24px; }
 /* Centred on its anchor by the pop animation (kyoto-sticker-pop); a `translate` here would shift it twice. */
 .kyoto-stage.is-portrait .m-emoji, .kyoto-stage.is-portrait .m-sticker-land { width: 11cqw; min-width: 38px; }
 .kyoto-stage.is-portrait .m-sticker-land { height: 0; translate: -50% 0; pointer-events: none; }

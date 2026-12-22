@@ -13,7 +13,8 @@ interface Props {
 
 interface Banner {
   key: string;
-  text: string;
+  /** One line. Where it does not fit, the parts at the end drop out, the first one always stays. */
+  parts: string[];
   tone: 'quiet' | 'hero' | 'phase' | 'result';
 }
 
@@ -23,18 +24,18 @@ function bannerFor(state: PublicTableState, mySeatIndex: number | null, showPaus
   if (state.lastHandLog?.handId === state.handId) {
     const heroId = mySeatIndex !== null ? state.seats[mySeatIndex]?.playerId ?? null : null;
     const line = winnerLine(state.lastHandLog, heroId);
-    if (line) return { key: `win-${state.handId}`, text: line, tone: 'result' };
+    if (line) return { key: `win-${state.handId}`, parts: line.split(/(?= · )/), tone: 'result' };
   }
-  if (state.street === 'showdown') return { key: `sd-${state.handId}`, text: 'Showdown', tone: 'phase' };
+  if (state.street === 'showdown') return { key: `sd-${state.handId}`, parts: ['Showdown'], tone: 'phase' };
   // Everybody who sits, and every private or competitive table, reads this on the cloth already.
-  if (state.street === 'waiting') return seated < 2 && mySeatIndex === null && isPublicTable(state) ? { key: 'wait', text: 'Warte auf Spieler', tone: 'phase' } : null;
-  if (showPause && state.isPaused && !state.settlementError) return { key: 'pause', text: 'Pizzapause', tone: 'quiet' };
+  if (state.street === 'waiting') return seated < 2 && mySeatIndex === null && isPublicTable(state) ? { key: 'wait', parts: ['Warte auf Spieler'], tone: 'phase' } : null;
+  if (showPause && state.isPaused && !state.settlementError) return { key: 'pause', parts: ['Pizzapause'], tone: 'quiet' };
   const active = state.activeSeatIndex;
   if (active === null || state.isPaused) return null;
   const seat = state.seats[active];
   if (!seat) return null;
-  if (active === mySeatIndex) return { key: `hero-${state.handId}-${state.actionSeq}`, text: 'Du bist am Zug', tone: 'hero' };
-  return { key: `opp-${seat.playerId}`, text: `${seat.name} ist am Zug`, tone: 'quiet' };
+  if (active === mySeatIndex) return { key: `hero-${state.handId}-${state.actionSeq}`, parts: ['Du bist am Zug'], tone: 'hero' };
+  return { key: `opp-${seat.playerId}`, parts: [seat.name, ' ist am Zug'], tone: 'quiet' };
 }
 
 /**
@@ -49,7 +50,7 @@ export default function TurnBanner({ state, mySeatIndex, showPause = false }: Pr
   return (
     <div className="kyoto-turn-banner-slot">
       {/* Spoken: the own turn, breaks and results. Every other player's turn would bury them. */}
-      <span className="kyoto-sr-only" aria-live="polite">{b && !b.key.startsWith('opp-') ? b.text : ''}</span>
+      <span className="kyoto-sr-only" aria-live="polite">{b && !b.key.startsWith('opp-') ? b.parts.join('') : ''}</span>
       <AnimatePresence mode="wait" initial={false}>
         {b && (
           <motion.div
@@ -63,7 +64,9 @@ export default function TurnBanner({ state, mySeatIndex, showPause = false }: Pr
             exit={{ opacity: 0, transition: { duration: 0.08, ease: 'easeOut' } }}
             transition={{ duration: reduce ? 0.12 : 0.18, ease: 'easeOut' }}
           >
-            {hero ? <span className="kyoto-hero-turn-pulse">{b.text}</span> : b.text}
+            {b.parts.map((part) => (
+              <span key={part} className={hero ? 'kyoto-hero-turn-pulse' : undefined}>{part}</span>
+            ))}
           </motion.div>
         )}
       </AnimatePresence>

@@ -32,7 +32,7 @@ export default function MobileTopHud({
       <div className="m-hud-left">
         <button
           type="button"
-          className={`m-hud-blinds tabular-nums ${showBB ? 'is-bb' : ''}`}
+          className={`m-hud-blinds tabular-nums ${showBB ? 'is-bb' : ''} ${blindsLabel.length > 11 ? 'is-long' : ''}`}
           aria-pressed={showBB}
           aria-label="Zwischen Chips und BB umschalten"
           data-qa="bb-toggle"
