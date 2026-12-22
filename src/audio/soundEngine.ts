@@ -6,8 +6,8 @@
  * - Until a buffer is decoded (or when a file is missing) the old procedural synth plays instead, so a cue
  *   is never silent. Without an AudioContext (SSR, Vitest/Node) every call is a no-op.
  * - Variants per event with no immediate repeat, micro pitch (0.96-1.04) and gain (+-6 %) variation,
- *   per-event cooldowns, a mix table, a master volume and a soft limiter before the destination.
- * - Global mute (persisted) and WORK-mode stealth mute: both silence running sounds at once.
+ *   per-event cooldowns, a mix table and a soft limiter before the destination.
+ * - Global mute (persisted), which also silences running sounds at once.
  */
 
 import { deviceStore, type KeyValueStorage } from '../utils/browserStorage';
@@ -110,8 +110,9 @@ export function resolveSound(name: PokerSoundName): { event: SoundEvent; gain: n
 export const SOUND_ASSET_IDS: readonly string[] = [...new Set(Object.values(SOUND_SPECS).flatMap((s) => s.variants))];
 
 const MUTED_KEY = 'pokerclub:muted';
-const VOLUME_KEY = 'pokerclub:volume';
-const DEFAULT_VOLUME = 0.85;
+const MASTER_VOLUME = 0.85;
+/** Files that are missing for good are not asked for at every tap. */
+const MAX_PRELOADS = 3;
 
 type AudioCtxCtor = new () => AudioContext;
 
@@ -122,6 +123,8 @@ export interface SoundEngineOptions {
   random?: () => number;
   storage?: KeyValueStorage;
   fetchAsset?: ((url: string) => Promise<ArrayBuffer>) | null;
+  /** Whether a tap or key press just happened: only then may the browser start the sound. */
+  inGesture?: () => boolean;
   /** Install the one-time global pointerdown/keydown unlock listeners (browser default: true). */
   autoUnlock?: boolean;
 }
@@ -162,6 +165,7 @@ export class PokerSoundEngine {
   private readonly now: () => number;
   private readonly random: () => number;
   private readonly storage: KeyValueStorage;
+  private readonly inGesture: () => boolean;
   private readonly fetchAsset: ((url: string) => Promise<ArrayBuffer>) | null;
 
   private ctx: AudioContext | null = null;
@@ -169,26 +173,23 @@ export class PokerSoundEngine {
   private noiseBuffer: AudioBuffer | null = null;
   private readonly buffers = new Map<string, AudioBuffer>();
   private preloading: Promise<void> | null = null;
+  private preloads = 0;
   private readonly active = new Set<AudioScheduledSourceNode>();
   private readonly lastPlayedAt = new Map<SoundEvent, number>();
   private readonly lastVariant = new Map<SoundEvent, string>();
   private unlockCleanup: (() => void) | null = null;
 
   private muted = false;
-  private stealth = false;
-  private volume = DEFAULT_VOLUME;
 
   constructor(opts: SoundEngineOptions = {}) {
     this.Ctor = opts.audioContext === undefined ? browserAudioContext() : opts.audioContext;
     this.now = opts.now ?? (() => (typeof performance !== 'undefined' ? performance.now() : Date.now()));
     this.random = opts.random ?? Math.random;
     this.storage = opts.storage ?? deviceStore;
+    this.inGesture = opts.inGesture ?? (() => globalThis.navigator?.userActivation?.isActive ?? false);
     this.fetchAsset = opts.fetchAsset === undefined ? browserFetch() : opts.fetchAsset;
 
-    const savedMuted = this.storage.getItem(MUTED_KEY);
-    if (savedMuted === 'true') this.muted = true;
-    const savedVolume = Number.parseFloat(this.storage.getItem(VOLUME_KEY) ?? '');
-    if (Number.isFinite(savedVolume)) this.volume = Math.max(0, Math.min(1, savedVolume));
+    this.muted = this.storage.getItem(MUTED_KEY) === 'true';
 
     const autoUnlock = opts.autoUnlock ?? (typeof window !== 'undefined' && typeof document !== 'undefined');
     if (autoUnlock && this.Ctor) this.installUnlockListeners();
@@ -204,27 +205,6 @@ export class PokerSoundEngine {
     this.muted = muted;
     this.storage.setItem(MUTED_KEY, String(muted));
     if (muted) this.stopAll();
-  }
-
-  public getVolume(): number {
-    return this.volume;
-  }
-
-  public setVolume(v: number): void {
-    this.volume = Math.max(0, Math.min(1, v));
-    this.storage.setItem(VOLUME_KEY, String(this.volume));
-    this.applyMasterGain();
-  }
-
-  public isStealthMuted(): boolean {
-    return this.stealth;
-  }
-
-  /** WORK mode: silence everything at once and play nothing until it is switched off again. */
-  public setStealthMuted(on: boolean): void {
-    this.stealth = on;
-    if (on) this.stopAll();
-    this.applyMasterGain();
   }
 
   // ---------------------------------------------------------------- unlock + preload
@@ -249,11 +229,6 @@ export class PokerSoundEngine {
       /* ignore */
     }
     void this.preload();
-  }
-
-  /** True while the context exists but is not producing sound (suspended, interrupted). */
-  public isStalled(): boolean {
-    return !!this.ctx && needsResume(this.ctx);
   }
 
   /**
@@ -296,23 +271,26 @@ export class PokerSoundEngine {
     if (this.ctx && needsResume(this.ctx)) void this.ctx.resume().catch(() => undefined);
   };
 
-  /** Decode every asset once; safe to call repeatedly. Resolves when all loads settled. */
-  public async preload(): Promise<void> {
+  /** Decodes every asset that is not there yet, so a file that failed on a bad connection gets another chance. */
+  public preload(): Promise<void> {
     const ctx = this.ensureContext();
-    if (!ctx || !this.fetchAsset) return;
+    const missing = SOUND_ASSET_IDS.filter((id) => !this.buffers.has(id));
+    if (!ctx || !this.fetchAsset || !missing.length || this.preloads >= MAX_PRELOADS) return Promise.resolve();
     if (this.preloading) return this.preloading;
     const fetchAsset = this.fetchAsset;
+    this.preloads++;
     this.preloading = Promise.all(
-      SOUND_ASSET_IDS.map(async (id) => {
+      missing.map(async (id) => {
         try {
           const data = await fetchAsset(`${AUDIO_BASE}${id}.mp3`);
-          const buf = await ctx.decodeAudioData(data);
-          this.buffers.set(id, buf);
+          this.buffers.set(id, await ctx.decodeAudioData(data));
         } catch {
           // Missing or undecodable file: the synth stand-in keeps the cue audible.
         }
       }),
-    ).then(() => undefined);
+    ).then(() => {
+      this.preloading = null;
+    });
     return this.preloading;
   }
 
@@ -324,8 +302,8 @@ export class PokerSoundEngine {
     if (this.unlockCleanup || typeof window === 'undefined') return;
     // Kept for the page's lifetime: after an app switch iOS needs another gesture to resume.
     const handler = () => {
-      if (this.ctx && !needsResume(this.ctx) && this.preloading) return;
-      this.unlock();
+      if (this.ctx && !needsResume(this.ctx)) void this.preload();
+      else this.unlock();
     };
     const opts = { capture: true, passive: true } as const;
     window.addEventListener('pointerdown', handler, opts);
@@ -360,7 +338,7 @@ export class PokerSoundEngine {
       limiter.connect(ctx.destination);
       this.ctx = ctx;
       this.master = master;
-      this.applyMasterGain();
+      master.gain.value = MASTER_VOLUME;
       const len = Math.floor(ctx.sampleRate * 0.25);
       const noise = ctx.createBuffer(1, len, ctx.sampleRate);
       const data = noise.getChannelData(0);
@@ -371,18 +349,6 @@ export class PokerSoundEngine {
       this.master = null;
     }
     return this.ctx;
-  }
-
-  private applyMasterGain(): void {
-    if (!this.ctx || !this.master) return;
-    const target = this.stealth ? 0 : this.volume;
-    const p = this.master.gain;
-    try {
-      p.cancelScheduledValues(this.ctx.currentTime);
-      p.setTargetAtTime(target, this.ctx.currentTime, 0.008);
-    } catch {
-      p.value = target;
-    }
   }
 
   private stopAll(): void {
@@ -416,10 +382,10 @@ export class PokerSoundEngine {
 
   /**
    * Play a cue. Returns true when it was dispatched to the audio graph, false when it was dropped
-   * (muted, WORK mode, cooldown, or no audio available).
+   * (muted, cooldown, still locked by the browser, or no audio available).
    */
   public play(name: PokerSoundName, opts: PlayOptions = {}): boolean {
-    if (this.muted || this.stealth) return false;
+    if (this.muted) return false;
     const { event, gain: aliasGain } = resolveSound(name);
     const spec = SOUND_SPECS[event];
     const t = this.now();
@@ -428,7 +394,11 @@ export class PokerSoundEngine {
 
     const ctx = this.ensureContext();
     if (!ctx || !this.master) return false;
-    if (needsResume(ctx)) void ctx.resume().catch(() => undefined);
+    if (needsResume(ctx)) {
+      void ctx.resume().catch(() => undefined);
+      // Started now it would wait, with everything else, for the first tap and then play in one burst.
+      if (!this.inGesture()) return false;
+    }
     this.lastPlayedAt.set(event, t);
 
     const extra = (opts.gain ?? 1) * aliasGain;
