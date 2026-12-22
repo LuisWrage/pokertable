@@ -1,5 +1,5 @@
 import { useRef, type KeyboardEvent, type PointerEvent } from 'react';
-import { fmtInt } from '../competitive/format';
+import { fmtInt } from '../../utils/format';
 
 interface Props {
   min: number;
@@ -65,7 +65,7 @@ export default function BuyInScale({ min, max, step, value, onChange, disabled =
   const onKey = (e: KeyboardEvent<HTMLDivElement>) => {
     if (off) return;
     const big = step * 5;
-    let next = value;
+    let next: number;
     if (e.key === 'ArrowRight' || e.key === 'ArrowUp') next = value + step;
     else if (e.key === 'ArrowLeft' || e.key === 'ArrowDown') next = value - step;
     else if (e.key === 'PageUp') next = value + big;

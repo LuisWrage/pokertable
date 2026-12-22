@@ -3,10 +3,9 @@ import type { PublicSeatState, PublicTableState } from '../src/types/protocol';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import {
-  EDGE_GLOW,
   MAX_LIVE_PULSES,
+  PULSE_MS,
   PULSE_RISE_SHARE,
-  STEADY_CUT_MS,
   STEADY_FADE_IN_MS,
   STEADY_FADE_MS,
   dropPulse,
@@ -100,20 +99,6 @@ describe('layer A: steady glow only while the local hero is on the clock', () =>
   it('none while an opponent or bot is on the clock, whatever there is to call', () => {
     expect(steadyGlow({ isHeroTurn: false, callAmount: 0 })).toBe('none');
     expect(steadyGlow({ isHeroTurn: false, callAmount: 40 })).toBe('none');
-  });
-  it('none in WORK mode, even on the hero\'s turn', () => {
-    expect(steadyGlow({ isHeroTurn: true, callAmount: 0, workMode: true })).toBe('none');
-    expect(steadyGlow({ isHeroTurn: true, callAmount: 40, workMode: true })).toBe('none');
-  });
-  it('uses the Kyoto action colours with calm peaks', () => {
-    expect(EDGE_GLOW.blue.rgb).toBe('78, 163, 222');
-    expect(EDGE_GLOW.orange.rgb).toBe('230, 126, 43');
-    expect(EDGE_GLOW.red.rgb).toBe('217, 68, 60');
-    // Pulled back: the edge only tints the room, the seat and the buttons carry the turn.
-    expect(EDGE_GLOW.blue.steadyPeak).toBeLessThanOrEqual(0.14);
-    expect(EDGE_GLOW.orange.steadyPeak).toBeLessThanOrEqual(0.14);
-    expect(EDGE_GLOW.blue.pulsePeak).toBeLessThanOrEqual(0.2);
-    expect(EDGE_GLOW.orange.pulsePeak).toBeLessThanOrEqual(0.2);
   });
 });
 
@@ -221,7 +206,7 @@ describe('layer B: one-shot pulses', () => {
     expect(step.tracker).toMatchObject({ handId: 'h2', hasRaiseOnCurrentStreet: false });
   });
 
-  it('a spectator (no hero seat) still sees raises and calls, never a red pulse', () => {
+  it('a spectator (no hero seat) still sees raises and calls, never a pulse for a fold', () => {
     const heroFolds = table({
       actionSeq: 2, activeSeatIndex: 1,
       seats: [seat(0, { status: 'folded', lastActionLabel: 'Fold' }), seat(1, { currentBet: 10 }), seat(2, { currentBet: 20 })],
@@ -232,26 +217,33 @@ describe('layer B: one-shot pulses', () => {
 });
 
 describe('smooth pulses (no jerky flash on phones)', () => {
-  const css = readFileSync(resolve(__dirname, '../src/styles/kyoto-edge-glow.css'), 'utf8');
+  const css = readFileSync(resolve(__dirname, '../src/styles/edge-glow.css'), 'utf8');
 
   it('every pulse swells for at least 220ms and exhales for at least 600ms', () => {
-    for (const c of ['red', 'orange', 'blue'] as const) {
-      expect(EDGE_GLOW[c].riseMs).toBeGreaterThanOrEqual(220);
-      expect(EDGE_GLOW[c].totalMs - EDGE_GLOW[c].riseMs).toBeGreaterThanOrEqual(600);
+    for (const ms of Object.values(PULSE_MS)) {
+      expect(ms * PULSE_RISE_SHARE).toBeGreaterThanOrEqual(220);
+      expect(ms * (1 - PULSE_RISE_SHARE)).toBeGreaterThanOrEqual(600);
     }
   });
 
   it('the CSS peak keyframe matches the configured rise share', () => {
     const block = css.slice(css.indexOf('@keyframes kyoto-edge-pulse {'));
     expect(block).toContain(`${Math.round(PULSE_RISE_SHARE * 100)}% { opacity: 1;`);
-    for (const c of ['red', 'orange', 'blue'] as const) {
-      expect(Math.abs(EDGE_GLOW[c].riseMs / EDGE_GLOW[c].totalMs - PULSE_RISE_SHARE)).toBeLessThan(0.01);
+  });
+
+  it('the light stays calm: the edge only tints the room, the seat and the buttons carry the turn', () => {
+    const peak = (selector: string) => {
+      const rule = css.split('\n').find((line) => line.startsWith(selector))!;
+      return Math.max(...[...rule.matchAll(/rgba\([^)]*,\s*([\d.]+)\)/g)].map((m) => Number(m[1])));
+    };
+    for (const color of ['blue', 'orange']) {
+      expect(peak(`.kyoto-edge-light.is-${color}::before`)).toBeLessThanOrEqual(0.14);
+      expect(peak(`.kyoto-edge-pulse.is-${color}`)).toBeLessThanOrEqual(0.2);
     }
   });
 
-  it('the steady light never switches hard: no transition: none, and a red cut still fades', () => {
+  it('the steady light never switches hard', () => {
     expect(css).not.toMatch(/transition:\s*none/);
-    expect(STEADY_CUT_MS).toBeGreaterThanOrEqual(120);
     expect(STEADY_FADE_IN_MS).toBeGreaterThanOrEqual(STEADY_FADE_MS);
   });
 
@@ -266,7 +258,7 @@ describe('smooth pulses (no jerky flash on phones)', () => {
     live = pushPulse(live, { pulseKey: 2, color: 'blue' });
     expect(live.map((p) => p.pulseKey)).toEqual([1, 2]);
     live = pushPulse(live, { pulseKey: 3, color: 'orange' });
-    live = pushPulse(live, { pulseKey: 4, color: 'red' });
+    live = pushPulse(live, { pulseKey: 4, color: 'blue' });
     expect(live.map((p) => p.pulseKey)).toEqual([2, 3, 4]);
     expect(live.length).toBeLessThanOrEqual(MAX_LIVE_PULSES);
     live = dropPulse(live, 3);

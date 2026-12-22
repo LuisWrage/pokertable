@@ -31,6 +31,9 @@ for (const [w, h] of sizes) {
       await page.waitForTimeout(250);
       await page.screenshot({ path: `${OUT}/atelier-${id}-${tag}.png` });
     }
+    // Every former price is struck out. A flex box inside <s> would lose the line.
+    const plain = await page.locator('[data-qa="shop"] s').evaluateAll((all) => all.filter((s) => [...s.querySelectorAll('*')].some((e) => /flex|grid|inline-block/.test(getComputedStyle(e).display) && !getComputedStyle(e).textDecorationLine.includes('line-through'))).map((s) => s.textContent));
+    check((await page.locator('[data-qa="shop"] s').count()) > 0 && plain.length === 0, `${id} former prices are struck out ${plain.join(', ')}`);
     await page.locator('[data-qa="set-wear-set_kitsune"]').click();
     await page.waitForTimeout(200);
     const lo = JSON.parse(await page.evaluate(() => localStorage.getItem('pokerclub:loadout')));

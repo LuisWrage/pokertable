@@ -2,8 +2,7 @@ import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import type { PublicSeatState, PublicTableState } from '../../types/protocol';
 import { computeActionOptions } from '../common/game';
 import {
-  EDGE_GLOW,
-  STEADY_CUT_MS,
+  PULSE_MS,
   STEADY_FADE_IN_MS,
   STEADY_FADE_MS,
   dropPulse,
@@ -13,14 +12,11 @@ import {
   type EdgeGlowTracker,
   type LivePulse,
 } from '../../utils/tableEdgeGlow';
-import '../../styles/kyoto-edge-glow.css';
 
 interface Props {
   state: PublicTableState | null;
   me: PublicSeatState | null;
   mySeatIndex: number | null;
-  /** WORK (camouflage) mode: the overlay is not rendered at all. */
-  workMode?: boolean;
 }
 
 /**
@@ -28,14 +24,14 @@ interface Props {
  * from the screen edges in the Kyoto action colours. Two independent layers (rules in utils/tableEdgeGlow.ts):
  *
  * - Layer A: still, faint light only while the local hero is on the clock (blue: check possible, orange: a bet
- *   to answer). Fades out in 260ms when the turn ends.
+ *   to answer). Fades out when the turn ends.
  * - Layer B: one short pulse per real action (never for a fold; another player's bet / raise: orange, a call after
  *   a raise: blue), keyed by `pulseKey`. Pulses that follow each other quickly overlay instead of restarting, so
- *   the light never drops to 0 and flashes back. A red pulse dims layer A quickly.
+ *   the light never drops to 0 and flashes back.
  *
  * Only opacity animates; the inset box-shadows themselves are static.
  */
-export default function TableEdgeGlow({ state, me, mySeatIndex, workMode = false }: Props) {
+export default function TableEdgeGlow({ state, me, mySeatIndex }: Props) {
   const prevRef = useRef<PublicTableState | null>(null);
   const trackerRef = useRef<EdgeGlowTracker | null>(null);
   const seq = useRef(0);
@@ -59,19 +55,15 @@ export default function TableEdgeGlow({ state, me, mySeatIndex, workMode = false
     }
   }, [state, mySeatIndex]);
 
-  if (workMode || !state) return null;
+  if (!state) return null;
 
   const opts = computeActionOptions(state, me);
-  const steady = steadyGlow({ isHeroTurn: opts.isMyTurn, callAmount: opts.toCall, workMode });
-  const cut = pulses.some((p) => p.color === 'red');
-  const fadeMs = cut ? STEADY_CUT_MS : steady === 'none' ? STEADY_FADE_MS : STEADY_FADE_IN_MS;
+  const steady = steadyGlow({ isHeroTurn: opts.isMyTurn, callAmount: opts.toCall });
+  const fadeMs = steady === 'none' ? STEADY_FADE_MS : STEADY_FADE_IN_MS;
 
   return (
     <div className="kyoto-edge-glow" data-qa="edge-glow" data-steady={steady} aria-hidden>
-      <div
-        className={`kyoto-edge-steady is-${steady}${cut ? ' is-cut' : ''}`}
-        style={{ '--fade': `${fadeMs}ms` } as CSSProperties}
-      >
+      <div className={`kyoto-edge-steady is-${steady}`} style={{ '--fade': `${fadeMs}ms` } as CSSProperties}>
         <span className="kyoto-edge-light is-blue" />
         <span className="kyoto-edge-light is-orange" />
       </div>
@@ -81,7 +73,7 @@ export default function TableEdgeGlow({ state, me, mySeatIndex, workMode = false
           className={`kyoto-edge-pulse is-${p.color}`}
           data-qa="edge-pulse"
           data-color={p.color}
-          style={{ animationDuration: `${EDGE_GLOW[p.color].totalMs}ms` }}
+          style={{ animationDuration: `${PULSE_MS[p.color]}ms` }}
           onAnimationEnd={() => setPulses((live) => dropPulse(live, p.pulseKey))}
         />
       ))}

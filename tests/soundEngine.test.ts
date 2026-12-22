@@ -1,3 +1,4 @@
+import { memoryStorage } from './support/memoryStorage';
 import { describe, expect, it } from 'vitest';
 import { PokerSoundEngine, SOUND_ASSET_IDS, SOUND_SPECS, resolveSound } from '../src/audio/soundEngine';
 import { DEAL_MAX_IMPULSES, DEAL_STEP_MS, FLIP_LEAD_MS, FLIP_STEP_MS, tableStateCues, timerTickSecond } from '../src/audio/tableCues';
@@ -74,7 +75,7 @@ function engine(opts: { now?: () => number; random?: () => number } = {}) {
   const fake = fakeContextClass();
   const e = new PokerSoundEngine({
     audioContext: fake.Ctor,
-    storage: null,
+    storage: memoryStorage(),
     autoUnlock: false,
     fetchAsset: async (url) => new TextEncoder().encode(url).buffer as ArrayBuffer,
     ...opts,
@@ -132,31 +133,69 @@ describe('soundEngine', () => {
     expect(e.play('timerTick')).toBe(true);
   });
 
-  it('plays nothing while muted or in WORK mode and stops running sounds', async () => {
+  it('plays nothing while muted and stops running sounds', async () => {
     let t = 0;
     const { e, started } = engine({ now: () => (t += 1000) });
     e.unlock();
     await e.preload();
     expect(e.play('chipAllIn')).toBe(true);
     const running = started[started.length - 1];
-    e.setStealthMuted(true);
-    expect(running?.stopped).toBe(true);
-    expect(e.play('chipBet')).toBe(false);
-    e.setStealthMuted(false);
-    expect(e.play('chipBet')).toBe(true);
     e.setMuted(true);
     expect(e.isMuted()).toBe(true);
+    expect(running?.stopped).toBe(true);
     const before = started.length;
     expect(e.play('turnChime')).toBe(false);
     expect(started.length).toBe(before);
   });
 
   it('falls back without errors when there is no AudioContext', async () => {
-    const e = new PokerSoundEngine({ audioContext: null, storage: null, autoUnlock: false, fetchAsset: null });
+    const e = new PokerSoundEngine({ audioContext: null, storage: memoryStorage(), autoUnlock: false, fetchAsset: null });
     expect(() => e.unlock()).not.toThrow();
     await expect(e.preload()).resolves.toBeUndefined();
     expect(e.play('chipRaise')).toBe(false);
     expect(e.play('turnPing')).toBe(false);
+  });
+
+  it('drops sounds the browser would hold back, so the first tap does not play them all at once', () => {
+    const fake = fakeContextClass();
+    let tapped = false;
+    let state = 'suspended';
+    class Locked extends (fake.Ctor as unknown as new () => object) {
+      constructor() {
+        super();
+        Object.defineProperty(this, 'state', { get: () => state });
+      }
+    }
+    const e = new PokerSoundEngine({
+      audioContext: Locked as unknown as new () => AudioContext, storage: memoryStorage(), autoUnlock: false, fetchAsset: null, inGesture: () => tapped,
+    });
+    for (const s of ['cardDeal', 'chipBet', 'chipRaise', 'turnChime'] as const) expect(e.play(s)).toBe(false);
+    expect(fake.started).toHaveLength(0);
+    tapped = true; // the button that was tapped is heard: the context starts within the gesture
+    expect(e.play('uiSwitch')).toBe(true);
+    state = 'running';
+    tapped = false;
+    expect(e.play('cardDeal')).toBe(true);
+  });
+
+  it('loads a file again that failed the first time', async () => {
+    let offline = true;
+    let requests = 0;
+    const e = new PokerSoundEngine({
+      audioContext: fakeContextClass().Ctor, storage: memoryStorage(), autoUnlock: false,
+      fetchAsset: async () => {
+        requests++;
+        if (offline) throw new Error('offline');
+        return new ArrayBuffer(8);
+      },
+    });
+    await e.preload();
+    expect(e.hasBuffer(SOUND_ASSET_IDS[0]!)).toBe(false);
+    offline = false;
+    await e.preload();
+    expect(e.hasBuffer(SOUND_ASSET_IDS[0]!)).toBe(true);
+    await e.preload();
+    expect(requests).toBe(2 * SOUND_ASSET_IDS.length);
   });
 
   it('uses decoded buffers once preloaded and the synth before that', async () => {
@@ -259,7 +298,7 @@ describe('sound after an app switch (iOS interruption)', () => {
     }
     const e = new PokerSoundEngine({
       audioContext: Ctx as unknown as new () => AudioContext,
-      storage: null,
+      storage: memoryStorage(),
       autoUnlock: false,
       fetchAsset: null,
     });
@@ -270,14 +309,13 @@ describe('sound after an app switch (iOS interruption)', () => {
     const { e, made } = stallableEngine('resolve');
     e.unlock();
     made[0].state = 'interrupted';
-    expect(e.isStalled()).toBe(true);
     e.play('stickerPop');
     expect(made[0].resumes).toBe(1);
     made[0].state = 'interrupted';
     e.unlock();
     await Promise.resolve();
     expect(made[0].resumes).toBe(2);
-    expect(e.isStalled()).toBe(false);
+    expect(made[0].state).toBe('running');
     expect(made.length).toBe(1);
   });
 

@@ -4,8 +4,7 @@ import type { CardCode } from '../types/protocol';
  * The hero's own folded pair of the running hand, remembered above the layout switch.
  *
  * Portrait, landscape and desktop are different component trees; turning the phone unmounts one and mounts
- * another. Each used to keep "my cards before the fold" in its own ref, so after a rotation the new tree knew
- * nothing: the muck pile and the private peek were gone although the same hand was still running.
+ * another. Kept here, the muck pile and the private peek survive the rotation while the same hand is running.
  *
  * This is page memory only. It is bound to table, own player identity, seat and hand; any other key replaces it.
  * Nothing here is sent, stored or logged, and it never holds another player's cards. After a reload the server

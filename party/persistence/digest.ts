@@ -69,5 +69,3 @@ export function sha256Hex(text: string): string {
   }
   return Array.from(h, x => x.toString(16).padStart(8, '0')).join('');
 }
-
-export const digestOf = (value: unknown) => sha256Hex(canonicalJson(value));

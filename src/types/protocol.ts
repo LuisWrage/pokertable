@@ -13,7 +13,7 @@ export interface RoomConfig {
   roomCode: string;
   /** 'casual' for every invite-link room; 'competitive' for the ranked test tables (COMP-<TIER>-<CODE>). */
   mode: GameMode;
-  /** Optional competitive salon tier (used in Phase 2 when mode === 'competitive'). */
+  /** Stake of the planned coin tables (docs/ECONOMY_ROADMAP.md). No room sets it yet. */
   tierId?: StakeTierId;
   maxSeats: number;         // 2..9
   smallBlind: number;
@@ -33,8 +33,7 @@ export interface RoomConfig {
    */
   visibility?: 'private' | 'public';
   /**
-   * Competitive mode (Phase-1 test version): the stake tier of a `mode: 'competitive'` room. Casual rooms never set
-   * it. Kept apart from `tierId` (the Phase-2 Club-Coin salons of docs/ECONOMY_ROADMAP.md).
+   * The stake tier of a `mode: 'competitive'` room. Casual rooms never set it. Not the same as `tierId`.
    */
   competitiveTierId?: TierId;
 }
@@ -75,6 +74,8 @@ export interface CompetitiveRoomState {
 
 /** Final settlement of one competitive session (sent to the leaving player only). */
 export interface CompetitiveSessionSettlement {
+  /** The table repeats a settlement on every reconnect; the id lets the profile book it once. */
+  id?: string;
   roomCode: string;
   tierId: TierId;
   reason: 'leave' | 'afk_kick' | 'disconnect' | 'broke';
@@ -148,7 +149,7 @@ export interface HandLogEntry {
    * voluntary Show One / Show Both (also from folded players in the post-hand window). Absent when nothing was shown.
    */
   revealedHands?: LastHandRevealedHand[];
-  /** Structured action trace stored for last-hand replay & Phase 2 skill-bonus calculation */
+  /** Structured action trace stored for the last-hand view in the settlement */
   actions: HandActionRecord[];
 }
 
@@ -220,6 +221,11 @@ export interface PublicTableState {
   turnDeadlineTs: number | null;
   currentHighBet: number;
   minRaiseTo: number;
+  /**
+   * False when the seat on the clock may only call or fold: a too small all-in does not reopen the betting for a
+   * player who already acted, or everybody else is all-in. Absent (older snapshots) reads as true.
+   */
+  raiseAllowed?: boolean;
   seats: Array<PublicSeatState | null>;
   ledger: LedgerEntry[];
   lastHandLog: HandLogEntry | null;
@@ -305,7 +311,8 @@ export interface CompetitiveJoinInfo {
 /** Server -> Client Messages */
 export type ServerMessage =
   | { type: 'session:auth'; playerId: string; seatToken: string }
-  | { type: 'state:sync'; state: PublicTableState }
+  /** `now`: the server's clock when it sent this (epoch ms). Every deadline in the state is measured against it. */
+  | { type: 'state:sync'; state: PublicTableState; now?: number }
   | { type: 'emoji:broadcast'; seatIndex: number; playerId: string; emojiId: string; ts: number }
   /**
    * Sent ONLY to the player who earned (or lost) a tomato. `handId` = the qualifying hand, `expiresAt` = server

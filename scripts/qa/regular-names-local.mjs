@@ -1,6 +1,6 @@
 // Local end-to-end for bot names (wrangler dev, local Durable Objects): open many public casual tables at once and
 // check that no regular sits at two tables, that generated names are mixed in, and that leases come back.
-//   npx wrangler dev --local --config wrangler.matchmaking-local.jsonc --port 8787
+//   npx wrangler dev --local --config wrangler.local.jsonc --port 8787
 //   NO_PROXY=localhost npx tsx scripts/qa/regular-names-local.mjs
 const BASE = process.env.BASE ?? 'http://localhost:8787';
 const TABLES = Number(process.env.TABLES ?? 15);
@@ -26,7 +26,6 @@ const seen = new Map();
 let total = 0, regular = 0, marked = 0;
 for (const c of clients) {
   const seats = (c.state?.seats ?? []).filter(Boolean);
-  const names = seats.map((s) => s.name);
   console.log(`${c.code}: ${seats.map((s) => s.name + (s.isExplicitBot ? ' [BOT]' : '')).join(', ')}`);
   for (const s of seats) {
     const n = s.name;

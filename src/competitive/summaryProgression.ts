@@ -8,6 +8,7 @@
  *                       emblem and restarts at 0 in the new league
  *   4. from 1.540 ms    only now "Noch X RP bis <next league>" slides in
  */
+import { fmtSigned } from '../utils/format';
 import { getRankForRp, rankProgress, type SeasonRank } from './tiers';
 
 export const SUMMARY_COUNT_START_MS = 260;
@@ -40,7 +41,8 @@ const clamp01 = (v: number) => Math.min(1, Math.max(0, v));
 /** Calm ease-out without overshoot. */
 const easeOut = (t: number) => 1 - Math.pow(1 - clamp01(t), 3);
 
-export function summaryFrameAt(elapsedMs: number, rpBefore: number, rpAfter: number): SummaryFrame {
+/** `position`: the place on the season board after the session (null = unknown); it decides between Diamant and Meister. */
+export function summaryFrameAt(elapsedMs: number, rpBefore: number, rpAfter: number, position: number | null = null): SummaryFrame {
   const t = Math.max(0, elapsedMs);
   const effective = rpAfter - rpBefore;
   const countT = clamp01((t - SUMMARY_COUNT_START_MS) / (SUMMARY_COUNT_END_MS - SUMMARY_COUNT_START_MS));
@@ -60,7 +62,7 @@ export function summaryFrameAt(elapsedMs: number, rpBefore: number, rpAfter: num
     phase,
     shownDelta,
     barRp,
-    rank: getRankForRp(barRp, null),
+    rank: getRankForRp(barRp, position),
     nextRank: progress.next,
     fraction: progress.fraction,
     counting: effective !== 0 && t >= SUMMARY_COUNT_START_MS && countT < 1,
@@ -70,14 +72,14 @@ export function summaryFrameAt(elapsedMs: number, rpBefore: number, rpAfter: num
 }
 
 /** Frame after the whole sequence (click to skip, reduced motion). */
-export function summaryFinalFrame(rpBefore: number, rpAfter: number): SummaryFrame {
-  return summaryFrameAt(SUMMARY_REVEAL_MS, rpBefore, rpAfter);
+export function summaryFinalFrame(rpBefore: number, rpAfter: number, position: number | null = null): SummaryFrame {
+  return summaryFrameAt(SUMMARY_REVEAL_MS, rpBefore, rpAfter, position);
 }
 
 /** "+14 RP", "−15 RP", "0 RP": no sign for a change that did not happen. */
 export function summaryRpText(n: number): string {
   if (n === 0) return '0 RP';
-  return `${n > 0 ? '+' : '−'}${new Intl.NumberFormat('de-DE').format(Math.abs(n))} RP`;
+  return `${fmtSigned(n)} RP`;
 }
 
 /** Big number during the count-up: a gain starts at "+0 RP" and a loss at "−0 RP", so the sign never jumps in. */

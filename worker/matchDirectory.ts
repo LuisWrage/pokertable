@@ -1,6 +1,6 @@
 import { CasualPool, type CasualReport } from '../party/matchmaking/casualPool';
 /**
- * Matchmaking directory as one Durable Object (Schritt 2B). Bound in wrangler.jsonc (migration v2) since Luis's go on
+ * Matchmaking directory as one Durable Object. Bound in wrangler.jsonc (migration v2) since Luis's go on
  * 2026-12-17. Without the binding the worker answers 404 on /api/match/* and the lobby falls back to its old
  * behaviour (a fresh competitive room code per session).
  *
@@ -12,6 +12,7 @@ import { CasualPool, type CasualReport } from '../party/matchmaking/casualPool';
 import { MatchRateLimit } from '../party/matchmaking/rateLimit';
 import { RegularLeases, type LeaseSnapshot } from '../party/matchmaking/regularLeases';
 import { REGULARS } from '../party/botNames';
+import { json, readJson } from '../party/http';
 import type { SqlStorageLike } from '../party/persistence/outbox';
 import { DurableObject } from 'cloudflare:workers';
 import { getServerByName } from 'partyserver';
@@ -25,6 +26,7 @@ export interface MatchEnv {
   MatchDirectory?: DurableObjectNamespace<MatchDirectory>;
 }
 
+const MAX_BODY_BYTES = 4096;
 const CODE_ALPHABET = '23456789ABCDEFGHJKMNPQRSTUVWXYZ';
 
 /** `COMP-<TIER>-M<P|R><6>`: the tier stays parseable by the existing room config, the pool sits in the code. */
@@ -119,16 +121,17 @@ export class MatchDirectory extends DurableObject<MatchEnv> {
     await this.arm();
   }
 
+  /** RPC from the worker: somebody opens a table with rules of its own. Seconds to wait, 0 when it may open. */
+  async chargeTable(address: string): Promise<number> {
+    const wait = this.budget.chargeTable(address, Date.now());
+    this.ctx.waitUntil(this.arm());
+    return wait;
+  }
+
   /** Public HTTP API, routed by the worker from /api/match/*. */
   async fetch(req: Request): Promise<Response> {
     const url = new URL(req.url);
-    const json = (body: unknown, status = 200) =>
-      new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' } });
-    const blocked = (seconds: number) => {
-      const res = json({ error: 'RATE_LIMITED' }, 429);
-      res.headers.set('Retry-After', String(seconds));
-      return res;
-    };
+    const blocked = (seconds: number) => json({ error: 'RATE_LIMITED' }, 429, { 'Retry-After': String(seconds) });
     const retry = this.budget.charge(req.headers, Date.now());
     if (retry) return blocked(retry);
     this.ctx.waitUntil(this.arm());
@@ -140,13 +143,9 @@ export class MatchDirectory extends DurableObject<MatchEnv> {
       return b ? json(await this.mm.list(b)) : json({ error: 'BAD_REQUEST' }, 400);
     }
     if (req.method !== 'POST') return json({ error: 'METHOD_NOT_ALLOWED' }, 405);
-    let body: Record<string, unknown>;
-    try {
-      body = (await req.json()) as Record<string, unknown>;
-    } catch {
-      return json({ error: 'BAD_REQUEST' }, 400);
-    }
-    if (!body || typeof body !== 'object') return json({ error: 'BAD_REQUEST' }, 400);
+    const parsed = await readJson(req.body, MAX_BODY_BYTES);
+    if (!parsed || typeof parsed !== 'object') return json({ error: 'BAD_REQUEST' }, 400);
+    const body = parsed as Record<string, unknown>;
     if (url.pathname === '/api/match/watch') {
       const roomCode = this.casual.pick(typeof body.exclude === 'string' ? body.exclude : undefined);
       return roomCode ? json({ roomCode }) : json({ error: 'POOL_FULL' }, 503);

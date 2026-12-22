@@ -45,7 +45,7 @@ for (const [w, h] of sizes) {
   const covered = await page.evaluate(() => {
     const out = [];
     const wings = [...document.querySelectorAll('[data-qa="sticker-tray"]')].map((el) => el.getBoundingClientRect());
-    const sels = ['[data-qa="seat"] .kyoto-seat-body', '.m-opp-cards .kyoto-card', '.m-opp-cards img', '.kyoto-bet-amount', '.m-bet .kyoto-chip-cluster > *', '[data-qa="pot"]', '.kyoto-pot', '.kyoto-board-slot', '[data-qa="dealer-puck"]', '.m-dock > *', '[data-qa="sticker-trigger"]', '.m-hand .kyoto-hand-label', '.m-hand .kyoto-hand-detail', '[data-qa="hero-cards"] .kyoto-card', '.kyoto-seat-allin, .kyoto-allin-word'];
+    const sels = ['[data-qa="seat"] .kyoto-seat-body', '.m-opp-cards .kyoto-card', '.m-opp-cards img', '.kyoto-bet-amount', '.m-bet .kyoto-chip-cluster > *', '[data-qa="pot"]', '.kyoto-pot', '.kyoto-card-slot', '[data-qa="dealer-puck"]', '.m-dock > *', '[data-qa="sticker-trigger"]', '.m-hand .kyoto-hand-label', '.m-hand .kyoto-hand-detail', '[data-qa="hero-cards"] .kyoto-card', '.kyoto-seat-allin, .kyoto-allin-word'];
     for (const s of sels) for (const el of document.querySelectorAll(s)) {
       const r = el.getBoundingClientRect();
       if (!r.width || !r.height) continue;
@@ -142,6 +142,20 @@ for (const [w, h] of sizes) {
   await page.touchscreen.tap(tr.x + tr.w / 2, tr.y + tr.h / 2);
   await settle(page, 400);
   check(count().length === n0, `${id} a double tap on the trigger sends nothing`);
+  await page.touchscreen.tap(w / 2, 20);
+  await settle(page, 400);
+  // The same on a busy phone: the row appears late, and the second tap lands on it.
+  await page.evaluate(() => {
+    new MutationObserver((_, seen) => {
+      if (!document.querySelector('[data-qa="sticker-tray"]')) return;
+      seen.disconnect();
+      for (const end = performance.now() + 300; performance.now() < end;);
+    }).observe(document.body, { childList: true, subtree: true });
+  });
+  await page.touchscreen.tap(tr.x + tr.w / 2, tr.y + tr.h / 2);
+  await page.touchscreen.tap(tr.x + tr.w / 2, tr.y + tr.h / 2);
+  await settle(page, 400);
+  check(count().length === n0, `${id} a double tap on a busy phone sends nothing`);
   await page.touchscreen.tap(w / 2, 20);
   await settle(page, 400);
   check(room.actions().length === 0, `${id} no gesture on the stickers is a game action`);

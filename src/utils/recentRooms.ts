@@ -1,7 +1,8 @@
+import { deviceStore, readObject } from './browserStorage';
+
 /**
- * "Zuletzt gespielt" for the lobby's "Mit Code beitreten". Purely local (localStorage), no server state.
- * Newest first, de-duplicated by room code. Only own tables: a public round or a Competitive table is found through its
- * own button, and its generated code (CASUAL-4F2EEE2A) says nothing to anybody.
+ * "Zuletzt gespielt" beside "Mit Code beitreten". Purely local (localStorage), no server state. Newest first, each
+ * code once. Only tables players made: a public round or a Competitive table is found through its own button.
  */
 export interface RecentRoom {
   code: string;
@@ -13,7 +14,7 @@ export interface RecentRoom {
 const KEY = 'pokerclub:recent-rooms';
 const MAX_STORED = 6;
 
-const isOwnTable = (code: string) => code.startsWith('CLUB-');
+const isPlayersTable = (code: string) => code.startsWith('CLUB-');
 
 function isRecentRoom(v: unknown): v is RecentRoom {
   if (!v || typeof v !== 'object') return false;
@@ -22,28 +23,16 @@ function isRecentRoom(v: unknown): v is RecentRoom {
 }
 
 export function readRecentRooms(limit = 2): RecentRoom[] {
-  try {
-    const raw = window.localStorage.getItem(KEY);
-    if (!raw) return [];
-    const parsed: unknown = JSON.parse(raw);
-    if (!Array.isArray(parsed)) return [];
-    return parsed.filter(isRecentRoom).filter((r) => isOwnTable(r.code)).slice(0, limit);
-  } catch {
-    return [];
-  }
+  const stored = readObject<RecentRoom[]>(deviceStore, KEY, Array.isArray) ?? [];
+  return stored.filter(isRecentRoom).filter((r) => isPlayersTable(r.code)).slice(0, limit);
 }
 
 export function recordRecentRoom(code: string, label?: string): void {
-  if (!isOwnTable(code)) return;
-  try {
-    const all = readRecentRooms(MAX_STORED);
-    const prev = all.find((r) => r.code === code);
-    const next: RecentRoom = { code, label: label ?? prev?.label ?? 'Eigener Tisch', at: Date.now() };
-    const list = [next, ...all.filter((r) => r.code !== code)].slice(0, MAX_STORED);
-    window.localStorage.setItem(KEY, JSON.stringify(list));
-  } catch {
-    /* storage unavailable */
-  }
+  if (!isPlayersTable(code)) return;
+  const all = readRecentRooms(MAX_STORED);
+  const prev = all.find((r) => r.code === code);
+  const next: RecentRoom = { code, label: label ?? prev?.label ?? 'Tisch', at: Date.now() };
+  deviceStore.setItem(KEY, JSON.stringify([next, ...all.filter((r) => r.code !== code)].slice(0, MAX_STORED)));
 }
 
 /** Pulls a CLUB-XXXXX code out of pasted invite text or URLs ("Komm an meinen Tisch: https://…/room/CLUB-8K4P9"). */

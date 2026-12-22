@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { soundEngine } from '../../audio/soundEngine';
 import { roomUrl } from '../../hooks/useRoute';
-import { copyText } from '../common/format';
+import { copyText } from '../../utils/copyText';
 import { SetupRow, StepHead, withNumbers } from './SetupRows';
 import { activePassword, blindsLabel, type TableSetup } from './tableSetup';
 

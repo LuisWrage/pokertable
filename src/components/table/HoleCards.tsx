@@ -1,7 +1,7 @@
 import { useDealLedger } from '../../utils/dealLedger';
 import { useBetDraft } from '../../hooks/useBetDraft';
-import { useCallback, useEffect, useRef, useState, type PointerEvent as ReactPointerEvent, type RefObject } from 'react';
-import { AnimatePresence, motion, useReducedMotion, type MotionStyle } from 'framer-motion';
+import { useCallback, useEffect, useEffectEvent, useRef, useState, type PointerEvent as ReactPointerEvent, type RefObject } from 'react';
+import { AnimatePresence, motion, type MotionStyle } from 'framer-motion';
 import type { CardCode, PublicSeatState } from '../../types/protocol';
 import { CARD_FADE_S, DEAL_TURN_AT_S, DEAL_TURN_S, REVEAL_STAGGER_S, dealDelayS } from '../../config/cardMotion';
 import { pointInBetZone } from '../../utils/betZone';
@@ -9,6 +9,7 @@ import { dragForHand, heroHandKey, idleFoldDrag, reduceFoldDrag, type FoldDragEv
 import { foldRunForHand, nextFoldRun, type FoldThrowRun, type SeatCardsSnapshot } from '../../utils/foldThrow';
 import { HeroFoldThrow, OppFoldMuck } from './FoldThrow';
 import { SeatDeck } from '../../hooks/useCardBack';
+import { useReducedMotion } from '../../hooks/useReducedMotion';
 import { useHeroCardsPointerApi } from './handHighlightContext';
 import PtCard, { type CardLook } from './PtCard';
 import { BET_LINE, type Pt } from './layout';
@@ -69,7 +70,7 @@ const NONE_TABLED = [false, false];
 export default function HoleCards({ seat, isHero, handId, mask, tabled = NONE_TABLED, visible, folded, dealFrom, order, dealLead = 0, lookOf, foldDrag }: Props) {
   const reduce = useReducedMotion();
   const isFreshDeal = useDealLedger();
-  // Hero: the organic fan (±2.5deg) lives on the inner card layer in kyoto-atmosphere.css, apart from the drag wrapper.
+  // Hero: the organic fan (±2.5deg) lives on the inner card layer in cards.css, apart from the drag wrapper.
   const tilt = isHero ? 0 : 6;
   const len = Math.hypot(dealFrom.x, dealFrom.y) || 1;
   // Face-up at the seat (and not thrown onto the felt).
@@ -114,17 +115,22 @@ export default function HoleCards({ seat, isHero, handId, mask, tabled = NONE_TA
     foldRef.current?.onOver(false);
   }, [handKey]);
   // Off the clock (or folded): an unfinished drag is dropped.
+  const endDrag = useEffectEvent((type: 'cancel' | 'reset') => {
+    if (type === 'reset' || dsRef.current.pointerId !== null) apply({ type, handKey });
+  });
   useEffect(() => {
-    if (!canDrag && dsRef.current.pointerId !== null) apply({ type: 'cancel', handKey });
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    if (!canDrag) endDrag('cancel');
   }, [canDrag]);
   useEffect(() => () => document.body.classList.remove('is-card-dragging'), []);
   // Layout change (rotation, resize across a breakpoint): an open drag ends without an action.
-  const gestureEpoch = useBetDraft()?.gestureEpoch ?? 0;
+  const draft = useBetDraft();
+  const gestureEpoch = draft?.gestureEpoch ?? 0;
+  useEffect(() => endDrag('cancel'), [gestureEpoch]);
+  // Dropped for a fold, the pair waits for the table's answer. None, or a different one: it goes back to the player.
+  const waitsInVain = ds.dropped !== null && !folded && !draft?.foldPending;
   useEffect(() => {
-    if (dsRef.current.pointerId !== null) apply({ type: 'cancel', handKey });
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [gestureEpoch]);
+    if (waitsInVain) endDrag('reset');
+  }, [waitsInVain]);
 
   // ---- physical fold (utils/foldThrow.ts): a local throw instance bound to this handId takes over the pair ----
   // Last live look of the pair in this hand: face-up cards and a drag release offset, read when the fold arrives

@@ -1,4 +1,5 @@
 import { useMemo, useSyncExternalStore } from 'react';
+import { deviceStore } from '../utils/browserStorage';
 import { emoteBar, sanitizeLoadout, sameLoadout, type CosmeticLoadout, type StickerDef } from './loadout';
 
 /**
@@ -12,7 +13,7 @@ let current: CosmeticLoadout = read();
 
 function read(): CosmeticLoadout {
   try {
-    const raw = window.localStorage.getItem(LOADOUT_KEY);
+    const raw = deviceStore.getItem(LOADOUT_KEY);
     return raw ? sanitizeLoadout(JSON.parse(raw)) : {};
   } catch {
     return {};
@@ -27,27 +28,25 @@ export function setLoadout(next: CosmeticLoadout): void {
   const clean = sanitizeLoadout(next);
   if (sameLoadout(clean, current)) return;
   current = clean;
-  try {
-    window.localStorage.setItem(LOADOUT_KEY, JSON.stringify(clean));
-  } catch {
-    /* private mode: keep it for this tab */
-  }
+  deviceStore.setItem(LOADOUT_KEY, JSON.stringify(clean));
+  listeners.forEach((l) => l());
+}
+
+/** Another tab changed the look. */
+function onStorage(e: StorageEvent): void {
+  if (e.key !== LOADOUT_KEY) return;
+  const next = read();
+  if (sameLoadout(next, current)) return;
+  current = next;
   listeners.forEach((l) => l());
 }
 
 export function subscribeLoadout(fn: () => void): () => void {
+  if (listeners.size === 0) window.addEventListener('storage', onStorage);
   listeners.add(fn);
-  const onStorage = (e: StorageEvent) => {
-    if (e.key !== LOADOUT_KEY) return;
-    const next = read();
-    if (sameLoadout(next, current)) return;
-    current = next;
-    fn();
-  };
-  window.addEventListener('storage', onStorage);
   return () => {
     listeners.delete(fn);
-    window.removeEventListener('storage', onStorage);
+    if (listeners.size === 0) window.removeEventListener('storage', onStorage);
   };
 }
 

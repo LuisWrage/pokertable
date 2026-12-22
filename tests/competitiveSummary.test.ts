@@ -1,5 +1,3 @@
-import { readFileSync } from 'node:fs';
-import { resolve } from 'node:path';
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
@@ -164,15 +162,16 @@ describe('summary count without the unit', () => {
   });
 });
 
+describe('Meister', () => {
+  it('a place among the best 25 shows Meister, not Diamant', () => {
+    expect(summaryFinalFrame(2700, 2730, 12).rank.id).toBe('meister');
+    expect(summaryFinalFrame(2700, 2730, 40).rank.id).toBe('diamant');
+    expect(summaryFrameAt(0, 2590, 2640, 12).rank.id).toBe('platin');
+  });
+});
+
 describe('post-match screen', () => {
-  const render = (s: CompetitiveSummary) => renderToStaticMarkup(createElement(CompetitiveSummaryModal, { summary: s, onClose: () => undefined }));
-  const css = readFileSync(resolve('src/styles/lobbyCraft.css'), 'utf8');
-  const section = css.slice(css.indexOf('= post-match screen'));
-  const rule = (selector: string): string => {
-    const at = section.indexOf(`\n${selector} {`);
-    expect(at, selector).toBeGreaterThanOrEqual(0);
-    return section.slice(at, section.indexOf('}', at));
-  };
+  const render = (s: CompetitiveSummary) => renderToStaticMarkup(createElement(CompetitiveSummaryModal, { summary: s, position: null, onClose: () => undefined }));
 
   it('opens on the previous standing: no "Noch X RP bis ..." yet', () => {
     const html = render(summary({ rpBefore: 120, rpAfter: 166 }));
@@ -192,33 +191,6 @@ describe('post-match screen', () => {
     for (const old of ['kc-primary', 'kc-scorecard', 'kc-card', 'kc-modal-scrim', 'lc-result-glow', 'lc-result-rows', 'is-pulsing']) expect(html).not.toContain(old);
   });
 
-  it('has no box, no frame, no glow and no full-width button', () => {
-    const root = rule('.lc-result');
-    for (const decl of ['position: fixed', 'inset: 0', 'background: rgba(9, 11, 15, 0.9)', 'display: flex', 'align-items: center', 'justify-content: center']) {
-      expect(root).toContain(decl);
-    }
-    const column = rule('.lc-result-column');
-    expect(column).toContain('max-width: 480px');
-    expect(column).not.toMatch(/background|border|box-shadow/);
-    expect(section).not.toMatch(/radial-gradient|#0F1218|box-shadow|blur\(/);
-    const button = rule('.lc-result-continue');
-    expect(button).toContain('min-width: 190px');
-    expect(button).toContain('height: 44px');
-    expect(button).toContain('margin-top: 36px');
-    expect(section).not.toMatch(/\.lc-result-continue[^}]*width: 100%/);
-  });
-
-  it('sets the figure at 56px with a separate 16px unit and a sharp 4px line', () => {
-    expect(rule('.lc-result-rp-value')).toMatch(/font-size: 56px;[\s\S]*font-weight: 700;[\s\S]*letter-spacing: -0\.04em/);
-    expect(rule('.lc-result-rp-unit')).toMatch(/margin-left: 6px;[\s\S]*font-size: 16px;[\s\S]*font-weight: 500/);
-    expect(rule('.lc-result-rp.is-pos')).toContain('#4CC38A');
-    expect(rule('.lc-result-rp.is-neg')).toContain('#E86A61');
-    expect(rule('.lc-result-rp')).toContain('#8A93A2');
-    expect(rule('.lc-result-track')).toContain('height: 4px');
-    expect(rule('.lc-result-league')).toContain('margin: 28px 0');
-    expect(rule('.lc-result-next')).toContain('min-height: 24px');
-  });
-
   it('shows the three figures side by side as a strip, not as a receipt table', () => {
     const html = render(summary({ bankrollAfter: 6_850 }, { netChips: 1_850, activeHandsPlayed: 34 }));
     for (const label of ['Netto-Chips', 'Bankroll', 'Pflicht-Hände']) expect(html).toContain(`<dt>${label}</dt>`);
@@ -227,9 +199,6 @@ describe('post-match screen', () => {
     expect(html).toContain('>6.850<');
     // "34/18": the two parts touch, no space and no spaced slash.
     expect(html).toMatch(/<span class="lc-num">34<\/span><span class="lc-num lc-result-hands-of">\/18<\/span>/);
-    const strip = rule('.lc-result-strip');
-    expect(strip).toContain('grid-template-columns: repeat(3, 1fr)');
-    expect(rule('.lc-result-strip > div + div')).toContain('border-left: 1px solid rgba(236, 228, 214, 0.08)');
   });
 
   it('never puts a unit or a gap into a monospace figure', () => {

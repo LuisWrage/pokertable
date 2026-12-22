@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { actionCountLabel } from '../src/components/common/format';
+import { actionCountLabel, fmtOnTable } from '../src/utils/format';
 import { buildPresets, multipleLabel } from '../src/components/common/game';
 import type { PublicTableState } from '../src/types/protocol';
 
@@ -9,6 +9,14 @@ describe('display text (German)', () => {
     expect(actionCountLabel(1)).toBe('1 Aktion');
     expect(actionCountLabel(2)).toBe('2 Aktionen');
     expect(actionCountLabel(17)).toBe('17 Aktionen');
+  });
+
+  it('amounts on the table are short from a million on, rounded down', () => {
+    expect(fmtOnTable(999_999, 100, false)).toBe('999.999');
+    expect(fmtOnTable(1_000_000, 100, false)).toBe('1 Mio');
+    expect(fmtOnTable(1_259_999, 100, false)).toBe('1,25 Mio');
+    expect(fmtOnTable(6_035_000, 100, false)).toBe('6,03 Mio');
+    expect(fmtOnTable(1_250_000, 10_000, true)).toBe('125 BB');
   });
 
   it('raise multiples show a decimal comma and a multiplication sign', () => {

@@ -42,12 +42,12 @@ export default function ToastStack({ status, errors, dismissError, notice, notic
   return (
     <div className="hud-top-center" aria-live="polite">
       {notice && (
-        <div className="kyoto-toast" role="status" key={noticeKey} data-qa="notice-toast">
+        <div className="kyoto-toast" key={noticeKey} data-qa="notice-toast">
           {notice}
         </div>
       )}
       {status !== 'open' && (
-        <div className="hud-conn" role="status">
+        <div className="hud-conn">
           {status === 'reconnecting' ? 'Verbindung getrennt. Verbinde neu …' : 'Verbinde mit dem Tisch …'}
         </div>
       )}

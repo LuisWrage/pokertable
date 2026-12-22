@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
  * LOCAL QA ONLY: a stand-in for Google's and Discord's OAuth endpoints (used via OAUTH_MOCK_BASE in
- * wrangler.accounts-local.jsonc). /authorize approves at once and redirects back with a code; the user is picked by
+ * wrangler.local.jsonc). /authorize approves at once and redirects back with a code; the user is picked by
  * the `mock_user` cookie on localhost:9999 (set it with /set?user=<name>), "deny" answers like a refused consent.
  * The token endpoint checks client id/secret, redirect_uri and, for Google, the PKCE verifier (S256).
  *   node scripts/qa/oauth-mock.mjs [port]

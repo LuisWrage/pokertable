@@ -25,21 +25,23 @@
  * the guest's name when the account was created by this very sign-in (it then carries the provider's name).
  */
 import type { D1Like, D1PreparedLike } from '../party/persistence/ingest';
+import { json, readJson } from '../party/http';
 import { sanitizeLoadout, type CosmeticLoadout } from '../src/cosmetics/loadout';
+import { logFailure } from './logFailure';
 
 export type ProviderId = 'google' | 'discord';
 export const PROVIDERS: readonly ProviderId[] = ['google', 'discord'];
 
 export interface AccountEnv {
   LEDGER_DB?: D1Like;
-  /** "on" enables the routes. Unset in wrangler.jsonc until luis gives the go (migration 0008 first). */
+  /** "on" enables the routes; they need global migration 0008. */
   ACCOUNTS?: string;
   GOOGLE_CLIENT_ID?: string;
   GOOGLE_CLIENT_SECRET?: string;
   DISCORD_CLIENT_ID?: string;
   DISCORD_CLIENT_SECRET?: string;
   /**
-   * LOCAL QA ONLY (wrangler.accounts-local.jsonc): base URL of a mock OAuth server (scripts/qa/oauth-mock.mjs) that
+   * LOCAL QA ONLY (wrangler.local.jsonc): base URL of a mock OAuth server (scripts/qa/oauth-mock.mjs) that
    * replaces both providers' endpoints. Never set it in wrangler.jsonc.
    */
   OAUTH_MOCK_BASE?: string;
@@ -47,7 +49,7 @@ export interface AccountEnv {
 
 export const SESSION_TTL_MS = 180 * 24 * 3600 * 1000;
 export const STATE_TTL_MS = 10 * 60 * 1000;
-/** Upper bound of pending sign-ins in D1: an anonymous flood cannot grow the table without limit. */
+/** Upper bound of pending sign-ins in D1. Beyond it the oldest makes room, so a flood neither grows the table nor locks anybody out. */
 export const MAX_OPEN_STATES = 2000;
 /** A fresh account takes the guest's name only within this window after its creation. */
 export const FRESH_ACCOUNT_MS = 15 * 60 * 1000;
@@ -142,12 +144,6 @@ export function cleanName(raw: unknown): string {
   return raw.replace(/[\u0000-\u001f\u007f]/g, '').replace(/\s+/g, ' ').trim().slice(0, MAX_NAME);
 }
 
-const json = (body: unknown, status = 200, headers: HeadersInit = {}) => {
-  const h = new Headers(headers);
-  h.set('Content-Type', 'application/json');
-  h.set('Cache-Control', 'no-store');
-  return new Response(JSON.stringify(body), { status, headers: h });
-};
 const fail = (code: string, status: number) => json({ error: code }, status);
 
 export function cookieName(secure: boolean, base = 'pt_session'): string {
@@ -203,7 +199,11 @@ export async function accountView(db: D1Like, id: string): Promise<AccountView |
     .first<{ id: string; name: string; created: number; loadout: string | null; logins: string | null }>();
   if (!row) return null;
   let loadout: CosmeticLoadout = {};
-  try { loadout = sanitizeLoadout(row.loadout ? JSON.parse(row.loadout) : {}); } catch { /* keep default */ }
+  try {
+    loadout = sanitizeLoadout(row.loadout ? JSON.parse(row.loadout) : {});
+  } catch (err) {
+    logFailure('account_loadout_unreadable', err); // the account still opens, with the default look
+  }
   const logins = (row.logins ?? '').split(',').filter(isProvider).sort();
   return { id: row.id, name: row.name, loadout, logins, createdMs: row.created };
 }
@@ -249,15 +249,9 @@ export function guestStatements(db: D1Like, now: number, accountId: string, gues
 /* ------------------------------------------------------------------ routes */
 
 async function readBody(request: Request): Promise<Json | null> {
-  const text = await request.text();
-  if (text.length > MAX_BODY_BYTES) return null;
-  if (!text) return {};
-  try {
-    const parsed = JSON.parse(text) as unknown;
-    return parsed && typeof parsed === 'object' && !Array.isArray(parsed) ? (parsed as Json) : null;
-  } catch {
-    return null;
-  }
+  const parsed = await readJson(request.body, MAX_BODY_BYTES);
+  if (parsed === undefined) return {};
+  return parsed && typeof parsed === 'object' && !Array.isArray(parsed) ? (parsed as Json) : null;
 }
 
 export function accountsEnabled(env: AccountEnv): env is AccountEnv & { LEDGER_DB: D1Like } {
@@ -294,7 +288,7 @@ export async function handleAccount(request: Request, env: AccountEnv, now = Dat
       default: return fail('NOT_FOUND', 404);
     }
   } catch (err) {
-    console.error(JSON.stringify({ evt: 'account_error', route, message: err instanceof Error ? err.message.slice(0, 200) : 'unknown' }));
+    logFailure('account_error', err, { route });
     return fail('SERVER_ERROR', 500);
   }
 }
@@ -377,8 +371,8 @@ async function oauthStart(c: Ctx, env: AccountEnv, request: Request, url: URL, p
     accountId = s.id;
   }
   await c.db.prepare('DELETE FROM oauth_states WHERE expires_ms <= ?1').bind(c.now).run();
-  const open = await c.db.prepare('SELECT count(*) AS n FROM oauth_states').first<{ n: number }>();
-  if ((open?.n ?? 0) >= MAX_OPEN_STATES) return backToLobby(c, 'besetzt');
+  await c.db.prepare('DELETE FROM oauth_states WHERE id IN (SELECT id FROM oauth_states ORDER BY expires_ms DESC LIMIT -1 OFFSET ?1)')
+    .bind(MAX_OPEN_STATES - 1).run();
   const state = randomId();
   const verifier = randomId(32);
   await c.db.prepare('INSERT INTO oauth_states(id, provider, verifier, account_id, created_ms, expires_ms) VALUES (?1, ?2, ?3, ?4, ?5, ?6)')
@@ -412,11 +406,17 @@ async function oauthCallback(c: Ctx, env: AccountEnv, request: Request, url: URL
     .bind(state).first<StateRow>();
   if (!row || row.provider !== p || row.expires_ms <= c.now) return backToLobby(c, 'fehler');
   if (!code) return backToLobby(c, 'abgebrochen'); // the player said no at the provider
+  if (row.account_id && (await sessionAccount(request, c.secure, c.db, c.now))?.id !== row.account_id) return backToLobby(c, 'abgemeldet');
   const cred = credentials(env, p);
   if (!cred) return backToLobby(c, 'aus');
   const spec = providerSpec(p, env.OAUTH_MOCK_BASE);
-  const identity = await fetchIdentity(f, spec, cred, code, callbackUrl(c, p), row.verifier);
-  if (!identity) return backToLobby(c, 'fehler');
+  let identity: { subject: string; name: string };
+  try {
+    identity = await fetchIdentity(f, spec, cred, code, callbackUrl(c, p), row.verifier);
+  } catch (err) {
+    logFailure('account_provider_failed', err, { provider: p });
+    return backToLobby(c, 'fehler');
+  }
 
   const known = await c.db.prepare('SELECT account_id FROM identities WHERE provider = ?1 AND subject_key = ?2')
     .bind(p, identity.subject).first<{ account_id: string }>();
@@ -448,8 +448,9 @@ async function oauthCallback(c: Ctx, env: AccountEnv, request: Request, url: URL
   const session = await newSession(c.db, accountId, c.now);
   try {
     await c.db.batch([...stmts, session.stmt]);
-  } catch {
+  } catch (err) {
     // Two parallel first sign-ins of the same person: the second one loses the identity race. Try again = signed in.
+    logFailure('account_signin_failed', err, { provider: p });
     return backToLobby(c, 'fehler');
   }
   console.log(JSON.stringify({ evt: 'account_signin', provider: p, kind: row.account_id ? 'link' : known ? 'login' : 'new' }));
@@ -457,22 +458,20 @@ async function oauthCallback(c: Ctx, env: AccountEnv, request: Request, url: URL
   return backToLobby(c, result, [cookie('pt_session', session.token, c.secure, SESSION_TTL_MS)]);
 }
 
+/** Swaps the code for the player's identity. Throws with the step that failed; the message never holds a token. */
 async function fetchIdentity(f: FetchLike, spec: ProviderSpec, cred: { id: string; secret: string }, code: string,
-  redirectUri: string, verifier: string): Promise<{ subject: string; name: string } | null> {
-  try {
-    const form = new URLSearchParams({ grant_type: 'authorization_code', code, redirect_uri: redirectUri, client_id: cred.id, client_secret: cred.secret });
-    if (spec.pkce) form.set('code_verifier', verifier);
-    const tokenRes = await f(spec.token, {
-      method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded', Accept: 'application/json' }, body: form.toString(),
-    });
-    if (!tokenRes.ok) return null;
-    const token = (await tokenRes.json()) as Json;
-    if (typeof token.access_token !== 'string') return null;
-    const userRes = await f(spec.user, { headers: { Authorization: `Bearer ${token.access_token}`, Accept: 'application/json' } });
-    if (!userRes.ok) return null;
-    const id = spec.identity((await userRes.json()) as Json);
-    return id && id.subject.length <= 255 ? id : null;
-  } catch {
-    return null;
-  }
+  redirectUri: string, verifier: string): Promise<{ subject: string; name: string }> {
+  const form = new URLSearchParams({ grant_type: 'authorization_code', code, redirect_uri: redirectUri, client_id: cred.id, client_secret: cred.secret });
+  if (spec.pkce) form.set('code_verifier', verifier);
+  const tokenRes = await f(spec.token, {
+    method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded', Accept: 'application/json' }, body: form.toString(),
+  });
+  if (!tokenRes.ok) throw new Error(`token endpoint answered ${tokenRes.status}`);
+  const token = (await tokenRes.json()) as Json;
+  if (typeof token.access_token !== 'string') throw new Error('no access token in the answer');
+  const userRes = await f(spec.user, { headers: { Authorization: `Bearer ${token.access_token}`, Accept: 'application/json' } });
+  if (!userRes.ok) throw new Error(`user endpoint answered ${userRes.status}`);
+  const id = spec.identity((await userRes.json()) as Json);
+  if (!id || id.subject.length > 255) throw new Error('no usable identity in the answer');
+  return id;
 }

@@ -168,11 +168,6 @@ export function boxGap(a: Pt, ab: Box, b: Pt, bb: Box): number {
   return Math.hypot(Math.max(0, dx), Math.max(0, dy));
 }
 
-/** Absolute box (cqw) of a footprint placed at an anchor. */
-export function placed(at: Pt, b: Box): Box {
-  return { left: at.x + b.left, right: at.x + b.right, top: at.y + b.top, bottom: at.y + b.bottom };
-}
-
 /**
  * Visual footprints around their anchors, measured on the live DOM at the 1440px reference stage (cqw).
  * Stacks: up to 3 clay columns of 7 chips; bets: up to 2 columns plus the mono amount label below (or beside,

@@ -1,9 +1,10 @@
 /**
- * Minimal competitive room harness for the 2F transport tests (fake timers, seeded deck and bots, real
+ * Minimal competitive room harness for the transport tests (fake timers, seeded deck and bots, real
  * party/pokerTable.ts). Mirrors makeHarness in tests/competitiveRoom.test.ts without its extra helpers.
  */
 import { vi } from 'vitest';
-import { PokerTable, type TableTimings } from '../../party/pokerTable';
+import { PokerTable } from '../../party/pokerTable';
+import type { TableTimings } from '../../party/table/options';
 import type { RoomStorageLike } from '../../party/persistence/outbox';
 import { createCasualEconomyAdapter } from '../../src/engine/economyHooks';
 import { createSeededRng } from '../../src/engine/botBrain';

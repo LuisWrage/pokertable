@@ -1,62 +1,146 @@
-/* ============================================================================
-   KYOTO INDIGO — QUIET ARCHITECTURE DESIGN TOKENS
-   Zero Gold · Zero Brass · Zero Glassmorphism · Zero Rounded Pills
-   ============================================================================ */
-/* Fonts (Shippori Mincho, Instrument Sans, IBM Plex Mono) are loaded once via <link> in index.html. */
-
+/* Kyoto Indigo: the one list of colours, corners, shadows, type and motion. Every other stylesheet reads from here.
+   No gold, no brass, no glass, no pills. */
 :root {
-  /* Core Architecture Palette */
+  /* Surfaces, dark to light. Plates and sheets step in tone, their edges stay near-invisible. */
   --bg-stone: #121316;
-  --surface-charcoal: #17191E;
-  --surface-elevated: #20232A;
-  --surface-press: #131519;
-  --felt-indigo: #1D2B3E;
-  --wood-hinoki: #D2C2AC;
-  --wood-hinoki-soft: rgba(210, 194, 172, 0.72);
-  --washi-ivory: #EDE6D8;
-  --ink-secondary: #9CA3AE;
-  --ink-muted: #6C7480;
+  --surface-deep: #0D0F13;
+  --surface-sheet: #111318;
+  --surface-0: #161920;
+  --surface-1: #1D212B;
+  --surface-2: #242935;
+  --surface-3: #2E3440;
+  --indigo: #24344C;
+  --plate: rgba(22, 25, 32, 0.93);
+  --scrim: rgba(8, 9, 12, 0.66);
+  --wash-1: rgba(255, 255, 255, 0.03);
+  --wash-2: rgba(255, 255, 255, 0.05);
+  --wash-3: rgba(255, 255, 255, 0.07);
+  --line: rgba(255, 255, 255, 0.08);
+  --line-strong: rgba(255, 255, 255, 0.12);
 
-  /* Single Signal Accent — Kyoto Vermilion */
+  /* Warm ink: washi and hinoki */
+  --white: #FFFFFF;
+  --washi-bright: #F4EEE5;
+  --washi-ivory: #EDE6D8;
+  --washi-dim: #DAD2C5;
+  --hinoki-pale: #E4D6BF;
+  --wood-hinoki: #D2C2AC;
+  --hinoki-72: rgba(210, 194, 172, 0.72);
+  --hinoki-35: rgba(210, 194, 172, 0.35);
+  --ivory-36: rgba(237, 230, 216, 0.36);
+  --ivory-22: rgba(237, 230, 216, 0.22);
+  --ivory-16: rgba(237, 230, 216, 0.16);
+  --ivory-11: rgba(237, 230, 216, 0.11);
+  --ivory-07: rgba(237, 230, 216, 0.07);
+  --ivory-04: rgba(237, 230, 216, 0.04);
+
+  /* Cool ink, bright to faint. --ink-muted is the darkest one for text that must be read (4.5:1 on every plate);
+     --ink-faint is for separators, placeholders and switched-off things. */
+  --ink-bright: #EFF2F6;
+  --ink-soft: #DBDFE7;
+  --ink-mid: #C4CAD4;
+  --ink-dim: #B3BAC6;
+  --ink-secondary: #9CA3AE;
+  --ink-muted: #858E9D;
+  --ink-faint: #727B8A;
+
+  /* Signals */
   --accent-vermilion: #B83B2A;
   --accent-vermilion-hover: #C64433;
-  --accent-vermilion-press: #972D1F;
+  --signal-loss: #E86A61;
+  --signal-loss-soft: #F29F99;
+  --signal-showdown: #F05242;
+  --signal-alarm: #D9463A;
+  --signal-win: #4CC38A;
+  --signal-win-soft: #8FD3AE;
+  --signal-call: #4EA0E3;
+  --glow-win: #34C77B;
+  --glow-win-bright: #6EE7A8;
+  --timer-mid: #E2B77E;
+  --terracotta: #A0583E;
+  --switch-on: #3D946B;
+  --switch-on-hover: #45A175;
+  --bb-unit: #93B3DB;
+  --rank-gold: #DFC280;
+  --rank-up: #6FAF92;
+  --rank-down: #A9776F;
 
-  /* Hairlines & Contact Shadows */
-  --hairline: rgba(210, 194, 172, 0.16);
-  --hairline-strong: rgba(210, 194, 172, 0.34);
-  --shadow-contact-sm: 0 3px 6px rgba(6, 8, 11, 0.52);
-  --shadow-contact-md: 0 10px 24px rgba(5, 7, 10, 0.62);
-  --shadow-table: 0 28px 64px rgba(0, 0, 0, 0.78), 0 8px 18px rgba(0, 0, 0, 0.56);
+  /* Action buttons (desktop console, docked column, phone dock) */
+  --action-fold: #A8433A;
+  --action-fold-edge: rgba(255, 214, 208, 0.2);
+  --action-fold-hover: #B34C42;
+  --action-fold-press: #8E362E;
+  --action-call: #3875AB;
+  --action-call-edge: rgba(214, 234, 252, 0.22);
+  --action-call-hover: #3F7FB8;
+  --action-call-press: #2F6392;
+  --action-raise: #B5561C;
+  --action-raise-edge: rgba(255, 226, 200, 0.22);
+  --action-raise-hover: #C05E22;
+  --action-raise-press: #984616;
+  --action-shadow: 0 1px 0 rgba(0, 0, 0, 0.4), 0 4px 10px rgba(0, 0, 0, 0.32);
+  --action-shadow-pressed: inset 0 2px 5px rgba(0, 0, 0, 0.38);
 
-  /* Strict Architectural Geometry */
-  --radius-none: 0px;
-  --radius-xs: 2px;
-  --radius-sm: 3px;
+  /* Corners */
+  --radius-fine: 3px;
+  --radius-tag: 4px;
   --radius-card: 5px;
+  --radius-ui: 6px;
+  --radius-panel: 8px;
+  --radius-sheet: 10px;
 
-  /* Typography */
-  --font-display: 'Cormorant Garamond', Georgia, serif;
+  /* Shadows: small knobs, chips of text, things that float above the table, dialogs; and the halo of text on stone */
+  --shadow-low: 0 2px 6px rgba(0, 0, 0, 0.5);
+  --shadow-mid: 0 6px 14px rgba(0, 0, 0, 0.45);
+  --shadow-float: 0 10px 26px rgba(0, 0, 0, 0.5);
+  --shadow-dialog: 0 18px 44px rgba(0, 0, 0, 0.55);
+  --text-shadow-soft: 0 1px 6px rgba(0, 0, 0, 0.7);
+  --text-shadow-strong: 0 2px 12px rgba(0, 0, 0, 0.88), 0 0 2px rgba(0, 0, 0, 0.65);
+
+  /* Type: DM Sans for words, IBM Plex Mono with tabular figures for numbers and codes */
   --font-ui: 'DM Sans Variable', -apple-system, BlinkMacSystemFont, sans-serif;
   --font-mono: 'IBM Plex Mono', ui-monospace, monospace;
-}
 
-*, *::before, *::after {
-  box-sizing: border-box;
-}
+  --text-10: 10px;
+  --text-11: 11px;
+  --text-12: 12px;
+  --text-13: 13px;
+  --text-14: 14px;
+  --text-15: 15px;
+  --text-16: 16px;
+  --text-20: 20px;
+  --text-22: 22px;
 
-html, body {
-  margin: 0;
-  padding: 0;
-  background: var(--bg-stone);
-  color: var(--washi-ivory);
-  font-family: var(--font-ui);
-  -webkit-font-smoothing: antialiased;
-  overflow: hidden;
-  user-select: none;
-}
+  /* Motion of the interface: one curve, quick start and a long calm end, no overshoot. What falls, pops or is thrown
+     on the table keeps its own curve beside its keyframes. */
+  --ease-glide: cubic-bezier(0.22, 1, 0.36, 1);
+  --dur-press: 90ms;
+  --dur-fast: 140ms;
+  --dur-base: 180ms;
+  --dur-slow: 240ms;
+  --dur-card: 300ms;
 
-.tabular-nums {
-  font-family: var(--font-mono);
-  font-variant-numeric: tabular-nums;
+  /* Layers around the stage, bottom to top. The pieces on the stage have their own list in table.css. */
+  --layer-glow: 35;
+  --layer-hud: 40;
+  --layer-console: 45;
+  --layer-toast: 60;
+  --layer-drawer: 70;
+  --layer-dialog: 80;
+  --layer-popover: 90;
+  --layer-alarm: 100;
+
+  /* Usable height: without the address bar of phone browsers (100vh would hide the lowest row behind it) */
+  --app-h: 100vh;
+
+  /* Distance of the corner controls from the window edge */
+  --hud-edge-x: 22px;
+  --hud-edge-top: 18px;
+  --hud-edge-bottom: 20px;
+}
+@supports (height: 100dvh) {
+  :root { --app-h: 100dvh; }
+}
+@media (max-height: 520px) {
+  :root { --hud-edge-x: 14px; --hud-edge-top: 10px; --hud-edge-bottom: 12px; }
 }

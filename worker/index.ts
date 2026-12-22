@@ -1,31 +1,33 @@
 /**
- * Cloudflare Workers entry (PartyServer), replacing the shut-down hosted PartyKit platform.
- *
- * Thin adapter only: the existing PartyKit room class in party/pokerRoom.ts runs unchanged.
- * Each room is a Durable Object named after the room code; the client keeps talking to
- * /parties/main/<ROOM_CODE> on the same origin, and everything else is served from dist/.
+ * Entry of the site on Cloudflare Workers. Each room is a Durable Object named after its room code and holds one
+ * `PokerRoom`; the browser talks to /parties/main/<ROOM_CODE> on the same origin. Matchmaking, accounts and the
+ * operator route have their own paths, everything else is a file from dist/.
  */
 import { Server, routePartykitRequest, type Connection, type ConnectionContext } from 'partyserver';
-import type * as Party from 'partykit/server';
 import type { RoomStorageLike } from '../party/persistence/outbox';
 import type { D1Like } from '../party/persistence/ingest';
 import { ledgerSender, runTransport, WAKE_DELAY_MS } from '../party/persistence/transport';
-import { parseCompetitiveRoomCode } from '../party/roomConfig';
+import { json, readJson } from '../party/http';
+import { addressOf } from '../party/matchmaking/rateLimit';
+import { parseCompetitiveRoomCode, type SavedSetup, type SetupStore } from '../party/roomConfig';
 import { isListableCode } from '../src/utils/publicCasual';
-import PokerRoom from '../party/pokerRoom';
+import type { ServerMessage } from '../src/types/protocol';
+import PokerRoom, { type RoomHost } from '../party/pokerRoom';
+import { CLOSE_CODES } from '../party/table/options';
 import { MatchDirectory, bracketOfCode, type MatchEnv } from './matchDirectory';
 import { checkedResume, opsStatus, poolMismatches, tokenMatches, type OpsResult } from '../party/persistence/ops';
 import { getServerByName } from 'partyserver';
 import { handleAccount, type AccountEnv } from './accounts';
+import { logFailure } from './logFailure';
+import { bringsRules, gateParty } from './partyGate';
 
 export { MatchDirectory };
 
 /**
- * LEDGER_DB (2F): the global ledger (D1). Bound ONLY in wrangler.ledger-local.jsonc (local D1 simulation). Without
- * it the rooms keep enqueueing and no transport runs, exactly as before 2F.
+ * LEDGER_DB: the global ledger (D1). Without this binding the rooms keep their settled hands and nothing is sent.
  */
 type Env = MatchEnv & AccountEnv & { ASSETS: Fetcher; LEDGER_DB?: D1Like;
-  /** Operator token (decision 4). Unset = the /ops/ route does not exist (404). Set only as a Worker secret. */
+  /** Operator token. Unset = the /ops/ route does not exist (404). Set only as a Worker secret. */
   OPS_TOKEN?: string };
 
 export class Main extends Server<Env> {
@@ -34,24 +36,26 @@ export class Main extends Server<Env> {
   /** Lazily built: the room name is only known once the first request arrives. */
   private get room(): PokerRoom {
     if (!this.poker) {
-      const roomShim = {
+      const host: RoomHost = {
         id: this.name,
         getConnection: (id: string) => this.getConnection(id),
-      } as unknown as Party.Room;
+      };
       const transport = !!this.env.LEDGER_DB && !!parseCompetitiveRoomCode(this.name);
-      this.poker = new PokerRoom(roomShim, this.ctx.storage as unknown as RoomStorageLike,
-        transport ? () => this.ctx.waitUntil(this.wakeTransport()) : undefined);
+      this.poker = new PokerRoom(host, this.ctx.storage as unknown as RoomStorageLike,
+        transport ? () => this.ctx.waitUntil(this.wakeTransport()) : undefined, this.setupStore());
       // Recovery after a restart or eviction: pending rows are delivered without waiting for the next hand.
       if (transport) this.ctx.waitUntil(this.wakeTransport());
-      // Decision 3: report rows settled under the wrong pool before the R11 fix (read-only, one log line).
+      // Report rows settled under the wrong pool before the code fixed it (read-only, one log line).
       const pool = bracketOfCode(this.name)?.pool ?? null;
       if (pool) {
         try {
           const m = poolMismatches(this.ctx.storage as unknown as RoomStorageLike, pool);
           if (m.rows) console.error(JSON.stringify({ evt: 'outbox_pool_mismatch', room: this.name, rows: m.rows, firstSeq: m.firstSeq }));
-        } catch { /* no outbox table yet */ }
+        } catch (err) {
+          logFailure('outbox_pool_check_failed', err, { room: this.name });
+        }
       }
-      // A matchmaker room re-attaches itself on every (re)start. Its pool is fixed by the code (R11), so no local
+      // A matchmaker room re-attaches itself on every (re)start. Its pool is fixed by the code, so no local
       // sims arrive; without the listener it would never report, the directory (in memory, empty after a deploy)
       // would never re-learn it, and a person waiting at a practice table would get no opponents.
       if (bracketOfCode(this.name) && this.env.MatchDirectory) this.matchTable();
@@ -69,17 +73,34 @@ export class Main extends Server<Env> {
         this.poker.table.attachRegulars({
           lease: (count, exclude) => stub.leaseRegulars(code, count, exclude),
           renew: (names) => stub.renewRegulars(code, names),
-          release: (names) => this.ctx.waitUntil(stub.releaseRegulars(code, names).catch(() => {})),
+          release: (names) => this.ctx.waitUntil(stub.releaseRegulars(code, names).catch(err => logFailure('regulars_release_failed', err, { room: code }))),
         });
       }
     }
     return this.poker;
   }
 
+  /** Rules of a table made by a player, kept until nobody opened it for SETUP_KEPT_MS. */
+  private setupStore(): SetupStore {
+    const { storage } = this.ctx;
+    const keep = () => this.ctx.waitUntil(storage.setAlarm(Date.now() + SETUP_KEPT_MS));
+    return {
+      load: () => {
+        const saved = storage.kv.get<SavedSetup>(SETUP_KEY) ?? null;
+        if (saved) keep();
+        return saved;
+      },
+      save: (setup) => {
+        storage.kv.put(SETUP_KEY, setup);
+        keep();
+      },
+    };
+  }
+
   /**
    * Deliver soon: an alarm in WAKE_DELAY_MS unless one is already set earlier. Resolves true only when an alarm
-   * is proven to exist afterwards (already set, or written now). A failure is logged and reported to the caller
-   * (Codex re-review W2); the next access or settled hand tries again.
+   * is proven to exist afterwards (already set, or written now). A failure is logged and reported to the
+   * caller; the next access or settled hand tries again.
    */
   private async wakeTransport(): Promise<boolean> {
     const at = Date.now() + WAKE_DELAY_MS;
@@ -87,14 +108,18 @@ export class Main extends Server<Env> {
       const current = await this.ctx.storage.getAlarm();
       if (current === null || current > at) await this.ctx.storage.setAlarm(at);
       return true;
-    } catch {
-      console.error(JSON.stringify({ evt: 'outbox_wake_failed', room: this.name }));
+    } catch (err) {
+      logFailure('outbox_wake_failed', err, { room: this.name });
       return false;
     }
   }
 
   async onAlarm() {
-    if (!parseCompetitiveRoomCode(this.name)) return;
+    if (!parseCompetitiveRoomCode(this.name)) {
+      if ([...this.getConnections()].length) await this.ctx.storage.setAlarm(Date.now() + SETUP_KEPT_MS);
+      else await this.ctx.storage.deleteAll();
+      return;
+    }
     const room = this.room; // apply room migrations on cold wake
     const db = this.env.LEDGER_DB;
     const log = (line: Record<string, string | number | null>) => console.error(JSON.stringify(line));
@@ -105,30 +130,35 @@ export class Main extends Server<Env> {
   }
 
   async onConnect(conn: Connection, ctx: ConnectionContext) {
+    if (bracketOfCode(this.name)?.pool === 'ranked' && !this.ctx.storage.kv.get(OPENED_KEY)) {
+      conn.send(JSON.stringify({ type: 'error', code: 'ROOM_NOT_FOUND', message: 'Diesen Tisch gibt es nicht.' } satisfies ServerMessage));
+      conn.close(CLOSE_CODES.policyViolation, 'not opened by the matchmaker');
+      return;
+    }
     // Regular names first (renew seated ones, lease a few), so the first bots a person sees can be regulars.
     // The socket opens only after onConnect resolves; a slow directory costs at most REGULARS_WAIT_MS.
     const room = this.room;
-    await Promise.race([room.table.prepareRegulars().catch(() => {}), new Promise(r => setTimeout(r, REGULARS_WAIT_MS))]);
-    return room.onConnect(conn as unknown as Party.Connection, ctx as unknown as Party.ConnectionContext);
+    await Promise.race([room.table.prepareRegulars().catch(err => logFailure('regulars_lease_failed', err, { room: this.name })), new Promise(r => setTimeout(r, REGULARS_WAIT_MS))]);
+    return room.onConnect(conn, ctx);
   }
 
   onMessage(conn: Connection, message: string | ArrayBuffer | ArrayBufferView) {
-    return this.room.onMessage(message, conn as unknown as Party.Connection);
+    return this.room.onMessage(message, conn);
   }
 
   onClose(conn: Connection) {
-    return this.room.onClose(conn as unknown as Party.Connection);
+    return this.room.onClose(conn);
   }
 
   onError(conn: Connection) {
-    return this.room.onError(conn as unknown as Party.Connection);
+    return this.room.onError(conn);
   }
 
   onRequest(req: Request) {
-    return this.room.onRequest(req as unknown as Party.Request);
+    return this.room.onRequest(req);
   }
 
-  /* Outbox operations RPC (decision 4). Only reachable through the token-guarded /ops/ route below. */
+  /* Outbox operations RPC. Only reachable through the token-guarded /ops/ route below. */
 
   async opsStatus() {
     this.room; // migrations on cold wake
@@ -167,10 +197,10 @@ export class Main extends Server<Env> {
       table.attachMatchmaker({
         pool: bracket.pool,
         confirmed: (id) => this.ctx.waitUntil(stub.confirmed(code, id)),
-        // The promise goes back to the table: only a confirmed report counts as delivered (Codex re-review W4).
+        // The promise goes back to the table: only a confirmed report counts as delivered.
         report: (r) => {
           const sent = stub.report(code, r);
-          this.ctx.waitUntil(sent.catch(() => {}));
+          this.ctx.waitUntil(sent.catch(err => logFailure('match_report_failed', err, { room: code })));
           return sent;
         },
       });
@@ -179,7 +209,9 @@ export class Main extends Server<Env> {
   }
 
   async mmHold(h: { reservationId: string; playerId: string; seatIndex: number; expiresAt: number }): Promise<boolean> {
-    return this.matchTable().matchHold(h);
+    const ok = this.matchTable().matchHold(h);
+    if (ok) this.ctx.storage.kv.put(OPENED_KEY, true);
+    return ok;
   }
 
   async mmRelease(reservationId: string): Promise<void> {
@@ -200,24 +232,43 @@ export class Main extends Server<Env> {
 }
 
 const REGULARS_WAIT_MS = 400;
+const SETUP_KEY = 'setup';
+/** Set by the matchmaker's first hold. A ranked table counts in the ledger, so an invented code must not open one. */
+const OPENED_KEY = 'opened-by-matchmaker';
+const SETUP_KEPT_MS = 30 * 24 * 3600 * 1000;
 
 export default {
   async fetch(request: Request, env: Env): Promise<Response> {
     const url = new URL(request.url);
     if (url.pathname.startsWith('/api/match/')) {
       // Matchmaking is only active once the MatchDirectory binding exists (needs an approved deploy).
-      if (!env.MatchDirectory) return new Response(JSON.stringify({ error: 'MATCHMAKING_OFF' }), { status: 404, headers: { 'Content-Type': 'application/json' } });
+      if (!env.MatchDirectory) return json({ error: 'MATCHMAKING_OFF' }, 404);
       return env.MatchDirectory.get(env.MatchDirectory.idFromName('global')).fetch(request);
     }
     if (url.pathname.startsWith('/ops/')) return ops(request, url, env);
     // Accounts (Google / Discord sign-in): 404 ACCOUNTS_OFF until the ACCOUNTS var is "on" (needs migration 0008).
     if (url.pathname.startsWith('/api/account/')) return handleAccount(request, env);
-    return (await routePartykitRequest(request, env)) ?? env.ASSETS.fetch(request);
+    const gate = async (r: Request, lobby: { className: string; name: string }) => {
+      const passed = gateParty(r, lobby);
+      if (passed instanceof Response || !bringsRules(passed)) return passed;
+      const wait = await waitForTable(passed, env);
+      return wait ? json({ error: 'RATE_LIMITED' }, 429, { 'Retry-After': String(wait) }) : passed;
+    };
+    return (await routePartykitRequest(request, env, { onBeforeConnect: gate, onBeforeRequest: gate })) ?? env.ASSETS.fetch(request);
   },
 } satisfies ExportedHandler<Env>;
 
-const json = (body: unknown, status = 200) =>
-  new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' } });
+/** Seconds until this address may open another table. A directory that does not answer keeps nobody from playing. */
+async function waitForTable(request: Request, env: Env): Promise<number> {
+  if (!env.MatchDirectory) return 0;
+  const directory = env.MatchDirectory.get(env.MatchDirectory.idFromName('global'));
+  try {
+    return await directory.chargeTable(addressOf(request.headers));
+  } catch (err) {
+    logFailure('table_budget_failed', err);
+    return 0;
+  }
+}
 
 /**
  * GET  /ops/outbox/<ROOM>                       -> outbox status of one competitive room (no payloads)
@@ -242,8 +293,7 @@ async function ops(request: Request, url: URL, env: Env): Promise<Response> {
     return json(status);
   }
   if (request.method !== 'POST') return json({ error: 'METHOD_NOT_ALLOWED' }, 405);
-  let body: { action?: unknown; eventId?: unknown } = {};
-  try { body = await request.json(); } catch { /* handled below */ }
+  const body = ((await readJson(request.body, 4096)) ?? {}) as { action?: unknown; eventId?: unknown };
   let result: OpsResult;
   if (body.action === 'resume' && typeof body.eventId === 'string' && body.eventId.length <= 200) {
     result = await stub.opsResume(body.eventId);

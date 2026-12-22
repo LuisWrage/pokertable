@@ -19,6 +19,21 @@ export interface RoomSetupInput {
   visibility?: 'private' | 'public';
   /** Public table: key inside the invite link (query `inv`). Whoever brings it counts as invited. Never broadcast. */
   inviteKey?: string;
+  /** Secret of the browser that made the table (query `creator`). Whoever brings it is the host. Never broadcast. */
+  creatorKey?: string;
+}
+
+/** What a table made by a player keeps when the server restarts (deploy, eviction): its rules, never its players. */
+export interface SavedSetup {
+  config: RoomConfig;
+  passwordHash: string | null;
+  inviteKey: string | null;
+  creatorKey: string | null;
+}
+
+export interface SetupStore {
+  load(): SavedSetup | null;
+  save(setup: SavedSetup): void;
 }
 
 export const DEFAULT_ROOM_SETUP = {
@@ -65,6 +80,10 @@ export function normalizeInviteKey(value: unknown): string | undefined {
   return /^[A-Z0-9]{6}$/.test(key) ? key : undefined;
 }
 
+function normalizeCreatorKey(value: unknown): string | undefined {
+  return typeof value === 'string' && /^[A-Z0-9]{16}$/.test(value) ? value : undefined;
+}
+
 function clamp(n: number, min: number, max: number): number {
   return Math.min(max, Math.max(min, n));
 }
@@ -93,6 +112,7 @@ export function parseSetupFromQuery(params: Record<string, string | undefined>):
     fillEmptySeatsWithBots: toBool(bots),
     visibility: toVisibility(pick('vis', 'visibility')),
     inviteKey: normalizeInviteKey(pick('inv', 'inviteKey')),
+    creatorKey: normalizeCreatorKey(params.creator),
   };
 }
 
@@ -110,6 +130,7 @@ export function parseSetupFromJson(body: unknown): RoomSetupInput | null {
     fillEmptySeatsWithBots: toBool(b.fillEmptySeatsWithBots ?? b.bots),
     visibility: toVisibility(b.visibility ?? b.vis),
     inviteKey: normalizeInviteKey(b.inviteKey ?? b.inv),
+    creatorKey: normalizeCreatorKey(b.creator),
   };
 }
 
@@ -185,7 +206,7 @@ export function parseCompetitiveRoomCode(roomCode: string): TierId | null {
 
 /**
  * Matchmaker table codes `COMP-<TIER>-M<P|R><6>` carry their pool. The room derives it from the code at
- * construction, before the first join, so a pool never depends on a later matchmaker RPC (Codex R11).
+ * construction, before the first join, so a pool never depends on a later matchmaker RPC.
  */
 export function bracketOfCode(code: string): { tierId: TierId; pool: 'practice' | 'ranked' } | null {
   const m = /^COMP-([A-Z]+)-M([PR])[A-Z0-9]{6}$/.exec(code.toUpperCase());

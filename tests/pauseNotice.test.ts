@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { pauseNotice } from '../src/utils/pauseNotice';
 
-describe('pauseNotice (2E review fix)', () => {
+describe('pauseNotice', () => {
   it('shows nothing while the table runs', () => {
     expect(pauseNotice({ isPaused: false })).toBeNull();
   });

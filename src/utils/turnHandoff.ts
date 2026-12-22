@@ -12,7 +12,6 @@ export type TurnRingState = 'never' | 'on' | 'off';
 
 export const TURN_FADE_IN_MS = 220;
 export const TURN_FADE_OUT_MS = 200;
-export const TURN_EASE = 'cubic-bezier(0.22, 1, 0.36, 1)';
 
 export function nextTurnRingState(prev: TurnRingState, active: boolean): TurnRingState {
   if (active) return 'on';

@@ -201,6 +201,89 @@ for (const [pw, ph] of [[393, 852], [402, 874]]) {
   await page.context().close();
 }
 
+// ---- rotating after the showdown: shown cards, late cards and a throw are not played a second time ----
+{
+  const { MockRoom, openPage, BASE } = await import('./harness.mjs');
+  /** Highest distance (px) of anything on the felt from where it comes to rest, sampled per element while `change` runs. */
+  const replay = async (page, change) => {
+    const watching = page.evaluate(watch);
+    await change();
+    return watching;
+  };
+  const turn = (page) => () => page.setViewportSize({ width: 852, height: 393 });
+  const watch = async () => {
+    const seen = new Map();
+    const t0 = performance.now();
+    let props = 0;
+    while (performance.now() - t0 < 1600) {
+      for (const [name, sel] of [['shown', '.kyoto-throw-card'], ['late', '.kyoto-rabbit-card']]) {
+        for (const el of document.querySelectorAll(sel)) {
+          const cs = getComputedStyle(el);
+          const m = new DOMMatrix(cs.transform);
+          if (!seen.has(el)) seen.set(el, { name, list: [] });
+          seen.get(el).list.push([m.e, m.f, Number(cs.opacity)]);
+        }
+      }
+      props += [...document.querySelectorAll('.kyoto-tomato-prop')].filter((el) => el.style.opacity === '1').length;
+      await new Promise((r) => requestAnimationFrame(r));
+    }
+    const moved = { shown: 0, late: 0 };
+    for (const { name, list } of seen.values()) {
+      const end = list.at(-1);
+      for (const p of list) moved[name] = Math.max(moved[name], Math.hypot(p[0] - end[0], p[1] - end[1]), Math.abs(p[2] - end[2]) * 100);
+    }
+    return { cards: seen.size, moved, props };
+  };
+  const scene = async (deal) => {
+    const room = await new MockRoom({ seats: 3, timings: { showdownHoldMs: 60000, showWindowMs: 60000 } }).init();
+    const page = await openPage(browser, { w: 393, h: 852 });
+    await room.attach(page);
+    await page.goto(`${BASE}/room/CLUB-QA236`);
+    await page.waitForSelector('[data-qa="portrait-table"]');
+    await room.fill(0);
+    await room.seatHero(0);
+    await room.start();
+    await deal(room);
+    await settle(page, 5200);
+    return { room, page };
+  };
+  const heroAct = (room, action) => {
+    const st = room.state();
+    return room.table.handleMessage(room.pageConnId, { type: 'game:action', handId: st.handId, actionSeq: st.actionSeq, action });
+  };
+  const throwAt = (room, id) => room.pageConns.get(room.pageConnId)
+    .send(JSON.stringify({ type: 'table:tomatoThrown', id, fromSeatIndex: 1, targetSeatIndex: 2, thrownAt: Date.now() }));
+
+  const shown = await scene(async (room) => {
+    for (let i = 0; i < 12 && room.state().street !== 'showdown'; i++) {
+      await room.runTo(0);
+      if (room.state().activeSeatIndex === 0) await heroAct(room, room.state().currentHighBet > room.state().seats[0].currentBet ? 'call' : 'check');
+    }
+  });
+  throwAt(shown.room, 'throw-1');
+  await shown.page.waitForTimeout(700);
+  const a = await replay(shown.page, turn(shown.page));
+  check(a.cards > 0 && a.moved.shown < 1, `shown cards stay where they are (${a.cards} cards, moved ${a.moved.shown.toFixed(1)} px)`);
+  check(a.props === 0, `a landed throw does not fly again (${a.props} frames)`);
+  const b = await replay(shown.page, () => throwAt(shown.room, 'throw-2'));
+  check(b.props > 5, `the next throw flies (${b.props} frames)`);
+  await shot(shown.page, 'rotate/after-showdown-landscape');
+  await shown.page.context().close();
+
+  const late = await scene(async (room) => {
+    await room.runTo(0);
+    await heroAct(room, 'call');
+    await room.runTo(0);
+    room.patch = (st) => (st.board.length === 3 ? { ...st, rabbitHuntCards: ['2S', 'JC'] } : st);
+  });
+  late.room.resend();
+  await settle(late.page, 1500);
+  const c = await replay(late.page, turn(late.page));
+  check(c.cards > 0 && c.moved.late < 1, `late cards stay where they are (${c.cards} cards, moved ${c.moved.late.toFixed(1)} px)`);
+  check(late.page.errors.length === 0, `no page errors after the showdown ${late.page.errors.slice(0, 2)}`);
+  await late.page.context().close();
+}
+
 await browser.close();
 console.log(fails.length ? `\n${fails.length} FAILED` : '\nall rotation checks passed');
 process.exit(fails.length ? 1 : 0);

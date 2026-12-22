@@ -7,7 +7,7 @@ import { encodeEvent, type SettledHandEvent } from '../../../party/persistence/e
 import { CONTEXT_VERSION, type LedgerContext } from '../../../party/persistence/context';
 import { ingestHand, type D1Like } from '../../../party/persistence/ingest';
 
-export type ProbeDb = D1Like & { prepare(sql: string): any };
+export type ProbeDb = D1Like;
 interface Env { LEDGER_DB: ProbeDb }
 const T = Date.UTC(2026, 11, 18, 12);
 
@@ -75,7 +75,7 @@ export async function runProbe(db: ProbeDb) {
     const legacy = hand(D, 1, [`L1${run}`, `L2${run}`]);
     out.legacy = (await ingestHand(db, deliver(legacy, null))).status;
     const marked = await q('SELECT count(*) n FROM legacy_players WHERE player_id IN (?, ?)', `L1${run}`, `L2${run}`);
-    const counted = await q('SELECT count(*) n FROM counted_players WHERE id IN (?, ?)', `L1${run}`, `L2${run}`).catch(e => [{ err: String(e) }]);
+    const counted = await q('SELECT count(*) n FROM counted_players WHERE id IN (?, ?)', `L1${run}`, `L2${run}`).catch(e => [{ n: null, err: String(e) }]);
     out.legacyMarked = marked; out.legacyCounted = counted;
     ok.legacy = out.legacy === 'applied' && marked[0]?.n === 2 && counted[0]?.n === 0;
 

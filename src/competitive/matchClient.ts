@@ -1,10 +1,13 @@
 /**
- * Lobby side of the public-table matchmaker (2B). Talks to /api/match/* on the same origin.
+ * Lobby side of the matchmaker for public Competitive tables (/api/match/*).
  *
- * The directory only exists once the MatchDirectory binding is deployed. Until then every call answers `null`
- * ("off") and the lobby keeps its old flow (own fresh room code, opponents from the room's local arrivals).
+ * A server without the MatchDirectory binding has no matchmaker (`off`): the lobby then opens an own fresh table.
+ * A matchmaker that does not answer (`unreachable`) is something else: nobody is seated without having been asked.
  */
+import { deviceStore, type KeyValueStorage } from '../utils/browserStorage';
+import { askServer, type ServerAnswer } from '../utils/ownServer';
 import type { TierId } from './tiers';
+import { randomCode } from '../utils/randomCode';
 
 export type MatchPreference = 'existing' | 'fresh';
 
@@ -16,78 +19,62 @@ export interface MatchListing {
   tables: { roomCode: string; freeSeats: number; players: number; waitMs: number | null }[];
 }
 
+/** Why there is no answer of the matchmaker itself. */
+export type MatchTrouble = { status: 'off' } | { status: 'limited'; seconds: number } | { status: 'unreachable' };
+
+export type MatchListResult = { status: 'open'; listing: MatchListing } | MatchTrouble;
+
 export type MatchRequestResult =
   | { status: 'reserved'; reservationId: string; roomCode: string; seatIndex: number; expiresAt: number; waitMs: number; fresh: boolean }
   | { status: 'waiting'; roomCode: string; waitMs: number | null; reason: string }
-  | { status: 'limited'; seconds: number }
-  | { status: 'rejected'; reason: string };
+  | MatchTrouble;
 
 const PLAYER_KEY = 'kyoto_match_player';
-const ID_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789';
+const ID_LETTERS = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789';
 
 /** A stable, anonymous id for this browser. Only used to make seat holds idempotent (double click, reload). */
-export function matchPlayerId(storage: Pick<Storage, 'getItem' | 'setItem'> | null = safeStorage()): string {
-  const existing = storage?.getItem(PLAYER_KEY);
+export function matchPlayerId(storage: KeyValueStorage = deviceStore): string {
+  const existing = storage.getItem(PLAYER_KEY);
   if (existing && /^[A-Za-z0-9_-]{8,64}$/.test(existing)) return existing;
-  const bytes = new Uint8Array(20);
-  crypto.getRandomValues(bytes);
-  let id = 'p_';
-  for (const b of bytes) id += ID_ALPHABET[b % ID_ALPHABET.length];
-  try {
-    storage?.setItem(PLAYER_KEY, id);
-  } catch {
-    /* private mode: the id lives for this page only */
-  }
+  const id = `p_${randomCode(20, ID_LETTERS)}`;
+  storage.setItem(PLAYER_KEY, id);
   return id;
 }
 
-function safeStorage(): Storage | null {
-  try {
-    return typeof window !== 'undefined' ? window.localStorage : null;
-  } catch {
-    return null;
-  }
-}
-
-type Fetch = typeof fetch;
-
-async function call<T>(f: Fetch, path: string, init?: RequestInit, limited?: (seconds: number) => void): Promise<T | null> {
-  try {
-    const res = await f(path, { ...init, headers: { 'Content-Type': 'application/json', ...(init?.headers ?? {}) } });
-    if (res.status === 429) limited?.(Math.max(1, Math.min(60, Math.ceil(Number(res.headers.get('Retry-After')) || 60))));
-    if (!res.ok) return null;
-    if (!(res.headers.get('Content-Type') ?? '').includes('application/json')) return null;
-    return (await res.json()) as T;
-  } catch {
-    return null;
-  }
+/** Anything the matchmaker should not have said counts as no answer: ask again rather than sit somewhere. */
+function trouble(answer: ServerAnswer): MatchTrouble {
+  if (answer.kind === 'off') return { status: 'off' };
+  if (answer.kind === 'limited') return { status: 'limited', seconds: answer.seconds };
+  return { status: 'unreachable' };
 }
 
 const isListing = (x: unknown): x is MatchListing =>
   !!x && typeof x === 'object' && typeof (x as MatchListing).freeSeats === 'number' && Array.isArray((x as MatchListing).tables);
 
-/** Free seats and honest waits for one tier of the practice pool. `null` = matchmaking off or unreachable. */
-export async function fetchMatchListing(tierId: TierId, f: Fetch = fetch, limited?: (seconds: number) => void): Promise<MatchListing | null> {
-  const body = await call<unknown>(f, `/api/match/list?pool=practice&tier=${encodeURIComponent(tierId)}`, undefined, limited);
-  return isListing(body) ? body : null;
+interface Asking {
+  signal?: AbortSignal;
+  f?: typeof fetch;
 }
 
-/** Ask for a seat. Idempotent per browser: a double click gets the same hold back. `null` = off. */
-export async function requestMatchSeat(
-  input: { tierId: TierId; rating: number; preference: MatchPreference },
-  f: Fetch = fetch,
-): Promise<MatchRequestResult | null> {
-  let wait = 0;
-  const body = await call<MatchRequestResult>(f, '/api/match/request', {
-    method: 'POST',
-    body: JSON.stringify({ playerId: matchPlayerId(), pool: 'practice', tier: input.tierId, rating: input.rating, preference: input.preference }),
-  }, seconds => { wait = seconds; });
-  if (wait) return { status: 'limited', seconds: wait };
-  return body && typeof body === 'object' && 'status' in body ? body : null;
+/** Free seats and honest waits for one tier of the practice pool. */
+export async function fetchMatchListing(tierId: TierId, asking: Asking = {}): Promise<MatchListResult> {
+  const answer = await askServer(`/api/match/list?pool=practice&tier=${encodeURIComponent(tierId)}`, asking);
+  return answer.kind === 'ok' && isListing(answer.body) ? { status: 'open', listing: answer.body } : trouble(answer);
 }
 
-export async function cancelMatchSeat(f: Fetch = fetch): Promise<void> {
-  await call(f, '/api/match/cancel', { method: 'POST', body: JSON.stringify({ playerId: matchPlayerId() }) });
+/** Ask for a seat. Idempotent per browser: asking twice gets the same hold back. */
+export async function requestMatchSeat(input: { tierId: TierId; rating: number; preference: MatchPreference }, asking: Asking = {}): Promise<MatchRequestResult> {
+  const body = { playerId: matchPlayerId(), pool: 'practice', tier: input.tierId, rating: input.rating, preference: input.preference };
+  const answer = await askServer('/api/match/request', { method: 'POST', body, ...asking });
+  if (answer.kind === 'ok') {
+    const seat = answer.body as MatchRequestResult | null;
+    if (seat?.status === 'reserved' || seat?.status === 'waiting') return seat;
+  }
+  return trouble(answer);
+}
+
+export async function cancelMatchSeat(): Promise<void> {
+  await askServer('/api/match/cancel', { method: 'POST', body: { playerId: matchPlayerId() } });
 }
 
 /** "sofort" / "ca. 12 s" / "ca. 2 min" / "offen". Never rounds a real wait down to "sofort". */

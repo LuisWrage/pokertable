@@ -4,7 +4,7 @@
  * Amount vocabulary (used everywhere in the betting UI):
  * - "amount" / draft: chips the hero ADDS this street (taken from the stack, 0..heroStack).
  * - "total" / targetTotal: the hero's street bet after the action = currentBet + amount. The server's
- *   bet/raise `amount` field is this "raise to" total (party/pokerTable.ts), as are the slider and presets.
+ *   bet/raise `amount` field is this "raise to" total (party/table/betting.ts), as are the slider and presets.
  */
 
 /** Clean, even slider steps for a blind level. */
@@ -18,6 +18,18 @@ export function getCoarseSliderStep(bigBlind: number): number {
   // Above 100: the big blind rounded up to a clean half-magnitude (150 -> 150, 120 -> 150, 1200 -> 1500).
   const half = 10 ** Math.floor(Math.log10(bb)) / 2;
   return Math.ceil(bb / half) * half;
+}
+
+/**
+ * A typed amount in whole chips, or null for anything that is not a number. German notation: points only group
+ * digits, wherever they stand (a digit typed behind "1.200" makes "1.2000", and that is 12.000). A comma in front of
+ * exactly three digits is read the same way, any other comma starts a fraction.
+ */
+export function parseChipAmount(text: string): number | null {
+  const plain = text.replace(/[\s.]/g, '').replace(/,(?=\d{3}(?!\d))/g, '').replace(',', '.');
+  if (!/^\d+(\.\d*)?$/.test(plain)) return null;
+  const n = Math.round(Number(plain));
+  return Number.isSafeInteger(n) ? n : null;
 }
 
 function clampInt(n: number, lo: number, hi: number): number {

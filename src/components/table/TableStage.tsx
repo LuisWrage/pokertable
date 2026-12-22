@@ -1,14 +1,13 @@
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode, type RefObject } from 'react';
-import { motion, useReducedMotion } from 'framer-motion';
+import { useCallback, useEffect, useEffectEvent, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode, type RefObject } from 'react';
+import { motion } from 'framer-motion';
+import { useReducedMotion } from '../../hooks/useReducedMotion';
 import type { CardCode, PublicTableState } from '../../types/protocol';
+import { EMBLEM_SRC, TABLE_SRC } from '../../config/assets';
 import { stickerById } from '../../cosmetics/loadout';
-import { useRasterAsset } from '../../hooks/useRasterAsset';
 import type { EmojiEvent, TomatoEvent } from '../../hooks/useRoomConnection';
-import Sticker from '../common/Sticker';
-import { fmtAmount } from '../common/format';
+import { fmtOnTable } from '../../utils/format';
+import { potDetail, potWord } from '../../utils/potLine';
 import { tabledCardMask, visibleCardMask } from '../common/game';
-import '../../styles/table.css';
-import '../../styles/kyoto-polish.css';
 import BetTag, { AmountText } from './BetTag';
 import BoardSlots from './BoardSlots';
 import { useDealLead } from '../../config/cardMotion';
@@ -16,6 +15,7 @@ import { useBoardLead, useSeatActionEvents, type SeatActionEvent } from '../../h
 import { betSeed, buildHeroRow, buildStackPile, pileColumns, tableChips } from '../../utils/chipBreakdown';
 import ChipFlightLayer, { EASE_GLIDE, WIN_LABEL_MS, betPileMax, useChipFlights } from './ChipFlightLayer';
 import ChipStack, { TableChipSkin } from './ChipStack';
+import { EmptySeat } from './EmptySeat';
 import { HandHighlightProvider } from './handHighlightContext';
 import HeroChipBetting from './HeroChipBetting';
 import HeroStickerCircles, { useStickerHoverIntent } from './HeroStickerCircles';
@@ -28,10 +28,7 @@ import { heroHandOf, heroMuckKey, heroMuckLanded, keepOnlyHeroHand, markHeroMuck
 import { nextMuckedHand, shouldShowMuck, type MuckedHand } from '../../utils/dragFold';
 import WinPlus from './WinPlus';
 import TomatoThrowOverlay from './TomatoThrowOverlay';
-import { COMMUNITY, FOLD_HINT, OVERLAY_ANCHOR, TABLE_FRAME, TOMATO_BUTTON, WIN_PLUS, centerFor, layoutFor, offsetCqw, slotFor } from './layout';
-import '../../styles/kyoto-tomato.css';
-import '../../styles/kyoto-rabbit.css';
-import '../../styles/kyoto-callouts.css';
+import { COMMUNITY, FOLD_HINT, OVERLAY_ANCHOR, PAUSE_ANCHOR, TABLE_FRAME, TOMATO_BUTTON, WIN_PLUS, centerFor, layoutFor, offsetCqw, slotFor } from './layout';
 import PotCluster from './PotCluster';
 import Seat from './Seat';
 import SeatActionCallout from './SeatActionCallout';
@@ -122,8 +119,6 @@ export default function TableStage({
   const stageRef = useRef<HTMLDivElement>(null);
   const betDraft = useBetDraft();
   const reduce = useReducedMotion();
-  const tableImg = useRasterAsset('table');
-  const emblem = useRasterAsset('emblem');
   const n = Math.min(9, Math.max(2, state.config.maxSeats));
   const slots = layoutFor(n);
   const center = centerFor(n);
@@ -132,22 +127,21 @@ export default function TableStage({
   const live = state.street !== 'waiting' && state.street !== 'showdown';
   const settled = !live;
   const winners = settled && state.lastHandLog?.handId === state.handId ? state.lastHandLog.winners : [];
-  const fmt = (v: number) => fmtAmount(v, bb, showBB);
+  const fmt = (v: number) => fmtOnTable(v, bb, showBB);
   const slotOf = (seatIndex: number) => slots[slotFor(seatIndex, hero, n)];
 
   const showdown = useMemo(() => computeShowdown(state, mySeatIndex), [state, mySeatIndex]);
   const lookOf = (code: CardCode) => lookFor(showdown, code);
 
-  const { events, lastStamp } = useSeatActionEvents(state, { heroPlayerId: mySeatIndex !== null ? state.seats[mySeatIndex]?.playerId ?? null : null });
+  const events = useSeatActionEvents(state, { heroPlayerId: mySeatIndex !== null ? state.seats[mySeatIndex]?.playerId ?? null : null });
   const { smallBlind, bigBlind } = state.config;
   const chipSet = useMemo(() => tableChips(smallBlind, bigBlind), [smallBlind, bigBlind]);
   const stageW = useStageWidth(stageRef);
   const compactRow = stageW < COMPACT_STAGE_PX;
-  /** The own stack as a row of grab handles (pitch and shift: `.is-hero` in table.css, in chip units). */
-  const heroRow = (available: number, stack: number, seatIndex: number) => {
-    const s = stageW / 1440;
-    return buildHeroRow(available, stack, chipSet, seatIndex, compactRow ? { columns: 3, pitch: Math.max(30, 24 / s), shift: -8 / s } : { columns: 4, pitch: Math.max(30, 24 / s), shift: 0 });
-  };
+  /** The own stack as a row of grab handles: on a small table three closer ones, clear of dealer puck and staged pile. */
+  const columnPitch = Math.max((30 * stageW) / 1440, compactRow ? 20 : 24);
+  const heroRow = (available: number, stack: number, seatIndex: number) =>
+    buildHeroRow(available, stack, chipSet, seatIndex, { columns: compactRow ? 3 : 4, pitch: (columnPitch * 1440) / stageW });
   const { flights, winLabels, betHold, stackHold, betChips, potPile, potPulse, removeFlight } = useChipFlights(state, events, slotOf, center, {
     ownGlide: betDraft?.ownGlideRef,
     stackPile: (seatIndex, stack) => (seatIndex === mySeatIndex ? heroRow(stack, stack, seatIndex) : undefined),
@@ -194,18 +188,16 @@ export default function TableStage({
   const [muckedHeroHand, setMuckedHeroHand] = useState<MuckedHand | null>(() =>
     heroFolded && knownHero ? { handId: state.handId, cards: knownHero.slice(0, 2) } : null,
   );
-  useEffect(() => {
+  const followFold = useEffectEvent(() => {
     setMuckedHeroHand((cur) =>
       nextMuckedHand(cur, { handId: state.handId, status: heroStatus, cards: heroFolded ? [] : heroCards, known: knownHero ? { handId: state.handId, cards: knownHero } : null }),
     );
     if (heroFolded && muckKey) markHeroMuckLanded(muckKey);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [state.handId, heroStatus, heroCardsKey, muckKeyStr]);
+  });
+  useEffect(() => followFold(), [state.handId, heroStatus, heroCardsKey, muckKeyStr]);
   const showMuck = shouldShowMuck(muckedHeroHand, state.handId, heroStatus);
 
   const pause = pauseNotice(state);
-  // Settlement halt: between the board's bottom edge (53.6 %) and the pot plaque, so no card is covered.
-  const ALERT_ANCHOR = { x: OVERLAY_ANCHOR.x, y: 56.6 };
 
   // ---- drag the hole cards into the centre to fold ----
   const [foldHover, setFoldHover] = useState(false);
@@ -251,11 +243,10 @@ export default function TableStage({
     };
   }, [stickerOpen, onStickerOpenChange]);
 
-  const sideCount = state.sidePots.length > 1 ? state.sidePots.length - 1 : 0;
-  const sideTitle = sideCount
-    ? state.sidePots.map((p, i) => `${i === 0 ? 'Main' : 'Side'} ${fmt(p.amount)}`).join(' · ')
-    : '';
-
+  const betsBeside = state.seats.some((s) => {
+    const bet = s && s.currentBet > 0 ? slotOf(s.seatIndex)?.betChips : undefined;
+    return !!bet && Math.abs(bet.x - center.potPlaque.x) < 13 && Math.abs(bet.y - center.potPlaque.y) < 5;
+  });
   const boardCentre = { x: COMMUNITY.centerX, y: COMMUNITY.centerY };
 
   return (
@@ -264,12 +255,8 @@ export default function TableStage({
     <div className="kyoto-viewport kyoto-viewport--live">
       <div className="kyoto-stage" ref={stageRef}>
         <div className="kyoto-table-wrap" style={{ left: pct(TABLE_FRAME.centerX), top: pct(TABLE_FRAME.centerY), width: pct(TABLE_FRAME.widthPct) }}>
-          {tableImg ? (
-            <img className="kyoto-table-img" src={tableImg} alt="" draggable={false} />
-          ) : (
-            <div className="kyoto-table-img kyoto-table-css" style={{ aspectRatio: TABLE_FRAME.aspect }} aria-hidden />
-          )}
-          {emblem && <img className="kyoto-felt-watermark" src={emblem} alt="" draggable={false} />}
+          <img className="kyoto-table-img" src={TABLE_SRC} alt="" draggable={false} />
+          <img className="kyoto-felt-watermark" src={EMBLEM_SRC} alt="" draggable={false} />
           {heroWinLabel && <span key={`rim-${heroWinLabel.id}`} className="kyoto-table-jade" aria-hidden />}
         </div>
 
@@ -288,13 +275,14 @@ export default function TableStage({
           potTotal={state.potTotal}
           pile={potPile}
           pulseKey={potPulse}
-          sideCount={sideCount}
-          sideTitle={sideTitle}
+          word={potWord(state.sidePots)}
           text={fmt(state.potTotal)}
+          detail={potDetail(state.sidePots, bb, showBB)}
+          betsBeside={betsBeside}
         />
 
         {pause && (
-          <div className={`kyoto-pause${pause.alert ? ' is-alert' : ''}`} style={at(pause.alert ? ALERT_ANCHOR : OVERLAY_ANCHOR)}
+          <div className={`kyoto-pause${pause.alert ? ' is-alert' : ''}`} style={at(PAUSE_ANCHOR)}
             {...(pause.alert ? { role: 'alert' } : {})}>
             {pause.text}
           </div>
@@ -306,21 +294,9 @@ export default function TableStage({
         if (!slot) return null;
         const seat = state.seats[seatIndex] ?? null;
         if (!seat) {
-          const canSit = mySeatIndex === null;
-          const canInvite = !canSit && !!onInvite;
           return (
             <div className="pt-at kyoto-z-stool" key={`empty-${seatIndex}`} style={at(slot.stool)}>
-              <button
-                type="button"
-                className={`kyoto-empty ${canSit ? 'can-sit' : 'is-quiet'}`}
-                data-qa={canSit ? 'empty-seat' : canInvite ? 'empty-seat-invite' : undefined}
-                disabled={!canSit && !canInvite}
-                onClick={() => (canSit ? onEmptySeat(seatIndex) : onInvite?.())}
-                aria-label={canSit ? `Platz ${seatIndex + 1} einnehmen` : 'Freund einladen'}
-              >
-                <span className="kyoto-empty-ring" aria-hidden />
-                {canSit ? <span>Platz</span> : canInvite ? <span className="kyoto-empty-invite">Einladen</span> : null}
-              </button>
+              <EmptySeat seatIndex={seatIndex} canSit={mySeatIndex === null} onSit={onEmptySeat} onInvite={onInvite} />
             </div>
           );
         }
@@ -360,7 +336,7 @@ export default function TableStage({
                 slot={slot}
                 stack={shownStack}
                 rowOf={(available) => heroRow(available, shownStack, seat.seatIndex)}
-                compact={compactRow}
+                columnPitch={columnPitch}
                 betChips={betChips(seat.seatIndex, shownBet)}
                 stageRef={stageRef}
                 stagingBar={heroStagingBar}
@@ -394,7 +370,7 @@ export default function TableStage({
             <div className="pt-at kyoto-z-throw" style={at(land)}>
               <TableShowCards
                 handId={state.handId}
-                playerId={seat.playerId}
+                seatIndex={seat.seatIndex}
                 cards={seat.holeCards ?? []}
                 tabled={tabled}
                 from={offsetCqw(land, slot.cards)}
@@ -436,7 +412,6 @@ export default function TableStage({
                 onOwnClick={onOwnSeat}
                 stickerOpen={isMe && stickerOpen}
                 fx={fx}
-                stampId={lastStamp[seat.playerId]}
                 handOver={handOver}
                 onTakeOver={
                   mySeatIndex === null && seat.isBot && !seat.reservedForPlayerId && state.config.mode !== 'competitive'
@@ -544,7 +519,7 @@ export default function TableStage({
           if (!slot || !def || state.seats[ev.seatIndex]?.playerId !== ev.playerId) return null;
           return (
             <div key={ev.key} className="kyoto-emoji" style={at(slot.emojiBubble)}>
-              <Sticker src={def.src} fallback={def.src} label={def.label} />
+              <img className="sticker-img" src={def.src} alt={def.label} draggable={false} />
             </div>
           );
         })}

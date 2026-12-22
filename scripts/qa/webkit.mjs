@@ -2,8 +2,10 @@
  * WebKit check with WebKitGTK (MiniBrowser driven over WebDriver). This is the WebKit engine on Linux, not
  * Safari on an iPhone: no touch input, no safe-area insets, no iOS toolbar. It answers "does the layout, the
  * table and a played hand work in WebKit", nothing more.
- * Needs: the built app on the local worker (`npm run build && npx wrangler dev --port 8787`, bots only, nothing
- * live) and the driver (`xvfb-run -a -s "-screen 0 1920x1200x24" WebKitWebDriver --port=4444`).
+ * Needs:
+ *   the built app on the local server: `npm run build`, then `npm run dev` (the worker on :8787 serves dist/)
+ *   the driver (Debian/Ubuntu: `apt-get install webkit2gtk-driver`):
+ *     xvfb-run -a -s "-screen 0 1920x1200x24" WebKitWebDriver --port=4444
  *   node scripts/qa/webkit.mjs [tag]
  */
 import path from 'node:path';
@@ -25,7 +27,8 @@ const AUDIT = (opts) => {
   const R = (el) => { const r = el.getBoundingClientRect(); return { x: r.left, y: r.top, w: r.width, h: r.height }; };
   if (document.documentElement.scrollWidth > vw + 1) out.push(`page scrolls sideways (${document.documentElement.scrollWidth} > ${vw})`);
   const seats = q('[data-qa="seat"] .kyoto-seat-body').map(R);
-  if (opts.table && seats.length < 2) out.push(`only ${seats.length} seats drawn`);
+  const places = seats.length + q('.kyoto-empty').length;
+  if (opts.table && places < 2) out.push(`only ${places} places drawn`);
   for (const s of seats) if (s.x < -1 || s.y < -1 || s.x + s.w > vw + 1 || s.y + s.h > vh + 1) out.push(`seat cut by the window ${JSON.stringify(s)}`);
   for (let i = 0; i < seats.length; i++) for (let j = i + 1; j < seats.length; j++) {
     const a = seats[i]; const b = seats[j];
@@ -41,18 +44,18 @@ const AUDIT = (opts) => {
     if (r.x < -1 || r.x + r.w > vw + 1 || r.y + r.h > vh + 1) out.push(`action "${b.textContent.trim()}" cut by the window`);
     for (const s of seats) if (r.x < s.x + s.w && s.x < r.x + r.w && r.y < s.y + s.h && s.y < r.y + r.h) out.push(`action "${b.textContent.trim()}" lies on a seat`);
   }
-  const wings = q('[data-qa="sticker-tray"]').map(R);
-  for (const w of wings) {
-    if (w.x < -1 || w.x + w.w > vw + 1) out.push('sticker wing cut by the window');
+  const trays = q('[data-qa="sticker-tray"]').map(R);
+  for (const w of trays) {
+    if (w.x < -1 || w.x + w.w > vw + 1) out.push('sticker row cut by the window');
     for (const s of seats) {
       const cx = s.x + s.w / 2; const cy = s.y + s.h / 2;
       const nx = Math.min(Math.max(cx, w.x), w.x + w.w); const ny = Math.min(Math.max(cy, w.y), w.y + w.h);
-      if (Math.hypot(cx - nx, cy - ny) < s.w / 2 + 6) out.push('sticker wing closer than 6px to a stool');
+      if (Math.hypot(cx - nx, cy - ny) < s.w / 2 + 6) out.push('sticker row closer than 6px to a stool');
     }
   }
   for (const b of q('[data-qa="sticker-tray"] button')) if (!hit(b)) out.push('a sticker is covered');
   return {
-    out, seats: seats.length, actions: actions.map((b) => b.textContent.trim()), wings: wings.length,
+    out, seats: seats.length, actions: actions.map((b) => b.textContent.trim()), trays: trays.length,
     cards: q('[data-qa="hero-cards"] img[alt]').map((i) => i.alt).filter(Boolean),
     layout: document.querySelector('[data-qa="portrait-table"]') ? 'portrait' : document.querySelector('[data-layout]')?.getAttribute('data-layout') ?? 'desktop tree',
     size: `${vw}x${vh}`, errors: window.__errs ?? [],
@@ -60,7 +63,11 @@ const AUDIT = (opts) => {
 };
 const HOOK = () => { if (!window.__errs) { window.__errs = []; addEventListener('error', (e) => window.__errs.push(String(e.message))); addEventListener('unhandledrejection', (e) => window.__errs.push(String(e.reason))); } return true; };
 
-const b = await openSession();
+const b = await openSession().catch((e) => {
+  if (!/fetch failed/.test(e.message)) throw e;
+  console.log('skipped: no WebKit driver answers (see the top of this file)');
+  process.exit(0);
+});
 try {
   const info = await b.js(() => ({ ua: navigator.userAgent, dpr: devicePixelRatio }));
   console.log(`WebKitGTK ${b.version} (${info.ua})`);
@@ -151,20 +158,11 @@ try {
   a = await b.js(AUDIT, { table: true });
   await b.shot(file('9-back-upright'));
   check(a.layout === 'portrait' && a.out.length === 0, `back upright ${a.size}: portrait table, nothing cut ${a.out.join(' | ')}`);
-  // Sticker wings (they close by design when the own turn starts, so act first if it is our turn).
-  let wingsOk = false;
-  for (let tries = 0; tries < 4 && !wingsOk; tries++) {
-    if (await b.js(() => document.querySelectorAll('[data-action="fold"]').length > 0)) { await b.clickText('[data-action="check"], [data-action="fold"]', ''); await b.sleep(500); }
-    await b.clickText('[data-qa="sticker-trigger"]', '');
-    await b.sleep(450);
-    a = await b.js(AUDIT, { table: true });
-    wingsOk = a.wings === 2;
-    if (wingsOk) {
-      await b.shot(file('9b-sticker-wings'));
-      check(a.out.length === 0, `sticker wings ${a.size}: free of stools, window and each other ${a.out.join(' | ')}`);
-    } else await b.sleep(1500);
-  }
-  check(wingsOk, 'sticker wings open beside the own cards');
+  await b.clickText('[data-qa="sticker-trigger"]', '');
+  await b.sleep(600);
+  a = await b.js(AUDIT, { table: true });
+  await b.shot(file('9b-stickers'));
+  check(a.trays === 1 && a.out.length === 0, `sticker row ${a.size}: open, free of stools and window ${a.out.join(' | ')}`);
   await b.js(() => { document.body.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true })); return true; });
   await b.sleep(300);
   await b.resize(1366, 768);

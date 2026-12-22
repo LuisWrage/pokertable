@@ -50,8 +50,10 @@ const file = seatLayouts as unknown as LayoutFile;
 export const TABLE_FRAME = file.tableFrame;
 export const COMMUNITY = file.communityCards;
 
-/** Where the HUD shell's centred overlay (e.g. "Hand starten") sits: between board and pot. */
-export const OVERLAY_ANCHOR: Pt = { x: file.centerPot.x, y: 54.8 };
+/** Where the HUD shell's centred overlay (e.g. "Hand starten") sits: below the board slots (bottom edge 53.6 %), while no pot lies there. */
+export const OVERLAY_ANCHOR: Pt = { x: file.centerPot.x, y: 59.5 };
+/** One flat line between the board slots and the pot, so neither is covered. */
+export const PAUSE_ANCHOR: Pt = { x: file.centerPot.x, y: 56.6 };
 
 /** Stage height in cqw (16:9). */
 export const STAGE_H_CQW = 56.25;
@@ -131,7 +133,7 @@ export const FOLD_HINT: Pt = { x: file.centerPot.x, y: 55.9 };
 
 /**
  * "Tomate werfen" button anchor: the hero's stool centre line (stool 50 / 86.5), slightly lower. The button's right
- * edge sits outside the hero's sticker orbit (kyoto-tomato.css), clear of the hero cards + hand plate above and the
+ * edge sits outside the hero's sticker orbit (stickers.css), clear of the hero cards + hand plate above and the
  * action console on the right.
  */
 export const TOMATO_BUTTON: Pt = { x: 50, y: 88.6 };

@@ -1,4 +1,5 @@
-import { motion, useReducedMotion } from 'framer-motion';
+import { motion } from 'framer-motion';
+import { useReducedMotion } from '../../hooks/useReducedMotion';
 import { AmountText } from './BetTag';
 
 /** Visible time of the hero's big "+N" (rise, rest, soft fade). */
@@ -13,7 +14,7 @@ export default function WinPlus({ text }: { text: string }) {
   const reduce = useReducedMotion();
   return (
     <motion.div
-      className="kyoto-win-plus tabular-nums"
+      className={`kyoto-win-plus tabular-nums ${text.length >= 6 ? 'is-long' : ''}`}
       data-qa="hero-win-plus"
       role="status"
       initial={reduce ? { opacity: 0 } : { opacity: 0, scale: 0.82, y: 12 }}

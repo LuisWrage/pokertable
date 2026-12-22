@@ -71,7 +71,7 @@ for (const [w, h] of sizes) {
     const id = `${seats}max-${w}x${h}-${bbMode ? 'bb' : 'chips'}`;
     const { page } = await heroTurnScene(browser, { w, h, seats, dpr: 2, room: { sb: 50, bb: 100, stack: 123450 } });
     if (bbMode) {
-      const t = page.locator('[data-qa="bb-toggle"], .kyoto-bb-toggle, button:has-text("BB")').first();
+      const t = page.locator('[data-qa="bb-toggle"]').first();
       if (await page.evaluate(() => matchMedia('(pointer: coarse)').matches)) await t.tap().catch(() => {}); else await t.click().catch(() => {});
       await settle(page, 300);
     }

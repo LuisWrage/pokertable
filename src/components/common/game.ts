@@ -31,7 +31,7 @@ export function computeActionOptions(state: PublicTableState, me: PublicSeatStat
   const maxTo = me.currentBet + me.stack;
   const callAmount = Math.min(toCall, me.stack);
   const minTo = Math.min(Math.max(state.minRaiseTo, state.currentHighBet + 1), maxTo);
-  const canRaise = me.stack > toCall && maxTo > state.currentHighBet;
+  const canRaise = me.stack > toCall && maxTo > state.currentHighBet && !(isMyTurn && state.raiseAllowed === false);
   return {
     isMyTurn,
     toCall,
@@ -79,6 +79,15 @@ export function buildPresets(state: PublicTableState, opts: ActionOptions): Pres
   return out;
 }
 
+/**
+ * The quick size to highlight for an amount. Several can resolve to the same amount (33 % and 50 % both = min bet):
+ * the first one counts, except that the whole stack is always "All-In".
+ */
+export function presetFor(presets: Preset[], amount: number): string | undefined {
+  const same = presets.filter((p) => p.amount === amount);
+  return (same.find((p) => p.id === 'allin') ?? same[0])?.id;
+}
+
 /** Which of a seat's two cards are face-up for this viewer. */
 export function visibleCardMask(seat: PublicSeatState, isMe: boolean): boolean[] {
   const cards = seat.holeCards;
@@ -105,16 +114,4 @@ export function tabledCardMask(seat: PublicSeatState, street: PublicTableState['
 
 export function cardSrc(code: CardCode): string {
   return `/assets/cards/4color/${code}.svg`;
-}
-
-export function chipBreakdown(amount: number): number[] {
-  const denoms = [1000, 500, 100, 25, 5, 1];
-  const out: number[] = [];
-  let rest = Math.max(0, Math.floor(amount));
-  for (const d of denoms) {
-    const n = Math.min(Math.floor(rest / d), 4);
-    rest -= Math.floor(rest / d) * d;
-    for (let i = 0; i < n; i++) out.push(d);
-  }
-  return out.slice(0, 7);
 }

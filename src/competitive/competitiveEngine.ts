@@ -188,11 +188,6 @@ export function msUntilDailyReload(lastReloadAt: number | null, now: number): nu
 /* Orbit commitment                                                                            */
 /* ------------------------------------------------------------------------------------------ */
 
-/** Active-hand bookkeeping at the end of a hand. */
-export function nextActiveHands(prev: number, actedVoluntarily: boolean, hadTimeout: boolean): number {
-  return actedVoluntarily && !hadTimeout ? prev + 1 : prev;
-}
-
 /** AFK bookkeeping at the end of a hand: two timeout hands in a row mark the seat AFK. */
 export const AFK_TIMEOUT_HANDS = 2;
 export function nextTimeoutHands(prev: number, hadTimeoutThisHand: boolean): number {

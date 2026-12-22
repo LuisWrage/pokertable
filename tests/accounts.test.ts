@@ -172,8 +172,14 @@ describe('Google / Discord sign-in', () => {
     const ins = db.db.prepare("INSERT INTO oauth_states VALUES (?, 'google', 'v', NULL, ?, ?)");
     for (let i = 0; i < MAX_OPEN_STATES; i++) ins.run(`s${i}`, T, T + STATE_TTL_MS);
     db.db.exec('COMMIT');
-    expect((await browser().get('/api/account/oauth/google/start', e)).headers.get('Location')).toBe(`${ORIGIN}/?konto=besetzt`);
-    const later = await browser().get('/api/account/oauth/google/start', e, undefined, T + STATE_TTL_MS);
+    // A flood of abandoned sign-ins never locks real players out: the oldest one makes room.
+    const { f } = provider({ g: { sub: 'g-1', name: 'A' } });
+    expect((await signIn(browser(), e, 'google', 'g', f, false, T + 1)).back.search).toBe('?konto=neu');
+    expect(rows(db.db, 'SELECT count(*) n FROM oauth_states')).toEqual([{ n: MAX_OPEN_STATES - 1 }]);
+    await browser().get('/api/account/oauth/google/start', e, undefined, T + 2);
+    await browser().get('/api/account/oauth/google/start', e, undefined, T + 3);
+    expect(rows(db.db, 'SELECT count(*) n FROM oauth_states')).toEqual([{ n: MAX_OPEN_STATES }]);
+    const later = await browser().get('/api/account/oauth/google/start', e, undefined, T + 3 + STATE_TTL_MS);
     expect(new URL(later.headers.get('Location')!).hostname).toBe('accounts.google.com');
     expect(rows(db.db, 'SELECT count(*) n FROM oauth_states')).toEqual([{ n: 1 }]);
   });
@@ -195,6 +201,14 @@ describe('Google / Discord sign-in', () => {
     await signIn(b, e, 'discord', 'd2', f);
     const { f: f2 } = provider({ d2: { id: 'd-2', username: 'b' } });
     expect((await signIn(a, e, 'discord', 'd2', f2, true)).back.search).toBe('?konto=vergeben');
+    // Signed out (or in as somebody else) while the provider page was open: nothing gets connected.
+    const start = await a.get('/api/account/oauth/discord/start?link=1', e);
+    const state = new URL(start.headers.get('Location')!).searchParams.get('state')!;
+    await a.send('POST', '/api/account/logout', {}, e);
+    const { f: f3 } = provider({ d3: { id: 'd-3', username: 'c' } });
+    const back = await a.get(`/api/account/oauth/discord/callback?state=${state}&code=d3`, e, f3);
+    expect(back.headers.get('Location')).toBe(`${ORIGIN}/?konto=abgemeldet`);
+    expect(rows(db.db, "SELECT count(*) n FROM identities WHERE subject_key = 'd-3'")).toEqual([{ n: 0 }]);
     // link=1 without a session goes nowhere.
     const none = await browser().get('/api/account/oauth/discord/start?link=1', e);
     expect(none.headers.get('Location')).toBe(`${ORIGIN}/?konto=abgemeldet`);

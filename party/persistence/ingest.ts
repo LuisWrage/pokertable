@@ -1,7 +1,6 @@
 /**
- * Global side of the room -> shared DB data flow, written for Cloudflare D1 (Schritt 2B, Abschnitt 3).
- * 2F: called by the room's outbox transport (worker/index.ts) when the Worker has a LEDGER_DB binding. There is no
- * such binding in wrangler.jsonc yet, so production does not call this; wrangler.ledger-local.jsonc binds a local D1.
+ * Global side of the room -> shared DB data flow, written for Cloudflare D1. Called by the room's outbox transport
+ * (worker/index.ts) when the Worker has a LEDGER_DB binding.
  *
  * D1 has no interactive transactions (BEGIN/COMMIT are rejected). `db.batch([...])` is atomic but cannot run
  * JavaScript between its statements. Therefore:
@@ -13,9 +12,9 @@
  *   3. ONE atomic batch whose FIRST statement is the ingest_guard (global migration 0005). The guard re-checks
  *      slot, contiguous seq, pool, player kinds, known visits and the chip chain inside the batch and RAISEs on any
  *      conflict, so the whole batch (registration included) rolls back: a concurrent writer between step 1 and 3
- *      can never cause a partial write, a double write or closed visits of the winner (Codex review R2).
+ *      can never cause a partial write, a double write or closed visits of the winner.
  *   4. On a guard or constraint error, re-read and classify (raced duplicate / review / gap); otherwise review.
- *      Errors are reported as neutral diagnoses (diagnose()), never as provider text (R12).
+ *      Errors are reported as neutral diagnoses (diagnose()), never as provider text.
  *
  * Serialization choice: events of one table instance are delivered strictly in seq order by that room's single
  * outbox (party/persistence/outbox.ts), so per-instance decisions never race in practice; the guards make the
@@ -27,7 +26,7 @@
  *     open block, compute, write) -> one rating-ledger DO runs RatingEngine and writes its effects with
  *     `ratingEffectStatements` (all guarded by their natural keys, so replays are idempotent).
  *   - sum conservation across a visit: the guard checks start of hand n+1 = end of hand n for every visit without
- *     refill rows (R7). Refills are not yet transported (competitive tables have none); a visit with refills is
+ *     refill rows. Refills are not yet transported (competitive tables have none); a visit with refills is
  *     not chain-checked until they are. Per-hand conservation is validated here again (validateEvent).
  */
 import type { SettledHandEvent } from './event';
@@ -91,7 +90,7 @@ export function seasonStatement(db: D1Like, startedMs: number, anchorMs = SEASON
  * The first statement of every ingest batch (global migration 0005). It stores nothing; it aborts the whole batch
  * with an SQL error ('ingest guard: ...') when the slot is taken, the seq is not contiguous, the pool or a player
  * kind contradicts the ledger, a known visit changed seat/player or is closed, or the chip chain of a visit
- * breaks. Because it runs before any registration, a refused or raced delivery changes nothing (Codex R2, R7, R8).
+ * breaks. Because it runs before any registration, a refused or raced delivery changes nothing.
  */
 export function guardStatement(db: D1Like, e: SettledHandEvent, ctx: LedgerContext | null, legacy = false): D1PreparedLike {
   return db.prepare(`INSERT INTO ingest_guard(event_id, instance_id, hand_id, seq, pool, results, players, visits)
@@ -100,7 +99,7 @@ export function guardStatement(db: D1Like, e: SettledHandEvent, ctx: LedgerConte
       // startedMs per element: read by the 0007 trigger (closed instance, refill window), ignored by 0005/0006.
       JSON.stringify(e.results.map(r => ({ playerId: r.playerId, visitId: r.visitId, startChips: r.startChips,
         startedMs: e.startedMs }))),
-      // A legacy context only guesses kinds: send NULL so the guard never compares a guess (decision 1A).
+      // A legacy context only guesses kinds: send NULL so the guard never compares a guess.
       JSON.stringify((ctx?.players ?? []).map(p => ({ id: p.id, kind: legacy ? null : p.kind }))),
       JSON.stringify((ctx?.visits ?? []).map(v => ({ id: v.id, playerId: v.playerId, seat: v.seat }))));
 }
@@ -139,16 +138,16 @@ export function handStatements(db: D1Like, e: SettledHandEvent, digest: string, 
 }
 
 /**
- * Guarded, idempotent registration of the instance, players and visits a hand refers to (2F). Runs in the SAME
+ * Guarded, idempotent registration of the instance, players and visits a hand refers to. Runs in the SAME
  * atomic batch, after the guard and before the hand insert. Every statement is keyed by its natural id, so
  * redelivery is a no-op.
  *
  * Real context (the room is authoritative): a new visit on a seat (or a new visit of the same player) closes the
  * previous open visit of that instance, because the room only reports exits of players who took part in a hand.
  * A visit whose seat was only guessed from a legacy row (legacy_visits, migration 0007) moves to the reported
- * seat once and loses its marker (Codex re-review L3). A visit that takes part in THIS hand is never closed by
- * inference (Codex R3). A player marked "Altbestand" is confirmed; if the confirmed kind contradicts hands already
- * stored for that player, the player goes to identity_conflicts and stays out of every stats view (L2).
+ * seat once and loses its marker. A visit that takes part in THIS hand is never closed by
+ * inference. A player marked "Altbestand" is confirmed; if the confirmed kind contradicts hands already
+ * stored for that player, the player goes to identity_conflicts and stays out of every stats view.
  *
  * Legacy row (context SQL NULL): nothing is closed here (see legacyExitStatements); every new visit and player
  * is marked as a guess.
@@ -161,14 +160,14 @@ export function registrationStatements(db: D1Like, e: SettledHandEvent, ctx: Led
     .bind(e.instanceId, i.roomCode, e.pool, i.tier, i.capacity, Math.min(i.openedMs, e.startedMs)));
   for (const p of ctx.players) {
     if (legacy) {
-      // Decision 1A: a player CREATED from a legacy row is marked "Altbestand" (kind and name are guesses).
+      // A player CREATED from a legacy row is marked "Altbestand" (kind and name are guesses).
       // Written before the player row (deferred FK), so an already known player is never marked.
       out.push(db.prepare(`INSERT INTO legacy_players(player_id, first_event_id, marked_ms)
         SELECT ?1, ?2, ?3 WHERE NOT EXISTS (SELECT 1 FROM players WHERE id = ?1)
           AND NOT EXISTS (SELECT 1 FROM legacy_players WHERE player_id = ?1)`)
         .bind(p.id, e.eventId, e.startedMs));
     } else {
-      // L2: confirming a guessed identity must not pull it into stats of a pool it may not play in.
+      // Confirming a guessed identity must not pull it into stats of a pool it may not play in.
       out.push(db.prepare(`INSERT INTO identity_conflicts(player_id, event_id, confirmed_kind, detected_ms)
         SELECT ?1, ?2, ?3, ?4 WHERE EXISTS (SELECT 1 FROM legacy_players WHERE player_id = ?1)
           AND NOT EXISTS (SELECT 1 FROM identity_conflicts WHERE player_id = ?1)
@@ -213,7 +212,7 @@ export function registrationStatements(db: D1Like, e: SettledHandEvent, ctx: Led
 }
 
 /**
- * Legacy row (Codex re-review L1, first review R3): before the guard, close the absent guessed visits
+ * Legacy row: before the guard, close the absent guessed visits
  * PROVISIONALLY (recorded in legacy_exits) and reopen provisionally closed participants on their planned seat.
  * Every statement re-checks its precondition, so a stale plan changes nothing and the guard or a constraint
  * refuses the batch.
@@ -263,7 +262,7 @@ export function reopenForContext(db: D1Like, e: SettledHandEvent, ctx: LedgerCon
 }
 
 /**
- * Operator-safe one-line diagnosis of a provider error (Codex R12). Only fixed texts and schema identifiers
+ * Operator-safe one-line diagnosis of a provider error. Only fixed texts and schema identifiers
  * survive; bound values, names and free provider text never reach logs, status or halts.
  */
 export function diagnose(message: string): string {
@@ -309,8 +308,8 @@ export async function ingestHand(db: D1Like, delivery: { payload: string; digest
   if (shape.length) return { status: 'review', reason: `invalid event shape: ${shape.join(', ')}` };
   const errors = validateEvent(event);
   if (errors.length) return { status: 'review', reason: `invalid event: ${errors.join(', ')}` };
-  // undefined = direct caller (pre-2F tests): instance, players and visits must already exist.
-  // null = row settled before 2F: legacy inference. Anything else must be a valid context for this event.
+  // undefined = direct caller (tests): instance, players and visits must already exist.
+  // null = row settled before the ledger existed: legacy inference. Anything else must be a valid context for this event.
   let stored: LedgerContext | null = null;
   if (typeof delivery.context === 'string') {
     const checked = checkContext(delivery.context, event);

@@ -3,8 +3,8 @@ import type { PublicSeatState, PublicTableState } from '../../types/protocol';
 import { soundEngine } from '../../audio/soundEngine';
 import { useBetDraft } from '../../hooks/useBetDraft';
 import { getCoarseSliderStep, stepBetAmount } from '../../utils/betRounding';
-import { fmtAmount } from '../common/format';
-import { buildPresets, clamp, computeActionOptions, isHandLive } from '../common/game';
+import { fmtAmount } from '../../utils/format';
+import { buildPresets, clamp, computeActionOptions, isHandLive, presetFor } from '../common/game';
 import KyotoPrecisionSlider from '../hud/KyotoPrecisionSlider';
 
 interface Props {
@@ -77,7 +77,7 @@ export default function MobileActionDock({ state, me, showBB }: Props) {
   const aggressiveLabel = opts.aggressiveKind === 'bet' ? 'Bet' : 'Raise';
   const callWord = opts.canCheck ? 'Check' : opts.callIsAllIn ? 'All-In' : 'Call';
   const callAmt = opts.canCheck ? '' : fmt(opts.callAmount);
-  const activePreset = presets.find((p) => p.amount === total)?.id;
+  const activePreset = presetFor(presets, total);
   const tap = (fn: () => unknown, kind: 'action' | 'confirm' = 'action') => () => {
     if (!draft.tapAllowed(kind)) return;
     fn();

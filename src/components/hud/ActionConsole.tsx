@@ -4,12 +4,13 @@ import type { PlayerActionType, PublicSeatState, PublicTableState } from '../../
 import { soundEngine } from '../../audio/soundEngine';
 import { useBetDraft } from '../../hooks/useBetDraft';
 import { getCoarseSliderStep, stepBetAmount } from '../../utils/betRounding';
+import { isTypingTarget } from '../../utils/typingTarget';
 import { isModalOpen } from '../../utils/modalOpen';
-import { fmtAmount } from '../common/format';
-import { buildPresets, clamp, computeActionOptions, isHandLive } from '../common/game';
+import { fmtAmount } from '../../utils/format';
+import { buildPresets, presetFor, clamp, computeActionOptions, isHandLive } from '../common/game';
+import AmountField from './AmountField';
 import KyotoPrecisionSlider from './KyotoPrecisionSlider';
 import PreActions from './PreActions';
-import StagingBar from './StagingBar';
 
 interface Props {
   state: PublicTableState;
@@ -20,13 +21,6 @@ interface Props {
    * on a seat): Fold, Check / Call and Bet / Raise stacked, a compact amount row and fold-out quick sizes above.
    */
   column?: boolean;
-}
-
-function isTypingTarget(t: EventTarget | null): boolean {
-  if (!(t instanceof HTMLElement)) return false;
-  if (t instanceof HTMLTextAreaElement || t instanceof HTMLSelectElement) return true;
-  if (t instanceof HTMLInputElement) return t.type !== 'range' && t.type !== 'checkbox' && t.type !== 'button';
-  return t.isContentEditable;
 }
 
 /**
@@ -45,13 +39,11 @@ export default function ActionConsole({ state, me, showBB, column = false }: Pro
   const armed = draft?.raiseOpen ?? false;
   const setArmed = draft?.setRaiseOpen;
   const pre = draft?.pre ?? null;
-  const [typed, setTyped] = useState<string | null>(null);
   // Column, short windows: the quick sizes swap in for the amount row on demand (the buttons below never move).
   const [quickOpen, setQuickOpen] = useState(false);
   const sliderRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
-    setTyped(null);
     setQuickOpen(false);
   }, [state.handId, state.street, state.actionSeq]);
 
@@ -66,7 +58,8 @@ export default function ActionConsole({ state, me, showBB, column = false }: Pro
   // Keyboard shortcuts: F fold, C check/call, R arm/confirm raise, Enter confirm, Esc disarm + clear staged chips.
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.ctrlKey || e.metaKey || e.altKey || isTypingTarget(e.target) || isModalOpen()) return;
+      // A key held down is one press: it must not open the raise and send it, or act for a turn that begins meanwhile.
+      if (e.repeat || e.ctrlKey || e.metaKey || e.altKey || isTypingTarget(e.target) || isModalOpen()) return;
       const k = e.key.toLowerCase();
       if (!opts.isMyTurn) return;
       if (k === 'f') {
@@ -109,8 +102,7 @@ export default function ActionConsole({ state, me, showBB, column = false }: Pro
     draft?.setTotal(v);
     setArmed?.(true);
   };
-  // Several presets can resolve to the same amount (e.g. 33% and 50% both = min bet): highlight only the first.
-  const activePresetId = presets.find((p) => p.amount === sliderValue)?.id;
+  const activePresetId = presetFor(presets, sliderValue);
   const callWord = opts.canCheck ? 'Check' : opts.callIsAllIn ? 'All-In' : 'Call';
   const callAmt = opts.canCheck ? '' : fmt(opts.callAmount);
   const callAction: PlayerActionType = opts.canCheck ? 'check' : opts.callIsAllIn ? 'allin' : 'call';
@@ -134,7 +126,7 @@ export default function ActionConsole({ state, me, showBB, column = false }: Pro
       <div className={`kyoto-col ${quickOpen ? 'is-quick' : ''} ${opts.canRaise ? '' : 'is-plain'}`} role="group" aria-label="Aktionen" data-qa="action-column">
         {opts.canRaise && (
           <div className="kyoto-col-size">
-            <div className="kyoto-col-presets" role="group" aria-label="Schnellwahl" data-qa="col-presets">
+            <div className={`kyoto-col-presets is-${presets.length}`} role="group" aria-label="Schnellwahl" data-qa="col-presets">
               {presets.map((p) => (
                 <button
                   key={p.id}
@@ -177,7 +169,7 @@ export default function ActionConsole({ state, me, showBB, column = false }: Pro
                   <path d="M6 12h12" />
                 </svg>
               </button>
-              <span className="kyoto-col-value tabular-nums" data-qa="col-amount" aria-live="polite">{fmt(sliderValue)}</span>
+              <span className={`kyoto-col-value tabular-nums ${fmt(sliderValue).length >= 9 ? 'is-long' : ''}`} data-qa="col-amount">{fmt(sliderValue)}</span>
               <button type="button" className="kyoto-col-step" aria-label="Mehr" data-qa="col-plus" disabled={sliderValue >= maxTo} onClick={() => nudge(1)}>
                 <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden>
                   <path d="M6 12h12M12 6v12" />
@@ -235,7 +227,7 @@ export default function ActionConsole({ state, me, showBB, column = false }: Pro
               </button>
             ))}
           </div>
-          <div className={`kyoto-slider-row ${staged > 0 ? 'is-staging' : ''}`}>
+          <div className="kyoto-slider-row">
             <KyotoPrecisionSlider
               ref={sliderRef}
               min={opts.minTo}
@@ -245,29 +237,11 @@ export default function ActionConsole({ state, me, showBB, column = false }: Pro
               onChange={setTotal}
               valueText={(v) => `${opts.aggressiveKind === 'bet' ? 'Bet' : 'Raise auf'} ${fmt(v)}`}
             />
-            {/* Fixed slot (compact landscape): the amount field and the dock stepper swap without resizing the track. */}
-            <span className="kyoto-slider-slot">
-              <input
-                className="kyoto-slider-val"
-                type="number"
-                min={opts.minTo}
-                max={opts.maxTo}
-                value={typed ?? sliderValue}
-                onChange={(e) => {
-                  setTyped(e.target.value);
-                  const n = Number(e.target.value);
-                  if (e.target.value !== '' && Number.isFinite(n)) setTotal(clamp(Math.round(n), opts.minTo, maxTo));
-                }}
-                onBlur={() => setTyped(null)}
-                aria-label="Betrag"
-              />
-              <StagingBar variant="dock" />
-            </span>
-            <span className="kyoto-slider-bb">{(sliderValue / Math.max(1, bb)).toFixed(1).replace('.', ',')} BB</span>
+            <AmountField key={`${state.handId}:${state.actionSeq}`} value={sliderValue} min={opts.minTo} max={maxTo} onAmount={setTotal} onConfirm={() => doRaise?.()} />
+            <span className="kyoto-slider-bb">{fmtAmount(sliderValue, bb, true)}</span>
           </div>
         </>
       )}
-      {!opts.canRaise && <StagingBar variant="dock" />}
       <div className="kyoto-action-row">
         <button type="button" className="kyoto-btn kyoto-btn-fold" data-action="fold" title="Fold (F)" onClick={tap(doFold)}>
           Fold

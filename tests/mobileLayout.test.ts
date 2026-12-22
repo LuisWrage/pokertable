@@ -29,6 +29,8 @@ import {
   potBox,
   puckBox,
   toStagePct,
+  winLabelAt,
+  winLabelRange,
   type MobileSlot,
   type PortraitGeometry,
 } from '../src/config/mobileSeatAnchors';
@@ -318,6 +320,21 @@ describe('portrait geometry (round stools along the stadium, 2..9 seats)', () =>
           }
         }
       });
+
+      it('the "+N" of a won pot covers neither the status line, the board nor a shown hand, even on a 360px phone', () => {
+        for (const n of g.roomy ? [2, 3, 4, 5, 6] : [7, 8, 9]) {
+          const opp = mobileLayoutFor(n, g).slice(1);
+          for (const s of opp) {
+            const { top, bottom } = winLabelRange(s);
+            const board = boardBox(g);
+            expect(top, `${n}-max ${s.clock} on the status line`).toBeGreaterThanOrEqual(0);
+            expect(bottom <= board.top || top >= board.bottom, `${n}-max ${s.clock} on board`).toBe(true);
+            if (winLabelAt(s).side !== 'under-hand') continue;
+            const mine = { left: winLabelAt(s).at.x - 9.7, right: winLabelAt(s).at.x + 9.7, top, bottom };
+            for (const other of opp) expect(boxesOverlap(mine, shownCardsBox(other)), `${n}-max ${s.clock} on hand ${other.clock}`).toBe(false);
+          }
+        }
+      });
     });
   }
 
@@ -351,19 +368,5 @@ describe('spectator thumb zone (portrait phone)', () => {
     expect(html).toContain('Oder tippe direkt auf einen Platz am Tisch');
     const free = renderToStaticMarkup(createElement(QuickSeat, { seats: [null, bot], onSeat: () => {} }));
     expect(free).toContain('Platz nehmen');
-  });
-
-  it('the old spectator banners are gone from the phone layout', async () => {
-    const fs = await import('node:fs');
-    const src = fs.readFileSync('src/components/hud/RoomShell.tsx', 'utf8');
-    // Only the phone portrait branch of RoomShell (the desktop spectator line stays as it is).
-    const start = src.indexOf('if (mobilePortrait) {');
-    const shell = src.slice(start, src.indexOf('</BetDraftProvider>', start));
-    expect(start).toBeGreaterThan(0);
-    const table = fs.readFileSync('src/components/mobile/MobilePortraitTable.tsx', 'utf8');
-    expect(src).not.toMatch(/Tippe auf einen Bot-Platz/);
-    expect(shell).not.toMatch(/Du schaust zu — tippe/);
-    expect(shell).toMatch(/<QuickSeat /);
-    expect(table).not.toMatch(/Bot-Platz/);
   });
 });

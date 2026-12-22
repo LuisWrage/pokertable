@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import type { CompetitiveSeatState } from '../../types/protocol';
 import { LineIcon } from './CompIcon';
-import { fmtInt } from './format';
+import { fmtInt } from '../../utils/format';
 
 function signedRp(n: number): string {
   return `${n > 0 ? '+' : n < 0 ? '−' : '±'}${fmtInt(Math.abs(n))} RP`;
@@ -12,8 +12,8 @@ export default function OrbitStatus({ comp, compact = false }: { comp: Competiti
   const [open, setOpen] = useState(false);
   const missing = Math.max(0, comp.requiredActiveHands - comp.activeHandsPlayed);
   const info = comp.commitmentFulfilled
-    ? `Pflicht erfüllt · du kannst straffrei gehen · Escrow: ${signedRp(comp.escrowRp)}`
-    : `Noch ${missing} aktive Hände bis zum straffreien Ausstieg · Escrow: ${signedRp(comp.escrowRp)}`;
+    ? `Pflicht erfüllt · du kannst straffrei gehen · bisher ${signedRp(comp.escrowRp)}`
+    : `Noch ${missing} aktive Hände bis zum straffreien Ausstieg · bisher ${signedRp(comp.escrowRp)}`;
   return (
     <button
       type="button"

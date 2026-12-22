@@ -1,6 +1,6 @@
 import {
   useCallback,
-  useEffect,
+  useEffect, useEffectEvent,
   useRef,
   useState,
   type CSSProperties,
@@ -8,14 +8,16 @@ import {
   type ReactNode,
   type RefObject,
 } from 'react';
-import { animate, motion, useMotionValue, useReducedMotion, useTransform } from 'framer-motion';
+import { animate, motion, useMotionValue, useTransform } from 'framer-motion';
+import { useReducedMotion } from '../../hooks/useReducedMotion';
 import type { PublicSeatState } from '../../types/protocol';
 import { COMMIT_GLIDE_MS, useBetDraft, type BetDraftApi, type PendingCommit, type StagePt } from '../../hooks/useBetDraft';
 import { betResolutionText } from '../../utils/betRounding';
 import { pointInBetZone } from '../../utils/betZone';
 import { addChips, betSeed, pileColumns, type ChipColumn, type ChipCount, type ChipDenomination } from '../../utils/chipBreakdown';
-import { actionCase, fmtChips } from '../common/format';
+import { actionCase, fmtChips } from '../../utils/format';
 import { EASE_GLIDE, betPileMax } from './ChipFlightLayer';
+import GlidingChips from './GlidingChips';
 import ChipStack, { ChipDisc } from './ChipStack';
 import { BET_LINE, DROP_PLAQUE, HERO_STAGE_PILE, STAGE_H_CQW, type Pt, type SlotLayout } from './layout';
 
@@ -26,8 +28,8 @@ interface Props {
   stack: number;
   /** The own stack as a row of grab handles, for the chips that are still in it. */
   rowOf: (available: number) => ChipColumn[];
-  /** Phone landscape: fewer, closer columns. */
-  compact: boolean;
+  /** Distance (px) between the columns: also the width of one grab handle. */
+  columnPitch: number;
   /** Chips of the own street bet that already lie on the bet spot. */
   betChips: ChipCount;
   stageRef: RefObject<HTMLDivElement | null>;
@@ -82,9 +84,26 @@ type Glide = PendingCommit & { columns: ChipColumn[]; end: ChipColumn[] };
  * - the commit glide from the drop point / pile onto the hero's betting spot.
  * Not the hero's turn: everything is inert, exactly like any other stack.
  */
-export default function HeroChipBetting({ seat, slot, stack, rowOf, compact, betChips, stageRef, stagingBar }: Props) {
+// ---- geometry: a point of the window on the stage, a stage anchor in px, a point over the bet zone ----
+const stagePoint = (stage: HTMLElement | null, clientX: number, clientY: number) => {
+  const r = stage?.getBoundingClientRect();
+  if (!r) return { px: { x: 0, y: 0 }, pct: { x: 0, y: 0 } };
+  const x = clientX - r.left;
+  const y = clientY - r.top;
+  return { px: { x, y }, pct: { x: (x / r.width) * 100, y: (y / r.height) * 100 } };
+};
+const anchorPx = (stage: HTMLElement | null, p: Pt) => {
+  const r = stage?.getBoundingClientRect();
+  return r ? { x: (p.x / 100) * r.width, y: (p.y / 100) * r.height } : { x: 0, y: 0 };
+};
+const overZone = (zone: HTMLElement | null, clientX: number, clientY: number) => {
+  const r = zone?.getBoundingClientRect();
+  return !!r && pointInBetZone(r, clientX, clientY);
+};
+
+export default function HeroChipBetting({ seat, slot, stack, rowOf, columnPitch, betChips, stageRef, stagingBar }: Props) {
   const ctl = useBetDraft();
-  const reduce = useReducedMotion() ?? false;
+  const reduce = useReducedMotion();
   const live = !!ctl?.enabled;
 
   const ctlRef = useRef<BetDraftApi | null>(ctl);
@@ -104,31 +123,14 @@ export default function HeroChipBetting({ seat, slot, stack, rowOf, compact, bet
   // ---- commit glides (survive the server echo until they have landed) ----
   const [glides, setGlides] = useState<Glide[]>([]);
   const commitId = ctl?.commit?.id ?? 0;
-  useEffect(() => {
-    const c = ctlRef.current?.commit;
+  const addGlide = useEffectEvent(() => {
+    const c = ctl?.commit;
     if (!c || glides.some((g) => g.id === c.id)) return;
     const spot = (chips: ChipCount) => pileColumns(chips, betPileMax(slot), betSeed(seat.seatIndex));
     setGlides((list) => [...list, { ...c, columns: spot(c.chips), end: spot(addChips(betChips, c.chips)) }]);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [commitId]);
+  });
+  useEffect(() => addGlide(), [commitId]);
   const dropGlide = useCallback((id: number) => setGlides((list) => list.filter((g) => g.id !== id)), []);
-
-  // ---- geometry helpers ----
-  const stagePoint = (clientX: number, clientY: number) => {
-    const r = stageRef.current?.getBoundingClientRect();
-    if (!r) return { px: { x: 0, y: 0 }, pct: { x: 0, y: 0 } };
-    const x = clientX - r.left;
-    const y = clientY - r.top;
-    return { px: { x, y }, pct: { x: (x / r.width) * 100, y: (y / r.height) * 100 } };
-  };
-  const anchorPx = (p: Pt) => {
-    const r = stageRef.current?.getBoundingClientRect();
-    return r ? { x: (p.x / 100) * r.width, y: (p.y / 100) * r.height } : { x: 0, y: 0 };
-  };
-  const overZone = (clientX: number, clientY: number) => {
-    const r = zoneRef.current?.getBoundingClientRect();
-    return !!r && pointInBetZone(r, clientX, clientY);
-  };
 
   // ---- drag lifecycle ----
   const finishReturn = useCallback(
@@ -155,7 +157,7 @@ export default function HeroChipBetting({ seat, slot, stack, rowOf, compact, bet
       const c = ctlRef.current;
       if (!press || e.pointerId !== press.pointerId || !c) return;
       const lift = press.lift;
-      const pt = stagePoint(e.clientX, e.clientY - lift);
+      const pt = stagePoint(stageRef.current, e.clientX, e.clientY - lift);
       let d = dragRef.current;
       if (!d) {
         if (Math.hypot(e.clientX - press.startX, e.clientY - press.startY) < DRAG_THRESHOLD_PX) return;
@@ -177,11 +179,10 @@ export default function HeroChipBetting({ seat, slot, stack, rowOf, compact, bet
       if (d.phase !== 'drag') return;
       gx.set(pt.px.x);
       gy.set(pt.px.y);
-      const over = overZone(e.clientX, e.clientY - lift);
+      const over = overZone(zoneRef.current, e.clientX, e.clientY - lift);
       if (over !== d.over) setDrag({ ...d, over });
     },
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [gx, gy, setDrag, pileOf],
+    [gx, gy, setDrag, pileOf, stageRef],
   );
 
   const onUp = useCallback(
@@ -204,8 +205,8 @@ export default function HeroChipBetting({ seat, slot, stack, rowOf, compact, bet
       }
       if (d.phase !== 'drag') return;
       const lift = press.lift;
-      if (e.type === 'pointerup' && c.enabled && overZone(e.clientX, e.clientY - lift)) {
-        const pt = stagePoint(e.clientX, e.clientY - lift);
+      if (e.type === 'pointerup' && c.enabled && overZone(zoneRef.current, e.clientX, e.clientY - lift)) {
+        const pt = stagePoint(stageRef.current, e.clientX, e.clientY - lift);
         const res = c.commitAmount(d.amount, { from: pt.pct, chips: d.source.kind === 'column' && !d.bundle ? { [d.source.denom]: 1 } : undefined });
         if (res.status === 'valid') {
           // Sent: the commit glide takes over from the drop point.
@@ -214,13 +215,12 @@ export default function HeroChipBetting({ seat, slot, stack, rowOf, compact, bet
         }
         // Below the minimum: the chips stay staged, they settle on the staged pile.
         dragRef.current = { ...d, toPile: true };
-        finishReturn(anchorPx(HERO_STAGE_PILE));
+        finishReturn(anchorPx(stageRef.current, HERO_STAGE_PILE));
         return;
       }
       finishReturn(press.origin);
     },
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [finishReturn, setDrag],
+    [finishReturn, setDrag, stageRef],
   );
 
   const onKey = useCallback(
@@ -273,7 +273,7 @@ export default function HeroChipBetting({ seat, slot, stack, rowOf, compact, bet
       /* ignore */
     }
     const r = e.currentTarget.getBoundingClientRect();
-    const origin = stagePoint(r.left + r.width / 2, r.top + r.height / 2).px;
+    const origin = stagePoint(stageRef.current, r.left + r.width / 2, r.top + r.height / 2).px;
     pressRef.current = {
       pointerId: e.pointerId,
       source,
@@ -334,18 +334,19 @@ export default function HeroChipBetting({ seat, slot, stack, rowOf, compact, bet
       {cols.length > 0 && (
         <div className="pt-at kyoto-z-stack" style={at(slot.stackChips)}>
           <div
-            className={`kyoto-chip-cluster is-stack is-hero ${live ? 'is-live' : ''} ${compact ? 'is-compact' : ''}`}
+            className={`kyoto-chip-cluster is-stack is-hero ${live ? 'is-live' : ''}`}
+            style={{ '--pitch': `${columnPitch}px` } as VarStyle}
             data-chips="playerStack"
             role={live ? 'group' : undefined}
             aria-label={live ? 'Deine Chips: klicken zum Setzen, ziehen zum Werfen' : undefined}
             aria-hidden={live ? undefined : true}
           >
-            {cols.map((col, i) => (
+            {cols.map((col) => (
               <button
                 key={col.denomination}
                 type="button"
                 className="kyoto-hero-col"
-                style={{ '--ci': i, '--cn': cols.length } as VarStyle}
+                style={{ '--ox': col.offsetX } as VarStyle}
                 data-qa="hero-chip-col"
                 data-denom={col.denomination}
                 disabled={!live}
@@ -424,7 +425,7 @@ export default function HeroChipBetting({ seat, slot, stack, rowOf, compact, bet
 const LAND_LINGER_MS = 80;
 
 function CommitGlide({ from, to, columns, end, settled, onDone }: { from: StagePt; to: Pt; columns: ChipColumn[]; end: ChipColumn[]; settled: boolean; onDone: () => void }) {
-  const reduce = useReducedMotion() ?? false;
+  const reduce = useReducedMotion();
   const p = useMotionValue(reduce ? 1 : 0);
   const [landed, setLanded] = useState(reduce);
   const dx = to.x - from.x;
@@ -432,12 +433,12 @@ function CommitGlide({ from, to, columns, end, settled, onDone }: { from: StageP
   const x = useTransform(p, (v) => `${dx * v}cqw`);
   const y = useTransform(p, (v) => `${dy * v}cqw`);
 
-  useEffect(() => {
-    if (reduce) return;
+  const glide = useEffectEvent(() => {
+    if (reduce) return undefined;
     const c = animate(p, 1, { duration: COMMIT_GLIDE_MS / 1000, ease: EASE_GLIDE, onComplete: () => setLanded(true) });
     return () => c.stop();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  });
+  useEffect(() => glide(), []);
 
   useEffect(() => {
     if (!landed || !settled) return;
@@ -447,7 +448,7 @@ function CommitGlide({ from, to, columns, end, settled, onDone }: { from: StageP
 
   return (
     <motion.div className="kyoto-flight" data-qa="commit-glide" style={{ left: pct(from.x), top: pct(from.y), x, y }}>
-      <ChipStack variant="streetBet" columns={columns} glide={{ p, end }} />
+      <GlidingChips variant="streetBet" columns={columns} p={p} end={end} />
     </motion.div>
   );
 }

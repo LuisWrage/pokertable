@@ -11,7 +11,7 @@ export interface SeatFlag {
 
 const HAND_NAMES: Record<string, string> = {
   'Royal Flush': 'Royal Flush',
-  'Straight Flush': 'St. Flush',
+  'Straight Flush': 'Str. Flush',
   'Four of a Kind': 'Vierling',
   'Full House': 'Full House',
   Flush: 'Flush',
@@ -20,16 +20,13 @@ const HAND_NAMES: Record<string, string> = {
   'Two Pair': '2 Paare',
   'One Pair': 'Paar',
   Pair: 'Paar',
-  'High Card': 'Hoch',
+  'High Card': 'Hohe Karte',
 };
 
+/** Only what is wider than a phone stool. */
 const HAND_SHORT: Record<string, string> = {
   'Royal Flush': 'Royal',
-  'Straight Flush': 'St.Fl.',
-  'Four of a Kind': 'Vierl.',
-  'Full House': 'Full H.',
-  'Three of a Kind': 'Drill.',
-  'Two Pair': '2 Paar',
+  'Full House': 'Full',
   'High Card': 'Hoch',
 };
 

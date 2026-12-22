@@ -6,7 +6,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { createRequire } from 'node:module';
-import { launch, heroTurnScene, settle, OUT, raiseThenFold, defaultPolicy } from './harness.mjs';
+import { launch, heroTurnScene, settle, OUT, raiseThenFold } from './harness.mjs';
 
 const require = createRequire(import.meta.url);
 const sharp = require('sharp');
@@ -70,7 +70,7 @@ for (const mode of ['casual', 'competitive']) {
   await room.runTo(0, (st, seat) => (st.currentHighBet > seat.currentBet ? ['fold'] : ['check'])).catch((e) => console.log('runTo', String(e)));
   console.log('   hand over:', room.state().street, !!room.state().lastHandLog);
   await settle(page, 800);
-  const opener = page.locator('[data-qa="menu"], [data-qa="open-ledger"], [aria-label*="Ledger"]').first();
+  const opener = page.locator('[data-qa="menu"], [data-hud="ledger"]').first();
   if (touch) await opener.tap(); else await opener.click();
   await settle(page, 900);
   await station('5 verdeckte Ledger-Karten', '[data-qa="ledger-last-hand"]');

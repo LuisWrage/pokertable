@@ -1,6 +1,7 @@
 import { useDealLedger } from '../../utils/dealLedger';
-import { useEffect, useRef, useState } from 'react';
-import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
+import { useEffect, useEffectEvent, useState } from 'react';
+import { AnimatePresence, motion } from 'framer-motion';
+import { useReducedMotion } from '../../hooks/useReducedMotion';
 import type { CardCode } from '../../types/protocol';
 import { BOARD_GLIDE_S, BOARD_SIDEWAYS, BOARD_STAGGER_S, BOARD_TURN_AT_S, BOARD_TURN_S, CARD_FADE_S, CARD_GLIDE_EASE, CLEAR_S } from '../../config/cardMotion';
 import { soundEngine } from '../../audio/soundEngine';
@@ -72,21 +73,14 @@ export default function BoardSlots({ board, handId, lookOf, rabbitCards = [], ca
   };
 
   // One flip sound per late card, in step with its glide (every client at the table hears the reveal).
-  const playedFor = useRef('');
-  useEffect(() => {
-    if (!rabbitKey || playedFor.current === rabbitKey) return;
-    playedFor.current = rabbitKey;
-    if (reduce) {
-      soundEngine.play('cardFlip');
-      return;
-    }
+  const freshRabbit = !!rabbitKey && isFreshDeal(`rabbit:${rabbitKey}`);
+  const playReveal = useEffectEvent(() => {
     const lead = flipInPlace ? 0.02 : RABBIT_GLIDE_S * 0.6;
-    const ids = rabbitCards.map((_, i) =>
-      window.setTimeout(() => soundEngine.play('cardFlip'), (i * RABBIT_STAGGER_S + lead) * 1000),
-    );
-    return () => ids.forEach((id) => window.clearTimeout(id));
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [rabbitKey]);
+    const cues = reduce ? [0] : rabbitCards.map((_, i) => i * RABBIT_STAGGER_S + lead);
+    const timers = cues.map((s) => window.setTimeout(() => soundEngine.play('cardFlip'), s * 1000));
+    return () => timers.forEach((id) => window.clearTimeout(id));
+  });
+  useEffect(() => (freshRabbit ? playReveal() : undefined), [rabbitKey, freshRabbit]);
 
   const lastRabbit = rabbitStart + rabbitCards.length - 1;
   const pitch = geom.cardWidthPct + geom.gapPct;
@@ -148,11 +142,13 @@ export default function BoardSlots({ board, handId, lookOf, rabbitCards = [], ca
                   className="kyoto-slot-card kyoto-rabbit-card"
                   data-qa="rabbit-card"
                   initial={
-                    flipInPlace
-                      ? { opacity: 0.88 }
-                      : reduce
-                        ? { opacity: 0 }
-                        : { opacity: 0, x: `${from.x}cqw`, y: `${from.y}cqw`, scale: 0.92 }
+                    !freshRabbit
+                      ? false
+                      : flipInPlace
+                        ? { opacity: 0.88 }
+                        : reduce
+                          ? { opacity: 0 }
+                          : { opacity: 0, x: `${from.x}cqw`, y: `${from.y}cqw`, scale: 0.92 }
                   }
                   animate={{ opacity: 0.88, x: '0cqw', y: '0cqw', scale: 1 }}
                   exit={{ opacity: 0, transition: { duration: 0.24 } }}
@@ -166,6 +162,7 @@ export default function BoardSlots({ board, handId, lookOf, rabbitCards = [], ca
                       down (kumiko back) and turns face up as it lands */}
                   <PtCard
                     code={rabbit}
+                    instant={!freshRabbit}
                     flipDuration={HUNT_FLIP_S}
                     flipDelay={flipInPlace ? order * RABBIT_STAGGER_S : order * RABBIT_STAGGER_S + RABBIT_GLIDE_S * 0.55}
                   />
@@ -219,7 +216,7 @@ export default function BoardSlots({ board, handId, lookOf, rabbitCards = [], ca
               // centred under the revealed slots (board is centred on slot 2)
               left: `calc(50% + ${lateCentre(lastRabbit)}cqw)`,
             }}
-            initial={{ opacity: 0 }}
+            initial={freshRabbit && { opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0, transition: { duration: 0.2 } }}
             transition={{

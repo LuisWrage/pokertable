@@ -1,6 +1,7 @@
-import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
+import { useEffect, useEffectEvent, useRef, useState, type KeyboardEvent } from 'react';
+import { EMBLEM_SRC } from '../../config/assets';
 import type { SeasonRank } from '../../competitive/tiers';
-import { fmtInt } from '../competitive/format';
+import { fmtInt } from '../../utils/format';
 import { LOBBY_VIEWS, MAX_PLAYER_NAME, type LobbyView } from './lobbyState';
 import Qty from './Qty';
 
@@ -40,9 +41,10 @@ export default function LobbyTopBar({ view, onNavigate, bankroll, coins, rank, r
     setEditing(true);
   };
 
+  /** Only the request counter opens the edit; `name` is read at that moment. */
+  const onRequest = useEffectEvent(openEdit);
   useEffect(() => {
-    if (editRequest > 0) openEdit();
-    // Only the request counter opens the edit; `name` is read at that moment.
+    if (editRequest > 0) onRequest();
   }, [editRequest]);
 
   useEffect(() => {
@@ -69,7 +71,7 @@ export default function LobbyTopBar({ view, onNavigate, bankroll, coins, rank, r
   return (
     <header className={`lc-top${editing ? ' is-editing' : ''}`} data-qa="lobby-top">
       <div className="lc-brand">
-        <img className="lc-brand-mark" src="/assets/raster/club-emblem.webp" width={22} height={22} alt="" draggable={false} />
+        <img className="lc-brand-mark" src={EMBLEM_SRC} width={22} height={22} alt="" draggable={false} />
         <span className="lc-brand-name">Poker Club</span>
       </div>
 

@@ -1,12 +1,9 @@
 import '@fontsource-variable/dm-sans';
-import '@fontsource/cormorant-garamond/500.css';
-import '@fontsource/cormorant-garamond/600.css';
-import '@fontsource/ibm-plex-mono/500.css';
-import '@fontsource/ibm-plex-mono/600.css';
+import '@fontsource/ibm-plex-mono/latin-500.css';
+import '@fontsource/ibm-plex-mono/latin-600.css';
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
-import './styles/design-tokens.css';
-import './styles/app.css';
+import './styles/index.css';
 import App from './App';
 import { installVisualViewportVars } from './utils/visualViewportVars';
 

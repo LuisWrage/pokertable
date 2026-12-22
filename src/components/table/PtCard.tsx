@@ -1,9 +1,11 @@
 import { memo } from 'react';
-import { motion, useReducedMotion } from 'framer-motion';
+import { motion } from 'framer-motion';
+import { useReducedMotion } from '../../hooks/useReducedMotion';
 import type { CardCode } from '../../types/protocol';
 import { CARD_TURN_EASE, REVEAL_TURN_S } from '../../config/cardMotion';
 import { useCardBack } from '../../hooks/useCardBack';
 import { cardSrc } from '../common/game';
+import { germanCardName } from '../hud/handReadoutText';
 import { useHandHighlightMark } from './handHighlightContext';
 
 /**
@@ -36,7 +38,7 @@ interface Props {
 
 /**
  * Static face-down opponent card. Memoised without props, so a table state tick never re-renders it; the image
- * decodes synchronously once and keeps one constant compositor layer (see .kyoto-card-back-mini in kyoto-feel.css).
+ * decodes synchronously once and keeps one constant compositor layer (see .kyoto-card-back-mini in cards.css).
  */
 export const MiniBack = memo(function MiniBack() {
   const src = useCardBack();
@@ -81,7 +83,7 @@ export default function PtCard({ code, look = 'normal', flipDelay = 0, flipDurat
           transition={reduce ? { duration: 0 } : { duration: flipDuration, delay: flipDelay, ease: CARD_TURN_EASE }}
         >
           <div className="kyoto-pcard-face">
-            <img className="kyoto-card" src={cardSrc(code)} alt={code} draggable={false} />
+            <img className="kyoto-card" src={cardSrc(code)} alt={germanCardName(code)} draggable={false} />
           </div>
           <div className="kyoto-pcard-face is-back" aria-hidden>
             {mini ? <MiniBack /> : <CardBack />}

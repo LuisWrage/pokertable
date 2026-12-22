@@ -1,0 +1,241 @@
+/* Competitive: season table, exit and summary dialogs, orbit readout, "abwesend" tag, kick popover and the
+   "Noch da?" card. Words in DM Sans, only numbers in IBM Plex Mono. */
+
+/* ---------------------------------------------------------------- line icons (currentColor mask) */
+.kc-line-icon {
+  display: inline-block;
+  flex: none;
+  background-color: currentColor;
+  -webkit-mask: var(--kc-icon) center / contain no-repeat;
+  mask: var(--kc-icon) center / contain no-repeat;
+}
+.kc-line-icon--lock { --kc-icon: url('/assets/ui/icons/lock.svg'); }
+.kc-line-icon--orbit { --kc-icon: url('/assets/ui/icons/orbit.svg'); }
+.kc-line-icon--afk { --kc-icon: url('/assets/ui/icons/afk.svg'); }
+.kc-line-icon--reload { --kc-icon: url('/assets/ui/icons/reload.svg'); }
+.kc-line-icon--crown-minimal { --kc-icon: url('/assets/ui/icons/crown-minimal.svg'); }
+.kc-emblem { display: block; flex: none; }
+
+.kc-num {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0;
+}
+.kc-num.is-pos, .is-pos > .kc-num { color: var(--signal-win); }
+.kc-num.is-neg, .is-neg > .kc-num { color: var(--signal-loss); }
+
+/* ---------------------------------------------------------------- lobby: mode switch */
+
+/* ---------------------------------------------------------------- lobby: competitive */
+
+/* Buy-in for the chosen tier, straight under the list. */
+
+.kc-primary {
+  width: 100%;
+  height: 44px;
+  background: var(--ink-bright);
+  border: none;
+  border-radius: var(--radius-sheet);
+  color: var(--surface-sheet);
+  font-family: var(--font-ui);
+  font-size: var(--text-15);
+  font-weight: 600;
+  letter-spacing: 0;
+  cursor: pointer;
+  transition: background-color var(--dur-fast) ease, transform var(--dur-press) ease;
+}
+.kc-primary:hover { background: var(--white); }
+.kc-primary:active { transform: translateY(1px); }
+.kc-primary:disabled { background: var(--surface-1); color: var(--ink-muted); cursor: default; transform: none; }
+.kc-primary:focus-visible, .kc-secondary:focus-visible { outline: 2px solid var(--wood-hinoki); outline-offset: 2px; }
+.kc-secondary {
+  width: 100%;
+  height: 46px;
+  background: var(--surface-1);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-panel);
+  color: var(--ink-soft);
+  font-family: var(--font-ui);
+  font-size: var(--text-14);
+  font-weight: 600;
+  cursor: pointer;
+}
+.kc-secondary:hover { background: var(--surface-1); }
+.kc-secondary.is-alarm { color: var(--signal-loss); border-color: rgba(232, 106, 97, 0.3); background: rgba(232, 106, 97, 0.05); }
+.kc-secondary.is-alarm:hover { background: rgba(232, 106, 97, 0.1); }
+
+.kc-primary .kc-num { font-size: var(--text-14); }
+
+/* ---------------------------------------------------------------- modals (exit, summary) */
+.kc-modal-scrim {
+  position: fixed;
+  inset: 0;
+  z-index: var(--layer-dialog);
+  display: grid;
+  place-items: center;
+  padding: 16px;
+  background: rgba(4, 8, 14, 0.7);
+}
+.kc-modal {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  width: min(440px, 100%);
+  max-height: calc(var(--app-h) - 32px);
+  overflow-y: auto;
+  padding: 24px;
+  background: var(--surface-0);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sheet);
+  box-shadow: var(--shadow-dialog);
+  color: var(--ink-bright);
+  font-family: var(--font-ui);
+}
+.kc-modal-title { margin: 0; font-size: var(--text-20); font-weight: 700; letter-spacing: 0; }
+.kc-modal-text { margin: 0; font-size: var(--text-14); line-height: 1.55; color: var(--ink-soft); }
+.kc-modal-note { margin: 0; font-size: var(--text-13); line-height: 1.5; color: var(--ink-dim); }
+.kc-modal-note.is-warn { color: var(--signal-loss-soft); }
+.kc-modal-actions { display: flex; flex-direction: column; gap: 10px; }
+
+/* ---------------------------------------------------------------- table: orbit readout */
+.kc-orbit {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0;
+  background: none;
+  border: none;
+  color: var(--ink-dim);
+  font-family: var(--font-ui);
+  font-size: var(--text-12);
+  font-weight: 500;
+  white-space: nowrap;
+  cursor: help;
+}
+.kc-orbit .kc-num { font-size: var(--text-12); }
+.kc-orbit.is-free { color: var(--signal-win); }
+.kc-orbit-rp { color: var(--signal-win); opacity: 0.85; }
+.kc-orbit.is-compact { margin-left: 6px; font-size: var(--text-11); }
+.kc-orbit.is-compact .kc-num { font-size: var(--text-11); }
+.kc-orbit.is-compact .kc-orbit-word { display: none; }
+.kc-orbit-tip {
+  position: absolute;
+  top: calc(100% + 8px);
+  left: 0;
+  z-index: var(--layer-popover);
+  width: max-content;
+  max-width: 260px;
+  padding: 8px 10px;
+  background: var(--surface-0);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-panel);
+  color: var(--ink-soft);
+  font-size: var(--text-12);
+  font-weight: 400;
+  line-height: 1.45;
+  white-space: normal;
+  text-align: left;
+  box-shadow: var(--shadow-float);
+}
+
+/* ---------------------------------------------------------------- table: AFK */
+
+.kc-popover {
+  position: fixed;
+  z-index: var(--layer-popover);
+  width: 174px;
+  transform: translateX(-50%);
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  padding: 10px 12px;
+  background: var(--surface-0);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-sheet);
+  box-shadow: var(--shadow-float);
+  color: var(--ink-bright);
+  font-family: var(--font-ui);
+}
+.kc-popover-title { display: flex; align-items: center; gap: 6px; margin: 0; min-width: 0; font-size: var(--text-12); font-weight: 600; color: var(--ink-soft); }
+.kc-popover-title > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.kc-popover-btn {
+  height: 32px;
+  background: var(--surface-2);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-ui);
+  color: var(--ink-bright);
+  font-family: var(--font-ui);
+  font-size: var(--text-12);
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color var(--dur-fast) ease, border-color var(--dur-fast) ease, color var(--dur-fast) ease;
+}
+.kc-popover-btn .kc-num { font-size: var(--text-12); }
+.kc-popover-btn:hover:not(:disabled) { background: rgba(217, 70, 58, 0.19); border-color: rgba(217, 70, 58, 0.31); color: var(--signal-loss-soft); }
+.kc-popover-btn:focus-visible { outline: 2px solid var(--wood-hinoki); outline-offset: 1px; }
+.kc-popover-btn:disabled { background: var(--surface-1); color: var(--ink-muted); cursor: default; }
+.kc-popover-hint { margin: 0; font-size: var(--text-11); line-height: 1.35; color: var(--ink-muted); }
+
+.kc-presence {
+  position: fixed;
+  left: 50%;
+  bottom: max(24px, env(safe-area-inset-bottom, 0px));
+  z-index: var(--layer-alarm);
+  transform: translateX(-50%);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  width: min(340px, calc(100vw - 32px));
+  padding: 16px;
+  background: var(--surface-0);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-sheet);
+  box-shadow: var(--shadow-dialog);
+  color: var(--ink-bright);
+  font-family: var(--font-ui);
+}
+.kc-presence-title { display: flex; align-items: center; gap: 8px; margin: 0; font-size: var(--text-16); font-weight: 700; }
+.kc-presence-text { margin: 0; font-size: var(--text-13); line-height: 1.45; color: var(--ink-dim); }
+
+.hud-spectator.kc-spectator { max-width: min(380px, 60vw); }
+
+/* ---------------------------------------------------------------- tablet / phone */
+@media (prefers-reduced-motion: reduce) {
+  .kc-primary { transition: none; }
+}
+
+/* AFK seats of other players open the kick popover */
+.kyoto-stage .kyoto-seat.is-afk-kickable { pointer-events: auto; cursor: pointer; }
+
+/* Competitive AFK seat: AFK and the fold state share one calm status line under the stack. */
+.kyoto-stage .kyoto-seat .kyoto-player-action-tag.kc-afk-line {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  color: var(--ink-muted);
+  font-family: var(--font-ui);
+  font-size: var(--text-10);
+  font-weight: 600;
+  letter-spacing: 0;
+  white-space: nowrap;
+}
+
+/* Competitive desktop: the hand line crosses the bright hinoki rim, so it sits on a quiet basalt plate. */
+.hud-room.is-competitive .kyoto-stage .kyoto-hand-plate {
+  padding: 3px 10px;
+  background: rgba(22, 25, 32, 0.87);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-ui);
+  text-shadow: none;
+}
+.hud-room.is-competitive .kyoto-stage .kyoto-hand-plate:hover,
+.hud-room.is-competitive .kyoto-stage .kyoto-hand-plate.is-active,
+.hud-room.is-competitive .kyoto-stage .kyoto-hand-plate[aria-pressed='true'] {
+  background: var(--plate);
+  border: 1px solid var(--line-strong);
+}
+.hud-room.is-competitive .kyoto-stage .kyoto-hand-label { color: var(--ink-bright); }
+.hud-room.is-competitive .kyoto-stage .kyoto-hand-sep { color: var(--ink-faint); }
+.hud-room.is-competitive .kyoto-stage .kyoto-hand-detail { color: var(--ink-mid); }

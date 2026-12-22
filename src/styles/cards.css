@@ -1,0 +1,364 @@
+/* The cards of the stage and how they move. */
+
+/* ---------- Card ---------- */
+.kyoto-stage .kyoto-pcard {
+  width: 100%;
+  aspect-ratio: 140 / 196;
+  perspective: 700px;
+  transition: transform var(--dur-card) var(--ease-glide), opacity var(--dur-card) var(--ease-glide);
+}
+/* Showdown: the winning five lift 6px with a 1.5px washi frame, the rest dim (filter only, never opacity). */
+.kyoto-stage .kyoto-pcard .kyoto-card { transition: box-shadow var(--dur-card) var(--ease-glide), filter var(--dur-card) var(--ease-glide); }
+.kyoto-stage .kyoto-pcard.is-lit { transform: translateY(calc(-6 * var(--s))); }
+/* 1px sumi gap, then the crisp 1.5px washi frame (spread only, no blur). */
+.kyoto-stage .kyoto-pcard.is-lit .kyoto-card { box-shadow: 0 0 0 1px rgba(12, 19, 29, 0.92), 0 0 0 2.5px var(--washi-ivory), 0 8px 16px rgba(4, 8, 14, 0.62); }
+.kyoto-stage .kyoto-pcard.is-dimmed-by-showdown .kyoto-card { filter: brightness(0.45) saturate(0.72); }
+/* Opponent won the showdown: hero's hand white, the winner's hand red, shared cards white + red. Raised cards rise by
+   a share of their own height, so a small card on a phone never reaches the board above it. */
+.kyoto-stage .kyoto-pcard.is-sd-hero { transform: translateY(-6%); }
+.kyoto-stage .kyoto-pcard.is-sd-hero .kyoto-card { box-shadow: 0 0 0 2px var(--white), 0 0 14px rgba(255, 255, 255, 0.45), 0 10px 20px rgba(0, 0, 0, 0.65); }
+.kyoto-stage .kyoto-pcard.is-sd-opp { transform: translateY(-8%); }
+.kyoto-stage .kyoto-pcard.is-sd-opp .kyoto-card { box-shadow: 0 0 0 2px var(--signal-showdown), 0 0 18px rgba(240, 82, 66, 0.62), 0 10px 20px rgba(0, 0, 0, 0.65); }
+.kyoto-stage .kyoto-pcard.is-sd-both { transform: translateY(-8%); }
+.kyoto-stage .kyoto-pcard.is-sd-both .kyoto-card { box-shadow: 0 0 0 2px var(--white), 0 0 0 4.5px var(--signal-showdown), 0 0 18px rgba(240, 82, 66, 0.52), 0 10px 20px rgba(0, 0, 0, 0.65); }
+.kyoto-stage .kyoto-pcard-flip { position: relative; width: 100%; height: 100%; transform-style: preserve-3d; }
+/* Double-faced card for the real 3D turn (reveal, muck peek). */
+.kyoto-stage .kyoto-pcard-flip.is-3d { perspective: none; }
+.kyoto-stage .kyoto-pcard-face { position: absolute; inset: 0; backface-visibility: hidden; -webkit-backface-visibility: hidden; }
+.kyoto-stage .kyoto-pcard-face.is-back { transform: rotateY(180deg); }
+
+/* Hero hand-readout highlight (hud/HandReadout): hand cards lift with a washi hairline, the other hero/board cards dim.
+   Separate from the showdown look; only transform + opacity animate. */
+.kyoto-stage .kyoto-pcard.is-normal[data-hand-hl],
+.kyoto-stage .kyoto-pcard.is-normal[data-hand-hl] .kyoto-card {
+  transition: transform var(--dur-card) var(--ease-glide), filter var(--dur-card) var(--ease-glide), box-shadow var(--dur-card) var(--ease-glide);
+}
+.kyoto-stage .kyoto-pcard.is-normal[data-hand-hl='on'] { transform: translateY(-6%); }
+.kyoto-stage .kyoto-pcard.is-normal[data-hand-hl='on'] .kyoto-card {
+  filter: brightness(1.06);
+  box-shadow: 0 0 0 1.5px var(--washi-ivory), 0 10px 18px rgba(4, 8, 14, 0.62);
+}
+.kyoto-stage .kyoto-pcard.is-normal[data-hand-hl='dim'] .kyoto-card { filter: brightness(0.42) saturate(0.72); }
+/* The High Card itself: stronger washi frame, a little larger and higher, calm breath. */
+.kyoto-stage .kyoto-pcard.is-normal[data-hand-hl='feat'] {
+  transform: translateY(-11%) scale(1.07);
+  animation: kyotoHighCardPulse 1.45s ease-in-out 280ms infinite;
+}
+@keyframes kyotoHighCardPulse {
+  0%, 100% { transform: translateY(-11%) scale(1.065); filter: brightness(1.04); }
+  50% { transform: translateY(-11%) scale(1.095); filter: brightness(1.1); }
+}
+.kyoto-stage .kyoto-pcard.is-normal[data-hand-hl='feat'] .kyoto-card { box-shadow: 0 0 0 2.5px var(--white), 0 0 18px rgba(237, 230, 216, 0.52), 0 14px 26px rgba(4, 8, 14, 0.78); }
+.kyoto-stage .kyoto-card {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border-radius: var(--radius-card);
+  box-shadow: 0 1px 0 rgba(255, 250, 240, 0.25), 0 5px 12px rgba(4, 8, 14, 0.56), 0 1px 2px rgba(4, 8, 14, 0.7);
+}
+.kyoto-stage .kyoto-card-back { object-fit: cover; box-shadow: 0 5px 12px rgba(4, 8, 14, 0.56), 0 1px 2px rgba(4, 8, 14, 0.78); }
+
+/* Live hero cards are already double-faced, so the kumiko back is decoded long before a fold turns them. */
+.kyoto-stage .kyoto-pcard.is-faces-3d { perspective: 900px; }
+/* Opponents' backs: one permanent layer each and a vector miniature, so nothing flickers or shimmers. */
+.kyoto-stage .kyoto-card-back-mini {
+  transform: translate3d(0, 0, 0);
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+  contain: paint;
+  object-fit: fill;
+}
+/* While the file is loading or missing: the same calm indigo field, inlined. Never a flash of another motif. */
+.kyoto-card-back,
+.lc-card-back {
+  background: #1B2A3C
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 140 196' preserveAspectRatio='none'%3E%3Crect width='140' height='196' rx='10' fill='%231B2A3C'/%3E%3Crect x='13' y='13' width='114' height='170' rx='4' fill='%231D2E42' stroke='%23D2C2AC' stroke-width='5' stroke-opacity='0.82'/%3E%3Cpath d='M70 52 L106 98 L70 144 L34 98 Z' fill='%2317263A' stroke='%23D2C2AC' stroke-width='5' stroke-linejoin='round' stroke-opacity='0.9'/%3E%3C/svg%3E")
+    center / 100% 100% no-repeat;
+}
+@media (prefers-reduced-motion: reduce) {
+  .kyoto-stage .kyoto-pcard { transition-duration: 1ms; }
+  .kyoto-stage .kyoto-pcard.is-normal[data-hand-hl='feat'] { animation: none; }
+  .kyoto-stage .kyoto-pcard.is-normal[data-hand-hl] { transition-duration: 1ms; }
+  .kyoto-stage .kyoto-pcard.is-normal[data-hand-hl='on'],
+  .kyoto-stage .kyoto-pcard.is-normal[data-hand-hl='feat'] { transform: none; }
+}
+
+/* ---------- Hole cards (anchor = pair centre) ---------- */
+.kyoto-stage .pt-cards {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 0;
+  height: 0;
+  transition: translate var(--dur-base) var(--ease-glide);
+}
+.kyoto-stage .pt-cards--opp { --w: 3.15cqw; --fan: 2.3cqw; transition: scale 380ms var(--ease-glide); }
+.kyoto-stage .pt-cards--hero { --w: 5.5cqw; --fan: 5.85cqw; }
+.kyoto-stage .pt-cards.is-folded { opacity: 0.4; }
+/* Shown at showdown / Show One / Show Both: +20 %, fanned a little wider so both ranks and suits read at once. */
+.kyoto-stage .pt-cards--opp.is-revealed { --fan: 2.95cqw; scale: 1.2; }
+.kyoto-stage .pt-cards--opp .pt-hc { transition: left 380ms var(--ease-glide); }
+/* Drag-to-fold: the pair closes up under the pointer. */
+.kyoto-stage .pt-cards--hero.can-drag .pt-hc { cursor: grab; touch-action: none; }
+.kyoto-stage .pt-cards--hero.is-dragging { --fan: 3.4cqw; translate: 0 0; }
+.kyoto-stage .pt-cards--hero .pt-hc { transition: left var(--dur-base) var(--ease-glide); pointer-events: auto; }
+.kyoto-stage .pt-cards--hero.is-dragging .kyoto-card { box-shadow: 0 1px 0 rgba(255, 250, 240, 0.25), 0 18px 28px rgba(4, 8, 14, 0.62), 0 3px 5px rgba(4, 8, 14, 0.7); }
+.kyoto-stage .pt-cards--hero.is-over-fold .kyoto-card { filter: brightness(0.86); }
+.kyoto-stage .pt-hc {
+  position: absolute;
+  width: var(--w);
+  left: calc(var(--i) * var(--fan) - var(--w) / 2);
+  top: calc(var(--w) * -0.7);
+}
+.kyoto-stage .pt-hc:has(.kyoto-pcard[data-hand-hl='feat']) { z-index: 2; }
+.kyoto-stage .pt-cards--opp .kyoto-card { border-radius: var(--radius-tag); box-shadow: 0 5px 10px rgba(4, 8, 14, 0.62), 0 1px 2px rgba(4, 8, 14, 0.78); }
+.kyoto-stage .pt-cards--hero .pt-hc::after { content: ''; position: absolute; left: 0; right: 0; top: 100%; height: 0.6cqw; }
+.kyoto-stage .pt-cards--hero .kyoto-card { transition: box-shadow var(--dur-base) ease; }
+.kyoto-stage .pt-cards--hero:hover .kyoto-card { box-shadow: 0 1px 0 rgba(255, 250, 240, 0.25), 0 12px 22px rgba(4, 8, 14, 0.56), 0 2px 3px rgba(4, 8, 14, 0.7); }
+.kyoto-stage .pt-cards--hero .kyoto-pcard {
+  translate: 0 1px;
+  transition:
+    transform var(--dur-card) var(--ease-glide),
+    opacity var(--dur-card) var(--ease-glide),
+    rotate var(--dur-base) var(--ease-glide),
+    translate var(--dur-base) var(--ease-glide);
+}
+.kyoto-stage .pt-cards--hero .pt-hc:nth-child(1) .kyoto-pcard { rotate: -2.5deg; }
+.kyoto-stage .pt-cards--hero .pt-hc:nth-child(2) .kyoto-pcard { rotate: 2.5deg; }
+/* The lift lives on the cards themselves, apart from the drag wrapper and the showdown transforms. */
+.kyoto-stage .pt-cards--hero:hover { translate: none; }
+.kyoto-stage .pt-cards--hero:not(.is-dragging):not(.is-folded):hover .kyoto-pcard { translate: 0 -5px; }
+/* Hovering the hero cards also lights the best hand (hud/HandReadout): then the highlight alone sets the lift,
+   exactly as when hovering the label. Cards in the hand rise with their washi hairline, a non-counting hero card
+   settles back and dims. Only the inner card layer moves, the drag-to-fold wrapper keeps its transforms. */
+.kyoto-stage .pt-cards--hero:not(.is-dragging):not(.is-folded):hover .kyoto-pcard[data-hand-hl]:not([data-hand-hl='off']) { translate: 0 1px; }
+@supports (width: round(1cqw, 2px)) {
+  .kyoto-stage .pt-cards--opp { --w: round(3.15cqw, 2px); --fan: round(2.3cqw, 2px); }
+  .kyoto-stage .pt-cards--opp.is-revealed { --fan: round(2.95cqw, 2px); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .kyoto-stage .pt-cards { transition-duration: 1ms; }
+  .kyoto-stage .pt-cards--hero .kyoto-pcard { transition: none; }
+  .kyoto-stage .pt-cards--hero:not(.is-dragging):not(.is-folded):hover .kyoto-pcard { translate: 0 1px; }
+}
+
+/* ---------- Folding: drag hint, throw, own muck ---------- */
+/* Drag hint. */
+.kyoto-stage .kyoto-fold-hint {
+  position: absolute;
+  left: 0;
+  top: 0;
+  translate: -50% -50%;
+  padding: calc(5 * var(--s)) calc(16 * var(--s));
+  background: var(--plate);
+  border: 1px solid var(--terracotta);
+  border-left: 2px solid var(--terracotta);
+  border-radius: var(--radius-ui);
+  font-family: var(--font-ui);
+  font-size: clamp(10px, calc(13 * var(--s)), max(15px, 0.781cqw));
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  line-height: 1.3;
+  color: var(--washi-ivory);
+  white-space: nowrap;
+  opacity: 0;
+  transform: scale(0.96);
+  transition: opacity var(--dur-base) var(--ease-glide), transform var(--dur-base) var(--ease-glide);
+  pointer-events: none;
+}
+.kyoto-stage .kyoto-fold-hint.is-on { opacity: 1; transform: none; }
+/* The own folded pair can be looked at again. */
+.kyoto-stage .kyoto-muck { position: absolute; left: 0; top: 0; width: 0; height: 0; perspective: 700px; }
+.kyoto-stage .kyoto-muck-hit {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: max(28px, calc(46 * var(--s)));
+  height: max(34px, calc(56 * var(--s)));
+  translate: -50% -50%;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-ui);
+  background: transparent;
+  cursor: zoom-in;
+  pointer-events: auto;
+  z-index: 2;
+  -webkit-tap-highlight-color: transparent;
+}
+.kyoto-stage .kyoto-muck-hit:focus-visible { outline: 1px solid var(--washi-ivory); outline-offset: 2px; }
+.kyoto-stage .kyoto-muck-card {
+  position: absolute;
+  left: 0;
+  top: 0;
+  aspect-ratio: 140 / 196;
+  translate: -50% -50%;
+  transform-style: preserve-3d;
+  pointer-events: none;
+}
+.kyoto-stage .kyoto-muck-card .kyoto-card { box-shadow: 0 1px 0 rgba(255, 250, 240, 0.2), 0 3px 4px rgba(4, 8, 14, 0.78), 0 12px 22px rgba(4, 8, 14, 0.56); }
+.kyoto-stage .kyoto-muck-caption {
+  position: absolute;
+  translate: -50% calc(-1 * (3.9cqw + 14px));
+  padding: 1px calc(6 * var(--s));
+  background: var(--plate);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-tag);
+  font-family: var(--font-ui);
+  font-size: clamp(8px, calc(9.5 * var(--s)), max(11px, 0.573cqw));
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  color: var(--wood-hinoki);
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+/* The throw (FoldThrow.tsx, utils/foldThrow.ts): own cards are real double-faced cards that turn onto their back,
+   rest and are swept into the muck; opponents glide face down. Decoration only, never hit-testable. */
+.kyoto-stage .kyoto-fold-throw { pointer-events: none; }
+.kyoto-stage .kyoto-fold-throw * { pointer-events: none; }
+.kyoto-stage .kyoto-fold-throw.is-hero { --w: 5.5cqw; --fan: 5.85cqw; }
+
+.kyoto-stage .kyoto-fold-slot {
+  position: absolute;
+  width: var(--w);
+  aspect-ratio: 140 / 196;
+  left: calc(var(--i) * var(--fan) - var(--w) / 2);
+  top: calc(var(--w) * -0.7);
+}
+.kyoto-stage .kyoto-fold-layer { position: absolute; inset: 0; }
+/* The same organic fan as the live hero cards, so the hand-over is pixel-identical. */
+.kyoto-stage .kyoto-fold-persp { position: absolute; inset: 0; perspective: 900px; translate: 0 1px; }
+.kyoto-stage .kyoto-fold-throw.is-hero .kyoto-fold-slot:nth-child(1) .kyoto-fold-persp { rotate: -2.5deg; }
+.kyoto-stage .kyoto-fold-throw.is-hero .kyoto-fold-slot:nth-child(2) .kyoto-fold-persp { rotate: 2.5deg; }
+
+/* Height over the felt lives on its own plate (it never turns with the card): soft and far at the arc peak,
+   tight and flat on touch-down. */
+.kyoto-stage .kyoto-fold-shadow { position: absolute; inset: 0; border-radius: var(--radius-card); }
+.kyoto-stage .kyoto-fold-throw.is-opp .kyoto-fold-shadow { border-radius: var(--radius-tag); }
+.kyoto-stage .kyoto-fold-body {
+  position: absolute;
+  inset: 0;
+  transform-style: preserve-3d;
+  will-change: transform;
+}
+.kyoto-stage .kyoto-fold-throw .kyoto-card,
+.kyoto-stage .kyoto-fold-throw .kyoto-card-back { box-shadow: none; }
+.kyoto-stage .kyoto-fold-throw.is-opp .kyoto-card { position: relative; border-radius: var(--radius-tag); }
+.kyoto-stage .kyoto-fold-throw.is-hero .kyoto-pcard-face.is-back .kyoto-card { border-radius: var(--radius-card); }
+@media (prefers-reduced-motion: reduce) {
+  .kyoto-stage .kyoto-fold-hint { transition: none; transform: none; }
+}
+
+/* ---------- Shown cards thrown onto the felt (TableShowCards) ---------- */
+.kyoto-stage .kyoto-throw { position: absolute; left: 0; top: 0; width: 0; height: 0; }
+.kyoto-stage .kyoto-throw-card {
+  position: absolute;
+  top: calc(3.5cqw * -0.7);
+  width: 3.5cqw;
+  margin-left: -1.75cqw;
+  transform-origin: 50% 50%;
+  perspective: 800px;
+  pointer-events: none;
+}
+.kyoto-stage .kyoto-throw-card .kyoto-pcard { perspective: 800px; }
+.kyoto-stage .kyoto-throw-card .kyoto-card { border-radius: var(--radius-tag); box-shadow: none; }
+.kyoto-stage .kyoto-throw-shadow {
+  position: absolute;
+  inset: 0;
+  border-radius: var(--radius-tag);
+  pointer-events: none;
+}
+
+/* ---------- Rabbit hunt: late board cards ---------- */
+.kyoto-stage .kyoto-hunt-card { pointer-events: none; }
+.kyoto-stage .kyoto-hunt-lift {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  border-radius: var(--radius-card);
+  box-shadow: var(--shadow-mid);
+  transition: transform var(--dur-base) var(--ease-glide);
+}
+.kyoto-stage .kyoto-hunt-lift::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  box-shadow: 0 0 0 1px rgba(210, 194, 172, 0.42);
+  pointer-events: none;
+  animation: kyotoHuntBreath 2.2s ease-in-out infinite;
+  transition: box-shadow var(--dur-base) var(--ease-glide);
+}
+@keyframes kyotoHuntBreath {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.55; }
+}
+/* One shared hover/focus group: every face-down card lifts together, the rim clears, the label turns white. */
+.kyoto-stage .kyoto-board:has(.kyoto-hunt-hit:hover:not(:disabled), .kyoto-hunt-hit:focus-visible) .kyoto-hunt-lift { transform: translateY(-6%) scale(1.035); }
+.kyoto-stage .kyoto-board:has(.kyoto-hunt-hit:hover:not(:disabled), .kyoto-hunt-hit:focus-visible) .kyoto-hunt-lift::after {
+  box-shadow: 0 0 0 1px rgba(228, 213, 188, 0.78);
+  animation: none;
+  opacity: 1;
+}
+.kyoto-stage .kyoto-board:has(.kyoto-hunt-hit:hover:not(:disabled), .kyoto-hunt-hit:focus-visible) .kyoto-hunt-label { color: var(--white); }
+.kyoto-stage .kyoto-hunt-card.is-sent .kyoto-hunt-lift::after { animation: none; }
+
+/* Invisible hit area over the face-down slots and the label under them (no box, no frame, no fill). */
+.kyoto-stage .kyoto-hunt-hit {
+  position: absolute;
+  top: -6px;
+  height: calc(100% + 6px + 0.55cqw + 22px);
+  translate: -50% 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  appearance: none;
+  cursor: pointer;
+  pointer-events: auto;
+  z-index: 3;
+}
+.kyoto-stage .kyoto-hunt-hit:disabled { cursor: default; pointer-events: none; }
+.kyoto-stage .kyoto-hunt-hit:focus-visible { outline: 1px solid var(--washi-ivory); outline-offset: 2px; }
+
+/* Frameless mini label on the felt, centred under the face-down slots, above the pot. */
+.kyoto-stage .kyoto-hunt-label {
+  position: absolute;
+  top: calc(100% + 0.55cqw);
+  translate: -50% 0;
+  white-space: nowrap;
+  font-family: var(--font-ui);
+  font-size: max(11.5px, 0.6cqw);
+  font-weight: 600;
+  letter-spacing: 0;
+  line-height: 1.2;
+  color: var(--hinoki-pale);
+  text-shadow: var(--text-shadow-soft);
+  transition: color var(--dur-base) var(--ease-glide);
+  pointer-events: none;
+  z-index: 2;
+}
+.kyoto-stage .kyoto-rabbit-card .kyoto-pcard {
+  border-radius: var(--radius-card);
+  box-shadow: 0 0 0 1px rgba(210, 194, 172, 0.35), 0 0.4cqw 0.8cqw rgba(4, 8, 14, 0.5);
+}
+.kyoto-stage .kyoto-rabbit-label {
+  position: absolute;
+  top: calc(100% + 0.55cqw);
+  translate: -50% 0;
+  white-space: nowrap;
+  font-family: var(--font-ui);
+  font-size: max(11px, 0.573cqw);
+  font-weight: 500;
+  letter-spacing: 0;
+  color: rgba(210, 194, 172, 0.72);
+  text-shadow: 0 1px 2px rgba(4, 8, 14, 0.7);
+  pointer-events: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .kyoto-stage .kyoto-hunt-lift,
+  .kyoto-stage .kyoto-hunt-lift::after,
+  .kyoto-stage .kyoto-hunt-label { transition: none; }
+  .kyoto-stage .kyoto-hunt-lift::after { animation: none; }
+}

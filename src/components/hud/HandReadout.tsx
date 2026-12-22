@@ -1,5 +1,5 @@
-import { useEffect, useId, useMemo, useRef, useState } from 'react';
-import { useReducedMotion } from 'framer-motion';
+import { useEffect, useEffectEvent, useId, useMemo, useRef, useState } from 'react';
+import { useReducedMotion } from '../../hooks/useReducedMotion';
 import { boardReadS, ownCardsReadS } from '../../config/cardMotion';
 import { useBoardLead } from '../../hooks/useSeatActionEvents';
 import type { CardCode, PublicTableState } from '../../types/protocol';
@@ -138,19 +138,19 @@ export function LiveHandReadout({ state, dealOrder, dealLead, ...rest }: LivePro
   const count = state.board.length;
   const [ownSeen, setOwnSeen] = useState(!dealt || reduce);
   const [boardSeen, setBoardSeen] = useState(count);
-  useEffect(() => {
-    if (ownSeen) return;
+  // Each wait belongs to its deal: later snapshots of the hand do not restart it.
+  const waitForOwn = useEffectEvent(() => {
+    if (ownSeen) return undefined;
     const t = window.setTimeout(() => setOwnSeen(true), (dealLead + ownCardsReadS(dealOrder)) * 1000);
     return () => window.clearTimeout(t);
-    // the wait belongs to the deal; later snapshots of the hand do not restart it
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
-  useEffect(() => {
-    if (count <= boardSeen) return;
+  });
+  useEffect(() => waitForOwn(), []);
+  const waitForBoard = useEffectEvent(() => {
+    if (count <= boardSeen) return undefined;
     const t = window.setTimeout(() => setBoardSeen(count), reduce ? 0 : boardReadS(count - boardSeen, lead) * 1000);
     return () => window.clearTimeout(t);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [count]);
+  });
+  useEffect(() => waitForBoard(), [count]);
   const board = useMemo(() => state.board.slice(0, boardSeen), [state.board, boardSeen]);
   return ownSeen ? <HandReadout {...rest} board={board} /> : null;
 }

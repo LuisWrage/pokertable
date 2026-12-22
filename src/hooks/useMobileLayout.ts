@@ -123,13 +123,9 @@ export function toggleFullscreen(): void {
  * resize, rotation and pointer changes; the returned value only changes when the family changes.
  */
 export function useTableLayoutMode(maxSeats: number): TableLayoutMode {
-  const read = () => {
-    const env = readEnv();
-    return tableLayoutMode({ width: env.width, height: env.height, coarse: env.coarse }, maxSeats);
-  };
-  const [mode, setMode] = useState<TableLayoutMode>(read);
+  const [mode, setMode] = useState<TableLayoutMode>(() => tableLayoutMode(readEnv(), maxSeats));
   useEffect(() => {
-    const update = () => setMode(read());
+    const update = () => setMode(tableLayoutMode(readEnv(), maxSeats));
     update();
     const queries = ['(pointer: coarse)', '(orientation: portrait)'].map((q) => window.matchMedia(q));
     for (const q of queries) q.addEventListener('change', update);
@@ -142,7 +138,6 @@ export function useTableLayoutMode(maxSeats: number): TableLayoutMode {
       window.removeEventListener('orientationchange', update);
       window.visualViewport?.removeEventListener('resize', update);
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [maxSeats]);
   return mode;
 }

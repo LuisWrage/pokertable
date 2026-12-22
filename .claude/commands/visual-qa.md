@@ -1,13 +1,10 @@
 ---
-description: Closed-Loop Multimodal Visual QA — Capture Playwright screenshots and compare side-by-side against Kyoto Blueprint
+description: Take pictures of the screens that changed and judge them against the visual rules
 ---
-Execute the mandatory visual verification loop:
-
-1. Ensure the Vite dev server is running (or start it briefly in background) and run:
-   `node scripts/visual-verify.mjs http://localhost:5173`
-   (If Playwright is not yet installed, run `npm i -D playwright && npx playwright install chromium` once.)
-2. Spawn `visual-qa-critic` (`opus`, Read-Only) and instruct it to:
-   - Read `.claude/qa-screenshots/report.json`
-   - Visually inspect `.claude/qa-screenshots/blueprint-1440.png` side-by-side with `.claude/qa-screenshots/live-1440.png`, `live-1280.png`, and `live-mobile-844.png` using the `Read` tool!
-   - Grade against the 10-point Kyoto Indigo Visual Lock rubric.
-3. If `visual-qa-critic` returns `REJECT`, route every blocker directly to `table-craft-engineer` or `hud-interaction-designer`, re-run `node scripts/visual-verify.mjs`, and repeat until `APPROVE`.
+1. `npx vite build`, then serve it: `npx vite preview --port 4173` (in the background; stop it at the end).
+2. Pictures: `node scripts/qa/gallery.mjs 393x852,852x393,1440x900 <scenes> now`. Scene names stand in the script; `blueprint`
+   takes the drawn benchmark. They land in `.claude/qa-screenshots/now/<scene>/<size>.png`.
+3. Let `visual-qa-critic` read them against `.claude/rules/kyoto-visual-lock.md`.
+4. Fix the cause of every finding, take the same pictures again and compare. If a second try does not solve it, stop and
+   think about the cause instead of adding a third correction.
+5. Run the checks of the area you touched: `node scripts/qa/run-all.mjs <word>`.

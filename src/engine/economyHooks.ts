@@ -89,8 +89,7 @@ export function calculateHouseRefillAmount(params: {
 }
 
 /**
- * Build 1 Default Adapter: Casual Friends Table.
- * Zero DB, zero Auth, zero Rake — wires the exact lifecycle hooks so Phase 2 drops in cleanly.
+ * The adapter of every table today: chips are only worth something at the table, nothing is stored, no rake.
  */
 export function createCasualEconomyAdapter(
   onRecordHand?: (record: CompletedHandRecord) => void

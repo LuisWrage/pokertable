@@ -3,26 +3,14 @@
  * page's PartySocket through Playwright's WebSocket routing. Fixed card order (rigged decks), scripted opponents,
  * a frozen clock (page Date.now === server now) and a log of every message the page sends.
  *
- * Nothing here ships with the app; it needs `vite` on :5173 (npm run dev:web) and a Playwright install.
+ * Nothing here ships with the app. It needs the site on :5173 (npm run dev) or at QA_BASE, and once the browser:
+ *   npx playwright install chromium
  */
-import { createRequire } from 'node:module';
+import { chromium } from 'playwright';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-
-const require = createRequire(import.meta.url);
-function loadPlaywright() {
-  for (const id of ['playwright', '/opt/node-tools/node_modules/playwright']) {
-    try {
-      return require(id);
-    } catch {
-      /* next */
-    }
-  }
-  throw new Error('Playwright is not installed.');
-}
-export const playwright = loadPlaywright();
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 export const BASE = process.env.QA_BASE ?? 'http://localhost:5173';
@@ -168,8 +156,9 @@ export class MockRoom {
     }
   }
 
-  /** Sit the page's own connection down without the join dialog. */
+  /** Sit the page's own connection down without the join dialog, as soon as the page is connected. */
   async seatHero(seatIndex = 0, name = 'LayoutTest') {
+    for (const end = Date.now() + 15000; !this.pageConnId && Date.now() < end; ) await new Promise((r) => setTimeout(r, 20));
     await this.table.handleMessage(this.pageConnId, { type: 'seat:join', seatIndex, name });
   }
 
@@ -209,6 +198,17 @@ export class MockRoom {
       await this.npcAct(a, action, amount);
     }
     return this.state();
+  }
+
+  /** Everybody moves all-in, the page's own seat too; the board then runs out. */
+  async shoveAll() {
+    for (let k = 0; k < 2 * this.o.seats && this.state().activeSeatIndex !== null; k++) {
+      const st = this.state();
+      const seat = st.seats[st.activeSeatIndex];
+      const action = st.currentHighBet >= seat.stack + seat.currentBet ? 'call' : 'allin';
+      if (seat.seatIndex === 0) await this.table.handleMessage(this.pageConnId, { type: 'game:action', handId: st.handId, actionSeq: st.actionSeq, action });
+      else await this.npcAct(seat.seatIndex, action);
+    }
   }
 
   /** Send the page its last table state again, through the current `patch` (a state change under the finger). */
@@ -251,7 +251,7 @@ function mulberry(a) {
 }
 
 export async function launch() {
-  return playwright.chromium.launch({ executablePath: process.env.QA_CHROMIUM });
+  return chromium.launch();
 }
 
 /** New page at a CSS-pixel size; `touch` emulates a phone (coarse pointer, touch events). */
@@ -260,16 +260,6 @@ export async function openPage(browser, { w, h, touch = w <= 1024 && h <= 1024 ?
     viewport: { width: w, height: h }, deviceScaleFactor: dpr, hasTouch: touch, isMobile: touch, reducedMotion,
   });
   const page = await context.newPage();
-  if (process.env.QA_DIST) {
-    const dir = path.resolve(process.env.QA_DIST);
-    await page.route('**/*', route => {
-      const url = new URL(route.request().url());
-      if (url.origin !== new URL(BASE).origin) return route.abort();
-      const file = path.resolve(dir, '.' + decodeURIComponent(url.pathname));
-      if (!file.startsWith(dir + path.sep) && file !== dir) return route.abort();
-      return route.fulfill({ path: fs.statSync(file, { throwIfNoEntry: false })?.isFile() ? file : path.join(dir, 'index.html') });
-    });
-  }
   page.errors = [];
   page.on('pageerror', (e) => page.errors.push(String(e)));
   page.on('console', (m) => {
@@ -295,9 +285,10 @@ export function shot(page, name) {
  * Standard scene: `seats`-handed table, hero (seat 0, 7d 7s) on the clock facing a raise to 25
  * (pot 40, call 25, minimum raise 40).
  */
-export async function heroTurnScene(browser, { w, h, seats = 6, touch, dpr, room: roomOpts = {}, policy } = {}) {
+export async function heroTurnScene(browser, { w, h, seats = 6, touch, dpr, room: roomOpts = {}, policy, init } = {}) {
   const room = await new MockRoom({ seats, ...roomOpts }).init();
   const page = await openPage(browser, { w, h, touch, dpr });
+  if (init) await page.addInitScript(init);
   await room.attach(page);
   await page.goto(`${BASE}/room/CLUB-QA234`);
   await page.waitForFunction(() => !!document.querySelector('[data-qa="seat"], [data-qa="portrait-table"], .kyoto-stage'), null, { timeout: 15000 });

@@ -2,10 +2,12 @@ import { SeatDeck } from '../../hooks/useCardBack';
 import { useLoadout } from '../../cosmetics/loadoutStore';
 import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import { useBetDraft } from '../../hooks/useBetDraft';
-import { motion, useReducedMotion } from 'framer-motion';
+import { useReducedMotion } from '../../hooks/useReducedMotion';
+import { motion } from 'framer-motion';
 import type { CardCode } from '../../types/protocol';
 import { CardBack } from './PtCard';
 import { cardSrc } from '../common/game';
+import { germanCardName } from '../hud/handReadoutText';
 import { heroFoldTotal } from '../../utils/foldThrow';
 import { MUCK_PEEK, MUCK_PILE, offsetCqw } from './layout';
 
@@ -122,7 +124,7 @@ export default function MuckPeek({ cards, settled = false, geom = DESKTOP_GEOM, 
               transition={{ ...t, delay: peek && !reduce ? i * 0.04 : 0 }}
             >
               <div className="kyoto-pcard-face">
-                <img className="kyoto-card" src={cardSrc(code)} alt={peek ? code : ''} draggable={false} />
+                <img className="kyoto-card" src={cardSrc(code)} alt={peek ? germanCardName(code) : ''} draggable={false} />
               </div>
               <div className="kyoto-pcard-face is-back" aria-hidden>
                 <CardBack />

@@ -2,7 +2,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { REGULARS, generateBotName, isBotName, isRegularName } from '../party/botNames';
 import { profileName } from '../party/botProfile';
 import { RegularLeases } from '../party/matchmaking/regularLeases';
-import { PokerTable, type RegularNameClient } from '../party/pokerTable';
+import { PokerTable } from '../party/pokerTable';
+import type { RegularNameClient } from '../party/table/options';
 import { createShuffledDeck } from '../src/engine/pokerEngine';
 import { createSeededRng } from '../src/engine/botBrain';
 import type { PublicTableState } from '../src/types/protocol';
@@ -102,7 +103,7 @@ describe('public tables with regulars', () => {
     expect(new Set(regulars.map(key)).size).toBe(regulars.length);
     expect(regulars.length).toBeGreaterThan(names.length / 2);
     expect(names.length - regulars.length).toBeGreaterThan(0);
-    for (const r of rooms) for (const s of r.state().seats) if (s && isRegularName(s.name)) expect(l.holder(s.name, Date.now())).toBe(r.t.roomCode);
+    for (const r of rooms) for (const s of r.state().seats) if (s && isRegularName(s.name)) expect(l.holder(s.name, Date.now())).toBe(r.t.getRoomInfo().roomCode);
     rooms.forEach(r => r.t.dispose());
   });
 

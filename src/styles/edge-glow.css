@@ -1,0 +1,68 @@
+/* ==========================================================================
+   Kyoto Indigo: atmospheric screen-edge glow (components/table/TableEdgeGlow.tsx).
+   A fixed click-through overlay; soft inset light from the screen edges in the action colours
+   (blue check / call, orange bet / raise). Calm, never neon:
+   the box-shadows are static, only opacity animates.
+   ========================================================================== */
+.kyoto-edge-glow {
+  position: fixed;
+  inset: 0;
+  z-index: var(--layer-glow);
+  pointer-events: none;
+  overflow: hidden;
+  contain: strict;
+  /* 42px / 110px on a desktop screen; scaled down on a phone so the light stays at the edge. */
+  --edge-near: clamp(20px, 5.4vmin, 42px);
+  --edge-far: clamp(52px, 14vmin, 110px);
+}
+.kyoto-edge-glow > *,
+.kyoto-edge-light {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+/* ---------- Layer A: steady breath while the hero is on the clock ---------- */
+/* Swells in over 420ms, eases out over 320ms; sine easing, never a switch. */
+.kyoto-edge-light {
+  opacity: 0;
+  transition: opacity var(--fade, 420ms) cubic-bezier(0.37, 0, 0.63, 1);
+  will-change: opacity;
+}
+.kyoto-edge-light::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+}
+/* Still and faint: the edge only tints the room while it is the own turn. No breathing loop. */
+.kyoto-edge-light.is-blue::before { box-shadow: inset 0 0 var(--edge-near) 4px rgba(78, 160, 227, 0.13), inset 0 0 var(--edge-far) 8px rgba(78, 160, 227, 0.06); }
+.kyoto-edge-light.is-orange::before { box-shadow: inset 0 0 var(--edge-near) 4px rgba(230, 126, 43, 0.14), inset 0 0 var(--edge-far) 8px rgba(230, 126, 43, 0.06); }
+.kyoto-edge-steady.is-blue .kyoto-edge-light.is-blue,
+.kyoto-edge-steady.is-orange .kyoto-edge-light.is-orange { opacity: 1; }
+
+/* ---------- Layer B: one-shot action pulses (soft swell, long exhale) ---------- */
+/* Same shape for every colour, stretched by the inline duration (PULSE_MS). The peak at 28% must match
+   PULSE_RISE_SHARE in utils/tableEdgeGlow.ts. Pulses overlay each other, so a quick series never flashes. */
+.kyoto-edge-pulse {
+  opacity: 0;
+  animation: kyoto-edge-pulse 940ms linear both;
+  will-change: opacity;
+}
+.kyoto-edge-pulse.is-orange { box-shadow: inset 0 0 var(--edge-near) 6px rgba(230, 126, 43, 0.2), inset 0 0 var(--edge-far) 12px rgba(230, 126, 43, 0.09); }
+.kyoto-edge-pulse.is-blue { box-shadow: inset 0 0 var(--edge-near) 6px rgba(78, 160, 227, 0.18), inset 0 0 var(--edge-far) 12px rgba(78, 160, 227, 0.08); }
+@keyframes kyoto-edge-pulse {
+  0% { opacity: 0; animation-timing-function: cubic-bezier(0.37, 0, 0.63, 1); }
+  28% { opacity: 1; animation-timing-function: cubic-bezier(0.33, 0, 0.2, 1); }
+  100% { opacity: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  /* Layer A: calm and static. Layer B: a quieter, even softer fade. */
+  .kyoto-edge-pulse.is-orange,
+  .kyoto-edge-pulse.is-blue { animation-name: kyoto-edge-pulse-calm; animation-timing-function: cubic-bezier(0.37, 0, 0.63, 1); }
+  @keyframes kyoto-edge-pulse-calm {
+    0% { opacity: 0; }
+    35% { opacity: 0.45; }
+    100% { opacity: 0; }
+  }
+}

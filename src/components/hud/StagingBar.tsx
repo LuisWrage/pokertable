@@ -1,17 +1,13 @@
-import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
+import { AnimatePresence, motion } from 'framer-motion';
+import { useReducedMotion } from '../../hooks/useReducedMotion';
 import { useBetDraft } from '../../hooks/useBetDraft';
 import { AmountText } from '../table/BetTag';
 
-interface Props {
-  /** `table`: above the staged pile on the felt. `dock`: inside the action dock (compact landscape). */
-  variant: 'table' | 'dock';
-}
-
 /**
  * "− Betrag +" stepper for the staged chips (draftBetAmount). − / + move by the last clicked chip value,
- * × (or Escape) clears the pile. Shown only while chips are staged on the hero's turn.
+ * × (or Escape) clears the pile. Stands above the staged pile on the felt, shown only while chips are staged on the hero's turn.
  */
-export default function StagingBar({ variant }: Props) {
+export default function StagingBar() {
   const ctl = useBetDraft();
   const reduce = useReducedMotion();
   const show = !!ctl && ctl.enabled && ctl.draft > 0;
@@ -20,10 +16,10 @@ export default function StagingBar({ variant }: Props) {
       {show && ctl && (
         <motion.div
           key="bar"
-          className={`kyoto-stage-bar kyoto-stage-bar--${variant}`}
+          className="kyoto-stage-bar"
           role="group"
           aria-label="Gesetzte Chips"
-          data-qa={`stage-bar-${variant}`}
+          data-qa="stage-bar"
           initial={{ opacity: 0, y: reduce ? 0 : 4 }}
           animate={{ opacity: 1, y: 0 }}
           exit={{ opacity: 0, y: reduce ? 0 : 3, transition: { duration: 0.14 } }}

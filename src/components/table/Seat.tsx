@@ -1,16 +1,15 @@
 import { BADGE_SRC, catalogItem } from '../../cosmetics/loadout';
 import { useEffect, useRef } from 'react';
-import { useReducedMotion } from 'framer-motion';
 import type { PublicSeatState } from '../../types/protocol';
+import { STOOL_SRC } from '../../config/assets';
 import type { SeatActionEvent } from '../../hooks/useSeatActionEvents';
-import { useRasterAsset } from '../../hooks/useRasterAsset';
 import { useNow } from '../../hooks/useNow';
-import { fmtAmount } from '../common/format';
+import { fmtOnTable } from '../../utils/format';
 import { AmountText } from './BetTag';
-import TurnTimerRing, { URGENT_SECS, turnPhase } from './TurnTimerRing';
+import TurnTimerRing, { RIM_VIEWBOX, URGENT_SECS, turnPhase } from './TurnTimerRing';
 import { MOTION } from '../../hooks/useSeatActionEvents';
+import { useReducedMotion } from '../../hooks/useReducedMotion';
 import { seatFlag } from './seatFlag';
-import '../../styles/kyoto-bots.css';
 import { useCompetitiveTable } from '../competitive/competitiveContext';
 import { LineIcon } from '../competitive/CompIcon';
 import WinMoment from './WinMoment';
@@ -32,8 +31,6 @@ interface Props {
   stickerOpen?: boolean;
   /** Live choreography events of this seat (check ripple, call pulse, raise sweep, ...). */
   fx?: SeatActionEvent[];
-  /** Id of the seat's latest stamped action this hand (unused here since the rim plaque left; kept for callers). */
-  stampId?: number;
   /** The hand is decided (showdown / won): action plaques and the all-in frame step back. */
   handOver?: boolean;
   /** Spectator view of a bot stool: click takes the seat over ("Platz übernehmen"). */
@@ -61,7 +58,6 @@ export default function Seat({
   seat, isMe, isActive, isWinner, deadlineTs, timerSec, bigBlind, showBB, onOwnClick,
   fx = [], handOver = false, onTakeOver, stickerOpen = false,
 }: Props) {
-  const stool = useRasterAsset('stool');
   const compTable = useCompetitiveTable();
   const afk = !!seat.competitive?.isAfk;
   // Competitive: a click on another player's AFK stool opens the kick vote popover.
@@ -110,7 +106,7 @@ export default function Seat({
 
   const flag = seatFlag(seat);
   const innerFlag = flag && !PLAQUE_FLAGS.has(flag.kind) ? flag : null;
-  const stackText = fmtAmount(seat.stack, bigBlind, showBB);
+  const stackText = fmtOnTable(seat.stack, bigBlind, showBB);
 
   return (
     <div
@@ -124,17 +120,19 @@ export default function Seat({
       role={isMe || onTakeOver || onAfk ? 'button' : undefined}
       tabIndex={isMe || onTakeOver || onAfk ? 0 : undefined}
       onKeyDown={
-        isMe
-          ? (e) => { if (e.key === 'Enter') onOwnClick(''); }
-          : onTakeOver
-            ? (e) => { if (e.key === 'Enter') onTakeOver(); }
-            : onAfk
-              ? (e) => { if (e.key === 'Enter') onAfk(e.currentTarget); }
-              : undefined
+        isMe || onTakeOver || onAfk
+          ? (e) => {
+            if (e.key !== 'Enter' && e.key !== ' ') return;
+            e.preventDefault();
+            if (isMe) onOwnClick('');
+            else if (onTakeOver) onTakeOver();
+            else onAfk?.(e.currentTarget);
+          }
+          : undefined
       }
       aria-description={seat.isExplicitBot ? 'Klassischer Bot' : undefined}
       title={onTakeOver ? 'Platz übernehmen' : seat.name}
-      aria-label={isMe ? `Dein Platz, ${seat.name}: Sticker senden` : onTakeOver ? `Platz von ${seat.name} übernehmen` : onAfk ? `${seat.name} ist AFK` : seat.name}
+      aria-label={isMe ? `Dein Platz, ${seat.name}: Sticker senden` : onTakeOver ? `Platz von ${seat.name} übernehmen` : onAfk ? `${seat.name} ist abwesend` : seat.name}
       aria-haspopup={isMe ? 'menu' : undefined}
       aria-expanded={isMe ? stickerOpen : undefined}
     >
@@ -154,11 +152,7 @@ export default function Seat({
         </span>
         {/* Mounted on every stool: the turn hand-over is a cross-fade, never a hard mount / unmount. */}
         <TurnTimerRing deadlineTs={deadlineTs} timerSec={timerSec} hero={isMe} active={isActive && !handOver} />
-        {stool ? (
-          <img className="kyoto-stool-img" src={stool} alt="" draggable={false} />
-        ) : (
-          <span className="kyoto-stool-img kyoto-stool-css" aria-hidden />
-        )}
+        <img className="kyoto-stool-img" src={STOOL_SRC} alt="" draggable={false} />
         {seat.frame && !allin && !isWinner && !isActive && (
           <span className="kyoto-seat-finish" data-finish={seat.frame} aria-hidden />
         )}
@@ -176,7 +170,7 @@ export default function Seat({
           }
           if (ev.kind === 'bet' || ev.kind === 'raise') {
             return (
-              <svg key={ev.id} className="kyoto-raise-sweep" viewBox="0 0 100 100" style={delay} aria-hidden>
+              <svg key={ev.id} className="kyoto-raise-sweep" viewBox={RIM_VIEWBOX} style={delay} aria-hidden>
                 <circle cx="50" cy="50" r={RIM_R} fill="none" strokeWidth="2.2" style={delay} />
               </svg>
             );
@@ -202,7 +196,7 @@ export default function Seat({
           <div className="kyoto-player-name">{seat.name}</div>
           {/* Plain read-out: chips / BB is switched only in the top-left HUD. A click anywhere in the own name circle
               falls through to the seat and opens the sticker menu. */}
-          <div className={`kyoto-player-stack tabular-nums ${stackText.length >= 11 ? 'is-xlong' : stackText.length >= 9 ? 'is-long' : stackText.length >= 8 ? 'is-wide' : ''}`}>
+          <div className={`kyoto-player-stack tabular-nums ${stackText.length >= 11 ? 'is-xlong' : stackText.length >= 9 ? 'is-long' : stackText.length >= 7 ? 'is-wide' : ''}`}>
             <AmountText text={stackText} />
           </div>
           {afk && !timed ? (

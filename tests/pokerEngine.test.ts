@@ -1,4 +1,4 @@
-import { describe, it, expect } from 'vitest';
+import { afterEach, describe, it, expect, vi } from 'vitest';
 import {
   buildSidePots,
   computeBlindAndFirstActorSeats,
@@ -16,6 +16,35 @@ import {
   canEnterStakeTier,
   createCasualEconomyAdapter,
 } from '../src/engine/economyHooks';
+
+describe('createShuffledDeck', () => {
+  afterEach(() => vi.restoreAllMocks());
+
+  it('repeats draws from the uneven rest of the 32-bit range, so every card order stays equally likely', () => {
+    let draws = 0;
+    vi.spyOn(crypto, 'getRandomValues').mockImplementation((array) => {
+      // The first draw for 52 cards lands in the last 48 values, which would favour the low positions.
+      (array as unknown as Uint32Array)[0] = draws++ === 0 ? 2 ** 32 - 1 : 0;
+      return array;
+    });
+    const deck = createShuffledDeck();
+    expect(new Set(deck).size).toBe(52);
+    expect(draws).toBe(52); // 51 swaps and one repeated draw
+  });
+
+  it('puts every card on every position about equally often', () => {
+    const rounds = 20_000;
+    const seen = new Map<string, number>();
+    for (let i = 0; i < rounds; i++) {
+      const deck = createShuffledDeck();
+      for (const pos of [0, 25, 51]) seen.set(`${pos}${deck[pos]}`, (seen.get(`${pos}${deck[pos]}`) ?? 0) + 1);
+    }
+    expect(seen.size).toBe(3 * 52);
+    const expected = rounds / 52;
+    const chi2 = [...seen.values()].reduce((sum, n) => sum + (n - expected) ** 2 / expected, 0);
+    expect(chi2).toBeLessThan(250); // 153 degrees of freedom: a fair shuffle stays below 250 with p > 0.999999
+  });
+});
 
 describe('Poker Engine — Core Edge Cases', () => {
   it('evaluates Wheel Straight (A-2-3-4-5) properly and loses to 6-high Straight', () => {
@@ -129,7 +158,7 @@ describe('Poker Engine — Core Edge Cases', () => {
   });
 });
 
-describe('Economy Hooks — Build 1 Casual & Phase 2 Competitive Math', () => {
+describe('economy hooks: rake, refill and the casual adapter', () => {
   it('casualEconomyAdapter charges 0 rake and approves buy-ins cleanly', async () => {
     const adapter = createCasualEconomyAdapter();
     const buyIn = await adapter.onPlayerBuyIn({ playerId: 'p1', roomCode: 'CLUB-1', requestedAmount: 2000 });

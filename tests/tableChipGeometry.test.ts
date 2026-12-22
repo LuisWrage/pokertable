@@ -153,6 +153,32 @@ describe.each(COUNTS)('%i seats: 3-zone chip geometry', (n) => {
     });
   });
 
+  it('a shown hand lies nearer to its player than to anybody else', () => {
+    slots.forEach((s, i) => {
+      const land = toCqw(s.showCards ?? s.betChips);
+      const way = (o: SlotLayout) => dist(land, toCqw(o.stool)) + dist(land, toCqw(o.cards));
+      slots.forEach((o, j) => {
+        if (j !== i) expect(way(s), `hand of ${i} beside seat ${j}`).toBeLessThan(way(o));
+      });
+    });
+  });
+
+  it('a shown hand stays off the wooden rail and clear of the longest pot line', () => {
+    // "9 Pots 12,35 Mio" on the smallest table (667px wide screen), measured by scripts/qa/shown-hands.mjs.
+    const pot = { left: 50 - 7.1, right: 50 + 7.1, y: (seatLayouts.centerPot.y * STAGE_H) / 100, halfHeight: 1.1 };
+    slots.forEach((s, i) => {
+      const land = toCqw(s.showCards ?? s.betChips);
+      const pair = { hw: ((s.showCards?.fan ?? 3.3) + 3.5 * 1.08) / 2, hh: (3.5 * 1.08 * 1.4) / 2 };
+      const besidePot = land.x + pair.hw < pot.left || land.x - pair.hw > pot.right || Math.abs(land.y - pot.y) > pair.hh + pot.halfHeight;
+      expect(besidePot, `hand of ${i} at ${s.showCards?.x}/${s.showCards?.y} beside the pot line`).toBe(true);
+      for (const dx of [-1, 1]) for (const dy of [-1, 1]) {
+        const corner = { x: land.x + dx * pair.hw, y: land.y + dy * pair.hh };
+        // the dark cushion between felt and wood is 1cqw wide
+        expect(stadiumDistance(FELT, corner), `hand of ${i} off the wood`).toBeLessThan(1);
+      }
+    });
+  });
+
   it('the anchors flights use are exactly these slots (stack -> bet -> pot -> winner stack)', () => {
     for (const s of slots) {
       expect(stadiumDistance(FELT, toCqw(s.stackChips))).toBeLessThan(0);

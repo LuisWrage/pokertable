@@ -234,7 +234,7 @@ describe('RatingEngine season boundary', () => {
         e.applyHand(hand([[names[i]!, 12 - i], [names[i + 1]!, i - 12]], (t += 1000)));
       }
     }
-    e.applyHand(hand([['casual1', 5], ['casual2', -5]], (t += 1000)));
+    e.applyHand(hand([['casual1', 5], ['casual2', -5]], t + 1000));
     const end = seasonByIndex(0).endMs;
     expect(() => e.closeSeason(0, end - 1)).toThrow(/running/);
     const { result, effects } = e.closeSeason(0, end + DAY_MS);

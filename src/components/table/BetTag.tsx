@@ -1,16 +1,16 @@
 import type { ReactNode } from 'react';
 
-/** Renders "2,5 BB" with a small unit; plain chip amounts pass through. */
+/** Renders "2,5 BB" and "1,25 Mio" with a small unit; plain chip amounts pass through. */
 export function AmountText({ text }: { text: string }): ReactNode {
-  if (text.endsWith(' BB')) {
-    return (
-      <>
-        {text.slice(0, -3)}
-        <small className="kyoto-unit">BB</small>
-      </>
-    );
-  }
-  return <>{text}</>;
+  const [amount, unit] = text.split(' ');
+  return unit ? (
+    <>
+      {amount}
+      <small className="kyoto-unit">{unit}</small>
+    </>
+  ) : (
+    <>{text}</>
+  );
 }
 
 interface Props {

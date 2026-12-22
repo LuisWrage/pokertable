@@ -18,7 +18,6 @@ export const seasons = [
   { id: 'sakura_2027', nameDe: 'Sakura', startsAt: '2027-04-01T00:00:00Z', endsAt: '2027-07-01T00:00:00Z' },
 ] as const;
 export type SeasonId = (typeof seasons)[number]['id'];
-export const seasonReturnAfterMonths = 12;
 
 function item<const Id extends string>(
   id: Id, category: Category, nameDe: string, priceCents: number | null,
@@ -42,7 +41,7 @@ export const catalog = [
   item('emote_fan_hide', 'emote', 'Fächer vors Gesicht', 30, rotation),
   item('emote_crane_clap', 'emote', 'Kranich-Applaus', 30, rotation),
   item('emote_storm_cloud', 'emote', 'Bad-Beat-Gewitter', 30, rotation),
-  item('emote_lantern_glow', 'emote', 'All-in-Fokus', 30, rotation),
+  item('emote_lantern_glow', 'emote', 'All-In-Fokus', 30, rotation),
   item('emote_koi_splash', 'emote', 'Großer Pot', 30, rotation),
   item('emote_cat_wave', 'emote', 'Maneki-Neko winkt', 30, rotation),
   item('throw_paper_plane', 'throw', 'Origami-Flieger', 0, base),
@@ -100,7 +99,6 @@ export const catalog = [
 ] as const;
 export type ItemId = (typeof catalog)[number]['id'];
 export type CatalogItem = (typeof catalog)[number];
-export const catalogVersion = 2;
 
 /**
  * Smallest price sold on its own (luis, 2026-12-21: option A). Stripe takes EUR charges from 0,50 € only; cheaper
@@ -149,7 +147,6 @@ export const bundles = [
     entries: ['throw_sakura', 'win_sakura_wind', 'deck_sakura'],
   },
 ] as const satisfies readonly Bundle[];
-export type BundleId = (typeof bundles)[number]['id'];
 
 const itemById = new Map<string, CatalogItem>(catalog.map(i => [i.id, i]));
 const bundleById = new Map<string, Bundle>(bundles.map(b => [b.id, b]));

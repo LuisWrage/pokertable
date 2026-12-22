@@ -1,6 +1,6 @@
 /**
- * Competitive mode (Phase-1 test version): the four 6-max stake tiers and the six season ranks.
- * Pure data, shared by the server room (party/pokerTable.ts) and the client (lobby, table HUD).
+ * Competitive mode: the four 6-max stake tiers and the six season ranks.
+ * Pure data, shared by the server room (party/table/) and the client (lobby, table HUD).
  */
 
 export type TierId = 'basalt' | 'aizome' | 'hinoki' | 'shogun';

@@ -78,8 +78,6 @@ export const BOARD_GAP = 1.03;
 
 /** Table: x from 3 to 97 with half-round caps (radius 47). */
 export const TABLE_X = { left: 3, right: 97 } as const;
-/** Visible Hinoki wood of the rail (16.5px on a 393px phone). */
-export const TABLE_WOOD = 4.2;
 /** Wood + dark padded edge: the blue cloth starts here. */
 export const TABLE_RAIL = 5.5;
 /** Cream betting line: distance from the outer table edge. */
@@ -120,8 +118,9 @@ export interface MobileSlot {
   /** Centre of the hand once it is shown (opponents). Set so that shown hands never lie on each other, on the
       board or on the hero's shown hand. */
   shown?: MPt;
-  /** Top-rail stool: the "+N" win label goes below the stool (the action callout always floats above it). */
-  topRail?: boolean;
+  /** Where the "+N" of a won pot stands when above this stool there is only room for the word WIN: under the hand
+      (next to the board) or beside the stool (top of the table, right below the status line). */
+  winAt?: 'under-hand' | 'beside';
   /** Card back width, fan and size once shown (roomy tables; default: the compact sizes). */
   size?: { w: number; fan: number; show: number };
   /** The hero's own stool (below the big hole cards). */
@@ -169,7 +168,7 @@ export interface PortraitGeometry {
 
 function mirror(s: MobileSlot, clock: number): MobileSlot {
   const m = (p: MPt): MPt => ({ x: 100 - p.x, y: p.y });
-  return { clock, stool: m(s.stool), cards: m(s.cards), bet: m(s.bet), dealer: m(s.dealer), shown: s.shown ? m(s.shown) : undefined, topRail: s.topRail, size: s.size };
+  return { ...s, clock, stool: m(s.stool), cards: m(s.cards), bet: m(s.bet), dealer: m(s.dealer), shown: s.shown && m(s.shown) };
 }
 
 /** Side stools keep this centre x at least (4px to the screen edge on a 360px phone, active scale included). */
@@ -223,7 +222,7 @@ function roomyGeometry(stageH: number): PortraitGeometry {
   // 12 o'clock: cards, then the bet straight down the middle, the puck beside the cards.
   const p12: MobileSlot = {
     clock: 12,
-    topRail: true,
+    winAt: 'beside',
     size,
     stool: { x: 50, y: ty },
     cards: { x: 50, y: ty + 15.2 },
@@ -264,7 +263,8 @@ function roomyGeometry(stageH: number): PortraitGeometry {
     potPile: { x: 50, y: pot.y + POT_BOX.h / 2 + 6 + e * 0.05 },
     potPileMax: { columns: 3, perColumn: 6 },
     betPerColumn: e < 6 ? 3 : 5,
-    heroStack: { x: 72.8, y: heroCardTop - 2 },
+    // Inside the betting line and above the right hole card: neither covers it.
+    heroStack: { x: 71, y: heroCardTop - 2 - Math.min(2, e * 0.3) },
     hero,
     heroHand: { x: 50 - SEAT_R - 2.6, y: heroStoolY },
     // The folded pair stays in front of its owner, on the cloth the hole cards have just left.
@@ -326,7 +326,7 @@ function compactGeometry(stageH: number): PortraitGeometry {
   // Upper cap. 12 o'clock (short-handed): cards, then the bet straight down the middle.
   const p12: MobileSlot = {
     clock: 12,
-    topRail: true,
+    winAt: 'beside',
     stool: { x: 50, y: ty },
     cards: { x: 50, y: ty + 14 },
     bet: { x: 50, y: ty + 24.2 },
@@ -336,7 +336,6 @@ function compactGeometry(stageH: number): PortraitGeometry {
   const x11 = 32;
   const p11: MobileSlot = {
     clock: 11,
-    topRail: true,
     stool: { x: x11, y: ty + R - Math.sqrt(R * R - (50 - x11) * (50 - x11)) },
     cards: { x: 32.6, y: ty + 17.6 },
     bet: { x: 43.8, y: ty + 16.6 },
@@ -356,6 +355,7 @@ function compactGeometry(stageH: number): PortraitGeometry {
   const y9 = cy + 18.5 + e * 0.1;
   const p9: MobileSlot = {
     clock: 9,
+    winAt: 'under-hand',
     stool: sideStool(y9),
     cards: { x: 24.4, y: y9 - 0.5 },
     bet: { x: 41, y: y9 + 4.4 },
@@ -528,6 +528,33 @@ export function betChipsAt(s: MobileSlot): MPt {
 /** Footprint of the own stack (3 columns, up to 7 chips tall). */
 export function heroStackBox(at: MPt): MBox {
   return { left: at.x - 6.8, right: at.x + 6.8, top: at.y - 7, bottom: at.y + 3 };
+}
+
+/** Height of the "+N" label (portrait.css). */
+export const WIN_LABEL_H_PX = 21;
+export type WinLabelSide = 'right' | 'in-right' | 'in-left' | 'under-hand' | 'beside';
+
+/**
+ * Where an opponent's "+N" stands: on the line of the word WIN above the stool, on its right (`right`), at the screen
+ * edges pulled in (`in-…`), unless the slot says otherwise (`winAt`).
+ */
+export function winLabelAt(s: MobileSlot): { at: MPt; side: WinLabelSide } {
+  if (s.winAt === 'beside') return { at: s.stool, side: 'beside' };
+  if (s.winAt === 'under-hand') {
+    const hand = shownCardsBox(s);
+    return { at: { x: (hand.left + hand.right) / 2, y: hand.bottom }, side: 'under-hand' };
+  }
+  return { at: s.stool, side: s.stool.x > 80 ? 'in-left' : s.stool.x < 20 ? 'in-right' : 'right' };
+}
+
+/** Vertical extent of that label (cqw) on a phone `widthPx` wide. */
+export function winLabelRange(s: MobileSlot, widthPx = 360): { top: number; bottom: number } {
+  const { at, side } = winLabelAt(s);
+  const px = 100 / widthPx;
+  if (side === 'under-hand') return { top: at.y + px, bottom: at.y + (1 + WIN_LABEL_H_PX) * px };
+  if (side === 'beside') return { top: at.y - (WIN_LABEL_H_PX / 2) * px, bottom: at.y + (WIN_LABEL_H_PX / 2) * px };
+  const bottom = at.y - SEAT_R - 4 * px;
+  return { top: bottom - WIN_LABEL_H_PX * px, bottom };
 }
 
 export function puckBox(s: MobileSlot): MBox {

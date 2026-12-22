@@ -13,7 +13,7 @@ function names(list: string[]): string {
  *   one winner               "Sora gewinnt · Zwei Paare"      (own win: "Du gewinnst · Zwei Paare")
  *   win without showdown     "Sora gewinnt"
  *   tied hands, several      "Geteilter Pot · Sora und Mara · Straße"
- *   main pot and side pots   "Sora und Mara gewinnen"
+ *   main pot and side pots   "Sora und Mara gewinnen"         (with the viewer: "Du und Kai gewinnt")
  * A player who wins several pots (main and side pot) is named once.
  *
  * A split pot is only named when the winners' tabled hands are really equal (same score from their own cards and
@@ -59,5 +59,5 @@ export function winnerLine(log: WinnerLineLog | null, heroPlayerId: string | nul
     const h = hand(list[0].hand);
     return `Geteilter Pot · ${who}${h ? ` · ${h}` : ''}`;
   }
-  return `${who} gewinnen`;
+  return `${who} ${byId.has(heroPlayerId ?? '') ? 'gewinnt' : 'gewinnen'}`;
 }

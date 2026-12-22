@@ -1,10 +1,11 @@
 /**
- * Competitive lobby with the 2B matchmaker (mocked /api/match/*, Chromium emulation only, not real iOS):
+ * Competitive lobby with the matchmaker (mocked /api/match/*, Chromium emulation only, not real iOS):
  *  - the two choices and the honest status line at every size, without text collisions;
  *  - matchmaking off (404): no choice row, the old "own fresh room" flow;
+ *  - matchmaking does not answer (500): nobody is seated and nothing is paid, the player can try again;
  *  - "reserved": the join intent carries the reservation and the browser goes to that room;
  *  - "waiting": status + cancel, cancel reaches the directory.
- *   QA_DIST=$PWD/dist node scripts/qa/lobby-match.mjs [WxH,...]
+ *   node scripts/qa/lobby-match.mjs [WxH,...]
  */
 import { launch, openPage, BASE, settle, shot } from './harness.mjs';
 import { textAudit } from './text-audit.mjs';
@@ -92,6 +93,32 @@ for (const [w, h] of sizes) {
   await p.context().close();
 }
 
+// Broken: the directory exists but does not answer. The player stays, keeps the chips, and a later try works.
+for (const [w, h] of [[393, 852], [852, 393], [1440, 900]]) {
+  let broken = true;
+  const p = await page(browser, w, h, (path) =>
+    path.endsWith('/list') ? LISTING
+      : broken ? { error: 'SERVER_ERROR' }
+        : { status: 'reserved', reservationId: 'r-qa-2', roomCode: 'COMP-AIZOME-MPQ7K2PX', seatIndex: 3, expiresAt: Date.now() + 30000, waitMs: 0, fresh: false });
+  const id = `broken ${w}x${h}`;
+  await p.tapOrClick(p.locator('[data-qa="competitive-start"]'));
+  await settle(p, 300);
+  check((await text(p, 'match-status'))?.includes('fragen noch einmal'), id, `says that it asks again: ${await text(p, 'match-status')}`);
+  await p.waitForTimeout(3600);
+  check((await text(p, 'match-status'))?.includes('Bitte noch einmal'), id, `gives up: ${await text(p, 'match-status')}`);
+  check(p.calls.filter((c) => c.path.endsWith('/request')).length === 3, id, 'asked three times');
+  check(p.url().endsWith('/'), id, 'stays in the lobby');
+  check(!(await p.evaluate(() => JSON.parse(localStorage.getItem('kyoto_competitive_profile_v1') ?? '{}').openSession)), id, 'no buy-in moved');
+  const problems = await p.evaluate(textAudit);
+  check(!problems.length, id, `text audit ${problems.join(' | ')}`);
+  await shot(p, `lobby-match/${w}x${h}-broken`);
+  broken = false;
+  await p.tapOrClick(p.locator('[data-qa="competitive-start"]'));
+  await p.waitForURL(/\/room\/COMP-AIZOME-MPQ7K2PX$/, { timeout: 5000 }).catch(() => {});
+  check(p.url().endsWith('/room/COMP-AIZOME-MPQ7K2PX'), id, 'the next try finds a seat');
+  await p.context().close();
+}
+
 // Reserved: the intent carries the reservation id and the browser goes to the held room.
 {
   const p = await page(browser, 393, 852, (path) =>
@@ -122,6 +149,17 @@ for (const [w, h] of sizes) {
   await shot(p, 'lobby-match/393x852-waiting');
   await p.waitForTimeout(3300);
   check(p.calls.filter((c) => c.path.endsWith('/request')).length >= 2, 'waiting', 'asks again every 3 s');
+  // Off to another view and back: the search pauses and goes on, still only one of them.
+  await p.tapOrClick(p.locator('[data-qa="mode-casual"]'));
+  await settle(p, 900);
+  const away = p.calls.filter((c) => c.path.endsWith('/request')).length;
+  await p.waitForTimeout(3300);
+  check(p.calls.filter((c) => c.path.endsWith('/request')).length === away, 'waiting', 'asks nothing while another view is in front');
+  await p.tapOrClick(p.locator('[data-qa="mode-competitive"]'));
+  await settle(p, 900);
+  const back = p.calls.filter((c) => c.path.endsWith('/request')).length;
+  await p.waitForTimeout(6400);
+  check([2, 3].includes(p.calls.filter((c) => c.path.endsWith('/request')).length - back), 'waiting', 'one search goes on after coming back');
   await p.tapOrClick(p.locator('[data-qa="match-cancel"]'));
   await settle(p, 300);
   check(p.calls.some((c) => c.path.endsWith('/cancel')), 'waiting', 'cancel reaches the directory');

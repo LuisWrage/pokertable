@@ -1,18 +1,18 @@
 /**
- * Internal operations path for the outbox transport (decision 4, luis 17.12.2026; Codex review risk 6).
+ * Internal operations path for the outbox transport (luis, 17.12.2026).
  *
  * Three actions per room: status (counts, halts, last error, never payloads), resume after a review/gap halt, and
- * wake (set the transport alarm). Resume is fail-closed (Codex re-review O1-O4, P1):
+ * wake (set the transport alarm). Resume is fail-closed:
  *   - the instance is halted on the SAME event the operator saw (expectedEventId), and that event is still the
- *     actual head of the instance (O4);
+ *     actual head of the instance;
  *   - the head row still matches its immutable room receipt (digest and identity, see outbox.ts integrityOf);
- *   - a ledger binding exists and answers (O3). Without one nothing can be checked, so nothing is released;
+ *   - a ledger binding exists and answers. Without one nothing can be checked, so nothing is released;
  *   - a dry run of the real delivery (ingestHand with probe, global migration 0007) passes against the ledger as it
  *     is now. An unchanged deterministic conflict (pool, kind, seat, chip chain, digest) is reported, not
- *     "resolved" by a resume that halts again at once (P1). A gap is only accepted if the room still holds every
- *     row from the ledger's next seq up to the head, each with a valid receipt (O2);
+ *     "resolved" by a resume that halts again at once. A gap is only accepted if the room still holds every
+ *     row from the ledger's next seq up to the head, each with a valid receipt;
  *   - after the await, in ONE synchronous room transaction: the halt row and the head are exactly the ones
- *     checked (same event, time, reason, attempt counter = halt generation), and only that halt is deleted (O1).
+ *     checked (same event, time, reason, attempt counter = halt generation), and only that halt is deleted.
  * The Worker exposes this only behind an operator token (worker/index.ts, off without OPS_TOKEN) and logs every
  * call. Pure functions here so they are testable without the platform.
  */
@@ -106,8 +106,8 @@ export function tokenMatches(given: string | null, expected: string | undefined)
 }
 
 /**
- * Decision 3: rows of a matchmaker room (`COMP-<TIER>-M<P|R>…`) whose pool differs from the pool in its code.
- * Before the R11 fix such a room could settle practice hands with simulated opponents when a player was seated
+ * Rows of a matchmaker room (`COMP-<TIER>-M<P|R>…`) whose pool differs from the pool in its code.
+ * Before the pool was fixed by the code, such a room could settle practice hands with simulated opponents when a player was seated
  * before the matchmaker attached (cold start, restart after a deploy, eviction). Read-only count for operators.
  * Only rows still kept in the room outbox can be counted (acknowledged rows are pruned after 7 days).
  */

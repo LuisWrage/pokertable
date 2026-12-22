@@ -1,7 +1,7 @@
 /**
- * Runout fix (2B): Deep (seat 2) shoves 4.000, Short (seat 4) calls all-in for 1.000. When betting closes the
+ * Deep (seat 2) shoves 4.000, Short (seat 4) calls all-in for 1.000. When betting closes the
  * unmatched 3.000 fly back to Deep once, the pot shows 2.000, no "Side" pot appears, and Deep never gets a WIN.
- * Usage: QA_DIST=$PWD/dist node scripts/qa/uncalled-return.mjs 393x852,1440x900
+ * Usage: node scripts/qa/uncalled-return.mjs 393x852,1440x900
  */
 import assert from 'node:assert/strict';
 import { launch, openPage, MockRoom, BASE, riggedDeck, settle, shot } from './harness.mjs';

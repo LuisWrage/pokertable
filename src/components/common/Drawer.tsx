@@ -1,7 +1,6 @@
-import { useEffect, useRef, type ReactNode } from 'react';
+import { useRef, type ReactNode } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
-import { keepTabInside } from '../../utils/modalOpen';
-import '../../styles/kyoto-drawers.css';
+import { useDialog } from '../../hooks/useDialog';
 
 interface Props {
   open: boolean;
@@ -16,26 +15,7 @@ interface Props {
 
 export default function Drawer({ open, title, onClose, children, footer, sheet = false }: Props) {
   const panelRef = useRef<HTMLElement>(null);
-  useEffect(() => {
-    if (!open) return;
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose();
-      keepTabInside(e, panelRef.current);
-    };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [open, onClose]);
-
-  // Focus goes into the panel while it is open and back to the control that opened it afterwards.
-  useEffect(() => {
-    if (!open) return;
-    const opener = document.activeElement instanceof HTMLElement ? document.activeElement : null;
-    const raf = requestAnimationFrame(() => panelRef.current?.focus({ preventScroll: true }));
-    return () => {
-      cancelAnimationFrame(raf);
-      if (opener && opener.isConnected && opener !== document.body) opener.focus({ preventScroll: true });
-    };
-  }, [open]);
+  useDialog(panelRef, open, onClose);
 
   return (
     <AnimatePresence>

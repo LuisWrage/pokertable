@@ -228,7 +228,7 @@ describe('D1 ingest', () => {
     expect(await ingestHand(d1, nextDelivery(s, T)!)).toMatchObject({ status: 'review', reason: expect.stringMatching(/participants/) });
     const t = room();
     settleHand(t, hand('i2', 1, { results: hand('i2', 1).results.map(r => ({ ...r, visitId: `ghost-${r.playerId}` })) }), T);
-    // Without registration context (direct caller) an unknown visit is a deterministic FK failure. The 2F transport
+    // Without registration context (direct caller) an unknown visit is a deterministic FK failure. The transport
     // always sends a context and registers the visit first (tests/outboxTransport.test.ts).
     const { context: _ctx, ...bare } = nextDelivery(t, T)!;
     expect(await ingestHand(d1, bare)).toMatchObject({ status: 'review', reason: expect.stringMatching(/FOREIGN KEY/i) });

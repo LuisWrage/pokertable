@@ -3,8 +3,11 @@ import type { SqlStorageLike } from '../persistence/outbox';
 
 const WINDOW = 60_000;
 // Lobby polls at 12/min, waiting clients at 20/min. Leave headroom for shared networks.
-export const MATCH_LIMITS = { all: 90, seats: 30, identities: 6 } as const;
+export const MATCH_LIMITS = { all: 90, seats: 30, identities: 6, tables: 30 } as const;
 interface Hit { at: number; id?: string }
+/** Who asks. Only Cloudflare's own header counts, a client can write all others. */
+export const addressOf = (headers: Headers) => headers.get('CF-Connecting-IP')?.trim().toLowerCase() || 'unknown';
+const secondsUntil = (at: number, now: number) => Math.max(1, Math.ceil((at - now) / 1000));
 
 /** Synchronous on the single directory. No await between lookup and charge. */
 export class MatchRateLimit {
@@ -23,10 +26,8 @@ export class MatchRateLimit {
 
   // Charge all routes BEFORE parsing. Also charge valid seat requests by ID, including retries.
   charge(headers: Headers, now: number, playerId?: string): number {
-    const ip = headers.get('CF-Connecting-IP')?.trim().toLowerCase() || 'unknown';
-    const k = sha256Hex((playerId ? 'seat:' : 'api:') + ip);
-    const raw = this.sql.exec<{hits:string}>('SELECT hits FROM match_budget WHERE k = ?', k).toArray()[0];
-    const hits = (JSON.parse(raw?.hits ?? '[]') as Hit[]).filter(h => h.at > now - WINDOW);
+    const k = sha256Hex((playerId ? 'seat:' : 'api:') + addressOf(headers));
+    const hits = this.recent(k, now);
     const id = playerId ? sha256Hex(playerId) : undefined;
     let retryAt = hits.length >= (id ? MATCH_LIMITS.seats : MATCH_LIMITS.all) ? hits[0]!.at + WINDOW : 0;
     if (id) {
@@ -34,9 +35,26 @@ export class MatchRateLimit {
       if (!latest.has(id) && latest.size >= MATCH_LIMITS.identities)
         retryAt = Math.max(retryAt, Math.min(...latest.values()) + WINDOW);
     }
-    if (retryAt) return Math.max(1, Math.ceil((retryAt - now) / 1000));
-    hits.push({ at: now, id });
-    this.sql.exec('INSERT OR REPLACE INTO match_budget(k, expires, hits) VALUES (?, ?, ?)', k, now + WINDOW, JSON.stringify(hits));
+    if (retryAt) return secondsUntil(retryAt, now);
+    this.keep(k, [...hits, { at: now, id }], now);
     return 0;
+  }
+
+  /** A table with rules of its own. Seconds to wait, 0 when it may open. */
+  chargeTable(address: string, now: number): number {
+    const k = sha256Hex('table:' + address);
+    const hits = this.recent(k, now);
+    if (hits.length >= MATCH_LIMITS.tables) return secondsUntil(hits[0]!.at + WINDOW, now);
+    this.keep(k, [...hits, { at: now }], now);
+    return 0;
+  }
+
+  private recent(k: string, now: number): Hit[] {
+    const raw = this.sql.exec<{ hits: string }>('SELECT hits FROM match_budget WHERE k = ?', k).toArray()[0];
+    return (JSON.parse(raw?.hits ?? '[]') as Hit[]).filter(h => h.at > now - WINDOW);
+  }
+
+  private keep(k: string, hits: Hit[], now: number): void {
+    this.sql.exec('INSERT OR REPLACE INTO match_budget(k, expires, hits) VALUES (?, ?, ?)', k, now + WINDOW, JSON.stringify(hits));
   }
 }

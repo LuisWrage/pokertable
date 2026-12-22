@@ -9,6 +9,12 @@ export const CARD_BACK_COMPETITIVE_SRC = '/assets/cards/card-back-competitive.sv
 
 export const CARD_BACK_SOURCES = [CARD_BACK_SRC, CARD_BACK_COMPETITIVE_SRC] as const;
 
+/** The painted pieces of the room, shared by the table, the lobby and the Atelier. */
+export const TABLE_SRC = '/assets/raster/table-topdown.webp';
+export const STOOL_SRC = '/assets/raster/stool-topdown.webp';
+export const STONE_SRC = '/assets/raster/floor-stone.webp';
+export const EMBLEM_SRC = '/assets/raster/club-emblem.webp';
+
 export function cardBackSrc(competitive: boolean): string {
   return competitive ? CARD_BACK_COMPETITIVE_SRC : CARD_BACK_SRC;
 }

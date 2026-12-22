@@ -1,18 +1,27 @@
-# ECONOMY & PROGRESSION ROADMAP — Phase 2 (Club-Coins & Competitive Salons)
+# Coins, Saisons und Belohnungen: der Plan
 
-> **WICHTIG FÜR CLAUDE CODE:**
-> Dieses Dokument beschreibt **Phase 2** (nach dem spielbaren Casual-MVP).
-> **Implementiere in Build 1 KEINE Datenbank, KEINEN Login, KEINEN Shop und KEIN Coin-Wallet!**
-> Nutze in Build 1 lediglich die vorbereiteten Schnittstellen (`RoomConfig.mode = 'casual'`, `src/engine/economyHooks.ts` und `CompletedHandRecord`), damit Phase 2 später nahtlos andocken kann, ohne die Poker-Engine oder den Server umzuschreiben.
+Diese Seite beschreibt, was noch **nicht** gebaut ist. Entschieden ist davon nichts endgültig; Geld, Konten und das
+Löschen von Daten entscheidet immer luis.
+
+| Teil des Plans | Stand Dezember 2026 |
+| :--- | :--- |
+| Anmeldung mit Google und Discord | gebaut (`worker/accounts.ts`) |
+| Datenbank mit jeder Hand der Competitive-Tische | gebaut (`party/persistence/`, `migrations/global/`) |
+| Competitive mit vier Stufen und Rangpunkten | gebaut, mit eigenen Namen und Zahlen (`src/competitive/tiers.ts`); Guthaben und Rangpunkte liegen noch im Browser des Spielers |
+| Atelier mit Karten, Chips, Hockern und Gewinn-Effekten | gebaut, ohne Bezahlung |
+| Coins, tägliche Belohnung, Club-Pot, Aufgaben, Rake | nicht gebaut |
+
+Die Rechenhilfen dafür liegen schon bereit und werden getestet: `src/engine/economyHooks.ts`, `src/types/economy.ts`,
+`src/config/stake-tiers.json`. Die Salon-Namen unten stammen aus der Zeit vor dem Look „Kyoto Indigo“.
 
 ---
 
 ## 1. Kernprinzip: Zwei Modi ohne Pay-to-Win
 
-1. **Casual-Modus (Build 1 — immer verfügbar):**
+1. **Casual-Modus (immer verfügbar):**
    - Temporäre Tisch-Chips, frei wählbare Blinds, unbegrenzte Host-Rebuys, null Risiko.
    - Ideal für lockere Runden, neue Freunde oder gemischte Bankrolls.
-2. **Competitive-Modus (Phase 2 — persistente Club-Coins):**
+2. **Competitive-Modus mit Club-Coins:**
    - Spieler setzen ihre eigene, serverseitig gespeicherte **Club-Coin-Bankroll** ein.
    - Feste Stakes-Tiers mit echten Buy-Ins erzeugen echte Fallhöhe und verhindern All-In-Bingo.
    - **Keine Kauf-Coins / kein Echtgeld / keine direkten Coin-Schenkungen** zwischen Accounts (Anti-Multi-Account-Schutz).
@@ -56,8 +65,10 @@ Um echtes Bankroll-Management zu fördern und Busts in einer einzigen Hand zu ve
 
 ---
 
-## 5. Technischer Migrationspfad von Build 1 → Phase 2
+## 5. Was dafür noch fehlt
 
-1. **Auth & Persistenz:** Bestehende `playerId` an Supabase Auth (Magic Link / Discord / Google) + Postgres-Ledger (`wallets`, `wallet_transactions`, `hand_histories`, `unlocked_cosmetics`) binden.
-2. **Adapter-Tausch:** Im PartyKit-Room `createCasualEconomyAdapter()` für `mode === 'competitive'` durch `createCompetitiveWalletAdapter()` ersetzen — ruft atomare Server-Transaktionen bei `onPlayerBuyIn`, `onPlayerCashOut` und `onHandCompleted` auf.
-3. **UI-Erweiterung:** Lobby bekommt Modus-Umschalter (*Casual* vs. *Competitive Salon*), Bankroll-Anzeige, Daily-Check-In-Button, GTO-Spot-Widget und Prestige-Shop.
+1. **Guthaben auf den Server:** Coins und Rangpunkte dürfen nicht mehr im Browser liegen, sonst kann sie jeder ändern.
+   Die Datenbank kennt die Hände schon; es fehlt die Verbindung zwischen Konto und Platz am Tisch.
+2. **Zweiter Adapter:** `createCasualEconomyAdapter()` bekommt ein Gegenstück, das Buy-in, Auszahlung und Rake in der
+   Datenbank bucht. Tisch und Pokerregeln bleiben, wie sie sind.
+3. **Oberfläche:** tägliche Belohnung, Aufgaben und Club-Pot in der Lobby.

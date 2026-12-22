@@ -1,4 +1,5 @@
-import { useEffect, useRef, type KeyboardEvent, type ReactNode } from 'react';
+import { useEffect, useRef, type ReactNode } from 'react';
+import { radioKeys } from '../../utils/radioKeys';
 
 /** Numbers in the mono face, words in DM Sans: "10/20 · 6 Plätze". */
 export function withNumbers(text: string): ReactNode[] {
@@ -50,19 +51,8 @@ interface RailProps<T> {
  * One tab stop, arrow keys move the choice.
  */
 export function ChoiceRail<T extends string | number | boolean>({ options, value, onChange, labelledBy, className }: RailProps<T>) {
-  const ref = useRef<HTMLDivElement>(null);
-  const onKey = (e: KeyboardEvent<HTMLDivElement>) => {
-    const step = e.key === 'ArrowRight' || e.key === 'ArrowDown' ? 1 : e.key === 'ArrowLeft' || e.key === 'ArrowUp' ? -1 : 0;
-    if (!step) return;
-    e.preventDefault();
-    const next = (options.findIndex((o) => o.value === value) + step + options.length) % options.length;
-    const option = options[next];
-    if (!option) return;
-    onChange(option.value);
-    (ref.current?.children[next] as HTMLElement | undefined)?.focus();
-  };
   return (
-    <div className={`lc-rail${className ? ` ${className}` : ''}`} role="radiogroup" aria-labelledby={labelledBy} ref={ref} onKeyDown={onKey}>
+    <div className={`lc-rail${className ? ` ${className}` : ''}`} role="radiogroup" aria-labelledby={labelledBy} onKeyDown={radioKeys}>
       {options.map((o) => {
         const active = o.value === value;
         return (

@@ -16,6 +16,10 @@ interface Props {
 const R = 51.4;
 const C = 2 * Math.PI * R;
 
+/** Drawing area of everything that runs along the rim: 8 units of room on each side (`.kyoto-timer-ring` and
+ *  `.kyoto-raise-sweep` are larger than the stool by the same 8 %). Safari cuts a moving SVG off at its box. */
+export const RIM_VIEWBOX = '-8 -8 116 116';
+
 /** Last 6 seconds: the seat's seconds tag turns urgent. */
 export const URGENT_SECS = 6;
 
@@ -103,7 +107,7 @@ export default function TurnTimerRing({ deadlineTs, timerSec, hero, active = tru
       className={`kyoto-timer-ring is-${ring} ${hero ? 'is-hero' : ''} ${active && deadlineTs === null ? 'is-idle' : ''}`}
       data-qa={active ? 'turn-timer-ring' : undefined}
       data-turn={ring}
-      viewBox="0 0 100 100"
+      viewBox={RIM_VIEWBOX}
       aria-hidden
     >
       <circle className="kyoto-timer-track" cx="50" cy="50" r={R} fill="none" strokeWidth="3.4" />

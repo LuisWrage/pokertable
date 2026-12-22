@@ -1,0 +1,18 @@
+// ONLY LOCAL, never deploy: the whole site on this computer, with matchmaking, ledger and login (npm run dev).
+// Same worker name as wrangler.jsonc, so both use one Durable Object namespace. The client ids below are fakes for the
+// login stand-in (scripts/qa/oauth-mock.mjs); the real ones are Worker secrets, never in a config file.
+{
+  "name": "pokertable",
+  "main": "worker/index.ts",
+  "compatibility_date": "2026-12-01",
+  "assets": { "directory": "./dist", "binding": "ASSETS", "not_found_handling": "single-page-application", "run_worker_first": ["/parties/*", "/api/*", "/ops/*"] },
+  "durable_objects": { "bindings": [{ "name": "Main", "class_name": "Main" }, { "name": "MatchDirectory", "class_name": "MatchDirectory" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Main"] }, { "tag": "v2", "new_sqlite_classes": ["MatchDirectory"] }],
+  "d1_databases": [{ "binding": "LEDGER_DB", "database_name": "pokertable-ledger-local", "database_id": "00000000-0000-0000-0000-00000000acc0", "migrations_dir": "migrations/global" }],
+  "vars": {
+    "ACCOUNTS": "on",
+    "OAUTH_MOCK_BASE": "http://localhost:9999",
+    "GOOGLE_CLIENT_ID": "local-google", "GOOGLE_CLIENT_SECRET": "local-google-secret",
+    "DISCORD_CLIENT_ID": "local-discord", "DISCORD_CLIENT_SECRET": "local-discord-secret"
+  }
+}

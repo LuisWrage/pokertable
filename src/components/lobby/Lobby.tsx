@@ -1,20 +1,22 @@
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { useMobileLayout } from '../../hooks/useMobileLayout';
+import { afterPageLoad, roomPart, shopPart } from '../../utils/appParts';
 import { preloadTableSprites, preloadClubAssets } from '../../utils/assetPreloader';
 import { soundEngine } from '../../audio/soundEngine';
 import { clearSummary, readSummary, type CompetitiveSummary } from '../../competitive/clientSession';
 import { buildSeasonLeaderboard, localPosition } from '../../competitive/seasonLeaderboard';
 import { getRank, getRankForRp } from '../../competitive/tiers';
-import type { KeyValueStorage } from '../../competitive/profileStore';
-import { useCompetitiveProfile } from '../../hooks/useCompetitiveProfile';
-import { useCompetitiveRecovery } from '../../hooks/useCompetitiveRecovery';
+import { deviceStore } from '../../utils/browserStorage';
+import { updateProfile, useCompetitiveProfile } from '../../hooks/useCompetitiveProfile';
+import { useLeftTable } from '../../hooks/useLeftTable';
+import type { Navigate } from '../../hooks/useRoute';
 import CompetitiveLobby from '../competitive/CompetitiveLobby';
 import CompetitiveSummaryModal from '../competitive/CompetitiveSummaryModal';
 import SeasonLeaderboard from '../competitive/SeasonLeaderboard';
 import CasualDock from './CasualDock';
-import CosmeticShopView from './CosmeticShopView';
 import AccountSheet from './AccountSheet';
 import { renameAccount, useAccount } from '../../account/accountStore';
+import type { AccountStatus } from '../../account/accountSync';
 import LobbyStageCanvas from './LobbyStageCanvas';
 import LobbyTopBar from './LobbyTopBar';
 import { commitPlayerName, isTableView, readLobbyView, readPlayerName, writeLobbyView, type LobbyView } from './lobbyState';
@@ -25,26 +27,20 @@ import {
   type CasualPreview,
   type CompetitivePreview,
 } from './stageScene';
-import '../../styles/kyoto-competitive.css';
-import '../../styles/lobbyCraft.css';
-import '../../styles/tableSetup.css';
+
+const CosmeticShopView = lazy(shopPart.open);
 
 /** Least free height (px) between top line and menu in which the table still reads as a table. */
 const MIN_ROOM_PX = 128;
 
 interface Props {
-  navigate: (path: string) => void;
-}
-
-function localStore(): KeyValueStorage | null {
-  try {
-    return window.localStorage;
-  } catch {
-    return null;
-  }
+  navigate: Navigate;
 }
 
 const samePreview = <T extends object>(a: T, b: T) => (Object.keys(a) as Array<keyof T>).every((k) => a[k] === b[k]);
+
+/** The way to the account beside the name. Missing while there is nothing to open. */
+const ACCOUNT_LABEL: Partial<Record<AccountStatus, string>> = { guest: 'Anmelden', 'signed-in': 'Konto', unreachable: 'Konto' };
 
 /**
  * Fullscreen lobby: the lit poker room fills the viewport and is the interface. One flat top line switches between
@@ -53,12 +49,18 @@ const samePreview = <T extends object>(a: T, b: T) => (Object.keys(a) as Array<k
  */
 export default function Lobby({ navigate }: Props) {
   const [summary, setSummary] = useState<CompetitiveSummary | null>(() => readSummary());
-  const [view, setViewState] = useState<LobbyView>(() => readLobbyView(localStore(), !!readSummary()));
+  const [view, setViewState] = useState<LobbyView>(() => readLobbyView(deviceStore, !!readSummary()));
   /** The table the room keeps showing behind Rangliste / Shop. */
   const [tableView, setTableView] = useState<'casual' | 'competitive'>(() => (view === 'casual' ? 'casual' : 'competitive'));
+  const setView = useCallback((next: LobbyView) => {
+    setViewState(next);
+    if (next === 'casual' || next === 'competitive') setTableView(next);
+    writeLobbyView(deviceStore, next);
+  }, []);
+
   const mobile = useMobileLayout();
-  const { profile, update } = useCompetitiveProfile();
-  const [name, setName] = useState(() => readPlayerName(localStore(), profile));
+  const profile = useCompetitiveProfile();
+  const [name, setName] = useState(() => readPlayerName(deviceStore, profile));
   const [nameEditRequest, setNameEditRequest] = useState(0);
   const account = useAccount();
   // Signed in: the account's name is the name (the store already wrote it to storage and the profile).
@@ -69,35 +71,35 @@ export default function Lobby({ navigate }: Props) {
   // Coming back from Google / Discord: show the result in the account view.
   useEffect(() => {
     if (account.returned) setView('konto');
-  }, [account.returned]);
+  }, [account.returned, setView]);
   const [competitivePreview, setCompetitivePreview] = useState<CompetitivePreview>(DEFAULT_COMPETITIVE_PREVIEW);
   const [casualPreview, setCasualPreview] = useState<CasualPreview>(DEFAULT_CASUAL_PREVIEW);
 
-  const setView = useCallback((next: LobbyView) => {
-    setViewState(next);
-    if (next === 'casual' || next === 'competitive') setTableView(next);
-    writeLobbyView(localStore(), next);
-  }, []);
-
-  useCompetitiveRecovery((s) => {
+  const leftTable = useLeftTable((s) => {
     setSummary(s);
     setViewState('competitive');
     setTableView('competitive');
-    update((p) => p); // the recovery booked the settlement: re-read bankroll and RP for the top line
   });
 
-  useEffect(() => {
-    preloadTableSprites();
-    void preloadClubAssets(() => undefined);
-  }, []);
+  // The start page comes first; then the table, the shop and their pictures, so nothing pops in later.
+  useEffect(
+    () =>
+      afterPageLoad(() => {
+        roomPart.preload();
+        shopPart.preload();
+        preloadTableSprites();
+        preloadClubAssets();
+      }),
+    [],
+  );
 
   const onCommitName = useCallback(
     (raw: string) => {
-      const next = commitPlayerName(raw, name, localStore(), update);
+      const next = commitPlayerName(raw, name, deviceStore, updateProfile);
       setName(next);
       renameAccount(next);
     },
-    [name, update],
+    [name],
   );
   const onCompetitivePreview = useCallback((p: CompetitivePreview) => setCompetitivePreview((cur) => (samePreview(cur, p) ? cur : p)), []);
   const onCasualPreview = useCallback((p: CasualPreview) => setCasualPreview((cur) => (samePreview(cur, p) ? cur : p)), []);
@@ -152,7 +154,7 @@ export default function Lobby({ navigate }: Props) {
 
   return (
     <div
-      className={`lc-lobby is-${view}${mobile.isMobile ? ' is-mobile' : ''}`}
+      className={`lc-lobby is-${view}${mobile.isMobile ? ' is-mobile' : ''}${summary ? ' has-result' : ''}`}
       style={{ '--lobby-top': `${Math.round(topHeight)}px` } as CSSProperties}
       data-qa="lobby"
       data-view={view}
@@ -171,13 +173,17 @@ export default function Lobby({ navigate }: Props) {
           name={name}
           onCommitName={onCommitName}
           editRequest={nameEditRequest}
-          accountLabel={account.status === 'guest' ? 'Anmelden' : account.status === 'signed-in' ? 'Konto' : null}
+          accountLabel={ACCOUNT_LABEL[account.status] ?? null}
         />
       </div>
 
       <main className="lc-main">
         {view === 'rangliste' && <SeasonLeaderboard profile={profile} name={name.trim()} />}
-        {view === 'shop' && <CosmeticShopView />}
+        {view === 'shop' && (
+          <Suspense fallback={null}>
+            <CosmeticShopView />
+          </Suspense>
+        )}
         {view === 'konto' && <AccountSheet />}
       </main>
 
@@ -188,10 +194,10 @@ export default function Lobby({ navigate }: Props) {
             navigate={navigate}
             active={view === 'competitive'}
             profile={profile}
-            update={update}
             name={name}
             onNeedName={() => setNameEditRequest((n) => n + 1)}
             onPreview={onCompetitivePreview}
+            leftTable={leftTable}
           />
         </div>
         <div hidden={view !== 'casual'}>
@@ -202,6 +208,7 @@ export default function Lobby({ navigate }: Props) {
       {summary && (
         <CompetitiveSummaryModal
           summary={summary}
+          position={position}
           onClose={() => {
             clearSummary();
             setSummary(null);

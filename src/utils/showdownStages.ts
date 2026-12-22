@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useEffectEvent, useRef, useState } from 'react';
 import { MOTION, diffSeatActions, slideSeconds } from '../hooks/useSeatActionEvents';
 import type { PublicSeatState, PublicTableState } from '../types/protocol';
 
@@ -166,7 +166,8 @@ export function useStagedTableState(live: PublicTableState | null, mySeatIndex: 
   const shown = useRef<PublicTableState | null>(live);
   const timers = useRef<number[]>([]);
 
-  useEffect(() => {
+  // The seat and the motion setting are read when a snapshot arrives; a change of them alone never restages.
+  const play = useEffectEvent(() => {
     for (const t of timers.current) window.clearTimeout(t);
     timers.current = [];
     const prev = last.current;
@@ -185,9 +186,8 @@ export function useStagedTableState(live: PublicTableState | null, mySeatIndex: 
         rerender((n) => n + 1);
       }, st.atMs));
     }
-    // mySeatIndex / reduced changing alone never restages: they are read when a snapshot arrives.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [live]);
+  });
+  useEffect(() => play(), [live]);
 
   useEffect(() => () => { for (const t of timers.current) window.clearTimeout(t); }, []);
 

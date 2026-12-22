@@ -1,13 +1,14 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
-import type { BotDecision, BotDecisionContext } from '../src/engine/botBrain';
+import type { BotDecision, BotDecisionContext, Rng } from '../src/engine/botBrain';
+import type { Skill } from '../party/botSkill';
 
-const log: Array<{ band: string; loose: boolean; street: string; action: string; hand: string; pid: number; raises: number; price: number }> = [];
+const log: Array<{ band: string; loose: boolean; street: string; action: string; hand: string; raises: number; price: number }> = [];
 let currentHand = () => '';
 vi.mock('../party/botSkill', async (orig) => {
   const m = await orig<typeof import('../party/botSkill')>();
-  return { ...m, practiceMove(ctx: BotDecisionContext, skill: any, rng: any): BotDecision {
+  return { ...m, practiceMove(ctx: BotDecisionContext, skill: Skill, rng: Rng): BotDecision {
     const d = m.practiceMove(ctx, skill, rng);
-    log.push({ band: skill.band, loose: skill.loose, street: ctx.street, action: d.action, hand: currentHand(), pid: (ctx as any).seatIndex ?? -1,
+    log.push({ band: skill.band, loose: skill.loose, street: ctx.street, action: d.action, hand: currentHand(), 
       raises: ctx.raisesThisStreet, price: Math.max(0, ctx.currentHighBet - ctx.currentBet) });
     return d;
   } };
@@ -22,7 +23,7 @@ afterEach(() => { vi.useRealTimers(); });
 const TIERS: Array<[string, number]> = [['BASALT', 1500], ['AIZOME', 3750], ['HINOKI', 15000], ['SHOGUN', 37500]];
 /** Opt-in measurement (about 2-3 min): BOT_STATS=1 npx vitest run tests/botStats.sim.test.ts --silent=false */
 it.skipIf(!process.env.BOT_STATS)('bot stats per tier', async () => {
-  const out: Record<string, any> = {};
+  const out: Record<string, unknown> = {};
   for (const [tier, buyIn] of TIERS) {
     log.length = 0;
     for (let seed = 1; seed <= Number(process.env.BOT_STATS_SEEDS ?? 3); seed++) {

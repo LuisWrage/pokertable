@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type CSSProperties } from 'react';
-import { motion, useReducedMotion, type Easing, type Transition } from 'framer-motion';
+import { motion, type Easing, type Transition } from 'framer-motion';
+import { useReducedMotion } from '../../hooks/useReducedMotion';
 import type { CardCode } from '../../types/protocol';
 import { soundEngine } from '../../audio/soundEngine';
 import { cardSrc } from '../common/game';

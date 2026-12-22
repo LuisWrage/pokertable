@@ -217,22 +217,22 @@ export function buildStackPile(stack: number, set: readonly ChipDenomination[], 
 
 /**
  * The hero's own stack on the 16:9 table: one column per value, side by side as grab handles. `stack` decides which
- * values are there, `available` (without the chips already staged) how many of them. `pitch` and `shift`: the
- * row's CSS geometry in chip units, so a chip that leaves starts exactly on its column.
+ * values are there, `available` (without the chips already staged) how many of them. `pitch`: distance
+ * of the columns in chip units, so a chip that leaves starts exactly on its column.
  */
 export function buildHeroRow(
   available: number,
   stack: number,
   set: readonly ChipDenomination[],
   seatIndex: number,
-  row: { columns: number; pitch: number; shift: number },
+  row: { columns: number; pitch: number },
 ): ChipColumn[] {
   if (available <= 0) return [];
   const kinds = stackKinds(set, stack, row.columns);
   const paid = kinds.filter((d) => d <= available);
   const cols = stackColumns(available, paid.length > 0 ? paid : kinds.slice(-1), seatIndex);
   cols.forEach((c, i) => {
-    c.offsetX = (i - (cols.length - 1) / 2) * row.pitch + row.shift;
+    c.offsetX = (i - (cols.length - 1) / 2) * row.pitch;
   });
   return cols;
 }

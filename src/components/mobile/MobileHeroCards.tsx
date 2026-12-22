@@ -1,8 +1,9 @@
 import { SeatDeck } from '../../hooks/useCardBack';
-import { useDealLedger } from '../../utils/dealLedger';
+import { dealPlayed, markDealPlayed, shownCardKey, useDealLedger } from '../../utils/dealLedger';
 import { useBetDraft } from '../../hooks/useBetDraft';
-import { useCallback, useEffect, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent } from 'react';
-import { AnimatePresence, animate, motion, useMotionValue, useReducedMotion } from 'framer-motion';
+import { useReducedMotion } from '../../hooks/useReducedMotion';
+import { useCallback, useEffect, useEffectEvent, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent } from 'react';
+import { AnimatePresence, animate, motion, useMotionValue } from 'framer-motion';
 import type { CardCode, PublicSeatState } from '../../types/protocol';
 import { CARD_FADE_S, CARD_GLIDE_EASE, CARD_THROW_EASE, CLEAR_S, DEAL_GLIDE_S, DEAL_TURN_AT_S, DEAL_TURN_S, dealDelayS } from '../../config/cardMotion';
 import { soundEngine } from '../../audio/soundEngine';
@@ -64,6 +65,8 @@ interface Props {
 }
 
 const NONE_TABLED = [false, false];
+/** The pair returns to its place after a swipe that did not fold. */
+const SNAP_BACK = { type: 'spring', stiffness: 300, damping: 28 } as const;
 
 /**
  * The hero's big hole cards (portrait phone): organic fan (-2.5deg / +2.5deg) bottom centre.
@@ -97,11 +100,11 @@ export default function MobileHeroCards({ g, seat, handId, lookOf, canDragFold, 
   if (folded && !prevFolded.current && knownCards && !reduce) throwHand.current = handId;
   const foldSeenLive = folded && !prevFolded.current;
   const [throwDone, setThrowDone] = useState<string | null>(null);
-  useEffect(() => {
+  const noteFold = useEffectEvent(() => {
     if (foldSeenLive) soundEngine.play('cardFold');
     prevFolded.current = folded;
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [folded, handId]);
+  });
+  useEffect(() => noteFold(), [folded, handId]);
   const throwingNow = folded && throwHand.current === handId && throwDone !== handId;
   useEffect(() => {
     if (!throwingNow) return;
@@ -142,7 +145,7 @@ export default function MobileHeroCards({ g, seat, handId, lookOf, canDragFold, 
     setArmed(false);
     const now = { turnKey: live_.current.turnKey, canFold: live_.current.canDragFold, visible: typeof document === 'undefined' || document.visibilityState === 'visible' };
     if (swipeFolds(g0, { kind, pointerId, clientY }, now) && onFold()) return;
-    void animate(y, 0, { type: 'spring', stiffness: 300, damping: 28 });
+    void animate(y, 0, SNAP_BACK);
   };
   const abort = (kind: SwipeEndKind): void => {
     press.current = null;
@@ -159,8 +162,14 @@ export default function MobileHeroCards({ g, seat, handId, lookOf, canDragFold, 
     abortRef.current('turn-lost');
     y.set(0);
   }, [handId, y]);
+  const draft = useBetDraft();
+  // The cards wait where they were let go until the table has answered. No answer, or a different one: they come back.
+  const foldPending = draft?.foldPending ?? false;
+  useEffect(() => {
+    if (!foldPending && !folded && !gesture.current) void animate(y, 0, SNAP_BACK);
+  }, [foldPending, folded, y]);
   // Layout change (rotation, resize across a breakpoint): an open swipe ends without an action.
-  const gestureEpoch = useBetDraft()?.gestureEpoch ?? 0;
+  const gestureEpoch = draft?.gestureEpoch ?? 0;
   useEffect(() => {
     abortRef.current('layout');
     y.set(0);
@@ -259,11 +268,9 @@ export default function MobileHeroCards({ g, seat, handId, lookOf, canDragFold, 
   };
 
   // ---- shown cards: forward toss onto the felt; cards already lying there keep their place ----
-  const seenToss = useRef<{ hand: string; idx: Set<number> }>({ hand: handId, idx: new Set() });
-  if (seenToss.current.hand !== handId) seenToss.current = { hand: handId, idx: new Set() };
-  const freshToss = [0, 1].filter((i) => tabled[i] && !seenToss.current.idx.has(i));
+  const freshToss = [0, 1].filter((i) => tabled[i] && !dealPlayed(shownCardKey(handId, seat.seatIndex, i)));
   useEffect(() => {
-    for (const i of [0, 1]) if (tabled[i]) seenToss.current.idx.add(i);
+    for (const i of [0, 1]) if (tabled[i]) markDealPlayed(shownCardKey(handId, seat.seatIndex, i));
   });
 
   const pair = folded ? (throwingNow ? knownCards ?? [] : []) : cards;

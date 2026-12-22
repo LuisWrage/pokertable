@@ -6,7 +6,7 @@ import {
   type CardRevealMenuInput,
 } from '../src/utils/cardRevealMenu';
 import type { PublicSeatState, PublicTableState } from '../src/types/protocol';
-import { isShowWindowOpen } from '../party/pokerTable';
+import { isShowWindowOpen } from '../party/table/reveal';
 
 /** Post-hand window of hand-7: the hero won without showdown and has shown nothing yet. */
 function postHand(over: Partial<CardRevealMenuInput> = {}): CardRevealMenuInput {

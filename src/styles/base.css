@@ -1,0 +1,56 @@
+/* ---------- Base ---------- */
+*, *::before, *::after { box-sizing: border-box; }
+html, body, #root { margin: 0; min-height: 100%; }
+html, body {
+  padding: 0;
+  background: var(--bg-stone);
+  color: var(--washi-ivory);
+  font-family: var(--font-ui);
+  /* The natural height of both fonts. Left to the browser, some read the numbers' font 5px taller. */
+  line-height: 1.3;
+  -webkit-font-smoothing: antialiased;
+  overflow: hidden;
+  user-select: none;
+}
+button { font: inherit; }
+
+/* ---------- Icons and helpers ---------- */
+.tabular-nums, .hud-room .tabular-nums { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+.kyoto-sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+.sticker-img { width: 100%; height: 100%; object-fit: contain; display: block; }
+
+/* Hairline icons from /assets/ui/icons, tinted with currentColor */
+.kyoto-ui-icon {
+  display: inline-block;
+  flex: none;
+  width: 13px;
+  height: 13px;
+  background-color: currentColor;
+  -webkit-mask: var(--icon) center / contain no-repeat;
+  mask: var(--icon) center / contain no-repeat;
+  vertical-align: -2px;
+}
+.kyoto-ui-icon--check { --icon: url('/assets/ui/icons/check.svg'); }
+.kyoto-ui-icon--user-plus { --icon: url('/assets/ui/icons/user-plus.svg'); }
+.kyoto-ui-icon--exit { --icon: url('/assets/ui/icons/exit.svg'); }
+.kyoto-ui-icon--chevron-down { --icon: url('/assets/ui/icons/chevron-down.svg'); }
+/* Kyoto scrollbar: hairline thumb, no track. */
+.kyoto-scroll { scrollbar-width: thin; scrollbar-color: rgba(210, 194, 172, 0.26) transparent; }
+.kyoto-scroll::-webkit-scrollbar { width: 6px; }
+.kyoto-scroll::-webkit-scrollbar-track { background: transparent; }
+.kyoto-scroll::-webkit-scrollbar-thumb { background: rgba(210, 194, 172, 0.26); border-radius: var(--radius-fine); }
+
+/* While a card or chip is carried the hand stays closed, whatever lies under it. */
+body:is(.is-card-dragging, .is-chip-dragging),
+body:is(.is-card-dragging, .is-chip-dragging) * { cursor: grabbing !important; }

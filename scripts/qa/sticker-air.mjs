@@ -29,7 +29,7 @@ const measure = (page, air) => page.evaluate((air) => {
       if (d < air) out.push(`stool ${el.closest('[data-qa="seat"]')?.textContent?.trim().slice(0, 8)} ${d.toFixed(1)}px from a wing`);
     }
   }
-  const rectSels = ['.m-opp-cards img', '.kyoto-bet-amount', '.m-bet .kyoto-chip-cluster > *', '[data-qa="pot"]', '.kyoto-board-slot', '[data-qa="dealer-puck"]', '[data-qa="hero-cards"] .kyoto-card', '.m-hand .kyoto-hand-label', '.m-hand .kyoto-hand-detail', '[data-qa="seat-callout"]', '[data-qa="sticker-trigger"]', '.m-hud', '.m-dock > *', '[data-qa="hero-muck"]', '.kyoto-muck-card'];
+  const rectSels = ['.m-opp-cards img', '.kyoto-bet-amount', '.m-bet .kyoto-chip-cluster > *', '[data-qa="pot"]', '.kyoto-card-slot', '[data-qa="dealer-puck"]', '[data-qa="hero-cards"] .kyoto-card', '.m-hand .kyoto-hand-label', '.m-hand .kyoto-hand-detail', '[data-qa="seat-callout"]', '[data-qa="sticker-trigger"]', '.m-hud', '.m-dock > *', '[data-qa="hero-muck"]', '.kyoto-muck-card'];
   for (const s of rectSels) for (const el of document.querySelectorAll(s)) {
     const cs = getComputedStyle(el);
     if (cs.visibility === 'hidden' || cs.display === 'none' || Number(cs.opacity) < 0.05) continue;
@@ -81,7 +81,7 @@ for (const seats of seatCounts) for (const [w, h] of sizes) {
     await act.tap();
     await page.waitForTimeout(160);
     await trigger.tap();
-    await page.waitForTimeout(520); // the stickers have landed, the callout still shows (CALLOUT_MS)
+    await page.waitForTimeout(520); // the stickers have landed, the callout still shows (1.2 to 2 s, seats.css)
     const m2 = await measure(page, STOOL_AIR);
     const lines = await page.evaluate(() => { const el = document.querySelector('.m-hand'); return el ? Math.round(el.getBoundingClientRect().height) : 0; });
     await shot(page, `${tag}/${id}-after-action`);

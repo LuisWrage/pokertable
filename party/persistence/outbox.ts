@@ -1,5 +1,5 @@
 /**
- * Room side of the room -> shared DB data flow (Schritt 2B, Abschnitt 3). Competitive rooms enqueue locally; the 2F
+ * Room side of the room -> shared DB data flow. Competitive rooms enqueue locally; the
  * transport (party/persistence/transport.ts) delivers when the Worker has a LEDGER_DB binding.
  *
  * Works on a minimal interface that a Durable Object's `ctx.storage` satisfies directly:
@@ -83,7 +83,7 @@ export interface SettleInput {
   results: SettledResult[];
   awards: SettledAward[];
   exits?: SettledExit[];
-  /** Registration data for the global ledger (2F). Frozen in the outbox row, never part of the digest. */
+  /** Registration data for the global ledger. Frozen in the outbox row, never part of the digest. */
   context?: LedgerContext;
   /** End stacks to restore the table after a restart (room-local only, not part of the event). */
   stacks: Record<string, number>;
@@ -142,9 +142,9 @@ export interface OutboxDelivery {
   /** The immutable room receipt (room_settlements.digest), never recomputed from the outbox bytes. */
   digest: string;
   attempts: number;
-  /** Frozen registration context (JSON) or null for rows settled before 2F. */
+  /** Frozen registration context (JSON) or null for rows settled before the ledger existed. */
   context: string | null;
-  /** Set when the outbox row does not match its room receipt (Codex R1): never sent, goes to review. */
+  /** Set when the outbox row does not match its room receipt: never sent, goes to review. */
   integrity?: string | null;
 }
 
@@ -205,7 +205,7 @@ export function headOf(storage: RoomStorageLike, instanceId: string): OutboxDeli
 
 /**
  * Null when the room holds every seq in [fromSeq, toSeq) of the instance, each matching its receipt; otherwise a
- * short reason (operator check before a gap resume, Codex re-review O2).
+ * short reason (operator check before a gap resume).
  */
 export function rowsIntact(storage: RoomStorageLike, instanceId: string, fromSeq: number, toSeq: number): string | null {
   if (fromSeq >= toSeq) return fromSeq === toSeq ? null : 'ledger is ahead of the head';
@@ -231,7 +231,7 @@ export function nextWakeMs(storage: RoomStorageLike): number | null {
 /**
  * Record the answer to one delivery attempt. The answer only counts while that attempt is still current: the row
  * is undelivered, still the head of its instance, the instance is not halted, and its attempt counter is the one
- * the delivery was made with. A late answer (Codex R5) is ignored. Returns whether it was recorded.
+ * the delivery was made with. A late answer is ignored. Returns whether it was recorded.
  */
 export function recordOutcome(storage: RoomStorageLike, delivery: OutboxDelivery, outcome: IngestOutcome, nowMs: number): boolean {
   return storage.transactionSync(() => {
@@ -313,7 +313,7 @@ export async function drain(
     if (!d) break;
     let outcome: IngestOutcome;
     if (d.integrity) {
-      // Local tampering or corruption: never offer these bytes to the ledger (Codex R1).
+      // Local tampering or corruption: never offer these bytes to the ledger.
       outcome = { status: 'review', reason: `local integrity: ${d.integrity}` };
     } else {
       try {
@@ -322,7 +322,7 @@ export async function drain(
         outcome = { status: 'error', error: 'send failed' };
       }
     }
-    // Fresh time after the answer (Codex R13): a slow failure must still back off from when it ended.
+    // Fresh time after the answer: a slow failure must still back off from when it ended.
     recordOutcome(storage, d, outcome, clock());
     report.sent += 1;
     report.outcomes.push({ eventId: d.eventId, status: outcome.status });
@@ -340,7 +340,7 @@ export function pruneDelivered(storage: RoomStorageLike, now: number): void {
     ORDER BY o.delivered_ms LIMIT 128)`, now - RETENTION_MS);
 }
 
-/** Pre-2F helper kept for tests. The Worker uses runTransport (transport.ts). No sender = no retry alarm. */
+/** Kept for tests. The Worker uses runTransport (transport.ts). No sender = no retry alarm. */
 export async function maintainOutbox(storage: RoomStorageLike, now: number,
   send?: (d: OutboxDelivery) => Promise<IngestOutcome>): Promise<number | null> {
   if (send) await drain(storage, now, send);

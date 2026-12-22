@@ -1,17 +1,17 @@
 /**
- * draft-tanh-v1 rating engine (Schritt 2B, Abschnitt 3). NOT ACTIVE: nothing imports this from the live room.
+ * draft-tanh-v1 rating engine. NOT ACTIVE: nothing imports this from the live room.
  *
  * Pure and deterministic: no clock, no randomness, no I/O. Every time value comes from the inputs. The engine
  * emits row-shaped effects that mirror migrations/global/0002_rating.sql (rating_blocks, block_members,
  * rating_history, final_ranks, season_badges), so a single serializer (see party/persistence/ingest.ts) can
  * write them to D1 in one guarded batch.
  *
- * Formula (docs/PokerTable_Claude_Uebergabe_V3.md):
+ * Formula (docs/archiv/PokerTable_Claude_Uebergabe_V3.md):
  *   per hand  E = 1 / (1 + 10^((oppAvg - own) / 400))
  *   block     S = (1 + tanh(netBB / (5 n))) / 2,   change = K * n / 10 * (S - mean E)
  * Ratings are stored as integer milli-points. Only the block result is rounded (to 0.001, half away from zero).
  *
- * Decisions documented here (also in docs/rating-drift-2B.md):
+ * Decisions documented here (also in docs/archiv/rating-drift-2B.md):
  * - Only the human-only `ranked` pool is rated; practice, simulation and private hands are ignored.
  * - A hand is rated once per event_id (reconnects/redelivery are duplicates). It must be server-confirmed,
  *   have at least two participants, and all of them must be humans.

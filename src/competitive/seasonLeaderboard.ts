@@ -19,7 +19,7 @@ export interface LeaderboardRow {
   isYou: boolean;
 }
 
-export const SEASON_LABEL = 'Season 1';
+export const SEASON_LABEL = 'Saison 1';
 
 export interface LocalPlayerEntry {
   playerId: string;

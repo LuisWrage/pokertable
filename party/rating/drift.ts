@@ -188,7 +188,7 @@ export function simulateDrift(input: Partial<DriftOptions> = {}, study?: Variant
     if ((h + 1) % every === 0 || h === o.handsPerTable - 1) snapshot();
   }
 
-  // Same cut for all four runs. Preserve 2B defaults when no study was requested.
+  // Same cut for all four runs. Keep the defaults when no study was requested.
   if (study) for (const id of ids) blocksPosted += engine.exit(id, clock + 700).filter(f => f.type === 'blockPosted').length;
   const finals = engine.allPlayers().map(p => ({ id: p.playerId, milli: p.ratingMilli }));
   const s = stats(finals.map(f => f.milli));

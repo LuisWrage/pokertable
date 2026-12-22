@@ -1,7 +1,8 @@
 import { SeatDeck } from '../../hooks/useCardBack';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode, type RefObject } from 'react';
-import { AnimatePresence, motion, useReducedMotion, type MotionStyle } from 'framer-motion';
+import { AnimatePresence, motion, type MotionStyle } from 'framer-motion';
 import type { CardCode, PublicSeatState, PublicTableState } from '../../types/protocol';
+import { EMBLEM_SRC } from '../../config/assets';
 import { CARD_FADE_S, CARD_GLIDE_EASE, CARD_THROW_EASE, CLEAR_S, DEAL_GLIDE_S, REVEAL_STAGGER_S, dealDelayS, dealOrder, useDealLead } from '../../config/cardMotion';
 import { stickerById } from '../../cosmetics/loadout';
 import {
@@ -18,6 +19,7 @@ import {
   SEAT_D,
   TABLE_CORNER,
   betChipsAt,
+  winLabelAt,
   cssAt,
   minStageH,
   mobileLayoutFor,
@@ -27,17 +29,19 @@ import {
   type MobileSlot,
   type PortraitGeometry,
 } from '../../config/mobileSeatAnchors';
-import { useRasterAsset } from '../../hooks/useRasterAsset';
 import type { EmojiEvent, TomatoEvent } from '../../hooks/useRoomConnection';
 import { useBoardLead, useSeatActionEvents, type SeatActionEvent } from '../../hooks/useSeatActionEvents';
 import { useBetDraft } from '../../hooks/useBetDraft';
-import { useDealLedger } from '../../utils/dealLedger';
-import { fmtAmount } from '../common/format';
+import { useReducedMotion } from '../../hooks/useReducedMotion';
+import { shownCardKey, useDealLedger } from '../../utils/dealLedger';
+import { fmtOnTable } from '../../utils/format';
+import { potWord } from '../../utils/potLine';
 import { tabledCardMask, visibleCardMask } from '../common/game';
 import BetTag, { AmountText } from '../table/BetTag';
 import BoardSlots, { type BoardGeom } from '../table/BoardSlots';
 import ChipFlightLayer, { EASE_GLIDE, WIN_LABEL_MS, useChipFlights } from '../table/ChipFlightLayer';
 import ChipStack, { TableChipSkin } from '../table/ChipStack';
+import { EmptySeat } from '../table/EmptySeat';
 import { HandHighlightProvider } from '../table/handHighlightContext';
 import type { CenterLayout, SlotLayout } from '../table/layout';
 import { slotFor } from '../table/layout';
@@ -57,11 +61,6 @@ const MUCK_PEEK_W = 19;
 import { MobileStickerTrigger, type StickerRowHandle } from './MobileStickerRow';
 import { ROW_AIR_PX, ROW_GAP_PX, type SentSticker } from '../../utils/stickerRow';
 import MobileStickerBubble from './MobileStickerBubble';
-import '../../styles/table.css';
-import '../../styles/kyoto-polish.css';
-import '../../styles/kyoto-tomato.css';
-import '../../styles/kyoto-rabbit.css';
-import '../../styles/kyoto-callouts.css';
 import { pauseNotice } from '../../utils/pauseNotice';
 
 export interface MobilePortraitTableProps {
@@ -90,14 +89,6 @@ export interface MobilePortraitTableProps {
 }
 
 const NO_FX: SeatActionEvent[] = [];
-/** A free stool a seated player can fill with a friend. */
-function PlusGlyph() {
-  return (
-    <svg className="m-empty-plus" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" aria-hidden>
-      <path d="M12 6v12M6 12h12" />
-    </svg>
-  );
-}
 /** Stage width (px) at which one chip unit (--s) is 1px. */
 const STAGE_REF_W = 450;
 const noop = () => {};
@@ -207,7 +198,7 @@ function useStageLift(zoneRef: RefObject<HTMLDivElement | null>, open: 'raise' |
 }
 /** Head start of the leaving stickers before the table settles back (ms). */
 const STICKERS_CLEAR_MS = 110;
-/** Gap between the amount row and the action buttons (px, `.m-raise` in kyoto-mobile.css). */
+/** Gap between the amount row and the action buttons (px, `.m-raise` in portrait.css). */
 const RAISE_GAP = 8;
 
 /** Small opponent card backs (or the shown faces at showdown, a little larger). */
@@ -276,7 +267,7 @@ function OppCards({ seat, at, shownAt, mask, lookOf, handId, g, order, lead }: {
                   animate={{ opacity: 1, transform: 'translate(0cqw, 0cqw)' }}
                   transition={{ duration: DEAL_GLIDE_S, delay: lead + dealDelayS(order, i), ease: CARD_GLIDE_EASE, opacity: { duration: CARD_FADE_S, delay: lead + dealDelayS(order, i) } }}
                 >
-                  <PtCard code={code} look={code ? lookOf(code) : 'normal'} flipDelay={0.04 + i * REVEAL_STAGGER_S} mini instant={!isFreshDeal(`hole:${handId}:${seat.seatIndex}:${i}:${code ?? 'back'}`)} />
+                  <PtCard code={code} look={code ? lookOf(code) : 'normal'} flipDelay={0.04 + i * REVEAL_STAGGER_S} mini instant={!isFreshDeal(code ? shownCardKey(handId, seat.seatIndex, i) : `hole:${handId}:${seat.seatIndex}:${i}:back`)} />
                 </motion.div>
               );
             })}
@@ -312,7 +303,6 @@ export default function MobilePortraitTable({
     airTop: (Math.max(0, g.table.top - SEAT_D / 2 - STAGE_AIR_TOP) * fit.w) / 100,
   });
   const reduce = useReducedMotion();
-  const emblem = useRasterAsset('emblem');
   const spectator = mySeatIndex === null;
   const slots = useMemo(() => mobileLayoutFor(n, g, spectator), [n, g, spectator]);
   const BOARD_GEOM = useMemo(() => boardGeom(g), [g]);
@@ -324,14 +314,14 @@ export default function MobilePortraitTable({
       refW: STAGE_REF_W,
       stageHCqw: H,
     }),
-    [g, H, BOARD_GEOM],
+    [g, H],
   );
   const hero = mySeatIndex ?? 0;
   const bb = state.config.bigBlind;
   const live = state.street !== 'waiting' && state.street !== 'showdown';
   const settled = !live;
   const winners = settled && state.lastHandLog?.handId === state.handId ? state.lastHandLog.winners : [];
-  const fmt = (v: number) => fmtAmount(v, bb, showBB);
+  const fmt = (v: number) => fmtOnTable(v, bb, showBB);
   const slotOf = useCallback((seatIndex: number) => slots[slotFor(seatIndex, hero, n)], [slots, hero, n]);
   const flightSlotOf = useCallback((seatIndex: number) => {
     const s = slotOf(seatIndex);
@@ -341,7 +331,7 @@ export default function MobilePortraitTable({
   const showdown = useMemo(() => computeShowdown(state, mySeatIndex), [state, mySeatIndex]);
   const lookOf = (code: CardCode) => lookFor(showdown, code);
 
-  const { events } = useSeatActionEvents(state, { heroPlayerId: mySeatIndex !== null ? state.seats[mySeatIndex]?.playerId ?? null : null });
+  const events = useSeatActionEvents(state, { heroPlayerId: mySeatIndex !== null ? state.seats[mySeatIndex]?.playerId ?? null : null });
   // No `ownGlide` here: only the 16:9 table draws the hero's own commit glide (HeroChipBetting). On the phone the
   // own bet flies like every other one.
   const { flights, winLabels, betHold, stackHold, betChips, potPile, removeFlight } = useChipFlights(state, events, flightSlotOf, POT_CENTER);
@@ -415,7 +405,6 @@ export default function MobilePortraitTable({
   const pause = pauseNotice(state);
 
   const t = g.table;
-  const sideCount = state.sidePots.length > 1 ? state.sidePots.length - 1 : 0;
 
   return (
     <HandHighlightProvider>
@@ -453,7 +442,7 @@ export default function MobilePortraitTable({
           <img className="m-table-piece is-top" src="/assets/raster/table-portrait-top.webp" alt="" draggable={false} style={{ height: `${TABLE_CORNER.ry}cqw` }} />
           <img className="m-table-piece is-bottom" src="/assets/raster/table-portrait-bottom.webp" alt="" draggable={false} style={{ height: `${TABLE_CORNER.ry}cqw` }} />
           <span className="m-table-light" />
-          {emblem && <img className="m-table-emblem" src={emblem} alt="" draggable={false} />}
+          <img className="m-table-emblem" src={EMBLEM_SRC} alt="" draggable={false} />
           {heroWinLabel && <span key={`rim-${heroWinLabel.id}`} className="m-table-jade" />}
         </div>
 
@@ -480,11 +469,10 @@ export default function MobilePortraitTable({
             {state.potTotal > 0 && (
               <motion.div className="m-pot-fade" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.2 }}>
                 <div className="m-pot" data-qa="pot">
-                  <span className="m-pot-label">Pot</span>
+                  <span className="m-pot-label">{potWord(state.sidePots)}</span>
                   <span className="m-pot-value tabular-nums">
                     <AmountText text={fmt(state.potTotal)} />
                   </span>
-                  {sideCount > 0 && <span className="m-pot-side">+{sideCount} Side</span>}
                 </div>
               </motion.div>
             )}
@@ -503,21 +491,9 @@ export default function MobilePortraitTable({
           if (!slot) return null;
           const seat = state.seats[seatIndex] ?? null;
           if (!seat) {
-            const canSit = mySeatIndex === null;
-            const canInvite = !canSit && !!onInvite;
             return (
               <div className="pt-at kyoto-z-stool" key={`empty-${seatIndex}`} style={cssAt(slot.stool)}>
-                <button
-                  type="button"
-                  className={`kyoto-empty ${canSit ? 'can-sit' : 'is-quiet'}`}
-                  data-qa={canSit ? 'empty-seat' : canInvite ? 'empty-seat-invite' : undefined}
-                  disabled={!canSit && !canInvite}
-                  onClick={() => (canSit ? onEmptySeat(seatIndex) : onInvite?.())}
-                  aria-label={canSit ? `Platz ${seatIndex + 1} einnehmen` : 'Freund einladen'}
-                >
-                  <span className="kyoto-empty-ring" aria-hidden />
-                  {canSit ? <span>Platz</span> : canInvite ? <PlusGlyph /> : null}
-                </button>
+                <EmptySeat seatIndex={seatIndex} canSit={mySeatIndex === null} onSit={onEmptySeat} onInvite={onInvite} />
               </div>
             );
           }
@@ -525,6 +501,7 @@ export default function MobilePortraitTable({
           const win = winners.find((w) => w.playerId === seat.playerId);
           const isActive = state.activeSeatIndex === seat.seatIndex;
           const label = winLabels.find((l) => l.playerId === seat.playerId);
+          const winAt = winLabelAt(slot);
           const fx = fxBySeat.get(seat.playerId) ?? NO_FX;
           const shownBet = betHold[seat.seatIndex] ?? seat.currentBet;
           return (
@@ -593,8 +570,7 @@ export default function MobilePortraitTable({
               )}
 
               {label && !isMe && (
-                // On the callout's line, beside the word WIN (never on it, on the stool or on the hand below).
-                <div className={`pt-at kyoto-z-win m-win-at ${slot.stool.x > 80 ? 'is-in-left' : slot.stool.x < 20 ? 'is-in-right' : ''}`} style={cssAt(slot.stool)}>
+                <div className={`pt-at kyoto-z-win m-win-at is-${winAt.side}`} style={cssAt(winAt.at)}>
                   <motion.span
                     className="kyoto-win m-win tabular-nums"
                     data-qa="win-amount"

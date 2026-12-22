@@ -70,22 +70,25 @@ for (const [w, h] of sizes) {
   const po2 = await planeOpacity();
   await station('shop', po2 > (w > 900 && h > 520 ? 0.31 : 0.05) ? [`table preview still shows behind the rows (opacity ${po2.toFixed(2)})`] : []);
   const items = await page.evaluate(() => [...document.querySelectorAll('[data-qa^="shop-item-"]')].map((e) => e.getAttribute('data-qa')));
+  // A tap on a row opens the try-on: the own seat fully in view, the way out in reach, nothing to buy.
   for (const it of items) {
     await page.locator(`[data-qa="${it}"]`).scrollIntoViewIfNeeded();
     await hit(page.locator(`[data-qa="${it}"]`));
-    await settle(page, 700);
-    const d = await page.evaluate((it) => {
-      const vh = innerHeight, vw = innerWidth; const out = [];
-      const big = document.querySelector('[data-qa="shop-detail"] .lc-exhibit, .lc-fach.is-open .lc-exhibit');
-      if (!big) return ['no preview'];
-      const r = big.getBoundingClientRect();
-      if (r.top < -1 || r.bottom > vh + 1 || r.left < -1 || r.right > vw + 1) out.push(`preview not fully visible (${Math.round(r.left)},${Math.round(r.top)} ${Math.round(r.width)}x${Math.round(r.height)})`);
-      out.push(`INFO preview ${Math.round(r.width)}x${Math.round(r.height)}`);
-      if (document.querySelector('[data-qa="shop"] button:not(.lc-fach):not([data-qa="shop-detail-close"])')) out.push('unexpected button in the shop (buy?)');
+    await settle(page, 400);
+    const d = await page.evaluate(() => {
+      const out = [];
+      const panel = document.querySelector('[data-qa="tryon"]');
+      if (!panel) return ['the try-on did not open'];
+      for (const [name, el] of [['stage', panel.querySelector('[data-qa="tryon-stage"]')], ['close', panel.querySelector('[data-qa="tryon-close"]')], ['action', panel.querySelector('[data-qa="tryon-wear"]')]]) {
+        const r = el?.getBoundingClientRect();
+        if (!r || r.top < -1 || r.bottom > innerHeight + 1 || r.left < -1 || r.right > innerWidth + 1) out.push(`${name} not fully visible`);
+      }
+      if ([...document.querySelectorAll('button')].some((el) => /kaufen/i.test(el.textContent))) out.push('something can be bought');
       return out;
-    }, it);
-    await station(it, d.filter((x) => !x.startsWith('INFO')));
-    console.log('   ', d.filter((x) => x.startsWith('INFO')).join(' '));
+    });
+    await station(it, d);
+    await page.keyboard.press('Escape');
+    await page.locator('[data-qa="tryon"]').waitFor({ state: 'detached', timeout: 4000 });
   }
   await page.context().close();
 }

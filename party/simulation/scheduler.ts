@@ -1,8 +1,8 @@
 /**
- * Background simulation of FREE AI profiles in the isolated 'simulation' pool (Schritt 2B, Abschnitt 3).
+ * Background simulation of FREE AI profiles in the isolated 'simulation' pool.
  * NOT ACTIVE: nothing in the live worker calls this yet.
  *
- * Separation guarantees (see docs/PokerTable_Claude_Start_2B.md):
+ * Separation guarantees (see docs/archiv/PokerTable_Claude_Start_2B.md):
  * - Only profiles in state 'idle' may start a simulated session. 'live' profiles (sitting at a practice table)
  *   and 'retired' ones are never touched. A profile has at most one active participation (state 'simulating'
  *   with exactly one tableId).

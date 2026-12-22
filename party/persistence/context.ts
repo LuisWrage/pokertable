@@ -1,13 +1,13 @@
 /**
- * Registration context of a settled hand (Schritt 2F). The global ledger stores a hand only when its table
+ * Registration context of a settled hand. The global ledger stores a hand only when its table
  * instance, players and visits exist (foreign keys). The room knows them; the event does not carry them, and
  * changing the event would change every digest. So the room freezes this context next to the event in its
  * outbox row (settlement_outbox.context) and the transport sends both.
  *
- * Only a real SQL NULL (rows settled before 2F) is a legacy row. legacyContext() then derives a conservative
+ * Only a real SQL NULL (rows settled before the ledger existed) is a legacy row. legacyContext() then derives a conservative
  * context from the event plus the visits the ledger already knows. Any stored, non-NULL context must pass
  * checkContext() strictly (version, shape, exactly the participants of the event, unique seats); otherwise
- * the delivery goes to review instead of inventing identities (Codex review R6).
+ * the delivery goes to review instead of inventing identities.
  */
 import type { SettledHandEvent } from './event';
 
@@ -40,7 +40,7 @@ export function checkContext(raw: string, e: SettledHandEvent): ContextCheck {
   const i = c.instance;
   if (!isObj(i) || !isStr(i.roomCode, 64) || !(i.tier === null || isStr(i.tier, 32)) || !isInt(i.capacity)
     || i.capacity < 2 || i.capacity > 9 || !isInt(i.openedMs)) return { ok: false, reason: 'context instance' };
-  // I1 (Codex re-review): the room writes roomCode = instanceId (party/pokerTable.ts settlement()). Anything else
+  // The room writes roomCode = instanceId (`eventOf` in party/table/settlement.ts). Anything else
   // is local corruption and must not register a foreign room code (live_room index) under this instance.
   if (i.roomCode !== e.instanceId) return { ok: false, reason: 'context instance' };
   if (!Array.isArray(c.players) || !Array.isArray(c.visits)) return { ok: false, reason: 'context shape' };
@@ -72,7 +72,7 @@ export function checkContext(raw: string, e: SettledHandEvent): ContextCheck {
     const p = players.get(r.playerId);
     const v = visits.get(r.visitId);
     if (!p || !v || v.playerId !== r.playerId) return { ok: false, reason: 'context participants' };
-    // I1: the room freezes the hand's start stack as the visit start; a context-only change is refused.
+    // The room freezes the hand's start stack as the visit start; a context-only change is refused.
     if (v.startChips !== r.startChips) return { ok: false, reason: 'context visit' };
     out.players.push(p);
     out.visits.push(v);
@@ -100,8 +100,8 @@ export interface LegacyPlan {
 }
 
 /**
- * Context for a row settled before 2F (SQL NULL). Seats and exits are unknown; presence in a hand is the only
- * evidence (Codex re-review L1/L3, and R3 of the first review). So every inferred exit is reversible:
+ * Context for a row settled before the ledger existed (SQL NULL). Seats and exits are unknown; presence in a hand is the only
+ * evidence. So every inferred exit is reversible:
  *   - an open GUESSED visit that does not take part in this hand is closed provisionally (legacy_exits). If the
  *     same visit takes part in a later hand (legacy or real), it is reopened and the inferred exit disappears;
  *     only the room's own exit records (event.exits) are final. Visits with a real seat are never closed here;

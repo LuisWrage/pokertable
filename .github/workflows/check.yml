@@ -1,0 +1,33 @@
+# Runs on every push: types, code rules, tests, build and the most important ways through the site in a real browser.
+name: Prüfung
+
+on: push
+
+permissions:
+  contents: read
+
+concurrency:
+  group: check-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: npm run check
+      - if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: browser-pruefungen
+          path: .claude/qa-screenshots
+          include-hidden-files: true
+          if-no-files-found: ignore
+          retention-days: 7

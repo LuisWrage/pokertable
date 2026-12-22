@@ -1,0 +1,399 @@
+/* ---------------------------------------------------------------------------------------------------------------
+   Cosmetics at the table and in the Atelier: chip sets, the new stool frames, win moments.
+   --------------------------------------------------------------------------------------------------------------- */
+
+/* The clay itself, under the sprite and a hair smaller. Without it a chip whose picture is not painted yet is a
+   black hole, because only its ground shadow shows. Colours and box: chipDiscVars() in chipBreakdown.ts. */
+.kyoto-chip-disc::before {
+  content: '';
+  position: absolute;
+  inset: var(--fit, 3.2% 11.3% 11.3% 3.2%);
+  z-index: -1;
+  border-radius: 50%;
+  background:
+    radial-gradient(circle closest-side, var(--face) 77%, transparent 78%),
+    repeating-conic-gradient(from 22.5deg, var(--mark) 0 15deg, var(--face) 15deg 60deg);
+}
+
+/* Chip set: one glaze / inlay layer over each clay chip. The sprites put the chip at centre 73.5 / radius 72.5 of
+   their 160 box; the 1000 sprite fills it (centre 79.5 / radius 78.5), so its layer is moved and scaled to match. */
+.kyoto-chip-disc .kyoto-chip-skin {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  pointer-events: none;
+}
+.kyoto-chip-disc .kyoto-chip-skin[data-d="1000"] {
+  transform-origin: 45.94% 45.94%;
+  transform: translate(3.75%, 3.75%) scale(1.0828);
+}
+
+/* Stool frames (seat and Atelier exhibit share the look). */
+.kyoto-stage .kyoto-seat-finish[data-finish="frame_vermilion"],
+.lc-stool-ring[data-finish="frame_vermilion"] {
+  border-color: rgba(184, 59, 42, 0.92);
+  box-shadow: inset 0 0 0 1px rgba(24, 10, 8, 0.45);
+}
+.kyoto-stage .kyoto-seat-finish[data-finish="frame_copper"],
+.lc-stool-ring[data-finish="frame_copper"] {
+  border-color: rgba(184, 115, 61, 0.95);
+  box-shadow: inset 0 0 0 1px rgba(242, 196, 150, 0.28);
+}
+.kyoto-stage .kyoto-seat-finish[data-finish="frame_snow"],
+.lc-stool-ring[data-finish="frame_snow"] {
+  border-color: rgba(226, 233, 241, 0.9);
+  box-shadow: 0 0 0 1px rgba(160, 178, 200, 0.25);
+}
+
+/* ---- Win moment: lives inside the stool body, never above the board or a number ---- */
+.kyoto-win-moment {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 3;
+}
+.kyoto-win-moment.is-subtle { opacity: 0.55; }
+
+/* Sakura wind: petals ride from the pot side onto the stool rim and fade. */
+.kyoto-wm-field { position: absolute; inset: 0; }
+.kyoto-wm-petal {
+  --size: calc(var(--ps) * var(--w));
+  position: absolute;
+  left: calc(50% - var(--size) / 2);
+  top: calc(50% - var(--size) / 2);
+  width: var(--size);
+  height: var(--size);
+  opacity: 0;
+  will-change: transform, opacity;
+  animation: kyoto-wm-petal 1.4s cubic-bezier(0.25, 0.6, 0.3, 1) both;
+  animation-delay: calc(var(--wm-delay, 0s) + var(--pd, 0s));
+}
+.kyoto-wm-petal svg { display: block; width: 100%; height: 100%; }
+@keyframes kyoto-wm-petal {
+  0% {
+    opacity: 0;
+    transform: translate(calc(var(--sx) * var(--w)), calc(var(--sy) * var(--w))) rotate(0deg) scale(0.55);
+  }
+  14% { opacity: var(--o); }
+  58% {
+    opacity: var(--o);
+    transform: translate(calc(var(--mx) * var(--w)), calc(var(--my) * var(--w))) rotate(calc(var(--spin) * 0.6)) scale(0.95);
+  }
+  82% { opacity: calc(var(--o) * 0.8); }
+  100% {
+    opacity: 0;
+    transform: translate(calc(var(--ex) * var(--w)), calc(var(--ey) * var(--w))) rotate(var(--spin)) scale(0.85);
+  }
+}
+.kyoto-win-moment.is-still .kyoto-wm-petal {
+  transform: translate(calc(var(--ex) * var(--w)), calc(var(--ey) * var(--w)));
+  animation: kyoto-wm-fade 1.4s ease both;
+  animation-delay: var(--wm-delay, 0s);
+}
+
+/* Ink ensō: one sumi brush circle drawn on the light hinoki rim, then it dries away. */
+.kyoto-wm-enso {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  opacity: 0;
+  animation: kyoto-wm-enso 1.5s linear both;
+  animation-delay: var(--wm-delay, 0s);
+}
+.kyoto-wm-enso-reveal {
+  stroke-dasharray: 100 100;
+  stroke-dashoffset: 100;
+  animation: kyoto-wm-brush 0.5s cubic-bezier(0.45, 0.05, 0.25, 1) both;
+  animation-delay: var(--wm-delay, 0s);
+}
+@keyframes kyoto-wm-enso {
+  0% { opacity: 0.9; }
+  76% { opacity: 0.9; }
+  100% { opacity: 0; }
+}
+@keyframes kyoto-wm-brush {
+  from { stroke-dashoffset: 100; }
+  to { stroke-dashoffset: 0; }
+}
+.kyoto-win-moment.is-still .kyoto-wm-enso { animation-name: kyoto-wm-fade; }
+.kyoto-win-moment.is-still .kyoto-wm-enso-reveal { animation: none; stroke-dashoffset: 0; }
+@keyframes kyoto-wm-fade {
+  0% { opacity: 0; }
+  20% { opacity: 0.85; }
+  75% { opacity: 0.85; }
+  100% { opacity: 0; }
+}
+
+/* Goldnaht (kintsugi): the gold seam draws itself along the rim, a short glint runs along it, then it fades.
+   Flat matte ochre on a dark underline, no gradient. */
+.kyoto-wm-gold {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  opacity: 0;
+  animation: kyoto-wm-gold 1.5s linear both;
+  animation-delay: var(--wm-delay, 0s);
+}
+@keyframes kyoto-wm-gold {
+  0% { opacity: 1; }
+  74% { opacity: 1; }
+  100% { opacity: 0; }
+}
+.kyoto-wm-gold-reveal {
+  stroke-dasharray: 100 100;
+  stroke-dashoffset: 100;
+  animation: kyoto-wm-brush 0.55s cubic-bezier(0.45, 0.05, 0.25, 1) both;
+  animation-delay: var(--wm-delay, 0s);
+}
+.kyoto-wm-gold-reveal.is-branch { animation-duration: 0.3s; animation-delay: calc(var(--wm-delay, 0s) + 0.35s); }
+.kyoto-wm-gold-glint {
+  stroke-dasharray: 7 200;
+  stroke-dashoffset: 7;
+  opacity: 0;
+  animation: kyoto-wm-glint 0.5s ease-in-out both;
+  animation-delay: calc(var(--wm-delay, 0s) + 0.62s);
+}
+@keyframes kyoto-wm-glint {
+  0% { stroke-dashoffset: 7; opacity: 0; }
+  15% { opacity: 1; }
+  85% { opacity: 1; }
+  100% { stroke-dashoffset: -100; opacity: 0; }
+}
+.kyoto-win-moment.is-still .kyoto-wm-gold { animation-name: kyoto-wm-fade; }
+.kyoto-win-moment.is-still .kyoto-wm-gold-reveal { animation: none; stroke-dashoffset: 0; }
+.kyoto-win-moment.is-still .kyoto-wm-gold-glint { display: none; } /*
+ * Atelier try-on (AtelierTryOn.tsx): side panel on wide screens, bottom sheet on phones. Lobby laws: basalt surface,
+ * 1px hairlines, no radius above 4px, DM Sans for words and Plex Mono only for numbers, washi CTA.
+ * The stage is a cut of the real table sprites, sized in container units (stage height = 75cqw).
+ */
+.lc-try-scrim {
+  position: fixed;
+  inset: 0;
+  z-index: var(--layer-dialog);
+  background: rgba(4, 8, 14, 0.62);
+}
+.lc-try {
+  position: fixed;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  z-index: var(--layer-dialog);
+  display: flex;
+  flex-direction: column;
+  width: min(460px, 100vw);
+  background: var(--surface-deep);
+  border-left: 1px solid var(--ivory-11);
+  box-shadow: -16px 0 42px rgba(0, 0, 0, 0.55);
+  color: var(--washi-bright);
+  font-family: var(--font-ui);
+  outline: none;
+  animation: lc-try-in-side 260ms var(--ease-glide);
+}
+@keyframes lc-try-in-side { from { transform: translateX(24px); opacity: 0; } }
+@keyframes lc-try-in-sheet { from { transform: translateY(32px); opacity: 0; } }
+
+.lc-try-head {
+  flex: none;
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 18px 12px 12px 20px;
+}
+.lc-try-kicker { margin: 0; font-size: var(--text-12); font-weight: 500; color: var(--ink-muted); }
+.lc-try-title { margin: 3px 0 0; font-size: var(--text-22); font-weight: 700; line-height: 1.15; color: var(--washi-bright); }
+.lc-try-close {
+  flex: none;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: var(--radius-fine);
+  background: none;
+  color: var(--ink-mid);
+  font: inherit;
+  font-size: var(--text-13);
+  font-weight: 500;
+  cursor: pointer;
+}
+.lc-try-close:hover { color: var(--washi-bright); background: var(--ivory-04); }
+
+.lc-try-body { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; }
+
+/* ---------- Stage: floor, rail, cards, chips, stool ---------- */
+.lc-try-stage {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  overflow: hidden;
+  container-type: inline-size;
+  cursor: pointer;
+  border-top: 1px solid var(--ivory-07);
+  border-bottom: 1px solid var(--ivory-07);
+  -webkit-tap-highlight-color: transparent;
+}
+.lc-try-floor { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+/* table-topdown.webp 1920x924: outer rail bottom at 99.1 %, rail inner edge at 89.3 % of its height. */
+.lc-try-table {
+  position: absolute;
+  left: -65cqw;
+  top: -55.7cqw;
+  width: 230cqw;
+  height: auto;
+  filter: drop-shadow(0 1.4cqw 2cqw rgba(0, 0, 0, 0.5));
+}
+/* Cards between the betting line (23.3cqw) and the rail (43cqw), the stack beside them, the bet inside the line. */
+.lc-try-cards { position: absolute; left: 50cqw; top: 33.4cqw; width: 0; height: 0; }
+.lc-try-cards img {
+  position: absolute;
+  width: 10cqw;
+  aspect-ratio: 140 / 196;
+  translate: -50% -50%;
+  border-radius: 0.8cqw;
+  box-shadow: 0 0.3cqw 0.5cqw rgba(0, 0, 0, 0.6), 0 1.6cqw 2.6cqw rgba(0, 0, 0, 0.4);
+}
+.lc-try-cards img:first-child { left: -3.6cqw; rotate: -7deg; }
+.lc-try-cards img:last-child { left: 3.6cqw; rotate: 6deg; }
+.lc-try-stage .lc-exhibit-chips.lc-try-stack { --s: 0.27cqw; left: 69cqw; top: 37.5cqw; }
+.lc-try-stage .lc-exhibit-chips.lc-try-bet { --s: 0.24cqw; left: 60cqw; top: 15cqw; }
+
+.lc-try-stool { position: absolute; left: 50cqw; top: 61cqw; width: 26cqw; height: 26cqw; translate: -50% -50%; }
+.lc-try-stool-img { display: block; width: 100%; height: 100%; filter: drop-shadow(0 1.2cqw 1.8cqw rgba(0, 0, 0, 0.55)); }
+.lc-try-stool .lc-stool-ring { border-width: 0.5cqw; }
+.lc-try-badge {
+  position: absolute;
+  right: -2%;
+  top: -2%;
+  width: 30%;
+  height: 30%;
+  filter: drop-shadow(0 0.4cqw 0.6cqw rgba(0, 0, 0, 0.55));
+}
+.lc-try-name {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: 0.3cqw;
+  text-align: center;
+  pointer-events: none;
+}
+.lc-try-name-title { font-size: 2.5cqw; font-weight: 500; color: rgba(210, 194, 172, 0.78); }
+.lc-try-name-main { font-size: 3.6cqw; font-weight: 700; color: var(--washi-bright); }
+.lc-try-name-stack { font-family: var(--font-mono); font-variant-numeric: tabular-nums; font-size: 2.9cqw; color: var(--washi-dim); }
+
+/* Throw: flies in from the far corner of the table, lands on the stool, the impact fades. */
+.lc-try-throw { position: absolute; inset: 0; pointer-events: none; z-index: 4; }
+.lc-try-throw img { position: absolute; left: 50%; top: 50%; translate: -50% -50%; object-fit: contain; }
+.lc-try-throw-flight { width: 14cqw; height: 14cqw; animation: lc-try-flight 560ms cubic-bezier(0.3, 0.1, 0.4, 1) 250ms both; }
+.lc-try-throw-impact { width: 22cqw; height: 22cqw; opacity: 0; animation: lc-try-impact 1500ms ease-out 790ms both; }
+@keyframes lc-try-flight {
+  0% { transform: translate(-40cqw, -56cqw) rotate(-160deg) scale(0.7); opacity: 1; }
+  92% { opacity: 1; }
+  100% { transform: translate(0, 0) rotate(0deg) scale(1); opacity: 0; }
+}
+@keyframes lc-try-impact {
+  0% { opacity: 0; transform: scale(0.6); }
+  12% { opacity: 1; transform: scale(1.06); }
+  24% { transform: scale(1); }
+  70% { opacity: 1; }
+  100% { opacity: 0; }
+}
+
+/* ---------- Text below the stage ---------- */
+.lc-try-hint { margin: 10px 20px 0; font-size: var(--text-12); color: var(--ink-muted); }
+.lc-try-price { display: flex; align-items: baseline; gap: 10px; margin: 14px 20px 0; font-size: var(--text-14); color: var(--ink-mid); }
+.lc-try-price s { color: var(--ink-muted); }
+.lc-try-price .is-gold { color: #D8AE62; }
+.lc-try-note { margin: 6px 20px 0; font-size: var(--text-13); line-height: 1.45; color: var(--ink-secondary); }
+.lc-try-pieces { list-style: none; margin: 14px 0 0; padding: 0 20px 6px; }
+.lc-try-piece {
+  display: grid;
+  grid-template-columns: 40px 1fr auto;
+  align-items: center;
+  gap: 12px;
+  min-height: 48px;
+  border-top: 1px solid var(--ivory-07);
+}
+.lc-try-thumb { display: grid; grid-template: 40px / 40px; place-items: center; }
+.lc-try-piece-name { font-size: var(--text-14); color: var(--washi-ivory); }
+.lc-try-piece-status { font-size: var(--text-12); color: var(--ink-muted); white-space: nowrap; }
+
+.lc-try-foot {
+  flex: none;
+  display: flex;
+  justify-content: flex-end;
+  padding: 14px 20px;
+  border-top: 1px solid var(--ivory-11);
+}
+.lc-try-wear {
+  min-width: 180px;
+  height: 46px;
+  padding: 0 32px;
+  border: 1px solid transparent;
+  border-radius: var(--radius-fine);
+  background: var(--washi-ivory);
+  color: var(--surface-sheet);
+  font-family: var(--font-ui);
+  font-size: var(--text-15);
+  font-weight: 700;
+  cursor: pointer;
+}
+.lc-try-wear:hover:not(:disabled) { background: var(--washi-bright); }
+.lc-try-wear:active:not(:disabled) { transform: translateY(1px); }
+.lc-try-wear:disabled { background: transparent; border-color: var(--ivory-16); color: var(--ink-dim); font-weight: 600; font-size: var(--text-14); cursor: default; }
+
+/* ---------- Phones: bottom sheet ---------- */
+@media (max-width: 680px) {
+  .lc-try {
+    top: auto;
+    left: 0;
+    width: 100%;
+    max-height: calc(var(--app-h) - 32px - env(safe-area-inset-top, 0px));
+    border-left: 0;
+    border-top: 1px solid var(--ivory-11);
+    border-radius: 4px 4px 0 0;
+    box-shadow: 0 -16px 42px rgba(0, 0, 0, 0.55);
+    animation-name: lc-try-in-sheet;
+  }
+  .lc-try-head { padding: 14px 8px 10px 16px; }
+  .lc-try-title { font-size: var(--text-20); }
+  .lc-try-hint, .lc-try-price, .lc-try-note { margin-left: 16px; margin-right: 16px; }
+  .lc-try-pieces { padding: 0 16px 6px; }
+  .lc-try-foot { padding: 12px 16px max(12px, env(safe-area-inset-bottom, 0px)); }
+  .lc-try-wear { width: 100%; }
+}
+
+/* Phone on its side: the seat stays in view on the left while price and pieces scroll beside it. */
+@media (max-height: 520px) and (orientation: landscape) {
+  .lc-try { left: auto; top: 0; width: min(760px, 100vw); max-height: none; border-radius: 0; }
+  .lc-try-head { padding: 8px 12px 6px 20px; }
+  .lc-try-body {
+    display: grid;
+    grid-template-columns: min(52%, calc((var(--app-h) - 124px) * 4 / 3)) minmax(0, 1fr);
+    grid-auto-rows: min-content;
+  }
+  .lc-try-stage { grid-row: 1 / span 5; position: sticky; top: 0; }
+  .lc-try-body > :not(.lc-try-stage) { grid-column: 2; }
+  .lc-try-foot { padding: 8px 20px max(8px, env(safe-area-inset-bottom, 0px)); }
+  .lc-try-wear { width: auto; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lc-try { animation: none; }
+  .lc-try-throw-flight { display: none; }
+  .lc-try-throw-impact { animation: none; opacity: 1; }
+}
+
+/* Small pictures in the piece list of a set. */
+.lc-try-thumb > img { max-width: 100%; max-height: 100%; object-fit: contain; border-radius: var(--radius-fine); }
+.lc-try-mini-stool, .lc-try-mini-chip { position: relative; display: block; width: 36px; height: 36px; }
+.lc-try-mini-stool img, .lc-try-mini-chip img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
+.lc-try-mini-stool .lc-stool-ring { border-width: 1.5px; }
+.lc-try-mini-chip { width: 30px; height: 30px; }

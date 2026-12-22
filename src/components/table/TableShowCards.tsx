@@ -1,13 +1,15 @@
-import { useEffect, useRef, type CSSProperties } from 'react';
-import { AnimatePresence, motion, useReducedMotion, type Easing } from 'framer-motion';
+import type { CSSProperties } from 'react';
+import { AnimatePresence, motion, type Easing } from 'framer-motion';
+import { useReducedMotion } from '../../hooks/useReducedMotion';
 import type { CardCode } from '../../types/protocol';
 import { CARD_THROW_EASE } from '../../config/cardMotion';
+import { dealPlayed, shownCardKey, useDealLedger } from '../../utils/dealLedger';
 import PtCard, { type CardLook } from './PtCard';
 import type { Pt } from './layout';
 
 interface Props {
   handId: string;
-  playerId: string;
+  seatIndex: number;
   /** Hole cards of the seat (`''` / null where the card is not visible to this viewer). */
   cards: Array<CardCode | '' | null>;
   /** Which hole cards are tabled right now (thrown onto the felt). */
@@ -50,22 +52,18 @@ const SHADOW = {
  * lift and turn mid-flight, settle at 1.08 with a natural tilt. The cards stay on the felt until the next deal,
  * then glide away.
  */
-export default function TableShowCards({ handId, playerId, cards, tabled, from, holeFan, holeWidth, fan, isHero, lookOf }: Props) {
+export default function TableShowCards({ handId, seatIndex, cards, tabled, from, holeFan, holeWidth, fan, isHero, lookOf }: Props) {
   const reduce = useReducedMotion();
+  const isFreshThrow = useDealLedger();
   // Cards already on the felt keep their place; only newly tabled ones are staggered among themselves.
-  const seen = useRef<{ hand: string; idx: Set<number> }>({ hand: handId, idx: new Set() });
-  if (seen.current.hand !== handId) seen.current = { hand: handId, idx: new Set() };
-  const fresh = [0, 1].filter((i) => tabled[i] && !seen.current.idx.has(i));
-  useEffect(() => {
-    for (const i of [0, 1]) if (tabled[i]) seen.current.idx.add(i);
-  });
+  const leaving = [0, 1].filter((i) => tabled[i] && !dealPlayed(shownCardKey(handId, seatIndex, i)));
 
   const any = tabled.some(Boolean);
   return (
     <AnimatePresence>
       {any && (
         <motion.div
-          key={`${handId}-${playerId}`}
+          key={`${handId}-${seatIndex}`}
           className="kyoto-throw"
           data-qa="table-show"
           exit={
@@ -86,7 +84,8 @@ export default function TableShowCards({ handId, playerId, cards, tabled, from, 
             const startScale = isHero ? holeWidth / THROW_CARD_W : 0.84;
             const startRot = sign * (isHero ? 5 : 6);
             const rest = REST_TILT[i];
-            const order = Math.max(0, fresh.indexOf(i));
+            const thrown = isFreshThrow(shownCardKey(handId, seatIndex, i));
+            const order = Math.max(0, leaving.indexOf(i));
             const delay = order * STAGGER_S;
             const style = { left: `${landX}cqw` } as CSSProperties;
             const look = lookOf(code);
@@ -96,8 +95,8 @@ export default function TableShowCards({ handId, playerId, cards, tabled, from, 
                   key={`${handId}-${i}`}
                   className="kyoto-throw-card"
                   style={style}
-                  initial={{ opacity: 0, scale: 1.08, rotate: rest }}
-                  animate={{ opacity: 1 }}
+                  initial={thrown ? { opacity: 0, scale: 1.08, rotate: rest } : false}
+                  animate={{ opacity: 1, scale: 1.08, rotate: rest }}
                   transition={{ duration: 0.12 }}
                 >
                   <PtCard code={code} look={look} handHl={isHero} instant />
@@ -109,7 +108,7 @@ export default function TableShowCards({ handId, playerId, cards, tabled, from, 
                 key={`${handId}-${i}`}
                 className="kyoto-throw-card"
                 style={style}
-                initial={{ x: `${fx}cqw`, y: `${fy}cqw`, scale: startScale, rotate: startRot, opacity: 0 }}
+                initial={thrown && { x: `${fx}cqw`, y: `${fy}cqw`, scale: startScale, rotate: startRot, opacity: 0 }}
                 animate={{
                   x: '0cqw',
                   y: '0cqw',
@@ -130,7 +129,7 @@ export default function TableShowCards({ handId, playerId, cards, tabled, from, 
                 <motion.span
                   className="kyoto-throw-shadow"
                   aria-hidden
-                  initial={{ boxShadow: SHADOW.start }}
+                  initial={thrown && { boxShadow: SHADOW.start }}
                   animate={{ boxShadow: [SHADOW.start, SHADOW.mid, SHADOW.land] }}
                   transition={{ duration: THROW_S, delay, ease: ARC_EASE, times: [0, 0.52, 1] }}
                 />
@@ -138,7 +137,7 @@ export default function TableShowCards({ handId, playerId, cards, tabled, from, 
                   code={code}
                   look={look}
                   handHl={isHero}
-                  instant={isHero}
+                  instant={isHero || !thrown}
                   flipDuration={THROW_S * 0.7}
                   flipDelay={delay + THROW_S * 0.12}
                 />

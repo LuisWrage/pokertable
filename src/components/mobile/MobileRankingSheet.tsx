@@ -1,6 +1,6 @@
 import type { PublicTableState } from '../../types/protocol';
 import Drawer from '../common/Drawer';
-import { fmtAmount } from '../common/format';
+import { fmtAmount } from '../../utils/format';
 import { placeOf } from '../../utils/ranking';
 import { AmountText } from '../table/BetTag';
 

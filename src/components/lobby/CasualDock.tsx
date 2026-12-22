@@ -1,8 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
 import { soundEngine } from '../../audio/soundEngine';
-import { generateInviteKey, generateRoomCode } from '../../hooks/useRoute';
-import { saveCreateParams } from '../../hooks/useRoomConnection';
+import { generateInviteKey, generateRoomCode, splitInviteCode } from '../../hooks/useRoute';
+import { isUnknownTable, openOwnTable } from '../../room/ownTable';
+import { saveCreateParams, type CreateParams } from '../../room/roomSession';
 import { watchCasual } from '../../utils/publicCasual';
+import { randomCode } from '../../utils/randomCode';
 import { recordRecentRoom } from '../../utils/recentRooms';
 import JoinByCode from './JoinByCode';
 import { DEFAULT_CASUAL_PREVIEW, type CasualPreview } from './stageScene';
@@ -28,10 +30,12 @@ export default function CasualDock({ navigate, active, onPreview }: Props) {
   // Kept here, so a half-configured table survives a step back or a look at the shop.
   const [setup, setSetup] = useState<TableSetup>(DEFAULT_SETUP);
   const [created, setCreated] = useState('');
+  const [opening, setOpening] = useState(false);
   const [finding, setFinding] = useState(false);
   const [watchError, setWatchError] = useState('');
+  /** The question to the server that would lead to a table. Whoever leaves the step or Casual takes it back. */
   const pending = useRef<AbortController | null>(null);
-  useEffect(() => () => { pending.current?.abort(); pending.current = null; }, [active]);
+  useEffect(() => () => { pending.current?.abort(); pending.current = null; }, [active, step]);
   useEffect(() => { if (!active) setFinding(false); }, [active]);
 
   // The room shows the player's own table while it is being set up; otherwise the usual one.
@@ -58,12 +62,14 @@ export default function CasualDock({ navigate, active, onPreview }: Props) {
     }
   }
 
-  const create = () => {
+  const create = async () => {
     soundEngine.unlock();
+    if (opening) return;
     const code = generateRoomCode();
     const inviteKey = setup.isPublic ? generateInviteKey() : undefined;
     const pw = activePassword(setup);
-    saveCreateParams(code, {
+    const rules: CreateParams = {
+      creator: randomCode(16),
       sb: stake.smallBlind,
       bb: stake.bigBlind,
       stack: stackBB * stake.bigBlind,
@@ -72,17 +78,30 @@ export default function CasualDock({ navigate, active, onPreview }: Props) {
       visibility: setup.isPublic ? 'public' : 'private',
       ...(inviteKey ? { inviteKey } : {}),
       ...(pw ? { pw } : {}),
-    });
+    };
+    saveCreateParams(code, rules);
+    setOpening(true);
+    await openOwnTable(code, rules);
+    setOpening(false);
     const inviteCode = inviteKey ? `${code}-${inviteKey}` : code;
     recordRecentRoom(inviteCode, `${blindsLabel(stake)} · ${seats} Plätze`);
     setCreated(inviteCode);
-    setStep('ready');
+    // Whoever went back in the meantime stays there: the table waits under "Mit Code beitreten".
+    setStep((now) => (now === 'create' ? 'ready' : now));
   };
 
-  const join = (code: string) => {
+  /** Goes to the table. False when nobody opened one with this code. */
+  const join = async (code: string): Promise<boolean> => {
     soundEngine.unlock();
+    const controller = new AbortController();
+    pending.current = controller;
+    const unknown = await isUnknownTable(splitInviteCode(code).roomCode, controller.signal);
+    if (controller.signal.aborted) return true;
+    pending.current = null;
+    if (unknown) return false;
     recordRecentRoom(code);
     navigate(`/room/${code}`);
+    return true;
   };
 
   if (step === 'start') {
@@ -117,7 +136,13 @@ export default function CasualDock({ navigate, active, onPreview }: Props) {
   return (
     <section className="lc-dock lc-dock--casual lc-dock--step" data-qa="casual-lobby" data-step={step} aria-label="Casual">
       {step === 'create' && (
-        <TableSetupForm setup={setup} onChange={(patch) => setSetup((s) => ({ ...s, ...patch }))} onBack={() => setStep('start')} onCreate={create} />
+        <TableSetupForm
+          setup={setup}
+          opening={opening}
+          onChange={(patch) => setSetup((s) => ({ ...s, ...patch }))}
+          onBack={() => setStep('start')}
+          onCreate={() => void create()}
+        />
       )}
       {step === 'ready' && <TableReady code={created} setup={setup} onBack={() => setStep('create')} onEnter={() => navigate(`/room/${created}`)} />}
       {step === 'join' && <JoinByCode onBack={() => setStep('start')} onJoin={join} />}

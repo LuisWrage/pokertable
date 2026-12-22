@@ -63,11 +63,8 @@ nicht an der Domain, sie bleiben also erhalten. Nur die Sitzungscookies gelten p
 ## Lokal testen (ohne echte Anbieter)
 
 ```
-npm run build
-npx wrangler d1 migrations apply LEDGER_DB --local --config wrangler.accounts-local.jsonc --persist-to /tmp/acc-qa
-node scripts/qa/oauth-mock.mjs 9999 &
-npx wrangler dev --local --config wrangler.accounts-local.jsonc --port 8787 --persist-to /tmp/acc-qa &
-QA_BASE=http://localhost:8787 node scripts/qa/account-flow.mjs
+npm run dev                              # startet Seite, Server und einen Ersatz für Google und Discord
+node scripts/qa/account-flow.mjs         # in einem zweiten Fenster; braucht einen leeren Speicher (.wrangler/ löschen)
 ```
 
 Der Mock steht für beide Anbieter, prüft Client-Secret, Redirect-URI und (Google) PKCE. Unit-Tests: `tests/accounts.test.ts`.

@@ -1,0 +1,131 @@
+/* ==========================================================================
+   KyotoSwitch — tactile capsule switch + full clickable settings row.
+   Track 44x26, thumb 22x22, exactly 2px inset all round (concentric).
+   ========================================================================== */
+
+.kyoto-switch {
+  --ks-ease: cubic-bezier(0.32, 0.72, 0, 1);
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  box-sizing: border-box;
+  width: 44px;
+  height: 26px;
+  margin: 0;
+  padding: 2px;
+  border: none;
+  border-radius: 999px;
+  cursor: pointer;
+  flex-shrink: 0;
+  appearance: none;
+  -webkit-tap-highlight-color: transparent;
+  background: var(--surface-2);
+  box-shadow: inset 0 1.5px 3px rgba(0, 0, 0, 0.45), inset 0 0 0 1px var(--line);
+  transition: background-color var(--dur-slow) var(--ks-ease), box-shadow var(--dur-slow) ease;
+}
+/* 26px to look at, 44px to hit. */
+.kyoto-switch::after { content: ''; position: absolute; inset: -9px 0; }
+.kyoto-switch[aria-checked='true'] {
+  background: var(--switch-on);
+  box-shadow: inset 0 1.5px 3px rgba(0, 0, 0, 0.23), inset 0 0 0 1px var(--line-strong);
+}
+
+/* Hover: on the switch itself or anywhere on its row */
+.kyoto-switch:not(:disabled):hover,
+.kyoto-switch-row:not(.is-disabled):hover .kyoto-switch { background: var(--surface-3); }
+.kyoto-switch[aria-checked='true']:not(:disabled):hover,
+.kyoto-switch-row:not(.is-disabled):hover .kyoto-switch[aria-checked='true'] { background: var(--switch-on-hover); }
+
+/* Doubled class beats container rules such as `.kyoto-lobby button:focus-visible` */
+.kyoto-switch.kyoto-switch:focus { outline: none; }
+.kyoto-switch.kyoto-switch:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 2px var(--surface-0), 0 0 0 4px rgba(210, 194, 172, 0.72),
+    inset 0 1.5px 3px rgba(0, 0, 0, 0.45), inset 0 0 0 1px var(--line);
+}
+.kyoto-switch.kyoto-switch[aria-checked='true']:focus-visible {
+  box-shadow: 0 0 0 2px var(--surface-0), 0 0 0 4px rgba(210, 194, 172, 0.72),
+    inset 0 1.5px 3px rgba(0, 0, 0, 0.23), inset 0 0 0 1px var(--line-strong);
+}
+
+.kyoto-switch:disabled { opacity: 0.45; cursor: not-allowed; }
+
+/* ---- Thumb ---- */
+.kyoto-switch-thumb {
+  display: block;
+  width: 22px;
+  height: 22px;
+  border-radius: 999px;
+  pointer-events: none;
+  background: var(--washi-ivory);
+  box-shadow: 0 2px 5px rgba(0, 0, 0, 0.35), 0 0.5px 1.5px rgba(0, 0, 0, 0.23), inset 0 1px 0 rgba(255, 255, 255, 0.92);
+  transform: translateX(0);
+  transition: transform var(--dur-card) var(--ks-ease), width var(--dur-base) var(--ks-ease), background-color var(--dur-base) ease;
+  will-change: transform, width;
+}
+.kyoto-switch[aria-checked='true'] .kyoto-switch-thumb {
+  background: var(--washi-bright);
+  transform: translateX(18px); /* 44 - 4 padding - 22 thumb */
+}
+
+/* ---- Press stretch: held on the switch or anywhere on its row ---- */
+.kyoto-switch:not(:disabled):active .kyoto-switch-thumb,
+.kyoto-switch-row:not(.is-disabled):active .kyoto-switch-thumb {
+  width: 26px;
+  transform: translateX(0);
+}
+.kyoto-switch[aria-checked='true']:not(:disabled):active .kyoto-switch-thumb,
+.kyoto-switch-row:not(.is-disabled):active .kyoto-switch[aria-checked='true'] .kyoto-switch-thumb {
+  width: 26px;
+  transform: translateX(14px); /* 44 - 4 padding - 26 stretched thumb, stays flush right */
+}
+
+/* ---- Settings row ---- */
+.kyoto-switch-row {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  box-sizing: border-box;
+  min-height: 48px;
+  padding: 10px 14px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-panel);
+  background: rgba(22, 25, 32, 0.55);
+  cursor: pointer;
+  font-family: 'DM Sans Variable', var(--font-ui);
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+  transition: background-color var(--dur-base) ease, border-color var(--dur-base) ease;
+}
+.kyoto-switch-row:not(.is-disabled):hover {
+  background: var(--wash-1);
+  border-color: var(--line-strong);
+}
+.kyoto-switch-row.is-disabled { cursor: not-allowed; }
+.kyoto-switch-row.is-disabled .kyoto-switch-text { opacity: 0.55; }
+
+.kyoto-switch-text { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.kyoto-switch-label {
+  font-size: var(--text-14);
+  font-weight: 500;
+  line-height: 1.3;
+  letter-spacing: 0;
+  color: var(--washi-ivory);
+}
+.kyoto-switch-note { font-size: var(--text-12); color: var(--ink-muted); line-height: 1.35; }
+
+/* ---- Reduced motion: keep clear states, drop stretch and long glides ---- */
+@media (prefers-reduced-motion: reduce) {
+  .kyoto-switch { transition: background-color var(--dur-fast) ease, box-shadow var(--dur-fast) ease; }
+  .kyoto-switch-thumb { transition: transform var(--dur-fast) ease, background-color var(--dur-fast) ease; }
+  .kyoto-switch:not(:disabled):active .kyoto-switch-thumb,
+  .kyoto-switch-row:not(.is-disabled):active .kyoto-switch-thumb { width: 22px; transform: translateX(0); }
+  .kyoto-switch[aria-checked='true']:not(:disabled):active .kyoto-switch-thumb,
+  .kyoto-switch-row:not(.is-disabled):active .kyoto-switch[aria-checked='true'] .kyoto-switch-thumb {
+    width: 22px;
+    transform: translateX(18px);
+  }
+  .kyoto-switch-row { transition: none; }
+}

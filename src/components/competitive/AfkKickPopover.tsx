@@ -42,10 +42,10 @@ export default function AfkKickPopover({ seat, rect, myPlayerId, onVote, onClose
   const y = Math.min(window.innerHeight - 110, rect.bottom + 8);
 
   return (
-    <div ref={ref} className="kc-popover" style={{ left: x, top: y }} role="dialog" aria-label={`${seat.name} ist AFK`} data-qa="afk-popover">
+    <div ref={ref} className="kc-popover" style={{ left: x, top: y }} role="dialog" aria-label={`${seat.name} ist abwesend`} data-qa="afk-popover">
       <p className="kc-popover-title">
         <LineIcon name="afk" size={12} />
-        <span>{seat.name} ist AFK</span>
+        <span>{seat.name} ist abwesend</span>
       </p>
       {comp.pendingAfkKick || left !== null ? (
         <button type="button" className="kc-popover-btn" disabled>
@@ -53,7 +53,7 @@ export default function AfkKickPopover({ seat, rect, myPlayerId, onVote, onClose
         </button>
       ) : (
         <button type="button" className="kc-popover-btn" data-qa="afk-kick" disabled={voted} onClick={onVote}>
-          AFK-Kick{' '}
+          Platz freigeben{' '}
           <span className="kc-num">
             ({votes}/{needed})
           </span>

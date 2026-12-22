@@ -1,0 +1,19 @@
+/* One entry with a fixed order. Later files refine earlier ones: tokens and base, controls, lobby, table, then the two
+   phone layouts. A rule for a thing belongs into the file of that thing, next to its other rules. */
+@import './design-tokens.css';
+@import './base.css';
+@import './competitive.css';
+@import './hud.css';
+@import './lobbyCraft.css';
+@import './tableSetup.css';
+@import './cosmetics.css';
+@import './switch.css';
+@import './publicCasual.css';
+@import './drawers.css';
+@import './table.css';
+@import './seats.css';
+@import './cards.css';
+@import './stickers.css';
+@import './edge-glow.css';
+@import './portrait.css';
+@import './landscape.css';

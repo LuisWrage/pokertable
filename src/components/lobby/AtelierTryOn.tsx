@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
-import { CARD_BACK_SRC } from '../../config/assets';
+import { CARD_BACK_SRC, STONE_SRC, STOOL_SRC, TABLE_SRC } from '../../config/assets';
 import {
   BACKGROUND_SRC,
   BADGE_SRC,
@@ -9,15 +9,11 @@ import {
   catalogItem,
   type CosmeticLoadout,
 } from '../../cosmetics/loadout';
+import { useDialog } from '../../hooks/useDialog';
 import { betSeed, buildStackPile, pileColumns, tableChips } from '../../utils/chipBreakdown';
 import ChipStack from '../table/ChipStack';
 import WinMoment from '../table/WinMoment';
-import '../../styles/kyoto-cosmetics.css';
-import '../../styles/atelierTryOn.css';
 
-const STOOL_SRC = '/assets/raster/stool-topdown.webp';
-const STONE_SRC = '/assets/raster/floor-stone.webp';
-const TABLE_SRC = '/assets/raster/table-topdown.webp';
 const TRY_BET = pileColumns({ 100: 1, 5: 4 }, { columns: 2, perColumn: 6 }, betSeed(2));
 const TRY_STACK = buildStackPile(1625, tableChips(5, 10), 2);
 
@@ -58,22 +54,8 @@ export default function AtelierTryOn({ spec, onClose }: { spec: TryOnSpec | null
   const [play, setPlay] = useState(1);
   useEffect(() => setPlay((n) => n + 1), [spec?.key]);
 
-  useEffect(() => {
-    if (!spec) return;
-    const opener = document.activeElement instanceof HTMLElement ? document.activeElement : null;
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose();
-    };
-    window.addEventListener('keydown', onKey);
-    const raf = requestAnimationFrame(() => panel.current?.focus({ preventScroll: true }));
-    return () => {
-      window.removeEventListener('keydown', onKey);
-      cancelAnimationFrame(raf);
-      if (opener && opener.isConnected && opener !== document.body) opener.focus({ preventScroll: true });
-    };
-    // Focus moves once per opened panel, not on every new spec while it is open.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [!!spec]);
+  // One dialog for as long as it is open: another piece inside it does not move the focus.
+  useDialog(panel, spec !== null, onClose);
 
   if (!spec || typeof document === 'undefined') return null;
   // A portal: the lobby sheets may carry transforms, which would pin a fixed panel to them instead of the window.

@@ -11,11 +11,12 @@ import {
   type SummaryFrame,
 } from '../../competitive/summaryProgression';
 import { getTier } from '../../competitive/tiers';
+import { useDialog } from '../../hooks/useDialog';
 import { useNow } from '../../hooks/useNow';
+import { prefersReducedMotion } from '../../hooks/useReducedMotion';
 import Qty from '../lobby/Qty';
 import { Emblem, LineIcon } from './CompIcon';
-import { fmtClock, fmtInt, fmtSigned } from './format';
-import '../../styles/lobbyCraft.css';
+import { fmtClock, fmtInt, fmtSigned } from '../../utils/format';
 
 type Settlement = CompetitiveSummary['settlement'];
 
@@ -28,16 +29,12 @@ function contextLabel(s: Settlement): string {
 
 const TICK_EVERY_MS = 105;
 
-function prefersReducedMotion(): boolean {
-  return typeof window !== 'undefined' && typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-}
-
 /**
  * Drives the four-phase reveal (see summaryProgression.ts) with requestAnimationFrame. `skip()` jumps to the end.
  * Starts on the previous RP total; with reduced motion the final state is shown at once.
  */
-function useSummaryFrames(rpBefore: number, rpAfter: number): { frame: SummaryFrame; skip: () => boolean } {
-  const [frame, setFrame] = useState<SummaryFrame>(() => summaryFrameAt(0, rpBefore, rpAfter));
+function useSummaryFrames(rpBefore: number, rpAfter: number, position: number | null): { frame: SummaryFrame; skip: () => boolean } {
+  const [frame, setFrame] = useState<SummaryFrame>(() => summaryFrameAt(0, rpBefore, rpAfter, position));
   const raf = useRef(0);
   const finished = useRef(false);
 
@@ -45,7 +42,7 @@ function useSummaryFrames(rpBefore: number, rpAfter: number): { frame: SummaryFr
     finished.current = false;
     if (prefersReducedMotion()) {
       finished.current = true;
-      setFrame(summaryFinalFrame(rpBefore, rpAfter));
+      setFrame(summaryFinalFrame(rpBefore, rpAfter, position));
       return;
     }
     const start = performance.now();
@@ -53,7 +50,7 @@ function useSummaryFrames(rpBefore: number, rpAfter: number): { frame: SummaryFr
     const step = (now: number) => {
       if (finished.current) return;
       const elapsed = now - start;
-      const next = summaryFrameAt(elapsed, rpBefore, rpAfter);
+      const next = summaryFrameAt(elapsed, rpBefore, rpAfter, position);
       setFrame(next);
       // Quiet chip ticks that climb in pitch while a gain counts up (the sound engine honours the global mute).
       if (next.counting && rpAfter > rpBefore && elapsed - lastTick >= TICK_EVERY_MS) {
@@ -65,14 +62,14 @@ function useSummaryFrames(rpBefore: number, rpAfter: number): { frame: SummaryFr
     };
     raf.current = requestAnimationFrame(step);
     return () => cancelAnimationFrame(raf.current);
-  }, [rpBefore, rpAfter]);
+  }, [rpBefore, rpAfter, position]);
 
   /** Fast-forwards a running reveal. Returns false when it had already finished. */
   const skip = (): boolean => {
     if (finished.current) return false;
     finished.current = true;
     cancelAnimationFrame(raf.current);
-    setFrame(summaryFinalFrame(rpBefore, rpAfter));
+    setFrame(summaryFinalFrame(rpBefore, rpAfter, position));
     return true;
   };
   return { frame, skip };
@@ -86,12 +83,12 @@ function useSummaryFrames(rpBefore: number, rpAfter: number): { frame: SummaryFr
  * swallowed (part of) a penalty, the caption says so instead of showing a deduction that never landed.
  * A click anywhere on the screen fast-forwards the reveal.
  */
-export default function CompetitiveSummaryModal({ summary, onClose }: { summary: CompetitiveSummary; onClose: () => void }) {
+export default function CompetitiveSummaryModal({ summary, position, onClose }: { summary: CompetitiveSummary; position: number | null; onClose: () => void }) {
   const s = summary.settlement;
   const tier = getTier(s.tierId);
   const now = useNow(summary.lockedUntil !== null);
   const lockLeft = summary.lockedUntil !== null ? summary.lockedUntil - now : 0;
-  const { frame, skip } = useSummaryFrames(summary.rpBefore, summary.rpAfter);
+  const { frame, skip } = useSummaryFrames(summary.rpBefore, summary.rpAfter, position);
 
   const effective = summary.rpAfter - summary.rpBefore;
   const floorHit = s.penaltyApplied && s.rpDeduction > 0 && summary.rpAfter === 0 && -effective < s.rpDeduction;
@@ -99,8 +96,8 @@ export default function CompetitiveSummaryModal({ summary, onClose }: { summary:
   let caption: string | null = null;
   if (floorHit) caption = `Untergrenze erreicht · Strafe −${fmtInt(s.rpDeduction)} RP`;
   else if (s.penaltyApplied && s.rpDeduction > 0) caption = 'Strafe für den vorzeitigen Abbruch';
-  else if (s.commitmentFulfilled && s.escrowRp > 0) caption = `inklusive Escrow +${fmtInt(s.escrowRp)} RP`;
-  const forfeited = s.penaltyApplied && s.escrowForfeited > 0 ? `+${fmtInt(s.escrowForfeited)} RP Escrow verfallen` : null;
+  else if (s.commitmentFulfilled && s.escrowRp > 0) caption = `davon +${fmtInt(s.escrowRp)} RP aus den Pflicht-Händen`;
+  const forfeited = s.penaltyApplied && s.escrowForfeited > 0 ? `+${fmtInt(s.escrowForfeited)} RP aus dieser Runde verfallen` : null;
 
   const rank = frame.rank;
   const missing = frame.nextRank ? Math.max(0, frame.nextRank.minRp - summary.rpAfter) : 0;
@@ -109,14 +106,14 @@ export default function CompetitiveSummaryModal({ summary, onClose }: { summary:
   // Keyboard: the screen itself holds the focus (no ring around the button on arrival). Enter / Space / Escape first
   // fast-forward a running reveal, then continue.
   const rootRef = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    rootRef.current?.focus({ preventScroll: true });
-  }, []);
-  const onKey = (e: KeyboardEvent<HTMLDivElement>) => {
-    if (e.target !== e.currentTarget) return;
-    if (e.key !== 'Enter' && e.key !== ' ' && e.key !== 'Escape') return;
-    e.preventDefault();
+  const goOn = () => {
     if (!skip()) onClose();
+  };
+  useDialog(rootRef, true, goOn);
+  const onKey = (e: KeyboardEvent<HTMLDivElement>) => {
+    if (e.target !== e.currentTarget || (e.key !== 'Enter' && e.key !== ' ')) return;
+    e.preventDefault();
+    goOn();
   };
 
   return (
@@ -200,7 +197,7 @@ export default function CompetitiveSummaryModal({ summary, onClose }: { summary:
           <p className="lc-result-note">
             {forfeited}
             {forfeited && s.severity === 'ranking_warning' ? ' · ' : ''}
-            {s.severity === 'ranking_warning' && 'Wiederholte Abbrüche wirken sich direkt auf dein Season-Ranking aus.'}
+            {s.severity === 'ranking_warning' && 'Wiederholte Abbrüche wirken sich direkt auf deinen Platz in der Rangliste aus.'}
           </p>
         )}
         {lockLeft > 0 && (

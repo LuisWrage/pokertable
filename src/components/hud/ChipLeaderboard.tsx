@@ -1,7 +1,8 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { motion, useReducedMotion } from 'framer-motion';
+import { motion } from 'framer-motion';
+import { useReducedMotion } from '../../hooks/useReducedMotion';
 import type { PublicTableState } from '../../types/protocol';
-import { fmtAmount } from '../common/format';
+import { fmtAmount } from '../../utils/format';
 import { STICKER_HIT_PX, STICKER_RING_GAP_PX } from '../../utils/stickerMenu';
 import { placeOf } from '../../utils/ranking';
 import { AmountText } from '../table/BetTag';
@@ -10,8 +11,6 @@ interface Props {
   state: PublicTableState;
   mySeatIndex: number | null;
   showBB: boolean;
-  /** Hero is on the clock. The board rests bottom left, away from the action dock, so it no longer moves. */
-  heroTurn?: boolean;
 }
 
 /** Resting distance to the left and bottom edge (px). */
@@ -33,25 +32,41 @@ function useMedia(query: string): boolean {
   return match;
 }
 
-const WIDTH = 212;
+const WIDTH = 232;
 /** Air kept around every stool (names and rims stay readable). */
 const SEAT_MARGIN = 8;
-/** Scroll list: max height and inner block padding (the soft edge fades need a little air). */
-const LIST_MAX_H = 152;
-const LIST_PAD = 4;
-/** Expanded board height for n rows: padding 20 + head 22 + gap 6 + list + 2 border. */
-const expandedHeight = (rows: number) => 20 + 22 + 6 + Math.min(LIST_MAX_H, rows * 26 + 2 * LIST_PAD) + 2;
+/** Whole rows the open list shows at most and at least; the rest scrolls. */
+const MAX_ROWS = 6;
+const MIN_ROWS = 5;
+/** n rows of 26 plus the padding above and below them (the soft edge fades need a little air). */
+const listHeight = (rows: number) => rows * 26 + 8;
+/** Padding 20 + head 22 + gap 6 + list + 2 border. */
+const expandedHeight = (rows: number) => 20 + 22 + 6 + listHeight(rows) + 2;
+
+/** True when the box reaches onto the table: its rail is a pill, two half circles joined by straight sides. */
+function touchesTable(box: { left: number; right: number; top: number; bottom: number }): boolean {
+  const t = document.querySelector('.kyoto-stage .kyoto-table-img')?.getBoundingClientRect();
+  if (!t?.width) return false;
+  const r = t.height / 2;
+  const y = t.top + r;
+  const dx = Math.max(0, t.left + r - box.right, box.left - (t.right - r));
+  const dy = Math.max(0, box.top - y, y - box.bottom);
+  return Math.hypot(dx, dy) < r;
+}
 
 /**
- * Whether the full list fits bottom left without lying over a stool (live seat elements, hero with its sticker
- * orbit). False means the board rests as the one-line preview in the same spot.
+ * How many rows fit bottom left without lying over the table or a stool (live elements, the hero with its sticker
+ * orbit). 0 means the board rests as the one-line preview in the same spot.
  */
-function useFullFits(rows: number): boolean {
-  const [fits, setFits] = useState(true);
+function useRowsThatFit(players: number): number {
+  const [fits, setFits] = useState(MAX_ROWS);
   useLayoutEffect(() => {
     const check = () => {
       const h = window.innerHeight;
-      const box = { left: EDGE_LEFT, right: EDGE_LEFT + WIDTH, top: h - EDGE_BOTTOM - expandedHeight(rows), bottom: h - EDGE_BOTTOM };
+      const stage = document.querySelector('.kyoto-stage');
+      const zoom = (stage && Number(getComputedStyle(stage).getPropertyValue('--hud-zoom'))) || 1;
+      const bottom = h - EDGE_BOTTOM * zoom;
+      const boxOf = (rows: number) => ({ left: EDGE_LEFT * zoom, right: (EDGE_LEFT + WIDTH) * zoom, top: bottom - expandedHeight(rows) * zoom, bottom });
       // Stools are round: test the box against each stool circle (+8px air), not its square bounding box.
       const seats = [...document.querySelectorAll('.kyoto-stage .kyoto-seat, .kyoto-stage .kyoto-empty')]
         .map((el) => {
@@ -62,12 +77,16 @@ function useFullFits(rows: number): boolean {
         })
         .filter(({ r }) => r.width > 0)
         .map(({ r, radius }) => ({ x: r.left + r.width / 2, y: r.top + r.height / 2, r: radius + SEAT_MARGIN }));
-      const free = !seats.some((st) => {
-        const dx = st.x - Math.max(box.left, Math.min(st.x, box.right));
-        const dy = st.y - Math.max(box.top, Math.min(st.y, box.bottom));
-        return dx * dx + dy * dy < st.r * st.r;
-      });
-      setFits(free);
+      const isFree = (box: ReturnType<typeof boxOf>) =>
+        !touchesTable(box) &&
+        !seats.some((st) => {
+          const dx = st.x - Math.max(box.left, Math.min(st.x, box.right));
+          const dy = st.y - Math.max(box.top, Math.min(st.y, box.bottom));
+          return dx * dx + dy * dy < st.r * st.r;
+        });
+      let rows = Math.min(players, MAX_ROWS);
+      while (rows > 0 && !isFree(boxOf(rows))) rows = rows > MIN_ROWS ? rows - 1 : 0;
+      setFits(rows);
     };
     check();
     const t = window.setTimeout(check, 420); // seats settle after their entry motion
@@ -76,7 +95,7 @@ function useFullFits(rows: number): boolean {
       window.clearTimeout(t);
       window.removeEventListener('resize', check);
     };
-  }, [rows]);
+  }, [players]);
   return fits;
 }
 
@@ -112,10 +131,10 @@ export default function ChipLeaderboard({ state, mySeatIndex, showBB }: Props) {
   const reduce = useReducedMotion();
   const compact = useMedia(COMPACT_QUERY);
   const rowCount = state.seats.filter((x) => x && x.playerId).length;
-  const fits = useFullFits(rowCount);
+  const fits = useRowsThatFit(rowCount);
   // Manual choice wins; without one the board shows the full list where it fits and the preview otherwise.
   const [pinned, setPinned] = useState<'open' | 'closed' | null>(null);
-  const open = pinned ? pinned === 'open' : !compact && fits;
+  const open = pinned ? pinned === 'open' : !compact && fits > 0;
   const { ref: listRef, edges } = useScrollEdges(open, rowCount);
 
   const rows = useMemo(
@@ -160,6 +179,7 @@ export default function ChipLeaderboard({ state, mySeatIndex, showBB }: Props) {
         <ol
           ref={listRef}
           className={`kyoto-leaderboard-list kyoto-scroll${edges.up ? ' fade-up' : ''}${edges.down ? ' fade-down' : ''}`}
+          style={{ maxHeight: listHeight(fits || MAX_ROWS) }}
         >
           {rows.map((s, i) => (
             <motion.li

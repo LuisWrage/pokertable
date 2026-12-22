@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { memoryStorage } from './support/memoryStorage';
 import {
   SECOND_STRIKE_LOCK_MS,
   calculateRatholingMinBuyIn,
@@ -20,6 +21,7 @@ import {
   applySettlement,
   claimDailyReload,
   createLocalProfileRepository,
+  lastProfileDeadline,
   startSession,
   PROFILE_STORAGE_KEY,
 } from '../src/competitive/profileStore';
@@ -200,12 +202,22 @@ describe('daily reload', () => {
   });
 
   it('tops the bankroll up to 1,500 chips', () => {
-    const repo = createLocalProfileRepository(null, () => 0);
+    const repo = createLocalProfileRepository(memoryStorage(), () => 0);
     const p = { ...repo.load(), bankroll: 400 };
     const next = claimDailyReload(p, 10);
     expect(next.bankroll).toBe(1500);
     expect(next.lastDailyReloadAt).toBe(10);
     expect(claimDailyReload(next, 20)).toBe(next); // second claim blocked
+  });
+
+  it('names the end of the last countdown, so the lobby can stop looking at the clock', () => {
+    const fresh = createLocalProfileRepository(memoryStorage(), () => 0).load();
+    expect(lastProfileDeadline(fresh)).toBe(0);
+    expect(lastProfileDeadline({ ...fresh, competitiveLockedUntil: 5000 })).toBe(5000);
+    expect(lastProfileDeadline({ ...fresh, ratholingLocks: { basalt: { minBuyIn: 900, expiresAt: 7000 }, hinoki: { minBuyIn: 900, expiresAt: 6000 } } })).toBe(7000);
+    // The reload wait only counts while the button is on the screen, with a small bankroll.
+    expect(lastProfileDeadline({ ...fresh, lastDailyReloadAt: 10 })).toBe(0);
+    expect(lastProfileDeadline({ ...fresh, bankroll: 40, lastDailyReloadAt: 10 })).toBe(10 + 24 * HOUR);
   });
 });
 
@@ -227,11 +239,6 @@ describe('AFK and kick-vote helpers', () => {
 });
 
 describe('profile store and leaderboard', () => {
-  function memoryStorage() {
-    const m = new Map<string, string>();
-    return { getItem: (k: string) => m.get(k) ?? null, setItem: (k: string, v: string) => void m.set(k, v), m };
-  }
-
   it('persists a stable profile in localStorage with the default bankroll', () => {
     const storage = memoryStorage();
     const repo = createLocalProfileRepository(storage, () => 0);
@@ -240,12 +247,12 @@ describe('profile store and leaderboard', () => {
     expect(a.rp).toBe(0);
     expect(a.seasonId).toBe('S1');
     expect(repo.load().playerId).toBe(a.playerId);
-    expect(storage.m.has(PROFILE_STORAGE_KEY)).toBe(true);
+    expect(storage.data.has(PROFILE_STORAGE_KEY)).toBe(true);
   });
 
   it('books buy-in, settlement, strikes, lock and ratholing floor', () => {
     const now = 10 * HOUR;
-    const repo = createLocalProfileRepository(null, () => now);
+    const repo = createLocalProfileRepository(memoryStorage(), () => now);
     let p = startSession(repo.load(), { roomCode: 'COMP-BASALT-ABCDE', tierId: 'basalt', buyIn: 1500, startedAt: now });
     expect(p.bankroll).toBe(3500);
     const settled: CompetitiveSessionSettlement = {
@@ -273,14 +280,40 @@ describe('profile store and leaderboard', () => {
     expect(p.openSession).toBeNull();
     expect(p.ratholingLocks.basalt).toEqual({ minBuyIn: 1900, expiresAt: now + 30 * MIN });
 
+    p = startSession(p, { roomCode: settled.roomCode, tierId: 'basalt', buyIn: 1500, startedAt: now });
     p = applySettlement(p, { ...settled, payoutChips: 0, netChips: -1500, penaltyApplied: true, rpDelta: -10, newLockDurationMs: SECOND_STRIKE_LOCK_MS }, now);
     expect(p.earlyLeaveTimestamps).toEqual([now]);
     expect(p.competitiveLockedUntil).toBe(now + SECOND_STRIKE_LOCK_MS);
     expect(p.rp).toBe(0);
   });
 
+  it('books a settlement once, however often the table sends it', () => {
+    const now = 10 * HOUR;
+    const code = 'COMP-BASALT-ABCDE';
+    const repo = createLocalProfileRepository(memoryStorage(), () => now);
+    const won: CompetitiveSessionSettlement = {
+      id: 'first', roomCode: code, tierId: 'basalt', reason: 'leave', buyInTotal: 1500, payoutChips: 1900, netChips: 400, activeHandsPlayed: 18,
+      requiredActiveHands: 18, commitmentFulfilled: true, escrowRp: 10, escrowForfeited: 0, rpDeduction: 0, rpDelta: 10, penaltyApplied: false,
+      severity: 'none', strikeCount: 0, newLockDurationMs: 0,
+    };
+    const session = { roomCode: code, tierId: 'basalt' as const, buyIn: 1500, startedAt: now };
+    let p = applySettlement(startSession(repo.load(), session), won, now);
+    expect(p.bankroll).toBe(5400);
+    // Browser "back" opens the table again: it repeats the settlement, nothing is open any more.
+    expect(applySettlement(p, won, now)).toBe(p);
+    // Same table, next session: the old settlement comes first and must not close the new one.
+    p = startSession(p, session);
+    expect(applySettlement(p, won, now)).toBe(p);
+    p = applySettlement(p, { ...won, id: 'second', payoutChips: 1000, netChips: -500, rpDelta: 0 }, now);
+    expect(p.bankroll).toBe(4900);
+    expect(p.openSession).toBeNull();
+    // The list of booked settlements survives a reload.
+    repo.save(p);
+    expect(repo.load().bookedSettlements).toEqual(['first', 'second']);
+  });
+
   it('books the buy-in back when a session never settled', () => {
-    const repo = createLocalProfileRepository(null, () => 0);
+    const repo = createLocalProfileRepository(memoryStorage(), () => 0);
     const p = startSession(repo.load(), { roomCode: 'COMP-BASALT-X1Y2Z', tierId: 'basalt', buyIn: 2000, startedAt: 0 });
     expect(abandonOpenSession(p).bankroll).toBe(START_BANKROLL);
   });

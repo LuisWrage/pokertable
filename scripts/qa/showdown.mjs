@@ -31,12 +31,12 @@ const RECORDER = () => {
         flights: q('.kyoto-flight').filter((el) => vis(el) > 0.05).map(box),
         // Phone: a sweep runs below the community cards (`is-under`), so it can never cover an index there.
         above: q('.kyoto-flight:not(.is-under)').filter((el) => vis(el) > 0.05).map(box),
-        oppFaces: q('img.kyoto-card[alt="3H"], img.kyoto-card[alt="KS"]').filter((el) => { if (vis(el) < 0.5) return false; const m = new DOMMatrixReadOnly(getComputedStyle(el.closest('.kyoto-pcard-flip') ?? el).transform); return !(m.m11 < 0); }).length,
-        shown: q('[data-qa="shown-cards"], .m-opp-shown, .kyoto-shown-cards, .kyoto-table-show').filter((el) => vis(el) > 0.5).length,
+        oppFaces: q('img.kyoto-card[src*="3H"], img.kyoto-card[src*="KS"]').filter((el) => { if (vis(el) < 0.5) return false; const m = new DOMMatrixReadOnly(getComputedStyle(el.closest('.kyoto-pcard-flip') ?? el).transform); return !(m.m11 < 0); }).length,
+        shown: q('[data-qa="table-show"]').filter((el) => vis(el) > 0.5).length,
         winner: q('[data-qa="winner"]').filter((el) => vis(el) > 0.3).length,
         winAmt: q('[data-qa="win-amount"]').filter((el) => vis(el) > 0.3).map((el) => el.textContent),
         pot: q('[data-qa="pot"]').filter((el) => vis(el) > 0.3).map((el) => el.textContent.replace(/\s+/g, ' ').trim()),
-        status: q('.kyoto-turn-text, .m-status, [data-qa="status-line"]').map((el) => el.textContent.trim()).filter(Boolean),
+        status: q('.kyoto-turn-text').map((el) => el.textContent.trim()).filter(Boolean),
         line: q('[data-qa="winner-line"]').filter((el) => vis(el) > 0.3).map((el) => ({ text: el.textContent.trim(), box: box(el) })),
         stacks: q('[data-qa="seat"] .kyoto-player-stack').map((el) => el.textContent),
         corners: q('.kyoto-stage img.kyoto-card[alt]').filter((el) => el.alt && vis(el) > 0.5).map((el) => { const r = el.getBoundingClientRect(); return [r.left, r.top, r.width * 0.42, r.height * 0.36]; }).filter((r) => r[2] > 4),
@@ -51,7 +51,7 @@ const browser = await launch();
 for (const [w, h] of sizes) {
   const id = `${w}x${h}${reduce ? '-reduced' : ''}`;
   const deck = riggedDeck([['3H', 'KS'], ['8D', '7H']], ['3C', 'JH', '6S', '5S', 'KC']);
-  const room = await new MockRoom({ seats: 2, sb: 10, bb: 20, stack: 2000, names: ['Sora'], decks: [deck] }).init();
+  const room = await new MockRoom({ seats: 2, sb: 10, bb: 20, stack: 2000, names: ['Sora'], decks: [deck], timings: { showdownHoldMs: 20_000, showWindowMs: 20_000 } }).init();
   const page = await openPage(browser, { w, h, dpr: 1, reducedMotion: reduce ? 'reduce' : 'no-preference' });
   await page.addInitScript(RECORDER);
   await room.attach(page);

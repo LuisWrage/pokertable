@@ -1,10 +1,12 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
-import { fmtChips } from '../common/format';
+import { fmtChips } from '../../utils/format';
 import { ChoiceRail, SetupRow, StepHead, withNumbers } from './SetupRows';
 import { blindsLabel, foldedSummary, MAX_PASSWORD, SEAT_OPTIONS, STAKES, stepStack, TIMER_OPTIONS, type TableSetup } from './tableSetup';
 
 interface Props {
   setup: TableSetup;
+  /** The table is being opened on the server. */
+  opening: boolean;
   onChange: (patch: Partial<TableSetup>) => void;
   onBack: () => void;
   onCreate: () => void;
@@ -16,7 +18,7 @@ const number = (n: number) => ({ value: n, label: <span className="lc-num">{n}</
  * "Tisch erstellen": first who may join, then one line per setting. Everything is preset, so the button at the end
  * always works; the table above shows blinds, seats and stack while they change.
  */
-export default function TableSetupForm({ setup, onChange, onBack, onCreate }: Props) {
+export default function TableSetupForm({ setup, opening, onChange, onBack, onCreate }: Props) {
   const { stake, seats, stackBB, timer, password, isPublic } = setup;
   const [moreOpen, setMoreOpen] = useState(false);
   const listRef = useRef<HTMLDivElement>(null);
@@ -109,8 +111,8 @@ export default function TableSetupForm({ setup, onChange, onBack, onCreate }: Pr
         </div>
 
         <div className="lc-setup-actions">
-          <button type="submit" className="lc-cta" data-qa="casual-create">
-            Tisch eröffnen
+          <button type="submit" className="lc-cta" data-qa="casual-create" disabled={opening}>
+            {opening ? 'Wird eröffnet …' : 'Tisch eröffnen'}
           </button>
         </div>
       </div>

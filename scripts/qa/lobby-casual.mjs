@@ -1,6 +1,6 @@
 /**
  * Casual menu, step by step: start, "Tisch erstellen" (folded and with all options), the finished table, "Mit Code
- * beitreten", an invalid code, and the longest name in the top line. In every step the text is readable, nothing is
+ * beitreten", an invalid and an unknown code, and the longest name in the top line. In every step the text is readable, nothing is
  * cut, the main button stands on the screen without scrolling and no stool lies on a line of the menu.
  *   node scripts/qa/lobby-casual.mjs <WxH,...> [tag]
  */
@@ -23,6 +23,12 @@ const stepAudit = ({ main, touch }) => {
   if (!r || r.top < 0 || r.bottom > innerHeight + 0.5 || !(top === cta || cta.contains(top))) out.push(`${main} is not on the screen`);
   for (const cell of dock.querySelectorAll('.lc-rail-option, .lc-set-name, .lc-set-summary, .lc-ghost, .lc-cta')) {
     if (shown(cell) && cell.scrollWidth > cell.clientWidth + 1) out.push(`"${cell.textContent}" is wider than its cell`);
+    const list = cell.closest('.lc-set-list')?.getBoundingClientRect();
+    if (list && shown(cell) && cell.getBoundingClientRect().right > list.right + 0.5) out.push(`"${cell.textContent}" is cut at the edge of the list`);
+  }
+  const buttons = [...dock.querySelectorAll('.lc-ghost, .lc-cta')].filter(shown).map((b) => [b.textContent, b.getBoundingClientRect()]);
+  for (const [i, [name, a]] of buttons.entries()) {
+    for (const [other, b] of buttons.slice(i + 1)) if (a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom) out.push(`"${name}" runs under "${other}"`);
   }
   if (touch) {
     for (const b of dock.querySelectorAll('button, input')) {
@@ -49,6 +55,13 @@ for (const [w, h] of sizes) {
     { code: 'CLUB-8K4P9', label: '10 / 20 · 6 Plätze', at: 2 },
     { code: 'CLUB-7HM3T-AB2CDE', label: '50 / 100 · 9 Plätze', at: 1 },
   ])));
+  // The server of the tables: keeps the rules it is given, and knows no table nobody opened.
+  const opened = new Map();
+  await page.route('**/parties/main/CLUB-*', (route) => {
+    const room = new URL(route.request().url()).pathname.split('/').at(-1);
+    if (route.request().method() === 'POST') opened.set(room, route.request().postDataJSON());
+    return route.fulfill({ json: { configured: opened.has(room), seatsTaken: 0 } });
+  });
   await page.goto(`${BASE}/`);
   await settle(page, 1500);
   const touch = await page.evaluate(() => matchMedia('(pointer: coarse)').matches);
@@ -86,8 +99,9 @@ for (const [w, h] of sizes) {
   await page.locator('#setup-pw').fill('geheim');
   await step('options', 'casual-create');
   await hit(qa('casual-create'));
-  const params = await page.evaluate(() => JSON.stringify({ ...sessionStorage }));
-  await step('ready', 'casual-enter', expect(/geheim/.test(params) && /15000/.test(params), 'the settings are not handed to the room'));
+  await qa('casual-enter').waitFor();
+  const rules = opened.get(await qa('created-code').textContent());
+  await step('ready', 'casual-enter', expect(rules?.pw === 'geheim' && rules.stack === 15000 && rules.seats === 9, `the table got other rules: ${JSON.stringify(rules)}`));
 
   await hit(qa('setup-back'));
   await hit(qa('setup-back'));
@@ -97,7 +111,7 @@ for (const [w, h] of sizes) {
   const join = page.locator('#lobby-join');
   await join.fill('XY');
   await join.press('Enter');
-  await step('bad-code', 'casual-join', await page.evaluate(() => {
+  const errorProblems = () => page.evaluate(() => {
     const err = document.querySelector('[data-qa="join-error"]');
     if (!err) return ['no error shown'];
     const r = err.getBoundingClientRect();
@@ -105,7 +119,22 @@ for (const [w, h] of sizes) {
     const out = top && err.contains(top) ? [] : ['the error is not visible'];
     for (const n of err.querySelectorAll('.lc-num')) if (n.getClientRects().length > 1) out.push(`"${n.textContent}" breaks apart`);
     return out;
-  }));
+  });
+  await step('bad-code', 'casual-join', await errorProblems());
+  // A code nobody opened a table with: said here, not discovered at an empty table. A table played last can be gone too.
+  const saysUnknown = async (code) => {
+    await settle(page, 500);
+    const said = (await qa('join-error').textContent({ timeout: 1000 }).catch(() => '')) ?? '';
+    return [
+      ...expect(/gibt es nicht/.test(said) && new URL(page.url()).pathname === '/', `stays silent: "${said}" at ${page.url()}`),
+      ...expect((await join.inputValue()) === code, `the field does not show ${code}`),
+    ];
+  };
+  await join.fill('CLUB-ZZZZZ');
+  await join.press('Enter');
+  await step('unknown-code', 'casual-join', [...(await saysUnknown('CLUB-ZZZZZ')), ...(await errorProblems())]);
+  await hit(page.locator('.lc-recent-row').last());
+  await step('unknown-recent', 'casual-join', await saysUnknown('CLUB-7HM3T-AB2CDE'));
 
   // Name edit with the longest name.
   await hit(page.locator('[data-qa="name"]'));

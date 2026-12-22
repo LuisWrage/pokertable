@@ -1,3 +1,4 @@
+import type { CardCode } from '../../types/protocol';
 import { cardRank, type HandHighlightResult } from '../../utils/handHighlight';
 
 /** German display text for the hero hand readout. Ranks are read from the highlighted cards, not parsed from English. */
@@ -29,6 +30,13 @@ const PLURAL: Record<number, string> = {
   2: 'Zweien', 3: 'Dreien', 4: 'Vieren', 5: 'Fünfen', 6: 'Sechsen', 7: 'Siebenen', 8: 'Achten', 9: 'Neunen',
   10: 'Zehnen', 11: 'Buben', 12: 'Damen', 13: 'Könige', 14: 'Asse',
 };
+
+const SUIT_DE: Record<string, string> = { S: 'Pik', H: 'Herz', D: 'Karo', C: 'Kreuz' };
+
+/** Spoken name of a card: "TD" -> "Karo Zehn". */
+export function germanCardName(code: CardCode): string {
+  return `${SUIT_DE[code.slice(-1)]} ${SINGULAR[cardRank(code)]}`;
+}
 
 /** The table's German name for a hand rank label of the engine ("One Pair" -> "Paar"); unknown labels pass through. */
 export function germanHandLabel(label: string): string {

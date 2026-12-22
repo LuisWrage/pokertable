@@ -12,8 +12,11 @@ export const ROW_GAP_PX = 4;
 export const ROW_AIR_PX = 8;
 /** The sent sticker flies this long; then its table sticker takes over on the same spot, in the same size (ms). */
 export const FLIGHT_MS = 340;
-/** After landing it stands there for the table sticker (a slow frame, a slow server), then fades under it (ms). */
-export const LANDED_HOLD_MS = 200;
+/**
+ * After landing it stands there for the table sticker, long enough for a slow phone or server, then fades under it
+ * (ms). Both together end before the table sticker starts to rise (30 % of its life, `m-sticker-stay`).
+ */
+export const LANDED_HOLD_MS = 420;
 export const LANDED_FADE_MS = 180;
 /** How far above / below the row a sliding finger still holds its sticker (px): the thumb covers the row itself. */
 const HOLD_ABOVE_PX = 64;

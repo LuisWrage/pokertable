@@ -54,8 +54,9 @@ const audit = (page, minTarget) => page.evaluate((minTarget) => {
   }
   for (const el of document.querySelectorAll('button, a[href], input, select, [role="tab"], [role="switch"], [role="button"]')) {
     if (!vis(el) || el.disabled) continue;
+    // A long form scrolls: every control is measured where the player would bring it to tap it.
+    el.scrollIntoView({ block: 'center', behavior: 'instant' });
     const r0 = el.getBoundingClientRect();
-    if (r0.bottom < 0 || r0.top > vh) continue;
     // What a finger reaches counts (a target may be carried by an enlarged hit area).
     const cx = r0.left + r0.width / 2;
     const cy = r0.top + r0.height / 2;
@@ -64,11 +65,9 @@ const audit = (page, minTarget) => page.evaluate((minTarget) => {
       return !!t && (t === el || el.contains(t) || t.contains(el) && t.tagName === 'LABEL');
     };
     if (!reach(0, 0)) continue; // covered or scrolled under something: not reachable here at all
-    let rw = 0;
-    let rh = 0;
-    for (let d = 1; d <= 40; d++) { if (reach(d - 0.5, 0) && reach(-(d - 0.5), 0)) rw = 2 * d; else break; }
-    for (let d = 1; d <= 40; d++) { if (reach(0, d - 0.5) && reach(0, -(d - 0.5))) rh = 2 * d; else break; }
-    const r = { width: Math.max(rw, 0), height: Math.max(rh, 0) };
+    // From the middle to where it stops answering, each way: the text need not sit in the middle of its row.
+    const run = (dx, dy) => { let d = 0; while (d < 40 && reach(dx * (d + 0.5), dy * (d + 0.5))) d += 1; return d; };
+    const r = { width: run(1, 0) + run(-1, 0), height: run(0, 1) + run(0, -1) };
     if (r.width < minTarget - 0.5 || r.height < minTarget - 0.5) out.push(`target ${Math.round(r.width)}x${Math.round(r.height)}: "${(el.getAttribute('aria-label') || el.textContent || el.placeholder || '').trim().slice(0, 28)}" .${el.className.toString().slice(0, 28)}`);
   }
   const de = document.documentElement;

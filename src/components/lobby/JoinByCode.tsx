@@ -5,13 +5,16 @@ import { StepHead, withNumbers } from './SetupRows';
 
 interface Props {
   onBack: () => void;
-  onJoin: (code: string) => void;
+  /** Goes to the table; false when nobody opened one with this code. */
+  onJoin: (code: string) => Promise<boolean>;
 }
 
 /** "Mit Code beitreten": one field, and the own tables played last, one tap away. */
 export default function JoinByCode({ onBack, onJoin }: Props) {
   const [input, setInput] = useState('');
-  const [error, setError] = useState(false);
+  /** `code`: not a code at all. `table`: nobody opened a table with it. */
+  const [error, setError] = useState<'code' | 'table' | null>(null);
+  const [asking, setAsking] = useState(false);
   const [recent] = useState(() => readRecentRooms(3));
   const [mouse] = useState(() => window.matchMedia('(pointer: fine)').matches);
   const fieldRef = useRef<HTMLInputElement>(null);
@@ -26,14 +29,25 @@ export default function JoinByCode({ onBack, onJoin }: Props) {
     const looksPasted = raw.includes('/') || /\s/.test(raw.trim()) || raw.length > 24;
     const extracted = looksPasted ? smartExtractRoomCode(raw) : null;
     setInput(extracted ?? raw.toUpperCase());
-    setError(false);
+    setError(null);
+  };
+
+  const join = async (code: string) => {
+    setError(null);
+    setAsking(true);
+    const found = await onJoin(code);
+    setAsking(false);
+    if (found) return;
+    setInput(code);
+    setError('table');
+    if (mouse) fieldRef.current?.focus();
   };
 
   const submit = (e: FormEvent) => {
     e.preventDefault();
     const code = smartExtractRoomCode(input) ?? extractRoomCode(input);
-    if (code) onJoin(code);
-    else setError(true);
+    if (code) void join(code);
+    else setError('code');
   };
 
   return (
@@ -58,13 +72,17 @@ export default function JoinByCode({ onBack, onJoin }: Props) {
               autoCapitalize="characters"
               spellCheck={false}
               enterKeyHint="go"
-              aria-invalid={error}
+              aria-invalid={error !== null}
               aria-describedby={error ? 'lobby-join-error' : undefined}
             />
           </div>
           {error && (
             <p className="lc-error" id="lobby-join-error" role="alert" data-qa="join-error">
-              Das ist kein gültiger Code. Er sieht so aus: <span className="lc-num lc-nowrap">CLUB-XXXXX</span>
+              {error === 'table' ? (
+                'Diesen Tisch gibt es nicht. Prüf den Code oder frag nach einem neuen Link.'
+              ) : (
+                <>Das ist kein gültiger Code. Er sieht so aus: <span className="lc-num lc-nowrap">CLUB-XXXXX</span></>
+              )}
             </p>
           )}
           {recent.length > 0 && (
@@ -75,7 +93,7 @@ export default function JoinByCode({ onBack, onJoin }: Props) {
               <ul className="lc-recent" aria-labelledby="join-recent">
                 {recent.map((r) => (
                   <li key={r.code}>
-                    <button type="button" className="lc-set lc-recent-row" onClick={() => onJoin(r.code)}>
+                    <button type="button" className="lc-set lc-recent-row" disabled={asking} onClick={() => void join(r.code)}>
                       <span>{withNumbers(r.label.replace(/\s*\/\s*/, '/'))}</span>
                       <span className="lc-recent-code lc-num">{r.code}</span>
                       <span className="kyoto-ui-icon kyoto-ui-icon--chevron-down" aria-hidden="true" />
@@ -87,8 +105,8 @@ export default function JoinByCode({ onBack, onJoin }: Props) {
           )}
         </div>
         <div className="lc-setup-actions">
-          <button type="submit" className="lc-cta" data-qa="casual-join">
-            Beitreten
+          <button type="submit" className="lc-cta" data-qa="casual-join" disabled={asking}>
+            {asking ? 'Wird gesucht …' : 'Beitreten'}
           </button>
         </div>
       </div>

@@ -3,15 +3,10 @@ import { FIELD_STEP_MS, seasonFieldAt } from '../../competitive/seasonField';
 import { buildSeasonLeaderboard, SEASON_LABEL } from '../../competitive/seasonLeaderboard';
 import type { CompetitiveProfile } from '../../competitive/profileStore';
 import { getRankForRp, rankProgress } from '../../competitive/tiers';
+import { prefersReducedMotion } from '../../hooks/useReducedMotion';
 import { Emblem, LineIcon } from './CompIcon';
 import Qty from '../lobby/Qty';
-import { fmtInt } from './format';
-
-function fmtBb(n: number): string {
-  const v = Math.round(n * 10) / 10;
-  const s = Math.abs(v).toLocaleString('de-DE', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
-  return `${v > 0 ? '+' : v < 0 ? '−' : ''}${s}`;
-}
+import { fmtInt, fmtSignedTenth } from '../../utils/format';
 
 /** Places gained or lost since yesterday. Nothing for a player who kept their place. */
 function Move({ by }: { by: number | null }) {
@@ -63,14 +58,16 @@ export default function SeasonLeaderboard({ profile, name }: { profile: Competit
   const ownTop = useCallback(() => {
     const row = ownRow.current;
     const box = list.current;
-    return row && box ? Math.max(0, row.offsetTop - box.offsetTop - (box.clientHeight - row.offsetHeight) / 2) : 0;
+    if (!row || !box) return 0;
+    // Whole rows only: the list never opens on half a player.
+    const above = Math.round((row.offsetTop - box.offsetTop - (box.clientHeight - row.offsetHeight) / 2) / row.offsetHeight);
+    return Math.max(0, above * row.offsetHeight);
   }, []);
   useEffect(() => {
     if (list.current) list.current.scrollTop = ownTop();
   }, [ownTop]);
   const jump = () => {
-    const calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    list.current?.scrollTo({ top: atTop ? ownTop() : 0, behavior: calm ? 'auto' : 'smooth' });
+    list.current?.scrollTo({ top: atTop ? ownTop() : 0, behavior: prefersReducedMotion() ? 'auto' : 'smooth' });
   };
 
   return (
@@ -113,14 +110,14 @@ export default function SeasonLeaderboard({ profile, name }: { profile: Competit
               )}
             </p>
             <div className="lc-progress" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(progress.fraction * 100)}>
-              <span className="lc-progress-fill" style={{ width: `${Math.round(progress.fraction * 100)}%`, background: (progress.next ?? progress.current).accentColor }} />
+              <span className="lc-progress-fill" style={{ width: `${Math.round(progress.fraction * 100)}%`, background: rank.accentColor }} />
             </div>
           </div>
         </div>
       </header>
 
       {/* Column heads stand outside the scroll area, so the rows can pass under a soft fade instead of a solid bar. */}
-      <div className="lc-rows" role="table" aria-label="Season-Rangliste">
+      <div className="lc-rows" role="table" aria-label="Saison-Rangliste">
         <div className="lc-row lc-row--head" role="row">
           <span role="columnheader">#</span>
           <span role="columnheader">Spieler</span>
@@ -163,7 +160,7 @@ export default function SeasonLeaderboard({ profile, name }: { profile: Competit
                 {fmtInt(r.hands)}
               </span>
               <span role="cell" className={`lc-col-num lc-col-bb lc-num ${r.netBb > 0 ? 'is-pos' : r.netBb < 0 ? 'is-neg' : ''}`}>
-                {fmtBb(r.netBb)}
+                {fmtSignedTenth(r.netBb)}
               </span>
               <span role="cell" className="lc-col-num lc-num">
                 {fmtInt(r.rp)}

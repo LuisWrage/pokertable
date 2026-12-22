@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import type { ClientMessage, PublicTableState } from '../../types/protocol';
 import Drawer from '../common/Drawer';
-import { fmtChips } from '../common/format';
+import { fmtChips } from '../../utils/format';
 
 interface Props {
   open: boolean;
@@ -26,12 +26,17 @@ export default function AdminDrawer({ open, onClose, state, myPlayerId, send, sh
   const big = Number(bb);
   const blindsValid = Number.isInteger(small) && Number.isInteger(big) && small > 0 && big >= small;
   const blindsChanged = small !== state.config.smallBlind || big !== state.config.bigBlind;
+  /** Blinds sent during a hand reach the table with the next one: until then the drawer confirms them itself. */
+  const [sent, setSent] = useState<{ small: number; big: number } | null>(null);
+  const blindsSent = sent?.small === small && sent.big === big;
   const digits = (v: string) => v.replace(/\D/g, '').slice(0, 7);
 
   // Removing a player asks once more, in the row itself.
   const [confirmKick, setConfirmKick] = useState<string | null>(null);
   useEffect(() => {
-    if (!open) setConfirmKick(null);
+    if (open) return;
+    setConfirmKick(null);
+    setSent(null);
   }, [open]);
 
   return (
@@ -69,19 +74,22 @@ export default function AdminDrawer({ open, onClose, state, myPlayerId, send, sh
           <button
             type="button"
             className="kd-btn is-primary"
-            disabled={!blindsValid || !blindsChanged}
-            onClick={() => send({ type: 'admin:updateBlinds', smallBlind: small, bigBlind: big })}
+            disabled={!blindsValid || !blindsChanged || blindsSent}
+            onClick={() => {
+              send({ type: 'admin:updateBlinds', smallBlind: small, bigBlind: big });
+              setSent({ small, big });
+            }}
           >
             Übernehmen
           </button>
         </div>
         <p className={`kd-hint${sb && bb && !blindsValid ? ' is-error' : ''}`} role="status">
-          {sb && bb && !blindsValid ? 'Der Big Blind muss mindestens so hoch sein wie der Small Blind.' : 'Gilt ab der nächsten Hand.'}
+          {sb && bb && !blindsValid ? 'Der Big Blind muss mindestens so hoch sein wie der Small Blind.' : blindsSent ? `Übernommen: ${fmtChips(small)} / ${fmtChips(big)} ab der nächsten Hand.` : 'Gilt ab der nächsten Hand.'}
         </p>
       </section>
 
       <section className="hud-section">
-        <h3>Rebuy-Anfragen</h3>
+        <h3>Nachkauf-Anfragen</h3>
         {state.pendingRebuys.length === 0 ? (
           <div className="kd-card kd-empty">Keine offenen Anfragen</div>
         ) : (
@@ -143,9 +151,11 @@ export default function AdminDrawer({ open, onClose, state, myPlayerId, send, sh
                   </span>
                 ) : s.playerId !== myPlayerId && !s.isBot && (
                   <span className="kd-row-actions">
-                    <button type="button" className="kd-btn is-ghost is-sm" onClick={() => send({ type: 'admin:forceSitOut', playerId: s.playerId })}>
-                      Aussetzen
-                    </button>
+                    {s.status === 'sitting_out' ? <span className="kd-row-note">setzt aus</span> : (
+                      <button type="button" className="kd-btn is-ghost is-sm" onClick={() => send({ type: 'admin:forceSitOut', playerId: s.playerId })}>
+                        Aussetzen
+                      </button>
+                    )}
                     <button
                       type="button"
                       className="kd-btn is-ghost is-danger is-sm"

@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { LIMITS, PokerTable, type TableTimings } from '../party/pokerTable';
+import { PokerTable } from '../party/pokerTable';
+import { CLOSE_CODES, LIMITS, type TableTimings } from '../party/table/options';
 import { parseClientMessage } from '../party/clientMessages';
 import { createCasualEconomyAdapter } from '../src/engine/economyHooks';
 import { createShuffledDeck } from '../src/engine/pokerEngine';
@@ -307,6 +308,38 @@ describe('PokerTable — hand state machine', () => {
     s = h.state('spec');
     expect(s.street).toBe('flop');
     expect(s.activeSeatIndex).toBe(1); // BB first postflop
+  });
+
+  it('asks the small blind nothing when the big blind is all-in for less than the small blind', async () => {
+    const h = makeHarness({ decks: [riggedDeck([['AS', 'AH'], ['KS', 'KH']], ['2C', '7D', '9H', '3S', '5D'])] });
+    await setupTable(h, 2);
+    h.table.debugServerState().seats[1]!.stack = 4; // 10/20: less than the small blind
+    await h.send('a', { type: 'admin:startHand' });
+    let s = h.state('spec');
+    expect(s.activeSeatIndex).toBeNull();
+    expect(s.uncalledReturn).toMatchObject({ seatIndex: 0, amount: 6 });
+    await h.tick(3600);
+    s = h.state('spec');
+    expect(s.street).toBe('showdown');
+    expect(s.lastHandLog?.winners.map((w) => [w.name, w.amount])).toEqual([['Ben', 8]]);
+  });
+
+  it('tells the clients when the seat on the clock may not raise', async () => {
+    const h = makeHarness();
+    await setupTable(h, 3);
+    h.table.debugServerState().seats[2]!.stack = 90;
+    await h.send('a', { type: 'admin:startHand' });
+    expect(h.state('spec').raiseAllowed).toBe(true);
+    await h.act('a', 'raise', 60);
+    await h.act('b', 'call');
+    await h.act('c', 'allin'); // 90 is less than a full raise over 60
+    expect(h.state('spec')).toMatchObject({ activeSeatIndex: 0, raiseAllowed: false });
+    await h.act('a', 'call');
+    await h.act('b', 'call');
+    expect(h.state('spec')).toMatchObject({ street: 'flop', activeSeatIndex: 1, raiseAllowed: true });
+    await h.act('b', 'allin');
+    // Everybody else is all-in: there is nobody left to raise.
+    expect(h.state('spec')).toMatchObject({ activeSeatIndex: 0, raiseAllowed: false });
   });
 
   it('returns an unmatched overbet without marking the losing shover as a winner', async () => {
@@ -1116,6 +1149,33 @@ describe('Regression — password gates viewing', () => {
     );
   });
 
+  it('counts wrong passwords for the whole room, so reconnecting does not buy new guesses', async () => {
+    const h = makeHarness();
+    await h.connect('a', { ...CREATE, pw: 'pizza' });
+    await h.join('a', 0, 'Anna');
+    const authA = h.auth('a');
+    for (let i = 0; i < LIMITS.roomPasswordGuesses; i++) await h.connect(`g${i}`, { pw: `guess${i}` });
+    // Now even the right one has to wait, otherwise a guesser would learn it. A seated player still gets back in.
+    await h.connect('late', { pw: 'pizza' });
+    expect(h.lastError('late')).toBe('PASSWORD_LOCKED');
+    expect(h.syncCount('late')).toBe(0);
+    await h.connect('a2', { pid: authA.playerId, token: authA.seatToken });
+    expect(h.state('a2').seats[0]?.isConnected).toBe(true);
+    await vi.advanceTimersByTimeAsync(LIMITS.passwordGuessRefillMs);
+    await h.connect('later', { pw: 'pizza' });
+    expect(h.syncCount('later')).toBe(1);
+  });
+
+  it('sockets waiting at the password make room for people who know it', async () => {
+    const h = makeHarness();
+    await h.connect('a', { ...CREATE, pw: 'pizza' });
+    for (let i = 1; i < LIMITS.maxConnections; i++) await h.connect(`idle${i}`);
+    await h.connect('b', { pw: 'pizza' });
+    expect(h.syncCount('b')).toBe(1);
+    expect(h.closes).toEqual([{ conn: 'idle1', code: CLOSE_CODES.madeRoom }]);
+    expect(h.table.debugStats().connections).toBe(LIMITS.maxConnections);
+  });
+
   it('sockets that connected before the room got its password lose their view', async () => {
     const h = makeHarness();
     await h.connect('early');
@@ -1233,6 +1293,30 @@ describe('Regression — bookkeeping, emoji cooldown, pause & all-in leave', () 
     // Anna's old socket is now a spectator and may re-sit with her 4010.
     await h.join('a', 0, 'Anna');
     expect(h.state('spec').seats[0]).toMatchObject({ playerId: ids.a, stack: 4010 });
+  });
+
+  it('a kicked all-in player keeps the claim on the pot and leaves after the hand', async () => {
+    const deck = riggedDeck([['AS', 'AH'], ['7D', '2C'], ['KS', 'KD']], ['QC', '9H', '4S', 'JD', '3H']);
+    const h = makeHarness({ decks: [deck] });
+    const ids = await setupTable(h, 3);
+    await h.send('a', { type: 'admin:startHand' });
+    await h.act('a', 'call');
+    await h.act('b', 'allin');
+    const token = h.auth('b').seatToken;
+    await h.send('a', { type: 'admin:kick', playerId: ids.b });
+    expect(h.lastError('b')).toBe('KICKED');
+    expect(h.state('spec').seats[1]).toMatchObject({ playerId: ids.b, status: 'allin' });
+    // The seat token is dead at once, although the hand is still running.
+    await h.connect('b2', { pid: ids.b, token });
+    expect(h.lastError('b2')).toBe('SESSION_EXPIRED');
+
+    await h.act('c', 'fold');
+    await h.act('a', 'call');
+    await h.tick(5 * 1200);
+    expect(h.state('spec').lastHandLog?.winners.map((w) => w.playerId)).toEqual([ids.b]);
+    await h.tick(5000);
+    expect(h.state('spec').seats[1]).toBeNull();
+    expect(h.economy.onPlayerCashOut).toHaveBeenCalledWith(expect.objectContaining({ playerId: ids.b, remainingStack: 4020 }));
   });
 });
 
