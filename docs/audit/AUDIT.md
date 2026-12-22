@@ -17,7 +17,7 @@ Diese Datei ist das Gedächtnis des Audits: jeder Befund steht hier mit Beleg, U
 6. Auf dem Desktop ruckelte ausgerechnet die häufigste Bewegung, das Wegwerfen der Karten.
 7. Die Spuren der Runde-für-Runde-Arbeit waren überall: 27 Gestaltungsdateien, die sich gegenseitig überschrieben, Farben ohne gemeinsame Quelle, Anleitungen, die nicht mehr stimmten.
 8. Eine einzige Server-Datei mit über 4.300 Zeilen machte jede Änderung riskant.
-9. Heute sind alle kritischen und hohen Befunde behoben und durch Tests abgesichert, die vorher rot waren.
+9. Heute sind alle kritischen und hohen Befunde behoben. Fehler in Regeln, Server und Abrechnung sichern Tests, die vorher rot waren; Fehler im Aussehen sichern Prüfungen im Browser und der Bildvergleich.
 10. Offen sind Entscheidungen, die nur du treffen kannst, vor allem: simulierte Spieler, Rechtliches, Preise und die Saison.
 
 **Die fünf größten Baustellen (und was daraus wurde)**
@@ -26,8 +26,8 @@ Diese Datei ist das Gedächtnis des Audits: jeder Befund steht hier mit Beleg, U
 | --- | --- | --- |
 | 1 | Regeln, Fairness und Abrechnung: A-1, A-2, B-1 bis B-7, C-1 bis C-4, C-9, C-10 | behoben, jeder Fall mit eigenem Test |
 | 2 | Tische überstehen Neustart und Verbindungsabbruch: B-5, C-12, C-14, K-1 | behoben |
-| 3 | Kleine und quer gehaltene Bildschirme: D-1 bis D-22, D-51 bis D-61 | behoben |
-| 4 | Gestaltungsdateien ohne Ordnung: G-1 bis G-9 | 17 statt 27 Dateien, eine Quelle für Farben und Ebenen |
+| 3 | Kleine und quer gehaltene Bildschirme: D-1 bis D-22, D-51 bis D-64 | behoben bis auf das Formular „Tisch erstellen“ (D-7, kommt mit PR 63), gekürzte Namen am Handy (D-15) und das Tablet hochkant (D-29) |
+| 4 | Gestaltungsdateien ohne Ordnung: G-1 bis G-9 | 17 statt 27 Dateien, benannte Farben und Ebenen, 182 statt 432 verschiedene Farbwerte |
 | 5 | Riesige Dateien: G-10, J-1 | Server in 24 Teile, Tischrahmen in Bausteine, Startseite lädt die Hälfte |
 
 ## Ausgangslage (gemessen auf 3d465ac)
@@ -88,6 +88,8 @@ Bilder pro Sekunde auf dem Produktions-Build, CPU vierfach gedrosselt: Austeilen
 | B-19 | niedrig | Ausgerüstete Hocker-Rahmen sind an öffentlichen und Competitive-Tischen für alle unsichtbar. | `sanitizeStateForPlayer` entfernt `frame` für alle Plätze, damit Bots nicht auffallen. | Bots bekommen einen Standardrahmen, Menschen behalten ihren. | behoben |
 | B-20 | niedrig | Veraltete Pakete mit bekannten Lücken über `partykit` (nur lokale Entwicklung) und `zod`. | Versionen. | `zod` anheben, `partykit` prüfen. | behoben (0 Meldungen; `partykit` ist ganz weg) |
 | B-21 | – | Kartenlecks auf jedem Weg geprüft (Zustand, letzte Hand, Abrechnung, Rabbit Hunt, Muck, gezeigte Karten, Zuschauer, Wiederverbindung, Bots, Fehlertexte): keines gefunden, gelesen und in 60.000 Händen automatisch geprüft. SQL nur mit Parametern, Anmeldung mit State und PKCE, `/ops` geschützt, keine Geheimnisse in der Git-Historie, jede Hand genau einmal im Ledger. | – | – | bleibt |
+| B-22 | mittel | Ein Skript kann beliebig viele eigene Tische anlegen; jeder bleibt 30 Tage gespeichert. | Keine Grenze für das Anlegen. | 30 Tische pro Minute und Internetadresse, danach „429“. | behoben (`tableBudget.test.ts`) |
+| B-23 | niedrig | Wer den Tischcode kennt, kann mit 20 falschen Passwörtern das Beitreten für alle kurz sperren. | Die Grenze gilt für den ganzen Raum. | Eine Grenze je Verbindung wäre durch neue Verbindungen zu umgehen, dann wären Passwörter erratbar. | bleibt (alle 3 Sekunden wird ein Versuch frei; wer schon sitzt, ist nicht betroffen) |
 
 ### C. Frontend-Technik
 
@@ -123,6 +125,7 @@ Bilder pro Sekunde auf dem Produktions-Build, CPU vierfach gedrosselt: Austeilen
 | C-28 | niedrig | Kleinere Punkte: Passwortfeld blitzt auf und verliert seine Eingabe, Sendepuffer ohne Verbindung, Listener-Objekt wird bei jedem Zeichnen neu gebaut, erstes Bild leer bei `useRasterAsset`, fehlgeschlagene Töne bleiben als „kaputt“ gemerkt (`soundEngine.ts:310`). | – | einzeln | behoben |
 | C-29 | mittel | 19 abgeschaltete Hook-Regeln: `useCompetitiveRecovery.ts:91` liest einen veralteten Wert (Fehler), `TomatoThrowOverlay.tsx:274` und `BoardSlots.tsx:88` hängen mit C-20 zusammen, 16 sind harmlos, aber unnötig. | Abhängigkeiten umgangen statt gelöst. | Alle 19 auflösen. | behoben |
 | C-30 | hoch | Ein Doppeltipp auf den Sticker-Knopf schickt auf einem beschäftigten Handy sofort einen Sticker ab, den niemand gewählt hat. Gefunden, weil `sticker.mjs` unter Last manchmal rot war. | Die Sperre gegen den zweiten Tipp begann beim Aufbau der Zeile, nicht erst, wenn sie zu sehen ist. | Die Sperre beginnt mit dem ersten gezeigten Bild; ein Klick, der zu einem alten Tipp gehört, zählt nicht. | behoben (`sticker.mjs`, „double tap on a busy phone“, vorher rot) |
+| C-31 | mittel | Competitive nach einem Neustart des Servers: leerer Tisch mit sechs Plätzen, die alle ablehnen; der Buy-In kommt erst zurück, wenn man selbst in die Lobby geht. | Die Seite wartete auf einen Tisch, der sie nicht mehr kennt. | Buy-In zurück und mit Meldung in die Lobby. | behoben (`session-state.mjs`) |
 
 ### D. Gestaltung
 
@@ -135,8 +138,8 @@ Beurteilt nur anhand von Bildern: 24 Bildschirme in 16 Größen (`scripts/qa/gal
 | D-3 | hoch | Lobby 1024x768 mit „Anmelden“: „5.000“ steht auf dem Reiter „Shop“. | Reiter und Kontostand teilen sich denselben Platz. | Nebenangaben bei dieser Breite weglassen. | behoben |
 | D-4 | hoch | Fold-Sieg quer (844 bis 956): die drei Knöpfe „Zeigen“ ragen unten aus dem Bild. | Zeile hängt unter den Karten. | Feste Zeile am unteren Rand. | behoben |
 | D-5 | hoch | Showdown quer und Desktop, neun Spieler: Zwei gezeigte Hände liegen beim falschen Spieler (8♥8♣ und K♠10♦ vertauscht), die eigene Hand liegt neben dem Nachbarn. | Berechnete Ablageplätze (`compute-show-landing.mjs`) ordnen nicht nach Sitz. | Berechnung verbessern, Plätze neu erzeugen. | behoben |
-| D-6 | hoch | Handy quer und ab 1920 breit: Betragsfeld läuft bei „1.250.000“ über das „+“ bzw. wird abgeschnitten, ohne Tausenderpunkte. | Feste Breite. | Eigene Spalte, Schrift stuft ab, deutsches Format. | behoben |
-| D-7 | mittel | Lobby 375x667 „Tisch erstellen“: „Beitreten“ ist unten abgeschnitten. | Höhe reicht nicht. | Dichter setzen. | offen (das Formular wird in PR 63 ersetzt, dort gelöst) |
+| D-6 | hoch | Handy quer und ab 1920 breit: Betragsfeld läuft bei „1.250.000“ über das „+“ bzw. wird abgeschnitten, ohne Tausenderpunkte. | Feste Breite. | Eigene Spalte, Schrift stuft ab, deutsches Format. | behoben (am Desktop nachgebessert: auch „12.500.000“ passt; `bet-input.mjs`) |
+| D-7 | mittel | Lobby „Tisch erstellen“: Am kleinen Handy (375x667) ist „Beitreten“ unten abgeschnitten, quer (667x375, 844x390) liegen „Tisch eröffnen“ und „Beitreten“ ganz oder halb unter dem Bildrand und kommen erst beim Wischen. | Höhe reicht nicht. | Dichter setzen. | offen (PR 63 ersetzt das Formular; dort in allen Größen angesehen, alles sichtbar) |
 | D-8 | mittel | Zusammenfassung am Handy: Lobby-Text scheint durch. | Durchsichtiger Hintergrund. | Lobby dahinter ausblenden. | behoben |
 | D-9 | mittel | Anprobe quer: Vorschau zeigt den Platz nicht, Preis und Liste liegen außerhalb ohne Hinweis. | Hochformat-Aufbau im Querformat. | Vorschau und Liste nebeneinander. | behoben |
 | D-10 | mittel | Anprobe, Set-Liste: Kartenbild überdeckt das Hockerbild. | Feste Maße. | Abstand. | behoben |
@@ -150,7 +153,7 @@ Beurteilt nur anhand von Bildern: 24 Bildschirme in 16 Größen (`scripts/qa/gal
 | D-18 | mittel | Einsatz-Beschriftungen („1.000.000“) liegen auf Karten, Board oder am Pot (667x375 liest sich „5.0001.015.000“). | Keine Rücksicht auf lange Zahlen. | Abstand, kurze Schreibweise. | behoben |
 | D-19 | mittel | Dealer-Knopf liegt auf dem eigenen Chipstapel (neun Plätze, quer); Karte verdeckt ihn bei 375x667. | Berechneter Ankerpunkt. | Ankerpunkt anpassen. | behoben |
 | D-20 | mittel | Eigener Chipstapel am Handy hoch: verdeckt die Linie, die rechte Karte verdeckt den Stapel. | Ankerpunkt. | Weiter oben und innen. | behoben |
-| D-21 | mittel | Handy quer: das Wort „Pot“ fehlt, die Zahl wirkt wie ein weiterer Einsatz. | Platz gespart. | Wort zeigen. | behoben |
+| D-21 | mittel | Handy quer: das Wort „Pot“ fehlt, die Zahl wirkt wie ein weiterer Einsatz. | Platz gespart. | Wort zeigen. | behoben (Ausnahme: liegen am kleinen Handy quer Einsätze direkt neben einer sehr langen Zahl, steht dort nur die Zahl; sonst immer „Pot“, bei Side Pots „3 Pots“) |
 | D-22 | mittel | Abrechnung zeigt den Stack vom Beginn der Hand, Tisch und Host-Steuerung den aktuellen. | Zwei Quellen. | Spalte ehrlich benennen oder aktuellen Stack zeigen. | behoben |
 | D-23 | mittel | Wartender Tisch: Freie Plätze sieht man nur im Hochformat; die Meldung liegt auf den Kartenfeldern und wächst bei 2560 auf 30 px. Freie Plätze heißen einmal „+“, einmal „Platz“. | Drei Aufbauten, drei Lösungen. | Ein Platzhalter für alle. | behoben |
 | D-24 | mittel | Desktop: „Check / Fold“, „Auto-Check“ und der All-in-Hinweis stehen 225 px weiter links als die Aktionskonsole. | Andere Breite. | Gleiche rechte Kante. | behoben |
@@ -158,7 +161,7 @@ Beurteilt nur anhand von Bildern: 24 Bildschirme in 16 Größen (`scripts/qa/gal
 | D-26 | mittel | 2560x1440: der Tisch wächst, Schrift, Kopfzeile, Konsole und Sticker bleiben klein. | Feste Pixelwerte. | Mitwachsen lassen. | behoben |
 | D-27 | mittel | Sticker-Kranz: der Totenkopf liegt auf der eigenen Karte. | Fester Kreis. | Kartenbereich aussparen. | bleibt (die Regel vom Sticker-Menü legt den Kranz ausdrücklich über Platz und Karten; er verdeckt nur die untere Ecke, solange er offen ist) |
 | D-28 | mittel | Passwort-Bildschirm: am Desktop und quer schwarz statt Steinboden; BB, Einladen und Rangliste schon vor dem Eintritt; Lücke, wo die Blinds fehlen. | Bedienelemente ohne Tisch. | Boden zeigen, Bedienelemente erst am Tisch. | behoben |
-| D-29 | mittel | Tablet 768x1024: Tisch nutzt nur gut die Hälfte der Breite. 1024x768: Tisch steht links, die Überschrift mittig zum Bildschirm. | Handy- bzw. Desktop-Aufbau ohne Zwischenstufe. | Breite nutzen, Überschrift über den Tisch. | behoben |
+| D-29 | mittel | Tablet 768x1024: Tisch nutzt nur gut die Hälfte der Breite. 1024x768: Tisch steht links, die Überschrift mittig zum Bildschirm. | Handy- bzw. Desktop-Aufbau ohne Zwischenstufe. | Breite nutzen, Überschrift über den Tisch. | teilweise (Überschrift steht über dem Tisch; hochkant am Tablet ist der Tisch durch die Höhe begrenzt und bleibt so breit wie vorher) |
 | D-30 | mittel | Überschrift berührt den obersten Hocker (1366x768, 1280x720). | Abstand. | 8 px mehr. | behoben |
 | D-31 | mittel | Ausgegraute Hauptknöpfe („Platz nehmen“, „Tisch öffnen“) sind blasser als „Abbrechen“ (Kontrast 2,6 bis 3,2). | Deckkraft. | Lesbar grau, Fläche erkennbar. | behoben |
 | D-32 | mittel | Zu blasser Text: „Fold“ im Hocker 3,8, „4,0 BB“ 3,9, Platzhalter „CLUB-XXXXX“ 3,4. | Farben unter 4,5. | Aufhellen. | behoben |
@@ -176,7 +179,7 @@ Beurteilt nur anhand von Bildern: 24 Bildschirme in 16 Größen (`scripts/qa/gal
 | D-44 | niedrig | Liga-Balken gold in der Rangliste, grau in der Zusammenfassung. | Zwei Bauteile. | Eine Farbe und Dicke. | behoben |
 | D-45 | niedrig | Gesperrte Stufen zeigen nur ein Schloss; bei 360 und 375 ragt es über den Rand. | Text fehlt. | „Ab N RP“. | behoben |
 | D-46 | niedrig | Wörter: „Shop“ öffnet „Atelier“; „Tisch erstellen“ und „Tisch eröffnen“; „inklusive Escrow +18 RP“; „Bankroll“ und „Chips“; „Pflicht-Hände“ und „3 Orbits Pflicht“. | Gewachsen. | Eine Wortliste. | teilweise (Wortliste umgesetzt; „Tisch eröffnen“ löst PR 63; „Shop“ und „Atelier“ stehen beide in datierten Entscheidungen) |
-| D-47 | niedrig | Lobby-Abstände: Unterstrich „Privat“ berührt den Hinweis, „Blinds“ klebt am falschen Block, „Anmelden“-Strich hängt 15 px tief, Name stößt an „Anmelden“, drei linke Kanten bei 768, zwei bei 956. | Einzelwerte. | Einheitliche Abstände. | behoben (eine Kante für Kopfzeile, Menü und Listen; die Abstände im Formular „Tisch erstellen“ löst PR 63) |
+| D-47 | niedrig | Lobby-Abstände: Unterstrich „Privat“ berührt den Hinweis, „Blinds“ klebt am falschen Block, „Anmelden“-Strich hängt 15 px tief, Name stößt an „Anmelden“, drei linke Kanten bei 768, zwei bei 956. | Einzelwerte. | Einheitliche Abstände. | behoben (eine Kante für Kopfzeile, Menü, Listen und die Konto-Seite; die Abstände im Formular „Tisch erstellen“ löst PR 63) |
 | D-48 | niedrig | Lobby-Texte: „per Code.“ und „tragen“ stehen allein in Zeile zwei; bei 2560 steht „Tisch eröffnen“ 800 px neben dem Formular; unterster Hocker berührt Text (quer). | Feste Breiten. | Breite anpassen. | behoben (umbricht ausgewogen; der Abstand bei 2560 gehört zum Formular aus PR 63) |
 | D-49 | niedrig | Preise in zwei Schriften, Einzelteile „gratis“ mit durchgestrichenem Preis, Sets ohne „gratis“. | Zwei Bauteile. | Gleiche Darstellung (Preise selbst: Frage H-5). | Frage (gehört zu H-5) |
 | D-50 | niedrig | Datenschutzseite in einer anderen Schrift. | Eigenes Stylesheet. | Schrift der App. | behoben |
@@ -191,12 +194,16 @@ Beurteilt nur anhand von Bildern: 24 Bildschirme in 16 Größen (`scripts/qa/gal
 | D-59 | niedrig | Handy quer: Die angehobene Gewinnerkarte berührt die Tischkarten, die eigene Karte das Wort „Pot“, jeweils 2 bis 3 px. | Anheben in festen Pixeln, zu hohe Zeile. | Anheben in Prozent der Kartenhöhe, engere Zeile. | behoben (`flow.mjs`, `accept-turn.mjs`) |
 | D-60 | niedrig | Sechsstellige Stacks in Big Blinds liegen auf dem Holzring. | „Host“ nimmt die Zeile darüber. | „Host“ macht dann Platz. | behoben (`type-sizes.mjs`) |
 | D-61 | niedrig | Schalter „Effekte anderer dezent“ und einzelne Textknöpfe der Lobby sind nur 26 bis 36 px hoch zu tippen. | Eigene Bauteile ohne Tippfläche. | 44 px. | behoben (`lobby.mjs`) |
+| D-62 | hoch | All-in quer und am Desktop: Die eigenen, offen gezeigten Karten verdecken den Pot. Entstanden durch meine erste Reparatur von D-5, gefunden von der Gegenprüfung. | Die Berechnung der Ablageplätze kannte die Pot-Zeile nicht. | Pot-Zeile frei halten, Karten bleiben auf dem Tuch; mehrere Pots als „3 Pots“ in einer Zeile. | behoben (`shown-hands.mjs`, `tableChipGeometry.test.ts`) |
+| D-63 | mittel | Shop: Der Strich durch frühere Preise fehlte bei einzelnen Zeilen. | Zahl und „€“ sind ein eigener Kasten, der den Strich nicht übernimmt. | Strich weitergeben. | behoben (`cosmetics.mjs`; ob die Preise dort stehen sollen: Frage 3) |
+| D-64 | niedrig | 1024x768: Die offene Rangliste liegt auf dem Holzrand des Tisches. | Sie wich nur den Hockern aus. | Sie weicht auch dem Tisch aus und zeigt dann fünf statt sechs Zeilen. | behoben (`look.mjs`) |
 
 ### E. Handy und Tablet
 
 | Kennung | Schwere | Befund und Beleg | Ursache | Lösung | Status |
 | --- | --- | --- | --- | --- | --- |
 | E-1 | mittel | Als installierte App ist das Handy auf Hochformat gesperrt, obwohl es ein Querformat gibt (`public/manifest.webmanifest`). | `"orientation": "portrait"`. | Sperre entfernen. | behoben |
+| E-2 | – | Echtes iPhone: Safari lief hier nur in seiner Linux-Fassung (WebKitGTK), nicht auf einem Gerät. | Kein Gerät vorhanden. | Prüfliste unten. | bleibt (siehe [Prüfliste für echte Geräte](#prüfliste-für-echte-geräte)) |
 
 ### F. Animation
 
@@ -214,11 +221,11 @@ Beurteilt nur anhand von Bildern: 24 Bildschirme in 16 Größen (`scripts/qa/gal
 | G-2 | niedrig | 19 Exporte, die niemand benutzt; 294 überflüssige `export`. | Entfernen. | behoben |
 | G-3 | niedrig | Rund 379 tote CSS-Regeln (etwa 1.560 Zeilen), vor allem `kyoto-lobby.css`, `kyoto-competitive.css`, `kyoto-indigo.css`. | Entfernen, mit Bildvergleich. | behoben |
 | G-4 | mittel | CSS-Reihenfolge hängt am JavaScript-Import; Korrekturschichten (`kyoto-polish`, `kyoto-feel`, `kyoto-ingame`, `kyoto-atmosphere`) überschreiben `table.css` und `hud.css`, 27 Regeln mit widersprüchlichen Werten. | Eine Einstiegsdatei mit fester Reihenfolge, Schichten einarbeiten. | behoben (eine Einstiegsdatei, 27 → 17 Dateien, jede nach ihrem Inhalt benannt) |
-| G-5 | mittel | Farben, `z-index`, Dauern, Kurven ohne gemeinsame Quelle (Zahlen oben). | Tokens. | behoben (Farben, die Ebenen über dem Tisch und die Dauern der Übergänge haben Namen in `design-tokens.css`, Farben und Ebenen hält `tests/designTokens.test.ts` dort; Ebenen im Tisch selbst bleiben Zahlen in `table.css`, die Länge einer Bewegung steht bei der Bewegung) |
+| G-5 | mittel | Farben, `z-index`, Dauern, Kurven ohne gemeinsame Quelle (Zahlen oben). | Tokens. | behoben für Farben, die Ebenen über dem Tisch und die Dauern der Übergänge (Namen in `design-tokens.css`, Farben und Ebenen hält `tests/designTokens.test.ts` dort). Bewusst bei ihrem Teil geblieben: Licht und Schatten einzelner Karten und Chips, Ebenen im Tisch, eigene Kurven von Bewegungen. Eine feste Stufung für Abstände gibt es nicht |
 | G-6 | niedrig | 21 ungenutzte Bilder in `public/assets`, `floor-wood.webp` = `floor-stone.webp`, Ausweichpfade auf PNG-Dateien, die es nicht gibt (`useRasterAsset.ts:11`, `assetPreloader.ts:14`). | Entfernen. | behoben |
 | G-7 | niedrig | Schrift Cormorant Garamond wird geladen, aber nur von toten Regeln benutzt. | Entfernen. | behoben |
 | G-8 | niedrig | Tests und Skripte nach Arbeitsrunden benannt (`review2fFixes`, `upgrade2f`, `casual-2c` …), Kommentare verweisen auf Review-Runden. | Umbenennen nach Inhalt, Verweise entfernen. | behoben |
-| G-9 | mittel | Kein Linter, kein automatischer Lauf bei jedem Push, Playwright mit fest eingetragenem Pfad, `worker/` und `scripts/` werden nie geprüft. | Einrichten. | behoben (ESLint, GitHub-Lauf bei jedem Push, `npm run check`) |
+| G-9 | mittel | Kein Linter, kein automatischer Lauf bei jedem Push, Playwright mit fest eingetragenem Pfad, `worker/` und `scripts/` werden nie geprüft. | Einrichten. | behoben (ESLint, GitHub-Lauf bei jedem Push, `npm run check`, Typprüfung auch für `worker/` und `scripts/`) |
 | G-10 | mittel | `party/pokerTable.ts` hat 4.237 Zeilen. | Am Ende in Module teilen. | behoben (24 Dateien in `party/table/`, die größte mit rund 400 Zeilen; `pokerTable.ts` ist nur noch die Tür mit rund 170 Zeilen; 5.900 Vergleichshände vorher und nachher gleich) |
 | G-11 | niedrig | Doppelte Logik: zwei `format.ts`, fünf Stellen für Zufallscodes, mehrere Einzelbauten für Dialog-Verhalten und Serveranfragen. | Je eine Stelle. | behoben |
 | G-12 | niedrig | Falsche Kommentare: `worker/index.ts:24`, `worker/accounts.ts:35`, `wrangler.ledger-local.jsonc:5`, `wrangler.matchmaking-local.jsonc:2`, `wrangler.jsonc`, `design-tokens.css:5`, `pokerTable.ts:142`. | Berichtigen. | behoben |
@@ -227,6 +234,7 @@ Beurteilt nur anhand von Bildern: 24 Bildschirme in 16 Größen (`scripts/qa/gal
 | G-15 | niedrig | Mehrere Prüfskripte suchen Elemente, die es nicht mehr gibt (`fold-frames:69`, `overlays:55,62`, `perf:137`, `showdown:35`, `sticker:48`, `text-audit:13` …) und prüfen dort nichts. | Auf heutige Elemente umstellen. | behoben |
 | G-16 | niedrig | Die Regeln für 44 px hohe Tippflächen in der Competitive-Lobby wirkten nicht (Ursache von D-12). | Ein kaputter Block im Stylesheet verschluckte alles danach. | behoben |
 | G-17 | – | Geänderte Prüfungen, jede mit Grund: Tests, die nur Zeichenketten im Quelltext suchten (`lobbyFullscreen`, `competitiveSummary`, `mobileLayout`), messen jetzt in `scripts/qa/look.mjs` die fertige Seite; `winnerLine` hielt einen Grammatikfehler fest (H-9); vier Skripte suchten Karten über den englischen Vorlesetext und finden sie nun über ihre Bilddatei; `connection-state`, `showdown` und `session-state` warten lange genug, damit ein langsamer Rechner keinen Fehler vortäuscht. Kein Test wurde übersprungen. | – | erledigt |
+| G-18 | niedrig | Drei große Dateien sind kaum verkleinert: `lobbyCraft.css` (rund 1.490 Zeilen), `MobilePortraitTable.tsx` (700), `CosmeticShopView.tsx` (690). | Beim nächsten Umbau der jeweiligen Seite teilen. | bleibt (gelesen und aufgeräumt; ein Teilen ohne Anlass hätte PR 63 zerschossen und Spielern nichts gebracht) |
 
 ### H. Für Spieler sichtbar
 
@@ -247,6 +255,7 @@ Beurteilt nur anhand von Bildern: 24 Bildschirme in 16 Größen (`scripts/qa/gal
 | H-13 | mittel | Host-Steuerung: „Aussetzen“ ist auch bei bereits aussetzenden Spielern aktiv; geänderte Blinds geben keine Rückmeldung (`AdminDrawer.tsx:69,146`). | Zustand zeigen. | behoben |
 | H-14 | mittel | Datenschutzseite passt nicht zu dem, was gespeichert wird (Chips und Zeitstempel je Hand, Rangpunkte im Matchmaking, keine Löschfristen); „Spielwertung“ genannt, die nicht läuft. Impressum fehlt. | rechtlich, nur gemeldet | Frage |
 | H-15 | mittel | Simulierte Saison-Rangliste und nicht gekennzeichnete Bots an öffentlichen Tischen. | – | Frage |
+| H-16 | niedrig | Meldungen am Tisch mit Gedankenstrichen und Zahlen ohne Punkte („Mindestens auf 2500 erhöhen“); „All-in“, „Buy-in“ und „Start-Stack“ neben „All-In“, „Buy-In“ und „Startstack“. | Ganze Sätze, eine Schreibweise. | behoben |
 
 ### I. Bedienbarkeit für alle
 
@@ -256,6 +265,8 @@ Beurteilt nur anhand von Bildern: 24 Bildschirme in 16 Größen (`scripts/qa/gal
 | I-2 | mittel | Screenreader werden mit Meldungen überschüttet (Zuguhr, Toasts, Betrag) (`TurnBanner.tsx:49`, `ToastStack`, `ActionConsole.tsx:180`). | Nur Wesentliches ansagen. | behoben |
 | I-3 | niedrig | Kartenbeschriftung nennt Codes wie „TD“ statt „Karo Zehn“ (`PtCard.tsx:84`, `MuckPeek.tsx:125`). | Deutscher Kartenname. | behoben |
 | I-4 | niedrig | Auswahlgruppen ohne Pfeiltasten, falsche Rollen (`CosmeticShopView.tsx:141`, `AtelierTryOn.tsx:147`); Platz reagiert auf Enter, nicht auf Leertaste. | Berichtigen. | behoben |
+| I-5 | mittel | Mit der Tastatur ist nicht überall zu sehen, wo man ist: Hocker zum Übernehmen, Rangliste, „Freunde einladen“. | Deutliche Markierung überall. | behoben (`keyboard.mjs` geht mit Tab durch Lobby und Tisch und misst den Unterschied im Bild) |
+| I-6 | – | Vergrößerung auf 200 % (1366x768 und 1920x1080): Tisch, Lobby, Rangliste und Shop bleiben bedienbar, nichts läuft seitlich aus dem Bild. | – | bleibt (Ausnahme D-7) |
 
 ### J. Geschwindigkeit
 
@@ -271,7 +282,7 @@ Beurteilt nur anhand von Bildern: 24 Bildschirme in 16 Größen (`scripts/qa/gal
 
 | Kennung | Schwere | Befund und Beleg | Lösung | Status |
 | --- | --- | --- | --- | --- |
-| K-1 | mittel | Ein Deploy beendet laufende Tische; Einstellungen und Passwort sind danach weg (siehe B-5). | Einstellungen sichern; Hände: dokumentiert. | behoben (Einstellungen und Passwort eigener Tische überleben 30 Tage, Buy-ins kommen an Competitive-Tischen zurück; die laufende Hand endet, steht in `docs/ARCHITEKTUR.md`) |
+| K-1 | mittel | Ein Deploy beendet laufende Tische; Einstellungen und Passwort sind danach weg (siehe B-5). | Einstellungen sichern; Hände: dokumentiert. | behoben (Einstellungen und Passwort eigener Tische überleben 30 Tage, Buy-Ins kommen an Competitive-Tischen zurück (C-31); die laufende Hand endet, steht in `docs/ARCHITEKTUR.md`) |
 | K-2 | niedrig | `npm run dev` startet nur Tische, kein Matchmaking und keine Anmeldung. | In README erklären, Befehl für die volle Variante. | behoben (`npm run dev` startet alles) |
 
 ### L. Deine bisherigen Beschwerden
@@ -282,7 +293,7 @@ Jede datierte Entscheidung aus `.claude/rules/kyoto-visual-lock.md`, geprüft am
 | --- | --- | --- | --- | --- |
 | 15.12. | Ruhige Ecken, keine runden Status-Pillen | hält | hält | Bilder aller Bildschirme, `designTokens.test.ts` |
 | 16.12. | Karten, Stacks und Dealer-Knopf auf dem Tuch, Einsätze innen vor dem Platz | hält teilweise: Chips und Beschriftungen auf Karten, Pot oder Knopf (D-17 bis D-20, D-52) | hält | `tableChipGeometry.test.ts`, `text-zones`, `stress` |
-| 16.12. | Handy zeigt denselben Tisch wie der Desktop | hält teilweise: quer fehlte das Wort „Pot“, lange Beträge liefen aufs Holz (D-15, D-21) | hält | Bilder, `mobileLayout.test.ts` |
+| 16.12. | Handy zeigt denselben Tisch wie der Desktop | hält teilweise: quer fehlte das Wort „Pot“, lange Beträge liefen aufs Holz (D-15, D-21) | hält, bis auf die Ausnahmen bei D-15 und D-21 | Bilder, `mobileLayout.test.ts` |
 | 16.12. | Sticker-Menü am Desktop: Klick auf den eigenen Namen, nie beim Darüberfahren | hält | hält | `stickerMenu.test.ts`, `sticker` |
 | 16.12. | Eine Rückseite je Modus; seit 21.12. mit der eigenen, ausgerüsteten Rückseite | hält | hält | `cardbacks` |
 | 16.12. | Licht am Bildrand schwillt weich an, nie hart | hält | hält | `tableEdgeGlow.test.ts` |
@@ -319,6 +330,12 @@ Kein Test wurde gelockert oder übersprungen, um grün zu werden (Übersprungen-
 | `scripts/qa/cardbacks.mjs` | sucht den heutigen Menü-Knopf | Der alte Name existiert nicht mehr, die Prüfung lief am Desktop immer ins Leere. |
 | `scripts/qa/webkit.mjs` | erwartet beim Zuschauen freie Plätze statt Gegner und eine Sticker-Reihe statt zwei Flügeln | Ein eigener öffentlicher Tisch beginnt seit dem 22.12. leer, und die Sticker sind seit dem 21.12. eine Reihe. Fehlt der Treiber, steht dort jetzt „skipped“ statt rot. |
 | `scripts/qa/connection-state.mjs` | setzt sich, sobald die Seite verbunden ist, statt nach 0,4 Sekunden | Unter Last kam die Seite später an, und die Prüfung war zufällig rot. |
+| `scripts/qa/casual-2c.mjs` | gelöscht | Prüfte dieselben Bildschirme wie `public-table.mjs`. Dort steht jetzt auch die eine Prüfung, die nur hier war: Das Sticker-Menü bleibt offen, wenn der eigene Zug beginnt. |
+| `scripts/visual-verify.mjs`, `scripts/visual-verify-lobby.mjs` | ersetzt durch `scripts/qa/gallery.mjs` | Sie machten Bilder von vier Fenstern, die neue Galerie von jedem Bildschirm in jeder Größe, und sie meldet Fehler der Seite. |
+| `scripts/optimize-assets.mjs` | gelöscht | Wandelte einmalig die ersten Rohbilder um, die nicht im Projekt liegen. |
+| `scripts/qa/account-flow.mjs` | übersieht zusätzlich `ERR_FAILED` in der Browser-Konsole | Die neue Prüfung „Server weg“ bricht Anfragen absichtlich ab, der Browser schreibt dann diese Zeile. |
+| `partyGate` | der Test für B-2 nimmt einen gültigen Tischcode | Mit dem alten Namen wäre er auch ohne die Reparatur grün gewesen. |
+| `designTokens` | auch Weiß braucht jetzt einen Namen | Die Ausnahme ist nicht mehr nötig. |
 
 ## Offene Fragen
 
@@ -328,12 +345,12 @@ Diese Punkte habe ich nicht selbst entschieden. Zu jedem steht, was ich empfehle
 
 1. **Simulierte Spieler** (H-15, B-18). Die Saison-Rangliste besteht aus erfundenen Spielern, und an öffentlichen Tischen sitzen Bots, die nicht als Bots gekennzeichnet sind. *Empfehlung:* vor dem Start für Fremde beides sichtbar machen: unter der Rangliste ein Satz „Simulierte Saison“ und am Platz ein kleines Zeichen „Bot“. Solange niemand etwas bezahlt oder gewinnt, reicht das. Sobald Preise oder Geld an einem Platz hängen, müssen es echte Ergebnisse sein.
 2. **Impressum und Datenschutz** (H-14). Ein Impressum fehlt. Die Datenschutzseite nennt nicht, dass je Hand Chips und Uhrzeit gespeichert werden und wie lange. *Empfehlung:* beides mit einem Anwalt oder einem geprüften Generator fertig machen, bevor du die Seite bewirbst. Ich bin kein Anwalt.
-3. **Durchgestrichene Preise im Shop** (H-5, D-49). Sets zeigen durchgestrichen die Summe ihrer Einzelpreise, obwohl die noch nie jemand bezahlt hat, und Einzelteile zeigen einen durchgestrichenen Preis neben „gratis“. *Empfehlung:* weglassen. Mit echten Zahlungen kann so eine Angabe Ärger machen.
+3. **Durchgestrichene Preise im Shop** (H-5, D-49, D-63). Sets zeigen durchgestrichen die Summe ihrer Einzelpreise, obwohl die noch nie jemand bezahlt hat, und Einzelteile zeigen einen durchgestrichenen Preis neben „gratis“. *Empfehlung:* weglassen. Mit echten Zahlungen kann so eine Angabe Ärger machen.
 4. **Kontostand und Rangpunkte liegen im Browser** (B-15). Wer sich auskennt, kann sie dort ändern. *Empfehlung:* so lassen, solange es Spielgeld ist, und auf den Server holen, bevor Coins Geld kosten.
 
 **Vor dem 1. Januar 2027**
 
-5. **Saison** (H-2, H-3). Die Rangliste nennt „Saison 1“ seit August 2026, der Shop meint damit Januar bis März 2027. Im Shop steht auch „Erspielt mit Ranglisten-Händen“, das gibt es noch nicht. Außerdem heißt die Saison „Winter in Kyoto“, obwohl das Wort „Kyoto“ nach deiner Regel nirgends stehen soll. *Empfehlung:* eine gemeinsame Saison ab 1. Januar, und der Satz im Shop kommt erst, wenn es geht.
+5. **Saison** (H-2, H-3). Die Rangliste nennt „Saison 1“ seit August 2026, der Shop meint damit Januar bis März 2027. Im Shop steht auch „Erspielt mit Ranglisten-Händen“, das gibt es noch nicht. Außerdem heißen die Saison „Winter in Kyoto“ und ein Hintergrund „Kyoto bei Nacht“, obwohl das Wort „Kyoto“ nach deiner Regel nirgends stehen soll. *Empfehlung:* eine gemeinsame Saison ab 1. Januar, und der Satz im Shop kommt erst, wenn es geht.
 
 **Spielregeln**
 
@@ -350,3 +367,17 @@ Diese Punkte habe ich nicht selbst entschieden. Zu jedem steht, was ich empfehle
 13. **Alte Anmeldungen und Gastkonten** (B-12). Sie werden nie gelöscht. *Empfehlung:* abgelaufene Anmeldungen automatisch löschen, Gastkonten nach zwölf Monaten ohne Besuch. Das gehört auch in die Datenschutzseite.
 14. **Reihenfolge mit Pull Request 63** (Casual-Menü). Beide ändern dieselben Dateien in der Lobby. *Empfehlung:* zuerst 63 übernehmen, dann passe ich diesen Pull Request daran an.
 15. **Veröffentlichen.** Nichts aus diesem Audit ist live. Ein Deploy beendet die Hände, die gerade laufen. *Empfehlung:* zu einer ruhigen Zeit, nachdem du die Geräte-Prüfliste im Bericht durchgegangen bist.
+
+## Prüfliste für echte Geräte
+
+Was hier kein Testrechner zeigen kann. Am besten auf einem iPhone mit Safari, einem Android-Handy und deinem Desktop.
+
+1. **Lobby und Tisch hochkant, Safari:** Adressleiste ein- und ausblenden (kurz wischen). Die Knöpfe unten bleiben ganz sichtbar.
+2. **Am Zug, iPhone:** Der helle Zeitring um deinen Platz ist rundum geschlossen (D-57).
+3. **Handy quer:** Neben der Kamera-Aussparung ist kein Text abgeschnitten, in der Lobby und am Tisch.
+4. **App in den Hintergrund, nach einer Minute zurück:** Der Tisch ist sofort wieder da, dein Platz auch (C-14).
+5. **Handy während der Hand drehen:** Karten, Einsatz und Knöpfe bleiben, nichts spielt doppelt (C-20).
+6. **Karten wegwischen:** Kurz angefangen und zurück foldet nicht, ein klares Wischen schon.
+7. **Zum Startbildschirm hinzufügen und öffnen:** ohne Adressleiste, quer und hochkant (E-1).
+8. **Desktop, mehrere Folds hintereinander:** Die Karten gleiten ohne Ruckeln (F-1).
+9. **Anmelden mit Google und mit Discord**, abmelden, wieder anmelden: Name und Aussehen sind noch da.
