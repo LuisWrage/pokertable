@@ -25,7 +25,16 @@ Atelier werden erst nach der Lobby geladen, damit die Startseite schnell da ist.
 **3. Ein Tisch (`party/`).** Jeder Tisch ist ein eigenes kleines Programm mit eigenem Speicher. Sein Code verrät, was er
 ist: `CLUB-…` ist ein selbst erstellter Tisch, `CASUAL-…` eine der ständigen öffentlichen Runden, `COMP-…` ein
 Competitive-Tisch. Er ruft die Pokerregeln aus `src/engine/` auf,
-lässt die Uhr laufen, setzt Bots dazu und merkt sich fertige Hände.
+lässt die Uhr laufen, setzt Bots dazu und merkt sich fertige Hände. `pokerTable.ts` ist nur die Tür nach außen; das Spiel
+liegt in `party/table/`, eine Datei je Thema:
+
+| Thema | Dateien |
+| :--- | :--- |
+| Wer dabei ist | `connections` (Verbindungen, Passwort), `seating` (hinsetzen, aufstehen), `chairs` (wer welchen Platz bekommt), `hostControls` (Rechte des Hosts), `setup` (Regeln des Tisches) |
+| Die Hand | `dealing` (austeilen), `betting` (Setzrunden), `handEnd` (Showdown, Auszahlung), `reveal` (Karten zeigen), `settlement` (Buchung), `phaseClock` (die Uhr, die eine Pause anhält) |
+| Bots | `bots` (kommen und gehen), `arrivals` (wann), `botNames`, `botTurns` (spielen), `botSocial` (Sticker, Tomaten) |
+| Drumherum | `competitive` (Abwesenheit, Rauswurf, Abrechnung), `matchmaking` (Tischsuche), `emotes`, `messages` (was Spieler schicken), `view` (was jeder sehen darf) |
+| Gemeinsam | `table` (der Tisch, der alles verbindet), `model` (Daten), `options` (Zeiten und Grenzen) |
 
 **4. Die Datenbank (D1, `migrations/`).** Zwei Dinge liegen dort: jede fertige Hand der Competitive-Tische und die Konten.
 Private Runden werden nicht gespeichert.
