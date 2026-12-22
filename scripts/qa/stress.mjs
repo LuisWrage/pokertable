@@ -98,17 +98,16 @@ for (const [w, h] of sizes) {
     range.selectNodeContents(pot);
     const t = range.getBoundingClientRect();
     const hands = [...document.querySelectorAll('.kyoto-stage img.kyoto-card:not([alt=""])')];
-    const covered = hands.filter((el) => {
-      const c = el.getBoundingClientRect();
-      return Math.min(t.right, c.right) - Math.max(t.left, c.left) > 1 && Math.min(t.bottom, c.bottom) - Math.max(t.top, c.top) > 3;
-    });
-    return { text: pot.textContent, hands: hands.length, covered: covered.map((el) => `${el.alt} by ${(t.right - el.getBoundingClientRect().left).toFixed(1)}px`) };
+    const beside = hands.map((el) => ({ card: el.alt, c: el.getBoundingClientRect() })).filter(({ c }) => Math.min(t.bottom, c.bottom) - Math.max(t.top, c.top) > 3);
+    const covered = beside.filter(({ c }) => Math.min(t.right, c.right) - Math.max(t.left, c.left) > 1).map(({ card }) => card);
+    const free = Math.min(...beside.filter(({ c }) => c.left > t.left).map(({ c }) => c.left - t.right));
+    return { text: pot.innerText.replace(/\s+/g, ' '), hands: hands.length, covered, free };
   });
   await shot(table, `${tag}/${id}-allin`);
-  const problems = line.covered.map((card) => `"${line.text}" under ${card}`);
+  const problems = line.covered.map((card) => `"${line.text}" under ${card} (${line.free.toFixed(1)}px)`);
   if (line.hands < 2 * seats) problems.push(`only ${line.hands} cards are shown`);
   all.push({ id, name: 'allin', problems });
-  console.log(`${id} allin ${problems.length ? 'PROBLEMS\n  ' + problems.join('\n  ') : `ok, "${line.text}"`}`);
+  console.log(`${id} allin ${problems.length ? 'PROBLEMS\n  ' + problems.join('\n  ') : `ok, "${line.text}", ${line.free.toFixed(1)}px to the next hand`}`);
   await table.context().close();
 }
 await browser.close();
