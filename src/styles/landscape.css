@@ -234,7 +234,7 @@
 }
 .hud-room.is-mobile-landscape .kyoto-hud-line { gap: 4px; height: 44px; }
 .hud-room.is-column .kyoto-hud-toggle { position: relative; }
-.hud-room.is-mobile-landscape .kyoto-hud-toggle { height: 26px; padding: 0 9px; }
+.hud-room.is-mobile-landscape .kyoto-hud-toggle { height: 26px; padding: 0 9px; margin-inline: 6px; } /* room for the 44px target */
 /* 44px touch targets around the small glyphs (the visible control stays small). */
 .hud-room.is-column .kyoto-hud-toggle::after,
 .hud-room.is-mobile-landscape .kyoto-hud-invite::after {
