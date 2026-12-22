@@ -632,66 +632,6 @@ s .lc-qty { text-decoration: inherit; } /* a flex box does not take the line of 
 .lc-text-btn:hover:not(:disabled) { color: var(--lc-text); }
 .lc-text-btn:disabled { color: var(--lc-dim); text-decoration: none; cursor: default; }
 
-/* --- casual: two zones on the same shadow, divided by one vertical hairline --- */
-.lc-split { display: grid; grid-template-columns: minmax(0, 1.75fr) minmax(0, 1fr); }
-.lc-pane { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
-.lc-pane--create { padding-right: clamp(24px, 3.4vw, 48px); }
-.lc-pane--join { padding-left: clamp(24px, 3.4vw, 48px); border-left: 1px solid var(--ivory-11); }
-.lc-pane-head { display: flex; flex-direction: column; gap: 4px; }
-.lc-pane-title { margin: 0; font-size: var(--text-16); font-weight: 700; letter-spacing: -0.01em; color: var(--washi-bright); }
-.lc-pane-note { margin: 0; text-wrap: balance; font-size: var(--text-13); line-height: 1.45; color: var(--lc-dim); }
-.lc-fields { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 16px clamp(22px, 2.6vw, 40px); }
-.lc-field { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
-.lc-field--wide { flex: 1 1 100%; }
-.lc-field--grow { flex: 1 1 180px; }
-.lc-label { font-size: var(--text-12); color: var(--lc-dim); white-space: nowrap; }
-.lc-options { display: flex; gap: 16px; }
-.lc-option {
-  padding: 3px 0 5px;
-  background: none;
-  border: 0;
-  border-bottom: 2px solid transparent;
-  border-radius: 0;
-  color: var(--ink-muted);
-  font-size: var(--text-15);
-  font-weight: 600;
-  cursor: pointer;
-  transition: color var(--dur-fast) ease, border-color var(--dur-fast) ease;
-}
-.lc-lobby .lc-option { font-family: var(--font-mono); }
-.lc-lobby .lc-option--word { font-family: var(--font-ui); }
-.lc-option:hover { color: var(--ink-soft); }
-.lc-option.is-active { color: var(--washi-bright); border-bottom-color: var(--lc-line); }
-.lc-inline { display: flex; align-items: baseline; gap: 12px; min-width: 0; }
-.lc-line-input {
-  flex: 1 1 auto;
-  min-width: 0;
-  padding: 3px 0 6px;
-  background: none;
-  border: 0;
-  border-bottom: 1px solid var(--ivory-22);
-  border-radius: 0;
-  color: var(--lc-text);
-  font-family: var(--font-ui);
-  font-size: var(--text-15);
-  outline: none;
-  transition: border-color var(--dur-fast) ease;
-}
-.lc-line-input.lc-num { font-family: var(--font-mono); }
-.lc-line-input:focus { border-bottom-color: var(--lc-line); }
-.lc-line-input::placeholder { color: var(--ink-muted); }
-.lc-line-input.is-invalid,
-.lc-stack.is-invalid .lc-line-input { border-bottom-color: var(--accent-vermilion); }
-.lc-line-input--num { flex: none; width: 58px; font-weight: 600; appearance: textfield; -moz-appearance: textfield; }
-.lc-line-input--num::-webkit-outer-spin-button,
-.lc-line-input--num::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
-.lc-code-input { width: 100%; font-size: var(--text-22); font-weight: 600; letter-spacing: 0.02em; }
-.lc-unit { font-size: var(--text-12); color: var(--lc-dim); white-space: nowrap; }
-.lc-error { margin: -6px 0 0; font-size: var(--text-12); line-height: 1.4; color: var(--signal-loss); }
-.lc-nowrap { white-space: nowrap; }
-.lc-recent { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 16px; margin: -4px 0 0; font-size: var(--text-12); color: var(--lc-dim); }
-.lc-pane-actions { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-top: auto; }
-
 @media (max-width: 767px) {
   .lc-dock-wrap { padding-bottom: max(16px, env(safe-area-inset-bottom, 0px)); }
 
@@ -726,19 +666,6 @@ s .lc-qty { text-decoration: inherit; } /* a flex box does not take the line of 
   .lc-scale { flex: 1 1 auto; width: auto; }
   .lc-hero-play .lc-cta { height: 48px; font-size: var(--text-15); }
   .lc-hero-note { flex: 1 1 100%; justify-content: flex-start; min-height: 16px; padding: 0; }
-
-  .lc-dock--casual { max-height: calc(var(--app-h) - 190px); overflow-y: auto; overscroll-behavior: contain; margin-inline: calc(-1 * var(--lobby-edge)); padding-inline: var(--lobby-edge); }
-  .lc-split { grid-template-columns: minmax(0, 1fr); gap: 16px; }
-  .lc-pane { gap: 12px; }
-  .lc-pane--create { padding-right: 0; }
-  .lc-pane--join { padding: 14px 0 0; border-left: 0; border-top: 1px solid var(--ivory-11); }
-  .lc-pane-title { font-size: var(--text-15); }
-  .lc-fields { gap: 12px 26px; }
-  .lc-line-input,
-  .lc-option { font-size: var(--text-16); }
-  .lc-code-input { font-size: var(--text-20); }
-  .lc-pane-actions .lc-cta,
-  .lc-pane-actions .lc-ghost { height: 46px; min-width: 0; }
 }
 
 /* Tablet: beside the stake list there is no room for figure, scale and action on one line. */
@@ -1091,29 +1018,11 @@ s .lc-qty { text-decoration: inherit; } /* a flex box does not take the line of 
   /* The tab row is as tall as its targets, so the menu below starts under the tab line, not on it. */
   .lc-top { grid-template-rows: 50px 44px; }
   .lc-identity { gap: 6px; }
-  /* Options: the figure stands centred in a 44px target, the row is pulled back so the first figure still lines
-     up with its label; the active stroke is the underline of the figure itself. */
-  .lc-options { gap: 4px; margin-left: -4px; font-family: var(--font-mono); font-size: var(--text-16); }
-  .lc-options--1ch { margin-left: max(-15px, calc((1ch - 44px) / 2)); }
-  .lc-options--2ch { margin-left: calc((2ch - 44px) / 2); }
-  .lc-option {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    min-width: 44px;
-    min-height: 44px;
-    padding: 0 4px;
-    border-bottom: 0;
-    font-size: var(--text-16);
-  }
-  .lc-option.is-active { text-decoration: underline 2px var(--lc-line); text-underline-offset: 8px; }
-  .lc-line-input { min-height: 44px; }
   .lc-text-btn { min-height: 44px; }
   /* Above the lines around them, whose letters reach a little past their own box. */
-  .lc-text-btn, .lc-option, .lc-match-option { position: relative; }
+  .lc-text-btn, .lc-match-option { position: relative; }
   /* The 44px target takes the air above and below the line, not extra height. */
   .lc-board-line .lc-text-btn { margin-block: -13px; }
-  .lc-recent button, .lc-recent a { min-height: 44px; display: inline-flex; align-items: center; }
   .lc-tier { min-height: 46px; }
   .lc-scale-track { height: 40px; }
   .lc-scale-line, .lc-scale-fill { top: 19px; }
@@ -1129,13 +1038,11 @@ s .lc-qty { text-decoration: inherit; } /* a flex box does not take the line of 
   /* The empty name reads in full ("Name wählen"); a chosen name may shorten, the placeholder may not. */
   .lc-name { max-width: 11ch; }
   .lc-name.is-empty { max-width: none; overflow: visible; }
-  .lc-fields { gap: 6px 22px; }
-  .lc-field { gap: 0; }
-  .lc-pane { gap: 8px; }
   /* Scrolled rows dissolve under the tab line instead of being cut hard right below it. */
   .lc-dock--casual {
     max-height: calc(var(--app-h) - var(--lobby-top, 94px) - 22px);
-    padding-top: 10px;
+    margin-inline: calc(-1 * var(--lobby-edge));
+    padding: 10px var(--lobby-edge) 0;
     -webkit-mask-image: linear-gradient(180deg, transparent 0, #000 10px);
     mask-image: linear-gradient(180deg, transparent 0, #000 10px);
   }
@@ -1185,9 +1092,6 @@ s .lc-qty { text-decoration: inherit; } /* a flex box does not take the line of 
   .lc-buyin-value { min-width: 84px; }
   .lc-scale { flex: 1 1 168px; width: auto; min-width: 168px; }
   .lc-hero-play .lc-cta { flex: none; min-width: 148px; }
-  .lc-split { grid-template-columns: minmax(0, 1.75fr) minmax(0, 1fr); gap: 0; }
-  .lc-pane--create { padding-right: 20px; }
-  .lc-pane--join { padding: 0 0 0 20px; border-top: 0; border-left: 1px solid var(--ivory-11); }
 }
 @media (max-height: 520px) and (orientation: landscape) and (max-width: 760px) {
   .lc-brand-name { display: none; }

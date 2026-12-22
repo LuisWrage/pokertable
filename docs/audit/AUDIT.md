@@ -26,8 +26,8 @@ Diese Datei ist das Gedächtnis des Audits: jeder Befund steht hier mit Beleg, U
 | --- | --- | --- |
 | 1 | Regeln, Fairness und Abrechnung: A-1, A-2, B-1 bis B-7, C-1 bis C-4, C-9, C-10 | behoben, jeder Fall mit eigenem Test |
 | 2 | Tische überstehen Neustart und Verbindungsabbruch: B-5, C-12, C-14, K-1 | behoben |
-| 3 | Kleine und quer gehaltene Bildschirme: D-1 bis D-22, D-51 bis D-66 | behoben bis auf das Formular „Tisch erstellen“ (D-7, kommt mit PR 63), gekürzte Namen am Handy (D-15) und das Tablet hochkant (D-29) |
-| 4 | Gestaltungsdateien ohne Ordnung: G-1 bis G-9 | 17 statt 27 Dateien, benannte Farben und Ebenen, 247 statt 564 verschiedene Farbwerte |
+| 3 | Kleine und quer gehaltene Bildschirme: D-1 bis D-22, D-51 bis D-66 | behoben bis auf gekürzte Namen am Handy (D-15) und das Tablet hochkant (D-29) |
+| 4 | Gestaltungsdateien ohne Ordnung: G-1 bis G-9 | 18 statt 27 Dateien, benannte Farben und Ebenen, 247 statt 564 verschiedene Farbwerte |
 | 5 | Riesige Dateien: G-10, J-1 | Server in 24 Teile, Tischrahmen in Bausteine, Startseite lädt die Hälfte |
 
 ## Ausgangslage (gemessen auf 3d465ac)
@@ -139,7 +139,7 @@ Beurteilt nur anhand von Bildern: 24 Bildschirme in 16 Größen (`scripts/qa/gal
 | D-4 | hoch | Fold-Sieg quer (844 bis 956): die drei Knöpfe „Zeigen“ ragen unten aus dem Bild. | Zeile hängt unter den Karten. | Feste Zeile am unteren Rand. | behoben |
 | D-5 | hoch | Showdown quer und Desktop, neun Spieler: Zwei gezeigte Hände liegen beim falschen Spieler (8♥8♣ und K♠10♦ vertauscht), die eigene Hand liegt neben dem Nachbarn. | Berechnete Ablageplätze (`compute-show-landing.mjs`) ordnen nicht nach Sitz. | Berechnung verbessern, Plätze neu erzeugen. | behoben |
 | D-6 | hoch | Handy quer und ab 1920 breit: Betragsfeld läuft bei „1.250.000“ über das „+“ bzw. wird abgeschnitten, ohne Tausenderpunkte. | Feste Breite. | Eigene Spalte, Schrift stuft ab, deutsches Format. | behoben (am Desktop nachgebessert: auch „12.500.000“ passt; `bet-input.mjs`) |
-| D-7 | mittel | Lobby „Tisch erstellen“: Am kleinen Handy (375x667) ist „Beitreten“ unten abgeschnitten, quer (667x375, 844x390) liegen „Tisch eröffnen“ und „Beitreten“ ganz oder halb unter dem Bildrand und kommen erst beim Wischen. | Höhe reicht nicht. | Dichter setzen. | offen (PR 63 ersetzt das Formular; dort in allen Größen angesehen, alles sichtbar) |
+| D-7 | mittel | Lobby „Tisch erstellen“: Am kleinen Handy (375x667) ist „Beitreten“ unten abgeschnitten, quer (667x375, 844x390) liegen „Tisch eröffnen“ und „Beitreten“ ganz oder halb unter dem Bildrand und kommen erst beim Wischen. | Höhe reicht nicht. | Dichter setzen. | behoben (das neue Casual-Menü aus PR 63 zeigt eine Aufgabe je Ansicht, der Hauptknopf steht immer im Bild; `lobby-casual.mjs`) |
 | D-8 | mittel | Zusammenfassung am Handy: Lobby-Text scheint durch. | Durchsichtiger Hintergrund. | Lobby dahinter ausblenden. | behoben |
 | D-9 | mittel | Anprobe quer: Vorschau zeigt den Platz nicht, Preis und Liste liegen außerhalb ohne Hinweis. | Hochformat-Aufbau im Querformat. | Vorschau und Liste nebeneinander. | behoben |
 | D-10 | mittel | Anprobe, Set-Liste: Kartenbild überdeckt das Hockerbild. | Feste Maße. | Abstand. | behoben |
@@ -178,9 +178,9 @@ Beurteilt nur anhand von Bildern: 24 Bildschirme in 16 Größen (`scripts/qa/gal
 | D-43 | niedrig | Rangliste: erste Zeile startet durchgeschnitten; bei 360 px stoßen Name und Liga fast zusammen. | Startposition. | Auf ganze Zeile einrasten. | behoben |
 | D-44 | niedrig | Liga-Balken gold in der Rangliste, grau in der Zusammenfassung. | Zwei Bauteile. | Eine Farbe und Dicke. | behoben |
 | D-45 | niedrig | Gesperrte Stufen zeigen nur ein Schloss; bei 360 und 375 ragt es über den Rand. | Text fehlt. | „Ab N RP“. | behoben |
-| D-46 | niedrig | Wörter: „Shop“ öffnet „Atelier“; „Tisch erstellen“ und „Tisch eröffnen“; „inklusive Escrow +18 RP“; „Bankroll“ und „Chips“; „Pflicht-Hände“ und „3 Orbits Pflicht“. | Gewachsen. | Eine Wortliste. | teilweise (Wortliste umgesetzt; „Tisch eröffnen“ löst PR 63; „Shop“ und „Atelier“ stehen beide in datierten Entscheidungen) |
-| D-47 | niedrig | Lobby-Abstände: Unterstrich „Privat“ berührt den Hinweis, „Blinds“ klebt am falschen Block, „Anmelden“-Strich hängt 15 px tief, Name stößt an „Anmelden“, drei linke Kanten bei 768, zwei bei 956. | Einzelwerte. | Einheitliche Abstände. | behoben (eine Kante für Kopfzeile, Menü, Listen und die Konto-Seite; die Abstände im Formular „Tisch erstellen“ löst PR 63) |
-| D-48 | niedrig | Lobby-Texte: „per Code.“ und „tragen“ stehen allein in Zeile zwei; bei 2560 steht „Tisch eröffnen“ 800 px neben dem Formular; unterster Hocker berührt Text (quer). | Feste Breiten. | Breite anpassen. | behoben (umbricht ausgewogen; der Abstand bei 2560 gehört zum Formular aus PR 63) |
+| D-46 | niedrig | Wörter: „Shop“ öffnet „Atelier“; „Tisch erstellen“ und „Tisch eröffnen“; „inklusive Escrow +18 RP“; „Bankroll“ und „Chips“; „Pflicht-Hände“ und „3 Orbits Pflicht“. | Gewachsen. | Eine Wortliste. | teilweise (Wortliste umgesetzt; „Tisch eröffnen“ heißt nur noch der letzte Schritt von „Tisch erstellen“; „Shop“ und „Atelier“ stehen beide in datierten Entscheidungen) |
+| D-47 | niedrig | Lobby-Abstände: Unterstrich „Privat“ berührt den Hinweis, „Blinds“ klebt am falschen Block, „Anmelden“-Strich hängt 15 px tief, Name stößt an „Anmelden“, drei linke Kanten bei 768, zwei bei 956. | Einzelwerte. | Einheitliche Abstände. | behoben (eine Kante für Kopfzeile, Menü, Listen und die Konto-Seite; das Formular „Tisch erstellen“ ist seit PR 63 neu gesetzt) |
+| D-48 | niedrig | Lobby-Texte: „per Code.“ und „tragen“ stehen allein in Zeile zwei; bei 2560 steht „Tisch eröffnen“ 800 px neben dem Formular; unterster Hocker berührt Text (quer). | Feste Breiten. | Breite anpassen. | behoben (umbricht ausgewogen; bei 2560 steht der Knopf seit PR 63 direkt unter den Zeilen) |
 | D-49 | niedrig | Preise in zwei Schriften, Einzelteile „gratis“ mit durchgestrichenem Preis, Sets ohne „gratis“. | Zwei Bauteile. | Gleiche Darstellung (Preise selbst: Frage H-5). | Frage (gehört zu H-5) |
 | D-50 | niedrig | Datenschutzseite in einer anderen Schrift. | Eigenes Stylesheet. | Schrift der App. | behoben |
 | D-51 | mittel | Handy: Die Gewinnerzeile läuft bei langen Blinds über die Symbole der Kopfzeile. | Mittig über die ganze Breite gesetzt. | Platz zwischen den Symbolen nutzen. | behoben |
@@ -236,7 +236,7 @@ Beurteilt nur anhand von Bildern: 24 Bildschirme in 16 Größen (`scripts/qa/gal
 | G-15 | niedrig | Mehrere Prüfskripte suchen Elemente, die es nicht mehr gibt (`fold-frames:69`, `overlays:55,62`, `perf:137`, `showdown:35`, `sticker:48`, `text-audit:13` …) und prüfen dort nichts. | Auf heutige Elemente umstellen. | behoben |
 | G-16 | niedrig | Die Regeln für 44 px hohe Tippflächen in der Competitive-Lobby wirkten nicht (Ursache von D-12). | Ein kaputter Block im Stylesheet verschluckte alles danach. | behoben |
 | G-17 | – | Geänderte Prüfungen, jede mit Grund: Tests, die nur Zeichenketten im Quelltext suchten (`lobbyFullscreen`, `competitiveSummary`, `mobileLayout`), messen jetzt in `scripts/qa/look.mjs` die fertige Seite; `winnerLine` hielt einen Grammatikfehler fest (H-9); vier Skripte suchten Karten über den englischen Vorlesetext und finden sie nun über ihre Bilddatei; `connection-state`, `showdown` und `session-state` warten lange genug, damit ein langsamer Rechner keinen Fehler vortäuscht. Kein Test wurde übersprungen. | – | erledigt |
-| G-18 | niedrig | Drei große Dateien sind kaum verkleinert: `lobbyCraft.css` (rund 1.490 Zeilen), `MobilePortraitTable.tsx` (700), `CosmeticShopView.tsx` (690). | Beim nächsten Umbau der jeweiligen Seite teilen. | bleibt (gelesen und aufgeräumt; ein Teilen ohne Anlass hätte PR 63 zerschossen und Spielern nichts gebracht) |
+| G-18 | niedrig | Drei große Dateien sind kaum verkleinert: `lobbyCraft.css` (rund 1.490 Zeilen), `MobilePortraitTable.tsx` (700), `CosmeticShopView.tsx` (690). | Beim nächsten Umbau der jeweiligen Seite teilen. | bleibt (gelesen und aufgeräumt; ein Teilen ohne Anlass hätte Spielern nichts gebracht; die Casual-Ansichten haben seit PR 63 ihre eigene Datei `tableSetup.css`) |
 
 ### H. Für Spieler sichtbar
 
@@ -268,7 +268,7 @@ Beurteilt nur anhand von Bildern: 24 Bildschirme in 16 Größen (`scripts/qa/gal
 | I-3 | niedrig | Kartenbeschriftung nennt Codes wie „TD“ statt „Karo Zehn“ (`PtCard.tsx:84`, `MuckPeek.tsx:125`). | Deutscher Kartenname. | behoben |
 | I-4 | niedrig | Auswahlgruppen ohne Pfeiltasten, falsche Rollen (`CosmeticShopView.tsx:141`, `AtelierTryOn.tsx:147`); Platz reagiert auf Enter, nicht auf Leertaste. | Berichtigen. | behoben |
 | I-5 | mittel | Mit der Tastatur ist nicht überall zu sehen, wo man ist: Hocker zum Übernehmen, Rangliste, „Freunde einladen“. | Deutliche Markierung überall. | behoben (`keyboard.mjs` geht mit Tab durch Lobby und Tisch und misst den Unterschied im Bild) |
-| I-6 | – | Vergrößerung auf 200 % (1366x768 und 1920x1080): Tisch, Lobby, Rangliste und Shop bleiben bedienbar, nichts läuft seitlich aus dem Bild. | – | bleibt (Ausnahme D-7) |
+| I-6 | – | Vergrößerung auf 200 % (1366x768 und 1920x1080): Tisch, Lobby, Rangliste und Shop bleiben bedienbar, nichts läuft seitlich aus dem Bild. | – | bleibt |
 
 ### J. Geschwindigkeit
 
@@ -314,6 +314,7 @@ Jede datierte Entscheidung aus `.claude/rules/kyoto-visual-lock.md`, geprüft am
 | 21.12. | „jeden typischen Vibe-Code-Fehler suchen“: Menüs und Dialoge | hält teilweise: drei Dialoge ohne Escape, Knöpfe ohne Wirkung (I-1, H-13) | hält | `table-logic`, `overlays` |
 | 22.12. | Chips „ändern manchmal die Farben“ | hält | hält | `chip-colors` |
 | 22.12. | Eigene Tische, privat oder öffentlich | hält teilweise: war ein Freund schneller, fehlten Regeln und Passwort (C-12), falsche Codes öffneten leere Tische (C-23) | hält | `open-table-local`, `lobby-casual` |
+| 22.12. | Tisch erstellen „noch zu unübersichtlich“ | in Arbeit (PR 63) | hält: eine Aufgabe je Ansicht, eine Zeile je Einstellung | `lobby-casual`, `open-table-local` |
 | 22.12. | Anmelden mit Google und Discord in deren Farben | hält | hält | `account-flow`, Bilder |
 | 22.12. | Rangliste „ein bisschen realistischer“ | hält teilweise: erste Zeile angeschnitten (D-43) | hält (die Spieler sind weiter simuliert, Frage 1) | `lobby-sheets`, `seasonField.test.ts` |
 
@@ -367,8 +368,9 @@ Diese Punkte habe ich nicht selbst entschieden. Zu jedem steht, was ich empfehle
 11. **Münzen in der Lobby** (H-4). Der Stand ändert sich nie. *Empfehlung:* ausblenden, bis es Coins gibt.
 12. **„Shop“ oder „Atelier“** (D-46). Der Reiter heißt „Shop“, die Seite „Atelier“. Beides steht in deinen Entscheidungen. *Empfehlung:* überall „Shop“.
 13. **Alte Anmeldungen und Gastkonten** (B-12). Sie werden nie gelöscht. *Empfehlung:* abgelaufene Anmeldungen automatisch löschen, Gastkonten nach zwölf Monaten ohne Besuch. Das gehört auch in die Datenschutzseite.
-14. **Reihenfolge mit Pull Request 63** (Casual-Menü). Beide ändern dieselben Dateien in der Lobby. *Empfehlung:* zuerst 63 übernehmen, dann passe ich diesen Pull Request daran an.
-15. **Veröffentlichen.** Nichts aus diesem Audit ist live. Ein Deploy beendet die Hände, die gerade laufen. *Empfehlung:* zu einer ruhigen Zeit, nachdem du die Geräte-Prüfliste im Bericht durchgegangen bist.
+**Schon entschieden**
+
+- Übernehmen und veröffentlichen (Luis, 22.12.2026: „Ja darfst alles Mergen und deployen was du willst“): zuerst das Casual-Menü aus Pull Request 63, dann dieses Audit, zusammen in einem Schritt online.
 
 ## Prüfliste für echte Geräte
 

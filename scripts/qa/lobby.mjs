@@ -89,12 +89,12 @@ for (const [w, h] of sizes) {
   await station('1-start');
   await page.locator('[data-qa="casual-create-open"]').click();
   await settle(page, 400);
-  const more = page.locator('.lc-text-btn', { hasText: 'Timer und Passwort' });
+  const more = page.locator('[data-qa="setup-more"]');
   if (await more.isVisible().catch(() => false)) {
     await more.tap();
     await settle(page, 700);
     await station('2-casual-options');
-    await page.locator('.lc-text-btn', { hasText: 'Weniger Optionen' }).tap();
+    await more.tap();
   }
   for (const v of ['competitive', 'rangliste', 'shop']) {
     await page.locator(`[data-qa="mode-${v}"]`).tap();

@@ -51,10 +51,10 @@ async function create(size, access) {
   await qa(page, 'casual-enter').waitFor();
   await shot(page, `${size}-3-created-${access}`);
   await audit(page, `${size} created ${access}`);
-  const link = await page.locator('#lobby-invite').inputValue();
+  const code = await qa(page, 'created-code').textContent();
   await qa(page, 'casual-enter').click();
   await page.waitForTimeout(1500);
-  return { page, path: new URL(link).pathname };
+  return { page, path: `/room/${code}` };
 }
 
 async function publicRun(size) {
@@ -113,11 +113,11 @@ async function fasterFriend(size) {
   await qa(host, 'casual-create-open').click();
   await host.getByRole('radio', { name: '25/50' }).click();
   await host.getByRole('radio', { name: '4', exact: true }).click();
-  await host.getByRole('button', { name: 'Timer und Passwort' }).click();
-  await host.locator('#lobby-pw').fill('pizza');
+  await qa(host, 'setup-more').click();
+  await host.locator('#setup-pw').fill('pizza');
   await qa(host, 'casual-create').click();
   await qa(host, 'casual-enter').waitFor();
-  const path = new URL(await host.locator('#lobby-invite').inputValue()).pathname;
+  const path = `/room/${await qa(host, 'created-code').textContent()}`;
   const friend = await open(size, path, 'Freund');
   check(!friend.wire.some((f) => f.includes('"state:sync"')), 'faster friend: is asked for the password first');
   await friend.locator('input[type="password"]').fill('pizza');

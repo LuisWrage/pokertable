@@ -1,0 +1,57 @@
+/**
+ * What "Tisch erstellen" can set, as pure data: the choices, their defaults and the short summary of the options that
+ * stay folded. The form (`TableSetupForm.tsx`) only draws it.
+ */
+import presets from '../../config/lobby-presets.json';
+
+export interface StakePreset {
+  id: string;
+  smallBlind: number;
+  bigBlind: number;
+}
+
+export interface TableSetup {
+  stake: StakePreset;
+  seats: number;
+  /** Start stack in big blinds: it follows the blinds. */
+  stackBB: number;
+  timer: number;
+  password: string;
+  isPublic: boolean;
+}
+
+export const STAKES: readonly StakePreset[] = presets.stakePresets;
+export const SEAT_OPTIONS: readonly number[] = presets.seatOptions;
+export const TIMER_OPTIONS: readonly number[] = presets.timerOptionsSec;
+/** Steps of the start stack: fine where home games play, coarse at the ends (10 to 1.000 big blinds). */
+export const STACK_STEPS_BB: readonly number[] = [10, 20, 30, 50, 75, 100, 150, 200, 300, 500, 1000];
+export const MAX_PASSWORD = 64;
+
+export const DEFAULT_SETUP: TableSetup = {
+  stake: STAKES[0] as StakePreset,
+  seats: 6,
+  stackBB: 100,
+  timer: 25,
+  password: '',
+  isPublic: false,
+};
+
+export const blindsLabel = (stake: StakePreset) => `${stake.smallBlind}/${stake.bigBlind}`;
+
+/** Next start stack up (`1`) or down (`-1`); null at the end of the ladder. */
+export function stepStack(stackBB: number, direction: 1 | -1): number | null {
+  const steps = direction === 1 ? STACK_STEPS_BB : [...STACK_STEPS_BB].reverse();
+  return steps.find((s) => (s - stackBB) * direction > 0) ?? null;
+}
+
+/** The password that really goes to the server: a public table has none, whatever was typed before. */
+export function activePassword(setup: TableSetup): string {
+  return setup.isPublic ? '' : setup.password.trim();
+}
+
+/** What the folded options are set to, so nobody has to open them to know. */
+export function foldedSummary(setup: TableSetup): string {
+  const timer = `Timer ${setup.timer} s`;
+  if (setup.isPublic) return timer;
+  return `${timer}, ${activePassword(setup) ? 'mit' : 'ohne'} Passwort`;
+}
