@@ -101,10 +101,6 @@ describe('layer A: steady glow only while the local hero is on the clock', () =>
     expect(steadyGlow({ isHeroTurn: false, callAmount: 0 })).toBe('none');
     expect(steadyGlow({ isHeroTurn: false, callAmount: 40 })).toBe('none');
   });
-  it('none in WORK mode, even on the hero\'s turn', () => {
-    expect(steadyGlow({ isHeroTurn: true, callAmount: 0, workMode: true })).toBe('none');
-    expect(steadyGlow({ isHeroTurn: true, callAmount: 40, workMode: true })).toBe('none');
-  });
   it('uses the Kyoto action colours with calm peaks', () => {
     expect(EDGE_GLOW.blue.rgb).toBe('78, 163, 222');
     expect(EDGE_GLOW.orange.rgb).toBe('230, 126, 43');

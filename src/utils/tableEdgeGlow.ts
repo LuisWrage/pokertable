@@ -62,12 +62,10 @@ export interface SteadyInput {
   isHeroTurn: boolean;
   /** Chips the hero has to put in to stay in the hand (0 = check possible). */
   callAmount: number;
-  /** WORK (camouflage) mode: the whole overlay is hidden. */
-  workMode?: boolean;
 }
 
-export function steadyGlow({ isHeroTurn, callAmount, workMode = false }: SteadyInput): SteadyGlow {
-  if (workMode || !isHeroTurn) return 'none';
+export function steadyGlow({ isHeroTurn, callAmount }: SteadyInput): SteadyGlow {
+  if (!isHeroTurn) return 'none';
   return callAmount > 0 ? 'orange' : 'blue';
 }
 

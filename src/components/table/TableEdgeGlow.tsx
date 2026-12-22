@@ -19,8 +19,6 @@ interface Props {
   state: PublicTableState | null;
   me: PublicSeatState | null;
   mySeatIndex: number | null;
-  /** WORK (camouflage) mode: the overlay is not rendered at all. */
-  workMode?: boolean;
 }
 
 /**
@@ -35,7 +33,7 @@ interface Props {
  *
  * Only opacity animates; the inset box-shadows themselves are static.
  */
-export default function TableEdgeGlow({ state, me, mySeatIndex, workMode = false }: Props) {
+export default function TableEdgeGlow({ state, me, mySeatIndex }: Props) {
   const prevRef = useRef<PublicTableState | null>(null);
   const trackerRef = useRef<EdgeGlowTracker | null>(null);
   const seq = useRef(0);
@@ -59,10 +57,10 @@ export default function TableEdgeGlow({ state, me, mySeatIndex, workMode = false
     }
   }, [state, mySeatIndex]);
 
-  if (workMode || !state) return null;
+  if (!state) return null;
 
   const opts = computeActionOptions(state, me);
-  const steady = steadyGlow({ isHeroTurn: opts.isMyTurn, callAmount: opts.toCall, workMode });
+  const steady = steadyGlow({ isHeroTurn: opts.isMyTurn, callAmount: opts.toCall });
   const cut = pulses.some((p) => p.color === 'red');
   const fadeMs = cut ? STEADY_CUT_MS : steady === 'none' ? STEADY_FADE_MS : STEADY_FADE_IN_MS;
 
