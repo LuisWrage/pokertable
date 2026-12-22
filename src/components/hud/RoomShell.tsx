@@ -705,7 +705,7 @@ export default function RoomShell({ roomCode, inviteKey, navigate }: Props) {
           </AnimatePresence>
           {tomatoReady && me && <div className="kyoto-stage m-scope m-tomato-slot">{tomatoButton}</div>}
           {showMenuReveal && me?.holeCards ? (
-            <div className="kyoto-stage m-scope m-reveal">{heroOverlay}</div>
+            <div className="m-reveal">{heroOverlay}</div>
           ) : busted ? watchControls : me ? (
             <MobileActionDock state={state} me={me} showBB={showBB} />
           ) : publicTable ? watchControls : !competitive ? (
@@ -766,7 +766,7 @@ export default function RoomShell({ roomCode, inviteKey, navigate }: Props) {
         onStickerPick={sendEmoji}
         stickerCooling={emojiCooling}
         overlay={overlay}
-        heroOverlay={heroOverlay}
+        heroOverlay={column ? undefined : heroOverlay}
         heroCaption={heroBar}
         heroStagingBar={<StagingBar variant="table" />}
         onInvite={hideInvite ? undefined : invite}
@@ -779,6 +779,7 @@ export default function RoomShell({ roomCode, inviteKey, navigate }: Props) {
         onRevealBoard={revealBoard}
       />
 
+      <div className="kyoto-hud-head">
       <CornerPlaque
         roomCode={inviteCode}
         blindsLabel={`${fmtChips(state.config.smallBlind)} / ${fmtChips(state.config.bigBlind)}`}
@@ -790,6 +791,7 @@ export default function RoomShell({ roomCode, inviteKey, navigate }: Props) {
         hideInvite={hideInvite}
       />
       <TurnBanner state={state} mySeatIndex={mySeatIndex} />
+      </div>
       <CornerControls
         soundOn={soundOn}
         emojiOn={emojiOn}
@@ -805,6 +807,7 @@ export default function RoomShell({ roomCode, inviteKey, navigate }: Props) {
       {toasts}
 
       {me && !busted && <ActionConsole state={state} me={me} showBB={showBB} column={column} />}
+      {column && <div className="kyoto-col-reveal">{heroOverlay}</div>}
       {!flat && <ChipLeaderboard state={state} mySeatIndex={mySeatIndex} showBB={showBB} heroTurn={heroTurn} />}
       {flat && (
         <MobileRankingSheet open={rankingOpen} onClose={() => setRankingOpen(false)} state={state} mySeatIndex={mySeatIndex} showBB={showBB} sheet={false} />

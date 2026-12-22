@@ -155,14 +155,14 @@
   transform-origin: 0 0;
   pointer-events: none;
 }
-.kyoto-stage .kyoto-reveal {
+.kyoto-reveal {
   display: flex;
   flex-direction: column;
   align-items: flex-start;
   gap: 6px;
   pointer-events: auto;
 }
-.kyoto-stage .kyoto-reveal-title {
+.kyoto-reveal-title {
   padding-left: 2px;
   font-family: var(--font-ui);
   font-size: 11.5px;
@@ -173,12 +173,12 @@
   text-shadow: 0 1px 8px rgba(0, 0, 0, 0.75);
   background: none;
 }
-.kyoto-stage .kyoto-reveal-row {
+.kyoto-reveal-row {
   display: flex;
   align-items: stretch;
   gap: 10px;
 }
-.kyoto-stage .kyoto-reveal-btn {
+.kyoto-reveal-btn {
   position: relative;
   display: flex;
   align-items: center;
@@ -199,45 +199,45 @@
     opacity 170ms cubic-bezier(0.22, 1, 0.36, 1);
   -webkit-tap-highlight-color: transparent;
 }
-.kyoto-stage .kyoto-reveal-btn.is-both { min-width: 84px; padding: 8px 10px; }
-.kyoto-stage .kyoto-reveal-btn.is-single { width: 64px; padding: 8px; }
-.kyoto-stage .kyoto-reveal-lift {
+.kyoto-reveal-btn.is-both { min-width: 84px; padding: 8px 10px; }
+.kyoto-reveal-btn.is-single { width: 64px; padding: 8px; }
+.kyoto-reveal-lift {
   display: flex;
   align-items: center;
   justify-content: center;
   transition: transform 170ms cubic-bezier(0.22, 1, 0.36, 1);
 }
-.kyoto-stage .kyoto-reveal-card {
+.kyoto-reveal-card {
   display: block;
   border-radius: 3px;
   filter: drop-shadow(0 3px 6px rgba(0, 0, 0, 0.45));
   pointer-events: none;
 }
-.kyoto-stage .kyoto-reveal-btn.is-single .kyoto-reveal-card { width: 42px; height: 58px; }
-.kyoto-stage .kyoto-reveal-btn.is-both .kyoto-reveal-card { position: relative; width: 36px; height: 50px; }
+.kyoto-reveal-btn.is-single .kyoto-reveal-card { width: 42px; height: 58px; }
+.kyoto-reveal-btn.is-both .kyoto-reveal-card { position: relative; width: 36px; height: 50px; }
 /* Slight fan that keeps rank + suit of both top-left corners fully readable. */
-.kyoto-stage .kyoto-reveal-card.is-left { z-index: 1; transform: rotate(-7deg); }
-.kyoto-stage .kyoto-reveal-card.is-right { z-index: 2; margin-left: -12px; transform: rotate(7deg); }
+.kyoto-reveal-card.is-left { z-index: 1; transform: rotate(-7deg); }
+.kyoto-reveal-card.is-right { z-index: 2; margin-left: -12px; transform: rotate(7deg); }
 @media (hover: hover) {
-  .kyoto-stage .kyoto-reveal-btn:not(:disabled):hover {
+  .kyoto-reveal-btn:not(:disabled):hover {
     background: rgba(30, 35, 45, 0.94);
     border-color: rgba(210, 194, 172, 0.48);
   }
-  .kyoto-stage .kyoto-reveal-btn:not(:disabled):hover .kyoto-reveal-lift { transform: translateY(-4px) scale(1.04); }
+  .kyoto-reveal-btn:not(:disabled):hover .kyoto-reveal-lift { transform: translateY(-4px) scale(1.04); }
 }
-.kyoto-stage .kyoto-reveal-btn:focus-visible { outline: 1px solid rgba(210, 194, 172, 0.7); outline-offset: 2px; }
-.kyoto-stage .kyoto-reveal-btn:not(:disabled):active {
+.kyoto-reveal-btn:focus-visible { outline: 1px solid rgba(210, 194, 172, 0.7); outline-offset: 2px; }
+.kyoto-reveal-btn:not(:disabled):active {
   transform: translateY(1.5px);
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06), 0 0.5px 0 #0d0f14, 0 3px 8px rgba(0, 0, 0, 0.42);
 }
 /* Already on the felt: calm, disabled, small check top right. */
-.kyoto-stage .kyoto-reveal-btn.is-shown {
+.kyoto-reveal-btn.is-shown {
   opacity: 0.42;
   border-color: rgba(210, 194, 172, 0.35);
   pointer-events: none;
   cursor: default;
 }
-.kyoto-stage .kyoto-reveal-check {
+.kyoto-reveal-check {
   position: absolute;
   top: -5px;
   right: -5px;
@@ -248,7 +248,7 @@
   border: 1px solid rgba(210, 194, 172, 0.35);
 }
 /* check.svg strokes currentColor: tint it hinoki through a mask */
-.kyoto-stage .kyoto-reveal-check::after {
+.kyoto-reveal-check::after {
   content: '';
   position: absolute;
   inset: 2px;
@@ -267,6 +267,6 @@
   .kyoto-stage .kyoto-reveal-slot { transform: scale(0.6); top: -10px; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .kyoto-stage .kyoto-reveal-btn,
-  .kyoto-stage .kyoto-reveal-lift { transition: none; }
+  .kyoto-reveal-btn,
+  .kyoto-reveal-lift { transition: none; }
 }

@@ -425,7 +425,7 @@ html:has(.m-room) body {
 .kyoto-stage.is-portrait .m-overlay p { font-size: 13px; line-height: 17px; margin: 0; color: #D9DDE3; text-shadow: 0 1px 6px rgba(0, 0, 0, 0.7); }
 .kyoto-stage.is-portrait .m-overlay .hud-btn { min-height: 48px; padding: 0 22px; font-size: 15px; }
 
-/* Shared scope for desktop pieces reused outside the stage (tomato button, "Zeigen" menu) */
+/* Shared scope for desktop pieces reused outside the stage (tomato button) */
 .kyoto-stage.m-scope {
   --s: 1px;
   position: absolute;
@@ -613,13 +613,13 @@ html:has(.m-room) body {
 .m-pre.is-on .m-pre-led { background: #7FB2E8; }
 
 /* Post-hand "Zeigen" menu in the dock zone, big and easy to tap */
-.kyoto-stage.m-scope.m-reveal { position: relative; display: flex; justify-content: center; width: 100%; }
+.m-reveal { display: flex; justify-content: center; width: 100%; }
 .m-reveal .kyoto-reveal { position: relative; flex-direction: row; align-items: center; gap: 10px; }
 /* 60px high: the menu fits the dock (66px), so the table keeps its size when a hand ends. */
 .m-reveal .kyoto-reveal-btn.is-both { min-width: 92px; height: 60px; padding: 0 10px; }
 .m-reveal .kyoto-reveal-btn.is-single { width: 70px; height: 60px; padding: 0; }
-.kyoto-stage.m-reveal .kyoto-reveal-btn.is-single .kyoto-reveal-card { width: 35px; height: 48px; }
-.kyoto-stage.m-reveal .kyoto-reveal-btn.is-both .kyoto-reveal-card { width: 32px; height: 44px; }
+.m-reveal .kyoto-reveal-btn.is-single .kyoto-reveal-card { width: 35px; height: 48px; }
+.m-reveal .kyoto-reveal-btn.is-both .kyoto-reveal-card { width: 32px; height: 44px; }
 
 /* Tomato button right above the dock, bottom right (the hand strength owns the bottom left); it moves with the
    dock. While an amount is chosen the row takes its place. */

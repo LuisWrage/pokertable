@@ -134,7 +134,7 @@ export default function ActionConsole({ state, me, showBB, column = false }: Pro
       <div className={`kyoto-col ${quickOpen ? 'is-quick' : ''} ${opts.canRaise ? '' : 'is-plain'}`} role="group" aria-label="Aktionen" data-qa="action-column">
         {opts.canRaise && (
           <div className="kyoto-col-size">
-            <div className="kyoto-col-presets" role="group" aria-label="Schnellwahl" data-qa="col-presets">
+            <div className={`kyoto-col-presets is-${presets.length}`} role="group" aria-label="Schnellwahl" data-qa="col-presets">
               {presets.map((p) => (
                 <button
                   key={p.id}
@@ -177,7 +177,7 @@ export default function ActionConsole({ state, me, showBB, column = false }: Pro
                   <path d="M6 12h12" />
                 </svg>
               </button>
-              <span className="kyoto-col-value tabular-nums" data-qa="col-amount" aria-live="polite">{fmt(sliderValue)}</span>
+              <span className={`kyoto-col-value tabular-nums ${fmt(sliderValue).length >= 9 ? 'is-long' : ''}`} data-qa="col-amount" aria-live="polite">{fmt(sliderValue)}</span>
               <button type="button" className="kyoto-col-step" aria-label="Mehr" data-qa="col-plus" disabled={sliderValue >= maxTo} onClick={() => nudge(1)}>
                 <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden>
                   <path d="M6 12h12M12 6v12" />

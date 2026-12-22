@@ -131,9 +131,6 @@
 .kyoto-scroll::-webkit-scrollbar-track { background: transparent; }
 .kyoto-scroll::-webkit-scrollbar-thumb { background: rgba(214, 198, 174, 0.24); border-radius: 3px; }
 
-/* Pre-action toggles sit left of the resting ranking (216px + 10px air). */
-.hud-room .kyoto-pre { right: calc(22px + 216px + 10px); }
-
 /* ---------- 3. Action console: matte dock, tonal presets, coloured main buttons ---------- */
 .hud-room .kyoto-action-dock {
   background: rgba(20, 22, 28, 0.94);
@@ -333,7 +330,6 @@
   .kyoto-leaderboard { left: 14px; width: 196px; padding: 8px 10px; }
   .kyoto-leaderboard.is-collapsed { padding: 5px 10px; }
   .kyoto-leaderboard-list { max-height: 104px; }
-  .hud-room .kyoto-pre { right: 14px; }
   .hud-room .kyoto-pre-toggle { height: 28px; padding: 0 10px; font-size: 11.5px; }
   .hud-room .kyoto-btn { height: 38px; font-size: 12.5px; }
   .hud-room .kyoto-btn-sub { font-size: 10px; margin-top: 1px; }
