@@ -119,12 +119,19 @@ export interface RoomConnection {
   leaveSeat: () => void;
   disconnect: () => void;
   /** Set when the server withholds the table until the room password is given. */
-  passwordPrompt: 'required' | 'wrong' | null;
+  passwordPrompt: PasswordPrompt | null;
   /** Store the password for this room and reconnect with it. */
   submitPassword: (password: string) => void;
   /** Set when the server closed the connection for good (room full, flooding, too many wrong passwords). */
   fatal: string | null;
 }
+
+export type PasswordPrompt = 'required' | 'wrong' | 'locked';
+const PASSWORD_PROMPTS: Partial<Record<string, PasswordPrompt>> = {
+  PASSWORD_REQUIRED: 'required',
+  WRONG_PASSWORD: 'wrong',
+  PASSWORD_LOCKED: 'locked',
+};
 
 export const PW_KEY = (room: string) => `pokerclub:pw:${room}`;
 
@@ -149,7 +156,7 @@ export function useRoomConnection(roomCode: string, inviteKey?: string): RoomCon
   const [tomatoEvents, setTomatoEvents] = useState<TomatoEvent[]>([]);
   const [tomatoCharge, setTomatoCharge] = useState<TomatoCharge | null>(null);
   const [errors, setErrors] = useState<ServerError[]>([]);
-  const [passwordPrompt, setPasswordPrompt] = useState<'required' | 'wrong' | null>(null);
+  const [passwordPrompt, setPasswordPrompt] = useState<PasswordPrompt | null>(null);
   const [fatal, setFatal] = useState<string | null>(null);
   const [competitiveSettlement, setCompetitiveSettlement] = useState<CompetitiveSessionSettlement | null>(null);
   const socketRef = useRef<PartySocket | null>(null);
@@ -288,15 +295,16 @@ export function useRoomConnection(roomCode: string, inviteKey?: string): RoomCon
           break;
         }
         case 'error': {
-          if (msg.code === 'PASSWORD_REQUIRED' || msg.code === 'WRONG_PASSWORD') {
-            if (msg.code === 'WRONG_PASSWORD') {
+          const prompt = PASSWORD_PROMPTS[msg.code];
+          if (prompt) {
+            if (prompt === 'wrong') {
               try {
                 window.sessionStorage.removeItem(PW_KEY(roomCode));
               } catch {
                 /* storage unavailable */
               }
             }
-            setPasswordPrompt(msg.code === 'WRONG_PASSWORD' ? 'wrong' : 'required');
+            setPasswordPrompt(prompt);
             break;
           }
           if (SESSION_INVALID_ERRORS.has(msg.code)) {

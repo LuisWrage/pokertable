@@ -1,15 +1,23 @@
 import { useState, type FormEvent } from 'react';
 import { motion } from 'framer-motion';
+import type { PasswordPrompt } from '../../hooks/useRoomConnection';
 
 interface Props {
   roomCode: string;
-  wrong: boolean;
+  prompt: PasswordPrompt;
   onSubmit: (password: string) => void;
 }
 
+const NOTES: Record<PasswordPrompt, string | null> = {
+  required: null,
+  wrong: 'Das Passwort stimmt nicht.',
+  locked: 'Zu viele falsche Versuche an diesem Tisch. Bitte warte kurz.',
+};
+
 /** Shown instead of the table while a password-protected room withholds its state. */
-export default function PasswordGate({ roomCode, wrong, onSubmit }: Props) {
+export default function PasswordGate({ roomCode, prompt, onSubmit }: Props) {
   const [password, setPassword] = useState('');
+  const note = NOTES[prompt];
 
   const submit = (e: FormEvent) => {
     e.preventDefault();
@@ -33,7 +41,7 @@ export default function PasswordGate({ roomCode, wrong, onSubmit }: Props) {
         <span>Tisch-Passwort</span>
         <input className="hud-field" type="password" autoComplete="off" autoFocus value={password} onChange={(e) => setPassword(e.target.value)} />
       </label>
-      {wrong && <p className="hud-error">Das Passwort stimmt nicht.</p>}
+      {note && <p className="hud-error" role="alert">{note}</p>}
       <div className="hud-btn-row">
         <button type="submit" className="hud-btn hud-btn--call" disabled={password.length === 0}>
           Tisch öffnen

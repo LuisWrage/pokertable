@@ -654,7 +654,7 @@ export default function RoomShell({ roomCode, inviteKey, navigate }: Props) {
               {conn.fatal ? (
                 <p className="hud-note hud-note--lg">{conn.fatal}</p>
               ) : conn.passwordPrompt ? (
-                <PasswordGate roomCode={roomCode} wrong={conn.passwordPrompt === 'wrong'} onSubmit={conn.submitPassword} />
+                <PasswordGate roomCode={roomCode} prompt={conn.passwordPrompt} onSubmit={conn.submitPassword} />
               ) : (
                 <p className="hud-note hud-note--lg">Tisch {roomCode} wird geladen …</p>
               )}
@@ -770,7 +770,7 @@ export default function RoomShell({ roomCode, inviteKey, navigate }: Props) {
           {conn.fatal ? (
             <p className="hud-note hud-note--lg">{conn.fatal}</p>
           ) : conn.passwordPrompt ? (
-            <PasswordGate roomCode={roomCode} wrong={conn.passwordPrompt === 'wrong'} onSubmit={conn.submitPassword} />
+            <PasswordGate roomCode={roomCode} prompt={conn.passwordPrompt} onSubmit={conn.submitPassword} />
           ) : (
             <p className="hud-note hud-note--lg">Tisch {roomCode} wird geladen …</p>
           )}

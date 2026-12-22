@@ -170,6 +170,9 @@ export const LIMITS = {
   maxConnections: 40,
   /** Wrong password attempts per connection before it is closed. */
   maxWrongPasswords: 5,
+  /** Wrong passwords the whole room accepts in a row; one more is allowed per refill interval. */
+  roomPasswordGuesses: 20,
+  passwordGuessRefillMs: 3_000,
   /** Departed players kept for ledger / re-seat memory. */
   maxDepartedPlayers: 64,
 } as const;
@@ -178,6 +181,8 @@ export const LIMITS = {
 export const CLOSE_CODES = {
   policyViolation: 1008,
   tryAgainLater: 1013,
+  /** A socket still waiting at the password made room for somebody else. The client simply reconnects. */
+  madeRoom: 4001,
 } as const;
 
 export interface PokerTableOptions {
@@ -448,6 +453,7 @@ export class PokerTable {
 
   private state: ServerTableState;
   private passwordHash: string | null = null;
+  private passwordGuesses = { left: LIMITS.roomPasswordGuesses as number, since: 0 };
   private explicitlyConfigured = false;
   private creatorConnId: string | null = null;
   private hostPlayerId: string | null = null;
@@ -535,7 +541,7 @@ export class PokerTable {
     return this.enqueue(async () => {
       const pid = params.pid ?? params.playerId;
       const token = params.token ?? params.seatToken;
-      if (this.conns.size >= LIMITS.maxConnections && !(pid && token && this.seatedTokenMatches(pid, token))) {
+      if (this.conns.size >= LIMITS.maxConnections && !this.closeOldestWaiting() && !(pid && token && this.seatedTokenMatches(pid, token))) {
         this.sendError(connId, 'ROOM_FULL', 'Dieser Tisch hat zu viele Verbindungen.');
         this.closeConn(connId, CLOSE_CODES.tryAgainLater, 'room full');
         return;
@@ -847,7 +853,12 @@ export class PokerTable {
       this.sendError(connId, 'PASSWORD_REQUIRED', 'Dieser Tisch ist passwortgeschützt.');
       return false;
     }
+    if (this.refillPasswordGuesses() < 1) {
+      this.sendError(connId, 'PASSWORD_LOCKED', 'Zu viele falsche Passwörter. Bitte warte kurz.');
+      return false;
+    }
     if (safeEqual(await hashPassword(this.roomCode, pw), this.passwordHash)) return true;
+    this.passwordGuesses.left -= 1;
     this.sendError(connId, 'WRONG_PASSWORD', 'Falsches Passwort.');
     const conn = this.conns.get(connId);
     if (conn) {
@@ -855,6 +866,31 @@ export class PokerTable {
       if (conn.wrongPasswords >= LIMITS.maxWrongPasswords) {
         this.closeConn(connId, CLOSE_CODES.policyViolation, 'too many wrong passwords');
       }
+    }
+    return false;
+  }
+
+  /** Wrong passwords left for the whole room right now (refills over time). */
+  private refillPasswordGuesses(): number {
+    const t = this.now();
+    const refilled = Math.floor((t - this.passwordGuesses.since) / LIMITS.passwordGuessRefillMs);
+    if (refilled > 0) {
+      this.passwordGuesses = {
+        left: Math.min(LIMITS.roomPasswordGuesses, this.passwordGuesses.left + refilled),
+        since: this.passwordGuesses.since + refilled * LIMITS.passwordGuessRefillMs,
+      };
+    }
+    return this.passwordGuesses.left;
+  }
+
+  /** In a full room the oldest socket still waiting at the password makes room. False if there is none. */
+  private closeOldestWaiting(): boolean {
+    for (const [connId, info] of this.conns) {
+      if (info.authorized) continue;
+      this.conns.delete(connId);
+      this.rates.delete(connId);
+      this.closeConn(connId, CLOSE_CODES.madeRoom, 'made room');
+      return true;
     }
     return false;
   }

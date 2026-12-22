@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { LIMITS, PokerTable, type TableTimings } from '../party/pokerTable';
+import { CLOSE_CODES, LIMITS, PokerTable, type TableTimings } from '../party/pokerTable';
 import { parseClientMessage } from '../party/clientMessages';
 import { createCasualEconomyAdapter } from '../src/engine/economyHooks';
 import { createShuffledDeck } from '../src/engine/pokerEngine';
@@ -1146,6 +1146,33 @@ describe('Regression — password gates viewing', () => {
     expect(Object.keys(h.table.getRoomInfo()).sort()).toEqual(
       ['bigBlind', 'configured', 'handInProgress', 'hasPassword', 'maxSeats', 'mode', 'roomCode', 'seatsTaken', 'smallBlind', 'startingStack', 'turnTimerSec'].sort()
     );
+  });
+
+  it('counts wrong passwords for the whole room, so reconnecting does not buy new guesses', async () => {
+    const h = makeHarness();
+    await h.connect('a', { ...CREATE, pw: 'pizza' });
+    await h.join('a', 0, 'Anna');
+    const authA = h.auth('a');
+    for (let i = 0; i < LIMITS.roomPasswordGuesses; i++) await h.connect(`g${i}`, { pw: `guess${i}` });
+    // Now even the right one has to wait, otherwise a guesser would learn it. A seated player still gets back in.
+    await h.connect('late', { pw: 'pizza' });
+    expect(h.lastError('late')).toBe('PASSWORD_LOCKED');
+    expect(h.syncCount('late')).toBe(0);
+    await h.connect('a2', { pid: authA.playerId, token: authA.seatToken });
+    expect(h.state('a2').seats[0]?.isConnected).toBe(true);
+    await vi.advanceTimersByTimeAsync(LIMITS.passwordGuessRefillMs);
+    await h.connect('later', { pw: 'pizza' });
+    expect(h.syncCount('later')).toBe(1);
+  });
+
+  it('sockets waiting at the password make room for people who know it', async () => {
+    const h = makeHarness();
+    await h.connect('a', { ...CREATE, pw: 'pizza' });
+    for (let i = 1; i < LIMITS.maxConnections; i++) await h.connect(`idle${i}`);
+    await h.connect('b', { pw: 'pizza' });
+    expect(h.syncCount('b')).toBe(1);
+    expect(h.closes).toEqual([{ conn: 'idle1', code: CLOSE_CODES.madeRoom }]);
+    expect(h.table.debugStats().connections).toBe(LIMITS.maxConnections);
   });
 
   it('sockets that connected before the room got its password lose their view', async () => {
