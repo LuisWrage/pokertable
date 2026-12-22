@@ -39,7 +39,7 @@ export class Matchmaking {
       return;
     }
     this.listener = listener;
-    this.table.cancelArrivals();
+    this.table.arrivals.cancel();
   }
 
   isHeld(seatIndex: number): boolean {
