@@ -16,7 +16,6 @@ import { useNow } from '../../hooks/useNow';
 import Qty from '../lobby/Qty';
 import { Emblem, LineIcon } from './CompIcon';
 import { fmtClock, fmtInt, fmtSigned } from './format';
-import '../../styles/lobbyCraft.css';
 
 type Settlement = CompetitiveSummary['settlement'];
 

@@ -1,5 +1,4 @@
 import { useId, type ReactNode } from 'react';
-import '../../styles/kyoto-switch.css';
 import { soundEngine } from '../../audio/soundEngine';
 
 interface SwitchProps {

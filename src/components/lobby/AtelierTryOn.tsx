@@ -13,8 +13,6 @@ import { useDialog } from '../../hooks/useDialog';
 import { betSeed, buildStackPile, pileColumns, tableChips } from '../../utils/chipBreakdown';
 import ChipStack from '../table/ChipStack';
 import WinMoment from '../table/WinMoment';
-import '../../styles/kyoto-cosmetics.css';
-import '../../styles/atelierTryOn.css';
 
 const TRY_BET = pileColumns({ 100: 1, 5: 4 }, { columns: 2, perColumn: 6 }, betSeed(2));
 const TRY_STACK = buildStackPile(1625, tableChips(5, 10), 2);

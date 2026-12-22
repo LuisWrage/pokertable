@@ -27,8 +27,6 @@ import {
   type CasualPreview,
   type CompetitivePreview,
 } from './stageScene';
-import '../../styles/kyoto-competitive.css';
-import '../../styles/lobbyCraft.css';
 
 /** Least free height (px) between top line and menu in which the table still reads as a table. */
 const MIN_ROOM_PX = 128;

@@ -6,8 +6,6 @@ import { stickerById } from '../../cosmetics/loadout';
 import type { EmojiEvent, TomatoEvent } from '../../hooks/useRoomConnection';
 import { fmtAmount, fmtOnTable } from '../common/format';
 import { tabledCardMask, visibleCardMask } from '../common/game';
-import '../../styles/table.css';
-import '../../styles/kyoto-polish.css';
 import BetTag, { AmountText } from './BetTag';
 import BoardSlots from './BoardSlots';
 import { useDealLead } from '../../config/cardMotion';
@@ -29,9 +27,6 @@ import { nextMuckedHand, shouldShowMuck, type MuckedHand } from '../../utils/dra
 import WinPlus from './WinPlus';
 import TomatoThrowOverlay from './TomatoThrowOverlay';
 import { COMMUNITY, FOLD_HINT, OVERLAY_ANCHOR, PAUSE_ANCHOR, TABLE_FRAME, TOMATO_BUTTON, WIN_PLUS, centerFor, layoutFor, offsetCqw, slotFor } from './layout';
-import '../../styles/kyoto-tomato.css';
-import '../../styles/kyoto-rabbit.css';
-import '../../styles/kyoto-callouts.css';
 import PotCluster from './PotCluster';
 import Seat from './Seat';
 import SeatActionCallout from './SeatActionCallout';

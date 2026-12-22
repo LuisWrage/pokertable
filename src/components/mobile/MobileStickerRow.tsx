@@ -5,7 +5,6 @@ import {
   FLIGHT_MS, LANDED_FADE_MS, LANDED_HOLD_MS, ROW_GAP_PX, ROW_H_PX, ROW_TILT, rowWidth, stickerAt, swellAt,
 } from '../../utils/stickerRow';
 import HudIcon from '../hud/HudIcon';
-import '../../styles/kyoto-sticker-row.css';
 
 /** What the trigger tells the open row while the finger that opened it is still down. */
 export interface StickerRowHandle {

@@ -1,5 +1,3 @@
-import './styles/hud.css';
-import './styles/kyoto-lobby.css';
 import ErrorBoundary from './components/common/ErrorBoundary';
 import Lobby from './components/lobby/Lobby';
 import RoomShell from './components/hud/RoomShell';

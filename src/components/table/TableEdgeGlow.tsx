@@ -13,7 +13,6 @@ import {
   type EdgeGlowTracker,
   type LivePulse,
 } from '../../utils/tableEdgeGlow';
-import '../../styles/kyoto-edge-glow.css';
 
 interface Props {
   state: PublicTableState | null;

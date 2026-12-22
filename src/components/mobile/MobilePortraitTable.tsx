@@ -58,11 +58,6 @@ const MUCK_PEEK_W = 19;
 import { MobileStickerTrigger, type StickerRowHandle } from './MobileStickerRow';
 import { ROW_AIR_PX, ROW_GAP_PX, type SentSticker } from '../../utils/stickerRow';
 import MobileStickerBubble from './MobileStickerBubble';
-import '../../styles/table.css';
-import '../../styles/kyoto-polish.css';
-import '../../styles/kyoto-tomato.css';
-import '../../styles/kyoto-rabbit.css';
-import '../../styles/kyoto-callouts.css';
 import { pauseNotice } from '../../utils/pauseNotice';
 
 export interface MobilePortraitTableProps {

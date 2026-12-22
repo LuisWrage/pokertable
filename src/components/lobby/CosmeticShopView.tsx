@@ -54,7 +54,6 @@ import { radioKeys } from '../../utils/radioKeys';
 import { KyotoSwitch } from '../ui/KyotoSwitch';
 import Qty from './Qty';
 import AtelierTryOn, { type TryOnSpec } from './AtelierTryOn';
-import '../../styles/kyoto-cosmetics.css';
 
 
 const CATEGORY_LABEL: Record<string, string> = {

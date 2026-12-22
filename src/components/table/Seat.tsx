@@ -10,7 +10,6 @@ import { AmountText } from './BetTag';
 import TurnTimerRing, { URGENT_SECS, turnPhase } from './TurnTimerRing';
 import { MOTION } from '../../hooks/useSeatActionEvents';
 import { seatFlag } from './seatFlag';
-import '../../styles/kyoto-bots.css';
 import { useCompetitiveTable } from '../competitive/competitiveContext';
 import { LineIcon } from '../competitive/CompIcon';
 import WinMoment from './WinMoment';

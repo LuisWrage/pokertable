@@ -2,7 +2,6 @@ import { createContext, useContext, type CSSProperties, type ReactNode, type Syn
 import { motion, useTransform, type MotionValue } from 'framer-motion';
 import { chipAt, chipDiscVars, placeIn, type ChipColumn, type ClayChipVisual } from '../../utils/chipBreakdown';
 import { CHIP_SKIN_SRC, type ChipSkinId } from '../../cosmetics/loadout';
-import '../../styles/kyoto-cosmetics.css';
 
 export type ChipVariant = 'playerStack' | 'streetBet' | 'centerPot';
 

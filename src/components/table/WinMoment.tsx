@@ -2,7 +2,6 @@ import { useId, useLayoutEffect, useMemo, useRef, useState, type CSSProperties }
 import { useReducedMotion } from 'framer-motion';
 import type { WinEffectId } from '../../cosmetics/loadout';
 import { PETAL_PATH as PETAL, PETAL_TONES, ensoPath, ensoSpine, ensoStreaks, goldSeam, sakuraPetals } from '../../cosmetics/winMoment';
-import '../../styles/kyoto-cosmetics.css';
 
 type VarStyle = CSSProperties & Record<`--${string}`, string | number>;
 

@@ -1,7 +1,6 @@
 import { useRef, type ReactNode } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { useDialog } from '../../hooks/useDialog';
-import '../../styles/kyoto-drawers.css';
 
 interface Props {
   open: boolean;

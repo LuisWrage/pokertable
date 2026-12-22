@@ -5,8 +5,7 @@ import '@fontsource/ibm-plex-mono/500.css';
 import '@fontsource/ibm-plex-mono/600.css';
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
-import './styles/design-tokens.css';
-import './styles/app.css';
+import './styles/index.css';
 import App from './App';
 import { installVisualViewportVars } from './utils/visualViewportVars';
 
