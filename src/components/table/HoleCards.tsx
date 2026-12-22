@@ -1,6 +1,6 @@
 import { useDealLedger } from '../../utils/dealLedger';
 import { useBetDraft } from '../../hooks/useBetDraft';
-import { useCallback, useEffect, useRef, useState, type PointerEvent as ReactPointerEvent, type RefObject } from 'react';
+import { useCallback, useEffect, useEffectEvent, useRef, useState, type PointerEvent as ReactPointerEvent, type RefObject } from 'react';
 import { AnimatePresence, motion, useReducedMotion, type MotionStyle } from 'framer-motion';
 import type { CardCode, PublicSeatState } from '../../types/protocol';
 import { CARD_FADE_S, DEAL_TURN_AT_S, DEAL_TURN_S, REVEAL_STAGGER_S, dealDelayS } from '../../config/cardMotion';
@@ -114,17 +114,22 @@ export default function HoleCards({ seat, isHero, handId, mask, tabled = NONE_TA
     foldRef.current?.onOver(false);
   }, [handKey]);
   // Off the clock (or folded): an unfinished drag is dropped.
+  const endDrag = useEffectEvent((type: 'cancel' | 'reset') => {
+    if (type === 'reset' || dsRef.current.pointerId !== null) apply({ type, handKey });
+  });
   useEffect(() => {
-    if (!canDrag && dsRef.current.pointerId !== null) apply({ type: 'cancel', handKey });
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    if (!canDrag) endDrag('cancel');
   }, [canDrag]);
   useEffect(() => () => document.body.classList.remove('is-card-dragging'), []);
   // Layout change (rotation, resize across a breakpoint): an open drag ends without an action.
-  const gestureEpoch = useBetDraft()?.gestureEpoch ?? 0;
+  const draft = useBetDraft();
+  const gestureEpoch = draft?.gestureEpoch ?? 0;
+  useEffect(() => endDrag('cancel'), [gestureEpoch]);
+  // Dropped for a fold, the pair waits for the table's answer. None, or a different one: it goes back to the player.
+  const waitsInVain = ds.dropped !== null && !folded && !draft?.foldPending;
   useEffect(() => {
-    if (dsRef.current.pointerId !== null) apply({ type: 'cancel', handKey });
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [gestureEpoch]);
+    if (waitsInVain) endDrag('reset');
+  }, [waitsInVain]);
 
   // ---- physical fold (utils/foldThrow.ts): a local throw instance bound to this handId takes over the pair ----
   // Last live look of the pair in this hand: face-up cards and a drag release offset, read when the fold arrives

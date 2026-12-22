@@ -42,6 +42,53 @@ const armed = (page) => page.locator('[data-qa="hero-cards"].is-armed').count();
 const dragging = (page) => page.locator('[data-qa="hero-cards"].is-dragging').count();
 const offsetY = (page) => page.evaluate(() => new DOMMatrix(getComputedStyle(document.querySelector('[data-qa="hero-cards"]')).transform).m42);
 
+// The fold never arrives (dead connection): the cards come back instead of lying around, and a second try works.
+{
+  const s = await scene();
+  const server = s.room.table.handleRaw;
+  s.room.table.handleRaw = async () => {};
+  await s.down();
+  await s.moveTo(-65);
+  await s.up();
+  await settle(s.page, 300);
+  check((await offsetY(s.page)) < -40, `the cards wait where they were let go (${(await offsetY(s.page)).toFixed(0)} px)`);
+  await settle(s.page, 2200);
+  check(Math.abs(await offsetY(s.page)) < 1.5, `an unanswered fold gives the cards back (${(await offsetY(s.page)).toFixed(1)} px)`);
+  s.room.table.handleRaw = server;
+  await s.down();
+  await s.moveTo(-65);
+  await s.up();
+  await settle(s.page, 900);
+  check(s.room.state().seats[0].status === 'folded', 'the next swipe folds');
+  await s.page.context().close();
+}
+// The same with the mouse on the wide table.
+{
+  const { room, page } = await heroTurnScene(browser, { w: 1440, h: 900, touch: false });
+  page.setDefaultTimeout(5000);
+  const pair = page.locator('.pt-cards--hero .pt-hc').first();
+  const at = async () => { const b = await pair.boundingBox(); return { x: b.x + b.width / 2, y: b.y + b.height / 2 }; };
+  const rest = await at();
+  const drag = async () => {
+    await page.mouse.move(rest.x, rest.y);
+    await page.mouse.down();
+    await page.mouse.move(720, 400, { steps: 8 });
+    await page.mouse.up();
+  };
+  const server = room.table.handleRaw;
+  room.table.handleRaw = async () => {};
+  await drag();
+  await settle(page, 300);
+  check(Math.abs((await at()).y - rest.y) > 60, 'wide table: the cards wait where they were let go');
+  await settle(page, 2200);
+  check(Math.abs((await at()).y - rest.y) < 2, `wide table: an unanswered fold gives the cards back (${((await at()).y - rest.y).toFixed(1)} px)`);
+  room.table.handleRaw = server;
+  await drag();
+  await settle(page, 900);
+  check(room.state().seats[0].status === 'folded', 'wide table: the next drag folds');
+  await page.context().close();
+}
+
 // 47 px: no fold. 48 and 65 px with a real release: exactly one.
 for (const [dy, want] of [[-47, 0], [-48, 1], [-65, 1]]) {
   const s = await scene();

@@ -113,6 +113,8 @@ export interface BetDraftApi {
   pre: PreAction;
   setPre: (p: PreAction) => void;
   fold: () => boolean;
+  /** A fold was sent and the table has not answered yet; over after a while, then the cards go back to the player. */
+  foldPending: boolean;
   checkCall: () => boolean;
   /** Send the draft as bet / raise / all-in (below the minimum: stays staged, the stepper pulses). */
   confirmRaise: () => boolean;
@@ -164,6 +166,8 @@ export function useBetDraftController({ state, me, send, fmt }: Params): BetDraf
   const [stepDenom, setStepDenom] = useState<number>(baseDenom);
   const [pulseKey, setPulseKey] = useState(0);
   const [commitState, setCommit] = useState<PendingCommit | null>(null);
+  /** Decision point a fold was sent in. */
+  const [foldSent, setFoldSent] = useState<string | null>(null);
   const [notice, setNotice] = useState<BetNotice | null>(null);
   const [raiseOpen, setRaiseOpenState] = useState(false);
   // Queued for one hand only. The hand is part of the value: a reset in an effect would come too late, because the
@@ -180,6 +184,7 @@ export function useBetDraftController({ state, me, send, fmt }: Params): BetDraf
   const commitTimer = useRef<number | null>(null);
 
   const commit = commitState && commitState.key === turnKey ? commitState : null;
+  const foldPending = foldSent === turnKey;
   const enabled = opts.isMyTurn && heroStack > 0 && !commit;
   const draft = enabled ? Math.max(0, Math.min(heroStack, rawDraft)) : 0;
   const smallBlind = state?.config.smallBlind ?? 0;
@@ -214,6 +219,12 @@ export function useBetDraftController({ state, me, send, fmt }: Params): BetDraf
     },
     [],
   );
+
+  useEffect(() => {
+    if (!foldPending) return;
+    const timer = window.setTimeout(() => setFoldSent(null), COMMIT_TIMEOUT_MS);
+    return () => window.clearTimeout(timer);
+  }, [foldPending]);
 
   const resolve = useCallback(
     (amount: number) => resolveDraggedBetAction({ amount, currentBet, currentHighBet: highBet, minRaiseTo, heroStack }),
@@ -250,12 +261,13 @@ export function useBetDraftController({ state, me, send, fmt }: Params): BetDraf
     (action: PlayerActionType, amount?: number) => {
       if (!state) return false;
       const key = `${state.handId}:${state.actionSeq}`;
-      const nowTs = Date.now();
+      const nowTs = performance.now();
       if (firedRef.current.key === key && nowTs - firedRef.current.at < 700) return false;
       firedRef.current = { key, at: nowTs };
       // The action sound plays once when the server echoes the action (useSeatActionEvents),
       // in sync with the hanko stamp and chip slide, so it is not played here as well.
       soundEngine.unlock();
+      if (action === 'fold') setFoldSent(key);
       send({
         type: 'game:action',
         handId: state.handId,
@@ -425,13 +437,14 @@ export function useBetDraftController({ state, me, send, fmt }: Params): BetDraf
       pre,
       setPre,
       fold,
+      foldPending,
       checkCall,
       confirmRaise,
       tapAllowed,
       layoutChanged,
       gestureEpoch,
     }),
-    [turnKey, enabled, me, heroStack, currentBet, bigBlind, opts, draft, stepDenom, pulseKey, commit, notice, fmt, resolve, setDraft, setTotal, addChip, stepBy, clear, submit, commitAmount,
-      raiseOpen, setRaiseOpen, raiseTotal, raiseView, pre, setPre, fold, checkCall, confirmRaise, tapAllowed, layoutChanged, gestureEpoch],
+    [turnKey, enabled, me, heroStack, currentBet, bigBlind, opts, draft, draftChips, stepDenom, pulseKey, commit, notice, fmt, resolve, setDraft, setTotal, addChip, stepBy, clear, submit, commitAmount,
+      raiseOpen, setRaiseOpen, raiseTotal, raiseView, pre, setPre, fold, foldPending, checkCall, confirmRaise, tapAllowed, layoutChanged, gestureEpoch],
   );
 }
