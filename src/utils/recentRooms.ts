@@ -1,8 +1,8 @@
 import { deviceStore, readObject } from './browserStorage';
 
 /**
- * "Zuletzt gespielt" for the lobby's BEITRETEN tab. Purely local (localStorage), no server state.
- * Newest first, de-duplicated by room code.
+ * "Zuletzt gespielt" beside "Mit Code beitreten". Purely local (localStorage), no server state. Newest first, each
+ * code once. Only tables players made: a public round or a Competitive table is found through its own button.
  */
 export interface RecentRoom {
   code: string;
@@ -14,6 +14,8 @@ export interface RecentRoom {
 const KEY = 'pokerclub:recent-rooms';
 const MAX_STORED = 6;
 
+const isPlayersTable = (code: string) => code.startsWith('CLUB-');
+
 function isRecentRoom(v: unknown): v is RecentRoom {
   if (!v || typeof v !== 'object') return false;
   const r = v as Record<string, unknown>;
@@ -22,13 +24,14 @@ function isRecentRoom(v: unknown): v is RecentRoom {
 
 export function readRecentRooms(limit = 2): RecentRoom[] {
   const stored = readObject<RecentRoom[]>(deviceStore, KEY, Array.isArray) ?? [];
-  return stored.filter(isRecentRoom).slice(0, limit);
+  return stored.filter(isRecentRoom).filter((r) => isPlayersTable(r.code)).slice(0, limit);
 }
 
 export function recordRecentRoom(code: string, label?: string): void {
+  if (!isPlayersTable(code)) return;
   const all = readRecentRooms(MAX_STORED);
   const prev = all.find((r) => r.code === code);
-  const next: RecentRoom = { code, label: label ?? prev?.label ?? 'Eigener Tisch', at: Date.now() };
+  const next: RecentRoom = { code, label: label ?? prev?.label ?? 'Tisch', at: Date.now() };
   deviceStore.setItem(KEY, JSON.stringify([next, ...all.filter((r) => r.code !== code)].slice(0, MAX_STORED)));
 }
 
