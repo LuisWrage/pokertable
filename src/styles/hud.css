@@ -280,8 +280,6 @@
   list-style: none;
   margin: 6px -6px 0;
   padding: 4px 0;
-  /* Six whole rows; the rest scrolls. */
-  max-height: 164px;
   overflow-y: auto;
   overflow-x: hidden;
   --lb-fade: 14px;
@@ -319,7 +317,6 @@
 }
 @media (max-height: 520px) {
   .kyoto-leaderboard { left: 14px; }
-  .kyoto-leaderboard-list { max-height: 112px; }
 }
 @media (prefers-reduced-motion: reduce) {
   .kyoto-leaderboard, .kyoto-leaderboard-chevron { transition: none; }

@@ -164,10 +164,37 @@ async function ownSeat(w, h) {
   await page.context().close();
 }
 
+/** The open ranking lies beside the table, never on its rail or on a stool. */
+async function ranking(w, h) {
+  const at = `ranking ${w}x${h}`;
+  const room = await new MockRoom({ seats: 6 }).init();
+  const page = await openPage(browser, { w, h });
+  await room.attach(page);
+  await page.goto(`${BASE}/room/CLUB-QA234`);
+  await room.fill(0, 6);
+  await page.locator('.kyoto-table-img').evaluate((img) => img.decode());
+  await settle(page, 1400);
+  const board = page.locator('[data-qa="leaderboard"]');
+  check(at, /is-open/.test((await board.getAttribute('class')) ?? ''), 'it is open on its own');
+  const on = await board.evaluate((el) => {
+    const b = el.getBoundingClientRect();
+    // [centre line left, right, height, radius] of every round thing it could touch
+    const pill = (r) => [r.left + r.height / 2, r.right - r.height / 2, r.top + r.height / 2, r.height / 2];
+    return ['.kyoto-table-img', '[data-qa="seat"]'].filter((sel) => [...document.querySelectorAll(sel)].some((x) => {
+      const [left, right, y, radius] = pill(x.getBoundingClientRect());
+      const dx = Math.max(0, left - b.right, b.left - right);
+      return Math.hypot(dx, Math.max(0, b.top - y, y - b.bottom)) < radius;
+    }));
+  });
+  check(at, on.length === 0, `it lies on ${on.join(' and ')}`);
+  await page.context().close();
+}
+
 const stations = [
   ...[[1366, 768], [956, 440], [768, 1024], [393, 852]].map((size) => () => lobby(...size)),
   ...[[1366, 768], [393, 852], [852, 393]].map((size) => () => result(...size)),
   ...[[1366, 768], [393, 852]].map((size) => () => ownSeat(...size)),
+  ...[[1024, 768], [1180, 820], [1440, 900], [1920, 1080]].map((size) => () => ranking(...size)),
 ];
 const lane = async () => { for (let run = stations.shift(); run; run = stations.shift()) await run(); };
 await Promise.all([lane(), lane(), lane()]);
