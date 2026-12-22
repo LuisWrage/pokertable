@@ -10,7 +10,6 @@ import { buildPresets, presetFor, clamp, computeActionOptions, isHandLive } from
 import AmountField from './AmountField';
 import KyotoPrecisionSlider from './KyotoPrecisionSlider';
 import PreActions from './PreActions';
-import StagingBar from './StagingBar';
 
 interface Props {
   state: PublicTableState;
@@ -234,7 +233,7 @@ export default function ActionConsole({ state, me, showBB, column = false }: Pro
               </button>
             ))}
           </div>
-          <div className={`kyoto-slider-row ${staged > 0 ? 'is-staging' : ''}`}>
+          <div className="kyoto-slider-row">
             <KyotoPrecisionSlider
               ref={sliderRef}
               min={opts.minTo}
@@ -244,16 +243,11 @@ export default function ActionConsole({ state, me, showBB, column = false }: Pro
               onChange={setTotal}
               valueText={(v) => `${opts.aggressiveKind === 'bet' ? 'Bet' : 'Raise auf'} ${fmt(v)}`}
             />
-            {/* Fixed slot (compact landscape): the amount field and the dock stepper swap without resizing the track. */}
-            <span className="kyoto-slider-slot">
-              <AmountField key={`${state.handId}:${state.actionSeq}`} value={sliderValue} min={opts.minTo} max={maxTo} onAmount={setTotal} onConfirm={() => doRaise?.()} />
-              <StagingBar variant="dock" />
-            </span>
+            <AmountField key={`${state.handId}:${state.actionSeq}`} value={sliderValue} min={opts.minTo} max={maxTo} onAmount={setTotal} onConfirm={() => doRaise?.()} />
             <span className="kyoto-slider-bb">{fmtAmount(sliderValue, bb, true)}</span>
           </div>
         </>
       )}
-      {!opts.canRaise && <StagingBar variant="dock" />}
       <div className="kyoto-action-row">
         <button type="button" className="kyoto-btn kyoto-btn-fold" data-action="fold" title="Fold (F)" onClick={tap(doFold)}>
           Fold

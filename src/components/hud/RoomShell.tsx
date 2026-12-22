@@ -761,7 +761,7 @@ export default function RoomShell({ roomCode, inviteKey, navigate }: Props) {
         overlay={overlay}
         heroOverlay={column ? undefined : heroOverlay}
         heroCaption={heroBar}
-        heroStagingBar={<StagingBar variant="table" />}
+        heroStagingBar={<StagingBar />}
         onInvite={hideInvite ? undefined : invite}
         tomatoEvents={conn.tomatoEvents}
         tomatoSound={soundOn}
