@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { CLOSE_CODES, LIMITS, PokerTable, type TableTimings } from '../party/pokerTable';
+import { PokerTable } from '../party/pokerTable';
+import { CLOSE_CODES, LIMITS, type TableTimings } from '../party/table/options';
 import { parseClientMessage } from '../party/clientMessages';
 import { createCasualEconomyAdapter } from '../src/engine/economyHooks';
 import { createShuffledDeck } from '../src/engine/pokerEngine';

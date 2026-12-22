@@ -12,7 +12,7 @@ import { parseCompetitiveRoomCode, type SavedSetup, type SetupStore } from '../p
 import { isListableCode } from '../src/utils/publicCasual';
 import type { ServerMessage } from '../src/types/protocol';
 import PokerRoom, { type RoomHost } from '../party/pokerRoom';
-import { CLOSE_CODES } from '../party/pokerTable';
+import { CLOSE_CODES } from '../party/table/options';
 import { MatchDirectory, bracketOfCode, type MatchEnv } from './matchDirectory';
 import { checkedResume, opsStatus, poolMismatches, tokenMatches, type OpsResult } from '../party/persistence/ops';
 import { getServerByName } from 'partyserver';

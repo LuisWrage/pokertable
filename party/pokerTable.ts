@@ -1,11 +1,24 @@
-import { practiceMove, skillFor, type Skill } from './botSkill';
-import { arrivalDelayMs, drawCrowd, drawStayHands, followsClosely, guestLeaves, pairDelayMs, type Crowd } from './publicCrowd';
-import { isPublicCasual } from '../src/utils/publicCasual';
-import type { CasualReport } from './matchmaking/casualPool';
-import { CONTEXT_VERSION, type LedgerContext } from './persistence/context';
-import { pruneForCapacity } from './persistence/transport';
-import { migrateRoom, outboxFull, settleHand, pruneDelivered, type RoomStorageLike, type SettleInput } from './persistence/outbox';
+import {
+  AFK_TIMEOUT_HANDS,
+  calculateSessionRpDelta,
+  evaluateEarlyLeavePenalty,
+  hasKickMajority,
+  kickVotesNeeded,
+  nextTimeoutHands,
+} from '../src/competitive/competitiveEngine';
+import { getTier, type CompetitiveTier } from '../src/competitive/tiers';
 import emojiConfig from '../src/config/emojis.json';
+import { canUseSticker } from '../src/cosmetics/loadout';
+import {
+  decideBotAction,
+  legalizeBotAction,
+  type BotDecision,
+  type BotDecisionContext,
+  type BotPosition,
+  type BotStreet,
+  type BotStyle,
+} from '../src/engine/botBrain';
+import { createCasualEconomyAdapter } from '../src/engine/economyHooks';
 import {
   buildSidePots,
   computeBlindAndFirstActorSeats,
@@ -22,17 +35,7 @@ import {
   type ServerTableState,
   type SidePot,
 } from '../src/engine/pokerEngine';
-import { createCasualEconomyAdapter } from '../src/engine/economyHooks';
-import {
-  decideBotAction,
-  legalizeBotAction,
-  type BotDecision,
-  type BotDecisionContext,
-  type BotPosition,
-  type BotStyle,
-  type BotStreet,
-} from '../src/engine/botBrain';
-import { isGoodHandForTomato, TOMATO_WINDOW_MS, type TomatoTriggerInput } from '../src/utils/tomatoTrigger';
+import type { CompletedHandRecord, EconomyAdapter, RakeResult } from '../src/types/economy';
 import type {
   CardCode,
   ClientMessage,
@@ -47,99 +50,96 @@ import type {
   ServerMessage,
   Street,
 } from '../src/types/protocol';
-import type { CompletedHandRecord, EconomyAdapter, HandActionRecord, RakeResult } from '../src/types/economy';
-import { parseClientMessage } from './clientMessages';
-import { foldWinShowKind, lostAsFavorite, planReaction, potReaction, ReactionBudget, reactionDelay, shownBluff } from './botReactions';
-import { isRegularName } from './botNames';
+import { isPublicCasual } from '../src/utils/publicCasual';
+import { isGoodHandForTomato, type TomatoTriggerInput } from '../src/utils/tomatoTrigger';
 import { lookForBot } from './botLook';
-import type { RoomReport } from './matchmaking/matchmaker';
+import { isRegularName } from './botNames';
+import {
+  between,
+  choose,
+  createProfile,
+  profileName,
+  shouldLeave,
+  thinkMs,
+  varyMove,
+  type Reaction,
+} from './botProfile';
+import {
+  foldWinShowKind,
+  lostAsFavorite,
+  planReaction,
+  potReaction,
+  ReactionBudget,
+  reactionDelay,
+  shownBluff,
+} from './botReactions';
+import { practiceMove, skillFor } from './botSkill';
+import { parseClientMessage } from './clientMessages';
 import { balancing } from './config/balancing.config';
-import { canUseSticker, sanitizeLoadout, type CosmeticLoadout } from '../src/cosmetics/loadout';
-import { between, choose, createProfile, profileName, shouldLeave, thinkMs, varyMove, type Profile, type Reaction } from './botProfile';
+import type { CasualReport } from './matchmaking/casualPool';
+import type { RoomReport } from './matchmaking/matchmaker';
+import { CONTEXT_VERSION, type LedgerContext } from './persistence/context';
 import {
-  calculateSessionRpDelta,
-  evaluateEarlyLeavePenalty,
-  hasKickMajority,
-  kickVotesNeeded,
-  nextTimeoutHands,
-  AFK_TIMEOUT_HANDS,
-} from '../src/competitive/competitiveEngine';
-import { getTier, type CompetitiveTier } from '../src/competitive/tiers';
+  migrateRoom,
+  outboxFull,
+  pruneDelivered,
+  settleHand,
+  type RoomStorageLike,
+  type SettleInput,
+} from './persistence/outbox';
+import { pruneForCapacity } from './persistence/transport';
 import {
+  arrivalDelayMs,
+  drawCrowd,
+  drawStayHands,
+  followsClosely,
+  guestLeaves,
+  pairDelayMs,
+  type Crowd,
+} from './publicCrowd';
+import {
+  bracketOfCode,
   buildCompetitiveRoomConfig,
   buildRoomConfig,
-  parseCompetitiveRoomCode,
-  bracketOfCode,
   hashPassword,
   normalizeInviteKey,
   normalizePassword,
+  parseCompetitiveRoomCode,
   parseSetupFromQuery,
   randomHex,
   safeEqual,
   type RoomSetupInput,
   type SetupStore,
 } from './roomConfig';
+import {
+  applyLoadout,
+  byWinnerThenSeat,
+  nameKeyOf,
+  newPlayerId,
+  sanitizeName,
+  type ActionError,
+  type ActionSource,
+  type BettingStreet,
+  type CompetitiveTrack,
+  type ConnInfo,
+  type DepartedPlayer,
+  type HandState,
+  type PlayerMeta,
+  type RateState,
+  type SeatReservation,
+} from './table/model';
+import {
+  CLOSE_CODES,
+  DEFAULT_TIMINGS,
+  LIMITS,
+  type MatchListener,
+  type PokerTableOptions,
+  type RegularNameClient,
+  type RoomInfo,
+  type TableTimings,
+  type TableTransport,
+} from './table/options';
 
-/* ------------------------------------------------------------------------------------------ */
-/* Public types                                                                                */
-/* ------------------------------------------------------------------------------------------ */
-
-export interface TableTimings {
-  /** Show One / Show Both / Muck window after a hand won without showdown. */
-  showWindowMs: number;
-  /** How long the showdown result stays on the table before the next hand. */
-  showdownHoldMs: number;
-  /** Delay between streets when an all-in board is run out. */
-  runoutStepMs: number;
-  /** Delay before auto-dealing once enough players are ready (after the host started the game). */
-  autoStartDelayMs: number;
-  /** Emoji rate limit per player. */
-  emojiCooldownMs: number;
-  /** How long an earned tomato stays throwable. */
-  tomatoWindowMs: number;
-  /** Rabbit hunt: the post-hand window restarts once with at least this long (from the click), so all can look. */
-  rabbitHuntHoldMs: number;
-  /** Fixed bot think time (tests). null = human-like 600–1650 ms from computeBotThinkDelayMs. */
-  botThinkMs: number | null;
-  /** Override seat arrivals for deterministic tests. null uses the table pacing rules. */
-  botArrivalMs: number | null;
-  /** Competitive: an AFK seat is checked / folded this fast instead of waiting for the shot clock. */
-  afkFastFoldMs: number;
-  /** Competitive: "Noch da?" grace period once a kick vote has a majority. */
-  afkGraceMs: number;
-  /** Competitive: a disconnected seat stays reserved this long before the session is settled. */
-  reconnectGraceMs: number;
-  /** Competitive test phase: simulated opponents join a human's kick vote after a random delay in this range. */
-  simVoteMinMs: number;
-  simVoteMaxMs: number;
-}
-
-export const DEFAULT_TIMINGS: TableTimings = {
-  showWindowMs: 4000,
-  showdownHoldMs: 5000,
-  runoutStepMs: 1200,
-  autoStartDelayMs: 2500,
-  emojiCooldownMs: 1500,
-  tomatoWindowMs: TOMATO_WINDOW_MS,
-  rabbitHuntHoldMs: 5000,
-  botThinkMs: null,
-  botArrivalMs: null,
-  afkFastFoldMs: 250,
-  afkGraceMs: 8000,
-  reconnectGraceMs: 90_000,
-  simVoteMinMs: 1200,
-  simVoteMaxMs: 2200,
-};
-
-/**
- * Regular bot names (luis, 2026-12-18): a recurring "player" sits at one table at a time. The worker connects the
- * room to the MatchDirectory, which leases each regular to one room. Without a client every bot gets a generated name.
- */
-export interface RegularNameClient {
-  lease(count: number, exclude: string[]): Promise<string[]>;
-  renew(names: string[]): Promise<string[]>;
-  release(names: string[]): void;
-}
 /** Matchmaker report: re-send a confirmed, unchanged state after this long. */
 const MATCH_REPORT_REFRESH_MS = 60_000;
 const MATCH_REPORT_RETRY_CAP_MS = 30_000;
@@ -149,282 +149,7 @@ const REGULAR_POOL = 2;
 const REGULAR_RENEW_MS = 5 * 60_000;
 const REGULAR_IDLE_MS = 30_000;
 
-
-export interface TableTransport {
-  /** Deliver one server message to one connection. */
-  send(connId: string, msg: ServerMessage): void;
-  /** Close a connection (flood abuse, room full, password brute force). Optional for tests. */
-  close?(connId: string, code: number, reason: string): void;
-}
-
-/** Abuse limits. Exported so tests and the room wrapper share one source of truth. */
-export const LIMITS = {
-  /** Token bucket per connection: sustained rate and burst size. */
-  msgRefillPerSec: 20,
-  msgBurst: 40,
-  /** More dropped frames than this within the window closes the connection. */
-  abuseWindowMs: 10_000,
-  maxDroppedPerWindow: 100,
-  /** Client messages waiting in the serial task queue (all connections together). */
-  maxQueuedMessages: 256,
-  /** WebSocket connections per room (players + spectators). */
-  maxConnections: 40,
-  /** Wrong password attempts per connection before it is closed. */
-  maxWrongPasswords: 5,
-  /** Wrong passwords the whole room accepts in a row; one more is allowed per refill interval. */
-  roomPasswordGuesses: 20,
-  passwordGuessRefillMs: 3_000,
-  /** Departed players kept for ledger / re-seat memory. */
-  maxDepartedPlayers: 64,
-} as const;
-
-/** WebSocket close codes used by the table. */
-export const CLOSE_CODES = {
-  policyViolation: 1008,
-  tryAgainLater: 1013,
-  /** A socket still waiting at the password made room for somebody else. The client simply reconnects. */
-  madeRoom: 4001,
-} as const;
-
-export interface PokerTableOptions {
-  roomCode: string;
-  transport: TableTransport;
-  /** Buy-ins and finished hands go through here. Default: createCasualEconomyAdapter(). */
-  economy?: EconomyAdapter;
-  timings?: Partial<TableTimings>;
-  /** Injectable for deterministic tests. Defaults to the crypto Fisher-Yates shuffle. */
-  deckFactory?: () => CardCode[];
-  now?: () => number;
-  logger?: Pick<Console, 'error'>;
-  /** Injectable randomness for bots (style, names, decisions, think time). Defaults to Math.random. */
-  botRng?: () => number;
-  /**
-   * Public tables: the matchmaker decides seats, fills and releases (party/matchmaking). The room only
-   * executes and reports back; without a listener the table keeps its own seat lifecycle.
-   */
-  match?: MatchListener;
-  storage?: RoomStorageLike;
-  /** Keeps the rules of a table made by a player across a server restart. Without it a restarted table starts over. */
-  setupStore?: SetupStore;
-  /** A hand was settled into the outbox. The Worker sets a Durable Object alarm to deliver it. */
-  onSettled?: () => void;
-}
-
-export interface MatchListener {
-  /** 'ranked' tables are human-only: the room refuses every simulated opponent. */
-  pool: 'practice' | 'ranked';
-  /** A held chair was taken by the person it was held for. */
-  confirmed(reservationId: string): void;
-  /**
-   * Occupancy changed (called after state broadcasts, deduplicated). A returned promise is the delivery: only a
-   * resolved report counts as known to the directory; a rejected one is retried with backoff (latest state).
-   */
-  report(r: RoomReport): void | Promise<unknown>;
-}
-
-/** Room summary served over HTTP GET (lobby preview, password prompt). Contains no secrets. */
-export interface RoomInfo {
-  roomCode: string;
-  configured: boolean;
-  hasPassword: boolean;
-  mode: RoomConfig['mode'];
-  maxSeats: number;
-  seatsTaken: number;
-  smallBlind: number;
-  bigBlind: number;
-  startingStack: number;
-  turnTimerSec: number;
-  handInProgress: boolean;
-}
-
-/* ------------------------------------------------------------------------------------------ */
-/* Internal types                                                                              */
-/* ------------------------------------------------------------------------------------------ */
-
-type BettingStreet = Exclude<Street, 'waiting' | 'showdown'>;
-type ActionSource = 'player' | 'timeout' | 'auto' | 'bot';
-
-interface ConnInfo {
-  /** Seated player bound to this socket (null = spectator / not seated). */
-  playerId: string | null;
-  /** Player who last left from this socket — lets the same socket re-sit with its old stack. */
-  lastPlayerId: string | null;
-  /** Password rooms: false until the socket proved it may watch (password, seat token, creator). */
-  authorized: boolean;
-  wrongPasswords: number;
-  /** Public table of a player: this socket brought the invite key (or created the table). */
-  invited: boolean;
-  /** Emoji cooldown keyed per connection (survives leave / rejoin under a new identity). */
-  lastEmojiTs: number;
-}
-
-interface RateState {
-  tokens: number;
-  lastRefill: number;
-  windowStart: number;
-  dropped: number;
-  closed: boolean;
-}
-
-/**
- * Compact memory of a player who left / was kicked. Keeps the ledger row and the cashed-out
- * stack so a returning player re-sits with that stack instead of a fresh buy-in.
- */
-interface DepartedPlayer {
-  playerId: string;
-  /** '' when kicked: the old token can no longer be used. */
-  seatToken: string;
-  name: string;
-  nameKey: string;
-  totalBuyIn: number;
-  rebuyCount: number;
-  cashedOut: number;
-  kicked: boolean;
-  lastEmojiTs: number;
-  departedAt: number;
-  /** Bots never hand their seat memory / stack to a human with the same name. */
-  isBot: boolean;
-  /** Competitive: the settlement of this session, re-sent if the player's socket comes back with its token. */
-  settlement?: CompetitiveSessionSettlement;
-}
-
-/** Competitive bookkeeping of one seated player (humans and simulated opponents). Server-only. */
-interface CompetitiveTrack {
-  buyInTotal: number;
-  activeHands: number;
-  consecutiveTimeoutHands: number;
-  isAfk: boolean;
-  kickVotes: Set<string>;
-  graceDeadlineAt: number | null;
-  pendingKick: boolean;
-  /** Current hand: own decision taken / turn reached / shot clock ran out. */
-  actedThisHand: boolean;
-  hadTurnThisHand: boolean;
-  hadTimeoutThisHand: boolean;
-  /** Profile values from the join (test phase: the profile lives on the client). */
-  strikesInLast24h: number;
-  currentRp: number;
-  /** Why the seat is being settled once a pending leave (all-in) completes. */
-  exitReason: CompetitiveSessionSettlement['reason'] | null;
-  graceTimer: ReturnType<typeof setTimeout> | null;
-  disconnectTimer: ReturnType<typeof setTimeout> | null;
-  voteTimers: Array<ReturnType<typeof setTimeout>>;
-}
-
-/** Seated player (the `players` map only ever contains seated players). */
-interface PlayerMeta {
-  skill?: Skill;
-  visitId: string;
-  /** When this visit began (ledger registration). */
-  joinedMs?: number;
-  playerId: string;
-  seatToken: string;
-  name: string;
-  seatIndex: number | null;
-  connIds: Set<string>;
-  /** Voluntary or host-forced sit-out (effective from the next hand). */
-  sitOutRequested: boolean;
-  /** Host forced sit-out during a live hand: fold as soon as it's this player's turn. */
-  autoFoldPending: boolean;
-  /** Approved rebuy chips that arrive after the current hand (never mid-hand). */
-  pendingStackGrant: number;
-  lastEmojiTs: number;
-  totalBuyIn: number;
-  rebuyCount: number;
-  /** Left while all-in / during a runout: stays in the hand, vacated + cashed out after it. */
-  leavePending: boolean;
-  /** The pending leave is a kick by the host: the seat token is already void. */
-  kicked: boolean;
-  /** One tomato earned by a bad beat / painful fold in `handId`. Server-only; consumed by the throw. */
-  tomatoCharge: { handId: string; expiresAt: number } | null;
-  /** Server-side bot: no sockets, always "connected", acts through the bot brain. */
-  isBot: boolean;
-  /** Bot play style (server-only, never broadcast). */
-  profile?: Profile;
-  /** Competitive test phase: bot that stands in for a real opponent. */
-  isSimulatedOpponent: boolean;
-  /** Public table of a player: came through the invite link, so nobody takes this chair away. */
-  invited?: boolean;
-  /** Competitive rooms only. */
-  comp: CompetitiveTrack | null;
-}
-
-/** A spectator asked for a bot's seat during a hand: executed right after the hand. */
-interface SeatReservation {
-  connId: string;
-  reservationId: string;
-  msg: Extract<ClientMessage, { type: 'seat:join' }>;
-}
-
-interface HandState {
-  starts: Map<string, { startChips: number; visitId: string }>;
-  /** Ledger registration: kind and visit start of each participant, captured when the hand starts. */
-  who: Map<string, { ai: boolean; joinedMs: number }>;
-  awards: SettleInput['awards'];
-  pending?: SettleInput;
-  settlementFailures?: number;
-  handId: string;
-  startedAt: number;
-  deck: CardCode[];
-  dealerSeat: number;
-  sbSeat: number;
-  bbSeat: number;
-  smallBlind: number;
-  bigBlind: number;
-  /** Everyone dealt in, keyed by playerId — survives a player leaving mid-hand. */
-  contrib: Map<string, PotContribution>;
-  names: Map<string, string>;
-  /** Seats that still owe an action in the current betting round. */
-  toAct: Set<number>;
-  /** Seats that may only call/fold (they acted and then faced a short all-in only). */
-  raiseLocked: Set<number>;
-  lastFullRaiseSize: number;
-  actions: HandActionRecord[];
-  sawFlop: boolean;
-  publicBoardAtLock?: CardCode[];
-  phase: 'betting' | 'runout' | 'complete';
-  reachedShowdown: boolean;
-  /** Unmatched top of the biggest contribution, returned when betting closed for the hand. */
-  uncalledReturn?: PayoutResult;
-  /** Bets / raises on the current street (blinds excluded) — bot context. */
-  raisesThisStreet: number;
-  /** Last preflop raiser (bot c-bet logic). */
-  preflopAggressor: string | null;
-}
-
-interface ActionError {
-  code: string;
-  message: string;
-}
-
 const EMOJI_IDS = new Set<string>((emojiConfig as Array<{ id: string }>).map((e) => e.id));
-const MAX_NAME_LENGTH = 18;
-
-/** Ledger order for revealed hands: winners first, then everyone else, each group in seat order. */
-function byWinnerThenSeat(a: LastHandRevealedHand, b: LastHandRevealedHand): number {
-  return Number(b.isWinner) - Number(a.isWinner) || a.seatIndex - b.seatIndex;
-}
-
-function sanitizeName(raw: string): string {
-  // Strip control chars, collapse whitespace, cap length.
-  return raw
-    .replace(/[\u0000-\u001f\u007f]/g, '')
-    .replace(/\s+/g, ' ')
-    .trim()
-    .slice(0, MAX_NAME_LENGTH);
-}
-
-function nameKeyOf(name: string): string {
-  return name.normalize('NFKC').toLowerCase();
-}
-
-function newPlayerId(): string {
-  return typeof crypto.randomUUID === 'function' ? crypto.randomUUID() : `p-${randomHex(16)}`;
-}
-
-/* ------------------------------------------------------------------------------------------ */
-/* PokerTable — transport-agnostic, server-authoritative room core                             */
-/* ------------------------------------------------------------------------------------------ */
 
 /**
  * Server-side show-card guard (pure). Show One / Show Both is accepted only while the hand is complete, its
@@ -441,6 +166,10 @@ export function isShowWindowOpen(input: {
   return showWindowHandId === handId && requestedHandId === handId;
 }
 
+/**
+ * One room of the poker table: transport-agnostic and server-authoritative. The room wrapper (pokerRoom.ts) hands in
+ * raw frames and gets sanitized views back.
+ */
 export class PokerTable {
   readonly roomCode: string;
   private readonly economy: EconomyAdapter;
@@ -1848,12 +1577,6 @@ export class PokerTable {
     return eligible.length >= 2 && (eligible.some((i) => !this.isBotSeat(i)) || (this.autoDeal && this.hasAudience()));
   }
 
-  /**
-   * Brings the bot seats in line with `fillEmptySeatsWithBots`:
-   *  on  — every free chair gets a bot (sitting out until the next deal if a hand is running), bots that were
-   *        about to leave stay, and with at least one seated human the table deals on its own;
-   *  off — bots that are not holding cards leave at once, bots still in the hand leave right after it.
-   */
   /** A closed casual socket cannot permanently block a public chair. Dealt seats finish first. */
   private releaseAbsentSeats(): void {
     for (const meta of [...this.players.values()]) {
@@ -1921,6 +1644,12 @@ export class PokerTable {
     await this.cashOut(meta.playerId, remaining);
   }
 
+  /**
+   * Brings the bot seats in line with `fillEmptySeatsWithBots`:
+   *  on  — every free chair gets a bot (sitting out until the next deal if a hand is running), bots that were
+   *        about to leave stay, and with at least one seated human the table deals on its own;
+   *  off — bots that are not holding cards leave at once, bots still in the hand leave right after it.
+   */
   private syncBotSeats(): void {
     if (this.publicCasual) {
       if (!this.hasAudience()) { this.cancelArrivals(); return; }
@@ -3129,7 +2858,6 @@ export class PokerTable {
     }
     winners.sort((a, b) => b.amount - a.amount);
 
-
     for (const seat of this.state.seats) {
       if (!seat) continue;
       seat.currentBet = 0;
@@ -4309,14 +4037,5 @@ export class PokerTable {
   private clearAutoStartTimer(): void {
     if (this.autoStartTimer) clearTimeout(this.autoStartTimer);
     this.autoStartTimer = null;
-  }
-}
-
-/** Puts a (re-checked) loadout on a human seat: missing slots fall back to the default look. */
-function applyLoadout(seat: ServerSeatState, raw: CosmeticLoadout): void {
-  const l = sanitizeLoadout(raw);
-  for (const key of ['frame', 'deck', 'throw', 'badge', 'title', 'chips', 'win'] as const) {
-    if (l[key]) (seat as unknown as Record<string, unknown>)[key] = l[key];
-    else delete seat[key];
   }
 }

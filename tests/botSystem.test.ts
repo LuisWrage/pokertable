@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { PokerTable, type TableTimings } from '../party/pokerTable';
+import { PokerTable } from '../party/pokerTable';
+import type { TableTimings } from '../party/table/options';
 import { isBotName } from '../party/botNames';
 import { canEquip, throwItemId } from '../src/cosmetics/loadout';
 import { parseClientMessage } from '../party/clientMessages';

@@ -1,0 +1,203 @@
+import { sanitizeLoadout, type CosmeticLoadout } from '../../src/cosmetics/loadout';
+import type { PayoutResult, PotContribution, ServerSeatState } from '../../src/engine/pokerEngine';
+import type { HandActionRecord } from '../../src/types/economy';
+import type {
+  CardCode,
+  ClientMessage,
+  CompetitiveSessionSettlement,
+  LastHandRevealedHand,
+  Street,
+} from '../../src/types/protocol';
+import type { Profile } from '../botProfile';
+import type { Skill } from '../botSkill';
+import type { SettleInput } from '../persistence/outbox';
+import { randomHex } from '../roomConfig';
+
+export type BettingStreet = Exclude<Street, 'waiting' | 'showdown'>;
+export type ActionSource = 'player' | 'timeout' | 'auto' | 'bot';
+
+export interface ConnInfo {
+  /** Seated player bound to this socket (null = spectator / not seated). */
+  playerId: string | null;
+  /** Player who last left from this socket — lets the same socket re-sit with its old stack. */
+  lastPlayerId: string | null;
+  /** Password rooms: false until the socket proved it may watch (password, seat token, creator). */
+  authorized: boolean;
+  wrongPasswords: number;
+  /** Public table of a player: this socket brought the invite key (or created the table). */
+  invited: boolean;
+  /** Emoji cooldown keyed per connection (survives leave / rejoin under a new identity). */
+  lastEmojiTs: number;
+}
+
+export interface RateState {
+  tokens: number;
+  lastRefill: number;
+  windowStart: number;
+  dropped: number;
+  closed: boolean;
+}
+
+/**
+ * Compact memory of a player who left / was kicked. Keeps the ledger row and the cashed-out
+ * stack so a returning player re-sits with that stack instead of a fresh buy-in.
+ */
+export interface DepartedPlayer {
+  playerId: string;
+  /** '' when kicked: the old token can no longer be used. */
+  seatToken: string;
+  name: string;
+  nameKey: string;
+  totalBuyIn: number;
+  rebuyCount: number;
+  cashedOut: number;
+  kicked: boolean;
+  lastEmojiTs: number;
+  departedAt: number;
+  /** Bots never hand their seat memory / stack to a human with the same name. */
+  isBot: boolean;
+  /** Competitive: the settlement of this session, re-sent if the player's socket comes back with its token. */
+  settlement?: CompetitiveSessionSettlement;
+}
+
+/** Competitive bookkeeping of one seated player (humans and simulated opponents). Server-only. */
+export interface CompetitiveTrack {
+  buyInTotal: number;
+  activeHands: number;
+  consecutiveTimeoutHands: number;
+  isAfk: boolean;
+  kickVotes: Set<string>;
+  graceDeadlineAt: number | null;
+  pendingKick: boolean;
+  /** Current hand: own decision taken / turn reached / shot clock ran out. */
+  actedThisHand: boolean;
+  hadTurnThisHand: boolean;
+  hadTimeoutThisHand: boolean;
+  /** Profile values from the join (test phase: the profile lives on the client). */
+  strikesInLast24h: number;
+  currentRp: number;
+  /** Why the seat is being settled once a pending leave (all-in) completes. */
+  exitReason: CompetitiveSessionSettlement['reason'] | null;
+  graceTimer: ReturnType<typeof setTimeout> | null;
+  disconnectTimer: ReturnType<typeof setTimeout> | null;
+  voteTimers: Array<ReturnType<typeof setTimeout>>;
+}
+
+/** Seated player (the `players` map only ever contains seated players). */
+export interface PlayerMeta {
+  skill?: Skill;
+  visitId: string;
+  /** When this visit began (ledger registration). */
+  joinedMs?: number;
+  playerId: string;
+  seatToken: string;
+  name: string;
+  seatIndex: number | null;
+  connIds: Set<string>;
+  /** Voluntary or host-forced sit-out (effective from the next hand). */
+  sitOutRequested: boolean;
+  /** Host forced sit-out during a live hand: fold as soon as it's this player's turn. */
+  autoFoldPending: boolean;
+  /** Approved rebuy chips that arrive after the current hand (never mid-hand). */
+  pendingStackGrant: number;
+  lastEmojiTs: number;
+  totalBuyIn: number;
+  rebuyCount: number;
+  /** Left while all-in / during a runout: stays in the hand, vacated + cashed out after it. */
+  leavePending: boolean;
+  /** The pending leave is a kick by the host: the seat token is already void. */
+  kicked: boolean;
+  /** One tomato earned by a bad beat / painful fold in `handId`. Server-only; consumed by the throw. */
+  tomatoCharge: { handId: string; expiresAt: number } | null;
+  /** Server-side bot: no sockets, always "connected", acts through the bot brain. */
+  isBot: boolean;
+  /** Bot play style (server-only, never broadcast). */
+  profile?: Profile;
+  /** Competitive test phase: bot that stands in for a real opponent. */
+  isSimulatedOpponent: boolean;
+  /** Public table of a player: came through the invite link, so nobody takes this chair away. */
+  invited?: boolean;
+  /** Competitive rooms only. */
+  comp: CompetitiveTrack | null;
+}
+
+/** A spectator asked for a bot's seat during a hand: executed right after the hand. */
+export interface SeatReservation {
+  connId: string;
+  reservationId: string;
+  msg: Extract<ClientMessage, { type: 'seat:join' }>;
+}
+
+export interface HandState {
+  starts: Map<string, { startChips: number; visitId: string }>;
+  /** Ledger registration: kind and visit start of each participant, captured when the hand starts. */
+  who: Map<string, { ai: boolean; joinedMs: number }>;
+  awards: SettleInput['awards'];
+  pending?: SettleInput;
+  settlementFailures?: number;
+  handId: string;
+  startedAt: number;
+  deck: CardCode[];
+  dealerSeat: number;
+  sbSeat: number;
+  bbSeat: number;
+  smallBlind: number;
+  bigBlind: number;
+  /** Everyone dealt in, keyed by playerId — survives a player leaving mid-hand. */
+  contrib: Map<string, PotContribution>;
+  names: Map<string, string>;
+  /** Seats that still owe an action in the current betting round. */
+  toAct: Set<number>;
+  /** Seats that may only call/fold (they acted and then faced a short all-in only). */
+  raiseLocked: Set<number>;
+  lastFullRaiseSize: number;
+  actions: HandActionRecord[];
+  sawFlop: boolean;
+  publicBoardAtLock?: CardCode[];
+  phase: 'betting' | 'runout' | 'complete';
+  reachedShowdown: boolean;
+  /** Unmatched top of the biggest contribution, returned when betting closed for the hand. */
+  uncalledReturn?: PayoutResult;
+  /** Bets / raises on the current street (blinds excluded) — bot context. */
+  raisesThisStreet: number;
+  /** Last preflop raiser (bot c-bet logic). */
+  preflopAggressor: string | null;
+}
+
+export interface ActionError {
+  code: string;
+  message: string;
+}
+
+const MAX_NAME_LENGTH = 18;
+
+/** Ledger order for revealed hands: winners first, then everyone else, each group in seat order. */
+export function byWinnerThenSeat(a: LastHandRevealedHand, b: LastHandRevealedHand): number {
+  return Number(b.isWinner) - Number(a.isWinner) || a.seatIndex - b.seatIndex;
+}
+
+export function sanitizeName(raw: string): string {
+  // Strip control chars, collapse whitespace, cap length.
+  return raw
+    .replace(/[\u0000-\u001f\u007f]/g, '')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .slice(0, MAX_NAME_LENGTH);
+}
+
+export function nameKeyOf(name: string): string {
+  return name.normalize('NFKC').toLowerCase();
+}
+
+export function newPlayerId(): string {
+  return typeof crypto.randomUUID === 'function' ? crypto.randomUUID() : `p-${randomHex(16)}`;
+}
+
+/** Puts a (re-checked) loadout on a human seat: missing slots fall back to the default look. */
+export function applyLoadout(seat: ServerSeatState, raw: CosmeticLoadout): void {
+  const l = sanitizeLoadout(raw);
+  for (const key of ['frame', 'deck', 'throw', 'badge', 'title', 'chips', 'win'] as const) {
+    if (l[key]) (seat as unknown as Record<string, unknown>)[key] = l[key];
+    else delete seat[key];
+  }
+}

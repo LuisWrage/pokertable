@@ -1,6 +1,7 @@
 /** luis 2026-12-18: bots answer emotes, greet newcomers, always throw an earned tomato, sometimes show cards. */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { PokerTable, type TableTimings } from '../party/pokerTable';
+import { PokerTable } from '../party/pokerTable';
+import type { TableTimings } from '../party/table/options';
 import { foldWinShowKind } from '../party/botReactions';
 import { createShuffledDeck } from '../src/engine/pokerEngine';
 import type { CardCode, ClientMessage, PublicTableState, ServerMessage } from '../src/types/protocol';

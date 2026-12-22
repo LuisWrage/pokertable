@@ -3,7 +3,8 @@
  * party/pokerTable.ts). Mirrors makeHarness in tests/competitiveRoom.test.ts without its extra helpers.
  */
 import { vi } from 'vitest';
-import { PokerTable, type TableTimings } from '../../party/pokerTable';
+import { PokerTable } from '../../party/pokerTable';
+import type { TableTimings } from '../../party/table/options';
 import type { RoomStorageLike } from '../../party/persistence/outbox';
 import { createCasualEconomyAdapter } from '../../src/engine/economyHooks';
 import { createSeededRng } from '../../src/engine/botBrain';
