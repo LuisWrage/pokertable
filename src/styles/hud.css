@@ -146,7 +146,8 @@
   -webkit-tap-highlight-color: transparent;
 }
 .kyoto-hud-invite:hover,
-.kyoto-hud-invite:focus-visible { background: var(--wash-3); color: var(--washi-bright); outline: none; }
+.kyoto-hud-invite:focus-visible { background: var(--wash-3); color: var(--washi-bright); }
+.kyoto-hud-invite:focus-visible { outline: 1px solid var(--wood-hinoki); outline-offset: 1px; }
 .kyoto-hud-invite-face {
   grid-area: 1 / 1;
   display: inline-flex;

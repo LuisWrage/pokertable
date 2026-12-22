@@ -207,7 +207,6 @@
 
 /* AFK seats of other players open the kick popover */
 .kyoto-stage .kyoto-seat.is-afk-kickable { pointer-events: auto; cursor: pointer; }
-.kyoto-stage .kyoto-seat.is-afk-kickable:focus-visible { outline: none; }
 
 /* Competitive AFK seat: AFK and the fold state share one calm status line under the stack. */
 .kyoto-stage .kyoto-seat .kyoto-player-action-tag.kc-afk-line {

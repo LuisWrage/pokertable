@@ -818,6 +818,7 @@ s .lc-qty { text-decoration: inherit; } /* a flex box does not take the line of 
   mask-image: linear-gradient(180deg, transparent 0, #000 12px, #000 calc(100% - 40px), transparent 100%);
 }
 .lc-board-scroll::-webkit-scrollbar { display: none; }
+.lc-board-scroll:focus-visible { outline: 2px solid var(--lc-line); outline-offset: -2px; }
 .lc-row .lc-num { font-size: var(--text-13); }
 .lc-row .lc-col-pos { display: inline-flex; align-items: center; gap: 6px; color: var(--ink-muted); }
 .lc-place { min-width: 26px; }

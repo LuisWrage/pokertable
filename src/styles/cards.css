@@ -320,7 +320,7 @@
   z-index: 3;
 }
 .kyoto-stage .kyoto-hunt-hit:disabled { cursor: default; pointer-events: none; }
-.kyoto-stage .kyoto-hunt-hit:focus-visible { outline: none; }
+.kyoto-stage .kyoto-hunt-hit:focus-visible { outline: 1px solid var(--washi-ivory); outline-offset: 2px; }
 
 /* Frameless mini label on the felt, centred under the face-down slots, above the pot. */
 .kyoto-stage .kyoto-hunt-label {

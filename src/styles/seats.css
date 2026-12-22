@@ -10,6 +10,7 @@
   aspect-ratio: 1 / 1;
   transition: opacity var(--dur-slow) var(--ease-glide), transform var(--dur-slow) var(--ease-glide);
 }
+.kyoto-stage .kyoto-seat:focus-visible { outline: 2px solid var(--washi-ivory); outline-offset: 2px; border-radius: 50%; }
 .kyoto-stage .kyoto-seat-body { position: absolute; inset: 0; }
 .kyoto-stage .kyoto-stool-img {
   position: absolute;
@@ -169,7 +170,6 @@
 .kyoto-stage .kyoto-seat-finish[data-finish="frame_weekpass_gold"] { border-color: rgba(216, 174, 98, 0.92); }
 /* Bot stool: a spectator can take it over. */
 .kyoto-stage .kyoto-seat.can-take { cursor: pointer; pointer-events: auto; }
-.kyoto-stage .kyoto-seat.can-take:focus-visible { outline: none; }
 .kyoto-stage .kyoto-takeover-hint {
   position: absolute;
   left: 50%;
