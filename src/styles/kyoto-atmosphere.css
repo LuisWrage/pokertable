@@ -18,11 +18,11 @@
 .kyoto-stage .kyoto-seat.is-folded .kyoto-stool-img {
   filter: brightness(0.56) saturate(0.35) drop-shadow(0 8px 12px rgba(0, 0, 0, 0.55)) drop-shadow(0 2px 3px rgba(0, 0, 0, 0.5));
 }
-.kyoto-stage .kyoto-seat.is-folded .kyoto-host { color: #6E7682; }
+.kyoto-stage .kyoto-seat.is-folded .kyoto-host { color: var(--ink-muted); }
 .kyoto-stage .kyoto-seat.is-folded .kyoto-player-name { color: #8A929E; }
-.kyoto-stage .kyoto-seat.is-folded .kyoto-player-stack { color: #747C88; }
+.kyoto-stage .kyoto-seat.is-folded .kyoto-player-stack { color: var(--ink-muted); }
 .kyoto-stage .kyoto-seat.is-folded .kyoto-player-action-tag,
-.kyoto-stage .kyoto-seat.is-folded .kyoto-player-action-tag.is-fold { color: #6E7682; }
+.kyoto-stage .kyoto-seat.is-folded .kyoto-player-action-tag.is-fold { color: var(--ink-muted); }
 
 /* Hero folded and opens the sticker menu: the name circle still lifts softly, the shade eases back. */
 .kyoto-stage .kyoto-seat.is-hero.is-folded.is-sticker-open {

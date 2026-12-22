@@ -339,7 +339,7 @@
 
 .lc-status { justify-self: end; display: flex; align-items: center; gap: clamp(14px, 1.8vw, 24px); min-width: 0; }
 .lc-bankroll .lc-num { font-size: 13.5px; font-weight: 500; color: #F2ECE2; }
-.lc-bankroll .lc-qty-unit { font-size: 11px; font-weight: 500; color: #858E9D; }
+.lc-bankroll .lc-qty-unit { font-size: 11px; font-weight: 500; color: var(--ink-muted); }
 .lc-coins { display: inline-flex; align-items: center; gap: 6px; padding: 0; background: none; border: 0; border-radius: 0; cursor: pointer; }
 .lc-coins img { display: block; }
 .lc-coins-value { font-size: 13.5px; font-weight: 500; color: #DFC280; transition: color 140ms ease; }
@@ -363,7 +363,7 @@
   transition: border-color 160ms ease;
 }
 .lc-name:hover { border-bottom-color: rgba(236, 228, 214, 0.36); }
-.lc-name.is-empty { color: #858E9D; }
+.lc-name.is-empty { color: var(--ink-muted); }
 /* The name becomes editable in place: same type, one underline, no box. */
 .lc-name-edit {
   min-width: 0;
@@ -378,8 +378,8 @@
   font-weight: 600;
   outline: none;
 }
-.lc-name-edit::placeholder { color: #858E9D; font-weight: 500; }
-.lc-identity-rp { color: #858E9D; }
+.lc-name-edit::placeholder { color: var(--ink-muted); font-weight: 500; }
+.lc-identity-rp { color: var(--ink-muted); }
 .lc-identity-rp .lc-num { font-size: 11.5px; }
 .lc-identity-rp .lc-qty-unit { font-size: 10.5px; }
 
@@ -501,7 +501,7 @@
 .lc-hero-buyin { display: flex; align-items: center; gap: 22px; }
 .lc-buyin-value { min-width: 96px; }
 .lc-buyin-number { font-size: 20px; font-weight: 700; letter-spacing: -0.02em; color: #F2EDE4; }
-.lc-buyin-value .lc-qty-unit { font-size: 11px; color: #858E9D; }
+.lc-buyin-value .lc-qty-unit { font-size: 11px; color: var(--ink-muted); }
 /* One quiet line beside the stake (reload, floor after a winning exit, why a stake is locked): the block never jumps. */
 .lc-hero-note { flex: 1 1 auto; display: flex; justify-content: flex-end; min-width: 0; margin: 0; padding-bottom: 1px; font-size: 12px; line-height: 16px; }
 .lc-context-note { display: inline-flex; align-items: baseline; gap: 5px; color: #9099A8; white-space: nowrap; }
@@ -580,7 +580,7 @@
 }
 .lc-cta:hover:not(:disabled) { background: #F3ECDF; }
 .lc-cta:active:not(:disabled) { transform: translateY(1px); }
-.lc-cta:disabled { background: #1B1E25; color: #5C6470; cursor: default; }
+.lc-cta:disabled { background: #262A33; color: #9AA3B2; cursor: default; }
 /* Calmly switched off (locked stake, running pause): a hairline outline and readable type instead of a dead slab. */
 .lc-cta.is-quiet:disabled { background: transparent; border-color: rgba(236, 228, 214, 0.16); color: #B4BBC7; font-weight: 600; font-size: 13.5px; }
 .lc-cta.is-quiet .kc-line-icon { color: #E86A61; }
@@ -669,7 +669,7 @@
 }
 .lc-line-input.lc-num { font-family: var(--font-mono); }
 .lc-line-input:focus { border-bottom-color: var(--lc-line); }
-.lc-line-input::placeholder { color: #5F6775; }
+.lc-line-input::placeholder { color: var(--ink-muted); }
 .lc-line-input.is-invalid,
 .lc-stack.is-invalid .lc-line-input { border-bottom-color: #C03D2B; }
 .lc-line-input--num { flex: none; width: 58px; font-weight: 600; appearance: textfield; -moz-appearance: textfield; }
@@ -799,7 +799,7 @@
   border-bottom: 1px solid var(--lc-hair-soft);
   color: #C3C9D3;
 }
-.lc-row--head { flex: none; min-height: 34px; border-bottom-color: rgba(236, 228, 214, 0.16); color: #858E9D; font-size: 11.5px; font-weight: 500; }
+.lc-row--head { flex: none; min-height: 34px; border-bottom-color: rgba(236, 228, 214, 0.16); color: var(--ink-muted); font-size: 11.5px; font-weight: 500; }
 .lc-board-scroll {
   min-height: 0;
   overflow-y: auto;
@@ -811,7 +811,7 @@
 }
 .lc-board-scroll::-webkit-scrollbar { display: none; }
 .lc-row .lc-num { font-size: 13px; }
-.lc-row .lc-col-pos { display: inline-flex; align-items: center; gap: 6px; color: #858E9D; }
+.lc-row .lc-col-pos { display: inline-flex; align-items: center; gap: 6px; color: var(--ink-muted); }
 .lc-place { min-width: 26px; }
 /* Places gained or lost since yesterday: a small mark and the number, quiet beside the place itself. */
 .lc-row .lc-move { display: inline-flex; align-items: center; gap: 4px; font-size: 11px; }
@@ -1027,7 +1027,7 @@
 .lc-result-league-line { display: flex; align-items: baseline; justify-content: space-between; margin: 0 0 9px; }
 .lc-result-league-name { font-size: 13.5px; font-weight: 600; color: var(--lc-text-2); }
 .lc-result-league-line .lc-num { font-size: 13.5px; font-weight: 500; color: #E4E0D8; }
-.lc-result-league-line .lc-qty-unit { font-size: 11px; color: #858E9D; }
+.lc-result-league-line .lc-qty-unit { font-size: 11px; color: var(--ink-muted); }
 .lc-result-track { height: 4px; background: rgba(236, 228, 214, 0.1); overflow: hidden; }
 .lc-result-fill { display: block; height: 100%; }
 /* Reserved line: slides in only after the progress line has stopped. */
@@ -1232,7 +1232,7 @@
 }
 
 /* --- Atelier: equip shelves (card back, stool frame) + the planned catalog as hairline rows --- */
-.lc-shelf-title { flex: none; margin: 26px 0 10px; font-size: 12px; font-weight: 500; color: #858E9D; }
+.lc-shelf-title { flex: none; margin: 26px 0 10px; font-size: 12px; font-weight: 500; color: var(--ink-muted); }
 .lc-shelf-title:first-of-type { margin-top: 0; }
 .lc-vitrine--equip .lc-exhibit { height: clamp(132px, 20dvh, 190px); }
 .lc-vitrine--equip .lc-exhibit-card { height: 80%; rotate: -4deg; }
@@ -1240,7 +1240,7 @@
 .lc-fach.is-locked { cursor: default; }
 .lc-fach.is-locked .lc-exhibit { opacity: 0.72; }
 .lc-vitrine--equip .lc-fach-price { white-space: nowrap; }
-.lc-fach-price s { color: #858E9D; text-decoration-thickness: 1px; margin-right: 4px; }
+.lc-fach-price s { color: var(--ink-muted); text-decoration-thickness: 1px; margin-right: 4px; }
 .lc-fach-status.is-worn { color: #F5EFE6; }
 .lc-exhibit-stool { position: absolute; left: 50%; top: 52%; height: 72%; aspect-ratio: 1; translate: -50% -50%; }
 .lc-exhibit-stool img { display: block; width: 100%; height: 100%; filter: drop-shadow(0 10px 14px rgba(0, 0, 0, 0.55)); }
@@ -1259,7 +1259,7 @@
   font-size: 13.5px;
   color: #C3C9D3;
 }
-.lc-later-cat { font-size: 12px; color: #858E9D; }
+.lc-later-cat { font-size: 12px; color: var(--ink-muted); }
 .lc-later-name { color: #DDE1E8; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .lc-later-price { text-align: right; font-size: 13px; color: #DFC280; }
 .lc-later-status { text-align: right; font-size: 12px; color: #9099A8; }
@@ -1294,7 +1294,7 @@
 .lc-emote-slot img { width: 52px; height: 52px; }
 .lc-emote-slot::after { content: ''; position: absolute; left: 0; right: 0; bottom: -1px; height: 2px; background: var(--lc-washi); transform: scaleX(0); transition: transform 220ms var(--lc-ease); }
 .lc-emote-slot.is-picked::after { transform: scaleX(1); }
-.lc-emote-key { position: absolute; left: 8px; top: 6px; font-size: 11px; color: #858E9D; }
+.lc-emote-key { position: absolute; left: 8px; top: 6px; font-size: 11px; color: var(--ink-muted); }
 .lc-emote-pool { flex: none; display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); border-bottom: 1px solid var(--lc-hair); }
 .lc-emote { display: flex; flex-direction: column; align-items: center; gap: 3px; min-height: 44px; padding: 12px 4px 10px; background: none; border: 0; border-radius: 0; color: inherit; cursor: pointer; }
 .lc-emote img { width: 44px; height: 44px; transition: transform 200ms var(--lc-ease); }
@@ -1349,7 +1349,7 @@
 .lc-set-name { font-weight: 600; color: #F2ECE2; }
 .lc-set-parts { font-size: 12.5px; line-height: 1.45; color: #9CA4B1; }
 .lc-set-price { display: inline-flex; justify-content: flex-end; align-items: baseline; gap: 10px; color: #DFC280; white-space: nowrap; }
-.lc-set-price s { color: #858E9D; text-decoration-thickness: 1px; }
+.lc-set-price s { color: var(--ink-muted); text-decoration-thickness: 1px; }
 .lc-set-wear {
   justify-self: end;
   min-width: 120px;
@@ -1439,7 +1439,7 @@
 .lc-signin:active { transform: translateY(1px); }
 .lc-signin:focus-visible { outline: 2px solid #EAE2D2; outline-offset: 3px; }
 .lc-signin-mark { flex: none; width: 20px; height: 20px; }
-.lc-account-fine { margin: 0; padding-top: 16px; border-top: 1px solid rgba(236, 228, 214, 0.10); font-size: 12px; line-height: 1.45; color: #858E9D; }
+.lc-account-fine { margin: 0; padding-top: 16px; border-top: 1px solid rgba(236, 228, 214, 0.10); font-size: 12px; line-height: 1.45; color: var(--ink-muted); }
 .lc-account-fine.is-plain { border-top: 0; }
 .lc-account-privacy { color: #C3C9D3; text-underline-offset: 3px; }
 .lc-account-rows { display: flex; flex-direction: column; border-top: 1px solid rgba(236, 228, 214, 0.10); }

@@ -265,7 +265,7 @@
   color: #8B929E;
 }
 
-.kyoto-field-meta { color: #6E7581; font-size: 12px; }
+.kyoto-field-meta { color: var(--ink-muted); font-size: 12px; }
 .kyoto-field-meta.tabular-nums { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
 /* Numbers inside running text stay in DM Sans, just with tabular figures */
 .kyoto-num { font-variant-numeric: tabular-nums; }
@@ -397,7 +397,7 @@
 
 .kyoto-input:hover { background: #1F222A; }
 .kyoto-input:focus { border-color: #5B789E; }
-.kyoto-input::placeholder { color: #6E7581; }
+.kyoto-input::placeholder { color: var(--ink-muted); }
 .kyoto-input.is-invalid { border-color: #C03D2B; }
 select.kyoto-input {
   cursor: pointer;
@@ -424,7 +424,7 @@ select.kyoto-input option { background: #1B1E26; color: #EDE6D8; }
   right: 12px;
   top: 50%;
   transform: translateY(-50%);
-  color: #6E7581;
+  color: var(--ink-muted);
   font-size: 13px;
   pointer-events: none;
 }

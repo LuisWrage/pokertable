@@ -108,7 +108,7 @@
 }
 .kc-name-input:hover { background: rgba(255, 255, 255, 0.03); }
 .kc-name-input:focus { background: #171A21; border-color: rgba(94, 134, 184, 0.55); }
-.kc-name-input::placeholder { color: #5C6470; }
+.kc-name-input::placeholder { color: var(--ink-muted); }
 .kc-rank-name { font-size: 14px; font-weight: 600; color: #EFF2F6; }
 .kc-rp { font-size: 13px; color: #B7C0CE; }
 .kc-bankroll { font-size: 16px; font-weight: 600; color: #F4F6F9; }
@@ -289,7 +289,7 @@
 }
 .kc-primary:hover { background: #FFFFFF; }
 .kc-primary:active { transform: translateY(1px); }
-.kc-primary:disabled { background: #1E222B; color: #5C6470; cursor: default; transform: none; }
+.kc-primary:disabled { background: #1E222B; color: var(--ink-muted); cursor: default; transform: none; }
 .kc-primary:focus-visible, .kc-secondary:focus-visible { outline: 2px solid #5E86B8; outline-offset: 2px; }
 .kc-secondary {
   width: 100%;

@@ -12,8 +12,8 @@
   --kd-row-edge: rgba(255, 255, 255, 0.045);
   --kd-text: #EFF2F6;
   --kd-title: #F4F6F9;
-  --kd-section: #858E9D;
-  --kd-muted: #788191;
+  --kd-section: var(--ink-muted);
+  --kd-muted: var(--ink-muted);
   --kd-pos: #4CC38A;
   --kd-neg: #E86A61;
   background: var(--kd-surface);
@@ -91,7 +91,8 @@
   border-radius: 10px;
 }
 .kd-card--flush { padding: 0; overflow: hidden; }
-.kd-empty { font-size: 12.5px; color: #6D7685; }
+.kd-empty { font-size: 12.5px; color: var(--ink-muted); }
+.kd-row-note { padding: 0 10px; font-size: 12.5px; color: var(--kd-muted); }
 .kd-hint { margin: 8px 0 0; font-size: 12px; line-height: 1.4; color: var(--kd-muted); }
 .kd-num {
   font-family: var(--font-mono);
@@ -150,12 +151,12 @@
 .kd-btn:disabled {
   background: rgba(255, 255, 255, 0.03);
   border-color: rgba(255, 255, 255, 0.04);
-  color: #555D6B;
+  color: var(--ink-muted);
   cursor: not-allowed;
 }
 .kd-btn.is-primary { background: #EEF1F6; border: none; color: #111318; font-weight: 600; }
 .kd-btn.is-primary:hover:not(:disabled) { background: #FFFFFF; }
-.kd-btn.is-primary:disabled { background: rgba(255, 255, 255, 0.06); color: #6D7685; }
+.kd-btn.is-primary:disabled { background: rgba(255, 255, 255, 0.1); color: #9AA3B2; }
 .kd-btn.is-jade { background: rgba(76, 195, 138, 0.14); border-color: rgba(76, 195, 138, 0.32); color: #7DDBAD; }
 .kd-btn.is-jade:hover:not(:disabled) { background: rgba(76, 195, 138, 0.22); border-color: rgba(76, 195, 138, 0.45); color: #A6EBC9; }
 .kd-btn.is-exit { color: #D98984; }
@@ -250,7 +251,7 @@
 .kd-ledger td.is-pos { color: var(--kd-pos); }
 .kd-ledger td.is-neg { color: var(--kd-neg); }
 .kd-ledger td.is-zero { color: var(--kd-muted); }
-.kd-ledger td.kd-ledger-empty { text-align: left; color: #6D7685; font-size: 12.5px; }
+.kd-ledger td.kd-ledger-empty { text-align: left; color: var(--ink-muted); font-size: 12.5px; }
 
 /* ---------- Letzte Hand ---------- */
 .kd-last { padding: 14px; display: flex; flex-direction: column; gap: 12px; }
@@ -280,7 +281,19 @@
 .kyoto-drawer-panel .kyoto-ledger-rank { font-size: 11px; color: var(--kd-muted); }
 
 /* ---------- Footer: Zur Lobby ---------- */
+/* Content fades out above the fixed foot instead of being cut through. */
+.kyoto-drawer-panel .kyoto-drawer-foot::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 100%;
+  height: 22px;
+  background: linear-gradient(to top, var(--kd-surface), transparent);
+  pointer-events: none;
+}
 .kyoto-drawer-panel .kyoto-drawer-foot {
+  position: relative;
   margin-top: auto;
   padding: 14px 20px;
   border-top: 1px solid rgba(255, 255, 255, 0.06);

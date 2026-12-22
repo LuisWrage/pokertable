@@ -56,7 +56,7 @@
 }
 .hud-btn:hover:not(:disabled) { background: var(--k-surface-2); }
 .hud-btn:active:not(:disabled) { transform: translateY(1px); }
-.hud-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+.hud-btn:disabled { color: #9AA3B2; cursor: not-allowed; }
 .hud-btn:focus-visible, .hud-key:focus-visible, .kyoto-btn:focus-visible, .kyoto-preset-btn:focus-visible,
 .kyoto-icon-btn:focus-visible, .kyoto-pre-toggle:focus-visible, .kyoto-sticker-pick:focus-visible, .kyoto-sticker-trigger:focus-visible, .hud-field:focus-visible {
   outline: 1px solid var(--wood-hinoki);
@@ -355,7 +355,7 @@
 }
 .kyoto-slider-val:hover { border-color: var(--k-edge); }
 .kyoto-slider-val:focus-visible { outline: none; border-color: var(--k-edge-strong); }
-.kyoto-slider-bb { flex: none; min-width: 44px; font-family: var(--font-mono); font-size: 10px; color: var(--ink-muted); text-align: right; white-space: nowrap; }
+.kyoto-slider-bb { flex: none; min-width: 44px; font-family: var(--font-mono); font-size: 11px; color: var(--ink-muted); text-align: right; white-space: nowrap; }
 .kyoto-action-row { display: grid; grid-template-columns: 1fr 1fr 1.25fr; gap: 8px; }
 .kyoto-action-dock.is-plain .kyoto-action-row { grid-template-columns: 1fr 1.25fr; }
 .kyoto-btn {

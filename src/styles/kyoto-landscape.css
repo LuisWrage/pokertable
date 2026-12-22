@@ -125,7 +125,7 @@
   color: #E6DCCB;
   cursor: pointer;
 }
-.hud-room .kyoto-col-step:disabled { color: #5F6672; cursor: default; }
+.hud-room .kyoto-col-step:disabled { color: var(--ink-muted); cursor: default; }
 .hud-room .kyoto-col-step:active:not(:disabled) { background: rgba(255, 255, 255, 0.08); }
 .hud-room .kyoto-col-value {
   min-width: 0;

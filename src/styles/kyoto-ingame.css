@@ -88,7 +88,7 @@
 .kyoto-leaderboard-title { flex: none; }
 .kyoto-leaderboard-preview { display: flex; align-items: baseline; gap: 5px; flex: 1; min-width: 0; color: #D8D3C9; font-size: 12px; }
 .kyoto-leaderboard-preview-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.kyoto-leaderboard-sep { color: #6C7480; }
+.kyoto-leaderboard-sep { color: var(--ink-muted); }
 .kyoto-leaderboard-chevron {
   flex: none;
   margin-left: auto;
@@ -120,12 +120,12 @@
   border-radius: 5px;
 }
 .kyoto-leaderboard-row.is-hero { background: rgba(36, 52, 76, 0.45); }
-.kyoto-leaderboard-rank { font-family: var(--font-mono); font-size: 11px; color: #6C7480; }
+.kyoto-leaderboard-rank { font-family: var(--font-mono); font-size: 11px; color: var(--ink-muted); }
 .kyoto-leaderboard-rank.is-first { color: #E4D5BC; }
 .kyoto-leaderboard-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12.5px; color: #D8D3C9; }
 .kyoto-leaderboard-row.is-hero .kyoto-leaderboard-name { color: #FFFFFF; }
 .kyoto-leaderboard-amount { font-family: var(--font-mono); font-variant-numeric: tabular-nums; font-size: 12px; color: #EDE6D8; text-align: right; white-space: nowrap; }
-.kyoto-leaderboard-amount.is-zero { color: #6C7480; }
+.kyoto-leaderboard-amount.is-zero { color: var(--ink-muted); }
 .kyoto-leaderboard-amount .kyoto-unit { margin-left: 2px; font-size: 0.82em; color: #8B929E; }
 /* Kyoto scrollbar: hairline thumb, no track. */
 .kyoto-scroll { scrollbar-width: thin; scrollbar-color: rgba(214, 198, 174, 0.28) transparent; }
@@ -229,7 +229,7 @@
 }
 .hud-room .kyoto-pre-toggle:hover { background: rgba(32, 36, 45, 0.92); border-color: rgba(255, 255, 255, 0.1); color: #F2ECE2; }
 .hud-room .kyoto-pre-toggle.is-on { background: #24344C; border-color: rgba(147, 179, 219, 0.3); color: #FFFFFF; }
-.hud-room .kyoto-pre-led { width: 7px; height: 7px; border: 1px solid #6C7480; border-radius: 2px; }
+.hud-room .kyoto-pre-led { width: 7px; height: 7px; border: 1px solid var(--ink-muted); border-radius: 2px; }
 .hud-room .kyoto-pre-toggle.is-on .kyoto-pre-led { background: #4EA0E3; border-color: #4EA0E3; }
 .hud-room .kyoto-pre--whisper { border-radius: 7px; background: rgba(20, 22, 28, 0.86); border-color: rgba(255, 255, 255, 0.07); }
 

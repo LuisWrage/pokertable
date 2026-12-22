@@ -14,7 +14,7 @@ import { cardBackSrc } from '../../config/assets';
 import Drawer from '../common/Drawer';
 import { actionCountLabel, fmtChips } from '../common/format';
 import { cardSrc, isHandLive } from '../common/game';
-import { germanHandLabel } from '../hud/handReadoutText';
+import { germanCardName, germanHandLabel } from '../hud/handReadoutText';
 
 interface Props {
   open: boolean;
@@ -44,7 +44,7 @@ function uniqueRows(ledger: LedgerEntry[]): LedgerEntry[] {
 }
 
 function signed(n: number): string {
-  return `${n > 0 ? '+' : ''}${fmtChips(n)}`;
+  return `${n > 0 ? '+' : n < 0 ? '−' : ''}${fmtChips(Math.abs(n))}`;
 }
 
 interface ShownHand {
@@ -93,7 +93,7 @@ function WinnerCards({ cards, back }: { cards: Array<CardCode | null>; back: str
       {[0, 1].map((i) => {
         const c = cards[i] ?? null;
         return c ? (
-          <img key={i} className="kyoto-ledger-card is-hole" src={cardSrc(c)} alt={c} draggable={false} />
+          <img key={i} className="kyoto-ledger-card is-hole" src={cardSrc(c)} alt={germanCardName(c)} draggable={false} />
         ) : (
           <img key={i} className="kyoto-ledger-card is-hole is-back" src={back} alt="Verdeckt" draggable={false} />
         );
@@ -192,18 +192,21 @@ export default function LedgerDrawer({ open, onClose, state, me, send, onLeave, 
   const rows = uniqueRows(state.ledger);
   const hands = log ? shownHands(log) : [];
   const showdown = !!log && log.winners.some((w) => w.handName);
+  /** The ledger is settled hand by hand; chips in the pot belong to nobody yet. */
+  const between = !isHandLive(state);
 
   return (
     <Drawer open={open} title={extras ? 'Menü' : 'Abrechnung'} onClose={onClose} footer={footer} sheet={sheet}>
       {extras}
       <section className="hud-section">
+        {extras && <h3>Abrechnung</h3>}
         <div className="kd-card kd-card--flush">
           <table className="kd-ledger">
             <thead>
               <tr>
                 <th>Spieler</th>
                 <th>Buy-In</th>
-                <th>Rebuys</th>
+                <th>Nachkauf</th>
                 <th>Stack</th>
                 <th>Netto</th>
               </tr>
@@ -232,6 +235,7 @@ export default function LedgerDrawer({ open, onClose, state, me, send, onLeave, 
             </tbody>
           </table>
         </div>
+        {!between && rows.length > 0 && <p className="kd-hint">Stand vor der laufenden Hand.</p>}
       </section>
 
       <section className="hud-section">
@@ -279,7 +283,7 @@ export default function LedgerDrawer({ open, onClose, state, me, send, onLeave, 
                 <span className="kyoto-ledger-label is-board">Tisch</span>
                 <div className="kd-board">
                   {log.board.map((c) => (
-                    <img key={c} src={cardSrc(c)} alt={c} />
+                    <img key={c} src={cardSrc(c)} alt={germanCardName(c)} />
                   ))}
                 </div>
               </div>
@@ -304,7 +308,7 @@ export default function LedgerDrawer({ open, onClose, state, me, send, onLeave, 
               disabled={pendingMine || (isPublicTable(state) && (me.stack > 0 || me.hasCards))}
               onClick={requestRebuy}
             >
-              {isPublicTable(state) ? `Bei leerem Stack ${Math.round(state.config.startingStack / state.config.bigBlind)} BB nachkaufen` : pendingMine ? 'Rebuy angefragt' : me.isHost ? `${fmtChips(state.config.startingStack)} nachkaufen` : `Rebuy ${fmtChips(state.config.startingStack)} anfragen`}
+              {isPublicTable(state) ? `Bei leerem Stack ${Math.round(state.config.startingStack / state.config.bigBlind)} BB nachkaufen` : pendingMine ? 'Nachkauf angefragt' : me.isHost ? `${fmtChips(state.config.startingStack)} nachkaufen` : `Nachkauf über ${fmtChips(state.config.startingStack)} anfragen`}
             </button>
             <div className="kd-grid2 is-compact">
               <button type="button" className="kd-btn is-secondary" onClick={() => send({ type: 'seat:sitOut', sittingOut: me.status !== 'sitting_out' })}>
