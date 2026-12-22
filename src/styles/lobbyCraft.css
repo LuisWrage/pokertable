@@ -1409,7 +1409,8 @@ s .lc-qty { text-decoration: inherit; } /* a flex box does not take the line of 
 
 /* ============================================================================ Konto (account) reading view */
 /* Same law as Rangliste / Shop: type and 1px hairlines in front of the dimmed room, no card, no box. */
-.lc-account { width: min(620px, 100%); }
+/* The left edge of the other pages, lines as long as one can read. */
+.lc-account > * { max-width: 620px; }
 .lc-account-line { margin: 0 0 20px; font-size: var(--text-14); line-height: 1.45; color: var(--washi-ivory); }
 .lc-account-actions { display: flex; flex-wrap: wrap; gap: 12px; padding: 4px 0 24px; }
 /* Provider buttons wear the provider's own colours (Google white with the four-colour G, Discord blurple), not the washi
