@@ -35,6 +35,7 @@ import { useBetDraft } from '../../hooks/useBetDraft';
 import { useReducedMotion } from '../../hooks/useReducedMotion';
 import { shownCardKey, useDealLedger } from '../../utils/dealLedger';
 import { fmtOnTable } from '../../utils/format';
+import { potWord } from '../../utils/potLine';
 import { tabledCardMask, visibleCardMask } from '../common/game';
 import BetTag, { AmountText } from '../table/BetTag';
 import BoardSlots, { type BoardGeom } from '../table/BoardSlots';
@@ -404,7 +405,6 @@ export default function MobilePortraitTable({
   const pause = pauseNotice(state);
 
   const t = g.table;
-  const sideCount = state.sidePots.length > 1 ? state.sidePots.length - 1 : 0;
 
   return (
     <HandHighlightProvider>
@@ -469,11 +469,10 @@ export default function MobilePortraitTable({
             {state.potTotal > 0 && (
               <motion.div className="m-pot-fade" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.2 }}>
                 <div className="m-pot" data-qa="pot">
-                  <span className="m-pot-label">Pot</span>
+                  <span className="m-pot-label">{potWord(state.sidePots)}</span>
                   <span className="m-pot-value tabular-nums">
                     <AmountText text={fmt(state.potTotal)} />
                   </span>
-                  {sideCount > 0 && <span className="m-pot-side">+{sideCount} Side Pot{sideCount > 1 ? 's' : ''}</span>}
                 </div>
               </motion.div>
             )}

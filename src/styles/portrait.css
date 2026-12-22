@@ -243,11 +243,9 @@ html:has(.m-room) body {
 }
 .kyoto-stage.is-portrait .m-pot-label { font-family: var(--font-ui); font-size: var(--text-13); font-weight: 600; color: var(--wood-hinoki); }
 .kyoto-stage.is-portrait .m-pot-value { font-family: var(--font-mono); font-variant-numeric: tabular-nums; font-size: var(--text-14); font-weight: 700; color: #FFFFFF; }
-.kyoto-stage.is-portrait .m-pot-side { font-size: var(--text-11); color: var(--ink-secondary); }
 /* 7 to 9 seats: the chips lie left of the amount and shown hands on both sides. A long amount grows to the right,
-   away from the chips, and the side pots go below it. */
+   away from the chips. */
 .kyoto-stage.is-portrait:not(.is-roomy) .m-pot { translate: max(-50%, -9.4cqw) -50%; }
-.kyoto-stage.is-portrait:not(.is-roomy) .m-pot-side { position: absolute; top: 100%; left: 50%; translate: -50%; }
 .kyoto-stage.is-portrait .m-pause {
   position: absolute;
   translate: -50% -50%;

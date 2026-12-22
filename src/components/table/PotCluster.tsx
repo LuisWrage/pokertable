@@ -12,13 +12,17 @@ interface Props {
   pile: ChipColumn[];
   /** Changes each time a street sweep lands: the plate lights up once, softly. */
   pulseKey: number;
-  sideCount: number;
-  sideTitle: string;
+  /** "Pot" or "3 Pots" (utils/potLine.ts). */
+  word: string;
   text: string;
+  /** What each pot holds. */
+  detail?: string;
+  /** Bets lie left or right of the line: on a small table a long amount then takes the room of the word. */
+  betsBeside: boolean;
 }
 
 /** Architectural pot plate (hairline, 2px corners) plus the collected-pot clay chips. */
-export default function PotCluster({ center, potTotal, pile, pulseKey, sideCount, sideTitle, text }: Props) {
+export default function PotCluster({ center, potTotal, pile, pulseKey, word, text, detail, betsBeside }: Props) {
   return (
     <>
       {/* The server clears the pot with the result; the chips lie there until they leave for the winner. */}
@@ -29,20 +33,19 @@ export default function PotCluster({ center, potTotal, pile, pulseKey, sideCount
         <AnimatePresence>
           {potTotal > 0 && (
             <motion.div
-              className={`kyoto-pot-plate ${text.length >= 6 ? 'is-long' : ''}`}
+              className={`kyoto-pot-plate ${betsBeside && text.length >= 6 ? 'is-crowded' : ''}`}
               data-qa="pot"
-              title={sideTitle || undefined}
+              title={detail}
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
               transition={{ duration: 0.2 }}
             >
               {pulseKey > 0 && <span key={pulseKey} className="kyoto-pot-glint" aria-hidden />}
-              <span className="kyoto-pot-label">Pot</span>
+              <span className="kyoto-pot-label">{word}</span>
               <span className="kyoto-pot-value tabular-nums">
                 <AmountText text={text} />
               </span>
-              {sideCount > 0 && <span className="kyoto-pot-side">+{sideCount} Side Pot{sideCount > 1 ? 's' : ''}</span>}
             </motion.div>
           )}
         </AnimatePresence>

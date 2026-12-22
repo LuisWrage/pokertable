@@ -50,7 +50,8 @@ Judge looks only by screenshots (`scripts/qa/gallery.mjs`), never by reading the
 - All timings live in `src/config/cardMotion.ts` (luis, 2026-12-21: "wirkt immer noch unsmooth und buggy"). A card flies on its back and turns as it lands, one movement with one ease; the whole `transform` is animated so it runs smoothly (`scripts/qa/card-motion.mjs`).
 - A card enters once. Turning the phone or a new connection places cards, it does not deal them again (`utils/dealLedger.ts`).
 - The next hand is dealt when the old cards have left (`dealLeadS`). The hand strength names a card only when its face shows.
-- Shown cards are thrown onto the felt (`TableShowCards`), never turned over at the stool. A shown hand never lies on another hand, the board or the pot.
+- Shown cards are thrown onto the felt (`TableShowCards`), never turned over at the stool. A shown hand never lies on another hand, the board, the pot line or the wood (`scripts/qa/shown-hands.mjs`).
+- With side pots the pot line counts them: "3 Pots 1.250". On a small table the word gives way only while bets lie beside a long number.
 - A swipe folds only past 48px on a real release, never on `pointercancel` (`scripts/qa/swipe-fold.mjs`).
 
 ## Chips

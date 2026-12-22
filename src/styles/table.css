@@ -185,11 +185,6 @@
   font-weight: 500;
   color: rgba(218, 224, 232, 0.76);
 }
-.kyoto-stage .kyoto-pot-side {
-  font-size: clamp(10px, calc(9.5 * var(--s)), max(11px, 0.573cqw));
-  letter-spacing: 0.01em;
-  color: var(--ink-secondary);
-}
 .kyoto-stage .kyoto-pot-value {
   font-family: var(--font-mono);
   font-variant-numeric: tabular-nums;
@@ -198,8 +193,8 @@
   color: #FFFFFF;
 }
 @container (max-width: 760px) {
-  /* Small table: the bets beside it leave no room for the word once the number is long. */
-  .kyoto-stage .kyoto-pot-plate.is-long .kyoto-pot-label { display: none; }
+  /* Small table: bets on both sides leave no room for the word beside a long number. */
+  .kyoto-stage .kyoto-pot-plate.is-crowded .kyoto-pot-label { display: none; }
 }
 @media (prefers-reduced-motion: reduce) {
   .kyoto-stage .kyoto-pot-glint { animation: none; display: none; }

@@ -64,7 +64,7 @@ const nineAllIn = {
     timings: { showdownHoldMs: 60000, showWindowMs: 60000 },
   },
   before: (room) => {
-    room.table.state.seats.forEach((s, i) => { s.stack = [1250000, 90000, 1140000, 310000, 640000, 55000, 1250000, 480000, 820000][i]; });
+    room.table.debugServerState().seats.forEach((s, i) => { s.stack = [1250000, 90000, 1140000, 310000, 640000, 55000, 1250000, 480000, 820000][i]; });
   },
   policy: null,
 };

@@ -55,6 +55,7 @@ const CHECKS = [
   [CORE, 'showdown-allin', '393x852'],
   ['', 'showdown-allin', '375x667,844x390,1366x768'],
   ['', 'showdown-allin', '393x852', 'showdown-allin-reduced', 'reduce'],
+  ['', 'shown-hands', '667x375,844x390,1024x768,1366x768'],
   ['', 'cardbacks', '393x852', 'cardbacks'],
   ['', 'cardbacks', '1366x768', 'cardbacks-desktop'],
   ['', 'sounds'],

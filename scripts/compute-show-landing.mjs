@@ -5,7 +5,7 @@
  *
  * A shown card is thrown from the hole-card anchor onto the indigo felt in front of the player. The landing pair
  * (two cards at 3.5cqw x 1.08, fanned by `fan` cqw) must not touch the community cards (incl. the showdown lift),
- * the pot plate + pot chips, any stool, any other seat's hole cards (the hero's own included), or another landing.
+ * the pot line + pot chips, the wooden rail, any stool, any other seat's hole cards (the hero's own included), or another landing.
  * Among the free spots the one closest to halfway between the hole cards and the table centre wins, as long as the pair
  * lies nearer to its owner than to anybody else and leaves the players' chips in sight; the centre
  * must stay near the betting line (the band above the board is thinner than a card, so top seats straddle it).
@@ -33,7 +33,11 @@ const C = f.communityCards;
 const bw = 5 * C.cardWidthPct + 4 * C.gapPct;
 const bh = C.cardWidthPct * (196 / 140) * H;
 const BOARD = { x0: C.centerX - bw / 2 - 0.6, x1: C.centerX + bw / 2 + 0.6, y0: C.centerY - bh / 2 - 1.6, y1: C.centerY + bh / 2 + 0.6 };
-const POT = { x0: f.centerPot.x - 6.8, x1: f.centerPot.x + 8.5, y0: f.centerPot.y - 3, y1: f.centerPot.y + 3 };
+/** The longest pot line ("9 Pots 12,35 Mio") on the smallest table, where its type cannot shrink any more. */
+const POT = { x0: f.centerPot.x - 7.3, x1: f.centerPot.x + 8.5, y0: f.centerPot.y - 3, y1: f.centerPot.y + 3 };
+/** Blue felt plus the dark cushion up to the wood, which cards may touch but never cross (image px as in tableZones.ts). */
+const PX = T.widthPct / 1920;
+const INSIDE_RAIL = { x0: T.centerX - T.widthPct / 2 + 463 * PX, x1: T.centerX - T.widthPct / 2 + 1457 * PX, y: T.centerY / H + (463.5 - 462) * PX, r: 336 * PX + 0.9 };
 const STADIUM_MARGIN = 4; // cqw beyond the painted betting line
 /** Clear felt (cqw) between two landed pairs, so every pair reads as one player's hand; shrinks on crowded tables. */
 const PAIR_GAPS = [2.2, 1.4, 0.6, 0];
@@ -60,6 +64,9 @@ function nearLine(p) {
   return Math.hypot(dx, (p.y - cy) / H) <= r + STADIUM_MARGIN;
 }
 
+const offTheWood = (r) => [[r.x0, r.y0], [r.x1, r.y0], [r.x0, r.y1], [r.x1, r.y1]]
+  .every(([x, y]) => Math.hypot(x - Math.min(INSIDE_RAIL.x1, Math.max(INSIDE_RAIL.x0, x)), y / H - INSIDE_RAIL.y) < INSIDE_RAIL.r);
+
 const dist = (a, b) => Math.hypot(a.x - b.x, (a.y - b.y) / H);
 const toSeat = (p, s) => (dist(p, s.stool) + dist(p, s.cards)) / 2;
 
@@ -85,7 +92,7 @@ for (const [n, slots] of Object.entries(f.layouts)) {
           const p = { x: Math.round(x * 10) / 10, y: Math.round(y * 10) / 10 };
           if (!nearLine(p)) continue;
           const r = rect(p, w, PAIR_H);
-          if (obstacles.some((o) => hit(o, r))) continue;
+          if (!offTheWood(r) || obstacles.some((o) => hit(o, r))) continue;
           // A tighter fan only counts as a fallback: it costs a little extra.
           const lead = Math.min(...slots.flatMap((o, k) => (k === i ? [] : [toSeat(p, o)]))) - toSeat(p, s);
           const cost = dist(p, ideal) + (3.3 - fan) * 1.5 + Math.max(0, OWNER_LEAD - lead) * OWNER_WEIGHT + (stacks.some((o) => hit(o, r)) ? ON_CHIPS : 0);

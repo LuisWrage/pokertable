@@ -5,7 +5,8 @@ import type { CardCode, PublicTableState } from '../../types/protocol';
 import { EMBLEM_SRC, TABLE_SRC } from '../../config/assets';
 import { stickerById } from '../../cosmetics/loadout';
 import type { EmojiEvent, TomatoEvent } from '../../hooks/useRoomConnection';
-import { fmtAmount, fmtOnTable } from '../../utils/format';
+import { fmtOnTable } from '../../utils/format';
+import { potDetail, potWord } from '../../utils/potLine';
 import { tabledCardMask, visibleCardMask } from '../common/game';
 import BetTag, { AmountText } from './BetTag';
 import BoardSlots from './BoardSlots';
@@ -242,11 +243,10 @@ export default function TableStage({
     };
   }, [stickerOpen, onStickerOpenChange]);
 
-  const sideCount = state.sidePots.length > 1 ? state.sidePots.length - 1 : 0;
-  const sideTitle = sideCount
-    ? state.sidePots.map((p, i) => `${i === 0 ? 'Main Pot' : `Side Pot ${i}`}: ${fmtAmount(p.amount, bb, showBB)}`).join(' · ')
-    : '';
-
+  const betsBeside = state.seats.some((s) => {
+    const bet = s && s.currentBet > 0 ? slotOf(s.seatIndex)?.betChips : undefined;
+    return !!bet && Math.abs(bet.x - center.potPlaque.x) < 13 && Math.abs(bet.y - center.potPlaque.y) < 5;
+  });
   const boardCentre = { x: COMMUNITY.centerX, y: COMMUNITY.centerY };
 
   return (
@@ -275,9 +275,10 @@ export default function TableStage({
           potTotal={state.potTotal}
           pile={potPile}
           pulseKey={potPulse}
-          sideCount={sideCount}
-          sideTitle={sideTitle}
+          word={potWord(state.sidePots)}
           text={fmt(state.potTotal)}
+          detail={potDetail(state.sidePots, bb, showBB)}
+          betsBeside={betsBeside}
         />
 
         {pause && (
