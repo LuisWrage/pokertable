@@ -64,6 +64,7 @@
 .lc-num.is-pos { color: var(--signal-win); }
 .lc-num.is-neg { color: var(--signal-loss); }
 /* Number + unit: mono figure, then the unit as its own smaller DM Sans word. Never one monospace string. */
+s .lc-qty { text-decoration: inherit; } /* a flex box does not take the line of its parent on its own */
 .lc-qty { display: inline-flex; align-items: baseline; gap: 4px; white-space: nowrap; }
 .lc-qty-unit { font-family: var(--font-ui); font-size: 0.82em; font-weight: 500; letter-spacing: 0; }
 .lc-visually-hidden {
