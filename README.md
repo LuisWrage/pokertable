@@ -1,45 +1,62 @@
-# Poker Club (pokertable)
+# Poker Club
 
-Echtzeit No-Limit Texas Hold'em für private Freundesrunden. Build 1 ist der Casual-MVP:
-Tisch erstellen, Link teilen, sofort spielen. Kein Login, keine Datenbank.
-Phase 2 (Club-Coins, Competitive Salons) ist in `docs/ECONOMY_ROADMAP.md` beschrieben.
+Texas Hold'em im Browser für 2 bis 9 Plätze: Tisch erstellen, Link verschicken, spielen. Dazu öffentliche Tische, ein
+Competitive-Modus mit Rangpunkten und ein Atelier für das Aussehen von Karten, Chips und Hockern.
 
-## Lokal starten
+Live: https://pokertable.pokertable.workers.dev
+
+## Auf dem eigenen Computer starten
+
+Einmalig [Node.js](https://nodejs.org) (Version 22 oder neuer) installieren und in diesem Ordner ausführen:
 
 ```bash
 npm install
-npm run dev          # Vite (http://localhost:5173) + PartyKit (localhost:1999) parallel
+npx playwright install chromium   # nur für die Browser-Prüfungen
 ```
 
-Zum Testen mit mehreren Spielern den Tisch-Link in weiteren Browser-Fenstern öffnen
-(für getrennte Identitäten ein privates Fenster oder ein anderes Browser-Profil nutzen,
-da Sitzplatz-Token im `localStorage` liegen).
+Danach startet ein Befehl die ganze Seite:
+
+```bash
+npm run dev
+```
+
+Dann http://localhost:5173 öffnen. Mit Strg+C wird alles beendet. Alles bleibt auf dem eigenen Computer: Die echte
+Seite und ihre Datenbank werden nicht berührt, und statt Google und Discord antwortet ein Platzhalter.
+
+Mehrere Spieler ausprobieren: den Tisch-Link in einem privaten Fenster oder einem anderen Browser öffnen. Zwei Tabs im
+selben Fenster sind derselbe Spieler.
 
 ## Befehle
 
-| Befehl | Zweck |
+| Befehl | Was passiert |
 | :--- | :--- |
-| `npm run dev` | Frontend und Multiplayer-Server lokal |
-| `npm test` | Vitest (Engine- und Room-Tests) |
-| `npm run typecheck` | `tsc --noEmit` |
-| `npm run build` | Typecheck + Produktions-Build nach `dist/` |
-| `npm run optimize-assets` | Rohbilder aus `raw-assets/` in WebP, Favicon, Apple-Touch-Icon und OG-Bild umwandeln |
-| `npm run deploy:party` | PartyKit-Server deployen (Schritt 4) |
+| `npm run dev` | Die Seite auf diesem Computer starten |
+| `npm run check` | Alles prüfen: Typen, Code-Regeln, Tests, fertige Seite, die wichtigsten Wege im echten Browser (etwa fünf Minuten) |
+| `npm run check -- --all` | Dasselbe mit allen Browser-Prüfungen |
+| `npm test` | Nur die Tests |
+| `npm run build` | Die fertige Seite nach `dist/` bauen |
+| `npm run deploy` | **Online stellen.** Beendet laufende Hände, siehe `docs/ARCHITEKTUR.md` |
 
-## Aufbau
+GitHub führt `npm run check` nach jedem Hochladen selbst aus (`.github/workflows/check.yml`).
 
-- `src/engine/` Server-autoritative Poker-Engine und Economy-Hooks (Phase-2-Weichen)
-- `party/` PartyKit-Room: `pokerTable.ts` (Zustandsmaschine, Anti-Cheat, Timer, Reconnect, Limits), `pokerRoom.ts` (Transport)
-- `src/types/` eingefrorene Verträge zwischen Client und Server
-- `src/components/`, `src/hooks/`, `src/styles/` Salon-Oberfläche
-- `public/assets/` alle Grafiken (nur diese verwenden)
+## Wo was liegt
 
-## Rohbilder
+| Ordner | Inhalt |
+| :--- | :--- |
+| `src/` | Alles, was im Browser läuft: Seiten, Tisch, Gestaltung, Sound |
+| `src/engine/` | Die Pokerregeln, benutzt vom Server |
+| `party/` | Ein Tisch auf dem Server: Ablauf der Hand, Bots, Protokoll |
+| `worker/` | Der Eingang des Servers bei Cloudflare: Adressen, Tischsuche, Anmeldung |
+| `migrations/` | Aufbau der Datenbank |
+| `public/` | Bilder, Karten, Töne, Datenschutzseite |
+| `tests/` | Tests für Regeln, Server und Anzeige-Logik |
+| `scripts/` | Werkzeuge; in `scripts/qa/` die Prüfungen im echten Browser |
+| `docs/` | Dokumentation |
 
-Die 13 Rasterbilder (Tisch, Hocker, Kartenrücken, Boden, Wappen, 8 Sticker) gehören nach
-`raw-assets/raster/` und `raw-assets/emojis/` (siehe `raw-assets/README.txt`), danach
-`npm run optimize-assets`. Bis dahin zeigt die Oberfläche gestaltete CSS-Platzhalter.
+## Weiterlesen
 
-## Konfiguration
-
-- `VITE_PARTYKIT_HOST` Host des PartyKit-Servers (Standard: `<aktueller Host>:1999`)
+- [docs/ARCHITEKTUR.md](docs/ARCHITEKTUR.md): wie alles zusammenhängt, in einfacher Sprache
+- [docs/audit/AUDIT.md](docs/audit/AUDIT.md): Stand der großen Prüfung und offene Fragen
+- [docs/ACCOUNTS_SETUP.md](docs/ACCOUNTS_SETUP.md): Anmeldung mit Google und Discord einrichten
+- [docs/ECONOMY_ROADMAP.md](docs/ECONOMY_ROADMAP.md): Pläne für Coins und Saisons
+- [docs/archiv/](docs/archiv/README.md): alte Anleitungen und Übergaben, nur zum Nachschlagen

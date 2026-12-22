@@ -1,0 +1,87 @@
+# Wie die Seite aufgebaut ist
+
+Für alle, die verstehen wollen, was wo passiert, auch ohne zu programmieren.
+
+## Das Bild in einem Satz
+
+Der Browser zeigt nur, der Server entscheidet. Karten mischen, Einsätze prüfen, Gewinner bestimmen: Das alles macht
+der Server und schickt jedem Spieler nur das, was dieser sehen darf.
+
+```
+Browser (src/)  ──Aktion──▶  Eingang (worker/)  ──▶  Tisch (party/)  ──fertige Hand──▶  Datenbank (D1)
+      ▲                                                  │
+      └────────────── was dieser Spieler sehen darf ─────┘
+```
+
+## Die vier Teile
+
+**1. Die Seite im Browser (`src/`).** Lobby, Tisch, Atelier. Sie bekommt nach jeder Aktion den neuen Stand des Tisches
+und macht daraus Bewegung: Karten fliegen, Chips rutschen, Zahlen zählen hoch, wenn die Chips angekommen sind. Tisch und
+Atelier werden erst nach der Lobby geladen, damit die Startseite schnell da ist.
+
+**2. Der Eingang (`worker/`).** Läuft bei Cloudflare und verteilt Anfragen: an einen Tisch, an die Tischsuche
+(`matchDirectory.ts`), an die Anmeldung (`accounts.ts`) oder an die fertigen Dateien der Seite.
+
+**3. Ein Tisch (`party/`).** Jeder Tisch ist ein eigenes kleines Programm mit eigenem Speicher. Sein Code verrät, was er
+ist: `CLUB-…` ist ein selbst erstellter Tisch, `CASUAL-…` eine der ständigen öffentlichen Runden, `COMP-…` ein
+Competitive-Tisch. Er ruft die Pokerregeln aus `src/engine/` auf,
+lässt die Uhr laufen, setzt Bots dazu und merkt sich fertige Hände.
+
+**4. Die Datenbank (D1, `migrations/`).** Zwei Dinge liegen dort: jede fertige Hand der Competitive-Tische und die Konten.
+Private Runden werden nicht gespeichert.
+
+## Eine Hand, Schritt für Schritt
+
+1. Der Server mischt und gibt aus. Jeder Browser bekommt nur die eigenen Karten; die anderen sind für ihn „verdeckt“.
+2. Wer dran ist, tippt auf einen Knopf. Der Browser schickt „Hand 17, Zug 4: Raise auf 60“.
+3. Der Server prüft: richtiger Spieler, richtige Hand, richtiger Zug, erlaubter Betrag? Eine doppelt gesendete Aktion
+   zählt nur einmal. Dann ändert er den Stand und schickt ihn an alle, für jeden passend geschwärzt.
+4. Läuft die Uhr ab, checkt der Server für den Spieler oder foldet, wenn Checken nicht geht.
+5. Am Ende teilt er den Pot, auch mit Side Pots, und beginnt nach einer Pause die nächste Hand.
+6. An Competitive-Tischen schreibt er die Hand erst in seinen eigenen Speicher und schickt sie dann an die Datenbank.
+   Klappt das nicht, versucht er es wieder. Eine Hand kommt genau einmal an.
+
+## Was wo gespeichert ist
+
+| Was | Wo | Gut zu wissen |
+| :--- | :--- | :--- |
+| Laufende Hand, Stacks | Arbeitsspeicher des Tisches | weg, wenn der Tisch neu startet |
+| Regeln eines selbst erstellten Tisches (Blinds, Passwort, Einladung) | Speicher des Tisches | bleibt 30 Tage nach dem letzten Besuch |
+| Fertige Hände der Competitive-Tische | Datenbank | dauerhaft |
+| Konto, Name, ausgerüsteter Look | Datenbank, wenn angemeldet | sonst nur im Browser |
+| Bankroll, Rangpunkte, Sperren | **nur im Browser des Spielers** | lässt sich dort ändern, darf also nichts wert sein |
+| Platz am Tisch | Browser, als geheimer Schlüssel | damit kommt man nach einem Abbruch zurück |
+
+Die Saison-Rangliste ist ausgerechnet, nicht gespeichert: `src/competitive/seasonField.ts` lässt erfundene Spieler nach den
+echten Regeln spielen. Auch die Mitspieler, die öffentliche Tische füllen, sind Bots (`party/publicCrowd.ts`,
+`party/botProfile.ts`, `src/engine/botBrain.ts`).
+
+## Online stellen (Deploy)
+
+`npm run deploy` baut die Seite und stellt sie zusammen mit dem Server online. Das passiert dabei:
+
+- **Laufende Hände enden sofort**, denn jeder Tisch startet neu. Selbst erstellte Tische behalten ihre Regeln und ihr
+  Passwort, aber niemand sitzt mehr und die Chips sind weg. An Competitive-Tischen bekommt jeder sein Buy-in zurück, und
+  die laufende Runde zählt nicht. Fertige Hände sind sicher.
+- Etwa eine Minute lang antworten alte und neue Version gemischt. Fehlt in dieser Zeit eine Datei, lädt die Seite sich
+  einmal selbst neu.
+- Neue Dateien in `migrations/global/` kommen nicht von allein in die echte Datenbank. Sie müssen vorher eingespielt werden:
+  `npx wrangler d1 migrations apply LEDGER_DB --remote`.
+
+Der beste Zeitpunkt ist deshalb früh am Morgen. Rückgängig machen: `npx wrangler rollback` stellt die vorige Version wieder her.
+
+## Wenn etwas nicht stimmt
+
+- **Meldung eines Spielers nachvollziehen:** im Cloudflare-Dashboard unter Workers → pokertable → Logs. Der Server
+  schreibt dort eine Zeile, wenn etwas schiefgeht, mit dem Code des Tisches, aber ohne Karten und Namen.
+- **Hände kommen nicht in der Datenbank an:** `/ops/outbox/<Tisch>` zeigt den Stand und stößt den Versand wieder an. Der Weg ist
+  nur offen, wenn das Geheimnis `OPS_TOKEN` gesetzt ist.
+- **Die Seite zeigt „Neu laden“:** Dann ist im Browser etwas abgestürzt. Der Tisch läuft weiter, nach dem Neuladen sitzt man
+  wieder am Platz.
+
+## Gestaltung
+
+Farben, Abstände, Schatten, Zeiten und Ebenen haben Namen in `src/styles/design-tokens.css`. Alle anderen Dateien benutzen
+diese Namen; `src/styles/index.css` legt ihre Reihenfolge fest. Wie es aussehen soll, steht nach Themen sortiert in
+`.claude/rules/kyoto-visual-lock.md`. Wo Karten, Chips und Hocker liegen, rechnen Skripte aus (`scripts/compute-zone-anchors.ts`,
+`scripts/build-portrait-table.py`); diese Zahlen und Bilder werden nie von Hand geändert.
