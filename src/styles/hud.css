@@ -193,24 +193,12 @@
 
 /* ---------- Preset / toggle keys (blueprint .kyoto-preset-btn) ---------- */
 .kyoto-preset-btn {
-  height: 26px;
   min-width: 0;
   padding: 0 2px;
-  background: var(--k-surface-1);
-  border: 1px solid var(--k-edge);
-  border-radius: var(--radius-ui);
-  color: var(--ink-secondary);
-  font-family: var(--font-ui);
-  font-variant-numeric: tabular-nums;
-  font-size: 12px;
-  font-weight: 500;
   white-space: nowrap;
   overflow: hidden;
   cursor: pointer;
-  transition: border-color 120ms ease, color 120ms ease;
 }
-.kyoto-preset-btn:hover, .kyoto-preset-btn.is-active { border-color: var(--k-edge-strong); color: var(--washi-ivory); }
-.kyoto-preset-btn.is-active { background: var(--felt-indigo); }
 
 /* ---------- Hero hand readout (on the table, below the hero cards; HandReadout.tsx) ---------- */
 .kyoto-sr-only {
@@ -228,32 +216,18 @@
 /* ---------- Bottom-right: idle pre-actions ---------- */
 .kyoto-pre { position: fixed; right: var(--hud-edge-x); bottom: var(--hud-edge-bottom); z-index: 45; display: flex; gap: 8px; }
 .kyoto-pre-toggle {
-  height: 30px;
-  padding: 0 12px;
   display: inline-flex;
   align-items: center;
-  gap: 8px;
-  background: var(--plate);
-  border: 1px solid var(--k-edge);
-  border-radius: var(--radius-ui);
-  color: var(--ink-secondary);
-  font-size: 12.5px;
-  font-weight: 500;
   letter-spacing: 0;
   white-space: nowrap;
   cursor: pointer;
   transition: border-color 120ms ease, color 120ms ease, background-color 160ms ease;
 }
-.kyoto-pre-toggle:hover { border-color: var(--k-edge-strong); color: var(--washi-ivory); }
-.kyoto-pre-toggle.is-on { border-color: var(--wood-hinoki-soft); color: var(--washi-ivory); background: var(--felt-indigo); }
-.kyoto-pre-led { width: 6px; height: 6px; flex: none; border: 1px solid var(--ink-muted); border-radius: var(--radius-none); }
-.kyoto-pre-toggle.is-on .kyoto-pre-led { background: var(--wood-hinoki); border-color: var(--wood-hinoki); }
+.kyoto-pre-led { flex: none; }
 .kyoto-pre--whisper {
   display: block;
   padding: 7px 12px;
-  background: var(--plate);
   border: 1px solid var(--k-edge);
-  border-radius: var(--radius-ui);
   font-size: 11px;
   letter-spacing: 0.01em;
   color: var(--ink-secondary);
@@ -269,14 +243,7 @@
   display: flex;
   flex-direction: column;
   gap: 10px;
-  padding: 12px;
-  background: rgba(20, 22, 27, 0.94);
-  border: 1px solid var(--k-edge);
-  border-radius: var(--radius-panel);
-  box-shadow: 0 18px 36px rgba(0, 0, 0, 0.65);
 }
-.kyoto-action-dock.is-armed { border-color: var(--k-edge-strong); }
-.kyoto-presets { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 6px; }
 .kyoto-slider-row { display: flex; align-items: center; gap: 10px; }
 .kyoto-slider-val {
   width: 68px;
@@ -295,35 +262,17 @@
 .kyoto-slider-val:hover { border-color: var(--k-edge); }
 .kyoto-slider-val:focus-visible { outline: none; border-color: var(--k-edge-strong); }
 .kyoto-slider-bb { flex: none; min-width: 44px; font-family: var(--font-mono); font-size: 11px; color: var(--ink-muted); text-align: right; white-space: nowrap; }
-.kyoto-action-row { display: grid; grid-template-columns: 1fr 1fr 1.25fr; gap: 8px; }
+.kyoto-action-row { display: grid; grid-template-columns: 1fr 1fr 1.25fr; }
 .kyoto-action-dock.is-plain .kyoto-action-row { grid-template-columns: 1fr 1.25fr; }
 .kyoto-btn {
-  height: 44px;
   min-width: 0;
-  padding: 0 6px;
-  border-radius: var(--radius-ui);
-  font-family: var(--font-ui);
-  font-size: 14px;
-  font-weight: 600;
-  letter-spacing: -0.005em;
   cursor: pointer;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  line-height: 1.1;
   white-space: nowrap;
-  transition: background 120ms ease, border-color 120ms ease, transform 80ms ease;
 }
-.kyoto-btn:active { transform: translateY(1.5px); }
-.kyoto-btn-fold { background: transparent; border: 1px solid var(--k-edge); color: var(--ink-secondary); }
-.kyoto-btn-fold:hover { border-color: var(--k-edge-strong); color: var(--washi-ivory); }
-.kyoto-btn-call { background: var(--k-surface-1); border: 1px solid var(--k-edge-strong); color: var(--washi-ivory); }
-.kyoto-btn-call:hover { background: #282C35; }
-.kyoto-btn-raise { background: var(--accent-vermilion); border: 1px solid var(--vermilion-edge); color: var(--washi-ivory); }
-.kyoto-btn-raise:hover { background: var(--accent-vermilion-hover); }
-.kyoto-btn-raise:active { background: var(--accent-vermilion-press); }
-.kyoto-btn-sub { font-family: var(--font-mono); font-variant-numeric: tabular-nums; font-size: 11px; font-weight: 500; opacity: 0.86; margin-top: 2px; }
 
 /* ---------- Centre-top: connection plate + toasts ---------- */
 .hud-top-center {
@@ -424,11 +373,8 @@
   .kyoto-hud-tl { top: 12px; left: 16px; }
   .kyoto-hud-tr .kyoto-icon-btn { width: 32px; height: 32px; }
   .kyoto-tip { display: none; }
-  .kyoto-action-dock { width: min(330px, calc(100vw - 2 * var(--hud-edge-x))); gap: 7px; padding: 8px; }
-  .kyoto-action-dock .kyoto-preset-btn { height: 24px; font-size: 10px; }
+  .kyoto-action-dock { width: min(330px, calc(100vw - 2 * var(--hud-edge-x))); gap: 7px; }
   .kyoto-slider-bb { display: none; }
-  .kyoto-btn { height: 36px; font-size: 12px; }
-  .kyoto-btn-sub { font-size: 10px; margin-top: 1px; }
   .hud-top-center { top: 56px; max-width: min(300px, 40vw); }
   .hud-spectator { max-width: 300px; }
   .hud-modal { padding: 16px; gap: 10px; }

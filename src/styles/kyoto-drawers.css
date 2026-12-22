@@ -301,7 +301,7 @@
 .kd-exit-question { margin: 0 0 8px; font-size: 12.5px; color: #C9D0DB; }
 
 /* ---------- Phone bottom sheet ---------- */
-.hud-drawer.kyoto-drawer-panel.is-sheet { border-left: 0; box-shadow: 0 -16px 42px rgba(0, 0, 0, 0.55); }
+.hud-drawer.kyoto-drawer-panel.is-sheet { box-shadow: 0 -16px 42px rgba(0, 0, 0, 0.55); }
 .kyoto-drawer-panel.is-sheet .kyoto-drawer-foot { padding-bottom: max(14px, env(safe-area-inset-bottom, 0px)); }
 .kyoto-drawer-panel.is-sheet .kd-btn { min-height: 44px; }
 .kyoto-drawer-panel.is-sheet .kd-btn.is-sm { min-height: 34px; }

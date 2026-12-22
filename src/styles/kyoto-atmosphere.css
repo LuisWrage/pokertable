@@ -37,12 +37,7 @@
 .kyoto-stage .kyoto-seat.is-hero.is-folded.is-sticker-open .kyoto-player-stack { color: #A9AFB9; }
 
 /* ---------- 2a. Hand strength under the hero cards: borderless text, centred under both cards ---------- */
-.kyoto-stage .kyoto-slot-hand {
-  left: 0;
-  right: auto;
-  translate: -50% 0;
-}
-.kyoto-stage .kyoto-hero-bar { justify-content: center; height: auto; }
+.kyoto-stage .kyoto-hero-bar { height: auto; }
 .kyoto-stage .kyoto-hand-plate {
   height: auto;
   padding: 0;

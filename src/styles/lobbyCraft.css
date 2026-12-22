@@ -37,7 +37,6 @@
   position: fixed;
   inset: 0;
   width: 100vw;
-  height: 100dvh;
   overflow: hidden;
   background: var(--lc-ink);
   -webkit-tap-highlight-color: transparent;
@@ -104,7 +103,6 @@
   position: absolute;
   inset: 0;
   transform: translate3d(var(--px, 0px), var(--py, 0px), 0);
-  transition: transform 240ms ease-out;
 }
 .lc-table {
   --s: 0.138cqw;
@@ -394,7 +392,6 @@
   .lc-status { gap: 12px; }
   .lc-bankroll .lc-qty-unit { display: none; }
   .lc-identity-rp { display: none; }
-  .lc-name { max-width: 9ch; }
   .lc-name-edit { font-size: 16px; }
 }
 @media (max-width: 359px) {

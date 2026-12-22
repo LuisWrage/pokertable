@@ -28,9 +28,7 @@
   position: relative;
   display: flex;
   align-items: stretch;
-  justify-content: flex-end;
   gap: max(3px, calc(4 * var(--s)));
-  height: var(--bar-h);
 }
 .kyoto-hero-bar-hand { display: flex; }
 .kyoto-hero-bar-hand:empty { display: none; }
@@ -40,30 +38,16 @@
 .kyoto-hand-plate {
   display: inline-flex;
   align-items: center;
-  gap: max(4px, calc(6 * var(--s)));
-  height: 100%;
   margin: 0;
-  padding: 0 clamp(8px, calc(11 * var(--s)), 13px);
-  background: #1D212B;
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  border-radius: 6px;
-  box-shadow: 0 4px 10px rgba(4, 6, 10, 0.42);
   color: #F4EFE6;
-  font-family: var(--font-ui);
-  font-size: clamp(10.5px, calc(13 * var(--s)), 14.5px);
   letter-spacing: -0.005em;
-  line-height: 1;
   white-space: nowrap;
   cursor: pointer;
   transition: background-color 180ms ease, border-color 180ms ease;
   -webkit-tap-highlight-color: transparent;
 }
-.kyoto-hand-plate:hover, .kyoto-hand-plate.is-active { background: #232835; border-color: rgba(255, 255, 255, 0.12); }
-.kyoto-hand-plate[aria-pressed='true'] { background: #24344C; border-color: rgba(147, 179, 219, 0.32); }
 .kyoto-hand-plate:focus-visible { outline: 1px solid var(--wood-hinoki); outline-offset: 2px; }
-.kyoto-hand-label { font-weight: 600; color: #F4EFE6; }
 .kyoto-hand-sep { color: rgba(214, 198, 174, 0.55); font-weight: 500; }
-.kyoto-hand-detail { font-weight: 500; color: #D6C6AE; }
 
 /* Strip: all 8 stickers in one row, unfolding to the left of the bar at the same height (4 x 2 on phones). */
 @media (prefers-reduced-motion: reduce) {

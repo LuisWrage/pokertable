@@ -162,30 +162,23 @@
 .hud-room .kyoto-btn {
   height: 48px;
   padding: 0 8px;
-  border-radius: 7px;
   font-family: var(--font-ui);
   font-size: 14px;
   font-weight: 600;
   letter-spacing: -0.005em;
   text-transform: none;
   line-height: 1.1;
-  transition: background 140ms ease, box-shadow 120ms ease, transform 90ms ease, filter 140ms ease;
 }
 .hud-room .kyoto-btn-sub {
   font-family: var(--font-mono);
   font-variant-numeric: tabular-nums;
   font-size: 11.5px;
   font-weight: 500;
-  opacity: 0.88;
   margin-top: 3px;
 }
-.hud-room .kyoto-btn:active { transform: translateY(2px); }
 
 /* Fold — matte deep red */
 .hud-room .kyoto-btn-fold {
-  background: linear-gradient(180deg, #C44339 0%, #AC342B 100%);
-  border: 1px solid rgba(255, 195, 190, 0.16);
-  color: #FFF7F5;
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.20), 0 2.5px 0 #6E1D17, 0 6px 14px rgba(0, 0, 0, 0.45);
 }
 .hud-room .kyoto-btn-fold:hover { background: linear-gradient(180deg, #D14D42 0%, #B83B31 100%); color: #FFF7F5; border-color: rgba(255, 195, 190, 0.2); }
@@ -193,9 +186,6 @@
 
 /* Check / Call — clear matte light blue */
 .hud-room .kyoto-btn-call {
-  background: linear-gradient(180deg, #4EA0E3 0%, #3A86C8 100%);
-  border: 1px solid rgba(220, 240, 255, 0.22);
-  color: #FFFFFF;
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.26), 0 2.5px 0 #215482, 0 6px 14px rgba(0, 0, 0, 0.45);
 }
 .hud-room .kyoto-btn-call:hover { background: linear-gradient(180deg, #5DACEC 0%, #4692D3 100%); }
@@ -203,13 +193,10 @@
 
 /* Bet / Raise / All-In — warm rich orange */
 .hud-room .kyoto-btn-raise {
-  background: linear-gradient(180deg, #E2742E 0%, #CA5E1D 100%);
-  border: 1px solid rgba(255, 224, 195, 0.22);
-  color: #FFFDF9;
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.24), 0 2.5px 0 #80380E, 0 6px 14px rgba(0, 0, 0, 0.45);
 }
 .hud-room .kyoto-btn-raise:hover { background: linear-gradient(180deg, #EE813B 0%, #D46826 100%); }
-.hud-room .kyoto-btn-raise:active { background: linear-gradient(180deg, #D86C28 0%, #C05818 100%); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.16), 0 0.5px 0 #80380E, 0 2px 6px rgba(0, 0, 0, 0.4); }
+.hud-room .kyoto-btn-raise:active { box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.16), 0 0.5px 0 #80380E, 0 2px 6px rgba(0, 0, 0, 0.4); }
 .hud-room .kyoto-btn-raise.is-short { filter: saturate(0.75) brightness(0.92); }
 .hud-room .kyoto-btn:focus-visible { outline: 1.5px solid #F2ECE2; outline-offset: 2px; }
 
@@ -290,7 +277,6 @@
   filter: drop-shadow(0 7px 12px rgba(0, 0, 0, 0.5));
 }
 .kyoto-stage .kyoto-seat.is-hero.is-sticker-open::after { box-shadow: 0 0 0 1px rgba(228, 213, 188, 0.42); }
-.kyoto-stage .kyoto-seat.is-hero.is-folded.is-sticker-open { transform: scale(1.06); opacity: 0.92; filter: drop-shadow(0 7px 12px rgba(0, 0, 0, 0.5)); }
 
 /* ---------- 7. Ledger "Letzte Hand": shown hands side by side above the board (winner first) ---------- */
 .kyoto-ledger-hands { display: flex; flex-wrap: wrap; gap: 14px 16px; align-items: flex-start; margin: 2px 0 0; }
@@ -333,7 +319,6 @@
   .hud-room .kyoto-pre-toggle { height: 28px; padding: 0 10px; font-size: 11.5px; }
   .hud-room .kyoto-btn { height: 38px; font-size: 12.5px; }
   .hud-room .kyoto-btn-sub { font-size: 10px; margin-top: 1px; }
-  .hud-room .kyoto-action-dock .kyoto-preset-btn { height: 24px; font-size: 11px; }
   .kyoto-hud-invite { font-size: 11.5px; padding: 3px 7px; margin-left: -7px; }
 }
 
@@ -345,7 +330,6 @@
 }
 
 /* Hand plate keeps its place under the hero cards now that the sticker trigger moved to the name circle. */
-.kyoto-stage .kyoto-slot-hand { right: calc(-3.5cqw + clamp(22px, calc(28 * var(--s)), 32px) + max(3px, calc(4 * var(--s)))); }
 /* One-line ranking: as wide as its line, so neither name nor amount is swallowed. */
 .kyoto-leaderboard.is-collapsed { width: max-content; max-width: 320px; }
 /* Winner line ("Sora gewinnt · Zwei Paare"): light and calm in the status area, one line, never over the table. */

@@ -105,9 +105,7 @@
   position: relative;
   width: var(--card-w);
   aspect-ratio: 140 / 196;
-  border: 1px solid rgba(210, 194, 172, 0.14);
   border-radius: var(--radius-card);
-  background: rgba(12, 19, 29, 0.18);
 }
 /* Absolute: a card that is leaving never pushes the next one out of its slot. */
 .kyoto-stage .kyoto-slot-card { position: absolute; inset: 0; }
@@ -205,7 +203,6 @@ body.is-card-dragging * { cursor: grabbing !important; }
 .kyoto-stage .pt-cards--opp .kyoto-card { border-radius: 4px; box-shadow: 0 5px 10px rgba(4, 8, 14, 0.62), 0 1px 2px rgba(4, 8, 14, 0.78); }
 .kyoto-stage .pt-cards--hero .pt-hc { pointer-events: auto; }
 .kyoto-stage .pt-cards--hero .pt-hc::after { content: ''; position: absolute; left: 0; right: 0; top: 100%; height: 0.6cqw; }
-.kyoto-stage .pt-cards--hero:hover { translate: 0 -0.7cqw; }
 .kyoto-stage .pt-cards--hero .kyoto-card { transition: box-shadow 200ms ease; }
 .kyoto-stage .pt-cards--hero:hover .kyoto-card { box-shadow: 0 1px 0 rgba(255, 250, 240, 0.25), 0 12px 22px rgba(4, 8, 14, 0.58), 0 2px 3px rgba(4, 8, 14, 0.7); }
 
@@ -218,21 +215,13 @@ body.is-card-dragging * { cursor: grabbing !important; }
   transform: translate(-50%, -50%);
   display: flex;
   align-items: baseline;
-  gap: calc(8 * var(--s));
-  padding: calc(4 * var(--s)) calc(10 * var(--s));
   white-space: nowrap;
-  background: rgba(18, 22, 30, 0.86);
-  border: 1px solid var(--k-edge);
-  border-radius: var(--radius-ui);
 }
 /* Street sweep landed: the plate lights up once, softly (opacity-only light layer). */
 .kyoto-stage .kyoto-pot-glint {
   position: absolute;
-  inset: -1px;
   z-index: -1;
-  border: 1px solid var(--k-edge-strong);
   border-radius: inherit;
-  background: radial-gradient(ellipse at 50% 50%, rgba(237, 230, 216, 0.16) 0%, rgba(237, 230, 216, 0.05) 70%, rgba(237, 230, 216, 0) 100%);
   opacity: 0;
   animation: kyoto-pot-glint 760ms var(--ease-glide) both;
   pointer-events: none;
@@ -243,18 +232,7 @@ body.is-card-dragging * { cursor: grabbing !important; }
   100% { opacity: 0; }
 }
 .kyoto-stage .kyoto-pot-label {
-  font-family: var(--font-ui);
-  font-size: clamp(8px, calc(11.5 * var(--s)), 13.5px);
   letter-spacing: 0;
-  color: rgba(214, 198, 174, 0.82);
-  font-weight: 500;
-}
-.kyoto-stage .kyoto-pot-value {
-  font-family: var(--font-mono);
-  font-variant-numeric: tabular-nums;
-  font-size: clamp(9px, calc(14 * var(--s)), 18px);
-  font-weight: 600;
-  color: var(--washi-ivory);
 }
 .kyoto-stage .kyoto-pot-side {
   font-size: clamp(10px, calc(9.5 * var(--s)), max(11px, 0.573cqw));
@@ -409,7 +387,6 @@ body.is-card-dragging * { cursor: grabbing !important; }
   translate: -50% -50%;
   width: 7.4cqw;
   aspect-ratio: 1 / 1;
-  transition: transform 280ms var(--ease-glide), opacity 320ms var(--ease-glide);
 }
 .kyoto-stage .kyoto-seat-body { position: absolute; inset: 0; }
 .kyoto-stage .kyoto-seat.is-hero { pointer-events: auto; cursor: pointer; }
@@ -427,7 +404,7 @@ body.is-card-dragging * { cursor: grabbing !important; }
 }
 .kyoto-stage .kyoto-seat.is-active .kyoto-seat-contact { opacity: 1; }
 /* Fold: the stool steps back into the shade. */
-.kyoto-stage .kyoto-seat.is-folded { opacity: 0.44; filter: saturate(0.65); transform: scale(0.96); }
+.kyoto-stage .kyoto-seat.is-folded { transform: scale(0.96); }
 .kyoto-stage .kyoto-seat.is-away { opacity: 0.4; filter: grayscale(0.8); }
 .kyoto-stage .kyoto-stool-img {
   position: absolute;
@@ -887,8 +864,6 @@ body.is-card-dragging * { cursor: grabbing !important; }
    The sticker trigger's right edge is fixed, so it never moves when the hand plate comes and goes. */
 .kyoto-stage .kyoto-slot-hand {
   position: absolute;
-  right: -3.5cqw;
-  top: calc(3.85cqw + max(5px, calc(7 * var(--s))));
   pointer-events: none;
 }
 .kyoto-stage .kyoto-slot-overlay {
