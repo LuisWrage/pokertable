@@ -2,7 +2,7 @@
 
 21.12.2026 · Branch `claude/review-2f-fixes-1797854225` (Commit `9629da2`), aufgesetzt auf `codex/review-2f-fixes` @ `e92a375` (Basis `main` @ `269225c`) · Grundlage: [Codex-Review](PokerTable_Codex_Review_2F_Fixes.md)
 
-**Stand.** Alle 25 neuen Gegenproben und alle bisherigen Tests sind grün. Keine Assertion wurde geändert oder abgeschwächt, kein Test übersprungen oder bedingt gemacht. Die drei Codex-Testdateien sind bytegleich zu `e92a375`. Neu sind 10 eigene Prüfungen in [tests/reviewFixes2fClaude.test.ts](../tests/reviewFixes2fClaude.test.ts).
+**Stand.** Alle 25 neuen Gegenproben und alle bisherigen Tests sind grün. Keine Assertion wurde geändert oder abgeschwächt, kein Test übersprungen oder bedingt gemacht. Die drei Codex-Testdateien sind bytegleich zu `e92a375`. Neu sind 10 eigene Prüfungen in [tests/reviewFixes2fClaude.test.ts](../../tests/ledgerChipGuard.test.ts).
 
 **Nicht getan.** Kein Merge, kein Deployment, keine Live-Migration, keine neuen Cloudflare-Ressourcen. Die neue globale Migration 0007 lief nur lokal (node:sqlite, Wrangler-lokales D1). Auf der Produktions-D1 liefen nur zwei lesende `SELECT`-Abfragen (Abschnitt 5), keine Schreibzugriffe. Elo und Rake bleiben aus.
 
@@ -12,7 +12,7 @@
 
 ### C1 · Chip-Kette mit konstantem Aufwand (Migration 0007)
 
-[0007_guard_cost_provenance.sql](../migrations/global/0007_guard_cost_provenance.sql) ersetzt nur den Trigger `ingest_guard_check`. Die View `ingest_guard` bleibt unverändert. Für jeden eingehenden Visit gibt es genau einen Lookup:
+[0007_guard_cost_provenance.sql](../../migrations/global/0007_guard_cost_provenance.sql) ersetzt nur den Trigger `ingest_guard_check`. Die View `ingest_guard` bleibt unverändert. Für jeden eingehenden Visit gibt es genau einen Lookup:
 
 - **Schneller Weg.** Gesucht wird das Resultat des Visits in der unmittelbar vorherigen Hand der Instanz, über `UNIQUE(instance_id, seq)` und den Primärschlüssel von `results`.
 - **Rückfall nach einem Aussetzen.** Die Resultate des Visits werden einmal gelesen, neueste zuerst (`ORDER BY h.seq DESC LIMIT 1`). Das ist dein Vorschlag. `coalesce` wertet ihn nur aus, wenn der schnelle Weg leer ist.
@@ -40,7 +40,7 @@ Zusätzlich geprüft (eigene Tests):
 
 ### O1–O4, P1 · checkedResume schließt bei Zweifel
 
-[ops.ts](../party/persistence/ops.ts):
+[ops.ts](../../party/persistence/ops.ts):
 
 1. **Synchrone Vorprüfung.** Der Halt liegt auf dem erwarteten Event. Dieses Event ist der tatsächliche Kopf (O4). Der Kopf besteht die Quittungsprüfung.
 2. **Ohne Binding keine Freigabe (O3).**
@@ -54,7 +54,7 @@ Die alten Begründungstexte bleiben erhalten (`ledger holds this event with anot
 
 ### W2 · Alarmfehler kommt beim Operator an
 
-In [worker/index.ts](../worker/index.ts) liefert `wakeTransport()` jetzt `true` nur, wenn danach nachweislich ein Alarm existiert. `opsWake` antwortet sonst `ok: false, retryable: true` (HTTP 503). Bei `opsResume` wird ein Teilerfolg getrennt ausgewiesen: `ok: false, resumed: true, reason: '…, but the alarm could not be set: wake again'`. Das Log `outbox_wake_failed` bleibt.
+In [worker/index.ts](../../worker/index.ts) liefert `wakeTransport()` jetzt `true` nur, wenn danach nachweislich ein Alarm existiert. `opsWake` antwortet sonst `ok: false, retryable: true` (HTTP 503). Bei `opsResume` wird ein Teilerfolg getrennt ausgewiesen: `ok: false, resumed: true, reason: '…, but the alarm could not be set: wake again'`. Das Log `outbox_wake_failed` bleibt.
 
 ### L1/L3 · Sitzherkunft und umkehrbare Austritte
 

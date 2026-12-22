@@ -1,7 +1,7 @@
 /**
  * Per-hand and aggregate player statistics. Pure functions, no I/O.
  *
- * Rules (docs/PokerTable_Claude_Uebergabe_V3.md, "Offene Produktentscheidungen"):
+ * Rules (docs/archiv/PokerTable_Claude_Uebergabe_V3.md, "Offene Produktentscheidungen"):
  * - Net chips of a hand = end - start of THAT hand. Refills/top-ups happen between hands and only move the next
  *   hand's start stack, so they never show up as a win.
  * - An uncalled return (`returned`) gives back the player's own chips. It is neither a win nor an award.

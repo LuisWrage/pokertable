@@ -14,9 +14,9 @@ Alle 14 alten Gegenproben laufen unverändert inhaltlich grün. Gegenüber dem f
 
 | Datei | Einzelaufruf, zum Beispiel |
 | --- | --- |
-| [SQLite und Transport](../tests/review2fFixes.test.ts) | `npx vitest run tests/review2fFixes.test.ts -t 'L1\|L3\|A5'` |
-| [Worker mit lokalen RPC-Doubles](../tests/review2fWorker.test.ts) | `npx vitest run tests/review2fWorker.test.ts -t 'W2\|W4'` |
-| [Lokales D1 mit Wrangler](../tests/review2fCost.test.ts) | `npx vitest run tests/review2fCost.test.ts -t 'A4\|C1'` |
+| [SQLite und Transport](../../tests/ledgerCases.test.ts) | `npx vitest run tests/review2fFixes.test.ts -t 'L1\|L3\|A5'` |
+| [Worker mit lokalen RPC-Doubles](../../tests/workerOps.test.ts) | `npx vitest run tests/review2fWorker.test.ts -t 'W2\|W4'` |
+| [Lokales D1 mit Wrangler](../../tests/ledgerCost.test.ts) | `npx vitest run tests/review2fCost.test.ts -t 'A4\|C1'` |
 
 Die Kennungen unten lassen sich einzeln mit `-t L1` usw. auswählen. Die senkrechten Striche in den kombinierten Filtern sind reguläre Alternativen. C1 nutzt das QA-Profil, deaktivierte Remote-Bindings, keine Env-Dateien und einen flüchtigen lokalen Speicher.
 
@@ -24,7 +24,7 @@ Die Kennungen unten lassen sich einzeln mit `-t L1` usw. auswählen. Die senkrec
 
 ### 1 · C1 · Der Aufwand pro Hand wächst bei langen Besuchen quadratisch
 
-[0005](../migrations/global/0005_ingest_guard.sql#L34) und der effektive Ersatztrigger in [0006](../migrations/global/0006_legacy_origin.sql#L62) suchen zu jedem früheren Resultat desselben Besuchs erneut das Maximum der Handnummern. Der Index auf `results(visit_id)` verhindert diese Wiederholung nicht.
+[0005](../../migrations/global/0005_ingest_guard.sql#L34) und der effektive Ersatztrigger in [0006](../../migrations/global/0006_legacy_origin.sql#L62) suchen zu jedem früheren Resultat desselben Besuchs erneut das Maximum der Handnummern. Der Index auf `results(visit_id)` verhindert diese Wiederholung nicht.
 
 **Reproduktion.** Sechs gleichbleibende Visits, ein Pot, keine Austritte oder Refills, gültige Chip-Kette. C1 summiert die D1-Metadaten des Vorab-Reads und des Batches, zusätzlich separat das erste Statement. Um Metadaten zu erhalten, liest die Messung dieselbe Ein-Zeilen-Abfrage mit `all()`. Bei Hand 50 sind es 29.198 Reads, bei Hand 100 bereits 118.248. Der Test lässt bis zum Dreifachen zu. Ein separater lokaler Wrangler-Lauf mit jeweils 20 Händen pro Request ging bis 420. Angegeben ist **genau die jeweilige Hand**, kein kumulierter Wert.
 
@@ -54,7 +54,7 @@ Der Versuch behielt für den Vergleich die bisherige Refill-Ausnahme je Visit be
 
 ### 2 · L1 und L3 · Geschätzte Sitze können den Altbestand dauerhaft blockieren
 
-[legacyContext](../party/persistence/context.ts#L92) reserviert nur Sitze aktueller Teilnehmer. Die Registrierung schließt einen anderen offenen Besuch auf einem neu vergebenen Sitz. Der Guard hält diesen geschätzten Sitz später für verbindlich.
+[legacyContext](../../party/persistence/context.ts#L92) reserviert nur Sitze aktueller Teilnehmer. Die Registrierung schließt einen anderen offenen Besuch auf einem neu vergebenen Sitz. Der Guard hält diesen geschätzten Sitz später für verbindlich.
 
 - **L1** spielt mit SQL-NULL-Kontext A/B, A/C, A/B. B setzt nur eine Hand aus. Für C nimmt der Code trotz vier freier Plätze den Sitz von B und schließt dessen Visit. Die dritte Hand stoppt mit `ingest guard: visit`. Nur die ersten zwei Hände stehen in D1.
 - **L3** sendet nach einer Altzeile erstmals denselben Visit mit echtem Sitz 4 statt geschätztem Sitz 0. Die zweite Hand stoppt. Das setzt einen Visit voraus, der den Formatwechsel überlebt. Ein Neustart mit neuen Visit-IDs löst diesen speziellen Fall nicht aus.
@@ -64,13 +64,13 @@ Der Versuch behielt für den Vergleich die bisherige Refill-Ausnahme je Visit be
 
 ### 3 · O1 und O4 · Eine alte Freigabe löscht einen neueren Halt
 
-[checkedResume](../party/persistence/ops.ts#L19) prüft vor dem asynchronen Ledger-Read. [resumeInstance](../party/persistence/outbox.ts#L273) löscht danach nur nach Instanz. **O1** hält die Antwort für h1 zurück. Eine zweite Freigabe liefert h1 aus, h2 geht in Review. Die alte Antwort meldet Erfolg und löscht den Halt von h2. **O4** simuliert nach einer Wiederherstellung eine wieder offene h1 vor dem angehaltenen h2. Auch hier wird der falsche Kopf akzeptiert. Diese Fälle heben eine Kontrollsperre auf. Der SQL-Guard bleibt aktiv.
+[checkedResume](../../party/persistence/ops.ts#L19) prüft vor dem asynchronen Ledger-Read. [resumeInstance](../../party/persistence/outbox.ts#L273) löscht danach nur nach Instanz. **O1** hält die Antwort für h1 zurück. Eine zweite Freigabe liefert h1 aus, h2 geht in Review. Die alte Antwort meldet Erfolg und löscht den Halt von h2. **O4** simuliert nach einer Wiederherstellung eine wieder offene h1 vor dem angehaltenen h2. Auch hier wird der falsche Kopf akzeptiert. Diese Fälle heben eine Kontrollsperre auf. Der SQL-Guard bleibt aktiv.
 
 **Abhilfe.** Vor der Abfrage Kopf-ID und Halt-ID gleichsetzen. Nach dem Await in einer synchronen Raumtransaktion Haltgeneration, Kopf, Quittung, Digest und Versuch erneut vergleichen. Nur genau den geprüften Halt bedingt löschen, genau eine geänderte Zeile verlangen und erst dann Retry setzen. Eine Generation schützt auch beim erneuten Halt derselben Event-ID.
 
 ### 4 · W2 · Der Operator erhält Erfolg, obwohl kein Alarm gesetzt wurde
 
-Im echten lokalen Worker-Handler mit gültigem Testtoken lässt W2 `getAlarm()` null liefern und `setAlarm()` fehlschlagen. [wakeTransport](../worker/index.ts#L76) protokolliert den Fehler, [opsWake](../worker/index.ts#L139) antwortet trotzdem mit HTTP 200 und `alarm set`. Auch Resume kann bereits den Halt entfernt haben. Ein warmer Raum ohne neue Hand hat dann keinen garantierten Weckzeitpunkt.
+Im echten lokalen Worker-Handler mit gültigem Testtoken lässt W2 `getAlarm()` null liefern und `setAlarm()` fehlschlagen. [wakeTransport](../../worker/index.ts#L76) protokolliert den Fehler, [opsWake](../../worker/index.ts#L139) antwortet trotzdem mit HTTP 200 und `alarm set`. Auch Resume kann bereits den Halt entfernt haben. Ein warmer Raum ohne neue Hand hat dann keinen garantierten Weckzeitpunkt.
 
 **Abhilfe.** Fehler an den RPC zurückgeben. Erfolg nur bei nachweislich vorhandenem oder erfolgreich gesetztem Alarm. Bei einem teilweise erfolgreichen Resume den Zustand getrennt ausweisen und eine erneute Weckung ermöglichen. Im Betrieb offene Zeilen ohne Alarm und ohne dokumentierten Halt priorisieren.
 
@@ -90,13 +90,13 @@ P1 sendet in einem MR-Raum zuerst eine alte Practice-Hand, dann eine Ranked-Hand
 
 ### 7 · I1 · Eine gültige Quittung schützt nicht alle Registrierungsdaten
 
-Zwei Fälle ändern nach dem Settlement ausschließlich `context`. [checkContext](../party/persistence/context.ts#L35) akzeptiert einen Startstack von 1.234 statt 100.000 oder den fremden Raumcode `unrelated`. Beides wird registriert und quittiert. Der Ergebnisdatensatz des Spielers bleibt bei 100.000. Die Differenz betrifft den Besuchseintritt. Ein falscher Raumcode kann zusätzlich den eindeutigen Index `live_room` blockieren. Getestet ist eine lokale Beschädigung, kein vom Client nachgewiesener Schreibweg.
+Zwei Fälle ändern nach dem Settlement ausschließlich `context`. [checkContext](../../party/persistence/context.ts#L35) akzeptiert einen Startstack von 1.234 statt 100.000 oder den fremden Raumcode `unrelated`. Beides wird registriert und quittiert. Der Ergebnisdatensatz des Spielers bleibt bei 100.000. Die Differenz betrifft den Besuchseintritt. Ein falscher Raumcode kann zusätzlich den eindeutigen Index `live_room` blockieren. Getestet ist eine lokale Beschädigung, kein vom Client nachgewiesener Schreibweg.
 
 **Abhilfe.** Für das aktuelle Competitive-Format die vom Erzeuger garantierte Gleichheit von Raumcode und Instanz-ID sowie Kontext- und Ergebnis-Startwert prüfen. Für neue Zeilen einen versionierten separaten Kontextnachweis und ein eindeutiges Herkunftsmerkmal aufnehmen. Alte Payload-Digests unverändert lassen. Heute ist ein nachträglich auf SQL-NULL gesetzter Kontext von einer echten Altzeile anhand der Quittung allein nicht unterscheidbar.
 
 ### 8 · W4 · Fehlgeschlagene Meldung lässt den Practice-Tisch ohne Gegner
 
-**W3** bestätigt über je zwei kalte Main-Instanzen für MP und MR die erneute Anbindung vor einer Matchmaking-RPC. In **W4** schlägt genau die erste Meldung mit einem Menschen fehl. Nach einem weiteren Zuschauer und 60 simulierten Sekunden hat die Gegenseite nur die leere Belegung gesehen. [reportToMatchmaker](../party/pokerTable.ts#L3518) merkt sich die Meldung vor Bestätigung. Solange sich der Zustand nicht ändert, fehlt ein erneuter Versuch. Lokale Auffüllung ist für diese Räume absichtlich gesperrt.
+**W3** bestätigt über je zwei kalte Main-Instanzen für MP und MR die erneute Anbindung vor einer Matchmaking-RPC. In **W4** schlägt genau die erste Meldung mit einem Menschen fehl. Nach einem weiteren Zuschauer und 60 simulierten Sekunden hat die Gegenseite nur die leere Belegung gesehen. [reportToMatchmaker](../../party/pokerTable.ts#L3518) merkt sich die Meldung vor Bestätigung. Solange sich der Zustand nicht ändert, fehlt ein erneuter Versuch. Lokale Auffüllung ist für diese Räume absichtlich gesperrt.
 
 **Abhilfe.** Nur bestätigte Meldungen deduplizieren. Bei Fehler mit begrenztem Backoff den neuesten Zustand senden. Nach Verlust des Directory-Zustands auch bei gleicher Belegung eine Neuanmeldung ermöglichen. Kein lokaler Sim-Fallback für Ranked.
 
@@ -117,7 +117,7 @@ L2 registriert A aus einer Ranked-Altzeile als unbestätigt. Eine neue Practice-
 ## Was die Fixes zuverlässig abdecken
 
 - **Atomarität und FK.** A1 prüft die Migrationen bis einschließlich 0005 und 0006 getrennt. Ein absichtlich vor der Sperre eingefügter Datensatz verschwindet bei ungültiger Sequenz. A2 bricht erst beim Award ab. Es bleiben keine Spieler, Besuche, Instanz, Marker oder Buchungen zurück. Ein Wiederholungsversuch liefert einmal `applied`, danach `duplicate`. A4 prüft den Mittelfehler und ein verwaistes FK-Ziel zusätzlich mit dem lokalen Wrangler-D1. Der verwaiste Marker scheitert beim Commit, auch die davor geschriebene Zeile verschwindet. Der Lauf kann dabei auf stderr `FOREIGN KEY constraint failed` und dem Aufrufer nur eine interne Referenz liefern. Das ist beim absichtlich ungültigen Fall erwartet. Ein solcher redigierter Fehler allein wäre für `diagnose` nicht als Constraint erkennbar. Gültige Marker vor dem Spieler im selben Batch funktionieren. `RAISE(ABORT)` bricht das Statement ab. Den vollständigen Rollback leistet die [D1-Batchtransaktion](https://developers.cloudflare.com/d1/worker-api/d1-database/). Keine Aufteilung in Einzelaufrufe.
-- **Quittung und Zeit.** [integrityOf](../party/persistence/outbox.ts#L163) deckt Payload-Digest, Event, Instanz, Hand, Sequenz und Version ab. A3 bestätigt, dass eine alte Antwort nach geändertem Versuch verworfen wird. Nach 60 Sekunden simuliertem Warten beginnt die erste Sekunde Backoff erst beim Fehler. `runTransport` versorgt `drain` mit der laufenden Uhr. Der direkte Aufruf von `drain` ohne Uhr verwendet weiterhin die Startzeit.
+- **Quittung und Zeit.** [integrityOf](../../party/persistence/outbox.ts#L163) deckt Payload-Digest, Event, Instanz, Hand, Sequenz und Version ab. A3 bestätigt, dass eine alte Antwort nach geändertem Versuch verworfen wird. Nach 60 Sekunden simuliertem Warten beginnt die erste Sekunde Backoff erst beim Fehler. `runTransport` versorgt `drain` mit der laufenden Uhr. Der direkte Aufruf von `drain` ohne Uhr verwendet weiterhin die Startzeit.
 - **Zugriff.** W1 erhält ohne Secret 404, bei fehlendem, falschem, verlängertem oder zu kurzem Token 401, mit richtigem Token 200. Kein unberechtigter RPC, kein Testtoken in den geprüften Logs. `tokenMatches` vergleicht alle erwarteten Bytes ohne Abbruch beim ersten Unterschied. Frühe Formprüfungen, Kodierung und JavaScript-Laufzeit erlauben keinen Beweis strikter Zeitkonstanz. Bei einer Härtung feste Tokenlänge und eine native Vergleichsfunktion verwenden. Bei kaltem Main kann selbst ein autorisierter Statusabruf die Rauminitialisierung und den Transport wecken. Das ist keine nebenwirkungsfreie Produktionsdiagnose.
 - **Betriebsgrenzen.** Eine angehaltene Instanz wird nicht automatisch wieder zugestellt. Pruning schützt sie. Bestätigte Zeilen anderer aktiver Instanzen dürfen unter Kapazitätsdruck vor sieben Tagen entfernt werden. Dauerhaft unbesuchte Alträume ohne Alarm bleiben unentdeckt. Für eine Bestandsaufnahme pro Raum die letzte bestätigte Sequenz, älteste offene Zeile, Fehler, Alarm, Halt und Poolabweichungen erfassen. Bei blockierten Räumen vor jeder Reparatur die noch vorhandenen Payloads und Quittungen sichern.
 

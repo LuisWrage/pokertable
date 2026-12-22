@@ -6,7 +6,7 @@
  * rating_history, final_ranks, season_badges), so a single serializer (see party/persistence/ingest.ts) can
  * write them to D1 in one guarded batch.
  *
- * Formula (docs/PokerTable_Claude_Uebergabe_V3.md):
+ * Formula (docs/archiv/PokerTable_Claude_Uebergabe_V3.md):
  *   per hand  E = 1 / (1 + 10^((oppAvg - own) / 400))
  *   block     S = (1 + tanh(netBB / (5 n))) / 2,   change = K * n / 10 * (S - mean E)
  * Ratings are stored as integer milli-points. Only the block result is rounded (to 0.001, half away from zero).
