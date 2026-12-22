@@ -52,6 +52,12 @@ export default function Lobby({ navigate }: Props) {
   const [view, setViewState] = useState<LobbyView>(() => readLobbyView(deviceStore, !!readSummary()));
   /** The table the room keeps showing behind Rangliste / Shop. */
   const [tableView, setTableView] = useState<'casual' | 'competitive'>(() => (view === 'casual' ? 'casual' : 'competitive'));
+  const setView = useCallback((next: LobbyView) => {
+    setViewState(next);
+    if (next === 'casual' || next === 'competitive') setTableView(next);
+    writeLobbyView(deviceStore, next);
+  }, []);
+
   const mobile = useMobileLayout();
   const profile = useCompetitiveProfile();
   const [name, setName] = useState(() => readPlayerName(deviceStore, profile));
@@ -65,15 +71,9 @@ export default function Lobby({ navigate }: Props) {
   // Coming back from Google / Discord: show the result in the account view.
   useEffect(() => {
     if (account.returned) setView('konto');
-  }, [account.returned]);
+  }, [account.returned, setView]);
   const [competitivePreview, setCompetitivePreview] = useState<CompetitivePreview>(DEFAULT_COMPETITIVE_PREVIEW);
   const [casualPreview, setCasualPreview] = useState<CasualPreview>(DEFAULT_CASUAL_PREVIEW);
-
-  const setView = useCallback((next: LobbyView) => {
-    setViewState(next);
-    if (next === 'casual' || next === 'competitive') setTableView(next);
-    writeLobbyView(deviceStore, next);
-  }, []);
 
   const leftTable = useLeftTable((s) => {
     setSummary(s);
@@ -83,7 +83,7 @@ export default function Lobby({ navigate }: Props) {
 
   useEffect(() => {
     preloadTableSprites();
-    void preloadClubAssets(() => undefined);
+    preloadClubAssets();
   }, []);
 
   const onCommitName = useCallback(

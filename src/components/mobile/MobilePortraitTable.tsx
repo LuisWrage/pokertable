@@ -2,6 +2,7 @@ import { SeatDeck } from '../../hooks/useCardBack';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode, type RefObject } from 'react';
 import { AnimatePresence, motion, useReducedMotion, type MotionStyle } from 'framer-motion';
 import type { CardCode, PublicSeatState, PublicTableState } from '../../types/protocol';
+import { EMBLEM_SRC } from '../../config/assets';
 import { CARD_FADE_S, CARD_GLIDE_EASE, CARD_THROW_EASE, CLEAR_S, DEAL_GLIDE_S, REVEAL_STAGGER_S, dealDelayS, dealOrder, useDealLead } from '../../config/cardMotion';
 import { stickerById } from '../../cosmetics/loadout';
 import {
@@ -27,7 +28,6 @@ import {
   type MobileSlot,
   type PortraitGeometry,
 } from '../../config/mobileSeatAnchors';
-import { useRasterAsset } from '../../hooks/useRasterAsset';
 import type { EmojiEvent, TomatoEvent } from '../../hooks/useRoomConnection';
 import { useBoardLead, useSeatActionEvents, type SeatActionEvent } from '../../hooks/useSeatActionEvents';
 import { useBetDraft } from '../../hooks/useBetDraft';
@@ -312,7 +312,6 @@ export default function MobilePortraitTable({
     airTop: (Math.max(0, g.table.top - SEAT_D / 2 - STAGE_AIR_TOP) * fit.w) / 100,
   });
   const reduce = useReducedMotion();
-  const emblem = useRasterAsset('emblem');
   const spectator = mySeatIndex === null;
   const slots = useMemo(() => mobileLayoutFor(n, g, spectator), [n, g, spectator]);
   const BOARD_GEOM = useMemo(() => boardGeom(g), [g]);
@@ -324,7 +323,7 @@ export default function MobilePortraitTable({
       refW: STAGE_REF_W,
       stageHCqw: H,
     }),
-    [g, H, BOARD_GEOM],
+    [g, H],
   );
   const hero = mySeatIndex ?? 0;
   const bb = state.config.bigBlind;
@@ -453,7 +452,7 @@ export default function MobilePortraitTable({
           <img className="m-table-piece is-top" src="/assets/raster/table-portrait-top.webp" alt="" draggable={false} style={{ height: `${TABLE_CORNER.ry}cqw` }} />
           <img className="m-table-piece is-bottom" src="/assets/raster/table-portrait-bottom.webp" alt="" draggable={false} style={{ height: `${TABLE_CORNER.ry}cqw` }} />
           <span className="m-table-light" />
-          {emblem && <img className="m-table-emblem" src={emblem} alt="" draggable={false} />}
+          <img className="m-table-emblem" src={EMBLEM_SRC} alt="" draggable={false} />
           {heroWinLabel && <span key={`rim-${heroWinLabel.id}`} className="m-table-jade" />}
         </div>
 

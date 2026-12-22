@@ -2,7 +2,6 @@ import { useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
 import { useReducedMotion } from 'framer-motion';
 import type { StickerDef } from '../../cosmetics/loadout';
 import { FLIGHT_LOST_MS, isFlying, type SentSticker } from '../../utils/stickerRow';
-import Sticker from '../common/Sticker';
 
 /** Life of a sticker at the table (useRoomConnection takes it off after this long). */
 const LIFE_MS = 2800;
@@ -50,7 +49,7 @@ export default function MobileStickerBubble({ sticker, at, sent }: Props) {
       data-qa="sticker-bubble"
       style={{ ...at, ...life }}
     >
-      <Sticker src={sticker.src} fallback={sticker.src} label={sticker.label} />
+      <img className="sticker-img" src={sticker.src} alt={sticker.label} draggable={false} />
     </div>
   );
 }

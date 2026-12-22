@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, type CSSProperties } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { soundEngine } from '../../audio/soundEngine';
-import { useRasterAsset } from '../../hooks/useRasterAsset';
+import { STOOL_SRC, TABLE_SRC } from '../../config/assets';
 import { cardBackSrc } from '../../config/assets';
 import ChipStack from '../table/ChipStack';
 import { chipSignature, stoolSlots, type StageScene } from './stageScene';
@@ -35,8 +35,6 @@ function prefersReducedMotion(): boolean {
  * the dock below (tier, buy-in, blinds), and the room steps back when Rangliste or Shop are in front.
  */
 export default function LobbyStageCanvas({ scene, dockHeight, topHeight, parallax, cramped = false }: Props) {
-  const table = useRasterAsset('table');
-  const stool = useRasterAsset('stool');
   const planeRef = useRef<HTMLDivElement>(null);
 
   // Mouse parallax: the table plane drifts at most 4px against the floor. Written straight to the node (no re-render).
@@ -100,14 +98,13 @@ export default function LobbyStageCanvas({ scene, dockHeight, topHeight, paralla
         <div className="lc-floor" />
         <div className="lc-plane" ref={planeRef}>
           <div className="lc-table">
-            {table ? <img className="lc-table-img" src={table} alt="" draggable={false} /> : <div className="lc-table-img lc-table-fallback" />}
+            <img className="lc-table-img" src={TABLE_SRC} alt="" draggable={false} />
 
-            {stool &&
-              Array.from({ length: MAX_STOOLS }, (_, i) => {
-                const slot = slots[i];
-                const style: CSSProperties = slot ? { left: `${slot.x}%`, top: `${slot.y}%` } : { left: '50%', top: '50%' };
-                return <img key={i} className={`lc-stool${slot ? '' : ' is-away'}`} src={stool} alt="" draggable={false} style={style} />;
-              })}
+            {Array.from({ length: MAX_STOOLS }, (_, i) => {
+              const slot = slots[i];
+              const style: CSSProperties = slot ? { left: `${slot.x}%`, top: `${slot.y}%` } : { left: '50%', top: '50%' };
+              return <img key={i} className={`lc-stool${slot ? '' : ' is-away'}`} src={STOOL_SRC} alt="" draggable={false} style={style} />;
+            })}
 
             <div className="lc-signet">
               <AnimatePresence initial={false}>

@@ -81,11 +81,6 @@
   height: auto;
   filter: drop-shadow(0 28px 46px rgba(0, 0, 0, 0.78)) drop-shadow(0 6px 12px rgba(0, 0, 0, 0.55));
 }
-.kyoto-stage .kyoto-table-css {
-  border-radius: 100vmax;
-  border: 2.4cqw solid var(--wood-hinoki);
-  background: var(--felt-indigo);
-}
 .kyoto-stage .kyoto-felt-watermark {
   position: absolute;
   left: 50%;
@@ -441,12 +436,6 @@ body.is-card-dragging * { cursor: grabbing !important; }
   object-fit: contain;
   filter: drop-shadow(0 12px 18px rgba(0, 0, 0, 0.76)) drop-shadow(0 2px 4px rgba(0, 0, 0, 0.65));
   pointer-events: none;
-}
-.kyoto-stage .kyoto-stool-css {
-  border-radius: 50%;
-  background: var(--surface-charcoal);
-  box-shadow: inset 0 0 0 0.45cqw var(--wood-hinoki);
-  filter: none;
 }
 .kyoto-stage .kyoto-turn-svg {
   position: absolute;
@@ -892,8 +881,7 @@ body.is-card-dragging * { cursor: grabbing !important; }
   filter: drop-shadow(0 8px 14px rgba(0, 0, 0, 0.62));
   animation: kyoto-sticker-pop 2.8s cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }
-.kyoto-stage .kyoto-emoji .sticker-img,
-.kyoto-stage .kyoto-emoji .sticker-token { display: block; width: 100%; height: 100%; object-fit: contain; }
+.kyoto-stage .kyoto-emoji .sticker-img { display: block; width: 100%; height: 100%; object-fit: contain; }
 @keyframes kyoto-sticker-pop {
   0% { opacity: 0; transform: translate(-50%, -35%) scale(0.55) rotate(-6deg); }
   18% { opacity: 1; transform: translate(-50%, -52%) scale(1.06) rotate(2deg); }

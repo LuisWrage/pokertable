@@ -2,8 +2,8 @@ import { BADGE_SRC, catalogItem } from '../../cosmetics/loadout';
 import { useEffect, useRef } from 'react';
 import { useReducedMotion } from 'framer-motion';
 import type { PublicSeatState } from '../../types/protocol';
+import { STOOL_SRC } from '../../config/assets';
 import type { SeatActionEvent } from '../../hooks/useSeatActionEvents';
-import { useRasterAsset } from '../../hooks/useRasterAsset';
 import { useNow } from '../../hooks/useNow';
 import { fmtAmount } from '../common/format';
 import { AmountText } from './BetTag';
@@ -61,7 +61,6 @@ export default function Seat({
   seat, isMe, isActive, isWinner, deadlineTs, timerSec, bigBlind, showBB, onOwnClick,
   fx = [], handOver = false, onTakeOver, stickerOpen = false,
 }: Props) {
-  const stool = useRasterAsset('stool');
   const compTable = useCompetitiveTable();
   const afk = !!seat.competitive?.isAfk;
   // Competitive: a click on another player's AFK stool opens the kick vote popover.
@@ -154,11 +153,7 @@ export default function Seat({
         </span>
         {/* Mounted on every stool: the turn hand-over is a cross-fade, never a hard mount / unmount. */}
         <TurnTimerRing deadlineTs={deadlineTs} timerSec={timerSec} hero={isMe} active={isActive && !handOver} />
-        {stool ? (
-          <img className="kyoto-stool-img" src={stool} alt="" draggable={false} />
-        ) : (
-          <span className="kyoto-stool-img kyoto-stool-css" aria-hidden />
-        )}
+        <img className="kyoto-stool-img" src={STOOL_SRC} alt="" draggable={false} />
         {seat.frame && !allin && !isWinner && !isActive && (
           <span className="kyoto-seat-finish" data-finish={seat.frame} aria-hidden />
         )}

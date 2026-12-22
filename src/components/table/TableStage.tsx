@@ -1,10 +1,9 @@
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode, type RefObject } from 'react';
+import { useCallback, useEffect, useEffectEvent, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode, type RefObject } from 'react';
 import { motion, useReducedMotion } from 'framer-motion';
 import type { CardCode, PublicTableState } from '../../types/protocol';
+import { EMBLEM_SRC, TABLE_SRC } from '../../config/assets';
 import { stickerById } from '../../cosmetics/loadout';
-import { useRasterAsset } from '../../hooks/useRasterAsset';
 import type { EmojiEvent, TomatoEvent } from '../../hooks/useRoomConnection';
-import Sticker from '../common/Sticker';
 import { fmtAmount } from '../common/format';
 import { tabledCardMask, visibleCardMask } from '../common/game';
 import '../../styles/table.css';
@@ -122,8 +121,6 @@ export default function TableStage({
   const stageRef = useRef<HTMLDivElement>(null);
   const betDraft = useBetDraft();
   const reduce = useReducedMotion();
-  const tableImg = useRasterAsset('table');
-  const emblem = useRasterAsset('emblem');
   const n = Math.min(9, Math.max(2, state.config.maxSeats));
   const slots = layoutFor(n);
   const center = centerFor(n);
@@ -194,13 +191,13 @@ export default function TableStage({
   const [muckedHeroHand, setMuckedHeroHand] = useState<MuckedHand | null>(() =>
     heroFolded && knownHero ? { handId: state.handId, cards: knownHero.slice(0, 2) } : null,
   );
-  useEffect(() => {
+  const followFold = useEffectEvent(() => {
     setMuckedHeroHand((cur) =>
       nextMuckedHand(cur, { handId: state.handId, status: heroStatus, cards: heroFolded ? [] : heroCards, known: knownHero ? { handId: state.handId, cards: knownHero } : null }),
     );
     if (heroFolded && muckKey) markHeroMuckLanded(muckKey);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [state.handId, heroStatus, heroCardsKey, muckKeyStr]);
+  });
+  useEffect(() => followFold(), [state.handId, heroStatus, heroCardsKey, muckKeyStr]);
   const showMuck = shouldShowMuck(muckedHeroHand, state.handId, heroStatus);
 
   const pause = pauseNotice(state);
@@ -264,12 +261,8 @@ export default function TableStage({
     <div className="kyoto-viewport kyoto-viewport--live">
       <div className="kyoto-stage" ref={stageRef}>
         <div className="kyoto-table-wrap" style={{ left: pct(TABLE_FRAME.centerX), top: pct(TABLE_FRAME.centerY), width: pct(TABLE_FRAME.widthPct) }}>
-          {tableImg ? (
-            <img className="kyoto-table-img" src={tableImg} alt="" draggable={false} />
-          ) : (
-            <div className="kyoto-table-img kyoto-table-css" style={{ aspectRatio: TABLE_FRAME.aspect }} aria-hidden />
-          )}
-          {emblem && <img className="kyoto-felt-watermark" src={emblem} alt="" draggable={false} />}
+          <img className="kyoto-table-img" src={TABLE_SRC} alt="" draggable={false} />
+          <img className="kyoto-felt-watermark" src={EMBLEM_SRC} alt="" draggable={false} />
           {heroWinLabel && <span key={`rim-${heroWinLabel.id}`} className="kyoto-table-jade" aria-hidden />}
         </div>
 
@@ -544,7 +537,7 @@ export default function TableStage({
           if (!slot || !def || state.seats[ev.seatIndex]?.playerId !== ev.playerId) return null;
           return (
             <div key={ev.key} className="kyoto-emoji" style={at(slot.emojiBubble)}>
-              <Sticker src={def.src} fallback={def.src} label={def.label} />
+              <img className="sticker-img" src={def.src} alt={def.label} draggable={false} />
             </div>
           );
         })}

@@ -513,13 +513,7 @@
   .hud-btn, .hud-key, .kyoto-btn, .kyoto-icon-btn, .kyoto-pre-toggle, .kyoto-sticker-pick, .kyoto-sticker-trigger, .hud-show-card { transition: none; }
 }
 
-/* Sticker fallback token (common/Sticker.tsx) when a webp is missing */
 .sticker-img { width: 100%; height: 100%; object-fit: contain; display: block; }
-.sticker-token {
-  display: grid; place-items: center; width: 100%; height: 100%; padding: 4px; text-align: center;
-  font-size: 0.62rem; line-height: 1.05; font-weight: 600; color: var(--wood-hinoki);
-  background: var(--k-surface-1); border: 1px solid var(--k-edge-strong); border-radius: var(--radius-ui); word-break: break-word;
-}
 
 /* ---------- Kyoto precision slider (replaces the native range input) ---------- */
 .kyoto-pslider {

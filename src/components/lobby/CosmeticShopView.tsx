@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from 'react';
-import { CARD_BACK_SRC } from '../../config/assets';
+import { CARD_BACK_SRC, STONE_SRC, STOOL_SRC } from '../../config/assets';
 import {
   SINGLE_SALE_MIN_CENTS,
   type Bundle,
@@ -54,8 +54,6 @@ import Qty from './Qty';
 import AtelierTryOn, { type TryOnSpec } from './AtelierTryOn';
 import '../../styles/kyoto-cosmetics.css';
 
-const STOOL_SRC = '/assets/raster/stool-topdown.webp';
-const STONE_SRC = '/assets/raster/floor-stone.webp';
 
 const CATEGORY_LABEL: Record<string, string> = {
   emote: 'Emote',
