@@ -1,9 +1,7 @@
 /**
- * Step 2D evidence for public Casual on iPhone sizes (portrait + landscape) and desktop. Chromium emulation of the
- * viewport, touch and DPR; not WebKit, not a real iPhone. The table is the real party/pokerTable.ts (public CASUAL code)
- * bridged into the page; only the "busted" and "classic BOT" stations patch the state the page receives.
- *   QA_DIST=$PWD/dist node scripts/qa/casual-2d.mjs [WxH,...]
- * Screenshots: .claude/qa-screenshots/2d/<size>-<station>.png. Exit code 1 on any failed check.
+ * Public casual tables: watch, sit down, bust and buy in again, own turn with the sticker menu open, next table.
+ * The table is the real party/pokerTable.ts; only the "busted" and "BOT" stations patch the state the page receives.
+ *   node scripts/qa/public-table.mjs [WxH,...]
  */
 import { BASE, MockRoom, heroTurnScene, launch, openPage, settle, shot } from './harness.mjs';
 
@@ -28,7 +26,7 @@ try {
   for (const id of sizes) {
     const [w, h] = id.split('x').map(Number);
     const dpr = w <= 1024 && h <= 1024 ? 3 : 1;
-    const code = 'CASUAL-QA2D0001';
+    const code = 'CASUAL-QA2B0001';
 
     // 1-4: public room, real table, real cold start.
     const room = await new MockRoom({ roomCode: code, frozen: false, timings: { botThinkMs: 2500, autoStartDelayMs: 900 } }).init();
@@ -42,7 +40,7 @@ try {
       await settle(page, 900);
       await qa('casual-public').waitFor();
       check(inView(await qa('casual-public').boundingBox(), w, h), id, 'lobby: public button in view');
-      await shot(page, `2d/${id}-1-lobby`);
+      await shot(page, `public-table/${id}-1-lobby`);
       await qa('casual-public').click();
       await qa('watch-controls').waitFor();
       await settle(page, 900);
@@ -53,7 +51,7 @@ try {
       const seatRects = await page.locator('.kyoto-seat').evaluateAll((els) => els.map((e) => e.getBoundingClientRect().toJSON()));
       const ctl = await qa('watch-controls').boundingBox();
       check(!seatRects.some((r) => overlaps(r, ctl)), id, 'watch: controls clear of every seat');
-      await shot(page, `2d/${id}-2-watch`);
+      await shot(page, `public-table/${id}-2-watch`);
 
       // Classic BOT marker on a patched seat: label inside the stool, name still readable.
       room.patch = (s) => {
@@ -76,7 +74,7 @@ try {
         check(r.m.y + r.m.height <= r.name.y + 2, id, `BOT marker above the name (marker bottom ${Math.round(r.m.y + r.m.height)}, name top ${Math.round(r.name.y)})`);
       } else check(false, id, 'BOT marker rendered');
       check(room.sent.filter((m) => m.type === 'seat:join').length === 1, id, 'Mitspielen sends exactly one join');
-      await shot(page, `2d/${id}-3-seated`);
+      await shot(page, `public-table/${id}-3-seated`);
 
       // Busted between hands: rebuy controls visible, in the thumb zone, nothing covers them.
       room.patch = (s) => {
@@ -99,7 +97,7 @@ try {
         return el.contains(hit);
       });
       check(top, id, 'busted: rebuy button is the topmost element at its centre');
-      await shot(page, `2d/${id}-4-busted`);
+      await shot(page, `public-table/${id}-4-busted`);
       await qa('casual-rebuy').click();
       await page.waitForTimeout(300);
       check(room.sent.some((m) => m.type === 'game:requestRebuy'), id, 'busted: rebuy request sent');
@@ -122,16 +120,39 @@ try {
       const actions = await p.evaluate(() => [...document.querySelectorAll('button')].filter((b) => /^(Fold|Call|Raise|Check)/.test(b.textContent.trim()))
         .map((b) => { const r = b.getBoundingClientRect(); const hit = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2); return { t: b.textContent.trim(), free: r.width > 0 && b.contains(hit) }; }));
       check(actions.length > 0 && actions.every((a) => a.free), id, `turn: action buttons not covered (${actions.map((a) => a.t + (a.free ? '' : '!')).join(', ')})`);
-      await shot(p, `2d/${id}-5-turn-stickers`);
+      await shot(p, `public-table/${id}-5-turn-stickers`);
     } catch (e) {
       check(false, id, `turn scene threw: ${String(e).split('\n')[0]}`);
     } finally {
       await scene.page.context().close();
       scene.room.table.dispose();
     }
+
+    // 6: "Nächster Tisch" asks for another table than the one on the screen.
+    const next = await openPage(browser, { w, h, dpr });
+    const first = await new MockRoom({ roomCode: code, frozen: false, timings: { botThinkMs: 2500 } }).init();
+    try {
+      await first.attach(next);
+      const asked = [];
+      await next.route('**/api/match/watch', (route) => {
+        const { exclude } = route.request().postDataJSON();
+        asked.push(exclude);
+        return route.fulfill({ json: { roomCode: exclude ? 'CASUAL-B2B2C3D4' : code } });
+      });
+      await next.goto(`${BASE}/`);
+      await next.locator('[data-qa="casual-public"]').click();
+      await next.locator('[data-qa="next-table"]').click();
+      await next.waitForURL('**/room/CASUAL-B2B2C3D4');
+      check(asked.at(-1) === code, id, 'watch: the next table is another one');
+    } catch (e) {
+      check(false, id, `next table threw: ${String(e).split('\n')[0]}`);
+    } finally {
+      await next.context().close();
+      first.table.dispose();
+    }
   }
 } finally {
   await browser.close();
 }
-console.log(fails.length ? `\n${fails.length} FAILED\n${fails.join('\n')}` : '\nall 2D casual checks passed');
+console.log(fails.length ? `\n${fails.length} FAILED\n${fails.join('\n')}` : '\nall public table checks passed');
 process.exit(fails.length ? 1 : 0);

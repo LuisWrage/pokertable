@@ -248,16 +248,6 @@ export async function openPage(browser, { w, h, touch = w <= 1024 && h <= 1024 ?
     viewport: { width: w, height: h }, deviceScaleFactor: dpr, hasTouch: touch, isMobile: touch, reducedMotion,
   });
   const page = await context.newPage();
-  if (process.env.QA_DIST) {
-    const dir = path.resolve(process.env.QA_DIST);
-    await page.route('**/*', route => {
-      const url = new URL(route.request().url());
-      if (url.origin !== new URL(BASE).origin) return route.abort();
-      const file = path.resolve(dir, '.' + decodeURIComponent(url.pathname));
-      if (!file.startsWith(dir + path.sep) && file !== dir) return route.abort();
-      return route.fulfill({ path: fs.statSync(file, { throwIfNoEntry: false })?.isFile() ? file : path.join(dir, 'index.html') });
-    });
-  }
   page.errors = [];
   page.on('pageerror', (e) => page.errors.push(String(e)));
   page.on('console', (m) => {

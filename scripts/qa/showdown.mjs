@@ -51,7 +51,7 @@ const browser = await launch();
 for (const [w, h] of sizes) {
   const id = `${w}x${h}${reduce ? '-reduced' : ''}`;
   const deck = riggedDeck([['3H', 'KS'], ['8D', '7H']], ['3C', 'JH', '6S', '5S', 'KC']);
-  const room = await new MockRoom({ seats: 2, sb: 10, bb: 20, stack: 2000, names: ['Sora'], decks: [deck] }).init();
+  const room = await new MockRoom({ seats: 2, sb: 10, bb: 20, stack: 2000, names: ['Sora'], decks: [deck], timings: { showdownHoldMs: 20_000, showWindowMs: 20_000 } }).init();
   const page = await openPage(browser, { w, h, dpr: 1, reducedMotion: reduce ? 'reduce' : 'no-preference' });
   await page.addInitScript(RECORDER);
   await room.attach(page);

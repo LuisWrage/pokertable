@@ -1,9 +1,7 @@
 /**
- * Step 2E evidence: the neutral settlement pause notice (settlementError) on phone sizes and desktop.
- * Real server table (party/pokerTable.ts) bridged into the page; the halt itself is covered by vitest, here the
- * state the page receives is patched to the halted shape (isPaused + settlementError, hand complete, no turn).
- *   QA_DIST=$PWD/dist node scripts/qa/settlement-2e.mjs [WxH,...]
- * Screenshots: .claude/qa-screenshots/2e/<size>-<station>.png. Exit code 1 on any failed check.
+ * The neutral notice while a competitive table is halted (settlementError). The halt itself is covered by vitest;
+ * here the state the page receives is patched to it (paused, hand complete, no turn).
+ *   node scripts/qa/settlement-pause.mjs [WxH,...]
  */
 import { BASE, MockRoom, heroTurnScene, launch, openPage, settle, shot } from './harness.mjs';
 
@@ -67,12 +65,12 @@ try {
       scene.room.resend();
       await settle(scene.page, 700);
       await inspect(scene.page, id, w, h, 'storage_error', 'seated');
-      await shot(scene.page, `2e/${id}-1-storage-error`);
+      await shot(scene.page, `settlement-pause/${id}-1-storage-error`);
       scene.room.patch = halted('outbox_full');
       scene.room.resend();
       await settle(scene.page, 500);
       await inspect(scene.page, id, w, h, 'outbox_full', 'seated');
-      await shot(scene.page, `2e/${id}-2-outbox-full`);
+      await shot(scene.page, `settlement-pause/${id}-2-outbox-full`);
       check(scene.page.errors.filter((e) => !/WebSocket|ERR_ABORTED|favicon/.test(e)).length === 0, id, `no page errors ${scene.page.errors.join(' | ')}`);
     } catch (e) {
       check(false, id, `seated scene threw: ${String(e).split('\n')[0]}`);
@@ -82,7 +80,7 @@ try {
     }
 
     // 2: public casual spectator, outbox full.
-    const code = 'CASUAL-QA2E0001';
+    const code = 'CASUAL-QA2B0002';
     const room = await new MockRoom({ roomCode: code, frozen: false, timings: { botThinkMs: 2500, autoStartDelayMs: 900 } }).init();
     const page = await openPage(browser, { w, h, dpr });
     try {
@@ -100,7 +98,7 @@ try {
       const c = await page.locator('[data-qa="watch-controls"]').boundingBox();
       const ov = a && c && a.x < c.x + c.width && c.x < a.x + a.width && a.y < c.y + c.height && c.y < a.y + a.height;
       check(!ov, id, 'watch: notice clear of the watch controls');
-      await shot(page, `2e/${id}-3-watch-outbox-full`);
+      await shot(page, `settlement-pause/${id}-3-watch-outbox-full`);
     } catch (e) {
       check(false, id, `watch scene threw: ${String(e).split('\n')[0]}`);
     } finally {
@@ -111,5 +109,5 @@ try {
 } finally {
   await browser.close();
 }
-console.log(fails.length ? `\n${fails.length} FAILED\n${fails.join('\n')}` : '\nall 2E settlement notice checks passed');
+console.log(fails.length ? `\n${fails.length} FAILED\n${fails.join('\n')}` : '\nall settlement notice checks passed');
 process.exit(fails.length ? 1 : 0);

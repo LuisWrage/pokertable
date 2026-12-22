@@ -17,6 +17,7 @@ const audit = (page, rootSel) => page.evaluate((rootSel) => {
   const vh = window.innerHeight;
   const small = [];
   for (const el of root.querySelectorAll('button, a[href], input, select, [role="switch"], [role="tab"]')) {
+    el.scrollIntoView({ block: 'center' }); // a button half below the fold is no small button
     const r0 = el.getBoundingClientRect();
     if (el.disabled || r0.width < 1 || r0.bottom < 0 || r0.top > vh) continue;
     const cx = r0.left + r0.width / 2;

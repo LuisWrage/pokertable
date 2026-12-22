@@ -1,11 +1,11 @@
 /**
- * Competitive lobby with the 2B matchmaker (mocked /api/match/*, Chromium emulation only, not real iOS):
+ * Competitive lobby with the matchmaker (mocked /api/match/*, Chromium emulation only, not real iOS):
  *  - the two choices and the honest status line at every size, without text collisions;
  *  - matchmaking off (404): no choice row, the old "own fresh room" flow;
  *  - matchmaking does not answer (500): nobody is seated and nothing is paid, the player can try again;
  *  - "reserved": the join intent carries the reservation and the browser goes to that room;
  *  - "waiting": status + cancel, cancel reaches the directory.
- *   QA_DIST=$PWD/dist node scripts/qa/lobby-match.mjs [WxH,...]
+ *   node scripts/qa/lobby-match.mjs [WxH,...]
  */
 import { launch, openPage, BASE, settle, shot } from './harness.mjs';
 import { textAudit } from './text-audit.mjs';

@@ -66,9 +66,10 @@ const scenes = {
 
   async 'silent table'({ page, id, size }) {
     await page.clock.install();
-    const asked = new Promise((resolve) => void page.routeWebSocket(/\/parties\/main\//, resolve));
+    let sockets = 0;
+    await page.routeWebSocket(/\/parties\/main\//, () => void (sockets += 1));
     await page.goto(`${BASE}/room/${ROOM}`);
-    await asked;
+    await until(() => sockets > 0);
     await gate(page).waitFor();
     check((await gate(page).textContent()).includes('wird geladen'), `${id} loading is announced`);
     await page.clock.fastForward(7000);
@@ -126,8 +127,9 @@ const scenes = {
     await room.fill(0);
     await room.seatHero(0);
     await room.start();
-    await settle(page, 1200);
-    const numbers = await page.locator('[data-qa="seat"] .tabular-nums').allTextContents();
+    let numbers = [];
+    const read = async () => (numbers = await page.locator('[data-qa="seat"] .tabular-nums').allTextContents()).some((n) => n.endsWith('s'));
+    await until(read);
     check(numbers.includes('30s'), `${id} the turn clock shows 30 seconds (${numbers.join(', ')})`);
   },
 

@@ -47,7 +47,7 @@ async function preActionEndsWithTheHand(browser, [w, h]) {
 const COMP = 'COMP-BASALT-QA234';
 const COMP_URL = `${BASE}/room/${COMP}`;
 const competitiveRoom = () =>
-  new MockRoom({ roomCode: COMP, seats: 6, sb: 10, bb: 20, frozen: false, timings: { reconnectGraceMs: 400, competitiveFillMs: 60_000 } }).init();
+  new MockRoom({ roomCode: COMP, seats: 6, sb: 10, bb: 20, frozen: false, timings: { reconnectGraceMs: 2500, competitiveFillMs: 60_000 } }).init();
 
 /** A browser that just paid 1.500 of its 5.000 chips for a seat at the competitive table. */
 async function buyIn(page) {
