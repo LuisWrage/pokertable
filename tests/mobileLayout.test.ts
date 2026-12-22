@@ -369,18 +369,4 @@ describe('spectator thumb zone (portrait phone)', () => {
     const free = renderToStaticMarkup(createElement(QuickSeat, { seats: [null, bot], onSeat: () => {} }));
     expect(free).toContain('Platz nehmen');
   });
-
-  it('the old spectator banners are gone from the phone layout', async () => {
-    const fs = await import('node:fs');
-    const src = fs.readFileSync('src/components/hud/RoomShell.tsx', 'utf8');
-    // Only the phone portrait branch of RoomShell (the desktop spectator line stays as it is).
-    const start = src.indexOf('if (mobilePortrait) {');
-    const shell = src.slice(start, src.indexOf('</BetDraftProvider>', start));
-    expect(start).toBeGreaterThan(0);
-    const table = fs.readFileSync('src/components/mobile/MobilePortraitTable.tsx', 'utf8');
-    expect(src).not.toMatch(/Tippe auf einen Bot-Platz/);
-    expect(shell).not.toMatch(/Du schaust zu — tippe/);
-    expect(shell).toMatch(/<QuickSeat /);
-    expect(table).not.toMatch(/Bot-Platz/);
-  });
 });

@@ -1,0 +1,177 @@
+/**
+ * Rules of look that only a browser can answer, measured on the finished page: what is a box, what floats, which corner
+ * is round, what stands on one edge, what a tap on the own seat does. (.claude/rules/kyoto-visual-lock.md)
+ *   node scripts/qa/look.mjs
+ */
+import { launch, openPage, MockRoom, BASE, settle } from './harness.mjs';
+
+const fails = [];
+const check = (where, ok, what) => { if (!ok) fails.push(`${where}: ${what}`); };
+const browser = await launch();
+
+const SUMMARY = {
+  settlement: { roomCode: 'COMP-BASALT-QA234', tierId: 'basalt', reason: 'leave', buyInTotal: 1500, payoutChips: 2380, netChips: 880, activeHandsPlayed: 14, requiredActiveHands: 6, commitmentFulfilled: true, escrowRp: 18, escrowForfeited: 0, rpDeduction: 0, rpDelta: 18, penaltyApplied: false, severity: 'none', strikeCount: 0, newLockDurationMs: 0 },
+  rpBefore: 340, rpAfter: 358, bankrollAfter: 10880, lockedUntil: null,
+};
+
+async function openLobby(w, h, summary) {
+  const page = await openPage(browser, { w, h });
+  await page.route('**/api/account/me', (r) => r.fulfill({ status: 404, json: { error: 'ACCOUNTS_OFF' } }));
+  await page.route('**/api/match/**', (r) => r.fulfill({ status: 404, json: { error: 'MATCH_OFF' } }));
+  await page.addInitScript((s) => {
+    localStorage.setItem('kyoto_competitive_profile_v1', JSON.stringify({ playerId: 'qa', displayName: 'Layouttest', rp: 340, sessionsPlayed: 21, handsPlayed: 612, netBbTotal: 88.5 }));
+    localStorage.setItem('pokerclub:name', 'Layouttest');
+    if (s) sessionStorage.setItem('kyoto_comp_summary', JSON.stringify(s));
+  }, summary);
+  await page.goto(`${BASE}/`);
+  await settle(page, 1200);
+  return page;
+}
+
+/** Computed look of the first element per selector (pseudo-elements as "selector::before"); null when it is not there. */
+const looks = (page, selectors) => page.evaluate((list) => Object.fromEntries(list.map((key) => {
+  const [selector, pseudo] = key.split('::');
+  const el = document.querySelector(selector);
+  if (!el) return [key, null];
+  const cs = getComputedStyle(el, pseudo ? `::${pseudo}` : null);
+  const r = el.getBoundingClientRect();
+  const clear = (c) => c === 'transparent' || /,\s*0\)$/.test(c);
+  return [key, {
+    box: !clear(cs.backgroundColor) || cs.backgroundImage !== 'none' || cs.boxShadow !== 'none' || ['Top', 'Right', 'Bottom', 'Left'].some((s) => parseFloat(cs[`border${s}Width`]) > 0),
+    left: r.left, right: r.right, width: r.width, height: r.height, cssHeight: cs.height, cssWidth: cs.width,
+    color: cs.color, background: cs.backgroundColor, radius: parseFloat(cs.borderTopLeftRadius) || 0, shadow: cs.boxShadow,
+    font: cs.fontFamily, size: cs.fontSize, weight: cs.fontWeight, gap: cs.columnGap, filter: cs.filter, transform: cs.transform, position: cs.position,
+  }];
+})), selectors);
+
+/** Everything visible that breaks a rule for the whole screen: round corners on a panel or button, glass. */
+const strays = (page, root) => page.evaluate((selector) => [...document.querySelectorAll(`${selector} *`)].flatMap((el) => {
+  const r = el.getBoundingClientRect();
+  const cs = getComputedStyle(el);
+  if (r.width < 24 || r.height < 16 || cs.visibility === 'hidden') return [];
+  const name = `${el.tagName.toLowerCase()}.${el.className?.baseVal ?? el.className}`.slice(0, 60);
+  const painted = !/,\s*0\)$/.test(cs.backgroundColor) || parseFloat(cs.borderTopWidth) > 0;
+  const radius = parseFloat(cs.borderTopLeftRadius);
+  const isCircle = cs.borderTopLeftRadius.endsWith('%') || radius * 2 >= Math.min(r.width, r.height) - 1;
+  const isPicture = el.closest('[data-qa="lobby-stage"], .lc-exhibit, .kyoto-switch') !== null;
+  return [
+    ...(painted && radius > 4 && !isCircle && !isPicture ? [`corner of ${radius}px on ${name}`] : []),
+    ...(cs.backdropFilter && cs.backdropFilter !== 'none' ? [`glass on ${name}`] : []),
+  ];
+}), root);
+
+async function lobby(w, h) {
+  const at = `lobby ${w}x${h}`;
+  const page = await openLobby(w, h);
+  const open = async (view) => {
+    await page.locator(`[data-qa="mode-${view}"]`).click({ timeout: 8000 });
+    await settle(page, 900);
+    for (const stray of await strays(page, '.lc-lobby')) check(`${at} ${view}`, false, stray);
+  };
+
+  await open('casual');
+  let l = await looks(page, ['.lc-top', '.lc-dock-wrap', '.lc-dock', '.lc-brand', '.lc-status', '.lc-pane-title', '.lc-nav-item.is-active', '.lc-nav-item:not(.is-active)', '.lc-nav-item.is-active .lc-nav-word::after', '.lc-cta']);
+  for (const s of ['.lc-top', '.lc-dock-wrap', '.lc-dock']) check(at, l[s] && !l[s].box, `${s} floats on the room, without ground or border`);
+  if (w > 900 && h > 520) check(at, l['.lc-top'].height === 64, `the head line is 64px high, not ${l['.lc-top'].height}`);
+  check(at, Math.abs(l['.lc-brand'].left - l['.lc-pane-title'].left) <= 1, `head line and menu share the left edge (${l['.lc-brand'].left} and ${l['.lc-pane-title'].left})`);
+  check(at, Math.abs(w - l['.lc-status'].right - l['.lc-brand'].left) <= 1, `left and right edge are equal (${l['.lc-brand'].left} and ${w - l['.lc-status'].right})`);
+  check(at, l['.lc-nav-item.is-active .lc-nav-word::after'].cssHeight === '2px', 'the open room is marked by a 2px stroke');
+  check(at, l['.lc-nav-item.is-active'].color !== l['.lc-nav-item:not(.is-active)'].color, 'the open room is brighter than the others');
+
+  await open('competitive');
+  l = await looks(page, ['.lc-brand', '.lc-tier', '.lc-tier.is-active::before', '.lc-tier.is-locked', '.lc-cta', '.lc-dock--competitive', '.lc-qty', '.lc-qty .lc-num', '.lc-qty-unit', '.lc-signet']);
+  check(at, !l['.lc-tier'].box, 'a stake is a plain line, not a box');
+  check(at, l['.lc-tier.is-active::before'][w > 767 ? 'cssWidth' : 'cssHeight'] === '2px', 'the chosen stake carries a 2px stroke');
+  check(at, l['.lc-tier.is-locked'], 'locked stakes stay in the list');
+  check(at, /IBM Plex Mono/.test(l['.lc-qty .lc-num'].font) && /DM Sans/.test(l['.lc-qty-unit'].font), 'number in mono, unit in DM Sans');
+  check(at, l['.lc-qty'].gap === '4px', 'number and unit stand 4px apart');
+  check(at, l['.lc-cta'].height >= 44, `the main button is at least 44px high, not ${l['.lc-cta'].height}`);
+  if (w > 900) check(at, l['.lc-cta'].width <= l['.lc-dock--competitive'].width / 3, 'the main button is not as wide as the menu');
+  const dim = await page.evaluate(() => [...document.querySelectorAll('.lc-tier.is-locked')].map((el) => {
+    let opacity = 1;
+    for (let e = el; e && e !== document.body; e = e.parentElement) opacity *= Number(getComputedStyle(e).opacity);
+    return opacity;
+  }));
+  check(at, dim.every((o) => o >= 0.72), `locked stakes stay readable (opacity ${dim})`);
+
+  for (const [view, width] of [['rangliste', 820], ['shop', 960]]) {
+    await open(view);
+    l = await looks(page, ['.lc-sheet', '.lc-room', '.lc-row:not(.is-you)', '.lc-row.is-you', '.lc-exhibit']);
+    check(`${at} ${view}`, !l['.lc-sheet'].box, 'no sheet stands in front of the room');
+    check(`${at} ${view}`, l['.lc-sheet'].width <= width, `at most ${width}px wide`);
+    check(`${at} ${view}`, l['.lc-room'].filter === 'brightness(0.28)' && l['.lc-room'].transform.startsWith('matrix(0.985'), `the room behind is dimmed (${l['.lc-room'].filter})`);
+    if (view === 'rangliste') {
+      check(at, l['.lc-row:not(.is-you)'].radius === 0 && l['.lc-row:not(.is-you)'].shadow === 'none', 'a place in the ranking is a line, not a card');
+      check(at, /2px 0px 0px 0px inset/.test(l['.lc-row.is-you'].shadow), 'the own place carries a 2px stroke');
+    } else {
+      check(at, !l['.lc-exhibit'].box, 'an exhibit has no spot or box behind it');
+      check(at, (await page.locator('.lc-shop .lc-exhibit svg').count()) === 0, 'exhibits are pictures, not drawn icons');
+    }
+  }
+  await page.context().close();
+}
+
+async function result(w, h) {
+  const at = `summary ${w}x${h}`;
+  const page = await openLobby(w, h, SUMMARY);
+  await settle(page, 2500);
+  const l = await looks(page, ['.lc-result', '.lc-result-column', '.lc-result-rp', '.lc-result-rp-value', '.lc-result-rp-unit', '.lc-result-track', '.lc-result-continue', '.lc-result-strip > div:nth-child(1)', '.lc-result-strip > div:nth-child(2)', '.lc-result-strip > div:nth-child(3)']);
+  const root = l['.lc-result'];
+  check(at, root.position === 'fixed' && root.width === w && root.height === h && root.background === 'rgba(9, 11, 15, 0.9)', 'fills the screen on one dark ground');
+  check(at, !l['.lc-result-column'].box, 'the column has no frame');
+  if (w <= 520 || h > 520) check(at, l['.lc-result-column'].width <= 480, 'the column is at most 480px wide');
+  for (const stray of await strays(page, '.lc-result')) check(at, false, stray);
+  const glow = await page.evaluate(() => [...document.querySelectorAll('.lc-result *')].filter((el) => {
+    const cs = getComputedStyle(el);
+    return cs.boxShadow !== 'none' || cs.backgroundImage.includes('radial-gradient') || cs.filter.includes('blur');
+  }).map((el) => el.className));
+  check(at, glow.length === 0, `no glow and no shadow (${glow})`);
+  check(at, l['.lc-result-rp-value'].size === '56px' && l['.lc-result-rp-unit'].size === '16px', 'a 56px figure with a 16px unit');
+  check(at, l['.lc-result-rp'].color === 'rgb(76, 195, 138)', `a gain is green (${l['.lc-result-rp'].color})`);
+  check(at, l['.lc-result-track'].height === 4, 'the line to the next rank is 4px high');
+  const strip = [1, 2, 3].map((n) => l[`.lc-result-strip > div:nth-child(${n})`]);
+  check(at, strip.every((s) => Math.abs(s.width - strip[0].width) <= 1.5 && s.height === strip[0].height), 'three equal figures side by side');
+  check(at, l['.lc-result-continue'].height >= 44 && l['.lc-result-continue'].width < l['.lc-result-column'].width * 0.8, 'a compact button');
+  await page.context().close();
+}
+
+/** The own stack is plain text: a tap on it opens the stickers and never switches chips to big blinds. */
+async function ownSeat(w, h) {
+  const at = `table ${w}x${h}`;
+  const room = await new MockRoom({ seats: 6 }).init();
+  const page = await openPage(browser, { w, h });
+  await room.attach(page);
+  await page.goto(`${BASE}/room/CLUB-QA234`);
+  await room.fill(0, 5);
+  await settle(page, 1200);
+  if (w < h) {
+    check(at, (await page.locator('[data-qa="quick-seat"]').count()) === 1, 'who only watches finds one way to a chair');
+    check(at, !/Bot-Platz/.test(await page.locator('body').innerText()), 'no word about bots');
+  }
+  await room.seatHero(0, 'LayoutTest');
+  await settle(page, 900);
+  const stack = page.locator('[data-qa="seat"].is-hero .kyoto-player-stack');
+  const before = await stack.innerText();
+  await stack.click();
+  await settle(page, 700);
+  check(at, (await stack.innerText()) === before, `the own stack stays "${before}"`);
+  check(at, (await page.locator('[data-qa="sticker-circle"]:visible').count()) > 0, 'a tap on the own seat opens the stickers');
+  await page.keyboard.press('Escape');
+  await settle(page, 500);
+  await page.locator('[data-qa="bb-toggle"]').first().click();
+  await settle(page, 400);
+  check(at, /BB/.test(await stack.innerText()), 'the switch at the top left shows big blinds');
+  await page.context().close();
+}
+
+const stations = [
+  ...[[1366, 768], [956, 440], [768, 1024], [393, 852]].map((size) => () => lobby(...size)),
+  ...[[1366, 768], [393, 852], [852, 393]].map((size) => () => result(...size)),
+  ...[[1366, 768], [393, 852]].map((size) => () => ownSeat(...size)),
+];
+const lane = async () => { for (let run = stations.shift(); run; run = stations.shift()) await run(); };
+await Promise.all([lane(), lane(), lane()]);
+await browser.close();
+for (const f of fails) console.log(`FAIL ${f}`);
+console.log(fails.length ? `\n${fails.length} FAILED` : 'every rule of look holds');
+process.exit(fails.length ? 1 : 0);

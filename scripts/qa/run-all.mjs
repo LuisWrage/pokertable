@@ -30,6 +30,7 @@ const CHECKS = [
   [CORE, 'flows'],
   [CORE, 'stress', '393x852,852x393', '9'],
   [CORE, 'overlays', '393x852,852x393'],
+  [CORE, 'look'],
   [CORE, 'table-logic'],
   [CORE, 'swipe-fold'],
   ['', 'public-table'],

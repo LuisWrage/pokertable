@@ -373,16 +373,9 @@ describe('Atelier (equip phase, luis 2026-12-21)', () => {
 });
 
 /* ------------------------------------------------------------------------------------------ */
-/* Game-screen laws (luis, 2026-12-16): no boxes, no bars, no monospace gaps, no seat toggle   */
+/* Game screen (luis, 2026-12-16): what stands in the page. How it looks: scripts/qa/look.mjs  */
 /* ------------------------------------------------------------------------------------------ */
 
-const css = readFileSync(resolve('src/styles/lobbyCraft.css'), 'utf8');
-/** One CSS rule body by its exact selector (first match). */
-const rule = (selector: string): string => {
-  const at = css.indexOf(`\n${selector} {`);
-  expect(at, selector).toBeGreaterThanOrEqual(0);
-  return css.slice(at, css.indexOf('}', at));
-};
 /** Text of every mono span in a piece of markup. */
 const monoTexts = (html: string) => [...html.matchAll(/<span class="lc-num[^"]*"[^>]*>([^<]*)<\/span>/g)].map((m) => m[1] ?? '');
 
@@ -399,31 +392,12 @@ const competitiveDock = (profile: CompetitiveProfile) =>
     }),
   );
 
-describe('corner HUD without a bar', () => {
-  it('floats on the room: no background, no border, 64px, the specified side padding', () => {
-    const top = rule('.lc-top');
-    expect(top).toContain('height: 64px');
-    expect(top).toContain('padding: 0 clamp(20px, 3.5vw, 44px)');
-    expect(top).not.toMatch(/background|border/);
-    expect(rule('.lc-dock-wrap')).not.toMatch(/background|border/);
-    expect(css).not.toMatch(/\n\.lc-dock \{[^}]*(background|border)/);
-  });
-
-  it('marks the active room only with a 2px washi stroke under the word', () => {
-    const stroke = rule('.lc-nav-word::after');
-    expect(stroke).toContain('height: 2px');
-    expect(stroke).toContain('background: var(--lc-washi)');
-    expect(rule('.lc-nav-item')).toContain('color: rgba(244, 238, 229, 0.48)');
-    expect(rule('.lc-nav-item.is-active')).toContain('color: var(--washi-bright)');
-  });
-
+describe('corner HUD', () => {
   it('never sets a number and its unit as one monospace string', () => {
     const html = topBar('competitive', { bankroll: 5_000, rp: 46 });
     expect(html).toMatch(/data-qa="bankroll">5\.000<\/span><span class="lc-qty-unit">Chips</);
     expect(html).toMatch(/>46<\/span><span class="lc-qty-unit">RP</);
     for (const t of monoTexts(html)) expect(t, t).not.toMatch(/RP|Chips|Coins|\s/);
-    expect(rule('.lc-qty')).toContain('gap: 4px');
-    expect(rule('.lc-qty-unit')).toContain('font-family: var(--font-ui)');
     expect(html).toContain('width="22" height="22" alt="Bronze"');
   });
 });
@@ -439,14 +413,11 @@ describe('competitive as an asymmetric game menu', () => {
     }
     expect(count(html, 'width="20" height="20"')).toBe(4);
     expect(html).not.toContain('lc-rail');
-    expect(rule('.lc-tier')).toMatch(/background: none;[\s\S]*border: 0;/);
-    expect(rule('.lc-tier::before')).toMatch(/width: 2px;[\s\S]*background: var\(--tier-accent\)/);
   });
 
   it('keeps locked stakes legible and clickable for the table preview', () => {
     expect(count(html, 'class="lc-tier is-locked"')).toBe(3);
     expect(html).not.toMatch(/data-qa="tier-[a-z]+"[^>]*disabled/);
-    expect(css).not.toMatch(/\.lc-tier\.is-locked[^{]*\{[^}]*opacity/);
   });
 
   it('shows the chosen stake monumentally, with one calm meta line and the washi action', () => {
@@ -456,12 +427,6 @@ describe('competitive as an asymmetric game menu', () => {
     expect(html).toMatch(/data-qa="buyin-value">1\.500<\/span><span class="lc-qty-unit">Chips</);
     expect(html).toMatch(/data-qa="competitive-start"[^>]*>Platz nehmen</);
     expect(html).not.toContain('type="range"');
-    expect(rule('.lc-hero-blinds')).toContain('font-size: 38px');
-    const cta = rule('.lc-cta');
-    for (const decl of ['min-width: 180px', 'height: 46px', 'padding: 0 32px', 'background: var(--washi-ivory)', 'border-radius: var(--radius-fine)', 'color: var(--surface-sheet)', 'font-weight: 700']) {
-      expect(cta).toContain(decl);
-    }
-    expect(cta).not.toContain('width: 100%');
   });
 
   it('a profile with enough RP and bankroll sees no lock at all', () => {
@@ -485,23 +450,8 @@ describe('competitive as an asymmetric game menu', () => {
   });
 });
 
-describe('reading views stand free in front of the dimmed room', () => {
-  it('dims the room to brightness 0.28 and scale 0.985', () => {
-    expect(css).toContain('.lc-stage.is-dimmed .lc-room { filter: brightness(0.28); transform: scale(0.985); }');
-    expect(rule('.lc-signet')).toContain('opacity: 0.14');
-  });
-
-  it('Rangliste and Shop have no sheet behind them', () => {
-    const sheet = rule('.lc-sheet');
-    expect(sheet).not.toMatch(/background|border|box-shadow/);
-    expect(sheet).toContain('min(820px, 100%)');
-    expect(rule('.lc-shop')).toContain('min(960px, 100%)');
-    expect(rule('.lc-sheet-title')).toContain('font-size: 32px');
-    expect(rule('.lc-exhibit')).not.toMatch(/background|gradient/);
-    expect(css).not.toContain('.lc-exhibit::after');
-  });
-
-  it('the ranking is a row list with hairlines; the own row carries a 2px washi stroke', () => {
+describe('season ranking', () => {
+  it('the ranking is a row list, not a table; the own row is marked', () => {
     const fresh = renderToStaticMarkup(createElement(SeasonLeaderboard, { profile: createDefaultProfile(), name: 'Luis' }));
     expect(fresh).toContain('du noch ohne Platz');
     expect(count(fresh, 'class="lc-row is-you"')).toBe(0);
@@ -512,35 +462,5 @@ describe('reading views stand free in front of the dimmed room', () => {
     expect(html).not.toContain('<table');
     expect(count(html, 'role="columnheader"')).toBe(6);
     expect(count(html, 'class="lc-row is-you"')).toBe(1);
-    expect(rule('.lc-row.is-you')).toContain('inset 2px 0 0 var(--lc-washi)');
-    expect(rule('.lc-row')).not.toMatch(/background|border-radius/);
-  });
-
-  it('the Atelier draws no inline svg of its own', () => {
-    const src = readFileSync(resolve('src/components/lobby/CosmeticShopView.tsx'), 'utf8');
-    expect(src).not.toContain('<svg');
-  });
-});
-
-describe('stack read-out on the seat no longer switches chips / BB', () => {
-  const read = (p: string) => readFileSync(resolve(p), 'utf8');
-
-  it('the seat and the table have no toggle prop left', () => {
-    for (const file of ['src/components/table/Seat.tsx', 'src/components/table/TableStage.tsx', 'src/components/mobile/MobilePortraitTable.tsx']) {
-      expect(read(file), file).not.toContain('onToggleBB');
-    }
-    expect(read('src/components/table/Seat.tsx')).not.toMatch(/<button[^>]*\n?[^>]*kyoto-player-stack/);
-    expect(read('src/styles/seats.css')).not.toContain('button.kyoto-player-stack');
-  });
-
-  it('the switch stays in the top-left HUD (desktop plaque and phone HUD)', () => {
-    expect(read('src/components/hud/CornerPlaque.tsx')).toContain('onClick={onToggleBB}');
-    expect(read('src/components/mobile/MobileTopHud.tsx')).toContain('onClick={onToggleBB}');
-  });
-
-  it('a click anywhere in the own name circle still opens the sticker menu', () => {
-    const seat = read('src/components/table/Seat.tsx');
-    expect(seat).toContain('onOwnClick(');
-    expect(seat).not.toContain('stopPropagation');
   });
 });
