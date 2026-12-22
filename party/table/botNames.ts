@@ -74,7 +74,7 @@ export class BotNames {
     const used = new Set<string>();
     for (const m of this.table.players.values()) used.add(nameKeyOf(m.name));
     // Names still standing in the ledger (departed rows) stay reserved too: one name = one ledger row.
-    for (const d of this.table.departed.values()) used.add(d.nameKey);
+    for (const d of this.table.seating.departed.values()) used.add(d.nameKey);
     return used;
   }
 

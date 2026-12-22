@@ -224,7 +224,7 @@ export class CompetitiveSessions {
     for (const cid of meta.connIds) this.table.sendError(cid, 'AFK_KICKED', 'Du wurdest wegen Abwesenheit vom Tisch entfernt.');
     const remaining = this.settleExit(meta, 'afk_kick');
     this.table.bots.sync();
-    await this.table.cashOut(meta.playerId, remaining);
+    await this.table.seating.cashOut(meta.playerId, remaining);
   }
 
   async onReconnectGraceOver(playerId: string): Promise<void> {
@@ -240,7 +240,7 @@ export class CompetitiveSessions {
   async leave(meta: PlayerMeta, reason: CompetitiveSessionSettlement['reason']): Promise<void> {
     const seat = this.table.seatOf(meta);
     if (!seat || !meta.comp) return;
-    if (this.table.hand?.pending || this.table.mustStayInHand(seat)) {
+    if (this.table.hand?.pending || this.table.seating.mustStayInHand(seat)) {
       meta.leavePending = true;
       meta.sitOutRequested = true;
       meta.autoFoldPending = false;
@@ -250,7 +250,7 @@ export class CompetitiveSessions {
     const remaining = this.settleExit(meta, reason);
     this.table.bots.sync();
     this.table.broadcastState();
-    await this.table.cashOut(meta.playerId, remaining);
+    await this.table.seating.cashOut(meta.playerId, remaining);
   }
 
   /**
@@ -263,7 +263,7 @@ export class CompetitiveSessions {
     const tier = this.table.competitiveTier()!;
     const connIds = [...meta.connIds];
     const activePlayersCount = this.activeNonAfkPlayerIds(null).length;
-    const remaining = this.table.vacateSeat(meta);
+    const remaining = this.table.seating.vacate(meta);
     const netChips = remaining - c.buyInTotal;
     const escrowRp = calculateSessionRpDelta(netChips, tier.bigBlind, tier);
     const commitmentFulfilled = c.activeHands >= tier.requiredActiveHands;
@@ -298,7 +298,7 @@ export class CompetitiveSessions {
       newLockDurationMs: result.lockDurationMs,
     };
     for (const cid of connIds) this.table.send(cid, { type: 'competitive:sessionSettled', settlement });
-    const gone = this.table.departed.get(meta.playerId);
+    const gone = this.table.seating.departed.get(meta.playerId);
     if (gone) gone.settlement = settlement;
     this.table.host.ensure();
     return remaining;

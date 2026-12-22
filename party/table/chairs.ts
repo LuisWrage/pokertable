@@ -17,8 +17,8 @@ export class Chairs {
       if (meta.isBot || meta.invited || meta.connIds.size || meta.seatIndex === null) continue;
       const seat = this.table.seatOf(meta);
       if (!seat || this.table.isParticipant(seat)) continue;
-      const remaining = this.table.vacateSeat(meta);
-      void this.table.cashOut(meta.playerId, remaining);
+      const remaining = this.table.seating.vacate(meta);
+      void this.table.seating.cashOut(meta.playerId, remaining);
     }
   }
 
@@ -60,8 +60,8 @@ export class Chairs {
     for (const cid of meta.connIds) {
       this.table.sendError(cid, 'SEAT_YIELDED', 'Der Tisch war voll und ein eingeladener Gast hat deinen Platz bekommen. Du schaust jetzt zu.');
     }
-    const remaining = this.table.vacateSeat(meta);
-    await this.table.cashOut(meta.playerId, remaining);
+    const remaining = this.table.seating.vacate(meta);
+    await this.table.seating.cashOut(meta.playerId, remaining);
   }
 
   promise(connId: string, seatIndex: number, msg: Extract<ClientMessage, { type: 'seat:join' }>): void {
@@ -99,7 +99,7 @@ export class Chairs {
       if (seat) seat.reservedForPlayerId = null;
       const conn = this.table.conns.get(r.connId);
       if (!conn) continue;
-      await this.table.handleJoin(r.connId, conn, { ...r.msg, seatIndex }, r.reservationId);
+      await this.table.seating.handleJoin(r.connId, conn, { ...r.msg, seatIndex }, r.reservationId);
     }
   }
 

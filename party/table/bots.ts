@@ -124,7 +124,7 @@ export class Bots {
       comp: tier ? this.table.competitive.newTrack(stack, 0, 0) : null,
     };
     this.table.players.set(playerId, meta);
-    this.table.ledgerOrder.set(playerId, ++this.table.ledgerSeq);
+    this.table.seating.ledgerOrder.set(playerId, ++this.table.seating.ledgerSeq);
     this.table.state.seats[seatIndex] = {
       seatIndex,
       playerId,
@@ -152,7 +152,7 @@ export class Bots {
   remove(meta: PlayerMeta): void {
     if (!meta.isBot) return;
     const seatIndex = meta.seatIndex;
-    this.table.vacateSeat(meta);
+    this.table.seating.vacate(meta);
     if (seatIndex !== null) {
       const r = this.table.chairs.promised.get(seatIndex);
       // A reservation only makes sense while a bot sits there; an empty chair can simply be taken.

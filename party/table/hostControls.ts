@@ -131,17 +131,17 @@ export class HostControls {
     meta.kicked = true;
     meta.seatToken = '';
     const seat = this.table.seatOf(meta)!;
-    if (this.table.mustStayInHand(seat)) {
+    if (this.table.seating.mustStayInHand(seat)) {
       // The host decides who sits here, not who wins this pot.
       this.table.releaseConnections(meta);
-      this.table.leaveAfterHand(meta);
+      this.table.seating.leaveAfterHand(meta);
       return;
     }
-    const remaining = this.table.vacateSeat(meta);
+    const remaining = this.table.seating.vacate(meta);
     this.ensure();
     this.table.bots.sync();
     this.table.broadcastState();
-    if (!meta.isBot) await this.table.cashOut(meta.playerId, remaining);
+    if (!meta.isBot) await this.table.seating.cashOut(meta.playerId, remaining);
   }
 
   handleRequestRebuy(connId: string, meta: PlayerMeta, amount: number): void {
@@ -176,7 +176,7 @@ export class HostControls {
     }
     const seat = this.table.seatOf(meta);
     if (!seat) {
-      await this.table.cashOut(playerId, result.grantedStack); // left while the economy call was pending
+      await this.table.seating.cashOut(playerId, result.grantedStack); // left while the economy call was pending
       return;
     }
     meta.totalBuyIn += result.grantedStack;
