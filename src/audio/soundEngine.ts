@@ -132,6 +132,15 @@ export interface PlayOptions {
   rate?: number;
 }
 
+/** Wait this long for a gesture-driven resume before rebuilding a stuck context. */
+const REBUILD_AFTER_MS = 400;
+
+/** 'suspended' everywhere, plus WebKit's 'interrupted' after a call, Siri or an app switch. */
+function needsResume(ctx: AudioContext): boolean {
+  const state = ctx.state as string;
+  return state !== 'running' && state !== 'closed';
+}
+
 function browserAudioContext(): AudioCtxCtor | null {
   if (typeof window === 'undefined') return null;
   const w = window as unknown as { AudioContext?: AudioCtxCtor; webkitAudioContext?: AudioCtxCtor };
@@ -227,13 +236,15 @@ export class PokerSoundEngine {
 
   // ---------------------------------------------------------------- unlock + preload
 
-  /** Resume the context inside a user gesture (also done automatically on the first pointerdown/keydown). */
+  /**
+   * Resume the context inside a user gesture (also done automatically on every pointerdown/keydown
+   * while the context is not running). iOS parks the context in 'interrupted' or 'suspended' when
+   * the page goes to the background, and only a gesture can start it again.
+   */
   public unlock(): void {
     const ctx = this.ensureContext();
     if (!ctx) return;
-    if (ctx.state === 'suspended') {
-      void ctx.resume().catch(() => undefined);
-    }
+    if (needsResume(ctx)) this.resumeOrRebuild(ctx);
     try {
       // iOS Safari only unlocks output once a source has started inside the gesture.
       const silent = ctx.createBuffer(1, 1, ctx.sampleRate);
@@ -246,6 +257,51 @@ export class PokerSoundEngine {
     }
     void this.preload();
   }
+
+  /** True while the context exists but is not producing sound (suspended, interrupted). */
+  public isStalled(): boolean {
+    return !!this.ctx && needsResume(this.ctx);
+  }
+
+  /**
+   * Try to resume; if WebKit leaves the context stuck after an interruption (resume rejects or the
+   * state never returns to 'running'), drop it and build a fresh one. Decoded buffers are kept:
+   * an AudioBuffer is not bound to the context that decoded it.
+   */
+  private resumeOrRebuild(ctx: AudioContext): void {
+    let settled = false;
+    const rebuild = () => {
+      if (settled || this.ctx !== ctx || !needsResume(ctx)) return;
+      settled = true;
+      this.dropContext();
+    };
+    ctx.resume().then(
+      () => {
+        if (!needsResume(ctx)) settled = true;
+      },
+      rebuild,
+    );
+    if (typeof setTimeout === 'function') setTimeout(rebuild, REBUILD_AFTER_MS);
+  }
+
+  private dropContext(): void {
+    const old = this.ctx;
+    this.stopAll();
+    this.ctx = null;
+    this.master = null;
+    this.noiseBuffer = null;
+    try {
+      void old?.close().catch(() => undefined);
+    } catch {
+      /* ignore */
+    }
+  }
+
+  private handleVisible = (): void => {
+    if (typeof document !== 'undefined' && document.visibilityState === 'hidden') return;
+    // Desktop browsers and Android resume without a gesture; iOS waits for the next tap.
+    if (this.ctx && needsResume(this.ctx)) void this.ctx.resume().catch(() => undefined);
+  };
 
   /** Decode every asset once; safe to call repeatedly. Resolves when all loads settled. */
   public async preload(): Promise<void> {
@@ -273,23 +329,29 @@ export class PokerSoundEngine {
 
   private installUnlockListeners(): void {
     if (this.unlockCleanup || typeof window === 'undefined') return;
+    // Kept for the page's lifetime: after an app switch iOS needs another gesture to resume.
     const handler = () => {
+      if (this.ctx && !needsResume(this.ctx) && this.preloading) return;
       this.unlock();
-      if (this.ctx && this.ctx.state === 'running') this.unlockCleanup?.();
     };
     const opts = { capture: true, passive: true } as const;
     window.addEventListener('pointerdown', handler, opts);
     window.addEventListener('keydown', handler, opts);
     window.addEventListener('touchend', handler, opts);
+    window.addEventListener('pageshow', this.handleVisible);
+    document.addEventListener('visibilitychange', this.handleVisible);
     this.unlockCleanup = () => {
       window.removeEventListener('pointerdown', handler, opts);
       window.removeEventListener('keydown', handler, opts);
       window.removeEventListener('touchend', handler, opts);
+      window.removeEventListener('pageshow', this.handleVisible);
+      document.removeEventListener('visibilitychange', this.handleVisible);
       this.unlockCleanup = null;
     };
   }
 
   private ensureContext(): AudioContext | null {
+    if (this.ctx && (this.ctx.state as string) === 'closed') this.dropContext();
     if (this.ctx) return this.ctx;
     if (!this.Ctor) return null;
     try {
@@ -373,7 +435,7 @@ export class PokerSoundEngine {
 
     const ctx = this.ensureContext();
     if (!ctx || !this.master) return false;
-    if (ctx.state === 'suspended') void ctx.resume().catch(() => undefined);
+    if (needsResume(ctx)) void ctx.resume().catch(() => undefined);
     this.lastPlayedAt.set(event, t);
 
     const extra = (opts.gain ?? 1) * aliasGain;
