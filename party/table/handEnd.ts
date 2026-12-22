@@ -10,8 +10,16 @@ import type { CardCode, HandLogEntry, LastHandRevealedHand, Street } from '../..
 import { shouldLeave } from '../botProfile';
 import { pruneDelivered, settleHand } from '../persistence/outbox';
 import { guestLeaves } from '../publicCrowd';
-import { byWinnerThenSeat } from './model';
+import { byWinnerThenSeat, type HandState } from './model';
 import type { Table } from './table';
+
+interface HandResult {
+  payouts: PayoutResult[];
+  rake: RakeResult;
+  /** Names of the hands at the showdown, by player. Empty after a fold-win. */
+  handNames: Map<string, string>;
+  potTotal: number;
+}
 
 /** The end of a hand: showdown or fold-win, pots, payout, log, and clearing the table for the next deal. */
 export class HandEnd {
@@ -64,7 +72,7 @@ export class HandEnd {
         bigBlind: hand.bigBlind,
       });
     }
-    this.complete(payouts, rake, handNames, potTotal);
+    this.complete({ payouts, rake, handNames, potTotal });
   }
 
   byFold(): void {
@@ -84,54 +92,70 @@ export class HandEnd {
     });
     const payouts: PayoutResult[] = winner ? [{ playerId: winner.playerId, amount: rake.netPotAfterRake }] : [];
     if (winner && rake.netPotAfterRake > 0) hand.awards.push({ potNo: 0, playerId: winner.playerId, chips: rake.netPotAfterRake });
-    this.complete(payouts, rake, new Map(), potTotal);
+    this.complete({ payouts, rake, handNames: new Map(), potTotal });
   }
 
-  private complete(
-    payouts: PayoutResult[],
-    rake: RakeResult,
-    handNames: Map<string, string>,
-    potTotal: number
-  ): void {
+  /** Books the hand, pays the winners, writes the log and opens the window in which cards can be shown. */
+  private complete(result: HandResult): void {
     const hand = this.table.hand!;
     const endedAt = hand.pending?.settledMs ?? this.table.now();
-    if (this.table.storage) {
-      // Freeze bytes across retries, even for an unknown commit outcome. Publish credits only after success.
-      hand.pending ??= this.table.settlement.eventOf(hand, endedAt, rake.rakeAmount);
-      try {
-        settleHand(this.table.storage, hand.pending, endedAt);
-      } catch (err) {
-        hand.settlementFailures = (hand.settlementFailures ?? 0) + 1;
-        if (hand.settlementFailures >= 3) {
-          this.table.logger.error('[settlement] halted after three failures', err);
-          this.table.settlement.halt('storage_error');
-          return;
-        }
-        this.table.logger.error('[settlement] retrying frozen hand', err);
-        this.table.clock.schedule(3000, () => {
-          if (this.table.hand !== hand || !hand.pending) return;
-          this.complete(payouts, rake, handNames, potTotal);
-          this.table.view.broadcast();
-        });
-        return;
-      }
-      hand.pending = undefined;
-      try { this.table.onSettled?.(); } catch (err) { this.table.logger.error('[outbox] wake failed', err); }
-      if (this.table.handCounter % 32 === 0) {
-        try { pruneDelivered(this.table.storage, endedAt); } catch (err) { this.table.logger.error('[outbox] prune', err); }
-      }
-    }
+    if (!this.book(hand, result, endedAt)) return;
     this.table.emotes.expireStaleTomatoes(hand.handId);
+    const log = this.payOut(hand, result, endedAt);
+    this.table.state.lastHandLog = log;
+    this.table.botSocial.reactToResult(hand, log);
+    this.report(hand, result, log);
+    this.applyPostponed();
+    this.table.competitive.updateAfterHand(hand);
+    this.table.state.rabbitHuntCards = [];
+    // Rabbit hunt is a casual feature only: competitive tables never offer it.
+    this.table.state.canDealerRevealRemainingBoard = !this.table.isCompetitive() && this.table.state.board.length < 5;
+    this.table.state.showWindowHandId = hand.handId;
+    this.schedulePause(hand.handId, hand.reachedShowdown ? this.table.timings.showdownHoldMs : this.table.timings.showWindowMs);
+  }
 
+  /** Durable before anybody gets a chip. False: not booked; a retry is scheduled or the table is halted. */
+  private book(hand: HandState, result: HandResult, endedAt: number): boolean {
+    const { storage, logger } = this.table;
+    if (!storage) return true;
+    // Freeze bytes across retries, even for an unknown commit outcome. Publish credits only after success.
+    hand.pending ??= this.table.settlement.eventOf(hand, endedAt, result.rake.rakeAmount);
+    try {
+      settleHand(storage, hand.pending, endedAt);
+    } catch (err) {
+      hand.settlementFailures = (hand.settlementFailures ?? 0) + 1;
+      if (hand.settlementFailures >= 3) {
+        logger.error('[settlement] halted after three failures', err);
+        this.table.settlement.halt('storage_error');
+        return false;
+      }
+      logger.error('[settlement] retrying frozen hand', err);
+      this.table.clock.schedule(3000, () => {
+        if (this.table.hand !== hand || !hand.pending) return;
+        this.complete(result);
+        this.table.view.broadcast();
+      });
+      return false;
+    }
+    hand.pending = undefined;
+    try { this.table.onSettled?.(); } catch (err) { logger.error('[outbox] wake failed', err); }
+    if (this.table.handCounter % 32 === 0) {
+      try { pruneDelivered(storage, endedAt); } catch (err) { logger.error('[outbox] prune', err); }
+    }
+    return true;
+  }
+
+  /** Chips to the winners, bets off the table, and what the hand looks like in the log. */
+  private payOut(hand: HandState, { payouts, rake, handNames }: HandResult, endedAt: number): HandLogEntry {
+    const { state } = this.table;
     // The unmatched top was already handed back when betting closed (returnUncalled), so every payout here is a
     // contested pot share. winnerNet: payout minus what the player left in the pots.
-    const uncalledReturn = hand.uncalledReturn;
     const winnerNet: Record<string, number> = {};
     const winners: HandLogEntry['winners'] = [];
     for (const p of payouts) {
       if (p.amount <= 0) continue;
       const c = hand.contrib.get(p.playerId);
-      const seat = c ? this.table.state.seats[c.seatIndex] : null;
+      const seat = c ? state.seats[c.seatIndex] : null;
       if (seat && seat.playerId === p.playerId) {
         seat.stack += p.amount;
         if (!hand.reachedShowdown) seat.lastActionLabel = `Gewinnt ${p.amount}`;
@@ -146,12 +170,12 @@ export class HandEnd {
     }
     winners.sort((a, b) => b.amount - a.amount);
 
-    for (const seat of this.table.state.seats) {
+    for (const seat of state.seats) {
       if (!seat) continue;
       seat.currentBet = 0;
       seat.totalCommitted = 0;
     }
-    Object.assign(this.table.state, {
+    Object.assign(state, {
       potTotal: 0,
       sidePots: [],
       currentHighBet: 0,
@@ -159,48 +183,14 @@ export class HandEnd {
       activeSeatIndex: null,
       turnDeadlineTs: null,
     });
-    this.table.state.actionSeq += 1;
+    state.actionSeq += 1;
 
-    const board = [...this.table.state.board];
     const summary = winners.length
       ? winners
           .map((w) => `${w.name} gewinnt ${w.amount}${w.handName ? ` mit ${w.handName}` : ''}`)
           .join(', ') + (hand.reachedShowdown ? '' : ' (ohne Showdown)')
       : 'Hand beendet';
-
-    const actions = hand.actions.map((a) => ({ ...a }));
-    // Winner hand cards for the ledger: only what was tabled at the showdown (a fold-win reveals nothing here;
-    // Show One / Show Both add cards later in handleShowCards).
-    const revealedHoleCards: Record<string, Array<CardCode | null>> = {};
-    if (hand.reachedShowdown) {
-      for (const w of winners) {
-        const c = hand.contrib.get(w.playerId);
-        const seat = c ? this.table.state.seats[c.seatIndex] : null;
-        if (seat && seat.playerId === w.playerId && seat.serverHoleCards && seat.serverHoleCards.length === 2) {
-          revealedHoleCards[w.playerId] = [...seat.serverHoleCards];
-        }
-      }
-    }
-    // All hands tabled at the showdown (winners and losers). Folded seats are never part of liveContribs.
-    const revealedHands: LastHandRevealedHand[] = [];
-    if (hand.reachedShowdown) {
-      const winnerIds = new Set(winners.map((w) => w.playerId));
-      for (const c of this.table.liveContribs()) {
-        const seat = this.table.state.seats[c.seatIndex];
-        if (!seat || seat.playerId !== c.playerId || !seat.serverHoleCards || seat.serverHoleCards.length !== 2) continue;
-        const label = handNames.get(c.playerId);
-        revealedHands.push({
-          seatIndex: c.seatIndex,
-          playerId: c.playerId,
-          playerName: hand.names.get(c.playerId) ?? seat.name,
-          cards: [...seat.serverHoleCards],
-          isWinner: winnerIds.has(c.playerId),
-          ...(label ? { handRankLabel: label } : {}),
-        });
-      }
-      revealedHands.sort(byWinnerThenSeat);
-    }
-    this.table.state.lastHandLog = {
+    return {
       handId: hand.handId,
       timestamp: endedAt,
       summary,
@@ -208,39 +198,79 @@ export class HandEnd {
       rakeCollected: rake.rakeAmount,
       winners,
       winnerNet,
-      ...(uncalledReturn ? { uncalledReturn } : {}),
-      board,
+      ...(hand.uncalledReturn ? { uncalledReturn: hand.uncalledReturn } : {}),
+      board: [...state.board],
+      ...this.tabledHands(hand, handNames, winners.map((w) => w.playerId)),
+      actions: hand.actions.map((a) => ({ ...a })),
+    };
+  }
+
+  /**
+   * Only what was tabled at the showdown, winners and losers. A fold-win reveals nothing; cards shown afterwards are
+   * added by `Reveal`. Folded seats are never part of liveContribs.
+   */
+  private tabledHands(hand: HandState, handNames: Map<string, string>, winnerIds: string[]): Pick<HandLogEntry, 'revealedHoleCards' | 'revealedHands'> {
+    if (!hand.reachedShowdown) return {};
+    const cardsOf = (playerId: string, seatIndex: number | undefined): CardCode[] | null => {
+      const seat = seatIndex === undefined ? null : this.table.state.seats[seatIndex];
+      return seat && seat.playerId === playerId && seat.serverHoleCards?.length === 2 ? [...seat.serverHoleCards] : null;
+    };
+    const revealedHoleCards: Record<string, Array<CardCode | null>> = {};
+    for (const id of winnerIds) {
+      const cards = cardsOf(id, hand.contrib.get(id)?.seatIndex);
+      if (cards) revealedHoleCards[id] = cards;
+    }
+    const revealedHands: LastHandRevealedHand[] = [];
+    for (const c of this.table.liveContribs()) {
+      const cards = cardsOf(c.playerId, c.seatIndex);
+      if (!cards) continue;
+      const label = handNames.get(c.playerId);
+      revealedHands.push({
+        seatIndex: c.seatIndex,
+        playerId: c.playerId,
+        playerName: hand.names.get(c.playerId) ?? this.table.state.seats[c.seatIndex]!.name,
+        cards,
+        isWinner: winnerIds.includes(c.playerId),
+        ...(label ? { handRankLabel: label } : {}),
+      });
+    }
+    revealedHands.sort(byWinnerThenSeat);
+    return {
       ...(Object.keys(revealedHoleCards).length ? { revealedHoleCards } : {}),
       ...(revealedHands.length ? { revealedHands } : {}),
-      actions,
     };
+  }
 
-    this.table.botSocial.reactToResult(hand, this.table.state.lastHandLog);
+  /** The finished hand for the economy adapter: no hidden card is in it. */
+  private report(hand: HandState, { rake, potTotal }: HandResult, log: HandLogEntry): void {
+    const { config } = this.table.state;
     const record: CompletedHandRecord = {
       handId: hand.handId,
       roomCode: this.table.roomCode,
-      mode: this.table.state.config.mode,
-      tierId: this.table.state.config.tierId,
+      mode: config.mode,
+      tierId: config.tierId,
       startedAt: hand.startedAt,
-      endedAt,
+      endedAt: log.timestamp,
       smallBlind: hand.smallBlind,
       bigBlind: hand.bigBlind,
       dealerSeatIndex: hand.dealerSeat,
       playerCount: hand.contrib.size,
       sawFlop: hand.sawFlop,
       reachedShowdown: hand.reachedShowdown,
-      board,
+      board: log.board,
       potTotal,
       rakeCollected: rake.rakeAmount,
-      actions: actions.map((a) => ({ ...a })),
-      ...(uncalledReturn ? { uncalledReturn } : {}),
-      winners: winners.map(({ playerId, amount, handName }) => ({ playerId, amount, handName })),
+      actions: hand.actions.map((a) => ({ ...a })),
+      ...(hand.uncalledReturn ? { uncalledReturn: hand.uncalledReturn } : {}),
+      winners: log.winners.map(({ playerId, amount, handName }) => ({ playerId, amount, handName })),
     };
     this.table.economy.onHandCompleted(record).catch((err: unknown) => {
       this.table.logger.error('[table] onHandCompleted failed', err);
     });
+  }
 
-    // Deferred effects that must never touch a live hand.
+  /** Rebuys and new blinds wait for the end of the hand they were asked for in. */
+  private applyPostponed(): void {
     for (const meta of this.table.players.values()) {
       meta.autoFoldPending = false;
       const seat = this.table.seatOf(meta);
@@ -250,15 +280,6 @@ export class HandEnd {
       }
     }
     this.table.setup.applyPendingBlinds();
-
-    const handId = hand.handId;
-    const hold = hand.reachedShowdown ? this.table.timings.showdownHoldMs : this.table.timings.showWindowMs;
-    this.table.competitive.updateAfterHand(hand);
-    this.table.state.rabbitHuntCards = [];
-    // Rabbit hunt is a casual feature only: competitive tables never offer it.
-    this.table.state.canDealerRevealRemainingBoard = !this.table.isCompetitive() && this.table.state.board.length < 5;
-    this.table.state.showWindowHandId = handId;
-    this.schedulePause(handId, hold);
   }
 
   /** (Re)starts the post-hand window and publishes when it ends (null while the table is paused). */
@@ -273,20 +294,7 @@ export class HandEnd {
     const finished = this.table.hand;
     this.table.botSocial.cancelAll();
     this.table.hand = null;
-    // Players who left while all-in / during the runout are vacated now, with their final stack.
-    const cashOuts: Array<{ playerId: string; amount: number }> = [];
-    for (const meta of [...this.table.players.values()]) {
-      if (meta.leavePending && meta.comp && !meta.isBot) {
-        cashOuts.push({ playerId: meta.playerId, amount: this.table.competitive.settleExit(meta, meta.comp.exitReason ?? 'leave') });
-      } else if (meta.leavePending) {
-        const amount = this.table.seating.vacate(meta);
-        if (!meta.isBot) cashOuts.push({ playerId: meta.playerId, amount });
-      } else if (meta.comp?.pendingKick && this.table.seatOf(meta)) {
-        // Grace period ran out during the hand: removed now that the hand is over.
-        if (meta.isBot) this.table.bots.retire(meta);
-        else cashOuts.push({ playerId: meta.playerId, amount: this.table.competitive.settleExit(meta, 'afk_kick') });
-      }
-    }
+    const cashOuts = this.vacateLeavers();
     if (cashOuts.length) this.table.host.ensure();
     for (const seat of this.table.state.seats) {
       if (!seat) continue;
@@ -301,26 +309,7 @@ export class HandEnd {
     }
     // Human reservations take precedence. Only seats actually dealt in may finish a session.
     await this.table.chairs.keepPromises();
-    let left = 0;
-    for (const id of finished.contrib.keys()) {
-      const meta = this.table.players.get(id);
-      if (!meta?.profile) continue;
-      const seat = this.table.seatOf(meta);
-      if (!seat) continue;
-      const stack = seat.stack + meta.pendingStackGrant;
-      if (this.table.isOpenTable()) {
-        const leaves = guestLeaves({ hands: meta.profile.hands, handLimit: meta.profile.handLimit, stack,
-          startingStack: this.table.state.config.startingStack, rebuys: meta.rebuyCount }, this.table.botRng);
-        // Never a whole group at once: whoever else has played long enough gets up after one of the next hands.
-        if (leaves && (stack <= 0 || left === 0)) {
-          if (stack > 0) left += 1;
-          this.table.bots.retire(meta);
-        }
-        continue;
-      }
-      // Custom private games can start above 250 BB. Do not churn every seat after one hand.
-      if (shouldLeave(meta.profile, this.table.now(), stack, finished.bigBlind, meta.totalBuyIn)) this.table.bots.retire(meta);
-    }
+    this.retireBots(finished);
     if (this.table.isPublic()) this.table.chairs.releaseAbsent();
     this.table.bots.rebuyBusted();
     this.table.bots.sync();
@@ -343,6 +332,48 @@ export class HandEnd {
     if (this.table.autoDeal && !this.table.state.isPaused) this.table.dealing.start();
     this.table.view.broadcast();
     for (const c of cashOuts) await this.table.seating.cashOut(c.playerId, c.amount);
+  }
+
+  /** Players who left while all-in or during the runout get up now, with their final stack. */
+  private vacateLeavers(): Array<{ playerId: string; amount: number }> {
+    const cashOuts: Array<{ playerId: string; amount: number }> = [];
+    for (const meta of [...this.table.players.values()]) {
+      if (meta.leavePending && meta.comp && !meta.isBot) {
+        cashOuts.push({ playerId: meta.playerId, amount: this.table.competitive.settleExit(meta, meta.comp.exitReason ?? 'leave') });
+      } else if (meta.leavePending) {
+        const amount = this.table.seating.vacate(meta);
+        if (!meta.isBot) cashOuts.push({ playerId: meta.playerId, amount });
+      } else if (meta.comp?.pendingKick && this.table.seatOf(meta)) {
+        // Grace period ran out during the hand: removed now that the hand is over.
+        if (meta.isBot) this.table.bots.retire(meta);
+        else cashOuts.push({ playerId: meta.playerId, amount: this.table.competitive.settleExit(meta, 'afk_kick') });
+      }
+    }
+    return cashOuts;
+  }
+
+  /** Bots who played this hand and have had enough. */
+  private retireBots(finished: HandState): void {
+    let left = 0;
+    for (const id of finished.contrib.keys()) {
+      const meta = this.table.players.get(id);
+      if (!meta?.profile) continue;
+      const seat = this.table.seatOf(meta);
+      if (!seat) continue;
+      const stack = seat.stack + meta.pendingStackGrant;
+      if (this.table.isOpenTable()) {
+        const leaves = guestLeaves({ hands: meta.profile.hands, handLimit: meta.profile.handLimit, stack,
+          startingStack: this.table.state.config.startingStack, rebuys: meta.rebuyCount }, this.table.botRng);
+        // Never a whole group at once: whoever else has played long enough gets up after one of the next hands.
+        if (leaves && (stack <= 0 || left === 0)) {
+          if (stack > 0) left += 1;
+          this.table.bots.retire(meta);
+        }
+        continue;
+      }
+      // Custom private games can start above 250 BB. Do not churn every seat after one hand.
+      if (shouldLeave(meta.profile, this.table.now(), stack, finished.bigBlind, meta.totalBuyIn)) this.table.bots.retire(meta);
+    }
   }
 
   /** Engine side pots + safety: a slice nobody live can win (everyone in it folded) rolls down. */
