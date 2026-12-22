@@ -31,7 +31,7 @@ const RECORDER = () => {
         flights: q('.kyoto-flight').filter((el) => vis(el) > 0.05).map(box),
         // Phone: a sweep runs below the community cards (`is-under`), so it can never cover an index there.
         above: q('.kyoto-flight:not(.is-under)').filter((el) => vis(el) > 0.05).map(box),
-        oppFaces: q('img.kyoto-card[alt="3H"], img.kyoto-card[alt="KS"]').filter((el) => { if (vis(el) < 0.5) return false; const m = new DOMMatrixReadOnly(getComputedStyle(el.closest('.kyoto-pcard-flip') ?? el).transform); return !(m.m11 < 0); }).length,
+        oppFaces: q('img.kyoto-card[src*="3H"], img.kyoto-card[src*="KS"]').filter((el) => { if (vis(el) < 0.5) return false; const m = new DOMMatrixReadOnly(getComputedStyle(el.closest('.kyoto-pcard-flip') ?? el).transform); return !(m.m11 < 0); }).length,
         shown: q('[data-qa="shown-cards"], .m-opp-shown, .kyoto-shown-cards, .kyoto-table-show').filter((el) => vis(el) > 0.5).length,
         winner: q('[data-qa="winner"]').filter((el) => vis(el) > 0.3).length,
         winAmt: q('[data-qa="win-amount"]').filter((el) => vis(el) > 0.3).map((el) => el.textContent),
