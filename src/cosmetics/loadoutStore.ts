@@ -32,19 +32,21 @@ export function setLoadout(next: CosmeticLoadout): void {
   listeners.forEach((l) => l());
 }
 
+/** Another tab changed the look. */
+function onStorage(e: StorageEvent): void {
+  if (e.key !== LOADOUT_KEY) return;
+  const next = read();
+  if (sameLoadout(next, current)) return;
+  current = next;
+  listeners.forEach((l) => l());
+}
+
 export function subscribeLoadout(fn: () => void): () => void {
+  if (listeners.size === 0) window.addEventListener('storage', onStorage);
   listeners.add(fn);
-  const onStorage = (e: StorageEvent) => {
-    if (e.key !== LOADOUT_KEY) return;
-    const next = read();
-    if (sameLoadout(next, current)) return;
-    current = next;
-    fn();
-  };
-  window.addEventListener('storage', onStorage);
   return () => {
     listeners.delete(fn);
-    window.removeEventListener('storage', onStorage);
+    if (listeners.size === 0) window.removeEventListener('storage', onStorage);
   };
 }
 
