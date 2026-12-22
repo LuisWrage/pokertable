@@ -16,8 +16,11 @@ export function splitInviteCode(code: string): { roomCode: string; inviteKey?: s
   return m ? { roomCode: m[1]!, inviteKey: m[2]! } : { roomCode: code };
 }
 
+/** `replace`: the page left is not a place to come back to with the browser's back button. */
+export type Navigate = (path: string, options?: { replace?: boolean }) => void;
+
 /** Minimal History-API router for `/` and `/room/:id` (no router dependency). */
-export function useRoute(): { route: Route; navigate: (path: string) => void } {
+export function useRoute(): { route: Route; navigate: Navigate } {
   const [route, setRoute] = useState<Route>(() => parseRoute(window.location.pathname));
 
   useEffect(() => {
@@ -26,8 +29,9 @@ export function useRoute(): { route: Route; navigate: (path: string) => void } {
     return () => window.removeEventListener('popstate', onPop);
   }, []);
 
-  const navigate = useCallback((path: string) => {
-    window.history.pushState({}, '', path);
+  const navigate = useCallback<Navigate>((path, { replace = false } = {}) => {
+    if (replace) window.history.replaceState({}, '', path);
+    else window.history.pushState({}, '', path);
     setRoute(parseRoute(path));
   }, []);
 

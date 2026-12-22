@@ -3,7 +3,7 @@
  * hand-off (table -> lobby summary). sessionStorage only: nothing here leaves the browser tab.
  */
 import type { CompetitiveJoinInfo, CompetitiveSessionSettlement } from '../types/protocol';
-import type { TierId } from './tiers';
+import { isTierId, type TierId } from './tiers';
 
 const CODE_ALPHABET = '23456789ABCDEFGHJKMNPQRSTUVWXYZ';
 
@@ -16,10 +16,6 @@ export function generateCompetitiveRoomCode(tierId: TierId): string {
   return out;
 }
 
-export function isCompetitiveRoomCode(code: string): boolean {
-  return /^COMP-[A-Z]+-[A-Z0-9]+$/i.test(code);
-}
-
 const JOIN_KEY = (room: string) => `kyoto_comp_join:${room}`;
 const SUMMARY_KEY = 'kyoto_comp_summary';
 
@@ -30,14 +26,17 @@ export interface CompetitiveJoinIntent extends CompetitiveJoinInfo {
   matchReservationId?: string;
 }
 
-function read<T>(key: string): T | null {
+/** What an older build or another hand wrote is dropped, not trusted. */
+function read<T>(key: string, isValid: (v: Partial<T>) => boolean): T | null {
   try {
-    const raw = window.sessionStorage.getItem(key);
-    return raw ? (JSON.parse(raw) as T) : null;
+    const parsed: unknown = JSON.parse(window.sessionStorage.getItem(key) ?? 'null');
+    return parsed && typeof parsed === 'object' && isValid(parsed) ? (parsed as T) : null;
   } catch {
     return null;
   }
 }
+
+const isNum = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v);
 
 function write(key: string, value: unknown): void {
   try {
@@ -49,7 +48,11 @@ function write(key: string, value: unknown): void {
 }
 
 export const saveJoinIntent = (room: string, intent: CompetitiveJoinIntent) => write(JOIN_KEY(room), intent);
-export const readJoinIntent = (room: string) => read<CompetitiveJoinIntent>(JOIN_KEY(room));
+export const readJoinIntent = (room: string) =>
+  read<CompetitiveJoinIntent>(
+    JOIN_KEY(room),
+    (i) => isTierId(i.tierId) && typeof i.name === 'string' && isNum(i.buyIn) && isNum(i.strikesInLast24h) && isNum(i.currentRp),
+  );
 export const clearJoinIntent = (room: string) => write(JOIN_KEY(room), null);
 
 export interface CompetitiveSummary {
@@ -61,5 +64,9 @@ export interface CompetitiveSummary {
 }
 
 export const saveSummary = (s: CompetitiveSummary) => write(SUMMARY_KEY, s);
-export const readSummary = () => read<CompetitiveSummary>(SUMMARY_KEY);
+export const readSummary = () =>
+  read<CompetitiveSummary>(
+    SUMMARY_KEY,
+    (s) => isNum(s.rpBefore) && isNum(s.rpAfter) && isNum(s.bankrollAfter) && isTierId(s.settlement?.tierId) && isNum(s.settlement.netChips),
+  );
 export const clearSummary = () => write(SUMMARY_KEY, null);

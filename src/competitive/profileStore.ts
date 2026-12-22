@@ -10,12 +10,13 @@ import {
   strikesInWindow,
   type RatholingLocks,
 } from './competitiveEngine';
-import { getTier, type TierId } from './tiers';
+import { getTier, isTierId, type TierId } from './tiers';
 import type { CompetitiveSessionSettlement } from '../types/protocol';
 
 export const PROFILE_STORAGE_KEY = 'kyoto_competitive_profile_v1';
 export const START_BANKROLL = 5_000;
 export const CURRENT_SEASON_ID = 'S1';
+const MAX_BOOKED = 20;
 
 export interface CompetitiveOpenSession {
   roomCode: string;
@@ -40,6 +41,8 @@ export interface CompetitiveProfile {
   ratholingLocks: RatholingLocks;
   /** Buy-in that left the bankroll for a table whose settlement has not arrived yet. */
   openSession: CompetitiveOpenSession | null;
+  /** Ids of the last booked settlements, newest last. */
+  bookedSettlements: string[];
   /** Cosmetic-shop currency (Phase-1: shown only, earned later through season milestones). */
   coins: number;
 }
@@ -76,6 +79,7 @@ export function createDefaultProfile(displayName = ''): CompetitiveProfile {
     competitiveLockedUntil: null,
     ratholingLocks: {},
     openSession: null,
+    bookedSettlements: [],
     coins: 0,
   };
 }
@@ -90,7 +94,7 @@ export function normalizeProfile(raw: unknown, now: number): CompetitiveProfile 
   const locks: RatholingLocks = {};
   if (r.ratholingLocks && typeof r.ratholingLocks === 'object') {
     for (const [k, v] of Object.entries(r.ratholingLocks)) {
-      if (v && typeof v === 'object' && num(v.expiresAt, 0) > now) locks[k as TierId] = { minBuyIn: num(v.minBuyIn, 0), expiresAt: num(v.expiresAt, 0) };
+      if (isTierId(k) && v && typeof v === 'object' && num(v.expiresAt, 0) > now) locks[k] = { minBuyIn: num(v.minBuyIn, 0), expiresAt: num(v.expiresAt, 0) };
     }
   }
   const lockedUntil = r.competitiveLockedUntil ?? null;
@@ -108,7 +112,7 @@ export function normalizeProfile(raw: unknown, now: number): CompetitiveProfile 
     competitiveLockedUntil: typeof lockedUntil === 'number' && lockedUntil > now ? lockedUntil : null,
     ratholingLocks: locks,
     openSession:
-      r.openSession && typeof r.openSession === 'object' && typeof r.openSession.roomCode === 'string'
+      r.openSession && typeof r.openSession === 'object' && typeof r.openSession.roomCode === 'string' && isTierId(r.openSession.tierId)
         ? {
             roomCode: r.openSession.roomCode,
             tierId: r.openSession.tierId,
@@ -116,6 +120,7 @@ export function normalizeProfile(raw: unknown, now: number): CompetitiveProfile 
             startedAt: num(r.openSession.startedAt, now),
           }
         : null,
+    bookedSettlements: Array.isArray(r.bookedSettlements) ? r.bookedSettlements.filter((id): id is string => typeof id === 'string').slice(-MAX_BOOKED) : [],
     coins: Math.max(0, Math.floor(num(r.coins, 0))),
   };
 }
@@ -169,8 +174,14 @@ export function startSession(profile: CompetitiveProfile, session: CompetitiveOp
   return { ...profile, bankroll: profile.bankroll - buyIn, openSession: { ...session, buyIn } };
 }
 
-/** Applies the server's session settlement (bankroll, RP, strikes, lock, ratholing floor, stats). */
+/** Whether this settlement closes the session that is open right now. A repeated one of an earlier session does not. */
+export function settlesOpenSession(profile: Pick<CompetitiveProfile, 'openSession' | 'bookedSettlements'>, s: CompetitiveSessionSettlement): boolean {
+  return profile.openSession?.roomCode === s.roomCode && !(s.id && profile.bookedSettlements.includes(s.id));
+}
+
+/** Applies the server's session settlement (bankroll, RP, strikes, lock, ratholing floor, stats), once. */
 export function applySettlement(profile: CompetitiveProfile, s: CompetitiveSessionSettlement, now: number): CompetitiveProfile {
+  if (!settlesOpenSession(profile, s)) return profile;
   const tier = getTier(s.tierId);
   const strikes = strikesInWindow(profile.earlyLeaveTimestamps, now);
   const nextLocks: RatholingLocks = { ...profile.ratholingLocks };
@@ -189,13 +200,14 @@ export function applySettlement(profile: CompetitiveProfile, s: CompetitiveSessi
     earlyLeaveTimestamps: s.penaltyApplied ? [...strikes, now] : strikes,
     competitiveLockedUntil: lockUntil !== null && lockUntil > now ? lockUntil : null,
     ratholingLocks: nextLocks,
-    openSession: profile.openSession && profile.openSession.roomCode === s.roomCode ? null : profile.openSession,
+    openSession: null,
+    bookedSettlements: s.id ? [...profile.bookedSettlements, s.id].slice(-MAX_BOOKED) : profile.bookedSettlements,
   };
 }
 
 /**
- * A table whose settlement never arrived (tab closed, room gone): the buy-in is booked back without RP, so the test
- * bankroll never silently loses chips.
+ * The table knows nothing about this session any more (never sat down, or the server started anew): the buy-in is
+ * booked back without RP, so the bankroll never silently loses chips.
  */
 export function abandonOpenSession(profile: CompetitiveProfile): CompetitiveProfile {
   if (!profile.openSession) return profile;

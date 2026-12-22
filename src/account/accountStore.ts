@@ -2,7 +2,7 @@ import { useSyncExternalStore } from 'react';
 import { matchPlayerId } from '../competitive/matchClient';
 import { getLoadout, setLoadout, subscribeLoadout } from '../cosmetics/loadoutStore';
 import { sameLoadout, type CosmeticLoadout } from '../cosmetics/loadout';
-import { profileRepository } from '../hooks/useCompetitiveProfile';
+import { readProfile, updateProfile } from '../hooks/useCompetitiveProfile';
 import { PLAYER_NAME_KEY } from '../components/lobby/lobbyState';
 
 /**
@@ -74,7 +74,7 @@ export function guestCarry(): Record<string, unknown> {
   } catch {
     /* storage unavailable */
   }
-  const profile = profileRepository().load();
+  const profile = readProfile();
   return {
     matchId: matchPlayerId(),
     competitiveId: profile.playerId,
@@ -93,9 +93,7 @@ function applyAccount(account: Account) {
   } catch {
     /* storage unavailable */
   }
-  const repo = profileRepository();
-  const p = repo.load();
-  if (p.displayName !== account.name) repo.save({ ...p, displayName: account.name });
+  updateProfile((p) => (p.displayName === account.name ? p : { ...p, displayName: account.name }));
 }
 
 function takeReturnResult(): ReturnResult | null {

@@ -406,10 +406,10 @@ const competitiveDock = (profile: CompetitiveProfile) =>
       navigate: () => undefined,
       active: true,
       profile,
-      update: () => profile,
       name: 'Luis',
       onNeedName: () => undefined,
       onPreview: () => undefined,
+      leftTable: null,
     }),
   );
 

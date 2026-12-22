@@ -273,10 +273,36 @@ describe('profile store and leaderboard', () => {
     expect(p.openSession).toBeNull();
     expect(p.ratholingLocks.basalt).toEqual({ minBuyIn: 1900, expiresAt: now + 30 * MIN });
 
+    p = startSession(p, { roomCode: settled.roomCode, tierId: 'basalt', buyIn: 1500, startedAt: now });
     p = applySettlement(p, { ...settled, payoutChips: 0, netChips: -1500, penaltyApplied: true, rpDelta: -10, newLockDurationMs: SECOND_STRIKE_LOCK_MS }, now);
     expect(p.earlyLeaveTimestamps).toEqual([now]);
     expect(p.competitiveLockedUntil).toBe(now + SECOND_STRIKE_LOCK_MS);
     expect(p.rp).toBe(0);
+  });
+
+  it('books a settlement once, however often the table sends it', () => {
+    const now = 10 * HOUR;
+    const code = 'COMP-BASALT-ABCDE';
+    const repo = createLocalProfileRepository(null, () => now);
+    const won: CompetitiveSessionSettlement = {
+      id: 'first', roomCode: code, tierId: 'basalt', reason: 'leave', buyInTotal: 1500, payoutChips: 1900, netChips: 400, activeHandsPlayed: 18,
+      requiredActiveHands: 18, commitmentFulfilled: true, escrowRp: 10, escrowForfeited: 0, rpDeduction: 0, rpDelta: 10, penaltyApplied: false,
+      severity: 'none', strikeCount: 0, newLockDurationMs: 0,
+    };
+    const session = { roomCode: code, tierId: 'basalt' as const, buyIn: 1500, startedAt: now };
+    let p = applySettlement(startSession(repo.load(), session), won, now);
+    expect(p.bankroll).toBe(5400);
+    // Browser "back" opens the table again: it repeats the settlement, nothing is open any more.
+    expect(applySettlement(p, won, now)).toBe(p);
+    // Same table, next session: the old settlement comes first and must not close the new one.
+    p = startSession(p, session);
+    expect(applySettlement(p, won, now)).toBe(p);
+    p = applySettlement(p, { ...won, id: 'second', payoutChips: 1000, netChips: -500, rpDelta: 0 }, now);
+    expect(p.bankroll).toBe(4900);
+    expect(p.openSession).toBeNull();
+    // The list of booked settlements survives a reload.
+    repo.save(p);
+    expect(repo.load().bookedSettlements).toEqual(['first', 'second']);
   });
 
   it('books the buy-in back when a session never settled', () => {

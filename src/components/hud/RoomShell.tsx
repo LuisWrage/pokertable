@@ -13,7 +13,7 @@ import { BetDraftProvider, useBetDraftController } from '../../hooks/useBetDraft
 import type { PublicTableState } from '../../types/protocol';
 import AdminDrawer from '../drawers/AdminDrawer';
 import LedgerDrawer from '../drawers/LedgerDrawer';
-import { roomUrl } from '../../hooks/useRoute';
+import { roomUrl, type Navigate } from '../../hooks/useRoute';
 import { recordRecentRoom } from '../../utils/recentRooms';
 import { copyText, fmtAmount, fmtChips } from '../common/format';
 import TableStage from '../table/TableStage';
@@ -54,9 +54,10 @@ import '../../styles/kyoto-feel.css';
 import '../../styles/kyoto-competitive.css';
 import { clearJoinIntent, readJoinIntent, saveSummary } from '../../competitive/clientSession';
 import { strikesInWindow } from '../../competitive/competitiveEngine';
-import { abandonOpenSession, applySettlement } from '../../competitive/profileStore';
+import { abandonOpenSession } from '../../competitive/profileStore';
+import { claimTable, releaseTable } from '../../competitive/tableLock';
 import { getTier } from '../../competitive/tiers';
-import { useCompetitiveProfile } from '../../hooks/useCompetitiveProfile';
+import { bookSettlement, readProfile, updateProfile, useCompetitiveProfile } from '../../hooks/useCompetitiveProfile';
 import AfkKickPopover from '../competitive/AfkKickPopover';
 import CompetitiveExitModal from '../competitive/CompetitiveExitModal';
 import OrbitStatus from '../competitive/OrbitStatus';
@@ -67,7 +68,7 @@ interface Props {
   roomCode: string;
   /** From an invite link to a public table: this person has priority there. */
   inviteKey?: string;
-  navigate: (path: string) => void;
+  navigate: Navigate;
 }
 
 const EMOJI_MUTE_KEY = 'pokerclub:emojiMuted';
@@ -157,19 +158,26 @@ export default function RoomShell({ roomCode, inviteKey, navigate }: Props) {
   // ---- competitive (ranked test tables): auto seat, settlement, exit dialog, AFK vote ----
   const competitive = state?.config.mode === 'competitive' && !!state.config.competitiveTierId;
   const compTier = competitive && state?.config.competitiveTierId ? getTier(state.config.competitiveTierId) : null;
-  const { profile, update: updateProfile } = useCompetitiveProfile();
+  const profile = useCompetitiveProfile();
   const [exitOpen, setExitOpen] = useState(false);
   const [leaving, setLeaving] = useState(false);
   const [afkTarget, setAfkTarget] = useState<{ seatIndex: number; rect: DOMRect } | null>(null);
-  const joinSentRef = useRef(false);
-  const settledRef = useRef(false);
-
-  // Lobby -> table: sit down once with the chosen buy-in (the server picks the chair).
+  // The lobby of another tab must not settle a table that is open here.
   useEffect(() => {
-    if (!competitive || conn.status !== 'open' || mySeatIndex !== null || joinSentRef.current) return;
+    if (readProfile().openSession?.roomCode !== roomCode) return;
+    void claimTable(roomCode);
+    return () => releaseTable(roomCode);
+  }, [roomCode]);
+
+  // Lobby -> table: sit down with the chosen buy-in (the server picks the chair), once per connection: a request
+  // that was on its way when the connection broke is lost and has to be sent again.
+  const joinSent = useRef(false);
+  useEffect(() => {
+    if (conn.status !== 'open') joinSent.current = false;
+    if (!competitive || conn.status !== 'open' || mySeatIndex !== null || joinSent.current) return;
     const intent = readJoinIntent(roomCode);
     if (!intent) return;
-    joinSentRef.current = true;
+    joinSent.current = true;
     conn.joinSeat(0, intent.name, undefined, { buyIn: intent.buyIn, strikesInLast24h: intent.strikesInLast24h, currentRp: intent.currentRp }, intent.matchReservationId);
   }, [competitive, conn, mySeatIndex, roomCode]);
   useEffect(() => {
@@ -182,22 +190,21 @@ export default function RoomShell({ roomCode, inviteKey, navigate }: Props) {
     clearJoinIntent(roomCode);
     updateProfile(abandonOpenSession);
     conn.disconnect();
-    navigate('/');
-  }, [competitive, mySeatIndex, conn, roomCode, updateProfile, navigate]);
+    navigate('/', { replace: true });
+  }, [competitive, mySeatIndex, conn, roomCode, navigate]);
 
   // Settled (leave, AFK kick, disconnect): book it into the profile and show the summary in the lobby.
-  const settlement = conn.competitiveSettlement;
+  const { competitiveSettlement: settlement, disconnect } = conn;
   useEffect(() => {
-    if (!settlement || settledRef.current) return;
-    settledRef.current = true;
-    const now = Date.now();
-    const rpBefore = profile.rp;
-    const next = updateProfile((p) => applySettlement(p, settlement, now));
-    saveSummary({ settlement, rpBefore, rpAfter: next.rp, bankrollAfter: next.bankroll, lockedUntil: next.competitiveLockedUntil });
+    if (!settlement) return;
+    const summary = bookSettlement(settlement);
+    // Not booked: the table repeats the end of an earlier session. A new one here goes on, otherwise it is over.
+    if (!summary && readProfile().openSession?.roomCode === roomCode) return;
+    if (summary) saveSummary(summary);
     clearJoinIntent(roomCode);
-    conn.disconnect();
-    navigate('/');
-  }, [settlement, profile.rp, updateProfile, roomCode, conn, navigate]);
+    disconnect();
+    navigate('/', { replace: true });
+  }, [settlement, roomCode, disconnect, navigate]);
 
   const compTableApi = useMemo<CompetitiveTableApi | null>(
     () => (competitive ? { onAfkSeat: (seatIndex, rect) => setAfkTarget({ seatIndex, rect }) } : null),

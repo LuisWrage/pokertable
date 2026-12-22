@@ -4109,6 +4109,7 @@ export class PokerTable {
       currentRp: c.currentRp,
     });
     const settlement: CompetitiveSessionSettlement = {
+      id: randomHex(8),
       roomCode: this.roomCode,
       tierId: tier.id,
       reason: isBroke && reason === 'leave' ? 'broke' : reason,

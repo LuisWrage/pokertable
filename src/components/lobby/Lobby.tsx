@@ -6,8 +6,9 @@ import { clearSummary, readSummary, type CompetitiveSummary } from '../../compet
 import { buildSeasonLeaderboard, localPosition } from '../../competitive/seasonLeaderboard';
 import { getRank, getRankForRp } from '../../competitive/tiers';
 import type { KeyValueStorage } from '../../competitive/profileStore';
-import { useCompetitiveProfile } from '../../hooks/useCompetitiveProfile';
-import { useCompetitiveRecovery } from '../../hooks/useCompetitiveRecovery';
+import { updateProfile, useCompetitiveProfile } from '../../hooks/useCompetitiveProfile';
+import { useLeftTable } from '../../hooks/useLeftTable';
+import type { Navigate } from '../../hooks/useRoute';
 import CompetitiveLobby from '../competitive/CompetitiveLobby';
 import CompetitiveSummaryModal from '../competitive/CompetitiveSummaryModal';
 import SeasonLeaderboard from '../competitive/SeasonLeaderboard';
@@ -32,7 +33,7 @@ import '../../styles/lobbyCraft.css';
 const MIN_ROOM_PX = 128;
 
 interface Props {
-  navigate: (path: string) => void;
+  navigate: Navigate;
 }
 
 function localStore(): KeyValueStorage | null {
@@ -56,7 +57,7 @@ export default function Lobby({ navigate }: Props) {
   /** The table the room keeps showing behind Rangliste / Shop. */
   const [tableView, setTableView] = useState<'casual' | 'competitive'>(() => (view === 'casual' ? 'casual' : 'competitive'));
   const mobile = useMobileLayout();
-  const { profile, update } = useCompetitiveProfile();
+  const profile = useCompetitiveProfile();
   const [name, setName] = useState(() => readPlayerName(localStore(), profile));
   const [nameEditRequest, setNameEditRequest] = useState(0);
   const account = useAccount();
@@ -78,11 +79,10 @@ export default function Lobby({ navigate }: Props) {
     writeLobbyView(localStore(), next);
   }, []);
 
-  useCompetitiveRecovery((s) => {
+  const leftTable = useLeftTable((s) => {
     setSummary(s);
     setViewState('competitive');
     setTableView('competitive');
-    update((p) => p); // the recovery booked the settlement: re-read bankroll and RP for the top line
   });
 
   useEffect(() => {
@@ -92,11 +92,11 @@ export default function Lobby({ navigate }: Props) {
 
   const onCommitName = useCallback(
     (raw: string) => {
-      const next = commitPlayerName(raw, name, localStore(), update);
+      const next = commitPlayerName(raw, name, localStore(), updateProfile);
       setName(next);
       renameAccount(next);
     },
-    [name, update],
+    [name],
   );
   const onCompetitivePreview = useCallback((p: CompetitivePreview) => setCompetitivePreview((cur) => (samePreview(cur, p) ? cur : p)), []);
   const onCasualPreview = useCallback((p: CasualPreview) => setCasualPreview((cur) => (samePreview(cur, p) ? cur : p)), []);
@@ -187,10 +187,10 @@ export default function Lobby({ navigate }: Props) {
             navigate={navigate}
             active={view === 'competitive'}
             profile={profile}
-            update={update}
             name={name}
             onNeedName={() => setNameEditRequest((n) => n + 1)}
             onPreview={onCompetitivePreview}
+            leftTable={leftTable}
           />
         </div>
         <div hidden={view !== 'casual'}>

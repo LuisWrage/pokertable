@@ -75,6 +75,8 @@ export interface CompetitiveRoomState {
 
 /** Final settlement of one competitive session (sent to the leaving player only). */
 export interface CompetitiveSessionSettlement {
+  /** The table repeats a settlement on every reconnect; the id lets the profile book it once. */
+  id?: string;
   roomCode: string;
   tierId: TierId;
   reason: 'leave' | 'afk_kick' | 'disconnect' | 'broke';

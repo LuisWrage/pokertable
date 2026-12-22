@@ -19,8 +19,12 @@ import {
   type MatchRequestResult,
 } from '../../competitive/matchClient';
 import { claimDailyReload, isCompetitiveLocked, startSession, type CompetitiveProfile } from '../../competitive/profileStore';
+import { claimTable } from '../../competitive/tableLock';
 import { COMPETITIVE_MAX_SEATS, COMPETITIVE_TIERS, type CompetitiveTier, type TierId } from '../../competitive/tiers';
+import { updateProfile } from '../../hooks/useCompetitiveProfile';
+import type { LeftTable } from '../../hooks/useLeftTable';
 import { useNow } from '../../hooks/useNow';
+import type { Navigate } from '../../hooks/useRoute';
 import { soundEngine } from '../../audio/soundEngine';
 import BuyInScale from '../lobby/BuyInScale';
 import { MAX_PLAYER_NAME } from '../lobby/lobbyState';
@@ -30,18 +34,25 @@ import { Emblem, LineIcon } from './CompIcon';
 import { fmtClock, fmtFactor, fmtInt, fmtLongClock } from './format';
 
 interface Props {
-  navigate: (path: string) => void;
+  navigate: Navigate;
   /** False while another lobby view is in front: timers pause, nothing is reported to the stage. */
   active: boolean;
   profile: CompetitiveProfile;
-  update: (fn: (p: CompetitiveProfile) => CompetitiveProfile) => CompetitiveProfile;
   /** The shared player name from the top line. */
   name: string;
   /** "Platz nehmen" without a name: the lobby opens the inline name edit instead. */
   onNeedName: () => void;
+  /** The table a buy-in is still at, or null. Until it is cleared up there is no new seat. */
+  leftTable: LeftTable | null;
   /** Live selection for the table above: tier (hovered or chosen), buy-in, locked. */
   onPreview: (preview: CompetitivePreview) => void;
 }
+
+const LEFT_TABLE_TEXT: Record<LeftTable['kind'], string> = {
+  asking: 'Deine letzte Partie wird noch abgerechnet …',
+  elsewhere: 'Du spielst gerade in einem anderen Tab.',
+  seated: 'Deine Partie läuft noch. Ohne dich wird sie nach 90 Sekunden abgerechnet.',
+};
 
 type TierStyle = CSSProperties & Record<'--tier-accent', string>;
 
@@ -58,7 +69,7 @@ export function tierLockReason(tier: CompetitiveTier, rp: number, bankroll: numb
  * buy-in scale and the single primary action. Hovering or choosing a tier, and every move of the buy-in, is reported
  * upwards so the table shows that tier's chips and felt signet.
  */
-export default function CompetitiveLobby({ navigate, active, profile, update, name, onNeedName, onPreview }: Props) {
+export default function CompetitiveLobby({ navigate, active, profile, name, onNeedName, onPreview, leftTable }: Props) {
   const [selected, setSelected] = useState<TierId | null>(null);
   const [hovered, setHovered] = useState<TierId | null>(null);
   const [buyIn, setBuyIn] = useState(0);
@@ -93,7 +104,7 @@ export default function CompetitiveLobby({ navigate, active, profile, update, na
   }, [active, shownTier.id, shownBuyIn, shownLocked, onPreview]);
 
   const nameOk = name.trim().length > 0;
-  const canStart = !blocked && !locked && buyIn >= effMin && buyIn <= effMax;
+  const canStart = !leftTable && !blocked && !locked && buyIn >= effMin && buyIn <= effMax;
 
   // Public tables (2B): the lobby asks the matchmaker for a seat. While the directory is not deployed every call
   // answers null and the old flow (own fresh room, local arrivals) stays exactly as it was.
@@ -128,12 +139,13 @@ export default function CompetitiveLobby({ navigate, active, profile, update, na
   }, [active, locked, tier.id, retryAt]);
 
   const enterRoom = useCallback(
-    (code: string, p: { tierId: TierId; buyIn: number; displayName: string; strikes: number }, matchReservationId?: string) => {
-      update((prof) => startSession({ ...prof, displayName: p.displayName }, { roomCode: code, tierId: p.tierId, buyIn: p.buyIn, startedAt: Date.now() }));
+    async (code: string, p: { tierId: TierId; buyIn: number; displayName: string; strikes: number }, matchReservationId?: string) => {
+      await claimTable(code); // before the buy-in moves, so no other tab takes it for a left table
+      updateProfile((prof) => startSession({ ...prof, displayName: p.displayName }, { roomCode: code, tierId: p.tierId, buyIn: p.buyIn, startedAt: Date.now() }));
       saveJoinIntent(code, { tierId: p.tierId, name: p.displayName, buyIn: p.buyIn, strikesInLast24h: p.strikes, currentRp: profile.rp, matchReservationId });
       navigate(`/room/${code}`);
     },
-    [navigate, profile.rp, update],
+    [navigate, profile.rp],
   );
 
   const handleResult = useCallback(
@@ -150,7 +162,7 @@ export default function CompetitiveLobby({ navigate, active, profile, update, na
       if (r?.status === 'reserved') {
         pending.current = null;
         setWaiting(null);
-        enterRoom(r.roomCode, p, r.reservationId);
+        void enterRoom(r.roomCode, p, r.reservationId);
         return true;
       }
       if (r?.status === 'waiting') {
@@ -160,7 +172,7 @@ export default function CompetitiveLobby({ navigate, active, profile, update, na
       // Off, unreachable or refused: the old way, an own fresh table.
       pending.current = null;
       setWaiting(null);
-      enterRoom(generateCompetitiveRoomCode(p.tierId), p);
+      void enterRoom(generateCompetitiveRoomCode(p.tierId), p);
       return true;
     },
     [enterRoom],
@@ -197,7 +209,7 @@ export default function CompetitiveLobby({ navigate, active, profile, update, na
       strikes: strikesInWindow(profile.earlyLeaveTimestamps, Date.now()).length,
     };
     if (!listing && !sawLimit.current) {
-      enterRoom(generateCompetitiveRoomCode(p.tierId), p);
+      void enterRoom(generateCompetitiveRoomCode(p.tierId), p);
       return;
     }
     pending.current = p;
@@ -209,7 +221,9 @@ export default function CompetitiveLobby({ navigate, active, profile, update, na
 
   // What the one primary action says. A tier that is only previewed keeps the button in place, quietly switched off.
   let cta: ReactNode = 'Platz nehmen';
-  if (locked) {
+  if (leftTable?.kind === 'seated') {
+    cta = 'Zurück an den Tisch';
+  } else if (locked) {
     cta = (
       <>
         <LineIcon name="lock" size={13} />
@@ -225,6 +239,8 @@ export default function CompetitiveLobby({ navigate, active, profile, update, na
   } else if (blocked === 'bankroll') {
     cta = 'Bankroll reicht nicht';
   }
+
+  const comeBack = leftTable?.kind === 'seated' ? () => navigate(`/room/${leftTable.roomCode}`) : null;
 
   const rangeMin = blocked ? tier.minBuyIn : effMin;
   const rangeMax = blocked ? tier.maxBuyIn : effMax;
@@ -300,7 +316,7 @@ export default function CompetitiveLobby({ navigate, active, profile, update, na
                 className="lc-text-btn lc-reload"
                 data-qa="daily-reload"
                 disabled={!reloadAvailable}
-                onClick={() => update((p) => claimDailyReload(p, Date.now()))}
+                onClick={() => updateProfile((p) => claimDailyReload(p, Date.now()))}
               >
                 <LineIcon name="reload" size={12} />
                 {reloadAvailable ? (
@@ -329,7 +345,12 @@ export default function CompetitiveLobby({ navigate, active, profile, update, na
           </p>
         </div>
 
-        {listing && !blocked && !locked && (
+        {leftTable && (
+          <p className="lc-match-status is-open" role="status" data-qa="left-table">
+            {LEFT_TABLE_TEXT[leftTable.kind]}
+          </p>
+        )}
+        {listing && !leftTable && !blocked && !locked && (
           <div className="lc-match" data-qa="match-choice">
             {waiting ? (
               <>
@@ -373,16 +394,16 @@ export default function CompetitiveLobby({ navigate, active, profile, update, na
         <div className="lc-hero-play">
           <div className="lc-hero-buyin">
             <Qty className="lc-buyin-value" numClassName="lc-buyin-number" value={fmtInt(shownValue)} unit="Chips" qa="buyin-value" />
-            <BuyInScale min={rangeMin} max={rangeMax} step={tier.bigBlind} value={shownValue} onChange={setBuyIn} disabled={!!blocked} />
+            <BuyInScale min={rangeMin} max={rangeMax} step={tier.bigBlind} value={shownValue} onChange={setBuyIn} disabled={!!blocked || !!leftTable} />
           </div>
           <button
             type="button"
-            className={`lc-cta${blocked || locked ? ' is-quiet' : ''}`}
+            className={`lc-cta${(blocked || locked || leftTable) && !comeBack ? ' is-quiet' : ''}`}
             data-qa="competitive-start"
-            disabled={!canStart || asking || !!waiting || retrySeconds > 0}
-            onClick={start}
+            disabled={!comeBack && (!canStart || asking || !!waiting || retrySeconds > 0)}
+            onClick={comeBack ?? start}
           >
-            {retrySeconds > 0 ? `Bitte warte ${retrySeconds} s` : cta}
+            {retrySeconds > 0 && !leftTable ? `Bitte warte ${retrySeconds} s` : cta}
           </button>
         </div>
 
