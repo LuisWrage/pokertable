@@ -41,7 +41,7 @@ export interface AccountEnv {
   DISCORD_CLIENT_ID?: string;
   DISCORD_CLIENT_SECRET?: string;
   /**
-   * LOCAL QA ONLY (wrangler.accounts-local.jsonc): base URL of a mock OAuth server (scripts/qa/oauth-mock.mjs) that
+   * LOCAL QA ONLY (wrangler.local.jsonc): base URL of a mock OAuth server (scripts/qa/oauth-mock.mjs) that
    * replaces both providers' endpoints. Never set it in wrangler.jsonc.
    */
   OAUTH_MOCK_BASE?: string;

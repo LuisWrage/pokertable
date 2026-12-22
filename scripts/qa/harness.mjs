@@ -3,26 +3,14 @@
  * page's PartySocket through Playwright's WebSocket routing. Fixed card order (rigged decks), scripted opponents,
  * a frozen clock (page Date.now === server now) and a log of every message the page sends.
  *
- * Nothing here ships with the app; it needs `vite` on :5173 (npm run dev:web) and a Playwright install.
+ * Nothing here ships with the app. It needs the site on :5173 (npm run dev) or at QA_BASE, and once the browser:
+ *   npx playwright install chromium
  */
-import { createRequire } from 'node:module';
+import { chromium } from 'playwright';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-
-const require = createRequire(import.meta.url);
-function loadPlaywright() {
-  for (const id of ['playwright', '/opt/node-tools/node_modules/playwright']) {
-    try {
-      return require(id);
-    } catch {
-      /* next */
-    }
-  }
-  throw new Error('Playwright is not installed.');
-}
-export const playwright = loadPlaywright();
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 export const BASE = process.env.QA_BASE ?? 'http://localhost:5173';
@@ -251,7 +239,7 @@ function mulberry(a) {
 }
 
 export async function launch() {
-  return playwright.chromium.launch({ executablePath: process.env.QA_CHROMIUM });
+  return chromium.launch();
 }
 
 /** New page at a CSS-pixel size; `touch` emulates a phone (coarse pointer, touch events). */

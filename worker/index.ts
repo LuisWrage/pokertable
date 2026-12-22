@@ -1,12 +1,9 @@
 /**
- * Cloudflare Workers entry (PartyServer), replacing the shut-down hosted PartyKit platform.
- *
- * Thin adapter only: the existing PartyKit room class in party/pokerRoom.ts runs unchanged.
- * Each room is a Durable Object named after the room code; the client keeps talking to
- * /parties/main/<ROOM_CODE> on the same origin, and everything else is served from dist/.
+ * Entry of the site on Cloudflare Workers. Each room is a Durable Object named after its room code and holds one
+ * `PokerRoom`; the browser talks to /parties/main/<ROOM_CODE> on the same origin. Matchmaking, accounts and the
+ * operator route have their own paths, everything else is a file from dist/.
  */
 import { Server, routePartykitRequest, type Connection, type ConnectionContext } from 'partyserver';
-import type * as Party from 'partykit/server';
 import type { RoomStorageLike } from '../party/persistence/outbox';
 import type { D1Like } from '../party/persistence/ingest';
 import { ledgerSender, runTransport, WAKE_DELAY_MS } from '../party/persistence/transport';
@@ -14,7 +11,7 @@ import { json, readJson } from '../party/http';
 import { parseCompetitiveRoomCode, type SavedSetup, type SetupStore } from '../party/roomConfig';
 import { isListableCode } from '../src/utils/publicCasual';
 import type { ServerMessage } from '../src/types/protocol';
-import PokerRoom from '../party/pokerRoom';
+import PokerRoom, { type RoomHost } from '../party/pokerRoom';
 import { CLOSE_CODES } from '../party/pokerTable';
 import { MatchDirectory, bracketOfCode, type MatchEnv } from './matchDirectory';
 import { checkedResume, opsStatus, poolMismatches, tokenMatches, type OpsResult } from '../party/persistence/ops';
@@ -26,8 +23,7 @@ import { gateParty } from './partyGate';
 export { MatchDirectory };
 
 /**
- * LEDGER_DB (2F): the global ledger (D1). Bound ONLY in wrangler.ledger-local.jsonc (local D1 simulation). Without
- * it the rooms keep enqueueing and no transport runs, exactly as before 2F.
+ * LEDGER_DB: the global ledger (D1). Without this binding the rooms keep their settled hands and nothing is sent.
  */
 type Env = MatchEnv & AccountEnv & { ASSETS: Fetcher; LEDGER_DB?: D1Like;
   /** Operator token (decision 4). Unset = the /ops/ route does not exist (404). Set only as a Worker secret. */
@@ -39,12 +35,12 @@ export class Main extends Server<Env> {
   /** Lazily built: the room name is only known once the first request arrives. */
   private get room(): PokerRoom {
     if (!this.poker) {
-      const roomShim = {
+      const host: RoomHost = {
         id: this.name,
         getConnection: (id: string) => this.getConnection(id),
-      } as unknown as Party.Room;
+      };
       const transport = !!this.env.LEDGER_DB && !!parseCompetitiveRoomCode(this.name);
-      this.poker = new PokerRoom(roomShim, this.ctx.storage as unknown as RoomStorageLike,
+      this.poker = new PokerRoom(host, this.ctx.storage as unknown as RoomStorageLike,
         transport ? () => this.ctx.waitUntil(this.wakeTransport()) : undefined, this.setupStore());
       // Recovery after a restart or eviction: pending rows are delivered without waiting for the next hand.
       if (transport) this.ctx.waitUntil(this.wakeTransport());
@@ -142,23 +138,23 @@ export class Main extends Server<Env> {
     // The socket opens only after onConnect resolves; a slow directory costs at most REGULARS_WAIT_MS.
     const room = this.room;
     await Promise.race([room.table.prepareRegulars().catch(err => logFailure('regulars_lease_failed', err, { room: this.name })), new Promise(r => setTimeout(r, REGULARS_WAIT_MS))]);
-    return room.onConnect(conn as unknown as Party.Connection, ctx as unknown as Party.ConnectionContext);
+    return room.onConnect(conn, ctx);
   }
 
   onMessage(conn: Connection, message: string | ArrayBuffer | ArrayBufferView) {
-    return this.room.onMessage(message, conn as unknown as Party.Connection);
+    return this.room.onMessage(message, conn);
   }
 
   onClose(conn: Connection) {
-    return this.room.onClose(conn as unknown as Party.Connection);
+    return this.room.onClose(conn);
   }
 
   onError(conn: Connection) {
-    return this.room.onError(conn as unknown as Party.Connection);
+    return this.room.onError(conn);
   }
 
   onRequest(req: Request) {
-    return this.room.onRequest(req as unknown as Party.Request);
+    return this.room.onRequest(req);
   }
 
   /* Outbox operations RPC (decision 4). Only reachable through the token-guarded /ops/ route below. */

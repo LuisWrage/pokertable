@@ -1,5 +1,4 @@
 import type { RoomStorageLike } from './persistence/outbox';
-import type * as Party from 'partykit/server';
 import { createCasualEconomyAdapter } from '../src/engine/economyHooks';
 import type { CompletedHandRecord } from '../src/types/economy';
 import { PokerTable } from './pokerTable';
@@ -12,8 +11,21 @@ const MAX_HAND_HISTORY = 50;
 /** The longest legal room setup is well below this. */
 const MAX_SETUP_BYTES = 4096;
 
+/** One open socket, as the worker hands it over. */
+export interface RoomConnection {
+  readonly id: string;
+  send(data: string): void;
+  close(code?: number, reason?: string): void;
+}
+
+/** The room around the table: its code and its open sockets. */
+export interface RoomHost {
+  readonly id: string;
+  getConnection(id: string): RoomConnection | undefined;
+}
+
 /**
- * Server-authoritative No-Limit Hold'em table (PartyKit party "main").
+ * Server-authoritative No-Limit Hold'em table, one per room code (worker/index.ts).
  *
  * WebSocket:  wss://<host>/parties/main/<ROOM_CODE>
  *   Creator's first connect may carry setup query params: sb, bb, stack, timer, seats, pw
@@ -28,11 +40,11 @@ const MAX_SETUP_BYTES = 4096;
  *
  * All game logic lives in the transport-agnostic `PokerTable` (party/pokerTable.ts).
  */
-export default class PokerRoom implements Party.Server {
+export default class PokerRoom {
   readonly table: PokerTable;
   readonly handHistory: CompletedHandRecord[] = [];
 
-  constructor(readonly room: Party.Room, storage?: RoomStorageLike, onSettled?: () => void, setupStore?: SetupStore) {
+  constructor(readonly room: RoomHost, storage?: RoomStorageLike, onSettled?: () => void, setupStore?: SetupStore) {
     this.table = new PokerTable({
       roomCode: room.id, storage, onSettled, setupStore,
       economy: createCasualEconomyAdapter((record) => {
@@ -50,7 +62,7 @@ export default class PokerRoom implements Party.Server {
     });
   }
 
-  async onConnect(conn: Party.Connection, ctx: Party.ConnectionContext): Promise<void> {
+  async onConnect(conn: RoomConnection, ctx: { request: Request }): Promise<void> {
     let params: Record<string, string> = {};
     try {
       params = Object.fromEntries(new URL(ctx.request.url).searchParams.entries());
@@ -60,22 +72,22 @@ export default class PokerRoom implements Party.Server {
     await this.table.connect(conn.id, params);
   }
 
-  async onMessage(message: string | ArrayBuffer | ArrayBufferView, sender: Party.Connection): Promise<void> {
+  async onMessage(message: string | ArrayBuffer | ArrayBufferView, sender: RoomConnection): Promise<void> {
     await this.table.handleRaw(sender.id, typeof message === 'string' ? message : null);
   }
 
-  async onClose(conn: Party.Connection): Promise<void> {
+  async onClose(conn: RoomConnection): Promise<void> {
     await this.table.disconnect(conn.id);
   }
 
-  async onError(conn: Party.Connection): Promise<void> {
+  async onError(conn: RoomConnection): Promise<void> {
     await this.table.disconnect(conn.id);
   }
 
-  async onRequest(req: Party.Request): Promise<Response> {
+  async onRequest(req: Request): Promise<Response> {
     if (req.method === 'GET') return json(this.table.getRoomInfo());
     if (req.method === 'POST') {
-      const setup = parseSetupFromJson(await readJson(req.body as ReadableStream<Uint8Array> | null, MAX_SETUP_BYTES));
+      const setup = parseSetupFromJson(await readJson(req.body, MAX_SETUP_BYTES));
       if (!setup) return json({ error: 'BAD_REQUEST' }, 400);
       const ok = await this.table.configure(setup);
       return ok
@@ -85,5 +97,3 @@ export default class PokerRoom implements Party.Server {
     return json({ error: 'METHOD_NOT_ALLOWED' }, 405);
   }
 }
-
-PokerRoom satisfies Party.Worker;

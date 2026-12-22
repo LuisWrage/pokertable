@@ -1,4 +1,4 @@
-// Run: npx wrangler dev --config wrangler.matchmaking-local.jsonc --port 8787   then   NO_PROXY=localhost node scripts/qa/match-e2e-local.mjs
+// Run: npx wrangler dev --config wrangler.local.jsonc --port 8787   then   NO_PROXY=localhost node scripts/qa/match-e2e-local.mjs
 // Local end-to-end (wrangler dev, local Durable Objects only): lobby API -> seat hold -> WebSocket join -> sim fill -> hand.
 const BASE = process.env.BASE ?? 'http://localhost:8787';
 const fails = [];

@@ -1,9 +1,6 @@
-// NUR LOKAL (Konten mit Google/Discord-Login). Nicht deployen.
-//   npx wrangler d1 migrations apply LEDGER_DB --local --config wrangler.accounts-local.jsonc --persist-to <dir>
-//   node scripts/qa/oauth-mock.mjs 9999 &
-//   npx wrangler dev --local --config wrangler.accounts-local.jsonc --port 8787 --persist-to <dir>
-// Same worker name as wrangler.jsonc (one Durable Object namespace). The client ids below are fakes for the mock
-// OAuth server; the real ones are Worker secrets (wrangler secret put GOOGLE_CLIENT_ID ...), never in a config file.
+// ONLY LOCAL, never deploy: the whole site on this computer, with matchmaking, ledger and login (npm run dev).
+// Same worker name as wrangler.jsonc, so both use one Durable Object namespace. The client ids below are fakes for the
+// login stand-in (scripts/qa/oauth-mock.mjs); the real ones are Worker secrets, never in a config file.
 {
   "name": "pokertable",
   "main": "worker/index.ts",

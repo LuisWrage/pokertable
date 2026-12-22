@@ -1,6 +1,6 @@
 // Local end-to-end for public Casual (wrangler dev, local Durable Objects only, no external worker):
 // two clients, /api/match/watch, real table switch, join, abort-free double tap, six-person cap, sleeping table.
-//   npx wrangler dev --local --config wrangler.matchmaking-local.jsonc --port 8787
+//   npx wrangler dev --local --config wrangler.local.jsonc --port 8787
 //   NO_PROXY=localhost node scripts/qa/casual-hop-local.mjs
 const BASE = process.env.BASE ?? 'http://localhost:8787';
 const fails = [];

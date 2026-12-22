@@ -1,8 +1,8 @@
 /**
- * Accounts end to end against `wrangler dev --local --config wrangler.accounts-local.jsonc` and the mock provider
- * (scripts/qa/oauth-mock.mjs on :9999). Two devices of one person, guest migration, name sync, Discord link,
+ * Accounts end to end against `npm run dev` with an empty store (delete .wrangler/ first) and the stand-in for the
+ * providers (scripts/qa/oauth-mock.mjs on :9999). Two devices of one person, guest migration, name sync, Discord link,
  * refused consent, sign-out, delete. Never runs against production.
- *   QA_BASE=http://localhost:8787 node scripts/qa/account-flow.mjs [tag]
+ *   node scripts/qa/account-flow.mjs [tag]
  */
 import { launch, BASE, settle, shot } from './harness.mjs';
 

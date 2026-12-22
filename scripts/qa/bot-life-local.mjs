@@ -1,6 +1,6 @@
 // Local check of livelier bots (wrangler dev, local Durable Objects): one person plays check/fold at a public
 // casual table, sends an emote every 25 s, and we count bot emotes, replies, tomatoes and shown cards.
-//   npx wrangler dev --local --config wrangler.matchmaking-local.jsonc --port 8787
+//   npx wrangler dev --local --config wrangler.local.jsonc --port 8787
 //   NO_PROXY=localhost MINUTES=4 node scripts/qa/bot-life-local.mjs
 const BASE = process.env.BASE ?? 'http://localhost:8787';
 const MINUTES = Number(process.env.MINUTES ?? 4);

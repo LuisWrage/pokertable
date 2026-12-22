@@ -1,7 +1,6 @@
 /**
- * Global side of the room -> shared DB data flow, written for Cloudflare D1 (Schritt 2B, Abschnitt 3).
- * 2F: called by the room's outbox transport (worker/index.ts) when the Worker has a LEDGER_DB binding. There is no
- * such binding in wrangler.jsonc yet, so production does not call this; wrangler.ledger-local.jsonc binds a local D1.
+ * Global side of the room -> shared DB data flow, written for Cloudflare D1. Called by the room's outbox transport
+ * (worker/index.ts) when the Worker has a LEDGER_DB binding.
  *
  * D1 has no interactive transactions (BEGIN/COMMIT are rejected). `db.batch([...])` is atomic but cannot run
  * JavaScript between its statements. Therefore:

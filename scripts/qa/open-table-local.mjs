@@ -1,7 +1,7 @@
 /**
  * "Tisch erstellen" against the local worker: public table created in the lobby, seats fill up, a stranger and an
  * invited guest open it; private table stays empty.
- *   npm run build && WRANGLER_SEND_METRICS=false npx wrangler dev --local --config wrangler.matchmaking-local.jsonc --port 8787
+ *   npm run build && WRANGLER_SEND_METRICS=false npx wrangler dev --local --config wrangler.local.jsonc --port 8787
  *   NO_PROXY=localhost node scripts/qa/open-table-local.mjs [outDir]
  */
 import { createRequire } from 'node:module';
