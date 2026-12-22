@@ -79,6 +79,15 @@ export function buildPresets(state: PublicTableState, opts: ActionOptions): Pres
   return out;
 }
 
+/**
+ * The quick size to highlight for an amount. Several can resolve to the same amount (33 % and 50 % both = min bet):
+ * the first one counts, except that the whole stack is always "All-In".
+ */
+export function presetFor(presets: Preset[], amount: number): string | undefined {
+  const same = presets.filter((p) => p.amount === amount);
+  return (same.find((p) => p.id === 'allin') ?? same[0])?.id;
+}
+
 /** Which of a seat's two cards are face-up for this viewer. */
 export function visibleCardMask(seat: PublicSeatState, isMe: boolean): boolean[] {
   const cards = seat.holeCards;

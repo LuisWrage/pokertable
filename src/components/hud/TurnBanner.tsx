@@ -19,7 +19,7 @@ interface Banner {
 function bannerFor(state: PublicTableState, mySeatIndex: number | null, showPause: boolean): Banner | null {
   const seated = state.seats.filter((s) => s !== null).length;
   // Hand decided: who wins and with what, in the free status area (the table itself stays clear).
-  if (state.lastHandLog && state.lastHandLog.handId === state.handId && (state.street === 'showdown' || state.street === 'waiting')) {
+  if (state.lastHandLog?.handId === state.handId) {
     const heroId = mySeatIndex !== null ? state.seats[mySeatIndex]?.playerId ?? null : null;
     const line = winnerLine(state.lastHandLog, heroId);
     if (line) return { key: `win-${state.handId}`, text: line, tone: 'result' };
@@ -46,12 +46,15 @@ export default function TurnBanner({ state, mySeatIndex, showPause = false }: Pr
   const b = bannerFor(state, mySeatIndex, showPause);
   const hero = b?.tone === 'hero';
   return (
-    <div className="kyoto-turn-banner-slot" aria-live="polite">
+    <div className="kyoto-turn-banner-slot">
+      {/* Spoken: the own turn, breaks and results. Every other player's turn would bury them. */}
+      <span className="kyoto-sr-only" aria-live="polite">{b && !b.key.startsWith('opp-') ? b.text : ''}</span>
       <AnimatePresence mode="wait" initial={false}>
         {b && (
           <motion.div
             // The hero key stays constant during the hero's turn so the pulse never restarts mid-turn.
             key={hero ? 'hero' : b.key}
+            aria-hidden
             className={`kyoto-turn-text is-${b.tone}`}
             data-qa={b.tone === 'result' ? 'winner-line' : 'turn-banner'}
             initial={{ opacity: 0 }}

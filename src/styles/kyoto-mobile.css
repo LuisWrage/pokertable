@@ -261,6 +261,11 @@ html:has(.m-room) body {
 .kyoto-stage.is-portrait .kyoto-player-action-tag { margin-top: 0; font-size: 10px; line-height: 11px; }
 .kyoto-stage.is-portrait .kyoto-player-action-tag.tabular-nums { font-size: 11.5px; line-height: 12px; font-weight: 600; color: #FFFFFF; }
 .kyoto-stage.is-portrait .kyoto-allin-word { display: block; font-weight: 600; color: #F4EFE6; }
+/* Tablet held upright: the stools have room for the long form. */
+@container (min-width: 460px) {
+  .kyoto-stage.is-portrait .kyoto-flag-long { display: inline; }
+  .kyoto-stage.is-portrait .kyoto-flag-short { display: none; }
+}
 /* Host / bot hints are the first thing to go: they show only while the stool has no status line. */
 .kyoto-stage.is-portrait .kyoto-host { font-size: 9px; }
 .kyoto-stage.is-portrait .kyoto-stool-text:has(.kyoto-player-action-tag) .kyoto-host { display: none; }
@@ -546,7 +551,7 @@ html:has(.m-room) body {
   cursor: pointer;
 }
 .m-raise-close { background: transparent; color: #8B929E; }
-.m-step:disabled { color: #5F6672; }
+.m-step:disabled { color: var(--ink-muted); }
 .m-step:active:not(:disabled), .m-preset:active, .m-raise-more:active { background: rgba(255, 255, 255, 0.1); }
 .m-slider { flex: 1; min-width: 0; display: flex; align-items: center; }
 .m-slider .kyoto-pslider { height: 44px; }
@@ -601,8 +606,8 @@ html:has(.m-room) body {
   cursor: pointer;
 }
 .m-pre.is-on { background: #24344C; color: #FFFFFF; }
-.m-pre-led { width: 7px; height: 7px; border-radius: 2px; background: rgba(255, 255, 255, 0.16); }
-.m-pre.is-on .m-pre-led { background: #7FB2E8; }
+.m-pre-led { width: 7px; height: 7px; border: 1px solid var(--ink-muted); border-radius: 2px; }
+.m-pre.is-on .m-pre-led { background: #4EA0E3; border-color: #4EA0E3; }
 
 /* Post-hand "Zeigen" menu in the dock zone, big and easy to tap */
 .m-reveal { display: flex; justify-content: center; width: 100%; }

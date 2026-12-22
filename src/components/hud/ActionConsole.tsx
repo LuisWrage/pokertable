@@ -6,7 +6,7 @@ import { useBetDraft } from '../../hooks/useBetDraft';
 import { getCoarseSliderStep, stepBetAmount } from '../../utils/betRounding';
 import { isModalOpen } from '../../utils/modalOpen';
 import { fmtAmount } from '../common/format';
-import { buildPresets, clamp, computeActionOptions, isHandLive } from '../common/game';
+import { buildPresets, presetFor, clamp, computeActionOptions, isHandLive } from '../common/game';
 import AmountField from './AmountField';
 import KyotoPrecisionSlider from './KyotoPrecisionSlider';
 import PreActions from './PreActions';
@@ -109,8 +109,7 @@ export default function ActionConsole({ state, me, showBB, column = false }: Pro
     draft?.setTotal(v);
     setArmed?.(true);
   };
-  // Several presets can resolve to the same amount (e.g. 33% and 50% both = min bet): highlight only the first.
-  const activePresetId = presets.find((p) => p.amount === sliderValue)?.id;
+  const activePresetId = presetFor(presets, sliderValue);
   const callWord = opts.canCheck ? 'Check' : opts.callIsAllIn ? 'All-In' : 'Call';
   const callAmt = opts.canCheck ? '' : fmt(opts.callAmount);
   const callAction: PlayerActionType = opts.canCheck ? 'check' : opts.callIsAllIn ? 'allin' : 'call';
@@ -177,7 +176,7 @@ export default function ActionConsole({ state, me, showBB, column = false }: Pro
                   <path d="M6 12h12" />
                 </svg>
               </button>
-              <span className={`kyoto-col-value tabular-nums ${fmt(sliderValue).length >= 9 ? 'is-long' : ''}`} data-qa="col-amount" aria-live="polite">{fmt(sliderValue)}</span>
+              <span className={`kyoto-col-value tabular-nums ${fmt(sliderValue).length >= 9 ? 'is-long' : ''}`} data-qa="col-amount">{fmt(sliderValue)}</span>
               <button type="button" className="kyoto-col-step" aria-label="Mehr" data-qa="col-plus" disabled={sliderValue >= maxTo} onClick={() => nudge(1)}>
                 <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden>
                   <path d="M6 12h12M12 6v12" />
@@ -250,7 +249,7 @@ export default function ActionConsole({ state, me, showBB, column = false }: Pro
               <AmountField key={`${state.handId}:${state.actionSeq}`} value={sliderValue} min={opts.minTo} max={maxTo} onAmount={setTotal} onConfirm={() => doRaise?.()} />
               <StagingBar variant="dock" />
             </span>
-            <span className="kyoto-slider-bb">{(sliderValue / Math.max(1, bb)).toFixed(1).replace('.', ',')} BB</span>
+            <span className="kyoto-slider-bb">{fmtAmount(sliderValue, bb, true)}</span>
           </div>
         </>
       )}

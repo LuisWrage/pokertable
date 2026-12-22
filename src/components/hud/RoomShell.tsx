@@ -614,6 +614,7 @@ export default function RoomShell({ roomCode, inviteKey, navigate }: Props) {
   if (!state) {
     return (
       <div className="hud-room">
+        <div className="kyoto-viewport kyoto-viewport--live" aria-hidden />
         <TableGate
           roomCode={roomCode}
           fatal={conn.fatal}
