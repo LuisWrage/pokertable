@@ -1,5 +1,6 @@
 /**
  * Hard cases on one table: long names, big stacks, BB decimals, several bets, an all-in and side pots, hero on the clock.
+ * Then everybody is all-in with every hand shown: the longest pot line lies free between the hands.
  *   node scripts/qa/stress.mjs <WxH,...> [seats] [tag]
  */
 import { launch, openPage, MockRoom, BASE, settle, shot, measure } from './harness.mjs';
@@ -30,6 +31,16 @@ const policy = () => {
     if (n === 3) return ['raise', seat.stack + seat.currentBet];
     return ['fold'];
   };
+};
+/** Different stacks, everybody all-in: one side pot after the other, written as "8 Pots 999.999". */
+const allInTable = {
+  timings: { runoutStepMs: 60000 },
+  patch: (st) => {
+    if (st.sidePots.length < 2) return st;
+    st.sidePots = Array.from({ length: 8 }, () => st.sidePots[0]);
+    st.potTotal = 999999;
+    return st;
+  },
 };
 
 const all = [];
@@ -68,6 +79,37 @@ for (const [w, h] of sizes) {
   await station('bb');
   console.log(`${id} errors ${page.errors.slice(0, 3)}`);
   await page.context().close();
+
+  const shown = await new MockRoom({ seats, stack: 1000, ...allInTable }).init();
+  const table = await openPage(browser, { w, h, dpr: 2 });
+  await shown.attach(table);
+  await table.goto(`${BASE}/room/CLUB-QA234`);
+  await table.waitForFunction(() => !!document.querySelector('[data-qa="portrait-table"], .kyoto-stage'), null, { timeout: 15000 });
+  await shown.fill(0);
+  await shown.seatHero(0);
+  shown.table.debugServerState().seats.forEach((s, i) => { s.stack = 1000 - i * 90; });
+  await shown.start();
+  await shown.shoveAll();
+  await table.waitForFunction(() => /\d Pots/.test(document.querySelector('[data-qa="pot"]')?.textContent ?? ''), null, { timeout: 15000 });
+  await settle(table, 2500);
+  const line = await table.evaluate(() => {
+    const pot = document.querySelector('[data-qa="pot"]');
+    const range = document.createRange();
+    range.selectNodeContents(pot);
+    const t = range.getBoundingClientRect();
+    const hands = [...document.querySelectorAll('.kyoto-stage img.kyoto-card:not([alt=""])')];
+    const covered = hands.filter((el) => {
+      const c = el.getBoundingClientRect();
+      return Math.min(t.right, c.right) - Math.max(t.left, c.left) > 1 && Math.min(t.bottom, c.bottom) - Math.max(t.top, c.top) > 3;
+    });
+    return { text: pot.textContent, hands: hands.length, covered: covered.map((el) => `${el.alt} by ${(t.right - el.getBoundingClientRect().left).toFixed(1)}px`) };
+  });
+  await shot(table, `${tag}/${id}-allin`);
+  const problems = line.covered.map((card) => `"${line.text}" under ${card}`);
+  if (line.hands < 2 * seats) problems.push(`only ${line.hands} cards are shown`);
+  all.push({ id, name: 'allin', problems });
+  console.log(`${id} allin ${problems.length ? 'PROBLEMS\n  ' + problems.join('\n  ') : `ok, "${line.text}"`}`);
+  await table.context().close();
 }
 await browser.close();
 const bad = all.filter((s) => s.problems.length);

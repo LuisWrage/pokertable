@@ -200,6 +200,17 @@ export class MockRoom {
     return this.state();
   }
 
+  /** Everybody moves all-in, the page's own seat too; the board then runs out. */
+  async shoveAll() {
+    for (let k = 0; k < 2 * this.o.seats && this.state().activeSeatIndex !== null; k++) {
+      const st = this.state();
+      const seat = st.seats[st.activeSeatIndex];
+      const action = st.currentHighBet >= seat.stack + seat.currentBet ? 'call' : 'allin';
+      if (seat.seatIndex === 0) await this.table.handleMessage(this.pageConnId, { type: 'game:action', handId: st.handId, actionSeq: st.actionSeq, action });
+      else await this.npcAct(seat.seatIndex, action);
+    }
+  }
+
   /** Send the page its last table state again, through the current `patch` (a state change under the finger). */
   resend() {
     const l = this.lastPageSync;

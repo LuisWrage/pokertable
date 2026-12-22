@@ -68,7 +68,6 @@ const nineAllIn = {
   },
   policy: null,
 };
-const shove = (st, seat) => (st.currentHighBet >= seat.stack + seat.currentBet ? ['call'] : ['allin']);
 
 const SCENES = {
   'lobby-casual': (ctx) => lobby(ctx),
@@ -112,13 +111,7 @@ const SCENES = {
   'table-extreme': (ctx) => table(ctx, { seats: 9, room: extremeRoom, policy: raiseThenFold(1000000) }).then((t) => t.page),
   'table-allin-9': async (ctx) => {
     const { page, room } = await table(ctx, nineAllIn);
-    for (let k = 0; k < 12 && room.state().activeSeatIndex !== null; k++) {
-      const st = room.state();
-      const seat = st.seats[st.activeSeatIndex];
-      const [action] = shove(st, seat);
-      if (seat.seatIndex === 0) await room.table.handleMessage(room.pageConnId, { type: 'game:action', handId: st.handId, actionSeq: st.actionSeq, action });
-      else await room.npcAct(seat.seatIndex, action);
-    }
+    await room.shoveAll();
     await settle(page, 1500);
     await shot(page, `${tag}/table-allin-9-bets/${ctx.id}`);
     await page.waitForFunction(() => document.querySelector('[data-qa="winner"], [data-qa="winner-line"]'), null, { timeout: 20000 });

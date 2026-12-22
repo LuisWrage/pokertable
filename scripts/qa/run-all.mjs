@@ -28,7 +28,7 @@ const CHECKS = [
   [CORE, 'flow', '393x852,375x667', '6'],
   ['', 'flow', '393x852,844x390,852x393', '9'],
   [CORE, 'flows'],
-  [CORE, 'stress', '393x852,852x393', '9'],
+  [CORE, 'stress', '375x667,393x852,852x393', '9'],
   [CORE, 'overlays', '393x852,852x393'],
   [CORE, 'look'],
   ['', 'keyboard'],

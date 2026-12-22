@@ -14,7 +14,7 @@ Diese Datei ist das Gedächtnis des Audits: jeder Befund steht hier mit Beleg, U
 3. Der Server war an mehreren Stellen zu gutgläubig, etwa bei Verbindungs-Kennungen, erfundenen Tischcodes und Aufrufen von fremden Webseiten.
 4. Nach einem Neustart oder Deploy vergaß ein Tisch Passwort, Einstellungen und Einladung.
 5. Die Oberfläche sah gut aus, hatte aber auf kleinen und quer gehaltenen Bildschirmen viele Stellen, an denen Text abgeschnitten oder verdeckt war.
-6. Auf dem Desktop ruckelte ausgerechnet die häufigste Bewegung, das Wegwerfen der Karten.
+6. Mit künstlich gebremstem Rechner ruckelt am Desktop das Wegwerfen der Karten, vorher wie nachher (F-1); bei normaler Geschwindigkeit läuft es flüssig. Das Austeilen läuft gebremst jetzt mit 46 statt 28 Bildern pro Sekunde.
 7. Die Spuren der Runde-für-Runde-Arbeit waren überall: 27 Gestaltungsdateien, die sich gegenseitig überschrieben, Farben ohne gemeinsame Quelle, Anleitungen, die nicht mehr stimmten.
 8. Eine einzige Server-Datei mit über 4.300 Zeilen machte jede Änderung riskant.
 9. Heute sind alle kritischen und hohen Befunde behoben. Fehler in Regeln, Server und Abrechnung sichern Tests, die vorher rot waren; Fehler im Aussehen sichern Prüfungen im Browser und der Bildvergleich.
@@ -26,7 +26,7 @@ Diese Datei ist das Gedächtnis des Audits: jeder Befund steht hier mit Beleg, U
 | --- | --- | --- |
 | 1 | Regeln, Fairness und Abrechnung: A-1, A-2, B-1 bis B-7, C-1 bis C-4, C-9, C-10 | behoben, jeder Fall mit eigenem Test |
 | 2 | Tische überstehen Neustart und Verbindungsabbruch: B-5, C-12, C-14, K-1 | behoben |
-| 3 | Kleine und quer gehaltene Bildschirme: D-1 bis D-22, D-51 bis D-64 | behoben bis auf das Formular „Tisch erstellen“ (D-7, kommt mit PR 63), gekürzte Namen am Handy (D-15) und das Tablet hochkant (D-29) |
+| 3 | Kleine und quer gehaltene Bildschirme: D-1 bis D-22, D-51 bis D-65 | behoben bis auf das Formular „Tisch erstellen“ (D-7, kommt mit PR 63), gekürzte Namen am Handy (D-15) und das Tablet hochkant (D-29) |
 | 4 | Gestaltungsdateien ohne Ordnung: G-1 bis G-9 | 17 statt 27 Dateien, benannte Farben und Ebenen, 247 statt 564 verschiedene Farbwerte |
 | 5 | Riesige Dateien: G-10, J-1 | Server in 24 Teile, Tischrahmen in Bausteine, Startseite lädt die Hälfte |
 
@@ -197,6 +197,7 @@ Beurteilt nur anhand von Bildern: 24 Bildschirme in 16 Größen (`scripts/qa/gal
 | D-62 | hoch | All-in quer und am Desktop: Die eigenen, offen gezeigten Karten verdecken den Pot. Entstanden durch meine erste Reparatur von D-5, gefunden von der Gegenprüfung. | Die Berechnung der Ablageplätze kannte die Pot-Zeile nicht. | Pot-Zeile frei halten, Karten bleiben auf dem Tuch; mehrere Pots als „3 Pots“ in einer Zeile. | behoben (`shown-hands.mjs`, `tableChipGeometry.test.ts`) |
 | D-63 | mittel | Shop: Der Strich durch frühere Preise fehlte bei einzelnen Zeilen. | Zahl und „€“ sind ein eigener Kasten, der den Strich nicht übernimmt. | Strich weitergeben. | behoben (`cosmetics.mjs`; ob die Preise dort stehen sollen: Frage 3) |
 | D-64 | niedrig | 1024x768: Die offene Rangliste liegt auf dem Holzrand des Tisches. | Sie wich nur den Hockern aus. | Sie weicht auch dem Tisch aus und zeigt dann fünf statt sechs Zeilen. | behoben (`look.mjs`) |
+| D-65 | niedrig | Handy hochkant, neun Spieler im All-in: Die aufgedeckte Hand rechts verdeckt das Ende des Pot-Betrags („8 Pots 6,03 Mio“, bis 375 breit). Gefunden beim Durchsehen der Nachher-Bilder. | Der Betrag beginnt neben den Chips und war für die Lücke bis zur Hand zu breit. | Zeile bei sieben bis neun Plätzen eine Stufe kleiner und enger. | behoben (`stress.mjs` prüft jetzt auch den Tisch mit allen im All-in, vorher rot) |
 
 ### E. Handy und Tablet
 
@@ -209,7 +210,7 @@ Beurteilt nur anhand von Bildern: 24 Bildschirme in 16 Größen (`scripts/qa/gal
 
 | Kennung | Schwere | Befund und Beleg | Ursache | Lösung | Status |
 | --- | --- | --- | --- | --- | --- |
-| F-1 | mittel | Fold am Desktop ruckelt bei schwacher CPU: 16 Bilder pro Sekunde (4x gedrosselt, `perf.mjs 1366x768`). Alle anderen Szenen liegen bei 39 bis 57. | noch zu klären | – | bleibt (bei normaler Geschwindigkeit 60 Bilder pro Sekunde, kein langer Takt; der Wert unter 4-facher Drosselung schwankt zwischen 10 und 26 und ändert sich nicht, wenn man Schatten, Filter, Lichtschein oder die Fold-Bewegung einzeln abschaltet. Der Testrechner zeichnet ohne Grafikchip 4 Millionen Bildpunkte je Bild. Steht auf der Geräte-Prüfliste.) |
+| F-1 | mittel | Fold am Desktop ruckelt bei schwacher CPU: 16 Bilder pro Sekunde in der ersten Messung (4x gedrosselt, `perf.mjs 1366x768`). Alle anderen Szenen liegen bei 39 bis 57. | Der Testrechner zeichnet ohne Grafikchip 4 Millionen Bildpunkte je Bild. | – | bleibt (am Ende nacheinander auf demselben Rechner gemessen: alter Stand 20 und 30 Bilder, neuer Stand 28, 29 und 32, also kaum ein Unterschied. Schatten, Filter, Lichtschein oder die Bewegung einzeln abzuschalten ändert nichts. Ohne Drosselung 60 Bilder pro Sekunde und kein langer Takt. Steht auf der Geräte-Prüfliste.) |
 | F-2 | mittel | Der Sticker wird während des Flugs kurz durchsichtig (`sticker.mjs`, dunkelster Wert 0,45 bzw. 0,74). | noch zu klären, evtl. Messung unter Last | – | behoben (Ursache: der geflogene Sticker verblasste nach fester Zeit, bevor der am Tisch übernahm; dreimal parallel unter Last geprüft) |
 | F-3 | niedrig | Ein roter Puls am Bildrand war programmiert, konnte aber nie erscheinen. | Übrig geblieben. | Entfernt. | behoben |
 

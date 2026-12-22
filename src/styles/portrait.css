@@ -244,8 +244,10 @@ html:has(.m-room) body {
 .kyoto-stage.is-portrait .m-pot-label { font-family: var(--font-ui); font-size: var(--text-13); font-weight: 600; color: var(--wood-hinoki); }
 .kyoto-stage.is-portrait .m-pot-value { font-family: var(--font-mono); font-variant-numeric: tabular-nums; font-size: var(--text-14); font-weight: 700; color: var(--white); }
 /* 7 to 9 seats: the chips lie left of the amount and shown hands on both sides. A long amount grows to the right,
-   away from the chips. */
-.kyoto-stage.is-portrait:not(.is-roomy) .m-pot { translate: max(-50%, -9.4cqw) -50%; }
+   away from the chips, and "8 Pots 999.999" still ends before the shown hand at 3 o'clock (stress.mjs). */
+.kyoto-stage.is-portrait:not(.is-roomy) .m-pot { gap: 4px; translate: max(-50%, -9.4cqw) -50%; }
+.kyoto-stage.is-portrait:not(.is-roomy) .m-pot-label { font-size: var(--text-12); }
+.kyoto-stage.is-portrait:not(.is-roomy) .m-pot-value { font-size: var(--text-13); letter-spacing: -0.05em; }
 .kyoto-stage.is-portrait .m-pause {
   position: absolute;
   translate: -50% -50%;
