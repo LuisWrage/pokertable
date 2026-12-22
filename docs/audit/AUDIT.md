@@ -32,10 +32,10 @@ Bilder pro Sekunde auf dem Produktions-Build, CPU vierfach gedrosselt: Austeilen
 
 | Kennung | Schwere | Befund und Beleg | Ursache | Lösung | Status |
 | --- | --- | --- | --- | --- | --- |
-| A-1 | kritisch | Der Host kann einen Gegner, der All-in ist, hinauswerfen und gewinnt dessen Pot. `pokerTable.ts` `handleKick` → `vacateSeat` faltet eine All-in-Hand. | `handleLeave` schützt laufende All-ins (`mustStayInHand`), `handleKick` nicht. | Wie beim Verlassen: erst vormerken, nach der Hand entfernen. | offen |
-| A-2 | hoch | Ist der Big Blind mit weniger als dem Small Blind All-in (z. B. 4 bei 5/10, zu zweit), muss der Small Blind noch „mitgehen“, obwohl er schon mehr bezahlt hat. Läuft die Uhr ab, verliert er eine Hand, in der es nichts zu entscheiden gab. | `isRoundComplete` vergleicht mit dem Big Blind statt mit dem, was die Gegner wirklich gesetzt haben. | Runde ist fertig, wenn der einzige handlungsfähige Spieler mindestens so viel gesetzt hat wie alle anderen. | offen |
-| A-3 | niedrig | Das Mischen ist minimal schief: `uint32 % (i + 1)`. Der Kommentar behauptet „unbiased“. | Modulo ohne Verwerfen der Restwerte. | Restwerte verwerfen (rejection sampling). | offen |
-| A-4 | niedrig | Bei einem Sieg durch Folden würde Rake auch auf den nicht gecallten Teil des Einsatzes fallen. Heute ohne Folge, weil Rake überall 0 ist. | `returnUncalled` läuft nur am Showdown. | Rückgabe auch beim Sieg durch Folden. | offen |
+| A-1 | kritisch | Der Host kann einen Gegner, der All-in ist, hinauswerfen und gewinnt dessen Pot. `pokerTable.ts` `handleKick` → `vacateSeat` faltet eine All-in-Hand. | `handleLeave` schützt laufende All-ins (`mustStayInHand`), `handleKick` nicht. | Wie beim Verlassen: erst vormerken, nach der Hand entfernen. | behoben |
+| A-2 | hoch | Ist der Big Blind mit weniger als dem Small Blind All-in (z. B. 4 bei 5/10, zu zweit), muss der Small Blind noch „mitgehen“, obwohl er schon mehr bezahlt hat. Läuft die Uhr ab, verliert er eine Hand, in der es nichts zu entscheiden gab. | `isRoundComplete` vergleicht mit dem Big Blind statt mit dem, was die Gegner wirklich gesetzt haben. | Runde ist fertig, wenn der einzige handlungsfähige Spieler mindestens so viel gesetzt hat wie alle anderen. | behoben |
+| A-3 | niedrig | Das Mischen ist minimal schief: `uint32 % (i + 1)`. Der Kommentar behauptet „unbiased“. | Modulo ohne Verwerfen der Restwerte. | Restwerte verwerfen (rejection sampling). | behoben |
+| A-4 | niedrig | Bei einem Sieg durch Folden würde Rake auch auf den nicht gecallten Teil des Einsatzes fallen. Heute ohne Folge, weil Rake überall 0 ist. | `returnUncalled` läuft nur am Showdown. | Rückgabe auch beim Sieg durch Folden. | bleibt (Rake ist überall 0; vor dem Einschalten klären) |
 | A-5 | – | Mehrere kurze All-ins, die zusammen eine volle Erhöhung ergeben, öffnen die Runde nicht neu (Turnierregeln sehen das vor). | Hausregel nicht festgelegt. | Regelfrage | Frage |
 | A-6 | – | Wechselt der Tisch von drei auf zwei Spieler, kann derselbe Spieler zweimal hintereinander Big Blind zahlen. | Button wandert immer einen Platz weiter. | Regelfrage | Frage |
 | A-7 | – | Handbewertung (Kicker, Rad, alle Kategorien), Side Pots, Mindesterhöhung, unvollständige Erhöhung, Heads-up-Reihenfolge, ungerader Chip, Rückgabe: geprüft. Eigene Vergleichsrechnung über 4.000 Handpaare und 3.000 Pot-Aufteilungen, dazu 60.000 komplette Zufallshände mit 2, 3, 6 und 9 Plätzen auf dem echten Server: Chipsumme stimmt nach jeder Aktion, kein negativer Stack, keine hängende Hand, kein Kartenleck. | – | Simulation läuft jetzt bei jedem Testlauf mit (`tests/handSimulation.test.ts`, länger mit `SIM_HANDS`). | behoben |
@@ -44,25 +44,25 @@ Bilder pro Sekunde auf dem Produktions-Build, CPU vierfach gedrosselt: Austeilen
 
 | Kennung | Schwere | Befund und Beleg | Ursache | Lösung | Status |
 | --- | --- | --- | --- | --- | --- |
-| B-1 | hoch | Der Browser darf seine Verbindungs-ID selbst wählen (`_pk` in `worker/index.ts:215`). Zwei Verbindungen mit derselben ID überschreiben sich, ein Platz bleibt „verbunden“, obwohl niemand mehr da ist. | ID wird ungeprüft übernommen. | Der Worker vergibt die ID. | offen |
-| B-2 | hoch | Das interne Matchmaking-Verzeichnis ist unter `/parties/match-directory/<name>/…` von außen erreichbar. Das umgeht die Bremse gegen Massenanfragen und legt beliebig viele Speicherobjekte an. | `routePartykitRequest` reicht jede Klasse durch. | Nur die Tische (`main`) zulassen. | offen |
-| B-3 | mittel | Jede fremde Webseite darf einen Tisch anlegen und einstellen (`Access-Control-Allow-Origin: *`, `pokerRoom.ts:12`). Schon ein Aufruf eines erfundenen Codes legt dauerhaft Speicher an. | Offene Freigabe, Speicher wird beim ersten Aufruf angelegt. | Freigabe nur für die eigene Seite; Speicher erst anlegen, wenn wirklich ein Tisch entsteht. | offen |
-| B-4 | mittel | Verbindungen ohne Passwort zählen zur Obergrenze von 40 und laufen nie ab; falsche Passwort-Versuche werden beim Neuverbinden vergessen. | Zähler hängt an der Verbindung. | Zeitgrenze und Zähler pro Raum. | offen |
-| B-5 | mittel | Nach einem Neustart des Tisches (z. B. Deploy) sind Passwort, Einstellungen und Einladungsschlüssel weg. | Liegt nur im Arbeitsspeicher. | Im Raumspeicher ablegen. | offen |
-| B-6 | mittel | 2.000 begonnene Anmeldungen blockieren die Anmeldung für alle (`accounts.ts:379`). | Gemeinsame Obergrenze ohne Verdrängung. | Abgelaufene und älteste zuerst verdrängen. | offen |
+| B-1 | hoch | Der Browser darf seine Verbindungs-ID selbst wählen (`_pk` in `worker/index.ts:215`). Zwei Verbindungen mit derselben ID überschreiben sich, ein Platz bleibt „verbunden“, obwohl niemand mehr da ist. | ID wird ungeprüft übernommen. | Der Worker vergibt die ID. | behoben |
+| B-2 | hoch | Das interne Matchmaking-Verzeichnis ist unter `/parties/match-directory/<name>/…` von außen erreichbar. Das umgeht die Bremse gegen Massenanfragen und legt beliebig viele Speicherobjekte an. | `routePartykitRequest` reicht jede Klasse durch. | Nur die Tische (`main`) zulassen. | behoben |
+| B-3 | mittel | Jede fremde Webseite darf einen Tisch anlegen und einstellen (`Access-Control-Allow-Origin: *`, `pokerRoom.ts:12`). Schon ein Aufruf eines erfundenen Codes legt dauerhaft Speicher an. | Offene Freigabe, Speicher wird beim ersten Aufruf angelegt. | Freigabe nur für die eigene Seite; Speicher erst anlegen, wenn wirklich ein Tisch entsteht. | behoben |
+| B-4 | mittel | Verbindungen ohne Passwort zählen zur Obergrenze von 40 und laufen nie ab; falsche Passwort-Versuche werden beim Neuverbinden vergessen. | Zähler hängt an der Verbindung. | Zeitgrenze und Zähler pro Raum. | behoben |
+| B-5 | mittel | Nach einem Neustart des Tisches (z. B. Deploy) sind Passwort, Einstellungen und Einladungsschlüssel weg. | Liegt nur im Arbeitsspeicher. | Im Raumspeicher ablegen. | behoben |
+| B-6 | mittel | 2.000 begonnene Anmeldungen blockieren die Anmeldung für alle (`accounts.ts:379`). | Gemeinsame Obergrenze ohne Verdrängung. | Abgelaufene und älteste zuerst verdrängen. | behoben |
 | B-7 | mittel | Wer einen Code der Form `COMP-<STUFE>-MR…` erfindet, bekommt einen Tisch, der als gewertet geschrieben wird. | Wertung hängt am Code, nicht an einer Zusage des Matchmakings. | Nur mit gültiger Zusage. | offen |
-| B-8 | niedrig | Fehlertexte des Servers samt Programmpfad gelangen über einen kaputten Kopfwert (`x-partykit-props`) nach außen. | Interner Kopfwert wird von außen angenommen. | Kopfwert am Eingang entfernen. | offen |
-| B-9 | mittel | Keine Sicherheits-Header (CSP, `nosniff`, Einbettungsschutz, Referrer). | Nie gesetzt. | `public/_headers` und im Worker. | offen |
-| B-10 | mittel | Fehlgeschlagene Anmeldungen und mehrere andere Fehler werden still verschluckt (`worker/index.ts:52,72,111`, `accounts.ts:206,451,468`). | Leere `catch`-Blöcke. | Protokollieren. | offen |
-| B-11 | niedrig | Anfragen werden komplett gelesen, bevor ihre Größe geprüft wird (`accounts.ts:252`, `matchDirectory.ts:145`, `pokerRoom.ts:90`). | Reihenfolge. | Erst Größe prüfen. | offen |
-| B-12 | niedrig | Alte Sitzungen und Gastkonten werden nie gelöscht. | Kein Aufräumen. | Abgelaufene Sitzungen beim Anmelden löschen; Gastkonten: Frage. | offen |
+| B-8 | niedrig | Fehlertexte des Servers samt Programmpfad gelangen über einen kaputten Kopfwert (`x-partykit-props`) nach außen. | Interner Kopfwert wird von außen angenommen. | Kopfwert am Eingang entfernen. | behoben |
+| B-9 | mittel | Keine Sicherheits-Header (CSP, `nosniff`, Einbettungsschutz, Referrer). | Nie gesetzt. | `public/_headers` und im Worker. | behoben |
+| B-10 | mittel | Fehlgeschlagene Anmeldungen und mehrere andere Fehler werden still verschluckt (`worker/index.ts:52,72,111`, `accounts.ts:206,451,468`). | Leere `catch`-Blöcke. | Protokollieren. | behoben |
+| B-11 | niedrig | Anfragen werden komplett gelesen, bevor ihre Größe geprüft wird (`accounts.ts:252`, `matchDirectory.ts:145`, `pokerRoom.ts:90`). | Reihenfolge. | Erst Größe prüfen. | behoben |
+| B-12 | niedrig | Alte Sitzungen und Gastkonten werden nie gelöscht. | Kein Aufräumen. | Abgelaufene Sitzungen beim Anmelden löschen; Gastkonten: Frage. | Frage |
 | B-13 | niedrig | Die öffentliche Tischliste nimmt Codes an, die sie nie vergeben hat (`casualPool.ts:17`). | Fehlende Prüfung. | Prüfen. | offen |
-| B-14 | niedrig | Konto verknüpfen prüft bei der Rückkehr nicht, ob noch dasselbe Konto angemeldet ist (`accounts.ts:425`). | Fehlende Prüfung. | Prüfen. | offen |
+| B-14 | niedrig | Konto verknüpfen prüft bei der Rückkehr nicht, ob noch dasselbe Konto angemeldet ist (`accounts.ts:425`). | Fehlende Prüfung. | Prüfen. | behoben |
 | B-15 | mittel | Bankroll, Rangpunkte, Coins und Sperren liegen nur im Browser und lassen sich dort ändern (`profileStore.ts`). Das Ledger auf dem Server kennt nur Hände, nicht den Kontostand. | Testphase. | Frage: Kontostand auf den Server, bevor Coins etwas wert sind. | Frage |
 | B-16 | – | Ein getrennter Spieler kann in privaten Runden durch Eingabe desselben Namens übernommen werden. | Absichtliche Hilfe für Gerätewechsel. | Frage | Frage |
 | B-17 | mittel | Trennt sich der Host, während der Tisch wartet oder pausiert, kann niemand weitermachen, bis er zurückkommt. | `ensureHost` behält einen getrennten Host unbegrenzt. | Nach einer Frist übernimmt der nächste verbundene Spieler. | Frage |
-| B-18 | niedrig | In gemischten Räumen verraten zwei Felder (`competitive.escrowRp: 0`, `activeHandsPlayed`), welcher Platz ein Bot ist. | Bots haben kein Competitive-Konto. | Felder nur dem eigenen Platz senden. | offen |
-| B-19 | niedrig | Ausgerüstete Hocker-Rahmen sind an öffentlichen und Competitive-Tischen für alle unsichtbar. | `sanitizeStateForPlayer` entfernt `frame` für alle Plätze, damit Bots nicht auffallen. | Bots bekommen einen Standardrahmen, Menschen behalten ihren. | offen |
+| B-18 | niedrig | In gemischten Räumen verraten zwei Felder (`competitive.escrowRp: 0`, `activeHandsPlayed`), welcher Platz ein Bot ist. | Bots haben kein Competitive-Konto. | Felder nur dem eigenen Platz senden. | Frage |
+| B-19 | niedrig | Ausgerüstete Hocker-Rahmen sind an öffentlichen und Competitive-Tischen für alle unsichtbar. | `sanitizeStateForPlayer` entfernt `frame` für alle Plätze, damit Bots nicht auffallen. | Bots bekommen einen Standardrahmen, Menschen behalten ihren. | behoben |
 | B-20 | niedrig | Veraltete Pakete mit bekannten Lücken über `partykit` (nur lokale Entwicklung) und `zod`. | Versionen. | `zod` anheben, `partykit` prüfen. | offen |
 | B-21 | – | Kartenlecks auf jedem Weg geprüft (Zustand, letzte Hand, Abrechnung, Rabbit Hunt, Muck, gezeigte Karten, Zuschauer, Wiederverbindung, Bots, Fehlertexte): keines gefunden, gelesen und in 60.000 Händen automatisch geprüft. SQL nur mit Parametern, Anmeldung mit State und PKCE, `/ops` geschützt, keine Geheimnisse in der Git-Historie, jede Hand genau einmal im Ledger. | – | – | bleibt |
 
@@ -73,7 +73,7 @@ Bilder pro Sekunde auf dem Produktions-Build, CPU vierfach gedrosselt: Austeilen
 | C-1 | kritisch | Competitive: Wer nach dem Tisch im Browser „Zurück“ drückt, bekommt dieselbe Abrechnung noch einmal gutgeschrieben (`profileStore.ts:173`, `RoomShell.tsx:190`). | Der Server sendet die Abrechnung bei jeder Verbindung erneut, der Browser bucht sie jedes Mal. | Nur buchen, wenn genau diese Sitzung noch offen ist. | offen |
 | C-2 | kritisch | Competitive: Öffnet man die Lobby in einem zweiten Tab, wird die laufende Partie beendet und der Buy-in erstattet (`useCompetitiveRecovery.ts:24`). | Jeder Tab hält die offene Sitzung für verwaist. | Nur ein Tab darf aufräumen (Sperre im Browser), Buchung nur einmal. | offen |
 | C-3 | kritisch | Eine vorgemerkte Aktion („Check/Fold“) aus der letzten Hand wird in der nächsten Hand ausgeführt und wirft gute Karten weg (`useBetDraft.tsx:194,360`). | Die Vormerkung hängt nicht an der Handnummer. | Vormerkung samt Handnummer speichern. | offen |
-| C-4 | hoch | Die Konsole bietet „Raise“ an, obwohl der Server es ablehnt (nach unvollständigem All-in, oder wenn alle Gegner All-in sind). `components/common/game.ts:34`. | Der Server sagt dem Browser nicht, dass die Erhöhung gesperrt ist. | Zusätzliches, freiwilliges Feld im Zustand. | offen |
+| C-4 | hoch | Die Konsole bietet „Raise“ an, obwohl der Server es ablehnt (nach unvollständigem All-in, oder wenn alle Gegner All-in sind). `components/common/game.ts:34`. | Der Server sagt dem Browser nicht, dass die Erhöhung gesperrt ist. | Zusätzliches, freiwilliges Feld im Zustand. | behoben |
 | C-5 | hoch | Ist der Browserspeicher gesperrt (privates Fenster), bleibt die Seite am Tisch weiß (`useRoomConnection.ts:86`, `RoomShell.tsx:135` u. a.). | Ungeschützte Zugriffe. | Ein gemeinsamer, sicherer Speicherzugriff. | offen |
 | C-6 | hoch | Ein Fehler beim Zeichnen ergibt eine leere Seite. | Keine Auffangstelle. | Auffangstelle mit „Neu laden“. | offen |
 | C-7 | hoch | Sackgassen bei Verbindungsfehlern: „Verbinde …“ obwohl nichts mehr passiert, kein Weg zurück bei „Der Tisch ist voll“, Passwort und „Tisch wird geladen“ (`RoomShell.tsx:652,768`, `ToastStack.tsx:53`). | Endzustände nicht gestaltet. | Eigene Zustände mit Knopf „Zur Lobby“ und „Erneut versuchen“. | offen |
@@ -102,7 +102,60 @@ Bilder pro Sekunde auf dem Produktions-Build, CPU vierfach gedrosselt: Austeilen
 
 ### D. Gestaltung
 
-Wird mit den Screenshots ergänzt.
+Beurteilt nur anhand von Bildern: 24 Bildschirme in 16 Größen (`scripts/qa/gallery.mjs`), jede Auffälligkeit am Originalbild bestätigt.
+
+| Kennung | Schwere | Befund und Beleg | Ursache | Lösung | Status |
+| --- | --- | --- | --- | --- | --- |
+| D-1 | hoch | Zusammenfassung quer (667 bis 956 breit): Der einzige Knopf „Weiter“ liegt unter dem Bildrand. | Niedriges Querformat nicht vorgesehen. | Zwei Spalten, Knopf immer sichtbar. | offen |
+| D-2 | hoch | Competitive 768x1024: „Platz nehmen“ läuft rechts aus dem Bild. | Zeile zu breit. | Knopf in eigene Zeile. | offen |
+| D-3 | hoch | Lobby 1024x768 mit „Anmelden“: „5.000“ steht auf dem Reiter „Shop“. | Reiter und Kontostand teilen sich denselben Platz. | Nebenangaben bei dieser Breite weglassen. | offen |
+| D-4 | hoch | Fold-Sieg quer (844 bis 956): die drei Knöpfe „Zeigen“ ragen unten aus dem Bild. | Zeile hängt unter den Karten. | Feste Zeile am unteren Rand. | offen |
+| D-5 | hoch | Showdown quer und Desktop, neun Spieler: Zwei gezeigte Hände liegen beim falschen Spieler (8♥8♣ und K♠10♦ vertauscht), die eigene Hand liegt neben dem Nachbarn. | Berechnete Ablageplätze (`compute-show-landing.mjs`) ordnen nicht nach Sitz. | Berechnung verbessern, Plätze neu erzeugen. | offen |
+| D-6 | hoch | Handy quer und ab 1920 breit: Betragsfeld läuft bei „1.250.000“ über das „+“ bzw. wird abgeschnitten, ohne Tausenderpunkte. | Feste Breite. | Eigene Spalte, Schrift stuft ab, deutsches Format. | offen |
+| D-7 | mittel | Lobby 375x667 „Tisch erstellen“: „Beitreten“ ist unten abgeschnitten. | Höhe reicht nicht. | Dichter setzen. | offen |
+| D-8 | mittel | Zusammenfassung am Handy: Lobby-Text scheint durch. | Durchsichtiger Hintergrund. | Lobby dahinter ausblenden. | offen |
+| D-9 | mittel | Anprobe quer: Vorschau zeigt den Platz nicht, Preis und Liste liegen außerhalb ohne Hinweis. | Hochformat-Aufbau im Querformat. | Vorschau und Liste nebeneinander. | offen |
+| D-10 | mittel | Anprobe, Set-Liste: Kartenbild überdeckt das Hockerbild. | Feste Maße. | Abstand. | offen |
+| D-11 | mittel | Shop 956x440: getragenes Teil benutzt die Handy-Zeile im Vier-Spalten-Raster. | Zwei Regeln greifen zugleich. | Eine Regel je Aufbau. | offen |
+| D-12 | mittel | Competitive quer: Stufen-Zeilen nur 20 px auseinander, Markierung der aktiven Stufe fehlt. „Plätze“ 25 px auseinander. | Zu kleine Tippflächen. | 44 px. | offen |
+| D-13 | mittel | Status-Zeile 667x375 stößt an das Einladen-Symbol, sitzt 9 px höher als der Rest der Kopfzeile. | Mittig über die ganze Breite gesetzt. | Platz zwischen den Symbolen nutzen, gleiche Grundlinie. | offen |
+| D-14 | mittel | Kopfzeile Handy: lange Blinds („5.000/10.000“) über dem Einladen-Symbol. | Feste Breite. | Blinds kürzen oder Platz lassen. | offen |
+| D-15 | mittel | Siebenstellige Stacks und normale Namen laufen auf den Holzring (Handy, 1024x768); „Benedikt“ und „LayoutTest“ werden gekürzt, bevor die Schrift kleiner wird. | Textbreite rechnet mit dem vollen Durchmesser. | Breite des Kreises auf Höhe der Zeile nehmen, erst verkleinern, dann kürzen. | offen |
+| D-16 | mittel | Gewinnerhand-Text läuft in den weißen Zugring („Paar Siebenen“, ab 1920). | Abstand zählt den Ring nicht mit. | Abstand ab Außenkante Ring. | offen |
+| D-17 | mittel | All-in mit Side Pots: Chips liegen auf dem Wort „Pot“, „+7 Side“ ist 4 bis 7 px groß, teils verdeckt und englisch abgebrochen. | Chips und Text teilen sich denselben Platz. | Eigene Zeile, lesbare Größe, „+7 Side Pots“. | offen |
+| D-18 | mittel | Einsatz-Beschriftungen („1.000.000“) liegen auf Karten, Board oder am Pot (667x375 liest sich „5.0001.015.000“). | Keine Rücksicht auf lange Zahlen. | Abstand, kurze Schreibweise. | offen |
+| D-19 | mittel | Dealer-Knopf liegt auf dem eigenen Chipstapel (neun Plätze, quer); Karte verdeckt ihn bei 375x667. | Berechneter Ankerpunkt. | Ankerpunkt anpassen. | offen |
+| D-20 | mittel | Eigener Chipstapel am Handy hoch: verdeckt die Linie, die rechte Karte verdeckt den Stapel. | Ankerpunkt. | Weiter oben und innen. | offen |
+| D-21 | mittel | Handy quer: das Wort „Pot“ fehlt, die Zahl wirkt wie ein weiterer Einsatz. | Platz gespart. | Wort zeigen. | offen |
+| D-22 | mittel | Abrechnung zeigt den Stack vom Beginn der Hand, Tisch und Host-Steuerung den aktuellen. | Zwei Quellen. | Spalte ehrlich benennen oder aktuellen Stack zeigen. | offen |
+| D-23 | mittel | Wartender Tisch: Freie Plätze sieht man nur im Hochformat; die Meldung liegt auf den Kartenfeldern und wächst bei 2560 auf 30 px. Freie Plätze heißen einmal „+“, einmal „Platz“. | Drei Aufbauten, drei Lösungen. | Ein Platzhalter für alle. | offen |
+| D-24 | mittel | Desktop: „Check / Fold“, „Auto-Check“ und der All-in-Hinweis stehen 225 px weiter links als die Aktionskonsole. | Andere Breite. | Gleiche rechte Kante. | offen |
+| D-25 | mittel | Kleine Rangliste (Desktop): sechste Zeile halb abgeschnitten; bei neun Spielern werden Namen verschluckt, der Pfeil klebt an der Zahl. | Feste Höhe und Breite. | Ganze Zeilen, eigene Spalte für den Pfeil. | offen |
+| D-26 | mittel | 2560x1440: der Tisch wächst, Schrift, Kopfzeile, Konsole und Sticker bleiben klein. | Feste Pixelwerte. | Mitwachsen lassen. | offen |
+| D-27 | mittel | Sticker-Kranz: der Totenkopf liegt auf der eigenen Karte. | Fester Kreis. | Kartenbereich aussparen. | offen |
+| D-28 | mittel | Passwort-Bildschirm: am Desktop und quer schwarz statt Steinboden; BB, Einladen und Rangliste schon vor dem Eintritt; Lücke, wo die Blinds fehlen. | Bedienelemente ohne Tisch. | Boden zeigen, Bedienelemente erst am Tisch. | offen |
+| D-29 | mittel | Tablet 768x1024: Tisch nutzt nur gut die Hälfte der Breite. 1024x768: Tisch steht links, die Überschrift mittig zum Bildschirm. | Handy- bzw. Desktop-Aufbau ohne Zwischenstufe. | Breite nutzen, Überschrift über den Tisch. | offen |
+| D-30 | mittel | Überschrift berührt den obersten Hocker (1366x768, 1280x720). | Abstand. | 8 px mehr. | offen |
+| D-31 | mittel | Ausgegraute Hauptknöpfe („Platz nehmen“, „Tisch öffnen“) sind blasser als „Abbrechen“ (Kontrast 2,6 bis 3,2). | Deckkraft. | Lesbar grau, Fläche erkennbar. | offen |
+| D-32 | mittel | Zu blasser Text: „Fold“ im Hocker 3,8, „4,0 BB“ 3,9, Platzhalter „CLUB-XXXXX“ 3,4. | Farben unter 4,5. | Aufhellen. | offen |
+| D-33 | niedrig | Nach einem Sieg durch Folden bleibt die Überschrift leer, beim Showdown steht „Du gewinnst · …“. | Text nur für den Showdown. | „Du gewinnst“ auch hier. | offen |
+| D-34 | niedrig | „WIN“ klebt unter den eigenen Karten (hoch) bzw. neben „Zeigen“ (Desktop). | Abstand. | 6 px Luft. | offen |
+| D-35 | niedrig | Betrag ist All-in, markiert ist aber „2,2×“. | Erste passende Vorwahl gewinnt. | All-in hat Vorrang. | offen |
+| D-36 | niedrig | Schnellwahl: „All-In“ allein in Zeile zwei (Desktop), Lücke unten rechts und „×“ sieht aus wie eine Vorwahl (quer). | Raster passt nicht zur Anzahl. | Raster anpassen, Schließen-Knopf unterscheidbar. | offen |
+| D-37 | niedrig | Vormerkung: runde Markierung am Desktop, eckige am Handy. | Zwei Bauteile. | Eine Form. | offen |
+| D-38 | niedrig | Handnamen am Handy uneinheitlich gekürzt („Full H.“, „Vierl.“, „2 Paar“ neben „2 Paare“), auch am Tablet, wo Platz ist. | Eigene Kurzliste. | Volle Namen, wo Platz ist, sonst eine saubere Kurzform. | offen |
+| D-39 | niedrig | „Host“ fehlt im Hocker bei neun Plätzen und quer. | Platz. | Überall zeigen. | offen |
+| D-40 | niedrig | Eigener Chipstapel quer: vier lose Türme mit Lücken, Gegner haben eine Gruppe. | Eigener Aufbau. | Gleicher Aufbau. | offen |
+| D-41 | niedrig | Kopfzeile: Blinds „5/10“ und „5 / 10“, zwei verschiedene Menü-Symbole, „BB“ als einziges mit grauer Fläche, am Handy hoch gar kein BB-Schalter. | Zwei Kopfzeilen. | Eine Schreibweise, ein Symbol, gleiche Form. | offen |
+| D-42 | niedrig | Menü: „Zur Lobby“ schneidet Inhalt durch, die Abrechnung hat keine Überschrift. | Feste Fußzeile. | Auslauf und Überschrift. | offen |
+| D-43 | niedrig | Rangliste: erste Zeile startet durchgeschnitten; bei 360 px stoßen Name und Liga fast zusammen. | Startposition. | Auf ganze Zeile einrasten. | offen |
+| D-44 | niedrig | Liga-Balken gold in der Rangliste, grau in der Zusammenfassung. | Zwei Bauteile. | Eine Farbe und Dicke. | offen |
+| D-45 | niedrig | Gesperrte Stufen zeigen nur ein Schloss; bei 360 und 375 ragt es über den Rand. | Text fehlt. | „Ab N RP“. | offen |
+| D-46 | niedrig | Wörter: „Shop“ öffnet „Atelier“; „Tisch erstellen“ und „Tisch eröffnen“; „inklusive Escrow +18 RP“; „Bankroll“ und „Chips“; „Pflicht-Hände“ und „3 Orbits Pflicht“. | Gewachsen. | Eine Wortliste. | offen |
+| D-47 | niedrig | Lobby-Abstände: Unterstrich „Privat“ berührt den Hinweis, „Blinds“ klebt am falschen Block, „Anmelden“-Strich hängt 15 px tief, Name stößt an „Anmelden“, drei linke Kanten bei 768, zwei bei 956. | Einzelwerte. | Einheitliche Abstände. | offen |
+| D-48 | niedrig | Lobby-Texte: „per Code.“ und „tragen“ stehen allein in Zeile zwei; bei 2560 steht „Tisch eröffnen“ 800 px neben dem Formular; unterster Hocker berührt Text (quer). | Feste Breiten. | Breite anpassen. | offen |
+| D-49 | niedrig | Preise in zwei Schriften, Einzelteile „gratis“ mit durchgestrichenem Preis, Sets ohne „gratis“. | Zwei Bauteile. | Gleiche Darstellung (Preise selbst: Frage H-5). | offen |
+| D-50 | niedrig | Datenschutzseite in einer anderen Schrift. | Eigenes Stylesheet. | Schrift der App. | offen |
 
 ### E. Handy und Tablet
 
