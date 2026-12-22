@@ -8,7 +8,6 @@ import {
 } from '../src/competitive/competitiveEngine';
 import { getTier, type CompetitiveTier } from '../src/competitive/tiers';
 import emojiConfig from '../src/config/emojis.json';
-import { canUseSticker } from '../src/cosmetics/loadout';
 import {
   decideBotAction,
   legalizeBotAction,
@@ -51,7 +50,6 @@ import type {
   Street,
 } from '../src/types/protocol';
 import { isPublicCasual } from '../src/utils/publicCasual';
-import { isGoodHandForTomato, type TomatoTriggerInput } from '../src/utils/tomatoTrigger';
 import { lookForBot } from './botLook';
 import { isRegularName } from './botNames';
 import {
@@ -105,6 +103,7 @@ import {
 } from './roomConfig';
 import { Arrivals } from './table/arrivals';
 import { BotNames } from './table/botNames';
+import { Emotes } from './table/emotes';
 import { Matchmaking } from './table/matchmaking';
 import {
   applyLoadout,
@@ -222,6 +221,7 @@ export class PokerTable {
   readonly names = new BotNames(this);
   readonly matchmaking = new Matchmaking(this);
   readonly arrivals = new Arrivals(this);
+  readonly emotes = new Emotes(this);
 
   constructor(opts: PokerTableOptions) {
     this.roomCode = opts.roomCode;
@@ -522,7 +522,7 @@ export class PokerTable {
     return run;
   }
 
-  private send(connId: string, msg: ServerMessage): void {
+  send(connId: string, msg: ServerMessage): void {
     try {
       this.transport.send(connId, msg);
     } catch (err) {
@@ -530,7 +530,7 @@ export class PokerTable {
     }
   }
 
-  private sendError(connId: string, code: string, message: string): void {
+  sendError(connId: string, code: string, message: string): void {
     this.send(connId, { type: 'error', code, message });
   }
 
@@ -611,7 +611,7 @@ export class PokerTable {
     }
   }
 
-  private broadcast(msg: ServerMessage): void {
+  broadcast(msg: ServerMessage): void {
     for (const [connId, info] of this.conns) if (info.authorized) this.send(connId, msg);
   }
 
@@ -775,10 +775,10 @@ export class PokerTable {
         } else this.handleRequestRebuy(connId, seated, msg.amount);
         break;
       case 'emoji:send':
-        this.handleEmoji(connId, conn, seated, msg.emojiId);
+        this.emotes.handleSticker(connId, conn, seated, msg.emojiId);
         return; // emoji does not change table state
       case 'table:throwTomato':
-        this.handleThrowTomato(connId, seated, msg.targetSeatIndex);
+        this.emotes.handleThrowTomato(connId, seated, msg.targetSeatIndex);
         return; // the throw does not change table state
       case 'cosmetics:equip': {
         const seat = this.seatOf(seated);
@@ -1458,95 +1458,7 @@ export class PokerTable {
 
   /* ---------------------------------------- emojis ---------------------------------------- */
 
-  private handleEmoji(connId: string, conn: ConnInfo, meta: PlayerMeta, emojiId: string): void {
-    if (!canUseSticker(emojiId)) {
-      this.sendError(connId, 'UNKNOWN_EMOJI', 'Unbekannter Sticker.');
-      return;
-    }
-    const ts = this.now();
-    // Keyed per player AND per connection: leaving / rejoining (even as a new identity)
-    // or a second tab cannot reset the cooldown.
-    if (ts - Math.max(meta.lastEmojiTs, conn.lastEmojiTs) < this.timings.emojiCooldownMs) {
-      this.sendError(connId, 'RATE_LIMITED', 'Nicht so schnell mit den Stickern.');
-      return;
-    }
-    meta.lastEmojiTs = ts;
-    conn.lastEmojiTs = ts;
-    this.broadcast({ type: 'emoji:broadcast', seatIndex: meta.seatIndex!, playerId: meta.playerId, emojiId, ts });
-    this.inviteReplies(meta.playerId, 'emoteReply', emojiId, balancing.reactions.maxRepliesHuman);
-  }
-
   /* ---------------------------------------- tomato ---------------------------------------- */
-
-  private tomatoSeq = 0;
-
-  private sendTomatoCharge(meta: PlayerMeta): void {
-    const c = meta.tomatoCharge;
-    const charge = c ? { handId: c.handId, expiresAt: c.expiresAt, remainingMs: Math.max(0, c.expiresAt - this.now()) } : null;
-    for (const cid of meta.connIds) this.send(cid, { type: 'table:tomatoCharge', charge });
-  }
-
-  /** Grants one tomato for the current hand when the (private) hole cards qualify. Never broadcasts cards. */
-  private maybeGrantTomato(seat: ServerSeatState, input: TomatoTriggerInput): void {
-    const hand = this.hand;
-    const meta = this.players.get(seat.playerId);
-    if (!hand || !meta || meta.seatIndex !== seat.seatIndex) return;
-    if (meta.tomatoCharge?.handId === hand.handId) return; // exactly one per hand
-    if (!isGoodHandForTomato(input)) return;
-    meta.tomatoCharge = { handId: hand.handId, expiresAt: this.now() + this.timings.tomatoWindowMs };
-    this.sendTomatoCharge(meta);
-  }
-
-  /** A hand ended: tomatoes earned in an earlier hand are gone (window = until the next hand ends). */
-  private expireStaleTomatoes(currentHandId: string): void {
-    for (const meta of this.players.values()) {
-      if (meta.tomatoCharge && meta.tomatoCharge.handId !== currentHandId) {
-        meta.tomatoCharge = null;
-        this.sendTomatoCharge(meta);
-      }
-    }
-  }
-
-  private handleThrowTomato(connId: string, meta: PlayerMeta, targetSeatIndex: number): void {
-    const charge = meta.tomatoCharge;
-    const ts = this.now();
-    if (!charge || charge.expiresAt <= ts) {
-      if (charge) {
-        meta.tomatoCharge = null;
-        this.sendTomatoCharge(meta);
-      }
-      this.sendError(connId, 'NO_TOMATO', 'Keine Tomate verfügbar.');
-      return;
-    }
-    const fromSeatIndex = meta.seatIndex;
-    if (fromSeatIndex === null) {
-      this.sendError(connId, 'NOT_SEATED', 'Du sitzt nicht am Tisch.');
-      return;
-    }
-    const target =
-      targetSeatIndex >= 0 && targetSeatIndex < this.state.seats.length ? this.state.seats[targetSeatIndex] : null;
-    if (!target || targetSeatIndex === fromSeatIndex) {
-      this.sendError(connId, 'BAD_TOMATO_TARGET', 'Wähle einen anderen besetzten Platz.');
-      return;
-    }
-    // Consume first: one throw per charge, no matter how many frames arrive.
-    meta.tomatoCharge = null;
-    this.sendTomatoCharge(meta);
-    this.throwTomato(fromSeatIndex, targetSeatIndex, ts);
-    // Only a human throw triggers a response, never a reply chain.
-    if (target.isBot) this.react(target.playerId, 'hit', meta.playerId);
-  }
-
-  private throwTomato(fromSeatIndex: number, targetSeatIndex: number, ts: number): void {
-    this.broadcast({
-      type: 'table:tomatoThrown',
-      id: `t${++this.tomatoSeq}-${randomHex(4)}`,
-      fromSeatIndex,
-      targetSeatIndex,
-      thrownAt: ts,
-      ...(this.state.seats[fromSeatIndex]?.throw ? { motif: this.state.seats[fromSeatIndex]!.throw } : {}),
-    });
-  }
 
   /* ----------------------------------------- bots ----------------------------------------- */
 
@@ -1973,7 +1885,7 @@ export class PokerTable {
           || !c || c.handId !== hand.handId || c.expiresAt <= now || !this.humanPresent()
           || !to || to.seatIndex === null || to.seatIndex === meta.seatIndex) return;
         meta.tomatoCharge = null;
-        this.throwTomato(meta.seatIndex, to.seatIndex, now);
+        this.emotes.throwTomato(meta.seatIndex, to.seatIndex, now);
         // A person who gets hit by a bot may get a laugh from another bot, never a chain.
       });
     }, reactionDelay('badBeat', this.botRng));
@@ -1985,7 +1897,7 @@ export class PokerTable {
    * Other bots may answer an emote (or greet a newcomer): shuffled, at most `max` of them. A reply never invites
    * another reply, so there are no chains.
    */
-  private inviteReplies(fromId: string, event: 'emoteReply' | 'welcome', about: string | undefined, max: number): void {
+  inviteReplies(fromId: string, event: 'emoteReply' | 'welcome', about: string | undefined, max: number): void {
     if (max <= 0) return;
     const bots = [...this.players.values()].filter(m => m.isBot && m.profile && m.seatIndex !== null && m.playerId !== fromId);
     for (let i = bots.length - 1; i > 0; i--) {
@@ -1999,7 +1911,7 @@ export class PokerTable {
     }
   }
 
-  private react(id: string, event: Reaction, targetId?: string, verify?: () => boolean, about?: string): boolean {
+  react(id: string, event: Reaction, targetId?: string, verify?: () => boolean, about?: string): boolean {
     const meta = this.players.get(id);
     const profile = meta?.profile;
     const hand = this.hand;
@@ -2024,7 +1936,7 @@ export class PokerTable {
             target && target.seatIndex !== null && target.seatIndex !== index &&
             this.reactionBudget.take(profile, this.handCounter, now, true)) {
           meta.tomatoCharge = null;
-          this.throwTomato(index, target.seatIndex, now);
+          this.emotes.throwTomato(index, target.seatIndex, now);
           return;
         }
         const emojiId = plan === 'tomato' ? 'sweat' : plan;
@@ -2521,7 +2433,7 @@ export class PokerTable {
       }
     }
     if (action === 'fold' && (source === 'player' || source === 'bot')) {
-      this.maybeGrantTomato(seat, { kind: 'fold', holeCards: seat.serverHoleCards ?? [], board: [...this.state.board] });
+      this.emotes.maybeGrantTomato(seat, { kind: 'fold', holeCards: seat.serverHoleCards ?? [], board: [...this.state.board] });
     }
     this.state.potTotal = this.committedTotal();
 
@@ -2722,7 +2634,7 @@ export class PokerTable {
     for (const c of this.liveContribs()) {
       const seat = this.state.seats[c.seatIndex];
       if (!seat || seat.playerId !== c.playerId) continue;
-      this.maybeGrantTomato(seat, {
+      this.emotes.maybeGrantTomato(seat, {
         kind: 'showdown',
         holeCards: seat.serverHoleCards ?? [],
         board: [...this.state.board],
@@ -2816,7 +2728,7 @@ export class PokerTable {
         try { pruneDelivered(this.storage, endedAt); } catch (err) { this.logger.error('[outbox] prune', err); }
       }
     }
-    this.expireStaleTomatoes(hand.handId);
+    this.emotes.expireStaleTomatoes(hand.handId);
 
     // The unmatched top was already handed back when betting closed (returnUncalled), so every payout here is a
     // contested pot share. winnerNet: payout minus what the player left in the pots.
