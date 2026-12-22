@@ -133,7 +133,7 @@ export class HostControls {
     const seat = this.table.seatOf(meta)!;
     if (this.table.seating.mustStayInHand(seat)) {
       // The host decides who sits here, not who wins this pot.
-      this.table.releaseConnections(meta);
+      this.table.connections.release(meta);
       this.table.seating.leaveAfterHand(meta);
       return;
     }

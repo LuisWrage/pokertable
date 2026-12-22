@@ -31,8 +31,8 @@ export class Seating {
   ) {
     // 0) Password rooms: a valid seat token or the correct password authorizes this socket.
     if (!conn.authorized) {
-      const tokenOk = Boolean(msg.playerId && msg.seatToken && this.table.tokenMatches(msg.playerId, msg.seatToken));
-      if (!tokenOk && !(await this.table.checkPassword(connId, msg.password))) return;
+      const tokenOk = Boolean(msg.playerId && msg.seatToken && this.table.connections.tokenMatches(msg.playerId, msg.seatToken));
+      if (!tokenOk && !(await this.table.connections.checkPassword(connId, msg.password))) return;
       if (!this.table.conns.has(connId)) return;
       conn.authorized = true;
       this.table.broadcastState(); // first state:sync for this socket, even if the join fails below
@@ -47,7 +47,7 @@ export class Seating {
           this.table.sendError(connId, 'ALREADY_SEATED', 'Diese Verbindung sitzt bereits am Tisch.');
           return;
         }
-        this.table.bindConnection(connId, known);
+        this.table.connections.bind(connId, known);
         const knownSeat = this.table.seatOf(known);
         if (knownSeat && msg.loadout) applyLoadout(knownSeat, msg.loadout);
         this.table.send(connId, { type: 'session:auth', playerId: known.playerId, seatToken: known.seatToken });
@@ -252,7 +252,7 @@ export class Seating {
     seat.status = this.table.idleStatus(seat, meta);
     this.table.state.seats[seatIndex] = seat;
     conn.lastPlayerId = null;
-    this.table.bindConnection(connId, meta);
+    this.table.connections.bind(connId, meta);
     this.table.send(connId, { type: 'session:auth', playerId, seatToken: meta.seatToken });
     if (stack <= 0) this.table.sendError(connId, 'NO_CHIPS', 'Keine Chips mehr. Frag einen Nachkauf an.');
     this.table.chairs.dropPromisesTo(connId);
@@ -336,7 +336,7 @@ export class Seating {
     this.table.state.pendingRebuys = this.table.state.pendingRebuys.filter((r) => r.playerId !== meta.playerId);
     if (this.table.host.playerId === meta.playerId) this.table.host.playerId = null;
 
-    this.table.releaseConnections(meta);
+    this.table.connections.release(meta);
     const reaction = this.table.botSocial.reactions.get(meta.playerId);
     if (reaction) clearTimeout(reaction);
     this.table.botSocial.reactions.delete(meta.playerId);
