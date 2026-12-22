@@ -7,15 +7,7 @@ import {
   nextTimeoutHands,
 } from '../src/competitive/competitiveEngine';
 import { getTier, type CompetitiveTier } from '../src/competitive/tiers';
-import {
-  decideBotAction,
-  legalizeBotAction,
-  type BotDecision,
-  type BotDecisionContext,
-  type BotPosition,
-  type BotStreet,
-  type BotStyle,
-} from '../src/engine/botBrain';
+import type { BotStyle } from '../src/engine/botBrain';
 import { createCasualEconomyAdapter } from '../src/engine/economyHooks';
 import {
   buildSidePots,
@@ -50,8 +42,8 @@ import type {
 import { isPublicCasual } from '../src/utils/publicCasual';
 import { lookForBot } from './botLook';
 import { isRegularName } from './botNames';
-import { between, choose, createProfile, profileName, shouldLeave, thinkMs, varyMove } from './botProfile';
-import { practiceMove, skillFor } from './botSkill';
+import { between, choose, createProfile, profileName, shouldLeave } from './botProfile';
+import { skillFor } from './botSkill';
 import { parseClientMessage } from './clientMessages';
 import { balancing } from './config/balancing.config';
 import type { CasualReport } from './matchmaking/casualPool';
@@ -84,6 +76,7 @@ import {
 import { Arrivals } from './table/arrivals';
 import { BotNames } from './table/botNames';
 import { BotSocial } from './table/botSocial';
+import { BotTurns } from './table/botTurns';
 import { Emotes } from './table/emotes';
 import { Matchmaking } from './table/matchmaking';
 import {
@@ -174,8 +167,6 @@ export class PokerTable {
 
   private turnTimer: ReturnType<typeof setTimeout> | null = null;
   private autoStartTimer: ReturnType<typeof setTimeout> | null = null;
-  /** Pending bot move of the active seat. Cleared with the turn timer (hand end, pause, reset, dispose). */
-  private botActionTimeout: ReturnType<typeof setTimeout> | null = null;
   readonly botRng: () => number;
   /** Bot seats claimed by spectators during a running hand (seatIndex -> reservation). */
   readonly seatReservations = new Map<number, SeatReservation>();
@@ -189,6 +180,7 @@ export class PokerTable {
   readonly emotes = new Emotes(this);
   readonly reveal = new Reveal(this);
   readonly botSocial = new BotSocial(this);
+  readonly botTurns = new BotTurns(this);
 
   constructor(opts: PokerTableOptions) {
     this.roomCode = opts.roomCode;
@@ -410,7 +402,7 @@ export class PokerTable {
 
   /** TEST/DEBUG ONLY — whether a bot move is currently scheduled. */
   debugBotTimerPending(): boolean {
-    return this.botActionTimeout !== null;
+    return this.botTurns.timer !== null;
   }
 
   dispose(): void {
@@ -1542,7 +1534,7 @@ export class PokerTable {
           const index = this.state.activeSeatIndex;
           if (index === null || !this.isBotSeat(index)) break;
           const seat = this.state.seats[index]!;
-          const move = this.botMove(seat, this.players.get(seat.playerId)!);
+          const move = this.botTurns.move(seat, this.players.get(seat.playerId)!);
           if (this.applyAction(index, move.action, move.amount, 'bot')) break;
         }
       }
@@ -1731,89 +1723,6 @@ export class PokerTable {
       meta.rebuyCount += 1;
       seat.status = this.idleStatus(seat, meta);
     }
-  }
-
-  /** Position class of a dealt-in seat, counted clockwise from the small blind. */
-  private botPosition(seatIndex: number): BotPosition {
-    const hand = this.hand!;
-    const dealtIn = new Set([...hand.contrib.values()].map((c) => c.seatIndex));
-    const order = this.clockwiseFrom((hand.dealerSeat + 1) % this.state.config.maxSeats).filter((i) => dealtIn.has(i));
-    const n = order.length;
-    if (n <= 2) return seatIndex === hand.dealerSeat ? 'late' : 'blinds';
-    const i = order.indexOf(seatIndex);
-    if (seatIndex === hand.dealerSeat) return 'late';
-    if (seatIndex === hand.sbSeat || seatIndex === hand.bbSeat) return 'blinds';
-    const fromButton = n - 1 - i;
-    if (fromButton <= 1) return 'late';
-    return i - 2 < Math.ceil((n - 2) / 3) ? 'early' : 'middle';
-  }
-
-  private botContext(seat: ServerSeatState, meta: PlayerMeta): BotDecisionContext {
-    const hand = this.hand!;
-    return {
-      style: meta.profile?.style ?? 'tag',
-      holeCards: [...(seat.serverHoleCards ?? [])],
-      board: [...this.state.board],
-      street: this.state.street as BotStreet,
-      pot: this.committedTotal(),
-      currentBet: seat.currentBet,
-      currentHighBet: this.state.currentHighBet,
-      minRaiseTo: this.state.minRaiseTo,
-      stack: seat.stack,
-      bigBlind: hand.bigBlind,
-      canRaise: !hand.raiseLocked.has(seat.seatIndex),
-      position: this.botPosition(seat.seatIndex),
-      playersInHand: this.liveContribs().length,
-      raisesThisStreet: hand.raisesThisStreet,
-      wasPreflopAggressor: hand.preflopAggressor === seat.playerId,
-    };
-  }
-
-  private botMove(seat: ServerSeatState, meta: PlayerMeta, ctx = this.botContext(seat, meta)): BotDecision {
-    const move = meta.skill ? practiceMove(ctx, meta.skill, this.botRng) : decideBotAction(ctx, this.botRng);
-    return varyMove(move, ctx, meta.profile!, this.botRng);
-  }
-
-  /** Decide now, act later. Keep one pending move at most. */
-  private scheduleBotTurn(): void {
-    this.clearBotTimer();
-    const hand = this.hand;
-    const seatIndex = this.state.activeSeatIndex;
-    if (!hand || hand.phase !== 'betting' || seatIndex === null || this.state.isPaused) return;
-    const seat = this.state.seats[seatIndex];
-    const meta = seat ? this.players.get(seat.playerId) : undefined;
-    if (!seat || !meta?.isBot) return;
-    if (meta.comp?.isAfk) return; // a simulated AFK opponent is fast-folded by the shot clock
-    const ctx = this.botContext(seat, meta);
-    const profile = meta.profile!;
-    const decision = this.botMove(seat, meta, ctx);
-    const remaining = (this.state.turnDeadlineTs ?? this.now()) - this.now();
-    const delay = this.timings.botThinkMs ?? (seat.isExplicitBot && this.publicCasual
-      ? between([700, 950], this.botRng) : thinkMs(decision, ctx, profile, remaining, this.botRng));
-    const handId = hand.handId;
-    const seq = this.state.actionSeq;
-    this.botActionTimeout = setTimeout(() => {
-      void this.enqueue(() => this.onBotTurn(handId, seq, seatIndex, decision));
-    }, delay);
-  }
-
-  private onBotTurn(handId: string, seq: number, seatIndex: number, decision: BotDecision): void {
-    this.botActionTimeout = null;
-    const hand = this.hand;
-    if (!hand || hand.handId !== handId || hand.phase !== 'betting') return;
-    if (this.state.actionSeq !== seq || this.state.isPaused || this.state.activeSeatIndex !== seatIndex) return;
-    const seat = this.state.seats[seatIndex];
-    const meta = seat ? this.players.get(seat.playerId) : undefined;
-    if (!seat || !meta?.isBot) return;
-    // Re-clamp against the live table (a player may have left meanwhile).
-    const move = legalizeBotAction(decision, this.botContext(seat, meta));
-    const err = this.applyAction(seatIndex, move.action, move.amount, 'bot');
-    if (err) {
-      this.logger.error('[pokerTable] bot move rejected', err);
-      const canCheck = seat.currentBet >= this.state.currentHighBet;
-      this.applyAction(seatIndex, canCheck ? 'check' : 'fold', undefined, 'bot');
-    }
-    this.broadcastState();
   }
 
   /* --------------------------------------- hand flow -------------------------------------- */
@@ -2085,7 +1994,7 @@ export class PokerTable {
     this.turnTimer = setTimeout(() => {
       void this.enqueue(() => this.onTurnTimeout(handId, seq));
     }, ms);
-    this.scheduleBotTurn();
+    this.botTurns.schedule();
   }
 
   private onTurnTimeout(handId: string, seq: number): void {
@@ -2128,7 +2037,7 @@ export class PokerTable {
   }
 
   /** Validates and applies one action of the active seat. Returns an error instead of throwing. */
-  private applyAction(
+  applyAction(
     seatIndex: number,
     action: PlayerActionType,
     amount: number | undefined,
@@ -3168,7 +3077,7 @@ export class PokerTable {
     return 'active';
   }
 
-  private liveContribs(): PotContribution[] {
+  liveContribs(): PotContribution[] {
     return this.hand ? [...this.hand.contrib.values()].filter((c) => !c.folded) : [];
   }
 
@@ -3182,7 +3091,7 @@ export class PokerTable {
     return out.sort((a, b) => a - b);
   }
 
-  private committedTotal(): number {
+  committedTotal(): number {
     let sum = 0;
     if (this.hand) for (const c of this.hand.contrib.values()) sum += c.committed;
     return sum;
@@ -3217,7 +3126,7 @@ export class PokerTable {
     return pots;
   }
 
-  private clockwiseFrom(start: number): number[] {
+  clockwiseFrom(start: number): number[] {
     const n = this.state.config.maxSeats;
     return Array.from({ length: n }, (_, k) => (start + k) % n);
   }
@@ -3258,12 +3167,7 @@ export class PokerTable {
   private clearTurnTimer(): void {
     if (this.turnTimer) clearTimeout(this.turnTimer);
     this.turnTimer = null;
-    this.clearBotTimer();
-  }
-
-  private clearBotTimer(): void {
-    if (this.botActionTimeout) clearTimeout(this.botActionTimeout);
-    this.botActionTimeout = null;
+    this.botTurns.clear();
   }
 
   private clearAutoStartTimer(): void {
