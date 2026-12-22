@@ -451,7 +451,7 @@ describe('competitive as an asymmetric game menu', () => {
 
   it('shows the chosen stake monumentally, with one calm meta line and the washi action', () => {
     expect(html).toMatch(/data-qa="hero-blinds"[^>]*><span class="lc-num">10<\/span><span class="lc-hero-slash"[^>]*>\/<\/span><span class="lc-num">20<\/span>/);
-    expect(html).toContain('Orbits Pflicht');
+    expect(html).toContain('Pflicht-Hände');
     expect(html).toMatch(/>1,0×<\/span><span class="lc-qty-unit">RP</);
     expect(html).toMatch(/data-qa="buyin-value">1\.500<\/span><span class="lc-qty-unit">Chips</);
     expect(html).toMatch(/data-qa="competitive-start"[^>]*>Platz nehmen</);
@@ -473,8 +473,8 @@ describe('competitive as an asymmetric game menu', () => {
   it('offers the daily reload as a direct link below 1.000 chips', () => {
     const broke = competitiveDock({ ...createDefaultProfile(), bankroll: 400 });
     expect(broke).toContain('data-qa="daily-reload"');
-    expect(broke).toContain('Tages-Reload');
-    expect(broke).toContain('+1.500');
+    expect(broke).toContain('auffüllen');
+    expect(broke).toContain('1.500');
     expect(html).not.toContain('data-qa="daily-reload"');
   });
 

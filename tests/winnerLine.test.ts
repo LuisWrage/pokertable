@@ -39,7 +39,7 @@ describe('winner line in the status area', () => {
     const line = winnerLine(log, 'q');
     expect(line).toBe('Asta und Kai gewinnen');
     expect(line).not.toMatch(/Geteilt/);
-    expect(winnerLine(log, 'a')).toBe('Du und Kai gewinnen');
+    expect(winnerLine(log, 'a')).toBe('Du und Kai gewinnt');
   });
   it('never claims a split without tabled cards for every winner', () => {
     expect(winnerLine({ winners: [w('s', 'Sora', 40, 'Pair'), w('m', 'Mara', 40, 'Pair')] }, 'h')).toBe('Sora und Mara gewinnen');

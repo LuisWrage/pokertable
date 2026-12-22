@@ -234,7 +234,7 @@ export default function CompetitiveLobby({ navigate, active, profile, name, onNe
           <div className="lc-hero-id">
             <p className="lc-hero-name">{tier.name}</p>
             <p className="lc-hero-meta">
-              <span className="lc-num">{COMPETITIVE_MAX_SEATS}</span>-Max · <span className="lc-num">{tier.requiredOrbits}</span> Orbits Pflicht ·{' '}
+              <span className="lc-num">{COMPETITIVE_MAX_SEATS}</span>-Max · <span className="lc-num">{tier.requiredActiveHands}</span> Pflicht-Hände ·{' '}
               <Qty value={fmtFactor(tier.rpMultiplier)} unit="RP" />
             </p>
           </div>
@@ -254,11 +254,11 @@ export default function CompetitiveLobby({ navigate, active, profile, name, onNe
                 <LineIcon name="reload" size={12} />
                 {reloadAvailable ? (
                   <span>
-                    Tages-Reload (<span className="lc-num">+{fmtInt(DAILY_RELOAD_AMOUNT)}</span>)
+                    Auf <span className="lc-num">{fmtInt(DAILY_RELOAD_AMOUNT)}</span> auffüllen
                   </span>
                 ) : (
                   <span>
-                    Reload in <span className="lc-num">{fmtLongClock(reloadWait)}</span>
+                    Wieder auffüllen in <span className="lc-num">{fmtLongClock(reloadWait)}</span>
                   </span>
                 )}
               </button>

@@ -1017,7 +1017,7 @@ export class PokerTable {
       return;
     }
     if ((msg.type.startsWith('admin:') || msg.type.startsWith('host:')) && seated.playerId !== this.hostPlayerId) {
-      this.sendError(connId, 'NOT_HOST', 'Nur der Gastgeber darf das.');
+      this.sendError(connId, 'NOT_HOST', 'Nur der Host darf das.');
       return;
     }
 
@@ -1140,7 +1140,7 @@ export class PokerTable {
         return;
       }
       if (msg.competitive.buyIn < tier.minBuyIn || msg.competitive.buyIn > tier.maxBuyIn) {
-        this.sendError(connId, 'BUYIN_OUT_OF_RANGE', `Buy-In zwischen ${tier.minBuyIn} und ${tier.maxBuyIn} Chips.`);
+        this.sendError(connId, 'BUYIN_OUT_OF_RANGE', `Buy-In zwischen ${tier.minBuyIn.toLocaleString('de-DE')} und ${tier.maxBuyIn.toLocaleString('de-DE')} Chips.`);
         return;
       }
       compJoin = msg.competitive;
@@ -1325,7 +1325,7 @@ export class PokerTable {
     conn.lastPlayerId = null;
     this.bindConnection(connId, meta);
     this.send(connId, { type: 'session:auth', playerId, seatToken: meta.seatToken });
-    if (stack <= 0) this.sendError(connId, 'NO_CHIPS', 'Keine Chips mehr. Frag einen Rebuy an.');
+    if (stack <= 0) this.sendError(connId, 'NO_CHIPS', 'Keine Chips mehr. Frag einen Nachkauf an.');
     this.dropReservationsOf(connId);
     if (held !== undefined) {
       this.matchHolds.delete(held);
@@ -1537,7 +1537,7 @@ export class PokerTable {
     if (!this.isParticipant(seat)) seat.status = this.idleStatus(seat, meta);
     if (!sittingOut) {
       if (seat.stack + meta.pendingStackGrant <= 0) {
-        this.sendError(connId, 'NO_CHIPS', 'Keine Chips mehr. Frag einen Rebuy an.');
+        this.sendError(connId, 'NO_CHIPS', 'Keine Chips mehr. Frag einen Nachkauf an.');
       }
       this.scheduleAutoStart();
     }
@@ -1661,7 +1661,7 @@ export class PokerTable {
       this.sendError(connId, 'CANNOT_KICK_SELF', 'Du kannst dich nicht selbst entfernen.');
       return;
     }
-    for (const cid of meta.connIds) this.sendError(cid, 'KICKED', 'Du wurdest vom Gastgeber vom Tisch entfernt.');
+    for (const cid of meta.connIds) this.sendError(cid, 'KICKED', 'Du wurdest vom Host vom Tisch entfernt.');
     // Kicked: token invalidated, sockets stay connected as spectators only. Re-sitting under
     // the same name restores the cashed-out stack (no fresh buy-in).
     meta.kicked = true;
@@ -1685,7 +1685,7 @@ export class PokerTable {
   private handleRequestRebuy(connId: string, meta: PlayerMeta, amount: number): void {
     const max = this.state.config.startingStack * 10;
     if (amount < 1 || amount > max) {
-      this.sendError(connId, 'INVALID_AMOUNT', `Rebuy muss zwischen 1 und ${max} liegen.`);
+      this.sendError(connId, 'INVALID_AMOUNT', `Der Nachkauf muss zwischen 1 und ${max.toLocaleString('de-DE')} liegen.`);
       return;
     }
     const rest = this.state.pendingRebuys.filter((r) => r.playerId !== meta.playerId);
@@ -1695,7 +1695,7 @@ export class PokerTable {
   private async handleApproveRebuy(connId: string, playerId: string, approved: boolean): Promise<void> {
     const req = this.state.pendingRebuys.find((r) => r.playerId === playerId);
     if (!req) {
-      this.sendError(connId, 'NO_PENDING_REBUY', 'Keine offene Rebuy-Anfrage.');
+      this.sendError(connId, 'NO_PENDING_REBUY', 'Keine offene Nachkauf-Anfrage.');
       return;
     }
     this.state.pendingRebuys = this.state.pendingRebuys.filter((r) => r !== req);
@@ -1709,7 +1709,7 @@ export class PokerTable {
       tierId: this.state.config.tierId,
     });
     if (!result.approved || result.grantedStack <= 0) {
-      this.sendError(connId, 'BUYIN_REJECTED', result.reason ?? 'Rebuy abgelehnt.');
+      this.sendError(connId, 'BUYIN_REJECTED', result.reason ?? 'Nachkauf abgelehnt.');
       return;
     }
     const seat = this.seatOf(meta);
@@ -3978,7 +3978,7 @@ export class PokerTable {
       return;
     }
     if (!targetMeta.comp.isAfk) {
-      this.sendError(connId, 'NOT_AFK', 'Nur Spieler, die AFK sind, können entfernt werden.');
+      this.sendError(connId, 'NOT_AFK', 'Nur abwesende Spieler können entfernt werden.');
       return;
     }
     if (voter.comp?.isAfk) {

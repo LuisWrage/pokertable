@@ -12,8 +12,8 @@ export default function OrbitStatus({ comp, compact = false }: { comp: Competiti
   const [open, setOpen] = useState(false);
   const missing = Math.max(0, comp.requiredActiveHands - comp.activeHandsPlayed);
   const info = comp.commitmentFulfilled
-    ? `Pflicht erfüllt · du kannst straffrei gehen · Escrow: ${signedRp(comp.escrowRp)}`
-    : `Noch ${missing} aktive Hände bis zum straffreien Ausstieg · Escrow: ${signedRp(comp.escrowRp)}`;
+    ? `Pflicht erfüllt · du kannst straffrei gehen · bisher ${signedRp(comp.escrowRp)}`
+    : `Noch ${missing} aktive Hände bis zum straffreien Ausstieg · bisher ${signedRp(comp.escrowRp)}`;
   return (
     <button
       type="button"
