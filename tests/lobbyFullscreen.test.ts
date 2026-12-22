@@ -413,8 +413,8 @@ describe('corner HUD without a bar', () => {
     const stroke = rule('.lc-nav-word::after');
     expect(stroke).toContain('height: 2px');
     expect(stroke).toContain('background: var(--lc-washi)');
-    expect(rule('.lc-nav-item')).toContain('color: rgba(240, 234, 224, 0.48)');
-    expect(rule('.lc-nav-item.is-active')).toContain('#F5EFE6');
+    expect(rule('.lc-nav-item')).toContain('color: rgba(244, 238, 229, 0.48)');
+    expect(rule('.lc-nav-item.is-active')).toContain('color: var(--washi-bright)');
   });
 
   it('never sets a number and its unit as one monospace string', () => {
@@ -458,7 +458,7 @@ describe('competitive as an asymmetric game menu', () => {
     expect(html).not.toContain('type="range"');
     expect(rule('.lc-hero-blinds')).toContain('font-size: 38px');
     const cta = rule('.lc-cta');
-    for (const decl of ['min-width: 180px', 'height: 46px', 'padding: 0 32px', 'background: #EAE2D2', 'border-radius: 3px', 'color: #111318', 'font-weight: 700']) {
+    for (const decl of ['min-width: 180px', 'height: 46px', 'padding: 0 32px', 'background: var(--washi-ivory)', 'border-radius: var(--radius-fine)', 'color: var(--surface-sheet)', 'font-weight: 700']) {
       expect(cta).toContain(decl);
     }
     expect(cta).not.toContain('width: 100%');

@@ -5,10 +5,10 @@
   width: 100%;
   aspect-ratio: 140 / 196;
   perspective: 700px;
-  transition: transform 300ms var(--ease-glide), opacity 300ms var(--ease-glide);
+  transition: transform var(--dur-card) var(--ease-glide), opacity var(--dur-card) var(--ease-glide);
 }
 /* Showdown: the winning five lift 6px with a 1.5px washi frame, the rest dim (filter only, never opacity). */
-.kyoto-stage .kyoto-pcard .kyoto-card { transition: box-shadow 300ms var(--ease-glide), filter 300ms var(--ease-glide); }
+.kyoto-stage .kyoto-pcard .kyoto-card { transition: box-shadow var(--dur-card) var(--ease-glide), filter var(--dur-card) var(--ease-glide); }
 .kyoto-stage .kyoto-pcard.is-lit { transform: translateY(calc(-6 * var(--s))); }
 /* 1px sumi gap, then the crisp 1.5px washi frame (spread only, no blur). */
 .kyoto-stage .kyoto-pcard.is-lit .kyoto-card { box-shadow: 0 0 0 1px rgba(12, 19, 29, 0.92), 0 0 0 2.5px var(--washi-ivory), 0 8px 16px rgba(4, 8, 14, 0.62); }
@@ -17,9 +17,9 @@
 .kyoto-stage .kyoto-pcard.is-sd-hero { transform: translateY(-5px); }
 .kyoto-stage .kyoto-pcard.is-sd-hero .kyoto-card { box-shadow: 0 0 0 2px #FFFFFF, 0 0 14px rgba(255, 255, 255, 0.45), 0 10px 20px rgba(0, 0, 0, 0.65); }
 .kyoto-stage .kyoto-pcard.is-sd-opp { transform: translateY(-7px); }
-.kyoto-stage .kyoto-pcard.is-sd-opp .kyoto-card { box-shadow: 0 0 0 2px #F05242, 0 0 18px rgba(240, 82, 66, 0.62), 0 10px 20px rgba(0, 0, 0, 0.65); }
+.kyoto-stage .kyoto-pcard.is-sd-opp .kyoto-card { box-shadow: 0 0 0 2px var(--signal-showdown), 0 0 18px rgba(240, 82, 66, 0.62), 0 10px 20px rgba(0, 0, 0, 0.65); }
 .kyoto-stage .kyoto-pcard.is-sd-both { transform: translateY(-7px); }
-.kyoto-stage .kyoto-pcard.is-sd-both .kyoto-card { box-shadow: 0 0 0 2px #FFFFFF, 0 0 0 4.5px #F05242, 0 0 18px rgba(240, 82, 66, 0.52), 0 10px 20px rgba(0, 0, 0, 0.65); }
+.kyoto-stage .kyoto-pcard.is-sd-both .kyoto-card { box-shadow: 0 0 0 2px #FFFFFF, 0 0 0 4.5px var(--signal-showdown), 0 0 18px rgba(240, 82, 66, 0.52), 0 10px 20px rgba(0, 0, 0, 0.65); }
 .kyoto-stage .kyoto-pcard-flip { position: relative; width: 100%; height: 100%; transform-style: preserve-3d; }
 /* Double-faced card for the real 3D turn (reveal, muck peek). */
 .kyoto-stage .kyoto-pcard-flip.is-3d { perspective: none; }
@@ -29,11 +29,13 @@
 /* Hero hand-readout highlight (hud/HandReadout): hand cards lift with a washi hairline, the other hero/board cards dim.
    Separate from the showdown look; only transform + opacity animate. */
 .kyoto-stage .kyoto-pcard.is-normal[data-hand-hl],
-.kyoto-stage .kyoto-pcard.is-normal[data-hand-hl] .kyoto-card { transition: transform 280ms var(--ease-glide), filter 280ms var(--ease-glide), box-shadow 280ms var(--ease-glide); }
+.kyoto-stage .kyoto-pcard.is-normal[data-hand-hl] .kyoto-card {
+  transition: transform var(--dur-card) var(--ease-glide), filter var(--dur-card) var(--ease-glide), box-shadow var(--dur-card) var(--ease-glide);
+}
 .kyoto-stage .kyoto-pcard.is-normal[data-hand-hl='on'] { transform: translateY(-5px); }
 .kyoto-stage .kyoto-pcard.is-normal[data-hand-hl='on'] .kyoto-card {
   filter: brightness(1.06);
-  box-shadow: 0 0 0 1.5px #EDE6D8, 0 10px 18px rgba(4, 8, 14, 0.62);
+  box-shadow: 0 0 0 1.5px var(--washi-ivory), 0 10px 18px rgba(4, 8, 14, 0.62);
 }
 .kyoto-stage .kyoto-pcard.is-normal[data-hand-hl='dim'] .kyoto-card { filter: brightness(0.42) saturate(0.72); }
 /* The High Card itself: stronger washi frame, a little larger and higher, calm breath. */
@@ -45,15 +47,15 @@
   0%, 100% { transform: translateY(-9px) scale(1.065); filter: brightness(1.04); }
   50% { transform: translateY(-9px) scale(1.095); filter: brightness(1.1); }
 }
-.kyoto-stage .kyoto-pcard.is-normal[data-hand-hl='feat'] .kyoto-card { box-shadow: 0 0 0 2.5px #FFFFFF, 0 0 18px rgba(237, 230, 216, 0.55), 0 14px 26px rgba(4, 8, 14, 0.78); }
+.kyoto-stage .kyoto-pcard.is-normal[data-hand-hl='feat'] .kyoto-card { box-shadow: 0 0 0 2.5px #FFFFFF, 0 0 18px rgba(237, 230, 216, 0.52), 0 14px 26px rgba(4, 8, 14, 0.78); }
 .kyoto-stage .kyoto-card {
   display: block;
   width: 100%;
   height: 100%;
   border-radius: var(--radius-card);
-  box-shadow: 0 1px 0 rgba(255, 250, 240, 0.25), 0 5px 12px rgba(4, 8, 14, 0.56), 0 1px 2px rgba(4, 8, 14, 0.72);
+  box-shadow: 0 1px 0 rgba(255, 250, 240, 0.25), 0 5px 12px rgba(4, 8, 14, 0.56), 0 1px 2px rgba(4, 8, 14, 0.7);
 }
-.kyoto-stage .kyoto-card-back { object-fit: cover; box-shadow: 0 5px 12px rgba(4, 8, 14, 0.58), 0 1px 2px rgba(4, 8, 14, 0.75); }
+.kyoto-stage .kyoto-card-back { object-fit: cover; box-shadow: 0 5px 12px rgba(4, 8, 14, 0.56), 0 1px 2px rgba(4, 8, 14, 0.78); }
 
 /* Live hero cards are already double-faced, so the kumiko back is decoded long before a fold turns them. */
 .kyoto-stage .kyoto-pcard.is-faces-3d { perspective: 900px; }
@@ -87,7 +89,7 @@
   top: 0;
   width: 0;
   height: 0;
-  transition: translate 200ms var(--ease-glide);
+  transition: translate var(--dur-base) var(--ease-glide);
 }
 .kyoto-stage .pt-cards--opp { --w: 3.15cqw; --fan: 2.3cqw; transition: scale 380ms var(--ease-glide); }
 .kyoto-stage .pt-cards--hero { --w: 5.5cqw; --fan: 5.85cqw; }
@@ -98,11 +100,9 @@
 /* Drag-to-fold: the pair closes up under the pointer. */
 .kyoto-stage .pt-cards--hero.can-drag .pt-hc { cursor: grab; touch-action: none; }
 .kyoto-stage .pt-cards--hero.is-dragging { --fan: 3.4cqw; translate: 0 0; }
-.kyoto-stage .pt-cards--hero .pt-hc { transition: left 160ms var(--ease-glide); pointer-events: auto; }
-.kyoto-stage .pt-cards--hero.is-dragging .kyoto-card { box-shadow: 0 1px 0 rgba(255, 250, 240, 0.25), 0 18px 28px rgba(4, 8, 14, 0.6), 0 3px 5px rgba(4, 8, 14, 0.7); }
+.kyoto-stage .pt-cards--hero .pt-hc { transition: left var(--dur-base) var(--ease-glide); pointer-events: auto; }
+.kyoto-stage .pt-cards--hero.is-dragging .kyoto-card { box-shadow: 0 1px 0 rgba(255, 250, 240, 0.25), 0 18px 28px rgba(4, 8, 14, 0.62), 0 3px 5px rgba(4, 8, 14, 0.7); }
 .kyoto-stage .pt-cards--hero.is-over-fold .kyoto-card { filter: brightness(0.86); }
-body.is-card-dragging,
-body.is-card-dragging * { cursor: grabbing !important; }
 .kyoto-stage .pt-hc {
   position: absolute;
   width: var(--w);
@@ -110,17 +110,17 @@ body.is-card-dragging * { cursor: grabbing !important; }
   top: calc(var(--w) * -0.7);
 }
 .kyoto-stage .pt-hc:has(.kyoto-pcard[data-hand-hl='feat']) { z-index: 2; }
-.kyoto-stage .pt-cards--opp .kyoto-card { border-radius: 4px; box-shadow: 0 5px 10px rgba(4, 8, 14, 0.62), 0 1px 2px rgba(4, 8, 14, 0.78); }
+.kyoto-stage .pt-cards--opp .kyoto-card { border-radius: var(--radius-tag); box-shadow: 0 5px 10px rgba(4, 8, 14, 0.62), 0 1px 2px rgba(4, 8, 14, 0.78); }
 .kyoto-stage .pt-cards--hero .pt-hc::after { content: ''; position: absolute; left: 0; right: 0; top: 100%; height: 0.6cqw; }
-.kyoto-stage .pt-cards--hero .kyoto-card { transition: box-shadow 200ms ease; }
-.kyoto-stage .pt-cards--hero:hover .kyoto-card { box-shadow: 0 1px 0 rgba(255, 250, 240, 0.25), 0 12px 22px rgba(4, 8, 14, 0.58), 0 2px 3px rgba(4, 8, 14, 0.7); }
+.kyoto-stage .pt-cards--hero .kyoto-card { transition: box-shadow var(--dur-base) ease; }
+.kyoto-stage .pt-cards--hero:hover .kyoto-card { box-shadow: 0 1px 0 rgba(255, 250, 240, 0.25), 0 12px 22px rgba(4, 8, 14, 0.56), 0 2px 3px rgba(4, 8, 14, 0.7); }
 .kyoto-stage .pt-cards--hero .kyoto-pcard {
   translate: 0 1px;
   transition:
-    transform 300ms var(--ease-glide),
-    opacity 300ms var(--ease-glide),
-    rotate 180ms var(--ease-glide),
-    translate 180ms var(--ease-glide);
+    transform var(--dur-card) var(--ease-glide),
+    opacity var(--dur-card) var(--ease-glide),
+    rotate var(--dur-base) var(--ease-glide),
+    translate var(--dur-base) var(--ease-glide);
 }
 .kyoto-stage .pt-cards--hero .pt-hc:nth-child(1) .kyoto-pcard { rotate: -2.5deg; }
 .kyoto-stage .pt-cards--hero .pt-hc:nth-child(2) .kyoto-pcard { rotate: 2.5deg; }
@@ -149,9 +149,9 @@ body.is-card-dragging * { cursor: grabbing !important; }
   top: 0;
   translate: -50% -50%;
   padding: calc(5 * var(--s)) calc(16 * var(--s));
-  background: rgba(20, 22, 27, 0.94);
-  border: 1px solid rgba(160, 88, 66, 0.72);
-  border-left: 2px solid #A0583E;
+  background: var(--plate);
+  border: 1px solid var(--terracotta);
+  border-left: 2px solid var(--terracotta);
   border-radius: var(--radius-ui);
   font-family: var(--font-ui);
   font-size: clamp(10px, calc(13 * var(--s)), max(15px, 0.781cqw));
@@ -162,7 +162,7 @@ body.is-card-dragging * { cursor: grabbing !important; }
   white-space: nowrap;
   opacity: 0;
   transform: scale(0.96);
-  transition: opacity 160ms var(--ease-glide), transform 160ms var(--ease-glide);
+  transition: opacity var(--dur-base) var(--ease-glide), transform var(--dur-base) var(--ease-glide);
   pointer-events: none;
 }
 .kyoto-stage .kyoto-fold-hint.is-on { opacity: 1; transform: none; }
@@ -195,13 +195,13 @@ body.is-card-dragging * { cursor: grabbing !important; }
   transform-style: preserve-3d;
   pointer-events: none;
 }
-.kyoto-stage .kyoto-muck-card .kyoto-card { box-shadow: 0 1px 0 rgba(255, 250, 240, 0.2), 0 3px 4px rgba(4, 8, 14, 0.78), 0 12px 22px rgba(4, 8, 14, 0.55); }
+.kyoto-stage .kyoto-muck-card .kyoto-card { box-shadow: 0 1px 0 rgba(255, 250, 240, 0.2), 0 3px 4px rgba(4, 8, 14, 0.78), 0 12px 22px rgba(4, 8, 14, 0.56); }
 .kyoto-stage .kyoto-muck-caption {
   position: absolute;
   translate: -50% calc(-1 * (3.9cqw + 14px));
   padding: 1px calc(6 * var(--s));
-  background: rgba(20, 22, 27, 0.92);
-  border: 1px solid var(--k-edge);
+  background: var(--plate);
+  border: 1px solid var(--line);
   border-radius: var(--radius-tag);
   font-family: var(--font-ui);
   font-size: clamp(8px, calc(9.5 * var(--s)), max(11px, 0.573cqw));
@@ -234,7 +234,7 @@ body.is-card-dragging * { cursor: grabbing !important; }
 /* Height over the felt lives on its own plate (it never turns with the card): soft and far at the arc peak,
    tight and flat on touch-down. */
 .kyoto-stage .kyoto-fold-shadow { position: absolute; inset: 0; border-radius: var(--radius-card); }
-.kyoto-stage .kyoto-fold-throw.is-opp .kyoto-fold-shadow { border-radius: 4px; }
+.kyoto-stage .kyoto-fold-throw.is-opp .kyoto-fold-shadow { border-radius: var(--radius-tag); }
 .kyoto-stage .kyoto-fold-body {
   position: absolute;
   inset: 0;
@@ -243,7 +243,7 @@ body.is-card-dragging * { cursor: grabbing !important; }
 }
 .kyoto-stage .kyoto-fold-throw .kyoto-card,
 .kyoto-stage .kyoto-fold-throw .kyoto-card-back { box-shadow: none; }
-.kyoto-stage .kyoto-fold-throw.is-opp .kyoto-card { position: relative; border-radius: 4px; }
+.kyoto-stage .kyoto-fold-throw.is-opp .kyoto-card { position: relative; border-radius: var(--radius-tag); }
 .kyoto-stage .kyoto-fold-throw.is-hero .kyoto-pcard-face.is-back .kyoto-card { border-radius: var(--radius-card); }
 @media (prefers-reduced-motion: reduce) {
   .kyoto-stage .kyoto-fold-hint { transition: none; transform: none; }
@@ -261,11 +261,11 @@ body.is-card-dragging * { cursor: grabbing !important; }
   pointer-events: none;
 }
 .kyoto-stage .kyoto-throw-card .kyoto-pcard { perspective: 800px; }
-.kyoto-stage .kyoto-throw-card .kyoto-card { border-radius: 4px; box-shadow: none; }
+.kyoto-stage .kyoto-throw-card .kyoto-card { border-radius: var(--radius-tag); box-shadow: none; }
 .kyoto-stage .kyoto-throw-shadow {
   position: absolute;
   inset: 0;
-  border-radius: 4px;
+  border-radius: var(--radius-tag);
   pointer-events: none;
 }
 
@@ -276,8 +276,8 @@ body.is-card-dragging * { cursor: grabbing !important; }
   width: 100%;
   height: 100%;
   border-radius: var(--radius-card);
-  box-shadow: 0 6px 14px rgba(0, 0, 0, 0.48);
-  transition: transform 170ms var(--ease-glide);
+  box-shadow: var(--shadow-mid);
+  transition: transform var(--dur-base) var(--ease-glide);
 }
 .kyoto-stage .kyoto-hunt-lift::after {
   content: '';
@@ -287,7 +287,7 @@ body.is-card-dragging * { cursor: grabbing !important; }
   box-shadow: 0 0 0 1px rgba(210, 194, 172, 0.42);
   pointer-events: none;
   animation: kyotoHuntBreath 2.2s ease-in-out infinite;
-  transition: box-shadow 170ms var(--ease-glide);
+  transition: box-shadow var(--dur-base) var(--ease-glide);
 }
 @keyframes kyotoHuntBreath {
   0%, 100% { opacity: 1; }
@@ -332,15 +332,15 @@ body.is-card-dragging * { cursor: grabbing !important; }
   font-weight: 600;
   letter-spacing: 0;
   line-height: 1.2;
-  color: #E4D5BC;
-  text-shadow: 0 1px 8px rgba(0, 0, 0, 0.85);
-  transition: color 170ms var(--ease-glide);
+  color: var(--hinoki-pale);
+  text-shadow: var(--text-shadow-soft);
+  transition: color var(--dur-base) var(--ease-glide);
   pointer-events: none;
   z-index: 2;
 }
 .kyoto-stage .kyoto-rabbit-card .kyoto-pcard {
   border-radius: var(--radius-card);
-  box-shadow: 0 0 0 1px rgba(210, 194, 172, 0.35), 0 0.4cqw 0.8cqw rgba(3, 7, 13, 0.5);
+  box-shadow: 0 0 0 1px rgba(210, 194, 172, 0.35), 0 0.4cqw 0.8cqw rgba(4, 8, 14, 0.5);
 }
 .kyoto-stage .kyoto-rabbit-label {
   position: absolute;
@@ -351,8 +351,8 @@ body.is-card-dragging * { cursor: grabbing !important; }
   font-size: max(11px, 0.573cqw);
   font-weight: 500;
   letter-spacing: 0;
-  color: rgba(210, 194, 172, 0.74);
-  text-shadow: 0 1px 2px rgba(3, 7, 13, 0.7);
+  color: rgba(210, 194, 172, 0.72);
+  text-shadow: 0 1px 2px rgba(4, 8, 14, 0.7);
   pointer-events: none;
 }
 @media (prefers-reduced-motion: reduce) {

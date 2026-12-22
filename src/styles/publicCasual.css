@@ -4,13 +4,13 @@
 .casual-paths button { min-height: 44px; white-space: normal; }
 .casual-back { min-height: 44px; }
 .casual-watch { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 10px; align-items: center; width: min(94vw, 430px); margin: auto; pointer-events: auto; }
-.casual-watch span { grid-column: 1/-1; text-align: center; font-size: clamp(11px, 2.9vw, 13px); color: #ddd5bf; }
-.casual-bb { grid-column: 1/-1; display: flex; align-items: center; justify-content: center; gap: 4px; font: 500 11px/1.2 var(--font-ui); color: #a9a493; }
-.casual-watch .casual-bb span { font-family: var(--font-mono, 'IBM Plex Mono', monospace); font-size: 11px; color: inherit; }
+.casual-watch span { grid-column: 1/-1; text-align: center; font-size: clamp(11px, 2.9vw, 13px); color: var(--washi-dim); }
+.casual-bb { grid-column: 1/-1; display: flex; align-items: center; justify-content: center; gap: 4px; font: 500 11px/1.2 var(--font-ui); color: var(--ink-secondary); }
+.casual-watch .casual-bb span { font-family: var(--font-mono, 'IBM Plex Mono', monospace); font-size: var(--text-11); color: inherit; }
 .casual-watch .hud-btn { font-size: clamp(12px, 3.2vw, 15px); min-height: 44px; padding: 5px 8px; }
 /* Where a seated player's action console floats (tableLayoutMode.ts keeps that corner clear of every seat), so the
    status line never lies on the bottom stool. Docked layouts reserve the column on the right for it. */
-.hud-room > .casual-watch { position: absolute; z-index: 45; margin: 0; right: 22px; bottom: 22px; width: 376px; max-width: calc(100vw - 44px); }
+.hud-room > .casual-watch { position: absolute; z-index: var(--layer-console); margin: 0; right: 22px; bottom: 22px; width: 376px; max-width: calc(100vw - 44px); }
 .hud-room.is-column > .casual-watch { grid-template-columns: 1fr; width: calc(var(--col-w) - 4px); right: calc(var(--safe-r) + 8px); bottom: max(10px, var(--safe-b)); }
 .hud-room.is-column > .casual-watch > * { grid-column: auto; }
 .kyoto-stage .kyoto-seat .kyoto-stool-text .kyoto-host.kyoto-classic {
@@ -20,18 +20,18 @@
   top: -1px;
   transform: translate(-50%, -88%);
   font: 600 9px/1.2 var(--font-ui);
-  color: #e6d9bb;
-  background: #232836;
+  color: var(--hinoki-pale);
+  background: var(--surface-2);
   padding: 1px 4px;
-  border: 1px solid #827461;
-  border-radius: 4px;
-  letter-spacing: .05em;
+  border: 1px solid rgba(210, 194, 172, 0.58);
+  border-radius: var(--radius-tag);
+  letter-spacing: 0.05em;
 }
 @media (max-width: 620px) and (orientation: portrait) {
   .lc-split.casual-paths { grid-template-columns: 1fr; }
   .casual-paths .lc-pane { gap: 8px; }
 }
 @media (max-height: 500px) and (orientation: landscape) {
-  .hud-room > .casual-watch > span { font-size: 11px; }
+  .hud-room > .casual-watch > span { font-size: var(--text-11); }
   .casual-paths .lc-pane { gap: 6px; }
 }

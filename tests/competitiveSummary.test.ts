@@ -218,10 +218,10 @@ describe('post-match screen', () => {
 
   it('sets the figure at 56px with a separate 16px unit and a sharp 4px line', () => {
     expect(rule('.lc-result-rp-value')).toMatch(/font-size: 56px;[\s\S]*font-weight: 700;[\s\S]*letter-spacing: -0\.04em/);
-    expect(rule('.lc-result-rp-unit')).toMatch(/margin-left: 6px;[\s\S]*font-size: 16px;[\s\S]*font-weight: 500/);
-    expect(rule('.lc-result-rp.is-pos')).toContain('#4CC38A');
-    expect(rule('.lc-result-rp.is-neg')).toContain('#E86A61');
-    expect(rule('.lc-result-rp')).toContain('#8A93A2');
+    expect(rule('.lc-result-rp-unit')).toMatch(/margin-left: 6px;[\s\S]*font-size: var\(--text-16\);[\s\S]*font-weight: 500/);
+    expect(rule('.lc-result-rp.is-pos')).toContain('var(--signal-win)');
+    expect(rule('.lc-result-rp.is-neg')).toContain('var(--signal-loss)');
+    expect(rule('.lc-result-rp')).toContain('var(--ink-muted)');
     expect(rule('.lc-result-track')).toContain('height: 4px');
     expect(rule('.lc-result-league')).toContain('margin: 28px 0');
     expect(rule('.lc-result-next')).toContain('min-height: 24px');
@@ -237,7 +237,7 @@ describe('post-match screen', () => {
     expect(html).toMatch(/<span class="lc-num">34<\/span><span class="lc-num lc-result-hands-of">\/18<\/span>/);
     const strip = rule('.lc-result-strip');
     expect(strip).toContain('grid-template-columns: repeat(3, 1fr)');
-    expect(rule('.lc-result-strip > div + div')).toContain('border-left: 1px solid rgba(236, 228, 214, 0.08)');
+    expect(rule('.lc-result-strip > div + div')).toContain('border-left: 1px solid var(--ivory-07)');
   });
 
   it('never puts a unit or a gap into a monospace figure', () => {

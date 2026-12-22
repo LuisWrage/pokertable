@@ -17,7 +17,7 @@
      zone and off the edges, the stools themselves never do. */
   --land-hud: 0px;
   --avail-w: calc(100vw - var(--col-w) - var(--safe-l) - var(--safe-r) - 20px);
-  --avail-h: calc(var(--app-h, 100vh) - var(--land-hud) - var(--safe-t) - var(--safe-b));
+  --avail-h: calc(var(--app-h) - var(--land-hud) - var(--safe-t) - var(--safe-b));
   --stage-w: min(var(--avail-w) / 0.89, var(--avail-h) * 16 / 9);
 }
 .hud-room.is-column .kyoto-viewport--live {
@@ -36,20 +36,20 @@
   position: fixed;
   right: calc(var(--safe-r) + 8px);
   bottom: max(8px, var(--safe-b));
-  z-index: 45;
+  z-index: var(--layer-console);
   box-sizing: border-box;
   width: calc(var(--col-w) - 4px);
   display: flex;
   flex-direction: column;
   gap: 6px;
   padding: var(--col-pad);
-  background: rgba(20, 22, 28, 0.96);
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  border-radius: 10px;
-  box-shadow: 0 18px 40px rgba(0, 0, 0, 0.55), 0 2px 6px rgba(0, 0, 0, 0.35);
+  background: var(--plate);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sheet);
+  box-shadow: var(--shadow-dialog);
   touch-action: manipulation;
 }
-.hud-room .kyoto-col .kyoto-btn { width: 100%; height: 48px; flex: none; font-size: 14.5px; }
+.hud-room .kyoto-col .kyoto-btn { width: 100%; height: 48px; flex: none; font-size: var(--text-15); }
 .hud-room .kyoto-col-size { display: flex; flex-direction: column; gap: 6px; }
 /* Three sizes in the first row; the second row is always full, whatever the street offers (four or five sizes). */
 .hud-room .kyoto-col-presets {
@@ -67,26 +67,26 @@
   padding: 0 2px;
   display: grid;
   place-items: center;
-  border-radius: 6px;
-  background: rgba(255, 255, 255, 0.05);
-  color: #C2C8D1;
-  font-size: 13px;
+  border-radius: var(--radius-ui);
+  background: var(--wash-2);
+  color: var(--ink-mid);
+  font-size: var(--text-13);
 }
-.hud-room .kyoto-col .kyoto-preset-btn.is-active { background: #24344C; color: #FFFFFF; }
+.hud-room .kyoto-col .kyoto-preset-btn.is-active { background: var(--indigo); color: #FFFFFF; }
 .hud-room .kyoto-col .kyoto-preset-btn:focus-visible,
 .hud-room .kyoto-col-more:focus-visible,
-.hud-room .kyoto-col-step:focus-visible { outline: 1.5px solid #F2ECE2; outline-offset: -2px; }
-.hud-room .kyoto-col .kyoto-col-quick-close { background: transparent; color: #A6AEBA; }
+.hud-room .kyoto-col-step:focus-visible { outline: 1.5px solid var(--washi-bright); outline-offset: -2px; }
+.hud-room .kyoto-col .kyoto-col-quick-close { background: transparent; color: var(--ink-secondary); }
 .hud-room .kyoto-col-slider { height: 30px; padding: 0 4px; display: flex; align-items: center; }
 .hud-room .kyoto-col-slider .kyoto-pslider { flex: 1 1 auto; height: 30px; }
 .hud-room .kyoto-col-more {
   height: 44px;
   border: none;
-  border-radius: 6px;
-  background: rgba(255, 255, 255, 0.05);
-  color: #C2C8D1;
+  border-radius: var(--radius-ui);
+  background: var(--wash-2);
+  color: var(--ink-mid);
   font-family: var(--font-ui);
-  font-size: 13px;
+  font-size: var(--text-13);
   font-weight: 500;
   cursor: pointer;
 }
@@ -95,8 +95,8 @@
   display: grid;
   grid-template-columns: 44px minmax(0, 1fr) 44px;
   align-items: center;
-  border-radius: 6px;
-  background: rgba(255, 255, 255, 0.04);
+  border-radius: var(--radius-ui);
+  background: var(--wash-2);
 }
 .hud-room .kyoto-col-step {
   width: 44px;
@@ -105,25 +105,25 @@
   place-items: center;
   padding: 0;
   border: none;
-  border-radius: 6px;
+  border-radius: var(--radius-ui);
   background: transparent;
-  color: #E6DCCB;
+  color: var(--hinoki-pale);
   cursor: pointer;
 }
 .hud-room .kyoto-col-step:disabled { color: var(--ink-muted); cursor: default; }
-.hud-room .kyoto-col-step:active:not(:disabled) { background: rgba(255, 255, 255, 0.08); }
+.hud-room .kyoto-col-step:active:not(:disabled) { background: var(--line); }
 .hud-room .kyoto-col-value {
   min-width: 0;
   text-align: center;
   font-family: var(--font-mono);
-  font-size: 15px;
+  font-size: var(--text-15);
   font-weight: 600;
   color: #FFFFFF;
   white-space: nowrap;
 }
 /* Seven digits between two 44px steps: the type steps down, the steps keep their size. */
-.hud-room .kyoto-col-value.is-long { font-size: 13px; letter-spacing: -0.03em; }
-.hud-room.is-mobile-landscape .kyoto-col-value.is-long { font-size: 12px; letter-spacing: -0.05em; }
+.hud-room .kyoto-col-value.is-long { font-size: var(--text-13); letter-spacing: -0.03em; }
+.hud-room.is-mobile-landscape .kyoto-col-value.is-long { font-size: var(--text-12); letter-spacing: -0.05em; }
 /* Roomy column (desktop heights): quick sizes and slider stay open, no fold-out. */
 .hud-room.is-column:not(.is-mobile-landscape) .kyoto-col { gap: 8px; padding: 10px; --col-pad: 10px; }
 .hud-room.is-column:not(.is-mobile-landscape) .kyoto-col-more,
@@ -154,11 +154,11 @@
   position: fixed;
   right: calc(var(--safe-r) + 8px);
   bottom: max(8px, var(--safe-b));
-  z-index: 45;
+  z-index: var(--layer-console);
   width: calc(var(--col-w) - 4px);
 }
 .kyoto-col-reveal .kyoto-reveal { align-items: stretch; }
-.kyoto-col-reveal .kyoto-reveal-title { font-size: 12.5px; }
+.kyoto-col-reveal .kyoto-reveal-title { font-size: var(--text-13); }
 .kyoto-col-reveal .kyoto-reveal-row { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
 .kyoto-col-reveal .kyoto-reveal-btn.is-both { grid-column: 1 / -1; }
 .kyoto-col-reveal .kyoto-reveal-btn.is-single { width: auto; }
@@ -172,7 +172,7 @@
   flex-direction: column;
   gap: 6px;
 }
-.hud-room .kyoto-pre.is-column .kyoto-pre-toggle { height: 44px; justify-content: flex-start; padding: 0 12px; font-size: 13px; }
+.hud-room .kyoto-pre.is-column .kyoto-pre-toggle { height: 44px; justify-content: flex-start; padding: 0 12px; font-size: var(--text-13); }
 .hud-room .kyoto-pre--whisper.is-column { text-align: center; }
 
 /* Status line over the middle of the table, not of the window. */
@@ -192,15 +192,15 @@
 .hud-room.is-mobile-landscape .kyoto-stage .kyoto-seat { width: max(7.4cqw, min(50px, 12.8vh)); }
 /* Legible seat text on the small landscape stool (50px): name 11px, stack 10px, time 11px. The three lines fit
    the dark disc with tight leading; long names end with an ellipsis (the full name stands in the ranking). */
-.hud-room.is-mobile-landscape .kyoto-stage .kyoto-player-name { font-size: clamp(11px, 0.95cqw, 15px); line-height: 1.04; letter-spacing: -0.015em; max-width: 94%; }
+.hud-room.is-mobile-landscape .kyoto-stage .kyoto-player-name { font-size: clamp(11px, 0.95cqw, 15px); line-height: 1.04; letter-spacing: -0.01em; max-width: 94%; }
 .hud-room.is-mobile-landscape .kyoto-stage .kyoto-player-stack { font-size: clamp(10px, 0.76cqw, 12px); line-height: 1.04; }
 .hud-room.is-mobile-landscape .kyoto-stage .kyoto-player-stack.is-wide { letter-spacing: -0.05em; }
 .hud-room.is-mobile-landscape .kyoto-stage .kyoto-player-stack.is-wide .kyoto-unit { margin-left: 0.14em; letter-spacing: -0.02em; }
 .hud-room.is-mobile-landscape .kyoto-stage .kyoto-player-stack.is-long { font-size: 9.5px; letter-spacing: -0.05em; }
 .hud-room.is-mobile-landscape .kyoto-stage .kyoto-player-stack.is-xlong { font-size: 9px; letter-spacing: -0.05em; }
-.hud-room.is-mobile-landscape .kyoto-stage .kyoto-player-action-tag { margin-top: 0; font-size: 10px; line-height: 1.04; }
-.hud-room.is-mobile-landscape .kyoto-stage .kyoto-player-action-tag.tabular-nums { font-size: 11px; }
-.hud-room.is-mobile-landscape .kyoto-stage .kyoto-allin-word { display: block; font-weight: 600; color: #F4EFE6; }
+.hud-room.is-mobile-landscape .kyoto-stage .kyoto-player-action-tag { margin-top: 0; font-size: var(--text-10); line-height: 1.04; }
+.hud-room.is-mobile-landscape .kyoto-stage .kyoto-player-action-tag.tabular-nums { font-size: var(--text-11); }
+.hud-room.is-mobile-landscape .kyoto-stage .kyoto-allin-word { display: block; font-weight: 600; color: var(--washi-bright); }
 .hud-room.is-mobile-landscape .kyoto-stage .kyoto-stool-text { inset: 9%; gap: 0; }
 /* The name line sits above the centre of the circle, where the chord is shorter: it ends inside the dark disc. */
 .hud-room.is-mobile-landscape .kyoto-stage .kyoto-stool-text:has(.kyoto-player-action-tag) .kyoto-host { display: none; }
@@ -213,7 +213,7 @@
   position: fixed;
   top: var(--safe-t);
   left: var(--head-l);
-  z-index: 40;
+  z-index: var(--layer-hud);
   box-sizing: border-box;
   width: calc(2 * (var(--table-mid) - var(--head-l)));
   height: 44px;
@@ -255,8 +255,8 @@
 .hud-room.is-mobile-landscape .kyoto-tip { display: none; }
 .hud-room.is-mobile-landscape .kyoto-hud-head > .kyoto-turn-banner-slot { position: static; transform: none; }
 .hud-room.is-mobile-landscape .kyoto-turn-text.is-hero,
-.hud-room.is-mobile-landscape .kyoto-turn-text.is-quiet { font-size: 14px; }
-.hud-room.is-mobile-landscape .kyoto-turn-text.is-phase { font-size: 13px; }
+.hud-room.is-mobile-landscape .kyoto-turn-text.is-quiet { font-size: var(--text-14); }
+.hud-room.is-mobile-landscape .kyoto-turn-text.is-phase { font-size: var(--text-13); }
 .hud-room.is-mobile-landscape .kyoto-turn-text.is-quiet { max-width: 38vw; overflow: hidden; text-overflow: ellipsis; }
 
 /* Stool radius of the table stage (callouts and the hand strength keep their distance from it). */
@@ -285,7 +285,7 @@
   text-align: right;
   line-height: 1.15;
 }
-.hud-room.is-mobile-landscape .kyoto-stage .kyoto-hand-plate { font-size: 12.5px; }
+.hud-room.is-mobile-landscape .kyoto-stage .kyoto-hand-plate { font-size: var(--text-13); }
 .hud-room .kyoto-stage .kyoto-hand-label { white-space: nowrap; }
 .hud-room .kyoto-stage .kyoto-hand-sep { display: none; }
 .hud-room.is-mobile-landscape .kyoto-stage .kyoto-hand-plate::after {
@@ -313,10 +313,10 @@
 .hud-room .kyoto-stage .kyoto-player-action-tag.tabular-nums.is-urgent {
   font-size: clamp(11px, 0.78cqw, max(12px, 0.625cqw));
   font-weight: 600;
-  color: #F4EFE6;
+  color: var(--washi-bright);
 }
 .hud-room .kyoto-stage .kyoto-player-action-tag.is-raise,
-.hud-room .kyoto-stage .kyoto-player-action-tag.is-allin { color: #E8846C; }
+.hud-room .kyoto-stage .kyoto-player-action-tag.is-allin { color: var(--signal-loss); }
 .hud-room .kyoto-stage .kyoto-bet-amount { font-size: clamp(10px, calc(11 * var(--s)), max(14px, 0.729cqw)); }
 .hud-room .kyoto-stage .kyoto-unit,
 .m-room .kyoto-stage .kyoto-unit { font-size: max(0.82em, 9px); font-weight: 500; }
@@ -325,4 +325,4 @@
 .hud-room .kyoto-stage .kyoto-host { font-size: clamp(9px, 0.6cqw, max(9.5px, 0.495cqw)); }
 /* Phone landscape: the own cards are larger than the table scale, so the amount under a pile stays tight to it. */
 .hud-room.is-mobile-landscape .kyoto-stage .kyoto-bet-amount:not(.is-side) { line-height: 1.12; top: calc(16 * var(--s) - 2px); }
-.hud-room.is-mobile-landscape .kyoto-turn-text.is-result { font-size: 13px; max-width: 46vw; overflow: hidden; text-overflow: ellipsis; }
+.hud-room.is-mobile-landscape .kyoto-turn-text.is-result { font-size: var(--text-13); max-width: 46vw; overflow: hidden; text-overflow: ellipsis; }

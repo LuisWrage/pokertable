@@ -4,24 +4,24 @@
 .kyoto-ui-icon--menu { --icon: url('/assets/ui/icons/menu.svg'); }
 
 /* ---------- Viewport architecture ----------
-   Edge-to-edge basalt: html/body and the floor layer paint #111318 behind the status bar / Dynamic Island and behind
-   Safari's floating address bar (100lvh). The interactive shell lives strictly in 100dvh as a flex column:
+   Edge-to-edge basalt: html/body and the floor layer paint the stone behind the status bar / Dynamic Island and behind
+   Safari's floating address bar (100lvh). The interactive shell lives in the visible height (--app-h) as a flex column:
    top HUD (44px) / table zone (flex 1) / thumb zone (66px, always the same: the amount row opens above it and the
    table steps back with one transform). */
 html:has(.m-room),
 html:has(.m-room) body {
   height: 100%;
-  min-height: 100dvh;
+  min-height: var(--app-h);
   overflow: hidden;
   overscroll-behavior: none;
-  background: #0B0D11;
+  background: var(--surface-deep);
 }
 .m-room {
   --m-hud-h: 44px;
   --m-dock-h: 66px;
   position: fixed;
   inset: 0 0 auto 0;
-  height: var(--app-h, 100vh);
+  height: var(--app-h);
   box-sizing: border-box;
   display: flex;
   flex-direction: column;
@@ -34,7 +34,7 @@ html:has(.m-room) body {
   user-select: none;
   color: var(--washi-ivory);
   font-family: var(--font-ui);
-  background: #111318;
+  background: var(--surface-sheet);
 }
 /* The status bar fades into the floor instead of ending in a hard seam. */
 .m-room::before {
@@ -45,7 +45,7 @@ html:has(.m-room) body {
   right: 0;
   top: 0;
   height: calc(env(safe-area-inset-top, 0px) + 46px);
-  background: linear-gradient(to bottom, #0B0D11 0%, rgba(11, 13, 17, 0.72) 52%, transparent 100%);
+  background: linear-gradient(to bottom, var(--surface-deep) 0%, rgba(9, 11, 15, 0.72) 52%, transparent 100%);
   pointer-events: none;
 }
 .m-floor {
@@ -55,7 +55,7 @@ html:has(.m-room) body {
   right: 0;
   top: 0;
   height: 100lvh;
-  background-color: #111318;
+  background-color: var(--surface-sheet);
   pointer-events: none;
   overflow: hidden;
 }
@@ -72,14 +72,14 @@ html:has(.m-room) body {
    The lower end falls off a little more, so the own cards and the action buttons stand clear of the stone joints. */
 .m-floor::after {
   background:
-    linear-gradient(to bottom, rgba(8, 9, 12, 0) 62%, rgba(8, 9, 12, 0.62) 100%),
-    radial-gradient(ellipse 92% 58% at 50% 42%, rgba(235, 224, 206, 0.09) 0%, rgba(18, 19, 22, 0) 58%, rgba(8, 9, 12, 0.58) 100%);
+    linear-gradient(to bottom, rgba(9, 11, 15, 0) 62%, rgba(9, 11, 15, 0.6) 100%),
+    radial-gradient(ellipse 92% 58% at 50% 42%, var(--ivory-07) 0%, rgba(17, 19, 24, 0) 58%, rgba(9, 11, 15, 0.6) 100%);
 }
 
 /* ---------- Zone A: top HUD, one 44px line (every control is a 44px touch target) ---------- */
 .m-hud {
   position: relative;
-  z-index: 40;
+  z-index: var(--layer-hud);
   flex: 0 0 var(--m-hud-h);
   height: var(--m-hud-h);
   padding: 0 max(4px, env(safe-area-inset-right, 0px)) 0 max(4px, env(safe-area-inset-left, 0px));
@@ -98,17 +98,17 @@ html:has(.m-room) body {
   padding: 0 8px;
   border: 0;
   background: none;
-  color: #F4EFE6;
+  color: var(--washi-bright);
   font-family: var(--font-ui);
   font-variant-numeric: tabular-nums;
-  font-size: 15px;
+  font-size: var(--text-15);
   font-weight: 600;
   white-space: nowrap;
   cursor: pointer;
 }
 .m-hud-blinds.is-bb { color: #FFFFFF; }
-.m-hud-unit { margin-left: 4px; font-family: var(--font-ui); font-size: 10.5px; font-weight: 600; color: #93B3DB; }
-.m-hud-copied { font-size: 12px; font-weight: 600; color: #8FD3AE; white-space: nowrap; }
+.m-hud-unit { margin-left: 4px; font-family: var(--font-ui); font-size: var(--text-11); font-weight: 600; color: var(--bb-unit); }
+.m-hud-copied { font-size: var(--text-12); font-weight: 600; color: var(--signal-win-soft); white-space: nowrap; }
 .m-icon {
   width: 44px;
   height: 44px;
@@ -117,23 +117,23 @@ html:has(.m-room) body {
   place-items: center;
   padding: 0;
   border: 0;
-  border-radius: 6px;
+  border-radius: var(--radius-ui);
   background: transparent;
-  color: #D8CFC0;
+  color: var(--washi-dim);
   cursor: pointer;
 }
-.m-icon:active { background: #1D212B; }
-.m-icon.is-done { color: #8FD3AE; }
+.m-icon:active { background: var(--surface-1); }
+.m-icon.is-done { color: var(--signal-win-soft); }
 .m-icon .kyoto-ui-icon { width: 20px; height: 20px; vertical-align: 0; }
 .m-icon:focus-visible, .m-hud-blinds:focus-visible { outline: 1px solid var(--wood-hinoki); outline-offset: 1px; }
 /* The shared turn banner sits in the HUD line instead of floating. */
 .m-hud .kyoto-turn-banner-slot { position: static; transform: none; z-index: auto; }
 .m-hud .kyoto-turn-text.is-quiet { max-width: 44vw; overflow: hidden; text-overflow: ellipsis; }
 .m-hud .kyoto-turn-text.is-hero,
-.m-hud .kyoto-turn-text.is-quiet { font-size: 14px; font-weight: 700; }
-.m-hud .kyoto-turn-text.is-phase { font-size: 13px; }
+.m-hud .kyoto-turn-text.is-quiet { font-size: var(--text-14); font-weight: 700; }
+.m-hud .kyoto-turn-text.is-phase { font-size: var(--text-13); }
 
-.m-hud .kyoto-turn-text.is-result { font-size: 13px; max-width: 58vw; overflow: hidden; text-overflow: ellipsis; }
+.m-hud .kyoto-turn-text.is-result { font-size: var(--text-13); max-width: 58vw; overflow: hidden; text-overflow: ellipsis; }
 
 /* ---------- Zone B (+ the hero cards / tile / hand strength of zone C): the measured stage ---------- */
 .m-table-zone {
@@ -156,7 +156,7 @@ html:has(.m-room) body {
   aspect-ratio: auto;
   flex: none;
   transform-origin: 50% 0;
-  transition: transform 280ms var(--ease-glide);
+  transition: transform var(--dur-card) var(--ease-glide);
   --chip-d: calc(24 * var(--s));
 }
 .kyoto-stage.is-portrait .pt-at { position: absolute; }
@@ -190,7 +190,7 @@ html:has(.m-room) body {
   border-radius: 41.5cqw;
   background:
     radial-gradient(ellipse 72% 46% at 50% 42%, rgba(96, 128, 170, 0.16) 0%, rgba(29, 43, 62, 0) 72%),
-    radial-gradient(ellipse 100% 100% at 50% 50%, rgba(4, 8, 14, 0) 58%, rgba(4, 8, 14, 0.3) 100%);
+    radial-gradient(ellipse 100% 100% at 50% 50%, rgba(4, 8, 14, 0) 58%, rgba(4, 8, 14, 0.32) 100%);
 }
 .kyoto-stage.is-portrait .m-table-emblem {
   position: absolute;
@@ -218,12 +218,12 @@ html:has(.m-room) body {
 /* Board: big washi cards, empty slots stay quiet */
 .kyoto-stage.is-portrait .kyoto-card-slot {
   border-color: rgba(210, 194, 172, 0.08);
-  background: rgba(8, 13, 21, 0.22);
+  background: rgba(8, 13, 22, 0.22);
   box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.35);
 }
-.kyoto-stage.is-portrait .kyoto-card { border-radius: 4px; }
+.kyoto-stage.is-portrait .kyoto-card { border-radius: var(--radius-tag); }
 .kyoto-stage.is-portrait .kyoto-hunt-label,
-.kyoto-stage.is-portrait .kyoto-rabbit-label { font-size: 12px; top: calc(100% + 1.4cqw); }
+.kyoto-stage.is-portrait .kyoto-rabbit-label { font-size: var(--text-12); top: calc(100% + 1.4cqw); }
 
 /* Pot: frameless "Pot 1.250" right below the board (the collected chips have their own anchor) */
 .kyoto-stage.is-portrait .m-pot {
@@ -235,23 +235,23 @@ html:has(.m-room) body {
   align-items: center;
   gap: 6px;
   white-space: nowrap;
-  color: #F4EFE6;
-  text-shadow: 0 1px 6px rgba(0, 0, 0, 0.6);
+  color: var(--washi-bright);
+  text-shadow: var(--text-shadow-soft);
 }
-.kyoto-stage.is-portrait .m-pot-label { font-family: var(--font-ui); font-size: 13px; font-weight: 600; color: #D6C6AE; }
-.kyoto-stage.is-portrait .m-pot-value { font-family: var(--font-mono); font-variant-numeric: tabular-nums; font-size: 13.5px; font-weight: 700; color: #FFFFFF; }
-.kyoto-stage.is-portrait .m-pot-side { font-size: 11px; color: var(--ink-secondary); }
+.kyoto-stage.is-portrait .m-pot-label { font-family: var(--font-ui); font-size: var(--text-13); font-weight: 600; color: var(--wood-hinoki); }
+.kyoto-stage.is-portrait .m-pot-value { font-family: var(--font-mono); font-variant-numeric: tabular-nums; font-size: var(--text-14); font-weight: 700; color: #FFFFFF; }
+.kyoto-stage.is-portrait .m-pot-side { font-size: var(--text-11); color: var(--ink-secondary); }
 .kyoto-stage.is-portrait .m-pause {
   position: absolute;
   translate: -50% -50%;
   padding: 8px 12px;
-  border-radius: 6px;
-  background: #1D212B;
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  font-size: 13px;
+  border-radius: var(--radius-ui);
+  background: var(--surface-1);
+  border: 1px solid var(--line);
+  font-size: var(--text-13);
   white-space: nowrap;
 }
-.kyoto-stage.is-portrait .m-pause.is-alert { white-space: normal; text-align: center; width: max-content; max-width: 74cqw; font-size: 12.5px; line-height: 1.3; }
+.kyoto-stage.is-portrait .m-pause.is-alert { white-space: normal; text-align: center; width: max-content; max-width: 74cqw; font-size: var(--text-13); line-height: 1.3; }
 
 /* ---------- Seats: the desktop stool (table/Seat.tsx), sized for the phone ----------
    Same raster stool, same ring for active / folded / winner, the same timer arc and seconds line. Only the
@@ -259,14 +259,14 @@ html:has(.m-room) body {
 .kyoto-stage.is-portrait .kyoto-seat { width: var(--seat-d, 16.4cqw); }
 .kyoto-stage.is-portrait .kyoto-stool-text { inset: 12%; gap: 1px; }
 /* Name and stack come first; the name ends inside the dark disc (the chord is shorter above the centre). */
-.kyoto-stage.is-portrait .kyoto-player-name { max-width: 96%; font-size: 11.5px; line-height: 14px; letter-spacing: -0.012em; }
-.kyoto-stage.is-portrait .kyoto-player-stack { font-size: 11px; line-height: 13px; }
+.kyoto-stage.is-portrait .kyoto-player-name { max-width: 96%; font-size: 11.5px; line-height: 14px; letter-spacing: -0.012em; } /* fits one letter more than 12px */
+.kyoto-stage.is-portrait .kyoto-player-stack { font-size: var(--text-11); line-height: 13px; }
 /* Long values keep every digit: the type steps down instead of running out of the stool. */
-.kyoto-stage.is-portrait .kyoto-player-stack.is-long { font-size: 10px; letter-spacing: -0.03em; }
+.kyoto-stage.is-portrait .kyoto-player-stack.is-long { font-size: var(--text-10); letter-spacing: -0.03em; }
 .kyoto-stage.is-portrait .kyoto-player-stack.is-xlong { font-size: 9px; letter-spacing: -0.05em; }
-.kyoto-stage.is-portrait .kyoto-player-action-tag { margin-top: 0; font-size: 10px; line-height: 11px; }
-.kyoto-stage.is-portrait .kyoto-player-action-tag.tabular-nums { font-size: 11.5px; line-height: 12px; font-weight: 600; color: #FFFFFF; }
-.kyoto-stage.is-portrait .kyoto-allin-word { display: block; font-weight: 600; color: #F4EFE6; }
+.kyoto-stage.is-portrait .kyoto-player-action-tag { margin-top: 0; font-size: var(--text-10); line-height: 11px; }
+.kyoto-stage.is-portrait .kyoto-player-action-tag.tabular-nums { font-size: var(--text-11); line-height: 12px; font-weight: 600; color: #FFFFFF; }
+.kyoto-stage.is-portrait .kyoto-allin-word { display: block; font-weight: 600; color: var(--washi-bright); }
 /* Tablet held upright: the stools have room for the long form. */
 @container (min-width: 460px) {
   .kyoto-stage.is-portrait .kyoto-flag-long { display: inline; }
@@ -275,7 +275,7 @@ html:has(.m-room) body {
 /* Host / bot hints are the first thing to go: they show only while the stool has no status line. */
 .kyoto-stage.is-portrait .kyoto-host { font-size: 9px; }
 .kyoto-stage.is-portrait .kyoto-stool-text:has(.kyoto-player-action-tag) .kyoto-host { display: none; }
-.kyoto-stage.is-portrait .kyoto-takeover-hint { font-size: 10px; }
+.kyoto-stage.is-portrait .kyoto-takeover-hint { font-size: var(--text-10); }
 /* Free seat: the desktop ring, phone sized (the whole circle is the touch target). */
 .kyoto-stage.is-portrait .kyoto-empty { width: var(--seat-d, 16.4cqw); }
 .kyoto-stage.is-portrait .kyoto-seat.can-take:active { transform: scale(0.96); }
@@ -292,8 +292,8 @@ html:has(.m-room) body {
   bottom: 13px;
   transform: none;
 }
-.kyoto-stage.is-portrait .kyoto-callout { font-size: 13px; }
-.kyoto-stage.is-portrait .kyoto-callout.is-win { font-size: 15px; }
+.kyoto-stage.is-portrait .kyoto-callout { font-size: var(--text-13); }
+.kyoto-stage.is-portrait .kyoto-callout.is-win { font-size: var(--text-15); }
 
 /* Opponent card backs (small) and shown hands (larger, at their own anchor: scale = OPP_SHOW.scale) */
 .kyoto-stage.is-portrait .m-opp-cards {
@@ -313,19 +313,19 @@ html:has(.m-room) body {
   left: calc(var(--i) * var(--opp-fan, 3.4cqw) - var(--opp-w, 7cqw) / 2);
   top: calc(var(--opp-w, 7cqw) * -0.7);
 }
-.kyoto-stage.is-portrait .m-opp-card .kyoto-card { border-radius: 3px; box-shadow: 0 3px 6px rgba(4, 8, 14, 0.62); }
-.kyoto-stage.is-portrait .m-opp-cards.is-shown .kyoto-card { box-shadow: 0 3px 8px rgba(0, 0, 0, 0.52); }
+.kyoto-stage.is-portrait .m-opp-card .kyoto-card { border-radius: var(--radius-fine); box-shadow: 0 3px 6px rgba(4, 8, 14, 0.62); }
+.kyoto-stage.is-portrait .m-opp-cards.is-shown .kyoto-card { box-shadow: 0 3px 8px rgba(0, 0, 0, 0.5); }
 
 /* Street bets. Chips use the desktop sizes (table.css, --s) in every state: lying, flying, in the pot. A pile that
    leaves, lands or is swept therefore never changes its size or its place. The amount hangs below the chips on the
    desktop's small dark tag. */
 .kyoto-stage.is-portrait .kyoto-chip-cluster { --chip: var(--chip-d); }
 .kyoto-stage.is-portrait .m-bet { position: absolute; left: 0; top: 0; width: 0; height: 0; }
-.kyoto-stage.is-portrait .m-bet .kyoto-bet-amount { top: calc(14 * var(--s)); padding: 0 4px; font-size: 11px; font-weight: 600; line-height: 14px; }
+.kyoto-stage.is-portrait .m-bet .kyoto-bet-amount { top: calc(14 * var(--s)); padding: 0 4px; font-size: var(--text-11); font-weight: 600; line-height: 14px; }
 /* Seven to nine seats: the amount beside a hand has 44px of cloth. */
 .kyoto-stage.is-portrait:not(.is-roomy) .m-bet .kyoto-bet-amount { top: calc(13 * var(--s)); padding: 0 2px; }
 .kyoto-stage.is-portrait .kyoto-dealer-puck.m-puck { width: 5.4cqw; min-width: 18px; }
-.kyoto-stage.is-portrait .m-win { font-size: 13px; }
+.kyoto-stage.is-portrait .m-win { font-size: var(--text-13); }
 /* An opponent's "+N" stands on the callout line beside the word WIN: right of it, or left of it at the right
    screen edge. Never above the stool's centre (the callout is there), never below the stool (the hand is there). */
 .kyoto-stage.is-portrait .m-win-at .m-win { top: auto; bottom: calc(var(--seat-d, 16.4cqw) / 2 + 4px); left: 23px; translate: 0 0; padding: 2px 7px; }
@@ -360,41 +360,41 @@ html:has(.m-room) body {
 }
 .kyoto-stage.is-portrait .m-hero-card .kyoto-pcard { transform-style: preserve-3d; perspective: none; }
 .kyoto-stage.is-portrait .m-hero-card .kyoto-card {
-  border-radius: 6px;
-  box-shadow: 0 1px 0 rgba(255, 250, 240, 0.25), 0 10px 18px rgba(4, 8, 14, 0.6), 0 2px 3px rgba(4, 8, 14, 0.72);
+  border-radius: var(--radius-ui);
+  box-shadow: 0 1px 0 rgba(255, 250, 240, 0.25), 0 10px 18px rgba(4, 8, 14, 0.62), 0 2px 3px rgba(4, 8, 14, 0.7);
 }
 .kyoto-stage.is-portrait .m-hero-pair.is-armed .kyoto-card { filter: brightness(0.8); }
 /* Own cards shown after the hand: tossed forward onto the felt. */
 .kyoto-stage.is-portrait .m-hero-card.is-tossed .kyoto-pcard.is-normal .kyoto-card,
 .kyoto-stage.is-portrait .m-hero-card.is-tossed .kyoto-pcard.is-dimmed-by-showdown .kyoto-card {
   /* precise, tight contact shadow on the linen once the card has landed */
-  box-shadow: 0 3px 8px rgba(0, 0, 0, 0.52);
+  box-shadow: 0 3px 8px rgba(0, 0, 0, 0.5);
 }
 .kyoto-stage.is-portrait .m-hero-card.is-tossed .kyoto-card { animation: m-toss-shadow 420ms ease-in-out var(--toss-delay, 0s) backwards; }
 @keyframes m-toss-shadow {
-  0% { box-shadow: 0 1px 0 rgba(255, 250, 240, 0.25), 0 10px 18px rgba(4, 8, 14, 0.6), 0 2px 3px rgba(4, 8, 14, 0.72); }
-  35% { box-shadow: 0 0 0 rgba(255, 250, 240, 0), 0 24px 34px rgba(4, 8, 14, 0.34), 0 9px 14px rgba(4, 8, 14, 0.2); }
-  100% { box-shadow: 0 0 0 rgba(255, 250, 240, 0), 0 3px 8px rgba(0, 0, 0, 0.52), 0 0 0 rgba(0, 0, 0, 0); }
+  0% { box-shadow: 0 1px 0 rgba(255, 250, 240, 0.25), 0 10px 18px rgba(4, 8, 14, 0.62), 0 2px 3px rgba(4, 8, 14, 0.7); }
+  35% { box-shadow: 0 0 0 rgba(255, 250, 240, 0), 0 24px 34px rgba(4, 8, 14, 0.32), 0 9px 14px rgba(4, 8, 14, 0.2); }
+  100% { box-shadow: 0 0 0 rgba(255, 250, 240, 0), 0 3px 8px rgba(0, 0, 0, 0.5), 0 0 0 rgba(0, 0, 0, 0); }
 }
 .kyoto-stage.is-portrait .m-fold-hint {
   position: absolute;
   left: 0;
   top: -15cqw;
   translate: -50% -100%;
-  font-size: 12px;
+  font-size: var(--text-12);
   font-weight: 600;
-  color: rgba(244, 239, 230, 0);
+  color: rgba(244, 238, 229, 0);
   white-space: nowrap;
-  transition: color 160ms ease;
+  transition: color var(--dur-base) ease;
   pointer-events: none;
 }
-.kyoto-stage.is-portrait .m-hero-pair.is-dragging .m-fold-hint { color: rgba(244, 239, 230, 0.7); }
+.kyoto-stage.is-portrait .m-hero-pair.is-dragging .m-fold-hint { color: rgba(244, 238, 229, 0.72); }
 .kyoto-stage.is-portrait .m-hero-pair.is-armed .m-fold-hint { color: #FFFFFF; }
 
 /* Own folded pair (table/MuckPeek.tsx with the portrait geometry): a 48px touch target on the small pile; the
    caption sits above the two peeked cards (19cqw wide each). */
 .kyoto-stage.is-portrait .kyoto-muck-hit { width: 48px; height: 52px; cursor: pointer; }
-.kyoto-stage.is-portrait .kyoto-muck-caption { translate: -50% calc(-1 * (13.3cqw + 18px)); padding: 2px 7px; font-size: 11px; }
+.kyoto-stage.is-portrait .kyoto-muck-caption { translate: -50% calc(-1 * (13.3cqw + 18px)); padding: 2px 7px; font-size: var(--text-11); }
 
 /* Hand strength: on the dark floor left of the own stool, right-aligned toward it; a long hand breaks into two
    lines (rank / cards). A tap lights the five cards for 1.6s. The first line always stands on the stool's centre line; a second line grows downward, into the free floor,
@@ -412,15 +412,15 @@ html:has(.m-room) body {
   justify-content: flex-end;
   align-content: flex-start;
   column-gap: 5px;
-  font-size: 12.5px;
+  font-size: var(--text-13);
   line-height: 16px;
   text-align: right;
-  text-shadow: 0 1px 6px rgba(0, 0, 0, 0.7);
-  transition: color 200ms ease, text-shadow 200ms ease;
+  text-shadow: var(--text-shadow-soft);
+  transition: color var(--dur-base) ease, text-shadow var(--dur-base) ease;
 }
 .kyoto-stage.is-portrait .m-hand .kyoto-hand-plate.is-active {
   color: #FFFFFF;
-  text-shadow: 0 0 12px rgba(237, 230, 216, 0.5), 0 1px 6px rgba(0, 0, 0, 0.7);
+  text-shadow: 0 0 12px rgba(237, 230, 216, 0.52), 0 1px 6px rgba(0, 0, 0, 0.7);
 }
 .kyoto-stage.is-portrait .m-hand .kyoto-hand-label,
 .kyoto-stage.is-portrait .m-hand .kyoto-hand-detail { white-space: nowrap; }
@@ -430,7 +430,7 @@ html:has(.m-room) body {
 
 /* Tomato targets: every opponent stool becomes a big red touch target */
 .kyoto-stage.is-portrait .kyoto-tomato-target { width: calc(var(--seat-d, 16.4cqw) + 12px); }
-.kyoto-stage.is-portrait .kyoto-tomato-target-ring { inset: -1cqw; box-shadow: 0 0 0 2px rgba(217, 74, 58, 0.8), 0 0 4cqw rgba(217, 74, 58, 0.3); }
+.kyoto-stage.is-portrait .kyoto-tomato-target-ring { inset: -1cqw; box-shadow: 0 0 0 2px rgba(217, 70, 58, 0.8), 0 0 4cqw rgba(217, 70, 58, 0.31); }
 
 /* Between hands: the "Hand starten" button or one short line on the free cloth below the pot (never over a
    name: the widest line is 56cqw, the side stools end at 18cqw). */
@@ -444,8 +444,8 @@ html:has(.m-room) body {
   text-align: center;
 }
 .kyoto-stage.is-portrait .m-overlay .hud-waiting { position: static; transform: none; }
-.kyoto-stage.is-portrait .m-overlay p { font-size: 13px; line-height: 17px; margin: 0; color: #D9DDE3; text-shadow: 0 1px 6px rgba(0, 0, 0, 0.7); }
-.kyoto-stage.is-portrait .m-overlay .hud-btn { min-height: 48px; padding: 0 22px; font-size: 15px; }
+.kyoto-stage.is-portrait .m-overlay p { font-size: var(--text-13); line-height: 17px; margin: 0; color: var(--ink-soft); text-shadow: var(--text-shadow-soft); }
+.kyoto-stage.is-portrait .m-overlay .hud-btn { min-height: 48px; padding: 0 22px; font-size: var(--text-15); }
 
 /* Shared scope for desktop pieces reused outside the stage (tomato button) */
 .kyoto-stage.m-scope {
@@ -479,21 +479,21 @@ html:has(.m-room) body {
   max-width: 340px;
   height: 48px;
   border: 0;
-  border-radius: 10px;
-  background: #EEF1F6;
-  color: #111318;
+  border-radius: var(--radius-sheet);
+  background: var(--ink-bright);
+  color: var(--surface-sheet);
   font-family: var(--font-ui);
-  font-size: 15px;
+  font-size: var(--text-15);
   font-weight: 700;
   cursor: pointer;
-  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.4);
-  transition: transform 120ms ease, background-color 120ms ease;
+  box-shadow: var(--shadow-mid);
+  transition: transform var(--dur-fast) ease, background-color var(--dur-fast) ease;
 }
-.m-quickseat-btn:active { transform: scale(0.98); background: #DCE1E9; }
-.m-quickseat-btn:focus-visible { outline: 1.5px solid #EEF1F6; outline-offset: 2px; }
-.m-quickseat-hint { margin: 0; font-size: 11.5px; line-height: 14px; color: #788191; text-align: center; }
+.m-quickseat-btn:active { transform: scale(0.98); background: var(--ink-soft); }
+.m-quickseat-btn:focus-visible { outline: 1.5px solid var(--ink-bright); outline-offset: 2px; }
+.m-quickseat-hint { margin: 0; font-size: var(--text-12); line-height: 14px; color: var(--ink-muted); text-align: center; }
 .m-dock { position: relative; width: 100%; max-width: 520px; }
-.m-dock-whisper { margin: 0 0 12px; font-size: 12.5px; color: var(--ink-secondary); text-align: center; width: 100%; }
+.m-dock-whisper { margin: 0 0 12px; font-size: var(--text-13); color: var(--ink-secondary); text-align: center; width: 100%; }
 .m-actions { display: grid; grid-template-columns: repeat(auto-fit, minmax(0, 1fr)); gap: 8px; }
 .m-btn {
   height: 52px;
@@ -504,17 +504,17 @@ html:has(.m-room) body {
   justify-content: center;
   gap: 1px;
   font-family: var(--font-ui);
-  font-size: 15px;
+  font-size: var(--text-15);
   font-weight: 700;
   line-height: 1.1;
   cursor: pointer;
-  border-radius: 8px;
+  border-radius: var(--radius-panel);
   box-shadow: var(--action-shadow);
   color: #FFFFFF;
-  transition: background-color 120ms ease, box-shadow 120ms ease, transform 90ms ease, filter 140ms ease;
+  transition: background-color var(--dur-fast) ease, box-shadow var(--dur-fast) ease, transform var(--dur-press) ease, filter var(--dur-fast) ease;
   -webkit-tap-highlight-color: transparent;
 }
-.m-btn-amt { font-family: var(--font-mono); font-variant-numeric: tabular-nums; font-size: 13px; font-weight: 600; }
+.m-btn-amt { font-family: var(--font-mono); font-variant-numeric: tabular-nums; font-size: var(--text-13); font-weight: 600; }
 .m-btn--fold { background: var(--action-fold); border: 1px solid var(--action-fold-edge); }
 .m-btn--call { background: var(--action-call); border: 1px solid var(--action-call-edge); }
 .m-btn--raise { background: var(--action-raise); border: 1px solid var(--action-raise-edge); }
@@ -522,7 +522,7 @@ html:has(.m-room) body {
 .m-btn--fold:active { background: var(--action-fold-press); }
 .m-btn--call:active { background: var(--action-call-press); }
 .m-btn--raise:active { background: var(--action-raise-press); }
-.m-btn:focus-visible { outline: 1.5px solid #F2ECE2; outline-offset: 2px; }
+.m-btn:focus-visible { outline: 1.5px solid var(--washi-bright); outline-offset: 2px; }
 
 /* Amount row: opens above the three buttons, over the lower end of the table zone; the table steps back with one
    transform (useStageLift), so nothing is covered and nothing is laid out again. Quick sizes, then "- slider +
@@ -536,10 +536,10 @@ html:has(.m-room) body {
   animation: m-raise-in 240ms var(--ease-glide) both;
   box-sizing: border-box;
   padding: 4px;
-  border-radius: 8px;
-  background: #14161C;
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  box-shadow: 0 10px 26px rgba(0, 0, 0, 0.45);
+  border-radius: var(--radius-panel);
+  background: var(--surface-0);
+  border: 1px solid var(--line);
+  box-shadow: var(--shadow-float);
   display: flex;
   flex-direction: column;
   gap: 4px;
@@ -555,17 +555,17 @@ html:has(.m-room) body {
   height: 44px;
   padding: 0;
   border: 0;
-  border-radius: 6px;
-  background: rgba(255, 255, 255, 0.05);
-  color: #C2C8D1;
+  border-radius: var(--radius-ui);
+  background: var(--wash-2);
+  color: var(--ink-mid);
   font-family: var(--font-ui);
-  font-size: 13.5px;
+  font-size: var(--text-14);
   font-weight: 500;
   font-variant-numeric: tabular-nums;
   cursor: pointer;
 }
-.m-preset.is-active { background: #24344C; color: #FFFFFF; font-weight: 600; }
-.m-raise-less { display: none; flex: 0 0 44px; place-items: center; color: #8B929E; }
+.m-preset.is-active { background: var(--indigo); color: #FFFFFF; font-weight: 600; }
+.m-raise-less { display: none; flex: 0 0 44px; place-items: center; color: var(--ink-muted); }
 .m-raise-row { display: flex; align-items: center; gap: 4px; height: 44px; }
 .m-step,
 .m-raise-close {
@@ -576,19 +576,19 @@ html:has(.m-room) body {
   place-items: center;
   padding: 0;
   border: 0;
-  border-radius: 6px;
-  background: rgba(255, 255, 255, 0.05);
-  color: #E6DCCB;
+  border-radius: var(--radius-ui);
+  background: var(--wash-2);
+  color: var(--hinoki-pale);
   cursor: pointer;
 }
-.m-raise-close { background: transparent; color: #8B929E; }
+.m-raise-close { background: transparent; color: var(--ink-muted); }
 .m-step:disabled { color: var(--ink-muted); }
-.m-step:active:not(:disabled), .m-preset:active, .m-raise-more:active { background: rgba(255, 255, 255, 0.1); }
+.m-step:active:not(:disabled), .m-preset:active, .m-raise-more:active { background: var(--line-strong); }
 .m-slider { flex: 1; min-width: 0; display: flex; align-items: center; }
 .m-slider .kyoto-pslider { height: 44px; }
-.m-slider .kyoto-pslider-track { height: 4px; margin: 0 13px; border-radius: 2px; }
-.m-slider .kyoto-pslider-fill { border-radius: 2px; background: #D2C2AC; }
-.m-slider .kyoto-pslider-thumb { width: 26px; height: 26px; border-radius: 50%; background: #D2C2AC; border: 2px solid #111317; box-shadow: 0 2px 6px rgba(0, 0, 0, 0.5); }
+.m-slider .kyoto-pslider-track { height: 4px; margin: 0 13px; border-radius: var(--radius-fine); }
+.m-slider .kyoto-pslider-fill { border-radius: var(--radius-fine); background: var(--wood-hinoki); }
+.m-slider .kyoto-pslider-thumb { width: 26px; height: 26px; border-radius: 50%; background: var(--wood-hinoki); border: 2px solid var(--surface-sheet); box-shadow: var(--shadow-low); }
 .m-slider .kyoto-sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
 .m-raise-amount {
   flex: none;
@@ -597,7 +597,7 @@ html:has(.m-room) body {
   text-align: right;
   font-family: var(--font-mono);
   font-variant-numeric: tabular-nums;
-  font-size: 15px;
+  font-size: var(--text-15);
   font-weight: 700;
   color: #FFFFFF;
   white-space: nowrap;
@@ -608,21 +608,21 @@ html:has(.m-room) body {
   height: 44px;
   padding: 0 12px;
   border: 0;
-  border-radius: 6px;
-  background: rgba(255, 255, 255, 0.05);
-  color: #C2C8D1;
+  border-radius: var(--radius-ui);
+  background: var(--wash-2);
+  color: var(--ink-mid);
   font-family: var(--font-ui);
-  font-size: 13px;
+  font-size: var(--text-13);
   font-weight: 500;
   cursor: pointer;
 }
-.m-preset:focus-visible, .m-step:focus-visible, .m-raise-close:focus-visible, .m-raise-more:focus-visible { outline: 1.5px solid #F2ECE2; outline-offset: -2px; }
+.m-preset:focus-visible, .m-step:focus-visible, .m-raise-close:focus-visible, .m-raise-more:focus-visible { outline: 1.5px solid var(--washi-bright); outline-offset: -2px; }
 @media (max-height: 600px) {
   .m-raise-presets { display: none; }
   .m-slider { display: none; }
   .m-raise-more { display: block; order: 4; }
   .m-raise-less { display: grid; }
-  .m-raise-amount { order: 2; flex: 1; min-width: 0; text-align: center; font-size: 16px; }
+  .m-raise-amount { order: 2; flex: 1; min-width: 0; text-align: center; font-size: var(--text-16); }
   .m-step[aria-label='Mehr'] { order: 3; }
   .m-raise-close { order: 5; }
   .m-dock.has-presets .m-raise-presets { display: flex; }
@@ -638,18 +638,18 @@ html:has(.m-room) body {
   align-items: center;
   justify-content: center;
   gap: 8px;
-  border-radius: 8px;
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  background: #161920;
-  color: #D8CFC0;
+  border-radius: var(--radius-panel);
+  border: 1px solid var(--line);
+  background: var(--surface-0);
+  color: var(--washi-dim);
   font-family: var(--font-ui);
-  font-size: 14px;
+  font-size: var(--text-14);
   font-weight: 600;
   cursor: pointer;
 }
-.m-pre.is-on { background: #24344C; color: #FFFFFF; }
+.m-pre.is-on { background: var(--indigo); color: #FFFFFF; }
 .m-pre-led { width: 7px; height: 7px; border: 1px solid var(--ink-muted); border-radius: 2px; }
-.m-pre.is-on .m-pre-led { background: #4EA0E3; border-color: #4EA0E3; }
+.m-pre.is-on .m-pre-led { background: var(--signal-call); border-color: var(--signal-call); }
 
 /* Post-hand "Zeigen" menu in the dock zone, big and easy to tap */
 .m-reveal { display: flex; justify-content: center; width: 100%; }
@@ -679,29 +679,29 @@ html:has(.m-room) body {
 .m-menu-link {
   height: 48px;
   margin-top: 4px;
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  border-radius: 6px;
-  background: #1D212B;
-  color: #F4EFE6;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-ui);
+  background: var(--surface-1);
+  color: var(--washi-bright);
   font-family: var(--font-ui);
-  font-size: 14px;
+  font-size: var(--text-14);
   font-weight: 600;
   cursor: pointer;
 }
-.m-ios-hint { margin: 18px 0 4px; font-size: 12px; color: var(--ink-muted); text-align: center; }
+.m-ios-hint { margin: 18px 0 4px; font-size: var(--text-12); color: var(--ink-muted); text-align: center; }
 .m-ranking { list-style: none; margin: 0; padding: 0 0 6px; }
 .m-ranking li {
   display: flex;
   align-items: center;
   gap: 10px;
   min-height: 44px;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.05);
-  font-size: 14px;
+  border-bottom: 1px solid var(--wash-2);
+  font-size: var(--text-14);
 }
 .m-ranking li.is-me { color: #FFFFFF; font-weight: 600; }
 .m-ranking-pos { width: 24px; font-family: var(--font-mono); color: var(--ink-secondary); }
 .m-ranking-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.m-ranking-stack { font-family: var(--font-mono); font-variant-numeric: tabular-nums; font-weight: 600; color: #E6DCCB; }
+.m-ranking-stack { font-family: var(--font-mono); font-variant-numeric: tabular-nums; font-weight: 600; color: var(--hinoki-pale); }
 .m-ranking-empty { color: var(--ink-muted); }
 
 @media (prefers-reduced-motion: reduce) {

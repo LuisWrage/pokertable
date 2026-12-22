@@ -1,11 +1,11 @@
 /* ---------- Drawer frame ---------- */
-.hud-drawer-scrim { position: fixed; inset: 0; z-index: 70; background: var(--scrim); }
+.hud-drawer-scrim { position: fixed; inset: 0; z-index: var(--layer-drawer); background: var(--scrim); }
 .hud-drawer {
   position: fixed;
   top: 0;
   right: 0;
   bottom: 0;
-  z-index: 71;
+  z-index: var(--layer-drawer);
   width: min(420px, 100vw);
   display: flex;
   flex-direction: column;
@@ -14,20 +14,10 @@
 /* Host-Steuerung, Menü und Abrechnung: one calm basalt sheet. Words in DM Sans, only numbers in IBM Plex Mono.
    Sections breathe on a 20px rhythm and group content in quiet cards instead of hard rules. */
 .hud-drawer.kyoto-drawer-panel {
-  --kd-surface: #111318;
-  --kd-card: #171A21;
-  --kd-card-edge: rgba(255, 255, 255, 0.06);
-  --kd-row-edge: rgba(255, 255, 255, 0.045);
-  --kd-text: #EFF2F6;
-  --kd-title: #F4F6F9;
-  --kd-section: var(--ink-muted);
-  --kd-muted: var(--ink-muted);
-  --kd-pos: #4CC38A;
-  --kd-neg: #E86A61;
-  background: var(--kd-surface);
-  border-left: 1px solid var(--k-edge);
+  background: var(--surface-sheet);
+  border-left: 1px solid var(--line);
   box-shadow: -16px 0 42px rgba(0, 0, 0, 0.55);
-  color: var(--kd-text);
+  color: var(--ink-bright);
   font-family: var(--font-ui);
 }
 
@@ -44,11 +34,11 @@
 .kyoto-drawer-panel .kd-title {
   margin: 0;
   font-family: var(--font-ui);
-  font-size: 20px;
+  font-size: var(--text-20);
   font-weight: 700;
-  letter-spacing: -0.025em;
+  letter-spacing: -0.02em;
   line-height: 1.2;
-  color: var(--kd-title);
+  color: var(--ink-bright);
 }
 .kd-close {
   flex: none;
@@ -58,14 +48,14 @@
   height: 32px;
   padding: 0;
   border: none;
-  border-radius: 7px;
+  border-radius: var(--radius-ui);
   background: transparent;
-  color: #8A93A2;
+  color: var(--ink-muted);
   cursor: pointer;
-  transition: background-color 140ms ease, color 140ms ease;
+  transition: background-color var(--dur-fast) ease, color var(--dur-fast) ease;
 }
-.kd-close:hover { background: rgba(255, 255, 255, 0.07); color: #F4F6F9; }
-.kd-close:focus-visible { outline: 1.5px solid rgba(255, 255, 255, 0.5); outline-offset: 1px; }
+.kd-close:hover { background: var(--wash-3); color: var(--ink-bright); }
+.kd-close:focus-visible { outline: 1.5px solid rgba(255, 255, 255, 0.45); outline-offset: 1px; }
 
 /* ---------- Body rhythm: 20px between sections, no hard rules ---------- */
 .kyoto-drawer-panel .hud-drawer-body {
@@ -82,10 +72,10 @@
 .kyoto-drawer-panel .hud-section h3 {
   margin: 0 0 8px;
   font-family: var(--font-ui);
-  font-size: 12px;
+  font-size: var(--text-12);
   font-weight: 600;
   letter-spacing: 0;
-  color: var(--kd-section);
+  color: var(--ink-muted);
 }
 
 /* ---------- Surfaces ---------- */
@@ -93,14 +83,14 @@
   margin: 0;
   padding: 12px 14px;
   list-style: none;
-  background: var(--kd-card);
-  border: 1px solid var(--kd-card-edge);
-  border-radius: 10px;
+  background: var(--surface-0);
+  border: 1px solid var(--wash-2);
+  border-radius: var(--radius-sheet);
 }
 .kd-card--flush { padding: 0; overflow: hidden; }
-.kd-empty { font-size: 12.5px; color: var(--ink-muted); }
-.kd-row-note { padding: 0 10px; font-size: 12.5px; color: var(--kd-muted); }
-.kd-hint { margin: 8px 0 0; font-size: 12px; line-height: 1.4; color: var(--kd-muted); }
+.kd-empty { font-size: var(--text-13); color: var(--ink-muted); }
+.kd-row-note { padding: 0 10px; font-size: var(--text-13); color: var(--ink-muted); }
+.kd-hint { margin: 8px 0 0; font-size: var(--text-12); line-height: 1.4; color: var(--ink-muted); }
 .kd-num {
   font-family: var(--font-mono);
   font-variant-numeric: tabular-nums;
@@ -111,25 +101,25 @@
   flex: none;
   margin-left: 6px;
   font-family: var(--font-ui);
-  font-size: 11px;
+  font-size: var(--text-11);
   font-weight: 500;
-  color: #707988;
+  color: var(--ink-muted);
 }
 
 /* ---------- KyotoSwitch row as a card ---------- */
 .kyoto-drawer-panel .kyoto-switch-row {
   min-height: 56px;
   padding: 12px 14px;
-  background: var(--kd-card);
-  border: 1px solid var(--kd-card-edge);
-  border-radius: 10px;
+  background: var(--surface-0);
+  border: 1px solid var(--wash-2);
+  border-radius: var(--radius-sheet);
 }
 .kyoto-drawer-panel .kyoto-switch-row:not(.is-disabled):hover {
-  background: #1A1E26;
-  border-color: rgba(255, 255, 255, 0.09);
+  background: var(--surface-1);
+  border-color: var(--line);
 }
-.kyoto-drawer-panel .kyoto-switch-label { font-size: 13.5px; font-weight: 600; color: var(--kd-text); }
-.kyoto-drawer-panel .kyoto-switch-note { font-size: 12px; color: var(--kd-muted); }
+.kyoto-drawer-panel .kyoto-switch-label { font-size: var(--text-14); font-weight: 600; color: var(--ink-bright); }
+.kyoto-drawer-panel .kyoto-switch-note { font-size: var(--text-12); color: var(--ink-muted); }
 
 /* ---------- Buttons: primary / secondary / disabled / exit ---------- */
 .kd-btn {
@@ -140,40 +130,40 @@
   height: 40px;
   min-width: 0;
   padding: 0 14px;
-  border: 1px solid rgba(255, 255, 255, 0.07);
-  border-radius: 8px;
-  background: #1B1F28;
-  color: #E4E8EF;
+  border: 1px solid var(--wash-3);
+  border-radius: var(--radius-panel);
+  background: var(--surface-1);
+  color: var(--ink-bright);
   font-family: var(--font-ui);
-  font-size: 13.5px;
+  font-size: var(--text-14);
   font-weight: 500;
-  letter-spacing: -0.005em;
+  letter-spacing: 0;
   white-space: nowrap;
   cursor: pointer;
-  transition: background-color 140ms ease, border-color 140ms ease, color 140ms ease, transform 90ms ease;
+  transition: background-color var(--dur-fast) ease, border-color var(--dur-fast) ease, color var(--dur-fast) ease, transform var(--dur-press) ease;
 }
-.kd-btn:hover:not(:disabled) { background: #232834; border-color: rgba(255, 255, 255, 0.13); }
+.kd-btn:hover:not(:disabled) { background: var(--surface-2); border-color: var(--line-strong); }
 .kd-btn:active:not(:disabled) { transform: scale(0.985); }
 .kd-btn:focus-visible { outline: 1.5px solid rgba(255, 255, 255, 0.55); outline-offset: 2px; }
 .kd-btn:disabled {
-  background: rgba(255, 255, 255, 0.03);
-  border-color: rgba(255, 255, 255, 0.04);
+  background: var(--wash-1);
+  border-color: var(--wash-2);
   color: var(--ink-muted);
   cursor: not-allowed;
 }
-.kd-btn.is-primary { background: #EEF1F6; border: none; color: #111318; font-weight: 600; }
+.kd-btn.is-primary { background: var(--ink-bright); border: none; color: var(--surface-sheet); font-weight: 600; }
 .kd-btn.is-primary:hover:not(:disabled) { background: #FFFFFF; }
-.kd-btn.is-primary:disabled { background: rgba(255, 255, 255, 0.1); color: #9AA3B2; }
-.kd-btn.is-jade { background: rgba(76, 195, 138, 0.14); border-color: rgba(76, 195, 138, 0.32); color: #7DDBAD; }
-.kd-btn.is-jade:hover:not(:disabled) { background: rgba(76, 195, 138, 0.22); border-color: rgba(76, 195, 138, 0.45); color: #A6EBC9; }
-.kd-btn.is-exit { color: #D98984; }
-.kd-btn.is-exit:hover:not(:disabled) { background: rgba(217, 68, 60, 0.14); border-color: rgba(217, 68, 60, 0.32); color: #F29C96; }
-.kd-btn.is-alarm { background: #B83B32; border-color: rgba(255, 195, 190, 0.18); color: #FFF7F5; }
-.kd-btn.is-alarm:hover:not(:disabled) { background: #C44339; border-color: rgba(255, 195, 190, 0.28); }
-.kd-btn.is-ghost { background: transparent; border-color: transparent; color: #9AA3B1; }
-.kd-btn.is-ghost:hover:not(:disabled) { background: rgba(255, 255, 255, 0.06); border-color: transparent; color: #EFF2F6; }
-.kd-btn.is-ghost.is-danger:hover:not(:disabled) { background: rgba(217, 68, 60, 0.14); color: #F29C96; }
-.kd-btn.is-sm { height: 28px; padding: 0 9px; font-size: 12px; border-radius: 6px; }
+.kd-btn.is-primary:disabled { background: var(--line-strong); color: var(--ink-secondary); }
+.kd-btn.is-jade { background: rgba(76, 195, 138, 0.14); border-color: rgba(76, 195, 138, 0.32); color: var(--signal-win-soft); }
+.kd-btn.is-jade:hover:not(:disabled) { background: rgba(76, 195, 138, 0.22); border-color: rgba(76, 195, 138, 0.45); color: var(--signal-win-soft); }
+.kd-btn.is-exit { color: var(--signal-loss-soft); }
+.kd-btn.is-exit:hover:not(:disabled) { background: rgba(217, 70, 58, 0.14); border-color: rgba(217, 70, 58, 0.31); color: var(--signal-loss-soft); }
+.kd-btn.is-alarm { background: var(--accent-vermilion); border-color: rgba(255, 195, 190, 0.18); color: #FFFFFF; }
+.kd-btn.is-alarm:hover:not(:disabled) { background: var(--accent-vermilion-hover); border-color: rgba(255, 195, 190, 0.28); }
+.kd-btn.is-ghost { background: transparent; border-color: transparent; color: var(--ink-secondary); }
+.kd-btn.is-ghost:hover:not(:disabled) { background: var(--wash-2); border-color: transparent; color: var(--ink-bright); }
+.kd-btn.is-ghost.is-danger:hover:not(:disabled) { background: rgba(217, 70, 58, 0.14); color: var(--signal-loss-soft); }
+.kd-btn.is-sm { height: 28px; padding: 0 9px; font-size: var(--text-12); border-radius: var(--radius-ui); }
 .kd-btn.is-wide { width: 100%; }
 .kd-btn .kyoto-ui-icon { width: 15px; height: 15px; vertical-align: 0; }
 
@@ -186,21 +176,21 @@
 .kd-blinds { display: flex; align-items: flex-end; gap: 8px; }
 .kd-blinds .kd-btn { flex: none; }
 .kd-field { flex: 1; min-width: 0; display: grid; gap: 5px; }
-.kd-field > span { font-size: 11px; font-weight: 500; color: var(--kd-muted); }
+.kd-field > span { font-size: var(--text-11); font-weight: 500; color: var(--ink-muted); }
 .kd-field input {
   width: 100%;
   height: 40px;
   padding: 0 12px;
-  background: #101217;
-  border: 1px solid rgba(255, 255, 255, 0.09);
-  border-radius: 8px;
-  color: #F4F6F9;
+  background: var(--surface-sheet);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-panel);
+  color: var(--ink-bright);
   font-family: var(--font-mono);
   font-variant-numeric: tabular-nums;
-  font-size: 13.5px;
+  font-size: var(--text-14);
   font-weight: 500;
   outline: none;
-  transition: border-color 140ms ease;
+  transition: border-color var(--dur-fast) ease;
   -moz-appearance: textfield;
   appearance: textfield;
 }
@@ -218,13 +208,13 @@
   min-height: 42px;
   padding: 0 12px;
 }
-.kd-row + .kd-row { border-top: 1px solid var(--kd-row-edge); }
-.kd-row-name { display: flex; align-items: baseline; min-width: 0; font-size: 13.5px; font-weight: 500; color: var(--kd-text); }
+.kd-row + .kd-row { border-top: 1px solid var(--wash-2); }
+.kd-row-name { display: flex; align-items: baseline; min-width: 0; font-size: var(--text-14); font-weight: 500; color: var(--ink-bright); }
 .kd-row-label { min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
-.kd-row-amount { margin-left: 8px; font-size: 13px; color: #B7C0CE; }
+.kd-row-amount { margin-left: 8px; font-size: var(--text-13); color: var(--ink-dim); }
 .kd-row-end { display: flex; align-items: center; gap: 8px; flex: none; }
 .kd-row-actions { display: flex; align-items: center; gap: 4px; }
-.kd-row-stack { min-width: 56px; text-align: right; font-size: 13px; color: #B7C0CE; }
+.kd-row-stack { min-width: 56px; text-align: right; font-size: var(--text-13); color: var(--ink-dim); }
 
 /* ---------- Ledger table ---------- */
 .kd-ledger { width: 100%; border-collapse: collapse; table-layout: auto; }
@@ -233,32 +223,32 @@
   padding: 0 10px;
   text-align: right;
   font-family: var(--font-ui);
-  font-size: 11px;
+  font-size: var(--text-11);
   font-weight: 500;
   letter-spacing: 0;
-  color: #727B8A;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.07);
+  color: var(--ink-muted);
+  border-bottom: 1px solid var(--wash-3);
   white-space: nowrap;
 }
 .kd-ledger td {
   height: 38px;
   padding: 0 10px;
   text-align: right;
-  font-size: 12.5px;
-  color: #C9D0DB;
+  font-size: var(--text-13);
+  color: var(--ink-mid);
   white-space: nowrap;
 }
-.kd-ledger tbody tr + tr td { border-top: 1px solid rgba(255, 255, 255, 0.04); }
+.kd-ledger tbody tr + tr td { border-top: 1px solid var(--wash-2); }
 .kd-ledger th:first-child, .kd-ledger td:first-child { text-align: left; padding-left: 14px; }
 .kd-ledger th:last-child, .kd-ledger td:last-child { padding-right: 14px; }
-.kd-ledger td:first-child { max-width: 0; width: 40%; font-family: var(--font-ui); font-size: 13px; font-weight: 500; color: var(--kd-text); }
+.kd-ledger td:first-child { max-width: 0; width: 40%; font-family: var(--font-ui); font-size: var(--text-13); font-weight: 500; color: var(--ink-bright); }
 .kd-ledger-name { display: flex; align-items: baseline; min-width: 0; }
-.kd-ledger tr.is-me td { background: rgba(255, 255, 255, 0.04); }
+.kd-ledger tr.is-me td { background: var(--wash-2); }
 .kd-ledger tr.is-me td:first-child { font-weight: 600; color: #FFFFFF; }
-.kd-ledger td.is-pos { color: var(--kd-pos); }
-.kd-ledger td.is-neg { color: var(--kd-neg); }
-.kd-ledger td.is-zero { color: var(--kd-muted); }
-.kd-ledger td.kd-ledger-empty { text-align: left; color: var(--ink-muted); font-size: 12.5px; }
+.kd-ledger td.is-pos { color: var(--signal-win); }
+.kd-ledger td.is-neg { color: var(--signal-loss); }
+.kd-ledger td.is-zero { color: var(--ink-muted); }
+.kd-ledger td.kd-ledger-empty { text-align: left; color: var(--ink-muted); font-size: var(--text-13); }
 
 /* ---------- Letzte Hand ---------- */
 .kd-last { padding: 14px; display: flex; flex-direction: column; gap: 12px; }
@@ -269,23 +259,23 @@
   overflow: hidden;
   white-space: nowrap;
   text-overflow: ellipsis;
-  font-size: 13.5px;
+  font-size: var(--text-14);
   font-weight: 600;
-  color: var(--kd-title);
+  color: var(--ink-bright);
 }
 /* The pot a winner takes: a plain amount with its word, not a signed gain (the net result is the Netto column). */
-.kd-last-amount { flex: none; display: inline-flex; align-items: baseline; gap: 6px; font-size: 13px; font-weight: 600; color: var(--kd-title); }
-.kd-last-unit { font-size: 11px; font-weight: 500; color: var(--kd-muted); }
-.kd-last-meta { margin: 0; font-size: 11.5px; color: var(--kd-muted); }
+.kd-last-amount { flex: none; display: inline-flex; align-items: baseline; gap: 6px; font-size: var(--text-13); font-weight: 600; color: var(--ink-bright); }
+.kd-last-unit { font-size: var(--text-11); font-weight: 500; color: var(--ink-muted); }
+.kd-last-meta { margin: 0; font-size: var(--text-12); color: var(--ink-muted); }
 .kd-board { display: flex; gap: 4px; }
-.kd-board img { height: 52px; border-radius: 4px; box-shadow: 0 3px 8px rgba(0, 0, 0, 0.42); }
+.kd-board img { height: 52px; border-radius: var(--radius-tag); box-shadow: 0 3px 8px rgba(0, 0, 0, 0.4); }
 
 .kyoto-drawer-panel .kyoto-ledger-hands { margin: 0; gap: 12px 16px; }
 .kyoto-drawer-panel .kyoto-ledger-board { margin: 0; }
-.kyoto-drawer-panel .kyoto-ledger-label { font-size: 11px; font-weight: 500; color: var(--kd-muted); }
-.kyoto-drawer-panel .kyoto-ledger-hand.is-winner .kyoto-ledger-label { font-weight: 600; color: var(--kd-text); }
+.kyoto-drawer-panel .kyoto-ledger-label { font-size: var(--text-11); font-weight: 500; color: var(--ink-muted); }
+.kyoto-drawer-panel .kyoto-ledger-hand.is-winner .kyoto-ledger-label { font-weight: 600; color: var(--ink-bright); }
 .kyoto-drawer-panel .kyoto-ledger-hand.is-winner .kyoto-ledger-card.is-hole { box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.22), 0 4px 10px rgba(0, 0, 0, 0.45); }
-.kyoto-drawer-panel .kyoto-ledger-rank { font-size: 11px; color: var(--kd-muted); }
+.kyoto-drawer-panel .kyoto-ledger-rank { font-size: var(--text-11); color: var(--ink-muted); }
 
 /* ---------- Footer: Zur Lobby ---------- */
 /* Content fades out above the fixed foot instead of being cut through. */
@@ -296,16 +286,16 @@
   right: 0;
   bottom: 100%;
   height: 22px;
-  background: linear-gradient(to top, var(--kd-surface), transparent);
+  background: linear-gradient(to top, var(--surface-sheet), transparent);
   pointer-events: none;
 }
 .kyoto-drawer-panel .kyoto-drawer-foot {
   position: relative;
   margin-top: auto;
   padding: 14px 20px;
-  border-top: 1px solid rgba(255, 255, 255, 0.06);
+  border-top: 1px solid var(--wash-2);
 }
-.kd-exit-question { margin: 0 0 8px; font-size: 12.5px; color: #C9D0DB; }
+.kd-exit-question { margin: 0 0 8px; font-size: var(--text-13); color: var(--ink-mid); }
 
 /* ---------- Phone bottom sheet ---------- */
 .hud-drawer.kyoto-drawer-panel.is-sheet {
@@ -317,10 +307,10 @@
   width: 100%;
   max-width: none;
   height: auto;
-  max-height: calc(100dvh - 24px - env(safe-area-inset-top, 0px));
+  max-height: calc(var(--app-h) - 24px - env(safe-area-inset-top, 0px));
   border-radius: 8px 8px 0 0;
   border-left: 0;
-  border-top: 1px solid rgba(255, 255, 255, 0.08);
+  border-top: 1px solid var(--line);
   padding-bottom: max(10px, env(safe-area-inset-bottom, 0px));
   overscroll-behavior: contain;
 }
@@ -349,7 +339,7 @@
   .kd-btn.is-sm { height: 44px; min-width: 44px; }
   .kyoto-drawer-panel .kyoto-switch-row { min-height: 48px; }
 }
-.kd-hint.is-error { color: #F29C96; }
+.kd-hint.is-error { color: var(--signal-loss-soft); }
 
 /* ---------- Last hand: shown cards ---------- */
 .kyoto-ledger-hands { display: flex; flex-wrap: wrap; gap: 14px 16px; align-items: flex-start; margin: 2px 0 0; }
@@ -360,12 +350,12 @@
   white-space: nowrap;
   text-overflow: ellipsis;
   font-family: var(--font-ui);
-  font-size: 11.5px;
+  font-size: var(--text-12);
   font-weight: 500;
-  color: #9CA3AE;
+  color: var(--ink-secondary);
 }
-.kyoto-ledger-hand.is-winner .kyoto-ledger-label { font-weight: 600; color: #EFF2F6; }
-.kyoto-ledger-label.is-board { max-width: none; color: #7F8794; }
+.kyoto-ledger-hand.is-winner .kyoto-ledger-label { font-weight: 600; color: var(--ink-bright); }
+.kyoto-ledger-label.is-board { max-width: none; color: var(--ink-muted); }
 .kyoto-ledger-hole { display: flex; gap: 4px; }
 .kyoto-ledger-card.is-hole {
   display: block;
@@ -373,12 +363,12 @@
   aspect-ratio: 5 / 7;
   height: auto;
   object-fit: cover;
-  border-radius: 4px;
-  box-shadow: 0 3px 8px rgba(0, 0, 0, 0.42);
+  border-radius: var(--radius-tag);
+  box-shadow: 0 3px 8px rgba(0, 0, 0, 0.4);
 }
 /* Winner: fine light rim, so the winning hand reads first. Others stay calmer, without the rim. */
 .kyoto-ledger-hand.is-winner .kyoto-ledger-card.is-hole { box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.22), 0 4px 10px rgba(0, 0, 0, 0.45); }
 .kyoto-ledger-hand.is-other .kyoto-ledger-card.is-hole { opacity: 0.9; }
-.kyoto-ledger-rank { font-family: var(--font-ui); font-size: 10.5px; color: #A3AAB5; }
-.kyoto-ledger-hand.is-other .kyoto-ledger-rank { color: #6F7784; }
+.kyoto-ledger-rank { font-family: var(--font-ui); font-size: var(--text-11); color: var(--ink-secondary); }
+.kyoto-ledger-hand.is-other .kyoto-ledger-rank { color: var(--ink-muted); }
 .kyoto-ledger-board { display: grid; gap: 5px; margin-top: 12px; margin-bottom: 10px; }

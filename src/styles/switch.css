@@ -19,31 +19,31 @@
   flex-shrink: 0;
   appearance: none;
   -webkit-tap-highlight-color: transparent;
-  background: #252A34;
-  box-shadow: inset 0 1.5px 3px rgba(0, 0, 0, 0.45), inset 0 0 0 1px rgba(255, 255, 255, 0.08);
-  transition: background-color 240ms var(--ks-ease), box-shadow 240ms ease;
+  background: var(--surface-2);
+  box-shadow: inset 0 1.5px 3px rgba(0, 0, 0, 0.45), inset 0 0 0 1px var(--line);
+  transition: background-color var(--dur-slow) var(--ks-ease), box-shadow var(--dur-slow) ease;
 }
 .kyoto-switch[aria-checked='true'] {
-  background: #3D946B;
-  box-shadow: inset 0 1.5px 3px rgba(0, 0, 0, 0.22), inset 0 0 0 1px rgba(255, 255, 255, 0.1);
+  background: var(--switch-on);
+  box-shadow: inset 0 1.5px 3px rgba(0, 0, 0, 0.23), inset 0 0 0 1px var(--line-strong);
 }
 
 /* Hover: on the switch itself or anywhere on its row */
 .kyoto-switch:not(:disabled):hover,
-.kyoto-switch-row:not(.is-disabled):hover .kyoto-switch { background: #2E3440; }
+.kyoto-switch-row:not(.is-disabled):hover .kyoto-switch { background: var(--surface-3); }
 .kyoto-switch[aria-checked='true']:not(:disabled):hover,
-.kyoto-switch-row:not(.is-disabled):hover .kyoto-switch[aria-checked='true'] { background: #45A175; }
+.kyoto-switch-row:not(.is-disabled):hover .kyoto-switch[aria-checked='true'] { background: var(--switch-on-hover); }
 
 /* Doubled class beats container rules such as `.kyoto-lobby button:focus-visible` */
 .kyoto-switch.kyoto-switch:focus { outline: none; }
 .kyoto-switch.kyoto-switch:focus-visible {
   outline: none;
-  box-shadow: 0 0 0 2px #14171D, 0 0 0 4px rgba(210, 194, 172, 0.72),
-    inset 0 1.5px 3px rgba(0, 0, 0, 0.45), inset 0 0 0 1px rgba(255, 255, 255, 0.08);
+  box-shadow: 0 0 0 2px var(--surface-0), 0 0 0 4px rgba(210, 194, 172, 0.72),
+    inset 0 1.5px 3px rgba(0, 0, 0, 0.45), inset 0 0 0 1px var(--line);
 }
 .kyoto-switch.kyoto-switch[aria-checked='true']:focus-visible {
-  box-shadow: 0 0 0 2px #14171D, 0 0 0 4px rgba(210, 194, 172, 0.72),
-    inset 0 1.5px 3px rgba(0, 0, 0, 0.22), inset 0 0 0 1px rgba(255, 255, 255, 0.1);
+  box-shadow: 0 0 0 2px var(--surface-0), 0 0 0 4px rgba(210, 194, 172, 0.72),
+    inset 0 1.5px 3px rgba(0, 0, 0, 0.23), inset 0 0 0 1px var(--line-strong);
 }
 
 .kyoto-switch:disabled { opacity: 0.45; cursor: not-allowed; }
@@ -55,14 +55,14 @@
   height: 22px;
   border-radius: 999px;
   pointer-events: none;
-  background: #E8E4DC;
-  box-shadow: 0 2px 5px rgba(0, 0, 0, 0.36), 0 0.5px 1.5px rgba(0, 0, 0, 0.24), inset 0 1px 0 rgba(255, 255, 255, 0.9);
+  background: var(--washi-ivory);
+  box-shadow: 0 2px 5px rgba(0, 0, 0, 0.35), 0 0.5px 1.5px rgba(0, 0, 0, 0.23), inset 0 1px 0 rgba(255, 255, 255, 0.92);
   transform: translateX(0);
-  transition: transform 280ms var(--ks-ease), width 170ms var(--ks-ease), background-color 200ms ease;
+  transition: transform var(--dur-card) var(--ks-ease), width var(--dur-base) var(--ks-ease), background-color var(--dur-base) ease;
   will-change: transform, width;
 }
 .kyoto-switch[aria-checked='true'] .kyoto-switch-thumb {
-  background: #FAF8F4;
+  background: var(--washi-bright);
   transform: translateX(18px); /* 44 - 4 padding - 22 thumb */
 }
 
@@ -88,36 +88,36 @@
   box-sizing: border-box;
   min-height: 48px;
   padding: 10px 14px;
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  border-radius: 8px;
-  background: rgba(20, 22, 27, 0.55);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-panel);
+  background: rgba(22, 25, 32, 0.55);
   cursor: pointer;
   font-family: 'DM Sans Variable', var(--font-ui);
   user-select: none;
   -webkit-tap-highlight-color: transparent;
-  transition: background-color 160ms ease, border-color 160ms ease;
+  transition: background-color var(--dur-base) ease, border-color var(--dur-base) ease;
 }
 .kyoto-switch-row:not(.is-disabled):hover {
-  background: rgba(255, 255, 255, 0.025);
-  border-color: rgba(255, 255, 255, 0.11);
+  background: var(--wash-1);
+  border-color: var(--line-strong);
 }
 .kyoto-switch-row.is-disabled { cursor: not-allowed; }
 .kyoto-switch-row.is-disabled .kyoto-switch-text { opacity: 0.55; }
 
 .kyoto-switch-text { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 .kyoto-switch-label {
-  font-size: 14px;
+  font-size: var(--text-14);
   font-weight: 500;
   line-height: 1.3;
   letter-spacing: 0;
-  color: #EDE6D8;
+  color: var(--washi-ivory);
 }
-.kyoto-switch-note { font-size: 12px; color: #7F8794; line-height: 1.35; }
+.kyoto-switch-note { font-size: var(--text-12); color: var(--ink-muted); line-height: 1.35; }
 
 /* ---- Reduced motion: keep clear states, drop stretch and long glides ---- */
 @media (prefers-reduced-motion: reduce) {
-  .kyoto-switch { transition: background-color 120ms ease, box-shadow 120ms ease; }
-  .kyoto-switch-thumb { transition: transform 120ms ease, background-color 120ms ease; }
+  .kyoto-switch { transition: background-color var(--dur-fast) ease, box-shadow var(--dur-fast) ease; }
+  .kyoto-switch-thumb { transition: transform var(--dur-fast) ease, background-color var(--dur-fast) ease; }
   .kyoto-switch:not(:disabled):active .kyoto-switch-thumb,
   .kyoto-switch-row:not(.is-disabled):active .kyoto-switch-thumb { width: 22px; transform: translateX(0); }
   .kyoto-switch[aria-checked='true']:not(:disabled):active .kyoto-switch-thumb,
