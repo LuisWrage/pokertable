@@ -29,8 +29,8 @@ export interface Account {
 export type AccountStatus = 'loading' | 'off' | 'guest' | 'signed-in';
 
 /** Result of the last provider round trip, shown once in the account sheet. */
-export type ReturnResult = 'neu' | 'angemeldet' | 'verbunden' | 'abgebrochen' | 'vergeben' | 'fehler' | 'aus' | 'besetzt' | 'abgemeldet';
-const RESULTS: readonly ReturnResult[] = ['neu', 'angemeldet', 'verbunden', 'abgebrochen', 'vergeben', 'fehler', 'aus', 'besetzt', 'abgemeldet'];
+export type ReturnResult = 'neu' | 'angemeldet' | 'verbunden' | 'abgebrochen' | 'vergeben' | 'fehler' | 'aus' | 'abgemeldet';
+const RESULTS: readonly ReturnResult[] = ['neu', 'angemeldet', 'verbunden', 'abgebrochen', 'vergeben', 'fehler', 'aus', 'abgemeldet'];
 
 export interface AccountState {
   status: AccountStatus;

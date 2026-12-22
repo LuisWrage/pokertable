@@ -21,7 +21,6 @@ const RETURN_LINE: Record<ReturnResult, string> = {
   vergeben: 'Dieser Login gehört schon zu einem anderen Konto.',
   fehler: 'Das hat nicht geklappt. Bitte versuch es noch einmal.',
   aus: 'Diese Anmeldung ist gerade nicht verfügbar.',
-  besetzt: 'Gerade melden sich sehr viele an. Bitte gleich noch einmal.',
   abgemeldet: 'Du bist nicht mehr angemeldet. Bitte zuerst anmelden.',
 };
 

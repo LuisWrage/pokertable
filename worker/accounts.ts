@@ -48,7 +48,7 @@ export interface AccountEnv {
 
 export const SESSION_TTL_MS = 180 * 24 * 3600 * 1000;
 export const STATE_TTL_MS = 10 * 60 * 1000;
-/** Upper bound of pending sign-ins in D1: an anonymous flood cannot grow the table without limit. */
+/** Upper bound of pending sign-ins in D1. Beyond it the oldest makes room, so a flood neither grows the table nor locks anybody out. */
 export const MAX_OPEN_STATES = 2000;
 /** A fresh account takes the guest's name only within this window after its creation. */
 export const FRESH_ACCOUNT_MS = 15 * 60 * 1000;
@@ -372,8 +372,8 @@ async function oauthStart(c: Ctx, env: AccountEnv, request: Request, url: URL, p
     accountId = s.id;
   }
   await c.db.prepare('DELETE FROM oauth_states WHERE expires_ms <= ?1').bind(c.now).run();
-  const open = await c.db.prepare('SELECT count(*) AS n FROM oauth_states').first<{ n: number }>();
-  if ((open?.n ?? 0) >= MAX_OPEN_STATES) return backToLobby(c, 'besetzt');
+  await c.db.prepare('DELETE FROM oauth_states WHERE id IN (SELECT id FROM oauth_states ORDER BY expires_ms DESC LIMIT -1 OFFSET ?1)')
+    .bind(MAX_OPEN_STATES - 1).run();
   const state = randomId();
   const verifier = randomId(32);
   await c.db.prepare('INSERT INTO oauth_states(id, provider, verifier, account_id, created_ms, expires_ms) VALUES (?1, ?2, ?3, ?4, ?5, ?6)')
@@ -407,6 +407,7 @@ async function oauthCallback(c: Ctx, env: AccountEnv, request: Request, url: URL
     .bind(state).first<StateRow>();
   if (!row || row.provider !== p || row.expires_ms <= c.now) return backToLobby(c, 'fehler');
   if (!code) return backToLobby(c, 'abgebrochen'); // the player said no at the provider
+  if (row.account_id && (await sessionAccount(request, c.secure, c.db, c.now))?.id !== row.account_id) return backToLobby(c, 'abgemeldet');
   const cred = credentials(env, p);
   if (!cred) return backToLobby(c, 'aus');
   const spec = providerSpec(p, env.OAUTH_MOCK_BASE);
