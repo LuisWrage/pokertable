@@ -20,6 +20,7 @@ import type { Navigate } from '../../hooks/useRoute';
 import { soundEngine } from '../../audio/soundEngine';
 import BuyInScale from '../lobby/BuyInScale';
 import { MAX_PLAYER_NAME } from '../lobby/lobbyState';
+import { radioKeys } from '../../utils/radioKeys';
 import Qty from '../lobby/Qty';
 import type { CompetitivePreview } from '../lobby/stageScene';
 import { Emblem, LineIcon } from './CompIcon';
@@ -176,7 +177,7 @@ export default function CompetitiveLobby({ navigate, active, profile, name, onNe
   return (
     <section className="lc-dock lc-dock--competitive" data-qa="competitive-lobby" aria-label="Competitive">
       {/* Left: the four stakes as a plain type list. No boxes; the active one carries a 2px mark in its colour. */}
-      <div className="lc-tiers" role="radiogroup" aria-label="Stake-Tier">
+      <div className="lc-tiers" role="radiogroup" aria-label="Stufe" onKeyDown={radioKeys}>
         {COMPETITIVE_TIERS.map((t) => {
           const reason = tierLockReason(t, profile.rp, profile.bankroll, minFor(t));
           const isActive = t.id === tier.id;
@@ -186,6 +187,7 @@ export default function CompetitiveLobby({ navigate, active, profile, name, onNe
               type="button"
               role="radio"
               aria-checked={isActive}
+              tabIndex={isActive ? 0 : -1}
               key={t.id}
               data-qa={`tier-${t.id}`}
               className={`lc-tier${isActive ? ' is-active' : ''}${reason ? ' is-locked' : ''}`}
@@ -300,7 +302,7 @@ export default function CompetitiveLobby({ navigate, active, profile, name, onNe
               </>
             ) : (
               <>
-                <div className="lc-match-options" role="radiogroup" aria-label="Tisch">
+                <div className="lc-match-options" role="radiogroup" aria-label="Tisch" onKeyDown={radioKeys}>
                   {(
                     [
                       ['existing', 'An bestehenden Tisch setzen'],
@@ -312,6 +314,7 @@ export default function CompetitiveLobby({ navigate, active, profile, name, onNe
                       type="button"
                       role="radio"
                       aria-checked={preference === id}
+                      tabIndex={preference === id ? 0 : -1}
                       data-qa={`match-${id}`}
                       className={`lc-match-option${preference === id ? ' is-active' : ''}`}
                       onClick={() => setPreference(id)}

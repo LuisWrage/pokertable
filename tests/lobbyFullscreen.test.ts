@@ -508,7 +508,7 @@ describe('reading views stand free in front of the dimmed room', () => {
     expect(fresh).toMatch(/>0<\/span><span class="lc-qty-unit">RP</);
     const profile = { ...createDefaultProfile(), rp: 40, handsPlayed: 60, sessionsPlayed: 3 };
     const html = renderToStaticMarkup(createElement(SeasonLeaderboard, { profile, name: 'Luis' }));
-    expect(html).toContain('Season 1');
+    expect(html).toContain('Saison 1');
     expect(html).not.toContain('<table');
     expect(count(html, 'role="columnheader"')).toBe(6);
     expect(count(html, 'class="lc-row is-you"')).toBe(1);

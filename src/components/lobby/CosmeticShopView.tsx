@@ -43,12 +43,14 @@ import {
   type StickerDef,
   type ThrowId,
   type WinEffectId,
+  sameLoadout,
 } from '../../cosmetics/loadout';
 import { setLoadout, useLoadout } from '../../cosmetics/loadoutStore';
 import { setOthersFx, useOthersFx } from '../../cosmetics/fxPrefs';
 import { buildStackPile, tableChips } from '../../utils/chipBreakdown';
 import ChipStack from '../table/ChipStack';
 import WinMoment from '../table/WinMoment';
+import { radioKeys } from '../../utils/radioKeys';
 import { KyotoSwitch } from '../ui/KyotoSwitch';
 import Qty from './Qty';
 import AtelierTryOn, { type TryOnSpec } from './AtelierTryOn';
@@ -67,19 +69,18 @@ const CATEGORY_LABEL: Record<string, string> = {
   win: 'Gewinn-Moment',
 };
 
-const eur = new Intl.NumberFormat('de-DE', { style: 'currency', currency: 'EUR' });
 const eurNum = new Intl.NumberFormat('de-DE', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const eurNumber = (cents: number) => eurNum.format(cents / 100);
 
-function priceLabel(cents: number | null): string {
+function priceLabel(cents: number | null): ReactNode {
   if (cents === null) return '';
-  return cents === 0 ? 'Gratis' : eur.format(cents / 100);
+  return cents === 0 ? 'Gratis' : <Qty value={eurNumber(cents)} unit="€" />;
 }
 
 /**
  * How an item will be sold (luis, 2026-12-21): alone only from 0,99 €; cheaper pieces come in a set or the week pass.
  */
-function saleLabel(id: string): string {
+function saleLabel(id: string): ReactNode {
   const item = catalogItem(id);
   if (!item || item.priceCents === null) return '';
   if (item.priceCents === 0 || item.priceCents >= SINGLE_SALE_MIN_CENTS) return priceLabel(item.priceCents);
@@ -127,7 +128,7 @@ function catalogChoice(value: string, itemId: string, exhibit: ReactNode): Choic
   return { value, itemId, name: catalogItem(itemId)?.nameDe ?? value, exhibit };
 }
 
-/** One compartment of a slot: the real asset as exhibit; a click wears it at once (radio semantics per slot). */
+/** One compartment of a slot: the real asset as exhibit; a click opens the try-on. */
 function Fach({ slot, choice, worn, onTry }: { slot: string; choice: Choice; worn: boolean; onTry: () => void }) {
   const item = choice.itemId ? catalogItem(choice.itemId) : undefined;
   const state: EquipState = choice.itemId ? equipState(choice.itemId) : 'free';
@@ -138,8 +139,6 @@ function Fach({ slot, choice, worn, onTry }: { slot: string; choice: Choice; wor
   return (
     <button
       type="button"
-      role="radio"
-      aria-checked={worn}
       aria-haspopup="dialog"
       className={`lc-fach${worn ? ' is-open' : ''}${wearable ? '' : ' is-locked'}`}
       data-qa={`equip-${slot}-${choice.value ?? 'default'}`}
@@ -176,7 +175,7 @@ function Shelf({ title, slot, choices, worn, onTry, small = false }: {
   return (
     <>
       <h3 className="lc-shelf-title">{title}</h3>
-      <div className={`lc-vitrine lc-vitrine--equip${small ? ' lc-vitrine--small' : ''}`} role="radiogroup" aria-label={title}>
+      <div className={`lc-vitrine lc-vitrine--equip${small ? ' lc-vitrine--small' : ''}`} role="group" aria-label={title}>
         {choices.map((c) => (
           <Fach key={c.value ?? 'default'} slot={slot} choice={c} worn={worn === c.value} onTry={() => onTry({ kind: 'item', slot, choice: c })} />
         ))}
@@ -352,14 +351,13 @@ function itemPrice(id: string | undefined): ReactNode {
 function buildTryOn(
   target: TryTarget,
   loadout: CosmeticLoadout,
-  setNote: { id: string; text: string } | null,
-  actions: { wear: (patch: Partial<CosmeticLoadout>) => void; close: () => void; onSetNote: (n: { id: string; text: string }) => void },
+  actions: { wear: (patch: Partial<CosmeticLoadout>) => void; close: () => void },
 ): TryOnSpec {
   if (target.kind === 'set') {
     const b = bundles.find((x) => x.id === target.id) as Bundle;
     const items = bundleItems(b.id);
     const { look, shown, missing } = tryOnLook(loadout, items);
-    const wait = setWait(b);
+    const wait = setWait(b) ?? setWorn(loadout, b.id);
     const cats = shown.map((id) => catalogItem(id)?.category);
     return {
       key: `set:${b.id}`,
@@ -388,10 +386,10 @@ function buildTryOn(
       action: wait
         ? { label: wait, enabled: false, run: () => {} }
         : {
-            label: setNote?.id === b.id ? setNote.text : 'Set anlegen',
+            label: 'Set anlegen',
             enabled: true,
             run: () => {
-              actions.onSetNote({ id: b.id, text: wearSet(loadout, b.id) });
+              wearSet(loadout, b.id);
               actions.close();
             },
           },
@@ -470,13 +468,14 @@ function EmoteShelf({ chosen, onChange }: { chosen: string[] | undefined; onChan
   return (
     <>
       <h3 className="lc-shelf-title">Sticker-Leiste · Platz wählen, dann Sticker</h3>
-      <div className="lc-emote-bar" role="radiogroup" aria-label="Plätze der Sticker-Leiste" data-qa="emote-bar">
+      <div className="lc-emote-bar" role="radiogroup" aria-label="Plätze der Sticker-Leiste" data-qa="emote-bar" onKeyDown={radioKeys}>
         {bar.map((s, i) => (
           <button
             key={i}
             type="button"
             role="radio"
             aria-checked={slot === i}
+            tabIndex={slot === i ? 0 : -1}
             className={`lc-emote-slot${slot === i ? ' is-picked' : ''}`}
             data-qa={`emote-slot-${i}`}
             onClick={() => setSlot(i)}
@@ -529,10 +528,15 @@ function setWait(b: Bundle): string | null {
   return phase === 'upcoming' && season ? `Ab ${monthDe.format(new Date(season.startsAt))}` : 'Nächstes Jahr';
 }
 
-/** Wears every piece of a set that can be worn today; the answer is the note for the set's button. */
-function wearSet(loadout: CosmeticLoadout, id: string): string {
+/** Wears every piece of a set that can be worn today. */
+function wearSet(loadout: CosmeticLoadout, id: string): void {
+  setLoadout(equipBundle(loadout, bundleItems(id)).loadout);
+}
+
+/** What the set's button says once everything of it that can be worn today is worn; null: there is something to put on. */
+function setWorn(loadout: CosmeticLoadout, id: string): string | null {
   const r = equipBundle(loadout, bundleItems(id));
-  setLoadout(r.loadout);
+  if (r.worn === 0 || !sameLoadout(r.loadout, loadout)) return null;
   return r.waiting ? `${r.worn} angelegt, ${r.waiting} folgen` : 'Alles angelegt';
 }
 
@@ -540,10 +544,8 @@ function wearSet(loadout: CosmeticLoadout, id: string): string {
  * Sets: one theme, several pieces, 30 to 40 % below their single prices (the only way small pieces will be sold).
  * Nothing is bought yet; a tap on the row opens the try-on, "Anlegen" wears every piece that can be worn today.
  */
-function SetShelf({ loadout, note, onNote, onTry }: {
+function SetShelf({ loadout, onTry }: {
   loadout: CosmeticLoadout;
-  note: { id: string; text: string } | null;
-  onNote: (note: { id: string; text: string }) => void;
   onTry: (target: TryTarget) => void;
 }) {
   const sets: readonly Bundle[] = bundles.filter((b) => b.kind === 'set');
@@ -558,6 +560,7 @@ function SetShelf({ loadout, note, onNote, onTry }: {
           });
           const value = bundleValueCents(b.id);
           const wait = setWait(b);
+          const worn = setWorn(loadout, b.id);
           return (
             <li key={b.id} className="lc-set-row is-tappable" data-qa={`set-${b.id}`} onClick={() => onTry({ kind: 'set', id: b.id })}>
               <button type="button" className="lc-set-name lc-row-open" aria-haspopup="dialog" data-qa={`set-open-${b.id}`}>
@@ -572,13 +575,13 @@ function SetShelf({ loadout, note, onNote, onTry }: {
                 type="button"
                 className="lc-set-wear"
                 data-qa={`set-wear-${b.id}`}
-                disabled={!!wait}
+                disabled={!!(wait ?? worn)}
                 onClick={(e) => {
                   e.stopPropagation();
-                  onNote({ id: b.id, text: wearSet(loadout, b.id) });
+                  wearSet(loadout, b.id);
                 }}
               >
-                {wait ?? (note?.id === b.id ? note.text : 'Anlegen')}
+                {wait ?? worn ?? 'Anlegen'}
               </button>
             </li>
           );
@@ -599,7 +602,7 @@ function SeasonNote() {
   const day = new Intl.DateTimeFormat('de-DE', { day: 'numeric', month: 'long', timeZone: 'UTC' });
   return (
     <p className="lc-season-note" data-qa="season-note">
-      <span className="lc-season-name">Saison 1 · {season.nameDe}</span>
+      <span className="lc-season-name">{season.nameDe}</span>
       <span>
         {day.format(from)} bis {day.format(to)}. Zu kaufen, solange sie läuft: {buy.join(', ')}. Erspielt mit
         Ranglisten-Händen: {earn.join(', ')}. Saison-Stücke kommen nach einem Jahr wieder.
@@ -619,9 +622,8 @@ export default function CosmeticShopView() {
   const othersFx = useOthersFx();
   const wear = (patch: Partial<CosmeticLoadout>) => setLoadout({ ...loadout, ...patch });
   const [target, setTarget] = useState<TryTarget | null>(null);
-  const [setNote, setSetNote] = useState<{ id: string; text: string } | null>(null);
   const close = () => setTarget(null);
-  const spec = target ? buildTryOn(target, loadout, setNote, { wear, close, onSetNote: setSetNote }) : null;
+  const spec = target ? buildTryOn(target, loadout, { wear, close }) : null;
 
   return (
     <section className="lc-sheet lc-shop" data-qa="shop" aria-label="Atelier">
@@ -653,7 +655,7 @@ export default function CosmeticShopView() {
       <Shelf title="Titel über dem Namen" slot="title" choices={TITLES} worn={loadout.title} onTry={setTarget} small />
       <Shelf title="Boden um den Tisch" slot="background" choices={FLOORS} worn={loadout.background} onTry={setTarget} />
 
-      <SetShelf loadout={loadout} note={setNote} onNote={setSetNote} onTry={setTarget} />
+      <SetShelf loadout={loadout} onTry={setTarget} />
       <SeasonNote />
 
       {LATER.length > 0 && (
@@ -667,11 +669,7 @@ export default function CosmeticShopView() {
                   <span className="lc-later-cat">{CATEGORY_LABEL[i.category] ?? i.category}</span>
                   <button type="button" className="lc-later-name lc-row-open" aria-haspopup="dialog">{i.nameDe}</button>
                   <span className="lc-later-price">
-                    {i.priceCents !== null && i.priceCents >= SINGLE_SALE_MIN_CENTS ? (
-                      <Qty value={eurNumber(i.priceCents)} unit="€" />
-                    ) : (
-                      saleLabel(i.id)
-                    )}
+                    {saleLabel(i.id)}
                   </span>
                   <span className="lc-later-status">{s === 'free' ? 'Basis' : lockLabel(s, i.id)}</span>
                 </li>

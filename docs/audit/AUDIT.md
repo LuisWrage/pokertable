@@ -107,8 +107,8 @@ Beurteilt nur anhand von Bildern: 24 Bildschirme in 16 Größen (`scripts/qa/gal
 | Kennung | Schwere | Befund und Beleg | Ursache | Lösung | Status |
 | --- | --- | --- | --- | --- | --- |
 | D-1 | hoch | Zusammenfassung quer (667 bis 956 breit): Der einzige Knopf „Weiter“ liegt unter dem Bildrand. | Niedriges Querformat nicht vorgesehen. | Zwei Spalten, Knopf immer sichtbar. | behoben |
-| D-2 | hoch | Competitive 768x1024: „Platz nehmen“ läuft rechts aus dem Bild. | Zeile zu breit. | Knopf in eigene Zeile. | offen |
-| D-3 | hoch | Lobby 1024x768 mit „Anmelden“: „5.000“ steht auf dem Reiter „Shop“. | Reiter und Kontostand teilen sich denselben Platz. | Nebenangaben bei dieser Breite weglassen. | offen |
+| D-2 | hoch | Competitive 768x1024: „Platz nehmen“ läuft rechts aus dem Bild. | Zeile zu breit. | Knopf in eigene Zeile. | behoben |
+| D-3 | hoch | Lobby 1024x768 mit „Anmelden“: „5.000“ steht auf dem Reiter „Shop“. | Reiter und Kontostand teilen sich denselben Platz. | Nebenangaben bei dieser Breite weglassen. | behoben |
 | D-4 | hoch | Fold-Sieg quer (844 bis 956): die drei Knöpfe „Zeigen“ ragen unten aus dem Bild. | Zeile hängt unter den Karten. | Feste Zeile am unteren Rand. | offen |
 | D-5 | hoch | Showdown quer und Desktop, neun Spieler: Zwei gezeigte Hände liegen beim falschen Spieler (8♥8♣ und K♠10♦ vertauscht), die eigene Hand liegt neben dem Nachbarn. | Berechnete Ablageplätze (`compute-show-landing.mjs`) ordnen nicht nach Sitz. | Berechnung verbessern, Plätze neu erzeugen. | offen |
 | D-6 | hoch | Handy quer und ab 1920 breit: Betragsfeld läuft bei „1.250.000“ über das „+“ bzw. wird abgeschnitten, ohne Tausenderpunkte. | Feste Breite. | Eigene Spalte, Schrift stuft ab, deutsches Format. | offen |
@@ -117,7 +117,7 @@ Beurteilt nur anhand von Bildern: 24 Bildschirme in 16 Größen (`scripts/qa/gal
 | D-9 | mittel | Anprobe quer: Vorschau zeigt den Platz nicht, Preis und Liste liegen außerhalb ohne Hinweis. | Hochformat-Aufbau im Querformat. | Vorschau und Liste nebeneinander. | offen |
 | D-10 | mittel | Anprobe, Set-Liste: Kartenbild überdeckt das Hockerbild. | Feste Maße. | Abstand. | offen |
 | D-11 | mittel | Shop 956x440: getragenes Teil benutzt die Handy-Zeile im Vier-Spalten-Raster. | Zwei Regeln greifen zugleich. | Eine Regel je Aufbau. | offen |
-| D-12 | mittel | Competitive quer: Stufen-Zeilen nur 20 px auseinander, Markierung der aktiven Stufe fehlt. „Plätze“ 25 px auseinander. | Zu kleine Tippflächen. | 44 px. | offen |
+| D-12 | mittel | Competitive quer: Stufen-Zeilen nur 20 px auseinander, Markierung der aktiven Stufe fehlt. „Plätze“ 25 px auseinander. | Zu kleine Tippflächen. | 44 px. | behoben |
 | D-13 | mittel | Status-Zeile 667x375 stößt an das Einladen-Symbol, sitzt 9 px höher als der Rest der Kopfzeile. | Mittig über die ganze Breite gesetzt. | Platz zwischen den Symbolen nutzen, gleiche Grundlinie. | offen |
 | D-14 | mittel | Kopfzeile Handy: lange Blinds („5.000/10.000“) über dem Einladen-Symbol. | Feste Breite. | Blinds kürzen oder Platz lassen. | offen |
 | D-15 | mittel | Siebenstellige Stacks und normale Namen laufen auf den Holzring (Handy, 1024x768); „Benedikt“ und „LayoutTest“ werden gekürzt, bevor die Schrift kleiner wird. | Textbreite rechnet mit dem vollen Durchmesser. | Breite des Kreises auf Höhe der Zeile nehmen, erst verkleinern, dann kürzen. | offen |
@@ -150,7 +150,7 @@ Beurteilt nur anhand von Bildern: 24 Bildschirme in 16 Größen (`scripts/qa/gal
 | D-42 | niedrig | Menü: „Zur Lobby“ schneidet Inhalt durch, die Abrechnung hat keine Überschrift. | Feste Fußzeile. | Auslauf und Überschrift. | offen |
 | D-43 | niedrig | Rangliste: erste Zeile startet durchgeschnitten; bei 360 px stoßen Name und Liga fast zusammen. | Startposition. | Auf ganze Zeile einrasten. | offen |
 | D-44 | niedrig | Liga-Balken gold in der Rangliste, grau in der Zusammenfassung. | Zwei Bauteile. | Eine Farbe und Dicke. | offen |
-| D-45 | niedrig | Gesperrte Stufen zeigen nur ein Schloss; bei 360 und 375 ragt es über den Rand. | Text fehlt. | „Ab N RP“. | offen |
+| D-45 | niedrig | Gesperrte Stufen zeigen nur ein Schloss; bei 360 und 375 ragt es über den Rand. | Text fehlt. | „Ab N RP“. | behoben |
 | D-46 | niedrig | Wörter: „Shop“ öffnet „Atelier“; „Tisch erstellen“ und „Tisch eröffnen“; „inklusive Escrow +18 RP“; „Bankroll“ und „Chips“; „Pflicht-Hände“ und „3 Orbits Pflicht“. | Gewachsen. | Eine Wortliste. | offen |
 | D-47 | niedrig | Lobby-Abstände: Unterstrich „Privat“ berührt den Hinweis, „Blinds“ klebt am falschen Block, „Anmelden“-Strich hängt 15 px tief, Name stößt an „Anmelden“, drei linke Kanten bei 768, zwei bei 956. | Einzelwerte. | Einheitliche Abstände. | offen |
 | D-48 | niedrig | Lobby-Texte: „per Code.“ und „tragen“ stehen allein in Zeile zwei; bei 2560 steht „Tisch eröffnen“ 800 px neben dem Formular; unterster Hocker berührt Text (quer). | Feste Breiten. | Breite anpassen. | offen |

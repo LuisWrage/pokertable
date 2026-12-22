@@ -63,7 +63,10 @@ export default function SeasonLeaderboard({ profile, name }: { profile: Competit
   const ownTop = useCallback(() => {
     const row = ownRow.current;
     const box = list.current;
-    return row && box ? Math.max(0, row.offsetTop - box.offsetTop - (box.clientHeight - row.offsetHeight) / 2) : 0;
+    if (!row || !box) return 0;
+    // Whole rows only: the list never opens on half a player.
+    const above = Math.round((row.offsetTop - box.offsetTop - (box.clientHeight - row.offsetHeight) / 2) / row.offsetHeight);
+    return Math.max(0, above * row.offsetHeight);
   }, []);
   useEffect(() => {
     if (list.current) list.current.scrollTop = ownTop();
@@ -113,14 +116,14 @@ export default function SeasonLeaderboard({ profile, name }: { profile: Competit
               )}
             </p>
             <div className="lc-progress" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(progress.fraction * 100)}>
-              <span className="lc-progress-fill" style={{ width: `${Math.round(progress.fraction * 100)}%`, background: (progress.next ?? progress.current).accentColor }} />
+              <span className="lc-progress-fill" style={{ width: `${Math.round(progress.fraction * 100)}%`, background: rank.accentColor }} />
             </div>
           </div>
         </div>
       </header>
 
       {/* Column heads stand outside the scroll area, so the rows can pass under a soft fade instead of a solid bar. */}
-      <div className="lc-rows" role="table" aria-label="Season-Rangliste">
+      <div className="lc-rows" role="table" aria-label="Saison-Rangliste">
         <div className="lc-row lc-row--head" role="row">
           <span role="columnheader">#</span>
           <span role="columnheader">Spieler</span>

@@ -69,8 +69,8 @@ export default function CompetitiveExitModal({ tier, comp, terms, strikesInLast2
             )}
             {next.severity === 'ranking_warning' && (
               <>
-                dir werden <span className="kc-num is-neg">−{z} RP</span> (1,5×) abgezogen. Wiederholte Abbrüche wirken sich direkt auf dein
-                Season-Ranking aus.
+                dir werden <span className="kc-num is-neg">−{z} RP</span> (1,5×) abgezogen. Wiederholte Abbrüche wirken sich direkt auf deinen
+                Platz in der Rangliste aus.
               </>
             )}
           </p>

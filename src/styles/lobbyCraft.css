@@ -792,6 +792,7 @@
 .lc-row {
   display: grid;
   grid-template-columns: 88px minmax(0, 1fr) 150px 84px 112px 84px;
+  column-gap: 8px;
   align-items: center;
   min-height: 46px;
   padding: 0 16px;
@@ -966,14 +967,6 @@
   .lc-stage.is-dimmed .lc-plane { opacity: 0; }
   .lc-main { padding-top: calc(var(--lobby-top, 94px) + 14px + env(safe-area-inset-top, 0px)); }
 }
-@media (max-width: 900px) {
-  /* The chosen compartment opens: its exhibit takes the row's full width and real height, the type moves below. */
-  .lc-fach.is-open { flex-direction: column; align-items: stretch; padding-bottom: 12px; }
-  .lc-fach.is-open .lc-exhibit { width: 100%; height: clamp(190px, 44dvh, 260px); }
-  .lc-fach.is-open .lc-exhibit-chips { --s: 2.6px; }
-  .lc-fach.is-open .lc-exhibit-table { left: 12%; top: -24%; width: 150%; }
-  .lc-fach.is-open .lc-fach-text { padding: 6px 4px 0 12px; }
-}
 @media (max-height: 520px) and (orientation: landscape) {
   /* Low landscape: heading and standing share one line, so the rows get the height. */
   .lc-main { padding-top: calc(var(--lobby-top, 48px) + 8px); padding-bottom: max(8px, env(safe-area-inset-bottom, 0px)); padding-left: max(20px, env(safe-area-inset-left, 0px)); padding-right: max(20px, env(safe-area-inset-right, 0px)); }
@@ -983,12 +976,9 @@
   .lc-standing { flex: 0 1 300px; }
   .lc-wallet { flex-direction: column; align-items: flex-end; text-align: right; }
   .lc-row { min-height: 44px; }
-  .lc-fach.is-open { flex-direction: row; align-items: center; padding-bottom: 0; }
-  .lc-fach.is-open .lc-exhibit { flex: none; width: 46%; height: clamp(170px, 56dvh, 230px); }
-  .lc-fach.is-open .lc-exhibit-table { left: 10%; top: -26%; width: 190%; }
 }
 @media (max-width: 640px) {
-  .lc-row { grid-template-columns: 68px minmax(0, 1fr) 86px 50px; }
+  .lc-row { grid-template-columns: 56px minmax(0, 1fr) 76px 40px; padding: 0 6px; }
   .lc-row .lc-col-bb, .lc-row .lc-col-hands { display: none; }
 }
 
@@ -1275,11 +1265,18 @@
 .lc-later-status { text-align: right; font-size: 12px; color: #9099A8; }
 @media (max-width: 900px) {
   .lc-vitrine--equip .lc-exhibit { width: 96px; height: 92px; }
-  .lc-vitrine--equip .lc-fach.is-open { flex-direction: row; align-items: center; padding-bottom: 0; }
-  .lc-vitrine--equip .lc-fach.is-open .lc-exhibit { width: 96px; height: 92px; }
-  .lc-vitrine--equip .lc-fach.is-open .lc-fach-text { padding: 0 4px 0 12px; }
   .lc-vitrine--equip .lc-fach { min-height: 48px; }
-  .lc-later-row { grid-template-columns: 84px minmax(0, 1fr) 64px 76px; padding: 0 8px; gap: 6px; }
+  .lc-later-row {
+    grid-template: 'name price' auto 'cat status' auto / minmax(0, 1fr) auto;
+    align-content: center;
+    gap: 2px 12px;
+    min-height: 56px;
+    padding: 0 8px;
+  }
+  .lc-later-name { grid-area: name; }
+  .lc-later-cat { grid-area: cat; }
+  .lc-later-price { grid-area: price; }
+  .lc-later-status { grid-area: status; }
 }
 
 /* Atelier, round 2: object shelves (throws, badges, titles), floor, sticker tray editor */

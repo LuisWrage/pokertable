@@ -201,7 +201,7 @@ export default function CompetitiveSummaryModal({ summary, position, onClose }: 
           <p className="lc-result-note">
             {forfeited}
             {forfeited && s.severity === 'ranking_warning' ? ' · ' : ''}
-            {s.severity === 'ranking_warning' && 'Wiederholte Abbrüche wirken sich direkt auf dein Season-Ranking aus.'}
+            {s.severity === 'ranking_warning' && 'Wiederholte Abbrüche wirken sich direkt auf deinen Platz in der Rangliste aus.'}
           </p>
         )}
         {lockLeft > 0 && (
