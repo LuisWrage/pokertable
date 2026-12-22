@@ -646,6 +646,7 @@
   transition: color 140ms ease, border-color 140ms ease;
 }
 .lc-lobby .lc-option { font-family: var(--font-mono); }
+.lc-lobby .lc-option--word { font-family: var(--font-ui); }
 .lc-option:hover { color: #DCE0E8; }
 .lc-option.is-active { color: #F2EDE4; border-bottom-color: var(--lc-line); }
 .lc-inline { display: flex; align-items: baseline; gap: 12px; min-width: 0; }
@@ -677,18 +678,6 @@
 .lc-nowrap { white-space: nowrap; }
 .lc-recent { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 16px; margin: -4px 0 0; font-size: 12px; color: var(--lc-dim); }
 .lc-pane-actions { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-top: auto; }
-/* The existing KyotoSwitch, set inline without its row frame. */
-.lc-field--switch .kyoto-switch-row {
-  min-height: 0;
-  padding: 0 0 3px;
-  gap: 12px;
-  background: none;
-  border: 0;
-  border-radius: 0;
-  flex-direction: row-reverse;
-}
-.lc-field--switch .kyoto-switch-row:not(.is-disabled):hover { background: none; }
-.lc-field--switch .kyoto-switch-label { font-size: 13px; color: var(--lc-text-2); }
 
 @media (max-width: 767px) {
   .lc-dock-wrap { padding: 0 16px max(16px, env(safe-area-inset-bottom, 0px)); }
@@ -1123,9 +1112,6 @@
   .lc-option.is-active { text-decoration: underline 2px var(--lc-line); text-underline-offset: 8px; }
   .lc-line-input { min-height: 44px; }
   .lc-text-btn { min-height: 44px; }
-  .lc-field--switch .kyoto-switch-row { min-height: 44px; padding: 0; }
-  .lc-field--switch .kyoto-switch { position: relative; }
-  .lc-field--switch .kyoto-switch::after { content: ''; position: absolute; inset: -9px 0; }
   .lc-recent button, .lc-recent a { min-height: 44px; display: inline-flex; align-items: center; }
   .lc-tier { min-height: 46px; }
   .lc-scale-track { height: 40px; }

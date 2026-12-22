@@ -15,6 +15,10 @@ export interface RoomSetupInput {
   password?: string;
   /** "Leere Plätze mit Bots füllen" (query `bots=1`, JSON `fillEmptySeatsWithBots: true`). */
   fillEmptySeatsWithBots?: boolean;
+  /** Public table (query `vis=public`): listed for everyone, fills up on its own, invited guests have priority. */
+  visibility?: 'private' | 'public';
+  /** Public table: key inside the invite link (query `inv`). Whoever brings it counts as invited. Never broadcast. */
+  inviteKey?: string;
 }
 
 export const DEFAULT_ROOM_SETUP = {
@@ -50,6 +54,17 @@ function toBool(value: unknown): boolean | undefined {
   return undefined;
 }
 
+function toVisibility(value: unknown): 'private' | 'public' | undefined {
+  return value === 'public' || value === 'private' ? value : undefined;
+}
+
+/** The key part of `CLUB-XXXXX-KKKKKK`. */
+export function normalizeInviteKey(value: unknown): string | undefined {
+  if (typeof value !== 'string') return undefined;
+  const key = value.trim().toUpperCase();
+  return /^[A-Z0-9]{6}$/.test(key) ? key : undefined;
+}
+
 function clamp(n: number, min: number, max: number): number {
   return Math.min(max, Math.max(min, n));
 }
@@ -76,6 +91,8 @@ export function parseSetupFromQuery(params: Record<string, string | undefined>):
     maxSeats: toInt(seats),
     password: typeof pw === 'string' ? pw : undefined,
     fillEmptySeatsWithBots: toBool(bots),
+    visibility: toVisibility(pick('vis', 'visibility')),
+    inviteKey: normalizeInviteKey(pick('inv', 'inviteKey')),
   };
 }
 
@@ -91,6 +108,8 @@ export function parseSetupFromJson(body: unknown): RoomSetupInput | null {
     maxSeats: toInt(b.maxSeats ?? b.seats),
     password: typeof (b.password ?? b.pw) === 'string' ? String(b.password ?? b.pw) : undefined,
     fillEmptySeatsWithBots: toBool(b.fillEmptySeatsWithBots ?? b.bots),
+    visibility: toVisibility(b.visibility ?? b.vis),
+    inviteKey: normalizeInviteKey(b.inviteKey ?? b.inv),
   };
 }
 
@@ -113,7 +132,8 @@ export function buildRoomConfig(roomCode: string, input: RoomSetupInput | null):
     startingStack,
     turnTimerSec: clamp(input?.turnTimerSec ?? DEFAULT_ROOM_SETUP.turnTimerSec, LIMITS.minTimerSec, LIMITS.maxTimerSec),
     allowRabbitHunt: false,
-    fillEmptySeatsWithBots: input?.fillEmptySeatsWithBots === true,
+    fillEmptySeatsWithBots: input?.fillEmptySeatsWithBots === true && input.visibility !== 'public',
+    ...(input?.visibility === 'public' ? { visibility: 'public' as const } : {}),
   };
 }
 

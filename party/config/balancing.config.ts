@@ -62,6 +62,21 @@ export const balancing = {
       furtherGapSeconds: [15, 35], firstHands: [2, 3] },
     aiHands: [18, 65], leaveAtBB: 250, leaveOnBust: true,
   },
+  /** Public tables created by a player (party/publicCrowd.ts). Shares in percent, gaps are averages. */
+  publicCrowd: {
+    demandPct: {
+      peak: { busy: 65, normal: 27, quiet: 8 },
+      day: { busy: 50, normal: 35, quiet: 15 },
+      night: { busy: 25, normal: 40, quiet: 35 },
+    },
+    busyFullPct: 75, redrawHands: [40, 90],
+    gapSeconds: { busy: 14, normal: 24, quiet: 50 }, minGapSeconds: 4, firstGuestMaxSeconds: 25,
+    fullerSlowdown: 0.8, settledAfterHands: 12, refillSlowdown: 1.6,
+    pairPct: 28, pairDelayMs: [700, 2400],
+    stayPct: { short: 7, normal: 63, long: 30 },
+    stayHands: { short: [12, 24], normal: [30, 85], long: [85, 180] },
+    rebuyPct: [65, 40], bigWinStacks: 3, bigWinLeavePct: 4,
+  },
   stacks: { startBB: 100, refillBelowBB: 20, betweenHands: true, freeBusts: 3,
     rollingMinutes: 60, delaySeconds: 30, returnWindowMinutes: 30, rakePct: 0 },
   simulation: { handsPerHour: [15, 40], timeZone: 'Europe/Berlin', peakHours: [19, 23], quietHours: [3, 7] },

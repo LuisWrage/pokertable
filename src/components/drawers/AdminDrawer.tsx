@@ -2,7 +2,6 @@ import { useEffect, useState } from 'react';
 import type { ClientMessage, PublicTableState } from '../../types/protocol';
 import Drawer from '../common/Drawer';
 import { fmtChips } from '../common/format';
-import { KyotoSwitchRow } from '../ui/KyotoSwitch';
 
 interface Props {
   open: boolean;
@@ -37,21 +36,6 @@ export default function AdminDrawer({ open, onClose, state, myPlayerId, send, sh
 
   return (
     <Drawer open={open} title="Host-Steuerung" onClose={onClose} sheet={sheet}>
-      <section className="hud-section">
-        <h3>Tisch-Einstellungen</h3>
-        <KyotoSwitchRow
-          id="host-bots"
-          label="Leere Plätze mit Bots füllen"
-          checked={!!state.config.fillEmptySeatsWithBots}
-          onChange={(enabled) => send({ type: 'host:setFillBots', enabled })}
-          note={
-            state.config.fillEmptySeatsWithBots
-              ? 'Bots machen Platz, sobald sich echte Spieler setzen.'
-              : 'Freie Plätze werden sofort mit Bots besetzt.'
-          }
-        />
-      </section>
-
       <section className="hud-section">
         <h3>Spiel</h3>
         <div className="kd-grid2">

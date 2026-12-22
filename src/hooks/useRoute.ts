@@ -1,13 +1,19 @@
 import { useCallback, useEffect, useState } from 'react';
 
-export type Route = { name: 'lobby' } | { name: 'room'; roomCode: string };
+export type Route = { name: 'lobby' } | { name: 'room'; roomCode: string; inviteKey?: string };
 
 const ROOM_RE = /^\/room\/([A-Za-z0-9-]+)\/?$/;
 
 export function parseRoute(pathname: string): Route {
   const m = ROOM_RE.exec(pathname);
-  if (m && m[1]) return { name: 'room', roomCode: m[1].toUpperCase() };
+  if (m && m[1]) return { name: 'room', ...splitInviteCode(m[1].toUpperCase()) };
   return { name: 'lobby' };
+}
+
+/** Invite code of a public table: `CLUB-XXXXX-KKKKKK`. The last part is the key that gives invited guests priority. */
+export function splitInviteCode(code: string): { roomCode: string; inviteKey?: string } {
+  const m = /^(CLUB-[A-Z0-9]{5})-([A-Z0-9]{6})$/.exec(code);
+  return m ? { roomCode: m[1]!, inviteKey: m[2]! } : { roomCode: code };
 }
 
 /** Minimal History-API router for `/` and `/room/:id` (no router dependency). */
@@ -30,12 +36,20 @@ export function useRoute(): { route: Route; navigate: (path: string) => void } {
 
 const CODE_ALPHABET = '23456789ABCDEFGHJKMNPQRSTUVWXYZ';
 
-export function generateRoomCode(): string {
-  const bytes = new Uint8Array(5);
+function randomCode(length: number): string {
+  const bytes = new Uint8Array(length);
   crypto.getRandomValues(bytes);
-  let out = 'CLUB-';
+  let out = '';
   for (const b of bytes) out += CODE_ALPHABET[b % CODE_ALPHABET.length];
   return out;
+}
+
+export function generateRoomCode(): string {
+  return `CLUB-${randomCode(5)}`;
+}
+
+export function generateInviteKey(): string {
+  return randomCode(6);
 }
 
 export function roomUrl(roomCode: string): string {

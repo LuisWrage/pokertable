@@ -1,6 +1,6 @@
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import type { PublicTableState } from '../../types/protocol';
-import { isPublicCasual } from '../../utils/publicCasual';
+import { isPublicTable } from '../../utils/publicCasual';
 import { winnerLine } from '../../utils/winnerLine';
 
 interface Props {
@@ -25,8 +25,8 @@ function bannerFor(state: PublicTableState, mySeatIndex: number | null, showPaus
     if (line) return { key: `win-${state.handId}`, text: line, tone: 'result' };
   }
   if (state.street === 'showdown') return { key: `sd-${state.handId}`, text: 'Showdown', tone: 'phase' };
-  // Private and competitive tables say this on the cloth already.
-  if (state.street === 'waiting') return seated < 2 && isPublicCasual(state.roomCode) ? { key: 'wait', text: 'Warte auf Spieler', tone: 'phase' } : null;
+  // Everybody who sits, and every private or competitive table, reads this on the cloth already.
+  if (state.street === 'waiting') return seated < 2 && mySeatIndex === null && isPublicTable(state) ? { key: 'wait', text: 'Warte auf Spieler', tone: 'phase' } : null;
   if (showPause && state.isPaused && !state.settlementError) return { key: 'pause', text: 'Pizzapause', tone: 'quiet' };
   const active = state.activeSeatIndex;
   if (active === null || state.isPaused) return null;

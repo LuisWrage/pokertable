@@ -1,4 +1,4 @@
-import { isPublicCasual } from '../utils/publicCasual';
+import { isPublicTable } from '../utils/publicCasual';
 import type {
   CardCode,
   PublicSeatState,
@@ -460,7 +460,7 @@ export function sanitizeStateForPlayer(
   serverState: ServerTableState,
   viewerPlayerId: string | null
 ): PublicTableState {
-  const mixed = serverState.config.mode === 'competitive' || isPublicCasual(serverState.roomCode);
+  const mixed = serverState.config.mode === 'competitive' || isPublicTable(serverState);
   const isShowdown = serverState.street === 'showdown';
 
   const sanitizedSeats: Array<PublicSeatState | null> = serverState.seats.map((seat) => {
