@@ -6,6 +6,8 @@ html, body {
   background: var(--bg-stone);
   color: var(--washi-ivory);
   font-family: var(--font-ui);
+  /* The natural height of both fonts. Left to the browser, some read the numbers' font 5px taller. */
+  line-height: 1.3;
   -webkit-font-smoothing: antialiased;
   overflow: hidden;
   user-select: none;
