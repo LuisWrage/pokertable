@@ -459,7 +459,7 @@
   transform-origin: 50% 50%;
 }
 .kyoto-stage .kyoto-timer-track { stroke: var(--line-strong); }
-.kyoto-stage .kyoto-timer-arc { stroke: #FFFFFF; }
+.kyoto-stage .kyoto-timer-arc { stroke: var(--white); }
 .kyoto-stage .kyoto-timer-layer { transition: opacity 450ms ease; }
 .kyoto-stage .kyoto-timer-layer.is-fast { opacity: 0; }
 .kyoto-stage .kyoto-timer-ring.is-fast .kyoto-timer-layer.is-calm { opacity: 0; }
@@ -525,7 +525,7 @@
   font-weight: 700;
   line-height: 1;
   letter-spacing: -0.01em;
-  color: #FFFFFF;
+  color: var(--white);
   text-shadow: var(--text-shadow-strong);
   opacity: 0;
   transform-origin: 50% 100%;

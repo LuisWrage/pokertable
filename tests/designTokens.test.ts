@@ -34,7 +34,7 @@ describe('design tokens', () => {
       if (name === 'design-tokens.css' || ARTWORK_FILES.has(name)) continue;
       for (const line of css.replace(/url\("[^"]*"\)/g, '').split('\n')) {
         if (isBrandRule(line) || isStartValue(line)) continue;
-        const hex = line.match(/#[0-9a-fA-F]{6}\b/g)?.filter((value) => value.toUpperCase() !== '#FFFFFF');
+        const hex = line.match(/#[0-9a-fA-F]{6}\b/g);
         if (hex?.length) loose.push(`${name}: ${line.trim()}`);
       }
     }

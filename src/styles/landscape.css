@@ -72,7 +72,7 @@
   color: var(--ink-mid);
   font-size: var(--text-13);
 }
-.hud-room .kyoto-col .kyoto-preset-btn.is-active { background: var(--indigo); color: #FFFFFF; }
+.hud-room .kyoto-col .kyoto-preset-btn.is-active { background: var(--indigo); color: var(--white); }
 .hud-room .kyoto-col .kyoto-preset-btn:focus-visible,
 .hud-room .kyoto-col-more:focus-visible,
 .hud-room .kyoto-col-step:focus-visible { outline: 1.5px solid var(--washi-bright); outline-offset: -2px; }
@@ -118,7 +118,7 @@
   font-family: var(--font-mono);
   font-size: var(--text-15);
   font-weight: 600;
-  color: #FFFFFF;
+  color: var(--white);
   white-space: nowrap;
 }
 /* Seven digits between two 44px steps: the type steps down, the steps keep their size. */

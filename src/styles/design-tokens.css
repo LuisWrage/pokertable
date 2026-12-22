@@ -19,6 +19,7 @@
   --line-strong: rgba(255, 255, 255, 0.12);
 
   /* Warm ink: washi and hinoki */
+  --white: #FFFFFF;
   --washi-bright: #F4EEE5;
   --washi-ivory: #EDE6D8;
   --washi-dim: #DAD2C5;
@@ -110,7 +111,8 @@
   --text-20: 20px;
   --text-22: 22px;
 
-  /* Motion: one curve for everything, quick start and a long calm end, no overshoot */
+  /* Motion of the interface: one curve, quick start and a long calm end, no overshoot. What falls, pops or is thrown
+     on the table keeps its own curve beside its keyframes. */
   --ease-glide: cubic-bezier(0.22, 1, 0.36, 1);
   --dur-press: 90ms;
   --dur-fast: 140ms;

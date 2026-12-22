@@ -16,11 +16,11 @@
 /* Opponent won the showdown: hero's hand white, the winner's hand red, shared cards white + red. Raised cards rise by
    a share of their own height, so a small card on a phone never reaches the board above it. */
 .kyoto-stage .kyoto-pcard.is-sd-hero { transform: translateY(-6%); }
-.kyoto-stage .kyoto-pcard.is-sd-hero .kyoto-card { box-shadow: 0 0 0 2px #FFFFFF, 0 0 14px rgba(255, 255, 255, 0.45), 0 10px 20px rgba(0, 0, 0, 0.65); }
+.kyoto-stage .kyoto-pcard.is-sd-hero .kyoto-card { box-shadow: 0 0 0 2px var(--white), 0 0 14px rgba(255, 255, 255, 0.45), 0 10px 20px rgba(0, 0, 0, 0.65); }
 .kyoto-stage .kyoto-pcard.is-sd-opp { transform: translateY(-8%); }
 .kyoto-stage .kyoto-pcard.is-sd-opp .kyoto-card { box-shadow: 0 0 0 2px var(--signal-showdown), 0 0 18px rgba(240, 82, 66, 0.62), 0 10px 20px rgba(0, 0, 0, 0.65); }
 .kyoto-stage .kyoto-pcard.is-sd-both { transform: translateY(-8%); }
-.kyoto-stage .kyoto-pcard.is-sd-both .kyoto-card { box-shadow: 0 0 0 2px #FFFFFF, 0 0 0 4.5px var(--signal-showdown), 0 0 18px rgba(240, 82, 66, 0.52), 0 10px 20px rgba(0, 0, 0, 0.65); }
+.kyoto-stage .kyoto-pcard.is-sd-both .kyoto-card { box-shadow: 0 0 0 2px var(--white), 0 0 0 4.5px var(--signal-showdown), 0 0 18px rgba(240, 82, 66, 0.52), 0 10px 20px rgba(0, 0, 0, 0.65); }
 .kyoto-stage .kyoto-pcard-flip { position: relative; width: 100%; height: 100%; transform-style: preserve-3d; }
 /* Double-faced card for the real 3D turn (reveal, muck peek). */
 .kyoto-stage .kyoto-pcard-flip.is-3d { perspective: none; }
@@ -48,7 +48,7 @@
   0%, 100% { transform: translateY(-11%) scale(1.065); filter: brightness(1.04); }
   50% { transform: translateY(-11%) scale(1.095); filter: brightness(1.1); }
 }
-.kyoto-stage .kyoto-pcard.is-normal[data-hand-hl='feat'] .kyoto-card { box-shadow: 0 0 0 2.5px #FFFFFF, 0 0 18px rgba(237, 230, 216, 0.52), 0 14px 26px rgba(4, 8, 14, 0.78); }
+.kyoto-stage .kyoto-pcard.is-normal[data-hand-hl='feat'] .kyoto-card { box-shadow: 0 0 0 2.5px var(--white), 0 0 18px rgba(237, 230, 216, 0.52), 0 14px 26px rgba(4, 8, 14, 0.78); }
 .kyoto-stage .kyoto-card {
   display: block;
   width: 100%;
@@ -301,7 +301,7 @@
   animation: none;
   opacity: 1;
 }
-.kyoto-stage .kyoto-board:has(.kyoto-hunt-hit:hover:not(:disabled), .kyoto-hunt-hit:focus-visible) .kyoto-hunt-label { color: #FFFFFF; }
+.kyoto-stage .kyoto-board:has(.kyoto-hunt-hit:hover:not(:disabled), .kyoto-hunt-hit:focus-visible) .kyoto-hunt-label { color: var(--white); }
 .kyoto-stage .kyoto-hunt-card.is-sent .kyoto-hunt-lift::after { animation: none; }
 
 /* Invisible hit area over the face-down slots and the label under them (no box, no frame, no fill). */

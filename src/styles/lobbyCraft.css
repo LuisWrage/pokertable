@@ -1434,9 +1434,9 @@ s .lc-qty { text-decoration: inherit; } /* a flex box does not take the line of 
   cursor: pointer;
   transition: background-color var(--dur-fast) ease, transform var(--dur-press) ease;
 }
-.lc-signin.is-google { background: #FFFFFF; border-color: #747775; color: #1F1F1F; }
+.lc-signin.is-google { background: var(--white); border-color: #747775; color: #1F1F1F; }
 .lc-signin.is-google:hover { background: #F2F2F2; }
-.lc-signin.is-discord { background: #5865F2; color: #FFFFFF; }
+.lc-signin.is-discord { background: #5865F2; color: var(--white); }
 .lc-signin.is-discord:hover { background: #4752C4; }
 .lc-signin:active { transform: translateY(1px); }
 .lc-signin:focus-visible { outline: 2px solid var(--washi-ivory); outline-offset: 3px; }

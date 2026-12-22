@@ -297,7 +297,7 @@
 .kyoto-leaderboard-rank { font-family: var(--font-mono); font-size: var(--text-11); color: var(--ink-muted); }
 .kyoto-leaderboard-rank.is-first { color: var(--hinoki-pale); }
 .kyoto-leaderboard-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--text-13); color: var(--washi-dim); }
-.kyoto-leaderboard-row.is-hero .kyoto-leaderboard-name { color: #FFFFFF; }
+.kyoto-leaderboard-row.is-hero .kyoto-leaderboard-name { color: var(--white); }
 .kyoto-leaderboard-amount { font-family: var(--font-mono); font-variant-numeric: tabular-nums; font-size: var(--text-12); color: var(--washi-ivory); text-align: right; white-space: nowrap; }
 .kyoto-leaderboard-amount.is-zero { color: var(--ink-muted); }
 .kyoto-leaderboard-amount .kyoto-unit { margin-left: 2px; font-size: 0.82em; color: var(--ink-muted); }
@@ -385,7 +385,7 @@
   justify-content: center;
   border-radius: var(--radius-panel);
   box-shadow: var(--action-shadow);
-  color: #FFFFFF;
+  color: var(--white);
   font-family: var(--font-ui);
   font-size: var(--text-14);
   font-weight: 600;
@@ -584,7 +584,7 @@
   transition: border-color var(--dur-fast) ease, color var(--dur-fast) ease, background-color var(--dur-base) ease;
 }
 .kyoto-pre-toggle:hover { background: rgba(34, 40, 50, 0.92); border-color: var(--line-strong); color: var(--washi-bright); }
-.kyoto-pre-toggle.is-on { background: var(--indigo); border-color: rgba(147, 179, 219, 0.3); color: #FFFFFF; }
+.kyoto-pre-toggle.is-on { background: var(--indigo); border-color: rgba(147, 179, 219, 0.3); color: var(--white); }
 .kyoto-pre-led { flex: none; width: 7px; height: 7px; border: 1px solid var(--ink-muted); border-radius: 2px; }
 .kyoto-pre-toggle.is-on .kyoto-pre-led { background: var(--signal-call); border-color: var(--signal-call); }
 /* All-in: one quiet line instead of the two toggles. */
@@ -631,7 +631,7 @@
   text-shadow: var(--text-shadow-strong);
 }
 /* "Du bist am Zug": white bold with the soft pulse on the inner span. */
-.kyoto-turn-text.is-hero { color: #FFFFFF; font-size: clamp(17px, 1.45vw, 21px); font-weight: 700; }
+.kyoto-turn-text.is-hero { color: var(--white); font-size: clamp(17px, 1.45vw, 21px); font-weight: 700; }
 /* "<Name> ist am Zug": same type, a step smaller and warm ink, static. */
 .kyoto-turn-text.is-quiet { color: rgba(244, 238, 229, 0.82); font-size: clamp(16px, 1.35vw, 19px); font-weight: 700; }
 /* "Showdown", "Warte auf Spieler": quietest, static. */
@@ -687,7 +687,7 @@ body:has(.kyoto-sticker-menu.is-open) .is-mobile-landscape .kyoto-hero-bar { opa
 .kyoto-stage .kyoto-hand-sep { font-weight: 400; color: var(--ink-faint); }
 .kyoto-stage .kyoto-hand-detail { font-weight: 400; color: var(--ink-dim); }
 .kyoto-stage .kyoto-hand-plate.is-active .kyoto-hand-label,
-.kyoto-stage .kyoto-hand-plate[aria-pressed='true'] .kyoto-hand-label { color: #FFFFFF; }
+.kyoto-stage .kyoto-hand-plate[aria-pressed='true'] .kyoto-hand-label { color: var(--white); }
 .kyoto-stage .kyoto-hand-plate.is-active .kyoto-hand-detail,
 .kyoto-stage .kyoto-hand-plate[aria-pressed='true'] .kyoto-hand-detail { color: var(--ink-soft); }
 

@@ -93,8 +93,8 @@ export class Bots {
     if (this.table.isOpenTable()) profile.handLimit = drawStayHands(this.table.botRng);
     const classic = this.table.publicCasual && seatIndex === this.classicSeat;
     const unmarked = this.table.isPublic() && !classic;
-    // The marked classic bot used to be "Koi" at every table at once; it now gets a generated name like any
-    // explicit bot, so no name shows up at two tables at the same time (luis, 2026-12-18).
+    // The marked classic bot gets a generated name like any explicit bot, so no name shows up at two tables at the
+    // same time (luis, 2026-12-18).
     const name = classic ? profileName(this.table.names.usedKeys(), nameKeyOf, this.table.botRng) : this.table.names.pick();
     const playerId = this.table.isPublic() || this.table.isCompetitive() ? newPlayerId() : `bot-${seatIndex}-${randomHex(4)}`;
     const tier = this.table.competitiveTier();

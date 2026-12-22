@@ -190,7 +190,7 @@
   font-variant-numeric: tabular-nums;
   font-size: clamp(10px, calc(13.5 * var(--s)), max(16px, 0.833cqw));
   font-weight: 600;
-  color: #FFFFFF;
+  color: var(--white);
 }
 @container (max-width: 760px) {
   /* Small table: bets on both sides leave no room for the word beside a long number. */

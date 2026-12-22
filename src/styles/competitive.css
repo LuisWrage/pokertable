@@ -44,7 +44,7 @@
   cursor: pointer;
   transition: background-color var(--dur-fast) ease, transform var(--dur-press) ease;
 }
-.kc-primary:hover { background: #FFFFFF; }
+.kc-primary:hover { background: var(--white); }
 .kc-primary:active { transform: translateY(1px); }
 .kc-primary:disabled { background: var(--surface-1); color: var(--ink-muted); cursor: default; transform: none; }
 .kc-primary:focus-visible, .kc-secondary:focus-visible { outline: 2px solid var(--wood-hinoki); outline-offset: 2px; }

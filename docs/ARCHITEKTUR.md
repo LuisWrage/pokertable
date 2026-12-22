@@ -90,7 +90,8 @@ Der beste Zeitpunkt ist deshalb früh am Morgen. Rückgängig machen: `npx wrang
 
 ## Gestaltung
 
-Farben, Abstände, Schatten, Zeiten und Ebenen haben Namen in `src/styles/design-tokens.css`. Alle anderen Dateien benutzen
-diese Namen; `src/styles/index.css` legt ihre Reihenfolge fest. Wie es aussehen soll, steht nach Themen sortiert in
+Die Farben der Oberfläche, Ecken, Schriftgrößen, die üblichen Schatten und Zeiten und die Ebenen über dem Tisch haben Namen
+in `src/styles/design-tokens.css`. Was nur zu einem gezeichneten Stück gehört (Licht auf einer Karte, der Flug einer
+Tomate), steht bei diesem Stück. `src/styles/index.css` legt die Reihenfolge der Dateien fest. Wie es aussehen soll, steht nach Themen sortiert in
 `.claude/rules/kyoto-visual-lock.md`. Wo Karten, Chips und Hocker liegen, rechnen Skripte aus (`scripts/compute-zone-anchors.ts`,
 `scripts/build-portrait-table.py`); diese Zahlen und Bilder werden nie von Hand geändert.
