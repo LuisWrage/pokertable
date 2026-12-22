@@ -6,10 +6,10 @@ describe('pauseNotice (2E review fix)', () => {
     expect(pauseNotice({ isPaused: false })).toBeNull();
   });
   it('keeps the host break line', () => {
-    expect(pauseNotice({ isPaused: true })).toEqual({ text: 'Pizzapause — das Spiel ist pausiert', alert: false });
+    expect(pauseNotice({ isPaused: true })).toEqual({ text: 'Pizzapause. Das Spiel ist pausiert.', alert: false });
   });
   it('replaces the break line with one neutral settlement line', () => {
-    expect(pauseNotice({ isPaused: true, settlementError: 'storage_error' })).toEqual({ text: 'Tisch pausiert – die Abrechnung muss geprüft werden.', alert: true });
+    expect(pauseNotice({ isPaused: true, settlementError: 'storage_error' })).toEqual({ text: 'Tisch pausiert. Die Abrechnung muss geprüft werden.', alert: true });
     expect(pauseNotice({ isPaused: true, settlementError: 'outbox_full' })?.text).toContain('Speicher voll');
   });
 });

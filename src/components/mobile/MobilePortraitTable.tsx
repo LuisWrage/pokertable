@@ -20,7 +20,6 @@ import {
   betChipsAt,
   cssAt,
   minStageH,
-  stickerWingAnchor,
   mobileLayoutFor,
   portraitGeometry,
   toStagePct,
@@ -33,7 +32,6 @@ import type { EmojiEvent, TomatoEvent } from '../../hooks/useRoomConnection';
 import { useBoardLead, useSeatActionEvents, type SeatActionEvent } from '../../hooks/useSeatActionEvents';
 import { useBetDraft } from '../../hooks/useBetDraft';
 import { useDealLedger } from '../../utils/dealLedger';
-import Sticker from '../common/Sticker';
 import { fmtAmount } from '../common/format';
 import { tabledCardMask, visibleCardMask } from '../common/game';
 import BetTag, { AmountText } from '../table/BetTag';
@@ -56,7 +54,9 @@ import { heroHandOf, heroMuckLanded, keepOnlyHeroHand, markHeroMuckLanded } from
 
 /** Width of one card of the hero's private fold peek (cqw of the portrait stage). */
 const MUCK_PEEK_W = 19;
-import MobileStickerTray, { MobileStickerTrigger } from './MobileStickerTray';
+import { MobileStickerTrigger, type StickerRowHandle } from './MobileStickerRow';
+import { ROW_AIR_PX, ROW_GAP_PX, type SentSticker } from '../../utils/stickerRow';
+import MobileStickerBubble from './MobileStickerBubble';
 import '../../styles/table.css';
 import '../../styles/kyoto-polish.css';
 import '../../styles/kyoto-tomato.css';
@@ -73,8 +73,9 @@ export interface MobilePortraitTableProps {
   onEmptySeat: (seatIndex: number) => void;
   stickerOpen: boolean;
   onStickerOpenChange: (open: boolean) => void;
-  onStickerPick: (emojiId: string) => void;
-  stickerCooling: boolean;
+  /** The open sticker row above the dock (RoomShell): the trigger hands a sliding finger over to it. */
+  stickerRow: RefObject<StickerRowHandle | null>;
+  sentSticker: SentSticker | null;
   /** Table overlay between hands: the "Hand starten" button or one short waiting line on the free cloth. */
   overlay?: ReactNode;
   /** Hand readout below the hero cards. */
@@ -89,8 +90,17 @@ export interface MobilePortraitTableProps {
 }
 
 const NO_FX: SeatActionEvent[] = [];
+/** A free stool a seated player can fill with a friend. */
+function PlusGlyph() {
+  return (
+    <svg className="m-empty-plus" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" aria-hidden>
+      <path d="M12 6v12M6 12h12" />
+    </svg>
+  );
+}
 /** Stage width (px) at which one chip unit (--s) is 1px. */
 const STAGE_REF_W = 450;
+const noop = () => {};
 /** Free floor between the stage and the open amount row (px). */
 const RAISE_AIR = 4;
 /** Widest stage (px): phones use their full width; a tablet upright keeps the phone proportions, a little larger. */
@@ -161,14 +171,21 @@ function useStageFit(zoneRef: RefObject<HTMLDivElement | null>, minH: number): {
 }
 
 /**
- * The amount row opens above the action buttons and lies over the lower end of the table zone. The table makes room
+ * The amount row (or the sticker row) opens above the action buttons and lies over the lower end of the table zone. The table makes room
  * with one calm transform (moved up, a little smaller) instead of being laid out again: no anchor changes, so chips
  * in flight, cards and timers keep running on their own coordinates. Returns the stage style, or undefined.
  */
-function useRaiseLift(zoneRef: RefObject<HTMLDivElement | null>, open: boolean, stage: { h: number; airTop: number }): CSSProperties | undefined {
+function useStageLift(zoneRef: RefObject<HTMLDivElement | null>, open: 'raise' | 'stickers' | null, stage: { h: number; airTop: number }): CSSProperties | undefined {
   const [need, setNeed] = useState(0);
+  // The stickers clear the floor first, then the table comes down onto it (never through each other).
+  const wasStickers = useRef(false);
+  if (open) wasStickers.current = open === 'stickers';
   useLayoutEffect(() => {
     const room = zoneRef.current?.closest('.m-room');
+    if (open === 'stickers') {
+      const row = room?.querySelector<HTMLElement>('.m-sticker-row');
+      return setNeed(row ? row.offsetHeight + ROW_GAP_PX + ROW_AIR_PX : 0);
+    }
     const drawer = open ? room?.querySelector<HTMLElement>('.m-raise') : null;
     const dock = room?.querySelector<HTMLElement>('.m-dock-zone');
     const actions = room?.querySelector<HTMLElement>('.m-dock .m-actions');
@@ -180,7 +197,7 @@ function useRaiseLift(zoneRef: RefObject<HTMLDivElement | null>, open: boolean, 
     ro.observe(dock);
     return () => ro.disconnect();
   }, [zoneRef, open]);
-  if (need <= 0) return undefined;
+  if (need <= 0) return wasStickers.current ? { transitionDelay: `${STICKERS_CLEAR_MS}ms` } : undefined;
   const scale = Math.min(1, (stage.h - need) / (stage.h - stage.airTop));
   return {
     transform: `translateY(${(stage.h - need - stage.h * scale).toFixed(1)}px) scale(${scale.toFixed(4)})`,
@@ -188,6 +205,8 @@ function useRaiseLift(zoneRef: RefObject<HTMLDivElement | null>, open: boolean, 
     ['--unlift' as string]: (1 / scale).toFixed(4),
   };
 }
+/** Head start of the leaving stickers before the table settles back (ms). */
+const STICKERS_CLEAR_MS = 110;
 /** Gap between the amount row and the action buttons (px, `.m-raise` in kyoto-mobile.css). */
 const RAISE_GAP = 8;
 
@@ -277,7 +296,7 @@ function OppCards({ seat, at, shownAt, mask, lookOf, handId, g, order, lead }: {
  */
 export default function MobilePortraitTable({
   state, mySeatIndex, emojiEvents, emojiMuted, showBB, onEmptySeat,
-  stickerOpen, onStickerOpenChange, onStickerPick, stickerCooling, overlay, heroCaption, onInvite,
+  stickerOpen, onStickerOpenChange, stickerRow, sentSticker, overlay, heroCaption, onInvite,
   tomatoEvents, tomatoSound = true, tomatoTargeting = false, onTomatoTarget, canRevealBoard = false, onRevealBoard,
 }: MobilePortraitTableProps) {
   const zoneRef = useRef<HTMLDivElement>(null);
@@ -288,7 +307,7 @@ export default function MobilePortraitTable({
   const H = g.h;
   const betDraft = useBetDraft();
   const raising = !!betDraft?.raiseOpen && betDraft.opts.isMyTurn && betDraft.opts.canRaise;
-  const lift = useRaiseLift(zoneRef, raising, {
+  const lift = useStageLift(zoneRef, raising ? 'raise' : stickerOpen ? 'stickers' : null, {
     h: (fit.w * H) / 100,
     airTop: (Math.max(0, g.table.top - SEAT_D / 2 - STAGE_AIR_TOP) * fit.w) / 100,
   });
@@ -344,10 +363,9 @@ export default function MobilePortraitTable({
   const heroStackShown = heroSeat ? stackHold[heroSeat.seatIndex] ?? heroSeat.stack : 0;
   const dealerSlot = state.dealerSeatIndex >= 0 && state.seats[state.dealerSeatIndex] ? slotOf(state.dealerSeatIndex) : undefined;
 
-  // Sticker tray: the own stool or the trigger button beside it toggles it; a tap anywhere else (also outside the
+  // Sticker row: the own stool or the trigger button beside it toggles it; a tap anywhere else (also outside the
   // stage: HUD, dock) closes it without swallowing that tap, and it never picks a sticker on its way out.
   const toggleStickers = useCallback(() => onStickerOpenChange(!stickerOpen), [stickerOpen, onStickerOpenChange]);
-  const closeStickers = useCallback(() => onStickerOpenChange(false), [onStickerOpenChange]);
   useEffect(() => {
     if (!stickerOpen) return;
     const onDown = (e: PointerEvent) => {
@@ -473,9 +491,10 @@ export default function MobilePortraitTable({
           </AnimatePresence>
         </div>
 
-        {pause && (
-          <div className="pt-at kyoto-z-win-plus" style={cssAt({ x: 50, y: pause.alert ? g.pot.y + 11 : g.board.cy - 15 })}>
-            <div className={`m-pause${pause.alert ? ' is-alert' : ''}`} {...(pause.alert ? { role: 'alert' } : {})}>{pause.text}</div>
+        {/* The host's break is named in the status line; only a halt that needs attention lies on the cloth. */}
+        {pause?.alert && (
+          <div className="pt-at kyoto-z-win-plus" style={cssAt({ x: 50, y: g.pot.y + 11 })}>
+            <div className="m-pause is-alert" role="alert">{pause.text}</div>
           </div>
         )}
 
@@ -497,7 +516,7 @@ export default function MobilePortraitTable({
                   aria-label={canSit ? `Platz ${seatIndex + 1} einnehmen` : 'Freund einladen'}
                 >
                   <span className="kyoto-empty-ring" aria-hidden />
-                  {canSit ? <span>Platz</span> : canInvite ? <span>Einladen</span> : null}
+                  {canSit ? <span>Platz</span> : canInvite ? <PlusGlyph /> : null}
                 </button>
               </div>
             );
@@ -529,7 +548,7 @@ export default function MobilePortraitTable({
                   timerSec={state.config.turnTimerSec}
                   bigBlind={bb}
                   showBB={showBB}
-                  onOwnClick={toggleStickers}
+                  onOwnClick={emojiMuted ? noop : toggleStickers}
                   stickerOpen={isMe && stickerOpen}
                   fx={fx}
                   handOver={handOver}
@@ -626,21 +645,15 @@ export default function MobilePortraitTable({
           />
         )}
 
-        {/* Sticker trigger: a 44px button right of the own stool; the menu opens as two wings in the free flanks beside the own hole cards */}
-        {heroSeat && !spectator && (
+        {/* Stickers: the trigger right of the own stool; the row itself opens above the dock (MobileStickerRow).
+            With stickers switched off there is nothing to send. */}
+        {heroSeat && !spectator && !emojiMuted && (
           <div className="pt-at m-z-sticker-btn" style={cssAt(g.stickerBtn)}>
-            <MobileStickerTrigger open={stickerOpen} onToggle={toggleStickers} />
+            <MobileStickerTrigger open={stickerOpen} onOpenChange={onStickerOpenChange} row={stickerRow} />
           </div>
         )}
-        {heroSeat && stickerOpen && (
-          <MobileStickerTray
-            cooling={stickerCooling}
-            onPick={onStickerPick}
-            onClose={closeStickers}
-            left={cssAt(stickerWingAnchor(g, 'left', fit.w, fit.side))}
-            right={cssAt(stickerWingAnchor(g, 'right', fit.w, fit.side))}
-          />
-        )}
+        {heroSeat && <span className="pt-at m-sticker-land" style={cssAt(g.heroSticker)} data-sticker-land aria-hidden />}
+
 
         {dealerSlot && (
           <motion.img
@@ -669,14 +682,12 @@ export default function MobilePortraitTable({
             const def = stickerById(ev.emojiId);
             if (!slot || !def || state.seats[ev.seatIndex]?.playerId !== ev.playerId) return null;
             return (
-              <div
+              <MobileStickerBubble
                 key={ev.key}
-                className="kyoto-emoji m-emoji"
-                data-qa="sticker-bubble"
-                style={cssAt(ev.seatIndex === mySeatIndex ? g.heroSticker : stickerSpot(slot.stool))}
-              >
-                <Sticker src={def.src} fallback={def.src} label={def.label} />
-              </div>
+                sticker={def}
+                at={cssAt(ev.seatIndex === mySeatIndex ? g.heroSticker : stickerSpot(slot.stool))}
+                sent={ev.seatIndex === mySeatIndex ? sentSticker : null}
+              />
             );
           })}
 

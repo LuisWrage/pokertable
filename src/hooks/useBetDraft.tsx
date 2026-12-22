@@ -291,7 +291,7 @@ export function useBetDraftController({ state, me, send, fmt }: Params): BetDraf
           const word = opts.minTo >= opts.maxTo ? 'All-In' : opts.aggressiveKind === 'bet' ? 'Bet' : 'Raise';
           hint = `Min. ${word} ${fmt(opts.minTo)}`;
         }
-        showNotice(`${actionCase(hint)} – weitere Chips ziehen`);
+        showNotice(`${actionCase(hint)}. Zieh weitere Chips dazu.`);
         return res;
       }
       const sent =

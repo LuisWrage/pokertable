@@ -415,6 +415,7 @@
   text-align: center;
   pointer-events: auto;
 }
+.hud-waiting.is-bare { padding: 0; background: none; border: 0; }
 .hud-waiting p { margin: 0; color: var(--ink-secondary); font-size: max(11px, 1.15cqw); }
 .hud-spectator {
   position: fixed;
@@ -492,7 +493,7 @@
   border: 1px solid var(--k-edge-strong); border-radius: var(--radius-panel);
   box-shadow: var(--shadow-contact-md);
 }
-.hud-modal-title { margin: 0; font-family: var(--font-display); font-weight: 600; font-size: 1.55rem; letter-spacing: 0; }
+.hud-modal-title { margin: 0; font-family: var(--font-ui); font-weight: 700; font-size: 20px; line-height: 26px; letter-spacing: -0.01em; }
 .hud-modal--gate { width: min(420px, 92vw); }
 
 /* ---------- Compact landscape (phones) ---------- */

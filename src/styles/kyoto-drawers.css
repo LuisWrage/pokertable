@@ -1,5 +1,5 @@
 /*
- * Host-Steuerung + Session-Ledger: one clean basalt side sheet.
+ * Host-Steuerung + Menü + Abrechnung: one clean basalt side sheet.
  * Solid #111318 surface (no plaster texture), DM Sans for every word, IBM Plex Mono + tabular-nums for numbers only.
  * Sections breathe on a 20px rhythm and group content in quiet #171A21 cards instead of hard rules.
  * Scoped under .kyoto-drawer-panel so it wins over the generic .hud-* rules without !important.
@@ -314,3 +314,4 @@
   .kd-btn.is-sm { height: 44px; min-width: 44px; }
   .kyoto-drawer-panel .kyoto-switch-row { min-height: 48px; }
 }
+.kd-hint.is-error { color: #F29C96; }

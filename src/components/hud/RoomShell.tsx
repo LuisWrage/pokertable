@@ -38,6 +38,9 @@ import { toggleFullscreen, useMobileLayout, useTableLayoutMode } from '../../hoo
 import MobileActionDock from '../mobile/MobileActionDock';
 import MobilePortraitTable from '../mobile/MobilePortraitTable';
 import MobileRankingSheet from '../mobile/MobileRankingSheet';
+import MobileStickerRow, { type StickerRowHandle } from '../mobile/MobileStickerRow';
+import type { SentSticker } from '../../utils/stickerRow';
+import { isModalOpen } from '../../utils/modalOpen';
 import MobileTopHud from '../mobile/MobileTopHud';
 import QuickSeat from '../mobile/QuickSeat';
 import { KyotoSwitchRow } from '../ui/KyotoSwitch';
@@ -127,6 +130,9 @@ export default function RoomShell({ roomCode, navigate }: Props) {
   }, [floor]);
   const [emojiOn, setEmojiOn] = useState(() => window.localStorage.getItem(EMOJI_MUTE_KEY) !== 'true');
   const [wheelOpen, setWheelOpen] = useState(false);
+  /** The sticker just sent from the phone's row: it flies to the table while the others fade. */
+  const [sentSticker, setSentSticker] = useState<SentSticker | null>(null);
+  const stickerRow = useRef<StickerRowHandle | null>(null);
   const [ledgerOpen, setLedgerOpen] = useState(false);
   const [adminOpen, setAdminOpen] = useState(false);
   const [joinSeat, setJoinSeat] = useState<number | null>(null);
@@ -284,7 +290,7 @@ export default function RoomShell({ roomCode, navigate }: Props) {
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.ctrlKey || e.metaKey || e.altKey || isTyping(e.target) || !me) return;
+      if (e.ctrlKey || e.metaKey || e.altKey || isTyping(e.target) || isModalOpen() || !me || !emojiOn) return;
       if (e.key === 'Escape') setWheelOpen(false);
       if (e.key.toLowerCase() === 'e') {
         e.preventDefault();
@@ -299,7 +305,7 @@ export default function RoomShell({ roomCode, navigate }: Props) {
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [me, sendEmoji, emojis]);
+  }, [me, sendEmoji, emojis, emojiOn]);
 
   // ---- deal / flip / show sounds from state diffs (one place, so desktop and mobile never double up) ----
   const prev = useRef<PublicTableState | null>(null);
@@ -427,6 +433,7 @@ export default function RoomShell({ roomCode, navigate }: Props) {
     const next = !emojiOn;
     window.localStorage.setItem(EMOJI_MUTE_KEY, String(!next));
     setEmojiOn(next);
+    if (!next) setWheelOpen(false);
   };
 
   const heroTurn = !!state && !!me && computeActionOptions(state, me).isMyTurn;
@@ -474,10 +481,27 @@ export default function RoomShell({ roomCode, navigate }: Props) {
       </button>
     </div>
   ) : null;
+  // Phone portrait: the amount row and the sticker row share one place above the buttons, so one closes the other.
+  const { raiseOpen, setRaiseOpen } = betDraft;
+  const openStickers = useCallback((open: boolean) => {
+    if (open) {
+      setSentSticker(null);
+      setRaiseOpen(false);
+    }
+    setWheelOpen(open);
+  }, [setRaiseOpen]);
+  useEffect(() => {
+    if (mobilePortrait && raiseOpen) setWheelOpen(false);
+  }, [mobilePortrait, raiseOpen]);
+  const pickSticker = (emojiId: string) => {
+    setSentSticker({ id: emojiId, at: performance.now() });
+    sendEmoji(emojiId);
+  };
+  const landSticker = () => setSentSticker((s) => s && { ...s, landedAt: performance.now() });
   const spectatorCta = mobilePortrait && !!state && !me;
   const overlay =
     state && !publicCasual && state.street === 'waiting' && state.board.length === 0 && !spectatorCta ? (
-      <div className="hud-waiting">
+      <div className={`hud-waiting${canStart && me?.isHost && !competitive && !state.config.fillEmptySeatsWithBots ? ' is-bare' : ''}`}>
         {competitive ? (
           <p>{state.isPaused ? 'Tisch pausiert' : readyCount >= 2 ? 'Die nächste Hand wird vorbereitet …'
             : me ? 'Deine Gegner nehmen Platz, gleich geht es los.' : 'Competitive-Tisch wird vorbereitet …'}</p>
@@ -486,7 +510,7 @@ export default function RoomShell({ roomCode, navigate }: Props) {
         ) : state.config.fillEmptySeatsWithBots && seatedCount >= 2 && !state.isPaused ? (
           <p>Die Bots sind bereit, gleich geht es los.</p>
         ) : seatedCount < 2 ? (
-          <p>Warte auf Mitspieler — teile den Link.</p>
+          <p>Warte auf Mitspieler. Teile den Link.</p>
         ) : me?.isHost && canStart ? (
           <button type="button" className="hud-btn hud-btn--call" onClick={() => send({ type: 'admin:startHand' })}>
             Hand starten
@@ -539,14 +563,17 @@ export default function RoomShell({ roomCode, navigate }: Props) {
             setAdminOpen(true);
           }}
         >
-          Host-Einstellungen
+          Host-Steuerung
         </button>
       )}
     </section>
   );
 
   if (mobilePortrait) {
-    const blinds = state ? `${fmtChips(state.config.smallBlind)}/${fmtChips(state.config.bigBlind)}` : '—';
+    // In big blinds the line reads "0,5/1 BB": the unit always belongs to the numbers in front of it.
+    const inBB = (v: number) => (v / Math.max(1, bigBlind)).toLocaleString('de-DE', { maximumFractionDigits: 2 });
+    const blindsOf = showBB ? inBB : fmtChips;
+    const blinds = state ? `${blindsOf(state.config.smallBlind)}/${blindsOf(state.config.bigBlind)}` : '';
     const iosHint = !mobile.isStandalone && !mobile.canRequestFullscreen;
     const showMenuReveal = revealMenuOpen;
     // One tap: sit down at once with the remembered name, otherwise ask for it on the usual join dialog.
@@ -585,9 +612,9 @@ export default function RoomShell({ roomCode, navigate }: Props) {
               showBB={showBB}
               onEmptySeat={publicCasual ? playPublic : (i) => setJoinSeat(i)}
               stickerOpen={wheelOpen}
-              onStickerOpenChange={setWheelOpen}
-              onStickerPick={sendEmoji}
-              stickerCooling={emojiCooling}
+              onStickerOpenChange={openStickers}
+              stickerRow={stickerRow}
+              sentSticker={sentSticker}
               overlay={overlay}
               heroCaption={
                 me && me.holeCards && me.holeCards.length > 0 && me.status !== 'folded' ? (
@@ -616,6 +643,9 @@ export default function RoomShell({ roomCode, navigate }: Props) {
         </main>
 
         <footer className="m-dock-zone">
+          <AnimatePresence custom={sentSticker?.id ?? null}>
+            {wheelOpen && me && <MobileStickerRow key="stickers" ref={stickerRow} cooling={emojiCooling} onPick={pickSticker} onLand={landSticker} />}
+          </AnimatePresence>
           {tomatoReady && me && <div className="kyoto-stage m-scope m-tomato-slot">{tomatoButton}</div>}
           {showMenuReveal && me?.holeCards ? (
             <div className="kyoto-stage m-scope m-reveal">{heroOverlay}</div>
@@ -729,7 +759,7 @@ export default function RoomShell({ roomCode, navigate }: Props) {
 
       <CornerPlaque
         roomCode={roomCode}
-        blindsLabel={state ? `${fmtChips(state.config.smallBlind)} / ${fmtChips(state.config.bigBlind)}` : '—'}
+        blindsLabel={state ? `${fmtChips(state.config.smallBlind)} / ${fmtChips(state.config.bigBlind)}` : ''}
         showBB={showBB}
         copied={inviteCopied}
         onCopy={invite}
@@ -769,7 +799,7 @@ export default function RoomShell({ roomCode, navigate }: Props) {
         <p className="hud-spectator">
           {state.config.fillEmptySeatsWithBots
             ? 'Du schaust zu. Wähle einen verfügbaren Platz.'
-            : 'Du schaust zu — tippe auf einen freien Platz, um dich zu setzen.'}
+            : 'Du schaust zu. Wähle einen freien Platz.'}
         </p>
       )}
 
