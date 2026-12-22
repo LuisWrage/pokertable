@@ -34,7 +34,6 @@
 }
 .kyoto-hero-bar-hand { display: flex; }
 .kyoto-hero-bar-hand:empty { display: none; }
-.kyoto-hero-bar-sticker { position: relative; display: flex; }
 
 /* Hand plate: one calm DM Sans line ("Paar Könige", "Flush · Ass hoch"), tonal surface, hairline edge. */
 .kyoto-hand-readout { display: flex; }
@@ -66,80 +65,7 @@
 .kyoto-hand-sep { color: rgba(214, 198, 174, 0.55); font-weight: 500; }
 .kyoto-hand-detail { font-weight: 500; color: #D6C6AE; }
 
-/* Sticker trigger: a quiet square in the same height as the plate. */
-.kyoto-sticker-trigger {
-  display: grid;
-  place-items: center;
-  width: var(--bar-h);
-  height: var(--bar-h);
-  padding: 0;
-  background: #1D212B;
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  border-radius: 6px;
-  box-shadow: 0 4px 10px rgba(4, 6, 10, 0.42);
-  color: #D6C6AE;
-  cursor: pointer;
-  transition: background-color 180ms ease, border-color 180ms ease, color 180ms ease;
-  -webkit-tap-highlight-color: transparent;
-}
-.kyoto-sticker-trigger:hover { background: #232835; color: #F4EFE6; }
-.kyoto-sticker-trigger.is-open { background: #24344C; border-color: rgba(147, 179, 219, 0.32); color: #F4EFE6; }
-.kyoto-sticker-trigger img { width: 74%; height: 74%; object-fit: contain; display: block; }
-.kyoto-sticker-trigger.is-cooling img,
-.kyoto-sticker-trigger.is-cooling svg { opacity: 0.5; }
-
 /* Strip: all 8 stickers in one row, unfolding to the left of the bar at the same height (4 x 2 on phones). */
-.kyoto-sticker-strip {
-  --pick: clamp(30px, calc(40 * var(--s)), 44px);
-  position: absolute;
-  right: calc(100% + max(4px, calc(6 * var(--s))));
-  bottom: 50%;
-  translate: 0 50%;
-  z-index: 50;
-  display: grid;
-  grid-template-columns: repeat(8, var(--pick));
-  gap: max(2px, calc(4 * var(--s)));
-  padding: max(4px, calc(6 * var(--s)));
-  background: #161920;
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  border-radius: 8px;
-  box-shadow: 0 18px 34px rgba(0, 0, 0, 0.6), 0 3px 8px rgba(0, 0, 0, 0.45);
-}
-.kyoto-hero-bar-hand:not(:empty) ~ .kyoto-hero-bar-sticker .kyoto-sticker-strip {
-  /* With a hand plate the strip rises just above the bar instead, so the plate stays readable. */
-  right: 0;
-  bottom: calc(100% + max(5px, calc(7 * var(--s))));
-  translate: 0 0;
-}
-.kyoto-sticker-pick {
-  position: relative;
-  width: var(--pick);
-  height: var(--pick);
-  padding: 3px;
-  background: transparent;
-  border: 0;
-  border-radius: 6px;
-  cursor: pointer;
-  transition: background-color 140ms ease, transform 160ms cubic-bezier(0.22, 1, 0.36, 1);
-}
-.kyoto-sticker-pick:hover:not(:disabled) { background: #1D212B; transform: translateY(-2px); }
-.kyoto-sticker-pick:disabled { opacity: 0.4; cursor: not-allowed; }
-.kyoto-sticker-pick img { width: 100%; height: 100%; object-fit: contain; display: block; }
-.kyoto-sticker-key {
-  position: absolute;
-  right: 2px;
-  bottom: 1px;
-  font-family: var(--font-mono);
-  font-variant-numeric: tabular-nums;
-  font-size: 9px;
-  line-height: 1;
-  color: rgba(214, 198, 174, 0.6);
-  pointer-events: none;
-}
-@media (max-width: 900px), (max-height: 520px) {
-  .kyoto-sticker-strip { grid-template-columns: repeat(4, var(--pick)); }
-  .kyoto-sticker-key { display: none; }
-}
 @media (prefers-reduced-motion: reduce) {
-  .kyoto-sticker-pick, .kyoto-sticker-trigger, .kyoto-hand-plate { transition: none; }
+  .kyoto-hand-plate { transition: none; }
 }

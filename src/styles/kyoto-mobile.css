@@ -4,9 +4,6 @@
    .hud-room.is-mobile-landscape, .kyoto-lobby.is-mobile), so the desktop layout never changes.
    DM Sans for words, IBM Plex Mono + tabular-nums for numbers, matte surfaces, 6-8px corners, no blur.
    ========================================================================== */
-
-.kyoto-ui-icon--fullscreen { --icon: url('/assets/ui/icons/fullscreen.svg'); }
-.kyoto-ui-icon--fullscreen-exit { --icon: url('/assets/ui/icons/fullscreen-exit.svg'); }
 .kyoto-ui-icon--ranking { --icon: url('/assets/ui/icons/ranking.svg'); }
 .kyoto-ui-icon--menu { --icon: url('/assets/ui/icons/menu.svg'); }
 
@@ -558,7 +555,7 @@ html:has(.m-room) body {
 .m-slider .kyoto-pslider-track { height: 4px; margin: 0 13px; border-radius: 2px; }
 .m-slider .kyoto-pslider-fill { border-radius: 2px; background: #D2C2AC; }
 .m-slider .kyoto-pslider-thumb { width: 26px; height: 26px; border-radius: 50%; background: #D2C2AC; border: 2px solid #111317; box-shadow: 0 2px 6px rgba(0, 0, 0, 0.5); }
-.m-slider .kyoto-pslider-hint, .m-slider .kyoto-sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+.m-slider .kyoto-sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
 .m-raise-amount { flex: none; min-width: 60px; padding: 0 4px; text-align: right; font-family: var(--font-mono); font-variant-numeric: tabular-nums; font-size: 15px; font-weight: 700; color: #FFFFFF; white-space: nowrap; }
 .m-raise-more {
   display: none;
@@ -629,9 +626,6 @@ html:has(.m-room) body {
 .m-tomato-slot .kyoto-tomato-btn { min-height: 44px; }
 .m-tomato-slot .kyoto-tomato-btn-hint { display: none; }
 
-/* Toasts sit under the HUD */
-.m-room .hud-toasts, .m-room .kyoto-toast-stack { top: calc(var(--m-hud-h) + max(6px, env(safe-area-inset-top, 0px)) + 4px); }
-
 /* ---------- Bottom sheets (menu / ledger, ranking, host) ---------- */
 .hud-drawer.kyoto-drawer-panel.is-sheet {
   top: auto;
@@ -650,7 +644,6 @@ html:has(.m-room) body {
 }
 .is-sheet .hud-drawer-body { overflow-y: auto; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; }
 .is-sheet .hud-drawer-head .hud-btn { min-height: 36px; }
-.is-sheet .hud-ledger { font-size: 12.5px; }
 .is-sheet .hud-btn { min-height: 44px; }
 .m-menu-settings { display: flex; flex-direction: column; gap: 4px; }
 .m-menu-link {
@@ -678,34 +671,10 @@ html:has(.m-room) body {
 .m-ranking li.is-me { color: #FFFFFF; font-weight: 600; }
 .m-ranking-pos { width: 24px; font-family: var(--font-mono); color: var(--ink-secondary); }
 .m-ranking-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.m-ranking-tag { font-size: 11px; color: var(--ink-muted); }
 .m-ranking-stack { font-family: var(--font-mono); font-variant-numeric: tabular-nums; font-weight: 600; color: #E6DCCB; }
 .m-ranking-empty { color: var(--ink-muted); }
 
 /* ---------- Mobile lobby: one column, thumb-sized controls, scrolls inside 100dvh ---------- */
-.kyoto-lobby.is-mobile {
-  width: 100%;
-  height: 100dvh;
-  min-height: 100dvh;
-  overflow-x: hidden;
-  overflow-y: auto;
-  overscroll-behavior: contain;
-  -webkit-overflow-scrolling: touch;
-  touch-action: manipulation;
-  padding-bottom: env(safe-area-inset-bottom, 0px);
-}
-.kyoto-lobby.is-mobile .kyoto-lobby-brand { top: max(18px, env(safe-area-inset-top, 0px)); }
-.kyoto-lobby.is-mobile .kyoto-lobby-tab { min-height: 44px; font-size: 15px; }
-.kyoto-lobby.is-mobile .kyoto-input,
-.kyoto-lobby.is-mobile .kyoto-select,
-.kyoto-lobby.is-mobile select { min-height: 48px; font-size: 16px; }
-.kyoto-lobby.is-mobile .kyoto-stake-tile,
-.kyoto-lobby.is-mobile .kyoto-seat-btn { min-height: 48px; }
-.kyoto-lobby.is-mobile .kyoto-lobby-cta,
-.kyoto-lobby.is-mobile .kyoto-square-btn { min-height: 48px; }
-.kyoto-lobby.is-mobile .kyoto-square-btn { min-width: 48px; }
-.kyoto-lobby.is-mobile .kyoto-text-btn { min-height: 44px; }
-.kyoto-lobby.is-mobile .kyoto-switch-row { min-height: 52px; }
 
 @media (prefers-reduced-motion: reduce) {
   .kyoto-stage.is-portrait .m-opp-cards { transition: none; }

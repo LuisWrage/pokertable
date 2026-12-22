@@ -7,8 +7,6 @@
 :root {
   /* Core Architecture Palette */
   --bg-stone: #121316;
-  --surface-charcoal: #17191E;
-  --surface-elevated: #20232A;
   --surface-press: #131519;
   --felt-indigo: #1D2B3E;
   --wood-hinoki: #D2C2AC;
@@ -27,16 +25,12 @@
   --hairline-strong: rgba(210, 194, 172, 0.34);
   --shadow-contact-sm: 0 3px 6px rgba(6, 8, 11, 0.52);
   --shadow-contact-md: 0 10px 24px rgba(5, 7, 10, 0.62);
-  --shadow-table: 0 28px 64px rgba(0, 0, 0, 0.78), 0 8px 18px rgba(0, 0, 0, 0.56);
 
   /* Strict Architectural Geometry */
   --radius-none: 0px;
-  --radius-xs: 2px;
-  --radius-sm: 3px;
   --radius-card: 5px;
 
   /* Typography */
-  --font-display: 'Cormorant Garamond', Georgia, serif;
   --font-ui: 'DM Sans Variable', -apple-system, BlinkMacSystemFont, sans-serif;
   --font-mono: 'IBM Plex Mono', ui-monospace, monospace;
 }

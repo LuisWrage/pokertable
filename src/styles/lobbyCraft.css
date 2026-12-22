@@ -21,7 +21,6 @@
 .lc-lobby,
 .lc-result {
   --lc-ink: #0C0E12;
-  --lc-ink-2: #111318;
   --lc-hair: rgba(236, 228, 214, 0.1);
   --lc-hair-soft: rgba(236, 228, 214, 0.07);
   --lc-washi: #EAE2D2;
@@ -834,8 +833,6 @@
 .lc-shop { width: min(960px, 100%); overflow-y: auto; scrollbar-width: none; }
 .lc-shop::-webkit-scrollbar { display: none; }
 .lc-wallet { display: flex; flex-direction: column; align-items: flex-end; gap: 4px; text-align: right; }
-.lc-wallet-coins { display: inline-flex; align-items: center; gap: 8px; margin: 0; font-size: 16px; font-weight: 500; color: #DFC280; }
-.lc-wallet-coins img { display: block; }
 .lc-wallet-note { margin: 0; font-size: 12px; color: #9099A8; }
 .lc-vitrine { flex: none; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); border-top: 1px solid rgba(236, 228, 214, 0.16); }
 .lc-fach {
@@ -885,33 +882,7 @@
   box-shadow: 0 2px 3px rgba(0, 0, 0, 0.7), 0 16px 28px rgba(0, 0, 0, 0.55);
 }
 .lc-exhibit-card img { display: block; width: 100%; height: 100%; border-radius: 4px; filter: saturate(0.9) brightness(0.88); }
-.lc-kintsugi,
-.lc-kintsugi::after {
-  position: absolute;
-  inset: 0;
-  background: #D9BA78;
-}
-.lc-kintsugi {
-  clip-path: polygon(63% 0%, 55.5% 21%, 64% 38.5%, 45% 61%, 52.5% 79%, 39% 100%, 41.6% 100%, 54.8% 79.2%, 47.4% 61.4%, 66.6% 38.7%, 58% 21%, 65.2% 0%);
-  filter: drop-shadow(0 0 1px rgba(60, 40, 8, 0.9));
-}
 .lc-fach:hover .lc-exhibit-card { transform: translateY(-3px); }
-
-/* 2. A cut of the real table sprite, graded: ebony frame (wood layer) and lacquer-red linen (felt layer). */
-.lc-exhibit-table {
-  position: absolute;
-  left: 7%;
-  top: -30%;
-  width: 290%;
-  aspect-ratio: 1920 / 924;
-}
-.lc-exhibit-table img { position: absolute; inset: 0; display: block; width: 100%; height: 100%; }
-.lc-exhibit-wood { filter: grayscale(1) sepia(0.3) brightness(0.2) contrast(1.35); }
-.lc-exhibit-felt {
-  clip-path: inset(12.2% 6% 12.2% 6% round 9999px);
-  filter: hue-rotate(142deg) saturate(1.1) brightness(0.8);
-}
-.lc-fach:hover .lc-exhibit-table { transform: translate(-1.2%, -1.5%); }
 
 /* 3. The real ChipStack, three staggered columns, graded ivory and copper. */
 .lc-exhibit-chips { --s: 2.05px; position: absolute; left: 50%; top: 66%; width: 0; height: 0; }
@@ -921,27 +892,13 @@
 .lc-fach:hover .lc-exhibit-chips { transform: translateY(-3px); }
 
 /* 4. Two real sumi stickers, overlapping, toned down to a preview. */
-.lc-exhibit-sticker {
-  position: absolute;
-  top: 53%;
-  height: 54%;
-  aspect-ratio: 1;
-  translate: -50% -50%;
-  filter: grayscale(0.55) brightness(0.92) drop-shadow(0 10px 14px rgba(0, 0, 0, 0.55));
-}
-.lc-exhibit-sticker.is-back { left: 39%; rotate: -9deg; }
-.lc-exhibit-sticker.is-front { left: 61%; top: 57%; rotate: 7deg; }
-.lc-fach:hover .lc-exhibit-sticker.is-front { transform: translateY(-3px); }
 
 .lc-fach-text { display: flex; flex-direction: column; gap: 4px; padding: 4px 20px 6px; }
-.lc-fach-category { font-size: 11.5px; color: #9099A8; }
 .lc-fach-name { font-size: 16px; font-weight: 700; letter-spacing: -0.01em; color: #F5EFE6; }
 .lc-fach-foot { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 10px; }
 .lc-fach-price { display: inline-flex; align-items: center; gap: 6px; font-size: 13.5px; color: #DFC280; }
 .lc-fach-price img { display: block; }
 .lc-fach-status { font-size: 12px; color: #9099A8; }
-.lc-shop-foot { flex: none; min-height: 19px; margin: 0; padding: 26px 0 0; font-size: 12.5px; line-height: 1.5; color: #6E7785; transition: color 200ms ease; }
-.lc-shop-foot.is-shown { color: var(--lc-text-2); }
 
 @media (max-width: 900px) {
   .lc-main { padding: calc(108px + env(safe-area-inset-top, 0px)) 16px max(16px, env(safe-area-inset-bottom, 0px)); place-items: start center; }
@@ -959,7 +916,6 @@
   .lc-exhibit { flex: none; width: 132px; height: 116px; }
   .lc-exhibit-chips { --s: 1.5px; }
   .lc-fach-text { flex: 1 1 auto; min-width: 0; padding: 0 4px 0 12px; }
-  .lc-shop-foot { padding-top: 16px; }
 }
 /* Rangliste and Shop on phones and low windows: the table picture steps out, so no ghost of it stands behind a
    heading or a row; the lit floor stays. The sheet starts right under the measured top line. */

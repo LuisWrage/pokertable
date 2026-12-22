@@ -15,10 +15,8 @@
   --k-surface-0: #161920;
   --k-surface-1: #1D212B;
   --k-surface-2: #232835;
-  --k-surface-active: #24344C;
   --k-edge: rgba(255, 255, 255, 0.08);
   --k-edge-strong: rgba(255, 255, 255, 0.13);
-  --k-ink: #F4EFE6;
   --k-hinoki: #D6C6AE;
   --radius-tag: 4px;
   --radius-ui: 6px;
@@ -57,40 +55,14 @@
 .hud-btn:hover:not(:disabled) { background: var(--k-surface-2); }
 .hud-btn:active:not(:disabled) { transform: translateY(1px); }
 .hud-btn:disabled { color: #9AA3B2; cursor: not-allowed; }
-.hud-btn:focus-visible, .hud-key:focus-visible, .kyoto-btn:focus-visible, .kyoto-preset-btn:focus-visible,
-.kyoto-icon-btn:focus-visible, .kyoto-pre-toggle:focus-visible, .kyoto-sticker-pick:focus-visible, .kyoto-sticker-trigger:focus-visible, .hud-field:focus-visible {
+.hud-btn:focus-visible, .kyoto-btn:focus-visible, .kyoto-preset-btn:focus-visible, .kyoto-icon-btn:focus-visible, .kyoto-pre-toggle:focus-visible, .hud-field:focus-visible {
   outline: 1px solid var(--wood-hinoki);
   outline-offset: 2px;
 }
 .hud-btn--call { background: var(--k-surface-1); border-color: var(--k-edge-strong); }
-.hud-btn--plain { background: transparent; border-color: var(--k-edge); color: var(--wood-hinoki); }
-.hud-btn--plain:hover:not(:disabled) { background: var(--k-surface-1); border-color: var(--k-edge-strong); }
 .hud-btn--quiet { background: transparent; border-color: var(--k-edge); color: var(--ink-secondary); }
 .hud-btn--quiet:hover:not(:disabled) { background: transparent; border-color: var(--k-edge-strong); color: var(--washi-ivory); }
-.hud-btn--danger { background: transparent; border-color: var(--accent-vermilion); color: var(--vermilion-edge); }
-.hud-btn--danger:hover:not(:disabled) { background: rgba(184, 59, 42, 0.14); }
-.hud-btn--sm { min-height: 30px; padding: 0 12px; font-size: 11px; }
-.hud-btn--wide { width: 100%; }
 .hud-btn-row { display: flex; flex-wrap: wrap; gap: 10px; }
-
-.hud-key {
-  min-width: 0;
-  padding: 0 10px;
-  border: 1px solid var(--k-edge);
-  border-radius: var(--radius-ui);
-  background: var(--k-surface-1);
-  color: var(--ink-secondary);
-  font-family: var(--font-ui);
-  font-size: 12px;
-  font-weight: 500;
-  line-height: 1;
-  cursor: pointer;
-  transition: border-color 120ms ease, color 120ms ease;
-}
-.hud-key:hover:not(:disabled) { border-color: var(--k-edge-strong); color: var(--washi-ivory); }
-.hud-key.is-on { border-color: var(--k-edge-strong); color: var(--washi-ivory); background: var(--felt-indigo); }
-.hud-key--lg { min-height: 34px; padding: 0 14px; font-size: 12px; }
-.hud-key:disabled { opacity: 0.4; cursor: not-allowed; }
 
 .hud-field {
   width: 100%;
@@ -117,18 +89,7 @@
 }
 .hud-note { margin: 0; color: var(--ink-secondary); font-size: 13px; line-height: 1.45; }
 .hud-note--lg { font-size: 15px; text-align: center; }
-.hud-dim { color: var(--ink-muted); }
 .hud-error { margin: 0; color: #D9715F; font-size: 13px; }
-.hud-engraved {
-  display: inline-block;
-  padding: 3px 8px;
-  border: 1px solid var(--k-edge);
-  border-radius: var(--radius-ui);
-  color: var(--wood-hinoki-soft);
-  font-size: 12px;
-  font-weight: 500;
-  letter-spacing: 0;
-}
 
 /* ---------- Large screens: the table grows with the window, so its controls grow as well ----------
    One factor for every piece (ChipLeaderboard reads it as well). */
@@ -187,28 +148,6 @@
 }
 .kyoto-hud-toggle:hover { background: rgba(255, 255, 255, 0.10); color: #F2ECE2; }
 .kyoto-hud-toggle.is-active { background: #24344C; color: #F2ECE2; }
-.kyoto-hud-room {
-  display: inline-flex;
-  align-items: baseline;
-  gap: 5px;
-  margin-top: 3px;
-  padding: 0;
-  border: none;
-  background: none;
-  color: #7F8794;
-  font-family: var(--font-ui);
-  font-size: 12px;
-  font-weight: 400;
-  font-variant-numeric: tabular-nums;
-  line-height: 1.3;
-  white-space: nowrap;
-  text-shadow: inherit;
-  cursor: pointer;
-  transition: color 180ms ease;
-}
-.kyoto-hud-room:hover, .kyoto-hud-room:focus-visible, .kyoto-hud-room.is-copied { color: #D2C2AC; }
-.kyoto-hud-copy-hint { opacity: 0; transition: opacity 180ms ease; }
-.kyoto-hud-room:hover .kyoto-hud-copy-hint, .kyoto-hud-room:focus-visible .kyoto-hud-copy-hint { opacity: 1; }
 
 /* ---------- Top-right icon buttons: free-standing glyphs, tonal fill only on hover / active ---------- */
 .kyoto-hud-tr { position: fixed; top: var(--hud-edge-top); right: var(--hud-edge-x); z-index: 40; display: flex; gap: 4px; }
@@ -447,35 +386,6 @@
   pointer-events: none;
 }
 
-/* Show / muck strip above the hero cards */
-.hud-show {
-  display: grid;
-  gap: 5px;
-  justify-items: center;
-  min-width: 228px;
-  padding: 6px 8px 7px;
-  background: rgba(20, 22, 27, 0.94);
-  border: 1px solid var(--k-edge-strong);
-  border-radius: var(--radius-panel);
-  box-shadow: var(--shadow-contact-md);
-  pointer-events: auto;
-}
-.hud-show-title { font-size: 12.5px; font-weight: 500; letter-spacing: 0; color: var(--k-hinoki); }
-.hud-show-row { display: flex; gap: 5px; align-items: stretch; }
-.hud-show-row .hud-key { height: 40px; padding: 0 12px; font-family: var(--font-ui); font-size: 13px; font-weight: 600; letter-spacing: 0; }
-.hud-show-card {
-  height: 40px; padding: 3px 6px; display: grid; justify-items: center; align-content: center; gap: 2px;
-  border: 1px solid var(--k-edge); border-radius: var(--radius-ui); cursor: pointer; color: var(--ink-secondary);
-  background: var(--k-surface-1);
-  transition: border-color 120ms ease;
-}
-.hud-show-card:hover { border-color: var(--k-edge-strong); }
-.hud-show-card:active { transform: translateY(1px); }
-.hud-show-card img { height: 22px; width: auto; border-radius: 2px; display: block; }
-.hud-show-card span { font-size: 10px; font-weight: 500; letter-spacing: 0; line-height: 1; }
-.hud-show-timer { width: 100%; height: 2px; background: var(--hairline); overflow: hidden; }
-.hud-show-timer > div { height: 100%; background: var(--wood-hinoki-soft); transition: width 100ms linear; }
-
 /* ---------- Drawers ---------- */
 .hud-drawer-scrim { position: fixed; inset: 0; z-index: 70; background: var(--scrim); }
 .hud-drawer {
@@ -525,7 +435,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .hud-btn, .hud-key, .kyoto-btn, .kyoto-icon-btn, .kyoto-pre-toggle, .kyoto-sticker-pick, .kyoto-sticker-trigger, .hud-show-card { transition: none; }
+  .hud-btn, .kyoto-btn, .kyoto-icon-btn, .kyoto-pre-toggle { transition: none; }
 }
 
 .sticker-img { width: 100%; height: 100%; object-fit: contain; display: block; }
