@@ -1,8 +1,3 @@
-.lc-split.casual-paths { grid-template-columns: repeat(2, minmax(0,1fr)); }
-.casual-paths .lc-pane { gap: 12px; align-items: flex-start; }
-.casual-paths .lc-pane-note { line-height: 1.45; max-width: 42ch; margin: 0 0 auto; }
-.casual-paths button { min-height: 44px; white-space: normal; }
-.casual-back { min-height: 44px; }
 .casual-watch { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 10px; align-items: center;
   width: min(94vw, 430px); margin: auto; pointer-events: auto; }
 .casual-watch span { grid-column: 1/-1; text-align: center; font-size: clamp(11px, 2.9vw, 13px); color: #ddd5bf; }
@@ -21,11 +16,6 @@
   font: 600 9px/1.2 var(--font-ui); color: #e6d9bb; background: #232836;
   padding: 1px 4px; border: 1px solid #827461; border-radius: 4px; letter-spacing: .05em;
 }
-@media (max-width: 620px) and (orientation: portrait) {
-  .lc-split.casual-paths { grid-template-columns: 1fr; }
-  .casual-paths .lc-pane { gap: 8px; }
-}
 @media (max-height: 500px) and (orientation: landscape) {
   .hud-room > .casual-watch > span { font-size: 11px; }
-  .casual-paths .lc-pane { gap: 6px; }
 }
