@@ -5,7 +5,7 @@ import { PokerTable } from './pokerTable';
 import { json, readJson } from './http';
 import { parseSetupFromJson, type SetupStore } from './roomConfig';
 
-/** Completed hands kept in room memory (Build 1: no DB). Phase 2 persists via its own adapter. */
+/** Completed hands a room remembers. */
 const MAX_HAND_HISTORY = 50;
 
 /** The longest legal room setup is well below this. */

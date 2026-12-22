@@ -13,7 +13,7 @@ export interface RoomConfig {
   roomCode: string;
   /** 'casual' for every invite-link room; 'competitive' for the ranked test tables (COMP-<TIER>-<CODE>). */
   mode: GameMode;
-  /** Optional competitive salon tier (used in Phase 2 when mode === 'competitive'). */
+  /** Stake of the planned coin tables (docs/ECONOMY_ROADMAP.md). No room sets it yet. */
   tierId?: StakeTierId;
   maxSeats: number;         // 2..9
   smallBlind: number;
@@ -33,8 +33,7 @@ export interface RoomConfig {
    */
   visibility?: 'private' | 'public';
   /**
-   * Competitive mode (Phase-1 test version): the stake tier of a `mode: 'competitive'` room. Casual rooms never set
-   * it. Kept apart from `tierId` (the Phase-2 Club-Coin salons of docs/ECONOMY_ROADMAP.md).
+   * The stake tier of a `mode: 'competitive'` room. Casual rooms never set it. Not the same as `tierId`.
    */
   competitiveTierId?: TierId;
 }
@@ -150,7 +149,7 @@ export interface HandLogEntry {
    * voluntary Show One / Show Both (also from folded players in the post-hand window). Absent when nothing was shown.
    */
   revealedHands?: LastHandRevealedHand[];
-  /** Structured action trace stored for last-hand replay & Phase 2 skill-bonus calculation */
+  /** Structured action trace stored for the last-hand view in the settlement */
   actions: HandActionRecord[];
 }
 

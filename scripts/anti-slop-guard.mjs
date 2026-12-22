@@ -77,10 +77,10 @@ const RULES = [
     hint: 'No terminal-style "[ CASUAL ]" labels. Write plain sentence-case German in DM Sans.',
   },
   {
-    name: 'No Phase-2 Placeholder in the Lobby',
+    name: 'No Teaser For Things That Do Not Exist',
     files: /(^|\/)src\/(components\/lobby\/|App\.tsx)/,
     regex: /phase\s*[-·]?\s*2/i,
-    hint: 'Do not ship greyed-out "Phase 2" teaser buttons in the production lobby. Phase-2 lives in docs/ECONOMY_ROADMAP.md.',
+    hint: 'No greyed-out teaser buttons in the lobby. Plans live in docs/ECONOMY_ROADMAP.md.',
   },
   {
     name: 'No Internal Theme Name In Visible UI',

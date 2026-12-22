@@ -1,7 +1,7 @@
 /**
  * Competitive profile (bankroll, RP, strikes, locks) behind an exchangeable repository interface.
- * Phase-1 test version: stored in localStorage under `kyoto_competitive_profile_v1`. A later account / D1 backend
- * only has to implement `CompetitiveProfileRepository`; the UI talks to the interface alone.
+ * It lives in this browser only (localStorage), so a player can change it by hand: nothing that is worth money or
+ * visible to others may depend on it. A store in the account only has to implement `CompetitiveProfileRepository`.
  */
 import {
   applyDailyReload,
@@ -46,7 +46,7 @@ export interface CompetitiveProfile {
   openSession: CompetitiveOpenSession | null;
   /** Ids of the last booked settlements, newest last. */
   bookedSettlements: string[];
-  /** Cosmetic-shop currency (Phase-1: shown only, earned later through season milestones). */
+  /** Cosmetic-shop currency (shown only; nothing earns or spends it yet). */
   coins: number;
 }
 

@@ -47,8 +47,7 @@ export interface HandActionRecord {
 
 /**
  * Structured hand history emitted at the end of every hand.
- * In Build 1: kept in room memory / optional hand log.
- * In Phase 2: persisted server-side for VPIP/PFR/Thin-Value/Bluff skill bonuses & leaderboards.
+ * The room keeps the last ones in memory. Playing-style bonuses (docs/ECONOMY_ROADMAP.md) would be computed from it.
  */
 export interface CompletedHandRecord {
   handId: string;
@@ -92,9 +91,8 @@ export interface RakeResult {
 }
 
 /**
- * Clean architectural seam between the Poker Room Server and the Coin Economy.
- * Build 1 uses `casualEconomyAdapter` (no DB/Auth required).
- * Phase 2 swaps in a server-authoritative wallet adapter without changing the poker engine.
+ * The seam between the table and a coin economy. Every table uses `createCasualEconomyAdapter()`; the planned coins
+ * (docs/ECONOMY_ROADMAP.md) would come in as a second adapter, without a change to table or engine.
  */
 export interface EconomyAdapter {
   readonly mode: GameMode;

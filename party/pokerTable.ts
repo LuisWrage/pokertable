@@ -189,7 +189,7 @@ export const CLOSE_CODES = {
 export interface PokerTableOptions {
   roomCode: string;
   transport: TableTransport;
-  /** Build 1: createCasualEconomyAdapter(). Phase 2 swaps the adapter, not the table. */
+  /** Buy-ins and finished hands go through here. Default: createCasualEconomyAdapter(). */
   economy?: EconomyAdapter;
   timings?: Partial<TableTimings>;
   /** Injectable for deterministic tests. Defaults to the crypto Fisher-Yates shuffle. */

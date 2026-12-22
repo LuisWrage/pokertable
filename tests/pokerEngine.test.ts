@@ -158,7 +158,7 @@ describe('Poker Engine — Core Edge Cases', () => {
   });
 });
 
-describe('Economy Hooks — Build 1 Casual & Phase 2 Competitive Math', () => {
+describe('economy hooks: rake, refill and the casual adapter', () => {
   it('casualEconomyAdapter charges 0 rake and approves buy-ins cleanly', async () => {
     const adapter = createCasualEconomyAdapter();
     const buyIn = await adapter.onPlayerBuyIn({ playerId: 'p1', roomCode: 'CLUB-1', requestedAmount: 2000 });

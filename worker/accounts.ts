@@ -34,7 +34,7 @@ export const PROVIDERS: readonly ProviderId[] = ['google', 'discord'];
 
 export interface AccountEnv {
   LEDGER_DB?: D1Like;
-  /** "on" enables the routes. Unset in wrangler.jsonc until luis gives the go (migration 0008 first). */
+  /** "on" enables the routes; they need global migration 0008. */
   ACCOUNTS?: string;
   GOOGLE_CLIENT_ID?: string;
   GOOGLE_CLIENT_SECRET?: string;

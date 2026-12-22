@@ -1,9 +1,9 @@
 {
   "name": "pokertable",
   "private": true,
-  "version": "0.1.0",
+  "version": "1.0.0",
   "type": "module",
-  "description": "Poker Club — Echtzeit No-Limit Hold'em für private Freundesrunden (Build 1: Casual MVP)",
+  "description": "Poker Club: No-Limit Texas Hold'em im Browser für 2 bis 9 Plätze",
   "scripts": {
     "dev": "node scripts/dev.mjs",
     "dev:web": "vite",
