@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
+import { useEffect, useState, type CSSProperties, type ReactNode } from 'react';
 import {
   calculateRatholingMinBuyIn,
   canClaimDailyReload,
@@ -7,22 +7,14 @@ import {
   msUntilDailyReload,
   strikesInWindow,
 } from '../../competitive/competitiveEngine';
-import { clearRefusal, generateCompetitiveRoomCode, readRefusal, saveJoinIntent } from '../../competitive/clientSession';
-import {
-  cancelMatchSeat,
-  fetchMatchListing,
-  formatMatchWait,
-  matchStatusLine,
-  requestMatchSeat,
-  type MatchListing,
-  type MatchPreference,
-  type MatchRequestResult,
-} from '../../competitive/matchClient';
+import { clearRefusal, readRefusal, saveJoinIntent } from '../../competitive/clientSession';
+import { formatMatchWait, matchStatusLine, type MatchPreference } from '../../competitive/matchClient';
 import { claimDailyReload, isCompetitiveLocked, startSession, type CompetitiveProfile } from '../../competitive/profileStore';
 import { claimTable } from '../../competitive/tableLock';
 import { COMPETITIVE_MAX_SEATS, COMPETITIVE_TIERS, type CompetitiveTier, type TierId } from '../../competitive/tiers';
 import { updateProfile } from '../../hooks/useCompetitiveProfile';
 import type { LeftTable } from '../../hooks/useLeftTable';
+import { useMatchmaking, type SearchPhase } from '../../hooks/useMatchmaking';
 import { useNow } from '../../hooks/useNow';
 import type { Navigate } from '../../hooks/useRoute';
 import { soundEngine } from '../../audio/soundEngine';
@@ -52,6 +44,12 @@ const LEFT_TABLE_TEXT: Record<LeftTable['kind'], string> = {
   asking: 'Deine letzte Partie wird noch abgerechnet …',
   elsewhere: 'Du spielst gerade in einem anderen Tab.',
   seated: 'Deine Partie läuft noch. Ohne dich wird sie nach 90 Sekunden abgerechnet.',
+};
+
+/** What the player reads while the matchmaker does not answer. The buy-in has not moved then. */
+const MATCH_TROUBLE: Partial<Record<SearchPhase, string>> = {
+  retrying: 'Die Tischsuche antwortet nicht. Wir fragen noch einmal …',
+  failed: 'Keine Antwort von der Tischsuche. Bitte noch einmal.',
 };
 
 type TierStyle = CSSProperties & Record<'--tier-accent', string>;
@@ -107,97 +105,32 @@ export default function CompetitiveLobby({ navigate, active, profile, name, onNe
   const nameOk = name.trim().length > 0;
   const canStart = !leftTable && !blocked && !locked && buyIn >= effMin && buyIn <= effMax;
 
-  // Public tables (2B): the lobby asks the matchmaker for a seat. While the directory is not deployed every call
-  // answers null and the old flow (own fresh room, local arrivals) stays exactly as it was.
   const [preference, setPreference] = useState<MatchPreference>('existing');
-  const [listing, setListing] = useState<MatchListing | null>(null);
-  const [retryAt, setRetryAt] = useState(0);
-  // A 429 says matchmaking is ON. Without a listing yet, never fall back to an own fresh table (buy-in) after it.
-  const sawLimit = useRef(false);
-  const retrySeconds = Math.max(0, Math.ceil((retryAt - now) / 1000));
-  const [asking, setAsking] = useState(false);
-  const [waiting, setWaiting] = useState<{ waitMs: number | null } | null>(null);
-  const pending = useRef<{ tierId: TierId; buyIn: number; displayName: string; strikes: number } | null>(null);
-
-  useEffect(() => {
-    if (!active || locked) return;
-    let alive = true;
-    const load = () => {
-      if (Date.now() < retryAt) return;
-      let limited = false;
-      void fetchMatchListing(tier.id, fetch, seconds => {
-        limited = true;
-        sawLimit.current = true;
-        if (alive) setRetryAt(Date.now() + seconds * 1000);
-      }).then(l => { if (alive && !limited) setListing(l); });
-    };
-    load();
-    const id = window.setInterval(load, 5000);
-    return () => {
-      alive = false;
-      window.clearInterval(id);
-    };
-  }, [active, locked, tier.id, retryAt]);
-
-  const enterRoom = useCallback(
-    async (code: string, p: { tierId: TierId; buyIn: number; displayName: string; strikes: number }, matchReservationId?: string) => {
-      await claimTable(code); // before the buy-in moves, so no other tab takes it for a left table
-      updateProfile((prof) => startSession({ ...prof, displayName: p.displayName }, { roomCode: code, tierId: p.tierId, buyIn: p.buyIn, startedAt: Date.now() }));
-      saveJoinIntent(code, { tierId: p.tierId, name: p.displayName, buyIn: p.buyIn, strikesInLast24h: p.strikes, currentRp: profile.rp, matchReservationId });
-      navigate(`/room/${code}`);
+  const market = useMatchmaking({
+    active: active && !locked,
+    tierId: tier.id,
+    rating: profile.rp,
+    onSeat: (wish, { roomCode, reservationId }) => {
+      void (async () => {
+        await claimTable(roomCode); // before the buy-in moves, so no other tab takes it for a left table
+        updateProfile((p) => startSession({ ...p, displayName: wish.displayName }, { roomCode, tierId: wish.tierId, buyIn: wish.buyIn, startedAt: Date.now() }));
+        saveJoinIntent(roomCode, {
+          tierId: wish.tierId,
+          name: wish.displayName,
+          buyIn: wish.buyIn,
+          strikesInLast24h: wish.strikes,
+          currentRp: profile.rp,
+          matchReservationId: reservationId,
+        });
+        navigate(`/room/${roomCode}`);
+      })();
     },
-    [navigate, profile.rp],
-  );
-
-  const handleResult = useCallback(
-    (r: MatchRequestResult | null): boolean => {
-      const p = pending.current;
-      if (!p) return true;
-      if (r?.status === 'limited') {
-        sawLimit.current = true;
-        pending.current = null;
-        setWaiting(null);
-        setRetryAt(Date.now() + r.seconds * 1000);
-        return true;
-      }
-      if (r?.status === 'reserved') {
-        pending.current = null;
-        setWaiting(null);
-        void enterRoom(r.roomCode, p, r.reservationId);
-        return true;
-      }
-      if (r?.status === 'waiting') {
-        setWaiting({ waitMs: r.waitMs });
-        return false;
-      }
-      // Off, unreachable or refused: the old way, an own fresh table.
-      pending.current = null;
-      setWaiting(null);
-      void enterRoom(generateCompetitiveRoomCode(p.tierId), p);
-      return true;
-    },
-    [enterRoom],
-  );
-
-  // Waiting for a chair after a hand: ask again every 3 s (idempotent per browser, keeps the place in the queue).
-  useEffect(() => {
-    if (!waiting || !active || retrySeconds) return;
-    const id = window.setInterval(() => {
-      const p = pending.current;
-      if (!p) return;
-      void requestMatchSeat({ tierId: p.tierId, rating: profile.rp, preference: 'existing' }).then(handleResult);
-    }, 3000);
-    return () => window.clearInterval(id);
-  }, [waiting, active, profile.rp, handleResult, retrySeconds]);
-
-  const cancelWaiting = () => {
-    pending.current = null;
-    setWaiting(null);
-    void cancelMatchSeat();
-  };
+  });
+  const matchTrouble = MATCH_TROUBLE[market.phase] ?? null;
+  const retrySeconds = Math.max(0, Math.ceil((market.pausedUntil - now) / 1000));
 
   const start = () => {
-    if (!canStart || asking || waiting || retrySeconds) return;
+    if (!canStart || market.searching || retrySeconds) return;
     soundEngine.unlock();
     clearRefusal();
     setRefusal(null);
@@ -205,21 +138,10 @@ export default function CompetitiveLobby({ navigate, active, profile, name, onNe
       onNeedName();
       return;
     }
-    const p = {
-      tierId: tier.id,
-      buyIn,
-      displayName: name.trim().slice(0, MAX_PLAYER_NAME),
-      strikes: strikesInWindow(profile.earlyLeaveTimestamps, Date.now()).length,
-    };
-    if (!listing && !sawLimit.current) {
-      void enterRoom(generateCompetitiveRoomCode(p.tierId), p);
-      return;
-    }
-    pending.current = p;
-    setAsking(true);
-    void requestMatchSeat({ tierId: p.tierId, rating: profile.rp, preference })
-      .then(handleResult)
-      .finally(() => setAsking(false));
+    market.find(
+      { tierId: tier.id, buyIn, displayName: name.trim().slice(0, MAX_PLAYER_NAME), strikes: strikesInWindow(profile.earlyLeaveTimestamps, Date.now()).length },
+      preference,
+    );
   };
 
   // What the one primary action says. A tier that is only previewed keeps the button in place, quietly switched off.
@@ -359,14 +281,14 @@ export default function CompetitiveLobby({ navigate, active, profile, name, onNe
             </p>
           )
         )}
-        {listing && !leftTable && !blocked && !locked && (
+        {(market.offered || matchTrouble) && !leftTable && !blocked && !locked && (
           <div className="lc-match" data-qa="match-choice">
-            {waiting ? (
+            {market.phase === 'waiting' ? (
               <>
                 <p className="lc-match-status" role="status" data-qa="match-status">
-                  Alle Plätze belegt · Platz nach der Hand {formatMatchWait(waiting.waitMs)}
+                  Alle Plätze belegt · Platz nach der Hand {formatMatchWait(market.waitMs)}
                 </p>
-                <button type="button" className="lc-text-btn" data-qa="match-cancel" onClick={cancelWaiting}>
+                <button type="button" className="lc-text-btn" data-qa="match-cancel" onClick={market.cancel}>
                   Abbrechen
                 </button>
               </>
@@ -392,8 +314,8 @@ export default function CompetitiveLobby({ navigate, active, profile, name, onNe
                     </button>
                   ))}
                 </div>
-                <p className="lc-match-status" data-qa="match-status">
-                  {matchStatusLine(listing, preference)}
+                <p className={`lc-match-status${matchTrouble ? ' is-open' : ''}`} role="status" data-qa="match-status">
+                  {matchTrouble ?? (market.listing ? matchStatusLine(market.listing, preference) : '\u00a0')}
                 </p>
               </>
             )}
@@ -409,7 +331,7 @@ export default function CompetitiveLobby({ navigate, active, profile, name, onNe
             type="button"
             className={`lc-cta${(blocked || locked || leftTable) && !comeBack ? ' is-quiet' : ''}`}
             data-qa="competitive-start"
-            disabled={!comeBack && (!canStart || asking || !!waiting || retrySeconds > 0)}
+            disabled={!comeBack && (!canStart || market.searching || retrySeconds > 0)}
             onClick={comeBack ?? start}
           >
             {retrySeconds > 0 && !leftTable ? `Bitte warte ${retrySeconds} s` : cta}

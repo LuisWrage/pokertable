@@ -33,23 +33,47 @@ describe('match client', () => {
     expect(matchPlayerId(s)).toBe(a);
   });
 
-  it('treats 404, HTML and network errors as "matchmaking off"', async () => {
-    const off = vi.fn(async () => new Response('{"error":"MATCHMAKING_OFF"}', { status: 404, headers: { 'Content-Type': 'application/json' } }));
-    expect(await fetchMatchListing('basalt', off as unknown as typeof fetch)).toBeNull();
-    const html = vi.fn(async () => new Response('<!doctype html>', { status: 200, headers: { 'Content-Type': 'text/html' } }));
-    expect(await fetchMatchListing('basalt', html as unknown as typeof fetch)).toBeNull();
-    const down = vi.fn(async () => { throw new Error('offline'); });
-    expect(await requestMatchSeat({ tierId: 'basalt', rating: 0, preference: 'existing' }, down as unknown as typeof fetch)).toBeNull();
-    const ok = vi.fn(async () => new Response(JSON.stringify(listing()), { status: 200, headers: { 'Content-Type': 'application/json' } }));
-    expect(await fetchMatchListing('basalt', ok as unknown as typeof fetch)).toMatchObject({ freeSeats: 2 });
-  });
 });
 
-it('does not turn a 429 into a local table or an automatic buy-in', async () => {
-  const blocked = async () => new Response(null, {status:429, headers:{'Retry-After':'14'}});
-  const wait = vi.fn();
-  expect(await fetchMatchListing('basalt', blocked, wait)).toBeNull();
-  expect(wait).toHaveBeenCalledWith(14);
-  expect(await requestMatchSeat({tierId:'basalt', rating:1200, preference:'existing'},blocked))
-    .toEqual({status:'limited',seconds:14});
+const answering = (res: () => Response | Promise<Response>) => ({ f: vi.fn(async () => res()) as unknown as typeof fetch });
+const asJson = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } });
+const page = () => new Response('<!doctype html>', { status: 200, headers: { 'Content-Type': 'text/html' } });
+const wish = { tierId: 'basalt', rating: 1200, preference: 'existing' } as const;
+
+describe('a server without a matchmaker is not the same as one that does not answer', () => {
+  it('404 or the page itself: there is no matchmaker', async () => {
+    for (const answer of [() => asJson({ error: 'MATCHMAKING_OFF' }, 404), page]) {
+      expect(await fetchMatchListing('basalt', answering(answer))).toEqual({ status: 'off' });
+      expect(await requestMatchSeat(wish, answering(answer))).toEqual({ status: 'off' });
+    }
+  });
+
+  it('offline, a server error or a senseless answer: nobody is seated, it can be asked again', async () => {
+    const offline = () => Promise.reject(new Error('offline'));
+    for (const answer of [offline, () => asJson({ error: 'SERVER_ERROR' }, 500), () => asJson({ error: 'BAD_REQUEST' }, 400), () => asJson({ status: 'rejected' }), () => asJson(null)]) {
+      expect(await fetchMatchListing('basalt', answering(answer))).toEqual({ status: 'unreachable' });
+      expect(await requestMatchSeat(wish, answering(answer))).toEqual({ status: 'unreachable' });
+    }
+  });
+
+  it('429: the pause the server asks for', async () => {
+    const limited = () => new Response(null, { status: 429, headers: { 'Retry-After': '14' } });
+    expect(await fetchMatchListing('basalt', answering(limited))).toEqual({ status: 'limited', seconds: 14 });
+    expect(await requestMatchSeat(wish, answering(limited))).toEqual({ status: 'limited', seconds: 14 });
+  });
+
+  it('passes a listing and a held seat on', async () => {
+    expect(await fetchMatchListing('basalt', answering(() => asJson(listing())))).toEqual({ status: 'open', listing: listing() });
+    const held = { status: 'reserved', reservationId: 'r1', roomCode: 'COMP-BASALT-MPAAAAAA', seatIndex: 1, expiresAt: 1, waitMs: 0, fresh: false };
+    expect(await requestMatchSeat(wish, answering(() => asJson(held)))).toEqual(held);
+  });
+
+  it('gives up on an answer that never comes', async () => {
+    vi.useFakeTimers();
+    const silent = { f: ((_: string, init: RequestInit) => new Promise((_ok, no) => init.signal!.addEventListener('abort', () => no(new Error('aborted'))))) as unknown as typeof fetch };
+    const answer = requestMatchSeat(wish, silent);
+    await vi.advanceTimersByTimeAsync(10_000);
+    expect(await answer).toEqual({ status: 'unreachable' });
+    vi.useRealTimers();
+  });
 });
