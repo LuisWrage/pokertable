@@ -300,7 +300,7 @@ export class CompetitiveSessions {
     for (const cid of connIds) this.table.send(cid, { type: 'competitive:sessionSettled', settlement });
     const gone = this.table.departed.get(meta.playerId);
     if (gone) gone.settlement = settlement;
-    this.table.ensureHost();
+    this.table.host.ensure();
     return remaining;
   }
 }

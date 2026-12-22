@@ -52,7 +52,7 @@ export class Chairs {
 
   /** People from the public list make room for invited guests; the host and invited guests who are here never do. */
   mustYield(meta: PlayerMeta): boolean {
-    return this.table.isOpenTable() && !meta.isBot && (!meta.invited || !meta.connIds.size) && meta.playerId !== this.table.hostPlayerId;
+    return this.table.isOpenTable() && !meta.isBot && (!meta.invited || !meta.connIds.size) && meta.playerId !== this.table.host.playerId;
   }
 
   /** The person keeps watching with their stack remembered, like after getting up. */

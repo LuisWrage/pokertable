@@ -69,6 +69,7 @@ import { Bots } from './table/bots';
 import { Chairs } from './table/chairs';
 import { CompetitiveSessions } from './table/competitive';
 import { Emotes } from './table/emotes';
+import { HostControls } from './table/hostControls';
 import { Matchmaking } from './table/matchmaking';
 import {
   applyLoadout,
@@ -106,7 +107,7 @@ import { Reveal } from './table/reveal';
  */
 export class PokerTable {
   readonly roomCode: string;
-  private readonly economy: EconomyAdapter;
+  readonly economy: EconomyAdapter;
   private readonly transport: TableTransport;
   readonly timings: TableTimings;
   private readonly deckFactory: () => CardCode[];
@@ -121,8 +122,6 @@ export class PokerTable {
   private passwordHash: string | null = null;
   private passwordGuesses = { left: LIMITS.roomPasswordGuesses as number, since: 0 };
   private explicitlyConfigured = false;
-  private creatorConnId: string | null = null;
-  hostPlayerId: string | null = null;
   readonly conns = new Map<string, ConnInfo>();
   /** Seated players only. Players who leave are moved to `departed` (compact, capped). */
   readonly players = new Map<string, PlayerMeta>();
@@ -149,7 +148,7 @@ export class PokerTable {
   private lastReportAt = 0;
   handCounter = 0;
   autoDeal = false;
-  private pendingBlinds: { smallBlind: number; bigBlind: number } | null = null;
+  pendingBlinds: { smallBlind: number; bigBlind: number } | null = null;
   private readonly setupStore?: SetupStore;
 
   private turnTimer: ReturnType<typeof setTimeout> | null = null;
@@ -169,6 +168,7 @@ export class PokerTable {
   readonly bots = new Bots(this);
   readonly competitive = new CompetitiveSessions(this);
   readonly chairs = new Chairs(this);
+  readonly host = new HostControls(this);
 
   constructor(opts: PokerTableOptions) {
     this.roomCode = opts.roomCode;
@@ -239,13 +239,13 @@ export class PokerTable {
 
       const setup = parseSetupFromQuery(params);
       if (setup && (await this.applySetup(setup, connId))) {
-        this.creatorConnId = connId;
+        this.host.creatorConnId = connId;
         this.bots.sync();
         // The room only now knows that it is public: lease the first regular names before the first guest arrives.
         if (this.isOpenTable()) void this.names.prepare();
       }
-      conn.invited = this.isOpenTable() && (this.creatorConnId === connId || this.bringsInvite(params.inv));
-      if (!this.passwordHash || this.creatorConnId === connId) conn.authorized = true;
+      conn.invited = this.isOpenTable() && (this.host.creatorConnId === connId || this.bringsInvite(params.inv));
+      if (!this.passwordHash || this.host.creatorConnId === connId) conn.authorized = true;
 
       if (pid && token) {
         const meta = this.players.get(pid);
@@ -287,7 +287,7 @@ export class PokerTable {
       const info = this.conns.get(connId);
       this.conns.delete(connId);
       this.synced.delete(connId);
-      if (this.creatorConnId === connId) this.creatorConnId = null;
+      if (this.host.creatorConnId === connId) this.host.creatorConnId = null;
       this.chairs.dropPromisesTo(connId);
       if (this.isPublic() && !this.hasAudience()) this.arrivals.cancel();
       if (this.names.client && !this.hasAudience()) this.names.scheduleIdleCheck();
@@ -299,7 +299,7 @@ export class PokerTable {
         }
       }
       if (this.isPublic()) { this.chairs.releaseAbsent(); this.arrivals.schedule(); }
-      this.ensureHost();
+      this.host.ensure();
       this.broadcastState();
     });
   }
@@ -646,7 +646,7 @@ export class PokerTable {
     return true;
   }
 
-  private changeConfig(patch: Partial<RoomConfig>): void {
+  changeConfig(patch: Partial<RoomConfig>): void {
     this.state.config = { ...this.state.config, ...patch };
     // A room nobody set up stays without a trace: looking at a random code must not fill the storage.
     if (this.explicitlyConfigured) {
@@ -691,7 +691,7 @@ export class PokerTable {
       this.sendError(connId, 'NOT_COMPETITIVE', 'Nur an Competitive-Tischen möglich.');
       return;
     }
-    if ((msg.type.startsWith('admin:') || msg.type.startsWith('host:')) && seated.playerId !== this.hostPlayerId) {
+    if ((msg.type.startsWith('admin:') || msg.type.startsWith('host:')) && seated.playerId !== this.host.playerId) {
       this.sendError(connId, 'NOT_HOST', 'Nur der Host darf das.');
       return;
     }
@@ -716,10 +716,10 @@ export class PokerTable {
             this.sendError(connId, 'INVALID_AMOUNT', 'Erst nach der Hand mit leerem Stack nachkaufen.');
             return;
           }
-          this.handleRequestRebuy(connId, seated, this.state.config.startingStack);
-          await this.handleApproveRebuy(connId, seated.playerId, true);
+          this.host.handleRequestRebuy(connId, seated, this.state.config.startingStack);
+          await this.host.handleApproveRebuy(connId, seated.playerId, true);
           if (seat.stack > 0) this.handleSitOut(connId, seated, false);
-        } else this.handleRequestRebuy(connId, seated, msg.amount);
+        } else this.host.handleRequestRebuy(connId, seated, msg.amount);
         break;
       case 'emoji:send':
         this.emotes.handleSticker(connId, conn, seated, msg.emojiId);
@@ -736,25 +736,25 @@ export class PokerTable {
         this.reveal.handleRevealRemainingBoard(connId, seated);
         break;
       case 'admin:pause':
-        this.handlePause(msg.paused);
+        this.host.handlePause(msg.paused);
         break;
       case 'admin:approveRebuy':
-        await this.handleApproveRebuy(connId, msg.playerId, msg.approved);
+        await this.host.handleApproveRebuy(connId, msg.playerId, msg.approved);
         break;
       case 'admin:updateBlinds':
-        this.handleUpdateBlinds(connId, msg.smallBlind, msg.bigBlind);
+        this.host.handleUpdateBlinds(connId, msg.smallBlind, msg.bigBlind);
         break;
       case 'admin:forceSitOut':
-        this.handleForceSitOut(connId, msg.playerId);
+        this.host.handleForceSitOut(connId, msg.playerId);
         break;
       case 'admin:kick':
-        await this.handleKick(connId, seated, msg.playerId);
+        await this.host.handleKick(connId, seated, msg.playerId);
         break;
       case 'admin:startHand':
-        this.handleStartHand(connId);
+        this.host.handleStartHand(connId);
         break;
       case 'host:setFillBots':
-        this.handleSetFillBots(msg.enabled);
+        this.host.handleSetFillBots(msg.enabled);
         break;
       case 'table:voteKickAfk':
         this.competitive.handleVoteKick(connId, seated, msg.targetSeatIndex);
@@ -1008,7 +1008,7 @@ export class PokerTable {
     }
     this.arrivals.coolingSeats.delete(seatIndex);
     this.bots.renameThoseCalled(nameKey);
-    this.ensureHost();
+    this.host.ensure();
     this.bots.sync(); // seat freed during the buy-in (or a takeover) is refilled; enables auto-start with bots
     this.scheduleAutoStart();
     this.broadcastState();
@@ -1058,7 +1058,7 @@ export class PokerTable {
         this.scheduleAutoStart();
       }
     }
-    if (this.creatorConnId === connId) this.ensureHost();
+    if (this.host.creatorConnId === connId) this.host.ensure();
   }
 
   private onPlayerWentAway(meta: PlayerMeta): void {
@@ -1090,7 +1090,7 @@ export class PokerTable {
       return;
     }
     const remaining = this.vacateSeat(meta);
-    this.ensureHost();
+    this.host.ensure();
     this.bots.sync(); // a bot takes the free chair again
     this.broadcastState();
     await this.cashOut(meta.playerId, remaining);
@@ -1100,7 +1100,7 @@ export class PokerTable {
    * All-in (or the board is already running out): folding would only burn the player's equity. They stay in until
    * the showdown and are vacated + cashed out when the hand is finished.
    */
-  private leaveAfterHand(meta: PlayerMeta): void {
+  leaveAfterHand(meta: PlayerMeta): void {
     meta.leavePending = true;
     meta.sitOutRequested = true;
     meta.autoFoldPending = false;
@@ -1131,7 +1131,7 @@ export class PokerTable {
     meta.leavePending = false;
     this.state.seats[seat.seatIndex] = null;
     this.state.pendingRebuys = this.state.pendingRebuys.filter((r) => r.playerId !== meta.playerId);
-    if (this.hostPlayerId === meta.playerId) this.hostPlayerId = null;
+    if (this.host.playerId === meta.playerId) this.host.playerId = null;
 
     this.releaseConnections(meta);
     const reaction = this.botSocial.reactions.get(meta.playerId);
@@ -1163,7 +1163,7 @@ export class PokerTable {
   }
 
   /** The player's sockets go on as spectators; only a player who left on their own is recognised again. */
-  private releaseConnections(meta: PlayerMeta): void {
+  releaseConnections(meta: PlayerMeta): void {
     for (const cid of meta.connIds) {
       const c = this.conns.get(cid);
       if (!c) continue;
@@ -1218,202 +1218,15 @@ export class PokerTable {
     }
   }
 
-  ensureHost(): void {
-    const all = this.state.seats.filter((s): s is ServerSeatState => s !== null);
-    for (const s of all) s.isHost = false;
-    if (this.isCompetitive() || this.publicCasual) {
-      this.hostPlayerId = null; // competitive tables have no host: the rules are fixed
-      return;
-    }
-    // A bot is never the host, and at a public table neither is a stranger from the public list.
-    const seated = all.filter((s) => {
-      const m = this.players.get(s.playerId);
-      return !m?.isBot && (!this.isOpenTable() || m?.invited);
-    });
-    let host = this.hostPlayerId ? seated.find((s) => s.playerId === this.hostPlayerId) ?? null : null;
-    if (!host) {
-      this.hostPlayerId = null;
-      const creatorPid = this.creatorConnId ? this.conns.get(this.creatorConnId)?.playerId ?? null : null;
-      const creatorSeat = creatorPid ? seated.find((s) => s.playerId === creatorPid) ?? null : null;
-      if (creatorSeat) {
-        host = creatorSeat;
-      } else if (!this.creatorConnId) {
-        // Creator gone (or room created implicitly): first seat clockwise becomes host.
-        host = seated[0] ?? null;
-      }
-      if (host) {
-        this.hostPlayerId = host.playerId;
-        this.creatorConnId = null; // creator preference applies only to the first host assignment
-      }
-    }
-    for (const s of seated) s.isHost = s.playerId === this.hostPlayerId;
-  }
-
   /* ---------------------------------------- admin ----------------------------------------- */
 
-  private handlePause(paused: boolean): void {
-    if (this.state.settlementError || this.state.isPaused === paused) return;
-    this.state.isPaused = paused;
-    if (paused) {
-      this.botSocial.cancelAll();
-      this.clearTurnTimer();
-      this.clearAutoStartTimer();
-      this.clock.freeze();
-      this.state.turnDeadlineTs = null;
-      if (this.hand?.phase === 'complete') this.state.nextHandAt = null;
-    } else {
-      if (this.hand?.phase === 'betting' && this.state.activeSeatIndex !== null) this.startTurnTimer();
-      this.clock.resume();
-      if (this.arrivals.coolingSeats.size || this.isOpenTable()) this.arrivals.schedule();
-      if (this.hand?.phase === 'complete' && this.clock.task) this.state.nextHandAt = this.clock.task.dueAt;
-      this.scheduleAutoStart();
-    }
-  }
-
-  private handleStartHand(connId: string): void {
-    if (this.hand) {
-      this.sendError(connId, 'HAND_IN_PROGRESS', 'Es läuft bereits eine Hand.');
-      return;
-    }
-    if (this.state.isPaused) {
-      this.sendError(connId, 'PAUSED', 'Der Tisch ist pausiert.');
-      return;
-    }
-    this.autoDeal = true;
-    if (!this.tryStartHand()) {
-      this.sendError(connId, 'NOT_ENOUGH_PLAYERS', 'Mindestens zwei spielbereite Spieler nötig.');
-    }
-  }
-
-  private handleUpdateBlinds(connId: string, smallBlind: number, bigBlind: number): void {
-    if (smallBlind < 1 || bigBlind < smallBlind || bigBlind > 2_000_000) {
-      this.sendError(connId, 'INVALID_BLINDS', 'Ungültige Blinds (SB ≥ 1, BB ≥ SB).');
-      return;
-    }
-    if (this.hand) {
-      this.pendingBlinds = { smallBlind, bigBlind }; // takes effect with the next hand
-    } else {
-      this.pendingBlinds = null;
-      this.changeConfig({ smallBlind, bigBlind });
-    }
-  }
-
-  private handleForceSitOut(connId: string, playerId: string): void {
-    const meta = this.players.get(playerId);
-    const seat = meta ? this.seatOf(meta) : null;
-    if (!meta || !seat) {
-      this.sendError(connId, 'UNKNOWN_PLAYER', 'Spieler nicht am Tisch.');
-      return;
-    }
-    meta.sitOutRequested = true;
-    // Public table: a guest who is told to sit out gets up instead of blocking the chair.
-    if (this.isOpenTable() && meta.isBot) {
-      if (this.isParticipant(seat)) meta.leavePending = true;
-      else {
-        this.bots.retire(meta);
-        this.bots.sync();
-        return;
-      }
-    }
-    if (this.isLive(seat) && this.hand?.phase === 'betting') {
-      if (this.state.activeSeatIndex === seat.seatIndex) {
-        this.applyAction(seat.seatIndex, 'fold', undefined, 'auto');
-      } else if (seat.status === 'active') {
-        meta.autoFoldPending = true;
-      }
-    } else if (!this.isParticipant(seat)) {
-      seat.status = this.idleStatus(seat, meta);
-    }
-  }
-
-  private async handleKick(connId: string, host: PlayerMeta, playerId: string): Promise<void> {
-    const meta = this.players.get(playerId);
-    if (!meta || meta.seatIndex === null) {
-      this.sendError(connId, 'UNKNOWN_PLAYER', 'Spieler nicht am Tisch.');
-      return;
-    }
-    if (meta === host) {
-      this.sendError(connId, 'CANNOT_KICK_SELF', 'Du kannst dich nicht selbst entfernen.');
-      return;
-    }
-    for (const cid of meta.connIds) this.sendError(cid, 'KICKED', 'Du wurdest vom Host vom Tisch entfernt.');
-    // Kicked: token invalidated, sockets stay connected as spectators only. Re-sitting under
-    // the same name restores the cashed-out stack (no fresh buy-in).
-    meta.kicked = true;
-    meta.seatToken = '';
-    const seat = this.seatOf(meta)!;
-    if (this.mustStayInHand(seat)) {
-      // The host decides who sits here, not who wins this pot.
-      this.releaseConnections(meta);
-      this.leaveAfterHand(meta);
-      return;
-    }
-    const remaining = this.vacateSeat(meta);
-    this.ensureHost();
-    this.bots.sync();
-    this.broadcastState();
-    if (!meta.isBot) await this.cashOut(meta.playerId, remaining);
-  }
-
   /* ---------------------------------------- rebuys ---------------------------------------- */
-
-  private handleRequestRebuy(connId: string, meta: PlayerMeta, amount: number): void {
-    const max = this.state.config.startingStack * 10;
-    if (amount < 1 || amount > max) {
-      this.sendError(connId, 'INVALID_AMOUNT', `Der Nachkauf muss zwischen 1 und ${max.toLocaleString('de-DE')} liegen.`);
-      return;
-    }
-    const rest = this.state.pendingRebuys.filter((r) => r.playerId !== meta.playerId);
-    this.state.pendingRebuys = [...rest, { playerId: meta.playerId, name: meta.name, amount }];
-  }
-
-  private async handleApproveRebuy(connId: string, playerId: string, approved: boolean): Promise<void> {
-    const req = this.state.pendingRebuys.find((r) => r.playerId === playerId);
-    if (!req) {
-      this.sendError(connId, 'NO_PENDING_REBUY', 'Keine offene Nachkauf-Anfrage.');
-      return;
-    }
-    this.state.pendingRebuys = this.state.pendingRebuys.filter((r) => r !== req);
-    const meta = this.players.get(playerId);
-    if (!approved || !meta || meta.seatIndex === null) return;
-
-    const result = await this.economy.onPlayerBuyIn({
-      playerId,
-      roomCode: this.roomCode,
-      requestedAmount: req.amount,
-      tierId: this.state.config.tierId,
-    });
-    if (!result.approved || result.grantedStack <= 0) {
-      this.sendError(connId, 'BUYIN_REJECTED', result.reason ?? 'Nachkauf abgelehnt.');
-      return;
-    }
-    const seat = this.seatOf(meta);
-    if (!seat) {
-      await this.cashOut(playerId, result.grantedStack); // left while the economy call was pending
-      return;
-    }
-    meta.totalBuyIn += result.grantedStack;
-    meta.rebuyCount += 1;
-    if (this.isParticipant(seat) && this.hand?.phase !== 'complete') {
-      meta.pendingStackGrant += result.grantedStack; // never add chips to a live hand
-    } else {
-      seat.stack += result.grantedStack;
-      if (!this.isParticipant(seat)) seat.status = this.idleStatus(seat, meta);
-      this.scheduleAutoStart();
-    }
-  }
 
   /* ---------------------------------------- emojis ---------------------------------------- */
 
   /* ---------------------------------------- tomato ---------------------------------------- */
 
   /* ----------------------------------------- bots ----------------------------------------- */
-
-  private handleSetFillBots(enabled: boolean): void {
-    if (this.state.config.fillEmptySeatsWithBots === enabled) return;
-    this.changeConfig({ fillEmptySeatsWithBots: enabled });
-    this.bots.sync();
-  }
 
   isBotSeat(seatIndex: number): boolean {
     const seat = this.state.seats[seatIndex];
@@ -1492,14 +1305,14 @@ export class PokerTable {
       return false;
     }
     this.state.settlementError = undefined;
-    this.handlePause(false);
+    this.host.handlePause(false);
     this.broadcastState();
     return true;
   }
 
   private haltSettlement(reason: NonNullable<PublicTableState['settlementError']>): void {
     this.clock.clear();
-    this.handlePause(true);
+    this.host.handlePause(true);
     this.state.settlementError = reason;
     this.state.nextHandAt = null;
     this.broadcastState();
@@ -2344,7 +2157,7 @@ export class PokerTable {
         else cashOuts.push({ playerId: meta.playerId, amount: this.competitive.settleExit(meta, 'afk_kick') });
       }
     }
-    if (cashOuts.length) this.ensureHost();
+    if (cashOuts.length) this.host.ensure();
     for (const seat of this.state.seats) {
       if (!seat) continue;
       const meta = this.players.get(seat.playerId)!;
@@ -2536,13 +2349,13 @@ export class PokerTable {
     }
   }
 
-  private clearTurnTimer(): void {
+  clearTurnTimer(): void {
     if (this.turnTimer) clearTimeout(this.turnTimer);
     this.turnTimer = null;
     this.botTurns.clear();
   }
 
-  private clearAutoStartTimer(): void {
+  clearAutoStartTimer(): void {
     if (this.autoStartTimer) clearTimeout(this.autoStartTimer);
     this.autoStartTimer = null;
   }
