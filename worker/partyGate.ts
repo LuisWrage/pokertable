@@ -1,5 +1,5 @@
 import { json } from '../party/http';
-import { parseCompetitiveRoomCode } from '../party/roomConfig';
+import { parseCompetitiveRoomCode, parseSetupFromQuery } from '../party/roomConfig';
 
 /** Room codes as the client writes them (src/hooks/useRoute.ts). Anything else never becomes a room. */
 const ROOM_CODE = /^[A-Z0-9-]{4,24}$/;
@@ -25,4 +25,9 @@ export function gateParty(request: Request, lobby: { className: string; name: st
   const clean = new Request(url, request);
   for (const name of INTERNAL_HEADERS) clean.headers.delete(name);
   return clean;
+}
+
+/** True for a request that gives a table rules of its own. The room keeps those for weeks, so they are counted. */
+export function bringsRules(request: Request): boolean {
+  return request.method === 'POST' || parseSetupFromQuery(Object.fromEntries(new URL(request.url).searchParams)) !== null;
 }

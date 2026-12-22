@@ -121,6 +121,13 @@ export class MatchDirectory extends DurableObject<MatchEnv> {
     await this.arm();
   }
 
+  /** RPC from the worker: somebody opens a table with rules of its own. Seconds to wait, 0 when it may open. */
+  async chargeTable(address: string): Promise<number> {
+    const wait = this.budget.chargeTable(address, Date.now());
+    this.ctx.waitUntil(this.arm());
+    return wait;
+  }
+
   /** Public HTTP API, routed by the worker from /api/match/*. */
   async fetch(req: Request): Promise<Response> {
     const url = new URL(req.url);

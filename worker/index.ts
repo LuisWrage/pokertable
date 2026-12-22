@@ -8,6 +8,7 @@ import type { RoomStorageLike } from '../party/persistence/outbox';
 import type { D1Like } from '../party/persistence/ingest';
 import { ledgerSender, runTransport, WAKE_DELAY_MS } from '../party/persistence/transport';
 import { json, readJson } from '../party/http';
+import { addressOf } from '../party/matchmaking/rateLimit';
 import { parseCompetitiveRoomCode, type SavedSetup, type SetupStore } from '../party/roomConfig';
 import { isListableCode } from '../src/utils/publicCasual';
 import type { ServerMessage } from '../src/types/protocol';
@@ -18,7 +19,7 @@ import { checkedResume, opsStatus, poolMismatches, tokenMatches, type OpsResult 
 import { getServerByName } from 'partyserver';
 import { handleAccount, type AccountEnv } from './accounts';
 import { logFailure } from './logFailure';
-import { gateParty } from './partyGate';
+import { bringsRules, gateParty } from './partyGate';
 
 export { MatchDirectory };
 
@@ -247,9 +248,27 @@ export default {
     if (url.pathname.startsWith('/ops/')) return ops(request, url, env);
     // Accounts (Google / Discord sign-in): 404 ACCOUNTS_OFF until the ACCOUNTS var is "on" (needs migration 0008).
     if (url.pathname.startsWith('/api/account/')) return handleAccount(request, env);
-    return (await routePartykitRequest(request, env, { onBeforeConnect: gateParty, onBeforeRequest: gateParty })) ?? env.ASSETS.fetch(request);
+    const gate = async (r: Request, lobby: { className: string; name: string }) => {
+      const passed = gateParty(r, lobby);
+      if (passed instanceof Response || !bringsRules(passed)) return passed;
+      const wait = await waitForTable(passed, env);
+      return wait ? json({ error: 'RATE_LIMITED' }, 429, { 'Retry-After': String(wait) }) : passed;
+    };
+    return (await routePartykitRequest(request, env, { onBeforeConnect: gate, onBeforeRequest: gate })) ?? env.ASSETS.fetch(request);
   },
 } satisfies ExportedHandler<Env>;
+
+/** Seconds until this address may open another table. A directory that does not answer keeps nobody from playing. */
+async function waitForTable(request: Request, env: Env): Promise<number> {
+  if (!env.MatchDirectory) return 0;
+  const directory = env.MatchDirectory.get(env.MatchDirectory.idFromName('global'));
+  try {
+    return await directory.chargeTable(addressOf(request.headers));
+  } catch (err) {
+    logFailure('table_budget_failed', err);
+    return 0;
+  }
+}
 
 /**
  * GET  /ops/outbox/<ROOM>                       -> outbox status of one competitive room (no payloads)
