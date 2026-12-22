@@ -13,7 +13,9 @@ import { ledgerSender, runTransport, WAKE_DELAY_MS } from '../party/persistence/
 import { json, readJson } from '../party/http';
 import { parseCompetitiveRoomCode, type SavedSetup, type SetupStore } from '../party/roomConfig';
 import { isListableCode } from '../src/utils/publicCasual';
+import type { ServerMessage } from '../src/types/protocol';
 import PokerRoom from '../party/pokerRoom';
+import { CLOSE_CODES } from '../party/pokerTable';
 import { MatchDirectory, bracketOfCode, type MatchEnv } from './matchDirectory';
 import { checkedResume, opsStatus, poolMismatches, tokenMatches, type OpsResult } from '../party/persistence/ops';
 import { getServerByName } from 'partyserver';
@@ -131,6 +133,11 @@ export class Main extends Server<Env> {
   }
 
   async onConnect(conn: Connection, ctx: ConnectionContext) {
+    if (bracketOfCode(this.name)?.pool === 'ranked' && !this.ctx.storage.kv.get(OPENED_KEY)) {
+      conn.send(JSON.stringify({ type: 'error', code: 'ROOM_NOT_FOUND', message: 'Diesen Tisch gibt es nicht.' } satisfies ServerMessage));
+      conn.close(CLOSE_CODES.policyViolation, 'not opened by the matchmaker');
+      return;
+    }
     // Regular names first (renew seated ones, lease a few), so the first bots a person sees can be regulars.
     // The socket opens only after onConnect resolves; a slow directory costs at most REGULARS_WAIT_MS.
     const room = this.room;
@@ -205,7 +212,9 @@ export class Main extends Server<Env> {
   }
 
   async mmHold(h: { reservationId: string; playerId: string; seatIndex: number; expiresAt: number }): Promise<boolean> {
-    return this.matchTable().matchHold(h);
+    const ok = this.matchTable().matchHold(h);
+    if (ok) this.ctx.storage.kv.put(OPENED_KEY, true);
+    return ok;
   }
 
   async mmRelease(reservationId: string): Promise<void> {
@@ -227,6 +236,8 @@ export class Main extends Server<Env> {
 
 const REGULARS_WAIT_MS = 400;
 const SETUP_KEY = 'setup';
+/** Set by the matchmaker's first hold. A ranked table counts in the ledger, so an invented code must not open one. */
+const OPENED_KEY = 'opened-by-matchmaker';
 const SETUP_KEPT_MS = 30 * 24 * 3600 * 1000;
 
 export default {
