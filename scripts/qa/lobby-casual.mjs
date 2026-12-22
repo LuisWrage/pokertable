@@ -1,5 +1,5 @@
 /**
- * Casual lobby on small phones: options open, name edit, invalid room code. Text never lies on text, the error and
+ * Casual lobby on small phones: options open, name edit, invalid and unknown room code. Text never lies on text, the error and
  * the retry stay reachable.
  *   node scripts/qa/lobby-casual.mjs <WxH,...> [tag]
  */
@@ -68,7 +68,7 @@ for (const [w, h] of sizes) {
   await join.fill('XY');
   await join.press('Enter');
   await settle(page, 500);
-  const joinProblems = await page.evaluate(() => {
+  const seenProblems = () => page.evaluate(() => {
     const vh = innerHeight; const out = [];
     const err = document.querySelector('.lc-pane--join .lc-error'); const btn = document.querySelector('[data-qa="casual-join"]');
     if (!err) return ['no error shown'];
@@ -81,7 +81,14 @@ for (const [w, h] of sizes) {
     for (const n of err.querySelectorAll('.lc-num, .lc-nowrap')) if (n.getClientRects().length > 1) out.push(`"${n.textContent}" breaks apart`);
     return out;
   });
-  await station('bad-code', joinProblems);
+  await station('bad-code', await seenProblems());
+  // A code nobody opened a table with: said here, not discovered at an empty table.
+  await page.route('**/parties/main/CLUB-*', (route) => route.fulfill({ json: { configured: false, seatsTaken: 0 } }));
+  await join.fill('CLUB-ZZZZZ');
+  await join.press('Enter');
+  await settle(page, 500);
+  const said = await page.locator('.lc-pane--join .lc-error').innerText().catch(() => '');
+  await station('unknown-code', [...(await seenProblems()), ...(/gibt es nicht/.test(said) && new URL(page.url()).pathname === '/' ? [] : [`stays silent: "${said}" at ${page.url()}`])]);
   await page.context().close();
 }
 await browser.close();

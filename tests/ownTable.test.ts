@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { openOwnTable } from '../src/room/ownTable';
+import { isUnknownTable, openOwnTable } from '../src/room/ownTable';
 import { parseSetupFromJson, parseSetupFromQuery } from '../party/roomConfig';
 import type { CreateParams } from '../src/room/roomSession';
 
@@ -28,5 +28,22 @@ describe('opening a table before its link is shown', () => {
     vi.stubGlobal('fetch', vi.fn(async () => { throw new TypeError('offline'); }));
     await expect(openOwnTable('CLUB-AAAAA', rules)).resolves.toBeUndefined();
     expect(parseSetupFromQuery({ sb: '25', bb: '50', creator: rules.creator })).toMatchObject({ creatorKey: rules.creator });
+  });
+});
+
+describe('asking for a table by its code', () => {
+  it('knows a table nobody opened', async () => {
+    vi.stubGlobal('fetch', answer({ configured: false, seatsTaken: 0 }));
+    expect(await isUnknownTable('CLUB-WRONG')).toBe(true);
+  });
+
+  it.each([
+    ['an opened table', answer({ configured: true, seatsTaken: 0 })],
+    ['a table somebody sits at', answer({ configured: false, seatsTaken: 2 })],
+    ['a Competitive table, which gives no answer', answer({ error: 'NOT_FOUND' }, 404)],
+    ['a server that is down', answer({}, 503)],
+  ])('lets the player through to %s', async (_what, f) => {
+    vi.stubGlobal('fetch', f);
+    expect(await isUnknownTable('CLUB-AAAAA')).toBe(false);
   });
 });

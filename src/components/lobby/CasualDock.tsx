@@ -2,8 +2,8 @@ import { watchCasual } from '../../utils/publicCasual';
 import { useEffect, useMemo, useRef, useState, type ChangeEvent, type FormEvent } from 'react';
 import presets from '../../config/lobby-presets.json';
 import { soundEngine } from '../../audio/soundEngine';
-import { extractRoomCode, generateInviteKey, generateRoomCode, roomUrl } from '../../hooks/useRoute';
-import { openOwnTable } from '../../room/ownTable';
+import { extractRoomCode, generateInviteKey, generateRoomCode, roomUrl, splitInviteCode } from '../../hooks/useRoute';
+import { isUnknownTable, openOwnTable } from '../../room/ownTable';
 import { saveCreateParams, type CreateParams } from '../../room/roomSession';
 import { randomCode } from '../../utils/randomCode';
 import { readRecentRooms, recordRecentRoom, smartExtractRoomCode, type RecentRoom } from '../../utils/recentRooms';
@@ -79,7 +79,9 @@ export default function CasualDock({ navigate, active, onPreview }: Props) {
   const [opening, setOpening] = useState(false);
   const [copied, setCopied] = useState(false);
   const [joinInput, setJoinInput] = useState('');
-  const [joinError, setJoinError] = useState(false);
+  /** `code`: not a code at all. `table`: nobody opened a table with it. */
+  const [joinError, setJoinError] = useState<'code' | 'table' | null>(null);
+  const [asking, setAsking] = useState(false);
   const joinActionsRef = useRef<HTMLDivElement>(null);
   // The error opens above the action: bring both back into view, so the retry is never below the visible menu.
   useEffect(() => {
@@ -141,15 +143,23 @@ export default function CasualDock({ navigate, active, onPreview }: Props) {
     const looksPasted = raw.includes('/') || /\s/.test(raw.trim()) || raw.length > 24;
     const extracted = looksPasted ? smartExtractRoomCode(raw) : null;
     setJoinInput(extracted ?? raw.toUpperCase());
-    setJoinError(false);
+    setJoinError(null);
   };
 
-  const join = (e: FormEvent) => {
+  const join = async (e: FormEvent) => {
     e.preventDefault();
     soundEngine.unlock();
+    if (asking) return;
     const code = smartExtractRoomCode(joinInput) ?? extractRoomCode(joinInput);
     if (!code) {
-      setJoinError(true);
+      setJoinError('code');
+      return;
+    }
+    setAsking(true);
+    const unknown = await isUnknownTable(splitInviteCode(code).roomCode);
+    setAsking(false);
+    if (unknown) {
+      setJoinError('table');
       return;
     }
     recordRecentRoom(code);
@@ -369,7 +379,7 @@ export default function CasualDock({ navigate, active, onPreview }: Props) {
           </form>
         )}
 
-        <form className="lc-pane lc-pane--join" onSubmit={join}>
+        <form className="lc-pane lc-pane--join" onSubmit={(e) => void join(e)}>
           <div className="lc-pane-head">
             <h2 className="lc-pane-title">Mit Code beitreten</h2>
           </div>
@@ -391,7 +401,11 @@ export default function CasualDock({ navigate, active, onPreview }: Props) {
           </div>
           {joinError && (
             <p className="lc-error" role="alert" data-qa="join-error">
-              Bitte einen gültigen Einladungslink oder Code eingeben, zum Beispiel <span className="lc-num lc-nowrap">CLUB-XXXXX</span>.
+              {joinError === 'table' ? (
+                'Diesen Tisch gibt es nicht. Prüf den Code oder frag nach einem neuen Link.'
+              ) : (
+                <>Bitte einen gültigen Einladungslink oder Code eingeben, zum Beispiel <span className="lc-num lc-nowrap">CLUB-XXXXX</span>.</>
+              )}
             </p>
           )}
           {recent.length > 0 && (
@@ -405,7 +419,7 @@ export default function CasualDock({ navigate, active, onPreview }: Props) {
                   title={r.label}
                   onClick={() => {
                     setJoinInput(r.code);
-                    setJoinError(false);
+                    setJoinError(null);
                   }}
                 >
                   <span className="lc-num">{r.code}</span>
@@ -415,8 +429,8 @@ export default function CasualDock({ navigate, active, onPreview }: Props) {
           )}
           <div className="lc-pane-actions" ref={joinActionsRef}>
             <span />
-            <button type="submit" className="lc-ghost" data-qa="casual-join">
-              Beitreten
+            <button type="submit" className="lc-ghost" data-qa="casual-join" disabled={asking}>
+              {asking ? 'Wird gesucht …' : 'Beitreten'}
             </button>
           </div>
         </form>
