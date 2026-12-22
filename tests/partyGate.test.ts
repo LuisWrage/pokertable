@@ -20,7 +20,7 @@ describe('gateParty', () => {
   });
 
   it('lets nobody reach another Durable Object or invent room names', () => {
-    expect(status(gateParty(open('/parties/match-directory/x'), { className: 'MatchDirectory', name: 'x' }))).toBe(404);
+    expect(status(gateParty(open('/parties/match-directory/CLUB-AB234'), { className: 'MatchDirectory', name: 'CLUB-AB234' }))).toBe(404);
     for (const name of ['club-ab234', 'A', 'CLUB_AB234', 'X'.repeat(25)]) {
       expect(status(gateParty(open(`/parties/main/${name}`), room(name))), name).toBe(404);
     }
