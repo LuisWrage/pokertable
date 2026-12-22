@@ -68,6 +68,9 @@
   gap: 4px;
 }
 .hud-room .kyoto-col-presets > * { grid-column: span 2; }
+.hud-room.is-column:not(.is-mobile-landscape) .kyoto-col-presets.is-5 > :nth-child(n + 4) { grid-column: span 3; }
+.hud-room.is-column:not(.is-mobile-landscape) .kyoto-col-presets.is-4 > * { grid-column: span 3; }
+.hud-room.is-mobile-landscape .kyoto-col-presets.is-4 > [data-preset='allin'] { grid-column: span 4; }
 .hud-room .kyoto-col .kyoto-preset-btn {
   height: 44px;
   min-width: 0;
