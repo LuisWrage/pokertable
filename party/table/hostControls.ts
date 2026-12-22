@@ -4,8 +4,9 @@ import type { Table } from './table';
 
 /** The host of a private table and what they may do: pause, blinds, sit out, remove, approve rebuys. */
 export class HostControls {
-  creatorConnId: string | null = null;
   playerId: string | null = null;
+  /** The table's creator was host once. From then on they are a player like everybody else. */
+  private creatorServed = false;
 
   constructor(private readonly table: Table) {}
 
@@ -21,22 +22,12 @@ export class HostControls {
       const m = this.table.players.get(s.playerId);
       return !m?.isBot && (!this.table.isOpenTable() || m?.invited);
     });
-    let host = this.playerId ? seated.find((s) => s.playerId === this.playerId) ?? null : null;
-    if (!host) {
-      this.playerId = null;
-      const creatorPid = this.creatorConnId ? this.table.conns.get(this.creatorConnId)?.playerId ?? null : null;
-      const creatorSeat = creatorPid ? seated.find((s) => s.playerId === creatorPid) ?? null : null;
-      if (creatorSeat) {
-        host = creatorSeat;
-      } else if (!this.creatorConnId) {
-        // Creator gone (or room created implicitly): first seat clockwise becomes host.
-        host = seated[0] ?? null;
-      }
-      if (host) {
-        this.playerId = host.playerId;
-        this.creatorConnId = null; // creator preference applies only to the first host assignment
-      }
-    }
+    const creators = this.creatorServed ? [] : [...this.table.conns.values()].filter((c) => c.creator);
+    const creatorSeat = seated.find((s) => creators.some((c) => c.playerId === s.playerId));
+    if (creatorSeat) this.creatorServed = true;
+    // Nobody is host while the creator is here and still stands. Without them it is the first seat clockwise.
+    const host = creatorSeat ?? seated.find((s) => s.playerId === this.playerId) ?? (creators.length ? null : seated[0] ?? null);
+    this.playerId = host?.playerId ?? null;
     for (const s of seated) s.isHost = s.playerId === this.playerId;
   }
 

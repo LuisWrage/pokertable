@@ -35,6 +35,8 @@ export interface CreateParams {
   visibility?: 'private' | 'public';
   /** Public table: key of the invite link (see `splitInviteCode`). */
   inviteKey?: string;
+  /** Known to this browser alone: whoever brings it is the host, even when a friend sat down first. */
+  creator: string;
 }
 
 const createKey = (room: string) => `pokerclub:create:${room}`;
@@ -55,6 +57,7 @@ export function connectQuery(room: string, inviteKey?: string): Record<string, s
     q.timer = String(create.timer);
     q.seats = String(create.seats);
     if (create.visibility) q.vis = create.visibility;
+    if (create.creator) q.creator = create.creator;
   }
   const inv = create?.inviteKey ?? inviteKey;
   if (inv) q.inv = inv;

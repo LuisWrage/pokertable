@@ -1,6 +1,6 @@
 /**
  * "Tisch erstellen" against the local worker: public table created in the lobby, seats fill up, a stranger and an
- * invited guest open it; private table stays empty.
+ * invited guest open it; private table stays empty; a friend is faster than the creator.
  *   npm run build && WRANGLER_SEND_METRICS=false npx wrangler dev --local --config wrangler.local.jsonc --port 8787
  *   NO_PROXY=localhost node scripts/qa/open-table-local.mjs [outDir]
  */
@@ -101,8 +101,42 @@ async function privateRun(size) {
   await page.context().close();
 }
 
+const sit = async (page) => {
+  await qa(page, 'empty-seat').click();
+  await page.getByRole('button', { name: 'Platz nehmen' }).click();
+  await page.waitForTimeout(800);
+};
+
+/** The friend opens the link while the creator still stands in the lobby. */
+async function fasterFriend(size) {
+  const host = await open(size, '/', 'Luis');
+  await qa(host, 'casual-create-open').click();
+  await host.getByRole('radio', { name: '25/50' }).click();
+  await host.getByRole('radio', { name: '4', exact: true }).click();
+  await host.getByRole('button', { name: 'Timer und Passwort' }).click();
+  await host.locator('#lobby-pw').fill('pizza');
+  await qa(host, 'casual-create').click();
+  await qa(host, 'casual-enter').waitFor();
+  const path = new URL(await host.locator('#lobby-invite').inputValue()).pathname;
+  const friend = await open(size, path, 'Freund');
+  check(!friend.wire.some((f) => f.includes('"state:sync"')), 'faster friend: is asked for the password first');
+  await friend.locator('input[type="password"]').fill('pizza');
+  await friend.keyboard.press('Enter');
+  await friend.waitForTimeout(1500);
+  const rules = state(friend).config;
+  check(rules.smallBlind === 25 && rules.bigBlind === 50 && rules.maxSeats === 4, `faster friend: finds the rules (${rules.smallBlind}/${rules.bigBlind}, ${rules.maxSeats} seats)`);
+  await sit(friend);
+  check(state(friend).seats.some((s) => s?.name === 'Freund'), 'faster friend: sits down first');
+  await qa(host, 'casual-enter').click();
+  await host.waitForTimeout(1500);
+  await sit(host);
+  check(state(host).seats.find((s) => s?.isHost)?.name === 'Luis', 'faster friend: the creator is still the host');
+  await shot(host, `${size}-9-faster-friend`);
+  for (const p of [host, friend]) await p.context().close();
+}
+
 const only = process.env.SIZES?.split(',') ?? Object.keys(SIZES); // e.g. SIZES=laptop,flat
-await Promise.all([...only.map(publicRun), privateRun('desktop'), privateRun('small')]);
+await Promise.all([...only.map(publicRun), privateRun('desktop'), privateRun('small'), fasterFriend('desktop')]);
 await browser.close();
 console.log(fails.length ? `\n${fails.length} FAILED` : '\nall open table checks passed');
 process.exit(fails.length ? 1 : 0);

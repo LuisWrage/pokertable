@@ -16,6 +16,8 @@ export class RoomSetup {
   configured = false;
   /** Public table of a player: key of the invite link. Server-only, never part of the state. */
   inviteKey: string | null = null;
+  /** Secret of the browser that made this table. Server-only, never part of the state. */
+  creatorKey: string | null = null;
   pendingBlinds: { smallBlind: number; bigBlind: number } | null = null;
 
   constructor(private readonly table: Table) {}
@@ -56,6 +58,7 @@ export class RoomSetup {
     const open = config.visibility === 'public';
     const pw = open ? null : normalizePassword(setup.password); // a public table is open to everyone
     this.inviteKey = open ? setup.inviteKey ?? null : null;
+    this.creatorKey = setup.creatorKey ?? null;
     this.passwordHash = pw ? await hashPassword(this.table.roomCode, pw) : null;
     this.table.state.seats = Array.from({ length: config.maxSeats }, () => null);
     this.configured = true;
@@ -76,7 +79,8 @@ export class RoomSetup {
     this.table.state.config = { ...this.table.state.config, ...patch };
     // A room nobody set up stays without a trace: looking at a random code must not fill the storage.
     if (this.configured) {
-      this.table.setupStore?.save({ config: this.table.state.config, passwordHash: this.passwordHash, inviteKey: this.inviteKey });
+      const { passwordHash, inviteKey, creatorKey } = this;
+      this.table.setupStore?.save({ config: this.table.state.config, passwordHash, inviteKey, creatorKey });
     }
   }
 
@@ -84,6 +88,10 @@ export class RoomSetup {
     if (!this.pendingBlinds) return;
     this.change(this.pendingBlinds);
     this.pendingBlinds = null;
+  }
+
+  isCreator(candidate: string | undefined): boolean {
+    return Boolean(candidate && this.creatorKey && safeEqual(candidate, this.creatorKey));
   }
 
   bringsInvite(candidate: string | undefined): boolean {

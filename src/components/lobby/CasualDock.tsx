@@ -2,8 +2,10 @@ import { watchCasual } from '../../utils/publicCasual';
 import { useEffect, useMemo, useRef, useState, type ChangeEvent, type FormEvent } from 'react';
 import presets from '../../config/lobby-presets.json';
 import { soundEngine } from '../../audio/soundEngine';
-import { generateInviteKey, generateRoomCode, roomUrl, extractRoomCode } from '../../hooks/useRoute';
-import { saveCreateParams } from '../../room/roomSession';
+import { extractRoomCode, generateInviteKey, generateRoomCode, roomUrl } from '../../hooks/useRoute';
+import { openOwnTable } from '../../room/ownTable';
+import { saveCreateParams, type CreateParams } from '../../room/roomSession';
+import { randomCode } from '../../utils/randomCode';
 import { readRecentRooms, recordRecentRoom, smartExtractRoomCode, type RecentRoom } from '../../utils/recentRooms';
 import { copyText } from '../../utils/copyText';
 import { fmtChips } from '../../utils/format';
@@ -74,6 +76,7 @@ export default function CasualDock({ navigate, active, onPreview }: Props) {
   const [isPublic, setIsPublic] = useState(false);
   const [moreOpen, setMoreOpen] = useState(false);
   const [created, setCreated] = useState<string | null>(null);
+  const [opening, setOpening] = useState(false);
   const [copied, setCopied] = useState(false);
   const [joinInput, setJoinInput] = useState('');
   const [joinError, setJoinError] = useState(false);
@@ -97,13 +100,14 @@ export default function CasualDock({ navigate, active, onPreview }: Props) {
     if (active) setRecent(readRecentRooms(2));
   }, [active]);
 
-  const create = (e: FormEvent) => {
+  const create = async (e: FormEvent) => {
     e.preventDefault();
     soundEngine.unlock();
-    if (!stackValid) return;
+    if (!stackValid || opening) return;
     const code = generateRoomCode();
     const inviteKey = isPublic ? generateInviteKey() : undefined;
-    saveCreateParams(code, {
+    const rules: CreateParams = {
+      creator: randomCode(16),
       sb,
       bb,
       stack,
@@ -112,7 +116,11 @@ export default function CasualDock({ navigate, active, onPreview }: Props) {
       visibility: isPublic ? 'public' : 'private',
       ...(inviteKey ? { inviteKey } : {}),
       ...(!isPublic && password.trim() ? { pw: password.trim() } : {}),
-    });
+    };
+    saveCreateParams(code, rules);
+    setOpening(true);
+    await openOwnTable(code, rules);
+    setOpening(false);
     const inviteCode = inviteKey ? `${code}-${inviteKey}` : code;
     recordRecentRoom(inviteCode, `${blindsLabel(stake)} · ${seats} Plätze`);
     setRecent(readRecentRooms(2));
@@ -211,7 +219,7 @@ export default function CasualDock({ navigate, active, onPreview }: Props) {
             </div>
           </div>
         ) : (
-          <form className="lc-pane lc-pane--create" onSubmit={create}>
+          <form className="lc-pane lc-pane--create" onSubmit={(e) => void create(e)}>
             <div className="lc-pane-head">
               <h2 className="lc-pane-title">Tisch erstellen</h2>
             </div>
@@ -354,8 +362,8 @@ export default function CasualDock({ navigate, active, onPreview }: Props) {
               >
                 {moreOpen ? 'Weniger Optionen' : isPublic ? 'Zug-Timer' : 'Timer und Passwort'}
               </button>
-              <button type="submit" className="lc-cta" data-qa="casual-create">
-                Tisch eröffnen
+              <button type="submit" className="lc-cta" data-qa="casual-create" disabled={opening}>
+                {opening ? 'Wird eröffnet …' : 'Tisch eröffnen'}
               </button>
             </div>
           </form>

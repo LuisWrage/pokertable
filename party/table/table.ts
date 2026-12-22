@@ -126,6 +126,7 @@ export class Table {
       if (saved) {
         this.setup.passwordHash = saved.passwordHash;
         this.setup.inviteKey = saved.inviteKey;
+        this.setup.creatorKey = saved.creatorKey;
         this.setup.configured = true;
       }
     }

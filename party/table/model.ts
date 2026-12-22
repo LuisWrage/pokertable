@@ -27,6 +27,8 @@ export interface ConnInfo {
   wrongPasswords: number;
   /** Public table of a player: this socket brought the invite key (or created the table). */
   invited: boolean;
+  /** The browser that made this table. */
+  creator: boolean;
   /** Emoji cooldown keyed per connection (survives leave / rejoin under a new identity). */
   lastEmojiTs: number;
 }

@@ -30,19 +30,20 @@ export class Connections {
         authorized: false,
         wrongPasswords: 0,
         invited: false,
+        creator: this.table.setup.isCreator(params.creator),
         lastEmojiTs: Number.NEGATIVE_INFINITY,
       };
       this.table.conns.set(connId, conn);
 
       const setup = parseSetupFromQuery(params);
       if (setup && (await this.table.setup.apply(setup, connId))) {
-        this.table.host.creatorConnId = connId;
+        conn.creator = true;
         this.table.bots.sync();
         // The room only now knows that it is public: lease the first regular names before the first guest arrives.
         if (this.table.isOpenTable()) void this.table.names.prepare();
       }
-      conn.invited = this.table.isOpenTable() && (this.table.host.creatorConnId === connId || this.table.setup.bringsInvite(params.inv));
-      if (!this.table.setup.passwordHash || this.table.host.creatorConnId === connId) conn.authorized = true;
+      conn.invited = this.table.isOpenTable() && (conn.creator || this.table.setup.bringsInvite(params.inv));
+      if (!this.table.setup.passwordHash || conn.creator) conn.authorized = true;
 
       if (pid && token) {
         const meta = this.table.players.get(pid);
@@ -84,7 +85,6 @@ export class Connections {
       const info = this.table.conns.get(connId);
       this.table.conns.delete(connId);
       this.table.view.synced.delete(connId);
-      if (this.table.host.creatorConnId === connId) this.table.host.creatorConnId = null;
       this.table.chairs.dropPromisesTo(connId);
       if (this.table.isPublic() && !this.table.hasAudience()) this.table.arrivals.cancel();
       if (this.table.names.client && !this.table.hasAudience()) this.table.names.scheduleIdleCheck();
@@ -232,7 +232,7 @@ export class Connections {
         this.table.dealing.scheduleAutoStart();
       }
     }
-    if (this.table.host.creatorConnId === connId) this.table.host.ensure();
+    if (conn.creator) this.table.host.ensure();
   }
 
   private onPlayerWentAway(meta: PlayerMeta): void {
