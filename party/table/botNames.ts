@@ -117,7 +117,7 @@ export class BotNames {
           meta.leavePending = true;
           meta.sitOutRequested = true;
         } else {
-          this.table.removeBot(meta);
+          this.table.bots.remove(meta);
           changed = true;
         }
       }

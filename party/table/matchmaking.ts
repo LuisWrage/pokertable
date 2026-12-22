@@ -83,7 +83,7 @@ export class Matchmaking {
       for (const i of this.freeSeats()) {
         const occupied = this.table.state.seats.filter(Boolean).length + this.holds.size;
         if (added >= count || occupied >= target) break;
-        this.table.addBot(i);
+        this.table.bots.add(i);
         added += 1;
       }
       if (added) {
@@ -107,7 +107,7 @@ export class Matchmaking {
     if (!pick || pick.seatIndex === null) return -1;
     const seatIndex = pick.seatIndex;
     if (idle) {
-      this.table.removeBot(pick);
+      this.table.bots.remove(pick);
       this.table.broadcastState();
     } else {
       pick.leavePending = true;

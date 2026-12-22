@@ -71,9 +71,9 @@ export class Arrivals {
         // A person may have taken the original chair while this callback was pending.
         const index = this.freeSeat();
         if (index < 0) return;
-        this.table.addBot(index);
+        this.table.bots.add(index);
         if (this.table.isOpenTable()) this.pairFollows = followsClosely(this.table.state.seats.filter(Boolean).length, this.table.botRng);
-        this.table.syncBotSeats();
+        this.table.bots.sync();
         this.table.broadcastState();
       });
     }, this.table.timings.botArrivalMs ?? delay);
