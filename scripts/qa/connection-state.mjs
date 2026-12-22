@@ -66,8 +66,9 @@ const scenes = {
 
   async 'silent table'({ page, id, size }) {
     await page.clock.install();
-    await page.routeWebSocket(/\/parties\/main\//, () => undefined);
+    const asked = new Promise((resolve) => void page.routeWebSocket(/\/parties\/main\//, resolve));
     await page.goto(`${BASE}/room/${ROOM}`);
+    await asked;
     await gate(page).waitFor();
     check((await gate(page).textContent()).includes('wird geladen'), `${id} loading is announced`);
     await page.clock.fastForward(7000);
