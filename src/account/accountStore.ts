@@ -25,57 +25,56 @@ function takeReturnResult(): ReturnResult | null {
   return RESULTS.find((known) => known === r) ?? 'fehler';
 }
 
-let sync: ReturnType<typeof createAccountSync> | null = null;
-
 /** Equip clicks come in bursts (sticker tray): one write after they settle. */
 const SETTLE_MS = 600;
 
-function accountSync() {
-  if (sync) return sync;
-  const started = createAccountSync({
-    ask: askServer,
-    storage: deviceStore,
-    cameBack: takeReturnResult(),
-    device: {
-      readLoadout: getLoadout,
-      writeLoadout: setLoadout,
-      writeName(name) {
-        deviceStore.setItem(NAME_KEY, name);
-        updateProfile((p) => (p.displayName === name ? p : { ...p, displayName: name }));
-      },
-      guest() {
-        const profile = readProfile();
-        return {
-          matchId: matchPlayerId(),
-          competitiveId: profile.playerId,
-          name: deviceStore.getItem(NAME_KEY) ?? profile.displayName,
-          loadout: getLoadout(),
-          profile,
-        };
-      },
+const sync = createAccountSync({
+  ask: askServer,
+  storage: deviceStore,
+  device: {
+    readLoadout: getLoadout,
+    writeLoadout: setLoadout,
+    writeName(name) {
+      deviceStore.setItem(NAME_KEY, name);
+      updateProfile((p) => (p.displayName === name ? p : { ...p, displayName: name }));
     },
-  });
-  sync = started;
-  let settle: ReturnType<typeof setTimeout> | undefined;
-  subscribeLoadout(() => {
-    clearTimeout(settle);
-    settle = setTimeout(() => void started.save(), SETTLE_MS);
-  });
-  void started.load();
-  return started;
+    guest() {
+      const profile = readProfile();
+      return {
+        matchId: matchPlayerId(),
+        competitiveId: profile.playerId,
+        name: deviceStore.getItem(NAME_KEY) ?? profile.displayName,
+        loadout: getLoadout(),
+        profile,
+      };
+    },
+  },
+});
+
+let started = false;
+
+/** The first screen that shows the account asks the server; from then on every change of the look is written back. */
+function subscribe(fn: () => void): () => void {
+  if (!started) {
+    started = true;
+    let settle: ReturnType<typeof setTimeout> | undefined;
+    subscribeLoadout(() => {
+      clearTimeout(settle);
+      settle = setTimeout(() => void sync.save(), SETTLE_MS);
+    });
+    void sync.load(takeReturnResult());
+  }
+  return sync.subscribe(fn);
 }
 
-export function useAccount(): AccountState {
-  const account = accountSync();
-  return useSyncExternalStore(account.subscribe, account.get, account.get);
-}
+export const useAccount = (): AccountState => useSyncExternalStore(subscribe, sync.get, sync.get);
 
 /** Full-page round trip to the provider; we come back to /?konto=<result>. */
 export function signInWith(provider: ProviderId, link = false) {
   window.location.assign(`/api/account/oauth/${provider}/start${link ? '?link=1' : ''}`);
 }
 
-export const renameAccount = (name: string) => accountSync().rename(name);
-export const clearReturned = () => accountSync().shown();
-export const signOut = () => accountSync().signOut();
-export const deleteAccount = () => accountSync().remove();
+export const renameAccount = (name: string) => sync.rename(name);
+export const clearReturned = () => sync.shown();
+export const signOut = () => sync.signOut();
+export const deleteAccount = () => sync.remove();

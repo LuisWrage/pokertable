@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { createAccountSync, type Account, type ReturnResult } from '../src/account/accountSync';
+import { createAccountSync, type Account } from '../src/account/accountSync';
 import type { CosmeticLoadout } from '../src/cosmetics/loadout';
 import type { Question, ServerAnswer } from '../src/utils/ownServer';
 import { memoryStorage } from './support/memoryStorage';
@@ -28,8 +28,8 @@ function world(account: Partial<Account> | null = {}) {
   };
   const storage = memoryStorage();
   const device = { name: 'Gast', loadout: {} as CosmeticLoadout };
-  const open = (cameBack: ReturnResult | null = null) => createAccountSync({
-    ask, storage, cameBack,
+  const open = () => createAccountSync({
+    ask, storage,
     device: {
       readLoadout: () => device.loadout,
       writeLoadout: (l) => { device.loadout = l; },
@@ -105,9 +105,9 @@ describe('account and device', () => {
   it('lets the server decide on a fresh sign-in, and tries the hand-over again if it got lost', async () => {
     const { server, device, open } = world();
     device.name = 'Tischkönig';
-    const sync = open('neu');
+    const sync = open();
     server.up = false;
-    await sync.load();
+    await sync.load('neu');
     expect(sync.get()).toMatchObject({ status: 'unreachable', returned: null });
     server.up = true;
     await vi.advanceTimersByTimeAsync(3000);
@@ -136,7 +136,7 @@ describe('account and device', () => {
     device.loadout = WASHI;
     first.rename('Gast 2');
     server.account = mine;
-    await open('angemeldet').load();
+    await open().load('angemeldet');
     expect(server.asked.filter((a) => a === 'PATCH me')).toHaveLength(0);
   });
 

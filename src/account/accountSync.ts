@@ -46,8 +46,6 @@ interface Deps {
   ask: (path: string, question?: Question) => Promise<ServerAnswer>;
   device: AccountDevice;
   storage: BrowserStorage;
-  /** How the page was opened: the result of a round trip, or null. */
-  cameBack: ReturnResult | null;
 }
 
 /** What the account had when this device last heard from it, and what it has not been told yet. */
@@ -60,10 +58,10 @@ interface Memo {
 const MEMO_KEY = 'pokerclub:account-sync';
 const RETRY_MS = [3000, 10_000, 30_000, 60_000];
 
-export function createAccountSync({ ask, device, storage, cameBack }: Deps) {
+export function createAccountSync({ ask, device, storage }: Deps) {
   let state: AccountState = { status: 'loading', account: null, providers: [], returned: null, busy: false };
   const listeners = new Set<() => void>();
-  let result = cameBack;
+  let result: ReturnResult | null = null;
   let tries = 0;
   let timer: ReturnType<typeof setTimeout> | null = null;
   let writing = false;
@@ -181,7 +179,11 @@ export function createAccountSync({ ask, device, storage, cameBack }: Deps) {
       listeners.add(fn);
       return () => void listeners.delete(fn);
     },
-    load,
+    /** `cameBack`: the page was opened by the return from a provider, with this result. */
+    load(cameBack: ReturnResult | null = null) {
+      result = cameBack;
+      return load();
+    },
     save,
     rename(name: string) {
       const known = memo(); // only there while somebody is signed in, also if the server is out of reach
