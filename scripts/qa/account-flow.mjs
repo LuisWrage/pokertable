@@ -92,6 +92,27 @@ await B.page.reload();
 await settle(B.page, 1200);
 check(JSON.parse((await ls(B.page, 'pokerclub:loadout')) ?? '{}').deck === 'deck_kintsugi', 'phone picks up the new card back on its next visit');
 
+// The server is away while the phone opens the page and renames itself: nothing is lost, it arrives later.
+await B.page.route('**/api/account/**', (route) => route.abort());
+await B.page.reload();
+await settle(B.page, 1200);
+await tap(B.page, '[data-qa="account"]');
+await settle(B.page, 500);
+check((await sheetStatus(B.page)) === 'unreachable', 'server away: the sheet says so instead of "no accounts"');
+await shot(B.page, `${tag}/393x852-3-unreachable`);
+await tap(B.page, '[data-qa="name"]');
+await B.page.locator('[data-qa="name-edit"]').fill('Ohne Netz');
+await B.page.keyboard.press('Enter');
+await B.page.unroute('**/api/account/**');
+await B.page.waitForFunction(() => document.querySelector('[data-qa="account-sheet"]')?.getAttribute('data-status') === 'signed-in', null, { timeout: 15000 }).catch(() => {});
+await settle(B.page, 800);
+check((await me(B.page)).account?.name === 'Ohne Netz', 'the name chosen meanwhile reaches the account');
+check((await B.page.locator('[data-qa="name"]').textContent()) === 'Ohne Netz', 'and stays on the phone');
+await tap(B.page, '[data-qa="name"]');
+await B.page.locator('[data-qa="name-edit"]').fill('Kyoto Luis');
+await B.page.keyboard.press('Enter');
+await settle(B.page, 800);
+
 // Desktop connects Discord as a second way in.
 await A.setUser('Luis');
 await tap(A.page, '[data-qa="account"]');
@@ -106,7 +127,12 @@ check(((await me(A.page)).account?.logins ?? []).join() === 'discord,google', 'a
 const csrf = await A.page.evaluate(() => fetch('/api/account/me', { method: 'DELETE', headers: { 'Content-Type': 'text/plain' }, body: '{}' }).then((r) => r.status));
 check(csrf === 415, `plain form post refused (${csrf})`);
 
-// Sign out on the desktop: guest again, the phone stays signed in.
+// Sign out on the desktop: not while the server is away, then guest again; the phone stays signed in.
+await A.page.route('**/api/account/logout', (route) => route.abort());
+await tap(A.page, '[data-qa="signout"]');
+await settle(A.page, 500);
+check((await sheetStatus(A.page)) === 'signed-in' && ((await A.page.locator('[data-qa="account-line"]').textContent()) ?? '').startsWith('Das hat nicht geklappt'), 'a failed sign-out says so and stays signed in');
+await A.page.unroute('**/api/account/logout');
 await tap(A.page, '[data-qa="signout"]');
 await settle(A.page, 800);
 check((await sheetStatus(A.page)) === 'guest', 'signed out: guest sheet');
@@ -132,7 +158,7 @@ check((await sheetStatus(B.page)) === 'guest', 'deleted: phone is a guest');
 check((await me(B.page)).account === null, 'no session after delete');
 
 for (const [n, d] of [['desktop', A], ['phone', B]]) {
-  const errs = d.errors.filter((e) => !/Failed to load resource.*(401|404|415)/.test(e));
+  const errs = d.errors.filter((e) => !/Failed to load resource.*(401|404|415|ERR_FAILED)/.test(e));
   check(errs.length === 0, `${n}: no console errors ${errs.slice(0, 3).join(' | ')}`);
 }
 await browser.close();

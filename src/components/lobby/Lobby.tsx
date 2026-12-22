@@ -16,6 +16,7 @@ import CasualDock from './CasualDock';
 import CosmeticShopView from './CosmeticShopView';
 import AccountSheet from './AccountSheet';
 import { renameAccount, useAccount } from '../../account/accountStore';
+import type { AccountStatus } from '../../account/accountSync';
 import LobbyStageCanvas from './LobbyStageCanvas';
 import LobbyTopBar from './LobbyTopBar';
 import { commitPlayerName, isTableView, readLobbyView, readPlayerName, writeLobbyView, type LobbyView } from './lobbyState';
@@ -37,6 +38,9 @@ interface Props {
 }
 
 const samePreview = <T extends object>(a: T, b: T) => (Object.keys(a) as Array<keyof T>).every((k) => a[k] === b[k]);
+
+/** The way to the account beside the name. Missing while there is nothing to open. */
+const ACCOUNT_LABEL: Partial<Record<AccountStatus, string>> = { guest: 'Anmelden', 'signed-in': 'Konto', unreachable: 'Konto' };
 
 /**
  * Fullscreen lobby: the lit poker room fills the viewport and is the interface. One flat top line switches between
@@ -162,7 +166,7 @@ export default function Lobby({ navigate }: Props) {
           name={name}
           onCommitName={onCommitName}
           editRequest={nameEditRequest}
-          accountLabel={account.status === 'guest' ? 'Anmelden' : account.status === 'signed-in' ? 'Konto' : null}
+          accountLabel={ACCOUNT_LABEL[account.status] ?? null}
         />
       </div>
 

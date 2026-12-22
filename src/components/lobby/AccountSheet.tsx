@@ -37,6 +37,8 @@ export default function AccountSheet() {
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [line, setLine] = useState<string | null>(returned ? RETURN_LINE[returned] : null);
 
+  const outcome = (done: string) => (ok: boolean) => setLine(ok ? done : RETURN_LINE.fehler);
+
   useEffect(() => {
     if (!returned) return;
     setLine(RETURN_LINE[returned]);
@@ -45,13 +47,17 @@ export default function AccountSheet() {
 
   if (status === 'loading') return null;
 
-  if (status === 'off') {
+  if (status === 'off' || status === 'unreachable') {
     return (
-      <section className="lc-sheet lc-account" data-qa="account-sheet" data-status="off">
+      <section className="lc-sheet lc-account" data-qa="account-sheet" data-status={status}>
         <header className="lc-sheet-head">
           <div className="lc-sheet-heading">
             <h2 className="lc-sheet-title">Konto</h2>
-            <p className="lc-sheet-sub">Konten kommen bald. Bis dahin bleiben Name und Look auf diesem Gerät.</p>
+            <p className="lc-sheet-sub" role="status">
+              {status === 'off'
+                ? 'Konten kommen bald. Bis dahin bleiben Name und Look auf diesem Gerät.'
+                : 'Dein Konto ist gerade nicht erreichbar. Du kannst trotzdem spielen; was du hier änderst, reichen wir nach.'}
+            </p>
           </div>
         </header>
       </section>
@@ -109,7 +115,7 @@ export default function AccountSheet() {
         ))}
         <div className="lc-account-row">
           <span>Auf diesem Gerät abmelden</span>
-          <button type="button" className="lc-ghost" disabled={busy} onClick={() => void signOut()} data-qa="signout">
+          <button type="button" className="lc-ghost" disabled={busy} onClick={() => void signOut().then(outcome('Abgemeldet. Du spielst als Gast weiter.'))} data-qa="signout">
             Abmelden
           </button>
         </div>
@@ -125,7 +131,7 @@ export default function AccountSheet() {
                 className="lc-ghost is-danger"
                 disabled={busy}
                 data-qa="delete-confirm"
-                onClick={() => void deleteAccount().then((ok) => setLine(ok ? 'Konto gelöscht. Du spielst als Gast weiter.' : RETURN_LINE.fehler))}
+                onClick={() => void deleteAccount().then(outcome('Konto gelöscht. Du spielst als Gast weiter.'))}
               >
                 Löschen
               </button>
