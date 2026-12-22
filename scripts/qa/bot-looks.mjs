@@ -2,7 +2,7 @@
  * Bots wear cosmetics in different amounts (party/botLook.ts): a 9-seat bot table where at least one bot wears
  * nothing, one a single piece and one a whole set. Checks that the table draws every worn frame, card back, badge
  * and title, that bare bots stay bare, that no bot chip set shows (one table, one kind of chips), and that the page has no
- * errors.
+ * errors. A worn title stands on one line inside its circle, or is left out where the circle is too small for it.
  *   node scripts/qa/bot-looks.mjs [WxH,...] [tag]
  */
 import fs from 'node:fs';
@@ -14,7 +14,7 @@ fs.mkdirSync(OUT, { recursive: true });
 const fails = [];
 const check = (ok, m) => { console.log(`${ok ? 'ok  ' : 'FAIL'} ${m}`); if (!ok) fails.push(m); };
 const browser = await launch();
-const sizes = (process.argv[2] ?? '1440x900,393x852').split(',').map((s) => s.split('x').map(Number));
+const sizes = (process.argv[2] ?? '1440x900,1024x768,844x390,393x852').split(',').map((s) => s.split('x').map(Number));
 const SLOTS = ['frame', 'deck', 'chips', 'throw', 'badge', 'title', 'win'];
 const worn = (seat) => SLOTS.filter((k) => seat[k]);
 
@@ -33,7 +33,7 @@ async function variedRoom() {
 for (const [w, h] of sizes) {
   const id = `${w}x${h}`;
   const room = await variedRoom();
-  const page = await openPage(browser, { w, h, ...(w < 600 ? { touch: true } : {}) });
+  const page = await openPage(browser, { w, h, ...(Math.min(w, h) < 600 ? { touch: true } : {}) });
   const errors = [];
   page.on('pageerror', (e) => errors.push(String(e)));
   page.on('console', (m) => m.type() === 'error' && errors.push(m.text()));
@@ -83,6 +83,34 @@ for (const [w, h] of sizes) {
   const anyDeck = room.state().seats.some((s) => s?.isBot && s.deck && s.hasCards);
   if (anyDeck) check(backs > 0, `${id} a bot's own card back shows on its cards (${backs} imgs)`);
   check(errors.length === 0, `${id} no page errors ${errors.slice(0, 2).join(' | ')}`);
+  await page.close();
+  room.table.dispose?.();
+}
+
+// Worn titles on every seat of a six-seat table (marked bots carry BOT instead, so these are players).
+const TITLES = ['title_quiet_shark', 'title_night_owl'];
+for (const [w, h] of sizes) {
+  const wear = (st) => ({ ...st, seats: st.seats.map((s, i) => s && { ...s, isHost: false, title: TITLES[i % TITLES.length] }) });
+  const room = await new MockRoom({ seats: 6, patch: wear }).init();
+  const page = await openPage(browser, { w, h, ...(Math.min(w, h) < 600 ? { touch: true } : {}) });
+  await room.attach(page);
+  await page.goto(`${BASE}/room/CLUB-QA234`);
+  await room.seatHero(0, 'Luis');
+  await room.fill(0);
+  await page.waitForFunction(() => document.querySelectorAll('[data-qa="seat"]').length === 6, null, { timeout: 15000 });
+  await settle(page, 900);
+  await page.screenshot({ path: `${OUT}/titles-${w}x${h}.png` });
+  const seen = await page.evaluate(() => [...document.querySelectorAll('[data-qa="seat"]')].map((el) => {
+    const words = document.createRange();
+    words.selectNodeContents(el.querySelector('[data-qa="seat-title"]'));
+    const t = words.getBoundingClientRect();
+    const c = el.querySelector('.kyoto-seat-body').getBoundingClientRect();
+    // How far the ends of the line lie from the centre of the circle (1 = its outer edge, the wood starts at 0.84).
+    const reach = Math.hypot(t.width / 2, t.top + t.height / 2 - c.top - c.height / 2) / (c.width / 2);
+    return { shown: t.width > 0, lines: words.getClientRects().length, reach: Number(reach.toFixed(2)) };
+  }));
+  const bad = seen.filter((t) => t.shown && (t.lines > 1 || t.reach > 0.86));
+  check(!bad.length, `${w}x${h} worn titles: ${seen.filter((t) => t.shown).length} of 6 shown, one line inside the circle ${bad.length ? JSON.stringify(bad) : ''}`);
   await page.close();
   room.table.dispose?.();
 }

@@ -95,6 +95,7 @@
   letter-spacing: 0;
   color: rgba(210, 194, 172, 0.72);
   line-height: 1;
+  white-space: nowrap;
 }
 .kyoto-stage .kyoto-player-name {
   max-width: 100%;
@@ -205,7 +206,7 @@
   filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.55));
 }
 /* Worn title: same quiet line as "Host", never brighter than the name. */
-.kyoto-stage .kyoto-seat-title { color: rgba(210, 194, 172, 0.78); }
+.kyoto-stage .kyoto-seat-title { letter-spacing: -0.03em; color: rgba(210, 194, 172, 0.78); }
 
 /* ---------- Floor light under the stool ---------- */
 .kyoto-stage .kyoto-floor-light {

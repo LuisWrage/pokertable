@@ -284,6 +284,13 @@ html:has(.m-room) body {
 /* Host / bot hints are the first thing to go: they show only while the stool has no status line and the stack is
    short enough for the lower, narrower part of the circle. */
 .kyoto-stage.is-portrait .kyoto-host { font-size: 9px; }
+/* A worn title is wider than "Host": the lines sit a little lower, where the circle takes it. The smaller stools of
+   seven to nine seats and of very narrow phones have no room for it. */
+.kyoto-stage.is-portrait .kyoto-stool-text:has(> .kyoto-seat-title) { padding-top: 7px; }
+.kyoto-stage.is-portrait:not(.is-roomy) .kyoto-seat-title { display: none; }
+@container (max-width: 379px) {
+  .kyoto-stage.is-portrait .kyoto-seat-title { display: none; }
+}
 .kyoto-stage.is-portrait .kyoto-stool-text:has(.kyoto-player-action-tag, .is-wide, .is-long, .is-xlong) .kyoto-host { display: none; }
 .kyoto-stage.is-portrait .kyoto-takeover-hint { font-size: var(--text-10); }
 /* Free seat: the desktop ring, phone sized (the whole circle is the touch target). */
