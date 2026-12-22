@@ -33,12 +33,12 @@ export class Arrivals {
     if (this.table.isOpenTable()) {
       // The first guest comes once somebody sits; after that the table lives on while anyone is there.
       if (!this.table.autoDeal || this.table.state.seats.filter(Boolean).length >= this.crowdNow().target) return -1;
-      const free = this.table.state.seats.flatMap((s, i) => (!s && !this.table.reservedSeats.has(i) && !this.table.seatReservations.has(i) ? [i] : []));
+      const free = this.table.state.seats.flatMap((s, i) => (!s && !this.table.chairs.claimed.has(i) && !this.table.chairs.promised.has(i) ? [i] : []));
       return free.length ? choose(free, this.table.botRng) : -1;
     }
     if (this.table.publicCasual && this.table.state.seats.filter(Boolean).length >= balancing.publicTable.target) return -1;
-    return this.table.state.seats.findIndex((s, i) => !s && !this.table.reservedSeats.has(i) && !this.table.matchmaking.isHeld(i) &&
-      !this.table.seatReservations.has(i) && (this.table.isCompetitive() || this.table.publicCasual || this.coolingSeats.has(i)));
+    return this.table.state.seats.findIndex((s, i) => !s && !this.table.chairs.claimed.has(i) && !this.table.matchmaking.isHeld(i) &&
+      !this.table.chairs.promised.has(i) && (this.table.isCompetitive() || this.table.publicCasual || this.coolingSeats.has(i)));
   }
 
   schedule(): void {

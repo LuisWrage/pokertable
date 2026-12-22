@@ -51,7 +51,7 @@ export class Matchmaking {
   private chairFree(i: number): boolean {
     // A halted table (settlementError) deals no more hands: the matchmaker must not seat anybody here.
     if (this.table.state.settlementError) return false;
-    return !this.table.state.seats[i] && !this.table.reservedSeats.has(i) && !this.table.seatReservations.has(i) && !this.isHeld(i);
+    return !this.table.state.seats[i] && !this.table.chairs.claimed.has(i) && !this.table.chairs.promised.has(i) && !this.isHeld(i);
   }
 
   /** Matchmaker: hold a free chair. Refused when anybody sits there or another hold is still valid. */

@@ -75,7 +75,7 @@ export class Bots {
       }
     }
     for (let i = 0; i < this.table.state.config.maxSeats; i++) {
-      if (this.table.state.seats[i] || this.table.reservedSeats.has(i)) continue;
+      if (this.table.state.seats[i] || this.table.chairs.claimed.has(i)) continue;
       if (this.table.arrivals.coolingSeats.has(i) && this.table.humanSeatedCount()) this.table.arrivals.schedule();
       else this.add(i);
     }
@@ -154,9 +154,9 @@ export class Bots {
     const seatIndex = meta.seatIndex;
     this.table.vacateSeat(meta);
     if (seatIndex !== null) {
-      const r = this.table.seatReservations.get(seatIndex);
+      const r = this.table.chairs.promised.get(seatIndex);
       // A reservation only makes sense while a bot sits there; an empty chair can simply be taken.
-      if (r && !this.table.state.seats[seatIndex]) this.table.seatReservations.delete(seatIndex);
+      if (r && !this.table.state.seats[seatIndex]) this.table.chairs.promised.delete(seatIndex);
     }
   }
 
@@ -194,7 +194,7 @@ export class Bots {
   }
 
   private syncOpponents(): void {
-    if (this.table.humanSeatedCount() === 0 && this.table.seatReservations.size === 0 && !(this.table.autoDeal && this.table.hasAudience())) {
+    if (this.table.humanSeatedCount() === 0 && this.table.chairs.promised.size === 0 && !(this.table.autoDeal && this.table.hasAudience())) {
       // Nobody real at the table any more: the simulated opponents leave too (no bots-only table).
       for (const meta of [...this.table.players.values()]) {
         if (!meta.isBot) continue;
