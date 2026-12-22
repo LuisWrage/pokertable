@@ -121,7 +121,7 @@ export class Bots {
       ...(tier || unmarked ? { skill: skillFor(tier?.id, this.table.botRng) } : {}),
       profile,
       isSimulatedOpponent: Boolean(tier),
-      comp: tier ? this.table.newCompTrack(stack, 0, 0) : null,
+      comp: tier ? this.table.competitive.newTrack(stack, 0, 0) : null,
     };
     this.table.players.set(playerId, meta);
     this.table.ledgerOrder.set(playerId, ++this.table.ledgerSeq);
