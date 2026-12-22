@@ -31,6 +31,14 @@
   --lc-ease: var(--ease-glide);
   font-family: var(--font-ui);
   color: var(--lc-text);
+  /* Distance of head line, menu and sheets from the window: one left and one right edge for everything. */
+  --lobby-edge: clamp(20px, 3.5vw, 44px);
+}
+@media (max-width: 900px) {
+  .lc-lobby { --lobby-edge: 16px; }
+}
+@media (max-height: 520px) and (orientation: landscape) {
+  .lc-lobby { --lobby-edge: 20px; }
 }
 
 .lc-lobby {
@@ -305,7 +313,7 @@
   column-gap: 24px;
   align-items: center;
   height: 64px;
-  padding: 0 clamp(20px, 3.5vw, 44px);
+  padding: 0 max(var(--lobby-edge), env(safe-area-inset-right, 0px)) 0 max(var(--lobby-edge), env(safe-area-inset-left, 0px));
 }
 .lc-brand { display: flex; align-items: center; gap: 10px; min-width: 0; }
 .lc-brand-mark { display: block; flex: none; }
@@ -394,7 +402,6 @@
     grid-template-columns: auto 1fr;
     grid-template-rows: 50px 40px;
     height: auto;
-    padding: 0 16px;
   }
   .lc-nav { grid-row: 2; grid-column: 1 / -1; justify-content: space-between; gap: 8px; }
   .lc-nav-item { padding: 8px 4px; }
@@ -402,9 +409,6 @@
   .lc-bankroll .lc-qty-unit { display: none; }
   .lc-identity-rp { display: none; }
   .lc-name-edit { font-size: var(--text-16); }
-}
-@media (max-width: 359px) {
-  .lc-brand-name { display: none; }
 }
 
 /* ============================================================================ lower stage (game menu) */
@@ -415,7 +419,7 @@
   right: 0;
   bottom: 0;
   z-index: 15;
-  padding: 0 clamp(20px, 3.5vw, 44px) max(24px, env(safe-area-inset-bottom, 0px));
+  padding: 0 max(var(--lobby-edge), env(safe-area-inset-right, 0px)) max(24px, env(safe-area-inset-bottom, 0px)) max(var(--lobby-edge), env(safe-area-inset-left, 0px));
   pointer-events: none;
 }
 .lc-dock { pointer-events: auto; }
@@ -634,7 +638,7 @@
 .lc-pane--join { padding-left: clamp(24px, 3.4vw, 48px); border-left: 1px solid var(--ivory-11); }
 .lc-pane-head { display: flex; flex-direction: column; gap: 4px; }
 .lc-pane-title { margin: 0; font-size: var(--text-16); font-weight: 700; letter-spacing: -0.01em; color: var(--washi-bright); }
-.lc-pane-note { margin: 0; font-size: var(--text-13); line-height: 1.45; color: var(--lc-dim); }
+.lc-pane-note { margin: 0; text-wrap: balance; font-size: var(--text-13); line-height: 1.45; color: var(--lc-dim); }
 .lc-fields { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 16px clamp(22px, 2.6vw, 40px); }
 .lc-field { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
 .lc-field--wide { flex: 1 1 100%; }
@@ -688,7 +692,7 @@
 .lc-pane-actions { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-top: auto; }
 
 @media (max-width: 767px) {
-  .lc-dock-wrap { padding: 0 16px max(16px, env(safe-area-inset-bottom, 0px)); }
+  .lc-dock-wrap { padding-bottom: max(16px, env(safe-area-inset-bottom, 0px)); }
 
   .lc-dock--competitive { flex-direction: column; align-items: stretch; gap: 14px; }
   .lc-tiers { flex-direction: row; gap: 10px; width: auto; }
@@ -722,7 +726,7 @@
   .lc-hero-play .lc-cta { height: 48px; font-size: var(--text-15); }
   .lc-hero-note { flex: 1 1 100%; justify-content: flex-start; min-height: 16px; padding: 0; }
 
-  .lc-dock--casual { max-height: calc(var(--app-h) - 190px); overflow-y: auto; overscroll-behavior: contain; margin-inline: -16px; padding-inline: 16px; }
+  .lc-dock--casual { max-height: calc(var(--app-h) - 190px); overflow-y: auto; overscroll-behavior: contain; margin-inline: calc(-1 * var(--lobby-edge)); padding-inline: var(--lobby-edge); }
   .lc-split { grid-template-columns: minmax(0, 1fr); gap: 16px; }
   .lc-pane { gap: 12px; }
   .lc-pane--create { padding-right: 0; }
@@ -752,7 +756,7 @@
   z-index: 10;
   display: grid;
   place-items: center;
-  padding: 88px clamp(20px, 3.5vw, 44px) 32px;
+  padding: 88px max(var(--lobby-edge), env(safe-area-inset-right, 0px)) 32px max(var(--lobby-edge), env(safe-area-inset-left, 0px));
   pointer-events: none;
 }
 .lc-main:empty { display: none; }
@@ -905,7 +909,7 @@
 .lc-fach-status { font-size: var(--text-12); color: var(--ink-secondary); }
 
 @media (max-width: 900px) {
-  .lc-main { padding: calc(108px + env(safe-area-inset-top, 0px)) 16px max(16px, env(safe-area-inset-bottom, 0px)); place-items: start center; }
+  .lc-main { padding-bottom: max(16px, env(safe-area-inset-bottom, 0px)); place-items: start center; }
   .lc-sheet-head { flex-direction: column; align-items: stretch; padding-bottom: 18px; }
   .lc-sheet-title { font-size: 26px; }
   .lc-standing { min-width: 0; }
@@ -932,8 +936,6 @@
   .lc-main {
     padding-top: calc(var(--lobby-top, 48px) + 8px);
     padding-bottom: max(8px, env(safe-area-inset-bottom, 0px));
-    padding-left: max(20px, env(safe-area-inset-left, 0px));
-    padding-right: max(20px, env(safe-area-inset-right, 0px));
   }
   .lc-sheet-head { flex-direction: row; align-items: flex-end; padding-bottom: 10px; }
   .lc-sheet-heading { gap: 4px; }
@@ -1078,6 +1080,8 @@
 @media (max-width: 900px), (pointer: coarse) {
   /* Every control answers on at least 44 x 44 CSS px; neighbouring targets never share a point. */
   .lc-nav-item { display: inline-flex; align-items: center; justify-content: center; min-width: 44px; min-height: 44px; padding-block: 0; }
+  .lc-nav-item:first-child { justify-content: flex-start; padding-left: 0; }
+  .lc-nav-item:last-child { justify-content: flex-end; padding-right: 0; }
   .lc-coins { justify-content: center; min-width: 44px; min-height: 44px; }
   .lc-name { min-height: 44px; }
   .lc-name-edit { min-height: 44px; }
@@ -1135,10 +1139,6 @@
   .lc-top.is-editing .lc-brand-name { display: none; }
   .lc-top.is-editing .lc-name-edit { max-width: 46vw; }
 }
-@media (max-width: 767px) {
-  /* The scrolling menu clips at its own edge: it reaches out to the screen edge so nothing of the first option's
-     target is cut. */
-}
 @media (max-width: 374px) {
   .lc-brand-name { display: none; }
 }
@@ -1150,10 +1150,9 @@
   .lc-top { grid-template-columns: auto 1fr auto; grid-template-rows: 48px; column-gap: 18px; height: auto; }
   .lc-nav { grid-row: 1; grid-column: 2; justify-content: center; gap: clamp(10px, 2.4vw, 28px); }
   .lc-status { grid-column: 3; }
-  .lc-top-wrap { padding-left: env(safe-area-inset-left, 0px); padding-right: env(safe-area-inset-right, 0px); }
-  .lc-dock-wrap { padding: 0 max(20px, env(safe-area-inset-right, 0px)) max(10px, env(safe-area-inset-bottom, 0px)) max(20px, env(safe-area-inset-left, 0px)); }
+  .lc-dock-wrap { padding-bottom: max(10px, env(safe-area-inset-bottom, 0px)); }
   .lc-dock--casual,
-  .lc-dock--competitive { max-height: calc(var(--app-h) - var(--lobby-top, 48px) - 14px); overflow-y: auto; overscroll-behavior: contain; margin-inline: -20px; padding-inline: 20px; }
+  .lc-dock--competitive { max-height: calc(var(--app-h) - var(--lobby-top, 48px) - 14px); overflow-y: auto; overscroll-behavior: contain; margin-inline: calc(-1 * var(--lobby-edge)); padding-inline: var(--lobby-edge); }
   /* Competitive: stake list left, the chosen stake right; everything shrinks to the width that is there. */
   .lc-dock--competitive { flex-direction: row; align-items: flex-end; gap: 20px; }
   .lc-tiers { flex-direction: column; gap: 0; width: 216px; }
@@ -1473,7 +1472,7 @@
 @media (max-width: 900px) {
   .lc-account-row { flex-wrap: wrap; padding: 10px 0; }
   .lc-account-row .lc-ghost { min-width: 120px; min-height: 44px; }
-  .lc-account-link { min-height: 44px; }
+  .lc-account-link { min-width: 44px; min-height: 44px; text-align: right; }
 }
 @media (max-width: 599px) {
   .lc-signin { width: 100%; height: 48px; }
