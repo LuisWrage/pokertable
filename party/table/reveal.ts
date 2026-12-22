@@ -78,7 +78,7 @@ export class Reveal {
       });
       log.revealedHands = hands.sort(byWinnerThenSeat);
       if (shownBluff(log, meta.playerId)) {
-        for (const id of hand.contrib.keys()) if (id !== meta.playerId) this.table.react(id, 'bluffShown', meta.playerId);
+        for (const id of hand.contrib.keys()) if (id !== meta.playerId) this.table.botSocial.react(id, 'bluffShown', meta.playerId);
       }
     }
   }

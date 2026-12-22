@@ -1,6 +1,7 @@
 /** luis 2026-12-18: bots answer emotes, greet newcomers, always throw an earned tomato, sometimes show cards. */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { PokerTable } from '../party/pokerTable';
+import { BotSocial } from '../party/table/botSocial';
 import type { TableTimings } from '../party/table/options';
 import { foldWinShowKind } from '../party/botReactions';
 import { createShuffledDeck } from '../src/engine/pokerEngine';
@@ -50,7 +51,7 @@ describe('bot life', () => {
 
   it('greets a newcomer who takes over a chair at a running table, never the first person', async () => {
     const h = harness({ botThinkMs: 20 }, () => 0.99);
-    const invite = vi.spyOn(h.table as unknown as { inviteReplies: (...a: unknown[]) => void }, 'inviteReplies');
+    const invite = vi.spyOn(BotSocial.prototype, 'inviteReplies');
     await h.table.connect('host', { ...CREATE, seats: '4', bots: '1' });
     await h.send('host', { type: 'seat:join', seatIndex: 0, name: 'Luis' });
     expect(invite.mock.calls.filter(c => c[1] === 'welcome')).toHaveLength(0); // first person, fresh table

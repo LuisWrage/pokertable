@@ -27,7 +27,7 @@ export class Emotes {
     meta.lastEmojiTs = ts;
     conn.lastEmojiTs = ts;
     this.table.broadcast({ type: 'emoji:broadcast', seatIndex: meta.seatIndex!, playerId: meta.playerId, emojiId, ts });
-    this.table.inviteReplies(meta.playerId, 'emoteReply', emojiId, balancing.reactions.maxRepliesHuman);
+    this.table.botSocial.inviteReplies(meta.playerId, 'emoteReply', emojiId, balancing.reactions.maxRepliesHuman);
   }
 
   private sendTomatoCharge(meta: PlayerMeta): void {
@@ -84,7 +84,7 @@ export class Emotes {
     this.sendTomatoCharge(meta);
     this.throwTomato(fromSeatIndex, targetSeatIndex, ts);
     // Only a human throw triggers a response, never a reply chain.
-    if (target.isBot) this.table.react(target.playerId, 'hit', meta.playerId);
+    if (target.isBot) this.table.botSocial.react(target.playerId, 'hit', meta.playerId);
   }
 
   throwTomato(fromSeatIndex: number, targetSeatIndex: number, ts: number): void {

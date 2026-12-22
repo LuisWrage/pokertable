@@ -7,7 +7,6 @@ import {
   nextTimeoutHands,
 } from '../src/competitive/competitiveEngine';
 import { getTier, type CompetitiveTier } from '../src/competitive/tiers';
-import emojiConfig from '../src/config/emojis.json';
 import {
   decideBotAction,
   legalizeBotAction,
@@ -51,24 +50,7 @@ import type {
 import { isPublicCasual } from '../src/utils/publicCasual';
 import { lookForBot } from './botLook';
 import { isRegularName } from './botNames';
-import {
-  between,
-  choose,
-  createProfile,
-  profileName,
-  shouldLeave,
-  thinkMs,
-  varyMove,
-  type Reaction,
-} from './botProfile';
-import {
-  foldWinShowKind,
-  lostAsFavorite,
-  planReaction,
-  potReaction,
-  ReactionBudget,
-  reactionDelay,
-} from './botReactions';
+import { between, choose, createProfile, profileName, shouldLeave, thinkMs, varyMove } from './botProfile';
 import { practiceMove, skillFor } from './botSkill';
 import { parseClientMessage } from './clientMessages';
 import { balancing } from './config/balancing.config';
@@ -101,6 +83,7 @@ import {
 } from './roomConfig';
 import { Arrivals } from './table/arrivals';
 import { BotNames } from './table/botNames';
+import { BotSocial } from './table/botSocial';
 import { Emotes } from './table/emotes';
 import { Matchmaking } from './table/matchmaking';
 import {
@@ -133,9 +116,7 @@ import {
   type TableTransport,
 } from './table/options';
 import { PhaseClock } from './table/phaseClock';
-import { isShowWindowOpen, Reveal } from './table/reveal';
-
-const EMOJI_IDS = new Set<string>((emojiConfig as Array<{ id: string }>).map((e) => e.id));
+import { Reveal } from './table/reveal';
 
 /**
  * One room of the poker table: transport-agnostic and server-authoritative. The room wrapper (pokerRoom.ts) hands in
@@ -185,7 +166,7 @@ export class PokerTable {
   private inviteKey: string | null = null;
   private lastCasualReport = '';
   private lastReportAt = 0;
-  private classicSeat = -1;
+  classicSeat = -1;
   handCounter = 0;
   autoDeal = false;
   private pendingBlinds: { smallBlind: number; bigBlind: number } | null = null;
@@ -207,6 +188,7 @@ export class PokerTable {
   readonly arrivals = new Arrivals(this);
   readonly emotes = new Emotes(this);
   readonly reveal = new Reveal(this);
+  readonly botSocial = new BotSocial(this);
 
   constructor(opts: PokerTableOptions) {
     this.roomCode = opts.roomCode;
@@ -436,7 +418,7 @@ export class PokerTable {
     this.matchmaking.dispose();
     this.names.dispose();
     this.arrivals.cancel();
-    this.cancelReactions();
+    this.botSocial.cancelAll();
     this.clearTurnTimer();
     this.clock.clear();
     this.clearAutoStartTimer();
@@ -1052,7 +1034,7 @@ export class PokerTable {
     this.broadcastState();
     // A newcomer at a table that is already playing (often still waiting for the next deal) gets a greeting now
     // and then. The first person at a fresh table does not: the bots greet with their own arrival instead.
-    if (this.handCounter > 0 && !returning) this.inviteReplies(playerId, 'welcome', undefined, 1);
+    if (this.handCounter > 0 && !returning) this.botSocial.inviteReplies(playerId, 'welcome', undefined, 1);
   }
 
   private findDepartedByName(nameKey: string): DepartedPlayer | null {
@@ -1172,9 +1154,9 @@ export class PokerTable {
     if (this.hostPlayerId === meta.playerId) this.hostPlayerId = null;
 
     this.releaseConnections(meta);
-    const reaction = this.reactions.get(meta.playerId);
+    const reaction = this.botSocial.reactions.get(meta.playerId);
     if (reaction) clearTimeout(reaction);
-    this.reactions.delete(meta.playerId);
+    this.botSocial.reactions.delete(meta.playerId);
     this.players.delete(meta.playerId);
     if (meta.isBot) this.names.release(meta.name);
     // A bot that leaves exactly even (no rebuy, stack == buy-in) is a ledger ghost: it never comes back, so no row
@@ -1293,7 +1275,7 @@ export class PokerTable {
     if (this.state.settlementError || this.state.isPaused === paused) return;
     this.state.isPaused = paused;
     if (paused) {
-      this.cancelReactions();
+      this.botSocial.cancelAll();
       this.clearTurnTimer();
       this.clearAutoStartTimer();
       this.clock.freeze();
@@ -1581,7 +1563,7 @@ export class PokerTable {
     }
     if (!this.state.config.fillEmptySeatsWithBots) {
       this.arrivals.cancel();
-      this.cancelReactions();
+      this.botSocial.cancelAll();
       for (const meta of [...this.players.values()]) {
         if (!meta.isBot) continue;
         const seat = this.seatOf(meta);
@@ -1834,156 +1816,6 @@ export class PokerTable {
     this.broadcastState();
   }
 
-  private readonly reactionBudget = new ReactionBudget();
-  private readonly reactions = new Map<string, ReturnType<typeof setTimeout>>();
-
-  private cancelReactions(): void {
-    for (const timer of this.reactions.values()) clearTimeout(timer);
-    this.reactions.clear();
-    for (const timer of this.botThrows.values()) clearTimeout(timer);
-    this.botThrows.clear();
-    for (const timer of this.botShows.values()) clearTimeout(timer);
-    this.botShows.clear();
-  }
-
-  private readonly botThrows = new Map<string, ReturnType<typeof setTimeout>>();
-  private readonly botShows = new Map<string, ReturnType<typeof setTimeout>>();
-
-  /**
-   * A bot that earned a tomato in this hand always throws it (luis, 2026-12-18), at the biggest winner, a moment
-   * after the hand ends. Same rule as for people: one per hand, only inside the window, only while someone watches.
-   */
-  private scheduleBotThrow(meta: PlayerMeta, hand: HandState, log: HandLogEntry): boolean {
-    const charge = meta.tomatoCharge;
-    if (!meta.isBot || !charge || charge.handId !== hand.handId || this.botThrows.has(meta.playerId)) return false;
-    const target = [...log.winners].filter(w => w.playerId !== meta.playerId).sort((a, b) => b.amount - a.amount)[0];
-    if (!target) return false;
-    const id = meta.playerId;
-    const timer = setTimeout(() => {
-      void this.enqueue(() => {
-        if (this.botThrows.get(id) !== timer) return;
-        this.botThrows.delete(id);
-        const now = this.now();
-        const c = meta.tomatoCharge;
-        const to = this.players.get(target.playerId);
-        if (this.hand !== hand || this.state.isPaused || this.players.get(id) !== meta || meta.seatIndex === null
-          || !c || c.handId !== hand.handId || c.expiresAt <= now || !this.humanPresent()
-          || !to || to.seatIndex === null || to.seatIndex === meta.seatIndex) return;
-        meta.tomatoCharge = null;
-        this.emotes.throwTomato(meta.seatIndex, to.seatIndex, now);
-        // A person who gets hit by a bot may get a laugh from another bot, never a chain.
-      });
-    }, reactionDelay('badBeat', this.botRng));
-    this.botThrows.set(id, timer);
-    return true;
-  }
-
-  /**
-   * Other bots may answer an emote (or greet a newcomer): shuffled, at most `max` of them. A reply never invites
-   * another reply, so there are no chains.
-   */
-  inviteReplies(fromId: string, event: 'emoteReply' | 'welcome', about: string | undefined, max: number): void {
-    if (max <= 0) return;
-    const bots = [...this.players.values()].filter(m => m.isBot && m.profile && m.seatIndex !== null && m.playerId !== fromId);
-    for (let i = bots.length - 1; i > 0; i--) {
-      const j = Math.floor(this.botRng() * (i + 1));
-      [bots[i], bots[j]] = [bots[j]!, bots[i]!];
-    }
-    let n = 0;
-    for (const b of bots) {
-      if (n >= max) break;
-      if (this.react(b.playerId, event, fromId, undefined, about)) n++;
-    }
-  }
-
-  react(id: string, event: Reaction, targetId?: string, verify?: () => boolean, about?: string): boolean {
-    const meta = this.players.get(id);
-    const profile = meta?.profile;
-    const hand = this.hand;
-    if (this.publicCasual && meta?.seatIndex === this.classicSeat) return false;
-    if (!hand || !meta || !profile || this.state.isPaused || this.reactions.has(id)
-      || !this.reactionBudget.allow(profile, this.handCounter, this.now())) return false;
-    const plan = planReaction(event, profile, this.botRng, about);
-    if (!plan || (verify && !verify())) return false;
-    const index = meta.seatIndex;
-    const timer = setTimeout(() => {
-      void this.enqueue(() => {
-        if (this.reactions.get(id) !== timer) return;
-        this.reactions.delete(id);
-        if (this.hand !== hand || this.state.isPaused || index === null || meta.seatIndex !== index ||
-            this.players.get(id) !== meta || !this.seatOf(meta) || meta.leavePending || meta.comp?.isAfk ||
-            !this.humanPresent() || (event === 'joined' && hand.phase === 'complete')) return;
-        const target = targetId ? this.players.get(targetId) : undefined;
-        if (targetId && (!target || !this.seatOf(target) || target.leavePending)) return;
-        const now = this.now();
-        const charge = meta.tomatoCharge;
-        if (plan === 'tomato' && charge && charge.handId === hand.handId && charge.expiresAt > now &&
-            target && target.seatIndex !== null && target.seatIndex !== index &&
-            this.reactionBudget.take(profile, this.handCounter, now, true)) {
-          meta.tomatoCharge = null;
-          this.emotes.throwTomato(index, target.seatIndex, now);
-          return;
-        }
-        const emojiId = plan === 'tomato' ? 'sweat' : plan;
-        if (!EMOJI_IDS.has(emojiId) || !this.reactionBudget.take(profile, this.handCounter, now, false)) return;
-        meta.lastEmojiTs = now;
-        this.broadcast({ type: 'emoji:broadcast', seatIndex: index, playerId: id, emojiId, ts: now });
-        if (event !== 'emoteReply' && event !== 'welcome') {
-          this.inviteReplies(id, 'emoteReply', emojiId, balancing.reactions.maxRepliesBot);
-        }
-      });
-    }, reactionDelay(event, this.botRng));
-    this.reactions.set(id, timer);
-    return true;
-  }
-
-  private reactToResult(hand: HandState, log: HandLogEntry): void {
-    const throwing = new Set<string>();
-    for (const meta of this.players.values()) if (this.scheduleBotThrow(meta, hand, log)) throwing.add(meta.playerId);
-    this.maybeBotShow(hand, log);
-    for (const w of log.winners) this.react(w.playerId, potReaction(w.amount, hand.bigBlind));
-    const board = hand.publicBoardAtLock;
-    if (!board || log.revealedHands?.length !== 2 || log.winners.length !== 1) return;
-    const loser = log.revealedHands.find(h => !h.isWinner);
-    const winner = log.revealedHands.find(h => h.isWinner);
-    if (!loser || !winner) return;
-    const a = loser.cards.filter((c): c is CardCode => c !== null);
-    const b = winner.cards.filter((c): c is CardCode => c !== null);
-    if (!throwing.has(loser.playerId)) this.react(loser.playerId, 'badBeat', winner.playerId, () => lostAsFavorite(a, b, board));
-  }
-
-  /**
-   * Fold-win: the winning bot now and then shows its cards, mostly when it bluffed or held a monster (luis,
-   * 2026-12-18). Never at a showdown (cards are open there anyway), never every time.
-   */
-  private maybeBotShow(hand: HandState, log: HandLogEntry): void {
-    if (hand.reachedShowdown || log.winners.length !== 1) return;
-    const meta = this.players.get(log.winners[0]!.playerId);
-    const seat = meta ? this.seatOf(meta) : null;
-    if (!meta?.isBot || !seat?.serverHoleCards || seat.serverHoleCards.length !== 2) return;
-    const kind = foldWinShowKind(seat.serverHoleCards, [...this.state.board]);
-    const pct = kind === 'bluff' ? balancing.reactions.showBluffPct : kind === 'strong' ? balancing.reactions.showStrongPct : 0;
-    if (!pct || this.botRng() * 100 >= pct) return;
-    const id = meta.playerId;
-    const mode = this.botRng() < 0.8 ? 'both' : 'one';
-    const cardIndex = this.botRng() < 0.5 ? 0 : 1;
-    const win = this.timings.showWindowMs;
-    const delay = win >= 2000 ? 600 + Math.floor(this.botRng() * Math.min(1400, win - 1200)) : Math.floor(win / 3);
-    const timer = setTimeout(() => {
-      void this.enqueue(() => {
-        if (this.botShows.get(id) !== timer) return;
-        this.botShows.delete(id);
-        const s = this.seatOf(meta);
-        if (this.hand !== hand || this.state.isPaused || !s || !this.humanPresent()) return;
-        if (!isShowWindowOpen({ handPhase: hand.phase, handId: hand.handId, showWindowHandId: this.state.showWindowHandId ?? null,
-          requestedHandId: hand.handId })) return;
-        this.reveal.show(meta, s, hand, mode, cardIndex);
-        this.broadcastState();
-      });
-    }, delay);
-    this.botShows.set(id, timer);
-  }
-
   /* --------------------------------------- hand flow -------------------------------------- */
 
   private eligibleSeatIndices(): number[] {
@@ -2151,7 +1983,7 @@ export class PokerTable {
 
     for (const id of hand.contrib.keys()) {
       const p = this.players.get(id)?.profile;
-      if (p && ++p.hands === 1) this.react(id, 'joined');
+      if (p && ++p.hands === 1) this.botSocial.react(id, 'joined');
     }
     this.postBlind(pos.sbSeat, cfg.smallBlind, 'SB');
     this.postBlind(pos.bbSeat, cfg.bigBlind, 'BB');
@@ -2807,7 +2639,7 @@ export class PokerTable {
       actions,
     };
 
-    this.reactToResult(hand, this.state.lastHandLog);
+    this.botSocial.reactToResult(hand, this.state.lastHandLog);
     const record: CompletedHandRecord = {
       handId: hand.handId,
       roomCode: this.roomCode,
@@ -2863,7 +2695,7 @@ export class PokerTable {
   private async finishHand(handId: string): Promise<void> {
     if (!this.hand || this.hand.handId !== handId) return;
     const finished = this.hand;
-    this.cancelReactions();
+    this.botSocial.cancelAll();
     this.hand = null;
     // Players who left while all-in / during the runout are vacated now, with their final stack.
     const cashOuts: Array<{ playerId: string; amount: number }> = [];
@@ -3031,7 +2863,7 @@ export class PokerTable {
         }
       }
       this.arrivals.cancel();
-      this.cancelReactions();
+      this.botSocial.cancelAll();
       return;
     }
     for (const meta of this.players.values()) {
