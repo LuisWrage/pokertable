@@ -39,6 +39,7 @@ import MobileActionDock from '../mobile/MobileActionDock';
 import MobilePortraitTable from '../mobile/MobilePortraitTable';
 import MobileRankingSheet from '../mobile/MobileRankingSheet';
 import MobileStickerRow, { type StickerRowHandle } from '../mobile/MobileStickerRow';
+import type { SentSticker } from '../../utils/stickerRow';
 import { isModalOpen } from '../../utils/modalOpen';
 import MobileTopHud from '../mobile/MobileTopHud';
 import QuickSeat from '../mobile/QuickSeat';
@@ -130,7 +131,7 @@ export default function RoomShell({ roomCode, navigate }: Props) {
   const [emojiOn, setEmojiOn] = useState(() => window.localStorage.getItem(EMOJI_MUTE_KEY) !== 'true');
   const [wheelOpen, setWheelOpen] = useState(false);
   /** The sticker just sent from the phone's row: it flies to the table while the others fade. */
-  const [sentSticker, setSentSticker] = useState<string | null>(null);
+  const [sentSticker, setSentSticker] = useState<SentSticker | null>(null);
   const stickerRow = useRef<StickerRowHandle | null>(null);
   const [ledgerOpen, setLedgerOpen] = useState(false);
   const [adminOpen, setAdminOpen] = useState(false);
@@ -493,9 +494,10 @@ export default function RoomShell({ roomCode, navigate }: Props) {
     if (mobilePortrait && raiseOpen) setWheelOpen(false);
   }, [mobilePortrait, raiseOpen]);
   const pickSticker = (emojiId: string) => {
-    setSentSticker(emojiId);
+    setSentSticker({ id: emojiId, at: performance.now() });
     sendEmoji(emojiId);
   };
+  const landSticker = () => setSentSticker((s) => s && { ...s, landedAt: performance.now() });
   const spectatorCta = mobilePortrait && !!state && !me;
   const overlay =
     state && !publicCasual && state.street === 'waiting' && state.board.length === 0 && !spectatorCta ? (
@@ -612,6 +614,7 @@ export default function RoomShell({ roomCode, navigate }: Props) {
               stickerOpen={wheelOpen}
               onStickerOpenChange={openStickers}
               stickerRow={stickerRow}
+              sentSticker={sentSticker}
               overlay={overlay}
               heroCaption={
                 me && me.holeCards && me.holeCards.length > 0 && me.status !== 'folded' ? (
@@ -640,8 +643,8 @@ export default function RoomShell({ roomCode, navigate }: Props) {
         </main>
 
         <footer className="m-dock-zone">
-          <AnimatePresence custom={sentSticker}>
-            {wheelOpen && me && <MobileStickerRow key="stickers" ref={stickerRow} cooling={emojiCooling} onPick={pickSticker} />}
+          <AnimatePresence custom={sentSticker?.id ?? null}>
+            {wheelOpen && me && <MobileStickerRow key="stickers" ref={stickerRow} cooling={emojiCooling} onPick={pickSticker} onLand={landSticker} />}
           </AnimatePresence>
           {tomatoReady && me && <div className="kyoto-stage m-scope m-tomato-slot">{tomatoButton}</div>}
           {showMenuReveal && me?.holeCards ? (

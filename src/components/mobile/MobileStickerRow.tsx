@@ -1,7 +1,9 @@
 import { useEffect, useImperativeHandle, useRef, useState, type PointerEvent as ReactPointerEvent, type Ref, type RefObject } from 'react';
 import { motion, useReducedMotion, type Variants } from 'framer-motion';
 import { useEmoteBar } from '../../cosmetics/loadoutStore';
-import { ROW_H_PX, ROW_GAP_PX, ROW_TILT, rowWidth, stickerAt, swellAt } from '../../utils/stickerRow';
+import {
+  FLIGHT_MS, LANDED_FADE_MS, LANDED_HOLD_MS, ROW_GAP_PX, ROW_H_PX, ROW_TILT, rowWidth, stickerAt, swellAt,
+} from '../../utils/stickerRow';
 import HudIcon from '../hud/HudIcon';
 import '../../styles/kyoto-sticker-row.css';
 
@@ -95,6 +97,8 @@ export function MobileStickerTrigger({ open, onOpenChange, row }: TriggerProps) 
 interface RowProps {
   cooling: boolean;
   onPick: (emojiId: string) => void;
+  /** The sent sticker has reached its spot at the table. */
+  onLand: () => void;
   ref?: Ref<StickerRowHandle>;
 }
 
@@ -103,8 +107,8 @@ interface Start {
   x: number;
   y: number;
   width: number;
-  /** Way of a sent sticker from the row's centre line up to its spot beside the own cards. */
-  land: { x: number; y: number };
+  /** Way of a sent sticker from the row's centre line up to its spot beside the own cards, and its size there. */
+  land: { x: number; y: number; size: number };
 }
 
 /** Where the stickers come from and go to: measured once, before the row takes its place. */
@@ -116,12 +120,15 @@ function measureStart(count: number): Start {
   const line = (zone?.top ?? window.innerHeight - 70) - ROW_GAP_PX - ROW_H_PX / 2;
   const mid = (sel: string) => {
     const r = document.querySelector(sel)?.getBoundingClientRect();
-    return r ? { x: r.left + r.width / 2 - left, y: r.top + r.height / 2 - line } : { x: width / 2, y: 0 };
+    return r ? { x: r.left + r.width / 2 - left, y: r.top + r.height / 2 - line, size: r.width } : { x: width / 2, y: 0, size: 0 };
   };
-  return { ...mid('[data-qa="sticker-trigger"]'), width, land: mid('[data-sticker-land]') };
+  const { x, y } = mid('[data-qa="sticker-trigger"]');
+  return { x, y, width, land: mid('[data-sticker-land]') };
 }
 
 const OUT = [0.22, 1, 0.36, 1] as const;
+/** Size of a sticker in the row (.m-sticker-art). */
+const ART_PX = 40;
 
 /**
  * The phone's sticker menu: one line of bare stickers above the action buttons. No tray, no box; the table lifts
@@ -129,9 +136,10 @@ const OUT = [0.22, 1, 0.36, 1] as const;
  *
  * The stickers fan out of the trigger on a curve and come to rest slightly tilted. Under a finger they swell like
  * a wave, so the chosen one is visible beside the thumb; letting go sends it, letting go off the line sends
- * nothing. The sent sticker leaves toward its place at the table while the others fade.
+ * nothing. The sent sticker flies to its place at the table while the others fade, and the table sticker takes over
+ * there unseen (`MobileStickerBubble`).
  */
-export default function MobileStickerRow({ cooling, onPick, ref }: RowProps) {
+export default function MobileStickerRow({ cooling, onPick, onLand, ref }: RowProps) {
   const emojis = useEmoteBar();
   const reduce = useReducedMotion();
   const n = emojis.length;
@@ -141,6 +149,7 @@ export default function MobileStickerRow({ cooling, onPick, ref }: RowProps) {
   const held = useRef<number | null>(null);
   const finger = useRef<number | null>(null);
   const pickedAt = useRef(0);
+  const landed = useRef(false);
 
   const paint = (x: number | null, active: number | null) => {
     const row = rowRef.current;
@@ -208,8 +217,12 @@ export default function MobileStickerRow({ cooling, onPick, ref }: RowProps) {
       gone: (picked: string | null) =>
         picked === emojis[i]?.id
           ? {
-              x: start.land.x - cx, y: start.land.y, scale: 1.5, rotate: 0, opacity: 0,
-              transition: { duration: 0.24, ease: OUT, y: { duration: 0.24, ease: [0.3, 0, 0.3, 1] }, opacity: { delay: 0.12, duration: 0.12 } },
+              x: start.land.x - cx, y: start.land.y, scale: (start.land.size || ART_PX) / ART_PX, rotate: 0, opacity: 0,
+              transition: {
+                duration: FLIGHT_MS / 1000, ease: OUT,
+                y: { duration: FLIGHT_MS / 1000, ease: [0.4, 0, 0.2, 1] },
+                opacity: { delay: (FLIGHT_MS + LANDED_HOLD_MS) / 1000, duration: LANDED_FADE_MS / 1000 },
+              },
             }
           : { y: 8, scale: 0.86, opacity: 0, transition: { duration: 0.12, ease: OUT } },
     };
@@ -252,6 +265,12 @@ export default function MobileStickerRow({ cooling, onPick, ref }: RowProps) {
           disabled={cooling}
           aria-label={e.label}
           variants={variantsOf(i)}
+          onUpdate={({ y }) => {
+            // Only the sent sticker ever gets up there (the finger's swell moves the picture inside).
+            if (landed.current || Number(y) > start.land.y + 0.5) return;
+            landed.current = true;
+            onLand();
+          }}
           onClick={() => {
             // Touch and mouse are answered on release above; this is the way in for keyboard and screen reader.
             const now = performance.now();

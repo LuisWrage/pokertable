@@ -32,7 +32,6 @@ import type { EmojiEvent, TomatoEvent } from '../../hooks/useRoomConnection';
 import { useBoardLead, useSeatActionEvents, type SeatActionEvent } from '../../hooks/useSeatActionEvents';
 import { useBetDraft } from '../../hooks/useBetDraft';
 import { useDealLedger } from '../../utils/dealLedger';
-import Sticker from '../common/Sticker';
 import { fmtAmount } from '../common/format';
 import { tabledCardMask, visibleCardMask } from '../common/game';
 import BetTag, { AmountText } from '../table/BetTag';
@@ -56,7 +55,8 @@ import { heroHandOf, heroMuckLanded, keepOnlyHeroHand, markHeroMuckLanded } from
 /** Width of one card of the hero's private fold peek (cqw of the portrait stage). */
 const MUCK_PEEK_W = 19;
 import { MobileStickerTrigger, type StickerRowHandle } from './MobileStickerRow';
-import { ROW_AIR_PX, ROW_GAP_PX } from '../../utils/stickerRow';
+import { ROW_AIR_PX, ROW_GAP_PX, type SentSticker } from '../../utils/stickerRow';
+import MobileStickerBubble from './MobileStickerBubble';
 import '../../styles/table.css';
 import '../../styles/kyoto-polish.css';
 import '../../styles/kyoto-tomato.css';
@@ -75,6 +75,7 @@ export interface MobilePortraitTableProps {
   onStickerOpenChange: (open: boolean) => void;
   /** The open sticker row above the dock (RoomShell): the trigger hands a sliding finger over to it. */
   stickerRow: RefObject<StickerRowHandle | null>;
+  sentSticker: SentSticker | null;
   /** Table overlay between hands: the "Hand starten" button or one short waiting line on the free cloth. */
   overlay?: ReactNode;
   /** Hand readout below the hero cards. */
@@ -295,7 +296,7 @@ function OppCards({ seat, at, shownAt, mask, lookOf, handId, g, order, lead }: {
  */
 export default function MobilePortraitTable({
   state, mySeatIndex, emojiEvents, emojiMuted, showBB, onEmptySeat,
-  stickerOpen, onStickerOpenChange, stickerRow, overlay, heroCaption, onInvite,
+  stickerOpen, onStickerOpenChange, stickerRow, sentSticker, overlay, heroCaption, onInvite,
   tomatoEvents, tomatoSound = true, tomatoTargeting = false, onTomatoTarget, canRevealBoard = false, onRevealBoard,
 }: MobilePortraitTableProps) {
   const zoneRef = useRef<HTMLDivElement>(null);
@@ -649,7 +650,7 @@ export default function MobilePortraitTable({
             <MobileStickerTrigger open={stickerOpen} onOpenChange={onStickerOpenChange} row={stickerRow} />
           </div>
         )}
-        {heroSeat && <span className="pt-at" style={cssAt(g.heroSticker)} data-sticker-land aria-hidden />}
+        {heroSeat && <span className="pt-at m-sticker-land" style={cssAt(g.heroSticker)} data-sticker-land aria-hidden />}
 
 
         {dealerSlot && (
@@ -679,14 +680,12 @@ export default function MobilePortraitTable({
             const def = stickerById(ev.emojiId);
             if (!slot || !def || state.seats[ev.seatIndex]?.playerId !== ev.playerId) return null;
             return (
-              <div
+              <MobileStickerBubble
                 key={ev.key}
-                className="kyoto-emoji m-emoji"
-                data-qa="sticker-bubble"
-                style={cssAt(ev.seatIndex === mySeatIndex ? g.heroSticker : stickerSpot(slot.stool))}
-              >
-                <Sticker src={def.src} fallback={def.src} label={def.label} />
-              </div>
+                sticker={def}
+                at={cssAt(ev.seatIndex === mySeatIndex ? g.heroSticker : stickerSpot(slot.stool))}
+                sent={ev.seatIndex === mySeatIndex ? sentSticker : null}
+              />
             );
           })}
 

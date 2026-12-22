@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { ROW_MAX_ITEM_PX, rowWidth, stickerAt, swellAt, type RowBox } from '../src/utils/stickerRow';
+import { FLIGHT_LOST_MS, LANDED_FADE_MS, LANDED_HOLD_MS, ROW_MAX_ITEM_PX, isFlying, rowWidth, stickerAt, swellAt, type RowBox } from '../src/utils/stickerRow';
 import { STICKER_COUNT, STICKER_ROW_PX, computeStickerRow } from '../src/utils/stickerMenu';
 import { placeOf } from '../src/utils/ranking';
 
@@ -28,6 +28,20 @@ describe('phone sticker row', () => {
     expect(s[2]).toBeGreaterThan(1);
     expect(s[0]).toBe(1);
     expect(s[7]).toBe(1);
+  });
+});
+
+describe('sent sticker', () => {
+  const sent = { id: 'clap', at: 1000 };
+  it('is taken over at the table while the flown one is still to be seen', () => {
+    expect(isFlying(sent, 'clap', 1040)).toBe(true);
+    expect(isFlying({ ...sent, landedAt: 1400 }, 'clap', 1450)).toBe(true);
+  });
+  it('pops in as usual when nothing is flying', () => {
+    expect(isFlying(null, 'clap', 1040)).toBe(false);
+    expect(isFlying(sent, 'fire', 1040)).toBe(false);
+    expect(isFlying(sent, 'clap', 1000 + FLIGHT_LOST_MS)).toBe(false);
+    expect(isFlying({ ...sent, landedAt: 1400 }, 'clap', 1400 + LANDED_HOLD_MS + LANDED_FADE_MS)).toBe(false);
   });
 });
 

@@ -10,6 +10,11 @@ export const ROW_H_PX = 52;
 export const ROW_GAP_PX = 4;
 /** Air between the row and the lifted table (the own stool stands closest). */
 export const ROW_AIR_PX = 8;
+/** The sent sticker flies this long; then its table sticker takes over on the same spot, in the same size (ms). */
+export const FLIGHT_MS = 340;
+/** After landing it stands there for the table sticker (a slow frame, a slow server), then fades under it (ms). */
+export const LANDED_HOLD_MS = 200;
+export const LANDED_FADE_MS = 180;
 /** How far above / below the row a sliding finger still holds its sticker (px): the thumb covers the row itself. */
 const HOLD_ABOVE_PX = 64;
 const HOLD_BELOW_PX = 22;
@@ -45,4 +50,23 @@ export function swellAt(box: RowBox, count: number, i: number, x: number): numbe
   const d = Math.abs(x - (box.left + (i + 0.5) * w)) / w;
   if (d >= SWELL_REACH) return 1;
   return 1 + SWELL * Math.cos((d / SWELL_REACH) * (Math.PI / 2)) ** 2;
+}
+
+/** A flight that never reports back (tab in the background) holds the table sticker up no longer than this (ms). */
+export const FLIGHT_LOST_MS = 900;
+
+/** The sticker that last left the row (times from performance.now()). */
+export interface SentSticker {
+  id: string;
+  at: number;
+  landedAt?: number;
+}
+
+/**
+ * Is the flown sticker still to be seen? Then the table sticker takes over from it on landing; otherwise (another
+ * player, the keyboard, a slow server) it pops in as usual.
+ */
+export function isFlying(sent: SentSticker | null, emojiId: string, now: number): boolean {
+  if (!sent || sent.id !== emojiId) return false;
+  return sent.landedAt === undefined ? now - sent.at < FLIGHT_LOST_MS : now - sent.landedAt < LANDED_HOLD_MS + LANDED_FADE_MS;
 }

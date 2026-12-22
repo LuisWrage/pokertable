@@ -74,8 +74,25 @@ for (const [w, h] of sizes) {
   // On the own turn the tray can be opened on purpose and one tap sends one sticker.
   await page.locator('[data-qa="sticker-trigger"]').tap();
   await settle(page, 300);
+  // On its way and at the table it is one sticker: never two copies apart, never a gap.
+  await page.evaluate(() => {
+    window.__way = [];
+    const pic = document.querySelectorAll('[data-qa="sticker-circle"]')[2].querySelector('img').src;
+    const seen = (el) => { let o = 1; for (let n = el; n; n = n.parentElement) o *= Number(getComputedStyle(n).opacity); return o; };
+    const t0 = performance.now();
+    const frame = () => {
+      const all = [...document.querySelectorAll('[data-qa="sticker-circle"] img, [data-qa="sticker-bubble"] img')].filter((el) => el.src === pic && seen(el) > 0.04)
+        .map((el) => { const r = el.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2, w: r.width, o: seen(el) }; });
+      window.__way.push({ n: all.length, apart: all.length > 1 ? Math.hypot(all[0].x - all[1].x, all[0].y - all[1].y) + Math.abs(all[0].w - all[1].w) : 0, o: Math.max(0, ...all.map((v) => v.o)) });
+      if (performance.now() - t0 < 1400) requestAnimationFrame(frame);
+    };
+    requestAnimationFrame(frame);
+  });
   await page.locator('[data-qa="sticker-circle"]').nth(2).tap();
   await settle(page, 500);
+  await page.waitForFunction(() => window.__way.length > 0);
+  const way = await page.evaluate(() => ({ frames: window.__way.length, apart: Math.max(...window.__way.map((f) => f.apart)), dim: Math.min(...window.__way.map((f) => f.o)) }));
+  check(way.apart < 4 && way.dim > 0.9, `${id} the sent sticker is one sticker all the way (${way.frames} frames, copies ${way.apart.toFixed(1)}px apart, dimmest ${way.dim.toFixed(2)})`);
   // The sent sticker shows beside the own cards: not on the own name, stack or timer, not on a card.
   const bubble = await page.evaluate(() => {
     const b = document.querySelector('[data-qa="sticker-bubble"]')?.getBoundingClientRect();

@@ -53,7 +53,7 @@ async function run(browser, [w, h]) {
   check(await page.evaluate(() => !!document.activeElement?.closest('[role="dialog"]')), `${id} Tab stays inside the open menu`);
 
   await page.locator('button:has-text("Platz verlassen")').click();
-  await settle(page, 400);
+  await page.locator('[data-qa="exit-confirm"]').waitFor({ timeout: 4000 }).catch(() => {});
   check(sent('seat:leave') === 0 && (await page.locator('[data-qa="exit-confirm"]').count()) === 1, `${id} leaving the seat in a live hand asks first`);
   await page.locator('.kd-exit-confirm button:has-text("Abbrechen")').click();
   await settle(page, 400);

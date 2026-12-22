@@ -334,7 +334,16 @@ html:has(.m-room) body {
 .kyoto-stage.is-portrait .m-win-at.is-in-left .m-win { left: auto; right: calc(var(--seat-d, 16.4cqw) / -2 + 39px); }
 .kyoto-stage.is-portrait .kyoto-win-plus { font-size: 34px; }
 /* Centred on its anchor by the pop animation (kyoto-sticker-pop); a `translate` here would shift it twice. */
-.kyoto-stage.is-portrait .m-emoji { width: 11cqw; min-width: 38px; }
+.kyoto-stage.is-portrait .m-emoji, .kyoto-stage.is-portrait .m-sticker-land { width: 11cqw; min-width: 38px; }
+.kyoto-stage.is-portrait .m-sticker-land { height: 0; translate: -50% 0; pointer-events: none; }
+/* Flown in from the sticker row: unseen until the flight has landed, then simply there, and it leaves as always. */
+.kyoto-stage.is-portrait .m-emoji.is-waiting { animation: none; opacity: 0; transform: translate(-50%, -50%); }
+.kyoto-stage.is-portrait .m-emoji.has-flown { animation: m-sticker-stay var(--life, 2.4s) both; }
+@keyframes m-sticker-stay {
+  0%, 30% { opacity: 1; transform: translate(-50%, -50%); animation-timing-function: ease-in-out; }
+  84% { opacity: 1; transform: translate(-50%, -58%); animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1); }
+  100% { opacity: 0; transform: translate(-50%, -76%) scale(0.92); }
+}
 
 /* Hero: big hole cards, organic fan, swipe up to fold */
 .kyoto-stage.is-portrait .m-hero-throw { position: absolute; left: 0; top: 0; width: 0; height: 0; transform-style: preserve-3d; perspective: 900px; }
