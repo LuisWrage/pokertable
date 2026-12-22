@@ -54,10 +54,10 @@ describe('equip rules (no purchases yet)', () => {
   });
 });
 
-function harness() {
+function harness(roomCode = 'CLUB-COSM') {
   const inbox = new Map<string, ServerMessage[]>();
   const table = new PokerTable({
-    roomCode: 'CLUB-COSM',
+    roomCode,
     economy: createCasualEconomyAdapter(() => {}),
     transport: {
       send(connId, msg) {
@@ -102,6 +102,14 @@ describe('loadout at the table', () => {
     const after = h.state('b').seats[0]!;
     expect(after.deck).toBe('deck_indigo_wave');
     expect(after.frame).toBeUndefined();
+  });
+
+  it('frames are visible at public tables too', async () => {
+    const h = harness('CASUAL-C0SMET1C');
+    await h.table.connect('a', {});
+    await h.send('a', { type: 'seat:join', seatIndex: 0, name: 'Anna', loadout: { frame: 'frame_bamboo' } });
+    await h.table.connect('b', {});
+    expect(h.state('b').seats.find((s) => s?.name === 'Anna')).toMatchObject({ frame: 'frame_bamboo' });
   });
 
   it('equip needs a seat', async () => {

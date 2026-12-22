@@ -477,8 +477,6 @@ export function sanitizeStateForPlayer(
       delete publicRest.isBot;
       delete publicRest.isSimulatedOpponent;
       delete publicRest.reservedForPlayerId;
-      // Only server profiles currently supply these, so do not expose inventory as a proxy flag.
-      delete publicRest.frame;
     }
 
     let visibleCards: CardCode[] | null = null;
