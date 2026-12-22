@@ -561,8 +561,14 @@ function SetShelf({ loadout, onTry }: {
           const wait = setWait(b);
           const worn = setWorn(loadout, b.id);
           return (
-            <li key={b.id} className="lc-set-row is-tappable" data-qa={`set-${b.id}`} onClick={() => onTry({ kind: 'set', id: b.id })}>
-              <button type="button" className="lc-set-name lc-row-open" aria-haspopup="dialog" data-qa={`set-open-${b.id}`}>
+            <li key={b.id} className="lc-set-row is-tappable" data-qa={`set-${b.id}`}>
+              <button
+                type="button"
+                className="lc-set-name lc-row-open"
+                aria-haspopup="dialog"
+                data-qa={`set-open-${b.id}`}
+                onClick={() => onTry({ kind: 'set', id: b.id })}
+              >
                 {b.nameDe}
               </button>
               <span className="lc-set-parts">{parts.join(' · ')}</span>
@@ -575,10 +581,7 @@ function SetShelf({ loadout, onTry }: {
                 className="lc-set-wear"
                 data-qa={`set-wear-${b.id}`}
                 disabled={!!(wait ?? worn)}
-                onClick={(e) => {
-                  e.stopPropagation();
-                  wearSet(loadout, b.id);
-                }}
+                onClick={() => wearSet(loadout, b.id)}
               >
                 {wait ?? worn ?? 'Anlegen'}
               </button>
@@ -664,9 +667,11 @@ export default function CosmeticShopView() {
             {LATER.map((i) => {
               const s = equipState(i.id);
               return (
-                <li key={i.id} className="lc-later-row is-tappable" data-qa={`shop-item-${i.id}`} onClick={() => setTarget({ kind: 'catalog', id: i.id })}>
+                <li key={i.id} className="lc-later-row is-tappable" data-qa={`shop-item-${i.id}`}>
                   <span className="lc-later-cat">{CATEGORY_LABEL[i.category] ?? i.category}</span>
-                  <button type="button" className="lc-later-name lc-row-open" aria-haspopup="dialog">{i.nameDe}</button>
+                  <button type="button" className="lc-later-name lc-row-open" aria-haspopup="dialog" onClick={() => setTarget({ kind: 'catalog', id: i.id })}>
+                    {i.nameDe}
+                  </button>
                   <span className="lc-later-price">
                     {saleLabel(i.id)}
                   </span>

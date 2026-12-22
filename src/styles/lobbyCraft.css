@@ -1107,6 +1107,8 @@
   .lc-option.is-active { text-decoration: underline 2px var(--lc-line); text-underline-offset: 8px; }
   .lc-line-input { min-height: 44px; }
   .lc-text-btn { min-height: 44px; }
+  /* Above the lines around them, whose letters reach a little past their own box. */
+  .lc-text-btn, .lc-option, .lc-match-option { position: relative; }
   /* The 44px target takes the air above and below the line, not extra height. */
   .lc-board-line .lc-text-btn { margin-block: -13px; }
   .lc-recent button, .lc-recent a { min-height: 44px; display: inline-flex; align-items: center; }
@@ -1382,7 +1384,8 @@
   .lc-season-note { grid-template-columns: 1fr; padding: 0 8px; }
 }
 
-/* Atelier try-on entry points: a set row and a catalog row open the try-on (AtelierTryOn.tsx). */
+/* Atelier try-on entry points: a set row and a catalog row open the try-on (AtelierTryOn.tsx). The name is the
+   button and answers on the whole row; "Anlegen" lies above it. */
 .lc-row-open {
   justify-self: start;
   max-width: 100%;
@@ -1394,9 +1397,11 @@
   text-align: left;
   cursor: pointer;
 }
+.lc-row-open::after { content: ''; position: absolute; inset: 0; }
 .lc-row-open:focus-visible { outline: 1px solid var(--lc-line); outline-offset: 3px; }
+.lc-set-wear { position: relative; z-index: 1; }
 .lc-set-row.is-tappable,
-.lc-later-row.is-tappable { cursor: pointer; transition: background var(--dur-base) var(--lc-ease); }
+.lc-later-row.is-tappable { position: relative; cursor: pointer; transition: background var(--dur-base) var(--lc-ease); }
 .lc-set-row.is-tappable:hover,
 .lc-later-row.is-tappable:hover { background: var(--ivory-04); }
 
