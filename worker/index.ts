@@ -11,7 +11,7 @@ import type { RoomStorageLike } from '../party/persistence/outbox';
 import type { D1Like } from '../party/persistence/ingest';
 import { ledgerSender, runTransport, WAKE_DELAY_MS } from '../party/persistence/transport';
 import { json, readJson } from '../party/http';
-import { parseCompetitiveRoomCode } from '../party/roomConfig';
+import { parseCompetitiveRoomCode, type SavedSetup, type SetupStore } from '../party/roomConfig';
 import { isListableCode } from '../src/utils/publicCasual';
 import PokerRoom from '../party/pokerRoom';
 import { MatchDirectory, bracketOfCode, type MatchEnv } from './matchDirectory';
@@ -43,7 +43,7 @@ export class Main extends Server<Env> {
       } as unknown as Party.Room;
       const transport = !!this.env.LEDGER_DB && !!parseCompetitiveRoomCode(this.name);
       this.poker = new PokerRoom(roomShim, this.ctx.storage as unknown as RoomStorageLike,
-        transport ? () => this.ctx.waitUntil(this.wakeTransport()) : undefined);
+        transport ? () => this.ctx.waitUntil(this.wakeTransport()) : undefined, this.setupStore());
       // Recovery after a restart or eviction: pending rows are delivered without waiting for the next hand.
       if (transport) this.ctx.waitUntil(this.wakeTransport());
       // Decision 3: report rows settled under the wrong pool before the R11 fix (read-only, one log line).
@@ -81,6 +81,23 @@ export class Main extends Server<Env> {
     return this.poker;
   }
 
+  /** Rules of a table made by a player, kept until nobody opened it for SETUP_KEPT_MS. */
+  private setupStore(): SetupStore {
+    const { storage } = this.ctx;
+    const keep = () => this.ctx.waitUntil(storage.setAlarm(Date.now() + SETUP_KEPT_MS));
+    return {
+      load: () => {
+        const saved = storage.kv.get<SavedSetup>(SETUP_KEY) ?? null;
+        if (saved) keep();
+        return saved;
+      },
+      save: (setup) => {
+        storage.kv.put(SETUP_KEY, setup);
+        keep();
+      },
+    };
+  }
+
   /**
    * Deliver soon: an alarm in WAKE_DELAY_MS unless one is already set earlier. Resolves true only when an alarm
    * is proven to exist afterwards (already set, or written now). A failure is logged and reported to the caller
@@ -99,7 +116,11 @@ export class Main extends Server<Env> {
   }
 
   async onAlarm() {
-    if (!parseCompetitiveRoomCode(this.name)) return;
+    if (!parseCompetitiveRoomCode(this.name)) {
+      if ([...this.getConnections()].length) await this.ctx.storage.setAlarm(Date.now() + SETUP_KEPT_MS);
+      else await this.ctx.storage.deleteAll();
+      return;
+    }
     const room = this.room; // apply room migrations on cold wake
     const db = this.env.LEDGER_DB;
     const log = (line: Record<string, string | number | null>) => console.error(JSON.stringify(line));
@@ -205,6 +226,8 @@ export class Main extends Server<Env> {
 }
 
 const REGULARS_WAIT_MS = 400;
+const SETUP_KEY = 'setup';
+const SETUP_KEPT_MS = 30 * 24 * 3600 * 1000;
 
 export default {
   async fetch(request: Request, env: Env): Promise<Response> {

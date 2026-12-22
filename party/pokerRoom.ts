@@ -4,7 +4,7 @@ import { createCasualEconomyAdapter } from '../src/engine/economyHooks';
 import type { CompletedHandRecord } from '../src/types/economy';
 import { PokerTable } from './pokerTable';
 import { json, readJson } from './http';
-import { parseSetupFromJson } from './roomConfig';
+import { parseSetupFromJson, type SetupStore } from './roomConfig';
 
 /** Completed hands kept in room memory (Build 1: no DB). Phase 2 persists via its own adapter. */
 const MAX_HAND_HISTORY = 50;
@@ -32,9 +32,9 @@ export default class PokerRoom implements Party.Server {
   readonly table: PokerTable;
   readonly handHistory: CompletedHandRecord[] = [];
 
-  constructor(readonly room: Party.Room, storage?: RoomStorageLike, onSettled?: () => void) {
+  constructor(readonly room: Party.Room, storage?: RoomStorageLike, onSettled?: () => void, setupStore?: SetupStore) {
     this.table = new PokerTable({
-      roomCode: room.id, storage, onSettled,
+      roomCode: room.id, storage, onSettled, setupStore,
       economy: createCasualEconomyAdapter((record) => {
         this.handHistory.push(record);
         if (this.handHistory.length > MAX_HAND_HISTORY) this.handHistory.shift();

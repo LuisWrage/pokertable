@@ -21,6 +21,18 @@ export interface RoomSetupInput {
   inviteKey?: string;
 }
 
+/** What a table made by a player keeps when the server restarts (deploy, eviction): its rules, never its players. */
+export interface SavedSetup {
+  config: RoomConfig;
+  passwordHash: string | null;
+  inviteKey: string | null;
+}
+
+export interface SetupStore {
+  load(): SavedSetup | null;
+  save(setup: SavedSetup): void;
+}
+
 export const DEFAULT_ROOM_SETUP = {
   smallBlind: 10,
   bigBlind: 20,
