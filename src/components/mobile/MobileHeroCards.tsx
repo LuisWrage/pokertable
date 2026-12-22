@@ -1,5 +1,5 @@
 import { SeatDeck } from '../../hooks/useCardBack';
-import { useDealLedger } from '../../utils/dealLedger';
+import { dealPlayed, markDealPlayed, shownCardKey, useDealLedger } from '../../utils/dealLedger';
 import { useBetDraft } from '../../hooks/useBetDraft';
 import { useCallback, useEffect, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent } from 'react';
 import { AnimatePresence, animate, motion, useMotionValue, useReducedMotion } from 'framer-motion';
@@ -259,11 +259,9 @@ export default function MobileHeroCards({ g, seat, handId, lookOf, canDragFold, 
   };
 
   // ---- shown cards: forward toss onto the felt; cards already lying there keep their place ----
-  const seenToss = useRef<{ hand: string; idx: Set<number> }>({ hand: handId, idx: new Set() });
-  if (seenToss.current.hand !== handId) seenToss.current = { hand: handId, idx: new Set() };
-  const freshToss = [0, 1].filter((i) => tabled[i] && !seenToss.current.idx.has(i));
+  const freshToss = [0, 1].filter((i) => tabled[i] && !dealPlayed(shownCardKey(handId, seat.seatIndex, i)));
   useEffect(() => {
-    for (const i of [0, 1]) if (tabled[i]) seenToss.current.idx.add(i);
+    for (const i of [0, 1]) if (tabled[i]) markDealPlayed(shownCardKey(handId, seat.seatIndex, i));
   });
 
   const pair = folded ? (throwingNow ? knownCards ?? [] : []) : cards;

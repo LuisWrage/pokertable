@@ -394,7 +394,7 @@ export default function TableStage({
             <div className="pt-at kyoto-z-throw" style={at(land)}>
               <TableShowCards
                 handId={state.handId}
-                playerId={seat.playerId}
+                seatIndex={seat.seatIndex}
                 cards={seat.holeCards ?? []}
                 tabled={tabled}
                 from={offsetCqw(land, slot.cards)}

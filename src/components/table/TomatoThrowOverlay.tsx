@@ -1,8 +1,9 @@
-import { useLayoutEffect, useRef, type RefObject } from 'react';
+import { useEffectEvent, useLayoutEffect, useRef, type RefObject } from 'react';
 import { useReducedMotion } from 'framer-motion';
 import { soundEngine } from '../../audio/soundEngine';
 import type { TomatoEvent } from '../../hooks/useRoomConnection';
 import type { Pt } from './layout';
+import { useDealLedger } from '../../utils/dealLedger';
 import { THROW_ART } from '../../cosmetics/loadout';
 
 /**
@@ -67,9 +68,12 @@ interface Props {
 }
 
 export default function TomatoThrowOverlay({ events, stageRef, stoolOf, sound }: Props) {
+  // A throw that already ran is not repeated when the phone is turned and another table takes over.
+  const isFreshThrow = useDealLedger();
   return (
     <>
       {events.map((ev) => {
+        if (!isFreshThrow(`throw:${ev.id}`)) return null;
         const from = stoolOf(ev.fromSeatIndex);
         const to = stoolOf(ev.targetSeatIndex);
         if (!from || !to) return null;
@@ -95,10 +99,12 @@ function TomatoFlight({
   const shadowRef = useRef<HTMLSpanElement>(null);
   const splatRef = useRef<HTMLDivElement>(null);
   const dropsRef = useRef<HTMLDivElement>(null);
-  const soundRef = useRef(sound);
-  soundRef.current = sound;
+  const cue = useEffectEvent((name: 'tomatoThrow' | 'tomatoSplat') => {
+    if (sound) soundEngine.play(name);
+  });
 
-  useLayoutEffect(() => {
+  /** One choreography per throw. The geometry is read once, at launch. */
+  const launch = useEffectEvent(() => {
     const stage = stageRef.current;
     const prop = propRef.current;
     const shadow = shadowRef.current;
@@ -136,7 +142,7 @@ function TomatoFlight({
     const impact = () => {
       prop.style.opacity = '0';
       shadow.style.opacity = '0';
-      if (soundRef.current) soundEngine.play('tomatoSplat');
+      cue('tomatoSplat');
       // Stool shake on the target's stage anchor (the seat's own transform stays untouched).
       const anchor = stage.querySelector<HTMLElement>(`[data-tomato-seat="${CSS.escape(String(evTarget))}"]`);
       if (anchor && typeof anchor.animate === 'function') {
@@ -202,7 +208,7 @@ function TomatoFlight({
           ),
         );
       }
-      if (soundRef.current) soundEngine.play('tomatoSplat');
+      cue('tomatoSplat');
       return () => anims.forEach((a) => a.cancel());
     }
 
@@ -242,7 +248,7 @@ function TomatoFlight({
     prop.style.height = `${propSize}px`;
     place(0);
     prop.style.opacity = '1';
-    if (soundRef.current) soundEngine.play('tomatoThrow');
+    cue('tomatoThrow');
 
     const start = performance.now();
     const step = (now: number) => {
@@ -270,9 +276,8 @@ function TomatoFlight({
       window.clearTimeout(impactTimer);
       anims.forEach((a) => a.cancel());
     };
-    // One choreography per event id; geometry is read once at launch.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [ev.id, reduce]);
+  });
+  useLayoutEffect(() => launch(), []);
 
   return (
     <>

@@ -31,7 +31,7 @@ import { useRasterAsset } from '../../hooks/useRasterAsset';
 import type { EmojiEvent, TomatoEvent } from '../../hooks/useRoomConnection';
 import { useBoardLead, useSeatActionEvents, type SeatActionEvent } from '../../hooks/useSeatActionEvents';
 import { useBetDraft } from '../../hooks/useBetDraft';
-import { useDealLedger } from '../../utils/dealLedger';
+import { shownCardKey, useDealLedger } from '../../utils/dealLedger';
 import { fmtAmount } from '../common/format';
 import { tabledCardMask, visibleCardMask } from '../common/game';
 import BetTag, { AmountText } from '../table/BetTag';
@@ -276,7 +276,7 @@ function OppCards({ seat, at, shownAt, mask, lookOf, handId, g, order, lead }: {
                   animate={{ opacity: 1, transform: 'translate(0cqw, 0cqw)' }}
                   transition={{ duration: DEAL_GLIDE_S, delay: lead + dealDelayS(order, i), ease: CARD_GLIDE_EASE, opacity: { duration: CARD_FADE_S, delay: lead + dealDelayS(order, i) } }}
                 >
-                  <PtCard code={code} look={code ? lookOf(code) : 'normal'} flipDelay={0.04 + i * REVEAL_STAGGER_S} mini instant={!isFreshDeal(`hole:${handId}:${seat.seatIndex}:${i}:${code ?? 'back'}`)} />
+                  <PtCard code={code} look={code ? lookOf(code) : 'normal'} flipDelay={0.04 + i * REVEAL_STAGGER_S} mini instant={!isFreshDeal(code ? shownCardKey(handId, seat.seatIndex, i) : `hole:${handId}:${seat.seatIndex}:${i}:back`)} />
                 </motion.div>
               );
             })}

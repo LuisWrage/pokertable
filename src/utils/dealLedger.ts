@@ -28,6 +28,9 @@ export function markDealPlayed(key: string): void {
   }
 }
 
+/** "Hole card `i` of this seat lies open": the phone turns it at the seat, the wide table throws it onto the felt. */
+export const shownCardKey = (handId: string, seatIndex: number, i: number) => `shown:${handId}:${seatIndex}:${i}`;
+
 /** Test hook. */
 export function resetDealLedger(): void {
   played.clear();
