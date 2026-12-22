@@ -33,7 +33,7 @@ import { useBoardLead, useSeatActionEvents, type SeatActionEvent } from '../../h
 import { useBetDraft } from '../../hooks/useBetDraft';
 import { useReducedMotion } from '../../hooks/useReducedMotion';
 import { shownCardKey, useDealLedger } from '../../utils/dealLedger';
-import { fmtOnTable } from '../common/format';
+import { fmtOnTable } from '../../utils/format';
 import { tabledCardMask, visibleCardMask } from '../common/game';
 import BetTag, { AmountText } from '../table/BetTag';
 import BoardSlots, { type BoardGeom } from '../table/BoardSlots';

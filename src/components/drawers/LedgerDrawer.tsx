@@ -13,7 +13,7 @@ import type {
 } from '../../types/protocol';
 import { cardBackSrc } from '../../config/assets';
 import Drawer from '../common/Drawer';
-import { actionCountLabel, fmtChips } from '../common/format';
+import { actionCountLabel, fmtChips } from '../../utils/format';
 import { cardSrc, isHandLive } from '../common/game';
 import { germanCardName, germanHandLabel } from '../hud/handReadoutText';
 

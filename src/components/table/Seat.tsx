@@ -4,7 +4,7 @@ import type { PublicSeatState } from '../../types/protocol';
 import { STOOL_SRC } from '../../config/assets';
 import type { SeatActionEvent } from '../../hooks/useSeatActionEvents';
 import { useNow } from '../../hooks/useNow';
-import { fmtOnTable } from '../common/format';
+import { fmtOnTable } from '../../utils/format';
 import { AmountText } from './BetTag';
 import TurnTimerRing, { URGENT_SECS, turnPhase } from './TurnTimerRing';
 import { MOTION } from '../../hooks/useSeatActionEvents';

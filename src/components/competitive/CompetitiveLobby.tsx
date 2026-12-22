@@ -24,7 +24,7 @@ import { radioKeys } from '../../utils/radioKeys';
 import Qty from '../lobby/Qty';
 import type { CompetitivePreview } from '../lobby/stageScene';
 import { Emblem, LineIcon } from './CompIcon';
-import { fmtClock, fmtFactor, fmtInt, fmtLongClock } from './format';
+import { fmtClock, fmtFactor, fmtInt, fmtLongClock } from '../../utils/format';
 
 interface Props {
   navigate: Navigate;

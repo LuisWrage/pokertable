@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { parseChipAmount } from '../../utils/betRounding';
 import { clamp } from '../common/game';
-import { fmtChips } from '../common/format';
+import { fmtChips } from '../../utils/format';
 
 interface Props {
   value: number;

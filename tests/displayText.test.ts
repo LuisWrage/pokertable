@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { actionCountLabel, fmtOnTable } from '../src/components/common/format';
+import { actionCountLabel, fmtOnTable } from '../src/utils/format';
 import { buildPresets, multipleLabel } from '../src/components/common/game';
 import type { PublicTableState } from '../src/types/protocol';
 

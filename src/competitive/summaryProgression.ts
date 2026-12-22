@@ -8,6 +8,7 @@
  *                       emblem and restarts at 0 in the new league
  *   4. from 1.540 ms    only now "Noch X RP bis <next league>" slides in
  */
+import { fmtSigned } from '../utils/format';
 import { getRankForRp, rankProgress, type SeasonRank } from './tiers';
 
 export const SUMMARY_COUNT_START_MS = 260;
@@ -78,7 +79,7 @@ export function summaryFinalFrame(rpBefore: number, rpAfter: number, position: n
 /** "+14 RP", "−15 RP", "0 RP": no sign for a change that did not happen. */
 export function summaryRpText(n: number): string {
   if (n === 0) return '0 RP';
-  return `${n > 0 ? '+' : '−'}${new Intl.NumberFormat('de-DE').format(Math.abs(n))} RP`;
+  return `${fmtSigned(n)} RP`;
 }
 
 /** Big number during the count-up: a gain starts at "+0 RP" and a loss at "−0 RP", so the sign never jumps in. */

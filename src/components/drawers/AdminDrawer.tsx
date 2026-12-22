@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import type { ClientMessage, PublicTableState } from '../../types/protocol';
 import Drawer from '../common/Drawer';
-import { fmtChips } from '../common/format';
+import { fmtChips } from '../../utils/format';
 
 interface Props {
   open: boolean;

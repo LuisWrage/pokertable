@@ -5,7 +5,7 @@ import { soundEngine } from '../../audio/soundEngine';
 import { useBetDraft } from '../../hooks/useBetDraft';
 import { getCoarseSliderStep, stepBetAmount } from '../../utils/betRounding';
 import { isModalOpen } from '../../utils/modalOpen';
-import { fmtAmount } from '../common/format';
+import { fmtAmount } from '../../utils/format';
 import { buildPresets, presetFor, clamp, computeActionOptions, isHandLive } from '../common/game';
 import AmountField from './AmountField';
 import KyotoPrecisionSlider from './KyotoPrecisionSlider';

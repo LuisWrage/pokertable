@@ -16,7 +16,7 @@ import { useNow } from '../../hooks/useNow';
 import { prefersReducedMotion } from '../../hooks/useReducedMotion';
 import Qty from '../lobby/Qty';
 import { Emblem, LineIcon } from './CompIcon';
-import { fmtClock, fmtInt, fmtSigned } from './format';
+import { fmtClock, fmtInt, fmtSigned } from '../../utils/format';
 
 type Settlement = CompetitiveSummary['settlement'];
 

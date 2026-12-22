@@ -2,7 +2,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { motion } from 'framer-motion';
 import { useReducedMotion } from '../../hooks/useReducedMotion';
 import type { PublicTableState } from '../../types/protocol';
-import { fmtAmount } from '../common/format';
+import { fmtAmount } from '../../utils/format';
 import { STICKER_HIT_PX, STICKER_RING_GAP_PX } from '../../utils/stickerMenu';
 import { placeOf } from '../../utils/ranking';
 import { AmountText } from '../table/BetTag';

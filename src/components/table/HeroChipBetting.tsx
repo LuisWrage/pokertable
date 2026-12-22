@@ -15,7 +15,7 @@ import { COMMIT_GLIDE_MS, useBetDraft, type BetDraftApi, type PendingCommit, typ
 import { betResolutionText } from '../../utils/betRounding';
 import { pointInBetZone } from '../../utils/betZone';
 import { addChips, betSeed, pileColumns, type ChipColumn, type ChipCount, type ChipDenomination } from '../../utils/chipBreakdown';
-import { actionCase, fmtChips } from '../common/format';
+import { actionCase, fmtChips } from '../../utils/format';
 import { EASE_GLIDE, betPileMax } from './ChipFlightLayer';
 import GlidingChips from './GlidingChips';
 import ChipStack, { ChipDisc } from './ChipStack';

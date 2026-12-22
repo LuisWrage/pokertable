@@ -4,17 +4,12 @@
  */
 import type { CompetitiveJoinInfo, CompetitiveSessionSettlement } from '../types/protocol';
 import { readObject, tabStore } from '../utils/browserStorage';
+import { randomCode } from '../utils/randomCode';
 import { isTierId, type TierId } from './tiers';
-
-const CODE_ALPHABET = '23456789ABCDEFGHJKMNPQRSTUVWXYZ';
 
 /** `COMP-<TIER>-<5 chars>`: the server derives the tier rules from this code. */
 export function generateCompetitiveRoomCode(tierId: TierId): string {
-  const bytes = new Uint8Array(5);
-  crypto.getRandomValues(bytes);
-  let out = `COMP-${tierId.toUpperCase()}-`;
-  for (const b of bytes) out += CODE_ALPHABET[b % CODE_ALPHABET.length];
-  return out;
+  return `COMP-${tierId.toUpperCase()}-${randomCode(5)}`;
 }
 
 const JOIN_KEY = (room: string) => `kyoto_comp_join:${room}`;

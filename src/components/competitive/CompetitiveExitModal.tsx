@@ -4,7 +4,7 @@ import type { ExitTerms } from '../../competitive/exitTerms';
 import type { CompetitiveTier } from '../../competitive/tiers';
 import type { CompetitiveSeatState } from '../../types/protocol';
 import { useDialog } from '../../hooks/useDialog';
-import { fmtInt } from './format';
+import { fmtInt } from '../../utils/format';
 
 interface Props {
   tier: CompetitiveTier;

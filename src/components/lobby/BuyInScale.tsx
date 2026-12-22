@@ -1,5 +1,5 @@
 import { useRef, type KeyboardEvent, type PointerEvent } from 'react';
-import { fmtInt } from '../competitive/format';
+import { fmtInt } from '../../utils/format';
 
 interface Props {
   min: number;

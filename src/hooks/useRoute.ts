@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
+import { randomCode } from '../utils/randomCode';
 
 export type Route = { name: 'lobby' } | { name: 'room'; roomCode: string; inviteKey?: string };
 
@@ -36,16 +37,6 @@ export function useRoute(): { route: Route; navigate: Navigate } {
   }, []);
 
   return { route, navigate };
-}
-
-const CODE_ALPHABET = '23456789ABCDEFGHJKMNPQRSTUVWXYZ';
-
-function randomCode(length: number): string {
-  const bytes = new Uint8Array(length);
-  crypto.getRandomValues(bytes);
-  let out = '';
-  for (const b of bytes) out += CODE_ALPHABET[b % CODE_ALPHABET.length];
-  return out;
 }
 
 export function generateRoomCode(): string {

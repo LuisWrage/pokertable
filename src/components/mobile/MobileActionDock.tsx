@@ -3,7 +3,7 @@ import type { PublicSeatState, PublicTableState } from '../../types/protocol';
 import { soundEngine } from '../../audio/soundEngine';
 import { useBetDraft } from '../../hooks/useBetDraft';
 import { getCoarseSliderStep, stepBetAmount } from '../../utils/betRounding';
-import { fmtAmount } from '../common/format';
+import { fmtAmount } from '../../utils/format';
 import { buildPresets, clamp, computeActionOptions, isHandLive, presetFor } from '../common/game';
 import KyotoPrecisionSlider from '../hud/KyotoPrecisionSlider';
 

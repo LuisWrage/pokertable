@@ -7,6 +7,7 @@
 import { deviceStore, type KeyValueStorage } from '../utils/browserStorage';
 import { askServer, type ServerAnswer } from '../utils/ownServer';
 import type { TierId } from './tiers';
+import { randomCode } from '../utils/randomCode';
 
 export type MatchPreference = 'existing' | 'fresh';
 
@@ -29,16 +30,13 @@ export type MatchRequestResult =
   | MatchTrouble;
 
 const PLAYER_KEY = 'kyoto_match_player';
-const ID_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789';
+const ID_LETTERS = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789';
 
 /** A stable, anonymous id for this browser. Only used to make seat holds idempotent (double click, reload). */
 export function matchPlayerId(storage: KeyValueStorage = deviceStore): string {
   const existing = storage.getItem(PLAYER_KEY);
   if (existing && /^[A-Za-z0-9_-]{8,64}$/.test(existing)) return existing;
-  const bytes = new Uint8Array(20);
-  crypto.getRandomValues(bytes);
-  let id = 'p_';
-  for (const b of bytes) id += ID_ALPHABET[b % ID_ALPHABET.length];
+  const id = `p_${randomCode(20, ID_LETTERS)}`;
   storage.setItem(PLAYER_KEY, id);
   return id;
 }

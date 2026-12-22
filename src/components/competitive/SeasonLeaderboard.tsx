@@ -6,13 +6,7 @@ import { getRankForRp, rankProgress } from '../../competitive/tiers';
 import { prefersReducedMotion } from '../../hooks/useReducedMotion';
 import { Emblem, LineIcon } from './CompIcon';
 import Qty from '../lobby/Qty';
-import { fmtInt } from './format';
-
-function fmtBb(n: number): string {
-  const v = Math.round(n * 10) / 10;
-  const s = Math.abs(v).toLocaleString('de-DE', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
-  return `${v > 0 ? '+' : v < 0 ? '−' : ''}${s}`;
-}
+import { fmtInt, fmtSignedTenth } from '../../utils/format';
 
 /** Places gained or lost since yesterday. Nothing for a player who kept their place. */
 function Move({ by }: { by: number | null }) {
@@ -166,7 +160,7 @@ export default function SeasonLeaderboard({ profile, name }: { profile: Competit
                 {fmtInt(r.hands)}
               </span>
               <span role="cell" className={`lc-col-num lc-col-bb lc-num ${r.netBb > 0 ? 'is-pos' : r.netBb < 0 ? 'is-neg' : ''}`}>
-                {fmtBb(r.netBb)}
+                {fmtSignedTenth(r.netBb)}
               </span>
               <span role="cell" className="lc-col-num lc-num">
                 {fmtInt(r.rp)}

@@ -5,7 +5,7 @@ import type { CardCode, PublicTableState } from '../../types/protocol';
 import { EMBLEM_SRC, TABLE_SRC } from '../../config/assets';
 import { stickerById } from '../../cosmetics/loadout';
 import type { EmojiEvent, TomatoEvent } from '../../hooks/useRoomConnection';
-import { fmtAmount, fmtOnTable } from '../common/format';
+import { fmtAmount, fmtOnTable } from '../../utils/format';
 import { tabledCardMask, visibleCardMask } from '../common/game';
 import BetTag, { AmountText } from './BetTag';
 import BoardSlots from './BoardSlots';

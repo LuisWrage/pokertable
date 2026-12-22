@@ -3,7 +3,7 @@ import { useReducedMotion } from './useReducedMotion';
 import type { ClientMessage, PlayerActionType, PublicSeatState, PublicTableState } from '../types/protocol';
 import { soundEngine } from '../audio/soundEngine';
 import { computeActionOptions, type ActionOptions } from '../components/common/game';
-import { actionCase } from '../components/common/format';
+import { actionCase } from '../utils/format';
 import { clamp } from '../components/common/game';
 import { TAP_GUARD_MS, boundsNotice, raiseButtonView, type PreAction, type RaiseButtonView } from '../utils/actionSession';
 import { betResolutionText, resolveDraggedBetAction, type DraggedBetResolution } from '../utils/betRounding';
