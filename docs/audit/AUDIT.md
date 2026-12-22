@@ -27,7 +27,7 @@ Diese Datei ist das Gedächtnis des Audits: jeder Befund steht hier mit Beleg, U
 | 1 | Regeln, Fairness und Abrechnung: A-1, A-2, B-1 bis B-7, C-1 bis C-4, C-9, C-10 | behoben, jeder Fall mit eigenem Test |
 | 2 | Tische überstehen Neustart und Verbindungsabbruch: B-5, C-12, C-14, K-1 | behoben |
 | 3 | Kleine und quer gehaltene Bildschirme: D-1 bis D-22, D-51 bis D-64 | behoben bis auf das Formular „Tisch erstellen“ (D-7, kommt mit PR 63), gekürzte Namen am Handy (D-15) und das Tablet hochkant (D-29) |
-| 4 | Gestaltungsdateien ohne Ordnung: G-1 bis G-9 | 17 statt 27 Dateien, benannte Farben und Ebenen, 182 statt 432 verschiedene Farbwerte |
+| 4 | Gestaltungsdateien ohne Ordnung: G-1 bis G-9 | 17 statt 27 Dateien, benannte Farben und Ebenen, 247 statt 564 verschiedene Farbwerte |
 | 5 | Riesige Dateien: G-10, J-1 | Server in 24 Teile, Tischrahmen in Bausteine, Startseite lädt die Hälfte |
 
 ## Ausgangslage (gemessen auf 3d465ac)

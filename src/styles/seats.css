@@ -10,7 +10,8 @@
   aspect-ratio: 1 / 1;
   transition: opacity var(--dur-slow) var(--ease-glide), transform var(--dur-slow) var(--ease-glide);
 }
-.kyoto-stage .kyoto-seat:focus-visible { outline: 2px solid var(--washi-ivory); outline-offset: 2px; border-radius: 50%; }
+/* Outside the turn ring, which reaches 8% over the rim. */
+.kyoto-stage .kyoto-seat:focus-visible { outline: 2px solid var(--washi-ivory); outline-offset: calc(2px + 0.8cqw); border-radius: 50%; }
 .kyoto-stage .kyoto-seat-body { position: absolute; inset: 0; }
 .kyoto-stage .kyoto-stool-img {
   position: absolute;
