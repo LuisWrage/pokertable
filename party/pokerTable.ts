@@ -325,6 +325,8 @@ interface PlayerMeta {
   rebuyCount: number;
   /** Left while all-in / during a runout: stays in the hand, vacated + cashed out after it. */
   leavePending: boolean;
+  /** The pending leave is a kick by the host: the seat token is already void. */
+  kicked: boolean;
   /** One tomato earned by a bad beat / painful fold in `handId`. Server-only; consumed by the throw. */
   tomatoCharge: { handId: string; expiresAt: number } | null;
   /** Server-side bot: no sockets, always "connected", acts through the bot brain. */
@@ -570,7 +572,7 @@ export class PokerTable {
           conn.lastPlayerId = gone.playerId;
           // Competitive: a session settled while this player was away (90 s disconnect, AFK kick) is handed over now.
           if (gone.settlement) this.send(connId, { type: 'competitive:sessionSettled', settlement: gone.settlement });
-        } else if ((!meta && !gone) || gone?.kicked) {
+        } else if ((!meta && !gone) || meta?.kicked || gone?.kicked) {
           this.sendError(connId, 'SESSION_EXPIRED', 'Deine Sitzung ist abgelaufen — bitte setz dich neu hin.');
         } else if (meta) {
           this.sendError(connId, 'INVALID_SEAT_TOKEN', 'Ungültiger Sitz-Schlüssel.');
@@ -1232,6 +1234,7 @@ export class PokerTable {
       totalBuyIn: (returning?.totalBuyIn ?? 0) + addedBuyIn,
       rebuyCount: returning?.rebuyCount ?? 0,
       leavePending: false,
+      kicked: false,
       tomatoCharge: null,
       isBot: false,
       isSimulatedOpponent: false,
@@ -1347,19 +1350,25 @@ export class PokerTable {
       return;
     }
     if (this.mustStayInHand(seat)) {
-      // All-in (or the board is already running out): folding would only burn their equity.
-      // They stay in until showdown and are vacated + cashed out when the hand is finished.
-      meta.leavePending = true;
-      meta.sitOutRequested = true;
-      meta.autoFoldPending = false;
-      this.state.pendingRebuys = this.state.pendingRebuys.filter((r) => r.playerId !== meta.playerId);
+      this.leaveAfterHand(meta);
       return;
     }
-    const remaining = this.vacateSeat(meta, false);
+    const remaining = this.vacateSeat(meta);
     this.ensureHost();
     this.syncBotSeats(); // a bot takes the free chair again
     this.broadcastState();
     await this.cashOut(meta.playerId, remaining);
+  }
+
+  /**
+   * All-in (or the board is already running out): folding would only burn the player's equity. They stay in until
+   * the showdown and are vacated + cashed out when the hand is finished.
+   */
+  private leaveAfterHand(meta: PlayerMeta): void {
+    meta.leavePending = true;
+    meta.sitOutRequested = true;
+    meta.autoFoldPending = false;
+    this.state.pendingRebuys = this.state.pendingRebuys.filter((r) => r.playerId !== meta.playerId);
   }
 
   /** Live in a hand whose outcome no longer needs a decision from this player. */
@@ -1373,9 +1382,10 @@ export class PokerTable {
    * Removes the player from the seat (folding a live hand first), moves them to the compact
    * `departed` memory and returns the chips to cash out.
    */
-  private vacateSeat(meta: PlayerMeta, kicked: boolean): number {
+  private vacateSeat(meta: PlayerMeta): number {
     const seat = this.seatOf(meta);
     if (!seat) return 0;
+    const { kicked } = meta;
     this.foldOutOfTurn(seat.seatIndex, 'auto');
     const remaining = seat.stack + meta.pendingStackGrant;
     this.clearCompTimers(meta);
@@ -1387,13 +1397,7 @@ export class PokerTable {
     this.state.pendingRebuys = this.state.pendingRebuys.filter((r) => r.playerId !== meta.playerId);
     if (this.hostPlayerId === meta.playerId) this.hostPlayerId = null;
 
-    for (const cid of meta.connIds) {
-      const c = this.conns.get(cid);
-      if (!c) continue;
-      c.playerId = null;
-      c.lastPlayerId = kicked ? null : meta.playerId;
-    }
-    meta.connIds.clear();
+    this.releaseConnections(meta);
     const reaction = this.reactions.get(meta.playerId);
     if (reaction) clearTimeout(reaction);
     this.reactions.delete(meta.playerId);
@@ -1420,6 +1424,17 @@ export class PokerTable {
     });
     this.pruneDeparted();
     return remaining;
+  }
+
+  /** The player's sockets go on as spectators; only a player who left on their own is recognised again. */
+  private releaseConnections(meta: PlayerMeta): void {
+    for (const cid of meta.connIds) {
+      const c = this.conns.get(cid);
+      if (!c) continue;
+      c.playerId = null;
+      c.lastPlayerId = meta.kicked ? null : meta.playerId;
+    }
+    meta.connIds.clear();
   }
 
   /** Caps the departed memory: drops net-zero rows without rebuys first, then the oldest. */
@@ -1588,7 +1603,16 @@ export class PokerTable {
     for (const cid of meta.connIds) this.sendError(cid, 'KICKED', 'Du wurdest vom Gastgeber vom Tisch entfernt.');
     // Kicked: token invalidated, sockets stay connected as spectators only. Re-sitting under
     // the same name restores the cashed-out stack (no fresh buy-in).
-    const remaining = this.vacateSeat(meta, true);
+    meta.kicked = true;
+    meta.seatToken = '';
+    const seat = this.seatOf(meta)!;
+    if (this.mustStayInHand(seat)) {
+      // The host decides who sits here, not who wins this pot.
+      this.releaseConnections(meta);
+      this.leaveAfterHand(meta);
+      return;
+    }
+    const remaining = this.vacateSeat(meta);
     this.ensureHost();
     this.syncBotSeats();
     this.broadcastState();
@@ -1775,7 +1799,7 @@ export class PokerTable {
       if (meta.isBot || meta.invited || meta.connIds.size || meta.seatIndex === null) continue;
       const seat = this.seatOf(meta);
       if (!seat || this.isParticipant(seat)) continue;
-      const remaining = this.vacateSeat(meta, false);
+      const remaining = this.vacateSeat(meta);
       void this.cashOut(meta.playerId, remaining);
     }
   }
@@ -1832,7 +1856,7 @@ export class PokerTable {
     for (const cid of meta.connIds) {
       this.sendError(cid, 'SEAT_YIELDED', 'Der Tisch war voll und ein eingeladener Gast hat deinen Platz bekommen. Du schaust jetzt zu.');
     }
-    const remaining = this.vacateSeat(meta, false);
+    const remaining = this.vacateSeat(meta);
     await this.cashOut(meta.playerId, remaining);
   }
 
@@ -1885,7 +1909,7 @@ export class PokerTable {
       return;
     }
     for (const meta of this.players.values()) {
-      if (meta.isBot && meta.leavePending) {
+      if (meta.isBot && meta.leavePending && !meta.kicked) {
         meta.leavePending = false;
         meta.sitOutRequested = false;
       }
@@ -1947,6 +1971,7 @@ export class PokerTable {
       totalBuyIn: stack,
       rebuyCount: 0,
       leavePending: false,
+      kicked: false,
       tomatoCharge: null,
       isBot: true,
       ...(tier || unmarked ? { skill: skillFor(tier?.id, this.botRng) } : {}),
@@ -1983,7 +2008,7 @@ export class PokerTable {
   private removeBot(meta: PlayerMeta): void {
     if (!meta.isBot) return;
     const seatIndex = meta.seatIndex;
-    this.vacateSeat(meta, false);
+    this.vacateSeat(meta);
     if (seatIndex !== null) {
       const r = this.seatReservations.get(seatIndex);
       // A reservation only makes sense while a bot sits there; an empty chair can simply be taken.
@@ -3179,7 +3204,7 @@ export class PokerTable {
       if (meta.leavePending && meta.comp && !meta.isBot) {
         cashOuts.push({ playerId: meta.playerId, amount: this.settleCompetitiveExit(meta, meta.comp.exitReason ?? 'leave') });
       } else if (meta.leavePending) {
-        const amount = this.vacateSeat(meta, false);
+        const amount = this.vacateSeat(meta);
         if (!meta.isBot) cashOuts.push({ playerId: meta.playerId, amount });
       } else if (meta.comp?.pendingKick && this.seatOf(meta)) {
         // Grace period ran out during the hand: removed now that the hand is over.
@@ -4010,7 +4035,7 @@ export class PokerTable {
     const tier = this.competitiveTier()!;
     const connIds = [...meta.connIds];
     const activePlayersCount = this.activeNonAfkPlayerIds(null).length;
-    const remaining = this.vacateSeat(meta, false);
+    const remaining = this.vacateSeat(meta);
     const netChips = remaining - c.buyInTotal;
     const escrowRp = calculateSessionRpDelta(netChips, tier.bigBlind, tier);
     const commitmentFulfilled = c.activeHands >= tier.requiredActiveHands;

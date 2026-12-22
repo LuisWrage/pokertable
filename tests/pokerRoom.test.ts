@@ -1266,6 +1266,30 @@ describe('PokerTable — tomato throw', () => {
     await h.send('a', { type: 'table:throwTomato', targetSeatIndex: 1 });
     for (const conn of ['a', 'b', 'spec']) {
       const t = throws(h, conn);
+
+  it('a kicked all-in player keeps the claim on the pot and leaves after the hand', async () => {
+    const deck = riggedDeck([['AS', 'AH'], ['7D', '2C'], ['KS', 'KD']], ['QC', '9H', '4S', 'JD', '3H']);
+    const h = makeHarness({ decks: [deck] });
+    const ids = await setupTable(h, 3);
+    await h.send('a', { type: 'admin:startHand' });
+    await h.act('a', 'call');
+    await h.act('b', 'allin');
+    const token = h.auth('b').seatToken;
+    await h.send('a', { type: 'admin:kick', playerId: ids.b });
+    expect(h.lastError('b')).toBe('KICKED');
+    expect(h.state('spec').seats[1]).toMatchObject({ playerId: ids.b, status: 'allin' });
+    // The seat token is dead at once, although the hand is still running.
+    await h.connect('b2', { pid: ids.b, token });
+    expect(h.lastError('b2')).toBe('SESSION_EXPIRED');
+
+    await h.act('c', 'fold');
+    await h.act('a', 'call');
+    await h.tick(5 * 1200);
+    expect(h.state('spec').lastHandLog?.winners.map((w) => w.playerId)).toEqual([ids.b]);
+    await h.tick(5000);
+    expect(h.state('spec').seats[1]).toBeNull();
+    expect(h.economy.onPlayerCashOut).toHaveBeenCalledWith(expect.objectContaining({ playerId: ids.b, remainingStack: 4020 }));
+  });
       expect(t).toHaveLength(1);
       expect(t[0]).toMatchObject({ fromSeatIndex: 0, targetSeatIndex: 1, thrownAt: Date.now() });
       expect(typeof t[0]!.id).toBe('string');
