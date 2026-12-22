@@ -109,14 +109,22 @@ try {
       room.table.dispose();
     }
 
-    // 5: own turn with the sticker menu open: stays open, actions stay usable.
+    // 5: the own turn starts while the sticker menu is open: it stays open, the actions stay usable.
     const scene = await heroTurnScene(browser, { w, h, dpr });
     try {
       const p = scene.page;
       const trigger = p.locator('[data-qa="sticker-trigger"]');
+      const turnOf = async (seat, later) => {
+        scene.room.patch = (st) => ({ ...st, activeSeatIndex: seat, actionSeq: st.actionSeq + later });
+        scene.room.resend();
+        await settle(p, 600);
+      };
+      await turnOf(1, 1);
       await ((await trigger.isVisible()) ? trigger : p.locator('.kyoto-seat.is-hero').first()).click();
       await settle(p, 500);
-      check(await stickersOpen(p), id, 'turn: sticker menu open on own turn');
+      check(await stickersOpen(p), id, 'turn: sticker menu opens while others play');
+      await turnOf(0, 2);
+      check(await stickersOpen(p), id, 'turn: it stays open when the own turn starts');
       const actions = await p.evaluate(() => [...document.querySelectorAll('button')].filter((b) => /^(Fold|Call|Raise|Check)/.test(b.textContent.trim()))
         .map((b) => { const r = b.getBoundingClientRect(); const hit = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2); return { t: b.textContent.trim(), free: r.width > 0 && b.contains(hit) }; }));
       check(actions.length > 0 && actions.every((a) => a.free), id, `turn: action buttons not covered (${actions.map((a) => a.t + (a.free ? '' : '!')).join(', ')})`);
