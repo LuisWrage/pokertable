@@ -1,6 +1,6 @@
-import { useEffect, useRef } from 'react';
+import { useCallback, useEffect, useRef } from 'react';
 import { clearJoinIntent, readJoinIntent, saveRefusal, saveSummary } from '../competitive/clientSession';
-import { abandonOpenSession } from '../competitive/profileStore';
+import { abandonOpenSession, settlesOpenSession } from '../competitive/profileStore';
 import { claimTable, releaseTable } from '../competitive/tableLock';
 import { bookSettlement, readProfile, updateProfile } from './useCompetitiveProfile';
 import type { RoomConnection } from './useRoomConnection';
@@ -11,7 +11,7 @@ const JOIN_FAILURES = new Set(['RESERVATION_EXPIRED', 'TABLE_FULL', 'BUYIN_OUT_O
 
 /** A Competitive session at this table: from the lobby to the chair, and from the settlement back to the lobby. */
 export function useCompetitiveSession(roomCode: string, competitive: boolean, conn: RoomConnection, navigate: Navigate): void {
-  const { mySeatIndex } = conn;
+  const { mySeatIndex, state, competitiveSettlement: settlement, disconnect } = conn;
   // The lobby of another tab must not settle a table that is open here.
   useEffect(() => {
     if (readProfile().openSession?.roomCode !== roomCode) return;
@@ -31,20 +31,31 @@ export function useCompetitiveSession(roomCode: string, competitive: boolean, co
   useEffect(() => {
     if (competitive && mySeatIndex !== null) clearJoinIntent(roomCode);
   }, [competitive, mySeatIndex, roomCode]);
+  const backToLobby = useCallback(
+    (reason: string) => {
+      clearJoinIntent(roomCode);
+      saveRefusal(reason);
+      updateProfile(abandonOpenSession);
+      disconnect();
+      navigate('/', { replace: true });
+    },
+    [roomCode, disconnect, navigate],
+  );
   // Seat refused: the buy-in goes back to the bankroll and the player returns to the lobby.
   useEffect(() => {
     if (!competitive || mySeatIndex !== null || !readJoinIntent(roomCode)) return;
     const refusal = conn.errors.find((e) => JOIN_FAILURES.has(e.code));
-    if (!refusal) return;
-    clearJoinIntent(roomCode);
-    saveRefusal(refusal.message);
-    updateProfile(abandonOpenSession);
-    conn.disconnect();
-    navigate('/', { replace: true });
-  }, [competitive, mySeatIndex, conn, roomCode, navigate]);
+    if (refusal) backToLobby(refusal.message);
+  }, [competitive, mySeatIndex, conn.errors, roomCode, backToLobby]);
+  // The table answers without this seat and without a settlement: it was started anew and knows nothing of the session.
+  useEffect(() => {
+    if (!competitive || !state || mySeatIndex !== null || readJoinIntent(roomCode)) return;
+    const profile = readProfile();
+    if (profile.openSession?.roomCode !== roomCode || (settlement && settlesOpenSession(profile, settlement))) return;
+    backToLobby('Der Tisch wurde neu gestartet.');
+  }, [competitive, state, mySeatIndex, settlement, roomCode, backToLobby]);
 
   // Settled (leave, AFK kick, disconnect): book it into the profile and show the summary in the lobby.
-  const { competitiveSettlement: settlement, disconnect } = conn;
   useEffect(() => {
     if (!settlement) return;
     const summary = bookSettlement(settlement);

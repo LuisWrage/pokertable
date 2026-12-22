@@ -3,6 +3,7 @@
  *   - a pre-action of the last hand never plays in the next one, even when the player opens that hand
  *   - a competitive table is settled once, however often it is opened again
  *   - a lobby in another tab leaves a running competitive table alone, and brings the player back to a left one
+ *   - a table that was started anew sends its players back to the lobby with their buy-in
  *   - no answer from a table moves no chips
  *   node scripts/qa/session-state.mjs [WxH,...]
  */
@@ -128,6 +129,25 @@ async function twoTabs(browser) {
   await lobby.context().close();
 }
 
+async function startedAnew(browser, [w, h]) {
+  const id = `${w}x${h} table started anew:`;
+  const before = await competitiveRoom();
+  const page = await openPage(browser, { w, h });
+  await buyIn(page);
+  await before.attach(page);
+  await page.goto(COMP_URL);
+  check(await until(() => seatedAt(before)), `${id} the buy-in took a seat`);
+  await settle(page, 400);
+  await (await competitiveRoom()).attach(page);
+  for (const ws of before.pageConns.values()) ws.close({ code: 1012 });
+  const said = page.locator('[data-qa="join-refusal"]');
+  await said.waitFor({ timeout: 8000 });
+  check(/neu gestartet.*Bankroll/.test(await said.innerText()), `${id} the lobby says why (${await said.innerText()})`);
+  const p = await profileOf(page);
+  check(p.bankroll === 5000 && !p.openSession, `${id} the buy-in is back (${p.bankroll})`);
+  await page.context().close();
+}
+
 async function noAnswerNoChips(browser) {
   const page = await openPage(browser, { w: 393, h: 852 });
   await buyIn(page);
@@ -144,7 +164,13 @@ async function noAnswerNoChips(browser) {
 }
 
 const browser = await launch();
-const scenes = [...sizes.map((s) => [s.join('x'), () => preActionEndsWithTheHand(browser, s)]), ['settled once', () => settledOnce(browser)], ['two tabs', () => twoTabs(browser)], ['silent table', () => noAnswerNoChips(browser)]];
+const scenes = [
+  ...sizes.map((s) => [s.join('x'), () => preActionEndsWithTheHand(browser, s)]),
+  ...sizes.map((s) => [`${s.join('x')} started anew`, () => startedAnew(browser, s)]),
+  ['settled once', () => settledOnce(browser)],
+  ['two tabs', () => twoTabs(browser)],
+  ['silent table', () => noAnswerNoChips(browser)],
+];
 await Promise.all(scenes.map(([name, run]) => run().catch((e) => check(false, `${name}: ${String(e).split('\n')[0]}`))));
 await browser.close();
 console.log(fails.length ? `\n${fails.length} FAILED` : '\nall session checks passed');
