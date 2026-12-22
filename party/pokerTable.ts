@@ -31,15 +31,7 @@ import { parseClientMessage } from './clientMessages';
 import { balancing } from './config/balancing.config';
 import type { CasualReport } from './matchmaking/casualPool';
 import type { RoomReport } from './matchmaking/matchmaker';
-import { CONTEXT_VERSION, type LedgerContext } from './persistence/context';
-import {
-  migrateRoom,
-  outboxFull,
-  pruneDelivered,
-  settleHand,
-  type RoomStorageLike,
-  type SettleInput,
-} from './persistence/outbox';
+import { migrateRoom, outboxFull, pruneDelivered, settleHand, type RoomStorageLike } from './persistence/outbox';
 import { pruneForCapacity } from './persistence/transport';
 import { guestLeaves } from './publicCrowd';
 import {
@@ -84,6 +76,7 @@ import {
 import { PhaseClock } from './table/phaseClock';
 import { Reveal } from './table/reveal';
 import { Seating } from './table/seating';
+import { Settlement } from './table/settlement';
 import { RoomSetup } from './table/setup';
 
 /**
@@ -98,7 +91,7 @@ export class PokerTable {
   private readonly deckFactory: () => CardCode[];
   readonly now: () => number;
   /** When this room object came up (opening time of the table for the ledger). */
-  private readonly openedMs: number;
+  readonly openedMs: number;
   /** Called after a hand was durably settled, so the host can wake the outbox transport. */
   private readonly onSettled?: () => void;
   readonly logger: Pick<Console, 'error'>;
@@ -111,7 +104,7 @@ export class PokerTable {
   readonly synced = new Map<string, { fp: string; playerId: string | null }>();
   private queuedMessages = 0;
   hand: HandState | null = null;
-  private readonly storage?: RoomStorageLike;
+  readonly storage?: RoomStorageLike;
   /**
    * Pool fixed by a matchmaker code (`COMP-<TIER>-M<P|R>…`) from construction on. Such a room never
    * runs the local arrival timer: only the matchmaker seats simulated opponents, and never on a ranked table.
@@ -146,6 +139,7 @@ export class PokerTable {
   readonly connections = new Connections(this);
   readonly setup = new RoomSetup(this);
   readonly betting = new Betting(this);
+  readonly settlement = new Settlement(this);
 
   constructor(opts: PokerTableOptions) {
     this.roomCode = opts.roomCode;
@@ -351,6 +345,10 @@ export class PokerTable {
 
   disconnect(connId: string): Promise<void> {
     return this.connections.close(connId);
+  }
+
+  outboxDrained(): boolean {
+    return this.settlement.outboxDrained();
   }
 
   /* --------------------------------------- plumbing --------------------------------------- */
@@ -594,33 +592,6 @@ export class PokerTable {
       ? balancing.publicTable.fresh.countdownSeconds * 1000 : this.timings.autoStartDelayMs);
   }
 
-  /**
-   * The transport freed space. Lifts ONLY an 'outbox_full' halt (taken before any blinds, so no hand is
-   * pending). A 'storage_error' halt holds a frozen hand and stays until an operator acts.
-   */
-  outboxDrained(): boolean {
-    if (this.state.settlementError !== 'outbox_full' || !this.storage || this.hand) return false;
-    try {
-      pruneForCapacity(this.storage);
-      if (outboxFull(this.storage)) return false;
-    } catch (err) {
-      this.logger.error('[outbox] capacity check failed', err);
-      return false;
-    }
-    this.state.settlementError = undefined;
-    this.host.handlePause(false);
-    this.broadcastState();
-    return true;
-  }
-
-  private haltSettlement(reason: NonNullable<PublicTableState['settlementError']>): void {
-    this.clock.clear();
-    this.host.handlePause(true);
-    this.state.settlementError = reason;
-    this.state.nextHandAt = null;
-    this.broadcastState();
-  }
-
   tryStartHand(): boolean {
     if (this.hand || this.state.isPaused) return false;
     const eligible = this.eligibleSeatIndices();
@@ -632,13 +603,13 @@ export class PokerTable {
           pruneDelivered(this.storage, this.now());
           pruneForCapacity(this.storage);
           if (outboxFull(this.storage)) {
-            this.haltSettlement('outbox_full');
+            this.settlement.halt('outbox_full');
             return false;
           }
         }
       } catch (err) {
         this.logger.error('[outbox] capacity check failed', err);
-        this.haltSettlement('storage_error');
+        this.settlement.halt('storage_error');
         return false;
       }
     }
@@ -879,34 +850,6 @@ export class PokerTable {
     this.completeHand(payouts, rake, new Map(), potTotal);
   }
 
-  private settlement(hand: HandState, settledMs: number, rake: number): SettleInput {
-    const results = [...hand.contrib.values()].map(c => {
-      const { playerId } = c;
-      const start = hand.starts.get(playerId)!;
-      const returned = hand.uncalledReturn?.playerId === playerId ? hand.uncalledReturn.amount : 0;
-      const won = hand.awards.reduce((n, a) => n + (a.playerId === playerId ? a.chips : 0), 0);
-      // A folded player may already have cashed out. The current seat could belong to somebody else.
-      return { ...start, playerId, committed: c.committed + returned, returned,
-        endChips: start.startChips - c.committed + won, showdown: hand.reachedShowdown && !c.folded };
-    });
-    const exits = results.filter(r => {
-      const m = this.players.get(r.playerId);
-      return m?.visitId !== r.visitId || m.leavePending || m.comp?.pendingKick || (m.isBot && r.endChips === 0);
-    }).map(({ playerId, visitId, endChips }) => ({ playerId, visitId, endChips, exitedMs: settledMs }));
-    const context: LedgerContext = {
-      v: CONTEXT_VERSION,
-      instance: { roomCode: this.roomCode, tier: this.state.config.competitiveTierId ?? null,
-        capacity: this.state.config.maxSeats, openedMs: this.openedMs },
-      players: results.map(r => ({ id: r.playerId, kind: hand.who.get(r.playerId)?.ai ? 'ai' as const : 'human' as const,
-        name: hand.names.get(r.playerId) ?? '?' })),
-      visits: results.map(r => ({ id: r.visitId, playerId: r.playerId, seat: hand.contrib.get(r.playerId)!.seatIndex,
-        joinedMs: Math.min(hand.who.get(r.playerId)?.joinedMs ?? hand.startedAt, hand.startedAt), startChips: r.startChips })),
-    };
-    return { instanceId: this.roomCode, handId: hand.handId, pool: this.matchmaking.ledgerPool(),
-      bigBlind: hand.bigBlind, startedMs: hand.startedAt, settledMs, rake, results, awards: hand.awards, exits, context,
-      stacks: Object.fromEntries(results.map(r => [r.playerId, r.endChips])) };
-  }
-
   private completeHand(
     payouts: PayoutResult[],
     rake: RakeResult,
@@ -917,14 +860,14 @@ export class PokerTable {
     const endedAt = hand.pending?.settledMs ?? this.now();
     if (this.storage) {
       // Freeze bytes across retries, even for an unknown commit outcome. Publish credits only after success.
-      hand.pending ??= this.settlement(hand, endedAt, rake.rakeAmount);
+      hand.pending ??= this.settlement.eventOf(hand, endedAt, rake.rakeAmount);
       try {
         settleHand(this.storage, hand.pending, endedAt);
       } catch (err) {
         hand.settlementFailures = (hand.settlementFailures ?? 0) + 1;
         if (hand.settlementFailures >= 3) {
           this.logger.error('[settlement] halted after three failures', err);
-          this.haltSettlement('storage_error');
+          this.settlement.halt('storage_error');
           return;
         }
         this.logger.error('[settlement] retrying frozen hand', err);
