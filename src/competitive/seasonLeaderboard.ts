@@ -1,79 +1,57 @@
 /**
- * Season-1 leaderboard (test phase): a deterministic field of 24 season players across all ranks, with the local
- * player sorted in live by RP. Swappable for a server leaderboard later without UI changes.
+ * Season-1 leaderboard (test phase): the simulated season field (`seasonField.ts`) with the local player sorted in
+ * live by RP. Swappable for a server leaderboard later without UI changes.
  */
+import { seasonFieldAt, type FieldPlayer } from './seasonField';
 import { getRankForRp, type SeasonRank } from './tiers';
 
-export interface LeaderboardSeed {
-  id: string;
-  name: string;
-  rp: number;
-  netBb: number;
-}
-
 export interface LeaderboardRow {
+  /** Equal RP share a place (1, 1, 3). */
   position: number;
   playerId: string;
   name: string;
   rp: number;
   netBb: number;
+  hands: number;
+  /** Places gained (+) or lost (−) since yesterday; null when there is nothing to compare with. */
+  moved: number | null;
   rank: SeasonRank;
   isYou: boolean;
 }
 
 export const SEASON_LABEL = 'Season 1';
 
-/** Short, ordinary player names (no bot look), RP spread from Meister down to Bronze. */
-const FIELD: ReadonlyArray<[string, number, number]> = [
-  ['Jonas', 3480, 812.5],
-  ['Mei', 3215, 744],
-  ['Felix', 2990, 690.5],
-  ['Aiko', 2810, 655],
-  ['Lena', 2475, 571.5],
-  ['Tobi', 2240, 502],
-  ['Rina', 2015, 468.5],
-  ['Malte', 1820, 421],
-  ['Sven', 1660, 380.5],
-  ['Hiro', 1490, 342],
-  ['Clara', 1310, 301.5],
-  ['Nils', 1120, 259],
-  ['Emi', 960, 221.5],
-  ['Paul', 845, 194],
-  ['Yara', 705, 162.5],
-  ['Ben', 580, 133],
-  ['Saki', 455, 104.5],
-  ['Ole', 370, 85],
-  ['Ida', 290, 66.5],
-  ['Kai', 210, 48],
-  ['Mara', 145, 33.5],
-  ['Finn', 90, 20.5],
-  ['Noa', 40, 9],
-  ['Theo', 15, 3.5],
-];
-
-export const SEASON_FIELD: readonly LeaderboardSeed[] = FIELD.map(([name, rp, netBb], i) => ({
-  id: `s1-${i + 1}`,
-  name,
-  rp,
-  netBb,
-}));
-
 export interface LocalPlayerEntry {
   playerId: string;
   name: string;
   rp: number;
   netBb: number;
+  hands: number;
 }
 
+/** A player is on the table from the first ranked hand on, not before. */
+export const isPlaced = (local: Pick<LocalPlayerEntry, 'rp' | 'hands'>): boolean => local.hands > 0 || local.rp > 0;
+
 /**
- * Full table with positions. Equal RP: the seeded player keeps the higher place (the local player has to pass them).
- * Ranks use the position, so Meister needs Diamant RP and a top-25 place.
+ * Full table with places, best first. Ranks use the place, so Meister needs Diamant RP and a top-25 place. A local
+ * player without a ranked hand is not on it.
  */
-export function buildSeasonLeaderboard(local: LocalPlayerEntry | null, field: readonly LeaderboardSeed[] = SEASON_FIELD): LeaderboardRow[] {
-  const entries = field.map((f) => ({ playerId: f.id, name: f.name, rp: f.rp, netBb: f.netBb, isYou: false }));
-  if (local) entries.push({ playerId: local.playerId, name: local.name || 'Du', rp: Math.max(0, local.rp), netBb: local.netBb, isYou: true });
-  entries.sort((a, b) => b.rp - a.rp || Number(a.isYou) - Number(b.isYou));
-  return entries.map((e, i) => ({ ...e, position: i + 1, rank: getRankForRp(e.rp, i + 1) }));
+export function buildSeasonLeaderboard(local: LocalPlayerEntry | null, field: readonly FieldPlayer[] = seasonFieldAt(Date.now())): LeaderboardRow[] {
+  const you = local && isPlaced(local) ? local : null;
+  // Nobody meets their own name a second time further down.
+  const others = you ? field.filter((f) => f.name.toLowerCase() !== you.name.toLowerCase()) : field;
+  const placeNow = (rp: number) => 1 + others.filter((o) => o.rp > rp).length;
+  const entries = others.map((f) => ({
+    playerId: f.id, name: f.name, rp: f.rp, netBb: f.netBb, hands: f.hands, isYou: false,
+    moved: f.placeYesterday === null ? null : f.placeYesterday - placeNow(f.rp),
+  }));
+  if (you) entries.push({ playerId: you.playerId, name: you.name || 'Du', rp: Math.max(0, you.rp), netBb: you.netBb, hands: you.hands, isYou: true, moved: null });
+  entries.sort((a, b) => b.rp - a.rp || Number(b.isYou) - Number(a.isYou) || b.netBb - a.netBb);
+  let position = 0;
+  return entries.map((e, i) => {
+    if (i === 0 || entries[i - 1]!.rp !== e.rp) position = i + 1;
+    return { ...e, position, rank: getRankForRp(e.rp, position) };
+  });
 }
 
 /** Position of the local player (1-based), or null when absent. */

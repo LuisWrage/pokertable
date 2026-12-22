@@ -4,7 +4,7 @@ import { preloadTableSprites, preloadClubAssets } from '../../utils/assetPreload
 import { soundEngine } from '../../audio/soundEngine';
 import { clearSummary, readSummary, type CompetitiveSummary } from '../../competitive/clientSession';
 import { buildSeasonLeaderboard, localPosition } from '../../competitive/seasonLeaderboard';
-import { getRankForRp } from '../../competitive/tiers';
+import { getRank, getRankForRp } from '../../competitive/tiers';
 import type { KeyValueStorage } from '../../competitive/profileStore';
 import { useCompetitiveProfile } from '../../hooks/useCompetitiveProfile';
 import { useCompetitiveRecovery } from '../../hooks/useCompetitiveRecovery';
@@ -101,9 +101,13 @@ export default function Lobby({ navigate }: Props) {
   const onCompetitivePreview = useCallback((p: CompetitivePreview) => setCompetitivePreview((cur) => (samePreview(cur, p) ? cur : p)), []);
   const onCasualPreview = useCallback((p: CasualPreview) => setCasualPreview((cur) => (samePreview(cur, p) ? cur : p)), []);
 
+  // The place only decides between Diamant and Meister: below that nobody needs the whole field here.
   const position = useMemo(
-    () => localPosition(buildSeasonLeaderboard({ playerId: profile.playerId, name: name || 'Du', rp: profile.rp, netBb: profile.netBbTotal })),
-    [profile.playerId, profile.rp, profile.netBbTotal, name],
+    () =>
+      profile.rp < getRank('meister').minRp
+        ? null
+        : localPosition(buildSeasonLeaderboard({ playerId: profile.playerId, name: name || 'Du', rp: profile.rp, netBb: profile.netBbTotal, hands: profile.handsPlayed })),
+    [profile.playerId, profile.rp, profile.netBbTotal, profile.handsPlayed, name],
   );
   const rank = getRankForRp(profile.rp, position);
 

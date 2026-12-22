@@ -1,4 +1,5 @@
-import { useEffect, useMemo, useRef } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { FIELD_STEP_MS, seasonFieldAt } from '../../competitive/seasonField';
 import { buildSeasonLeaderboard, SEASON_LABEL } from '../../competitive/seasonLeaderboard';
 import type { CompetitiveProfile } from '../../competitive/profileStore';
 import { getRankForRp, rankProgress } from '../../competitive/tiers';
@@ -12,38 +13,89 @@ function fmtBb(n: number): string {
   return `${v > 0 ? '+' : v < 0 ? '−' : ''}${s}`;
 }
 
+/** Places gained or lost since yesterday. Nothing for a player who kept their place. */
+function Move({ by }: { by: number | null }) {
+  if (!by) return null;
+  const n = Math.abs(by);
+  const label = `${n} ${n === 1 ? 'Platz' : 'Plätze'} ${by > 0 ? 'gewonnen' : 'verloren'} seit gestern`;
+  return (
+    <span className={`lc-move lc-num ${by > 0 ? 'is-up' : 'is-down'}`} title={label} aria-label={label}>
+      {n}
+    </span>
+  );
+}
+
+/** The simulated field moves on in steps; the open board follows it. */
+function useFieldStep(): number {
+  const read = () => Math.floor(Date.now() / FIELD_STEP_MS);
+  const [step, setStep] = useState(read);
+  useEffect(() => {
+    const t = window.setInterval(() => setStep(read()), 20_000);
+    return () => window.clearInterval(t);
+  }, []);
+  return step;
+}
+
 /**
  * Season board set like a printed ranking table, floating without any sheet or card over the dimmed room: a large
  * season title, the player's own standing with a 2px progress line, then plain rows divided by hairlines. The own
  * row carries a 2px washi line on the left, no box.
  */
 export default function SeasonLeaderboard({ profile, name }: { profile: CompetitiveProfile; name: string }) {
+  const step = useFieldStep();
   const rows = useMemo(
-    () => buildSeasonLeaderboard({ playerId: profile.playerId, name: name || 'Du', rp: profile.rp, netBb: profile.netBbTotal }),
-    [profile.playerId, profile.rp, profile.netBbTotal, name],
+    () =>
+      buildSeasonLeaderboard(
+        { playerId: profile.playerId, name: name || 'Du', rp: profile.rp, netBb: profile.netBbTotal, hands: profile.handsPlayed },
+        seasonFieldAt(step * FIELD_STEP_MS),
+      ),
+    [profile.playerId, profile.rp, profile.netBbTotal, profile.handsPlayed, name, step],
   );
   const own = rows.find((r) => r.isYou);
   const rank = getRankForRp(profile.rp, own?.position ?? null);
   const progress = rankProgress(profile.rp);
 
   // Open on the player's own row, not on the top of a table they may be far down in.
+  const list = useRef<HTMLDivElement>(null);
   const ownRow = useRef<HTMLDivElement>(null);
-  useEffect(() => {
+  const [atTop, setAtTop] = useState(true);
+  // Scroll only the list itself (scrollIntoView would also move the fixed lobby behind it).
+  const ownTop = useCallback(() => {
     const row = ownRow.current;
-    const box = row?.parentElement;
-    // Scroll only the list itself (scrollIntoView would also move the fixed lobby behind it).
-    if (row && box) box.scrollTop = row.offsetTop - box.offsetTop - (box.clientHeight - row.offsetHeight) / 2;
+    const box = list.current;
+    return row && box ? Math.max(0, row.offsetTop - box.offsetTop - (box.clientHeight - row.offsetHeight) / 2) : 0;
   }, []);
+  useEffect(() => {
+    if (list.current) list.current.scrollTop = ownTop();
+  }, [ownTop]);
+  const jump = () => {
+    const calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    list.current?.scrollTo({ top: atTop ? ownTop() : 0, behavior: calm ? 'auto' : 'smooth' });
+  };
 
   return (
     <section className="lc-sheet lc-board" data-qa="season-leaderboard" aria-label="Rangliste">
       <header className="lc-sheet-head">
         <div className="lc-sheet-heading">
           <h2 className="lc-sheet-title">{SEASON_LABEL}</h2>
-          <p className="lc-sheet-sub">
-            <span className="lc-num">6</span>-Max Ranked · Platz <span className="lc-num">{own?.position ?? '–'}</span> von{' '}
-            <span className="lc-num">{rows.length}</span>
-          </p>
+          <div className="lc-board-line">
+            <p className="lc-sheet-sub">
+              {own ? (
+                <>
+                  Platz <span className="lc-num">{own.position}</span> von <span className="lc-num">{rows.length}</span>
+                </>
+              ) : (
+                <>
+                  <span className="lc-num">{rows.length}</span> Spieler, du noch ohne Platz
+                </>
+              )}
+            </p>
+            {own && (
+              <button type="button" className="lc-text-btn" data-qa="board-jump" onClick={jump}>
+                {atTop ? 'Zu meinem Platz' : 'Zur Spitze'}
+              </button>
+            )}
+          </div>
         </div>
         <div className="lc-standing">
           <Emblem src={rank.iconPath} size={28} alt={rank.name} />
@@ -73,6 +125,9 @@ export default function SeasonLeaderboard({ profile, name }: { profile: Competit
           <span role="columnheader">#</span>
           <span role="columnheader">Spieler</span>
           <span role="columnheader">Liga</span>
+          <span role="columnheader" className="lc-col-num lc-col-hands">
+            Hände
+          </span>
           <span role="columnheader" className="lc-col-num lc-col-bb">
             Netto BB
           </span>
@@ -80,17 +135,20 @@ export default function SeasonLeaderboard({ profile, name }: { profile: Competit
             RP
           </span>
         </div>
-        <div className="lc-board-scroll" role="rowgroup">
+        <div className="lc-board-scroll" role="rowgroup" ref={list} onScroll={(e) => setAtTop(e.currentTarget.scrollTop < 24)}>
           {rows.map((r) => (
             <div key={r.playerId} role="row" className={`lc-row${r.isYou ? ' is-you' : ''}`} ref={r.isYou ? ownRow : undefined}>
-              <span role="cell" className="lc-num lc-col-pos">
-                {r.position === 1 ? (
-                  <span className="lc-crown" title="Platz 1">
-                    <LineIcon name="crown-minimal" size={14} />
-                  </span>
-                ) : (
-                  r.position
-                )}
+              <span role="cell" className="lc-col-pos">
+                <span className="lc-num lc-place">
+                  {r.position === 1 ? (
+                    <span className="lc-crown" title="Platz 1">
+                      <LineIcon name="crown-minimal" size={14} />
+                    </span>
+                  ) : (
+                    r.position
+                  )}
+                </span>
+                <Move by={r.moved} />
               </span>
               <span role="cell" className="lc-player">
                 <span className="lc-player-name">{r.name}</span>
@@ -100,6 +158,9 @@ export default function SeasonLeaderboard({ profile, name }: { profile: Competit
               <span role="cell" className="lc-league">
                 <Emblem src={r.rank.iconPath} size={18} />
                 {r.rank.name}
+              </span>
+              <span role="cell" className="lc-col-num lc-col-hands lc-num">
+                {fmtInt(r.hands)}
               </span>
               <span role="cell" className={`lc-col-num lc-col-bb lc-num ${r.netBb > 0 ? 'is-pos' : r.netBb < 0 ? 'is-neg' : ''}`}>
                 {fmtBb(r.netBb)}
