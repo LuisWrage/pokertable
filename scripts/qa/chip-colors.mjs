@@ -50,7 +50,7 @@ async function run(browser, w, h, heroSet) {
   await room.seatHero(0);
   await room.start();
   await page.waitForTimeout(400);
-  await page.clock.pauseAt(Date.now() + 1500);
+  await page.clock.pauseAt(Date.now() + 3000);
   await page.clock.runFor(800);
 
   const probe = () => page.evaluate(() => {
