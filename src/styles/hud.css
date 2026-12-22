@@ -31,6 +31,7 @@
 .hud-room { position: fixed; inset: 0; overflow: hidden; color: var(--washi-ivory); font-family: var(--font-ui); }
 .hud-center-note { position: fixed; inset: 0; z-index: 40; display: grid; place-items: center; padding: 16px; pointer-events: none; }
 .hud-center-note > * { pointer-events: auto; }
+.hud-gate { display: grid; text-wrap: balance; justify-items: center; gap: 18px; }
 .tabular-nums, .hud-room .tabular-nums { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
 
 /* ---------- Shared controls (dialogs, drawers, lobby) ---------- */

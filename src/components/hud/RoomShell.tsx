@@ -8,7 +8,9 @@ import { BACKGROUND_SRC } from '../../cosmetics/loadout';
 import { soundEngine } from '../../audio/soundEngine';
 import { tableStateCues } from '../../audio/tableCues';
 import { useHeroTimerTicks } from '../../hooks/useHeroTimerTicks';
-import { NAME_KEY, useRoomConnection } from '../../hooks/useRoomConnection';
+import { useRoomConnection } from '../../hooks/useRoomConnection';
+import { NAME_KEY } from '../../room/roomSession';
+import { deviceStore } from '../../utils/browserStorage';
 import { BetDraftProvider, useBetDraftController } from '../../hooks/useBetDraft';
 import type { PublicTableState } from '../../types/protocol';
 import AdminDrawer from '../drawers/AdminDrawer';
@@ -28,9 +30,9 @@ import { dealOrder, useDealLead } from '../../config/cardMotion';
 import { preloadTableSprites } from '../../utils/assetPreloader';
 import HeroMicroBar from './HeroMicroBar';
 import JoinDialog from './JoinDialog';
-import PasswordGate from './PasswordGate';
 import ShowCardsBar from './ShowCardsBar';
 import StagingBar from './StagingBar';
+import TableGate from './TableGate';
 import ToastStack from './ToastStack';
 import TurnBanner from './TurnBanner';
 import TomatoButton from './TomatoButton';
@@ -52,7 +54,7 @@ import '../../styles/kyoto-mobile.css';
 import '../../styles/kyoto-landscape.css';
 import '../../styles/kyoto-feel.css';
 import '../../styles/kyoto-competitive.css';
-import { clearJoinIntent, readJoinIntent, saveSummary } from '../../competitive/clientSession';
+import { clearJoinIntent, readJoinIntent, saveRefusal, saveSummary } from '../../competitive/clientSession';
 import { strikesInWindow } from '../../competitive/competitiveEngine';
 import { exitTerms } from '../../competitive/exitTerms';
 import { abandonOpenSession } from '../../competitive/profileStore';
@@ -134,7 +136,7 @@ export default function RoomShell({ roomCode, inviteKey, navigate }: Props) {
       root.removeProperty('--kyoto-floor');
     };
   }, [floor]);
-  const [emojiOn, setEmojiOn] = useState(() => window.localStorage.getItem(EMOJI_MUTE_KEY) !== 'true');
+  const [emojiOn, setEmojiOn] = useState(() => deviceStore.getItem(EMOJI_MUTE_KEY) !== 'true');
   const [wheelOpen, setWheelOpen] = useState(false);
   /** The sticker just sent from the phone's row: it flies to the table while the others fade. */
   const [sentSticker, setSentSticker] = useState<SentSticker | null>(null);
@@ -170,16 +172,14 @@ export default function RoomShell({ roomCode, inviteKey, navigate }: Props) {
     return () => releaseTable(roomCode);
   }, [roomCode]);
 
-  // Lobby -> table: sit down with the chosen buy-in (the server picks the chair), once per connection: a request
-  // that was on its way when the connection broke is lost and has to be sent again.
+  // Lobby -> table: sit down with the chosen buy-in (the server picks the chair).
   const joinSent = useRef(false);
   useEffect(() => {
-    if (conn.status !== 'open') joinSent.current = false;
     if (!competitive || conn.status !== 'open' || mySeatIndex !== null || joinSent.current) return;
     const intent = readJoinIntent(roomCode);
     if (!intent) return;
     joinSent.current = true;
-    conn.joinSeat(0, intent.name, undefined, { buyIn: intent.buyIn, strikesInLast24h: intent.strikesInLast24h, currentRp: intent.currentRp }, intent.matchReservationId);
+    conn.joinSeat(0, intent.name, { buyIn: intent.buyIn, strikesInLast24h: intent.strikesInLast24h, currentRp: intent.currentRp }, intent.matchReservationId);
   }, [competitive, conn, mySeatIndex, roomCode]);
   useEffect(() => {
     if (competitive && mySeatIndex !== null) clearJoinIntent(roomCode);
@@ -187,8 +187,10 @@ export default function RoomShell({ roomCode, inviteKey, navigate }: Props) {
   // Seat refused: the buy-in goes back to the bankroll and the player returns to the lobby.
   useEffect(() => {
     if (!competitive || mySeatIndex !== null || !readJoinIntent(roomCode)) return;
-    if (!conn.errors.some((e) => COMPETITIVE_JOIN_FAILURES.has(e.code))) return;
+    const refusal = conn.errors.find((e) => COMPETITIVE_JOIN_FAILURES.has(e.code));
+    if (!refusal) return;
     clearJoinIntent(roomCode);
+    saveRefusal(refusal.message);
     updateProfile(abandonOpenSession);
     conn.disconnect();
     navigate('/', { replace: true });
@@ -441,7 +443,7 @@ export default function RoomShell({ roomCode, inviteKey, navigate }: Props) {
   };
   const toggleEmoji = () => {
     const next = !emojiOn;
-    window.localStorage.setItem(EMOJI_MUTE_KEY, String(!next));
+    deviceStore.setItem(EMOJI_MUTE_KEY, String(!next));
     setEmojiOn(next);
     if (!next) setWheelOpen(false);
   };
@@ -471,11 +473,15 @@ export default function RoomShell({ roomCode, inviteKey, navigate }: Props) {
   // At a public table only invited people (and the host) hold a link worth sharing.
   const hideInvite = competitive || (publicTable && !inviteKey);
   const busted = publicTable && !!me && me.stack === 0 && !me.hasCards;
-  const playPublic = (seatIndex = openSeat) => {
-    if (hop.current || conn.status !== 'open') return;
-    const name = window.localStorage.getItem(NAME_KEY)?.trim();
+  // One tap sits down with the remembered name; without one, the dialog asks for it.
+  const sitDown = (seatIndex: number) => {
+    const name = deviceStore.getItem(NAME_KEY)?.trim();
     if (name) conn.joinSeat(seatIndex, name.slice(0, 16));
     else setJoinSeat(seatIndex);
+  };
+  const playPublic = (seatIndex = openSeat) => {
+    if (hop.current || conn.status !== 'open') return;
+    sitDown(seatIndex);
   };
   // New players do not know "BB": spell it out once, quietly, under the button that uses it.
   const bigBlindHint = state ? (
@@ -595,19 +601,56 @@ export default function RoomShell({ roomCode, inviteKey, navigate }: Props) {
     </section>
   );
 
+  const toasts = (
+    <ToastStack
+      status={conn.status}
+      errors={conn.errors}
+      dismissError={conn.dismissError}
+      notice={betDraft.notice?.text ?? null}
+      noticeKey={betDraft.notice?.key}
+    />
+  );
+
+  if (!state) {
+    return (
+      <div className="hud-room">
+        <TableGate
+          roomCode={roomCode}
+          fatal={conn.fatal}
+          passwordPrompt={conn.passwordPrompt}
+          onPassword={conn.submitPassword}
+          onRetry={conn.retry}
+          onLobby={() => navigate('/')}
+        />
+      </div>
+    );
+  }
+
+  // The chair the player tapped, or the one whose name the server just refused.
+  const askNameFor = joinSeat ?? conn.nameRefusal?.seatIndex ?? null;
+  const joinDialog = askNameFor !== null && (
+    <JoinDialog
+      seatIndex={askNameFor}
+      problem={conn.nameRefusal?.message}
+      startingStack={state.config.startingStack}
+      onCancel={() => {
+        setJoinSeat(null);
+        conn.dismissNameRefusal();
+      }}
+      onJoin={(name) => {
+        conn.joinSeat(askNameFor, name);
+        setJoinSeat(null);
+      }}
+    />
+  );
+
   if (mobilePortrait) {
     // In big blinds the line reads "0,5/1 BB": the unit always belongs to the numbers in front of it.
     const inBB = (v: number) => (v / Math.max(1, bigBlind)).toLocaleString('de-DE', { maximumFractionDigits: 2 });
     const blindsOf = showBB ? inBB : fmtChips;
-    const blinds = state ? `${blindsOf(state.config.smallBlind)}/${blindsOf(state.config.bigBlind)}` : '';
+    const blinds = `${blindsOf(state.config.smallBlind)}/${blindsOf(state.config.bigBlind)}`;
     const iosHint = !mobile.isStandalone && !mobile.canRequestFullscreen;
     const showMenuReveal = revealMenuOpen;
-    // One tap: sit down at once with the remembered name, otherwise ask for it on the usual join dialog.
-    const quickSeat = (seatIndex: number) => {
-      const name = window.localStorage.getItem(NAME_KEY)?.trim();
-      if (name) conn.joinSeat(seatIndex, name.slice(0, 16));
-      else setJoinSeat(seatIndex);
-    };
     return (
       <BetDraftProvider value={betDraft}>
       <CompetitiveTableContext.Provider value={compTableApi}>
@@ -629,43 +672,31 @@ export default function RoomShell({ roomCode, inviteKey, navigate }: Props) {
         />
 
         <main className="m-table-zone">
-          {state ? (
-            <MobilePortraitTable
-              state={state}
-              mySeatIndex={mySeatIndex}
-              emojiEvents={emojiEvents}
-              emojiMuted={!emojiOn}
-              showBB={showBB}
-              onEmptySeat={publicTable ? playPublic : (i) => setJoinSeat(i)}
-              stickerOpen={wheelOpen}
-              onStickerOpenChange={openStickers}
-              stickerRow={stickerRow}
-              sentSticker={sentSticker}
-              overlay={overlay}
-              heroCaption={
-                me && me.holeCards && me.holeCards.length > 0 && me.status !== 'folded' ? (
-                  <LiveHandReadout key={state.handId} state={state} hole={me.holeCards} dealOrder={dealOrder(state.seats, state.dealerSeatIndex, me.seatIndex)} dealLead={dealLead} tapPulseMs={1600} />
-                ) : null
-              }
-              onInvite={hideInvite ? undefined : invite}
-              tomatoEvents={conn.tomatoEvents}
-              tomatoSound={soundOn}
-              tomatoTargeting={tomatoAiming && tomatoReady}
-              onTomatoTarget={throwTomato}
-              canRevealBoard={canRevealBoard}
-              onRevealBoard={revealBoard}
-            />
-          ) : (
-            <div className="hud-center-note">
-              {conn.fatal ? (
-                <p className="hud-note hud-note--lg">{conn.fatal}</p>
-              ) : conn.passwordPrompt ? (
-                <PasswordGate roomCode={roomCode} prompt={conn.passwordPrompt} onSubmit={conn.submitPassword} />
-              ) : (
-                <p className="hud-note hud-note--lg">Tisch {roomCode} wird geladen …</p>
-              )}
-            </div>
-          )}
+          <MobilePortraitTable
+            state={state}
+            mySeatIndex={mySeatIndex}
+            emojiEvents={emojiEvents}
+            emojiMuted={!emojiOn}
+            showBB={showBB}
+            onEmptySeat={publicTable ? playPublic : (i) => setJoinSeat(i)}
+            stickerOpen={wheelOpen}
+            onStickerOpenChange={openStickers}
+            stickerRow={stickerRow}
+            sentSticker={sentSticker}
+            overlay={overlay}
+            heroCaption={
+              me && me.holeCards && me.holeCards.length > 0 && me.status !== 'folded' ? (
+                <LiveHandReadout key={state.handId} state={state} hole={me.holeCards} dealOrder={dealOrder(state.seats, state.dealerSeatIndex, me.seatIndex)} dealLead={dealLead} tapPulseMs={1600} />
+              ) : null
+            }
+            onInvite={hideInvite ? undefined : invite}
+            tomatoEvents={conn.tomatoEvents}
+            tomatoSound={soundOn}
+            tomatoTargeting={tomatoAiming && tomatoReady}
+            onTomatoTarget={throwTomato}
+            canRevealBoard={canRevealBoard}
+            onRevealBoard={revealBoard}
+          />
         </main>
 
         <footer className="m-dock-zone">
@@ -675,60 +706,39 @@ export default function RoomShell({ roomCode, inviteKey, navigate }: Props) {
           {tomatoReady && me && <div className="kyoto-stage m-scope m-tomato-slot">{tomatoButton}</div>}
           {showMenuReveal && me?.holeCards ? (
             <div className="kyoto-stage m-scope m-reveal">{heroOverlay}</div>
-          ) : busted ? watchControls : state && me ? (
+          ) : busted ? watchControls : me ? (
             <MobileActionDock state={state} me={me} showBB={showBB} />
-          ) : publicTable ? watchControls : state && !competitive ? (
-            <QuickSeat seats={state.seats} onSeat={quickSeat} />
+          ) : publicTable ? watchControls : !competitive ? (
+            <QuickSeat seats={state.seats} onSeat={sitDown} />
           ) : null}
         </footer>
 
-        <ToastStack
-          status={conn.status}
-          errors={conn.errors}
-          dismissError={conn.dismissError}
-          notice={betDraft.notice?.text ?? null}
-          noticeKey={betDraft.notice?.key}
+        {toasts}
+
+        <MobileRankingSheet open={rankingOpen} onClose={() => setRankingOpen(false)} state={state} mySeatIndex={mySeatIndex} showBB={showBB} />
+        <LedgerDrawer
+          open={ledgerOpen}
+          onClose={() => setLedgerOpen(false)}
+          state={state}
+          me={me}
+          send={send}
+          onLeave={conn.leaveSeat}
+          showBB={showBB}
+          onExitToLobby={exitToLobby}
+          competitive={competitiveDrawer}
+          sheet
+          extras={menuSettings}
+          note={
+            iosHint ? (
+              <p className="m-ios-hint" data-qa="ios-hint">
+                Ohne Browser-Leisten spielen: Teilen → Zum Home-Bildschirm
+              </p>
+            ) : null
+          }
         />
+        {me?.isHost && <AdminDrawer open={adminOpen} onClose={() => setAdminOpen(false)} state={state} myPlayerId={conn.playerId} send={send} sheet />}
 
-        {state && (
-          <>
-            <MobileRankingSheet open={rankingOpen} onClose={() => setRankingOpen(false)} state={state} mySeatIndex={mySeatIndex} showBB={showBB} />
-            <LedgerDrawer
-              open={ledgerOpen}
-              onClose={() => setLedgerOpen(false)}
-              state={state}
-              me={me}
-              send={send}
-              onLeave={conn.leaveSeat}
-              showBB={showBB}
-              onExitToLobby={exitToLobby}
-              competitive={competitiveDrawer}
-              sheet
-              extras={menuSettings}
-              note={
-                iosHint ? (
-                  <p className="m-ios-hint" data-qa="ios-hint">
-                    Ohne Browser-Leisten spielen: Teilen → Zum Home-Bildschirm
-                  </p>
-                ) : null
-              }
-            />
-            {me?.isHost && <AdminDrawer open={adminOpen} onClose={() => setAdminOpen(false)} state={state} myPlayerId={conn.playerId} send={send} sheet />}
-          </>
-        )}
-
-        {joinSeat !== null && state && (
-          <JoinDialog
-            seatIndex={joinSeat}
-            needsPassword={false}
-            startingStack={state.config.startingStack}
-            onCancel={() => setJoinSeat(null)}
-            onJoin={(name, pw) => {
-              conn.joinSeat(joinSeat, name, pw);
-              setJoinSeat(null);
-            }}
-          />
-        )}
+        {joinDialog}
         {competitiveLayer}
       </div>
       </CompetitiveTableContext.Provider>
@@ -744,48 +754,34 @@ export default function RoomShell({ roomCode, inviteKey, navigate }: Props) {
     <CompetitiveTableContext.Provider value={compTableApi}>
     <div className={`hud-room${column ? ' is-column' : ''}${flat ? ' is-mobile-landscape' : ''}${competitive ? ' is-competitive' : ''}`} data-layout={layoutMode} onPointerDown={() => soundEngine.unlock()}>
       <TableEdgeGlow state={state} me={me} mySeatIndex={mySeatIndex} />
-      {state && (
-        <TableStage
-          state={state}
-          mySeatIndex={mySeatIndex}
-          emojiEvents={emojiEvents}
-          emojiMuted={!emojiOn}
-          showBB={showBB}
-          onEmptySeat={publicTable ? playPublic : (i) => setJoinSeat(i)}
-          stickerOpen={wheelOpen}
-          onStickerOpenChange={setWheelOpen}
-          onStickerPick={sendEmoji}
-          stickerCooling={emojiCooling}
-          overlay={overlay}
-          heroOverlay={heroOverlay}
-          heroCaption={heroBar}
-          heroStagingBar={<StagingBar variant="table" />}
-          onInvite={hideInvite ? undefined : invite}
-          tomatoEvents={conn.tomatoEvents}
-          tomatoSound={soundOn}
-          tomatoTargeting={tomatoAiming && tomatoReady}
-          onTomatoTarget={throwTomato}
-          tomatoButton={tomatoButton}
-          canRevealBoard={canRevealBoard}
-          onRevealBoard={revealBoard}
-        />
-      )}
-
-      {!state && (
-        <div className="hud-center-note">
-          {conn.fatal ? (
-            <p className="hud-note hud-note--lg">{conn.fatal}</p>
-          ) : conn.passwordPrompt ? (
-            <PasswordGate roomCode={roomCode} prompt={conn.passwordPrompt} onSubmit={conn.submitPassword} />
-          ) : (
-            <p className="hud-note hud-note--lg">Tisch {roomCode} wird geladen …</p>
-          )}
-        </div>
-      )}
+      <TableStage
+        state={state}
+        mySeatIndex={mySeatIndex}
+        emojiEvents={emojiEvents}
+        emojiMuted={!emojiOn}
+        showBB={showBB}
+        onEmptySeat={publicTable ? playPublic : (i) => setJoinSeat(i)}
+        stickerOpen={wheelOpen}
+        onStickerOpenChange={setWheelOpen}
+        onStickerPick={sendEmoji}
+        stickerCooling={emojiCooling}
+        overlay={overlay}
+        heroOverlay={heroOverlay}
+        heroCaption={heroBar}
+        heroStagingBar={<StagingBar variant="table" />}
+        onInvite={hideInvite ? undefined : invite}
+        tomatoEvents={conn.tomatoEvents}
+        tomatoSound={soundOn}
+        tomatoTargeting={tomatoAiming && tomatoReady}
+        onTomatoTarget={throwTomato}
+        tomatoButton={tomatoButton}
+        canRevealBoard={canRevealBoard}
+        onRevealBoard={revealBoard}
+      />
 
       <CornerPlaque
         roomCode={inviteCode}
-        blindsLabel={state ? `${fmtChips(state.config.smallBlind)} / ${fmtChips(state.config.bigBlind)}` : ''}
+        blindsLabel={`${fmtChips(state.config.smallBlind)} / ${fmtChips(state.config.bigBlind)}`}
         showBB={showBB}
         copied={inviteCopied}
         onCopy={invite}
@@ -793,7 +789,7 @@ export default function RoomShell({ roomCode, inviteKey, navigate }: Props) {
         status={orbitStatus}
         hideInvite={hideInvite}
       />
-      {state && <TurnBanner state={state} mySeatIndex={mySeatIndex} />}
+      <TurnBanner state={state} mySeatIndex={mySeatIndex} />
       <CornerControls
         soundOn={soundOn}
         emojiOn={emojiOn}
@@ -806,57 +802,35 @@ export default function RoomShell({ roomCode, inviteKey, navigate }: Props) {
         compact={flat}
       />
 
-      <ToastStack
-        status={conn.status}
-        errors={conn.errors}
-        dismissError={conn.dismissError}
-        notice={betDraft.notice?.text ?? null}
-        noticeKey={betDraft.notice?.key}
-      />
+      {toasts}
 
-
-      {state && me && !busted && <ActionConsole state={state} me={me} showBB={showBB} column={column} />}
-      {state && !flat && <ChipLeaderboard state={state} mySeatIndex={mySeatIndex} showBB={showBB} heroTurn={heroTurn} />}
-      {state && flat && (
+      {me && !busted && <ActionConsole state={state} me={me} showBB={showBB} column={column} />}
+      {!flat && <ChipLeaderboard state={state} mySeatIndex={mySeatIndex} showBB={showBB} heroTurn={heroTurn} />}
+      {flat && (
         <MobileRankingSheet open={rankingOpen} onClose={() => setRankingOpen(false)} state={state} mySeatIndex={mySeatIndex} showBB={showBB} sheet={false} />
       )}
       {watchControls}
-      {state && !me && !competitive && !publicTable && (
+      {!me && !competitive && !publicTable && (
         <p className="hud-spectator">
           Du schaust zu. Wähle einen freien Platz.
         </p>
       )}
 
-      {state && (
-        <>
-          <LedgerDrawer
-            open={ledgerOpen}
-            onClose={() => setLedgerOpen(false)}
-            state={state}
-            me={me}
-            send={send}
-            onLeave={conn.leaveSeat}
-            showBB={showBB}
-            onExitToLobby={exitToLobby}
-            competitive={competitiveDrawer}
-            extras={flat ? menuSettings : undefined}
-          />
-          {me?.isHost && <AdminDrawer open={adminOpen} onClose={() => setAdminOpen(false)} state={state} myPlayerId={conn.playerId} send={send} />}
-        </>
-      )}
+      <LedgerDrawer
+        open={ledgerOpen}
+        onClose={() => setLedgerOpen(false)}
+        state={state}
+        me={me}
+        send={send}
+        onLeave={conn.leaveSeat}
+        showBB={showBB}
+        onExitToLobby={exitToLobby}
+        competitive={competitiveDrawer}
+        extras={flat ? menuSettings : undefined}
+      />
+      {me?.isHost && <AdminDrawer open={adminOpen} onClose={() => setAdminOpen(false)} state={state} myPlayerId={conn.playerId} send={send} />}
 
-      {joinSeat !== null && state && (
-        <JoinDialog
-          seatIndex={joinSeat}
-          needsPassword={false}
-          startingStack={state.config.startingStack}
-          onCancel={() => setJoinSeat(null)}
-          onJoin={(name, pw) => {
-            conn.joinSeat(joinSeat, name, pw);
-            setJoinSeat(null);
-          }}
-        />
-      )}
+      {joinDialog}
 
       {competitiveLayer}
 

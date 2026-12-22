@@ -3,7 +3,7 @@ import { useEffect, useMemo, useRef, useState, type ChangeEvent, type FormEvent 
 import presets from '../../config/lobby-presets.json';
 import { soundEngine } from '../../audio/soundEngine';
 import { generateInviteKey, generateRoomCode, roomUrl, extractRoomCode } from '../../hooks/useRoute';
-import { saveCreateParams } from '../../hooks/useRoomConnection';
+import { saveCreateParams } from '../../room/roomSession';
 import { readRecentRooms, recordRecentRoom, smartExtractRoomCode, type RecentRoom } from '../../utils/recentRooms';
 import { copyText, fmtChips } from '../common/format';
 import type { CasualPreview } from './stageScene';

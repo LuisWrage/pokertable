@@ -2,8 +2,8 @@
  * A competitive table that was left without the regular exit (browser back, closed tab): the lobby asks that table
  * what became of the seat. Only an answer of the table moves chips, a missing one never does.
  */
-import PartySocket from 'partysocket';
-import { PARTY_NAME, partyHost, type StoredSession } from '../hooks/useRoomConnection';
+import type { StoredSession } from '../room/roomSession';
+import { CLOSED, openRoomSocket } from '../room/roomSocket';
 import type { CompetitiveSessionSettlement, ServerMessage } from '../types/protocol';
 import { settlesOpenSession, type CompetitiveProfile } from './profileStore';
 
@@ -32,13 +32,7 @@ export function readLeftTable(msg: ServerMessage, playerId: string, profile: Pic
 export function askLeftTable(room: string, session: StoredSession, profile: () => CompetitiveProfile, signal: AbortSignal): Promise<LeftTableAnswer | null> {
   return new Promise((resolve) => {
     if (signal.aborted) return resolve(null);
-    const socket = new PartySocket({
-      host: partyHost(),
-      party: PARTY_NAME,
-      room,
-      disableNameValidation: true,
-      query: { pid: session.playerId, token: session.seatToken },
-    });
+    const socket = openRoomSocket(room, () => ({ pid: session.playerId, token: session.seatToken }));
     const finish = (answer: LeftTableAnswer | null) => {
       signal.removeEventListener('abort', onAbort);
       socket.close();
@@ -55,6 +49,10 @@ export function askLeftTable(room: string, session: StoredSession, profile: () =
       }
       const answer = readLeftTable(msg, session.playerId, profile());
       if (answer) finish(answer);
+    });
+    // Too many people at the table: it did not get to answering. Asked again later.
+    socket.addEventListener('close', (ev) => {
+      if (ev.code === CLOSED.full) finish(null);
     });
   });
 }

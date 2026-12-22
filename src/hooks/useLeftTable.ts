@@ -4,7 +4,7 @@ import { askLeftTable, type LeftTableAnswer } from '../competitive/leftTable';
 import { abandonOpenSession } from '../competitive/profileStore';
 import { whenTableIsFree } from '../competitive/tableLock';
 import { bookSettlement, readProfile, updateProfile, useCompetitiveProfile } from './useCompetitiveProfile';
-import { loadSession } from './useRoomConnection';
+import { loadSession } from '../room/roomSession';
 
 /** The table settles a seat 90 s after its player went away (`reconnectGraceMs`); then its settlement is waiting. */
 const ASK_AGAIN_MS = 95_000;

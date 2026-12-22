@@ -1,17 +1,14 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import PartySocket from 'partysocket';
+import type PartySocket from 'partysocket';
 import { getLoadout, useLoadout } from '../cosmetics/loadoutStore';
 import { tableLoadout, type ThrowId } from '../cosmetics/loadout';
+import { clearPassword, clearSession, connectQuery, forgetSeat, loadSession, NAME_KEY, savePassword, saveSession } from '../room/roomSession';
+import { CLOSED, openRoomSocket } from '../room/roomSocket';
+import { createServerClock } from '../room/serverClock';
 import type { ClientMessage, CompetitiveJoinInfo, CompetitiveSessionSettlement, PublicTableState, ServerMessage } from '../types/protocol';
+import { deviceStore } from '../utils/browserStorage';
 
 export type ConnectionStatus = 'connecting' | 'open' | 'reconnecting' | 'closed';
-
-export interface StoredSession {
-  playerId: string;
-  seatToken: string;
-  name?: string;
-  seatIndex?: number;
-}
 
 export interface EmojiEvent {
   key: string;
@@ -40,6 +37,7 @@ export interface TomatoCharge {
 
 /** How long a throw event stays mounted: 420ms flight + 140ms burst + 1200ms stick + 360ms fade, with headroom. */
 const TOMATO_EVENT_TTL_MS = 2600;
+const EMOJI_EVENT_TTL_MS = 2800;
 
 export interface ServerError {
   key: string;
@@ -47,59 +45,10 @@ export interface ServerError {
   message: string;
 }
 
-/** Room creation parameters passed to the server as query params on the creator's FIRST connect. */
-export interface CreateParams {
-  sb: number;
-  bb: number;
-  stack: number;
-  timer: number;
-  seats: number;
-  pw?: string;
-  visibility?: 'private' | 'public';
-  /** Public table: key of the invite link (see `splitInviteCode`). */
-  inviteKey?: string;
-}
-
-export const PARTY_NAME = 'main';
-export const SESSION_KEY = (room: string) => `pokerclub:session:${room}`;
-export const CREATE_KEY = (room: string) => `pokerclub:create:${room}`;
-export const NAME_KEY = 'pokerclub:name';
-
-export function partyHost(): string {
-  const env = (import.meta.env as Record<string, string | undefined>).VITE_PARTYKIT_HOST;
-  if (env && env.length > 0) return env;
-  // Dev (Vite on :5173) talks to the local PartyKit dev server on :1999.
-  // A production build is served by PartyKit itself, so the socket uses the same origin.
-  return import.meta.env.DEV ? `${window.location.hostname}:1999` : window.location.host;
-}
-
-function readJson<T>(storage: Storage, key: string): T | null {
-  try {
-    const raw = storage.getItem(key);
-    return raw ? (JSON.parse(raw) as T) : null;
-  } catch {
-    return null;
-  }
-}
-
-export function loadSession(room: string): StoredSession | null {
-  return readJson<StoredSession>(window.localStorage, SESSION_KEY(room));
-}
-
-function saveSession(room: string, s: StoredSession): void {
-  try {
-    window.localStorage.setItem(SESSION_KEY(room), JSON.stringify(s));
-  } catch {
-    /* storage unavailable */
-  }
-}
-
-export function saveCreateParams(room: string, p: CreateParams): void {
-  try {
-    window.sessionStorage.setItem(CREATE_KEY(room), JSON.stringify(p));
-  } catch {
-    /* storage unavailable */
-  }
+/** The server did not take the name (somebody at the table has it): ask for another one for this seat. */
+export interface NameRefusal {
+  seatIndex: number;
+  message: string;
 }
 
 export interface RoomConnection {
@@ -113,8 +62,11 @@ export interface RoomConnection {
   errors: ServerError[];
   dismissError: (key: string) => void;
   send: (msg: ClientMessage) => void;
-  joinSeat: (seatIndex: number, name: string, password?: string, competitive?: CompetitiveJoinInfo, matchReservationId?: string) => void;
-  /** Competitive: the settlement of this player's session (set once, when the server settled the seat). */
+  /** Asks for a seat, again after every reconnect, until the server gives or refuses it. */
+  joinSeat: (seatIndex: number, name: string, competitive?: CompetitiveJoinInfo, matchReservationId?: string) => void;
+  nameRefusal: NameRefusal | null;
+  dismissNameRefusal: () => void;
+  /** Competitive: the settlement the server sent last for this player's seat. */
   competitiveSettlement: CompetitiveSessionSettlement | null;
   leaveSeat: () => void;
   disconnect: () => void;
@@ -122,31 +74,31 @@ export interface RoomConnection {
   passwordPrompt: PasswordPrompt | null;
   /** Store the password for this room and reconnect with it. */
   submitPassword: (password: string) => void;
-  /** Set when the server closed the connection for good (room full, flooding, too many wrong passwords). */
+  /** Why the server closed the connection for good (room full, flooding, too many wrong passwords). */
   fatal: string | null;
+  /** Try again after `fatal`. */
+  retry: () => void;
 }
 
-export type PasswordPrompt = 'required' | 'wrong' | 'locked';
+export type PasswordPrompt = 'required' | 'checking' | 'wrong' | 'locked';
 const PASSWORD_PROMPTS: Partial<Record<string, PasswordPrompt>> = {
   PASSWORD_REQUIRED: 'required',
   WRONG_PASSWORD: 'wrong',
   PASSWORD_LOCKED: 'locked',
 };
 
-export const PW_KEY = (room: string) => `pokerclub:pw:${room}`;
-
-/** Server error codes that are handled silently instead of being shown as a toast. */
+/** Handled silently instead of being shown as a toast. */
 const SILENT_ERRORS = new Set(['STALE_ACTION', 'SERVER_BUSY', 'NO_TOMATO']);
-/** Server error codes meaning the stored identity is no longer valid for this room. */
+/** The stored identity is no longer valid for this room. */
 const SESSION_INVALID_ERRORS = new Set(['SESSION_EXPIRED', 'INVALID_SEAT_TOKEN', 'KICKED']);
+/** The seat asked for is not coming: do not ask again after a reconnect. */
+const JOIN_REFUSED_ERRORS = new Set([
+  'NAME_TAKEN', 'INVALID_NAME', 'INVALID_SEAT', 'SEAT_TAKEN', 'TABLE_FULL', 'BUYIN_REJECTED', 'BUYIN_OUT_OF_RANGE', 'RESERVATION_EXPIRED',
+  'COMPETITIVE_JOIN_REQUIRED', 'ALREADY_SEATED', 'KICKED',
+]);
+const NAME_ERRORS = new Set(['NAME_TAKEN', 'INVALID_NAME']);
 
-function clearSession(room: string): void {
-  try {
-    window.localStorage.removeItem(SESSION_KEY(room));
-  } catch {
-    /* storage unavailable */
-  }
-}
+type JoinMessage = Extract<ClientMessage, { type: 'seat:join' }>;
 
 export function useRoomConnection(roomCode: string, inviteKey?: string): RoomConnection {
   const [status, setStatus] = useState<ConnectionStatus>('connecting');
@@ -156,24 +108,25 @@ export function useRoomConnection(roomCode: string, inviteKey?: string): RoomCon
   const [tomatoEvents, setTomatoEvents] = useState<TomatoEvent[]>([]);
   const [tomatoCharge, setTomatoCharge] = useState<TomatoCharge | null>(null);
   const [errors, setErrors] = useState<ServerError[]>([]);
+  const [nameRefusal, setNameRefusal] = useState<NameRefusal | null>(null);
   const [passwordPrompt, setPasswordPrompt] = useState<PasswordPrompt | null>(null);
   const [fatal, setFatal] = useState<string | null>(null);
   const [competitiveSettlement, setCompetitiveSettlement] = useState<CompetitiveSessionSettlement | null>(null);
   const socketRef = useRef<PartySocket | null>(null);
+  /** The seat request that has no answer yet. */
+  const wantedSeat = useRef<JoinMessage | null>(null);
   const counter = useRef(0);
-  const hasOpenedRef = useRef(false);
 
   const send = useCallback((msg: ClientMessage) => {
-    const s = socketRef.current;
-    if (s) s.send(JSON.stringify(msg));
+    socketRef.current?.send(JSON.stringify(msg));
   }, []);
 
   const dismissError = useCallback((key: string) => {
     setErrors((prev) => prev.filter((e) => e.key !== key));
   }, []);
+  const dismissNameRefusal = useCallback(() => setNameRefusal(null), []);
 
   useEffect(() => {
-    hasOpenedRef.current = false;
     setStatus('connecting');
     setPasswordPrompt(null);
     setFatal(null);
@@ -181,55 +134,37 @@ export function useRoomConnection(roomCode: string, inviteKey?: string): RoomCon
     setTomatoCharge(null);
     setTomatoEvents([]);
     setPlayerId(loadSession(roomCode)?.playerId ?? null);
+    wantedSeat.current = null;
 
-    const socket = new PartySocket({
-      host: partyHost(),
-      party: PARTY_NAME,
-      room: roomCode,
-      disableNameValidation: true,
-      query: () => {
-        const q: Record<string, string> = {};
-        const create = readJson<CreateParams>(window.sessionStorage, CREATE_KEY(roomCode));
-        if (create) {
-          q.sb = String(create.sb);
-          q.bb = String(create.bb);
-          q.stack = String(create.stack);
-          q.timer = String(create.timer);
-          q.seats = String(create.seats);
-          if (create.pw) q.pw = create.pw;
-          if (create.visibility) q.vis = create.visibility;
-          if (create.inviteKey) q.inv = create.inviteKey;
-        }
-        if (!q.inv && inviteKey) q.inv = inviteKey;
-        if (!q.pw) {
-          try {
-            const pw = window.sessionStorage.getItem(PW_KEY(roomCode));
-            if (pw) q.pw = pw;
-          } catch {
-            /* storage unavailable */
-          }
-        }
-        const sess = loadSession(roomCode);
-        if (sess) {
-          q.pid = sess.playerId;
-          q.token = sess.seatToken;
-        }
-        return q;
-      },
-    });
+    let hasOpened = false;
+    /** Last thing the server said before it closed the connection. */
+    let lastError: string | null = null;
+    const clock = createServerClock();
+    const timers = new Set<number>();
+    const later = (fn: () => void, ms: number) => {
+      const id = window.setTimeout(() => {
+        timers.delete(id);
+        fn();
+      }, ms);
+      timers.add(id);
+    };
+
+    const socket = openRoomSocket(roomCode, () => connectQuery(roomCode, inviteKey));
     socketRef.current = socket;
 
-
     const onOpen = () => {
-      hasOpenedRef.current = true;
+      hasOpened = true;
+      lastError = null;
       setStatus('open');
-      // Reconnect: reclaim the previous seat with playerId + seatToken.
       const sess = loadSession(roomCode);
-      if (sess && sess.seatIndex !== undefined) {
-        const msg: ClientMessage = {
+      if (wantedSeat.current) {
+        socket.send(JSON.stringify(wantedSeat.current));
+      } else if (sess && sess.seatIndex !== undefined) {
+        // Take the previous seat again: a public table gives an empty chair away between hands.
+        const msg: JoinMessage = {
           type: 'seat:join',
           seatIndex: sess.seatIndex,
-          name: sess.name ?? window.localStorage.getItem(NAME_KEY) ?? 'Gast',
+          name: sess.name ?? deviceStore.getItem(NAME_KEY) ?? 'Gast',
           playerId: sess.playerId,
           seatToken: sess.seatToken,
           loadout: tableLoadout(getLoadout()),
@@ -238,14 +173,14 @@ export function useRoomConnection(roomCode: string, inviteKey?: string): RoomCon
       }
     };
     const onClose = (ev: CloseEvent) => {
-      // 1008 = policy violation (flooding / too many wrong passwords), 1013 = room full: stop reconnecting.
-      if (ev.code === 1008 || ev.code === 1013) {
-        socket.close();
+      if (ev.code === CLOSED.madeRoom) return; // stays at the password prompt; the answer connects again
+      if (ev.code === CLOSED.refused || ev.code === CLOSED.full) {
         setStatus('closed');
-        setFatal(ev.code === 1013 ? 'Der Tisch ist voll.' : 'Die Verbindung wurde vom Tisch beendet.');
+        setState(null);
+        setFatal(ev.code === CLOSED.full ? 'An diesem Tisch schauen schon zu viele zu.' : lastError ?? 'Der Tisch hat die Verbindung beendet.');
         return;
       }
-      setStatus(hasOpenedRef.current ? 'reconnecting' : 'connecting');
+      setStatus(hasOpened ? 'reconnecting' : 'connecting');
     };
     const onMessage = (ev: MessageEvent) => {
       let msg: ServerMessage;
@@ -255,15 +190,13 @@ export function useRoomConnection(roomCode: string, inviteKey?: string): RoomCon
         return;
       }
       switch (msg.type) {
-        case 'session:auth': {
-          const prev = loadSession(roomCode);
-          saveSession(roomCode, { ...prev, playerId: msg.playerId, seatToken: msg.seatToken });
+        case 'session:auth':
+          saveSession(roomCode, { ...loadSession(roomCode), playerId: msg.playerId, seatToken: msg.seatToken });
           setPlayerId(msg.playerId);
           break;
-        }
         case 'state:sync':
           setPasswordPrompt(null);
-          setState(msg.state);
+          setState(clock.localize(msg.state, msg.now));
           break;
         case 'competitive:sessionSettled':
           setCompetitiveSettlement(msg.settlement);
@@ -272,7 +205,7 @@ export function useRoomConnection(roomCode: string, inviteKey?: string): RoomCon
           const key = `${msg.ts}-${msg.playerId}-${counter.current++}`;
           const evt: EmojiEvent = { key, seatIndex: msg.seatIndex, playerId: msg.playerId, emojiId: msg.emojiId, ts: msg.ts };
           setEmojiEvents((prev) => [...prev.slice(-12), evt]);
-          window.setTimeout(() => setEmojiEvents((prev) => prev.filter((e) => e.key !== key)), 2800);
+          later(() => setEmojiEvents((prev) => prev.filter((e) => e.key !== key)), EMOJI_EVENT_TTL_MS);
           break;
         }
         case 'table:tomatoCharge': {
@@ -291,19 +224,14 @@ export function useRoomConnection(roomCode: string, inviteKey?: string): RoomCon
             ...(msg.motif ? { motif: msg.motif } : {}),
           };
           setTomatoEvents((prev) => (prev.some((e) => e.id === evt.id) ? prev : [...prev.slice(-6), evt]));
-          window.setTimeout(() => setTomatoEvents((prev) => prev.filter((e) => e.id !== evt.id)), TOMATO_EVENT_TTL_MS);
+          later(() => setTomatoEvents((prev) => prev.filter((e) => e.id !== evt.id)), TOMATO_EVENT_TTL_MS);
           break;
         }
         case 'error': {
+          lastError = msg.message;
           const prompt = PASSWORD_PROMPTS[msg.code];
           if (prompt) {
-            if (prompt === 'wrong') {
-              try {
-                window.sessionStorage.removeItem(PW_KEY(roomCode));
-              } catch {
-                /* storage unavailable */
-              }
-            }
+            if (prompt === 'wrong') clearPassword(roomCode);
             setPasswordPrompt(prompt);
             break;
           }
@@ -313,15 +241,20 @@ export function useRoomConnection(roomCode: string, inviteKey?: string): RoomCon
             setPlayerId(null);
             if (msg.code !== 'KICKED') break;
           }
-          if (msg.code === 'SEAT_YIELDED') {
-            // The chair went to an invited guest: a reconnect must not sit down again by itself.
-            const prev = loadSession(roomCode);
-            if (prev) saveSession(roomCode, { playerId: prev.playerId, seatToken: prev.seatToken, name: prev.name });
+          // The chair went to an invited guest: a reconnect must not sit down again by itself.
+          if (msg.code === 'SEAT_YIELDED') forgetSeat(roomCode);
+          if (JOIN_REFUSED_ERRORS.has(msg.code)) {
+            const refused = wantedSeat.current;
+            wantedSeat.current = null;
+            forgetSeat(roomCode);
+            if (refused && !refused.competitive && NAME_ERRORS.has(msg.code)) {
+              setNameRefusal({ seatIndex: refused.seatIndex, message: msg.message });
+              break;
+            }
           }
           if (SILENT_ERRORS.has(msg.code)) break;
           const key = `err-${Date.now()}-${counter.current++}`;
           setErrors((prev) => [...prev.slice(-3), { key, code: msg.code, message: msg.message }]);
-          window.setTimeout(() => setErrors((prev) => prev.filter((e) => e.key !== key)), 5000);
           break;
         }
       }
@@ -337,64 +270,49 @@ export function useRoomConnection(roomCode: string, inviteKey?: string): RoomCon
       socket.removeEventListener('message', onMessage);
       socket.close();
       socketRef.current = null;
+      for (const id of timers) window.clearTimeout(id);
     };
   }, [roomCode, inviteKey]);
 
   const joinSeat = useCallback(
-    (seatIndex: number, name: string, password?: string, competitive?: CompetitiveJoinInfo, matchReservationId?: string) => {
-      const prev = loadSession(roomCode);
-      try {
-        window.localStorage.setItem(NAME_KEY, name);
-      } catch {
-        /* ignore */
-      }
-      if (prev) saveSession(roomCode, { ...prev, name, seatIndex });
-      const msg: ClientMessage = {
+    (seatIndex: number, name: string, competitive?: CompetitiveJoinInfo, matchReservationId?: string) => {
+      deviceStore.setItem(NAME_KEY, name);
+      setNameRefusal(null);
+      const known = loadSession(roomCode);
+      const msg: JoinMessage = {
         type: 'seat:join',
         seatIndex,
         name,
-        ...(prev ? { playerId: prev.playerId, seatToken: prev.seatToken } : {}),
-        ...(password ? { password } : {}),
+        ...(known ? { playerId: known.playerId, seatToken: known.seatToken } : {}),
         ...(competitive ? { competitive } : {}),
         ...(matchReservationId ? { matchReservationId } : {}),
         loadout: tableLoadout(getLoadout()),
       };
-      send(msg);
-      // First-time visitors have no identity until session:auth arrives; remember the seat then.
-      if (!prev) {
-        const handler = (ev: MessageEvent) => {
-          try {
-            const m = JSON.parse(String(ev.data)) as ServerMessage;
-            if (m.type === 'session:auth') {
-              saveSession(roomCode, { playerId: m.playerId, seatToken: m.seatToken, name, seatIndex });
-              socketRef.current?.removeEventListener('message', handler);
-            }
-          } catch {
-            /* ignore */
-          }
-        };
-        socketRef.current?.addEventListener('message', handler);
-      }
+      wantedSeat.current = msg;
+      const socket = socketRef.current;
+      if (socket && socket.readyState === socket.OPEN) socket.send(JSON.stringify(msg));
     },
-    [roomCode, send]
+    [roomCode],
   );
+
+  const reconnect = useCallback(() => {
+    setFatal(null);
+    setStatus('connecting');
+    socketRef.current?.reconnect();
+  }, []);
 
   const submitPassword = useCallback(
     (password: string) => {
-      try {
-        window.sessionStorage.setItem(PW_KEY(roomCode), password);
-      } catch {
-        /* storage unavailable */
-      }
-      setPasswordPrompt(null);
-      socketRef.current?.reconnect();
+      savePassword(roomCode, password);
+      setPasswordPrompt('checking');
+      reconnect();
     },
-    [roomCode]
+    [roomCode, reconnect],
   );
 
   const leaveSeat = useCallback(() => {
-    const prev = loadSession(roomCode);
-    if (prev) saveSession(roomCode, { playerId: prev.playerId, seatToken: prev.seatToken, name: prev.name });
+    wantedSeat.current = null;
+    forgetSeat(roomCode);
     send({ type: 'seat:leave' });
   }, [roomCode, send]);
 
@@ -406,11 +324,17 @@ export function useRoomConnection(roomCode: string, inviteKey?: string): RoomCon
     setStatus('closed');
   }, []);
 
-  const mySeatIndex = useMemo(() => {
-    if (!state || !playerId) return null;
-    const seat = state.seats.find((s) => s !== null && s.playerId === playerId);
-    return seat ? seat.seatIndex : null;
-  }, [state, playerId]);
+  const mySeat = useMemo(() => state?.seats.find((s) => s !== null && s.playerId === playerId) ?? null, [state, playerId]);
+  const mySeatIndex = mySeat && playerId ? mySeat.seatIndex : null;
+  const myName = mySeat?.name;
+
+  // Seated: this is the chair to come back to after a lost connection.
+  useEffect(() => {
+    if (mySeatIndex === null) return;
+    wantedSeat.current = null;
+    const s = loadSession(roomCode);
+    if (s) saveSession(roomCode, { ...s, name: myName, seatIndex: mySeatIndex });
+  }, [roomCode, mySeatIndex, myName]);
 
   // Equip while seated: a changed loadout (Atelier in another tab, or here) reaches the table at once.
   const loadout = useLoadout();
@@ -424,7 +348,7 @@ export function useRoomConnection(roomCode: string, inviteKey?: string): RoomCon
   }, [loadout, mySeatIndex, send]);
 
   return {
-    status, state, playerId, mySeatIndex, emojiEvents, tomatoEvents, tomatoCharge, errors, dismissError, send, joinSeat, leaveSeat,
-    disconnect, passwordPrompt, submitPassword, fatal, competitiveSettlement,
+    status, state, playerId, mySeatIndex, emojiEvents, tomatoEvents, tomatoCharge, errors, dismissError, send, joinSeat, nameRefusal,
+    dismissNameRefusal, leaveSeat, disconnect, passwordPrompt, submitPassword, fatal, retry: reconnect, competitiveSettlement,
   };
 }

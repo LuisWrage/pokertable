@@ -6,22 +6,25 @@ interface Props {
   roomCode: string;
   prompt: PasswordPrompt;
   onSubmit: (password: string) => void;
+  onLobby: () => void;
 }
 
 const NOTES: Record<PasswordPrompt, string | null> = {
   required: null,
+  checking: null,
   wrong: 'Das Passwort stimmt nicht.',
   locked: 'Zu viele falsche Versuche an diesem Tisch. Bitte warte kurz.',
 };
 
 /** Shown instead of the table while a password-protected room withholds its state. */
-export default function PasswordGate({ roomCode, prompt, onSubmit }: Props) {
+export default function PasswordGate({ roomCode, prompt, onSubmit, onLobby }: Props) {
   const [password, setPassword] = useState('');
   const note = NOTES[prompt];
+  const checking = prompt === 'checking';
 
   const submit = (e: FormEvent) => {
     e.preventDefault();
-    if (password.length === 0) return;
+    if (checking || password.length === 0) return;
     onSubmit(password);
   };
 
@@ -43,8 +46,11 @@ export default function PasswordGate({ roomCode, prompt, onSubmit }: Props) {
       </label>
       {note && <p className="hud-error" role="alert">{note}</p>}
       <div className="hud-btn-row">
-        <button type="submit" className="hud-btn hud-btn--call" disabled={password.length === 0}>
-          Tisch öffnen
+        <button type="submit" className="hud-btn hud-btn--call" disabled={checking || password.length === 0}>
+          {checking ? 'Wird geprüft …' : 'Tisch öffnen'}
+        </button>
+        <button type="button" className="hud-btn hud-btn--quiet" onClick={onLobby}>
+          Zur Lobby
         </button>
       </div>
     </motion.form>

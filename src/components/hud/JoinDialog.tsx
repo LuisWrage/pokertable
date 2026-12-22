@@ -1,21 +1,22 @@
 import { useEffect, useId, useRef, useState, type FormEvent } from 'react';
 import { motion } from 'framer-motion';
-import { NAME_KEY } from '../../hooks/useRoomConnection';
+import { NAME_KEY } from '../../room/roomSession';
+import { deviceStore } from '../../utils/browserStorage';
 import { keepTabInside } from '../../utils/modalOpen';
 import { fmtChips } from '../common/format';
 
 interface Props {
   seatIndex: number;
-  needsPassword: boolean;
+  /** Why the last try did not work ("Dieser Name sitzt schon am Tisch."). */
+  problem?: string;
   startingStack: number;
-  onJoin: (name: string, password?: string) => void;
+  onJoin: (name: string) => void;
   onCancel: () => void;
 }
 
-export default function JoinDialog({ seatIndex, needsPassword, startingStack, onJoin, onCancel }: Props) {
-  const [name, setName] = useState(() => window.localStorage.getItem(NAME_KEY) ?? '');
-  const [password, setPassword] = useState('');
-  const valid = name.trim().length >= 1 && (!needsPassword || password.length > 0);
+export default function JoinDialog({ seatIndex, problem, startingStack, onJoin, onCancel }: Props) {
+  const [name, setName] = useState(() => deviceStore.getItem(NAME_KEY) ?? '');
+  const valid = name.trim().length >= 1;
 
   const formRef = useRef<HTMLFormElement>(null);
   const titleId = useId();
@@ -31,7 +32,7 @@ export default function JoinDialog({ seatIndex, needsPassword, startingStack, on
   const submit = (e: FormEvent) => {
     e.preventDefault();
     if (!valid) return;
-    onJoin(name.trim().slice(0, 16), needsPassword ? password : undefined);
+    onJoin(name.trim().slice(0, 16));
   };
 
   return (
@@ -56,12 +57,7 @@ export default function JoinDialog({ seatIndex, needsPassword, startingStack, on
           <span>Dein Name</span>
           <input className="hud-field" autoFocus autoComplete="nickname" enterKeyHint="go" maxLength={16} value={name} onChange={(e) => setName(e.target.value)} placeholder="z. B. Lena" />
         </label>
-        {needsPassword && (
-          <label className="hud-label">
-            <span>Tisch-Passwort</span>
-            <input className="hud-field" type="password" autoComplete="off" value={password} onChange={(e) => setPassword(e.target.value)} />
-          </label>
-        )}
+        {problem && <p className="hud-error" role="alert">{problem} Wähle einen anderen Namen.</p>}
         <div className="hud-btn-row">
           <button type="submit" className="hud-btn hud-btn--call" disabled={!valid}>
             Platz nehmen

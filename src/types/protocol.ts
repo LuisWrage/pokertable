@@ -312,7 +312,8 @@ export interface CompetitiveJoinInfo {
 /** Server -> Client Messages */
 export type ServerMessage =
   | { type: 'session:auth'; playerId: string; seatToken: string }
-  | { type: 'state:sync'; state: PublicTableState }
+  /** `now`: the server's clock when it sent this (epoch ms). Every deadline in the state is measured against it. */
+  | { type: 'state:sync'; state: PublicTableState; now?: number }
   | { type: 'emoji:broadcast'; seatIndex: number; playerId: string; emojiId: string; ts: number }
   /**
    * Sent ONLY to the player who earned (or lost) a tomato. `handId` = the qualifying hand, `expiresAt` = server

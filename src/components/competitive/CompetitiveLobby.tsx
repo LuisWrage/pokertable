@@ -7,7 +7,7 @@ import {
   msUntilDailyReload,
   strikesInWindow,
 } from '../../competitive/competitiveEngine';
-import { generateCompetitiveRoomCode, saveJoinIntent } from '../../competitive/clientSession';
+import { clearRefusal, generateCompetitiveRoomCode, readRefusal, saveJoinIntent } from '../../competitive/clientSession';
 import {
   cancelMatchSeat,
   fetchMatchListing,
@@ -73,6 +73,7 @@ export default function CompetitiveLobby({ navigate, active, profile, name, onNe
   const [selected, setSelected] = useState<TierId | null>(null);
   const [hovered, setHovered] = useState<TierId | null>(null);
   const [buyIn, setBuyIn] = useState(0);
+  const [refusal, setRefusal] = useState(readRefusal);
   const now = useNow(active);
 
   const locked = isCompetitiveLocked(profile, now);
@@ -198,6 +199,8 @@ export default function CompetitiveLobby({ navigate, active, profile, name, onNe
   const start = () => {
     if (!canStart || asking || waiting || retrySeconds) return;
     soundEngine.unlock();
+    clearRefusal();
+    setRefusal(null);
     if (!nameOk) {
       onNeedName();
       return;
@@ -345,10 +348,16 @@ export default function CompetitiveLobby({ navigate, active, profile, name, onNe
           </p>
         </div>
 
-        {leftTable && (
+        {leftTable ? (
           <p className="lc-match-status is-open" role="status" data-qa="left-table">
             {LEFT_TABLE_TEXT[leftTable.kind]}
           </p>
+        ) : (
+          refusal && (
+            <p className="lc-match-status is-open" role="status" data-qa="join-refusal">
+              {refusal} Dein Buy-in ist zurück in der Bankroll.
+            </p>
+          )
         )}
         {listing && !leftTable && !blocked && !locked && (
           <div className="lc-match" data-qa="match-choice">

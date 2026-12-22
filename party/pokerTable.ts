@@ -848,7 +848,7 @@ export class PokerTable {
       if (last && last.fp === fp && last.playerId === info.playerId) continue;
       this.synced.set(connId, { fp, playerId: info.playerId });
       // ANTI-CHEAT: every connection only ever receives its own sanitized view.
-      this.send(connId, { type: 'state:sync', state: sanitizeStateForPlayer(this.state, info.playerId) });
+      this.send(connId, { type: 'state:sync', state: sanitizeStateForPlayer(this.state, info.playerId), now: this.now() });
     }
   }
 
