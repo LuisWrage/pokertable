@@ -6,21 +6,17 @@ import type { PublicTableState } from '../types/protocol';
  *
  * Layer A, a still and faint light, strictly while the local hero is on the clock (it does not breathe: the
  *   own seat ring and the action buttons carry the turn, the edge only tints the room):
- *   blue (#4EA3DE) when a check is possible, orange (#E67E2B) when there is something to call.
+ *   blue when a check is possible, orange when there is something to call.
  * Layer B, one-shot pulses on real new actions (never on the first snapshot after a join / reload):
  *   no pulse for a fold, neither the hero's nor an opponent's: a normal fold is no alarm, the seat shows it
- *   orange (#E67E2B): another player or bot bets / raises (or shoves all-in above the current street bet)
- *   blue   (#4EA3DE): anybody calls after the street has already seen a raise (a plain preflop limp does not count)
+ *   orange: another player or bot bets / raises (or shoves all-in above the current street bet)
+ *   blue: anybody calls after the street has already seen a raise (a plain preflop limp does not count)
  */
 export type SteadyGlow = 'none' | 'blue' | 'orange';
-export type PulseColor = 'red' | 'orange' | 'blue';
+export type PulseColor = 'orange' | 'blue';
 
-export const EDGE_GLOW = {
-  blue: { rgb: '78, 163, 222', steadyPeak: 0.13, steadyMs: 0, pulsePeak: 0.18, riseMs: 252, totalMs: 900 },
-  orange: { rgb: '230, 126, 43', steadyPeak: 0.14, steadyMs: 0, pulsePeak: 0.2, riseMs: 263, totalMs: 940 },
-  // Kept for the pulse layer's type; no rule fires it any more.
-  red: { rgb: '217, 68, 60', steadyPeak: 0, steadyMs: 0, pulsePeak: 0.2, riseMs: 280, totalMs: 1000 },
-} as const;
+/** How long one pulse runs. Its colours and its shape stand in styles/edge-glow.css. */
+export const PULSE_MS: Record<PulseColor, number> = { blue: 900, orange: 940 };
 
 /**
  * Every pulse has the same shape, only stretched: the peak sits at this share of its run. It must match the
@@ -32,8 +28,6 @@ export const PULSE_RISE_SHARE = 0.28;
 export const STEADY_FADE_IN_MS = 420;
 /** Layer A fades out over this long when the hero's turn ends. */
 export const STEADY_FADE_MS = 320;
-/** A red fold pulse dims layer A over this long (fast, but never a hard cut). */
-export const STEADY_CUT_MS = 160;
 /** At most this many one-shot pulses glow at once; a newer one overlays the older ones instead of restarting. */
 export const MAX_LIVE_PULSES = 3;
 
@@ -45,7 +39,7 @@ export interface LivePulse {
 
 /**
  * Adds a fired pulse on top of the ones still fading. Bots often act within a few hundred ms of each other; a
- * restart of one shared layer would drop the running glow to 0 and flash it back (the old "jerky" look).
+ * restart of one shared layer would drop the running glow to 0 and flash it back.
  */
 export function pushPulse(live: readonly LivePulse[], next: LivePulse, max = MAX_LIVE_PULSES): LivePulse[] {
   const out = [...live, next];
@@ -95,8 +89,6 @@ export function initEdgeGlowTracker(state: PublicTableState): EdgeGlowTracker {
   return { handId: state.handId, street: state.street, hasRaiseOnCurrentStreet: raisedIn(state) };
 }
 
-const PRIORITY: Record<PulseColor, number> = { red: 3, orange: 2, blue: 1 };
-
 /**
  * One step per public snapshot. `prev` null (join, reload, historic snapshot) never pulses: it only seeds the
  * tracker. The action that closes a betting round arrives together with the street change, so calls are judged
@@ -113,24 +105,19 @@ export function stepEdgeGlow(
 
   let raised = tracker.hasRaiseOnCurrentStreet;
   let pulse: PulseColor | null = null;
-  const fire = (c: PulseColor) => {
-    if (!pulse || PRIORITY[c] > PRIORITY[pulse]) pulse = c;
-  };
-
   for (const ev of diffSeatActions(prev, next)) {
     const isHero = heroSeatIndex !== null && ev.seatIndex === heroSeatIndex;
     const before = prev.seats[ev.seatIndex];
     const betAfter = (before?.currentBet ?? 0) + ev.amount;
     const raises =
       ev.kind === 'raise' || ev.kind === 'bet' || (ev.kind === 'allin' && betAfter > prev.currentHighBet);
-    if (ev.kind === 'fold') {
-      // No edge light for a fold (own or foreign): the seat dims and the cards leave, that is the whole cue.
-    } else if (raises) {
+    // No edge light for a fold (own or foreign): the seat dims and the cards leave, that is the whole cue.
+    if (raises) {
       raised = true;
-      if (!isHero) fire('orange');
+      if (!isHero) pulse = 'orange';
     } else if (ev.kind === 'call' || ev.kind === 'allin') {
       // A call (also an all-in for less) after the street has been raised.
-      if (raised && ev.amount > 0) fire('blue');
+      if (raised && ev.amount > 0) pulse ??= 'blue'; // a raise in the same snapshot outshines it
     }
   }
 
