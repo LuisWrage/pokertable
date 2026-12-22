@@ -270,6 +270,7 @@ html:has(.m-room) body {
 .kyoto-stage.is-portrait .kyoto-player-name { max-width: 96%; font-size: 11.5px; line-height: 14px; letter-spacing: -0.012em; } /* fits one letter more than 12px */
 .kyoto-stage.is-portrait .kyoto-player-stack { font-size: var(--text-11); line-height: 13px; }
 /* Long values keep every digit: the type steps down instead of running out of the stool. */
+.kyoto-stage.is-portrait .kyoto-player-stack.is-wide { letter-spacing: -0.05em; }
 .kyoto-stage.is-portrait .kyoto-player-stack.is-long { font-size: var(--text-10); letter-spacing: -0.03em; }
 .kyoto-stage.is-portrait .kyoto-player-stack.is-xlong { font-size: 9px; letter-spacing: -0.05em; }
 .kyoto-stage.is-portrait .kyoto-player-action-tag { margin-top: 0; font-size: var(--text-10); line-height: 11px; }
@@ -280,9 +281,10 @@ html:has(.m-room) body {
   .kyoto-stage.is-portrait .kyoto-flag-long { display: inline; }
   .kyoto-stage.is-portrait .kyoto-flag-short { display: none; }
 }
-/* Host / bot hints are the first thing to go: they show only while the stool has no status line. */
+/* Host / bot hints are the first thing to go: they show only while the stool has no status line and the stack is
+   short enough for the lower, narrower part of the circle. */
 .kyoto-stage.is-portrait .kyoto-host { font-size: 9px; }
-.kyoto-stage.is-portrait .kyoto-stool-text:has(.kyoto-player-action-tag) .kyoto-host { display: none; }
+.kyoto-stage.is-portrait .kyoto-stool-text:has(.kyoto-player-action-tag, .is-wide, .is-long, .is-xlong) .kyoto-host { display: none; }
 .kyoto-stage.is-portrait .kyoto-takeover-hint { font-size: var(--text-10); }
 /* Free seat: the desktop ring, phone sized (the whole circle is the touch target). */
 .kyoto-stage.is-portrait .kyoto-empty { width: var(--seat-d, 16.4cqw); }

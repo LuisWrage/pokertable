@@ -203,7 +203,7 @@
 .hud-room.is-mobile-landscape .kyoto-stage .kyoto-allin-word { display: block; font-weight: 600; color: var(--washi-bright); }
 .hud-room.is-mobile-landscape .kyoto-stage .kyoto-stool-text { inset: 9%; gap: 0; }
 /* The name line sits above the centre of the circle, where the chord is shorter: it ends inside the dark disc. */
-.hud-room.is-mobile-landscape .kyoto-stage .kyoto-stool-text:has(.kyoto-player-action-tag) .kyoto-host { display: none; }
+.hud-room.is-mobile-landscape .kyoto-stage .kyoto-stool-text:has(.kyoto-player-action-tag, .is-wide, .is-long, .is-xlong) .kyoto-host { display: none; }
 
 /* One 44px line: blinds and invite on the left, the status line centred over the table. If both together are wider
    than the room allows, the status line moves right instead of running under the invite button. */
