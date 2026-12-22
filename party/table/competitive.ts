@@ -109,7 +109,7 @@ export class CompetitiveSessions {
     // Already on the clock: switch to the fast fold right away.
     const seat = this.table.seatOf(meta);
     if (seat && this.table.hand?.phase === 'betting' && this.table.state.activeSeatIndex === seat.seatIndex && !this.table.state.isPaused) {
-      this.table.startTurnTimer();
+      this.table.betting.startTurnTimer();
     }
   }
 
@@ -135,7 +135,7 @@ export class CompetitiveSessions {
     const seat = this.table.seatOf(meta);
     // Back on the clock with the full shot clock if it is the player's turn right now.
     if (wasAfk && seat && this.table.hand?.phase === 'betting' && this.table.state.activeSeatIndex === seat.seatIndex && !this.table.state.isPaused) {
-      this.table.startTurnTimer();
+      this.table.betting.startTurnTimer();
     }
   }
 

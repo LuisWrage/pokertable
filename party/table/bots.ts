@@ -35,7 +35,7 @@ export class Bots {
           if (index === null || !this.table.isBotSeat(index)) break;
           const seat = this.table.state.seats[index]!;
           const move = this.table.botTurns.move(seat, this.table.players.get(seat.playerId)!);
-          if (this.table.applyAction(index, move.action, move.amount, 'bot')) break;
+          if (this.table.betting.apply(index, move.action, move.amount, 'bot')) break;
         }
       }
       this.table.arrivals.schedule();

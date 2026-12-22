@@ -7,8 +7,6 @@ import {
   createShuffledDeck,
   distributeShowdownPots,
   evaluateHand,
-  evaluateRaiseLegality,
-  isActionIdempotentValid,
   sanitizeStateForPlayer,
   type PayoutResult,
   type PotContribution,
@@ -23,7 +21,6 @@ import type {
   HandLogEntry,
   LastHandRevealedHand,
   LedgerEntry,
-  PlayerActionType,
   PublicTableState,
   ServerMessage,
   Street,
@@ -55,6 +52,7 @@ import {
   type SetupStore,
 } from './roomConfig';
 import { Arrivals } from './table/arrivals';
+import { Betting } from './table/betting';
 import { BotNames } from './table/botNames';
 import { BotSocial } from './table/botSocial';
 import { BotTurns } from './table/botTurns';
@@ -69,9 +67,6 @@ import {
   applyLoadout,
   byWinnerThenSeat,
   emptyTable,
-  type ActionError,
-  type ActionSource,
-  type BettingStreet,
   type ConnInfo,
   type HandState,
   type PlayerMeta,
@@ -130,7 +125,6 @@ export class PokerTable {
   autoDeal = false;
   readonly setupStore?: SetupStore;
 
-  private turnTimer: ReturnType<typeof setTimeout> | null = null;
   private autoStartTimer: ReturnType<typeof setTimeout> | null = null;
   readonly botRng: () => number;
   private queue: Promise<void> = Promise.resolve();
@@ -151,6 +145,7 @@ export class PokerTable {
   readonly seating = new Seating(this);
   readonly connections = new Connections(this);
   readonly setup = new RoomSetup(this);
+  readonly betting = new Betting(this);
 
   constructor(opts: PokerTableOptions) {
     this.roomCode = opts.roomCode;
@@ -290,7 +285,7 @@ export class PokerTable {
     this.names.dispose();
     this.arrivals.cancel();
     this.botSocial.cancelAll();
-    this.clearTurnTimer();
+    this.betting.clearTurnTimer();
     this.clock.clear();
     this.clearAutoStartTimer();
     for (const meta of this.players.values()) this.competitive.clearTimers(meta);
@@ -467,7 +462,7 @@ export class PokerTable {
         this.seating.handleSitOut(connId, seated, msg.sittingOut);
         break;
       case 'game:action':
-        this.handleAction(connId, seated, msg);
+        this.betting.handleAction(connId, seated, msg);
         break;
       case 'game:showCards':
         this.reveal.handleShowCards(connId, seated, msg);
@@ -742,8 +737,8 @@ export class PokerTable {
     this.postBlind(pos.sbSeat, cfg.smallBlind, 'SB');
     this.postBlind(pos.bbSeat, cfg.bigBlind, 'BB');
     this.state.potTotal = this.committedTotal();
-    hand.toAct = new Set(this.ableSeatIndices());
-    this.continueBetting(pos.preflopFirstSeat, true);
+    hand.toAct = new Set(this.betting.ableSeatIndices());
+    this.betting.continue(pos.preflopFirstSeat, true);
     return true;
   }
 
@@ -756,365 +751,12 @@ export class PokerTable {
   private postBlind(seatIndex: number, amount: number, label: string): void {
     const seat = this.state.seats[seatIndex]!;
     const pay = Math.min(amount, seat.stack);
-    this.commitChips(seat, pay);
+    this.betting.commitChips(seat, pay);
     seat.lastActionLabel = `${label} ${pay}`;
     if (seat.stack === 0) seat.status = 'allin';
   }
 
-  private commitChips(seat: ServerSeatState, pay: number): void {
-    if (pay <= 0) return;
-    seat.stack -= pay;
-    seat.currentBet += pay;
-    seat.totalCommitted += pay;
-    const c = this.hand!.contrib.get(seat.playerId)!;
-    c.committed += pay;
-  }
-
-  /** After any action: end the hand, end the round, or hand the turn to the next player. */
-  private continueBetting(fromSeat: number, inclusive: boolean): void {
-    if (this.liveContribs().length <= 1) {
-      this.endHandByFold();
-      return;
-    }
-    if (this.isRoundComplete()) {
-      this.endBettingRound();
-      return;
-    }
-    const next = this.nextToAct(fromSeat, inclusive);
-    if (next === null) {
-      this.endBettingRound();
-      return;
-    }
-    this.setTurn(next);
-  }
-
-  private nextToAct(fromSeat: number, inclusive: boolean): number | null {
-    const toAct = this.hand!.toAct;
-    const start = inclusive ? fromSeat : (fromSeat + 1) % this.state.config.maxSeats;
-    for (const i of this.clockwiseFrom(start)) if (toAct.has(i)) return i;
-    return null;
-  }
-
-  private isRoundComplete(): boolean {
-    const hand = this.hand!;
-    const able = this.ableSeatIndices();
-    for (const i of [...hand.toAct]) if (!able.includes(i)) hand.toAct.delete(i);
-    if (hand.toAct.size === 0) return true;
-    if (able.length === 1) {
-      // Lone player with chips behind vs. all-ins: nothing to decide once every opponent's chips are matched. The
-      // chips count, not the bet to call: a big blind that is all-in for less asks nobody for the full blind.
-      const own = this.state.seats[able[0]]!.playerId;
-      const contribs = [...hand.contrib.values()];
-      const committed = contribs.find((c) => c.playerId === own)!.committed;
-      if (contribs.every((c) => c.playerId === own || c.committed <= committed)) return true;
-    }
-    return false;
-  }
-
-  private setTurn(seatIndex: number): void {
-    this.clearTurnTimer();
-    this.state.activeSeatIndex = seatIndex;
-    this.state.actionSeq += 1;
-    this.state.turnDeadlineTs = null;
-    this.state.raiseAllowed = !this.hand!.raiseLocked.has(seatIndex) && this.ableSeatIndices().some((i) => i !== seatIndex);
-    const seat = this.state.seats[seatIndex]!;
-    const meta = this.players.get(seat.playerId);
-    if (meta?.comp) meta.comp.hadTurnThisHand = true;
-    if (meta?.autoFoldPending) {
-      this.applyAction(seatIndex, 'fold', undefined, 'auto');
-      return;
-    }
-    if (!this.state.isPaused) this.startTurnTimer();
-  }
-
-  startTurnTimer(): void {
-    this.clearTurnTimer();
-    const active = this.state.activeSeatIndex !== null ? this.state.seats[this.state.activeSeatIndex] : null;
-    const afk = Boolean(active && this.players.get(active.playerId)?.comp?.isAfk);
-    // Competitive: an AFK seat no longer blocks the table — fast check / fold instead of the full shot clock.
-    const ms = afk ? this.timings.afkFastFoldMs : this.state.config.turnTimerSec * 1000;
-    this.state.turnDeadlineTs = this.now() + ms;
-    const handId = this.state.handId;
-    const seq = this.state.actionSeq;
-    this.turnTimer = setTimeout(() => {
-      void this.enqueue(() => this.onTurnTimeout(handId, seq));
-    }, ms);
-    this.botTurns.schedule();
-  }
-
-  private onTurnTimeout(handId: string, seq: number): void {
-    this.turnTimer = null;
-    const hand = this.hand;
-    if (!hand || hand.handId !== handId || hand.phase !== 'betting') return;
-    if (this.state.actionSeq !== seq || this.state.isPaused) return;
-    const seatIndex = this.state.activeSeatIndex;
-    if (seatIndex === null) return;
-    const seat = this.state.seats[seatIndex]!;
-    const canCheck = seat.currentBet >= this.state.currentHighBet;
-    this.applyAction(seatIndex, canCheck ? 'check' : 'fold', undefined, 'timeout');
-    // Competitive: an AFK seat whose kick is due leaves as soon as it is out of the pot.
-    const meta = this.players.get(seat.playerId);
-    if (meta?.comp?.pendingKick && this.seatOf(meta) && !this.isLive(seat)) void this.competitive.executeAfkKick(meta);
-    this.broadcastState();
-  }
-
-  private handleAction(connId: string, meta: PlayerMeta, msg: Extract<ClientMessage, { type: 'game:action' }>): void {
-    const hand = this.hand;
-    if (!hand || hand.phase !== 'betting') {
-      this.sendError(connId, 'NO_ACTIVE_HAND', 'Gerade ist keine Aktion möglich.');
-      return;
-    }
-    // Idempotency guard: drops double clicks, retries and stale UI actions.
-    if (!isActionIdempotentValid(this.state.handId, this.state.actionSeq, msg.handId, msg.actionSeq)) {
-      this.sendError(connId, 'STALE_ACTION', 'Aktion veraltet oder doppelt — ignoriert.');
-      return;
-    }
-    if (this.state.isPaused) {
-      this.sendError(connId, 'PAUSED', 'Der Tisch ist pausiert.');
-      return;
-    }
-    if (meta.seatIndex === null || meta.seatIndex !== this.state.activeSeatIndex) {
-      this.sendError(connId, 'NOT_YOUR_TURN', 'Du bist nicht am Zug.');
-      return;
-    }
-    const err = this.applyAction(meta.seatIndex, msg.action, msg.amount, 'player');
-    if (err) this.sendError(connId, err.code, err.message);
-  }
-
-  /** Validates and applies one action of the active seat. Returns an error instead of throwing. */
-  applyAction(
-    seatIndex: number,
-    action: PlayerActionType,
-    amount: number | undefined,
-    source: ActionSource
-  ): ActionError | null {
-    const hand = this.hand!;
-    const seat = this.state.seats[seatIndex]!;
-    const contrib = hand.contrib.get(seat.playerId)!;
-    const highBet = this.state.currentHighBet;
-    const toCall = Math.max(0, highBet - seat.currentBet);
-    const maxTotal = seat.currentBet + seat.stack;
-    const potBefore = this.committedTotal();
-
-    let pay = 0;
-    let recorded: PlayerActionType = action;
-    let label = '';
-
-    switch (action) {
-      case 'fold':
-        label = 'Fold';
-        break;
-      case 'check':
-        if (toCall > 0) return { code: 'CANNOT_CHECK', message: `Check nicht möglich — ${toCall} zu callen.` };
-        label = 'Check';
-        break;
-      case 'call':
-        if (toCall <= 0) return { code: 'NOTHING_TO_CALL', message: 'Nichts zu callen — checke stattdessen.' };
-        pay = Math.min(toCall, seat.stack);
-        recorded = pay === seat.stack ? 'allin' : 'call';
-        label = recorded === 'allin' ? `All-In ${pay}` : `Call ${pay}`;
-        break;
-      case 'bet':
-      case 'raise':
-      case 'allin': {
-        if (action === 'bet' && highBet > 0) return { code: 'INVALID_ACTION', message: 'Es gibt schon einen Einsatz — nutze Raise.' };
-        if (action === 'raise' && highBet === 0) return { code: 'INVALID_ACTION', message: 'Noch kein Einsatz — nutze Bet.' };
-        if (seat.stack <= 0) return { code: 'INVALID_ACTION', message: 'Keine Chips mehr.' };
-        let target: number;
-        if (action === 'allin') {
-          target = maxTotal;
-        } else {
-          if (amount === undefined || !Number.isSafeInteger(amount) || amount <= 0) {
-            return { code: 'INVALID_AMOUNT', message: 'Ungültiger Betrag.' };
-          }
-          target = Math.min(amount, maxTotal); // "raise to" semantics, capped at all-in
-        }
-        const isAllIn = target === maxTotal;
-        if (target <= highBet) {
-          if (!isAllIn) {
-            return { code: 'RAISE_TOO_SMALL', message: `Mindestens auf ${this.state.minRaiseTo} erhöhen.` };
-          }
-          // All-in for no more than the call amount = calling all-in.
-          pay = seat.stack;
-          recorded = 'allin';
-          label = `All-In ${pay}`;
-          break;
-        }
-        if (hand.raiseLocked.has(seatIndex)) {
-          return {
-            code: 'RAISE_NOT_ALLOWED',
-            message: 'Ein zu kleines All-In öffnet die Setzrunde nicht erneut — nur Call oder Fold.',
-          };
-        }
-        const legality = evaluateRaiseLegality({
-          currentHighBet: highBet,
-          lastFullRaiseSize: hand.lastFullRaiseSize,
-          bigBlind: hand.bigBlind,
-          newTotalBet: target,
-          isAllIn,
-        });
-        if (!legality.isValid) {
-          return { code: 'RAISE_TOO_SMALL', message: `Mindestens auf ${this.state.minRaiseTo} erhöhen.` };
-        }
-        pay = target - seat.currentBet;
-        recorded = isAllIn ? 'allin' : action;
-        const others = this.ableSeatIndices().filter((i) => i !== seatIndex);
-        if (legality.reopensAction) {
-          hand.toAct = new Set(others);
-          hand.raiseLocked.clear();
-          hand.lastFullRaiseSize = legality.nextLastFullRaiseSize;
-        } else {
-          // Short all-in: everyone must respond, but players who already acted may not re-raise.
-          for (const o of others) {
-            if (!hand.toAct.has(o)) {
-              hand.raiseLocked.add(o);
-              hand.toAct.add(o);
-            }
-          }
-        }
-        this.state.currentHighBet = target;
-        this.state.minRaiseTo = legality.nextMinRaiseTo;
-        hand.raisesThisStreet += 1;
-        if (this.state.street === 'preflop') hand.preflopAggressor = seat.playerId;
-        label = isAllIn ? `All-In ${target}` : `${action === 'bet' ? 'Bet' : 'Raise'} ${target}`;
-        break;
-      }
-    }
-
-    this.commitChips(seat, pay);
-    if (action === 'fold') {
-      seat.status = 'folded';
-      contrib.folded = true;
-    } else if (seat.stack === 0) {
-      seat.status = 'allin';
-    }
-    hand.toAct.delete(seatIndex);
-    hand.raiseLocked.delete(seatIndex);
-    seat.lastActionLabel = source === 'timeout' ? `${label} (Zeit)` : label;
-    this.recordAction(seat, recorded, pay, potBefore);
-    const actorMeta = this.players.get(seat.playerId);
-    if (actorMeta?.comp) {
-      if (source === 'player') {
-        actorMeta.comp.actedThisHand = true;
-        this.competitive.clearAfk(actorMeta); // any real action button: present again, running kick vote cancelled
-      } else if (source === 'timeout') {
-        actorMeta.comp.hadTimeoutThisHand = true;
-      } else if (source === 'bot') {
-        actorMeta.comp.actedThisHand = true;
-      }
-    }
-    if (action === 'fold' && (source === 'player' || source === 'bot')) {
-      this.emotes.maybeGrantTomato(seat, { kind: 'fold', holeCards: seat.serverHoleCards ?? [], board: [...this.state.board] });
-    }
-    this.state.potTotal = this.committedTotal();
-
-    this.clearTurnTimer();
-    this.state.turnDeadlineTs = null;
-    this.continueBetting(seatIndex, false);
-    return null;
-  }
-
-  private recordAction(seat: ServerSeatState, action: PlayerActionType, amount: number, potBefore: number): void {
-    const hand = this.hand!;
-    hand.actions.push({
-      seq: hand.actions.length + 1,
-      street: this.state.street as BettingStreet,
-      seatIndex: seat.seatIndex,
-      playerId: seat.playerId,
-      action,
-      amount,
-      potBefore,
-      isAllIn: action !== 'fold' && seat.stack === 0 && amount > 0,
-      ts: this.now(),
-    });
-  }
-
-  /** Fold a player who leaves / is kicked, regardless of whose turn it is. */
-  foldOutOfTurn(seatIndex: number, source: ActionSource): void {
-    const hand = this.hand;
-    if (!hand || hand.phase === 'complete') return;
-    const seat = this.state.seats[seatIndex];
-    if (!seat) return;
-    const contrib = hand.contrib.get(seat.playerId);
-    if (!contrib || contrib.folded) return;
-
-    if (hand.phase === 'betting' && this.state.activeSeatIndex === seatIndex) {
-      this.applyAction(seatIndex, 'fold', undefined, source);
-      return;
-    }
-    const potBefore = this.committedTotal();
-    seat.status = 'folded';
-    seat.lastActionLabel = 'Fold';
-    contrib.folded = true;
-    hand.toAct.delete(seatIndex);
-    hand.raiseLocked.delete(seatIndex);
-    this.recordAction(seat, 'fold', 0, potBefore);
-
-    if (this.liveContribs().length <= 1) {
-      this.endHandByFold();
-    } else if (hand.phase === 'betting' && this.isRoundComplete()) {
-      this.endBettingRound();
-    }
-  }
-
-  /**
-   * Betting is over for the hand and one live contribution stands above all others (an all-in that was not
-   * fully called): that unmatched top goes straight back to its owner, as at a real table. It never enters a
-   * pot, is never raked and is never a win. Folded contributions count for the level, so dead money in a real
-   * side pot stays a prize. Runs once per hand; a second call finds the top already matched.
-   */
-  private returnUncalled(): void {
-    const hand = this.hand!;
-    const [high, second] = [...hand.contrib.values()].sort((a, b) => b.committed - a.committed);
-    if (!high || !second || high.folded || hand.uncalledReturn) return;
-    const excess = high.committed - second.committed;
-    if (excess <= 0) return;
-    high.committed -= excess;
-    const seat = this.state.seats[high.seatIndex];
-    if (seat && seat.playerId === high.playerId) {
-      seat.stack += excess;
-      seat.totalCommitted = Math.max(0, seat.totalCommitted - excess);
-    }
-    hand.uncalledReturn = { playerId: high.playerId, amount: excess };
-    this.state.uncalledReturn = { handId: hand.handId, playerId: high.playerId, seatIndex: high.seatIndex, amount: excess };
-    this.state.potTotal = this.committedTotal();
-  }
-
-  private endBettingRound(): void {
-    const hand = this.hand!;
-    this.clearTurnTimer();
-    for (const seat of this.state.seats) {
-      if (!seat || !hand.contrib.has(seat.playerId)) continue;
-      seat.currentBet = 0;
-      if (seat.status === 'active') seat.lastActionLabel = undefined;
-    }
-    // Only possible when nobody can bet any more (river close or runout); see returnUncalled.
-    if (this.state.street === 'river' || this.ableSeatIndices().length <= 1) this.returnUncalled();
-    this.state.sidePots = this.computePots();
-    this.state.currentHighBet = 0;
-    this.state.minRaiseTo = hand.bigBlind;
-    this.state.activeSeatIndex = null;
-    this.state.turnDeadlineTs = null;
-    hand.lastFullRaiseSize = hand.bigBlind;
-    hand.raiseLocked.clear();
-    hand.toAct.clear();
-    hand.raisesThisStreet = 0;
-
-    if (this.state.street === 'river') {
-      this.showdown();
-      return;
-    }
-    const able = this.ableSeatIndices();
-    if (able.length <= 1) {
-      this.startRunout();
-      return;
-    }
-    this.dealNextStreet();
-    hand.toAct = new Set(able);
-    this.continueBetting((hand.dealerSeat + 1) % this.state.config.maxSeats, true);
-  }
-
-  private dealNextStreet(): void {
+  dealNextStreet(): void {
     const hand = this.hand!;
     this.drawCard(); // burn
     switch (this.state.street) {
@@ -1138,7 +780,7 @@ export class PokerTable {
   }
 
   /** Betting is closed (all-in): table the live hands and run the board out street by street. */
-  private startRunout(): void {
+  startRunout(): void {
     const hand = this.hand!;
     hand.phase = 'runout';
     hand.publicBoardAtLock = [...this.state.board];
@@ -1167,11 +809,11 @@ export class PokerTable {
     });
   }
 
-  private showdown(): void {
+  showdown(): void {
     const hand = this.hand!;
     hand.phase = 'complete';
     hand.reachedShowdown = true;
-    this.clearTurnTimer();
+    this.betting.clearTurnTimer();
     this.clock.clear();
     this.state.street = 'showdown';
     this.state.activeSeatIndex = null;
@@ -1217,10 +859,10 @@ export class PokerTable {
     this.completeHand(payouts, rake, handNames, potTotal);
   }
 
-  private endHandByFold(): void {
+  endHandByFold(): void {
     const hand = this.hand!;
     hand.phase = 'complete';
-    this.clearTurnTimer();
+    this.betting.clearTurnTimer();
     this.clock.clear();
     this.state.activeSeatIndex = null;
     this.state.turnDeadlineTs = null;
@@ -1574,16 +1216,6 @@ export class PokerTable {
     return this.hand ? [...this.hand.contrib.values()].filter((c) => !c.folded) : [];
   }
 
-  /** Live players who can still put chips in (not all-in). */
-  private ableSeatIndices(): number[] {
-    const out: number[] = [];
-    for (const c of this.liveContribs()) {
-      const seat = this.state.seats[c.seatIndex];
-      if (seat && seat.playerId === c.playerId && seat.status === 'active' && seat.stack > 0) out.push(c.seatIndex);
-    }
-    return out.sort((a, b) => a - b);
-  }
-
   committedTotal(): number {
     let sum = 0;
     if (this.hand) for (const c of this.hand.contrib.values()) sum += c.committed;
@@ -1591,7 +1223,7 @@ export class PokerTable {
   }
 
   /** Engine side pots + safety: a slice nobody live can win (everyone in it folded) rolls down. */
-  private computePots(): SidePot[] {
+  computePots(): SidePot[] {
     const pots = buildSidePots([...this.hand!.contrib.values()]).map((p) => ({
       amount: p.amount,
       eligiblePlayerIds: [...p.eligiblePlayerIds],
@@ -1655,12 +1287,6 @@ export class PokerTable {
     if (this.isCompetitive()) {
       for (const entry of this.state.ledger) if (entry.isBot) entry.isSimulatedOpponent = true;
     }
-  }
-
-  clearTurnTimer(): void {
-    if (this.turnTimer) clearTimeout(this.turnTimer);
-    this.turnTimer = null;
-    this.botTurns.clear();
   }
 
   clearAutoStartTimer(): void {

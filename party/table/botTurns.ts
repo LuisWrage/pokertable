@@ -93,11 +93,11 @@ export class BotTurns {
     if (!seat || !meta?.isBot) return;
     // Re-clamp against the live table (a player may have left meanwhile).
     const move = legalizeBotAction(decision, this.context(seat, meta));
-    const err = this.table.applyAction(seatIndex, move.action, move.amount, 'bot');
+    const err = this.table.betting.apply(seatIndex, move.action, move.amount, 'bot');
     if (err) {
       this.table.logger.error('[pokerTable] bot move rejected', err);
       const canCheck = seat.currentBet >= this.table.state.currentHighBet;
-      this.table.applyAction(seatIndex, canCheck ? 'check' : 'fold', undefined, 'bot');
+      this.table.betting.apply(seatIndex, canCheck ? 'check' : 'fold', undefined, 'bot');
     }
     this.table.broadcastState();
   }

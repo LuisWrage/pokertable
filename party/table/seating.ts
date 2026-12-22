@@ -325,7 +325,7 @@ export class Seating {
     const seat = this.table.seatOf(meta);
     if (!seat) return 0;
     const { kicked } = meta;
-    this.table.foldOutOfTurn(seat.seatIndex, 'auto');
+    this.table.betting.foldOutOfTurn(seat.seatIndex, 'auto');
     const remaining = seat.stack + meta.pendingStackGrant;
     this.table.competitive.clearTimers(meta);
     meta.pendingStackGrant = 0;

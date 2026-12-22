@@ -45,13 +45,13 @@ export class HostControls {
     this.table.state.isPaused = paused;
     if (paused) {
       this.table.botSocial.cancelAll();
-      this.table.clearTurnTimer();
+      this.table.betting.clearTurnTimer();
       this.table.clearAutoStartTimer();
       this.table.clock.freeze();
       this.table.state.turnDeadlineTs = null;
       if (this.table.hand?.phase === 'complete') this.table.state.nextHandAt = null;
     } else {
-      if (this.table.hand?.phase === 'betting' && this.table.state.activeSeatIndex !== null) this.table.startTurnTimer();
+      if (this.table.hand?.phase === 'betting' && this.table.state.activeSeatIndex !== null) this.table.betting.startTurnTimer();
       this.table.clock.resume();
       if (this.table.arrivals.coolingSeats.size || this.table.isOpenTable()) this.table.arrivals.schedule();
       if (this.table.hand?.phase === 'complete' && this.table.clock.task) this.table.state.nextHandAt = this.table.clock.task.dueAt;
@@ -106,7 +106,7 @@ export class HostControls {
     }
     if (this.table.isLive(seat) && this.table.hand?.phase === 'betting') {
       if (this.table.state.activeSeatIndex === seat.seatIndex) {
-        this.table.applyAction(seat.seatIndex, 'fold', undefined, 'auto');
+        this.table.betting.apply(seat.seatIndex, 'fold', undefined, 'auto');
       } else if (seat.status === 'active') {
         meta.autoFoldPending = true;
       }
