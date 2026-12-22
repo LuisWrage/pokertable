@@ -156,8 +156,9 @@ export class MockRoom {
     }
   }
 
-  /** Sit the page's own connection down without the join dialog. */
+  /** Sit the page's own connection down without the join dialog, as soon as the page is connected. */
   async seatHero(seatIndex = 0, name = 'LayoutTest') {
+    for (const end = Date.now() + 15000; !this.pageConnId && Date.now() < end; ) await new Promise((r) => setTimeout(r, 20));
     await this.table.handleMessage(this.pageConnId, { type: 'seat:join', seatIndex, name });
   }
 
