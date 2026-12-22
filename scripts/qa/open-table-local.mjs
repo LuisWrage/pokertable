@@ -51,10 +51,10 @@ async function create(size, access) {
   await qa(page, 'casual-enter').waitFor();
   await shot(page, `${size}-3-created-${access}`);
   await audit(page, `${size} created ${access}`);
-  const link = await page.locator('#lobby-invite').inputValue();
+  const code = await qa(page, 'created-code').textContent();
   await qa(page, 'casual-enter').click();
   await page.waitForTimeout(1500);
-  return { page, path: new URL(link).pathname };
+  return { page, path: `/room/${code}` };
 }
 
 async function publicRun(size) {

@@ -1,6 +1,7 @@
 /**
- * Casual lobby on small phones: options open, name edit, invalid room code. Text never lies on text, the error and
- * the retry stay reachable.
+ * Casual menu, step by step: start, "Tisch erstellen" (folded and with all options), the finished table, "Mit Code
+ * beitreten", an invalid code, and the longest name in the top line. In every step the text is readable, nothing is
+ * cut, the main button stands on the screen without scrolling and no stool lies on a line of the menu.
  *   node scripts/qa/lobby-casual.mjs <WxH,...> [tag]
  */
 import { launch, openPage, BASE, settle, shot } from './harness.mjs';
@@ -10,11 +11,48 @@ const sizes = (process.argv[2] ?? '375x667').split(',').map((s) => s.split('x').
 const tag = process.argv[3] ?? 'lobby-casual';
 const fails = [];
 const browser = await launch();
+
+/** Runs in the page. `main`: the button that must be reachable at once. */
+const stepAudit = ({ main, touch }) => {
+  const out = [];
+  const dock = document.querySelector('.lc-dock--casual');
+  const shown = (e) => { const r = e.getBoundingClientRect(); return r.width > 0 && r.height > 0; };
+  const cta = document.querySelector(`[data-qa="${main}"]`);
+  const r = cta?.getBoundingClientRect();
+  const top = r && document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+  if (!r || r.top < 0 || r.bottom > innerHeight + 0.5 || !(top === cta || cta.contains(top))) out.push(`${main} is not on the screen`);
+  for (const cell of dock.querySelectorAll('.lc-rail-option, .lc-set-name, .lc-set-summary, .lc-ghost, .lc-cta')) {
+    if (shown(cell) && cell.scrollWidth > cell.clientWidth + 1) out.push(`"${cell.textContent}" is wider than its cell`);
+  }
+  if (touch) {
+    for (const b of dock.querySelectorAll('button, input')) {
+      const t = b.getBoundingClientRect();
+      if (shown(b) && (t.width < 43.5 || t.height < 43.5)) out.push(`"${b.textContent || b.id}" target ${Math.round(t.width)}x${Math.round(t.height)}`);
+    }
+  }
+  // Clipped rows do not count: only what the list really shows can meet a stool.
+  const plane = document.querySelector('.lc-plane');
+  if (dock.classList.contains('lc-dock--step') && Number(getComputedStyle(plane).opacity) > 0.1) {
+    const d = dock.getBoundingClientRect();
+    for (const s of document.querySelectorAll('.lc-stool:not(.is-away)')) {
+      const b = s.getBoundingClientRect();
+      if (b.bottom > d.top + 1) out.push(`a stool dips ${Math.round(b.bottom - d.top)}px into the menu`);
+    }
+  }
+  return out;
+};
+
 for (const [w, h] of sizes) {
   const page = await openPage(browser, { w, h, dpr: 2 });
+  await page.addInitScript(() => localStorage.setItem('pokerclub:recent-rooms', JSON.stringify([
+    { code: 'CASUAL-4F2EEE2A', label: '5 / 10 · 6 Plätze', at: 3 },
+    { code: 'CLUB-8K4P9', label: '10 / 20 · 6 Plätze', at: 2 },
+    { code: 'CLUB-7HM3T-AB2CDE', label: '50 / 100 · 9 Plätze', at: 1 },
+  ])));
   await page.goto(`${BASE}/`);
   await settle(page, 1500);
   const touch = await page.evaluate(() => matchMedia('(pointer: coarse)').matches);
+  const qa = (name) => page.locator(`[data-qa="${name}"]`);
   const hit = (loc) => (touch ? loc.tap() : loc.click());
   const station = async (name, extra = []) => {
     const problems = [...(await page.evaluate(textAudit)), ...extra];
@@ -23,23 +61,52 @@ for (const [w, h] of sizes) {
     console.log(`${problems.length ? 'FAIL' : 'ok  '} ${id} ${problems.join(' | ')}`);
     if (problems.length) fails.push(id);
   };
-  await station('entry');
-  await hit(page.locator('[data-qa="casual-create-open"]'));
+  const step = async (name, main, extra = []) => {
+    await settle(page, 700);
+    await station(name, [...(await page.evaluate(stepAudit, { main, touch })), ...extra]);
+  };
+  const expect = (ok, text) => (ok ? [] : [text]);
+
+  await step('entry', 'casual-public');
+
+  await hit(qa('casual-create-open'));
+  await step('create', 'casual-create');
+  await hit(qa('access-public'));
+  await hit(page.getByRole('radio', { name: '50/100' }));
+  await hit(page.getByRole('radio', { name: '9', exact: true }));
+  await hit(qa('stack-more'));
+  await step('create-9-public', 'casual-create', [
+    ...expect((await qa('stack-value').textContent()) === '15.000', 'start stack is not 150 x 100'),
+    ...expect((await qa('lobby-stage').getAttribute('data-stage-signet')) === 'Casual · 50/100', 'the table does not show the blinds'),
+    ...expect((await page.locator('.lc-stool:not(.is-away)').count()) === 9, 'the table does not show the seats'),
+  ]);
+  await hit(qa('access-private'));
+  await hit(qa('setup-more'));
   await settle(page, 400);
-  const more = page.locator('.lc-text-btn', { hasText: 'Timer und Passwort' });
-  if (await more.count()) {
-    await more.scrollIntoViewIfNeeded();
-    await hit(more);
-    await settle(page, 600);
-    await page.evaluate(() => document.querySelector('.lc-dock--casual')?.scrollTo(0, 0));
-    await settle(page, 200);
-    const gap = await page.evaluate(() => {
-      const t = document.querySelector('.lc-pane-title'); const n = document.querySelector('.lc-nav-item.is-active');
-      if (!t || !n) return null;
-      return t.getBoundingClientRect().top - n.getBoundingClientRect().bottom;
-    });
-    await station('options', gap !== null && gap < 8 ? [`heading ${Math.round(gap)}px under the tab line`] : []);
-  }
+  await page.locator('#setup-pw').fill('geheim');
+  await step('options', 'casual-create');
+  await hit(qa('casual-create'));
+  const params = await page.evaluate(() => JSON.stringify({ ...sessionStorage }));
+  await step('ready', 'casual-enter', expect(/geheim/.test(params) && /15000/.test(params), 'the settings are not handed to the room'));
+
+  await hit(qa('setup-back'));
+  await hit(qa('setup-back'));
+  await hit(qa('casual-join-open'));
+  const recent = await page.locator('.lc-recent-row').allTextContents();
+  await step('join', 'casual-join', expect(recent.length === 3 && !recent.some((t) => t.includes('CASUAL')), `recent tables: ${recent.join(', ')}`));
+  const join = page.locator('#lobby-join');
+  await join.fill('XY');
+  await join.press('Enter');
+  await step('bad-code', 'casual-join', await page.evaluate(() => {
+    const err = document.querySelector('[data-qa="join-error"]');
+    if (!err) return ['no error shown'];
+    const r = err.getBoundingClientRect();
+    const top = document.elementFromPoint(r.left + 10, r.top + r.height / 2);
+    const out = top && err.contains(top) ? [] : ['the error is not visible'];
+    for (const n of err.querySelectorAll('.lc-num')) if (n.getClientRects().length > 1) out.push(`"${n.textContent}" breaks apart`);
+    return out;
+  }));
+
   // Name edit with the longest name.
   await hit(page.locator('[data-qa="name"]'));
   await settle(page, 300);
@@ -60,28 +127,7 @@ for (const [w, h] of sizes) {
     return out;
   });
   await station('name-edit', nameProblems);
-  await page.keyboard.press('Escape');
-  await settle(page, 300);
-  // Invalid code.
-  const join = page.locator('#lobby-join');
-  await join.scrollIntoViewIfNeeded();
-  await join.fill('XY');
-  await join.press('Enter');
-  await settle(page, 500);
-  const joinProblems = await page.evaluate(() => {
-    const vh = innerHeight; const out = [];
-    const err = document.querySelector('.lc-pane--join .lc-error'); const btn = document.querySelector('[data-qa="casual-join"]');
-    if (!err) return ['no error shown'];
-    const seen = (el, what) => {
-      const r = el.getBoundingClientRect();
-      const top = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
-      if (r.top < 0 || r.bottom > vh + 0.5 || !top || !(top === el || el.contains(top))) out.push(`${what} is not visible (${Math.round(r.top)}..${Math.round(r.bottom)} of ${vh})`);
-    };
-    seen(err, 'error'); seen(btn, 'Beitreten');
-    for (const n of err.querySelectorAll('.lc-num, .lc-nowrap')) if (n.getClientRects().length > 1) out.push(`"${n.textContent}" breaks apart`);
-    return out;
-  });
-  await station('bad-code', joinProblems);
+  if (page.errors.length) { console.log(`FAIL ${w}x${h} page errors ${page.errors.slice(0, 3)}`); fails.push(`${w}x${h}-errors`); }
   await page.context().close();
 }
 await browser.close();

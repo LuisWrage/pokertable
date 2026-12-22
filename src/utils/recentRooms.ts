@@ -1,6 +1,7 @@
 /**
- * "Zuletzt gespielt" for the lobby's BEITRETEN tab. Purely local (localStorage), no server state.
- * Newest first, de-duplicated by room code.
+ * "Zuletzt gespielt" for the lobby's "Mit Code beitreten". Purely local (localStorage), no server state.
+ * Newest first, de-duplicated by room code. Only own tables: a public round or a Competitive table is found through its
+ * own button, and its generated code (CASUAL-4F2EEE2A) says nothing to anybody.
  */
 export interface RecentRoom {
   code: string;
@@ -11,6 +12,8 @@ export interface RecentRoom {
 
 const KEY = 'pokerclub:recent-rooms';
 const MAX_STORED = 6;
+
+const isOwnTable = (code: string) => code.startsWith('CLUB-');
 
 function isRecentRoom(v: unknown): v is RecentRoom {
   if (!v || typeof v !== 'object') return false;
@@ -24,13 +27,14 @@ export function readRecentRooms(limit = 2): RecentRoom[] {
     if (!raw) return [];
     const parsed: unknown = JSON.parse(raw);
     if (!Array.isArray(parsed)) return [];
-    return parsed.filter(isRecentRoom).slice(0, limit);
+    return parsed.filter(isRecentRoom).filter((r) => isOwnTable(r.code)).slice(0, limit);
   } catch {
     return [];
   }
 }
 
 export function recordRecentRoom(code: string, label?: string): void {
+  if (!isOwnTable(code)) return;
   try {
     const all = readRecentRooms(MAX_STORED);
     const prev = all.find((r) => r.code === code);
