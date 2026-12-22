@@ -25,6 +25,7 @@
  * the guest's name when the account was created by this very sign-in (it then carries the provider's name).
  */
 import type { D1Like, D1PreparedLike } from '../party/persistence/ingest';
+import { readJson } from '../party/readJson';
 import { sanitizeLoadout, type CosmeticLoadout } from '../src/cosmetics/loadout';
 
 export type ProviderId = 'google' | 'discord';
@@ -249,15 +250,9 @@ export function guestStatements(db: D1Like, now: number, accountId: string, gues
 /* ------------------------------------------------------------------ routes */
 
 async function readBody(request: Request): Promise<Json | null> {
-  const text = await request.text();
-  if (text.length > MAX_BODY_BYTES) return null;
-  if (!text) return {};
-  try {
-    const parsed = JSON.parse(text) as unknown;
-    return parsed && typeof parsed === 'object' && !Array.isArray(parsed) ? (parsed as Json) : null;
-  } catch {
-    return null;
-  }
+  const parsed = await readJson(request.body, MAX_BODY_BYTES);
+  if (parsed === undefined) return {};
+  return parsed && typeof parsed === 'object' && !Array.isArray(parsed) ? (parsed as Json) : null;
 }
 
 export function accountsEnabled(env: AccountEnv): env is AccountEnv & { LEDGER_DB: D1Like } {

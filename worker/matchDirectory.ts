@@ -12,6 +12,7 @@ import { CasualPool, type CasualReport } from '../party/matchmaking/casualPool';
 import { MatchRateLimit } from '../party/matchmaking/rateLimit';
 import { RegularLeases, type LeaseSnapshot } from '../party/matchmaking/regularLeases';
 import { REGULARS } from '../party/botNames';
+import { readJson } from '../party/readJson';
 import type { SqlStorageLike } from '../party/persistence/outbox';
 import { DurableObject } from 'cloudflare:workers';
 import { getServerByName } from 'partyserver';
@@ -25,6 +26,7 @@ export interface MatchEnv {
   MatchDirectory?: DurableObjectNamespace<MatchDirectory>;
 }
 
+const MAX_BODY_BYTES = 4096;
 const CODE_ALPHABET = '23456789ABCDEFGHJKMNPQRSTUVWXYZ';
 
 /** `COMP-<TIER>-M<P|R><6>`: the tier stays parseable by the existing room config, the pool sits in the code. */
@@ -140,13 +142,9 @@ export class MatchDirectory extends DurableObject<MatchEnv> {
       return b ? json(await this.mm.list(b)) : json({ error: 'BAD_REQUEST' }, 400);
     }
     if (req.method !== 'POST') return json({ error: 'METHOD_NOT_ALLOWED' }, 405);
-    let body: Record<string, unknown>;
-    try {
-      body = (await req.json()) as Record<string, unknown>;
-    } catch {
-      return json({ error: 'BAD_REQUEST' }, 400);
-    }
-    if (!body || typeof body !== 'object') return json({ error: 'BAD_REQUEST' }, 400);
+    const parsed = await readJson(req.body, MAX_BODY_BYTES);
+    if (!parsed || typeof parsed !== 'object') return json({ error: 'BAD_REQUEST' }, 400);
+    const body = parsed as Record<string, unknown>;
     if (url.pathname === '/api/match/watch') {
       const roomCode = this.casual.pick(typeof body.exclude === 'string' ? body.exclude : undefined);
       return roomCode ? json({ roomCode }) : json({ error: 'POOL_FULL' }, 503);

@@ -3,10 +3,14 @@ import type * as Party from 'partykit/server';
 import { createCasualEconomyAdapter } from '../src/engine/economyHooks';
 import type { CompletedHandRecord } from '../src/types/economy';
 import { PokerTable } from './pokerTable';
+import { readJson } from './readJson';
 import { parseSetupFromJson } from './roomConfig';
 
 /** Completed hands kept in room memory (Build 1: no DB). Phase 2 persists via its own adapter. */
 const MAX_HAND_HISTORY = 50;
+
+/** The longest legal room setup is well below this. */
+const MAX_SETUP_BYTES = 4096;
 
 const CORS_HEADERS: Record<string, string> = {
   'Access-Control-Allow-Origin': '*',
@@ -85,13 +89,7 @@ export default class PokerRoom implements Party.Server {
     if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: CORS_HEADERS });
     if (req.method === 'GET') return json(this.table.getRoomInfo());
     if (req.method === 'POST') {
-      let body: unknown = null;
-      try {
-        body = await req.json();
-      } catch {
-        return json({ error: 'BAD_REQUEST' }, 400);
-      }
-      const setup = parseSetupFromJson(body);
+      const setup = parseSetupFromJson(await readJson(req.body as ReadableStream<Uint8Array> | null, MAX_SETUP_BYTES));
       if (!setup) return json({ error: 'BAD_REQUEST' }, 400);
       const ok = await this.table.configure(setup);
       return ok
