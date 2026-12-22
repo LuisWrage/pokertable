@@ -425,7 +425,8 @@
 /* ---------- Amount slider ---------- */
 .kyoto-slider-row { display: flex; align-items: center; gap: 10px; }
 .kyoto-slider-val {
-  width: 68px;
+  box-sizing: border-box;
+  width: calc(10ch + 10px); /* "12.500.000" with padding and border */
   height: 22px;
   padding: 0 4px;
   text-align: right;

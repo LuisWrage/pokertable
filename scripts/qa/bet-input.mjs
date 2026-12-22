@@ -1,11 +1,12 @@
 /**
  * Betting by keyboard and by typing a number (desktop dock): a key that is held down acts once, "1.200" means 1200,
  * Enter sends exactly the amount the button shows, and a number outside the limits is corrected before it is sent.
+ * The largest amount of the largest table fits into the field.
  *   node scripts/qa/bet-input.mjs <WxH,...>
  */
 import { launch, heroTurnScene, raiseThenFold, settle } from './harness.mjs';
 
-const sizes = (process.argv[2] ?? '1440x900,1366x768').split(',').map((s) => s.split('x').map(Number));
+const sizes = (process.argv[2] ?? '1440x900,1366x768,1920x1080').split(',').map((s) => s.split('x').map(Number));
 const fails = [];
 const check = (ok, msg) => {
   console.log(`${ok ? 'ok  ' : 'FAIL'} ${msg}`);
@@ -13,8 +14,8 @@ const check = (ok, msg) => {
 };
 
 const browser = await launch();
-async function scene(w, h) {
-  const { page, room } = await heroTurnScene(browser, { w, h, touch: false, room: { sb: 50, bb: 100, stack: 20000 }, policy: raiseThenFold(250) });
+async function scene(w, h, { sb = 50, bb = 100, stack = 20000, raise = 250 } = {}) {
+  const { page, room } = await heroTurnScene(browser, { w, h, touch: false, room: { sb, bb, stack }, policy: raiseThenFold(raise) });
   page.setDefaultTimeout(4000);
   await settle(page, 700);
   return { page, room, field: page.locator('input[aria-label="Betrag"]'), button: page.locator('.kyoto-btn-raise .kyoto-btn-sub') };
@@ -54,6 +55,15 @@ await Promise.all(sizes.map(async ([w, h]) => {
     const [action] = room.actions();
     check(action?.amount === 12500 || action?.action?.amount === 12500, `${id} Enter sends 12.500 (${JSON.stringify(action)})`);
     check(page.errors.length === 0, `${id} no page errors ${page.errors.slice(0, 2)}`);
+    await page.context().close();
+  }
+  {
+    const { page, field } = await scene(w, h, { sb: 50_000, bb: 100_000, stack: 12_500_000, raise: 1_000_000 });
+    await field.click();
+    await page.keyboard.press('ControlOrMeta+a');
+    await page.keyboard.type('12.500.000');
+    const [text, space] = await field.evaluate((el) => [el.scrollWidth, el.clientWidth]);
+    check(text <= space, `${id} the field shows "${await field.inputValue()}" in full (${text} of ${space} px)`);
     await page.context().close();
   }
 }));
