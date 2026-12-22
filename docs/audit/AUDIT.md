@@ -109,66 +109,66 @@ Beurteilt nur anhand von Bildern: 24 Bildschirme in 16 Größen (`scripts/qa/gal
 | D-1 | hoch | Zusammenfassung quer (667 bis 956 breit): Der einzige Knopf „Weiter“ liegt unter dem Bildrand. | Niedriges Querformat nicht vorgesehen. | Zwei Spalten, Knopf immer sichtbar. | behoben |
 | D-2 | hoch | Competitive 768x1024: „Platz nehmen“ läuft rechts aus dem Bild. | Zeile zu breit. | Knopf in eigene Zeile. | behoben |
 | D-3 | hoch | Lobby 1024x768 mit „Anmelden“: „5.000“ steht auf dem Reiter „Shop“. | Reiter und Kontostand teilen sich denselben Platz. | Nebenangaben bei dieser Breite weglassen. | behoben |
-| D-4 | hoch | Fold-Sieg quer (844 bis 956): die drei Knöpfe „Zeigen“ ragen unten aus dem Bild. | Zeile hängt unter den Karten. | Feste Zeile am unteren Rand. | offen |
-| D-5 | hoch | Showdown quer und Desktop, neun Spieler: Zwei gezeigte Hände liegen beim falschen Spieler (8♥8♣ und K♠10♦ vertauscht), die eigene Hand liegt neben dem Nachbarn. | Berechnete Ablageplätze (`compute-show-landing.mjs`) ordnen nicht nach Sitz. | Berechnung verbessern, Plätze neu erzeugen. | offen |
-| D-6 | hoch | Handy quer und ab 1920 breit: Betragsfeld läuft bei „1.250.000“ über das „+“ bzw. wird abgeschnitten, ohne Tausenderpunkte. | Feste Breite. | Eigene Spalte, Schrift stuft ab, deutsches Format. | offen |
+| D-4 | hoch | Fold-Sieg quer (844 bis 956): die drei Knöpfe „Zeigen“ ragen unten aus dem Bild. | Zeile hängt unter den Karten. | Feste Zeile am unteren Rand. | behoben |
+| D-5 | hoch | Showdown quer und Desktop, neun Spieler: Zwei gezeigte Hände liegen beim falschen Spieler (8♥8♣ und K♠10♦ vertauscht), die eigene Hand liegt neben dem Nachbarn. | Berechnete Ablageplätze (`compute-show-landing.mjs`) ordnen nicht nach Sitz. | Berechnung verbessern, Plätze neu erzeugen. | behoben |
+| D-6 | hoch | Handy quer und ab 1920 breit: Betragsfeld läuft bei „1.250.000“ über das „+“ bzw. wird abgeschnitten, ohne Tausenderpunkte. | Feste Breite. | Eigene Spalte, Schrift stuft ab, deutsches Format. | behoben |
 | D-7 | mittel | Lobby 375x667 „Tisch erstellen“: „Beitreten“ ist unten abgeschnitten. | Höhe reicht nicht. | Dichter setzen. | offen |
 | D-8 | mittel | Zusammenfassung am Handy: Lobby-Text scheint durch. | Durchsichtiger Hintergrund. | Lobby dahinter ausblenden. | behoben |
 | D-9 | mittel | Anprobe quer: Vorschau zeigt den Platz nicht, Preis und Liste liegen außerhalb ohne Hinweis. | Hochformat-Aufbau im Querformat. | Vorschau und Liste nebeneinander. | behoben |
 | D-10 | mittel | Anprobe, Set-Liste: Kartenbild überdeckt das Hockerbild. | Feste Maße. | Abstand. | behoben |
 | D-11 | mittel | Shop 956x440: getragenes Teil benutzt die Handy-Zeile im Vier-Spalten-Raster. | Zwei Regeln greifen zugleich. | Eine Regel je Aufbau. | behoben |
 | D-12 | mittel | Competitive quer: Stufen-Zeilen nur 20 px auseinander, Markierung der aktiven Stufe fehlt. „Plätze“ 25 px auseinander. | Zu kleine Tippflächen. | 44 px. | behoben |
-| D-13 | mittel | Status-Zeile 667x375 stößt an das Einladen-Symbol, sitzt 9 px höher als der Rest der Kopfzeile. | Mittig über die ganze Breite gesetzt. | Platz zwischen den Symbolen nutzen, gleiche Grundlinie. | offen |
-| D-14 | mittel | Kopfzeile Handy: lange Blinds („5.000/10.000“) über dem Einladen-Symbol. | Feste Breite. | Blinds kürzen oder Platz lassen. | offen |
-| D-15 | mittel | Siebenstellige Stacks und normale Namen laufen auf den Holzring (Handy, 1024x768); „Benedikt“ und „LayoutTest“ werden gekürzt, bevor die Schrift kleiner wird. | Textbreite rechnet mit dem vollen Durchmesser. | Breite des Kreises auf Höhe der Zeile nehmen, erst verkleinern, dann kürzen. | offen |
-| D-16 | mittel | Gewinnerhand-Text läuft in den weißen Zugring („Paar Siebenen“, ab 1920). | Abstand zählt den Ring nicht mit. | Abstand ab Außenkante Ring. | offen |
-| D-17 | mittel | All-in mit Side Pots: Chips liegen auf dem Wort „Pot“, „+7 Side“ ist 4 bis 7 px groß, teils verdeckt und englisch abgebrochen. | Chips und Text teilen sich denselben Platz. | Eigene Zeile, lesbare Größe, „+7 Side Pots“. | offen |
-| D-18 | mittel | Einsatz-Beschriftungen („1.000.000“) liegen auf Karten, Board oder am Pot (667x375 liest sich „5.0001.015.000“). | Keine Rücksicht auf lange Zahlen. | Abstand, kurze Schreibweise. | offen |
-| D-19 | mittel | Dealer-Knopf liegt auf dem eigenen Chipstapel (neun Plätze, quer); Karte verdeckt ihn bei 375x667. | Berechneter Ankerpunkt. | Ankerpunkt anpassen. | offen |
-| D-20 | mittel | Eigener Chipstapel am Handy hoch: verdeckt die Linie, die rechte Karte verdeckt den Stapel. | Ankerpunkt. | Weiter oben und innen. | offen |
-| D-21 | mittel | Handy quer: das Wort „Pot“ fehlt, die Zahl wirkt wie ein weiterer Einsatz. | Platz gespart. | Wort zeigen. | offen |
-| D-22 | mittel | Abrechnung zeigt den Stack vom Beginn der Hand, Tisch und Host-Steuerung den aktuellen. | Zwei Quellen. | Spalte ehrlich benennen oder aktuellen Stack zeigen. | offen |
-| D-23 | mittel | Wartender Tisch: Freie Plätze sieht man nur im Hochformat; die Meldung liegt auf den Kartenfeldern und wächst bei 2560 auf 30 px. Freie Plätze heißen einmal „+“, einmal „Platz“. | Drei Aufbauten, drei Lösungen. | Ein Platzhalter für alle. | offen |
-| D-24 | mittel | Desktop: „Check / Fold“, „Auto-Check“ und der All-in-Hinweis stehen 225 px weiter links als die Aktionskonsole. | Andere Breite. | Gleiche rechte Kante. | offen |
-| D-25 | mittel | Kleine Rangliste (Desktop): sechste Zeile halb abgeschnitten; bei neun Spielern werden Namen verschluckt, der Pfeil klebt an der Zahl. | Feste Höhe und Breite. | Ganze Zeilen, eigene Spalte für den Pfeil. | offen |
-| D-26 | mittel | 2560x1440: der Tisch wächst, Schrift, Kopfzeile, Konsole und Sticker bleiben klein. | Feste Pixelwerte. | Mitwachsen lassen. | offen |
-| D-27 | mittel | Sticker-Kranz: der Totenkopf liegt auf der eigenen Karte. | Fester Kreis. | Kartenbereich aussparen. | offen |
-| D-28 | mittel | Passwort-Bildschirm: am Desktop und quer schwarz statt Steinboden; BB, Einladen und Rangliste schon vor dem Eintritt; Lücke, wo die Blinds fehlen. | Bedienelemente ohne Tisch. | Boden zeigen, Bedienelemente erst am Tisch. | offen |
-| D-29 | mittel | Tablet 768x1024: Tisch nutzt nur gut die Hälfte der Breite. 1024x768: Tisch steht links, die Überschrift mittig zum Bildschirm. | Handy- bzw. Desktop-Aufbau ohne Zwischenstufe. | Breite nutzen, Überschrift über den Tisch. | offen |
-| D-30 | mittel | Überschrift berührt den obersten Hocker (1366x768, 1280x720). | Abstand. | 8 px mehr. | offen |
-| D-31 | mittel | Ausgegraute Hauptknöpfe („Platz nehmen“, „Tisch öffnen“) sind blasser als „Abbrechen“ (Kontrast 2,6 bis 3,2). | Deckkraft. | Lesbar grau, Fläche erkennbar. | offen |
-| D-32 | mittel | Zu blasser Text: „Fold“ im Hocker 3,8, „4,0 BB“ 3,9, Platzhalter „CLUB-XXXXX“ 3,4. | Farben unter 4,5. | Aufhellen. | offen |
-| D-33 | niedrig | Nach einem Sieg durch Folden bleibt die Überschrift leer, beim Showdown steht „Du gewinnst · …“. | Text nur für den Showdown. | „Du gewinnst“ auch hier. | offen |
-| D-34 | niedrig | „WIN“ klebt unter den eigenen Karten (hoch) bzw. neben „Zeigen“ (Desktop). | Abstand. | 6 px Luft. | offen |
-| D-35 | niedrig | Betrag ist All-in, markiert ist aber „2,2×“. | Erste passende Vorwahl gewinnt. | All-in hat Vorrang. | offen |
-| D-36 | niedrig | Schnellwahl: „All-In“ allein in Zeile zwei (Desktop), Lücke unten rechts und „×“ sieht aus wie eine Vorwahl (quer). | Raster passt nicht zur Anzahl. | Raster anpassen, Schließen-Knopf unterscheidbar. | offen |
-| D-37 | niedrig | Vormerkung: runde Markierung am Desktop, eckige am Handy. | Zwei Bauteile. | Eine Form. | offen |
-| D-38 | niedrig | Handnamen am Handy uneinheitlich gekürzt („Full H.“, „Vierl.“, „2 Paar“ neben „2 Paare“), auch am Tablet, wo Platz ist. | Eigene Kurzliste. | Volle Namen, wo Platz ist, sonst eine saubere Kurzform. | offen |
-| D-39 | niedrig | „Host“ fehlt im Hocker bei neun Plätzen und quer. | Platz. | Überall zeigen. | offen |
-| D-40 | niedrig | Eigener Chipstapel quer: vier lose Türme mit Lücken, Gegner haben eine Gruppe. | Eigener Aufbau. | Gleicher Aufbau. | offen |
-| D-41 | niedrig | Kopfzeile: Blinds „5/10“ und „5 / 10“, zwei verschiedene Menü-Symbole, „BB“ als einziges mit grauer Fläche, am Handy hoch gar kein BB-Schalter. | Zwei Kopfzeilen. | Eine Schreibweise, ein Symbol, gleiche Form. | offen |
-| D-42 | niedrig | Menü: „Zur Lobby“ schneidet Inhalt durch, die Abrechnung hat keine Überschrift. | Feste Fußzeile. | Auslauf und Überschrift. | offen |
+| D-13 | mittel | Status-Zeile 667x375 stößt an das Einladen-Symbol, sitzt 9 px höher als der Rest der Kopfzeile. | Mittig über die ganze Breite gesetzt. | Platz zwischen den Symbolen nutzen, gleiche Grundlinie. | behoben |
+| D-14 | mittel | Kopfzeile Handy: lange Blinds („5.000/10.000“) über dem Einladen-Symbol. | Feste Breite. | Blinds kürzen oder Platz lassen. | behoben |
+| D-15 | mittel | Siebenstellige Stacks und normale Namen laufen auf den Holzring (Handy, 1024x768); „Benedikt“ und „LayoutTest“ werden gekürzt, bevor die Schrift kleiner wird. | Textbreite rechnet mit dem vollen Durchmesser. | Breite des Kreises auf Höhe der Zeile nehmen, erst verkleinern, dann kürzen. | teilweise (Millionen sind kurz geschrieben; Namen stehen am Handy schon in der kleinsten erlaubten Schrift, dort bleibt das Auslassungszeichen) |
+| D-16 | mittel | Gewinnerhand-Text läuft in den weißen Zugring („Paar Siebenen“, ab 1920). | Abstand zählt den Ring nicht mit. | Abstand ab Außenkante Ring. | behoben |
+| D-17 | mittel | All-in mit Side Pots: Chips liegen auf dem Wort „Pot“, „+7 Side“ ist 4 bis 7 px groß, teils verdeckt und englisch abgebrochen. | Chips und Text teilen sich denselben Platz. | Eigene Zeile, lesbare Größe, „+7 Side Pots“. | behoben |
+| D-18 | mittel | Einsatz-Beschriftungen („1.000.000“) liegen auf Karten, Board oder am Pot (667x375 liest sich „5.0001.015.000“). | Keine Rücksicht auf lange Zahlen. | Abstand, kurze Schreibweise. | behoben |
+| D-19 | mittel | Dealer-Knopf liegt auf dem eigenen Chipstapel (neun Plätze, quer); Karte verdeckt ihn bei 375x667. | Berechneter Ankerpunkt. | Ankerpunkt anpassen. | behoben |
+| D-20 | mittel | Eigener Chipstapel am Handy hoch: verdeckt die Linie, die rechte Karte verdeckt den Stapel. | Ankerpunkt. | Weiter oben und innen. | behoben |
+| D-21 | mittel | Handy quer: das Wort „Pot“ fehlt, die Zahl wirkt wie ein weiterer Einsatz. | Platz gespart. | Wort zeigen. | behoben |
+| D-22 | mittel | Abrechnung zeigt den Stack vom Beginn der Hand, Tisch und Host-Steuerung den aktuellen. | Zwei Quellen. | Spalte ehrlich benennen oder aktuellen Stack zeigen. | behoben |
+| D-23 | mittel | Wartender Tisch: Freie Plätze sieht man nur im Hochformat; die Meldung liegt auf den Kartenfeldern und wächst bei 2560 auf 30 px. Freie Plätze heißen einmal „+“, einmal „Platz“. | Drei Aufbauten, drei Lösungen. | Ein Platzhalter für alle. | behoben |
+| D-24 | mittel | Desktop: „Check / Fold“, „Auto-Check“ und der All-in-Hinweis stehen 225 px weiter links als die Aktionskonsole. | Andere Breite. | Gleiche rechte Kante. | behoben |
+| D-25 | mittel | Kleine Rangliste (Desktop): sechste Zeile halb abgeschnitten; bei neun Spielern werden Namen verschluckt, der Pfeil klebt an der Zahl. | Feste Höhe und Breite. | Ganze Zeilen, eigene Spalte für den Pfeil. | behoben |
+| D-26 | mittel | 2560x1440: der Tisch wächst, Schrift, Kopfzeile, Konsole und Sticker bleiben klein. | Feste Pixelwerte. | Mitwachsen lassen. | behoben |
+| D-27 | mittel | Sticker-Kranz: der Totenkopf liegt auf der eigenen Karte. | Fester Kreis. | Kartenbereich aussparen. | bleibt (die Regel vom Sticker-Menü legt den Kranz ausdrücklich über Platz und Karten; er verdeckt nur die untere Ecke, solange er offen ist) |
+| D-28 | mittel | Passwort-Bildschirm: am Desktop und quer schwarz statt Steinboden; BB, Einladen und Rangliste schon vor dem Eintritt; Lücke, wo die Blinds fehlen. | Bedienelemente ohne Tisch. | Boden zeigen, Bedienelemente erst am Tisch. | behoben |
+| D-29 | mittel | Tablet 768x1024: Tisch nutzt nur gut die Hälfte der Breite. 1024x768: Tisch steht links, die Überschrift mittig zum Bildschirm. | Handy- bzw. Desktop-Aufbau ohne Zwischenstufe. | Breite nutzen, Überschrift über den Tisch. | behoben |
+| D-30 | mittel | Überschrift berührt den obersten Hocker (1366x768, 1280x720). | Abstand. | 8 px mehr. | behoben |
+| D-31 | mittel | Ausgegraute Hauptknöpfe („Platz nehmen“, „Tisch öffnen“) sind blasser als „Abbrechen“ (Kontrast 2,6 bis 3,2). | Deckkraft. | Lesbar grau, Fläche erkennbar. | behoben |
+| D-32 | mittel | Zu blasser Text: „Fold“ im Hocker 3,8, „4,0 BB“ 3,9, Platzhalter „CLUB-XXXXX“ 3,4. | Farben unter 4,5. | Aufhellen. | behoben |
+| D-33 | niedrig | Nach einem Sieg durch Folden bleibt die Überschrift leer, beim Showdown steht „Du gewinnst · …“. | Text nur für den Showdown. | „Du gewinnst“ auch hier. | behoben |
+| D-34 | niedrig | „WIN“ klebt unter den eigenen Karten (hoch) bzw. neben „Zeigen“ (Desktop). | Abstand. | 6 px Luft. | behoben |
+| D-35 | niedrig | Betrag ist All-in, markiert ist aber „2,2×“. | Erste passende Vorwahl gewinnt. | All-in hat Vorrang. | behoben |
+| D-36 | niedrig | Schnellwahl: „All-In“ allein in Zeile zwei (Desktop), Lücke unten rechts und „×“ sieht aus wie eine Vorwahl (quer). | Raster passt nicht zur Anzahl. | Raster anpassen, Schließen-Knopf unterscheidbar. | behoben |
+| D-37 | niedrig | Vormerkung: runde Markierung am Desktop, eckige am Handy. | Zwei Bauteile. | Eine Form. | behoben |
+| D-38 | niedrig | Handnamen am Handy uneinheitlich gekürzt („Full H.“, „Vierl.“, „2 Paar“ neben „2 Paare“), auch am Tablet, wo Platz ist. | Eigene Kurzliste. | Volle Namen, wo Platz ist, sonst eine saubere Kurzform. | behoben |
+| D-39 | niedrig | „Host“ fehlt im Hocker bei neun Plätzen und quer. | Platz. | Überall zeigen. | behoben |
+| D-40 | niedrig | Eigener Chipstapel quer: vier lose Türme mit Lücken, Gegner haben eine Gruppe. | Eigener Aufbau. | Gleicher Aufbau. | bleibt (die eigenen Chips sind Griffe zum Setzen und liegen deshalb einzeln; der Abstand ist kleiner geworden) |
+| D-41 | niedrig | Kopfzeile: Blinds „5/10“ und „5 / 10“, zwei verschiedene Menü-Symbole, „BB“ als einziges mit grauer Fläche, am Handy hoch gar kein BB-Schalter. | Zwei Kopfzeilen. | Eine Schreibweise, ein Symbol, gleiche Form. | behoben |
+| D-42 | niedrig | Menü: „Zur Lobby“ schneidet Inhalt durch, die Abrechnung hat keine Überschrift. | Feste Fußzeile. | Auslauf und Überschrift. | behoben |
 | D-43 | niedrig | Rangliste: erste Zeile startet durchgeschnitten; bei 360 px stoßen Name und Liga fast zusammen. | Startposition. | Auf ganze Zeile einrasten. | behoben |
 | D-44 | niedrig | Liga-Balken gold in der Rangliste, grau in der Zusammenfassung. | Zwei Bauteile. | Eine Farbe und Dicke. | behoben |
 | D-45 | niedrig | Gesperrte Stufen zeigen nur ein Schloss; bei 360 und 375 ragt es über den Rand. | Text fehlt. | „Ab N RP“. | behoben |
-| D-46 | niedrig | Wörter: „Shop“ öffnet „Atelier“; „Tisch erstellen“ und „Tisch eröffnen“; „inklusive Escrow +18 RP“; „Bankroll“ und „Chips“; „Pflicht-Hände“ und „3 Orbits Pflicht“. | Gewachsen. | Eine Wortliste. | offen |
+| D-46 | niedrig | Wörter: „Shop“ öffnet „Atelier“; „Tisch erstellen“ und „Tisch eröffnen“; „inklusive Escrow +18 RP“; „Bankroll“ und „Chips“; „Pflicht-Hände“ und „3 Orbits Pflicht“. | Gewachsen. | Eine Wortliste. | teilweise (Wortliste umgesetzt; „Tisch eröffnen“ löst PR 63; „Shop“ und „Atelier“ stehen beide in datierten Entscheidungen) |
 | D-47 | niedrig | Lobby-Abstände: Unterstrich „Privat“ berührt den Hinweis, „Blinds“ klebt am falschen Block, „Anmelden“-Strich hängt 15 px tief, Name stößt an „Anmelden“, drei linke Kanten bei 768, zwei bei 956. | Einzelwerte. | Einheitliche Abstände. | offen |
 | D-48 | niedrig | Lobby-Texte: „per Code.“ und „tragen“ stehen allein in Zeile zwei; bei 2560 steht „Tisch eröffnen“ 800 px neben dem Formular; unterster Hocker berührt Text (quer). | Feste Breiten. | Breite anpassen. | offen |
 | D-49 | niedrig | Preise in zwei Schriften, Einzelteile „gratis“ mit durchgestrichenem Preis, Sets ohne „gratis“. | Zwei Bauteile. | Gleiche Darstellung (Preise selbst: Frage H-5). | offen |
-| D-50 | niedrig | Datenschutzseite in einer anderen Schrift. | Eigenes Stylesheet. | Schrift der App. | offen |
+| D-50 | niedrig | Datenschutzseite in einer anderen Schrift. | Eigenes Stylesheet. | Schrift der App. | behoben |
 
 ### E. Handy und Tablet
 
 | Kennung | Schwere | Befund und Beleg | Ursache | Lösung | Status |
 | --- | --- | --- | --- | --- | --- |
-| E-1 | mittel | Als installierte App ist das Handy auf Hochformat gesperrt, obwohl es ein Querformat gibt (`public/manifest.webmanifest`). | `"orientation": "portrait"`. | Sperre entfernen. | offen |
+| E-1 | mittel | Als installierte App ist das Handy auf Hochformat gesperrt, obwohl es ein Querformat gibt (`public/manifest.webmanifest`). | `"orientation": "portrait"`. | Sperre entfernen. | behoben |
 
 ### F. Animation
 
 | Kennung | Schwere | Befund und Beleg | Ursache | Lösung | Status |
 | --- | --- | --- | --- | --- | --- |
-| F-1 | mittel | Fold am Desktop ruckelt bei schwacher CPU: 16 Bilder pro Sekunde (4x gedrosselt, `perf.mjs 1366x768`). Alle anderen Szenen liegen bei 39 bis 57. | noch zu klären | – | offen |
-| F-2 | mittel | Der Sticker wird während des Flugs kurz durchsichtig (`sticker.mjs`, dunkelster Wert 0,45 bzw. 0,74). | noch zu klären, evtl. Messung unter Last | – | offen |
+| F-1 | mittel | Fold am Desktop ruckelt bei schwacher CPU: 16 Bilder pro Sekunde (4x gedrosselt, `perf.mjs 1366x768`). Alle anderen Szenen liegen bei 39 bis 57. | noch zu klären | – | bleibt (bei normaler Geschwindigkeit 60 Bilder pro Sekunde, kein langer Takt; der Wert unter 4-facher Drosselung schwankt zwischen 10 und 26 und ändert sich nicht, wenn man Schatten, Filter, Lichtschein oder die Fold-Bewegung einzeln abschaltet. Der Testrechner zeichnet ohne Grafikchip 4 Millionen Bildpunkte je Bild. Steht auf der Geräte-Prüfliste.) |
+| F-2 | mittel | Der Sticker wird während des Flugs kurz durchsichtig (`sticker.mjs`, dunkelster Wert 0,45 bzw. 0,74). | noch zu klären, evtl. Messung unter Last | – | behoben (Ursache: der geflogene Sticker verblasste nach fester Zeit, bevor der am Tisch übernahm; dreimal parallel unter Last geprüft) |
 
 ### G. Vibecode im Code
 
@@ -194,19 +194,19 @@ Beurteilt nur anhand von Bildern: 24 Bildschirme in 16 Größen (`scripts/qa/gal
 
 | Kennung | Schwere | Befund und Beleg | Ursache / Lösung | Status |
 | --- | --- | --- | --- | --- |
-| H-1 | mittel | „Tages-Reload (+1.500)“ stimmt nicht: es füllt *auf* 1.500 auf (`CompetitiveLobby.tsx:308`). | Text ändern: „Auf 1.500 auffüllen“. | offen |
+| H-1 | mittel | „Tages-Reload (+1.500)“ stimmt nicht: es füllt *auf* 1.500 auf (`CompetitiveLobby.tsx:308`). | Text ändern: „Auf 1.500 auffüllen“. | behoben |
 | H-2 | mittel | Saison widerspricht sich: Rangliste „Season 1“ seit August 2026, Shop „Saison 1 · Winter in Kyoto“ Januar bis März (`seasonField.ts:25`, `CosmeticShopView.tsx:594`). Am 1.1.2027 wird es für alle sichtbar. | Eine Saison-Quelle. | Frage |
 | H-3 | mittel | „Erspielt mit Ranglisten-Händen“ im Shop: dafür gibt es keinen Code. | Frage | Frage |
 | H-4 | niedrig | Der Münzstand in der Lobby ändert sich nie (`LobbyTopBar.tsx:93`). | Frage | Frage |
 | H-5 | mittel | Durchgestrichene Set-Preise mit einem Vergleichspreis, den es nie gab (`CosmeticShopView.tsx:374`). | Frage | Frage |
 | H-6 | mittel | „Zuletzt gespielt“ zeigt Competitive-Codes, und fremde Tische heißen „Eigener Tisch“ (`recentRooms.ts:37`, `CasualDock.tsx:388`). | Nur Casual-Tische, richtiger Name. | offen |
-| H-7 | mittel | Englische Browser-Fehlermeldungen erscheinen direkt in der Oberfläche (`CasualDock.tsx:62`, `RoomShell.tsx:108`, `publicCasual.ts:16`). | Eigene deutsche Sätze. | offen |
-| H-8 | niedrig | Uneinheitliche Wörter: Season/Saison, Host/Gastgeber, Rebuy/Nachkaufen, Main Pot/Side Pot/Pot N, „AFK-Kick“, „Stake-Tier“, „Escrow“, „Freie Spots“. | Eine Wortliste, überall gleich. | offen |
-| H-9 | niedrig | „Du und Kai gewinnen“: grammatisch richtig wäre „Du und Kai gewinnt“ (`winnerLine.ts:62`; ein Test hält den Fehler fest). | Beide ändern. | offen |
-| H-10 | niedrig | Zahlen in Servermeldungen ohne deutsches Format, „10,0 BB“, Bindestrich statt Minus in der Abrechnung (`LedgerDrawer.tsx:46`). | Ein Zahlenformat. | offen |
+| H-7 | mittel | Englische Browser-Fehlermeldungen erscheinen direkt in der Oberfläche (`CasualDock.tsx:62`, `RoomShell.tsx:108`, `publicCasual.ts:16`). | Eigene deutsche Sätze. | behoben |
+| H-8 | niedrig | Uneinheitliche Wörter: Season/Saison, Host/Gastgeber, Rebuy/Nachkaufen, Main Pot/Side Pot/Pot N, „AFK-Kick“, „Stake-Tier“, „Escrow“, „Freie Spots“. | Eine Wortliste, überall gleich. | behoben |
+| H-9 | niedrig | „Du und Kai gewinnen“: grammatisch richtig wäre „Du und Kai gewinnt“ (`winnerLine.ts:62`; ein Test hält den Fehler fest). | Beide ändern. | behoben |
+| H-10 | niedrig | Zahlen in Servermeldungen ohne deutsches Format, „10,0 BB“, Bindestrich statt Minus in der Abrechnung (`LedgerDrawer.tsx:46`). | Ein Zahlenformat. | behoben |
 | H-11 | mittel | Stufe „Meister“ erscheint in der Zusammenfassung als „Diamant“ (`summaryProgression.ts:63`). | Richtige Stufe. | behoben |
 | H-12 | niedrig | Der Knopf eines Shop-Sets zeigt nach dem Ausrüsten einen alten Text (`CosmeticShopView.tsx:393,580`). | Aus dem aktuellen Stand ableiten. | behoben |
-| H-13 | mittel | Host-Steuerung: „Aussetzen“ ist auch bei bereits aussetzenden Spielern aktiv; geänderte Blinds geben keine Rückmeldung (`AdminDrawer.tsx:69,146`). | Zustand zeigen. | offen |
+| H-13 | mittel | Host-Steuerung: „Aussetzen“ ist auch bei bereits aussetzenden Spielern aktiv; geänderte Blinds geben keine Rückmeldung (`AdminDrawer.tsx:69,146`). | Zustand zeigen. | behoben |
 | H-14 | mittel | Datenschutzseite passt nicht zu dem, was gespeichert wird (Chips und Zeitstempel je Hand, Rangpunkte im Matchmaking, keine Löschfristen); „Spielwertung“ genannt, die nicht läuft. Impressum fehlt. | rechtlich, nur gemeldet | Frage |
 | H-15 | mittel | Simulierte Saison-Rangliste und nicht gekennzeichnete Bots an öffentlichen Tischen. | – | Frage |
 
@@ -215,9 +215,9 @@ Beurteilt nur anhand von Bildern: 24 Bildschirme in 16 Größen (`scripts/qa/gal
 | Kennung | Schwere | Befund und Beleg | Lösung | Status |
 | --- | --- | --- | --- | --- |
 | I-1 | mittel | Drei Dialoge lassen sich nicht mit Escape schließen und halten den Fokus nicht (`CompetitiveExitModal`, `AtelierTryOn`, `CompetitiveSummaryModal`). | Ein gemeinsames Dialog-Verhalten. | behoben |
-| I-2 | mittel | Screenreader werden mit Meldungen überschüttet (Zuguhr, Toasts, Betrag) (`TurnBanner.tsx:49`, `ToastStack`, `ActionConsole.tsx:180`). | Nur Wesentliches ansagen. | offen |
-| I-3 | niedrig | Kartenbeschriftung nennt Codes wie „TD“ statt „Karo Zehn“ (`PtCard.tsx:84`, `MuckPeek.tsx:125`). | Deutscher Kartenname. | offen |
-| I-4 | niedrig | Auswahlgruppen ohne Pfeiltasten, falsche Rollen (`CosmeticShopView.tsx:141`, `AtelierTryOn.tsx:147`); Platz reagiert auf Enter, nicht auf Leertaste. | Berichtigen. | offen |
+| I-2 | mittel | Screenreader werden mit Meldungen überschüttet (Zuguhr, Toasts, Betrag) (`TurnBanner.tsx:49`, `ToastStack`, `ActionConsole.tsx:180`). | Nur Wesentliches ansagen. | behoben |
+| I-3 | niedrig | Kartenbeschriftung nennt Codes wie „TD“ statt „Karo Zehn“ (`PtCard.tsx:84`, `MuckPeek.tsx:125`). | Deutscher Kartenname. | behoben |
+| I-4 | niedrig | Auswahlgruppen ohne Pfeiltasten, falsche Rollen (`CosmeticShopView.tsx:141`, `AtelierTryOn.tsx:147`); Platz reagiert auf Enter, nicht auf Leertaste. | Berichtigen. | behoben |
 
 ### J. Geschwindigkeit
 
