@@ -323,6 +323,24 @@ describe('PokerTable — hand state machine', () => {
     expect(s.lastHandLog?.winners.map((w) => [w.name, w.amount])).toEqual([['Ben', 8]]);
   });
 
+  it('tells the clients when the seat on the clock may not raise', async () => {
+    const h = makeHarness();
+    await setupTable(h, 3);
+    h.table.debugServerState().seats[2]!.stack = 90;
+    await h.send('a', { type: 'admin:startHand' });
+    expect(h.state('spec').raiseAllowed).toBe(true);
+    await h.act('a', 'raise', 60);
+    await h.act('b', 'call');
+    await h.act('c', 'allin'); // 90 is less than a full raise over 60
+    expect(h.state('spec')).toMatchObject({ activeSeatIndex: 0, raiseAllowed: false });
+    await h.act('a', 'call');
+    await h.act('b', 'call');
+    expect(h.state('spec')).toMatchObject({ street: 'flop', activeSeatIndex: 1, raiseAllowed: true });
+    await h.act('b', 'allin');
+    // Everybody else is all-in: there is nobody left to raise.
+    expect(h.state('spec')).toMatchObject({ activeSeatIndex: 0, raiseAllowed: false });
+  });
+
   it('returns an unmatched overbet without marking the losing shover as a winner', async () => {
     const deck = riggedDeck([['AS', 'AH'], ['KS', 'KH']], ['2C', '7D', '9H', '3S', '5D']);
     const h = makeHarness({ decks: [deck] });
@@ -1248,6 +1266,30 @@ describe('Regression — bookkeeping, emoji cooldown, pause & all-in leave', () 
     await h.join('a', 0, 'Anna');
     expect(h.state('spec').seats[0]).toMatchObject({ playerId: ids.a, stack: 4010 });
   });
+
+  it('a kicked all-in player keeps the claim on the pot and leaves after the hand', async () => {
+    const deck = riggedDeck([['AS', 'AH'], ['7D', '2C'], ['KS', 'KD']], ['QC', '9H', '4S', 'JD', '3H']);
+    const h = makeHarness({ decks: [deck] });
+    const ids = await setupTable(h, 3);
+    await h.send('a', { type: 'admin:startHand' });
+    await h.act('a', 'call');
+    await h.act('b', 'allin');
+    const token = h.auth('b').seatToken;
+    await h.send('a', { type: 'admin:kick', playerId: ids.b });
+    expect(h.lastError('b')).toBe('KICKED');
+    expect(h.state('spec').seats[1]).toMatchObject({ playerId: ids.b, status: 'allin' });
+    // The seat token is dead at once, although the hand is still running.
+    await h.connect('b2', { pid: ids.b, token });
+    expect(h.lastError('b2')).toBe('SESSION_EXPIRED');
+
+    await h.act('c', 'fold');
+    await h.act('a', 'call');
+    await h.tick(5 * 1200);
+    expect(h.state('spec').lastHandLog?.winners.map((w) => w.playerId)).toEqual([ids.b]);
+    await h.tick(5000);
+    expect(h.state('spec').seats[1]).toBeNull();
+    expect(h.economy.onPlayerCashOut).toHaveBeenCalledWith(expect.objectContaining({ playerId: ids.b, remainingStack: 4020 }));
+  });
 });
 
 /* ----------------------------------------------------------------------------------------- */
@@ -1280,30 +1322,6 @@ describe('PokerTable — tomato throw', () => {
     await h.send('a', { type: 'table:throwTomato', targetSeatIndex: 1 });
     for (const conn of ['a', 'b', 'spec']) {
       const t = throws(h, conn);
-
-  it('a kicked all-in player keeps the claim on the pot and leaves after the hand', async () => {
-    const deck = riggedDeck([['AS', 'AH'], ['7D', '2C'], ['KS', 'KD']], ['QC', '9H', '4S', 'JD', '3H']);
-    const h = makeHarness({ decks: [deck] });
-    const ids = await setupTable(h, 3);
-    await h.send('a', { type: 'admin:startHand' });
-    await h.act('a', 'call');
-    await h.act('b', 'allin');
-    const token = h.auth('b').seatToken;
-    await h.send('a', { type: 'admin:kick', playerId: ids.b });
-    expect(h.lastError('b')).toBe('KICKED');
-    expect(h.state('spec').seats[1]).toMatchObject({ playerId: ids.b, status: 'allin' });
-    // The seat token is dead at once, although the hand is still running.
-    await h.connect('b2', { pid: ids.b, token });
-    expect(h.lastError('b2')).toBe('SESSION_EXPIRED');
-
-    await h.act('c', 'fold');
-    await h.act('a', 'call');
-    await h.tick(5 * 1200);
-    expect(h.state('spec').lastHandLog?.winners.map((w) => w.playerId)).toEqual([ids.b]);
-    await h.tick(5000);
-    expect(h.state('spec').seats[1]).toBeNull();
-    expect(h.economy.onPlayerCashOut).toHaveBeenCalledWith(expect.objectContaining({ playerId: ids.b, remainingStack: 4020 }));
-  });
       expect(t).toHaveLength(1);
       expect(t[0]).toMatchObject({ fromSeatIndex: 0, targetSeatIndex: 1, thrownAt: Date.now() });
       expect(typeof t[0]!.id).toBe('string');

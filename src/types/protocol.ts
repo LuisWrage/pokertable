@@ -220,6 +220,11 @@ export interface PublicTableState {
   turnDeadlineTs: number | null;
   currentHighBet: number;
   minRaiseTo: number;
+  /**
+   * False when the seat on the clock may only call or fold: a too small all-in does not reopen the betting for a
+   * player who already acted, or everybody else is all-in. Absent (older snapshots) reads as true.
+   */
+  raiseAllowed?: boolean;
   seats: Array<PublicSeatState | null>;
   ledger: LedgerEntry[];
   lastHandLog: HandLogEntry | null;

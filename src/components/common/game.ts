@@ -31,7 +31,7 @@ export function computeActionOptions(state: PublicTableState, me: PublicSeatStat
   const maxTo = me.currentBet + me.stack;
   const callAmount = Math.min(toCall, me.stack);
   const minTo = Math.min(Math.max(state.minRaiseTo, state.currentHighBet + 1), maxTo);
-  const canRaise = me.stack > toCall && maxTo > state.currentHighBet;
+  const canRaise = me.stack > toCall && maxTo > state.currentHighBet && !(isMyTurn && state.raiseAllowed === false);
   return {
     isMyTurn,
     toCall,

@@ -2563,6 +2563,7 @@ export class PokerTable {
     this.state.activeSeatIndex = seatIndex;
     this.state.actionSeq += 1;
     this.state.turnDeadlineTs = null;
+    this.state.raiseAllowed = !this.hand!.raiseLocked.has(seatIndex) && this.ableSeatIndices().some((i) => i !== seatIndex);
     const seat = this.state.seats[seatIndex]!;
     const meta = this.players.get(seat.playerId);
     if (meta?.comp) meta.comp.hadTurnThisHand = true;
