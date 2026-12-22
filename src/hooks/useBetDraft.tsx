@@ -166,7 +166,11 @@ export function useBetDraftController({ state, me, send, fmt }: Params): BetDraf
   const [commitState, setCommit] = useState<PendingCommit | null>(null);
   const [notice, setNotice] = useState<BetNotice | null>(null);
   const [raiseOpen, setRaiseOpenState] = useState(false);
-  const [pre, setPre] = useState<PreAction>(null);
+  // Queued for one hand only. The hand is part of the value: a reset in an effect would come too late, because the
+  // same render that deals the next hand can already put the hero on the clock.
+  const [queued, setQueued] = useState<{ handId: string; action: PreAction }>({ handId: '', action: null });
+  const pre = queued.handId === handId ? queued.action : null;
+  const setPre = useCallback((action: PreAction) => setQueued({ handId, action }), [handId]);
   const [gestureEpoch, setGestureEpoch] = useState(0);
   const guardRef = useRef<{ action: number; confirm: number }>({ action: 0, confirm: 0 });
   const firedRef = useRef<{ key: string; at: number }>({ key: '', at: 0 });
@@ -189,11 +193,6 @@ export function useBetDraftController({ state, me, send, fmt }: Params): BetDraf
     setStepDenom(baseDenom);
     setRaiseOpenState(false);
   }, [turnKey, opts.isMyTurn, baseDenom, setRawDraft]);
-
-  // Pre-actions are valid for one hand only.
-  useEffect(() => {
-    setPre(null);
-  }, [handId]);
 
   // The action buttons appear with the own turn: a tap that started before must not hit them.
   useEffect(() => {
@@ -336,7 +335,7 @@ export function useBetDraftController({ state, me, send, fmt }: Params): BetDraf
       setRaiseOpenState(false);
       return true;
     },
-    [submit],
+    [submit, setPre],
   );
   const fold = useCallback(() => act('fold'), [act]);
   const checkCall = useCallback(
@@ -355,7 +354,7 @@ export function useBetDraftController({ state, me, send, fmt }: Params): BetDraf
       return ok;
     }
     return opts.minTo >= opts.maxTo ? act('allin') : act(opts.aggressiveKind, opts.minTo);
-  }, [opts, draft, commitAmount, act]);
+  }, [opts, draft, commitAmount, act, setPre]);
 
   // Queued pre-actions fire as soon as it is the hero's turn (no tap involved, so no tap guard).
   useEffect(() => {
@@ -365,7 +364,7 @@ export function useBetDraftController({ state, me, send, fmt }: Params): BetDraf
       if (opts.canCheck) act('check');
       else setPre(null);
     }
-  }, [opts.isMyTurn, opts.canCheck, pre, act]);
+  }, [opts.isMyTurn, opts.canCheck, pre, act, setPre]);
 
   // The limits changed inside the same decision point (stack or minimum moved): bring the draft back inside
   // them, say so, and let the player confirm again on purpose.
@@ -433,6 +432,6 @@ export function useBetDraftController({ state, me, send, fmt }: Params): BetDraf
       gestureEpoch,
     }),
     [turnKey, enabled, me, heroStack, currentBet, bigBlind, opts, draft, stepDenom, pulseKey, commit, notice, fmt, resolve, setDraft, setTotal, addChip, stepBy, clear, submit, commitAmount,
-      raiseOpen, setRaiseOpen, raiseTotal, raiseView, pre, fold, checkCall, confirmRaise, tapAllowed, layoutChanged, gestureEpoch],
+      raiseOpen, setRaiseOpen, raiseTotal, raiseView, pre, setPre, fold, checkCall, confirmRaise, tapAllowed, layoutChanged, gestureEpoch],
   );
 }
