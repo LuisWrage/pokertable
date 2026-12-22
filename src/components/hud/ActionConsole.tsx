@@ -7,6 +7,7 @@ import { getCoarseSliderStep, stepBetAmount } from '../../utils/betRounding';
 import { isModalOpen } from '../../utils/modalOpen';
 import { fmtAmount } from '../common/format';
 import { buildPresets, clamp, computeActionOptions, isHandLive } from '../common/game';
+import AmountField from './AmountField';
 import KyotoPrecisionSlider from './KyotoPrecisionSlider';
 import PreActions from './PreActions';
 import StagingBar from './StagingBar';
@@ -45,13 +46,11 @@ export default function ActionConsole({ state, me, showBB, column = false }: Pro
   const armed = draft?.raiseOpen ?? false;
   const setArmed = draft?.setRaiseOpen;
   const pre = draft?.pre ?? null;
-  const [typed, setTyped] = useState<string | null>(null);
   // Column, short windows: the quick sizes swap in for the amount row on demand (the buttons below never move).
   const [quickOpen, setQuickOpen] = useState(false);
   const sliderRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
-    setTyped(null);
     setQuickOpen(false);
   }, [state.handId, state.street, state.actionSeq]);
 
@@ -66,7 +65,8 @@ export default function ActionConsole({ state, me, showBB, column = false }: Pro
   // Keyboard shortcuts: F fold, C check/call, R arm/confirm raise, Enter confirm, Esc disarm + clear staged chips.
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.ctrlKey || e.metaKey || e.altKey || isTypingTarget(e.target) || isModalOpen()) return;
+      // A key held down is one press: it must not open the raise and send it, or act for a turn that begins meanwhile.
+      if (e.repeat || e.ctrlKey || e.metaKey || e.altKey || isTypingTarget(e.target) || isModalOpen()) return;
       const k = e.key.toLowerCase();
       if (!opts.isMyTurn) return;
       if (k === 'f') {
@@ -247,20 +247,7 @@ export default function ActionConsole({ state, me, showBB, column = false }: Pro
             />
             {/* Fixed slot (compact landscape): the amount field and the dock stepper swap without resizing the track. */}
             <span className="kyoto-slider-slot">
-              <input
-                className="kyoto-slider-val"
-                type="number"
-                min={opts.minTo}
-                max={opts.maxTo}
-                value={typed ?? sliderValue}
-                onChange={(e) => {
-                  setTyped(e.target.value);
-                  const n = Number(e.target.value);
-                  if (e.target.value !== '' && Number.isFinite(n)) setTotal(clamp(Math.round(n), opts.minTo, maxTo));
-                }}
-                onBlur={() => setTyped(null)}
-                aria-label="Betrag"
-              />
+              <AmountField key={`${state.handId}:${state.actionSeq}`} value={sliderValue} min={opts.minTo} max={maxTo} onAmount={setTotal} onConfirm={() => doRaise?.()} />
               <StagingBar variant="dock" />
             </span>
             <span className="kyoto-slider-bb">{(sliderValue / Math.max(1, bb)).toFixed(1).replace('.', ',')} BB</span>

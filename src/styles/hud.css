@@ -325,7 +325,7 @@
 .kyoto-presets { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 6px; }
 .kyoto-slider-row { display: flex; align-items: center; gap: 10px; }
 .kyoto-slider-val {
-  width: 62px;
+  width: 68px;
   height: 22px;
   padding: 0 4px;
   text-align: right;
@@ -337,11 +337,7 @@
   font-size: 13px;
   font-weight: 600;
   color: var(--washi-ivory);
-  color-scheme: dark;
-  -moz-appearance: textfield;
-  appearance: textfield;
 }
-.kyoto-slider-val::-webkit-outer-spin-button, .kyoto-slider-val::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
 .kyoto-slider-val:hover { border-color: var(--k-edge); }
 .kyoto-slider-val:focus-visible { outline: none; border-color: var(--k-edge-strong); }
 .kyoto-slider-bb { flex: none; min-width: 44px; font-family: var(--font-mono); font-size: 10px; color: var(--ink-muted); text-align: right; white-space: nowrap; }

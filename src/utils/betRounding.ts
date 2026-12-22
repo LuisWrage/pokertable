@@ -20,6 +20,18 @@ export function getCoarseSliderStep(bigBlind: number): number {
   return Math.ceil(bb / half) * half;
 }
 
+/**
+ * A typed amount in whole chips, or null for anything that is not a number. German notation: points only group
+ * digits, wherever they stand (a digit typed behind "1.200" makes "1.2000", and that is 12.000). A comma in front of
+ * exactly three digits is read the same way, any other comma starts a fraction.
+ */
+export function parseChipAmount(text: string): number | null {
+  const plain = text.replace(/[\s.]/g, '').replace(/,(?=\d{3}(?!\d))/g, '').replace(',', '.');
+  if (!/^\d+(\.\d*)?$/.test(plain)) return null;
+  const n = Math.round(Number(plain));
+  return Number.isSafeInteger(n) ? n : null;
+}
+
 function clampInt(n: number, lo: number, hi: number): number {
   return Math.max(lo, Math.min(hi, n));
 }

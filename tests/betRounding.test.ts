@@ -2,12 +2,24 @@ import { describe, expect, it } from 'vitest';
 import {
   betResolutionText,
   getCoarseSliderStep,
+  parseChipAmount,
   resolveDraggedBetAction,
   snapBetAmountUp,
   stepBetAmount,
 } from '../src/utils/betRounding';
 import { pointInBetZone } from '../src/utils/betZone';
 import { baseBettingDenom } from '../src/utils/chipBreakdown';
+
+describe('parseChipAmount', () => {
+  it('reads German notation', () => {
+    for (const [text, chips] of [['1200', 1200], ['1.200', 1200], ['1.2000', 12000], ['1.250.000', 1_250_000], ['1,200', 1200], ['12,5', 13], [' 1 200 ', 1200], ['0', 0]] as const) {
+      expect(parseChipAmount(text), text).toBe(chips);
+    }
+  });
+  it('says no to everything that is not an amount', () => {
+    for (const text of ['', ' ', 'abc', '-50', '1e5', '1,2,3', ',', '99999999999999999999']) expect(parseChipAmount(text), text).toBeNull();
+  });
+});
 
 describe('getCoarseSliderStep', () => {
   it('maps blind levels to clean steps', () => {
