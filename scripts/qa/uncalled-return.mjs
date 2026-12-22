@@ -14,7 +14,7 @@ try {
     const [w, h] = size.split('x').map(Number);
     const deck = riggedDeck([['AS', 'AH'], ['KS', 'KH']], ['2C', '7D', '9H', '3S', '5D']);
     const room = await new MockRoom({ seats: 6, stack: 1000, decks: [deck],
-      timings: { runoutStepMs: 900, showdownHoldMs: 10000 } }).init();
+      timings: { runoutStepMs: 2500, showdownHoldMs: 10000 } }).init();
     const page = await openPage(browser, { w, h });
     await room.attach(page);
     await page.goto(BASE + '/room/CLUB-QA234');

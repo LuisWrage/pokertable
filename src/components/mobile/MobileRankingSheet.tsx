@@ -1,6 +1,7 @@
 import type { PublicTableState } from '../../types/protocol';
 import Drawer from '../common/Drawer';
 import { fmtAmount } from '../common/format';
+import { placeOf } from '../../utils/ranking';
 import { AmountText } from '../table/BetTag';
 
 interface Props {
@@ -20,11 +21,11 @@ export default function MobileRankingSheet({ open, onClose, state, mySeatIndex, 
     .slice()
     .sort((a, b) => b.stack - a.stack);
   return (
-    <Drawer open={open} title="Ranking" onClose={onClose} sheet={sheet}>
+    <Drawer open={open} title="Rangliste" onClose={onClose} sheet={sheet}>
       <ol className="m-ranking" data-qa="ranking-sheet">
         {rows.map((s, i) => (
           <li key={s.playerId} className={s.seatIndex === mySeatIndex ? 'is-me' : ''}>
-            <span className="m-ranking-pos tabular-nums">{i + 1}.</span>
+            <span className="m-ranking-pos tabular-nums">{placeOf(rows, i)}.</span>
             <span className="m-ranking-name">{s.name}</span>
             <span className="m-ranking-stack tabular-nums">
               <AmountText text={fmtAmount(s.stack, state.config.bigBlind, showBB)} />

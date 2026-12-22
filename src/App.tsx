@@ -8,7 +8,7 @@ export default function App() {
   const { route, navigate } = useRoute();
   return (
     <>
-      {route.name === 'room' ? <RoomShell key={route.roomCode} roomCode={route.roomCode} navigate={navigate} /> : <Lobby navigate={navigate} />}
+      {route.name === 'room' ? <RoomShell key={route.roomCode} roomCode={route.roomCode} inviteKey={route.inviteKey} navigate={navigate} /> : <Lobby navigate={navigate} />}
     </>
   );
 }

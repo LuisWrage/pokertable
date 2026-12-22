@@ -29,7 +29,7 @@ try {
       });
       await page.goto(BASE+'/');
       await settle(page,1000);
-      await qa('casual-private').waitFor();
+      await qa('casual-create-open').waitFor();
       await shot(page,'2c/'+id+'-menu');
       await qa('casual-public').click();
       await qa('watch-controls').waitFor();

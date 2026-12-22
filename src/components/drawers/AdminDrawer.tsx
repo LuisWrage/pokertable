@@ -2,7 +2,6 @@ import { useEffect, useState } from 'react';
 import type { ClientMessage, PublicTableState } from '../../types/protocol';
 import Drawer from '../common/Drawer';
 import { fmtChips } from '../common/format';
-import { KyotoSwitchRow } from '../ui/KyotoSwitch';
 
 interface Props {
   open: boolean;
@@ -15,33 +14,28 @@ interface Props {
 }
 
 export default function AdminDrawer({ open, onClose, state, myPlayerId, send, sheet = false }: Props) {
-  const [sb, setSb] = useState(state.config.smallBlind);
-  const [bb, setBb] = useState(state.config.bigBlind);
+  const [sb, setSb] = useState(String(state.config.smallBlind));
+  const [bb, setBb] = useState(String(state.config.bigBlind));
   useEffect(() => {
-    setSb(state.config.smallBlind);
-    setBb(state.config.bigBlind);
+    setSb(String(state.config.smallBlind));
+    setBb(String(state.config.bigBlind));
   }, [state.config.smallBlind, state.config.bigBlind]);
 
   const seated = state.seats.filter((s): s is NonNullable<typeof s> => s !== null);
-  const blindsValid = sb > 0 && bb >= sb;
+  const small = Number(sb);
+  const big = Number(bb);
+  const blindsValid = Number.isInteger(small) && Number.isInteger(big) && small > 0 && big >= small;
+  const blindsChanged = small !== state.config.smallBlind || big !== state.config.bigBlind;
+  const digits = (v: string) => v.replace(/\D/g, '').slice(0, 7);
+
+  // Removing a player asks once more, in the row itself.
+  const [confirmKick, setConfirmKick] = useState<string | null>(null);
+  useEffect(() => {
+    if (!open) setConfirmKick(null);
+  }, [open]);
 
   return (
     <Drawer open={open} title="Host-Steuerung" onClose={onClose} sheet={sheet}>
-      <section className="hud-section">
-        <h3>Tisch-Einstellungen</h3>
-        <KyotoSwitchRow
-          id="host-bots"
-          label="Leere Plätze mit Bots füllen"
-          checked={!!state.config.fillEmptySeatsWithBots}
-          onChange={(enabled) => send({ type: 'host:setFillBots', enabled })}
-          note={
-            state.config.fillEmptySeatsWithBots
-              ? 'Bots machen Platz, sobald sich echte Spieler setzen.'
-              : 'Freie Plätze werden sofort mit Bots besetzt.'
-          }
-        />
-      </section>
-
       <section className="hud-section">
         <h3>Spiel</h3>
         <div className="kd-grid2">
@@ -66,22 +60,24 @@ export default function AdminDrawer({ open, onClose, state, myPlayerId, send, sh
         <div className="kd-blinds">
           <label className="kd-field">
             <span>SB</span>
-            <input type="number" min={1} inputMode="numeric" value={sb} onChange={(e) => setSb(Number(e.target.value))} />
+            <input type="text" inputMode="numeric" aria-label="Small Blind" value={sb} onChange={(e) => setSb(digits(e.target.value))} />
           </label>
           <label className="kd-field">
             <span>BB</span>
-            <input type="number" min={1} inputMode="numeric" value={bb} onChange={(e) => setBb(Number(e.target.value))} />
+            <input type="text" inputMode="numeric" aria-label="Big Blind" value={bb} onChange={(e) => setBb(digits(e.target.value))} />
           </label>
           <button
             type="button"
             className="kd-btn is-primary"
-            disabled={!blindsValid}
-            onClick={() => send({ type: 'admin:updateBlinds', smallBlind: sb, bigBlind: bb })}
+            disabled={!blindsValid || !blindsChanged}
+            onClick={() => send({ type: 'admin:updateBlinds', smallBlind: small, bigBlind: big })}
           >
             Übernehmen
           </button>
         </div>
-        <p className="kd-hint">Gilt ab der nächsten Hand.</p>
+        <p className={`kd-hint${sb && bb && !blindsValid ? ' is-error' : ''}`} role="status">
+          {sb && bb && !blindsValid ? 'Der Big Blind muss mindestens so hoch sein wie der Small Blind.' : 'Gilt ab der nächsten Hand.'}
+        </p>
       </section>
 
       <section className="hud-section">
@@ -128,23 +124,39 @@ export default function AdminDrawer({ open, onClose, state, myPlayerId, send, sh
                 {s.isHost ? <span className="kd-tag">Host</span> : null}
               </span>
               <span className="kd-row-end">
-                {s.playerId !== myPlayerId && !s.isBot && (
+                {confirmKick === s.playerId ? (
+                  <span className="kd-row-actions" role="group" aria-label={`${s.name} vom Tisch entfernen?`}>
+                    <button type="button" className="kd-btn is-ghost is-sm" autoFocus onClick={() => setConfirmKick(null)}>
+                      Abbrechen
+                    </button>
+                    <button
+                      type="button"
+                      className="kd-btn is-alarm is-sm"
+                      data-qa="kick-confirm"
+                      onClick={() => {
+                        setConfirmKick(null);
+                        send({ type: 'admin:kick', playerId: s.playerId });
+                      }}
+                    >
+                      Entfernen
+                    </button>
+                  </span>
+                ) : s.playerId !== myPlayerId && !s.isBot && (
                   <span className="kd-row-actions">
                     <button type="button" className="kd-btn is-ghost is-sm" onClick={() => send({ type: 'admin:forceSitOut', playerId: s.playerId })}>
-                      Sit-Out
+                      Aussetzen
                     </button>
                     <button
                       type="button"
                       className="kd-btn is-ghost is-danger is-sm"
-                      onClick={() => {
-                        if (window.confirm(`${s.name} wirklich vom Tisch entfernen?`)) send({ type: 'admin:kick', playerId: s.playerId });
-                      }}
+                      data-qa="kick"
+                      onClick={() => setConfirmKick(s.playerId)}
                     >
-                      Kick
+                      Entfernen
                     </button>
                   </span>
                 )}
-                <span className="kd-num kd-row-stack">{fmtChips(s.stack)}</span>
+                {confirmKick !== s.playerId && <span className="kd-num kd-row-stack">{fmtChips(s.stack)}</span>}
               </span>
             </li>
           ))}

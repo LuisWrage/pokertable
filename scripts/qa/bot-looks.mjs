@@ -1,7 +1,8 @@
 /**
  * Bots wear cosmetics in different amounts (party/botLook.ts): a 9-seat bot table where at least one bot wears
- * nothing, one a single piece and one a whole set. Checks that the table draws every worn frame, card back, badge,
- * title and chip set, that bare bots stay bare, and that the page has no errors.
+ * nothing, one a single piece and one a whole set. Checks that the table draws every worn frame, card back, badge
+ * and title, that bare bots stay bare, that no bot chip set shows (one table, one kind of chips), and that the page has no
+ * errors.
  *   node scripts/qa/bot-looks.mjs [WxH,...] [tag]
  */
 import fs from 'node:fs';
@@ -69,16 +70,15 @@ for (const [w, h] of sizes) {
     check(d.badge === !!l.look.badge, `${id} ${l.name}: badge ${l.look.badge ?? 'none'} (${d.badge})`);
     check(!!d.title === !!l.look.title, `${id} ${l.name}: title ${l.look.title ?? 'none'} (${d.title ?? 'none'})`);
   }
-  const wornSkins = [...new Set(looks.map((l) => l.look.chips).filter(Boolean))].sort();
-  // Desktop draws every stack in chips; the phone shows opponents' stacks as numbers, their chip sets show on bets.
-  if (w >= 600) check(JSON.stringify([...drawn.skins].sort()) === JSON.stringify(wornSkins), `${id} chip sets on the table = chip sets worn ${JSON.stringify(drawn.skins)} vs ${JSON.stringify(wornSkins)}`);
+  // All chips of a table look alike in one view: a bot's chip set never shows to others.
+  check(drawn.skins.length === 0, `${id} no bot's chip set on the table ${JSON.stringify(drawn.skins)}`);
 
-  // Sit down and play a little: worn card backs, bets with chip sets, win moments of bots.
+  // Sit down and play a little: worn card backs, plain chips, win moments of bots.
   await room.seatHero(0, 'Luis');
   await page.waitForTimeout(9000);
   await page.screenshot({ path: `${OUT}/bots-${id}-play.png` });
   const playSkins = await page.evaluate(() => [...new Set([...document.querySelectorAll('[data-skin]')].map((e) => e.getAttribute('data-skin')))]);
-  check(playSkins.every((s) => wornSkins.includes(s)) && (w >= 600 || playSkins.length > 0), `${id} in play only worn chip sets show ${JSON.stringify(playSkins)}`);
+  check(playSkins.length === 0, `${id} in play all chips stay alike ${JSON.stringify(playSkins)}`);
   const backs = await page.evaluate(() => [...document.querySelectorAll('img')].map((i) => i.getAttribute('src') ?? '').filter((s) => /assets\/cards\/deck-/.test(s)).length);
   const anyDeck = room.state().seats.some((s) => s?.isBot && s.deck && s.hasCards);
   if (anyDeck) check(backs > 0, `${id} a bot's own card back shows on its cards (${backs} imgs)`);

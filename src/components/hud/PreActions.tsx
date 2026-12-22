@@ -15,7 +15,7 @@ export default function PreActions({ pre, onChange, allIn, column = false }: Pro
   if (allIn) {
     return (
       <div className={`kyoto-pre kyoto-pre--whisper${column ? ' is-column' : ''}`} role="status">
-        All-In — Karten werden aufgedeckt
+        All-In. Karten werden aufgedeckt.
       </div>
     );
   }

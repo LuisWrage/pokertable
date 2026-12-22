@@ -48,7 +48,7 @@ export default function MobileActionDock({ state, me, showBB }: Props) {
     if (me.status === 'allin') {
       return (
         <div className="m-dock m-dock--pre" role="status">
-          <p className="m-dock-whisper">All-In — Karten werden aufgedeckt</p>
+          <p className="m-dock-whisper">All-In. Karten werden aufgedeckt.</p>
         </div>
       );
     }

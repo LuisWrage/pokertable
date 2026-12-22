@@ -34,7 +34,7 @@ export function recordRecentRoom(code: string, label?: string): void {
   try {
     const all = readRecentRooms(MAX_STORED);
     const prev = all.find((r) => r.code === code);
-    const next: RecentRoom = { code, label: label ?? prev?.label ?? 'Privater Tisch', at: Date.now() };
+    const next: RecentRoom = { code, label: label ?? prev?.label ?? 'Eigener Tisch', at: Date.now() };
     const list = [next, ...all.filter((r) => r.code !== code)].slice(0, MAX_STORED);
     window.localStorage.setItem(KEY, JSON.stringify(list));
   } catch {
@@ -46,6 +46,6 @@ export function recordRecentRoom(code: string, label?: string): void {
 export function smartExtractRoomCode(input: string): string | null {
   const fromUrl = /\/room\/([A-Za-z0-9-]{4,24})/.exec(input);
   if (fromUrl?.[1]) return fromUrl[1].toUpperCase();
-  const club = /\bCLUB-[A-Z0-9]{4,8}\b/i.exec(input);
+  const club = /\bCLUB-[A-Z0-9]{4,8}(?:-[A-Z0-9]{6})?\b/i.exec(input);
   return club ? club[0].toUpperCase() : null;
 }

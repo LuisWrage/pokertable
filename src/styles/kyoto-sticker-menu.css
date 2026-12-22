@@ -1,5 +1,6 @@
 /* ---------- Desktop radial sticker menu (portal on document.body, above table, cards and action dock) ----------
-   Geometry and hover tolerance: src/utils/stickerMenu.ts. Mobile portrait keeps its own 4x2 tray. */
+   Geometry and hover tolerance: src/utils/stickerMenu.ts. Mobile portrait has its own line above the dock
+   (kyoto-sticker-row.css). */
 .kyoto-sticker-menu {
   position: fixed;
   inset: 0;
@@ -75,3 +76,9 @@
   .kyoto-sticker-menu.is-open .kyoto-sticker-item { transform: translate(-50%, -50%); transition: opacity 90ms linear 0ms; }
   .kyoto-sticker-disc { transition: none; }
 }
+
+/* Phone on its side: one line of bare stickers through the own stool, on the dark floor below the table. */
+.kyoto-sticker-menu.is-row .kyoto-sticker-disc { width: 44px; height: 44px; background: none; border-color: transparent; box-shadow: none; }
+.kyoto-sticker-menu.is-row .kyoto-sticker-disc img { width: 38px; height: 38px; }
+body:has(.kyoto-sticker-menu.is-open) .is-mobile-landscape .kyoto-stage .kyoto-hero-bar { opacity: 0; }
+.is-mobile-landscape .kyoto-stage .kyoto-hero-bar { transition: opacity 140ms ease; }

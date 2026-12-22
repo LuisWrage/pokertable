@@ -1,4 +1,4 @@
-import { isPublicCasual } from '../../utils/publicCasual';
+import { isPublicTable } from '../../utils/publicCasual';
 import { useEffect, useState, type ReactNode } from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import type {
@@ -109,17 +109,27 @@ export default function LedgerDrawer({ open, onClose, state, me, send, onLeave, 
   const pendingMine = me ? state.pendingRebuys.some((r) => r.playerId === me.playerId) : false;
   // Hero holds live cards in a running hand: leaving needs one more, inline confirmation (no window.confirm).
   const inLiveHand = !!me && isHandLive(state) && me.hasCards && (me.status === 'active' || me.status === 'allin');
-  const [confirmExit, setConfirmExit] = useState(false);
+  const [confirmExit, setConfirmExit] = useState<'lobby' | 'seat' | null>(null);
   useEffect(() => {
-    if (!open || !inLiveHand) setConfirmExit(false);
+    if (!open || !inLiveHand) setConfirmExit(null);
   }, [open, inLiveHand]);
 
   const exit = () => {
     if (inLiveHand && !confirmExit) {
-      setConfirmExit(true);
+      setConfirmExit('lobby');
       return;
     }
     onExitToLobby();
+  };
+
+  const leaveSeat = () => {
+    onLeave();
+    onClose();
+  };
+  // The host decides on rebuys, so the host's own one needs no request to themselves.
+  const requestRebuy = () => {
+    send({ type: 'game:requestRebuy', amount: state.config.startingStack });
+    if (me?.isHost && !isPublicTable(state)) send({ type: 'admin:approveRebuy', playerId: me.playerId, approved: true });
   };
 
   const fade = { duration: reduce ? 0.1 : 0.2, ease: [0.22, 1, 0.36, 1] } as const;
@@ -148,14 +158,14 @@ export default function LedgerDrawer({ open, onClose, state, me, send, onLeave, 
             exit={{ opacity: 0 }}
             transition={fade}
           >
-            <p className="kd-exit-question">Mitten in der Hand verlassen?</p>
+            <p className="kd-exit-question">Die Hand läuft noch. Wenn du jetzt gehst, foldest du.</p>
             <div className="kd-grid2">
-              <button type="button" className="kd-btn is-secondary" onClick={() => setConfirmExit(false)}>
+              <button type="button" className="kd-btn is-secondary" onClick={() => setConfirmExit(null)}>
                 Abbrechen
               </button>
-              <button type="button" className="kd-btn is-alarm" data-qa="exit-confirm" onClick={onExitToLobby}>
+              <button type="button" className="kd-btn is-alarm" data-qa="exit-confirm" onClick={confirmExit === 'seat' ? leaveSeat : onExitToLobby}>
                 <span className="kyoto-ui-icon kyoto-ui-icon--exit" aria-hidden="true" />
-                Zur Lobby
+                {confirmExit === 'seat' ? 'Platz verlassen' : 'Zur Lobby'}
               </button>
             </div>
           </motion.div>
@@ -184,7 +194,7 @@ export default function LedgerDrawer({ open, onClose, state, me, send, onLeave, 
   const showdown = !!log && log.winners.some((w) => w.handName);
 
   return (
-    <Drawer open={open} title={sheet ? 'Menü' : 'Session-Ledger'} onClose={onClose} footer={footer} sheet={sheet}>
+    <Drawer open={open} title={extras ? 'Menü' : 'Abrechnung'} onClose={onClose} footer={footer} sheet={sheet}>
       {extras}
       <section className="hud-section">
         <div className="kd-card kd-card--flush">
@@ -289,11 +299,12 @@ export default function LedgerDrawer({ open, onClose, state, me, send, onLeave, 
           <div className="kd-stack">
             <button
               type="button"
-              className="kd-btn is-primary is-wide"
-              disabled={pendingMine || (isPublicCasual(state.roomCode) && (me.stack > 0 || me.hasCards))}
-              onClick={() => send({ type: 'game:requestRebuy', amount: state.config.startingStack })}
+              // The one light button only when it is what the player needs: with chips in front, a rebuy is optional.
+              className={`kd-btn ${me.stack === 0 ? 'is-primary' : 'is-secondary'} is-wide`}
+              disabled={pendingMine || (isPublicTable(state) && (me.stack > 0 || me.hasCards))}
+              onClick={requestRebuy}
             >
-              {isPublicCasual(state.roomCode) ? 'Bei leerem Stack 100 BB nachkaufen' : pendingMine ? 'Rebuy angefragt' : `Rebuy ${fmtChips(state.config.startingStack)} anfragen`}
+              {isPublicTable(state) ? `Bei leerem Stack ${Math.round(state.config.startingStack / state.config.bigBlind)} BB nachkaufen` : pendingMine ? 'Rebuy angefragt' : me.isHost ? `${fmtChips(state.config.startingStack)} nachkaufen` : `Rebuy ${fmtChips(state.config.startingStack)} anfragen`}
             </button>
             <div className="kd-grid2 is-compact">
               <button type="button" className="kd-btn is-secondary" onClick={() => send({ type: 'seat:sitOut', sittingOut: me.status !== 'sitting_out' })}>
@@ -302,10 +313,7 @@ export default function LedgerDrawer({ open, onClose, state, me, send, onLeave, 
               <button
                 type="button"
                 className="kd-btn is-secondary is-exit"
-                onClick={() => {
-                  onLeave();
-                  onClose();
-                }}
+                onClick={() => (inLiveHand ? setConfirmExit('seat') : leaveSeat())}
               >
                 Platz verlassen
               </button>

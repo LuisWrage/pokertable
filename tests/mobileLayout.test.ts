@@ -23,7 +23,6 @@ import {
   heroCardsBox,
   heroShownBox,
   shownCardsBox,
-  stickerWingBox,
   mobileLayoutFor,
   oppCardsBox,
   portraitGeometry,
@@ -300,47 +299,6 @@ describe('portrait geometry (round stools along the stadium, 2..9 seats)', () =>
         // Sticker trigger (44px): right of the stool, inside the stage.
         expect(g.stickerBtn.x - 5.6).toBeGreaterThan(seatBox(g.hero).right + 2);
         expect(g.stickerBtn.x + 6.2).toBeLessThanOrEqual(100);
-      });
-
-      it('the sticker wings lie beside the own hole cards and hide no stool, hand, bet or puck at 2..9 seats', () => {
-        for (const widthPx of [343, 360, 393, 440]) {
-          for (const side of ['left', 'right'] as const) {
-            const wing = stickerWingBox(g, side, widthPx);
-            expect(wing.left * (widthPx / 100), `${side} wing left @${widthPx}`).toBeGreaterThanOrEqual(2);
-            expect((100 - wing.right) * (widthPx / 100), `${side} wing right @${widthPx}`).toBeGreaterThanOrEqual(2);
-            expect(boxesOverlap(wing, heroCardsBox(g)), `${side} wing on the own cards @${widthPx}`).toBe(false);
-            expect(boxesOverlap(wing, betBox(g.hero)), `${side} wing on the own bet @${widthPx}`).toBe(false);
-            expect(boxesOverlap(wing, puckBox(g.hero)), `${side} wing on the own puck @${widthPx}`).toBe(false);
-            for (const s of Object.values(g.opponents)) {
-              expect(seatHitsBox(s, wing), `${side} wing on stool ${s.clock} @${widthPx}`).toBe(false);
-              expect(boxesOverlap(wing, oppCardsBox(s)), `${side} wing on hand ${s.clock} @${widthPx}`).toBe(false);
-              expect(boxesOverlap(wing, betBox(s)), `${side} wing on bet ${s.clock} @${widthPx}`).toBe(false);
-              expect(boxesOverlap(wing, puckBox(s)), `${side} wing on puck ${s.clock} @${widthPx}`).toBe(false);
-            }
-          }
-        }
-      });
-
-      it('an open sticker wing keeps at least 6px to every stool and never dips into the own stool row', () => {
-        for (const widthPx of [343, 360, 375, 393, 440]) {
-          const px = widthPx / 100;
-          // The stage of a short phone has floor beside it; the right wing may use it to step past the button.
-          for (const sideRoom of [0, 16]) {
-            // A stage narrower than 360px only exists on a short phone, where it is fitted by height and
-            // therefore has floor beside it (375 x 667: 343px stage, 16px each side).
-            if (sideRoom === 0 && widthPx < 360) continue;
-            for (const side of ['left', 'right'] as const) {
-              const wing = stickerWingBox(g, side, widthPx, sideRoom);
-              for (const s of Object.values(g.opponents)) expect(seatHitsBox(s, wing, 6 / px), `${side} wing near stool ${s.clock} @${widthPx}/${sideRoom}`).toBe(false);
-              expect((g.hero.stool.y - wing.bottom) * px, `${side} wing above the stool row @${widthPx}`).toBeGreaterThanOrEqual(12 - 0.01);
-              if (side === 'right') {
-                const btnRight = g.stickerBtn.x + 22 / px;
-                const btnTop = g.stickerBtn.y - 22 / px;
-                expect(wing.left >= btnRight || wing.bottom <= btnTop, `right wing on the sticker button @${widthPx}/${sideRoom}`).toBe(true);
-              }
-            }
-          }
-        }
       });
 
       it('shown hands never lie on each other, on the board, on the pot or on the hero\'s shown hand', () => {

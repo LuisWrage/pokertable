@@ -1,4 +1,4 @@
-export type HudIconName = 'sound' | 'sticker' | 'ledger' | 'host' | 'copy' | 'check' | 'face';
+export type HudIconName = 'sound' | 'sticker' | 'ledger' | 'host' | 'copy' | 'check' | 'face' | 'close';
 
 interface Props {
   name: HudIconName;
@@ -73,6 +73,7 @@ export default function HudIcon({ name, off = false, size = 20, stroke = 1.7 }: 
         </>
       )}
       {name === 'check' && <path d="M5 12.8l4.4 4.4L19 7.4" />}
+      {name === 'close' && <path d="M6.5 6.5l11 11M17.5 6.5l-11 11" />}
       {name === 'face' && (
         <>
           <circle cx="12" cy="12" r="8.2" />

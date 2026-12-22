@@ -138,7 +138,7 @@ export default function LobbyStageCanvas({ scene, dockHeight, topHeight, paralla
             </div>
 
             <div className="lc-felt-chips">
-              <ChipStack amount={0} variant="playerStack" columns={scene.chips} />
+              <ChipStack variant="playerStack" columns={scene.chips} />
             </div>
           </div>
         </div>

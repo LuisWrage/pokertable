@@ -46,6 +46,7 @@ import {
 } from '../../cosmetics/loadout';
 import { setLoadout, useLoadout } from '../../cosmetics/loadoutStore';
 import { setOthersFx, useOthersFx } from '../../cosmetics/fxPrefs';
+import { buildStackPile, tableChips } from '../../utils/chipBreakdown';
 import ChipStack from '../table/ChipStack';
 import WinMoment from '../table/WinMoment';
 import { KyotoSwitch } from '../ui/KyotoSwitch';
@@ -202,10 +203,11 @@ const stoolExhibit = (frame?: string) => (
   </span>
 );
 /** The real ChipStack with the set's glaze (three columns of the player's stack). */
+const EXHIBIT_STACK = buildStackPile(1625, tableChips(5, 10), 2);
 const chipExhibit = (skin?: (typeof CHIP_SKIN_IDS)[number]) => (
   <span className="lc-exhibit lc-exhibit--object">
     <span className="lc-exhibit-chips lc-exhibit-chipset">
-      <ChipStack amount={1625} variant="playerStack" seatIndex={2} skin={skin} />
+      <ChipStack variant="playerStack" columns={EXHIBIT_STACK} skin={skin} />
     </span>
   </span>
 );
@@ -637,7 +639,7 @@ export default function CosmeticShopView() {
 
       <Shelf title="Kartenrücken" slot="deck" choices={DECKS} worn={loadout.deck} onTry={setTarget} />
       <Shelf title="Hocker-Rahmen" slot="frame" choices={FRAMES} worn={loadout.frame} onTry={setTarget} />
-      <Shelf title="Chip-Set · Glasur und Inlay, die Wertfarben bleiben" slot="chips" choices={CHIPSETS} worn={loadout.chips} onTry={setTarget} />
+      <Shelf title="Chip-Set · alle Chips am Tisch, nur in deiner Ansicht" slot="chips" choices={CHIPSETS} worn={loadout.chips} onTry={setTarget} />
       <Shelf title="Gewinn-Moment · nach einem Showdown oder ab 20 BB Pot" slot="win" choices={WINS} worn={loadout.win} onTry={setTarget} />
       <div className="lc-switch-row">
         <span id="fx-others-label">Gewinn-Momente der anderen dezent zeigen</span>

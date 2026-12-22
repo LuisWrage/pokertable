@@ -1,6 +1,7 @@
 /**
- * Sticker tray on the phone: lies outside the own hand, stays open until the player closes it (also when the own turn
- * starts) and never picks a sticker by closing. A tap on a sticker sends exactly that one.
+ * Sticker row on the phone: one line above the buttons that covers nothing of the game, stays open until the player closes it (also when the own turn
+ * starts) and never picks a sticker by closing. A tap on a sticker sends exactly that one; press and slide sends the one
+ * under the finger, and letting go off the row sends nothing. A quick double tap on the trigger never sends.
  *   node scripts/qa/sticker.mjs <WxH,...> [seats]
  */
 import { launch, openPage, MockRoom, BASE, settle, shot, defaultPolicy } from './harness.mjs';
@@ -37,14 +38,14 @@ for (const [w, h] of sizes) {
   await settle(page, 400);
   const trays = await page.evaluate(() => [...document.querySelectorAll('[data-qa="sticker-tray"]')].map((el) => { const r = el.getBoundingClientRect(); return { x: r.left, y: r.top, w: r.width, h: r.height }; }));
   const cardRects = await page.evaluate(() => [...document.querySelectorAll('[data-qa="hero-cards"] .kyoto-card')].map((el) => { const r = el.getBoundingClientRect(); return { x: r.left, y: r.top, w: r.width, h: r.height }; }));
-  check(trays.length === 2, `${id} menu opens as two wings`);
-  check(cardRects.length >= 2 && !trays.some((t) => cardRects.some((c) => hit(t, c))), `${id} wings lie outside the own hand`);
-  check(trays.every((t) => t.x >= 0 && t.x + t.w <= w && t.y >= 0 && t.y + t.h <= h), `${id} wings inside the screen`);
+  check(trays.length === 1, `${id} menu opens as one line`);
+  check(cardRects.length >= 2 && !trays.some((t) => cardRects.some((c) => hit(t, c))), `${id} row lies outside the own hand`);
+  check(trays.every((t) => t.x >= 0 && t.x + t.w <= w && t.y >= 0 && t.y + t.h <= h), `${id} row inside the screen`);
   // Nothing of the game lies under an open wing: opponent hands, stools (name, stack, timer), bets, pot, board, dealer puck, dock.
   const covered = await page.evaluate(() => {
     const out = [];
     const wings = [...document.querySelectorAll('[data-qa="sticker-tray"]')].map((el) => el.getBoundingClientRect());
-    const sels = ['[data-qa="seat"] .kyoto-seat-body', '.m-opp-cards .kyoto-card', '.m-opp-cards img', '.kyoto-bet-amount', '.m-bet .kyoto-chip-cluster > *', '[data-qa="pot"]', '.kyoto-pot', '.kyoto-board-slot', '[data-qa="dealer-puck"]', '.m-dock', '.m-hand .kyoto-hand-label', '.m-hand .kyoto-hand-detail', '[data-qa="hero-cards"] .kyoto-card', '.kyoto-seat-allin, .kyoto-allin-word'];
+    const sels = ['[data-qa="seat"] .kyoto-seat-body', '.m-opp-cards .kyoto-card', '.m-opp-cards img', '.kyoto-bet-amount', '.m-bet .kyoto-chip-cluster > *', '[data-qa="pot"]', '.kyoto-pot', '.kyoto-board-slot', '[data-qa="dealer-puck"]', '.m-dock > *', '[data-qa="sticker-trigger"]', '.m-hand .kyoto-hand-label', '.m-hand .kyoto-hand-detail', '[data-qa="hero-cards"] .kyoto-card', '.kyoto-seat-allin, .kyoto-allin-word'];
     for (const s of sels) for (const el of document.querySelectorAll(s)) {
       const r = el.getBoundingClientRect();
       if (!r.width || !r.height) continue;
@@ -52,7 +53,7 @@ for (const [w, h] of sizes) {
     }
     return out;
   });
-  check(covered.length === 0, `${id} wings cover nothing of the game ${covered.slice(0, 4).join(' | ')}`);
+  check(covered.length === 0, `${id} row covers nothing of the game ${covered.slice(0, 4).join(' | ')}`);
   const names = await page.evaluate(() => [document.querySelector('.kyoto-hero-anchor [data-qa="seat"]')?.getAttribute('aria-label'), document.querySelector('[data-qa="sticker-trigger"]')?.getAttribute('aria-label'), document.querySelector('[role="menu"]')?.getAttribute('aria-label')]);
   check(new Set(names).size === 3 && names.every(Boolean), `${id} own seat, button and menu have different names (${names.join(' / ')})`);
   const small = await page.evaluate(() => [...document.querySelectorAll('[data-qa="sticker-circle"]')].map((el) => el.getBoundingClientRect()).filter((r) => r.width < 43.5 || r.height < 43.5).length);
@@ -73,8 +74,25 @@ for (const [w, h] of sizes) {
   // On the own turn the tray can be opened on purpose and one tap sends one sticker.
   await page.locator('[data-qa="sticker-trigger"]').tap();
   await settle(page, 300);
+  // On its way and at the table it is one sticker: never two copies apart, never a gap.
+  await page.evaluate(() => {
+    window.__way = [];
+    const pic = document.querySelectorAll('[data-qa="sticker-circle"]')[2].querySelector('img').src;
+    const seen = (el) => { let o = 1; for (let n = el; n; n = n.parentElement) o *= Number(getComputedStyle(n).opacity); return o; };
+    const t0 = performance.now();
+    const frame = () => {
+      const all = [...document.querySelectorAll('[data-qa="sticker-circle"] img, [data-qa="sticker-bubble"] img')].filter((el) => el.src === pic && seen(el) > 0.04)
+        .map((el) => { const r = el.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2, w: r.width, o: seen(el) }; });
+      window.__way.push({ n: all.length, apart: all.length > 1 ? Math.hypot(all[0].x - all[1].x, all[0].y - all[1].y) + Math.abs(all[0].w - all[1].w) : 0, o: Math.max(0, ...all.map((v) => v.o)) });
+      if (performance.now() - t0 < 1400) requestAnimationFrame(frame);
+    };
+    requestAnimationFrame(frame);
+  });
   await page.locator('[data-qa="sticker-circle"]').nth(2).tap();
   await settle(page, 500);
+  await page.waitForFunction(() => window.__way.length > 0);
+  const way = await page.evaluate(() => ({ frames: window.__way.length, apart: Math.max(...window.__way.map((f) => f.apart)), dim: Math.min(...window.__way.map((f) => f.o)) }));
+  check(way.apart < 4 && way.dim > 0.9, `${id} the sent sticker is one sticker all the way (${way.frames} frames, copies ${way.apart.toFixed(1)}px apart, dimmest ${way.dim.toFixed(2)})`);
   // The sent sticker shows beside the own cards: not on the own name, stack or timer, not on a card.
   const bubble = await page.evaluate(() => {
     const b = document.querySelector('[data-qa="sticker-bubble"]')?.getBoundingClientRect();
@@ -91,6 +109,42 @@ for (const [w, h] of sizes) {
   const types = room.sent.map((m) => m.type).filter((t) => /emoji|sticker|reaction/i.test(t));
   check(types.length - sentBefore === 1, `${id} one tap sends one sticker (${types.join(',')})`);
   check(room.actions().length === 0, `${id} the sticker tap is no game action`);
+  // Press and slide: the finger goes down on the trigger, slides onto the fourth sticker and lets go there.
+  const count = () => room.sent.filter((m) => m.type === 'emoji:send');
+  const cdp = await page.context().newCDPSession(page);
+  const touch = (type, x, y) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x, y }] });
+  const slide = async (nth) => {
+    await settle(page, 1700); // send cooldown
+    await room.advance(3000);
+    const t = await rect(page, '[data-qa="sticker-trigger"]');
+    const from = { x: t.x + t.w / 2, y: t.y + t.h / 2 };
+    await touch('touchStart', from.x, from.y);
+    await page.waitForTimeout(900); // the stickers have come to rest
+    const s = nth === null ? { x: w / 2, y: h * 0.4 } : await page.evaluate((n) => { const r = document.querySelectorAll('[data-qa="sticker-circle"]')[n].getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; }, nth);
+    for (let i = 1; i <= 8; i++) await touch('touchMove', from.x + ((s.x - from.x) * i) / 8, from.y + ((s.y - from.y) * i) / 8);
+    await page.waitForTimeout(150);
+    if (nth !== null) await shot(page, `sticker/${id}-slide`);
+    await touch('touchEnd');
+    await settle(page, 400);
+  };
+  const third = await page.evaluate(() => document.querySelectorAll('[data-qa="sticker-circle"]').length);
+  check(third === 0, `${id} the row is gone after sending`);
+  let n0 = count().length;
+  await slide(3);
+  check(count().length === n0 + 1 && count().at(-1).emojiId === 'cool', `${id} press and slide sends the sticker under the finger (${count().at(-1)?.emojiId})`);
+  n0 = count().length;
+  await slide(null);
+  check(count().length === n0, `${id} letting go off the row sends nothing`);
+  await page.touchscreen.tap(w / 2, 20);
+  await settle(page, 400);
+  const tr = await rect(page, '[data-qa="sticker-trigger"]');
+  await page.touchscreen.tap(tr.x + tr.w / 2, tr.y + tr.h / 2);
+  await page.touchscreen.tap(tr.x + tr.w / 2, tr.y + tr.h / 2);
+  await settle(page, 400);
+  check(count().length === n0, `${id} a double tap on the trigger sends nothing`);
+  await page.touchscreen.tap(w / 2, 20);
+  await settle(page, 400);
+  check(room.actions().length === 0, `${id} no gesture on the stickers is a game action`);
   // Every opponent's sticker stands whole on the screen, centred over its own stool and clear of the name and the cards.
   for (const s of room.state().seats) if (s && s.seatIndex !== 0) await room.npcSay(s.seatIndex, 'cool');
   await settle(page, 1000);

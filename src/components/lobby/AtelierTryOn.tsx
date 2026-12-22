@@ -9,6 +9,7 @@ import {
   catalogItem,
   type CosmeticLoadout,
 } from '../../cosmetics/loadout';
+import { betSeed, buildStackPile, pileColumns, tableChips } from '../../utils/chipBreakdown';
 import ChipStack from '../table/ChipStack';
 import WinMoment from '../table/WinMoment';
 import '../../styles/kyoto-cosmetics.css';
@@ -17,6 +18,8 @@ import '../../styles/atelierTryOn.css';
 const STOOL_SRC = '/assets/raster/stool-topdown.webp';
 const STONE_SRC = '/assets/raster/floor-stone.webp';
 const TABLE_SRC = '/assets/raster/table-topdown.webp';
+const TRY_BET = pileColumns({ 100: 1, 5: 4 }, { columns: 2, perColumn: 6 }, betSeed(2));
+const TRY_STACK = buildStackPile(1625, tableChips(5, 10), 2);
 
 export interface TryOnPiece {
   id: string;
@@ -155,10 +158,10 @@ function TryOnStage({ look, playWin, playThrow, play, onReplay }: {
         <img src={back} alt="" draggable={false} />
       </span>
       <span className="lc-exhibit-chips lc-exhibit-chipset lc-try-bet">
-        <ChipStack amount={120} variant="streetBet" seatIndex={2} skin={look.chips} />
+        <ChipStack variant="streetBet" columns={TRY_BET} skin={look.chips} />
       </span>
       <span className="lc-exhibit-chips lc-exhibit-chipset lc-try-stack">
-        <ChipStack amount={1625} variant="playerStack" seatIndex={2} skin={look.chips} />
+        <ChipStack variant="playerStack" columns={TRY_STACK} skin={look.chips} />
       </span>
       <span className="lc-try-stool">
         <img className="lc-try-stool-img" src={STOOL_SRC} alt="" draggable={false} />

@@ -43,7 +43,7 @@ for (const [w, h] of sizes) {
   const { page, room } = await heroTurnScene(browser, { w, h, dpr: 2 });
   const openers = portrait
     ? [['menu', '[data-qa="menu"]'], ['ranking', '[data-qa="ranking"]']]
-    : [['ledger', '[aria-label="Ledger öffnen"], [data-qa="menu"]'], ['ranking', '[data-qa="ranking"], [aria-label="Ranking öffnen"]']];
+    : [['ledger', '[aria-label="Menü öffnen"], [data-qa="menu"]'], ['ranking', '[data-qa="ranking"], [aria-label="Rangliste öffnen"]']];
   for (const [name, sel] of openers) {
     const opener = page.locator(sel).first();
     if (!(await opener.isVisible().catch(() => false))) {

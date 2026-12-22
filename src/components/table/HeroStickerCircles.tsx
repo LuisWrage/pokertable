@@ -5,6 +5,7 @@ import {
   STICKER_SAFE_BUFFER_PX,
   StickerHoverIntent,
   computeStickerLayout,
+  computeStickerRow,
   safeZonePath,
   type Rect,
   type StickerLayout,
@@ -62,6 +63,14 @@ function dockRects(): Rect[] {
     .map((r) => ({ left: r.left, top: r.top, right: r.right, bottom: r.bottom }));
 }
 
+/** Everything the row on a phone's side must stay clear of: other stools, the own cards, the action column. */
+function rowObstacles(): Rect[] {
+  return Array.from(document.querySelectorAll<HTMLElement>('.kyoto-stage .kyoto-seat:not(.is-hero) .kyoto-seat-body, .kyoto-stage .pt-cards--hero .kyoto-card, .kyoto-col, .kyoto-pre'))
+    .map((el) => el.getBoundingClientRect())
+    .filter((r) => r.width > 0 && r.height > 0)
+    .map((r) => ({ left: r.left, top: r.top, right: r.right, bottom: r.bottom }));
+}
+
 interface Props {
   open: boolean;
   cooling: boolean;
@@ -93,10 +102,11 @@ export default function HeroStickerCircles({ open, cooling, onPick, anchorRef, h
     if (!anchor) return;
     const seat = measureSeat(anchor);
     if (!seat) return;
-    const layout = computeStickerLayout({
+    const size = { viewportW: window.innerWidth, viewportH: window.innerHeight };
+    const row = anchor.closest('.is-mobile-landscape') ? computeStickerRow({ ...seat, ...size, obstacles: rowObstacles() }) : null;
+    const layout = row ?? computeStickerLayout({
       ...seat,
-      viewportW: window.innerWidth,
-      viewportH: window.innerHeight,
+      ...size,
       obstacles: dockRects(),
     });
     setPlaced({ layout, cx: seat.cx, cy: seat.cy });
@@ -118,7 +128,7 @@ export default function HeroStickerCircles({ open, cooling, onPick, anchorRef, h
   const strokeW = layout ? layout.size + STICKER_SAFE_BUFFER_PX * 2 : 0;
 
   return createPortal(
-    <div className={`kyoto-sticker-menu ${open && layout ? 'is-open' : ''}`} data-qa="sticker-circles" aria-hidden={!open}>
+    <div className={`kyoto-sticker-menu ${open && layout ? 'is-open' : ''}${layout?.mode === 'row' ? ' is-row' : ''}`} data-qa="sticker-circles" aria-hidden={!open}>
       {placed && layout && (
         <>
           <svg className="kyoto-sticker-safe" width="100%" height="100%" aria-hidden>

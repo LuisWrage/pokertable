@@ -152,8 +152,6 @@ html:has(.m-room) body {
   transform-origin: 50% 0;
   transition: transform 280ms cubic-bezier(0.22, 1, 0.36, 1);
 }
-/* Chips on their way to or from the pot pass below the community cards, never over a card index. */
-.kyoto-stage.is-portrait .kyoto-flight.is-under { z-index: 11; }
 .kyoto-stage.is-portrait .pt-at { position: absolute; }
 
 /* The desktop table on its long axis: three pieces cut from the desktop raster (scripts/build-portrait-table.py).
@@ -270,9 +268,10 @@ html:has(.m-room) body {
 /* Free seat: the desktop ring, phone sized (the whole circle is the touch target). */
 .kyoto-stage.is-portrait .kyoto-empty { width: var(--seat-d, 16.4cqw); }
 /* The stools stand on the rail here, so a free seat is a solid dark disc (a see-through one smears the wood). */
-.kyoto-stage.is-portrait .kyoto-empty-ring { inset: 9%; border-style: dashed; border-color: rgba(201, 190, 173, 0.55); background: #14171D; box-shadow: 0 2px 6px rgba(0, 0, 0, 0.45); }
+.kyoto-stage.is-portrait .kyoto-empty-ring { inset: 9%; border-color: rgba(201, 190, 173, 0.34); background: #14171D; box-shadow: 0 2px 6px rgba(0, 0, 0, 0.45); }
 .kyoto-stage.is-portrait .kyoto-empty span:not(.kyoto-empty-ring) { font-size: 10.5px; font-weight: 600; color: #C9BEAD; }
 .kyoto-stage.is-portrait .kyoto-empty.is-quiet { opacity: 1; }
+.kyoto-stage.is-portrait .m-empty-plus { position: relative; color: #A79D8D; }
 .kyoto-stage.is-portrait .kyoto-empty.is-quiet span:not(.kyoto-empty-ring) { color: #8F8778; }
 .kyoto-stage.is-portrait .kyoto-empty.can-sit:active .kyoto-empty-ring,
 .kyoto-stage.is-portrait .kyoto-empty.is-quiet:not(:disabled):active .kyoto-empty-ring { border-color: var(--wood-hinoki); }
@@ -317,9 +316,7 @@ html:has(.m-room) body {
    leaves, lands or is swept therefore never changes its size or its place. The amount hangs below the chips on the
    desktop's small dark tag. */
 .kyoto-stage.is-portrait { --chip-d: calc(24 * var(--s)); }
-.kyoto-stage.is-portrait .kyoto-chip-cluster.is-stack,
-.kyoto-stage.is-portrait .kyoto-chip-cluster.is-bet,
-.kyoto-stage.is-portrait .kyoto-chip-cluster.is-pot { --chip: var(--chip-d); }
+.kyoto-stage.is-portrait .kyoto-chip-cluster { --chip: var(--chip-d); }
 .kyoto-stage.is-portrait .m-bet { position: absolute; left: 0; top: 0; width: 0; height: 0; }
 .kyoto-stage.is-portrait .m-bet .kyoto-bet-amount { top: calc(14 * var(--s)); padding: 0 4px; font-size: 11px; font-weight: 600; line-height: 14px; }
 /* Seven to nine seats: the amount beside a hand has 44px of cloth. */
@@ -333,7 +330,16 @@ html:has(.m-room) body {
 .kyoto-stage.is-portrait .m-win-at.is-in-left .m-win { left: auto; right: calc(var(--seat-d, 16.4cqw) / -2 + 39px); }
 .kyoto-stage.is-portrait .kyoto-win-plus { font-size: 34px; }
 /* Centred on its anchor by the pop animation (kyoto-sticker-pop); a `translate` here would shift it twice. */
-.kyoto-stage.is-portrait .m-emoji { width: 11cqw; min-width: 38px; }
+.kyoto-stage.is-portrait .m-emoji, .kyoto-stage.is-portrait .m-sticker-land { width: 11cqw; min-width: 38px; }
+.kyoto-stage.is-portrait .m-sticker-land { height: 0; translate: -50% 0; pointer-events: none; }
+/* Flown in from the sticker row: unseen until the flight has landed, then simply there, and it leaves as always. */
+.kyoto-stage.is-portrait .m-emoji.is-waiting { animation: none; opacity: 0; transform: translate(-50%, -50%); }
+.kyoto-stage.is-portrait .m-emoji.has-flown { animation: m-sticker-stay var(--life, 2.4s) both; }
+@keyframes m-sticker-stay {
+  0%, 30% { opacity: 1; transform: translate(-50%, -50%); animation-timing-function: ease-in-out; }
+  84% { opacity: 1; transform: translate(-50%, -58%); animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1); }
+  100% { opacity: 0; transform: translate(-50%, -76%) scale(0.92); }
+}
 
 /* Hero: big hole cards, organic fan, swipe up to fold */
 .kyoto-stage.is-portrait .m-hero-throw { position: absolute; left: 0; top: 0; width: 0; height: 0; transform-style: preserve-3d; perspective: 900px; }
@@ -491,7 +497,7 @@ html:has(.m-room) body {
 .m-btn:focus-visible { outline: 1.5px solid #F2ECE2; outline-offset: 2px; }
 
 /* Amount row: opens above the three buttons, over the lower end of the table zone; the table steps back with one
-   transform (useRaiseLift), so nothing is covered and nothing is laid out again. Quick sizes, then "- slider +
+   transform (useStageLift), so nothing is covered and nothing is laid out again. Quick sizes, then "- slider +
    amount". Very short screens (<= 600px): one row "- amount +", and "Schnellwahl" swaps the quick sizes into it.
    Every control is a 44px target. */
 .m-raise {

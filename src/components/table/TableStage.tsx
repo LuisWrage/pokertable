@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode, type RefObject } from 'react';
 import { motion, useReducedMotion } from 'framer-motion';
 import type { CardCode, PublicTableState } from '../../types/protocol';
 import { stickerById } from '../../cosmetics/loadout';
@@ -13,8 +13,9 @@ import BetTag, { AmountText } from './BetTag';
 import BoardSlots from './BoardSlots';
 import { useDealLead } from '../../config/cardMotion';
 import { useBoardLead, useSeatActionEvents, type SeatActionEvent } from '../../hooks/useSeatActionEvents';
-import ChipFlightLayer, { EASE_GLIDE, WIN_LABEL_MS, useChipFlights } from './ChipFlightLayer';
-import ChipStack from './ChipStack';
+import { betSeed, buildHeroRow, buildStackPile, pileColumns, tableChips } from '../../utils/chipBreakdown';
+import ChipFlightLayer, { EASE_GLIDE, WIN_LABEL_MS, betPileMax, useChipFlights } from './ChipFlightLayer';
+import ChipStack, { TableChipSkin } from './ChipStack';
 import { HandHighlightProvider } from './handHighlightContext';
 import HeroChipBetting from './HeroChipBetting';
 import HeroStickerCircles, { useStickerHoverIntent } from './HeroStickerCircles';
@@ -49,7 +50,27 @@ export function calloutSide(stool: { x: number; y: number }, isMe: boolean): 'ab
   return 'above';
 }
 
-export interface TableStageProps {
+export /** Stage narrower than this (phone landscape): 3 hero columns so every hit target keeps its width. */
+const COMPACT_STAGE_PX = 760;
+
+function useStageWidth(ref: RefObject<HTMLDivElement | null>): number {
+  const [w, setW] = useState(1440);
+  useLayoutEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    setW(el.getBoundingClientRect().width);
+    if (typeof ResizeObserver === 'undefined') return;
+    const ro = new ResizeObserver((entries) => {
+      const e = entries[0];
+      if (e) setW(e.contentRect.width);
+    });
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [ref]);
+  return w;
+}
+
+interface TableStageProps {
   state: PublicTableState;
   mySeatIndex: number | null;
   emojiEvents: EmojiEvent[];
@@ -118,7 +139,19 @@ export default function TableStage({
   const lookOf = (code: CardCode) => lookFor(showdown, code);
 
   const { events, lastStamp } = useSeatActionEvents(state, { heroPlayerId: mySeatIndex !== null ? state.seats[mySeatIndex]?.playerId ?? null : null });
-  const { flights, winLabels, betHold, potShown, potPulse, removeFlight } = useChipFlights(state, events, slotOf, center, betDraft?.ownGlideRef);
+  const { smallBlind, bigBlind } = state.config;
+  const chipSet = useMemo(() => tableChips(smallBlind, bigBlind), [smallBlind, bigBlind]);
+  const stageW = useStageWidth(stageRef);
+  const compactRow = stageW < COMPACT_STAGE_PX;
+  /** The own stack as a row of grab handles (pitch and shift: `.is-hero` in table.css, in chip units). */
+  const heroRow = (available: number, stack: number, seatIndex: number) => {
+    const s = stageW / 1440;
+    return buildHeroRow(available, stack, chipSet, seatIndex, compactRow ? { columns: 3, pitch: Math.max(30, 24 / s), shift: -8 / s } : { columns: 4, pitch: Math.max(30, 24 / s), shift: 0 });
+  };
+  const { flights, winLabels, betHold, stackHold, betChips, potPile, potPulse, removeFlight } = useChipFlights(state, events, slotOf, center, {
+    ownGlide: betDraft?.ownGlideRef,
+    stackPile: (seatIndex, stack) => (seatIndex === mySeatIndex ? heroRow(stack, stack, seatIndex) : undefined),
+  });
   const boardLead = useBoardLead(state);
   const dealLead = useDealLead(state);
   const fxBySeat = useMemo(() => {
@@ -194,9 +227,10 @@ export default function TableStage({
   const onOwnSeat = useCallback(
     (_pointerType: string) => {
       // Hover never opens: one click / tap / Enter toggles for every pointer type (blocked 250ms after a pick).
-      stickerHover.intent.toggle();
+      // With stickers switched off there is nothing to send.
+      if (!emojiMuted) stickerHover.intent.toggle();
     },
-    [stickerHover],
+    [stickerHover, emojiMuted],
   );
   useEffect(() => {
     if (!stickerOpen) return;
@@ -226,6 +260,7 @@ export default function TableStage({
 
   return (
     <HandHighlightProvider>
+    <TableChipSkin.Provider value={heroSeat?.chips}>
     <div className="kyoto-viewport kyoto-viewport--live">
       <div className="kyoto-stage" ref={stageRef}>
         <div className="kyoto-table-wrap" style={{ left: pct(TABLE_FRAME.centerX), top: pct(TABLE_FRAME.centerY), width: pct(TABLE_FRAME.widthPct) }}>
@@ -251,7 +286,7 @@ export default function TableStage({
         <PotCluster
           center={center}
           potTotal={state.potTotal}
-          shown={potShown}
+          pile={potPile}
           pulseKey={potPulse}
           sideCount={sideCount}
           sideTitle={sideTitle}
@@ -302,6 +337,8 @@ export default function TableStage({
         const label = winLabels.find((l) => l.playerId === seat.playerId);
         const fx = fxBySeat.get(seat.playerId) ?? NO_FX;
         const shownBet = betHold[seat.seatIndex] ?? seat.currentBet;
+        /** A won pot joins the stack when it lands, not when the server books it. */
+        const shownStack = stackHold[seat.seatIndex] ?? seat.stack;
         return (
           <div key={seat.playerId || `seat-${seatIndex}`}>
             {/* Andon floor light under the stool (above basalt + table rim, below everything else) */}
@@ -318,11 +355,20 @@ export default function TableStage({
 
             {/* Player stack on the felt edge (hero: interactive betting columns + staged pile) */}
             {isMe && (
-              <HeroChipBetting seat={seat} slot={slot} bigBlind={bb} stageRef={stageRef} stagingBar={heroStagingBar} />
+              <HeroChipBetting
+                seat={seat}
+                slot={slot}
+                stack={shownStack}
+                rowOf={(available) => heroRow(available, shownStack, seat.seatIndex)}
+                compact={compactRow}
+                betChips={betChips(seat.seatIndex, shownBet)}
+                stageRef={stageRef}
+                stagingBar={heroStagingBar}
+              />
             )}
-            {!isMe && seat.stack > 0 && (
+            {!isMe && shownStack > 0 && (
               <div className="pt-at kyoto-z-stack" style={at(slot.stackChips)}>
-                <ChipStack amount={seat.stack} variant="playerStack" seatIndex={seat.seatIndex} skin={seat.chips} />
+                <ChipStack variant="playerStack" columns={buildStackPile(shownStack, chipSet, seat.seatIndex)} />
               </div>
             )}
 
@@ -431,7 +477,7 @@ export default function TableStage({
             {/* Street bet: clay chips + hairline amount (chips arrive via ChipFlightLayer) */}
             {shownBet > 0 && (
               <div key={`bet-${state.handId}-${state.street}-${seat.playerId}`} className="pt-at kyoto-z-bet" style={at(slot.betChips)}>
-                <ChipStack amount={shownBet} variant="streetBet" seatIndex={seat.seatIndex} compact={!!slot.betCompact} skin={seat.chips} />
+                <ChipStack variant="streetBet" columns={pileColumns(betChips(seat.seatIndex, shownBet), betPileMax(slot), betSeed(seat.seatIndex))} />
                 <BetTag text={fmt(shownBet)} side={!!slot.betCompact} />
               </div>
             )}
@@ -538,6 +584,7 @@ export default function TableStage({
       )}
       </div>
     </div>
+    </TableChipSkin.Provider>
     </HandHighlightProvider>
   );
 }

@@ -11,6 +11,7 @@ import type { RoomStorageLike } from '../party/persistence/outbox';
 import type { D1Like } from '../party/persistence/ingest';
 import { ledgerSender, runTransport, WAKE_DELAY_MS } from '../party/persistence/transport';
 import { parseCompetitiveRoomCode } from '../party/roomConfig';
+import { isListableCode } from '../src/utils/publicCasual';
 import PokerRoom from '../party/pokerRoom';
 import { MatchDirectory, bracketOfCode, type MatchEnv } from './matchDirectory';
 import { checkedResume, opsStatus, poolMismatches, tokenMatches, type OpsResult } from '../party/persistence/ops';
@@ -55,12 +56,14 @@ export class Main extends Server<Env> {
       // would never re-learn it, and a person waiting at a practice table would get no opponents.
       if (bracketOfCode(this.name) && this.env.MatchDirectory) this.matchTable();
       const dir = this.env.MatchDirectory;
-      if (dir && this.poker.table.publicCasual) {
+      // A CLUB room may turn out to be public (its setup says so); a private one never reports and leases no names.
+      const club = isListableCode(this.name);
+      if (dir && club) {
         const code = this.name;
         const stub = dir.get(dir.idFromName('global'));
         this.poker.table.onCasualReport = r => this.ctx.waitUntil(stub.casualReport(code, r));
       }
-      if (dir && (this.poker.table.publicCasual || bracketOfCode(this.name)?.pool === 'practice')) {
+      if (dir && (club || bracketOfCode(this.name)?.pool === 'practice')) {
         const code = this.name;
         const stub = dir.get(dir.idFromName('global'));
         this.poker.table.attachRegulars({
