@@ -6,7 +6,7 @@ import type { SeatActionEvent } from '../../hooks/useSeatActionEvents';
 import { useNow } from '../../hooks/useNow';
 import { fmtOnTable } from '../../utils/format';
 import { AmountText } from './BetTag';
-import TurnTimerRing, { URGENT_SECS, turnPhase } from './TurnTimerRing';
+import TurnTimerRing, { RIM_VIEWBOX, URGENT_SECS, turnPhase } from './TurnTimerRing';
 import { MOTION } from '../../hooks/useSeatActionEvents';
 import { useReducedMotion } from '../../hooks/useReducedMotion';
 import { seatFlag } from './seatFlag';
@@ -170,7 +170,7 @@ export default function Seat({
           }
           if (ev.kind === 'bet' || ev.kind === 'raise') {
             return (
-              <svg key={ev.id} className="kyoto-raise-sweep" viewBox="0 0 100 100" style={delay} aria-hidden>
+              <svg key={ev.id} className="kyoto-raise-sweep" viewBox={RIM_VIEWBOX} style={delay} aria-hidden>
                 <circle cx="50" cy="50" r={RIM_R} fill="none" strokeWidth="2.2" style={delay} />
               </svg>
             );

@@ -381,17 +381,20 @@
 .kyoto-stage .kyoto-turn-pulse.is-calm .kyoto-turn-pulse-layer.is-calm,
 .kyoto-stage .kyoto-turn-pulse.is-mid .kyoto-turn-pulse-layer.is-mid,
 .kyoto-stage .kyoto-turn-pulse.is-urgent .kyoto-turn-pulse-layer.is-urgent { opacity: 1; }
+/* Drawings along the rim: the box is larger than the stool, so the stroke lies inside it (RIM_VIEWBOX). */
+.kyoto-stage .kyoto-raise-sweep,
+.kyoto-stage .kyoto-timer-ring {
+  position: absolute;
+  inset: -8%;
+  width: 116%;
+  height: 116%;
+  pointer-events: none;
+}
 /* BET / RAISE: one vermilion light sweep around the hinoki rim, 580ms. */
 .kyoto-stage .kyoto-raise-sweep {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
   transform: rotate(-90deg);
-  overflow: visible;
   opacity: 0;
   animation: kyoto-raise-sweep-fade 920ms var(--ease-glide) both;
-  pointer-events: none;
 }
 @keyframes kyoto-raise-sweep-fade {
   0% { opacity: 0; }
@@ -449,12 +452,7 @@
 
 /* ---------- Turn timer ring (TurnTimerRing, utils/turnHandoff.ts) ---------- */
 .kyoto-stage .kyoto-timer-ring {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
   overflow: visible;
-  pointer-events: none;
   z-index: 1;
   opacity: 0;
   transform-origin: 50% 50%;
