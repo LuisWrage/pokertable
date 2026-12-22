@@ -23,7 +23,7 @@ const RECORDER = () => {
       const a = label.getBoundingClientRect();
       W.box = [Math.round(a.left), Math.round(a.top), Math.round(a.right), Math.round(a.bottom)];
       if (a.left < 2 || a.right > innerWidth - 2 || a.top < 2) W.hits['cut by the window'] = (W.hits['cut by the window'] ?? 0) + 1;
-      const groups = { callout: '[data-qa="seat-callout"]', 'opponent hand': '.m-opp-cards img', bet: '.kyoto-bet-amount, .m-bet .kyoto-chip-cluster > *', board: '.kyoto-board-slot', pot: '[data-qa="pot"]', 'own cards': '[data-qa="hero-cards"] .kyoto-card', 'hand strength': '.m-hand .kyoto-hand-label, .m-hand .kyoto-hand-detail', hud: '.m-hud-mid > *, .m-hud button', puck: '[data-qa="dealer-puck"]', 'sticker button': '[data-qa="sticker-trigger"]' };
+      const groups = { callout: '[data-qa="seat-callout"]', 'opponent hand': '.m-opp-cards img', bet: '.kyoto-bet-amount, .m-bet .kyoto-chip-cluster > *', board: '.kyoto-card-slot', pot: '[data-qa="pot"]', 'own cards': '[data-qa="hero-cards"] .kyoto-card', 'hand strength': '.m-hand .kyoto-hand-label, .m-hand .kyoto-hand-detail', hud: '.m-hud-mid > *, .m-hud button', puck: '[data-qa="dealer-puck"]', 'sticker button': '[data-qa="sticker-trigger"]' };
       for (const [name, sel] of Object.entries(groups)) for (const el of document.querySelectorAll(sel)) {
         if (vis(el) < 0.3) continue;
         const b = el.getBoundingClientRect();

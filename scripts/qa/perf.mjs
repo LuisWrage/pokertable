@@ -134,7 +134,7 @@ for (const sc of scenes) {
         await record(page, cdp, id, rate, 'sticker', 2200, async () => {
           await press(trigger.first());
           await page.waitForTimeout(450);
-          const b = page.locator('[data-qa="sticker-tray"] button, [data-qa="sticker-menu"] button').first();
+          const b = page.locator('[data-qa="sticker-tray"] button').first();
           if (await b.count()) await press(b);
         });
         await page.keyboard.press('Escape');

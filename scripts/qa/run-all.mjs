@@ -100,10 +100,16 @@ function run([, script, ...rest]) {
       const row = { command, exit: code ?? signal, seconds: Math.round((Date.now() - started) / 1000), summary: lines.at(-1) ?? '' };
       rows.push(row);
       console.log(`${row.exit === 0 ? 'ok  ' : 'FAIL'} ${String(row.seconds).padStart(4)}s  ${command}`);
-      if (row.exit !== 0) for (const l of lines.filter((x) => /^FAIL|✗|Error:/.test(x)).slice(0, 12)) console.log(`             ${l}`);
+      if (row.exit !== 0) for (const l of complaints(lines)) console.log(`             ${l.slice(0, 220)}`);
       resolve();
     });
   });
+}
+
+/** What a failed check has to say: its own complaints ("FAIL …", "- …" below a scene), else its last lines. */
+function complaints(lines) {
+  const said = lines.filter((l, i) => /^FAIL|^- |✗|Error:/.test(l) || /PROBLEMS|clipped values/.test(l) || /PROBLEMS|clipped values/.test(lines[i - 1] ?? ''));
+  return said.length ? said.slice(0, 16) : lines.slice(-6);
 }
 
 const chosen = CHECKS.filter((c) => (!core || c[0] === CORE) && c.slice(1).join(' ').includes(word));

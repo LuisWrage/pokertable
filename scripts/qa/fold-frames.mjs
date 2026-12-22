@@ -66,7 +66,7 @@ const pileHits = () => page.evaluate(() => {
   if (!cards.length) return ['no pile'];
   const box = { l: Math.min(...cards.map((r) => r.left)), t: Math.min(...cards.map((r) => r.top)), r: Math.max(...cards.map((r) => r.right)), b: Math.max(...cards.map((r) => r.bottom)) };
   const out = [];
-  const others = '[data-qa="bet-amount"], .kyoto-bet-chips, .m-bet, [data-qa="pot"], [data-qa="dealer-puck"], [data-qa="board-slot"], .kyoto-board-slot, .m-opp-cards, .pt-cards:not(.pt-cards--hero), [data-qa="hand-readout"]';
+  const others = '.kyoto-bet-amount, .kyoto-bet-chips, .m-bet, [data-qa="pot"], [data-qa="dealer-puck"], .kyoto-card-slot, .m-opp-cards, .pt-cards:not(.pt-cards--hero), [data-qa="hand-readout"]';
   for (const el of document.querySelectorAll(others)) {
     const r = el.getBoundingClientRect();
     if (r.width < 2 || r.height < 2) continue;
