@@ -51,7 +51,7 @@ const RULES = [
   },
   {
     name: 'No Native OS Unicode Emojis in UI',
-    regex: /[😀😁😂🤣😅😎🤔🔥👏💀🧂❤️♠️♣️♦️]/u,
+    regex: /[😀😁😂🤣😅😎🤔🔥👏💀🧂❤♠♣♦]/u,
     hint: 'Render Washi Sumi WebP stickers (/assets/emojis/*.webp) or SVG suit assets — never native OS emojis.',
   },
   {
@@ -73,7 +73,7 @@ const RULES = [
   {
     name: 'No CLI Bracket Labels',
     files: /\.(tsx|jsx)$/,
-    regex: /\[\s*(CASUAL|COMPETITIVE)\b|\[\s+[A-ZÄÖÜ]{3,}[A-ZÄÖÜ0-9 ·.\-]*\s+\]/,
+    regex: /\[\s*(CASUAL|COMPETITIVE)\b|\[\s+[A-ZÄÖÜ]{3,}[A-ZÄÖÜ0-9 ·.-]*\s+\]/,
     hint: 'No terminal-style "[ CASUAL ]" labels. Write plain sentence-case German in DM Sans.',
   },
   {

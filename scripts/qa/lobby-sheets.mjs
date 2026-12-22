@@ -74,7 +74,7 @@ for (const [w, h] of sizes) {
     await page.locator(`[data-qa="${it}"]`).scrollIntoViewIfNeeded();
     await hit(page.locator(`[data-qa="${it}"]`));
     await settle(page, 700);
-    const d = await page.evaluate((it) => {
+    const d = await page.evaluate(() => {
       const vh = innerHeight, vw = innerWidth; const out = [];
       const big = document.querySelector('[data-qa="shop-detail"] .lc-exhibit, .lc-fach.is-open .lc-exhibit');
       if (!big) return ['no preview'];
@@ -83,7 +83,7 @@ for (const [w, h] of sizes) {
       out.push(`INFO preview ${Math.round(r.width)}x${Math.round(r.height)}`);
       if (document.querySelector('[data-qa="shop"] button:not(.lc-fach):not([data-qa="shop-detail-close"])')) out.push('unexpected button in the shop (buy?)');
       return out;
-    }, it);
+    });
     await station(it, d.filter((x) => !x.startsWith('INFO')));
     console.log('   ', d.filter((x) => x.startsWith('INFO')).join(' '));
   }

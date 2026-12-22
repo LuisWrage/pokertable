@@ -36,7 +36,7 @@ export function parseClientMessage(raw: unknown): ParseResult {
   const m = data as Record<string, unknown>;
 
   switch (m.type) {
-    case 'seat:join':
+    case 'seat:join': {
       if (!isInt(m.seatIndex) || !isStr(m.name, 64)) return bad('seat:join braucht seatIndex und name.');
       if (!optStr(m.playerId) || !optStr(m.seatToken) || !optStr(m.password, 256) || !optStr(m.matchReservationId, 64)) {
         return bad('Ungültige seat:join-Felder.');
@@ -66,6 +66,7 @@ export function parseClientMessage(raw: unknown): ParseResult {
           ...(m.loadout !== undefined ? { loadout: sanitizeLoadout(m.loadout) } : {}),
         },
       };
+    }
     case 'cosmetics:equip':
       if (!m.loadout || typeof m.loadout !== 'object' || Array.isArray(m.loadout)) return bad('cosmetics:equip braucht loadout.');
       return { ok: true, msg: { type: 'cosmetics:equip', loadout: sanitizeLoadout(m.loadout) } };

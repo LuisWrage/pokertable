@@ -393,7 +393,7 @@ export function useBetDraftController({ state, me, send, fmt }: Params): BetDraf
     guardRef.current.confirm = performance.now() + TAP_GUARD_MS * 2;
     setRaiseOpenState(true);
     showNotice(text);
-  }, [turnKey, opts, enabled, rawDraft, currentBet, fmt, showNotice]);
+  }, [turnKey, opts, enabled, rawDraft, setRawDraft, currentBet, fmt, showNotice]);
 
   const tapAllowed = useCallback((kind: 'action' | 'confirm' = 'action') => {
     const now = performance.now();

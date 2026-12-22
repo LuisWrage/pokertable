@@ -26,7 +26,6 @@ const seen = new Map();
 let total = 0, regular = 0, marked = 0;
 for (const c of clients) {
   const seats = (c.state?.seats ?? []).filter(Boolean);
-  const names = seats.map((s) => s.name);
   console.log(`${c.code}: ${seats.map((s) => s.name + (s.isExplicitBot ? ' [BOT]' : '')).join(', ')}`);
   for (const s of seats) {
     const n = s.name;

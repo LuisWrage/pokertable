@@ -116,7 +116,7 @@ const scenes = {
   },
 
   /** The device clock is seven minutes ahead: the turn clock still counts the server's seconds. */
-  async 'wrong device clock'({ page, id, size }) {
+  async 'wrong device clock'({ page, id }) {
     const room = await new MockRoom({ seats: 2, timer: 30 }).init();
     await room.attach(page);
     await page.clock.setFixedTime(room.clock + 7 * 60_000);

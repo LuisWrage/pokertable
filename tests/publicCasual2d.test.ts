@@ -4,6 +4,7 @@ import { CasualPool } from '../party/matchmaking/casualPool';
 import { PokerTable } from '../party/pokerTable';
 import { createSeededRng } from '../src/engine/botBrain';
 import { createShuffledDeck } from '../src/engine/pokerEngine';
+import type { SettledHandEvent } from '../party/persistence/event';
 import type { PublicTableState, ServerMessage } from '../src/types/protocol';
 
 beforeEach(() => { vi.useFakeTimers(); });
@@ -21,11 +22,12 @@ function room(roomCode: string, seed: number, storage?: ReturnType<typeof sqlite
     botRng: createSeededRng(seed),
     timings: { botThinkMs: 20, botArrivalMs: 0, autoStartDelayMs: 60, showWindowMs: 100, showdownHoldMs: 100, runoutStepMs: 20 },
     transport: { send(id, msg) { const l = inbox.get(id) ?? []; l.push(JSON.parse(JSON.stringify(msg))); inbox.set(id, l); } } });
-  const of = (c: string, t: string) => (inbox.get(c) ?? []).filter(m => m.type === t) as any[];
+  const of = <T extends ServerMessage['type']>(c: string, t: T) =>
+    (inbox.get(c) ?? []).filter((m): m is Extract<ServerMessage, { type: T }> => m.type === t);
   return {
     table,
-    state: (c: string): PublicTableState => of(c, 'state:sync').at(-1).state,
-    auth: (c: string): { playerId: string; seatToken: string } => of(c, 'session:auth').at(-1),
+    state: (c: string): PublicTableState => of(c, 'state:sync').at(-1)!.state,
+    auth: (c: string): { playerId: string; seatToken: string } => of(c, 'session:auth').at(-1)!,
     errors: (c: string): string[] => of(c, 'error').map(m => m.code),
     send: (c: string, m: object) => table.handleRaw(c, JSON.stringify(m)),
   };
@@ -112,8 +114,8 @@ it('competitive: settlements conserve chips over seeds with an aggressive human,
       }
       for (const row of s.sql.exec<{ payload: string }>('SELECT payload FROM settlement_outbox').toArray()) {
         rows++;
-        const e = JSON.parse(row.payload);
-        const sum = (k: string) => e.results.reduce((n: number, r: any) => n + r[k], 0);
+        const e = JSON.parse(row.payload) as SettledHandEvent;
+        const sum = (k: 'startChips' | 'endChips') => e.results.reduce((n, r) => n + r[k], 0);
         expect(sum('endChips'), e.handId).toBe(sum('startChips'));
       }
       h.table.dispose();

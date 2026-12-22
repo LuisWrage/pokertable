@@ -1,5 +1,5 @@
 // Landscape column states: own turn, quick sizes open, pre-actions (waiting), spectator. Screenshots only.
-import { launch, heroTurnScene, shot, settle, defaultPolicy } from './harness.mjs';
+import { launch, heroTurnScene, shot, settle } from './harness.mjs';
 const sizes = (process.argv[2] ?? '852x393').split(',').map((s) => s.split('x').map(Number));
 const seats = Number(process.argv[3] ?? 9);
 const tag = process.argv[4] ?? 'wip';

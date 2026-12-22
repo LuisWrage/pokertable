@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useLayoutEffect, useRef, useState, type MutableRefObject } from 'react';
+import { useCallback, useEffect, useEffectEvent, useLayoutEffect, useRef, useState, type MutableRefObject } from 'react';
 import { animate, motion, useMotionValue, useReducedMotion, useTransform } from 'framer-motion';
 import type { PublicTableState } from '../../types/protocol';
 import {
@@ -356,7 +356,6 @@ export function useChipFlights(
       paid.current = true;
       later(Math.max(potLandS, winS) * 1000 + 1, () => setPotShown({}));
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [events, collected, state]);
 
   const removeFlight = useCallback((id: number) => setFlights((f) => f.filter((x) => x.id !== id)), []);
@@ -380,7 +379,8 @@ function FlightPile({ f, onDone, stageH }: { f: Flight; onDone: (id: number) => 
   /** 1 -> 0 once the resting pile has taken over. */
   const opacity = useMotionValue(1);
 
-  useEffect(() => {
+  /** A flight is flown once, with the data it started with. */
+  const fly = useEffectEvent(() => {
     const timers: number[] = [];
     if (f.delay > 0) timers.push(window.setTimeout(() => setStarted(true), f.delay * 1000));
     if ((f.preFor ?? 0) > 0) timers.push(window.setTimeout(() => setWhole(true), f.preFor! * 1000));
@@ -400,8 +400,8 @@ function FlightPile({ f, onDone, stageH }: { f: Flight; onDone: (id: number) => 
       for (const t of timers) window.clearTimeout(t);
       for (const c of running) c.stop();
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  });
+  useEffect(() => fly(), []);
 
   if (!started && f.hiddenBeforeStart) return null;
   const columns = started || whole ? f.columns : f.preColumns ?? f.columns;

@@ -13,9 +13,9 @@ export interface BrowserStorage extends KeyValueStorage {
 
 function safeStorage(kind: 'localStorage' | 'sessionStorage'): BrowserStorage {
   const memory = new Map<string, string>();
-  const attempt = <T>(use: (storage: Storage) => T): { value: T } | null => {
+  const attempt = <T>(action: (storage: Storage) => T): { value: T } | null => {
     try {
-      return { value: use(window[kind]) };
+      return { value: action(window[kind]) };
     } catch {
       return null;
     }

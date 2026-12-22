@@ -7,7 +7,7 @@ import { encodeEvent, type SettledHandEvent } from '../../../party/persistence/e
 import { CONTEXT_VERSION, type LedgerContext } from '../../../party/persistence/context';
 import { ingestHand, type D1Like } from '../../../party/persistence/ingest';
 
-export type ProbeDb = D1Like & { prepare(sql: string): any };
+export type ProbeDb = D1Like;
 interface Env { LEDGER_DB: ProbeDb }
 const T = Date.UTC(2026, 11, 18, 12);
 

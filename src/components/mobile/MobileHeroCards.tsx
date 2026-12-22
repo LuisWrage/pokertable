@@ -1,7 +1,7 @@
 import { SeatDeck } from '../../hooks/useCardBack';
 import { dealPlayed, markDealPlayed, shownCardKey, useDealLedger } from '../../utils/dealLedger';
 import { useBetDraft } from '../../hooks/useBetDraft';
-import { useCallback, useEffect, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent } from 'react';
+import { useCallback, useEffect, useEffectEvent, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent } from 'react';
 import { AnimatePresence, animate, motion, useMotionValue, useReducedMotion } from 'framer-motion';
 import type { CardCode, PublicSeatState } from '../../types/protocol';
 import { CARD_FADE_S, CARD_GLIDE_EASE, CARD_THROW_EASE, CLEAR_S, DEAL_GLIDE_S, DEAL_TURN_AT_S, DEAL_TURN_S, dealDelayS } from '../../config/cardMotion';
@@ -99,11 +99,11 @@ export default function MobileHeroCards({ g, seat, handId, lookOf, canDragFold, 
   if (folded && !prevFolded.current && knownCards && !reduce) throwHand.current = handId;
   const foldSeenLive = folded && !prevFolded.current;
   const [throwDone, setThrowDone] = useState<string | null>(null);
-  useEffect(() => {
+  const noteFold = useEffectEvent(() => {
     if (foldSeenLive) soundEngine.play('cardFold');
     prevFolded.current = folded;
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [folded, handId]);
+  });
+  useEffect(() => noteFold(), [folded, handId]);
   const throwingNow = folded && throwHand.current === handId && throwDone !== handId;
   useEffect(() => {
     if (!throwingNow) return;

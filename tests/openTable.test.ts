@@ -6,6 +6,7 @@ import { createSeededRng } from '../src/engine/botBrain';
 import { createShuffledDeck } from '../src/engine/pokerEngine';
 import { smartExtractRoomCode } from '../src/utils/recentRooms';
 import { parseRoute } from '../src/hooks/useRoute';
+import type { CasualReport } from '../party/matchmaking/casualPool';
 import type { PublicTableState, ServerMessage } from '../src/types/protocol';
 
 beforeEach(() => { vi.useFakeTimers(); });
@@ -28,11 +29,12 @@ function room(seed: number, timings: object = { botArrivalMs: 100 }) {
     timings: { botThinkMs: 20, autoStartDelayMs: 60, showWindowMs: 100, showdownHoldMs: 100, runoutStepMs: 20, ...timings },
     transport: { send(id, msg) { const l = inbox.get(id) ?? []; l.push(JSON.parse(JSON.stringify(msg))); inbox.set(id, l); } },
   });
-  const of = (c: string, t: string) => (inbox.get(c) ?? []).filter((m) => m.type === t) as any[];
+  const of = <T extends ServerMessage['type']>(c: string, t: T) =>
+    (inbox.get(c) ?? []).filter((m): m is Extract<ServerMessage, { type: T }> => m.type === t);
   const h = {
     table, inbox,
-    state: (c: string): PublicTableState => of(c, 'state:sync').at(-1).state,
-    auth: (c: string): { playerId: string; seatToken: string } => of(c, 'session:auth').at(-1),
+    state: (c: string): PublicTableState => of(c, 'state:sync').at(-1)!.state,
+    auth: (c: string): { playerId: string; seatToken: string } => of(c, 'session:auth').at(-1)!,
     errors: (c: string): string[] => of(c, 'error').map((m) => m.code),
     send: (c: string, m: object) => table.handleRaw(c, JSON.stringify(m)),
     sit: (c: string, name: string, seatIndex = 0) => h.send(c, { type: 'seat:join', seatIndex, name }),
@@ -88,7 +90,7 @@ describe('private table', () => {
 describe('public table', () => {
   it('starts empty, fills one after the other once the host sits, and marks nobody', async () => {
     const h = room(3);
-    const reports: any[] = [];
+    const reports: CasualReport[] = [];
     h.table.onCasualReport = (r) => reports.push(r);
     await h.table.connect('host', PUBLIC);
     await vi.advanceTimersByTimeAsync(60_000);
@@ -185,14 +187,14 @@ describe('public table', () => {
 
   it('pausing stops arrivals and takes the table off the public list', async () => {
     const h = room(19);
-    let last: any;
+    let last: CasualReport | undefined;
     h.table.onCasualReport = (r) => { last = r; };
     await h.table.connect('host', PUBLIC);
     await h.sit('host', 'Host');
     await h.send('host', { type: 'admin:pause', paused: true });
     await vi.advanceTimersByTimeAsync(120_000);
     expect(h.count()).toBe(1);
-    expect(last.closed).toBe(true);
+    expect(last?.closed).toBe(true);
     await h.send('host', { type: 'admin:pause', paused: false });
     expect(await h.until(() => h.count() > 1, ['host'])).toBe(true);
     h.table.dispose();

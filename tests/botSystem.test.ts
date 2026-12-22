@@ -340,7 +340,7 @@ function assertNoBotLeak(h: ReturnType<typeof makeHarness>, conn: string): numbe
     // The only "deck" allowed on the wire is a seat's card back (a cosmetic id), never the server's card deck.
     expect(raw.replace(/"deck":"deck_[a-z_]+"/g, '')).not.toContain('"deck"');
     expect(raw).not.toContain('botStyle');
-    expect(raw).not.toMatch(/\"(profile|items|archetype|handLimit|pace|sizing)\":/);
+    expect(raw).not.toMatch(/"(profile|items|archetype|handLimit|pace|sizing)":/);
     for (const seat of m.state.seats) {
       if (!seat?.isBot || !seat.holeCards) continue;
       const showdown = m.state.street === 'showdown' && seat.status !== 'folded';
