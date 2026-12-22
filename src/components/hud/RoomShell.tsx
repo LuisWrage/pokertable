@@ -54,6 +54,7 @@ import '../../styles/kyoto-feel.css';
 import '../../styles/kyoto-competitive.css';
 import { clearJoinIntent, readJoinIntent, saveSummary } from '../../competitive/clientSession';
 import { strikesInWindow } from '../../competitive/competitiveEngine';
+import { exitTerms } from '../../competitive/exitTerms';
 import { abandonOpenSession } from '../../competitive/profileStore';
 import { claimTable, releaseTable } from '../../competitive/tableLock';
 import { getTier } from '../../competitive/tiers';
@@ -214,10 +215,9 @@ export default function RoomShell({ roomCode, inviteKey, navigate }: Props) {
   useEffect(() => {
     if (afkTarget && (!afkSeat || !afkSeat.competitive?.isAfk)) setAfkTarget(null);
   }, [afkTarget, afkSeat]);
-  const activePlayersCount = state
-    ? state.seats.filter((x) => x && x.isConnected && x.status !== 'sitting_out' && !x.competitive?.isAfk).length
-    : 0;
   const myComp = competitive ? me?.competitive ?? null : null;
+  // The live server state, not the staged one: the dialog says what leaving means now.
+  const exit = exitOpen && compTier && liveState && mySeatIndex !== null ? exitTerms(liveState, mySeatIndex, compTier) : null;
   const orbitStatus = myComp ? <OrbitStatus comp={myComp} compact={mobilePortrait} /> : null;
   const competitiveDrawer = competitive
     ? {
@@ -230,12 +230,11 @@ export default function RoomShell({ roomCode, inviteKey, navigate }: Props) {
   const competitiveLayer =
     competitive && state ? (
       <>
-        {exitOpen && compTier && me && myComp && (
+        {exitOpen && compTier && myComp && exit && (
           <CompetitiveExitModal
             tier={compTier}
             comp={myComp}
-            stack={me.stack + me.totalCommitted}
-            activePlayersCount={activePlayersCount}
+            terms={exit}
             strikesInLast24h={strikesInWindow(profile.earlyLeaveTimestamps, Date.now()).length}
             leaving={leaving}
             onStay={() => setExitOpen(false)}

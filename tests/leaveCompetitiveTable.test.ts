@@ -1,8 +1,11 @@
 import { describe, expect, it } from 'vitest';
+import { exitTerms } from '../src/competitive/exitTerms';
 import { readLeftTable } from '../src/competitive/leftTable';
+import { getTier } from '../src/competitive/tiers';
 import type { CompetitiveSessionSettlement, PublicSeatState, PublicTableState, ServerMessage } from '../src/types/protocol';
 
 const ROOM = 'COMP-BASALT-ABCDE';
+const tier = getTier('basalt');
 
 const settlement = (id: string, roomCode = ROOM): CompetitiveSessionSettlement => ({
   id, roomCode, tierId: 'basalt', reason: 'disconnect', buyInTotal: 1500, payoutChips: 900, netChips: -600, activeHandsPlayed: 4,
@@ -52,5 +55,33 @@ describe('what a left table says about the open buy-in', () => {
   it('gives no answer to anything else, so no chips move', () => {
     expect(read({ type: 'session:auth', playerId: 'me', seatToken: 't' })).toBeNull();
     expect(read({ type: 'error', code: 'SERVER_BUSY', message: '' })).toBeNull();
+  });
+});
+
+describe('what leaving a competitive table means right now', () => {
+  it('pays the stack; chips of a live hand stay in the pot', () => {
+    const t = exitTerms(table([seat({ stack: 1200, totalCommitted: 300 }), ...others]), 0, tier)!;
+    expect(t).toMatchObject({ payout: 1200, leftInPot: 300, waitsForHand: false, penaltyFree: false });
+  });
+
+  it('has nothing in the pot between hands or after a fold', () => {
+    const seats = [seat({ totalCommitted: 300 }), ...others];
+    expect(exitTerms(table(seats, { street: 'showdown', activeSeatIndex: null }), 0, tier)!.leftInPot).toBe(0);
+    expect(exitTerms(table([seat({ totalCommitted: 300, status: 'folded', hasCards: false }), ...others]), 0, tier)!.leftInPot).toBe(0);
+  });
+
+  it('waits for the hand when all-in: an empty stack is not a lost one', () => {
+    const t = exitTerms(table([seat({ stack: 0, totalCommitted: 1500, status: 'allin' }), ...others]), 0, tier)!;
+    expect(t).toMatchObject({ waitsForHand: true, leftInPot: 0, penaltyFree: false });
+  });
+
+  it('waits when the board runs out against an all-in', () => {
+    const allIn = seat({ seatIndex: 1, playerId: 'p1', status: 'allin', stack: 0 });
+    expect(exitTerms(table([seat({ totalCommitted: 800 }), allIn], { activeSeatIndex: null }), 0, tier)!.waitsForHand).toBe(true);
+  });
+
+  it('is free once the hands are played or the table has fewer than three active players', () => {
+    expect(exitTerms(table([seat({}, { commitmentFulfilled: true }), ...others]), 0, tier)!.penaltyFree).toBe(true);
+    expect(exitTerms(table([seat(), others[0]!, null, null]), 0, tier)!.penaltyFree).toBe(true);
   });
 });

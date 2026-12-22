@@ -1,4 +1,5 @@
-import { isPenaltyFreeExit, strikeConsequence } from '../../competitive/competitiveEngine';
+import { strikeConsequence } from '../../competitive/competitiveEngine';
+import type { ExitTerms } from '../../competitive/exitTerms';
 import type { CompetitiveTier } from '../../competitive/tiers';
 import type { CompetitiveSeatState } from '../../types/protocol';
 import { fmtInt } from './format';
@@ -6,9 +7,7 @@ import { fmtInt } from './format';
 interface Props {
   tier: CompetitiveTier;
   comp: CompetitiveSeatState;
-  /** Chips that would go back to the bankroll right now (stack incl. chips in the current hand). */
-  stack: number;
-  activePlayersCount: number;
+  terms: ExitTerms;
   /** Early leaves in the last 24 h before this one. */
   strikesInLast24h: number;
   leaving: boolean;
@@ -17,11 +16,10 @@ interface Props {
 }
 
 /** Transparent exit dialog: exactly what leaving now costs or pays. */
-export default function CompetitiveExitModal({ tier, comp, stack, activePlayersCount, strikesInLast24h, leaving, onStay, onLeave }: Props) {
-  const free = isPenaltyFreeExit({ commitmentFulfilled: comp.commitmentFulfilled, isBroke: stack <= 0, activePlayersCount });
+export default function CompetitiveExitModal({ tier, comp, terms, strikesInLast24h, leaving, onStay, onLeave }: Props) {
   const missing = Math.max(0, comp.requiredActiveHands - comp.activeHandsPlayed);
   const next = strikeConsequence(tier, strikesInLast24h + 1);
-  const escrow = Math.max(0, comp.escrowRp);
+  const escrow = Math.max(0, terms.rp);
   const z = fmtInt(next.rpDeduction);
   const lostEscrow = escrow > 0 ? `verfallen deine +${fmtInt(escrow)} RP aus dieser Runde und ` : '';
 
@@ -31,23 +29,22 @@ export default function CompetitiveExitModal({ tier, comp, stack, activePlayersC
         <h2 className="kc-modal-title" id="kc-exit-title">
           Tisch verlassen?
         </h2>
-        {free ? (
+        {terms.penaltyFree ? (
           <>
             <p className="kc-modal-text">
-              {comp.commitmentFulfilled ? 'Deine Pflicht-Hände sind gespielt.' : stack <= 0 ? 'Dein Stack ist aufgebraucht.' : 'Der Tisch hat weniger als drei aktive Spieler.'} Du kannst
+              {comp.commitmentFulfilled ? 'Deine Pflicht-Hände sind gespielt.' : terms.payout <= 0 && !terms.waitsForHand ? 'Dein Stack ist aufgebraucht.' : 'Der Tisch hat weniger als drei aktive Spieler.'} Du kannst
               straffrei gehen.
             </p>
             <dl className="kc-summary-grid is-two">
               <div>
                 <dt>Voraussichtlich</dt>
-                <dd className={`kc-num ${comp.escrowRp > 0 ? 'is-pos' : comp.escrowRp < 0 ? 'is-neg' : ''}`}>
-                  {comp.escrowRp > 0 ? '+' : comp.escrowRp < 0 ? '−' : '±'}
-                  {fmtInt(Math.abs(comp.escrowRp))} RP
+                <dd className={`kc-num ${terms.waitsForHand ? '' : terms.rp > 0 ? 'is-pos' : terms.rp < 0 ? 'is-neg' : ''}`}>
+                  {terms.waitsForHand ? 'offen' : `${terms.rp > 0 ? '+' : terms.rp < 0 ? '−' : '±'}${fmtInt(Math.abs(terms.rp))} RP`}
                 </dd>
               </div>
               <div>
                 <dt>Zurück in die Bankroll</dt>
-                <dd className="kc-num">{fmtInt(stack)} Chips</dd>
+                <dd className="kc-num">{terms.waitsForHand ? 'offen' : `${fmtInt(terms.payout)} Chips`}</dd>
               </div>
             </dl>
           </>
@@ -72,6 +69,12 @@ export default function CompetitiveExitModal({ tier, comp, stack, activePlayersC
             )}
           </p>
         )}
+        {terms.leftInPot > 0 && (
+          <p className="kc-modal-note is-warn" data-qa="exit-left-in-pot">
+            Deine laufende Hand wird gefoldet: <span className="kc-num">{fmtInt(terms.leftInPot)}</span> Chips bleiben im Pot.
+          </p>
+        )}
+        {terms.waitsForHand && <p className="kc-modal-note">Deine Hand läuft noch. Abgerechnet wird, sobald sie zu Ende ist.</p>}
         {leaving ? (
           <p className="kc-modal-note" role="status">
             Abrechnung läuft …
@@ -81,8 +84,8 @@ export default function CompetitiveExitModal({ tier, comp, stack, activePlayersC
             <button type="button" className="kc-primary" onClick={onStay} autoFocus>
               Am Tisch bleiben
             </button>
-            <button type="button" className={free ? 'kc-secondary' : 'kc-secondary is-alarm'} data-qa="competitive-leave" onClick={onLeave}>
-              {free ? 'Tisch verlassen' : 'Trotzdem verlassen'}
+            <button type="button" className={terms.penaltyFree ? 'kc-secondary' : 'kc-secondary is-alarm'} data-qa="competitive-leave" onClick={onLeave}>
+              {terms.penaltyFree ? 'Tisch verlassen' : 'Trotzdem verlassen'}
             </button>
           </div>
         )}
