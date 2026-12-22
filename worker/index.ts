@@ -10,6 +10,7 @@ import type * as Party from 'partykit/server';
 import type { RoomStorageLike } from '../party/persistence/outbox';
 import type { D1Like } from '../party/persistence/ingest';
 import { ledgerSender, runTransport, WAKE_DELAY_MS } from '../party/persistence/transport';
+import { readJson } from '../party/readJson';
 import { parseCompetitiveRoomCode } from '../party/roomConfig';
 import { isListableCode } from '../src/utils/publicCasual';
 import PokerRoom from '../party/pokerRoom';
@@ -17,6 +18,7 @@ import { MatchDirectory, bracketOfCode, type MatchEnv } from './matchDirectory';
 import { checkedResume, opsStatus, poolMismatches, tokenMatches, type OpsResult } from '../party/persistence/ops';
 import { getServerByName } from 'partyserver';
 import { handleAccount, type AccountEnv } from './accounts';
+import { logFailure } from './logFailure';
 import { gateParty } from './partyGate';
 
 export { MatchDirectory };
@@ -50,7 +52,9 @@ export class Main extends Server<Env> {
         try {
           const m = poolMismatches(this.ctx.storage as unknown as RoomStorageLike, pool);
           if (m.rows) console.error(JSON.stringify({ evt: 'outbox_pool_mismatch', room: this.name, rows: m.rows, firstSeq: m.firstSeq }));
-        } catch { /* no outbox table yet */ }
+        } catch (err) {
+          logFailure('outbox_pool_check_failed', err, { room: this.name });
+        }
       }
       // A matchmaker room re-attaches itself on every (re)start. Its pool is fixed by the code (R11), so no local
       // sims arrive; without the listener it would never report, the directory (in memory, empty after a deploy)
@@ -70,7 +74,7 @@ export class Main extends Server<Env> {
         this.poker.table.attachRegulars({
           lease: (count, exclude) => stub.leaseRegulars(code, count, exclude),
           renew: (names) => stub.renewRegulars(code, names),
-          release: (names) => this.ctx.waitUntil(stub.releaseRegulars(code, names).catch(() => {})),
+          release: (names) => this.ctx.waitUntil(stub.releaseRegulars(code, names).catch(err => logFailure('regulars_release_failed', err, { room: code }))),
         });
       }
     }
@@ -88,8 +92,8 @@ export class Main extends Server<Env> {
       const current = await this.ctx.storage.getAlarm();
       if (current === null || current > at) await this.ctx.storage.setAlarm(at);
       return true;
-    } catch {
-      console.error(JSON.stringify({ evt: 'outbox_wake_failed', room: this.name }));
+    } catch (err) {
+      logFailure('outbox_wake_failed', err, { room: this.name });
       return false;
     }
   }
@@ -109,7 +113,7 @@ export class Main extends Server<Env> {
     // Regular names first (renew seated ones, lease a few), so the first bots a person sees can be regulars.
     // The socket opens only after onConnect resolves; a slow directory costs at most REGULARS_WAIT_MS.
     const room = this.room;
-    await Promise.race([room.table.prepareRegulars().catch(() => {}), new Promise(r => setTimeout(r, REGULARS_WAIT_MS))]);
+    await Promise.race([room.table.prepareRegulars().catch(err => logFailure('regulars_lease_failed', err, { room: this.name })), new Promise(r => setTimeout(r, REGULARS_WAIT_MS))]);
     return room.onConnect(conn as unknown as Party.Connection, ctx as unknown as Party.ConnectionContext);
   }
 
@@ -171,7 +175,7 @@ export class Main extends Server<Env> {
         // The promise goes back to the table: only a confirmed report counts as delivered (Codex re-review W4).
         report: (r) => {
           const sent = stub.report(code, r);
-          this.ctx.waitUntil(sent.catch(() => {}));
+          this.ctx.waitUntil(sent.catch(err => logFailure('match_report_failed', err, { room: code })));
           return sent;
         },
       });
@@ -243,8 +247,7 @@ async function ops(request: Request, url: URL, env: Env): Promise<Response> {
     return json(status);
   }
   if (request.method !== 'POST') return json({ error: 'METHOD_NOT_ALLOWED' }, 405);
-  let body: { action?: unknown; eventId?: unknown } = {};
-  try { body = await request.json(); } catch { /* handled below */ }
+  const body = ((await readJson(request.body, 4096)) ?? {}) as { action?: unknown; eventId?: unknown };
   let result: OpsResult;
   if (body.action === 'resume' && typeof body.eventId === 'string' && body.eventId.length <= 200) {
     result = await stub.opsResume(body.eventId);
