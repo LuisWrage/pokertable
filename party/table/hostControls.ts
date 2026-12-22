@@ -80,10 +80,10 @@ export class HostControls {
       return;
     }
     if (this.table.hand) {
-      this.table.pendingBlinds = { smallBlind, bigBlind }; // takes effect with the next hand
+      this.table.setup.pendingBlinds = { smallBlind, bigBlind }; // takes effect with the next hand
     } else {
-      this.table.pendingBlinds = null;
-      this.table.changeConfig({ smallBlind, bigBlind });
+      this.table.setup.pendingBlinds = null;
+      this.table.setup.change({ smallBlind, bigBlind });
     }
   }
 
@@ -192,7 +192,7 @@ export class HostControls {
 
   handleSetFillBots(enabled: boolean): void {
     if (this.table.state.config.fillEmptySeatsWithBots === enabled) return;
-    this.table.changeConfig({ fillEmptySeatsWithBots: enabled });
+    this.table.setup.change({ fillEmptySeatsWithBots: enabled });
     this.table.bots.sync();
   }
 }

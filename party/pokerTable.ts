@@ -25,7 +25,6 @@ import type {
   LedgerEntry,
   PlayerActionType,
   PublicTableState,
-  RoomConfig,
   ServerMessage,
   Street,
 } from '../src/types/protocol';
@@ -50,12 +49,8 @@ import {
   bracketOfCode,
   buildCompetitiveRoomConfig,
   buildRoomConfig,
-  hashPassword,
-  normalizeInviteKey,
-  normalizePassword,
   parseCompetitiveRoomCode,
   randomHex,
-  safeEqual,
   type RoomSetupInput,
   type SetupStore,
 } from './roomConfig';
@@ -94,6 +89,7 @@ import {
 import { PhaseClock } from './table/phaseClock';
 import { Reveal } from './table/reveal';
 import { Seating } from './table/seating';
+import { RoomSetup } from './table/setup';
 
 /**
  * One room of the poker table: transport-agnostic and server-authoritative. The room wrapper (pokerRoom.ts) hands in
@@ -113,8 +109,6 @@ export class PokerTable {
   readonly logger: Pick<Console, 'error'>;
 
   state: ServerTableState;
-  passwordHash: string | null = null;
-  private explicitlyConfigured = false;
   readonly conns = new Map<string, ConnInfo>();
   /** Seated players only. Players who leave are moved to `departed` (compact, capped). */
   readonly players = new Map<string, PlayerMeta>();
@@ -130,14 +124,11 @@ export class PokerTable {
   readonly codePool: 'practice' | 'ranked' | null;
   readonly publicCasual: boolean;
   onCasualReport?: (report: CasualReport) => void;
-  /** Public table of a player: key of the invite link. Server-only, never part of the state. */
-  private inviteKey: string | null = null;
   private lastCasualReport = '';
   private lastReportAt = 0;
   handCounter = 0;
   autoDeal = false;
-  pendingBlinds: { smallBlind: number; bigBlind: number } | null = null;
-  private readonly setupStore?: SetupStore;
+  readonly setupStore?: SetupStore;
 
   private turnTimer: ReturnType<typeof setTimeout> | null = null;
   private autoStartTimer: ReturnType<typeof setTimeout> | null = null;
@@ -159,6 +150,7 @@ export class PokerTable {
   readonly host = new HostControls(this);
   readonly seating = new Seating(this);
   readonly connections = new Connections(this);
+  readonly setup = new RoomSetup(this);
 
   constructor(opts: PokerTableOptions) {
     this.roomCode = opts.roomCode;
@@ -181,22 +173,22 @@ export class PokerTable {
       // Competitive tables are configured by their code alone (fixed tier rules, never by query / HTTP setup).
       this.state = emptyTable(this.roomCode, buildCompetitiveRoomConfig(this.roomCode, competitiveTier));
       this.state.competitive = { tierId: competitiveTier, shotClockSec: this.state.config.turnTimerSec, rabbitHuntEnabled: false };
-      this.explicitlyConfigured = true;
+      this.setup.configured = true;
     } else if (this.publicCasual) {
       this.state = emptyTable(this.roomCode, buildRoomConfig(this.roomCode, {
         smallBlind: 5, bigBlind: 10, startingStack: balancing.stacks.startBB * 10,
         maxSeats: balancing.publicTable.seats, turnTimerSec: 25, fillEmptySeatsWithBots: true,
       }));
-      this.explicitlyConfigured = true;
+      this.setup.configured = true;
       this.bots.classicSeat = this.botRng() < 0.28 ? 1 : -1;
     } else {
       this.setupStore = opts.setupStore;
       const saved = this.setupStore?.load() ?? null;
       this.state = emptyTable(this.roomCode, saved?.config ?? buildRoomConfig(this.roomCode, null));
       if (saved) {
-        this.passwordHash = saved.passwordHash;
-        this.inviteKey = saved.inviteKey;
-        this.explicitlyConfigured = true;
+        this.setup.passwordHash = saved.passwordHash;
+        this.setup.inviteKey = saved.inviteKey;
+        this.setup.configured = true;
       }
     }
   }
@@ -230,7 +222,7 @@ export class PokerTable {
   configure(setup: RoomSetupInput): Promise<boolean> {
     let ok = false;
     return this.enqueue(async () => {
-      ok = await this.applySetup(setup, null);
+      ok = await this.setup.apply(setup, null);
       if (ok) {
         this.bots.sync();
         this.broadcastState();
@@ -242,8 +234,8 @@ export class PokerTable {
     const c = this.state.config;
     return {
       roomCode: this.roomCode,
-      configured: this.explicitlyConfigured,
-      hasPassword: this.passwordHash !== null,
+      configured: this.setup.configured,
+      hasPassword: this.setup.passwordHash !== null,
       mode: c.mode,
       maxSeats: c.maxSeats,
       seatsTaken: this.state.seats.filter(Boolean).length,
@@ -431,43 +423,6 @@ export class PokerTable {
     for (const [connId, info] of this.conns) if (info.authorized) this.send(connId, msg);
   }
 
-  async applySetup(setup: RoomSetupInput, creatorConnId: string | null): Promise<boolean> {
-    if (this.explicitlyConfigured) return false;
-    if (this.state.seats.some(Boolean) || this.chairs.claimed.size > 0 || this.hand) return false;
-    const config = buildRoomConfig(this.roomCode, setup);
-    const open = config.visibility === 'public';
-    const pw = open ? null : normalizePassword(setup.password); // a public table is open to everyone
-    this.inviteKey = open ? setup.inviteKey ?? null : null;
-    this.passwordHash = pw ? await hashPassword(this.roomCode, pw) : null;
-    this.state.seats = Array.from({ length: config.maxSeats }, () => null);
-    this.explicitlyConfigured = true;
-    this.changeConfig(config);
-    if (this.passwordHash) {
-      // Sockets that connected before the room got its password must prove it now.
-      for (const [connId, info] of this.conns) {
-        if (connId === creatorConnId || !info.authorized) continue;
-        info.authorized = false;
-        this.synced.delete(connId);
-        this.sendError(connId, 'PASSWORD_REQUIRED', 'Dieser Tisch ist passwortgeschützt.');
-      }
-    }
-    return true;
-  }
-
-  changeConfig(patch: Partial<RoomConfig>): void {
-    this.state.config = { ...this.state.config, ...patch };
-    // A room nobody set up stays without a trace: looking at a random code must not fill the storage.
-    if (this.explicitlyConfigured) {
-      this.setupStore?.save({ config: this.state.config, passwordHash: this.passwordHash, inviteKey: this.inviteKey });
-    }
-  }
-
-  private applyPendingBlinds(): void {
-    if (!this.pendingBlinds) return;
-    this.changeConfig(this.pendingBlinds);
-    this.pendingBlinds = null;
-  }
-
   /* ------------------------------------- dispatching -------------------------------------- */
 
   private async dispatch(connId: string, msg: ClientMessage): Promise<void> {
@@ -615,11 +570,6 @@ export class PokerTable {
     return this.publicCasual || this.isOpenTable();
   }
 
-  bringsInvite(candidate: string | undefined): boolean {
-    const key = normalizeInviteKey(candidate);
-    return Boolean(key && this.inviteKey && safeEqual(key, this.inviteKey));
-  }
-
   /* --------------------------------------- hand flow -------------------------------------- */
 
   private eligibleSeatIndices(): number[] {
@@ -700,7 +650,7 @@ export class PokerTable {
     this.clearAutoStartTimer();
     this.clock.clear();
 
-    this.applyPendingBlinds();
+    this.setup.applyPendingBlinds();
     const cfg = this.state.config;
     const prevDealer = this.state.dealerSeatIndex;
     const dealer = eligible.find((i) => i > prevDealer) ?? eligible[0];
@@ -1477,7 +1427,7 @@ export class PokerTable {
         meta.pendingStackGrant = 0;
       }
     }
-    this.applyPendingBlinds();
+    this.setup.applyPendingBlinds();
 
     const handId = hand.handId;
     const hold = hand.reachedShowdown ? this.timings.showdownHoldMs : this.timings.showWindowMs;

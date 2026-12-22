@@ -35,14 +35,14 @@ export class Connections {
       this.table.conns.set(connId, conn);
 
       const setup = parseSetupFromQuery(params);
-      if (setup && (await this.table.applySetup(setup, connId))) {
+      if (setup && (await this.table.setup.apply(setup, connId))) {
         this.table.host.creatorConnId = connId;
         this.table.bots.sync();
         // The room only now knows that it is public: lease the first regular names before the first guest arrives.
         if (this.table.isOpenTable()) void this.table.names.prepare();
       }
-      conn.invited = this.table.isOpenTable() && (this.table.host.creatorConnId === connId || this.table.bringsInvite(params.inv));
-      if (!this.table.passwordHash || this.table.host.creatorConnId === connId) conn.authorized = true;
+      conn.invited = this.table.isOpenTable() && (this.table.host.creatorConnId === connId || this.table.setup.bringsInvite(params.inv));
+      if (!this.table.setup.passwordHash || this.table.host.creatorConnId === connId) conn.authorized = true;
 
       if (pid && token) {
         const meta = this.table.players.get(pid);
@@ -141,7 +141,7 @@ export class Connections {
 
   /** Password check for an unauthorized socket. Sends PASSWORD_REQUIRED / WRONG_PASSWORD on failure. */
   async checkPassword(connId: string, candidate: string | undefined): Promise<boolean> {
-    if (!this.table.passwordHash) return true;
+    if (!this.table.setup.passwordHash) return true;
     const pw = normalizePassword(candidate);
     if (!pw) {
       this.table.sendError(connId, 'PASSWORD_REQUIRED', 'Dieser Tisch ist passwortgeschützt.');
@@ -151,7 +151,7 @@ export class Connections {
       this.table.sendError(connId, 'PASSWORD_LOCKED', 'Zu viele falsche Passwörter. Bitte warte kurz.');
       return false;
     }
-    if (safeEqual(await hashPassword(this.table.roomCode, pw), this.table.passwordHash)) return true;
+    if (safeEqual(await hashPassword(this.table.roomCode, pw), this.table.setup.passwordHash)) return true;
     this.passwordGuesses.left -= 1;
     this.table.sendError(connId, 'WRONG_PASSWORD', 'Falsches Passwort.');
     const conn = this.table.conns.get(connId);

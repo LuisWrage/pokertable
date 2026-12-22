@@ -1,0 +1,63 @@
+import type { RoomConfig } from '../../src/types/protocol';
+import type { PokerTable } from '../pokerTable';
+import {
+  buildRoomConfig,
+  hashPassword,
+  normalizeInviteKey,
+  normalizePassword,
+  safeEqual,
+  type RoomSetupInput,
+} from '../roomConfig';
+
+/** The rules of this table: set once by its creator, changed by the host, kept across a server restart. */
+export class RoomSetup {
+  passwordHash: string | null = null;
+  configured = false;
+  /** Public table of a player: key of the invite link. Server-only, never part of the state. */
+  inviteKey: string | null = null;
+  pendingBlinds: { smallBlind: number; bigBlind: number } | null = null;
+
+  constructor(private readonly table: PokerTable) {}
+
+  async apply(setup: RoomSetupInput, creatorConnId: string | null): Promise<boolean> {
+    if (this.configured) return false;
+    if (this.table.state.seats.some(Boolean) || this.table.chairs.claimed.size > 0 || this.table.hand) return false;
+    const config = buildRoomConfig(this.table.roomCode, setup);
+    const open = config.visibility === 'public';
+    const pw = open ? null : normalizePassword(setup.password); // a public table is open to everyone
+    this.inviteKey = open ? setup.inviteKey ?? null : null;
+    this.passwordHash = pw ? await hashPassword(this.table.roomCode, pw) : null;
+    this.table.state.seats = Array.from({ length: config.maxSeats }, () => null);
+    this.configured = true;
+    this.change(config);
+    if (this.passwordHash) {
+      // Sockets that connected before the room got its password must prove it now.
+      for (const [connId, info] of this.table.conns) {
+        if (connId === creatorConnId || !info.authorized) continue;
+        info.authorized = false;
+        this.table.synced.delete(connId);
+        this.table.sendError(connId, 'PASSWORD_REQUIRED', 'Dieser Tisch ist passwortgeschützt.');
+      }
+    }
+    return true;
+  }
+
+  change(patch: Partial<RoomConfig>): void {
+    this.table.state.config = { ...this.table.state.config, ...patch };
+    // A room nobody set up stays without a trace: looking at a random code must not fill the storage.
+    if (this.configured) {
+      this.table.setupStore?.save({ config: this.table.state.config, passwordHash: this.passwordHash, inviteKey: this.inviteKey });
+    }
+  }
+
+  applyPendingBlinds(): void {
+    if (!this.pendingBlinds) return;
+    this.change(this.pendingBlinds);
+    this.pendingBlinds = null;
+  }
+
+  bringsInvite(candidate: string | undefined): boolean {
+    const key = normalizeInviteKey(candidate);
+    return Boolean(key && this.inviteKey && safeEqual(key, this.inviteKey));
+  }
+}
