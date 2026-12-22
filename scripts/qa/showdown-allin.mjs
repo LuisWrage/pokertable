@@ -16,6 +16,7 @@ const BOARD = ['3C', 'JH', '6S', '5S', 'KC'];
 
 const RECORDER = () => {
   window.__rec = { on: false, t0: 0, frames: [], added: {}, anims: [] };
+  const codeOf = (img) => img?.getAttribute('src')?.match(/([2-9TJQKA][CDHS])\.svg/)?.[1] ?? '';
   const vis = (el) => { let op = 1; for (let e = el; e && e.nodeType === 1; e = e.parentElement) { const cs = getComputedStyle(e); if (cs.visibility === 'hidden' || cs.display === 'none') return 0; op *= Number(cs.opacity); } return op; };
   const faceUp = (el) => { if (vis(el) < 0.5) return false; let flipped = false; for (let e = el; e && !e.classList?.contains('kyoto-stage'); e = e.parentElement) { const m = new DOMMatrixReadOnly(getComputedStyle(e).transform); if (m.m11 < 0) flipped = !flipped; } const r = el.getBoundingClientRect(); return !flipped && r.width > 3; };
   // Every card image that enters the DOM while recording, by card: a second entry is a second deal / throw.
@@ -25,7 +26,7 @@ const RECORDER = () => {
       if (n.nodeType !== 1) continue;
       for (const img of [n, ...n.querySelectorAll('img.kyoto-card[alt]')]) {
         if (!(img.matches && img.matches('img.kyoto-card[alt]')) || !img.alt || img.closest('.kd-card, .kyoto-ledger-hands, [role="dialog"]')) continue;
-        (R.added[img.alt] ??= []).push(Math.round(performance.now() - R.t0));
+        (R.added[codeOf(img)] ??= []).push(Math.round(performance.now() - R.t0));
       }
     }
   }).observe(document, { childList: true, subtree: true });
@@ -33,13 +34,13 @@ const RECORDER = () => {
     const R = window.__rec; if (!R.on) return;
     const img = e.target.matches?.('img.kyoto-card[alt]') ? e.target : e.target.querySelector?.('img.kyoto-card[alt]');
     const host = e.target.closest?.('[data-qa="board-card"], .kyoto-table-show, .m-opp-cards, .m-hero-card, .pt-hc, [data-qa="hero-cards"]');
-    if (host || img) R.anims.push({ t: Math.round(performance.now() - R.t0), name: e.animationName, card: img?.alt ?? '', cls: String(e.target.className).slice(0, 40) });
+    if (host || img) R.anims.push({ t: Math.round(performance.now() - R.t0), name: e.animationName, card: codeOf(img), cls: String(e.target.className).slice(0, 40) });
   }, true);
   const tick = () => {
     const R = window.__rec;
     if (R.on) {
       const q = (s) => [...document.querySelectorAll(s)];
-      const faces = q('.kyoto-stage img.kyoto-card[alt]').filter((el) => el.alt && faceUp(el)).map((el) => el.alt);
+      const faces = q('.kyoto-stage img.kyoto-card[alt]').filter((el) => el.alt && faceUp(el)).map(codeOf);
       R.frames.push({
         t: Math.round(performance.now() - R.t0),
         faces,
