@@ -14,8 +14,8 @@
 .lc-pane-title { margin: 0; font-size: var(--text-16); font-weight: 700; letter-spacing: -0.01em; color: var(--lc-text); }
 .lc-pane-note { margin: 0; max-width: 46ch; font-size: var(--text-13); line-height: 1.45; color: var(--lc-dim); }
 .lc-paths .lc-pane-note { margin-bottom: auto; }
-.lc-paths-pair { display: flex; gap: 12px; }
-.lc-paths-pair .lc-ghost { padding: 0 22px; }
+.lc-paths-pair { display: flex; align-self: stretch; gap: 12px; }
+.lc-paths-pair .lc-ghost { flex: 0 1 176px; min-width: max-content; padding: 0 8px; }
 .lc-error { margin: 0; font-size: var(--text-13); line-height: 1.4; color: var(--signal-loss); }
 .lc-nowrap { white-space: nowrap; }
 
@@ -231,9 +231,8 @@
 @media (max-width: 340px) {
   /* 320px: five seats still get 44px each. */
   .lc-set { gap: 0; }
-  .lc-set-name { width: 72px; font-size: var(--text-13); }
-  .lc-set-note { font-size: var(--text-11); }
-  .lc-rail:not(.lc-access) { margin-right: -4px; }
+  .lc-set-name { width: 68px; font-size: var(--text-13); }
+  .lc-set-note { font-size: var(--text-10); }
   .lc-set-summary { font-size: var(--text-12); }
   .lc-set--fold .kyoto-ui-icon { margin-left: 6px; }
 }

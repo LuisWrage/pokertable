@@ -23,6 +23,12 @@ const stepAudit = ({ main, touch }) => {
   if (!r || r.top < 0 || r.bottom > innerHeight + 0.5 || !(top === cta || cta.contains(top))) out.push(`${main} is not on the screen`);
   for (const cell of dock.querySelectorAll('.lc-rail-option, .lc-set-name, .lc-set-summary, .lc-ghost, .lc-cta')) {
     if (shown(cell) && cell.scrollWidth > cell.clientWidth + 1) out.push(`"${cell.textContent}" is wider than its cell`);
+    const list = cell.closest('.lc-set-list')?.getBoundingClientRect();
+    if (list && shown(cell) && cell.getBoundingClientRect().right > list.right + 0.5) out.push(`"${cell.textContent}" is cut at the edge of the list`);
+  }
+  const buttons = [...dock.querySelectorAll('.lc-ghost, .lc-cta')].filter(shown).map((b) => [b.textContent, b.getBoundingClientRect()]);
+  for (const [i, [name, a]] of buttons.entries()) {
+    for (const [other, b] of buttons.slice(i + 1)) if (a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom) out.push(`"${name}" runs under "${other}"`);
   }
   if (touch) {
     for (const b of dock.querySelectorAll('button, input')) {

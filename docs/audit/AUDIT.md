@@ -26,7 +26,7 @@ Diese Datei ist das Gedächtnis des Audits: jeder Befund steht hier mit Beleg, U
 | --- | --- | --- |
 | 1 | Regeln, Fairness und Abrechnung: A-1, A-2, B-1 bis B-7, C-1 bis C-4, C-9, C-10 | behoben, jeder Fall mit eigenem Test |
 | 2 | Tische überstehen Neustart und Verbindungsabbruch: B-5, C-12, C-14, K-1 | behoben |
-| 3 | Kleine und quer gehaltene Bildschirme: D-1 bis D-22, D-51 bis D-66 | behoben bis auf gekürzte Namen am Handy (D-15) und das Tablet hochkant (D-29) |
+| 3 | Kleine und quer gehaltene Bildschirme: D-1 bis D-22, D-51 bis D-67 | behoben bis auf gekürzte Namen am Handy (D-15) und das Tablet hochkant (D-29) |
 | 4 | Gestaltungsdateien ohne Ordnung: G-1 bis G-9 | 18 statt 27 Dateien, benannte Farben und Ebenen, 247 statt 564 verschiedene Farbwerte |
 | 5 | Riesige Dateien: G-10, J-1 | Server in 24 Teile, Tischrahmen in Bausteine, Startseite lädt die Hälfte |
 
@@ -199,6 +199,7 @@ Beurteilt nur anhand von Bildern: 24 Bildschirme in 16 Größen (`scripts/qa/gal
 | D-64 | niedrig | 1024x768: Die offene Rangliste liegt auf dem Holzrand des Tisches. | Sie wich nur den Hockern aus. | Sie weicht auch dem Tisch aus und zeigt dann fünf statt sechs Zeilen. | behoben (`look.mjs`) |
 | D-65 | niedrig | Handy hochkant, neun Spieler im All-in: Die aufgedeckte Hand rechts verdeckt das Ende des Pot-Betrags („8 Pots 6,03 Mio“, bis 375 breit). Gefunden beim Durchsehen der Nachher-Bilder. | Der Betrag beginnt neben den Chips und war für die Lücke bis zur Hand zu breit. | Zeile bei sieben bis neun Plätzen eine Stufe kleiner und enger, auf kurzen Handys wächst sie mit dem Tisch mit. | behoben (`stress.mjs` prüft jetzt auch den Tisch mit allen im All-in, vorher rot) |
 | D-66 | niedrig | Handy hochkant, neun Spieler: Das kurze Wort „Fold“ über den Plätzen rechts liegt gut eine Sekunde lang zur Hälfte auf dem Holzrand (`text-zones.mjs 393x852 9`, war vorher genauso). | Der Holzrand läuft genau über diesen Plätzen entlang, rechts davon endet der Bildschirm. | Weiter innen läge „Raise“ bei drei Uhr auf der letzten Karte des Boards. | bleibt („Fold“ steht dauerhaft auch dunkel im Hocker) |
+| D-67 | niedrig | Neues Casual-Menü: Quer auf kleinen Handys (667x375) läuft „Mit Code beitreten“ unter den Knopf „Öffentlicher Runde beitreten“, bei 320 px Breite ist „50/100“ am Rand angeschnitten. Gefunden beim Zusammenführen mit PR 63. | Knöpfe mit fester Breite, Zeile breiter als ihre Liste. | Knöpfe teilen sich den Platz, der da ist; die Zeile endet an der Liste. | behoben (`lobby-casual.mjs` prüft jetzt beides, vorher rot) |
 
 ### E. Handy und Tablet
 
