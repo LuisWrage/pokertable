@@ -713,7 +713,6 @@ export default function RoomShell({ roomCode, inviteKey, navigate }: Props) {
           me={me}
           send={send}
           onLeave={conn.leaveSeat}
-          showBB={showBB}
           onExitToLobby={exitToLobby}
           competitive={competitiveDrawer}
           sheet
@@ -816,7 +815,6 @@ export default function RoomShell({ roomCode, inviteKey, navigate }: Props) {
         me={me}
         send={send}
         onLeave={conn.leaveSeat}
-        showBB={showBB}
         onExitToLobby={exitToLobby}
         competitive={competitiveDrawer}
         extras={flat ? menuSettings : undefined}

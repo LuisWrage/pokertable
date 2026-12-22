@@ -31,8 +31,6 @@ interface Props {
   stickerOpen?: boolean;
   /** Live choreography events of this seat (check ripple, call pulse, raise sweep, ...). */
   fx?: SeatActionEvent[];
-  /** Id of the seat's latest stamped action this hand (unused here since the rim plaque left; kept for callers). */
-  stampId?: number;
   /** The hand is decided (showdown / won): action plaques and the all-in frame step back. */
   handOver?: boolean;
   /** Spectator view of a bot stool: click takes the seat over ("Platz übernehmen"). */

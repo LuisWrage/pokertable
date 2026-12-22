@@ -132,7 +132,7 @@ export default function TableStage({
   const showdown = useMemo(() => computeShowdown(state, mySeatIndex), [state, mySeatIndex]);
   const lookOf = (code: CardCode) => lookFor(showdown, code);
 
-  const { events, lastStamp } = useSeatActionEvents(state, { heroPlayerId: mySeatIndex !== null ? state.seats[mySeatIndex]?.playerId ?? null : null });
+  const events = useSeatActionEvents(state, { heroPlayerId: mySeatIndex !== null ? state.seats[mySeatIndex]?.playerId ?? null : null });
   const { smallBlind, bigBlind } = state.config;
   const chipSet = useMemo(() => tableChips(smallBlind, bigBlind), [smallBlind, bigBlind]);
   const stageW = useStageWidth(stageRef);
@@ -411,7 +411,6 @@ export default function TableStage({
                 onOwnClick={onOwnSeat}
                 stickerOpen={isMe && stickerOpen}
                 fx={fx}
-                stampId={lastStamp[seat.playerId]}
                 handOver={handOver}
                 onTakeOver={
                   mySeatIndex === null && seat.isBot && !seat.reservedForPlayerId && state.config.mode !== 'competitive'

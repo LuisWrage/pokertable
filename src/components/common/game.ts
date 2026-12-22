@@ -115,15 +115,3 @@ export function tabledCardMask(seat: PublicSeatState, street: PublicTableState['
 export function cardSrc(code: CardCode): string {
   return `/assets/cards/4color/${code}.svg`;
 }
-
-export function chipBreakdown(amount: number): number[] {
-  const denoms = [1000, 500, 100, 25, 5, 1];
-  const out: number[] = [];
-  let rest = Math.max(0, Math.floor(amount));
-  for (const d of denoms) {
-    const n = Math.min(Math.floor(rest / d), 4);
-    rest -= Math.floor(rest / d) * d;
-    for (let i = 0; i < n; i++) out.push(d);
-  }
-  return out.slice(0, 7);
-}

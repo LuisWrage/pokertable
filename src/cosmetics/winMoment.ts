@@ -1,13 +1,12 @@
 /**
  * Win moments: a short effect at the winner's stool. Rare on purpose, so it stays worth something: only a pot decided
- * at a showdown, or one of at least WIN_MOMENT_MIN_BB big blinds. Never longer than WIN_MOMENT_MS, only after the pot
+ * at a showdown, or one of at least WIN_MOMENT_MIN_BB big blinds. At most 1.5 s, only after the pot
  * was paid out, never over the board or any number (the effect lives on the stool).
  */
 export const WIN_MOMENT_MIN_BB = 20;
 /** One cherry petal (viewBox 0 0 24 24) and its three washi tones. */
 export const PETAL_PATH = 'M12 1.5C16.8 4.2 19.6 9.4 18.6 14.6C17.6 19.2 14.6 22.2 12 22.6C9.4 22.2 6.4 19.2 5.4 14.6C4.4 9.4 7.2 4.2 12 1.5Z';
 export const PETAL_TONES = ['#EBC6C8', '#DCA6AE', '#F4DEDA'] as const;
-export const WIN_MOMENT_MS = 1500;
 
 export function shouldPlayWinMoment(ev: { showdown?: boolean; amount: number }, bigBlind: number): boolean {
   if (ev.showdown) return true;

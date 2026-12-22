@@ -25,14 +25,6 @@ const FAMILY: Partial<Record<SeatActionKind, CalloutKind>> = {
   win: 'win',
 };
 
-/** Total lifetime of each callout (ms): pop + hold + fade, matching the keyframes in seats.css. */
-export const CALLOUT_MS: Record<CalloutKind, number> = {
-  win: 260 + 1450 + 320,
-  raise: 220 + 1050 + 240,
-  check: 190 + 950 + 220,
-  fold: 170 + 850 + 220,
-};
-
 /**
  * The one callout a seat shows right now: WIN beats every action of the same hand (it ends the hand), otherwise the
  * newest finished action. Blinds, chip sweeps and pot slides never get a callout. Pure, for the tests.

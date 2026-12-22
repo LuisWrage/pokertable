@@ -299,22 +299,15 @@ const EVENT_TTL_MS = 3200;
 // Layout effects run before paint, so a held bet pile never flashes its new amount for a frame.
 const useIsoLayoutEffect = typeof window === 'undefined' ? useEffect : useLayoutEffect;
 
-export interface SeatActionEvents {
-  /** Events still playing (expire after a few seconds). */
-  events: SeatActionEvent[];
-  /** Latest stamped action (check/call/bet/raise/allin) per player id; never expires within a hand. */
-  lastStamp: Record<string, number>;
-}
-
 /**
- * Emits each derived event once (keyed by an increasing id) and plays its sound once via the
+ * The events still playing (they expire after a few seconds). Emits each derived event once (keyed by an increasing id) and plays its sound once via the
  * shared soundEngine, timed to the event's motion start. Sounds for seat actions and the pot win
  * live here only; RoomShell keeps deal/flip sounds. The hero's fold is voiced by FoldThrow.
  */
 export function useSeatActionEvents(
   state: PublicTableState,
   opts: { sound?: boolean; heroPlayerId?: string | null } = {},
-): SeatActionEvents {
+): SeatActionEvent[] {
   const sound = opts.sound ?? true;
   const heroRef = useRef<string | null>(null);
   heroRef.current = opts.heroPlayerId ?? null;
@@ -324,7 +317,6 @@ export function useSeatActionEvents(
   /** performance.now() at which the last chip slide lands. */
   const slidesUntil = useRef(0);
   const [events, setEvents] = useState<SeatActionEvent[]>([]);
-  const [lastStamp, setLastStamp] = useState<Record<string, number>>({});
 
   useEffect(
     () => () => {
@@ -341,7 +333,6 @@ export function useSeatActionEvents(
       for (const t of timers.current) window.clearTimeout(t);
       timers.current = [];
       setEvents([]);
-      setLastStamp({});
     }
     const now = performance.now();
     const drafts = afterRunningSlides(diffSeatActions(prev, state), (slidesUntil.current - now) / 1000);
@@ -349,14 +340,6 @@ export function useSeatActionEvents(
     slidesUntil.current = Math.max(slidesUntil.current, now + slidesLandS(drafts) * 1000);
     const fresh = drafts.map(d => ({ ...d, id: idRef.current++ }));
     setEvents((list) => [...list, ...fresh]);
-
-    const stamps: Record<string, number> = {};
-    for (const ev of fresh) {
-      if (ev.kind === 'check' || ev.kind === 'call' || ev.kind === 'bet' || ev.kind === 'raise' || ev.kind === 'allin') {
-        stamps[ev.playerId] = ev.id;
-      }
-    }
-    if (Object.keys(stamps).length > 0) setLastStamp((m) => ({ ...m, ...stamps }));
 
     let wonPlayed = false;
     const later = (ms: number, fn: () => void) => {
@@ -379,9 +362,8 @@ export function useSeatActionEvents(
     }
   }, [state]);
 
-  const current = useMemo(() => events.filter(e => (e.kind !== 'win' && e.kind !== 'return') || (
+  return useMemo(() => events.filter(e => (e.kind !== 'win' && e.kind !== 'return') || (
     e.roomCode === state.roomCode && e.handId === state.handId &&
     state.seats[e.seatIndex]?.playerId === e.playerId
   )), [events, state]);
-  return { events: current, lastStamp };
 }

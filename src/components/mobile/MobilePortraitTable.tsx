@@ -329,7 +329,7 @@ export default function MobilePortraitTable({
   const showdown = useMemo(() => computeShowdown(state, mySeatIndex), [state, mySeatIndex]);
   const lookOf = (code: CardCode) => lookFor(showdown, code);
 
-  const { events } = useSeatActionEvents(state, { heroPlayerId: mySeatIndex !== null ? state.seats[mySeatIndex]?.playerId ?? null : null });
+  const events = useSeatActionEvents(state, { heroPlayerId: mySeatIndex !== null ? state.seats[mySeatIndex]?.playerId ?? null : null });
   // No `ownGlide` here: only the 16:9 table draws the hero's own commit glide (HeroChipBetting). On the phone the
   // own bet flies like every other one.
   const { flights, winLabels, betHold, stackHold, betChips, potPile, removeFlight } = useChipFlights(state, events, flightSlotOf, POT_CENTER);

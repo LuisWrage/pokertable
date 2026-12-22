@@ -4,7 +4,6 @@ import { balancing as cfg, inventoryWeights } from './config/balancing.config';
 import { generateBotName } from './botNames';
 
 const { profiles, publicTable } = cfg;
-export type Archetype = keyof typeof profiles.stylePct;
 export type Reaction = keyof typeof cfg.reactions.pct;
 
 export function choose<T>(values: readonly T[], rng: Rng): T {

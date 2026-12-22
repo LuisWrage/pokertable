@@ -24,7 +24,6 @@ interface Props {
   me: PublicSeatState | null;
   send: (msg: ClientMessage) => void;
   onLeave: () => void;
-  showBB?: boolean;
   /** Leave the room and return to the start lobby. */
   onExitToLobby: () => void;
   /** Phone layout: bottom sheet with the table settings on top and a quiet note at the very bottom. */

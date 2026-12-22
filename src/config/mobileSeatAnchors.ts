@@ -78,8 +78,6 @@ export const BOARD_GAP = 1.03;
 
 /** Table: x from 3 to 97 with half-round caps (radius 47). */
 export const TABLE_X = { left: 3, right: 97 } as const;
-/** Visible Hinoki wood of the rail (16.5px on a 393px phone). */
-export const TABLE_WOOD = 4.2;
 /** Wood + dark padded edge: the blue cloth starts here. */
 export const TABLE_RAIL = 5.5;
 /** Cream betting line: distance from the outer table edge. */

@@ -25,13 +25,6 @@ export function fmtOnTable(n: number, bigBlind: number, asBB: boolean): string {
   return `${millions.format(Math.floor(n / (MILLION / 100)) / 100)} Mio`;
 }
 
-export function initials(name: string): string {
-  const parts = name.trim().split(/\s+/);
-  const first = parts[0]?.[0] ?? '?';
-  const second = parts.length > 1 ? parts[1]?.[0] ?? '' : '';
-  return (first + second).toUpperCase();
-}
-
 export async function copyText(text: string): Promise<boolean> {
   try {
     await navigator.clipboard.writeText(text);
