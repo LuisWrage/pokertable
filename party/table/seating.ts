@@ -1,6 +1,5 @@
 import type { ServerSeatState } from '../../src/engine/pokerEngine';
 import type { ClientMessage, CompetitiveJoinInfo } from '../../src/types/protocol';
-import type { PokerTable } from '../pokerTable';
 import { randomHex, safeEqual } from '../roomConfig';
 import {
   applyLoadout,
@@ -12,6 +11,7 @@ import {
   type PlayerMeta,
 } from './model';
 import { LIMITS } from './options';
+import type { Table } from './table';
 
 /** Sitting down and getting up: buy-in, return with the remembered stack, cash-out, ledger memory. */
 export class Seating {
@@ -20,7 +20,7 @@ export class Seating {
   readonly ledgerOrder = new Map<string, number>();
   ledgerSeq = 0;
 
-  constructor(private readonly table: PokerTable) {}
+  constructor(private readonly table: Table) {}
 
   async handleJoin(
     connId: string,
@@ -393,7 +393,7 @@ export class Seating {
         tierId: this.table.state.config.tierId,
       });
     } catch (err) {
-      this.table.logger.error('[pokerTable] onPlayerCashOut failed', err);
+      this.table.logger.error('[table] onPlayerCashOut failed', err);
     }
   }
 

@@ -8,13 +8,13 @@ import {
 } from '../../src/competitive/competitiveEngine';
 import type { ServerSeatState } from '../../src/engine/pokerEngine';
 import type { CompetitiveSessionSettlement } from '../../src/types/protocol';
-import type { PokerTable } from '../pokerTable';
 import { randomHex } from '../roomConfig';
 import type { CompetitiveTrack, HandState, PlayerMeta } from './model';
+import type { Table } from './table';
 
 /** Competitive tables: hands that count, absent players and the vote about them, settling a session. */
 export class CompetitiveSessions {
-  constructor(private readonly table: PokerTable) {}
+  constructor(private readonly table: Table) {}
 
   newTrack(buyIn: number, strikesInLast24h: number, currentRp: number): CompetitiveTrack {
     return {

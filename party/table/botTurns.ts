@@ -9,15 +9,15 @@ import {
 import type { ServerSeatState } from '../../src/engine/pokerEngine';
 import { between, thinkMs, varyMove } from '../botProfile';
 import { practiceMove } from '../botSkill';
-import type { PokerTable } from '../pokerTable';
 import type { PlayerMeta } from './model';
+import type { Table } from './table';
 
 /** The turn of a bot: it decides at once, acts after a thinking pause and goes through the same rules as a person. */
 export class BotTurns {
   /** Pending bot move of the active seat. Cleared with the turn timer (hand end, pause, reset, dispose). */
   timer: ReturnType<typeof setTimeout> | null = null;
 
-  constructor(private readonly table: PokerTable) {}
+  constructor(private readonly table: Table) {}
 
   /** Position class of a dealt-in seat, counted clockwise from the small blind. */
   private position(seatIndex: number): BotPosition {
@@ -95,7 +95,7 @@ export class BotTurns {
     const move = legalizeBotAction(decision, this.context(seat, meta));
     const err = this.table.betting.apply(seatIndex, move.action, move.amount, 'bot');
     if (err) {
-      this.table.logger.error('[pokerTable] bot move rejected', err);
+      this.table.logger.error('[table] bot move rejected', err);
       const canCheck = seat.currentBet >= this.table.state.currentHighBet;
       this.table.betting.apply(seatIndex, canCheck ? 'check' : 'fold', undefined, 'bot');
     }

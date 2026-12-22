@@ -3,15 +3,15 @@ import type { CardCode, Street } from '../../src/types/protocol';
 import { balancing } from '../config/balancing.config';
 import { outboxFull, pruneDelivered } from '../persistence/outbox';
 import { pruneForCapacity } from '../persistence/transport';
-import type { PokerTable } from '../pokerTable';
 import { randomHex } from '../roomConfig';
 import type { HandState } from './model';
+import type { Table } from './table';
 
 /** Starting a hand and dealing: blinds, hole cards, streets, the runout after an all-in. */
 export class Dealing {
   private autoStartTimer: ReturnType<typeof setTimeout> | null = null;
 
-  constructor(private readonly table: PokerTable) {}
+  constructor(private readonly table: Table) {}
 
   /** Once a game has started, a connected spectator or busted seat may keep watching. */
   private canDeal(eligible: number[]): boolean {

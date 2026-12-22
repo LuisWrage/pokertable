@@ -40,7 +40,7 @@ export function checkContext(raw: string, e: SettledHandEvent): ContextCheck {
   const i = c.instance;
   if (!isObj(i) || !isStr(i.roomCode, 64) || !(i.tier === null || isStr(i.tier, 32)) || !isInt(i.capacity)
     || i.capacity < 2 || i.capacity > 9 || !isInt(i.openedMs)) return { ok: false, reason: 'context instance' };
-  // The room writes roomCode = instanceId (party/pokerTable.ts settlement()). Anything else
+  // The room writes roomCode = instanceId (`eventOf` in party/table/settlement.ts). Anything else
   // is local corruption and must not register a foreign room code (live_room index) under this instance.
   if (i.roomCode !== e.instanceId) return { ok: false, reason: 'context instance' };
   if (!Array.isArray(c.players) || !Array.isArray(c.visits)) return { ok: false, reason: 'context shape' };

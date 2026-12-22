@@ -1,8 +1,8 @@
 import { isRegularName } from '../botNames';
 import { profileName } from '../botProfile';
-import type { PokerTable } from '../pokerTable';
 import { nameKeyOf, type PlayerMeta } from './model';
 import type { RegularNameClient } from './options';
+import type { Table } from './table';
 
 /** Share of new unmarked bots that come from the regular cast; the rest get a fresh generated name. */
 const REGULAR_SHARE = 0.9;
@@ -19,7 +19,7 @@ export class BotNames {
   private renewTimer: ReturnType<typeof setInterval> | null = null;
   private idleTimer: ReturnType<typeof setTimeout> | null = null;
 
-  constructor(private readonly table: PokerTable) {}
+  constructor(private readonly table: Table) {}
 
   pick(): string {
     const used = this.usedKeys();

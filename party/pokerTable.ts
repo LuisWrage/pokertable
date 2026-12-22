@@ -1,449 +1,153 @@
-import { getTier, type CompetitiveTier } from '../src/competitive/tiers';
 import type { BotStyle } from '../src/engine/botBrain';
-import { createCasualEconomyAdapter } from '../src/engine/economyHooks';
-import {
-  createShuffledDeck,
-  sanitizeStateForPlayer,
-  type PotContribution,
-  type ServerSeatState,
-  type ServerTableState,
-} from '../src/engine/pokerEngine';
-import type { EconomyAdapter } from '../src/types/economy';
-import type { CardCode, ClientMessage, PublicTableState, ServerMessage } from '../src/types/protocol';
-import { isPublicCasual } from '../src/utils/publicCasual';
-import { balancing } from './config/balancing.config';
+import type { ServerTableState } from '../src/engine/pokerEngine';
+import type { ClientMessage, PublicTableState } from '../src/types/protocol';
 import type { CasualReport } from './matchmaking/casualPool';
 import type { RoomReport } from './matchmaking/matchmaker';
-import { migrateRoom, type RoomStorageLike } from './persistence/outbox';
-import {
-  bracketOfCode,
-  buildCompetitiveRoomConfig,
-  buildRoomConfig,
-  parseCompetitiveRoomCode,
-  type RoomSetupInput,
-  type SetupStore,
-} from './roomConfig';
-import { Arrivals } from './table/arrivals';
-import { Betting } from './table/betting';
-import { BotNames } from './table/botNames';
-import { BotSocial } from './table/botSocial';
-import { BotTurns } from './table/botTurns';
-import { Bots } from './table/bots';
-import { Chairs } from './table/chairs';
-import { CompetitiveSessions } from './table/competitive';
-import { Connections } from './table/connections';
-import { Dealing } from './table/dealing';
-import { Emotes } from './table/emotes';
-import { HandEnd } from './table/handEnd';
-import { HostControls } from './table/hostControls';
-import { Matchmaking } from './table/matchmaking';
-import { Messages } from './table/messages';
-import { emptyTable, type ConnInfo, type HandState, type PlayerMeta } from './table/model';
-import {
-  DEFAULT_TIMINGS,
-  type MatchListener,
-  type PokerTableOptions,
-  type RegularNameClient,
-  type RoomInfo,
-  type TableTimings,
-  type TableTransport,
-} from './table/options';
-import { PhaseClock } from './table/phaseClock';
-import { Reveal } from './table/reveal';
-import { Seating } from './table/seating';
-import { Settlement } from './table/settlement';
-import { RoomSetup } from './table/setup';
-import { TableView } from './table/view';
+import type { RoomSetupInput } from './roomConfig';
+import type { PlayerMeta } from './table/model';
+import type { MatchListener, PokerTableOptions, RegularNameClient, RoomInfo } from './table/options';
+import { Table } from './table/table';
 
 /**
- * One room of the poker table: transport-agnostic and server-authoritative. The room wrapper (pokerRoom.ts) hands in
- * raw frames and gets sanitized views back.
+ * One table of the server, whatever carries its messages: the room (pokerRoom.ts) and the matchmaker (worker/) use it,
+ * the tests too. The game itself is in party/table/, one file per topic, around `Table` (table/table.ts).
  */
 export class PokerTable {
-  readonly roomCode: string;
-  readonly economy: EconomyAdapter;
-  private readonly transport: TableTransport;
-  readonly timings: TableTimings;
-  readonly deckFactory: () => CardCode[];
-  readonly now: () => number;
-  /** When this room object came up (opening time of the table for the ledger). */
-  readonly openedMs: number;
-  /** Called after a hand was durably settled, so the host can wake the outbox transport. */
-  readonly onSettled?: () => void;
-  readonly logger: Pick<Console, 'error'>;
-
-  state: ServerTableState;
-  readonly conns = new Map<string, ConnInfo>();
-  /** Seated players only. Players who leave are moved to `departed` (compact, capped). */
-  readonly players = new Map<string, PlayerMeta>();
-  hand: HandState | null = null;
-  readonly storage?: RoomStorageLike;
-  /**
-   * Pool fixed by a matchmaker code (`COMP-<TIER>-M<P|R>…`) from construction on. Such a room never
-   * runs the local arrival timer: only the matchmaker seats simulated opponents, and never on a ranked table.
-   */
-  readonly codePool: 'practice' | 'ranked' | null;
-  readonly publicCasual: boolean;
-  onCasualReport?: (report: CasualReport) => void;
-  handCounter = 0;
-  autoDeal = false;
-  readonly setupStore?: SetupStore;
-
-  readonly botRng: () => number;
-  private queue: Promise<void> = Promise.resolve();
-  disposed = false;
-
-  readonly clock = new PhaseClock(this);
-  readonly names = new BotNames(this);
-  readonly matchmaking = new Matchmaking(this);
-  readonly arrivals = new Arrivals(this);
-  readonly emotes = new Emotes(this);
-  readonly reveal = new Reveal(this);
-  readonly botSocial = new BotSocial(this);
-  readonly botTurns = new BotTurns(this);
-  readonly bots = new Bots(this);
-  readonly competitive = new CompetitiveSessions(this);
-  readonly chairs = new Chairs(this);
-  readonly host = new HostControls(this);
-  readonly seating = new Seating(this);
-  readonly connections = new Connections(this);
-  readonly setup = new RoomSetup(this);
-  readonly betting = new Betting(this);
-  readonly settlement = new Settlement(this);
-  readonly handEnd = new HandEnd(this);
-  readonly dealing = new Dealing(this);
-  readonly view = new TableView(this);
-  readonly messages = new Messages(this);
+  private readonly table: Table;
 
   constructor(opts: PokerTableOptions) {
-    this.roomCode = opts.roomCode;
-    this.publicCasual = isPublicCasual(this.roomCode);
-    this.transport = opts.transport;
-    this.economy = opts.economy ?? createCasualEconomyAdapter();
-    this.timings = { ...DEFAULT_TIMINGS, ...opts.timings };
-    this.deckFactory = opts.deckFactory ?? createShuffledDeck;
-    this.now = opts.now ?? (() => Date.now());
-    this.openedMs = this.now();
-    this.onSettled = opts.onSettled;
-    this.logger = opts.logger ?? console;
-    this.botRng = opts.botRng ?? Math.random;
-    this.matchmaking.listener = opts.match ?? null;
-    this.codePool = bracketOfCode(this.roomCode)?.pool ?? null;
-    const competitiveTier = parseCompetitiveRoomCode(this.roomCode);
-    if (competitiveTier) {
-      this.storage = opts.storage;
-      if (this.storage) migrateRoom(this.storage, this.now());
-      // Competitive tables are configured by their code alone (fixed tier rules, never by query / HTTP setup).
-      this.state = emptyTable(this.roomCode, buildCompetitiveRoomConfig(this.roomCode, competitiveTier));
-      this.state.competitive = { tierId: competitiveTier, shotClockSec: this.state.config.turnTimerSec, rabbitHuntEnabled: false };
-      this.setup.configured = true;
-    } else if (this.publicCasual) {
-      this.state = emptyTable(this.roomCode, buildRoomConfig(this.roomCode, {
-        smallBlind: 5, bigBlind: 10, startingStack: balancing.stacks.startBB * 10,
-        maxSeats: balancing.publicTable.seats, turnTimerSec: 25, fillEmptySeatsWithBots: true,
-      }));
-      this.setup.configured = true;
-      this.bots.classicSeat = this.botRng() < 0.28 ? 1 : -1;
-    } else {
-      this.setupStore = opts.setupStore;
-      const saved = this.setupStore?.load() ?? null;
-      this.state = emptyTable(this.roomCode, saved?.config ?? buildRoomConfig(this.roomCode, null));
-      if (saved) {
-        this.setup.passwordHash = saved.passwordHash;
-        this.setup.inviteKey = saved.inviteKey;
-        this.setup.configured = true;
-      }
-    }
+    this.table = new Table(opts);
   }
 
-  /* ---------------------------------- public entry points --------------------------------- */
+  /* ------------------------------------------- the room ------------------------------------------- */
 
-  /** HTTP POST setup. Returns false if the room is already configured / occupied. */
+  /** The rules of an empty table nobody opened yet. False when it already has some or somebody sits there. */
   configure(setup: RoomSetupInput): Promise<boolean> {
-    let ok = false;
-    return this.enqueue(async () => {
-      ok = await this.setup.apply(setup, null);
-      if (ok) {
-        this.bots.sync();
-        this.view.broadcast();
-      }
-    }).then(() => ok);
+    return this.table.setup.configure(setup);
   }
 
   getRoomInfo(): RoomInfo {
-    const c = this.state.config;
-    return {
-      roomCode: this.roomCode,
-      configured: this.setup.configured,
-      hasPassword: this.setup.passwordHash !== null,
-      mode: c.mode,
-      maxSeats: c.maxSeats,
-      seatsTaken: this.state.seats.filter(Boolean).length,
-      smallBlind: c.smallBlind,
-      bigBlind: c.bigBlind,
-      startingStack: c.startingStack,
-      turnTimerSec: c.turnTimerSec,
-      handInProgress: this.hand !== null,
-    };
+    return this.table.setup.info();
+  }
+
+  /** `params` = URL query: rules of the table (its creator), `pid` + `token` (coming back), `pw` (password). */
+  connect(connId: string, params: Record<string, string | undefined> = {}): Promise<void> {
+    return this.table.connections.open(connId, params);
+  }
+
+  disconnect(connId: string): Promise<void> {
+    return this.table.connections.close(connId);
+  }
+
+  /** A frame as it came from the browser. */
+  handleRaw(connId: string, raw: unknown): Promise<void> {
+    return this.table.messages.receive(connId, raw);
+  }
+
+  /** A message whose shape is already checked. */
+  handleMessage(connId: string, msg: ClientMessage): Promise<void> {
+    return this.table.messages.handle(connId, msg);
   }
 
   /** The exact payload a given viewer would receive (null = spectator). */
   viewFor(playerId: string | null): PublicTableState {
-    this.view.refresh();
-    return sanitizeStateForPlayer(this.state, playerId);
+    return this.table.view.seenBy(playerId);
   }
 
-  /** Resolves once every queued message/timer task has been processed. */
+  /** Resolves once every queued message and timer task has run. */
   idle(): Promise<void> {
-    return this.queue;
-  }
-
-  /** TEST/DEBUG ONLY — raw server state including the deck. Never send this anywhere. */
-  debugServerState(): ServerTableState {
-    return this.state;
-  }
-
-  /** TEST/DEBUG ONLY — sizes of the internal bookkeeping maps. */
-  debugStats(): { connections: number; players: number; departed: number; queuedMessages: number } {
-    return {
-      connections: this.conns.size,
-      players: this.players.size,
-      departed: this.seating.departed.size,
-      queuedMessages: this.messages.queued,
-    };
-  }
-
-  /** TEST/DEBUG ONLY — style of the bot on a seat (never part of any broadcast). */
-  debugBotStyle(seatIndex: number): BotStyle | null {
-    const seat = this.state.seats[seatIndex];
-    return seat ? this.players.get(seat.playerId)?.profile?.style ?? null : null;
-  }
-
-  /** TEST/DEBUG ONLY — whether a bot move is currently scheduled. */
-  debugBotTimerPending(): boolean {
-    return this.botTurns.timer !== null;
+    return this.table.idle();
   }
 
   dispose(): void {
-    this.disposed = true;
-    this.matchmaking.dispose();
-    this.names.dispose();
-    this.arrivals.cancel();
-    this.botSocial.cancelAll();
-    this.betting.clearTurnTimer();
-    this.clock.clear();
-    this.dealing.clearAutoStartTimer();
-    for (const meta of this.players.values()) this.competitive.clearTimers(meta);
+    this.table.dispose();
   }
 
-  /** TEST/DEBUG ONLY — server-side competitive bookkeeping of a seat. */
-  debugCompetitive(seatIndex: number): { activeHands: number; consecutiveTimeoutHands: number; isAfk: boolean; pendingKick: boolean } | null {
-    const seat = this.state.seats[seatIndex];
-    const c = seat ? this.players.get(seat.playerId)?.comp : null;
-    return c ? { activeHands: c.activeHands, consecutiveTimeoutHands: c.consecutiveTimeoutHands, isAfk: c.isAfk, pendingKick: c.pendingKick } : null;
+  /** The room outbox has space again: lifts the halt it caused. */
+  outboxDrained(): boolean {
+    return this.table.settlement.outboxDrained();
   }
 
-  /** TEST/DEBUG ONLY — force the AFK state of a seat (as if it had timed out twice in a row). */
-  debugMarkAfk(seatIndex: number): void {
-    const seat = this.state.seats[seatIndex];
-    const meta = seat ? this.players.get(seat.playerId) : undefined;
-    if (meta?.comp) this.competitive.markAfk(meta);
+  /* ----------------------------------- match directory (worker/) ---------------------------------- */
+
+  /** Gets the occupancy of a public table whenever it changes. */
+  set onCasualReport(listener: (report: CasualReport) => void) {
+    this.table.view.onCasualReport = listener;
   }
 
   attachRegulars(client: RegularNameClient): void {
-    return this.names.attach(client);
-  }
-
-  debugRegularPool(): string[] {
-    return this.names.pooled();
+    this.table.names.attach(client);
   }
 
   prepareRegulars(): Promise<void> {
-    return this.names.prepare();
+    return this.table.names.prepare();
   }
 
   attachMatchmaker(listener: MatchListener): void {
-    return this.matchmaking.attach(listener);
+    this.table.matchmaking.attach(listener);
   }
 
   matchHold(h: { reservationId: string; playerId: string; seatIndex: number; expiresAt: number }): boolean {
-    return this.matchmaking.hold(h);
+    return this.table.matchmaking.hold(h);
   }
 
   matchRelease(reservationId: string): void {
-    return this.matchmaking.release(reservationId);
+    this.table.matchmaking.release(reservationId);
   }
 
   matchFreeSeats(): number[] {
-    return this.matchmaking.freeSeats();
+    return this.table.matchmaking.freeSeats();
   }
 
   matchFill(count: number): Promise<number> {
-    return this.matchmaking.fill(count);
+    return this.table.matchmaking.fill(count);
   }
 
   matchReleaseSim(): number {
-    return this.matchmaking.releaseSim();
+    return this.table.matchmaking.releaseSim();
   }
 
   matchReport(): RoomReport {
-    return this.matchmaking.report();
+    return this.table.matchmaking.report();
   }
 
-  connect(connId: string, params: Record<string, string | undefined> = {}): Promise<void> {
-    return this.connections.open(connId, params);
+  /* ------------------------------ only for tests, never sent anywhere ----------------------------- */
+
+  /** Raw server state including the deck. */
+  debugServerState(): ServerTableState {
+    return this.table.state;
   }
 
-  disconnect(connId: string): Promise<void> {
-    return this.connections.close(connId);
+  debugStats(): { connections: number; players: number; departed: number; queuedMessages: number } {
+    const { conns, players, seating, messages } = this.table;
+    return { connections: conns.size, players: players.size, departed: seating.departed.size, queuedMessages: messages.queued };
   }
 
-  outboxDrained(): boolean {
-    return this.settlement.outboxDrained();
+  debugBotStyle(seatIndex: number): BotStyle | null {
+    return this.metaAt(seatIndex)?.profile?.style ?? null;
   }
 
-  handleRaw(connId: string, raw: unknown): Promise<void> {
-    return this.messages.receive(connId, raw);
+  debugBotTimerPending(): boolean {
+    return this.table.botTurns.timer !== null;
   }
 
-  handleMessage(connId: string, msg: ClientMessage): Promise<void> {
-    return this.messages.handle(connId, msg);
+  debugCompetitive(seatIndex: number): { activeHands: number; consecutiveTimeoutHands: number; isAfk: boolean; pendingKick: boolean } | null {
+    const c = this.metaAt(seatIndex)?.comp;
+    return c ? { activeHands: c.activeHands, consecutiveTimeoutHands: c.consecutiveTimeoutHands, isAfk: c.isAfk, pendingKick: c.pendingKick } : null;
   }
 
-  /* --------------------------------------- plumbing --------------------------------------- */
-
-  enqueue(fn: () => void | Promise<void>): Promise<void> {
-    const run = this.queue.then(fn).catch((err: unknown) => {
-      this.logger.error('[pokerTable] task failed', err);
-    });
-    this.queue = run;
-    return run;
+  /** As if the player had timed out twice in a row. */
+  debugMarkAfk(seatIndex: number): void {
+    const meta = this.metaAt(seatIndex);
+    if (meta?.comp) this.table.competitive.markAfk(meta);
   }
 
-  send(connId: string, msg: ServerMessage): void {
-    try {
-      this.transport.send(connId, msg);
-    } catch (err) {
-      this.logger.error('[pokerTable] send failed', err);
-    }
+  debugRegularPool(): string[] {
+    return this.table.names.pooled();
   }
 
-  sendError(connId: string, code: string, message: string): void {
-    this.send(connId, { type: 'error', code, message });
+  private metaAt(seatIndex: number): PlayerMeta | undefined {
+    const seat = this.table.state.seats[seatIndex];
+    return seat ? this.table.players.get(seat.playerId) : undefined;
   }
-
-  closeConn(connId: string, code: number, reason: string): void {
-    try {
-      this.transport.close?.(connId, code, reason);
-    } catch (err) {
-      this.logger.error('[pokerTable] close failed', err);
-    }
-  }
-
-  broadcast(msg: ServerMessage): void {
-    for (const [connId, info] of this.conns) if (info.authorized) this.send(connId, msg);
-  }
-
-  /* ------------------------------------- dispatching -------------------------------------- */
-
-  /* ------------------------------------ seats & sessions ---------------------------------- */
-
-  /* ---------------------------------------- admin ----------------------------------------- */
-
-  /* ---------------------------------------- rebuys ---------------------------------------- */
-
-  /* ---------------------------------------- emojis ---------------------------------------- */
-
-  /* ---------------------------------------- tomato ---------------------------------------- */
-
-  /* ----------------------------------------- bots ----------------------------------------- */
-
-  isBotSeat(seatIndex: number): boolean {
-    const seat = this.state.seats[seatIndex];
-    return Boolean(seat && this.players.get(seat.playerId)?.isBot);
-  }
-
-  humanSeatedCount(): number {
-    let n = 0;
-    for (const m of this.players.values()) if (!m.isBot && m.seatIndex !== null) n += 1;
-    return n;
-  }
-
-  hasAudience(): boolean {
-    return [...this.conns.values()].some(c => c.authorized && !(this.isCompetitive() && c.lastPlayerId));
-  }
-
-  /** Table a player created as public (CLUB code). The built-in rounds are `publicCasual`. */
-  isOpenTable(): boolean {
-    return this.state.config.visibility === 'public';
-  }
-
-  isPublic(): boolean {
-    return this.publicCasual || this.isOpenTable();
-  }
-
-  /* --------------------------------------- hand flow -------------------------------------- */
-
-  /* ------------------------------------- show / muck -------------------------------------- */
-
-  /* ------------------------------------- rabbit hunt -------------------------------------- */
-
-  /* ------------------------------------- competitive -------------------------------------- */
-
-  isCompetitive(): boolean {
-    return this.state.config.mode === 'competitive' && Boolean(this.state.config.competitiveTierId);
-  }
-
-  competitiveTier(): CompetitiveTier | null {
-    const id = this.state.config.competitiveTierId;
-    return this.state.config.mode === 'competitive' && id ? getTier(id) : null;
-  }
-
-  /* ------------------------------ public tables (matchmaker) ------------------------------ */
-
-  humanPresent(): boolean {
-    if (this.isPublic()) return this.hasAudience();
-    return [...this.players.values()].some(p => !p.isBot && p.seatIndex !== null && p.connIds.size > 0 && !p.leavePending);
-  }
-
-  /* ---------------------------------------- helpers --------------------------------------- */
-
-  seatOf(meta: PlayerMeta): ServerSeatState | null {
-    if (meta.seatIndex === null) return null;
-    const seat = this.state.seats[meta.seatIndex];
-    return seat && seat.playerId === meta.playerId ? seat : null;
-  }
-
-  /** Dealt into the current hand (any phase, folded or not). */
-  isParticipant(seat: ServerSeatState): boolean {
-    return Boolean(this.hand && this.hand.contrib.has(seat.playerId));
-  }
-
-  isLive(seat: ServerSeatState): boolean {
-    const c = this.hand?.contrib.get(seat.playerId);
-    return Boolean(c && !c.folded);
-  }
-
-  idleStatus(seat: ServerSeatState, meta: PlayerMeta): ServerSeatState['status'] {
-    if (!seat.isConnected) return 'away';
-    if (this.isPublic() && this.hand && !this.isParticipant(seat)) return 'sitting_out';
-    if (meta.sitOutRequested || seat.stack + meta.pendingStackGrant <= 0) return 'sitting_out';
-    return 'active';
-  }
-
-  liveContribs(): PotContribution[] {
-    return this.hand ? [...this.hand.contrib.values()].filter((c) => !c.folded) : [];
-  }
-
-  committedTotal(): number {
-    let sum = 0;
-    if (this.hand) for (const c of this.hand.contrib.values()) sum += c.committed;
-    return sum;
-  }
-
-  clockwiseFrom(start: number): number[] {
-    const n = this.state.config.maxSeats;
-    return Array.from({ length: n }, (_, k) => (start + k) % n);
-  }
-
 }

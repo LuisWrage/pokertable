@@ -1,15 +1,17 @@
 import { sanitizeStateForPlayer } from '../../src/engine/pokerEngine';
-import type { LedgerEntry } from '../../src/types/protocol';
-import type { PokerTable } from '../pokerTable';
+import type { LedgerEntry, PublicTableState } from '../../src/types/protocol';
+import type { CasualReport } from '../matchmaking/casualPool';
+import type { Table } from './table';
 
 /** What leaves the server: every connection gets its own sanitized view, and only when it changed. */
 export class TableView {
   /** Per connection: fingerprint + viewer of the last state:sync (skip identical re-sends). */
   readonly synced = new Map<string, { fp: string; playerId: string | null }>();
+  onCasualReport?: (report: CasualReport) => void;
   private lastReport = '';
   private lastReportAt = 0;
 
-  constructor(private readonly table: PokerTable) {}
+  constructor(private readonly table: Table) {}
 
   /**
    * Sends state:sync to every authorized connection whose view actually changed since the
@@ -19,7 +21,7 @@ export class TableView {
   broadcast(): void {
     this.refresh();
     this.table.matchmaking.publish();
-    if (this.table.onCasualReport && this.table.isPublic()) {
+    if (this.onCasualReport && this.table.isPublic()) {
       // People only: a server seat makes room for a person, so it never blocks a chair in the directory.
       const report = { watching: this.table.conns.size, occupied: this.table.state.seats.filter(s => s && !this.table.players.get(s.playerId)?.isBot).length,
         running: !!this.table.hand && this.table.hand.phase !== 'complete',
@@ -28,7 +30,7 @@ export class TableView {
       if (key !== this.lastReport || this.table.now() - this.lastReportAt > 30000) {
         this.lastReport = key;
         this.lastReportAt = this.table.now();
-        this.table.onCasualReport(report);
+        this.onCasualReport(report);
       }
     }
     const fp = JSON.stringify(this.table.state);
@@ -40,6 +42,12 @@ export class TableView {
       // ANTI-CHEAT: every connection only ever receives its own sanitized view.
       this.table.send(connId, { type: 'state:sync', state: sanitizeStateForPlayer(this.table.state, info.playerId), now: this.table.now() });
     }
+  }
+
+  /** The payload one viewer gets (null = spectator). */
+  seenBy(playerId: string | null): PublicTableState {
+    this.refresh();
+    return sanitizeStateForPlayer(this.table.state, playerId);
   }
 
   /** Ledger and connection flags are derived right before each broadcast. */

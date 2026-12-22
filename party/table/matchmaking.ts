@@ -1,7 +1,7 @@
 import { balancing } from '../config/balancing.config';
 import type { RoomReport } from '../matchmaking/matchmaker';
-import type { PokerTable } from '../pokerTable';
 import type { MatchListener } from './options';
+import type { Table } from './table';
 
 /** Matchmaker report: re-send a confirmed, unchanged state after this long. */
 const MATCH_REPORT_REFRESH_MS = 60_000;
@@ -19,7 +19,7 @@ export class Matchmaking {
   private failures = 0;
   private retryTimer: ReturnType<typeof setTimeout> | null = null;
 
-  constructor(private readonly table: PokerTable) {}
+  constructor(private readonly table: Table) {}
 
   /** The pool written into every settlement: the code's pool if it has one, never a later RPC's guess. */
   ledgerPool(): 'practice' | 'ranked' {

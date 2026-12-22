@@ -1,7 +1,7 @@
 import { between, choose } from '../botProfile';
 import { balancing } from '../config/balancing.config';
-import type { PokerTable } from '../pokerTable';
 import { arrivalDelayMs, drawCrowd, followsClosely, pairDelayMs, type Crowd } from '../publicCrowd';
+import type { Table } from './table';
 
 /** When simulated players come to a table that seats its own guests. A table of the matchmaker never uses this. */
 export class Arrivals {
@@ -13,7 +13,7 @@ export class Arrivals {
   private crowd: Crowd | null = null;
   private pairFollows = false;
 
-  constructor(private readonly table: PokerTable) {}
+  constructor(private readonly table: Table) {}
 
   private crowdNow(): Crowd {
     if (!this.crowd || this.table.handCounter >= this.crowd.redrawAtHand) {

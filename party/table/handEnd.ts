@@ -9,13 +9,13 @@ import type { CompletedHandRecord, RakeResult } from '../../src/types/economy';
 import type { CardCode, HandLogEntry, LastHandRevealedHand, Street } from '../../src/types/protocol';
 import { shouldLeave } from '../botProfile';
 import { pruneDelivered, settleHand } from '../persistence/outbox';
-import type { PokerTable } from '../pokerTable';
 import { guestLeaves } from '../publicCrowd';
 import { byWinnerThenSeat } from './model';
+import type { Table } from './table';
 
 /** The end of a hand: showdown or fold-win, pots, payout, log, and clearing the table for the next deal. */
 export class HandEnd {
-  constructor(private readonly table: PokerTable) {}
+  constructor(private readonly table: Table) {}
 
   showdown(): void {
     const hand = this.table.hand!;
@@ -237,7 +237,7 @@ export class HandEnd {
       winners: winners.map(({ playerId, amount, handName }) => ({ playerId, amount, handName })),
     };
     this.table.economy.onHandCompleted(record).catch((err: unknown) => {
-      this.table.logger.error('[pokerTable] onHandCompleted failed', err);
+      this.table.logger.error('[table] onHandCompleted failed', err);
     });
 
     // Deferred effects that must never touch a live hand.

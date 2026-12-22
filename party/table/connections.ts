@@ -1,14 +1,14 @@
-import type { PokerTable } from '../pokerTable';
 import { hashPassword, normalizePassword, parseSetupFromQuery, safeEqual } from '../roomConfig';
 import type { ConnInfo, PlayerMeta, RateState } from './model';
 import { CLOSE_CODES, LIMITS } from './options';
+import type { Table } from './table';
 
 /** The sockets of a room: who may watch, who belongs to which seat, how much one of them may send. */
 export class Connections {
   private passwordGuesses = { left: LIMITS.roomPasswordGuesses as number, since: 0 };
   private readonly rates = new Map<string, RateState>();
 
-  constructor(private readonly table: PokerTable) {}
+  constructor(private readonly table: Table) {}
 
   /**
    * A WebSocket connected. `params` = URL query: create params (creator), `pid`+`token`

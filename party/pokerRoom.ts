@@ -38,7 +38,7 @@ export interface RoomHost {
  *   GET  /parties/main/<ROOM_CODE>  -> RoomInfo (configured, hasPassword, blinds, seats taken …)
  *   POST /parties/main/<ROOM_CODE>  -> configure an empty, unconfigured room (JSON RoomSetupInput)
  *
- * All game logic lives in the transport-agnostic `PokerTable` (party/pokerTable.ts).
+ * The game itself is `PokerTable` (party/pokerTable.ts and party/table/), which knows nothing about sockets.
  */
 export default class PokerRoom {
   readonly table: PokerTable;

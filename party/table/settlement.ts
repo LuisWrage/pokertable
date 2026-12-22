@@ -2,14 +2,14 @@ import type { PublicTableState } from '../../src/types/protocol';
 import { CONTEXT_VERSION, type LedgerContext } from '../persistence/context';
 import { outboxFull, type SettleInput } from '../persistence/outbox';
 import { pruneForCapacity } from '../persistence/transport';
-import type { PokerTable } from '../pokerTable';
 import type { HandState } from './model';
+import type { Table } from './table';
 
 /**
  * Books finished hands durably before anybody gets their chips (party/persistence). Rooms without storage skip this.
  */
 export class Settlement {
-  constructor(private readonly table: PokerTable) {}
+  constructor(private readonly table: Table) {}
 
   /**
    * The transport freed space. Lifts ONLY an 'outbox_full' halt (taken before any blinds, so no hand is

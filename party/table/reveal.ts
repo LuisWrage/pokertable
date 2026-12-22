@@ -1,8 +1,8 @@
 import { drawRabbitHuntCards, type ServerSeatState } from '../../src/engine/pokerEngine';
 import type { ClientMessage } from '../../src/types/protocol';
 import { shownBluff } from '../botReactions';
-import type { PokerTable } from '../pokerTable';
 import { byWinnerThenSeat, type HandState, type PlayerMeta } from './model';
+import type { Table } from './table';
 
 /**
  * Server-side show-card guard (pure). Show One / Show Both is accepted only while the hand is complete, its
@@ -21,7 +21,7 @@ export function isShowWindowOpen(input: {
 
 /** Cards shown after a hand: the own cards, and the board cards that would have come. */
 export class Reveal {
-  constructor(private readonly table: PokerTable) {}
+  constructor(private readonly table: Table) {}
 
   handleShowCards(
     connId: string,

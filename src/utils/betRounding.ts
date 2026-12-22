@@ -4,7 +4,7 @@
  * Amount vocabulary (used everywhere in the betting UI):
  * - "amount" / draft: chips the hero ADDS this street (taken from the stack, 0..heroStack).
  * - "total" / targetTotal: the hero's street bet after the action = currentBet + amount. The server's
- *   bet/raise `amount` field is this "raise to" total (party/pokerTable.ts), as are the slider and presets.
+ *   bet/raise `amount` field is this "raise to" total (party/table/betting.ts), as are the slider and presets.
  */
 
 /** Clean, even slider steps for a blind level. */

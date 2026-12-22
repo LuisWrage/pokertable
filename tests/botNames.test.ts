@@ -103,7 +103,7 @@ describe('public tables with regulars', () => {
     expect(new Set(regulars.map(key)).size).toBe(regulars.length);
     expect(regulars.length).toBeGreaterThan(names.length / 2);
     expect(names.length - regulars.length).toBeGreaterThan(0);
-    for (const r of rooms) for (const s of r.state().seats) if (s && isRegularName(s.name)) expect(l.holder(s.name, Date.now())).toBe(r.t.roomCode);
+    for (const r of rooms) for (const s of r.state().seats) if (s && isRegularName(s.name)) expect(l.holder(s.name, Date.now())).toBe(r.t.getRoomInfo().roomCode);
     rooms.forEach(r => r.t.dispose());
   });
 

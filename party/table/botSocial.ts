@@ -10,9 +10,9 @@ import {
   reactionDelay,
 } from '../botReactions';
 import { balancing } from '../config/balancing.config';
-import type { PokerTable } from '../pokerTable';
 import type { HandState, PlayerMeta } from './model';
 import { isShowWindowOpen } from './reveal';
+import type { Table } from './table';
 
 const EMOJI_IDS = new Set<string>((emojiConfig as Array<{ id: string }>).map((e) => e.id));
 
@@ -23,7 +23,7 @@ export class BotSocial {
   private readonly throws = new Map<string, ReturnType<typeof setTimeout>>();
   private readonly shows = new Map<string, ReturnType<typeof setTimeout>>();
 
-  constructor(private readonly table: PokerTable) {}
+  constructor(private readonly table: Table) {}
 
   cancelAll(): void {
     for (const timer of this.reactions.values()) clearTimeout(timer);

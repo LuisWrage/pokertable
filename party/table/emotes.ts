@@ -2,15 +2,15 @@ import { canUseSticker } from '../../src/cosmetics/loadout';
 import type { ServerSeatState } from '../../src/engine/pokerEngine';
 import { isGoodHandForTomato, type TomatoTriggerInput } from '../../src/utils/tomatoTrigger';
 import { balancing } from '../config/balancing.config';
-import type { PokerTable } from '../pokerTable';
 import { randomHex } from '../roomConfig';
 import type { ConnInfo, PlayerMeta } from './model';
+import type { Table } from './table';
 
 /** Stickers and tomatoes: neither changes the state of the table, both are broadcast on their own. */
 export class Emotes {
   private tomatoSeq = 0;
 
-  constructor(private readonly table: PokerTable) {}
+  constructor(private readonly table: Table) {}
 
   handleSticker(connId: string, conn: ConnInfo, meta: PlayerMeta, emojiId: string): void {
     if (!canUseSticker(emojiId)) {

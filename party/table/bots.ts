@@ -3,16 +3,16 @@ import { lookForBot } from '../botLook';
 import { isRegularName } from '../botNames';
 import { between, createProfile, profileName } from '../botProfile';
 import { skillFor } from '../botSkill';
-import type { PokerTable } from '../pokerTable';
 import { drawStayHands } from '../publicCrowd';
 import { randomHex } from '../roomConfig';
 import { nameKeyOf, newPlayerId, type PlayerMeta } from './model';
+import type { Table } from './table';
 
 /** Which chairs bots take and when they leave again. */
 export class Bots {
   classicSeat = -1;
 
-  constructor(private readonly table: PokerTable) {}
+  constructor(private readonly table: Table) {}
 
   /**
    * Brings the bot seats in line with `fillEmptySeatsWithBots`:
@@ -60,7 +60,7 @@ export class Bots {
         if (!meta.isBot) continue;
         const seat = this.table.seatOf(meta);
         if (seat && this.table.hand && this.table.isLive(seat)) {
-          meta.leavePending = true; // plays the hand to the end, vacated in finishHand
+          meta.leavePending = true; // plays the hand to the end, gets up when the table is cleared
           meta.sitOutRequested = true;
         } else {
           this.remove(meta);

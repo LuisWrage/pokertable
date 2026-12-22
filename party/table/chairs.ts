@@ -1,7 +1,7 @@
 import type { ClientMessage } from '../../src/types/protocol';
 import { choose } from '../botProfile';
-import type { PokerTable } from '../pokerTable';
 import { newPlayerId, type PlayerMeta, type SeatReservation } from './model';
+import type { Table } from './table';
 
 /** Who gets which chair: free chairs, chairs of bots, chairs promised for after the hand, guests who make room. */
 export class Chairs {
@@ -9,7 +9,7 @@ export class Chairs {
   /** Bot seats claimed by spectators during a running hand (seatIndex -> reservation). */
   readonly promised = new Map<number, SeatReservation>();
 
-  constructor(private readonly table: PokerTable) {}
+  constructor(private readonly table: Table) {}
 
   /** A closed casual socket cannot permanently block a public chair. Dealt seats finish first. */
   releaseAbsent(): void {

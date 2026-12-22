@@ -1,13 +1,13 @@
 import { evaluateRaiseLegality, isActionIdempotentValid, type ServerSeatState } from '../../src/engine/pokerEngine';
 import type { ClientMessage, PlayerActionType } from '../../src/types/protocol';
-import type { PokerTable } from '../pokerTable';
 import type { ActionError, ActionSource, BettingStreet, PlayerMeta } from './model';
+import type { Table } from './table';
 
 /** Betting rounds: whose turn it is, which action is legal, when the round is over. */
 export class Betting {
   private turnTimer: ReturnType<typeof setTimeout> | null = null;
 
-  constructor(private readonly table: PokerTable) {}
+  constructor(private readonly table: Table) {}
 
   commitChips(seat: ServerSeatState, pay: number): void {
     if (pay <= 0) return;

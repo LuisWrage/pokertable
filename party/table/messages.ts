@@ -1,14 +1,14 @@
 import type { ClientMessage } from '../../src/types/protocol';
 import { parseClientMessage } from '../clientMessages';
-import type { PokerTable } from '../pokerTable';
 import { applyLoadout } from './model';
 import { LIMITS } from './options';
+import type { Table } from './table';
 
 /** Messages of the players: checked, queued one after another and handed to the part of the table they concern. */
 export class Messages {
   queued = 0;
 
-  constructor(private readonly table: PokerTable) {}
+  constructor(private readonly table: Table) {}
 
   /** Raw inbound frame from a WebSocket. Flood control happens here, before anything is queued. */
   receive(connId: string, raw: unknown): Promise<void> {

@@ -1,6 +1,6 @@
 import PartySocket from 'partysocket';
 
-/** Close codes after which the server does not want this socket back by itself (`CLOSE_CODES` in pokerTable.ts). */
+/** Close codes after which the server does not want this socket back by itself (`CLOSE_CODES` in party/table/options.ts). */
 export const CLOSED = {
   /** Flooding, too many wrong passwords, or a table that does not exist. */
   refused: 1008,

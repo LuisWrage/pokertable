@@ -1,4 +1,4 @@
-import type { PokerTable } from '../pokerTable';
+import type { Table } from './table';
 
 /**
  * The one running wait of a table: runout steps and the time a result stays on the felt. A pause freezes it and keeps the
@@ -11,7 +11,7 @@ export class PhaseClock {
   remainingMs: number | null = null;
   private gen = 0;
 
-  constructor(private readonly table: PokerTable) {}
+  constructor(private readonly table: Table) {}
 
   /** Runs `fn` (inside the task queue) after `ms`; starts frozen if the table is paused. */
   schedule(ms: number, fn: () => void | Promise<void>): void {

@@ -1,5 +1,4 @@
 import type { RoomConfig } from '../../src/types/protocol';
-import type { PokerTable } from '../pokerTable';
 import {
   buildRoomConfig,
   hashPassword,
@@ -8,6 +7,8 @@ import {
   safeEqual,
   type RoomSetupInput,
 } from '../roomConfig';
+import type { RoomInfo } from './options';
+import type { Table } from './table';
 
 /** The rules of this table: set once by its creator, changed by the host, kept across a server restart. */
 export class RoomSetup {
@@ -17,7 +18,36 @@ export class RoomSetup {
   inviteKey: string | null = null;
   pendingBlinds: { smallBlind: number; bigBlind: number } | null = null;
 
-  constructor(private readonly table: PokerTable) {}
+  constructor(private readonly table: Table) {}
+
+  /** From outside, before anybody connected. False when the table already has rules or somebody sits there. */
+  configure(setup: RoomSetupInput): Promise<boolean> {
+    let ok = false;
+    return this.table.enqueue(async () => {
+      ok = await this.apply(setup, null);
+      if (ok) {
+        this.table.bots.sync();
+        this.table.view.broadcast();
+      }
+    }).then(() => ok);
+  }
+
+  info(): RoomInfo {
+    const { config, seats } = this.table.state;
+    return {
+      roomCode: this.table.roomCode,
+      configured: this.configured,
+      hasPassword: this.passwordHash !== null,
+      mode: config.mode,
+      maxSeats: config.maxSeats,
+      seatsTaken: seats.filter(Boolean).length,
+      smallBlind: config.smallBlind,
+      bigBlind: config.bigBlind,
+      startingStack: config.startingStack,
+      turnTimerSec: config.turnTimerSec,
+      handInProgress: this.table.hand !== null,
+    };
+  }
 
   async apply(setup: RoomSetupInput, creatorConnId: string | null): Promise<boolean> {
     if (this.configured) return false;

@@ -1,13 +1,13 @@
 import type { ServerSeatState } from '../../src/engine/pokerEngine';
-import type { PokerTable } from '../pokerTable';
 import type { PlayerMeta } from './model';
+import type { Table } from './table';
 
 /** The host of a private table and what they may do: pause, blinds, sit out, remove, approve rebuys. */
 export class HostControls {
   creatorConnId: string | null = null;
   playerId: string | null = null;
 
-  constructor(private readonly table: PokerTable) {}
+  constructor(private readonly table: Table) {}
 
   ensure(): void {
     const all = this.table.state.seats.filter((s): s is ServerSeatState => s !== null);
