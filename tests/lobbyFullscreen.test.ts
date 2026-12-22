@@ -530,7 +530,7 @@ describe('stack read-out on the seat no longer switches chips / BB', () => {
       expect(read(file), file).not.toContain('onToggleBB');
     }
     expect(read('src/components/table/Seat.tsx')).not.toMatch(/<button[^>]*\n?[^>]*kyoto-player-stack/);
-    expect(read('src/styles/table.css')).not.toContain('button.kyoto-player-stack');
+    expect(read('src/styles/seats.css')).not.toContain('button.kyoto-player-stack');
   });
 
   it('the switch stays in the top-left HUD (desktop plaque and phone HUD)', () => {

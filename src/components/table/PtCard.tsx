@@ -37,7 +37,7 @@ interface Props {
 
 /**
  * Static face-down opponent card. Memoised without props, so a table state tick never re-renders it; the image
- * decodes synchronously once and keeps one constant compositor layer (see .kyoto-card-back-mini in kyoto-feel.css).
+ * decodes synchronously once and keeps one constant compositor layer (see .kyoto-card-back-mini in cards.css).
  */
 export const MiniBack = memo(function MiniBack() {
   const src = useCardBack();

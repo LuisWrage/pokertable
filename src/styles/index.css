@@ -1,27 +1,18 @@
-/* Every stylesheet of the app, in one fixed order: later files may refine earlier ones. Components import no CSS. */
+/* One entry with a fixed order. Later files refine earlier ones: tokens and base, controls, lobby, table, then the two
+   phone layouts. A rule for a thing belongs into the file of that thing, next to its other rules. */
 @import './design-tokens.css';
-@import './app.css';
+@import './base.css';
+@import './competitive.css';
 @import './hud.css';
-@import './kyoto-lobby.css';
 @import './lobbyCraft.css';
-@import './kyoto-cosmetics.css';
-@import './kyoto-switch.css';
-@import './atelierTryOn.css';
-@import './kyoto-competitive.css';
+@import './cosmetics.css';
+@import './switch.css';
 @import './publicCasual.css';
-@import './kyoto-drawers.css';
+@import './drawers.css';
 @import './table.css';
-@import './kyoto-polish.css';
-@import './kyoto-sticker-menu.css';
-@import './kyoto-tomato.css';
-@import './kyoto-rabbit.css';
-@import './kyoto-callouts.css';
-@import './kyoto-bots.css';
-@import './kyoto-edge-glow.css';
-@import './kyoto-sticker-row.css';
-@import './kyoto-ingame.css';
-@import './kyoto-atmosphere.css';
-@import './kyoto-fold.css';
-@import './kyoto-mobile.css';
-@import './kyoto-landscape.css';
-@import './kyoto-feel.css';
+@import './seats.css';
+@import './cards.css';
+@import './stickers.css';
+@import './edge-glow.css';
+@import './portrait.css';
+@import './landscape.css';

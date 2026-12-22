@@ -195,7 +195,7 @@ function useStageLift(zoneRef: RefObject<HTMLDivElement | null>, open: 'raise' |
 }
 /** Head start of the leaving stickers before the table settles back (ms). */
 const STICKERS_CLEAR_MS = 110;
-/** Gap between the amount row and the action buttons (px, `.m-raise` in kyoto-mobile.css). */
+/** Gap between the amount row and the action buttons (px, `.m-raise` in portrait.css). */
 const RAISE_GAP = 8;
 
 /** Small opponent card backs (or the shown faces at showdown, a little larger). */

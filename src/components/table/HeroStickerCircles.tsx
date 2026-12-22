@@ -11,7 +11,7 @@ import {
   type StickerLayout,
 } from '../../utils/stickerMenu';
 
-/** The hero's name circle lifts by this much while the menu is open (kyoto-ingame.css .is-sticker-open). */
+/** The hero's name circle lifts by this much while the menu is open (seats.css .is-sticker-open). */
 const SEAT_OPEN_SCALE = 1.085;
 
 /**

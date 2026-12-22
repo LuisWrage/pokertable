@@ -228,7 +228,7 @@ describe('layer B: one-shot pulses', () => {
 });
 
 describe('smooth pulses (no jerky flash on phones)', () => {
-  const css = readFileSync(resolve(__dirname, '../src/styles/kyoto-edge-glow.css'), 'utf8');
+  const css = readFileSync(resolve(__dirname, '../src/styles/edge-glow.css'), 'utf8');
 
   it('every pulse swells for at least 220ms and exhales for at least 600ms', () => {
     for (const c of ['red', 'orange', 'blue'] as const) {

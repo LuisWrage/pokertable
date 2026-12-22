@@ -133,7 +133,7 @@ export const FOLD_HINT: Pt = { x: file.centerPot.x, y: 55.9 };
 
 /**
  * "Tomate werfen" button anchor: the hero's stool centre line (stool 50 / 86.5), slightly lower. The button's right
- * edge sits outside the hero's sticker orbit (kyoto-tomato.css), clear of the hero cards + hand plate above and the
+ * edge sits outside the hero's sticker orbit (stickers.css), clear of the hero cards + hand plate above and the
  * action console on the right.
  */
 export const TOMATO_BUTTON: Pt = { x: 50, y: 88.6 };

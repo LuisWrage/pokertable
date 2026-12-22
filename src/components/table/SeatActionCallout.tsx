@@ -25,7 +25,7 @@ const FAMILY: Partial<Record<SeatActionKind, CalloutKind>> = {
   win: 'win',
 };
 
-/** Total lifetime of each callout (ms): pop + hold + fade, matching the keyframes in kyoto-callouts.css. */
+/** Total lifetime of each callout (ms): pop + hold + fade, matching the keyframes in seats.css. */
 export const CALLOUT_MS: Record<CalloutKind, number> = {
   win: 260 + 1450 + 320,
   raise: 220 + 1050 + 240,

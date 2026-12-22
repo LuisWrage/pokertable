@@ -24,7 +24,7 @@ export const EDGE_GLOW = {
 
 /**
  * Every pulse has the same shape, only stretched: the peak sits at this share of its run. It must match the
- * `28%` keyframe of `kyoto-edge-pulse` in styles/kyoto-edge-glow.css (tests/tableEdgeGlow.test.ts checks both).
+ * `28%` keyframe of `kyoto-edge-pulse` in styles/edge-glow.css (tests/tableEdgeGlow.test.ts checks both).
  */
 export const PULSE_RISE_SHARE = 0.28;
 

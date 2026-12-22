@@ -28,7 +28,7 @@
   --lc-text: #F0ECE4;
   --lc-text-2: #C9CED8;
   --lc-dim: #767F8E;
-  --lc-ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --lc-ease: var(--ease-glide);
   font-family: var(--font-ui);
   color: var(--lc-text);
 }
@@ -40,6 +40,7 @@
   overflow: hidden;
   background: var(--lc-ink);
   -webkit-tap-highlight-color: transparent;
+  height: 100vh;
 }
 .lc-lobby [hidden] { display: none !important; }
 .lc-lobby button { font-family: var(--font-ui); }
@@ -103,6 +104,7 @@
   position: absolute;
   inset: 0;
   transform: translate3d(var(--px, 0px), var(--py, 0px), 0);
+  transition: transform 240ms ease-out, opacity 260ms ease;
 }
 .lc-table {
   --s: 0.138cqw;
@@ -278,12 +280,15 @@
 @media (max-width: 767px) and (orientation: portrait) {
   /* Phone: the whole table with every stool stands in the room that is left above the menu. Nothing runs off the
      sides (the stools reach 7 % beyond the wood on each side, 10 % above and below). */
-  .lc-stage { --dock-clear: var(--dock-h); --table-w: min(84vw, calc((100dvh - var(--top-h) - var(--dock-h) - 28px) * 1.66)); --table-y: calc(var(--top-h) + (100dvh - var(--top-h) - var(--dock-h)) / 2); }
+  .lc-stage {
+    --dock-clear: var(--dock-h);
+    --table-w: min(84vw, calc((100dvh - var(--top-h) - var(--dock-h) - 28px) * 1.66));
+    --table-y: calc(var(--top-h) + (100dvh - var(--top-h) - var(--dock-h)) / 2);
+  }
   .lc-table { --s: 0.135cqw; }
   .lc-signet-text { font-size: 4.4cqw; }
 }
 /* No room for the picture: it steps out, the lit floor stays. */
-.lc-plane { transition: transform 240ms ease-out, opacity 260ms ease; }
 .lc-stage.is-cramped .lc-plane { opacity: 0; }
 /* Rangliste and Shop in front: the table falls back to a faint outline, so rows and numbers read first. */
 .lc-stage.is-dimmed .lc-plane { opacity: 0.3; }
@@ -701,7 +706,7 @@
   .lc-tier-need .lc-qty { gap: 2px; }
 
   .lc-hero { gap: 12px; }
-  .lc-hero-head { gap: 12px; }
+  .lc-hero-head { gap: 12px; flex-wrap: wrap; row-gap: 6px; }
   .lc-hero-blinds { font-size: 28px; }
   .lc-hero-name { font-size: 15px; }
   .lc-hero-meta { font-size: 11.5px; }
@@ -711,11 +716,9 @@
   .lc-buyin-value { min-width: 84px; }
   .lc-scale { flex: 1 1 auto; width: auto; }
   .lc-hero-play .lc-cta { height: 48px; font-size: 15px; }
-  .lc-hero-head { flex-wrap: wrap; }
-  .lc-hero-head { row-gap: 6px; }
   .lc-hero-note { flex: 1 1 100%; justify-content: flex-start; min-height: 16px; padding: 0; }
 
-  .lc-dock--casual { max-height: calc(100dvh - 190px); overflow-y: auto; overscroll-behavior: contain; }
+  .lc-dock--casual { max-height: calc(100dvh - 190px); overflow-y: auto; overscroll-behavior: contain; margin-inline: -16px; padding-inline: 16px; }
   .lc-split { grid-template-columns: minmax(0, 1fr); gap: 16px; }
   .lc-pane { gap: 12px; }
   .lc-pane--create { padding-right: 0; }
@@ -922,7 +925,12 @@
 }
 @media (max-height: 520px) and (orientation: landscape) {
   /* Low landscape: heading and standing share one line, so the rows get the height. */
-  .lc-main { padding-top: calc(var(--lobby-top, 48px) + 8px); padding-bottom: max(8px, env(safe-area-inset-bottom, 0px)); padding-left: max(20px, env(safe-area-inset-left, 0px)); padding-right: max(20px, env(safe-area-inset-right, 0px)); }
+  .lc-main {
+    padding-top: calc(var(--lobby-top, 48px) + 8px);
+    padding-bottom: max(8px, env(safe-area-inset-bottom, 0px));
+    padding-left: max(20px, env(safe-area-inset-left, 0px));
+    padding-right: max(20px, env(safe-area-inset-right, 0px));
+  }
   .lc-sheet-head { flex-direction: row; align-items: flex-end; padding-bottom: 10px; }
   .lc-sheet-heading { gap: 4px; }
   .lc-sheet-title { font-size: 22px; }
@@ -1047,10 +1055,8 @@
   .lc-result-emblem { animation: none; }
 }
 
-
 /* ============================================================================ phones and touch: targets, rotation */
 /* The height the keyboard and the browser bars leave (dvh, with the classic unit as fallback). */
-.lc-lobby { height: 100vh; }
 @supports (height: 100dvh) { .lc-lobby { height: 100dvh; } }
 
 @media (max-width: 900px), (pointer: coarse) {
@@ -1116,7 +1122,12 @@
   .lc-field { gap: 0; }
   .lc-pane { gap: 8px; }
   /* Scrolled rows dissolve under the tab line instead of being cut hard right below it. */
-  .lc-dock--casual { max-height: calc(100dvh - var(--lobby-top, 94px) - 22px); padding-top: 10px; -webkit-mask-image: linear-gradient(180deg, transparent 0, #000 10px); mask-image: linear-gradient(180deg, transparent 0, #000 10px); }
+  .lc-dock--casual {
+    max-height: calc(100dvh - var(--lobby-top, 94px) - 22px);
+    padding-top: 10px;
+    -webkit-mask-image: linear-gradient(180deg, transparent 0, #000 10px);
+    mask-image: linear-gradient(180deg, transparent 0, #000 10px);
+  }
   /* While the name is being typed the wordmark steps back first; the emblem stays, bankroll and coins keep their place. */
   .lc-top.is-editing .lc-brand-name { display: none; }
   .lc-top.is-editing .lc-name-edit { max-width: 46vw; }
@@ -1124,7 +1135,6 @@
 @media (max-width: 767px) {
   /* The scrolling menu clips at its own edge: it reaches out to the screen edge so nothing of the first option's
      target is cut. */
-  .lc-dock--casual { margin-inline: -16px; padding-inline: 16px; }
 }
 @media (max-width: 374px) {
   .lc-brand-name { display: none; }
@@ -1138,13 +1148,9 @@
   .lc-nav { grid-row: 1; grid-column: 2; justify-content: center; gap: clamp(10px, 2.4vw, 28px); }
   .lc-status { grid-column: 3; }
   .lc-top-wrap { padding-left: env(safe-area-inset-left, 0px); padding-right: env(safe-area-inset-right, 0px); }
-  .lc-dock-wrap {
-    padding: 0 max(20px, env(safe-area-inset-right, 0px)) max(10px, env(safe-area-inset-bottom, 0px)) max(20px, env(safe-area-inset-left, 0px));
-  }
+  .lc-dock-wrap { padding: 0 max(20px, env(safe-area-inset-right, 0px)) max(10px, env(safe-area-inset-bottom, 0px)) max(20px, env(safe-area-inset-left, 0px)); }
   .lc-dock--casual,
-  .lc-dock--competitive { max-height: calc(100dvh - var(--lobby-top, 48px) - 14px); overflow-y: auto; overscroll-behavior: contain; }
-  .lc-dock--casual,
-  .lc-dock--competitive { margin-inline: -20px; padding-inline: 20px; }
+  .lc-dock--competitive { max-height: calc(100dvh - var(--lobby-top, 48px) - 14px); overflow-y: auto; overscroll-behavior: contain; margin-inline: -20px; padding-inline: 20px; }
   /* Competitive: stake list left, the chosen stake right; everything shrinks to the width that is there. */
   .lc-dock--competitive { flex-direction: row; align-items: flex-end; gap: 20px; }
   .lc-tiers { flex-direction: column; gap: 0; width: 216px; }
@@ -1242,14 +1248,47 @@
 .lc-exhibit-word { position: absolute; inset: 0; display: grid; place-items: center; font-size: 15px; font-weight: 600; color: #D2C2AC; }
 .lc-exhibit-floor { position: absolute; inset: 14% 10%; width: 80%; height: 72%; object-fit: cover; border-radius: 3px; filter: brightness(1.15); }
 .lc-emote-bar { flex: none; display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); border-top: 1px solid rgba(236, 228, 214, 0.16); border-bottom: 1px solid var(--lc-hair); }
-.lc-emote-slot { position: relative; display: grid; place-items: center; min-height: 76px; padding: 8px 0; background: none; border: 0; border-left: 1px solid var(--lc-hair); border-radius: 0; cursor: pointer; }
+.lc-emote-slot {
+  position: relative;
+  display: grid;
+  place-items: center;
+  min-height: 76px;
+  padding: 8px 0;
+  background: none;
+  border: 0;
+  border-left: 1px solid var(--lc-hair);
+  border-radius: 0;
+  cursor: pointer;
+}
 .lc-emote-slot:first-child { border-left: 0; }
 .lc-emote-slot img { width: 52px; height: 52px; }
-.lc-emote-slot::after { content: ''; position: absolute; left: 0; right: 0; bottom: -1px; height: 2px; background: var(--lc-washi); transform: scaleX(0); transition: transform 220ms var(--lc-ease); }
+.lc-emote-slot::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -1px;
+  height: 2px;
+  background: var(--lc-washi);
+  transform: scaleX(0);
+  transition: transform 220ms var(--lc-ease);
+}
 .lc-emote-slot.is-picked::after { transform: scaleX(1); }
 .lc-emote-key { position: absolute; left: 8px; top: 6px; font-size: 11px; color: var(--ink-muted); }
 .lc-emote-pool { flex: none; display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); border-bottom: 1px solid var(--lc-hair); }
-.lc-emote { display: flex; flex-direction: column; align-items: center; gap: 3px; min-height: 44px; padding: 12px 4px 10px; background: none; border: 0; border-radius: 0; color: inherit; cursor: pointer; }
+.lc-emote {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  min-height: 44px;
+  padding: 12px 4px 10px;
+  background: none;
+  border: 0;
+  border-radius: 0;
+  color: inherit;
+  cursor: pointer;
+}
 .lc-emote img { width: 44px; height: 44px; transition: transform 200ms var(--lc-ease); }
 .lc-emote:hover img { transform: translateY(-2px); }
 .lc-emote.is-in img { opacity: 0.42; }

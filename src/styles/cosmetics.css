@@ -1,4 +1,173 @@
-/*
+/* ---------------------------------------------------------------------------------------------------------------
+   Cosmetics at the table and in the Atelier: chip sets, the new stool frames, win moments.
+   --------------------------------------------------------------------------------------------------------------- */
+
+/* The clay itself, under the sprite and a hair smaller. Without it a chip whose picture is not painted yet is a
+   black hole, because only its ground shadow shows. Colours and box: chipDiscVars() in chipBreakdown.ts. */
+.kyoto-chip-disc::before {
+  content: '';
+  position: absolute;
+  inset: var(--fit, 3.2% 11.3% 11.3% 3.2%);
+  z-index: -1;
+  border-radius: 50%;
+  background:
+    radial-gradient(circle closest-side, var(--face) 77%, transparent 78%),
+    repeating-conic-gradient(from 22.5deg, var(--mark) 0 15deg, var(--face) 15deg 60deg);
+}
+
+/* Chip set: one glaze / inlay layer over each clay chip. The sprites put the chip at centre 73.5 / radius 72.5 of
+   their 160 box; the 1000 sprite fills it (centre 79.5 / radius 78.5), so its layer is moved and scaled to match. */
+.kyoto-chip-disc .kyoto-chip-skin {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  pointer-events: none;
+}
+.kyoto-chip-disc .kyoto-chip-skin[data-d="1000"] {
+  transform-origin: 45.94% 45.94%;
+  transform: translate(3.75%, 3.75%) scale(1.0828);
+}
+
+/* Stool frames (seat and Atelier exhibit share the look). */
+.kyoto-stage .kyoto-seat-finish[data-finish="frame_vermilion"],
+.lc-stool-ring[data-finish="frame_vermilion"] {
+  border-color: rgba(196, 64, 44, 0.92);
+  box-shadow: inset 0 0 0 1px rgba(24, 10, 8, 0.45);
+}
+.kyoto-stage .kyoto-seat-finish[data-finish="frame_copper"],
+.lc-stool-ring[data-finish="frame_copper"] {
+  border-color: rgba(184, 115, 61, 0.95);
+  box-shadow: inset 0 0 0 1px rgba(242, 196, 150, 0.28);
+}
+.kyoto-stage .kyoto-seat-finish[data-finish="frame_snow"],
+.lc-stool-ring[data-finish="frame_snow"] {
+  border-color: rgba(226, 233, 241, 0.9);
+  box-shadow: 0 0 0 1px rgba(160, 178, 200, 0.25);
+}
+
+/* ---- Win moment: lives inside the stool body, never above the board or a number ---- */
+.kyoto-win-moment {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 3;
+}
+.kyoto-win-moment.is-subtle { opacity: 0.55; }
+
+/* Sakura wind: petals ride from the pot side onto the stool rim and fade. */
+.kyoto-wm-field { position: absolute; inset: 0; }
+.kyoto-wm-petal {
+  --size: calc(var(--ps) * var(--w));
+  position: absolute;
+  left: calc(50% - var(--size) / 2);
+  top: calc(50% - var(--size) / 2);
+  width: var(--size);
+  height: var(--size);
+  opacity: 0;
+  will-change: transform, opacity;
+  animation: kyoto-wm-petal 1.4s cubic-bezier(0.25, 0.6, 0.3, 1) both;
+  animation-delay: calc(var(--wm-delay, 0s) + var(--pd, 0s));
+}
+.kyoto-wm-petal svg { display: block; width: 100%; height: 100%; }
+@keyframes kyoto-wm-petal {
+  0% {
+    opacity: 0;
+    transform: translate(calc(var(--sx) * var(--w)), calc(var(--sy) * var(--w))) rotate(0deg) scale(0.55);
+  }
+  14% { opacity: var(--o); }
+  58% {
+    opacity: var(--o);
+    transform: translate(calc(var(--mx) * var(--w)), calc(var(--my) * var(--w))) rotate(calc(var(--spin) * 0.6)) scale(0.95);
+  }
+  82% { opacity: calc(var(--o) * 0.8); }
+  100% {
+    opacity: 0;
+    transform: translate(calc(var(--ex) * var(--w)), calc(var(--ey) * var(--w))) rotate(var(--spin)) scale(0.85);
+  }
+}
+.kyoto-win-moment.is-still .kyoto-wm-petal {
+  transform: translate(calc(var(--ex) * var(--w)), calc(var(--ey) * var(--w)));
+  animation: kyoto-wm-fade 1.4s ease both;
+  animation-delay: var(--wm-delay, 0s);
+}
+
+/* Ink ensō: one sumi brush circle drawn on the light hinoki rim, then it dries away. */
+.kyoto-wm-enso {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  opacity: 0;
+  animation: kyoto-wm-enso 1.5s linear both;
+  animation-delay: var(--wm-delay, 0s);
+}
+.kyoto-wm-enso-reveal {
+  stroke-dasharray: 100 100;
+  stroke-dashoffset: 100;
+  animation: kyoto-wm-brush 0.5s cubic-bezier(0.45, 0.05, 0.25, 1) both;
+  animation-delay: var(--wm-delay, 0s);
+}
+@keyframes kyoto-wm-enso {
+  0% { opacity: 0.9; }
+  76% { opacity: 0.9; }
+  100% { opacity: 0; }
+}
+@keyframes kyoto-wm-brush {
+  from { stroke-dashoffset: 100; }
+  to { stroke-dashoffset: 0; }
+}
+.kyoto-win-moment.is-still .kyoto-wm-enso { animation-name: kyoto-wm-fade; }
+.kyoto-win-moment.is-still .kyoto-wm-enso-reveal { animation: none; stroke-dashoffset: 0; }
+@keyframes kyoto-wm-fade {
+  0% { opacity: 0; }
+  20% { opacity: 0.85; }
+  75% { opacity: 0.85; }
+  100% { opacity: 0; }
+}
+
+/* Goldnaht (kintsugi): the gold seam draws itself along the rim, a short glint runs along it, then it fades.
+   Flat matte ochre on a dark underline, no gradient. */
+.kyoto-wm-gold {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  opacity: 0;
+  animation: kyoto-wm-gold 1.5s linear both;
+  animation-delay: var(--wm-delay, 0s);
+}
+@keyframes kyoto-wm-gold {
+  0% { opacity: 1; }
+  74% { opacity: 1; }
+  100% { opacity: 0; }
+}
+.kyoto-wm-gold-reveal {
+  stroke-dasharray: 100 100;
+  stroke-dashoffset: 100;
+  animation: kyoto-wm-brush 0.55s cubic-bezier(0.45, 0.05, 0.25, 1) both;
+  animation-delay: var(--wm-delay, 0s);
+}
+.kyoto-wm-gold-reveal.is-branch { animation-duration: 0.3s; animation-delay: calc(var(--wm-delay, 0s) + 0.35s); }
+.kyoto-wm-gold-glint {
+  stroke-dasharray: 7 200;
+  stroke-dashoffset: 7;
+  opacity: 0;
+  animation: kyoto-wm-glint 0.5s ease-in-out both;
+  animation-delay: calc(var(--wm-delay, 0s) + 0.62s);
+}
+@keyframes kyoto-wm-glint {
+  0% { stroke-dashoffset: 7; opacity: 0; }
+  15% { opacity: 1; }
+  85% { opacity: 1; }
+  100% { stroke-dashoffset: -100; opacity: 0; }
+}
+.kyoto-win-moment.is-still .kyoto-wm-gold { animation-name: kyoto-wm-fade; }
+.kyoto-win-moment.is-still .kyoto-wm-gold-reveal { animation: none; stroke-dashoffset: 0; }
+.kyoto-win-moment.is-still .kyoto-wm-gold-glint { display: none; } /*
  * Atelier try-on (AtelierTryOn.tsx): side panel on wide screens, bottom sheet on phones. Lobby laws: basalt surface,
  * 1px hairlines, no radius above 4px, DM Sans for words and Plex Mono only for numbers, washi CTA.
  * The stage is a cut of the real table sprites, sized in container units (stage height = 75cqw).
@@ -24,7 +193,7 @@
   color: #F0ECE4;
   font-family: var(--font-ui);
   outline: none;
-  animation: lc-try-in-side 260ms cubic-bezier(0.22, 1, 0.36, 1);
+  animation: lc-try-in-side 260ms var(--ease-glide);
 }
 @keyframes lc-try-in-side { from { transform: translateX(24px); opacity: 0; } }
 @keyframes lc-try-in-sheet { from { transform: translateY(32px); opacity: 0; } }

@@ -35,12 +35,8 @@
   inset: 0;
 }
 /* Still and faint: the edge only tints the room while it is the own turn. No breathing loop. */
-.kyoto-edge-light.is-blue::before {
-  box-shadow: inset 0 0 var(--edge-near) 4px rgba(78, 163, 222, 0.13), inset 0 0 var(--edge-far) 8px rgba(78, 163, 222, 0.06);
-}
-.kyoto-edge-light.is-orange::before {
-  box-shadow: inset 0 0 var(--edge-near) 4px rgba(230, 126, 43, 0.14), inset 0 0 var(--edge-far) 8px rgba(230, 126, 43, 0.06);
-}
+.kyoto-edge-light.is-blue::before { box-shadow: inset 0 0 var(--edge-near) 4px rgba(78, 163, 222, 0.13), inset 0 0 var(--edge-far) 8px rgba(78, 163, 222, 0.06); }
+.kyoto-edge-light.is-orange::before { box-shadow: inset 0 0 var(--edge-near) 4px rgba(230, 126, 43, 0.14), inset 0 0 var(--edge-far) 8px rgba(230, 126, 43, 0.06); }
 .kyoto-edge-steady.is-blue .kyoto-edge-light.is-blue,
 .kyoto-edge-steady.is-orange .kyoto-edge-light.is-orange { opacity: 1; }
 /* A running pulse of layer B dims the steady light quickly (duration via --fade). */

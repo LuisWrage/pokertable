@@ -50,15 +50,6 @@
   touch-action: manipulation;
 }
 .hud-room .kyoto-col .kyoto-btn { width: 100%; height: 48px; flex: none; font-size: 14.5px; }
-.hud-room .kyoto-col .kyoto-btn-sub {
-  font-family: var(--font-mono);
-  font-variant-numeric: tabular-nums;
-  font-size: 13px;
-  font-weight: 600;
-  color: rgba(255, 255, 255, 0.94);
-  opacity: 1;
-  margin-top: 1px;
-}
 .hud-room .kyoto-col-size { display: flex; flex-direction: column; gap: 6px; }
 /* Three sizes in the first row; the second row is always full, whatever the street offers (four or five sizes). */
 .hud-room .kyoto-col-presets {
@@ -73,21 +64,15 @@
 .hud-room.is-mobile-landscape .kyoto-col-presets.is-4 > [data-preset='allin'] { grid-column: span 4; }
 .hud-room .kyoto-col .kyoto-preset-btn {
   height: 44px;
-  min-width: 0;
   padding: 0 2px;
   display: grid;
   place-items: center;
-  border: none;
   border-radius: 6px;
   background: rgba(255, 255, 255, 0.05);
   color: #C2C8D1;
-  font-family: var(--font-ui);
   font-size: 13px;
-  font-weight: 500;
-  font-variant-numeric: tabular-nums;
-  cursor: pointer;
 }
-.hud-room .kyoto-col .kyoto-preset-btn.is-active { background: #24344C; color: #FFFFFF; font-weight: 600; }
+.hud-room .kyoto-col .kyoto-preset-btn.is-active { background: #24344C; color: #FFFFFF; }
 .hud-room .kyoto-col .kyoto-preset-btn:focus-visible,
 .hud-room .kyoto-col-more:focus-visible,
 .hud-room .kyoto-col-step:focus-visible { outline: 1.5px solid #F2ECE2; outline-offset: -2px; }
@@ -191,9 +176,8 @@
 .hud-room .kyoto-pre--whisper.is-column { text-align: center; }
 
 /* Status line over the middle of the table, not of the window. */
-.hud-room.is-column:not(.is-mobile-landscape) .kyoto-turn-banner-slot {
-  left: calc(var(--safe-l) + 8px + (100vw - var(--col-w) - var(--safe-l) - var(--safe-r) - 20px) / 2);
-}
+.hud-room.is-column:not(.is-mobile-landscape) .kyoto-turn-banner-slot { left: calc(var(--safe-l) + 8px + (100vw - var(--col-w) - var(--safe-l) - var(--safe-r) - 20px) / 2); }
+
 /* ---------- Phone on its side: one 30px head zone, 44px touch targets, larger name circles ---------- */
 .hud-room.is-mobile-landscape {
   --land-hud: 30px;
@@ -203,11 +187,12 @@
 }
 .hud-room.is-mobile-landscape .kyoto-stage {
   margin: calc(var(--stage-w) * -0.0253) calc(var(--stage-w) * -0.055) calc(var(--stage-w) * -0.031);
+  --seat-r: max(3.7cqw, min(25px, 6.4vh));
 }
 .hud-room.is-mobile-landscape .kyoto-stage .kyoto-seat { width: max(7.4cqw, min(50px, 12.8vh)); }
 /* Legible seat text on the small landscape stool (50px): name 11px, stack 10px, time 11px. The three lines fit
    the dark disc with tight leading; long names end with an ellipsis (the full name stands in the ranking). */
-.hud-room.is-mobile-landscape .kyoto-stage .kyoto-player-name { font-size: clamp(11px, 0.95cqw, 15px); line-height: 1.04; letter-spacing: -0.015em; }
+.hud-room.is-mobile-landscape .kyoto-stage .kyoto-player-name { font-size: clamp(11px, 0.95cqw, 15px); line-height: 1.04; letter-spacing: -0.015em; max-width: 94%; }
 .hud-room.is-mobile-landscape .kyoto-stage .kyoto-player-stack { font-size: clamp(10px, 0.76cqw, 12px); line-height: 1.04; }
 .hud-room.is-mobile-landscape .kyoto-stage .kyoto-player-stack.is-wide { letter-spacing: -0.05em; }
 .hud-room.is-mobile-landscape .kyoto-stage .kyoto-player-stack.is-wide .kyoto-unit { margin-left: 0.14em; letter-spacing: -0.02em; }
@@ -218,7 +203,6 @@
 .hud-room.is-mobile-landscape .kyoto-stage .kyoto-allin-word { display: block; font-weight: 600; color: #F4EFE6; }
 .hud-room.is-mobile-landscape .kyoto-stage .kyoto-stool-text { inset: 9%; gap: 0; }
 /* The name line sits above the centre of the circle, where the chord is shorter: it ends inside the dark disc. */
-.hud-room.is-mobile-landscape .kyoto-stage .kyoto-player-name { max-width: 94%; }
 .hud-room.is-mobile-landscape .kyoto-stage .kyoto-stool-text:has(.kyoto-player-action-tag) .kyoto-host { display: none; }
 
 /* One 44px line: blinds and invite on the left, the status line centred over the table. If both together are wider
@@ -277,7 +261,6 @@
 
 /* Stool radius of the table stage (callouts and the hand strength keep their distance from it). */
 .hud-room .kyoto-stage { --seat-r: 3.7cqw; }
-.hud-room.is-mobile-landscape .kyoto-stage { --seat-r: max(3.7cqw, min(25px, 6.4vh)); }
 
 /* Hand strength (desktop, column and phone landscape): on the dark floor left of the own name circle, on the stool's
    centre line. Never on the bright rail, never on the own ring. The slot is anchored on the stool centre. */

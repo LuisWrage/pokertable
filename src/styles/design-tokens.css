@@ -1,46 +1,73 @@
-/* ============================================================================
-   KYOTO INDIGO — QUIET ARCHITECTURE DESIGN TOKENS
-   Zero Gold · Zero Brass · Zero Glassmorphism · Zero Rounded Pills
-   ============================================================================ */
-/* Fonts (Shippori Mincho, Instrument Sans, IBM Plex Mono) are loaded once via <link> in index.html. */
-
+/* Kyoto Indigo: the one list of colours, corners, shadows, type and motion. Every other stylesheet reads from here.
+   No gold, no brass, no glass, no pills. */
 :root {
-  /* Core Architecture Palette */
+  /* Ground */
   --bg-stone: #121316;
   --surface-press: #131519;
   --felt-indigo: #1D2B3E;
-  --wood-hinoki: #D2C2AC;
-  --wood-hinoki-soft: rgba(210, 194, 172, 0.72);
+
+  /* Plates: tonal steps with a near-invisible edge instead of wire frames */
+  --plate: rgba(22, 25, 32, 0.94);
+  --plate-solid: #161920;
+  --k-surface-0: #161920;
+  --k-surface-1: #1D212B;
+  --k-surface-2: #232835;
+  --k-edge: rgba(255, 255, 255, 0.08);
+  --k-edge-strong: rgba(255, 255, 255, 0.13);
+  --scrim: rgba(8, 9, 12, 0.66);
+
+  /* Ink and wood */
   --washi-ivory: #EDE6D8;
   --ink-secondary: #9CA3AE;
   --ink-muted: #858E9D; /* 4.5:1 on every dark plate */
+  --wood-hinoki: #D2C2AC;
+  --wood-hinoki-soft: rgba(210, 194, 172, 0.72);
+  --k-hinoki: #D6C6AE;
+  --hairline: rgba(210, 194, 172, 0.16);
+  --hairline-strong: rgba(210, 194, 172, 0.34);
 
-  /* Single Signal Accent — Kyoto Vermilion */
+  /* The single signal colour: Kyoto vermilion */
   --accent-vermilion: #B83B2A;
   --accent-vermilion-hover: #C64433;
   --accent-vermilion-press: #972D1F;
+  --vermilion-edge: #D25342;
 
-  /* Hairlines & Contact Shadows */
-  --hairline: rgba(210, 194, 172, 0.16);
-  --hairline-strong: rgba(210, 194, 172, 0.34);
+  /* Action buttons (desktop console, docked column, phone dock) */
+  --action-fold: #A8433A;
+  --action-fold-edge: rgba(255, 214, 208, 0.2);
+  --action-fold-press: #8E362E;
+  --action-call: #3875AB;
+  --action-call-edge: rgba(214, 234, 252, 0.22);
+  --action-call-press: #2F6392;
+  --action-raise: #B5561C;
+  --action-raise-edge: rgba(255, 226, 200, 0.22);
+  --action-raise-press: #984616;
+  --action-shadow: 0 1px 0 rgba(0, 0, 0, 0.4), 0 4px 10px rgba(0, 0, 0, 0.32);
+  --action-shadow-pressed: inset 0 2px 5px rgba(0, 0, 0, 0.38);
+
+  /* Corners */
+  --radius-none: 0px;
+  --radius-tag: 4px;
+  --radius-card: 5px;
+  --radius-ui: 6px;
+  --radius-panel: 8px;
+
+  /* Shadows */
   --shadow-contact-sm: 0 3px 6px rgba(6, 8, 11, 0.52);
   --shadow-contact-md: 0 10px 24px rgba(5, 7, 10, 0.62);
 
-  /* Strict Architectural Geometry */
-  --radius-none: 0px;
-  --radius-card: 5px;
-
-  /* Typography */
+  /* Type: DM Sans for words, IBM Plex Mono with tabular figures for numbers and codes */
   --font-ui: 'DM Sans Variable', -apple-system, BlinkMacSystemFont, sans-serif;
   --font-mono: 'IBM Plex Mono', ui-monospace, monospace;
-}
 
-html, body {
-  padding: 0;
-  background: var(--bg-stone);
-  color: var(--washi-ivory);
-  font-family: var(--font-ui);
-  -webkit-font-smoothing: antialiased;
-  overflow: hidden;
-  user-select: none;
+  /* Motion: one curve for everything, quick start and a long calm end, no overshoot */
+  --ease-glide: cubic-bezier(0.22, 1, 0.36, 1);
+
+  /* Distance of the corner controls from the window edge */
+  --hud-edge-x: 22px;
+  --hud-edge-top: 18px;
+  --hud-edge-bottom: 20px;
+}
+@media (max-height: 520px) {
+  :root { --hud-edge-x: 14px; --hud-edge-top: 10px; --hud-edge-bottom: 12px; }
 }

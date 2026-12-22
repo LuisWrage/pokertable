@@ -1,9 +1,5 @@
-/* ==========================================================================
-   Kyoto Indigo — phone layout (portrait table, slim top HUD, thumb dock, sheets).
-   Everything here is scoped to the phone-only roots (.m-room, .kyoto-stage.is-portrait, .is-sheet,
-   .hud-room.is-mobile-landscape, .kyoto-lobby.is-mobile), so the desktop layout never changes.
-   DM Sans for words, IBM Plex Mono + tabular-nums for numbers, matte surfaces, 6-8px corners, no blur.
-   ========================================================================== */
+/* Upright phone and narrow upright windows (.m-room, .kyoto-stage.is-portrait, .is-sheet): portrait table, slim top
+   line, thumb dock, sheets. Desktop and landscape never see these rules. */
 .kyoto-ui-icon--ranking { --icon: url('/assets/ui/icons/ranking.svg'); }
 .kyoto-ui-icon--menu { --icon: url('/assets/ui/icons/menu.svg'); }
 
@@ -18,6 +14,7 @@ html:has(.m-room) body {
   min-height: 100dvh;
   overflow: hidden;
   overscroll-behavior: none;
+  background: #0B0D11;
 }
 .m-room {
   --m-hud-h: 44px;
@@ -39,6 +36,18 @@ html:has(.m-room) body {
   font-family: var(--font-ui);
   background: #111318;
 }
+/* The status bar fades into the floor instead of ending in a hard seam. */
+.m-room::before {
+  content: '';
+  position: fixed;
+  z-index: 1;
+  left: 0;
+  right: 0;
+  top: 0;
+  height: calc(env(safe-area-inset-top, 0px) + 46px);
+  background: linear-gradient(to bottom, #0B0D11 0%, rgba(11, 13, 17, 0.72) 52%, transparent 100%);
+  pointer-events: none;
+}
 .m-floor {
   position: fixed;
   z-index: 0;
@@ -58,9 +67,7 @@ html:has(.m-room) body {
   position: absolute;
   inset: 0;
 }
-.m-floor::before {
-  background: var(--kyoto-floor, url('/assets/raster/floor-stone.webp')) center / cover;
-}
+.m-floor::before { background: var(--kyoto-floor, url('/assets/raster/floor-stone.webp')) center / cover; }
 /* The room light of the desktop table (kyoto-viewport--live) on the long axis: warm above the cloth, quiet edges.
    The lower end falls off a little more, so the own cards and the action buttons stand clear of the stone joints. */
 .m-floor::after {
@@ -126,6 +133,8 @@ html:has(.m-room) body {
 .m-hud .kyoto-turn-text.is-quiet { font-size: 14px; font-weight: 700; }
 .m-hud .kyoto-turn-text.is-phase { font-size: 13px; }
 
+.m-hud .kyoto-turn-text.is-result { font-size: 13px; max-width: 58vw; overflow: hidden; text-overflow: ellipsis; }
+
 /* ---------- Zone B (+ the hero cards / tile / hand strength of zone C): the measured stage ---------- */
 .m-table-zone {
   position: relative;
@@ -147,7 +156,8 @@ html:has(.m-room) body {
   aspect-ratio: auto;
   flex: none;
   transform-origin: 50% 0;
-  transition: transform 280ms cubic-bezier(0.22, 1, 0.36, 1);
+  transition: transform 280ms var(--ease-glide);
+  --chip-d: calc(24 * var(--s));
 }
 .kyoto-stage.is-portrait .pt-at { position: absolute; }
 
@@ -197,7 +207,7 @@ html:has(.m-room) body {
   border-radius: inherit;
   box-shadow: 0 0 0 2px rgba(52, 199, 123, 0.5), 0 0 6cqw rgba(52, 199, 123, 0.2);
   opacity: 0;
-  animation: m-jade 1.8s cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: m-jade 1.8s var(--ease-glide) both;
 }
 @keyframes m-jade {
   0% { opacity: 0; }
@@ -299,13 +309,16 @@ html:has(.m-room) body {
 .kyoto-stage.is-portrait .m-opp-card {
   position: absolute;
   rotate: calc(var(--i) * 12deg);
+  width: var(--opp-w, 7cqw);
+  left: calc(var(--i) * var(--opp-fan, 3.4cqw) - var(--opp-w, 7cqw) / 2);
+  top: calc(var(--opp-w, 7cqw) * -0.7);
 }
 .kyoto-stage.is-portrait .m-opp-card .kyoto-card { border-radius: 3px; box-shadow: 0 3px 6px rgba(4, 8, 14, 0.62); }
+.kyoto-stage.is-portrait .m-opp-cards.is-shown .kyoto-card { box-shadow: 0 3px 8px rgba(0, 0, 0, 0.52); }
 
 /* Street bets. Chips use the desktop sizes (table.css, --s) in every state: lying, flying, in the pot. A pile that
    leaves, lands or is swept therefore never changes its size or its place. The amount hangs below the chips on the
    desktop's small dark tag. */
-.kyoto-stage.is-portrait { --chip-d: calc(24 * var(--s)); }
 .kyoto-stage.is-portrait .kyoto-chip-cluster { --chip: var(--chip-d); }
 .kyoto-stage.is-portrait .m-bet { position: absolute; left: 0; top: 0; width: 0; height: 0; }
 .kyoto-stage.is-portrait .m-bet .kyoto-bet-amount { top: calc(14 * var(--s)); padding: 0 4px; font-size: 11px; font-weight: 600; line-height: 14px; }
@@ -327,7 +340,7 @@ html:has(.m-room) body {
 .kyoto-stage.is-portrait .m-emoji.has-flown { animation: m-sticker-stay var(--life, 2.4s) both; }
 @keyframes m-sticker-stay {
   0%, 30% { opacity: 1; transform: translate(-50%, -50%); animation-timing-function: ease-in-out; }
-  84% { opacity: 1; transform: translate(-50%, -58%); animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1); }
+  84% { opacity: 1; transform: translate(-50%, -58%); animation-timing-function: var(--ease-glide); }
   100% { opacity: 0; transform: translate(-50%, -76%) scale(0.92); }
 }
 
@@ -336,6 +349,9 @@ html:has(.m-room) body {
 .kyoto-stage.is-portrait .m-hero-pair { position: absolute; left: 0; top: 0; width: 0; height: 0; transform-style: preserve-3d; }
 .kyoto-stage.is-portrait .m-hero-pair.can-drag { touch-action: none; }
 .kyoto-stage.is-portrait .m-hero-pair.can-drag .m-hero-card { pointer-events: auto; cursor: grab; }
+/* A tap on the own cards lights the best hand. */
+.kyoto-stage.is-portrait .m-hero-pair.can-tap .m-hero-card { pointer-events: auto; }
+.kyoto-stage.is-portrait .m-hero-pair.can-tap:not(.can-drag) { touch-action: manipulation; }
 .kyoto-stage.is-portrait .m-hero-card {
   position: absolute;
   top: -13.3cqw;
@@ -348,6 +364,18 @@ html:has(.m-room) body {
   box-shadow: 0 1px 0 rgba(255, 250, 240, 0.25), 0 10px 18px rgba(4, 8, 14, 0.6), 0 2px 3px rgba(4, 8, 14, 0.72);
 }
 .kyoto-stage.is-portrait .m-hero-pair.is-armed .kyoto-card { filter: brightness(0.8); }
+/* Own cards shown after the hand: tossed forward onto the felt. */
+.kyoto-stage.is-portrait .m-hero-card.is-tossed .kyoto-pcard.is-normal .kyoto-card,
+.kyoto-stage.is-portrait .m-hero-card.is-tossed .kyoto-pcard.is-dimmed-by-showdown .kyoto-card {
+  /* precise, tight contact shadow on the linen once the card has landed */
+  box-shadow: 0 3px 8px rgba(0, 0, 0, 0.52);
+}
+.kyoto-stage.is-portrait .m-hero-card.is-tossed .kyoto-card { animation: m-toss-shadow 420ms ease-in-out var(--toss-delay, 0s) backwards; }
+@keyframes m-toss-shadow {
+  0% { box-shadow: 0 1px 0 rgba(255, 250, 240, 0.25), 0 10px 18px rgba(4, 8, 14, 0.6), 0 2px 3px rgba(4, 8, 14, 0.72); }
+  35% { box-shadow: 0 0 0 rgba(255, 250, 240, 0), 0 24px 34px rgba(4, 8, 14, 0.34), 0 9px 14px rgba(4, 8, 14, 0.2); }
+  100% { box-shadow: 0 0 0 rgba(255, 250, 240, 0), 0 3px 8px rgba(0, 0, 0, 0.52), 0 0 0 rgba(0, 0, 0, 0); }
+}
 .kyoto-stage.is-portrait .m-fold-hint {
   position: absolute;
   left: 0;
@@ -363,14 +391,16 @@ html:has(.m-room) body {
 .kyoto-stage.is-portrait .m-hero-pair.is-dragging .m-fold-hint { color: rgba(244, 239, 230, 0.7); }
 .kyoto-stage.is-portrait .m-hero-pair.is-armed .m-fold-hint { color: #FFFFFF; }
 
+/* Own folded pair (table/MuckPeek.tsx with the portrait geometry): a 48px touch target on the small pile; the
+   caption sits above the two peeked cards (19cqw wide each). */
+.kyoto-stage.is-portrait .kyoto-muck-hit { width: 48px; height: 52px; cursor: pointer; }
+.kyoto-stage.is-portrait .kyoto-muck-caption { translate: -50% calc(-1 * (13.3cqw + 18px)); padding: 2px 7px; font-size: 11px; }
+
 /* Hand strength: on the dark floor left of the own stool, right-aligned toward it; a long hand breaks into two
-   lines (rank / cards). A tap lights the five cards for 1.6s. */
-/* The first line always stands on the stool's centre line; a second line grows downward, into the free floor,
+   lines (rank / cards). A tap lights the five cards for 1.6s. The first line always stands on the stool's centre line; a second line grows downward, into the free floor,
    never up into the flank beside the own cards (the sticker wings use that room). */
 .kyoto-stage.is-portrait .m-hand { position: absolute; right: 0; top: 0; translate: 0 -22px; pointer-events: auto; }
-.kyoto-stage.is-portrait .m-hand .kyoto-hand-plate,
-.kyoto-stage.is-portrait .m-hand .kyoto-hand-plate[aria-pressed='true'],
-.kyoto-stage.is-portrait .m-hand .kyoto-hand-plate.is-active {
+.kyoto-stage.is-portrait .m-hand .kyoto-hand-plate {
   box-sizing: border-box;
   min-height: 44px;
   height: auto;
@@ -382,13 +412,15 @@ html:has(.m-room) body {
   justify-content: flex-end;
   align-content: flex-start;
   column-gap: 5px;
-  background: transparent;
-  border-color: transparent;
-  box-shadow: none;
   font-size: 12.5px;
   line-height: 16px;
   text-align: right;
   text-shadow: 0 1px 6px rgba(0, 0, 0, 0.7);
+  transition: color 200ms ease, text-shadow 200ms ease;
+}
+.kyoto-stage.is-portrait .m-hand .kyoto-hand-plate.is-active {
+  color: #FFFFFF;
+  text-shadow: 0 0 12px rgba(237, 230, 216, 0.5), 0 1px 6px rgba(0, 0, 0, 0.7);
 }
 .kyoto-stage.is-portrait .m-hand .kyoto-hand-label,
 .kyoto-stage.is-portrait .m-hand .kyoto-hand-detail { white-space: nowrap; }
@@ -476,12 +508,20 @@ html:has(.m-room) body {
   font-weight: 700;
   line-height: 1.1;
   cursor: pointer;
+  border-radius: 8px;
+  box-shadow: var(--action-shadow);
+  color: #FFFFFF;
+  transition: background-color 120ms ease, box-shadow 120ms ease, transform 90ms ease, filter 140ms ease;
   -webkit-tap-highlight-color: transparent;
 }
 .m-btn-amt { font-family: var(--font-mono); font-variant-numeric: tabular-nums; font-size: 13px; font-weight: 600; }
-.m-btn--fold { box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.16), 0 2px 0 #6E1D17; }
-.m-btn--call { box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.2), 0 2px 0 #215482; }
-.m-btn--raise { box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.2), 0 2px 0 #80380E; }
+.m-btn--fold { background: var(--action-fold); border: 1px solid var(--action-fold-edge); }
+.m-btn--call { background: var(--action-call); border: 1px solid var(--action-call-edge); }
+.m-btn--raise { background: var(--action-raise); border: 1px solid var(--action-raise-edge); }
+.m-btn:active { transform: translateY(1px); box-shadow: var(--action-shadow-pressed); }
+.m-btn--fold:active { background: var(--action-fold-press); }
+.m-btn--call:active { background: var(--action-call-press); }
+.m-btn--raise:active { background: var(--action-raise-press); }
 .m-btn:focus-visible { outline: 1.5px solid #F2ECE2; outline-offset: 2px; }
 
 /* Amount row: opens above the three buttons, over the lower end of the table zone; the table steps back with one
@@ -493,7 +533,7 @@ html:has(.m-room) body {
   left: 0;
   right: 0;
   bottom: calc(100% + 8px);
-  animation: m-raise-in 240ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: m-raise-in 240ms var(--ease-glide) both;
   box-sizing: border-box;
   padding: 4px;
   border-radius: 8px;
@@ -550,7 +590,18 @@ html:has(.m-room) body {
 .m-slider .kyoto-pslider-fill { border-radius: 2px; background: #D2C2AC; }
 .m-slider .kyoto-pslider-thumb { width: 26px; height: 26px; border-radius: 50%; background: #D2C2AC; border: 2px solid #111317; box-shadow: 0 2px 6px rgba(0, 0, 0, 0.5); }
 .m-slider .kyoto-sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
-.m-raise-amount { flex: none; min-width: 60px; padding: 0 4px; text-align: right; font-family: var(--font-mono); font-variant-numeric: tabular-nums; font-size: 15px; font-weight: 700; color: #FFFFFF; white-space: nowrap; }
+.m-raise-amount {
+  flex: none;
+  min-width: 60px;
+  padding: 0 4px;
+  text-align: right;
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  font-size: 15px;
+  font-weight: 700;
+  color: #FFFFFF;
+  white-space: nowrap;
+}
 .m-raise-more {
   display: none;
   flex: none;
@@ -610,8 +661,8 @@ html:has(.m-room) body {
 .m-reveal .kyoto-reveal-btn.is-both .kyoto-reveal-card { width: 32px; height: 44px; }
 
 /* Tomato button right above the dock, bottom right (the hand strength owns the bottom left); it moves with the
-   dock. While an amount is chosen the row takes its place. */
-.m-dock-zone:has(.m-raise) .m-tomato-slot { visibility: hidden; }
+   dock. The amount row and the sticker line take its place while they are open. */
+.m-dock-zone:has(.m-raise, .m-sticker-row) .m-tomato-slot { visibility: hidden; }
 .kyoto-stage.m-scope.m-tomato-slot {
   z-index: 35;
   right: max(8px, env(safe-area-inset-right, 0px));
@@ -621,21 +672,6 @@ html:has(.m-room) body {
 .m-tomato-slot .kyoto-tomato-btn-hint { display: none; }
 
 /* ---------- Bottom sheets (menu / ledger, ranking, host) ---------- */
-.hud-drawer.kyoto-drawer-panel.is-sheet {
-  top: auto;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  width: 100%;
-  max-width: none;
-  height: auto;
-  max-height: calc(100dvh - 24px - env(safe-area-inset-top, 0px));
-  border-radius: 8px 8px 0 0;
-  border-left: 0;
-  border-top: 1px solid rgba(255, 255, 255, 0.08);
-  padding-bottom: max(10px, env(safe-area-inset-bottom, 0px));
-  overscroll-behavior: contain;
-}
 .is-sheet .hud-drawer-body { overflow-y: auto; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; }
 .is-sheet .hud-drawer-head .hud-btn { min-height: 36px; }
 .is-sheet .hud-btn { min-height: 44px; }
@@ -668,17 +704,10 @@ html:has(.m-room) body {
 .m-ranking-stack { font-family: var(--font-mono); font-variant-numeric: tabular-nums; font-weight: 600; color: #E6DCCB; }
 .m-ranking-empty { color: var(--ink-muted); }
 
-/* ---------- Mobile lobby: one column, thumb-sized controls, scrolls inside 100dvh ---------- */
-
 @media (prefers-reduced-motion: reduce) {
   .kyoto-stage.is-portrait .m-opp-cards { transition: none; }
   .kyoto-stage.is-portrait .m-table-jade { animation: none; }
   .kyoto-stage.is-portrait { transition: none; }
   .m-raise { animation: none; }
+  .kyoto-stage.is-portrait .m-hero-card.is-tossed .kyoto-card { animation: none; }
 }
-
-/* Own folded pair (table/MuckPeek.tsx with the portrait geometry): a 48px touch target on the small pile; the
-   caption sits above the two peeked cards (19cqw wide each). */
-.kyoto-stage.is-portrait .kyoto-muck-hit { width: 48px; height: 52px; cursor: pointer; }
-.kyoto-stage.is-portrait .kyoto-muck-caption { translate: -50% calc(-1 * (13.3cqw + 18px)); padding: 2px 7px; font-size: 11px; }
-.m-hud .kyoto-turn-text.is-result { font-size: 13px; max-width: 58vw; overflow: hidden; text-overflow: ellipsis; }
