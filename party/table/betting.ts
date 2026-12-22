@@ -354,10 +354,10 @@ export class Betting {
     }
     const able = this.ableSeatIndices();
     if (able.length <= 1) {
-      this.table.startRunout();
+      this.table.dealing.startRunout();
       return;
     }
-    this.table.dealNextStreet();
+    this.table.dealing.dealNextStreet();
     hand.toAct = new Set(able);
     this.continue((hand.dealerSeat + 1) % this.table.state.config.maxSeats, true);
   }

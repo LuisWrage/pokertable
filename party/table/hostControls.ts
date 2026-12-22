@@ -46,7 +46,7 @@ export class HostControls {
     if (paused) {
       this.table.botSocial.cancelAll();
       this.table.betting.clearTurnTimer();
-      this.table.clearAutoStartTimer();
+      this.table.dealing.clearAutoStartTimer();
       this.table.clock.freeze();
       this.table.state.turnDeadlineTs = null;
       if (this.table.hand?.phase === 'complete') this.table.state.nextHandAt = null;
@@ -55,7 +55,7 @@ export class HostControls {
       this.table.clock.resume();
       if (this.table.arrivals.coolingSeats.size || this.table.isOpenTable()) this.table.arrivals.schedule();
       if (this.table.hand?.phase === 'complete' && this.table.clock.task) this.table.state.nextHandAt = this.table.clock.task.dueAt;
-      this.table.scheduleAutoStart();
+      this.table.dealing.scheduleAutoStart();
     }
   }
 
@@ -69,7 +69,7 @@ export class HostControls {
       return;
     }
     this.table.autoDeal = true;
-    if (!this.table.tryStartHand()) {
+    if (!this.table.dealing.start()) {
       this.table.sendError(connId, 'NOT_ENOUGH_PLAYERS', 'Mindestens zwei spielbereite Spieler nötig.');
     }
   }
@@ -186,7 +186,7 @@ export class HostControls {
     } else {
       seat.stack += result.grantedStack;
       if (!this.table.isParticipant(seat)) seat.status = this.table.idleStatus(seat, meta);
-      this.table.scheduleAutoStart();
+      this.table.dealing.scheduleAutoStart();
     }
   }
 

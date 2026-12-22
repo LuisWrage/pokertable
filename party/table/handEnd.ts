@@ -340,7 +340,7 @@ export class HandEnd {
       nextHandAt: null,
       showWindowHandId: null,
     });
-    if (this.table.autoDeal && !this.table.state.isPaused) this.table.tryStartHand();
+    if (this.table.autoDeal && !this.table.state.isPaused) this.table.dealing.start();
     this.table.broadcastState();
     for (const c of cashOuts) await this.table.seating.cashOut(c.playerId, c.amount);
   }

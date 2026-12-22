@@ -264,7 +264,7 @@ export class Seating {
     this.table.bots.renameThoseCalled(nameKey);
     this.table.host.ensure();
     this.table.bots.sync(); // seat freed during the buy-in (or a takeover) is refilled; enables auto-start with bots
-    this.table.scheduleAutoStart();
+    this.table.dealing.scheduleAutoStart();
     this.table.broadcastState();
     // A newcomer at a table that is already playing (often still waiting for the next deal) gets a greeting now
     // and then. The first person at a fresh table does not: the bots greet with their own arrival instead.
@@ -406,7 +406,7 @@ export class Seating {
       if (seat.stack + meta.pendingStackGrant <= 0) {
         this.table.sendError(connId, 'NO_CHIPS', 'Keine Chips mehr. Frag einen Nachkauf an.');
       }
-      this.table.scheduleAutoStart();
+      this.table.dealing.scheduleAutoStart();
     }
   }
 }

@@ -2,7 +2,6 @@ import { getTier, type CompetitiveTier } from '../src/competitive/tiers';
 import type { BotStyle } from '../src/engine/botBrain';
 import { createCasualEconomyAdapter } from '../src/engine/economyHooks';
 import {
-  computeBlindAndFirstActorSeats,
   createShuffledDeck,
   sanitizeStateForPlayer,
   type PotContribution,
@@ -10,27 +9,18 @@ import {
   type ServerTableState,
 } from '../src/engine/pokerEngine';
 import type { EconomyAdapter } from '../src/types/economy';
-import type {
-  CardCode,
-  ClientMessage,
-  LedgerEntry,
-  PublicTableState,
-  ServerMessage,
-  Street,
-} from '../src/types/protocol';
+import type { CardCode, ClientMessage, LedgerEntry, PublicTableState, ServerMessage } from '../src/types/protocol';
 import { isPublicCasual } from '../src/utils/publicCasual';
 import { parseClientMessage } from './clientMessages';
 import { balancing } from './config/balancing.config';
 import type { CasualReport } from './matchmaking/casualPool';
 import type { RoomReport } from './matchmaking/matchmaker';
-import { migrateRoom, outboxFull, pruneDelivered, type RoomStorageLike } from './persistence/outbox';
-import { pruneForCapacity } from './persistence/transport';
+import { migrateRoom, type RoomStorageLike } from './persistence/outbox';
 import {
   bracketOfCode,
   buildCompetitiveRoomConfig,
   buildRoomConfig,
   parseCompetitiveRoomCode,
-  randomHex,
   type RoomSetupInput,
   type SetupStore,
 } from './roomConfig';
@@ -43,6 +33,7 @@ import { Bots } from './table/bots';
 import { Chairs } from './table/chairs';
 import { CompetitiveSessions } from './table/competitive';
 import { Connections } from './table/connections';
+import { Dealing } from './table/dealing';
 import { Emotes } from './table/emotes';
 import { HandEnd } from './table/handEnd';
 import { HostControls } from './table/hostControls';
@@ -73,7 +64,7 @@ export class PokerTable {
   readonly economy: EconomyAdapter;
   private readonly transport: TableTransport;
   readonly timings: TableTimings;
-  private readonly deckFactory: () => CardCode[];
+  readonly deckFactory: () => CardCode[];
   readonly now: () => number;
   /** When this room object came up (opening time of the table for the ledger). */
   readonly openedMs: number;
@@ -103,7 +94,6 @@ export class PokerTable {
   autoDeal = false;
   readonly setupStore?: SetupStore;
 
-  private autoStartTimer: ReturnType<typeof setTimeout> | null = null;
   readonly botRng: () => number;
   private queue: Promise<void> = Promise.resolve();
   disposed = false;
@@ -126,6 +116,7 @@ export class PokerTable {
   readonly betting = new Betting(this);
   readonly settlement = new Settlement(this);
   readonly handEnd = new HandEnd(this);
+  readonly dealing = new Dealing(this);
 
   constructor(opts: PokerTableOptions) {
     this.roomCode = opts.roomCode;
@@ -267,7 +258,7 @@ export class PokerTable {
     this.botSocial.cancelAll();
     this.betting.clearTurnTimer();
     this.clock.clear();
-    this.clearAutoStartTimer();
+    this.dealing.clearAutoStartTimer();
     for (const meta of this.players.values()) this.competitive.clearTimers(meta);
   }
 
@@ -535,11 +526,6 @@ export class PokerTable {
     return [...this.conns.values()].some(c => c.authorized && !(this.isCompetitive() && c.lastPlayerId));
   }
 
-  /** Once a game has started, a connected spectator or busted seat may keep watching. */
-  private canDeal(eligible: number[]): boolean {
-    return eligible.length >= 2 && (eligible.some((i) => !this.isBotSeat(i)) || (this.autoDeal && this.hasAudience()));
-  }
-
   /** Table a player created as public (CLUB code). The built-in rounds are `publicCasual`. */
   isOpenTable(): boolean {
     return this.state.config.visibility === 'public';
@@ -550,221 +536,6 @@ export class PokerTable {
   }
 
   /* --------------------------------------- hand flow -------------------------------------- */
-
-  private eligibleSeatIndices(): number[] {
-    const out: number[] = [];
-    for (const seat of this.state.seats) {
-      if (!seat) continue;
-      const meta = this.players.get(seat.playerId);
-      if (!meta || meta.sitOutRequested || !seat.isConnected) continue;
-      if (seat.stack <= 0) continue;
-      out.push(seat.seatIndex);
-    }
-    return out;
-  }
-
-  scheduleAutoStart(): void {
-    if (!this.autoDeal || this.hand || this.state.isPaused || this.autoStartTimer) return;
-    const eligible = this.eligibleSeatIndices();
-    if (!this.canDeal(eligible)) return;
-    const opening = this.isCompetitive() && this.handCounter === 0;
-    if (opening && eligible.length < 3 && this.humanSeatedCount() === 1) return;
-    this.autoStartTimer = setTimeout(() => {
-      void this.enqueue(() => {
-        this.autoStartTimer = null;
-        if (this.tryStartHand()) this.broadcastState();
-      });
-    }, opening && this.timings.botArrivalMs === null
-      ? balancing.publicTable.fresh.countdownSeconds * 1000 : this.timings.autoStartDelayMs);
-  }
-
-  tryStartHand(): boolean {
-    if (this.hand || this.state.isPaused) return false;
-    const eligible = this.eligibleSeatIndices();
-    if (!this.canDeal(eligible)) return false;
-    // Reserve room for the next event before taking blinds. One hand at a time per room.
-    if (this.storage) {
-      try {
-        if (outboxFull(this.storage)) {
-          pruneDelivered(this.storage, this.now());
-          pruneForCapacity(this.storage);
-          if (outboxFull(this.storage)) {
-            this.settlement.halt('outbox_full');
-            return false;
-          }
-        }
-      } catch (err) {
-        this.logger.error('[outbox] capacity check failed', err);
-        this.settlement.halt('storage_error');
-        return false;
-      }
-    }
-    this.clearAutoStartTimer();
-    this.clock.clear();
-
-    this.setup.applyPendingBlinds();
-    const cfg = this.state.config;
-    const prevDealer = this.state.dealerSeatIndex;
-    const dealer = eligible.find((i) => i > prevDealer) ?? eligible[0];
-    const pos = computeBlindAndFirstActorSeats(eligible, dealer);
-
-    this.handCounter += 1;
-    const handId = `${this.handCounter}-${randomHex(this.storage ? 16 : 3)}`;
-    const deck = [...this.deckFactory()];
-    const hand: HandState = {
-      handId,
-      startedAt: this.now(),
-      deck,
-      dealerSeat: dealer,
-      sbSeat: pos.sbSeat,
-      bbSeat: pos.bbSeat,
-      smallBlind: cfg.smallBlind,
-      bigBlind: cfg.bigBlind,
-      starts: new Map(), who: new Map(), awards: [],
-      contrib: new Map(),
-      names: new Map(),
-      toAct: new Set(),
-      raiseLocked: new Set(),
-      lastFullRaiseSize: cfg.bigBlind,
-      actions: [],
-      sawFlop: false,
-      phase: 'betting',
-      reachedShowdown: false,
-      raisesThisStreet: 0,
-      preflopAggressor: null,
-    };
-    this.hand = hand;
-
-    for (const seat of this.state.seats) {
-      if (!seat) continue;
-      const meta = this.players.get(seat.playerId)!;
-      seat.currentBet = 0;
-      seat.totalCommitted = 0;
-      seat.serverHoleCards = null;
-      seat.shownCardIndices = undefined;
-      seat.revealSeq = undefined;
-      seat.lastActionLabel = undefined;
-      if (meta.comp) {
-        meta.comp.actedThisHand = false;
-        meta.comp.hadTurnThisHand = false;
-        meta.comp.hadTimeoutThisHand = false;
-      }
-      if (eligible.includes(seat.seatIndex)) {
-        seat.status = 'active';
-        seat.serverHoleCards = [];
-        hand.starts.set(seat.playerId, { startChips: seat.stack, visitId: meta.visitId });
-        hand.who.set(seat.playerId, { ai: meta.isBot, joinedMs: meta.joinedMs ?? hand.startedAt });
-        hand.contrib.set(seat.playerId, { playerId: seat.playerId, seatIndex: seat.seatIndex, committed: 0, folded: false });
-        hand.names.set(seat.playerId, seat.name);
-      } else {
-        seat.status = this.idleStatus(seat, meta);
-      }
-    }
-
-    // Deal two rounds, starting left of the button.
-    const order = this.clockwiseFrom((dealer + 1) % cfg.maxSeats).filter((i) => eligible.includes(i));
-    for (let round = 0; round < 2; round++) {
-      for (const i of order) this.state.seats[i]!.serverHoleCards!.push(this.drawCard());
-    }
-
-    Object.assign(this.state, {
-      handId,
-      street: 'preflop' as Street,
-      board: [],
-      sidePots: [],
-      dealerSeatIndex: dealer,
-      sbSeatIndex: pos.sbSeat,
-      bbSeatIndex: pos.bbSeat,
-      activeSeatIndex: null,
-      turnDeadlineTs: null,
-      currentHighBet: cfg.bigBlind,
-      minRaiseTo: cfg.bigBlind * 2,
-      rabbitHuntCards: [],
-      uncalledReturn: null,
-      canDealerRevealRemainingBoard: false,
-      nextHandAt: null,
-      showWindowHandId: null,
-      deck,
-    });
-
-    for (const id of hand.contrib.keys()) {
-      const p = this.players.get(id)?.profile;
-      if (p && ++p.hands === 1) this.botSocial.react(id, 'joined');
-    }
-    this.postBlind(pos.sbSeat, cfg.smallBlind, 'SB');
-    this.postBlind(pos.bbSeat, cfg.bigBlind, 'BB');
-    this.state.potTotal = this.committedTotal();
-    hand.toAct = new Set(this.betting.ableSeatIndices());
-    this.betting.continue(pos.preflopFirstSeat, true);
-    return true;
-  }
-
-  private drawCard(): CardCode {
-    const card = this.hand!.deck.shift();
-    if (!card) throw new Error('Deck exhausted');
-    return card;
-  }
-
-  private postBlind(seatIndex: number, amount: number, label: string): void {
-    const seat = this.state.seats[seatIndex]!;
-    const pay = Math.min(amount, seat.stack);
-    this.betting.commitChips(seat, pay);
-    seat.lastActionLabel = `${label} ${pay}`;
-    if (seat.stack === 0) seat.status = 'allin';
-  }
-
-  dealNextStreet(): void {
-    const hand = this.hand!;
-    this.drawCard(); // burn
-    switch (this.state.street) {
-      case 'preflop':
-        this.state.board = [...this.state.board, this.drawCard(), this.drawCard(), this.drawCard()];
-        this.state.street = 'flop';
-        hand.sawFlop = true;
-        break;
-      case 'flop':
-        this.state.board = [...this.state.board, this.drawCard()];
-        this.state.street = 'turn';
-        break;
-      case 'turn':
-        this.state.board = [...this.state.board, this.drawCard()];
-        this.state.street = 'river';
-        break;
-      default:
-        throw new Error(`Cannot deal after ${this.state.street}`);
-    }
-    this.state.actionSeq += 1;
-  }
-
-  /** Betting is closed (all-in): table the live hands and run the board out street by street. */
-  startRunout(): void {
-    const hand = this.hand!;
-    hand.phase = 'runout';
-    hand.publicBoardAtLock = [...this.state.board];
-    for (const c of this.liveContribs()) {
-      const seat = this.state.seats[c.seatIndex];
-      if (seat && seat.playerId === c.playerId) {
-        seat.shownCardIndices = [0, 1];
-        seat.revealSeq = (seat.revealSeq ?? 0) + 1;
-      }
-    }
-    this.scheduleRunoutStep();
-  }
-
-  private scheduleRunoutStep(): void {
-    const hand = this.hand!;
-    if (this.state.street === 'river') {
-      this.handEnd.showdown();
-      return;
-    }
-    const handId = hand.handId;
-    this.clock.schedule(this.timings.runoutStepMs, () => {
-      if (this.hand?.handId !== handId || this.hand.phase !== 'runout') return;
-      this.dealNextStreet();
-      this.scheduleRunoutStep();
-      this.broadcastState();
-    });
-  }
 
   /* ------------------------------------- show / muck -------------------------------------- */
 
@@ -861,8 +632,4 @@ export class PokerTable {
     }
   }
 
-  clearAutoStartTimer(): void {
-    if (this.autoStartTimer) clearTimeout(this.autoStartTimer);
-    this.autoStartTimer = null;
-  }
 }

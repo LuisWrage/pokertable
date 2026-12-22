@@ -88,7 +88,7 @@ export class Matchmaking {
       }
       if (added) {
         this.table.autoDeal = true;
-        this.table.scheduleAutoStart();
+        this.table.dealing.scheduleAutoStart();
         this.table.broadcastState();
       }
     });

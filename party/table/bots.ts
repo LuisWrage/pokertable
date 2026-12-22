@@ -27,7 +27,7 @@ export class Bots {
       if (!this.table.hand && this.table.handCounter === 0 && !this.table.state.seats.some(Boolean)) {
         const initial = between([2, 3], this.table.botRng);
         for (let i = 0; i < initial; i++) this.add(i);
-        this.table.tryStartHand();
+        this.table.dealing.start();
         // Cold start only. Play real legal moves on the dealt deck, never synthesize cards or a pot.
         const target = between([0, 3], this.table.botRng);
         for (let i=0; i<24 && this.table.state.board.length < (target ? target + 2 : 0); i++) {
@@ -39,14 +39,14 @@ export class Bots {
         }
       }
       this.table.arrivals.schedule();
-      this.table.scheduleAutoStart();
+      this.table.dealing.scheduleAutoStart();
       return;
     }
     if (this.table.isOpenTable()) {
       if (!this.table.hasAudience()) { this.table.arrivals.cancel(); return; }
       if (this.table.humanSeatedCount()) this.table.autoDeal = true;
       this.table.arrivals.schedule();
-      this.table.scheduleAutoStart();
+      this.table.dealing.scheduleAutoStart();
       return;
     }
     if (this.table.isCompetitive()) {
@@ -82,7 +82,7 @@ export class Bots {
     if (!this.table.humanSeatedCount()) this.table.arrivals.cancel();
     if (this.table.humanSeatedCount() > 0 || (this.table.autoDeal && this.table.hasAudience())) {
       this.table.autoDeal = true;
-      this.table.scheduleAutoStart();
+      this.table.dealing.scheduleAutoStart();
     }
   }
 
@@ -222,7 +222,7 @@ export class Bots {
       for (let i = this.table.arrivals.freeSeat(); i >= 0; i = this.table.arrivals.freeSeat()) this.add(i);
     } else this.table.arrivals.schedule();
     this.table.autoDeal = true;
-    this.table.scheduleAutoStart();
+    this.table.dealing.scheduleAutoStart();
   }
 
   retire(meta: PlayerMeta): void {

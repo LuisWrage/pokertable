@@ -72,7 +72,7 @@ export class Connections {
         this.table.chairs.releaseAbsent();
         this.table.bots.sync();
       }
-      if (this.table.autoDeal) this.table.scheduleAutoStart();
+      if (this.table.autoDeal) this.table.dealing.scheduleAutoStart();
       this.table.broadcastState();
     });
   }
@@ -229,7 +229,7 @@ export class Connections {
       if (wasAway && (this.table.isCompetitive() || this.table.arrivals.coolingSeats.size)) this.table.arrivals.schedule();
       if (wasAway && !this.table.isParticipant(seat)) {
         seat.status = this.table.idleStatus(seat, meta);
-        this.table.scheduleAutoStart();
+        this.table.dealing.scheduleAutoStart();
       }
     }
     if (this.table.host.creatorConnId === connId) this.table.host.ensure();
