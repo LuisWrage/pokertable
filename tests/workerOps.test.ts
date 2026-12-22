@@ -36,7 +36,7 @@ afterEach(() => {
   rpc.mockReset();
 });
 
-it('W1 auth before RPC, no operator token in logs', async () => {
+it('auth before RPC, no operator token in logs', async () => {
   const log = vi.spyOn(console, 'log').mockImplementation(() => {});
   rpc.mockResolvedValue({ opsStatus: async () => ({ pending: 0, halted: [] }) });
   expect((await worker.fetch(request(key), {})).status).toBe(404);
@@ -50,7 +50,7 @@ it('W1 auth before RPC, no operator token in logs', async () => {
   expect(JSON.stringify(log.mock.calls)).not.toContain(key);
 });
 
-it('W2 wake must not report success when the alarm cannot be written', async () => {
+it('wake must not report success when the alarm cannot be written', async () => {
   vi.spyOn(console, 'log').mockImplementation(() => {});
   const err = vi.spyOn(console, 'error').mockImplementation(() => {});
   const setAlarm = vi.fn(async () => {
@@ -78,7 +78,7 @@ it('W2 wake must not report success when the alarm cannot be written', async () 
 });
 
 it.each(['MP', 'MR'])(
-  'W3 cold %s room reports through the directory before any matchmaking RPC',
+  'cold %s room reports through the directory before any matchmaking RPC',
   async (prefix) => {
     const name = 'COMP-BASALT-' + prefix + 'ABCDEF';
     expect(bracketOfCode(name)?.pool).toBe(prefix === 'MP' ? 'practice' : 'ranked');
@@ -107,7 +107,7 @@ it.each(['MP', 'MR'])(
   },
 );
 
-it('W4 transient report failure must not strand the sole practice player', async () => {
+it('transient report failure must not strand the sole practice player', async () => {
   vi.useFakeTimers();
   let rejected = false;
   const accepted: number[] = [];

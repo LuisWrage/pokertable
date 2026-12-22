@@ -197,7 +197,7 @@ export function parseCompetitiveRoomCode(roomCode: string): TierId | null {
 
 /**
  * Matchmaker table codes `COMP-<TIER>-M<P|R><6>` carry their pool. The room derives it from the code at
- * construction, before the first join, so a pool never depends on a later matchmaker RPC (Codex R11).
+ * construction, before the first join, so a pool never depends on a later matchmaker RPC.
  */
 export function bracketOfCode(code: string): { tierId: TierId; pool: 'practice' | 'ranked' } | null {
   const m = /^COMP-([A-Z]+)-M([PR])[A-Z0-9]{6}$/.exec(code.toUpperCase());

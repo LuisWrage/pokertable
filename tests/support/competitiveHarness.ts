@@ -1,5 +1,5 @@
 /**
- * Minimal competitive room harness for the 2F transport tests (fake timers, seeded deck and bots, real
+ * Minimal competitive room harness for the transport tests (fake timers, seeded deck and bots, real
  * party/pokerTable.ts). Mirrors makeHarness in tests/competitiveRoom.test.ts without its extra helpers.
  */
 import { vi } from 'vitest';

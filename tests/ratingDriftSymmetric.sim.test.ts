@@ -3,8 +3,8 @@ import { simulateDrift, type Variant } from '../party/rating/drift';
 
 /**
  * Opt-in follow-up study for variant C (stays simulation-only, nothing is activated):
- *   RATING_C=1 npx vitest run tests/ratingDriftC.sim.test.ts --silent=false
- * Several seeds, identical players (skillSd 0), a short season and a 10 % exit stress, C against the 2B reference.
+ *   RATING_C=1 npx vitest run tests/ratingDriftSymmetric.sim.test.ts --silent=false
+ * Several seeds, identical players (skillSd 0), a short season and a 10 % exit stress, C against the reference run.
  */
 it.skipIf(!process.env.RATING_C)('variant C across seeds and stress cases', () => {
   const rows: string[] = [];

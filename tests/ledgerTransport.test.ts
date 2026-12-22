@@ -1,4 +1,4 @@
-/** Independent acceptance checks by Codex (2F review). All 14 must stay green; never weaken an assertion. */
+/** Acceptance checks of the way from a room to the ledger. Never weaken an assertion here. */
 import { competitiveHarness } from './support/competitiveHarness';
 import { sha256Hex } from '../party/persistence/digest';
 import { describe, expect, it, vi } from 'vitest';
@@ -27,8 +27,8 @@ function hand(n: number, ids=['A','B']): SettleInput {
     stacks:Object.fromEntries(results.map(r=>[r.playerId,r.endChips]))};
 }
 // Fixed on claude/project-thread-uny3if: part of the regular suite since then (REVIEW_2F no longer needed).
-describe('2F review', () => {
-  it('R1: local payload changed after settlement must not be acknowledged',async()=>{
+describe('from the room to the ledger', () => {
+  it('local payload changed after settlement must not be acknowledged',async()=>{
     const {room,db,send}=fixture();
     settleHand(room,hand(1),T);
     room.db.exec("UPDATE settlement_outbox SET payload=json_set(payload,'$.bigBlind',20)");
@@ -37,7 +37,7 @@ describe('2F review', () => {
     expect(outboxStatus(room,T).pending).toBe(1);
   });
 
-  it('R2: conflicting concurrent registration must not displace the winning seats',async()=>{
+  it('conflicting concurrent registration must not displace the winning seats',async()=>{
     const {room,db}=fixture();
     const other=fixture().room;
     settleHand(room,hand(1),T);
@@ -50,7 +50,7 @@ describe('2F review', () => {
       WHERE v.exited_ms IS NOT NULL`)).toEqual([]);
   });
 
-  it('R3: changing legacy result order cannot close a visit still in this hand',async()=>{
+  it('changing legacy result order cannot close a visit still in this hand',async()=>{
     const {room,db,send}=fixture();
     settleHand(room,hand(1),T);
     const two=hand(2,['B','C']);
@@ -64,7 +64,7 @@ describe('2F review', () => {
       .toEqual([{player_id:'B'},{player_id:'C'}]);
   });
 
-  it('R4: structurally invalid event must halt rather than retry forever',async()=>{
+  it('structurally invalid event must halt rather than retry forever',async()=>{
     const {room,send}=fixture();
     settleHand(room,hand(1),T);
     room.db.exec("UPDATE settlement_outbox SET payload='{}'");
@@ -74,7 +74,7 @@ describe('2F review', () => {
     expect(outboxStatus(room,T).halted).toHaveLength(1);
   });
 
-  it('R5: a late gap after a successful acknowledgement must not rewind the instance',async()=>{
+  it('a late gap after a successful acknowledgement must not rewind the instance',async()=>{
     const {room,send}=fixture();
     settleHand(room,hand(1),T);
     settleHand(room,hand(2),T);
@@ -85,7 +85,7 @@ describe('2F review', () => {
     expect(outboxStatus(room,T).pending).toBe(0);
   });
 
-  it('R6: malformed stored context must not turn into a legacy ranked human',async()=>{
+  it('malformed stored context must not turn into a legacy ranked human',async()=>{
     const {room,db,send}=fixture();
     settleHand(room,{...hand(1),pool:'ranked'},T);
     room.db.exec(`UPDATE settlement_outbox SET context='{"v":99}'`);
@@ -93,7 +93,7 @@ describe('2F review', () => {
     expect(rows(db.db,'SELECT kind FROM players')).toEqual([]);
   });
 
-  it('R7: no unexplained jump within a visit, even with balanced individual hands',async()=>{
+  it('no unexplained jump within a visit, even with balanced individual hands',async()=>{
     const {room,db,send}=fixture();
     settleHand(room,hand(1),T);
     const two=hand(2);
@@ -106,7 +106,7 @@ describe('2F review', () => {
     expect(rows(db.db,'SELECT seq FROM hands ORDER BY seq')).toEqual([{seq:1}]);
   });
 
-  it('R8: pool change halts without partially registering the next hand',async()=>{
+  it('pool change halts without partially registering the next hand',async()=>{
     const {room,db,send}=fixture();
     settleHand(room,hand(1),T);
     settleHand(room,{...hand(2,['C','D']),pool:'ranked'},T);
@@ -115,7 +115,7 @@ describe('2F review', () => {
     expect(rows(db.db,'SELECT count(*) n FROM players')).toEqual([{n:2}]);
   });
 
-  it('R9: old ack pruned, backup has lost history, stop on a real missing sequence',async()=>{
+  it('old ack pruned, backup has lost history, stop on a real missing sequence',async()=>{
     const {room,send}=fixture();
     settleHand(room,hand(1),T);
     await runTransport(room,T,send);
@@ -126,7 +126,7 @@ describe('2F review', () => {
     expect(outboxStatus(room,later)).toMatchObject({pending:1,halted:[{reason:'gap'}]});
   });
 
-  it('R10: one full real batch from 10,000 valid pending rows preserves all undelivered rows',async()=>{
+  it('one full real batch from 10,000 valid pending rows preserves all undelivered rows',async()=>{
     const {room,db,send}=fixture();
     for(let i=1;i<=OUTBOX_LIMIT;i++) settleHand(room,hand(i),T+i);
     expect(outboxStatus(room,T+OUTBOX_LIMIT).full).toBe(true);
@@ -137,7 +137,7 @@ describe('2F review', () => {
     expect(nextDelivery(room,T+OUTBOX_LIMIT)?.seq).toBe(51);
   },120000);
 
-  it('R11: a cold MR room must not settle practice hands with AI before matcher attachment',async()=>{
+  it('a cold MR room must not settle practice hands with AI before matcher attachment',async()=>{
     vi.useFakeTimers();
     const {room}=fixture();
     const h=competitiveHarness({roomCode:'COMP-BASALT-MRABCDEF',storage:room});
@@ -155,7 +155,7 @@ describe('2F review', () => {
     } finally { h.table.dispose(); vi.useRealTimers(); }
   });
 
-  it('R12: provider error details cannot echo a payload field into logs or status',async()=>{
+  it('provider error details cannot echo a payload field into logs or status',async()=>{
     const {room,db}=fixture();
     settleHand(room,hand(1),T);
     const lines:unknown[]=[];
@@ -165,7 +165,7 @@ describe('2F review', () => {
     expect(JSON.stringify([lines,outboxStatus(room,T)])).not.toContain(marker);
   });
 
-  it('R13: a slow failed attempt must still back off after it completes',async()=>{
+  it('a slow failed attempt must still back off after it completes',async()=>{
     vi.useFakeTimers();
     try {
       vi.setSystemTime(T);
@@ -179,7 +179,7 @@ describe('2F review', () => {
     } finally { vi.useRealTimers(); }
   });
 
-  it('R14: a missing sequence still in local retention is delivered before the head',async()=>{
+  it('a missing sequence still in local retention is delivered before the head',async()=>{
     const {room,send}=fixture();
     settleHand(room,hand(1),T);
     await runTransport(room,T,send);

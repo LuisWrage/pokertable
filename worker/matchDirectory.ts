@@ -1,6 +1,6 @@
 import { CasualPool, type CasualReport } from '../party/matchmaking/casualPool';
 /**
- * Matchmaking directory as one Durable Object (Schritt 2B). Bound in wrangler.jsonc (migration v2) since Luis's go on
+ * Matchmaking directory as one Durable Object. Bound in wrangler.jsonc (migration v2) since Luis's go on
  * 2026-12-17. Without the binding the worker answers 404 on /api/match/* and the lobby falls back to its old
  * behaviour (a fresh competitive room code per session).
  *

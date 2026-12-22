@@ -1,5 +1,5 @@
 /**
- * Background simulation of FREE AI profiles in the isolated 'simulation' pool (Schritt 2B, Abschnitt 3).
+ * Background simulation of FREE AI profiles in the isolated 'simulation' pool.
  * NOT ACTIVE: nothing in the live worker calls this yet.
  *
  * Separation guarantees (see docs/PokerTable_Claude_Start_2B.md):

@@ -1,5 +1,5 @@
 /**
- * Schritt 2F: outbox transport end to end. Real competitive room (party/pokerTable.ts) on node:sqlite room storage,
+ * Outbox transport end to end. Real competitive room (party/pokerTable.ts) on node:sqlite room storage,
  * real room + global migrations, a node:sqlite stand-in for D1 with atomic batches and outage injection, and the
  * same runTransport/ledgerSender the Worker alarm uses. No network, no Cloudflare bindings.
  */
@@ -40,7 +40,7 @@ function assertLedger(d1: FakeD1, room: Room) {
   if (stored.size === roomEnds.length) for (const g of globalEnds) expect(last.get(g.player_id)).toBe(g.end_chips);
 }
 
-describe('2F transport with a real competitive room', { timeout: 120_000 }, () => {
+describe('transport with a real competitive room', { timeout: 120_000 }, () => {
   beforeEach(() => { vi.useFakeTimers(); });
   afterEach(() => { vi.useRealTimers(); });
 
@@ -106,7 +106,7 @@ describe('2F transport with a real competitive room', { timeout: 120_000 }, () =
     // Backoff is capped: about one attempt per 5 min, not a hot loop.
     expect(alarms).toBeLessThan((6 * 3_600_000) / BACKOFF_CAP_MS + 40);
     const status = outboxStatus(t.room, Date.now());
-    expect(status.lastError?.error).toMatch(/^d1 unavailable: network$/); // neutral diagnosis, never provider text (Codex R12)
+    expect(status.lastError?.error).toMatch(/^d1 unavailable: network$/); // neutral diagnosis, never provider text
     expect(status.lastError?.error).not.toMatch(/Network connection lost/);
     expect(status.oldestPendingAgeMs).toBeGreaterThan(6 * 3_600_000 - 60_000);
     expect(t.logs.length).toBeGreaterThan(0);
@@ -225,7 +225,7 @@ describe('2F transport with a real competitive room', { timeout: 120_000 }, () =
   });
 });
 
-describe('2F ledger outcomes and logging', () => {
+describe('ledger outcomes and logging', () => {
   const T = Date.UTC(2027, 0, 5, 20);
   const base = (n: number, over: Partial<SettleInput> = {}): SettleInput => ({
     instanceId: 'COMP-BASALT-X', handId: `h${n}`, pool: 'practice', bigBlind: 10, startedMs: T + n * 60_000, settledMs: T + n * 60_000 + 1,
@@ -266,9 +266,9 @@ describe('2F ledger outcomes and logging', () => {
   });
 });
 
-describe('2F migrations on existing data', () => {
+describe('migrations on existing data', () => {
   const T = Date.UTC(2026, 11, 17, 12);
-  /** A hand as the 2C/2D code wrote it: no rake field, settled under migrations 0001 + 0002 only. */
+  /** A hand as older versions wrote it: no rake field, settled under migrations 0001 + 0002 only. */
   function legacyEvent(seq: number): SettledHandEvent {
     return {
       v: 1, eventId: eventIdFor('COMP-BASALT-OLD', `h${seq}`), instanceId: 'COMP-BASALT-OLD', handId: `h${seq}`, pool: 'practice', seq,
@@ -281,7 +281,7 @@ describe('2F migrations on existing data', () => {
     };
   }
 
-  it('room 0003 + 0004 on a 2C/2D room: bytes, digests and order unchanged, rows deliverable, replay is a duplicate', async () => {
+  it('room 0003 + 0004 on a room from before the ledger: bytes, digests and order unchanged, rows deliverable, replay is a duplicate', async () => {
     const room = sqliteRoomStorage();
     migrateRoom(room, T, ROOM_MIGRATIONS.slice(0, 2));
     const payloads: string[] = [];
@@ -349,7 +349,7 @@ describe('2F migrations on existing data', () => {
     expect(rows(db, 'SELECT in_pot, paid, net FROM hand_conservation')).toEqual([{ in_pot: 0, paid: 0, net: 0 }]);
   });
 
-  it('direct ingest without a context still requires registered rows (pre-2F contract)', async () => {
+  it('direct ingest without a context still requires registered rows (contract of the direct caller)', async () => {
     const room = sqliteRoomStorage();
     migrateRoom(room, T);
     settleHand(room, { ...legacyEvent(1), stacks: {} }, T);

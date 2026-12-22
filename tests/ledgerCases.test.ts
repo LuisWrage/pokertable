@@ -1,4 +1,4 @@
-/** Independent 2F re-review. Expectations describe safe behavior even where 269225c fails. */
+/** Hard cases of the ledger: guards, late answers, guessed identities, corrupted context, operator resumes. */
 import { DatabaseSync } from 'node:sqlite';
 import { expect, it } from 'vitest';
 import { sqliteD1, sqliteRoomStorage, rows, migrationFiles, existingLedger } from './support/sqlite';
@@ -63,7 +63,7 @@ const withContext = (h: SettleInput, kinds: Record<string, 'human' | 'ai'> = {})
   },
 });
 
-it.each([5, 6])('A1 guard through migration %i rolls back both sides of the batch', async (version) => {
+it.each([5, 6])('guard through migration %i rolls back both sides of the batch', async (version) => {
   const db = existingLedger(new DatabaseSync(':memory:'));
   for (const m of migrationFiles('global').slice(0, version)) db.db.exec(m.sql);
   db.db.exec('CREATE TABLE probe(n INTEGER)');
@@ -81,7 +81,7 @@ it.each([5, 6])('A1 guard through migration %i rolls back both sides of the batc
   expect(rows(db.db, 'SELECT * FROM probe')).toEqual([]);
 });
 
-it('A2 deferred orphan fails at commit and a late failure leaves no registration, stats or marker', async () => {
+it('deferred orphan fails at commit and a late failure leaves no registration, stats or marker', async () => {
   const { room, db, send } = fixture();
   await expect(db.batch([db.prepare("INSERT INTO legacy_players VALUES ('orphan','event',0)")])).rejects.toThrow(
     /FOREIGN KEY/,
@@ -100,7 +100,7 @@ it('A2 deferred orphan fails at commit and a late failure leaves no registration
   expect(rows(db.db, 'SELECT * FROM legacy_players')).toHaveLength(2);
 });
 
-it('A3 late error cannot overwrite a retry, backoff starts after the response', async () => {
+it('late error cannot overwrite a retry, backoff starts after the response', async () => {
   const { room } = fixture();
   settleHand(room, withContext(hand(1)), T);
   const stale = nextDelivery(room, T)!;
@@ -120,7 +120,7 @@ it('A3 late error cannot overwrite a retry, backoff starts after the response', 
   expect(nextDelivery(room, time + 1000)?.attempts).toBe(1);
 });
 
-it('L1 legacy A/B -> A/C -> A/B with an open B visit must survive a one-hand sit-out', async () => {
+it('legacy A/B -> A/C -> A/B with an open B visit must survive a one-hand sit-out', async () => {
   const { room, db, send } = fixture();
   const last = hand(3);
   last.results[1] = hand(2).results[1];
@@ -131,7 +131,7 @@ it('L1 legacy A/B -> A/C -> A/B with an open B visit must survive a one-hand sit
   expect(rows(db.db, 'SELECT seq FROM hands ORDER BY seq')).toEqual([{ seq: 1 }, { seq: 2 }, { seq: 3 }]);
 });
 
-it('L2 confirming an AI must not put its legacy ranked hand into counted ranked stats', async () => {
+it('confirming an AI must not put its legacy ranked hand into counted ranked stats', async () => {
   const { room, db, send } = fixture();
   settleHand(room, { ...hand(1), pool: 'ranked' }, T);
   await runTransport(room, T, send);
@@ -151,7 +151,7 @@ it('L2 confirming an AI must not put its legacy ranked hand into counted ranked 
 it.each([
   ['visits[0].startChips', 1234],
   ['instance.roomCode', 'unrelated'],
-] as const)('I1 context-only corruption of %s is refused before registration', async (field, value) => {
+] as const)('context-only corruption of %s is refused before registration', async (field, value) => {
   const { room, db, send } = fixture();
   settleHand(room, withContext(hand(1)), T);
   room.db.prepare('UPDATE settlement_outbox SET context=json_set(context,?,?)').run('$.' + field, value);
@@ -167,7 +167,7 @@ it.each([
   expect(outboxStatus(room, T).halted).toHaveLength(1);
 });
 
-it('I2 closed table cannot take hands from still-open visits', async () => {
+it('closed table cannot take hands from still-open visits', async () => {
   const { room, db, send } = fixture();
   settleHand(room, withContext(hand(1)), T);
   await runTransport(room, T, send);
@@ -176,7 +176,7 @@ it('I2 closed table cannot take hands from still-open visits', async () => {
   expect((await send(nextDelivery(room, T)!)).status).toBe('review');
 });
 
-it('I3 unapplied refill cannot authorize a 500 chip discontinuity', async () => {
+it('unapplied refill cannot authorize a 500 chip discontinuity', async () => {
   const { room, db, send } = fixture();
   settleHand(room, withContext(hand(1)), T);
   await runTransport(room, T, send);
@@ -189,7 +189,7 @@ it('I3 unapplied refill cannot authorize a 500 chip discontinuity', async () => 
   expect((await send(nextDelivery(room, T)!)).status).toBe('review');
 });
 
-it('I4 direct pre-registered ingest cannot reuse a closed visit', async () => {
+it('direct pre-registered ingest cannot reuse a closed visit', async () => {
   const { room, db, send } = fixture();
   settleHand(room, withContext(hand(1)), T);
   await runTransport(room, T, send);
@@ -199,7 +199,7 @@ it('I4 direct pre-registered ingest cannot reuse a closed visit', async () => {
   expect((await ingestHand(db, { payload, digest })).status).toBe('review');
 });
 
-it('O1 a second operator cannot release a newer halt during an outstanding ledger read', async () => {
+it('a second operator cannot release a newer halt during an outstanding ledger read', async () => {
   const { room, db, send } = fixture();
   for (const n of [1, 2]) settleHand(room, withContext(hand(n)), T);
   const stop = () => recordOutcome(room, nextDelivery(room, T)!, { status: 'review', reason: 'stop' }, T);
@@ -238,7 +238,7 @@ it('O1 a second operator cannot release a newer halt during an outstanding ledge
   expect(outboxStatus(room, T).halted[0]?.eventId).toBe('room:h2');
 });
 
-it('O2 a retained earlier ACK cannot mask an unrepairable internal gap', async () => {
+it('a retained earlier ACK cannot mask an unrepairable internal gap', async () => {
   const { room, db, send } = fixture();
   for (const n of [1, 2, 3]) settleHand(room, withContext(hand(n)), T);
   await runTransport(room, T, send, 1);
@@ -249,7 +249,7 @@ it('O2 a retained earlier ACK cannot mask an unrepairable internal gap', async (
   expect((await checkedResume(room, 'room', 'room:h3', T, db)).ok).toBe(false);
 });
 
-it('P1 old practice data in an MR room blocks ranked hands even after resume', async () => {
+it('old practice data in an MR room blocks ranked hands even after resume', async () => {
   const { room, db, send } = fixture();
   const code = 'COMP-BASALT-MRABCDEF';
   settleHand(room, hand(1, ['A', 'B'], code), T);
@@ -265,14 +265,14 @@ it('P1 old practice data in an MR room blocks ranked hands even after resume', a
   expect(result.ok).toBe(false);
 });
 
-it('O3 a missing ledger binding cannot authorize resume', async () => {
+it('a missing ledger binding cannot authorize resume', async () => {
   const { room } = fixture();
   settleHand(room, withContext(hand(1)), T);
   expect(recordOutcome(room, nextDelivery(room, T)!, { status: 'review', reason: 'stop' }, T)).toBe(true);
   expect((await checkedResume(room, 'room', 'room:h1', T)).ok).toBe(false);
 });
 
-it('O4 resume must check that the halted event is still the actual head', async () => {
+it('resume must check that the halted event is still the actual head', async () => {
   const { room, db, send } = fixture();
   for (const n of [1, 2]) settleHand(room, withContext(hand(n)), T);
   await runTransport(room, T, send, 1);
@@ -281,7 +281,7 @@ it('O4 resume must check that the halted event is still the actual head', async 
   expect((await checkedResume(room, 'room', 'room:h2', T, db)).ok).toBe(false);
 });
 
-it('L3 first real context can correct a guessed seat without losing the next hand', async () => {
+it('first real context can correct a guessed seat without losing the next hand', async () => {
   const { room, db, send } = fixture();
   settleHand(room, hand(1), T);
   const next = withContext(hand(2));
@@ -293,7 +293,7 @@ it('L3 first real context can correct a guessed seat without losing the next han
   expect(rows(db.db, 'SELECT seq FROM hands ORDER BY seq')).toEqual([{ seq: 1 }, { seq: 2 }]);
 });
 
-it('A5 a known real seat is immutable even if a different seat is free', async () => {
+it('a known real seat is immutable even if a different seat is free', async () => {
   const { room, db, send } = fixture();
   settleHand(room, withContext(hand(1)), T);
   const next = withContext(hand(2));

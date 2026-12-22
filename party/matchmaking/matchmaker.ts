@@ -1,5 +1,5 @@
 /**
- * Dynamic matchmaking for public tables (Schritt 2B). Transport-agnostic: clock, RNG and the room port are injected,
+ * Dynamic matchmaking for public tables. Transport-agnostic: clock, RNG and the room port are injected,
  * nothing here sets timers. One instance serializes every seat decision of the whole directory (a single Durable
  * Object in production) through its own promise queue: a Durable Object does not block new requests while it awaits
  * a call to another object, so without the queue two requests could interleave and be handed the same chair.
@@ -393,7 +393,7 @@ export class Matchmaker {
   private planFill(t: TableEntry): void {
     if (t.bracket.pool !== 'practice' || t.fillDueAt !== null || t.report.humans === 0) return;
     if (t.report.humans + t.report.sims > this.cfg.refillAtMost) return;
-    // A fresh table gets its first two opponents on the 2A schedule (4–8 s and 9–15 s after it opened, one each);
+    // A fresh table gets its first two opponents on the usual schedule (4–8 s and 9–15 s after it opened, one each);
     // later refills come 8–20 s after the table dropped to three players or fewer.
     const fresh = t.report.sims < 2 && this.now() - t.openedAt < 60_000;
     const window = t.report.sims === 0 ? this.cfg.firstArrivalSeconds : this.cfg.secondArrivalSeconds;

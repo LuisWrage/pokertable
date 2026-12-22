@@ -482,7 +482,7 @@
 .lc-hero-meta { margin: 0; font-size: var(--text-13); color: var(--ink-secondary); white-space: nowrap; }
 .lc-hero-meta .lc-num { font-size: var(--text-12); }
 .lc-hero-play { display: flex; align-items: center; gap: 28px; }
-/* Public tables (2B): two plain text choices and one honest status line. No pills, no boxes. */
+/* Public tables: two plain text choices and one honest status line. No pills, no boxes. */
 .lc-match { display: flex; align-items: baseline; flex-wrap: wrap; column-gap: 22px; row-gap: 4px; min-width: 0; }
 .lc-match-options { display: flex; gap: 18px; }
 .lc-match-option {

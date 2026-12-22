@@ -27,7 +27,7 @@ afterAll(async () => {
   await dispose?.();
 });
 
-it('A4 local D1 rejects a mid-batch guard failure and an orphan at commit without residue', async () => {
+it('local D1 rejects a mid-batch guard failure and an orphan at commit without residue', async () => {
   await db.prepare('CREATE TABLE probe(n INTEGER)').run();
   const first = db.prepare('INSERT INTO probe VALUES (1)');
   const guard = db.prepare("INSERT INTO ingest_guard VALUES ('x','x','h',2,'practice','[]','[]','[]')");
@@ -40,7 +40,7 @@ it('A4 local D1 rejects a mid-batch guard failure and an orphan at commit withou
   expect(await db.prepare('SELECT count(*) AS n FROM legacy_players').first('n')).toBe(0);
 });
 
-it('C1: doubling visit history should cost at most three times as many reads per hand', async () => {
+it('doubling visit history should cost at most three times as many reads per hand', async () => {
   const start = Date.UTC(2026, 11, 21);
   const samples = new Map<number, number>();
   for (let n = 1; n <= 100; n++) {

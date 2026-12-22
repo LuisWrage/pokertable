@@ -1,5 +1,5 @@
 /**
- * Outbox transport (Schritt 2F): room outbox -> global ledger (D1), driven by the room's Durable Object alarm.
+ * Outbox transport: room outbox -> global ledger (D1), driven by the room's Durable Object alarm.
  *
  *   hand settled ─► settleHand (room SQLite, one transaction: settlement + outbox row + context)
  *                └► onSettled ─► wake(): alarm in 250 ms (never later than an alarm already set)
@@ -60,13 +60,13 @@ export function pruneForCapacity(storage: RoomStorageLike, batch = 512): number 
 
 export interface TransportRun { sent: number; failed: number; nextAlarmMs: number | null }
 
-/** One alarm run. Without a sender it only prunes (pre-2F behaviour, no retry alarm for pending rows). */
+/** One alarm run. Without a sender it only prunes (no retry alarm for pending rows). */
 export async function runTransport(storage: RoomStorageLike, nowMs: number,
   send?: (d: OutboxDelivery) => Promise<IngestOutcome>, maxPerRun = MAX_PER_RUN,
   clock?: () => number): Promise<TransportRun> {
   let sent = 0, failed = 0;
   // Default clock: the alarm's start plus real elapsed time, so answers that arrive late are timed when they
-  // arrive (Codex R13). Tests and the Worker can inject their own.
+  // arrive. Tests and the Worker can inject their own.
   const started = Date.now();
   const now = clock ?? (() => nowMs + Math.max(0, Date.now() - started));
   if (send) {

@@ -15,10 +15,10 @@
       { "name": "MatchDirectory", "class_name": "MatchDirectory" }
     ]
   },
-  // Stage 1 (decision 3, luis 17.12.2026): console logs only (outbox_pool_mismatch, outbox_delivery, ops), no
-  // per-request invocation logs.
+  // The worker's own log lines (outbox_pool_mismatch, outbox_delivery, ops, failures), not one per request
+  // (luis, 17.12.2026).
   "observability": { "enabled": true, "logs": { "invocation_logs": false } },
-  // Stage 2 (2F): global ledger. With this binding deployed, every competitive room sends its settled hands to D1.
+  // Global ledger. With this binding deployed, every competitive room sends its settled hands to D1.
   // Created 2026-12-21 (weur); global migrations 0001-0006 applied with
   //   npx wrangler d1 migrations apply LEDGER_DB --remote
   "d1_databases": [

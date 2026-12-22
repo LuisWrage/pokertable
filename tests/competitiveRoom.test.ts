@@ -219,7 +219,7 @@ describe('competitive room — table, simulated opponents, orbit commitment, AFK
       await h.join('a', 'Alba');
       await h.tick(5000);
       expect(h.state('a')).toMatchObject({ isPaused: true, settlementError: 'outbox_full' });
-      // The matchmaker must not seat anybody at a halted table (2E review fix).
+      // The matchmaker must not seat anybody at a halted table.
       expect(h.table.matchFreeSeats()).toEqual([]);
       expect(h.table.matchHold({ reservationId: 'r1', playerId: 'p1', seatIndex: 5, expiresAt: Date.now() + 60000 })).toBe(false);
       expect(h.table.matchReleaseSim()).toBe(-1);

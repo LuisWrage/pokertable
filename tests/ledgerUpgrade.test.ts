@@ -35,10 +35,10 @@ async function wake(storage: ReturnType<typeof sqliteRoomStorage>, ledgerDb: Ret
   expect(rows(storage.db,'SELECT seq FROM settlement_outbox WHERE delivered_ms IS NULL')).toEqual([]);
 }
 
-const old = process.env.QA_2E_SOURCE;
-const ledger = process.env.QA_2F_EMPTY_LEDGER;
+const old = process.env.QA_OLD_SOURCE;
+const ledger = process.env.QA_EMPTY_LEDGER;
 // Supply a source export, and a local SQLite file after Wrangler migrations. Only write to copies.
-it.runIf(!!old && !!ledger)('offline 2E -> 2F with cold reopen, six legacy hands and four new hands', async () => {
+it.runIf(!!old && !!ledger)('offline upgrade from a room without the ledger, with cold reopen, six legacy hands and four new hands', async () => {
   const { PokerTable } = await import(/* @vite-ignore */ resolve(old!, 'party/pokerTable.ts').replaceAll('\\', '/'));
   const dir = mkdtempSync(join(tmpdir(), '2f-'));
   const file = join(dir, 'room.sqlite');

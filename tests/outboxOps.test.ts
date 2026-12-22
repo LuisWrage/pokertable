@@ -1,4 +1,4 @@
-/** Decision 4: internal operations path (status, checked resume, wake). */
+/** Internal operations path (status, checked resume, wake). */
 import { describe, expect, it } from 'vitest';
 import { sqliteD1, sqliteRoomStorage, rows } from './support/sqlite';
 import { ledgerSender, runTransport } from '../party/persistence/transport';
@@ -89,7 +89,7 @@ describe('ops: checked resume', () => {
   });
 });
 
-describe('ops: pool mismatch report (decision 3)', () => {
+describe('ops: pool mismatch report', () => {
   it('counts rows whose pool differs from the matchmaker code, read-only', () => {
     const { room } = fixture();
     settleHand(room, hand(1), T);

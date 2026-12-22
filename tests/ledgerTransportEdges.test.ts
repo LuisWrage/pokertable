@@ -1,6 +1,6 @@
 /**
- * Claude's additional regression checks for the fixes of the Codex 2F review (R1, R2, R3, R4, R5, R6, R11, R12).
- * They cover the variants the review asked for beyond its own 14 counterexamples (tests/transportReview2f.test.ts).
+ * Edge cases of the transport into the ledger: swapped or missing rows, lost races, full legacy tables, malformed
+ * context, late answers, and pools fixed by the table code. The main path is in ledgerTransport.test.ts.
  */
 import { describe, expect, it, vi } from 'vitest';
 import { competitiveHarness } from './support/competitiveHarness';
@@ -39,8 +39,8 @@ const ledgerCounts = (db: ReturnType<typeof sqliteD1>) => rows(db.db, `SELECT
   (SELECT count(*) FROM table_instances) instances, (SELECT count(*) FROM seasons) seasons,
   (SELECT count(*) FROM visits WHERE exited_ms IS NOT NULL) closed`)[0];
 
-describe('2F review fixes', () => {
-  it('R1 variant: a valid payload of another hand swapped into the head is never sent', async () => {
+describe('transport edge cases', () => {
+  it('a valid payload of another hand swapped into the head is never sent', async () => {
     const { room, db, send } = fixture();
     settleHand(room, hand(1), T);
     settleHand(room, hand(2), T);
@@ -52,7 +52,7 @@ describe('2F review fixes', () => {
     expect(outboxStatus(room, T).halted[0]!.detail).toMatch(/local integrity/);
   });
 
-  it('R1 variant: a head without its room receipt halts instead of disappearing from the queue', async () => {
+  it('a head without its room receipt halts instead of disappearing from the queue', async () => {
     const { room, send } = fixture();
     settleHand(room, hand(1), T);
     room.sql.exec('DELETE FROM room_settlements');
@@ -61,7 +61,7 @@ describe('2F review fixes', () => {
     expect(outboxStatus(room, T).halted[0]!.detail).toMatch(/receipt missing/);
   });
 
-  it('R2 variant: the losing delivery leaves instance, players, visits and seasons exactly as before', async () => {
+  it('the losing delivery leaves instance, players, visits and seasons exactly as before', async () => {
     const { db } = fixture();
     const a = fixture().room, b = fixture().room;
     settleHand(a, withContext(hand(1)), T);
@@ -74,7 +74,7 @@ describe('2F review fixes', () => {
     expect(before).toMatchObject({ hands: 1, players: 2, visits: 2, closed: 0 });
   });
 
-  it('R3 variant: an existing legacy visit keeps its seat; a full legacy table goes to review, nothing written', async () => {
+  it('an existing legacy visit keeps its seat; a full legacy table goes to review, nothing written', async () => {
     const { room, db, send } = fixture();
     const quiet = (n: number, ids: string[]): SettleInput => {
       const h = hand(n, ids);
@@ -97,7 +97,7 @@ describe('2F review fixes', () => {
     expect(ledgerCounts(db)).toEqual(before);
   });
 
-  it('R4/R6 variants: bad entries inside context arrays and bad event arrays are review, never a retry', async () => {
+  it('bad entries inside context arrays and bad event arrays are review, never a retry', async () => {
     for (const ctx of [
       { players: [{ id: 'A', kind: 'robot', name: 'A' }, { id: 'B', kind: 'human', name: 'B' }] },
       { visits: [{ id: 'vA', playerId: 'A', seat: 0, joinedMs: T, startChips: 99999 }, { id: 'vB', playerId: 'B', seat: 0, joinedMs: T, startChips: 100001 }] },
@@ -119,7 +119,7 @@ describe('2F review fixes', () => {
     }
   });
 
-  it('R5 variant: a late error answer neither backs off nor overwrites an acknowledged row', () => {
+  it('a late error answer neither backs off nor overwrites an acknowledged row', () => {
     const { room } = fixture();
     settleHand(room, hand(1), T);
     const first = nextDelivery(room, T)!;
@@ -129,7 +129,7 @@ describe('2F review fixes', () => {
     expect(outboxStatus(room, T)).toMatchObject({ pending: 0, delivered: 1, halted: [], lastError: null });
   });
 
-  it('R12: diagnose keeps fixed texts and schema identifiers only', () => {
+  it('diagnose keeps fixed texts and schema identifiers only', () => {
     expect(diagnose('D1_ERROR: UNIQUE constraint failed: visits.instance_id, visits.seat: SQLITE_CONSTRAINT'))
       .toBe('constraint UNIQUE visits.instance_id,visits.seat');
     expect(diagnose('D1_ERROR: UNIQUE constraint failed: secret_marker_42')).toBe('constraint UNIQUE');
@@ -139,7 +139,7 @@ describe('2F review fixes', () => {
   });
 });
 
-describe('Decision 1A: players from legacy rows are marked "Altbestand"', () => {
+describe('players from legacy rows are marked "Altbestand"', () => {
   it('marks legacy players, keeps them out of stats and person counts, and lets a real context confirm them', async () => {
     const { room, db, send } = fixture();
     settleHand(room, hand(1), T); // legacy row: context NULL
@@ -174,7 +174,7 @@ describe('Decision 1A: players from legacy rows are marked "Altbestand"', () => 
   });
 });
 
-describe('R11 variants: the pool of a matchmaker table is fixed by its code', () => {
+describe('the pool of a matchmaker table is fixed by its code', () => {
   async function coldJoin(code: string, storage = fixture().room) {
     vi.useFakeTimers();
     const h = competitiveHarness({ roomCode: code, storage });

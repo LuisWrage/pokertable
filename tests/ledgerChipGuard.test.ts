@@ -1,8 +1,6 @@
 /**
- * Claude's additional checks for the fixes of Codex's re-review (docs/PokerTable_Codex_Review_2F_Fixes.md). Codex's
- * 25 counterexamples live in tests/review2f*.test.ts; these cover the variants the review asked for before taking
- * over the new chip guard (first visit, sit-out, parallel delivery, wrong stack, refill) and the reversible legacy
- * exits that reconcile L1 with R3 of the first review.
+ * The chip guard of the ledger (first visit, sit-out, parallel delivery, wrong stack, refill) and guessed exits of
+ * old rows, which stay reversible until a real context arrives.
  */
 import { describe, expect, it } from 'vitest';
 import { sqliteD1, sqliteRoomStorage, rows } from './support/sqlite';
@@ -46,7 +44,7 @@ function sitOut(wrong = 0) {
   return three;
 }
 
-describe('C1 chip guard (migration 0007)', () => {
+describe('chip guard (migration 0007)', () => {
   it('first visit is not chained; a correct stack after a sit-out passes through the fallback lookup', async () => {
     const { room, db, send } = fixture();
     settleHand(room, seated(hand(1), { A: 0, B: 1 }), T);
@@ -102,7 +100,7 @@ describe('C1 chip guard (migration 0007)', () => {
   });
 });
 
-describe('reversible legacy exits (L1 together with R3)', () => {
+describe('reversible legacy exits', () => {
   it('a guessed visit that sat out is reopened by a real context; the stand-in keeps its own seat', async () => {
     const { room, db, send } = fixture();
     settleHand(room, hand(1), T);

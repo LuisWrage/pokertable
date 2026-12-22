@@ -45,7 +45,7 @@ export interface SettledHandEvent {
 export const eventIdFor = (instanceId: string, handId: string) => `${instanceId}:${handId}`;
 
 /**
- * Structural check of untrusted JSON before any field is used (Codex review R4). Deterministic: a payload that
+ * Structural check of untrusted JSON before any field is used. Deterministic: a payload that
  * fails here can never succeed later, so the caller classifies it as review, never as a transient error.
  */
 export function eventShapeErrors(x: unknown): string[] {

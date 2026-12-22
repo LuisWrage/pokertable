@@ -26,7 +26,7 @@ export { MatchDirectory };
  * LEDGER_DB: the global ledger (D1). Without this binding the rooms keep their settled hands and nothing is sent.
  */
 type Env = MatchEnv & AccountEnv & { ASSETS: Fetcher; LEDGER_DB?: D1Like;
-  /** Operator token (decision 4). Unset = the /ops/ route does not exist (404). Set only as a Worker secret. */
+  /** Operator token. Unset = the /ops/ route does not exist (404). Set only as a Worker secret. */
   OPS_TOKEN?: string };
 
 export class Main extends Server<Env> {
@@ -44,7 +44,7 @@ export class Main extends Server<Env> {
         transport ? () => this.ctx.waitUntil(this.wakeTransport()) : undefined, this.setupStore());
       // Recovery after a restart or eviction: pending rows are delivered without waiting for the next hand.
       if (transport) this.ctx.waitUntil(this.wakeTransport());
-      // Decision 3: report rows settled under the wrong pool before the R11 fix (read-only, one log line).
+      // Report rows settled under the wrong pool before the code fixed it (read-only, one log line).
       const pool = bracketOfCode(this.name)?.pool ?? null;
       if (pool) {
         try {
@@ -54,7 +54,7 @@ export class Main extends Server<Env> {
           logFailure('outbox_pool_check_failed', err, { room: this.name });
         }
       }
-      // A matchmaker room re-attaches itself on every (re)start. Its pool is fixed by the code (R11), so no local
+      // A matchmaker room re-attaches itself on every (re)start. Its pool is fixed by the code, so no local
       // sims arrive; without the listener it would never report, the directory (in memory, empty after a deploy)
       // would never re-learn it, and a person waiting at a practice table would get no opponents.
       if (bracketOfCode(this.name) && this.env.MatchDirectory) this.matchTable();
@@ -98,8 +98,8 @@ export class Main extends Server<Env> {
 
   /**
    * Deliver soon: an alarm in WAKE_DELAY_MS unless one is already set earlier. Resolves true only when an alarm
-   * is proven to exist afterwards (already set, or written now). A failure is logged and reported to the caller
-   * (Codex re-review W2); the next access or settled hand tries again.
+   * is proven to exist afterwards (already set, or written now). A failure is logged and reported to the
+   * caller; the next access or settled hand tries again.
    */
   private async wakeTransport(): Promise<boolean> {
     const at = Date.now() + WAKE_DELAY_MS;
@@ -157,7 +157,7 @@ export class Main extends Server<Env> {
     return this.room.onRequest(req);
   }
 
-  /* Outbox operations RPC (decision 4). Only reachable through the token-guarded /ops/ route below. */
+  /* Outbox operations RPC. Only reachable through the token-guarded /ops/ route below. */
 
   async opsStatus() {
     this.room; // migrations on cold wake
@@ -196,7 +196,7 @@ export class Main extends Server<Env> {
       table.attachMatchmaker({
         pool: bracket.pool,
         confirmed: (id) => this.ctx.waitUntil(stub.confirmed(code, id)),
-        // The promise goes back to the table: only a confirmed report counts as delivered (Codex re-review W4).
+        // The promise goes back to the table: only a confirmed report counts as delivered.
         report: (r) => {
           const sent = stub.report(code, r);
           this.ctx.waitUntil(sent.catch(err => logFailure('match_report_failed', err, { room: code })));

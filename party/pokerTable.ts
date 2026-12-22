@@ -140,10 +140,10 @@ export interface RegularNameClient {
   renew(names: string[]): Promise<string[]>;
   release(names: string[]): void;
 }
-/** Share of new unmarked bots that come from the regular cast; the rest get a fresh generated name. */
-export /** Matchmaker report: re-send a confirmed, unchanged state after this long; retry backoff cap (W4). */
+/** Matchmaker report: re-send a confirmed, unchanged state after this long. */
 const MATCH_REPORT_REFRESH_MS = 60_000;
 const MATCH_REPORT_RETRY_CAP_MS = 30_000;
+/** Share of new unmarked bots that come from the regular cast; the rest get a fresh generated name. */
 const REGULAR_SHARE = 0.9;
 const REGULAR_POOL = 2;
 const REGULAR_RENEW_MS = 5 * 60_000;
@@ -199,14 +199,14 @@ export interface PokerTableOptions {
   /** Injectable randomness for bots (style, names, decisions, think time). Defaults to Math.random. */
   botRng?: () => number;
   /**
-   * Public tables (Schritt 2B): the matchmaker decides seats, fills and releases (party/matchmaking). The room only
-   * executes and reports back; without a listener the table keeps its local 2A seat lifecycle.
+   * Public tables: the matchmaker decides seats, fills and releases (party/matchmaking). The room only
+   * executes and reports back; without a listener the table keeps its own seat lifecycle.
    */
   match?: MatchListener;
   storage?: RoomStorageLike;
   /** Keeps the rules of a table made by a player across a server restart. Without it a restarted table starts over. */
   setupStore?: SetupStore;
-  /** 2F: a hand was settled into the outbox. The Worker sets a Durable Object alarm to deliver it. */
+  /** A hand was settled into the outbox. The Worker sets a Durable Object alarm to deliver it. */
   onSettled?: () => void;
 }
 
@@ -315,7 +315,7 @@ interface CompetitiveTrack {
 interface PlayerMeta {
   skill?: Skill;
   visitId: string;
-  /** When this visit began (2F ledger registration). */
+  /** When this visit began (ledger registration). */
   joinedMs?: number;
   playerId: string;
   seatToken: string;
@@ -358,7 +358,7 @@ interface SeatReservation {
 
 interface HandState {
   starts: Map<string, { startChips: number; visitId: string }>;
-  /** Ledger registration (2F): kind and visit start of each participant, captured when the hand starts. */
+  /** Ledger registration: kind and visit start of each participant, captured when the hand starts. */
   who: Map<string, { ai: boolean; joinedMs: number }>;
   awards: SettleInput['awards'];
   pending?: SettleInput;
@@ -448,9 +448,9 @@ export class PokerTable {
   private readonly timings: TableTimings;
   private readonly deckFactory: () => CardCode[];
   private readonly now: () => number;
-  /** When this room object came up (2F: table instance opening time for the ledger). */
+  /** When this room object came up (opening time of the table for the ledger). */
   private readonly openedMs: number;
-  /** 2F: called after a hand was durably settled, so the host can wake the outbox transport. */
+  /** Called after a hand was durably settled, so the host can wake the outbox transport. */
   private readonly onSettled?: () => void;
   private readonly logger: Pick<Console, 'error'>;
 
@@ -2405,7 +2405,7 @@ export class PokerTable {
   }
 
   /**
-   * 2F: the transport freed space. Lifts ONLY an 'outbox_full' halt (taken before any blinds, so no hand is
+   * The transport freed space. Lifts ONLY an 'outbox_full' halt (taken before any blinds, so no hand is
    * pending). A 'storage_error' halt holds a frozen hand and stays until an operator acts.
    */
   outboxDrained(): boolean {
@@ -3489,11 +3489,11 @@ export class PokerTable {
     return -1;
   }
 
-  /* ------------------------------ public tables (matchmaker, 2B) ------------------------------ */
+  /* ------------------------------ public tables (matchmaker) ------------------------------ */
 
   private match: MatchListener | null;
   /**
-   * Pool fixed by a matchmaker code (`COMP-<TIER>-M<P|R>…`) from construction on (Codex R11). Such a room never
+   * Pool fixed by a matchmaker code (`COMP-<TIER>-M<P|R>…`) from construction on. Such a room never
    * runs the local arrival timer: only the matchmaker seats simulated opponents, and never on a ranked table.
    */
   private readonly codePool: 'practice' | 'ranked' | null;
@@ -3621,7 +3621,7 @@ export class PokerTable {
     if (this.regulars && isRegularName(name)) this.regulars.release([name]);
   }
 
-  /** The directory adopts this room (first hold). From then on it owns arrivals; the local 2A timer stops. */
+  /** The directory adopts this room (first hold). From then on it owns arrivals; the table's own timer stops. */
   attachMatchmaker(listener: MatchListener): void {
     if (this.match) return;
     if (this.codePool && listener.pool !== this.codePool) {
@@ -3727,7 +3727,7 @@ export class PokerTable {
   }
 
   /**
-   * Codex re-review W4: deduplicate only CONFIRMED reports. A report in flight is not sent twice; a failed one
+   * Deduplicate only CONFIRMED reports. A report in flight is not sent twice; a failed one
    * is retried with backoff (1 s, 2 s ... 30 s) and always carries the newest state. A confirmed state is also
    * re-sent after MATCH_REPORT_REFRESH_MS on the next broadcast, so a directory that lost its memory re-learns
    * an unchanged table. No local sim fallback: ranked tables stay human-only.
@@ -3804,7 +3804,7 @@ export class PokerTable {
 
   private scheduleArrival(): void {
     // Public tables: the matchmaker decides arrivals (matchFill); no second, local refill timer for the same chair.
-    // A matchmaker code owns its arrivals even before the first RPC attached the listener (Codex R11).
+    // A matchmaker code owns its arrivals even before the first RPC attached the listener.
     if (this.match || this.codePool) return;
     if (this.arrivalTimer !== null || this.state.isPaused || !this.humanPresent() || this.freeArrivalSeat() < 0) return;
     const { fresh, fillSeconds } = balancing.publicTable;

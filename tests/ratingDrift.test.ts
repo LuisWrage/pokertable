@@ -37,7 +37,7 @@ describe('draft-tanh-v1 drift simulation (local, seeded)', () => {
     expect(flat.sdPoints).toBeLessThan(25);
   });
 
-  it('reproduces the numbers documented in docs/rating-drift-2B.md', () => {
+  it('reproduces the numbers documented in docs/archiv/rating-drift-2B.md', () => {
     const r = simulateDrift();
     expect(r.options).toEqual(DEFAULT_DRIFT);
     expect(r.tableHands).toBe(45_000);
