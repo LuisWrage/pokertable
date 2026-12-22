@@ -190,7 +190,6 @@ export default function CompetitiveLobby({ navigate, active, profile, name, onNe
               data-qa={`tier-${t.id}`}
               className={`lc-tier${isActive ? ' is-active' : ''}${reason ? ' is-locked' : ''}`}
               style={style}
-              title={reason === 'rp' ? `Ab ${fmtInt(t.unlockRp)} RP` : reason === 'bankroll' ? 'Bankroll reicht nicht' : undefined}
               onClick={() => {
                 soundEngine.unlock();
                 setSelected(t.id);
@@ -207,7 +206,14 @@ export default function CompetitiveLobby({ navigate, active, profile, name, onNe
               <span className="lc-num lc-tier-blinds">
                 {fmtInt(t.smallBlind)}/{fmtInt(t.bigBlind)}
               </span>
-              <span className="lc-tier-lock">{reason && <LineIcon name="lock" size={12} />}</span>
+              {reason && (
+                <span className="lc-tier-need">
+                  <LineIcon name="lock" size={11} />
+                  <span>
+                    Ab {reason === 'rp' ? <Qty value={fmtInt(t.unlockRp)} unit="RP" /> : <Qty value={fmtInt(minFor(t))} unit="Chips" />}
+                  </span>
+                </span>
+              )}
             </button>
           );
         })}

@@ -97,8 +97,8 @@ Bilder pro Sekunde auf dem Produktions-Build, CPU vierfach gedrosselt: Austeilen
 | C-25 | mittel | Konto: Abmelden meldet Erfolg auch bei Fehler; ist der Server kurz nicht erreichbar, sieht es aus, als gäbe es keine Konten; Namens- und Kosmetik-Änderungen gehen dabei verloren (`accountStore.ts:88,114,130,193`). | Fehler werden als „nein“ gelesen. | Fehlerzustand führen, Änderungen nachreichen. | behoben |
 | C-26 | mittel | Matchmaking fragt unkontrolliert nach, mehrere Schleifen gleichzeitig möglich (`CompetitiveLobby.tsx:110`). | Kein Abbruch der alten Schleife. | Eine Schleife mit Abbruch. | behoben |
 | C-27 | niedrig | Beschädigte oder alte gespeicherte Daten werden ungeprüft übernommen (`clientSession.ts:33`, `profileStore.ts:99`). | Fehlende Prüfung. | Prüfen, sonst Standardwert. | behoben |
-| C-28 | niedrig | Kleinere Punkte: Passwortfeld blitzt auf und verliert seine Eingabe, Sendepuffer ohne Verbindung, Listener-Objekt wird bei jedem Zeichnen neu gebaut, erstes Bild leer bei `useRasterAsset`, fehlgeschlagene Töne bleiben als „kaputt“ gemerkt (`soundEngine.ts:310`). | – | einzeln | offen |
-| C-29 | mittel | 19 abgeschaltete Hook-Regeln: `useCompetitiveRecovery.ts:91` liest einen veralteten Wert (Fehler), `TomatoThrowOverlay.tsx:274` und `BoardSlots.tsx:88` hängen mit C-20 zusammen, 16 sind harmlos, aber unnötig. | Abhängigkeiten umgangen statt gelöst. | Alle 19 auflösen. | offen |
+| C-28 | niedrig | Kleinere Punkte: Passwortfeld blitzt auf und verliert seine Eingabe, Sendepuffer ohne Verbindung, Listener-Objekt wird bei jedem Zeichnen neu gebaut, erstes Bild leer bei `useRasterAsset`, fehlgeschlagene Töne bleiben als „kaputt“ gemerkt (`soundEngine.ts:310`). | – | einzeln | behoben |
+| C-29 | mittel | 19 abgeschaltete Hook-Regeln: `useCompetitiveRecovery.ts:91` liest einen veralteten Wert (Fehler), `TomatoThrowOverlay.tsx:274` und `BoardSlots.tsx:88` hängen mit C-20 zusammen, 16 sind harmlos, aber unnötig. | Abhängigkeiten umgangen statt gelöst. | Alle 19 auflösen. | behoben |
 
 ### D. Gestaltung
 
@@ -106,14 +106,14 @@ Beurteilt nur anhand von Bildern: 24 Bildschirme in 16 Größen (`scripts/qa/gal
 
 | Kennung | Schwere | Befund und Beleg | Ursache | Lösung | Status |
 | --- | --- | --- | --- | --- | --- |
-| D-1 | hoch | Zusammenfassung quer (667 bis 956 breit): Der einzige Knopf „Weiter“ liegt unter dem Bildrand. | Niedriges Querformat nicht vorgesehen. | Zwei Spalten, Knopf immer sichtbar. | offen |
+| D-1 | hoch | Zusammenfassung quer (667 bis 956 breit): Der einzige Knopf „Weiter“ liegt unter dem Bildrand. | Niedriges Querformat nicht vorgesehen. | Zwei Spalten, Knopf immer sichtbar. | behoben |
 | D-2 | hoch | Competitive 768x1024: „Platz nehmen“ läuft rechts aus dem Bild. | Zeile zu breit. | Knopf in eigene Zeile. | offen |
 | D-3 | hoch | Lobby 1024x768 mit „Anmelden“: „5.000“ steht auf dem Reiter „Shop“. | Reiter und Kontostand teilen sich denselben Platz. | Nebenangaben bei dieser Breite weglassen. | offen |
 | D-4 | hoch | Fold-Sieg quer (844 bis 956): die drei Knöpfe „Zeigen“ ragen unten aus dem Bild. | Zeile hängt unter den Karten. | Feste Zeile am unteren Rand. | offen |
 | D-5 | hoch | Showdown quer und Desktop, neun Spieler: Zwei gezeigte Hände liegen beim falschen Spieler (8♥8♣ und K♠10♦ vertauscht), die eigene Hand liegt neben dem Nachbarn. | Berechnete Ablageplätze (`compute-show-landing.mjs`) ordnen nicht nach Sitz. | Berechnung verbessern, Plätze neu erzeugen. | offen |
 | D-6 | hoch | Handy quer und ab 1920 breit: Betragsfeld läuft bei „1.250.000“ über das „+“ bzw. wird abgeschnitten, ohne Tausenderpunkte. | Feste Breite. | Eigene Spalte, Schrift stuft ab, deutsches Format. | offen |
 | D-7 | mittel | Lobby 375x667 „Tisch erstellen“: „Beitreten“ ist unten abgeschnitten. | Höhe reicht nicht. | Dichter setzen. | offen |
-| D-8 | mittel | Zusammenfassung am Handy: Lobby-Text scheint durch. | Durchsichtiger Hintergrund. | Lobby dahinter ausblenden. | offen |
+| D-8 | mittel | Zusammenfassung am Handy: Lobby-Text scheint durch. | Durchsichtiger Hintergrund. | Lobby dahinter ausblenden. | behoben |
 | D-9 | mittel | Anprobe quer: Vorschau zeigt den Platz nicht, Preis und Liste liegen außerhalb ohne Hinweis. | Hochformat-Aufbau im Querformat. | Vorschau und Liste nebeneinander. | offen |
 | D-10 | mittel | Anprobe, Set-Liste: Kartenbild überdeckt das Hockerbild. | Feste Maße. | Abstand. | offen |
 | D-11 | mittel | Shop 956x440: getragenes Teil benutzt die Handy-Zeile im Vier-Spalten-Raster. | Zwei Regeln greifen zugleich. | Eine Regel je Aufbau. | offen |
@@ -204,7 +204,7 @@ Beurteilt nur anhand von Bildern: 24 Bildschirme in 16 Größen (`scripts/qa/gal
 | H-8 | niedrig | Uneinheitliche Wörter: Season/Saison, Host/Gastgeber, Rebuy/Nachkaufen, Main Pot/Side Pot/Pot N, „AFK-Kick“, „Stake-Tier“, „Escrow“, „Freie Spots“. | Eine Wortliste, überall gleich. | offen |
 | H-9 | niedrig | „Du und Kai gewinnen“: grammatisch richtig wäre „Du und Kai gewinnt“ (`winnerLine.ts:62`; ein Test hält den Fehler fest). | Beide ändern. | offen |
 | H-10 | niedrig | Zahlen in Servermeldungen ohne deutsches Format, „10,0 BB“, Bindestrich statt Minus in der Abrechnung (`LedgerDrawer.tsx:46`). | Ein Zahlenformat. | offen |
-| H-11 | mittel | Stufe „Meister“ erscheint in der Zusammenfassung als „Diamant“ (`summaryProgression.ts:63`). | Richtige Stufe. | offen |
+| H-11 | mittel | Stufe „Meister“ erscheint in der Zusammenfassung als „Diamant“ (`summaryProgression.ts:63`). | Richtige Stufe. | behoben |
 | H-12 | niedrig | Der Knopf eines Shop-Sets zeigt nach dem Ausrüsten einen alten Text (`CosmeticShopView.tsx:393,580`). | Aus dem aktuellen Stand ableiten. | offen |
 | H-13 | mittel | Host-Steuerung: „Aussetzen“ ist auch bei bereits aussetzenden Spielern aktiv; geänderte Blinds geben keine Rückmeldung (`AdminDrawer.tsx:69,146`). | Zustand zeigen. | offen |
 | H-14 | mittel | Datenschutzseite passt nicht zu dem, was gespeichert wird (Chips und Zeitstempel je Hand, Rangpunkte im Matchmaking, keine Löschfristen); „Spielwertung“ genannt, die nicht läuft. Impressum fehlt. | rechtlich, nur gemeldet | Frage |
@@ -214,7 +214,7 @@ Beurteilt nur anhand von Bildern: 24 Bildschirme in 16 Größen (`scripts/qa/gal
 
 | Kennung | Schwere | Befund und Beleg | Lösung | Status |
 | --- | --- | --- | --- | --- |
-| I-1 | mittel | Drei Dialoge lassen sich nicht mit Escape schließen und halten den Fokus nicht (`CompetitiveExitModal`, `AtelierTryOn`, `CompetitiveSummaryModal`). | Ein gemeinsames Dialog-Verhalten. | offen |
+| I-1 | mittel | Drei Dialoge lassen sich nicht mit Escape schließen und halten den Fokus nicht (`CompetitiveExitModal`, `AtelierTryOn`, `CompetitiveSummaryModal`). | Ein gemeinsames Dialog-Verhalten. | behoben |
 | I-2 | mittel | Screenreader werden mit Meldungen überschüttet (Zuguhr, Toasts, Betrag) (`TurnBanner.tsx:49`, `ToastStack`, `ActionConsole.tsx:180`). | Nur Wesentliches ansagen. | offen |
 | I-3 | niedrig | Kartenbeschriftung nennt Codes wie „TD“ statt „Karo Zehn“ (`PtCard.tsx:84`, `MuckPeek.tsx:125`). | Deutscher Kartenname. | offen |
 | I-4 | niedrig | Auswahlgruppen ohne Pfeiltasten, falsche Rollen (`CosmeticShopView.tsx:141`, `AtelierTryOn.tsx:147`); Platz reagiert auf Enter, nicht auf Leertaste. | Berichtigen. | offen |

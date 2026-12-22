@@ -295,7 +295,8 @@
 .lc-top-wrap { position: absolute; top: 0; left: 0; right: 0; z-index: 20; padding-top: env(safe-area-inset-top, 0px); }
 .lc-top {
   display: grid;
-  grid-template-columns: 1fr auto 1fr;
+  grid-template-columns: minmax(max-content, 1fr) auto minmax(max-content, 1fr);
+  column-gap: 24px;
   align-items: center;
   height: 64px;
   padding: 0 clamp(20px, 3.5vw, 44px);
@@ -420,9 +421,10 @@
 .lc-tier {
   position: relative;
   display: grid;
-  grid-template-columns: 20px minmax(0, 1fr) auto 12px;
+  grid-template: 'mark name blinds' auto / 20px minmax(0, 1fr) auto;
+  align-content: center;
   align-items: center;
-  gap: 12px;
+  gap: 1px 12px;
   height: 40px;
   padding: 0 0 0 16px;
   background: none;
@@ -433,7 +435,8 @@
   cursor: pointer;
   transition: color 160ms ease;
 }
-.lc-tier .kc-emblem { width: 20px; height: 20px; }
+.lc-tier.is-locked { grid-template-areas: 'mark name blinds' 'mark need blinds'; }
+.lc-tier .kc-emblem { grid-area: mark; width: 20px; height: 20px; }
 /* Active: bright type and a fine 2px mark in the tier colour. Nothing else. */
 .lc-tier::before {
   content: '';
@@ -449,10 +452,10 @@
 .lc-tier.is-active::before { transform: scaleY(1); }
 .lc-tier:hover { color: rgba(240, 234, 224, 0.88); }
 .lc-tier.is-active { color: #F5EFE6; }
-.lc-tier-name { font-size: 15px; font-weight: 600; letter-spacing: -0.01em; }
-.lc-tier-blinds { font-size: 13px; font-weight: 500; }
-/* Locked stakes stay fully legible and clickable (live table preview); a small lock is the only difference. */
-.lc-tier-lock { display: inline-flex; width: 12px; color: #A7AEBA; }
+.lc-tier-name { grid-area: name; font-size: 15px; font-weight: 600; letter-spacing: -0.01em; }
+.lc-tier-blinds { grid-area: blinds; font-size: 13px; font-weight: 500; }
+/* Locked stakes stay fully legible and clickable (live table preview); a small lock and what opens it. */
+.lc-tier-need { grid-area: need; display: inline-flex; align-items: center; gap: 4px; font-size: 11px; line-height: 14px; color: #9099A8; white-space: nowrap; }
 .lc-lobby .lc-tier:focus-visible { outline-offset: -2px; }
 
 .lc-hero { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
@@ -686,18 +689,20 @@
   .lc-tiers { flex-direction: row; gap: 10px; width: auto; }
   .lc-tier {
     flex: 1 1 0;
-    grid-template-columns: 16px auto minmax(0, 1fr);
-    grid-template-rows: auto auto;
+    grid-template: 'mark name' auto 'blinds blinds' auto / 16px minmax(0, 1fr);
+    align-content: start;
     gap: 3px 5px;
     height: auto;
     padding: 9px 0 0;
   }
+  .lc-tier.is-locked { grid-template-areas: 'mark name' 'blinds blinds' 'need need'; }
   .lc-tier .kc-emblem { width: 16px; height: 16px; }
   .lc-tier::before { left: 0; right: 0; top: 0; bottom: auto; width: auto; height: 2px; transform: scaleX(0); transform-origin: left center; }
   .lc-tier.is-active::before { transform: scaleX(1); }
   .lc-tier-name { font-size: 13px; }
-  .lc-tier-lock { grid-column: 3; grid-row: 1; width: 11px; }
-  .lc-tier-blinds { grid-column: 1 / -1; grid-row: 2; font-size: 12px; }
+  .lc-tier-blinds { font-size: 12px; }
+  .lc-tier-need { gap: 3px; font-size: 10.5px; }
+  .lc-tier-need .lc-qty { gap: 2px; }
 
   .lc-hero { gap: 12px; }
   .lc-hero-head { gap: 12px; }
@@ -726,6 +731,14 @@
   .lc-code-input { font-size: 20px; }
   .lc-pane-actions .lc-cta,
   .lc-pane-actions .lc-ghost { height: 46px; min-width: 0; }
+}
+
+/* Tablet: beside the stake list there is no room for figure, scale and action on one line. */
+@media (min-width: 768px) and (max-width: 1000px) and (orientation: portrait) {
+  .lc-hero { flex: 1 1 0; }
+  .lc-hero-play { flex-wrap: wrap; justify-content: flex-end; gap: 16px; }
+  .lc-hero-buyin { flex: 1 1 100%; }
+  .lc-scale { flex: 1 1 auto; width: auto; }
 }
 
 /* ============================================================================ reading views (Rangliste, Shop) */
@@ -1109,6 +1122,8 @@
   /* Both choices on one line even at 375 px; the status line follows below. */
   .lc-match-options { flex-wrap: nowrap; gap: 12px; }
   .lc-match-option { font-size: 12.5px; letter-spacing: -0.005em; }
+}
+@media (max-width: 900px), (pointer: coarse) {
   /* Every control answers on at least 44 x 44 CSS px; neighbouring targets never share a point. */
   .lc-nav-item { display: inline-flex; align-items: center; justify-content: center; min-width: 44px; min-height: 44px; padding-block: 0; }
   .lc-coins { justify-content: center; min-width: 44px; min-height: 44px; }
@@ -1175,6 +1190,7 @@
 /* Phone in landscape: one top line, the menu owns the room below it and scrolls inside when it has to. The table
    picture has no room here and steps out (.is-cramped), so the heading never stands on top of it. */
 @media (max-height: 520px) and (orientation: landscape) {
+  .lc-stage { --dock-clear: var(--dock-h); }
   .lc-top { grid-template-columns: auto 1fr auto; grid-template-rows: 48px; column-gap: 18px; height: auto; }
   .lc-nav { grid-row: 1; grid-column: 2; justify-content: center; gap: clamp(10px, 2.4vw, 28px); }
   .lc-status { grid-column: 3; }
@@ -1191,18 +1207,19 @@
   .lc-tiers { flex-direction: column; gap: 0; width: 216px; }
   .lc-tier {
     flex: none;
-    grid-template-columns: 20px minmax(0, 1fr) auto 12px;
-    grid-template-rows: auto;
-    gap: 10px;
+    grid-template: 'mark name blinds' auto / 20px minmax(0, 1fr) auto;
+    align-content: center;
+    gap: 1px 10px;
     height: auto;
     padding: 0 0 0 14px;
   }
+  .lc-tier.is-locked { grid-template-areas: 'mark name blinds' 'mark need blinds'; }
   .lc-tier .kc-emblem { width: 20px; height: 20px; }
   .lc-tier::before { left: 0; right: auto; top: 10px; bottom: 10px; width: 2px; height: auto; transform: scaleY(0); transform-origin: center; }
   .lc-tier.is-active::before { transform: scaleY(1); }
   .lc-tier-name { font-size: 14px; }
-  .lc-tier-lock { grid-column: auto; grid-row: auto; width: 12px; }
-  .lc-tier-blinds { grid-column: auto; grid-row: auto; font-size: 12.5px; }
+  .lc-tier-blinds { font-size: 12.5px; }
+  .lc-tier-need { gap: 4px; font-size: 11px; }
   .lc-hero { flex: 1 1 0; gap: 8px; }
   /* The unlock or reload line gets its own row under the stake: it never prints over the meta line. */
   .lc-hero-head { flex-wrap: wrap; row-gap: 8px; }
@@ -1445,10 +1462,10 @@
 .lc-ghost:disabled { opacity: 0.5; cursor: default; }
 /* The account word beside the name: plain small type, no pill. */
 .lc-account-link {
+  margin-left: 6px;
   padding: 1px 0;
   background: none;
   border: 0;
-  border-bottom: 1px solid transparent;
   border-radius: 0;
   color: #9099A8;
   font-family: var(--font-ui);
@@ -1456,16 +1473,18 @@
   font-weight: 500;
   white-space: nowrap;
   cursor: pointer;
-  transition: color 140ms ease, border-color 160ms ease;
+  text-decoration: underline 1px transparent;
+  text-underline-offset: 5px;
+  transition: color 140ms ease, text-decoration-color 160ms ease;
 }
-.lc-account-link:hover, .lc-account-link.is-active { color: #F2ECE2; border-bottom-color: rgba(236, 228, 214, 0.36); }
+.lc-account-link:hover, .lc-account-link.is-active { color: #F2ECE2; text-decoration-color: rgba(236, 228, 214, 0.36); }
 @media (max-width: 900px) {
-  .lc-signin { width: 100%; height: 48px; }
   .lc-account-row { flex-wrap: wrap; padding: 10px 0; }
   .lc-account-row .lc-ghost { min-width: 120px; min-height: 44px; }
   .lc-account-link { min-height: 44px; }
 }
 @media (max-width: 599px) {
+  .lc-signin { width: 100%; height: 48px; }
   /* The account word needs the wordmark's room: the emblem alone stands for the club, the numbers stay clear. */
   .lc-top:has(.lc-account-link) .lc-brand-name { display: none; }
 }
