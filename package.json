@@ -14,7 +14,6 @@
     "typecheck": "tsc --noEmit && tsc -p worker",
     "lint": "eslint . --max-warnings 0",
     "check": "node scripts/check.mjs",
-    "optimize-assets": "node scripts/optimize-assets.mjs",
     "deploy": "npm run build && wrangler deploy",
     "preview:cf": "npm run build && wrangler dev"
   },

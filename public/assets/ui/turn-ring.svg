@@ -1,6 +1,0 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 140 140" fill="none">
-  <defs><linearGradient id="trb" x1="0" y1="0" x2="140" y2="140" gradientUnits="userSpaceOnUse">
-    <stop offset="0%" stop-color="#F7DF9C"/><stop offset="50%" stop-color="#CFA452"/><stop offset="100%" stop-color="#F7DF9C"/>
-  </linearGradient></defs>
-  <circle cx="70" cy="70" r="65" stroke="url(#trb)" stroke-width="4" stroke-dasharray="14 7" stroke-linecap="round"/>
-</svg>
