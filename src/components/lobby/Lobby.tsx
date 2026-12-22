@@ -1,6 +1,6 @@
 import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { useMobileLayout } from '../../hooks/useMobileLayout';
-import { afterPageLoad, openShop, preloadParts } from '../../utils/appParts';
+import { afterPageLoad, roomPart, shopPart } from '../../utils/appParts';
 import { preloadTableSprites, preloadClubAssets } from '../../utils/assetPreloader';
 import { soundEngine } from '../../audio/soundEngine';
 import { clearSummary, readSummary, type CompetitiveSummary } from '../../competitive/clientSession';
@@ -28,7 +28,7 @@ import {
   type CompetitivePreview,
 } from './stageScene';
 
-const CosmeticShopView = lazy(openShop);
+const CosmeticShopView = lazy(shopPart.open);
 
 /** Least free height (px) between top line and menu in which the table still reads as a table. */
 const MIN_ROOM_PX = 128;
@@ -85,7 +85,8 @@ export default function Lobby({ navigate }: Props) {
   useEffect(
     () =>
       afterPageLoad(() => {
-        preloadParts();
+        roomPart.preload();
+        shopPart.preload();
         preloadTableSprites();
         preloadClubAssets();
       }),

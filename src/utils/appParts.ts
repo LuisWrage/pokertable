@@ -3,8 +3,6 @@
  * files under new names: a page that was open before asks for one that no longer exists. Then one reload brings the
  * new version. If the file is missing again, the error page takes over (ErrorBoundary).
  */
-const loadRoom = () => import('../components/hud/RoomShell');
-const loadShop = () => import('../components/lobby/CosmeticShopView');
 
 const RELOADED_AT = 'poker_part_reload_at';
 const ONE_RELOAD_PER_MS = 60_000;
@@ -20,22 +18,28 @@ export function claimReload(storage: Pick<Storage, 'getItem' | 'setItem'>, now: 
   }
 }
 
-function orReload<T>(load: () => Promise<T>): () => Promise<T> {
-  return () =>
-    load().catch((error: unknown) => {
-      if (!claimReload(window.sessionStorage, Date.now())) throw error;
-      window.location.reload();
-      return new Promise<T>(() => undefined);
-    });
+/** For `lazy`: a part that is already here appears at once. A real promise would show the waiting page for 300 ms. */
+const atOnce = <T>(value: T): Promise<T> => ({ then: (done: (value: T) => unknown) => done(value) }) as unknown as Promise<T>;
+
+function part<T>(load: () => Promise<T>) {
+  let here: T | null = null;
+  const fetchPart = async () => (here = await load());
+  return {
+    /** Fetches it in the background. A failure only counts when the part is really needed. */
+    preload: () => void fetchPart().catch(() => undefined),
+    open: (): Promise<T> =>
+      here
+        ? atOnce(here)
+        : fetchPart().catch((error: unknown) => {
+            if (!claimReload(window.sessionStorage, Date.now())) throw error;
+            window.location.reload();
+            return new Promise<T>(() => undefined);
+          }),
+  };
 }
 
-export const openRoom = orReload(loadRoom);
-export const openShop = orReload(loadShop);
-
-/** Fetches both in the background once the page itself stands, so taking a seat never waits. A failure shows later. */
-export function preloadParts(): void {
-  for (const load of [loadRoom, loadShop]) load().catch(() => undefined);
-}
+export const roomPart = part(() => import('../components/hud/RoomShell'));
+export const shopPart = part(() => import('../components/lobby/CosmeticShopView'));
 
 export function afterPageLoad(run: () => void): () => void {
   if (document.readyState === 'complete') {

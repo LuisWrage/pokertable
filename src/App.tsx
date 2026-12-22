@@ -3,9 +3,9 @@ import ErrorBoundary from './components/common/ErrorBoundary';
 import TableGate from './components/hud/TableGate';
 import Lobby from './components/lobby/Lobby';
 import { useRoute } from './hooks/useRoute';
-import { openRoom } from './utils/appParts';
+import { roomPart } from './utils/appParts';
 
-const RoomShell = lazy(openRoom);
+const RoomShell = lazy(roomPart.open);
 
 export default function App() {
   const { route, navigate } = useRoute();
