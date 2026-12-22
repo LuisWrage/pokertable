@@ -17,6 +17,7 @@ import { MatchDirectory, bracketOfCode, type MatchEnv } from './matchDirectory';
 import { checkedResume, opsStatus, poolMismatches, tokenMatches, type OpsResult } from '../party/persistence/ops';
 import { getServerByName } from 'partyserver';
 import { handleAccount, type AccountEnv } from './accounts';
+import { gateParty } from './partyGate';
 
 export { MatchDirectory };
 
@@ -212,7 +213,7 @@ export default {
     if (url.pathname.startsWith('/ops/')) return ops(request, url, env);
     // Accounts (Google / Discord sign-in): 404 ACCOUNTS_OFF until the ACCOUNTS var is "on" (needs migration 0008).
     if (url.pathname.startsWith('/api/account/')) return handleAccount(request, env);
-    return (await routePartykitRequest(request, env)) ?? env.ASSETS.fetch(request);
+    return (await routePartykitRequest(request, env, { onBeforeConnect: gateParty, onBeforeRequest: gateParty })) ?? env.ASSETS.fetch(request);
   },
 } satisfies ExportedHandler<Env>;
 
