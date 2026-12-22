@@ -10,7 +10,7 @@ Diese Datei ist das Gedächtnis des Audits: jeder Befund steht hier mit Beleg, U
 ## Gesamtzustand in zehn Sätzen
 
 1. Das Spiel war im Kern solide: Handbewertung, Pots, Mindesterhöhung und Kartengeheimnis stimmten in 60.000 Zufallshänden.
-2. Vier kritische Fehler gab es trotzdem: Der Host konnte einen Gegner im All-in hinauswerfen und dessen Pot gewinnen (A-1), eine vorgemerkte Aktion warf in der nächsten Hand gute Karten weg (C-3), und im Competitive ließen sich Abrechnungen doppelt buchen (C-1, C-2).
+2. Vier kritische Fehler gab es trotzdem: Der Host konnte einen Gegner im All-in hinauswerfen und dessen Pot gewinnen (A-1), eine vorgemerkte Aktion warf in der nächsten Hand gute Karten weg (C-3), im Competitive wurde eine Abrechnung doppelt gutgeschrieben (C-1), und ein zweiter Tab beendete dort die laufende Partie (C-2).
 3. Der Server war an mehreren Stellen zu gutgläubig, etwa bei Verbindungs-Kennungen, erfundenen Tischcodes und Aufrufen von fremden Webseiten.
 4. Nach einem Neustart oder Deploy vergaß ein Tisch Passwort, Einstellungen und Einladung.
 5. Die Oberfläche sah gut aus, hatte aber auf kleinen und quer gehaltenen Bildschirmen viele Stellen, an denen Text abgeschnitten oder verdeckt war.
@@ -27,7 +27,7 @@ Diese Datei ist das Gedächtnis des Audits: jeder Befund steht hier mit Beleg, U
 | 1 | Regeln, Fairness und Abrechnung: A-1, A-2, B-1 bis B-7, C-1 bis C-4, C-9, C-10 | behoben, jeder Fall mit eigenem Test |
 | 2 | Tische überstehen Neustart und Verbindungsabbruch: B-5, C-12, C-14, K-1 | behoben |
 | 3 | Kleine und quer gehaltene Bildschirme: D-1 bis D-22, D-51 bis D-56 | behoben |
-| 4 | Gestaltungsdateien ohne Ordnung: G-1 bis G-9 | 17 statt 27 Dateien, eine Quelle für Farben, Ebenen und Dauern |
+| 4 | Gestaltungsdateien ohne Ordnung: G-1 bis G-9 | 17 statt 27 Dateien, eine Quelle für Farben und Ebenen |
 | 5 | Riesige Dateien: G-10, J-1 | Server in 24 Teile, Tischrahmen in Bausteine, Startseite lädt die Hälfte |
 
 ## Ausgangslage (gemessen auf 3d465ac)
@@ -209,7 +209,7 @@ Beurteilt nur anhand von Bildern: 24 Bildschirme in 16 Größen (`scripts/qa/gal
 | G-2 | niedrig | 19 Exporte, die niemand benutzt; 294 überflüssige `export`. | Entfernen. | behoben |
 | G-3 | niedrig | Rund 379 tote CSS-Regeln (etwa 1.560 Zeilen), vor allem `kyoto-lobby.css`, `kyoto-competitive.css`, `kyoto-indigo.css`. | Entfernen, mit Bildvergleich. | behoben |
 | G-4 | mittel | CSS-Reihenfolge hängt am JavaScript-Import; Korrekturschichten (`kyoto-polish`, `kyoto-feel`, `kyoto-ingame`, `kyoto-atmosphere`) überschreiben `table.css` und `hud.css`, 27 Regeln mit widersprüchlichen Werten. | Eine Einstiegsdatei mit fester Reihenfolge, Schichten einarbeiten. | behoben (eine Einstiegsdatei, 27 → 17 Dateien, jede nach ihrem Inhalt benannt) |
-| G-5 | mittel | Farben, `z-index`, Dauern, Kurven ohne gemeinsame Quelle (Zahlen oben). | Tokens. | behoben (Farben, Ebenen, Dauern und Kurven stehen in `design-tokens.css`; `tests/designTokens.test.ts` hält sie dort) |
+| G-5 | mittel | Farben, `z-index`, Dauern, Kurven ohne gemeinsame Quelle (Zahlen oben). | Tokens. | behoben (Farben, die Ebenen über dem Tisch und die Dauern der Übergänge haben Namen in `design-tokens.css`, Farben und Ebenen hält `tests/designTokens.test.ts` dort; Ebenen im Tisch selbst bleiben Zahlen in `table.css`, die Länge einer Bewegung steht bei der Bewegung) |
 | G-6 | niedrig | 21 ungenutzte Bilder in `public/assets`, `floor-wood.webp` = `floor-stone.webp`, Ausweichpfade auf PNG-Dateien, die es nicht gibt (`useRasterAsset.ts:11`, `assetPreloader.ts:14`). | Entfernen. | behoben |
 | G-7 | niedrig | Schrift Cormorant Garamond wird geladen, aber nur von toten Regeln benutzt. | Entfernen. | behoben |
 | G-8 | niedrig | Tests und Skripte nach Arbeitsrunden benannt (`review2fFixes`, `upgrade2f`, `casual-2c` …), Kommentare verweisen auf Review-Runden. | Umbenennen nach Inhalt, Verweise entfernen. | behoben |
@@ -298,6 +298,21 @@ Jede datierte Entscheidung aus `.claude/rules/kyoto-visual-lock.md`, geprüft am
 | 22.12. | Eigene Tische, privat oder öffentlich | hält teilweise: war ein Freund schneller, fehlten Regeln und Passwort (C-12), falsche Codes öffneten leere Tische (C-23) | hält | `open-table-local`, `lobby-casual` |
 | 22.12. | Anmelden mit Google und Discord in deren Farben | hält | hält | `account-flow`, Bilder |
 | 22.12. | Rangliste „ein bisschen realistischer“ | hält teilweise: erste Zeile angeschnitten (D-43) | hält (die Spieler sind weiter simuliert, Frage 1) | `lobby-sheets`, `seasonField.test.ts` |
+
+## Geänderte und entfernte Tests
+
+Kein Test wurde gelockert oder übersprungen, um grün zu werden (Übersprungen-Markierungen vorher und nachher: 7). Was sich geändert hat und warum:
+
+| Test | Was | Warum |
+| --- | --- | --- |
+| `lobbyFullscreen`, `competitiveSummary`, `mobileLayout`, `tableEdgeGlow` | 14 Prüfungen entfernt, die Quelltext als Text durchsuchten | Sie prüften, wie etwas geschrieben ist. Dieselben Regeln misst jetzt `scripts/qa/look.mjs` im Browser auf der fertigen Seite. |
+| `soundEngine`, `tableEdgeGlow` | 2 Prüfungen zum „Arbeitsmodus“ entfernt | Der Modus war toter Code, nichts konnte ihn einschalten. |
+| `matchClient` | „429“ und „nicht erreichbar“ neu geschrieben | Der alte Test hielt den Fehler C-13 fest (gescheiterte Suche setzt an einen leeren Tisch). |
+| `ledger*`, `workerOps`, `matchHttpBudget`, `publicCasualTable` | nur umbenannt | Sie hießen nach Arbeitsrunden (`review2f…`, `2e`, `2d`). |
+| `scripts/qa/lobby.mjs` | misst jede Tippfläche, nachdem sie ins Bild gescrollt ist, und nach oben und unten getrennt | Vorher zählte eine vom Bildrand angeschnittene Zeile als zu klein, und Zeilen unterhalb des Bildes wurden gar nicht geprüft. Die neue Messung fand im Shop einen Schalter mit nur 26 px Höhe und Zeilen, deren Knopf nur 18 px hoch war; beide sind jetzt mindestens 44 px. |
+| `scripts/qa/sounds.mjs` | hört auf die Tondatei, die wirklich startet | Vorher brauchte es den Quelltext und lief nur auf dem Entwicklungs-Server. |
+| `scripts/qa/cardbacks.mjs` | sucht den heutigen Menü-Knopf | Der alte Name existiert nicht mehr, die Prüfung lief am Desktop immer ins Leere. |
+| `scripts/qa/connection-state.mjs` | setzt sich, sobald die Seite verbunden ist, statt nach 0,4 Sekunden | Unter Last kam die Seite später an, und die Prüfung war zufällig rot. |
 
 ## Offene Fragen
 
