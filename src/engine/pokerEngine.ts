@@ -40,6 +40,14 @@ export interface PayoutResult {
   amount: number;
 }
 
+/** Whole number in [0, bound), every value equally likely: draws from the uneven rest of the 32-bit range are repeated. */
+function secureRandomBelow(bound: number, draw: Uint32Array<ArrayBuffer>): number {
+  const limit = 2 ** 32 - (2 ** 32 % bound);
+  do crypto.getRandomValues(draw);
+  while (draw[0]! >= limit);
+  return draw[0]! % bound;
+}
+
 /** Cryptographically unbiased Fisher-Yates shuffle (server-only!) */
 export function createShuffledDeck(): CardCode[] {
   const deck: CardCode[] = [];
@@ -48,10 +56,9 @@ export function createShuffledDeck(): CardCode[] {
       deck.push(`${r}${s}` as CardCode);
     }
   }
-  const randomBytes = new Uint32Array(deck.length);
-  crypto.getRandomValues(randomBytes);
+  const draw = new Uint32Array(1);
   for (let i = deck.length - 1; i > 0; i--) {
-    const j = randomBytes[i] % (i + 1);
+    const j = secureRandomBelow(i + 1, draw);
     const tmp = deck[i];
     deck[i] = deck[j];
     deck[j] = tmp;
