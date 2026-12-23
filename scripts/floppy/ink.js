@@ -1,3 +1,4 @@
+/* global document */
 /**
  * A small ink studio for the browser canvas: brush lines with pressure, flat print colours a hair out of register,
  * paper and grain, in the manner of the stickers in public/assets/emojis. Every line has its own fixed chance, so the

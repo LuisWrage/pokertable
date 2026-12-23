@@ -80,9 +80,9 @@ for (const sheet of new Set(jobs.map((job) => job.sheet))) {
   console.log(sheet, `${wide}x${height}`, `${Math.round(fs.statSync(path.join(out, `floppy-${sheet}.webp`)).size / 1024)} KB`, `${mine.length} pictures`);
 }
 
-const clips = Object.entries(plan.clips).map(([name, { count: _count, ...clip }]) => {
+const clips = Object.entries(plan.clips).map(([name, { sheet, loop, blink, after }]) => {
   const frames = jobs.filter((job) => job.name === name).sort((a, b) => a.index - b.index).map((job) => [job.x, job.y, job.w, job.h, one(job.footX), one(job.footY)]);
-  return `    ${JSON.stringify(name)}: ${JSON.stringify({ ...clip, frames })}`;
+  return `    ${JSON.stringify(name)}: ${JSON.stringify({ sheet, loop, blink, after, frames })}`;
 });
 fs.writeFileSync(path.join(root, 'src/croupier/figure.json'), `{
   "note": "made by scripts/build-floppy.mjs; a picture is x, y, width, height, foot x, foot y",
