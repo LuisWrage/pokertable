@@ -43,7 +43,7 @@ const lookAt = (page, button) => page.evaluate((action) => {
 
 /** Plays one hand against scripted opponents; the page belongs to somebody who has never played. */
 async function scene(browser, { w, h, seats, options = {}, stored = {} }) {
-  const page = await openPage(browser, { w, h, ...options });
+  const page = await openPage(browser, { w, h, ...options, newcomer: true });
   const room = await new MockRoom({
     seats, roomCode: 'CLUB-QA234', decks: [heroDeck(seats, ['7D', '7S'], ['KH', '7C', '4D', '2S', 'JC']), heroDeck(seats)],
     timings: { showdownHoldMs: 60_000, showWindowMs: 60_000 }, ...options.room,
@@ -182,7 +182,7 @@ const tooSlow = (id) => async ({ page, room, qa, says }) => {
 
 /** A new player with a name opens an intro table: seated at once, others are there, no own clock. */
 async function introRound(browser, id, w, h) {
-  const page = await openPage(browser, { w, h });
+  const page = await openPage(browser, { w, h, newcomer: true });
   const room = await new MockRoom({ roomCode: 'INTRO-QA2B0001', frozen: false, timings: { botThinkMs: 500, autoStartDelayMs: 500, showWindowMs: 7000, showdownHoldMs: 10_000 } }).init();
   try {
     await page.addInitScript(() => {

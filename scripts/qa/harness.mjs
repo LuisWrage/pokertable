@@ -254,11 +254,17 @@ export async function launch() {
   return chromium.launch();
 }
 
-/** New page at a CSS-pixel size; `touch` emulates a phone (coarse pointer, touch events). */
-export async function openPage(browser, { w, h, touch = w <= 1024 && h <= 1024 ? true : false, dpr = 1, reducedMotion = 'no-preference' } = {}) {
+/** Somebody who has learned the game: Floppy only waits beside the seat, and public rounds are the real ones. */
+export const knowsTheGame = (context) => context.addInitScript(() => {
+  if (!localStorage.getItem('pokerclub:croupier')) localStorage.setItem('pokerclub:croupier', JSON.stringify({ hands: 10, understood: false, seen: [], on: true }));
+});
+
+/** New page at a CSS-pixel size; `touch` emulates a phone (coarse pointer, touch events), `newcomer` somebody who has never played. */
+export async function openPage(browser, { w, h, touch = w <= 1024 && h <= 1024 ? true : false, dpr = 1, reducedMotion = 'no-preference', newcomer = false } = {}) {
   const context = await browser.newContext({
     viewport: { width: w, height: h }, deviceScaleFactor: dpr, hasTouch: touch, isMobile: touch, reducedMotion,
   });
+  if (!newcomer) await knowsTheGame(context);
   const page = await context.newPage();
   page.errors = [];
   page.on('pageerror', (e) => page.errors.push(String(e)));
