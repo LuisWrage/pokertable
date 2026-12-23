@@ -1,6 +1,7 @@
 import { useSyncExternalStore } from 'react';
 import { matchPlayerId } from '../competitive/matchClient';
 import { getLoadout, setLoadout, subscribeLoadout } from '../cosmetics/loadoutStore';
+import { progress } from '../croupier/progress';
 import { readProfile, updateProfile } from '../hooks/useCompetitiveProfile';
 import { NAME_KEY } from '../room/roomSession';
 import { deviceStore } from '../utils/browserStorage';
@@ -38,6 +39,8 @@ const sync = createAccountSync({
       deviceStore.setItem(NAME_KEY, name);
       updateProfile((p) => (p.displayName === name ? p : { ...p, displayName: name }));
     },
+    readIntro: progress.get,
+    learnIntro: progress.learn,
     guest() {
       const profile = readProfile();
       return {
@@ -53,15 +56,17 @@ const sync = createAccountSync({
 
 let started = false;
 
-/** The first screen that shows the account asks the server; from then on every change of the look is written back. */
+/** The first screen that shows the account asks the server; from then on every change is written back. */
 function subscribe(fn: () => void): () => void {
   if (!started) {
     started = true;
     let settle: ReturnType<typeof setTimeout> | undefined;
-    subscribeLoadout(() => {
+    const saveSoon = () => {
       clearTimeout(settle);
       settle = setTimeout(() => void sync.save(), SETTLE_MS);
-    });
+    };
+    subscribeLoadout(saveSoon);
+    progress.subscribe(saveSoon);
     void sync.load(takeReturnResult());
   }
   return sync.subscribe(fn);

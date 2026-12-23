@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createAccountSync, type Account } from '../src/account/accountSync';
+import { mergeIntro, NO_INTRO, type IntroProgress } from '../src/croupier/intro';
 import type { CosmeticLoadout } from '../src/cosmetics/loadout';
 import type { Question, ServerAnswer } from '../src/utils/ownServer';
 import { memoryStorage } from './support/memoryStorage';
@@ -11,29 +12,33 @@ const WASHI: CosmeticLoadout = { deck: 'deck_washi_minimal' };
 function world(account: Partial<Account> | null = {}) {
   const server = {
     up: true,
-    account: account && ({ id: 'a1', name: 'Konto', loadout: WAVE, logins: ['google'], createdMs: 1, ...account } as Account),
+    account: account && ({ id: 'a1', name: 'Konto', loadout: WAVE, intro: NO_INTRO, logins: ['google'], createdMs: 1, ...account } as Account),
     asked: [] as string[],
     refuse: 0,
     tidy: {} as Partial<Account>,
+    told: [] as unknown[],
   };
   const ask = async (path: string, { method = 'GET', body }: Question = {}): Promise<ServerAnswer> => {
     const what = `${method} ${path.slice('/api/account/'.length)}`;
     server.asked.push(what);
     if (!server.up) return { kind: 'unreachable' };
     if (server.refuse && method === 'PATCH') return { kind: 'refused', status: server.refuse };
+    if (method === 'PATCH') server.told.push(body);
     if (what === 'PATCH me') server.account = { ...server.account!, ...(body as Partial<Account>), ...server.tidy };
     if (what === 'POST guest') server.account = { ...server.account!, name: String((body as { guest: { name: string } }).guest.name) };
     if (what === 'POST logout' || what === 'DELETE me') server.account = null;
     return { kind: 'ok', body: { account: server.account, providers: ['google', 'discord'] } };
   };
   const storage = memoryStorage();
-  const device = { name: 'Gast', loadout: {} as CosmeticLoadout };
+  const device = { name: 'Gast', loadout: {} as CosmeticLoadout, intro: NO_INTRO };
   const open = () => createAccountSync({
     ask, storage,
     device: {
       readLoadout: () => device.loadout,
       writeLoadout: (l) => { device.loadout = l; },
       writeName: (n) => { device.name = n; },
+      readIntro: () => device.intro,
+      learnIntro: (known: IntroProgress) => { device.intro = mergeIntro(device.intro, known); },
       guest: () => ({ name: device.name, loadout: device.loadout }),
     },
   });
@@ -49,7 +54,7 @@ describe('account and device', () => {
     const sync = open();
     await sync.load();
     expect(sync.get()).toMatchObject({ status: 'signed-in', account: { name: 'Konto' } });
-    expect(device).toEqual({ name: 'Konto', loadout: WAVE });
+    expect(device).toMatchObject({ name: 'Konto', loadout: WAVE });
   });
 
   it('says "unreachable" instead of "no accounts", and finds the account once the server is back', async () => {
@@ -99,7 +104,7 @@ describe('account and device', () => {
     const sync = open();
     await sync.load();
     expect(server.account).toMatchObject({ name: 'Vom Handy', loadout: WASHI });
-    expect(device).toEqual({ name: 'Vom Handy', loadout: WASHI });
+    expect(device).toMatchObject({ name: 'Vom Handy', loadout: WASHI });
   });
 
   it('lets the server decide on a fresh sign-in, and tries the hand-over again if it got lost', async () => {
@@ -163,5 +168,43 @@ describe('account and device', () => {
     device.loadout = WASHI;
     await sync.save();
     expect(sync.get().status).toBe('guest');
+  });
+
+  it('brings the learned hands of device and account together, in both directions', async () => {
+    const { server, device, open } = world({ intro: { hands: 6, understood: false } });
+    device.intro = { hands: 2, understood: true };
+    const sync = open();
+    await sync.load();
+    expect(device.intro).toEqual({ hands: 6, understood: true });
+    expect(server.told).toEqual([{ intro: { hands: 6, understood: true } }]);
+    device.intro = { hands: 7, understood: true };
+    await sync.save();
+    expect(server.account!.intro).toEqual({ hands: 7, understood: true });
+    await sync.save();
+    await open().load();
+    expect(server.told).toHaveLength(2);
+  });
+
+  it('delivers hands that were played while the server was away', async () => {
+    const { server, device, open } = world();
+    const sync = open();
+    await sync.load();
+    server.up = false;
+    device.intro = { hands: 3, understood: false };
+    await sync.save();
+    server.up = true;
+    await open().load();
+    expect(server.account!.intro).toEqual({ hands: 3, understood: false });
+  });
+
+  it('tells a server that knows nothing about learning only once', async () => {
+    const { server, device, open } = world({ intro: undefined });
+    server.tidy = { intro: undefined };
+    device.intro = { hands: 3, understood: false };
+    const sync = open();
+    await sync.load();
+    await sync.save();
+    expect(server.told).toHaveLength(1);
+    expect(device.intro).toEqual({ hands: 3, understood: false });
   });
 });

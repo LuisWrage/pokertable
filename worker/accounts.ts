@@ -1,15 +1,15 @@
 /**
  * Player accounts with Google / Discord sign-in (decision luis 21.12.2026). Everything lives in the global D1
- * (LEDGER_DB): migration global/0008 plus the account tables 0001 already had (players, accounts, identities,
- * sessions).
+ * (LEDGER_DB): migrations global/0008 and 0009 plus the account tables 0001 already had (players, accounts,
+ * identities, sessions).
  *
  * Off unless ACCOUNTS = "on" (a Worker var) AND the LEDGER_DB binding exists: every /api/account/* path then answers
- * 404 ACCOUNTS_OFF and the client stays a guest, so the code can ship before migration 0008 is applied. A provider is
+ * 404 ACCOUNTS_OFF and the client stays a guest. While they are on, the migrations have to be there before the code. A provider is
  * offered only when its client id and secret are set (Worker secrets GOOGLE_CLIENT_ID/SECRET, DISCORD_CLIENT_ID/SECRET).
  *
  * Routes. The session lives in an HttpOnly cookie, never in JS:
  *   GET    /api/account/me                         -> { account (null = guest), providers }
- *   PATCH  /api/account/me {name?, loadout?}       -> { account }
+ *   PATCH  /api/account/me {name?, loadout?, intro?} -> { account }
  *   DELETE /api/account/me                         -> deletes the account, its sign-ins, sessions and devices
  *   POST   /api/account/guest {guest}              -> { account } moves this device's guest data in (see below)
  *   POST   /api/account/logout                     -> { ok } + cleared cookie
@@ -27,6 +27,7 @@
 import type { D1Like, D1PreparedLike } from '../party/persistence/ingest';
 import { json, readJson } from '../party/http';
 import { sanitizeLoadout, type CosmeticLoadout } from '../src/cosmetics/loadout';
+import { INTRO_HANDS, type IntroProgress } from '../src/croupier/intro';
 import { logFailure } from './logFailure';
 
 export type ProviderId = 'google' | 'discord';
@@ -34,7 +35,7 @@ export const PROVIDERS: readonly ProviderId[] = ['google', 'discord'];
 
 export interface AccountEnv {
   LEDGER_DB?: D1Like;
-  /** "on" enables the routes; they need global migration 0008. */
+  /** "on" enables the routes; they need the global migrations 0008 and 0009. */
   ACCOUNTS?: string;
   GOOGLE_CLIENT_ID?: string;
   GOOGLE_CLIENT_SECRET?: string;
@@ -65,6 +66,8 @@ export interface AccountView {
   id: string;
   name: string;
   loadout: CosmeticLoadout;
+  /** How far this player is with learning the game. */
+  intro: IntroProgress;
   /** Providers this account can sign in with. */
   logins: ProviderId[];
   createdMs: number;
@@ -187,6 +190,13 @@ export function parseGuest(raw: unknown): GuestCarry {
   return out;
 }
 
+/** The learning progress a device reports, or null when it is none. */
+function readIntro(raw: unknown): IntroProgress | null {
+  const { hands, understood } = (raw ?? {}) as Partial<IntroProgress>;
+  if (!Number.isSafeInteger(hands) || hands! < 0 || typeof understood !== 'boolean') return null;
+  return { hands: Math.min(INTRO_HANDS, hands!), understood };
+}
+
 /* ------------------------------------------------------------------ store */
 
 interface Ctx { db: D1Like; now: number; secure: boolean; origin: string }
@@ -194,9 +204,11 @@ interface Ctx { db: D1Like; now: number; secure: boolean; origin: string }
 export async function accountView(db: D1Like, id: string): Promise<AccountView | null> {
   const row = await db.prepare(`SELECT p.id, p.display_name AS name, p.created_ms AS created,
       (SELECT loadout FROM account_loadouts WHERE account_id = p.id) AS loadout,
+      (SELECT hands FROM account_intro WHERE account_id = p.id) AS hands,
+      (SELECT understood FROM account_intro WHERE account_id = p.id) AS understood,
       (SELECT group_concat(provider) FROM identities WHERE account_id = p.id) AS logins
     FROM accounts a JOIN players p ON p.id = a.player_id WHERE a.player_id = ?1`).bind(id)
-    .first<{ id: string; name: string; created: number; loadout: string | null; logins: string | null }>();
+    .first<{ id: string; name: string; created: number; loadout: string | null; hands: number | null; understood: number | null; logins: string | null }>();
   if (!row) return null;
   let loadout: CosmeticLoadout = {};
   try {
@@ -205,7 +217,8 @@ export async function accountView(db: D1Like, id: string): Promise<AccountView |
     logFailure('account_loadout_unreadable', err); // the account still opens, with the default look
   }
   const logins = (row.logins ?? '').split(',').filter(isProvider).sort();
-  return { id: row.id, name: row.name, loadout, logins, createdMs: row.created };
+  const intro = { hands: Math.min(INTRO_HANDS, row.hands ?? 0), understood: row.understood === 1 };
+  return { id: row.id, name: row.name, loadout, intro, logins, createdMs: row.created };
 }
 
 /** The account behind the session cookie, or null. */
@@ -312,6 +325,15 @@ async function patchMe(c: Ctx, request: Request, body: Json): Promise<Response> 
     stmts.push(c.db.prepare('UPDATE account_loadouts SET loadout = ?2, updated_ms = ?3 WHERE account_id = ?1')
       .bind(s.id, JSON.stringify(sanitizeLoadout(body.loadout)), c.now));
   }
+  if (body.intro !== undefined) {
+    const intro = readIntro(body.intro);
+    if (!intro) return fail('BAD_INTRO', 400);
+    // Several devices report on their own: whoever is further ahead counts.
+    stmts.push(c.db.prepare(`INSERT INTO account_intro(account_id, hands, understood, updated_ms) VALUES (?1, ?2, ?3, ?4)
+      ON CONFLICT(account_id) DO UPDATE SET hands = max(hands, excluded.hands),
+        understood = max(understood, excluded.understood), updated_ms = excluded.updated_ms`)
+      .bind(s.id, intro.hands, intro.understood ? 1 : 0, c.now));
+  }
   if (stmts.length) await c.db.batch(stmts);
   return json({ account: await accountView(c.db, s.id) });
 }
@@ -334,6 +356,7 @@ async function deleteMe(c: Ctx, request: Request): Promise<Response> {
     del('DELETE FROM identities WHERE account_id = ?1'),
     del('DELETE FROM account_devices WHERE account_id = ?1'),
     del('DELETE FROM account_loadouts WHERE account_id = ?1'),
+    del('DELETE FROM account_intro WHERE account_id = ?1'),
     del('DELETE FROM accounts WHERE player_id = ?1'),
     del('DELETE FROM players WHERE id = ?1'),
   ]);
