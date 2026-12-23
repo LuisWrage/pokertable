@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { handleAccount, type AccountEnv, type FetchLike, MAX_OPEN_STATES, STATE_TTL_MS, FRESH_ACCOUNT_MS } from '../worker/accounts';
+import { INTRO_HANDS } from '../src/croupier/intro';
 import { rows, sqliteD1, type FakeD1 } from './support/sqlite';
 
 const ORIGIN = 'https://pokertable.test';
@@ -318,6 +319,53 @@ describe('guest migration and profile', () => {
     const set = res.headers.get('Set-Cookie')!;
     expect(set.startsWith('pt_oauth=')).toBe(true);
     expect(set).not.toContain('Secure');
+  });
+});
+
+describe('learning the game', () => {
+  const start = async () => {
+    const db = sqliteD1();
+    const e = env(db);
+    const { f } = provider({ g: { sub: 'g-1', given_name: 'Luis' } });
+    const b = browser();
+    await signIn(b, e, 'google', 'g', f);
+    const tell = async (intro: unknown, who = b) => {
+      const res = await who.send('PATCH', '/api/account/me', { intro }, e);
+      return { status: res.status, intro: res.ok ? (await res.json()).account.intro : null };
+    };
+    return { db, e, f, b, tell };
+  };
+
+  it('a new account has not begun; the played hands are kept and never go down', async () => {
+    const { e, b, tell } = await start();
+    expect((await (await b.get('/api/account/me', e)).json()).account.intro).toEqual({ hands: 0, understood: false });
+    expect((await tell({ hands: 4, understood: false })).intro).toEqual({ hands: 4, understood: false });
+    expect((await tell({ hands: 2, understood: true })).intro).toEqual({ hands: 4, understood: true });
+    expect((await tell({ hands: 7, understood: false })).intro).toEqual({ hands: 7, understood: true });
+    expect((await tell({ hands: 5000, understood: false })).intro).toEqual({ hands: INTRO_HANDS, understood: true });
+  });
+
+  it('a second device of the same account sees it', async () => {
+    const { e, f, tell } = await start();
+    await tell({ hands: 6, understood: false });
+    const phone = browser();
+    await signIn(phone, e, 'google', 'g', f);
+    expect((await (await phone.get('/api/account/me', e)).json()).account.intro).toEqual({ hands: 6, understood: false });
+  });
+
+  it('refuses what is no progress and stores nothing of it', async () => {
+    const { db, tell } = await start();
+    for (const bad of [null, 'viel', 3, [], {}, { hands: -1, understood: false }, { hands: 1.5, understood: false }, { hands: '3', understood: false }, { hands: 3 }]) {
+      expect((await tell(bad)).status).toBe(400);
+    }
+    expect(rows(db.db, 'SELECT count(*) n FROM account_intro')).toEqual([{ n: 0 }]);
+  });
+
+  it('is deleted together with the account', async () => {
+    const { db, e, b, tell } = await start();
+    await tell({ hands: 3, understood: true });
+    expect((await b.send('DELETE', '/api/account/me', {}, e)).status).toBe(200);
+    for (const t of ['accounts', 'account_intro']) expect(rows(db.db, `SELECT count(*) n FROM ${t}`)).toEqual([{ n: 0 }]);
   });
 });
 

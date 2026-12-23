@@ -12,9 +12,9 @@ const HANDS_TOGETHER = 10;
 export class Challenges {
   constructor(private readonly table: Table) {}
 
-  /** Private rounds count for nobody: friends could hand each other the wins. */
+  /** Private rounds count for nobody: friends could hand each other the wins. An intro round has only bots and no clock. */
   private get counts(): boolean {
-    return Boolean(this.table.seasonBook) && (this.table.isPublic() || this.table.isCompetitive());
+    return Boolean(this.table.seasonBook) && !this.table.intro && (this.table.isPublic() || this.table.isCompetitive());
   }
 
   /** The account a seat at a Casual table plays for: the one signed in on its browser. One account, one seat. */

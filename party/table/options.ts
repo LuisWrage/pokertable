@@ -53,6 +53,9 @@ export const DEFAULT_TIMINGS: TableTimings = {
   simVoteMaxMs: 2200,
 };
 
+/** Intro round: the result stays long enough to be read by somebody who sees it for the first time. */
+export const INTRO_TIMINGS: Partial<TableTimings> = { showWindowMs: 7000, showdownHoldMs: 10_000 };
+
 /**
  * Regular bot names (luis, 2026-12-18): a recurring "player" sits at one table at a time. The worker connects the
  * room to the MatchDirectory, which leases each regular to one room. Without a client every bot gets a generated name.

@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { soundEngine } from '../../audio/soundEngine';
+import { introRoundFor } from '../../croupier/introRound';
 import { generateInviteKey, generateRoomCode, splitInviteCode } from '../../hooks/useRoute';
 import { isUnknownTable, openOwnTable } from '../../room/ownTable';
 import { saveCreateParams, type CreateParams } from '../../room/roomSession';
@@ -53,7 +54,7 @@ export default function CasualDock({ navigate, active, onPreview }: Props) {
     setFinding(true);
     setWatchError('');
     try {
-      const code = await watchCasual(undefined, controller.signal);
+      const code = introRoundFor('casual') ?? (await watchCasual(undefined, controller.signal));
       if (!controller.signal.aborted) navigate('/room/' + code);
     } catch (e) {
       if (!controller.signal.aborted) setWatchError(e instanceof Error ? e.message : 'Bitte erneut versuchen.');

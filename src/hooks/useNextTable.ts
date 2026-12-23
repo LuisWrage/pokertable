@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { introRoundFor } from '../croupier/introRound';
 import { pictureOfRoom, startRide } from '../room/tableRide';
 import { watchCasual } from '../utils/publicCasual';
 import type { Navigate } from './useRoute';
@@ -17,7 +18,7 @@ export function useNextTable(roomCode: string, disconnect: () => void, navigate:
     setSearching(true);
     setError('');
     try {
-      const code = await watchCasual(roomCode, controller.signal);
+      const code = introRoundFor('casual') ?? (await watchCasual(roomCode, controller.signal));
       if (!controller.signal.aborted) {
         const leaving = pictureOfRoom();
         disconnect();

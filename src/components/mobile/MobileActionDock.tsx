@@ -61,6 +61,7 @@ export default function MobileActionDock({ state, me, showBB }: Props) {
             key={p}
             type="button"
             className={`m-pre ${pre === p ? 'is-on' : ''}`}
+            data-pre={p}
             aria-pressed={pre === p}
             onClick={() => draft.setPre(pre === p ? null : p)}
           >

@@ -1,4 +1,5 @@
 import { sameLoadout, type CosmeticLoadout } from '../cosmetics/loadout';
+import { mergeIntro, NO_INTRO, sameIntro, type IntroProgress } from '../croupier/intro';
 import { readObject, type BrowserStorage } from '../utils/browserStorage';
 import type { Question, ServerAnswer } from '../utils/ownServer';
 
@@ -9,6 +10,8 @@ import type { Question, ServerAnswer } from '../utils/ownServer';
  * - `unreachable`: nobody knows yet. The device keeps its name and look and asks again on its own.
  * - `guest`: accounts exist, nobody is signed in on this device.
  * - `signed-in`: name and look come from the account; changes on this device are written back until they arrived.
+ *
+ * How far somebody is with learning the game only grows: device and account always take the higher value.
  */
 export type ProviderId = 'google' | 'discord';
 
@@ -16,6 +19,7 @@ export interface Account {
   id: string;
   name: string;
   loadout: CosmeticLoadout;
+  intro?: IntroProgress;
   logins: ProviderId[];
   createdMs: number;
 }
@@ -39,6 +43,8 @@ export interface AccountDevice {
   readLoadout(): CosmeticLoadout;
   writeLoadout(next: CosmeticLoadout): void;
   writeName(name: string): void;
+  readIntro(): IntroProgress;
+  learnIntro(known: IntroProgress): void;
   guest(): Record<string, unknown>;
 }
 
@@ -52,6 +58,7 @@ interface Deps {
 interface Memo {
   id: string;
   loadout: CosmeticLoadout;
+  intro?: IntroProgress;
   newName?: string;
 }
 
@@ -83,13 +90,16 @@ export function createAccountSync({ ask, device, storage }: Deps) {
   };
 
   /** What this device changed since the account last heard from it. */
-  const unsaved = (id: string): Partial<Pick<Account, 'name' | 'loadout'>> => {
+  const unsaved = (id: string): Partial<Pick<Account, 'name' | 'loadout' | 'intro'>> => {
     const known = memo();
     if (known?.id !== id) return {};
     const loadout = device.readLoadout();
+    const learned = known.intro ?? NO_INTRO;
+    const intro = mergeIntro(learned, device.readIntro());
     return {
       ...(known.newName === undefined ? {} : { name: known.newName }),
       ...(sameLoadout(loadout, known.loadout) ? {} : { loadout }),
+      ...(sameIntro(intro, learned) ? {} : { intro }),
     };
   };
 
@@ -97,9 +107,10 @@ export function createAccountSync({ ask, device, storage }: Deps) {
   const adopt = (account: Account): Account => {
     const changed = unsaved(account.id);
     const mine = { ...account, ...changed };
-    remember({ id: account.id, loadout: account.loadout, newName: changed.name });
+    remember({ id: account.id, loadout: account.loadout, intro: account.intro, newName: changed.name });
     if (!sameLoadout(device.readLoadout(), mine.loadout)) device.writeLoadout(mine.loadout);
     device.writeName(mine.name);
+    device.learnIntro(account.intro ?? NO_INTRO);
     return mine;
   };
 
@@ -147,7 +158,10 @@ export function createAccountSync({ ask, device, storage }: Deps) {
       const { account } = answer.body as { account: Account };
       const wanted = memo()?.newName;
       const newName = wanted === change.name ? undefined : wanted;
-      remember({ id: account.id, loadout: account.loadout, newName });
+      // What was told once counts as known, also to a server that has no place for it.
+      const intro = mergeIntro(account.intro ?? NO_INTRO, change.intro ?? memo()?.intro ?? NO_INTRO);
+      remember({ id: account.id, loadout: account.loadout, intro, newName });
+      device.learnIntro(intro);
       // The server may have tidied up what it was sent; without this the difference would be sent for ever.
       if (change.name !== undefined && newName === undefined) device.writeName(account.name);
       if (change.loadout && sameLoadout(device.readLoadout(), change.loadout)) device.writeLoadout(account.loadout);

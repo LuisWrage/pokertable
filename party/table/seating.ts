@@ -362,6 +362,7 @@ export class Seating {
       isBot: meta.isBot,
     });
     this.pruneDeparted();
+    this.table.betting.reviewIntroClock();
     return remaining;
   }
 
