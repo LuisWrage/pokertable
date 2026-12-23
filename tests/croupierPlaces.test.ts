@@ -105,7 +105,7 @@ describe('his movements', () => {
     expect(existsSync(`public${FIGURE_SRC}`)).toBe(true);
     expect(data.roll.length).toBeGreaterThan(12);
     expect(data.turn.length).toBeGreaterThan(4);
-    expect(data.faces).toHaveProperty('joy');
+    for (const { face } of Object.values(POSTURES)) expect(data.faces).toHaveProperty(face);
   });
 
   it('lead from every pose into every other one without a jump, and end in that pose', () => {

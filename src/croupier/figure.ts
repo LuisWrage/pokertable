@@ -68,7 +68,7 @@ export const SIXTH = (RADIUS * Math.PI) / 3;
 
 const [FRAME_W, FRAME_H] = data.frame as [number, number];
 const [FACE_W, FACE_H] = data.face as [number, number];
-const FACES: Partial<Record<Face, number[]>> = data.faces;
+const FACES: Record<Face, number[]> = data.faces;
 /** From the ground to his middle, in his own height. */
 export const MIDDLE_UP = (data.foot - FRAME_H / 2) / data.tall;
 
@@ -116,7 +116,9 @@ export function createFigure() {
       since = now - begun;
       side = way || sideOf(pose);
       const motion = way || calm ? {} : posture.motion?.(since) ?? {};
-      show(eyesClosed ? 'joy' : way ? 'awake' : posture.face);
+      const face = way ? 'awake' : posture.face;
+      // With his eyes closed the usual face is the laughing one; the others keep them open.
+      show(eyesClosed && face === 'awake' ? 'joy' : face);
       faces.since += seconds;
       if (calm) {
         look.at = side;
@@ -170,7 +172,7 @@ export function createFigure() {
       const [a, b, d, e, x, y] = plate.map((v, i) => v + (next[i]! - v) * (at - Math.floor(at))) as [number, number, number, number, number, number];
       c.transform(a, b, d, e, x - FRAME_W / 2, y - FRAME_H / 2);
       const face = (name: Face, alpha: number) => {
-        const [fx, fy] = FACES[name] ?? FACES.joy!;
+        const [fx, fy] = FACES[name];
         c.globalAlpha = alpha;
         c.drawImage(image, fx!, fy!, FACE_W, FACE_H, 0, 0, FACE_W, FACE_H);
       };

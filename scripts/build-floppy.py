@@ -12,8 +12,8 @@ side). From that come
   turn   the same button turned from its usual side until it looks straight ahead. The other side is the mirror.
   faces  the engravings alone, with a soft edge, laid on the plate while the game runs.
 
-scripts/floppy/faces/<name>.webp: the same photo with another face, cut out the same way. The face of button.webp
-is "joy".
+scripts/floppy/faces/<name>.webp: the same photo with another face, with its background. The face of button.webp is
+"joy"; "awake", his usual one, has the open eyes of "oops" and the smile of "joy".
 
 Run: python3 scripts/build-floppy.py   (needs numpy and Pillow)
 """
@@ -43,7 +43,7 @@ TWIST = np.radians(7)  # so far the photo is turned in its own plane
 SIXTH = np.pi / 3
 INLAY = -22.2         # the middle of the inlay at the upper right, in degrees
 PLATE = RING - 14     # the empty plate ends in front of the engraved ring
-MARKS = (262, 452, 700, 672)  # the part of the photo the face lies in: left, top, right, bottom
+MARKS = (262, 350, 700, 684)  # the part of the photo the face lies in: left, top, right, bottom
 FEATHER = 12
 
 
@@ -257,10 +257,10 @@ def main():
         turns.append(small(colour, cover, frame, scale))
         m = to_sheet @ face @ mark
         plates.append([round(float(v), 4) for v in (m[0, 0], m[1, 0], m[0, 1], m[1, 1], m[0, 2], m[1, 2])])
-    faces = {'joy': small(*face_of(photo, empty), MARKS, scale)}
-    for path in sorted(FACES.glob('*.webp')):
-        other, _ = read(path)
-        faces[path.stem] = small(*face_of(other, empty), MARKS, scale)
+    looks = {'joy': photo, **{path.stem: read(path)[0] for path in sorted(FACES.glob('*.webp'))}}
+    brows, eyes = (Y < 471)[..., None], (Y < 580)[..., None]
+    looks['awake'] = np.where(brows, empty, np.where(eyes, looks['oops'], photo))
+    faces = {name: small(*face_of(look, empty), MARKS, scale) for name, look in looks.items()}
 
     w, h = rolls[0].size
     columns, gap = 8, 2
