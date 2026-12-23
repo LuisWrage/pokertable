@@ -1,92 +1,184 @@
 import data from './figure.json';
-
-/** Floppy's drawn movements (scripts/build-floppy.mjs) and the player that takes him from one pose into the next. */
-export type SheetName = 'rest' | 'move' | 'talk';
-export type ClipName = keyof typeof data.clips;
-/** Place in the sheet (x, y, width, height) and the point he stands on, inside the picture. */
-export type Picture = readonly [x: number, y: number, w: number, h: number, footX: number, footY: number];
-
-interface Clip {
-  sheet: SheetName;
-  frames: readonly Picture[];
-  /** First picture of the part that repeats. */
-  loop?: number;
-  /** The last picture is the pose with closed eyes. */
-  blink?: boolean;
-  /** Starts where that clip ends: he turns before he walks. */
-  after?: ClipName;
-}
-
-export const CLIPS = data.clips as unknown as Record<ClipName, Clip>;
-/** Height of the figure in the sheets, and how far one round of walking carries him there. */
-export const TALL_IN_SHEET = data.tall;
-export const ROUND = data.round / data.tall;
-export const SHEET_SRC: Record<SheetName, string> = {
-  rest: '/assets/croupier/floppy-rest.webp',
-  move: '/assets/croupier/floppy-move.webp',
-  talk: '/assets/croupier/floppy-talk.webp',
-};
-
-/** Pictures per second: into a pose, back out of it, and in a part that repeats. */
-const INTO = 30;
-const BACK = 46;
-const AGAIN = 18;
-
-const lastOf = (clip: Clip): number => clip.frames.length - (clip.blink ? 2 : 1);
+import { clamp01, follow, type Follower } from './ease';
 
 /**
- * Every clip starts in the resting pose. So he always gets from one pose to the next without a jump: back to rest the
- * way he came, then into the new clip. Walking goes by the way he has covered, not by time, so his feet never slide.
+ * Floppy himself: a dealer button with a face. scripts/build-floppy.py made his pictures: the button with an empty
+ * plate, its rim turned step by step and the whole button turned towards the viewer, and the faces alone. Here he
+ * gets his poses, and is put together from those pictures on every frame.
  */
-export function createFigure() {
-  let name: ClipName = 'rest';
-  let goal: ClipName = 'rest';
-  let at = 0;
+export type Face = 'awake' | 'joy' | 'oops' | 'curious';
+export type Pose = 'rest' | 'ask' | 'right' | 'left' | 'down' | 'lookR' | 'lookL' | 'wave' | 'joy' | 'oops' | 'nod';
 
-  const start = (next: ClipName) => {
-    name = next;
-    at = 0;
+/** Leaning (degrees, to the right) and height above the ground (in his own height). */
+interface Motion {
+  lean?: number;
+  up?: number;
+}
+interface Posture {
+  face: Face;
+  /** Where he looks; a gesture keeps the side he is on. */
+  look?: 'left' | 'right';
+  lean: number;
+  /** What he does in it, by the seconds since it began. */
+  motion?: (t: number) => Motion;
+  /** For a pose he keeps: seconds until its motion begins the next time, 0 while it runs, Infinity after the last. */
+  again?: (t: number) => number;
+}
+
+const jump = (t: number, start: number, length: number): number => {
+  const x = (t - start) / length;
+  return x > 0 && x < 1 ? 4 * x * (1 - x) : 0;
+};
+const bump = (t: number, start: number, length: number): number => {
+  const x = (t - start) / length;
+  return x > 0 && x < 1 ? Math.sin(Math.PI * x) ** 2 : 0;
+};
+/** Swings that begin and end softly. */
+const swing = (t: number, perSecond: number, length: number): number => Math.sin(2 * Math.PI * perSecond * t) * bump(t, 0, length) ** 0.5;
+/** He points with his whole body: every few seconds a nudge towards the button. */
+const nudge = (t: number): number => bump(t % 2.8, 0.7, 0.5);
+const untilNudge = (t: number): number => {
+  const at = t % 2.8;
+  return at < 0.7 ? 0.7 - at : at < 1.25 ? 0 : 3.5 - at;
+};
+
+export const POSTURES: Record<Pose, Posture> = {
+  rest: { face: 'awake', look: 'left', lean: 0 },
+  ask: { face: 'curious', look: 'left', lean: -7 },
+  right: { face: 'awake', look: 'right', lean: 8, motion: (t) => ({ lean: 6 * nudge(t) }), again: untilNudge },
+  left: { face: 'awake', look: 'left', lean: -8, motion: (t) => ({ lean: -6 * nudge(t) }), again: untilNudge },
+  down: { face: 'awake', look: 'left', lean: -5 },
+  lookR: { face: 'awake', look: 'right', lean: 5 },
+  lookL: { face: 'awake', look: 'left', lean: -5 },
+  wave: { face: 'joy', lean: 0, motion: (t) => ({ lean: 13 * swing(t, 1.25, 2) }) },
+  joy: { face: 'joy', lean: 0, motion: (t) => ({ up: 0.36 * jump(t, 0.1, 0.42) + 0.2 * jump(t, 0.58, 0.34), lean: 7 * swing(t, 1.1, 1.1) }) },
+  oops: { face: 'oops', lean: -7, motion: (t) => ({ lean: 4 * swing(t - 0.3, 1.5, 1.5) }), again: (t) => (t < 1.9 ? 0 : Infinity) },
+  nod: { face: 'joy', lean: 0, motion: (t) => ({ up: 0.1 * jump(t, 0.05, 0.3), lean: -5 * bump(t, 0, 0.6) }) },
+};
+
+/** From one side to the other he needs about a third of a second. */
+const TURN = 15;
+const LEAN = 17;
+const FACE = 0.11;
+
+export const FIGURE_SRC = '/assets/croupier/floppy.webp';
+export const RADIUS = data.radius / data.tall;
+/** One sixth of a turn: after it the rim looks the same again. In his own height. */
+export const SIXTH = (RADIUS * Math.PI) / 3;
+
+const [FRAME_W, FRAME_H] = data.frame as [number, number];
+const [FACE_W, FACE_H] = data.face as [number, number];
+const FACES: Record<Face, number[]> = data.faces;
+/** From the ground to his middle, in his own height. */
+export const MIDDLE_UP = (data.foot - FRAME_H / 2) / data.tall;
+
+export function createFigure() {
+  let pose: Pose = 'rest';
+  /** When he took this pose (seconds); undefined until the next step. */
+  let begun: number | undefined;
+  let since = 0;
+  /** -1 looks to the left, 1 to the right, 0 straight ahead. */
+  const look: Follower = { at: -1, speed: 0 };
+  const lean: Follower = { at: 0, speed: 0 };
+  let side = -1;
+  let up = 0;
+  let faces: { face: Face; before: Face; since: number } = { face: 'awake', before: 'awake', since: 1 };
+
+  const sideOf = (next: Pose): number => ({ left: -1, right: 1, same: side })[POSTURES[next].look ?? 'same'];
+  const show = (face: Face) => {
+    if (face !== faces.face) faces = { face, before: faces.face, since: 0 };
   };
 
   return {
-    want(next: ClipName) {
-      goal = next;
+    want(next: Pose) {
+      if (next === pose) return;
+      pose = next;
+      begun = undefined;
     },
     /** Straight into a pose, for people who asked for less motion. */
-    set(next: ClipName) {
-      goal = name = next;
-      at = lastOf(CLIPS[next]);
+    set(next: Pose) {
+      pose = next;
+      begun = undefined;
+      since = 0;
+      side = sideOf(next);
+      look.at = side;
+      lean.at = POSTURES[next].lean;
+      look.speed = lean.speed = up = 0;
+      faces = { face: POSTURES[next].face, before: POSTURES[next].face, since: 1 };
     },
-    step(seconds: number, rounds = 0) {
-      const clip = CLIPS[name];
-      const last = lastOf(clip);
-      const isStride = clip.after !== undefined;
-      if (name === goal || CLIPS[goal].after === name) {
-        if (isStride) at = (at + rounds * clip.frames.length) % clip.frames.length;
-        else if (clip.loop !== undefined && at >= clip.loop) at = clip.loop + ((at - clip.loop + seconds * AGAIN) % (clip.frames.length - clip.loop));
-        else at = Math.min(at + seconds * INTO, clip.loop ?? last);
-        if (name !== goal && at >= last) start(goal);
+    /**
+     * `now` and `seconds` since the last picture. `way`: he is on his way to that side (-1, 1) and looks there; 0 when
+     * he stands. His face shows the new pose at once, the pose itself begins when he has arrived.
+     */
+    step(now: number, seconds: number, way: number, eyesClosed: boolean, calm: boolean) {
+      const posture = POSTURES[pose];
+      if (way || begun === undefined) begun = now;
+      since = now - begun;
+      side = way || sideOf(pose);
+      const motion = way || calm ? {} : posture.motion?.(since) ?? {};
+      // With his eyes closed the usual face is the laughing one; the others keep them open.
+      show(eyesClosed && posture.face === 'awake' ? 'joy' : posture.face);
+      faces.since += seconds;
+      if (calm) {
+        look.at = side;
+        lean.at = posture.lean;
         return;
       }
-      if (clip.after) {
-        name = clip.after;
-        at = lastOf(CLIPS[name]);
-        return;
-      }
-      at = Math.min(at, clip.loop ?? last) - seconds * BACK;
-      if (at <= 0) start(CLIPS[goal].after ?? goal);
+      follow(look, side, TURN, seconds);
+      follow(lean, way ? 0 : posture.lean + (motion.lean ?? 0), LEAN, seconds);
+      up = Math.max(motion.up ?? 0, up - 3 * seconds);
     },
-    /** The pose he is asked for is reached and stands still. */
-    get still(): boolean {
-      return name === goal && CLIPS[name].loop === undefined && at >= lastOf(CLIPS[name]);
+    get lean(): number {
+      return lean.at;
     },
-    get clip(): ClipName {
-      return name;
+    get up(): number {
+      return up;
     },
-    picture(eyesClosed: boolean): { sheet: SheetName; picture: Picture } {
-      const clip = CLIPS[name];
-      const index = eyesClosed && clip.blink && at >= lastOf(clip) ? clip.frames.length - 1 : Math.floor(at);
-      return { sheet: clip.sheet, picture: clip.frames[index] ?? clip.frames[0]! };
+    /** Seconds until his pose moves him again, 0 while it does; Infinity when it never does. */
+    next(): number {
+      return POSTURES[pose].again?.(since) ?? Infinity;
+    },
+    /** Nothing about him moves any more. */
+    still(): boolean {
+      return this.next() > 0 && Math.abs(look.at - side) < 0.004 && Math.abs(lean.speed) < 0.02 && Math.abs(lean.at - POSTURES[pose].lean) < 0.05 && !up && faces.since > FACE;
+    },
+    /** Paints him around the origin, his middle there, `tall` high. `rolled`: sixths of a turn he has rolled forward. */
+    paint(c: CanvasRenderingContext2D, image: HTMLImageElement, tall: number, rolled: number) {
+      const between = (pictures: readonly number[][], at: number, round: boolean) => {
+        const i = Math.floor(at);
+        const rest = at - i;
+        const one = (k: number, alpha: number) => {
+          const [x, y] = pictures[round ? k % pictures.length : Math.min(k, pictures.length - 1)]!;
+          c.globalAlpha = alpha;
+          c.drawImage(image, x!, y!, FRAME_W, FRAME_H, -FRAME_W / 2, -FRAME_H / 2, FRAME_W, FRAME_H);
+        };
+        one(i, 1);
+        if (rest > 0.02) one(i + 1, rest);
+        c.globalAlpha = 1;
+      };
+      c.save();
+      const scale = tall / data.tall;
+      c.scale(look.at > 0 ? -scale : scale, scale);
+      const turns = data.turn;
+      const at = (1 - Math.min(1, Math.abs(look.at))) * (turns.length - 1);
+      const part = rolled - Math.floor(rolled);
+      if (at < 0.02 && part > 0.001) between(data.roll, (1 - part) * data.roll.length, true);
+      else between(turns.map((t) => t.at), at, false);
+
+      // The face lies on the plate and turns with it.
+      const plate = turns[Math.floor(at)]!.plate;
+      const next = turns[Math.min(turns.length - 1, Math.floor(at) + 1)]!.plate;
+      const [a, b, d, e, x, y] = plate.map((v, i) => v + (next[i]! - v) * (at - Math.floor(at))) as [number, number, number, number, number, number];
+      c.transform(a, b, d, e, x - FRAME_W / 2, y - FRAME_H / 2);
+      const face = (name: Face, alpha: number) => {
+        const [fx, fy] = FACES[name];
+        c.globalAlpha = alpha;
+        c.drawImage(image, fx!, fy!, FACE_W, FACE_H, 0, 0, FACE_W, FACE_H);
+      };
+      const k = clamp01(faces.since / FACE);
+      if (k < 1) face(faces.before, 1 - k);
+      face(faces.face, k);
+      c.restore();
     },
   };
 }

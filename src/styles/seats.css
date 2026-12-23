@@ -196,9 +196,10 @@
 .kyoto-stage .kyoto-takeover-hint.is-reserved { opacity: 1; }
 .kyoto-stage .kyoto-takeover-hint.is-reserved { color: var(--ink-muted); border-color: rgba(127, 135, 148, 0.3); }
 
-/* Worn badge: a small washi seal on the stool rim (upper right), below every action light. */
+/* Worn badge: a small washi seal pinned on the stool rim (upper right). The turn ring and the action lights run behind it. */
 .kyoto-stage .kyoto-seat-badge {
   position: absolute;
+  z-index: 1;
   right: -2%;
   top: -2%;
   width: 30%;

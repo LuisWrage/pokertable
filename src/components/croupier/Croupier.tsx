@@ -3,7 +3,7 @@ import { AnimatePresence } from 'framer-motion';
 import { CROUPIER_NAME } from '../../croupier/name';
 import { midX, midY, standAtButton, standAtRest, standBehindCards, standInFront, type Box, type NotePlace, type Screen, type Stand } from '../../croupier/places';
 import { HERO_CARDS, actionButtons, findThing, readScreen, restingBox, thingAt, winningCards, type Pointed } from '../../croupier/screen';
-import { createStage, loadSheet, type Stage } from '../../croupier/stage';
+import { createStage, loadFigure, type Stage } from '../../croupier/stage';
 import { useLessons, type Lesson } from '../../croupier/useLessons';
 import { ASK, topicWords, type Topic, type Words } from '../../croupier/words';
 import { useDialog } from '../../hooks/useDialog';
@@ -45,7 +45,7 @@ function sceneForLesson(lesson: Lesson, screen: Screen): Scene {
   switch (lesson.id) {
     case 'hello': {
       const stand = standBehindCards(screen, 'rest') ?? standInFront(screen, 'rest');
-      return { stand: { ...stand, gesture: { clip: 'wave', seconds: 2.3 } }, dim: 0.42, soft: cards, buttons: [] };
+      return { stand: { ...stand, gesture: { pose: 'wave', seconds: 2.3 } }, dim: 0.42, soft: cards, buttons: [] };
     }
     case 'blind': {
       const bet = boxes({ is: 'bet', seat: lesson.state.bbSeatIndex });
@@ -72,15 +72,15 @@ function sceneForLesson(lesson: Lesson, screen: Screen): Scene {
       const winner = lesson.state.lastHandLog?.winners.find((w) => w.amount > 0)?.playerId;
       const seat = lesson.state.seats.find((s) => s?.playerId === winner);
       const lit = seat ? boxes({ is: 'seat', seat: seat.seatIndex })?.elements.map(restingBox) ?? [] : [];
-      return { stand: { ...standInFront(screen, 'rest'), gesture: { clip: 'nod', seconds: 0.7 } }, dim: 0.4, soft: lit, buttons: [] };
+      return { stand: { ...standInFront(screen, 'rest'), gesture: { pose: 'nod', seconds: 0.7 } }, dim: 0.4, soft: lit, buttons: [] };
     }
     case 'win': {
       const winning = winningCards().map(restingBox);
-      return { stand: { ...standInFront(screen, 'rest'), gesture: { clip: 'joy', seconds: 1.7 } }, dim: 0.4, soft: winning, buttons: [] };
+      return { stand: { ...standInFront(screen, 'rest'), gesture: { pose: 'joy', seconds: 1.7 } }, dim: 0.4, soft: winning, buttons: [] };
     }
-    case 'here': return { stand: { ...standInFront(screen, 'rest'), gesture: { clip: 'nod', seconds: 0.7 } }, dim: 0.36, soft: [], buttons: [] };
-    case 'farewell': return { stand: { ...standInFront(screen, 'rest'), gesture: { clip: 'wave', seconds: 2.6 } }, dim: 0.42, soft: [], buttons: [] };
-    case 'late': return { stand: { ...standInFront(screen, 'rest'), gesture: { clip: 'oops', seconds: 2.6 } }, dim: 0.36, soft: [], buttons: [] };
+    case 'here': return { stand: { ...standInFront(screen, 'rest'), gesture: { pose: 'nod', seconds: 0.7 } }, dim: 0.36, soft: [], buttons: [] };
+    case 'farewell': return { stand: { ...standInFront(screen, 'rest'), gesture: { pose: 'wave', seconds: 2.6 } }, dim: 0.42, soft: [], buttons: [] };
+    case 'late': return { stand: standInFront(screen, 'oops'), dim: 0.36, soft: [], buttons: [] };
   }
 }
 
@@ -119,7 +119,7 @@ export default function Croupier({ state, me, fmt, layout, intro, ranked, away, 
     const made = createStage({ figure: figure.current, shades: [shadeA.current, shadeB.current], cover: () => [...document.querySelectorAll(HERO_CARDS)], calm });
     stage.current = made;
     let here = true;
-    void loadSheet('rest').then(() => here && setReady(true), () => {});
+    void loadFigure().then(() => here && setReady(true), () => {});
     return () => {
       here = false;
       made.destroy();
@@ -129,12 +129,6 @@ export default function Croupier({ state, me, fmt, layout, intro, ranked, away, 
   }, [calm]);
   // The player stood up, or he broke: the table goes back to its place.
   useEffect(() => () => onLift(false), [onLift]);
-  // The big sheets are fetched once the table stands, so they never compete with it.
-  useEffect(() => {
-    if (!ready || !on) return;
-    const t = window.setTimeout(() => void Promise.all([loadSheet('talk'), loadSheet('move')]).catch(() => {}), 300);
-    return () => window.clearTimeout(t);
-  }, [ready, on]);
 
   // ---- where he stands, and what is lit: worked out from the page after every change on it ----
   const [rest, setRest] = useState<Stand | null>(null);
@@ -253,7 +247,7 @@ export default function Croupier({ state, me, fmt, layout, intro, ranked, away, 
           className="croupier-tap"
           data-qa="croupier-tap"
           aria-label={`${CROUPIER_NAME} fragen`}
-          style={{ left: rest.x - rest.tall * 0.45, top: rest.y - rest.tall, width: rest.tall * 0.9, height: rest.tall }}
+          style={{ left: rest.x - rest.tall * 0.5, top: rest.y - rest.tall, width: rest.tall, height: rest.tall }}
           onClick={ask}
         />
       )}

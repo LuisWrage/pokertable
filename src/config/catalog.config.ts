@@ -67,6 +67,8 @@ export const catalog = [
   item('badge_season_25', 'badge', 'Saison · Top 25 %', null, earnedInSeason, 'special'),
   item('badge_pass_07', 'badge', 'Sieben Tage', null, milestone, 'fine'),
   item('badge_pass_28', 'badge', 'Vier Wochen', null, milestone, 'special'),
+  item('badge_straight_flush', 'badge', 'Straight Flush', null, milestone, 'special'),
+  item('badge_royal_flush', 'badge', 'Royal Flush', null, milestone, 'special'),
   // ---- v2 (2026-12-21, "Kosmetik-Sortiment: Erweiterung") ----
   item('deck_kitsune', 'deck', 'Kitsune', 99, paid, 'fine'),
   item('deck_asanoha', 'deck', 'Asanoha', 99, paid, 'fine'),
