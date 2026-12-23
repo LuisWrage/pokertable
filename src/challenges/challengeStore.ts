@@ -1,34 +1,63 @@
 import { useEffect, useState } from 'react';
-import { askServer } from '../utils/ownServer';
-import type { LineId } from './handbook';
+import type { AccountState } from '../account/accountSync';
+import { adoptStanding } from '../competitive/profileStore';
+import { updateProfile } from '../hooks/useCompetitiveProfile';
+import { askServer, type ServerAnswer } from '../utils/ownServer';
+import { pause } from '../utils/pause';
+import type { ChallengeProgress } from './progress';
 
-export interface TaskProgress {
-  id: string;
-  count: number;
+/** What the server has of the signed-in account (GET /api/challenges). */
+export type AccountProgress = ChallengeProgress & { keepsakes: readonly string[] };
+
+const ASK_AGAIN_MS = 1000;
+const TRIES = 5;
+
+/**
+ * The state of the account. The table hands a finished session to the account and to the player at the same moment, so
+ * the first answer may still be without `settled`: then the server is asked again for a few seconds.
+ */
+export async function askProgress(
+  settled: string | undefined, signal: AbortSignal, ask: () => Promise<ServerAnswer> = () => askServer('/api/challenges', { signal }), waitMs = ASK_AGAIN_MS,
+): Promise<AccountProgress | null> {
+  for (let tries = 1; ; tries++) {
+    const answer = await ask();
+    if (answer.kind !== 'ok') return null;
+    const progress = answer.body as AccountProgress;
+    if (!settled || progress.booked.includes(settled) || tries === TRIES || signal.aborted) return progress;
+    await pause(waitMs, signal);
+  }
 }
 
-/** What the server counted for the signed-in account. */
-export interface ChallengeProgress {
-  day: TaskProgress;
-  dayEndsAt: number;
-  week: TaskProgress[];
-  weekEndsAt: number;
-  /** Wins of this season, missing = none. */
-  season: Partial<Record<LineId, number>>;
-}
+/**
+ * RP and challenges of this player for the lobby; the profile takes them over. Asked again with every `view` and when
+ * the day is over. Undefined while the first answer is on its way, null when there is none to show. Guests have none.
+ */
+export function useAccountProgress(status: AccountState['status'], view: string, settled: string | undefined): AccountProgress | null | undefined {
+  const [progress, setProgress] = useState<AccountProgress | null | undefined>(undefined);
+  const dayEndsAt = progress?.dayEndsAt ?? 0;
+  const [today, setToday] = useState(0);
 
-/** Progress of this account: undefined while it is asked, null when there is none to show. Guests have none. */
-export function useChallengeProgress(signedIn: boolean): ChallengeProgress | null | undefined {
-  const [progress, setProgress] = useState<ChallengeProgress | null | undefined>(undefined);
   useEffect(() => {
-    if (!signedIn) return;
-    let gone = false;
-    void askServer('/api/challenges').then((a) => {
-      if (!gone) setProgress(a.kind === 'ok' ? (a.body as unknown as ChallengeProgress) : null);
+    if (status === 'guest') {
+      setProgress(null);
+      updateProfile((p) => adoptStanding(p, null, Date.now()));
+    }
+    if (status === 'off' || status === 'unreachable') setProgress((known) => known ?? null);
+    if (status !== 'signed-in') return;
+    const stop = new AbortController();
+    void askProgress(settled, stop.signal).then((next) => {
+      if (stop.signal.aborted) return;
+      setProgress((known) => next ?? known ?? null);
+      if (next) updateProfile((p) => adoptStanding(p, next, Date.now()));
     });
-    return () => {
-      gone = true;
-    };
-  }, [signedIn]);
+    return () => stop.abort();
+  }, [status, view, settled, today]);
+
+  useEffect(() => {
+    if (!dayEndsAt) return;
+    const timer = setTimeout(() => setToday(dayEndsAt), Math.max(ASK_AGAIN_MS, dayEndsAt - Date.now()));
+    return () => clearTimeout(timer);
+  }, [dayEndsAt]);
+
   return progress;
 }

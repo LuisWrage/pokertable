@@ -1,8 +1,8 @@
 import type { ReactNode } from 'react';
 import { HANDBOOK, MILESTONES, rpOf, standingOf, type Line, type LineId } from '../../challenges/handbook';
 import { taskById, TASK_RP, type Task } from '../../challenges/tasks';
-import { useChallengeProgress } from '../../challenges/challengeStore';
-import { SEASON_LABEL } from '../../competitive/seasonLeaderboard';
+import type { ChallengeProgress } from '../../challenges/progress';
+import { seasonAt } from '../../competitive/season';
 import { useNow } from '../../hooks/useNow';
 import { fmtInt, fmtTimeLeft } from '../../utils/format';
 import SeasonStanding from '../competitive/SeasonStanding';
@@ -10,6 +10,8 @@ import Qty from '../lobby/Qty';
 import HandCards from './HandCards';
 
 interface Props {
+  /** Undefined while it is on its way, null when there is none to show. */
+  progress: ChallengeProgress | null | undefined;
   rp: number;
   position: number | null;
   /** Without an account nothing is counted: the page says so and leads to the sign-in. */
@@ -99,9 +101,9 @@ function LineRow({ line, wins }: { line: Line; wins: number }) {
  * Challenges reading view: today, this week and the milestones on the left, the season's Handbuch on the right (phone:
  * everything under each other, the Handbuch before the milestones). Type, real cards and hairlines in front of the dimmed room, no card and no box.
  */
-export default function ChallengesView({ rp, position, onSignIn }: Props) {
-  const progress = useChallengeProgress(onSignIn === null);
+export default function ChallengesView({ progress, rp, position, onSignIn }: Props) {
   const now = useNow(!!progress, 30_000);
+  const season = seasonAt(now).label;
   const wins = progress?.season ?? NO_WINS;
   const day = progress ? taskById(progress.day.id) : null;
   const book = rpOf(HANDBOOK, wins);
@@ -129,7 +131,12 @@ export default function ChallengesView({ rp, position, onSignIn }: Props) {
           <SeasonStanding rp={rp} position={position} />
         )}
       </header>
-      <div className="lc-challenges-body">
+      {!onSignIn && progress === null && (
+        <p className="lc-sheet-sub" role="status">
+          Dein Fortschritt lässt sich gerade nicht laden. Schau gleich noch einmal vorbei.
+        </p>
+      )}
+      <div className="lc-challenges-body" hidden={!onSignIn && !progress}>
         {progress && day && (
           <div className="lc-challenges-now">
             <Group title="Heute" note={`Noch ${fmtTimeLeft(progress.dayEndsAt - now)}`}>
@@ -143,12 +150,12 @@ export default function ChallengesView({ rp, position, onSignIn }: Props) {
             </Group>
           </div>
         )}
-        <Group className="lc-challenges-book" title="Handbuch" note={<>{SEASON_LABEL} · {sum(book)}</>}>
+        <Group className="lc-challenges-book" title="Handbuch" note={<>{season} · {sum(book)}</>}>
           {HANDBOOK.map((l) => (
             <LineRow key={l.id} line={l} wins={wins[l.id] ?? 0} />
           ))}
         </Group>
-        <Group className="lc-challenges-miles" title="Meilensteine" note={<>{SEASON_LABEL} · {sum(miles)}</>}>
+        <Group className="lc-challenges-miles" title="Meilensteine" note={<>{season} · {sum(miles)}</>}>
           {MILESTONES.map((l) => (
             <LineRow key={l.id} line={l} wins={wins[l.id] ?? 0} />
           ))}

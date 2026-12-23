@@ -339,6 +339,10 @@ describe('assortment v2 (luis 2026-12-21: "alles genau so wie du es empfohlen ha
     expect(WIN_IDS).toContain('win_gold_seam');
     expect(equipState('win_gold_seam')).toBe('earned');
     expect(sanitizeLoadout({ win: 'win_gold_seam' })).toEqual({});
+    expect(sanitizeLoadout({ win: 'win_gold_seam' }, ['win_gold_seam'])).toEqual({ win: 'win_gold_seam' });
+    expect(equipState('win_crane_flight', undefined, ['win_crane_flight'])).toBe('earned'); // still without a picture
+    // A set without a win moment leaves the earned one on.
+    expect(equipBundle({ win: 'win_gold_seam' }, ['frame_bamboo']).loadout).toEqual({ win: 'win_gold_seam', frame: 'frame_bamboo' });
     expect(tryOnLook({}, ['win_gold_seam']).look.win).toBe('win_gold_seam');
   });
 

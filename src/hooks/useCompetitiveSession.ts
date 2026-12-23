@@ -7,7 +7,10 @@ import type { RoomConnection } from './useRoomConnection';
 import type { Navigate } from './useRoute';
 
 /** Join errors after which a competitive buy-in goes straight back to the bankroll. */
-const JOIN_FAILURES = new Set(['RESERVATION_EXPIRED', 'TABLE_FULL', 'BUYIN_OUT_OF_RANGE', 'COMPETITIVE_JOIN_REQUIRED', 'NAME_TAKEN', 'BUYIN_REJECTED', 'INVALID_NAME']);
+const JOIN_FAILURES = new Set([
+  'RESERVATION_EXPIRED', 'TABLE_FULL', 'BUYIN_OUT_OF_RANGE', 'COMPETITIVE_JOIN_REQUIRED', 'NAME_TAKEN', 'BUYIN_REJECTED', 'INVALID_NAME',
+  'ACCOUNT_REQUIRED', 'ACCOUNT_UNREACHABLE', 'ACCOUNT_SEATED', 'TIER_LOCKED', 'ROOM_NOT_FOUND',
+]);
 
 /** A Competitive session at this table: from the lobby to the chair, and from the settlement back to the lobby. */
 export function useCompetitiveSession(roomCode: string, competitive: boolean, conn: RoomConnection, navigate: Navigate): void {

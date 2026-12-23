@@ -216,9 +216,12 @@ export function newPlayerId(): string {
   return typeof crypto.randomUUID === 'function' ? crypto.randomUUID() : `p-${randomHex(16)}`;
 }
 
-/** Puts a (re-checked) loadout on a human seat: missing slots fall back to the default look. */
-export function applyLoadout(seat: ServerSeatState, raw: CosmeticLoadout): void {
-  const l = sanitizeLoadout(raw);
+/**
+ * Puts a (re-checked) loadout on a human seat: missing slots fall back to the default look. Earned pieces are worn only
+ * by the account that has them.
+ */
+export function applyLoadout(seat: ServerSeatState, raw: CosmeticLoadout, { account }: Pick<ConnInfo, 'account'>): void {
+  const l = sanitizeLoadout(raw, account && account !== 'unreachable' ? account.keepsakes : []);
   for (const key of ['frame', 'deck', 'throw', 'badge', 'title', 'chips', 'win'] as const) {
     if (l[key]) (seat as unknown as Record<string, unknown>)[key] = l[key];
     else delete seat[key];

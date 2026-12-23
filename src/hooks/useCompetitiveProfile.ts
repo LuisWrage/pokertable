@@ -38,11 +38,11 @@ export function bookSettlement(settlement: CompetitiveSessionSettlement): Compet
   let rpBefore: number | null = null;
   const next = updateProfile((p) => {
     if (!settlesOpenSession(p, settlement)) return p;
-    rpBefore = p.rp;
+    rpBefore = settlement.account?.rpBefore ?? p.rp;
     return applySettlement(p, settlement, Date.now());
   });
   if (rpBefore === null) return null;
-  return { settlement, rpBefore, rpAfter: next.rp, bankrollAfter: next.bankroll, lockedUntil: next.competitiveLockedUntil };
+  return { settlement, rpBefore, rpAfter: next.rp, challengeRp: settlement.account?.challengeRp, bankrollAfter: next.bankroll, lockedUntil: next.competitiveLockedUntil };
 }
 
 function onStorage(e: StorageEvent): void {

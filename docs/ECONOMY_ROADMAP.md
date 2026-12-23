@@ -7,9 +7,10 @@ Löschen von Daten entscheidet immer luis.
 | :--- | :--- |
 | Anmeldung mit Google und Discord | gebaut (`worker/accounts.ts`) |
 | Datenbank mit jeder Hand der Competitive-Tische | gebaut (`party/persistence/`, `migrations/global/`) |
-| Competitive mit vier Stufen und Rangpunkten | gebaut, mit eigenen Namen und Zahlen (`src/competitive/tiers.ts`); Guthaben und Rangpunkte liegen noch im Browser des Spielers |
+| Competitive mit vier Stufen und Rangpunkten | gebaut, mit eigenen Namen und Zahlen (`src/competitive/tiers.ts`); Rangpunkte liegen im Konto (`worker/seasonBook.ts`), das Guthaben noch im Browser des Spielers |
 | Atelier mit Karten, Chips, Hockern und Gewinn-Effekten | gebaut, ohne Bezahlung |
-| Coins, tägliche Belohnung, Club-Pot, Aufgaben, Rake | nicht gebaut |
+| Challenges für Tag, Woche und Saison, die Rangpunkte bringen | gebaut (`src/challenges/`) |
+| Coins, tägliche Belohnung, Club-Pot, Rake | nicht gebaut |
 
 Die Rechenhilfen dafür liegen schon bereit und werden getestet: `src/engine/economyHooks.ts`, `src/types/economy.ts`,
 `src/config/stake-tiers.json`. Die Salon-Namen unten stammen aus der Zeit vor dem Look „Kyoto Indigo“.
@@ -67,8 +68,8 @@ Um echtes Bankroll-Management zu fördern und Busts in einer einzigen Hand zu ve
 
 ## 5. Was dafür noch fehlt
 
-1. **Guthaben auf den Server:** Coins und Rangpunkte dürfen nicht mehr im Browser liegen, sonst kann sie jeder ändern.
-   Die Datenbank kennt die Hände schon; es fehlt die Verbindung zwischen Konto und Platz am Tisch.
+1. **Guthaben auf den Server:** Coins dürfen nicht mehr im Browser liegen, sonst kann sie jeder ändern. Der Tisch kennt
+   das Konto eines Spielers schon (`TableAccount`), die Rangpunkte gehen diesen Weg bereits.
 2. **Zweiter Adapter:** `createCasualEconomyAdapter()` bekommt ein Gegenstück, das Buy-in, Auszahlung und Rake in der
    Datenbank bucht. Tisch und Pokerregeln bleiben, wie sie sind.
-3. **Oberfläche:** tägliche Belohnung, Aufgaben und Club-Pot in der Lobby.
+3. **Oberfläche:** tägliche Belohnung und Club-Pot in der Lobby.

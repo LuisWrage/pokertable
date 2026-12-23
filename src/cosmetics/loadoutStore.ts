@@ -1,4 +1,5 @@
 import { useMemo, useSyncExternalStore } from 'react';
+import { KEEPSAKES } from '../challenges/keepsakes';
 import { deviceStore } from '../utils/browserStorage';
 import { emoteBar, sanitizeLoadout, sameLoadout, type CosmeticLoadout, type StickerDef } from './loadout';
 
@@ -14,7 +15,7 @@ let current: CosmeticLoadout = read();
 function read(): CosmeticLoadout {
   try {
     const raw = deviceStore.getItem(LOADOUT_KEY);
-    return raw ? sanitizeLoadout(JSON.parse(raw)) : {};
+    return raw ? sanitizeLoadout(JSON.parse(raw), KEEPSAKES) : {};
   } catch {
     return {};
   }
@@ -25,7 +26,7 @@ export function getLoadout(): CosmeticLoadout {
 }
 
 export function setLoadout(next: CosmeticLoadout): void {
-  const clean = sanitizeLoadout(next);
+  const clean = sanitizeLoadout(next, KEEPSAKES);
   if (sameLoadout(clean, current)) return;
   current = clean;
   deviceStore.setItem(LOADOUT_KEY, JSON.stringify(clean));

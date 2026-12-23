@@ -5,6 +5,7 @@ import { abandonOpenSession } from '../competitive/profileStore';
 import { whenTableIsFree } from '../competitive/tableLock';
 import { bookSettlement, readProfile, updateProfile, useCompetitiveProfile } from './useCompetitiveProfile';
 import { loadSession } from '../room/roomSession';
+import { pause } from '../utils/pause';
 
 /** The table settles a seat 90 s after its player went away (`reconnectGraceMs`); then its settlement is waiting. */
 const ASK_AGAIN_MS = 95_000;
@@ -17,12 +18,6 @@ export type LeftTable =
   | { kind: 'elsewhere'; roomCode: string }
   /** The seat is still ours, the player can go back. */
   | { kind: 'seated'; roomCode: string };
-
-const pause = (ms: number, signal: AbortSignal) =>
-  new Promise<void>((resolve) => {
-    const id = window.setTimeout(resolve, ms);
-    signal.addEventListener('abort', () => (window.clearTimeout(id), resolve()), { once: true });
-  });
 
 /** Clears up a competitive buy-in that is still at a table while the lobby is open. `onSettled`: its summary arrived. */
 export function useLeftTable(onSettled: (s: CompetitiveSummary) => void): LeftTable | null {

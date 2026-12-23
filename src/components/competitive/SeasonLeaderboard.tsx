@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { FIELD_STEP_MS, seasonFieldAt } from '../../competitive/seasonField';
-import { buildSeasonLeaderboard, SEASON_LABEL } from '../../competitive/seasonLeaderboard';
+import { seasonAt } from '../../competitive/season';
+import { buildSeasonLeaderboard } from '../../competitive/seasonLeaderboard';
 import type { CompetitiveProfile } from '../../competitive/profileStore';
 import { prefersReducedMotion } from '../../hooks/useReducedMotion';
 import { Emblem, LineIcon } from './CompIcon';
@@ -71,7 +72,7 @@ export default function SeasonLeaderboard({ profile, name }: { profile: Competit
     <section className="lc-sheet lc-board" data-qa="season-leaderboard" aria-label="Rangliste">
       <header className="lc-sheet-head">
         <div className="lc-sheet-heading">
-          <h2 className="lc-sheet-title">{SEASON_LABEL}</h2>
+          <h2 className="lc-sheet-title">{seasonAt(step * FIELD_STEP_MS).label}</h2>
           <div className="lc-board-line">
             <p className="lc-sheet-sub">
               {own ? (

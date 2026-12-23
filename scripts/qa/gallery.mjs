@@ -25,6 +25,7 @@ const GUEST = { account: null, providers: ['google', 'discord'] };
 const SIGNED_IN = { account: { id: 'qa', name: 'Layouttest', loadout: {}, logins: ['google'], createdMs: 0 }, providers: ['google', 'discord'] };
 /** A player some weeks into the season. */
 const CHALLENGES = () => ({
+  seasonId: 'S1', rp: 340, competitive: { sessions: 21, hands: 612, netBb: 88.5 }, leaves: [], booked: ['qa'], keepsakes: [],
   day: { id: 'small-cards', count: 0 }, dayEndsAt: Date.now() + 9 * 3_600_000,
   week: [{ id: 'hands-100', count: 62 }, { id: 'straight-or-flush', count: 1 }, { id: 'seven-two', count: 0 }], weekEndsAt: Date.now() + 5 * 86_400_000,
   season: { pair: 31, twoPair: 17, trips: 6, straight: 5, flush: 3, fullHouse: 2, bluff: 1, knockout: 2, streak: 1, stamina: 9 },
@@ -34,7 +35,7 @@ const CHALLENGES = () => ({
 async function lobby(ctx, { seed, account, challenges } = {}) {
   const page = await ctx.open();
   await page.route('**/api/account/me', (r) => r.fulfill(account ? { json: account } : { status: 404, json: { error: 'ACCOUNTS_OFF' } }));
-  await page.route('**/api/challenges', (r) => r.fulfill(challenges ? { json: challenges } : { status: 404, json: { error: 'CHALLENGES_OFF' } }));
+  await page.route('**/api/challenges', (r) => r.fulfill(challenges ? { json: challenges } : { status: 404, json: { error: 'ACCOUNTS_OFF' } }));
   await page.route('**/api/match/**', (r) => r.fulfill({ status: 404, json: { error: 'MATCH_OFF' } }));
   await page.addInitScript(() => {
     localStorage.setItem('kyoto_competitive_profile_v1', JSON.stringify({ playerId: 'qa', displayName: 'Layouttest', rp: 340, sessionsPlayed: 21, handsPlayed: 612, netBbTotal: 88.5 }));

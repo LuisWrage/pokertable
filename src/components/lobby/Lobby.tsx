@@ -10,6 +10,7 @@ import { deviceStore } from '../../utils/browserStorage';
 import { updateProfile, useCompetitiveProfile } from '../../hooks/useCompetitiveProfile';
 import { useLeftTable } from '../../hooks/useLeftTable';
 import type { Navigate } from '../../hooks/useRoute';
+import { useAccountProgress } from '../../challenges/challengeStore';
 import ChallengesView from '../challenges/ChallengesView';
 import CompetitiveGate from '../competitive/CompetitiveGate';
 import CompetitiveLobby from '../competitive/CompetitiveLobby';
@@ -38,6 +39,8 @@ const MIN_ROOM_PX = 128;
 interface Props {
   navigate: Navigate;
 }
+
+const NOTHING: readonly string[] = [];
 
 const samePreview = <T extends object>(a: T, b: T) => (Object.keys(a) as Array<keyof T>).every((k) => a[k] === b[k]);
 
@@ -77,6 +80,7 @@ export default function Lobby({ navigate }: Props) {
   // Ranking Points belong to an account, and so does everything that is played for them.
   const guest = account.status === 'guest';
   const gated = guest && view === 'competitive';
+  const progress = useAccountProgress(account.status, view, summary?.settlement.id);
   const [competitivePreview, setCompetitivePreview] = useState<CompetitivePreview>(DEFAULT_COMPETITIVE_PREVIEW);
   const [casualPreview, setCasualPreview] = useState<CasualPreview>(DEFAULT_CASUAL_PREVIEW);
 
@@ -185,11 +189,11 @@ export default function Lobby({ navigate }: Props) {
 
       <main className="lc-main">
         {gated && <CompetitiveGate />}
-        {view === 'challenges' && <ChallengesView rp={profile.rp} position={position} onSignIn={guest ? () => setView('konto') : null} />}
+        {view === 'challenges' && <ChallengesView progress={progress} rp={profile.rp} position={position} onSignIn={guest ? () => setView('konto') : null} />}
         {view === 'rangliste' && <SeasonLeaderboard profile={profile} name={name.trim()} />}
         {view === 'shop' && (
           <Suspense fallback={null}>
-            <CosmeticShopView />
+            <CosmeticShopView owned={progress?.keepsakes ?? NOTHING} />
           </Suspense>
         )}
         {view === 'konto' && <AccountSheet />}

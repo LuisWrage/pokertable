@@ -289,3 +289,18 @@ describe('a Competitive table', () => {
     h.table.dispose();
   });
 });
+
+describe('pieces somebody has earned', () => {
+  it('are worn by the account that has them and by nobody else', async () => {
+    const h = room();
+    const worn = (name: string) => h.state('Mina').seats.find((s) => s?.name === name)?.win;
+    await h.table.connect('Mina', PUBLIC, { ...account('acc_m'), keepsakes: ['win_gold_seam'] });
+    await h.table.connect('Ole', {}, account('acc_o'));
+    await h.table.connect('Pia', {}, null);
+    for (const name of ['Mina', 'Ole', 'Pia']) await h.send(name, { type: 'seat:join', seatIndex: 0, name, loadout: { win: 'win_gold_seam' } });
+    expect(['Mina', 'Ole', 'Pia'].map(worn)).toEqual(['win_gold_seam', undefined, undefined]);
+    await h.send('Ole', { type: 'cosmetics:equip', loadout: { win: 'win_gold_seam' } });
+    expect(worn('Ole')).toBeUndefined();
+    h.table.dispose();
+  });
+});

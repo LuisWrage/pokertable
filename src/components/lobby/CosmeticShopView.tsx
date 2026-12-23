@@ -1,4 +1,5 @@
 import { useState, type ReactNode } from 'react';
+import { KEEPSAKE_TASK } from '../../challenges/keepsakes';
 import { CARD_BACK_SRC, STONE_SRC, STOOL_SRC } from '../../config/assets';
 import {
   SINGLE_SALE_MIN_CENTS,
@@ -128,9 +129,9 @@ function catalogChoice(value: string, itemId: string, exhibit: ReactNode): Choic
 }
 
 /** One compartment of a slot: the real asset as exhibit; a click opens the try-on. */
-function Fach({ slot, choice, worn, onTry }: { slot: string; choice: Choice; worn: boolean; onTry: () => void }) {
+function Fach({ slot, choice, worn, owned, onTry }: { slot: string; choice: Choice; worn: boolean; owned: readonly string[]; onTry: () => void }) {
   const item = choice.itemId ? catalogItem(choice.itemId) : undefined;
-  const state: EquipState = choice.itemId ? equipState(choice.itemId) : 'free';
+  const state: EquipState = choice.itemId ? equipState(choice.itemId, undefined, owned) : 'free';
   const wearable = state === 'free' || state === 'preview';
   const status = worn ? 'Getragen' : wearable ? 'Tragen' : lockLabel(state, choice.itemId ?? '');
   const label = item ? saleLabel(item.id) : priceLabel(0);
@@ -163,11 +164,13 @@ function Fach({ slot, choice, worn, onTry }: { slot: string; choice: Choice; wor
   );
 }
 
-function Shelf({ title, slot, choices, worn, onTry, small = false }: {
+function Shelf({ title, slot, choices, worn, owned = [], onTry, small = false }: {
   title: string;
   slot: keyof CosmeticLoadout;
   choices: Choice[];
   worn: string | undefined;
+  /** Earned pieces of this account. */
+  owned?: readonly string[];
   onTry: (target: TryTarget) => void;
   small?: boolean;
 }) {
@@ -176,7 +179,7 @@ function Shelf({ title, slot, choices, worn, onTry, small = false }: {
       <h3 className="lc-shelf-title">{title}</h3>
       <div className={`lc-vitrine lc-vitrine--equip${small ? ' lc-vitrine--small' : ''}`} role="group" aria-label={title}>
         {choices.map((c) => (
-          <Fach key={c.value ?? 'default'} slot={slot} choice={c} worn={worn === c.value} onTry={() => onTry({ kind: 'item', slot, choice: c })} />
+          <Fach key={c.value ?? 'default'} slot={slot} choice={c} worn={worn === c.value} owned={owned} onTry={() => onTry({ kind: 'item', slot, choice: c })} />
         ))}
       </div>
     </>
@@ -296,7 +299,7 @@ function lockNote(state: EquipState, id: string): string | undefined {
   }
   if (state === 'earned') {
     if (item.sources.includes('season')) return 'Wird in der Saison mit Ranglisten-Händen erspielt.';
-    if (item.sources.includes('milestone')) return 'Wird als Meilenstein verdient.';
+    if (item.sources.includes('milestone')) return KEEPSAKE_TASK[item.id] ?? 'Wird als Meilenstein verdient.';
     return 'Kommt mit dem Wochenpass.';
   }
   if (state === 'soon') return 'Die Grafik folgt. Dann siehst du es hier an deinem Platz.';
@@ -350,6 +353,7 @@ function itemPrice(id: string | undefined): ReactNode {
 function buildTryOn(
   target: TryTarget,
   loadout: CosmeticLoadout,
+  owned: readonly string[],
   actions: { wear: (patch: Partial<CosmeticLoadout>) => void; close: () => void },
 ): TryOnSpec {
   if (target.kind === 'set') {
@@ -411,7 +415,7 @@ function buildTryOn(
   }
   const { slot, choice } = target;
   const id = choice.itemId;
-  const state: EquipState = id ? equipState(id) : 'free';
+  const state: EquipState = id ? equipState(id, undefined, owned) : 'free';
   const wearable = state === 'free' || state === 'preview';
   const worn = loadout[slot] === choice.value;
   const look = id ? tryOnLook(loadout, [id]).look : (() => { const l = { ...loadout }; delete l[slot]; return l; })();
@@ -616,16 +620,16 @@ function SeasonNote() {
 /**
  * Atelier: everything a player can wear (card back, stool frame, sticker tray, throw motif, badge, title, floor) and
  * what the catalog plans. Nothing can be bought yet. Finished purchasable items are free to wear during the preview
- * phase; pass, season and milestone items stay locked. The choice is stored on this device and sent to the table on
+ * phase; pass, season and milestone items stay locked until they are earned (`owned`). The choice is stored on this device and sent to the table on
  * join (and live while seated), where the server checks it again. The floor stays in the own view.
  */
-export default function CosmeticShopView() {
+export default function CosmeticShopView({ owned }: { owned: readonly string[] }) {
   const loadout = useLoadout();
   const othersFx = useOthersFx();
   const wear = (patch: Partial<CosmeticLoadout>) => setLoadout({ ...loadout, ...patch });
   const [target, setTarget] = useState<TryTarget | null>(null);
   const close = () => setTarget(null);
-  const spec = target ? buildTryOn(target, loadout, { wear, close }) : null;
+  const spec = target ? buildTryOn(target, loadout, owned, { wear, close }) : null;
 
   return (
     <section className="lc-sheet lc-shop" data-qa="shop" aria-label="Atelier">
@@ -642,7 +646,7 @@ export default function CosmeticShopView() {
       <Shelf title="Kartenrücken" slot="deck" choices={DECKS} worn={loadout.deck} onTry={setTarget} />
       <Shelf title="Hocker-Rahmen" slot="frame" choices={FRAMES} worn={loadout.frame} onTry={setTarget} />
       <Shelf title="Chip-Set · alle Chips am Tisch, nur in deiner Ansicht" slot="chips" choices={CHIPSETS} worn={loadout.chips} onTry={setTarget} />
-      <Shelf title="Gewinn-Moment · nach einem Showdown oder ab 20 BB Pot" slot="win" choices={WINS} worn={loadout.win} onTry={setTarget} />
+      <Shelf title="Gewinn-Moment · nach einem Showdown oder ab 20 BB Pot" slot="win" choices={WINS} worn={loadout.win} owned={owned} onTry={setTarget} />
       <div className="lc-switch-row">
         <span id="fx-others-label">Gewinn-Momente der anderen dezent zeigen</span>
         <KyotoSwitch

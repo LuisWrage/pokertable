@@ -100,7 +100,7 @@ export class Messages {
         return; // the throw does not change table state
       case 'cosmetics:equip': {
         const seat = this.table.seatOf(seated);
-        if (seat) applyLoadout(seat, msg.loadout);
+        if (seat) applyLoadout(seat, msg.loadout, conn);
         break;
       }
       case 'table:revealRemainingBoard':

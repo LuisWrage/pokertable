@@ -124,7 +124,7 @@ export class Seating {
       holeCards: null,
       serverHoleCards: null,
     };
-    if (msg.loadout) applyLoadout(seat, msg.loadout);
+    if (msg.loadout) applyLoadout(seat, msg.loadout, conn);
     seat.status = this.table.idleStatus(seat, meta);
     this.table.state.seats[seatIndex] = seat;
     conn.lastPlayerId = null;
@@ -169,7 +169,7 @@ export class Seating {
       }
       this.table.connections.bind(connId, known);
       const seat = this.table.seatOf(known);
-      if (seat && msg.loadout) applyLoadout(seat, msg.loadout);
+      if (seat && msg.loadout) applyLoadout(seat, msg.loadout, conn);
       this.table.send(connId, { type: 'session:auth', playerId: known.playerId, seatToken: known.seatToken });
       this.table.view.broadcast();
       return true;
