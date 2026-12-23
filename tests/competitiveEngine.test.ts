@@ -26,7 +26,7 @@ import {
   PROFILE_STORAGE_KEY,
 } from '../src/competitive/profileStore';
 import { buildSeasonLeaderboard, localPosition } from '../src/competitive/seasonLeaderboard';
-import { SEASON_START_MS, seasonFieldAt } from '../src/competitive/seasonField';
+import { seasonFieldAt } from '../src/competitive/seasonField';
 import type { CompetitiveSessionSettlement } from '../src/types/protocol';
 
 const basalt = getTier('basalt');
@@ -319,7 +319,7 @@ describe('profile store and leaderboard', () => {
   });
 
   it('sorts the local player live into the season field', () => {
-    const field = seasonFieldAt(SEASON_START_MS + 143 * 24 * 60 * 60 * 1000);
+    const field = seasonFieldAt(Date.UTC(2026, 11, 22));
     const rows = buildSeasonLeaderboard({ playerId: 'me', name: 'Luis', rp: 1000, netBb: 812, hands: 5400 }, field);
     expect(rows).toHaveLength(field.length + 1);
     const at = rows.findIndex((r) => r.isYou);

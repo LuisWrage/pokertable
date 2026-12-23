@@ -2,8 +2,9 @@ import type { RoomStorageLike } from './persistence/outbox';
 import { createCasualEconomyAdapter } from '../src/engine/economyHooks';
 import type { CompletedHandRecord } from '../src/types/economy';
 import { PokerTable } from './pokerTable';
-import { json, readJson } from './http';
+import { ACCOUNT_HEADER, ACCOUNT_UNREACHABLE, json, readJson } from './http';
 import { parseSetupFromJson, type SetupStore } from './roomConfig';
+import type { SeasonBook, TableAccount } from './table/options';
 
 /** Completed hands a room remembers. */
 const MAX_HAND_HISTORY = 50;
@@ -44,9 +45,11 @@ export default class PokerRoom {
   readonly table: PokerTable;
   readonly handHistory: CompletedHandRecord[] = [];
 
-  constructor(readonly room: RoomHost, storage?: RoomStorageLike, onSettled?: () => void, setupStore?: SetupStore) {
+  constructor(
+    readonly room: RoomHost, storage?: RoomStorageLike, onSettled?: () => void, setupStore?: SetupStore, private readonly seasonBook?: SeasonBook,
+  ) {
     this.table = new PokerTable({
-      roomCode: room.id, storage, onSettled, setupStore,
+      roomCode: room.id, storage, onSettled, setupStore, seasonBook,
       economy: createCasualEconomyAdapter((record) => {
         this.handHistory.push(record);
         if (this.handHistory.length > MAX_HAND_HISTORY) this.handHistory.shift();
@@ -69,7 +72,20 @@ export default class PokerRoom {
     } catch {
       /* malformed URL: treat as plain spectator */
     }
-    await this.table.connect(conn.id, params);
+    await this.table.connect(conn.id, params, await this.accountOf(ctx.request));
+  }
+
+  /** Who is signed in on this browser, with the RP of this moment. */
+  private async accountOf(request: Request): Promise<TableAccount | 'unreachable' | null> {
+    const id = request.headers.get(ACCOUNT_HEADER);
+    if (!id || !this.seasonBook) return null;
+    if (id === ACCOUNT_UNREACHABLE) return 'unreachable';
+    try {
+      return { id, ...(await this.seasonBook.standing(id, Date.now())) };
+    } catch (err) {
+      console.error('[room] standing of an account not read', err);
+      return 'unreachable';
+    }
   }
 
   async onMessage(message: string | ArrayBuffer | ArrayBufferView, sender: RoomConnection): Promise<void> {

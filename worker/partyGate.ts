@@ -1,11 +1,11 @@
-import { json } from '../party/http';
+import { ACCOUNT_HEADER, json } from '../party/http';
 import { parseCompetitiveRoomCode, parseSetupFromQuery } from '../party/roomConfig';
 
 /** Room codes as the client writes them (src/hooks/useRoute.ts). Anything else never becomes a room. */
 const ROOM_CODE = /^[A-Z0-9-]{4,24}$/;
 
-/** Headers partyserver uses between the worker and a room; from outside they are forgeries. */
-const INTERNAL_HEADERS = ['x-partykit-props', 'x-partykit-room'];
+/** Headers partyserver and the worker use between the worker and a room; from outside they are forgeries. */
+const INTERNAL_HEADERS = ['x-partykit-props', 'x-partykit-room', ACCOUNT_HEADER];
 
 /**
  * Everything that reaches a room from the internet passes here first (routePartykitRequest hooks):

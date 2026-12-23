@@ -7,12 +7,13 @@ import { NAME_KEY } from '../../room/roomSession';
 import type { KeyValueStorage } from '../../utils/browserStorage';
 
 /** `konto` (account) is opened from the name in the top line and is not part of the flat navigation. */
-export type LobbyView = 'casual' | 'competitive' | 'rangliste' | 'shop' | 'konto';
+export type LobbyView = 'casual' | 'competitive' | 'challenges' | 'rangliste' | 'shop' | 'konto';
 
 /** One flat navigation, in display order. There is no second tab level below it. */
 export const LOBBY_VIEWS: ReadonlyArray<{ id: LobbyView; label: string }> = [
   { id: 'casual', label: 'Casual' },
   { id: 'competitive', label: 'Competitive' },
+  { id: 'challenges', label: 'Challenges' },
   { id: 'rangliste', label: 'Rangliste' },
   { id: 'shop', label: 'Shop' },
 ];

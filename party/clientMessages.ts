@@ -1,3 +1,4 @@
+import { KEEPSAKES } from '../src/challenges/keepsakes';
 import { sanitizeLoadout } from '../src/cosmetics/loadout';
 import type { ClientMessage, CompetitiveJoinInfo, PlayerActionType } from '../src/types/protocol';
 
@@ -63,13 +64,13 @@ export function parseClientMessage(raw: unknown): ParseResult {
           password: m.password as string | undefined,
           ...(competitive ? { competitive } : {}),
           ...(typeof m.matchReservationId === 'string' ? { matchReservationId: m.matchReservationId } : {}),
-          ...(m.loadout !== undefined ? { loadout: sanitizeLoadout(m.loadout) } : {}),
+          ...(m.loadout !== undefined ? { loadout: sanitizeLoadout(m.loadout, KEEPSAKES) } : {}),
         },
       };
     }
     case 'cosmetics:equip':
       if (!m.loadout || typeof m.loadout !== 'object' || Array.isArray(m.loadout)) return bad('cosmetics:equip braucht loadout.');
-      return { ok: true, msg: { type: 'cosmetics:equip', loadout: sanitizeLoadout(m.loadout) } };
+      return { ok: true, msg: { type: 'cosmetics:equip', loadout: sanitizeLoadout(m.loadout, KEEPSAKES) } };
     case 'seat:leave':
       return { ok: true, msg: { type: 'seat:leave' } };
     case 'seat:sitOut':

@@ -80,6 +80,7 @@ export class Reveal {
       if (shownBluff(log, meta.playerId)) {
         for (const id of hand.contrib.keys()) if (id !== meta.playerId) this.table.botSocial.react(id, 'bluffShown', meta.playerId);
       }
+      this.table.challenges.afterShow(meta, hand, log);
     }
   }
 

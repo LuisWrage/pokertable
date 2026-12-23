@@ -1,7 +1,9 @@
 /**
- * Competitive profile (bankroll, RP, strikes, locks) behind an exchangeable repository interface.
- * It lives in this browser only (localStorage), so a player can change it by hand: nothing that is worth money or
- * visible to others may depend on it. A store in the account only has to implement `CompetitiveProfileRepository`.
+ * Competitive profile (bankroll, RP, strikes, locks) of this browser (localStorage), behind an exchangeable repository.
+ *
+ * RP, sessions and early leaves belong to the account: the server counts them (worker/seasonBook.ts) and decides with
+ * its own numbers; what stands here is the copy the lobby shows (`adoptStanding`). Bankroll, locks and the open buy-in
+ * exist here only, so a player can change them by hand: nothing that is worth money may depend on them.
  */
 import {
   applyDailyReload,
@@ -12,13 +14,14 @@ import {
   strikesInWindow,
   type RatholingLocks,
 } from './competitiveEngine';
+import type { ChallengeProgress } from '../challenges/progress';
+import { seasonAt } from './season';
 import { getTier, isTierId, type TierId } from './tiers';
 import type { CompetitiveSessionSettlement } from '../types/protocol';
 import { readObject, type KeyValueStorage } from '../utils/browserStorage';
 
 export const PROFILE_STORAGE_KEY = 'kyoto_competitive_profile_v1';
 export const START_BANKROLL = 5_000;
-export const CURRENT_SEASON_ID = 'S1';
 const MAX_BOOKED = 20;
 
 export interface CompetitiveOpenSession {
@@ -68,7 +71,7 @@ export function createDefaultProfile(displayName = ''): CompetitiveProfile {
     bankroll: START_BANKROLL,
     lastDailyReloadAt: null,
     rp: 0,
-    seasonId: CURRENT_SEASON_ID,
+    seasonId: seasonAt(Date.now()).id,
     sessionsPlayed: 0,
     handsPlayed: 0,
     netBbTotal: 0,
@@ -101,7 +104,7 @@ export function normalizeProfile(raw: unknown, now: number): CompetitiveProfile 
     bankroll: Math.max(0, Math.floor(num(r.bankroll, START_BANKROLL))),
     lastDailyReloadAt: r.lastDailyReloadAt === null || r.lastDailyReloadAt === undefined ? null : num(r.lastDailyReloadAt, 0),
     rp: Math.max(0, Math.floor(num(r.rp, 0))),
-    seasonId: typeof r.seasonId === 'string' ? r.seasonId : CURRENT_SEASON_ID,
+    seasonId: typeof r.seasonId === 'string' ? r.seasonId : base.seasonId,
     sessionsPlayed: Math.max(0, Math.floor(num(r.sessionsPlayed, 0))),
     handsPlayed: Math.max(0, Math.floor(num(r.handsPlayed, 0))),
     netBbTotal: num(r.netBbTotal, 0),
@@ -122,7 +125,7 @@ export function normalizeProfile(raw: unknown, now: number): CompetitiveProfile 
   };
 }
 
-/** Repository of this browser (test version, no account). */
+/** Repository of this browser. */
 export function createLocalProfileRepository(storage: KeyValueStorage, clock: () => number = () => Date.now()): CompetitiveProfileRepository {
   const save = (profile: CompetitiveProfile) => storage.setItem(PROFILE_STORAGE_KEY, JSON.stringify(profile));
   return {
@@ -161,6 +164,23 @@ export function startSession(profile: CompetitiveProfile, session: CompetitiveOp
   return { ...profile, bankroll: profile.bankroll - buyIn, openSession: { ...session, buyIn } };
 }
 
+/** Takes over what the account has, or nothing at all for a guest: RP exist only with an account. */
+export function adoptStanding(
+  profile: CompetitiveProfile, standing: Pick<ChallengeProgress, 'seasonId' | 'rp' | 'competitive' | 'leaves'> | null, now: number,
+): CompetitiveProfile {
+  const { sessions, hands, netBb } = standing?.competitive ?? { sessions: 0, hands: 0, netBb: 0 };
+  const next: CompetitiveProfile = {
+    ...profile,
+    seasonId: standing?.seasonId ?? seasonAt(now).id,
+    rp: standing?.rp ?? 0,
+    sessionsPlayed: sessions,
+    handsPlayed: hands,
+    netBbTotal: netBb,
+    earlyLeaveTimestamps: strikesInWindow(standing?.leaves ?? [], now),
+  };
+  return JSON.stringify(next) === JSON.stringify(profile) ? profile : next;
+}
+
 /** Whether this settlement closes the session that is open right now. A repeated one of an earlier session does not. */
 export function settlesOpenSession(profile: Pick<CompetitiveProfile, 'openSession' | 'bookedSettlements'>, s: CompetitiveSessionSettlement): boolean {
   return profile.openSession?.roomCode === s.roomCode && !(s.id && profile.bookedSettlements.includes(s.id));
@@ -180,7 +200,7 @@ export function applySettlement(profile: CompetitiveProfile, s: CompetitiveSessi
   return {
     ...profile,
     bankroll: profile.bankroll + Math.max(0, s.payoutChips),
-    rp: Math.max(0, profile.rp + s.rpDelta),
+    rp: s.account?.rpAfter ?? Math.max(0, profile.rp + s.rpDelta),
     sessionsPlayed: profile.sessionsPlayed + 1,
     handsPlayed: profile.handsPlayed + Math.max(0, s.activeHandsPlayed),
     netBbTotal: Math.round((profile.netBbTotal + s.netChips / tier.bigBlind) * 10) / 10,

@@ -43,6 +43,8 @@ export interface CompetitiveSummary {
   settlement: CompetitiveSessionSettlement;
   rpBefore: number;
   rpAfter: number;
+  /** Part of the change that came from challenges and not from the table. */
+  challengeRp?: number;
   bankrollAfter: number;
   lockedUntil: number | null;
 }

@@ -96,6 +96,7 @@ export default function CompetitiveSummaryModal({ summary, position, onClose }: 
   let caption: string | null = null;
   if (floorHit) caption = `Untergrenze erreicht · Strafe −${fmtInt(s.rpDeduction)} RP`;
   else if (s.penaltyApplied && s.rpDeduction > 0) caption = 'Strafe für den vorzeitigen Abbruch';
+  else if (summary.challengeRp) caption = `Tisch ${fmtSigned(effective - summary.challengeRp)} RP · Challenges ${fmtSigned(summary.challengeRp)} RP`;
   else if (s.commitmentFulfilled && s.escrowRp > 0) caption = `davon +${fmtInt(s.escrowRp)} RP aus den Pflicht-Händen`;
   const forfeited = s.penaltyApplied && s.escrowForfeited > 0 ? `+${fmtInt(s.escrowForfeited)} RP aus dieser Runde verfallen` : null;
 

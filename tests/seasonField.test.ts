@@ -1,10 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import { isBotName, MAX_BOT_NAME_LENGTH, REGULARS } from '../party/botNames';
-import { FIELD_STEP_MS, SEASON_CAST, SEASON_START_MS, seasonFieldAt } from '../src/competitive/seasonField';
+import { seasonAt } from '../src/competitive/season';
+import { FIELD_STEP_MS, SEASON_CAST, seasonFieldAt } from '../src/competitive/seasonField';
 import { buildSeasonLeaderboard } from '../src/competitive/seasonLeaderboard';
 
 const DAY = 24 * 60 * 60 * 1000;
-const NOW = SEASON_START_MS + 143 * DAY + 20 * 60 * 60 * 1000;
+const NOW = Date.UTC(2026, 11, 22, 20);
+const CHALLENGES_FROM = Date.UTC(2026, 11, 23, 23);
 
 describe('simulated season field', () => {
   it('uses names that also sit at the tables, each once', () => {
@@ -45,5 +47,24 @@ describe('simulated season field', () => {
       if (r.hands > 4000) expect(Math.abs(r.netBb) / (r.hands / 100), r.name).toBeLessThan(35);
     }
     expect(rows.some((r) => (r.moved ?? 0) > 0) && rows.some((r) => (r.moved ?? 0) < 0)).toBe(true);
+  });
+
+  it('keeps its shape once challenges pay RP as well', () => {
+    const rows = buildSeasonLeaderboard(null, seasonFieldAt(seasonAt(NOW).endMs - 1));
+    const league = (id: string) => rows.filter((r) => r.rank.id === id).length;
+    expect(league('platin') + league('diamant') + league('meister')).toBeLessThan(rows.length / 4);
+    expect(league('bronze')).toBeGreaterThan(rows.length / 4);
+    // The day they arrive nobody jumps: the first ones only come in with the hands of that evening.
+    const sum = (t: number) => seasonFieldAt(t).reduce((n, p) => n + p.rp, 0);
+    expect(Math.abs(sum(CHALLENGES_FROM + FIELD_STEP_MS) - sum(CHALLENGES_FROM - FIELD_STEP_MS))).toBeLessThan(200);
+  });
+
+  it('starts again with every season', () => {
+    const next = seasonAt(NOW).endMs;
+    expect(seasonFieldAt(next + FIELD_STEP_MS)).toEqual([]);
+    const week = seasonFieldAt(next + 7 * DAY);
+    expect(week.length).toBeGreaterThan(40);
+    expect(Math.max(...week.map((p) => p.hands))).toBeLessThan(1500);
+    expect(week.every((p) => p.id.startsWith('s2-'))).toBe(true);
   });
 });

@@ -1,11 +1,11 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { FIELD_STEP_MS, seasonFieldAt } from '../../competitive/seasonField';
-import { buildSeasonLeaderboard, SEASON_LABEL } from '../../competitive/seasonLeaderboard';
+import { seasonAt } from '../../competitive/season';
+import { buildSeasonLeaderboard } from '../../competitive/seasonLeaderboard';
 import type { CompetitiveProfile } from '../../competitive/profileStore';
-import { getRankForRp, rankProgress } from '../../competitive/tiers';
 import { prefersReducedMotion } from '../../hooks/useReducedMotion';
 import { Emblem, LineIcon } from './CompIcon';
-import Qty from '../lobby/Qty';
+import SeasonStanding from './SeasonStanding';
 import { fmtInt, fmtSignedTenth } from '../../utils/format';
 
 /** Places gained or lost since yesterday. Nothing for a player who kept their place. */
@@ -47,8 +47,6 @@ export default function SeasonLeaderboard({ profile, name }: { profile: Competit
     [profile.playerId, profile.rp, profile.netBbTotal, profile.handsPlayed, name, step],
   );
   const own = rows.find((r) => r.isYou);
-  const rank = getRankForRp(profile.rp, own?.position ?? null);
-  const progress = rankProgress(profile.rp);
 
   // Open on the player's own row, not on the top of a table they may be far down in.
   const list = useRef<HTMLDivElement>(null);
@@ -74,7 +72,7 @@ export default function SeasonLeaderboard({ profile, name }: { profile: Competit
     <section className="lc-sheet lc-board" data-qa="season-leaderboard" aria-label="Rangliste">
       <header className="lc-sheet-head">
         <div className="lc-sheet-heading">
-          <h2 className="lc-sheet-title">{SEASON_LABEL}</h2>
+          <h2 className="lc-sheet-title">{seasonAt(step * FIELD_STEP_MS).label}</h2>
           <div className="lc-board-line">
             <p className="lc-sheet-sub">
               {own ? (
@@ -94,26 +92,7 @@ export default function SeasonLeaderboard({ profile, name }: { profile: Competit
             )}
           </div>
         </div>
-        <div className="lc-standing">
-          <Emblem src={rank.iconPath} size={28} alt={rank.name} />
-          <div className="lc-standing-body">
-            <p className="lc-standing-rank">
-              {rank.name} · <Qty value={fmtInt(profile.rp)} unit="RP" />
-            </p>
-            <p className="lc-standing-next">
-              {progress.next ? (
-                <>
-                  Noch <Qty value={fmtInt(progress.missingRp)} unit="RP" /> bis {progress.next.name}
-                </>
-              ) : (
-                'Höchste RP-Liga · Meister über die Top 25'
-              )}
-            </p>
-            <div className="lc-progress" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(progress.fraction * 100)}>
-              <span className="lc-progress-fill" style={{ width: `${Math.round(progress.fraction * 100)}%`, background: rank.accentColor }} />
-            </div>
-          </div>
-        </div>
+        <SeasonStanding rp={profile.rp} position={own?.position ?? null} />
       </header>
 
       {/* Column heads stand outside the scroll area, so the rows can pass under a soft fade instead of a solid bar. */}

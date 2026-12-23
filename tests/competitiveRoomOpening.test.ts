@@ -1,12 +1,14 @@
-/** A ranked table counts in the ledger, so only the matchmaker can open one. An invented code opens nothing. */
+/** A Competitive table pays RP, so only the matchmaker can open one. An invented code opens nothing. */
 import { expect, it, vi } from 'vitest';
 import { sqliteRoomStorage } from './support/sqlite';
+
+let code = '';
 
 vi.mock('cloudflare:workers', () => ({ DurableObject: class {} }));
 vi.mock('partyserver', () => ({
   getServerByName: vi.fn(),
   Server: class {
-    name = 'COMP-BASALT-MRABCDEF';
+    name = code;
     constructor(public ctx: unknown, public env: unknown) {}
     getConnection() { return null; }
   },
@@ -20,9 +22,10 @@ function storage() {
 }
 const directory = { MatchDirectory: { idFromName: () => 1, get: () => ({ report: async () => {}, confirmed: async () => {} }) } };
 const connection = () => ({ id: 'c1', send: vi.fn(), close: vi.fn() });
-const visit = { request: new Request('https://unit.invalid/parties/main/COMP-BASALT-MRABCDEF') };
 
-it('turns a visitor away before the room exists, and lets people in once the matchmaker held a chair', async () => {
+it.each(['COMP-BASALT-MRABCDEF', 'COMP-BASALT-MPABCDEF', 'COMP-BASALT-FRNDS'])('%s: turns a visitor away before the room exists, and lets people in once the matchmaker held a chair', async (name) => {
+  code = name;
+  const visit = { request: new Request(`https://unit.invalid/parties/main/${name}`) };
   const disk = storage();
   const main = new Main({ storage: disk, waitUntil: () => {} }, directory);
   const stranger = connection();

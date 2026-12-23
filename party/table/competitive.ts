@@ -30,6 +30,7 @@ export class CompetitiveSessions {
       hadTimeoutThisHand: false,
       strikesInLast24h,
       currentRp,
+      challengeRp: 0,
       exitReason: null,
       graceTimer: null,
       disconnectTimer: null,
@@ -296,7 +297,9 @@ export class CompetitiveSessions {
       severity: result.severity,
       strikeCount: result.nextStrikeCount,
       newLockDurationMs: result.lockDurationMs,
+      ...(meta.accountId ? { account: { rpBefore: c.currentRp - c.challengeRp, rpAfter: result.nextRp, challengeRp: c.challengeRp } } : {}),
     };
+    if (meta.accountId) this.table.challenges.settle(meta.accountId, settlement, tier.bigBlind);
     for (const cid of connIds) this.table.send(cid, { type: 'competitive:sessionSettled', settlement });
     const gone = this.table.seating.departed.get(meta.playerId);
     if (gone) gone.settlement = settlement;

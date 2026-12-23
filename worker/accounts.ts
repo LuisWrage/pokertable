@@ -26,6 +26,7 @@
  */
 import type { D1Like, D1PreparedLike } from '../party/persistence/ingest';
 import { json, readJson } from '../party/http';
+import { KEEPSAKES } from '../src/challenges/keepsakes';
 import { sanitizeLoadout, type CosmeticLoadout } from '../src/cosmetics/loadout';
 import { logFailure } from './logFailure';
 
@@ -177,7 +178,7 @@ export function parseGuest(raw: unknown): GuestCarry {
   const name = cleanName(g.name);
   if (name) out.name = name;
   if (g.loadout && typeof g.loadout === 'object') {
-    const l = sanitizeLoadout(g.loadout);
+    const l = sanitizeLoadout(g.loadout, KEEPSAKES);
     if (Object.keys(l).length) out.loadout = l;
   }
   if (g.profile && typeof g.profile === 'object') {
@@ -200,7 +201,7 @@ export async function accountView(db: D1Like, id: string): Promise<AccountView |
   if (!row) return null;
   let loadout: CosmeticLoadout = {};
   try {
-    loadout = sanitizeLoadout(row.loadout ? JSON.parse(row.loadout) : {});
+    loadout = sanitizeLoadout(row.loadout ? JSON.parse(row.loadout) : {}, KEEPSAKES);
   } catch (err) {
     logFailure('account_loadout_unreadable', err); // the account still opens, with the default look
   }
@@ -310,7 +311,7 @@ async function patchMe(c: Ctx, request: Request, body: Json): Promise<Response> 
   if (body.loadout !== undefined) {
     if (!body.loadout || typeof body.loadout !== 'object') return fail('BAD_LOADOUT', 400);
     stmts.push(c.db.prepare('UPDATE account_loadouts SET loadout = ?2, updated_ms = ?3 WHERE account_id = ?1')
-      .bind(s.id, JSON.stringify(sanitizeLoadout(body.loadout)), c.now));
+      .bind(s.id, JSON.stringify(sanitizeLoadout(body.loadout, KEEPSAKES)), c.now));
   }
   if (stmts.length) await c.db.batch(stmts);
   return json({ account: await accountView(c.db, s.id) });
@@ -334,6 +335,7 @@ async function deleteMe(c: Ctx, request: Request): Promise<Response> {
     del('DELETE FROM identities WHERE account_id = ?1'),
     del('DELETE FROM account_devices WHERE account_id = ?1'),
     del('DELETE FROM account_loadouts WHERE account_id = ?1'),
+    del('DELETE FROM account_seasons WHERE account_id = ?1'),
     del('DELETE FROM accounts WHERE player_id = ?1'),
     del('DELETE FROM players WHERE id = ?1'),
   ]);

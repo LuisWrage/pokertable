@@ -12,7 +12,8 @@ Migration `migrations/global/0008_accounts.sql`.
 - Name und Look werden danach auf allen Geräten synchron gehalten (Atelier und Namensfeld schreiben ins Konto).
 - Wir fragen nur `openid profile` (Google) und `identify` (Discord) an: Kennung und Anzeigename, keine E-Mail.
 - Sitzung: HttpOnly-Cookie, 180 Tage, in D1 nur als SHA-256-Hash. Abmelden widerruft sie, "Konto löschen" löscht alles.
-- Noch nicht: Konto am Tisch (Ledger/Rangliste hängen weiter an der Raum-Spieler-ID), Käufe, Wochenpass.
+- Rangpunkte und Challenges hängen am Konto (`migrations/global/0009_account_seasons.sql`, siehe `docs/ARCHITEKTUR.md`).
+- Noch nicht: Konto im Ledger der Hände (hängt weiter an der Raum-Spieler-ID), Käufe, Wochenpass.
 
 ## 1. Google (ca. 10 Minuten)
 

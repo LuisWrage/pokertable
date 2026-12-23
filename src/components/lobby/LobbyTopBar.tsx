@@ -3,6 +3,7 @@ import { EMBLEM_SRC } from '../../config/assets';
 import type { SeasonRank } from '../../competitive/tiers';
 import { fmtInt } from '../../utils/format';
 import { LOBBY_VIEWS, MAX_PLAYER_NAME, type LobbyView } from './lobbyState';
+import { LineIcon } from '../competitive/CompIcon';
 import Qty from './Qty';
 
 interface Props {
@@ -21,15 +22,17 @@ interface Props {
   initialEditing?: boolean;
   /** Account word beside the name: 'Anmelden' for a guest, 'Konto' when signed in, absent while accounts are off. */
   accountLabel?: string | null;
+  /** Destinations that need an account first: greyed out with a lock, they still open and say so. */
+  lockedView?: LobbyView | null;
 }
 
 /**
- * Corner HUD above the room, without any bar or box behind it: club mark on the left, the four flat destinations in
+ * Corner HUD above the room, without any bar or box behind it: club mark on the left, the flat destinations in
  * the middle (the active one carries a 2px washi stroke under its word), bankroll, coins and identity on the right.
  * The player name is plain type; only a click turns it into an underlined inline edit (Enter / blur saves, Escape
  * cancels).
  */
-export default function LobbyTopBar({ view, onNavigate, bankroll, coins, rank, rp, name, onCommitName, editRequest = 0, initialEditing = false, accountLabel = null }: Props) {
+export default function LobbyTopBar({ view, onNavigate, bankroll, coins, rank, rp, name, onCommitName, editRequest = 0, initialEditing = false, accountLabel = null, lockedView = null }: Props) {
   const [editing, setEditing] = useState(initialEditing);
   const [draft, setDraft] = useState(name);
   const inputRef = useRef<HTMLInputElement>(null);
@@ -80,12 +83,18 @@ export default function LobbyTopBar({ view, onNavigate, bankroll, coins, rank, r
           <button
             type="button"
             key={v.id}
-            className={`lc-nav-item${v.id === view ? ' is-active' : ''}`}
+            className={`lc-nav-item${v.id === view ? ' is-active' : ''}${v.id === lockedView ? ' is-locked' : ''}`}
             aria-current={v.id === view ? 'page' : undefined}
             data-qa={`mode-${v.id}`}
             onClick={() => onNavigate(v.id)}
           >
             <span className="lc-nav-word">{v.label}</span>
+            {v.id === lockedView && (
+              <>
+                <LineIcon name="lock" size={11} />
+                <span className="lc-visually-hidden">nur mit Konto</span>
+              </>
+            )}
           </button>
         ))}
       </nav>

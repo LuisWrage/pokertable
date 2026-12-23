@@ -1,3 +1,4 @@
+import { KEEPSAKES } from '../challenges/keepsakes';
 import { catalog, seasonPhase, type ItemId } from '../config/catalog.config';
 
 /**
@@ -6,12 +7,12 @@ import { catalog, seasonPhase, type ItemId } from '../config/catalog.config';
  * A loadout is what a player wears at the table: stool frame, card back, chip set, win moment, stickers, throw motif,
  * badge and title. Everybody at the table sees them; the floor and the chip set stay in the own view (all chips of one
  * table look alike).
- * Ownership does not exist yet; instead `equipState` decides per item whether it can be worn right now:
+ * `equipState` decides per item whether it can be worn right now:
  * - base items are always free,
  * - purchasable items with a finished asset are open during the preview phase (`PREVIEW_OPEN`),
- * - pass, season and milestone items stay locked (they will be earned, never handed out for free),
+ * - pass, season and milestone items are earned, never handed out for free: whoever has them in `owned` wears them. The
+ *   server knows what an account has earned (src/challenges/keepsakes.ts),
  * - items without a finished asset are "Bald".
- * When entitlements arrive, only `equipState` needs an `owned` set; the wire format stays the same.
  */
 
 /** Preview phase: every finished purchasable item can be worn for free. Flip to false once buying exists. */
@@ -162,11 +163,11 @@ export function catalogItem(id: string): CatalogItem | undefined {
  * Can this item be worn now? 'free' and 'preview' can; 'earned' (pass / season / milestone), 'season' (a seasonal
  * piece outside its season) and 'soon' (no art yet) cannot. Client and server ask with their own clock.
  */
-export function equipState(id: string, now: number = Date.now()): EquipState {
+export function equipState(id: string, now: number = Date.now(), owned: readonly string[] = []): EquipState {
   const item = byId.get(id);
   if (!item) return 'soon';
   // Earned only: no base and no purchase source (week pass, season, milestone). Rotation emotes can also be bought.
-  if (!item.isFreeBase && !item.sources.includes('purchase')) return 'earned';
+  if (!item.isFreeBase && !item.sources.includes('purchase')) return owned.includes(id) && READY.has(item.id) ? 'free' : 'earned';
   if (!READY.has(item.id) && !item.isFreeBase) return 'soon';
   if (item.isFreeBase) return 'free';
   const phase = seasonPhase(item.season, now);
@@ -174,8 +175,8 @@ export function equipState(id: string, now: number = Date.now()): EquipState {
   return PREVIEW_OPEN ? 'preview' : 'soon';
 }
 
-export function canEquip(id: string, now?: number): boolean {
-  const s = equipState(id, now);
+export function canEquip(id: string, now?: number, owned?: readonly string[]): boolean {
+  const s = equipState(id, now, owned);
   return s === 'free' || s === 'preview';
 }
 
@@ -191,14 +192,15 @@ const isWin = oneOf(WIN_IDS);
 
 /**
  * Untrusted input -> loadout of wearable items only. Unknown, locked or wrongly typed slots are dropped silently
- * (the player simply wears the default), so a stale client never blocks a join.
+ * (the player simply wears the default), so a stale client never blocks a join. `owned`: earned items that may stay.
  */
-export function sanitizeLoadout(raw: unknown): CosmeticLoadout {
+export function sanitizeLoadout(raw: unknown, owned: readonly string[] = []): CosmeticLoadout {
+  const canWear = (id: string) => canEquip(id, undefined, owned);
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return {};
   const r = raw as Record<string, unknown>;
   const out: CosmeticLoadout = {};
-  if (isFrame(r.frame) && canEquip(r.frame)) out.frame = r.frame;
-  if (isDeck(r.deck) && canEquip(r.deck)) out.deck = r.deck;
+  if (isFrame(r.frame) && canWear(r.frame)) out.frame = r.frame;
+  if (isDeck(r.deck) && canWear(r.deck)) out.deck = r.deck;
   if (Array.isArray(r.emotes)) {
     const ids: string[] = [];
     for (const id of r.emotes.slice(0, 32)) {
@@ -206,12 +208,12 @@ export function sanitizeLoadout(raw: unknown): CosmeticLoadout {
     }
     if (ids.length) out.emotes = ids;
   }
-  if (isThrow(r.throw) && r.throw !== 'tomato' && canEquip(throwItemId(r.throw))) out.throw = r.throw;
-  if (isBadge(r.badge) && canEquip(r.badge)) out.badge = r.badge;
-  if (isTitle(r.title) && canEquip(r.title)) out.title = r.title;
-  if (isBackground(r.background) && canEquip(r.background)) out.background = r.background;
-  if (isChipSkin(r.chips) && canEquip(r.chips)) out.chips = r.chips;
-  if (isWin(r.win) && canEquip(r.win)) out.win = r.win;
+  if (isThrow(r.throw) && r.throw !== 'tomato' && canWear(throwItemId(r.throw))) out.throw = r.throw;
+  if (isBadge(r.badge) && canWear(r.badge)) out.badge = r.badge;
+  if (isTitle(r.title) && canWear(r.title)) out.title = r.title;
+  if (isBackground(r.background) && canWear(r.background)) out.background = r.background;
+  if (isChipSkin(r.chips) && canWear(r.chips)) out.chips = r.chips;
+  if (isWin(r.win) && canWear(r.win)) out.win = r.win;
   return out;
 }
 
@@ -276,7 +278,7 @@ export function equipBundle(l: CosmeticLoadout, itemIds: readonly string[], now?
   const stickers: string[] = [];
   let worn = 0;
   for (const id of itemIds) if (canEquip(id, now) && placePiece(next, stickers, id)) worn++;
-  return { loadout: sanitizeLoadout(withStickers(l, next, stickers)), worn, waiting: itemIds.length - worn };
+  return { loadout: sanitizeLoadout(withStickers(l, next, stickers), KEEPSAKES), worn, waiting: itemIds.length - worn };
 }
 
 /**

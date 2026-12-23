@@ -2,6 +2,7 @@ import { useEffect, useEffectEvent, useState } from 'react';
 import { generateCompetitiveRoomCode } from '../competitive/clientSession';
 import { cancelMatchSeat, fetchMatchListing, requestMatchSeat, type MatchListing, type MatchPreference } from '../competitive/matchClient';
 import type { TierId } from '../competitive/tiers';
+import { pause } from '../utils/pause';
 
 const LIST_EVERY_MS = 5000;
 const ASK_AGAIN_MS = 3000;
@@ -30,17 +31,6 @@ interface Input {
   rating: number;
   onSeat: (wish: SeatWish, seat: SeatFound) => void;
 }
-
-const pause = (ms: number, signal: AbortSignal) =>
-  new Promise<void>((resolve) => {
-    const done = () => {
-      clearTimeout(timer);
-      signal.removeEventListener('abort', done);
-      resolve();
-    };
-    const timer = setTimeout(done, Math.max(0, ms));
-    signal.addEventListener('abort', done);
-  });
 
 /**
  * The way to a public Competitive table: what is open at the chosen stake, and one search for a seat at a time.
