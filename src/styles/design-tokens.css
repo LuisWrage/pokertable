@@ -65,6 +65,14 @@
   --rank-up: #6FAF92;
   --rank-down: #A9776F;
 
+  /* The croupier's note: washi, ink on it, and his seal */
+  --paper-edge: #D9CDB6;
+  --paper-shade: #3B2A18;
+  --paper-ink: #1C2A3E;
+  --paper-ink-soft: #3A4454;
+  --paper-ink-faint: #525B69;
+  --paper-seal: #9A3325;
+
   /* Action buttons (desktop console, docked column, phone dock) */
   --action-fold: #A8433A;
   --action-fold-edge: rgba(255, 214, 208, 0.2);
@@ -124,6 +132,7 @@
   --layer-glow: 35;
   --layer-hud: 40;
   --layer-console: 45;
+  --layer-croupier: 55;
   --layer-toast: 60;
   --layer-drawer: 70;
   --layer-dialog: 80;

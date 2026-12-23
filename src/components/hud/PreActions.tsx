@@ -24,6 +24,7 @@ export default function PreActions({ pre, onChange, allIn, column = false }: Pro
       <button
         type="button"
         className={`kyoto-pre-toggle ${pre === 'checkfold' ? 'is-on' : ''}`}
+        data-pre="checkfold"
         aria-pressed={pre === 'checkfold'}
         onClick={() => onChange(pre === 'checkfold' ? null : 'checkfold')}
       >
@@ -33,6 +34,7 @@ export default function PreActions({ pre, onChange, allIn, column = false }: Pro
       <button
         type="button"
         className={`kyoto-pre-toggle ${pre === 'autocheck' ? 'is-on' : ''}`}
+        data-pre="autocheck"
         aria-pressed={pre === 'autocheck'}
         onClick={() => onChange(pre === 'autocheck' ? null : 'autocheck')}
       >

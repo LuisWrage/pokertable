@@ -1,5 +1,5 @@
-import { isPublicTable } from '../../utils/publicCasual';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { isIntroRound, isPublicTable } from '../../utils/publicCasual';
+import { lazy, Suspense, useCallback, useEffect, useEffectEvent, useMemo, useRef, useState, type ComponentType } from 'react';
 import { AnimatePresence } from 'framer-motion';
 import { useStagedTableState } from '../../utils/showdownStages';
 import { useLoadout } from '../../cosmetics/loadoutStore';
@@ -58,6 +58,14 @@ import { useReducedMotion } from '../../hooks/useReducedMotion';
 import CompetitiveLayer, { type AfkTarget } from '../competitive/CompetitiveLayer';
 import OrbitStatus from '../competitive/OrbitStatus';
 import { CompetitiveTableContext, type CompetitiveTableApi } from '../competitive/competitiveContext';
+import type { CroupierProps } from '../croupier/Croupier';
+import { introFromRanked } from '../../croupier/introRound';
+import { CROUPIER_NAME } from '../../croupier/name';
+import { progress, useCroupierProgress } from '../../croupier/progress';
+import { useHandCount } from '../../croupier/useLessons';
+
+/** The helper for new players. A table without him still plays, so a file that is missing after a deploy is no error. */
+const Croupier = lazy<ComponentType<CroupierProps>>(() => import('../croupier/Croupier').catch(() => ({ default: () => null })));
 
 interface Props {
   roomCode: string;
@@ -273,6 +281,40 @@ export default function RoomShell({ roomCode, inviteKey, navigate }: Props) {
   useEffect(() => {
     if (mobilePortrait && raiseOpen) setStickersOpen(false);
   }, [mobilePortrait, raiseOpen, setStickersOpen]);
+  // ---- Floppy, the little croupier (components/croupier/): new players learn the game in a round of their own ----
+  const introRound = isIntroRound(roomCode);
+  const croupierOn = useCroupierProgress().on;
+  const [croupierSpeaks, setCroupierSpeaks] = useState(false);
+  useHandCount(state, me);
+  const satDown = useRef(false);
+  const sitDownOnce = useEffectEvent(() => {
+    if (satDown.current) return;
+    satDown.current = true;
+    sitDown(openSeat);
+  });
+  const introSeatFree = introRound && conn.status === 'open' && !!state && !me;
+  useEffect(() => {
+    if (introSeatFree) sitDownOnce();
+  }, [introSeatFree]);
+  const croupierAway =
+    stickersOpen || ledgerOpen || adminOpen || rankingOpen || exitOpen || !!afkTarget || joinSeat !== null || busted || (mobilePortrait && (raiseOpen || !!tomato.charge));
+  const croupier = state && me && (
+    <Suspense fallback={null}>
+      <Croupier
+        state={state}
+        me={me}
+        fmt={fmtBet}
+        layout={layoutMode}
+        intro={introRound}
+        ranked={introRound && introFromRanked()}
+        away={croupierAway}
+        lifted={croupierSpeaks}
+        onLift={setCroupierSpeaks}
+        onNextTable={introFromRanked() ? exitToLobby : () => void search.next()}
+      />
+    </Suspense>
+  );
+  const croupierSwitch = me && <KyotoSwitchRow checked={croupierOn} onChange={progress.switchOn} label={CROUPIER_NAME} note="Der kleine Croupier erklärt dir das Spiel" />;
   const spectatorCta = mobilePortrait && !!state && !me;
   const seatedCount = state?.seats.filter((s) => s !== null).length ?? 0;
   const waiting = !!state && state.street === 'waiting' && state.board.length === 0 && (!publicTable || (!!me && seatedCount < 2));
@@ -311,6 +353,7 @@ export default function RoomShell({ roomCode, inviteKey, navigate }: Props) {
       <h3>Einstellungen</h3>
       <KyotoSwitchRow checked={soundOn} onChange={toggleSound} label="Ton" />
       <KyotoSwitchRow checked={stickers.on} onChange={stickers.toggle} label="Sticker und Tomaten" />
+      {croupierSwitch}
       {mobile.canRequestFullscreen && <KyotoSwitchRow checked={mobile.isFullscreen} onChange={toggleFullscreen} label="Vollbild" />}
       {me?.isHost && (
         <button
@@ -333,7 +376,7 @@ export default function RoomShell({ roomCode, inviteKey, navigate }: Props) {
       status={conn.status}
       errors={conn.errors}
       dismissError={conn.dismissError}
-      notice={betDraft.notice?.text ?? null}
+      notice={betDraft.notice?.text ?? ((me && search.error) || null)}
       noticeKey={betDraft.notice?.key}
     />
   );
@@ -419,6 +462,7 @@ export default function RoomShell({ roomCode, inviteKey, navigate }: Props) {
             onTomatoTarget={tomato.throwAt}
             canRevealBoard={canRevealBoard}
             onRevealBoard={revealBoard}
+            croupierSpeaks={croupierSpeaks}
           />
         </main>
 
@@ -436,6 +480,7 @@ export default function RoomShell({ roomCode, inviteKey, navigate }: Props) {
           ) : null}
         </footer>
 
+        {croupier}
         {toasts}
 
         <MobileRankingSheet open={rankingOpen} onClose={() => setRankingOpen(false)} state={state} mySeatIndex={mySeatIndex} showBB={showBB} />
@@ -526,6 +571,7 @@ export default function RoomShell({ roomCode, inviteKey, navigate }: Props) {
         compact={flat}
       />
 
+      {croupier}
       {toasts}
 
       {me && !busted && <ActionConsole state={state} me={me} showBB={showBB} column={column} />}
@@ -551,6 +597,7 @@ export default function RoomShell({ roomCode, inviteKey, navigate }: Props) {
         onExitToLobby={exitToLobby}
         competitive={competitiveDrawer}
         extras={flat ? menuSettings : undefined}
+        note={flat ? undefined : croupierSwitch}
       />
       {me?.isHost && <AdminDrawer open={adminOpen} onClose={() => setAdminOpen(false)} state={state} myPlayerId={conn.playerId} send={send} />}
 
