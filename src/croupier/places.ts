@@ -58,6 +58,9 @@ export function tallOn(screen: Screen): number {
   return screen.height < 520 ? 92 : 134;
 }
 
+/** Desktop: right of the own stool its last action and WIN light up (TableStage, calloutSide). He stands beyond them. */
+const rightOfStool = (stool: Box): number => stool.right + (stool.right - stool.left) * 0.9;
+
 /** The floor he stands on at the front. */
 function floorOf(screen: Screen): number {
   if (screen.layout === 'portrait') return (screen.dock?.top ?? screen.height - 22) - 6;
@@ -145,7 +148,7 @@ export function standInFront(screen: Screen, pose: ClipName): Stand {
     return { x, y: top, tall, behind: false, pose, note: noteBeside(screen, x, top, tall, 'left', 324) };
   }
   if (screen.layout === 'desktop' && screen.stool) {
-    const x = screen.stool.right + tall * 0.42;
+    const x = rightOfStool(screen.stool) + tall * 0.42;
     return { x, y, tall, behind: false, pose, note: noteBeside(screen, x, y, tall, 'right', 324) };
   }
   const right = screen.layout === 'portrait' ? screen.width : screen.dock?.left ?? screen.width;
@@ -157,7 +160,7 @@ export function standInFront(screen: Screen, pose: ClipName): Stand {
 export function standAtRest(screen: Screen): Stand {
   const tall = tallOn(screen) * 0.62;
   const y = floorOf(screen) - (screen.layout === 'portrait' ? 6 : 0);
-  if (screen.layout === 'desktop' && screen.stool) return { x: screen.stool.right + tall * 0.5, y, tall, behind: false, pose: 'rest', note: null };
+  if (screen.layout === 'desktop' && screen.stool) return { x: rightOfStool(screen.stool) + tall * 0.42, y, tall, behind: false, pose: 'rest', note: null };
   const right = screen.layout === 'portrait' ? screen.width : screen.dock?.left ?? screen.width;
   return { x: right - tall * 0.62, y, tall, behind: false, pose: 'rest', note: null };
 }

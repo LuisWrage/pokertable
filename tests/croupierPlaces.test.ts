@@ -73,6 +73,20 @@ describe.each(Object.entries(SCREENS))('Floppy and his note on a %s', (_, { scre
   });
 });
 
+describe('on the desktop', () => {
+  it('he leaves the place right of the own stool to its last action and WIN, also when the console is gone', () => {
+    const { screen } = SCREENS.desktop!;
+    const stool = screen.stool!;
+    const callout: Box = { left: stool.right, right: stool.right + 100, top: stool.top, bottom: stool.bottom };
+    expect(meet(body(standAtRest(screen)), callout)).toBe(false);
+    const noConsole = { ...screen, dock: null };
+    const won = standInFront(noConsole, 'joy');
+    expect(meet(body(won), callout)).toBe(false);
+    expect(paper(won.note!).right).toBeLessThanOrEqual(screen.width);
+    expect(standAtRest(noConsole)).toEqual(standAtRest(screen));
+  });
+});
+
 describe('his movements', () => {
   const clips = Object.keys(CLIPS) as ClipName[];
 
