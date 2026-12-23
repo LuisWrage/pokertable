@@ -1,9 +1,12 @@
-// Run: npx wrangler dev --config wrangler.local.jsonc --port 8787   then   NO_PROXY=localhost node scripts/qa/match-e2e-local.mjs
+// Run: npm run dev   then   NO_PROXY=localhost node scripts/qa/match-e2e-local.mjs
 // Local end-to-end (wrangler dev, local Durable Objects only): lobby API -> seat hold -> WebSocket join -> sim fill -> hand.
+import { signIn, someone } from './local-account.mjs';
+
 const BASE = process.env.BASE ?? 'http://localhost:8787';
+const [Cookie, strangerCookie] = await Promise.all([signIn(BASE, someone()), signIn(BASE, someone())]);
 const fails = [];
 const check = (ok, msg) => { console.log(`${ok ? 'ok  ' : 'FAIL'} ${msg}`); if (!ok) fails.push(msg); };
-const post = (p, body) => fetch(BASE + p, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }).then((r) => r.json());
+const post = (p, body) => fetch(BASE + p, { method: 'POST', headers: { 'Content-Type': 'application/json', Cookie }, body: JSON.stringify(body) }).then((r) => r.json());
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 const pid = 'e2e_' + Math.random().toString(36).slice(2, 12);
@@ -17,7 +20,7 @@ const other = await post('/api/match/request', { playerId: pid + 'x', pool: 'pra
 check(other.status === 'reserved' && other.roomCode === a.roomCode && other.seatIndex !== a.seatIndex, `second person same table, other chair (${other.seatIndex})`);
 await post('/api/match/cancel', { playerId: pid + 'x' });
 
-const ws = new WebSocket(`${BASE.replace('http', 'ws')}/parties/main/${a.roomCode}`);
+const ws = new WebSocket(`${BASE.replace('http', 'ws')}/parties/main/${a.roomCode}`, { headers: { Cookie } });
 let state = null; const errors = [];
 ws.onmessage = (e) => { const m = JSON.parse(e.data); if (m.type === 'state:sync') state = m.state; if (m.type === 'error') errors.push(m.code); };
 await new Promise((r) => (ws.onopen = r));
@@ -30,7 +33,7 @@ const list1 = await fetch(`${BASE}/api/match/list?pool=practice&tier=basalt`).th
 check(list1.tables.some((t) => t.roomCode === a.roomCode && t.humans === 1), `directory learned the seat from the room report (${JSON.stringify(list1.tables.map((t) => [t.roomCode, t.humans, t.players]))})`);
 
 // A stranger trying to take a held or used reservation id.
-const ws2 = new WebSocket(`${BASE.replace('http', 'ws')}/parties/main/${a.roomCode}`);
+const ws2 = new WebSocket(`${BASE.replace('http', 'ws')}/parties/main/${a.roomCode}`, { headers: { Cookie: strangerCookie } });
 const err2 = [];
 ws2.onmessage = (e) => { const m = JSON.parse(e.data); if (m.type === 'error') err2.push(m.code); };
 await new Promise((r) => (ws2.onopen = r));

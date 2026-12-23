@@ -165,7 +165,7 @@ const SCENES = {
       await room.table.handleMessage(room.pageConnId, { type: 'game:action', handId: st.handId, actionSeq: st.actionSeq, ...act });
     }
     await page.waitForSelector('[data-qa="winner-line"]', { timeout: 20000 });
-    room.pageConns.get(room.pageConnId).send(JSON.stringify({ type: 'challenge:steps', handId: room.state().handId, steps: [{ name: 'Flush', count: 3, goal: 3, rp: 5 }, { name: 'Spiele 100 Hände', count: 63, goal: 100, rp: 0 }] }));
+    room.pageConns.get(room.pageConnId).send(JSON.stringify({ type: 'challenge:steps', handId: room.state().handId, steps: [{ name: 'Flush', count: 3, goal: 3, rp: 5 }, { name: 'Gewinne drei Hände', count: 2, goal: 3, rp: 0 }] }));
     await settle(page, 2600);
     return page;
   },
