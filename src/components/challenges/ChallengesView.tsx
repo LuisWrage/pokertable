@@ -1,0 +1,159 @@
+import type { ReactNode } from 'react';
+import { HANDBOOK, MILESTONES, rpOf, standingOf, type Line, type LineId } from '../../challenges/handbook';
+import { taskById, TASK_RP, type Task } from '../../challenges/tasks';
+import { useChallengeProgress } from '../../challenges/challengeStore';
+import { SEASON_LABEL } from '../../competitive/seasonLeaderboard';
+import { useNow } from '../../hooks/useNow';
+import { fmtInt, fmtTimeLeft } from '../../utils/format';
+import SeasonStanding from '../competitive/SeasonStanding';
+import Qty from '../lobby/Qty';
+import HandCards from './HandCards';
+
+interface Props {
+  rp: number;
+  position: number | null;
+  /** Without an account nothing is counted: the page says so and leads to the sign-in. */
+  onSignIn: (() => void) | null;
+}
+
+const NO_WINS: Partial<Record<LineId, number>> = {};
+
+/** "3/5" */
+function Count({ of, goal }: { of: number; goal: number }) {
+  return (
+    <span className="lc-num lc-goal-count">
+      {fmtInt(of)}
+      <span className="lc-goal-of">/{fmtInt(goal)}</span>
+    </span>
+  );
+}
+
+const Reward = ({ rp, got }: { rp: number; got: boolean }) => <Qty className={`lc-goal-rp${got ? ' is-got' : ''}`} value={`+${fmtInt(rp)}`} unit="RP" />;
+
+function Group({ title, note, className = '', children }: { title: string; note: ReactNode; className?: string; children: ReactNode }) {
+  return (
+    <section className={`lc-goals ${className}`} aria-label={title}>
+      <header className="lc-goals-head">
+        <h3 className="lc-goals-title">{title}</h3>
+        <p className="lc-goals-note">{note}</p>
+      </header>
+      {children}
+    </section>
+  );
+}
+
+/** One challenge of the day or the week: cards, sentence, a 2px line that fills up. */
+function TaskRow({ task, count }: { task: Task; count: number }) {
+  const got = count >= task.goal;
+  return (
+    <div className={`lc-goal${got ? ' is-got' : ''}`} data-qa={`task-${task.id}`}>
+      <HandCards codes={task.cards ?? null} />
+      <div className="lc-goal-body">
+        <p className="lc-goal-name">{task.text}</p>
+        <div className="lc-stages" aria-hidden>
+          <span>
+            <i style={{ width: `${Math.min(1, count / task.goal) * 100}%` }} />
+          </span>
+        </div>
+      </div>
+      <div className="lc-goal-end">
+        <Reward rp={TASK_RP[task.kind]} got={got} />
+        {got ? <span className="lc-goal-done">Geschafft</span> : <Count of={count} goal={task.goal} />}
+      </div>
+    </div>
+  );
+}
+
+/** One line of the Handbuch or a milestone. Every stage is a piece of the line; the running one fills up. */
+function LineRow({ line, wins }: { line: Line; wins: number }) {
+  const at = standingOf(line, wins);
+  return (
+    <div className={`lc-goal is-line${at.done ? ' is-got' : ''}`} data-qa={`line-${line.id}`}>
+      {line.cards && <HandCards codes={line.cards} made={line.made} dark={wins === 0} />}
+      <div className="lc-goal-body">
+        <p className="lc-goal-name">{line.name}</p>
+        <p className="lc-goal-meta">
+          {line.task ?? (
+            <>
+              etwa alle <span className="lc-num">{fmtInt(line.oneIn ?? 0)}</span> Hände
+            </>
+          )}
+        </p>
+      </div>
+      <div className="lc-stages" role="img" aria-label={`Stufe ${Math.min(at.full + 1, line.stages.length)} von ${line.stages.length}`}>
+        {line.stages.map((goal, i) => (
+          <span key={goal}>
+            <i style={{ width: i < at.full ? '100%' : i === at.full ? `${(at.count / at.goal) * 100}%` : 0 }} />
+          </span>
+        ))}
+      </div>
+      <div className="lc-goal-end">
+        <Reward rp={at.done ? at.earnedRp : at.nextRp} got={at.done} />
+        {at.done ? <span className="lc-goal-done">Geschafft</span> : <Count of={at.count} goal={at.goal} />}
+      </div>
+    </div>
+  );
+}
+
+/**
+ * Challenges reading view: today, this week and the milestones on the left, the season's Handbuch on the right (phone:
+ * everything under each other, the Handbuch before the milestones). Type, real cards and hairlines in front of the dimmed room, no card and no box.
+ */
+export default function ChallengesView({ rp, position, onSignIn }: Props) {
+  const progress = useChallengeProgress(onSignIn === null);
+  const now = useNow(!!progress, 30_000);
+  const wins = progress?.season ?? NO_WINS;
+  const day = progress ? taskById(progress.day.id) : null;
+  const book = rpOf(HANDBOOK, wins);
+  const miles = rpOf(MILESTONES, wins);
+  const sum = (s: { earned: number; total: number }) => (
+    <>
+      <span className="lc-num">{fmtInt(s.earned)}</span> von <Qty value={fmtInt(s.total)} unit="RP" />
+    </>
+  );
+  return (
+    <section className="lc-sheet lc-challenges" data-qa="challenges" aria-label="Challenges">
+      <header className="lc-sheet-head">
+        <div className="lc-sheet-heading">
+          <h2 className="lc-sheet-title">Challenges</h2>
+          <p className="lc-sheet-sub">Siege zählen an allen öffentlichen Tischen</p>
+        </div>
+        {onSignIn ? (
+          <div className="lc-challenges-guest">
+            <p className="lc-sheet-sub">Mit Konto zählen deine Siege und bringen RP</p>
+            <button type="button" className="lc-ghost" data-qa="challenges-signin" onClick={onSignIn}>
+              Anmelden
+            </button>
+          </div>
+        ) : (
+          <SeasonStanding rp={rp} position={position} />
+        )}
+      </header>
+      <div className="lc-challenges-body">
+        {progress && day && (
+          <div className="lc-challenges-now">
+            <Group title="Heute" note={`Noch ${fmtTimeLeft(progress.dayEndsAt - now)}`}>
+              <TaskRow task={day} count={progress.day.count} />
+            </Group>
+            <Group title="Diese Woche" note={`Noch ${fmtTimeLeft(progress.weekEndsAt - now)}`}>
+              {progress.week.map((w) => {
+                const task = taskById(w.id);
+                return task && <TaskRow key={w.id} task={task} count={w.count} />;
+              })}
+            </Group>
+          </div>
+        )}
+        <Group className="lc-challenges-book" title="Handbuch" note={<>{SEASON_LABEL} · {sum(book)}</>}>
+          {HANDBOOK.map((l) => (
+            <LineRow key={l.id} line={l} wins={wins[l.id] ?? 0} />
+          ))}
+        </Group>
+        <Group className="lc-challenges-miles" title="Meilensteine" note={<>{SEASON_LABEL} · {sum(miles)}</>}>
+          {MILESTONES.map((l) => (
+            <LineRow key={l.id} line={l} wins={wins[l.id] ?? 0} />
+          ))}
+        </Group>
+      </div>
+    </section>
+  );
+}

@@ -389,6 +389,7 @@ export default function RoomShell({ roomCode, inviteKey, navigate }: Props) {
           onMenu={() => setLedgerOpen(true)}
           status={orbitStatus}
           hideInvite={hideInvite}
+          challengeSteps={conn.challengeSteps}
         />
 
         <main className="m-table-zone">
@@ -509,7 +510,7 @@ export default function RoomShell({ roomCode, inviteKey, navigate }: Props) {
         status={orbitStatus}
         hideInvite={hideInvite}
       />
-      <TurnBanner state={state} mySeatIndex={mySeatIndex} />
+      <TurnBanner state={state} mySeatIndex={mySeatIndex} challengeSteps={conn.challengeSteps} />
       </div>
       <CornerControls
         soundOn={soundOn}

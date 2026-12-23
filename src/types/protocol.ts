@@ -309,6 +309,15 @@ export interface CompetitiveJoinInfo {
 }
 
 /** Server -> Client Messages */
+/** One challenge that moved: how far it is now and, when this filled it, the RP it brought. */
+export interface ChallengeStep {
+  name: string;
+  count: number;
+  goal: number;
+  /** 0 while it is still running. */
+  rp: number;
+}
+
 export type ServerMessage =
   | { type: 'session:auth'; playerId: string; seatToken: string }
   /** `now`: the server's clock when it sent this (epoch ms). Every deadline in the state is measured against it. */
@@ -320,6 +329,8 @@ export type ServerMessage =
    * ended with the next hand). Never carries cards or reasons.
    */
   | { type: 'table:tomatoCharge'; charge: { handId: string; expiresAt: number; remainingMs: number } | null }
+  /** Sent ONLY to the player whose account it counts for, after a hand that brought a challenge forward. */
+  | { type: 'challenge:steps'; handId: string; steps: ChallengeStep[] }
   /** Broadcast to every authorized connection in the room: play the throw from seat to seat. */
   | { type: 'table:tomatoThrown'; id: string; fromSeatIndex: number; targetSeatIndex: number; thrownAt: number; motif?: ThrowId }
   /** Competitive: the session of THIS player was settled (leave, AFK kick or 90s disconnect). */

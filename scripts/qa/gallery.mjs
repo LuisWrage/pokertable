@@ -2,7 +2,7 @@
  * One picture of every main screen in every supported size, for before/after comparisons and design reviews.
  *   node scripts/qa/gallery.mjs [WxH,...|all] [scene,...|all] [tag]        scene "blueprint": the drawn benchmark
  * Pictures land in <QA_OUT>/<tag>/<scene>/<WxH>.png. A page error or a missing screen fails the run.
- * QA_LANES (default 3) pages work side by side.
+ * QA_LANES (default 3) pages work side by side; QA_DPR=2 takes the desktop sizes sharp, for pictures a person looks at.
  */
 import { launch, openPage, MockRoom, BASE, riggedDeck, raiseThenFold, defaultPolicy, settle, shot } from './harness.mjs';
 
@@ -21,10 +21,20 @@ const press = async (page, selector) => {
 const MENU = '[data-qa="menu"], [aria-label="Menü öffnen"], [aria-label="Abrechnung öffnen"]';
 const isPortrait = (page) => page.locator('[data-layout="portrait"]').count().then((n) => n > 0);
 
+const GUEST = { account: null, providers: ['google', 'discord'] };
+const SIGNED_IN = { account: { id: 'qa', name: 'Layouttest', loadout: {}, logins: ['google'], createdMs: 0 }, providers: ['google', 'discord'] };
+/** A player some weeks into the season. */
+const CHALLENGES = () => ({
+  day: { id: 'small-cards', count: 0 }, dayEndsAt: Date.now() + 9 * 3_600_000,
+  week: [{ id: 'hands-100', count: 62 }, { id: 'straight-or-flush', count: 1 }, { id: 'seven-two', count: 0 }], weekEndsAt: Date.now() + 5 * 86_400_000,
+  season: { pair: 31, twoPair: 17, trips: 6, straight: 5, flush: 3, fullHouse: 2, bluff: 1, knockout: 2, streak: 1, stamina: 9 },
+});
+
 /** Lobby page; `seed` runs in the page before the app starts. */
-async function lobby(ctx, { seed, account } = {}) {
+async function lobby(ctx, { seed, account, challenges } = {}) {
   const page = await ctx.open();
   await page.route('**/api/account/me', (r) => r.fulfill(account ? { json: account } : { status: 404, json: { error: 'ACCOUNTS_OFF' } }));
+  await page.route('**/api/challenges', (r) => r.fulfill(challenges ? { json: challenges } : { status: 404, json: { error: 'CHALLENGES_OFF' } }));
   await page.route('**/api/match/**', (r) => r.fulfill({ status: 404, json: { error: 'MATCH_OFF' } }));
   await page.addInitScript(() => {
     localStorage.setItem('kyoto_competitive_profile_v1', JSON.stringify({ playerId: 'qa', displayName: 'Layouttest', rp: 340, sessionsPlayed: 21, handsPlayed: 612, netBbTotal: 88.5 }));
@@ -73,15 +83,32 @@ const SCENES = {
   'lobby-casual': (ctx) => lobby(ctx),
   'lobby-create': async (ctx) => { const page = await lobby(ctx); await press(page, '[data-qa="casual-create-open"]'); await settle(page, 700); return page; },
   'lobby-competitive': async (ctx) => { const page = await lobby(ctx); await press(page, '[data-qa="mode-competitive"]'); await settle(page, 900); return page; },
+  'lobby-competitive-guest': async (ctx) => { const page = await lobby(ctx, { account: GUEST }); await press(page, '[data-qa="mode-competitive"]'); await settle(page, 900); return page; },
+  'lobby-casual-guest': (ctx) => lobby(ctx, { account: GUEST }),
+  'lobby-challenges': async (ctx) => { const page = await lobby(ctx, { account: SIGNED_IN, challenges: CHALLENGES() }); await press(page, '[data-qa="mode-challenges"]'); await settle(page, 1100); return page; },
+  'lobby-challenges-end': async (ctx) => {
+    const page = await SCENES['lobby-challenges'](ctx);
+    await page.evaluate(() => { for (const el of document.querySelectorAll('[data-qa="challenges"], .lc-challenges-body')) el.scrollTop = el.scrollHeight; });
+    await settle(page, 300);
+    return page;
+  },
+  'lobby-challenges-guest': async (ctx) => { const page = await lobby(ctx, { account: GUEST }); await press(page, '[data-qa="mode-challenges"]'); await settle(page, 1100); return page; },
   'lobby-ranking': async (ctx) => { const page = await lobby(ctx); await press(page, '[data-qa="mode-rangliste"]'); await settle(page, 1100); return page; },
   'lobby-shop': async (ctx) => { const page = await lobby(ctx); await press(page, '[data-qa="mode-shop"]'); await settle(page, 1100); return page; },
   'lobby-tryon': async (ctx) => { const page = await lobby(ctx); await press(page, '[data-qa="mode-shop"]'); await settle(page, 700); await press(page, '[data-qa^="set-open-"]'); await settle(page, 1300); return page; },
-  'lobby-account': async (ctx) => { const page = await lobby(ctx, { account: { account: null, providers: ['google', 'discord'] } }); await press(page, '[data-qa="account"]'); await settle(page, 900); return page; },
+  'lobby-account': async (ctx) => { const page = await lobby(ctx, { account: GUEST }); await press(page, '[data-qa="account"]'); await settle(page, 900); return page; },
   'lobby-summary': async (ctx) => {
     const page = await lobby(ctx, { seed: () => sessionStorage.setItem('kyoto_comp_summary', JSON.stringify({
       settlement: { roomCode: 'COMP-BASALT-QA234', tierId: 'basalt', reason: 'leave', buyInTotal: 1500, payoutChips: 2380, netChips: 880, activeHandsPlayed: 14, requiredActiveHands: 6, commitmentFulfilled: true, escrowRp: 18, escrowForfeited: 0, rpDeduction: 0, rpDelta: 18, penaltyApplied: false, severity: 'none', strikeCount: 0, newLockDurationMs: 0 },
       rpBefore: 340, rpAfter: 358, bankrollAfter: 10880, lockedUntil: null })) });
     await settle(page, 1500);
+    return page;
+  },
+  'lobby-summary-challenges': async (ctx) => {
+    const page = await lobby(ctx, { seed: () => sessionStorage.setItem('kyoto_comp_summary', JSON.stringify({
+      settlement: { roomCode: 'COMP-BASALT-QA234', tierId: 'basalt', reason: 'leave', buyInTotal: 1500, payoutChips: 2380, netChips: 880, activeHandsPlayed: 24, requiredActiveHands: 18, commitmentFulfilled: true, escrowRp: 18, escrowForfeited: 0, rpDeduction: 0, rpDelta: 18, penaltyApplied: false, severity: 'none', strikeCount: 0, newLockDurationMs: 0 },
+      rpBefore: 340, rpAfter: 367, challengeRp: 9, bankrollAfter: 10880, lockedUntil: null })) });
+    await settle(page, 3200);
     return page;
   },
   privacy: async (ctx) => { const page = await ctx.open(); await page.goto(`${BASE}/datenschutz.html`); await settle(page, 300); return page; },
@@ -126,6 +153,21 @@ const SCENES = {
     await settle(page, 2600);
     return page;
   },
+  /** The hero takes the pot with a flush; the hand fills a stage and brings the week forward. */
+  'table-challenge': async (ctx) => {
+    const deck = riggedDeck([['KS', 'QC'], ['8H', '8C'], ['JS', 'TC'], ['5C', '6C'], ['4S', '3S'], ['AD', '9D']], ['KD', '6D', '2D', 'TS', '4H']);
+    const { page, room } = await table(ctx, { seats: 6, room: { decks: [deck], timings: { showdownHoldMs: 60000, showWindowMs: 60000 } }, policy: null });
+    for (let k = 0; k < 40 && room.state().activeSeatIndex !== null; k++) {
+      const st = await room.runTo(0, (now, seat) => (now.street === 'preflop' && seat.seatIndex > 2 && seat.currentBet < now.currentHighBet ? ['fold'] : defaultPolicy(now, seat)));
+      if (st.activeSeatIndex !== 0) break;
+      const act = st.street === 'river' ? { action: 'bet', amount: 40 } : { action: defaultPolicy(st, st.seats[0])[0] };
+      await room.table.handleMessage(room.pageConnId, { type: 'game:action', handId: st.handId, actionSeq: st.actionSeq, ...act });
+    }
+    await page.waitForSelector('[data-qa="winner-line"]', { timeout: 20000 });
+    room.pageConns.get(room.pageConnId).send(JSON.stringify({ type: 'challenge:steps', handId: room.state().handId, steps: [{ name: 'Flush', count: 3, goal: 3, rp: 5 }, { name: 'Spiele 100 Hände', count: 63, goal: 100, rp: 0 }] }));
+    await settle(page, 2600);
+    return page;
+  },
   'table-menu': async (ctx) => { const { page } = await table(ctx); await press(page, MENU); await settle(page, 800); return page; },
   'table-host': async (ctx) => {
     const { page, room } = await table(ctx, { hero: false, fill: 0, start: false });
@@ -166,7 +208,7 @@ async function lane() {
     const { name, w, h } = job;
     const id = `${w}x${h}`;
     const pages = [];
-    const ctx = { id, open: async () => { const p = await openPage(browser, { w, h, dpr: w > 1000 ? 1 : 2 }); pages.push(p); return p; } };
+    const ctx = { id, open: async () => { const p = await openPage(browser, { w, h, dpr: Number(process.env.QA_DPR) || (w > 1000 ? 1 : 2) }); pages.push(p); return p; } };
     try {
       const page = await { ...SCENES, blueprint }[name](ctx);
       await shot(page, `${tag}/${name}/${id}`);

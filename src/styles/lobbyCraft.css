@@ -351,6 +351,10 @@ s .lc-qty { text-decoration: inherit; } /* a flex box does not take the line of 
 }
 .lc-nav-item.is-active .lc-nav-word::after { transform: scaleX(1); }
 .lc-nav-item .lc-nav-word { translate: 0 3.5px; }
+/* Needs an account first: greyed out, with a lock after the word. It still opens and says what is missing. */
+.lc-nav-item.is-locked { display: inline-flex; align-items: center; gap: 5px; color: rgba(244, 238, 229, 0.3); }
+.lc-nav-item.is-locked:hover,
+.lc-nav-item.is-locked.is-active { color: rgba(244, 238, 229, 0.6); }
 
 .lc-status { justify-self: end; display: flex; align-items: center; gap: clamp(14px, 1.8vw, 24px); min-width: 0; }
 .lc-bankroll .lc-num { font-size: var(--text-14); font-weight: 500; color: var(--washi-bright); }
@@ -1050,6 +1054,14 @@ s .lc-qty { text-decoration: inherit; } /* a flex box does not take the line of 
   .lc-top.is-editing .lc-brand-name { display: none; }
   .lc-top.is-editing .lc-name-edit { max-width: 46vw; }
 }
+/* Five words and a lock on one phone line: the words get smaller, the targets keep their 44px. */
+@media (max-width: 400px) {
+  .lc-nav { gap: 2px; }
+  .lc-nav-item { padding-inline: 0; font-size: var(--text-13); }
+}
+@media (max-width: 370px) {
+  .lc-nav-item { font-size: var(--text-12); }
+}
 @media (max-width: 374px) {
   .lc-brand-name { display: none; }
 }
@@ -1061,6 +1073,7 @@ s .lc-qty { text-decoration: inherit; } /* a flex box does not take the line of 
   .lc-top { grid-template-columns: auto 1fr auto; grid-template-rows: 48px; column-gap: 18px; height: auto; }
   .lc-nav { grid-row: 1; grid-column: 2; justify-content: center; gap: clamp(10px, 2.4vw, 28px); }
   .lc-status { grid-column: 3; }
+  .lc-brand-name { display: none; }
   .lc-dock-wrap { padding-bottom: max(10px, env(safe-area-inset-bottom, 0px)); }
   .lc-dock--casual,
   .lc-dock--competitive { max-height: calc(var(--app-h) - var(--lobby-top, 48px) - 14px); overflow-y: auto; overscroll-behavior: contain; margin-inline: calc(-1 * var(--lobby-edge)); padding-inline: var(--lobby-edge); }
@@ -1094,7 +1107,10 @@ s .lc-qty { text-decoration: inherit; } /* a flex box does not take the line of 
   .lc-hero-play .lc-cta { flex: none; min-width: 148px; }
 }
 @media (max-height: 520px) and (orientation: landscape) and (max-width: 760px) {
-  .lc-brand-name { display: none; }
+  .lc-top { column-gap: 12px; }
+  .lc-nav { gap: 6px; }
+  .lc-nav-item { padding-inline: 0; font-size: var(--text-12); }
+  .lc-identity-rank { display: none; }
   /* Narrow landscape: the scale gets the whole line, the action its own line below. */
   .lc-hero-play { flex-wrap: wrap; justify-content: flex-end; gap: 6px 16px; }
   .lc-hero-buyin { flex: 1 1 100%; }

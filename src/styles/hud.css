@@ -647,6 +647,30 @@
 }
 /* Winner line ("Sora gewinnt · Zwei Paare"): light and calm in the status area, one line, never over the table. */
 .kyoto-turn-text.is-result { color: var(--washi-bright); font-size: clamp(15px, 1.25vw, 18px); font-weight: 600; }
+/* What the won hand counted for, one quiet line under the result. */
+.kyoto-challenge-note {
+  position: absolute;
+  top: calc(100% + 4px);
+  left: 50%;
+  display: flex;
+  gap: 16px;
+  margin: 0;
+  padding: 0;
+  translate: -50% 0;
+  list-style: none;
+  white-space: nowrap;
+  font-size: var(--text-13);
+  font-weight: 500;
+  color: var(--washi-dim);
+  text-shadow: var(--text-shadow-strong);
+}
+/* Low window, phone on its side: the top stool starts right under the line. One part stands beside the result. */
+@media (max-height: 800px) {
+  .kyoto-hud-head .kyoto-challenge-note { position: static; margin-left: 14px; translate: none; }
+  .kyoto-hud-head .kyoto-challenge-note li + li { display: none; }
+}
+.kyoto-challenge-count { font-family: var(--font-mono); font-size: var(--text-12); }
+.kyoto-challenge-rp { margin-left: 6px; font-weight: 600; color: var(--signal-win-soft); }
 @media (prefers-reduced-motion: reduce) {
   .kyoto-hero-turn-pulse { animation: none; opacity: 1; transform: scale(1); }
 }
