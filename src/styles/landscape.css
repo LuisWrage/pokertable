@@ -51,7 +51,7 @@
 }
 .hud-room .kyoto-col .kyoto-btn { width: 100%; height: 48px; flex: none; font-size: var(--text-15); }
 .hud-room .kyoto-col-size { display: flex; flex-direction: column; gap: 6px; }
-/* Three sizes in the first row; the second row is always full, whatever the street offers (four or five sizes). */
+/* Three sizes a row; the last row is always full, whatever the street, the minimum and the stack leave (one to five). */
 .hud-room .kyoto-col-presets {
   display: grid;
   grid-template-columns: repeat(6, minmax(0, 1fr));
@@ -60,23 +60,22 @@
 }
 .hud-room .kyoto-col-presets > * { grid-column: span 2; }
 .hud-room.is-column:not(.is-mobile-landscape) .kyoto-col-presets.is-5 > :nth-child(n + 4) { grid-column: span 3; }
-.hud-room.is-column:not(.is-mobile-landscape) .kyoto-col-presets.is-4 > * { grid-column: span 3; }
-.hud-room.is-mobile-landscape .kyoto-col-presets.is-4 > [data-preset='allin'] { grid-column: span 4; }
+.hud-room.is-column:not(.is-mobile-landscape) .kyoto-col-presets:is(.is-2, .is-4) > * { grid-column: span 3; }
+.hud-room.is-column:not(.is-mobile-landscape) .kyoto-col-presets.is-1 > * { grid-column: span 6; }
+.hud-room.is-mobile-landscape .kyoto-col-presets:is(.is-1, .is-4) > [data-preset='allin'] { grid-column: span 4; }
+.hud-room.is-mobile-landscape .kyoto-col-presets.is-3 > * { grid-column: span 3; }
 .hud-room .kyoto-col .kyoto-preset-btn {
   height: 44px;
-  padding: 0 2px;
-  display: grid;
-  place-items: center;
+  padding: 0 1px;
   border-radius: var(--radius-ui);
   background: var(--wash-2);
   color: var(--ink-mid);
-  font-size: var(--text-13);
 }
 .hud-room .kyoto-col .kyoto-preset-btn.is-active { background: var(--indigo); color: var(--white); }
 .hud-room .kyoto-col .kyoto-preset-btn:focus-visible,
 .hud-room .kyoto-col-more:focus-visible,
 .hud-room .kyoto-col-step:focus-visible { outline: 1.5px solid var(--washi-bright); outline-offset: -2px; }
-.hud-room .kyoto-col .kyoto-col-quick-close { background: transparent; color: var(--ink-secondary); }
+.hud-room .kyoto-col .kyoto-col-quick-close { display: grid; place-items: center; background: transparent; color: var(--ink-secondary); }
 .hud-room .kyoto-col-slider { height: 30px; padding: 0 4px; display: flex; align-items: center; }
 .hud-room .kyoto-col-slider .kyoto-pslider { flex: 1 1 auto; height: 30px; }
 .hud-room .kyoto-col-more {
@@ -128,8 +127,8 @@
 .hud-room.is-column:not(.is-mobile-landscape) .kyoto-col { gap: 8px; padding: 10px; --col-pad: 10px; }
 .hud-room.is-column:not(.is-mobile-landscape) .kyoto-col-more,
 .hud-room.is-column:not(.is-mobile-landscape) .kyoto-col-quick-close { display: none; }
-.hud-room.is-column:not(.is-mobile-landscape) .kyoto-col-presets { grid-auto-rows: 34px; }
-.hud-room.is-column:not(.is-mobile-landscape) .kyoto-col .kyoto-preset-btn { height: 34px; }
+.hud-room.is-column:not(.is-mobile-landscape) .kyoto-col-presets { grid-auto-rows: 38px; }
+.hud-room.is-column:not(.is-mobile-landscape) .kyoto-col .kyoto-preset-btn { height: 38px; }
 /* The same column under a finger (tablet): every target 44px, the corner controls as well. */
 @media (pointer: coarse) {
   .hud-room.is-column:not(.is-mobile-landscape) .kyoto-col-presets { grid-auto-rows: 44px; }
@@ -147,6 +146,10 @@
 .hud-room.is-mobile-landscape .kyoto-col.is-quick .kyoto-col-amount { display: none; }
 .hud-room.is-mobile-landscape .kyoto-col-presets { grid-auto-rows: 45px; }
 .hud-room.is-mobile-landscape .kyoto-col .kyoto-preset-btn { height: 45px; }
+/* A third of the short column is 44px wide: six digits and the share of a full pot stay whole. */
+.hud-room.is-mobile-landscape .quick-size-share { letter-spacing: -0.04em; }
+.hud-room.is-mobile-landscape .quick-size-amount.is-mid { font-size: var(--text-11); letter-spacing: -0.03em; }
+.hud-room.is-mobile-landscape .quick-size-amount.is-long { font-size: var(--text-10); letter-spacing: -0.06em; }
 .hud-room.is-mobile-landscape .kyoto-col .kyoto-btn { height: clamp(44px, 13.4vh, 52px); }
 
 /* After the hand the column is empty: the three "Zeigen" buttons take the place where the action buttons stood. */

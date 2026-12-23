@@ -1,5 +1,5 @@
 import { forwardRef, useCallback, useId, useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent } from 'react';
-import { snapBetAmountUp, stepBetAmount } from '../../utils/betRounding';
+import { sliderAmount, sliderFraction, snapBetAmountUp, stepBetAmount } from '../../utils/betRounding';
 import { soundEngine } from '../../audio/soundEngine';
 
 interface Props {
@@ -18,19 +18,25 @@ interface Props {
 export const DOUBLE_PRESS_MS = 320;
 /** Fine drag: at most this many chips per pointer pixel. */
 const FINE_CHIPS_PER_PX = 0.25;
+/** A press this close to the thumb's centre takes hold of it. */
+const MOUSE_GRIP_PX = 9;
+const TOUCH_GRIP_PX = 20;
 
 interface Drag {
   pointerId: number;
   fine: boolean;
   startX: number;
   startValue: number;
+  /** Distance from the thumb's centre to the pointer that took hold of it (0 for a press beside the thumb). */
+  grip: number;
   left: number;
   width: number;
 }
 
 /**
  * Kyoto precision slider (replaces the native range input).
- * - Press + drag: coarse, rounded UP to clean values (snapBetAmountUp, fineMode = false).
+ * - Press + drag: clean values on a scale that gives small amounts more room (sliderAmount). Taking hold of the
+ *   thumb itself does not change the amount, only moving it does.
  * - Double press (2nd pointerdown within 320ms) + drag: fine mode for that whole drag, 1-chip precision,
  *   relative to where the thumb was (the thumb moves slower than the pointer). Pointer capture keeps the
  *   drag alive until pointerup / pointercancel.
@@ -51,7 +57,7 @@ const KyotoPrecisionSlider = forwardRef<HTMLDivElement, Props>(function KyotoPre
 
   const hi = Math.max(min, max);
   const span = hi - min;
-  const frac = span > 0 ? Math.min(1, Math.max(0, (value - min) / span)) : 1;
+  const frac = sliderFraction(value, min, hi);
 
   const emit = useCallback(
     (v: number) => {
@@ -68,14 +74,12 @@ const KyotoPrecisionSlider = forwardRef<HTMLDivElement, Props>(function KyotoPre
     (clientX: number) => {
       const d = dragRef.current;
       if (!d || d.width <= 0) return;
-      let raw: number;
       if (d.fine) {
         const rate = Math.min(span / d.width, FINE_CHIPS_PER_PX);
-        raw = d.startValue + (clientX - d.startX) * rate;
+        emit(snapBetAmountUp(d.startValue + (clientX - d.startX) * rate, min, hi, step, true));
       } else {
-        raw = min + ((clientX - d.left) / d.width) * span;
+        emit(sliderAmount((clientX - d.grip - d.left) / d.width, min, hi, step));
       }
-      emit(snapBetAmountUp(raw, min, hi, step, d.fine));
     },
     [emit, hi, min, span, step],
   );
@@ -91,15 +95,18 @@ const KyotoPrecisionSlider = forwardRef<HTMLDivElement, Props>(function KyotoPre
     // A third press opens a new pair instead of chaining fine drags.
     lastDownRef.current = isFine ? -Infinity : now;
     const r = track.getBoundingClientRect();
+    const fromThumb = e.clientX - (r.left + sliderFraction(valueRef.current, min, hi) * r.width);
+    const onThumb = Math.abs(fromThumb) <= (e.pointerType === 'mouse' ? MOUSE_GRIP_PX : TOUCH_GRIP_PX);
+    const grip = onThumb ? fromThumb : 0;
     try {
       e.currentTarget.setPointerCapture(e.pointerId);
     } catch {
       /* pointer already released */
     }
-    dragRef.current = { pointerId: e.pointerId, fine: isFine, startX: e.clientX, startValue: valueRef.current, left: r.left, width: r.width };
+    dragRef.current = { pointerId: e.pointerId, fine: isFine, startX: e.clientX, startValue: valueRef.current, grip, left: r.left, width: r.width };
     setFine(isFine);
     setDragging(true);
-    if (!isFine) apply(e.clientX);
+    if (!isFine && !onThumb) apply(e.clientX);
   };
 
   const onPointerMove = (e: PointerEvent<HTMLDivElement>) => {
