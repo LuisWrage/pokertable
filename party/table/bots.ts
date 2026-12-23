@@ -5,7 +5,7 @@ import { between, createProfile, profileName } from '../botProfile';
 import { skillFor } from '../botSkill';
 import { drawStayHands } from '../publicCrowd';
 import { randomHex } from '../roomConfig';
-import { nameKeyOf, newPlayerId, type PlayerMeta } from './model';
+import { nameKeyOf, newCounts, newPlayerId, type PlayerMeta } from './model';
 import type { Table } from './table';
 
 /** Who sits at an intro round when the new player comes in. */
@@ -131,7 +131,7 @@ export class Bots {
       isSimulatedOpponent: Boolean(tier),
       comp: tier ? this.table.competitive.newTrack(stack, 0, 0) : null,
       accountId: null,
-      challenges: { hands: 0, streak: 0, open: 0 },
+      ...newCounts(),
     };
     this.table.players.set(playerId, meta);
     this.table.seating.ledgerOrder.set(playerId, ++this.table.seating.ledgerSeq);

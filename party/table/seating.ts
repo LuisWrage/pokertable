@@ -4,6 +4,7 @@ import { randomHex, safeEqual } from '../roomConfig';
 import {
   applyLoadout,
   nameKeyOf,
+  newCounts,
   newPlayerId,
   sanitizeName,
   type ConnInfo,
@@ -105,7 +106,7 @@ export class Seating {
         ? this.table.competitive.newTrack(stack, account ? account.leaves.length : compJoin.strikesInLast24h, account ? account.rp : compJoin.currentRp)
         : null,
       accountId: account?.id ?? null,
-      challenges: { hands: 0, streak: 0, open: 0 },
+      ...newCounts(),
     };
     this.table.players.set(playerId, meta);
     if (!this.ledgerOrder.has(playerId)) this.ledgerOrder.set(playerId, ++this.ledgerSeq);

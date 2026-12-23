@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Tally } from '../src/challenges/progress';
+import { EMPTY_CAREER } from '../src/social/career';
 import { D1SeasonBook } from '../worker/seasonBook';
 import { addAccount } from './support/account';
 import { rows, sqliteD1, type FakeD1 } from './support/sqlite';
@@ -21,6 +22,17 @@ describe('season book', () => {
     await book.settle('acc_a', 's1', { rpDelta: 18, hands: 20, netBb: 36, early: false }, NOW);
     expect(await book.view('acc_a', NOW)).toMatchObject({ seasonId: 'S1', rp: 19, season: { pair: 1 }, competitive: { sessions: 1, hands: 20, netBb: 36 }, booked: ['h1', 's1'] });
     expect(rows(db.db, 'SELECT season, rp, version FROM account_seasons')).toEqual([{ season: 'S1', rp: 19, version: 2 }]);
+  });
+
+  it('adds up the careers of all seasons, also of rows from before there were any', async () => {
+    const { db, book } = withAccount('acc_a');
+    await book.settle('acc_a', 's1', { rpDelta: 18, hands: 20, netBb: 36, early: false }, NOW);
+    db.db.exec(`UPDATE account_seasons SET progress = json_remove(progress, '$.career')`);
+    expect(await book.career('acc_a', NOW)).toEqual({ rp: 18, career: EMPTY_CAREER });
+    const hands = (n: number): Tally => ({ hands: n, lines: [], tasks: [], career: { ...EMPTY_CAREER, hands: n, won: 2, potBb: n } });
+    await book.count('acc_a', 'h1', hands(10), NOW);
+    await book.count('acc_a', 'h2', hands(12), Date.parse('2027-05-01T18:00:00Z'));
+    expect(await book.career('acc_a', NOW)).toEqual({ rp: 18, career: { ...EMPTY_CAREER, hands: 22, won: 4, potBb: 12 } });
   });
 
   it('counts a booking once, however often it is sent', async () => {

@@ -1,5 +1,6 @@
 import { sanitizeLoadout, type CosmeticLoadout } from '../../src/cosmetics/loadout';
 import type { PayoutResult, PotContribution, ServerSeatState, ServerTableState } from '../../src/engine/pokerEngine';
+import { EMPTY_CAREER, type Career } from '../../src/social/career';
 import type { HandActionRecord } from '../../src/types/economy';
 import type {
   CardCode,
@@ -99,6 +100,14 @@ export interface ChallengeTrack {
   streak: number;
   /** Hands played that are not in the account yet. */
   open: number;
+  /** What these and other hands add to the career, not in the account yet either. */
+  career: Career;
+}
+
+/** The hands of this visit, for the player window. Everybody has them, with or without an account. */
+export interface VisitCount {
+  hands: number;
+  won: number;
 }
 
 /** Seated player (the `players` map only ever contains seated players). */
@@ -140,6 +149,7 @@ export interface PlayerMeta {
   /** The account whose RP and challenges this seat plays for. Null: a guest or a bot. */
   accountId: string | null;
   challenges: ChallengeTrack;
+  visit: VisitCount;
 }
 
 /** A spectator asked for a bot's seat during a hand: executed right after the hand. */
@@ -210,6 +220,10 @@ export function sanitizeName(raw: string): string {
 
 export function nameKeyOf(name: string): string {
   return name.normalize('NFKC').toLowerCase();
+}
+
+export function newCounts(): Pick<PlayerMeta, 'challenges' | 'visit'> {
+  return { challenges: { hands: 0, streak: 0, open: 0, career: EMPTY_CAREER }, visit: { hands: 0, won: 0 } };
 }
 
 export function newPlayerId(): string {

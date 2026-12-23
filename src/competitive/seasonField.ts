@@ -10,6 +10,7 @@
  */
 import { AveragePlayer } from '../challenges/averagePlayer';
 import { dayNumber, startOfDay } from '../utils/germanTime';
+import { normalOf, seededRandom } from '../utils/seededRandom';
 import { calculateSessionRpDelta } from './competitiveEngine';
 import { seasonAt, type Season } from './season';
 import { COMPETITIVE_TIERS, type CompetitiveTier } from './tiers';
@@ -50,27 +51,6 @@ export const SEASON_CAST: readonly string[] = [
   'Ole', 'sieben_zwei', 'marlon.g', 'dachboden',
 ];
 
-/* ---------- seeded randomness ---------- */
-
-function seedOf(text: string): number {
-  let h = 2166136261;
-  for (let i = 0; i < text.length; i++) h = Math.imul(h ^ text.charCodeAt(i), 16777619);
-  return h >>> 0;
-}
-
-function rngOf(seed: number): () => number {
-  let a = seed;
-  return () => {
-    a = (a + 0x6d2b79f5) | 0;
-    let t = Math.imul(a ^ (a >>> 15), 1 | a);
-    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
-}
-
-/** Standard normal from two draws. */
-const normal = (r: () => number) => Math.sqrt(-2 * Math.log(1 - r())) * Math.cos(2 * Math.PI * r());
-
 /* ---------- one player's season ---------- */
 
 /** Spread of the win rate over the cast, big blinds per 100 hands. */
@@ -106,10 +86,10 @@ function dawnsOf(season: Season, end: number): number[] {
 
 /** Plays the season of one player and reads the standing at each of the given moments (ascending). */
 function playSeason(season: Season, dawns: readonly number[], name: string, moments: readonly number[]): Array<Standing | null> {
-  const r = rngOf(seedOf(`${season.id.toLowerCase()}:${name}`));
-  const skill = Math.max(-2, Math.min(2, normal(r))) * SKILL_SPREAD;
+  const r = seededRandom(`${season.id.toLowerCase()}:${name}`);
+  const skill = Math.max(-2, Math.min(2, normalOf(r))) * SKILL_SPREAD;
   // Most play about once a day, a few play all evening. Whoever keeps losing sits down less often.
-  const perDay = Math.min(6, 1.1 * Math.exp(normal(r) * 0.9)) * (skill < -2 ? 0.45 : 1);
+  const perDay = Math.min(6, 1.1 * Math.exp(normalOf(r) * 0.9)) * (skill < -2 ? 0.45 : 1);
   const firstDay = r() < 0.4 ? Math.floor(r() * 3) : Math.floor(-Math.log(1 - r()) * 30);
   const lastDay = r() < 0.12 ? firstDay + 3 + Math.floor(r() * 30) : Infinity;
 
@@ -128,8 +108,8 @@ function playSeason(season: Season, dawns: readonly number[], name: string, mome
     const today: Array<{ endsAt: number; extra: number; luck: number; stepDown: boolean }> = [];
     // Poisson count. The whole day is drawn before any of it is read, so a later moment never changes an earlier one.
     for (let p = r(), stop = Math.exp(-mean); p > stop && today.length < MAX_SESSIONS_A_DAY; p *= r()) {
-      const hour = r() < 0.7 ? 20.5 + normal(r) * 2 : 9 + r() * 14;
-      today.push({ endsAt: dawn + Math.min(24.9, Math.max(7, hour)) * 60 * 60 * 1000, extra: -Math.log(1 - r()) * 15, luck: normal(r), stepDown: r() < 0.12 });
+      const hour = r() < 0.7 ? 20.5 + normalOf(r) * 2 : 9 + r() * 14;
+      today.push({ endsAt: dawn + Math.min(24.9, Math.max(7, hour)) * 60 * 60 * 1000, extra: -Math.log(1 - r()) * 15, luck: normalOf(r), stepDown: r() < 0.12 });
     }
     today.sort((a, b) => a.endsAt - b.endsAt);
     for (const s of today) {

@@ -3,6 +3,7 @@
  * (worker/seasonBook.ts), the lobby only gets the outcome (`ChallengeProgress`).
  */
 import { strikesInWindow } from '../competitive/competitiveEngine';
+import { addCareer, EMPTY_CAREER, type Career } from '../social/career';
 import type { ChallengeStep } from '../types/protocol';
 import { dayNumber, weekNumber } from '../utils/germanTime';
 import { HANDBOOK, MILESTONES, standingOf, type Line, type LineId } from './handbook';
@@ -16,6 +17,8 @@ export interface Tally {
   lines: LineId[];
   /** Every challenge these hands fulfil or bring forward, whether it is asked for today or not. */
   tasks: TaskId[];
+  /** What the hands add to the numbers in the player window. */
+  career?: Career;
 }
 
 /** A finished Competitive session as it goes into the season. */
@@ -36,6 +39,8 @@ export interface SeasonProgress {
   /** Last day with a counted hand. */
   playedOn: number;
   competitive: { sessions: number; hands: number; netBb: number };
+  /** The hands of the season as the player window shows them. */
+  career: Career;
   /** Early leaves of the last 24 hours. */
   leaves: number[];
   /** Ids of the last bookings, newest last: a repeated one counts nothing. */
@@ -44,7 +49,7 @@ export interface SeasonProgress {
 
 export const EMPTY_PROGRESS: SeasonProgress = {
   lines: {}, day: { n: 0, count: 0 }, week: { n: 0, counts: {} }, playedOn: 0,
-  competitive: { sessions: 0, hands: 0, netBb: 0 }, leaves: [], booked: [],
+  competitive: { sessions: 0, hands: 0, netBb: 0 }, career: EMPTY_CAREER, leaves: [], booked: [],
 };
 
 /** Bookings an account remembers. Several tables of one account together write far fewer before a retry is through. */
@@ -103,7 +108,14 @@ export function countTally(before: SeasonProgress, tally: Tally, now: number): C
   const counts = Object.fromEntries(current.week.map((t) => [t.id, forward(t, weekCounts[t.id] ?? 0)]));
 
   return {
-    progress: { ...before, lines, day: { n: day, count: dayCount }, week: { n: week, counts }, playedOn: tally.hands > 0 ? day : before.playedOn },
+    progress: {
+      ...before,
+      lines,
+      day: { n: day, count: dayCount },
+      week: { n: week, counts },
+      playedOn: tally.hands > 0 ? day : before.playedOn,
+      career: tally.career ? addCareer(before.career, tally.career) : before.career,
+    },
     rp,
     steps,
   };
