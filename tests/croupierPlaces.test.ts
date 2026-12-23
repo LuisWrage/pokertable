@@ -102,12 +102,14 @@ describe('his movements', () => {
         figure.set(from);
         figure.want(to);
         const seen: ClipName[] = [];
+        let missing = 0; // counted here and expected once: an expect per picture takes seconds for all pairs
         for (let i = 0; i < 240; i++) {
           figure.step(1 / 60, 0.02);
           if (seen.at(-1) !== figure.clip) seen.push(figure.clip);
-          expect(figure.picture(false).picture).toHaveLength(6);
-          expect(figure.picture(true).picture).toHaveLength(6);
+          if (figure.picture(false).picture?.length !== 6) missing += 1;
+          if (figure.picture(true).picture?.length !== 6) missing += 1;
         }
+        expect(missing, `${from} to ${to}`).toBe(0);
         expect(figure.clip, `${from} to ${to}`).toBe(to);
       }
     }
