@@ -10,7 +10,7 @@ import { ledgerSender, runTransport, WAKE_DELAY_MS } from '../party/persistence/
 import { json, readJson } from '../party/http';
 import { addressOf } from '../party/matchmaking/rateLimit';
 import { parseCompetitiveRoomCode, type SavedSetup, type SetupStore } from '../party/roomConfig';
-import { isListableCode } from '../src/utils/publicCasual';
+import { isIntroRound, isListableCode } from '../src/utils/publicCasual';
 import type { ServerMessage } from '../src/types/protocol';
 import PokerRoom, { type RoomHost } from '../party/pokerRoom';
 import { CLOSE_CODES } from '../party/table/options';
@@ -67,7 +67,7 @@ export class Main extends Server<Env> {
         const stub = dir.get(dir.idFromName('global'));
         this.poker.table.onCasualReport = r => this.ctx.waitUntil(stub.casualReport(code, r));
       }
-      if (dir && (club || bracketOfCode(this.name)?.pool === 'practice')) {
+      if (dir && (club || isIntroRound(this.name) || bracketOfCode(this.name)?.pool === 'practice')) {
         const code = this.name;
         const stub = dir.get(dir.idFromName('global'));
         this.poker.table.attachRegulars({

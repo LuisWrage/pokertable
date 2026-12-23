@@ -82,6 +82,8 @@ export class Betting {
     const afk = Boolean(active && this.table.players.get(active.playerId)?.comp?.isAfk);
     // Competitive: an AFK seat no longer blocks the table — fast check / fold instead of the full shot clock.
     const ms = afk ? this.table.timings.afkFastFoldMs : this.table.state.config.turnTimerSec * 1000;
+    this.table.state.turnDeadlineTs = null;
+    if (active && this.table.thinksWithoutClock(this.table.players.get(active.playerId))) return;
     this.table.state.turnDeadlineTs = this.table.now() + ms;
     const handId = this.table.state.handId;
     const seq = this.table.state.actionSeq;
@@ -89,6 +91,15 @@ export class Betting {
       void this.table.enqueue(() => this.onTurnTimeout(handId, seq));
     }, ms);
     this.table.botTurns.schedule();
+  }
+
+  /** Intro round: a person came, went or lost the connection. Whoever is on turn gets the clock that now applies. */
+  reviewIntroClock(): void {
+    const { state, hand, intro } = this.table;
+    if (!intro || hand?.phase !== 'betting' || state.activeSeatIndex === null || state.isPaused) return;
+    const active = state.seats[state.activeSeatIndex];
+    const free = this.table.thinksWithoutClock(active ? this.table.players.get(active.playerId) : undefined);
+    if (free === (state.turnDeadlineTs !== null)) this.startTurnTimer();
   }
 
   private onTurnTimeout(handId: string, seq: number): void {

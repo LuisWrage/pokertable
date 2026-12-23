@@ -3,7 +3,7 @@ import { createCasualEconomyAdapter } from '../../src/engine/economyHooks';
 import { createShuffledDeck, type PotContribution, type ServerSeatState, type ServerTableState } from '../../src/engine/pokerEngine';
 import type { EconomyAdapter } from '../../src/types/economy';
 import type { CardCode, ServerMessage } from '../../src/types/protocol';
-import { isPublicCasual } from '../../src/utils/publicCasual';
+import { isIntroRound, isPublicCasual } from '../../src/utils/publicCasual';
 import { balancing } from '../config/balancing.config';
 import { migrateRoom, type RoomStorageLike } from '../persistence/outbox';
 import { bracketOfCode, buildCompetitiveRoomConfig, buildRoomConfig, parseCompetitiveRoomCode, type SetupStore } from '../roomConfig';
@@ -23,7 +23,7 @@ import { HostControls } from './hostControls';
 import { Matchmaking } from './matchmaking';
 import { Messages } from './messages';
 import { emptyTable, type ConnInfo, type HandState, type PlayerMeta } from './model';
-import { DEFAULT_TIMINGS, type PokerTableOptions, type TableTimings, type TableTransport } from './options';
+import { DEFAULT_TIMINGS, INTRO_TIMINGS, type PokerTableOptions, type TableTimings, type TableTransport } from './options';
 import { PhaseClock } from './phaseClock';
 import { Reveal } from './reveal';
 import { Seating } from './seating';
@@ -60,6 +60,8 @@ export class Table {
    */
   readonly codePool: 'practice' | 'ranked' | null;
   readonly publicCasual: boolean;
+  /** A public round for one new player, who has all the time in the world there. */
+  readonly intro: boolean;
   handCounter = 0;
   autoDeal = false;
   readonly setupStore?: SetupStore;
@@ -93,9 +95,10 @@ export class Table {
   constructor(opts: PokerTableOptions) {
     this.roomCode = opts.roomCode;
     this.publicCasual = isPublicCasual(this.roomCode);
+    this.intro = isIntroRound(this.roomCode);
     this.transport = opts.transport;
     this.economy = opts.economy ?? createCasualEconomyAdapter();
-    this.timings = { ...DEFAULT_TIMINGS, ...opts.timings };
+    this.timings = { ...DEFAULT_TIMINGS, ...(this.intro ? INTRO_TIMINGS : {}), ...opts.timings };
     this.deckFactory = opts.deckFactory ?? createShuffledDeck;
     this.now = opts.now ?? (() => Date.now());
     this.openedMs = this.now();
@@ -118,7 +121,7 @@ export class Table {
         maxSeats: balancing.publicTable.seats, turnTimerSec: 25, fillEmptySeatsWithBots: true,
       }));
       this.setup.configured = true;
-      this.bots.classicSeat = this.botRng() < 0.28 ? 1 : -1;
+      this.bots.classicSeat = !this.intro && this.botRng() < 0.28 ? 1 : -1;
     } else {
       this.setupStore = opts.setupStore;
       const saved = this.setupStore?.load() ?? null;
@@ -224,6 +227,11 @@ export class Table {
   humanPresent(): boolean {
     if (this.isPublic()) return this.hasAudience();
     return [...this.players.values()].some(p => !p.isBot && p.seatIndex !== null && p.connIds.size > 0 && !p.leavePending);
+  }
+
+  /** The one person of an intro round thinks as long as they like. Somebody else at the table, or nobody at the other end: the clock runs. */
+  thinksWithoutClock(meta: PlayerMeta | undefined): boolean {
+    return this.intro && Boolean(meta && !meta.isBot && meta.connIds.size > 0) && this.humanSeatedCount() === 1;
   }
 
   seatOf(meta: PlayerMeta): ServerSeatState | null {
