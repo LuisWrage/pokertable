@@ -26,8 +26,8 @@ nur, was der Browser ohnehin weiß, und schickt nie etwas an den Server.
 | :--- | :--- |
 | Wie weit ist dieser Spieler? | `intro` (die Regel: 10 Hände oder „Hab ich verstanden“), `progress` (gemerkt auf dem Gerät, mit Konto auch dort) |
 | Was erklärt er wann? | `lessons` (welche Erklärung gerade passt), `useLessons` (eine nach der anderen), `words` (alle Texte) |
-| Wo steht er, was wird beleuchtet? | `screen` (was wo auf dem Bildschirm liegt), `places` (sein Platz und der Zettel), `stage` (gehen, hüpfen, Licht) |
-| Wie sieht er aus? | `figure` spielt die Bilder ab, die `scripts/build-floppy.mjs` gezeichnet hat |
+| Wo steht er, was wird beleuchtet? | `screen` (was wo auf dem Bildschirm liegt), `places` (sein Platz und der Zettel), `stage` (rollen, hüpfen, Licht) |
+| Wie sieht er aus? | `figure` (seine Haltungen, sein Gesicht); die Bilder macht `scripts/build-floppy.py` aus dem Foto in `scripts/floppy/` |
 | Wer landet in der Einführungsrunde? | `introRound` |
 
 **2. Der Eingang (`worker/`).** Läuft bei Cloudflare und verteilt Anfragen: an einen Tisch, an die Tischsuche

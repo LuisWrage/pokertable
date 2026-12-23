@@ -1,4 +1,4 @@
-/* Floppy, the little croupier (components/croupier/): the lowered light, the drawn figure and his note of washi. */
+/* Floppy, the little croupier (components/croupier/): the lowered light, his figure and his note of washi. */
 .croupier { position: fixed; inset: 0; z-index: var(--layer-croupier); pointer-events: none; }
 .croupier-shade {
   position: absolute;

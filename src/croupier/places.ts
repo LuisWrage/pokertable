@@ -1,4 +1,4 @@
-import type { ClipName } from './figure';
+import type { Pose } from './figure';
 
 /** Where the croupier stands and where his note lies, computed from what is on the screen right now. */
 export interface Box {
@@ -23,11 +23,11 @@ export interface Stand {
   x: number;
   y: number;
   tall: number;
-  /** Behind the own cards: they cover his legs. */
+  /** Behind the own cards: they cover his lower edge. */
   behind: boolean;
   /** The pose he keeps, and a gesture before it. */
-  pose: ClipName;
-  gesture?: { clip: ClipName; seconds: number };
+  pose: Pose;
+  gesture?: { pose: Pose; seconds: number };
   note: NotePlace | null;
 }
 
@@ -46,16 +46,16 @@ export const midX = (b: Box): number => (b.left + b.right) / 2;
 export const midY = (b: Box): number => (b.top + b.bottom) / 2;
 const between = (x: number, lo: number, hi: number): number => Math.max(lo, Math.min(hi, x));
 
-/** Free floor between him and the edge of the window or of his note, in heights of the figure. */
-const REACH = 0.5;
+/** From his middle to where his note may begin, in his own height. */
+const REACH = 0.6;
 const EDGE = 12;
 /** A note is never narrower than this, and seldom taller than that. */
 const NARROW = 230;
 const TALLEST_NOTE = 122;
 
 export function tallOn(screen: Screen): number {
-  if (screen.layout === 'portrait') return screen.height < 700 || screen.width < 380 ? 104 : 118;
-  return screen.height < 520 ? 92 : 134;
+  if (screen.layout === 'portrait') return screen.height < 700 || screen.width < 380 ? 80 : 90;
+  return screen.height < 520 ? 72 : 102;
 }
 
 /** Desktop: right of the own stool its last action and WIN light up (TableStage, calloutSide). He stands beyond them. */
@@ -110,7 +110,7 @@ export function standAtButton(screen: Screen, button: Box): Stand {
     const y = floorOf(screen);
     const middle = midX(button) / screen.width;
     const fromLeft = middle < 0.6;
-    const x = fromLeft ? Math.max(tall * 0.36 + 4, button.left + Math.min(button.right - button.left, 120) * (middle < 0.4 ? 0.3 : -0.5)) : button.right - Math.min(button.right - button.left, 120) * 0.3;
+    const x = fromLeft ? Math.max(tall * 0.5 + 8, button.left + Math.min(button.right - button.left, 120) * (middle < 0.4 ? 0.3 : -0.5)) : Math.min(screen.width - tall * 0.5 - 8, button.right - Math.min(button.right - button.left, 120) * 0.3);
     return { x, y, tall, behind: false, pose: fromLeft ? 'right' : 'left', note: noteBeside(screen, x, y, tall, fromLeft ? 'right' : 'left', 289) };
   }
   if (screen.layout === 'desktop') {
@@ -120,17 +120,17 @@ export function standAtButton(screen: Screen, button: Box): Stand {
   }
   // the buttons stand in a column on the right edge: he stands on its left
   const y = between(button.bottom + 6, tall + 8, screen.height - 10);
-  const x = (screen.dock?.left ?? button.left) - tall * 0.62;
+  const x = (screen.dock?.left ?? button.left) - tall * 0.68;
   return { x, y, tall, behind: false, pose: 'right', note: noteAtColumn(screen, y, tall, false) };
 }
 
 /** Behind the own cards, looking over them. Null when they are not there or the note would not fit above him. */
-export function standBehindCards(screen: Screen, pose: ClipName): Stand | null {
+export function standBehindCards(screen: Screen, pose: Pose): Stand | null {
   const { cards } = screen;
   if (!cards || screen.layout === 'landscape') return null;
   const tall = tallOn(screen);
   const x = midX(cards);
-  const y = cards.top + tall * 0.29;
+  const y = cards.top + tall * 0.17;
   if (screen.layout === 'portrait') {
     const width = Math.min(264, screen.width - 2 * EDGE);
     return { x, y, tall, behind: true, pose, note: { left: between(x - width / 2, EDGE, screen.width - EDGE - width), width, edge: y - tall - 10, grows: 'up', from: 'below' } };
@@ -139,7 +139,7 @@ export function standBehindCards(screen: Screen, pose: ClipName): Stand | null {
 }
 
 /** At the front, talking to the player. */
-export function standInFront(screen: Screen, pose: ClipName): Stand {
+export function standInFront(screen: Screen, pose: Pose): Stand {
   const tall = tallOn(screen);
   const y = floorOf(screen);
   if (screen.layout === 'desktop' && screen.dock) {
@@ -148,11 +148,11 @@ export function standInFront(screen: Screen, pose: ClipName): Stand {
     return { x, y: top, tall, behind: false, pose, note: noteBeside(screen, x, top, tall, 'left', 324) };
   }
   if (screen.layout === 'desktop' && screen.stool) {
-    const x = rightOfStool(screen.stool) + tall * 0.42;
+    const x = rightOfStool(screen.stool) + tall * 0.52;
     return { x, y, tall, behind: false, pose, note: noteBeside(screen, x, y, tall, 'right', 324) };
   }
   const right = screen.layout === 'portrait' ? screen.width : screen.dock?.left ?? screen.width;
-  const x = right - tall * 0.56;
+  const x = right - tall * 0.62;
   return { x, y, tall, behind: false, pose, note: screen.layout === 'portrait' ? noteBeside(screen, x, y, tall, 'left', 289) : noteAtColumn(screen, y, tall, true) };
 }
 
@@ -160,7 +160,7 @@ export function standInFront(screen: Screen, pose: ClipName): Stand {
 export function standAtRest(screen: Screen): Stand {
   const tall = tallOn(screen) * 0.62;
   const y = floorOf(screen) - (screen.layout === 'portrait' ? 6 : 0);
-  if (screen.layout === 'desktop' && screen.stool) return { x: rightOfStool(screen.stool) + tall * 0.42, y, tall, behind: false, pose: 'rest', note: null };
+  if (screen.layout === 'desktop' && screen.stool) return { x: rightOfStool(screen.stool) + tall * 0.52, y, tall, behind: false, pose: 'rest', note: null };
   const right = screen.layout === 'portrait' ? screen.width : screen.dock?.left ?? screen.width;
-  return { x: right - tall * 0.62, y, tall, behind: false, pose: 'rest', note: null };
+  return { x: right - tall * 0.68, y, tall, behind: false, pose: 'rest', note: null };
 }

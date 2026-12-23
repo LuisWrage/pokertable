@@ -14,6 +14,7 @@ import { COMPETITIVE_TIERS, getRank, getTier } from '../src/competitive/tiers';
 import CompetitiveLobby, { tierLockReason } from '../src/components/competitive/CompetitiveLobby';
 import SeasonLeaderboard from '../src/components/competitive/SeasonLeaderboard';
 import { buyInStops, snapBuyIn } from '../src/components/lobby/BuyInScale';
+import { KEEPSAKES } from '../src/challenges/keepsakes';
 import CosmeticShopView from '../src/components/lobby/CosmeticShopView';
 import Lobby from '../src/components/lobby/Lobby';
 import LobbyStageCanvas from '../src/components/lobby/LobbyStageCanvas';
@@ -335,6 +336,15 @@ describe('coins in the competitive profile', () => {
 });
 
 describe('Atelier (equip phase, luis 2026-12-21)', () => {
+  it('offers an earned piece to its owner on every shelf and keeps it locked for everybody else', () => {
+    const status = (owned: string[], id: string) =>
+      new RegExp(`data-qa="equip-\\w+-${id}".*?lc-fach-status[^>]*>([^<]*)`).exec(renderToStaticMarkup(createElement(CosmeticShopView, { owned })))?.[1];
+    for (const id of KEEPSAKES) {
+      expect(status([], id), id).toBe('Meilenstein');
+      expect(status([id], id), id).toBe('Tragen');
+    }
+  });
+
   it('shows every catalog item on a shelf or in the catalog list (decks, frames, chips, wins, stickers, throws, badges, titles, floor)', () => {
     const html = renderToStaticMarkup(createElement(CosmeticShopView));
     expect(count(html, 'data-qa="equip-deck-')).toBe(8);
@@ -342,7 +352,7 @@ describe('Atelier (equip phase, luis 2026-12-21)', () => {
     expect(count(html, 'data-qa="equip-chips-')).toBe(5);
     expect(count(html, 'data-qa="equip-win-')).toBe(4);
     expect(count(html, 'data-qa="equip-throw-')).toBe(6);
-    expect(count(html, 'data-qa="equip-badge-')).toBe(8);
+    expect(count(html, 'data-qa="equip-badge-')).toBe(10);
     expect(count(html, 'data-qa="equip-title-')).toBe(3);
     expect(count(html, 'data-qa="equip-background-')).toBe(2);
     expect(count(html, 'data-qa="emote-slot-')).toBe(8);
