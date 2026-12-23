@@ -1,0 +1,68 @@
+import { createElement } from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
+import { describe, expect, it } from 'vitest';
+import { HANDBOOK, MILESTONES, rpOf, stageRp, standingOf, type Line } from '../src/challenges/handbook';
+import { TASK_RP, TASKS } from '../src/challenges/tasks';
+import LobbyTopBar from '../src/components/lobby/LobbyTopBar';
+import { getRank } from '../src/competitive/tiers';
+import { evaluateHand } from '../src/engine/pokerEngine';
+import { germanHandLabel } from '../src/components/hud/handReadoutText';
+import { fmtTimeLeft } from '../src/utils/format';
+
+const pair = HANDBOOK.find((l) => l.id === 'pair')!;
+
+describe('Handbuch', () => {
+  it('counts every stage from 0 again', () => {
+    expect(standingOf(pair, 0)).toMatchObject({ full: 0, count: 0, goal: 1, nextRp: 1, earnedRp: 0, done: false });
+    expect(standingOf(pair, 1)).toMatchObject({ full: 1, count: 0, goal: 5, nextRp: 2, earnedRp: 1 });
+    expect(standingOf(pair, 31)).toMatchObject({ full: 3, count: 15, goal: 30, nextRp: 5, earnedRp: 6 });
+  });
+
+  it('ends full and stays full', () => {
+    const end = { full: 5, count: 50, goal: 50, nextRp: 0, earnedRp: 18, done: true };
+    expect(standingOf(pair, 96)).toEqual(end);
+    expect(standingOf(pair, 900)).toEqual(end);
+  });
+
+  it('pays every stage by its rarity', () => {
+    for (const line of HANDBOOK) {
+      expect(line.rp).toHaveLength(line.stages.length);
+      line.stages.forEach((wins, i) => expect(Math.abs(stageRp(line.oneIn!, wins) - line.rp[i]!), `${line.name} ${wins}`).toBeLessThanOrEqual(1));
+    }
+  });
+
+  it('shows cards that are the named hand, with the word the table uses', () => {
+    for (const line of HANDBOOK) expect(germanHandLabel(evaluateHand([...line.cards!]).name)).toBe(line.name);
+  });
+
+  it('never carries a player past Silber alone', () => {
+    const all = (lines: readonly Line[]) => rpOf(lines, {}).total;
+    expect(all(HANDBOOK)).toBe(241);
+    expect(all(HANDBOOK) + all(MILESTONES)).toBeLessThan(getRank('gold').minRp);
+  });
+});
+
+describe('challenges of the day and the week', () => {
+  it('have their own id and an RP value', () => {
+    expect(new Set(TASKS.map((t) => t.id)).size).toBe(TASKS.length);
+    for (const t of TASKS) expect(TASK_RP[t.kind]).toBeGreaterThan(0);
+  });
+
+  it('say how long they still run', () => {
+    expect(fmtTimeLeft(9 * 3_600_000)).toBe('9 Stunden');
+    expect(fmtTimeLeft(86_400_000)).toBe('1 Tag');
+    expect(fmtTimeLeft(30_000)).toBe('1 Minute');
+  });
+});
+
+describe('Competitive without an account', () => {
+  const nav = (lockedView: 'competitive' | null) =>
+    renderToStaticMarkup(
+      createElement(LobbyTopBar, { view: 'casual', onNavigate: () => undefined, bankroll: 0, coins: 0, rank: getRank('bronze'), rp: 0, name: 'Luis', onCommitName: () => undefined, lockedView }),
+    );
+  it('is greyed out with a lock and still opens', () => {
+    expect(nav('competitive')).toMatch(/lc-nav-item is-locked"[^>]*data-qa="mode-competitive"/);
+    expect(nav('competitive')).not.toMatch(/disabled/);
+    expect(nav(null)).not.toContain('is-locked');
+  });
+});

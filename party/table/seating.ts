@@ -60,6 +60,8 @@ export class Seating {
       else await this.table.chairs.yield(yielding);
     }
 
+    // Competitive: RP and early leaves come from the account, never from the browser.
+    const account = compJoin && conn.account !== 'unreachable' ? conn.account : null;
     // Competitive: every session is a fresh buy-in from the bankroll (no stack memory between sessions).
     const { returning, keepToken } = compJoin ? { returning: null, keepToken: false } : this.findReturning(conn, msg, nameKeyOf(name));
     const playerId = returning?.playerId ?? preferredPlayerId ?? newPlayerId();
@@ -99,7 +101,11 @@ export class Seating {
       isBot: false,
       isSimulatedOpponent: false,
       invited: chair.invited,
-      comp: compJoin ? this.table.competitive.newTrack(stack, compJoin.strikesInLast24h, compJoin.currentRp) : null,
+      comp: compJoin
+        ? this.table.competitive.newTrack(stack, account ? account.leaves.length : compJoin.strikesInLast24h, account ? account.rp : compJoin.currentRp)
+        : null,
+      accountId: account?.id ?? null,
+      challenges: { hands: 0, streak: 0, open: 0 },
     };
     this.table.players.set(playerId, meta);
     if (!this.ledgerOrder.has(playerId)) this.ledgerOrder.set(playerId, ++this.ledgerSeq);
@@ -118,7 +124,7 @@ export class Seating {
       holeCards: null,
       serverHoleCards: null,
     };
-    if (msg.loadout) applyLoadout(seat, msg.loadout);
+    if (msg.loadout) applyLoadout(seat, msg.loadout, conn);
     seat.status = this.table.idleStatus(seat, meta);
     this.table.state.seats[seatIndex] = seat;
     conn.lastPlayerId = null;
@@ -163,7 +169,7 @@ export class Seating {
       }
       this.table.connections.bind(connId, known);
       const seat = this.table.seatOf(known);
-      if (seat && msg.loadout) applyLoadout(seat, msg.loadout);
+      if (seat && msg.loadout) applyLoadout(seat, msg.loadout, conn);
       this.table.send(connId, { type: 'session:auth', playerId: known.playerId, seatToken: known.seatToken });
       this.table.view.broadcast();
       return true;
@@ -184,6 +190,13 @@ export class Seating {
       if (!msg.competitive) return refuse('COMPETITIVE_JOIN_REQUIRED', 'Competitive-Tische startest du aus der Competitive-Lobby.');
       if (msg.competitive.buyIn < tier.minBuyIn || msg.competitive.buyIn > tier.maxBuyIn) {
         return refuse('BUYIN_OUT_OF_RANGE', `Buy-In zwischen ${tier.minBuyIn.toLocaleString('de-DE')} und ${tier.maxBuyIn.toLocaleString('de-DE')} Chips.`);
+      }
+      if (this.table.seasonBook) {
+        const { account } = conn;
+        if (account === 'unreachable') return refuse('ACCOUNT_UNREACHABLE', 'Dein Konto antwortet gerade nicht. Versuch es gleich noch einmal.');
+        if (!account) return refuse('ACCOUNT_REQUIRED', 'Für Competitive brauchst du ein Konto.');
+        if (account.rp < tier.unlockRp) return refuse('TIER_LOCKED', `${tier.name} ist ab ${tier.unlockRp.toLocaleString('de-DE')} RP freigeschaltet.`);
+        if (this.table.challenges.isSeated(account.id)) return refuse('ACCOUNT_SEATED', 'Dein Konto sitzt schon an diesem Tisch.');
       }
     }
     // The chair the matchmaker held for this person.
@@ -314,6 +327,7 @@ export class Seating {
     this.table.betting.foldOutOfTurn(seat.seatIndex, 'auto');
     const remaining = seat.stack + meta.pendingStackGrant;
     this.table.competitive.clearTimers(meta);
+    this.table.challenges.leave(meta);
     meta.pendingStackGrant = 0;
     meta.seatIndex = null;
     meta.autoFoldPending = false;

@@ -1,5 +1,5 @@
 /**
- * Season-1 leaderboard (test phase): the simulated season field (`seasonField.ts`) with the local player sorted in
+ * Season leaderboard (test phase): the simulated season field (`seasonField.ts`) with the local player sorted in
  * live by RP. Swappable for a server leaderboard later without UI changes.
  */
 import { seasonFieldAt, type FieldPlayer } from './seasonField';
@@ -18,8 +18,6 @@ export interface LeaderboardRow {
   rank: SeasonRank;
   isYou: boolean;
 }
-
-export const SEASON_LABEL = 'Saison 1';
 
 export interface LocalPlayerEntry {
   playerId: string;

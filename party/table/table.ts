@@ -14,6 +14,7 @@ import { BotSocial } from './botSocial';
 import { BotTurns } from './botTurns';
 import { Bots } from './bots';
 import { Chairs } from './chairs';
+import { Challenges } from './challenges';
 import { CompetitiveSessions } from './competitive';
 import { Connections } from './connections';
 import { Dealing } from './dealing';
@@ -23,7 +24,7 @@ import { HostControls } from './hostControls';
 import { Matchmaking } from './matchmaking';
 import { Messages } from './messages';
 import { emptyTable, type ConnInfo, type HandState, type PlayerMeta } from './model';
-import { DEFAULT_TIMINGS, INTRO_TIMINGS, type PokerTableOptions, type TableTimings, type TableTransport } from './options';
+import { DEFAULT_TIMINGS, INTRO_TIMINGS, type PokerTableOptions, type SeasonBook, type TableTimings, type TableTransport } from './options';
 import { PhaseClock } from './phaseClock';
 import { Reveal } from './reveal';
 import { Seating } from './seating';
@@ -46,6 +47,8 @@ export class Table {
   readonly openedMs: number;
   /** Called after a hand was durably settled, so the host can wake the outbox transport. */
   readonly onSettled?: () => void;
+  /** RP and challenges of the accounts. Missing: this server knows no accounts. */
+  readonly seasonBook?: SeasonBook;
   readonly logger: Pick<Console, 'error'>;
 
   state: ServerTableState;
@@ -80,6 +83,7 @@ export class Table {
   readonly botTurns = new BotTurns(this);
   readonly bots = new Bots(this);
   readonly competitive = new CompetitiveSessions(this);
+  readonly challenges = new Challenges(this);
   readonly chairs = new Chairs(this);
   readonly host = new HostControls(this);
   readonly seating = new Seating(this);
@@ -103,6 +107,7 @@ export class Table {
     this.now = opts.now ?? (() => Date.now());
     this.openedMs = this.now();
     this.onSettled = opts.onSettled;
+    this.seasonBook = opts.seasonBook;
     this.logger = opts.logger ?? console;
     this.botRng = opts.botRng ?? Math.random;
     this.matchmaking.listener = opts.match ?? null;

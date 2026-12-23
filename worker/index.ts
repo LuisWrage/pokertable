@@ -7,19 +7,20 @@ import { Server, routePartykitRequest, type Connection, type ConnectionContext }
 import type { RoomStorageLike } from '../party/persistence/outbox';
 import type { D1Like } from '../party/persistence/ingest';
 import { ledgerSender, runTransport, WAKE_DELAY_MS } from '../party/persistence/transport';
-import { json, readJson } from '../party/http';
+import { ACCOUNT_HEADER, ACCOUNT_UNREACHABLE, json, readJson } from '../party/http';
 import { addressOf } from '../party/matchmaking/rateLimit';
 import { parseCompetitiveRoomCode, type SavedSetup, type SetupStore } from '../party/roomConfig';
 import { isIntroRound, isListableCode } from '../src/utils/publicCasual';
 import type { ServerMessage } from '../src/types/protocol';
 import PokerRoom, { type RoomHost } from '../party/pokerRoom';
-import { CLOSE_CODES } from '../party/table/options';
+import { CLOSE_CODES, type SeasonBook } from '../party/table/options';
 import { MatchDirectory, bracketOfCode, type MatchEnv } from './matchDirectory';
 import { checkedResume, opsStatus, poolMismatches, tokenMatches, type OpsResult } from '../party/persistence/ops';
 import { getServerByName } from 'partyserver';
-import { handleAccount, type AccountEnv } from './accounts';
+import { accountsEnabled, handleAccount, sessionAccount, type AccountEnv } from './accounts';
 import { logFailure } from './logFailure';
 import { bringsRules, gateParty } from './partyGate';
+import { D1SeasonBook } from './seasonBook';
 
 export { MatchDirectory };
 
@@ -42,7 +43,7 @@ export class Main extends Server<Env> {
       };
       const transport = !!this.env.LEDGER_DB && !!parseCompetitiveRoomCode(this.name);
       this.poker = new PokerRoom(host, this.ctx.storage as unknown as RoomStorageLike,
-        transport ? () => this.ctx.waitUntil(this.wakeTransport()) : undefined, this.setupStore());
+        transport ? () => this.ctx.waitUntil(this.wakeTransport()) : undefined, this.setupStore(), this.seasonBook());
       // Recovery after a restart or eviction: pending rows are delivered without waiting for the next hand.
       if (transport) this.ctx.waitUntil(this.wakeTransport());
       // Report rows settled under the wrong pool before the code fixed it (read-only, one log line).
@@ -78,6 +79,21 @@ export class Main extends Server<Env> {
       }
     }
     return this.poker;
+  }
+
+  /** RP and challenges of the accounts. A booking that is under way keeps the room awake until it is through. */
+  private seasonBook(): SeasonBook | undefined {
+    if (!accountsEnabled(this.env)) return undefined;
+    const book = new D1SeasonBook(this.env.LEDGER_DB);
+    const kept = <T>(booking: Promise<T>): Promise<T> => {
+      this.ctx.waitUntil(booking.catch(() => undefined));
+      return booking;
+    };
+    return {
+      standing: (id, now) => book.standing(id, now),
+      count: (...booking) => kept(book.count(...booking)),
+      settle: (...booking) => kept(book.settle(...booking)),
+    };
   }
 
   /** Rules of a table made by a player, kept until nobody opened it for SETUP_KEPT_MS. */
@@ -130,7 +146,7 @@ export class Main extends Server<Env> {
   }
 
   async onConnect(conn: Connection, ctx: ConnectionContext) {
-    if (bracketOfCode(this.name)?.pool === 'ranked' && !this.ctx.storage.kv.get(OPENED_KEY)) {
+    if (this.env.MatchDirectory && parseCompetitiveRoomCode(this.name) && !this.ctx.storage.kv.get(OPENED_KEY)) {
       conn.send(JSON.stringify({ type: 'error', code: 'ROOM_NOT_FOUND', message: 'Diesen Tisch gibt es nicht.' } satisfies ServerMessage));
       conn.close(CLOSE_CODES.policyViolation, 'not opened by the matchmaker');
       return;
@@ -233,7 +249,7 @@ export class Main extends Server<Env> {
 
 const REGULARS_WAIT_MS = 400;
 const SETUP_KEY = 'setup';
-/** Set by the matchmaker's first hold. A ranked table counts in the ledger, so an invented code must not open one. */
+/** Set by the matchmaker's first hold. A Competitive table pays RP, so nobody opens one among friends with an invented code. */
 const OPENED_KEY = 'opened-by-matchmaker';
 const SETUP_KEPT_MS = 30 * 24 * 3600 * 1000;
 
@@ -243,20 +259,55 @@ export default {
     if (url.pathname.startsWith('/api/match/')) {
       // Matchmaking is only active once the MatchDirectory binding exists (needs an approved deploy).
       if (!env.MatchDirectory) return json({ error: 'MATCHMAKING_OFF' }, 404);
+      // Only an account gets a chair at a Competitive table, so only an account may have one held.
+      if (url.pathname === '/api/match/request' && accountsEnabled(env)) {
+        const account = await signedIn(request, env);
+        if (account === ACCOUNT_UNREACHABLE) return json({ error: 'SERVER_ERROR' }, 503);
+        if (!account) return json({ error: 'SIGNED_OUT' }, 401);
+      }
       return env.MatchDirectory.get(env.MatchDirectory.idFromName('global')).fetch(request);
     }
     if (url.pathname.startsWith('/ops/')) return ops(request, url, env);
     // Accounts (Google / Discord sign-in): 404 ACCOUNTS_OFF until the ACCOUNTS var is "on" (needs migration 0008).
     if (url.pathname.startsWith('/api/account/')) return handleAccount(request, env);
+    if (url.pathname === '/api/challenges') return challenges(request, env);
     const gate = async (r: Request, lobby: { className: string; name: string }) => {
       const passed = gateParty(r, lobby);
-      if (passed instanceof Response || !bringsRules(passed)) return passed;
+      if (passed instanceof Response) return passed;
+      const account = passed.headers.get('Upgrade') && accountsEnabled(env) ? await signedIn(passed, env) : null;
+      if (account) passed.headers.set(ACCOUNT_HEADER, account);
+      if (!bringsRules(passed)) return passed;
       const wait = await waitForTable(passed, env);
       return wait ? json({ error: 'RATE_LIMITED' }, 429, { 'Retry-After': String(wait) }) : passed;
     };
     return (await routePartykitRequest(request, env, { onBeforeConnect: gate, onBeforeRequest: gate })) ?? env.ASSETS.fetch(request);
   },
 } satisfies ExportedHandler<Env>;
+
+/** Id of the account this browser is signed in with, null for a guest, ACCOUNT_UNREACHABLE when the database does not say. */
+async function signedIn(request: Request, env: Env & { LEDGER_DB: D1Like }): Promise<string | null> {
+  try {
+    return (await sessionAccount(request, new URL(request.url).protocol === 'https:', env.LEDGER_DB, Date.now()))?.id ?? null;
+  } catch (err) {
+    logFailure('session_not_read', err);
+    return ACCOUNT_UNREACHABLE;
+  }
+}
+
+/** GET /api/challenges -> RP and challenges of the signed-in account (`ChallengeProgress`); 401 for a guest. */
+async function challenges(request: Request, env: Env): Promise<Response> {
+  if (!accountsEnabled(env)) return json({ error: 'ACCOUNTS_OFF' }, 404);
+  if (request.method !== 'GET') return json({ error: 'METHOD_NOT_ALLOWED' }, 405);
+  const account = await signedIn(request, env);
+  if (account === ACCOUNT_UNREACHABLE) return json({ error: 'SERVER_ERROR' }, 503);
+  if (!account) return json({ error: 'SIGNED_OUT' }, 401);
+  try {
+    return json(await new D1SeasonBook(env.LEDGER_DB).view(account, Date.now()));
+  } catch (err) {
+    logFailure('challenges_not_read', err);
+    return json({ error: 'SERVER_ERROR' }, 503);
+  }
+}
 
 /** Seconds until this address may open another table. A directory that does not answer keeps nobody from playing. */
 async function waitForTable(request: Request, env: Env): Promise<number> {

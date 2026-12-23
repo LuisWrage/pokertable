@@ -10,6 +10,9 @@ import { deviceStore } from '../../utils/browserStorage';
 import { updateProfile, useCompetitiveProfile } from '../../hooks/useCompetitiveProfile';
 import { useLeftTable } from '../../hooks/useLeftTable';
 import type { Navigate } from '../../hooks/useRoute';
+import { useAccountProgress } from '../../challenges/challengeStore';
+import ChallengesView from '../challenges/ChallengesView';
+import CompetitiveGate from '../competitive/CompetitiveGate';
 import CompetitiveLobby from '../competitive/CompetitiveLobby';
 import CompetitiveSummaryModal from '../competitive/CompetitiveSummaryModal';
 import SeasonLeaderboard from '../competitive/SeasonLeaderboard';
@@ -37,6 +40,8 @@ interface Props {
   navigate: Navigate;
 }
 
+const NOTHING: readonly string[] = [];
+
 const samePreview = <T extends object>(a: T, b: T) => (Object.keys(a) as Array<keyof T>).every((k) => a[k] === b[k]);
 
 /** The way to the account beside the name. Missing while there is nothing to open. */
@@ -44,8 +49,8 @@ const ACCOUNT_LABEL: Partial<Record<AccountStatus, string>> = { guest: 'Anmelden
 
 /**
  * Fullscreen lobby: the lit poker room fills the viewport and is the interface. One flat top line switches between
- * Casual, Competitive, Rangliste and Shop; the two table views steer the room from an edge-anchored console at the
- * bottom, the two reading views open as a frameless sheet in front of the dimmed room.
+ * Casual, Competitive, Challenges, Rangliste and Shop; the two table views steer the room from an edge-anchored console at the
+ * bottom, the reading views open as a frameless sheet in front of the dimmed room.
  */
 export default function Lobby({ navigate }: Props) {
   const [summary, setSummary] = useState<CompetitiveSummary | null>(() => readSummary());
@@ -72,6 +77,10 @@ export default function Lobby({ navigate }: Props) {
   useEffect(() => {
     if (account.returned) setView('konto');
   }, [account.returned, setView]);
+  // Ranking Points belong to an account, and so does everything that is played for them.
+  const guest = account.status === 'guest';
+  const gated = guest && view === 'competitive';
+  const progress = useAccountProgress(account.status, view, summary?.settlement.id);
   const [competitivePreview, setCompetitivePreview] = useState<CompetitivePreview>(DEFAULT_COMPETITIVE_PREVIEW);
   const [casualPreview, setCasualPreview] = useState<CasualPreview>(DEFAULT_CASUAL_PREVIEW);
 
@@ -118,8 +127,8 @@ export default function Lobby({ navigate }: Props) {
   const stageScene = useMemo(() => {
     const lit = stageSceneFor(isTableView(view) ? view : tableView, competitivePreview, casualPreview);
     // The post-match screen also steps the room back, so nothing bright shines through its figures.
-    return isTableView(view) && !summary ? lit : { ...lit, focus: 'dimmed' as const };
-  }, [view, tableView, competitivePreview, casualPreview, summary]);
+    return isTableView(view) && !summary && !gated ? lit : { ...lit, focus: 'dimmed' as const };
+  }, [view, tableView, competitivePreview, casualPreview, summary, gated]);
 
   // The table centres itself in the room left between the top line and the dock: both are measured, not guessed.
   const topRef = useRef<HTMLDivElement>(null);
@@ -173,15 +182,18 @@ export default function Lobby({ navigate }: Props) {
           name={name}
           onCommitName={onCommitName}
           editRequest={nameEditRequest}
+          lockedView={guest ? 'competitive' : null}
           accountLabel={ACCOUNT_LABEL[account.status] ?? null}
         />
       </div>
 
       <main className="lc-main">
+        {gated && <CompetitiveGate />}
+        {view === 'challenges' && <ChallengesView progress={progress} rp={profile.rp} position={position} onSignIn={guest ? () => setView('konto') : null} />}
         {view === 'rangliste' && <SeasonLeaderboard profile={profile} name={name.trim()} />}
         {view === 'shop' && (
           <Suspense fallback={null}>
-            <CosmeticShopView />
+            <CosmeticShopView owned={progress?.keepsakes ?? NOTHING} />
           </Suspense>
         )}
         {view === 'konto' && <AccountSheet />}
@@ -189,10 +201,10 @@ export default function Lobby({ navigate }: Props) {
 
       {/* Both consoles stay mounted, so a half-configured table or an invite link survives a look at the shop. */}
       <div className="lc-dock-wrap" ref={dockRef} hidden={!isTableView(view)}>
-        <div hidden={view !== 'competitive'}>
+        <div className={gated ? 'lc-dock-locked' : undefined} hidden={view !== 'competitive'} inert={gated}>
           <CompetitiveLobby
             navigate={navigate}
-            active={view === 'competitive'}
+            active={view === 'competitive' && !gated}
             profile={profile}
             name={name}
             onNeedName={() => setNameEditRequest((n) => n + 1)}

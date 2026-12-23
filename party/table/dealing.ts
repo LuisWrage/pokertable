@@ -94,6 +94,7 @@ export class Dealing {
       raiseLocked: new Set(),
       lastFullRaiseSize: cfg.bigBlind,
       actions: [],
+      timedOut: new Set(),
       sawFlop: false,
       phase: 'betting',
       reachedShowdown: false,

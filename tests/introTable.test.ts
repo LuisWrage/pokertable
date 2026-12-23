@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { PokerTable } from '../party/pokerTable';
+import type { SeasonBook } from '../party/table/options';
 import { createSeededRng } from '../src/engine/botBrain';
 import type { PublicTableState, ServerMessage } from '../src/types/protocol';
 import { isListableCode, isPublicTable } from '../src/utils/publicCasual';
@@ -9,11 +10,12 @@ afterEach(() => { vi.useRealTimers(); });
 
 const CODE = 'INTRO-A1B2C3D4';
 
-function room(roomCode = CODE, seed = 3) {
+function room(roomCode = CODE, seed = 3, seasonBook?: SeasonBook) {
   const states = new Map<string, PublicTableState>();
   const auth = new Map<string, { playerId: string; seatToken: string }>();
   const table = new PokerTable({
     roomCode,
+    ...(seasonBook ? { seasonBook } : {}),
     botRng: createSeededRng(seed),
     timings: { botThinkMs: 40, botArrivalMs: 500, autoStartDelayMs: 50, showWindowMs: 200, showdownHoldMs: 200, runoutStepMs: 30 },
     transport: {
@@ -113,5 +115,23 @@ it('the ordinary public round keeps its clock for everybody', async () => {
   await h.sit();
   await h.until(() => h.myTurn());
   expect(h.state().turnDeadlineTs).not.toBeNull();
+  h.table.dispose();
+});
+
+it('counts nothing for the challenges of an account', async () => {
+  const count = vi.fn<SeasonBook['count']>(async () => ({ rp: 0, steps: [] }));
+  const h = room(CODE, 3, { standing: async () => ({ rp: 0, leaves: [], keepsakes: [] }), count, settle: async () => undefined });
+  await h.table.connect('new', {}, { id: 'acc_new', rp: 0, leaves: [], keepsakes: [] });
+  await h.sit();
+  const seen = new Set<string>();
+  await h.until(() => {
+    seen.add(h.state().handId);
+    const st = h.state();
+    if (h.myTurn()) void h.table.handleRaw('new', JSON.stringify({ type: 'game:action', handId: st.handId, actionSeq: st.actionSeq, action: (h.seatOf()?.currentBet ?? 0) >= st.currentHighBet ? 'check' : 'call' }));
+    return seen.size > 5;
+  });
+  await h.table.handleRaw('new', JSON.stringify({ type: 'seat:leave' }));
+  await vi.advanceTimersByTimeAsync(2000);
+  expect(count).not.toHaveBeenCalled();
   h.table.dispose();
 });

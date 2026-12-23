@@ -65,3 +65,12 @@ export function fmtLongClock(ms: number): string {
   const total = Math.max(0, Math.ceil(ms / 1000));
   return `${Math.floor(total / 3600)}:${twoDigits(Math.floor((total % 3600) / 60))}:${twoDigits(total % 60)}`;
 }
+
+/** Rough time left: "4 Tage", "9 Stunden", "20 Minuten". Rounded up, so the last minute still reads as one. */
+export function fmtTimeLeft(ms: number): string {
+  const minutes = Math.max(1, Math.ceil(ms / 60_000));
+  const said = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
+  if (minutes < 60) return said(minutes, 'Minute', 'Minuten');
+  const hours = Math.round(minutes / 60);
+  return hours < 24 ? said(hours, 'Stunde', 'Stunden') : said(Math.round(hours / 24), 'Tag', 'Tage');
+}

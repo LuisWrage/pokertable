@@ -60,10 +60,10 @@ const topBar = (view: LobbyView, extra: Record<string, unknown> = {}) =>
     }),
   );
 
-describe('flat four-point navigation', () => {
-  it('has exactly Casual, Competitive, Rangliste, Shop in this order', () => {
-    expect(LOBBY_VIEWS.map((v) => v.label)).toEqual(['Casual', 'Competitive', 'Rangliste', 'Shop']);
-    expect(LOBBY_VIEWS.map((v) => v.id)).toEqual(['casual', 'competitive', 'rangliste', 'shop']);
+describe('flat navigation', () => {
+  it('has exactly Casual, Competitive, Challenges, Rangliste, Shop in this order', () => {
+    expect(LOBBY_VIEWS.map((v) => v.label)).toEqual(['Casual', 'Competitive', 'Challenges', 'Rangliste', 'Shop']);
+    expect(LOBBY_VIEWS.map((v) => v.id)).toEqual(['casual', 'competitive', 'challenges', 'rangliste', 'shop']);
   });
 
   it('marks exactly the active destination and renders no second tab level', () => {
@@ -71,7 +71,7 @@ describe('flat four-point navigation', () => {
       const html = topBar(v.id);
       expect(count(html, 'aria-current="page"')).toBe(1);
       expect(html).toMatch(new RegExp(`aria-current="page"[^>]*><span class="lc-nav-word">${v.label}<`));
-      expect(count(html, 'class="lc-nav-item')).toBe(4);
+      expect(count(html, 'class="lc-nav-item')).toBe(LOBBY_VIEWS.length);
       expect(html).not.toContain('role="tablist"');
     }
   });

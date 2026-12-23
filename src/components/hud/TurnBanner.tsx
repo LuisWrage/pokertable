@@ -1,14 +1,18 @@
 import { AnimatePresence, motion } from 'framer-motion';
 import { useReducedMotion } from '../../hooks/useReducedMotion';
+import type { ChallengeSteps } from '../../hooks/useRoomConnection';
 import type { PublicTableState } from '../../types/protocol';
 import { isPublicTable } from '../../utils/publicCasual';
 import { winnerLine } from '../../utils/winnerLine';
+import ChallengeNote from './ChallengeNote';
 
 interface Props {
   state: PublicTableState;
   mySeatIndex: number | null;
   /** Phone portrait: the host's break is named here, the cloth stays free. */
   showPause?: boolean;
+  /** What the hand on the table counted for, shown under its result. */
+  challengeSteps?: ChallengeSteps | null;
 }
 
 interface Banner {
@@ -43,7 +47,7 @@ function bannerFor(state: PublicTableState, mySeatIndex: number | null, showPaus
  * Calm hierarchy: the hero's own turn is white bold with a soft pulse, another player's turn is static warm ink,
  * phase texts (Showdown, Warte auf Spieler) are quieter still. A text change fades in over 180ms.
  */
-export default function TurnBanner({ state, mySeatIndex, showPause = false }: Props) {
+export default function TurnBanner({ state, mySeatIndex, showPause = false, challengeSteps = null }: Props) {
   const reduce = useReducedMotion();
   const b = bannerFor(state, mySeatIndex, showPause);
   const hero = b?.tone === 'hero';
@@ -70,6 +74,7 @@ export default function TurnBanner({ state, mySeatIndex, showPause = false }: Pr
           </motion.div>
         )}
       </AnimatePresence>
+      {b?.tone === 'result' && challengeSteps?.handId === state.handId && challengeSteps.steps.length > 0 && <ChallengeNote steps={challengeSteps.steps} />}
     </div>
   );
 }

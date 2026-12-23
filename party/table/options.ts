@@ -1,5 +1,6 @@
+import type { SessionResult, Tally } from '../../src/challenges/progress';
 import type { EconomyAdapter } from '../../src/types/economy';
-import type { CardCode, RoomConfig, ServerMessage } from '../../src/types/protocol';
+import type { CardCode, ChallengeStep, RoomConfig, ServerMessage } from '../../src/types/protocol';
 import { TOMATO_WINDOW_MS } from '../../src/utils/tomatoTrigger';
 import type { RoomReport } from '../matchmaking/matchmaker';
 import type { RoomStorageLike } from '../persistence/outbox';
@@ -65,6 +66,31 @@ export interface RegularNameClient {
   release(names: string[]): void;
 }
 
+/** The account behind a socket, as the season book knew it when the socket opened. */
+export interface AccountStanding {
+  rp: number;
+  /** Early leaves of Competitive tables in the last 24 hours. */
+  leaves: number[];
+  /** Items this account has earned for ever. */
+  keepsakes: string[];
+}
+
+export interface TableAccount extends AccountStanding {
+  id: string;
+}
+
+/**
+ * RP and challenges of the accounts (worker/seasonBook.ts). A table without it knows no accounts: nothing is counted,
+ * and a Competitive seat needs none. A booking id counts once, however often it is sent.
+ */
+export interface SeasonBook {
+  standing(accountId: string, now: number): Promise<AccountStanding>;
+  /** Adds hands. Null: the account is gone. */
+  count(accountId: string, bookingId: string, tally: Tally, at: number): Promise<{ rp: number; steps: ChallengeStep[] } | null>;
+  /** Adds a finished Competitive session. */
+  settle(accountId: string, bookingId: string, result: SessionResult, at: number): Promise<void>;
+}
+
 export interface TableTransport {
   /** Deliver one server message to one connection. */
   send(connId: string, msg: ServerMessage): void;
@@ -123,6 +149,7 @@ export interface PokerTableOptions {
   setupStore?: SetupStore;
   /** A hand was settled into the outbox. The Worker sets a Durable Object alarm to deliver it. */
   onSettled?: () => void;
+  seasonBook?: SeasonBook;
 }
 
 export interface MatchListener {

@@ -5,7 +5,7 @@ import { tableLoadout, type ThrowId } from '../cosmetics/loadout';
 import { clearPassword, clearSession, connectQuery, forgetSeat, loadSession, NAME_KEY, savePassword, saveSession } from '../room/roomSession';
 import { CLOSED, openRoomSocket } from '../room/roomSocket';
 import { createServerClock } from '../room/serverClock';
-import type { ClientMessage, CompetitiveJoinInfo, CompetitiveSessionSettlement, PublicTableState, ServerMessage } from '../types/protocol';
+import type { ChallengeStep, ClientMessage, CompetitiveJoinInfo, CompetitiveSessionSettlement, PublicTableState, ServerMessage } from '../types/protocol';
 import { deviceStore } from '../utils/browserStorage';
 
 export type ConnectionStatus = 'connecting' | 'open' | 'reconnecting' | 'closed';
@@ -35,6 +35,11 @@ export interface TomatoCharge {
   windowMs: number;
 }
 
+export interface ChallengeSteps {
+  handId: string;
+  steps: ChallengeStep[];
+}
+
 /** How long a throw event stays mounted: 420ms flight + 140ms burst + 1200ms stick + 360ms fade, with headroom. */
 const TOMATO_EVENT_TTL_MS = 2600;
 const EMOJI_EVENT_TTL_MS = 2800;
@@ -59,6 +64,8 @@ export interface RoomConnection {
   emojiEvents: EmojiEvent[];
   tomatoEvents: TomatoEvent[];
   tomatoCharge: TomatoCharge | null;
+  /** Challenges the hand `handId` brought forward for this player. */
+  challengeSteps: ChallengeSteps | null;
   errors: ServerError[];
   dismissError: (key: string) => void;
   send: (msg: ClientMessage) => void;
@@ -107,6 +114,7 @@ export function useRoomConnection(roomCode: string, inviteKey?: string): RoomCon
   const [emojiEvents, setEmojiEvents] = useState<EmojiEvent[]>([]);
   const [tomatoEvents, setTomatoEvents] = useState<TomatoEvent[]>([]);
   const [tomatoCharge, setTomatoCharge] = useState<TomatoCharge | null>(null);
+  const [challengeSteps, setChallengeSteps] = useState<ChallengeSteps | null>(null);
   const [errors, setErrors] = useState<ServerError[]>([]);
   const [nameRefusal, setNameRefusal] = useState<NameRefusal | null>(null);
   const [passwordPrompt, setPasswordPrompt] = useState<PasswordPrompt | null>(null);
@@ -215,6 +223,9 @@ export function useRoomConnection(roomCode: string, inviteKey?: string): RoomCon
           );
           break;
         }
+        case 'challenge:steps':
+          setChallengeSteps({ handId: msg.handId, steps: msg.steps });
+          break;
         case 'table:tomatoThrown': {
           const evt: TomatoEvent = {
             id: msg.id,
@@ -348,7 +359,7 @@ export function useRoomConnection(roomCode: string, inviteKey?: string): RoomCon
   }, [loadout, mySeatIndex, send]);
 
   return {
-    status, state, playerId, mySeatIndex, emojiEvents, tomatoEvents, tomatoCharge, errors, dismissError, send, joinSeat, nameRefusal,
+    status, state, playerId, mySeatIndex, emojiEvents, tomatoEvents, tomatoCharge, challengeSteps, errors, dismissError, send, joinSeat, nameRefusal,
     dismissNameRefusal, leaveSeat, disconnect, passwordPrompt, submitPassword, fatal, retry: reconnect, competitiveSettlement,
   };
 }

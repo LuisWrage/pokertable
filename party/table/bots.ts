@@ -130,6 +130,8 @@ export class Bots {
       profile,
       isSimulatedOpponent: Boolean(tier),
       comp: tier ? this.table.competitive.newTrack(stack, 0, 0) : null,
+      accountId: null,
+      challenges: { hands: 0, streak: 0, open: 0 },
     };
     this.table.players.set(playerId, meta);
     this.table.seating.ledgerOrder.set(playerId, ++this.table.seating.ledgerSeq);

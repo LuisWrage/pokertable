@@ -1,3 +1,11 @@
+/**
+ * Account id the worker read from the session cookie, on its way to a room. The gate removes it from everything that
+ * comes in from outside (worker/partyGate.ts).
+ */
+export const ACCOUNT_HEADER = 'x-pokertable-account';
+/** In place of the id: somebody may be signed in, but the database does not answer. */
+export const ACCOUNT_UNREACHABLE = '?';
+
 /** Every JSON answer of the server: never cached, never guessed to be another type. */
 export function json(body: unknown, status = 200, headers: HeadersInit = {}): Response {
   const h = new Headers(headers);

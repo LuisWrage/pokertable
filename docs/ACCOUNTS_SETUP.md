@@ -1,7 +1,7 @@
 # Konten: Google- und Discord-Login einrichten
 
 Stand 21.12.2026. Code: `worker/accounts.ts`, `src/account/accountStore.ts`, `src/components/lobby/AccountSheet.tsx`,
-Migrationen `migrations/global/0008_accounts.sql` und `0009_account_intro.sql`.
+Migrationen `migrations/global/0008_accounts.sql` und `0010_account_intro.sql`.
 
 ## Was es tut
 
@@ -14,7 +14,8 @@ Migrationen `migrations/global/0008_accounts.sql` und `0009_account_intro.sql`.
   Konto nehmen immer den höheren Stand, es geht also nie zurück.
 - Wir fragen nur `openid profile` (Google) und `identify` (Discord) an: Kennung und Anzeigename, keine E-Mail.
 - Sitzung: HttpOnly-Cookie, 180 Tage, in D1 nur als SHA-256-Hash. Abmelden widerruft sie, "Konto löschen" löscht alles.
-- Noch nicht: Konto am Tisch (Ledger/Rangliste hängen weiter an der Raum-Spieler-ID), Käufe, Wochenpass.
+- Rangpunkte und Challenges hängen am Konto (`migrations/global/0009_account_seasons.sql`, siehe `docs/ARCHITEKTUR.md`).
+- Noch nicht: Konto im Ledger der Hände (hängt weiter an der Raum-Spieler-ID), Käufe, Wochenpass.
 
 ## 1. Google (ca. 10 Minuten)
 
@@ -54,7 +55,7 @@ Fehlt ein Paar, wird dieser Anbieter einfach nicht angeboten.
 
 1. Migration 0008 auf die Produktions-D1: `npx wrangler d1 migrations apply LEDGER_DB --remote`
    (additiv; baut nur die nie beschriebene Tabelle `identities` mit 'discord' neu).
-   Kommt eine neue Datei dazu (zuletzt 0009), wird sie eingespielt, bevor der Code online geht, der sie braucht.
+   Kommt eine neue Datei dazu (zuletzt 0010), wird sie eingespielt, bevor der Code online geht, der sie braucht.
 2. Secrets setzen (Schritt 3; geht auch im Cloudflare-Dashboard unter Worker, Einstellungen, Variablen und Geheimnisse).
 3. Code deployen. `wrangler.jsonc` enthält `"vars": { "ACCOUNTS": "on" }`. Ohne diese Variable ist der Login aus
    (`/api/account/*` = 404, Lobby ohne "Anmelden").

@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import type { ChallengeSteps } from '../../hooks/useRoomConnection';
 import type { PublicTableState } from '../../types/protocol';
 import TurnBanner from '../hud/TurnBanner';
 
@@ -16,6 +17,7 @@ interface Props {
   status?: ReactNode;
   /** Competitive tables have no invite link. */
   hideInvite?: boolean;
+  challengeSteps?: ChallengeSteps | null;
 }
 
 /**
@@ -25,7 +27,7 @@ interface Props {
  */
 export default function MobileTopHud({
   state, mySeatIndex, blindsLabel, showBB, onToggleBB, copied, onInvite,
-  onRanking, onMenu, status, hideInvite = false,
+  onRanking, onMenu, status, hideInvite = false, challengeSteps = null,
 }: Props) {
   return (
     <header className="m-hud" data-qa="mobile-hud">
@@ -60,7 +62,7 @@ export default function MobileTopHud({
         )}
       </div>
       {/* Waiting / spectating between hands: the centre stays empty instead of "Warte auf Spieler". */}
-      <div className="m-hud-mid">{state && state.street !== 'waiting' && <TurnBanner state={state} mySeatIndex={mySeatIndex} showPause />}</div>
+      <div className="m-hud-mid">{state && state.street !== 'waiting' && <TurnBanner state={state} mySeatIndex={mySeatIndex} showPause challengeSteps={challengeSteps} />}</div>
       <nav className="m-hud-right" aria-label="Tischsteuerung">
         <button type="button" className="m-icon" data-qa="ranking" aria-label="Rangliste öffnen" onClick={onRanking}>
           <span className="kyoto-ui-icon kyoto-ui-icon--ranking" aria-hidden />

@@ -5,12 +5,9 @@ import {
   signInWith,
   signOut,
   useAccount,
-  type ProviderId,
   type ReturnResult,
 } from '../../account/accountStore';
-import ProviderMark from './ProviderMark';
-
-const PROVIDER_NAME: Record<ProviderId, string> = { google: 'Google', discord: 'Discord' };
+import SignIn, { joinNames, PrivacyLink, PROVIDER_NAME } from './SignIn';
 
 /** One line after coming back from Google / Discord. */
 const RETURN_LINE: Record<ReturnResult, string> = {
@@ -23,10 +20,6 @@ const RETURN_LINE: Record<ReturnResult, string> = {
   aus: 'Diese Anmeldung ist gerade nicht verfügbar.',
   abgemeldet: 'Du bist nicht mehr angemeldet. Bitte zuerst anmelden.',
 };
-
-const PrivacyLink = () => <a className="lc-account-privacy" href="/datenschutz" data-qa="privacy">Datenschutz</a>;
-
-const joinNames = (ps: ProviderId[]) => ps.map((p) => PROVIDER_NAME[p]).join(' und ');
 
 /**
  * "Konto" reading view, opened from the name in the top line. Same editorial sheet as Rangliste and Shop: type and
@@ -77,19 +70,7 @@ export default function AccountSheet() {
           </div>
         </header>
         {line && <p className="lc-account-line" role="status" data-qa="account-line">{line}</p>}
-        <div className="lc-account-actions">
-          {providers.map((p) => (
-            <button key={p} type="button" className={`lc-signin is-${p}`} onClick={() => signInWith(p)} data-qa={`signin-${p}`}>
-              <ProviderMark provider={p} />
-              Mit {PROVIDER_NAME[p]} anmelden
-            </button>
-          ))}
-          {providers.length === 0 && <p className="lc-sheet-sub">Gerade ist keine Anmeldung eingerichtet.</p>}
-        </div>
-        <p className="lc-account-fine">
-          Wir bekommen von {joinNames(providers.length ? providers : ['google', 'discord'])} nur eine Kennung und deinen
-          Anzeigenamen, keine E-Mail und keine Kontakte. <PrivacyLink />
-        </p>
+        <SignIn providers={providers} />
       </section>
     );
   }

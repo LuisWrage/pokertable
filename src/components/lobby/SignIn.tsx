@@ -1,0 +1,28 @@
+import { signInWith, type ProviderId } from '../../account/accountStore';
+import ProviderMark from './ProviderMark';
+
+export const PROVIDER_NAME: Record<ProviderId, string> = { google: 'Google', discord: 'Discord' };
+export const joinNames = (ps: ProviderId[]) => ps.map((p) => PROVIDER_NAME[p]).join(' und ');
+
+export const PrivacyLink = () => <a className="lc-account-privacy" href="/datenschutz" data-qa="privacy">Datenschutz</a>;
+
+/** The sign-in buttons and what the club learns through them. */
+export default function SignIn({ providers }: { providers: ProviderId[] }) {
+  return (
+    <>
+      <div className="lc-account-actions">
+        {providers.map((p) => (
+          <button key={p} type="button" className={`lc-signin is-${p}`} onClick={() => signInWith(p)} data-qa={`signin-${p}`}>
+            <ProviderMark provider={p} />
+            Mit {PROVIDER_NAME[p]} anmelden
+          </button>
+        ))}
+        {providers.length === 0 && <p className="lc-sheet-sub">Gerade ist keine Anmeldung eingerichtet.</p>}
+      </div>
+      <p className="lc-account-fine">
+        Wir bekommen von {joinNames(providers.length ? providers : ['google', 'discord'])} nur eine Kennung und deinen
+        Anzeigenamen, keine E-Mail und keine Kontakte. <PrivacyLink />
+      </p>
+    </>
+  );
+}

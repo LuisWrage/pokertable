@@ -1,13 +1,17 @@
 /**
- * The simulated field of the test season. Nobody's numbers are typed in: every player has a skill, an own rhythm and
+ * The simulated field of the running season. Nobody's numbers are typed in: every player has a skill, an own rhythm and
  * a first day, and plays sessions from the season start until `now`. Each session is booked with the same RP rules
- * as a real one (`calculateSessionRpDelta`, tier multipliers, unlock limits, the floor at 0), so net BB, hands, RP
- * and league always fit together, some players lose, and the table moves over the evening.
+ * as a real one (`calculateSessionRpDelta`, tier multipliers, unlock limits, the floor at 0) and brings what challenges
+ * bring in so many hands, so net BB, hands, RP and league always fit together, some players lose, and the table moves
+ * over the evening.
  *
  * Deterministic: the same moment gives the same table on every device. No I/O, no clock (time comes in).
  * Replace `seasonFieldAt` by a server read once real ranked results are stored; the UI only knows `FieldPlayer`.
  */
+import { AveragePlayer } from '../challenges/averagePlayer';
+import { dayNumber, startOfDay } from '../utils/germanTime';
 import { calculateSessionRpDelta } from './competitiveEngine';
+import { seasonAt, type Season } from './season';
 import { COMPETITIVE_TIERS, type CompetitiveTier } from './tiers';
 
 export interface FieldPlayer {
@@ -21,11 +25,8 @@ export interface FieldPlayer {
 }
 
 const DAY_MS = 24 * 60 * 60 * 1000;
-/** First day of the simulated season, a Saturday. */
-export const SEASON_START_MS = Date.UTC(2026, 7, 1);
-const FIRST_WEEKDAY = new Date(SEASON_START_MS).getUTCDay();
-/** Berlin winter time: sessions cluster in the evening of the players, not of UTC. */
-const EVENING_SHIFT_MS = -60 * 60 * 1000;
+/** The day challenges came to the club: from here on they count for everybody, simulated or not. */
+const CHALLENGES_FROM_MS = startOfDay(dayNumber(Date.UTC(2026, 11, 24)));
 
 /** People one also meets at the tables, plus some who only show up here. At most 18 characters. */
 export const SEASON_CAST: readonly string[] = [
@@ -97,26 +98,32 @@ function tierFor(rp: number, stepDown: boolean): CompetitiveTier {
   return COMPETITIVE_TIERS[Math.max(0, i - (stepDown ? 1 : 0))]!;
 }
 
+/** Midnights in Germany from the first day of the season until `end`; the evening of a session is the players' evening. */
+function dawnsOf(season: Season, end: number): number[] {
+  const first = dayNumber(season.startMs);
+  return Array.from({ length: Math.max(0, dayNumber(end) - first) + 1 }, (_, day) => startOfDay(first + day));
+}
+
 /** Plays the season of one player and reads the standing at each of the given moments (ascending). */
-function playSeason(name: string, moments: readonly number[]): Array<Standing | null> {
-  const r = rngOf(seedOf(`s1:${name}`));
+function playSeason(season: Season, dawns: readonly number[], name: string, moments: readonly number[]): Array<Standing | null> {
+  const r = rngOf(seedOf(`${season.id.toLowerCase()}:${name}`));
   const skill = Math.max(-2, Math.min(2, normal(r))) * SKILL_SPREAD;
   // Most play about once a day, a few play all evening. Whoever keeps losing sits down less often.
   const perDay = Math.min(6, 1.1 * Math.exp(normal(r) * 0.9)) * (skill < -2 ? 0.45 : 1);
   const firstDay = r() < 0.4 ? Math.floor(r() * 3) : Math.floor(-Math.log(1 - r()) * 30);
   const lastDay = r() < 0.12 ? firstDay + 3 + Math.floor(r() * 30) : Infinity;
 
+  const firstWeekday = (dayNumber(dawns[0]!) + 4) % 7; // 1 January 1970 was a Thursday
   const at: Standing = { rp: 0, netBb: 0, hands: 0 };
+  const challenges = new AveragePlayer();
   const read: Array<Standing | null> = [];
-  const end = moments[moments.length - 1]!;
   const until = (t: number) => {
     while (read.length < moments.length && moments[read.length]! < t) read.push(at.hands > 0 ? { ...at } : null);
   };
 
-  for (let day = firstDay; day <= lastDay; day++) {
-    const dawn = SEASON_START_MS + day * DAY_MS + EVENING_SHIFT_MS;
-    if (dawn > end) break;
-    const weekday = (FIRST_WEEKDAY + day) % 7;
+  for (let day = firstDay; day <= lastDay && day < dawns.length; day++) {
+    const dawn = dawns[day]!;
+    const weekday = (firstWeekday + day) % 7;
     const mean = perDay * (weekday === 0 || weekday === 6 ? 1.4 : 0.9);
     const today: Array<{ endsAt: number; extra: number; luck: number; stepDown: boolean }> = [];
     // Poisson count. The whole day is drawn before any of it is read, so a later moment never changes an earlier one.
@@ -133,6 +140,7 @@ function playSeason(name: string, moments: readonly number[]): Array<Standing | 
       const bb = Math.min(CASH_OUT_BB, Math.max(-BUY_IN_BB, (winRate * hands) / 100 + s.luck * SWING_BB * Math.sqrt(hands)));
       const chips = Math.round((bb * tier.bigBlind) / tier.smallBlind) * tier.smallBlind;
       at.rp = Math.max(0, at.rp + calculateSessionRpDelta(chips, tier.bigBlind, tier));
+      if (s.endsAt >= CHALLENGES_FROM_MS) at.rp += challenges.play(hands, day);
       at.netBb = Math.round((at.netBb + chips / tier.bigBlind) * 10) / 10;
       at.hands += hands;
     }
@@ -153,15 +161,17 @@ export function seasonFieldAt(now: number): readonly FieldPlayer[] {
   const step = Math.floor(now / FIELD_STEP_MS);
   if (last?.step === step) return last.field;
   const t = step * FIELD_STEP_MS;
+  const season = seasonAt(t);
+  const dawns = dawnsOf(season, t);
   const seasons = SEASON_CAST.map((name) => {
-    const [before, today] = playSeason(name, [t - DAY_MS, t]);
+    const [before, today] = playSeason(season, dawns, name, [t - DAY_MS, t]);
     return { name, before: before ?? null, today: today ?? null };
   });
   const yesterday = seasons.flatMap((s) => (s.before ? [s.before.rp] : []));
   const field = seasons.flatMap(({ name, before, today }) =>
     today
       ? [{
-          id: `s1-${name}`,
+          id: `${season.id.toLowerCase()}-${name}`,
           name,
           ...today,
           placeYesterday: before ? 1 + yesterday.filter((rp) => rp > before.rp).length : null,

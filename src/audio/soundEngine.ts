@@ -30,6 +30,7 @@ export type SoundEvent =
   | 'timerTick'
   | 'winHero'
   | 'stickerPop'
+  | 'stickerAngry'
   | 'tomatoThrow'
   | 'tomatoSplat'
   | 'uiSwitch'
@@ -78,6 +79,7 @@ export const SOUND_SPECS: Record<SoundEvent, SoundSpec> = {
   timerTick: { variants: ['timer-tick'], baseGain: 0.3, cooldownMs: 850, vary: false, synth: 'chipTick' },
   cardDeal: { variants: ['card-deal-1', 'card-deal-2'], baseGain: 0.38, cooldownMs: 35, vary: true, synth: 'cardDeal' },
   stickerPop: { variants: ['sticker-pop'], baseGain: 0.5, cooldownMs: 60, vary: true, synth: 'emojiPop' },
+  stickerAngry: { variants: ['sticker-angry'], baseGain: 0.5, cooldownMs: 60, vary: true },
   chipSingle: { variants: ['chip-single'], baseGain: 0.45, cooldownMs: 30, vary: true, synth: 'chipTick' },
   turnChime: { variants: ['turn-chime'], baseGain: 0.5, cooldownMs: 300, vary: false, synth: 'turnPing' },
   cardToss: { variants: ['card-toss'], baseGain: 0.5, vary: true, synth: 'cardFlip' },

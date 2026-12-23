@@ -45,11 +45,11 @@ liegt in `party/table/`, eine Datei je Thema:
 | Wer dabei ist | `connections` (Verbindungen, Passwort), `seating` (hinsetzen, aufstehen), `chairs` (wer welchen Platz bekommt), `hostControls` (Rechte des Hosts), `setup` (Regeln des Tisches) |
 | Die Hand | `dealing` (austeilen), `betting` (Setzrunden), `handEnd` (Showdown, Auszahlung), `reveal` (Karten zeigen), `settlement` (Buchung), `phaseClock` (die Uhr, die eine Pause anhält) |
 | Bots | `bots` (kommen und gehen), `arrivals` (wann), `botNames`, `botTurns` (spielen), `botSocial` (Sticker, Tomaten) |
-| Drumherum | `competitive` (Abwesenheit, Rauswurf, Abrechnung), `matchmaking` (Tischsuche), `emotes`, `messages` (was Spieler schicken), `view` (was jeder sehen darf) |
+| Drumherum | `competitive` (Abwesenheit, Rauswurf, Abrechnung), `challenges` (Siege für die Konten zählen), `matchmaking` (Tischsuche), `emotes`, `messages` (was Spieler schicken), `view` (was jeder sehen darf) |
 | Gemeinsam | `table` (der Tisch, der alles verbindet), `model` (Daten), `options` (Zeiten und Grenzen) |
 
-**4. Die Datenbank (D1, `migrations/`).** Zwei Dinge liegen dort: jede fertige Hand der Competitive-Tische und die Konten.
-Private Runden werden nicht gespeichert.
+**4. Die Datenbank (D1, `migrations/`).** Drei Dinge liegen dort: jede fertige Hand der Competitive-Tische, die Konten und
+je Konto und Saison die Rangpunkte mit den Challenges. Private Runden werden nicht gespeichert.
 
 ## Eine Hand, Schritt für Schritt
 
@@ -61,6 +61,24 @@ Private Runden werden nicht gespeichert.
 5. Am Ende teilt er den Pot, auch mit Side Pots, und beginnt nach einer Pause die nächste Hand.
 6. An Competitive-Tischen schreibt er die Hand erst in seinen eigenen Speicher und schickt sie dann an die Datenbank.
    Klappt das nicht, versucht er es wieder. Eine Hand kommt genau einmal an.
+7. An allen öffentlichen Tischen zählt der Server die Hand für jedes angemeldete Konto (siehe „Rangpunkte und Challenges“).
+
+## Rangpunkte und Challenges
+
+Rangpunkte (RP) gibt es nur mit Konto, und nur der Server zählt sie. Wer an einem Tisch sitzt, liest der Eingang aus der
+Anmeldung und sagt es dem Tisch; was der Browser behauptet, zählt nicht.
+
+- **Competitive** geht nur mit Konto. Den Platz vergibt immer die Tischsuche, ein ausgedachter Tisch-Code öffnet nichts.
+- **Challenges** zählen an allen öffentlichen Tischen, Casual und Competitive, ab drei Spielern in der Hand. Private Runden
+  zählen nicht, sonst könnten sich Freunde die Siege zuschieben, und die Einführungsrunde (`INTRO-…`) auch nicht: dort
+  sitzen nur Bots, und niemand hat es eilig. Welche Hände, Stufen und Punkte es gibt, steht in
+  `src/challenges/handbook.ts` (Handbuch und Meilensteine) und `tasks.ts` (Tag und Woche), wann ein Sieg zählt in
+  `party/challengeRules.ts`.
+- **Gebucht** wird in `worker/seasonBook.ts`. Jede Buchung hat eine Kennung und zählt einmal, auch wenn sie nach einem
+  Fehler noch einmal kommt. Antwortet die Datenbank länger als 40 Sekunden nicht, geht diese eine Buchung verloren und
+  steht im Protokoll; das Spiel läuft weiter.
+- **Eine Saison** (`src/competitive/season.ts`) beginnt für alle bei 0 RP. Saison 1 läuft bis zum 31. März 2027, danach
+  dauert jede ein Vierteljahr. Tage und Wochen richten sich nach der deutschen Uhr.
 
 ## Was wo gespeichert ist
 
@@ -71,7 +89,8 @@ Private Runden werden nicht gespeichert.
 | Fertige Hände der Competitive-Tische | Datenbank | dauerhaft |
 | Konto, Name, ausgerüsteter Look | Datenbank, wenn angemeldet | sonst nur im Browser |
 | Wie weit jemand das Spiel gelernt hat | Browser, mit Konto auch die Datenbank | es zählt immer der höhere Stand |
-| Bankroll, Rangpunkte, Sperren | **nur im Browser des Spielers** | lässt sich dort ändern, darf also nichts wert sein |
+| Rangpunkte, Challenges, vorzeitige Abbrüche | Datenbank, je Konto und Saison | Gäste haben keine |
+| Bankroll, Sperren | **nur im Browser des Spielers** | lässt sich dort ändern, darf also nichts wert sein |
 | Platz am Tisch | Browser, als geheimer Schlüssel | damit kommt man nach einem Abbruch zurück |
 
 Die Saison-Rangliste ist ausgerechnet, nicht gespeichert: `src/competitive/seasonField.ts` lässt erfundene Spieler nach den

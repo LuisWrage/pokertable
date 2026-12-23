@@ -1,9 +1,17 @@
-// Plays `hands` competitive hands in one room against the local sims (wrangler dev only), then exits.
-//   NO_PROXY=localhost node scripts/qa/ledger-play.mjs <ROOM_CODE> <hands> [name]
+// Plays `hands` Competitive hands at a table of the matchmaker against the local sims (npm run dev only), then exits.
+//   NO_PROXY=localhost node scripts/qa/ledger-play.mjs [hands] [name]
+import { signIn, someone } from './local-account.mjs';
+
 const BASE = process.env.BASE ?? 'http://localhost:8787';
-const [room, handsArg, name = 'Ledger'] = process.argv.slice(2);
+const [handsArg, name = 'Ledger'] = process.argv.slice(2);
 const want = Number(handsArg ?? 5);
-const ws = new WebSocket(`${BASE.replace('http', 'ws')}/parties/main/${room}`);
+const Cookie = await signIn(BASE, someone());
+const held = await fetch(`${BASE}/api/match/request`, {
+  method: 'POST', headers: { 'Content-Type': 'application/json', Cookie },
+  body: JSON.stringify({ playerId: `ledger_${someone()}`, pool: 'practice', tier: 'basalt', rating: 0, preference: 'fresh' }),
+}).then((r) => r.json());
+const room = held.roomCode;
+const ws = new WebSocket(`${BASE.replace('http', 'ws')}/parties/main/${room}`, { headers: { Cookie } });
 let me = null; const seen = new Set(); const errors = [];
 const done = new Promise((resolve, reject) => {
   const timer = setTimeout(() => reject(new Error(`timeout after ${seen.size} hands; errors ${errors.join(',')}`)), 30_000 + want * 20_000);
@@ -24,7 +32,7 @@ const done = new Promise((resolve, reject) => {
   };
 });
 await new Promise((r) => (ws.onopen = r));
-ws.send(JSON.stringify({ type: 'seat:join', seatIndex: 0, name, competitive: { buyIn: 1500, strikesInLast24h: 0, currentRp: 1200 } }));
+ws.send(JSON.stringify({ type: 'seat:join', seatIndex: 0, name, competitive: { buyIn: 1500, strikesInLast24h: 0, currentRp: 0 }, matchReservationId: held.reservationId }));
 try {
   await done;
   console.log(`played ${seen.size - 1} complete hands in ${room}`);
