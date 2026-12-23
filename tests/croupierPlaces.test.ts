@@ -117,10 +117,9 @@ describe('his movements', () => {
         figure.want(to);
         const after = watch(figure, 0.6, 6);
         const all = [...before, ...after];
-        for (let i = 1; i < all.length; i++) {
-          expect(Math.abs(all[i]!.lean - all[i - 1]!.lean), `${from} to ${to}`).toBeLessThan(3);
-          expect(Math.abs(all[i]!.up - all[i - 1]!.up), `${from} to ${to}`).toBeLessThan(0.08);
-        }
+        const steps = all.slice(1).map((now, i) => ({ lean: Math.abs(now.lean - all[i]!.lean), up: Math.abs(now.up - all[i]!.up) }));
+        expect(Math.max(...steps.map((step) => step.lean)), `${from} to ${to}`).toBeLessThan(3);
+        expect(Math.max(...steps.map((step) => step.up)), `${from} to ${to}`).toBeLessThan(0.08);
         expect(all.at(-1)!.up).toBe(0);
         const nudged = POSTURES[to].again ? 6.1 : 0.1;
         expect(Math.abs(all.at(-1)!.lean - POSTURES[to].lean)).toBeLessThan(nudged);

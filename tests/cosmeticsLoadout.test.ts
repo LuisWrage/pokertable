@@ -3,6 +3,7 @@ import { existsSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { PokerTable } from '../party/pokerTable';
 import { parseClientMessage } from '../party/clientMessages';
+import { KEEPSAKE_TASK } from '../src/challenges/keepsakes';
 import { createCasualEconomyAdapter } from '../src/engine/economyHooks';
 import { readFileSync } from 'node:fs';
 import {
@@ -10,7 +11,7 @@ import {
   smallItemsWithoutHome, validateBundles, validateCatalog,
 } from '../src/config/catalog.config';
 import {
-  BADGE_SRC, CHIP_SKIN_IDS, CHIP_SKIN_SRC, DECK_BACK_SRC, DECK_IDS, FRAME_IDS, STICKERS, THROW_ART, WIN_IDS, canEquip, tryOnLook,
+  BADGE_IDS, BADGE_SRC, CHIP_SKIN_IDS, CHIP_SKIN_SRC, DECK_BACK_SRC, DECK_IDS, FRAME_IDS, STICKERS, THROW_ART, WIN_IDS, canEquip, tryOnLook,
   canUseSticker, emoteBar, equipBundle, equipState, sanitizeLoadout, tableLoadout,
 } from '../src/cosmetics/loadout';
 import { WIN_MOMENT_MIN_BB, ensoPath, goldSeam, sakuraPetals, shouldPlayWinMoment } from '../src/cosmetics/winMoment';
@@ -344,6 +345,15 @@ describe('assortment v2 (luis 2026-12-21: "alles genau so wie du es empfohlen ha
     // A set without a win moment leaves the earned one on.
     expect(equipBundle({ win: 'win_gold_seam' }, ['frame_bamboo']).loadout).toEqual({ win: 'win_gold_seam', frame: 'frame_bamboo' });
     expect(tryOnLook({}, ['win_gold_seam']).look.win).toBe('win_gold_seam');
+  });
+
+  it('every badge has its picture, and the two of the rarest hands are only for those who won them', () => {
+    for (const id of BADGE_IDS) expect(existsSync(resolve('public', `.${BADGE_SRC[id]}`)), id).toBe(true);
+    for (const id of ['badge_straight_flush', 'badge_royal_flush'] as const) {
+      expect(KEEPSAKE_TASK[id], id).toBeTruthy();
+      expect(sanitizeLoadout({ badge: id })).toEqual({});
+      expect(sanitizeLoadout({ badge: id }, [id])).toEqual({ badge: id });
+    }
   });
 
   it('the table shows chip set and win moment of a seat to everyone', async () => {
