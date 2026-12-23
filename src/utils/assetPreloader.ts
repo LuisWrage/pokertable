@@ -1,5 +1,5 @@
 import { BADGE_SRC, CHIP_SKIN_SRC, DECK_BACK_SRC, STICKERS, THROW_ART } from '../cosmetics/loadout';
-import { CARD_BACK_SOURCES, EMBLEM_SRC, STONE_SRC, STOOL_SRC, TABLE_SRC } from '../config/assets';
+import { CARD_BACK_SOURCES, EMBLEM_SRC, PASSING_TABLE_PORTRAIT_SRC, PASSING_TABLE_SRC, STONE_SRC, STOOL_SRC, TABLE_SRC } from '../config/assets';
 import { cardSrc } from '../components/common/game';
 import type { CardCode } from '../types/protocol';
 import { CHIP_DENOMINATIONS, KYOTO_CLAY_CHIPS } from './chipBreakdown';
@@ -36,4 +36,16 @@ export function preloadClubAssets(): void {
     ...Object.values(BADGE_SRC),
   ];
   for (const src of art) new Image().src = src;
+}
+
+const passing: HTMLImageElement[] = [];
+
+/** The ride to the next table starts with the tap, so its pictures are there before (only where the button is). */
+export function preloadPassingTables(): void {
+  if (passing.length > 0) return;
+  for (const src of [PASSING_TABLE_SRC, PASSING_TABLE_PORTRAIT_SRC]) {
+    const img = new Image();
+    img.src = src;
+    passing.push(img);
+  }
 }

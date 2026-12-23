@@ -70,6 +70,7 @@ Judge looks only by screenshots (`scripts/qa/gallery.mjs`), never by reading the
 - One curve (`--ease-glide`). Lights swell softly and fade long: `kyoto-light-bell` at the stools, at least 220ms up and 600ms down at the screen edge (luis, 2026-12-16: the short pulse looked cheap). Pulses overlay each other, they never restart; turn rings stay in place and cross-fade (`utils/turnHandoff.ts`).
 - No edge light for a fold.
 - Buttons are matte: no gradient, no gloss.
+- "Nächster Tisch" (luis, 2026-12-23: the loading screen "löst kein dopamin aus und sieht noch zu unfertig aus") is a ride, not a loading screen: one camera glides through the club, the old table moves out, others pass, the new one rolls in and the lamps come up. No spinner, no loading text, no room code. It lasts as long as the new table needs to answer (`src/room/tableRide.ts`, pictures from `scripts/build-passing-tables.mjs`, `scripts/qa/table-ride.mjs`).
 - "Weniger Bewegung" in the system settings replaces flights by fades.
 
 ## Stickers

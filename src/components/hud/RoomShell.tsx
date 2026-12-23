@@ -9,6 +9,7 @@ import { useHeroTimerTicks } from '../../hooks/useHeroTimerTicks';
 import { useRoomConnection } from '../../hooks/useRoomConnection';
 import { useCompetitiveSession } from '../../hooks/useCompetitiveSession';
 import { useNextTable } from '../../hooks/useNextTable';
+import { useRideArrival } from '../../room/tableRide';
 import { useStickers } from '../../hooks/useStickers';
 import { useTableSounds } from '../../hooks/useTableSounds';
 import { useTomatoThrow } from '../../hooks/useTomatoThrow';
@@ -337,6 +338,8 @@ export default function RoomShell({ roomCode, inviteKey, navigate }: Props) {
     />
   );
 
+  const stillRiding = useRideArrival(roomCode, state, !!conn.fatal || !!conn.passwordPrompt);
+  if (!state && stillRiding) return null;
   if (!state) {
     return conn.passwordPrompt ? (
       <RoomGate>
@@ -375,7 +378,7 @@ export default function RoomShell({ roomCode, inviteKey, navigate }: Props) {
       <BetDraftProvider value={betDraft}>
       <CompetitiveTableContext.Provider value={compTableApi}>
       <div className={`m-room${competitive ? ' is-competitive' : ''}`} data-qa="mobile-room" data-layout="portrait" onPointerDown={() => soundEngine.unlock()}>
-        <div className="m-floor" aria-hidden />
+        <div className="m-floor" data-ride-panel aria-hidden />
         <TableEdgeGlow state={state} me={me} mySeatIndex={mySeatIndex} />
         <MobileTopHud
           state={state}
@@ -391,7 +394,7 @@ export default function RoomShell({ roomCode, inviteKey, navigate }: Props) {
           hideInvite={hideInvite}
         />
 
-        <main className="m-table-zone">
+        <main className="m-table-zone" data-ride-panel>
           <MobilePortraitTable
             state={state}
             mySeatIndex={mySeatIndex}
