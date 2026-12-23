@@ -2,8 +2,8 @@
  * Floppy, the little croupier (src/croupier, components/croupier): every explanation of a first hand, one after the
  * other. His note stays inside the window, next to him, and off the own cards, the own stool and the button he
  * explains. While he is asked a tap only explains and sends nothing. "Hab ich verstanden", the switch in the menu, the
- * clock that ran out, and the intro round of a new player.
- *   node scripts/qa/floppy.mjs [WxH:seats,...] [hand|alone|understood|slow|reduced|intro]
+ * clock that ran out, the intro round of a new player, and a table that plays on when he breaks.
+ *   node scripts/qa/floppy.mjs [WxH:seats,...] [hand|alone|understood|slow|reduced|broken|intro]
  */
 import { BASE, MockRoom, heroDeck, launch, openPage, raiseThenFold, settle, shot } from './harness.mjs';
 
@@ -43,12 +43,13 @@ const lookAt = (page, button) => page.evaluate((action) => {
 
 /** Plays one hand against scripted opponents; the page belongs to somebody who has never played. */
 async function scene(browser, { w, h, seats, options = {}, stored = {} }) {
-  const page = await openPage(browser, { w, h, ...options, newcomer: true });
+  const page = await openPage(browser, { w, h, ...options, floppy: 'explains' });
   const room = await new MockRoom({
     seats, roomCode: 'CLUB-QA234', decks: [heroDeck(seats, ['7D', '7S'], ['KH', '7C', '4D', '2S', 'JC']), heroDeck(seats)],
     timings: { showdownHoldMs: 60_000, showWindowMs: 60_000 }, ...options.room,
   }).init();
   await page.addInitScript((p) => {
+    if (p.broken) delete HTMLCanvasElement.prototype.getContext;
     if (!localStorage.getItem('pokerclub:croupier')) localStorage.setItem('pokerclub:croupier', JSON.stringify({ hands: 0, understood: false, seen: [], on: true, ...p }));
   }, stored);
   await room.attach(page);
@@ -180,9 +181,21 @@ const tooSlow = (id) => async ({ page, room, qa, says }) => {
   await qa('croupier-done').click();
 };
 
+/** He cannot be drawn: the hand goes on without him. */
+const broken = (id) => async ({ page, room, qa }) => {
+  await room.start();
+  await room.runTo(0, raiseThenFold(25));
+  await settle(page, 1500);
+  check((await qa('croupier').count()) === 0, id, 'he is gone');
+  await page.locator('[data-action="call"]').click();
+  await settle(page, 300);
+  check(room.actions().length === 1, id, 'the table plays on');
+  page.errors.length = 0; // the error is what this scene is about
+};
+
 /** A new player with a name opens an intro table: seated at once, others are there, no own clock. */
 async function introRound(browser, id, w, h) {
-  const page = await openPage(browser, { w, h, newcomer: true });
+  const page = await openPage(browser, { w, h, floppy: 'explains' });
   const room = await new MockRoom({ roomCode: 'INTRO-QA2B0001', frozen: false, timings: { botThinkMs: 500, autoStartDelayMs: 500, showWindowMs: 7000, showdownHoldMs: 10_000 } }).init();
   try {
     await page.addInitScript(() => {
@@ -203,7 +216,12 @@ async function introRound(browser, id, w, h) {
     const bad = await lookAt(page);
     check(bad.length === 0, id, `after the last hand he says goodbye ${bad.join(', ')}`);
     await shot(page, `floppy/${id.replace(/\W+/g, '-')}`);
-    check(/Nächster Tisch/.test(await page.locator('[data-qa="croupier-done"]').textContent()), id, 'and shows the way to the next table');
+    const on = page.locator('[data-qa="croupier-done"]');
+    check(/Nächster Tisch/.test(await on.textContent()), id, 'and shows the way to the next table');
+    await page.route('**/api/match/watch', (r) => r.fulfill({ json: { roomCode: 'CASUAL-QA2B0002' } }));
+    await on.click();
+    await page.waitForURL(/CASUAL-QA2B0002/, { timeout: 10_000 });
+    check(true, id, 'which is a normal public round');
   } catch (e) {
     await shot(page, `floppy/${id.replace(/\W+/g, '-')}-threw`);
     check(false, id, `threw: ${String(e).split('\n')[0]}`);
@@ -223,6 +241,7 @@ try {
     understood: [o, enough],
     alone: [{ ...o, stored: { seen: [...known, 'fold', 'call', 'raise'] } }, alone],
     slow: [{ ...o, stored: { seen: known }, options: { room: { frozen: false, timer: 10 } } }, tooSlow],
+    broken: [{ ...o, stored: { broken: true } }, broken],
     reduced: [{ ...o, options: { reducedMotion: 'reduce' } }, firstHand],
   };
   const wanted = (name) => !only || only === name;

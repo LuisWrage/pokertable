@@ -25,7 +25,7 @@ async function run(browser, w, h, seats) {
     if (!ok) fails.push(`${id} ${msg}`);
   };
   const room = await new MockRoom({ seats, frozen: false, timings: { showdownHoldMs: 60000 } }).init();
-  const page = await openPage(browser, { w, h, dpr: 1 });
+  const page = await openPage(browser, { w, h, dpr: 1, floppy: 'off' }); // he moves with the engine that is taken away below
   // The browser's own animation engine ignores the stepped clock; without it framer-motion falls back to its script loop.
   await page.addInitScript(() => { delete Element.prototype.animate; });
   await page.clock.install({ time: Date.now() });

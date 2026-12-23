@@ -22,7 +22,7 @@ async function run(browser, w, h, seats) {
   const id = `${w}x${h} ${seats}-max`;
   const check = (ok, msg) => { console.log(`${ok ? 'ok  ' : 'FAIL'} ${id} ${msg}`); if (!ok) fails.push(`${id} ${msg}`); };
   const room = await new MockRoom({ seats, frozen: false, timings: { showdownHoldMs: 60000 } }).init();
-  const page = await openPage(browser, { w, h, dpr: 1 });
+  const page = await openPage(browser, { w, h, dpr: 1, floppy: 'off' }); // he moves with the engine that is taken away below
   await page.addInitScript(() => { delete Element.prototype.animate; });
   const asked = new Set();
   await page.route('**/assets/chips/*', (route) => { asked.add(new URL(route.request().url()).pathname.split('/').pop()); });

@@ -40,7 +40,7 @@ async function run(browser, w, h, heroSet) {
     return st;
   };
   const room = await new MockRoom({ seats: 6, sb, bb, stack: bb * 100, frozen: false, patch, timings: { showdownHoldMs: 1500, showWindowMs: 1500, autoStartDelayMs: 600 } }).init();
-  const page = await openPage(browser, { w, h, dpr: 1 });
+  const page = await openPage(browser, { w, h, dpr: 1, floppy: 'off' }); // he moves with the engine that is taken away below
   await page.addInitScript(() => { delete Element.prototype.animate; });
   await page.clock.install({ time: Date.now() });
   await room.attach(page);
