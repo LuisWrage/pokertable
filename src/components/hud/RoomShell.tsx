@@ -58,13 +58,14 @@ import { useReducedMotion } from '../../hooks/useReducedMotion';
 import CompetitiveLayer, { type AfkTarget } from '../competitive/CompetitiveLayer';
 import OrbitStatus from '../competitive/OrbitStatus';
 import { CompetitiveTableContext, type CompetitiveTableApi } from '../competitive/competitiveContext';
+import ErrorBoundary from '../common/ErrorBoundary';
 import type { CroupierProps } from '../croupier/Croupier';
 import { introFromRanked } from '../../croupier/introRound';
 import { CROUPIER_NAME } from '../../croupier/name';
 import { progress, useCroupierProgress } from '../../croupier/progress';
 import { useHandCount } from '../../croupier/useLessons';
 
-/** The helper for new players. A table without him still plays, so a file that is missing after a deploy is no error. */
+/** The helper for new players. A table without him still plays: neither a missing file nor an error in him stops a hand. */
 const Croupier = lazy<ComponentType<CroupierProps>>(() => import('../croupier/Croupier').catch(() => ({ default: () => null })));
 
 interface Props {
@@ -299,20 +300,22 @@ export default function RoomShell({ roomCode, inviteKey, navigate }: Props) {
   const croupierAway =
     stickersOpen || ledgerOpen || adminOpen || rankingOpen || exitOpen || !!afkTarget || joinSeat !== null || busted || (mobilePortrait && (raiseOpen || !!tomato.charge));
   const croupier = state && me && (
-    <Suspense fallback={null}>
-      <Croupier
-        state={state}
-        me={me}
-        fmt={fmtBet}
-        layout={layoutMode}
-        intro={introRound}
-        ranked={introRound && introFromRanked()}
-        away={croupierAway}
-        lifted={croupierSpeaks}
-        onLift={setCroupierSpeaks}
-        onNextTable={introFromRanked() ? exitToLobby : () => void search.next()}
-      />
-    </Suspense>
+    <ErrorBoundary instead={null}>
+      <Suspense fallback={null}>
+        <Croupier
+          state={state}
+          me={me}
+          fmt={fmtBet}
+          layout={layoutMode}
+          intro={introRound}
+          ranked={introRound && introFromRanked()}
+          away={croupierAway}
+          lifted={croupierSpeaks}
+          onLift={setCroupierSpeaks}
+          onNextTable={introFromRanked() ? exitToLobby : () => void search.next()}
+        />
+      </Suspense>
+    </ErrorBoundary>
   );
   const croupierSwitch = me && <KyotoSwitchRow checked={croupierOn} onChange={progress.switchOn} label={CROUPIER_NAME} note="Der kleine Croupier erklärt dir das Spiel" />;
   const spectatorCta = mobilePortrait && !!state && !me;

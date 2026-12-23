@@ -127,6 +127,8 @@ export default function Croupier({ state, me, fmt, layout, intro, ranked, away, 
       setReady(false);
     };
   }, [calm]);
+  // The player stood up, or he broke: the table goes back to its place.
+  useEffect(() => () => onLift(false), [onLift]);
   // The big sheets are fetched once the table stands, so they never compete with it.
   useEffect(() => {
     if (!ready || !on) return;
