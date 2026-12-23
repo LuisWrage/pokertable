@@ -70,4 +70,12 @@ describe('season book', () => {
     await book.count('acc_a', 'h2', win('quads'), next);
     expect(await book.view('acc_a', next)).toMatchObject({ seasonId: 'S2', rp: 11, season: { quads: 1 }, keepsakes: ['win_gold_seam'] });
   });
+
+  it('gives the badge of a straight flush and of a royal flush with the first win', async () => {
+    const { book } = withAccount('acc_a');
+    await book.count('acc_a', 'h1', win('straightFlush'), NOW);
+    expect((await book.standing('acc_a', NOW)).keepsakes).toEqual(['badge_straight_flush']);
+    await book.count('acc_a', 'h2', win('royalFlush'), NOW);
+    expect((await book.standing('acc_a', NOW)).keepsakes).toEqual(['badge_straight_flush', 'badge_royal_flush']);
+  });
 });

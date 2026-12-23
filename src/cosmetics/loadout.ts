@@ -30,6 +30,7 @@ export const CHIP_SKIN_IDS = ['chips_pearl', 'chips_sumi_lacquer', 'chips_copper
 export const WIN_IDS = ['win_sakura_wind', 'win_ink_stroke', 'win_gold_seam'] as const;
 export const BADGE_IDS = [
   'badge_origami', 'badge_tea_master', 'badge_season_01', 'badge_season_10', 'badge_season_25', 'badge_pass_07', 'badge_pass_28',
+  'badge_straight_flush', 'badge_royal_flush',
 ] as const;
 export const TITLE_IDS = ['title_quiet_shark', 'title_night_owl'] as const;
 export const BACKGROUND_IDS = ['bg_kyoto_night'] as const;
@@ -60,9 +61,17 @@ export const THROW_ART: Record<ThrowId, { flight: string; impact: string }> = {
 };
 export const throwItemId = (t: ThrowId) => `throw_${t}` as ItemId;
 
-export const BADGE_SRC: Record<BadgeId, string> = Object.fromEntries(
-  BADGE_IDS.map((id) => [id, `/assets/badges/${id.slice('badge_'.length)}.webp`]),
-) as Record<BadgeId, string>;
+export const BADGE_SRC: Record<BadgeId, string> = {
+  badge_origami: '/assets/badges/origami.webp',
+  badge_tea_master: '/assets/badges/tea_master.webp',
+  badge_season_01: '/assets/badges/season_01.webp',
+  badge_season_10: '/assets/badges/season_10.webp',
+  badge_season_25: '/assets/badges/season_25.webp',
+  badge_pass_07: '/assets/badges/pass_07.webp',
+  badge_pass_28: '/assets/badges/pass_28.webp',
+  badge_straight_flush: '/assets/badges/straight_flush.svg',
+  badge_royal_flush: '/assets/badges/royal_flush.svg',
+};
 export const BACKGROUND_SRC: Record<BackgroundId, string> = { bg_kyoto_night: '/assets/raster/floor-kyoto-night.webp' };
 
 /**

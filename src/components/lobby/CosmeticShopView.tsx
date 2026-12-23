@@ -164,13 +164,13 @@ function Fach({ slot, choice, worn, owned, onTry }: { slot: string; choice: Choi
   );
 }
 
-function Shelf({ title, slot, choices, worn, owned = [], onTry, small = false }: {
+function Shelf({ title, slot, choices, worn, owned, onTry, small = false }: {
   title: string;
   slot: keyof CosmeticLoadout;
   choices: Choice[];
   worn: string | undefined;
   /** Earned pieces of this account. */
-  owned?: readonly string[];
+  owned: readonly string[];
   onTry: (target: TryTarget) => void;
   small?: boolean;
 }) {
@@ -643,9 +643,9 @@ export default function CosmeticShopView({ owned }: { owned: readonly string[] }
         </div>
       </header>
 
-      <Shelf title="Kartenrücken" slot="deck" choices={DECKS} worn={loadout.deck} onTry={setTarget} />
-      <Shelf title="Hocker-Rahmen" slot="frame" choices={FRAMES} worn={loadout.frame} onTry={setTarget} />
-      <Shelf title="Chip-Set · alle Chips am Tisch, nur in deiner Ansicht" slot="chips" choices={CHIPSETS} worn={loadout.chips} onTry={setTarget} />
+      <Shelf title="Kartenrücken" slot="deck" choices={DECKS} worn={loadout.deck} owned={owned} onTry={setTarget} />
+      <Shelf title="Hocker-Rahmen" slot="frame" choices={FRAMES} worn={loadout.frame} owned={owned} onTry={setTarget} />
+      <Shelf title="Chip-Set · alle Chips am Tisch, nur in deiner Ansicht" slot="chips" choices={CHIPSETS} worn={loadout.chips} owned={owned} onTry={setTarget} />
       <Shelf title="Gewinn-Moment · nach einem Showdown oder ab 20 BB Pot" slot="win" choices={WINS} worn={loadout.win} owned={owned} onTry={setTarget} />
       <div className="lc-switch-row">
         <span id="fx-others-label">Gewinn-Momente der anderen dezent zeigen</span>
@@ -656,10 +656,10 @@ export default function CosmeticShopView({ owned }: { owned: readonly string[] }
         />
       </div>
       <EmoteShelf chosen={loadout.emotes} onChange={(ids) => wear({ emotes: ids })} />
-      <Shelf title="Wurf-Motiv für die verdiente Tomate" slot="throw" choices={THROWS} worn={loadout.throw} onTry={setTarget} small />
-      <Shelf title="Abzeichen am Hocker" slot="badge" choices={BADGES} worn={loadout.badge} onTry={setTarget} small />
-      <Shelf title="Titel über dem Namen" slot="title" choices={TITLES} worn={loadout.title} onTry={setTarget} small />
-      <Shelf title="Boden um den Tisch" slot="background" choices={FLOORS} worn={loadout.background} onTry={setTarget} />
+      <Shelf title="Wurf-Motiv für die verdiente Tomate" slot="throw" choices={THROWS} worn={loadout.throw} owned={owned} onTry={setTarget} small />
+      <Shelf title="Abzeichen am Hocker" slot="badge" choices={BADGES} worn={loadout.badge} owned={owned} onTry={setTarget} small />
+      <Shelf title="Titel über dem Namen" slot="title" choices={TITLES} worn={loadout.title} owned={owned} onTry={setTarget} small />
+      <Shelf title="Boden um den Tisch" slot="background" choices={FLOORS} worn={loadout.background} owned={owned} onTry={setTarget} />
 
       <SetShelf loadout={loadout} onTry={setTarget} />
       <SeasonNote />

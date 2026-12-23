@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { LOOK_LEVEL, botLook, lookForBot, lookSeed, wearableBySlot, type LookLevel } from '../party/botLook';
 import { REGULARS } from '../party/botNames';
 import { createProfile } from '../party/botProfile';
+import { KEEPSAKES } from '../src/challenges/keepsakes';
 import { canEquip, throwItemId, type CosmeticLoadout, type ThrowId } from '../src/cosmetics/loadout';
 import { createSeededRng } from '../src/engine/botBrain';
 
@@ -56,7 +57,7 @@ describe('bot looks (luis: "manche krass und manche weniger krass, manche nur 1"
           }
         }
       }
-      expect(seen.has('win_gold_seam')).toBe(false); // milestone, nobody can earn it yet
+      for (const id of KEEPSAKES) expect(seen.has(id), id).toBe(false); // earned with an account, bots have none
       // every piece that can be worn shows up on some bot
       const pool = wearableBySlot(now);
       for (const [slot, ids] of Object.entries(pool)) {
