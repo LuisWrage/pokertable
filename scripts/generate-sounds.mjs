@@ -43,6 +43,7 @@ const TRIM = {
   'dealer-move': { gate: 22, maxSec: 0.32 },
   'timer-tick': { gate: 20, maxSec: 0.16 },
   'sticker-pop': { gate: 24, maxSec: 0.45 },
+  'sticker-angry': { gate: 24, maxSec: 0.45 },
   'ui-switch': { gate: 18, maxSec: 0.14 },
   'slider-tick': { gate: 18, maxSec: 0.12 },
 };
@@ -67,6 +68,7 @@ export const SOUNDS = [
   ['timer-tick', 0.5, 0.8, 'Single ultra clean dry mechanical wristwatch tick, crisp subtle precision click, minimalist countdown cue, no reverb'],
   ['win-hero', 1.2, 0.65, 'Subtle refined luxury UI victory cue, two warm soft Rhodes electric piano and muted vibraphone notes ascending gently in a calm major interval, classy intimate private club feel, no arcade bells'],
   ['sticker-pop', 0.6, 0.75, 'Bright happy reward UI sound for sending an emoji reaction, quick sparkly upward two-note pluck pop with a soft glassy bell shimmer, cheerful satisfying dopamine feel, clean and crisp, instant attack, short tail, no reverb wash'],
+  ['sticker-angry', 0.6, 0.75, 'Short abstract angry UI sound for sending a furious emoji reaction, gritty detuned synth growl that bends sharply downward with a distorted buzzy snarl, frustrated madness, tense and dissonant, crisp instant attack, short tail, no voice, no reverb wash'],
   ['tomato-throw', 0.6, 0.7, 'Quick humorous light air whoosh of a small soft object thrown in an arc through the air, clean dry studio foley'],
   ['tomato-splat', 0.7, 0.75, 'Crisp comedic wet ripe tomato splat hitting a solid surface cleanly, punchy juicy squish impact with short tail, studio foley, funny but not overly loud or gross'],
   ['ui-switch', 0.5, 0.8, 'Ultra subtle precision tactile mechanical micro-switch click, refined Apple-like haptic toggle tick, dry and quiet'],

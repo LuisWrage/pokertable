@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { soundEngine } from '../audio/soundEngine';
 import { tableStateCues } from '../audio/tableCues';
+import { emoteSound } from '../audio/emoteSound';
 import type { EmojiEvent } from './useRoomConnection';
 import type { PublicTableState } from '../types/protocol';
 
@@ -29,7 +30,7 @@ export function useTableSounds(state: PublicTableState | null, mySeatIndex: numb
     const last = emojiEvents[emojiEvents.length - 1];
     if (last && last.key !== lastEmojiKey.current) {
       lastEmojiKey.current = last.key;
-      if (emojiOn) soundEngine.play('stickerPop');
+      if (emojiOn) soundEngine.play(emoteSound(last.emojiId));
     }
   }, [emojiEvents, emojiOn]);
 
