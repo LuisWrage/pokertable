@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
+import { pictureOfRoom, startRide } from '../room/tableRide';
 import { watchCasual } from '../utils/publicCasual';
 import type { Navigate } from './useRoute';
 
-/** "Nächster Tisch": looks for another public table and goes there. One search at a time; leaving the room ends it. */
+/** "Nächster Tisch": looks for another public table and rides there (room/tableRide.ts). One search at a time; leaving the room ends it. */
 export function useNextTable(roomCode: string, disconnect: () => void, navigate: Navigate) {
   const [searching, setSearching] = useState(false);
   const [error, setError] = useState('');
@@ -18,8 +19,10 @@ export function useNextTable(roomCode: string, disconnect: () => void, navigate:
     try {
       const code = await watchCasual(roomCode, controller.signal);
       if (!controller.signal.aborted) {
+        const leaving = pictureOfRoom();
         disconnect();
         navigate('/room/' + code);
+        if (leaving) startRide(code, leaving);
       }
     } catch (err) {
       if (!controller.signal.aborted) setError(err instanceof Error ? err.message : 'Bitte erneut versuchen.');

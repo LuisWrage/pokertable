@@ -35,6 +35,7 @@ const CHECKS = [
   [CORE, 'table-logic'],
   [CORE, 'swipe-fold'],
   ['', 'public-table'],
+  [ALONE, 'table-ride'],
   ['', 'settlement-pause'],
   ['', 'winner-identity'],
   [ALONE, 'uncalled-return'],
