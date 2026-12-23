@@ -86,6 +86,8 @@ export interface MobilePortraitTableProps {
   onTomatoTarget?: (seatIndex: number) => void;
   canRevealBoard?: boolean;
   onRevealBoard?: () => void;
+  /** The croupier explains something at the front: the table makes room for him. */
+  croupierSpeaks?: boolean;
 }
 
 const NO_FX: SeatActionEvent[] = [];
@@ -162,12 +164,13 @@ function useStageFit(zoneRef: RefObject<HTMLDivElement | null>, minH: number): {
 }
 
 /**
- * The amount row (or the sticker row) opens above the action buttons and lies over the lower end of the table zone. The table makes room
+ * The amount row (or the sticker row, or the croupier with his note) opens above the action buttons and lies over the lower end of the table zone. The table makes room
  * with one calm transform (moved up, a little smaller) instead of being laid out again: no anchor changes, so chips
  * in flight, cards and timers keep running on their own coordinates. Returns the stage style, or undefined.
  */
-function useStageLift(zoneRef: RefObject<HTMLDivElement | null>, open: 'raise' | 'stickers' | null, stage: { h: number; airTop: number }): CSSProperties | undefined {
-  const [need, setNeed] = useState(0);
+function useStageLift(zoneRef: RefObject<HTMLDivElement | null>, open: 'raise' | 'stickers' | 'croupier' | null, stage: { h: number; airTop: number }): CSSProperties | undefined {
+  const [measured, setNeed] = useState(0);
+  const need = open === 'croupier' ? CROUPIER_ROOM : measured;
   // The stickers clear the floor first, then the table comes down onto it (never through each other).
   const wasStickers = useRef(false);
   if (open) wasStickers.current = open === 'stickers';
@@ -196,6 +199,8 @@ function useStageLift(zoneRef: RefObject<HTMLDivElement | null>, open: 'raise' |
     ['--unlift' as string]: (1 / scale).toFixed(4),
   };
 }
+/** The croupier stands on the edge of the dock and holds his note beside him, up to three lines high (px). */
+const CROUPIER_ROOM = 154;
 /** Head start of the leaving stickers before the table settles back (ms). */
 const STICKERS_CLEAR_MS = 110;
 /** Gap between the amount row and the action buttons (px, `.m-raise` in portrait.css). */
@@ -242,7 +247,7 @@ function OppCards({ seat, at, shownAt, mask, lookOf, handId, g, order, lead }: {
   const throwTo = { '--tx': `${to.x - at.x}cqw`, '--ty': `${to.y - at.y}cqw` } as CSSProperties;
   return (
     <SeatDeck deck={seat.deck}>
-    <div className={`pt-at ${shown ? 'kyoto-z-shown' : 'kyoto-z-cards'}`} style={{ ...cssAt(at), ...throwTo }}>
+    <div className={`pt-at ${shown ? 'kyoto-z-shown' : 'kyoto-z-cards'}`} style={{ ...cssAt(at), ...throwTo }} data-cards-seat={seat.seatIndex}>
       <AnimatePresence custom={folded}>
         {hasCards && !folded && (
           <motion.div
@@ -288,7 +293,7 @@ function OppCards({ seat, at, shownAt, mask, lookOf, handId, g, order, lead }: {
 export default function MobilePortraitTable({
   state, mySeatIndex, emojiEvents, emojiMuted, showBB, onEmptySeat,
   stickerOpen, onStickerOpenChange, stickerRow, sentSticker, overlay, heroCaption, onInvite,
-  tomatoEvents, tomatoSound = true, tomatoTargeting = false, onTomatoTarget, canRevealBoard = false, onRevealBoard,
+  tomatoEvents, tomatoSound = true, tomatoTargeting = false, onTomatoTarget, canRevealBoard = false, onRevealBoard, croupierSpeaks = false,
 }: MobilePortraitTableProps) {
   const zoneRef = useRef<HTMLDivElement>(null);
   const stageRef = useRef<HTMLDivElement>(null);
@@ -298,7 +303,7 @@ export default function MobilePortraitTable({
   const H = g.h;
   const betDraft = useBetDraft();
   const raising = !!betDraft?.raiseOpen && betDraft.opts.isMyTurn && betDraft.opts.canRaise;
-  const lift = useStageLift(zoneRef, raising ? 'raise' : stickerOpen ? 'stickers' : null, {
+  const lift = useStageLift(zoneRef, raising ? 'raise' : stickerOpen ? 'stickers' : croupierSpeaks ? 'croupier' : null, {
     h: (fit.w * H) / 100,
     airTop: (Math.max(0, g.table.top - SEAT_D / 2 - STAGE_AIR_TOP) * fit.w) / 100,
   });
@@ -561,7 +566,7 @@ export default function MobilePortraitTable({
               )}
 
               {shownBet > 0 && (
-                <div key={`bet-${state.handId}-${state.street}-${seat.playerId}`} className="pt-at kyoto-z-bet" style={cssAt(betChipsAt(slot))}>
+                <div key={`bet-${state.handId}-${state.street}-${seat.playerId}`} className="pt-at kyoto-z-bet" style={cssAt(betChipsAt(slot))} data-bet-seat={seat.seatIndex}>
                   <div className="m-bet" data-qa="bet">
                     <ChipStack variant="streetBet" columns={pileColumns(betChips(seat.seatIndex, shownBet), { columns: 2, perColumn: g.betPerColumn }, betSeed(seat.seatIndex))} />
                     <BetTag text={fmt(shownBet)} />

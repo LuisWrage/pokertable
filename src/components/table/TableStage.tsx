@@ -349,7 +349,7 @@ export default function TableStage({
             )}
 
             {/* Hole cards (hero in front of the stool, opponents behind it) */}
-            <div className={`pt-at ${isMe ? 'kyoto-z-hero-cards' : mask.some(Boolean) ? 'kyoto-z-shown' : 'kyoto-z-cards'}`} style={at(slot.cards)}>
+            <div className={`pt-at ${isMe ? 'kyoto-z-hero-cards' : mask.some(Boolean) ? 'kyoto-z-shown' : 'kyoto-z-cards'}`} style={at(slot.cards)} data-cards-seat={isMe ? undefined : seat.seatIndex}>
               <HoleCards
                 seat={seat}
                 isHero={isMe}
@@ -451,7 +451,7 @@ export default function TableStage({
 
             {/* Street bet: clay chips + hairline amount (chips arrive via ChipFlightLayer) */}
             {shownBet > 0 && (
-              <div key={`bet-${state.handId}-${state.street}-${seat.playerId}`} className="pt-at kyoto-z-bet" style={at(slot.betChips)}>
+              <div key={`bet-${state.handId}-${state.street}-${seat.playerId}`} className="pt-at kyoto-z-bet" style={at(slot.betChips)} data-bet-seat={seat.seatIndex}>
                 <ChipStack variant="streetBet" columns={pileColumns(betChips(seat.seatIndex, shownBet), betPileMax(slot), betSeed(seat.seatIndex))} />
                 <BetTag text={fmt(shownBet)} side={!!slot.betCompact} />
               </div>

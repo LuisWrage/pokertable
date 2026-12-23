@@ -19,12 +19,24 @@ Browser (src/)  ──Aktion──▶  Eingang (worker/)  ──▶  Tisch (part
 und macht daraus Bewegung: Karten fliegen, Chips rutschen, Zahlen zählen hoch, wenn die Chips angekommen sind. Tisch und
 Atelier werden erst nach der Lobby geladen, damit die Startseite schnell da ist.
 
+**Floppy, der kleine Croupier (`src/croupier/`, `src/components/croupier/`).** Er erklärt neuen Spielern das Spiel. Er liest
+nur, was der Browser ohnehin weiß, und schickt nie etwas an den Server.
+
+| Frage | Datei |
+| :--- | :--- |
+| Wie weit ist dieser Spieler? | `intro` (die Regel: 10 Hände oder „Hab ich verstanden“), `progress` (gemerkt auf dem Gerät, mit Konto auch dort) |
+| Was erklärt er wann? | `lessons` (welche Erklärung gerade passt), `useLessons` (eine nach der anderen), `words` (alle Texte) |
+| Wo steht er, was wird beleuchtet? | `screen` (was wo auf dem Bildschirm liegt), `places` (sein Platz und der Zettel), `stage` (gehen, hüpfen, Licht) |
+| Wie sieht er aus? | `figure` spielt die Bilder ab, die `scripts/build-floppy.mjs` gezeichnet hat |
+| Wer landet in der Einführungsrunde? | `introRound` |
+
 **2. Der Eingang (`worker/`).** Läuft bei Cloudflare und verteilt Anfragen: an einen Tisch, an die Tischsuche
 (`matchDirectory.ts`), an die Anmeldung (`accounts.ts`) oder an die fertigen Dateien der Seite.
 
 **3. Ein Tisch (`party/`).** Jeder Tisch ist ein eigenes kleines Programm mit eigenem Speicher. Sein Code verrät, was er
 ist: `CLUB-…` ist ein selbst erstellter Tisch, `CASUAL-…` eine der ständigen öffentlichen Runden, `COMP-…` ein
-Competitive-Tisch. Er ruft die Pokerregeln aus `src/engine/` auf,
+Competitive-Tisch, `INTRO-…` die Einführungsrunde eines neuen Spielers: eine öffentliche Runde mit Bots, in der er keine
+eigene Uhr hat und die nicht für Rangpunkte zählt. Er ruft die Pokerregeln aus `src/engine/` auf,
 lässt die Uhr laufen, setzt Bots dazu und merkt sich fertige Hände. `pokerTable.ts` ist nur die Tür nach außen; das Spiel
 liegt in `party/table/`, eine Datei je Thema:
 
@@ -58,7 +70,8 @@ Anmeldung und sagt es dem Tisch; was der Browser behauptet, zählt nicht.
 
 - **Competitive** geht nur mit Konto. Den Platz vergibt immer die Tischsuche, ein ausgedachter Tisch-Code öffnet nichts.
 - **Challenges** zählen an allen öffentlichen Tischen, Casual und Competitive, ab drei Spielern in der Hand. Private Runden
-  zählen nicht, sonst könnten sich Freunde die Siege zuschieben. Welche Hände, Stufen und Punkte es gibt, steht in
+  zählen nicht, sonst könnten sich Freunde die Siege zuschieben, und die Einführungsrunde (`INTRO-…`) auch nicht: dort
+  sitzen nur Bots, und niemand hat es eilig. Welche Hände, Stufen und Punkte es gibt, steht in
   `src/challenges/handbook.ts` (Handbuch und Meilensteine) und `tasks.ts` (Tag und Woche), wann ein Sieg zählt in
   `party/challengeRules.ts`.
 - **Gebucht** wird in `worker/seasonBook.ts`. Jede Buchung hat eine Kennung und zählt einmal, auch wenn sie nach einem
@@ -75,6 +88,7 @@ Anmeldung und sagt es dem Tisch; was der Browser behauptet, zählt nicht.
 | Regeln eines selbst erstellten Tisches (Blinds, Passwort, Einladung) | Speicher des Tisches | bleibt 30 Tage nach dem letzten Besuch |
 | Fertige Hände der Competitive-Tische | Datenbank | dauerhaft |
 | Konto, Name, ausgerüsteter Look | Datenbank, wenn angemeldet | sonst nur im Browser |
+| Wie weit jemand das Spiel gelernt hat | Browser, mit Konto auch die Datenbank | es zählt immer der höhere Stand |
 | Rangpunkte, Challenges, vorzeitige Abbrüche | Datenbank, je Konto und Saison | Gäste haben keine |
 | Bankroll, Sperren | **nur im Browser des Spielers** | lässt sich dort ändern, darf also nichts wert sein |
 | Platz am Tisch | Browser, als geheimer Schlüssel | damit kommt man nach einem Abbruch zurück |

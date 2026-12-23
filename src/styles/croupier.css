@@ -1,0 +1,85 @@
+/* Floppy, the little croupier (components/croupier/): the lowered light, the drawn figure and his note of washi. */
+.croupier { position: fixed; inset: 0; z-index: var(--layer-croupier); pointer-events: none; }
+.croupier-shade {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  transition: opacity 460ms var(--ease-glide);
+}
+.croupier-figure { position: absolute; left: 0; top: 0; transition: opacity var(--dur-fast); }
+/* While he is asked, taps land here and explain; nothing of the game is touched. */
+.croupier-table { position: absolute; inset: 0; pointer-events: auto; touch-action: manipulation; cursor: help; }
+.croupier-tap {
+  position: absolute;
+  box-sizing: border-box;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-panel);
+  background: none;
+  pointer-events: auto;
+  touch-action: manipulation;
+  cursor: pointer;
+}
+.croupier-tap:focus-visible { outline: 1.5px solid var(--washi-bright); outline-offset: 2px; }
+.croupier-says:focus { outline: none; }
+
+.croupier-note { position: absolute; left: 0; top: 0; pointer-events: auto; color: var(--paper-ink); }
+.croupier-sheet { position: absolute; inset: 0; }
+.croupier-sheet.is-from-left { transform-origin: 0 78%; }
+.croupier-sheet.is-from-right { transform-origin: 100% 78%; }
+.croupier-sheet.is-from-below { transform-origin: 50% 100%; }
+.croupier-sheet.is-from-above { transform-origin: 80% 0; }
+.croupier-paper { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.croupier-paper-edge { fill: var(--paper-edge); }
+.croupier-paper-shadow { fill: black; opacity: 0.5; }
+.croupier-paper-shadow.is-near { transform: translate(1.5px, 3px); filter: blur(2.5px); }
+.croupier-paper-shadow.is-far { transform: translate(6px, 15px); filter: blur(13px); }
+.croupier-paper-lit { stop-color: white; stop-opacity: 0.16; }
+.croupier-paper-lit.is-none { stop-opacity: 0; }
+.croupier-paper-shade { stop-color: var(--paper-shade); stop-opacity: 0.13; }
+
+.croupier-words { position: absolute; left: 0; top: 0; box-sizing: border-box; padding: 12px 13px 0 16px; }
+.croupier-words h2 { margin: 0; font-size: 17.5px; line-height: 22px; font-weight: 600; letter-spacing: -0.015em; }
+.croupier-words p { margin: 3px 0 0; font-size: 14.5px; line-height: 20px; font-weight: 430; color: var(--paper-ink-soft); text-wrap: pretty; }
+
+.croupier-foot { position: absolute; inset: auto 7px 4px 16px; height: 44px; display: flex; align-items: center; justify-content: space-between; }
+.croupier-foot button {
+  height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.croupier-foot button:focus-visible { outline: 1.5px solid var(--paper-ink); outline-offset: -2px; border-radius: var(--radius-ui); }
+.croupier-foot .croupier-enough {
+  font-size: var(--text-13);
+  font-weight: 480;
+  color: var(--paper-ink-faint);
+  white-space: nowrap;
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 4px;
+}
+.croupier-foot .croupier-next { width: 44px; display: grid; place-items: center; }
+.croupier-foot .croupier-done { width: 100%; display: flex; align-items: center; justify-content: space-between; padding-right: 5px; font-size: var(--text-14); font-weight: 600; }
+.croupier-seal { overflow: visible; flex: none; transition: transform var(--dur-press); }
+.croupier-foot button:active .croupier-seal { transform: scale(0.94); }
+.croupier-seal-ground { fill: var(--paper-seal); }
+.croupier-seal-mark { fill: none; stroke: var(--washi-bright); stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
+
+@media (max-width: 379px) {
+  .croupier-words h2 { font-size: 16.5px; }
+}
+@media (min-width: 1100px) {
+  .croupier-words { padding: 15px 16px 0 20px; }
+  .croupier-words h2 { font-size: 19px; line-height: 24px; }
+  .croupier-words p { font-size: 15.5px; line-height: 22px; }
+  .croupier-foot { left: 20px; right: 10px; }
+}

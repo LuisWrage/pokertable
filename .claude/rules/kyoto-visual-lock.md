@@ -80,6 +80,14 @@ Judge looks only by screenshots (`scripts/qa/gallery.mjs`), never by reading the
 - A sent sticker stands whole on the screen over its stool, clear of the status line, names, stacks and cards.
 - With stickers switched off there is no sticker control at all.
 
+## Floppy, the little croupier
+- Look (luis, 2026-12-23: "sieht zu sehr nach low-budget-3D aus", then "B Ruhig"): a drawn playing card, the ace of hearts with a floppy corner, a calm face, waistcoat, bow tie, white gloves and red shoes, inked like the stickers with a thin cream rim. Never 3D, never a flat vector figure. All poses are drawn by `scripts/build-floppy.mjs`; the pictures and `src/croupier/figure.json` are never edited by hand. His name stands only in `src/croupier/name.ts`.
+- New players (luis, 2026-12-22): whatever public or ranked round they pick, they first play up to ten hands in an intro round (`INTRO-` code) with others at the table and no clock of their own. There he explains by himself, each thing in the moment it happens. An invitation leads straight to the friend's table, with the normal clock; when it runs out he is sorry and explains the same thing again on the next turn.
+- "Hab ich verstanden" stands on every explanation and ends it for good. From then on he waits small beside the own seat; the switch "Floppy" in the menu takes him away.
+- While he is asked ("Was möchtest du wissen?") a tap on the table only explains and never plays. The clock runs on.
+- He speaks on a sheet of washi with a torn edge and a vermilion seal: a title and at most two short sentences that fit the hand on the table. What he means lies in a soft light while the rest of the room goes darker, no frames and no arrows. The note never covers the own cards, the own stool or the button it explains (`tests/croupierPlaces.test.ts`, `scripts/qa/floppy.mjs`).
+- He turns before he walks, his feet never slide, he hops over the own cards and looks over them. On the upright phone the table makes room for him (`useStageLift`).
+
 ## Menus, drawers and dialogs
 - Menü, Abrechnung and Host-Steuerung (luis, 2026-12-16): basalt side sheet, 20px title, groups on `.kd-card` surfaces with a 20px gap instead of rules, one light main button per group (`drawers.css`).
 - Every on/off setting is a `KyotoSwitchRow` (luis, 2026-12-16).

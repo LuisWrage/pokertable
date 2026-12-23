@@ -12,6 +12,7 @@ import { formatMatchWait, matchStatusLine, type MatchPreference } from '../../co
 import { claimDailyReload, isCompetitiveLocked, lastProfileDeadline, startSession, type CompetitiveProfile } from '../../competitive/profileStore';
 import { claimTable } from '../../competitive/tableLock';
 import { COMPETITIVE_MAX_SEATS, COMPETITIVE_TIERS, type CompetitiveTier, type TierId } from '../../competitive/tiers';
+import { introRoundFor } from '../../croupier/introRound';
 import { updateProfile } from '../../hooks/useCompetitiveProfile';
 import type { LeftTable } from '../../hooks/useLeftTable';
 import { useMatchmaking, type SearchPhase } from '../../hooks/useMatchmaking';
@@ -140,6 +141,8 @@ export default function CompetitiveLobby({ navigate, active, profile, name, onNe
       onNeedName();
       return;
     }
+    const intro = introRoundFor('ranked');
+    if (intro) return navigate(`/room/${intro}`);
     market.find(
       { tierId: tier.id, buyIn, displayName: name.trim().slice(0, MAX_PLAYER_NAME), strikes: strikesInWindow(profile.earlyLeaveTimestamps, Date.now()).length },
       preference,

@@ -58,7 +58,7 @@ async function run(browser, { w, h, seats }) {
   const id = `${w}x${h} ${seats}-max`;
   const check = (ok, msg) => { console.log(`${ok ? 'ok  ' : 'FAIL'} ${id} ${msg}`); if (!ok) fails.push(`${id} ${msg}`); };
   const room = await new MockRoom({ seats, frozen: false, timings: { showdownHoldMs: 9000 } }).init();
-  const page = await openPage(browser, { w, h, dpr: 1 });
+  const page = await openPage(browser, { w, h, dpr: 1, floppy: 'off' }); // he moves with the engine that is taken away below
   await page.addInitScript(() => { delete Element.prototype.animate; });
   const faces = new Set();
   page.on('request', (r) => { const m = /4color\/(\w\w)\.svg/.exec(r.url()); if (m) faces.add(m[1]); });

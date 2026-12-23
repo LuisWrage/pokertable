@@ -237,6 +237,7 @@ export class Connections {
       }
     }
     if (conn.creator) this.table.host.ensure();
+    this.table.betting.reviewIntroClock();
   }
 
   private onPlayerWentAway(meta: PlayerMeta): void {
@@ -253,6 +254,7 @@ export class Connections {
         void this.table.enqueue(() => this.table.competitive.onReconnectGraceOver(playerId));
       }, this.table.timings.reconnectGraceMs);
     }
+    this.table.betting.reviewIntroClock();
   }
 
   /** The player's sockets go on as spectators; only a player who left on their own is recognised again. */

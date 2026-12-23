@@ -1,7 +1,13 @@
 import { Component, type ErrorInfo, type ReactNode } from 'react';
 
+interface Props {
+  children: ReactNode;
+  /** What stands there after an error, for a part the page can do without. */
+  instead?: ReactNode;
+}
+
 /** Catches an error while drawing, so the player gets a way on instead of an empty page. */
-export default class ErrorBoundary extends Component<{ children: ReactNode }, { failed: boolean }> {
+export default class ErrorBoundary extends Component<Props, { failed: boolean }> {
   override state = { failed: false };
 
   static getDerivedStateFromError() {
@@ -14,6 +20,7 @@ export default class ErrorBoundary extends Component<{ children: ReactNode }, { 
 
   override render() {
     if (!this.state.failed) return this.props.children;
+    if (this.props.instead !== undefined) return this.props.instead;
     return (
       <div className="hud-center-note">
         <div className="hud-gate" role="alert" data-qa="error-gate">

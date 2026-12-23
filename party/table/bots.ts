@@ -8,6 +8,9 @@ import { randomHex } from '../roomConfig';
 import { nameKeyOf, newPlayerId, type PlayerMeta } from './model';
 import type { Table } from './table';
 
+/** Who sits at an intro round when the new player comes in. */
+const INTRO_OTHERS = 4;
+
 /** Which chairs bots take and when they leave again. */
 export class Bots {
   classicSeat = -1;
@@ -23,6 +26,11 @@ export class Bots {
   sync(): void {
     if (this.table.publicCasual) {
       if (!this.table.hasAudience()) { this.table.arrivals.cancel(); return; }
+      if (this.table.intro && this.table.handCounter === 0 && !this.table.humanSeatedCount()) {
+        // The others sit there already; the first hand waits for the person it is meant for.
+        if (!this.table.state.seats.some(Boolean)) for (let i = 1; i <= INTRO_OTHERS; i++) this.add(i);
+        return;
+      }
       this.table.autoDeal = true;
       if (!this.table.hand && this.table.handCounter === 0 && !this.table.state.seats.some(Boolean)) {
         const initial = between([2, 3], this.table.botRng);

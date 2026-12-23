@@ -1,7 +1,7 @@
 # Konten: Google- und Discord-Login einrichten
 
 Stand 21.12.2026. Code: `worker/accounts.ts`, `src/account/accountStore.ts`, `src/components/lobby/AccountSheet.tsx`,
-Migration `migrations/global/0008_accounts.sql`.
+Migrationen `migrations/global/0008_accounts.sql` und `0010_account_intro.sql`.
 
 ## Was es tut
 
@@ -10,6 +10,8 @@ Migration `migrations/global/0008_accounts.sql`.
   Konto übernimmt Name und Look des Gastes. Ein bestehendes Konto behält seinen Namen und Look; das Gerät übernimmt sie.
   Was das Gerät als Gast hatte (inklusive Competitive-Profil), bleibt als Schnappschuss in `account_devices` erhalten.
 - Name und Look werden danach auf allen Geräten synchron gehalten (Atelier und Namensfeld schreiben ins Konto).
+- Wie weit jemand mit dem Lernen ist (gespielte Hände bis 10, „Hab ich verstanden“), hängt ebenfalls am Konto. Gerät und
+  Konto nehmen immer den höheren Stand, es geht also nie zurück.
 - Wir fragen nur `openid profile` (Google) und `identify` (Discord) an: Kennung und Anzeigename, keine E-Mail.
 - Sitzung: HttpOnly-Cookie, 180 Tage, in D1 nur als SHA-256-Hash. Abmelden widerruft sie, "Konto löschen" löscht alles.
 - Rangpunkte und Challenges hängen am Konto (`migrations/global/0009_account_seasons.sql`, siehe `docs/ARCHITEKTUR.md`).
@@ -53,6 +55,7 @@ Fehlt ein Paar, wird dieser Anbieter einfach nicht angeboten.
 
 1. Migration 0008 auf die Produktions-D1: `npx wrangler d1 migrations apply LEDGER_DB --remote`
    (additiv; baut nur die nie beschriebene Tabelle `identities` mit 'discord' neu).
+   Kommt eine neue Datei dazu (zuletzt 0010), wird sie eingespielt, bevor der Code online geht, der sie braucht.
 2. Secrets setzen (Schritt 3; geht auch im Cloudflare-Dashboard unter Worker, Einstellungen, Variablen und Geheimnisse).
 3. Code deployen. `wrangler.jsonc` enthält `"vars": { "ACCOUNTS": "on" }`. Ohne diese Variable ist der Login aus
    (`/api/account/*` = 404, Lobby ohne "Anmelden").
