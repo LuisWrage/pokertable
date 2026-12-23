@@ -1,5 +1,7 @@
 import { memoryStorage } from './support/memoryStorage';
 import { describe, expect, it } from 'vitest';
+import { emoteSound } from '../src/audio/emoteSound';
+import { STICKERS } from '../src/cosmetics/loadout';
 import { PokerSoundEngine, SOUND_ASSET_IDS, SOUND_SPECS, resolveSound } from '../src/audio/soundEngine';
 import { DEAL_MAX_IMPULSES, DEAL_STEP_MS, FLIP_LEAD_MS, FLIP_STEP_MS, tableStateCues, timerTickSecond } from '../src/audio/tableCues';
 import { seatActionSound } from '../src/hooks/useSeatActionEvents';
@@ -84,8 +86,8 @@ function engine(opts: { now?: () => number; random?: () => number } = {}) {
 }
 
 describe('soundEngine', () => {
-  it('ships one asset per listed file (23 studio takes)', () => {
-    expect(SOUND_ASSET_IDS.length).toBe(23);
+  it('ships one asset per listed file (24 studio takes)', () => {
+    expect(SOUND_ASSET_IDS.length).toBe(24);
   });
 
   it('never picks the same variant twice in a row', () => {
@@ -348,5 +350,19 @@ describe('sound after an app switch (iOS interruption)', () => {
     made[0].state = 'closed';
     expect(e.play('stickerPop')).toBe(true);
     expect(made.length).toBe(2);
+  });
+});
+
+describe('emote sounds by mood', () => {
+  it('gives the venting stickers the angry sound and every other sticker the pop', () => {
+    expect(emoteSound('salt')).toBe('stickerAngry');
+    expect(emoteSound('skull')).toBe('stickerAngry');
+    expect(emoteSound('storm_cloud')).toBe('stickerAngry');
+    for (const id of ['laugh', 'clap', 'fire', 'gg', 'cat_wave', 'unknown']) expect(emoteSound(id)).toBe('stickerPop');
+  });
+
+  it('only names stickers that exist', () => {
+    const ids = new Set(STICKERS.map((s) => s.id));
+    for (const id of ['salt', 'skull', 'storm_cloud']) expect(ids.has(id)).toBe(true);
   });
 });
