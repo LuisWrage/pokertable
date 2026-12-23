@@ -1,10 +1,15 @@
 import type { CardCode } from '../types/protocol';
+import { dayNumber, startOfDay, startOfWeek, weekNumber } from '../utils/germanTime';
 
-/** Challenges of the day and of the week. The same ones for everybody; the server picks them and counts. */
+/** Challenges of the day and of the week. The same ones for everybody; the calendar picks them and the server counts. */
 export type TaskKind = 'day' | 'effort' | 'skill' | 'dare';
 
+export type TaskId =
+  | 'win-three' | 'pot-20' | 'showdown' | 'small-cards' | 'suited' | 'ace' | 'two-in-a-row' | 'pocket-pair'
+  | 'hands-100' | 'days-4' | 'straight-or-flush' | 'trips-three' | 'pot-100' | 'seven-two' | 'shown-bluff';
+
 export interface Task {
-  id: string;
+  id: TaskId;
   kind: TaskKind;
   text: string;
   goal: number;
@@ -33,3 +38,22 @@ export const TASKS: readonly Task[] = [
 ];
 
 export const taskById = (id: string): Task | null => TASKS.find((t) => t.id === id) ?? null;
+
+const ofKind = (kind: TaskKind) => TASKS.filter((t) => t.kind === kind);
+const DAILY = ofKind('day');
+/** Walks through all eight in eight days, and through them in another order than they stand here. */
+const DAILY_STRIDE = 3;
+const [EFFORT, SKILL, DARE] = [ofKind('effort'), ofKind('skill'), ofKind('dare')];
+
+/** The challenges of one moment. A new day begins at midnight in Germany, a new week on Monday. */
+export function tasksAt(now: number): { day: Task; dayEndsAt: number; week: readonly Task[]; weekEndsAt: number } {
+  const day = dayNumber(now);
+  const week = weekNumber(now);
+  return {
+    day: DAILY[(day * DAILY_STRIDE) % DAILY.length]!,
+    dayEndsAt: startOfDay(day + 1),
+    // Lengths 2, 3 and 2: effort changes every week and dare every second one, so the same three come back late.
+    week: [EFFORT[week % EFFORT.length]!, SKILL[week % SKILL.length]!, DARE[Math.floor(week / 2) % DARE.length]!],
+    weekEndsAt: startOfWeek(week + 1),
+  };
+}

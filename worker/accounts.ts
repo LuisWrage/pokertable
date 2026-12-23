@@ -334,6 +334,7 @@ async function deleteMe(c: Ctx, request: Request): Promise<Response> {
     del('DELETE FROM identities WHERE account_id = ?1'),
     del('DELETE FROM account_devices WHERE account_id = ?1'),
     del('DELETE FROM account_loadouts WHERE account_id = ?1'),
+    del('DELETE FROM account_seasons WHERE account_id = ?1'),
     del('DELETE FROM accounts WHERE player_id = ?1'),
     del('DELETE FROM players WHERE id = ?1'),
   ]);

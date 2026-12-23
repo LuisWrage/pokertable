@@ -96,6 +96,8 @@ export interface CompetitiveSessionSettlement {
   severity: 'none' | 'warning_first' | 'lock_5m' | 'ranking_warning';
   strikeCount: number;
   newLockDurationMs: number;
+  /** RP of the account before and after the session, and the part challenges brought in. Missing at a server without accounts. */
+  account?: { rpBefore: number; rpAfter: number; challengeRp: number };
 }
 
 export interface LedgerEntry {
@@ -302,13 +304,13 @@ export type ClientMessage =
   /** Competitive: "Ich bin da" — clears the own AFK state and any running kick vote. */
   | { type: 'table:confirmPresence' };
 
+/** `strikesInLast24h` and `currentRp` count at a server without accounts only; otherwise the account knows them. */
 export interface CompetitiveJoinInfo {
   buyIn: number;
   strikesInLast24h: number;
   currentRp: number;
 }
 
-/** Server -> Client Messages */
 /** One challenge that moved: how far it is now and, when this filled it, the RP it brought. */
 export interface ChallengeStep {
   name: string;
@@ -318,6 +320,7 @@ export interface ChallengeStep {
   rp: number;
 }
 
+/** Server -> Client Messages */
 export type ServerMessage =
   | { type: 'session:auth'; playerId: string; seatToken: string }
   /** `now`: the server's clock when it sent this (epoch ms). Every deadline in the state is measured against it. */

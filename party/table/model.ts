@@ -13,6 +13,7 @@ import type { Profile } from '../botProfile';
 import type { Skill } from '../botSkill';
 import type { SettleInput } from '../persistence/outbox';
 import { randomHex } from '../roomConfig';
+import type { TableAccount } from './options';
 
 export type BettingStreet = Exclude<Street, 'waiting' | 'showdown'>;
 export type ActionSource = 'player' | 'timeout' | 'auto' | 'bot';
@@ -31,6 +32,8 @@ export interface ConnInfo {
   creator: boolean;
   /** Emoji cooldown keyed per connection (survives leave / rejoin under a new identity). */
   lastEmojiTs: number;
+  /** Who is signed in on this browser. Null: a guest. */
+  account: TableAccount | 'unreachable' | null;
 }
 
 export interface RateState {
@@ -76,14 +79,26 @@ export interface CompetitiveTrack {
   actedThisHand: boolean;
   hadTurnThisHand: boolean;
   hadTimeoutThisHand: boolean;
-  /** Profile values from the join (test phase: the profile lives on the client). */
+  /** From the account; at a server without accounts from the join message. */
   strikesInLast24h: number;
   currentRp: number;
+  /** Part of `currentRp` that challenges brought in during this session. */
+  challengeRp: number;
   /** Why the seat is being settled once a pending leave (all-in) completes. */
   exitReason: CompetitiveSessionSettlement['reason'] | null;
   graceTimer: ReturnType<typeof setTimeout> | null;
   disconnectTimer: ReturnType<typeof setTimeout> | null;
   voteTimers: Array<ReturnType<typeof setTimeout>>;
+}
+
+/** What the challenges remember of one player between two hands. */
+export interface ChallengeTrack {
+  /** Hands played since sitting down. */
+  hands: number;
+  /** Hands won in a row. */
+  streak: number;
+  /** Hands played that are not in the account yet. */
+  open: number;
 }
 
 /** Seated player (the `players` map only ever contains seated players). */
@@ -122,6 +137,9 @@ export interface PlayerMeta {
   invited?: boolean;
   /** Competitive rooms only. */
   comp: CompetitiveTrack | null;
+  /** The account whose RP and challenges this seat plays for. Null: a guest or a bot. */
+  accountId: string | null;
+  challenges: ChallengeTrack;
 }
 
 /** A spectator asked for a bot's seat during a hand: executed right after the hand. */
@@ -155,6 +173,8 @@ export interface HandState {
   raiseLocked: Set<number>;
   lastFullRaiseSize: number;
   actions: HandActionRecord[];
+  /** Players whose clock ran out in this hand. */
+  timedOut: Set<string>;
   sawFlop: boolean;
   publicBoardAtLock?: CardCode[];
   phase: 'betting' | 'runout' | 'complete';

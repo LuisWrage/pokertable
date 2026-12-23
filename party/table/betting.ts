@@ -241,6 +241,7 @@ export class Betting {
     hand.raiseLocked.delete(seatIndex);
     seat.lastActionLabel = source === 'timeout' ? `${label} (Zeit)` : label;
     this.record(seat, recorded, pay, potBefore);
+    if (source === 'timeout') hand.timedOut.add(seat.playerId);
     const actorMeta = this.table.players.get(seat.playerId);
     if (actorMeta?.comp) {
       if (source === 'player') {

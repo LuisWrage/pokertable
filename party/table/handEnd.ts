@@ -18,6 +18,8 @@ interface HandResult {
   rake: RakeResult;
   /** Names of the hands at the showdown, by player. Empty after a fold-win. */
   handNames: Map<string, string>;
+  /** The pots `hand.awards` refer to by number. */
+  pots: SidePot[];
   potTotal: number;
 }
 
@@ -72,7 +74,7 @@ export class HandEnd {
         bigBlind: hand.bigBlind,
       });
     }
-    this.complete({ payouts, rake, handNames, potTotal });
+    this.complete({ payouts, rake, handNames, pots, potTotal });
   }
 
   byFold(): void {
@@ -92,7 +94,8 @@ export class HandEnd {
     });
     const payouts: PayoutResult[] = winner ? [{ playerId: winner.playerId, amount: rake.netPotAfterRake }] : [];
     if (winner && rake.netPotAfterRake > 0) hand.awards.push({ potNo: 0, playerId: winner.playerId, chips: rake.netPotAfterRake });
-    this.complete({ payouts, rake, handNames: new Map(), potTotal });
+    const pots = winner ? [{ amount: rake.netPotAfterRake, eligiblePlayerIds: [winner.playerId] }] : [];
+    this.complete({ payouts, rake, handNames: new Map(), pots, potTotal });
   }
 
   /** Books the hand, pays the winners, writes the log and opens the window in which cards can be shown. */
@@ -105,6 +108,7 @@ export class HandEnd {
     this.table.state.lastHandLog = log;
     this.table.botSocial.reactToResult(hand, log);
     this.report(hand, result, log);
+    this.table.challenges.afterHand(hand, log, result.pots);
     this.applyPostponed();
     this.table.competitive.updateAfterHand(hand);
     this.table.state.rabbitHuntCards = [];

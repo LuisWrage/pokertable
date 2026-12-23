@@ -5,7 +5,7 @@ import type { CasualReport } from './matchmaking/casualPool';
 import type { RoomReport } from './matchmaking/matchmaker';
 import type { RoomSetupInput } from './roomConfig';
 import type { PlayerMeta } from './table/model';
-import type { MatchListener, PokerTableOptions, RegularNameClient, RoomInfo } from './table/options';
+import type { MatchListener, PokerTableOptions, RegularNameClient, RoomInfo, TableAccount } from './table/options';
 import { Table } from './table/table';
 
 /**
@@ -30,9 +30,12 @@ export class PokerTable {
     return this.table.setup.info();
   }
 
-  /** `params` = URL query: rules of the table (its creator), `pid` + `token` (coming back), `pw` (password). */
-  connect(connId: string, params: Record<string, string | undefined> = {}): Promise<void> {
-    return this.table.connections.open(connId, params);
+  /**
+   * `params` = URL query: rules of the table (its creator), `pid` + `token` (coming back), `pw` (password).
+   * `account`: who is signed in on this browser, never taken from the browser's own word.
+   */
+  connect(connId: string, params: Record<string, string | undefined> = {}, account: TableAccount | 'unreachable' | null = null): Promise<void> {
+    return this.table.connections.open(connId, params, account);
   }
 
   disconnect(connId: string): Promise<void> {

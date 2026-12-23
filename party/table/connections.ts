@@ -1,6 +1,6 @@
 import { hashPassword, normalizePassword, parseSetupFromQuery, safeEqual } from '../roomConfig';
 import type { ConnInfo, PlayerMeta, RateState } from './model';
-import { CLOSE_CODES, LIMITS } from './options';
+import { CLOSE_CODES, LIMITS, type TableAccount } from './options';
 import type { Table } from './table';
 
 /** The sockets of a room: who may watch, who belongs to which seat, how much one of them may send. */
@@ -12,9 +12,10 @@ export class Connections {
 
   /**
    * A WebSocket connected. `params` = URL query: create params (creator), `pid`+`token`
-   * (reconnect) and/or `pw` (room password, required to watch a password-protected room).
+   * (reconnect) and/or `pw` (room password, required to watch a password-protected room). `account`: who is signed in
+   * there, as the worker found out from the session cookie.
    */
-  open(connId: string, params: Record<string, string | undefined> = {}): Promise<void> {
+  open(connId: string, params: Record<string, string | undefined> = {}, account: TableAccount | 'unreachable' | null = null): Promise<void> {
     this.rateOf(connId);
     return this.table.enqueue(async () => {
       const pid = params.pid ?? params.playerId;
@@ -32,6 +33,7 @@ export class Connections {
         invited: false,
         creator: this.table.setup.isCreator(params.creator),
         lastEmojiTs: Number.NEGATIVE_INFINITY,
+        account,
       };
       this.table.conns.set(connId, conn);
 
@@ -211,6 +213,8 @@ export class Connections {
     conn.playerId = meta.playerId;
     conn.authorized = true;
     if (conn.invited) meta.invited = true;
+    // A Competitive session belongs to the account that sat down, whoever signs in on this browser meanwhile.
+    if (!meta.comp) meta.accountId = this.table.challenges.accountFor(conn, meta);
     const wasAway = meta.connIds.size === 0;
     meta.connIds.add(connId);
     // Competitive: back within the 90 s reconnect window — the seat was kept, no penalty.
