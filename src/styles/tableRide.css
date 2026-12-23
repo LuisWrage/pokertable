@@ -1,0 +1,22 @@
+/* The ride to the next table (components/hud/TableRide.tsx): the strange tables lie below the room, the light and the
+   status line above it, until the new table has rolled in. */
+.table-ride { position: fixed; inset: 0; z-index: 1; color: var(--washi-ivory); }
+.table-ride.is-landing { pointer-events: none; }
+.table-ride-lane { position: fixed; inset: 0; overflow: hidden; }
+.table-ride-lane .hud-room, .table-ride-lane .m-room, .table-ride-lane ~ .m-room { background: none; }
+.table-ride-passing { display: block; width: 100%; height: 100%; }
+/* Between two tables the lamps are lower; over the new table they come up again. */
+.table-ride-shade { position: absolute; inset: 0; opacity: 0; background: rgba(9, 11, 15, 0.42); }
+/* Stands where the status line of the table stands. */
+.table-ride-status {
+  position: absolute;
+  inset: calc(env(safe-area-inset-top, 0px) + clamp(12px, 1.6vh, 20px)) 16px auto;
+  margin: 0;
+  text-align: center;
+  font-size: clamp(16px, 1.35vw, 20px);
+  font-weight: 600;
+  line-height: 1.3;
+  text-shadow: var(--text-shadow-soft);
+}
+.table-ride-status > span { display: inline-block; animation: table-ride-word var(--dur-slow) 140ms var(--ease-glide) both; }
+@keyframes table-ride-word { from { opacity: 0; } }
