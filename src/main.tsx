@@ -6,9 +6,11 @@ import { createRoot } from 'react-dom/client';
 import './styles/index.css';
 import App from './App';
 import { progress } from './croupier/progress';
+import { installPictureGuard } from './utils/pictureGuard';
 import { installVisualViewportVars } from './utils/visualViewportVars';
 
 installVisualViewportVars();
+installPictureGuard();
 // Decides on the first visit whether somebody is new here, before a name is typed in the lobby.
 progress.get();
 

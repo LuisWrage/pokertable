@@ -1,0 +1,21 @@
+# Suchmaschinen dürfen die Seite finden. Programme, die Inhalte zum Trainieren von KI sammeln, nicht.
+# Rechtevorbehalt nach § 44b Abs. 3 UrhG: Text und Data Mining mit den Inhalten dieser Seite ist nicht erlaubt.
+
+User-agent: GPTBot
+User-agent: ClaudeBot
+User-agent: CCBot
+User-agent: Google-Extended
+User-agent: Applebot-Extended
+User-agent: meta-externalagent
+User-agent: Bytespider
+User-agent: Amazonbot
+User-agent: cohere-training-data-crawler
+User-agent: Diffbot
+User-agent: omgili
+Disallow: /
+
+User-agent: *
+Disallow: /api/
+Disallow: /ops/
+Disallow: /parties/
+Disallow: /room/

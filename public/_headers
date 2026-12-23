@@ -1,7 +1,11 @@
-# Security headers of every static file (Cloudflare Workers assets). Answers of the Worker set theirs in party/http.ts.
+# Security headers of every static file (Cloudflare Workers assets). Cross-Origin-Resource-Policy keeps other sites from
+# showing our pictures and sounds, TDM-Reservation reserves text and data mining (with robots.txt).
+# Answers of the Worker set theirs in party/http.ts.
 /*
   Content-Security-Policy: default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self' data:; connect-src 'self' wss:; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'
   X-Content-Type-Options: nosniff
   X-Frame-Options: DENY
   Referrer-Policy: strict-origin-when-cross-origin
+  Cross-Origin-Resource-Policy: same-origin
+  TDM-Reservation: 1
   Permissions-Policy: camera=(), microphone=(), geolocation=()

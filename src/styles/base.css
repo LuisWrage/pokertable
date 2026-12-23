@@ -13,6 +13,8 @@ html, body {
   user-select: none;
 }
 button { font: inherit; }
+/* No "save picture" on a long press (iPhone); the other browsers: src/utils/pictureGuard.ts. */
+img { -webkit-touch-callout: none; }
 
 /* ---------- Icons and helpers ---------- */
 .tabular-nums, .hud-room .tabular-nums { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
