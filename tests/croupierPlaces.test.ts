@@ -1,6 +1,7 @@
 import { existsSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { CLIPS, SHEET_SRC, createFigure, type ClipName } from '../src/croupier/figure';
+import { FIGURE_SRC, POSTURES, createFigure, type Pose } from '../src/croupier/figure';
+import data from '../src/croupier/figure.json';
 import { standAtButton, standAtRest, standBehindCards, standInFront, type Box, type NotePlace, type Screen, type Stand } from '../src/croupier/places';
 
 const box = (left: number, top: number, w: number, h: number): Box => ({ left, top, right: left + w, bottom: top + h });
@@ -31,7 +32,7 @@ const SCREENS: Record<string, { screen: Screen; buttons: Box[] }> = {
 const HIGH = 122;
 const paper = (n: NotePlace): Box => box(n.left, n.grows === 'up' ? n.edge - HIGH : n.edge, n.width, HIGH);
 const meet = (a: Box, b: Box) => a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
-const body = (s: Stand): Box => box(s.x - s.tall * 0.25, s.y - s.tall, s.tall * 0.5, s.tall);
+const body = (s: Stand): Box => box(s.x - s.tall * 0.5, s.y - s.tall, s.tall, s.tall);
 
 describe.each(Object.entries(SCREENS))('Floppy and his note on a %s', (_, { screen, buttons }) => {
   const inWindow = (b: Box) => b.left >= 0 && b.top >= 0 && b.right <= screen.width && b.bottom <= screen.height;
@@ -88,35 +89,64 @@ describe('on the desktop', () => {
 });
 
 describe('his movements', () => {
-  const clips = Object.keys(CLIPS) as ClipName[];
+  const poses = Object.keys(POSTURES) as Pose[];
+  const FRAME = 1 / 60;
+  /** Lets the time run and gives back how far he leaned and how high he was on every picture. */
+  const watch = (figure: ReturnType<typeof createFigure>, from: number, seconds: number, way = 0) => {
+    const seen: { lean: number; up: number }[] = [];
+    for (let t = from; t < from + seconds; t += FRAME) {
+      figure.step(t, FRAME, way, false, false);
+      seen.push({ lean: figure.lean, up: figure.up });
+    }
+    return seen;
+  };
 
-  it('come from sheets that exist', () => {
-    for (const src of Object.values(SHEET_SRC)) expect(existsSync(`public${src}`)).toBe(true);
-    for (const clip of clips) expect(CLIPS[clip].frames.length).toBeGreaterThan(1);
+  it('come from one sheet of pictures, and every step of the rim and of the turn is in it', () => {
+    expect(existsSync(`public${FIGURE_SRC}`)).toBe(true);
+    expect(data.roll.length).toBeGreaterThan(12);
+    expect(data.turn.length).toBeGreaterThan(4);
+    expect(data.faces).toHaveProperty('joy');
   });
 
-  it('lead from every pose into every other one through the resting pose, and never show a picture that is not there', () => {
-    for (const from of clips) {
-      for (const to of clips) {
+  it('lead from every pose into every other one without a jump, and end in that pose', () => {
+    for (const from of poses) {
+      for (const to of poses) {
         const figure = createFigure();
-        figure.set(from);
+        figure.want(from);
+        const before = watch(figure, 0, 0.6);
         figure.want(to);
-        const seen: ClipName[] = [];
-        for (let i = 0; i < 240; i++) {
-          figure.step(1 / 60, 0.02);
-          if (seen.at(-1) !== figure.clip) seen.push(figure.clip);
-          expect(figure.picture(false).picture).toHaveLength(6);
-          expect(figure.picture(true).picture).toHaveLength(6);
+        const after = watch(figure, 0.6, 6);
+        const all = [...before, ...after];
+        for (let i = 1; i < all.length; i++) {
+          expect(Math.abs(all[i]!.lean - all[i - 1]!.lean), `${from} to ${to}`).toBeLessThan(3);
+          expect(Math.abs(all[i]!.up - all[i - 1]!.up), `${from} to ${to}`).toBeLessThan(0.08);
         }
-        expect(figure.clip, `${from} to ${to}`).toBe(to);
+        expect(all.at(-1)!.up).toBe(0);
+        const nudged = POSTURES[to].again ? 6.1 : 0.1;
+        expect(Math.abs(all.at(-1)!.lean - POSTURES[to].lean)).toBeLessThan(nudged);
       }
     }
   });
 
-  it('he turns before he walks', () => {
+  it('he sleeps while he only stands there, and wakes for the next nudge towards a button', () => {
     const figure = createFigure();
-    figure.want('walkL');
-    figure.step(1 / 60);
-    expect(figure.clip).toBe('turnL');
+    watch(figure, 0, 1);
+    expect(figure.still()).toBe(true);
+    expect(figure.next()).toBe(Infinity);
+    figure.want('right');
+    watch(figure, 1, 0.6);
+    expect(figure.next()).toBeGreaterThan(0);
+    expect(figure.next()).toBeLessThan(0.2);
+    watch(figure, 1.6, 0.4);
+    expect(figure.still()).toBe(false);
+  });
+
+  it('with less motion he takes a pose at once and does not move in it', () => {
+    const figure = createFigure();
+    figure.set('right');
+    figure.step(0, FRAME, 0, false, true);
+    figure.step(1, FRAME, 0, false, true);
+    expect(figure.lean).toBe(POSTURES.right.lean);
+    expect(figure.up).toBe(0);
   });
 });
