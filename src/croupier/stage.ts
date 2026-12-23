@@ -188,7 +188,8 @@ export function createStage({ figure: canvas, shades, cover, calm }: Parts) {
       // From behind the cards he is covered until he has jumped clear of them, and the other way round.
       at.behind = stand.behind ? way !== 'hop' || on > 0.66 : from.behind && at.y - at.up > from.y - from.tall * 0.3 && on < 0.5;
 
-      if ((way === 'roll' && on < 1) || (way === 'hop' && on < 0.7 && Math.abs(stand.x - from.x) > 8)) heading = side;
+      // He runs out softly; the pose begins before the last few pixels.
+      if ((way === 'roll' && on < 0.75) || (way === 'hop' && on < 0.7 && Math.abs(stand.x - from.x) > 8)) heading = side;
       figure.want(stand.gesture && landed + move.length * 0.25 < stand.gesture.seconds ? stand.gesture.pose : stand.pose);
       if (landed > Math.max(0.6, stand.gesture?.seconds ?? 0)) {
         move = null;

@@ -21,7 +21,7 @@ interface Posture {
   lean: number;
   /** What he does in it, by the seconds since it began. */
   motion?: (t: number) => Motion;
-  /** Seconds until a motion that comes again and again begins the next time, 0 while it runs. */
+  /** For a pose he keeps: seconds until its motion begins the next time, 0 while it runs, Infinity after the last. */
   again?: (t: number) => number;
 }
 
@@ -52,7 +52,7 @@ export const POSTURES: Record<Pose, Posture> = {
   lookL: { face: 'awake', look: 'left', lean: -5 },
   wave: { face: 'joy', lean: 0, motion: (t) => ({ lean: 13 * swing(t, 1.25, 2) }) },
   joy: { face: 'joy', lean: 0, motion: (t) => ({ up: 0.36 * jump(t, 0.1, 0.42) + 0.2 * jump(t, 0.58, 0.34), lean: 7 * swing(t, 1.1, 1.1) }) },
-  oops: { face: 'oops', lean: -7, motion: (t) => ({ lean: 4 * swing(t - 0.3, 1.5, 1.5) }) },
+  oops: { face: 'oops', lean: -7, motion: (t) => ({ lean: 4 * swing(t - 0.3, 1.5, 1.5) }), again: (t) => (t < 1.9 ? 0 : Infinity) },
   nod: { face: 'joy', lean: 0, motion: (t) => ({ up: 0.1 * jump(t, 0.05, 0.3), lean: -5 * bump(t, 0, 0.6) }) },
 };
 
@@ -108,7 +108,7 @@ export function createFigure() {
     },
     /**
      * `now` and `seconds` since the last picture. `way`: he is on his way to that side (-1, 1) and looks there; 0 when
-     * he stands. His pose begins when he has arrived.
+     * he stands. His face shows the new pose at once, the pose itself begins when he has arrived.
      */
     step(now: number, seconds: number, way: number, eyesClosed: boolean, calm: boolean) {
       const posture = POSTURES[pose];
@@ -116,9 +116,8 @@ export function createFigure() {
       since = now - begun;
       side = way || sideOf(pose);
       const motion = way || calm ? {} : posture.motion?.(since) ?? {};
-      const face = way ? 'awake' : posture.face;
       // With his eyes closed the usual face is the laughing one; the others keep them open.
-      show(eyesClosed && face === 'awake' ? 'joy' : face);
+      show(eyesClosed && posture.face === 'awake' ? 'joy' : posture.face);
       faces.since += seconds;
       if (calm) {
         look.at = side;

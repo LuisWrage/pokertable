@@ -141,6 +141,16 @@ describe('his movements', () => {
     expect(figure.still()).toBe(false);
   });
 
+  it('he stays sorry as long as he says so, and then sleeps too', () => {
+    const figure = createFigure();
+    figure.want('oops');
+    watch(figure, 0, 1);
+    expect(figure.still()).toBe(false);
+    watch(figure, 1, 2);
+    expect(figure.still()).toBe(true);
+    expect(figure.lean).toBeCloseTo(POSTURES.oops.lean, 1);
+  });
+
   it('with less motion he takes a pose at once and does not move in it', () => {
     const figure = createFigure();
     figure.set('right');

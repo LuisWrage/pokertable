@@ -80,7 +80,7 @@ function sceneForLesson(lesson: Lesson, screen: Screen): Scene {
     }
     case 'here': return { stand: { ...standInFront(screen, 'rest'), gesture: { pose: 'nod', seconds: 0.7 } }, dim: 0.36, soft: [], buttons: [] };
     case 'farewell': return { stand: { ...standInFront(screen, 'rest'), gesture: { pose: 'wave', seconds: 2.6 } }, dim: 0.42, soft: [], buttons: [] };
-    case 'late': return { stand: { ...standInFront(screen, 'rest'), gesture: { pose: 'oops', seconds: 2.6 } }, dim: 0.36, soft: [], buttons: [] };
+    case 'late': return { stand: standInFront(screen, 'oops'), dim: 0.36, soft: [], buttons: [] };
   }
 }
 
