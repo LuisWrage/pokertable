@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { Tally } from '../src/challenges/progress';
 import { D1SeasonBook } from '../worker/seasonBook';
+import { addAccount } from './support/account';
 import { rows, sqliteD1, type FakeD1 } from './support/sqlite';
 
 const NOW = Date.parse('2026-12-23T18:00:00Z');
@@ -8,10 +9,7 @@ const win = (...lines: Tally['lines']): Tally => ({ hands: 1, lines, tasks: [] }
 
 function withAccount(...ids: string[]): { db: FakeD1; book: D1SeasonBook } {
   const db = sqliteD1();
-  for (const id of ids) {
-    db.db.prepare("INSERT INTO players(id, kind, name_key, display_name, created_ms) VALUES (?, 'human', ?, ?, 1)").run(id, `acct:${id}`, id);
-    db.db.prepare('INSERT INTO accounts(player_id, linked_ms) VALUES (?, 1)').run(id);
-  }
+  for (const id of ids) addAccount(db, id);
   return { db, book: new D1SeasonBook(db, [0, 0]) };
 }
 

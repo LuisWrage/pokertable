@@ -75,11 +75,9 @@ describe('counting', () => {
     const now = weekOf('days-4');
     const monday = tasksAt(now).weekEndsAt - 7 * DAY + 12 * 60 * 60 * 1000;
     let p = EMPTY_PROGRESS;
-    let rp = 0;
     for (const d of [0, 0, 1, 2]) p = countTally(p, tally({}), monday + d * DAY).progress;
     expect(progressView(p, 0, 'S1', monday + 2 * DAY).week[0]).toEqual({ id: 'days-4', count: 3 });
-    ({ rp } = countTally(p, tally({}), monday + 4 * DAY));
-    expect(rp).toBe(3);
+    expect(countTally(p, tally({}), monday + 4 * DAY).rp).toBe(3);
   });
 });
 
