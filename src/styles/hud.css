@@ -345,7 +345,7 @@
   display: grid;
   grid-auto-flow: column;
   grid-auto-columns: 1fr;
-  height: 32px;
+  height: 42px;
   padding: 2px;
   gap: 2px;
   background: var(--wash-2);
@@ -368,6 +368,12 @@
   cursor: pointer;
   transition: background-color var(--dur-fast) ease, color var(--dur-fast) ease;
 }
+/* A quick size on every layout: the share of the pot small, the amount that is bet below it. */
+.quick-size { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; line-height: 1; white-space: nowrap; }
+.quick-size-share { color: var(--ink-secondary); font-size: var(--text-10); font-weight: 500; letter-spacing: -0.01em; }
+.quick-size-amount { color: var(--washi-ivory); font-size: var(--text-14); font-weight: 600; }
+.quick-size-amount.is-long { font-size: var(--text-11); letter-spacing: -0.03em; }
+.quick-size.is-active > * { color: inherit; }
 .kyoto-preset-btn:hover { background: var(--wash-3); color: var(--washi-ivory); }
 .kyoto-preset-btn.is-active { background: rgba(210, 194, 172, 0.16); color: var(--washi-bright); font-weight: 600; }
 

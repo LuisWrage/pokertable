@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { presetFor, type ActionOptions } from '../src/components/common/game';
+import type { ActionOptions } from '../src/components/common/game';
 import type { DraggedBetResolution } from '../src/utils/betRounding';
 import { TAP_GUARD_MS, boundsNotice, raiseButtonView } from '../src/utils/actionSession';
 import { germanHandLabel } from '../src/components/hud/handReadoutText';
@@ -73,16 +73,5 @@ describe('tap guard and ledger wording', () => {
     expect(germanHandLabel('Two Pair')).toBe('Zwei Paare');
     expect(germanHandLabel('Three of a Kind')).toBe('Drilling');
     expect(germanHandLabel('Etwas Neues')).toBe('Etwas Neues');
-  });
-});
-
-describe('presetFor', () => {
-  const sizes = [{ id: 'x2.2', label: '2,2×', amount: 40 }, { id: 'x2.5', label: '2,5×', amount: 40 }, { id: 'allin', label: 'All-In', amount: 1000 }];
-  it('marks the first of several sizes with the same amount', () => {
-    expect(presetFor(sizes, 40)).toBe('x2.2');
-    expect(presetFor(sizes, 41)).toBeUndefined();
-  });
-  it('marks All-In when a short stack turns every size into the whole stack', () => {
-    expect(presetFor(sizes.map((p) => ({ ...p, amount: 90 })), 90)).toBe('allin');
   });
 });

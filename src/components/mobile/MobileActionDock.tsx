@@ -1,11 +1,11 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { PublicSeatState, PublicTableState } from '../../types/protocol';
-import { soundEngine } from '../../audio/soundEngine';
 import { useBetDraft } from '../../hooks/useBetDraft';
 import { getCoarseSliderStep, stepBetAmount } from '../../utils/betRounding';
 import { fmtAmount } from '../../utils/format';
-import { buildPresets, clamp, computeActionOptions, isHandLive, presetFor } from '../common/game';
+import { buildPresets, clamp, computeActionOptions, isHandLive } from '../common/game';
 import KyotoPrecisionSlider from '../hud/KyotoPrecisionSlider';
+import QuickSizes from '../hud/QuickSizes';
 
 interface Props {
   state: PublicTableState;
@@ -78,7 +78,6 @@ export default function MobileActionDock({ state, me, showBB }: Props) {
   const aggressiveLabel = opts.aggressiveKind === 'bet' ? 'Bet' : 'Raise';
   const callWord = opts.canCheck ? 'Check' : opts.callIsAllIn ? 'All-In' : 'Call';
   const callAmt = opts.canCheck ? '' : fmt(opts.callAmount);
-  const activePreset = presetFor(presets, total);
   const tap = (fn: () => unknown, kind: 'action' | 'confirm' = 'action') => () => {
     if (!draft.tapAllowed(kind)) return;
     fn();
@@ -110,22 +109,16 @@ export default function MobileActionDock({ state, me, showBB }: Props) {
       {raiseOpen && opts.canRaise && (
         <div className="m-raise" data-qa="raise-drawer">
           <div className="m-raise-presets" role="group" aria-label="Schnellwahl" data-qa="raise-presets">
-            {presets.map((p) => (
-              <button
-                key={p.id}
-                type="button"
-                className={`m-preset ${p.id === activePreset ? 'is-active' : ''}`}
-                data-preset={p.id}
-                aria-pressed={p.id === activePreset}
-                onClick={() => {
-                  soundEngine.play('uiSwitch');
-                  draft.setTotal(p.amount);
-                  setPresetsOpen(false);
-                }}
-              >
-                {p.label}
-              </button>
-            ))}
+            <QuickSizes
+              presets={presets}
+              value={total}
+              fmt={fmt}
+              buttonClass="m-preset"
+              onPick={(v) => {
+                draft.setTotal(v);
+                setPresetsOpen(false);
+              }}
+            />
             <button type="button" className="m-preset m-raise-less" aria-label="Schnellwahl schließen" data-qa="raise-less" onClick={() => setPresetsOpen(false)}>
               <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.4" aria-hidden>
                 <path d="M6 6l12 12M18 6L6 18" />

@@ -56,6 +56,32 @@ export function snapBetAmountUp(raw: number, minBet: number, maxBet: number, ste
 }
 
 /**
+ * Where an amount sits on the slider, 0..1. Equal ways multiply the amount by the same factor: from 20 to 40 is as
+ * far as from 500 to 1.000, so the small everyday sizes get as much room as the big ones.
+ */
+export function sliderFraction(value: number, minBet: number, maxBet: number): number {
+  const lo = Math.max(1, minBet);
+  if (maxBet <= lo) return 1;
+  return Math.log(Math.max(lo, Math.min(maxBet, value)) / lo) / Math.log(maxBet / lo);
+}
+
+/**
+ * The amount under a slider position (inverse of sliderFraction), on clean values: the blind level's step for small
+ * amounts, 2, 5, 10, ... times that step once it is no more than a twentieth of the amount. Both ends stay exact.
+ */
+export function sliderAmount(fraction: number, minBet: number, maxBet: number, step: number): number {
+  if (maxBet <= minBet || fraction >= 1) return maxBet;
+  if (!(fraction > 0)) return minBet;
+  const lo = Math.max(1, minBet);
+  const raw = lo * (maxBet / lo) ** fraction;
+  let grid = step > 0 ? step : 1;
+  for (let ten = grid; ten * 2 <= raw / 20; ten *= 10) {
+    for (const m of [2, 5, 10]) if (ten * m <= raw / 20) grid = ten * m;
+  }
+  return clampInt(Math.round(raw / grid) * grid, minBet, maxBet);
+}
+
+/**
  * One keyboard step of the slider. Coarse: the next / previous grid value (multiples of `step`, with the
  * exact min / max at the ends). Fine: one chip.
  */

@@ -49,43 +49,36 @@ export function clamp(n: number, lo: number, hi: number): number {
   return Math.max(lo, Math.min(hi, n));
 }
 
-/** Raise multiple as shown on the quick sizes: decimal comma and a real multiplication sign ("2,2×", "3×"). */
-export function multipleLabel(m: number): string {
-  return `${String(m).replace('.', ',')}\u00D7`;
-}
-
 export interface Preset {
   id: string;
+  /** What the amount is: its real share of the pot ("50 % Pot"), or "All-In". */
   label: string;
+  /** Street total ("raise to"). */
   amount: number;
 }
 
+/**
+ * Quick sizes: before the flop multiples of the bet to beat, afterwards shares of the pot, each rounded to whole small
+ * blinds. The player reads the amount, so a size stands here only once: what the minimum or the stack makes equal to
+ * another one is left out. The share is worked out from the amount shown (raise over the pot after the call).
+ */
 export function buildPresets(state: PublicTableState, opts: ActionOptions): Preset[] {
-  const bb = state.config.bigBlind;
+  const { smallBlind, bigBlind } = state.config;
+  const high = state.currentHighBet;
+  const potAfterCall = state.potTotal + opts.toCall;
+  const sizes =
+    state.street === 'preflop'
+      ? [2.2, 2.5, 3].map((m) => ({ id: `x${m}`, total: Math.max(high, bigBlind) * m }))
+      : [0.33, 0.5, 0.75, 1].map((p) => ({ id: p === 1 ? 'pot' : `p${p}`, total: high + potAfterCall * p }));
+  const unit = Math.max(1, smallBlind);
   const out: Preset[] = [];
-  const fit = (n: number) => clamp(Math.round(n), opts.minTo, opts.maxTo);
-  if (state.street === 'preflop') {
-    const base = state.currentHighBet > bb ? state.currentHighBet : bb;
-    // German display ("2,2×"); id, amount and rounding are unchanged.
-    for (const m of [2.2, 2.5, 3]) out.push({ id: `x${m}`, label: multipleLabel(m), amount: fit(base * m) });
-  } else {
-    const potAfterCall = state.potTotal + opts.toCall;
-    for (const p of [0.33, 0.5, 0.75]) {
-      out.push({ id: `p${p}`, label: `${Math.round(p * 100)}%`, amount: fit(state.currentHighBet + potAfterCall * p) });
-    }
-    out.push({ id: 'pot', label: 'Pot', amount: fit(state.currentHighBet + potAfterCall) });
+  for (const { id, total } of sizes) {
+    const amount = clamp(Math.round(total / unit) * unit, opts.minTo, opts.maxTo);
+    if (amount >= opts.maxTo || out.some((p) => p.amount === amount)) continue;
+    out.push({ id, label: `${Math.round(((amount - high) / potAfterCall) * 100)}\u00A0% Pot`, amount });
   }
   out.push({ id: 'allin', label: 'All-In', amount: opts.maxTo });
   return out;
-}
-
-/**
- * The quick size to highlight for an amount. Several can resolve to the same amount (33 % and 50 % both = min bet):
- * the first one counts, except that the whole stack is always "All-In".
- */
-export function presetFor(presets: Preset[], amount: number): string | undefined {
-  const same = presets.filter((p) => p.amount === amount);
-  return (same.find((p) => p.id === 'allin') ?? same[0])?.id;
 }
 
 /** Which of a seat's two cards are face-up for this viewer. */

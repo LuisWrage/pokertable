@@ -1,15 +1,15 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { motion } from 'framer-motion';
 import type { PlayerActionType, PublicSeatState, PublicTableState } from '../../types/protocol';
-import { soundEngine } from '../../audio/soundEngine';
 import { useBetDraft } from '../../hooks/useBetDraft';
 import { getCoarseSliderStep, stepBetAmount } from '../../utils/betRounding';
 import { isTypingTarget } from '../../utils/typingTarget';
 import { isModalOpen } from '../../utils/modalOpen';
 import { fmtAmount } from '../../utils/format';
-import { buildPresets, presetFor, clamp, computeActionOptions, isHandLive } from '../common/game';
+import { buildPresets, clamp, computeActionOptions, isHandLive } from '../common/game';
 import AmountField from './AmountField';
 import KyotoPrecisionSlider from './KyotoPrecisionSlider';
+import QuickSizes from './QuickSizes';
 import PreActions from './PreActions';
 
 interface Props {
@@ -102,7 +102,6 @@ export default function ActionConsole({ state, me, showBB, column = false }: Pro
     draft?.setTotal(v);
     setArmed?.(true);
   };
-  const activePresetId = presetFor(presets, sliderValue);
   const callWord = opts.canCheck ? 'Check' : opts.callIsAllIn ? 'All-In' : 'Call';
   const callAmt = opts.canCheck ? '' : fmt(opts.callAmount);
   const callAction: PlayerActionType = opts.canCheck ? 'check' : opts.callIsAllIn ? 'allin' : 'call';
@@ -127,22 +126,16 @@ export default function ActionConsole({ state, me, showBB, column = false }: Pro
         {opts.canRaise && (
           <div className="kyoto-col-size">
             <div className={`kyoto-col-presets is-${presets.length}`} role="group" aria-label="Schnellwahl" data-qa="col-presets">
-              {presets.map((p) => (
-                <button
-                  key={p.id}
-                  type="button"
-                  className={`kyoto-preset-btn ${p.id === activePresetId ? 'is-active' : ''}`}
-                  data-preset={p.id}
-                  aria-pressed={p.id === activePresetId}
-                  onClick={() => {
-                    soundEngine.play('uiSwitch');
-                    setTotal(p.amount);
-                    setQuickOpen(false);
-                  }}
-                >
-                  {p.label}
-                </button>
-              ))}
+              <QuickSizes
+                presets={presets}
+                value={sliderValue}
+                fmt={fmt}
+                buttonClass="kyoto-preset-btn"
+                onPick={(v) => {
+                  setTotal(v);
+                  setQuickOpen(false);
+                }}
+              />
               <button type="button" className="kyoto-preset-btn kyoto-col-quick-close" aria-label="Schnellwahl schließen" onClick={() => setQuickOpen(false)}>
                 <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden>
                   <path d="M6 6l12 12M18 6L6 18" />
@@ -212,20 +205,8 @@ export default function ActionConsole({ state, me, showBB, column = false }: Pro
     >
       {opts.canRaise && (
         <>
-          <div className="kyoto-presets">
-            {presets.map((p) => (
-              <button
-                key={p.id}
-                type="button"
-                className={`kyoto-preset-btn ${p.id === activePresetId ? 'is-active' : ''}`}
-                onClick={() => {
-                  soundEngine.play('uiSwitch');
-                  setTotal(p.amount);
-                }}
-              >
-                {p.label}
-              </button>
-            ))}
+          <div className="kyoto-presets" role="group" aria-label="Schnellwahl">
+            <QuickSizes presets={presets} value={sliderValue} fmt={fmt} buttonClass="kyoto-preset-btn" onPick={setTotal} />
           </div>
           <div className="kyoto-slider-row">
             <KyotoPrecisionSlider

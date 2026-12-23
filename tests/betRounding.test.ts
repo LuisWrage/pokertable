@@ -4,6 +4,8 @@ import {
   getCoarseSliderStep,
   parseChipAmount,
   resolveDraggedBetAction,
+  sliderAmount,
+  sliderFraction,
   snapBetAmountUp,
   stepBetAmount,
 } from '../src/utils/betRounding';
@@ -90,6 +92,49 @@ describe('snapBetAmountUp — fine mode', () => {
   it('clamps to [min, max]', () => {
     expect(snapBetAmountUp(3, 20, 1000, 10, true)).toBe(20);
     expect(snapBetAmountUp(1203, 20, 1000, 10, true)).toBe(1000);
+  });
+});
+
+describe('slider scale', () => {
+  it('small amounts get as much room as big ones', () => {
+    expect(sliderFraction(20, 20, 2000)).toBe(0);
+    expect(sliderFraction(200, 20, 2000)).toBeCloseTo(0.5);
+    expect(sliderFraction(2000, 20, 2000)).toBe(1);
+  });
+
+  it('on a phone (180px) one step at the bottom takes more than a finger tremble', () => {
+    const at = (px: number) => sliderAmount(px / 180, 20, 1000, 10);
+    expect(at(0)).toBe(20);
+    expect(at(5)).toBe(20);
+    expect(at(15)).toBe(30);
+    expect(at(30)).toBe(40);
+  });
+
+  it('never runs backwards, stays inside the limits and reaches both ends exactly', () => {
+    for (const [min, max, step] of [[20, 995, 10], [23, 997, 10], [100, 4_987, 50], [10_000, 1_250_000, 10_000], [40, 55, 25], [1, 3, 5]] as const) {
+      let last = min as number;
+      for (let i = 0; i <= 1000; i++) {
+        const v = sliderAmount(i / 1000, min, max, step);
+        expect(v).toBeGreaterThanOrEqual(last);
+        last = v;
+      }
+      expect(sliderAmount(0, min, max, step)).toBe(min);
+      expect(last).toBe(max);
+      expect(sliderAmount(-0.2, min, max, step)).toBe(min);
+      expect(sliderAmount(1.2, min, max, step)).toBe(max);
+    }
+  });
+
+  it('big amounts move in bigger clean steps', () => {
+    const near = (amount: number) => sliderAmount(sliderFraction(amount, 20, 100_000), 20, 100_000, 10);
+    expect(near(147)).toBe(150);
+    expect(near(1_234)).toBe(1_250);
+    expect(near(12_345)).toBe(12_500);
+  });
+
+  it('a stack below the minimum leaves only the all-in', () => {
+    expect(sliderFraction(80, 120, 80)).toBe(1);
+    expect(sliderAmount(0, 120, 80, 10)).toBe(80);
   });
 });
 
