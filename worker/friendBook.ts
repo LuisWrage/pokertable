@@ -34,6 +34,8 @@ interface Raw {
 
 export const keyOfPerson = (p: Person): string => (p.kind === 'account' ? p.id : `sim:${p.name.normalize('NFKC').toLowerCase()}`);
 
+/** A friend, or somebody who may still become one. */
+const takesRoom = (r: FriendRow) => r.state === 'friend' || r.state === 'sent';
 const newId = () => `f_${randomCode(16)}`;
 
 export type AskResult = 'sent' | 'friend' | 'already' | 'refused' | 'full' | 'yourself';
@@ -95,7 +97,7 @@ export class FriendBook {
     const list = await this.list(accountId, now);
     const known = list.find((r) => keyOfPerson(r.person) === key);
     if (known && known.state !== 'received') return known.state === 'refused' ? 'refused' : 'already';
-    if (list.filter((r) => r.state === 'friend').length >= MAX_FRIENDS) return 'full';
+    if (list.filter(takesRoom).length >= MAX_FRIENDS) return 'full';
     if (known) return (await this.answer(accountId, known.id, true, now)) ? 'friend' : 'already';
     if (list.filter((r) => r.state === 'sent').length >= MAX_ASKED) return 'full';
     if (person.kind === 'simulated') {
@@ -131,9 +133,9 @@ export class FriendBook {
     return row.other_key;
   }
 
-  /** No room for another friend. */
+  /** No room for another friend. Whoever was asked may still say yes, so an open request already takes a place. */
   async isFull(accountId: string): Promise<boolean> {
-    const row = await this.db.prepare(`SELECT count(*) AS n FROM friends WHERE account_id = ?1 AND state = 'friend'`).bind(accountId).first<{ n: number }>();
+    const row = await this.db.prepare(`SELECT count(*) AS n FROM friends WHERE account_id = ?1 AND state IN ('friend','sent')`).bind(accountId).first<{ n: number }>();
     return row!.n >= MAX_FRIENDS;
   }
 

@@ -276,6 +276,14 @@ describe('friends', () => {
     expect(await post('friends/answer', 'ben', { id, yes: true })).toMatchObject({ error: 'FULL' });
     expect((await post('friends/answer', 'ben', { id, yes: false })).status).toBe(200);
   });
+
+  it('are not more than fit when everybody who was asked says yes', async () => {
+    room('CASUAL-ABCDEFGH').chairs.set('seat-ben', { kind: 'account', accountId: 'ben', name: 'ben', here: { hands: 3, won: 1 } });
+    room('CASUAL-ABCDEFGH').chairs.set('seat-ana', { kind: 'account', accountId: 'ana', name: 'ana', here: { hands: 3, won: 1 } });
+    const add = db.db.prepare("INSERT INTO friends(account_id, other_key, id, state, since_ms, sim_name) VALUES ('ana', ?, ?, ?, 1, ?)");
+    for (let i = 0; i < MAX_FRIENDS; i++) add.run(`sim:${SEASON_CAST[i % SEASON_CAST.length]}${i}`, `f_${String(i).padStart(16, '0')}`, i < 5 ? 'sent' : 'friend', SEASON_CAST[i % SEASON_CAST.length]);
+    expect(await post('friends/request', 'ana', { ref: { table: 'CASUAL-ABCDEFGH', player: 'seat-ben' } })).toMatchObject({ error: 'FULL' });
+  });
 });
 
 describe('the live line', () => {

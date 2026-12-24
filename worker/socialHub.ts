@@ -339,6 +339,9 @@ export class SocialHub extends DurableObject<HubEnv> {
   /** RPC from the worker: the account is deleted, its rows are gone already. */
   async forget(account: string): Promise<void> {
     this.parties.forget(account);
+    for (const key of this.asks.keys()) if (key.endsWith(`|${account}`)) this.asks.delete(key);
+    for (const key of this.busy.keys()) if (key.split('|').includes(account)) this.busy.delete(key);
+    this.ctx.storage.kv.put(ASKS_KEY, [...this.asks]);
     for (const ws of this.pages(account)) ws.close(SOCIAL_CLOSED.gone, 'account deleted');
     const now = Date.now();
     await this.settle(now);
