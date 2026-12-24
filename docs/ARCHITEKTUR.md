@@ -30,6 +30,12 @@ nur, was der Browser ohnehin weiß, und schickt nie etwas an den Server.
 | Wie sieht er aus? | `figure` (seine Haltungen, sein Gesicht); die Bilder macht `scripts/build-floppy.py` aus dem Foto in `scripts/floppy/` |
 | Wer landet in der Einführungsrunde? | `introRound` |
 
+**Tische aus dem Atelier.** Der Tisch „Indigo“ gehört allen. Wer selbst einen Tisch erstellt, privat oder öffentlich, kann
+einen anderen wählen, zum Beispiel „Heritage Grün“. Der Server prüft die Wahl beim Erstellen (`party/roomConfig.ts`) und
+merkt sie sich mit den Regeln des Tisches (`tableSkinId`), deshalb sehen alle am Tisch denselben. Die festen Clubrunden
+sind immer Indigo. Die Bilder baut `scripts/build-table-skins.py` auf den Umriss des Indigo-Tisches; welche es gibt, steht in
+`src/config/catalog.config.ts`.
+
 **2. Der Eingang (`worker/`).** Läuft bei Cloudflare und verteilt Anfragen: an einen Tisch, an die Tischsuche
 (`matchDirectory.ts`), an die Anmeldung (`accounts.ts`), an Freunde und Partys (`social.ts`, `socialHub.ts`) oder an die fertigen Dateien der Seite.
 
@@ -78,6 +84,8 @@ Rangpunkte (RP) gibt es nur mit Konto, und nur der Server zählt sie. Wer an ein
 Anmeldung und sagt es dem Tisch; was der Browser behauptet, zählt nicht.
 
 - **Competitive** geht nur mit Konto. Den Platz vergibt immer die Tischsuche, ein ausgedachter Tisch-Code öffnet nichts.
+  Die simulierten Gegner kommen aus der Liga, für die der Tisch gemacht ist: Basalt Bronze, Aizome Silber, Hinoki Gold,
+  Shogun ab Platin (`turnFor` in `party/social/persona.ts`).
 - **Challenges** zählen an allen öffentlichen Tischen, Casual und Competitive, ab drei Spielern in der Hand. Private Runden
   zählen nicht, sonst könnten sich Freunde die Siege zuschieben, und die Einführungsrunde (`INTRO-…`) auch nicht: dort
   sitzen nur Bots, und niemand hat es eilig. Welche Hände, Stufen und Punkte es gibt, steht in
@@ -101,6 +109,8 @@ Ein Tipp auf einen Hocker, einen Namen in der Rangliste oder einen Freund öffne
 - **Die Zahlen** (`src/social/career.ts`) zählt der Tisch mit jeder Hand an öffentlichen Tischen, zusammen mit den
   Challenges (`party/careerRules.ts`). Private Runden zählen nicht. Ein guter Fold ist ein Fold nach dem Flop, bei dem der
   Showdown danach zeigt, dass die Hand verloren hätte.
+- **Die Liga** neben den RP rechnet der Server aus (`leagueAt`), denn Meister hängt auch vom Platz in der Rangliste ab. Die
+  Hände in der Rangliste sind nur die Competitive-Hände dieser Saison, im Fenster zählen alle öffentlichen Tische.
 - **Freunde** brauchen auf beiden Seiten ein Konto. Die Liste liegt in der Datenbank (`worker/friendBook.ts`). Wer gerade da
   ist, weiß `worker/socialHub.ts`: Jede offene Seite hält eine Leitung dorthin, und Anfragen, Einladungen und Antworten
   kommen darüber sofort an.

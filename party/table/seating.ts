@@ -288,8 +288,8 @@ export class Seating {
     const { name, accountId } = meta;
     const here = { ...meta.visit };
     if (accountId) return { kind: 'account', accountId, name, here };
-    if (meta.persona) return { kind: 'simulated', name, rpFloor: this.table.competitiveTier()?.unlockRp ?? 0, here };
-    return { kind: meta.isBot ? 'bot' : 'guest', name, here };
+    if (meta.isBot) return { kind: 'simulated', name, rpFloor: this.table.competitiveTier()?.unlockRp ?? null, here };
+    return { kind: 'guest', name, here };
   }
 
   async handleLeave(meta: PlayerMeta): Promise<void> {
@@ -354,7 +354,7 @@ export class Seating {
     if (reaction) clearTimeout(reaction);
     this.table.botSocial.reactions.delete(meta.playerId);
     this.table.players.delete(meta.playerId);
-    if (meta.persona) this.table.names.release(meta.name);
+    if (meta.isBot) this.table.names.release(meta.name);
     // A bot that leaves exactly even (no rebuy, stack == buy-in) is a ledger ghost: it never comes back, so no row
     // and no memory. Otherwise a later bot drawing the same name would show up as a duplicate "Ren" row.
     if (meta.isBot && meta.rebuyCount === 0 && remaining === meta.totalBuyIn) {
@@ -399,7 +399,7 @@ export class Seating {
 
   async cashOut(playerId: string, remainingStack: number): Promise<void> {
     // Mixed rooms use opaque IDs, so accounting must rely on the server's role.
-    if (this.table.players.get(playerId)?.isBot || this.departed.get(playerId)?.isBot || playerId.startsWith('bot-')) return;
+    if (this.table.players.get(playerId)?.isBot || this.departed.get(playerId)?.isBot) return;
     try {
       await this.table.economy.onPlayerCashOut({
         playerId,

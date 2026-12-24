@@ -22,10 +22,12 @@ import {
   CHIP_SKIN_SRC,
   DECK_BACK_SRC,
   DECK_IDS,
+  DEFAULT_TABLE_SKIN,
   EMOTE_BAR_SIZE,
   FRAME_IDS,
   RIM_IDS,
   STICKERS,
+  TABLE_SKIN_IDS,
   THROW_ART,
   THROW_IDS,
   TITLE_IDS,
@@ -36,6 +38,7 @@ import {
   equipBundle,
   equipState,
   stoolSrc,
+  tableArt,
   throwItemId,
   tryOnLook,
   type BackgroundId,
@@ -46,6 +49,7 @@ import {
   type EquipState,
   type RimId,
   type StickerDef,
+  type TableSkinId,
   type ThrowId,
   type WinEffectId,
   sameLoadout,
@@ -72,6 +76,7 @@ const CATEGORY_LABEL: Record<string, string> = {
   title: 'Titel',
   chips: 'Chip-Set',
   win: 'Gewinn-Moment',
+  table_skin: 'Tisch',
 };
 
 const eurNum = new Intl.NumberFormat('de-DE', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
@@ -170,8 +175,10 @@ function Fach({ slot, choice, worn, owned, onTry }: { slot: string; choice: Choi
   );
 }
 
-function Shelf({ title, slot, choices, worn, owned, onTry, small = false }: {
+function Shelf({ title, note, slot, choices, worn, owned, onTry, small = false }: {
   title: string;
+  /** One quiet sentence under the title. */
+  note?: string;
   slot: keyof CosmeticLoadout;
   choices: Choice[];
   worn: string | undefined;
@@ -183,6 +190,7 @@ function Shelf({ title, slot, choices, worn, owned, onTry, small = false }: {
   return (
     <>
       <h3 className="lc-shelf-title">{title}</h3>
+      {note && <p className="lc-shelf-note">{note}</p>}
       <div className={`lc-vitrine lc-vitrine--equip${small ? ' lc-vitrine--small' : ''}`} role="group" aria-label={title}>
         {choices.map((c) => (
           <Fach key={c.value ?? 'default'} slot={slot} choice={c} worn={worn === c.value} owned={owned} onTry={() => onTry({ kind: 'item', slot, choice: c })} />
@@ -254,6 +262,13 @@ const floorExhibit = (src: string) => (
   </span>
 );
 
+/** The whole table from above, as it stands in the room. */
+const tableExhibit = (id: TableSkinId) => (
+  <span className="lc-exhibit lc-exhibit--table">
+    <img className="lc-exhibit-table" src={tableArt(id).full} alt="" draggable={false} />
+  </span>
+);
+
 const DECKS: Choice[] = [
   { value: undefined, itemId: undefined, name: 'Indigo-Raute', exhibit: cardExhibit(CARD_BACK_SRC) },
   ...DECK_IDS.map((id) => catalogChoice(id, id, cardExhibit(DECK_BACK_SRC[id]))),
@@ -292,9 +307,14 @@ const FLOORS: Choice[] = [
   ...BACKGROUND_IDS.map((id) => catalogChoice(id, id, floorExhibit(BACKGROUND_SRC[id]))),
 ];
 
+const TABLES: Choice[] = TABLE_SKIN_IDS.map((id) => {
+  const choice = catalogChoice(id, id, tableExhibit(id));
+  return id === DEFAULT_TABLE_SKIN ? { ...choice, value: undefined, itemId: undefined } : choice;
+});
+
 const SLOT_LABEL: Partial<Record<keyof CosmeticLoadout, string>> = {
   deck: 'Kartenrücken', rim: 'Liga-Rand', frame: 'Hocker-Rahmen', chips: 'Chip-Set', win: 'Gewinn-Moment', throw: 'Wurf',
-  badge: 'Abzeichen', title: 'Titel', background: 'Boden',
+  badge: 'Abzeichen', title: 'Titel', background: 'Boden', tableSkin: 'Tisch',
 };
 
 /** One sentence on why a piece cannot be worn yet. */
@@ -343,6 +363,7 @@ function pieceThumb(id: string): ReactNode {
     }
     case 'badge': return (BADGE_IDS as readonly string[]).includes(id) ? <img src={BADGE_SRC[id as BadgeId]} alt="" /> : null;
     case 'background': return (BACKGROUND_IDS as readonly string[]).includes(id) ? <img src={BACKGROUND_SRC[id as BackgroundId]} alt="" /> : null;
+    case 'table_skin': return <img src={tableArt(id as TableSkinId).full} alt="" />;
     case 'emote': {
       const sticker = STICKERS.find((x) => x.itemId === id);
       return sticker ? <img src={sticker.src} alt="" /> : null;
@@ -457,7 +478,7 @@ function buildTryOn(
 /** Catalog items that have no shelf yet (shown as quiet hairline rows). */
 const SHELVED = new Set<string>([
   ...DECK_IDS, ...RIM_IDS, ...FRAME_IDS, ...BADGE_IDS, ...TITLE_IDS, ...BACKGROUND_IDS, ...THROW_IDS.map(throwItemId),
-  ...CHIP_SKIN_IDS, ...WIN_IDS,
+  ...CHIP_SKIN_IDS, ...WIN_IDS, ...TABLE_SKIN_IDS,
   ...STICKERS.flatMap((s) => (s.itemId ? [s.itemId] : [])),
 ]);
 const LATER = catalog.filter((i) => !SHELVED.has(i.id));
@@ -629,7 +650,7 @@ function SeasonNote() {
 }
 
 /**
- * Atelier: everything a player can wear (card back, stool frame, sticker tray, throw motif, badge, title, floor) and
+ * Atelier: everything a player can wear (card back, stool frame, sticker tray, throw motif, badge, title, floor, table) and
  * what the catalog plans. Nothing can be bought yet. Finished purchasable items are free to wear during the preview
  * phase; pass, season and milestone items stay locked until they are earned (`owned`). The choice is stored on this device and sent to the table on
  * join (and live while seated), where the server checks it again. The floor stays in the own view.
@@ -655,9 +676,13 @@ export default function CosmeticShopView({ owned }: { owned: readonly string[] }
       </header>
 
       <Shelf title="Kartenrücken" slot="deck" choices={DECKS} worn={loadout.deck} owned={owned} onTry={setTarget} />
+      <Shelf
+        title="Tische" note="Wird für alle Spieler sichtbar, wenn du selbst einen Tisch erstellst."
+        slot="tableSkin" choices={TABLES} worn={loadout.tableSkin} owned={owned} onTry={setTarget}
+      />
       <Shelf title="Liga-Rand · verdient mit Ranking Points, bleibt für immer" slot="rim" choices={RIMS} worn={loadout.rim} owned={owned} onTry={setTarget} />
       <Shelf title="Hocker-Rahmen" slot="frame" choices={FRAMES} worn={loadout.frame} owned={owned} onTry={setTarget} />
-      <Shelf title="Chip-Set · alle Chips am Tisch, nur in deiner Ansicht" slot="chips" choices={CHIPSETS} worn={loadout.chips} owned={owned} onTry={setTarget} />
+      <Shelf title="Chip-Set · deine Chips, für alle am Tisch zu sehen" slot="chips" choices={CHIPSETS} worn={loadout.chips} owned={owned} onTry={setTarget} />
       <Shelf title="Gewinn-Moment · nach einem Showdown oder ab 20 BB Pot" slot="win" choices={WINS} worn={loadout.win} owned={owned} onTry={setTarget} />
       <div className="lc-switch-row">
         <span id="fx-others-label">Gewinn-Momente der anderen dezent zeigen</span>

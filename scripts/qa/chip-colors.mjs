@@ -1,12 +1,13 @@
 /**
- * Chips keep their colour from the stack to the pot, and all chips of a table look the same (rendered table, real hands).
+ * Chips keep their colour from the stack to the pot, and everybody plays with their own chip set (rendered table, real hands).
  *   node scripts/qa/chip-colors.mjs [WxH,...] [hands] [SB/BB]
  * The page clock is stepped, every display frame is read. Checked:
  *   - only the table's own chip values are on the cloth (5/10: 5, 25, 100, 500), one picture per value
  *   - a pile in flight never swaps a colour, and it lands on a pile that has all of its colours
  *   - what is swept into the pot is in the pot afterwards: the pot never gains a colour nobody bet and loses none
  *   - the pile in the middle is there until its chips fly to the winner
- *   - players wear different chip sets, the viewer still sees one kind of chips (their own)
+ *   - stacks and bets wear the chip set of their player, no pile mixes two sets, for a player and for a watcher
+ *   - the pot wears the set of whoever has put in the most (the raiser before the callers) once the sweep has landed
  */
 import { launch, openPage, MockRoom, BASE, shot } from './harness.mjs';
 
@@ -28,15 +29,16 @@ const rng = (a) => () => {
   return a / 0x7fffffff;
 };
 
-async function run(browser, w, h, heroSet) {
-  const id = `${w}x${h} ${heroSet ?? 'neutral'}`;
+async function run(browser, w, h, heroSet, watch) {
+  const id = `${w}x${h} ${watch ? 'watcher' : heroSet ?? 'neutral'}`;
+  const setOf = (i) => (i === 0 ? heroSet : SETS[i % SETS.length]) ?? null;
   const bad = new Map();
   const check = (ok, what, detail) => {
     if (!ok) bad.set(what, [...(bad.get(what) ?? []), detail]);
     else if (!bad.has(what)) bad.set(what, []);
   };
   const patch = (st) => {
-    st.seats.forEach((s, i) => { if (s) s.chips = i === 0 ? heroSet : SETS[i % SETS.length]; });
+    st.seats.forEach((s, i) => { if (s) s.chips = setOf(i) ?? undefined; });
     return st;
   };
   const room = await new MockRoom({ seats: 6, sb, bb, stack: bb * 100, frozen: false, patch, timings: { showdownHoldMs: 1500, showWindowMs: 1500, autoStartDelayMs: 600 } }).init();
@@ -46,8 +48,11 @@ async function run(browser, w, h, heroSet) {
   await room.attach(page);
   await page.goto(`${BASE}/room/CLUB-QA234`);
   await page.waitForFunction(() => !!document.querySelector('.kyoto-stage'), null, { timeout: 15000 });
-  await room.fill(0);
-  await room.seatHero(0);
+  if (watch) await room.fill(-1, 6);
+  else {
+    await room.fill(0);
+    await room.seatHero(0);
+  }
   await room.start();
   await page.waitForTimeout(400);
   await page.clock.pauseAt(Date.now() + 3000);
@@ -65,13 +70,21 @@ async function run(browser, w, h, heroSet) {
     const stage = document.querySelector('.kyoto-stage');
     const piles = (sel) => [...stage.querySelectorAll(sel)].map((el) => ({ id: idOf(el), kind: el.querySelector('[data-chips]')?.dataset.chips, landed: el.classList.contains('is-landed'), under: el.classList.contains('is-under'), chips: chips(el) }));
     const pot = [...stage.querySelectorAll('.pt-at [data-chips="centerPot"]')].map(chips)[0] ?? {};
-    const looks = {};
-    for (const d of stage.querySelectorAll('.kyoto-chip-disc')) (looks[valueOf(d)] ??= new Set()).add([...d.querySelectorAll('img')].map((i) => new URL(i.src).pathname).join('+'));
+    const skinOf = (el) => el?.dataset.skin ?? null;
+    const values = [...new Set([...stage.querySelectorAll('.kyoto-chip-disc')].map(valueOf))];
+    // A pile drawn otherwise than it says: a chip without the layer of the pile's set, or with another one.
+    const mixed = [...stage.querySelectorAll('[data-chips]')].filter((el) => {
+      const file = skinOf(el) && `skin-${skinOf(el).replace('chips_', '').replaceAll('_', '-')}.svg`;
+      return [...el.querySelectorAll('.kyoto-chip-disc')].some((d) => (d.querySelector('.kyoto-chip-skin')?.src.split('/').pop() ?? null) !== file);
+    }).map((el) => `${el.dataset.chips} ${skinOf(el)}`);
     return {
       flights: piles('.kyoto-flight'), pot,
       bets: [...stage.querySelectorAll('.kyoto-z-bet [data-chips="streetBet"]')].map(chips),
       stacks: [...stage.querySelectorAll('.kyoto-z-stack [data-chips="playerStack"]')].map(chips),
-      looks: Object.fromEntries(Object.entries(looks).map(([d, s]) => [d, [...s]])),
+      values, mixed,
+      stackSkins: [...stage.querySelectorAll('.kyoto-z-stack [data-chips="playerStack"]')].map(skinOf),
+      betSkins: [...stage.querySelectorAll('.kyoto-z-bet[data-bet-seat]')].map((el) => [Number(el.dataset.betSeat), skinOf(el.querySelector('[data-chips]'))]),
+      potSkin: skinOf(stage.querySelector('.pt-at [data-chips="centerPot"]')),
     };
   });
   const keys = (c) => Object.keys(c).map(Number).sort((a, b) => a - b);
@@ -86,6 +99,12 @@ async function run(browser, w, h, heroSet) {
     return ['check'];
   };
 
+  const keysOf = Object.keys;
+  let lead = { seat: null, amount: 0 };
+  /** Leader at the last sweep. */
+  let potLead = null;
+  let potsRead = 0;
+  const follow = (st) => st.seats.forEach((s, i) => { if (s && s.totalCommitted > lead.amount) lead = { seat: i, amount: s.totalCommitted }; });
   let last = null;
   let sweeps = 0;
   let shots = 0;
@@ -96,7 +115,8 @@ async function run(browser, w, h, heroSet) {
   const seenFlights = new Map();
   for (let step = 0; step < 160 && played < hands; step++) {
     const st = room.state();
-    if (st.handId !== hand) { hand = st.handId; played++; last = null; paid = false; swept = new Set(); seenFlights.clear(); }
+    if (st.handId !== hand) { hand = st.handId; played++; last = null; paid = false; swept = new Set(); seenFlights.clear(); lead = { seat: null, amount: 0 }; potLead = null; }
+    follow(st);
     const a = st.activeSeatIndex;
     let frames = 14;
     if (a === null) {
@@ -105,18 +125,23 @@ async function run(browser, w, h, heroSet) {
     } else {
       const [action, amount] = policy(st, st.seats[a]);
       const msg = { type: 'game:action', handId: st.handId, actionSeq: st.actionSeq, action, ...(amount !== undefined ? { amount } : {}) };
-      await room.table.handleMessage(a === 0 ? room.pageConnId : `npc-${a}`, msg);
-      if (room.state().street !== st.street) frames = 48;
+      await room.table.handleMessage(a === 0 && !watch ? room.pageConnId : `npc-${a}`, msg);
+      follow(room.state());
+      if (room.state().street !== st.street) { frames = 48; potLead = lead.seat; }
     }
     await new Promise((r) => setTimeout(r, 25));
     for (let i = 0; i < frames; i++) {
       await page.clock.runFor(FRAME);
       const f = await probe();
       const at = `${st.street}#${step}.${i}`;
-      for (const [d, looks] of Object.entries(f.looks)) {
-        check(table.includes(Number(d)), 'only the table\'s chip values', `${at} value ${d}`);
-        check(looks.length === 1, 'one look per value', `${at} ${d}: ${looks.join(' | ')}`);
-        check(looks.every((l) => l.includes('skin-') === !!heroSet), 'the viewer\'s own chip set on every chip', `${at} ${looks[0]}`);
+      for (const d of f.values) check(table.includes(Number(d)), 'only the table\'s chip values', `${at} value ${d}`);
+      check(f.mixed.length === 0, 'every pile wears one chip set', `${at} ${f.mixed}`);
+      for (const [seat, skin] of f.betSkins) check(skin === setOf(seat), 'a bet wears the set of its player', `${at} seat ${seat}: ${skin}`);
+      const stacks = f.stackSkins.map(String).sort().join();
+      if (f.stackSkins.length === 6) check(stacks === [0, 1, 2, 3, 4, 5].map((s) => String(setOf(s))).sort().join(), 'six stacks wear the sets of their players', `${at} ${stacks}`);
+      if (i === frames - 1 && frames === 48 && potLead !== null && room.state().handId === hand && keysOf(f.pot).length) {
+        potsRead++;
+        check(f.potSkin === setOf(potLead), 'the pot wears the set of whoever put in the most', `${at} ${f.potSkin}, seat ${potLead} wears ${setOf(potLead)}`);
       }
       for (const x of f.flights) {
         const was = seenFlights.get(x.id);
@@ -142,10 +167,11 @@ async function run(browser, w, h, heroSet) {
         if (last?.length && last.hand === hand) check(last.every((d) => now.includes(d)), 'the pot never loses a colour', `${at} ${last} -> ${now}`);
         if (!last || last.join() !== now.join()) sweeps++;
         last = Object.assign([...now], { hand });
-        if (shots < 3 && now.length >= 3) { shots++; await shot(page, `chip-colors/${w}x${h}-${heroSet ?? 'neutral'}-${shots}`); }
+        if (shots < 3 && now.length >= 3) { shots++; await shot(page, `chip-colors/${w}x${h}-${watch ? 'watcher' : heroSet ?? 'neutral'}-${shots}`); }
       }
     }
   }
+  check(potsRead > 0, 'pots with a known leader seen', `${potsRead}`);
   check(sweeps >= hands, 'enough pots seen', `${sweeps}`);
   check(page.errors.length === 0, 'no page errors', page.errors.slice(0, 2).join(' | '));
   for (const [what, list] of bad) {
@@ -156,7 +182,7 @@ async function run(browser, w, h, heroSet) {
 }
 
 const browser = await launch();
-const jobs = sizes.flatMap(([w, h]) => [undefined, 'chips_copper_ivory'].map((set) => [w, h, set]));
+const jobs = sizes.flatMap(([w, h]) => [[undefined, false], ['chips_copper_ivory', false], ['chips_copper_ivory', true]].map((look) => [w, h, ...look]));
 await Promise.all([0, 1, 2].map(async () => {
   for (let j = jobs.shift(); j; j = jobs.shift()) await run(browser, ...j).catch((e) => { fails.push(`${j.join(' ')} ${e.message}`); console.log(`FAIL ${j.join(' ')} ${e.stack}`); });
 }));

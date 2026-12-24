@@ -1,5 +1,6 @@
 import { useRef } from 'react';
 import { diffSeatActions } from '../hooks/useSeatActionEvents';
+import type { ChipSkinId } from '../cosmetics/loadout';
 import type { PublicTableState } from '../types/protocol';
 import {
   addChips,
@@ -44,6 +45,12 @@ export interface ChipLedger {
   moved: Record<number, ChipCount>;
   returned: Record<number, ChipCount>;
   won: Record<string, ChipCount>;
+  /** Chip set of every seat of this hand; it stays known when the player leaves before the chips are swept. */
+  skins: Record<number, ChipSkinId | undefined>;
+  /** Who has put the most into this hand. On equal amounts it stays with whoever was there first: the raiser, not the callers. */
+  lead: { playerId: string; seatIndex: number; amount: number } | null;
+  /** Chip set of the collected pot: the one of the leader when the last bets were swept. */
+  potSkin: ChipSkinId | undefined;
 }
 
 export interface LedgerSource {
@@ -55,6 +62,15 @@ export interface LedgerSource {
 
 const EMPTY: Pile = { total: 0, chips: {}, at: {} };
 const grown = (p: Pile, total: number, chips: ChipCount): Pile => ({ total, chips, at: { ...p.at, [total]: chips } });
+
+function leaderOf(before: ChipLedger['lead'], next: PublicTableState): ChipLedger['lead'] {
+  let lead = before;
+  for (const s of next.seats) {
+    if (s && s.totalCommitted > (lead?.amount ?? 0)) lead = { playerId: s.playerId, seatIndex: s.seatIndex, amount: s.totalCommitted };
+  }
+  return lead;
+}
+
 const collectedOf = (s: PublicTableState): number => Math.max(0, s.potTotal - s.seats.reduce((sum, x) => sum + (x ? x.currentBet : 0), 0));
 
 /** The book after `next`, given the book after `prev` (null: nothing known yet). */
@@ -71,19 +87,24 @@ export function nextLedger(book: ChipLedger | null, prev: PublicTableState | nul
   if (!book || !prev || prev.roomCode !== next.roomCode || prev.handId !== next.handId) {
     const bets: Record<number, Pile> = {};
     const moved: Record<number, ChipCount> = {};
+    const skins = Object.fromEntries(next.seats.flatMap((s) => (s ? [[s.seatIndex, s.chips]] : [])));
+    const lead = leaderOf(null, next);
     for (const s of next.seats) {
       if (!s || s.currentBet <= 0) continue;
       moved[s.seatIndex] = pay(s.seatIndex, s.currentBet, s.stack + s.currentBet, {});
       bets[s.seatIndex] = grown(EMPTY, s.currentBet, moved[s.seatIndex]!);
     }
-    return { set, bets, swept: {}, pot: countChips(collected, set), potWithReturn: null, moved, returned: {}, won: {} };
+    return { set, bets, swept: {}, pot: countChips(collected, set), potWithReturn: null, moved, returned: {}, won: {}, skins, lead, potSkin: lead ? skins[lead.seatIndex] : undefined };
   }
 
   const bets = { ...book.bets };
   const moved: Record<number, ChipCount> = {};
   const returned: Record<number, ChipCount> = {};
   const won: Record<string, ChipCount> = {};
-  let { swept, pot } = book;
+  let { swept, pot, potSkin } = book;
+  const skins = { ...book.skins };
+  for (const s of next.seats) if (s) skins[s.seatIndex] = s.chips;
+  const lead = leaderOf(book.lead, next);
   const events = diffSeatActions(prev, next);
 
   for (const ev of events) {
@@ -104,6 +125,7 @@ export function nextLedger(book: ChipLedger | null, prev: PublicTableState | nul
       delete bets[ev.seatIndex];
     }
   }
+  if (sweeps.length > 0 || collected > collectedOf(prev)) potSkin = lead ? skins[lead.seatIndex] : undefined;
   // Whatever the events do not explain (a player left, a missed snapshot) follows the amounts of the server.
   for (const key of Object.keys(bets)) {
     const i = Number(key);
@@ -139,7 +161,7 @@ export function nextLedger(book: ChipLedger | null, prev: PublicTableState | nul
   wins.forEach((ev, i) => {
     won[ev.playerId] = shares[i]!;
   });
-  return { set, bets, swept, pot, potWithReturn, moved, returned, won };
+  return { set, bets, swept, pot, potWithReturn, moved, returned, won, skins, lead, potSkin };
 }
 
 /** The chips of a bet that shows `amount`. */

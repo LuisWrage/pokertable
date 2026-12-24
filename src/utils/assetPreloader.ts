@@ -1,5 +1,5 @@
-import { BADGE_SRC, CHIP_SKIN_SRC, DECK_BACK_SRC, RIM_SRC, STICKERS, THROW_ART } from '../cosmetics/loadout';
-import { CARD_BACK_SOURCES, EMBLEM_SRC, STONE_SRC, STOOL_SRC, TABLE_SRC } from '../config/assets';
+import { BADGE_SRC, CHIP_SKIN_SRC, DECK_BACK_SRC, RIM_SRC, STICKERS, TABLE_SKIN_IDS, tableArt, THROW_ART } from '../cosmetics/loadout';
+import { CARD_BACK_SOURCES, EMBLEM_SRC, STONE_SRC, STOOL_SRC } from '../config/assets';
 import { cardSrc } from '../components/common/game';
 import type { CardCode } from '../types/protocol';
 import { CHIP_DENOMINATIONS, KYOTO_CLAY_CHIPS } from './chipBreakdown';
@@ -24,17 +24,24 @@ export function preloadTableSprites(): void {
   }
 }
 
+/** Every table somebody may have laid under the next room, as this screen shows it: upright in pieces, else whole. */
+export function preloadTables(): void {
+  const upright = window.matchMedia('(orientation: portrait)').matches;
+  for (const { full, top, mid, bottom } of TABLE_SKIN_IDS.map(tableArt)) for (const src of upright ? [top, mid, bottom] : [full]) new Image().src = src;
+}
+
 /**
  * Called in the lobby, so the table opens without flicker or pop-in: the painted pieces of the room, and everything
  * other players may wear or throw (rims, backs, badges, chip sets, stickers).
  */
 export function preloadClubAssets(): void {
   const art = [
-    TABLE_SRC, STOOL_SRC, STONE_SRC, EMBLEM_SRC,
+    STOOL_SRC, STONE_SRC, EMBLEM_SRC,
     ...STICKERS.map((s) => s.src),
     ...Object.values(THROW_ART).flatMap((a) => [a.flight, a.impact]),
     ...Object.values(BADGE_SRC),
     ...Object.values(RIM_SRC),
   ];
   for (const src of art) new Image().src = src;
+  preloadTables();
 }

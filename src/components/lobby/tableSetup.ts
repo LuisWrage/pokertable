@@ -3,6 +3,7 @@
  * stay folded. The form (`TableSetupForm.tsx`) only draws it.
  */
 import presets from '../../config/lobby-presets.json';
+import { tableSkinOrDefault, type TableSkinId } from '../../cosmetics/loadout';
 
 export interface StakePreset {
   id: string;
@@ -20,6 +21,8 @@ export interface TableSetup {
   isPublic: boolean;
   /** Public table: the dealer chooses two or three cards before every hand. */
   threeCards: boolean;
+  /** Chosen for this table only. Absent: the one worn in the Atelier. */
+  tableSkin?: TableSkinId;
 }
 
 export const STAKES: readonly StakePreset[] = presets.stakePresets;
@@ -54,6 +57,10 @@ export function activePassword(setup: TableSetup): string {
 
 /** A rule of public tables only, whatever was switched on before. */
 export const hasThreeCards = (setup: TableSetup): boolean => setup.isPublic && setup.threeCards;
+
+/** The table everybody will play on, at a private table as well as a public one. */
+export const tableSkinFor = (setup: TableSetup, equipped: TableSkinId | undefined): TableSkinId =>
+  tableSkinOrDefault(setup.tableSkin ?? equipped);
 
 /** What the folded options are set to, so nobody has to open them to know. */
 export function foldedSummary(setup: TableSetup): string {

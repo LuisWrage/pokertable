@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { REGULARS, ROSTER } from '../party/botNames';
-import { answersRequestAt, careerOf, nextAround, presenceOf, rankPointsOf, styleOf } from '../party/social/persona';
+import { answersRequestAt, careerOf, nextAround, presenceOf, rankPointsAbove, rankPointsOf, styleOf, turnFor } from '../party/social/persona';
+import { RegularLeases } from '../party/matchmaking/regularLeases';
+import { getRankForRp, getTier } from '../src/competitive/tiers';
 import { SEASON_CAST, seasonFieldAt } from '../src/competitive/seasonField';
 import { evaluateHand } from '../src/engine/pokerEngine';
 
@@ -97,5 +99,31 @@ describe('what simulated players have played', () => {
     for (const p of field) expect(rankPointsOf(p.name, NOW)).toBe(p.rp);
     const unlisted = REGULARS.find((n) => !SEASON_CAST.includes(n))!;
     for (const name of [unlisted, ...GENERATED]) expect(rankPointsOf(name, NOW)).toBeNull();
+  });
+});
+
+describe('the opponents at a Competitive table', () => {
+  const EVENING = Date.parse('2027-02-25T20:00:00Z'); // every league has players by then
+  const leagueOf = (rp: number) => getRankForRp(rp).id;
+
+  it.each([
+    ['basalt', ['bronze']],
+    ['aizome', ['silber']],
+    ['hinoki', ['gold']],
+    ['shogun', ['platin', 'diamant']],
+  ] as const)('at %s come from the league that plays there', (tier, leagues) => {
+    const leases = new RegularLeases(ROSTER);
+    const names: string[] = [];
+    for (let more = ['']; more.length; names.push(...more)) more = leases.lease('T', 6, names, EVENING, Math.random, (n) => turnFor(n, tier, EVENING));
+    expect(names.length).toBeGreaterThan(10);
+    expect(new Set(names.map((n) => leagueOf(rankPointsOf(n, EVENING)!)))).toEqual(new Set(leagues));
+    // Whoever fills the other chairs is on no list and still belongs there.
+    const { unlockRp } = getTier(tier);
+    for (const n of GENERATED) expect(leagueOf(rankPointsAbove(n, unlockRp)!)).toBe(leagues[0]);
+  });
+
+  it('are not sorted by league in Casual, and whoever is on no list has no RP there', () => {
+    for (const n of ROSTER) expect(turnFor(n, null, EVENING) === null).toBe(presenceOf(n, EVENING) === 'offline');
+    for (const n of GENERATED) expect(rankPointsAbove(n, null)).toBeNull();
   });
 });

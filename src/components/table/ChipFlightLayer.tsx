@@ -15,6 +15,7 @@ import {
 } from '../../utils/chipBreakdown';
 import { chipsAt, useChipLedger } from '../../utils/chipLedger';
 import { MOTION, diffSeatActions, slideSeconds, type SeatActionEvent } from '../../hooks/useSeatActionEvents';
+import type { ChipSkinId } from '../../cosmetics/loadout';
 import type { OwnGlide } from '../../hooks/useBetDraft';
 import type { ChipVariant } from './ChipStack';
 import GlidingChips from './GlidingChips';
@@ -35,6 +36,8 @@ export interface Flight {
   variant: ChipVariant;
   /** Exactly the chips that lie at the origin before and at the target afterwards. */
   columns: ChipColumn[];
+  /** Chip set they are drawn with: the player's own, the pot's on the way to a winner. */
+  skin: ChipSkinId | undefined;
   /** Resting piles the chips leave and join: every colour starts and lands on its own column of them. */
   start?: ChipColumn[];
   end?: ChipColumn[];
@@ -85,6 +88,8 @@ interface Result {
   betChips: (seatIndex: number, amount: number) => ChipCount;
   /** Collected chips in the middle (lag behind until the street sweep lands, gone once they fly to the winner). */
   potPile: ChipColumn[];
+  /** Chip set of those chips. */
+  potSkin: ChipSkinId | undefined;
   /** Increments each time a street sweep lands in the pot (pot plate light pulse). */
   potPulse: number;
   /** Stack to show per seat while a pot share is still on its way to it (absent = live stack). */
@@ -130,6 +135,7 @@ export function useChipFlights(
   const [betHold, setBetHold] = useState<Record<number, number>>({});
   const [stackHold, setStackHold] = useState<Record<number, number>>({});
   const [potShown, setPotShown] = useState<ChipCount>(() => (collected > 0 ? book.pot : {}));
+  const [potSkin, setPotSkin] = useState(book.potSkin);
   const [potPulse, setPotPulse] = useState(0);
   const seenRef = useRef(0);
   const idRef = useRef(1);
@@ -189,6 +195,10 @@ export function useChipFlights(
       setStackHold((h) => ({ ...h, [seatIndex]: amount }));
       later(landS * 1000, () => release(setStackHold, seatIndex));
     };
+    const showPot = (chips: ChipCount) => {
+      setPotShown(chips);
+      setPotSkin(book.potSkin);
+    };
     const fresh = events.filter((e) => e.id > seenRef.current);
     if (fresh.length > 0) seenRef.current = Math.max(...fresh.map((e) => e.id));
 
@@ -233,6 +243,7 @@ export function useChipFlights(
         const end = pile(spot?.chips ?? {});
         const flying = {
           variant: 'streetBet' as const,
+          skin: book.skins[ev.seatIndex],
           start: stackPile(ev.seatIndex, ev.stackBefore),
           end,
           from: slot.stackChips,
@@ -265,6 +276,7 @@ export function useChipFlights(
           id: idRef.current++,
           variant: 'streetBet',
           columns: lying(ev.amount),
+          skin: book.skins[ev.seatIndex],
           preColumns: airborne ? lying(ev.amount - airborne.amount) : undefined,
           preFor: airborne ? (airborne.until - now) / 1000 : 0,
           end: potAfterSweep,
@@ -289,6 +301,7 @@ export function useChipFlights(
           id: idRef.current++,
           variant: 'centerPot',
           columns: potColumns(book.returned[ev.seatIndex] ?? {}),
+          skin: book.skins[ev.seatIndex],
           start: potAfterSweep,
           end: stackPile(ev.seatIndex, ev.stackBefore + ev.amount),
           winner: { handId: ev.handId, roomCode: ev.roomCode, playerId: ev.playerId, seatIndex: ev.seatIndex },
@@ -315,6 +328,7 @@ export function useChipFlights(
           id: idRef.current++,
           variant: 'centerPot',
           columns: potColumns(book.won[ev.playerId] ?? {}),
+          skin: book.potSkin,
           start: potColumns(book.pot),
           end: stackPile(ev.seatIndex, ev.stackBefore + ev.amount),
           winner,
@@ -347,16 +361,16 @@ export function useChipFlights(
       if (potTimer.current !== null) window.clearTimeout(potTimer.current);
       potTimer.current = window.setTimeout(() => {
         potTimer.current = null;
-        setPotShown(book.potWithReturn ?? book.pot);
+        showPot(book.potWithReturn ?? book.pot);
         setPotPulse((n) => n + 1);
       }, potLandS * 1000);
     } else if (potTimer.current === null && !sweepComing && !paid.current) {
-      setPotShown(returnS >= 0 ? book.potWithReturn ?? book.pot : winS >= 0 || collected > 0 ? book.pot : {});
+      showPot(returnS >= 0 ? book.potWithReturn ?? book.pot : winS >= 0 || collected > 0 ? book.pot : {});
     }
-    if (returnS >= 0) later(Math.max(potLandS, returnS) * 1000 + 1, () => setPotShown(book.pot));
+    if (returnS >= 0) later(Math.max(potLandS, returnS) * 1000 + 1, () => showPot(book.pot));
     if (winS >= 0) {
       paid.current = true;
-      later(Math.max(potLandS, winS) * 1000 + 1, () => setPotShown({}));
+      later(Math.max(potLandS, winS) * 1000 + 1, () => showPot({}));
     }
   }, [events, collected, state]);
 
@@ -365,7 +379,7 @@ export function useChipFlights(
     w.handId === state.handId && state.seats[w.seatIndex]?.playerId === w.playerId;
   return { flights: flights.filter(f => !f.winner || current(f.winner)),
     winLabels: winLabels.filter(current), betHold, stackHold, potPulse, removeFlight,
-    betChips: (seatIndex, amount) => chipsAt(book, book.bets[seatIndex], amount), potPile: potColumns(potShown) };
+    betChips: (seatIndex, amount) => chipsAt(book, book.bets[seatIndex], amount), potPile: potColumns(potShown), potSkin };
 }
 
 /** One chip pile gliding between two stage anchors (transform + opacity only). */
@@ -409,7 +423,7 @@ function FlightPile({ f, onDone, stageH }: { f: Flight; onDone: (id: number) => 
   const columns = started || whole ? f.columns : f.preColumns ?? f.columns;
   return (
     <motion.div className={`kyoto-flight${f.under ? ' is-under' : ''}${landed ? ' is-landed' : ''}`} style={{ left: `${f.from.x}%`, top: `${f.from.y}%`, x, y, opacity }}>
-      <GlidingChips variant={f.variant} columns={columns} p={p} start={f.start} end={f.end} joins={f.joins} />
+      <GlidingChips variant={f.variant} columns={columns} skin={f.skin} p={p} start={f.start} end={f.end} joins={f.joins} />
     </motion.div>
   );
 }

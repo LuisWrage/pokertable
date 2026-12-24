@@ -135,7 +135,7 @@ const SCENES = {
   'table-player-side': (ctx) => playerAt(ctx, 0),
   'table-player-friend': (ctx) => playerAt(ctx, 4, { social: { state: { ...NOBODY, friends: [{ ...FRIENDS[4], name: 'Kenji' }] } } }),
   'table-player-new': (ctx) => playerAt(ctx, 2, { social: { profile: () => ({ career: { ...CAREER, hands: 34, won: 11, played: 24, showdowns: 6, showdownsWon: 3, folds: 7, goodFolds: 7 }, here: { hands: 7, won: 2 } }) } }),
-  'table-player-guest': (ctx) => playerAt(ctx, 2, { social: { account: GUEST, profile: () => ({ kind: 'guest', career: null, rp: null, here: { hands: 12, won: 2 } }) } }),
+  'table-player-guest': (ctx) => playerAt(ctx, 2, { social: { account: GUEST, profile: () => ({ kind: 'guest', career: null, rp: null, league: null, here: { hands: 12, won: 2 } }) } }),
   'table-invite': async (ctx) => {
     const { page } = await table(ctx, { seats: 6, fill: 3, social: { state: { ...NOBODY, friends: FRIENDS } } });
     await press(page, '[data-qa="invite"]');
@@ -146,7 +146,7 @@ const SCENES = {
     const { page } = await table(ctx, { seats: 6, social: { state: { ...NOBODY, friends: FRIENDS, invites: [{ id: 'p1', from: 'Mina', names: ['Mina', 'Kenji'], table: null, duel: false }] } } });
     return page;
   },
-  'lobby-friends': (ctx) => friendsView(ctx, { friends: FRIENDS, requests: [{ id: 'r1', name: 'Paul_H', rp: 88 }], asked: [{ id: 'a1', name: 'NightOwl', rp: 903 }] }),
+  'lobby-friends': (ctx) => friendsView(ctx, { friends: FRIENDS, requests: [{ id: 'r1', name: 'Paul_H', rp: 88, league: 'bronze' }], asked: [{ id: 'a1', name: 'NightOwl', rp: 903, league: 'gold' }] }),
   'lobby-friends-party': (ctx) => friendsView(ctx, { friends: inParty, party: PARTY }),
   'lobby-casual-party': (ctx) => lobby(ctx, { account: SIGNED_IN, social: { state: { ...NOBODY, friends: inParty, party: PARTY } } }),
   'lobby-friends-empty': (ctx) => friendsView(ctx, {}),

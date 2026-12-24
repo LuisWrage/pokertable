@@ -3,6 +3,8 @@ import { afterEach, beforeEach, describe, expect, it, vi, type MockInstance } fr
 import { ACCOUNT_HEADER } from '../party/http';
 import type { Seated } from '../party/table/model';
 import { SEASON_CAST } from '../src/competitive/seasonField';
+import { buildSeasonLeaderboard } from '../src/competitive/seasonLeaderboard';
+import { getRank } from '../src/competitive/tiers';
 import type { Friend, Presence, SocialNote, SocialPush, SocialState } from '../src/social/types';
 import { signedInAccount } from './support/account';
 import { rows, sqliteD1, type FakeD1 } from './support/sqlite';
@@ -228,12 +230,11 @@ describe('friends', () => {
     expect(ana.state()).toMatchObject({ asked: [], friends: [{ name: listed, presence: 'online' }] });
   });
 
-  it('cannot be made with somebody without an account, a marked bot or nobody', async () => {
+  it('cannot be made with somebody without an account or nobody', async () => {
     const table = room('CLUB-ABCDE');
     table.seats.set('seat-guest', { kind: 'guest', name: 'Gast', here: { hands: 0, won: 0 } });
-    table.seats.set('seat-bot', { kind: 'bot', name: 'Bot 1', here: { hands: 0, won: 0 } });
-    for (const player of ['seat-guest', 'seat-bot', 'seat-none']) expect(await post('friends/request', 'ana', { ref: { table: 'CLUB-ABCDE', player } })).toMatchObject({ error: 'NOBODY' });
-    for (const ref of ['me', null, { season: 'Niemand' }, { table: '../x', player: 'seat-bot' }, { table: 'CLUB-ABCDE' }]) expect(await post('friends/request', 'ana', { ref })).toMatchObject({ error: 'BAD_REQUEST' });
+    for (const player of ['seat-guest', 'seat-none']) expect(await post('friends/request', 'ana', { ref: { table: 'CLUB-ABCDE', player } })).toMatchObject({ error: 'NOBODY' });
+    for (const ref of ['me', null, { season: 'Niemand' }, { table: '../x', player: 'seat-guest' }, { table: 'CLUB-ABCDE' }]) expect(await post('friends/request', 'ana', { ref })).toMatchObject({ error: 'BAD_REQUEST' });
   });
 
   it('are not asked by the hundred', async () => {
@@ -377,9 +378,24 @@ describe('a profile', () => {
     expect(await profile(`friend=${id}`, 'cem')).toMatchObject({ status: 410 });
   });
 
+  it('shows the league the Rangliste shows, for everybody on it and for an account among the best', async () => {
+    const board = buildSeasonLeaderboard(null);
+    expect(board[0]!.rank.id).toBe('meister');
+    for (const r of board) {
+      expect((await profile(new URLSearchParams({ season: r.name }).toString())).profile, r.name).toMatchObject({ rp: r.rp, league: r.rp > 0 ? r.rank.id : null });
+    }
+    const setRp = db.db.prepare("INSERT INTO account_seasons(account_id, season, rp, progress, version, updated_ms) VALUES ('ben', 'S1', ?, '{}', 1, 1) ON CONFLICT DO UPDATE SET rp = excluded.rp");
+    await befriend('ana', 'ben');
+    for (const [rp, league] of [[0, null], [412, 'silber'], [getRank('diamant').minRp - 1, 'platin'], [board[0]!.rp + 1, 'meister']] as const) {
+      setRp.run(rp);
+      expect((await profile('me=1', 'ben')).profile).toMatchObject({ rp, league });
+      expect(await friend('ana', 'ben')).toMatchObject({ rp, league });
+    }
+  });
+
   it('of a guest has only the numbers of this table', async () => {
     room('CLUB-ABCDE').seats.set('seat-guest', { kind: 'guest', name: 'Gast', here: { hands: 4, won: 2 } });
-    expect((await profile('table=CLUB-ABCDE&player=seat-guest')).profile).toEqual({ name: 'Gast', kind: 'guest', rp: null, career: null, here: { hands: 4, won: 2 }, relation: 'none', friendId: null });
+    expect((await profile('table=CLUB-ABCDE&player=seat-guest')).profile).toEqual({ name: 'Gast', kind: 'guest', rp: null, league: null, career: null, here: { hands: 4, won: 2 }, relation: 'none', friendId: null });
   });
 
   it('is turned away when it asks for nothing we know', async () => {
@@ -401,7 +417,7 @@ describe('nothing on the wire tells who is simulated', () => {
     await befriend('ana', 'ben');
     await befriendListed('ana');
     const table = room('CASUAL-ABCDEFGH');
-    table.seats.set('seat-sim', { kind: 'simulated', name: listed, rpFloor: 0, here: { hands: 3, won: 1 } });
+    table.seats.set('seat-sim', { kind: 'simulated', name: listed, rpFloor: null, here: { hands: 3, won: 1 } });
     await page('ben');
     await page('ana');
     const [ben, sim] = [await friend('ana', 'ben'), await friend('ana', listed)];

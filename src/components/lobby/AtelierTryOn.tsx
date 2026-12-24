@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
-import { CARD_BACK_SRC, STONE_SRC, TABLE_SRC } from '../../config/assets';
+import { CARD_BACK_SRC, STONE_SRC } from '../../config/assets';
 import {
   BACKGROUND_SRC,
   BADGE_SRC,
@@ -8,6 +8,7 @@ import {
   THROW_ART,
   catalogItem,
   stoolSrc,
+  tableArt,
   type CosmeticLoadout,
 } from '../../cosmetics/loadout';
 import { useDialog } from '../../hooks/useDialog';
@@ -135,7 +136,7 @@ function TryOnStage({ look, playWin, playThrow, play, onReplay }: {
       data-qa="tryon-stage"
     >
       <img className="lc-try-floor" src={floor} alt="" draggable={false} />
-      <img className="lc-try-table" src={TABLE_SRC} alt="" draggable={false} />
+      <img className="lc-try-table" src={tableArt(look.tableSkin).full} alt="" draggable={false} />
       <span className="lc-try-cards">
         <img src={back} alt="" draggable={false} />
         <img src={back} alt="" draggable={false} />

@@ -1,7 +1,7 @@
 /**
  * Bots wear cosmetics in different amounts (party/botLook.ts): a 9-seat bot table where at least one bot wears
  * nothing, one a single piece and one a whole set. Checks that the table draws every worn frame, card back, badge
- * and title, that bare bots stay bare, that no bot chip set shows (one table, one kind of chips), and that the page has no
+ * and title, that bare bots stay bare, that every bot chip set shows, and that the page has no
  * errors. A worn title stands on one line inside its circle, or is left out where the circle is too small for it.
  *   node scripts/qa/bot-looks.mjs [WxH,...] [tag]
  */
@@ -21,7 +21,7 @@ const worn = (seat) => SLOTS.filter((k) => seat[k]);
 /** A room whose bots show the whole range: bare, one piece, a whole set. */
 async function variedRoom() {
   for (let tries = 0; tries < 40; tries++) {
-    const room = await new MockRoom({ seats: 9, bots: true, frozen: false, stack: 2000 }).init();
+    const room = await new MockRoom({ seats: 9, bots: true, frozen: false, stack: 2000, seed: tries }).init();
     const bots = room.state().seats.filter((s) => s?.isBot);
     const n = bots.map((b) => worn(b).length);
     if (bots.length >= 8 && n.includes(0) && n.includes(1) && n.some((x) => x >= 4)) return room;
@@ -41,7 +41,7 @@ for (const [w, h] of sizes) {
   await page.goto(`${BASE}/room/CLUB-QA234`);
   await page.waitForFunction(() => !!document.querySelector('[data-qa="seat"], [data-qa="portrait-table"], .kyoto-stage'), null, { timeout: 15000 });
   await settle(page, 1200);
-  const looks = room.state().seats.filter((s) => s?.isBot).map((s) => ({ seat: s.seatIndex, name: s.name, explicit: !!s.isExplicitBot, look: Object.fromEntries(worn(s).map((k) => [k, s[k]])) }));
+  const looks = room.state().seats.filter((s) => s?.isBot).map((s) => ({ seat: s.seatIndex, name: s.name, look: Object.fromEntries(worn(s).map((k) => [k, s[k]])) }));
   for (const l of looks) console.log(`     seat ${l.seat} ${l.name.padEnd(14)} ${Object.keys(l.look).length ? JSON.stringify(l.look) : '(nichts)'}`);
   await page.screenshot({ path: `${OUT}/bots-${id}-watch.png` });
 
@@ -70,15 +70,17 @@ for (const [w, h] of sizes) {
     check(d.badge === !!l.look.badge, `${id} ${l.name}: badge ${l.look.badge ?? 'none'} (${d.badge})`);
     check(!!d.title === !!l.look.title, `${id} ${l.name}: title ${l.look.title ?? 'none'} (${d.title ?? 'none'})`);
   }
-  // All chips of a table look alike in one view: a bot's chip set never shows to others.
-  check(drawn.skins.length === 0, `${id} no bot's chip set on the table ${JSON.stringify(drawn.skins)}`);
+  const botSets = [...new Set(looks.map((l) => l.look.chips).filter(Boolean))].sort();
+  // The upright phone draws no stacks of the others, only what they have bet.
+  const allSets = h > w ? drawn.skins.every((s) => botSets.includes(s)) : drawn.skins.sort().join() === botSets.join();
+  check(allSets, `${id} the chip sets of the bots are on the table ${JSON.stringify(drawn.skins)}`);
 
-  // Sit down and play a little: worn card backs, plain chips, win moments of bots.
+  // Sit down and play a little: worn card backs, own chips, win moments of bots.
   await room.seatHero(0, 'Luis');
   await page.waitForTimeout(9000);
   await page.screenshot({ path: `${OUT}/bots-${id}-play.png` });
   const playSkins = await page.evaluate(() => [...new Set([...document.querySelectorAll('[data-skin]')].map((e) => e.getAttribute('data-skin')))]);
-  check(playSkins.length === 0, `${id} in play all chips stay alike ${JSON.stringify(playSkins)}`);
+  check(playSkins.every((s) => botSets.includes(s)), `${id} in play only chip sets somebody wears ${JSON.stringify(playSkins)}`);
   const backs = await page.evaluate(() => [...document.querySelectorAll('img')].map((i) => i.getAttribute('src') ?? '').filter((s) => /assets\/cards\/deck-/.test(s)).length);
   const anyDeck = room.state().seats.some((s) => s?.isBot && s.deck && s.hasCards);
   if (anyDeck) check(backs > 0, `${id} a bot's own card back shows on its cards (${backs} imgs)`);
@@ -87,7 +89,7 @@ for (const [w, h] of sizes) {
   room.table.dispose?.();
 }
 
-// Worn titles on every seat of a six-seat table (marked bots carry BOT instead, so these are players).
+// Worn titles on every seat of a six-seat table.
 const TITLES = ['title_quiet_shark', 'title_night_owl'];
 for (const [w, h] of sizes) {
   const wear = (st) => ({ ...st, seats: st.seats.map((s, i) => s && { ...s, isHost: false, title: TITLES[i % TITLES.length] }) });

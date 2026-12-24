@@ -32,6 +32,7 @@ import {
 import type { EmojiEvent, TomatoEvent } from '../../hooks/useRoomConnection';
 import { useBoardLead, useSeatActionEvents, type SeatActionEvent } from '../../hooks/useSeatActionEvents';
 import { useBetDraft } from '../../hooks/useBetDraft';
+import { useTableArt } from '../../hooks/useTableArt';
 import { useReducedMotion } from '../../hooks/useReducedMotion';
 import { shownCardKey, useDealLedger } from '../../utils/dealLedger';
 import { fmtOnTable } from '../../utils/format';
@@ -40,7 +41,7 @@ import { tabledCardMask, visibleCardMask } from '../common/game';
 import BetTag, { AmountText } from '../table/BetTag';
 import BoardSlots, { type BoardGeom } from '../table/BoardSlots';
 import ChipFlightLayer, { EASE_GLIDE, WIN_LABEL_MS, useChipFlights } from '../table/ChipFlightLayer';
-import ChipStack, { TableChipSkin } from '../table/ChipStack';
+import ChipStack from '../table/ChipStack';
 import { EmptySeat } from '../table/EmptySeat';
 import { HandHighlightProvider } from '../table/handHighlightContext';
 import type { CenterLayout, SlotLayout } from '../table/layout';
@@ -297,6 +298,7 @@ export default function MobilePortraitTable({
 }: MobilePortraitTableProps) {
   const zoneRef = useRef<HTMLDivElement>(null);
   const stageRef = useRef<HTMLDivElement>(null);
+  const table = useTableArt(state.config.tableSkinId);
   const n = Math.min(9, Math.max(2, state.config.maxSeats));
   const fit = useStageFit(zoneRef, minStageH(n));
   const g = useMemo(() => portraitGeometry(fit.h, n), [fit.h, n]);
@@ -339,7 +341,7 @@ export default function MobilePortraitTable({
   const events = useSeatActionEvents(state, { heroPlayerId: mySeatIndex !== null ? state.seats[mySeatIndex]?.playerId ?? null : null });
   // No `ownGlide` here: only the 16:9 table draws the hero's own commit glide (HeroChipBetting). On the phone the
   // own bet flies like every other one.
-  const { flights, winLabels, betHold, stackHold, betChips, potPile, removeFlight } = useChipFlights(state, events, flightSlotOf, POT_CENTER);
+  const { flights, winLabels, betHold, stackHold, betChips, potPile, potSkin, removeFlight } = useChipFlights(state, events, flightSlotOf, POT_CENTER);
   const boardLead = useBoardLead(state);
   const dealLead = useDealLead(state);
   const fxBySeat = useMemo(() => {
@@ -413,7 +415,6 @@ export default function MobilePortraitTable({
 
   return (
     <HandHighlightProvider>
-      <TableChipSkin.Provider value={heroSeat?.chips}>
       <div className="m-stage-fit" ref={zoneRef}>
       <div
         className={`kyoto-stage is-portrait${g.roomy ? ' is-roomy' : ''}`}
@@ -433,7 +434,7 @@ export default function MobilePortraitTable({
       >
         {/* The desktop table on its long axis: upper cap, straight run (as long as the oval needs), lower cap */}
         <div
-          className="m-table"
+          className={`m-table${state.config.tableSkinId ? ' has-skin' : ''}`}
           style={{
             left: `${t.left}cqw`,
             top: `${t.top}cqw`,
@@ -443,9 +444,9 @@ export default function MobilePortraitTable({
           }}
           aria-hidden
         >
-          <img className="m-table-piece is-mid" src="/assets/raster/table-portrait-mid.webp" alt="" draggable={false} style={{ top: `calc(${TABLE_CORNER.ry}cqw - 2px)`, height: `calc(${t.bottom - t.top - 2 * TABLE_CORNER.ry}cqw + 4px)` }} />
-          <img className="m-table-piece is-top" src="/assets/raster/table-portrait-top.webp" alt="" draggable={false} style={{ height: `${TABLE_CORNER.ry}cqw` }} />
-          <img className="m-table-piece is-bottom" src="/assets/raster/table-portrait-bottom.webp" alt="" draggable={false} style={{ height: `${TABLE_CORNER.ry}cqw` }} />
+          <img className="m-table-piece is-mid" src={table.art.mid} onError={table.onError} alt="" draggable={false} style={{ top: `calc(${TABLE_CORNER.ry}cqw - 2px)`, height: `calc(${t.bottom - t.top - 2 * TABLE_CORNER.ry}cqw + 4px)` }} />
+          <img className="m-table-piece is-top" src={table.art.top} onError={table.onError} alt="" draggable={false} style={{ height: `${TABLE_CORNER.ry}cqw` }} />
+          <img className="m-table-piece is-bottom" src={table.art.bottom} onError={table.onError} alt="" draggable={false} style={{ height: `${TABLE_CORNER.ry}cqw` }} />
           <span className="m-table-light" />
           <img className="m-table-emblem" src={EMBLEM_SRC} alt="" draggable={false} />
           {heroWinLabel && <span key={`rim-${heroWinLabel.id}`} className="m-table-jade" />}
@@ -466,7 +467,7 @@ export default function MobilePortraitTable({
             where every sweep lands */}
         {potPile.length > 0 && (
           <div className="pt-at kyoto-z-pot" style={cssAt(g.potPile)} data-qa="pot-pile">
-            <ChipStack variant="centerPot" columns={potPile} />
+            <ChipStack variant="centerPot" columns={potPile} skin={potSkin} />
           </div>
         )}
         <div className="pt-at kyoto-z-pot-amount" style={cssAt(g.pot)}>
@@ -568,7 +569,7 @@ export default function MobilePortraitTable({
               {shownBet > 0 && (
                 <div key={`bet-${state.handId}-${state.street}-${seat.playerId}`} className="pt-at kyoto-z-bet" style={cssAt(betChipsAt(slot))} data-bet-seat={seat.seatIndex}>
                   <div className="m-bet" data-qa="bet">
-                    <ChipStack variant="streetBet" columns={pileColumns(betChips(seat.seatIndex, shownBet), { columns: 2, perColumn: g.betPerColumn }, betSeed(seat.seatIndex))} />
+                    <ChipStack variant="streetBet" columns={pileColumns(betChips(seat.seatIndex, shownBet), { columns: 2, perColumn: g.betPerColumn }, betSeed(seat.seatIndex))} skin={seat.chips} />
                     <BetTag text={fmt(shownBet)} />
                   </div>
                 </div>
@@ -594,7 +595,7 @@ export default function MobilePortraitTable({
         {/* The own stack on the cloth, as on the desktop: chips leave from here and a won pot lands here */}
         {heroSeat && g.heroStack && heroStackShown > 0 && (
           <div className="pt-at kyoto-z-stack" style={cssAt(g.heroStack)} data-qa="hero-stack">
-            <ChipStack variant="playerStack" columns={buildStackPile(heroStackShown, tableChips(state.config.smallBlind, bb), heroSeat.seatIndex)} />
+            <ChipStack variant="playerStack" columns={buildStackPile(heroStackShown, tableChips(state.config.smallBlind, bb), heroSeat.seatIndex)} skin={heroSeat.chips} />
           </div>
         )}
 
@@ -713,7 +714,6 @@ export default function MobilePortraitTable({
         )}
       </div>
       </div>
-      </TableChipSkin.Provider>
     </HandHighlightProvider>
   );
 }

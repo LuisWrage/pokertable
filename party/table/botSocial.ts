@@ -85,7 +85,6 @@ export class BotSocial {
     const meta = this.table.players.get(id);
     const profile = meta?.profile;
     const hand = this.table.hand;
-    if (this.table.publicCasual && meta?.seatIndex === this.table.bots.classicSeat) return false;
     if (!hand || !meta || !profile || this.table.state.isPaused || this.reactions.has(id)
       || !this.budget.allow(profile, this.table.handCounter, this.table.now())) return false;
     const plan = planReaction(event, profile, this.table.botRng, about);

@@ -139,11 +139,12 @@ export interface PlayerMeta {
   kicked: boolean;
   /** One tomato earned by a bad beat / painful fold in `handId`. Server-only; consumed by the throw. */
   tomatoCharge: { handId: string; expiresAt: number } | null;
-  /** Server-side bot: no sockets, always "connected", acts through the bot brain. */
+  /**
+   * Server-side bot: no sockets, always "connected", acts through the bot brain. Every bot stands for a person, with a
+   * life of its own (party/social/persona.ts).
+   */
   isBot: boolean;
-  /** Bot that stands for a person: unmarked, with a life of its own (party/social/persona.ts). */
-  persona?: boolean;
-  /** Persona somebody brought along as a friend (companions.ts). */
+  /** Bot somebody brought along as a friend (companions.ts). */
   companion?: boolean;
   /** Bot play style (server-only, never broadcast). */
   profile?: Profile;
@@ -162,8 +163,8 @@ export interface PlayerMeta {
 /** Somebody at the table as the worker gets to know them. Server only: the browser never learns who is simulated. */
 export type Seated = { name: string; here: VisitCount } & (
   | { kind: 'account'; accountId: string }
-  | { kind: 'simulated'; rpFloor: number }
-  | { kind: 'guest' | 'bot' });
+  | { kind: 'simulated'; rpFloor: number | null }
+  | { kind: 'guest' });
 
 /** A spectator asked for a bot's seat during a hand: executed right after the hand. */
 export interface SeatReservation {

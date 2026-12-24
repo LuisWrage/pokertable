@@ -1,4 +1,5 @@
 /** What the server says about players, friends and parties. Shared by both sides. */
+import type { RankId } from '../competitive/tiers';
 import type { Career } from './career';
 
 /** `online`: around and free. `table`: sits in a round right now. */
@@ -16,13 +17,12 @@ export type PlayerRef =
 
 export interface PlayerProfile {
   name: string;
-  /**
-   * `you` and `player` have an account and with it numbers, `guest` plays without one, `bot` is a marked bot of a
-   * private table.
-   */
-  kind: 'you' | 'player' | 'guest' | 'bot';
+  /** `you` and `player` have an account and with it numbers, `guest` plays without one. */
+  kind: 'you' | 'player' | 'guest';
   /** RP of this season, null before the first ranked hand. */
   rp: number | null;
+  /** What the server makes of the RP: Meister also needs a place among the best of the Rangliste. */
+  league: RankId | null;
   career: Career | null;
   /** Hands of this visit at the table the window was opened at. */
   here: { hands: number; won: number } | null;
@@ -35,6 +35,8 @@ export interface Friend {
   id: string;
   name: string;
   rp: number | null;
+  /** What the server makes of the RP: Meister also needs a place among the best of the Rangliste. */
+  league: RankId | null;
   presence: Presence;
   /** Said no to an invitation a moment ago. */
   busy: boolean;
@@ -47,6 +49,8 @@ export interface FriendRequest {
   id: string;
   name: string;
   rp: number | null;
+  /** What the server makes of the RP: Meister also needs a place among the best of the Rangliste. */
+  league: RankId | null;
 }
 
 export interface PartyMember {

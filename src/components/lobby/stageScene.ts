@@ -5,6 +5,7 @@
  */
 import { KYOTO_CLAY_CHIPS, type ChipColumn, type ChipDenomination } from '../../utils/chipBreakdown';
 import { COMPETITIVE_MAX_SEATS, getTier, type TierId } from '../../competitive/tiers';
+import { DEFAULT_TABLE_SKIN, type TableSkinId } from '../../cosmetics/loadout';
 import type { LobbyView } from './lobbyState';
 
 export interface CompetitivePreview {
@@ -19,6 +20,8 @@ export interface CasualPreview {
   bigBlind: number;
   stackBB: number;
   seats: number;
+  /** Table skin of the own table that is being set up. */
+  tableSkin: TableSkinId;
 }
 
 export interface StageScene {
@@ -33,9 +36,10 @@ export interface StageScene {
   cards: 'open' | 'hidden';
   seats: number;
   chips: ChipColumn[];
+  tableSkin: TableSkinId;
 }
 
-export const DEFAULT_CASUAL_PREVIEW: CasualPreview = { smallBlind: 5, bigBlind: 10, stackBB: 100, seats: 6 };
+export const DEFAULT_CASUAL_PREVIEW: CasualPreview = { smallBlind: 5, bigBlind: 10, stackBB: 100, seats: 6, tableSkin: DEFAULT_TABLE_SKIN };
 export const DEFAULT_COMPETITIVE_PREVIEW: CompetitivePreview = { tierId: 'basalt', buyIn: 1_500, locked: false };
 
 /** Chip values and resting column heights per tier: plainer at Basalt, fuller and more valuable up to Shogun. */
@@ -130,6 +134,7 @@ export function stageSceneFor(view: LobbyView, competitive: CompetitivePreview, 
       cards: 'open',
       seats: casual.seats,
       chips: casualChipColumns(casual),
+      tableSkin: casual.tableSkin,
     };
   }
   const tier = getTier(competitive.tierId);
@@ -142,6 +147,7 @@ export function stageSceneFor(view: LobbyView, competitive: CompetitivePreview, 
     cards: competitive.locked ? 'hidden' : 'open',
     seats: COMPETITIVE_MAX_SEATS,
     chips: competitiveChipColumns(competitive.tierId, competitive.buyIn),
+    tableSkin: DEFAULT_TABLE_SKIN,
   };
 }
 

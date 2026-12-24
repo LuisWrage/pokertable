@@ -3,7 +3,6 @@ import { lookForBot, rimForPersona } from '../botLook';
 import { between, createProfile, playsLike } from '../botProfile';
 import { skillFor } from '../botSkill';
 import { drawStayHands } from '../publicCrowd';
-import { randomHex } from '../roomConfig';
 import { styleOf } from '../social/persona';
 import { nameKeyOf, newCounts, newPlayerId, type PlayerMeta } from './model';
 import type { Table } from './table';
@@ -13,8 +12,6 @@ const INTRO_OTHERS = 4;
 
 /** Which chairs bots take and when they leave again. */
 export class Bots {
-  classicSeat = -1;
-
   constructor(private readonly table: Table) {}
 
   /**
@@ -102,13 +99,10 @@ export class Bots {
     const profile = createProfile(this.table.botRng, this.table.now(), this.table.isCompetitive());
     if (this.table.isOpenTable()) profile.handLimit = drawStayHands(this.table.botRng);
     const tier = this.table.competitiveTier();
-    const classic = !friend && this.table.publicCasual && seatIndex === this.classicSeat;
-    // Everybody but the marked bots of private tables and the classic one of a public round stands for a person.
-    const persona = Boolean(friend || tier || (this.table.isPublic() && !classic));
-    const name = friend ?? this.table.names.pick(persona);
-    if (persona) playsLike(profile, styleOf(name));
+    const name = friend ?? this.table.names.pick();
+    playsLike(profile, styleOf(name));
     if (friend) profile.handLimit = this.table.companions.stayHands();
-    const playerId = persona || classic ? newPlayerId() : `bot-${seatIndex}-${randomHex(4)}`;
+    const playerId = newPlayerId();
     // Competitive: a simulated opponent with a random buy-in inside the tier's range (whole big blinds).
     const stack = tier ? this.randomBuyIn(tier) : cfg.startingStack;
     const meta: PlayerMeta = {
@@ -129,7 +123,7 @@ export class Bots {
       kicked: false,
       tomatoCharge: null,
       isBot: true,
-      ...(persona ? { persona, skill: skillFor(tier?.id, this.table.botRng) } : {}),
+      skill: skillFor(tier?.id, this.table.botRng),
       ...(friend ? { companion: true } : {}),
       profile,
       isSimulatedOpponent: Boolean(tier),
@@ -153,12 +147,11 @@ export class Bots {
       hasCards: false,
       holeCards: null,
       serverHoleCards: null,
-      // A private table names its bots. A friend is none, there or anywhere.
+      // At a private table people take over these chairs. A friend keeps theirs.
       ...(friend ? {} : { isBot: true, reservedForPlayerId: null }),
-      ...(persona ? {} : { isExplicitBot: true }),
-      // Some bots wear nothing, some one piece, some a whole set; whoever stands for a person always comes in the same look.
-      ...lookForBot({ name, playerId, regular: persona, tier: profile.inventory, explicit: !persona }, this.table.now()),
-      ...(persona ? rimForPersona(name, this.table.now(), tier?.unlockRp ?? 0) : {}),
+      // Some wear nothing, some one piece, some a whole set, and everybody always comes in the same look.
+      ...lookForBot(name, this.table.now()),
+      ...rimForPersona(name, this.table.now(), tier?.unlockRp ?? null),
       ...(tier ? { isSimulatedOpponent: true } : {}),
     };
   }
@@ -179,8 +172,8 @@ export class Bots {
   renameThoseCalled(nameKey: string): void {
     for (const meta of this.table.players.values()) {
       if (!meta.isBot || meta.companion || nameKeyOf(meta.name) !== nameKey) continue;
-      if (meta.persona) this.table.names.release(meta.name);
-      meta.name = this.table.names.pick(Boolean(meta.persona));
+      this.table.names.release(meta.name);
+      meta.name = this.table.names.pick();
       const seat = this.table.seatOf(meta);
       if (seat) seat.name = meta.name;
     }

@@ -85,6 +85,7 @@ const CHECKS = [
   [CORE, 'player-window', '393x702,844x390,1440x900'],
   ['', 'player-window', '375x667,360x740,667x375,932x430,1024x768,1366x768'],
   ['', 'cosmetics', '393x852,1440x900'],
+  ['', 'table-skin', '393x852,844x390,1440x900'],
   ['', 'bot-looks', '1440x900,1024x768,844x390,393x852'],
   [ALONE, 'perf', '393x852:9,375x667:9,1366x768:6'],
   // Needs the WebKit driver of a Linux desktop, see webkit.mjs; reports "skipped" where that is missing.

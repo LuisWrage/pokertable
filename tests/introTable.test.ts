@@ -57,7 +57,7 @@ it('looks like every public round: no host, nobody marked as a bot, and it is on
   await h.sit();
   expect(isPublicTable(h.state())).toBe(true);
   expect(isListableCode(CODE)).toBe(false);
-  expect(h.state().seats.some((s) => s?.isBot || s?.isExplicitBot || s?.isHost)).toBe(false);
+  expect(h.state().seats.some((s) => s?.isBot || s?.isHost)).toBe(false);
   h.table.dispose();
 });
 

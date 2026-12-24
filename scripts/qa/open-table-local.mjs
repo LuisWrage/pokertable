@@ -86,7 +86,7 @@ async function publicRun(size) {
   const friend = await open(size, path, 'Freund');
   check(await qa(friend, 'watch-invite').isVisible(), `${size}: invited guest can invite`);
   const wire = [...host.wire, ...stranger.wire].join('');
-  check(!/isBot|isExplicitBot|"bot-/.test(wire) && !wire.includes(path.slice(-6)), `${size}: wire names no bot and no key`);
+  check(!/isBot|"bot-/.test(wire) && !wire.includes(path.slice(-6)), `${size}: wire names no bot and no key`);
   await qa(friend, 'casual-play').click();
   for (let i = 0; i < 90 && !state(friend).seats.some((s) => s?.name === 'Freund'); i++) await friend.waitForTimeout(500);
   check(state(friend).seats.some((s) => s?.name === 'Freund'), `${size}: invited guest sits`);

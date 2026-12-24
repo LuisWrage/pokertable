@@ -57,17 +57,16 @@ describe('shared seat appearance', () => {
     const { createElement } = await import('react');
     const { renderToStaticMarkup } = await import('react-dom/server');
     const { default: Seat } = await import('../src/components/table/Seat');
-    const render = (active: boolean, won: boolean, isBot = true, isExplicitBot = false) => renderToStaticMarkup(createElement(Seat, {
+    const render = (active: boolean, won: boolean, isBot = true) => renderToStaticMarkup(createElement(Seat, {
       seat: { seatIndex: 2, playerId: 'p', name: 'Sora', stack: 1200, currentBet: 0, totalCommitted: 0,
-        isHost: false, isConnected: true, isBot, isExplicitBot, isSimulatedOpponent: isBot, status: 'active', hasCards: false,
+        isHost: false, isConnected: true, isBot, isSimulatedOpponent: isBot, status: 'active', hasCards: false,
         holeCards: null, frame: 'frame_bamboo' },
       isMe: false, isActive: active, isWinner: won, deadlineTs: null, timerSec: 20,
       bigBlind: 20, showBB: false, onOwnClick: () => {},
     }));
     const normal = render(false, false);
     expect(normal).toEqual(render(false, false, false));
-    expect(normal).not.toContain('data-qa="classic-bot"');
-    expect(render(false, false, true, true)).toContain('data-qa="classic-bot">BOT');
+    expect(normal).not.toMatch(/\bbot\b/i);
     expect(normal).toContain('data-finish="frame_bamboo"');
     expect(render(true, false)).not.toContain('data-finish');
     expect(render(false, true)).not.toContain('data-finish');

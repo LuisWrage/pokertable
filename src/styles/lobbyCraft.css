@@ -1125,6 +1125,7 @@ s .lc-qty { text-decoration: inherit; } /* a flex box does not take the line of 
 /* --- Atelier: equip shelves (card back, stool frame) + the planned catalog as hairline rows --- */
 .lc-shelf-title { flex: none; margin: 26px 0 10px; font-size: var(--text-12); font-weight: 500; color: var(--ink-muted); }
 .lc-shelf-title:first-of-type { margin-top: 0; }
+.lc-shelf-note { flex: none; margin: -6px 0 10px; font-size: var(--text-12); color: var(--lc-dim); }
 .lc-vitrine--equip .lc-exhibit { height: clamp(132px, 20dvh, 190px); }
 .lc-vitrine--equip .lc-exhibit-card { height: 80%; rotate: -4deg; }
 .lc-vitrine--equip .lc-exhibit-card img { filter: none; }
@@ -1179,6 +1180,8 @@ s .lc-qty { text-decoration: inherit; } /* a flex box does not take the line of 
 .lc-fach:hover .lc-exhibit-object { transform: translateY(-3px); }
 .lc-exhibit-word { position: absolute; inset: 0; display: grid; place-items: center; font-size: var(--text-15); font-weight: 600; color: var(--wood-hinoki); }
 .lc-exhibit-floor { position: absolute; inset: 14% 10%; width: 80%; height: 72%; object-fit: cover; border-radius: var(--radius-fine); filter: brightness(1.15); }
+.lc-exhibit-table { position: absolute; left: 50%; top: 52%; width: 82%; height: auto; translate: -50% -50%; filter: drop-shadow(0 8px 12px rgba(0, 0, 0, 0.55)); }
+.lc-fach:hover .lc-exhibit-table { transform: translateY(-3px); }
 .lc-emote-bar { flex: none; display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); border-top: 1px solid var(--ivory-16); border-bottom: 1px solid var(--lc-hair); }
 .lc-emote-slot {
   position: relative;

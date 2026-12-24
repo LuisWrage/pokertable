@@ -4,18 +4,15 @@ import { CHIP_SKIN_SRC, type ChipSkinId } from '../../cosmetics/loadout';
 
 export type ChipVariant = 'playerStack' | 'streetBet' | 'centerPot';
 
-/**
- * The chip set all chips of a table are drawn with, the pot included. One table has one kind of chips: the viewer's
- * own set dresses the whole table in their own view (like their floor), never one seat only.
- */
-export const TableChipSkin = createContext<ChipSkinId | undefined>(undefined);
+/** The chip set of the pile around a chip (none: plain clay). Every pile names its own, the table has none in common. */
+export const PileChipSkin = createContext<ChipSkinId | undefined>(undefined);
 
 export interface ChipStackProps {
   /** The chips, bottom first, one column per value (chipBreakdown.ts). */
   columns: ChipColumn[];
   variant: ChipVariant;
   className?: string;
-  /** Chip set; default: the one of the table. */
+  /** Chip set of whoever the chips belong to; in the pot: of whoever put in the most (utils/chipLedger.ts). */
   skin?: ChipSkinId;
   /** Draws one column with its chips; default: it stands still. */
   renderColumn?: (col: ChipColumn, chips: ReactNode) => ReactNode;
@@ -39,7 +36,7 @@ function onSpriteError(e: SyntheticEvent<HTMLImageElement>, fallback: string) {
 
 /** One clay chip, the `i`-th from the cloth. */
 export function ChipDisc({ visual, i, jitter }: { visual: ClayChipVisual; i: number; jitter: number }) {
-  const skin = useContext(TableChipSkin);
+  const skin = useContext(PileChipSkin);
   const style: VarStyle = { '--i': i, '--jx': jitter, ...chipDiscVars(visual) };
   return (
     <span className="kyoto-chip-disc" data-d={visual.denomination} style={style}>
@@ -54,12 +51,10 @@ export function ChipDisc({ visual, i, jitter }: { visual: ClayChipVisual; i: num
  * chip lifted by one vertical step with a solid clay edge underneath (see .kyoto-chip-* in table.css).
  */
 export default function ChipStack({ columns, variant, className, skin, renderColumn }: ChipStackProps) {
-  const table = useContext(TableChipSkin);
   if (columns.length === 0) return null;
-  const worn = skin ?? table;
   return (
-    <TableChipSkin.Provider value={worn}>
-      <div className={`kyoto-chip-cluster ${VARIANT_CLASS[variant]} ${className ?? ''}`} data-chips={variant} data-skin={worn} aria-hidden>
+    <PileChipSkin.Provider value={skin}>
+      <div className={`kyoto-chip-cluster ${VARIANT_CLASS[variant]} ${className ?? ''}`} data-chips={variant} data-skin={skin} aria-hidden>
         {columns.map((col) => {
           const vars: VarStyle = { '--ox': col.offsetX, '--oy': col.offsetY };
           const chips = Array.from({ length: col.count }, (_, i) => <ChipDisc key={i} visual={chipAt(col, i)} i={i} jitter={col.jitters[i] ?? 0} />);
@@ -73,6 +68,6 @@ export default function ChipStack({ columns, variant, className, skin, renderCol
           );
         })}
       </div>
-    </TableChipSkin.Provider>
+    </PileChipSkin.Provider>
   );
 }

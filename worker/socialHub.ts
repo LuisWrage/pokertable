@@ -13,6 +13,7 @@ import { between } from '../party/botProfile';
 import { answersInviteAt, YES_SHARE } from '../party/social/persona';
 import { Parties, type Joiner, type PartyRecord } from '../party/social/parties';
 import { splitInviteCode } from '../src/hooks/useRoute';
+import { leagueAt } from '../src/competitive/seasonLeaderboard';
 import type { Friend, Presence, SocialHello, SocialPush, SocialState } from '../src/social/types';
 import { FriendBook, keyOfPerson, type FriendRow } from './friendBook';
 import type { Main } from './index';
@@ -100,12 +101,13 @@ export class SocialHub extends DurableObject<HubEnv> {
         id: r.id,
         name: r.person.name,
         rp: r.rp,
+        league: leagueAt(r.rp, now),
         presence: r.person.kind === 'account' ? this.presenceOf(r.person.id) : where.get(r.person.name) ?? 'offline',
         busy: (this.busy.get(`${account}|${key}`) ?? 0) > now,
         inParty: party?.members.some((m) => m.key === key) ?? false,
       };
     };
-    const short = (r: FriendRow) => ({ id: r.id, name: r.person.name, rp: r.rp });
+    const short = (r: FriendRow) => ({ id: r.id, name: r.person.name, rp: r.rp, league: leagueAt(r.rp, now) });
     return {
       friends: rows.filter((r) => r.state === 'friend').map(friend),
       requests: rows.filter((r) => r.state === 'received').map(short),

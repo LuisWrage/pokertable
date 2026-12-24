@@ -18,7 +18,7 @@ const NAMES = ['Wolfgang Amadeus', 'MMMMMMMMMMMMMMMM', 'Dr. Friederike W.', 'Jo'
 const EXTRAS = [
   { isHost: true, stack: 999999 },
   { title: 'title_quiet_shark', stack: 880, lastActionLabel: 'Straight Flush' },
-  { isExplicitBot: true, stack: 123456, lastActionLabel: 'High Card' },
+  { stack: 123456, lastActionLabel: 'High Card' },
   { status: 'folded', stack: 1234567, competitive: { isAfk: true } },
   { status: 'allin', stack: 0 },
   { status: 'away', stack: 999999 },
@@ -28,12 +28,12 @@ const EXTRAS = [
 ];
 const fails = [];
 
-/** Every line of every stool (the BOT plate is pinned on the rim on purpose): the share of the radius its farthest corner reaches, and its type size. */
+/** Every line of every stool: the share of the radius its farthest corner reaches, and its type size. */
 const measure = (page) => page.evaluate(() => [...document.querySelectorAll('[data-qa="seat"]')].flatMap((seat) => {
   const s = seat.querySelector('.kyoto-seat-body').getBoundingClientRect();
   const cx = s.left + s.width / 2, cy = s.top + s.height / 2;
   const scale = s.width / seat.offsetWidth;
-  return [...seat.querySelectorAll('.kyoto-stool-text > :not(.kyoto-classic)')].filter((el) => el.getClientRects().length).map((el) => {
+  return [...seat.querySelectorAll('.kyoto-stool-text > *')].filter((el) => el.getClientRects().length).map((el) => {
     const range = document.createRange();
     range.selectNodeContents(el);
     const t = range.getBoundingClientRect(), b = el.getBoundingClientRect();

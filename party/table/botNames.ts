@@ -3,15 +3,15 @@ import { nameKeyOf, type PlayerMeta } from './model';
 import type { RegularNameClient } from './options';
 import type { Table } from './table';
 
-/** Share of new unmarked bots that come from the regular cast; the rest get a fresh generated name. */
+/** Share of new bots at public tables that come from the regular cast; the rest get a fresh generated name. */
 const REGULAR_SHARE = 0.9;
 const REGULAR_POOL = 2;
 const REGULAR_RENEW_MS = 5 * 60_000;
 const REGULAR_IDLE_MS = 30_000;
 
 /**
- * Names of the bots at this table: regulars leased from the match directory, otherwise freshly generated ones. Whoever
- * stands for a person (`persona`) holds the name there while they sit here, so they are nowhere else.
+ * Names of the bots at this table: regulars leased from the match directory, otherwise freshly generated ones. A bot
+ * holds its name there while it sits here, so the same person is nowhere else.
  */
 export class BotNames {
   client: RegularNameClient | null = null;
@@ -23,10 +23,8 @@ export class BotNames {
 
   constructor(private readonly table: Table) {}
 
-  /** `persona`: stands for a person. Marked bots always get a generated name (luis, 2026-12-18). */
-  pick(persona: boolean): string {
+  pick(): string {
     const used = this.usedKeys();
-    if (!persona) return profileName(used, nameKeyOf, this.table.botRng);
     if (this.client && this.usesRegulars() && this.pool.length && this.table.botRng() < REGULAR_SHARE) {
       while (this.pool.length) {
         const name = this.pool.shift()!;
@@ -54,7 +52,7 @@ export class BotNames {
     }, REGULAR_IDLE_MS);
   }
 
-  /** Only unmarked bots (public tables, competitive practice) represent players; explicit BOT seats stay generated. */
+  /** The regular cast plays at public tables and in Competitive practice, never at a private table. */
   private usesRegulars(): boolean {
     return this.table.isPublic() || (this.table.isCompetitive() && this.table.matchmaking.ledgerPool() !== 'ranked');
   }
@@ -75,7 +73,7 @@ export class BotNames {
   }
 
   private seated(): PlayerMeta[] {
-    return [...this.table.players.values()].filter((m) => m.persona && m.seatIndex !== null);
+    return [...this.table.players.values()].filter((m) => m.isBot && m.seatIndex !== null);
   }
 
   private held(): string[] {

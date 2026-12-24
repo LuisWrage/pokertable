@@ -244,6 +244,46 @@ describe('chips are only moved, never exchanged', () => {
     expect(seen.allin).toBeGreaterThan(0);
   });
 
+  describe('chip set of the pot', () => {
+    type Seat = { bet: number; total: number; chips?: string; id?: string } | null;
+    const at = (seats: Seat[], over: Partial<PublicTableState> = {}) => ({
+      roomCode: 'R', handId: 'h', actionSeq: 1, street: 'flop', config: { smallBlind: 5, bigBlind: 10 }, lastHandLog: null,
+      potTotal: seats.reduce((n, s) => n + (s?.total ?? 0), 0),
+      seats: seats.map((s, i) => s && { seatIndex: i, playerId: s.id ?? `p${i}`, stack: 900, currentBet: s.bet, totalCommitted: s.total, status: 'active', chips: s.chips }),
+      ...over,
+    }) as unknown as PublicTableState;
+    const src = { stackPile: (i: number, stack: number) => buildStackPile(stack, [5, 25, 100, 500], i) };
+    const play = (views: PublicTableState[]) => views.reduce<{ book: ChipLedger | null; prev: PublicTableState | null }>(
+      ({ book, prev }, next) => ({ book: nextLedger(book, prev, next, src), prev: next }), { book: null, prev: null }).book!;
+    const A = 'chips_pearl';
+    const B = 'chips_copper_ivory';
+
+    it('is the one of whoever put in the most, the raiser before the callers', () => {
+      const open = at([{ bet: 5, total: 5, chips: A }, { bet: 10, total: 10, chips: B }, { bet: 0, total: 0 }]);
+      const raise = at([{ bet: 40, total: 40, chips: A }, { bet: 10, total: 10, chips: B }, { bet: 0, total: 0 }]);
+      const call = at([{ bet: 0, total: 40, chips: A }, { bet: 0, total: 40, chips: B }, { bet: 0, total: 0 }]);
+      expect(play([open, raise, call]).potSkin).toBe(A);
+      expect(play([open, raise, call]).skins).toEqual({ 0: A, 1: B, 2: undefined });
+    });
+
+    it('changes with the next sweep, not with the bet, and can be plain clay', () => {
+      const flop = at([{ bet: 0, total: 40, chips: A }, { bet: 0, total: 40 }]);
+      const bet = at([{ bet: 0, total: 40, chips: A }, { bet: 60, total: 100 }]);
+      const call = at([{ bet: 0, total: 100, chips: A }, { bet: 0, total: 100 }], { street: 'turn' });
+      expect(play([flop]).potSkin).toBe(A);
+      expect(play([flop, bet]).potSkin).toBe(A);
+      expect(play([flop, bet, call]).potSkin).toBeUndefined();
+    });
+
+    it('stays known when the player has left, and starts anew with the next hand', () => {
+      const flop = at([{ bet: 0, total: 40, chips: A }, { bet: 30, total: 40, chips: B }, { bet: 30, total: 30 }]);
+      const gone = at([null, { bet: 0, total: 40, chips: B }, { bet: 0, total: 40 }], { potTotal: 120, street: 'turn' });
+      expect(play([flop, gone]).potSkin).toBe(A);
+      const next = at([null, { bet: 10, total: 10, chips: B }, { bet: 5, total: 5 }], { handId: 'h2' });
+      expect(play([flop, gone, next])).toMatchObject({ potSkin: B, lead: { playerId: 'p1', amount: 10 } });
+    });
+  });
+
   it('shows an unknown amount in the table values (joined mid-hand)', () => {
     const seat = (i: number, currentBet: number) => ({ seatIndex: i, playerId: `p${i}`, stack: 900, currentBet, status: 'active' });
     const state = { roomCode: 'R', handId: 'h', config: { smallBlind: 5, bigBlind: 10 }, potTotal: 90, seats: [seat(0, 30), seat(1, 30)] } as unknown as PublicTableState;

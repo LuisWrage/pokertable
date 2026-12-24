@@ -393,7 +393,7 @@ describe('room — fill empty seats with bots', () => {
       expect(b!.isHost).toBe(false);
       expect(b!.stack).toBe(2000);
       expect(b!.isConnected).toBe(true);
-      expect(b!.playerId).toMatch(/^bot-\d-[0-9a-f]+$/);
+      expect(h.table.whoIs(b!.playerId)).toMatchObject({ kind: 'simulated', name: b!.name });
       expect(h.table.debugBotStyle(b!.seatIndex)).toMatch(/^(tag|lag|calling-station|nit)$/);
       // Bots wear a fixed look of pieces a player can wear too (party/botLook.ts); the table shows it like any seat's.
       for (const id of [b!.frame, b!.deck, b!.chips, b!.badge, b!.title, b!.win]) {

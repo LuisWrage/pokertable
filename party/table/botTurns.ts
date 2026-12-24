@@ -7,7 +7,7 @@ import {
   type BotStreet,
 } from '../../src/engine/botBrain';
 import type { ServerSeatState } from '../../src/engine/pokerEngine';
-import { between, thinkMs, varyMove } from '../botProfile';
+import { thinkMs, varyMove } from '../botProfile';
 import { practiceMove } from '../botSkill';
 import type { PlayerMeta } from './model';
 import type { Table } from './table';
@@ -74,8 +74,7 @@ export class BotTurns {
     const profile = meta.profile!;
     const decision = this.move(seat, meta, ctx);
     const remaining = (this.table.state.turnDeadlineTs ?? this.table.now()) - this.table.now();
-    const delay = this.table.timings.botThinkMs ?? (seat.isExplicitBot && this.table.publicCasual
-      ? between([700, 950], this.table.botRng) : thinkMs(decision, ctx, profile, remaining, this.table.botRng));
+    const delay = this.table.timings.botThinkMs ?? thinkMs(decision, ctx, profile, remaining, this.table.botRng);
     const handId = hand.handId;
     const seq = this.table.state.actionSeq;
     this.timer = setTimeout(() => {

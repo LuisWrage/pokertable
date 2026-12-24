@@ -8,20 +8,6 @@
 .hud-room > .casual-watch { position: absolute; z-index: var(--layer-console); margin: 0; right: 22px; bottom: 22px; width: 376px; max-width: calc(100vw - 44px); }
 .hud-room.is-column > .casual-watch { grid-template-columns: 1fr; width: calc(var(--col-w) - 4px); right: calc(var(--safe-r) + 8px); bottom: max(10px, var(--safe-b)); }
 .hud-room.is-column > .casual-watch > * { grid-column: auto; }
-.kyoto-stage .kyoto-seat .kyoto-stool-text .kyoto-host.kyoto-classic {
-  display: block;
-  position: absolute;
-  left: 50%;
-  top: -1px;
-  transform: translate(-50%, -88%);
-  font: 600 var(--seat-host)/1.2 var(--font-ui);
-  color: var(--hinoki-pale);
-  background: var(--surface-2);
-  padding: 1px 4px;
-  border: 1px solid rgba(210, 194, 172, 0.58);
-  border-radius: var(--radius-tag);
-  letter-spacing: 0.05em;
-}
 @media (max-height: 500px) and (orientation: landscape) {
   .hud-room > .casual-watch > span { font-size: var(--text-11); }
 }

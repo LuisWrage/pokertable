@@ -5,7 +5,7 @@ export const CAREER = {
   hands: 1284, won: 197, played: 342, showdowns: 118, showdownsWon: 63, folds: 171, goodFolds: 119, potBb: 214,
   best: { score: 7, cards: ['KH', 'KD', 'KS', '9C', '9D'] },
 };
-const friend = (id, name, rp, presence, more = {}) => ({ id, name, rp, presence, busy: false, inParty: false, ...more });
+const friend = (id, name, rp, presence, more = {}) => ({ id, name, rp, league: rp && (rp < 300 ? 'bronze' : rp < 800 ? 'silber' : 'gold'), presence, busy: false, inParty: false, ...more });
 export const FRIENDS = [
   friend('f1', 'Mina', 412, 'online'), friend('f2', 'Kenji', 1180, 'online'), friend('f3', 'Jonas_84', 96, 'online', { busy: true }),
   friend('f4', 'riverqueen', 655, 'table'), friend('f5', 'Aylin K.', 240, 'offline'), friend('f6', 'Tobi', null, 'offline'),
@@ -32,7 +32,7 @@ export async function mockSocial(page, { state = NOBODY, profile = () => ({}), a
   });
   await page.route('**/api/players/profile?**', (r) => {
     const ask = Object.fromEntries(new URL(r.request().url()).searchParams);
-    return r.fulfill({ json: { profile: { name: ask.season ?? 'Kenji', kind: ask.me ? 'you' : 'player', rp: 412, career: CAREER, here: null, relation: 'none', friendId: null, ...profile(ask) } } });
+    return r.fulfill({ json: { profile: { name: ask.season ?? 'Kenji', kind: ask.me ? 'you' : 'player', rp: 412, league: 'silber', career: CAREER, here: null, relation: 'none', friendId: null, ...profile(ask) } } });
   });
   return live;
 }

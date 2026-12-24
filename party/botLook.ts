@@ -4,8 +4,7 @@ import {
   canEquip, equipBundle, throwItemId, type CosmeticLoadout,
 } from '../src/cosmetics/loadout';
 import { createSeededRng, type Rng } from '../src/engine/botBrain';
-import { getRankForRp } from '../src/competitive/tiers';
-import { seasonFieldAt } from '../src/competitive/seasonField';
+import { leagueAt } from '../src/competitive/seasonLeaderboard';
 import { rimOf } from '../src/challenges/keepsakes';
 import { seededRandom } from '../src/utils/seededRandom';
 import { balancing } from './config/balancing.config';
@@ -13,13 +12,13 @@ import { rankPointsAbove, rankPointsOf } from './social/persona';
 
 /**
  * What bots wear at the table (luis, 2026-12-21: "manche krass und manche weniger krass, manche nur 1"). Every bot
- * gets one fixed look for its whole stay: nothing, one piece, a few pieces, or a whole set plus extras. Bots only
+ * gets one fixed look, the same on every visit: nothing, one piece, a few pieces, or a whole set plus extras. Bots only
  * wear what a player can wear today (plus the week-pass frame for the pass-holder look), so a bot never shows a
  * piece nobody can get yet, and seasonal pieces appear only while their season runs.
  */
 export type LookLevel = 'none' | 'one' | 'few' | 'full';
 
-/** The inventory tier of a bot profile decides how much it wears (shares in balancing.profiles.inventoryPct). */
+/** How much somebody wears, by inventory tier (shares in balancing.profiles.inventoryPct). */
 export const LOOK_LEVEL: Record<'base' | 'emotes' | 'skinOrFrame' | 'regular' | 'pass', LookLevel> = {
   base: 'none', emotes: 'one', skinOrFrame: 'one', regular: 'few', pass: 'full',
 };
@@ -68,7 +67,7 @@ function put(look: CosmeticLoadout, slot: LookSlot, value: string): void {
 
 /** Table slots only: stickers and the floor of a set stay out of the seat. */
 function tableSlots(l: CosmeticLoadout): CosmeticLoadout {
-  const { emotes: _e, background: _b, ...rest } = l;
+  const { emotes: _e, background: _b, tableSkin: _t, ...rest } = l;
   return rest;
 }
 
@@ -107,34 +106,19 @@ export function lookSeed(key: string): number {
 const RIM_SHARE = 0.6;
 
 /** The league rim of somebody who stands for a person: the league their player window and the Rangliste show. */
-export function rimForPersona(name: string, now: number, unlockRp: number): Pick<CosmeticLoadout, 'rim'> {
-  const listed = rankPointsOf(name, now);
-  const rp = listed ?? rankPointsAbove(name, unlockRp);
+export function rimForPersona(name: string, now: number, rpFloor: number | null): Pick<CosmeticLoadout, 'rim'> {
+  const rp = rankPointsOf(name, now) ?? rankPointsAbove(name, rpFloor);
   if (!rp || seededRandom(`rim:${name.toLowerCase()}`)() >= RIM_SHARE) return {};
-  const place = listed === null ? null : 1 + seasonFieldAt(now).filter((p) => p.rp > listed).length;
-  return { rim: rimOf(getRankForRp(rp, place).id) };
+  const league = leagueAt(rp, now);
+  return league ? { rim: rimOf(league) } : {};
 }
 
 const TIER_ORDER = ['base', 'emotes', 'skinOrFrame', 'regular', 'pass'] as const;
 
-/**
- * The look of a bot sitting down. A regular (fixed name) always wears the same look, drawn from its name, like a
- * person who comes back in the same clothes; any other bot gets the level of its profile and pieces of its own.
- */
-export function lookForBot(
-  opts: { name: string; playerId: string; regular: boolean; tier: keyof typeof LOOK_LEVEL; explicit?: boolean },
-  now: number,
-): CosmeticLoadout {
-  const look = drawLook(opts, now);
-  // A marked bot shows its BOT label where a title would stand, so it carries no title.
-  if (opts.explicit) delete look.title;
-  return look;
-}
-
-function drawLook(opts: { name: string; playerId: string; regular: boolean; tier: keyof typeof LOOK_LEVEL }, now: number): CosmeticLoadout {
+/** The look of a bot sitting down, drawn from its name, like a person who comes back in the same clothes. */
+export function lookForBot(name: string, now: number): CosmeticLoadout {
   const pct = balancing.profiles.inventoryPct;
-  if (!opts.regular) return botLook(LOOK_LEVEL[opts.tier], createSeededRng(lookSeed(opts.playerId)), now);
-  const rng = createSeededRng(lookSeed(`regular:${opts.name.toLowerCase()}`));
+  const rng = createSeededRng(lookSeed(`regular:${name.toLowerCase()}`));
   let target = rng() * TIER_ORDER.reduce((sum, t) => sum + pct[t], 0);
   const tier = TIER_ORDER.find((t) => (target -= pct[t]) < 0) ?? 'base';
   return botLook(LOOK_LEVEL[tier], rng, now);

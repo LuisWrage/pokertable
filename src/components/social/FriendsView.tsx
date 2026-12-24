@@ -1,9 +1,10 @@
 import type { ReactNode } from 'react';
+import { getRank } from '../../competitive/tiers';
 import type { Navigate } from '../../hooks/useRoute';
 import type { OpenPlayer } from '../../social/openPlayer';
 import { social, useSocial, type Social, type SocialProblem } from '../../social/socialStore';
 import type { Friend, FriendRequest, PartyInvite, PlayerRef } from '../../social/types';
-import { inviteText, leagueOf, PRESENCE, sortFriends } from '../../social/words';
+import { inviteText, PRESENCE, sortFriends } from '../../social/words';
 import { fmtInt } from '../../utils/format';
 import { Emblem } from '../competitive/CompIcon';
 import { useAsk } from './FriendActions';
@@ -19,8 +20,8 @@ interface Props {
 
 type OpenRow = (id: string, who: PlayerRef, name: string, from: Element) => void;
 
-function League({ rp }: { rp: number | null }) {
-  const rank = leagueOf(rp);
+function League({ rp, league }: Pick<Friend, 'rp' | 'league'>) {
+  const rank = league && getRank(league);
   if (!rank) return <span className="friend-league">Noch ohne Rang</span>;
   return (
     <span className="friend-league">
@@ -31,10 +32,7 @@ function League({ rp }: { rp: number | null }) {
   );
 }
 
-interface RowProps {
-  id: string;
-  name: string;
-  rp: number | null;
+interface RowProps extends Pick<Friend, 'id' | 'name' | 'rp' | 'league'> {
   sub: ReactNode;
   onOpen: OpenRow;
   /** Gets the state of its own row: one request at a time. */
@@ -42,7 +40,7 @@ interface RowProps {
 }
 
 /** One person per line: name and what they are up to, their league, what you can do. The line opens their window. */
-function Row({ id, name, rp, sub, onOpen, children }: RowProps) {
+function Row({ id, name, rp, league, sub, onOpen, children }: RowProps) {
   const { busy, problem, run } = useAsk(name);
   return (
     <li className="friend-row" data-qa="friend-row">
@@ -56,7 +54,7 @@ function Row({ id, name, rp, sub, onOpen, children }: RowProps) {
           <span className="friend-sub">{sub}</span>
         )}
       </span>
-      <League rp={rp} />
+      <League rp={rp} league={league} />
       <span className="friend-do">{children((what) => void run(what), busy)}</span>
     </li>
   );
@@ -72,7 +70,7 @@ function FriendRow({ friend: f, state, onOpen }: { friend: Friend; state: Social
     </>
   );
   return (
-    <Row id={f.id} name={f.name} rp={f.rp} sub={sub} onOpen={onOpen}>
+    <Row id={f.id} name={f.name} rp={f.rp} league={f.league} sub={sub} onOpen={onOpen}>
       {(ask, busy) =>
         f.inParty ? (
           <span className="friend-state">{asked ? 'Eingeladen' : 'In der Party'}</span>
@@ -95,7 +93,7 @@ function FriendRow({ friend: f, state, onOpen }: { friend: Friend; state: Social
 
 function RequestRow({ request: r, onOpen }: { request: FriendRequest; onOpen: OpenRow }) {
   return (
-    <Row id={r.id} name={r.name} rp={r.rp} sub="Freundschaftsanfrage" onOpen={onOpen}>
+    <Row id={r.id} name={r.name} rp={r.rp} league={r.league} sub="Freundschaftsanfrage" onOpen={onOpen}>
       {(ask, busy) => (
         <>
           <button type="button" className="friend-btn is-quiet" data-qa="row-no" disabled={busy} onClick={() => ask(() => social.answerFriend(r.id, false))}>
@@ -185,7 +183,7 @@ export default function FriendsView({ navigate, onOpenPlayer, onRanking }: Props
           {asked.length > 0 && (
             <ul className="friends-group" aria-label="Gesendete Anfragen">
               {asked.map((r) => (
-                <Row key={r.id} id={r.id} name={r.name} rp={r.rp} sub="Anfrage gesendet" onOpen={open}>
+                <Row key={r.id} id={r.id} name={r.name} rp={r.rp} league={r.league} sub="Anfrage gesendet" onOpen={open}>
                   {(ask, busy) => (
                     <button type="button" className="friend-btn is-quiet" disabled={busy} onClick={() => ask(() => social.removeFriend(r.id))}>
                       Zurückziehen

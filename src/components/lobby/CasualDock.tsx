@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { soundEngine } from '../../audio/soundEngine';
+import { useLoadout } from '../../cosmetics/loadoutStore';
 import { introRoundFor } from '../../croupier/introRound';
 import { splitInviteCode } from '../../hooks/useRoute';
 import { isUnknownTable } from '../../room/ownTable';
@@ -11,7 +12,7 @@ import { createTable } from './createTable';
 import JoinByCode from './JoinByCode';
 import { DEFAULT_CASUAL_PREVIEW, type CasualPreview } from './stageScene';
 import TableReady from './TableReady';
-import { DEFAULT_SETUP, type TableSetup } from './tableSetup';
+import { DEFAULT_SETUP, tableSkinFor, type TableSetup } from './tableSetup';
 import TableSetupForm from './TableSetupForm';
 
 interface Props {
@@ -42,10 +43,11 @@ export default function CasualDock({ navigate, active, onPreview }: Props) {
 
   // The room shows the player's own table while it is being set up; otherwise the usual one.
   const { stake, stackBB, seats } = setup;
+  const tableSkin = tableSkinFor(setup, useLoadout().tableSkin);
   const ownTable = step === 'create' || step === 'ready';
   useEffect(() => {
-    if (active) onPreview(ownTable ? { smallBlind: stake.smallBlind, bigBlind: stake.bigBlind, stackBB, seats } : DEFAULT_CASUAL_PREVIEW);
-  }, [active, ownTable, stake, stackBB, seats, onPreview]);
+    if (active) onPreview(ownTable ? { smallBlind: stake.smallBlind, bigBlind: stake.bigBlind, stackBB, seats, tableSkin } : DEFAULT_CASUAL_PREVIEW);
+  }, [active, ownTable, stake, stackBB, seats, tableSkin, onPreview]);
 
   async function watch() {
     if (pending.current) return;
@@ -128,6 +130,7 @@ export default function CasualDock({ navigate, active, onPreview }: Props) {
       {step === 'create' && (
         <TableSetupForm
           setup={setup}
+          tableSkin={tableSkin}
           opening={opening}
           onChange={(patch) => setSetup((s) => ({ ...s, ...patch }))}
           onBack={() => setStep('start')}
