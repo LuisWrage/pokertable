@@ -45,7 +45,7 @@ export default function ThreeCards({ hand, seat, handId, width, step, pairStep, 
 
   return (
     <SeatDeck deck={seat.deck}>
-      <div className={`three-cards${open ? ' is-open' : ''}`} data-qa="three-cards" role="group" aria-label="Leg eine Karte weg">
+      <div className={`three-cards${open ? ' is-open' : ''}`} data-hero-cards data-qa="three-cards" role="group" aria-label="Leg eine Karte weg">
         {cards.map((code, i) => {
           const place = gone === null ? 0 : i < gone ? -0.5 : 0.5;
           const target =
