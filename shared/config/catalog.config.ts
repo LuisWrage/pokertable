@@ -16,7 +16,7 @@ const league = ['league'] as const;
  * runs; it comes back one year later (no hard scarcity). Season-earned items are unlocked by playing in that season.
  */
 export const seasons = [
-  { id: 'winter_2027', nameDe: 'Winter in Kyoto', startsAt: '2027-01-01T00:00:00Z', endsAt: '2027-04-01T00:00:00Z' },
+  { id: 'winter_2027', nameDe: 'Winter', startsAt: '2027-01-01T00:00:00Z', endsAt: '2027-04-01T00:00:00Z' },
   { id: 'sakura_2027', nameDe: 'Sakura', startsAt: '2027-04-01T00:00:00Z', endsAt: '2027-07-01T00:00:00Z' },
 ] as const;
 export type SeasonId = (typeof seasons)[number]['id'];
@@ -59,11 +59,11 @@ export const catalog = [
   item('frame_bamboo', 'frame', 'Bambus', 79, paid, 'fine'),
   item('frame_indigo_ink', 'frame', 'Indigo-Tinte', 99, paid, 'fine'),
   item('frame_weekpass_gold', 'frame', 'Goldring', null, pass, 'special'),
-  item('bg_kyoto_night', 'background', 'Kyoto bei Nacht', 129, paid, 'special'),
+  item('bg_kyoto_night', 'background', 'Innenhof bei Nacht', 129, paid, 'special'),
   item('badge_origami', 'badge', 'Origami', 49, paid),
   item('badge_tea_master', 'badge', 'Teemeister', 49, paid),
-  item('title_quiet_shark', 'title', 'Quiet Shark', 49, paid),
-  item('title_night_owl', 'title', 'Night Owl', 49, paid),
+  item('title_quiet_shark', 'title', 'Stiller Hai', 49, paid),
+  item('title_night_owl', 'title', 'Nachteule', 49, paid),
   item('badge_season_01', 'badge', 'Saison · Top 1 %', null, earnedInSeason, 'special'),
   item('badge_season_10', 'badge', 'Saison · Top 10 %', null, earnedInSeason, 'special'),
   item('badge_season_25', 'badge', 'Saison · Top 25 %', null, earnedInSeason, 'special'),
