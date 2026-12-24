@@ -49,6 +49,15 @@ await Promise.all(sizes.map(async ([w, h]) => {
   // The card in front takes half of what they share: each one keeps a strip as wide as the step.
   const strip = Math.min(seats[1] - seats[0], seats[2] - seats[1]);
   check(strip >= (w <= 1024 ? 43 : 30), `every card can be tapped (${strip.toFixed(0)} px)`);
+  const hidden = await page.evaluate(() => {
+    const puck = document.querySelector('[data-qa="dealer-puck"]')?.getBoundingClientRect();
+    if (!puck) return null;
+    return [...document.querySelectorAll('.three-card, [data-qa="pot"], [data-qa="bet"]')].filter((el) => {
+      const b = el.getBoundingClientRect();
+      return Math.min(puck.right, b.right) - Math.max(puck.left, b.left) > 1 && Math.min(puck.bottom, b.bottom) - Math.max(puck.top, b.top) > 1;
+    }).map((el) => el.className);
+  });
+  check(hidden?.length === 0, `the dealer puck stays in view (${hidden})`);
   for (const [i, stool] of (await page.locator('[data-qa="seat"]:not(.is-hero)').all()).entries()) {
     await stool.evaluate((el) => el.click());
     await page.waitForSelector('[data-qa="player-window"].is-placed');

@@ -90,7 +90,7 @@ interface TableStageProps {
   /** Post-hand "Zeigen" menu: right of the hero's stool (mirrors the post-hand row on the left), outside the sticker orbit. */
   heroOverlay?: ReactNode;
   /** Click on an empty-seat medallion while the hero is already seated. */
-  onInvite?: () => void;
+  onInvite?: (from: HTMLElement) => void;
   /** "− Betrag +" staging bar, placed directly above the hero's staged chip pile. */
   heroStagingBar?: ReactNode;
   /** Tomato throws to play (every client). Hidden while stickers / effects are muted. */
@@ -109,6 +109,9 @@ interface TableStageProps {
   canRevealBoard?: boolean;
   onRevealBoard?: () => void;
 }
+
+/** Three own cards reach over the puck's place beside the pair: while they lie there, it stands above them. */
+const PUCK_OVER_THREE = { x: 44.4, y: 60.4 };
 
 const pct = (n: number) => `${n}%`;
 const NO_FX: SeatActionEvent[] = [];
@@ -167,6 +170,7 @@ export default function TableStage({
   const heroWinLabel = mySeatIndex !== null ? winLabels.find((l) => l.playerId === state.seats[mySeatIndex]?.playerId) : undefined;
 
   const dealerSlot = state.dealerSeatIndex >= 0 ? slotOf(state.dealerSeatIndex) : undefined;
+  const puckAt = threeCards && state.dealerSeatIndex === mySeatIndex ? PUCK_OVER_THREE : dealerSlot?.dealerButton;
   const heroSeat = mySeatIndex !== null ? state.seats[mySeatIndex] ?? null : null;
   const heroSlot = slots[0];
   // Floor between the own stool and the next stool to its left on the bottom row (centre to centre, cqw): the
@@ -489,7 +493,7 @@ export default function TableStage({
       })}
 
       {/* Dealer puck slides between seats */}
-      {dealerSlot && state.seats[state.dealerSeatIndex] && (
+      {puckAt && state.seats[state.dealerSeatIndex] && (
         <motion.img
           className="kyoto-dealer-puck kyoto-z-puck"
           data-qa="dealer-puck"
@@ -497,7 +501,7 @@ export default function TableStage({
           alt="Dealer"
           draggable={false}
           initial={false}
-          animate={{ left: pct(dealerSlot.dealerButton.x), top: pct(dealerSlot.dealerButton.y) }}
+          animate={{ left: pct(puckAt.x), top: pct(puckAt.y) }}
           transition={{ type: 'spring', stiffness: 150, damping: 20 }}
         />
       )}
