@@ -61,7 +61,7 @@ async function run(browser, { w, h, seats }) {
   const page = await openPage(browser, { w, h, dpr: 1, floppy: 'off' }); // he moves with the engine that is taken away below
   await page.addInitScript(() => { delete Element.prototype.animate; });
   const faces = new Set();
-  page.on('request', (r) => { const m = /4color\/(\w\w)\.svg/.exec(r.url()); if (m) faces.add(m[1]); });
+  page.on('request', (r) => { const m = /(?:4color|classic)\/(\w\w)\.svg/.exec(r.url()); if (m) faces.add(m[1]); });
   await page.clock.install({ time: Date.now() });
   await room.attach(page);
   await page.goto(`${BASE}/room/CLUB-QA234`);

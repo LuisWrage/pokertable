@@ -60,6 +60,7 @@ import { buildStackPile, tableChips } from '../../utils/chipBreakdown';
 import ChipStack from '../table/ChipStack';
 import WinMoment from '../table/WinMoment';
 import { radioKeys } from '../../utils/radioKeys';
+import SuitColorChoice from '../common/SuitColorChoice';
 import { KyotoSwitch } from '../ui/KyotoSwitch';
 import Qty from './Qty';
 import AtelierTryOn, { type TryOnSpec } from './AtelierTryOn';
@@ -676,6 +677,8 @@ export default function CosmeticShopView({ owned }: { owned: readonly string[] }
       </header>
 
       <Shelf title="Kartenrücken" slot="deck" choices={DECKS} worn={loadout.deck} owned={owned} onTry={setTarget} />
+      <h3 className="lc-shelf-title">Kartenfarben · siehst nur du</h3>
+      <div className="lc-suit-colors"><SuitColorChoice /></div>
       <Shelf
         title="Tische" note="Wird für alle Spieler sichtbar, wenn du selbst einen Tisch erstellst."
         slot="tableSkin" choices={TABLES} worn={loadout.tableSkin} owned={owned} onTry={setTarget}

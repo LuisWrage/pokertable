@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 140 196" fill="none">
+  <defs>
+    <linearGradient id="k_washi_7D" x1="0" y1="0" x2="140" y2="196" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#F2ECE0"/>
+      <stop offset="55%" stop-color="#EAE2D3"/>
+      <stop offset="100%" stop-color="#E1D6C4"/>
+    </linearGradient>
+    <linearGradient id="k_ink_7D" x1="0" y1="0" x2="0" y2="196" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#BC4130"/>
+      <stop offset="100%" stop-color="#962E20"/>
+    </linearGradient>
+  </defs>
+  <rect x="1" y="1" width="138" height="194" rx="8" fill="url(#k_washi_7D)" stroke="#C9BFA9" stroke-width="1.5"/>
+  <rect x="2.5" y="2.5" width="135" height="191" rx="6.8" fill="none" stroke="#FAF6EE" stroke-opacity="0.55" stroke-width="1"/>
+  <rect x="7" y="7" width="126" height="182" rx="4.5" fill="none" stroke="#B7AC97" stroke-opacity="0.32" stroke-width="0.9"/>
+  <path d="M18.00 19.96 L42.17 19.96 L42.17 24.62 L29.67 52.04 L21.61 52.04 L33.45 26.04 L18.00 26.04 L18.00 19.96 Z" fill="url(#k_ink_7D)"/>
+  <g transform="translate(88, 17) scale(0.35)"><path d="M50 7 C57 24 72 41 85 50 C72 59 57 76 50 93 C43 76 28 59 15 50 C28 41 43 24 50 7 Z" fill="url(#k_ink_7D)"/></g>
+  <g transform="translate(29, 86) scale(0.82)"><path d="M50 7 C57 24 72 41 85 50 C72 59 57 76 50 93 C43 76 28 59 15 50 C28 41 43 24 50 7 Z" fill="url(#k_ink_7D)"/></g>
+</svg>

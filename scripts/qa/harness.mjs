@@ -262,8 +262,9 @@ export async function launch() {
 /**
  * New page at a CSS-pixel size; `touch` emulates a phone (coarse pointer, touch events). `floppy`: he `waits` beside
  * the seat of somebody who knows the game, `explains` it to somebody who has never played, or is switched `off`.
+ * `suits`: the card colours somebody has chosen before; null lets Floppy ask.
  */
-export async function openPage(browser, { w, h, touch = w <= 1024 && h <= 1024 ? true : false, dpr = 1, reducedMotion = 'no-preference', floppy = 'waits' } = {}) {
+export async function openPage(browser, { w, h, touch = w <= 1024 && h <= 1024 ? true : false, dpr = 1, reducedMotion = 'no-preference', floppy = 'waits', suits = 'classic' } = {}) {
   const context = await browser.newContext({
     viewport: { width: w, height: h }, deviceScaleFactor: dpr, hasTouch: touch, isMobile: touch, reducedMotion,
   });
@@ -272,6 +273,9 @@ export async function openPage(browser, { w, h, touch = w <= 1024 && h <= 1024 ?
       if (!localStorage.getItem('pokerclub:croupier')) localStorage.setItem('pokerclub:croupier', JSON.stringify({ hands: 10, understood: false, seen: [], on }));
     }, floppy === 'waits');
   }
+  if (suits) await context.addInitScript((colors) => {
+    if (!localStorage.getItem('pokerclub:suit-colors')) localStorage.setItem('pokerclub:suit-colors', colors);
+  }, suits);
   const page = await context.newPage();
   page.errors = [];
   page.on('pageerror', (e) => page.errors.push(String(e)));

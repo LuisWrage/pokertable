@@ -27,7 +27,7 @@ questions still open for luis. `docs/archiv/` is history: never take a rule from
 - Tests and files are named after what they contain. Comments explain what is, not what used to be broken.
 - Never edit generated files: `src/config/seat-layouts.json` (`scripts/compute-zone-anchors.ts`, then
   `scripts/compute-show-landing.mjs`), the phone table pictures (`scripts/build-portrait-table.py`),
-  the table skins (`scripts/build-table-skins.py`), Floppy's pictures (`scripts/build-floppy.py`) and the league rims (`scripts/build-stool-rims.py`).
+  the table skins (`scripts/build-table-skins.py`), the classic card faces (`scripts/build-classic-faces.mjs`), Floppy's pictures (`scripts/build-floppy.py`) and the league rims (`scripts/build-stool-rims.py`).
 - Migrations that ran are never changed; a change is a new file in `migrations/`.
 - Small commits, one topic each. Deploying (`npm run deploy`), migrations with `--remote` and merging need a clear yes
   from luis. A deploy ends the hands that are running at that moment.

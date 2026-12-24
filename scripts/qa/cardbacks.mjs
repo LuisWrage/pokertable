@@ -73,6 +73,7 @@ for (const mode of ['casual', 'competitive']) {
   const opener = page.locator('[data-qa="menu"], [data-hud="ledger"]').first();
   if (touch) await opener.tap(); else await opener.click();
   await settle(page, 900);
+  await page.locator('[data-qa="ledger-last-hand"]').scrollIntoViewIfNeeded();
   await station('5 verdeckte Ledger-Karten', '[data-qa="ledger-last-hand"]');
   let x = 0;
   const comp = crops.map((c) => { const o = { input: c.buf, left: x, top: 0 }; x += CW * 2 + 8; return o; });
