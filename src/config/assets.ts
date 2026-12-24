@@ -13,9 +13,6 @@ export const CARD_BACK_SOURCES = [CARD_BACK_SRC, CARD_BACK_COMPETITIVE_SRC] as c
 export const TABLE_SRC = '/assets/raster/table-topdown.webp';
 export const STOOL_SRC = '/assets/raster/stool-topdown.webp';
 export const STONE_SRC = '/assets/raster/floor-stone.webp';
-/** Tables the camera passes on the ride to the next table (scripts/build-passing-tables.mjs). */
-export const PASSING_TABLE_SRC = '/assets/raster/passing-table.webp';
-export const PASSING_TABLE_PORTRAIT_SRC = '/assets/raster/passing-table-portrait.webp';
 export const EMBLEM_SRC = '/assets/raster/club-emblem.webp';
 
 export function cardBackSrc(competitive: boolean): string {

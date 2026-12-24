@@ -256,8 +256,8 @@ export default function TableStage({
   return (
     <HandHighlightProvider>
     <TableChipSkin.Provider value={heroSeat?.chips}>
-    <div className="kyoto-viewport kyoto-viewport--live" data-ride-panel>
-      <div className="kyoto-stage" ref={stageRef}>
+    <div className="kyoto-viewport kyoto-viewport--live" data-room-floor>
+      <div className="kyoto-stage" data-room-table ref={stageRef}>
         <div className="kyoto-table-wrap" style={{ left: pct(TABLE_FRAME.centerX), top: pct(TABLE_FRAME.centerY), width: pct(TABLE_FRAME.widthPct) }}>
           <img className="kyoto-table-img" src={TABLE_SRC} alt="" draggable={false} />
           <img className="kyoto-felt-watermark" src={EMBLEM_SRC} alt="" draggable={false} />
