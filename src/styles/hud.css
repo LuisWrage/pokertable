@@ -332,7 +332,8 @@
   width: min(376px, calc(100vw - 2 * var(--hud-edge-x)));
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  /* 150px high in all (CONSOLE in utils/tableLayoutMode.ts): at 1366 x 768 it ends right below the stool above it. */
+  gap: 8px;
   padding: 12px;
   background: var(--plate);
   border: 1px solid var(--line);
@@ -346,7 +347,7 @@
   display: grid;
   grid-auto-flow: column;
   grid-auto-columns: 1fr;
-  height: 42px;
+  height: 36px;
   padding: 2px;
   gap: 2px;
   background: var(--wash-2);
@@ -451,7 +452,7 @@
   position: relative;
   flex: 1;
   min-width: 0;
-  height: 28px;
+  height: 24px;
   display: flex;
   align-items: center;
   cursor: pointer;
@@ -490,7 +491,7 @@
 .kyoto-pslider-fine {
   position: absolute;
   left: 50%;
-  bottom: calc(100% + 3px);
+  bottom: calc(100% + 1px);
   translate: -50% 0;
   font-family: var(--font-mono);
   font-size: 9px;

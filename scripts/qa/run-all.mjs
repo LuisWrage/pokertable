@@ -24,6 +24,7 @@ const CHECKS = [
   ['', 'accept-turn', '393x852,402x874,852x393,874x402', '2,4,6,8,9'],
   ['', 'accept-turn', 'all', '6,9'],
   [CORE, 'accept-turn', '360x740,844x390', '9'],
+  [CORE, 'accept-turn', '768x1024,1366x768', '6'],
   [CORE, 'rotate'],
   [CORE, 'flow', '393x852,375x667', '6'],
   ['', 'flow', '393x852,844x390,852x393', '9'],
