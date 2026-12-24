@@ -19,6 +19,7 @@ import { MatchDirectory, bracketOfCode } from './matchDirectory';
 import { checkedResume, opsStatus, poolMismatches, tokenMatches, type OpsResult } from '../party/persistence/ops';
 import { getServerByName } from 'partyserver';
 import { accountsEnabled, handleAccount, sessionAccount } from './accounts';
+import { KeptBookings, SEND_AGAIN_MS } from './keptBookings';
 import { logFailure } from './logFailure';
 import { bringsRules, gateParty } from './partyGate';
 import { D1SeasonBook } from './seasonBook';
@@ -36,6 +37,7 @@ type Env = SocialEnv & { ASSETS: Fetcher; LEDGER_DB?: D1Like;
 
 export class Main extends Server<Env> {
   private poker: PokerRoom | null = null;
+  private kept: KeptBookings | null = null;
 
   /** Lazily built: the room name is only known once the first request arrives. */
   private get room(): PokerRoom {
@@ -86,23 +88,38 @@ export class Main extends Server<Env> {
 
   /** RP and challenges of the accounts. A booking that is under way keeps the room awake until it is through. */
   private seasonBook(): SeasonBook | undefined {
-    if (!accountsEnabled(this.env)) return undefined;
+    const bookings = this.bookings();
+    if (!bookings || !accountsEnabled(this.env)) return undefined;
     const book = new D1SeasonBook(this.env.LEDGER_DB);
-    const kept = <T>(booking: Promise<T>): Promise<T> => {
+    const awake = <T>(booking: Promise<T>): Promise<T> => {
       this.ctx.waitUntil(booking.catch(() => undefined));
       return booking;
     };
     return {
       standing: (id, now) => book.standing(id, now),
-      count: (...booking) => kept(book.count(...booking)),
-      settle: (...booking) => kept(book.settle(...booking)),
+      count: (...booking) => awake(bookings.count(...booking)),
+      settle: (...booking) => awake(bookings.settle(...booking)),
     };
+  }
+
+  private bookings(): KeptBookings | null {
+    if (!accountsEnabled(this.env)) return null;
+    return (this.kept ??= new KeptBookings(this.ctx.storage.kv, new D1SeasonBook(this.env.LEDGER_DB), (at) => this.ctx.waitUntil(this.wakeBy(at))));
+  }
+
+  /** The one alarm of the room, set for whatever comes first. */
+  private async wakeBy(at: number): Promise<void> {
+    const current = await this.ctx.storage.getAlarm();
+    if (current === null || current > at) await this.ctx.storage.setAlarm(at);
   }
 
   /** Rules of a table made by a player, kept until nobody opened it for SETUP_KEPT_MS. */
   private setupStore(): SetupStore {
     const { storage } = this.ctx;
-    const keep = () => this.ctx.waitUntil(storage.setAlarm(Date.now() + SETUP_KEPT_MS));
+    const keep = () => {
+      storage.kv.put(USED_KEY, Date.now());
+      this.ctx.waitUntil(this.wakeBy(Date.now() + SETUP_KEPT_MS));
+    };
     return {
       load: () => {
         const saved = storage.kv.get<SavedSetup>(SETUP_KEY) ?? null;
@@ -117,15 +134,13 @@ export class Main extends Server<Env> {
   }
 
   /**
-   * Deliver soon: an alarm in WAKE_DELAY_MS unless one is already set earlier. Resolves true only when an alarm
+   * Deliver soon: an alarm in WAKE_DELAY_MS at the latest. Resolves true only when an alarm
    * is proven to exist afterwards (already set, or written now). A failure is logged and reported to the
    * caller; the next access or settled hand tries again.
    */
   private async wakeTransport(): Promise<boolean> {
-    const at = Date.now() + WAKE_DELAY_MS;
     try {
-      const current = await this.ctx.storage.getAlarm();
-      if (current === null || current > at) await this.ctx.storage.setAlarm(at);
+      await this.wakeBy(Date.now() + WAKE_DELAY_MS);
       return true;
     } catch (err) {
       logFailure('outbox_wake_failed', err, { room: this.name });
@@ -134,18 +149,24 @@ export class Main extends Server<Env> {
   }
 
   async onAlarm() {
-    if (!parseCompetitiveRoomCode(this.name)) {
-      if ([...this.getConnections()].length) await this.ctx.storage.setAlarm(Date.now() + SETUP_KEPT_MS);
-      else await this.ctx.storage.deleteAll();
-      return;
-    }
+    const now = Date.now();
+    const sent = (await this.bookings()?.sendLeft(now)) ?? true;
+    if (!sent) await this.wakeBy(now + SEND_AGAIN_MS);
+    if (!parseCompetitiveRoomCode(this.name)) return this.keepOrClear(now, sent);
     const room = this.room; // apply room migrations on cold wake
     const db = this.env.LEDGER_DB;
     const log = (line: Record<string, string | number | null>) => console.error(JSON.stringify(line));
     const run = await runTransport(this.ctx.storage as unknown as RoomStorageLike, Date.now(),
       db ? ledgerSender(db, this.name, log) : undefined);
     room.table.outboxDrained(); // lifts an outbox_full halt once there is room again
-    if (run.nextAlarmMs !== null) await this.ctx.storage.setAlarm(run.nextAlarmMs);
+    if (run.nextAlarmMs !== null) await this.wakeBy(run.nextAlarmMs);
+  }
+
+  /** The storage of a room nobody opened for SETUP_KEPT_MS is emptied. */
+  private async keepOrClear(now: number, sent: boolean): Promise<void> {
+    const used = [...this.getConnections()].length ? now : this.ctx.storage.kv.get<number>(USED_KEY) ?? 0;
+    if (used + SETUP_KEPT_MS > now) await this.wakeBy(used + SETUP_KEPT_MS);
+    else if (sent) await this.ctx.storage.deleteAll();
   }
 
   async onConnect(conn: Connection, ctx: ConnectionContext) {
@@ -272,6 +293,8 @@ export class Main extends Server<Env> {
 
 const REGULARS_WAIT_MS = 400;
 const SETUP_KEY = 'setup';
+/** When somebody last opened the table. */
+const USED_KEY = 'used';
 /** Set by the matchmaker's first hold. A Competitive table pays RP, so nobody opens one among friends with an invented code. */
 const OPENED_KEY = 'opened-by-matchmaker';
 const SETUP_KEPT_MS = 30 * 24 * 3600 * 1000;
