@@ -39,6 +39,12 @@ const readTexts = (SET_BACK) => {
   return out;
 };
 
+/** Red, green, blue (0 to 255) and opacity of a computed colour: "rgb(244, 238, 229)", or "color(srgb 0.96 0.93 0.9 / 0.58)" for a mixed one. */
+export function readColour(css) {
+  const [r, g, b, a = 1] = css.match(/[\d.]+(e-?\d+)?/g).map(Number);
+  return css.startsWith('color(') ? [r * 255, g * 255, b * 255, a] : [r, g, b, a];
+}
+
 const lum = ([r, g, b]) => [r, g, b].map((v) => v / 255).map((v) => (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4)).reduce((s, v, i) => s + v * [0.2126, 0.7152, 0.0722][i], 0);
 
 /** The texts below 4.5:1 (3:1 for large type) and the buttons without a name, one line each. */
@@ -56,9 +62,8 @@ export async function hardToRead(page) {
       if (at + 2 < data.length) { for (let c = 0; c < 3; c++) sum[c] += data[at + c]; n++; }
     }
     const behind = sum.map((s) => s / n);
-    // "rgb(244, 238, 229)", or "color(srgb 0.96 0.93 0.9 / 0.58)" for a mixed one.
-    const [r, g, b, a = 1] = t.color.match(/[\d.]+(e-?\d+)?/g).map(Number);
-    const seen = [r, g, b].map((v) => (t.color.startsWith('color(') ? v * 255 : v)).map((v, i) => v * a * t.opacity + behind[i] * (1 - a * t.opacity));
+    const [r, g, b, a] = readColour(t.color);
+    const seen = [r, g, b].map((v, i) => v * a * t.opacity + behind[i] * (1 - a * t.opacity));
     const [hi, lo] = [lum(seen), lum(behind)].sort((p, q) => q - p);
     const ratio = (hi + 0.05) / (lo + 0.05);
     if (ratio < (t.large ? 3 : 4.5)) found.set(t.what, { line: `.${t.what} "${t.text}" ${ratio.toFixed(1)}:1`, ratio: Math.min(ratio, found.get(t.what)?.ratio ?? 99) });

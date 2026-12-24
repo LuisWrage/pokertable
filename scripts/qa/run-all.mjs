@@ -98,7 +98,8 @@ const CHECKS = [
   [CORE + SERVER, 'friends-local'],
   [CORE + SERVER, 'challenges-local'],
   [SERVER, 'open-table-local'],
-  [SERVER, 'public-table-local'],
+  // Alone: a public table that another check opens would be the next one offered.
+  [SERVER + ALONE, 'public-table-local'],
   [SERVER + ALONE, 'match-e2e-local'],
   [SERVER + ALONE, 'ledger-play'],
   [ALONE, 'perf', '393x852:9,375x667:9,1366x768:6'],

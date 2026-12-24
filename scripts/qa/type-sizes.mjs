@@ -6,6 +6,7 @@
  */
 import { createRequire } from 'node:module';
 import { launch, heroTurnScene, settle, shot } from './harness.mjs';
+import { readColour } from './contrast.mjs';
 
 const require = createRequire(import.meta.url);
 const sharp = require('sharp');
@@ -37,8 +38,7 @@ async function collect(page) {
       if (op < 0.2) continue;
       if (el.closest('.kyoto-sr-only')) continue;
       if (el.closest('[aria-hidden="true"]') && !el.closest('.kyoto-seat-body, .kyoto-bet-amount')) continue;
-      const m = cs.color.match(/[\d.]+/g).map(Number);
-      out.push({ cls: (el.className.toString().split(' ')[0] || el.tagName), text: n.textContent.trim().slice(0, 18), px: parseFloat(cs.fontSize), onStool: !!el.closest('.kyoto-stool-text'), color: m, op, box: { x: r.left, y: r.top, w: r.width, h: r.height } });
+      out.push({ cls: (el.className.toString().split(' ')[0] || el.tagName), text: n.textContent.trim().slice(0, 18), px: parseFloat(cs.fontSize), onStool: !!el.closest('.kyoto-stool-text'), color: cs.color, op, box: { x: r.left, y: r.top, w: r.width, h: r.height } });
     }
     return out;
   });
@@ -58,9 +58,10 @@ async function contrast(page, list) {
     const ls = [];
     for (let i = 0; i < data.length; i += 3) ls.push(lum(data[i], data[i + 1], data[i + 2]));
     ls.sort((a, b) => a - b);
-    const a = (t.color[3] ?? 1) * t.op;
+    const [red, green, blue, opacity] = readColour(t.color);
+    const a = opacity * t.op;
     const mean = ls.reduce((s, v) => s + v, 0) / ls.length;
-    const fgRaw = lum(t.color[0], t.color[1], t.color[2]);
+    const fgRaw = lum(red, green, blue);
     const bg = fgRaw > mean ? ls[Math.floor(ls.length * 0.9)] : ls[Math.floor(ls.length * 0.1)];
     const fg = fgRaw * a + bg * (1 - a);
     t.ratio = Math.round(((Math.max(fg, bg) + 0.05) / (Math.min(fg, bg) + 0.05)) * 10) / 10;
