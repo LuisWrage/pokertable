@@ -1,8 +1,8 @@
 import { useEffect, useEffectEvent, useRef, useState } from 'react';
 import { usePageVisible } from '../hooks/usePageVisible';
-import type { PublicSeatState, PublicTableState } from '../types/protocol';
+import type { PublicSeatState, PublicTableState } from '../../shared/types/protocol';
 import { fits, isPlaying, isTurnLesson, nextLesson, type LessonId, type Scene } from './lessons';
-import { INTRO_HANDS, isNewcomer } from './intro';
+import { INTRO_HANDS, isNewcomer } from '../../shared/croupier/intro';
 import { progress, useCroupierProgress } from './progress';
 import { lessonWords, type Words } from './words';
 

@@ -3,21 +3,21 @@ import { existsSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { PokerTable } from '../party/pokerTable';
 import { parseClientMessage } from '../party/clientMessages';
-import { KEEPSAKE_TASK, LEAGUE_GOAL, rimOf } from '../src/challenges/keepsakes';
-import { SEASON_RANKS } from '../src/competitive/tiers';
-import { STOOL_SRC } from '../src/config/assets';
-import { createCasualEconomyAdapter } from '../src/engine/economyHooks';
+import { KEEPSAKE_TASK, LEAGUE_GOAL, rimOf } from '../shared/challenges/keepsakes';
+import { SEASON_RANKS } from '../shared/competitive/tiers';
+import { STOOL_SRC } from '../shared/config/assets';
+import { createCasualEconomyAdapter } from '../shared/engine/economyHooks';
 import { readFileSync } from 'node:fs';
 import {
   SINGLE_SALE_MIN_CENTS, bundleItems, bundlePhase, bundleRestCents, bundlesOf, bundleValueCents, bundles, catalog, products, seasonPhase,
   smallItemsWithoutHome, validateBundles, validateCatalog,
-} from '../src/config/catalog.config';
+} from '../shared/config/catalog.config';
 import {
   BADGE_IDS, BADGE_SRC, CHIP_SKIN_IDS, CHIP_SKIN_SRC, DECK_BACK_SRC, DECK_IDS, FRAME_IDS, RIM_IDS, RIM_SRC, STICKERS, THROW_ART, WIN_IDS, canEquip, tryOnLook,
   canUseSticker, emoteBar, equipBundle, equipState, sanitizeLoadout, stoolSrc, tableLoadout,
-} from '../src/cosmetics/loadout';
+} from '../shared/cosmetics/loadout';
 import { WIN_MOMENT_MIN_BB, ensoPath, goldSeam, sakuraPetals, shouldPlayWinMoment } from '../src/cosmetics/winMoment';
-import type { ClientMessage, PublicTableState, ServerMessage } from '../src/types/protocol';
+import type { ClientMessage, PublicTableState, ServerMessage } from '../shared/types/protocol';
 
 describe('equip rules (no purchases yet)', () => {
   it('base items are free, finished purchasable items open in the preview, pass items stay locked', () => {

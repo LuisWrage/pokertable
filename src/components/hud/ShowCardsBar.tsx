@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { motion } from 'framer-motion';
-import type { CardCode, ClientMessage } from '../../types/protocol';
+import type { CardCode, ClientMessage } from '../../../shared/types/protocol';
 import { cardSrc } from '../common/game';
 
 interface Props {

@@ -12,7 +12,7 @@ import { catalog, seasonPhase, type ItemId } from '../config/catalog.config';
  * - base items are always free,
  * - purchasable items with a finished asset are open during the preview phase (`PREVIEW_OPEN`),
  * - pass, season, milestone and league items are earned, never handed out for free: whoever has them in `owned` wears them. The
- *   server knows what an account has earned (src/challenges/keepsakes.ts),
+ *   server knows what an account has earned (shared/challenges/keepsakes.ts),
  * - items without a finished asset are "Bald".
  */
 

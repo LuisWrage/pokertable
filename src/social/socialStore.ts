@@ -7,7 +7,7 @@ import { useSyncExternalStore } from 'react';
 import ReconnectingWebSocket from 'partysocket/ws';
 import { checkAccount } from '../account/accountStore';
 import { askServer, type Question, type ServerAnswer } from '../utils/ownServer';
-import { NOBODY, SOCIAL_CLOSED, type PlayerRef, type SocialHello, type SocialNote, type SocialPush, type SocialState } from './types';
+import { NOBODY, SOCIAL_CLOSED, type PlayerRef, type SocialHello, type SocialNote, type SocialPush, type SocialState } from '../../shared/social/types';
 
 export interface Social extends SocialState {
   /** Nothing is known before the first answer. */

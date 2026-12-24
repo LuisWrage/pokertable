@@ -1,9 +1,9 @@
-import { BADGE_SRC, catalogItem, stoolSrc } from '../../cosmetics/loadout';
+import { BADGE_SRC, catalogItem, stoolSrc } from '../../../shared/cosmetics/loadout';
 import { useEffect, useRef } from 'react';
-import type { PublicSeatState } from '../../types/protocol';
+import type { PublicSeatState } from '../../../shared/types/protocol';
 import type { SeatActionEvent } from '../../hooks/useSeatActionEvents';
 import { useNow } from '../../hooks/useNow';
-import { fmtOnTable } from '../../utils/format';
+import { fmtOnTable } from '../../../shared/utils/format';
 import { AmountText } from './BetTag';
 import TurnTimerRing, { RIM_VIEWBOX, URGENT_SECS, turnPhase } from './TurnTimerRing';
 import { MOTION } from '../../hooks/useSeatActionEvents';

@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { createNotices, noticesOf } from '../src/social/notices';
 import { profilePath, relationTo } from '../src/social/profiles';
 import { createSocial } from '../src/social/socialStore';
-import { NOBODY, type SocialPush, type SocialState } from '../src/social/types';
+import { NOBODY, type SocialPush, type SocialState } from '../shared/social/types';
 import type { ServerAnswer } from '../src/utils/ownServer';
 
 const request = (id: string) => ({ id, name: `Name ${id}`, rp: 0, league: null });

@@ -1,9 +1,9 @@
-import { createShuffledDeck } from '../src/engine/pokerEngine';
+import { createShuffledDeck } from '../shared/engine/pokerEngine';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { CasualPool } from '../party/matchmaking/casualPool';
 import { PokerTable } from '../party/pokerTable';
-import { createSeededRng } from '../src/engine/botBrain';
-import { type PublicTableState } from '../src/types/protocol';
+import { createSeededRng } from '../shared/engine/botBrain';
+import { type PublicTableState } from '../shared/types/protocol';
 
 const code = 'CASUAL-A1B2C3D4';
 function room(seed = 7) {

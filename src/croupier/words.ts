@@ -1,7 +1,7 @@
 import { computeActionOptions, isHandLive } from '../components/common/game';
 import { germanHandLabel, germanHandText } from '../components/hud/handReadoutText';
-import type { PublicSeatState, PublicTableState } from '../types/protocol';
-import { getHeroHandHighlight } from '../utils/handHighlight';
+import type { PublicSeatState, PublicTableState } from '../../shared/types/protocol';
+import { getHeroHandHighlight } from '../../shared/utils/handHighlight';
 import { winnersTie } from '../utils/winnerLine';
 import type { LessonId } from './lessons';
 import { CROUPIER_NAME } from './name';

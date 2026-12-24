@@ -1,6 +1,6 @@
 import { useState, type CSSProperties } from 'react';
 import { soundEngine } from '../../audio/soundEngine';
-import type { ClientMessage, PublicSeatState, PublicTableState } from '../../types/protocol';
+import type { ClientMessage, PublicSeatState, PublicTableState } from '../../../shared/types/protocol';
 
 /** Time that runs out, as a line that gets shorter. It stands still while the table is paused (`deadlineTs` null). */
 function TimeLine({ deadlineTs, totalMs }: { deadlineTs: number | null; totalMs: number }) {

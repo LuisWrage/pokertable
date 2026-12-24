@@ -1,4 +1,4 @@
-import type { PublicTableState } from '../types/protocol';
+import type { PublicTableState } from '../../shared/types/protocol';
 import { BOARD_STAGGER_S, BOARD_TURN_AT_S, dealLeadS } from '../config/cardMotion';
 import { boardLeadS } from '../hooks/useSeatActionEvents';
 import type { PokerSoundName } from './soundEngine';

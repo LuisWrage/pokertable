@@ -1,4 +1,4 @@
-import { SEASON_CAST } from '../src/competitive/seasonField';
+import { SEASON_CAST } from '../shared/competitive/seasonField';
 import { balancing } from './config/balancing.config';
 
 /**

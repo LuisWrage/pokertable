@@ -4,8 +4,8 @@
  * of the player and the light tint. Pure data, so "the table reacts" is a testable statement.
  */
 import { KYOTO_CLAY_CHIPS, type ChipColumn, type ChipDenomination } from '../../utils/chipBreakdown';
-import { COMPETITIVE_MAX_SEATS, getTier, type TierId } from '../../competitive/tiers';
-import { DEFAULT_TABLE_SKIN, type TableSkinId } from '../../cosmetics/loadout';
+import { COMPETITIVE_MAX_SEATS, getTier, type TierId } from '../../../shared/competitive/tiers';
+import { DEFAULT_TABLE_SKIN, type TableSkinId } from '../../../shared/cosmetics/loadout';
 import type { LobbyView } from './lobbyState';
 
 export interface CompetitivePreview {

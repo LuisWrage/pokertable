@@ -1,6 +1,6 @@
-import { fmtChips } from '../../src/utils/format';
-import { evaluateRaiseLegality, isActionIdempotentValid, type ServerSeatState } from '../../src/engine/pokerEngine';
-import type { ClientMessage, PlayerActionType } from '../../src/types/protocol';
+import { fmtChips } from '../../shared/utils/format';
+import { evaluateRaiseLegality, isActionIdempotentValid, type ServerSeatState } from '../../shared/engine/pokerEngine';
+import type { ClientMessage, PlayerActionType } from '../../shared/types/protocol';
 import type { ActionError, ActionSource, BettingStreet, PlayerMeta } from './model';
 import type { Table } from './table';
 

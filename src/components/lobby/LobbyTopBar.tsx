@@ -1,7 +1,7 @@
 import { useEffect, useEffectEvent, useRef, useState, type KeyboardEvent } from 'react';
-import { EMBLEM_SRC } from '../../config/assets';
-import type { SeasonRank } from '../../competitive/tiers';
-import { fmtInt } from '../../utils/format';
+import { EMBLEM_SRC } from '../../../shared/config/assets';
+import type { SeasonRank } from '../../../shared/competitive/tiers';
+import { fmtInt } from '../../../shared/utils/format';
 import { LOBBY_VIEWS, MAX_PLAYER_NAME, type LobbyView } from './lobbyState';
 import { LineIcon } from '../competitive/CompIcon';
 import HudIcon from '../hud/HudIcon';

@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { soundEngine } from '../../audio/soundEngine';
 import { useLoadout } from '../../cosmetics/loadoutStore';
 import { introRoundFor } from '../../croupier/introRound';
-import { splitInviteCode } from '../../utils/tableCodes';
+import { splitInviteCode } from '../../../shared/utils/tableCodes';
 import { isUnknownTable } from '../../room/ownTable';
 import { useSocial } from '../../social/socialStore';
 import { companionsOf, listNames } from '../../social/words';

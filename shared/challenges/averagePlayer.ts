@@ -1,5 +1,5 @@
 /**
- * What challenges bring somebody with average luck. The simulated season field (src/competitive/seasonField.ts) earns by
+ * What challenges bring somebody with average luck. The simulated season field (shared/competitive/seasonField.ts) earns by
  * it, so a real player's bonus is one everybody else gets too.
  */
 import { HANDBOOK, MILESTONES, standingOf, type Line } from './handbook';

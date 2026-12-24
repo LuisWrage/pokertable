@@ -1,5 +1,5 @@
-import { sameLoadout, type CosmeticLoadout } from '../cosmetics/loadout';
-import { mergeIntro, NO_INTRO, sameIntro, type IntroProgress } from '../croupier/intro';
+import { sameLoadout, type CosmeticLoadout } from '../../shared/cosmetics/loadout';
+import { mergeIntro, NO_INTRO, sameIntro, type IntroProgress } from '../../shared/croupier/intro';
 import { readObject, type BrowserStorage } from '../utils/browserStorage';
 import type { Question, ServerAnswer } from '../utils/ownServer';
 

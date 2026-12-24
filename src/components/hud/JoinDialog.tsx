@@ -3,7 +3,7 @@ import { motion } from 'framer-motion';
 import { NAME_KEY } from '../../room/roomSession';
 import { deviceStore } from '../../utils/browserStorage';
 import { useDialog } from '../../hooks/useDialog';
-import { fmtChips } from '../../utils/format';
+import { fmtChips } from '../../../shared/utils/format';
 
 interface Props {
   seatIndex: number;

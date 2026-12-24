@@ -1,12 +1,12 @@
-import { bundleItems, bundlePhase, bundles } from '../src/config/catalog.config';
+import { bundleItems, bundlePhase, bundles } from '../shared/config/catalog.config';
 import {
   BADGE_IDS, CHIP_SKIN_IDS, DECK_IDS, FRAME_IDS, THROW_IDS, TITLE_IDS, WIN_IDS,
   canEquip, equipBundle, throwItemId, type CosmeticLoadout,
-} from '../src/cosmetics/loadout';
-import { createSeededRng, type Rng } from '../src/engine/botBrain';
-import { leagueAt } from '../src/competitive/seasonLeaderboard';
-import { rimOf } from '../src/challenges/keepsakes';
-import { seededRandom } from '../src/utils/seededRandom';
+} from '../shared/cosmetics/loadout';
+import { createSeededRng, type Rng } from '../shared/engine/botBrain';
+import { leagueAt } from '../shared/competitive/seasonLeaderboard';
+import { rimOf } from '../shared/challenges/keepsakes';
+import { seededRandom } from '../shared/utils/seededRandom';
 import { balancing } from './config/balancing.config';
 import { rankPointsAbove, rankPointsOf } from './social/persona';
 

@@ -6,8 +6,8 @@
  */
 import { deviceStore, type KeyValueStorage } from '../utils/browserStorage';
 import { askServer, type ServerAnswer } from '../utils/ownServer';
-import type { TierId } from './tiers';
-import { randomCode } from '../utils/randomCode';
+import type { TierId } from '../../shared/competitive/tiers';
+import { randomCode } from '../../shared/utils/randomCode';
 
 export type MatchPreference = 'existing' | 'fresh';
 

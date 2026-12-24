@@ -2,10 +2,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi, type MockInstance } from 'vitest';
 import { ACCOUNT_HEADER } from '../party/http';
 import type { Seated } from '../party/table/model';
-import { SEASON_CAST } from '../src/competitive/seasonField';
-import { buildSeasonLeaderboard } from '../src/competitive/seasonLeaderboard';
-import { getRank } from '../src/competitive/tiers';
-import { SOCIAL_CLOSED, type Friend, type Presence, type SocialNote, type SocialPush, type SocialState } from '../src/social/types';
+import { SEASON_CAST } from '../shared/competitive/seasonField';
+import { buildSeasonLeaderboard } from '../shared/competitive/seasonLeaderboard';
+import { getRank } from '../shared/competitive/tiers';
+import { SOCIAL_CLOSED, type Friend, type Presence, type SocialNote, type SocialPush, type SocialState } from '../shared/social/types';
 import { MAX_FRIENDS } from '../worker/friendBook';
 import { signedInAccount } from './support/account';
 import { rows, sqliteD1, type FakeD1 } from './support/sqlite';

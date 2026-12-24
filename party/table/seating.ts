@@ -1,5 +1,5 @@
-import type { ServerSeatState } from '../../src/engine/pokerEngine';
-import type { ClientMessage, CompetitiveJoinInfo } from '../../src/types/protocol';
+import type { ServerSeatState } from '../../shared/engine/pokerEngine';
+import type { ClientMessage, CompetitiveJoinInfo } from '../../shared/types/protocol';
 import { randomHex, safeEqual } from '../roomConfig';
 import {
   applyLoadout,

@@ -1,4 +1,4 @@
-import type { RoomConfig } from '../../src/types/protocol';
+import type { RoomConfig } from '../../shared/types/protocol';
 import {
   buildRoomConfig,
   hashPassword,

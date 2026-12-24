@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import type { ChallengeSteps } from '../../hooks/useRoomConnection';
-import type { PublicTableState } from '../../types/protocol';
+import type { PublicTableState } from '../../../shared/types/protocol';
 import TurnBanner from '../hud/TurnBanner';
 
 interface Props {

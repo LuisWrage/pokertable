@@ -1,4 +1,4 @@
-import type { PublicSeatState, PublicTableState } from '../../types/protocol';
+import type { PublicSeatState, PublicTableState } from '../../../shared/types/protocol';
 
 interface Props {
   state: PublicTableState;

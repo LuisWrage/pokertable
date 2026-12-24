@@ -1,10 +1,10 @@
 /** Opens a table of one's own on the server and returns its invite code. */
-import { generateInviteKey, generateRoomCode } from '../../utils/tableCodes';
-import { DEFAULT_TABLE_SKIN } from '../../cosmetics/loadout';
+import { generateInviteKey, generateRoomCode } from '../../../shared/utils/tableCodes';
+import { DEFAULT_TABLE_SKIN } from '../../../shared/cosmetics/loadout';
 import { getLoadout } from '../../cosmetics/loadoutStore';
 import { openOwnTable } from '../../room/ownTable';
 import { saveCreateParams, type CreateParams } from '../../room/roomSession';
-import { randomCode } from '../../utils/randomCode';
+import { randomCode } from '../../../shared/utils/randomCode';
 import { recordRecentRoom } from '../../utils/recentRooms';
 import { activePassword, blindsLabel, hasThreeCards, tableSkinFor, type TableSetup } from './tableSetup';
 

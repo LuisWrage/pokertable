@@ -1,4 +1,4 @@
-import type { CardCode } from '../types/protocol';
+import type { CardCode } from '../../shared/types/protocol';
 
 /**
  * The hero's own folded pair of the running hand, remembered above the layout switch.

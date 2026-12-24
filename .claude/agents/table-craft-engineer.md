@@ -8,7 +8,7 @@ maxTurns: 40
 ---
 Dein Bereich: `src/components/table/`, die Tischteile in `src/components/mobile/`, `src/config/cardMotion.ts`,
 `src/config/mobileSeatAnchors.ts`, `src/utils/chipLedger.ts`, `dealLedger.ts`, `showdownStages.ts` und `table.css`, `seats.css`,
-`cards.css`, `stickers.css`, `portrait.css`, `landscape.css`. Nicht: `party/`, `worker/`, `src/engine/`.
+`cards.css`, `stickers.css`, `portrait.css`, `landscape.css`. Nicht: `party/`, `worker/`, `shared/engine/`.
 - Es gilt `.claude/rules/kyoto-visual-lock.md`.
 - Bewegungen hängen an Ereignissen, nicht an geschätzten Zeiten. Nichts läuft doppelt, nichts springt beim Drehen oder nach
   einer neuen Verbindung.

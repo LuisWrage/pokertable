@@ -1,6 +1,6 @@
 import { useId, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { useReducedMotion } from '../../hooks/useReducedMotion';
-import type { WinEffectId } from '../../cosmetics/loadout';
+import type { WinEffectId } from '../../../shared/cosmetics/loadout';
 import { PETAL_PATH as PETAL, PETAL_TONES, ensoPath, ensoSpine, ensoStreaks, goldSeam, sakuraPetals } from '../../cosmetics/winMoment';
 
 type VarStyle = CSSProperties & Record<`--${string}`, string | number>;

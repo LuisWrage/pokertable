@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
-import type { BotDecision, BotDecisionContext, Rng } from '../src/engine/botBrain';
+import type { BotDecision, BotDecisionContext, Rng } from '../shared/engine/botBrain';
 import type { Skill } from '../party/botSkill';
 
 const log: Array<{ band: string; loose: boolean; street: string; action: string; hand: string; raises: number; price: number }> = [];
@@ -14,8 +14,8 @@ vi.mock('../party/botSkill', async (orig) => {
   } };
 });
 const { PokerTable } = await import('../party/pokerTable');
-const { createSeededRng } = await import('../src/engine/botBrain');
-const { createShuffledDeck } = await import('../src/engine/pokerEngine');
+const { createSeededRng } = await import('../shared/engine/botBrain');
+const { createShuffledDeck } = await import('../shared/engine/pokerEngine');
 
 beforeEach(() => { vi.useFakeTimers(); });
 afterEach(() => { vi.useRealTimers(); });

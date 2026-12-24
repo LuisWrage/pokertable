@@ -8,11 +8,11 @@ import {
   createLocalProfileRepository,
   type CompetitiveProfile,
 } from '../src/competitive/profileStore';
-import { COMPETITIVE_TIERS, getRank, getTier } from '../src/competitive/tiers';
+import { COMPETITIVE_TIERS, getRank, getTier } from '../shared/competitive/tiers';
 import CompetitiveLobby, { tierLockReason } from '../src/components/competitive/CompetitiveLobby';
 import SeasonLeaderboard from '../src/components/competitive/SeasonLeaderboard';
 import { buyInStops, snapBuyIn } from '../src/components/lobby/BuyInScale';
-import { KEEPSAKES, LEAGUE_GOAL } from '../src/challenges/keepsakes';
+import { KEEPSAKES, LEAGUE_GOAL } from '../shared/challenges/keepsakes';
 import CosmeticShopView from '../src/components/lobby/CosmeticShopView';
 import Lobby from '../src/components/lobby/Lobby';
 import LobbyStageCanvas from '../src/components/lobby/LobbyStageCanvas';
@@ -38,8 +38,8 @@ import {
 } from '../src/components/lobby/stageScene';
 import { NAME_KEY } from '../src/room/roomSession';
 import { memoryStorage } from './support/memoryStorage';
-import { catalog } from '../src/config/catalog.config';
-import { DECK_BACK_SRC } from '../src/cosmetics/loadout';
+import { catalog } from '../shared/config/catalog.config';
+import { DECK_BACK_SRC } from '../shared/cosmetics/loadout';
 
 const count = (html: string, needle: string) => html.split(needle).length - 1;
 const chipTotal = (cols: ReturnType<typeof competitiveChipColumns>) => cols.reduce((n, c) => n + c.count, 0);

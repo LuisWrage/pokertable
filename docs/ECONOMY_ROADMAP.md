@@ -7,12 +7,12 @@ Löschen von Daten entscheidet immer luis.
 | :--- | :--- |
 | Anmeldung mit Google und Discord | gebaut (`worker/accounts.ts`) |
 | Datenbank mit jeder Hand der Competitive-Tische | gebaut (`party/persistence/`, `migrations/global/`) |
-| Competitive mit vier Stufen und Rangpunkten | gebaut, mit eigenen Namen und Zahlen (`src/competitive/tiers.ts`); Rangpunkte liegen im Konto (`worker/seasonBook.ts`), das Guthaben noch im Browser des Spielers |
+| Competitive mit vier Stufen und Rangpunkten | gebaut, mit eigenen Namen und Zahlen (`shared/competitive/tiers.ts`); Rangpunkte liegen im Konto (`worker/seasonBook.ts`), das Guthaben noch im Browser des Spielers |
 | Atelier mit Karten, Chips, Hockern und Gewinn-Effekten | gebaut, ohne Bezahlung |
 | Challenges für Tag, Woche und Saison, die Rangpunkte bringen | gebaut (`src/challenges/`) |
 | Coins, tägliche Belohnung, Club-Pot, Rake | nicht gebaut |
 
-Die Rechenhilfen dafür liegen schon bereit und werden getestet: `src/engine/economyHooks.ts`, `src/types/economy.ts`,
+Die Rechenhilfen dafür liegen schon bereit und werden getestet: `shared/engine/economyHooks.ts`, `shared/types/economy.ts`,
 `src/config/stake-tiers.json`. Die Salon-Namen unten stammen aus der Zeit vor dem Look „Kyoto Indigo“.
 
 ---

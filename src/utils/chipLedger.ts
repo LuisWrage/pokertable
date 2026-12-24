@@ -1,7 +1,7 @@
 import { useRef } from 'react';
 import { diffSeatActions } from '../hooks/useSeatActionEvents';
-import type { ChipSkinId } from '../cosmetics/loadout';
-import type { PublicTableState } from '../types/protocol';
+import type { ChipSkinId } from '../../shared/cosmetics/loadout';
+import type { PublicTableState } from '../../shared/types/protocol';
 import {
   addChips,
   chipsIn,

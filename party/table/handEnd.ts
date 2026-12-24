@@ -4,9 +4,9 @@ import {
   evaluateHand,
   type PayoutResult,
   type SidePot,
-} from '../../src/engine/pokerEngine';
-import type { CompletedHandRecord, RakeResult } from '../../src/types/economy';
-import type { CardCode, HandLogEntry, LastHandRevealedHand, Street } from '../../src/types/protocol';
+} from '../../shared/engine/pokerEngine';
+import type { CompletedHandRecord, RakeResult } from '../../shared/types/economy';
+import type { CardCode, HandLogEntry, LastHandRevealedHand, Street } from '../../shared/types/protocol';
 import { shouldLeave } from '../botProfile';
 import { pruneDelivered, settleHand } from '../persistence/outbox';
 import { guestLeaves } from '../publicCrowd';

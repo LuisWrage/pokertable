@@ -3,7 +3,7 @@ import { soundEngine } from '../audio/soundEngine';
 import { tableStateCues } from '../audio/tableCues';
 import { emoteSound } from '../audio/emoteSound';
 import type { EmojiEvent } from './useRoomConnection';
-import type { PublicTableState } from '../types/protocol';
+import type { PublicTableState } from '../../shared/types/protocol';
 
 /**
  * Deal, flip and show sounds from the difference between two states, in one place for every layout.

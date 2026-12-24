@@ -1,5 +1,5 @@
 /** Somebody comes to a table to play with their party, not to look around: the room gives them a seat by itself. */
-import { splitInviteCode } from '../utils/tableCodes';
+import { splitInviteCode } from '../../shared/utils/tableCodes';
 
 let goal: string | null = null;
 

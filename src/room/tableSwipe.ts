@@ -6,7 +6,7 @@
  */
 import { useEffect, useLayoutEffect, useSyncExternalStore } from 'react';
 import { prefersReducedMotion } from '../hooks/useReducedMotion';
-import type { PublicTableState } from '../types/protocol';
+import type { PublicTableState } from '../../shared/types/protocol';
 
 /** Size of a table that has stepped back. */
 export const BACK_SCALE = 0.88;

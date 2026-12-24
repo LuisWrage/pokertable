@@ -1,6 +1,6 @@
-import type { PublicTableState } from '../../types/protocol';
+import type { PublicTableState } from '../../../shared/types/protocol';
 import Drawer from '../common/Drawer';
-import { fmtAmount } from '../../utils/format';
+import { fmtAmount } from '../../../shared/utils/format';
 import { placeOf } from '../../utils/ranking';
 import PlayerName from '../social/PlayerName';
 import { useTablePlayers } from '../social/playerContext';

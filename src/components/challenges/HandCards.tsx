@@ -1,6 +1,6 @@
 import { cardSrc } from '../common/game';
-import type { CardCode } from '../../types/protocol';
-import { CARD_BACK_SRC } from '../../config/assets';
+import type { CardCode } from '../../../shared/types/protocol';
+import { CARD_BACK_SRC } from '../../../shared/config/assets';
 import DoneMark from './DoneMark';
 
 interface Props {

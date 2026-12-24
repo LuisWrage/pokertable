@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import type { Tally } from '../src/challenges/progress';
-import { seasonFieldAt } from '../src/competitive/seasonField';
-import { MEISTER_TOP_N } from '../src/competitive/tiers';
-import { EMPTY_CAREER } from '../src/social/career';
+import type { Tally } from '../shared/challenges/progress';
+import { seasonFieldAt } from '../shared/competitive/seasonField';
+import { MEISTER_TOP_N } from '../shared/competitive/tiers';
+import { EMPTY_CAREER } from '../shared/social/career';
 import { D1SeasonBook } from '../worker/seasonBook';
 import { addAccount } from './support/account';
 import { rows, sqliteD1, type FakeD1 } from './support/sqlite';

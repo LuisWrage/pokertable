@@ -1,4 +1,4 @@
-import type { CardCode, PublicSeatState, PublicTableState, Street } from '../types/protocol';
+import type { CardCode, PublicSeatState, PublicTableState, Street } from '../../shared/types/protocol';
 
 /**
  * Post-hand "Zeigen" menu: one derived visibility rule for desktop and mobile portrait.

@@ -6,12 +6,12 @@ import {
   DAILY_RELOAD_THRESHOLD,
   msUntilDailyReload,
   strikesInWindow,
-} from '../../competitive/competitiveEngine';
+} from '../../../shared/competitive/competitiveEngine';
 import { clearRefusal, readRefusal, saveJoinIntent } from '../../competitive/clientSession';
 import { formatMatchWait, matchStatusLine, type MatchPreference } from '../../competitive/matchClient';
 import { claimDailyReload, isCompetitiveLocked, lastProfileDeadline, startSession, type CompetitiveProfile } from '../../competitive/profileStore';
 import { claimTable } from '../../competitive/tableLock';
-import { COMPETITIVE_MAX_SEATS, COMPETITIVE_TIERS, type CompetitiveTier, type TierId } from '../../competitive/tiers';
+import { COMPETITIVE_MAX_SEATS, COMPETITIVE_TIERS, type CompetitiveTier, type TierId } from '../../../shared/competitive/tiers';
 import { introRoundFor } from '../../croupier/introRound';
 import { updateProfile } from '../../hooks/useCompetitiveProfile';
 import type { LeftTable } from '../../hooks/useLeftTable';
@@ -25,7 +25,7 @@ import { radioKeys } from '../../utils/radioKeys';
 import Qty from '../lobby/Qty';
 import type { CompetitivePreview } from '../lobby/stageScene';
 import { Emblem, LineIcon } from './CompIcon';
-import { fmtClock, fmtFactor, fmtInt, fmtLongClock } from '../../utils/format';
+import { fmtClock, fmtFactor, fmtInt, fmtLongClock } from '../../../shared/utils/format';
 
 interface Props {
   navigate: Navigate;

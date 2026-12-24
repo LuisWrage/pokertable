@@ -2,7 +2,7 @@ import { AnimatePresence, motion } from 'framer-motion';
 import ChipStack from './ChipStack';
 import { AmountText } from './BetTag';
 import type { ChipColumn } from '../../utils/chipBreakdown';
-import type { ChipSkinId } from '../../cosmetics/loadout';
+import type { ChipSkinId } from '../../../shared/cosmetics/loadout';
 import type { CenterLayout } from './layout';
 
 interface Props {

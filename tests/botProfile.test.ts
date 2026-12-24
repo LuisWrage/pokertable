@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { createProfile, profileName, shouldLeave, thinkMs, varyMove } from '../party/botProfile';
-import { createSeededRng, type BotDecisionContext } from '../src/engine/botBrain';
+import { createSeededRng, type BotDecisionContext } from '../shared/engine/botBrain';
 
 const context: BotDecisionContext = {
   style: 'tag', holeCards: ['AS','KS'], board: [], street: 'preflop', pot: 500,

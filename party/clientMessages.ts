@@ -1,6 +1,6 @@
-import { KEEPSAKES } from '../src/challenges/keepsakes';
-import { sanitizeLoadout } from '../src/cosmetics/loadout';
-import type { ClientMessage, CompetitiveJoinInfo, PlayerActionType } from '../src/types/protocol';
+import { KEEPSAKES } from '../shared/challenges/keepsakes';
+import { sanitizeLoadout } from '../shared/cosmetics/loadout';
+import type { ClientMessage, CompetitiveJoinInfo, PlayerActionType } from '../shared/types/protocol';
 
 /** Hard cap for inbound frames — every legit ClientMessage is far below this. */
 export const MAX_MESSAGE_BYTES = 2048;

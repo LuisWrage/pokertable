@@ -8,8 +8,8 @@
  *                       emblem and restarts at 0 in the new league
  *   4. from 1.540 ms    only now "Noch X RP bis <next league>" slides in
  */
-import { fmtSigned } from '../utils/format';
-import { getRankForRp, rankProgress, type SeasonRank } from './tiers';
+import { fmtSigned } from '../../shared/utils/format';
+import { getRankForRp, rankProgress, type SeasonRank } from '../../shared/competitive/tiers';
 
 export const SUMMARY_COUNT_START_MS = 260;
 export const SUMMARY_COUNT_END_MS = 1_050;

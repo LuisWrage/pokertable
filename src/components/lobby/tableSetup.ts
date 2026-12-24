@@ -3,7 +3,7 @@
  * stay folded. The form (`TableSetupForm.tsx`) only draws it.
  */
 import presets from '../../config/lobby-presets.json';
-import { tableSkinOrDefault, type TableSkinId } from '../../cosmetics/loadout';
+import { tableSkinOrDefault, type TableSkinId } from '../../../shared/cosmetics/loadout';
 
 export interface StakePreset {
   id: string;

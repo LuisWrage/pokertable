@@ -1,6 +1,6 @@
-import type { SidePot } from '../../src/engine/pokerEngine';
-import { addCareer, EMPTY_CAREER } from '../../src/social/career';
-import type { CompetitiveSessionSettlement, HandLogEntry } from '../../src/types/protocol';
+import type { SidePot } from '../../shared/engine/pokerEngine';
+import { addCareer, EMPTY_CAREER } from '../../shared/social/career';
+import type { CompetitiveSessionSettlement, HandLogEntry } from '../../shared/types/protocol';
 import { shownBluff } from '../botReactions';
 import { careerOfHand, handShown } from '../careerRules';
 import { gainsOfCards, gainsOfResult, MIN_PLAYERS } from '../challengeRules';

@@ -1,5 +1,5 @@
 import { askServer } from '../utils/ownServer';
-import { isListableCode } from '../utils/tableCodes';
+import { isListableCode } from '../../shared/utils/tableCodes';
 
 /** Watching consumes no chair. The room serializes actual joins against current occupancy. */
 export async function watchCasual(exclude?: string, signal?: AbortSignal): Promise<string> {

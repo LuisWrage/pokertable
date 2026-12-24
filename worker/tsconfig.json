@@ -4,5 +4,5 @@
     "strict": true, "skipLibCheck": true, "noEmit": true,
     "types": ["@cloudflare/workers-types"]
   },
-  "include": ["./**/*.ts", "../party/**/*.ts"]
+  "include": ["./**/*.ts", "../party/**/*.ts", "../shared/**/*.ts"]
 }

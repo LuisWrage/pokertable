@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { catalog, daily, products, validateCatalog, weekPass } from '../src/config/catalog.config';
+import { catalog, daily, products, validateCatalog, weekPass } from '../shared/config/catalog.config';
 import { balancing, inventoryWeights, validateBalancing } from '../party/config/balancing.config';
 
 describe('versioned catalog proposal', () => {

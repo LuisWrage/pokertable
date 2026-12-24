@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { INTRO_HANDS, isNewcomer, mergeIntro } from '../src/croupier/intro';
+import { INTRO_HANDS, isNewcomer, mergeIntro } from '../shared/croupier/intro';
 import { createProgress } from '../src/croupier/progress';
 import { memoryStorage } from './support/memoryStorage';
 

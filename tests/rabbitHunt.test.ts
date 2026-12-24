@@ -1,9 +1,9 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { PokerTable } from '../party/pokerTable';
 import { parseClientMessage } from '../party/clientMessages';
-import { createCasualEconomyAdapter } from '../src/engine/economyHooks';
-import { createShuffledDeck, drawRabbitHuntCards } from '../src/engine/pokerEngine';
-import type { CardCode, ClientMessage, PlayerActionType, PublicTableState, ServerMessage } from '../src/types/protocol';
+import { createCasualEconomyAdapter } from '../shared/engine/economyHooks';
+import { createShuffledDeck, drawRabbitHuntCards } from '../shared/engine/pokerEngine';
+import type { CardCode, ClientMessage, PlayerActionType, PublicTableState, ServerMessage } from '../shared/types/protocol';
 
 /* ----------------------------------------------------------------------------------------- */
 /* Harness (same shape as tests/pokerRoom.test.ts, trimmed to what the rabbit hunt needs)     */

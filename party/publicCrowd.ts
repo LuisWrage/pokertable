@@ -4,7 +4,7 @@
  *
  * Pure rules, all numbers in `balancing.publicCrowd`. The room owns the timers (party/pokerTable.ts).
  */
-import type { Rng } from '../src/engine/botBrain';
+import type { Rng } from '../shared/engine/botBrain';
 import { between } from './botProfile';
 import { balancing } from './config/balancing.config';
 import { activityFactor } from './simulation/scheduler';

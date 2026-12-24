@@ -1,11 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { botLook, lookForBot, lookSeed, rimForPersona, wearableBySlot, type LookLevel } from '../party/botLook';
 import { REGULARS } from '../party/botNames';
-import { KEEPSAKES } from '../src/challenges/keepsakes';
-import { canEquip, throwItemId, type CosmeticLoadout, type ThrowId } from '../src/cosmetics/loadout';
-import { buildSeasonLeaderboard } from '../src/competitive/seasonLeaderboard';
-import { seasonFieldAt } from '../src/competitive/seasonField';
-import { createSeededRng } from '../src/engine/botBrain';
+import { KEEPSAKES } from '../shared/challenges/keepsakes';
+import { canEquip, throwItemId, type CosmeticLoadout, type ThrowId } from '../shared/cosmetics/loadout';
+import { buildSeasonLeaderboard } from '../shared/competitive/seasonLeaderboard';
+import { seasonFieldAt } from '../shared/competitive/seasonField';
+import { createSeededRng } from '../shared/engine/botBrain';
 
 const DEC = Date.parse('2026-12-21T20:00:00Z'); // no season running
 const FEB = Date.parse('2027-02-10T20:00:00Z'); // winter season

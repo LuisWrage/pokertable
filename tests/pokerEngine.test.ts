@@ -9,13 +9,13 @@ import {
   isActionIdempotentValid,
   sanitizeStateForPlayer,
   type ServerTableState,
-} from '../src/engine/pokerEngine';
+} from '../shared/engine/pokerEngine';
 import {
   calculateHouseRefillAmount,
   calculateNoFlopNoDropRake,
   canEnterStakeTier,
   createCasualEconomyAdapter,
-} from '../src/engine/economyHooks';
+} from '../shared/engine/economyHooks';
 
 describe('createShuffledDeck', () => {
   afterEach(() => vi.restoreAllMocks());

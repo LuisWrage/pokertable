@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import type { CardCode } from '../src/types/protocol';
-import { getHeroHandHighlight } from '../src/utils/handHighlight';
+import type { CardCode } from '../shared/types/protocol';
+import { getHeroHandHighlight } from '../shared/utils/handHighlight';
 import { germanHandText } from '../src/components/hud/handReadoutText';
 
 const hl = (hole: CardCode[], board: CardCode[]) => getHeroHandHighlight(hole, board);

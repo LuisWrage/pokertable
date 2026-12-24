@@ -2,9 +2,9 @@ import { describe, expect, it } from 'vitest';
 import { REGULARS, ROSTER } from '../party/botNames';
 import { answersRequestAt, careerOf, nextAround, presenceOf, rankPointsAbove, rankPointsOf, styleOf, turnFor } from '../party/social/persona';
 import { RegularLeases } from '../party/matchmaking/regularLeases';
-import { getRankForRp, getTier } from '../src/competitive/tiers';
-import { SEASON_CAST, seasonFieldAt } from '../src/competitive/seasonField';
-import { evaluateHand } from '../src/engine/pokerEngine';
+import { getRankForRp, getTier } from '../shared/competitive/tiers';
+import { SEASON_CAST, seasonFieldAt } from '../shared/competitive/seasonField';
+import { evaluateHand } from '../shared/engine/pokerEngine';
 
 const MINUTE = 60_000;
 const HOUR = 60 * MINUTE;

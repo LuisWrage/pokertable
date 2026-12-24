@@ -1,7 +1,7 @@
 import type { CSSProperties } from 'react';
 import { AnimatePresence, motion, type Easing } from 'framer-motion';
 import { useReducedMotion } from '../../hooks/useReducedMotion';
-import type { CardCode } from '../../types/protocol';
+import type { CardCode } from '../../../shared/types/protocol';
 import { CARD_THROW_EASE } from '../../config/cardMotion';
 import { dealPlayed, shownCardKey, useDealLedger } from '../../utils/dealLedger';
 import PtCard, { type CardLook } from './PtCard';

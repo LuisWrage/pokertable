@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { soundEngine, type PokerSoundName } from '../audio/soundEngine';
-import type { PublicSeatState, PublicTableState } from '../types/protocol';
+import type { PublicSeatState, PublicTableState } from '../../shared/types/protocol';
 
 /**
  * Client-side table choreography events, derived by diffing two consecutive public state

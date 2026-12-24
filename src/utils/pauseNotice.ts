@@ -1,4 +1,4 @@
-import type { PublicTableState } from '../types/protocol';
+import type { PublicTableState } from '../../shared/types/protocol';
 
 /**
  * The one pause line on the felt. A settlement halt replaces the host's "Pizzapause": the host cannot lift it,

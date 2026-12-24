@@ -1,4 +1,4 @@
-import type { PublicSeatState } from '../../types/protocol';
+import type { PublicSeatState } from '../../../shared/types/protocol';
 
 export type FlagKind = 'check' | 'call' | 'raise' | 'allin' | 'fold' | 'hand' | 'muted';
 

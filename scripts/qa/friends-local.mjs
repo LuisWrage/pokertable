@@ -123,7 +123,7 @@ await qa(mina, 'friends-open').click();
 await qa(mina, 'party-leave').click();
 const vite = await createServer({ configFile: false, server: { middlewareMode: true, ws: false }, appType: 'custom', logLevel: 'error' });
 const { presenceOf } = await vite.ssrLoadModule('/party/social/persona.ts');
-const { SEASON_CAST } = await vite.ssrLoadModule('/src/competitive/seasonField.ts');
+const { SEASON_CAST } = await vite.ssrLoadModule('/shared/competitive/seasonField.ts');
 await vite.close();
 const around = SEASON_CAST.filter((n) => presenceOf(n, Date.now()) === 'online');
 console.log(`     ${around.length} of ${SEASON_CAST.length} are free right now`);

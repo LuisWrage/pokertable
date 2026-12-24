@@ -1,5 +1,5 @@
-import { drawRabbitHuntCards, type ServerSeatState } from '../../src/engine/pokerEngine';
-import type { ClientMessage } from '../../src/types/protocol';
+import { drawRabbitHuntCards, type ServerSeatState } from '../../shared/engine/pokerEngine';
+import type { ClientMessage } from '../../shared/types/protocol';
 import { shownBluff } from '../botReactions';
 import { byWinnerThenSeat, type HandState, type PlayerMeta } from './model';
 import type { Table } from './table';

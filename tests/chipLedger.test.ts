@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { PokerTable } from '../party/pokerTable';
-import { createShuffledDeck } from '../src/engine/pokerEngine';
-import type { ClientMessage, PublicTableState } from '../src/types/protocol';
+import { createShuffledDeck } from '../shared/engine/pokerEngine';
+import type { ClientMessage, PublicTableState } from '../shared/types/protocol';
 import {
   CHIP_DENOMINATIONS,
   KYOTO_CLAY_CHIPS,

@@ -4,7 +4,7 @@
  */
 import { useSyncExternalStore } from 'react';
 import { social, useSocial, type Social } from './socialStore';
-import type { FriendRequest, PartyInvite, SocialNote } from './types';
+import type { FriendRequest, PartyInvite, SocialNote } from '../../shared/social/types';
 
 export interface Line {
   key: number;

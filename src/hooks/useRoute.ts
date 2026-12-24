@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { splitInviteCode } from '../utils/tableCodes';
+import { splitInviteCode } from '../../shared/utils/tableCodes';
 
 export type Route = { name: 'lobby' } | { name: 'room'; roomCode: string; inviteKey?: string };
 

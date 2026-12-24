@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { createSeededRng, legalizeBotAction, type BotDecisionContext } from '../src/engine/botBrain';
+import { createSeededRng, legalizeBotAction, type BotDecisionContext } from '../shared/engine/botBrain';
 import { practiceMove, skillFor } from '../party/botSkill';
 
 const weak: BotDecisionContext = {

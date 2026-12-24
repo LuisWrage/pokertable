@@ -2,10 +2,10 @@
  * Client-side glue of a competitive session: room code, the pending join intent (lobby -> table) and the settlement
  * hand-off (table -> lobby summary). sessionStorage only: nothing here leaves the browser tab.
  */
-import type { CompetitiveJoinInfo, CompetitiveSessionSettlement } from '../types/protocol';
+import type { CompetitiveJoinInfo, CompetitiveSessionSettlement } from '../../shared/types/protocol';
 import { readObject, tabStore } from '../utils/browserStorage';
-import { randomCode } from '../utils/randomCode';
-import { isTierId, type TierId } from './tiers';
+import { randomCode } from '../../shared/utils/randomCode';
+import { isTierId, type TierId } from '../../shared/competitive/tiers';
 
 /** `COMP-<TIER>-<5 chars>`: the server derives the tier rules from this code. */
 export function generateCompetitiveRoomCode(tierId: TierId): string {

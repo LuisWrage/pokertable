@@ -1,4 +1,4 @@
-import { isPublicTable } from '../../utils/tableCodes';
+import { isPublicTable } from '../../../shared/utils/tableCodes';
 import { useEffect, useState, type ReactNode } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { useReducedMotion } from '../../hooks/useReducedMotion';
@@ -10,10 +10,10 @@ import type {
   LedgerEntry,
   PublicSeatState,
   PublicTableState,
-} from '../../types/protocol';
-import { cardBackSrc } from '../../config/assets';
+} from '../../../shared/types/protocol';
+import { cardBackSrc } from '../../../shared/config/assets';
 import Drawer from '../common/Drawer';
-import { actionCountLabel, fmtChips } from '../../utils/format';
+import { actionCountLabel, fmtChips } from '../../../shared/utils/format';
 import { cardSrc, isHandLive } from '../common/game';
 import { germanCardName, germanHandLabel } from '../hud/handReadoutText';
 

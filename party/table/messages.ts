@@ -1,4 +1,4 @@
-import type { ClientMessage } from '../../src/types/protocol';
+import type { ClientMessage } from '../../shared/types/protocol';
 import { parseClientMessage } from '../clientMessages';
 import { applyLoadout } from './model';
 import { LIMITS } from './options';

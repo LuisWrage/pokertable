@@ -1,5 +1,5 @@
 import type { Box } from './placeWindow';
-import type { PlayerRef } from './types';
+import type { PlayerRef } from '../../shared/social/types';
 
 /** Whose window is open, and what was tapped for it. */
 export interface OpenPlayer {

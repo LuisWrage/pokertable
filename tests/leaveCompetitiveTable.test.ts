@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { exitTerms } from '../src/competitive/exitTerms';
 import { readLeftTable } from '../src/competitive/leftTable';
-import { getTier } from '../src/competitive/tiers';
-import type { CompetitiveSessionSettlement, PublicSeatState, PublicTableState, ServerMessage } from '../src/types/protocol';
+import { getTier } from '../shared/competitive/tiers';
+import type { CompetitiveSessionSettlement, PublicSeatState, PublicTableState, ServerMessage } from '../shared/types/protocol';
 
 const ROOM = 'COMP-BASALT-ABCDE';
 const tier = getTier('basalt');

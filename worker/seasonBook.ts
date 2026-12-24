@@ -1,19 +1,19 @@
 /**
  * RP and challenges of the accounts in the global D1 (table account_seasons, migration global/0009).
  *
- * Every booking has an id and counts once: it reads the row, adds to it (src/challenges/progress.ts) and writes it back
+ * Every booking has an id and counts once: it reads the row, adds to it (shared/challenges/progress.ts) and writes it back
  * only if nobody else wrote meanwhile. The row remembers the ids of its last bookings, so a try whose answer got lost is
  * recognised by the next one.
  */
-import { keepsakesOf } from '../src/challenges/keepsakes';
+import { keepsakesOf } from '../shared/challenges/keepsakes';
 import {
   addSession, countTally, EMPTY_PROGRESS, isBooked, progressView, withBooking,
   type ChallengeProgress, type Counted, type SeasonProgress, type SessionResult, type Tally,
-} from '../src/challenges/progress';
-import { seasonAt } from '../src/competitive/season';
-import { addCareer, EMPTY_CAREER, type Career } from '../src/social/career';
-import { leagueAt } from '../src/competitive/seasonLeaderboard';
-import { betterRank, getRankForRp } from '../src/competitive/tiers';
+} from '../shared/challenges/progress';
+import { seasonAt } from '../shared/competitive/season';
+import { addCareer, EMPTY_CAREER, type Career } from '../shared/social/career';
+import { leagueAt } from '../shared/competitive/seasonLeaderboard';
+import { betterRank, getRankForRp } from '../shared/competitive/tiers';
 import type { D1Like } from '../party/persistence/ingest';
 import type { AccountStanding, SeasonBook } from '../party/table/options';
 

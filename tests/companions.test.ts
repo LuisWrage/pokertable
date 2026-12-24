@@ -3,9 +3,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { RegularLeases } from '../party/matchmaking/regularLeases';
 import { PokerTable } from '../party/pokerTable';
 import { ROSTER } from '../party/botNames';
-import { createSeededRng } from '../src/engine/botBrain';
-import type { ServerSeatState } from '../src/engine/pokerEngine';
-import type { PublicTableState, ServerMessage } from '../src/types/protocol';
+import { createSeededRng } from '../shared/engine/botBrain';
+import type { ServerSeatState } from '../shared/engine/pokerEngine';
+import type { PublicTableState, ServerMessage } from '../shared/types/protocol';
 
 beforeEach(() => { vi.useFakeTimers(); });
 afterEach(() => { vi.useRealTimers(); });

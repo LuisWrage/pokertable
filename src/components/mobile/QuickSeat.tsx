@@ -1,4 +1,4 @@
-import type { PublicSeatState } from '../../types/protocol';
+import type { PublicSeatState } from '../../../shared/types/protocol';
 import { pickQuickSeat } from './pickQuickSeat';
 
 interface Props {

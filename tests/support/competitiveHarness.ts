@@ -6,10 +6,10 @@ import { vi } from 'vitest';
 import { PokerTable } from '../../party/pokerTable';
 import type { TableTimings } from '../../party/table/options';
 import type { RoomStorageLike } from '../../party/persistence/outbox';
-import { createCasualEconomyAdapter } from '../../src/engine/economyHooks';
-import { createSeededRng } from '../../src/engine/botBrain';
-import { createShuffledDeck } from '../../src/engine/pokerEngine';
-import type { ClientMessage, CompetitiveJoinInfo, PublicTableState, ServerMessage } from '../../src/types/protocol';
+import { createCasualEconomyAdapter } from '../../shared/engine/economyHooks';
+import { createSeededRng } from '../../shared/engine/botBrain';
+import { createShuffledDeck } from '../../shared/engine/pokerEngine';
+import type { ClientMessage, CompetitiveJoinInfo, PublicTableState, ServerMessage } from '../../shared/types/protocol';
 
 export const JOIN: CompetitiveJoinInfo = { buyIn: 1500, strikesInLast24h: 0, currentRp: 100 };
 

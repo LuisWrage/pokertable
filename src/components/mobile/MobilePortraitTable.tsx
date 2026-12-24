@@ -1,10 +1,10 @@
 import { SeatDeck } from '../../hooks/useCardBack';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode, type RefObject } from 'react';
 import { AnimatePresence, motion, type MotionStyle } from 'framer-motion';
-import type { CardCode, PublicSeatState, PublicTableState } from '../../types/protocol';
-import { EMBLEM_SRC } from '../../config/assets';
+import type { CardCode, PublicSeatState, PublicTableState } from '../../../shared/types/protocol';
+import { EMBLEM_SRC } from '../../../shared/config/assets';
 import { CARD_FADE_S, CARD_GLIDE_EASE, CARD_THROW_EASE, CLEAR_S, DEAL_GLIDE_S, REVEAL_STAGGER_S, dealDelayS, dealOrder, useDealLead } from '../../config/cardMotion';
-import { stickerById } from '../../cosmetics/loadout';
+import { stickerById } from '../../../shared/cosmetics/loadout';
 import {
   HERO_CARD_FAN,
   CARD_RATIO,
@@ -35,7 +35,7 @@ import { useBetDraft } from '../../hooks/useBetDraft';
 import { useTableArt } from '../../hooks/useTableArt';
 import { useReducedMotion } from '../../hooks/useReducedMotion';
 import { shownCardKey, useDealLedger } from '../../utils/dealLedger';
-import { fmtOnTable } from '../../utils/format';
+import { fmtOnTable } from '../../../shared/utils/format';
 import { potWord } from '../../utils/potLine';
 import { tabledCardMask, visibleCardMask } from '../common/game';
 import BetTag, { AmountText } from '../table/BetTag';

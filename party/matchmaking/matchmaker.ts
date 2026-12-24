@@ -15,7 +15,7 @@
  * Background simulation lives in party/simulation and never appears here. Private invite rooms are not listed.
  */
 import { balancing } from '../config/balancing.config';
-import type { TierId } from '../../src/competitive/tiers';
+import type { TierId } from '../../shared/competitive/tiers';
 
 export type Pool = 'practice' | 'ranked';
 export interface Bracket { pool: Pool; tierId: TierId }

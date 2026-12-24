@@ -1,4 +1,4 @@
-import type { ClientMessage } from '../../src/types/protocol';
+import type { ClientMessage } from '../../shared/types/protocol';
 import { choose } from '../botProfile';
 import { newPlayerId, type PlayerMeta, type SeatReservation } from './model';
 import type { Table } from './table';

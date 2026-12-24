@@ -1,5 +1,5 @@
-import { computeBlindAndFirstActorSeats } from '../../src/engine/pokerEngine';
-import type { CardCode, Street } from '../../src/types/protocol';
+import { computeBlindAndFirstActorSeats } from '../../shared/engine/pokerEngine';
+import type { CardCode, Street } from '../../shared/types/protocol';
 import { balancing } from '../config/balancing.config';
 import { outboxFull, pruneDelivered } from '../persistence/outbox';
 import { pruneForCapacity } from '../persistence/transport';

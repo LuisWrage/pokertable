@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vitest';
-import { SEASON_CAST } from '../src/competitive/seasonField';
+import { SEASON_CAST } from '../shared/competitive/seasonField';
 import { FriendBook, forgetFriends, keyOfPerson, MAX_ASKED, MAX_FRIENDS, REFUSED_MS, type Person } from '../worker/friendBook';
 import { addAccount } from './support/account';
 import { rows, sqliteD1, type FakeD1 } from './support/sqlite';

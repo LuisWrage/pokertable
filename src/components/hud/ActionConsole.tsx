@@ -1,11 +1,11 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { motion } from 'framer-motion';
-import type { PlayerActionType, PublicSeatState, PublicTableState } from '../../types/protocol';
+import type { PlayerActionType, PublicSeatState, PublicTableState } from '../../../shared/types/protocol';
 import { useBetDraft } from '../../hooks/useBetDraft';
 import { getCoarseSliderStep, stepBetAmount } from '../../utils/betRounding';
 import { isTypingTarget, takesEnter } from '../../utils/typingTarget';
 import { isModalOpen } from '../../utils/modalOpen';
-import { fmtAmount } from '../../utils/format';
+import { fmtAmount } from '../../../shared/utils/format';
 import { buildPresets, clamp, computeActionOptions, isHandLive } from '../common/game';
 import AmountField from './AmountField';
 import KyotoPrecisionSlider from './KyotoPrecisionSlider';

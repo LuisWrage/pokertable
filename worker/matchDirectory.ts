@@ -13,13 +13,13 @@ import { MatchRateLimit, type Budget } from '../party/matchmaking/rateLimit';
 import { RegularLeases, type LeaseSnapshot } from '../party/matchmaking/regularLeases';
 import { ROSTER } from '../party/botNames';
 import { presenceOf, turnFor } from '../party/social/persona';
-import type { Presence } from '../src/social/types';
+import type { Presence } from '../shared/social/types';
 import { json, readJson } from '../party/http';
 import type { SqlStorageLike } from '../party/persistence/outbox';
 import { DurableObject } from 'cloudflare:workers';
 import { getServerByName } from 'partyserver';
 import { Matchmaker, type Bracket, type Pool, type RoomPort, type RoomReport } from '../party/matchmaking/matchmaker';
-import { isTierId, type TierId } from '../src/competitive/tiers';
+import { isTierId, type TierId } from '../shared/competitive/tiers';
 import { bracketOfCode as roomBracketOfCode } from '../party/roomConfig';
 import type { Main } from './index';
 

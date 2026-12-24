@@ -1,8 +1,8 @@
 import { AnimatePresence, motion } from 'framer-motion';
 import { useReducedMotion } from '../../hooks/useReducedMotion';
 import type { ChallengeSteps } from '../../hooks/useRoomConnection';
-import type { PublicTableState } from '../../types/protocol';
-import { isPublicTable } from '../../utils/tableCodes';
+import type { PublicTableState } from '../../../shared/types/protocol';
+import { isPublicTable } from '../../../shared/utils/tableCodes';
 import { winnerLine } from '../../utils/winnerLine';
 import ChallengeNote from './ChallengeNote';
 

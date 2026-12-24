@@ -11,7 +11,7 @@ import {
   type FoldDragState,
   type MuckedHand,
 } from '../src/utils/dragFold';
-import type { CardCode } from '../src/types/protocol';
+import type { CardCode } from '../shared/types/protocol';
 
 const H1: CardCode[] = ['AS', 'KD'];
 const H2: CardCode[] = ['7C', '7H'];

@@ -4,7 +4,7 @@ import { soundEngine } from '../../audio/soundEngine';
 import type { TomatoEvent } from '../../hooks/useRoomConnection';
 import type { Pt } from './layout';
 import { useDealLedger } from '../../utils/dealLedger';
-import { THROW_ART } from '../../cosmetics/loadout';
+import { THROW_ART } from '../../../shared/cosmetics/loadout';
 
 /**
  * 2.5D tomato throw, played identically by every client at the table:

@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createAccountSync, type Account } from '../src/account/accountSync';
-import { mergeIntro, NO_INTRO, type IntroProgress } from '../src/croupier/intro';
-import type { CosmeticLoadout } from '../src/cosmetics/loadout';
+import { mergeIntro, NO_INTRO, type IntroProgress } from '../shared/croupier/intro';
+import type { CosmeticLoadout } from '../shared/cosmetics/loadout';
 import type { Question, ServerAnswer } from '../src/utils/ownServer';
 import { memoryStorage } from './support/memoryStorage';
 

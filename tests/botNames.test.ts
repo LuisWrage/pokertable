@@ -4,9 +4,9 @@ import { profileName } from '../party/botProfile';
 import { RegularLeases } from '../party/matchmaking/regularLeases';
 import { PokerTable } from '../party/pokerTable';
 import type { RegularNameClient } from '../party/table/options';
-import { createShuffledDeck } from '../src/engine/pokerEngine';
-import { createSeededRng } from '../src/engine/botBrain';
-import type { PublicTableState } from '../src/types/protocol';
+import { createShuffledDeck } from '../shared/engine/pokerEngine';
+import { createSeededRng } from '../shared/engine/botBrain';
+import type { PublicTableState } from '../shared/types/protocol';
 
 const key = (s: string) => s.toLowerCase();
 

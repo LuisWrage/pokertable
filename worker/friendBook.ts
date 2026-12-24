@@ -4,9 +4,9 @@
  */
 import type { D1Like, D1PreparedLike } from '../party/persistence/ingest';
 import { answersRequestAt, rankPointsOf, YES_SHARE } from '../party/social/persona';
-import { seasonAt } from '../src/competitive/season';
-import type { Relation } from '../src/social/types';
-import { randomCode } from '../src/utils/randomCode';
+import { seasonAt } from '../shared/competitive/season';
+import type { Relation } from '../shared/social/types';
+import { randomCode } from '../shared/utils/randomCode';
 
 export const MAX_FRIENDS = 100;
 export const MAX_ASKED = 30;

@@ -1,5 +1,5 @@
-import type { PublicTableState } from '../../types/protocol';
-import { fmtChips } from '../../utils/format';
+import type { PublicTableState } from '../../../shared/types/protocol';
+import { fmtChips } from '../../../shared/utils/format';
 
 interface Props {
   state: PublicTableState;

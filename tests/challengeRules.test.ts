@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { gainsOfCards, gainsOfResult, type HandResultFacts } from '../party/challengeRules';
-import type { CardCode } from '../src/types/protocol';
+import type { CardCode } from '../shared/types/protocol';
 
 const cards = (text: string) => text.split(' ') as CardCode[];
 const won = (hole: string, board = '', bluff = false) => gainsOfCards(cards(hole), board ? cards(board) : [], bluff);

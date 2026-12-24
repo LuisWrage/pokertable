@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { addSession, countTally, EMPTY_PROGRESS, isBooked, progressView, withBooking, type SeasonProgress, type Tally } from '../src/challenges/progress';
-import { TASKS, tasksAt } from '../src/challenges/tasks';
+import { addSession, countTally, EMPTY_PROGRESS, isBooked, progressView, withBooking, type SeasonProgress, type Tally } from '../shared/challenges/progress';
+import { TASKS, tasksAt } from '../shared/challenges/tasks';
 
 const DAY = 24 * 60 * 60 * 1000;
 const NOW = Date.parse('2026-12-23T18:00:00Z');

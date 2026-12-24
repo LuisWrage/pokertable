@@ -1,6 +1,6 @@
-import type { RoomConfig } from '../src/types/protocol';
-import { COMPETITIVE_MAX_SEATS, COMPETITIVE_SHOT_CLOCK_SEC, getTier, isTierId, type TierId } from '../src/competitive/tiers';
-import { DEFAULT_TABLE_SKIN, tableSkinOrDefault } from '../src/cosmetics/loadout';
+import type { RoomConfig } from '../shared/types/protocol';
+import { COMPETITIVE_MAX_SEATS, COMPETITIVE_SHOT_CLOCK_SEC, getTier, isTierId, type TierId } from '../shared/competitive/tiers';
+import { DEFAULT_TABLE_SKIN, tableSkinOrDefault } from '../shared/cosmetics/loadout';
 
 /**
  * Room setup supplied by the creating host — either as WebSocket query params on the

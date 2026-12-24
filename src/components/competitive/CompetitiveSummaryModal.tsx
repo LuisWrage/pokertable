@@ -10,15 +10,15 @@ import {
   summaryRpText,
   type SummaryFrame,
 } from '../../competitive/summaryProgression';
-import { rimOf } from '../../challenges/keepsakes';
-import { betterRank, getRankForRp, getTier } from '../../competitive/tiers';
-import { RIM_SRC } from '../../cosmetics/loadout';
+import { rimOf } from '../../../shared/challenges/keepsakes';
+import { betterRank, getRankForRp, getTier } from '../../../shared/competitive/tiers';
+import { RIM_SRC } from '../../../shared/cosmetics/loadout';
 import { useDialog } from '../../hooks/useDialog';
 import { useNow } from '../../hooks/useNow';
 import { prefersReducedMotion } from '../../hooks/useReducedMotion';
 import Qty from '../lobby/Qty';
 import { Emblem, LineIcon } from './CompIcon';
-import { fmtClock, fmtInt, fmtSigned } from '../../utils/format';
+import { fmtClock, fmtInt, fmtSigned } from '../../../shared/utils/format';
 
 type Settlement = CompetitiveSummary['settlement'];
 

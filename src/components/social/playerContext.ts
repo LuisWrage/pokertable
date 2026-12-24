@@ -1,5 +1,5 @@
 import { createContext, useContext } from 'react';
-import type { PublicSeatState } from '../../types/protocol';
+import type { PublicSeatState } from '../../../shared/types/protocol';
 
 /** Stools and ranking rows open the window of a player without threading props through both tables. */
 export interface TablePlayers {

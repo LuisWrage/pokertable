@@ -2,12 +2,12 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { CasualPool } from '../party/matchmaking/casualPool';
 import { PokerTable } from '../party/pokerTable';
 import { arrivalDelayMs, drawCrowd, drawStayHands, guestLeaves } from '../party/publicCrowd';
-import { createSeededRng } from '../src/engine/botBrain';
-import { createShuffledDeck } from '../src/engine/pokerEngine';
+import { createSeededRng } from '../shared/engine/botBrain';
+import { createShuffledDeck } from '../shared/engine/pokerEngine';
 import { smartExtractRoomCode } from '../src/utils/recentRooms';
 import { parseRoute } from '../src/hooks/useRoute';
 import type { CasualReport } from '../party/matchmaking/casualPool';
-import type { PublicTableState, ServerMessage } from '../src/types/protocol';
+import type { PublicTableState, ServerMessage } from '../shared/types/protocol';
 
 beforeEach(() => { vi.useFakeTimers(); });
 afterEach(() => { vi.useRealTimers(); });

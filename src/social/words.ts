@@ -1,11 +1,11 @@
 /** What friends, parties and player windows say, in German. */
 import { germanHandLabel } from '../components/hud/handReadoutText';
-import type { CardCode } from '../types/protocol';
-import { fmtInt } from '../utils/format';
-import { getHeroHandHighlight } from '../utils/handHighlight';
-import type { Career } from './career';
+import type { CardCode } from '../../shared/types/protocol';
+import { fmtInt } from '../../shared/utils/format';
+import { getHeroHandHighlight } from '../../shared/utils/handHighlight';
+import type { Career } from '../../shared/social/career';
 import type { SocialProblem } from './socialStore';
-import type { Friend, Party, PartyInvite, Presence, SocialNote } from './types';
+import type { Friend, Party, PartyInvite, Presence, SocialNote } from '../../shared/social/types';
 
 /** "48 %" for everybody, however little there is to count, so that windows can be compared line by line. */
 export function shareText(part: number, of: number): string {

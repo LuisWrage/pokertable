@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { LessonId } from '../src/croupier/lessons';
 import { ASK, lessonWords, topicWords, type Topic, type Words } from '../src/croupier/words';
-import type { PublicTableState } from '../src/types/protocol';
+import type { PublicTableState } from '../shared/types/protocol';
 import { handOver, handState, seatAt } from './support/handState';
 
 const fmt = (n: number) => n.toLocaleString('de-DE');

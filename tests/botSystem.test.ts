@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { PokerTable } from '../party/pokerTable';
 import type { TableTimings } from '../party/table/options';
 import { isBotName } from '../party/botNames';
-import { canEquip, throwItemId } from '../src/cosmetics/loadout';
+import { canEquip, throwItemId } from '../shared/cosmetics/loadout';
 import { parseClientMessage } from '../party/clientMessages';
 import { buildRoomConfig, parseSetupFromJson, parseSetupFromQuery } from '../party/roomConfig';
 import {
@@ -18,9 +18,9 @@ import {
   type BotPosition,
   type BotStreet,
   type BotStyle,
-} from '../src/engine/botBrain';
-import { createShuffledDeck, evaluateRaiseLegality } from '../src/engine/pokerEngine';
-import type { CardCode, ClientMessage, PublicTableState, ServerMessage } from '../src/types/protocol';
+} from '../shared/engine/botBrain';
+import { createShuffledDeck, evaluateRaiseLegality } from '../shared/engine/pokerEngine';
+import type { CardCode, ClientMessage, PublicTableState, ServerMessage } from '../shared/types/protocol';
 
 /* ----------------------------------------------------------------------------------------- */
 /* botBrain                                                                                  */

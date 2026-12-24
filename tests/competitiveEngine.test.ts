@@ -13,8 +13,8 @@ import {
   nextTimeoutHands,
   strikesInWindow,
   type EarlyLeaveInput,
-} from '../src/competitive/competitiveEngine';
-import { COMPETITIVE_TIERS, getRankForRp, getTier, rankProgress } from '../src/competitive/tiers';
+} from '../shared/competitive/competitiveEngine';
+import { COMPETITIVE_TIERS, getRankForRp, getTier, rankProgress } from '../shared/competitive/tiers';
 import {
   START_BANKROLL,
   abandonOpenSession,
@@ -25,9 +25,9 @@ import {
   startSession,
   PROFILE_STORAGE_KEY,
 } from '../src/competitive/profileStore';
-import { buildSeasonLeaderboard, localPosition } from '../src/competitive/seasonLeaderboard';
-import { seasonFieldAt } from '../src/competitive/seasonField';
-import type { CompetitiveSessionSettlement } from '../src/types/protocol';
+import { buildSeasonLeaderboard, localPosition } from '../shared/competitive/seasonLeaderboard';
+import { seasonFieldAt } from '../shared/competitive/seasonField';
+import type { CompetitiveSessionSettlement } from '../shared/types/protocol';
 
 const basalt = getTier('basalt');
 const aizome = getTier('aizome');

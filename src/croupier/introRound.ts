@@ -1,6 +1,6 @@
 import { tabStore } from '../utils/browserStorage';
-import { randomCode } from '../utils/randomCode';
-import { isNewcomer } from './intro';
+import { randomCode } from '../../shared/utils/randomCode';
+import { isNewcomer } from '../../shared/croupier/intro';
 import { progress } from './progress';
 
 const FROM = 'pokerclub:intro-from';

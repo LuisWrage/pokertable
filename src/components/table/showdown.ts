@@ -1,6 +1,6 @@
-import { evaluateHand } from '../../engine/pokerEngine';
-import type { CardCode, PublicTableState } from '../../types/protocol';
-import { getHeroHandHighlight } from '../../utils/handHighlight';
+import { evaluateHand } from '../../../shared/engine/pokerEngine';
+import type { CardCode, PublicTableState } from '../../../shared/types/protocol';
+import { getHeroHandHighlight } from '../../../shared/utils/handHighlight';
 import type { CardLook } from './PtCard';
 
 export interface ShowdownInfo {

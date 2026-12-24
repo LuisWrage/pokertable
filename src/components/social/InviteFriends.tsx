@@ -1,7 +1,7 @@
 import { useEffect, useRef } from 'react';
 import { useDialog } from '../../hooks/useDialog';
 import { social, useSocial } from '../../social/socialStore';
-import type { Friend } from '../../social/types';
+import type { Friend } from '../../../shared/social/types';
 import { PRESENCE, sortFriends } from '../../social/words';
 import HudIcon from '../hud/HudIcon';
 import { useAsk } from './FriendActions';

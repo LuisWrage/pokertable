@@ -1,7 +1,7 @@
 import { useMemo, useSyncExternalStore } from 'react';
-import { KEEPSAKES } from '../challenges/keepsakes';
+import { KEEPSAKES } from '../../shared/challenges/keepsakes';
 import { deviceStore } from '../utils/browserStorage';
-import { emoteBar, sanitizeLoadout, sameLoadout, type CosmeticLoadout, type StickerDef } from './loadout';
+import { emoteBar, sanitizeLoadout, sameLoadout, type CosmeticLoadout, type StickerDef } from '../../shared/cosmetics/loadout';
 
 /**
  * The player's loadout on this device (guest phase, no account yet): localStorage `pokerclub:loadout`.

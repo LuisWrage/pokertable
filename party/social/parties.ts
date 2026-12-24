@@ -5,8 +5,8 @@
  * The leader, always the first member, picks the table. An account is in one party at a time. Simulated players are
  * members like everybody else, except that their answer is drawn when they are asked.
  */
-import { randomCode } from '../../src/utils/randomCode';
-import type { Party, PartyInvite, SocialNote } from '../../src/social/types';
+import { randomCode } from '../../shared/utils/randomCode';
+import type { Party, PartyInvite, SocialNote } from '../../shared/social/types';
 
 export const MAX_PARTY = 6;
 /** A person has this long to answer. */

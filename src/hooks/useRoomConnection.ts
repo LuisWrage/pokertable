@@ -1,11 +1,11 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type PartySocket from 'partysocket';
 import { getLoadout, useLoadout } from '../cosmetics/loadoutStore';
-import { tableLoadout, type ThrowId } from '../cosmetics/loadout';
+import { tableLoadout, type ThrowId } from '../../shared/cosmetics/loadout';
 import { clearPassword, clearSession, connectQuery, forgetSeat, loadSession, NAME_KEY, savePassword, saveSession } from '../room/roomSession';
 import { CLOSED, openRoomSocket } from '../room/roomSocket';
 import { createServerClock } from '../room/serverClock';
-import type { ChallengeStep, ClientMessage, CompetitiveSessionSettlement, PublicTableState, ServerMessage } from '../types/protocol';
+import type { ChallengeStep, ClientMessage, CompetitiveSessionSettlement, PublicTableState, ServerMessage } from '../../shared/types/protocol';
 import { deviceStore } from '../utils/browserStorage';
 
 export type ConnectionStatus = 'connecting' | 'open' | 'reconnecting' | 'closed';

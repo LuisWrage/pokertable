@@ -1,7 +1,7 @@
-import type { CardCode } from '../src/types/protocol';
-import type { HandLogEntry } from '../src/types/protocol';
-import { evaluateHand } from '../src/engine/pokerEngine';
-import { createSeededRng, type Rng } from '../src/engine/botBrain';
+import type { CardCode } from '../shared/types/protocol';
+import type { HandLogEntry } from '../shared/types/protocol';
+import { evaluateHand } from '../shared/engine/pokerEngine';
+import { createSeededRng, type Rng } from '../shared/engine/botBrain';
 import type { Profile, Reaction } from './botProfile';
 import { balancing } from './config/balancing.config';
 

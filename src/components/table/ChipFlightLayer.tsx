@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useEffectEvent, useLayoutEffect, useRef, useState, type MutableRefObject } from 'react';
 import { animate, motion, useMotionValue, useTransform } from 'framer-motion';
 import { useReducedMotion } from '../../hooks/useReducedMotion';
-import type { PublicTableState } from '../../types/protocol';
+import type { PublicTableState } from '../../../shared/types/protocol';
 import {
   POT_PILE_MAX,
   POT_SEED,
@@ -15,7 +15,7 @@ import {
 } from '../../utils/chipBreakdown';
 import { chipsAt, useChipLedger } from '../../utils/chipLedger';
 import { MOTION, diffSeatActions, slideSeconds, type SeatActionEvent } from '../../hooks/useSeatActionEvents';
-import type { ChipSkinId } from '../../cosmetics/loadout';
+import type { ChipSkinId } from '../../../shared/cosmetics/loadout';
 import type { OwnGlide } from '../../hooks/useBetDraft';
 import type { ChipVariant } from './ChipStack';
 import GlidingChips from './GlidingChips';

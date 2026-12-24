@@ -1,5 +1,5 @@
-import { catalog, type ItemId } from '../src/config/catalog.config';
-import { computeBotThinkDelayMs, legalizeBotAction, type BotDecision, type BotDecisionContext, type BotStyle, type Rng } from '../src/engine/botBrain';
+import { catalog, type ItemId } from '../shared/config/catalog.config';
+import { computeBotThinkDelayMs, legalizeBotAction, type BotDecision, type BotDecisionContext, type BotStyle, type Rng } from '../shared/engine/botBrain';
 import { balancing as cfg, inventoryWeights } from './config/balancing.config';
 import { generateBotName } from './botNames';
 

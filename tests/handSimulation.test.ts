@@ -1,16 +1,16 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { PokerTable } from '../party/pokerTable';
-import { createCasualEconomyAdapter } from '../src/engine/economyHooks';
+import { createCasualEconomyAdapter } from '../shared/engine/economyHooks';
 import {
   buildSidePots,
   createShuffledDeck,
   distributeShowdownPots,
   evaluateHand,
   type PotContribution,
-} from '../src/engine/pokerEngine';
+} from '../shared/engine/pokerEngine';
 import type { Table } from '../party/table/table';
-import type { CosmeticLoadout } from '../src/cosmetics/loadout';
-import type { CardCode, ClientMessage, PublicTableState, ServerMessage } from '../src/types/protocol';
+import type { CosmeticLoadout } from '../shared/cosmetics/loadout';
+import type { CardCode, ClientMessage, PublicTableState, ServerMessage } from '../shared/types/protocol';
 import { seededRng } from './support/seededRng';
 
 /** Hands per table size. SIM_HANDS=20000 plays a long run before a release. */

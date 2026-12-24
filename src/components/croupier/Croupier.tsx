@@ -8,7 +8,7 @@ import { useLessons, type Lesson } from '../../croupier/useLessons';
 import { ASK, topicWords, type Topic, type Words } from '../../croupier/words';
 import { useDialog } from '../../hooks/useDialog';
 import { useReducedMotion } from '../../hooks/useReducedMotion';
-import type { PublicSeatState, PublicTableState } from '../../types/protocol';
+import type { PublicSeatState, PublicTableState } from '../../../shared/types/protocol';
 import type { TableLayoutMode } from '../../utils/actionSession';
 import Note, { Seal } from './Note';
 

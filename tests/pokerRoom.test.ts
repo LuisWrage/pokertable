@@ -2,16 +2,16 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { PokerTable } from '../party/pokerTable';
 import { CLOSE_CODES, LIMITS, type TableTimings } from '../party/table/options';
 import { parseClientMessage } from '../party/clientMessages';
-import { createCasualEconomyAdapter } from '../src/engine/economyHooks';
-import { createShuffledDeck } from '../src/engine/pokerEngine';
-import type { CompletedHandRecord, EconomyAdapter } from '../src/types/economy';
+import { createCasualEconomyAdapter } from '../shared/engine/economyHooks';
+import { createShuffledDeck } from '../shared/engine/pokerEngine';
+import type { CompletedHandRecord, EconomyAdapter } from '../shared/types/economy';
 import type {
   CardCode,
   ClientMessage,
   PlayerActionType,
   PublicTableState,
   ServerMessage,
-} from '../src/types/protocol';
+} from '../shared/types/protocol';
 
 /* ----------------------------------------------------------------------------------------- */
 /* Harness                                                                                   */

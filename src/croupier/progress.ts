@@ -3,7 +3,7 @@ import { readProfile } from '../hooks/useCompetitiveProfile';
 import { NAME_KEY } from '../room/roomSession';
 import { deviceStore, readObject, type KeyValueStorage } from '../utils/browserStorage';
 import { readRecentRooms } from '../utils/recentRooms';
-import { INTRO_HANDS, mergeIntro, sameIntro, type IntroProgress } from './intro';
+import { INTRO_HANDS, mergeIntro, sameIntro, type IntroProgress } from '../../shared/croupier/intro';
 import type { LessonId } from './lessons';
 
 /**

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { PublicSeatState, PublicTableState } from '../src/types/protocol';
+import type { PublicSeatState, PublicTableState } from '../shared/types/protocol';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import {

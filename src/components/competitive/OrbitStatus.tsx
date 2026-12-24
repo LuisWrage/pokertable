@@ -1,7 +1,7 @@
 import { useState } from 'react';
-import type { CompetitiveSeatState } from '../../types/protocol';
+import type { CompetitiveSeatState } from '../../../shared/types/protocol';
 import { LineIcon } from './CompIcon';
-import { fmtInt } from '../../utils/format';
+import { fmtInt } from '../../../shared/utils/format';
 
 function signedRp(n: number): string {
   return `${n > 0 ? '+' : n < 0 ? '−' : '±'}${fmtInt(Math.abs(n))} RP`;

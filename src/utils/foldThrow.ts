@@ -1,4 +1,4 @@
-import type { CardCode } from '../types/protocol';
+import type { CardCode } from '../../shared/types/protocol';
 
 /**
  * Physical fold choreography: pure timing, geometry and lifecycle rules (no React, no DOM), so the throw can be

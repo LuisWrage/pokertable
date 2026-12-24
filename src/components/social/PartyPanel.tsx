@@ -1,10 +1,10 @@
 import { useState } from 'react';
-import { STOOL_SRC } from '../../config/assets';
+import { STOOL_SRC } from '../../../shared/config/assets';
 import { goToParty } from '../../hooks/useSocialLink';
 import type { Navigate } from '../../hooks/useRoute';
 import { soundEngine } from '../../audio/soundEngine';
 import { social } from '../../social/socialStore';
-import type { Party } from '../../social/types';
+import type { Party } from '../../../shared/social/types';
 import HudIcon from '../hud/HudIcon';
 import { createTable } from '../lobby/createTable';
 import { ChoiceRail } from '../lobby/SetupRows';

@@ -1,4 +1,4 @@
-import type { CardCode, PublicSeatState } from '../types/protocol';
+import type { CardCode, PublicSeatState } from '../../shared/types/protocol';
 
 /**
  * Hero drag-to-fold + private muck: pure state rules (no React, no DOM), so the hand-to-hand lifecycle can be

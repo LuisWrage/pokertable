@@ -1,6 +1,6 @@
-import type { BotStyle } from '../src/engine/botBrain';
-import type { ServerTableState } from '../src/engine/pokerEngine';
-import type { ClientMessage, PublicTableState } from '../src/types/protocol';
+import type { BotStyle } from '../shared/engine/botBrain';
+import type { ServerTableState } from '../shared/engine/pokerEngine';
+import type { ClientMessage, PublicTableState } from '../shared/types/protocol';
 import type { CasualReport } from './matchmaking/casualPool';
 import type { RoomReport } from './matchmaking/matchmaker';
 import type { RoomSetupInput } from './roomConfig';

@@ -1,10 +1,10 @@
 import { useRef } from 'react';
-import { strikeConsequence } from '../../competitive/competitiveEngine';
+import { strikeConsequence } from '../../../shared/competitive/competitiveEngine';
 import type { ExitTerms } from '../../competitive/exitTerms';
-import type { CompetitiveTier } from '../../competitive/tiers';
-import type { CompetitiveSeatState } from '../../types/protocol';
+import type { CompetitiveTier } from '../../../shared/competitive/tiers';
+import type { CompetitiveSeatState } from '../../../shared/types/protocol';
 import { useDialog } from '../../hooks/useDialog';
-import { fmtInt } from '../../utils/format';
+import { fmtInt } from '../../../shared/utils/format';
 
 interface Props {
   tier: CompetitiveTier;

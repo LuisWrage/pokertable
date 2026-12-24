@@ -34,5 +34,5 @@ questions still open for luis. `docs/archiv/` is history: never take a rule from
 
 ## Agents in `.claude/agents/`
 - `Explore`, `build-asset-checker`, `qa-security-reviewer`, `visual-qa-critic` only read and report.
-- `poker-server-architect` changes `party/`, `worker/`, `migrations/`, `src/engine/` and their tests.
+- `poker-server-architect` changes `party/`, `worker/`, `migrations/`, `shared/engine/` and their tests.
 - `table-craft-engineer` changes the table, `hud-interaction-designer` everything around it, `art-director` the design values.

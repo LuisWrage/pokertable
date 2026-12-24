@@ -1,6 +1,6 @@
-import { canUseSticker } from '../../src/cosmetics/loadout';
-import type { ServerSeatState } from '../../src/engine/pokerEngine';
-import { isGoodHandForTomato, type TomatoTriggerInput } from '../../src/utils/tomatoTrigger';
+import { canUseSticker } from '../../shared/cosmetics/loadout';
+import type { ServerSeatState } from '../../shared/engine/pokerEngine';
+import { isGoodHandForTomato, type TomatoTriggerInput } from '../../shared/utils/tomatoTrigger';
 import { balancing } from '../config/balancing.config';
 import { randomHex } from '../roomConfig';
 import type { ConnInfo, PlayerMeta } from './model';

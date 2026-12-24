@@ -1,8 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { PokerTable } from '../party/pokerTable';
-import { createCasualEconomyAdapter } from '../src/engine/economyHooks';
-import { createShuffledDeck } from '../src/engine/pokerEngine';
-import type { CardCode, ClientMessage, PlayerActionType, PublicTableState, ServerMessage } from '../src/types/protocol';
+import { createCasualEconomyAdapter } from '../shared/engine/economyHooks';
+import { createShuffledDeck } from '../shared/engine/pokerEngine';
+import type { CardCode, ClientMessage, PlayerActionType, PublicTableState, ServerMessage } from '../shared/types/protocol';
 
 /* Minimal harness (same transport serialization as tests/pokerRoom.test.ts). */
 const ALL_CARDS: CardCode[] = (() => {

@@ -1,4 +1,4 @@
-import { fmtAmount } from './format';
+import { fmtAmount } from '../../shared/utils/format';
 
 type Pots = ReadonlyArray<{ amount: number }>;
 

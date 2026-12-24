@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { createProfile } from '../party/botProfile';
 import { lostAsFavorite, planReaction, potReaction, ReactionBudget, reactionDelay, shownBluff } from '../party/botReactions';
-import type { HandLogEntry } from '../src/types/protocol';
+import type { HandLogEntry } from '../shared/types/protocol';
 
 describe('public reactions', () => {
   it('distinguishes pot thresholds and applies conditional odds only after the event rolls', () => {

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { handleAccount, type AccountEnv, type FetchLike, MAX_OPEN_STATES, STATE_TTL_MS, FRESH_ACCOUNT_MS } from '../worker/accounts';
-import { INTRO_HANDS } from '../src/croupier/intro';
+import { INTRO_HANDS } from '../shared/croupier/intro';
 import { rows, sqliteD1, type FakeD1 } from './support/sqlite';
 
 const ORIGIN = 'https://pokertable.test';

@@ -1,5 +1,5 @@
-import emojiConfig from '../../src/config/emojis.json';
-import type { CardCode, HandLogEntry } from '../../src/types/protocol';
+import emojiConfig from '../../shared/config/emojis.json';
+import type { CardCode, HandLogEntry } from '../../shared/types/protocol';
 import type { Reaction } from '../botProfile';
 import {
   foldWinShowKind,

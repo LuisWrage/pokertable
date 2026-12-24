@@ -1,4 +1,4 @@
-import type { PublicSeatState, PublicTableState } from '../../src/types/protocol';
+import type { PublicSeatState, PublicTableState } from '../../shared/types/protocol';
 
 /** Preflop at a table of four: the player on seat 0 holds 7d 7s, Aiko raised to 25, blinds 5 / 10. */
 export const seatAt = (i: number, over: Partial<PublicSeatState> = {}): PublicSeatState => ({

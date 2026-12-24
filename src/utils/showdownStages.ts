@@ -1,6 +1,6 @@
 import { useEffect, useEffectEvent, useRef, useState } from 'react';
 import { MOTION, diffSeatActions, slideSeconds } from '../hooks/useSeatActionEvents';
-import type { PublicSeatState, PublicTableState } from '../types/protocol';
+import type { PublicSeatState, PublicTableState } from '../../shared/types/protocol';
 
 /**
  * Showdown in readable phases. The server sends the whole result in ONE snapshot: the closing action, cleared

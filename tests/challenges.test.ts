@@ -1,15 +1,15 @@
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
-import { HANDBOOK, MILESTONES, rpOf, stageRp, standingOf, type Line } from '../src/challenges/handbook';
-import { EMPTY_PROGRESS, progressView } from '../src/challenges/progress';
-import { TASK_RP, TASKS } from '../src/challenges/tasks';
+import { HANDBOOK, MILESTONES, rpOf, stageRp, standingOf, type Line } from '../shared/challenges/handbook';
+import { EMPTY_PROGRESS, progressView } from '../shared/challenges/progress';
+import { TASK_RP, TASKS } from '../shared/challenges/tasks';
 import ChallengesView from '../src/components/challenges/ChallengesView';
 import LobbyTopBar from '../src/components/lobby/LobbyTopBar';
-import { getRank } from '../src/competitive/tiers';
-import { evaluateHand } from '../src/engine/pokerEngine';
+import { getRank } from '../shared/competitive/tiers';
+import { evaluateHand } from '../shared/engine/pokerEngine';
 import { germanHandLabel } from '../src/components/hud/handReadoutText';
-import { fmtTimeLeft } from '../src/utils/format';
+import { fmtTimeLeft } from '../shared/utils/format';
 
 const pair = HANDBOOK.find((l) => l.id === 'pair')!;
 

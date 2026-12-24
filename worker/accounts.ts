@@ -26,9 +26,9 @@
  */
 import type { D1Like, D1PreparedLike } from '../party/persistence/ingest';
 import { json, readJson } from '../party/http';
-import { KEEPSAKES } from '../src/challenges/keepsakes';
-import { sanitizeLoadout, type CosmeticLoadout } from '../src/cosmetics/loadout';
-import { INTRO_HANDS, type IntroProgress } from '../src/croupier/intro';
+import { KEEPSAKES } from '../shared/challenges/keepsakes';
+import { sanitizeLoadout, type CosmeticLoadout } from '../shared/cosmetics/loadout';
+import { INTRO_HANDS, type IntroProgress } from '../shared/croupier/intro';
 import { forgetFriends } from './friendBook';
 import { logFailure } from './logFailure';
 

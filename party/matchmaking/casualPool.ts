@@ -1,4 +1,4 @@
-import { isListableCode } from '../../src/utils/tableCodes';
+import { isListableCode } from '../../shared/utils/tableCodes';
 
 /** `occupied` counts seated people only; server seats yield to a person. */
 export interface CasualReport {

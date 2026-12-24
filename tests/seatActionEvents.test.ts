@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { PublicSeatState, PublicTableState } from '../src/types/protocol';
+import type { PublicSeatState, PublicTableState } from '../shared/types/protocol';
 import { diffSeatActions } from '../src/hooks/useSeatActionEvents';
 
 const seat = (i: number, over: Partial<PublicSeatState> = {}): PublicSeatState => ({

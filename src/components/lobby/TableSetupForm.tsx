@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
-import { canEquip, catalogItem, TABLE_SKIN_IDS, type TableSkinId } from '../../cosmetics/loadout';
-import { fmtChips } from '../../utils/format';
+import { canEquip, catalogItem, TABLE_SKIN_IDS, type TableSkinId } from '../../../shared/cosmetics/loadout';
+import { fmtChips } from '../../../shared/utils/format';
 import { ChoiceRail, SetupRow, StepHead, withNumbers } from './SetupRows';
 import { blindsLabel, foldedSummary, MAX_PASSWORD, SEAT_OPTIONS, STAKES, stepStack, TIMER_OPTIONS, type TableSetup } from './tableSetup';
 

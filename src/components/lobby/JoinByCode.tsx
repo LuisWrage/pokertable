@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ChangeEvent, type FormEvent } from 'react';
-import { extractRoomCode } from '../../utils/tableCodes';
+import { extractRoomCode } from '../../../shared/utils/tableCodes';
 import { readRecentRooms, smartExtractRoomCode } from '../../utils/recentRooms';
 import { StepHead, withNumbers } from './SetupRows';
 

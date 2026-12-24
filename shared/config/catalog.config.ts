@@ -8,7 +8,7 @@ const rotation = ['purchase', 'daily', 'pass'] as const;
 const pass = ['pass'] as const;
 const earnedInSeason = ['season'] as const;
 const milestone = ['milestone'] as const;
-/** Reached in the ranking, kept for ever (src/challenges/keepsakes.ts). */
+/** Reached in the ranking, kept for ever (shared/challenges/keepsakes.ts). */
 const league = ['league'] as const;
 
 /**

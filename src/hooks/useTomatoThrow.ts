@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { soundEngine } from '../audio/soundEngine';
-import type { ClientMessage } from '../types/protocol';
+import type { ClientMessage } from '../../shared/types/protocol';
 import type { TomatoCharge } from './useRoomConnection';
 
 /** "Tomate werfen": one earned throw (bad beat or painful fold), first the button, then the target. */

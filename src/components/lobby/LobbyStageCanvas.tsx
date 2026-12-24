@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, type CSSProperties } from 'react';
 import { soundEngine } from '../../audio/soundEngine';
-import { STOOL_SRC, cardBackSrc } from '../../config/assets';
+import { STOOL_SRC, cardBackSrc } from '../../../shared/config/assets';
 import { prefersReducedMotion } from '../../hooks/useReducedMotion';
 import { useTableArt } from '../../hooks/useTableArt';
 import ChipStack from '../table/ChipStack';

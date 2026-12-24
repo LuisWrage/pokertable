@@ -1,9 +1,9 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { PokerTable } from '../party/pokerTable';
 import { Matchmaker, type Bracket, type RoomPort } from '../party/matchmaking/matchmaker';
-import { createSeededRng } from '../src/engine/botBrain';
-import { createShuffledDeck } from '../src/engine/pokerEngine';
-import type { ClientMessage, CompetitiveJoinInfo, PublicTableState, ServerMessage } from '../src/types/protocol';
+import { createSeededRng } from '../shared/engine/botBrain';
+import { createShuffledDeck } from '../shared/engine/pokerEngine';
+import type { ClientMessage, CompetitiveJoinInfo, PublicTableState, ServerMessage } from '../shared/types/protocol';
 
 const JOIN: CompetitiveJoinInfo = { buyIn: 1500, strikesInLast24h: 0, currentRp: 1200 };
 const practice: Bracket = { pool: 'practice', tierId: 'basalt' };

@@ -1,23 +1,23 @@
 import { sqliteRoomStorage } from './support/sqlite';
-import { createCasualEconomyAdapter } from '../src/engine/economyHooks';
+import { createCasualEconomyAdapter } from '../shared/engine/economyHooks';
 import { nextDelivery, OUTBOX_LIMIT, type RoomStorageLike } from '../party/persistence/outbox';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { PokerTable } from '../party/pokerTable';
 import type { TableTimings } from '../party/table/options';
-import { calculateSessionRpDelta } from '../src/competitive/competitiveEngine';
-import { getTier } from '../src/competitive/tiers';
+import { calculateSessionRpDelta } from '../shared/competitive/competitiveEngine';
+import { getTier } from '../shared/competitive/tiers';
 import { isBotName } from '../party/botNames';
 import { parseClientMessage } from '../party/clientMessages';
 import { buildCompetitiveRoomConfig, parseCompetitiveRoomCode } from '../party/roomConfig';
-import { createSeededRng } from '../src/engine/botBrain';
-import { createShuffledDeck } from '../src/engine/pokerEngine';
+import { createSeededRng } from '../shared/engine/botBrain';
+import { createShuffledDeck } from '../shared/engine/pokerEngine';
 import type {
   ClientMessage,
   CompetitiveJoinInfo,
   CompetitiveSessionSettlement,
   PublicTableState,
   ServerMessage,
-} from '../src/types/protocol';
+} from '../shared/types/protocol';
 
 const ROOM = 'COMP-BASALT-T3ST1';
 const JOIN: CompetitiveJoinInfo = { buyIn: 1500, strikesInLast24h: 0, currentRp: 100 };

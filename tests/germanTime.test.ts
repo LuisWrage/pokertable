@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { seasonAt } from '../src/competitive/season';
-import { tasksAt } from '../src/challenges/tasks';
-import { dayNumber, startOfDay, startOfWeek, weekNumber } from '../src/utils/germanTime';
+import { seasonAt } from '../shared/competitive/season';
+import { tasksAt } from '../shared/challenges/tasks';
+import { dayNumber, startOfDay, startOfWeek, weekNumber } from '../shared/utils/germanTime';
 
 const at = (iso: string) => Date.parse(iso);
 

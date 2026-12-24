@@ -1,5 +1,5 @@
 import { computeActionOptions, isHandLive } from '../components/common/game';
-import type { PublicSeatState, PublicTableState } from '../types/protocol';
+import type { PublicSeatState, PublicTableState } from '../../shared/types/protocol';
 
 /** What the croupier explains on his own, one thing at a time, at the moment it happens at the table. */
 export type LessonId = 'hello' | 'blind' | 'cards' | 'fold' | 'call' | 'check' | 'raise' | 'alone' | 'win' | 'here' | 'farewell' | 'late';

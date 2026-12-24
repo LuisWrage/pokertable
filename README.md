@@ -44,7 +44,7 @@ GitHub führt `npm run check` nach jedem Hochladen selbst aus (`.github/workflow
 | Ordner | Inhalt |
 | :--- | :--- |
 | `src/` | Alles, was im Browser läuft: Seiten, Tisch, Gestaltung, Sound |
-| `src/engine/` | Die Pokerregeln, benutzt vom Server |
+| `shared/` | Was Browser und Server gemeinsam benutzen: die Pokerregeln (`engine/`), Nachrichten, Ausrüstung, Ligen, Challenges |
 | `party/` | Ein Tisch auf dem Server: Ablauf der Hand, Bots, Protokoll |
 | `worker/` | Der Eingang des Servers bei Cloudflare: Adressen, Tischsuche, Anmeldung |
 | `migrations/` | Aufbau der Datenbank |

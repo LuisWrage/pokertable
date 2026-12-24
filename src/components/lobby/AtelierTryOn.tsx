@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
-import { CARD_BACK_SRC, STONE_SRC } from '../../config/assets';
+import { CARD_BACK_SRC, STONE_SRC } from '../../../shared/config/assets';
 import {
   BACKGROUND_SRC,
   BADGE_SRC,
@@ -10,7 +10,7 @@ import {
   stoolSrc,
   tableArt,
   type CosmeticLoadout,
-} from '../../cosmetics/loadout';
+} from '../../../shared/cosmetics/loadout';
 import { useDialog } from '../../hooks/useDialog';
 import { betSeed, buildStackPile, pileColumns, tableChips } from '../../utils/chipBreakdown';
 import ChipStack from '../table/ChipStack';

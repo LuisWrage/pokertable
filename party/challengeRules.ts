@@ -2,11 +2,11 @@
  * Which challenges a won hand counts for (docs: Handbuch, luis 23.12.2026). Pure: the table says what happened
  * (party/table/challenges.ts), the season book adds it up. Losing and going all-in never count for anything.
  */
-import { evaluateHand } from '../src/engine/pokerEngine';
-import type { LineId } from '../src/challenges/handbook';
-import type { Tally } from '../src/challenges/progress';
-import type { TaskId } from '../src/challenges/tasks';
-import type { CardCode } from '../src/types/protocol';
+import { evaluateHand } from '../shared/engine/pokerEngine';
+import type { LineId } from '../shared/challenges/handbook';
+import type { Tally } from '../shared/challenges/progress';
+import type { TaskId } from '../shared/challenges/tasks';
+import type { CardCode } from '../shared/types/protocol';
 
 /** Fewer players in a hand could simply push chips to each other. */
 export const MIN_PLAYERS = 3;

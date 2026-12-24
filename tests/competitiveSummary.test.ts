@@ -15,7 +15,7 @@ import {
   summaryFrameAt,
   summaryRpText,
 } from '../src/competitive/summaryProgression';
-import { rankProgress } from '../src/competitive/tiers';
+import { rankProgress } from '../shared/competitive/tiers';
 import CompetitiveSummaryModal from '../src/components/competitive/CompetitiveSummaryModal';
 
 const summary = (over: Partial<CompetitiveSummary> = {}, settlement: Record<string, unknown> = {}): CompetitiveSummary =>

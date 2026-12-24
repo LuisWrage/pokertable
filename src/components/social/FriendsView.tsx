@@ -1,11 +1,11 @@
 import type { ReactNode } from 'react';
-import { getRank } from '../../competitive/tiers';
+import { getRank } from '../../../shared/competitive/tiers';
 import type { Navigate } from '../../hooks/useRoute';
 import type { OpenPlayer } from '../../social/openPlayer';
 import { social, useSocial, type Social, type SocialProblem } from '../../social/socialStore';
-import type { Friend, FriendRequest, PartyInvite, PlayerRef } from '../../social/types';
+import type { Friend, FriendRequest, PartyInvite, PlayerRef } from '../../../shared/social/types';
 import { inviteText, PRESENCE, sortFriends } from '../../social/words';
-import { fmtInt } from '../../utils/format';
+import { fmtInt } from '../../../shared/utils/format';
 import { Emblem } from '../competitive/CompIcon';
 import { useAsk } from './FriendActions';
 import PartyPanel from './PartyPanel';

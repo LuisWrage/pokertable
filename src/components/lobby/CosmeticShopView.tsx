@@ -1,6 +1,6 @@
 import { useState, type ReactNode } from 'react';
-import { KEEPSAKE_TASK, LEAGUE_GOAL } from '../../challenges/keepsakes';
-import { CARD_BACK_SRC, STONE_SRC, STOOL_SRC } from '../../config/assets';
+import { KEEPSAKE_TASK, LEAGUE_GOAL } from '../../../shared/challenges/keepsakes';
+import { CARD_BACK_SRC, STONE_SRC, STOOL_SRC } from '../../../shared/config/assets';
 import {
   SINGLE_SALE_MIN_CENTS,
   type Bundle,
@@ -12,7 +12,7 @@ import {
   catalog,
   type ItemId,
   seasons,
-} from '../../config/catalog.config';
+} from '../../../shared/config/catalog.config';
 import {
   BACKGROUND_IDS,
   BACKGROUND_SRC,
@@ -53,7 +53,7 @@ import {
   type ThrowId,
   type WinEffectId,
   sameLoadout,
-} from '../../cosmetics/loadout';
+} from '../../../shared/cosmetics/loadout';
 import { setLoadout, useLoadout } from '../../cosmetics/loadoutStore';
 import { setOthersFx, useOthersFx } from '../../cosmetics/fxPrefs';
 import { buildStackPile, tableChips } from '../../utils/chipBreakdown';

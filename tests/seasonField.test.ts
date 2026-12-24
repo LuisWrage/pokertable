@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { isBotName, MAX_BOT_NAME_LENGTH, REGULARS } from '../party/botNames';
-import { seasonAt } from '../src/competitive/season';
-import { FIELD_STEP_MS, SEASON_CAST, seasonFieldAt } from '../src/competitive/seasonField';
-import { buildSeasonLeaderboard } from '../src/competitive/seasonLeaderboard';
+import { seasonAt } from '../shared/competitive/season';
+import { FIELD_STEP_MS, SEASON_CAST, seasonFieldAt } from '../shared/competitive/seasonField';
+import { buildSeasonLeaderboard } from '../shared/competitive/seasonLeaderboard';
 
 const DAY = 24 * 60 * 60 * 1000;
 const NOW = Date.UTC(2026, 11, 22, 20);

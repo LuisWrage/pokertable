@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { careerOfHand, handShown, type CareerFacts } from '../party/careerRules';
-import { evaluateHand } from '../src/engine/pokerEngine';
-import { addCareer, bestFive, EMPTY_CAREER } from '../src/social/career';
-import type { HandActionRecord } from '../src/types/economy';
-import type { CardCode, PlayerActionType } from '../src/types/protocol';
+import { evaluateHand } from '../shared/engine/pokerEngine';
+import { addCareer, bestFive, EMPTY_CAREER } from '../shared/social/career';
+import type { HandActionRecord } from '../shared/types/economy';
+import type { CardCode, PlayerActionType } from '../shared/types/protocol';
 
 const BOARD: CardCode[] = ['2H', '9H', 'KH', '4S', '8D'];
 const did = (street: HandActionRecord['street'], action: PlayerActionType, playerId = 'me') => ({ street, action, playerId }) as HandActionRecord;

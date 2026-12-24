@@ -3,7 +3,7 @@ import type { Navigate } from '../../hooks/useRoute';
 import { goToParty } from '../../hooks/useSocialLink';
 import { notices, useNotices, type Line } from '../../social/notices';
 import { social } from '../../social/socialStore';
-import type { FriendRequest, PartyInvite } from '../../social/types';
+import type { FriendRequest, PartyInvite } from '../../../shared/social/types';
 import { inviteText, noteText } from '../../social/words';
 import { useAsk } from './FriendActions';
 

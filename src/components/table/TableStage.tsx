@@ -2,11 +2,11 @@ import { useCallback, useEffect, useEffectEvent, useLayoutEffect, useMemo, useRe
 import { motion } from 'framer-motion';
 import { useTableArt } from '../../hooks/useTableArt';
 import { useReducedMotion } from '../../hooks/useReducedMotion';
-import type { CardCode, PublicTableState } from '../../types/protocol';
-import { EMBLEM_SRC } from '../../config/assets';
-import { stickerById } from '../../cosmetics/loadout';
+import type { CardCode, PublicTableState } from '../../../shared/types/protocol';
+import { EMBLEM_SRC } from '../../../shared/config/assets';
+import { stickerById } from '../../../shared/cosmetics/loadout';
 import type { EmojiEvent, TomatoEvent } from '../../hooks/useRoomConnection';
-import { fmtOnTable } from '../../utils/format';
+import { fmtOnTable } from '../../../shared/utils/format';
 import { potDetail, potWord } from '../../utils/potLine';
 import { tabledCardMask, visibleCardMask } from '../common/game';
 import BetTag, { AmountText } from './BetTag';

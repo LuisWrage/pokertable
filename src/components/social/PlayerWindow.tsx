@@ -1,14 +1,14 @@
 import { useEffect, useEffectEvent, useLayoutEffect, useRef, useState } from 'react';
 import { useAccount } from '../../account/accountStore';
 import { useDialog } from '../../hooks/useDialog';
-import { getRank } from '../../competitive/tiers';
+import { getRank } from '../../../shared/competitive/tiers';
 import type { OpenPlayer } from '../../social/openPlayer';
 import { placeWindow, type Zone } from '../../social/placeWindow';
 import { relationTo, useProfile } from '../../social/profiles';
 import { useSocial } from '../../social/socialStore';
-import type { PlayerProfile } from '../../social/types';
+import type { PlayerProfile } from '../../../shared/social/types';
 import { figuresOf, handName, shareText } from '../../social/words';
-import { fmtInt } from '../../utils/format';
+import { fmtInt } from '../../../shared/utils/format';
 import HandCards from '../challenges/HandCards';
 import { Emblem } from '../competitive/CompIcon';
 import HudIcon from '../hud/HudIcon';

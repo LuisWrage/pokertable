@@ -1,9 +1,9 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { PokerTable } from '../party/pokerTable';
 import type { SeasonBook } from '../party/table/options';
-import { createSeededRng } from '../src/engine/botBrain';
-import type { PublicTableState, ServerMessage } from '../src/types/protocol';
-import { isListableCode, isPublicTable } from '../src/utils/tableCodes';
+import { createSeededRng } from '../shared/engine/botBrain';
+import type { PublicTableState, ServerMessage } from '../shared/types/protocol';
+import { isListableCode, isPublicTable } from '../shared/utils/tableCodes';
 
 beforeEach(() => { vi.useFakeTimers(); });
 afterEach(() => { vi.useRealTimers(); });

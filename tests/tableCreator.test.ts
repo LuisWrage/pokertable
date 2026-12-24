@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { PokerTable } from '../party/pokerTable';
 import { parseSetupFromJson, type SavedSetup, type SetupStore } from '../party/roomConfig';
-import type { ClientMessage, PublicTableState, ServerMessage } from '../src/types/protocol';
+import type { ClientMessage, PublicTableState, ServerMessage } from '../shared/types/protocol';
 
 const CREATOR = 'K7P2QXK7P2QXK7P2';
 const RULES = { sb: 25, bb: 50, stack: 5000, timer: 40, seats: 4, pw: 'pizza', creator: CREATOR };

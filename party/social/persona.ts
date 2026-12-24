@@ -5,15 +5,15 @@
  * moment only adds to an earlier one, and a generated name works like one of the roster. The numbers fit what the bots
  * really do at the public tables (measured over 22,000 hands, `STYLE`).
  */
-import { HANDBOOK, type Line } from '../../src/challenges/handbook';
-import { rankedSessions, SEASON_CAST, seasonFieldAt } from '../../src/competitive/seasonField';
-import { highestTierFor, type TierId } from '../../src/competitive/tiers';
-import { evaluateHand } from '../../src/engine/pokerEngine';
-import type { BestHand, Career } from '../../src/social/career';
-import type { Presence } from '../../src/social/types';
-import type { CardCode } from '../../src/types/protocol';
-import { dayNumber, startOfDay } from '../../src/utils/germanTime';
-import { normalOf, seededRandom } from '../../src/utils/seededRandom';
+import { HANDBOOK, type Line } from '../../shared/challenges/handbook';
+import { rankedSessions, SEASON_CAST, seasonFieldAt } from '../../shared/competitive/seasonField';
+import { highestTierFor, type TierId } from '../../shared/competitive/tiers';
+import { evaluateHand } from '../../shared/engine/pokerEngine';
+import type { BestHand, Career } from '../../shared/social/career';
+import type { Presence } from '../../shared/social/types';
+import type { CardCode } from '../../shared/types/protocol';
+import { dayNumber, startOfDay } from '../../shared/utils/germanTime';
+import { normalOf, seededRandom } from '../../shared/utils/seededRandom';
 import { balancing, type archetypes } from '../config/balancing.config';
 
 const MINUTE = 60_000;

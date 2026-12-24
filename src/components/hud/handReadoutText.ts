@@ -1,5 +1,5 @@
-import type { CardCode } from '../../types/protocol';
-import { cardRank, type HandHighlightResult } from '../../utils/handHighlight';
+import type { CardCode } from '../../../shared/types/protocol';
+import { cardRank, type HandHighlightResult } from '../../../shared/utils/handHighlight';
 
 /** German display text for the hero hand readout. Ranks are read from the highlighted cards, not parsed from English. */
 export interface GermanHandText {

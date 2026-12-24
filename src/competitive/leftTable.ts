@@ -4,7 +4,7 @@
  */
 import type { StoredSession } from '../room/roomSession';
 import { CLOSED, openRoomSocket } from '../room/roomSocket';
-import type { CompetitiveSessionSettlement, ServerMessage } from '../types/protocol';
+import type { CompetitiveSessionSettlement, ServerMessage } from '../../shared/types/protocol';
 import { settlesOpenSession, type CompetitiveProfile } from './profileStore';
 
 export type LeftTableAnswer =

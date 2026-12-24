@@ -2,10 +2,10 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { sqliteRoomStorage } from './support/sqlite';
 import { CasualPool } from '../party/matchmaking/casualPool';
 import { PokerTable } from '../party/pokerTable';
-import { createSeededRng } from '../src/engine/botBrain';
-import { createShuffledDeck } from '../src/engine/pokerEngine';
+import { createSeededRng } from '../shared/engine/botBrain';
+import { createShuffledDeck } from '../shared/engine/pokerEngine';
 import type { SettledHandEvent } from '../party/persistence/event';
-import type { PublicTableState, ServerMessage } from '../src/types/protocol';
+import type { PublicTableState, ServerMessage } from '../shared/types/protocol';
 
 beforeEach(() => { vi.useFakeTimers(); });
 afterEach(() => { vi.useRealTimers(); });

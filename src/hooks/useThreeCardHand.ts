@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { soundEngine } from '../audio/soundEngine';
 import { LAY_DOWN_S } from '../config/cardMotion';
-import type { CardCode, ClientMessage, PublicSeatState, PublicTableState } from '../types/protocol';
+import type { CardCode, ClientMessage, PublicSeatState, PublicTableState } from '../../shared/types/protocol';
 import { markDealPlayed } from '../utils/dealLedger';
 
 /** The server has not answered: the card comes back, so it can be laid down again. */
