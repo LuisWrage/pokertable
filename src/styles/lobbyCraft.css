@@ -1418,12 +1418,13 @@ s .lc-qty { text-decoration: inherit; } /* a flex box does not take the line of 
 }
 @media (max-width: 400px) {
   .lc-top { column-gap: 4px; }
+  .lc-top:has(.lc-account-link) .lc-status { gap: 8px; }
   .lc-top:has(.lc-account-link) .lc-identity { gap: 4px; }
 }
 @media (max-width: 374px) {
   .lc-top:has(.lc-account-link) .lc-brand { display: none; }
-  /* First in the line now: the picture stands at the edge, its target reaches past it. */
-  .lc-friends { margin-left: -12px; }
+  /* First in the line now: its target reaches past the edge the picture stands at. */
+  .lc-friends { margin-left: -8px; }
   /* What finds no room leaves as a whole: a number never stands here without its unit. */
   .lc-identity-rp { display: none; }
   .lc-top:has(.lc-account-link) .lc-status { grid-column: 1 / -1; justify-content: space-between; }
