@@ -21,7 +21,7 @@ const worn = (seat) => SLOTS.filter((k) => seat[k]);
 /** A room whose bots show the whole range: bare, one piece, a whole set. */
 async function variedRoom() {
   for (let tries = 0; tries < 40; tries++) {
-    const room = await new MockRoom({ seats: 9, bots: true, frozen: false, stack: 2000 }).init();
+    const room = await new MockRoom({ seats: 9, bots: true, frozen: false, stack: 2000, seed: tries }).init();
     const bots = room.state().seats.filter((s) => s?.isBot);
     const n = bots.map((b) => worn(b).length);
     if (bots.length >= 8 && n.includes(0) && n.includes(1) && n.some((x) => x >= 4)) return room;
