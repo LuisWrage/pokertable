@@ -109,6 +109,18 @@ await settle(page, 1000);
 const back = await heroState();
 check(back.muck === 1 && back.shown === 0 && back.throwEl === 0, `rotated back: pile there, covered, no throw (${JSON.stringify(back)})`);
 await shot(page, `${tag}-back`);
+
+// Safari on the iPhone reports the click after a finger tap as pointerType 'mouse'; the tap still opens and closes the peek
+await page.evaluate(() => {
+  const { get } = Object.getOwnPropertyDescriptor(PointerEvent.prototype, 'pointerType');
+  Object.defineProperty(PointerEvent.prototype, 'pointerType', { configurable: true, get() { return this.type === 'click' ? 'mouse' : get.call(this); } });
+});
+await page.locator('[data-qa="hero-muck"]').tap();
+await settle(page, 600);
+check((await heroState()).shown === 2, 'iPhone click: a tap on the pile shows both own cards');
+await page.locator('[data-qa="hero-muck"]').tap();
+await settle(page, 600);
+check((await heroState()).shown === 0, 'iPhone click: a second tap covers them again');
 check(room.actions().length === 1, 'still exactly one game action');
 check((await backs()).length === 1, `one card back motif on the table (${(await backs()).join(', ')})`);
 check(page.errors.length === 0, `no page errors ${page.errors.join(' | ')}`);

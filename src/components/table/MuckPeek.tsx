@@ -64,6 +64,8 @@ export default function MuckPeek({ cards, settled = false, geom = DESKTOP_GEOM, 
   const [hover, setHover] = useState(false);
   const [pinned, setPinned] = useState(false);
   const ref = useRef<HTMLButtonElement>(null);
+  // Asked of the press, never of the click: Safari on the iPhone calls the click after a finger tap 'mouse'.
+  const pressedWith = useRef('');
   const peek = hover || pinned;
   const lift = geom.lift;
   // A layout change (rotation, resize across a breakpoint) covers an open peek again.
@@ -106,7 +108,8 @@ export default function MuckPeek({ cards, settled = false, geom = DESKTOP_GEOM, 
           onPointerLeave={(e) => { if (e.pointerType === 'mouse') setHover(false); }}
           onFocus={(e) => { if (e.currentTarget.matches(':focus-visible')) setHover(true); }}
           onBlur={() => setHover(false)}
-          onClick={(e) => { if (e.detail === 0 || (e.nativeEvent as PointerEvent).pointerType !== 'mouse') setPinned((p) => !p); }}
+          onPointerDown={(e) => { pressedWith.current = e.pointerType; }}
+          onClick={(e) => { if (e.detail === 0 || pressedWith.current !== 'mouse') setPinned((p) => !p); }}
         />
         {cards.slice(0, 2).map((code, i) => {
           const sign = i === 0 ? -1 : 1;
