@@ -58,6 +58,21 @@ describe('how far a player is with learning the game', () => {
     expect(mergeIntro({ hands: 3, understood: true }, { hands: 99, understood: false })).toEqual({ hands: INTRO_HANDS, understood: true });
   });
 
+  it('learns from another tab instead of overwriting it', () => {
+    const storage = memoryStorage();
+    const [one, two] = [fresh(storage), fresh(storage)];
+    one.get();
+    two.get();
+    const heard = vi.fn();
+    two.subscribe(heard);
+    one.handPlayed();
+    one.explained('hello');
+    two.refresh(); // what the browser's storage event does
+    expect(heard).toHaveBeenCalledOnce();
+    two.handPlayed();
+    expect(fresh(storage).get()).toMatchObject({ hands: 2, seen: ['hello'] });
+  });
+
   it('starts over instead of breaking when the stored record is damaged', () => {
     expect(fresh(memoryStorage({ 'pokerclub:croupier': '{"hands":"x"}' })).get()).toMatchObject({ hands: 0, seen: [] });
     expect(fresh(memoryStorage({ 'pokerclub:croupier': '{"hands":-4,"seen":[]}' })).get().hands).toBe(0);

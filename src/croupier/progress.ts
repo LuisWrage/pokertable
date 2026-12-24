@@ -24,13 +24,16 @@ export function createProgress(storage: KeyValueStorage, playedBefore: () => boo
   let current: CroupierProgress | null = null;
   const listeners = new Set<() => void>();
 
+  const read = (): CroupierProgress | null => {
+    const stored = readObject<CroupierProgress>(storage, KEY, (p) => typeof p.hands === 'number' && Array.isArray(p.seen));
+    if (!stored) return null;
+    const hands = Math.min(INTRO_HANDS, Math.max(0, Math.floor(stored.hands) || 0));
+    return { hands, understood: stored.understood === true, seen: stored.seen, on: stored.on !== false };
+  };
   const get = (): CroupierProgress => {
     if (current) return current;
-    const stored = readObject<CroupierProgress>(storage, KEY, (p) => typeof p.hands === 'number' && Array.isArray(p.seen));
-    if (stored) {
-      const hands = Math.min(INTRO_HANDS, Math.max(0, Math.floor(stored.hands) || 0));
-      return (current = { hands, understood: stored.understood === true, seen: stored.seen, on: stored.on !== false });
-    }
+    current = read();
+    if (current) return current;
     current = { hands: playedBefore() ? INTRO_HANDS : 0, understood: false, seen: [], on: true };
     storage.setItem(KEY, JSON.stringify(current));
     return current;
@@ -40,9 +43,15 @@ export function createProgress(storage: KeyValueStorage, playedBefore: () => boo
     storage.setItem(KEY, JSON.stringify(current));
     for (const l of listeners) l();
   };
+  /** Another tab may have learned something since. */
+  const refresh = () => {
+    current = read() ?? get();
+    for (const l of listeners) l();
+  };
 
   return {
     get,
+    refresh,
     subscribe(fn: () => void) {
       listeners.add(fn);
       return () => void listeners.delete(fn);
@@ -74,4 +83,5 @@ export function createProgress(storage: KeyValueStorage, playedBefore: () => boo
 const playedBefore = () => !!deviceStore.getItem(NAME_KEY)?.trim() || readRecentRooms(1).length > 0 || readProfile().handsPlayed > 0;
 
 export const progress = createProgress(deviceStore, playedBefore);
+if (typeof window !== 'undefined') window.addEventListener('storage', (e) => { if (e.key === KEY) progress.refresh(); });
 export const useCroupierProgress = (): CroupierProgress => useSyncExternalStore(progress.subscribe, progress.get, progress.get);
