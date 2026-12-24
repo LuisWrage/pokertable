@@ -10,10 +10,11 @@ import Qty from './Qty';
 interface Props {
   view: LobbyView;
   onNavigate: (view: LobbyView) => void;
+  /** Chips for the Competitive tables. */
   bankroll: number;
-  coins: number;
   rank: SeasonRank;
-  rp: number;
+  /** Ranking Points of the account, null for a guest: without an account there are none, so none are shown. */
+  rp: number | null;
   name: string;
   /** Receives the raw edit; the lobby cleans it and saves it for Casual and Competitive at once. */
   onCommitName: (raw: string) => void;
@@ -31,11 +32,12 @@ interface Props {
 
 /**
  * Corner HUD above the room, without any bar or box behind it: club mark on the left, the flat destinations in
- * the middle (the active one carries a 2px washi stroke under its word), bankroll, coins and identity on the right.
+ * the middle (the active one carries a 2px washi stroke under its word), friends, chips and identity on the right.
+ * Every number here carries its unit at every size ("4.940 Chips", "96 RP").
  * The player name is plain type; only a click turns it into an underlined inline edit (Enter / blur saves, Escape
  * cancels).
  */
-export default function LobbyTopBar({ view, onNavigate, bankroll, coins, rank, rp, name, onCommitName, editRequest = 0, initialEditing = false, accountLabel = null, friends = null, lockedView = null }: Props) {
+export default function LobbyTopBar({ view, onNavigate, bankroll, rank, rp, name, onCommitName, editRequest = 0, initialEditing = false, accountLabel = null, friends = null, lockedView = null }: Props) {
   const [editing, setEditing] = useState(initialEditing);
   const [draft, setDraft] = useState(name);
   const inputRef = useRef<HTMLInputElement>(null);
@@ -120,13 +122,8 @@ export default function LobbyTopBar({ view, onNavigate, bankroll, coins, rank, r
           </button>
         )}
         <Qty className="lc-bankroll" value={fmtInt(bankroll)} unit="Chips" qa="bankroll" />
-        <button type="button" className="lc-coins" title="Coins · zum Shop" data-qa="coins" onClick={() => onNavigate('shop')}>
-          <img src="/assets/ui/icons/coin.svg" width={15} height={15} alt="" draggable={false} />
-          <span className="lc-num lc-coins-value">{fmtInt(coins)}</span>
-          <span className="lc-visually-hidden">Coins</span>
-        </button>
         <span className="lc-identity">
-          <img className="lc-identity-rank" src={rank.iconPath} width={22} height={22} alt={rank.name} draggable={false} />
+          {rp !== null && <img className="lc-identity-rank" src={rank.iconPath} width={22} height={22} alt={rank.name} draggable={false} />}
           {editing ? (
             <input
               ref={inputRef}
@@ -148,7 +145,7 @@ export default function LobbyTopBar({ view, onNavigate, bankroll, coins, rank, r
               {name || 'Name wählen'}
             </button>
           )}
-          <Qty className="lc-identity-rp" value={fmtInt(rp)} unit="RP" />
+          {rp !== null && <Qty className="lc-identity-rp" value={fmtInt(rp)} unit="RP" qa="rp" />}
           {accountLabel && (
             <button
               type="button"

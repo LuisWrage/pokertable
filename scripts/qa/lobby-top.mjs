@@ -1,6 +1,6 @@
 /**
  * The top line of the lobby with everything in it (long name, large numbers, friends, account): nothing runs over the
- * edge or into its neighbour, at any size.
+ * edge or into its neighbour, and every number carries its unit, at any size.
  *   node scripts/qa/lobby-top.mjs
  */
 import { launch, BASE } from './harness.mjs';
@@ -9,10 +9,10 @@ import { FRIENDS, mockSocial, NOBODY, SIGNED_IN } from './social-mock.mjs';
 const NAME = 'Maximilian-Alexa';
 const GUEST = { account: null, providers: ['google', 'discord'] };
 const PEOPLE = [
-  { who: 'rich', account: { ...SIGNED_IN, account: { ...SIGNED_IN.account, name: NAME } }, displayName: NAME, bankroll: 1250000, coins: 12500, rp: 1340 },
-  { who: 'usual', account: { ...SIGNED_IN, account: { ...SIGNED_IN.account, name: 'Jonas_84' } }, displayName: 'Jonas_84', bankroll: 10000, coins: 250, rp: 96 },
-  { who: 'guest', account: GUEST, displayName: NAME, bankroll: 10000, coins: 0, rp: 0 },
-  { who: 'guest without a name', account: GUEST, displayName: '', bankroll: 10000, coins: 0, rp: 0 },
+  { who: 'rich', account: { ...SIGNED_IN, account: { ...SIGNED_IN.account, name: NAME } }, displayName: NAME, bankroll: 1250000, rp: 1340 },
+  { who: 'usual', account: { ...SIGNED_IN, account: { ...SIGNED_IN.account, name: 'Jonas_84' } }, displayName: 'Jonas_84', bankroll: 10000, rp: 96 },
+  { who: 'guest', account: GUEST, displayName: NAME, bankroll: 10000, rp: 0 },
+  { who: 'guest without a name', account: GUEST, displayName: '', bankroll: 10000, rp: 0 },
 ];
 const SIZES = [
   ...[320, 360, 375, 393, 430, 600, 768, 844, 901, 932, 1024, 1100, 1180, 1280, 1366, 1440, 1920, 2560].map((w) => [w, 800]),
@@ -42,6 +42,8 @@ const measure = async ({ who, account, ...profile }) => {
     boxes.forEach((a, i) => boxes.slice(i + 1).forEach((b) => {
       if (a.left < b.right - 0.5 && b.left < a.right - 0.5 && a.top < b.bottom - 0.5 && b.top < a.bottom - 0.5) wrong.push(`${a.what} touches ${b.what}`);
     }));
+    const bare = await page.evaluate(() => [...document.querySelectorAll('.lc-status .lc-qty')].filter((q) => q.getBoundingClientRect().width && !q.querySelector('.lc-qty-unit').getBoundingClientRect().width).map((q) => q.className));
+    wrong.push(...bare.map((q) => `${q} stands without its unit`));
     lines.push({ ok: !wrong.length, text: `${who}, ${width}x${height}: name ${Math.round(boxes.find((b) => b.what === 'name').w)} px wide ${wrong.join(', ')}` });
   }
   return lines;
