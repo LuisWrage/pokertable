@@ -189,8 +189,9 @@
 .hud-room .kyoto-pre.is-column .kyoto-pre-toggle { height: 44px; justify-content: flex-start; padding: 0 12px; font-size: var(--text-13); }
 .hud-room .kyoto-pre--whisper.is-column { text-align: center; }
 
-/* Status line over the middle of the table, not of the window. */
-.hud-room.is-column:not(.is-mobile-landscape) .kyoto-turn-banner-slot { left: calc(var(--safe-l) + 8px + (100vw - var(--col-w) - var(--safe-l) - var(--safe-r) - 20px) / 2); }
+/* Status line and plates over the middle of the table, not of the window. */
+.hud-room.is-column:not(.is-mobile-landscape) .kyoto-turn-banner-slot,
+.hud-room.is-column .hud-top-center { left: calc(var(--safe-l) + 8px + (100vw - var(--col-w) - var(--safe-l) - var(--safe-r) - 20px) / 2); }
 
 /* ---------- Phone on its side: one 30px head zone, 44px touch targets, larger name circles ---------- */
 .hud-room.is-mobile-landscape {

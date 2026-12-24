@@ -29,8 +29,8 @@
 .friend-btn.is-danger { border-color: rgba(232, 106, 97, 0.45); color: var(--signal-loss-soft); }
 .lc-lobby .friend-btn { border-radius: var(--radius-fine); }
 
-/* ---------- Player window ---------- */
-.pw {
+/* ---------- Small windows beside what was tapped: a player, friends to invite (useWindowPlace) ---------- */
+.pw, .invite-window {
   position: fixed;
   left: 0;
   top: 0;
@@ -41,10 +41,6 @@
   flex-direction: column;
   width: 284px;
   max-width: calc(100vw - 20px);
-  max-height: calc(var(--app-h) - 20px);
-  overflow-y: auto;
-  overscroll-behavior: contain;
-  scrollbar-width: none;
   padding: 14px 16px 16px;
   border: 1px solid var(--line-strong);
   border-radius: var(--radius-panel);
@@ -54,7 +50,8 @@
   font-family: var(--font-ui);
   outline: none;
 }
-.pw.is-placed { visibility: visible; animation: pw-in var(--dur-base) var(--ease-glide); }
+.pw { max-height: calc(var(--app-h) - 20px); overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; }
+:is(.pw, .invite-window).is-placed { visibility: visible; animation: pw-in var(--dur-base) var(--ease-glide); }
 @keyframes pw-in {
   from { opacity: 0; transform: translateY(6px); }
 }
@@ -133,7 +130,7 @@
   .pw-foot { grid-area: foot; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .pw.is-placed { animation: none; }
+  :is(.pw, .invite-window).is-placed { animation: none; }
 }
 
 /* ---------- A name in a ranking or a list ---------- */
@@ -198,6 +195,7 @@
 .friends-body:not(:has(.party)) { grid-template-columns: minmax(0, 1fr); }
 .friends-list {
   min-height: 0;
+  container-type: inline-size;
   overflow-y: auto;
   overscroll-behavior: contain;
   scrollbar-width: none;
@@ -278,16 +276,23 @@
   /* A party that has begun is what one came for, an empty one is only an offer. */
   .party { flex: none; align-self: stretch; padding: 0; border: 0; }
   .party:has(.party-seats) { order: -1; }
-  .party-seats { grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); }
-  .friend-row { grid-template-columns: minmax(0, 1fr) auto; min-height: 64px; }
+}
+@container (max-width: 560px) {
+  .friend-row { grid-template-columns: minmax(0, 1fr) auto; }
   .friend-row .friend-league, .friend-row .friend-duel { display: none; }
+}
+@media (max-width: 900px), (pointer: coarse) {
+  .friend-row { min-height: 64px; }
   .friend-do .friend-btn { min-height: 44px; }
 }
 @media (max-height: 520px) and (orientation: landscape) {
   .friends-body, .friends-body:not(:has(.party)) { flex-direction: row; overflow: hidden; -webkit-mask-image: none; mask-image: none; }
   .friends-list { flex: 1; overflow-y: auto; -webkit-mask-image: linear-gradient(180deg, #000 calc(100% - 40px), transparent 100%); mask-image: linear-gradient(180deg, #000 calc(100% - 40px), transparent 100%); }
-  .party, .party:has(.party-seats) { flex: 0 0 256px; order: 0; gap: 8px; overflow-y: auto; scrollbar-width: none; padding-bottom: 14px; }
-  .party-seats { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .party, .party:has(.party-seats) { flex: 0 0 256px; order: 0; align-self: stretch; gap: 6px; overflow-y: auto; scrollbar-width: none; }
+  .party-stool { width: 60px; height: 60px; }
+  .party-name { max-width: 48px; }
+  .party-seats { margin: 0; }
+  .party-actions { gap: 4px; }
 }
 
 /* ---------- Lines and plates that come by themselves ---------- */
@@ -336,35 +341,18 @@
 .notice-buttons { flex: none; display: flex; gap: 6px; }
 .notice .friend-btn { min-height: 34px; padding: 0 12px; font-size: var(--text-13); }
 .lc-lobby .notice { border-radius: var(--radius-tag); }
-/* At a table they need more room than a short line there, and leave the top line of the phone free. */
-.hud-top-center:has(.notice) { max-width: min(520px, calc(100vw - 20px)); }
-.m-room .hud-top-center:has(.notice) { top: calc(50px + env(safe-area-inset-top, 0px)); }
+/* At a table they need more room than a short line there. */
+.hud-top-center:has(.notice) { max-width: min(520px, var(--avail-w, 100vw) - 20px); }
+@media (pointer: coarse) {
+  .notice .friend-btn { min-height: 44px; }
+}
 @media (max-width: 640px) {
   .notice:has(.notice-buttons) { flex-direction: column; align-items: stretch; gap: 8px; padding: 10px; }
-  .notice .friend-btn { flex: 1; min-height: 44px; }
+  .notice .friend-btn { flex: 1; }
 }
 
 /* ---------- Friends over to this table ---------- */
-.invite-window {
-  position: fixed;
-  top: 88px;
-  left: 20px;
-  z-index: var(--layer-popover);
-  zoom: var(--hud-zoom, 1);
-  display: flex;
-  flex-direction: column;
-  width: 284px;
-  max-width: calc(100vw - 20px);
-  max-height: min(420px, calc(var(--app-h) - 108px));
-  padding: 14px 16px 16px;
-  border: 1px solid var(--line-strong);
-  border-radius: var(--radius-panel);
-  background: var(--surface-0);
-  box-shadow: var(--shadow-dialog);
-  font-family: var(--font-ui);
-  outline: none;
-  animation: pw-in var(--dur-base) var(--ease-glide);
-}
+.invite-window { max-height: min(380px, calc(var(--app-h) - 108px)); }
 .invite-list { flex: 0 1 auto; min-height: 0; margin: 10px 0 14px; padding: 0; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; list-style: none; border-top: 1px solid var(--line); }
 .invite-list::-webkit-scrollbar { display: none; }
 .invite-list li { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 54px; border-bottom: 1px solid var(--line); }
@@ -372,13 +360,15 @@
 .invite-list .friend-btn { flex: none; min-height: 36px; padding: 0 12px; font-size: var(--text-13); }
 .invite-window > .friend-btn { flex: none; }
 .invite-window .pw-text { margin-bottom: 14px; }
-.m-room .invite-window { top: calc(54px + env(safe-area-inset-top, 0px)); left: 10px; max-height: 380px; }
+/* A flat screen: title and link in one line, friends side by side below, so the own cards stay free. */
 @media (max-height: 520px) {
-  .invite-window { top: 10px; max-height: calc(var(--app-h) - 20px); }
+  .invite-window { display: grid; grid-template: 'title link' auto 'list list' minmax(0, 1fr) / 1fr auto; column-gap: 20px; width: 440px; max-height: calc(var(--app-h) - 165px); padding-bottom: 4px; }
+  .invite-window .pw-head { align-self: center; position: static; padding: 0; }
+  .invite-window .pw-close { right: 4px; top: 4px; }
+  .invite-window > .friend-btn { min-height: 36px; margin: -4px 34px 0 0; }
+  .invite-list, .invite-window .pw-text { grid-area: list; margin-bottom: 0; }
+  .invite-list { display: grid; grid-template-columns: 1fr 1fr; column-gap: 20px; }
 }
 @media (pointer: coarse) {
   .invite-list .friend-btn { min-height: 44px; }
-}
-@media (prefers-reduced-motion: reduce) {
-  .invite-window { animation: none; }
 }

@@ -82,7 +82,7 @@ const Croupier = lazy<ComponentType<CroupierProps>>(() => import('../croupier/Cr
 /** A ranked table is found by the server, so nobody brings friends there. */
 const PARTY_TABLE = /^(CLUB|CASUAL)-/;
 /** What a player needs while the window of somebody is open: the buttons most of all, then the own cards, the top line, the board. */
-const KEEP_CLEAR = [['.m-dock-zone, .kyoto-action-dock, .kyoto-col, .kyoto-pre', 8], [HERO_CARDS, 12], ['.kyoto-turn-text', 8], ['.m-hud', 1.5], ['.kyoto-board', 0.4]] as const;
+const KEEP_CLEAR = [['.m-dock-zone, .kyoto-action-dock, .kyoto-col, .kyoto-pre', 40], [HERO_CARDS, 60], ['.kyoto-turn-text', 40], ['.kyoto-seat.is-hero', 6], ['.m-hud', 1.5], ['.kyoto-board', 0.4]] as const;
 
 interface Props {
   roomCode: string;
@@ -108,7 +108,7 @@ export default function RoomShell({ roomCode, inviteKey, navigate }: Props) {
 
   const threeCards = useThreeCardHand(state, me, send);
   const [showBB, setShowBB] = useState(false);
-  // Equipped floor ("Kyoto bei Nacht"): only in this player's own view, set for the room and cleared on leave.
+  // Equipped floor: only in this player's own view, set for the room and cleared on leave.
   const floor = useLoadout().background;
   useEffect(() => {
     const root = document.documentElement.style;
@@ -266,9 +266,15 @@ export default function RoomShell({ roomCode, inviteKey, navigate }: Props) {
   }, [inviteCode]);
   // ---- friends: they are asked over from here, and a party follows whoever leads it to this table ----
   const { friends, party } = useSocial();
-  const [invitesOpen, setInvitesOpen] = useState(false);
-  const closeInvites = useCallback(() => setInvitesOpen(false), []);
-  const invite = friends.length > 0 ? () => setInvitesOpen((o) => !o) : copyInvite;
+  /** Where the button is that opened the list of friends. */
+  const [invitesFrom, setInvitesFrom] = useState<DOMRect | null>(null);
+  const closeInvites = useCallback(() => setInvitesFrom(null), []);
+  const invite = friends.length > 0
+    ? (from: HTMLElement) => {
+        const box = from.getBoundingClientRect();
+        setInvitesFrom((open) => (open ? null : box));
+      }
+    : copyInvite;
   // Only the moment of sitting down counts: with a second table in another tab the party would be sent back and forth.
   const bringsParty = useEffectEvent(() => {
     if (party?.table !== inviteCode) void social.goTo(inviteCode);
@@ -357,7 +363,7 @@ export default function RoomShell({ roomCode, inviteKey, navigate }: Props) {
     if (seatedHere) arrived();
   }, [seatedHere]);
   const croupierAway =
-    !!state?.dealChoice || !!state?.discard || stickersOpen || ledgerOpen || adminOpen || rankingOpen || exitOpen || !!afkTarget || !!player || invitesOpen || joinSeat !== null || busted || (mobilePortrait && (raiseOpen || !!tomato.charge));
+    !!state?.dealChoice || !!state?.discard || stickersOpen || ledgerOpen || adminOpen || rankingOpen || exitOpen || !!afkTarget || !!player || !!invitesFrom || joinSeat !== null || busted || (mobilePortrait && (raiseOpen || !!tomato.charge));
   const croupier = state && me && (
     <ErrorBoundary instead={null}>
       <Suspense fallback={null}>
@@ -446,7 +452,7 @@ export default function RoomShell({ roomCode, inviteKey, navigate }: Props) {
     </ToastStack>
   );
 
-  const inviteFriends = invitesOpen && <InviteFriends table={inviteCode} copied={inviteCopied} onCopy={copyInvite} onClose={closeInvites} />;
+  const inviteFriends = invitesFrom && <InviteFriends table={inviteCode} anchor={invitesFrom} keepClear={KEEP_CLEAR} copied={inviteCopied} onCopy={copyInvite} onClose={closeInvites} />;
 
   const nextTableOnItsWay = useSwipeArrival(roomCode, state, !!conn.fatal || !!conn.passwordPrompt);
   if (!state && nextTableOnItsWay) return null;
@@ -632,7 +638,7 @@ export default function RoomShell({ roomCode, inviteKey, navigate }: Props) {
         blindsLabel={`${fmtInt(state.config.smallBlind)} / ${fmtInt(state.config.bigBlind)}`}
         showBB={showBB}
         copied={inviteCopied}
-        onCopy={invite}
+        onInvite={invite}
         onToggleBB={() => setShowBB((v) => !v)}
         status={orbitStatus}
         hideInvite={hideInvite}

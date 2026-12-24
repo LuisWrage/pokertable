@@ -8,7 +8,7 @@ import { createServerClock } from '../room/serverClock';
 import type { ChallengeStep, ClientMessage, CompetitiveSessionSettlement, PublicTableState, ServerMessage } from '../../shared/types/protocol';
 import { deviceStore } from '../utils/browserStorage';
 
-export type ConnectionStatus = 'connecting' | 'open' | 'reconnecting' | 'closed';
+type ConnectionStatus = 'connecting' | 'open' | 'reconnecting' | 'closed';
 
 export interface EmojiEvent {
   key: string;

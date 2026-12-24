@@ -1,9 +1,8 @@
-import { useEffect, useEffectEvent, useLayoutEffect, useRef, useState } from 'react';
+import { useRef } from 'react';
 import { useAccount } from '../../account/accountStore';
 import { useDialog } from '../../hooks/useDialog';
 import { getRank } from '../../../shared/competitive/tiers';
 import type { OpenPlayer } from '../../social/openPlayer';
-import { placeWindow, type Zone } from '../../social/placeWindow';
 import { relationTo, useProfile } from '../../social/profiles';
 import { useSocial } from '../../social/socialStore';
 import type { PlayerProfile } from '../../../shared/social/types';
@@ -14,18 +13,16 @@ import { Emblem } from '../competitive/CompIcon';
 import HudIcon from '../hud/HudIcon';
 import { withNumbers } from '../lobby/SetupRows';
 import FriendActions from './FriendActions';
+import { useWindowPlace, type KeepClear } from './useWindowPlace';
 
 interface Props extends OpenPlayer {
   onClose: () => void;
   /** In the lobby friends can be invited from here, and a guest can sign in. */
   lobby?: { onSignIn: () => void };
-  /** What a player needs to see while the window is open: selector and how much it hurts to cover it. */
-  keepClear?: ReadonlyArray<readonly [selector: string, weight: number]>;
+  keepClear?: KeepClear;
 }
 
-const NOTHING: NonNullable<Props['keepClear']> = [];
-/** The second tap of a double tap does not close what the first one opened. */
-const SETTLED_MS = 250;
+const NOTHING: KeepClear = [];
 
 const LINES = ['Hände gespielt', 'Hände gewonnen', 'Eingestiegen', 'Showdown gewonnen', 'Gute Folds', 'Größter Pot'].map((label) => ({ label, value: '' }));
 
@@ -83,7 +80,7 @@ function League({ profile }: { profile: PlayerProfile | null }) {
 
 /**
  * Somebody's name and numbers in a small window beside the stool or row that was tapped, and the way to become friends.
- * It never locks the table: a tap beside it closes it and still does what it was meant for, a tap inside never does.
+ * It never locks the table (`useWindowPlace`).
  */
 export default function PlayerWindow({ who, name, anchor, onClose, lobby, keepClear = NOTHING }: Props) {
   const panel = useRef<HTMLDivElement>(null);
@@ -92,43 +89,8 @@ export default function PlayerWindow({ who, name, anchor, onClose, lobby, keepCl
   const own = relationTo(name, social);
   const answer = useProfile(who, own?.relation);
   const profile = answer.kind === 'here' ? answer.profile : null;
-  const [at, setAt] = useState<{ left: number; top: number } | null>(null);
+  const at = useWindowPlace(panel, anchor, keepClear, '[data-opens-player]', onClose);
   useDialog(panel, true, onClose);
-
-  const place = useEffectEvent(() => {
-    const el = panel.current;
-    if (!el) return;
-    const zones: Zone[] = keepClear.flatMap(([selector, weight]) =>
-      [...document.querySelectorAll(selector)].map((z) => {
-        const { left, top, width, height } = z.getBoundingClientRect();
-        return { left, top, width, height, weight };
-      }),
-    );
-    // On very large screens the controls around the table are enlarged, and lengths inside count in enlarged pixels.
-    const zoom = Number(getComputedStyle(el).zoom) || 1;
-    const spot = placeWindow(anchor, { width: el.offsetWidth * zoom, height: el.offsetHeight * zoom }, { width: window.innerWidth, height: window.innerHeight }, zones);
-    setAt({ left: spot.left / zoom, top: spot.top / zoom });
-  });
-  useLayoutEffect(() => {
-    place();
-    const watch = new ResizeObserver(() => place());
-    if (panel.current) watch.observe(panel.current);
-    window.addEventListener('resize', onClose);
-    return () => {
-      watch.disconnect();
-      window.removeEventListener('resize', onClose);
-    };
-  }, [onClose]);
-
-  useEffect(() => {
-    const since = performance.now();
-    const onDown = (e: PointerEvent) => {
-      if (!(e.target instanceof Element) || panel.current?.contains(e.target) || e.target.closest('[data-opens-player]')) return;
-      if (performance.now() - since > SETTLED_MS) onClose();
-    };
-    document.addEventListener('pointerdown', onDown, true);
-    return () => document.removeEventListener('pointerdown', onDown, true);
-  }, [onClose]);
 
   return (
     <div ref={panel} className={`pw${at ? ' is-placed' : ''}`} style={at ?? undefined} role="dialog" aria-label={`Spieler ${name}`} tabIndex={-1} data-qa="player-window">

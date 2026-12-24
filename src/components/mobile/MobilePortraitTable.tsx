@@ -85,7 +85,7 @@ export interface MobilePortraitTableProps {
   heroCaption?: ReactNode;
   /** The own hand while it has three cards (three-card rule); it stands in for the pair. */
   threeCards?: ThreeCardHand | null;
-  onInvite?: () => void;
+  onInvite?: (from: HTMLElement) => void;
   tomatoEvents?: TomatoEvent[];
   tomatoSound?: boolean;
   tomatoTargeting?: boolean;

@@ -12,7 +12,7 @@ interface Props {
   onPlay: () => void;
   onRebuy: () => void;
   onStandUp: () => void;
-  onInvite: () => void;
+  onInvite: (from: HTMLElement) => void;
 }
 
 /** Public table, without chips in play: sit down, buy in again, or look at the next table. */
@@ -46,7 +46,7 @@ export default function WatchControls({ state, busted, invited, connected, searc
         Mitspielen · {stackBB} BB
       </button>
       {invited ? (
-        <button className="hud-btn" type="button" data-qa="watch-invite" data-opens-invite="" onClick={onInvite}>
+        <button className="hud-btn" type="button" data-qa="watch-invite" data-opens-invite="" onClick={(e) => onInvite(e.currentTarget)}>
           {inviteCopied ? 'Link kopiert' : 'Freunde einladen'}
         </button>
       ) : (

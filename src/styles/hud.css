@@ -848,10 +848,10 @@ body:has(.kyoto-sticker-menu.is-open) .is-mobile-landscape .kyoto-hero-bar { opa
   .kyoto-reveal-lift { transition: none; }
 }
 
-/* ---------- Top centre: connection and toasts ---------- */
+/* ---------- Top centre, below the status line: what was refused, what was copied, plates of friends ---------- */
 .hud-top-center {
   position: fixed;
-  top: var(--hud-edge-top);
+  top: calc(50px + env(safe-area-inset-top, 0px));
   left: 50%;
   translate: -50% 0;
   z-index: var(--layer-toast);
@@ -880,7 +880,7 @@ body:has(.kyoto-sticker-menu.is-open) .is-mobile-landscape .kyoto-hero-bar { opa
 .hud-conn { color: var(--ink-secondary); }
 .hud-toast { display: block; color: var(--washi-ivory); border-left: 2px solid var(--accent-vermilion); cursor: pointer; }
 @media (max-height: 520px) {
-  .hud-top-center { top: 56px; max-width: min(300px, 40vw); }
+  .hud-top-center { max-width: min(300px, 40vw); }
 }
 
 /* ---------- Texts on the table and for spectators ---------- */

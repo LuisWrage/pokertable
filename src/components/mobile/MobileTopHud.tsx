@@ -11,7 +11,7 @@ interface Props {
   showBB: boolean;
   onToggleBB: () => void;
   copied: boolean;
-  onInvite: () => void;
+  onInvite: (from: HTMLElement) => void;
   onRanking: () => void;
   onMenu: () => void;
   /** Competitive: orbit / escrow readout beside the blinds. */
@@ -52,7 +52,7 @@ export default function MobileTopHud({
           data-qa="invite"
           data-opens-invite=""
           aria-label={copied ? 'Link kopiert' : 'Freunde einladen'}
-          onClick={onInvite}
+          onClick={(e) => onInvite(e.currentTarget)}
         >
           <span className={`kyoto-ui-icon ${copied ? 'kyoto-ui-icon--check' : 'kyoto-ui-icon--user-plus'}`} aria-hidden />
         </button>

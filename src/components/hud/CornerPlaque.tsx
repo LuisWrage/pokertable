@@ -6,7 +6,7 @@ interface Props {
   showBB: boolean;
   /** True for a moment after the invite link has been copied. */
   copied: boolean;
-  onCopy: () => void;
+  onInvite: (from: HTMLElement) => void;
   onToggleBB: () => void;
   /** Competitive: quiet orbit / escrow readout right beside the blinds. */
   status?: ReactNode;
@@ -18,7 +18,7 @@ interface Props {
  * Borderless top-left corner info lying directly on the basalt floor.
  * Line 1: blinds + BB toggle. Line 2: borderless "Freunde einladen · CODE" button for friends and the invite link.
  */
-export default function CornerPlaque({ roomCode, blindsLabel, showBB, copied, onCopy, onToggleBB, status, hideInvite = false }: Props) {
+export default function CornerPlaque({ roomCode, blindsLabel, showBB, copied, onInvite, onToggleBB, status, hideInvite = false }: Props) {
   return (
     <div className="kyoto-hud-tl">
       <div className="kyoto-hud-line">
@@ -41,7 +41,7 @@ export default function CornerPlaque({ roomCode, blindsLabel, showBB, copied, on
         className={`kyoto-hud-invite ${copied ? 'is-copied' : ''}`}
         data-qa="invite"
         data-opens-invite=""
-        onClick={onCopy}
+        onClick={(e) => onInvite(e.currentTarget)}
         aria-label={copied ? 'Link kopiert' : `Freunde einladen, Tisch ${roomCode}`}
         title="Freunde einladen"
       >
