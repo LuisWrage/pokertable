@@ -56,7 +56,7 @@ function pickSlots(count: number, pool: Record<LookSlot, string[]>, rng: Rng): L
     let target = rng() * open.reduce((sum, s) => sum + SLOT_WEIGHT[s], 0);
     let i = open.findIndex((s) => (target -= SLOT_WEIGHT[s]) < 0);
     if (i < 0) i = open.length - 1;
-    out.push(open.splice(i, 1)[0]!);
+    out.push(open.splice(i, 1)[0]);
   }
   return out;
 }

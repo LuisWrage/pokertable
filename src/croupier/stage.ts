@@ -272,10 +272,10 @@ export function createStage({ figure: canvas, shades, cover, calm }: Parts) {
       if (level > 0 && key !== lit) {
         lit = key;
         front = 1 - front;
-        paintShade(shades[front]!, soft, lifted.map(({ element, box }) => ({ box, round: parseFloat(getComputedStyle(element).borderTopLeftRadius) || 0 })));
+        paintShade(shades[front], soft, lifted.map(({ element, box }) => ({ box, round: parseFloat(getComputedStyle(element).borderTopLeftRadius) || 0 })));
       }
-      shades[front]!.style.opacity = String(level);
-      shades[1 - front]!.style.opacity = '0';
+      shades[front].style.opacity = String(level);
+      shades[1 - front].style.opacity = '0';
     },
     destroy() {
       gone = true;

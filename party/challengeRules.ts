@@ -67,7 +67,7 @@ export function gainsOfCards(hole: readonly CardCode[], board: readonly CardCode
     if (best.category >= 3) tasks.push('trips-three');
     if (best.category === 4 || best.category === 5 || best.category === 8) tasks.push('straight-or-flush');
   }
-  const [low, high] = [RANKS.indexOf(a[0]!), RANKS.indexOf(b[0]!)].sort((x, y) => x - y) as [number, number];
+  const [low, high] = [RANKS.indexOf(a[0]), RANKS.indexOf(b[0])].sort((x, y) => x - y) as [number, number];
   if (low === high) tasks.push('pocket-pair');
   if (a[1] === b[1]) tasks.push('suited');
   if (high === RANKS.indexOf('A')) tasks.push('ace');

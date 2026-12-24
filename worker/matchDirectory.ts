@@ -18,8 +18,8 @@ import { json, readJson } from '../party/http';
 import type { SqlStorageLike } from '../party/persistence/outbox';
 import { DurableObject } from 'cloudflare:workers';
 import { getServerByName } from 'partyserver';
-import { Matchmaker, type Bracket, type Pool, type RoomPort, type RoomReport } from '../party/matchmaking/matchmaker';
-import { isTierId, type TierId } from '../shared/competitive/tiers';
+import { Matchmaker, type Bracket, type RoomPort, type RoomReport } from '../party/matchmaking/matchmaker';
+import { isTierId } from '../shared/competitive/tiers';
 import { bracketOfCode as roomBracketOfCode } from '../party/roomConfig';
 import type { Main } from './index';
 
@@ -104,7 +104,7 @@ export class MatchDirectory extends DurableObject<MatchEnv> {
   /** Somebody is invited: nobody else gets them meanwhile. False: they are not free. */
   async holdForParty(party: string, name: string): Promise<boolean> {
     const [at] = await this.whereabouts([name]);
-    if (at!.holder || at!.presence !== 'online') return false;
+    if (at.holder || at.presence !== 'online') return false;
     return (await this.renewRegulars(party, [name])).length > 0;
   }
 
@@ -169,7 +169,7 @@ export class MatchDirectory extends DurableObject<MatchEnv> {
     if (retry) return blocked(retry);
     this.ctx.waitUntil(this.arm());
     const bracket = (pool: unknown, tier: unknown): Bracket | null =>
-      (pool === 'practice' || pool === 'ranked') && typeof tier === 'string' && isTierId(tier) ? { pool: pool as Pool, tierId: tier as TierId } : null;
+      (pool === 'practice' || pool === 'ranked') && typeof tier === 'string' && isTierId(tier) ? { pool: pool, tierId: tier } : null;
 
     if (req.method === 'GET' && url.pathname.endsWith('/list')) {
       const b = bracket(url.searchParams.get('pool'), url.searchParams.get('tier'));

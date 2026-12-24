@@ -63,8 +63,8 @@ describe('bot looks (luis: "manche krass und manche weniger krass, manche nur 1"
   });
 
   it('somebody always comes back in the same look, and the regulars differ from each other', () => {
-    const one = lookForBot(REGULARS[3]!, DEC);
-    const again = lookForBot(REGULARS[3]!.toUpperCase(), DEC);
+    const one = lookForBot(REGULARS[3], DEC);
+    const again = lookForBot(REGULARS[3].toUpperCase(), DEC);
     expect(again).toEqual(one);
     const levels = new Set<LookLevel>();
     const looks = new Set<string>();

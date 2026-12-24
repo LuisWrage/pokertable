@@ -148,9 +148,9 @@ export function createFigure() {
         const i = Math.floor(at);
         const rest = at - i;
         const one = (k: number, alpha: number) => {
-          const [x, y] = pictures[round ? k % pictures.length : Math.min(k, pictures.length - 1)]!;
+          const [x, y] = pictures[round ? k % pictures.length : Math.min(k, pictures.length - 1)];
           c.globalAlpha = alpha;
-          c.drawImage(image, x!, y!, FRAME_W, FRAME_H, -FRAME_W / 2, -FRAME_H / 2, FRAME_W, FRAME_H);
+          c.drawImage(image, x, y, FRAME_W, FRAME_H, -FRAME_W / 2, -FRAME_H / 2, FRAME_W, FRAME_H);
         };
         one(i, 1);
         if (rest > 0.02) one(i + 1, rest);
@@ -166,14 +166,14 @@ export function createFigure() {
       else between(turns.map((t) => t.at), at, false);
 
       // The face lies on the plate and turns with it.
-      const plate = turns[Math.floor(at)]!.plate;
-      const next = turns[Math.min(turns.length - 1, Math.floor(at) + 1)]!.plate;
-      const [a, b, d, e, x, y] = plate.map((v, i) => v + (next[i]! - v) * (at - Math.floor(at))) as [number, number, number, number, number, number];
+      const plate = turns[Math.floor(at)].plate;
+      const next = turns[Math.min(turns.length - 1, Math.floor(at) + 1)].plate;
+      const [a, b, d, e, x, y] = plate.map((v, i) => v + (next[i] - v) * (at - Math.floor(at))) as [number, number, number, number, number, number];
       c.transform(a, b, d, e, x - FRAME_W / 2, y - FRAME_H / 2);
       const face = (name: Face, alpha: number) => {
         const [fx, fy] = FACES[name];
         c.globalAlpha = alpha;
-        c.drawImage(image, fx!, fy!, FACE_W, FACE_H, 0, 0, FACE_W, FACE_H);
+        c.drawImage(image, fx, fy, FACE_W, FACE_H, 0, 0, FACE_W, FACE_H);
       };
       const k = clamp01(faces.since / FACE);
       if (k < 1) face(faces.before, 1 - k);

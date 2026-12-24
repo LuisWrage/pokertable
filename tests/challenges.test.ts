@@ -29,7 +29,7 @@ describe('Handbuch', () => {
   it('pays every stage by its rarity', () => {
     for (const line of HANDBOOK) {
       expect(line.rp).toHaveLength(line.stages.length);
-      line.stages.forEach((wins, i) => expect(Math.abs(stageRp(line.oneIn!, wins) - line.rp[i]!), `${line.name} ${wins}`).toBeLessThanOrEqual(1));
+      line.stages.forEach((wins, i) => expect(Math.abs(stageRp(line.oneIn!, wins) - line.rp[i]), `${line.name} ${wins}`).toBeLessThanOrEqual(1));
     }
   });
 

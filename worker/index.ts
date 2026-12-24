@@ -39,6 +39,11 @@ export class Main extends Server<Env> {
   private poker: PokerRoom | null = null;
   private kept: KeptBookings | null = null;
 
+  /** Builds the room, which brings its storage up to date, before somebody works on that storage alone. */
+  private prepare(): PokerRoom {
+    return this.room;
+  }
+
   /** Lazily built: the room name is only known once the first request arrives. */
   private get room(): PokerRoom {
     if (!this.poker) {
@@ -201,14 +206,14 @@ export class Main extends Server<Env> {
   /* Outbox operations RPC. Only reachable through the token-guarded /ops/ route below. */
 
   async opsStatus() {
-    this.room; // migrations on cold wake
+    this.prepare();
     const storage = this.ctx.storage as unknown as RoomStorageLike;
     return { ...opsStatus(storage, Date.now()), alarmMs: await this.ctx.storage.getAlarm(),
       poolMismatch: poolMismatches(storage, bracketOfCode(this.name)?.pool ?? null) };
   }
 
   async opsResume(expectedEventId: string): Promise<OpsResult> {
-    this.room;
+    this.prepare();
     const result = await checkedResume(this.ctx.storage as unknown as RoomStorageLike, this.name, expectedEventId, Date.now(),
       this.env.LEDGER_DB);
     if (!result.ok) return result;
@@ -220,7 +225,7 @@ export class Main extends Server<Env> {
   }
 
   async opsWake(): Promise<OpsResult> {
-    this.room;
+    this.prepare();
     if (!(await this.wakeTransport())) return { ok: false, retryable: true, reason: 'alarm could not be set' };
     return { ok: true, reason: 'alarm set' };
   }

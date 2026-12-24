@@ -144,7 +144,7 @@ export default function HoleCards({ seat, isHero, handId, mask, tabled = NONE_TA
   if (visible && !folded) {
     liveRef.current = {
       handId,
-      cards: [0, 1].map((i) => (isHero && mask[i] && seat.holeCards?.[i] ? (seat.holeCards[i] as CardCode) : null)),
+      cards: [0, 1].map((i) => (isHero && mask[i] && seat.holeCards?.[i] ? (seat.holeCards[i]) : null)),
       release: isHero ? ds.dropped : null,
     };
   }

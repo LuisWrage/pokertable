@@ -22,7 +22,7 @@ function hand(n: number, ids = ['A', 'B'], instanceId = 'room'): SettleInput {
     return { playerId, visitId: 'v' + playerId, startChips, committed: 1, returned: 0, endChips: startChips + (i ? 1 : -1), showdown: true };
   });
   return { instanceId, handId: 'h' + n, pool: 'practice', bigBlind: 10, startedMs: T + n * 100, settledMs: T + n * 100 + 10,
-    results, awards: [{ potNo: 0, playerId: ids[1]!, chips: 2 }],
+    results, awards: [{ potNo: 0, playerId: ids[1], chips: 2 }],
     stacks: Object.fromEntries(results.map(r => [r.playerId, r.endChips])) };
 }
 const seated = (h: SettleInput, seats: Record<string, number>): SettleInput => ({
@@ -30,7 +30,7 @@ const seated = (h: SettleInput, seats: Record<string, number>): SettleInput => (
   context: {
     v: CONTEXT_VERSION, instance: { roomCode: h.instanceId, tier: 'basalt', capacity: 6, openedMs: T },
     players: h.results.map(r => ({ id: r.playerId, kind: 'human', name: r.playerId })),
-    visits: h.results.map(r => ({ id: r.visitId, playerId: r.playerId, seat: seats[r.playerId]!, joinedMs: T, startChips: r.startChips })),
+    visits: h.results.map(r => ({ id: r.visitId, playerId: r.playerId, seat: seats[r.playerId], joinedMs: T, startChips: r.startChips })),
   },
 });
 const counts = (db: ReturnType<typeof sqliteD1>) => rows(db.db, `SELECT (SELECT count(*) FROM hands) hands,
@@ -39,7 +39,7 @@ const counts = (db: ReturnType<typeof sqliteD1>) => rows(db.db, `SELECT (SELECT 
 /** B sits hand 2 out and comes back in hand 3 with the stack it had after hand 1 (or a wrong one). */
 function sitOut(wrong = 0) {
   const three = hand(3);
-  three.results[1] = { ...hand(2).results[1]!, startChips: 100001 + wrong, endChips: 100002 + wrong };
+  three.results[1] = { ...hand(2).results[1], startChips: 100001 + wrong, endChips: 100002 + wrong };
   three.stacks.B = three.results[1].endChips;
   return three;
 }
@@ -69,7 +69,7 @@ describe('chip guard (migration 0007)', () => {
     const { room, send } = fixture();
     settleHand(room, seated(hand(1), { A: 0, B: 1 }), T);
     const two = hand(2);
-    two.results[0] = { ...two.results[0]!, startChips: 99999 + 3, endChips: 99998 + 3 };
+    two.results[0] = { ...two.results[0], startChips: 99999 + 3, endChips: 99998 + 3 };
     two.stacks.A = two.results[0].endChips;
     settleHand(room, seated(two, { A: 0, B: 1 }), T);
     await runTransport(room, T, send);
@@ -83,7 +83,7 @@ describe('chip guard (migration 0007)', () => {
       await runTransport(room, T, send);
       db.db.prepare("INSERT INTO refills VALUES ('f','vA','manual',?,?,?,500)").run(appliedMs - 1, appliedMs - 1, appliedMs);
       const two = hand(2);
-      two.results[0] = { ...two.results[0]!, startChips: two.results[0]!.startChips + 500, endChips: two.results[0]!.endChips + 500 };
+      two.results[0] = { ...two.results[0], startChips: two.results[0].startChips + 500, endChips: two.results[0].endChips + 500 };
       two.stacks.A = two.results[0].endChips;
       settleHand(room, seated(two, { A: 0, B: 1 }), T);
       expect((await send(nextDelivery(room, T)!)).status).toBe(status);
@@ -168,7 +168,7 @@ describe('migration 0007 on a ledger written by the 0006 code', () => {
     raw.exec('PRAGMA foreign_keys = ON');
     const files = migrationFiles('global');
     // Later migrations (0008 accounts) are not part of this upgrade step: 0007 is the 7th file.
-    expect(files[6]!.name).toBe('0007_guard_cost_provenance.sql');
+    expect(files[6].name).toBe('0007_guard_cost_provenance.sql');
     for (const m of files.slice(0, 6)) raw.exec('BEGIN;\n' + m.sql + '\nCOMMIT;');
     // State as the 0006 code leaves it after one legacy hand (A, B marked, visits without seat provenance).
     const { room, send } = fixture();
@@ -186,7 +186,7 @@ describe('migration 0007 on a ledger written by the 0006 code', () => {
         r.committed, r.returned, r.endChips, r.showdown ? 1 : 0);
     }
     const before = rows(raw, 'SELECT * FROM visits ORDER BY id');
-    raw.exec('BEGIN;\n' + files[6]!.sql + '\nCOMMIT;');
+    raw.exec('BEGIN;\n' + files[6].sql + '\nCOMMIT;');
     expect(rows(raw, 'SELECT * FROM visits ORDER BY id')).toEqual(before);
     expect(rows(raw, 'SELECT visit_id FROM legacy_visits ORDER BY visit_id')).toEqual([{ visit_id: 'vA' }, { visit_id: 'vB' }]);
     expect(rows(raw, 'PRAGMA foreign_key_check')).toEqual([]);

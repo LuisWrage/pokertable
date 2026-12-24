@@ -27,7 +27,7 @@ export class MatchRateLimit {
   }
 
   nextExpiry(): number | null {
-    return this.sql.exec<{ t: number | null }>('SELECT min(expires) AS t FROM match_budget').toArray()[0]!.t;
+    return this.sql.exec<{ t: number | null }>('SELECT min(expires) AS t FROM match_budget').toArray()[0].t;
   }
 
   // Charge all routes BEFORE parsing. Also charge valid seat requests by ID, including retries.
@@ -35,7 +35,7 @@ export class MatchRateLimit {
     const k = sha256Hex((playerId ? 'seat:' : 'api:') + addressOf(headers));
     const hits = this.recent(k, now);
     const id = playerId ? sha256Hex(playerId) : undefined;
-    let retryAt = hits.length >= (id ? MATCH_LIMITS.seats : MATCH_LIMITS.all) ? hits[0]!.at + WINDOW : 0;
+    let retryAt = hits.length >= (id ? MATCH_LIMITS.seats : MATCH_LIMITS.all) ? hits[0].at + WINDOW : 0;
     if (id) {
       const latest = new Map(hits.map(h => [h.id, h.at]));
       if (!latest.has(id) && latest.size >= MATCH_LIMITS.identities)
@@ -50,7 +50,7 @@ export class MatchRateLimit {
   chargeFor(budget: Budget, address: string, now: number): number {
     const k = sha256Hex(`${budget}:${address}`);
     const hits = this.recent(k, now);
-    if (hits.length >= BUDGETS[budget]) return secondsUntil(hits[0]!.at + WINDOW, now);
+    if (hits.length >= BUDGETS[budget]) return secondsUntil(hits[0].at + WINDOW, now);
     this.keep(k, [...hits, { at: now }], now);
     return 0;
   }

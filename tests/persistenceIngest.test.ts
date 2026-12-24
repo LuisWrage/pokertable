@@ -48,7 +48,7 @@ function hand(instanceId: string, n: number, over: Partial<SettleInput> = {}): S
   };
 }
 
-const count = (d1: FakeD1, table: string) => rows<{ n: number }>(d1.db, `SELECT count(*) AS n FROM ${table}`)[0]!.n;
+const count = (d1: FakeD1, table: string) => rows<{ n: number }>(d1.db, `SELECT count(*) AS n FROM ${table}`)[0].n;
 const counts = (d1: FakeD1) => ({ hands: count(d1, 'hands'), results: count(d1, 'results'), awards: count(d1, 'awards') });
 const deliver = (d1: FakeD1) => (d: OutboxDelivery) => ingestHand(d1, d);
 const outbox = (s: ReturnType<typeof room>) =>
@@ -100,13 +100,13 @@ describe('D1 ingest', () => {
     });
     expect(lostAck.outcomes).toEqual([{ eventId: 'i1:h1', status: 'error' }]);
     expect(counts(d1)).toEqual({ hands: 1, results: 2, awards: 1 });
-    expect(outbox(s)[0]!.delivered_ms).toBeNull();
+    expect(outbox(s)[0].delivered_ms).toBeNull();
     const batches = d1.batches;
     const retry = await drain(s, T + backoffMs(1), deliver(d1));
     expect(retry.outcomes).toEqual([{ eventId: 'i1:h1', status: 'duplicate' }]);
     expect(d1.batches).toBe(batches); // decided by the read, no write attempted
     expect(counts(d1)).toEqual({ hands: 1, results: 2, awards: 1 });
-    expect(outbox(s)[0]!.delivered_ms).toBe(T + backoffMs(1));
+    expect(outbox(s)[0].delivered_ms).toBe(T + backoffMs(1));
   });
 
   it('duplicate delivery, sequential and concurrent, writes once and acks every copy', async () => {
@@ -151,7 +151,7 @@ describe('D1 ingest', () => {
     // Out-of-order arrival on the global side: seq 2 before seq 1.
     const all = rows<{ payload: string }>(s.db, 'SELECT payload FROM settlement_outbox ORDER BY seq');
     const encoded = all.map(r => encodeEvent(JSON.parse(r.payload) as SettledHandEvent));
-    expect(await ingestHand(d1, encoded[1]!)).toEqual({ status: 'gap', missingSeq: 1 });
+    expect(await ingestHand(d1, encoded[1])).toEqual({ status: 'gap', missingSeq: 1 });
     expect(counts(d1).hands).toBe(0);
     await drain(s, T, deliver(d1));
     expect(rows(d1.db, 'SELECT seq FROM hands ORDER BY seq')).toEqual([{ seq: 1 }, { seq: 2 }, { seq: 3 }]);

@@ -249,7 +249,7 @@ describe('lastHandLog.revealedHands — every legally shown hand for the ledger'
     expect(h.state('spec').street).toBe('showdown');
     const shown = log.revealedHands!;
     expect(shown).toHaveLength(3);
-    expect(shown[0]!.isWinner).toBe(true);
+    expect(shown[0].isWinner).toBe(true);
     expect(shown.slice(1).every((r) => !r.isWinner)).toBe(true);
     expect(shown.slice(1).map((r) => r.seatIndex)).toEqual([...shown.slice(1).map((r) => r.seatIndex)].sort((x, y) => x - y));
     for (const r of shown) {

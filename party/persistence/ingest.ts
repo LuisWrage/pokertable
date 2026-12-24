@@ -268,10 +268,10 @@ export function diagnose(message: string): string {
   const guard = /ingest guard: (event stored|slot taken|seq|pool|instance closed|player kind|participants|visit|chip chain)/.exec(message);
   if (guard) return `ingest guard: ${guard[1]}`;
   const known = /(invalid seat or pool|close visit before reseating|season overlap|invalid block|immutable)/i.exec(message);
-  if (known) return `trigger: ${known[1]!.toLowerCase()}`;
+  if (known) return `trigger: ${known[1].toLowerCase()}`;
   const c = /\b(UNIQUE|FOREIGN KEY|NOT NULL|CHECK) constraint failed(?::\s*((?:(?:hands|results|awards|visits|players|table_instances|seasons)\.[a-z_]+(?:,\s*)?)+))?/i
     .exec(message);
-  if (c) return `constraint ${c[1]!.toUpperCase()}${c[2] ? ` ${c[2].replace(/\s+/g, '')}` : ''}`;
+  if (c) return `constraint ${c[1].toUpperCase()}${c[2] ? ` ${c[2].replace(/\s+/g, '')}` : ''}`;
   if (/SQLITE_CONSTRAINT/i.test(message)) return 'constraint';
   if (/network|connection (lost|reset|refused)|fetch failed|socket/i.test(message)) return 'd1 unavailable: network';
   if (/time(d)? ?out|deadline/i.test(message)) return 'd1 unavailable: timeout';

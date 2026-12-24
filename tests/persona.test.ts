@@ -66,18 +66,18 @@ describe('what simulated players have played', () => {
     for (const name of [...ROSTER.slice(0, 12), ...GENERATED]) {
       const careers = moments.map((t) => careerOf(name, t));
       for (let i = 1; i < careers.length; i++) {
-        const [a, b] = [careers[i - 1]!, careers[i]!];
+        const [a, b] = [careers[i - 1], careers[i]];
         for (const key of ['hands', 'won', 'played', 'showdowns', 'showdownsWon', 'folds', 'goodFolds', 'potBb'] as const) expect(b[key], `${name} ${key}`).toBeGreaterThanOrEqual(a[key]);
         if (a.best) expect(b.best!.score).toBeGreaterThanOrEqual(a.best.score);
       }
-      expect(careers.at(-1)!.hands).toBeGreaterThan(careers[0]!.hands);
+      expect(careers.at(-1)!.hands).toBeGreaterThan(careers[0].hands);
     }
   });
 
   it('fits together and looks like people: nobody wins every second hand, no two are alike', () => {
     const all = ROSTER.map((n) => careerOf(n, NOW));
     for (const [i, c] of all.entries()) {
-      const name = ROSTER[i]!;
+      const name = ROSTER[i];
       expect(c.hands, name).toBeGreaterThan(50);
       expect(c.won / c.hands, name).toBeLessThan(0.35);
       expect(c.showdownsWon, name).toBeLessThanOrEqual(c.won);

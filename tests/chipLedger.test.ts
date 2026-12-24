@@ -104,10 +104,10 @@ describe('counted chips', () => {
   it('shows every colour as long as a column has room, the biggest on top', () => {
     const cols = pileColumns({ 500: 1, 100: 7, 25: 7, 5: 7 }, { columns: 2, perColumn: 5 }, 1);
     expect(cols).toHaveLength(2);
-    expect(cols[0]!.mixed).toEqual([25, 100, 100, 100, 500]);
-    expect(chipAt(cols[0]!, 0).denomination).toBe(25);
-    expect(chipAt(cols[0]!, 4).denomination).toBe(500);
-    expect(cols[1]!.denomination).toBe(5);
+    expect(cols[0].mixed).toEqual([25, 100, 100, 100, 500]);
+    expect(chipAt(cols[0], 0).denomination).toBe(25);
+    expect(chipAt(cols[0], 4).denomination).toBe(500);
+    expect(cols[1].denomination).toBe(5);
     expect(colours(chipsIn(cols))).toEqual([500, 100, 25, 5]);
     expect(pileColumns({}, POT_PILE_MAX, 1)).toEqual([]);
   });
@@ -116,8 +116,8 @@ describe('counted chips', () => {
     const max = { columns: 2, perColumn: 6 };
     const [bet] = pileColumns({ 5: 2 }, max, 1);
     const rest = pileColumns({ 25: 1, 5: 5 }, max, 1);
-    expect(placeIn(bet!, rest)).toEqual({ x: rest[1]!.offsetX, y: rest[1]!.offsetY - 3 * 2.6 });
-    expect(placeIn(bet!, undefined)).toEqual({ x: bet!.offsetX, y: bet!.offsetY });
+    expect(placeIn(bet, rest)).toEqual({ x: rest[1].offsetX, y: rest[1].offsetY - 3 * 2.6 });
+    expect(placeIn(bet, undefined)).toEqual({ x: bet.offsetX, y: bet.offsetY });
   });
 });
 
@@ -148,7 +148,7 @@ describe('chips are only moved, never exchanged', () => {
         deck.sort();
         for (let i = deck.length - 1; i > 0; i--) {
           const j = Math.floor(rand() * (i + 1));
-          [deck[i], deck[j]] = [deck[j]!, deck[i]!];
+          [deck[i], deck[j]] = [deck[j], deck[i]];
         }
         return deck;
       },
@@ -202,7 +202,7 @@ describe('chips are only moved, never exchanged', () => {
       for (const c of [book.pot, ...Object.values(book.bets).map((p) => p.chips)]) expect(colours(c).every((d) => set.includes(d))).toBe(true);
       for (const s of next.seats) {
         if (!s || s.currentBet <= 0) continue;
-        expect(book.bets[s.seatIndex]!.total).toBe(s.currentBet);
+        expect(book.bets[s.seatIndex].total).toBe(s.currentBet);
         expect(valueOf(chipsAt(book, book.bets[s.seatIndex], s.currentBet))).toBeGreaterThan(0);
       }
       if (same) {
@@ -212,28 +212,28 @@ describe('chips are only moved, never exchanged', () => {
           const old: ChipCount = before.bets[ev.seatIndex]?.chips ?? {};
           if (ev.kind === 'allin') seen.allin++;
           if (ev.kind === 'call' || ev.kind === 'bet' || ev.kind === 'raise' || ev.kind === 'allin') {
-            const now: ChipCount = (book.bets[ev.seatIndex] ?? book.swept[ev.seatIndex])!.chips;
-            expect(now).toEqual(addChips(old, book.moved[ev.seatIndex]!));
+            const now: ChipCount = (book.bets[ev.seatIndex] ?? book.swept[ev.seatIndex]).chips;
+            expect(now).toEqual(addChips(old, book.moved[ev.seatIndex]));
           }
         }
         const swept = events.filter((e) => e.kind === 'collect');
         if (swept.length > 0) {
           seen.collect++;
-          const all = swept.reduce<ChipCount>((sum, e) => addChips(sum, book!.swept[e.seatIndex]!.chips), before.pot);
+          const all = swept.reduce<ChipCount>((sum, e) => addChips(sum, book!.swept[e.seatIndex].chips), before.pot);
           expect(book.potWithReturn ?? book.pot).toEqual(all);
           expect(book.bets).toEqual({});
         }
         const back = events.find((e) => e.kind === 'return');
         if (back) {
           seen.ret++;
-          expect(valueOf(book.returned[back.seatIndex]!)).toBeGreaterThan(0);
+          expect(valueOf(book.returned[back.seatIndex])).toBeGreaterThan(0);
         }
         const wins = events.filter((e) => e.kind === 'win');
         if (wins.length > 0) {
           seen.win++;
           if (wins.length > 1) seen.split++;
-          for (const w of wins) expect(valueOf(book.won[w.playerId]!), `${next.handId} ${w.playerId}`).toBeGreaterThan(0);
-          if (wins.length === 1) expect(book.won[wins[0]!.playerId]).toEqual(book.pot);
+          for (const w of wins) expect(valueOf(book.won[w.playerId]), `${next.handId} ${w.playerId}`).toBeGreaterThan(0);
+          if (wins.length === 1) expect(book.won[wins[0].playerId]).toEqual(book.pot);
         }
       }
       prev = next;

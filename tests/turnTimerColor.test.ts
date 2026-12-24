@@ -35,7 +35,7 @@ describe('getTurnTimerColor', () => {
     // monotone fade of the blue channel while the time runs out
     let last = 256;
     for (let p = 1; p >= 0; p -= 0.01) {
-      const b = rgb(p)[2]!;
+      const b = rgb(p)[2];
       expect(b).toBeLessThanOrEqual(last + 1);
       last = b;
     }
@@ -43,7 +43,7 @@ describe('getTurnTimerColor', () => {
     for (let p = 0; p < 1; p += 0.005) {
       const a = rgb(p);
       const b = rgb(p + 0.005);
-      expect(Math.abs(a[0]! - b[0]!) + Math.abs(a[1]! - b[1]!) + Math.abs(a[2]! - b[2]!)).toBeLessThan(12);
+      expect(Math.abs(a[0] - b[0]) + Math.abs(a[1] - b[1]) + Math.abs(a[2] - b[2])).toBeLessThan(12);
     }
   });
 

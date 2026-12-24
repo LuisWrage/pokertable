@@ -151,7 +151,7 @@ export default function ChipLeaderboard({ state, mySeatIndex, showBB }: Props) {
 
   const bb = state.config.bigBlind;
   const fmt = (v: number) => fmtAmount(v, bb, showBB);
-  const leader = rows[0]!;
+  const leader = rows[0];
 
   return (
     <section

@@ -13,7 +13,7 @@ const names = (p: Parties, key = ana.key) => p.viewFor(key)?.members.map((m) => 
 function three(): Parties {
   const p = new Parties([], () => 0.5);
   p.invite(ana, ben, 0);
-  p.answer(ben.key, p.invitesFor(ben.key)[0]!.id, true, 10);
+  p.answer(ben.key, p.invitesFor(ben.key)[0].id, true, 10);
   p.invite(ana, mina, 10, { answer: { at: 20, yes: true } });
   p.tick(20, always, always);
   p.drain();
@@ -28,14 +28,14 @@ describe('an invitation', () => {
     expect(p.viewFor(ben.key)).toBeNull();
     const [invite] = p.invitesFor(ben.key);
     expect(invite).toMatchObject({ from: 'Ana', names: ['Ana'], table: null });
-    expect(p.answer(ben.key, invite!.id, true, 10)).toBe(true);
+    expect(p.answer(ben.key, invite.id, true, 10)).toBe(true);
     expect(names(p, ben.key)).toEqual(['Ana*', 'Ben']);
     expect(p.viewFor(ben.key)!.leads).toBe(false);
     expect(p.drain().notes).toEqual([{ to: ana.key, note: { kind: 'party-yes', name: 'Ben' } }]);
   });
 
   it('ends with a no or without an answer, and nobody is left in a party alone', () => {
-    for (const end of [(p: Parties) => p.answer(ben.key, p.invitesFor(ben.key)[0]!.id, false, 10), (p: Parties) => p.tick(INVITE_MS, always, always)]) {
+    for (const end of [(p: Parties) => p.answer(ben.key, p.invitesFor(ben.key)[0].id, false, 10), (p: Parties) => p.tick(INVITE_MS, always, always)]) {
       const p = new Parties();
       p.invite(ana, ben, 0);
       end(p);
@@ -49,13 +49,13 @@ describe('an invitation', () => {
     const p = new Parties();
     const guests = Array.from({ length: MAX_PARTY }, (_, i) => person(`G${i}`));
     expect(guests.map((g) => p.invite(ana, g, 0))).toEqual(['asked', 'asked', 'asked', 'asked', 'asked', 'full']);
-    expect(p.invite(ana, guests[0]!, 0)).toBe('already');
+    expect(p.invite(ana, guests[0], 0)).toBe('already');
   });
 
   it('may come from any member and takes somebody out of the party before', () => {
     const p = three();
     p.invite(cem, ben, 30);
-    p.answer(ben.key, p.invitesFor(ben.key)[0]!.id, true, 40);
+    p.answer(ben.key, p.invitesFor(ben.key)[0].id, true, 40);
     expect(names(p, ben.key)).toEqual(['Cem*', 'Ben']);
     expect(names(p)).toEqual(['Ana*', 'Mina']);
   });

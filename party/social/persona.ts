@@ -145,11 +145,11 @@ const RANKS = [...'AKQJT98765432'];
 /** Five cards that make this hand, others for every player. */
 function dealt(line: Line, r: () => number): CardCode[] {
   const shape = line.cards!;
-  const places = [...new Set(shape.map((c) => c[0]!))];
+  const places = [...new Set(shape.map((c) => c[0]))];
   const inARow = line.id === 'straight' || line.id === 'straightFlush' || line.id === 'royalFlush';
   const draw = (from: string[], n: number) => {
     const rest = [...from];
-    return Array.from({ length: n }, () => rest.splice(Math.floor(r() * rest.length), 1)[0]!);
+    return Array.from({ length: n }, () => rest.splice(Math.floor(r() * rest.length), 1)[0]);
   };
   const high = (list: string[]) => [...list].sort((a, b) => RANKS.indexOf(a) - RANKS.indexOf(b));
   let ranks: string[];
@@ -157,15 +157,15 @@ function dealt(line: Line, r: () => number): CardCode[] {
     const top = line.id === 'royalFlush' ? 0 : 1 + Math.floor(r() * 8);
     ranks = RANKS.slice(top, top + 5);
   } else if (line.id === 'flush') {
-    do ranks = high(draw(RANKS, 5)); while (RANKS.indexOf(ranks[4]!) - RANKS.indexOf(ranks[0]!) === 4 || ranks.join('') === 'A5432');
+    do ranks = high(draw(RANKS, 5)); while (RANKS.indexOf(ranks[4]) - RANKS.indexOf(ranks[0]) === 4 || ranks.join('') === 'A5432');
   } else {
     // The made ranks first, then the others, highest first. Two pairs begin with the higher one.
-    const made = new Set(shape.slice(0, line.made).map((c) => c[0]!)).size;
+    const made = new Set(shape.slice(0, line.made).map((c) => c[0])).size;
     const drawn = draw(RANKS, places.length);
     ranks = [...(line.id === 'twoPair' ? high(drawn.slice(0, made)) : drawn.slice(0, made)), ...high(drawn.slice(made))];
   }
   const suits = draw([...'SHDC'], 4);
-  return shape.map((c) => `${ranks[places.indexOf(c[0]!)]}${suits['SHDC'.indexOf(c[1]!)]}` as CardCode);
+  return shape.map((c) => `${ranks[places.indexOf(c[0])]}${suits['SHDC'.indexOf(c[1])]}` as CardCode);
 }
 
 /** The strongest hand anybody would have won with after so many hands: each kind comes as often as it does at the tables. */

@@ -20,9 +20,9 @@ function browser() {
   const take = (res: Response) => {
     for (const line of res.headers.getSetCookie()) {
       const [pair, ...attrs] = line.split(';');
-      const [name, value] = pair!.split('=');
-      if (attrs.some(a => a.trim() === 'Max-Age=0')) jar.delete(name!.trim());
-      else jar.set(name!.trim(), value!.trim());
+      const [name, value] = pair.split('=');
+      if (attrs.some(a => a.trim() === 'Max-Age=0')) jar.delete(name.trim());
+      else jar.set(name.trim(), value.trim());
     }
     return res;
   };
@@ -49,7 +49,7 @@ function provider(users: Record<string, { sub?: string; id?: string; name?: stri
       const code = new URLSearchParams(body).get('code')!;
       return users[code] ? Response.json({ access_token: `tok-${code}` }) : new Response('bad', { status: 400 });
     }
-    const code = (init?.headers as Record<string, string>).Authorization.replace('Bearer tok-', '');
+    const code = (init!.headers as Record<string, string>).Authorization.replace('Bearer tok-', '');
     return Response.json(users[code]);
   };
   return { f, calls };
@@ -94,7 +94,7 @@ describe('Google / Discord sign-in', () => {
     expect(first.to.searchParams.get('scope')).toBe('openid profile');
     expect(first.to.searchParams.get('code_challenge_method')).toBe('S256');
     expect(first.back.search).toBe('?konto=neu');
-    expect(new URLSearchParams(calls[0]!.body).get('code_verifier')).toMatch(/^[A-Za-z0-9_-]{43}$/);
+    expect(new URLSearchParams(calls[0].body).get('code_verifier')).toMatch(/^[A-Za-z0-9_-]{43}$/);
     expect(b.jar.has('__Host-pt_session')).toBe(true);
     expect(b.jar.has('__Host-pt_oauth')).toBe(false);
 
@@ -121,8 +121,8 @@ describe('Google / Discord sign-in', () => {
     expect(r.to.origin + r.to.pathname).toBe('https://discord.com/oauth2/authorize');
     expect(r.to.searchParams.get('scope')).toBe('identify');
     expect(r.to.searchParams.has('code_challenge')).toBe(false);
-    expect(calls[0]!.url).toBe('https://discord.com/api/oauth2/token');
-    expect(new URLSearchParams(calls[0]!.body).has('code_verifier')).toBe(false);
+    expect(calls[0].url).toBe('https://discord.com/api/oauth2/token');
+    expect(new URLSearchParams(calls[0].body).has('code_verifier')).toBe(false);
     expect((await (await b.get('/api/account/me', e)).json()).account).toMatchObject({ name: 'Luis D', logins: ['discord'] });
   });
 
@@ -241,7 +241,7 @@ describe('guest migration and profile', () => {
     expect(account.loadout).toEqual({ deck: 'deck_indigo_wave', frame: 'frame_bamboo' });
     const devices = rows<{ guest_id: string; kind: string; snapshot: string | null }>(db.db, 'SELECT guest_id, kind, snapshot FROM account_devices ORDER BY kind');
     expect(devices.map(d => [d.guest_id, d.kind])).toEqual([[guest.competitiveId, 'competitive'], [guest.matchId, 'match']]);
-    expect(JSON.parse(devices[1]!.snapshot!)).toMatchObject({ name: 'Tischkönig', profile: { bankroll: 5000, rp: 1200 } });
+    expect(JSON.parse(devices[1].snapshot!)).toMatchObject({ name: 'Tischkönig', profile: { bankroll: 5000, rp: 1200 } });
   });
 
   it('an existing account keeps its own name and look; a guest id stays with the first account', async () => {

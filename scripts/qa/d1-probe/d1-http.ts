@@ -21,9 +21,9 @@ async function post(body: unknown): Promise<Array<{ results: Record<string, unkn
 class Stmt {
   constructor(readonly sql: string, readonly params: unknown[] = []) {}
   bind(...values: unknown[]) { return new Stmt(this.sql, values); }
-  async all<T>() { return { results: (await post({ sql: this.sql, params: this.params }))[0]!.results as T[] }; }
+  async all<T>() { return { results: (await post({ sql: this.sql, params: this.params }))[0].results as T[] }; }
   async first<T>() { return ((await this.all<T>()).results[0] ?? null) as T | null; }
-  async run() { return { meta: (await post({ sql: this.sql, params: this.params }))[0]!.meta }; }
+  async run() { return { meta: (await post({ sql: this.sql, params: this.params }))[0].meta }; }
 }
 
 const db = {

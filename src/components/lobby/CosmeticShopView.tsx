@@ -467,7 +467,7 @@ function buildTryOn(
             label: 'Tragen',
             enabled: true,
             run: () => {
-              actions.wear({ [slot]: choice.value } as Partial<CosmeticLoadout>);
+              actions.wear({ [slot]: choice.value });
               actions.close();
             },
           }

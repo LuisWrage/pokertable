@@ -9,14 +9,14 @@ vi.mock('partyserver', () => ({
   getServerByName: vi.fn(),
   /** The real one asks the hook that fits and hands the request to the room. */
   routePartykitRequest: async (r: Request, _env: unknown, hooks: { onBeforeConnect: Hook; onBeforeRequest: Hook }) => {
-    const lobby = { className: 'Main', name: new URL(r.url).pathname.split('/')[3]! };
+    const lobby = { className: 'Main', name: new URL(r.url).pathname.split('/')[3] };
     const passed = await (r.headers.get('Upgrade') ? hooks.onBeforeConnect : hooks.onBeforeRequest)(r, lobby);
     return passed instanceof Response ? passed : new Response('room', { status: 200 });
   },
 }));
 const [worker, directory] = ['../worker/index.ts', '../worker/matchDirectory.ts'];
-const { default: site } = await import(worker!);
-const { MatchDirectory } = await import(directory!);
+const { default: site } = await import(worker);
+const { MatchDirectory } = await import(directory);
 
 const RULES = { sb: 25, bb: 50, stack: 5000, timer: 30, seats: 6 };
 let env: { MatchDirectory: { idFromName: () => number; get: () => unknown } };

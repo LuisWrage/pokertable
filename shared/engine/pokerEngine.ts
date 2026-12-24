@@ -44,8 +44,8 @@ export interface PayoutResult {
 function secureRandomBelow(bound: number, draw: Uint32Array<ArrayBuffer>): number {
   const limit = 2 ** 32 - (2 ** 32 % bound);
   do crypto.getRandomValues(draw);
-  while (draw[0]! >= limit);
-  return draw[0]! % bound;
+  while (draw[0] >= limit);
+  return draw[0] % bound;
 }
 
 /** Cryptographically unbiased Fisher-Yates shuffle (server-only!) */
@@ -53,7 +53,7 @@ export function createShuffledDeck(): CardCode[] {
   const deck: CardCode[] = [];
   for (const s of SUITS) {
     for (const r of RANKS) {
-      deck.push(`${r}${s}` as CardCode);
+      deck.push(`${r}${s}`);
     }
   }
   const draw = new Uint32Array(1);

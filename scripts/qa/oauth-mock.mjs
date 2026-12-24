@@ -23,7 +23,7 @@ const send = (res, status, body, headers = {}) => {
   res.end(typeof body === 'string' ? body : JSON.stringify(body));
 };
 
-createServer(async (req, res) => {
+async function answer(req, res) {
   const url = new URL(req.url, `http://localhost:${port}`);
   const [, provider, ...rest] = url.pathname.split('/');
   const action = rest.join('/');
@@ -69,4 +69,6 @@ createServer(async (req, res) => {
     return send(res, 200, userInfo(provider, t.user));
   }
   send(res, 404, { error: 'not found' });
-}).listen(port, () => console.log(`oauth mock on :${port}`));
+}
+
+createServer((req, res) => void answer(req, res)).listen(port, () => console.log(`oauth mock on :${port}`));

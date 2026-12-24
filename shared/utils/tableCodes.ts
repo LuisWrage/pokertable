@@ -24,7 +24,7 @@ export function isListableCode(code: string): boolean {
 /** Invite code of a public table: `CLUB-XXXXX-KKKKKK`. The last part is the key that gives invited guests priority. */
 export function splitInviteCode(code: string): { roomCode: string; inviteKey?: string } {
   const m = /^(CLUB-[A-Z0-9]{5})-([A-Z0-9]{6})$/.exec(code);
-  return m ? { roomCode: m[1]!, inviteKey: m[2]! } : { roomCode: code };
+  return m ? { roomCode: m[1], inviteKey: m[2] } : { roomCode: code };
 }
 
 export function generateRoomCode(): string {

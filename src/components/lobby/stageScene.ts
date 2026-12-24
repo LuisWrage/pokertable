@@ -66,7 +66,7 @@ function jitter(seed: number, index: number): number {
 
 /** Real ChipStack columns (clay sprites, edge colours) for a list of denominations and heights. */
 function buildStageColumns(denoms: readonly ChipDenomination[], counts: readonly number[]): ChipColumn[] {
-  const pattern = COLUMN_OFFSETS[Math.min(denoms.length, 4)] ?? COLUMN_OFFSETS[4]!;
+  const pattern = COLUMN_OFFSETS[Math.min(denoms.length, 4)] ?? COLUMN_OFFSETS[4];
   return denoms.map((d, i) => {
     const count = Math.max(1, Math.min(MAX_CHIPS_PER_COLUMN, Math.round(counts[i] ?? 1)));
     const [ox, oy] = pattern[i] ?? [i * 26, 0];

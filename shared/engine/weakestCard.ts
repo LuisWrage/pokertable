@@ -10,7 +10,7 @@ export function weakestOfThree(cards: readonly CardCode[]): number {
   let best = -1;
   cards.forEach((_, i) => {
     const [a, b] = cards.filter((_c, k) => k !== i) as [CardCode, CardCode];
-    const [hi, lo] = [RANKS.indexOf(a[0]!), RANKS.indexOf(b[0]!)].sort((x, y) => y - x) as [number, number];
+    const [hi, lo] = [RANKS.indexOf(a[0]), RANKS.indexOf(b[0])].sort((x, y) => y - x) as [number, number];
     // The class of the hand first, then the higher cards; a shared suit breaks a tie.
     const worth = TIER[classifyStartingHand([a, b])] * 1000 + hi * 20 + lo * 2 + Number(a[1] === b[1]);
     if (worth > best) {

@@ -11,7 +11,7 @@
  */
 const sharp = require('sharp');
 
-(async()=>{
+void (async()=>{
  const [inp,out,sizeS,thrS,minS,padS]=process.argv.slice(2);
  const size=+sizeS, thr=+thrS, minIsland=+minS, pad=+padS;
  const {data,info}=await sharp(inp).removeAlpha().raw().toBuffer({resolveWithObject:true});

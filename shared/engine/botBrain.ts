@@ -232,7 +232,7 @@ export function classifyMadeHand(holeCards: CardCode[], board: CardCode[]): Made
   const ev = evaluateHand(all);
   const hole = holeCards.map(rankOf);
   const boardRanks = board.map(rankOf).sort((x, y) => y - x);
-  const topBoard = boardRanks[0]!;
+  const topBoard = boardRanks[0];
   const boardCount = new Map<number, number>();
   for (const r of boardRanks) boardCount.set(r, (boardCount.get(r) ?? 0) + 1);
   const isPocketPair = hole[0] === hole[1];
@@ -246,7 +246,7 @@ export function classifyMadeHand(holeCards: CardCode[], board: CardCode[]): Made
     return 'monster';
   }
   if (ev.category === 3) {
-    const trip = ev.tiebreakers[0]!;
+    const trip = ev.tiebreakers[0];
     if (hole.includes(trip)) return 'monster'; // set or trips with a hole card
     return 'weak'; // trips on the board
   }
@@ -255,7 +255,7 @@ export function classifyMadeHand(holeCards: CardCode[], board: CardCode[]): Made
     const usesHigh = hole.includes(highPair) || (isPocketPair && hole[0] === highPair);
     const usesLow = hole.includes(lowPair) || (isPocketPair && hole[0] === lowPair);
     if (usesHigh && usesLow && !isPocketPair) return 'strong'; // two pair with both hole cards
-    if (isPocketPair) return hole[0]! > topBoard ? 'strong' : 'medium'; // pocket pair over a paired board
+    if (isPocketPair) return hole[0] > topBoard ? 'strong' : 'medium'; // pocket pair over a paired board
     if (usesHigh || usesLow) {
       const pairRank = usesHigh ? highPair : lowPair;
       if ((boardCount.get(pairRank) ?? 0) >= 1 && pairRank === topBoard) return 'medium';
@@ -264,13 +264,13 @@ export function classifyMadeHand(holeCards: CardCode[], board: CardCode[]): Made
     return 'air'; // two pair on the board
   }
   if (ev.category === 1) {
-    const pair = ev.tiebreakers[0]!;
+    const pair = ev.tiebreakers[0];
     if (isPocketPair) {
-      if (hole[0]! > topBoard) return 'strong'; // overpair
-      return hole[0]! >= (boardRanks[1] ?? 0) ? 'medium' : 'weak';
+      if (hole[0] > topBoard) return 'strong'; // overpair
+      return hole[0] >= (boardRanks[1] ?? 0) ? 'medium' : 'weak';
     }
     if (!hole.includes(pair)) return 'air'; // pair on the board only
-    const kicker = hole[0] === pair ? hole[1]! : hole[0]!;
+    const kicker = hole[0] === pair ? hole[1] : hole[0];
     if (pair === topBoard) return kicker >= 11 || pair === 14 ? 'strong' : 'medium';
     if (pair === boardRanks[1]) return 'medium';
     return 'weak';

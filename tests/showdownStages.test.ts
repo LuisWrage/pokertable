@@ -12,7 +12,7 @@ const table = (over: Partial<PublicTableState>): PublicTableState => ({
   actionSeq: 9, street: 'river', board: ['3C', 'JH', '6S', '5S', 'KC'], potTotal: 60, sidePots: [], dealerSeatIndex: 0,
   sbSeatIndex: 0, bbSeatIndex: 1, activeSeatIndex: 0, turnDeadlineTs: 1, currentHighBet: 20, minRaiseTo: 40,
   seats: [], ledger: [], lastHandLog: null, pendingRebuys: [], ...over,
-} as PublicTableState);
+});
 
 // River: Sora bet 20, the hero (8d 7h) is on the clock.
 const before = table({
@@ -128,7 +128,7 @@ describe('all-in runout', () => {
   });
 
   it('a street of the runout is never staged (the cards already lie open)', () => {
-    expect(stageSnapshot(open, { ...open, street: 'flop', board: ['3C', 'JH', '6S'], actionSeq: 5 } as PublicTableState, 0)).toBeNull();
+    expect(stageSnapshot(open, { ...open, street: 'flop', board: ['3C', 'JH', '6S'], actionSeq: 5 }, 0)).toBeNull();
     expect(stageSnapshot(open, open, 0)).toBeNull();
   });
 

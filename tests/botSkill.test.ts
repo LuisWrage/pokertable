@@ -32,10 +32,10 @@ it('low tiers play weaker starts and chase misses more often, never bypass legal
     return {loose,entered,air};
   });
   console.log('2000 seats per band', rates);
-  expect(rates[0]!.loose).toBeGreaterThan(1400);
-  expect(rates[0]!.loose).toBeLessThan(1600);
+  expect(rates[0].loose).toBeGreaterThan(1400);
+  expect(rates[0].loose).toBeLessThan(1600);
   for (const k of ['entered','air'] as const) {
-    expect(rates[0]![k]).toBeGreaterThan(rates[1]![k]);
-    expect(rates[1]![k]).toBeGreaterThan(rates[2]![k]);
+    expect(rates[0][k]).toBeGreaterThan(rates[1][k]);
+    expect(rates[1][k]).toBeGreaterThan(rates[2][k]);
   }
 });

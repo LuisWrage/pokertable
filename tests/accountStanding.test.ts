@@ -38,7 +38,7 @@ describe('the profile of this browser', () => {
 });
 
 describe('asking the server', () => {
-  const answers = (...list: ServerAnswer[]) => vi.fn(async () => list.length > 1 ? list.shift()! : list[0]!);
+  const answers = (...list: ServerAnswer[]) => vi.fn(async () => list.length > 1 ? list.shift()! : list[0]);
   const ok = (body: unknown): ServerAnswer => ({ kind: 'ok', body });
   const { signal } = new AbortController();
 

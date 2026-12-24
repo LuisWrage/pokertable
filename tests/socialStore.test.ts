@@ -101,7 +101,7 @@ describe('what pops up by itself', () => {
     social.start();
     for (const name of ['A', 'B', 'C', 'D']) line.push({ type: 'note', note: { kind: 'party-yes', name } });
     expect(notices.get().lines.map((l) => l.note.name)).toEqual(['B', 'C', 'D']);
-    notices.drop(notices.get().lines[1]!.key);
+    notices.drop(notices.get().lines[1].key);
     expect(notices.get().lines.map((l) => l.note.name)).toEqual(['B', 'D']);
   });
 });

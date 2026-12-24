@@ -6,7 +6,7 @@ import { buildRoomConfig, parseSetupFromJson, type SavedSetup, type SetupStore }
 import { tableSkinFor, DEFAULT_SETUP } from '../src/components/lobby/tableSetup';
 import { catalog } from '../shared/config/catalog.config';
 import { DEFAULT_TABLE_SKIN, equipState, sanitizeLoadout, TABLE_SKIN_IDS, tableArt, tableLoadout, tableSkinOrDefault } from '../shared/cosmetics/loadout';
-import type { ClientMessage, PublicTableState, ServerMessage } from '../shared/types/protocol';
+import type { ClientMessage, ServerMessage } from '../shared/types/protocol';
 
 const RULES = { sb: 5, bb: 10, stack: 1000, timer: 25, seats: 6 };
 const GREEN = 'table_heritage_green';
@@ -18,7 +18,7 @@ function room(roomCode = 'CLUB-SKIN2') {
   return () => {
     const inbox = new Map<string, ServerMessage[]>();
     const table = new PokerTable({ roomCode, setupStore, transport: { send: (conn, msg) => { inbox.set(conn, [...(inbox.get(conn) ?? []), msg]); } } });
-    const skin = (conn: string) => (inbox.get(conn) ?? []).flatMap((m) => (m.type === 'state:sync' ? [(m.state as PublicTableState).config.tableSkinId] : [])).at(-1);
+    const skin = (conn: string) => (inbox.get(conn) ?? []).flatMap((m) => (m.type === 'state:sync' ? [(m.state).config.tableSkinId] : [])).at(-1);
     const send = (conn: string, msg: ClientMessage) => table.handleRaw(conn, JSON.stringify(msg));
     return { table, skin, send };
   };

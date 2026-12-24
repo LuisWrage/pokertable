@@ -55,7 +55,7 @@ const BB = 100;
 const STACK = 100 * BB;
 
 function pick<T>(rng: RngState, list: T[]): T {
-  return list[Math.floor(nextFloat(rng) * list.length)]!;
+  return list[Math.floor(nextFloat(rng) * list.length)];
 }
 
 function stats(values: number[]) {
@@ -68,7 +68,7 @@ function stats(values: number[]) {
 function correlation(xs: number[], ys: number[]): number | null {
   const a = stats(xs), b = stats(ys);
   if (a.sd === 0 || b.sd === 0) return null;
-  return xs.reduce((s, x, i) => s + (x - a.mean) * (ys[i]! - b.mean), 0) / (xs.length * a.sd * b.sd);
+  return xs.reduce((s, x, i) => s + (x - a.mean) * (ys[i] - b.mean), 0) / (xs.length * a.sd * b.sd);
 }
 
 export type Variant = 'baseline' | 'reset' | 'bias' | 'symmetric';
@@ -124,7 +124,7 @@ export function simulateDrift(input: Partial<DriftOptions> = {}, study?: Variant
   const waiting = [...ids];
   const tables: string[][] = Array.from({ length: o.tables }, () => {
     const seats: string[] = [];
-    for (let s = 0; s < 6; s++) seats.push(waiting.splice(Math.floor(nextFloat(rng) * waiting.length), 1)[0]!);
+    for (let s = 0; s < 6; s++) seats.push(waiting.splice(Math.floor(nextFloat(rng) * waiting.length), 1)[0]);
     return seats;
   });
 
@@ -142,11 +142,11 @@ export function simulateDrift(input: Partial<DriftOptions> = {}, study?: Variant
 
   for (let h = 0; h < o.handsPerTable; h++) {
     for (let t = 0; t < tables.length; t++) {
-      const seats = tables[t]!;
+      const seats = tables[t];
       clock += 1000;
       const net = new Map(seats.map(id => [id, 0]));
       const button = h % 6;
-      const sb = seats[(button + 1) % 6]!, bbSeat = seats[(button + 2) % 6]!;
+      const sb = seats[(button + 1) % 6], bbSeat = seats[(button + 2) % 6];
       const contestants = new Set<string>();
       const contested = nextFloat(rng) < 0.85;
       if (contested) {
@@ -163,8 +163,8 @@ export function simulateDrift(input: Partial<DriftOptions> = {}, study?: Variant
       const pool = contested ? [...contestants] : [bbSeat];
       const weights = pool.map(id => Math.exp(skill.get(id)!));
       let r = nextFloat(rng) * weights.reduce((s, w) => s + w, 0);
-      let winner = pool[pool.length - 1]!;
-      for (let i = 0; i < pool.length; i++) { if ((r -= weights[i]!) < 0) { winner = pool[i]!; break; } }
+      let winner = pool[pool.length - 1];
+      for (let i = 0; i < pool.length; i++) { if ((r -= weights[i]) < 0) { winner = pool[i]!; break; } }
       net.set(winner, net.get(winner)! + pot);
 
       tableHands += 1;
@@ -179,7 +179,7 @@ export function simulateDrift(input: Partial<DriftOptions> = {}, study?: Variant
 
       for (let s = 0; s < 6; s++) {
         if (nextFloat(rng) >= o.exitPct) continue;
-        const leaving = seats[s]!;
+        const leaving = seats[s];
         blocksPosted += engine.exit(leaving, clock + 600).filter(f => f.type === 'blockPosted').length;
         exits += 1;
         waiting.push(leaving);
@@ -199,7 +199,7 @@ export function simulateDrift(input: Partial<DriftOptions> = {}, study?: Variant
     let budget = afterReset.reduce((sum, value) => sum + START_MILLI - value, 0);
     for (let i=0; i<afterReset.length; i++) {
       const add = Math.trunc(budget / (afterReset.length - i));
-      afterReset[i] = afterReset[i]! + add;
+      afterReset[i] = afterReset[i] + add;
       budget -= add;
     }
   }

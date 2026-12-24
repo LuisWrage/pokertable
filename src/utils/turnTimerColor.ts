@@ -43,8 +43,8 @@ export function getTurnTimerColor(progress: number): TurnTimerColor {
   const p = Number.isFinite(progress) ? Math.min(1, Math.max(0, progress)) : 1;
   let rgb: Rgb = WHITE;
   for (let i = 1; i < STOPS.length; i++) {
-    const [p1, c1] = STOPS[i]!;
-    const [p0, c0] = STOPS[i - 1]!;
+    const [p1, c1] = STOPS[i];
+    const [p0, c0] = STOPS[i - 1];
     if (p <= p1) {
       rgb = mix(c0, c1, p1 === p0 ? 0 : (p - p0) / (p1 - p0));
       break;

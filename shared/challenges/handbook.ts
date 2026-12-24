@@ -62,14 +62,14 @@ export interface LineStanding {
 export function standingOf(line: Line, wins: number): LineStanding {
   let rest = Math.max(0, Math.floor(wins));
   let full = 0;
-  while (full < line.stages.length && rest >= line.stages[full]!) rest -= line.stages[full++]!;
+  while (full < line.stages.length && rest >= line.stages[full]) rest -= line.stages[full++];
   const done = full === line.stages.length;
-  const goal = line.stages[done ? full - 1 : full]!;
+  const goal = line.stages[done ? full - 1 : full];
   return {
     full,
     count: done ? goal : rest,
     goal,
-    nextRp: done ? 0 : line.rp[full]!,
+    nextRp: done ? 0 : line.rp[full],
     earnedRp: line.rp.slice(0, full).reduce((a, b) => a + b, 0),
     done,
   };
@@ -77,7 +77,7 @@ export function standingOf(line: Line, wins: number): LineStanding {
 
 /** What a stage of `wins` wins is worth when one win comes once in `oneIn` dealt hands. One pair is the measure. */
 export function stageRp(oneIn: number, wins: number): number {
-  return Math.round(Math.sqrt((oneIn * wins) / HANDBOOK[0]!.oneIn!));
+  return Math.round(Math.sqrt((oneIn * wins) / HANDBOOK[0].oneIn!));
 }
 
 /** RP of all full stages and RP there are, over several lines. */

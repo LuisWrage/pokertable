@@ -22,7 +22,7 @@ function room(seed: number, timings: object = { botArrivalMs: 100 }) {
     roomCode: 'CLUB-TEST1',
     deckFactory: () => {
       const d = createShuffledDeck().sort();
-      for (let i = d.length - 1; i > 0; i--) { const j = Math.floor(rand() * (i + 1)); [d[i], d[j]] = [d[j]!, d[i]!]; }
+      for (let i = d.length - 1; i > 0; i--) { const j = Math.floor(rand() * (i + 1)); [d[i], d[j]] = [d[j], d[i]]; }
       return d;
     },
     botRng: randomFrom(seed),
@@ -179,9 +179,9 @@ describe('public table', () => {
     const [a, b] = h.state('host').seats.filter((s) => s && s.name !== 'Host').map((s) => s!.playerId);
     const there = (id: string) => h.state('host').seats.some((s) => s?.playerId === id);
     await h.send('host', { type: 'admin:kick', playerId: a });
-    expect(there(a!)).toBe(false);
+    expect(there(a)).toBe(false);
     await h.send('host', { type: 'admin:forceSitOut', playerId: b });
-    expect(await h.until(() => !there(b!), ['host'])).toBe(true);
+    expect(await h.until(() => !there(b), ['host'])).toBe(true);
     h.table.dispose();
   });
 

@@ -47,7 +47,7 @@ export function buildSeasonLeaderboard(local: LocalPlayerEntry | null, field: re
   entries.sort((a, b) => b.rp - a.rp || Number(b.isYou) - Number(a.isYou) || b.netBb - a.netBb);
   let position = 0;
   return entries.map((e, i) => {
-    if (i === 0 || entries[i - 1]!.rp !== e.rp) position = i + 1;
+    if (i === 0 || entries[i - 1].rp !== e.rp) position = i + 1;
     return { ...e, position, rank: getRankForRp(e.rp, position) };
   });
 }

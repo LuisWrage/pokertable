@@ -112,7 +112,7 @@ describe('season book', () => {
 
   it('gives the rim of the Meister only to the best places of the season', async () => {
     const { book } = withAccount('acc_a', 'acc_b');
-    const at25 = seasonFieldAt(NOW).map((p) => p.rp).sort((a, b) => b - a)[MEISTER_TOP_N - 1]!;
+    const at25 = seasonFieldAt(NOW).map((p) => p.rp).sort((a, b) => b - a)[MEISTER_TOP_N - 1];
     const diamond = 2600;
     const session = (id: string, rpDelta: number) => book.settle(id, `s-${id}`, { rpDelta, hands: 20, netBb: 0, early: false }, NOW);
     await session('acc_a', Math.max(diamond, at25 + 1));

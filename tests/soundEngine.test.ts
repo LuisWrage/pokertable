@@ -79,7 +79,7 @@ function engine(opts: { now?: () => number; random?: () => number } = {}) {
     audioContext: fake.Ctor,
     storage: memoryStorage(),
     autoUnlock: false,
-    fetchAsset: async (url) => new TextEncoder().encode(url).buffer as ArrayBuffer,
+    fetchAsset: async (url) => new TextEncoder().encode(url).buffer,
     ...opts,
   });
   return { e, started: fake.started };
@@ -192,10 +192,10 @@ describe('soundEngine', () => {
       },
     });
     await e.preload();
-    expect(e.hasBuffer(SOUND_ASSET_IDS[0]!)).toBe(false);
+    expect(e.hasBuffer(SOUND_ASSET_IDS[0])).toBe(false);
     offline = false;
     await e.preload();
-    expect(e.hasBuffer(SOUND_ASSET_IDS[0]!)).toBe(true);
+    expect(e.hasBuffer(SOUND_ASSET_IDS[0])).toBe(true);
     await e.preload();
     expect(requests).toBe(2 * SOUND_ASSET_IDS.length);
   });
@@ -284,7 +284,7 @@ describe('sound after an app switch (iOS interruption)', () => {
       closed = false;
       constructor() {
         super();
-        made.push(this as unknown as (typeof made)[number]);
+        made.push(this);
       }
       resume() {
         this.resumes++;

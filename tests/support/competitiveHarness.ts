@@ -26,7 +26,7 @@ export function competitiveHarness(o: { roomCode?: string; storage?: RoomStorage
         const d = createShuffledDeck().sort();
         for (let i = d.length - 1; i > 0; i--) {
           const j = Math.floor(rand() * (i + 1));
-          [d[i], d[j]] = [d[j]!, d[i]!];
+          [d[i], d[j]] = [d[j], d[i]];
         }
         return d;
       };

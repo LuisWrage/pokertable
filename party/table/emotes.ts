@@ -94,7 +94,7 @@ export class Emotes {
       fromSeatIndex,
       targetSeatIndex,
       thrownAt: ts,
-      ...(this.table.state.seats[fromSeatIndex]?.throw ? { motif: this.table.state.seats[fromSeatIndex]!.throw } : {}),
+      ...(this.table.state.seats[fromSeatIndex]?.throw ? { motif: this.table.state.seats[fromSeatIndex].throw } : {}),
     });
   }
 }

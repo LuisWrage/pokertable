@@ -204,7 +204,7 @@ function weightedArchetype(rng: RngState): Archetype {
   const entries = Object.entries(PROFILES.stylePct) as Array<[Archetype, number]>;
   let r = nextFloat(rng) * entries.reduce((s, [, w]) => s + w, 0);
   for (const [k, w] of entries) if ((r -= w) < 0) return k;
-  return entries[entries.length - 1]![0];
+  return entries[entries.length - 1][0];
 }
 
 function sortedProfiles(s: SchedulerState): SimProfile[] {
@@ -284,7 +284,7 @@ function plan(c: Ctx, t: number) {
   const ready = sortedProfiles(s).filter(p => p.state === 'idle' && p.nextActiveMs <= t)
     .sort((a, b) => a.nextActiveMs - b.nextActiveMs || (a.id < b.id ? -1 : 1));
   for (let n = 0; n < ready.length && active < target && n < o.maxJoinsPerPlan; n++, active++) {
-    const p = ready[n]!;
+    const p = ready[n];
     const open = sortedTables(s).filter(tb => tb.seats.filter(Boolean).length < TABLE.target);
     const fitting = open.filter(tb => tb.id !== p.lastTableId);
     let table = (fitting.length ? fitting : open)
@@ -318,20 +318,20 @@ function playHand(c: Ctx, table: SimTable, t: number) {
   const ids = table.seats.filter((x): x is string => x !== null);
   if (ids.length < 2) { table.nextHandMs = null; return; }
   const bb = table.bigBlind;
-  const players = ids.map(id => s.profiles[id]!);
+  const players = ids.map(id => s.profiles[id]);
   // Refill between hands (not part of the hand result), as in balancing.stacks.
   for (const p of players) if (p.chips < STACKS.refillBelowBB * bb) p.chips = STACKS.startBB * bb;
   const start = players.map(p => p.chips);
   const contest = players.length === 2 ? players : players.filter(() => nextFloat(rng) < 0.45);
   const contestants = contest.length >= 2 ? contest : players.slice(0, 2);
   const stake = Math.min(...contestants.map(p => p.chips), Math.max(bb, Math.round(bb * (1 + nextFloat(rng) * 12))));
-  const winner = contestants[nextInt(rng, 0, contestants.length - 1)]!;
+  const winner = contestants[nextInt(rng, 0, contestants.length - 1)];
   for (const p of contestants) p.chips -= stake;
   winner.chips += stake * contestants.length;
   table.handNo += 1;
   c.hands.push({
     handId: `${table.id}-h${table.handNo}`, pool: 'simulation', tableId: table.id, startedMs: t, bigBlind: bb,
-    results: players.map((p, i) => ({ profileId: p.id, kind: 'ai', startChips: start[i]!, endChips: p.chips })),
+    results: players.map((p, i) => ({ profileId: p.id, kind: 'ai', startChips: start[i], endChips: p.chips })),
   });
   for (const p of players) {
     p.handsDone += 1;

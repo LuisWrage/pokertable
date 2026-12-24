@@ -24,7 +24,7 @@ function pick<T extends string>(weights: Readonly<Record<T, number>>, rng: Rng):
   const entries = Object.entries(weights) as Array<[T, number]>;
   let r = rng() * entries.reduce((sum, [, w]) => sum + w, 0);
   for (const [key, w] of entries) if ((r -= w) < 0) return key;
-  return entries[entries.length - 1]![0];
+  return entries[entries.length - 1][0];
 }
 
 /** Demand by time of day (Europe/Berlin): evenings are busy, the small hours are quiet. */
@@ -62,7 +62,7 @@ export function drawStayHands(rng: Rng): number {
 
 /** After a hand: does this guest get up? A busted guest often buys in again (the room refills the stack). */
 export function guestLeaves(g: { hands: number; handLimit: number; stack: number; startingStack: number; rebuys: number }, rng: Rng): boolean {
-  if (g.stack <= 0) return g.rebuys >= cfg.rebuyPct.length || rng() * 100 >= cfg.rebuyPct[g.rebuys]!;
+  if (g.stack <= 0) return g.rebuys >= cfg.rebuyPct.length || rng() * 100 >= cfg.rebuyPct[g.rebuys];
   if (g.hands >= g.handLimit) return true;
   return g.stack >= cfg.bigWinStacks * g.startingStack && rng() * 100 < cfg.bigWinLeavePct;
 }

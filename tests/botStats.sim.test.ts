@@ -29,7 +29,7 @@ it.skipIf(!process.env.BOT_STATS)('bot stats per tier', async () => {
     for (let seed = 1; seed <= Number(process.env.BOT_STATS_SEEDS ?? 3); seed++) {
       const rand = randomFrom(seed + 77);
       const table = new PokerTable({ roomCode: `COMP-${tier}-SIM${seed}X`,
-        deckFactory: () => { const d = createShuffledDeck().sort(); for (let i=d.length-1;i>0;i--){const j=Math.floor(rand()*(i+1));[d[i],d[j]]=[d[j]!,d[i]!];} return d; },
+        deckFactory: () => { const d = createShuffledDeck().sort(); for (let i=d.length-1;i>0;i--){const j=Math.floor(rand()*(i+1));[d[i],d[j]]=[d[j],d[i]];} return d; },
         botRng: randomFrom(seed * 31), timings: { botThinkMs: 5, botArrivalMs: 0, autoStartDelayMs: 20, showWindowMs: 20, showdownHoldMs: 20, runoutStepMs: 5 },
         transport: { send() {} } });
       currentHand = () => table.debugServerState().handId + '@' + seed;

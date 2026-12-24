@@ -17,7 +17,7 @@
 import { balancing } from '../config/balancing.config';
 import type { TierId } from '../../shared/competitive/tiers';
 
-export type Pool = 'practice' | 'ranked';
+type Pool = 'practice' | 'ranked';
 export interface Bracket { pool: Pool; tierId: TierId }
 export type Preference = 'existing' | 'fresh';
 

@@ -117,7 +117,7 @@ export function getHeroHandHighlight(holeCards: CardCode[], board: CardCode[]): 
   for (const c of cards) byRank.set(c.rank, [...(byRank.get(c.rank) ?? []), c]);
   const groups = [...byRank.values()].sort((a, b) => b.length - a.length || (b[0]?.rank ?? 0) - (a[0]?.rank ?? 0));
   const quads = groups.find((g) => g.length === 4);
-  if (quads) return result('Four of a Kind', quads, plural(quads[0]!.rank));
+  if (quads) return result('Four of a Kind', quads, plural(quads[0].rank));
 
   const trips = groups.filter((g) => g.length === 3);
   const pairs = groups.filter((g) => g.length === 2);
@@ -127,28 +127,28 @@ export function getHeroHandHighlight(holeCards: CardCode[], board: CardCode[]): 
     const fillers = [...trips.slice(1), ...pairs].sort((a, b) => (b[0]?.rank ?? 0) - (a[0]?.rank ?? 0));
     const fill = fillers[0];
     if (fill) {
-      return result('Full House', [...topTrips, ...fill.slice(0, 2)], `${plural(topTrips[0]!.rank)} full of ${plural(fill[0]!.rank)}`);
+      return result('Full House', [...topTrips, ...fill.slice(0, 2)], `${plural(topTrips[0].rank)} full of ${plural(fill[0].rank)}`);
     }
   }
 
   if (flushCards) {
     const five = flushCards.slice(0, 5);
-    return result('Flush', five, high(five[0]!.rank));
+    return result('Flush', five, high(five[0].rank));
   }
 
   const straight = bestStraight(cards);
-  if (straight) return result('Straight', straight, high(straight[0]!.rank));
+  if (straight) return result('Straight', straight, high(straight[0].rank));
 
-  if (topTrips) return result('Three of a Kind', topTrips, plural(topTrips[0]!.rank));
+  if (topTrips) return result('Three of a Kind', topTrips, plural(topTrips[0].rank));
 
   const [p1, p2] = pairs;
-  if (p1 && p2) return result('Two Pair', [...p1, ...p2], `${plural(p1[0]!.rank)} & ${plural(p2[0]!.rank)}`);
-  if (p1) return result('Pair', p1, plural(p1[0]!.rank));
+  if (p1 && p2) return result('Two Pair', [...p1, ...p2], `${plural(p1[0].rank)} & ${plural(p2[0].rank)}`);
+  if (p1) return result('Pair', p1, plural(p1[0].rank));
 
   // High Card: the five strongest cards; the featured card is the highest one (hole card first on a rank tie).
   const five = cards.slice(0, 5);
-  const topRank = five[0]!.rank;
-  const featured = five.find((c) => c.rank === topRank && hole.has(c.code)) ?? five[0]!;
+  const topRank = five[0].rank;
+  const featured = five.find((c) => c.rank === topRank && hole.has(c.code)) ?? five[0];
   const out = result('High Card', five, high(topRank));
   out.featuredCard = featured.code;
   return out;

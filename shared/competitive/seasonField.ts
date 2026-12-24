@@ -111,12 +111,12 @@ function* sessionsOf(season: Season, dawns: readonly number[], name: string): Ge
   const firstDay = r() < 0.4 ? Math.floor(r() * 3) : Math.floor(-Math.log(1 - r()) * 30);
   const lastDay = r() < 0.12 ? firstDay + 3 + Math.floor(r() * 30) : Infinity;
 
-  const firstWeekday = (dayNumber(dawns[0]!) + 4) % 7; // 1 January 1970 was a Thursday
+  const firstWeekday = (dayNumber(dawns[0]) + 4) % 7; // 1 January 1970 was a Thursday
   const at: Standing = { rp: 0, netBb: 0, hands: 0 };
   const challenges = new AveragePlayer();
 
   for (let day = firstDay; day <= lastDay && day < dawns.length; day++) {
-    const dawn = dawns[day]!;
+    const dawn = dawns[day];
     const weekday = (firstWeekday + day) % 7;
     const mean = perDay * (weekday === 0 || weekday === 6 ? 1.4 : 0.9);
     const today: Array<{ endsAt: number; extra: number; luck: number; stepDown: boolean }> = [];
@@ -150,7 +150,7 @@ function playSeason(season: Season, dawns: readonly number[], name: string, mome
   const read: Array<Standing | null> = [];
   let at: Standing | null = null;
   for (const { endsAt, after } of sessionsOf(season, dawns, name)) {
-    while (read.length < moments.length && moments[read.length]! < endsAt) read.push(at);
+    while (read.length < moments.length && moments[read.length] < endsAt) read.push(at);
     at = after;
   }
   while (read.length < moments.length) read.push(at);

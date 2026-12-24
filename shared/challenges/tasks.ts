@@ -50,10 +50,10 @@ export function tasksAt(now: number): { day: Task; dayEndsAt: number; week: read
   const day = dayNumber(now);
   const week = weekNumber(now);
   return {
-    day: DAILY[(day * DAILY_STRIDE) % DAILY.length]!,
+    day: DAILY[(day * DAILY_STRIDE) % DAILY.length],
     dayEndsAt: startOfDay(day + 1),
     // Lengths 2, 3 and 2: effort changes every week and dare every second one, so the same three come back late.
-    week: [EFFORT[week % EFFORT.length]!, SKILL[week % SKILL.length]!, DARE[Math.floor(week / 2) % DARE.length]!],
+    week: [EFFORT[week % EFFORT.length], SKILL[week % SKILL.length], DARE[Math.floor(week / 2) % DARE.length]],
     weekEndsAt: startOfWeek(week + 1),
   };
 }

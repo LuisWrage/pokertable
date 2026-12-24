@@ -90,7 +90,7 @@ export function countTally(before: SeasonProgress, tally: Tally, now: number): C
     const paid = at.earnedRp - old.earnedRp;
     rp += paid;
     // A stage that became full is shown full, not as the empty next one.
-    if (paid) steps.push(stepOf(line.name, line.stages[at.full - 1]!, line.stages[at.full - 1]!, paid));
+    if (paid) steps.push(stepOf(line.name, line.stages[at.full - 1], line.stages[at.full - 1], paid));
     else if (!QUIET.has(line.id)) steps.push(stepOf(line.name, at.count, at.goal, 0));
   }
 

@@ -108,7 +108,7 @@ export class SocialHub extends DurableObject<HubEnv> {
   private async statesFor(accounts: readonly string[], now: number): Promise<Map<string, SocialState>> {
     const lists = await this.friends.lists(accounts, now);
     const simulated = [...new Set([...lists.values()].flat().flatMap((r) => (r.state === 'friend' && r.person.kind === 'simulated' ? [r.person.name] : [])))];
-    const where = new Map(simulated.length ? (await this.directory.whereabouts(simulated)).map((w, i) => [simulated[i]!, w.presence]) : []);
+    const where = new Map(simulated.length ? (await this.directory.whereabouts(simulated)).map((w, i) => [simulated[i], w.presence]) : []);
     return new Map(accounts.map((account) => [account, this.stateOf(account, lists.get(account) ?? [], where, now)]));
   }
 
@@ -390,7 +390,7 @@ export class SocialHub extends DurableObject<HubEnv> {
     const simulated = this.parties.records().flatMap((p) => p.members.filter((m) => m.simulated && !m.asked).map((m) => ({ party: p, name: m.name })));
     const seated = simulated.filter(({ party }) => party.table).map((s) => ({ name: s.name, table: s.party.table! }));
     const holders = seated.length ? await this.directory.whereabouts(seated.map((s) => s.name)) : [];
-    const gone = new Set(seated.filter((s, i) => holders[i]!.holder !== roomOf(s.table)).map((s) => `${s.table}|${s.name}`));
+    const gone = new Set(seated.filter((s, i) => holders[i].holder !== roomOf(s.table)).map((s) => `${s.table}|${s.name}`));
     for (const p of this.parties.records()) {
       const names = p.members.flatMap((m) => (m.simulated && (m.asked || !p.table) ? [m.name] : []));
       if (names.length) await this.directory.renewRegulars(p.id, names);

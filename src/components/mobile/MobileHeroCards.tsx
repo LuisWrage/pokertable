@@ -80,7 +80,7 @@ const SNAP_BACK = { type: 'spring', stiffness: 300, damping: 28 } as const;
 export default function MobileHeroCards({ g, seat, handId, lookOf, canDragFold, onFold, tabled = NONE_TABLED, dealOrder, dealLead, live = true, turnKey, muckKey }: Props) {
   const reduce = useReducedMotion();
   const isFreshDeal = useDealLedger();
-  const cards = (seat.holeCards?.filter(Boolean) ?? []) as CardCode[];
+  const cards = (seat.holeCards?.filter(Boolean) ?? []);
   const folded = seat.status === 'folded';
   const wrapRef = useRef<HTMLDivElement | null>(null);
   // The pair of the last hand unmounts after the new one is there: its ref cleanup must not clear the new element.

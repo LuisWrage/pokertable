@@ -55,10 +55,10 @@ describe('regular leases', () => {
     expect(l.renew('B', a, 10)).toEqual([]); // held by A
     expect(l.renew('A', a, 10)).toEqual(a);
     l.release('B', a); // B cannot release A's names
-    expect(l.holder(a[0]!, 20)).toBe('A');
-    l.release('A', [a[0]!]);
-    expect(l.holder(a[0]!, 20)).toBeNull();
-    expect(l.holder(a[1]!, 2000)).toBeNull(); // not renewed: expired
+    expect(l.holder(a[0], 20)).toBe('A');
+    l.release('A', [a[0]]);
+    expect(l.holder(a[0], 20)).toBeNull();
+    expect(l.holder(a[1], 2000)).toBeNull(); // not renewed: expired
     expect(l.lease('C', 5, ['kenji'], 2000, rng)).not.toContain('Kenji');
   });
 
@@ -82,7 +82,7 @@ describe('regular leases', () => {
     const l = new RegularLeases(['Kenji', 'Hana']);
     const [n] = l.lease('A', 1, [], 0, () => 0);
     const restored = new RegularLeases(['Kenji', 'Hana'], l.snapshot());
-    expect(restored.holder(n!, 1)).toBe('A');
+    expect(restored.holder(n, 1)).toBe('A');
     expect(restored.lease('B', 2, [], 1, () => 0)).toEqual(['Kenji', 'Hana'].filter(x => x !== n));
   });
 });
@@ -135,7 +135,7 @@ describe('public tables with regulars', () => {
     await vi.advanceTimersByTimeAsync(5 * 60_000 + 10);
     for (const n of seated) expect(l.holder(n, Date.now())).toBeNull();
     // Another room takes one of those names meanwhile; when someone returns to A, its regular leaves.
-    const taken = seated[0]!;
+    const taken = seated[0];
     l.renew('CASUAL-BBBBBBBB', [taken], Date.now());
     await a.t.connect('watch');
     await a.t.prepareRegulars();

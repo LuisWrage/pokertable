@@ -43,7 +43,7 @@ export function useThreeCardHand(state: PublicTableState | null, me: PublicSeatS
       setSettled(handId);
     }, LAY_DOWN_S * 1000);
     return () => window.clearTimeout(t);
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- the two cards never change again within a hand
+    // oxlint-disable-next-line react/exhaustive-deps -- the two cards never change again within a hand
   }, [isTaken, handId, me?.seatIndex]);
 
   const waits = pick?.handId === handId && !isTaken;

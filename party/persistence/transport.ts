@@ -48,14 +48,14 @@ export function ledgerSender(db: D1Like, room: string, log: TransportLog): (d: O
  * deleted. Returns how many rows were removed.
  */
 export function pruneForCapacity(storage: RoomStorageLike, batch = 512): number {
-  const n = storage.sql.exec<{ n: number }>('SELECT count(*) AS n FROM settlement_outbox').toArray()[0]!.n;
+  const n = storage.sql.exec<{ n: number }>('SELECT count(*) AS n FROM settlement_outbox').toArray()[0].n;
   if (n < OUTBOX_LIMIT) return 0;
   const before = n;
   storage.sql.exec(`DELETE FROM settlement_outbox WHERE event_id IN (
     SELECT o.event_id FROM settlement_outbox o WHERE o.delivered_ms IS NOT NULL
     AND NOT EXISTS (SELECT 1 FROM outbox_halts h WHERE h.instance_id = o.instance_id)
     ORDER BY o.delivered_ms LIMIT ?)`, Math.max(batch, n - OUTBOX_LIMIT + 1));
-  return before - storage.sql.exec<{ n: number }>('SELECT count(*) AS n FROM settlement_outbox').toArray()[0]!.n;
+  return before - storage.sql.exec<{ n: number }>('SELECT count(*) AS n FROM settlement_outbox').toArray()[0].n;
 }
 
 export interface TransportRun { sent: number; failed: number; nextAlarmMs: number | null }
@@ -78,7 +78,7 @@ export async function runTransport(storage: RoomStorageLike, nowMs: number,
   pruneForCapacity(storage);
   const firstAck = storage.sql.exec<{ t: number | null }>(`SELECT min(o.delivered_ms) AS t FROM settlement_outbox o
     WHERE o.delivered_ms IS NOT NULL AND NOT EXISTS (SELECT 1 FROM outbox_halts h WHERE h.instance_id = o.instance_id)`)
-    .toArray()[0]!.t;
+    .toArray()[0].t;
   const retry = send ? nextWakeMs(storage) : null;
   const due = Math.min(firstAck === null ? Infinity : firstAck + RETENTION_MS, retry ?? Infinity);
   return { sent, failed, nextAlarmMs: Number.isFinite(due) ? Math.max(nowMs + WAKE_DELAY_MS, due) : null };

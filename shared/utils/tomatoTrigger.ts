@@ -47,17 +47,17 @@ const R = (r: Rank) => cardRank(`${r}S` as CardCode);
 
 /** Pocket pair at or above `minRank` (e.g. 'J' -> JJ, QQ, KK, AA). */
 function isPocketPairAtLeast(hole: CardCode[], minRank: Rank): boolean {
-  return hole.length === 2 && rankOf(hole[0]!) === rankOf(hole[1]!) && rankOf(hole[0]!) >= R(minRank);
+  return hole.length === 2 && rankOf(hole[0]) === rankOf(hole[1]) && rankOf(hole[0]) >= R(minRank);
 }
 
 /** Exactly the two ranks (any order); `suited` true / false / undefined = either. */
 function isCombo(hole: CardCode[], a: Rank, b: Rank, suited?: boolean): boolean {
   if (hole.length !== 2) return false;
-  const ranks = [rankOf(hole[0]!), rankOf(hole[1]!)].sort((x, y) => y - x);
+  const ranks = [rankOf(hole[0]), rankOf(hole[1])].sort((x, y) => y - x);
   const want = [R(a), R(b)].sort((x, y) => y - x);
   if (ranks[0] !== want[0] || ranks[1] !== want[1]) return false;
   if (suited === undefined) return true;
-  return (suitOf(hole[0]!) === suitOf(hole[1]!)) === suited;
+  return (suitOf(hole[0]) === suitOf(hole[1])) === suited;
 }
 
 /** Premium starting hand for the bad-beat rule: JJ+ or AK. */
@@ -93,7 +93,7 @@ function hasTwoPairPlus(hole: CardCode[], board: CardCode[]): boolean {
 function hasTopPairOrOverpair(hole: CardCode[], board: CardCode[]): boolean {
   if (board.length < 3 || hole.length !== 2) return false;
   const top = Math.max(...board.map(rankOf));
-  const [a, b] = [rankOf(hole[0]!), rankOf(hole[1]!)];
+  const [a, b] = [rankOf(hole[0]), rankOf(hole[1])];
   if (a === b && a > top) return true; // overpair
   return a === top || b === top; // top pair
 }

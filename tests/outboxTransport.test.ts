@@ -17,7 +17,7 @@ import { competitiveHarness } from './support/competitiveHarness';
 import { migrationFiles, rows, sqliteD1, sqliteRoomStorage, type FakeD1 } from './support/sqlite';
 
 type Room = ReturnType<typeof sqliteRoomStorage>;
-const n = (db: DatabaseSync, sql: string) => rows<{ n: number }>(db, sql)[0]!.n;
+const n = (db: DatabaseSync, sql: string) => rows<{ n: number }>(db, sql)[0].n;
 
 /** Every ledger invariant that must hold after any sequence of failures. */
 function assertLedger(d1: FakeD1, room: Room) {
@@ -260,7 +260,7 @@ describe('ledger outcomes and logging', () => {
     migrateRoom(room, T);
     const d1 = sqliteD1();
     settleHand(room, base(1, { rake: 2, awards: [{ potNo: 0, playerId: 'p2', chips: 18 }], stacks: { p1: 990, p2: 1008 },
-      results: [base(1).results[0]!, { ...base(1).results[1]!, endChips: 1008 }] }), T);
+      results: [base(1).results[0], { ...base(1).results[1], endChips: 1008 }] }), T);
     await runTransport(room, T, ledgerSender(d1, 'x', () => {}));
     expect(rows(d1.db, 'SELECT rake, in_pot, paid, net FROM hand_conservation')).toEqual([{ rake: 2, in_pot: 20, paid: 18, net: -2 }]);
   });
@@ -305,7 +305,7 @@ describe('migrations on existing data', () => {
     // Replaying a legacy hand through the new code keeps the old digest.
     const old = legacyEvent(2);
     const replay = settleHand(room, { ...old, rake: 0, stacks: {} }, T + 2);
-    expect(replay).toMatchObject({ created: false, seq: 2, digest: sha256Hex(payloads[1]!) });
+    expect(replay).toMatchObject({ created: false, seq: 2, digest: sha256Hex(payloads[1]) });
     // Pending legacy rows (no context) are delivered with a context derived from the event.
     const d1 = sqliteD1();
     d1.db.exec(`INSERT INTO table_instances VALUES ('COMP-BASALT-OLD','COMP-BASALT-OLD','practice','basalt',6,0,NULL)`);
@@ -313,7 +313,7 @@ describe('migrations on existing data', () => {
     d1.db.exec(`INSERT INTO visits(id,instance_id,player_id,seat,status,joined_ms,start_chips,entry_bb)
       VALUES ('v1','COMP-BASALT-OLD','p1',0,'playing',0,1000,10),('v2','COMP-BASALT-OLD','p2',1,'playing',0,1000,10)`);
     d1.db.exec(`INSERT INTO hands(event_id,instance_id,hand_id,pool,seq,bb,started_ms,settled_ms,digest)
-      VALUES ('${legacyEvent(1).eventId}','COMP-BASALT-OLD','h1','practice',1,10,${legacyEvent(1).startedMs},${legacyEvent(1).settledMs},'${sha256Hex(payloads[0]!)}')`);
+      VALUES ('${legacyEvent(1).eventId}','COMP-BASALT-OLD','h1','practice',1,10,${legacyEvent(1).startedMs},${legacyEvent(1).settledMs},'${sha256Hex(payloads[0])}')`);
     const run = await runTransport(room, T + 3, ledgerSender(d1, 'COMP-BASALT-OLD', () => {}));
     expect(run.sent).toBe(2);
     expect(rows(d1.db, 'SELECT seq, rake FROM hands ORDER BY seq')).toEqual([{ seq: 1, rake: 0 }, { seq: 2, rake: 0 }, { seq: 3, rake: 0 }]);
@@ -344,7 +344,7 @@ describe('migrations on existing data', () => {
       INSERT INTO visits(id,instance_id,player_id,seat,status,joined_ms,start_chips,entry_bb) VALUES ('v','i','a',0,'playing',0,100,10);
       INSERT INTO hands VALUES ('e','i','h','practice',1,10,1,2,'d');
       INSERT INTO results VALUES ('e','i','a','v',100,10,10,100,0);`);
-    db.exec('BEGIN;\n' + files[3]!.sql + '\nCOMMIT;');
+    db.exec('BEGIN;\n' + files[3].sql + '\nCOMMIT;');
     expect(rows(db, 'SELECT rake FROM hands')).toEqual([{ rake: 0 }]);
     expect(rows(db, 'SELECT in_pot, paid, net FROM hand_conservation')).toEqual([{ in_pot: 0, paid: 0, net: 0 }]);
   });

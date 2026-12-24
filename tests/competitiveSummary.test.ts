@@ -114,8 +114,8 @@ describe('summary progression: four phases', () => {
     expect(silber.length).toBeGreaterThan(0);
     // No way back once promoted.
     expect(frames.findIndex((f) => f.rank.id === 'silber')).toBe(bronze.length);
-    expect(bronze[bronze.length - 1]!.fraction).toBeGreaterThan(0.93);
-    expect(silber[0]!.fraction).toBeLessThan(0.05);
+    expect(bronze[bronze.length - 1].fraction).toBeGreaterThan(0.93);
+    expect(silber[0].fraction).toBeLessThan(0.05);
     const end = summaryFinalFrame(260, 340);
     expect(end.rank.id).toBe('silber');
     expect(end.fraction).toBeCloseTo((340 - 300) / 500, 6);

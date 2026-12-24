@@ -16,7 +16,7 @@ describe('opening a table before its link is shown', () => {
     vi.stubGlobal('fetch', f);
     await openOwnTable('CLUB-AAAAA', rules);
     expect(f).toHaveBeenCalledOnce();
-    const [path, init] = f.mock.calls[0]!;
+    const [path, init] = f.mock.calls[0];
     expect(path).toBe('/parties/main/CLUB-AAAAA');
     expect(init?.method).toBe('POST');
     expect(parseSetupFromJson(JSON.parse(String(init?.body)))).toMatchObject({

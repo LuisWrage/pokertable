@@ -82,7 +82,7 @@ export default function CompetitiveLobby({ navigate, active, profile, name, onNe
   const reloadWait = msUntilDailyReload(profile.lastDailyReloadAt, now);
 
   const minFor = (t: CompetitiveTier) => calculateRatholingMinBuyIn(t, profile.ratholingLocks, now);
-  const fallbackTier = COMPETITIVE_TIERS.find((t) => !tierLockReason(t, profile.rp, profile.bankroll, minFor(t))) ?? COMPETITIVE_TIERS[0]!;
+  const fallbackTier = COMPETITIVE_TIERS.find((t) => !tierLockReason(t, profile.rp, profile.bankroll, minFor(t))) ?? COMPETITIVE_TIERS[0];
   const tier = (selected ? COMPETITIVE_TIERS.find((t) => t.id === selected) : null) ?? fallbackTier;
   const effMin = minFor(tier);
   const effMax = Math.min(tier.maxBuyIn, profile.bankroll);

@@ -24,7 +24,7 @@ describe('phone sticker row', () => {
     const x = 10 + 45 * 3.5;
     const s = Array.from({ length: 8 }, (_, i) => swellAt(box, 8, i, x));
     expect(Math.max(...s)).toBe(s[3]);
-    expect(s[2]).toBeCloseTo(s[4]!);
+    expect(s[2]).toBeCloseTo(s[4]);
     expect(s[2]).toBeGreaterThan(1);
     expect(s[0]).toBe(1);
     expect(s[7]).toBe(1);
@@ -53,7 +53,7 @@ describe('sticker row through the own stool (phone on its side)', () => {
     expect(l.mode).toBe('row');
     expect(l.points).toHaveLength(STICKER_COUNT);
     const xs = l.points.map((p) => p.x);
-    for (let i = 1; i < xs.length; i++) expect(xs[i]! - xs[i - 1]!).toBeGreaterThanOrEqual(STICKER_ROW_PX);
+    for (let i = 1; i < xs.length; i++) expect(xs[i] - xs[i - 1]).toBeGreaterThanOrEqual(STICKER_ROW_PX);
     expect(Math.min(...xs.map((x) => Math.abs(x - input.cx)))).toBeGreaterThanOrEqual(input.seatR + STICKER_ROW_PX / 2);
     for (const p of l.points) expect(p.y + STICKER_ROW_PX / 2).toBeLessThanOrEqual(input.viewportH);
   });

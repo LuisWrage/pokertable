@@ -72,7 +72,7 @@ export class BotSocial {
     const bots = [...this.table.players.values()].filter(m => m.isBot && m.profile && m.seatIndex !== null && m.playerId !== fromId);
     for (let i = bots.length - 1; i > 0; i--) {
       const j = Math.floor(this.table.botRng() * (i + 1));
-      [bots[i], bots[j]] = [bots[j]!, bots[i]!];
+      [bots[i], bots[j]] = [bots[j], bots[i]];
     }
     let n = 0;
     for (const b of bots) {
@@ -142,7 +142,7 @@ export class BotSocial {
    */
   private maybeShow(hand: HandState, log: HandLogEntry): void {
     if (hand.reachedShowdown || log.winners.length !== 1) return;
-    const meta = this.table.players.get(log.winners[0]!.playerId);
+    const meta = this.table.players.get(log.winners[0].playerId);
     const seat = meta ? this.table.seatOf(meta) : null;
     if (!meta?.isBot || !seat?.serverHoleCards || seat.serverHoleCards.length !== 2) return;
     const kind = foldWinShowKind(seat.serverHoleCards, [...this.table.state.board]);

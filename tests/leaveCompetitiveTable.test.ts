@@ -82,7 +82,7 @@ describe('what leaving a competitive table means right now', () => {
 
   it('is free once the hands are played or the table has fewer than three active players', () => {
     expect(exitTerms(table([seat({}, { commitmentFulfilled: true }), ...others]), 0, tier)!.penaltyFree).toBe(true);
-    expect(exitTerms(table([seat(), others[0]!, null, null]), 0, tier)!.penaltyFree).toBe(true);
+    expect(exitTerms(table([seat(), others[0], null, null]), 0, tier)!.penaltyFree).toBe(true);
   });
 
   it('shows the RP the server will book, with the best moment of the session', () => {

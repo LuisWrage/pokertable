@@ -138,7 +138,7 @@ export class Parties {
   drop(leader: string, memberId: string): boolean {
     const party = this.of(leader);
     const member = party?.members.find((m) => m.id === memberId);
-    if (!party || !member || party.members[0]!.key !== leader || member.key === leader) return false;
+    if (!party || !member || party.members[0].key !== leader || member.key === leader) return false;
     this.takeOut(party, member);
     return true;
   }
@@ -146,7 +146,7 @@ export class Parties {
   /** The leader sits down at a table: everybody else follows. */
   go(leader: string, table: string): boolean {
     const party = this.of(leader);
-    if (!party || party.members[0]!.key !== leader) return false;
+    if (!party || party.members[0].key !== leader) return false;
     if (party.table === table) return true;
     const from = party.table;
     party.table = table;
@@ -155,7 +155,7 @@ export class Parties {
       if (m.simulated) {
         m.since = null;
         this.events.goes.push({ party: party.id, name: m.name, from, to: table });
-      } else if (m.key !== leader) this.events.notes.push({ to: m.key, note: { kind: 'party-table', name: party.members[0]!.name, table } });
+      } else if (m.key !== leader) this.events.notes.push({ to: m.key, note: { kind: 'party-table', name: party.members[0].name, table } });
     }
     return true;
   }
@@ -208,7 +208,7 @@ export class Parties {
   viewFor(key: string): Party | null {
     const party = this.of(key);
     if (!party) return null;
-    const leader = party.members[0]!;
+    const leader = party.members[0];
     return {
       leads: leader.key === key,
       table: party.table,

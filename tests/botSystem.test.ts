@@ -24,7 +24,7 @@ function shuffled(rng: () => number): CardCode[] {
   const d = [...ALL_CARDS];
   for (let i = d.length - 1; i > 0; i--) {
     const j = Math.floor(rng() * (i + 1));
-    [d[i], d[j]] = [d[j]!, d[i]!];
+    [d[i], d[j]] = [d[j], d[i]];
   }
   return d;
 }
@@ -35,7 +35,7 @@ const POSITIONS: BotPosition[] = ['early', 'middle', 'late', 'blinds'];
 /** Random but internally consistent table spot. */
 function randomContext(rng: () => number, style: BotStyle, street: BotStreet, shortStack: boolean): BotDecisionContext {
   const deck = shuffled(rng);
-  const bb = [2, 10, 20, 50, 100][Math.floor(rng() * 5)]!;
+  const bb = [2, 10, 20, 50, 100][Math.floor(rng() * 5)];
   const stack = shortStack ? Math.max(1, Math.floor(rng() * 14 * bb)) : Math.floor((20 + rng() * 200) * bb);
   const facing = rng() < 0.6;
   let currentHighBet = 0;
@@ -59,7 +59,7 @@ function randomContext(rng: () => number, style: BotStyle, street: BotStreet, sh
   }
   return {
     style,
-    holeCards: [deck[0]!, deck[1]!],
+    holeCards: [deck[0], deck[1]],
     board: deck.slice(2, 2 + BOARD_LEN[street]),
     street,
     pot: currentHighBet + Math.floor(rng() * 60 * bb) + bb,
@@ -69,7 +69,7 @@ function randomContext(rng: () => number, style: BotStyle, street: BotStreet, sh
     stack,
     bigBlind: bb,
     canRaise: rng() < 0.9,
-    position: POSITIONS[Math.floor(rng() * 4)]!,
+    position: POSITIONS[Math.floor(rng() * 4)],
     playersInHand: 2 + Math.floor(rng() * 5),
     raisesThisStreet: raises,
     wasPreflopAggressor: rng() < 0.4,
@@ -564,7 +564,7 @@ describe('room — fill empty seats with bots', () => {
     await h.connect('twin');
     // Any free name collision: join a chair under a current bot's name.
     const current = h.bots('host').map((b) => b!.name);
-    const takenName = current.includes(botName) ? botName : current[0]!;
+    const takenName = current.includes(botName) ? botName : current[0];
     await h.join('twin', seatOfBot, takenName);
     const names = h.state('host').seats.filter(Boolean).map((x) => x!.name.toLowerCase());
     expect(names.filter((n) => n === takenName.toLowerCase())).toHaveLength(1);

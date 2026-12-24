@@ -33,7 +33,7 @@ describe('Europe/Berlin daily curve', () => {
     for (let t = Date.UTC(2027, 0, 1); t < Date.UTC(2028, 0, 1); t += 7 * HOUR + 13 * MIN) samples.push(t);
     for (const t of samples) {
       const [h, m] = fmt.format(t).split(':').map(Number);
-      expect(berlinHour(t)).toBeCloseTo(h! + m! / 60, 6);
+      expect(berlinHour(t)).toBeCloseTo(h + m / 60, 6);
     }
   });
   it('is high in the peak hours and low in the quiet hours', () => {
@@ -66,7 +66,7 @@ describe('simulation scheduler', () => {
     let gaps = 0;
     for (const times of byTable.values()) {
       for (let i = 1; i < times.length; i++) {
-        const gap = times[i]! - times[i - 1]!;
+        const gap = times[i] - times[i - 1];
         if (gap > 240_000 + 1) continue; // table paused below two players, then restarted
         expect(gap).toBeGreaterThanOrEqual(90_000 - 1);
         gaps += 1;
@@ -103,7 +103,7 @@ describe('simulation scheduler', () => {
     expect(hands.every(h => h.pool === 'simulation' && h.results.every(r => r.kind === 'ai'))).toBe(true);
     expect(hands.some(h => h.results.some(r => r.profileId === live.id))).toBe(false);
     expect(events.some(e => 'profileId' in e && e.profileId === live.id)).toBe(false);
-    expect(state.profiles[live.id]!.state).toBe('live');
+    expect(state.profiles[live.id].state).toBe('live');
     const summary = simulationSummary(state);
     expect(summary).toMatchObject({ pool: 'simulation', countsAsHumanOnline: false, countsForSales: false,
       countsForBadges: false, countsForRanked: false });
@@ -152,8 +152,8 @@ describe('simulation scheduler', () => {
     idle.expiresMs = state.clockMs;
     const r = runSlice(state, state.clockMs + 10 * MIN);
     state = r.state;
-    expect(state.profiles[seated.id]!.state).toBe('retired');
-    expect(state.profiles[idle.id]!.state).toBe('retired');
+    expect(state.profiles[seated.id].state).toBe('retired');
+    expect(state.profiles[idle.id].state).toBe('retired');
     expect(r.events.filter(e => e.type === 'retired').map(e => e.profileId).sort()).toEqual([seated.id, idle.id].sort());
     expect(state.nameLocks[seated.nameKey]).toBeGreaterThanOrEqual(state.clockMs + 89 * 24 * HOUR);
     // the pool is restocked without reusing the locked names

@@ -96,6 +96,8 @@ interface ProviderSpec {
   identity(body: Json): { subject: string; name: string } | null;
 }
 
+const text = (value: unknown): string => (typeof value === 'string' ? value : '');
+
 function providerSpec(p: ProviderId, mockBase?: string): ProviderSpec {
   const m = mockBase?.replace(/\/$/, '');
   if (p === 'google') {
@@ -105,7 +107,7 @@ function providerSpec(p: ProviderId, mockBase?: string): ProviderSpec {
       user: m ? `${m}/google/userinfo` : 'https://openidconnect.googleapis.com/v1/userinfo',
       scope: 'openid profile',
       pkce: true,
-      identity: (b) => (typeof b.sub === 'string' && b.sub ? { subject: b.sub, name: typeof b.given_name === 'string' ? b.given_name : String(b.name ?? '') } : null),
+      identity: (b) => (typeof b.sub === 'string' && b.sub ? { subject: b.sub, name: text(b.given_name) || text(b.name) } : null),
     };
   }
   return {
@@ -115,7 +117,7 @@ function providerSpec(p: ProviderId, mockBase?: string): ProviderSpec {
     scope: 'identify',
     pkce: false,
     identity: (b) => (typeof b.id === 'string' && b.id
-      ? { subject: b.id, name: typeof b.global_name === 'string' && b.global_name ? b.global_name : String(b.username ?? '') }
+      ? { subject: b.id, name: text(b.global_name) || text(b.username) }
       : null),
   };
 }
@@ -292,7 +294,7 @@ export async function handleAccount(request: Request, env: AccountEnv, now = Dat
   try {
     const oauth = /^oauth\/([a-z]+)\/(start|callback)$/.exec(route);
     if (oauth) {
-      if (method !== 'GET' || !isProvider(oauth[1]!)) return fail('NOT_FOUND', 404);
+      if (method !== 'GET' || !isProvider(oauth[1])) return fail('NOT_FOUND', 404);
       return oauth[2] === 'start' ? await oauthStart(c, env, request, url, oauth[1]) : await oauthCallback(c, env, request, url, oauth[1], f);
     }
     if (method !== 'GET') {
@@ -506,11 +508,12 @@ async function fetchIdentity(f: FetchLike, spec: ProviderSpec, cred: { id: strin
     method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded', Accept: 'application/json' }, body: form.toString(),
   });
   if (!tokenRes.ok) throw new Error(`token endpoint answered ${tokenRes.status}`);
-  const token = (await tokenRes.json()) as Json;
+  const token: Json = await tokenRes.json();
   if (typeof token.access_token !== 'string') throw new Error('no access token in the answer');
   const userRes = await f(spec.user, { headers: { Authorization: `Bearer ${token.access_token}`, Accept: 'application/json' } });
   if (!userRes.ok) throw new Error(`user endpoint answered ${userRes.status}`);
-  const id = spec.identity((await userRes.json()) as Json);
+  const user: Json = await userRes.json();
+  const id = spec.identity(user);
   if (!id || id.subject.length > 255) throw new Error('no usable identity in the answer');
   return id;
 }

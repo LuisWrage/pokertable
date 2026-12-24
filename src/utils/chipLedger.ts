@@ -92,7 +92,7 @@ export function nextLedger(book: ChipLedger | null, prev: PublicTableState | nul
     for (const s of next.seats) {
       if (!s || s.currentBet <= 0) continue;
       moved[s.seatIndex] = pay(s.seatIndex, s.currentBet, s.stack + s.currentBet, {});
-      bets[s.seatIndex] = grown(EMPTY, s.currentBet, moved[s.seatIndex]!);
+      bets[s.seatIndex] = grown(EMPTY, s.currentBet, moved[s.seatIndex]);
     }
     return { set, bets, swept: {}, pot: countChips(collected, set), potWithReturn: null, moved, returned: {}, won: {}, skins, lead, potSkin: lead ? skins[lead.seatIndex] : undefined };
   }
@@ -131,7 +131,7 @@ export function nextLedger(book: ChipLedger | null, prev: PublicTableState | nul
     const i = Number(key);
     const seat = next.seats[i];
     if (seat && seat.currentBet > 0 && seat.playerId === prev.seats[i]?.playerId) continue;
-    pot = addChips(pot, bets[i]!.chips);
+    pot = addChips(pot, bets[i].chips);
     delete bets[i];
   }
   for (const s of next.seats) {
@@ -174,5 +174,5 @@ export function useChipLedger(state: PublicTableState, src: LedgerSource): ChipL
   if (ref.current?.state !== state) {
     ref.current = { state, book: nextLedger(ref.current?.book ?? null, ref.current?.state ?? null, state, src) };
   }
-  return ref.current!.book;
+  return ref.current.book;
 }

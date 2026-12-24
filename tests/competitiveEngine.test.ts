@@ -336,12 +336,12 @@ describe('profile store and leaderboard', () => {
     const rows = buildSeasonLeaderboard({ playerId: 'me', name: 'Luis', rp: 1000, netBb: 812, hands: 5400 }, field);
     expect(rows).toHaveLength(field.length + 1);
     const at = rows.findIndex((r) => r.isYou);
-    const me = rows[at]!;
+    const me = rows[at];
     expect(localPosition(rows)).toBe(me.position);
-    expect(rows[at - 1]!.rp).toBeGreaterThan(1000);
-    expect(rows[at + 1]!.rp).toBeLessThanOrEqual(1000);
+    expect(rows[at - 1].rp).toBeGreaterThan(1000);
+    expect(rows[at + 1].rp).toBeLessThanOrEqual(1000);
     expect(me.rank.name).toBe('Gold');
-    expect(rows[0]!.position).toBe(1);
+    expect(rows[0].position).toBe(1);
   });
 
   it('equal RP share a place, and nobody is placed before the first ranked hand', () => {
@@ -349,7 +349,7 @@ describe('profile store and leaderboard', () => {
     const field = [p('a', 300), p('b', 120), p('c', 120), p('d', 90)];
     const you = { playerId: 'me', name: 'Luis', rp: 120, netBb: 0, hands: 30 };
     expect(buildSeasonLeaderboard(you, field).map((r) => r.position)).toEqual([1, 2, 2, 2, 5]);
-    expect(buildSeasonLeaderboard(you, field)[1]!.isYou).toBe(true);
+    expect(buildSeasonLeaderboard(you, field)[1].isYou).toBe(true);
     expect(localPosition(buildSeasonLeaderboard({ ...you, rp: 0, hands: 0 }, field))).toBeNull();
     expect(buildSeasonLeaderboard({ ...you, name: 'B' }, field)).toHaveLength(4);
   });

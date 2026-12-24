@@ -58,7 +58,7 @@ const table = (over: Partial<PublicTableState>): PublicTableState =>
     lastHandLog: null,
     pendingRebuys: [],
     ...over,
-  }) as PublicTableState;
+  });
 
 /** Runs a list of snapshots through the tracker like the component does; returns the pulse of every step. */
 function run(states: PublicTableState[], hero: number | null = HERO): { pulses: Array<PulseColor | null>; tracker: EdgeGlowTracker } {

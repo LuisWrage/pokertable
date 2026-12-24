@@ -381,10 +381,10 @@ export class PokerSoundEngine {
   /** Next variant for an event: random, never the same file twice in a row when there is a choice. */
   public nextVariant(event: SoundEvent): string {
     const variants = SOUND_SPECS[event].variants;
-    if (variants.length === 1) return variants[0] as string;
+    if (variants.length === 1) return variants[0];
     const last = this.lastVariant.get(event);
     const pool = variants.filter((v) => v !== last);
-    const pick = pool[Math.min(pool.length - 1, Math.floor(this.random() * pool.length))] as string;
+    const pick = pool[Math.min(pool.length - 1, Math.floor(this.random() * pool.length))];
     this.lastVariant.set(event, pick);
     return pick;
   }

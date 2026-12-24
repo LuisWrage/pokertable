@@ -139,7 +139,7 @@ export function topicWords(topic: Topic, state: PublicTableState, me: PublicSeat
     case 'autocheck': return { title: 'Auto-Check', text: 'Vorab gewählt: Du gibst kostenlos weiter, solange niemand setzt.' };
     case 'cards': return cardWords(state, me);
     case 'hand': return { title: 'Deine Hand', text: `Das ist gerade dein bestes Blatt: ${ownHand(state, me) ?? 'deine zwei Karten'}.` };
-    case 'board': return BOARD[state.board.length] ?? BOARD[0]!;
+    case 'board': return BOARD[state.board.length] ?? BOARD[0];
     case 'pot': return { title: 'Pot', text: `Alle Einsätze dieser Hand, gerade ${fmt(state.potTotal)}. Wer gewinnt, bekommt sie.` };
     case 'dealer': return { title: 'Dealer Button', text: 'Er wandert jede Hand einen Platz weiter. Die zwei Plätze danach zahlen die Blinds.' };
     case 'blinds': return { title: 'Small Blind und Big Blind', text: `Die zwei Pflichteinsätze jeder Hand, hier ${fmt(state.config.smallBlind)} und ${fmt(state.config.bigBlind)}.` };

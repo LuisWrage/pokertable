@@ -132,10 +132,10 @@ export function rankSeason(entries: readonly RankEntry[], minimumHands: number =
   const pcts = [...SEASON.topPct].sort((a, b) => a - b);
   let better = 0;
   return field.map((e, i) => {
-    if (i > 0 && field[i - 1]!.ratingMilli > e.ratingMilli) better = i;
+    if (i > 0 && field[i - 1].ratingMilli > e.ratingMilli) better = i;
     const rank = better + 1;
     const pct = pcts.find(p => rank <= badgeCutoff(p, field.length));
-    return { ...e, rank, badge: pct === undefined ? null : SEASON_BADGES[pct]! };
+    return { ...e, rank, badge: pct === undefined ? null : SEASON_BADGES[pct] };
   });
 }
 
@@ -273,7 +273,7 @@ export class RatingEngine {
     const day = utcDay(hand.startedMs);
 
     hand.players.forEach((p, i) => {
-      const s = states[i]!;
+      const s = states[i];
       const others = hand.players.filter(o => o.playerId !== p.playerId);
       const opponentsMilli = roundHalfAway(others.reduce((sum, o) => sum + before.get(o.playerId)!, 0) / others.length);
       if (!s.open) {

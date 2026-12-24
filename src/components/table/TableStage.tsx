@@ -50,7 +50,7 @@ function calloutSide(stool: { x: number; y: number }, isMe: boolean): 'above' | 
   return 'above';
 }
 
-export /** Stage narrower than this (phone landscape): 3 hero columns so every hit target keeps its width. */
+/** Stage narrower than this (phone landscape): 3 hero columns so every hit target keeps its width. */
 const COMPACT_STAGE_PX = 760;
 
 function useStageWidth(ref: RefObject<HTMLDivElement | null>): number {
@@ -180,7 +180,7 @@ export default function TableStage({
 
   // ---- hero's own folded hand: client-only muck pile (never sent to anyone), dropped with the next hand ----
   // The pair is remembered above the layout switch (utils/heroMuck.ts): after a rotation the pile lies there at once.
-  const heroCards = (heroSeat?.holeCards?.filter(Boolean) ?? []) as CardCode[];
+  const heroCards = (heroSeat?.holeCards?.filter(Boolean) ?? []);
   const heroStatus = heroSeat?.status ?? null;
   const muckKey = heroSeat?.playerId ? { roomCode: state.roomCode, playerId: heroSeat.playerId, seatIndex: heroSeat.seatIndex, handId: state.handId } : null;
   const muckKeyStr = muckKey ? heroMuckKey(muckKey) : '';

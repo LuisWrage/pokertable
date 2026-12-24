@@ -30,7 +30,7 @@ it.each(['COMP-BASALT-MRABCDEF', 'COMP-BASALT-MPABCDEF', 'COMP-BASALT-FRNDS'])('
   const main = new Main({ storage: disk, waitUntil: () => {} }, directory);
   const stranger = connection();
   await main.onConnect(stranger, visit);
-  expect(JSON.parse(stranger.send.mock.calls[0]![0])).toMatchObject({ type: 'error', code: 'ROOM_NOT_FOUND' });
+  expect(JSON.parse(stranger.send.mock.calls[0][0])).toMatchObject({ type: 'error', code: 'ROOM_NOT_FOUND' });
   expect(stranger.close).toHaveBeenCalledWith(1008, 'not opened by the matchmaker');
   expect(main.poker).toBeNull();
 

@@ -74,7 +74,7 @@ export default function TableShowCards({ handId, seatIndex, cards, tabled, from,
         >
           {[0, 1].map((i) => {
             const raw = cards[i];
-            const code = tabled[i] && raw ? (raw as CardCode) : null;
+            const code = tabled[i] && raw ? (raw) : null;
             if (!code) return null;
             const sign = i === 0 ? -1 : 1;
             const landX = sign * fan * 0.5;

@@ -65,7 +65,7 @@ export function checkContext(raw: string, e: SettledHandEvent): ContextCheck {
   }
   const out: LedgerContext = {
     v: CONTEXT_VERSION,
-    instance: { roomCode: i.roomCode, tier: i.tier as string | null, capacity: i.capacity, openedMs: i.openedMs },
+    instance: { roomCode: i.roomCode, tier: i.tier, capacity: i.capacity, openedMs: i.openedMs },
     players: [], visits: [],
   };
   for (const r of e.results) {

@@ -177,7 +177,7 @@ describe('the table reacts to tier and buy-in', () => {
     const totals = scenes.map((s) => chipTotal(s.chips));
     expect(totals).toEqual([...totals].sort((a, b) => a - b));
     expect(new Set(totals).size).toBe(4);
-    expect(scenes[3]!.chips.length).toBeGreaterThan(scenes[0]!.chips.length);
+    expect(scenes[3].chips.length).toBeGreaterThan(scenes[0].chips.length);
   });
 
   it('the pile grows chip by chip with the buy-in and never shrinks on the way up', () => {
@@ -241,8 +241,8 @@ describe('the table reacts to tier and buy-in', () => {
     for (const n of [2, 4, 6, 8, 9]) {
       const slots = stoolSlots(n);
       expect(slots).toHaveLength(n);
-      expect(slots[0]!.x).toBeCloseTo(50, 1);
-      expect(slots[0]!.y).toBeGreaterThan(100);
+      expect(slots[0].x).toBeCloseTo(50, 1);
+      expect(slots[0].y).toBeGreaterThan(100);
       for (const s of slots) {
         expect(s.x).toBeGreaterThan(-6);
         expect(s.x).toBeLessThan(106);

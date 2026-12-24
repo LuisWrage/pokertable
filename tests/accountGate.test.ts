@@ -15,7 +15,7 @@ vi.mock('partyserver', () => ({
     getConnection() { return null; }
   },
   routePartykitRequest: async (r: Request, _env: unknown, hooks: { onBeforeConnect: Hook; onBeforeRequest: Hook }) => {
-    const lobby = { className: 'Main', name: new URL(r.url).pathname.split('/')[3]! };
+    const lobby = { className: 'Main', name: new URL(r.url).pathname.split('/')[3] };
     const passed = await (r.headers.get('Upgrade') ? hooks.onBeforeConnect : hooks.onBeforeRequest)(r, lobby);
     if (passed instanceof Response) return passed;
     room = passed;

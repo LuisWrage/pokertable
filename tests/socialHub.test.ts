@@ -112,7 +112,7 @@ function wake(): void {
 const call = async (path: string, who: string | null, body?: object, headers: Record<string, string> = {}) => {
   const res = await site.fetch(new Request(`${SITE}${path}`, {
     method: body ? 'POST' : 'GET',
-    headers: { ...(who ? { Cookie: cookies[who]! } : {}), ...(body ? { Origin: SITE, 'Content-Type': 'application/json' } : {}), ...headers },
+    headers: { ...(who ? { Cookie: cookies[who] } : {}), ...(body ? { Origin: SITE, 'Content-Type': 'application/json' } : {}), ...headers },
     ...(body ? { body: JSON.stringify(body) } : {}),
   }), env) as Response;
   return { status: res.status, ...(await res.json()) as { error?: string; state?: SocialState; profile?: unknown } };
@@ -140,7 +140,7 @@ async function pass(times = 1): Promise<void> {
 async function answered(ws: Socket): Promise<SocialNote> {
   const before = ws.notes().length;
   for (let i = 0; i < 40 && ws.notes().length === before; i++) await pass();
-  return ws.notes()[before]!;
+  return ws.notes()[before];
 }
 
 async function befriend(a: string, b: string): Promise<void> {
@@ -219,11 +219,11 @@ describe('friends', () => {
     expect(ana.state().friends).toMatchObject([{ name: 'ben', presence: 'online' }]);
     await hub.webSocketMessage(ben, JSON.stringify({ type: 'place', place: 'table' }));
     await pass();
-    expect(ana.state().friends[0]!.presence).toBe('table');
+    expect(ana.state().friends[0].presence).toBe('table');
     ben.close();
     await hub.webSocketClose(ben);
     await pass();
-    expect(ana.state().friends[0]!.presence).toBe('offline');
+    expect(ana.state().friends[0].presence).toBe('offline');
   });
 
   it('hear about a request and about its answer', async () => {
@@ -233,10 +233,10 @@ describe('friends', () => {
     expect(asked.state).toMatchObject({ friends: [], asked: [{ name: 'ben' }] });
     const [request] = ben.state().requests;
     expect(request).toMatchObject({ name: 'ana' });
-    await post('friends/answer', 'ben', { id: request!.id, yes: true });
+    await post('friends/answer', 'ben', { id: request.id, yes: true });
     expect(ana.notes()).toEqual([{ kind: 'friend-yes', name: 'ben' }]);
     expect(ana.state()).toMatchObject({ asked: [], friends: [{ name: 'ben', presence: 'online' }] });
-    await post('friends/remove', 'ana', { id: ana.state().friends[0]!.id });
+    await post('friends/remove', 'ana', { id: ana.state().friends[0].id });
     expect(ben.state().friends).toEqual([]);
   });
 
@@ -258,12 +258,12 @@ describe('friends', () => {
   it('are not asked by the hundred', async () => {
     for (const name of SEASON_CAST.slice(0, 20)) expect((await post('friends/request', 'ana', { ref: { season: name } })).status).toBe(200);
     wake();
-    expect(await post('friends/request', 'ana', { ref: { season: SEASON_CAST[20]! } })).toMatchObject({ status: 429 });
+    expect(await post('friends/request', 'ana', { ref: { season: SEASON_CAST[20] } })).toMatchObject({ status: 429 });
     vi.setSystemTime(START + 3_600_001);
     const atOnce = await Promise.all(SEASON_CAST.slice(20, 50).map((name) => post('friends/request', 'ana', { ref: { season: name } })));
     expect(atOnce.filter((a) => a.status === 200)).toHaveLength(20);
     vi.setSystemTime(START + 2 * 3_600_002);
-    expect((await post('friends/request', 'ana', { ref: { season: SEASON_CAST[20]! } })).status).toBe(200);
+    expect((await post('friends/request', 'ana', { ref: { season: SEASON_CAST[20] } })).status).toBe(200);
   });
 
   it('are not more than fit on a list, also for the one who says yes', async () => {
@@ -271,8 +271,8 @@ describe('friends', () => {
     await post('friends/remove', 'ana', { id: (await friend('ana', 'ben')).id });
     await post('friends/request', 'ana', { ref: { table: 'CASUAL-ABCDEFGH', player: 'seat-ben' } });
     const add = db.db.prepare("INSERT INTO friends(account_id, other_key, id, state, since_ms, sim_name) VALUES ('ben', ?, ?, 'friend', 1, ?)");
-    for (let i = 0; i < MAX_FRIENDS; i++) add.run(`sim:${SEASON_CAST[i % SEASON_CAST.length]}${i}`, `f_${String(i).padStart(16, '0')}`, SEASON_CAST[i % SEASON_CAST.length]!);
-    const { id } = (await state('ben')).requests[0]!;
+    for (let i = 0; i < MAX_FRIENDS; i++) add.run(`sim:${SEASON_CAST[i % SEASON_CAST.length]}${i}`, `f_${String(i).padStart(16, '0')}`, SEASON_CAST[i % SEASON_CAST.length]);
+    const { id } = (await state('ben')).requests[0];
     expect(await post('friends/answer', 'ben', { id, yes: true })).toMatchObject({ error: 'FULL' });
     expect((await post('friends/answer', 'ben', { id, yes: false })).status).toBe(200);
   });
@@ -289,26 +289,26 @@ describe('the live line', () => {
     expect(read.mock.calls.filter(([sql]) => sql.includes('LEFT JOIN players')).length).toBeLessThan(5);
     expect(ana.heard.length - before).toBeLessThan(3);
     await pass(2);
-    expect(ana.state().friends[0]!.presence).toBe('table');
+    expect(ana.state().friends[0].presence).toBe('table');
   });
 
   it('looks after everybody even if somebody writes every second', async () => {
     await befriendListed('ana');
     const ana = await page('ana');
     await pass(2);
-    expect(ana.state().friends[0]!.presence).toBe('online');
+    expect(ana.state().friends[0].presence).toBe('online');
     around[listed] = 'table';
     for (let i = 0; i < 100; i++) {
       vi.setSystemTime(Date.now() + 1000);
       if (alarmAt !== null && alarmAt <= Date.now()) { alarmAt = null; await hub.alarm(); }
       await post('party/leave', 'cem');
     }
-    expect(ana.state().friends[0]!.presence).toBe('table');
+    expect(ana.state().friends[0].presence).toBe('table');
   });
 
   it('ends when somebody signs out or the device fell silent', async () => {
     const [ana, ben] = [await page('ana'), await page('ben')];
-    const res = await site.fetch(new Request(`${SITE}/api/account/logout`, { method: 'POST', headers: { Cookie: cookies.ana!, Origin: SITE, 'Content-Type': 'application/json' }, body: '{}' }), env) as Response;
+    const res = await site.fetch(new Request(`${SITE}/api/account/logout`, { method: 'POST', headers: { Cookie: cookies.ana, Origin: SITE, 'Content-Type': 'application/json' }, body: '{}' }), env) as Response;
     expect(res.status).toBe(200);
     expect([ana.open, ana.closedWith]).toEqual([false, SOCIAL_CLOSED.askAgain]);
     ben.pinged = new Date(START);
@@ -342,7 +342,7 @@ describe('a party', () => {
     await page('ben');
     await Promise.all([post('party/invite', 'ana', { id: (await friend('ana', 'ben')).id }), post('party/invite', 'ana', { id: (await friend('ana', listed)).id })]);
     expect((await state('ana')).party!.members).toHaveLength(3);
-    expect(held.get(listed)).toBe((kv.get('parties') as Array<{ id: string }>)[0]!.id);
+    expect(held.get(listed)).toBe((kv.get('parties') as Array<{ id: string }>)[0].id);
   });
 
   it('does not ring somebody by the hundred', async () => {
@@ -364,7 +364,7 @@ describe('a party', () => {
     expect(ana.state()).toMatchObject({ party: { leads: true, members: [{ you: true }, { name: 'ben', asked: true }] }, friends: [{ inParty: true }] });
     expect(ben.state()).toMatchObject({ party: null, invites: [{ from: 'ana', table: null }] });
     wake();
-    await post('party/answer', 'ben', { id: ben.state().invites[0]!.id, yes: true });
+    await post('party/answer', 'ben', { id: ben.state().invites[0].id, yes: true });
     expect(ana.notes()).toEqual([{ kind: 'party-yes', name: 'ben' }]);
     sit('ben', 'CLUB-ABCDE');
     expect(await post('party/go', 'ben', { table: 'CLUB-ABCDE' })).toMatchObject({ error: 'NOT_LEADER' });
@@ -381,9 +381,9 @@ describe('a party', () => {
     await befriendListed('ana');
     const [ana, ben] = [await page('ana'), await page('ben')];
     await post('party/invite', 'ana', { id: (await friend('ana', 'ben')).id, duel: true });
-    expect([ana.state().party!.duel, ben.state().invites[0]!.duel]).toEqual([true, true]);
+    expect([ana.state().party!.duel, ben.state().invites[0].duel]).toEqual([true, true]);
     await post('party/invite', 'ana', { id: (await friend('ana', listed)).id });
-    expect([ana.state().party!.duel, ben.state().invites[0]!.duel]).toEqual([false, false]);
+    expect([ana.state().party!.duel, ben.state().invites[0].duel]).toEqual([false, false]);
   });
 
   it('takes nobody out of a round and nobody who is away', async () => {
@@ -413,7 +413,7 @@ describe('a party', () => {
     await post('party/go', 'ana', { table: 'CLUB-ABCDE' });
     expect(held.get(listed)).toBe('CLUB-ABCDE');
     expect(room('CLUB-ABCDE').brought).toEqual([listed]);
-    expect(ana.state().friends[0]!.presence).toBe('table');
+    expect(ana.state().friends[0].presence).toBe('table');
     sit('ana', 'CLUB-FGHJK');
     await post('party/go', 'ana', { table: 'CLUB-FGHJK' });
     expect([room('CLUB-ABCDE').sent, room('CLUB-FGHJK').brought]).toEqual([[listed], [listed]]);
@@ -463,7 +463,7 @@ describe('an account that is deleted', () => {
     await befriend('ana', 'ben');
     const [ana, ben] = [await page('ana'), await page('ben')];
     await post('party/invite', 'ana', { id: (await friend('ana', 'ben')).id });
-    const res = await site.fetch(new Request(`${SITE}/api/account/me`, { method: 'DELETE', headers: { Cookie: cookies.ben!, Origin: SITE, 'Content-Type': 'application/json' }, body: '{}' }), env) as Response;
+    const res = await site.fetch(new Request(`${SITE}/api/account/me`, { method: 'DELETE', headers: { Cookie: cookies.ben, Origin: SITE, 'Content-Type': 'application/json' }, body: '{}' }), env) as Response;
     expect(res.status).toBe(200);
     expect(ben.open).toBe(false);
     expect(ana.state()).toMatchObject({ friends: [], party: null });
@@ -495,13 +495,13 @@ describe('a profile', () => {
 
   it('shows the league the Rangliste shows, for everybody on it and for an account among the best', async () => {
     const board = buildSeasonLeaderboard(null);
-    expect(board[0]!.rank.id).toBe('meister');
+    expect(board[0].rank.id).toBe('meister');
     for (const r of board) {
       expect((await profile(new URLSearchParams({ season: r.name }).toString())).profile, r.name).toMatchObject({ rp: r.rp, league: r.rp > 0 ? r.rank.id : null });
     }
     const setRp = db.db.prepare("INSERT INTO account_seasons(account_id, season, rp, progress, version, updated_ms) VALUES ('ben', 'S1', ?, '{}', 1, 1) ON CONFLICT DO UPDATE SET rp = excluded.rp");
     await befriend('ana', 'ben');
-    for (const [rp, league] of [[0, null], [412, 'silber'], [getRank('diamant').minRp - 1, 'platin'], [board[0]!.rp + 1, 'meister']] as const) {
+    for (const [rp, league] of [[0, null], [412, 'silber'], [getRank('diamant').minRp - 1, 'platin'], [board[0].rp + 1, 'meister']] as const) {
       setRp.run(rp);
       expect((await profile('me=1', 'ben')).profile).toMatchObject({ rp, league });
       expect(await friend('ana', 'ben')).toMatchObject({ rp, league });

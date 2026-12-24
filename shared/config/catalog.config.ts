@@ -203,7 +203,7 @@ export function bundleRestCents(id: string, owned: ReadonlySet<string>): number 
 
 /** Where a bundle's season stands (none = sold all year). */
 export function bundlePhase(id: string, now: number = Date.now()): ReturnType<typeof seasonPhase> {
-  return seasonPhase((bundleById.get(id)?.season ?? null) as SeasonId | null, now);
+  return seasonPhase((bundleById.get(id)?.season ?? null), now);
 }
 
 /** Sets and packs an item belongs to. */
@@ -221,7 +221,7 @@ export function smallItemsWithoutHome(items: readonly CatalogItem[] = catalog): 
 
 export const products = [
   ...catalog.flatMap(i => i.priceCents !== null && i.priceCents >= SINGLE_SALE_MIN_CENTS
-    ? [{ sku: 'permanent_' + i.id, itemId: i.id as string, priceCents: i.priceCents, currency: i.currency }] : []),
+    ? [{ sku: 'permanent_' + i.id, itemId: i.id, priceCents: i.priceCents, currency: i.currency }] : []),
   ...bundles.map(b => ({ sku: 'bundle_' + b.id, itemId: b.id as string, priceCents: b.priceCents, currency: 'EUR' as const })),
 ];
 export const weekPass = {

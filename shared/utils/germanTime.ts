@@ -9,7 +9,7 @@ const berlin = new Intl.DateTimeFormat('en-GB', {
 /** Wall clock in Berlin, written as if it were UTC. */
 function wallClock(ms: number): number {
   const p = Object.fromEntries(berlin.formatToParts(ms).map(({ type, value }) => [type, Number(value)]));
-  return Date.UTC(p.year!, p.month! - 1, p.day!, p.hour!, p.minute!, p.second!);
+  return Date.UTC(p.year, p.month - 1, p.day, p.hour, p.minute, p.second);
 }
 
 /** Days since 1 January 1970 on the German calendar. */

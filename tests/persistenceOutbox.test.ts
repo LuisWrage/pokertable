@@ -82,7 +82,7 @@ describe('settlement + outbox', () => {
     expect([a.seq, b.seq, c.seq]).toEqual([1, 2, 1]);
     expect(a.eventId).toBe('i1:h1');
     const [row] = rows<{ payload: string }>(s.db, "SELECT payload FROM settlement_outbox WHERE event_id = 'i1:h1'");
-    expect(sha256Hex(row!.payload)).toBe(a.digest);
+    expect(sha256Hex(row.payload)).toBe(a.digest);
     expect(rows(s.db, "SELECT digest, stacks FROM room_settlements WHERE event_id = 'i1:h1'"))
       .toEqual([{ digest: a.digest, stacks: '{"A":980,"B":1020}' }]);
     // same hand again: idempotent; different content: refused

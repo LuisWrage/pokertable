@@ -6,8 +6,8 @@ import { HANDBOOK, MILESTONES, standingOf, type Line } from './handbook';
 import { TASK_RP } from './tasks';
 
 /** One pair is the measure of `stageRp`; read backwards it says how often a milestone comes. */
-const PAIR_ONE_IN = HANDBOOK[0]!.oneIn!;
-const oneIn = (line: Line): number => line.oneIn ?? line.rp[0]! ** 2 * PAIR_ONE_IN;
+const PAIR_ONE_IN = HANDBOOK[0].oneIn!;
+const oneIn = (line: Line): number => line.oneIn ?? line.rp[0] ** 2 * PAIR_ONE_IN;
 const LINES = [...HANDBOOK, ...MILESTONES].map((line) => ({ line, oneIn: oneIn(line) }));
 
 /** Hands after which most players have the challenge: the one of the day, then the three of the week. */

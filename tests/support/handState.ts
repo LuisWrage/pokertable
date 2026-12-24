@@ -2,7 +2,7 @@ import type { PublicSeatState, PublicTableState } from '../../shared/types/proto
 
 /** Preflop at a table of four: the player on seat 0 holds 7d 7s, Aiko raised to 25, blinds 5 / 10. */
 export const seatAt = (i: number, over: Partial<PublicSeatState> = {}): PublicSeatState => ({
-  seatIndex: i, playerId: `p${i}`, name: ['Pia', 'Mara', 'Jonas', 'Aiko'][i]!, stack: 1000, currentBet: 0, totalCommitted: 0,
+  seatIndex: i, playerId: `p${i}`, name: ['Pia', 'Mara', 'Jonas', 'Aiko'][i], stack: 1000, currentBet: 0, totalCommitted: 0,
   status: 'active', isHost: i === 1, isConnected: true, hasCards: true, holeCards: i === 0 ? ['7D', '7S'] : null, ...over,
 });
 
@@ -12,7 +12,7 @@ export const handState = (over: Partial<PublicTableState> = {}): PublicTableStat
   activeSeatIndex: 0, turnDeadlineTs: null, currentHighBet: 25, minRaiseTo: 40, ledger: [], lastHandLog: null, pendingRebuys: [],
   seats: [seatAt(0), seatAt(1, { currentBet: 5 }), seatAt(2, { currentBet: 10 }), seatAt(3, { currentBet: 25, lastActionLabel: 'Raise 25' })],
   ...over,
-} as PublicTableState);
+});
 
 /** The same hand after its end; `handName` only at a showdown. */
 export const handOver = (winner: number, handName?: string, over: Partial<PublicTableState> = {}): PublicTableState => handState({
