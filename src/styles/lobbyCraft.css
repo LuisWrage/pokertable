@@ -1421,7 +1421,8 @@ s .lc-qty { text-decoration: inherit; } /* a flex box does not take the line of 
   .lc-top:has(.lc-account-link) :is(.lc-brand-name, .lc-identity-rank) { display: none; }
 }
 @media (max-width: 400px) {
-  .lc-top:has(.lc-account-link) .lc-status { gap: 2px; }
+  .lc-top { column-gap: 10px; }
+  .lc-top:has(.lc-account-link) :is(.lc-status, .lc-identity) { gap: 2px; }
   .lc-account-link { margin-left: 0; }
 }
 @media (max-width: 374px) {
