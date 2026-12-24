@@ -4,6 +4,7 @@ import { signIn, someone } from './local-account.mjs';
 
 const BASE = process.env.QA_BASE ?? 'http://localhost:5173';
 const [Cookie, strangerCookie] = await Promise.all([signIn(BASE, someone()), signIn(BASE, someone())]);
+const me = someone();
 const fails = [];
 const check = (ok, msg) => { console.log(`${ok ? 'ok  ' : 'FAIL'} ${msg}`); if (!ok) fails.push(msg); };
 const post = (p, body) => fetch(BASE + p, { method: 'POST', headers: { 'Content-Type': 'application/json', Cookie }, body: JSON.stringify(body) }).then((r) => r.json());
@@ -26,9 +27,9 @@ const ws = new WebSocket(`${BASE.replace('http', 'ws')}/parties/main/${a.roomCod
 let state = null; const errors = [];
 ws.onmessage = (e) => { const m = JSON.parse(e.data); if (m.type === 'state:sync') state = m.state; if (m.type === 'error') errors.push(m.code); };
 await new Promise((r) => (ws.onopen = r));
-ws.send(JSON.stringify({ type: 'seat:join', seatIndex: (a.seatIndex + 1) % 6, name: 'E2E', competitive: { buyIn: 1500, strikesInLast24h: 0, currentRp: 1200 }, matchReservationId: a.reservationId }));
+ws.send(JSON.stringify({ type: 'seat:join', seatIndex: (a.seatIndex + 1) % 6, name: me, competitive: { buyIn: 1500, strikesInLast24h: 0, currentRp: 1200 }, matchReservationId: a.reservationId }));
 await sleep(1500);
-const mine = state?.seats?.findIndex((s) => s && s.name === 'E2E');
+const mine = state?.seats?.findIndex((s) => s && s.name === me);
 check(mine === a.seatIndex, `seated exactly on the held chair (${mine}); errors ${errors.join(',') || '-'}`);
 
 const after = await people();
