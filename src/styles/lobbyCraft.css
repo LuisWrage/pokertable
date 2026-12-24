@@ -361,10 +361,6 @@ s .lc-qty { text-decoration: inherit; } /* a flex box does not take the line of 
 .lc-status > * { flex: none; }
 .lc-bankroll .lc-num { font-size: var(--text-14); font-weight: 500; color: var(--washi-bright); }
 .lc-bankroll .lc-qty-unit { font-size: var(--text-11); font-weight: 500; color: var(--ink-muted); }
-.lc-coins { display: inline-flex; align-items: center; gap: 6px; padding: 0; background: none; border: 0; border-radius: 0; cursor: pointer; }
-.lc-coins img { display: block; }
-.lc-coins-value { font-size: var(--text-14); font-weight: 500; color: var(--rank-gold); transition: color var(--dur-fast) ease; }
-.lc-coins:hover .lc-coins-value { color: var(--washi-bright); }
 .lc-status > .lc-identity { flex: 0 1 auto; display: inline-flex; align-items: center; gap: 8px; min-width: 0; }
 .lc-identity > * { flex: none; }
 .lc-identity-rank { display: block; flex: none; }
@@ -410,10 +406,6 @@ s .lc-qty { text-decoration: inherit; } /* a flex box does not take the line of 
 @media (max-width: 1280px) {
   .lc-top { grid-template-columns: max-content minmax(max-content, 1fr) minmax(0, max-content); }
   .lc-nav { justify-self: center; }
-}
-/* The numbers stay, the words beside them go: "Chips", "RP", then the name of the club next to its emblem. */
-@media (max-width: 1180px) {
-  .lc-bankroll .lc-qty-unit, .lc-identity-rp { display: none; }
 }
 @media (min-width: 901px) and (max-width: 1100px) {
   .lc-brand-name { display: none; }
@@ -1032,10 +1024,8 @@ s .lc-qty { text-decoration: inherit; } /* a flex box does not take the line of 
   .lc-nav-item { display: inline-flex; align-items: center; justify-content: center; min-width: 44px; min-height: 44px; padding-block: 0; }
   .lc-nav-item:first-child { justify-content: flex-start; padding-left: 0; }
   .lc-nav-item:last-child { justify-content: flex-end; padding-right: 0; }
-  .lc-coins { justify-content: center; min-width: 44px; min-height: 44px; }
-  .lc-name { min-height: 44px; }
+    .lc-name { min-height: 44px; }
   .lc-name-edit { min-height: 44px; }
-  .lc-status { gap: 6px; }
   /* The tab row is as tall as its targets, so the menu below starts under the tab line, not on it. */
   .lc-top { grid-template-rows: 50px 44px; }
   .lc-identity { gap: 6px; }
@@ -1065,20 +1055,19 @@ s .lc-qty { text-decoration: inherit; } /* a flex box does not take the line of 
     -webkit-mask-image: linear-gradient(180deg, transparent 0, #000 10px);
     mask-image: linear-gradient(180deg, transparent 0, #000 10px);
   }
-  /* While the name is being typed the wordmark steps back first; the emblem stays, bankroll and coins keep their place. */
+  /* While the name is being typed the wordmark steps back first; the emblem stays, the chips keep their place. */
   .lc-top.is-editing .lc-brand-name { display: none; }
   .lc-top.is-editing .lc-name-edit { max-width: 46vw; }
 }
-/* Five words and a lock on one phone line: the words get smaller, the targets keep their 44px. */
+/* Five words and a lock on one phone line: the words get smaller, the targets keep their 44px. The emblem alone
+   stands for the club, so the numbers above keep their units. */
 @media (max-width: 400px) {
+  .lc-brand-name { display: none; }
   .lc-nav { gap: 2px; }
   .lc-nav-item { padding-inline: 0; font-size: var(--text-13); }
 }
 @media (max-width: 370px) {
   .lc-nav-item { font-size: var(--text-12); }
-}
-@media (max-width: 374px) {
-  .lc-brand-name { display: none; }
 }
 
 /* Phone in landscape: one top line, the menu owns the room below it and scrolls inside when it has to. The table
@@ -1125,7 +1114,9 @@ s .lc-qty { text-decoration: inherit; } /* a flex box does not take the line of 
   .lc-top { column-gap: 8px; }
   .lc-nav { gap: 6px; }
   .lc-nav-item { padding-inline: 0; font-size: var(--text-12); }
-  .lc-status, .lc-identity { gap: 2px; }
+  .lc-status { gap: 8px; }
+  .lc-identity { gap: 2px; }
+  .lc-identity-rp { display: none; }
   /* Narrow landscape: the scale gets the whole line, the action its own line below. */
   .lc-hero-play { flex-wrap: wrap; justify-content: flex-end; gap: 6px 16px; }
   .lc-hero-buyin { flex: 1 1 100%; }
@@ -1423,11 +1414,14 @@ s .lc-qty { text-decoration: inherit; } /* a flex box does not take the line of 
   .lc-top:has(.lc-account-link) :is(.lc-brand-name, .lc-identity-rank) { display: none; }
 }
 @media (max-width: 400px) {
-  .lc-top { column-gap: 10px; }
-  .lc-top:has(.lc-account-link) :is(.lc-status, .lc-identity) { gap: 2px; }
+  .lc-top { column-gap: 4px; }
+  .lc-top:has(.lc-account-link) .lc-status { gap: 8px; }
+  .lc-top:has(.lc-account-link) .lc-identity { gap: 4px; }
   .lc-account-link { margin-left: 0; }
 }
 @media (max-width: 374px) {
   .lc-top:has(.lc-account-link) .lc-brand { display: none; }
+  /* What finds no room leaves as a whole: a number never stands here without its unit. */
+  .lc-identity-rp { display: none; }
   .lc-top:has(.lc-account-link) .lc-status { grid-column: 1 / -1; justify-content: space-between; }
 }

@@ -194,9 +194,8 @@ export default function Lobby({ navigate }: Props) {
           view={view}
           onNavigate={setView}
           bankroll={profile.bankroll}
-          coins={profile.coins}
           rank={rank}
-          rp={profile.rp}
+          rp={guest ? null : profile.rp}
           name={name}
           onCommitName={onCommitName}
           editRequest={nameEditRequest}

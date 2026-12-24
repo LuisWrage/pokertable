@@ -246,7 +246,7 @@ Beurteilt nur anhand von Bildern: 24 Bildschirme in 16 Größen (`scripts/qa/gal
 | H-1 | mittel | „Tages-Reload (+1.500)“ stimmt nicht: es füllt *auf* 1.500 auf (`CompetitiveLobby.tsx:308`). | Text ändern: „Auf 1.500 auffüllen“. | behoben |
 | H-2 | mittel | Saison widerspricht sich: Rangliste „Season 1“ seit August 2026, Shop „Saison 1 · Winter in Kyoto“ Januar bis März (`seasonField.ts:25`, `CosmeticShopView.tsx:594`). Am 1.1.2027 wird es für alle sichtbar. | Eine Saison-Quelle. | Frage |
 | H-3 | mittel | „Erspielt mit Ranglisten-Händen“ im Shop: dafür gibt es keinen Code. | Frage | Frage |
-| H-4 | niedrig | Der Münzstand in der Lobby ändert sich nie (`LobbyTopBar.tsx:93`). | Frage | Frage |
+| H-4 | niedrig | Der Münzstand in der Lobby ändert sich nie (`LobbyTopBar.tsx:93`). | Ausblenden, bis es Coins gibt. | behoben |
 | H-5 | mittel | Durchgestrichene Set-Preise mit einem Vergleichspreis, den es nie gab (`CosmeticShopView.tsx:374`). | Frage | Frage |
 | H-6 | mittel | „Zuletzt gespielt“ zeigt Competitive-Codes, und fremde Tische heißen „Eigener Tisch“ (`recentRooms.ts:37`, `CasualDock.tsx:388`). | Nur Casual-Tische, richtiger Name. | behoben (nur Tische, die Spieler angelegt haben; `recentRooms.test.ts`) |
 | H-7 | mittel | Englische Browser-Fehlermeldungen erscheinen direkt in der Oberfläche (`CasualDock.tsx:62`, `RoomShell.tsx:108`, `publicCasual.ts:16`). | Eigene deutsche Sätze. | behoben |
@@ -366,7 +366,7 @@ Diese Punkte habe ich nicht selbst entschieden. Zu jedem steht, was ich empfehle
 
 **Kleinere Entscheidungen**
 
-11. **Münzen in der Lobby** (H-4). Der Stand ändert sich nie. *Empfehlung:* ausblenden, bis es Coins gibt.
+11. **Münzen in der Lobby** (H-4). Der Stand ändert sich nie. *Erledigt am 24.12.2026:* ausgeblendet, bis es Coins gibt.
 12. **„Shop“ oder „Atelier“** (D-46). Der Reiter heißt „Shop“, die Seite „Atelier“. Beides steht in deinen Entscheidungen. *Empfehlung:* überall „Shop“.
 13. **Alte Anmeldungen und Gastkonten** (B-12). Sie werden nie gelöscht. *Empfehlung:* abgelaufene Anmeldungen automatisch löschen, Gastkonten nach zwölf Monaten ohne Besuch. Das gehört auch in die Datenschutzseite.
 **Schon entschieden**

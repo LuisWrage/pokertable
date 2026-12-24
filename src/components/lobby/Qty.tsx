@@ -3,7 +3,7 @@ import type { ReactNode } from 'react';
 interface Props {
   /** The number, already formatted ("1.500", "+46", "−15"). Set in IBM Plex Mono with tabular figures. */
   value: ReactNode;
-  /** The unit word ("RP", "Chips", "Coins"). Set smaller in DM Sans Medium, 4px beside the number. */
+  /** The unit word ("RP", "Chips"). Set smaller in DM Sans Medium, 4px beside the number. */
   unit: string;
   className?: string;
   numClassName?: string;
