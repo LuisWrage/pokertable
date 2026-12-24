@@ -4,7 +4,7 @@
  *   GET  /api/social/live        WebSocket: the state right away and whenever it changes, notes in between (`SocialPush`)
  *   GET  /api/social/state       -> { state }
  *   POST /api/social/friends/request {ref} | answer {id, yes} | remove {id}                      -> { state }
- *   POST /api/social/party/invite {id, table?} | answer {id, yes} | leave {} | drop {id} | go {table} -> { state }
+ *   POST /api/social/party/invite {id, table?, duel?} | answer {id, yes} | leave {} | drop {id} | go {table} -> { state }
  * 404 SOCIAL_OFF while accounts are off. Writing requests need the Origin of this site, like the account routes.
  */
 import { ACCOUNT_HEADER, ACCOUNT_UNREACHABLE, json } from '../party/http';
@@ -56,5 +56,5 @@ async function profile(request: Request, url: URL, env: PlayersEnv, account: str
   const ref = readRef(url.searchParams.has('me') ? 'me' : Object.fromEntries(url.searchParams));
   if (!ref) return fail('BAD_REQUEST', 400);
   const found = await profileOf(env, ref, account, Date.now());
-  return found ? json({ profile: found }) : fail('NOBODY', 404);
+  return found ? json({ profile: found }) : fail('NOBODY', 410);
 }

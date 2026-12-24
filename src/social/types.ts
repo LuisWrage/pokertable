@@ -64,6 +64,8 @@ export interface Party {
   leads: boolean;
   /** Code of the table the party plays at. Null: still in the lobby. */
   table: string | null;
+  /** A challenge: two people, one table of their own as soon as the other one says yes. */
+  duel: boolean;
 }
 
 export interface PartyInvite {
@@ -72,6 +74,7 @@ export interface PartyInvite {
   /** Everybody in the party, `from` included. */
   names: string[];
   table: string | null;
+  duel: boolean;
 }
 
 export interface SocialState {

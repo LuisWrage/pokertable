@@ -263,6 +263,16 @@ describe('a party', () => {
     expect(ana.state().party).toBeNull();
   });
 
+  it('can be a duel, until somebody else is asked as well', async () => {
+    await befriend('ana', 'ben');
+    await befriendListed('ana');
+    const [ana, ben] = [await page('ana'), await page('ben')];
+    await post('party/invite', 'ana', { id: (await friend('ana', 'ben')).id, duel: true });
+    expect([ana.state().party!.duel, ben.state().invites[0]!.duel]).toEqual([true, true]);
+    await post('party/invite', 'ana', { id: (await friend('ana', listed)).id });
+    expect([ana.state().party!.duel, ben.state().invites[0]!.duel]).toEqual([false, false]);
+  });
+
   it('takes nobody out of a round and nobody who is away', async () => {
     await befriend('ana', 'ben');
     await befriendListed('ana', other);
@@ -364,7 +374,7 @@ describe('a profile', () => {
     const { id } = await friend('ana', 'ben');
     expect((await profile('table=CASUAL-ABCDEFGH&player=seat-ben')).profile).toMatchObject({ relation: 'friend', friendId: id });
     expect((await profile(`friend=${id}`)).profile).toMatchObject({ name: 'ben', relation: 'friend', friendId: id, here: null });
-    expect(await profile(`friend=${id}`, 'cem')).toMatchObject({ status: 404 });
+    expect(await profile(`friend=${id}`, 'cem')).toMatchObject({ status: 410 });
   });
 
   it('of a guest has only the numbers of this table', async () => {
@@ -374,8 +384,8 @@ describe('a profile', () => {
 
   it('is turned away when it asks for nothing we know', async () => {
     for (const q of ['', 'season=Niemand', 'friend=1', 'table=x&player=y', 'table=CLUB-ABCDE']) expect((await profile(q)).status).toBe(400);
-    expect((await profile('table=CLUB-ABCDE&player=seat-none')).status).toBe(404);
-    expect((await profile('me=1', null)).status).toBe(404);
+    expect((await profile('table=CLUB-ABCDE&player=seat-none')).status).toBe(410);
+    expect((await profile('me=1', null)).status).toBe(410);
   });
 });
 

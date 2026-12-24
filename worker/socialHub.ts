@@ -222,7 +222,7 @@ export class SocialHub extends DurableObject<HubEnv> {
         const other = await this.friends.remove(account, id);
         return other ? [other] : [];
       }
-      case 'party/invite': return this.invite(account, id, body.table, now);
+      case 'party/invite': return this.invite(account, id, body.table, body.duel === true, now);
       case 'party/answer': return this.parties.answer(account, id, yes, now) ? [] : refused('GONE');
       case 'party/leave': this.parties.leave(account); return [];
       case 'party/drop': return this.parties.drop(account, id) ? [] : refused('GONE');
@@ -255,7 +255,7 @@ export class SocialHub extends DurableObject<HubEnv> {
     return [found.person.id];
   }
 
-  private async invite(account: string, id: string, table: unknown, now: number): Promise<string[] | Response> {
+  private async invite(account: string, id: string, table: unknown, duel: boolean, now: number): Promise<string[] | Response> {
     if (table !== undefined && (typeof table !== 'string' || !PARTY_TABLE.test(table))) return refused('BAD_REQUEST', 400);
     const row = (await this.friends.list(account, now)).find((r) => r.id === id && r.state === 'friend');
     if (!row) return refused('GONE');
@@ -268,7 +268,7 @@ export class SocialHub extends DurableObject<HubEnv> {
     // Simulated or not: whoever sits in a round is not free.
     if (who.simulated ? !(await this.directory.holdForParty(party, who.name)) : this.presenceOf(who.key) !== 'online') return refused('AWAY');
     const answer = who.simulated ? { at: Math.round(answersInviteAt(now, Math.random)), yes: Math.random() < YES_SHARE } : undefined;
-    const result = this.parties.invite(from, who, now, answer, party);
+    const result = this.parties.invite(from, who, now, { answer, id: party, duel });
     if (result !== 'asked') {
       if (who.simulated) await this.directory.releaseRegulars(party, [who.name]);
       return result === 'full' ? refused('FULL') : [];

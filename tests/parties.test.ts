@@ -14,7 +14,7 @@ function three(): Parties {
   const p = new Parties([], () => 0.5);
   p.invite(ana, ben, 0);
   p.answer(ben.key, p.invitesFor(ben.key)[0]!.id, true, 10);
-  p.invite(ana, mina, 10, { at: 20, yes: true });
+  p.invite(ana, mina, 10, { answer: { at: 20, yes: true } });
   p.tick(20, always, always);
   p.drain();
   return p;
@@ -62,13 +62,13 @@ describe('an invitation', () => {
 
   it('is answered by simulated players at the moment that was drawn', () => {
     const p = new Parties();
-    p.invite(ana, mina, 0, { at: 9000, yes: true });
+    p.invite(ana, mina, 0, { answer: { at: 9000, yes: true } });
     p.tick(8999, always, always);
     expect(names(p)).toEqual(['Ana*', 'Mina?']);
     expect(p.nextAt()).toBe(9000);
     p.tick(9000, always, always);
     expect(names(p)).toEqual(['Ana*', 'Mina']);
-    p.invite(ana, sim('Kenji'), 9000, { at: 9500, yes: false });
+    p.invite(ana, sim('Kenji'), 9000, { answer: { at: 9500, yes: false } });
     p.drain();
     p.tick(9500, always, always);
     expect(p.drain()).toEqual({ notes: [{ to: ana.key, note: { kind: 'party-no', name: 'Kenji' } }], refused: [{ by: 'sim:kenji', to: ana.key }], left: [{ party: expect.any(String), name: 'Kenji', table: null }], goes: [] });
@@ -86,7 +86,7 @@ describe('a party', () => {
     p.go(ana.key, 'CASUAL-ABCDEFGH');
     expect(p.drain().goes).toMatchObject([{ name: 'Mina', from: TABLE, to: 'CASUAL-ABCDEFGH' }]);
     // Whoever says yes later comes straight to the table.
-    p.invite(ana, sim('Kenji'), 50, { at: 60, yes: true });
+    p.invite(ana, sim('Kenji'), 50, { answer: { at: 60, yes: true } });
     p.tick(60, always, always);
     expect(p.drain().goes).toMatchObject([{ name: 'Kenji', from: null, to: 'CASUAL-ABCDEFGH' }]);
   });

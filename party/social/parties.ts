@@ -34,6 +34,8 @@ export interface PartyRecord {
   members: Member[];
   /** Code of the table, with the invite key if it has one. */
   table: string | null;
+  /** One against one. Ends as soon as somebody else is invited. */
+  duel: boolean;
 }
 
 export interface PartyEvents {
@@ -49,6 +51,14 @@ export interface PartyEvents {
 const nothing = (): PartyEvents => ({ notes: [], refused: [], left: [], goes: [] });
 
 export type InviteResult = 'asked' | 'already' | 'full';
+
+export interface InviteOptions {
+  /** Of a simulated player, drawn by the caller. */
+  answer?: { at: number; yes: boolean };
+  /** Of the party, from `idFor`. */
+  id?: string;
+  duel?: boolean;
+}
 
 export class Parties {
   private readonly parties: Map<string, PartyRecord>;
@@ -79,12 +89,12 @@ export class Parties {
     return this.of(key)?.id ?? `PARTY-${randomCode(10)}`;
   }
 
-  /** `answer`: of a simulated player, drawn by the caller. */
-  invite(from: Joiner, who: Joiner, now: number, answer?: { at: number; yes: boolean }, id = this.idFor(from.key)): InviteResult {
-    const party = this.of(from.key) ?? { id, members: [{ ...from, id: randomCode(8), asked: null, since: null }], table: null };
+  invite(from: Joiner, who: Joiner, now: number, { answer, id = this.idFor(from.key), duel = false }: InviteOptions = {}): InviteResult {
+    const party: PartyRecord = this.of(from.key) ?? { id, members: [{ ...from, id: randomCode(8), asked: null, since: null }], table: null, duel };
     if (party.members.some((m) => m.key === who.key)) return 'already';
     if (party.members.length >= MAX_PARTY) return 'full';
     this.parties.set(party.id, party);
+    party.duel &&= party.members.length === 1;
     party.members.push({ ...who, id: randomCode(8), since: null, asked: { by: from.key, until: answer?.at ?? now + INVITE_MS, ...(answer ? { yes: answer.yes } : {}) } });
     return 'asked';
   }
@@ -202,6 +212,7 @@ export class Parties {
     return {
       leads: leader.key === key,
       table: party.table,
+      duel: party.duel,
       members: party.members.map((m) => ({ id: m.id, name: m.name, you: m.key === key, leader: m === leader, asked: m.asked !== null })),
     };
   }
@@ -210,7 +221,7 @@ export class Parties {
     return this.records().flatMap((p) => {
       const asked = p.members.find((m) => m.key === key && m.asked)?.asked;
       const from = asked && p.members.find((m) => m.key === asked.by);
-      return from ? [{ id: p.id, from: from.name, names: p.members.filter((m) => !m.asked).map((m) => m.name), table: p.table }] : [];
+      return from ? [{ id: p.id, from: from.name, names: p.members.filter((m) => !m.asked).map((m) => m.name), table: p.table, duel: p.duel }] : [];
     });
   }
 
