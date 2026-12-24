@@ -39,6 +39,11 @@ export class Main extends Server<Env> {
   private poker: PokerRoom | null = null;
   private kept: KeptBookings | null = null;
 
+  /** The storage of this object, in the words of the room. */
+  private get store(): RoomStorageLike {
+    return this.ctx.storage as unknown as RoomStorageLike;
+  }
+
   /** Builds the room, which brings its storage up to date, before somebody works on that storage alone. */
   private prepare(): PokerRoom {
     return this.room;
@@ -52,7 +57,7 @@ export class Main extends Server<Env> {
         getConnection: (id: string) => this.getConnection(id),
       };
       const transport = !!this.env.LEDGER_DB && !!parseCompetitiveRoomCode(this.name);
-      this.poker = new PokerRoom(host, this.ctx.storage as unknown as RoomStorageLike,
+      this.poker = new PokerRoom(host, this.store,
         transport ? () => this.ctx.waitUntil(this.wakeTransport()) : undefined, this.setupStore(), this.seasonBook());
       // Recovery after a restart or eviction: pending rows are delivered without waiting for the next hand.
       if (transport) this.ctx.waitUntil(this.wakeTransport());
@@ -60,7 +65,7 @@ export class Main extends Server<Env> {
       const pool = bracketOfCode(this.name)?.pool ?? null;
       if (pool) {
         try {
-          const m = poolMismatches(this.ctx.storage as unknown as RoomStorageLike, pool);
+          const m = poolMismatches(this.store, pool);
           if (m.rows) console.error(JSON.stringify({ evt: 'outbox_pool_mismatch', room: this.name, rows: m.rows, firstSeq: m.firstSeq }));
         } catch (err) {
           logFailure('outbox_pool_check_failed', err, { room: this.name });
@@ -161,7 +166,7 @@ export class Main extends Server<Env> {
     const room = this.room; // apply room migrations on cold wake
     const db = this.env.LEDGER_DB;
     const log = (line: Record<string, string | number | null>) => console.error(JSON.stringify(line));
-    const run = await runTransport(this.ctx.storage as unknown as RoomStorageLike, Date.now(),
+    const run = await runTransport(this.store, Date.now(),
       db ? ledgerSender(db, this.name, log) : undefined);
     room.table.outboxDrained(); // lifts an outbox_full halt once there is room again
     if (run.nextAlarmMs !== null) await this.wakeBy(run.nextAlarmMs);
@@ -207,14 +212,13 @@ export class Main extends Server<Env> {
 
   async opsStatus() {
     this.prepare();
-    const storage = this.ctx.storage as unknown as RoomStorageLike;
-    return { ...opsStatus(storage, Date.now()), alarmMs: await this.ctx.storage.getAlarm(),
-      poolMismatch: poolMismatches(storage, bracketOfCode(this.name)?.pool ?? null) };
+    return { ...opsStatus(this.store, Date.now()), alarmMs: await this.ctx.storage.getAlarm(),
+      poolMismatch: poolMismatches(this.store, bracketOfCode(this.name)?.pool ?? null) };
   }
 
   async opsResume(expectedEventId: string): Promise<OpsResult> {
     this.prepare();
-    const result = await checkedResume(this.ctx.storage as unknown as RoomStorageLike, this.name, expectedEventId, Date.now(),
+    const result = await checkedResume(this.store, this.name, expectedEventId, Date.now(),
       this.env.LEDGER_DB);
     if (!result.ok) return result;
     // The halt is gone. Without an alarm a quiet room would not deliver: say so, and let the operator wake again.
