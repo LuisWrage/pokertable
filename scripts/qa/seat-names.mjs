@@ -42,7 +42,7 @@ const measure = (page) => page.evaluate(() => [...document.querySelectorAll('[da
     // The letters themselves, without the air of the line above capitals and below the baseline.
     const mid = (t.top + t.bottom) / 2, half = px * scale * 0.38;
     const reach = Math.max(...[left, right].flatMap((x) => [mid - half, mid + half].map((y) => Math.hypot(x - cx, y - cy)))) / (s.width / 2);
-    return { line: el.className.split(' ')[0].replace('kyoto-', ''), text: el.innerText, px, share: px / seat.offsetWidth, d: seat.offsetWidth, reach };
+    return { line: el.className.split(' ')[0].replace('kyoto-', ''), text: el.innerText.replace(/\s+/g, ' '), px, share: px / seat.offsetWidth, d: seat.offsetWidth, reach };
   });
 }));
 

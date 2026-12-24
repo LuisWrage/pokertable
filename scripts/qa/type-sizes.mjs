@@ -80,7 +80,7 @@ for (const [w, h] of sizes) {
     await contrast(page, list);
     await shot(page, `type/${id}`);
     const byCls = new Map();
-    for (const t of list) { const k = t.cls; const e = byCls.get(k) ?? { onStool: t.onStool, px: t.px, ratio: t.ratio ?? 99, text: t.text, n: 0 }; e.px = Math.min(e.px, t.px); if (t.ratio != null && t.ratio <= e.ratio) { e.ratio = t.ratio; e.text = t.text; } e.n++; byCls.set(k, e); }
+    for (const t of list) { const k = t.onStool ? `${t.cls} (stool)` : t.cls; const e = byCls.get(k) ?? { onStool: t.onStool, px: t.px, ratio: t.ratio ?? 99, text: t.text, n: 0 }; e.px = Math.min(e.px, t.px); if (t.ratio != null && t.ratio <= e.ratio) { e.ratio = t.ratio; e.text = t.text; } e.n++; byCls.set(k, e); }
     console.log(`\n${id}`);
     for (const [k, e] of [...byCls].sort((a, b) => a[1].px - b[1].px)) {
       const small = !e.onStool && e.px < minPx, low = e.ratio < 4.5;
