@@ -30,6 +30,18 @@ function bannerFor(state: PublicTableState, mySeatIndex: number | null, showPaus
     const line = winnerLine(state.lastHandLog, heroId);
     if (line) return { key: `win-${state.handId}`, parts: line.split(/(?= · )/), tone: 'result' };
   }
+  if (state.dealChoice && !state.isPaused) {
+    const { seatIndex, playerId } = state.dealChoice;
+    const dealer = state.seats[seatIndex];
+    if (dealer?.playerId !== playerId) return null;
+    if (seatIndex === mySeatIndex) return { key: 'hero-deal', parts: ['Gibst du 2 oder 3 Karten?'], tone: 'hero' };
+    return { key: `opp-deal-${playerId}`, parts: [dealer.name, ' wählt 2 oder 3 Karten'], tone: 'quiet' };
+  }
+  if (state.discard && !state.isPaused) {
+    const mine = mySeatIndex !== null ? state.seats[mySeatIndex] : null;
+    if (mine?.threeCards) return { key: `hero-discard-${state.handId}`, parts: ['Leg eine Karte weg'], tone: 'hero' };
+    return { key: `opp-discard-${state.handId}`, parts: ['Alle legen eine Karte weg'], tone: 'quiet' };
+  }
   if (state.street === 'showdown') return { key: `sd-${state.handId}`, parts: ['Showdown'], tone: 'phase' };
   // Everybody who sits, and every private or competitive table, reads this on the cloth already.
   if (state.street === 'waiting') return seated < 2 && mySeatIndex === null && isPublicTable(state) ? { key: 'wait', parts: ['Warte auf Spieler'], tone: 'phase' } : null;

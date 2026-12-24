@@ -48,6 +48,7 @@ export class HostControls {
       if (this.table.hand?.phase === 'complete' && this.table.clock.task) this.table.state.nextHandAt = this.table.clock.task.dueAt;
       this.table.dealing.scheduleAutoStart();
     }
+    this.table.threeCards.followPause();
   }
 
   handleStartHand(connId: string): void {
@@ -95,7 +96,7 @@ export class HostControls {
         return;
       }
     }
-    if (this.table.isLive(seat) && this.table.hand?.phase === 'betting') {
+    if (this.table.isLive(seat) && (this.table.hand?.phase === 'betting' || this.table.hand?.phase === 'discard')) {
       if (this.table.state.activeSeatIndex === seat.seatIndex) {
         this.table.betting.apply(seat.seatIndex, 'fold', undefined, 'auto');
       } else if (seat.status === 'active') {

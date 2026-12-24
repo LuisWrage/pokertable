@@ -1,6 +1,7 @@
 /**
  * Type sizes and contrast at the table: every visible text of the stage with its computed size, its colour and the
  * contrast against the picture behind it (text hidden for the sample). Chips and BB display.
+ * The text on a stool follows the size of the stool (seat-names.mjs), so only its contrast is judged here.
  *   node scripts/qa/type-sizes.mjs <WxH,...> [seats] [minPx]
  */
 import { createRequire } from 'node:module';
@@ -37,7 +38,7 @@ async function collect(page) {
       if (el.closest('.kyoto-sr-only')) continue;
       if (el.closest('[aria-hidden="true"]') && !el.closest('.kyoto-seat-body, .kyoto-bet-amount')) continue;
       const m = cs.color.match(/[\d.]+/g).map(Number);
-      out.push({ cls: (el.className.toString().split(' ')[0] || el.tagName), text: n.textContent.trim().slice(0, 18), px: parseFloat(cs.fontSize), color: m, op, box: { x: r.left, y: r.top, w: r.width, h: r.height } });
+      out.push({ cls: (el.className.toString().split(' ')[0] || el.tagName), text: n.textContent.trim().slice(0, 18), px: parseFloat(cs.fontSize), onStool: !!el.closest('.kyoto-stool-text'), color: m, op, box: { x: r.left, y: r.top, w: r.width, h: r.height } });
     }
     return out;
   });
@@ -79,10 +80,10 @@ for (const [w, h] of sizes) {
     await contrast(page, list);
     await shot(page, `type/${id}`);
     const byCls = new Map();
-    for (const t of list) { const k = t.cls; const e = byCls.get(k) ?? { px: t.px, ratio: t.ratio ?? 99, text: t.text, n: 0 }; e.px = Math.min(e.px, t.px); if (t.ratio != null && t.ratio <= e.ratio) { e.ratio = t.ratio; e.text = t.text; } e.n++; byCls.set(k, e); }
+    for (const t of list) { const k = t.onStool ? `${t.cls} (stool)` : t.cls; const e = byCls.get(k) ?? { onStool: t.onStool, px: t.px, ratio: t.ratio ?? 99, text: t.text, n: 0 }; e.px = Math.min(e.px, t.px); if (t.ratio != null && t.ratio <= e.ratio) { e.ratio = t.ratio; e.text = t.text; } e.n++; byCls.set(k, e); }
     console.log(`\n${id}`);
     for (const [k, e] of [...byCls].sort((a, b) => a[1].px - b[1].px)) {
-      const small = e.px < minPx, low = e.ratio < 4.5;
+      const small = !e.onStool && e.px < minPx, low = e.ratio < 4.5;
       console.log(`${small || low ? 'FAIL' : 'ok  '} ${k.padEnd(28)} ${e.px.toFixed(1)}px  contrast ${e.ratio}  x${e.n}  "${e.text}"`);
       if (small || low) fails.push(`${id} ${k} ${e.px}px ${e.ratio}`);
     }

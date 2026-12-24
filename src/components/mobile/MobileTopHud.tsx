@@ -63,7 +63,7 @@ export default function MobileTopHud({
         )}
       </div>
       {/* Waiting / spectating between hands: the centre stays empty instead of "Warte auf Spieler". */}
-      <div className="m-hud-mid">{state && state.street !== 'waiting' && <TurnBanner state={state} mySeatIndex={mySeatIndex} showPause challengeSteps={challengeSteps} />}</div>
+      <div className="m-hud-mid">{state && (state.street !== 'waiting' || state.dealChoice) && <TurnBanner state={state} mySeatIndex={mySeatIndex} showPause challengeSteps={challengeSteps} />}</div>
       <nav className="m-hud-right" aria-label="Tischsteuerung">
         <button type="button" className="m-icon" data-qa="ranking" aria-label="Rangliste öffnen" onClick={onRanking}>
           <span className="kyoto-ui-icon kyoto-ui-icon--ranking" aria-hidden />

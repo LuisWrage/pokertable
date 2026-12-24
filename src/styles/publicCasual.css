@@ -14,7 +14,7 @@
   left: 50%;
   top: -1px;
   transform: translate(-50%, -88%);
-  font: 600 9px/1.2 var(--font-ui);
+  font: 600 var(--seat-host)/1.2 var(--font-ui);
   color: var(--hinoki-pale);
   background: var(--surface-2);
   padding: 1px 4px;

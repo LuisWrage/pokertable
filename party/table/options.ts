@@ -21,6 +21,10 @@ export interface TableTimings {
   tomatoWindowMs: number;
   /** Rabbit hunt: the post-hand window restarts once with at least this long (from the click), so all can look. */
   rabbitHuntHoldMs: number;
+  /** Three-card rule: time the dealer has to choose two or three cards. */
+  dealChoiceMs: number;
+  /** Three-card hand: time to lay one card down. */
+  discardMs: number;
   /** Fixed bot think time (tests). null = human-like 600–1650 ms from computeBotThinkDelayMs. */
   botThinkMs: number | null;
   /** Override seat arrivals for deterministic tests. null uses the table pacing rules. */
@@ -44,6 +48,8 @@ export const DEFAULT_TIMINGS: TableTimings = {
   emojiCooldownMs: 1500,
   tomatoWindowMs: TOMATO_WINDOW_MS,
   rabbitHuntHoldMs: 5000,
+  dealChoiceMs: 3000,
+  discardMs: 10_000,
   botThinkMs: null,
   botArrivalMs: null,
   afkFastFoldMs: 250,

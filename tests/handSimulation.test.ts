@@ -14,6 +14,8 @@ import { seededRng } from './support/seededRng';
 /** Hands per table size. SIM_HANDS=20000 plays a long run before a release. */
 const HANDS = Number(process.env.SIM_HANDS ?? 400);
 
+/** Invite key of the public table, so that the first guest is its host. */
+const KEY = 'K7P2QX';
 const RANKS = '23456789TJQKA';
 
 /** Reference evaluator: names the best of all 21 five-card hands by the rule book, without the engine's shortcuts. */
@@ -103,7 +105,7 @@ class RandomTable {
   private bought = 0;
   private takenHome = 0;
 
-  constructor(private readonly seats: number, seed: number) {
+  constructor(private readonly seats: number, seed: number, private readonly threeCardRule = false) {
     this.rng = seededRng(seed);
     const bank = createCasualEconomyAdapter();
     this.table = new PokerTable({
@@ -121,7 +123,7 @@ class RandomTable {
       },
       roomCode: 'CLUB-SIM22',
       logger: { error: (...args: unknown[]) => this.failures.push(args) },
-      timings: { showWindowMs: 10, showdownHoldMs: 10, runoutStepMs: 10, autoStartDelayMs: 10, rabbitHuntHoldMs: 10 },
+      timings: { showWindowMs: 10, showdownHoldMs: 10, runoutStepMs: 10, autoStartDelayMs: 10, rabbitHuntHoldMs: 10, dealChoiceMs: 40, discardMs: 60, botArrivalMs: 1e9 },
       transport: {
         send: (conn, msg) => this.receive(conn, msg),
       },
@@ -137,6 +139,9 @@ class RandomTable {
       const shown = seat.shownCardIndices ?? [];
       if (seat.holeCards.some((card, i) => card && !shown.includes(i))) this.leaks.push(`${conn} saw ${seat.name} in ${msg.state.handId}`);
     }
+    if (msg.state.activeSeatIndex !== null && msg.state.seats.some((seat) => seat?.threeCards || (seat?.holeCards?.length ?? 2) !== 2)) {
+      this.leaks.push(`betting with three cards in ${msg.state.handId}`);
+    }
     if ('deck' in msg.state) this.leaks.push(`${conn} received the deck`);
   }
 
@@ -147,7 +152,8 @@ class RandomTable {
   }
 
   async open(): Promise<void> {
-    await this.table.configure({ smallBlind: 5, bigBlind: 10, startingStack: 200, turnTimerSec: 15, maxSeats: this.seats });
+    await this.table.configure({ smallBlind: 5, bigBlind: 10, startingStack: 200, turnTimerSec: 15, maxSeats: this.seats,
+      ...(this.threeCardRule ? { visibility: 'public', inviteKey: KEY, threeCardRule: true } : {}) });
     for (let i = 0; i < this.seats; i++) await this.join(i);
   }
 
@@ -160,7 +166,7 @@ class RandomTable {
       conn = this.pick(standing);
     } else {
       this.guests += 1;
-      await this.table.connect(conn);
+      await this.table.connect(conn, { inv: KEY });
     }
     if (standing.length > 5) {
       await this.table.disconnect(standing[0]);
@@ -218,6 +224,26 @@ class RandomTable {
     if (!moved()) await send(toCall > 0 ? 'call' : 'check');
     expect(moved(), `${seat.name} is stuck in ${handId}`).toBe(true);
   }
+
+  /** Three-card rule: the dealer answers or lets the time run out, and everybody lays a card down or does not. */
+  private async layDown(): Promise<void> {
+    const s = this.table.debugServerState();
+    const choice = s.dealChoice;
+    if (choice && this.rng() < 0.6 && s.seats[choice.seatIndex]?.playerId === choice.playerId) {
+      await this.table.handleMessage(this.connOf(choice.playerId), { type: 'table:chooseDeal', cards: this.pick([2, 3, 3]) });
+      return;
+    }
+    const holding = s.seats.filter((x) => x?.serverHoleCards?.length === 3);
+    if (s.discard && holding.length && this.rng() < 0.8) {
+      this.threeCardHands.add(s.handId);
+      const seat = this.pick(holding)!;
+      await this.table.handleMessage(this.connOf(seat.playerId), { type: 'game:discard', handId: s.handId, cardIndex: this.pick([0, 1, 2]) });
+      return;
+    }
+    await vi.advanceTimersByTimeAsync(20);
+  }
+
+  readonly threeCardHands = new Set<string>();
 
   private async disturb(): Promise<void> {
     const s = this.table.debugServerState();
@@ -278,7 +304,7 @@ class RandomTable {
       if (s.sidePots.length > 1) seen.sidePots += 1;
       if (this.rng() < 0.03) await this.disturb();
       if (this.table.debugServerState().activeSeatIndex !== null) await this.act();
-      else await vi.advanceTimersByTimeAsync(20);
+      else await this.layDown();
       idle += 1;
       expect(idle, `no hand ended for ${idle} steps after ${last}`).toBeLessThan(400);
       if (this.table.debugServerState().street === 'waiting') await this.refill();
@@ -300,5 +326,15 @@ describe('random hands at a real table', () => {
     expect(seen.showdowns).toBeGreaterThan(HANDS / 20);
     expect(seen.uncalled).toBeGreaterThan(0);
     if (seats > 2) expect(seen.sidePots).toBeGreaterThan(0);
+  }, 600_000);
+
+  it.each([2, 6, 9])('%i seats with the three-card rule: the same holds, and betting starts with two cards each', async (seats) => {
+    const sim = new RandomTable(seats, seats * 77, true);
+    await sim.open();
+    const seen = await sim.play(HANDS);
+    sim.table.dispose();
+    expect(seen.completed).toBe(HANDS);
+    expect(seen.showdowns).toBeGreaterThan(HANDS / 20);
+    expect(sim.threeCardHands.size).toBeGreaterThan(HANDS / 10);
   }, 600_000);
 });

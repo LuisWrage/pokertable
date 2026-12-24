@@ -19,6 +19,11 @@ export class Challenges {
     return Boolean(this.table.seasonBook) && !this.table.intro && (this.table.isPublic() || this.table.isCompetitive());
   }
 
+  /** A third card to choose from makes strong hands too easy: such a hand moves no challenge and no numbers. */
+  private countsHand(hand: HandState): boolean {
+    return this.counts && !hand.threeCards;
+  }
+
   /** The account a seat at a Casual table plays for: the one signed in on its browser. One account, one seat. */
   accountFor(conn: ConnInfo, meta: PlayerMeta): string | null {
     const { account } = conn;
@@ -37,7 +42,7 @@ export class Challenges {
       visit.hands += 1;
       visit.won += Number((log.winnerNet?.[playerId] ?? 0) > 0);
     }
-    if (!this.counts) return;
+    if (!this.countsHand(hand)) return;
     const full = hand.contrib.size >= MIN_PLAYERS;
     const winnersOf = (potNo: number) => new Set(hand.awards.filter((a) => a.potNo === potNo).map((a) => a.playerId));
     // Whoever is out lost the last chips in the last pot they were part of.
@@ -82,7 +87,7 @@ export class Challenges {
 
   /** Everybody folded and the winner has just shown a card: with the second one the hand counts like at a showdown. */
   afterShow(meta: PlayerMeta, hand: HandState, log: HandLogEntry): void {
-    if (!this.counts || !meta.accountId || hand.contrib.size < MIN_PLAYERS || hand.reachedShowdown) return;
+    if (!this.countsHand(hand) || !meta.accountId || hand.contrib.size < MIN_PLAYERS || hand.reachedShowdown) return;
     const seat = this.table.seatOf(meta);
     if (seat?.shownCardIndices?.length !== 2 || (log.winnerNet?.[meta.playerId] ?? 0) <= 0) return;
     const hole = seat.serverHoleCards ?? [];

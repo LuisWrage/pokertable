@@ -9,7 +9,8 @@ import { useHeroTimerTicks } from '../../hooks/useHeroTimerTicks';
 import { useRoomConnection } from '../../hooks/useRoomConnection';
 import { useCompetitiveSession } from '../../hooks/useCompetitiveSession';
 import { useNextTable } from '../../hooks/useNextTable';
-import { useRideArrival } from '../../room/tableRide';
+import { useSwipeArrival } from '../../room/tableSwipe';
+import { useThreeCardHand } from '../../hooks/useThreeCardHand';
 import { useStickers } from '../../hooks/useStickers';
 import { useTableSounds } from '../../hooks/useTableSounds';
 import { useTomatoThrow } from '../../hooks/useTomatoThrow';
@@ -40,6 +41,7 @@ import PasswordGate from './PasswordGate';
 import RoomGate from './RoomGate';
 import TableGate from './TableGate';
 import ToastStack from './ToastStack';
+import { choosesDeal, DealChoice, DiscardNote } from './ThreeCardPrompts';
 import TurnBanner from './TurnBanner';
 import TomatoButton from './TomatoButton';
 import WaitingNote from './WaitingNote';
@@ -104,6 +106,7 @@ export default function RoomShell({ roomCode, inviteKey, navigate }: Props) {
   const dealLead = useDealLead(state);
   const me = state && mySeatIndex !== null ? state.seats[mySeatIndex] ?? null : null;
 
+  const threeCards = useThreeCardHand(state, me, send);
   const [showBB, setShowBB] = useState(false);
   // Equipped floor ("Kyoto bei Nacht"): only in this player's own view, set for the room and cleared on leave.
   const floor = useLoadout().background;
@@ -349,7 +352,7 @@ export default function RoomShell({ roomCode, inviteKey, navigate }: Props) {
     if (seatedHere) arrived();
   }, [seatedHere]);
   const croupierAway =
-    stickersOpen || ledgerOpen || adminOpen || rankingOpen || exitOpen || !!afkTarget || !!player || invitesOpen || joinSeat !== null || busted || (mobilePortrait && (raiseOpen || !!tomato.charge));
+    !!state?.dealChoice || !!state?.discard || stickersOpen || ledgerOpen || adminOpen || rankingOpen || exitOpen || !!afkTarget || !!player || invitesOpen || joinSeat !== null || busted || (mobilePortrait && (raiseOpen || !!tomato.charge));
   const croupier = state && me && (
     <ErrorBoundary instead={null}>
       <Suspense fallback={null}>
@@ -393,8 +396,9 @@ export default function RoomShell({ roomCode, inviteKey, navigate }: Props) {
     </AnimatePresence>
   );
 
+  const discardNote = state && threeCards?.gone === null ? <DiscardNote state={state} /> : null;
   const heroHand =
-    state && me && me.holeCards && me.holeCards.length > 0 && me.status !== 'folded' ? (
+    threeCards ? layoutMode === 'desktop' && discardNote : state && me && me.holeCards && me.holeCards.length > 0 && me.status !== 'folded' ? (
       <LiveHandReadout key={state.handId} state={state} hole={me.holeCards} dealOrder={0} dealLead={dealLead} />
     ) : null;
 
@@ -439,8 +443,8 @@ export default function RoomShell({ roomCode, inviteKey, navigate }: Props) {
 
   const inviteFriends = invitesOpen && <InviteFriends table={inviteCode} copied={inviteCopied} onCopy={copyInvite} onClose={closeInvites} />;
 
-  const stillRiding = useRideArrival(roomCode, state, !!conn.fatal || !!conn.passwordPrompt);
-  if (!state && stillRiding) return null;
+  const nextTableOnItsWay = useSwipeArrival(roomCode, state, !!conn.fatal || !!conn.passwordPrompt);
+  if (!state && nextTableOnItsWay) return null;
   if (!state) {
     return conn.passwordPrompt ? (
       <RoomGate>
@@ -480,7 +484,7 @@ export default function RoomShell({ roomCode, inviteKey, navigate }: Props) {
       <CompetitiveTableContext.Provider value={compTableApi}>
       <TablePlayersContext.Provider value={tablePlayers}>
       <div className={`m-room${competitive ? ' is-competitive' : ''}`} data-qa="mobile-room" data-layout="portrait" onPointerDown={() => soundEngine.unlock()}>
-        <div className="m-floor" data-ride-panel aria-hidden />
+        <div className="m-floor" data-room-floor aria-hidden />
         <TableEdgeGlow state={state} me={me} mySeatIndex={mySeatIndex} />
         <MobileTopHud
           state={state}
@@ -497,7 +501,7 @@ export default function RoomShell({ roomCode, inviteKey, navigate }: Props) {
           challengeSteps={conn.challengeSteps}
         />
 
-        <main className="m-table-zone" data-ride-panel>
+        <main className="m-table-zone" data-room-table>
           <MobilePortraitTable
             state={state}
             mySeatIndex={mySeatIndex}
@@ -511,10 +515,11 @@ export default function RoomShell({ roomCode, inviteKey, navigate }: Props) {
             sentSticker={stickers.sent}
             overlay={overlay}
             heroCaption={
-              me && me.holeCards && me.holeCards.length > 0 && me.status !== 'folded' ? (
+              me && !threeCards && me.holeCards && me.holeCards.length > 0 && me.status !== 'folded' ? (
                 <LiveHandReadout key={state.handId} state={state} hole={me.holeCards} dealOrder={dealOrder(state.seats, state.dealerSeatIndex, me.seatIndex)} dealLead={dealLead} tapPulseMs={1600} />
               ) : null
             }
+            threeCards={threeCards}
             onInvite={hideInvite ? undefined : invite}
             tomatoEvents={conn.tomatoEvents}
             tomatoSound={soundOn}
@@ -533,7 +538,11 @@ export default function RoomShell({ roomCode, inviteKey, navigate }: Props) {
           {tomato.charge && <div className="kyoto-stage m-scope m-tomato-slot">{tomatoButton}</div>}
           {revealMenuOpen && me?.holeCards ? (
             <div className="m-reveal">{heroOverlay}</div>
-          ) : busted ? watchControls : me ? (
+          ) : busted ? watchControls : choosesDeal(state, me) ? (
+            <DealChoice state={state} send={send} place="phone" />
+          ) : discardNote ? (
+            discardNote
+          ) : me ? (
             <MobileActionDock state={state} me={me} showBB={showBB} />
           ) : publicTable ? watchControls : !competitive ? (
             <QuickSeat seats={state.seats} onSeat={sitDown} />
@@ -600,6 +609,7 @@ export default function RoomShell({ roomCode, inviteKey, navigate }: Props) {
         heroOverlay={column ? undefined : heroOverlay}
         heroCaption={heroBar}
         heroStagingBar={<StagingBar />}
+        threeCards={threeCards}
         onInvite={hideInvite ? undefined : invite}
         tomatoEvents={conn.tomatoEvents}
         tomatoSound={soundOn}
@@ -638,6 +648,8 @@ export default function RoomShell({ roomCode, inviteKey, navigate }: Props) {
       {croupier}
       {toasts}
 
+      {choosesDeal(state, me) && <DealChoice state={state} send={send} place={column ? 'column' : 'console'} />}
+      {column && discardNote && <div className="kyoto-col-note">{discardNote}</div>}
       {me && !busted && <ActionConsole state={state} me={me} showBB={showBB} column={column} />}
       {column && <div className="kyoto-col-reveal">{heroOverlay}</div>}
       {!flat && <ChipLeaderboard state={state} mySeatIndex={mySeatIndex} showBB={showBB} />}

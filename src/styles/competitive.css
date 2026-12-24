@@ -216,11 +216,12 @@
   gap: 3px;
   color: var(--ink-muted);
   font-family: var(--font-ui);
-  font-size: var(--text-10);
   font-weight: 600;
   letter-spacing: 0;
   white-space: nowrap;
 }
+
+.kyoto-stage .kc-afk-line svg { width: 1.1em; height: 1.1em; flex: none; }
 
 /* Competitive desktop: the hand line crosses the bright hinoki rim, so it sits on a quiet basalt plate. */
 .hud-room.is-competitive .kyoto-stage .kyoto-hand-plate {

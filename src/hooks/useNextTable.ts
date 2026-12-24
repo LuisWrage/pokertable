@@ -1,10 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
 import { introRoundFor } from '../croupier/introRound';
-import { pictureOfRoom, startRide } from '../room/tableRide';
+import { pictureOfRoom, startSwipe, stepBack } from '../room/tableSwipe';
 import { watchCasual } from '../utils/publicCasual';
 import type { Navigate } from './useRoute';
 
-/** "Nächster Tisch": looks for another public table and rides there (room/tableRide.ts). One search at a time; leaving the room ends it. */
+/** "Nächster Tisch": looks for another public table and swipes there (room/tableSwipe.ts). One search at a time; leaving the room ends it. */
 export function useNextTable(roomCode: string, disconnect: () => void, navigate: Navigate) {
   const [searching, setSearching] = useState(false);
   const [error, setError] = useState('');
@@ -17,15 +17,17 @@ export function useNextTable(roomCode: string, disconnect: () => void, navigate:
     search.current = controller;
     setSearching(true);
     setError('');
+    const comeCloser = stepBack();
     try {
       const code = introRoundFor('casual') ?? (await watchCasual(roomCode, controller.signal));
       if (!controller.signal.aborted) {
         const leaving = pictureOfRoom();
         disconnect();
         navigate('/room/' + code);
-        if (leaving) startRide(code, leaving);
+        if (leaving) startSwipe(code, leaving);
       }
     } catch (err) {
+      comeCloser();
       if (!controller.signal.aborted) setError(err instanceof Error ? err.message : 'Bitte erneut versuchen.');
     } finally {
       search.current = null;

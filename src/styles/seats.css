@@ -1,12 +1,25 @@
 /* The seats of the stage: stool, texts, light and signals. */
 
 /* ---------- Stool ---------- */
+/* Everything on a stool is measured in its diameter (--seat-d, set by the layout): the type is a fixed share of it, so
+   stool and text grow and shrink together in every window and at every zoom, and no line reaches the wood, which
+   begins at 85% of the radius (scripts/qa/seat-names.mjs). A layout with small stools chooses larger shares, never a
+   size in pixels. */
+.kyoto-stage {
+  --seat-d: 7.4cqw;
+  --seat-name: calc(var(--seat-d) * 0.14);
+  --seat-stack: calc(var(--seat-d) * 0.112);
+  --seat-state: calc(var(--seat-d) * 0.1);
+  --seat-state-wide: calc(var(--seat-d) * 0.094);
+  --seat-time: calc(var(--seat-d) * 0.112);
+  --seat-host: calc(var(--seat-d) * 0.088);
+}
 .kyoto-stage .kyoto-seat {
   position: absolute;
   left: 0;
   top: 0;
   translate: -50% -50%;
-  width: 7.4cqw;
+  width: var(--seat-d);
   aspect-ratio: 1 / 1;
   transition: opacity var(--dur-slow) var(--ease-glide), transform var(--dur-slow) var(--ease-glide);
 }
@@ -93,11 +106,14 @@
   align-items: center;
   justify-content: center;
   text-align: center;
-  gap: 2px;
+  gap: calc(var(--seat-d) * 0.015);
+  /* A phone browser enlarges text on its own (turning the phone, its text zoom); the stool would not grow with it. */
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
   pointer-events: none;
 }
 .kyoto-stage .kyoto-host {
-  font-size: clamp(6px, 0.6cqw, 9px);
+  font-size: var(--seat-host);
   font-weight: 500;
   letter-spacing: 0;
   color: rgba(210, 194, 172, 0.72);
@@ -105,17 +121,23 @@
   white-space: nowrap;
 }
 .kyoto-stage .kyoto-player-name {
-  max-width: 100%;
+  /* The chord of the dark disc at the height of the name. A longer name ends with an ellipsis. */
+  max-width: calc(var(--seat-d) * 0.68);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
   font-family: var(--font-ui);
-  font-size: clamp(8.5px, 0.95cqw, 15px);
+  font-size: var(--seat-name);
   font-weight: 600;
   letter-spacing: 0;
   line-height: 1.1;
+  /* Room for the tail of a g inside the box that cuts long names. */
+  padding-bottom: 0.14em;
+  margin-bottom: -0.14em;
   color: var(--washi-bright);
 }
+/* A line below the stack pushes the name up to where the disc is narrower. */
+.kyoto-stage .kyoto-stool-text:has(.kyoto-player-action-tag) .kyoto-player-name { max-width: calc(var(--seat-d) * 0.56); }
 .kyoto-stage .kyoto-player-stack {
   margin: 0;
   padding: 0;
@@ -123,33 +145,37 @@
   background: none;
   font-family: var(--font-mono);
   font-variant-numeric: tabular-nums;
-  font-size: clamp(7px, 0.76cqw, 12px);
+  font-size: var(--seat-stack);
   font-weight: 500;
   line-height: 1.1;
   color: var(--wood-hinoki);
   white-space: nowrap;
 }
+/* Long values keep every digit: the type steps down instead of running out of the stool. */
+.kyoto-stage .kyoto-player-stack.is-xlong { font-size: calc(var(--seat-stack) * 0.86); }
 .kyoto-stage .kyoto-allin-word { display: none; }
 .kyoto-stage .kyoto-player-action-tag {
   max-width: 100%;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  margin-top: 1px;
+  margin-top: calc(var(--seat-d) * 0.01);
   font-family: var(--font-ui);
-  font-size: clamp(6.5px, 0.68cqw, 10.5px);
+  font-size: var(--seat-state);
   font-weight: 500;
   letter-spacing: 0;
   line-height: 1.1;
   color: var(--ink-secondary);
 }
-.kyoto-stage .kyoto-player-action-tag.tabular-nums { letter-spacing: 0; font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+.kyoto-stage .kyoto-player-action-tag.tabular-nums { font-size: var(--seat-time); letter-spacing: 0; font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
 .kyoto-stage .kyoto-player-action-tag.is-raise,
 .kyoto-stage .kyoto-player-action-tag.is-allin,
 .kyoto-stage .kyoto-player-action-tag.is-urgent { color: var(--accent-vermilion-hover); }
 .kyoto-stage .kyoto-player-action-tag.is-hand { color: var(--wood-hinoki); }
 .kyoto-stage .kyoto-player-action-tag.is-fold,
 .kyoto-stage .kyoto-player-action-tag.is-muted { color: var(--ink-muted); }
+/* The widest words of the state line ("Kurz abwesend", "Str. Flush") step down like a long stack. */
+.kyoto-stage .kyoto-player-action-tag:is(.is-muted, .is-hand, .kc-afk-line) { font-size: var(--seat-state-wide); }
 .kyoto-stage .kyoto-flag-short { display: none; }
 .kyoto-stage .kyoto-seat.is-folded .kyoto-host { color: var(--ink-muted); }
 .kyoto-stage .kyoto-seat.is-folded .kyoto-player-name { color: var(--ink-muted); }
@@ -158,10 +184,6 @@
 .kyoto-stage .kyoto-seat.is-folded .kyoto-player-action-tag.is-fold { color: var(--ink-muted); }
 .kyoto-stage .kyoto-seat.is-hero.is-folded.is-sticker-open .kyoto-player-name { color: var(--ink-mid); }
 .kyoto-stage .kyoto-seat.is-hero.is-folded.is-sticker-open .kyoto-player-stack { color: var(--ink-dim); }
-@container (max-width: 760px) {
-  .kyoto-stage .kyoto-flag-long { display: none; }
-  .kyoto-stage .kyoto-flag-short { display: inline; }
-}
 
 /* ---------- Worn items, bot take-over ---------- */
 /* Inner trim on the existing stool (worn frame, bots and players). Action and winner effects have priority. */

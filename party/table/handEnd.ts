@@ -79,6 +79,7 @@ export class HandEnd {
 
   byFold(): void {
     const hand = this.table.hand!;
+    this.table.threeCards.close();
     hand.phase = 'complete';
     this.table.betting.clearTurnTimer();
     this.table.clock.clear();

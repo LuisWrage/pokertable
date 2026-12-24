@@ -99,6 +99,13 @@ export function parseClientMessage(raw: unknown): ParseResult {
         ok: true,
         msg: { type: 'game:showCards', handId: m.handId, mode: m.mode, cardIndex: m.cardIndex as 0 | 1 | undefined },
       };
+    case 'table:chooseDeal':
+      if (m.cards !== 2 && m.cards !== 3) return bad('cards muss 2 oder 3 sein.');
+      return { ok: true, msg: { type: 'table:chooseDeal', cards: m.cards } };
+    case 'game:discard':
+      if (!isStr(m.handId)) return bad('game:discard braucht handId.');
+      if (m.cardIndex !== 0 && m.cardIndex !== 1 && m.cardIndex !== 2) return bad('cardIndex muss 0, 1 oder 2 sein.');
+      return { ok: true, msg: { type: 'game:discard', handId: m.handId, cardIndex: m.cardIndex } };
     case 'game:requestRebuy':
       if (!isInt(m.amount)) return bad('Rebuy braucht amount.');
       return { ok: true, msg: { type: 'game:requestRebuy', amount: m.amount } };

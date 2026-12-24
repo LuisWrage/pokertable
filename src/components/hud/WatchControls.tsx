@@ -1,5 +1,3 @@
-import { useEffect } from 'react';
-import { preloadPassingTables } from '../../utils/assetPreloader';
 import type { PublicTableState } from '../../types/protocol';
 import { fmtChips } from '../../utils/format';
 
@@ -19,7 +17,6 @@ interface Props {
 
 /** Public table, without chips in play: sit down, buy in again, or look at the next table. */
 export default function WatchControls({ state, busted, invited, connected, search, inviteCopied, onPlay, onRebuy, onStandUp, onInvite }: Props) {
-  useEffect(preloadPassingTables, []);
   const { bigBlind, startingStack } = state.config;
   const stackBB = Math.round(startingStack / bigBlind);
   // New players do not know "BB": spell it out once, quietly, under the button that uses it.

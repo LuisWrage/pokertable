@@ -80,6 +80,12 @@ export class Messages {
       case 'game:showCards':
         this.table.reveal.handleShowCards(connId, seated, msg);
         break;
+      case 'table:chooseDeal':
+        this.table.threeCards.handleChoice(connId, seated, msg.cards);
+        break;
+      case 'game:discard':
+        this.table.threeCards.handleDiscard(connId, seated, msg);
+        break;
       case 'game:requestRebuy':
         if (this.table.isPublic()) {
           const seat = this.table.seatOf(seated);

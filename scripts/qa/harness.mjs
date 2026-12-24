@@ -40,7 +40,7 @@ export function riggedDeck(holes, board) {
   const used = new Set([...holes.flat(), ...board]);
   const filler = ALL.filter((c) => !used.has(c));
   const deck = [];
-  for (let r = 0; r < 2; r++) for (const h of holes) deck.push(h[r]);
+  for (let r = 0; r < holes[0].length; r++) for (const h of holes) deck.push(h[r]);
   deck.push(filler.shift(), board[0], board[1], board[2], filler.shift(), board[3], filler.shift(), board[4], ...filler);
   return deck;
 }
@@ -53,10 +53,13 @@ export function heroDeck(seats, hero = ['7D', '7S'], board = ['KH', '9C', '4D', 
 
 export const NPC_NAMES = ['Mara', 'Jonas', 'Aiko', 'Benedikt', 'Luzie', 'Tom', 'Friederike', 'Kenji'];
 
+/** The three-card rule belongs to public tables; with the key everybody counts as invited and the first one is host. */
+const INVITE_KEY = 'K7P2QX';
+
 export class MockRoom {
   /**
    * @param {{ seats?: number, sb?: number, bb?: number, stack?: number, timer?: number, decks?: string[][],
-   *   names?: string[], timings?: object, frozen?: boolean, patch?: (state: any) => any }} o
+   *   three?: boolean, names?: string[], timings?: object, frozen?: boolean, patch?: (state: any) => any }} o
    */
   constructor(o = {}) {
     this.o = { seats: 6, sb: 5, bb: 10, stack: 1000, timer: 60, decks: [], names: NPC_NAMES, frozen: true, ...o };
@@ -77,7 +80,7 @@ export class MockRoom {
       deckFactory: () => decks.shift() ?? heroDeck(this.o.seats),
       now: this.o.frozen ? () => this.clock : undefined,
       botRng: mulberry(7),
-      timings: { botThinkMs: 400, autoStartDelayMs: 600, showdownHoldMs: 3500, showWindowMs: 3500, ...(this.o.timings ?? {}) },
+      timings: { botThinkMs: 400, autoStartDelayMs: 600, showdownHoldMs: 3500, showWindowMs: 3500, ...(this.o.three ? { botArrivalMs: 1e9 } : {}), ...(this.o.timings ?? {}) },
       transport: {
         send: (connId, msg) => {
           const ws = this.pageConns.get(connId);
@@ -101,6 +104,7 @@ export class MockRoom {
     await this.table.configure({
       smallBlind: this.o.sb, bigBlind: this.o.bb, startingStack: this.o.stack, turnTimerSec: this.o.timer, maxSeats: this.o.seats,
       fillEmptySeatsWithBots: !!this.o.bots,
+      ...(this.o.three ? { visibility: 'public', inviteKey: INVITE_KEY, threeCardRule: true } : {}),
     });
     return this;
   }
@@ -117,6 +121,7 @@ export class MockRoom {
       const params = Object.fromEntries(new URL(ws.url()).searchParams.entries());
       // The room is configured by the harness; creation params of the page are ignored.
       for (const k of ['sb', 'bb', 'stack', 'timer', 'seats', 'bots']) delete params[k];
+      if (this.o.three) params.inv = INVITE_KEY;
       void this.table.connect(connId, params);
       ws.onMessage((raw) => {
         try {
@@ -142,7 +147,7 @@ export class MockRoom {
   async addNpc(seatIndex, name) {
     const connId = `npc-${seatIndex}`;
     this.npc.set(connId, { seatIndex, state: null });
-    await this.table.connect(connId, {});
+    await this.table.connect(connId, this.o.three ? { inv: INVITE_KEY } : {});
     await this.table.handleMessage(connId, { type: 'seat:join', seatIndex, name: name ?? this.o.names[(seatIndex - 1 + 8) % 8] });
   }
 
