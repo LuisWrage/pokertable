@@ -269,10 +269,14 @@ export default function RoomShell({ roomCode, inviteKey, navigate }: Props) {
   const [invitesOpen, setInvitesOpen] = useState(false);
   const closeInvites = useCallback(() => setInvitesOpen(false), []);
   const invite = friends.length > 0 ? () => setInvitesOpen((o) => !o) : copyInvite;
-  const bringsParty = seatedHere && !!party?.leads && PARTY_TABLE.test(inviteCode) && party.table !== inviteCode;
+  // Only the moment of sitting down counts: with a second table in another tab the party would be sent back and forth.
+  const bringsParty = useEffectEvent(() => {
+    if (party?.table !== inviteCode) void social.goTo(inviteCode);
+  });
+  const leadsHere = seatedHere && !!party?.leads && PARTY_TABLE.test(inviteCode);
   useEffect(() => {
-    if (bringsParty) void social.goTo(inviteCode);
-  }, [bringsParty, inviteCode]);
+    if (leadsHere) bringsParty();
+  }, [leadsHere]);
 
   // ---- derived UI ----
   const heroTurn = !!state && !!me && computeActionOptions(state, me).isMyTurn;
@@ -295,9 +299,9 @@ export default function RoomShell({ roomCode, inviteKey, navigate }: Props) {
   const hideInvite = competitive || (publicTable && !inviteKey);
   const busted = publicTable && !!me && me.stack === 0 && !me.hasCards;
   // One tap sits down with the remembered name; without one, the dialog asks for it.
-  const sitDown = (seatIndex: number) => {
+  const sitDown = (seatIndex: number, anySeat = false) => {
     const name = deviceStore.getItem(NAME_KEY)?.trim();
-    if (name) conn.joinSeat(seatIndex, name.slice(0, 16));
+    if (name) conn.joinSeat(seatIndex, name.slice(0, 16), anySeat ? { anySeat } : undefined);
     else setJoinSeat(seatIndex);
   };
   const playPublic = (seatIndex = openSeat) => {
@@ -340,7 +344,7 @@ export default function RoomShell({ roomCode, inviteKey, navigate }: Props) {
   const sitDownOnce = useEffectEvent(() => {
     if (satDown.current) return;
     satDown.current = true;
-    sitDown(openSeat);
+    sitDown(openSeat, true);
   });
   // New players and whoever comes with a party want to play, not to look on.
   const [arriving] = useState(() => comesToPlay(roomCode));

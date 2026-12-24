@@ -64,6 +64,7 @@ export function parseClientMessage(raw: unknown): ParseResult {
           password: m.password as string | undefined,
           ...(competitive ? { competitive } : {}),
           ...(typeof m.matchReservationId === 'string' ? { matchReservationId: m.matchReservationId } : {}),
+          ...(m.anySeat === true ? { anySeat: true } : {}),
           ...(m.loadout !== undefined ? { loadout: sanitizeLoadout(m.loadout, KEEPSAKES) } : {}),
         },
       };

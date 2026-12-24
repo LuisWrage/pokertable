@@ -5,7 +5,7 @@ import { tableLoadout, type ThrowId } from '../cosmetics/loadout';
 import { clearPassword, clearSession, connectQuery, forgetSeat, loadSession, NAME_KEY, savePassword, saveSession } from '../room/roomSession';
 import { CLOSED, openRoomSocket } from '../room/roomSocket';
 import { createServerClock } from '../room/serverClock';
-import type { ChallengeStep, ClientMessage, CompetitiveJoinInfo, CompetitiveSessionSettlement, PublicTableState, ServerMessage } from '../types/protocol';
+import type { ChallengeStep, ClientMessage, CompetitiveSessionSettlement, PublicTableState, ServerMessage } from '../types/protocol';
 import { deviceStore } from '../utils/browserStorage';
 
 export type ConnectionStatus = 'connecting' | 'open' | 'reconnecting' | 'closed';
@@ -50,6 +50,9 @@ export interface ServerError {
   message: string;
 }
 
+/** What a seat is asked for with, apart from place and name. */
+export type JoinExtras = Pick<JoinMessage, 'competitive' | 'matchReservationId' | 'anySeat'>;
+
 /** The server did not take the name (somebody at the table has it): ask for another one for this seat. */
 export interface NameRefusal {
   seatIndex: number;
@@ -70,7 +73,7 @@ export interface RoomConnection {
   dismissError: (key: string) => void;
   send: (msg: ClientMessage) => void;
   /** Asks for a seat, again after every reconnect, until the server gives or refuses it. */
-  joinSeat: (seatIndex: number, name: string, competitive?: CompetitiveJoinInfo, matchReservationId?: string) => void;
+  joinSeat: (seatIndex: number, name: string, more?: JoinExtras) => void;
   nameRefusal: NameRefusal | null;
   dismissNameRefusal: () => void;
   /** Competitive: the settlement the server sent last for this player's seat. */
@@ -286,7 +289,7 @@ export function useRoomConnection(roomCode: string, inviteKey?: string): RoomCon
   }, [roomCode, inviteKey]);
 
   const joinSeat = useCallback(
-    (seatIndex: number, name: string, competitive?: CompetitiveJoinInfo, matchReservationId?: string) => {
+    (seatIndex: number, name: string, more: JoinExtras = {}) => {
       deviceStore.setItem(NAME_KEY, name);
       setNameRefusal(null);
       const known = loadSession(roomCode);
@@ -295,8 +298,7 @@ export function useRoomConnection(roomCode: string, inviteKey?: string): RoomCon
         seatIndex,
         name,
         ...(known ? { playerId: known.playerId, seatToken: known.seatToken } : {}),
-        ...(competitive ? { competitive } : {}),
-        ...(matchReservationId ? { matchReservationId } : {}),
+        ...more,
         loadout: tableLoadout(getLoadout()),
       };
       wantedSeat.current = msg;

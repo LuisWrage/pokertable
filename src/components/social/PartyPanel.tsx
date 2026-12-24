@@ -31,7 +31,7 @@ export default function PartyPanel({ party, navigate }: { party: Party | null; n
     setOpening(true);
     const code = await createTable({ ...DEFAULT_SETUP, isPublic: open });
     setOpening(false);
-    goToParty(code, navigate);
+    if (social.get().party?.leads) goToParty(code, navigate);
   };
 
   return (

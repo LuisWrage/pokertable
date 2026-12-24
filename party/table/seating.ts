@@ -209,7 +209,7 @@ export class Seating {
       return refuse('RESERVATION_EXPIRED', 'Deine Platzreservierung ist abgelaufen. Bitte such erneut.');
     }
     const invited = this.table.isOpenTable() && conn.invited;
-    const seatIndex = this.seatFor(connId, msg.seatIndex, held, invited, preferredPlayerId !== undefined);
+    const seatIndex = this.seatFor(connId, msg, held, invited, preferredPlayerId !== undefined);
     if (seatIndex < 0 && this.table.isPublic()) return refuse('TABLE_FULL', 'Dieser Tisch ist voll. Wähle den nächsten Tisch.');
     if (seatIndex < 0 && tier) return refuse('TABLE_FULL', 'Dieser Competitive-Tisch ist voll.');
     if (seatIndex < 0 || seatIndex >= this.table.state.config.maxSeats) return refuse('INVALID_SEAT', 'Diesen Platz gibt es nicht.');
@@ -232,12 +232,13 @@ export class Seating {
   }
 
   /** Only a private table lets its players pick the chair themselves. -1: none is free. */
-  private seatFor(connId: string, wanted: number, held: number | undefined, invited: boolean, takesOver: boolean): number {
+  private seatFor(connId: string, { seatIndex: wanted, anySeat }: JoinMessage, held: number | undefined, invited: boolean, takesOver: boolean): number {
     if (this.table.isPublic()) {
       return takesOver && !this.table.isOpenTable() ? wanted : this.table.chairs.forPublicGuest(connId, invited, wanted, takesOver);
     }
     if (held !== undefined) return held;
-    return this.table.isCompetitive() ? this.table.chairs.forCompetitivePlayer(wanted) : wanted;
+    if (this.table.isCompetitive()) return this.table.chairs.forCompetitivePlayer(wanted);
+    return anySeat ? this.table.chairs.freeOr(wanted) : wanted;
   }
 
   /**

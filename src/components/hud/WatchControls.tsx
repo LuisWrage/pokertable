@@ -46,7 +46,7 @@ export default function WatchControls({ state, busted, invited, connected, searc
         Mitspielen · {stackBB} BB
       </button>
       {invited ? (
-        <button className="hud-btn" type="button" data-qa="watch-invite" onClick={onInvite}>
+        <button className="hud-btn" type="button" data-qa="watch-invite" data-opens-invite="" onClick={onInvite}>
           {inviteCopied ? 'Link kopiert' : 'Freunde einladen'}
         </button>
       ) : (

@@ -111,3 +111,20 @@ describe('the key of the creator', () => {
     t.table.dispose();
   });
 });
+
+describe('a party that arrives together', () => {
+  it('finds a chair for everybody although all of them reach for the same one', async () => {
+    const t = room()();
+    await t.table.configure(parseSetupFromJson(RULES)!);
+    const come = async (conn: string, anySeat: boolean) => {
+      await t.table.connect(conn, { pw: 'pizza' });
+      return t.table.handleRaw(conn, JSON.stringify({ type: 'seat:join', seatIndex: 2, name: conn, anySeat }));
+    };
+    await Promise.all(['ana', 'ben', 'cem'].map((conn) => come(conn, true)));
+    expect(t.state('ana')!.seats.map((s) => s?.name)).toEqual(['cem', undefined, 'ana', 'ben']);
+    // Somebody who picked this very chair is told that it is gone.
+    await come('dora', false);
+    expect((t.inbox.get('dora') ?? []).flatMap((m) => (m.type === 'error' ? [m.code] : []))).toEqual(['SEAT_TAKEN']);
+    t.table.dispose();
+  });
+});

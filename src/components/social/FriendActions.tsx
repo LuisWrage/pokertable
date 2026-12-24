@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { social, useSocial, type SocialProblem } from '../../social/socialStore';
 import type { PlayerRef, Relation } from '../../social/types';
 import { problemText } from '../../social/words';
@@ -18,14 +18,20 @@ interface Props {
   onDone: () => void;
 }
 
-/** Runs one request at a time and says what went wrong. */
+/** Runs one request at a time and says what went wrong. False as well when the window that asked is gone by then. */
 export function useAsk(name: string) {
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
+  const here = useRef(true);
+  useEffect(() => {
+    here.current = true;
+    return () => void (here.current = false);
+  }, []);
   const run = async (ask: () => Promise<SocialProblem | null>): Promise<boolean> => {
     if (busy) return false;
     setBusy(true);
     const failed = await ask();
+    if (!here.current) return false;
     setBusy(false);
     setProblem(failed && problemText(failed, name));
     return !failed;

@@ -80,6 +80,21 @@ describe('what pops up by itself', () => {
     expect(shown()).toEqual({ lines: [], requests: [], invites: [] });
   });
 
+  it('offers the way to a table only while the party is there', () => {
+    const { social, brings, line } = setup();
+    const notices = createNotices(social);
+    social.start();
+    const party = (table: string | null) => ({ members: [], leads: false, table, duel: false });
+    brings({ party: party('CLUB-ABCDE') });
+    line.push({ type: 'note', note: { kind: 'party-table', name: 'Ana', table: 'CLUB-ABCDE' } });
+    const offered = () => noticesOf(social.get(), notices.get()).lines.length;
+    expect(offered()).toBe(1);
+    brings({ party: party('CLUB-FGHJK') });
+    expect(offered()).toBe(0);
+    brings({ party: null });
+    expect(offered()).toBe(0);
+  });
+
   it('is at most three lines, the newest ones, and each goes on its own', () => {
     const { social, line } = setup();
     const notices = createNotices(social);

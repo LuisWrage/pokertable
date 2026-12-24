@@ -296,6 +296,8 @@ export type ClientMessage =
       competitive?: CompetitiveJoinInfo;
       /** Public tables: the matchmaker's seat hold. The held chair is used; nobody else may take it meanwhile. */
       matchReservationId?: string;
+      /** Private tables: whoever comes with a party takes the next free chair when this one is gone. */
+      anySeat?: boolean;
       /** What the player wears (frame, card back). The server keeps only items that can be worn right now. */
       loadout?: CosmeticLoadout;
     }
