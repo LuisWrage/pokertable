@@ -12,12 +12,15 @@ interface Props {
   active?: boolean;
 }
 
-/** Stroke centre on the outer edge of the stool's hinoki rim (rim edge = 49.5% of the box, stroke 3.8 units). */
-const R = 51.4;
+/** The ring lies under the stool (rim edge = 49.5 units) and reaches 2 units below it, so no light can show between the
+ *  two, also while the ring breathes. What is seen of the arc is 3.8 units wide. */
+const R = 50.4;
+const ARC_WIDTH = 5.8;
+const TRACK_WIDTH = 5.4;
 const C = 2 * Math.PI * R;
 
-/** Drawing area of everything that runs along the rim: 8 units of room on each side (`.kyoto-timer-ring` and
- *  `.kyoto-raise-sweep` are larger than the stool by the same 8 %). Safari cuts a moving SVG off at its box. */
+/** Drawing area of everything that runs along the rim: 8 units of room on each side (`.kyoto-timer-ring`,
+ *  `.kyoto-stool-img` and `.kyoto-raise-sweep` are larger than the stool by the same 8 %). Safari cuts a moving SVG off at its box. */
 export const RIM_VIEWBOX = '-8 -8 116 116';
 
 /** Last 6 seconds: the seat's seconds tag turns urgent. */
@@ -93,7 +96,7 @@ export default function TurnTimerRing({ deadlineTs, timerSec, hero, active = tru
       cy="50"
       r={R}
       fill="none"
-      strokeWidth="3.8"
+      strokeWidth={ARC_WIDTH}
       strokeLinecap="round"
       strokeDasharray={C}
       strokeDashoffset={0}
@@ -110,7 +113,7 @@ export default function TurnTimerRing({ deadlineTs, timerSec, hero, active = tru
       viewBox={RIM_VIEWBOX}
       aria-hidden
     >
-      <circle className="kyoto-timer-track" cx="50" cy="50" r={R} fill="none" strokeWidth="3.4" />
+      <circle className="kyoto-timer-track" cx="50" cy="50" r={R} fill="none" strokeWidth={TRACK_WIDTH} />
       <g className="kyoto-timer-layer is-calm">
         <g className="kyoto-timer-breath">{arc(0)}</g>
       </g>
