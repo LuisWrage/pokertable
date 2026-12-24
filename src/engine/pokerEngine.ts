@@ -497,6 +497,7 @@ export function sanitizeStateForPlayer(
       ...publicRest,
       hasCards: Boolean(serverHoleCards && serverHoleCards.length > 0),
       holeCards: visibleCards,
+      ...(serverHoleCards?.length === 3 ? { threeCards: true as const } : {}),
     };
   });
 

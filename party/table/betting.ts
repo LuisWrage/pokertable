@@ -313,6 +313,8 @@ export class Betting {
 
     if (this.table.liveContribs().length <= 1) {
       this.table.handEnd.byFold();
+    } else if (hand.phase === 'discard') {
+      this.table.threeCards.review();
     } else if (hand.phase === 'betting' && this.isRoundComplete()) {
       this.endRound();
     }

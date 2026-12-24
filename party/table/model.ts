@@ -198,7 +198,10 @@ export interface HandState {
   timedOut: Set<string>;
   sawFlop: boolean;
   publicBoardAtLock?: CardCode[];
-  phase: 'betting' | 'runout' | 'complete';
+  /** `discard`: a three-card hand before the betting, somebody still holds three. */
+  phase: 'discard' | 'betting' | 'runout' | 'complete';
+  /** Dealt with three cards. */
+  threeCards: boolean;
   reachedShowdown: boolean;
   /** Unmatched top of the biggest contribution, returned when betting closed for the hand. */
   uncalledReturn?: PayoutResult;

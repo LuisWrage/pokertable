@@ -33,6 +33,10 @@ export interface RoomConfig {
    */
   visibility?: 'private' | 'public';
   /**
+   * Three-card rule of a public table: before every hand the dealer chooses two or three hole cards. Absent: always two.
+   */
+  threeCardRule?: boolean;
+  /**
    * The stake tier of a `mode: 'competitive'` room. Casual rooms never set it. Not the same as `tierId`.
    */
   competitiveTierId?: TierId;
@@ -182,6 +186,8 @@ export interface PublicSeatState {
   hasCards: boolean;
   /** ONLY populated for viewer's own seat, at showdown, or when explicitly shown */
   holeCards: CardCode[] | null;
+  /** Three-card hand: this seat has not laid its third card down yet. */
+  threeCards?: true;
   shownCardIndices?: number[]; // e.g. [0] for Show One, [0, 1] for Show Both
   /**
    * Bumped (per hand) every time this seat tables new cards: Show One / Show Both after a fold-win, the all-in
@@ -259,6 +265,13 @@ export interface PublicTableState {
    * client flies it from the pot back once. Never a win. Cleared when the next hand is dealt.
    */
   uncalledReturn?: { handId: string; playerId: string; seatIndex: number; amount: number } | null;
+  /**
+   * Three-card rule: the dealer is choosing two or three cards right now (`street` is 'waiting'). Without an answer
+   * until `deadlineTs` (server epoch ms, null while paused) it is two.
+   */
+  dealChoice?: { seatIndex: number; playerId: string; deadlineTs: number | null } | null;
+  /** Three-card hand before the betting: everybody lays one card down until `deadlineTs`, else the weakest one goes. */
+  discard?: { deadlineTs: number | null } | null;
   /** Competitive rooms only (absent in casual rooms). */
   competitive?: CompetitiveRoomState;
 }
@@ -285,6 +298,10 @@ export type ClientMessage =
   | { type: 'seat:sitOut'; sittingOut: boolean }
   | { type: 'game:action'; handId: string; actionSeq: number; action: PlayerActionType; amount?: number }
   | { type: 'game:showCards'; handId: string; mode: 'none' | 'one' | 'both'; cardIndex?: 0 | 1 }
+  /** Three-card rule, dealer only, while `dealChoice` is open. */
+  | { type: 'table:chooseDeal'; cards: 2 | 3 }
+  /** Three-card hand: lay this one down. */
+  | { type: 'game:discard'; handId: string; cardIndex: 0 | 1 | 2 }
   | { type: 'game:requestRebuy'; amount: number }
   | { type: 'emoji:send'; emojiId: string }
   /** Spend the one tomato earned this hand (bad beat / painful fold) on another occupied seat. */
