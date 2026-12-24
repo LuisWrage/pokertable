@@ -35,8 +35,8 @@
   inset: 0;
 }
 /* Still and faint: the edge only tints the room while it is the own turn. No breathing loop. */
-.kyoto-edge-light.is-blue::before { box-shadow: inset 0 0 var(--edge-near) 4px rgba(78, 160, 227, 0.13), inset 0 0 var(--edge-far) 8px rgba(78, 160, 227, 0.06); }
-.kyoto-edge-light.is-orange::before { box-shadow: inset 0 0 var(--edge-near) 4px rgba(230, 126, 43, 0.14), inset 0 0 var(--edge-far) 8px rgba(230, 126, 43, 0.06); }
+.kyoto-edge-light.is-blue::before { box-shadow: inset 0 0 var(--edge-near) 4px color-mix(in srgb, var(--signal-call) 13%, transparent), inset 0 0 var(--edge-far) 8px color-mix(in srgb, var(--signal-call) 6%, transparent); }
+.kyoto-edge-light.is-orange::before { box-shadow: inset 0 0 var(--edge-near) 4px color-mix(in srgb, var(--glow-raise) 14%, transparent), inset 0 0 var(--edge-far) 8px color-mix(in srgb, var(--glow-raise) 6%, transparent); }
 .kyoto-edge-steady.is-blue .kyoto-edge-light.is-blue,
 .kyoto-edge-steady.is-orange .kyoto-edge-light.is-orange { opacity: 1; }
 
@@ -48,8 +48,8 @@
   animation: kyoto-edge-pulse 940ms linear both;
   will-change: opacity;
 }
-.kyoto-edge-pulse.is-orange { box-shadow: inset 0 0 var(--edge-near) 6px rgba(230, 126, 43, 0.2), inset 0 0 var(--edge-far) 12px rgba(230, 126, 43, 0.09); }
-.kyoto-edge-pulse.is-blue { box-shadow: inset 0 0 var(--edge-near) 6px rgba(78, 160, 227, 0.18), inset 0 0 var(--edge-far) 12px rgba(78, 160, 227, 0.08); }
+.kyoto-edge-pulse.is-orange { box-shadow: inset 0 0 var(--edge-near) 6px color-mix(in srgb, var(--glow-raise) 20%, transparent), inset 0 0 var(--edge-far) 12px color-mix(in srgb, var(--glow-raise) 9%, transparent); }
+.kyoto-edge-pulse.is-blue { box-shadow: inset 0 0 var(--edge-near) 6px color-mix(in srgb, var(--signal-call) 18%, transparent), inset 0 0 var(--edge-far) 12px color-mix(in srgb, var(--signal-call) 8%, transparent); }
 @keyframes kyoto-edge-pulse {
   0% { opacity: 0; animation-timing-function: cubic-bezier(0.37, 0, 0.63, 1); }
   28% { opacity: 1; animation-timing-function: cubic-bezier(0.33, 0, 0.2, 1); }

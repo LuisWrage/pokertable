@@ -42,7 +42,7 @@
   position: absolute;
   inset: 6% 3% -7% 3%;
   border-radius: 50%;
-  background: radial-gradient(closest-side, rgba(4, 8, 14, 0.62) 0%, rgba(4, 8, 14, 0.32) 62%, rgba(4, 8, 14, 0) 100%);
+  background: radial-gradient(closest-side, color-mix(in srgb, var(--shade) 62%, transparent) 0%, color-mix(in srgb, var(--shade) 32%, transparent) 62%, transparent 100%);
   opacity: 0;
   transform: translateY(3%);
   transition: opacity var(--dur-card) var(--ease-glide);
@@ -73,16 +73,16 @@
   position: absolute;
   inset: 3.5%;
   border-radius: 50%;
-  box-shadow: 0 0 0 1px rgba(228, 213, 188, 0);
+  box-shadow: 0 0 0 1px transparent;
   pointer-events: none;
   transition: box-shadow var(--dur-slow) var(--ease-glide);
 }
 /* Closed: a quiet click hint only (pointer cursor + a slightly lighter hinoki rim), hover never opens anything. */
 .kyoto-stage .kyoto-seat.can-open:hover::after,
-.kyoto-stage .kyoto-seat.is-hero:not(.is-sticker-open):hover::after { box-shadow: 0 0 0 1px rgba(228, 213, 188, 0.2); }
+.kyoto-stage .kyoto-seat.is-hero:not(.is-sticker-open):hover::after { box-shadow: 0 0 0 1px color-mix(in srgb, var(--hinoki-pale) 20%, transparent); }
 .kyoto-stage .kyoto-seat.is-hero.is-sticker-open { transform: scale(1.085); filter: drop-shadow(0 7px 12px rgba(0, 0, 0, 0.5)); }
-.kyoto-stage .kyoto-seat.is-hero.is-sticker-open::after { box-shadow: 0 0 0 1px rgba(228, 213, 188, 0.42); }
-.kyoto-stage .kyoto-seat.is-shown::after { box-shadow: 0 0 0 1px rgba(228, 213, 188, 0.42); }
+.kyoto-stage .kyoto-seat.is-hero.is-sticker-open::after { box-shadow: 0 0 0 1px color-mix(in srgb, var(--hinoki-pale) 42%, transparent); }
+.kyoto-stage .kyoto-seat.is-shown::after { box-shadow: 0 0 0 1px color-mix(in srgb, var(--hinoki-pale) 42%, transparent); }
 /* Folded with the menu open: it still lifts softly, the shade eases back. */
 .kyoto-stage .kyoto-seat.is-hero.is-folded.is-sticker-open { transform: scale(1.06); }
 .kyoto-stage .kyoto-seat.is-hero.is-folded.is-sticker-open .kyoto-stool-img { filter: brightness(0.88) saturate(0.75); }
@@ -116,7 +116,7 @@
   font-size: var(--seat-host);
   font-weight: 500;
   letter-spacing: 0;
-  color: rgba(210, 194, 172, 0.72);
+  color: color-mix(in srgb, var(--wood-hinoki) 72%, transparent);
   line-height: 1;
   white-space: nowrap;
 }
@@ -191,11 +191,11 @@
   position: absolute;
   inset: 9%;
   border-radius: 50%;
-  border: 2px solid rgba(187, 176, 134, 0.8);
+  border: 2px solid color-mix(in srgb, var(--frame-clay) 80%, transparent);
   pointer-events: none;
 }
-.kyoto-stage .kyoto-seat-finish[data-finish="frame_indigo_ink"] { border-color: rgba(130, 156, 195, 0.9); }
-.kyoto-stage .kyoto-seat-finish[data-finish="frame_weekpass_gold"] { border-color: rgba(216, 174, 98, 0.92); }
+.kyoto-stage .kyoto-seat-finish[data-finish="frame_indigo_ink"] { border-color: color-mix(in srgb, var(--frame-ink) 90%, transparent); }
+.kyoto-stage .kyoto-seat-finish[data-finish="frame_weekpass_gold"] { border-color: color-mix(in srgb, var(--frame-gold) 92%, transparent); }
 /* Bot stool: a spectator can take it over. */
 .kyoto-stage .kyoto-seat.can-take { cursor: pointer; pointer-events: auto; }
 .kyoto-stage .kyoto-takeover-hint {
@@ -204,14 +204,14 @@
   top: 100%;
   transform: translate(-50%, 4px);
   padding: 2px 8px;
-  border: 1px solid rgba(210, 194, 172, 0.26);
+  border: 1px solid color-mix(in srgb, var(--wood-hinoki) 26%, transparent);
   border-radius: var(--radius-ui);
   background: var(--surface-0);
   font-family: var(--font-ui);
   font-size: clamp(8px, 0.72cqw, 11px);
   font-weight: 400;
   letter-spacing: 0;
-  color: rgba(210, 194, 172, 0.9);
+  color: color-mix(in srgb, var(--wood-hinoki) 90%, transparent);
   white-space: nowrap;
   pointer-events: none;
   opacity: 0;
@@ -221,7 +221,7 @@
 .kyoto-stage .kyoto-seat.can-take:hover .kyoto-takeover-hint,
 .kyoto-stage .kyoto-seat.can-take:focus-visible .kyoto-takeover-hint,
 .kyoto-stage .kyoto-takeover-hint.is-reserved { opacity: 1; }
-.kyoto-stage .kyoto-takeover-hint.is-reserved { color: var(--ink-muted); border-color: rgba(127, 135, 148, 0.3); }
+.kyoto-stage .kyoto-takeover-hint.is-reserved { color: var(--ink-muted); border-color: color-mix(in srgb, var(--ink-muted) 30%, transparent); }
 
 /* Worn badge: a small washi seal pinned on the stool rim (upper right). The turn ring and the action lights run behind it. */
 .kyoto-stage .kyoto-seat-badge {
@@ -235,7 +235,7 @@
   filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.55));
 }
 /* Worn title: same quiet line as "Host", never brighter than the name. */
-.kyoto-stage .kyoto-seat-title { letter-spacing: -0.03em; color: rgba(210, 194, 172, 0.78); }
+.kyoto-stage .kyoto-seat-title { letter-spacing: -0.03em; color: color-mix(in srgb, var(--wood-hinoki) 78%, transparent); }
 
 /* ---------- Floor light under the stool ---------- */
 .kyoto-stage .kyoto-floor-light {
@@ -260,7 +260,7 @@
 .kyoto-stage .kyoto-floor-light .kyoto-andon-hinoki {
   --wave: 1.09;
   animation: kyoto-andon-wave 1.8s ease-in-out infinite;
-  background: radial-gradient(circle, var(--ivory-16) 0%, rgba(210, 194, 172, 0.11) 28%, rgba(210, 194, 172, 0.04) 58%, transparent 100%);
+  background: radial-gradient(circle, var(--ivory-16) 0%, color-mix(in srgb, var(--wood-hinoki) 11%, transparent) 28%, color-mix(in srgb, var(--wood-hinoki) 4%, transparent) 58%, transparent 100%);
   opacity: 1;
   transition: opacity 450ms ease;
 }
@@ -271,13 +271,13 @@
 .kyoto-stage .kyoto-floor-light .kyoto-andon-amber {
   --wave: 1.18;
   animation: kyoto-andon-wave 1.1s ease-in-out infinite;
-  background: radial-gradient(circle, rgba(232, 196, 150, 0.22) 0%, rgba(222, 178, 122, 0.13) 28%, rgba(214, 160, 96, 0.04) 58%, transparent 100%);
+  background: radial-gradient(circle, color-mix(in srgb, var(--glow-lamp) 22%, transparent) 0%, color-mix(in srgb, var(--glow-lamp) 13%, transparent) 28%, color-mix(in srgb, var(--glow-lamp) 4%, transparent) 58%, transparent 100%);
   transition: opacity 450ms ease;
 }
 .kyoto-stage .kyoto-floor-light .kyoto-andon-vermilion {
   --wave: 1.3;
   animation: kyoto-andon-wave 0.62s ease-in-out infinite;
-  background: radial-gradient(circle, rgba(184, 59, 42, 0.26) 0%, rgba(184, 59, 42, 0.15) 28%, rgba(184, 59, 42, 0.05) 58%, transparent 100%);
+  background: radial-gradient(circle, color-mix(in srgb, var(--accent-vermilion) 26%, transparent) 0%, color-mix(in srgb, var(--accent-vermilion) 15%, transparent) 28%, color-mix(in srgb, var(--accent-vermilion) 5%, transparent) 58%, transparent 100%);
   transition: opacity 450ms ease;
 }
 .kyoto-stage .kyoto-floor-light.is-mid .kyoto-andon-hinoki,
@@ -287,7 +287,7 @@
 /* Warm terracotta under-light: one 580ms sweep per bet/raise, standing while all-in. */
 .kyoto-stage .kyoto-floor-light .kyoto-floor-terracotta,
 .kyoto-stage .kyoto-floor-light .kyoto-floor-sweep {
-  background: radial-gradient(circle, rgba(184, 59, 42, 0.26) 0%, rgba(184, 59, 42, 0.15) 28%, rgba(184, 59, 42, 0.05) 58%, transparent 100%);
+  background: radial-gradient(circle, color-mix(in srgb, var(--accent-vermilion) 26%, transparent) 0%, color-mix(in srgb, var(--accent-vermilion) 15%, transparent) 28%, color-mix(in srgb, var(--accent-vermilion) 5%, transparent) 58%, transparent 100%);
 }
 .kyoto-stage .kyoto-floor-light .kyoto-floor-terracotta { transition: opacity 450ms ease; }
 .kyoto-stage .kyoto-floor-light.is-allin .kyoto-floor-terracotta { opacity: 1; }
@@ -301,13 +301,13 @@
 /* CHECK / CALL: diffuse aizome-blue ambient light on the basalt under the stool, 820ms. */
 .kyoto-stage .kyoto-floor-light .kyoto-floor-blue {
   inset: 10%;
-  background: radial-gradient(circle, rgba(78, 160, 227, 0.32) 0%, rgba(78, 160, 227, 0.18) 28%, rgba(78, 160, 227, 0.06) 58%, transparent 100%);
+  background: radial-gradient(circle, color-mix(in srgb, var(--signal-call) 32%, transparent) 0%, color-mix(in srgb, var(--signal-call) 18%, transparent) 28%, color-mix(in srgb, var(--signal-call) 6%, transparent) 58%, transparent 100%);
   animation: kyoto-light-bell 820ms var(--ease-glide) both;
 }
 /* Winner: jade andon light. Hero: one 900ms flash. Opponent: two clear pulses over 1.8s. */
 .kyoto-stage .kyoto-floor-light .kyoto-floor-jade {
   inset: -4%;
-  background: radial-gradient(circle, rgba(52, 199, 123, 0.4) 0%, rgba(52, 199, 123, 0.22) 28%, rgba(52, 199, 123, 0.07) 58%, transparent 100%);
+  background: radial-gradient(circle, color-mix(in srgb, var(--glow-win) 40%, transparent) 0%, color-mix(in srgb, var(--glow-win) 22%, transparent) 28%, color-mix(in srgb, var(--glow-win) 7%, transparent) 58%, transparent 100%);
 }
 .kyoto-stage .kyoto-floor-light .kyoto-floor-jade.is-hero { animation: kyoto-light-bell 1000ms var(--ease-glide) both; }
 .kyoto-stage .kyoto-floor-light .kyoto-floor-jade.is-opp { animation: kyoto-jade-twice 1.9s ease-in-out both; }
@@ -341,7 +341,7 @@
 .kyoto-stage .kyoto-check-ripple {
   position: absolute;
   inset: 0.5%;
-  border: 1.5px solid rgba(78, 160, 227, 0.45);
+  border: 1.5px solid color-mix(in srgb, var(--signal-call) 45%, transparent);
   border-radius: 50%;
   opacity: 0;
   animation: kyoto-check-ripple 780ms var(--ease-glide) both;
@@ -359,7 +359,7 @@
   inset: -1.2%;
   border: max(1.5px, calc(2.2 * var(--s))) solid var(--signal-call);
   border-radius: 50%;
-  box-shadow: 0 0 calc(14 * var(--s)) rgba(78, 160, 227, 0.42), inset 0 0 calc(8 * var(--s)) rgba(78, 160, 227, 0.26);
+  box-shadow: 0 0 calc(14 * var(--s)) color-mix(in srgb, var(--signal-call) 42%, transparent), inset 0 0 calc(8 * var(--s)) color-mix(in srgb, var(--signal-call) 26%, transparent);
   opacity: 0;
   animation: kyoto-jade-once 820ms var(--ease-glide) both;
   pointer-events: none;
@@ -376,7 +376,7 @@
   inset: -1.6%;
   border: max(1.5px, calc(2.4 * var(--s))) solid var(--glow-win);
   border-radius: 50%;
-  box-shadow: 0 0 calc(18 * var(--s)) rgba(52, 199, 123, 0.42), inset 0 0 calc(10 * var(--s)) rgba(52, 199, 123, 0.3);
+  box-shadow: 0 0 calc(18 * var(--s)) color-mix(in srgb, var(--glow-win) 42%, transparent), inset 0 0 calc(10 * var(--s)) color-mix(in srgb, var(--glow-win) 30%, transparent);
   opacity: 0;
   pointer-events: none;
 }
@@ -407,7 +407,7 @@
 .kyoto-stage .kyoto-turn-pulse-layer.is-calm { --pulse: 1.09; --pulse-dur: 1.8s; --pulse-color: var(--wood-hinoki); }
 .kyoto-stage .kyoto-turn-pulse-layer.is-mid { --pulse: 1.18; --pulse-dur: 1.1s; --pulse-color: var(--timer-mid); }
 .kyoto-stage .kyoto-turn-pulse-layer.is-urgent { --pulse: 1.3; --pulse-dur: 0.62s; --pulse-color: var(--signal-alarm); }
-.kyoto-stage .kyoto-turn-pulse-layer.is-urgent::after { box-shadow: 0 0 calc(10 * var(--s)) rgba(217, 70, 58, 0.31); }
+.kyoto-stage .kyoto-turn-pulse-layer.is-urgent::after { box-shadow: 0 0 calc(10 * var(--s)) color-mix(in srgb, var(--signal-alarm) 31%, transparent); }
 .kyoto-stage .kyoto-turn-pulse.is-calm .kyoto-turn-pulse-layer.is-calm,
 .kyoto-stage .kyoto-turn-pulse.is-mid .kyoto-turn-pulse-layer.is-mid,
 .kyoto-stage .kyoto-turn-pulse.is-urgent .kyoto-turn-pulse-layer.is-urgent { opacity: 1; }
@@ -460,16 +460,16 @@
 .kyoto-stage .kyoto-winner-mark {
   position: absolute;
   inset: -3%;
-  border: 1px solid rgba(110, 231, 168, 0.7);
+  border: 1px solid color-mix(in srgb, var(--glow-win-bright) 70%, transparent);
   border-radius: 50%;
   animation: kyoto-winner 2400ms ease-in-out both;
   pointer-events: none;
 }
 @keyframes kyoto-winner {
-  0% { opacity: 0; box-shadow: 0 0 0 0 rgba(52, 199, 123, 0); }
-  18% { opacity: 1; box-shadow: 0 0 0 0.35cqw rgba(52, 199, 123, 0.14); }
-  62% { opacity: 0.9; box-shadow: 0 0 0 0.3cqw rgba(52, 199, 123, 0.12); }
-  100% { opacity: 0; box-shadow: 0 0 0 0.1cqw rgba(52, 199, 123, 0); }
+  0% { opacity: 0; box-shadow: 0 0 0 0 transparent; }
+  18% { opacity: 1; box-shadow: 0 0 0 0.35cqw color-mix(in srgb, var(--glow-win) 14%, transparent); }
+  62% { opacity: 0.9; box-shadow: 0 0 0 0.3cqw color-mix(in srgb, var(--glow-win) 12%, transparent); }
+  100% { opacity: 0; box-shadow: 0 0 0 0.1cqw transparent; }
 }
 @media (prefers-reduced-motion: reduce) {
   .kyoto-stage .kyoto-turn-pulse-layer::after { animation: none; opacity: 0.6; }
@@ -574,16 +574,16 @@
   0% {
     opacity: 0;
     transform: translateY(8px) scale(0.58);
-    text-shadow: 0 2px 14px rgba(0, 0, 0, 0.88), 0 0 18px rgba(110, 231, 168, 0);
+    text-shadow: 0 2px 14px rgba(0, 0, 0, 0.88), 0 0 18px transparent;
     animation-timing-function: cubic-bezier(0.22, 1.32, 0.36, 1);
   }
   8.4% {
     opacity: 1;
     transform: translateY(-4px) scale(1.16);
-    text-shadow: 0 2px 14px rgba(0, 0, 0, 0.88), 0 0 18px rgba(110, 231, 168, 0.42);
+    text-shadow: 0 2px 14px rgba(0, 0, 0, 0.88), 0 0 18px color-mix(in srgb, var(--glow-win-bright) 42%, transparent);
     animation-timing-function: var(--ease-glide);
   }
-  12.8% { opacity: 1; transform: translateY(0) scale(1); text-shadow: 0 2px 14px rgba(0, 0, 0, 0.88), 0 0 18px rgba(110, 231, 168, 0.42); }
+  12.8% { opacity: 1; transform: translateY(0) scale(1); text-shadow: 0 2px 14px rgba(0, 0, 0, 0.88), 0 0 18px color-mix(in srgb, var(--glow-win-bright) 42%, transparent); }
   32% { opacity: 1; transform: translateY(0) scale(1); text-shadow: var(--text-shadow-strong); }
   84.2% { opacity: 1; transform: translateY(0) scale(1); text-shadow: var(--text-shadow-strong); animation-timing-function: cubic-bezier(0.4, 0, 0.7, 1); }
   100% { opacity: 0; transform: translateY(-6px) scale(1); text-shadow: 0 2px 12px rgba(0, 0, 0, 0.88), 0 0 2px rgba(0, 0, 0, 0); }
@@ -606,7 +606,7 @@
   83.8% { opacity: 1; transform: translateY(0) scale(1); animation-timing-function: cubic-bezier(0.4, 0, 0.7, 1); }
   100% { opacity: 0; transform: translateY(-3px) scale(1); }
 }
-.kyoto-stage .kyoto-callout.is-fold { color: rgba(244, 238, 229, 0.82); animation-name: kyoto-callout-fold; animation-duration: 1240ms; }
+.kyoto-stage .kyoto-callout.is-fold { color: color-mix(in srgb, var(--washi-bright) 82%, transparent); animation-name: kyoto-callout-fold; animation-duration: 1240ms; }
 /* Fold: muted short impulse (170ms), ~0.85s hold, sinks 4px away while fading (220ms). */
 @keyframes kyoto-callout-fold {
   0% { opacity: 0; transform: translateY(-2px) scale(0.92); animation-timing-function: var(--ease-glide); }
@@ -649,7 +649,7 @@
 .kyoto-stage .kyoto-empty-ring {
   position: absolute;
   inset: 9%;
-  border: 1px solid rgba(210, 194, 172, 0.35);
+  border: 1px solid color-mix(in srgb, var(--wood-hinoki) 35%, transparent);
   border-radius: 50%;
   background: var(--surface-0);
   box-shadow: var(--shadow-low);
@@ -674,6 +674,6 @@
   min-width: 14px;
   height: auto;
   translate: -50% -50%;
-  filter: drop-shadow(0 4px 6px rgba(4, 8, 14, 0.62));
+  filter: drop-shadow(0 4px 6px color-mix(in srgb, var(--shade) 62%, transparent));
   pointer-events: none;
 }

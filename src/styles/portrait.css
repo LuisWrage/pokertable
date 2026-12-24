@@ -45,7 +45,7 @@ html:has(.m-room) body {
   right: 0;
   top: 0;
   height: calc(env(safe-area-inset-top, 0px) + 46px);
-  background: linear-gradient(to bottom, var(--surface-deep) 0%, rgba(9, 11, 15, 0.72) 52%, transparent 100%);
+  background: linear-gradient(to bottom, var(--surface-deep) 0%, color-mix(in srgb, var(--vignette) 72%, transparent) 52%, transparent 100%);
   pointer-events: none;
 }
 .m-floor {
@@ -72,8 +72,8 @@ html:has(.m-room) body {
    The lower end falls off a little more, so the own cards and the action buttons stand clear of the stone joints. */
 .m-floor::after {
   background:
-    linear-gradient(to bottom, rgba(9, 11, 15, 0) 62%, rgba(9, 11, 15, 0.6) 100%),
-    radial-gradient(ellipse 92% 58% at 50% 42%, var(--ivory-07) 0%, rgba(17, 19, 24, 0) 58%, rgba(9, 11, 15, 0.6) 100%);
+    linear-gradient(to bottom, transparent 62%, color-mix(in srgb, var(--vignette) 60%, transparent) 100%),
+    radial-gradient(ellipse 92% 58% at 50% 42%, var(--ivory-07) 0%, transparent 58%, color-mix(in srgb, var(--vignette) 60%, transparent) 100%);
 }
 
 /* ---------- Zone A: top HUD, one 44px line (every control is a 44px touch target) ---------- */
@@ -201,11 +201,11 @@ html:has(.m-room) body {
   inset: 5.5cqw;
   border-radius: 41.5cqw;
   background:
-    radial-gradient(ellipse 72% 46% at 50% 42%, var(--cloth-light, rgba(96, 128, 170, 0.16)) 0%, rgba(29, 43, 62, 0) 72%),
-    radial-gradient(ellipse 100% 100% at 50% 50%, rgba(4, 8, 14, 0) 58%, rgba(4, 8, 14, 0.32) 100%);
+    radial-gradient(ellipse 72% 46% at 50% 42%, var(--cloth-light, color-mix(in srgb, var(--bb-unit) 10%, transparent)) 0%, transparent 72%),
+    radial-gradient(ellipse 100% 100% at 50% 50%, transparent 58%, color-mix(in srgb, var(--shade) 32%, transparent) 100%);
 }
 /* The blue in that light belongs to the indigo cloth; on another cloth the lamp is neutral. */
-.kyoto-stage.is-portrait .m-table.has-skin { --cloth-light: rgba(225, 222, 208, 0.07); }
+.kyoto-stage.is-portrait .m-table.has-skin { --cloth-light: color-mix(in srgb, var(--washi-dim) 7%, transparent); }
 .kyoto-stage.is-portrait .m-table-emblem {
   position: absolute;
   left: 50%;
@@ -219,7 +219,7 @@ html:has(.m-room) body {
   position: absolute;
   inset: -1px;
   border-radius: inherit;
-  box-shadow: 0 0 0 2px rgba(52, 199, 123, 0.5), 0 0 6cqw rgba(52, 199, 123, 0.2);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--glow-win) 50%, transparent), 0 0 6cqw color-mix(in srgb, var(--glow-win) 20%, transparent);
   opacity: 0;
   animation: m-jade 1.8s var(--ease-glide) both;
 }
@@ -231,8 +231,8 @@ html:has(.m-room) body {
 
 /* Board: big washi cards, empty slots stay quiet */
 .kyoto-stage.is-portrait .kyoto-card-slot {
-  border-color: rgba(210, 194, 172, 0.08);
-  background: rgba(8, 13, 22, 0.22);
+  border-color: color-mix(in srgb, var(--wood-hinoki) 8%, transparent);
+  background: color-mix(in srgb, var(--shade) 22%, transparent);
   box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.35);
 }
 .kyoto-stage.is-portrait .kyoto-card { border-radius: var(--radius-tag); }
@@ -344,7 +344,7 @@ html:has(.m-room) body {
   top: calc(var(--opp-w, 7cqw) * -0.7);
   transition: left 380ms var(--ease-glide), rotate 380ms var(--ease-glide);
 }
-.kyoto-stage.is-portrait .m-opp-card .kyoto-card { border-radius: var(--radius-fine); box-shadow: 0 3px 6px rgba(4, 8, 14, 0.62); }
+.kyoto-stage.is-portrait .m-opp-card .kyoto-card { border-radius: var(--radius-fine); box-shadow: 0 3px 6px color-mix(in srgb, var(--shade) 62%, transparent); }
 .kyoto-stage.is-portrait .m-opp-cards.is-shown .kyoto-card { box-shadow: 0 3px 8px rgba(0, 0, 0, 0.5); }
 
 /* Street bets. Chips use the desktop sizes (table.css, --s) in every state: lying, flying, in the pot. A pile that
@@ -396,7 +396,7 @@ html:has(.m-room) body {
 .kyoto-stage.is-portrait .m-hero-card .kyoto-pcard { transform-style: preserve-3d; perspective: none; }
 .kyoto-stage.is-portrait .m-hero-card .kyoto-card {
   border-radius: var(--radius-ui);
-  box-shadow: 0 1px 0 rgba(255, 250, 240, 0.25), 0 10px 18px rgba(4, 8, 14, 0.62), 0 2px 3px rgba(4, 8, 14, 0.7);
+  box-shadow: 0 1px 0 color-mix(in srgb, var(--gleam) 25%, transparent), 0 10px 18px color-mix(in srgb, var(--shade) 62%, transparent), 0 2px 3px color-mix(in srgb, var(--shade) 70%, transparent);
 }
 .kyoto-stage.is-portrait .m-hero-pair.is-armed .kyoto-card { filter: brightness(0.8); }
 /* Own cards shown after the hand: tossed forward onto the felt. */
@@ -407,9 +407,9 @@ html:has(.m-room) body {
 }
 .kyoto-stage.is-portrait .m-hero-card.is-tossed .kyoto-card { animation: m-toss-shadow 420ms ease-in-out var(--toss-delay, 0s) backwards; }
 @keyframes m-toss-shadow {
-  0% { box-shadow: 0 1px 0 rgba(255, 250, 240, 0.25), 0 10px 18px rgba(4, 8, 14, 0.62), 0 2px 3px rgba(4, 8, 14, 0.7); }
-  35% { box-shadow: 0 0 0 rgba(255, 250, 240, 0), 0 24px 34px rgba(4, 8, 14, 0.32), 0 9px 14px rgba(4, 8, 14, 0.2); }
-  100% { box-shadow: 0 0 0 rgba(255, 250, 240, 0), 0 3px 8px rgba(0, 0, 0, 0.5), 0 0 0 rgba(0, 0, 0, 0); }
+  0% { box-shadow: 0 1px 0 color-mix(in srgb, var(--gleam) 25%, transparent), 0 10px 18px color-mix(in srgb, var(--shade) 62%, transparent), 0 2px 3px color-mix(in srgb, var(--shade) 70%, transparent); }
+  35% { box-shadow: 0 0 0 transparent, 0 24px 34px color-mix(in srgb, var(--shade) 32%, transparent), 0 9px 14px color-mix(in srgb, var(--shade) 20%, transparent); }
+  100% { box-shadow: 0 0 0 transparent, 0 3px 8px rgba(0, 0, 0, 0.5), 0 0 0 rgba(0, 0, 0, 0); }
 }
 .kyoto-stage.is-portrait .m-fold-hint {
   position: absolute;
@@ -418,12 +418,12 @@ html:has(.m-room) body {
   translate: -50% -100%;
   font-size: var(--text-12);
   font-weight: 600;
-  color: rgba(244, 238, 229, 0);
+  color: transparent;
   white-space: nowrap;
   transition: color var(--dur-base) ease;
   pointer-events: none;
 }
-.kyoto-stage.is-portrait .m-hero-pair.is-dragging .m-fold-hint { color: rgba(244, 238, 229, 0.72); }
+.kyoto-stage.is-portrait .m-hero-pair.is-dragging .m-fold-hint { color: color-mix(in srgb, var(--washi-bright) 72%, transparent); }
 .kyoto-stage.is-portrait .m-hero-pair.is-armed .m-fold-hint { color: var(--white); }
 
 /* Own folded pair (table/MuckPeek.tsx with the portrait geometry): a 48px touch target on the small pile; the
@@ -455,7 +455,7 @@ html:has(.m-room) body {
 }
 .kyoto-stage.is-portrait .m-hand .kyoto-hand-plate.is-active {
   color: var(--white);
-  text-shadow: 0 0 12px rgba(237, 230, 216, 0.52), 0 1px 6px rgba(0, 0, 0, 0.7);
+  text-shadow: 0 0 12px color-mix(in srgb, var(--washi-ivory) 52%, transparent), 0 1px 6px rgba(0, 0, 0, 0.7);
 }
 .kyoto-stage.is-portrait .m-hand .kyoto-hand-label,
 .kyoto-stage.is-portrait .m-hand .kyoto-hand-detail { white-space: nowrap; }
@@ -465,7 +465,7 @@ html:has(.m-room) body {
 
 /* Tomato targets: every opponent stool becomes a big red touch target */
 .kyoto-stage.is-portrait .kyoto-tomato-target { width: calc(var(--seat-d) + 12px); }
-.kyoto-stage.is-portrait .kyoto-tomato-target-ring { inset: -1cqw; box-shadow: 0 0 0 2px rgba(217, 70, 58, 0.8), 0 0 4cqw rgba(217, 70, 58, 0.31); }
+.kyoto-stage.is-portrait .kyoto-tomato-target-ring { inset: -1cqw; box-shadow: 0 0 0 2px color-mix(in srgb, var(--signal-alarm) 80%, transparent), 0 0 4cqw color-mix(in srgb, var(--signal-alarm) 31%, transparent); }
 
 /* Between hands: the "Hand starten" button or one short line on the free cloth below the pot (never over a
    name: the widest line is 56cqw, the side stools end at 18cqw). */

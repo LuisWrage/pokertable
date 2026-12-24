@@ -26,7 +26,7 @@
 .friend-btn:focus-visible { outline: 2px solid var(--wood-hinoki); outline-offset: 2px; }
 .friend-btn.is-quiet { border-color: var(--line-strong); background: transparent; color: var(--ink-soft); }
 .friend-btn.is-quiet:hover:not(:disabled) { border-color: var(--ivory-36); background: transparent; color: var(--washi-bright); }
-.friend-btn.is-danger { border-color: rgba(232, 106, 97, 0.45); color: var(--signal-loss-soft); }
+.friend-btn.is-danger { border-color: color-mix(in srgb, var(--signal-loss) 45%, transparent); color: var(--signal-loss-soft); }
 .lc-lobby .friend-btn { border-radius: var(--radius-fine); }
 
 /* ---------- Small windows beside what was tapped: a player, friends to invite (useWindowPlace) ---------- */

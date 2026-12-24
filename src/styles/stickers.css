@@ -81,7 +81,7 @@
   width: 38px;
   height: 38px;
   background: var(--surface-0);
-  border: 1px solid rgba(210, 194, 172, 0.26);
+  border: 1px solid color-mix(in srgb, var(--wood-hinoki) 26%, transparent);
   border-radius: 50%;
   box-shadow: var(--shadow-low);
   transition: transform var(--dur-fast) ease-out, border-color var(--dur-fast) ease-out;
@@ -285,7 +285,7 @@
   position: absolute;
   inset: -0.32cqw;
   border-radius: 50%;
-  box-shadow: 0 0 0 0.2cqw rgba(217, 70, 58, 0.55), 0 0 1.1cqw rgba(217, 70, 58, 0.19);
+  box-shadow: 0 0 0 0.2cqw color-mix(in srgb, var(--signal-alarm) 55%, transparent), 0 0 1.1cqw color-mix(in srgb, var(--signal-alarm) 19%, transparent);
   animation: kyoto-tomato-aim 1400ms ease-in-out infinite;
   transition: transform var(--dur-base) var(--ease-glide), box-shadow var(--dur-base) ease;
 }
@@ -312,7 +312,7 @@
 .kyoto-stage .kyoto-tomato-prop { filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.4)); }
 .kyoto-stage .kyoto-tomato-shadow {
   border-radius: 50%;
-  background: radial-gradient(closest-side, rgba(4, 8, 14, 0.86) 0%, rgba(4, 8, 14, 0.5) 55%, rgba(4, 8, 14, 0) 100%);
+  background: radial-gradient(closest-side, color-mix(in srgb, var(--shade) 86%, transparent) 0%, color-mix(in srgb, var(--shade) 50%, transparent) 55%, transparent 100%);
   transform-origin: center;
 }
 .kyoto-stage .kyoto-tomato-splat {
