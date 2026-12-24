@@ -11,9 +11,10 @@
   overflow-y: auto;
   overscroll-behavior: contain;
   scrollbar-width: none;
-  padding-bottom: 40px;
-  -webkit-mask-image: linear-gradient(180deg, #000 calc(100% - 40px), transparent 100%);
-  mask-image: linear-gradient(180deg, #000 calc(100% - 40px), transparent 100%);
+  margin-top: -12px;
+  padding: 12px 0 40px;
+  -webkit-mask-image: linear-gradient(180deg, transparent 0, #000 12px, #000 calc(100% - 40px), transparent 100%);
+  mask-image: linear-gradient(180deg, transparent 0, #000 12px, #000 calc(100% - 40px), transparent 100%);
 }
 .lc-challenges-body::-webkit-scrollbar { display: none; }
 /* Nothing counted here yet: the milestones open the left column. */
@@ -73,10 +74,13 @@
 .lc-gate .lc-account-actions { justify-content: center; padding-bottom: 20px; }
 .lc-gate .lc-account-fine { padding: 0; border: 0; }
 
-/* Narrow columns: the bar runs under the whole line. */
+/* Narrow columns: the bar runs under the words, as in the other lists. */
 @media (max-width: 1240px) {
   .lc-challenges-book .lc-goal { grid-template-columns: auto minmax(0, 1fr) 68px; padding: 11px 0; }
-  .lc-challenges-book .lc-goal-bar { grid-column: 1 / -1; grid-row: 2; margin-top: 10px; }
+  .lc-challenges-book .lc-goal-bar { grid-area: 2 / 2; margin-top: 9px; }
+  .lc-challenges-book .lc-goal > :first-child,
+  .lc-challenges-book .lc-goal-end { grid-row: 1 / 3; }
+  .lc-challenges-book .lc-goal-end { grid-column: 3; }
 }
 /* No room for the menu under the way in: it steps out completely. */
 @media (max-width: 900px) and (max-height: 800px), (max-height: 640px) {
@@ -97,7 +101,7 @@
   .lc-challenges::-webkit-scrollbar { display: none; }
   .lc-challenges .lc-sheet-head { gap: 14px; }
   .lc-challenges-body,
-  .lc-challenges-body:not(:has(.lc-challenges-now)) { display: flex; flex-direction: column; gap: 32px; flex: none; overflow: visible; padding: 0; -webkit-mask-image: none; mask-image: none; }
+  .lc-challenges-body:not(:has(.lc-challenges-now)) { display: flex; flex-direction: column; gap: 32px; flex: none; overflow: visible; margin: 0; padding: 0; -webkit-mask-image: none; mask-image: none; }
   .lc-goals + .lc-goals:not([class*='lc-challenges-']) { margin-top: 32px; }
   .lc-gate { padding-top: 28px; }
 }
