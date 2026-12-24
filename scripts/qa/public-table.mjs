@@ -53,26 +53,9 @@ try {
       check(!seatRects.some((r) => overlaps(r, ctl)), id, 'watch: controls clear of every seat');
       await shot(page, `public-table/${id}-2-watch`);
 
-      // Classic BOT marker on a patched seat: label inside the stool, name still readable.
-      room.patch = (s) => {
-        const i = s.seats.findIndex((x) => x && x.name !== 'Pia');
-        if (i >= 0) s.seats[i] = { ...s.seats[i], isExplicitBot: true };
-        return s;
-      };
-      room.resend?.();
-      await page.waitForTimeout(150);
       await qa('casual-play').click();
       await page.locator('.kyoto-seat.is-hero').first().waitFor({ timeout: 8000 });
       await settle(page, 900);
-      const marker = page.locator('[data-qa="classic-bot"]').first();
-      if (await marker.count()) {
-        const r = await marker.evaluate((el) => {
-          const name = el.parentElement.querySelector('.kyoto-player-name').getBoundingClientRect();
-          const m = el.getBoundingClientRect();
-          return { m: m.toJSON(), name: name.toJSON() };
-        });
-        check(r.m.y + r.m.height <= r.name.y + 2, id, `BOT marker above the name (marker bottom ${Math.round(r.m.y + r.m.height)}, name top ${Math.round(r.name.y)})`);
-      } else check(false, id, 'BOT marker rendered');
       check(room.sent.filter((m) => m.type === 'seat:join').length === 1, id, 'Mitspielen sends exactly one join');
       await shot(page, `public-table/${id}-3-seated`);
 
@@ -80,7 +63,6 @@ try {
       room.patch = (s) => {
         for (const [i, x] of s.seats.entries()) {
           if (x?.name === 'Pia') s.seats[i] = { ...x, stack: 0, hasCards: false, holeCards: null, status: 'sitting_out' };
-          else if (x) s.seats[i] = { ...x, isExplicitBot: i === 1 };
         }
         return s;
       };

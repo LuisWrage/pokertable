@@ -127,7 +127,7 @@ Judge looks only by screenshots (`scripts/qa/gallery.mjs`), never by reading the
 ## Atelier and bots
 - League rims (luis, 2026-12-24): the wooden rim of the own stool can be swapped for the one of a league: satin bronze, brushed silver, gold, fluted platinum, blue cut diamond, deep red lacquer between gold for Meister (darker than the vermilion that signals something). Rendered in Blender (`scripts/build-stool-rims.py`), never edited by hand. They are earned by reaching the league with an account, never bought, and stay for ever (`src/challenges/keepsakes.ts`). Simulated players show the rim of the league the Rangliste gives them, about six in ten.
 - Atelier (luis, 2026-12-21: "Man soll auch draufdrücken können und sehen wie es aussieht"): a tap on any piece opens the try-on at a table; only "Tragen" or "Set anlegen" wears it. Pieces are rendered pictures, never drawn icons.
-- Bots (luis, 2026-12-21: "manche krass und manche weniger krass, manche nur 1") keep one look for their whole stay (`party/botLook.ts`): about half wear nothing, one in ten a whole set. They wear only what a player can wear now.
+- Bots (luis, 2026-12-21: "manche krass und manche weniger krass, manche nur 1") keep one look for their whole stay (`party/botLook.ts`): about half wear nothing, one in ten a whole set. They wear only what a player can wear now. No bot is marked (luis, 2026-12-24: "die Dinger mit Bot-Kennzeichnung und so, die sollen raus"): no sign on the stool, and their player window is the one of any player.
 
 ## Checks
 - A check in `scripts/qa/` ends with its real result. `node scripts/qa/run-all.mjs` runs all of them, `--core` the short set.

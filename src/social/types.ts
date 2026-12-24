@@ -16,11 +16,8 @@ export type PlayerRef =
 
 export interface PlayerProfile {
   name: string;
-  /**
-   * `you` and `player` have an account and with it numbers, `guest` plays without one, `bot` is a marked bot of a
-   * private table.
-   */
-  kind: 'you' | 'player' | 'guest' | 'bot';
+  /** `you` and `player` have an account and with it numbers, `guest` plays without one. */
+  kind: 'you' | 'player' | 'guest';
   /** RP of this season, null before the first ranked hand. */
   rp: number | null;
   career: Career | null;

@@ -36,7 +36,6 @@ function Figures({ profile }: { profile: PlayerProfile | null }) {
   return (
     <>
       {profile && profile.kind === 'guest' && <p className="pw-text">Spielt ohne Konto. Gezählt wird nur an diesem Tisch.</p>}
-      {profile && profile.kind === 'bot' && <p className="pw-text">Ein Bot, den der Host dazugesetzt hat.</p>}
       {career && !career.hands && <p className="pw-text">Noch keine Hand an einem öffentlichen Tisch.</p>}
       {lines.length > 0 && (
         <dl className="pw-figures">
@@ -65,7 +64,7 @@ const NO_CARDS: readonly never[] = [];
 function League({ profile }: { profile: PlayerProfile | null }) {
   if (!profile) return <p className="pw-league" />;
   const rank = leagueOf(profile.rp);
-  const who = { you: 'Du', player: 'Noch ohne Rang', guest: 'Gast', bot: 'Bot' }[profile.kind];
+  const who = { you: 'Du', player: 'Noch ohne Rang', guest: 'Gast' }[profile.kind];
   return (
     <p className="pw-league">
       {rank ? (

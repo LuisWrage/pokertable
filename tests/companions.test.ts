@@ -61,7 +61,7 @@ describe('friends at a private table', () => {
     expect(h.state().handId).not.toBe('');
     // Nothing the browser gets tells them from a person: no flag at the chair, in the ledger or in the id.
     const wire = JSON.stringify(h.inbox.get('ana'));
-    expect(wire).not.toMatch(/isBot|isExplicitBot|isSimulated|companion|persona|"bot-/);
+    expect(wire).not.toMatch(/isBot|isSimulated|companion|persona|"bot-/);
     const mina = h.state().seats.find((s) => s?.name === 'Mina')!;
     const ana = h.state().seats.find((s) => s?.name === 'ana')!;
     expect(mina.playerId).toMatch(/^[0-9a-f-]{36}$/);
@@ -203,8 +203,8 @@ describe('who sits there, for the player window', () => {
     expect(h.table.whoIs(id('Mina'))).toMatchObject({ kind: 'simulated', name: 'Mina', rpFloor: 0 });
     expect(h.table.whoIs('nobody')).toBeNull();
     await h.send('ana', { type: 'host:setFillBots', enabled: true });
-    const bot = h.state().seats.find((s) => s?.isExplicitBot)!;
-    expect(h.table.whoIs(bot.playerId)).toMatchObject({ kind: 'bot' });
+    const bot = h.state().seats.find((s) => s?.isBot)!;
+    expect(h.table.whoIs(bot.playerId)).toMatchObject({ kind: 'simulated', name: bot.name });
     expect(h.names()).toContain('Mina');
     await h.send('ana', { type: 'host:setFillBots', enabled: false });
     expect(h.names().sort()).toEqual(['Mina', 'ana']);

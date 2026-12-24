@@ -136,7 +136,6 @@ export default function Seat({
           }
           : undefined
       }
-      aria-description={seat.isExplicitBot ? 'Klassischer Bot' : undefined}
       title={onTakeOver ? 'Platz übernehmen' : seat.name}
       aria-label={isMe ? `Dein Platz, ${seat.name}: Sticker senden` : onTakeOver ? `Platz von ${seat.name} übernehmen` : onAfk ? `${seat.name} ist abwesend` : onOpen ? `${seat.name} ansehen` : seat.name}
       aria-haspopup={isMe ? 'menu' : onOpen ? 'dialog' : undefined}
@@ -202,8 +201,7 @@ export default function Seat({
         {isWinner && <span className="kyoto-winner-mark" data-qa="winner" aria-hidden />}
         <div className="kyoto-stool-text">
           {seat.isHost && <span className="kyoto-host">Host</span>}
-          {seat.isExplicitBot && <span className="kyoto-host kyoto-classic" data-qa="classic-bot">BOT</span>}
-          {!seat.isHost && !seat.isExplicitBot && seat.title && (
+          {!seat.isHost && seat.title && (
             <span className="kyoto-host kyoto-seat-title" data-qa="seat-title">{catalogItem(seat.title)?.nameDe}</span>
           )}
           <div className="kyoto-player-name">{seat.name}</div>

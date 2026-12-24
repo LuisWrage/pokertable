@@ -120,7 +120,7 @@ describe('public tables with regulars', () => {
     expect(regulars.length).toBeGreaterThan(names.length / 2);
     expect(names.length - regulars.length).toBeGreaterThan(0);
     // Generated names as well: a friend with such a name must not look free while they sit somewhere.
-    for (const r of rooms) for (const s of r.state().seats) if (s && !s.isExplicitBot) expect(l.holder(s.name, Date.now()), s.name).toBe(r.t.getRoomInfo().roomCode);
+    for (const r of rooms) for (const s of r.state().seats) if (s) expect(l.holder(s.name, Date.now()), s.name).toBe(r.t.getRoomInfo().roomCode);
     rooms.forEach(r => r.t.dispose());
   });
 
@@ -144,7 +144,7 @@ describe('public tables with regulars', () => {
     a.t.dispose();
   });
 
-  it('keeps explicit bots in private rooms on generated names', async () => {
+  it('leases no regulars for a private table', async () => {
     const l = new RegularLeases(REGULARS);
     const states = new Map<string, PublicTableState>();
     const t = new PokerTable({ roomCode: 'PRIV42', botRng: createSeededRng(2),

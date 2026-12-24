@@ -130,7 +130,6 @@ export class Table {
         maxSeats: balancing.publicTable.seats, turnTimerSec: 25, fillEmptySeatsWithBots: true,
       }));
       this.setup.configured = true;
-      this.bots.classicSeat = !this.intro && this.botRng() < 0.28 ? 1 : -1;
     } else {
       this.setupStore = opts.setupStore;
       const saved = this.setupStore?.load() ?? null;

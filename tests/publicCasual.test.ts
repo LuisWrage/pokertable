@@ -58,22 +58,19 @@ it('watches a real 6-max hand with no host, joins once with 100 BB on the next d
   table.dispose();
 });
 
-it('keeps at most one optional classic bot, and honours the audience-only target', async () => {
-  let marked = 0;
-  for(let seed=1;seed<=40;seed++) {
-    const {table, state} = room(seed);
+it('seats only simulated players nobody can tell apart, and fills up to its target', async () => {
+  for (let seed = 1; seed <= 40; seed++) {
+    const { table, state } = room(seed);
     await table.connect('watch');
-    const count = state().seats.filter(s=>s?.isExplicitBot).length;
-    expect(count).toBeLessThanOrEqual(1);
-    marked += count;
-    if(seed===1) {
+    const others = state().seats.filter((s) => s !== null);
+    expect(others.length).toBeGreaterThan(0);
+    for (const s of others) expect(table.whoIs(s.playerId)).toMatchObject({ kind: 'simulated', name: s.name });
+    if (seed === 1) {
       await vi.advanceTimersByTimeAsync(3000);
       expect(state().seats.filter(Boolean)).toHaveLength(5);
     }
     table.dispose();
   }
-  expect(marked).toBeGreaterThan(3);
-  expect(marked).toBeLessThan(20);
 });
 
 it('serializes competing observers, reserves no chair just for watching and never deals late arrivals into this hand', async () => {

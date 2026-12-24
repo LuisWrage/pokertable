@@ -23,14 +23,13 @@ await Promise.all(clients.map((c) => c.opened));
 await sleep(6000); // first deals, arrivals
 const { isRegularName } = await import('../../party/botNames');
 const seen = new Map();
-let total = 0, regular = 0, marked = 0;
+let total = 0, regular = 0;
 for (const c of clients) {
   const seats = (c.state?.seats ?? []).filter(Boolean);
-  console.log(`${c.code}: ${seats.map((s) => s.name + (s.isExplicitBot ? ' [BOT]' : '')).join(', ')}`);
+  console.log(`${c.code}: ${seats.map((s) => s.name).join(', ')}`);
   for (const s of seats) {
     const n = s.name;
     total++;
-    if (s.isExplicitBot) { marked++; seen.set(n.toLowerCase(), [...(seen.get(n.toLowerCase()) ?? []), c.code]); continue; }
     const isReg = isRegularName ? isRegularName(n) : false;
     if (isReg) regular++;
     const k = n.toLowerCase();
@@ -41,9 +40,8 @@ const dupes = [...seen].filter(([, rooms]) => rooms.length > 1);
 check(total >= TABLES * 2, `${total} bots seated over ${TABLES} tables`);
 check(dupes.length === 0, `no name at two tables at once (${dupes.map(([n, r]) => `${n}@${r.length}`).join(' ') || 'none'})`);
 if (isRegularName) {
-  const unmarked = total - marked;
-  check(regular >= unmarked * 0.7, `unmarked bots are mostly regulars (${regular}/${unmarked}, marked BOT seats: ${marked})`);
-  check(unmarked - regular > 0, `generated names mixed in (${unmarked - regular})`);
+  check(regular >= total * 0.7, `bots are mostly regulars (${regular}/${total})`);
+  check(total - regular > 0, `generated names mixed in (${total - regular})`);
 }
 for (const c of clients) c.ws.close();
 console.log(fails.length ? `\n${fails.length} FAILED` : '\nall ok');
