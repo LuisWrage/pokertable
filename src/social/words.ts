@@ -8,13 +8,9 @@ import type { Career } from './career';
 import type { SocialProblem } from './socialStore';
 import type { Friend, Party, PartyInvite, Presence, SocialNote } from './types';
 
-/** Below that a share says more about luck than about the player. */
-const FEW = 10;
-
-/** "48 %", or "3 von 7" while there is little to count. */
+/** "48 %" for everybody, however little there is to count, so that windows can be compared line by line. */
 export function shareText(part: number, of: number): string {
-  if (of === 0) return 'Noch keine';
-  return of < FEW ? `${part} von ${of}` : `${Math.round((part / of) * 100)} %`;
+  return of === 0 ? 'Noch keine' : `${Math.round((part / of) * 100)} %`;
 }
 
 export interface Figure {

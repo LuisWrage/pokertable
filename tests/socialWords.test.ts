@@ -7,9 +7,10 @@ const friend = (name: string, presence: Friend['presence'], busy = false): Frien
 const invite = (more: Partial<PartyInvite>): PartyInvite => ({ id: 'p', from: 'Mina', names: ['Mina'], table: null, duel: false, ...more });
 
 describe('numbers of a player', () => {
-  it('counts out loud while there is little to count, and gives a share from ten on', () => {
+  it('gives a share in percent, however little there is to count', () => {
     expect(shareText(0, 0)).toBe('Noch keine');
-    expect(shareText(3, 7)).toBe('3 von 7');
+    expect(shareText(3, 7)).toBe('43 %');
+    expect(shareText(7, 7)).toBe('100 %');
     expect(shareText(5, 10)).toBe('50 %');
     expect(shareText(197, 1284)).toBe('15 %');
   });
@@ -20,7 +21,7 @@ describe('numbers of a player', () => {
       ['Hände gespielt', '1.284'], ['Hände gewonnen', '15 %'], ['Eingestiegen', '27 %'],
       ['Showdown gewonnen', '53 %'], ['Gute Folds', '70 %'], ['Größter Pot', '214 BB'],
     ]);
-    expect(figuresOf({ ...EMPTY_CAREER, hands: 4 }).map((l) => l.value)).toEqual(['4', '0 von 4', '0 von 4', 'Noch keine', 'Noch keine', 'Noch keiner']);
+    expect(figuresOf({ ...EMPTY_CAREER, hands: 4 }).map((l) => l.value)).toEqual(['4', '0 %', '0 %', 'Noch keine', 'Noch keine', 'Noch keiner']);
   });
 
   it('names the best hand as the table does', () => {
