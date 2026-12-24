@@ -153,18 +153,41 @@ describe('friends at a private table', () => {
 
 describe('friends at a public table', () => {
   it('get a chair even when others are quicker, and are the last to give it up', async () => {
+    // Whoever comes in meets another moment of a hand every time.
+    for (let seed = 1; seed <= 12; seed++) {
+      const h = await room({ code: 'CASUAL-ABCDEFGH', params: {}, seed }).open();
+      await h.wait(MINUTE + seed * 700);
+      await h.table.bringAlong(['Mina']);
+      await h.sit();
+      for (let s = 0; s < 60 && !h.names().includes('Mina'); s++) await h.wait(1000);
+      expect(h.names()).toContain('Mina');
+      for (const c of ['ben', 'cem', 'dia', 'eva']) { await h.table.connect(c); await h.sit(c); await h.wait(seed * 7); }
+      const people = ['ana', 'ben', 'cem', 'dia', 'eva'];
+      // A chair is promised for after the hand, and a hand in which nobody answers takes its time.
+      for (let t = 0; t < 300 && !people.every((n) => h.names().includes(n)); t++) await h.wait(1000);
+      expect(h.names().filter((n) => people.includes(n)).sort()).toEqual(people);
+      expect(h.names()).toContain('Mina');
+      expect(JSON.stringify(h.inbox.get('ana'))).not.toMatch(/companion|persona/);
+      h.table.dispose();
+    }
+  });
+
+  it('stay after a big win and buy in again when their chips are gone', async () => {
     const h = await room({ code: 'CASUAL-ABCDEFGH', params: {} }).open();
-    await h.wait(5 * MINUTE);
     await h.table.bringAlong(['Mina']);
     await h.sit();
-    await h.wait(3 * MINUTE);
-    expect(h.names()).toContain('Mina');
-    for (const c of ['ben', 'cem', 'dia', 'eva']) { await h.table.connect(c); await h.sit(c); }
-    await h.wait(MINUTE);
-    const people = ['ana', 'ben', 'cem', 'dia', 'eva'];
-    expect(h.names().filter((n) => people.includes(n)).sort()).toEqual(people);
-    expect(h.names()).toContain('Mina');
-    expect(JSON.stringify(h.inbox.get('ana'))).not.toMatch(/companion|persona/);
+    for (let s = 0; s < 60 && !h.names().includes('Mina'); s++) await h.wait(1000);
+    const inside = h.table['table'];
+    const mina = [...inside.players.values()].find((m) => m.name === 'Mina')!;
+    // One hand after the other with 400 big blinds, then with half of one: sooner or later the last chip is gone.
+    for (const chips of [4000, 4000, ...Array<number>(12).fill(5)]) {
+      for (let ms = 0; ms < 60_000 && inside.hand; ms += 5) await h.wait(5);
+      inside.seatOf(mina)!.stack = chips;
+      const next = inside.handCounter + 1;
+      for (let ms = 0; ms < 60_000 && (inside.handCounter < next || inside.hand); ms += 5) await h.wait(5);
+      expect(h.names()).toContain('Mina');
+    }
+    expect(mina.rebuyCount).toBeGreaterThan(0);
     h.table.dispose();
   });
 });
