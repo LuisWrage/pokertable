@@ -1,9 +1,10 @@
 import { useEffect, type ReactNode } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
-import type { ConnectionStatus, ServerError } from '../../hooks/useRoomConnection';
+import type { ServerError } from '../../hooks/useRoomConnection';
 
 interface Props {
-  status: ConnectionStatus;
+  /** No table yet. A connection lost at the table is told in the status line, in place of a turn that may be over. */
+  connecting: boolean;
   errors: ServerError[];
   dismissError: (key: string) => void;
   /** Neutral confirmation (e.g. invite link copied, staged chips below the minimum), shown first in the stack. */
@@ -39,7 +40,7 @@ function Toast({ err, onDismiss }: { err: ServerError; onDismiss: (key: string) 
 }
 
 /** Top-centre stack: notice, connection plate plus up to 3 error toasts (auto-dismiss after 5 s). */
-export default function ToastStack({ status, errors, dismissError, notice, noticeKey, children }: Props) {
+export default function ToastStack({ connecting, errors, dismissError, notice, noticeKey, children }: Props) {
   const shown = errors.slice(-MAX_TOASTS);
   return (
     <div className="hud-top-center" aria-live="polite">
@@ -48,11 +49,7 @@ export default function ToastStack({ status, errors, dismissError, notice, notic
           {notice}
         </div>
       )}
-      {status !== 'open' && (
-        <div className="hud-conn">
-          {status === 'reconnecting' ? 'Verbindung getrennt. Verbinde neu …' : 'Verbinde mit dem Tisch …'}
-        </div>
-      )}
+      {connecting && <div className="hud-conn">Verbinde mit dem Tisch …</div>}
       <AnimatePresence initial={false}>
         {shown.map((e) => (
           <Toast key={e.key} err={e} onDismiss={dismissError} />

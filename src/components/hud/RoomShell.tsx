@@ -298,6 +298,7 @@ export default function RoomShell({ roomCode, inviteKey, navigate }: Props) {
   // At a public table only invited people (and the host) hold a link worth sharing.
   const hideInvite = competitive || (publicTable && !inviteKey);
   const busted = publicTable && !!me && me.stack === 0 && !me.hasCards;
+  const lost = conn.status !== 'open';
   // One tap sits down with the remembered name; without one, the dialog asks for it.
   const sitDown = (seatIndex: number, anySeat = false) => {
     const name = deviceStore.getItem(NAME_KEY)?.trim();
@@ -305,7 +306,7 @@ export default function RoomShell({ roomCode, inviteKey, navigate }: Props) {
     else setJoinSeat(seatIndex);
   };
   const playPublic = (seatIndex = openSeat) => {
-    if (search.searching || conn.status !== 'open') return;
+    if (search.searching || lost) return;
     sitDown(seatIndex);
   };
   const watchControls = state && (busted || (publicTable && !me)) ? (
@@ -313,7 +314,7 @@ export default function RoomShell({ roomCode, inviteKey, navigate }: Props) {
       state={state}
       busted={busted}
       invited={!!inviteKey}
-      connected={conn.status === 'open'}
+      connected={!lost}
       search={search}
       inviteCopied={inviteCopied}
       onPlay={() => playPublic()}
@@ -348,7 +349,7 @@ export default function RoomShell({ roomCode, inviteKey, navigate }: Props) {
   });
   // New players and whoever comes with a party want to play, not to look on.
   const [arriving] = useState(() => comesToPlay(roomCode));
-  const seatWaits = (introRound || arriving) && conn.status === 'open' && !!state && !me;
+  const seatWaits = (introRound || arriving) && !lost && !!state && !me;
   useEffect(() => {
     if (seatWaits) sitDownOnce();
   }, [seatWaits]);
@@ -435,7 +436,7 @@ export default function RoomShell({ roomCode, inviteKey, navigate }: Props) {
 
   const toasts = (
     <ToastStack
-      status={conn.status}
+      connecting={!state && lost}
       errors={conn.errors}
       dismissError={conn.dismissError}
       notice={betDraft.notice?.text ?? ((me && search.error) || null)}
@@ -493,6 +494,7 @@ export default function RoomShell({ roomCode, inviteKey, navigate }: Props) {
         <MobileTopHud
           state={state}
           mySeatIndex={mySeatIndex}
+          lost={lost}
           blindsLabel={blinds}
           showBB={showBB}
           onToggleBB={() => setShowBB((v) => !v)}
@@ -635,7 +637,7 @@ export default function RoomShell({ roomCode, inviteKey, navigate }: Props) {
         status={orbitStatus}
         hideInvite={hideInvite}
       />
-      <TurnBanner state={state} mySeatIndex={mySeatIndex} challengeSteps={conn.challengeSteps} />
+      <TurnBanner state={state} mySeatIndex={mySeatIndex} lost={lost} challengeSteps={conn.challengeSteps} />
       </div>
       <CornerControls
         soundOn={soundOn}
