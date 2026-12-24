@@ -28,7 +28,7 @@ const CHALLENGES = () => ({
   seasonId: 'S1', rp: 340, competitive: { sessions: 21, hands: 612, netBb: 88.5 }, leaves: [], booked: ['qa'], keepsakes: [],
   day: { id: 'small-cards', count: 0 }, dayEndsAt: Date.now() + 9 * 3_600_000,
   week: [{ id: 'hands-100', count: 62 }, { id: 'straight-or-flush', count: 1 }, { id: 'seven-two', count: 0 }], weekEndsAt: Date.now() + 5 * 86_400_000,
-  season: { pair: 31, twoPair: 17, trips: 6, straight: 5, flush: 3, fullHouse: 2, bluff: 1, knockout: 2, streak: 1, stamina: 9 },
+  season: { pair: 31, twoPair: 17, trips: 6, straight: 5, flush: 3, fullHouse: 2, quads: 3, bluff: 4, knockout: 2, streak: 1, stamina: 9 },
 });
 
 /** Lobby page; `seed` runs in the page before the app starts. */

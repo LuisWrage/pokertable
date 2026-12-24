@@ -48,10 +48,15 @@
 .lc-goal-done { font-size: var(--text-12); color: var(--ink-secondary); }
 
 /* The cards of the hand, laid over each other as they lie on the table. */
-.lc-cards { display: flex; align-items: center; }
+.lc-cards { position: relative; display: flex; align-items: center; }
 .lc-cards img { display: block; flex: none; width: 30px; height: 42px; border-radius: 2px; box-shadow: -1px 0 2px rgba(0, 0, 0, 0.45); }
 .lc-cards img + img { margin-left: -13px; }
 .lc-cards .is-side { filter: brightness(0.5); }
+/* Ticked off. On the cards it sits in the lower corner, cut free by a dark rim; a milestone has it behind its name. */
+.lc-done-mark { flex: none; border-radius: 50%; fill: var(--signal-win); stroke: var(--surface-deep); }
+.lc-done-mark circle { stroke: none; }
+.lc-cards .lc-done-mark { position: absolute; right: -6px; bottom: -5px; box-shadow: 0 0 0 2px var(--surface-deep); }
+.lc-goal-name .lc-done-mark { width: 16px; height: 16px; margin-left: 8px; vertical-align: -3px; }
 .lc-cards.is-dark img { filter: brightness(0.42) saturate(0.6); }
 
 /* Fills up with the count beside it. */
