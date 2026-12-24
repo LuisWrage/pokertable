@@ -326,7 +326,7 @@ s .lc-qty { text-decoration: inherit; } /* a flex box does not take the line of 
   background: none;
   border: 0;
   border-radius: 0;
-  color: rgba(244, 238, 229, 0.48);
+  color: rgba(244, 238, 229, 0.58);
   font-size: var(--text-14);
   font-weight: 600;
   letter-spacing: 0;
@@ -352,7 +352,7 @@ s .lc-qty { text-decoration: inherit; } /* a flex box does not take the line of 
 .lc-nav-item.is-active .lc-nav-word::after { transform: scaleX(1); }
 .lc-nav-item .lc-nav-word { translate: 0 3.5px; }
 /* Needs an account first: greyed out, with a lock after the word. It still opens and says what is missing. */
-.lc-nav-item.is-locked { display: inline-flex; align-items: center; gap: 5px; color: rgba(244, 238, 229, 0.3); }
+.lc-nav-item.is-locked { display: inline-flex; align-items: center; gap: 5px; color: rgba(244, 238, 229, 0.42); }
 .lc-nav-item.is-locked:hover,
 .lc-nav-item.is-locked.is-active { color: rgba(244, 238, 229, 0.6); }
 
@@ -1418,12 +1418,12 @@ s .lc-qty { text-decoration: inherit; } /* a flex box does not take the line of 
 }
 @media (max-width: 400px) {
   .lc-top { column-gap: 4px; }
-  .lc-top:has(.lc-account-link) .lc-status { gap: 8px; }
   .lc-top:has(.lc-account-link) .lc-identity { gap: 4px; }
-  .lc-account-link { margin-left: 0; }
 }
 @media (max-width: 374px) {
   .lc-top:has(.lc-account-link) .lc-brand { display: none; }
+  /* First in the line now: the picture stands at the edge, its target reaches past it. */
+  .lc-friends { margin-left: -12px; }
   /* What finds no room leaves as a whole: a number never stands here without its unit. */
   .lc-identity-rp { display: none; }
   .lc-top:has(.lc-account-link) .lc-status { grid-column: 1 / -1; justify-content: space-between; }

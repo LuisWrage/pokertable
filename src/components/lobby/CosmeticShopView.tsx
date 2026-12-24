@@ -391,7 +391,7 @@ function buildTryOn(
   if (target.kind === 'set') {
     const b = bundles.find((x) => x.id === target.id) as Bundle;
     const items = bundleItems(b.id);
-    const { look, shown, missing } = tryOnLook(loadout, items);
+    const { look, shown } = tryOnLook(loadout, items);
     const wait = setWait(b) ?? setWorn(loadout, b.id);
     const cats = shown.map((id) => catalogItem(id)?.category);
     return {
@@ -406,9 +406,9 @@ function buildTryOn(
           <s><Qty value={eurNumber(bundleValueCents(b.id))} unit="€" /></s>
           <Qty value={eurNumber(b.priceCents)} unit="€" />
           <span>für {items.length} Stücke</span>
+          {!wait && <span className="is-gold">gratis in der Vorschau</span>}
         </>
       ),
-      note: missing.length ? `Grafik folgt: ${missing.map((id) => catalogItem(id)?.nameDe ?? id).join(', ')}.` : undefined,
       pieces: items.map((id) => {
         const state = equipState(id);
         return {

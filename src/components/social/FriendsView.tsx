@@ -7,6 +7,7 @@ import type { Friend, FriendRequest, PartyInvite, PlayerRef } from '../../../sha
 import { inviteText, PRESENCE, sortFriends } from '../../social/socialWords';
 import { fmtInt } from '../../../shared/utils/format';
 import { Emblem } from '../competitive/CompIcon';
+import Qty from '../lobby/Qty';
 import { useAsk } from './FriendActions';
 import PartyPanel from './PartyPanel';
 import PlayerName from './PlayerName';
@@ -27,7 +28,7 @@ function League({ rp, league }: Pick<Friend, 'rp' | 'league'>) {
     <span className="friend-league">
       <Emblem src={rank.iconPath} size={18} />
       {rank.name}
-      <span className="lc-num">{fmtInt(rp ?? 0)}</span>
+      <Qty value={fmtInt(rp ?? 0)} unit="RP" />
     </span>
   );
 }
