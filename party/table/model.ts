@@ -63,6 +63,7 @@ export interface DepartedPlayer {
   departedAt: number;
   /** Bots never hand their seat memory / stack to a human with the same name. */
   isBot: boolean;
+  companion?: boolean;
   /** Competitive: the settlement of this session, re-sent if the player's socket comes back with its token. */
   settlement?: CompetitiveSessionSettlement;
 }
@@ -138,6 +139,10 @@ export interface PlayerMeta {
   tomatoCharge: { handId: string; expiresAt: number } | null;
   /** Server-side bot: no sockets, always "connected", acts through the bot brain. */
   isBot: boolean;
+  /** Bot that stands for a person: unmarked, with a life of its own (party/social/persona.ts). */
+  persona?: boolean;
+  /** Persona somebody brought along as a friend (companions.ts). */
+  companion?: boolean;
   /** Bot play style (server-only, never broadcast). */
   profile?: Profile;
   /** Competitive test phase: bot that stands in for a real opponent. */
@@ -151,6 +156,12 @@ export interface PlayerMeta {
   challenges: ChallengeTrack;
   visit: VisitCount;
 }
+
+/** Somebody at the table as the worker gets to know them. Server only: the browser never learns who is simulated. */
+export type Seated = { name: string; here: VisitCount } & (
+  | { kind: 'account'; accountId: string }
+  | { kind: 'simulated'; rpFloor: number }
+  | { kind: 'guest' | 'bot' });
 
 /** A spectator asked for a bot's seat during a hand: executed right after the hand. */
 export interface SeatReservation {

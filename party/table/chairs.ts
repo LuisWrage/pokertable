@@ -36,7 +36,10 @@ export class Chairs {
     if (free >= 0) return free;
     const own = [...this.promised].find(([, r]) => r.connId === connId)?.[0];
     if (own !== undefined) return own;
-    const bots = seats.flatMap((s, i) => (s && this.table.isBotSeat(i) && !this.promised.has(i) && !this.claimed.has(i) ? [s] : []));
+    // Friends somebody brought along are the last to get up for a person.
+    const brought = (s: { playerId: string }) => Number(this.table.players.get(s.playerId)?.companion ?? false);
+    const bots = seats.flatMap((s, i) => (s && this.table.isBotSeat(i) && !this.promised.has(i) && !this.claimed.has(i) ? [s] : []))
+      .sort((a, b) => brought(a) - brought(b));
     const idle = bots.find((s) => !this.table.isParticipant(s));
     // After the hand: the chair that was announced, unless another one is free by now.
     const holder = promised ? this.table.players.get(seats[wanted]?.playerId ?? '') : undefined;
@@ -48,6 +51,11 @@ export class Chairs {
       return m && this.mustYield(m) && !this.promised.has(i) && !this.claimed.has(i) ? [i] : [];
     });
     return strangers.length ? choose(strangers, this.table.botRng) : -1;
+  }
+
+  /** Bots make room for a person. At a private table a friend somebody brought along keeps the chair. */
+  givesWay(meta: PlayerMeta): boolean {
+    return meta.isBot && (!meta.companion || this.table.isPublic());
   }
 
   /** People from the public list make room for invited guests; the host and invited guests who are here never do. */

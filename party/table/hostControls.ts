@@ -86,8 +86,8 @@ export class HostControls {
       return;
     }
     meta.sitOutRequested = true;
-    // Public table: a guest who is told to sit out gets up instead of blocking the chair.
-    if (this.table.isOpenTable() && meta.isBot) {
+    // A simulated guest who is told to sit out gets up instead of blocking the chair.
+    if (meta.isBot && (meta.companion || this.table.isOpenTable())) {
       if (this.table.isParticipant(seat)) meta.leavePending = true;
       else {
         this.table.bots.retire(meta);
@@ -141,6 +141,10 @@ export class HostControls {
       this.table.sendError(connId, 'INVALID_AMOUNT', `Der Nachkauf muss zwischen 1 und ${max.toLocaleString('de-DE')} liegen.`);
       return;
     }
+    this.askForChips(meta, amount);
+  }
+
+  askForChips(meta: PlayerMeta, amount: number): void {
     const rest = this.table.state.pendingRebuys.filter((r) => r.playerId !== meta.playerId);
     this.table.state.pendingRebuys = [...rest, { playerId: meta.playerId, name: meta.name, amount }];
   }

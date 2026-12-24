@@ -72,10 +72,10 @@ export class TableView {
       if (!seat) continue;
       seat.isConnected = meta.isBot || meta.connIds.size > 0;
       const currentStack = seat.stack + meta.pendingStackGrant + (handLive ? seat.totalCommitted : 0);
-      push(meta.playerId, meta.name, meta.totalBuyIn, meta.rebuyCount, currentStack, meta.isBot);
+      push(meta.playerId, meta.name, meta.totalBuyIn, meta.rebuyCount, currentStack, meta.isBot && !meta.companion);
       if (meta.comp) seat.competitive = this.table.competitive.publicState(meta, currentStack);
     }
-    for (const d of this.table.seating.departed.values()) push(d.playerId, d.name, d.totalBuyIn, d.rebuyCount, d.cashedOut, d.isBot);
+    for (const d of this.table.seating.departed.values()) push(d.playerId, d.name, d.totalBuyIn, d.rebuyCount, d.cashedOut, d.isBot && !d.companion);
     rows.sort((x, y) => x.order - y.order);
     this.table.state.ledger = rows.map((r) => r.entry);
     if (this.table.isCompetitive()) {
