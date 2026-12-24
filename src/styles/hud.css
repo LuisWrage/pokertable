@@ -681,7 +681,7 @@
   .kyoto-hud-head .kyoto-challenge-note li + li { display: none; }
 }
 .kyoto-challenge-count { font-family: var(--font-mono); font-size: var(--text-12); }
-.kyoto-challenge-rp { margin-left: 6px; font-weight: 600; color: var(--glow-win-bright); }
+.kyoto-challenge-rp { margin-left: 6px; font-weight: 600; color: color-mix(in srgb, var(--glow-win-bright) 70%, var(--white)); }
 @media (prefers-reduced-motion: reduce) {
   .kyoto-hero-turn-pulse { animation: none; opacity: 1; transform: scale(1); }
 }

@@ -24,7 +24,7 @@ const readTexts = (SET_BACK) => {
     const css = getComputedStyle(el);
     if (css.pointerEvents !== 'none' && top && !(top.contains(el) || el.contains(top))) continue;
     const opacity = opacityOf(el);
-    if (opacity < 0.05 || /, 0\)$/.test(css.color)) continue;
+    if (opacity < 0.05 || /[,/] 0\)$/.test(css.color)) continue;
     const size = parseFloat(css.fontSize) * (el.offsetHeight ? el.getBoundingClientRect().height / el.offsetHeight || 1 : 1);
     out.texts.push({ text: text.slice(0, 40), what: el.className?.toString().split(' ')[0] || el.parentElement.className.toString().split(' ')[0], color: css.color, opacity, large: size >= 24 || (size >= 18.6 && Number(css.fontWeight) >= 700), box: { x: r.left, y: r.top, w: r.width, h: r.height } });
   }
@@ -53,8 +53,9 @@ export async function hardToRead(page) {
       if (at + 2 < data.length) { for (let c = 0; c < 3; c++) sum[c] += data[at + c]; n++; }
     }
     const behind = sum.map((s) => s / n);
-    const [r, g, b, a = 1] = t.color.match(/[\d.]+/g).map(Number);
-    const seen = [r, g, b].map((v, i) => v * a * t.opacity + behind[i] * (1 - a * t.opacity));
+    // "rgb(244, 238, 229)", or "color(srgb 0.96 0.93 0.9 / 0.58)" for a mixed one.
+    const [r, g, b, a = 1] = t.color.match(/[\d.]+(e-?\d+)?/g).map(Number);
+    const seen = [r, g, b].map((v) => (t.color.startsWith('color(') ? v * 255 : v)).map((v, i) => v * a * t.opacity + behind[i] * (1 - a * t.opacity));
     const [hi, lo] = [lum(seen), lum(behind)].sort((p, q) => q - p);
     const ratio = (hi + 0.05) / (lo + 0.05);
     if (ratio < (t.large ? 3 : 4.5)) found.set(t.what, { line: `.${t.what} "${t.text}" ${ratio.toFixed(1)}:1`, ratio: Math.min(ratio, found.get(t.what)?.ratio ?? 99) });
