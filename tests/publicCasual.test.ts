@@ -2,13 +2,13 @@ import { createShuffledDeck } from '../shared/engine/pokerEngine';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { CasualPool } from '../party/matchmaking/casualPool';
 import { PokerTable } from '../party/pokerTable';
-import { createSeededRng } from '../shared/engine/botBrain';
+import { randomFrom } from '../shared/utils/seededRandom';
 import { type PublicTableState } from '../shared/types/protocol';
 
 const code = 'CASUAL-A1B2C3D4';
 function room(seed = 7) {
   const states = new Map<string, PublicTableState>();
-  const table = new PokerTable({roomCode: code, deckFactory: () => createShuffledDeck().sort(), botRng: createSeededRng(seed),
+  const table = new PokerTable({roomCode: code, deckFactory: () => createShuffledDeck().sort(), botRng: randomFrom(seed),
     timings: {botThinkMs: 40, botArrivalMs: 500, autoStartDelayMs: 50, showWindowMs: 200, showdownHoldMs: 200, runoutStepMs: 30},
     transport: {send(id,msg) { if (msg.type === 'state:sync') states.set(id, structuredClone(msg.state)); }},
   });

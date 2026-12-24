@@ -10,7 +10,8 @@
 import { balancing } from '../config/balancing.config';
 import { roundHalfAway } from './stats';
 import { type OpenMember, expectation, kFactor, softReset, RatingEngine, SEASON_ANCHOR_MS, START_MILLI, type RatingHandInput } from './rating';
-import { nextFloat, nextGaussian, rngState, type RngState } from '../simulation/rng';
+import { nextFloat, type RngState } from '../../shared/utils/seededRandom';
+import { nextGaussian, rngState } from '../simulation/rng';
 
 export interface DriftOptions {
   seed: number;

@@ -1,7 +1,8 @@
 import type { CardCode } from '../shared/types/protocol';
 import type { HandLogEntry } from '../shared/types/protocol';
 import { evaluateHand } from '../shared/engine/pokerEngine';
-import { createSeededRng, type Rng } from '../shared/engine/botBrain';
+import { randomFrom } from '../shared/utils/seededRandom';
+import { type Rng } from '../shared/engine/botBrain';
 import type { Profile, Reaction } from './botProfile';
 import { balancing } from './config/balancing.config';
 
@@ -45,7 +46,7 @@ export function lostAsFavorite(loser: CardCode[], winner: CardCode[], boardAtLoc
   } else if (boardAtLock.length === 3) {
     for (let i = 0; i < unseen.length; i++) for (let j = 0; j < i; j++) tally([unseen[i], unseen[j]]);
   } else {
-    const random = createSeededRng(3702);
+    const random = randomFrom(3702);
     for (let n = 0; n < 320; n++) {
       const pool = [...unseen];
       tally(Array.from({ length: 5 }, () => pool.splice(Math.floor(random() * pool.length), 1)[0]));

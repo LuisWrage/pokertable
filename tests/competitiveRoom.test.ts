@@ -9,7 +9,7 @@ import { getTier } from '../shared/competitive/tiers';
 import { isBotName } from '../party/botNames';
 import { parseClientMessage } from '../party/clientMessages';
 import { buildCompetitiveRoomConfig, parseCompetitiveRoomCode } from '../party/roomConfig';
-import { createSeededRng } from '../shared/engine/botBrain';
+import { randomFrom } from '../shared/utils/seededRandom';
 import { createShuffledDeck } from '../shared/engine/pokerEngine';
 import type {
   ClientMessage,
@@ -28,7 +28,7 @@ function makeHarness(timings: Partial<TableTimings> = {}, seed = 11, roomCode = 
     roomCode, storage, economy,
     // Separate seeded shuffle stream: clock/AFK fixtures must not depend on random bust-outs.
     deckFactory: (() => {
-      const rand = createSeededRng(seed + 500);
+      const rand = randomFrom(seed + 500);
       return () => {
         const d = createShuffledDeck().sort();
         for (let i=d.length-1; i>0; i--) {
@@ -38,7 +38,7 @@ function makeHarness(timings: Partial<TableTimings> = {}, seed = 11, roomCode = 
         return d;
       };
     })(),
-    botRng: createSeededRng(seed),
+    botRng: randomFrom(seed),
     timings: {
       botThinkMs: 20,
       botArrivalMs: 0, // existing AFK and settlement fixtures need a full table

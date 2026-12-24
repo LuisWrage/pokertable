@@ -1,11 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { botLook, lookForBot, lookSeed, rimForPersona, wearableBySlot, type LookLevel } from '../party/botLook';
+import { botLook, lookForBot, rimForPersona, wearableBySlot, type LookLevel } from '../party/botLook';
 import { REGULARS } from '../party/botNames';
 import { KEEPSAKES } from '../shared/challenges/keepsakes';
 import { canEquip, throwItemId, type CosmeticLoadout, type ThrowId } from '../shared/cosmetics/loadout';
 import { buildSeasonLeaderboard } from '../shared/competitive/seasonLeaderboard';
 import { seasonFieldAt } from '../shared/competitive/seasonField';
-import { createSeededRng } from '../shared/engine/botBrain';
+import { randomFrom, textHash } from '../shared/utils/seededRandom';
 
 const DEC = Date.parse('2026-12-21T20:00:00Z'); // no season running
 const FEB = Date.parse('2027-02-10T20:00:00Z'); // winter season
@@ -32,7 +32,7 @@ describe('bot looks (luis: "manche krass und manche weniger krass, manche nur 1"
 
   it('a whole-set look is loud: a set plus frame, card back, chip set and win moment', () => {
     for (let seed = 1; seed <= 300; seed++) {
-      const look = botLook('full', createSeededRng(seed), DEC);
+      const look = botLook('full', randomFrom(seed), DEC);
       expect(look.frame && look.deck && look.chips && look.win, JSON.stringify(look)).toBeTruthy();
       expect(pieces(look).length).toBeGreaterThanOrEqual(4);
       expect(look).not.toHaveProperty('emotes');
@@ -45,7 +45,7 @@ describe('bot looks (luis: "manche krass und manche weniger krass, manche nur 1"
       const seen = new Set<string>();
       for (let seed = 1; seed <= 1500; seed++) {
         for (const level of ['one', 'few', 'full'] as const) {
-          for (const id of pieces(botLook(level, createSeededRng(seed * 7 + level.length), now))) {
+          for (const id of pieces(botLook(level, randomFrom(seed * 7 + level.length), now))) {
             seen.add(id);
             expect(id === 'frame_weekpass_gold' || canEquip(id, now), `${id} at ${new Date(now).toISOString()}`).toBe(true);
           }
@@ -78,8 +78,8 @@ describe('bot looks (luis: "manche krass und manche weniger krass, manche nur 1"
   });
 
   it('a look is seeded with the letters of the name', () => {
-    expect(lookSeed('Mina')).toBe(lookSeed('Mina'));
-    expect(lookSeed('Mina')).not.toBe(lookSeed('Mino'));
+    expect(textHash('Mina')).toBe(textHash('Mina'));
+    expect(textHash('Mina')).not.toBe(textHash('Mino'));
   });
 
   it('a simulated player shows the rim of the league the Rangliste gives them, or the hinoki', () => {

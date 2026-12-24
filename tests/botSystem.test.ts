@@ -5,20 +5,8 @@ import { isBotName } from '../party/botNames';
 import { canEquip, throwItemId } from '../shared/cosmetics/loadout';
 import { parseClientMessage } from '../party/clientMessages';
 import { buildRoomConfig, parseSetupFromJson, parseSetupFromQuery } from '../party/roomConfig';
-import {
-  BOT_STYLES,
-  classifyMadeHand,
-  classifyStartingHand,
-  computeBotThinkDelayMs,
-  createSeededRng,
-  decideBotAction,
-  detectDraws,
-  legalizeBotAction,
-  type BotDecisionContext,
-  type BotPosition,
-  type BotStreet,
-  type BotStyle,
-} from '../shared/engine/botBrain';
+import { randomFrom } from '../shared/utils/seededRandom';
+import { BOT_STYLES, classifyMadeHand, classifyStartingHand, computeBotThinkDelayMs, decideBotAction, detectDraws, legalizeBotAction, type BotDecisionContext, type BotPosition, type BotStreet, type BotStyle,  } from '../shared/engine/botBrain';
 import { createShuffledDeck, evaluateRaiseLegality } from '../shared/engine/pokerEngine';
 import type { CardCode, ClientMessage, PublicTableState, ServerMessage } from '../shared/types/protocol';
 
@@ -159,7 +147,7 @@ describe('botBrain — legality guarantee', () => {
     for (const street of streets) {
       for (const short of [false, true]) {
         it(`${style} · ${street}${short ? ' · short stack' : ''}: only legal actions within [minRaise, stack]`, () => {
-          const rng = createSeededRng(style.length * 7919 + street.length * 104729 + (short ? 31 : 0));
+          const rng = randomFrom(style.length * 7919 + street.length * 104729 + (short ? 31 : 0));
           for (let k = 0; k < 400; k++) {
             const ctx = randomContext(rng, style, street, short);
             const d = decideBotAction(ctx, rng);
@@ -218,7 +206,7 @@ describe('botBrain — play styles and think time', () => {
   });
 
   it('opens premiums, folds trash, pushes short stacks', () => {
-    const rng = createSeededRng(1);
+    const rng = randomFrom(1);
     expect(decideBotAction(spot({}), rng).action).toBe('raise');
     for (const style of BOT_STYLES) {
       expect(decideBotAction(spot({ style, holeCards: ['7S', '2D'] }), rng).action).toBe('fold');
@@ -230,20 +218,20 @@ describe('botBrain — play styles and think time', () => {
   it('nit folds without a hand; calling station calls down a middle pair', () => {
     const facing = { street: 'turn' as const, board: ['KD', '8C', '2S', '4H'] as CardCode[], currentHighBet: 60, minRaiseTo: 120, pot: 200, raisesThisStreet: 1 };
     for (let seed = 1; seed <= 20; seed++) {
-      expect(decideBotAction(spot({ ...facing, style: 'nit', holeCards: ['QS', 'JH'] }), createSeededRng(seed)).action).toBe('fold');
-      expect(decideBotAction(spot({ ...facing, style: 'calling-station', holeCards: ['8S', '6H'] }), createSeededRng(seed)).action).toBe('call');
+      expect(decideBotAction(spot({ ...facing, style: 'nit', holeCards: ['QS', 'JH'] }), randomFrom(seed)).action).toBe('fold');
+      expect(decideBotAction(spot({ ...facing, style: 'calling-station', holeCards: ['8S', '6H'] }), randomFrom(seed)).action).toBe('call');
     }
   });
 
   it('same seed, same decision (deterministic for tests)', () => {
     const ctx = spot({ street: 'flop', board: ['KH', '9H', '2C'], holeCards: ['AH', '5H'], currentHighBet: 0, minRaiseTo: 20, wasPreflopAggressor: true });
-    const a = decideBotAction(ctx, createSeededRng(42));
-    const b = decideBotAction(ctx, createSeededRng(42));
+    const a = decideBotAction(ctx, randomFrom(42));
+    const b = decideBotAction(ctx, randomFrom(42));
     expect(a).toEqual(b);
   });
 
   it('think time follows the three human-like bands', () => {
-    const rng = createSeededRng(9);
+    const rng = randomFrom(9);
     for (let i = 0; i < 200; i++) {
       const fold = computeBotThinkDelayMs({ action: 'fold', weight: 'easy-fold' }, 'preflop', rng);
       expect(fold).toBeGreaterThanOrEqual(600);
@@ -265,7 +253,7 @@ describe('botBrain — play styles and think time', () => {
 /* Room integration                                                                          */
 /* ----------------------------------------------------------------------------------------- */
 
-function makeHarness(timings: Partial<TableTimings> = {}, seed = 7, rng = createSeededRng(seed), deckFactory: () => CardCode[] = createShuffledDeck) {
+function makeHarness(timings: Partial<TableTimings> = {}, seed = 7, rng = randomFrom(seed), deckFactory: () => CardCode[] = createShuffledDeck) {
   const inbox = new Map<string, ServerMessage[]>();
   const table = new PokerTable({
     roomCode: 'CLUB-BOTS',
@@ -374,7 +362,7 @@ describe('room — fill empty seats with bots', () => {
 
   it('fills every free seat, starts with 1 human + bots and never leaks bot hole cards', async () => {
     // Fixed cards as well: a bot that leaves exactly even has no ledger row, so the count below depends on the hands.
-    const deckRng = createSeededRng(11);
+    const deckRng = randomFrom(11);
     const h = makeHarness({}, 7, undefined, () => shuffled(deckRng));
     await h.connect('host', CREATE_BOTS);
     await h.connect('watch');

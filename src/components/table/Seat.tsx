@@ -1,4 +1,5 @@
 import { BADGE_SRC, catalogItem, stoolSrc } from '../../../shared/cosmetics/loadout';
+import { textHash } from '../../../shared/utils/seededRandom';
 import { useEffect, useRef } from 'react';
 import type { PublicSeatState } from '../../../shared/types/protocol';
 import type { SeatActionEvent } from '../../hooks/useSeatActionEvents';
@@ -194,7 +195,7 @@ export default function Seat({
             key={winFx.id}
             effect={seat.win}
             delay={winFx.delay + MOTION.toWinner * 0.6}
-            seed={hashSeed(`${winFx.handId ?? ''}:${seat.playerId}`)}
+            seed={textHash(`${winFx.handId ?? ''}:${seat.playerId}`)}
             subtle={!isMe && othersFx === 'subtle'}
           />
         )}
@@ -244,11 +245,4 @@ export default function Seat({
       )}
     </div>
   );
-}
-
-/** Stable small seed from a string (same petals on every client for the same win). */
-function hashSeed(s: string): number {
-  let h = 2166136261;
-  for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619);
-  return h >>> 0;
 }

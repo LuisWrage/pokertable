@@ -3,7 +3,7 @@ import {
   BADGE_IDS, CHIP_SKIN_IDS, DECK_IDS, FRAME_IDS, THROW_IDS, TITLE_IDS, WIN_IDS,
   canEquip, equipBundle, throwItemId, type CosmeticLoadout,
 } from '../shared/cosmetics/loadout';
-import { createSeededRng, type Rng } from '../shared/engine/botBrain';
+import type { Rng } from '../shared/engine/botBrain';
 import { leagueAt } from '../shared/competitive/seasonLeaderboard';
 import { rimOf } from '../shared/challenges/keepsakes';
 import { seededRandom } from '../shared/utils/seededRandom';
@@ -92,16 +92,6 @@ export function botLook(level: LookLevel, rng: Rng, now: number): CosmeticLoadou
   return look;
 }
 
-/** 32-bit FNV-1a: a fixed seed from a name or id, so a look never draws from the table's own random stream. */
-export function lookSeed(key: string): number {
-  let h = 0x811c9dc5;
-  for (let i = 0; i < key.length; i++) {
-    h ^= key.charCodeAt(i);
-    h = Math.imul(h, 0x01000193);
-  }
-  return h >>> 0;
-}
-
 /** Share of simulated players who show the rim of their league; the others keep the hinoki. */
 const RIM_SHARE = 0.6;
 
@@ -118,7 +108,7 @@ const TIER_ORDER = ['base', 'emotes', 'skinOrFrame', 'regular', 'pass'] as const
 /** The look of a bot sitting down, drawn from its name, like a person who comes back in the same clothes. */
 export function lookForBot(name: string, now: number): CosmeticLoadout {
   const pct = balancing.profiles.inventoryPct;
-  const rng = createSeededRng(lookSeed(`regular:${name.toLowerCase()}`));
+  const rng = seededRandom(`regular:${name.toLowerCase()}`);
   let target = rng() * TIER_ORDER.reduce((sum, t) => sum + pct[t], 0);
   const tier = TIER_ORDER.find((t) => (target -= pct[t]) < 0) ?? 'base';
   return botLook(LOOK_LEVEL[tier], rng, now);

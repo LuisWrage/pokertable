@@ -22,7 +22,8 @@
  */
 import { balancing } from '../config/balancing.config';
 import { profileName } from '../botProfile';
-import { nextFloat, nextInt, rngFn, rngState, type RngState } from './rng';
+import { nextFloat, type RngState } from '../../shared/utils/seededRandom';
+import { nextInt, rngFn, rngState } from './rng';
 
 const SIM = balancing.simulation;
 const PROFILES = balancing.profiles;

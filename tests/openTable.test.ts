@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { CasualPool } from '../party/matchmaking/casualPool';
 import { PokerTable } from '../party/pokerTable';
 import { arrivalDelayMs, drawCrowd, drawStayHands, guestLeaves } from '../party/publicCrowd';
-import { createSeededRng } from '../shared/engine/botBrain';
+import { randomFrom } from '../shared/utils/seededRandom';
 import { createShuffledDeck } from '../shared/engine/pokerEngine';
 import { smartExtractRoomCode } from '../src/utils/recentRooms';
 import { parseRoute } from '../src/hooks/useRoute';
@@ -17,7 +17,7 @@ const PUBLIC = { sb: '5', bb: '10', stack: '1000', timer: '25', seats: '6', vis:
 
 function room(seed: number, timings: object = { botArrivalMs: 100 }) {
   const inbox = new Map<string, ServerMessage[]>();
-  const rand = createSeededRng(seed + 900);
+  const rand = randomFrom(seed + 900);
   const table = new PokerTable({
     roomCode: 'CLUB-TEST1',
     deckFactory: () => {
@@ -25,7 +25,7 @@ function room(seed: number, timings: object = { botArrivalMs: 100 }) {
       for (let i = d.length - 1; i > 0; i--) { const j = Math.floor(rand() * (i + 1)); [d[i], d[j]] = [d[j]!, d[i]!]; }
       return d;
     },
-    botRng: createSeededRng(seed),
+    botRng: randomFrom(seed),
     timings: { botThinkMs: 20, autoStartDelayMs: 60, showWindowMs: 100, showdownHoldMs: 100, runoutStepMs: 20, ...timings },
     transport: { send(id, msg) { const l = inbox.get(id) ?? []; l.push(JSON.parse(JSON.stringify(msg))); inbox.set(id, l); } },
   });
@@ -226,7 +226,7 @@ describe('how the crowd behaves (model)', () => {
   const share = (list: boolean[]) => list.filter(Boolean).length / list.length;
 
   it('evening tables usually fill to the last chair, a few stay small', () => {
-    const rng = createSeededRng(42);
+    const rng = randomFrom(42);
     const targets = Array.from({ length: 4000 }, () => drawCrowd(6, EVENING, 0, rng).target);
     expect(share(targets.map((t) => t === 6))).toBeGreaterThan(0.4);
     expect(share(targets.map((t) => t >= 5))).toBeGreaterThan(0.7);
@@ -241,7 +241,7 @@ describe('how the crowd behaves (model)', () => {
   });
 
   it('the first guest comes within 25 s, a full six-seater takes about one to three minutes', () => {
-    const rng = createSeededRng(7);
+    const rng = randomFrom(7);
     const crowd = { level: 'busy' as const, target: 6, redrawAtHand: 60 };
     const times = Array.from({ length: 2000 }, () => {
       let t = 0;
@@ -257,7 +257,7 @@ describe('how the crowd behaves (model)', () => {
   });
 
   it('guests stay for many hands, leaving early is rare', () => {
-    const rng = createSeededRng(9);
+    const rng = randomFrom(9);
     const stays = Array.from({ length: 4000 }, () => drawStayHands(rng)).sort((a, b) => a - b);
     expect(stays[0]).toBeGreaterThanOrEqual(12);
     expect(share(stays.map((s) => s < 30))).toBeLessThan(0.1);

@@ -5,14 +5,14 @@ import { RegularLeases } from '../party/matchmaking/regularLeases';
 import { PokerTable } from '../party/pokerTable';
 import type { RegularNameClient } from '../party/table/options';
 import { createShuffledDeck } from '../shared/engine/pokerEngine';
-import { createSeededRng } from '../shared/engine/botBrain';
+import { randomFrom } from '../shared/utils/seededRandom';
 import type { PublicTableState } from '../shared/types/protocol';
 
 const key = (s: string) => s.toLowerCase();
 
 describe('generated bot names', () => {
   it('are random, varied, short, filtered and never a regular', () => {
-    const rng = createSeededRng(11);
+    const rng = randomFrom(11);
     const names = Array.from({ length: 5000 }, () => generateBotName(rng));
     // 5,000 draws: practically all distinct, so a random name is only ever seen now and then.
     const counts = new Map<string, number>();
@@ -45,7 +45,7 @@ describe('generated bot names', () => {
 describe('regular leases', () => {
   it('hand each regular to one room at a time, renew, release and expire', () => {
     const l = new RegularLeases(['Kenji', 'Hana', 'Ren'], {}, 1000);
-    const rng = createSeededRng(3);
+    const rng = randomFrom(3);
     const a = l.lease('A', 2, [], 0, rng);
     expect(a).toHaveLength(2);
     const b = l.lease('B', 3, [], 0, rng);
@@ -101,7 +101,7 @@ describe('public tables with regulars', () => {
 
   function table(code: string, seed: number, l: RegularLeases) {
     const states = new Map<string, PublicTableState>();
-    const t = new PokerTable({ roomCode: code, deckFactory: () => createShuffledDeck().sort(), botRng: createSeededRng(seed),
+    const t = new PokerTable({ roomCode: code, deckFactory: () => createShuffledDeck().sort(), botRng: randomFrom(seed),
       timings: { botThinkMs: 40, botArrivalMs: 500, autoStartDelayMs: 50, showWindowMs: 200, showdownHoldMs: 200, runoutStepMs: 30 },
       transport: { send(id, msg) { if (msg.type === 'state:sync') states.set(id, structuredClone(msg.state)); } },
     });
@@ -147,7 +147,7 @@ describe('public tables with regulars', () => {
   it('leases no regulars for a private table', async () => {
     const l = new RegularLeases(REGULARS);
     const states = new Map<string, PublicTableState>();
-    const t = new PokerTable({ roomCode: 'PRIV42', botRng: createSeededRng(2),
+    const t = new PokerTable({ roomCode: 'PRIV42', botRng: randomFrom(2),
       transport: { send(id, msg) { if (msg.type === 'state:sync') states.set(id, structuredClone(msg.state)); } } });
     t.attachRegulars(clientFor('PRIV42', l));
     await t.prepareRegulars();

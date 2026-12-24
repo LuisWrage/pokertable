@@ -20,15 +20,18 @@ let serverMod = null;
 export async function loadServer() {
   if (serverMod) return serverMod;
   // One folder per process: scripts that run side by side must not overwrite each other's bundle while it is read.
-  const out = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'pokertable-qa-')), 'table.mjs');
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'pokertable-qa-'));
   const { build } = await import('vite');
   await build({
     configFile: false, publicDir: false, logLevel: 'error',
-    build: { ssr: path.join(ROOT, 'party', 'pokerTable.ts'), outDir: path.dirname(out),
-      emptyOutDir: false, rolldownOptions: { output: { entryFileNames: 'table.mjs' } } },
+    build: { ssr: true, outDir: dir, emptyOutDir: false, rolldownOptions: {
+      input: { table: path.join(ROOT, 'party/pokerTable.ts'), random: path.join(ROOT, 'shared/utils/seededRandom.ts') },
+      output: { entryFileNames: '[name].mjs' },
+    } },
   });
-  serverMod = await import(pathToFileURL(out).href);
-  fs.rmSync(path.dirname(out), { recursive: true, force: true });
+  const load = (file) => import(pathToFileURL(path.join(dir, file)).href);
+  serverMod = { ...(await load('table.mjs')), ...(await load('random.mjs')) };
+  fs.rmSync(dir, { recursive: true, force: true });
   return serverMod;
 }
 
@@ -73,13 +76,13 @@ export class MockRoom {
   }
 
   async init() {
-    const { PokerTable } = await loadServer();
+    const { PokerTable, randomFrom } = await loadServer();
     const decks = [...this.o.decks];
     this.table = new PokerTable({
       roomCode: this.o.roomCode ?? 'CLUB-QA234',
       deckFactory: () => decks.shift() ?? heroDeck(this.o.seats),
       now: this.o.frozen ? () => this.clock : undefined,
-      botRng: mulberry(this.o.seed ?? 7),
+      botRng: randomFrom(this.o.seed ?? 7),
       timings: { botThinkMs: 400, autoStartDelayMs: 600, showdownHoldMs: 3500, showWindowMs: 3500, ...(this.o.three ? { botArrivalMs: 1e9 } : {}), ...(this.o.timings ?? {}) },
       transport: {
         send: (connId, msg) => {
@@ -242,16 +245,6 @@ export function raiseThenFold(to = 25) {
     if (st.street !== 'preflop') return defaultPolicy(st, seat);
     if (st.currentHighBet <= st.config.bigBlind) return ['raise', to];
     return st.currentHighBet > seat.currentBet ? ['fold'] : ['check'];
-  };
-}
-
-function mulberry(a) {
-  return () => {
-    a |= 0;
-    a = (a + 0x6d2b79f5) | 0;
-    let t = Math.imul(a ^ (a >>> 15), 1 | a);
-    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
   };
 }
 

@@ -1,5 +1,6 @@
 import { expect, it } from 'vitest';
-import { createSeededRng, legalizeBotAction, type BotDecisionContext } from '../shared/engine/botBrain';
+import { randomFrom } from '../shared/utils/seededRandom';
+import { legalizeBotAction, type BotDecisionContext } from '../shared/engine/botBrain';
 import { practiceMove, skillFor } from '../party/botSkill';
 
 const weak: BotDecisionContext = {
@@ -16,7 +17,7 @@ it('uses table bands until trusted Elo exists, including exact threshold values'
 });
 it('low tiers play weaker starts and chase misses more often, never bypass legal raises', () => {
   const rates = [1200,1500,1700].map(elo => {
-    const rng = createSeededRng(72);
+    const rng = randomFrom(72);
     let loose=0, entered=0, air=0;
     for(let i=0;i<2000;i++) {
       const p=skillFor(undefined,rng,elo);

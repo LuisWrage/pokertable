@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { RegularLeases } from '../party/matchmaking/regularLeases';
 import { PokerTable } from '../party/pokerTable';
 import { ROSTER } from '../party/botNames';
-import { createSeededRng } from '../shared/engine/botBrain';
+import { randomFrom } from '../shared/utils/seededRandom';
 import type { ServerSeatState } from '../shared/engine/pokerEngine';
 import type { PublicTableState, ServerMessage } from '../shared/types/protocol';
 
@@ -18,7 +18,7 @@ function room(o: { code?: string; params?: Record<string, string>; seed?: number
   const leases = new RegularLeases(ROSTER);
   const inbox = new Map<string, ServerMessage[]>();
   const table = new PokerTable({
-    roomCode: code, botRng: createSeededRng(o.seed ?? 3),
+    roomCode: code, botRng: randomFrom(o.seed ?? 3),
     timings: { botThinkMs: 5, autoStartDelayMs: 20, showWindowMs: 20, showdownHoldMs: 20, runoutStepMs: 5 },
     transport: { send(id, msg) { inbox.set(id, [...(inbox.get(id) ?? []), JSON.parse(JSON.stringify(msg))]); } },
   });

@@ -11,7 +11,7 @@ import {
 import type { Table } from '../party/table/table';
 import type { CosmeticLoadout } from '../shared/cosmetics/loadout';
 import type { CardCode, ClientMessage, PublicTableState, ServerMessage } from '../shared/types/protocol';
-import { seededRng } from './support/seededRng';
+import { randomFrom } from '../shared/utils/seededRandom';
 
 /** Hands per table size. SIM_HANDS=20000 plays a long run before a release. */
 const HANDS = Number(process.env.SIM_HANDS ?? 400);
@@ -68,7 +68,7 @@ describe('hand ranking against a rule-book reference', () => {
 
 describe('pots against a chip-by-chip reference', () => {
   it('pays every level to the best hand that reached it, odd chips clockwise from the button', () => {
-    const rng = seededRng(11);
+    const rng = randomFrom(11);
     for (let n = 0; n < 3000; n++) {
       const seats = 2 + Math.floor(rng() * 8);
       const dealer = Math.floor(rng() * seats);
@@ -108,7 +108,7 @@ class RandomTable {
   private takenHome = 0;
 
   constructor(private readonly seats: number, seed: number, private readonly threeCardRule = false, private readonly party = false) {
-    this.rng = seededRng(seed);
+    this.rng = randomFrom(seed);
     const bank = createCasualEconomyAdapter();
     this.table = new PokerTable({
       economy: {
@@ -126,7 +126,7 @@ class RandomTable {
       roomCode: 'CLUB-SIM22',
       logger: { error: (...args: unknown[]) => this.failures.push(args) },
       timings: { showWindowMs: 10, showdownHoldMs: 10, runoutStepMs: 10, autoStartDelayMs: 10, rabbitHuntHoldMs: 10, dealChoiceMs: 40, discardMs: 60, botArrivalMs: 1e9, ...(party ? { botThinkMs: 5, reconnectGraceMs: 30_000 } : {}) },
-      botRng: seededRng(seed + 1),
+      botRng: randomFrom(seed + 1),
       transport: {
         send: (conn, msg) => this.receive(conn, msg),
       },

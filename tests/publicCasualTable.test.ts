@@ -2,7 +2,7 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { sqliteRoomStorage } from './support/sqlite';
 import { CasualPool } from '../party/matchmaking/casualPool';
 import { PokerTable } from '../party/pokerTable';
-import { createSeededRng } from '../shared/engine/botBrain';
+import { randomFrom } from '../shared/utils/seededRandom';
 import { createShuffledDeck } from '../shared/engine/pokerEngine';
 import type { SettledHandEvent } from '../party/persistence/event';
 import type { PublicTableState, ServerMessage } from '../shared/types/protocol';
@@ -12,14 +12,14 @@ afterEach(() => { vi.useRealTimers(); });
 
 function room(roomCode: string, seed: number, storage?: ReturnType<typeof sqliteRoomStorage>) {
   const inbox = new Map<string, ServerMessage[]>();
-  const rand = createSeededRng(seed + 900);
+  const rand = randomFrom(seed + 900);
   const table = new PokerTable({ roomCode, storage,
     deckFactory: () => {
       const d = createShuffledDeck().sort();
       for (let i = d.length - 1; i > 0; i--) { const j = Math.floor(rand() * (i + 1)); [d[i], d[j]] = [d[j]!, d[i]!]; }
       return d;
     },
-    botRng: createSeededRng(seed),
+    botRng: randomFrom(seed),
     timings: { botThinkMs: 20, botArrivalMs: 0, autoStartDelayMs: 60, showWindowMs: 100, showdownHoldMs: 100, runoutStepMs: 20 },
     transport: { send(id, msg) { const l = inbox.get(id) ?? []; l.push(JSON.parse(JSON.stringify(msg))); inbox.set(id, l); } } });
   const of = <T extends ServerMessage['type']>(c: string, t: T) =>
@@ -102,7 +102,7 @@ it('competitive: settlements conserve chips over seeds with an aggressive human,
       const h = room('COMP-BASALT-T2D' + seed + 'X', seed, s);
       await h.table.connect('a');
       await h.send('a', { type: 'seat:join', seatIndex: 0, name: 'Alba', competitive: { buyIn: 1500, strikesInLast24h: 0, currentRp: 100 } });
-      const rng = createSeededRng(seed * 7);
+      const rng = randomFrom(seed * 7);
       for (let t = 0; t < 1200; t++) {
         const st = h.state('a'); const me = st.seats.find(x => x?.playerId === h.auth('a')?.playerId);
         if (me && st.activeSeatIndex === me.seatIndex) {

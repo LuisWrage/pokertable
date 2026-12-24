@@ -2,7 +2,7 @@
  * Server-only poker bot brain (No-Limit Hold'em).
  *
  * Pure and deterministic: every random choice goes through the injectable `rng`, so unit tests can pin
- * decisions with `createSeededRng(seed)`. The module never sees other players' hole cards and never mutates
+ * decisions with `randomFrom(seed)`. The module never sees other players' hole cards and never mutates
  * its input. Hand strength comes from the shared `evaluateHand()` of the engine; draws, positions and
  * styles are layered on top here. The final action is always clamped to what the table accepts
  * (`legalizeBotAction`), so nothing invalid ever reaches the betting state machine.
@@ -55,18 +55,6 @@ export interface BotDecision {
 }
 
 export type Rng = () => number;
-
-/** mulberry32 — tiny seeded PRNG for reproducible tests. */
-export function createSeededRng(seed: number): Rng {
-  let a = seed >>> 0;
-  return () => {
-    a = (a + 0x6d2b79f5) >>> 0;
-    let t = a;
-    t = Math.imul(t ^ (t >>> 15), t | 1);
-    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
-}
 
 /* ------------------------------------------------------------------------------------------ */
 /* Style profiles                                                                              */
@@ -524,7 +512,7 @@ function postflopDecision(ctx: BotDecisionContext, p: StyleProfile, rng: Rng): B
 
 /**
  * The bot's move for the current spot. Always legal for the given table view.
- * `rng` defaults to Math.random; pass `createSeededRng(seed)` for deterministic tests.
+ * `rng` defaults to Math.random; pass `randomFrom(seed)` for deterministic tests.
  */
 export function decideBotAction(ctx: BotDecisionContext, rng: Rng = Math.random): BotDecision {
   const profile = STYLE[ctx.style] ?? STYLE.tag;

@@ -7,7 +7,7 @@ import { PokerTable } from '../../party/pokerTable';
 import type { TableTimings } from '../../party/table/options';
 import type { RoomStorageLike } from '../../party/persistence/outbox';
 import { createCasualEconomyAdapter } from '../../shared/engine/economyHooks';
-import { createSeededRng } from '../../shared/engine/botBrain';
+import { randomFrom } from '../../shared/utils/seededRandom';
 import { createShuffledDeck } from '../../shared/engine/pokerEngine';
 import type { ClientMessage, CompetitiveJoinInfo, PublicTableState, ServerMessage } from '../../shared/types/protocol';
 
@@ -21,7 +21,7 @@ export function competitiveHarness(o: { roomCode?: string; storage?: RoomStorage
     roomCode: o.roomCode ?? 'COMP-BASALT-TR4NS', storage: o.storage, onSettled: o.onSettled,
     economy: createCasualEconomyAdapter(),
     deckFactory: (() => {
-      const rand = createSeededRng(seed + 500);
+      const rand = randomFrom(seed + 500);
       return () => {
         const d = createShuffledDeck().sort();
         for (let i = d.length - 1; i > 0; i--) {
@@ -31,7 +31,7 @@ export function competitiveHarness(o: { roomCode?: string; storage?: RoomStorage
         return d;
       };
     })(),
-    botRng: createSeededRng(seed),
+    botRng: randomFrom(seed),
     logger: { error: () => {} },
     timings: { botThinkMs: 20, botArrivalMs: 0, autoStartDelayMs: 100, showWindowMs: 200, showdownHoldMs: 200, runoutStepMs: 50, ...o.timings },
     transport: {
