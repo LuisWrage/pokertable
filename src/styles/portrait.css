@@ -129,8 +129,8 @@ html:has(.m-room) body {
 .m-icon:focus-visible, .m-hud-blinds:focus-visible { outline: 1px solid var(--wood-hinoki); outline-offset: 1px; }
 /* The shared turn banner sits in the HUD line instead of floating. */
 .m-hud .kyoto-turn-banner-slot { position: static; transform: none; z-index: auto; min-width: 0; }
-/* One line between the buttons: a part without room falls to the next line, and that one is cut off. */
-.m-hud .kyoto-turn-text { display: flex; flex-wrap: wrap; justify-content: center; row-gap: 12px; min-width: 0; height: calc(1.2em + 12px); padding: 6px 2px; overflow: hidden; }
+/* One line between the buttons, with air at its ends for the pulse of the own turn: a part without room falls to the next line, and that one is cut off. */
+.m-hud .kyoto-turn-text { display: flex; flex-wrap: wrap; justify-content: center; row-gap: 12px; min-width: 0; height: calc(1.2em + 12px); padding: 6px 8px; overflow: hidden; }
 .m-hud .kyoto-turn-text > span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
 .m-hud .kyoto-turn-text > .kyoto-hero-turn-pulse { overflow: visible; }
 .m-hud .kyoto-turn-text.is-hero,

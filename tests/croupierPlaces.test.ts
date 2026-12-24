@@ -86,6 +86,14 @@ describe('on the desktop', () => {
     expect(paper(won.note!).right).toBeLessThanOrEqual(screen.width);
     expect(standAtRest(noConsole)).toEqual(standAtRest(screen));
   });
+
+  it('he makes room for the choice which cards to show', () => {
+    const { screen } = SCREENS.desktop;
+    const menu = box(screen.stool!.right + 60, screen.stool!.top - 20, 250, 90);
+    const choosing = { ...screen, dock: null, menu };
+    expect(meet(body(standAtRest(choosing)), menu)).toBe(false);
+    expect(meet(body(standInFront(choosing, 'joy')), menu)).toBe(false);
+  });
 });
 
 describe('his movements', () => {
