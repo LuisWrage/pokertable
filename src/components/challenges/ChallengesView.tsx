@@ -7,6 +7,7 @@ import { useNow } from '../../hooks/useNow';
 import { fmtInt, fmtTimeLeft } from '../../utils/format';
 import SeasonStanding from '../competitive/SeasonStanding';
 import Qty from '../lobby/Qty';
+import DoneMark from './DoneMark';
 import HandCards from './HandCards';
 
 interface Props {
@@ -56,7 +57,7 @@ function TaskRow({ task, count }: { task: Task; count: number }) {
   const got = count >= task.goal;
   return (
     <div className={`lc-goal${got ? ' is-got' : ''}`} data-qa={`task-${task.id}`}>
-      <HandCards codes={task.cards ?? null} />
+      <HandCards codes={task.cards ?? null} done={got} />
       <div className="lc-goal-body">
         <p className="lc-goal-name">{task.text}</p>
         <Bar of={count} goal={task.goal} />
@@ -74,7 +75,7 @@ function LineRow({ line, wins }: { line: Line; wins: number }) {
   const at = standingOf(line, wins);
   return (
     <div className={`lc-goal is-line${at.done ? ' is-got' : ''}`} data-qa={`line-${line.id}`}>
-      {line.cards && <HandCards codes={line.cards} made={line.made} dark={wins === 0} />}
+      {line.cards && <HandCards codes={line.cards} made={line.made} dark={wins === 0} done={at.done} />}
       <div className="lc-goal-body">
         <p className="lc-goal-name">
           {line.name}
@@ -84,6 +85,7 @@ function LineRow({ line, wins }: { line: Line; wins: number }) {
               Stufe {at.full + 1} von {line.stages.length}
             </span>
           )}
+          {at.done && !line.cards && <DoneMark />}
         </p>
         <p className="lc-goal-meta">
           {line.task ?? (

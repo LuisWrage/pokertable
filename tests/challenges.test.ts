@@ -69,6 +69,12 @@ describe('a line on the Challenges page', () => {
     expect(row('pair', 21)).toMatch(/Stufe 4 von 5.*width:16\.6/);
     expect(row('fullHouse', 19)).toMatch(/width:100%.*Geschafft/);
   });
+  it('is ticked off once every stage is full, not before', () => {
+    expect(row('quads', 3)).toContain('lc-done-mark');
+    expect(row('bluff', 4)).toContain('lc-done-mark');
+    expect(row('quads', 1)).not.toContain('lc-done-mark');
+    expect(row('bluff', 1)).not.toContain('lc-done-mark');
+  });
   it('names no stage when there is only one', () => {
     expect(row('royalFlush', 0)).not.toContain('Stufe');
   });
