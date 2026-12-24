@@ -38,13 +38,15 @@ export interface PartyRecord {
 
 export interface PartyEvents {
   notes: Array<{ to: string; note: SocialNote }>;
+  /** Who said no to whom, or did not answer. */
+  refused: Array<{ by: string; to: string }>;
   /** Simulated players who are free again. */
   left: Array<{ party: string; name: string; table: string | null }>;
   /** Simulated players who go to a table, from the lobby or from the table before. */
   goes: Array<{ party: string; name: string; from: string | null; to: string }>;
 }
 
-const nothing = (): PartyEvents => ({ notes: [], left: [], goes: [] });
+const nothing = (): PartyEvents => ({ notes: [], refused: [], left: [], goes: [] });
 
 export type InviteResult = 'asked' | 'already' | 'full';
 
@@ -72,9 +74,14 @@ export class Parties {
     return this.records().find((p) => p.members.some((m) => m.key === key && !m.asked)) ?? null;
   }
 
+  /** The party `invite` will use: the one somebody is in or a new one. */
+  idFor(key: string): string {
+    return this.of(key)?.id ?? `PARTY-${randomCode(10)}`;
+  }
+
   /** `answer`: of a simulated player, drawn by the caller. */
-  invite(from: Joiner, who: Joiner, now: number, answer?: { at: number; yes: boolean }): InviteResult {
-    const party = this.of(from.key) ?? { id: `PARTY-${randomCode(10)}`, members: [{ ...from, id: randomCode(8), asked: null, since: null }], table: null };
+  invite(from: Joiner, who: Joiner, now: number, answer?: { at: number; yes: boolean }, id = this.idFor(from.key)): InviteResult {
+    const party = this.of(from.key) ?? { id, members: [{ ...from, id: randomCode(8), asked: null, since: null }], table: null };
     if (party.members.some((m) => m.key === who.key)) return 'already';
     if (party.members.length >= MAX_PARTY) return 'full';
     this.parties.set(party.id, party);
@@ -94,7 +101,10 @@ export class Parties {
 
   private decide(party: PartyRecord, member: Member, yes: boolean, now: number): void {
     this.events.notes.push({ to: member.asked!.by, note: { kind: yes ? 'party-yes' : 'party-no', name: member.name } });
-    if (!yes) return this.takeOut(party, member);
+    if (!yes) {
+      this.events.refused.push({ by: member.key, to: member.asked!.by });
+      return this.takeOut(party, member);
+    }
     member.asked = null;
     if (!member.simulated) return;
     if (party.table) this.events.goes.push({ party: party.id, name: member.name, from: null, to: party.table });
@@ -202,11 +212,6 @@ export class Parties {
       const from = asked && p.members.find((m) => m.key === asked.by);
       return from ? [{ id: p.id, from: from.name, names: p.members.filter((m) => !m.asked).map((m) => m.name), table: p.table }] : [];
     });
-  }
-
-  /** Everybody whose screen changes with this party. */
-  peopleOf(partyId: string): string[] {
-    return (this.parties.get(partyId)?.members ?? []).filter((m) => !m.simulated).map((m) => m.key);
   }
 
   /** The account is deleted. */

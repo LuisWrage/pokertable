@@ -1,6 +1,6 @@
 /**
  * Player accounts with Google / Discord sign-in (decision luis 21.12.2026). Everything lives in the global D1
- * (LEDGER_DB): migrations global/0008 to 0010 plus the account tables 0001 already had (players, accounts,
+ * (LEDGER_DB): migrations global/0008 to 0011 plus the account tables 0001 already had (players, accounts,
  * identities, sessions).
  *
  * Off unless ACCOUNTS = "on" (a Worker var) AND the LEDGER_DB binding exists: every /api/account/* path then answers
@@ -29,6 +29,7 @@ import { json, readJson } from '../party/http';
 import { KEEPSAKES } from '../src/challenges/keepsakes';
 import { sanitizeLoadout, type CosmeticLoadout } from '../src/cosmetics/loadout';
 import { INTRO_HANDS, type IntroProgress } from '../src/croupier/intro';
+import { forgetFriends } from './friendBook';
 import { logFailure } from './logFailure';
 
 export type ProviderId = 'google' | 'discord';
@@ -36,7 +37,7 @@ export const PROVIDERS: readonly ProviderId[] = ['google', 'discord'];
 
 export interface AccountEnv {
   LEDGER_DB?: D1Like;
-  /** "on" enables the routes; they need the global migrations 0008 to 0010. */
+  /** "on" enables the routes; they need the global migrations 0008 to 0011. */
   ACCOUNTS?: string;
   GOOGLE_CLIENT_ID?: string;
   GOOGLE_CLIENT_SECRET?: string;
@@ -274,7 +275,9 @@ export function accountsEnabled(env: AccountEnv): env is AccountEnv & { LEDGER_D
 
 export type FetchLike = (input: string, init?: RequestInit) => Promise<Response>;
 
-export async function handleAccount(request: Request, env: AccountEnv, now = Date.now(), f: FetchLike = fetch): Promise<Response> {
+/** `deleted`: whoever else knows the account hears that it is gone. */
+export async function handleAccount(request: Request, env: AccountEnv, now = Date.now(), f: FetchLike = fetch,
+  deleted: (accountId: string) => Promise<void> = async () => {}): Promise<Response> {
   if (!accountsEnabled(env)) return fail('ACCOUNTS_OFF', 404);
   const url = new URL(request.url);
   const c: Ctx = { db: env.LEDGER_DB, now, secure: url.protocol === 'https:', origin: url.origin };
@@ -296,7 +299,7 @@ export async function handleAccount(request: Request, env: AccountEnv, now = Dat
     switch (`${method} ${route}`) {
       case 'GET me': return await me(c, env, request);
       case 'PATCH me': return await patchMe(c, request, body);
-      case 'DELETE me': return await deleteMe(c, request);
+      case 'DELETE me': return await deleteMe(c, request, deleted);
       case 'POST guest': return await claimGuest(c, request, body);
       case 'POST logout': return await logout(c, request);
       default: return fail('NOT_FOUND', 404);
@@ -347,7 +350,7 @@ async function claimGuest(c: Ctx, request: Request, body: Json): Promise<Respons
   return json({ account: await accountView(c.db, s.id) });
 }
 
-async function deleteMe(c: Ctx, request: Request): Promise<Response> {
+async function deleteMe(c: Ctx, request: Request, deleted: (accountId: string) => Promise<void>): Promise<Response> {
   const s = await sessionAccount(request, c.secure, c.db, c.now);
   if (!s) return fail('SIGNED_OUT', 401);
   const del = (sql: string) => c.db.prepare(sql).bind(s.id);
@@ -359,10 +362,12 @@ async function deleteMe(c: Ctx, request: Request): Promise<Response> {
     del('DELETE FROM account_loadouts WHERE account_id = ?1'),
     del('DELETE FROM account_intro WHERE account_id = ?1'),
     del('DELETE FROM account_seasons WHERE account_id = ?1'),
+    ...forgetFriends(c.db, s.id),
     del('DELETE FROM accounts WHERE player_id = ?1'),
     del('DELETE FROM players WHERE id = ?1'),
   ]);
   console.log(JSON.stringify({ evt: 'account_deleted' }));
+  await deleted(s.id);
   return json({ ok: true }, 200, { 'Set-Cookie': cookie('pt_session', null, c.secure, 0) });
 }
 

@@ -29,8 +29,6 @@ export interface PlayerProfile {
   relation: Relation;
   /** Your row about them, once there is one: the key for everything you can do with a friend. */
   friendId: string | null;
-  /** Of friends only. */
-  presence: Presence | null;
 }
 
 export interface Friend {
@@ -40,6 +38,8 @@ export interface Friend {
   presence: Presence;
   /** Said no to an invitation a moment ago. */
   busy: boolean;
+  /** In your party already, or invited to it. */
+  inParty: boolean;
 }
 
 /** Somebody who asked you, or whom you asked. */

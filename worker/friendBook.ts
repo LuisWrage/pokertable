@@ -59,6 +59,14 @@ export class FriendBook {
     });
   }
 
+  /** Answers of simulated players these accounts have not heard yet. `list` writes them down. */
+  async answered(accountIds: readonly string[], now: number): Promise<Array<{ to: string; name: string; yes: boolean }>> {
+    if (!accountIds.length) return [];
+    const { results } = await this.db.prepare(`SELECT account_id AS "to", sim_name AS name, answer AS yes FROM friends
+      WHERE answer_ms <= ?2 AND account_id IN (SELECT value FROM json_each(?1))`).bind(JSON.stringify(accountIds), now).all<{ to: string; name: string; yes: number }>();
+    return results.map((r) => ({ ...r, yes: r.yes === 1 }));
+  }
+
   /** The next answer of a simulated player for one of these accounts. */
   async nextAnswerAt(accountIds: readonly string[]): Promise<number | null> {
     if (!accountIds.length) return null;

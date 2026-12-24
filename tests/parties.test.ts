@@ -71,7 +71,7 @@ describe('an invitation', () => {
     p.invite(ana, sim('Kenji'), 9000, { at: 9500, yes: false });
     p.drain();
     p.tick(9500, always, always);
-    expect(p.drain()).toEqual({ notes: [{ to: ana.key, note: { kind: 'party-no', name: 'Kenji' } }], left: [{ party: expect.any(String), name: 'Kenji', table: null }], goes: [] });
+    expect(p.drain()).toEqual({ notes: [{ to: ana.key, note: { kind: 'party-no', name: 'Kenji' } }], refused: [{ by: 'sim:kenji', to: ana.key }], left: [{ party: expect.any(String), name: 'Kenji', table: null }], goes: [] });
   });
 });
 

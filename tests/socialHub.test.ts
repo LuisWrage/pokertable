@@ -1,0 +1,409 @@
+/** Friends, parties and profiles from the outside: requests with a cookie, and what the open pages hear. */
+import { afterEach, beforeEach, describe, expect, it, vi, type MockInstance } from 'vitest';
+import { ACCOUNT_HEADER } from '../party/http';
+import type { Seated } from '../party/table/model';
+import { SEASON_CAST } from '../src/competitive/seasonField';
+import type { Friend, Presence, SocialNote, SocialPush, SocialState } from '../src/social/types';
+import { signedInAccount } from './support/account';
+import { rows, sqliteD1, type FakeD1 } from './support/sqlite';
+
+/** One table as the hub sees it. */
+class Room {
+  seats = new Map<string, Seated>();
+  brought: string[] = [];
+  sent: string[] = [];
+  whoIs = async (id: string) => this.seats.get(id) ?? null;
+  bringAlong = async (names: string[]) => void this.brought.push(...names);
+  sendAway = async (names: string[]) => void this.sent.push(...names);
+}
+const roomsByCode = new Map<string, Room>();
+const room = (code: string) => {
+  if (!roomsByCode.has(code)) roomsByCode.set(code, new Room());
+  return roomsByCode.get(code)!;
+};
+
+vi.mock('cloudflare:workers', () => ({ DurableObject: class { constructor(public ctx: unknown, public env: unknown) {} } }));
+vi.mock('partyserver', () => ({
+  getServerByName: async (_ns: unknown, code: string) => room(code),
+  Server: class {},
+  routePartykitRequest: async () => null,
+}));
+const file = '../worker/index.ts';
+const { SocialHub, default: site } = await import(file);
+
+const SITE = 'https://unit.invalid';
+const START = Date.UTC(2026, 11, 24, 20);
+const [listed, other] = SEASON_CAST as [string, string];
+
+/** A page as the hub sees it. */
+class Socket {
+  heard: SocialPush[] = [];
+  open = true;
+  get readyState() { return this.open ? 1 : 3; }
+  private attached: unknown = null;
+  send = (text: string) => void this.heard.push(JSON.parse(text) as SocialPush);
+  close = () => { this.open = false; };
+  serializeAttachment = (a: unknown) => { this.attached = structuredClone(a); };
+  deserializeAttachment = () => this.attached;
+  notes = (): SocialNote[] => this.heard.flatMap((m) => (m.type === 'note' ? [m.note] : []));
+  state = (): SocialState => this.heard.flatMap((m) => (m.type === 'state' ? [m.state] : [])).at(-1)!;
+}
+
+let db: FakeD1;
+let cookies: Record<string, string>;
+let sockets: Array<{ ws: Socket; tag: string }>;
+let alarmAt: number | null;
+let kv: Map<string, unknown>;
+/** Holder of a name, and where somebody is whom nobody holds. */
+let held: Map<string, string>;
+let around: Record<string, Presence>;
+let hub: InstanceType<typeof SocialHub>;
+let env: Record<string, unknown>;
+/** What chance decides: 0.1 is a yes. */
+let luck: MockInstance<() => number>;
+
+const directory = {
+  whereabouts: async (names: string[]) => names.map((n) => {
+    const holder = held.get(n) ?? null;
+    return { holder, presence: holder ? (holder.startsWith('PARTY-') ? 'online' : 'table') : around[n] ?? 'offline' };
+  }),
+  holdForParty: async (party: string, name: string) => {
+    if (held.has(name) || around[name] !== 'online') return false;
+    held.set(name, party);
+    return true;
+  },
+  handOver: async (name: string, from: string, to: string) => {
+    if (held.get(name) !== from) return false;
+    held.set(name, to);
+    return true;
+  },
+  renewRegulars: async () => [],
+  releaseRegulars: async (holder: string, names: string[]) => { for (const n of names) if (held.get(n) === holder) held.delete(n); },
+};
+
+/** The object sleeps and wakes up again: only what is stored is left. */
+function wake(): void {
+  hub = new SocialHub({
+    storage: {
+      kv: { get: (k: string) => structuredClone(kv.get(k)), put: (k: string, v: unknown) => void kv.set(k, structuredClone(v)) },
+      setAlarm: async (at: number) => { alarmAt = at; },
+      deleteAlarm: async () => { alarmAt = null; },
+    },
+    getWebSockets: (tag?: string) => sockets.filter((s) => !tag || s.tag === tag).map((s) => s.ws),
+    acceptWebSocket: (ws: Socket, [tag]: [string]) => void sockets.push({ ws, tag }),
+    setWebSocketAutoResponse: () => {},
+  }, env);
+}
+
+const call = async (path: string, who: string | null, body?: object, headers: Record<string, string> = {}) => {
+  const res = await site.fetch(new Request(`${SITE}${path}`, {
+    method: body ? 'POST' : 'GET',
+    headers: { ...(who ? { Cookie: cookies[who]! } : {}), ...(body ? { Origin: SITE, 'Content-Type': 'application/json' } : {}), ...headers },
+    ...(body ? { body: JSON.stringify(body) } : {}),
+  }), env) as Response;
+  return { status: res.status, ...(await res.json()) as { error?: string; state?: SocialState; profile?: unknown } };
+};
+const post = (path: string, who: string, body: object = {}) => call(`/api/social/${path}`, who, body);
+const state = async (who: string) => (await call('/api/social/state', who)).state!;
+const friend = async (who: string, name: string): Promise<Friend> => (await state(who)).friends.find((f) => f.name === name)!;
+
+/** Opens a page of this account. */
+async function page(who: string): Promise<Socket> {
+  await hub.open(who);
+  return sockets.at(-1)!.ws;
+}
+
+/** Time passes until the next thing the hub has to do, `times` times. */
+async function pass(times = 1): Promise<void> {
+  for (let i = 0; i < times && alarmAt !== null; i++) {
+    vi.setSystemTime(alarmAt);
+    alarmAt = null;
+    await hub.alarm();
+  }
+}
+
+/** Time passes until somebody has answered. */
+async function answered(ws: Socket): Promise<SocialNote> {
+  const before = ws.notes().length;
+  for (let i = 0; i < 40 && ws.notes().length === before; i++) await pass();
+  return ws.notes()[before]!;
+}
+
+async function befriend(a: string, b: string): Promise<void> {
+  room('CASUAL-ABCDEFGH').seats.set(`seat-${b}`, { kind: 'account', accountId: b, name: b, here: { hands: 3, won: 1 } });
+  room('CASUAL-ABCDEFGH').seats.set(`seat-${a}`, { kind: 'account', accountId: a, name: a, here: { hands: 3, won: 1 } });
+  await post('friends/request', a, { ref: { table: 'CASUAL-ABCDEFGH', player: `seat-${b}` } });
+  await post('friends/request', b, { ref: { table: 'CASUAL-ABCDEFGH', player: `seat-${a}` } });
+}
+
+async function befriendListed(who: string, name = listed): Promise<void> {
+  await post('friends/request', who, { ref: { season: name } });
+  db.db.prepare('UPDATE friends SET answer_ms = 1 WHERE answer_ms IS NOT NULL').run();
+  expect((await friend(who, name)).name).toBe(name);
+}
+
+beforeEach(async () => {
+  vi.useFakeTimers({ now: START, toFake: ['Date'] });
+  vi.stubGlobal('WebSocketRequestResponsePair', class {});
+  vi.stubGlobal('WebSocket', { OPEN: 1 });
+  vi.stubGlobal('WebSocketPair', class { 0 = {}; 1 = new Socket(); });
+  // Node knows no answer with status 101.
+  const { Response: Real } = globalThis;
+  vi.stubGlobal('Response', class extends Real { constructor(b: BodyInit | null, i?: ResponseInit) { super(b, i?.status === 101 ? { status: 200 } : i); } });
+  luck = vi.spyOn(Math, 'random').mockReturnValue(0.1);
+  db = sqliteD1();
+  sockets = [];
+  alarmAt = null;
+  kv = new Map();
+  held = new Map();
+  around = { [listed]: 'online', [other]: 'table' };
+  roomsByCode.clear();
+  env = { LEDGER_DB: db, ACCOUNTS: 'on' };
+  env.MatchDirectory = { idFromName: () => 'global', get: () => directory };
+  env.SocialHub = { idFromName: () => 'global', get: () => ({ fetch: (r: Request) => hub.fetch(r), forget: (id: string) => hub.forget(id) }) };
+  cookies = {};
+  for (const id of ['ana', 'ben', 'cem']) cookies[id] = await signedInAccount(db, id);
+  wake();
+});
+afterEach(() => {
+  vi.restoreAllMocks();
+  vi.unstubAllGlobals();
+  vi.useRealTimers();
+});
+
+describe('the way in', () => {
+  it('needs an account, the pages of this site and JSON', async () => {
+    expect(await call('/api/social/state', null)).toMatchObject({ status: 401, error: 'SIGNED_OUT' });
+    expect(await call('/api/social/state', null, undefined, { [ACCOUNT_HEADER]: 'ana' })).toMatchObject({ status: 401 });
+    expect(await call('/api/social/party/leave', 'ana', {}, { Origin: 'https://elsewhere.invalid' })).toMatchObject({ status: 403 });
+    expect(await call('/api/social/party/leave', 'ana', {}, { 'Content-Type': 'text/plain' })).toMatchObject({ status: 415 });
+    expect(await call('/api/social/live', 'ana')).toMatchObject({ status: 404 });
+    expect(await call('/api/social/live', 'ana', undefined, { Upgrade: 'websocket', Origin: 'https://elsewhere.invalid' })).toMatchObject({ status: 403 });
+    expect(await call('/api/social/friends/steal', 'ana', {})).toMatchObject({ status: 404 });
+    env.ACCOUNTS = undefined;
+    expect(await call('/api/social/state', 'ana')).toMatchObject({ status: 404, error: 'SOCIAL_OFF' });
+    expect(await call('/api/players/profile?me=1', 'ana')).toMatchObject({ status: 404 });
+  });
+
+  it('says so when the database does not answer', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    db.down = true;
+    expect(await call('/api/social/state', 'ana')).toMatchObject({ status: 503 });
+  });
+});
+
+describe('friends', () => {
+  it('see each other come and go', async () => {
+    await befriend('ana', 'ben');
+    expect((await friend('ana', 'ben')).presence).toBe('offline');
+    const ana = await page('ana');
+    const ben = await page('ben');
+    expect(ana.state().friends).toMatchObject([{ name: 'ben', presence: 'online' }]);
+    await hub.webSocketMessage(ben, JSON.stringify({ type: 'place', place: 'table' }));
+    expect(ana.state().friends[0]!.presence).toBe('table');
+    ben.close();
+    await hub.webSocketClose(ben);
+    expect(ana.state().friends[0]!.presence).toBe('offline');
+  });
+
+  it('hear about a request and about its answer', async () => {
+    const [ana, ben] = [await page('ana'), await page('ben')];
+    room('CLUB-ABCDE').seats.set('seat-ben', { kind: 'account', accountId: 'ben', name: 'ben', here: { hands: 0, won: 0 } });
+    const asked = await post('friends/request', 'ana', { ref: { table: 'CLUB-ABCDE', player: 'seat-ben' } });
+    expect(asked.state).toMatchObject({ friends: [], asked: [{ name: 'ben' }] });
+    const [request] = ben.state().requests;
+    expect(request).toMatchObject({ name: 'ana' });
+    await post('friends/answer', 'ben', { id: request!.id, yes: true });
+    expect(ana.notes()).toEqual([{ kind: 'friend-yes', name: 'ben' }]);
+    expect(ana.state()).toMatchObject({ asked: [], friends: [{ name: 'ben', presence: 'online' }] });
+    await post('friends/remove', 'ana', { id: ana.state().friends[0]!.id });
+    expect(ben.state().friends).toEqual([]);
+  });
+
+  it('that are simulated answer while the page is open', async () => {
+    const ana = await page('ana');
+    await post('friends/request', 'ana', { ref: { season: listed } });
+    expect(ana.state().asked).toMatchObject([{ name: listed }]);
+    expect(await answered(ana)).toEqual({ kind: 'friend-yes', name: listed });
+    expect(ana.state()).toMatchObject({ asked: [], friends: [{ name: listed, presence: 'online' }] });
+  });
+
+  it('cannot be made with somebody without an account, a marked bot or nobody', async () => {
+    const table = room('CLUB-ABCDE');
+    table.seats.set('seat-guest', { kind: 'guest', name: 'Gast', here: { hands: 0, won: 0 } });
+    table.seats.set('seat-bot', { kind: 'bot', name: 'Bot 1', here: { hands: 0, won: 0 } });
+    for (const player of ['seat-guest', 'seat-bot', 'seat-none']) expect(await post('friends/request', 'ana', { ref: { table: 'CLUB-ABCDE', player } })).toMatchObject({ error: 'NOBODY' });
+    for (const ref of ['me', null, { season: 'Niemand' }, { table: '../x', player: 'seat-bot' }, { table: 'CLUB-ABCDE' }]) expect(await post('friends/request', 'ana', { ref })).toMatchObject({ error: 'BAD_REQUEST' });
+  });
+
+  it('are not asked by the hundred', async () => {
+    for (const name of SEASON_CAST.slice(0, 20)) expect((await post('friends/request', 'ana', { ref: { season: name } })).status).toBe(200);
+    wake();
+    expect(await post('friends/request', 'ana', { ref: { season: SEASON_CAST[20]! } })).toMatchObject({ status: 429 });
+    vi.setSystemTime(START + 3_600_001);
+    expect((await post('friends/request', 'ana', { ref: { season: SEASON_CAST[20]! } })).status).toBe(200);
+  });
+});
+
+describe('a party', () => {
+  it('of people starts with an invitation and follows its leader to the table', async () => {
+    await befriend('ana', 'ben');
+    const [ana, ben] = [await page('ana'), await page('ben')];
+    await post('party/invite', 'ana', { id: (await friend('ana', 'ben')).id });
+    expect(ana.state()).toMatchObject({ party: { leads: true, members: [{ you: true }, { name: 'ben', asked: true }] }, friends: [{ inParty: true }] });
+    expect(ben.state()).toMatchObject({ party: null, invites: [{ from: 'ana', table: null }] });
+    wake();
+    await post('party/answer', 'ben', { id: ben.state().invites[0]!.id, yes: true });
+    expect(ana.notes()).toEqual([{ kind: 'party-yes', name: 'ben' }]);
+    expect(await post('party/go', 'ben', { table: 'CLUB-ABCDE' })).toMatchObject({ error: 'NOT_LEADER' });
+    await post('party/go', 'ana', { table: 'CLUB-ABCDE-K7P2QX' });
+    expect(ben.notes()).toEqual([{ kind: 'party-table', name: 'ana', table: 'CLUB-ABCDE-K7P2QX' }]);
+    expect(ben.state().party).toMatchObject({ leads: false, table: 'CLUB-ABCDE-K7P2QX' });
+    await post('party/leave', 'ben');
+    expect(ana.state().party).toBeNull();
+  });
+
+  it('takes nobody out of a round and nobody who is away', async () => {
+    await befriend('ana', 'ben');
+    await befriendListed('ana', other);
+    const { id } = await friend('ana', 'ben');
+    expect(await post('party/invite', 'ana', { id })).toMatchObject({ error: 'AWAY' });
+    const ben = await page('ben');
+    await hub.webSocketMessage(ben, JSON.stringify({ type: 'place', place: 'table' }));
+    expect(await post('party/invite', 'ana', { id })).toMatchObject({ error: 'AWAY' });
+    expect(await post('party/invite', 'ana', { id: (await friend('ana', other)).id })).toMatchObject({ error: 'AWAY' });
+    expect(await post('party/invite', 'cem', { id })).toMatchObject({ error: 'GONE' });
+    expect((await state('ana')).party).toBeNull();
+  });
+
+  it('goes to tables where friends may sit together only', async () => {
+    for (const table of ['COMP-BASALT-MR234567', 'INTRO-ABCDEFGH', 'CLUB-ABCDE/../x', 7]) expect(await post('party/go', 'ana', { table })).toMatchObject({ error: 'BAD_REQUEST' });
+  });
+
+  it('has the simulated friend to itself from the invitation on and brings them to the table', async () => {
+    await befriendListed('ana');
+    const ana = await page('ana');
+    await post('party/invite', 'ana', { id: (await friend('ana', listed)).id });
+    expect(held.get(listed)).toMatch(/^PARTY-/);
+    expect(await answered(ana)).toEqual({ kind: 'party-yes', name: listed });
+    await post('party/go', 'ana', { table: 'CLUB-ABCDE' });
+    expect(held.get(listed)).toBe('CLUB-ABCDE');
+    expect(room('CLUB-ABCDE').brought).toEqual([listed]);
+    expect(ana.state().friends[0]!.presence).toBe('table');
+    await post('party/go', 'ana', { table: 'CLUB-FGHJK' });
+    expect([room('CLUB-ABCDE').sent, room('CLUB-FGHJK').brought]).toEqual([[listed], [listed]]);
+    // They got up on their own.
+    held.delete(listed);
+    expect(await answered(ana)).toEqual({ kind: 'party-left', name: listed });
+    expect(ana.state().party).toBeNull();
+  });
+
+  it('gets a no as well: the friend is free again and has no time for a while', async () => {
+    await befriendListed('ana');
+    const { id } = await friend('ana', listed);
+    const ana = await page('ana');
+    luck.mockReturnValue(0.7);
+    await post('party/invite', 'ana', { id });
+    expect(await answered(ana)).toEqual({ kind: 'party-no', name: listed });
+    expect(held.size).toBe(0);
+    expect(ana.state()).toMatchObject({ party: null, friends: [{ busy: true }] });
+    wake();
+    expect(await post('party/invite', 'ana', { id })).toMatchObject({ error: 'BUSY' });
+    vi.setSystemTime(Date.now() + 11 * 60_000);
+    expect((await post('party/invite', 'ana', { id })).status).toBe(200);
+  });
+
+  it('can be started from a running table: whoever says yes comes there', async () => {
+    await befriendListed('ana');
+    const ana = await page('ana');
+    await post('party/invite', 'ana', { id: (await friend('ana', listed)).id, table: 'CLUB-ABCDE-K7P2QX' });
+    expect(room('CLUB-ABCDE').brought).toEqual([]);
+    await answered(ana);
+    expect(room('CLUB-ABCDE').brought).toEqual([listed]);
+  });
+
+  it('lets go of the simulated friends when it ends in the lobby', async () => {
+    await befriendListed('ana');
+    const ana = await page('ana');
+    await post('party/invite', 'ana', { id: (await friend('ana', listed)).id });
+    await answered(ana);
+    await post('party/leave', 'ana');
+    expect(held.size).toBe(0);
+  });
+});
+
+describe('an account that is deleted', () => {
+  it('is gone from every list and every party', async () => {
+    await befriend('ana', 'ben');
+    const [ana, ben] = [await page('ana'), await page('ben')];
+    await post('party/invite', 'ana', { id: (await friend('ana', 'ben')).id });
+    const res = await site.fetch(new Request(`${SITE}/api/account/me`, { method: 'DELETE', headers: { Cookie: cookies.ben!, Origin: SITE, 'Content-Type': 'application/json' }, body: '{}' }), env) as Response;
+    expect(res.status).toBe(200);
+    expect(ben.open).toBe(false);
+    expect(ana.state()).toMatchObject({ friends: [], party: null });
+    expect(rows(db.db, 'SELECT * FROM friends')).toEqual([]);
+  });
+});
+
+describe('a profile', () => {
+  const profile = async (query: string, who: string | null = 'ana') => call(`/api/players/profile?${query}`, who);
+
+  it('shows the numbers of the account at the seat, also to a guest', async () => {
+    db.db.prepare("INSERT INTO account_seasons(account_id, season, rp, progress, version, updated_ms) VALUES ('ben', 'S1', 340, ?, 1, 1)")
+      .run(JSON.stringify({ career: { hands: 120, won: 30, played: 50, showdowns: 20, showdownsWon: 11, folds: 9, goodFolds: 7, potBb: 88, best: null } }));
+    room('CASUAL-ABCDEFGH').seats.set('seat-ben', { kind: 'account', accountId: 'ben', name: 'ben', here: { hands: 34, won: 8 } });
+    const expected = { name: 'ben', kind: 'player', rp: 340, career: { hands: 120, goodFolds: 7 }, here: { hands: 34, won: 8 }, relation: 'none', friendId: null };
+    expect((await profile('table=CASUAL-ABCDEFGH&player=seat-ben')).profile).toMatchObject(expected);
+    expect((await profile('table=CASUAL-ABCDEFGH&player=seat-ben', null)).profile).toMatchObject(expected);
+    expect((await profile('table=CASUAL-ABCDEFGH&player=seat-ben', 'ben')).profile).toMatchObject({ kind: 'you', rp: 340 });
+    expect((await profile('me=1', 'ben')).profile).toMatchObject({ kind: 'you', name: 'ben', rp: 340, here: null });
+  });
+
+  it('knows whether you are friends and is reached from the list as well', async () => {
+    await befriend('ana', 'ben');
+    const { id } = await friend('ana', 'ben');
+    expect((await profile('table=CASUAL-ABCDEFGH&player=seat-ben')).profile).toMatchObject({ relation: 'friend', friendId: id });
+    expect((await profile(`friend=${id}`)).profile).toMatchObject({ name: 'ben', relation: 'friend', friendId: id, here: null });
+    expect(await profile(`friend=${id}`, 'cem')).toMatchObject({ status: 404 });
+  });
+
+  it('of a guest has only the numbers of this table', async () => {
+    room('CLUB-ABCDE').seats.set('seat-guest', { kind: 'guest', name: 'Gast', here: { hands: 4, won: 2 } });
+    expect((await profile('table=CLUB-ABCDE&player=seat-guest')).profile).toEqual({ name: 'Gast', kind: 'guest', rp: null, career: null, here: { hands: 4, won: 2 }, relation: 'none', friendId: null });
+  });
+
+  it('is turned away when it asks for nothing we know', async () => {
+    for (const q of ['', 'season=Niemand', 'friend=1', 'table=x&player=y', 'table=CLUB-ABCDE']) expect((await profile(q)).status).toBe(400);
+    expect((await profile('table=CLUB-ABCDE&player=seat-none')).status).toBe(404);
+    expect((await profile('me=1', null)).status).toBe(404);
+  });
+});
+
+describe('nothing on the wire tells who is simulated', () => {
+  const shapeOf = (value: unknown): unknown =>
+    Array.isArray(value) ? value.slice(0, 1).map(shapeOf)
+      : value && typeof value === 'object' ? Object.fromEntries(Object.entries(value).map(([k, v]) => [k, shapeOf(v)]))
+        : value === null ? 'null' : typeof value;
+
+  it('in a list, a party or a profile', async () => {
+    db.db.prepare("INSERT INTO account_seasons(account_id, season, rp, progress, version, updated_ms) VALUES ('ben', 'S1', 340, ?, 1, 1)")
+      .run(JSON.stringify({ career: { hands: 120, won: 30, played: 50, showdowns: 20, showdownsWon: 11, folds: 9, goodFolds: 7, potBb: 88, best: { cards: ['AS', 'AH', 'KD', '9C', '4S'], score: 1 } } }));
+    await befriend('ana', 'ben');
+    await befriendListed('ana');
+    const table = room('CASUAL-ABCDEFGH');
+    table.seats.set('seat-sim', { kind: 'simulated', name: listed, rpFloor: 0, here: { hands: 3, won: 1 } });
+    await page('ben');
+    await page('ana');
+    const [ben, sim] = [await friend('ana', 'ben'), await friend('ana', listed)];
+    expect(shapeOf(sim)).toEqual(shapeOf(ben));
+    expect(sim.id).toMatch(/^f_[A-Z0-9]{16}$/);
+    expect(ben.id).toMatch(/^f_[A-Z0-9]{16}$/);
+    const at = async (player: string) => shapeOf((await call(`/api/players/profile?table=CASUAL-ABCDEFGH&player=${player}`, 'ana')).profile);
+    expect(await at('seat-sim')).toEqual(await at('seat-ben'));
+    await post('party/invite', 'ana', { id: ben.id });
+    await post('party/invite', 'ana', { id: sim.id });
+    const { party } = await state('ana');
+    expect(shapeOf(party!.members[2])).toEqual(shapeOf(party!.members[1]));
+    expect(JSON.stringify([await state('ana'), sim])).not.toMatch(/sim|bot|PARTY-/);
+  });
+});

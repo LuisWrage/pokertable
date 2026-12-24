@@ -217,6 +217,11 @@ export function rankPointsOf(name: string, now: number): number | null {
   return seasonFieldAt(now).find((p) => p.name === listed)?.rp ?? null;
 }
 
+/** For somebody met at a Competitive table who is not on the list: enough to sit there. */
+export function rankPointsAbove(name: string, floor: number): number | null {
+  return floor ? floor + Math.floor(seededRandom(`rank:${keyOf(name)}`)() * 240) : null;
+}
+
 /* ---------- what they answer ---------- */
 
 /** Share of requests and invitations somebody accepts (luis, 2026-12-24: between 60 and 70 in 100). */
