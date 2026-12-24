@@ -74,7 +74,7 @@ let lookWait = 0;
 let luck: MockInstance<() => number>;
 
 const directory = {
-  chargeLook: async () => lookWait,
+  charge: async () => lookWait,
   whereabouts: async (names: string[]) => names.map((n) => {
     const holder = held.get(n) ?? null;
     return { holder, presence: holder ? (holder.startsWith('PARTY-') ? 'online' : 'table') : around[n] ?? 'offline' };

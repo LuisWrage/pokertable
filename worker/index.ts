@@ -8,7 +8,7 @@ import type { RoomStorageLike } from '../party/persistence/outbox';
 import type { D1Like } from '../party/persistence/ingest';
 import { ledgerSender, runTransport, WAKE_DELAY_MS } from '../party/persistence/transport';
 import { ACCOUNT_HEADER, ACCOUNT_UNREACHABLE, json, readJson } from '../party/http';
-import { addressOf } from '../party/matchmaking/rateLimit';
+import { isWrite, overBudget } from './addressBudget';
 import { parseCompetitiveRoomCode, type SavedSetup, type SetupStore } from '../party/roomConfig';
 import { isIntroRound, isListableCode } from '../src/utils/publicCasual';
 import type { ServerMessage } from '../src/types/protocol';
@@ -314,6 +314,10 @@ export default {
       return env.MatchDirectory.get(env.MatchDirectory.idFromName('global')).fetch(request);
     }
     if (url.pathname.startsWith('/ops/')) return ops(request, url, env);
+    if (isWrite(request, url)) {
+      const wait = await overBudget(request, env, 'writes');
+      if (wait) return wait;
+    }
     // Accounts (Google / Discord sign-in): 404 ACCOUNTS_OFF until the ACCOUNTS var is "on" (needs migration 0008).
     if (url.pathname.startsWith('/api/account/')) return handleAccount(request, env, Date.now(), fetch, { deleted: (id) => forgetSocially(env, id), signedOut: (id) => signedOutSocially(env, id) });
     if (url.pathname === '/api/challenges') return challenges(request, env);
@@ -326,8 +330,7 @@ export default {
       const account = passed.headers.get('Upgrade') && accountsEnabled(env) ? await signedIn(passed, env) : null;
       if (account) passed.headers.set(ACCOUNT_HEADER, account);
       if (!bringsRules(passed)) return passed;
-      const wait = await waitForTable(passed, env);
-      return wait ? json({ error: 'RATE_LIMITED' }, 429, { 'Retry-After': String(wait) }) : passed;
+      return (await overBudget(passed, env, 'tables')) ?? passed;
     };
     return (await routePartykitRequest(request, env, { onBeforeConnect: gate, onBeforeRequest: gate })) ?? env.ASSETS.fetch(request);
   },
@@ -355,18 +358,6 @@ async function challenges(request: Request, env: Env): Promise<Response> {
   } catch (err) {
     logFailure('challenges_not_read', err);
     return json({ error: 'SERVER_ERROR' }, 503);
-  }
-}
-
-/** Seconds until this address may open another table. A directory that does not answer keeps nobody from playing. */
-async function waitForTable(request: Request, env: Env): Promise<number> {
-  if (!env.MatchDirectory) return 0;
-  const directory = env.MatchDirectory.get(env.MatchDirectory.idFromName('global'));
-  try {
-    return await directory.chargeTable(addressOf(request.headers));
-  } catch (err) {
-    logFailure('table_budget_failed', err);
-    return 0;
   }
 }
 

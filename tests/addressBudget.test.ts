@@ -1,4 +1,4 @@
-/** One address cannot open tables without end: a table with rules of its own is kept for weeks. */
+/** What one address may do in a minute: a table with rules of its own is kept for weeks, a write costs the database. */
 import { beforeEach, expect, it, vi } from 'vitest';
 import { sqliteRoomStorage } from './support/sqlite';
 
@@ -52,9 +52,24 @@ it('counts nobody who only looks at a table or comes back to one', async () => {
   expect((await post('192.0.2.1')).status).toBe(200);
 });
 
+it('stops an address that writes without end to accounts, friends or parties', async () => {
+  const send = (ip: string, path: string, init: RequestInit = {}) =>
+    site.fetch(new Request(`https://unit.invalid${path}`, { ...init, headers: { 'CF-Connecting-IP': ip } }), env) as Promise<Response>;
+  for (let i = 0; i < 40; i++) {
+    expect((await send('192.0.2.1', '/api/account/me', { method: 'PATCH' })).status).not.toBe(429);
+    expect((await send('192.0.2.1', '/api/social/friends/remove', { method: 'POST' })).status).not.toBe(429);
+    expect((await send('192.0.2.1', '/api/account/oauth/google/start')).status).not.toBe(429);
+  }
+  expect((await send('192.0.2.1', '/api/account/me', { method: 'PATCH' })).status).toBe(429);
+  expect((await send('192.0.2.1', '/api/social/live')).status).toBe(429);
+  // Reading goes on, and so does everybody else.
+  expect((await send('192.0.2.1', '/api/account/me')).status).not.toBe(429);
+  expect((await send('192.0.2.2', '/api/account/me', { method: 'PATCH' })).status).not.toBe(429);
+});
+
 it('opens tables as before while the directory does not answer', async () => {
   const log = vi.spyOn(console, 'error').mockImplementation(() => {});
-  env.MatchDirectory.get = () => ({ chargeTable: async () => { throw new Error('down'); } });
+  env.MatchDirectory.get = () => ({ charge: async () => { throw new Error('down'); } });
   expect((await post('192.0.2.1')).status).toBe(200);
   expect(log).toHaveBeenCalled();
   log.mockRestore();

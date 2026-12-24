@@ -9,7 +9,7 @@
  */
 import { ACCOUNT_HEADER, ACCOUNT_UNREACHABLE, json } from '../party/http';
 import { accountsEnabled, type AccountEnv } from './accounts';
-import { addressOf } from '../party/matchmaking/rateLimit';
+import { overBudget } from './addressBudget';
 import { logFailure } from './logFailure';
 import { profileOf, readRef, type PlayersEnv } from './players';
 import type { MatchEnv } from './matchDirectory';
@@ -65,8 +65,8 @@ async function profile(request: Request, url: URL, env: SocialEnv & PlayersEnv, 
   if (request.method !== 'GET') return fail('METHOD_NOT_ALLOWED', 405);
   const ref = readRef(url.searchParams.has('me') ? 'me' : Object.fromEntries(url.searchParams));
   if (!ref) return fail('BAD_REQUEST', 400);
-  const wait = await env.MatchDirectory?.get(env.MatchDirectory.idFromName('global')).chargeLook(addressOf(request.headers));
-  if (wait) return json({ error: 'RATE_LIMITED' }, 429, { 'Retry-After': String(wait) });
+  const wait = await overBudget(request, env, 'looks');
+  if (wait) return wait;
   const found = await profileOf(env, ref, account, Date.now());
   return found ? json({ profile: found }) : fail('NOBODY', 410);
 }

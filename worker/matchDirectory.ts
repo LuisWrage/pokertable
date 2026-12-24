@@ -9,7 +9,7 @@ import { CasualPool, type CasualReport } from '../party/matchmaking/casualPool';
  * is not reachable from the internet. State is in memory: after an eviction the rooms re-register with their next
  * report, and holds still valid inside a room keep their chair (the room refuses a second hold).
  */
-import { MatchRateLimit } from '../party/matchmaking/rateLimit';
+import { MatchRateLimit, type Budget } from '../party/matchmaking/rateLimit';
 import { RegularLeases, type LeaseSnapshot } from '../party/matchmaking/regularLeases';
 import { ROSTER } from '../party/botNames';
 import { presenceOf, turnFor } from '../party/social/persona';
@@ -154,16 +154,9 @@ export class MatchDirectory extends DurableObject<MatchEnv> {
     await this.arm();
   }
 
-  /** RPC from the worker: somebody opens a table with rules of its own. Seconds to wait, 0 when it may open. */
-  async chargeTable(address: string): Promise<number> {
-    const wait = this.budget.chargeTable(address, Date.now());
-    this.ctx.waitUntil(this.arm());
-    return wait;
-  }
-
-  /** Seconds until this address may look at another player. */
-  async chargeLook(address: string): Promise<number> {
-    const wait = this.budget.chargeLook(address, Date.now());
+  /** RPC from the worker (addressBudget.ts): seconds until this address may go on, 0 for now. */
+  async charge(budget: Budget, address: string): Promise<number> {
+    const wait = this.budget.chargeFor(budget, address, Date.now());
     this.ctx.waitUntil(this.arm());
     return wait;
   }
