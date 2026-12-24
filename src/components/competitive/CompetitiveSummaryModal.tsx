@@ -183,7 +183,7 @@ export default function CompetitiveSummaryModal({ summary, position, onClose }: 
           {climbed && (
             <p className={`lc-result-next lc-result-rim${frame.revealNext ? ' is-shown' : ''}`} aria-hidden={!frame.revealNext} data-qa="summary-rim">
               <img src={RIM_SRC[rimOf(climbed.id)]} alt="" draggable={false} />
-              <span>Der {climbed.name}-Rand gehört dir, zu finden im Shop.</span>
+              <span>Der {climbed.name}-Rand gehört dir, zu finden im Atelier.</span>
             </p>
           )}
         </div>
