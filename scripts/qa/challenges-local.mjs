@@ -24,7 +24,7 @@ async function device(name, account) {
   const page = await context.newPage();
   page.wire = [];
   page.on('pageerror', (e) => check(false, `${name}: page error ${e.message}`));
-  page.on('websocket', (ws) => ws.on('framereceived', (f) => page.wire.push(JSON.parse(String(f.payload)))));
+  page.on('websocket', (ws) => ws.on('framereceived', (f) => String(f.payload) !== 'pong' && page.wire.push(JSON.parse(String(f.payload)))));
   if (account) {
     await page.goto(`${MOCK}/set?user=${person(name)}`);
     await page.goto(`${BASE}/`);
