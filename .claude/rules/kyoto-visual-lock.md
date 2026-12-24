@@ -68,7 +68,7 @@ Judge looks only by screenshots (`scripts/qa/gallery.mjs`), never by reading the
 - A win moment plays inside its stool, never over name, cards or bets, at most 1.5s, and follows "Effekte anderer dezent" for other seats (`scripts/qa/cosmetics.mjs`).
 
 ## Light and motion
-- One curve (`--ease-glide`). Lights swell softly and fade long: `kyoto-light-bell` at the stools, at least 220ms up and 600ms down at the screen edge (luis, 2026-12-16: the short pulse looked cheap). Pulses overlay each other, they never restart; turn rings stay in place and cross-fade (`utils/turnHandoff.ts`).
+- One curve (`--ease-glide`); only the whole phone table making room has its own softer one (`--ease-lift`). Lights swell softly and fade long: `kyoto-light-bell` at the stools, at least 220ms up and 600ms down at the screen edge (luis, 2026-12-16: the short pulse looked cheap). Pulses overlay each other, they never restart; turn rings stay in place and cross-fade (`utils/turnHandoff.ts`).
 - No edge light for a fold.
 - Buttons are matte: no gradient, no gloss.
 - "Nächster Tisch" (luis, 2026-12-23: the loading screen "löst kein dopamin aus und sieht noch zu unfertig aus") is a ride, not a loading screen: one camera glides through the club, the old table moves out, others pass, the new one rolls in and the lamps come up. No spinner, no loading text, no room code. It lasts as long as the new table needs to answer (`src/room/tableRide.ts`, pictures from `scripts/build-passing-tables.mjs`, `scripts/qa/table-ride.mjs`).
@@ -76,6 +76,7 @@ Judge looks only by screenshots (`scripts/qa/gallery.mjs`), never by reading the
 
 ## Stickers
 - Phone upright (luis, 2026-12-21: "Das ist nicht clean, das soll 1 sein"): one row of eight bare stickers between table and buttons, no box, no tray. They fan out of the smiley and grow under the finger; tap picks, press-and-slide picks, letting go beside the row sends nothing. The sent one flies to its stool, and there are never two at once. Only the player closes the row, never the own turn (`scripts/qa/sticker.mjs`, `sticker-air.mjs`).
+- The table glides up and down for the row (luis, 2026-12-24: the old way felt "zu plötzlich, unberechenbar und buggy"): it sets off softly at once and arrives softly, the same in both directions (`--ease-lift`, `--dur-lift`), as one picture that is not drawn anew on the way. The stickers fan out when the own stool has left their line, the button keeps its size (`scripts/qa/sticker-glide.mjs`).
 - Phone on its side: one row through the own stool, four on each side; with 8 and 9 seats the crown.
 - Desktop (luis, 2026-12-16): opens by a click on the own name circle, never on hover. Eight stickers outside the circle, as a ring or as a crown where the ring does not fit (`utils/stickerMenu.ts`). It closes 300ms after the mouse has left, a pick closes at once.
 - A sent sticker stands whole on the screen over its stool, clear of the status line, names, stacks and cards.

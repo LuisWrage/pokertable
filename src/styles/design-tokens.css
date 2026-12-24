@@ -132,6 +132,10 @@
   --dur-base: 180ms;
   --dur-slow: 240ms;
   --dur-card: 300ms;
+  /* The whole phone table making room (useStageLift) and what goes along with it: something this large sets off
+     softly and arrives softly, up and down alike. */
+  --ease-lift: cubic-bezier(0.4, 0, 0.2, 1);
+  --dur-lift: 420ms;
 
   /* Layers around the stage, bottom to top. The pieces on the stage have their own list in table.css. */
   --layer-glow: 35;
