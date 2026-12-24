@@ -3,7 +3,7 @@ import { motion } from 'framer-motion';
 import type { PlayerActionType, PublicSeatState, PublicTableState } from '../../types/protocol';
 import { useBetDraft } from '../../hooks/useBetDraft';
 import { getCoarseSliderStep, stepBetAmount } from '../../utils/betRounding';
-import { isTypingTarget } from '../../utils/typingTarget';
+import { isTypingTarget, takesEnter } from '../../utils/typingTarget';
 import { isModalOpen } from '../../utils/modalOpen';
 import { fmtAmount } from '../../utils/format';
 import { buildPresets, clamp, computeActionOptions, isHandLive } from '../common/game';
@@ -59,7 +59,7 @@ export default function ActionConsole({ state, me, showBB, column = false }: Pro
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       // A key held down is one press: it must not open the raise and send it, or act for a turn that begins meanwhile.
-      if (e.repeat || e.ctrlKey || e.metaKey || e.altKey || isTypingTarget(e.target) || isModalOpen()) return;
+      if (e.defaultPrevented || e.repeat || e.ctrlKey || e.metaKey || e.altKey || isTypingTarget(e.target) || isModalOpen()) return;
       const k = e.key.toLowerCase();
       if (!opts.isMyTurn) return;
       if (k === 'f') {
@@ -75,7 +75,7 @@ export default function ActionConsole({ state, me, showBB, column = false }: Pro
           setArmed?.(true);
           sliderRef.current?.focus();
         }
-      } else if (k === 'enter' && (armed || staged > 0) && !(e.target instanceof HTMLButtonElement)) {
+      } else if (k === 'enter' && (armed || staged > 0) && !takesEnter(e.target)) {
         e.preventDefault();
         doRaise?.();
       } else if (k === 'escape') {
