@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useEffectEvent, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode, type RefObject } from 'react';
 import { motion } from 'framer-motion';
+import { useTableArt } from '../../hooks/useTableArt';
 import { useReducedMotion } from '../../hooks/useReducedMotion';
 import type { CardCode, PublicTableState } from '../../types/protocol';
-import { EMBLEM_SRC, TABLE_SRC } from '../../config/assets';
+import { EMBLEM_SRC } from '../../config/assets';
 import { stickerById } from '../../cosmetics/loadout';
 import type { EmojiEvent, TomatoEvent } from '../../hooks/useRoomConnection';
 import { fmtOnTable } from '../../utils/format';
@@ -123,6 +124,7 @@ export default function TableStage({
   const stageRef = useRef<HTMLDivElement>(null);
   const betDraft = useBetDraft();
   const reduce = useReducedMotion();
+  const table = useTableArt(state.config.tableSkinId);
   const n = Math.min(9, Math.max(2, state.config.maxSeats));
   const slots = layoutFor(n);
   const center = centerFor(n);
@@ -258,7 +260,7 @@ export default function TableStage({
     <div className="kyoto-viewport kyoto-viewport--live" data-room-floor>
       <div className="kyoto-stage" data-room-table ref={stageRef}>
         <div className="kyoto-table-wrap" style={{ left: pct(TABLE_FRAME.centerX), top: pct(TABLE_FRAME.centerY), width: pct(TABLE_FRAME.widthPct) }}>
-          <img className="kyoto-table-img" src={TABLE_SRC} alt="" draggable={false} />
+          <img className="kyoto-table-img" src={table.art.full} onError={table.onError} alt="" draggable={false} />
           <img className="kyoto-felt-watermark" src={EMBLEM_SRC} alt="" draggable={false} />
           {heroWinLabel && <span key={`rim-${heroWinLabel.id}`} className="kyoto-table-jade" aria-hidden />}
         </div>

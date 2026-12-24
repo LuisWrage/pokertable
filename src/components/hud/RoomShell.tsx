@@ -32,7 +32,7 @@ import CornerControls from './CornerControls';
 import CornerPlaque from './CornerPlaque';
 import { LiveHandReadout } from './HandReadout';
 import { dealOrder, useDealLead } from '../../config/cardMotion';
-import { preloadTableSprites } from '../../utils/assetPreloader';
+import { preloadTables, preloadTableSprites } from '../../utils/assetPreloader';
 import HeroMicroBar from './HeroMicroBar';
 import JoinDialog from './JoinDialog';
 import ShowCardsBar from './ShowCardsBar';
@@ -97,7 +97,7 @@ export default function RoomShell({ roomCode, inviteKey, navigate }: Props) {
   /** Code people share: with its key at a public table, so whoever uses it counts as invited. */
   const inviteCode = inviteKey ? `${roomCode}-${inviteKey}` : roomCode;
   const search = useNextTable(roomCode, conn.disconnect, navigate);
-  useEffect(preloadTableSprites, []);
+  useEffect(() => { preloadTableSprites(); preloadTables(); }, []);
   const { state: liveState, mySeatIndex, send, emojiEvents } = conn;
   const publicTable = !!liveState && isPublicTable(liveState);
   // A showdown result is played in phases (action, reveal, mark, paid); everything else is the server snapshot.

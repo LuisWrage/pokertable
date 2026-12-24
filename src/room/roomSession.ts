@@ -1,4 +1,5 @@
 /** What this browser remembers about a table: who it is there, which seat it had, how it opened it. */
+import type { TableSkinId } from '../cosmetics/loadout';
 import { deviceStore, readObject, tabStore } from '../utils/browserStorage';
 
 export const NAME_KEY = 'pokerclub:name';
@@ -35,6 +36,8 @@ export interface CreateParams {
   visibility?: 'private' | 'public';
   /** Public table: the dealer chooses two or three cards before every hand. */
   threeCardRule?: boolean;
+  /** The table skin everybody there sees. Absent: the house table. */
+  tableSkinId?: TableSkinId;
   /** Public table: key of the invite link (see `splitInviteCode`). */
   inviteKey?: string;
   /** Known to this browser alone: whoever brings it is the host, even when a friend sat down first. */
@@ -60,6 +63,7 @@ export function connectQuery(room: string, inviteKey?: string): Record<string, s
     q.seats = String(create.seats);
     if (create.visibility) q.vis = create.visibility;
     if (create.threeCardRule) q.three = '1';
+    if (create.tableSkinId) q.skin = create.tableSkinId;
     if (create.creator) q.creator = create.creator;
   }
   const inv = create?.inviteKey ?? inviteKey;

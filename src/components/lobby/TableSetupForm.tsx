@@ -1,10 +1,13 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { canEquip, catalogItem, TABLE_SKIN_IDS, type TableSkinId } from '../../cosmetics/loadout';
 import { fmtChips } from '../../utils/format';
 import { ChoiceRail, SetupRow, StepHead, withNumbers } from './SetupRows';
 import { blindsLabel, foldedSummary, MAX_PASSWORD, SEAT_OPTIONS, STAKES, stepStack, TIMER_OPTIONS, type TableSetup } from './tableSetup';
 
 interface Props {
   setup: TableSetup;
+  /** The table everybody will play on. */
+  tableSkin: TableSkinId;
   /** The table is being opened on the server. */
   opening: boolean;
   onChange: (patch: Partial<TableSetup>) => void;
@@ -18,7 +21,7 @@ const number = (n: number) => ({ value: n, label: <span className="lc-num">{n}</
  * "Tisch erstellen": first who may join, then one line per setting. Everything is preset, so the button at the end
  * always works; the table above shows blinds, seats and stack while they change.
  */
-export default function TableSetupForm({ setup, opening, onChange, onBack, onCreate }: Props) {
+export default function TableSetupForm({ setup, tableSkin, opening, onChange, onBack, onCreate }: Props) {
   const { stake, seats, stackBB, timer, password, isPublic, threeCards } = setup;
   const [moreOpen, setMoreOpen] = useState(false);
   const listRef = useRef<HTMLDivElement>(null);
@@ -26,6 +29,7 @@ export default function TableSetupForm({ setup, opening, onChange, onBack, onCre
   useEffect(() => {
     if (moreOpen) listRef.current?.scrollTo({ top: listRef.current.scrollHeight });
   }, [moreOpen]);
+  const skins = TABLE_SKIN_IDS.filter((id) => canEquip(id));
   const less = stepStack(stackBB, -1);
   const more = stepStack(stackBB, 1);
 
@@ -82,6 +86,17 @@ export default function TableSetupForm({ setup, opening, onChange, onBack, onCre
               </button>
             </div>
           </SetupRow>
+
+          {skins.length > 1 && (
+            <SetupRow label="Tisch" id="setup-skin" note="für alle">
+              <ChoiceRail
+                labelledBy="setup-skin"
+                value={tableSkin}
+                onChange={(id) => onChange({ tableSkin: id })}
+                options={skins.map((id) => ({ value: id, qa: `skin-${id}`, label: catalogItem(id)?.nameDe }))}
+              />
+            </SetupRow>
+          )}
 
           {isPublic && (
             <SetupRow label="Drei Karten" id="setup-three" note="Dealer wählt">

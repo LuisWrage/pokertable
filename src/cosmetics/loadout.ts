@@ -1,12 +1,13 @@
 import { KEEPSAKES } from '../challenges/keepsakes';
-import { STOOL_SRC } from '../config/assets';
+import { STOOL_SRC, TABLE_SRC } from '../config/assets';
 import { catalog, seasonPhase, type ItemId } from '../config/catalog.config';
 
 /**
  * Equip phase (no purchases yet). Shared by client and room server.
  *
  * A loadout is what a player wears at the table: rim of the stool, stool frame, card back, chip set, win moment, stickers, throw motif,
- * badge and title. Everybody at the table sees them; only the floor stays in the own view.
+ * badge and title. Everybody at the table sees them; only the floor stays in the own view. The table skin is no part of
+ * the seat either: it is laid under a table when its owner makes one.
  * `equipState` decides per item whether it can be worn right now:
  * - base items are always free,
  * - purchasable items with a finished asset are open during the preview phase (`PREVIEW_OPEN`),
@@ -36,6 +37,10 @@ export const BADGE_IDS = [
 ] as const;
 export const TITLE_IDS = ['title_quiet_shark', 'title_night_owl'] as const;
 export const BACKGROUND_IDS = ['bg_kyoto_night'] as const;
+/** Tables, straight from the catalog. */
+export type TableSkinId = Extract<ItemId, `table_${string}`>;
+export const TABLE_SKIN_IDS = catalog.filter((i) => i.category === 'table_skin').map((i) => i.id as TableSkinId);
+export const DEFAULT_TABLE_SKIN: TableSkinId = 'table_kyoto_indigo';
 export type FrameId = (typeof FRAME_IDS)[number];
 export type RimId = (typeof RIM_IDS)[number];
 export type DeckId = (typeof DECK_IDS)[number];
@@ -54,6 +59,14 @@ export const RIM_SRC: Record<RimId, string> = {
 };
 /** The whole stool as somebody wears it. */
 export const stoolSrc = (rim: RimId | undefined): string => (rim && RIM_SRC[rim]) || STOOL_SRC;
+/** A table lying down, and the three pieces of the upright phone table. */
+export interface TableArt { full: string; top: string; mid: string; bottom: string }
+/** The pictures of a table skin, named after its id. All have the shape of the house table, so nothing on it moves. */
+export function tableArt(skin: TableSkinId | undefined): TableArt {
+  const own = skin && skin !== DEFAULT_TABLE_SKIN ? `/assets/raster/${skin.replaceAll('_', '-')}` : null;
+  const piece = (name: string) => `${own ?? '/assets/raster/table'}-portrait-${name}.webp`;
+  return { full: own ? `${own}.webp` : TABLE_SRC, top: piece('top'), mid: piece('mid'), bottom: piece('bottom') };
+}
 export const CHIP_SKIN_SRC: Record<ChipSkinId, string> = {
   chips_pearl: '/assets/chips/skin-pearl.svg',
   chips_sumi_lacquer: '/assets/chips/skin-sumi-lacquer.svg',
@@ -155,6 +168,8 @@ export interface CosmeticLoadout {
   chips?: ChipSkinId;
   /** Short effect at the stool when this player wins a showdown or a big pot. */
   win?: WinEffectId;
+  /** Table under the tables this player makes, private or public (never sent with the seat). Absent = the house table. */
+  tableSkin?: TableSkinId;
 }
 
 /** Equippable items whose art is finished (frames are drawn by CSS on the stool, decks are vector backs). */
@@ -168,7 +183,7 @@ export const DECK_BACK_SRC: Record<DeckId, string> = {
   deck_sakura: '/assets/cards/deck-sakura.svg',
 };
 const READY: ReadonlySet<ItemId> = new Set<ItemId>([
-  ...RIM_IDS, ...FRAME_IDS, ...DECK_IDS, ...BADGE_IDS, ...TITLE_IDS, ...BACKGROUND_IDS, ...CHIP_SKIN_IDS, ...WIN_IDS,
+  ...RIM_IDS, ...FRAME_IDS, ...DECK_IDS, ...BADGE_IDS, ...TITLE_IDS, ...BACKGROUND_IDS, ...CHIP_SKIN_IDS, ...WIN_IDS, ...TABLE_SKIN_IDS,
   ...THROW_IDS.map(throwItemId),
   ...STICKERS.flatMap((s) => (s.itemId ? [s.itemId] : [])),
 ]);
@@ -214,6 +229,12 @@ const isTitle = oneOf(TITLE_IDS);
 const isBackground = oneOf(BACKGROUND_IDS);
 const isChipSkin = oneOf(CHIP_SKIN_IDS);
 const isWin = oneOf(WIN_IDS);
+const isTableSkin = oneOf(TABLE_SKIN_IDS);
+
+/** Untrusted input -> a table skin its owner may use today, else the house table. */
+export function tableSkinOrDefault(raw: unknown, owned: readonly string[] = []): TableSkinId {
+  return isTableSkin(raw) && canEquip(raw, undefined, owned) ? raw : DEFAULT_TABLE_SKIN;
+}
 
 /**
  * Untrusted input -> loadout of wearable items only. Unknown, locked or wrongly typed slots are dropped silently
@@ -240,20 +261,22 @@ export function sanitizeLoadout(raw: unknown, owned: readonly string[] = []): Co
   if (isBackground(r.background) && canWear(r.background)) out.background = r.background;
   if (isChipSkin(r.chips) && canWear(r.chips)) out.chips = r.chips;
   if (isWin(r.win) && canWear(r.win)) out.win = r.win;
+  const tableSkin = tableSkinOrDefault(r.tableSkin, owned);
+  if (tableSkin !== DEFAULT_TABLE_SKIN) out.tableSkin = tableSkin;
   return out;
 }
 
 export function sameLoadout(a: CosmeticLoadout, b: CosmeticLoadout): boolean {
   return JSON.stringify(sanitizeOrder(a)) === JSON.stringify(sanitizeOrder(b));
 }
-const KEYS = ['rim', 'frame', 'deck', 'emotes', 'throw', 'badge', 'title', 'background', 'chips', 'win'] as const;
+const KEYS = ['rim', 'frame', 'deck', 'emotes', 'throw', 'badge', 'title', 'background', 'chips', 'win', 'tableSkin'] as const;
 function sanitizeOrder(l: CosmeticLoadout) {
   return KEYS.map((k) => l[k] ?? null);
 }
 
-/** What the table needs to know (the background stays in the player's own view). */
+/** What the table needs to know of a seat (the background stays in the own view, the table skin belongs to the table). */
 export function tableLoadout(l: CosmeticLoadout): CosmeticLoadout {
-  const { background: _bg, ...rest } = l;
+  const { background: _bg, tableSkin: _table, ...rest } = l;
   return rest;
 }
 
@@ -273,6 +296,11 @@ function placePiece(next: CosmeticLoadout, stickers: string[], id: string): bool
     case 'background': if (!isBackground(id)) return false; next.background = id; return true;
     case 'chips': if (!isChipSkin(id)) return false; next.chips = id; return true;
     case 'win': if (!isWin(id)) return false; next.win = id; return true;
+    case 'table_skin':
+      if (!isTableSkin(id)) return false;
+      if (id === DEFAULT_TABLE_SKIN) delete next.tableSkin;
+      else next.tableSkin = id;
+      return true;
     case 'throw': {
       const t = id.slice('throw_'.length);
       if (!isThrow(t)) return false;

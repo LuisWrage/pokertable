@@ -30,6 +30,12 @@ nur, was der Browser ohnehin weiß, und schickt nie etwas an den Server.
 | Wie sieht er aus? | `figure` (seine Haltungen, sein Gesicht); die Bilder macht `scripts/build-floppy.py` aus dem Foto in `scripts/floppy/` |
 | Wer landet in der Einführungsrunde? | `introRound` |
 
+**Tische aus dem Atelier.** Der Tisch „Indigo“ gehört allen. Wer selbst einen Tisch erstellt, privat oder öffentlich, kann
+einen anderen wählen, zum Beispiel „Heritage Grün“. Der Server prüft die Wahl beim Erstellen (`party/roomConfig.ts`) und
+merkt sie sich mit den Regeln des Tisches (`tableSkinId`), deshalb sehen alle am Tisch denselben. Die festen Clubrunden
+sind immer Indigo. Die Bilder baut `scripts/build-table-skins.py` auf den Umriss des Indigo-Tisches; welche es gibt, steht in
+`src/config/catalog.config.ts`.
+
 **2. Der Eingang (`worker/`).** Läuft bei Cloudflare und verteilt Anfragen: an einen Tisch, an die Tischsuche
 (`matchDirectory.ts`), an die Anmeldung (`accounts.ts`), an Freunde und Partys (`social.ts`, `socialHub.ts`) oder an die fertigen Dateien der Seite.
 

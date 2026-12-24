@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useRef, type CSSProperties } from 'react';
 import { soundEngine } from '../../audio/soundEngine';
-import { STOOL_SRC, TABLE_SRC, cardBackSrc } from '../../config/assets';
+import { STOOL_SRC, cardBackSrc } from '../../config/assets';
 import { prefersReducedMotion } from '../../hooks/useReducedMotion';
+import { useTableArt } from '../../hooks/useTableArt';
 import ChipStack from '../table/ChipStack';
 import { chipSignature, stoolSlots, type StageScene } from './stageScene';
 
@@ -30,6 +31,7 @@ type VarStyle = CSSProperties & Record<`--${string}`, string | number>;
  * the dock below (tier, buy-in, blinds), and the room steps back when Rangliste or Shop are in front.
  */
 export default function LobbyStageCanvas({ scene, dockHeight, topHeight, parallax, cramped = false }: Props) {
+  const table = useTableArt(scene.tableSkin);
   const planeRef = useRef<HTMLDivElement>(null);
 
   // Mouse parallax: the table plane drifts at most 4px against the floor. Written straight to the node (no re-render).
@@ -93,7 +95,7 @@ export default function LobbyStageCanvas({ scene, dockHeight, topHeight, paralla
         <div className="lc-floor" />
         <div className="lc-plane" ref={planeRef}>
           <div className="lc-table">
-            <img className="lc-table-img" src={TABLE_SRC} alt="" draggable={false} />
+            <img className="lc-table-img" src={table.art.full} onError={table.onError} alt="" draggable={false} />
 
             {Array.from({ length: MAX_STOOLS }, (_, i) => {
               const slot = slots[i];

@@ -1,6 +1,6 @@
 import type { GameMode, HandActionRecord, StakeTierId } from './economy';
 import type { TierId } from '../competitive/tiers';
-import type { BadgeId, ChipSkinId, CosmeticLoadout, DeckId, FrameId, RimId, ThrowId, TitleId, WinEffectId } from '../cosmetics/loadout';
+import type { BadgeId, ChipSkinId, CosmeticLoadout, DeckId, FrameId, RimId, TableSkinId, ThrowId, TitleId, WinEffectId } from '../cosmetics/loadout';
 
 export type Suit = 'S' | 'H' | 'D' | 'C';
 export type Rank = 'A' | 'K' | 'Q' | 'J' | 'T' | '9' | '8' | '7' | '6' | '5' | '4' | '3' | '2';
@@ -36,6 +36,11 @@ export interface RoomConfig {
    * Three-card rule of a public table: before every hand the dealer chooses two or three hole cards. Absent: always two.
    */
   threeCardRule?: boolean;
+  /**
+   * Table skin of a table made by a player, private or public: what its creator chose, checked by the server and fixed when the table is made.
+   * Everybody sees this one. Absent: the house table, as in every built-in public round and every Competitive table.
+   */
+  tableSkinId?: TableSkinId;
   /**
    * The stake tier of a `mode: 'competitive'` room. Casual rooms never set it. Not the same as `tierId`.
    */

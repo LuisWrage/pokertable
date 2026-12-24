@@ -1,15 +1,18 @@
 /** Opens a table of one's own on the server and returns its invite code. */
 import { generateInviteKey, generateRoomCode } from '../../hooks/useRoute';
+import { DEFAULT_TABLE_SKIN } from '../../cosmetics/loadout';
+import { getLoadout } from '../../cosmetics/loadoutStore';
 import { openOwnTable } from '../../room/ownTable';
 import { saveCreateParams, type CreateParams } from '../../room/roomSession';
 import { randomCode } from '../../utils/randomCode';
 import { recordRecentRoom } from '../../utils/recentRooms';
-import { activePassword, blindsLabel, hasThreeCards, type TableSetup } from './tableSetup';
+import { activePassword, blindsLabel, hasThreeCards, tableSkinFor, type TableSetup } from './tableSetup';
 
 export async function createTable(setup: TableSetup): Promise<string> {
   const code = generateRoomCode();
   const inviteKey = setup.isPublic ? generateInviteKey() : undefined;
   const pw = activePassword(setup);
+  const tableSkinId = tableSkinFor(setup, getLoadout().tableSkin);
   const rules: CreateParams = {
     creator: randomCode(16),
     sb: setup.stake.smallBlind,
@@ -19,6 +22,7 @@ export async function createTable(setup: TableSetup): Promise<string> {
     seats: setup.seats,
     visibility: setup.isPublic ? 'public' : 'private',
     ...(hasThreeCards(setup) ? { threeCardRule: true } : {}),
+    ...(tableSkinId === DEFAULT_TABLE_SKIN ? {} : { tableSkinId }),
     ...(inviteKey ? { inviteKey } : {}),
     ...(pw ? { pw } : {}),
   };
