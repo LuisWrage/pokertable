@@ -37,7 +37,7 @@ async function lobby(ctx, { seed, account, challenges, social } = {}) {
   await page.route('**/api/account/me', (r) => r.fulfill(account ? { json: account } : { status: 404, json: { error: 'ACCOUNTS_OFF' } }));
   await page.route('**/api/challenges', (r) => r.fulfill(challenges ? { json: challenges } : { status: 404, json: { error: 'ACCOUNTS_OFF' } }));
   await page.route('**/api/match/**', (r) => r.fulfill({ status: 404, json: { error: 'MATCH_OFF' } }));
-  if (social) await mockSocial(page, social);
+  if (social || account?.account) await mockSocial(page, { account: account ?? undefined, ...social });
   await page.addInitScript(() => {
     localStorage.setItem('kyoto_competitive_profile_v1', JSON.stringify({ playerId: 'qa', displayName: 'Layouttest', rp: 340, sessionsPlayed: 21, handsPlayed: 612, netBbTotal: 88.5 }));
     localStorage.setItem('pokerclub:name', 'Layouttest');
@@ -277,6 +277,48 @@ const SCENES = {
     await settle(page, 2600);
     return page;
   },
+  /** Everything a stool can wear at once, on the green table, with bets of nine chip sets and names of full length. */
+  'table-dressed': async (ctx) => {
+    const wear = {
+      rim: ['rim_silber', 'rim_bronze', 'rim_gold', 'rim_platin', 'rim_diamant', 'rim_meister'], frame: ['frame_bamboo', 'frame_vermilion', 'frame_indigo_ink', 'frame_copper'],
+      chips: [undefined, 'chips_copper_ivory', 'chips_pearl', 'chips_snow', 'chips_sumi_lacquer'], badge: ['badge_royal_flush', undefined, 'badge_tea_master', undefined, 'badge_origami'],
+      title: [undefined, 'title_night_owl', undefined, 'title_quiet_shark'],
+    };
+    const { page } = await table(ctx, { seats: 9, room: extremeRoom, policy: raiseThenFold(1000000), before: (room) => {
+      room.table.debugServerState().seats.forEach((s, i) => { for (const [slot, looks] of Object.entries(wear)) { const look = looks[i % looks.length]; if (look) s[slot] = look; } });
+      room.patch = (st) => ({ ...st, config: { ...st.config, tableSkinId: 'table_heritage_green' } });
+    } });
+    return page;
+  },
+  'table-lost': async (ctx) => {
+    const { page, room } = await table(ctx, { seats: 6 });
+    await page.routeWebSocket(/\/parties\/main\//, (ws) => ws.close({ code: 1006 }));
+    room.pageConns.get(room.pageConnId).close({ code: 1012 });
+    await settle(page, 2600);
+    return page;
+  },
+  'table-gone': async (ctx) => {
+    const page = await ctx.open();
+    await page.routeWebSocket(/\/parties\/main\//, (ws) => ws.close({ code: 1013, reason: 'room full' }));
+    await page.goto(`${BASE}/room/CLUB-QA234`);
+    await settle(page, 1600);
+    return page;
+  },
+  /** The first explanation of Floppy, before the first decision of a new player. */
+  'table-floppy': async (ctx) => {
+    const page = await ctx.open({ floppy: 'explains' });
+    const room = await new MockRoom({ seats: 6, decks: [riggedDeck([['KS', 'QC'], ['8H', '8C'], ['JS', 'TC'], ['5C', '6C'], ['4S', '3S'], ['7D', '7S']], ['KH', '7C', '4D', '2S', 'JC'])] }).init();
+    await page.addInitScript(() => localStorage.setItem('pokerclub:croupier', JSON.stringify({ hands: 0, understood: false, seen: [], on: true })));
+    await room.attach(page);
+    await page.goto(`${BASE}/room/CLUB-QA234`);
+    await page.waitForSelector('.kyoto-stage, [data-qa="portrait-table"]', { timeout: 15000 });
+    await room.fill(0, 5);
+    await room.seatHero(0, 'Pia');
+    await room.start();
+    await page.waitForSelector('.croupier-note', { timeout: 15000 });
+    await settle(page, 1500);
+    return page;
+  },
   'table-menu': async (ctx) => { const { page } = await table(ctx); await press(page, MENU); await settle(page, 800); return page; },
   'table-host': async (ctx) => {
     const { page, room } = await table(ctx, { hero: false, fill: 0, start: false });
@@ -317,7 +359,7 @@ async function lane() {
     const { name, w, h } = job;
     const id = `${w}x${h}`;
     const pages = [];
-    const ctx = { id, open: async () => { const p = await openPage(browser, { w, h, dpr: Number(process.env.QA_DPR) || (w > 1000 ? 1 : 2) }); pages.push(p); return p; } };
+    const ctx = { id, open: async (more = {}) => { const p = await openPage(browser, { w, h, dpr: Number(process.env.QA_DPR) || (w > 1000 ? 1 : 2), ...more }); pages.push(p); return p; } };
     try {
       const page = await { ...SCENES, blueprint }[name](ctx);
       await shot(page, `${tag}/${name}/${id}`);
