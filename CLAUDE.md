@@ -10,16 +10,20 @@ questions yourself, and ask only where money, law, deleting data or his own deci
 3. The code. When a document says something else, correct the document.
 
 `docs/ARCHITEKTUR.md` explains how the parts fit together. `docs/audit/AUDIT.md` holds the known weak spots and the
-questions still open for luis. `docs/archiv/` is history: never take a rule from there.
+one list of questions still open for luis, `AUDIT-2.md` the second round. `docs/archiv/` is history: never take a rule from there.
 
 ## Commands
 - `npm run dev`: the whole site on this computer (pages, server, login stand-in), http://localhost:5173
 - `npm run check`: types, code rules, tests, build, the most important browser checks. GitHub runs it on every push.
+- `npm run lint`: oxlint with types (forgotten awaits, imports across folders) and knip (unused files and exports), 5 s
 - `npm test`, or one file: `npx vitest run tests/pokerEngine.test.ts`
 - `node scripts/qa/run-all.mjs [word]`: browser checks on the finished build in `dist/`
-- `node scripts/qa/gallery.mjs [sizes] [scenes] [tag]`: a picture of every screen, into `.claude/qa-screenshots/`
+- `node scripts/qa/gallery.mjs [sizes] [scenes] [tag] [read]`: a picture of every screen, into `.claude/qa-screenshots/`;
+  `read` also measures the contrast of every text
 
 ## How to work here
+- Code that the page and the server both need lives in `shared/`; `src/` never imports from `party/` or `worker/` and the other
+  way round. Random numbers with a seed come from `shared/utils/seededRandom.ts` only.
 - Engine and server first get a test that shows the bug, then the fix.
 - Look at pictures before and after a visual change, on a phone upright, a phone on its side and a desktop.
 - Fix the cause where it arises. No correction layers, no `!important`, no timer as a patch, no special case for one

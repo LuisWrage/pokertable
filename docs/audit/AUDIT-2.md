@@ -25,6 +25,12 @@ Die Buchstaben sind die Prüfbereiche des Auftrags, `2` steht für die zweite Ru
 ## Hält Runde 1 noch? (A)
 
 - A-1 (Host entfernt einen All-In-Spieler) und C-1 (Abrechnung nur einmal): Reparatur probeweise entfernt, der jeweilige Test wird rot. Beide halten.
+- C-3 (vorgemerkte Aktion aus der letzten Hand) und C-2 (zweiter Tab beendet die Partie): Reparatur in einer Kopie entfernt, `session-state.mjs` wird an genau diesen vier Stellen rot. Beide halten.
+- A-2 (Small Blind muss nichts nachzahlen), B-1 (Kennung vergibt der Server), C-4 (kein Raise, den der Server ablehnt): Reparatur entfernt, der Test wird rot. Bei C-4 fehlte ein Test für den Browser-Teil, er heißt jetzt `tests/actionOptions.test.ts`.
+- D-15 (gekürzte Namen): alle Texte im Hocker stehen seit PR 79 im festen Verhältnis zum Kreis; `seat-names.mjs` ist in 20 Größen grün. Sehr lange Namen enden weiter mit Auslassungszeichen, der volle Name steht im Spielerfenster.
+- D-29 (Tablet hochkant): war falsch begründet, jetzt behoben (2F-1). D-66 bleibt wie beschrieben. G-18 (große Dateien): jetzt geteilt (2H-7). J-4 (Protokoll in jeder Nachricht): nachgemessen, eine Nachricht mit neun Spielern hat zu Beginn einer Hand rund 4 kB; bleibt.
+- F-1 (Fold am Desktop): Ursache jetzt bekannt, siehe 2G-1.
+- Der Durchlauf in WebKit (`webkit.mjs`, die Technik von Safari) ist grün: Lobby, Hinsetzen, eigene Hand, Drehen, Sticker, Desktop.
 - Seit `cb9620b` geänderte Tests: 49 Dateien, 3.720 Zeilen dazu, 169 weg. Jede entfernte Zeile gehört zu einer Entscheidung von Luis (Bot-Zeichen, Coins, neue Setzgrößen, neue Verlustfaktoren, Name des Ateliers). Keine Prüfung wurde nur gelockert.
 
 ## Befunde
@@ -67,6 +73,21 @@ Die Buchstaben sind die Prüfbereiche des Auftrags, `2` steht für die zweite Ru
 | 2D-2 | mittel | Floppy in zwei Tabs erklärte doppelt; im Hintergrund liefen seine Uhren weiter. | Fortschritt nur je Tab, keine Pause. | Fortschritt wird geteilt, Uhren halten an. | behoben |
 | 2D-3 | niedrig | Ohne Netz lud sich die Seite beim Nachladen eines Teils immer wieder neu. | Jeder Ladefehler galt als „neue Version“. | Ohne Netz kein Neuladen (`src/utils/appParts.ts`). | behoben |
 | 2D-4 | mittel | 1366 x 768, 6 Plätze: das Aktionsfeld verdeckte den unteren Rand des Stuhls rechts unten um 6 Pixel (`accept-turn all 6,9` rot, Bild `6max-1366x768-turn`). | Seit den neuen Setzgrößen war das Feld 164 statt 150 hoch, die Rechnung in `tableLayoutMode.ts` ging weiter von 150 aus. | Abstände im Feld gestrafft, wieder 150. | behoben, Größe ist jetzt in der kurzen Prüfung |
+| 2D-5 | hoch | Wer eine Einladung annahm, kam nicht in die Party (`friends-local.mjs`). | Mit der Antwort verschwindet die Tafel, die gefragt hat, und mit ihr der Weg in die Party. In dieser Runde beim Aufräumen von mir eingebaut und von der Prüfung gefunden. | Der Weg zählt auch ohne die Tafel. | behoben |
+| 2D-6 | niedrig | Nach „Frag Floppy“ und Escape war der Fokus der Tastatur verloren. | Der Knopf, der das Fenster öffnet, verschwand, solange es offen war. | Er bleibt. | behoben, `keyboard.mjs` öffnet jetzt beide Fenster |
+
+### E. Gestaltung
+
+| Kennung | Schwere | Befund und Beleg | Ursache | Lösung | Status |
+| --- | --- | --- | --- | --- | --- |
+| 2E-1 | hoch | „Freunde einladen“, Nachrichten von Freunden und „Verbindung verloren“ lagen auf eigenen Karten, Knöpfen oder der Zeile, wer am Zug ist. | Jedes Fenster hatte seine eigene Regel für den Platz. | Eine gemeinsame (`useWindowPlace`): Karten, Knöpfe und Statuszeile bleiben frei. Die verlorene Verbindung steht in der Statuszeile. | behoben, `overlays.mjs`, `connection-state.mjs` |
+| 2E-2 | mittel | Floppy stand nach einer Hand auf den Knöpfen „Zeigen“. | Sein Platz kannte dieses Menü nicht. | Kennt es. | behoben |
+| 2E-3 | mittel | Drei-Karten-Regel im Querformat: der Dealerknopf verschwand ganz unter den eigenen Karten. | Sein Platz war für zwei Karten gerechnet. | Er liegt darüber. | behoben, `three-cards.mjs` in sechs Größen |
+| 2E-4 | mittel | „Tisch erstellen“ bei 667 x 375: „Weitere Optionen“ war abgeschnitten. | Knopf und Einstellungen teilten sich eine Spalte. | Der Knopf steht unter der Frage links. | behoben |
+| 2E-5 | mittel | Lobby auf schmalen Handys: „Konto“ ragte aus dem Bild. | Die Abstände in der Kopfzeile gaben nicht nach. | Geben nach. | behoben, `lobby-top.mjs` |
+| 2E-6 | niedrig | Challenges: Balken und Trennlinie lagen als doppelte Linie übereinander, der obere Rand schnitt hart ab. | – | Balken unter den Worten, weicher Rand. | behoben |
+| 2E-7 | niedrig | Die Abrechnung nach Competitive erklärte Pflicht-Hände auch dann, wenn es nichts zu erklären gab. | Ein Satz ohne Bedingung. | Er steht nur, wenn ein Teil gesperrt ist. | behoben |
+| 2E-8 | niedrig | Leere Fläche am Tisch bei 1024 x 768, dunklere Karten nach einem Fold, Rand der Rangliste und andere Hinweise der Gegenprüfung. | – | 69 Hinweise einzeln nachgesehen. | Fehlalarm oder so entschieden |
 
 ### F. Handy und Tablet
 
@@ -76,8 +97,58 @@ Die Buchstaben sind die Prüfbereiche des Auftrags, `2` steht für die zweite Ru
 | 2F-2 | niedrig | Zeilen der Rangliste am Handy waren 43 statt 44 Pixel antippbar. | Die Haarlinie ging von den 44 ab. | 45 mit Linie. | behoben, `overlays.mjs` |
 | 2F-3 | mittel | Die Prüfung `challenges-local.mjs` brach nach zwei Punkten ab, seit es Freunde gibt. | Sie verstand die Antwort „pong“ nicht. | Versteht sie. | behoben |
 
+### G. Bewegung
+
+| Kennung | Schwere | Befund und Beleg | Ursache | Lösung | Status |
+| --- | --- | --- | --- | --- | --- |
+| 2G-1 | mittel | F-1: Fold am Desktop 20 bis 34 Bilder pro Sekunde bei vierfach gebremster CPU. | Aufgezeichnet: rund 40 % der Zeit malt der Testrechner das Bild ohne Grafikchip. Dazu sucht Chrome bei jedem Bild, was unter der ruhenden Maus liegt, und der Tisch zeichnet nach dem Klick drei- bis viermal neu. | Einzelne Effekte abzuschalten ändert nichts. Ungebremst 60 Bilder pro Sekunde. | bleibt, steht auf der Geräteliste |
+
+### H. Vibecode
+
+| Kennung | Schwere | Befund und Beleg | Ursache | Lösung | Status |
+| --- | --- | --- | --- | --- | --- |
+| 2H-1 | mittel | Der Server holte 30 Dateien aus dem Ordner der Seite, eine davon aus einem React-Baustein. | Gemeinsames hatte keinen Ort. | Ordner `shared/`; der Linter verbietet jeden anderen Weg. | behoben |
+| 2H-2 | mittel | Kein Werkzeug fand vergessene Antworten des Servers. | ESLint lief ohne Typen. | `oxlint` mit Typen: keine gefunden. Dauer 5 s. | behoben |
+| 2H-3 | niedrig | 189 unbenutzte Exporte, eine unbenutzte Datei, Helfer für Coins, die nur ihr Test aufrief. | – | Entfernt; `knip` meldet neue. | behoben |
+| 2H-4 | niedrig | Sieben Zufallsgeneratoren, vier doppelte Dateinamen, zwei Listen der Sticker. | – | Je einer; dieselben Zahlenreihen wie vorher. | behoben |
+| 2H-5 | niedrig | 182 halb durchsichtige Farben standen als Zahl neben ihrem Namen. | Der Test prüfte nur deckende Farben. | Gemischt aus dem Namen. Bilder gleich, der Test lässt neue Zahlen nicht zu. | behoben |
+| 2H-6 | niedrig | Ebenen (`z-index`) standen als lose Zahlen in mehreren Dateien. | – | Zwei Listen, der Test hält sie fest. | behoben |
+| 2H-7 | niedrig | G-18: `lobbyCraft.css` 1.431 Zeilen, `hud.css` 953, `portrait.css` 749, Atelier 730, Handy-Tisch 720, `RoomShell.tsx` 702. | – | Entlang der vorhandenen Abschnitte geteilt. Das gebaute CSS ist Byte für Byte dasselbe. Größte Datei jetzt 679 Zeilen (`seats.css`). | behoben |
+| 2H-8 | niedrig | 35 Kreise zwischen Dateien, 18 doppelte Stellen (0,64 %), 10-mal `as unknown as`. | Kreise bestehen nur aus Typen; Zuweisungen stehen an der Grenze zu Cloudflare und zu Browser-Schnittstellen. | – | Fehlalarm |
+| 2H-9 | niedrig | Tests, die Quelltext lesen (`designTokens`, `tableSkin`, `cosmeticsLoadout`, `tableEdgeGlow`). | Drei vergleichen fertige Bilder oder Zeiten mit den Zahlen im Code, einer ist die Regel für Farben und Ebenen. | – | bleibt, sinnvoll |
+| 2H-10 | niedrig | Unbenutzte CSS-Klassen und Bilder gesucht. | – | Keine gefunden; die sechs Verdachtsfälle werden aus Wortteilen zusammengesetzt. | Fehlalarm |
+
+### I. Wörter
+
+| Kennung | Schwere | Befund und Beleg | Ursache | Lösung | Status |
+| --- | --- | --- | --- | --- | --- |
+| 2I-1 | niedrig | „Bankroll“, „Deine Chips“ und „Rangpunkte“, „Ranking Points“ für dasselbe; Sticker mit englischen Namen; „Kyoto“ in zwei Namen im Atelier. | – | Ein Wort je Sache, in der Wortliste festgehalten. | behoben |
+
+### J. Bedienung
+
+| Kennung | Schwere | Befund und Beleg | Ursache | Lösung | Status |
+| --- | --- | --- | --- | --- | --- |
+| 2J-1 | mittel | Zu schwacher Kontrast: Meldung vor einem vollen Tisch, die Zahl auf „Call“, die RP einer Challenge am Tisch. | Bisher maß das niemand. | Heller. `contrast.mjs` misst jede Schrift gegen das Bild dahinter, 21 Ansichten bei jeder vollen Prüfung. | behoben |
+| 2J-2 | niedrig | Vergrößerung auf 200 % (683 x 384): Lobby, Tisch erstellen, Atelier, Tisch, Menü, Spielerfenster. | – | Alles lesbar und erreichbar. | Fehlalarm |
+
+### K. Geschwindigkeit
+
+| Kennung | Schwere | Befund und Beleg | Ursache | Lösung | Status |
+| --- | --- | --- | --- | --- | --- |
+| 2K-1 | niedrig | Startseite: 860 kB JavaScript und 254 kB CSS ungepackt (gepackt rund 270 und 45); Tisch, Atelier und die Bilder für den Tisch (1,9 MB) laden erst danach im Hintergrund. | – | Die Bilder passen zu ihrer Größe auf dem Schirm, die Schrift ist auf lateinische Zeichen beschränkt. | bleibt, gut |
+| 2K-2 | mittel | Eine einzige Stelle weiß, wer online ist (`SocialHub`), eine einzige kennt alle Tische (`MatchDirectory`). | Einfachster Aufbau. | Geschätzt aus dem Code: 100 Spieler sind kein Problem, bei 1.000 fragt die Lobby rund 200-mal je Sekunde. Darüber muss die Tischsuche geteilt werden. | bleibt, erst bei Wachstum |
+
 ### L. Sicherheit und Betrieb
 
 | Kennung | Schwere | Befund und Beleg | Ursache | Lösung | Status |
 | --- | --- | --- | --- | --- | --- |
 | 2L-1 | mittel | Der Sicherheitskopf erlaubte Verbindungen zu jedem fremden WebSocket-Server (`connect-src 'self' wss:`). | Zu weit gefasst. | Nur noch die eigene Adresse. Eine eigene Domain muss dort eingetragen werden. | behoben, `public/_headers` |
+| 2L-2 | mittel | Konto, Freunde, Party und Anmeldung hatten kein Limit für schreibende Anfragen. | – | 120 je Minute und Adresse (`worker/addressBudget.ts`). | behoben |
+| 2L-3 | niedrig | Zwölf Tabellen werden von keinem Code benutzt: `orders`, `order_lines`, `provider_events`, `reversals`, `fulfilled`, `listings`, `catalog_versions`, `daily_rotation`, `pass_claims`, `pass_milestones`, `link_history`, `identities_v`. | Vorarbeit für einen echten Shop. | Nichts geändert. Vorschlag in den offenen Fragen. | Frage |
+| 2L-4 | niedrig | Datenschutzseite gegen den Code gelesen: Freundeslisten, Zahlen je Konto, „wer ist online“, die letzten 24 Buchungen. | – | Stimmt überein. | Fehlalarm |
+
+## Beobachtungen ohne Handlungsbedarf
+
+- Ein neues Konto auf einem Gerät übernimmt Name und Look, die dort schon gewählt waren.
+- Etwa 70 statt der angestrebten 90 Prozent der Bots an öffentlichen Tischen tragen einen der wiederkehrenden Namen.
+- Zwei Prüfskripte schlugen falsch an: `gallery.mjs` hatte eine erfundene Tischadresse, und die Lobby-Prüfungen hingen davon ab, ob nebenbei `npm run dev` lief. Beides ist behoben.

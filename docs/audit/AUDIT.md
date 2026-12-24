@@ -26,7 +26,7 @@ Diese Datei ist das Gedächtnis des Audits: jeder Befund steht hier mit Beleg, U
 | --- | --- | --- |
 | 1 | Regeln, Fairness und Abrechnung: A-1, A-2, B-1 bis B-7, C-1 bis C-4, C-9, C-10 | behoben, jeder Fall mit eigenem Test |
 | 2 | Tische überstehen Neustart und Verbindungsabbruch: B-5, C-12, C-14, K-1 | behoben |
-| 3 | Kleine und quer gehaltene Bildschirme: D-1 bis D-22, D-51 bis D-67 | behoben bis auf gekürzte Namen am Handy (D-15) und das Tablet hochkant (D-29) |
+| 3 | Kleine und quer gehaltene Bildschirme: D-1 bis D-22, D-51 bis D-67 | behoben bis auf sehr lange Namen am Handy (D-15) |
 | 4 | Gestaltungsdateien ohne Ordnung: G-1 bis G-9 | 18 statt 27 Dateien, benannte Farben und Ebenen, 247 statt 564 verschiedene Farbwerte |
 | 5 | Riesige Dateien: G-10, J-1 | Server in 24 Teile, Tischrahmen in Bausteine, Startseite lädt die Hälfte |
 
@@ -161,7 +161,7 @@ Beurteilt nur anhand von Bildern: 24 Bildschirme in 16 Größen (`scripts/qa/gal
 | D-26 | mittel | 2560x1440: der Tisch wächst, Schrift, Kopfzeile, Konsole und Sticker bleiben klein. | Feste Pixelwerte. | Mitwachsen lassen. | behoben |
 | D-27 | mittel | Sticker-Kranz: der Totenkopf liegt auf der eigenen Karte. | Fester Kreis. | Kartenbereich aussparen. | bleibt (die Regel vom Sticker-Menü legt den Kranz ausdrücklich über Platz und Karten; er verdeckt nur die untere Ecke, solange er offen ist) |
 | D-28 | mittel | Passwort-Bildschirm: am Desktop und quer schwarz statt Steinboden; BB, Einladen und Rangliste schon vor dem Eintritt; Lücke, wo die Blinds fehlen. | Bedienelemente ohne Tisch. | Boden zeigen, Bedienelemente erst am Tisch. | behoben |
-| D-29 | mittel | Tablet 768x1024: Tisch nutzt nur gut die Hälfte der Breite. 1024x768: Tisch steht links, die Überschrift mittig zum Bildschirm. | Handy- bzw. Desktop-Aufbau ohne Zwischenstufe. | Breite nutzen, Überschrift über den Tisch. | teilweise (Überschrift steht über dem Tisch; hochkant am Tablet ist der Tisch durch die Höhe begrenzt und bleibt so breit wie vorher) |
+| D-29 | mittel | Tablet 768x1024: Tisch nutzt nur gut die Hälfte der Breite. 1024x768: Tisch steht links, die Überschrift mittig zum Bildschirm. | Handy- bzw. Desktop-Aufbau ohne Zwischenstufe. | Breite nutzen, Überschrift über den Tisch. | behoben (Überschrift steht über dem Tisch; die Breite hochkant in Runde 2, siehe 2F-1 in `AUDIT-2.md`) |
 | D-30 | mittel | Überschrift berührt den obersten Hocker (1366x768, 1280x720). | Abstand. | 8 px mehr. | behoben |
 | D-31 | mittel | Ausgegraute Hauptknöpfe („Platz nehmen“, „Tisch öffnen“) sind blasser als „Abbrechen“ (Kontrast 2,6 bis 3,2). | Deckkraft. | Lesbar grau, Fläche erkennbar. | behoben |
 | D-32 | mittel | Zu blasser Text: „Fold“ im Hocker 3,8, „4,0 BB“ 3,9, Platzhalter „CLUB-XXXXX“ 3,4. | Farben unter 4,5. | Aufhellen. | behoben |
@@ -212,7 +212,7 @@ Beurteilt nur anhand von Bildern: 24 Bildschirme in 16 Größen (`scripts/qa/gal
 
 | Kennung | Schwere | Befund und Beleg | Ursache | Lösung | Status |
 | --- | --- | --- | --- | --- | --- |
-| F-1 | mittel | Fold am Desktop ruckelt bei schwacher CPU: 16 Bilder pro Sekunde in der ersten Messung (4x gedrosselt, `perf.mjs 1366x768`). Alle anderen Szenen liegen bei 39 bis 57. | Der Testrechner zeichnet ohne Grafikchip 4 Millionen Bildpunkte je Bild. | – | bleibt (am Ende nacheinander auf demselben Rechner gemessen: alter Stand 20 und 30 Bilder, neuer Stand 28, 29 und 32, also kaum ein Unterschied. Schatten, Filter, Lichtschein oder die Bewegung einzeln abzuschalten ändert nichts. Ohne Drosselung 60 Bilder pro Sekunde und kein langer Takt. Steht auf der Geräte-Prüfliste.) |
+| F-1 | mittel | Fold am Desktop ruckelt bei schwacher CPU: 16 Bilder pro Sekunde in der ersten Messung (4x gedrosselt, `perf.mjs 1366x768`). Alle anderen Szenen liegen bei 39 bis 57. | Der Testrechner zeichnet ohne Grafikchip 4 Millionen Bildpunkte je Bild (Aufzeichnung: 2G-1 in `AUDIT-2.md`). | – | bleibt (am Ende nacheinander auf demselben Rechner gemessen: alter Stand 20 und 30 Bilder, neuer Stand 28, 29 und 32, also kaum ein Unterschied. Schatten, Filter, Lichtschein oder die Bewegung einzeln abzuschalten ändert nichts. Ohne Drosselung 60 Bilder pro Sekunde und kein langer Takt. Steht auf der Geräte-Prüfliste.) |
 | F-2 | mittel | Der Sticker wird während des Flugs kurz durchsichtig (`sticker.mjs`, dunkelster Wert 0,45 bzw. 0,74). | noch zu klären, evtl. Messung unter Last | – | behoben (Ursache: der geflogene Sticker verblasste nach fester Zeit, bevor der am Tisch übernahm; dreimal parallel unter Last geprüft) |
 | F-3 | niedrig | Ein roter Puls am Bildrand war programmiert, konnte aber nie erscheinen. | Übrig geblieben. | Entfernt. | behoben |
 
@@ -237,7 +237,7 @@ Beurteilt nur anhand von Bildern: 24 Bildschirme in 16 Größen (`scripts/qa/gal
 | G-15 | niedrig | Mehrere Prüfskripte suchen Elemente, die es nicht mehr gibt (`fold-frames:69`, `overlays:55,62`, `perf:137`, `showdown:35`, `sticker:48`, `text-audit:13` …) und prüfen dort nichts. | Auf heutige Elemente umstellen. | behoben |
 | G-16 | niedrig | Die Regeln für 44 px hohe Tippflächen in der Competitive-Lobby wirkten nicht (Ursache von D-12). | Ein kaputter Block im Stylesheet verschluckte alles danach. | behoben |
 | G-17 | – | Geänderte Prüfungen, jede mit Grund: Tests, die nur Zeichenketten im Quelltext suchten (`lobbyFullscreen`, `competitiveSummary`, `mobileLayout`), messen jetzt in `scripts/qa/look.mjs` die fertige Seite; `winnerLine` hielt einen Grammatikfehler fest (H-9); vier Skripte suchten Karten über den englischen Vorlesetext und finden sie nun über ihre Bilddatei; `connection-state`, `showdown` und `session-state` warten lange genug, damit ein langsamer Rechner keinen Fehler vortäuscht. Kein Test wurde übersprungen. | – | erledigt |
-| G-18 | niedrig | Drei große Dateien sind kaum verkleinert: `lobbyCraft.css` (rund 1.490 Zeilen), `MobilePortraitTable.tsx` (700), `CosmeticShopView.tsx` (690). | Beim nächsten Umbau der jeweiligen Seite teilen. | bleibt (gelesen und aufgeräumt; ein Teilen ohne Anlass hätte Spielern nichts gebracht; die Casual-Ansichten haben seit PR 63 ihre eigene Datei `tableSetup.css`) |
+| G-18 | niedrig | Drei große Dateien sind kaum verkleinert: `lobbyCraft.css` (rund 1.490 Zeilen), `MobilePortraitTable.tsx` (700), `CosmeticShopView.tsx` (690). | Beim nächsten Umbau der jeweiligen Seite teilen. | behoben in Runde 2 (2H-7 in `AUDIT-2.md`) |
 
 ### H. Für Spieler sichtbar
 
@@ -354,7 +354,7 @@ Diese Punkte habe ich nicht selbst entschieden. Zu jedem steht, was ich empfehle
 
 **Vor dem 1. Januar 2027**
 
-5. **Saison** (H-2, H-3). Die Rangliste nennt „Saison 1“ seit August 2026, der Shop meint damit Januar bis März 2027. Beide enden am 31. März 2027 und laufen danach im gleichen Vierteljahr. Im Shop steht auch „Erspielt mit Ranglisten-Händen“, das gibt es noch nicht. Außerdem heißen die Saison „Winter in Kyoto“ und ein Hintergrund „Kyoto bei Nacht“, obwohl das Wort „Kyoto“ nach deiner Regel nirgends stehen soll. *Empfehlung:* im Shop nur den Namen der Saison ohne Nummer zeigen, und der Satz kommt erst, wenn es geht.
+5. **Saison** (H-2, H-3). Die Rangliste nennt „Saison 1“ seit August 2026, der Shop meint damit Januar bis März 2027. Beide enden am 31. März 2027 und laufen danach im gleichen Vierteljahr. Im Shop steht auch „Erspielt mit Ranglisten-Händen“, das gibt es noch nicht. Das Wort „Kyoto“ in zwei Namen ist seit Runde 2 ersetzt. *Empfehlung:* im Shop nur den Namen der Saison ohne Nummer zeigen, und der Satz kommt erst, wenn es geht.
 
 **Spielregeln**
 
@@ -369,6 +369,14 @@ Diese Punkte habe ich nicht selbst entschieden. Zu jedem steht, was ich empfehle
 11. **Münzen in der Lobby** (H-4). Der Stand ändert sich nie. *Erledigt am 24.12.2026:* ausgeblendet, bis es Coins gibt.
 12. **„Shop“ oder „Atelier“** (D-46). Der Reiter hieß „Shop“, die Seite „Atelier“. *Erledigt am 24.12.2026:* überall „Atelier“ (luis).
 13. **Alte Anmeldungen und Gastkonten** (B-12). Sie werden nie gelöscht. *Empfehlung:* abgelaufene Anmeldungen automatisch löschen, Gastkonten nach zwölf Monaten ohne Besuch. Das gehört auch in die Datenschutzseite.
+
+**Neu aus Runde 2**
+
+14. **Zwei eigene Konten an einem öffentlichen Tisch** (2B-5). Wer sich mit zwei Konten zusammensetzt, kann sich Siege für RP und Challenges zuschieben. *Empfehlung:* so lassen, solange RP nichts wert sind. Vor Preisen: Siege zählen nur, wenn mindestens zwei andere Konten oder Bots in der Hand waren, die nicht von derselben Adresse kommen.
+15. **Sets mit fehlenden Bildern und die Reihe „Im Katalog · Grafik folgt“** im Atelier. Beides zeigt Dinge, die es noch nicht gibt; deine Regel sagt „nichts Ausgegrautes“. *Empfehlung:* ausblenden, bis die Bilder da sind, und ein Set erst zeigen, wenn alle Stücke da sind. Wichtig, bevor etwas Geld kostet.
+16. **Zwölf leere Tabellen in der Datenbank** (2L-3). Sie waren für einen echten Shop gedacht, kein Code benutzt sie. *Empfehlung:* stehen lassen, bis klar ist, ob ein Shop kommt. Sie stören nicht. Danach mit einer neuen Migration löschen.
+17. **Eine Sprache für Regeln und Kommentare.** Heute sind Regeln für Claude und Kommentare im Code englisch, Anleitungen, Audit und Commit-Titel deutsch. *Empfehlung:* genau so festschreiben: Deutsch, was du liest, Englisch, was im Code steht.
+
 **Schon entschieden**
 
 - Übernehmen und veröffentlichen (Luis, 22.12.2026: „Ja darfst alles Mergen und deployen was du willst“): zuerst das Casual-Menü aus Pull Request 63, dann dieses Audit, zusammen in einem Schritt online.

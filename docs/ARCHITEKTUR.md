@@ -99,8 +99,8 @@ Anmeldung und sagt es dem Tisch; was der Browser behauptet, zählt nicht.
   was danach verloren geht, kostet nur einen Teil davon: Basalt die Hälfte, Aizome 70, Hinoki 90, Shogun 100 Prozent
   (`lossMultiplier` in `shared/competitive/tiers.ts`). Den besten Moment merkt sich der Tisch nach jeder Hand.
 - **Gebucht** wird in `worker/seasonBook.ts`. Jede Buchung hat eine Kennung und zählt einmal, auch wenn sie nach einem
-  Fehler noch einmal kommt. Antwortet die Datenbank länger als 40 Sekunden nicht, geht diese eine Buchung verloren und
-  steht im Protokoll; das Spiel läuft weiter.
+  Fehler noch einmal kommt. Antwortet die Datenbank nicht, liegt die Buchung im Speicher des Tisches
+  (`worker/keptBookings.ts`) und wird bis zu 14 Tage lang wiederholt, auch nach einem Neustart. Das Spiel läuft weiter.
 - **Eine Saison** (`shared/competitive/season.ts`) beginnt für alle bei 0 RP. Saison 1 läuft bis zum 31. März 2027, danach
   dauert jede ein Vierteljahr. Tage und Wochen richten sich nach der deutschen Uhr.
 
@@ -167,10 +167,20 @@ Der beste Zeitpunkt ist deshalb früh am Morgen. Rückgängig machen: `npx wrang
 - **Die Seite zeigt „Neu laden“:** Dann ist im Browser etwas abgestürzt. Der Tisch läuft weiter, nach dem Neuladen sitzt man
   wieder am Platz.
 
+## Wie geprüft wird
+
+- **Regeln und Server:** `tests/`, darunter 9.800 Zufallshände mit Freunden, wechselndem Look und Leuten, die mitten in der
+  Hand gehen (`handSimulation.test.ts`).
+- **Im echten Browser:** `scripts/qa/run-all.mjs`. Die meisten Prüfungen spielen gegen einen nachgestellten Tisch, die mit zwei
+  Konten (`account-flow`, `friends-local`, `challenges-local` und andere) gegen die ganze Seite aus `npm run dev`.
+- **Lesbarkeit:** `scripts/qa/gallery.mjs` mit dem Wort `read` misst jede Schrift gegen das, was hinter ihr liegt.
+- **Code:** `npm run lint` findet vergessene Antworten des Servers, Unbenutztes und verbotene Wege zwischen den Ordnern.
+
 ## Gestaltung
 
-Die Farben der Oberfläche, Ecken, Schriftgrößen, die üblichen Schatten und Zeiten und die Ebenen über dem Tisch haben Namen
-in `src/styles/design-tokens.css`. Was nur zu einem gezeichneten Stück gehört (Licht auf einer Karte, der Flug einer
+Die Farben der Oberfläche, Ecken, Schriftgrößen, die üblichen Schatten und Zeiten und die Ebenen um den Tisch herum haben Namen
+in `src/styles/design-tokens.css`; ein durchsichtiger Anteil einer Farbe wird aus ihrem Namen gemischt (`color-mix`). Was auf dem
+Tisch über wem liegt, steht in einer Liste in `table.css`. Was nur zu einem gezeichneten Stück gehört (Licht auf einer Karte, der Flug einer
 Tomate), steht bei diesem Stück. `src/styles/index.css` legt die Reihenfolge der Dateien fest. Wie es aussehen soll, steht nach Themen sortiert in
 `.claude/rules/kyoto-visual-lock.md`. Wo Karten, Chips und Hocker liegen, rechnen Skripte aus (`scripts/compute-zone-anchors.ts`,
 `scripts/build-portrait-table.py`); diese Zahlen und Bilder werden nie von Hand geändert.

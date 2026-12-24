@@ -56,7 +56,8 @@ GitHub führt `npm run check` nach jedem Hochladen selbst aus (`.github/workflow
 ## Weiterlesen
 
 - [docs/ARCHITEKTUR.md](docs/ARCHITEKTUR.md): wie alles zusammenhängt, in einfacher Sprache
-- [docs/audit/AUDIT.md](docs/audit/AUDIT.md): Stand der großen Prüfung und offene Fragen
+- [docs/audit/AUDIT.md](docs/audit/AUDIT.md): erste große Prüfung und die eine Liste offener Fragen
+- [docs/audit/AUDIT-2.md](docs/audit/AUDIT-2.md): zweite große Prüfung
 - [docs/ACCOUNTS_SETUP.md](docs/ACCOUNTS_SETUP.md): Anmeldung mit Google und Discord einrichten
 - [docs/ECONOMY_ROADMAP.md](docs/ECONOMY_ROADMAP.md): Pläne für Coins und Saisons
 - [docs/archiv/](docs/archiv/README.md): alte Anleitungen und Übergaben, nur zum Nachschlagen
