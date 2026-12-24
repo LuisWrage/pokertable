@@ -27,10 +27,9 @@ const GAP_MS = 350;
 /**
  * id, requested duration (s), prompt_influence, prompt.
  * Mastering knobs (TRIM): `gate` = onset threshold in dB below the clip's peak (clicks use a tight
- * gate so the main transient, not pre-noise, lands at 0 ms), `maxSec` = hard length cap,
- * `lowpass` = softens everything above this frequency (Hz), `fadeSec` = length of the closing fade.
+ * gate so the main transient, not pre-noise, lands at 0 ms), `maxSec` = hard length cap.
  */
-const TRIM_DEFAULT = { gate: 30, maxSec: undefined, lowpass: undefined, fadeSec: 0.035 };
+const TRIM_DEFAULT = { gate: 30, maxSec: undefined };
 const TRIM = {
   'card-deal-1': { gate: 22 },
   'card-deal-2': { gate: 22, maxSec: 0.32 },
@@ -43,7 +42,6 @@ const TRIM = {
   'check-tap-2': { gate: 20 },
   'dealer-move': { gate: 22, maxSec: 0.32 },
   'timer-tick': { gate: 20, maxSec: 0.16 },
-  'turn-chime': { gate: 22, maxSec: 0.8, lowpass: 1800, fadeSec: 0.3 },
   'sticker-pop': { gate: 24, maxSec: 0.45 },
   'sticker-angry': { gate: 24, maxSec: 0.45 },
   'ui-switch': { gate: 18, maxSec: 0.14 },
@@ -66,7 +64,6 @@ export const SOUNDS = [
   ['check-tap-1', 0.6, 0.75, 'Close-mic dry studio foley of two quick relaxed knuckle taps on a solid wooden poker table rail, warm hollow double knock tok-tok, authentic poker check, no reverb'],
   ['check-tap-2', 0.6, 0.6, 'Close-mic dry foley of two light rhythmic finger taps on felt-covered wood table to check in poker, subtle warm muted double tap, clean recording'],
   ['dealer-move', 0.5, 0.75, 'Close-mic dry studio foley of a single heavy acrylic dealer puck sliding briefly and settling on poker felt, subtle muted click, ultra clean'],
-  ['turn-chime', 1.2, 0.7, 'One single softly plucked kalimba note, warm wooden body, very gentle rounded attack, quick natural decay, clean, calm, intimate, no melody, no background noise'],
   ['timer-tick', 0.5, 0.8, 'Single ultra clean dry mechanical wristwatch tick, crisp subtle precision click, minimalist countdown cue, no reverb'],
   ['win-hero', 1.2, 0.65, 'Subtle refined luxury UI victory cue, two warm soft Rhodes electric piano and muted vibraphone notes ascending gently in a calm major interval, classy intimate private club feel, no arcade bells'],
   ['sticker-pop', 0.6, 0.75, 'Bright happy reward UI sound for sending an emoji reaction, quick sparkly upward two-note pluck pop with a soft glassy bell shimmer, cheerful satisfying dopamine feel, clean and crisp, instant attack, short tail, no reverb wash'],
@@ -76,6 +73,12 @@ export const SOUNDS = [
   ['ui-switch', 0.5, 0.8, 'Ultra subtle precision tactile mechanical micro-switch click, refined Apple-like haptic toggle tick, dry and quiet'],
   ['slider-tick', 0.5, 0.8, 'Tiny soft precision rotary dial detent tick, ultra quiet muted mechanical notch sound, clean tactile UI feedback'],
 ].map(([id, duration, influence, prompt]) => ({ id, duration, influence, prompt, ...TRIM_DEFAULT, ...(TRIM[id] ?? {}) }));
+
+/** Tones made by ffmpeg itself, without a recording: `wave` is its aevalsrc expression over t (s). */
+export const TONES = [
+  // Own turn: a low, round pulse. It swells in 35 ms instead of being struck and is gone after 0.3 s.
+  { id: 'turn-chime', duration: 0.3, wave: '0.75*(sin(2*PI*262*t)+0.25*sin(2*PI*524*t))*min(1,t/0.035)*exp(-t/0.075)' },
+];
 
 const args = process.argv.slice(2);
 const flag = (name) => args.includes(`--${name}`);
@@ -153,7 +156,7 @@ function peakDb(file) {
 
 function master(sound, rawFile, outFile) {
   const maxSec = sound.maxSec ?? sound.duration;
-  const { fadeSec, lowpass } = sound;
+  const fadeSec = 0.035;
   // Some takes come back very quiet (peak around -30 dB). Lift the peak to -1 dB first so the
   // -42 dB gate below is relative to the clip itself, not to full scale.
   const lift = Math.max(0, -1 - peakDb(rawFile));
@@ -161,7 +164,6 @@ function master(sound, rawFile, outFile) {
     `volume=${lift.toFixed(1)}dB`,
     // onset gate: drop everything before the main transient, keep 3 ms of pre-roll so the attack is whole
     `silenceremove=start_periods=1:start_duration=0:start_threshold=${-1 - sound.gate}dB:start_silence=0.003`,
-    ...(lowpass ? [`lowpass=f=${lowpass}`] : []),
     'afade=t=in:st=0:d=0.002',
     `atrim=end=${maxSec}`,
     // drop trailing near-silence so short clicks do not carry a dead tail
@@ -181,6 +183,16 @@ function master(sound, rawFile, outFile) {
   );
   fs.rmSync(tmpWav, { force: true });
   if (b.status !== 0) throw new Error(`ffmpeg pass 2 failed for ${sound.id}: ${b.stderr}`);
+}
+
+function renderTone(tone, outFile) {
+  const fadeSec = 0.08;
+  const res = spawnSync(
+    'ffmpeg',
+    ['-y', '-v', 'error', '-f', 'lavfi', '-i', `aevalsrc='${tone.wave}':s=44100:d=${tone.duration}`, '-af', `afade=t=out:st=${tone.duration - fadeSec}:d=${fadeSec}`, '-ac', '1', '-c:a', 'libmp3lame', '-b:a', '96k', outFile],
+    { encoding: 'utf8' },
+  );
+  if (res.status !== 0) throw new Error(`ffmpeg failed for ${tone.id}: ${res.stderr}`);
 }
 
 function verify(list) {
@@ -207,9 +219,11 @@ function verify(list) {
 }
 
 async function main() {
-  const list = onlyIds ? SOUNDS.filter((s) => onlyIds.includes(s.id)) : SOUNDS;
+  const wanted = (s) => !onlyIds || onlyIds.includes(s.id);
+  const list = SOUNDS.filter(wanted);
+  const tones = TONES.filter(wanted);
   if (onlyIds) {
-    const unknown = onlyIds.filter((id) => !SOUNDS.some((s) => s.id === id));
+    const unknown = onlyIds.filter((id) => ![...SOUNDS, ...TONES].some((s) => s.id === id));
     if (unknown.length) {
       console.error(`Unknown sound id(s): ${unknown.join(', ')}`);
       process.exit(1);
@@ -222,8 +236,10 @@ async function main() {
     const ffmpeg = hasFfmpeg();
     if (!ffmpeg) console.warn('ffmpeg not found: raw takes are copied unmastered. Install ffmpeg and re-run with --master-only.');
 
+    if (ffmpeg) for (const tone of tones) renderTone(tone, path.join(OUT_DIR, `${tone.id}.mp3`));
+
     const key = masterOnly ? '' : loadKey();
-    if (!masterOnly && !key) {
+    if (!masterOnly && list.length && !key) {
       console.error('ELEVENLABS_API_KEY is not set (env or .env). Use --master-only to process existing tmp/sfx-raw takes.');
       process.exit(1);
     }
@@ -253,7 +269,7 @@ async function main() {
   }
 
   console.log('Verifying public/assets/audio:');
-  if (!verify(list)) process.exit(1);
+  if (!verify([...list, ...tones])) process.exit(1);
 }
 
 main().catch((err) => {
