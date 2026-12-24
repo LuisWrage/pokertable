@@ -178,7 +178,7 @@ Beurteilt nur anhand von Bildern: 24 Bildschirme in 16 Größen (`scripts/qa/gal
 | D-43 | niedrig | Rangliste: erste Zeile startet durchgeschnitten; bei 360 px stoßen Name und Liga fast zusammen. | Startposition. | Auf ganze Zeile einrasten. | behoben |
 | D-44 | niedrig | Liga-Balken gold in der Rangliste, grau in der Zusammenfassung. | Zwei Bauteile. | Eine Farbe und Dicke. | behoben |
 | D-45 | niedrig | Gesperrte Stufen zeigen nur ein Schloss; bei 360 und 375 ragt es über den Rand. | Text fehlt. | „Ab N RP“. | behoben |
-| D-46 | niedrig | Wörter: „Shop“ öffnet „Atelier“; „Tisch erstellen“ und „Tisch eröffnen“; „inklusive Escrow +18 RP“; „Bankroll“ und „Chips“; „Pflicht-Hände“ und „3 Orbits Pflicht“. | Gewachsen. | Eine Wortliste. | teilweise (Wortliste umgesetzt; „Tisch eröffnen“ heißt nur noch der letzte Schritt von „Tisch erstellen“; „Shop“ und „Atelier“ stehen beide in datierten Entscheidungen) |
+| D-46 | niedrig | Wörter: „Shop“ öffnet „Atelier“; „Tisch erstellen“ und „Tisch eröffnen“; „inklusive Escrow +18 RP“; „Bankroll“ und „Chips“; „Pflicht-Hände“ und „3 Orbits Pflicht“. | Gewachsen. | Eine Wortliste. | teilweise (Wortliste umgesetzt; „Tisch eröffnen“ heißt nur noch der letzte Schritt von „Tisch erstellen“; seit dem 24.12.2026 überall „Atelier“) |
 | D-47 | niedrig | Lobby-Abstände: Unterstrich „Privat“ berührt den Hinweis, „Blinds“ klebt am falschen Block, „Anmelden“-Strich hängt 15 px tief, Name stößt an „Anmelden“, drei linke Kanten bei 768, zwei bei 956. | Einzelwerte. | Einheitliche Abstände. | behoben (eine Kante für Kopfzeile, Menü, Listen und die Konto-Seite; das Formular „Tisch erstellen“ ist seit PR 63 neu gesetzt) |
 | D-48 | niedrig | Lobby-Texte: „per Code.“ und „tragen“ stehen allein in Zeile zwei; bei 2560 steht „Tisch eröffnen“ 800 px neben dem Formular; unterster Hocker berührt Text (quer). | Feste Breiten. | Breite anpassen. | behoben (umbricht ausgewogen; bei 2560 steht der Knopf seit PR 63 direkt unter den Zeilen) |
 | D-49 | niedrig | Preise in zwei Schriften, Einzelteile „gratis“ mit durchgestrichenem Preis, Sets ohne „gratis“. | Zwei Bauteile. | Gleiche Darstellung (Preise selbst: Frage H-5). | Frage (gehört zu H-5) |
@@ -367,7 +367,7 @@ Diese Punkte habe ich nicht selbst entschieden. Zu jedem steht, was ich empfehle
 **Kleinere Entscheidungen**
 
 11. **Münzen in der Lobby** (H-4). Der Stand ändert sich nie. *Erledigt am 24.12.2026:* ausgeblendet, bis es Coins gibt.
-12. **„Shop“ oder „Atelier“** (D-46). Der Reiter heißt „Shop“, die Seite „Atelier“. Beides steht in deinen Entscheidungen. *Empfehlung:* überall „Shop“.
+12. **„Shop“ oder „Atelier“** (D-46). Der Reiter hieß „Shop“, die Seite „Atelier“. *Erledigt am 24.12.2026:* überall „Atelier“ (luis).
 13. **Alte Anmeldungen und Gastkonten** (B-12). Sie werden nie gelöscht. *Empfehlung:* abgelaufene Anmeldungen automatisch löschen, Gastkonten nach zwölf Monaten ohne Besuch. Das gehört auch in die Datenschutzseite.
 **Schon entschieden**
 

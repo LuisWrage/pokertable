@@ -59,8 +59,8 @@ const topBar = (view: LobbyView, extra: Record<string, unknown> = {}) =>
   );
 
 describe('flat navigation', () => {
-  it('has exactly Casual, Competitive, Challenges, Rangliste, Shop in this order', () => {
-    expect(LOBBY_VIEWS.map((v) => v.label)).toEqual(['Casual', 'Competitive', 'Challenges', 'Rangliste', 'Shop']);
+  it('has exactly Casual, Competitive, Challenges, Rangliste, Atelier in this order', () => {
+    expect(LOBBY_VIEWS.map((v) => v.label)).toEqual(['Casual', 'Competitive', 'Challenges', 'Rangliste', 'Atelier']);
     expect(LOBBY_VIEWS.map((v) => v.id)).toEqual(['casual', 'competitive', 'challenges', 'rangliste', 'shop']);
   });
 

@@ -15,7 +15,7 @@ export const LOBBY_VIEWS: ReadonlyArray<{ id: LobbyView; label: string }> = [
   { id: 'competitive', label: 'Competitive' },
   { id: 'challenges', label: 'Challenges' },
   { id: 'rangliste', label: 'Rangliste' },
-  { id: 'shop', label: 'Shop' },
+  { id: 'shop', label: 'Atelier' },
 ];
 
 export const LOBBY_VIEW_KEY = 'kyoto_lobby_mode';
