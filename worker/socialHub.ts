@@ -12,7 +12,7 @@ import { ACCOUNT_HEADER, json, readJson } from '../party/http';
 import { between } from '../party/botProfile';
 import { answersInviteAt, YES_SHARE } from '../party/social/persona';
 import { AWAY_MS, Parties, type Joiner, type PartyRecord } from '../party/social/parties';
-import { splitInviteCode } from '../src/hooks/useRoute';
+import { splitInviteCode } from '../src/utils/tableCodes';
 import { leagueAt } from '../src/competitive/seasonLeaderboard';
 import { SOCIAL_CLOSED, type Friend, type Presence, type SocialHello, type SocialPush, type SocialState } from '../src/social/types';
 import { FriendBook, keyOfPerson, type FriendRow } from './friendBook';

@@ -1,5 +1,5 @@
 /** Opens a table of one's own on the server and returns its invite code. */
-import { generateInviteKey, generateRoomCode } from '../../hooks/useRoute';
+import { generateInviteKey, generateRoomCode } from '../../utils/tableCodes';
 import { DEFAULT_TABLE_SKIN } from '../../cosmetics/loadout';
 import { getLoadout } from '../../cosmetics/loadoutStore';
 import { openOwnTable } from '../../room/ownTable';

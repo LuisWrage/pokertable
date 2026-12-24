@@ -10,7 +10,7 @@ import { ledgerSender, runTransport, WAKE_DELAY_MS } from '../party/persistence/
 import { ACCOUNT_HEADER, ACCOUNT_UNREACHABLE, json, readJson } from '../party/http';
 import { isWrite, overBudget } from './addressBudget';
 import { parseCompetitiveRoomCode, type SavedSetup, type SetupStore } from '../party/roomConfig';
-import { isIntroRound, isListableCode } from '../src/utils/publicCasual';
+import { isIntroRound, isListableCode } from '../src/utils/tableCodes';
 import type { ServerMessage } from '../src/types/protocol';
 import PokerRoom, { type RoomHost } from '../party/pokerRoom';
 import type { Seated } from '../party/table/model';

@@ -3,7 +3,7 @@ import { PokerTable } from '../party/pokerTable';
 import type { SeasonBook } from '../party/table/options';
 import { createSeededRng } from '../src/engine/botBrain';
 import type { PublicTableState, ServerMessage } from '../src/types/protocol';
-import { isListableCode, isPublicTable } from '../src/utils/publicCasual';
+import { isListableCode, isPublicTable } from '../src/utils/tableCodes';
 
 beforeEach(() => { vi.useFakeTimers(); });
 afterEach(() => { vi.useRealTimers(); });

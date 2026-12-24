@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { introRoundFor } from '../croupier/introRound';
 import { pictureOfRoom, startSwipe, stepBack } from '../room/tableSwipe';
-import { watchCasual } from '../utils/publicCasual';
+import { watchCasual } from '../room/watchCasual';
 import type { Navigate } from './useRoute';
 
 /** "Nächster Tisch": looks for another public table and swipes there (room/tableSwipe.ts). One search at a time; leaving the room ends it. */

@@ -3,7 +3,7 @@ import { createCasualEconomyAdapter } from '../../src/engine/economyHooks';
 import { createShuffledDeck, type PotContribution, type ServerSeatState, type ServerTableState } from '../../src/engine/pokerEngine';
 import type { EconomyAdapter } from '../../src/types/economy';
 import type { CardCode, ServerMessage } from '../../src/types/protocol';
-import { isIntroRound, isPublicCasual } from '../../src/utils/publicCasual';
+import { isIntroRound, isPublicCasual } from '../../src/utils/tableCodes';
 import { balancing } from '../config/balancing.config';
 import { migrateRoom, type RoomStorageLike } from '../persistence/outbox';
 import { bracketOfCode, buildCompetitiveRoomConfig, buildRoomConfig, parseCompetitiveRoomCode, type SetupStore } from '../roomConfig';

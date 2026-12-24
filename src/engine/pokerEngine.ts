@@ -1,4 +1,4 @@
-import { isPublicTable } from '../utils/publicCasual';
+import { isPublicTable } from '../utils/tableCodes';
 import type {
   CardCode,
   PublicSeatState,

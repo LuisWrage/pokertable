@@ -1,4 +1,4 @@
-import { isIntroRound, isPublicTable } from '../../utils/publicCasual';
+import { isIntroRound, isPublicTable } from '../../utils/tableCodes';
 import { lazy, Suspense, useCallback, useEffect, useEffectEvent, useMemo, useRef, useState, type ComponentType } from 'react';
 import { AnimatePresence } from 'framer-motion';
 import { useStagedTableState } from '../../utils/showdownStages';

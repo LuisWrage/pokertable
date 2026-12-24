@@ -1,4 +1,4 @@
-import { isPublicTable } from '../../utils/publicCasual';
+import { isPublicTable } from '../../utils/tableCodes';
 import { useEffect, useState, type ReactNode } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { useReducedMotion } from '../../hooks/useReducedMotion';
