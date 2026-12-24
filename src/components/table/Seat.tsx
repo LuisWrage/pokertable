@@ -15,6 +15,7 @@ import { LineIcon } from '../competitive/CompIcon';
 import WinMoment from './WinMoment';
 import { shouldPlayWinMoment } from '../../cosmetics/winMoment';
 import { useOthersFx } from '../../cosmetics/fxPrefs';
+import { OPENS_PLAYER, useTablePlayers } from '../social/playerContext';
 
 interface Props {
   seat: PublicSeatState;
@@ -62,6 +63,10 @@ export default function Seat({
   const afk = !!seat.competitive?.isAfk;
   // Competitive: a click on another player's AFK stool opens the kick vote popover.
   const onAfk = compTable && afk && !isMe ? (el: HTMLElement) => compTable.onAfkSeat(seat.seatIndex, el.getBoundingClientRect()) : undefined;
+  // Everybody else's stool opens their player window, unless a tap there already means something else.
+  const players = useTablePlayers();
+  const onOpen = players && !isMe && !onTakeOver && !onAfk ? (el: HTMLElement) => players.open(seat, el) : undefined;
+  const onStool = isMe ? undefined : onTakeOver ?? onAfk ?? onOpen;
   const reduce = useReducedMotion();
   const bodyRef = useRef<HTMLDivElement>(null);
   const timed = isActive && deadlineTs !== null;
@@ -96,6 +101,8 @@ export default function Seat({
     isMe && stickerOpen ? 'is-sticker-open' : '',
     onTakeOver ? 'can-take' : '',
     onAfk && !onTakeOver ? 'is-afk-kickable' : '',
+    onOpen ? 'can-open' : '',
+    onOpen && players?.shown === seat.playerId ? 'is-shown' : '',
   ]
     .filter(Boolean)
     .join(' ');
@@ -112,28 +119,29 @@ export default function Seat({
     <div
       className={classes}
       data-qa="seat"
+      data-player={seat.playerId}
       onClick={
         isMe
           ? (e) => onOwnClick(e.detail === 0 ? '' : (e.nativeEvent as PointerEvent).pointerType ?? 'mouse')
-          : onTakeOver ?? (onAfk ? (e) => onAfk(e.currentTarget) : undefined)
+          : onStool && ((e) => onStool(e.currentTarget))
       }
-      role={isMe || onTakeOver || onAfk ? 'button' : undefined}
-      tabIndex={isMe || onTakeOver || onAfk ? 0 : undefined}
+      role={isMe || onStool ? 'button' : undefined}
+      tabIndex={isMe || onStool ? 0 : undefined}
       onKeyDown={
-        isMe || onTakeOver || onAfk
+        isMe || onStool
           ? (e) => {
             if (e.key !== 'Enter' && e.key !== ' ') return;
             e.preventDefault();
             if (isMe) onOwnClick('');
-            else if (onTakeOver) onTakeOver();
-            else onAfk?.(e.currentTarget);
+            else onStool?.(e.currentTarget);
           }
           : undefined
       }
       aria-description={seat.isExplicitBot ? 'Klassischer Bot' : undefined}
       title={onTakeOver ? 'Platz übernehmen' : seat.name}
-      aria-label={isMe ? `Dein Platz, ${seat.name}: Sticker senden` : onTakeOver ? `Platz von ${seat.name} übernehmen` : onAfk ? `${seat.name} ist abwesend` : seat.name}
-      aria-haspopup={isMe ? 'menu' : undefined}
+      aria-label={isMe ? `Dein Platz, ${seat.name}: Sticker senden` : onTakeOver ? `Platz von ${seat.name} übernehmen` : onAfk ? `${seat.name} ist abwesend` : onOpen ? `${seat.name} ansehen` : seat.name}
+      aria-haspopup={isMe ? 'menu' : onOpen ? 'dialog' : undefined}
+      {...(onOpen ? OPENS_PLAYER : {})}
       aria-expanded={isMe ? stickerOpen : undefined}
     >
       <span className="kyoto-seat-contact" aria-hidden />

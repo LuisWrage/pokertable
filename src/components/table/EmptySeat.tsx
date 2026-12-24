@@ -15,6 +15,7 @@ export function EmptySeat({ seatIndex, canSit, onSit, onInvite }: EmptySeatProps
       type="button"
       className={`kyoto-empty ${canSit ? 'can-sit' : 'is-quiet'}`}
       data-qa={canSit ? 'empty-seat' : canInvite ? 'empty-seat-invite' : undefined}
+      data-opens-invite={canInvite ? '' : undefined}
       disabled={!canSit && !canInvite}
       onClick={() => (canSit ? onSit(seatIndex) : onInvite?.())}
       aria-label={canSit ? `Platz ${seatIndex + 1} einnehmen` : canInvite ? 'Freund einladen' : `Platz ${seatIndex + 1} ist frei`}

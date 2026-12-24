@@ -1,0 +1,109 @@
+import { describe, expect, it, vi } from 'vitest';
+import { createNotices, noticesOf } from '../src/social/notices';
+import { profilePath, relationTo } from '../src/social/profiles';
+import { createSocial } from '../src/social/socialStore';
+import { NOBODY, type SocialPush, type SocialState } from '../src/social/types';
+import type { ServerAnswer } from '../src/utils/ownServer';
+
+const request = (id: string) => ({ id, name: `Name ${id}`, rp: null });
+const invited = (id: string) => ({ id, from: 'Mina', names: ['Mina'], table: null, duel: false });
+
+function setup(answer: ServerAnswer = { kind: 'ok', body: { state: NOBODY } }) {
+  const ask = vi.fn(async () => answer);
+  const said: unknown[] = [];
+  const line = { push: (_: SocialPush) => {}, open: () => {}, closed: 0 };
+  const social = createSocial({
+    ask,
+    connect: (onMessage, onOpen) => {
+      line.push = onMessage;
+      line.open = onOpen;
+      return { say: (hello) => said.push(hello), close: () => { line.closed += 1; } };
+    },
+  });
+  const brings = (state: Partial<SocialState>) => line.push({ type: 'state', state: { ...NOBODY, ...state } });
+  return { ask, said, line, social, brings };
+}
+
+describe('the live connection', () => {
+  it('is opened once, says where somebody is after every reconnection, and forgets everything at the end', () => {
+    const { social, line, said, brings } = setup();
+    social.start();
+    social.start();
+    social.at('table');
+    line.open();
+    expect(said).toEqual([{ type: 'place', place: 'table' }, { type: 'place', place: 'table' }]);
+    brings({ requests: [request('a')] });
+    expect(social.get()).toMatchObject({ ready: true, requests: [{ id: 'a' }] });
+    social.stop();
+    expect(line.closed).toBe(1);
+    expect(social.get()).toMatchObject({ ready: false, requests: [] });
+  });
+});
+
+describe('what somebody does', () => {
+  it('goes to its route, and the answer is the new state', async () => {
+    const { social, ask } = setup({ kind: 'ok', body: { state: { ...NOBODY, asked: [request('b')] } } });
+    expect(await social.askFriend({ season: 'Kenji' })).toBeNull();
+    expect(ask).toHaveBeenCalledWith('/api/social/friends/request', { method: 'POST', body: { ref: { season: 'Kenji' } } });
+    expect(social.get().asked).toHaveLength(1);
+    await social.invite('f1', { duel: true });
+    expect(ask).toHaveBeenLastCalledWith('/api/social/party/invite', { method: 'POST', body: { id: 'f1', duel: true } });
+  });
+
+  it('comes back with the reason when it did not work, and changes nothing', async () => {
+    const cases: Array<[ServerAnswer, string]> = [
+      [{ kind: 'refused', status: 409, code: 'BUSY' }, 'BUSY'],
+      [{ kind: 'refused', status: 500 }, 'REFUSED'],
+      [{ kind: 'limited' } as ServerAnswer, 'RATE_LIMITED'],
+      [{ kind: 'unreachable' }, 'UNREACHABLE'],
+    ];
+    for (const [answer, problem] of cases) {
+      const { social } = setup(answer);
+      expect(await social.leaveParty()).toBe(problem);
+      expect(social.get().ready).toBe(false);
+    }
+  });
+});
+
+describe('what pops up by itself', () => {
+  it('is a request that comes in now, not one that has been waiting', () => {
+    const { social, brings } = setup();
+    const notices = createNotices(social);
+    social.start();
+    brings({ requests: [request('old')], invites: [invited('p1')] });
+    brings({ requests: [request('old'), request('new')], invites: [invited('p1')] });
+    const shown = () => noticesOf(social.get(), notices.get());
+    expect(shown().requests.map((r) => r.id)).toEqual(['new']);
+    expect(shown().invites.map((i) => i.id)).toEqual(['p1']);
+    notices.putAside('new');
+    notices.putAside('p1');
+    expect(shown()).toEqual({ lines: [], requests: [], invites: [] });
+  });
+
+  it('is at most three lines, the newest ones, and each goes on its own', () => {
+    const { social, line } = setup();
+    const notices = createNotices(social);
+    social.start();
+    for (const name of ['A', 'B', 'C', 'D']) line.push({ type: 'note', note: { kind: 'party-yes', name } });
+    expect(notices.get().lines.map((l) => l.note.name)).toEqual(['B', 'C', 'D']);
+    notices.drop(notices.get().lines[1]!.key);
+    expect(notices.get().lines.map((l) => l.note.name)).toEqual(['B', 'D']);
+  });
+});
+
+describe('a player', () => {
+  it('is asked about by where they were seen', () => {
+    expect(profilePath('me')).toBe('/api/players/profile?me=1');
+    expect(profilePath({ season: 'Aylin K.' })).toBe('/api/players/profile?season=Aylin+K.');
+    expect(profilePath({ table: 'CLUB-ABCDE', player: 'p-1' })).toBe('/api/players/profile?table=CLUB-ABCDE&player=p-1');
+  });
+
+  it('is to you what your own list says', () => {
+    const friend = { ...request('f'), name: 'Mina', presence: 'online' as const, busy: false, inParty: false };
+    const lists = { friends: [friend], requests: [{ ...request('r'), name: 'Jo' }], asked: [{ ...request('a'), name: 'Li' }] };
+    expect(relationTo('Mina', lists)).toEqual({ relation: 'friend', id: 'f' });
+    expect(relationTo('Jo', lists)).toEqual({ relation: 'asks', id: 'r' });
+    expect(relationTo('Li', lists)).toEqual({ relation: 'asked', id: 'a' });
+    expect(relationTo('Neu', lists)).toBeNull();
+  });
+});

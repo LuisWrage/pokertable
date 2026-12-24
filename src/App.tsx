@@ -4,12 +4,14 @@ import TableGate from './components/hud/TableGate';
 import TableRide from './components/hud/TableRide';
 import Lobby from './components/lobby/Lobby';
 import { useRoute } from './hooks/useRoute';
+import { useSocialLink } from './hooks/useSocialLink';
 import { roomPart } from './utils/appParts';
 
 const RoomShell = lazy(roomPart.open);
 
 export default function App() {
   const { route, navigate } = useRoute();
+  useSocialLink(route.name === 'room', navigate);
   return (
     <ErrorBoundary>
       <TableRide roomCode={route.name === 'room' ? route.roomCode : null} />

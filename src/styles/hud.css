@@ -285,6 +285,7 @@
   --lb-fade: 14px;
 }
 .kyoto-leaderboard-row {
+  position: relative;
   display: grid;
   grid-template-columns: 18px 1fr auto;
   align-items: center;

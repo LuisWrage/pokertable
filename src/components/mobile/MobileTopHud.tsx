@@ -49,7 +49,8 @@ export default function MobileTopHud({
           type="button"
           className={`m-icon ${copied ? 'is-done' : ''}`}
           data-qa="invite"
-          aria-label={copied ? 'Link kopiert' : 'Einladungslink kopieren'}
+          data-opens-invite=""
+          aria-label={copied ? 'Link kopiert' : 'Freunde einladen'}
           onClick={onInvite}
         >
           <span className={`kyoto-ui-icon ${copied ? 'kyoto-ui-icon--check' : 'kyoto-ui-icon--user-plus'}`} aria-hidden />

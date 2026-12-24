@@ -1,16 +1,17 @@
 import { useEffect, useRef, useState } from 'react';
 import { soundEngine } from '../../audio/soundEngine';
 import { introRoundFor } from '../../croupier/introRound';
-import { generateInviteKey, generateRoomCode, splitInviteCode } from '../../hooks/useRoute';
-import { isUnknownTable, openOwnTable } from '../../room/ownTable';
-import { saveCreateParams, type CreateParams } from '../../room/roomSession';
+import { splitInviteCode } from '../../hooks/useRoute';
+import { isUnknownTable } from '../../room/ownTable';
+import { useSocial } from '../../social/socialStore';
+import { companionsOf, listNames } from '../../social/words';
 import { watchCasual } from '../../utils/publicCasual';
-import { randomCode } from '../../utils/randomCode';
 import { recordRecentRoom } from '../../utils/recentRooms';
+import { createTable } from './createTable';
 import JoinByCode from './JoinByCode';
 import { DEFAULT_CASUAL_PREVIEW, type CasualPreview } from './stageScene';
 import TableReady from './TableReady';
-import { activePassword, blindsLabel, DEFAULT_SETUP, type TableSetup } from './tableSetup';
+import { DEFAULT_SETUP, type TableSetup } from './tableSetup';
 import TableSetupForm from './TableSetupForm';
 
 interface Props {
@@ -66,26 +67,9 @@ export default function CasualDock({ navigate, active, onPreview }: Props) {
   const create = async () => {
     soundEngine.unlock();
     if (opening) return;
-    const code = generateRoomCode();
-    const inviteKey = setup.isPublic ? generateInviteKey() : undefined;
-    const pw = activePassword(setup);
-    const rules: CreateParams = {
-      creator: randomCode(16),
-      sb: stake.smallBlind,
-      bb: stake.bigBlind,
-      stack: stackBB * stake.bigBlind,
-      timer: setup.timer,
-      seats,
-      visibility: setup.isPublic ? 'public' : 'private',
-      ...(inviteKey ? { inviteKey } : {}),
-      ...(pw ? { pw } : {}),
-    };
-    saveCreateParams(code, rules);
     setOpening(true);
-    await openOwnTable(code, rules);
+    const inviteCode = await createTable(setup);
     setOpening(false);
-    const inviteCode = inviteKey ? `${code}-${inviteKey}` : code;
-    recordRecentRoom(inviteCode, `${blindsLabel(stake)} · ${seats} Plätze`);
     setCreated(inviteCode);
     // Whoever went back in the meantime stays there: the table waits under "Mit Code beitreten".
     setStep((now) => (now === 'create' ? 'ready' : now));
@@ -105,13 +89,18 @@ export default function CasualDock({ navigate, active, onPreview }: Props) {
     return true;
   };
 
+  // Whoever leads a party takes it along, to a table of their own as well as into a public round.
+  const { party } = useSocial();
+  const companions = party?.leads ? companionsOf(party) : [];
+  const along = companions.length > 0 ? `${listNames(companions)} ${companions.length === 1 ? 'kommt' : 'kommen'} mit, sobald du sitzt.` : null;
+
   if (step === 'start') {
     return (
       <section className="lc-dock lc-dock--casual" data-qa="casual-lobby" aria-label="Casual">
         <div className="lc-paths">
           <div className="lc-pane">
             <h2 className="lc-pane-title">Eigener Tisch</h2>
-            <p className="lc-pane-note">Privat mit Freunden oder offen für alle.</p>
+            <p className="lc-pane-note">{along ?? 'Privat mit Freunden oder offen für alle.'}</p>
             <div className="lc-paths-pair">
               <button type="button" className="lc-ghost" data-qa="casual-create-open" disabled={finding} onClick={() => setStep('create')}>
                 Tisch erstellen
@@ -123,7 +112,7 @@ export default function CasualDock({ navigate, active, onPreview }: Props) {
           </div>
           <div className="lc-pane">
             <h2 className="lc-pane-title">Öffentliche Runde</h2>
-            <p className="lc-pane-note">Erst zuschauen, dann mit 100 BB einsteigen.</p>
+            <p className="lc-pane-note">{along ?? 'Erst zuschauen, dann mit 100 BB einsteigen.'}</p>
             {watchError && <p className="lc-error" role="alert">{watchError}</p>}
             <button type="button" className="lc-cta" data-qa="casual-public" disabled={finding} onClick={() => void watch()}>
               {finding ? 'Tisch wird gesucht …' : 'Öffentlicher Runde beitreten'}

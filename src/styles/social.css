@@ -1,0 +1,371 @@
+/* Friends: the player window at the table and in the lobby, the friends view, the party, invitations. */
+
+/* ---------- The green button of everything friends do together ---------- */
+.friend-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 38px;
+  padding: 0 16px;
+  border: 1px solid var(--action-friend-edge);
+  border-radius: var(--radius-ui);
+  background: var(--action-friend);
+  color: var(--washi-bright);
+  font-family: var(--font-ui);
+  font-size: var(--text-14);
+  font-weight: 600;
+  line-height: 1.2;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color var(--dur-fast) ease, border-color var(--dur-fast) ease, transform var(--dur-press) ease;
+}
+.friend-btn:hover:not(:disabled) { background: var(--action-friend-hover); }
+.friend-btn:active:not(:disabled) { background: var(--action-friend-press); transform: translateY(1px); }
+.friend-btn:disabled { opacity: 0.55; cursor: default; }
+.friend-btn:focus-visible { outline: 2px solid var(--wood-hinoki); outline-offset: 2px; }
+.friend-btn.is-quiet { border-color: var(--line-strong); background: transparent; color: var(--ink-soft); }
+.friend-btn.is-quiet:hover:not(:disabled) { border-color: var(--ivory-36); background: transparent; color: var(--washi-bright); }
+.friend-btn.is-danger { border-color: rgba(232, 106, 97, 0.45); color: var(--signal-loss-soft); }
+.lc-lobby .friend-btn { border-radius: var(--radius-fine); }
+
+/* ---------- Player window ---------- */
+.pw {
+  position: fixed;
+  left: 0;
+  top: 0;
+  z-index: var(--layer-popover);
+  zoom: var(--hud-zoom, 1);
+  visibility: hidden;
+  display: flex;
+  flex-direction: column;
+  width: 284px;
+  max-width: calc(100vw - 20px);
+  max-height: calc(var(--app-h) - 20px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: none;
+  padding: 14px 16px 16px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-panel);
+  background: var(--surface-0);
+  box-shadow: var(--shadow-dialog);
+  color: var(--ink-soft);
+  font-family: var(--font-ui);
+  outline: none;
+}
+.pw.is-placed { visibility: visible; animation: pw-in var(--dur-base) var(--ease-glide); }
+@keyframes pw-in {
+  from { opacity: 0; transform: translateY(6px); }
+}
+.lc-lobby .pw { border-radius: var(--radius-tag); }
+.pw-head { position: relative; padding-right: 40px; }
+.pw-name { margin: 0; overflow: hidden; font-size: 18px; font-weight: 700; line-height: 1.25; letter-spacing: -0.01em; color: var(--washi-bright); text-overflow: ellipsis; white-space: nowrap; }
+.pw-league { display: flex; align-items: center; gap: 5px; min-height: 18px; margin: 3px 0 0; font-size: var(--text-13); line-height: 1.3; color: var(--ink-secondary); }
+.pw-league .kc-emblem { margin-right: 1px; }
+.pw-league .lc-num { margin-left: 3px; font-size: var(--text-13); color: var(--ink-soft); }
+/* 44px to hit, in the very corner where every window is closed. */
+.pw-close {
+  position: absolute;
+  right: -12px;
+  top: -10px;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-ui);
+  background: none;
+  color: var(--ink-dim);
+  cursor: pointer;
+  transition: color var(--dur-fast) ease, background-color var(--dur-fast) ease;
+}
+.pw-close:hover { background: var(--wash-3); color: var(--washi-bright); }
+.pw-close:focus-visible { outline: 2px solid var(--wood-hinoki); outline-offset: -4px; }
+
+.pw-figures { display: flex; flex-direction: column; margin: 10px 0 0; padding: 7px 0; border-top: 1px solid var(--line); }
+.pw-figures > div { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; padding: 3px 0; }
+.pw-figures dt { font-size: var(--text-13); line-height: 1.4; color: var(--ink-secondary); }
+.pw-figures dd { margin: 0; font-size: var(--text-13); line-height: 1.4; color: var(--ink-soft); text-align: right; }
+.pw-figures .lc-num { font-size: var(--text-13); font-weight: 500; color: var(--washi-bright); }
+.pw-best { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 57px; border-top: 1px solid var(--line); }
+.pw-best p { margin: 0; font-size: var(--text-13); line-height: 1.4; color: var(--ink-secondary); }
+.pw-best strong { display: block; min-height: 18px; font-weight: 600; color: var(--washi-bright); }
+.pw-text { margin: 12px 0 0; padding-top: 12px; border-top: 1px solid var(--line); font-size: var(--text-13); line-height: 1.45; color: var(--ink-dim); }
+.pw-text + .pw-figures { border-top: 0; margin-top: 0; padding-bottom: 0; }
+.pw-foot { padding-top: 14px; border-top: 1px solid var(--line); }
+.pw-text + .pw-foot, .pw-text + .pw-figures + .pw-foot { margin-top: 14px; }
+.pw-foot > p { margin: 0 0 10px; font-size: var(--text-13); line-height: 1.45; color: var(--ink-dim); }
+.pw-foot > p:last-child { margin: 0; }
+.pw-foot > p.pw-problem { color: var(--signal-loss-soft); }
+.pw-buttons { display: flex; flex-wrap: wrap; gap: 8px; }
+.pw-buttons .friend-btn { flex: 1 1 0; padding: 0 10px; }
+.friend-remove {
+  flex: 1 1 100%;
+  min-height: 28px;
+  margin-bottom: -6px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--ink-muted);
+  font-family: var(--font-ui);
+  font-size: var(--text-12);
+  text-align: left;
+  cursor: pointer;
+}
+.friend-remove:hover { color: var(--signal-loss-soft); }
+.friend-remove:focus-visible { outline: 1px solid var(--wood-hinoki); outline-offset: 2px; }
+
+@media (pointer: coarse), (max-width: 900px) {
+  .friend-btn { min-height: 44px; }
+  .friend-remove { min-height: 44px; margin-bottom: -14px; }
+}
+/* A flat screen: the numbers stand beside the hand and the buttons, and the own cards stay free. */
+@media (max-height: 520px) {
+  .pw:has(.pw-foot, .pw-best):has(.pw-figures) { display: grid; grid-template: 'head figures' 1fr 'best figures' auto 'foot figures' auto / 204px 196px; column-gap: 20px; width: auto; }
+  .pw:has(.pw-foot, .pw-best):has(.pw-figures) .pw-head { grid-area: head; position: static; padding: 0; }
+  .pw:has(.pw-foot, .pw-best):has(.pw-figures) .pw-close { right: 4px; top: 4px; }
+  .pw:has(.pw-foot, .pw-best):has(.pw-figures) .pw-figures { grid-area: figures; margin: 0; padding: 26px 0 0; border: 0; }
+  .pw:has(.pw-foot, .pw-best):has(.pw-figures) .pw-figures > div { padding: 1px 0; }
+  .pw-best { grid-area: best; }
+  .pw-foot { grid-area: foot; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .pw.is-placed { animation: none; }
+}
+
+/* ---------- A name in a ranking or a list ---------- */
+/* The whole row is the button: whoever sets the row gives it `position: relative`, and the name its own type. */
+:where(.player-name) {
+  max-width: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  font-family: inherit;
+  font-size: inherit;
+  font-weight: inherit;
+  line-height: inherit;
+  text-align: left;
+  color: inherit;
+  cursor: pointer;
+}
+.player-name::after { content: ''; position: absolute; inset: 0; border-radius: var(--radius-tag); transition: background-color var(--dur-fast) ease; }
+.player-name:hover::after { background: var(--ivory-04); }
+.player-name:focus-visible { outline: none; }
+.player-name:focus-visible::after { outline: 1px solid var(--wood-hinoki); outline-offset: -1px; }
+
+/* ---------- Friends in the top line of the lobby ---------- */
+.lc-friends {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--ink-mid);
+  font-size: var(--text-14);
+  font-weight: 600;
+  cursor: pointer;
+  transition: color var(--dur-fast) ease;
+}
+.lc-friends:hover, .lc-friends.is-active { color: var(--washi-bright); }
+.lc-friends-icon { position: relative; display: block; line-height: 0; }
+/* Somebody waits for an answer: the one mark in the top line, in the red of the club. */
+.lc-friends-icon.is-waiting::after { content: ''; position: absolute; top: -2px; right: -4px; width: 7px; height: 7px; border: 2px solid var(--surface-deep); border-radius: 50%; background: var(--accent-vermilion); box-sizing: content-box; }
+.lc-friends-online { font-size: var(--text-13); font-weight: 500; color: var(--signal-win); }
+@media (max-width: 1180px) {
+  .lc-friends-word { display: none; }
+}
+@media (max-width: 900px), (pointer: coarse) {
+  .lc-friends { justify-content: center; min-width: 44px; min-height: 44px; }
+}
+/* Next to the chips a second number would read as one: there the icon says it, with the light of a friend who is around. */
+@media (max-width: 900px) {
+  .lc-friends-online { display: none; }
+  .lc-friends-icon.has-online::before { content: ''; position: absolute; right: -4px; bottom: 0; width: 6px; height: 6px; border: 2px solid var(--surface-deep); border-radius: 50%; background: var(--signal-win); box-sizing: content-box; }
+}
+
+/* ---------- Friends view ---------- */
+.presence { flex: none; display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: var(--ink-faint); }
+.presence.is-online { background: var(--signal-win); }
+.presence.is-table { background: var(--rank-gold); }
+
+/* As tall in every state, so nothing jumps when a party begins. */
+.friends { width: min(980px, 100%); height: min(660px, 100%); }
+.friends-body { flex: 1; display: grid; grid-template-columns: minmax(0, 1fr) 290px; grid-template-rows: minmax(0, 1fr); min-height: 0; }
+.friends-body:not(:has(.party)) { grid-template-columns: minmax(0, 1fr); }
+.friends-list {
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: none;
+  padding: 0 clamp(20px, 3vw, 40px) 40px 0;
+  -webkit-mask-image: linear-gradient(180deg, #000 calc(100% - 40px), transparent 100%);
+  mask-image: linear-gradient(180deg, #000 calc(100% - 40px), transparent 100%);
+}
+.friends-list::-webkit-scrollbar { display: none; }
+.friends-group { margin: 0; padding: 0; list-style: none; border-top: 1px solid var(--ivory-16); }
+.friends-group + .friends-group { margin-top: 28px; }
+.friend-row {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 130px 244px;
+  column-gap: 16px;
+  align-items: center;
+  min-height: 60px;
+  border-bottom: 1px solid var(--lc-hair-soft);
+}
+.friend-row.is-invite { grid-template-columns: minmax(0, 1fr) auto; }
+.friend-who { display: flex; flex-direction: column; align-items: flex-start; gap: 3px; min-width: 0; }
+.friend-name { max-width: 100%; overflow: hidden; font-size: var(--text-15); font-weight: 600; line-height: 1.25; color: var(--washi-bright); text-overflow: ellipsis; white-space: nowrap; }
+.friend-sub { display: flex; align-items: center; gap: 6px; font-size: var(--text-12); line-height: 1.35; color: var(--ink-muted); }
+.friend-sub.is-problem { color: var(--signal-loss-soft); }
+.friend-league { display: inline-flex; align-items: center; gap: 7px; font-size: var(--text-13); color: var(--ink-mid); white-space: nowrap; }
+.friend-league .lc-num { font-size: var(--text-12); color: var(--ink-muted); }
+/* Above the line, which is a button as a whole. */
+.friend-do { position: relative; z-index: 1; display: flex; justify-content: flex-end; align-items: center; gap: 8px; pointer-events: none; }
+.friend-do > button { pointer-events: auto; }
+.friend-do .friend-btn { min-height: 36px; padding: 0 14px; font-size: var(--text-13); }
+.friend-state { font-size: var(--text-13); color: var(--ink-dim); white-space: nowrap; }
+.friends-empty { display: flex; flex-direction: column; align-items: flex-start; gap: 20px; padding-top: 24px; border-top: 1px solid var(--ivory-16); }
+.friends-empty p { max-width: 46ch; margin: 0; font-size: var(--text-14); line-height: 1.5; color: var(--ink-mid); text-wrap: pretty; }
+
+/* ---------- Party ---------- */
+.party { align-self: start; display: flex; flex-direction: column; gap: 14px; min-width: 0; padding-left: clamp(20px, 3vw, 40px); border-left: 1px solid var(--lc-hair); }
+.party-seats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px 4px; margin: 4px 0 0; padding: 0; list-style: none; }
+.party-seat { position: relative; display: flex; flex-direction: column; align-items: center; gap: 5px; min-width: 0; text-align: center; }
+/* The stools of the table: a name stands inside, as it does there. */
+.party-stool { position: relative; display: grid; place-items: center; width: 76px; height: 76px; }
+.party-stool img { position: absolute; inset: 0; width: 100%; height: 100%; filter: drop-shadow(0 7px 9px rgba(0, 0, 0, 0.6)); transition: filter var(--dur-slow) ease; }
+.party-name { position: relative; max-width: 60px; overflow: hidden; font-size: var(--text-12); font-weight: 600; line-height: 1.3; color: var(--washi-ivory); text-overflow: ellipsis; white-space: nowrap; }
+.party-seat.is-asked img { filter: brightness(0.56) saturate(0.35); }
+.party-seat.is-asked .party-name { color: var(--ink-muted); }
+.party-wait { font-size: var(--text-11); line-height: 1.35; color: var(--ink-muted); }
+.party-drop {
+  position: absolute;
+  top: -12px;
+  right: calc(50% - 50px);
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--ink-dim);
+  cursor: pointer;
+}
+.party-drop svg { box-sizing: content-box; padding: 4px; border: 1px solid var(--line-strong); border-radius: 50%; background: var(--surface-0); }
+.party-drop:hover { color: var(--washi-bright); }
+.party-actions { display: flex; flex-direction: column; align-items: flex-start; gap: 12px; }
+.party-actions .lc-cta { width: 100%; }
+
+@media (max-width: 900px) {
+  .friends { height: 100%; }
+  .friends-body, .friends-body:not(:has(.party)) {
+    display: flex;
+    flex-direction: column;
+    gap: 22px;
+    overflow-y: auto;
+    scrollbar-width: none;
+    -webkit-mask-image: linear-gradient(180deg, #000 calc(100% - 40px), transparent 100%);
+    mask-image: linear-gradient(180deg, #000 calc(100% - 40px), transparent 100%);
+  }
+  .friends-body::-webkit-scrollbar { display: none; }
+  .friends-list { flex: none; overflow: visible; padding: 0 0 40px; -webkit-mask-image: none; mask-image: none; }
+  /* A party that has begun is what one came for, an empty one is only an offer. */
+  .party { flex: none; align-self: stretch; padding: 0; border: 0; }
+  .party:has(.party-seats) { order: -1; }
+  .party-seats { grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); }
+  .friend-row { grid-template-columns: minmax(0, 1fr) auto; min-height: 64px; }
+  .friend-row .friend-league, .friend-row .friend-duel { display: none; }
+  .friend-do .friend-btn { min-height: 44px; }
+}
+@media (max-height: 520px) and (orientation: landscape) {
+  .friends-body, .friends-body:not(:has(.party)) { flex-direction: row; overflow: hidden; }
+  .friends-list { flex: 1; overflow-y: auto; }
+  .party, .party:has(.party-seats) { flex: 0 0 256px; order: 0; overflow-y: auto; scrollbar-width: none; padding-bottom: 40px; }
+  .party-seats { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+
+/* ---------- Lines and plates that come by themselves ---------- */
+.lc-notices {
+  position: absolute;
+  top: calc(var(--lobby-top, 64px) + 8px);
+  left: 50%;
+  z-index: 30;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  width: max-content;
+  max-width: calc(100vw - 32px);
+  translate: -50% 0;
+  pointer-events: none;
+}
+.notice {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  max-width: 100%;
+  padding: 8px 14px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-ui);
+  background: var(--surface-0);
+  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.4);
+  color: var(--ink-soft);
+  font-family: var(--font-ui);
+  pointer-events: auto;
+}
+.notice:has(.notice-buttons) { padding-right: 8px; }
+.notice p { margin: 0; font-size: var(--text-13); font-weight: 500; line-height: 1.4; text-wrap: pretty; }
+.notice-buttons { flex: none; display: flex; gap: 6px; }
+.notice .friend-btn { min-height: 34px; padding: 0 12px; font-size: var(--text-13); }
+.lc-lobby .notice { border-radius: var(--radius-tag); }
+/* At a table they need more room than a short line there, and leave the top line of the phone free. */
+.hud-top-center:has(.notice) { max-width: min(520px, calc(100vw - 20px)); }
+.m-room .hud-top-center:has(.notice) { top: calc(50px + env(safe-area-inset-top, 0px)); }
+@media (max-width: 640px) {
+  .notice:has(.notice-buttons) { flex-direction: column; align-items: stretch; gap: 8px; padding: 10px; }
+  .notice .friend-btn { flex: 1; min-height: 44px; }
+}
+
+/* ---------- Friends over to this table ---------- */
+.invite-window {
+  position: fixed;
+  top: 88px;
+  left: 20px;
+  z-index: var(--layer-popover);
+  zoom: var(--hud-zoom, 1);
+  display: flex;
+  flex-direction: column;
+  width: 284px;
+  max-width: calc(100vw - 20px);
+  max-height: min(420px, calc(var(--app-h) - 108px));
+  padding: 14px 16px 16px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-panel);
+  background: var(--surface-0);
+  box-shadow: var(--shadow-dialog);
+  font-family: var(--font-ui);
+  outline: none;
+  animation: pw-in var(--dur-base) var(--ease-glide);
+}
+.invite-list { flex: 0 1 auto; min-height: 0; margin: 10px 0 14px; padding: 0; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; list-style: none; border-top: 1px solid var(--line); }
+.invite-list::-webkit-scrollbar { display: none; }
+.invite-list li { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 54px; border-bottom: 1px solid var(--line); }
+.invite-list .friend-name { font-size: var(--text-14); }
+.invite-list .friend-btn { flex: none; min-height: 36px; padding: 0 12px; font-size: var(--text-13); }
+.invite-window > .friend-btn { flex: none; }
+.invite-window .pw-text { margin-bottom: 14px; }
+.m-room .invite-window { top: calc(54px + env(safe-area-inset-top, 0px)); left: 10px; max-height: 380px; }
+@media (max-height: 520px) {
+  .invite-window { top: 10px; max-height: calc(var(--app-h) - 20px); }
+}
+@media (pointer: coarse) {
+  .invite-list .friend-btn { min-height: 44px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .invite-window { animation: none; }
+}

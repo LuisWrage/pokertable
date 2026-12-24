@@ -311,7 +311,7 @@ s .lc-qty { text-decoration: inherit; } /* a flex box does not take the line of 
 .lc-top {
   display: grid;
   grid-template-columns: minmax(max-content, 1fr) auto minmax(max-content, 1fr);
-  column-gap: 24px;
+  column-gap: clamp(16px, 2.8vw, 40px);
   align-items: center;
   height: 64px;
   padding: 0 max(var(--lobby-edge), env(safe-area-inset-right, 0px)) 0 max(var(--lobby-edge), env(safe-area-inset-left, 0px));
@@ -729,6 +729,7 @@ s .lc-qty { text-decoration: inherit; } /* a flex box does not take the line of 
 
 .lc-rows { display: flex; flex-direction: column; min-height: 0; font-size: var(--text-14); }
 .lc-row {
+  position: relative;
   display: grid;
   grid-template-columns: 88px minmax(0, 1fr) 150px 84px 112px 84px;
   column-gap: 8px;

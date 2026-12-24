@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useEffect, type ReactNode } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import type { ConnectionStatus, ServerError } from '../../hooks/useRoomConnection';
 
@@ -10,6 +10,8 @@ interface Props {
   notice?: string | null;
   /** Changes when the same notice text is raised again, so it is re-announced. */
   noticeKey?: string | number;
+  /** Plates of friends and parties, below everything about this table. */
+  children?: ReactNode;
 }
 
 const TOAST_MS = 5000;
@@ -37,7 +39,7 @@ function Toast({ err, onDismiss }: { err: ServerError; onDismiss: (key: string) 
 }
 
 /** Top-centre stack: notice, connection plate plus up to 3 error toasts (auto-dismiss after 5 s). */
-export default function ToastStack({ status, errors, dismissError, notice, noticeKey }: Props) {
+export default function ToastStack({ status, errors, dismissError, notice, noticeKey, children }: Props) {
   const shown = errors.slice(-MAX_TOASTS);
   return (
     <div className="hud-top-center" aria-live="polite">
@@ -56,6 +58,7 @@ export default function ToastStack({ status, errors, dismissError, notice, notic
           <Toast key={e.key} err={e} onDismiss={dismissError} />
         ))}
       </AnimatePresence>
+      {children}
     </div>
   );
 }

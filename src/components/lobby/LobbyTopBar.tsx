@@ -4,6 +4,7 @@ import type { SeasonRank } from '../../competitive/tiers';
 import { fmtInt } from '../../utils/format';
 import { LOBBY_VIEWS, MAX_PLAYER_NAME, type LobbyView } from './lobbyState';
 import { LineIcon } from '../competitive/CompIcon';
+import HudIcon from '../hud/HudIcon';
 import Qty from './Qty';
 
 interface Props {
@@ -22,6 +23,8 @@ interface Props {
   initialEditing?: boolean;
   /** Account word beside the name: 'Anmelden' for a guest, 'Konto' when signed in, absent while accounts are off. */
   accountLabel?: string | null;
+  /** Friends who are around, and whether somebody waits for an answer. Absent while accounts are off. */
+  friends?: { online: number; waiting: boolean } | null;
   /** Destinations that need an account first: greyed out with a lock, they still open and say so. */
   lockedView?: LobbyView | null;
 }
@@ -32,7 +35,7 @@ interface Props {
  * The player name is plain type; only a click turns it into an underlined inline edit (Enter / blur saves, Escape
  * cancels).
  */
-export default function LobbyTopBar({ view, onNavigate, bankroll, coins, rank, rp, name, onCommitName, editRequest = 0, initialEditing = false, accountLabel = null, lockedView = null }: Props) {
+export default function LobbyTopBar({ view, onNavigate, bankroll, coins, rank, rp, name, onCommitName, editRequest = 0, initialEditing = false, accountLabel = null, friends = null, lockedView = null }: Props) {
   const [editing, setEditing] = useState(initialEditing);
   const [draft, setDraft] = useState(name);
   const inputRef = useRef<HTMLInputElement>(null);
@@ -100,6 +103,22 @@ export default function LobbyTopBar({ view, onNavigate, bankroll, coins, rank, r
       </nav>
 
       <div className="lc-status">
+        {friends && (
+          <button
+            type="button"
+            className={`lc-friends${view === 'freunde' ? ' is-active' : ''}`}
+            aria-current={view === 'freunde' ? 'page' : undefined}
+            aria-label={`Freunde${friends.online ? `, ${friends.online} online` : ''}${friends.waiting ? ', jemand wartet auf deine Antwort' : ''}`}
+            data-qa="friends-open"
+            onClick={() => onNavigate('freunde')}
+          >
+            <span className={`lc-friends-icon${friends.waiting ? ' is-waiting' : ''}${friends.online ? ' has-online' : ''}`}>
+              <HudIcon name="friends" size={19} stroke={1.5} />
+            </span>
+            <span className="lc-friends-word">Freunde</span>
+            {friends.online > 0 && <span className="lc-num lc-friends-online">{friends.online}</span>}
+          </button>
+        )}
         <Qty className="lc-bankroll" value={fmtInt(bankroll)} unit="Chips" qa="bankroll" />
         <button type="button" className="lc-coins" title="Coins · zum Shop" data-qa="coins" onClick={() => onNavigate('shop')}>
           <img src="/assets/ui/icons/coin.svg" width={15} height={15} alt="" draggable={false} />
