@@ -1,6 +1,6 @@
 import type { TableLayoutMode } from '../utils/actionSession';
 import type { Box, Screen } from './places';
-import type { Topic } from './words';
+import type { Topic } from './lessonWords';
 
 /** What the croupier sees of the page: where things are, and which of them lies under a finger. */
 export const HERO_CARDS = '[data-hero-cards] .kyoto-pcard, .pt-cards--hero .kyoto-pcard';

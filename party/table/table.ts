@@ -9,7 +9,7 @@ import { migrateRoom, type RoomStorageLike } from '../persistence/outbox';
 import { bracketOfCode, buildCompetitiveRoomConfig, buildRoomConfig, parseCompetitiveRoomCode, type SetupStore } from '../roomConfig';
 import { Arrivals } from './arrivals';
 import { Betting } from './betting';
-import { BotNames } from './botNames';
+import { BotNames } from './botNaming';
 import { BotSocial } from './botSocial';
 import { BotTurns } from './botTurns';
 import { Bots } from './bots';

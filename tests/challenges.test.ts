@@ -2,7 +2,7 @@ import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 import { HANDBOOK, MILESTONES, rpOf, stageRp, standingOf, type Line } from '../shared/challenges/handbook';
-import { EMPTY_PROGRESS, progressView } from '../shared/challenges/progress';
+import { EMPTY_PROGRESS, progressView } from '../shared/challenges/seasonProgress';
 import { TASK_RP, TASKS } from '../shared/challenges/tasks';
 import ChallengesView from '../src/components/challenges/ChallengesView';
 import LobbyTopBar from '../src/components/lobby/LobbyTopBar';

@@ -1,4 +1,4 @@
-import type { SessionResult, Tally } from '../../shared/challenges/progress';
+import type { SessionResult, Tally } from '../../shared/challenges/seasonProgress';
 import type { EconomyAdapter } from '../../shared/types/economy';
 import type { CardCode, ChallengeStep, RoomConfig, ServerMessage } from '../../shared/types/protocol';
 import { TOMATO_WINDOW_MS } from '../../shared/utils/tomatoTrigger';

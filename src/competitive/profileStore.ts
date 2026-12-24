@@ -14,7 +14,7 @@ import {
   strikesInWindow,
   type RatholingLocks,
 } from '../../shared/competitive/competitiveEngine';
-import type { ChallengeProgress } from '../../shared/challenges/progress';
+import type { ChallengeProgress } from '../../shared/challenges/seasonProgress';
 import { seasonAt } from '../../shared/competitive/season';
 import { getTier, isTierId, type TierId } from '../../shared/competitive/tiers';
 import type { CompetitiveSessionSettlement } from '../../shared/types/protocol';

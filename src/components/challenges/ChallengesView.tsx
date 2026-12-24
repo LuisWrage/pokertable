@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import { HANDBOOK, MILESTONES, rpOf, standingOf, type Line, type LineId } from '../../../shared/challenges/handbook';
 import { taskById, TASK_RP, type Task } from '../../../shared/challenges/tasks';
-import type { ChallengeProgress } from '../../../shared/challenges/progress';
+import type { ChallengeProgress } from '../../../shared/challenges/seasonProgress';
 import { seasonAt } from '../../../shared/competitive/season';
 import { useNow } from '../../hooks/useNow';
 import { fmtInt, fmtTimeLeft } from '../../../shared/utils/format';

@@ -4,7 +4,7 @@
  */
 import { evaluateHand } from '../shared/engine/pokerEngine';
 import type { LineId } from '../shared/challenges/handbook';
-import type { Tally } from '../shared/challenges/progress';
+import type { Tally } from '../shared/challenges/seasonProgress';
 import type { TaskId } from '../shared/challenges/tasks';
 import type { CardCode } from '../shared/types/protocol';
 

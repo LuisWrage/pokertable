@@ -4,7 +4,7 @@ import type { Navigate } from '../../hooks/useRoute';
 import type { OpenPlayer } from '../../social/openPlayer';
 import { social, useSocial, type Social, type SocialProblem } from '../../social/socialStore';
 import type { Friend, FriendRequest, PartyInvite, PlayerRef } from '../../../shared/social/types';
-import { inviteText, PRESENCE, sortFriends } from '../../social/words';
+import { inviteText, PRESENCE, sortFriends } from '../../social/socialWords';
 import { fmtInt } from '../../../shared/utils/format';
 import { Emblem } from '../competitive/CompIcon';
 import { useAsk } from './FriendActions';

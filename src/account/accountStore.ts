@@ -1,7 +1,7 @@
 import { useSyncExternalStore } from 'react';
 import { matchPlayerId } from '../competitive/matchClient';
 import { getLoadout, setLoadout, subscribeLoadout } from '../cosmetics/loadoutStore';
-import { progress } from '../croupier/progress';
+import { progress } from '../croupier/introProgress';
 import { readProfile, updateProfile } from '../hooks/useCompetitiveProfile';
 import { NAME_KEY } from '../room/roomSession';
 import { deviceStore } from '../utils/browserStorage';

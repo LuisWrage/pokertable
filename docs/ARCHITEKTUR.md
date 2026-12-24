@@ -24,8 +24,8 @@ nur, was der Browser ohnehin weiß, und schickt nie etwas an den Server.
 
 | Frage | Datei |
 | :--- | :--- |
-| Wie weit ist dieser Spieler? | `intro` (die Regel: 10 Hände oder „Hab ich verstanden“), `progress` (gemerkt auf dem Gerät, mit Konto auch dort) |
-| Was erklärt er wann? | `lessons` (welche Erklärung gerade passt), `useLessons` (eine nach der anderen), `words` (alle Texte) |
+| Wie weit ist dieser Spieler? | `intro` (die Regel: 10 Hände oder „Hab ich verstanden“), `introProgress` (gemerkt auf dem Gerät, mit Konto auch dort) |
+| Was erklärt er wann? | `lessons` (welche Erklärung gerade passt), `useLessons` (eine nach der anderen), `lessonWords` (alle Texte) |
 | Wo steht er, was wird beleuchtet? | `screen` (was wo auf dem Bildschirm liegt), `places` (sein Platz und der Zettel), `stage` (rollen, hüpfen, Licht) |
 | Wie sieht er aus? | `figure` (seine Haltungen, sein Gesicht); die Bilder macht `scripts/build-floppy.py` aus dem Foto in `scripts/floppy/` |
 | Wer landet in der Einführungsrunde? | `introRound` |
@@ -50,7 +50,7 @@ liegt in `party/table/`, eine Datei je Thema:
 | :--- | :--- |
 | Wer dabei ist | `connections` (Verbindungen, Passwort), `seating` (hinsetzen, aufstehen), `chairs` (wer welchen Platz bekommt), `hostControls` (Rechte des Hosts), `setup` (Regeln des Tisches) |
 | Die Hand | `dealing` (austeilen), `threeCards` (Drei-Karten-Regel), `betting` (Setzrunden), `handEnd` (Showdown, Auszahlung), `reveal` (Karten zeigen), `settlement` (Buchung), `phaseClock` (die Uhr, die eine Pause anhält) |
-| Bots | `bots` (kommen und gehen), `arrivals` (wann), `companions` (simulierte Freunde, die jemand mitbringt), `botNames`, `botTurns` (spielen), `botSocial` (Sticker, Tomaten) |
+| Bots | `bots` (kommen und gehen), `arrivals` (wann), `companions` (simulierte Freunde, die jemand mitbringt), `botNaming`, `botTurns` (spielen), `botSocial` (Sticker, Tomaten) |
 | Drumherum | `competitive` (Abwesenheit, Rauswurf, Abrechnung), `challenges` (Siege für die Konten zählen), `matchmaking` (Tischsuche), `emotes`, `messages` (was Spieler schicken), `view` (was jeder sehen darf) |
 | Gemeinsam | `table` (der Tisch, der alles verbindet), `model` (Daten), `options` (Zeiten und Grenzen) |
 

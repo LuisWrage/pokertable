@@ -1,6 +1,6 @@
 /** Bookings of finished hands: they survive an outage of the global database and a restart of the room. */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import type { Tally } from '../shared/challenges/progress';
+import type { Tally } from '../shared/challenges/seasonProgress';
 import { D1SeasonBook } from '../worker/seasonBook';
 import { addAccount } from './support/account';
 import { sqliteD1, type FakeD1 } from './support/sqlite';

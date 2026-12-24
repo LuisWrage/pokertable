@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { parseClientMessage } from '../party/clientMessages';
 import { PokerTable } from '../party/pokerTable';
 import { buildRoomConfig, parseSetupFromJson, parseSetupFromQuery } from '../party/roomConfig';
-import { weakestOfThree } from '../shared/engine/threeCards';
+import { weakestOfThree } from '../shared/engine/weakestCard';
 import { createSeededRng } from '../shared/engine/botBrain';
 import type { PublicTableState, ServerMessage } from '../shared/types/protocol';
 

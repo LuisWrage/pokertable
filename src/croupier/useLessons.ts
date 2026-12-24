@@ -3,8 +3,8 @@ import { usePageVisible } from '../hooks/usePageVisible';
 import type { PublicSeatState, PublicTableState } from '../../shared/types/protocol';
 import { fits, isPlaying, isTurnLesson, nextLesson, type LessonId, type Scene } from './lessons';
 import { INTRO_HANDS, isNewcomer } from '../../shared/croupier/intro';
-import { progress, useCroupierProgress } from './progress';
-import { lessonWords, type Words } from './words';
+import { progress, useCroupierProgress } from './introProgress';
+import { lessonWords, type Words } from './lessonWords';
 
 /** One explanation as it is given: its words stay as they were said, even when the hand moves on. */
 export interface Lesson {

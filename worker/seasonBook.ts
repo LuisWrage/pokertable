@@ -1,7 +1,7 @@
 /**
  * RP and challenges of the accounts in the global D1 (table account_seasons, migration global/0009).
  *
- * Every booking has an id and counts once: it reads the row, adds to it (shared/challenges/progress.ts) and writes it back
+ * Every booking has an id and counts once: it reads the row, adds to it (shared/challenges/seasonProgress.ts) and writes it back
  * only if nobody else wrote meanwhile. The row remembers the ids of its last bookings, so a try whose answer got lost is
  * recognised by the next one.
  */
@@ -9,7 +9,7 @@ import { keepsakesOf } from '../shared/challenges/keepsakes';
 import {
   addSession, countTally, EMPTY_PROGRESS, isBooked, progressView, withBooking,
   type ChallengeProgress, type Counted, type SeasonProgress, type SessionResult, type Tally,
-} from '../shared/challenges/progress';
+} from '../shared/challenges/seasonProgress';
 import { seasonAt } from '../shared/competitive/season';
 import { addCareer, EMPTY_CAREER, type Career } from '../shared/social/career';
 import { leagueAt } from '../shared/competitive/seasonLeaderboard';

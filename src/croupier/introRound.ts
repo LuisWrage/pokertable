@@ -1,7 +1,7 @@
 import { tabStore } from '../utils/browserStorage';
 import { randomCode } from '../../shared/utils/randomCode';
 import { isNewcomer } from '../../shared/croupier/intro';
-import { progress } from './progress';
+import { progress } from './introProgress';
 
 const FROM = 'pokerclub:intro-from';
 type From = 'casual' | 'ranked';

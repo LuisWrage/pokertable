@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { Tally } from '../shared/challenges/progress';
+import type { Tally } from '../shared/challenges/seasonProgress';
 import { seasonFieldAt } from '../shared/competitive/seasonField';
 import { MEISTER_TOP_N } from '../shared/competitive/tiers';
 import { EMPTY_CAREER } from '../shared/social/career';

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { LessonId } from '../src/croupier/lessons';
-import { ASK, lessonWords, topicWords, type Topic, type Words } from '../src/croupier/words';
+import { ASK, lessonWords, topicWords, type Topic, type Words } from '../src/croupier/lessonWords';
 import type { PublicTableState } from '../shared/types/protocol';
 import { handOver, handState, seatAt } from './support/handState';
 

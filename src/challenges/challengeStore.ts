@@ -4,7 +4,7 @@ import { adoptStanding } from '../competitive/profileStore';
 import { updateProfile } from '../hooks/useCompetitiveProfile';
 import { askServer, type ServerAnswer } from '../utils/ownServer';
 import { pause } from '../utils/pause';
-import type { ChallengeProgress } from '../../shared/challenges/progress';
+import type { ChallengeProgress } from '../../shared/challenges/seasonProgress';
 
 /** What the server has of the signed-in account (GET /api/challenges). */
 export type AccountProgress = ChallengeProgress & { keepsakes: readonly string[] };

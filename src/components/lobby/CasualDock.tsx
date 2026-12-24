@@ -5,7 +5,7 @@ import { introRoundFor } from '../../croupier/introRound';
 import { splitInviteCode } from '../../../shared/utils/tableCodes';
 import { isUnknownTable } from '../../room/ownTable';
 import { useSocial } from '../../social/socialStore';
-import { companionsOf, listNames } from '../../social/words';
+import { companionsOf, listNames } from '../../social/socialWords';
 import { watchCasual } from '../../room/watchCasual';
 import { recordRecentRoom } from '../../utils/recentRooms';
 import { createTable } from './createTable';

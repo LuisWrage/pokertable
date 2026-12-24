@@ -2,7 +2,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { AveragePlayer } from '../shared/challenges/averagePlayer';
 import { askProgress } from '../src/challenges/challengeStore';
-import { EMPTY_PROGRESS, progressView } from '../shared/challenges/progress';
+import { EMPTY_PROGRESS, progressView } from '../shared/challenges/seasonProgress';
 import { adoptStanding, applySettlement, createDefaultProfile, startSession } from '../src/competitive/profileStore';
 import type { CompetitiveSessionSettlement } from '../shared/types/protocol';
 import type { ServerAnswer } from '../src/utils/ownServer';

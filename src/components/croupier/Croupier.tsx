@@ -5,7 +5,7 @@ import { midX, midY, standAtButton, standAtRest, standBehindCards, standInFront,
 import { HERO_CARDS, actionButtons, findThing, readScreen, restingBox, thingAt, winningCards, type Pointed } from '../../croupier/screen';
 import { createStage, loadFigure, type Stage } from '../../croupier/stage';
 import { useLessons, type Lesson } from '../../croupier/useLessons';
-import { ASK, topicWords, type Topic, type Words } from '../../croupier/words';
+import { ASK, topicWords, type Topic, type Words } from '../../croupier/lessonWords';
 import { useDialog } from '../../hooks/useDialog';
 import { useReducedMotion } from '../../hooks/useReducedMotion';
 import type { PublicSeatState, PublicTableState } from '../../../shared/types/protocol';

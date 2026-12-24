@@ -7,7 +7,7 @@ import { placeWindow, type Zone } from '../../social/placeWindow';
 import { relationTo, useProfile } from '../../social/profiles';
 import { useSocial } from '../../social/socialStore';
 import type { PlayerProfile } from '../../../shared/social/types';
-import { figuresOf, handName, shareText } from '../../social/words';
+import { figuresOf, handName, shareText } from '../../social/socialWords';
 import { fmtInt } from '../../../shared/utils/format';
 import HandCards from '../challenges/HandCards';
 import { Emblem } from '../competitive/CompIcon';

@@ -4,7 +4,7 @@ import type { ItemId } from '../config/catalog.config';
 import type { RimId } from '../cosmetics/loadout';
 import { fmtInt } from '../utils/format';
 import { HANDBOOK, type LineId } from './handbook';
-import type { SeasonProgress } from './progress';
+import type { SeasonProgress } from './seasonProgress';
 
 /** Every hand from one pair to four of a kind won once. */
 const GOLD_SEAM_LINES: readonly LineId[] = HANDBOOK.slice(0, HANDBOOK.findIndex((l) => l.id === 'quads') + 1).map((l) => l.id);

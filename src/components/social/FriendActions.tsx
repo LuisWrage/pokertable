@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { social, useSocial, type SocialProblem } from '../../social/socialStore';
 import type { PlayerRef, Relation } from '../../../shared/social/types';
-import { problemText } from '../../social/words';
+import { problemText } from '../../social/socialWords';
 import HudIcon from '../hud/HudIcon';
 
 interface Props {

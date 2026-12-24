@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { INTRO_HANDS, isNewcomer, mergeIntro } from '../shared/croupier/intro';
-import { createProgress } from '../src/croupier/progress';
+import { createProgress } from '../src/croupier/introProgress';
 import { memoryStorage } from './support/memoryStorage';
 
 const fresh = (storage = memoryStorage(), playedBefore = false) => createProgress(storage, () => playedBefore);

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { addSession, countTally, EMPTY_PROGRESS, isBooked, progressView, withBooking, type SeasonProgress, type Tally } from '../shared/challenges/progress';
+import { addSession, countTally, EMPTY_PROGRESS, isBooked, progressView, withBooking, type SeasonProgress, type Tally } from '../shared/challenges/seasonProgress';
 import { TASKS, tasksAt } from '../shared/challenges/tasks';
 
 const DAY = 24 * 60 * 60 * 1000;

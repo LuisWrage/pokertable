@@ -2,7 +2,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { PokerTable } from '../party/pokerTable';
 import type { SeasonBook, TableAccount } from '../party/table/options';
-import type { SessionResult, Tally } from '../shared/challenges/progress';
+import type { SessionResult, Tally } from '../shared/challenges/seasonProgress';
 import type { CardCode, PlayerActionType, PublicTableState, ServerMessage } from '../shared/types/protocol';
 
 beforeEach(() => { vi.useFakeTimers(); vi.setSystemTime(new Date('2026-12-23T18:00:00Z')); });

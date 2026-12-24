@@ -73,7 +73,7 @@ import ErrorBoundary from '../common/ErrorBoundary';
 import type { CroupierProps } from '../croupier/Croupier';
 import { introFromRanked } from '../../croupier/introRound';
 import { CROUPIER_NAME } from '../../croupier/name';
-import { progress, useCroupierProgress } from '../../croupier/progress';
+import { progress, useCroupierProgress } from '../../croupier/introProgress';
 import { useHandCount } from '../../croupier/useLessons';
 
 /** The helper for new players. A table without him still plays: neither a missing file nor an error in him stops a hand. */
