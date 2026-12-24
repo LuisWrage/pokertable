@@ -16,7 +16,7 @@ export interface CompetitiveTier {
   unlockRp: number;
   /** RP per won big blind (×0.5 base). */
   rpMultiplier: number;
-  /** Extra dampening of RP losses (Basalt forgives a little). */
+  /** Share of the RP a lost big blind takes, measured against what a won one brings. The higher the stake, the stricter. */
   lossMultiplier: number;
   /** Full orbits a player commits to (6-max). */
   requiredOrbits: number;
@@ -43,7 +43,7 @@ export const COMPETITIVE_TIERS: readonly CompetitiveTier[] = [
     maxBuyIn: 2_000,
     unlockRp: 0,
     rpMultiplier: 1.0,
-    lossMultiplier: 0.7,
+    lossMultiplier: 0.5,
     requiredOrbits: 3,
     requiredActiveHands: 18,
     leaveRpPenalty: 15,
@@ -59,7 +59,7 @@ export const COMPETITIVE_TIERS: readonly CompetitiveTier[] = [
     maxBuyIn: 5_000,
     unlockRp: 300,
     rpMultiplier: 1.5,
-    lossMultiplier: 0.9,
+    lossMultiplier: 0.7,
     requiredOrbits: 3,
     requiredActiveHands: 18,
     leaveRpPenalty: 25,
@@ -75,7 +75,7 @@ export const COMPETITIVE_TIERS: readonly CompetitiveTier[] = [
     maxBuyIn: 20_000,
     unlockRp: 800,
     rpMultiplier: 2.2,
-    lossMultiplier: 1.0,
+    lossMultiplier: 0.9,
     requiredOrbits: 4,
     requiredActiveHands: 24,
     leaveRpPenalty: 40,

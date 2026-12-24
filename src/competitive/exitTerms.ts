@@ -18,7 +18,7 @@ export interface ExitTerms {
 export function exitTerms(state: PublicTableState, seatIndex: number, tier: CompetitiveTier): ExitTerms | null {
   const seat = state.seats[seatIndex];
   if (!seat?.competitive) return null;
-  const { sessionBuyInTotal, commitmentFulfilled } = seat.competitive;
+  const { sessionBuyInTotal, sessionBestNetChips, commitmentFulfilled } = seat.competitive;
   const betting = state.street !== 'waiting' && state.street !== 'showdown';
   const canAct = state.seats.filter((s) => s?.status === 'active' && s.hasCards).length;
   const live = betting && seat.hasCards && (seat.status === 'active' || seat.status === 'allin');
@@ -28,7 +28,7 @@ export function exitTerms(state: PublicTableState, seatIndex: number, tier: Comp
     payout: seat.stack,
     leftInPot: live && !waitsForHand ? seat.totalCommitted : 0,
     waitsForHand,
-    rp: calculateSessionRpDelta(seat.stack - sessionBuyInTotal, tier.bigBlind, tier),
+    rp: calculateSessionRpDelta(seat.stack - sessionBuyInTotal, tier.bigBlind, tier, sessionBestNetChips),
     penaltyFree: isPenaltyFreeExit({ commitmentFulfilled, isBroke: seat.stack <= 0 && !waitsForHand, activePlayersCount }),
   };
 }

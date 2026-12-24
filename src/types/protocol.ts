@@ -49,11 +49,13 @@ export interface RoomConfig {
 export interface CompetitiveSeatState {
   /** Chips this player bought in for in this session. */
   sessionBuyInTotal: number;
+  /** Highest net result after a hand of this session, in chips (0 = never ahead). */
+  sessionBestNetChips: number;
   /** Hands the player actively played (own decisions; timeout hands never count). */
   activeHandsPlayed: number;
   requiredActiveHands: number;
   commitmentFulfilled: boolean;
-  /** Live session RP (calculateSessionRpDelta of the current net result). */
+  /** Live session RP (calculateSessionRpDelta of the current and the best net result). */
   escrowRp: number;
   consecutiveTimeoutHands: number;
   isAfk: boolean;

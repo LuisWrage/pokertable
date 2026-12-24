@@ -71,6 +71,8 @@ export interface DepartedPlayer {
 /** Competitive bookkeeping of one seated player (humans and simulated opponents). Server-only. */
 export interface CompetitiveTrack {
   buyInTotal: number;
+  /** Highest net result after a hand of this session, in chips (0 = never ahead). */
+  bestNetChips: number;
   activeHands: number;
   consecutiveTimeoutHands: number;
   isAfk: boolean;

@@ -7,6 +7,7 @@ import { buildSeasonLeaderboard } from '../src/competitive/seasonLeaderboard';
 const DAY = 24 * 60 * 60 * 1000;
 const NOW = Date.UTC(2026, 11, 22, 20);
 const CHALLENGES_FROM = Date.UTC(2026, 11, 23, 23);
+const MILDER_LOSSES_FROM = Date.UTC(2026, 11, 24, 23);
 
 describe('simulated season field', () => {
   it('uses names that also sit at the tables, each once', () => {
@@ -53,10 +54,14 @@ describe('simulated season field', () => {
     const rows = buildSeasonLeaderboard(null, seasonFieldAt(seasonAt(NOW).endMs - 1));
     const league = (id: string) => rows.filter((r) => r.rank.id === id).length;
     expect(league('platin') + league('diamant') + league('meister')).toBeLessThan(rows.length / 4);
-    expect(league('bronze')).toBeGreaterThan(rows.length / 4);
-    // The day they arrive nobody jumps: the first ones only come in with the hands of that evening.
+    // Bronze is the league to grow out of: after the eight months of season 1 some are left in it, no longer most.
+    expect(league('bronze')).toBeGreaterThan(rows.length / 10);
+    expect(league('bronze') + league('silber')).toBeGreaterThan(rows.length / 3);
+    // Neither the challenges nor the milder losses make anybody jump: they start with the hands of that evening.
     const sum = (t: number) => seasonFieldAt(t).reduce((n, p) => n + p.rp, 0);
-    expect(Math.abs(sum(CHALLENGES_FROM + FIELD_STEP_MS) - sum(CHALLENGES_FROM - FIELD_STEP_MS))).toBeLessThan(200);
+    for (const from of [CHALLENGES_FROM, MILDER_LOSSES_FROM]) {
+      expect(Math.abs(sum(from + FIELD_STEP_MS) - sum(from - FIELD_STEP_MS))).toBeLessThan(200);
+    }
   });
 
   it('starts again with every season', () => {
