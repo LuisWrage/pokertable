@@ -373,7 +373,9 @@ describe('room — fill empty seats with bots', () => {
   });
 
   it('fills every free seat, starts with 1 human + bots and never leaks bot hole cards', async () => {
-    const h = makeHarness();
+    // Fixed cards as well: a bot that leaves exactly even has no ledger row, so the count below depends on the hands.
+    const deckRng = createSeededRng(11);
+    const h = makeHarness({}, 7, undefined, () => shuffled(deckRng));
     await h.connect('host', CREATE_BOTS);
     await h.connect('watch');
     expect(h.bots('watch')).toHaveLength(6); // all chairs taken, no hand: no human seated yet
