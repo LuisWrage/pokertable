@@ -1,12 +1,13 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
-import { CARD_BACK_SRC, STONE_SRC, STOOL_SRC, TABLE_SRC } from '../../config/assets';
+import { CARD_BACK_SRC, STONE_SRC, TABLE_SRC } from '../../config/assets';
 import {
   BACKGROUND_SRC,
   BADGE_SRC,
   DECK_BACK_SRC,
   THROW_ART,
   catalogItem,
+  stoolSrc,
   type CosmeticLoadout,
 } from '../../cosmetics/loadout';
 import { useDialog } from '../../hooks/useDialog';
@@ -46,7 +47,7 @@ export interface TryOnSpec {
 /**
  * Atelier try-on: a tap on any piece or set opens this panel (side panel on wide screens, bottom sheet on phones).
  * The stage shows the own seat as it stands at the table: floor, the table rail, two hole cards, the chip stack and a
- * bet, the stool with frame, badge, title and name. Win moment and throw play on open and again on a tap on the stage.
+ * bet, the stool with rim, frame, badge, title and name. Win moment and throw play on open and again on a tap on the stage.
  * Looking is allowed for every piece, locked ones too; wearing stays with the action button.
  */
 export default function AtelierTryOn({ spec, onClose }: { spec: TryOnSpec | null; onClose: () => void }) {
@@ -146,7 +147,7 @@ function TryOnStage({ look, playWin, playThrow, play, onReplay }: {
         <ChipStack variant="playerStack" columns={TRY_STACK} skin={look.chips} />
       </span>
       <span className="lc-try-stool">
-        <img className="lc-try-stool-img" src={STOOL_SRC} alt="" draggable={false} />
+        <img className="lc-try-stool-img" src={stoolSrc(look.rim)} alt="" draggable={false} />
         {look.frame && <span className="lc-stool-ring" data-finish={look.frame} />}
         {look.badge && <img className="lc-try-badge" src={BADGE_SRC[look.badge]} alt="" draggable={false} />}
         <span className="lc-try-name">

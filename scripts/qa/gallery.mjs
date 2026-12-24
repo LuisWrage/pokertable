@@ -146,6 +146,14 @@ const SCENES = {
   'lobby-ranking': async (ctx) => { const page = await lobby(ctx); await press(page, '[data-qa="mode-rangliste"]'); await settle(page, 1100); return page; },
   'lobby-shop': async (ctx) => { const page = await lobby(ctx); await press(page, '[data-qa="mode-shop"]'); await settle(page, 1100); return page; },
   'lobby-tryon': async (ctx) => { const page = await lobby(ctx); await press(page, '[data-qa="mode-shop"]'); await settle(page, 700); await press(page, '[data-qa^="set-open-"]'); await settle(page, 1300); return page; },
+  'lobby-rims': async (ctx) => {
+    const page = await lobby(ctx, { account: SIGNED_IN, challenges: { ...CHALLENGES(), keepsakes: ['rim_bronze', 'rim_silber'] } });
+    await press(page, '[data-qa="mode-shop"]');
+    await page.locator('[data-qa="equip-rim-default"]').evaluate((el) => el.scrollIntoView({ block: 'center' }));
+    await settle(page, 1100);
+    return page;
+  },
+  'lobby-rim-tryon': async (ctx) => { const page = await SCENES['lobby-rims'](ctx); await press(page, '[data-qa="equip-rim-rim_diamant"]'); await settle(page, 900); return page; },
   'lobby-account': async (ctx) => { const page = await lobby(ctx, { account: GUEST }); await press(page, '[data-qa="account"]'); await settle(page, 900); return page; },
   'lobby-summary': async (ctx) => {
     const page = await lobby(ctx, { seed: () => sessionStorage.setItem('kyoto_comp_summary', JSON.stringify({
@@ -161,6 +169,13 @@ const SCENES = {
     await settle(page, 3200);
     return page;
   },
+  'lobby-summary-league': async (ctx) => {
+    const page = await lobby(ctx, { seed: () => sessionStorage.setItem('kyoto_comp_summary', JSON.stringify({
+      settlement: { roomCode: 'COMP-BASALT-QA234', tierId: 'basalt', reason: 'leave', buyInTotal: 1500, payoutChips: 2380, netChips: 880, activeHandsPlayed: 24, requiredActiveHands: 18, commitmentFulfilled: true, escrowRp: 18, escrowForfeited: 0, rpDeduction: 0, rpDelta: 28, penaltyApplied: false, severity: 'none', strikeCount: 0, newLockDurationMs: 0, account: { rpBefore: 285, rpAfter: 313, challengeRp: 0 } },
+      rpBefore: 285, rpAfter: 313, bankrollAfter: 10880, lockedUntil: null })) });
+    await settle(page, 3200);
+    return page;
+  },
   privacy: async (ctx) => { const page = await ctx.open(); await page.goto(`${BASE}/datenschutz.html`); await settle(page, 300); return page; },
   'table-join': async (ctx) => {
     const { page } = await table(ctx, { hero: false, fill: 2, start: false });
@@ -172,6 +187,19 @@ const SCENES = {
   'table-2': (ctx) => table(ctx, { seats: 2 }).then((t) => t.page),
   'table-6': (ctx) => table(ctx, { seats: 6 }).then((t) => t.page),
   'table-9': (ctx) => table(ctx, { seats: 9 }).then((t) => t.page),
+  /** Every league rim around one table, one with a frame and one with a badge on top. */
+  'table-rims': async (ctx) => {
+    const { page, room } = await table(ctx, { seats: 7, start: false, before: (room) => {
+      const rims = ['rim_silber', 'rim_bronze', 'rim_gold', 'rim_platin', 'rim_diamant', 'rim_meister', undefined];
+      room.table.debugServerState().seats.forEach((s, i) => { if (rims[i]) s.rim = rims[i]; });
+      room.table.debugServerState().seats[2].frame = 'frame_vermilion';
+      room.table.debugServerState().seats[4].badge = 'badge_royal_flush';
+    } });
+    // Something has to happen before the table sends the new stools.
+    await room.start();
+    await settle(page, 1700);
+    return page;
+  },
   'table-raise': async (ctx) => {
     const { page } = await table(ctx, { seats: 6 });
     if (await page.locator('[data-qa="col-more"]').isVisible().catch(() => false)) await press(page, '[data-qa="col-more"]');

@@ -247,7 +247,7 @@ export function newPlayerId(): string {
  */
 export function applyLoadout(seat: ServerSeatState, raw: CosmeticLoadout, { account }: Pick<ConnInfo, 'account'>): void {
   const l = sanitizeLoadout(raw, account && account !== 'unreachable' ? account.keepsakes : []);
-  for (const key of ['frame', 'deck', 'throw', 'badge', 'title', 'chips', 'win'] as const) {
+  for (const key of ['rim', 'frame', 'deck', 'throw', 'badge', 'title', 'chips', 'win'] as const) {
     if (l[key]) (seat as unknown as Record<string, unknown>)[key] = l[key];
     else delete seat[key];
   }

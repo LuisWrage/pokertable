@@ -10,7 +10,9 @@ import {
   summaryRpText,
   type SummaryFrame,
 } from '../../competitive/summaryProgression';
-import { getTier } from '../../competitive/tiers';
+import { rimOf } from '../../challenges/keepsakes';
+import { betterRank, getRankForRp, getTier } from '../../competitive/tiers';
+import { RIM_SRC } from '../../cosmetics/loadout';
 import { useDialog } from '../../hooks/useDialog';
 import { useNow } from '../../hooks/useNow';
 import { prefersReducedMotion } from '../../hooks/useReducedMotion';
@@ -103,6 +105,10 @@ export default function CompetitiveSummaryModal({ summary, position, onClose }: 
   const rank = frame.rank;
   const missing = frame.nextRank ? Math.max(0, frame.nextRank.minRp - summary.rpAfter) : 0;
   const percent = Math.round(frame.fraction * 1000) / 10;
+  // A higher league brings its rim. RP and what they bring belong to an account.
+  const leagueOf = (rp: number, place: number | null) => (rp > 0 ? getRankForRp(rp, place) : null);
+  const [before, after] = [leagueOf(summary.rpBefore, null), leagueOf(summary.rpAfter, position)];
+  const climbed = s.account && after && betterRank(before?.id ?? null, after.id) !== (before?.id ?? null) ? after : null;
 
   // Keyboard: the screen itself holds the focus (no ring around the button on arrival). Enter / Space / Escape first
   // fast-forward a running reveal, then continue.
@@ -174,6 +180,12 @@ export default function CompetitiveSummaryModal({ summary, position, onClose }: 
                 <span data-qa="summary-next">Höchste RP-Liga erreicht</span>
               ))}
           </p>
+          {climbed && (
+            <p className={`lc-result-next lc-result-rim${frame.revealNext ? ' is-shown' : ''}`} aria-hidden={!frame.revealNext} data-qa="summary-rim">
+              <img src={RIM_SRC[rimOf(climbed.id)]} alt="" draggable={false} />
+              <span>Der {climbed.name}-Rand gehört dir, zu finden im Shop.</span>
+            </p>
+          )}
         </div>
 
         <dl className="lc-result-strip">

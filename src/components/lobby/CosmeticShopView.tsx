@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from 'react';
-import { KEEPSAKE_TASK } from '../../challenges/keepsakes';
+import { KEEPSAKE_TASK, LEAGUE_GOAL } from '../../challenges/keepsakes';
 import { CARD_BACK_SRC, STONE_SRC, STOOL_SRC } from '../../config/assets';
 import {
   SINGLE_SALE_MIN_CENTS,
@@ -10,6 +10,7 @@ import {
   bundles,
   bundlesOf,
   catalog,
+  type ItemId,
   seasons,
 } from '../../config/catalog.config';
 import {
@@ -23,6 +24,7 @@ import {
   DECK_IDS,
   EMOTE_BAR_SIZE,
   FRAME_IDS,
+  RIM_IDS,
   STICKERS,
   THROW_ART,
   THROW_IDS,
@@ -33,6 +35,7 @@ import {
   emoteBar,
   equipBundle,
   equipState,
+  stoolSrc,
   throwItemId,
   tryOnLook,
   type BackgroundId,
@@ -41,6 +44,7 @@ import {
   type CosmeticLoadout,
   type DeckId,
   type EquipState,
+  type RimId,
   type StickerDef,
   type ThrowId,
   type WinEffectId,
@@ -61,6 +65,7 @@ const CATEGORY_LABEL: Record<string, string> = {
   emote: 'Emote',
   throw: 'Wurf',
   deck: 'Kartenrücken',
+  rim: 'Liga-Rand',
   frame: 'Hocker-Rahmen',
   background: 'Boden',
   badge: 'Abzeichen',
@@ -104,6 +109,7 @@ function lockLabel(state: EquipState, id: string): string {
     const src = item?.sources ?? [];
     if (src.includes('season')) return 'Saison';
     if (src.includes('milestone')) return 'Meilenstein';
+    if (src.includes('league')) return LEAGUE_GOAL[id as ItemId] ?? 'Liga';
     return 'Wochenpass';
   }
   return 'Bald';
@@ -193,10 +199,10 @@ const cardExhibit = (src: string) => (
     </span>
   </span>
 );
-const stoolExhibit = (frame?: string) => (
+const stoolExhibit = (frame?: string, rim?: RimId) => (
   <span className="lc-exhibit lc-exhibit--stool">
     <span className="lc-exhibit-stool">
-      <img src={STOOL_SRC} alt="" draggable={false} />
+      <img src={stoolSrc(rim)} alt="" draggable={false} />
       {frame && <span className="lc-stool-ring" data-finish={frame} />}
     </span>
   </span>
@@ -252,6 +258,10 @@ const DECKS: Choice[] = [
   { value: undefined, itemId: undefined, name: 'Indigo-Raute', exhibit: cardExhibit(CARD_BACK_SRC) },
   ...DECK_IDS.map((id) => catalogChoice(id, id, cardExhibit(DECK_BACK_SRC[id]))),
 ];
+const RIMS: Choice[] = [
+  { value: undefined, itemId: undefined, name: 'Hinoki', exhibit: stoolExhibit() },
+  ...RIM_IDS.map((id) => catalogChoice(id, id, stoolExhibit(undefined, id))),
+];
 const FRAMES: Choice[] = [
   { value: undefined, itemId: undefined, name: 'Ohne Rahmen', exhibit: stoolExhibit() },
   ...FRAME_IDS.map((id) => catalogChoice(id, id, stoolExhibit(id))),
@@ -283,7 +293,7 @@ const FLOORS: Choice[] = [
 ];
 
 const SLOT_LABEL: Partial<Record<keyof CosmeticLoadout, string>> = {
-  deck: 'Kartenrücken', frame: 'Hocker-Rahmen', chips: 'Chip-Set', win: 'Gewinn-Moment', throw: 'Wurf',
+  deck: 'Kartenrücken', rim: 'Liga-Rand', frame: 'Hocker-Rahmen', chips: 'Chip-Set', win: 'Gewinn-Moment', throw: 'Wurf',
   badge: 'Abzeichen', title: 'Titel', background: 'Boden',
 };
 
@@ -299,7 +309,7 @@ function lockNote(state: EquipState, id: string): string | undefined {
   }
   if (state === 'earned') {
     if (item.sources.includes('season')) return 'Wird in der Saison mit Ranglisten-Händen erspielt.';
-    if (item.sources.includes('milestone')) return KEEPSAKE_TASK[item.id] ?? 'Wird als Meilenstein verdient.';
+    if (item.sources.includes('milestone') || item.sources.includes('league')) return KEEPSAKE_TASK[item.id] ?? 'Wird als Meilenstein verdient.';
     return 'Kommt mit dem Wochenpass.';
   }
   if (state === 'soon') return 'Die Grafik folgt. Dann siehst du es hier an deinem Platz.';
@@ -310,14 +320,15 @@ function lockNote(state: EquipState, id: string): string | undefined {
 function pieceThumb(id: string): ReactNode {
   const item = catalogItem(id);
   if (!item) return null;
-  const stool = (over?: ReactNode) => (
+  const stool = (over?: ReactNode, rim?: RimId) => (
     <span className="lc-try-mini-stool">
-      <img src={STOOL_SRC} alt="" draggable={false} />
+      <img src={stoolSrc(rim)} alt="" draggable={false} />
       {over}
     </span>
   );
   switch (item.category) {
     case 'deck': return (DECK_IDS as readonly string[]).includes(id) ? <img src={DECK_BACK_SRC[id as DeckId]} alt="" /> : null;
+    case 'rim': return stool(undefined, id as RimId);
     case 'frame': return (FRAME_IDS as readonly string[]).includes(id) ? stool(<span className="lc-stool-ring" data-finish={id} />) : null;
     case 'chips': return (CHIP_SKIN_IDS as readonly string[]).includes(id) ? (
       <span className="lc-try-mini-chip">
@@ -347,7 +358,7 @@ function itemPrice(id: string | undefined): ReactNode {
   if (!item) return null;
   const single = item.priceCents !== null && item.priceCents >= SINGLE_SALE_MIN_CENTS;
   if (equipState(id) === 'preview' && single) return <><s>{saleLabel(id)}</s> <span className="is-gold">gratis in der Vorschau</span></>;
-  return saleLabel(id) || (item.sources.includes('season') ? 'Saison' : item.sources.includes('milestone') ? 'Meilenstein' : 'Wochenpass');
+  return saleLabel(id) || (item.sources.includes('season') ? 'Saison' : item.sources.includes('milestone') ? 'Meilenstein' : item.sources.includes('league') ? 'Verdient in der Rangliste' : 'Wochenpass');
 }
 
 function buildTryOn(
@@ -445,7 +456,7 @@ function buildTryOn(
 
 /** Catalog items that have no shelf yet (shown as quiet hairline rows). */
 const SHELVED = new Set<string>([
-  ...DECK_IDS, ...FRAME_IDS, ...BADGE_IDS, ...TITLE_IDS, ...BACKGROUND_IDS, ...THROW_IDS.map(throwItemId),
+  ...DECK_IDS, ...RIM_IDS, ...FRAME_IDS, ...BADGE_IDS, ...TITLE_IDS, ...BACKGROUND_IDS, ...THROW_IDS.map(throwItemId),
   ...CHIP_SKIN_IDS, ...WIN_IDS,
   ...STICKERS.flatMap((s) => (s.itemId ? [s.itemId] : [])),
 ]);
@@ -644,6 +655,7 @@ export default function CosmeticShopView({ owned }: { owned: readonly string[] }
       </header>
 
       <Shelf title="Kartenrücken" slot="deck" choices={DECKS} worn={loadout.deck} owned={owned} onTry={setTarget} />
+      <Shelf title="Liga-Rand · verdient mit Ranking Points, bleibt für immer" slot="rim" choices={RIMS} worn={loadout.rim} owned={owned} onTry={setTarget} />
       <Shelf title="Hocker-Rahmen" slot="frame" choices={FRAMES} worn={loadout.frame} owned={owned} onTry={setTarget} />
       <Shelf title="Chip-Set · alle Chips am Tisch, nur in deiner Ansicht" slot="chips" choices={CHIPSETS} worn={loadout.chips} owned={owned} onTry={setTarget} />
       <Shelf title="Gewinn-Moment · nach einem Showdown oder ab 20 BB Pot" slot="win" choices={WINS} worn={loadout.win} owned={owned} onTry={setTarget} />

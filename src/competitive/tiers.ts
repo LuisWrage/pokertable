@@ -159,6 +159,12 @@ export function getRankForRp(rp: number, leaderboardPosition: number | null = nu
   return best;
 }
 
+/** The better of two leagues; null = none reached yet. */
+export function betterRank(a: RankId | null, b: RankId | null): RankId | null {
+  const at = (id: RankId | null) => SEASON_RANKS.findIndex((r) => r.id === id);
+  return at(b) > at(a) ? b : a;
+}
+
 /** Progress towards the next RP rank (Diamant is the last RP step; Meister depends on the leaderboard). */
 export function rankProgress(rp: number): { current: SeasonRank; next: SeasonRank | null; fraction: number; missingRp: number } {
   const current = getRankForRp(rp, null);

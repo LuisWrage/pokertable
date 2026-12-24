@@ -1,7 +1,6 @@
-import { BADGE_SRC, catalogItem } from '../../cosmetics/loadout';
+import { BADGE_SRC, catalogItem, stoolSrc } from '../../cosmetics/loadout';
 import { useEffect, useRef } from 'react';
 import type { PublicSeatState } from '../../types/protocol';
-import { STOOL_SRC } from '../../config/assets';
 import type { SeatActionEvent } from '../../hooks/useSeatActionEvents';
 import { useNow } from '../../hooks/useNow';
 import { fmtOnTable } from '../../utils/format';
@@ -158,9 +157,15 @@ export default function Seat({
           <span className="kyoto-turn-pulse-layer is-mid" />
           <span className="kyoto-turn-pulse-layer is-urgent" />
         </span>
-        {/* Mounted on every stool: the turn hand-over is a cross-fade, never a hard mount / unmount. */}
+        <span className="kyoto-stool-shadow" aria-hidden />
+        {/* Mounted on every stool: the turn hand-over is a cross-fade, never a hard mount / unmount. Under the stool, so
+            the rim covers its inner edge. */}
         <TurnTimerRing deadlineTs={deadlineTs} timerSec={timerSec} hero={isMe} active={isActive && !handOver} />
-        <img className="kyoto-stool-img" src={STOOL_SRC} alt="" draggable={false} />
+        {/* Same box and same drawing area as the ring: a picture in a box of its own is moved to whole pixels by the
+            browser, and the ring would run beside the rim. */}
+        <svg className="kyoto-stool-img" viewBox={RIM_VIEWBOX} aria-hidden>
+          <image href={stoolSrc(seat.rim)} width="100" height="100" />
+        </svg>
         {seat.frame && !allin && !isWinner && !isActive && (
           <span className="kyoto-seat-finish" data-finish={seat.frame} aria-hidden />
         )}
@@ -179,7 +184,7 @@ export default function Seat({
           if (ev.kind === 'bet' || ev.kind === 'raise') {
             return (
               <svg key={ev.id} className="kyoto-raise-sweep" viewBox={RIM_VIEWBOX} style={delay} aria-hidden>
-                <circle cx="50" cy="50" r={RIM_R} fill="none" strokeWidth="2.2" style={delay} />
+                <circle cx="50" cy="50" r={RIM_R} fill="none" strokeWidth="2.8" style={delay} />
               </svg>
             );
           }

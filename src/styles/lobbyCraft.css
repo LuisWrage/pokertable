@@ -957,6 +957,8 @@ s .lc-qty { text-decoration: inherit; } /* a flex box does not take the line of 
   transform: translateY(6px);
   transition: opacity 320ms ease, transform 320ms var(--lc-ease);
 }
+.lc-result-rim { display: flex; align-items: center; justify-content: center; gap: 10px; padding-top: 14px; }
+.lc-result-rim img { flex: none; width: 36px; height: 36px; }
 .lc-result-next.is-shown { opacity: 1; transform: translateY(0); }
 
 /* Broadcast strip: three figures side by side, divided only by fine vertical lines. */

@@ -65,7 +65,7 @@ describe('on the way to a table', () => {
     Object.assign(main, { poker: main.room });
     main.poker.table.connect = connect;
     await main.onConnect({ id: 'c1', send: vi.fn(), close: vi.fn() }, { request: new Request(`${SITE}/parties/main/CASUAL-ABCDEFGH`, { headers: { [ACCOUNT_HEADER]: 'acc_a' } }) });
-    expect(connect).toHaveBeenCalledWith('c1', {}, { id: 'acc_a', rp: 340, leaves: [], keepsakes: [] });
+    expect(connect).toHaveBeenCalledWith('c1', {}, { id: 'acc_a', rp: 340, leaves: [], keepsakes: ['rim_bronze', 'rim_silber'] });
     main.poker.table.dispose();
   });
 });
