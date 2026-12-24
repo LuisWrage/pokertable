@@ -31,7 +31,7 @@ selben Fenster sind derselbe Spieler.
 | Befehl | Was passiert |
 | :--- | :--- |
 | `npm run dev` | Die Seite auf diesem Computer starten |
-| `npm run check` | Alles prüfen: Typen, Code-Regeln, Tests, fertige Seite, die wichtigsten Wege im echten Browser (etwa fünf Minuten) |
+| `npm run check` | Alles prüfen: Typen, Code-Regeln, Tests, fertige Seite, die wichtigsten Wege im echten Browser (fünf bis sechs Minuten) |
 | `npm run check -- --all` | Dasselbe mit allen Browser-Prüfungen |
 | `npm test` | Nur die Tests |
 | `npm run build` | Die fertige Seite nach `dist/` bauen |

@@ -22,6 +22,26 @@ Die Buchstaben sind die Prüfbereiche des Auftrags, `2` steht für die zweite Ru
 | Bilder pro Sekunde | ungebremst überall 60 bis 63; 4-fach gebremst: Handy Austeilen 40, Sticker 48, Fold 53, All-In 57; Desktop Austeilen 43, **Fold 29**, All-In 51 |
 | Einmal-Analyse | 0 unbenutzte Dateien, 132 unnötige Exporte, 35 Import-Kreise, 18 doppelte Stellen (0,64 %) |
 
+## Endstand (24.12.2026)
+
+| Messung | Vorher | Nachher |
+| --- | --- | --- |
+| Tests | 1.552 grün | 1.580 grün, 18 übersprungen wie vorher |
+| Browserprüfungen | 69 von 72 grün | 82 von 82 grün |
+| `npm run check` | nicht gemessen | 5 min 39 s, davon 27 Browserprüfungen |
+| `npm run check -- --all` | 22 min 34 s | 27 min 23 s (zehn Prüfungen mehr) |
+| Größe in kB (gepackt) | Start 422,6 (135,1), Tisch 406,8 (135,5), Floppy 22,7, Atelier 20,7, CSS 243,3 (44,1) | Start 423,9 (135,6), Tisch 407,4 (135,7), Floppy 22,8, Atelier 20,7, CSS 254,1 (44,9) |
+| Bilder pro Sekunde, ungebremst | überall 60 bis 63 | überall 61 bis 63 |
+| Fold am Desktop, 4-fach gebremst | 33 im Mittel aus 8 Läufen | 34 im Mittel aus 8 Läufen, abwechselnd gemessen |
+| Bilder | 56 Ansichten in 16 Größen | dieselben 896 noch einmal, verglichen: nur gewollte Änderungen |
+
+Im großen Durchlauf am Ende waren sechs der 82 Prüfungen rot und wurden einzeln wiederholt, alle grün. Drei lagen an der
+Prüfung und sind verbessert: `type-sizes` las gemischte Farben falsch, die Lesbarkeitsprüfung maß Text unter einem offenen
+Fenster, `public-table-local` bekam den öffentlichen Tisch einer anderen Prüfung angeboten. Drei (`floppy … hand`, `perf`,
+`webkit`) liefen, während nebenbei andere Messungen den Rechner auslasteten; `floppy … hand` läuft jetzt wie die beiden
+anderen allein. Einzelne Bilder zeigen den Tisch mitten im Austeilen, wenn fünf Seiten zugleich fotografiert werden; das
+gab es in den alten Bildern auch.
+
 ## Hält Runde 1 noch? (A)
 
 - A-1 (Host entfernt einen All-In-Spieler) und C-1 (Abrechnung nur einmal): Reparatur probeweise entfernt, der jeweilige Test wird rot. Beide halten.
