@@ -156,6 +156,18 @@ describe('account and device', () => {
     expect(server.asked.filter((a) => a === 'PATCH me')).toHaveLength(1);
   });
 
+  it('takes over a look chosen on another device while it tells something else', async () => {
+    const { server, device, open } = world();
+    const sync = open();
+    await sync.load();
+    server.account = { ...server.account!, loadout: WASHI };
+    sync.rename('Anna');
+    await vi.advanceTimersByTimeAsync(0);
+    expect(device.loadout).toEqual(WASHI);
+    await sync.save();
+    expect(server.account).toMatchObject({ name: 'Anna', loadout: WASHI });
+  });
+
   it('gives in when the account refuses a change, and turns into a guest when the session is over', async () => {
     const { server, device, open } = world();
     const sync = open();

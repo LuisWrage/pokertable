@@ -156,15 +156,18 @@ export function createAccountSync({ ask, device, storage }: Deps) {
     if (answer.kind === 'ok') {
       tries = 0;
       const { account } = answer.body as { account: Account };
-      const wanted = memo()?.newName;
+      const known = memo();
+      const wanted = known?.newName;
       const newName = wanted === change.name ? undefined : wanted;
       // What was told once counts as known, also to a server that has no place for it.
-      const intro = mergeIntro(account.intro ?? NO_INTRO, change.intro ?? memo()?.intro ?? NO_INTRO);
+      const intro = mergeIntro(account.intro ?? NO_INTRO, change.intro ?? known?.intro ?? NO_INTRO);
+      // Worn here is what the account knew until now: whatever it has instead comes from this change or another device.
+      const wornIsKnown = sameLoadout(device.readLoadout(), change.loadout ?? known?.loadout ?? account.loadout);
       remember({ id: account.id, loadout: account.loadout, intro, newName });
       device.learnIntro(intro);
       // The server may have tidied up what it was sent; without this the difference would be sent for ever.
       if (change.name !== undefined && newName === undefined) device.writeName(account.name);
-      if (change.loadout && sameLoadout(device.readLoadout(), change.loadout)) device.writeLoadout(account.loadout);
+      if (wornIsKnown && !sameLoadout(device.readLoadout(), account.loadout)) device.writeLoadout(account.loadout);
       set({ account });
       return save(); // changed again meanwhile
     }

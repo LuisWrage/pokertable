@@ -81,5 +81,7 @@ export function signInWith(provider: ProviderId, link = false) {
 
 export const renameAccount = (name: string) => sync.rename(name);
 export const clearReturned = () => sync.shown();
+/** Asks again who is signed in: another tab may have changed it. */
+export const checkAccount = () => sync.load();
 export const signOut = () => sync.signOut();
 export const deleteAccount = () => sync.remove();
