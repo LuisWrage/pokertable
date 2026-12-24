@@ -13,12 +13,13 @@ import { useReducedMotion } from '../../hooks/useReducedMotion';
 import type { PublicSeatState } from '../../types/protocol';
 import { COMMIT_GLIDE_MS, useBetDraft, type BetDraftApi, type PendingCommit, type StagePt } from '../../hooks/useBetDraft';
 import { betResolutionText } from '../../utils/betRounding';
+import type { ChipSkinId } from '../../cosmetics/loadout';
 import { pointInBetZone } from '../../utils/betZone';
 import { addChips, betSeed, pileColumns, type ChipColumn, type ChipCount, type ChipDenomination } from '../../utils/chipBreakdown';
 import { actionCase, fmtChips } from '../../utils/format';
 import { EASE_GLIDE, betPileMax } from './ChipFlightLayer';
 import GlidingChips from './GlidingChips';
-import ChipStack, { ChipDisc } from './ChipStack';
+import ChipStack, { ChipDisc, PileChipSkin } from './ChipStack';
 import { BET_LINE, DROP_PLAQUE, HERO_STAGE_PILE, STAGE_H_CQW, type Pt, type SlotLayout } from './layout';
 
 interface Props {
@@ -337,38 +338,41 @@ export default function HeroChipBetting({ seat, slot, stack, rowOf, columnPitch,
             className={`kyoto-chip-cluster is-stack is-hero ${live ? 'is-live' : ''}`}
             style={{ '--pitch': `${columnPitch}px` } as VarStyle}
             data-chips="playerStack"
+            data-skin={seat.chips}
             role={live ? 'group' : undefined}
             aria-label={live ? 'Deine Chips: klicken zum Setzen, ziehen zum Werfen' : undefined}
             aria-hidden={live ? undefined : true}
           >
-            {cols.map((col) => (
-              <button
-                key={col.denomination}
-                type="button"
-                className="kyoto-hero-col"
-                style={{ '--ox': col.offsetX } as VarStyle}
-                data-qa="hero-chip-col"
-                data-denom={col.denomination}
-                disabled={!live}
-                tabIndex={live ? 0 : -1}
-                aria-label={`Chip ${fmtChips(col.denomination)} setzen`}
-                onPointerDown={(e) => onPress(e, { kind: 'column', denom: col.denomination })}
-                onClick={(e) => {
-                  // Keyboard activation only (pointer clicks are handled on pointerup).
-                  if (e.detail === 0 && live) ctl?.addChip(col.denomination);
-                }}
-              >
-                <span className="kyoto-chip-col">
-                  <span className="kyoto-chip-ground" />
-                  {Array.from({ length: col.count }, (_, j) => (
-                    <ChipDisc key={j} visual={col.visual} i={j} jitter={col.jitters[j] ?? 0} />
-                  ))}
-                </span>
-                <span className="kyoto-hero-col-val" aria-hidden>
-                  {col.visual.label}
-                </span>
-              </button>
-            ))}
+            <PileChipSkin.Provider value={seat.chips}>
+              {cols.map((col) => (
+                <button
+                  key={col.denomination}
+                  type="button"
+                  className="kyoto-hero-col"
+                  style={{ '--ox': col.offsetX } as VarStyle}
+                  data-qa="hero-chip-col"
+                  data-denom={col.denomination}
+                  disabled={!live}
+                  tabIndex={live ? 0 : -1}
+                  aria-label={`Chip ${fmtChips(col.denomination)} setzen`}
+                  onPointerDown={(e) => onPress(e, { kind: 'column', denom: col.denomination })}
+                  onClick={(e) => {
+                    // Keyboard activation only (pointer clicks are handled on pointerup).
+                    if (e.detail === 0 && live) ctl?.addChip(col.denomination);
+                  }}
+                >
+                  <span className="kyoto-chip-col">
+                    <span className="kyoto-chip-ground" />
+                    {Array.from({ length: col.count }, (_, j) => (
+                      <ChipDisc key={j} visual={col.visual} i={j} jitter={col.jitters[j] ?? 0} />
+                    ))}
+                  </span>
+                  <span className="kyoto-hero-col-val" aria-hidden>
+                    {col.visual.label}
+                  </span>
+                </button>
+              ))}
+            </PileChipSkin.Provider>
           </div>
         </div>
       )}
@@ -390,7 +394,7 @@ export default function HeroChipBetting({ seat, slot, stack, rowOf, columnPitch,
               }
             }}
           >
-            <ChipStack variant="streetBet" columns={pileOf(ctl?.draftChips ?? {})} className="is-staged" />
+            <ChipStack variant="streetBet" columns={pileOf(ctl?.draftChips ?? {})} skin={seat.chips} className="is-staged" />
           </button>
         )}
         {stagingBar && <div className="kyoto-slot-stage-bar">{stagingBar}</div>}
@@ -400,7 +404,7 @@ export default function HeroChipBetting({ seat, slot, stack, rowOf, columnPitch,
       {drag && (
         <motion.div className="kyoto-drag-ghost" style={{ x: gx, y: gy }} data-qa="drag-ghost" data-phase={drag.phase}>
           <div className={`kyoto-drag-lift ${reduce ? '' : 'is-lifted'} ${drag.phase === 'return' ? 'is-landing' : ''}`}>
-            <ChipStack variant="streetBet" columns={drag.columns} />
+            <ChipStack variant="streetBet" columns={drag.columns} skin={seat.chips} />
           </div>
         </motion.div>
       )}
@@ -412,6 +416,7 @@ export default function HeroChipBetting({ seat, slot, stack, rowOf, columnPitch,
           from={g.from ?? HERO_STAGE_PILE}
           to={slot.betChips}
           columns={g.columns}
+          skin={seat.chips}
           end={g.end}
           settled={ctl?.commit?.id !== g.id}
           onDone={() => dropGlide(g.id)}
@@ -424,7 +429,7 @@ export default function HeroChipBetting({ seat, slot, stack, rowOf, columnPitch,
 /** Short overlap after landing so the arriving chips and the real bet pile (the same chips) hand over invisibly. */
 const LAND_LINGER_MS = 80;
 
-function CommitGlide({ from, to, columns, end, settled, onDone }: { from: StagePt; to: Pt; columns: ChipColumn[]; end: ChipColumn[]; settled: boolean; onDone: () => void }) {
+function CommitGlide({ from, to, columns, skin, end, settled, onDone }: { from: StagePt; to: Pt; columns: ChipColumn[]; skin: ChipSkinId | undefined; end: ChipColumn[]; settled: boolean; onDone: () => void }) {
   const reduce = useReducedMotion();
   const p = useMotionValue(reduce ? 1 : 0);
   const [landed, setLanded] = useState(reduce);
@@ -448,7 +453,7 @@ function CommitGlide({ from, to, columns, end, settled, onDone }: { from: StageP
 
   return (
     <motion.div className="kyoto-flight" data-qa="commit-glide" style={{ left: pct(from.x), top: pct(from.y), x, y }}>
-      <GlidingChips variant="streetBet" columns={columns} p={p} end={end} />
+      <GlidingChips variant="streetBet" columns={columns} skin={skin} p={p} end={end} />
     </motion.div>
   );
 }

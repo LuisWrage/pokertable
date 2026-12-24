@@ -61,7 +61,7 @@ Judge looks only by screenshots (`scripts/qa/gallery.mjs`), never by reading the
 - Chips never blink, jump or change size on their way from stack to bet to pot (luis, 2026-12-21: "buggen beim in die Mitte Schieben"). A flight starts and lands exactly on the resting pile; the sweep waits for the last call; the pot counts up when the chips arrive; new board cards come after that (`scripts/qa/chip-motion.mjs`).
 - One value has one colour, a table uses at most four values (luis, 2026-12-22: "die ändern manchmal die Farben"). Chips are only moved (`utils/chipLedger.ts`), a pile is never rebuilt from its amount. They slide below the board and the pot amount and lie in the middle until they leave for the winner (`scripts/qa/chip-colors.mjs`).
 - Chips are never black (luis, 2026-12-21): clay colour lies under every picture, the pictures are loaded with the cards, nothing in a moving pile uses `filter` or `mix-blend-mode` (`scripts/qa/chip-paint.mjs`).
-- A chip set dresses all chips in the wearer's own view; other players' sets are not shown.
+- Every player's stack, bets and flying chips wear their own chip set, for everybody and also for whoever only watches (luis, 2026-12-24: "jeder quasi seinen individuellen Chip-Skin"). The pot wears the set of whoever has put the most into the hand; on equal amounts of whoever was there first (the raiser). It changes only when a sweep lands. A set never changes the colour of a value (`scripts/qa/chip-colors.mjs`).
 
 ## Showdown and win
 - Order: last action, bets to the pot, cards, winner mark, payout. An all-in goes the same way with flop, turn and river one after another (`scripts/qa/showdown.mjs`, `showdown-allin.mjs`).
