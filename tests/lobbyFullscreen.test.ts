@@ -1,4 +1,4 @@
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
@@ -6,8 +6,6 @@ import { describe, expect, it } from 'vitest';
 import {
   createDefaultProfile,
   createLocalProfileRepository,
-  normalizeProfile,
-  PROFILE_STORAGE_KEY,
   type CompetitiveProfile,
 } from '../src/competitive/profileStore';
 import { COMPETITIVE_TIERS, getRank, getTier } from '../src/competitive/tiers';
@@ -52,7 +50,6 @@ const topBar = (view: LobbyView, extra: Record<string, unknown> = {}) =>
       view,
       onNavigate: () => undefined,
       bankroll: 5_000,
-      coins: 0,
       rank: getRank('bronze'),
       rp: 0,
       name: 'Luis',
@@ -287,54 +284,6 @@ describe('buy-in scale', () => {
   });
 });
 
-describe('coins in the competitive profile', () => {
-  it('new profiles start with 0 coins', () => {
-    expect(createDefaultProfile().coins).toBe(0);
-  });
-
-  it('migrates a stored profile from before the coins field to 0 and keeps everything else', () => {
-    const legacy = {
-      playerId: 'p-legacy',
-      displayName: 'Luis',
-      bankroll: 7_250,
-      lastDailyReloadAt: null,
-      rp: 412,
-      seasonId: 'S1',
-      sessionsPlayed: 9,
-      handsPlayed: 240,
-      netBbTotal: 61.5,
-      earlyLeaveTimestamps: [],
-      competitiveLockedUntil: null,
-      ratholingLocks: {},
-      openSession: null,
-    };
-    const storage = memoryStorage({ [PROFILE_STORAGE_KEY]: JSON.stringify(legacy) });
-    const repo = createLocalProfileRepository(storage, () => 5_000);
-    const loaded = repo.load();
-    expect(loaded.coins).toBe(0);
-    expect(loaded).toMatchObject(legacy);
-    // The migrated field is written back with the next save and survives a reload.
-    repo.save({ ...loaded, coins: 120 });
-    expect(JSON.parse(storage.data.get(PROFILE_STORAGE_KEY)!).coins).toBe(120);
-    expect(repo.load().coins).toBe(120);
-  });
-
-  it('repairs broken coin values', () => {
-    expect(normalizeProfile({ coins: 'viele' }, 0).coins).toBe(0);
-    expect(normalizeProfile({ coins: -40 }, 0).coins).toBe(0);
-    expect(normalizeProfile({ coins: 12.9 }, 0).coins).toBe(12);
-    expect(normalizeProfile({ coins: Number.NaN }, 0).coins).toBe(0);
-    expect(normalizeProfile(null, 0).coins).toBe(0);
-  });
-
-  it('ships the mon coin icon', () => {
-    const svg = readFileSync(resolve('public/assets/ui/icons/coin.svg'), 'utf8');
-    expect(svg).toContain('xmlns="http://www.w3.org/2000/svg"');
-    expect(svg).toContain('<rect');
-    expect(topBar('casual')).toContain('/assets/ui/icons/coin.svg');
-  });
-});
-
 describe('Atelier (equip phase, luis 2026-12-21)', () => {
   it('offers an earned piece to its owner on every shelf and keeps it locked for everybody else', () => {
     const status = (owned: string[], id: string) =>
@@ -410,6 +359,13 @@ describe('corner HUD', () => {
     expect(html).toMatch(/>46<\/span><span class="lc-qty-unit">RP</);
     for (const t of monoTexts(html)) expect(t, t).not.toMatch(/RP|Chips|Coins|\s/);
     expect(html).toContain('width="22" height="22" alt="Bronze"');
+  });
+
+  it('shows a guest neither RP nor a league, and no number without its unit', () => {
+    const html = topBar('casual', { bankroll: 4_940, rp: null });
+    expect(html).not.toContain('>RP<');
+    expect(html).not.toContain('alt="Bronze"');
+    expect(monoTexts(html)).toEqual(['4.940']);
   });
 });
 

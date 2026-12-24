@@ -49,8 +49,6 @@ export interface CompetitiveProfile {
   openSession: CompetitiveOpenSession | null;
   /** Ids of the last booked settlements, newest last. */
   bookedSettlements: string[];
-  /** Cosmetic-shop currency (shown only; nothing earns or spends it yet). */
-  coins: number;
 }
 
 export interface CompetitiveProfileRepository {
@@ -80,7 +78,6 @@ export function createDefaultProfile(displayName = ''): CompetitiveProfile {
     ratholingLocks: {},
     openSession: null,
     bookedSettlements: [],
-    coins: 0,
   };
 }
 
@@ -121,7 +118,6 @@ export function normalizeProfile(raw: unknown, now: number): CompetitiveProfile 
           }
         : null,
     bookedSettlements: Array.isArray(r.bookedSettlements) ? r.bookedSettlements.filter((id): id is string => typeof id === 'string').slice(-MAX_BOOKED) : [],
-    coins: Math.max(0, Math.floor(num(r.coins, 0))),
   };
 }
 

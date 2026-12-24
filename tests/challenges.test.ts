@@ -77,7 +77,7 @@ describe('a line on the Challenges page', () => {
 describe('Competitive without an account', () => {
   const nav = (lockedView: 'competitive' | null) =>
     renderToStaticMarkup(
-      createElement(LobbyTopBar, { view: 'casual', onNavigate: () => undefined, bankroll: 0, coins: 0, rank: getRank('bronze'), rp: 0, name: 'Luis', onCommitName: () => undefined, lockedView }),
+      createElement(LobbyTopBar, { view: 'casual', onNavigate: () => undefined, bankroll: 0, rank: getRank('bronze'), rp: 0, name: 'Luis', onCommitName: () => undefined, lockedView }),
     );
   it('is greyed out with a lock and still opens', () => {
     expect(nav('competitive')).toMatch(/lc-nav-item is-locked"[^>]*data-qa="mode-competitive"/);
