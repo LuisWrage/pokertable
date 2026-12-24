@@ -1,7 +1,7 @@
 /**
  * Cosmetics round 2 end to end: Atelier (sets, chip sets, win moments, season lock, "others subtle" switch) and a
- * heads-up table where both players wear chip sets and win moments. Checks: the viewer's own chip set dresses every
- * chip of the table (stacks, bets, flights and pot) and no second look mixes in; Sora's sakura wind and the hero's ink
+ * heads-up table where both players wear chip sets and win moments. Checks: both chip sets
+ * are on the table, each on the stack of its player; Sora's sakura wind and the hero's ink
  * ensō mount on a win.
  *   node scripts/qa/cosmetics.mjs [WxH,...] [tag]
  */
@@ -161,7 +161,7 @@ for (const [w, h] of sizes) {
     pot: document.querySelectorAll('[data-chips="centerPot"] .kyoto-chip-skin').length,
     srcs: [...new Set([...document.querySelectorAll('.kyoto-chip-skin')].map((i) => new URL(i.src).pathname))],
   }));
-  check(skins.all > 0 && skins.srcs.length === 1 && skins.srcs[0].includes('skin-copper-ivory'), `${id} the viewer's own chip set on every chip, no second one ${JSON.stringify(skins)}`);
+  check(skins.srcs.length === 2 && ['skin-copper-ivory', 'skin-pearl'].every((s) => skins.srcs.some((src) => src.includes(s))), `${id} the hero and Sora each play with their own chip set ${JSON.stringify(skins)}`);
   await page.screenshot({ path: `${OUT}/table-${id}-preflop.png` });
 
   async function playToShowdown(tag, riverBet) {
@@ -191,7 +191,7 @@ for (const [w, h] of sizes) {
   const e1 = await playToShowdown('sora-wins', true);
   check(e1.includes('win_sakura_wind'), `${id} Sora's sakura wind plays ${e1}`);
   const fl = await page.evaluate(() => ({ flights: window.__fl.flights, skinned: [...window.__fl.skinned], bare: window.__fl.bare }));
-  check(fl.flights > 0 && fl.skinned.length === 1 && fl.bare === 0, `${id} every flying chip has the same look as the lying ones ${JSON.stringify(fl)}`);
+  check(fl.flights > 0 && fl.skinned.length === 2 && fl.bare === 0, `${id} every flying chip wears the set of one of the two players ${JSON.stringify(fl)}`);
   await page.waitForTimeout(4500);
   if (room.state().street === 'waiting' || room.state().street === 'showdown') await room.start().catch(() => {});
   await settle(page, 1500);

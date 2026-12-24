@@ -2,6 +2,7 @@ import { AnimatePresence, motion } from 'framer-motion';
 import ChipStack from './ChipStack';
 import { AmountText } from './BetTag';
 import type { ChipColumn } from '../../utils/chipBreakdown';
+import type { ChipSkinId } from '../../cosmetics/loadout';
 import type { CenterLayout } from './layout';
 
 interface Props {
@@ -10,6 +11,8 @@ interface Props {
   potTotal: number;
   /** Collected chips in the middle (lag behind until the street sweep has landed). */
   pile: ChipColumn[];
+  /** Chip set of whoever put in the most. */
+  skin: ChipSkinId | undefined;
   /** Changes each time a street sweep lands: the plate lights up once, softly. */
   pulseKey: number;
   /** "Pot" or "3 Pots" (utils/potLine.ts). */
@@ -22,12 +25,12 @@ interface Props {
 }
 
 /** Architectural pot plate (hairline, 2px corners) plus the collected-pot clay chips. */
-export default function PotCluster({ center, potTotal, pile, pulseKey, word, text, detail, betsBeside }: Props) {
+export default function PotCluster({ center, potTotal, pile, skin, pulseKey, word, text, detail, betsBeside }: Props) {
   return (
     <>
       {/* The server clears the pot with the result; the chips lie there until they leave for the winner. */}
       <div className="pt-at kyoto-z-pot" style={{ left: `${center.potChips.x}%`, top: `${center.potChips.y}%` }}>
-        <ChipStack variant="centerPot" columns={pile} />
+        <ChipStack variant="centerPot" columns={pile} skin={skin} />
       </div>
       <div className="pt-at kyoto-z-pot-amount kyoto-pot-zone" style={{ left: `${center.potPlaque.x}%`, top: `${center.potPlaque.y}%` }}>
         <AnimatePresence>

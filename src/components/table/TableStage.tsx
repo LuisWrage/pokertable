@@ -14,7 +14,7 @@ import { useDealLead } from '../../config/cardMotion';
 import { useBoardLead, useSeatActionEvents, type SeatActionEvent } from '../../hooks/useSeatActionEvents';
 import { betSeed, buildHeroRow, buildStackPile, pileColumns, tableChips } from '../../utils/chipBreakdown';
 import ChipFlightLayer, { EASE_GLIDE, WIN_LABEL_MS, betPileMax, useChipFlights } from './ChipFlightLayer';
-import ChipStack, { TableChipSkin } from './ChipStack';
+import ChipStack from './ChipStack';
 import { EmptySeat } from './EmptySeat';
 import { HandHighlightProvider } from './handHighlightContext';
 import HeroChipBetting from './HeroChipBetting';
@@ -146,7 +146,7 @@ export default function TableStage({
   const columnPitch = Math.max((30 * stageW) / 1440, compactRow ? 20 : 24);
   const heroRow = (available: number, stack: number, seatIndex: number) =>
     buildHeroRow(available, stack, chipSet, seatIndex, { columns: compactRow ? 3 : 4, pitch: (columnPitch * 1440) / stageW });
-  const { flights, winLabels, betHold, stackHold, betChips, potPile, potPulse, removeFlight } = useChipFlights(state, events, slotOf, center, {
+  const { flights, winLabels, betHold, stackHold, betChips, potPile, potSkin, potPulse, removeFlight } = useChipFlights(state, events, slotOf, center, {
     ownGlide: betDraft?.ownGlideRef,
     stackPile: (seatIndex, stack) => (seatIndex === mySeatIndex ? heroRow(stack, stack, seatIndex) : undefined),
   });
@@ -255,7 +255,6 @@ export default function TableStage({
 
   return (
     <HandHighlightProvider>
-    <TableChipSkin.Provider value={heroSeat?.chips}>
     <div className="kyoto-viewport kyoto-viewport--live" data-room-floor>
       <div className="kyoto-stage" data-room-table ref={stageRef}>
         <div className="kyoto-table-wrap" style={{ left: pct(TABLE_FRAME.centerX), top: pct(TABLE_FRAME.centerY), width: pct(TABLE_FRAME.widthPct) }}>
@@ -278,6 +277,7 @@ export default function TableStage({
           center={center}
           potTotal={state.potTotal}
           pile={potPile}
+          skin={potSkin}
           pulseKey={potPulse}
           word={potWord(state.sidePots)}
           text={fmt(state.potTotal)}
@@ -348,7 +348,7 @@ export default function TableStage({
             )}
             {!isMe && shownStack > 0 && (
               <div className="pt-at kyoto-z-stack" style={at(slot.stackChips)}>
-                <ChipStack variant="playerStack" columns={buildStackPile(shownStack, chipSet, seat.seatIndex)} />
+                <ChipStack variant="playerStack" columns={buildStackPile(shownStack, chipSet, seat.seatIndex)} skin={seat.chips} />
               </div>
             )}
 
@@ -460,7 +460,7 @@ export default function TableStage({
             {/* Street bet: clay chips + hairline amount (chips arrive via ChipFlightLayer) */}
             {shownBet > 0 && (
               <div key={`bet-${state.handId}-${state.street}-${seat.playerId}`} className="pt-at kyoto-z-bet" style={at(slot.betChips)} data-bet-seat={seat.seatIndex}>
-                <ChipStack variant="streetBet" columns={pileColumns(betChips(seat.seatIndex, shownBet), betPileMax(slot), betSeed(seat.seatIndex))} />
+                <ChipStack variant="streetBet" columns={pileColumns(betChips(seat.seatIndex, shownBet), betPileMax(slot), betSeed(seat.seatIndex))} skin={seat.chips} />
                 <BetTag text={fmt(shownBet)} side={!!slot.betCompact} />
               </div>
             )}
@@ -567,7 +567,6 @@ export default function TableStage({
       )}
       </div>
     </div>
-    </TableChipSkin.Provider>
     </HandHighlightProvider>
   );
 }

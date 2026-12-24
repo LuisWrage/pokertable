@@ -6,8 +6,7 @@ import { catalog, seasonPhase, type ItemId } from '../config/catalog.config';
  * Equip phase (no purchases yet). Shared by client and room server.
  *
  * A loadout is what a player wears at the table: rim of the stool, stool frame, card back, chip set, win moment, stickers, throw motif,
- * badge and title. Everybody at the table sees them; the floor and the chip set stay in the own view (all chips of one
- * table look alike).
+ * badge and title. Everybody at the table sees them; only the floor stays in the own view.
  * `equipState` decides per item whether it can be worn right now:
  * - base items are always free,
  * - purchasable items with a finished asset are open during the preview phase (`PREVIEW_OPEN`),
@@ -27,7 +26,7 @@ export const RIM_IDS = ['rim_bronze', 'rim_silber', 'rim_gold', 'rim_platin', 'r
 export const DECK_IDS = [
   'deck_indigo_wave', 'deck_washi_minimal', 'deck_kintsugi', 'deck_kitsune', 'deck_asanoha', 'deck_yuki', 'deck_sakura',
 ] as const;
-/** Chip sets: a glaze / inlay layer over every chip of the table, in the own view. Value colours never change. */
+/** Chip sets: a glaze / inlay layer over the chips of whoever wears it, for everybody. Value colours never change. */
 export const CHIP_SKIN_IDS = ['chips_pearl', 'chips_sumi_lacquer', 'chips_copper_ivory', 'chips_snow'] as const;
 /** Win moments with a finished effect (the others wait for their art and stay "Bald" in the catalog). */
 export const WIN_IDS = ['win_sakura_wind', 'win_ink_stroke', 'win_gold_seam'] as const;
@@ -152,7 +151,7 @@ export interface CosmeticLoadout {
   title?: TitleId;
   /** Floor around the table, in the player's own view only (never sent to the table). */
   background?: BackgroundId;
-  /** Glaze / inlay over the seat's own chips (stack and bets; the pot stays neutral). */
+  /** Glaze / inlay over the seat's own chips (stack and bets). The pot wears the set of whoever put in the most. */
   chips?: ChipSkinId;
   /** Short effect at the stool when this player wins a showdown or a big pot. */
   win?: WinEffectId;
