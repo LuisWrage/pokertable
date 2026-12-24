@@ -54,12 +54,12 @@ export interface OwnGlide {
   chips: ChipCount;
 }
 
-export interface BetNotice {
+interface BetNotice {
   key: number;
   text: string;
 }
 
-export interface CommitOptions {
+interface CommitOptions {
   from?: StagePt | null;
   /** Dragged chips that are not the staged pile (a single chip off the stack). */
   chips?: ChipCount;

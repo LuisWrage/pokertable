@@ -43,7 +43,7 @@ import { computeShowdown, lookFor } from './showdown';
  * seat: right of the stool (the status line lies above). Bottom row: below the stool, on the dark floor (above lie
  * the bright rail and that seat's cards). Everyone else: above the stool.
  */
-export function calloutSide(stool: { x: number; y: number }, isMe: boolean): 'above' | 'below' | 'right' {
+function calloutSide(stool: { x: number; y: number }, isMe: boolean): 'above' | 'below' | 'right' {
   if (isMe) return 'right';
   if (stool.y < 16 && Math.abs(stool.x - 50) < 6) return 'right';
   if (stool.y > 62) return 'below';

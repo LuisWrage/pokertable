@@ -1,4 +1,4 @@
-import { fmtChips } from '../../shared/utils/format';
+import { fmtInt } from '../../shared/utils/format';
 import { evaluateRaiseLegality, isActionIdempotentValid, type ServerSeatState } from '../../shared/engine/pokerEngine';
 import type { ClientMessage, PlayerActionType } from '../../shared/types/protocol';
 import type { ActionError, ActionSource, BettingStreet, PlayerMeta } from './model';
@@ -165,7 +165,7 @@ export class Betting {
         label = 'Fold';
         break;
       case 'check':
-        if (toCall > 0) return { code: 'CANNOT_CHECK', message: `Check geht nicht, es sind ${fmtChips(toCall)} zu callen.` };
+        if (toCall > 0) return { code: 'CANNOT_CHECK', message: `Check geht nicht, es sind ${fmtInt(toCall)} zu callen.` };
         label = 'Check';
         break;
       case 'call':
@@ -192,7 +192,7 @@ export class Betting {
         const isAllIn = target === maxTotal;
         if (target <= highBet) {
           if (!isAllIn) {
-            return { code: 'RAISE_TOO_SMALL', message: `Du musst mindestens auf ${fmtChips(this.table.state.minRaiseTo)} erhöhen.` };
+            return { code: 'RAISE_TOO_SMALL', message: `Du musst mindestens auf ${fmtInt(this.table.state.minRaiseTo)} erhöhen.` };
           }
           // All-in for no more than the call amount = calling all-in.
           pay = seat.stack;
@@ -214,7 +214,7 @@ export class Betting {
           isAllIn,
         });
         if (!legality.isValid) {
-          return { code: 'RAISE_TOO_SMALL', message: `Du musst mindestens auf ${fmtChips(this.table.state.minRaiseTo)} erhöhen.` };
+          return { code: 'RAISE_TOO_SMALL', message: `Du musst mindestens auf ${fmtInt(this.table.state.minRaiseTo)} erhöhen.` };
         }
         pay = target - seat.currentBet;
         recorded = isAllIn ? 'allin' : action;

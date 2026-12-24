@@ -9,7 +9,7 @@ import { cardRank, getHeroHandHighlight } from './handHighlight';
 /** How long an earned tomato stays throwable (it also ends with the next hand, or after the throw). */
 export const TOMATO_WINDOW_MS = 15_000;
 /** Minimum pot (in big blinds) for a lost Top Pair / Overpair to count as a bad beat. */
-export const TOMATO_TOP_PAIR_MIN_POT_BB = 20;
+const TOMATO_TOP_PAIR_MIN_POT_BB = 20;
 
 export type TomatoTriggerInput =
   | {
@@ -61,12 +61,12 @@ function isCombo(hole: CardCode[], a: Rank, b: Rank, suited?: boolean): boolean 
 }
 
 /** Premium starting hand for the bad-beat rule: JJ+ or AK. */
-export function isPremiumStartingHand(hole: CardCode[]): boolean {
+function isPremiumStartingHand(hole: CardCode[]): boolean {
   return isPocketPairAtLeast(hole, 'J') || isCombo(hole, 'A', 'K');
 }
 
 /** Painful preflop fold: 99+, AK, AQs, KQs. */
-export function isPainfulPreflopFold(hole: CardCode[]): boolean {
+function isPainfulPreflopFold(hole: CardCode[]): boolean {
   return (
     isPocketPairAtLeast(hole, '9') ||
     isCombo(hole, 'A', 'K') ||
@@ -79,7 +79,7 @@ export function isPainfulPreflopFold(hole: CardCode[]): boolean {
  * Two Pair or better that uses at least one hole card (a pair or two pair that lies entirely on the board
  * belongs to everyone and does not count).
  */
-export function hasTwoPairPlus(hole: CardCode[], board: CardCode[]): boolean {
+function hasTwoPairPlus(hole: CardCode[], board: CardCode[]): boolean {
   if (board.length < 3) return false;
   const hl = getHeroHandHighlight(hole, board);
   if (!hl || !TWO_PAIR_PLUS.has(hl.label)) return false;
@@ -90,7 +90,7 @@ export function hasTwoPairPlus(hole: CardCode[], board: CardCode[]): boolean {
  * Top Pair (a hole card pairs the highest board card) or Overpair (pocket pair above every board card).
  * Postflop only.
  */
-export function hasTopPairOrOverpair(hole: CardCode[], board: CardCode[]): boolean {
+function hasTopPairOrOverpair(hole: CardCode[], board: CardCode[]): boolean {
   if (board.length < 3 || hole.length !== 2) return false;
   const top = Math.max(...board.map(rankOf));
   const [a, b] = [rankOf(hole[0]!), rankOf(hole[1]!)];

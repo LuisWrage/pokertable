@@ -32,8 +32,8 @@ import { INTRO_HANDS, type IntroProgress } from '../shared/croupier/intro';
 import { forgetFriends } from './friendBook';
 import { logFailure } from './logFailure';
 
-export type ProviderId = 'google' | 'discord';
-export const PROVIDERS: readonly ProviderId[] = ['google', 'discord'];
+type ProviderId = 'google' | 'discord';
+const PROVIDERS: readonly ProviderId[] = ['google', 'discord'];
 
 export interface AccountEnv {
   LEDGER_DB?: D1Like;
@@ -50,13 +50,13 @@ export interface AccountEnv {
   OAUTH_MOCK_BASE?: string;
 }
 
-export const SESSION_TTL_MS = 180 * 24 * 3600 * 1000;
+const SESSION_TTL_MS = 180 * 24 * 3600 * 1000;
 export const STATE_TTL_MS = 10 * 60 * 1000;
 /** Upper bound of pending sign-ins in D1. Beyond it the oldest makes room, so a flood neither grows the table nor locks anybody out. */
 export const MAX_OPEN_STATES = 2000;
 /** A fresh account takes the guest's name only within this window after its creation. */
 export const FRESH_ACCOUNT_MS = 15 * 60 * 1000;
-export const MAX_NAME = 16;
+const MAX_NAME = 16;
 const MAX_BODY_BYTES = 16 * 1024;
 const MAX_SNAPSHOT_BYTES = 4096;
 const GUEST_ID = /^[A-Za-z0-9_-]{8,64}$/;
@@ -64,7 +64,7 @@ const STATE_COOKIE = 'pt_oauth';
 
 type Json = Record<string, unknown>;
 
-export interface AccountView {
+interface AccountView {
   id: string;
   name: string;
   loadout: CosmeticLoadout;
@@ -75,7 +75,7 @@ export interface AccountView {
   createdMs: number;
 }
 
-export interface GuestCarry {
+interface GuestCarry {
   matchId?: string;
   competitiveId?: string;
   name?: string;
@@ -96,7 +96,7 @@ interface ProviderSpec {
   identity(body: Json): { subject: string; name: string } | null;
 }
 
-export function providerSpec(p: ProviderId, mockBase?: string): ProviderSpec {
+function providerSpec(p: ProviderId, mockBase?: string): ProviderSpec {
   const m = mockBase?.replace(/\/$/, '');
   if (p === 'google') {
     return {
@@ -126,12 +126,12 @@ function credentials(env: AccountEnv, p: ProviderId): { id: string; secret: stri
   return id && secret ? { id, secret } : null;
 }
 
-export const configuredProviders = (env: AccountEnv) => PROVIDERS.filter(p => credentials(env, p));
+const configuredProviders = (env: AccountEnv) => PROVIDERS.filter(p => credentials(env, p));
 const isProvider = (v: string): v is ProviderId => (PROVIDERS as readonly string[]).includes(v);
 
 /* ------------------------------------------------------------------ small helpers */
 
-export function b64url(bytes: Uint8Array): string {
+function b64url(bytes: Uint8Array): string {
   let s = '';
   for (const b of bytes) s += String.fromCharCode(b);
   return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
@@ -143,7 +143,7 @@ async function sha256(text: string): Promise<Uint8Array> {
   return new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text)));
 }
 
-export function cleanName(raw: unknown): string {
+function cleanName(raw: unknown): string {
   if (typeof raw !== 'string') return '';
   // Control characters out, whitespace collapsed (same rule as the lobby's cleanPlayerName).
   return raw.replace(/[\u0000-\u001f\u007f]/g, '').replace(/\s+/g, ' ').trim().slice(0, MAX_NAME);
@@ -151,7 +151,7 @@ export function cleanName(raw: unknown): string {
 
 const fail = (code: string, status: number) => json({ error: code }, status);
 
-export function cookieName(secure: boolean, base = 'pt_session'): string {
+function cookieName(secure: boolean, base = 'pt_session'): string {
   // __Host- needs Secure; plain http (wrangler dev on localhost) uses the bare name.
   return secure ? `__Host-${base}` : base;
 }
@@ -173,7 +173,7 @@ function cookie(base: string, value: string | null, secure: boolean, maxAgeMs: n
 }
 
 /** Reads the guest carry defensively: anything malformed is simply left out. */
-export function parseGuest(raw: unknown): GuestCarry {
+function parseGuest(raw: unknown): GuestCarry {
   if (!raw || typeof raw !== 'object') return {};
   const g = raw as Json;
   const out: GuestCarry = {};
@@ -203,7 +203,7 @@ function readIntro(raw: unknown): IntroProgress | null {
 
 interface Ctx { db: D1Like; now: number; secure: boolean; origin: string }
 
-export async function accountView(db: D1Like, id: string): Promise<AccountView | null> {
+async function accountView(db: D1Like, id: string): Promise<AccountView | null> {
   const row = await db.prepare(`SELECT p.id, p.display_name AS name, p.created_ms AS created,
       (SELECT loadout FROM account_loadouts WHERE account_id = p.id) AS loadout,
       (SELECT hands FROM account_intro WHERE account_id = p.id) AS hands,
@@ -241,7 +241,7 @@ async function newSession(db: D1Like, accountId: string, now: number): Promise<{
 }
 
 /** Links the device's guest ids, adopts its loadout (default look only) and, for a fresh account, its name. */
-export function guestStatements(db: D1Like, now: number, accountId: string, guest: GuestCarry): D1PreparedLike[] {
+function guestStatements(db: D1Like, now: number, accountId: string, guest: GuestCarry): D1PreparedLike[] {
   const out: D1PreparedLike[] = [];
   const snapshot = JSON.stringify({ name: guest.name ?? null, loadout: guest.loadout ?? null, profile: guest.profile ? JSON.parse(guest.profile) : null });
   const link = (guestId: string, kind: 'match' | 'competitive', withSnapshot: boolean) =>

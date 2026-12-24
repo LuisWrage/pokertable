@@ -22,7 +22,7 @@ import LedgerDrawer from '../drawers/LedgerDrawer';
 import { roomUrl, type Navigate } from '../../hooks/useRoute';
 import { recordRecentRoom } from '../../utils/recentRooms';
 import { copyText } from '../../utils/copyText';
-import { fmtAmount, fmtChips } from '../../../shared/utils/format';
+import { fmtAmount, fmtInt } from '../../../shared/utils/format';
 import TableStage from '../table/TableStage';
 import TableEdgeGlow from '../table/TableEdgeGlow';
 import { computeActionOptions } from '../common/game';
@@ -480,7 +480,7 @@ export default function RoomShell({ roomCode, inviteKey, navigate }: Props) {
   if (mobilePortrait) {
     // In big blinds the line reads "0,5 / 1 BB": the unit always belongs to the numbers in front of it.
     const inBB = (v: number) => (v / Math.max(1, bigBlind)).toLocaleString('de-DE', { maximumFractionDigits: 2 });
-    const blindsOf = showBB ? inBB : fmtChips;
+    const blindsOf = showBB ? inBB : fmtInt;
     const blinds = `${blindsOf(state.config.smallBlind)} / ${blindsOf(state.config.bigBlind)}`;
     const iosHint = !mobile.isStandalone && !mobile.canRequestFullscreen;
     return (
@@ -627,7 +627,7 @@ export default function RoomShell({ roomCode, inviteKey, navigate }: Props) {
       <div className="kyoto-hud-head">
       <CornerPlaque
         roomCode={inviteCode}
-        blindsLabel={`${fmtChips(state.config.smallBlind)} / ${fmtChips(state.config.bigBlind)}`}
+        blindsLabel={`${fmtInt(state.config.smallBlind)} / ${fmtInt(state.config.bigBlind)}`}
         showBB={showBB}
         copied={inviteCopied}
         onCopy={invite}

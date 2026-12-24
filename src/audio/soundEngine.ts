@@ -37,7 +37,7 @@ export type SoundEvent =
   | 'sliderTick';
 
 /** Names used before the foley engine; still accepted and mapped onto the new events. */
-export type LegacySoundName = 'checkKnock' | 'potWin' | 'turnPing' | 'emojiPop' | 'foldSlide' | 'feltTap';
+type LegacySoundName = 'checkKnock' | 'potWin' | 'turnPing' | 'emojiPop' | 'foldSlide' | 'feltTap';
 
 export type PokerSoundName = SoundEvent | LegacySoundName;
 
@@ -68,7 +68,7 @@ interface SoundSpec {
   synth?: SynthName;
 }
 
-export const AUDIO_BASE = '/assets/audio/';
+const AUDIO_BASE = '/assets/audio/';
 
 /** Mix hierarchy: quiet UI ticks at the bottom, the all-in push on top. */
 export const SOUND_SPECS: Record<SoundEvent, SoundSpec> = {

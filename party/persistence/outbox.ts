@@ -23,7 +23,7 @@ import { sha256Hex } from './digest';
 import type { LedgerContext } from './context';
 
 export type SqlValue = string | number | null | ArrayBuffer;
-export interface SqlCursorLike<T> extends Iterable<T> { toArray(): T[] }
+interface SqlCursorLike<T> extends Iterable<T> { toArray(): T[] }
 export interface SqlStorageLike {
   exec<T = Record<string, SqlValue>>(query: string, ...bindings: SqlValue[]): SqlCursorLike<T>;
 }
@@ -39,7 +39,7 @@ export type IngestOutcome =
   | { status: 'gap'; missingSeq: number }
   | { status: 'error'; error: string };
 
-export const BACKOFF_BASE_MS = 1_000;
+const BACKOFF_BASE_MS = 1_000;
 export const BACKOFF_CAP_MS = 5 * 60_000;
 
 export function backoffMs(attempts: number): number {

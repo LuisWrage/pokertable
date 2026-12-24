@@ -3,7 +3,7 @@ import { useReducedMotion } from '../../hooks/useReducedMotion';
 import { AmountText } from './BetTag';
 
 /** Visible time of the hero's big "+N" (rise, rest, soft fade). */
-export const WIN_PLUS_MS = 1800;
+const WIN_PLUS_MS = 1800;
 const EASE_RISE: [number, number, number, number] = [0.16, 1, 0.3, 1];
 
 /**

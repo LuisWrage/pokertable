@@ -20,7 +20,7 @@ export interface MatchListing {
 }
 
 /** Why there is no answer of the matchmaker itself. */
-export type MatchTrouble = { status: 'off' } | { status: 'limited'; seconds: number } | { status: 'unreachable' };
+type MatchTrouble = { status: 'off' } | { status: 'limited'; seconds: number } | { status: 'unreachable' };
 
 export type MatchListResult = { status: 'open'; listing: MatchListing } | MatchTrouble;
 

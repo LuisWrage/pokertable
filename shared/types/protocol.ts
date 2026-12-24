@@ -77,7 +77,7 @@ export interface CompetitiveSeatState {
 }
 
 /** Room-level competitive info (competitive rooms only). */
-export interface CompetitiveRoomState {
+interface CompetitiveRoomState {
   tierId: TierId;
   shotClockSec: number;
   rabbitHuntEnabled: false;

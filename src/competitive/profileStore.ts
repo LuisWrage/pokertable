@@ -84,7 +84,7 @@ export function createDefaultProfile(displayName = ''): CompetitiveProfile {
 const num = (v: unknown, fallback: number): number => (typeof v === 'number' && Number.isFinite(v) ? v : fallback);
 
 /** Repairs a stored (possibly older / hand-edited) profile into a valid one. */
-export function normalizeProfile(raw: unknown, now: number): CompetitiveProfile {
+function normalizeProfile(raw: unknown, now: number): CompetitiveProfile {
   const base = createDefaultProfile();
   if (!raw || typeof raw !== 'object') return base;
   const r = raw as Partial<CompetitiveProfile>;

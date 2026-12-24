@@ -13,9 +13,9 @@
  * - Missing denominators yield null; the UI renders null as "–".
  */
 
-export interface PotAward { potNo: number; playerId: string; chips: number }
+interface PotAward { potNo: number; playerId: string; chips: number }
 
-export interface HandPlayerInput {
+interface HandPlayerInput {
   playerId: string;
   startChips: number;
   /** Gross chips put into the pot during the hand (blinds, antes, bets, calls). */

@@ -13,7 +13,7 @@ export interface Scene {
 }
 
 /** Lessons that stand at an action button. */
-export const TURN_LESSONS = ['fold', 'call', 'check', 'raise'] as const;
+const TURN_LESSONS = ['fold', 'call', 'check', 'raise'] as const;
 export const isTurnLesson = (id: LessonId): boolean => (TURN_LESSONS as readonly LessonId[]).includes(id);
 
 /** Cards are being played. Won without a showdown, the street stays where it was; only the log says that it is over. */

@@ -1,4 +1,3 @@
-export type { PreAction } from '../../utils/actionSession';
 import type { PreAction } from '../../utils/actionSession';
 
 interface Props {

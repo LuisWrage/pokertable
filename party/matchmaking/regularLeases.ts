@@ -9,7 +9,7 @@ export interface Lease { room: string; until: number }
 export type LeaseSnapshot = Record<string, Lease>;
 
 /** Rooms renew every 5 minutes; a room that vanished frees its names after at most this long. */
-export const LEASE_TTL_MS = 12 * 60_000;
+const LEASE_TTL_MS = 12 * 60_000;
 
 export class RegularLeases {
   private readonly leases = new Map<string, Lease>();

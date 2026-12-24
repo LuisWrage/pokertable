@@ -35,7 +35,7 @@ function combinations(cards: CardCode[], k: number): CardCode[][] {
 }
 
 /** The five cards that make up the best hand of `cards` (brute force over all combinations). */
-export function bestFive(cards: CardCode[]): CardCode[] {
+function bestFive(cards: CardCode[]): CardCode[] {
   if (cards.length <= 5) return cards;
   const target = evaluateHand(cards).score;
   for (const combo of combinations(cards, 5)) {

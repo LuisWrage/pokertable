@@ -6,7 +6,7 @@ import { tableLayoutMode } from '../utils/tableLayoutMode';
  * Phone detection for the dedicated mobile layout (portrait table, thumb dock, slim HUD).
  * Desktop viewports (fine pointer and wider than 820px) never count as mobile, so the desktop layout stays as it is.
  */
-export type MobileOrientation = 'portrait' | 'landscape';
+type MobileOrientation = 'portrait' | 'landscape';
 
 export interface MobileLayout {
   isMobile: boolean;
@@ -30,9 +30,9 @@ export interface ViewportEnv {
   fullscreenApi?: boolean;
 }
 
-export const MOBILE_MAX_WIDTH = 820;
-export const MOBILE_NARROW_WIDTH = 680;
-export const MOBILE_FLAT_HEIGHT = 520;
+const MOBILE_MAX_WIDTH = 820;
+const MOBILE_NARROW_WIDTH = 680;
+const MOBILE_FLAT_HEIGHT = 520;
 
 /**
  * `isMobile`: (width <= 820 and coarse pointer) or width <= 680 or (height <= 520 and coarse pointer).

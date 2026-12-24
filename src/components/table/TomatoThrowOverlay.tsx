@@ -17,10 +17,10 @@ import { THROW_ART } from '../../../shared/cosmetics/loadout';
  * Reduced motion: no flight, no shake, no drops; the splat fades in on the target circle, stays, fades out.
  */
 
-export const TOMATO_FLIGHT_MS = 420;
-export const TOMATO_BURST_MS = 140;
-export const TOMATO_STICK_MS = 1200;
-export const TOMATO_FADE_MS = 360;
+const TOMATO_FLIGHT_MS = 420;
+const TOMATO_BURST_MS = 140;
+const TOMATO_STICK_MS = 1200;
+const TOMATO_FADE_MS = 360;
 const SHAKE_MS = 180;
 const DROP_MS = 220;
 const DROPS = 6;
@@ -31,7 +31,7 @@ const PROP_CQW = 3.4;
 const SPLAT_SCALE = 1.35;
 
 /** Splat rotation in degrees, deterministic in [-28, 28]. */
-export function splatRotation(id: string): number {
+function splatRotation(id: string): number {
   return ((textHash(id) % 5601) / 5600) * 56 - 28;
 }
 

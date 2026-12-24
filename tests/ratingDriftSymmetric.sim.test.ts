@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { simulateDrift, type Variant } from '../party/rating/drift';
+import { simulateDrift, type Variant } from './support/ratingDrift';
 
 /**
  * Opt-in follow-up study for variant C (stays simulation-only, nothing is activated):

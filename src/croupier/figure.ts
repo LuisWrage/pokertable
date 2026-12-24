@@ -182,4 +182,3 @@ export function createFigure() {
     },
   };
 }
-export type Figure = ReturnType<typeof createFigure>;

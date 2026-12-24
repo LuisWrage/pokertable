@@ -5,17 +5,17 @@
  */
 import type { CompetitiveTier, TierId } from './tiers';
 
-export const NET_BB_CAP = 120;
-export const RP_PER_BB = 0.5;
-export const STRIKE_WINDOW_MS = 24 * 60 * 60 * 1000;
+const NET_BB_CAP = 120;
+const RP_PER_BB = 0.5;
+const STRIKE_WINDOW_MS = 24 * 60 * 60 * 1000;
 export const SECOND_STRIKE_LOCK_MS = 5 * 60 * 1000;
-export const THIRD_STRIKE_FACTOR = 1.5;
-export const RATHOLING_WINDOW_MS = 30 * 60 * 1000;
+const THIRD_STRIKE_FACTOR = 1.5;
+const RATHOLING_WINDOW_MS = 30 * 60 * 1000;
 export const DAILY_RELOAD_THRESHOLD = 1_000;
 export const DAILY_RELOAD_AMOUNT = 1_500;
 export const DAILY_RELOAD_COOLDOWN_MS = 24 * 60 * 60 * 1000;
 /** Fewer active players than this: leaving is always penalty-free (table is breaking up). */
-export const MIN_ACTIVE_PLAYERS_FOR_PENALTY = 3;
+const MIN_ACTIVE_PLAYERS_FOR_PENALTY = 3;
 
 function clamp(n: number, min: number, max: number): number {
   return Math.min(max, Math.max(min, n));

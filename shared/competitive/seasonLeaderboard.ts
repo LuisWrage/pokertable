@@ -28,7 +28,7 @@ export interface LocalPlayerEntry {
 }
 
 /** A player is on the table from the first ranked hand on, not before. */
-export const isPlaced = (local: Pick<LocalPlayerEntry, 'rp' | 'hands'>): boolean => local.hands > 0 || local.rp > 0;
+const isPlaced = (local: Pick<LocalPlayerEntry, 'rp' | 'hands'>): boolean => local.hands > 0 || local.rp > 0;
 
 /**
  * Full table with places, best first. Ranks use the place, so Meister needs Diamant RP and a top-25 place. A local

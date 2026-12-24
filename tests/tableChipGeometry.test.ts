@@ -21,7 +21,7 @@ import {
   toCqw,
   type Box,
   type Pt,
-} from '../src/components/table/tableZones';
+} from '../scripts/tableZones';
 
 const COUNTS = [2, 3, 4, 5, 6, 7, 8, 9];
 const dist = (a: Pt, b: Pt) => Math.hypot(a.x - b.x, a.y - b.y);

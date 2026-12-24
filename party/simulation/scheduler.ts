@@ -32,10 +32,10 @@ const STACKS = balancing.stacks;
 const HOUR_MS = 3_600_000;
 const DAY_MS = 86_400_000;
 
-export type Archetype = keyof typeof balancing.profiles.stylePct;
-export type ProfileState = 'idle' | 'live' | 'simulating' | 'retired';
+type Archetype = keyof typeof balancing.profiles.stylePct;
+type ProfileState = 'idle' | 'live' | 'simulating' | 'retired';
 
-export interface SimProfile {
+interface SimProfile {
   id: string;
   name: string;
   nameKey: string;
@@ -54,7 +54,7 @@ export interface SimProfile {
   chips: number;
 }
 
-export interface SimTable {
+interface SimTable {
   id: string;
   seats: Array<string | null>;
   bigBlind: number;
@@ -93,7 +93,7 @@ export interface SchedulerOptions {
   isNameTaken?: (nameKey: string) => boolean;
 }
 
-export const DEFAULT_SCHEDULER: SchedulerOptions = {
+const DEFAULT_SCHEDULER: SchedulerOptions = {
   poolSize: 48, maxConcurrent: 30, maxBacklogMs: 15 * 60_000, maxEventsPerSlice: 2_000, planEveryMs: 60_000,
   maxJoinsPerPlan: 4, maxCreatesPerPlan: 6, bigBlind: 10, logoutMs: [2 * HOUR_MS, 10 * HOUR_MS],
 };
@@ -107,7 +107,7 @@ export interface SimHand {
   results: Array<{ profileId: string; kind: 'ai'; startChips: number; endChips: number }>;
 }
 
-export type SimEvent =
+type SimEvent =
   | { type: 'created'; at: number; profileId: string; name: string }
   | { type: 'joined'; at: number; profileId: string; tableId: string }
   | { type: 'left'; at: number; profileId: string; tableId: string; reason: 'switch' | 'pause' | 'logout' | 'retired' }
@@ -130,7 +130,7 @@ function lastSundayUtc(year: number, month: number): number {
 }
 
 /** UTC offset of Europe/Berlin in ms (EU rule: CEST from last Sunday of March to last Sunday of October). */
-export function berlinOffsetMs(ms: number): number {
+function berlinOffsetMs(ms: number): number {
   const year = new Date(ms).getUTCFullYear();
   return ms >= lastSundayUtc(year, 2) && ms < lastSundayUtc(year, 9) ? 2 * HOUR_MS : HOUR_MS;
 }

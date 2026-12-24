@@ -32,7 +32,7 @@ import { netMicroBB, roundHalfAway } from './stats';
 const R = balancing.rating;
 const SEASON = balancing.season;
 
-export const FORMULA = R.formula;
+const FORMULA = R.formula;
 export const DAY_MS = 86_400_000;
 export const SEASON_MS = SEASON.days * DAY_MS;
 export const SEASON_ANCHOR_MS = Date.parse(SEASON.anchorUtc);
@@ -41,8 +41,8 @@ const FLOOR_MILLI = R.decay.floor * 1000;
 const DECAY_MILLI = R.decay.daily * 1000;
 const HIGH_MILLI = R.highAt * 1000;
 
-export type Pool = 'private' | 'ranked' | 'practice' | 'simulation';
-export const RATED_POOL = 'ranked' as const;
+type Pool = 'private' | 'ranked' | 'practice' | 'simulation';
+const RATED_POOL = 'ranked' as const;
 
 // ---------------------------------------------------------------- pure math
 
@@ -52,7 +52,7 @@ export function expectation(ownMilli: number, opponentsMilli: number): number {
 }
 
 /** Block score S for the summed net BB over n hands. */
-export function blockScore(netBB: number, hands: number): number {
+function blockScore(netBB: number, hands: number): number {
   return (1 + Math.tanh(netBB / (R.bbPerHandScale * hands))) / 2;
 }
 
@@ -92,7 +92,7 @@ export function softReset(ratingMilli: number): number {
 
 export interface SeasonWindow { index: number; id: string; startMs: number; endMs: number }
 
-export function seasonId(index: number): string {
+function seasonId(index: number): string {
   return 'S' + String(index + 1).padStart(3, '0');
 }
 
@@ -114,7 +114,7 @@ export const utcDay = (ms: number) => Math.floor(ms / DAY_MS);
 export interface RankEntry { playerId: string; ratingMilli: number; hands: number }
 export interface RankedPlayer extends RankEntry { rank: number; badge: string | null }
 
-export const SEASON_BADGES: Record<number, string> = { 1: 'badge_season_01', 10: 'badge_season_10', 25: 'badge_season_25' };
+const SEASON_BADGES: Record<number, string> = { 1: 'badge_season_01', 10: 'badge_season_10', 25: 'badge_season_25' };
 
 /** Places that earn a percentile badge: floor(pct x field). Small fields may award nobody. */
 export function badgeCutoff(pct: number, field: number): number {
@@ -141,7 +141,7 @@ export function rankSeason(entries: readonly RankEntry[], minimumHands: number =
 
 // ---------------------------------------------------------------- engine state and effects
 
-export interface RatingHandPlayer { playerId: string; kind: 'human' | 'ai'; startChips: number; endChips: number }
+interface RatingHandPlayer { playerId: string; kind: 'human' | 'ai'; startChips: number; endChips: number }
 
 export interface RatingHandInput {
   eventId: string;
@@ -154,20 +154,20 @@ export interface RatingHandInput {
   players: RatingHandPlayer[];
 }
 
-export interface BlockRow {
+interface BlockRow {
   id: string; player_id: string; season_id: string; pool: 'ranked'; formula: string; initial_milli: number; k: number;
 }
-export interface MemberRow {
+interface MemberRow {
   block_id: string; player_id: string; pool: 'ranked'; event_id: string; ordinal: number;
   opponents_milli: number; self_milli: number;
 }
 export type CloseReason = 'full' | 'exit' | 'season' | 'provisional';
-export interface HistoryRow {
+interface HistoryRow {
   id: string; player_id: string; season_id: string; pool: 'ranked'; kind: 'block' | 'decay' | 'reset';
   block_id: string | null; day_utc: number | null; before_milli: number; after_milli: number; at_ms: number;
 }
-export interface FinalRankRow { season_id: string; pool: 'ranked'; player_id: string; rank_no: number; rating_milli: number }
-export interface BadgeRow { season_id: string; pool: 'ranked'; player_id: string; item_id: string; awarded_ms: number }
+interface FinalRankRow { season_id: string; pool: 'ranked'; player_id: string; rank_no: number; rating_milli: number }
+interface BadgeRow { season_id: string; pool: 'ranked'; player_id: string; item_id: string; awarded_ms: number }
 
 export type RatingEffect =
   | { type: 'blockOpened'; row: BlockRow }

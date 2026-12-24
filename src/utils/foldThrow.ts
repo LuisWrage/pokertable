@@ -65,7 +65,7 @@ export interface Pt {
 }
 
 /** Reference stage width the px values of the spec were measured at (1cqw = 14.4px). */
-export const REF_STAGE_PX = 1440;
+const REF_STAGE_PX = 1440;
 export const pxToCqw = (px: number) => (px / REF_STAGE_PX) * 100;
 
 /**
@@ -77,18 +77,18 @@ export const HERO_FOLD_RISE_CQW = 6.3;
  * Drift to the left (cqw): the hero cards sit at x 43.3% and the pot plate starts at ~45% on the same row as the
  * landing, so the pair lands clearly left of the pot label (and below the board), never on either.
  */
-export const HERO_FOLD_DRIFT_CQW = -2.2;
+const HERO_FOLD_DRIFT_CQW = -2.2;
 /** Size on the felt (table perspective) and after the sweep. */
 export const HERO_FOLD_LAND_SCALE = 0.68;
 export const HERO_FOLD_SWEEP_SCALE = 0.58;
 /** Sweep toward the table centre (px at 1440). */
-export const HERO_FOLD_SWEEP_PX = 24;
+const HERO_FOLD_SWEEP_PX = 24;
 
 /** Fan of the live hero pair (cqw, mirrors HOLE_GEOMETRY.hero.fan): the throw closes it, the pair lands together. */
 export const HERO_FAN_CQW = 5.85;
 
 /** Natural, slightly scattered landing of the two cards (px at 1440 and degrees). */
-export const HERO_FOLD_LANDING = [
+const HERO_FOLD_LANDING = [
   { x: -12, y: 0, rotate: -11 },
   { x: 10, y: 6, rotate: 6 },
 ] as const;
@@ -99,11 +99,11 @@ export function releaseImpulseX(releaseX: number): number {
 }
 
 /** Opponent muck: glide toward the centre (cqw, ~35px at 1440) with a light natural turn. */
-export const OPP_FOLD_GLIDE_CQW = 2.4;
-export const OPP_FOLD_TURN_DEG = 9;
+const OPP_FOLD_GLIDE_CQW = 2.4;
+const OPP_FOLD_TURN_DEG = 9;
 
 /** Unit direction from a seat's cards toward the table centre (`toCentre` = offset seat -> centre). */
-export function towardCentre(toCentre: Pt): Pt {
+function towardCentre(toCentre: Pt): Pt {
   const len = Math.hypot(toCentre.x, toCentre.y);
   return len > 0 ? { x: toCentre.x / len, y: toCentre.y / len } : { x: 0, y: -1 };
 }

@@ -32,7 +32,7 @@ const MAX_BODY_BYTES = 4096;
 const CODE_ALPHABET = '23456789ABCDEFGHJKMNPQRSTUVWXYZ';
 
 /** `COMP-<TIER>-M<P|R><6>`: the tier stays parseable by the existing room config, the pool sits in the code. */
-export function matchRoomCode(b: Bracket): string {
+function matchRoomCode(b: Bracket): string {
   const bytes = new Uint8Array(6);
   crypto.getRandomValues(bytes);
   let out = `COMP-${b.tierId.toUpperCase()}-M${b.pool === 'ranked' ? 'R' : 'P'}`;

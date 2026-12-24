@@ -15,10 +15,10 @@ export const BOT_STYLES: readonly BotStyle[] = ['tag', 'lag', 'calling-station',
 
 export type BotStreet = 'preflop' | 'flop' | 'turn' | 'river';
 export type BotPosition = 'early' | 'middle' | 'late' | 'blinds';
-export type BotActionType = 'fold' | 'check' | 'call' | 'bet' | 'raise';
+type BotActionType = 'fold' | 'check' | 'call' | 'bet' | 'raise';
 
 /** How hard the decision "felt" — drives the human-like think time. */
-export type BotDecisionWeight = 'easy-fold' | 'standard' | 'aggressive' | 'hard';
+type BotDecisionWeight = 'easy-fold' | 'standard' | 'aggressive' | 'hard';
 
 export interface BotDecisionContext {
   style: BotStyle;

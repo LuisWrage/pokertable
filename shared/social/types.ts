@@ -53,7 +53,7 @@ export interface FriendRequest {
   league: RankId | null;
 }
 
-export interface PartyMember {
+interface PartyMember {
   id: string;
   name: string;
   you: boolean;

@@ -17,7 +17,7 @@ import { catalog, seasonPhase, type ItemId } from '../config/catalog.config';
  */
 
 /** Preview phase: every finished purchasable item can be worn for free. Flip to false once buying exists. */
-export const PREVIEW_OPEN = true;
+const PREVIEW_OPEN = true;
 
 export const FRAME_IDS = [
   'frame_bamboo', 'frame_indigo_ink', 'frame_vermilion', 'frame_copper', 'frame_weekpass_gold', 'frame_snow',
@@ -132,7 +132,7 @@ export const STICKERS: readonly StickerDef[] = [
 const stickerMap = new Map(STICKERS.map((s) => [s.id, s]));
 export const stickerById = (id: string): StickerDef | undefined => stickerMap.get(id);
 export const EMOTE_BAR_SIZE = 8;
-export const DEFAULT_EMOTE_BAR: readonly string[] = BASE_STICKERS.map((s) => s.id);
+const DEFAULT_EMOTE_BAR: readonly string[] = BASE_STICKERS.map((s) => s.id);
 
 export function canUseSticker(id: string): boolean {
   const s = stickerMap.get(id);

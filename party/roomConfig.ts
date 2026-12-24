@@ -41,7 +41,7 @@ export interface SetupStore {
   save(setup: SavedSetup): void;
 }
 
-export const DEFAULT_ROOM_SETUP = {
+const DEFAULT_ROOM_SETUP = {
   smallBlind: 10,
   bigBlind: 20,
   startingStack: 2000,
@@ -49,7 +49,7 @@ export const DEFAULT_ROOM_SETUP = {
   maxSeats: 9,
 } as const;
 
-export const LIMITS = {
+const LIMITS = {
   minSeats: 2,
   maxSeats: 9,
   minTimerSec: 5,

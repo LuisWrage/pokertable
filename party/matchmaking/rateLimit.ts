@@ -3,12 +3,12 @@ import type { SqlStorageLike } from '../persistence/outbox';
 
 const WINDOW = 60_000;
 // Lobby polls at 12/min, waiting clients at 20/min. Leave headroom for shared networks.
-export const MATCH_LIMITS = { all: 90, seats: 30, identities: 6 } as const;
+const MATCH_LIMITS = { all: 90, seats: 30, identities: 6 } as const;
 /**
  * Per address and minute: tables with rules of their own; windows of a player (every invented code would wake a table);
  * everything that writes to an account, a list of friends or a party.
  */
-export const BUDGETS = { tables: 30, looks: 90, writes: 120 } as const;
+const BUDGETS = { tables: 30, looks: 90, writes: 120 } as const;
 export type Budget = keyof typeof BUDGETS;
 interface Hit { at: number; id?: string }
 /** Who asks. Only Cloudflare's own header counts, a client can write all others. */

@@ -79,7 +79,7 @@ export function toPct(p: Pt): Pt {
 }
 
 /** Corners of a footprint box placed at `at` (cqw). */
-export function boxCorners(at: Pt, b: Box): Pt[] {
+function boxCorners(at: Pt, b: Box): Pt[] {
   return [
     { x: at.x + b.left, y: at.y + b.top },
     { x: at.x + b.right, y: at.y + b.top },

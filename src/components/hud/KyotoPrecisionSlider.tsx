@@ -15,7 +15,7 @@ interface Props {
 }
 
 /** Second press within this window starts a fine (1-chip) drag. */
-export const DOUBLE_PRESS_MS = 320;
+const DOUBLE_PRESS_MS = 320;
 /** Fine drag: at most this many chips per pointer pixel. */
 const FINE_CHIPS_PER_PX = 0.25;
 /** A press this close to the thumb's centre takes hold of it. */

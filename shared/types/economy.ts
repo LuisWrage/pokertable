@@ -23,16 +23,6 @@ export interface StakeTierConfig {
   feltTheme: string;
 }
 
-export interface WalletSummary {
-  playerId: string;
-  clubCoins: number;
-  highestUnlockedTier: StakeTierId;
-  dailyStreakDays: number;
-  lastDailyClaimTs: number | null;
-  lastHouseRefillTs: number | null;
-  seasonRank?: number;
-}
-
 export interface HandActionRecord {
   seq: number;
   street: Exclude<Street, 'waiting' | 'showdown'>;
@@ -75,13 +65,13 @@ export interface CompletedHandRecord {
   }>;
 }
 
-export interface BuyInResult {
+interface BuyInResult {
   approved: boolean;
   grantedStack: number;
   reason?: string;
 }
 
-export interface CashOutResult {
+interface CashOutResult {
   creditedCoins: number;
 }
 

@@ -6,8 +6,6 @@
  * the plain FIPS 180-4 algorithm; tests compare it with node:crypto.
  */
 
-export type Json = null | boolean | number | string | Json[] | { [key: string]: Json };
-
 /** Sorted keys, no whitespace, `undefined` members dropped. Only safe integers are allowed as numbers. */
 export function canonicalJson(value: unknown): string {
   if (value === null) return 'null';

@@ -13,8 +13,8 @@ import type { SettledHandEvent } from './event';
 
 export const CONTEXT_VERSION = 1;
 
-export interface ContextPlayer { id: string; kind: 'human' | 'ai'; name: string }
-export interface ContextVisit { id: string; playerId: string; seat: number; joinedMs: number; startChips: number }
+interface ContextPlayer { id: string; kind: 'human' | 'ai'; name: string }
+interface ContextVisit { id: string; playerId: string; seat: number; joinedMs: number; startChips: number }
 
 export interface LedgerContext {
   v: typeof CONTEXT_VERSION;
@@ -89,7 +89,7 @@ export interface KnownVisit {
   provisional?: boolean;
 }
 
-export const LEGACY_CAPACITY = 6;
+const LEGACY_CAPACITY = 6;
 
 export interface LegacyPlan {
   context: LedgerContext;

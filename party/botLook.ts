@@ -19,7 +19,7 @@ import { rankPointsAbove, rankPointsOf } from './social/persona';
 export type LookLevel = 'none' | 'one' | 'few' | 'full';
 
 /** How much somebody wears, by inventory tier (shares in balancing.profiles.inventoryPct). */
-export const LOOK_LEVEL: Record<'base' | 'emotes' | 'skinOrFrame' | 'regular' | 'pass', LookLevel> = {
+const LOOK_LEVEL: Record<'base' | 'emotes' | 'skinOrFrame' | 'regular' | 'pass', LookLevel> = {
   base: 'none', emotes: 'one', skinOrFrame: 'one', regular: 'few', pass: 'full',
 };
 

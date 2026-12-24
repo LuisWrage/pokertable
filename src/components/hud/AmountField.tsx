@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { parseChipAmount } from '../../utils/betRounding';
 import { clamp } from '../common/game';
-import { fmtChips } from '../../../shared/utils/format';
+import { fmtInt } from '../../../shared/utils/format';
 
 interface Props {
   value: number;
@@ -36,7 +36,7 @@ export default function AmountField({ value, min, max, onAmount, onConfirm }: Pr
       type="text"
       inputMode="numeric"
       autoComplete="off"
-      value={typed ?? fmtChips(value)}
+      value={typed ?? fmtInt(value)}
       onFocus={(e) => e.target.select()}
       onChange={(e) => change(e.target.value)}
       onKeyDown={(e) => {

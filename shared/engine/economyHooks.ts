@@ -4,7 +4,6 @@ import type {
   GameMode,
   RakeResult,
   StakeTierConfig,
-  StakeTierId,
 } from '../types/economy';
 
 /**
@@ -110,5 +109,3 @@ export function createCasualEconomyAdapter(
     },
   };
 }
-
-export type { StakeTierId };

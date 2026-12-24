@@ -18,7 +18,7 @@ export const FOLD_DRAG_MIN_PX = 24;
 
 type HeroStatus = PublicSeatState['status'] | null | undefined;
 
-export interface Pt {
+interface Pt {
   x: number;
   y: number;
 }

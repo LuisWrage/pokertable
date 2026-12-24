@@ -1,6 +1,6 @@
 import type { PublicSeatState } from '../../../shared/types/protocol';
 
-export type FlagKind = 'check' | 'call' | 'raise' | 'allin' | 'fold' | 'hand' | 'muted';
+type FlagKind = 'check' | 'call' | 'raise' | 'allin' | 'fold' | 'hand' | 'muted';
 
 export interface SeatFlag {
   text: string;

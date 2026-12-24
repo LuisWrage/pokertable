@@ -6,7 +6,7 @@ import { deviceStore } from '../utils/browserStorage';
  * win moment always plays in full. localStorage `pokerclub:fx-others`.
  */
 export type OthersFx = 'full' | 'subtle';
-export const FX_OTHERS_KEY = 'pokerclub:fx-others';
+const FX_OTHERS_KEY = 'pokerclub:fx-others';
 
 const listeners = new Set<() => void>();
 let current: OthersFx = read();
@@ -15,7 +15,7 @@ function read(): OthersFx {
   return deviceStore.getItem(FX_OTHERS_KEY) === 'subtle' ? 'subtle' : 'full';
 }
 
-export function getOthersFx(): OthersFx {
+function getOthersFx(): OthersFx {
   return current;
 }
 

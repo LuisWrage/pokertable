@@ -7,11 +7,11 @@
  * `exitPct` (closing a partial block via RatingEngine.exit) and is replaced by a waiting player. Everything runs
  * through the real RatingEngine, so block cuts, K schedule and rounding are the production ones.
  */
-import { balancing } from '../config/balancing.config';
-import { roundHalfAway } from './stats';
-import { type OpenMember, expectation, kFactor, softReset, RatingEngine, SEASON_ANCHOR_MS, START_MILLI, type RatingHandInput } from './rating';
+import { balancing } from '../../party/config/balancing.config';
+import { roundHalfAway } from '../../party/rating/stats';
+import { type OpenMember, expectation, kFactor, softReset, RatingEngine, SEASON_ANCHOR_MS, START_MILLI, type RatingHandInput } from '../../party/rating/rating';
 import { nextFloat, type RngState } from '../../shared/utils/seededRandom';
-import { nextGaussian, rngState } from '../simulation/rng';
+import { nextGaussian, rngState } from '../../party/simulation/rng';
 
 export interface DriftOptions {
   seed: number;
@@ -26,7 +26,7 @@ export interface DriftOptions {
   checkpoints: number;
 }
 
-export interface DriftCheckpoint { tableHands: number; rated: number; meanMilli: number; sdMilli: number; minMilli: number; maxMilli: number }
+interface DriftCheckpoint { tableHands: number; rated: number; meanMilli: number; sdMilli: number; minMilli: number; maxMilli: number }
 
 export interface DriftReport {
   options: DriftOptions;

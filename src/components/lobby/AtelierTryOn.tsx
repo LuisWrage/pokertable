@@ -19,7 +19,7 @@ import WinMoment from '../table/WinMoment';
 const TRY_BET = pileColumns({ 100: 1, 5: 4 }, { columns: 2, perColumn: 6 }, betSeed(2));
 const TRY_STACK = buildStackPile(1625, tableChips(5, 10), 2);
 
-export interface TryOnPiece {
+interface TryOnPiece {
   id: string;
   name: string;
   /** Picture of the piece (null: no picture of its own, e.g. a title, or art still to come). */

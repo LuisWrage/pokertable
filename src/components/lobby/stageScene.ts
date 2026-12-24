@@ -65,7 +65,7 @@ function jitter(seed: number, index: number): number {
 }
 
 /** Real ChipStack columns (clay sprites, edge colours) for a list of denominations and heights. */
-export function buildStageColumns(denoms: readonly ChipDenomination[], counts: readonly number[]): ChipColumn[] {
+function buildStageColumns(denoms: readonly ChipDenomination[], counts: readonly number[]): ChipColumn[] {
   const pattern = COLUMN_OFFSETS[Math.min(denoms.length, 4)] ?? COLUMN_OFFSETS[4]!;
   return denoms.map((d, i) => {
     const count = Math.max(1, Math.min(MAX_CHIPS_PER_COLUMN, Math.round(counts[i] ?? 1)));
@@ -82,7 +82,7 @@ export function buildStageColumns(denoms: readonly ChipDenomination[], counts: r
 }
 
 /** 0..1 position of a buy-in inside the tier's nominal range. */
-export function buyInFraction(tierId: TierId, buyIn: number): number {
+function buyInFraction(tierId: TierId, buyIn: number): number {
   const tier = getTier(tierId);
   const span = tier.maxBuyIn - tier.minBuyIn;
   if (span <= 0) return 1;
@@ -102,7 +102,7 @@ export function competitiveChipColumns(tierId: TierId, buyIn: number): ChipColum
 }
 
 /** Casual table: mixed clay chips, scaled gently with blinds and start stack. */
-export function casualChipColumns(preview: CasualPreview): ChipColumn[] {
+function casualChipColumns(preview: CasualPreview): ChipColumn[] {
   const bb = preview.bigBlind;
   const denoms: readonly ChipDenomination[] = bb >= 50 ? [500, 100, 25] : [100, 25, 5];
   const safeBB = Number.isFinite(preview.stackBB) ? preview.stackBB : 100;
@@ -156,7 +156,7 @@ export function stageSceneFor(view: LobbyView, competitive: CompetitivePreview, 
 /* ------------------------------------------------------------------------------------------ */
 
 /** Table sprite is 1920 x 924: a stadium whose end caps are half circles. */
-export const TABLE_ASPECT = 1920 / 924;
+const TABLE_ASPECT = 1920 / 924;
 
 export interface StoolSlot {
   /** Centre in % of the table box (x of its width, y of its height). */

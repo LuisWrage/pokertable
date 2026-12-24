@@ -53,7 +53,7 @@ const EDGE = 12;
 const NARROW = 230;
 const TALLEST_NOTE = 122;
 
-export function tallOn(screen: Screen): number {
+function tallOn(screen: Screen): number {
   if (screen.layout === 'portrait') return screen.height < 700 || screen.width < 380 ? 80 : 90;
   return screen.height < 520 ? 72 : 102;
 }

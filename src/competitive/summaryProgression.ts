@@ -17,7 +17,7 @@ export const SUMMARY_BAR_START_MS = 520;
 export const SUMMARY_BAR_END_MS = 1_520;
 export const SUMMARY_REVEAL_MS = 1_540;
 
-export type SummaryPhase = 'rest' | 'count' | 'bar' | 'reveal';
+type SummaryPhase = 'rest' | 'count' | 'bar' | 'reveal';
 
 export interface SummaryFrame {
   phase: SummaryPhase;

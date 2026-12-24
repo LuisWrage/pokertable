@@ -9,11 +9,11 @@ Löschen von Daten entscheidet immer luis.
 | Datenbank mit jeder Hand der Competitive-Tische | gebaut (`party/persistence/`, `migrations/global/`) |
 | Competitive mit vier Stufen und Rangpunkten | gebaut, mit eigenen Namen und Zahlen (`shared/competitive/tiers.ts`); Rangpunkte liegen im Konto (`worker/seasonBook.ts`), das Guthaben noch im Browser des Spielers |
 | Atelier mit Karten, Chips, Hockern und Gewinn-Effekten | gebaut, ohne Bezahlung |
-| Challenges für Tag, Woche und Saison, die Rangpunkte bringen | gebaut (`src/challenges/`) |
+| Challenges für Tag, Woche und Saison, die Rangpunkte bringen | gebaut (`shared/challenges/`) |
 | Coins, tägliche Belohnung, Club-Pot, Rake | nicht gebaut |
 
-Die Rechenhilfen dafür liegen schon bereit und werden getestet: `shared/engine/economyHooks.ts`, `shared/types/economy.ts`,
-`src/config/stake-tiers.json`. Die Salon-Namen unten stammen aus der Zeit vor dem Look „Kyoto Indigo“.
+Die Rechenhilfen dafür liegen schon bereit und werden getestet: `shared/engine/economyHooks.ts` und
+`shared/types/economy.ts`. Die Salon-Namen unten stammen aus der Zeit vor dem Look „Kyoto Indigo“.
 
 ---
 
@@ -29,7 +29,7 @@ Die Rechenhilfen dafür liegen schon bereit und werden getestet: `shared/engine/
 
 ---
 
-## 2. Stakes-Leiter (`src/config/stake-tiers.json`)
+## 2. Stakes-Leiter
 
 Um echtes Bankroll-Management zu fördern und Busts in einer einzigen Hand zu verhindern, liegt die Freischalt-Schwelle jeweils bei ~2,5× Buy-In (100 BB):
 

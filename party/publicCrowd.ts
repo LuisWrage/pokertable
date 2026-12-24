@@ -10,7 +10,7 @@ import { balancing } from './config/balancing.config';
 import { activityFactor } from './simulation/scheduler';
 
 const cfg = balancing.publicCrowd;
-export type CrowdLevel = keyof typeof cfg.gapSeconds;
+type CrowdLevel = keyof typeof cfg.gapSeconds;
 
 export interface Crowd {
   level: CrowdLevel;

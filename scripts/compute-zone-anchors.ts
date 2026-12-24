@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
  * 3-zone table geometry: recomputes `cards`, `stackChips`, `dealerButton`, `betChips` (+ `betCompact`) of every seat
- * slot (2..9 seats) in src/config/seat-layouts.json from the measured table contours (src/components/table/tableZones.ts).
+ * slot (2..9 seats) in src/config/seat-layouts.json from the measured table contours (scripts/tableZones.ts).
  *
  *   Zone 2 (outer felt ring, between the inner rail edge and the white betting line):
  *     Hole cards sit on the ring midline right in front of the stool (nearest ring point to the stool). The personal
@@ -40,7 +40,7 @@ import {
   toPct,
   type Box,
   type Pt,
-} from '../src/components/table/tableZones.ts';
+} from './tableZones.ts';
 
 interface Slot {
   seatIndex: number;

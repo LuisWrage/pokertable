@@ -96,7 +96,7 @@ export interface CompetitiveTrack {
 }
 
 /** What the challenges remember of one player between two hands. */
-export interface ChallengeTrack {
+interface ChallengeTrack {
   /** Hands played since sitting down. */
   hands: number;
   /** Hands won in a row. */
@@ -108,7 +108,7 @@ export interface ChallengeTrack {
 }
 
 /** The hands of this visit, for the player window. Everybody has them, with or without an account. */
-export interface VisitCount {
+interface VisitCount {
   hands: number;
   won: number;
 }

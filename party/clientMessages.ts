@@ -3,7 +3,7 @@ import { sanitizeLoadout } from '../shared/cosmetics/loadout';
 import type { ClientMessage, CompetitiveJoinInfo, PlayerActionType } from '../shared/types/protocol';
 
 /** Hard cap for inbound frames — every legit ClientMessage is far below this. */
-export const MAX_MESSAGE_BYTES = 2048;
+const MAX_MESSAGE_BYTES = 2048;
 
 export type ParseResult =
   | { ok: true; msg: ClientMessage }

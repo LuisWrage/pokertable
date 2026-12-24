@@ -1,5 +1,5 @@
 import type { PublicTableState } from '../../../shared/types/protocol';
-import { fmtChips } from '../../../shared/utils/format';
+import { fmtInt } from '../../../shared/utils/format';
 
 interface Props {
   state: PublicTableState;
@@ -22,7 +22,7 @@ export default function WatchControls({ state, busted, invited, connected, searc
   // New players do not know "BB": spell it out once, quietly, under the button that uses it.
   const bigBlindHint = (
     <small className="casual-bb" data-qa="bb-hint">
-      Big Blind: <span className="tabular-nums">{fmtChips(bigBlind)}</span>
+      Big Blind: <span className="tabular-nums">{fmtInt(bigBlind)}</span>
       <img src="/assets/ui/icons/coin.svg" width={12} height={12} alt="" draggable={false} />
     </small>
   );

@@ -100,7 +100,7 @@ export const COMPETITIVE_TIERS: readonly CompetitiveTier[] = [
   },
 ];
 
-export const TIER_IDS: readonly TierId[] = COMPETITIVE_TIERS.map((t) => t.id);
+const TIER_IDS: readonly TierId[] = COMPETITIVE_TIERS.map((t) => t.id);
 
 export function isTierId(v: unknown): v is TierId {
   return typeof v === 'string' && (TIER_IDS as readonly string[]).includes(v);

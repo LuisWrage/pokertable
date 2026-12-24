@@ -18,7 +18,7 @@ export interface HandHighlightResult {
   featuredCard?: CardCode;
 }
 
-export type HandLabel =
+type HandLabel =
   | 'High Card'
   | 'Pair'
   | 'Two Pair'

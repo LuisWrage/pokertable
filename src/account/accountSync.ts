@@ -39,7 +39,7 @@ export interface AccountState {
 }
 
 /** What this device wears and calls itself, and what it knows as a guest. */
-export interface AccountDevice {
+interface AccountDevice {
   readLoadout(): CosmeticLoadout;
   writeLoadout(next: CosmeticLoadout): void;
   writeName(name: string): void;

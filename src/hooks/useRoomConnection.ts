@@ -51,10 +51,10 @@ export interface ServerError {
 }
 
 /** What a seat is asked for with, apart from place and name. */
-export type JoinExtras = Pick<JoinMessage, 'competitive' | 'matchReservationId' | 'anySeat'>;
+type JoinExtras = Pick<JoinMessage, 'competitive' | 'matchReservationId' | 'anySeat'>;
 
 /** The server did not take the name (somebody at the table has it): ask for another one for this seat. */
-export interface NameRefusal {
+interface NameRefusal {
   seatIndex: number;
   message: string;
 }

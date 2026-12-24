@@ -20,7 +20,7 @@ import { drain, errorText, OUTBOX_LIMIT, pruneDelivered, RETENTION_MS, nextWakeM
 export type TransportLog = (line: Record<string, string | number | null>) => void;
 
 export const WAKE_DELAY_MS = 250;
-export const MAX_PER_RUN = 50;
+const MAX_PER_RUN = 50;
 
 /** The send function for drain(): D1 ingest plus one structured log line for every outcome that is not a success. */
 export function ledgerSender(db: D1Like, room: string, log: TransportLog): (d: OutboxDelivery) => Promise<IngestOutcome> {

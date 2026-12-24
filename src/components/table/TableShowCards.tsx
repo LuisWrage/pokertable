@@ -28,7 +28,7 @@ interface Props {
 }
 
 /** Landed card width (cqw) before the landing scale; 3.5 x 1.08 = +20 % over a 3.15cqw opponent card. */
-export const THROW_CARD_W = 3.5;
+const THROW_CARD_W = 3.5;
 const EASE_THROW = [0.22, 1, 0.36, 1] as const;
 const THROW_S = 0.46;
 /** Up to the peak, then down onto the felt. */

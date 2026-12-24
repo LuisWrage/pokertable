@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { canEquip, catalogItem, TABLE_SKIN_IDS, type TableSkinId } from '../../../shared/cosmetics/loadout';
-import { fmtChips } from '../../../shared/utils/format';
+import { fmtInt } from '../../../shared/utils/format';
 import { ChoiceRail, SetupRow, StepHead, withNumbers } from './SetupRows';
 import { blindsLabel, foldedSummary, MAX_PASSWORD, SEAT_OPTIONS, STAKES, stepStack, TIMER_OPTIONS, type TableSetup } from './tableSetup';
 
@@ -72,13 +72,13 @@ export default function TableSetupForm({ setup, tableSkin, opening, onChange, on
             <ChoiceRail labelledBy="setup-seats" value={seats} onChange={(n) => onChange({ seats: n })} options={SEAT_OPTIONS.map(number)} />
           </SetupRow>
 
-          <SetupRow label="Startstack" id="setup-stack" note={withNumbers(`${fmtChips(stackBB)} Big Blinds`)}>
+          <SetupRow label="Startstack" id="setup-stack" note={withNumbers(`${fmtInt(stackBB)} Big Blinds`)}>
             <div className="lc-stepper" role="group" aria-labelledby="setup-stack">
               <button type="button" className="lc-stepper-btn" data-qa="stack-less" aria-label="Weniger Chips" disabled={less === null} onClick={() => less !== null && onChange({ stackBB: less })}>
                 −
               </button>
               <output className="lc-qty lc-stepper-value" aria-live="polite">
-                <span className="lc-num" data-qa="stack-value">{fmtChips(stackBB * stake.bigBlind)}</span>
+                <span className="lc-num" data-qa="stack-value">{fmtInt(stackBB * stake.bigBlind)}</span>
                 <span className="lc-qty-unit">Chips</span>
               </output>
               <button type="button" className="lc-stepper-btn" data-qa="stack-more" aria-label="Mehr Chips" disabled={more === null} onClick={() => more !== null && onChange({ stackBB: more })}>

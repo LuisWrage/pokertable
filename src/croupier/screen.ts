@@ -5,7 +5,7 @@ import type { Topic } from './lessonWords';
 /** What the croupier sees of the page: where things are, and which of them lies under a finger. */
 export const HERO_CARDS = '[data-hero-cards] .kyoto-pcard, .pt-cards--hero .kyoto-pcard';
 
-export const boxOf = (el: Element): Box => {
+const boxOf = (el: Element): Box => {
   const { left, top, right, bottom } = el.getBoundingClientRect();
   return { left, top, right, bottom };
 };
@@ -30,7 +30,7 @@ export function restingBox(el: Element): Box {
   return { left: x(box.left), top: y(box.top), right: x(box.right), bottom: y(box.bottom) };
 }
 
-export function around(elements: Element[], measure: (el: Element) => Box = restingBox): Box | null {
+function around(elements: Element[], measure: (el: Element) => Box = restingBox): Box | null {
   const boxes = elements.map(measure);
   if (!boxes.length) return null;
   return {

@@ -17,7 +17,7 @@ export interface Social extends SocialState {
 /** What went wrong, as a word of the server. `UNREACHABLE`: no answer at all. */
 export type SocialProblem = string;
 
-export interface LiveLine {
+interface LiveLine {
   say(hello: SocialHello): void;
   close(): void;
 }

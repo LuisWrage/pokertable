@@ -12,7 +12,7 @@ import { nextTapHighlight, type TapHighlightEvent } from '../../utils/tapHighlig
  */
 export type HandHlMark = 'off' | 'on' | 'feat' | 'dim';
 
-export interface HandHl {
+interface HandHl {
   lit: ReadonlySet<CardCode>;
   /** High Card only: the one card that gets the extra focus. */
   featured?: CardCode;

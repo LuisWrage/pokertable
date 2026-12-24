@@ -235,11 +235,11 @@ export const weekPass = {
   dailyThrows: readonly ItemId[]; milestonesByClaimCount: Record<number, ItemId>; weeklyMotifs: readonly ItemId[];
 } & Record<string, unknown>;
 /** Season-earned items: ranked (competitive) hands played in that season. */
-export const seasonRewards = {
+const seasonRewards = {
   winter_2027: { emote_snow_daruma: 20, frame_snow: 50, throw_snowball: 100, chips_snow: 200 },
 } as const satisfies Partial<Record<SeasonId, Partial<Record<ItemId, number>>>>;
 export const daily = { timeZone: 'UTC', slots: 3, eligible: catalog.filter(i => i.dailyEligible).map(i => i.id) } as const;
-export const loadout = { min: 6, max: 8, fallback: 'emote_nod' as const };
+const loadout = { min: 6, max: 8, fallback: 'emote_nod' as const };
 
 /** Where a season stands at `now`: none (untagged), upcoming, active or ended. */
 export function seasonPhase(season: SeasonId | null, now: number = Date.now()): 'none' | 'upcoming' | 'active' | 'ended' {

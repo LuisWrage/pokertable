@@ -25,11 +25,11 @@ import { STAGE_H_CQW, type CenterLayout, type Pt, type SlotLayout } from './layo
 export const EASE_GLIDE: [number, number, number, number] = [0.22, 1, 0.36, 1];
 
 /** Chips pushed across the cloth: a short start, then friction. The first frame never jumps. */
-export const EASE_CHIP: [number, number, number, number] = [0.34, 0.08, 0.2, 1];
+const EASE_CHIP: [number, number, number, number] = [0.34, 0.08, 0.2, 1];
 /** A landed pile stays this long on top of the pile that takes over and cross-fades into it (s). */
-export const HANDOVER_S = 0.12;
+const HANDOVER_S = 0.12;
 
-export interface Flight {
+interface Flight {
   /** Pot -> seat flights (win, uncalled return) are bound to this room, hand and seat holder. */
   winner?: Pick<WinLabel, 'roomCode' | 'handId' | 'playerId' | 'seatIndex'>;
   id: number;
@@ -60,7 +60,7 @@ export interface Flight {
   joins?: boolean;
 }
 
-export interface WinLabel {
+interface WinLabel {
   roomCode: string;
   handId: string;
   playerId: string;

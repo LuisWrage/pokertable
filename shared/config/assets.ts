@@ -5,7 +5,7 @@
  */
 export const CARD_BACK_SRC = '/assets/cards/card-back.svg';
 /** Competitive tables: the same back in deep aizome indigo (filled diamond, no vermilion seal). */
-export const CARD_BACK_COMPETITIVE_SRC = '/assets/cards/card-back-competitive.svg';
+const CARD_BACK_COMPETITIVE_SRC = '/assets/cards/card-back-competitive.svg';
 
 export const CARD_BACK_SOURCES = [CARD_BACK_SRC, CARD_BACK_COMPETITIVE_SRC] as const;
 

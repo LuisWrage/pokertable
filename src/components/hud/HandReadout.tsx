@@ -24,7 +24,7 @@ interface Props {
  * tap (toggle) lights exactly the cards forming the hand on the table and dims the other hero and board cards.
  * Hovering the hero's own hole cards (mouse / pen) lights the very same highlight; a running drag-to-fold hides it.
  */
-export default function HandReadout({ hole, board, tapPulseMs }: Props) {
+function HandReadout({ hole, board, tapPulseMs }: Props) {
   const res = useMemo(() => getHeroHandHighlight(hole, board), [hole, board]);
   const text = res ? germanHandText(res) : null;
   const setLit = useSetHandHighlight();

@@ -33,17 +33,17 @@ const HAND_IS: Record<string, string> = {
   'Royal Flush': 'Die höchste Reihe mit nur einem Zeichen. Besser geht es nicht.',
 };
 
-export function foldWords(state: PublicTableState, me: PublicSeatState): Words {
+function foldWords(state: PublicTableState, me: PublicSeatState): Words {
   const free = computeActionOptions(state, me).canCheck;
   return { title: 'Fold', text: free ? 'Du steigst aus. Hier unnötig, denn du kannst kostenlos checken.' : 'Du wirfst deine Karten weg und bist für diese Hand raus.' };
 }
 
-export function checkWords(state: PublicTableState, me: PublicSeatState): Words {
+function checkWords(state: PublicTableState, me: PublicSeatState): Words {
   const ownBlind = state.street === 'preflop' && me.currentBet > 0;
   return { title: 'Check', text: ownBlind ? 'Dein Einsatz liegt schon. Du gibst kostenlos weiter.' : 'Niemand hat gesetzt. Du gibst kostenlos weiter.' };
 }
 
-export function callWords(state: PublicTableState, me: PublicSeatState, fmt: Fmt): Words {
+function callWords(state: PublicTableState, me: PublicSeatState, fmt: Fmt): Words {
   const { callAmount, callIsAllIn } = computeActionOptions(state, me);
   if (callIsAllIn) return { title: 'All-In', text: `Du gehst mit allem mit, was du hast, das sind ${fmt(callAmount)}. Mehr kannst du nicht verlieren.` };
   const more = `${me.currentBet > 0 ? 'noch ' : ''}${fmt(callAmount)}`;
@@ -55,7 +55,7 @@ export function callWords(state: PublicTableState, me: PublicSeatState, fmt: Fmt
   return { title: 'Call', text: `${did} Gehst du mit, zahlst du ${more}.` };
 }
 
-export function raiseWords(state: PublicTableState, me: PublicSeatState): Words {
+function raiseWords(state: PublicTableState, me: PublicSeatState): Words {
   return computeActionOptions(state, me).aggressiveKind === 'bet'
     ? { title: 'Bet', text: 'Du setzt Chips. Die anderen müssen mitgehen oder aussteigen.' }
     : { title: 'Raise', text: 'Du erhöhst. Die anderen müssen mitgehen oder aussteigen.' };

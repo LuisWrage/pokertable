@@ -75,7 +75,7 @@ export function sakuraPetals(dx: number, dy: number, seed: number, subtle: boole
  * Ensō for the ink stroke: one brushed sumi circle on the light hinoki rim (viewBox 0 0 100 100, the stool image).
  * Pressed thick at the start, tapering dry towards the end; slightly irregular like a hand-drawn circle.
  */
-export const ENSO = { cx: 50, cy: 50, r: 47.6, start: 205, sweep: 318 } as const;
+const ENSO = { cx: 50, cy: 50, r: 47.6, start: 205, sweep: 318 } as const;
 
 export function ensoPath(): string {
   const { cx, cy, r, start, sweep } = ENSO;

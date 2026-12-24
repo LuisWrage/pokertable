@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { DEFAULT_DRIFT, simulateDrift } from '../party/rating/drift';
+import { DEFAULT_DRIFT, simulateDrift } from './support/ratingDrift';
 
 // Small population for speed; the default (documented) run is pinned separately below.
 const small = { players: 120, tables: 15, handsPerTable: 800, checkpoints: 4 };

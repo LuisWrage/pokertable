@@ -43,15 +43,15 @@ export const CARD_RATIO = 196 / 140;
 export const SEAT_D = 16.4;
 const SEAT_R = SEAT_D / 2;
 /** Sticker trigger: a 44px button right of the hero stool. */
-export const STICKER_BTN = { w: 11.2, gap: 2.4 } as const;
+const STICKER_BTN = { w: 11.2, gap: 2.4 } as const;
 /** Opponent card back width and fan (cqw). */
 export const OPP_CARD_W = 7;
 export const OPP_CARD_FAN = 3.4;
 /** Up to 6 seats: larger backs lying side by side, both motifs in full view (as on the desktop). */
 export const ROOMY_CARD_W = 8.6;
 export const ROOMY_CARD_FAN = 6.6;
-export const ROOMY_MAX_SEATS = 6;
-export const isRoomy = (seats: number): boolean => seats <= ROOMY_MAX_SEATS;
+const ROOMY_MAX_SEATS = 6;
+const isRoomy = (seats: number): boolean => seats <= ROOMY_MAX_SEATS;
 /** Hero hole cards: 19cqw wide, centre distance of the two cards (cqw). */
 /** A shown opponent hand lies larger on the cloth, a short pitch away from its stool. */
 export const OPP_SHOW = { scale: 1.3, pitch: 4.2 } as const;
@@ -65,25 +65,25 @@ export const HERO_THREE_STEP = 14;
 /** Centre line of the free flank between the screen edge and the own hole cards. */
 const HERO_FLANK_X = (50 - (HERO_CARD_W + HERO_CARD_FAN) / 2) / 2;
 /** Dealer puck diameter (cqw). */
-export const PUCK_D = 5.4;
+const PUCK_D = 5.4;
 /** Street bet footprint (chips + amount below them). */
-export const BET_BOX = { w: 10, h: 9 } as const;
+const BET_BOX = { w: 10, h: 9 } as const;
 /** The chips of a street bet stand this far above the middle of that footprint, the amount hangs below them. */
-export const BET_CHIPS_UP = 2.6;
+const BET_CHIPS_UP = 2.6;
 /** Any two street bets keep at least this distance (px) on the narrowest supported phone (360px). */
 export const BET_MIN_GAP_PX = 44;
 /** Pot readout footprint ("Pot 12.500" + compact chips in one row). */
-export const POT_BOX = { w: 34, h: 6 } as const;
+const POT_BOX = { w: 34, h: 6 } as const;
 /** Community cards: width 12.6cqw, gap 4px. */
 export const BOARD_CARD_W = 12.6;
-export const BOARD_GAP = 1.03;
+const BOARD_GAP = 1.03;
 
 /** Table: x from 3 to 97 with half-round caps (radius 47). */
-export const TABLE_X = { left: 3, right: 97 } as const;
+const TABLE_X = { left: 3, right: 97 } as const;
 /** Wood + dark padded edge: the blue cloth starts here. */
-export const TABLE_RAIL = 5.5;
+const TABLE_RAIL = 5.5;
 /** Cream betting line: distance from the outer table edge. */
-export const BET_LINE_INSET = 8;
+const BET_LINE_INSET = 8;
 export const TABLE_CORNER = { rx: 47, ry: 47 } as const;
 /** Oval height range (cqw). Below the minimum the shell narrows the stage instead. */
 export const TABLE_H = { min: 112, max: 140 } as const;
@@ -451,7 +451,7 @@ export function cssAt(p: MPt): { left: string; top: string } {
 
 // ---------- footprints (cqw boxes) for layout checks ----------
 
-export function boxAround(c: MPt, w: number, h: number): MBox {
+function boxAround(c: MPt, w: number, h: number): MBox {
   return { left: c.x - w / 2, right: c.x + w / 2, top: c.y - h / 2, bottom: c.y + h / 2 };
 }
 
@@ -533,7 +533,7 @@ export function heroStackBox(at: MPt): MBox {
 }
 
 /** Height of the "+N" label (portrait.css). */
-export const WIN_LABEL_H_PX = 21;
+const WIN_LABEL_H_PX = 21;
 export type WinLabelSide = 'right' | 'in-right' | 'in-left' | 'under-hand' | 'beside';
 
 /**
@@ -571,7 +571,7 @@ export function boxesOverlap(a: MBox, b: MBox, air = 0): boolean {
  * Is point p inside the white betting line (a rounded rectangle with elliptical corners, `BET_LINE_INSET` inside
  * the outer table edge), with at least `air` cqw to spare?
  */
-export function insideBetLine(g: PortraitGeometry, p: MPt, air = 0): boolean {
+function insideBetLine(g: PortraitGeometry, p: MPt, air = 0): boolean {
   const inset = BET_LINE_INSET + air;
   const l = g.table.left + inset;
   const r = g.table.right - inset;
@@ -597,7 +597,7 @@ export function boxInsideBetLine(g: PortraitGeometry, b: MBox, air = 0): boolean
 }
 
 /** Is point p on the blue felt (inside the Hinoki rail) with at least `air` cqw to the rail? */
-export function insideFelt(g: PortraitGeometry, p: MPt, air = 0): boolean {
+function insideFelt(g: PortraitGeometry, p: MPt, air = 0): boolean {
   const inset = TABLE_RAIL + air;
   const l = g.table.left + inset;
   const r = g.table.right - inset;

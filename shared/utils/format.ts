@@ -4,7 +4,6 @@ const tenth = new Intl.NumberFormat('de-DE', { minimumFractionDigits: 1, maximum
 const upToTenth = new Intl.NumberFormat('de-DE', { maximumFractionDigits: 1 });
 
 export const fmtInt = (n: number): string => whole.format(Math.round(n));
-export const fmtChips = fmtInt;
 
 /** "+14", "−15"; an unchanged value is "±0". */
 export const fmtSigned = (n: number): string => `${n > 0 ? '+' : n < 0 ? '−' : '±'}${whole.format(Math.abs(Math.round(n)))}`;
@@ -19,7 +18,7 @@ export const fmtFactor = (n: number): string => `${tenth.format(n)}×`;
 
 /** Chips or big blinds, depending on the table-wide toggle. */
 export function fmtAmount(n: number, bigBlind: number, asBB: boolean): string {
-  if (!asBB || bigBlind <= 0) return fmtChips(n);
+  if (!asBB || bigBlind <= 0) return fmtInt(n);
   const v = n / bigBlind;
   const rounded = Math.abs(v) >= 100 ? Math.round(v) : Math.round(v * 10) / 10;
   return `${upToTenth.format(rounded)} BB`;

@@ -21,7 +21,7 @@ export const LOBBY_VIEWS: ReadonlyArray<{ id: LobbyView; label: string }> = [
 export const LOBBY_VIEW_KEY = 'kyoto_lobby_mode';
 export const MAX_PLAYER_NAME = 16;
 
-export function isLobbyView(v: unknown): v is LobbyView {
+function isLobbyView(v: unknown): v is LobbyView {
   return typeof v === 'string' && LOBBY_VIEWS.some((x) => x.id === v);
 }
 
@@ -44,7 +44,7 @@ export function writeLobbyView(storage: KeyValueStorage, view: LobbyView): void 
   storage.setItem(LOBBY_VIEW_KEY, view);
 }
 
-export function cleanPlayerName(raw: string): string {
+function cleanPlayerName(raw: string): string {
   return raw.replace(/\s+/g, ' ').trim().slice(0, MAX_PLAYER_NAME);
 }
 
