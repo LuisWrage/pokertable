@@ -30,6 +30,13 @@ function Count({ of, goal }: { of: number; goal: number }) {
   );
 }
 
+/** A thin line that fills up. It shows the same count and goal as the numbers beside it. */
+const Bar = ({ of, goal }: { of: number; goal: number }) => (
+  <div className="lc-goal-bar" aria-hidden>
+    <i style={{ width: `${Math.min(1, of / goal) * 100}%` }} />
+  </div>
+);
+
 const Reward = ({ rp, got }: { rp: number; got: boolean }) => <Qty className={`lc-goal-rp${got ? ' is-got' : ''}`} value={`+${fmtInt(rp)}`} unit="RP" />;
 
 function Group({ title, note, className = '', children }: { title: string; note: ReactNode; className?: string; children: ReactNode }) {
@@ -44,7 +51,7 @@ function Group({ title, note, className = '', children }: { title: string; note:
   );
 }
 
-/** One challenge of the day or the week: cards, sentence, a 2px line that fills up. */
+/** One challenge of the day or the week: cards, sentence and bar. */
 function TaskRow({ task, count }: { task: Task; count: number }) {
   const got = count >= task.goal;
   return (
@@ -52,11 +59,7 @@ function TaskRow({ task, count }: { task: Task; count: number }) {
       <HandCards codes={task.cards ?? null} />
       <div className="lc-goal-body">
         <p className="lc-goal-name">{task.text}</p>
-        <div className="lc-stages" aria-hidden>
-          <span>
-            <i style={{ width: `${Math.min(1, count / task.goal) * 100}%` }} />
-          </span>
-        </div>
+        <Bar of={count} goal={task.goal} />
       </div>
       <div className="lc-goal-end">
         <Reward rp={TASK_RP[task.kind]} got={got} />
@@ -66,14 +69,22 @@ function TaskRow({ task, count }: { task: Task; count: number }) {
   );
 }
 
-/** One line of the Handbuch or a milestone. Every stage is a piece of the line; the running one fills up. */
+/** One line of the Handbuch or a milestone. The bar and the count belong to the running stage; which one that is stands beside the name. */
 function LineRow({ line, wins }: { line: Line; wins: number }) {
   const at = standingOf(line, wins);
   return (
     <div className={`lc-goal is-line${at.done ? ' is-got' : ''}`} data-qa={`line-${line.id}`}>
       {line.cards && <HandCards codes={line.cards} made={line.made} dark={wins === 0} />}
       <div className="lc-goal-body">
-        <p className="lc-goal-name">{line.name}</p>
+        <p className="lc-goal-name">
+          {line.name}
+          {!at.done && line.stages.length > 1 && (
+            <span className="lc-goal-stage">
+              {' '}
+              Stufe {at.full + 1} von {line.stages.length}
+            </span>
+          )}
+        </p>
         <p className="lc-goal-meta">
           {line.task ?? (
             <>
@@ -82,13 +93,7 @@ function LineRow({ line, wins }: { line: Line; wins: number }) {
           )}
         </p>
       </div>
-      <div className="lc-stages" role="img" aria-label={`Stufe ${Math.min(at.full + 1, line.stages.length)} von ${line.stages.length}`}>
-        {line.stages.map((goal, i) => (
-          <span key={goal}>
-            <i style={{ width: i < at.full ? '100%' : i === at.full ? `${(at.count / at.goal) * 100}%` : 0 }} />
-          </span>
-        ))}
-      </div>
+      <Bar of={at.count} goal={at.goal} />
       <div className="lc-goal-end">
         <Reward rp={at.done ? at.earnedRp : at.nextRp} got={at.done} />
         {at.done ? <span className="lc-goal-done">Geschafft</span> : <Count of={at.count} goal={at.goal} />}

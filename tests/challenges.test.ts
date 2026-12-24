@@ -2,7 +2,9 @@ import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 import { HANDBOOK, MILESTONES, rpOf, stageRp, standingOf, type Line } from '../src/challenges/handbook';
+import { EMPTY_PROGRESS, progressView } from '../src/challenges/progress';
 import { TASK_RP, TASKS } from '../src/challenges/tasks';
+import ChallengesView from '../src/components/challenges/ChallengesView';
 import LobbyTopBar from '../src/components/lobby/LobbyTopBar';
 import { getRank } from '../src/competitive/tiers';
 import { evaluateHand } from '../src/engine/pokerEngine';
@@ -52,6 +54,23 @@ describe('challenges of the day and the week', () => {
     expect(fmtTimeLeft(9 * 3_600_000)).toBe('9 Stunden');
     expect(fmtTimeLeft(86_400_000)).toBe('1 Tag');
     expect(fmtTimeLeft(30_000)).toBe('1 Minute');
+  });
+});
+
+describe('a line on the Challenges page', () => {
+  const row = (id: string, wins: number) => {
+    const progress = progressView({ ...EMPTY_PROGRESS, lines: { [id]: wins } }, 0, 'S1', Date.now());
+    const html = renderToStaticMarkup(createElement(ChallengesView, { progress, rp: 0, position: null, onSignIn: null }));
+    return html.split('data-qa="').find((part) => part.startsWith(`line-${id}"`))!;
+  };
+  it('has a bar that stands where the count stands, also after a full stage', () => {
+    expect(row('fullHouse', 0)).toMatch(/Stufe 1 von 4.*width:0%/);
+    expect(row('fullHouse', 1)).toMatch(/Stufe 2 von 4.*width:0%/);
+    expect(row('pair', 21)).toMatch(/Stufe 4 von 5.*width:16\.6/);
+    expect(row('fullHouse', 19)).toMatch(/width:100%.*Geschafft/);
+  });
+  it('names no stage when there is only one', () => {
+    expect(row('royalFlush', 0)).not.toContain('Stufe');
   });
 });
 
