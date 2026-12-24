@@ -23,6 +23,9 @@ const readTexts = (SET_BACK) => {
     const top = document.elementsFromPoint(x, y).find((e) => !e.closest('.kyoto-z-puck'));
     const css = getComputedStyle(el);
     if (css.pointerEvents !== 'none' && top && !(top.contains(el) || el.contains(top))) continue;
+    // A bet or a pot under an open window: the text itself takes no taps, so the window is asked.
+    const window = top?.closest('[role="dialog"]');
+    if (window && !window.contains(el)) continue;
     const opacity = opacityOf(el);
     if (opacity < 0.05 || /[,/] 0\)$/.test(css.color)) continue;
     const size = parseFloat(css.fontSize) * (el.offsetHeight ? el.getBoundingClientRect().height / el.offsetHeight || 1 : 1);
