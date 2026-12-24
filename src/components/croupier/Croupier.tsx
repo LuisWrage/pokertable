@@ -241,13 +241,13 @@ export default function Croupier({ state, me, fmt, layout, intro, ranked, away, 
           }}
         />
       )}
-      {on && !away && rest && !asking && (
+      {on && !away && rest && (
         <button
           type="button"
           className="croupier-tap"
           data-qa="croupier-tap"
           aria-label={`${CROUPIER_NAME} fragen`}
-          style={{ left: rest.x - rest.tall * 0.5, top: rest.y - rest.tall, width: rest.tall, height: rest.tall }}
+          style={{ left: rest.x - rest.tall * 0.5, top: rest.y - rest.tall, width: rest.tall, height: rest.tall, pointerEvents: asking ? 'none' : undefined }}
           onClick={ask}
         />
       )}
