@@ -348,7 +348,7 @@
 }
 .lc-try-wear:hover:not(:disabled) { background: var(--washi-bright); }
 .lc-try-wear:active:not(:disabled) { transform: translateY(1px); }
-.lc-try-wear:disabled { background: transparent; border-color: var(--ivory-16); color: var(--ink-dim); font-weight: 600; font-size: var(--text-14); cursor: default; }
+.lc-try-wear:disabled { min-width: 0; padding: 0; background: transparent; color: var(--ink-dim); font-weight: 600; font-size: var(--text-14); cursor: default; }
 
 /* ---------- Phones: bottom sheet ---------- */
 @media (max-width: 680px) {

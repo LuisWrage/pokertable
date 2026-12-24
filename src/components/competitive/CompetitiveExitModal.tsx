@@ -49,7 +49,7 @@ export default function CompetitiveExitModal({ tier, comp, terms, strikesInLast2
                 </dd>
               </div>
               <div>
-                <dt>Zurück in die Bankroll</dt>
+                <dt>Zurück zu deinen Chips</dt>
                 <dd className="kc-num">{terms.waitsForHand ? 'offen' : `${fmtInt(terms.payout)} Chips`}</dd>
               </div>
             </dl>

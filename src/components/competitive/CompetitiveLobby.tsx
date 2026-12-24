@@ -167,7 +167,7 @@ export default function CompetitiveLobby({ navigate, active, profile, name, onNe
       </span>
     );
   } else if (blocked === 'bankroll') {
-    cta = 'Bankroll reicht nicht';
+    cta = 'Deine Chips reichen nicht';
   }
 
   const comeBack = leftTable?.kind === 'seated' ? () => navigate(`/room/${leftTable.roomCode}`) : null;
@@ -289,7 +289,7 @@ export default function CompetitiveLobby({ navigate, active, profile, name, onNe
         ) : (
           refusal && (
             <p className="lc-match-status is-open" role="status" data-qa="join-refusal">
-              {refusal} Dein Buy-In ist zurück in der Bankroll.
+              {refusal} Dein Buy-In ist zurück bei deinen Chips.
             </p>
           )
         )}

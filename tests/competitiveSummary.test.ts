@@ -193,7 +193,7 @@ describe('post-match screen', () => {
 
   it('shows the three figures side by side as a strip, not as a receipt table', () => {
     const html = render(summary({ bankrollAfter: 6_850 }, { netChips: 1_850, activeHandsPlayed: 34 }));
-    for (const label of ['Netto-Chips', 'Bankroll', 'Pflicht-Hände']) expect(html).toContain(`<dt>${label}</dt>`);
+    for (const label of ['Netto-Chips', 'Deine Chips', 'Pflicht-Hände']) expect(html).toContain(`<dt>${label}</dt>`);
     expect(html.split('<dt>').length - 1).toBe(3);
     expect(html).toContain('>+1.850<');
     expect(html).toContain('>6.850<');
