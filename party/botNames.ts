@@ -1,11 +1,13 @@
+import { SEASON_CAST } from '../src/competitive/seasonField';
 import { balancing } from './config/balancing.config';
 
 /**
  * Names for bots and simulated players (luis, 2026-12-18).
  *
  * Two kinds of names:
- * - REGULARS: a fixed roster of recurring "players". A regular sits at one table at a time; the MatchDirectory
- *   leases each name to one room (party/matchmaking/regularLeases.ts).
+ * - The ROSTER: recurring "players", the REGULARS and everybody in the season field. Each has an own rhythm, numbers and
+ *   a rank (party/social/persona.ts) and sits at one table at a time: the MatchDirectory leases the name to one room
+ *   (party/matchmaking/regularLeases.ts).
  * - Generated names: every other bot gets a fresh random name from generateBotName. They are built from parts plus
  *   random letters and digits, so the space holds millions of names and the same one is seen only rarely.
  *
@@ -42,10 +44,12 @@ export const REGULARS: readonly string[] = [
   'ante_up', 'coolerkid', 'riverlord', 'bubbleboy', 'hijackhans',
 ].filter((n, i, all) => all.findIndex(x => x.toLowerCase() === n.toLowerCase()) === i);
 
-const REGULAR_KEYS = new Set(REGULARS.map(n => n.toLowerCase()));
+const byKey = new Map([...REGULARS, ...SEASON_CAST].map((n) => [n.toLowerCase(), n]));
+
+export const ROSTER: readonly string[] = [...byKey.values()];
 
 export function isRegularName(name: string): boolean {
-  return REGULAR_KEYS.has(name.normalize('NFKC').toLowerCase());
+  return byKey.has(name.normalize('NFKC').toLowerCase());
 }
 
 /** Shape every bot name has (regular or generated). Used by tests and by nothing that decides visibility. */

@@ -1,0 +1,100 @@
+/** What the server says about players, friends and parties. Shared by both sides. */
+import type { Career } from './career';
+
+/** `online`: around and free. `table`: sits in a round right now. */
+export type Presence = 'online' | 'table' | 'offline';
+
+/** `asked`: you did, no answer yet. `asks`: they did. */
+export type Relation = 'none' | 'asked' | 'asks' | 'friend' | 'refused';
+
+/** Whom a player window is about. */
+export type PlayerRef =
+  | { table: string; player: string }
+  | { season: string }
+  | { friend: string }
+  | 'me';
+
+export interface PlayerProfile {
+  name: string;
+  /**
+   * `you` and `player` have an account and with it numbers, `guest` plays without one, `bot` is a marked bot of a
+   * private table.
+   */
+  kind: 'you' | 'player' | 'guest' | 'bot';
+  /** RP of this season, null before the first ranked hand. */
+  rp: number | null;
+  career: Career | null;
+  /** Hands of this visit at the table the window was opened at. */
+  here: { hands: number; won: number } | null;
+  relation: Relation;
+  /** Your row about them, once there is one: the key for everything you can do with a friend. */
+  friendId: string | null;
+  /** Of friends only. */
+  presence: Presence | null;
+}
+
+export interface Friend {
+  id: string;
+  name: string;
+  rp: number | null;
+  presence: Presence;
+  /** Said no to an invitation a moment ago. */
+  busy: boolean;
+}
+
+/** Somebody who asked you, or whom you asked. */
+export interface FriendRequest {
+  id: string;
+  name: string;
+  rp: number | null;
+}
+
+export interface PartyMember {
+  id: string;
+  name: string;
+  you: boolean;
+  leader: boolean;
+  /** Invited, no answer yet. */
+  asked: boolean;
+}
+
+export interface Party {
+  members: PartyMember[];
+  /** You pick the table. */
+  leads: boolean;
+  /** Code of the table the party plays at. Null: still in the lobby. */
+  table: string | null;
+}
+
+export interface PartyInvite {
+  id: string;
+  from: string;
+  /** Everybody in the party, `from` included. */
+  names: string[];
+  table: string | null;
+}
+
+export interface SocialState {
+  friends: Friend[];
+  /** Waiting for your answer. */
+  requests: FriendRequest[];
+  /** Waiting for theirs. */
+  asked: FriendRequest[];
+  party: Party | null;
+  invites: PartyInvite[];
+}
+
+export const NOBODY: SocialState = { friends: [], requests: [], asked: [], party: null, invites: [] };
+
+/** Something that just happened, for a short line on the screen. */
+export interface SocialNote {
+  kind: 'friend-yes' | 'friend-no' | 'party-yes' | 'party-no' | 'party-left' | 'party-table';
+  name: string;
+  /** `party-table`: where the party goes. */
+  table?: string;
+}
+
+/** Messages of the live connection (/api/social/live). */
+export type SocialPush = { type: 'state'; state: SocialState } | { type: 'note'; note: SocialNote };
+/** The browser says where it is. */
+export type SocialHello = { type: 'place'; place: 'lobby' | 'table' };
