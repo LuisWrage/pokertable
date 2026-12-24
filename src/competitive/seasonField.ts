@@ -13,7 +13,7 @@ import { dayNumber, startOfDay } from '../utils/germanTime';
 import { normalOf, seededRandom } from '../utils/seededRandom';
 import { calculateSessionRpDelta } from './competitiveEngine';
 import { seasonAt, type Season } from './season';
-import { COMPETITIVE_TIERS, type CompetitiveTier } from './tiers';
+import { COMPETITIVE_TIERS, type CompetitiveTier, type TierId } from './tiers';
 
 export interface FieldPlayer {
   id: string;
@@ -28,6 +28,13 @@ export interface FieldPlayer {
 const DAY_MS = 24 * 60 * 60 * 1000;
 /** The day challenges came to the club: from here on they count for everybody, simulated or not. */
 const CHALLENGES_FROM_MS = startOfDay(dayNumber(Date.UTC(2026, 11, 24)));
+
+/**
+ * From this day a lost big blind takes less RP and the best moment of a session counts. Sessions before it stay booked
+ * the way they were, like those of the real accounts, so nobody in the table jumps.
+ */
+const MILDER_LOSSES_FROM_MS = startOfDay(dayNumber(Date.UTC(2026, 11, 25)));
+const EARLIER_LOSS_MULTIPLIER: Record<TierId, number> = { basalt: 0.7, aizome: 0.9, hinoki: 1, shogun: 1 };
 
 /** People one also meets at the tables, plus some who only show up here. At most 18 characters. */
 export const SEASON_CAST: readonly string[] = [
@@ -78,6 +85,11 @@ function tierFor(rp: number, stepDown: boolean): CompetitiveTier {
   return COMPETITIVE_TIERS[Math.max(0, i - (stepDown ? 1 : 0))]!;
 }
 
+/** The highest result on the way to `endBb`: maximum of a random walk with a known end, `u` in [0, 1) decides which. */
+function bestMoment(endBb: number, hands: number, u: number): number {
+  return (endBb + Math.sqrt(endBb ** 2 - 2 * SWING_BB ** 2 * hands * Math.log(1 - u))) / 2;
+}
+
 /** Midnights in Germany from the first day of the season until `end`; the evening of a session is the players' evening. */
 function dawnsOf(season: Season, end: number): number[] {
   const first = dayNumber(season.startMs);
@@ -93,6 +105,7 @@ interface Played {
 /** Plays the season of one player, session after session, to the end of the last given day. */
 function* sessionsOf(season: Season, dawns: readonly number[], name: string): Generator<Played> {
   const r = seededRandom(`${season.id.toLowerCase()}:${name}`);
+  const moments = seededRandom(`${season.id.toLowerCase()}:${name}:best`);
   const skill = Math.max(-2, Math.min(2, normalOf(r))) * SKILL_SPREAD;
   // Most play about once a day, a few play all evening. Whoever keeps losing sits down less often.
   const perDay = Math.min(6, 1.1 * Math.exp(normalOf(r) * 0.9)) * (skill < -2 ? 0.45 : 1);
@@ -120,7 +133,11 @@ function* sessionsOf(season: Season, dawns: readonly number[], name: string): Ge
       const winRate = skill - FIELD_BASE - at.rp / RP_PER_STEP;
       const bb = Math.min(CASH_OUT_BB, Math.max(-BUY_IN_BB, (winRate * hands) / 100 + s.luck * SWING_BB * Math.sqrt(hands)));
       const chips = Math.round((bb * tier.bigBlind) / tier.smallBlind) * tier.smallBlind;
-      at.rp = Math.max(0, at.rp + calculateSessionRpDelta(chips, tier.bigBlind, tier));
+      const best = bestMoment(bb, hands, moments()) * tier.bigBlind;
+      const rp = s.endsAt >= MILDER_LOSSES_FROM_MS
+        ? calculateSessionRpDelta(chips, tier.bigBlind, tier, best)
+        : calculateSessionRpDelta(chips, tier.bigBlind, { ...tier, lossMultiplier: EARLIER_LOSS_MULTIPLIER[tier.id] });
+      at.rp = Math.max(0, at.rp + rp);
       if (s.endsAt >= CHALLENGES_FROM_MS) at.rp += challenges.play(hands, day);
       at.netBb = Math.round((at.netBb + chips / tier.bigBlind) * 10) / 10;
       at.hands += hands;

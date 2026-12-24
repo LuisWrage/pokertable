@@ -27,18 +27,22 @@ function noNegZero(n: number): number {
 }
 
 /**
- * RP for one session block: net chips in big blinds (capped at ±120 BB against cooler outliers), 0.5 RP per BB,
- * times the tier multiplier; losses are additionally dampened by `lossMultiplier`.
+ * RP for one session block: big blinds (capped at ±120 BB against cooler outliers), 0.5 RP per BB, times the tier
+ * multiplier. What the best moment of the session was worth counts in full, and every big blind lost after it takes
+ * only `lossMultiplier` of that: at 0.5, a stack won and lost again still leaves half of its RP.
+ * `bestNetChips` is the highest net result after a hand so far (0 = never ahead).
  */
 export function calculateSessionRpDelta(
   netChips: number,
   bigBlind: number,
   tier: Pick<CompetitiveTier, 'rpMultiplier' | 'lossMultiplier'>,
+  bestNetChips = 0,
 ): number {
   if (!(bigBlind > 0) || !Number.isFinite(netChips)) return 0;
   const netBB = clamp(netChips / bigBlind, -NET_BB_CAP, NET_BB_CAP);
-  if (netBB >= 0) return noNegZero(Math.round(netBB * RP_PER_BB * tier.rpMultiplier));
-  return noNegZero(Math.round(netBB * RP_PER_BB * tier.rpMultiplier * tier.lossMultiplier));
+  const bestBB = clamp(Math.max(netChips, bestNetChips) / bigBlind, 0, NET_BB_CAP);
+  const countedBB = bestBB - (bestBB - netBB) * tier.lossMultiplier;
+  return noNegZero(Math.round(countedBB * RP_PER_BB * tier.rpMultiplier));
 }
 
 export type PenaltySeverity = 'none' | 'warning_first' | 'lock_5m' | 'ranking_warning';

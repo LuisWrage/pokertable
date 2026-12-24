@@ -22,7 +22,7 @@ function seat(over: Partial<PublicSeatState> = {}, comp: Partial<NonNullable<Pub
     seatIndex: 0, playerId: 'me', name: 'Luis', stack: 1200, currentBet: 0, totalCommitted: 0, status: 'active', isHost: false, isConnected: true,
     hasCards: true, holeCards: null,
     competitive: {
-      sessionBuyInTotal: 1500, activeHandsPlayed: 4, requiredActiveHands: 18, commitmentFulfilled: false, escrowRp: 0, consecutiveTimeoutHands: 0,
+      sessionBuyInTotal: 1500, sessionBestNetChips: 0, activeHandsPlayed: 4, requiredActiveHands: 18, commitmentFulfilled: false, escrowRp: 0, consecutiveTimeoutHands: 0,
       isAfk: false, canVoteKick: false, kickVotes: [], kickVotesNeeded: 0, afkGraceDeadlineAt: null, pendingAfkKick: false, ...comp,
     },
     ...over,
@@ -83,5 +83,9 @@ describe('what leaving a competitive table means right now', () => {
   it('is free once the hands are played or the table has fewer than three active players', () => {
     expect(exitTerms(table([seat({}, { commitmentFulfilled: true }), ...others]), 0, tier)!.penaltyFree).toBe(true);
     expect(exitTerms(table([seat(), others[0]!, null, null]), 0, tier)!.penaltyFree).toBe(true);
+  });
+
+  it('shows the RP the server will book, with the best moment of the session', () => {
+    expect(exitTerms(table([seat({ stack: 1500 }, { sessionBestNetChips: 2000 }), ...others]), 0, tier)!.rp).toBe(25);
   });
 });

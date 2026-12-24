@@ -45,9 +45,9 @@ describe('tiers and ranks', () => {
       ['shogun', 250, 500, 25000, 50000, 1600],
     ]);
     expect(COMPETITIVE_TIERS.map((t) => [t.rpMultiplier, t.lossMultiplier, t.requiredOrbits, t.requiredActiveHands, t.leaveRpPenalty])).toEqual([
-      [1.0, 0.7, 3, 18, 15],
-      [1.5, 0.9, 3, 18, 25],
-      [2.2, 1.0, 4, 24, 40],
+      [1.0, 0.5, 3, 18, 15],
+      [1.5, 0.7, 3, 18, 25],
+      [2.2, 0.9, 4, 24, 40],
       [3.0, 1.0, 4, 24, 60],
     ]);
     for (const t of COMPETITIVE_TIERS) {
@@ -81,15 +81,28 @@ describe('calculateSessionRpDelta', () => {
     expect(calculateSessionRpDelta(0, 20, basalt)).toBe(0);
   });
 
-  it('dampens losses with the loss multiplier (Basalt 0.7×)', () => {
-    expect(calculateSessionRpDelta(-40 * 20, 20, basalt)).toBe(-14); // -40 × 0.5 × 1.0 × 0.7
-    expect(calculateSessionRpDelta(-40 * 50, 50, aizome)).toBe(-27); // -40 × 0.5 × 1.5 × 0.9
+  it('takes half of what a win brings at Basalt, and more with every stake', () => {
+    expect(calculateSessionRpDelta(-40 * 20, 20, basalt)).toBe(-10); // -40 × 0.5 × 1.0 × 0.5
+    expect(calculateSessionRpDelta(-40 * 50, 50, aizome)).toBe(-21); // -40 × 0.5 × 1.5 × 0.7
+    expect(calculateSessionRpDelta(-40 * 200, 200, hinoki)).toBe(-40); // -40 × 0.5 × 2.2 × 0.9
     expect(calculateSessionRpDelta(-40 * 500, 500, shogun)).toBe(-60);
+  });
+
+  it('a good run that is lost again within the session keeps part of its RP', () => {
+    // 100 BB ahead (+50 RP), then everything back to the buy-in: only half of it is gone.
+    expect(calculateSessionRpDelta(0, 20, basalt, 100 * 20)).toBe(25);
+    expect(calculateSessionRpDelta(-100 * 20, 20, basalt, 100 * 20)).toBe(0);
+    expect(calculateSessionRpDelta(0, 50, aizome, 40 * 50)).toBe(9); // 30 - 21
+    // Shogun gives nothing away: only the end of the session counts.
+    expect(calculateSessionRpDelta(0, 500, shogun, 100 * 500)).toBe(0);
+    // The best moment is never below the present one, and the cap holds for it too.
+    expect(calculateSessionRpDelta(40 * 20, 20, basalt, 10 * 20)).toBe(20);
+    expect(calculateSessionRpDelta(0, 20, basalt, 900 * 20)).toBe(30);
   });
 
   it('caps the session at ±120 BB', () => {
     expect(calculateSessionRpDelta(500 * 20, 20, basalt)).toBe(60);
-    expect(calculateSessionRpDelta(-500 * 20, 20, basalt)).toBe(-42);
+    expect(calculateSessionRpDelta(-500 * 20, 20, basalt)).toBe(-30);
     expect(calculateSessionRpDelta(10_000 * 500, 500, shogun)).toBe(180);
     expect(calculateSessionRpDelta(100, 0, basalt)).toBe(0);
   });

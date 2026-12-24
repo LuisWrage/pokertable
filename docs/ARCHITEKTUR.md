@@ -83,6 +83,9 @@ Anmeldung und sagt es dem Tisch; was der Browser behauptet, zählt nicht.
   sitzen nur Bots, und niemand hat es eilig. Welche Hände, Stufen und Punkte es gibt, steht in
   `src/challenges/handbook.ts` (Handbuch und Meilensteine) und `tasks.ts` (Tag und Woche), wann ein Sieg zählt in
   `party/challengeRules.ts`.
+- **Eine Runde Competitive** bringt RP nach großen Blinds (`calculateSessionRpDelta`). Es zählt der beste Moment der Runde;
+  was danach verloren geht, kostet nur einen Teil davon: Basalt die Hälfte, Aizome 70, Hinoki 90, Shogun 100 Prozent
+  (`lossMultiplier` in `src/competitive/tiers.ts`). Den besten Moment merkt sich der Tisch nach jeder Hand.
 - **Gebucht** wird in `worker/seasonBook.ts`. Jede Buchung hat eine Kennung und zählt einmal, auch wenn sie nach einem
   Fehler noch einmal kommt. Antwortet die Datenbank länger als 40 Sekunden nicht, geht diese eine Buchung verloren und
   steht im Protokoll; das Spiel läuft weiter.

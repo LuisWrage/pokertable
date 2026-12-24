@@ -4,6 +4,8 @@ import { nextDelivery, OUTBOX_LIMIT, type RoomStorageLike } from '../party/persi
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { PokerTable } from '../party/pokerTable';
 import type { TableTimings } from '../party/table/options';
+import { calculateSessionRpDelta } from '../src/competitive/competitiveEngine';
+import { getTier } from '../src/competitive/tiers';
 import { isBotName } from '../party/botNames';
 import { parseClientMessage } from '../party/clientMessages';
 import { buildCompetitiveRoomConfig, parseCompetitiveRoomCode } from '../party/roomConfig';
@@ -516,6 +518,30 @@ describe('competitive room — table, simulated opponents, orbit commitment, AFK
     const [st] = h.settlements('mara');
     expect(st).toMatchObject({ reason: 'afk_kick', penaltyApplied: false, commitmentFulfilled: true, rpDeduction: 0, escrowForfeited: 0, newLockDurationMs: 0 });
     expect(st!.rpDelta).toBe(Math.max(-100, st!.escrowRp));
+    h.table.dispose();
+  });
+
+  it('remembers the best moment of a session: a won stack lost again leaves half of its RP', async () => {
+    const h = makeHarness();
+    await h.connect('luis');
+    await h.join('luis', 'Luis', 0);
+    await h.playHands(1, ['luis'], 'luis');
+    const mine = () => h.state('luis').seats[0]!;
+    const setStack = (chips: number) => { h.table.debugServerState().seats[0]!.stack = chips; };
+    setStack(3500);
+    await h.playHands(1, ['luis'], 'luis');
+    const best = mine().competitive!.sessionBestNetChips;
+    expect(best).toBeGreaterThan(1900);
+    setStack(1500);
+    await h.playHands(1, ['luis'], 'luis');
+    expect(mine().competitive!.sessionBestNetChips).toBe(best);
+    const shown = calculateSessionRpDelta(mine().stack - 1500, 20, getTier('basalt'), best);
+    expect(mine().competitive!.escrowRp).toBe(shown);
+    expect(shown).toBeGreaterThan(20);
+    await h.send('luis', { type: 'seat:leave' });
+    for (let i = 0; i < 200 && h.settlements('luis').length === 0; i++) await h.play(50, ['luis']);
+    const [st] = h.settlements('luis');
+    expect(st!.escrowRp).toBe(calculateSessionRpDelta(st!.netChips, 20, getTier('basalt'), best));
     h.table.dispose();
   });
 

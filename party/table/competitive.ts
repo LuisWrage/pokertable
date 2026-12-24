@@ -19,6 +19,7 @@ export class CompetitiveSessions {
   newTrack(buyIn: number, strikesInLast24h: number, currentRp: number): CompetitiveTrack {
     return {
       buyInTotal: buyIn,
+      bestNetChips: 0,
       activeHands: 0,
       consecutiveTimeoutHands: 0,
       isAfk: false,
@@ -69,10 +70,11 @@ export class CompetitiveSessions {
     const eligibleVoters = this.activeNonAfkPlayerIds(meta.playerId).length;
     return {
       sessionBuyInTotal: c.buyInTotal,
+      sessionBestNetChips: c.bestNetChips,
       activeHandsPlayed: c.activeHands,
       requiredActiveHands: required,
       commitmentFulfilled: c.activeHands >= required,
-      escrowRp: meta.isBot ? 0 : calculateSessionRpDelta(currentStack - c.buyInTotal, tier.bigBlind, tier),
+      escrowRp: meta.isBot ? 0 : calculateSessionRpDelta(currentStack - c.buyInTotal, tier.bigBlind, tier, c.bestNetChips),
       consecutiveTimeoutHands: c.consecutiveTimeoutHands,
       isAfk: c.isAfk,
       canVoteKick: c.isAfk && !c.pendingKick,
@@ -83,13 +85,15 @@ export class CompetitiveSessions {
     };
   }
 
-  /** End of a hand: active-hand counter (own decisions only) and the AFK streak of every dealt-in seat. */
+  /** End of a hand: best session result, active-hand counter (own decisions only) and AFK streak of every dealt-in seat. */
   updateAfterHand(hand: HandState): void {
     if (!this.table.isCompetitive()) return;
     for (const contrib of hand.contrib.values()) {
       const meta = this.table.players.get(contrib.playerId);
       const c = meta?.comp;
       if (!meta || !c) continue;
+      const seat = this.table.seatOf(meta);
+      if (seat) c.bestNetChips = Math.max(c.bestNetChips, seat.stack - c.buyInTotal);
       if (!meta.isBot) {
         // A hand counts when the player decided themselves — or the hand never reached them (walk) while present.
         // Any shot-clock timeout in the hand makes it a non-counting hand.
@@ -266,7 +270,7 @@ export class CompetitiveSessions {
     const activePlayersCount = this.activeNonAfkPlayerIds(null).length;
     const remaining = this.table.seating.vacate(meta);
     const netChips = remaining - c.buyInTotal;
-    const escrowRp = calculateSessionRpDelta(netChips, tier.bigBlind, tier);
+    const escrowRp = calculateSessionRpDelta(netChips, tier.bigBlind, tier, c.bestNetChips);
     const commitmentFulfilled = c.activeHands >= tier.requiredActiveHands;
     const isBroke = remaining <= 0;
     const result = evaluateEarlyLeavePenalty({
