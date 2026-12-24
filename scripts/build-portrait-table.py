@@ -13,15 +13,21 @@ Output (10px per cqw, table 94cqw wide):
   table-portrait-mid.webp     940 x 480   straight section; the CSS shows as much of it as the oval is long
   table-portrait-bottom.webp  940 x 470   lower cap
 
-Run: python3 scripts/build-portrait-table.py
+A table skin (scripts/build-table-skins.py) has the shape of the house table and goes the same way:
+  table-<name>.webp -> table-<name>-portrait-{top,mid,bottom}.webp
+
+Run: python3 scripts/build-portrait-table.py [name of a skin]
 """
+import sys
 from pathlib import Path
 import numpy as np
 from PIL import Image
 
 ROOT = Path(__file__).resolve().parent.parent
-SRC = ROOT / 'public/assets/raster/table-topdown.webp'
 OUT = ROOT / 'public/assets/raster'
+SKIN = sys.argv[1] if len(sys.argv) > 1 else None
+SRC = OUT / (f'table-{SKIN}.webp' if SKIN else 'table-topdown.webp')
+PIECE = f'table-{SKIN}-portrait' if SKIN else 'table-portrait'
 
 PX = 10                    # output px per cqw
 W = 94 * PX                # table width
@@ -33,7 +39,7 @@ S_EDGE = 6.0               # desktop raster: outer edge of the wood (px below th
 S_FELT = 150.0             # desktop raster: felt is flat from here on
 BET_LINE = 8.0 * PX        # betting line: depth below the outer edge (mobileSeatAnchors BET_LINE_INSET)
 BET_LINE_W = 4.6           # px (0.46cqw: ~1.8px on a 393px phone)
-BET_LINE_RGB = np.array([226, 214, 190], dtype=np.float32)
+BET_LINE_RGB = np.array({'heritage-green': [208, 204, 178]}.get(SKIN, [226, 214, 190]), dtype=np.float32)
 
 src = np.asarray(Image.open(SRC).convert('RGBA')).astype(np.float32)
 SH, SW = src.shape[:2]
@@ -116,6 +122,8 @@ left = xx < R
 d_side = np.where(left, xx, W - xx)
 rs_side = SR - (S_EDGE + d_side / K)
 theta = (along - MID / 2) / (SR - S_EDGE)
+if SKIN:  # dark wood: the light on the padded edge would start and stop at the seams, so this edge runs on straight
+    theta = theta * (d_side / K < 74)
 depth[mid] = d_side[mid]
 sx[mid] = np.where(left, SR - rs_side * np.cos(theta), (SW - SR) + rs_side * np.cos(theta))[mid]
 sy[mid] = (SR + rs_side * np.sin(theta))[mid]
@@ -136,7 +144,7 @@ out[..., 3] = np.clip(depth + 0.5, 0, 1) * 255
 
 img = Image.fromarray(np.clip(out, 0, 255).astype(np.uint8), 'RGBA')
 for name, box in (('top', (0, 0, W, R)), ('mid', (0, R, W, R + MID)), ('bottom', (0, R + MID, W, H))):
-    p = OUT / f'table-portrait-{name}.webp'
+    p = OUT / f'{PIECE}-{name}.webp'
     img.crop(box).save(p, 'WEBP', quality=84, method=6)
     print(p.relative_to(ROOT), p.stat().st_size)
 img.save('/tmp/table-portrait-full.png')
