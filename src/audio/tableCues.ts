@@ -27,6 +27,12 @@ const SHOW_MAX = 4;
  * Seat actions and the pot win are voiced by useSeatActionEvents; rabbit-hunt cards by BoardSlots.
  */
 export function tableStateCues(prev: PublicTableState, next: PublicTableState, mySeatIndex: number | null): TableCue[] {
+  // Three-card rule: the button moves before the cards do, and its owner is called.
+  if (next.dealChoice && next.dealChoice.playerId !== prev.dealChoice?.playerId) {
+    const cues: TableCue[] = next.dealerSeatIndex !== prev.dealerSeatIndex ? [{ name: 'dealerMove', at: 0 }] : [];
+    if (next.dealChoice.seatIndex === mySeatIndex) cues.push({ name: 'turnChime', at: 0 });
+    return cues;
+  }
   if (next.handId !== prev.handId && next.street !== 'waiting') {
     const dealt = next.seats.filter((s) => !!s && s.status !== 'sitting_out' && s.status !== 'away').length;
     const impulses = Math.max(1, Math.min(DEAL_MAX_IMPULSES, dealt));

@@ -43,7 +43,10 @@ export const DEAL_TURN_S = 0.34;
 export const REVEAL_TURN_S = 0.42;
 export const REVEAL_STAGGER_S = 0.07;
 
-/** Wait (s) of hole card `card` (0 / 1) of the seat that is dealt as number `order` (0 = first). */
+/** Three-card hand: one card is laid down while the other two close up to the pair (s). */
+export const LAY_DOWN_S = 0.42;
+
+/** Wait (s) of hole card `card` (0 / 1, in a three-card hand also 2) of the seat that is dealt as number `order` (0 = first). */
 export function dealDelayS(order: number, card: number): number {
   return order * 0.05 + card * 0.09;
 }

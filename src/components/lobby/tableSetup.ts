@@ -18,6 +18,8 @@ export interface TableSetup {
   timer: number;
   password: string;
   isPublic: boolean;
+  /** Public table: the dealer chooses two or three cards before every hand. */
+  threeCards: boolean;
 }
 
 export const STAKES: readonly StakePreset[] = presets.stakePresets;
@@ -34,6 +36,7 @@ export const DEFAULT_SETUP: TableSetup = {
   timer: 25,
   password: '',
   isPublic: false,
+  threeCards: false,
 };
 
 export const blindsLabel = (stake: StakePreset) => `${stake.smallBlind}/${stake.bigBlind}`;
@@ -48,6 +51,9 @@ export function stepStack(stackBB: number, direction: 1 | -1): number | null {
 export function activePassword(setup: TableSetup): string {
   return setup.isPublic ? '' : setup.password.trim();
 }
+
+/** A rule of public tables only, whatever was switched on before. */
+export const hasThreeCards = (setup: TableSetup): boolean => setup.isPublic && setup.threeCards;
 
 /** What the folded options are set to, so nobody has to open them to know. */
 export function foldedSummary(setup: TableSetup): string {

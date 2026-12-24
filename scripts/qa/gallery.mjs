@@ -100,7 +100,37 @@ const playerAt = async (ctx, n, options = {}) => {
 const PARTY = { leads: true, table: null, duel: false, members: [ME, member('m2', 'Mina'), member('m3', 'Kenji', { asked: true })] };
 const inParty = FRIENDS.map((f) => (f.name === 'Mina' || f.name === 'Kenji' ? { ...f, inParty: true } : f));
 
+/** Three-card rule: `rounds` hands ago the button was at the hero; `cards` answers the question. */
+const threeCardTable = async (ctx, { seats = 6, cards = 0, answers = [], wait = 1700 } = {}) => {
+  const others = [['AC', 'QD', '2H'], ['8H', '8C', 'KD'], ['KS', 'TD', '3C'], ['5C', '6C', 'QC'], ['AH', '3H', '9D'], ['QS', 'JD', '2C'], ['9S', 'TS', '4C'], ['4H', '4S', 'JS']];
+  const { room, page } = await table(ctx, {
+    seats, policy: null,
+    room: { three: true, timings: { dealChoiceMs: 60_000, discardMs: 60_000 }, decks: [riggedDeck([...others.slice(0, seats - 1), ['AD', '7S', 'AS']], ['KH', '9C', '4D', '2S', 'JC'])] },
+  });
+  if (cards) await room.table.handleMessage(room.pageConnId, { type: 'table:chooseDeal', cards });
+  for (const seat of answers) await room.table.handleMessage(`npc-${seat}`, { type: 'game:discard', handId: room.state().handId, cardIndex: 2 });
+  await settle(page, wait);
+  return { room, page };
+};
+
 const SCENES = {
+  'three-choice': async (ctx) => (await threeCardTable(ctx)).page,
+  'three-choice-other': async (ctx) => {
+    const { room, page } = await threeCardTable(ctx);
+    room.patch = (st) => ({ ...st, dealerSeatIndex: 2, dealChoice: { seatIndex: 2, playerId: st.seats[2].playerId, deadlineTs: st.dealChoice.deadlineTs } });
+    room.resend();
+    await settle(page, 900);
+    return page;
+  },
+  'three-cards': async (ctx) => (await threeCardTable(ctx, { cards: 3, answers: [2, 4] })).page,
+  'three-cards-full': async (ctx) => (await threeCardTable(ctx, { seats: 9, cards: 3 })).page,
+  'three-cards-laid': async (ctx) => {
+    const { page } = await threeCardTable(ctx, { cards: 3, answers: [1, 2] });
+    await press(page, '[data-qa="lay-down"] >> nth=1');
+    await settle(page, 1300);
+    return page;
+  },
+  'lobby-create-public': async (ctx) => { const page = await SCENES['lobby-create'](ctx); await press(page, '[data-qa="access-public"]'); await press(page, '[data-qa="three-on"]'); await settle(page, 500); return page; },
   'table-player': (ctx) => playerAt(ctx, 2),
   'table-player-side': (ctx) => playerAt(ctx, 0),
   'table-player-friend': (ctx) => playerAt(ctx, 4, { social: { state: { ...NOBODY, friends: [{ ...FRIENDS[4], name: 'Kenji' }] } } }),

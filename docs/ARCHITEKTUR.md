@@ -43,7 +43,7 @@ liegt in `party/table/`, eine Datei je Thema:
 | Thema | Dateien |
 | :--- | :--- |
 | Wer dabei ist | `connections` (Verbindungen, Passwort), `seating` (hinsetzen, aufstehen), `chairs` (wer welchen Platz bekommt), `hostControls` (Rechte des Hosts), `setup` (Regeln des Tisches) |
-| Die Hand | `dealing` (austeilen), `betting` (Setzrunden), `handEnd` (Showdown, Auszahlung), `reveal` (Karten zeigen), `settlement` (Buchung), `phaseClock` (die Uhr, die eine Pause anhält) |
+| Die Hand | `dealing` (austeilen), `threeCards` (Drei-Karten-Regel), `betting` (Setzrunden), `handEnd` (Showdown, Auszahlung), `reveal` (Karten zeigen), `settlement` (Buchung), `phaseClock` (die Uhr, die eine Pause anhält) |
 | Bots | `bots` (kommen und gehen), `arrivals` (wann), `companions` (simulierte Freunde, die jemand mitbringt), `botNames`, `botTurns` (spielen), `botSocial` (Sticker, Tomaten) |
 | Drumherum | `competitive` (Abwesenheit, Rauswurf, Abrechnung), `challenges` (Siege für die Konten zählen), `matchmaking` (Tischsuche), `emotes`, `messages` (was Spieler schicken), `view` (was jeder sehen darf) |
 | Gemeinsam | `table` (der Tisch, der alles verbindet), `model` (Daten), `options` (Zeiten und Grenzen) |
@@ -62,6 +62,15 @@ je Konto und Saison die Rangpunkte mit den Challenges und Zahlen, und die Freund
 6. An Competitive-Tischen schreibt er die Hand erst in seinen eigenen Speicher und schickt sie dann an die Datenbank.
    Klappt das nicht, versucht er es wieder. Eine Hand kommt genau einmal an.
 7. An allen öffentlichen Tischen zählt der Server die Hand für jedes angemeldete Konto (siehe „Rangpunkte und Challenges“).
+
+### Die Drei-Karten-Regel
+
+Ein öffentlicher Tisch kann sie beim Erstellen einschalten (`threeCardRule`), sonst gibt es sie nicht. Vor jeder Hand
+wählt der Dealer 2 oder 3 Karten und hat dafür 3 Sekunden, ohne Antwort sind es 2. Bei drei Karten legen alle
+gleichzeitig eine weg, bevor gesetzt wird. Nach 10 Sekunden nimmt der Server die schwächste. Ab dann ist es eine
+normale Hand mit zwei Karten. Die weggelegte Karte bekommt niemand sonst zu sehen, und so eine Hand zählt nicht für
+Challenges und Zahlen im Spielerfenster. Alles dazu steht in `party/table/threeCards.ts`, am Tisch in
+`src/hooks/useThreeCardHand.ts` und `src/components/table/ThreeCards.tsx`.
 
 ## Rangpunkte und Challenges
 

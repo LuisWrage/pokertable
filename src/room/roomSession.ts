@@ -33,6 +33,8 @@ export interface CreateParams {
   seats: number;
   pw?: string;
   visibility?: 'private' | 'public';
+  /** Public table: the dealer chooses two or three cards before every hand. */
+  threeCardRule?: boolean;
   /** Public table: key of the invite link (see `splitInviteCode`). */
   inviteKey?: string;
   /** Known to this browser alone: whoever brings it is the host, even when a friend sat down first. */
@@ -57,6 +59,7 @@ export function connectQuery(room: string, inviteKey?: string): Record<string, s
     q.timer = String(create.timer);
     q.seats = String(create.seats);
     if (create.visibility) q.vis = create.visibility;
+    if (create.threeCardRule) q.three = '1';
     if (create.creator) q.creator = create.creator;
   }
   const inv = create?.inviteKey ?? inviteKey;

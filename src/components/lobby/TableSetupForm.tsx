@@ -19,7 +19,7 @@ const number = (n: number) => ({ value: n, label: <span className="lc-num">{n}</
  * always works; the table above shows blinds, seats and stack while they change.
  */
 export default function TableSetupForm({ setup, opening, onChange, onBack, onCreate }: Props) {
-  const { stake, seats, stackBB, timer, password, isPublic } = setup;
+  const { stake, seats, stackBB, timer, password, isPublic, threeCards } = setup;
   const [moreOpen, setMoreOpen] = useState(false);
   const listRef = useRef<HTMLDivElement>(null);
   // On a short screen the opened options start below the visible rows.
@@ -82,6 +82,17 @@ export default function TableSetupForm({ setup, opening, onChange, onBack, onCre
               </button>
             </div>
           </SetupRow>
+
+          {isPublic && (
+            <SetupRow label="Drei Karten" id="setup-three" note="Dealer wählt">
+              <ChoiceRail
+                labelledBy="setup-three"
+                value={threeCards}
+                onChange={(on) => onChange({ threeCards: on })}
+                options={[{ value: false, qa: 'three-off', label: 'Aus' }, { value: true, qa: 'three-on', label: 'An' }]}
+              />
+            </SetupRow>
+          )}
 
           <button type="button" className={`lc-set lc-set--fold${moreOpen ? ' is-open' : ''}`} data-qa="setup-more" aria-expanded={moreOpen} aria-controls="setup-more" onClick={() => setMoreOpen((v) => !v)}>
             <span className="lc-set-name">Weitere Optionen</span>

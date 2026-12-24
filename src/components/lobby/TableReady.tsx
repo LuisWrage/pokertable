@@ -3,7 +3,7 @@ import { soundEngine } from '../../audio/soundEngine';
 import { roomUrl } from '../../hooks/useRoute';
 import { copyText } from '../../utils/copyText';
 import { SetupRow, StepHead, withNumbers } from './SetupRows';
-import { activePassword, blindsLabel, type TableSetup } from './tableSetup';
+import { activePassword, blindsLabel, hasThreeCards, type TableSetup } from './tableSetup';
 
 interface Props {
   code: string;
@@ -60,6 +60,11 @@ export default function TableReady({ code, setup, onBack, onEnter }: Props) {
           <SetupRow label="Code" id="ready-code">
             <span className="lc-set-value lc-num" data-qa="created-code">{code}</span>
           </SetupRow>
+          {hasThreeCards(setup) && (
+            <SetupRow label="Drei Karten" id="ready-three">
+              <span className="lc-set-value">Der Dealer wählt</span>
+            </SetupRow>
+          )}
           {password && (
             <SetupRow label="Passwort" id="ready-password">
               <span className="lc-set-value">{password}</span>
