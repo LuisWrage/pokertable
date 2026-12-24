@@ -1,5 +1,4 @@
 /** What friends, parties and player windows say, in German. */
-import { getRankForRp, type SeasonRank } from '../competitive/tiers';
 import { germanHandLabel } from '../components/hud/handReadoutText';
 import type { CardCode } from '../types/protocol';
 import { fmtInt } from '../utils/format';
@@ -36,9 +35,6 @@ export function figuresOf(c: Career): Figure[] {
 export function handName(cards: readonly CardCode[]): string {
   return germanHandLabel(getHeroHandHighlight(cards.slice(0, 2), cards.slice(2))?.label ?? '');
 }
-
-/** Null before the first Ranking Points. */
-export const leagueOf = (rp: number | null): SeasonRank | null => (rp ? getRankForRp(rp) : null);
 
 export const PRESENCE: Record<Presence, string> = { online: 'Online', table: 'Spielt gerade', offline: 'Offline' };
 

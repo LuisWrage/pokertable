@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { EMPTY_CAREER } from '../src/social/career';
 import type { Friend, PartyInvite, SocialNote } from '../src/social/types';
-import { companionsOf, figuresOf, handName, inviteText, leagueOf, listNames, noteText, problemText, shareText, sortFriends } from '../src/social/words';
+import { companionsOf, figuresOf, handName, inviteText, listNames, noteText, problemText, shareText, sortFriends } from '../src/social/words';
 
-const friend = (name: string, presence: Friend['presence'], busy = false): Friend => ({ id: name, name, rp: null, presence, busy, inParty: false });
+const friend = (name: string, presence: Friend['presence'], busy = false): Friend => ({ id: name, name, rp: null, league: null, presence, busy, inParty: false });
 const invite = (more: Partial<PartyInvite>): PartyInvite => ({ id: 'p', from: 'Mina', names: ['Mina'], table: null, duel: false, ...more });
 
 describe('numbers of a player', () => {
@@ -27,12 +27,6 @@ describe('numbers of a player', () => {
   it('names the best hand as the table does', () => {
     expect(handName(['KH', 'KD', 'KS', '9C', '9D'])).toBe('Full House');
     expect(handName(['5H', '6D', '7S', '8C', '9D'])).toBe('Straße');
-  });
-
-  it('knows no league before the first points', () => {
-    expect(leagueOf(null)).toBeNull();
-    expect(leagueOf(0)).toBeNull();
-    expect(leagueOf(412)?.name).toBe('Silber');
   });
 });
 

@@ -12,8 +12,8 @@ import {
 } from '../src/challenges/progress';
 import { seasonAt } from '../src/competitive/season';
 import { addCareer, EMPTY_CAREER, type Career } from '../src/social/career';
-import { seasonFieldAt } from '../src/competitive/seasonField';
-import { betterRank, getRank, getRankForRp, type RankId } from '../src/competitive/tiers';
+import { leagueAt } from '../src/competitive/seasonLeaderboard';
+import { betterRank, getRankForRp } from '../src/competitive/tiers';
 import type { D1Like } from '../party/persistence/ingest';
 import type { AccountStanding, SeasonBook } from '../party/table/options';
 
@@ -23,13 +23,6 @@ const RETRY_MS = [500, 2_000, 8_000, 30_000];
 const MAX_RACES = 8;
 
 interface Row { season: string; rp: number; progress: string; version: number }
-
-/** The league these RP are worth right now. The best places are counted against the same field as in the Rangliste. */
-function leagueAt(rp: number, now: number): RankId | null {
-  if (rp <= 0) return null;
-  const place = rp < getRank('meister').minRp ? null : 1 + seasonFieldAt(now).filter((p) => p.rp > rp).length;
-  return getRankForRp(rp, place).id;
-}
 
 /** Rows written before a field existed simply have none of it yet; the league follows from the RP they hold. */
 function read(row: Row | null): SeasonProgress {

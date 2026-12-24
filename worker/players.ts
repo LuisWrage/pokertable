@@ -4,6 +4,7 @@ import type { D1Like } from '../party/persistence/ingest';
 import { careerOf, rankPointsAbove, rankPointsOf } from '../party/social/persona';
 import type { Seated } from '../party/table/model';
 import { SEASON_CAST } from '../src/competitive/seasonField';
+import { leagueAt } from '../src/competitive/seasonLeaderboard';
 import type { PlayerProfile, PlayerRef } from '../src/social/types';
 import { FriendBook, keyOfPerson, relationOf, type FriendRow, type Person } from './friendBook';
 import type { Main } from './index';
@@ -63,8 +64,11 @@ export async function findPlayer(env: PlayersEnv, ref: Exclude<PlayerRef, 'me'>,
 }
 
 export async function profileOf(env: PlayersEnv, ref: PlayerRef, viewer: string | null, now: number): Promise<PlayerProfile | null> {
-  const ofAccount = (id: string) => new D1SeasonBook(env.LEDGER_DB).career(id, now);
-  const nobody = { rp: null, career: null, relation: 'none', friendId: null } as const;
+  const ofAccount = async (id: string) => {
+    const { rp, career } = await new D1SeasonBook(env.LEDGER_DB).career(id, now);
+    return { rp, league: leagueAt(rp, now), career };
+  };
+  const nobody = { rp: null, league: null, career: null, relation: 'none', friendId: null } as const;
   if (ref === 'me') {
     if (!viewer) return null;
     const me = await env.LEDGER_DB.prepare('SELECT display_name AS name FROM players WHERE id = ?1').bind(viewer).first<{ name: string }>();
@@ -74,7 +78,7 @@ export async function profileOf(env: PlayersEnv, ref: PlayerRef, viewer: string 
   if (!found) return null;
   const { name, person, here, row } = found;
   if (!person) return { ...nobody, name, kind: found.bot ? 'bot' : 'guest', here };
-  const numbers = person.kind === 'account' ? await ofAccount(person.id) : { rp: person.rp, career: careerOf(person.name, now) };
+  const numbers = person.kind === 'account' ? await ofAccount(person.id) : { rp: person.rp, league: leagueAt(person.rp, now), career: careerOf(person.name, now) };
   if (person.kind === 'account' && person.id === viewer) return { ...nobody, name, kind: 'you', here, ...numbers };
   return { name, kind: 'player', here, ...numbers, relation: relationOf(row), friendId: row?.id ?? null };
 }

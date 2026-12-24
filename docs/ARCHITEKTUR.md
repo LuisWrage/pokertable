@@ -101,6 +101,8 @@ Ein Tipp auf einen Hocker, einen Namen in der Rangliste oder einen Freund öffne
 - **Die Zahlen** (`src/social/career.ts`) zählt der Tisch mit jeder Hand an öffentlichen Tischen, zusammen mit den
   Challenges (`party/careerRules.ts`). Private Runden zählen nicht. Ein guter Fold ist ein Fold nach dem Flop, bei dem der
   Showdown danach zeigt, dass die Hand verloren hätte.
+- **Die Liga** neben den RP rechnet der Server aus (`leagueAt`), denn Meister hängt auch vom Platz in der Rangliste ab. Die
+  Hände in der Rangliste sind nur die Competitive-Hände dieser Saison, im Fenster zählen alle öffentlichen Tische.
 - **Freunde** brauchen auf beiden Seiten ein Konto. Die Liste liegt in der Datenbank (`worker/friendBook.ts`). Wer gerade da
   ist, weiß `worker/socialHub.ts`: Jede offene Seite hält eine Leitung dorthin, und Anfragen, Einladungen und Antworten
   kommen darüber sofort an.

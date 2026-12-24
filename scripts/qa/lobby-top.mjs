@@ -23,7 +23,7 @@ const AIR = 8;
 const browser = await launch();
 const measure = async ({ who, account, ...profile }) => {
   const page = await (await browser.newContext({ viewport: { width: 1440, height: 800 } })).newPage();
-  await mockSocial(page, { state: { ...NOBODY, friends: FRIENDS, requests: [{ id: 'r', name: 'Paul_H', rp: 1 }] }, account });
+  await mockSocial(page, { state: { ...NOBODY, friends: FRIENDS, requests: [{ id: 'r', name: 'Paul_H', rp: 1, league: 'bronze' }] }, account });
   await page.addInitScript((saved) => localStorage.setItem('kyoto_competitive_profile_v1', JSON.stringify(saved)), { playerId: 'qa', sessionsPlayed: 21, handsPlayed: 612, netBbTotal: 88.5, ...profile });
   await page.goto(BASE);
   await page.locator('[data-qa="friends-open"]').waitFor();

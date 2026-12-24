@@ -3,7 +3,7 @@
  * live by RP. Swappable for a server leaderboard later without UI changes.
  */
 import { seasonFieldAt, type FieldPlayer } from './seasonField';
-import { getRankForRp, type SeasonRank } from './tiers';
+import { getRank, getRankForRp, type RankId, type SeasonRank } from './tiers';
 
 export interface LeaderboardRow {
   /** Equal RP share a place (1, 1, 3). */
@@ -50,6 +50,16 @@ export function buildSeasonLeaderboard(local: LocalPlayerEntry | null, field: re
     if (i === 0 || entries[i - 1]!.rp !== e.rp) position = i + 1;
     return { ...e, position, rank: getRankForRp(e.rp, position) };
   });
+}
+
+/**
+ * The league these RP are worth right now, null before the first ones. Meister depends on the place, so whoever shows
+ * somebody's league next to their RP takes it from here.
+ */
+export function leagueAt(rp: number | null, now: number): RankId | null {
+  if (!rp || rp <= 0) return null;
+  const place = rp < getRank('meister').minRp ? null : 1 + seasonFieldAt(now).filter((p) => p.rp > rp).length;
+  return getRankForRp(rp, place).id;
 }
 
 /** Position of the local player (1-based), or null when absent. */
