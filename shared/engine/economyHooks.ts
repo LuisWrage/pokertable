@@ -3,7 +3,6 @@ import type {
   EconomyAdapter,
   GameMode,
   RakeResult,
-  StakeTierConfig,
 } from '../types/economy';
 
 /**
@@ -30,60 +29,6 @@ export function calculateNoFlopNoDropRake(params: {
   return {
     rakeAmount,
     netPotAfterRake: potTotal - rakeAmount,
-  };
-}
-
-/**
- * Checks whether a player's bankroll qualifies to enter a Competitive Salon Tier.
- * Enforces both the unlock threshold (~2.5x buy-in) and having at least 1 full buy-in.
- */
-export function canEnterStakeTier(bankroll: number, tier: StakeTierConfig): {
-  allowed: boolean;
-  reason?: string;
-} {
-  if (bankroll < tier.buyIn) {
-    return { allowed: false, reason: `Mindestens ${tier.buyIn} Club-Coins für das Buy-In nötig.` };
-  }
-  if (bankroll < tier.unlockBankroll) {
-    return {
-      allowed: false,
-      reason: `Salon "${tier.name}" wird ab ${tier.unlockBankroll} Club-Coins freigeschaltet.`,
-    };
-  }
-  return { allowed: true };
-}
-
-/**
- * House Refill Safety Net (Anti-Frust):
- * If a player's balance drops below 1 Tier-1 buy-in (1,000 Coins) and cooldown expired,
- * tops them back up to exactly 1,000 Coins without creating inflation for rich accounts.
- */
-export function calculateHouseRefillAmount(params: {
-  currentCoins: number;
-  lastRefillTs: number | null;
-  nowTs: number;
-  floorCoins?: number;
-  cooldownHours?: number;
-}): { eligible: boolean; topUpAmount: number; nextEligibleTs: number | null } {
-  const {
-    currentCoins,
-    lastRefillTs,
-    nowTs,
-    floorCoins = 1000,
-    cooldownHours = 12,
-  } = params;
-
-  if (currentCoins >= floorCoins) {
-    return { eligible: false, topUpAmount: 0, nextEligibleTs: null };
-  }
-  const cooldownMs = cooldownHours * 60 * 60 * 1000;
-  if (lastRefillTs !== null && nowTs - lastRefillTs < cooldownMs) {
-    return { eligible: false, topUpAmount: 0, nextEligibleTs: lastRefillTs + cooldownMs };
-  }
-  return {
-    eligible: true,
-    topUpAmount: floorCoins - currentCoins,
-    nextEligibleTs: nowTs + cooldownMs,
   };
 }
 

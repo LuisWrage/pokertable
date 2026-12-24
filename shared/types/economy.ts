@@ -9,20 +9,6 @@ export type StakeTierId =
   | 'tier-4-monte-carlo'
   | 'tier-5-high-roller';
 
-export interface StakeTierConfig {
-  id: StakeTierId;
-  order: number;
-  name: string;
-  smallBlind: number;
-  bigBlind: number;
-  buyIn: number;           // 100 BB
-  unlockBankroll: number;  // ~2.5x Buy-In for healthy bankroll management
-  rakePercent: number;     // e.g. 0.025 (2.5% No Flop No Drop -> Weekly Club Pot)
-  rakeCapBB: number;       // e.g. 2 BB max cap
-  prestigeReward: string;
-  feltTheme: string;
-}
-
 export interface HandActionRecord {
   seq: number;
   street: Exclude<Street, 'waiting' | 'showdown'>;

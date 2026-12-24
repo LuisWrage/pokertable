@@ -11,9 +11,7 @@ import {
   type ServerTableState,
 } from '../shared/engine/pokerEngine';
 import {
-  calculateHouseRefillAmount,
   calculateNoFlopNoDropRake,
-  canEnterStakeTier,
   createCasualEconomyAdapter,
 } from '../shared/engine/economyHooks';
 
@@ -182,31 +180,5 @@ describe('economy hooks: rake, refill and the casual adapter', () => {
       rakeAmount: 100,
       netPotAfterRake: 9900,
     });
-  });
-
-  it('validates bankroll unlock thresholds and anti-frustration House Refill', () => {
-    const tier2 = {
-      id: 'tier-2-green-salon' as const,
-      order: 2,
-      name: 'Grüner Salon',
-      smallBlind: 25,
-      bigBlind: 50,
-      buyIn: 5000,
-      unlockBankroll: 12000,
-      rakePercent: 0.025,
-      rakeCapBB: 2,
-      prestigeReward: 'Exklusive Kartenrücken',
-      feltTheme: 'emerald-velvet',
-    };
-    expect(canEnterStakeTier(8000, tier2).allowed).toBe(false);
-    expect(canEnterStakeTier(12000, tier2).allowed).toBe(true);
-
-    const now = 1_700_000_000_000;
-    // Below 1000 -> tops up to exactly 1000
-    expect(calculateHouseRefillAmount({ currentCoins: 250, lastRefillTs: null, nowTs: now }).topUpAmount).toBe(750);
-    // Still in 12h cooldown -> blocked
-    expect(calculateHouseRefillAmount({ currentCoins: 0, lastRefillTs: now - 3600_000, nowTs: now }).eligible).toBe(false);
-    // Rich player -> never gets refill
-    expect(calculateHouseRefillAmount({ currentCoins: 5000, lastRefillTs: null, nowTs: now }).eligible).toBe(false);
   });
 });

@@ -50,7 +50,7 @@ Um echtes Bankroll-Management zu fördern und Busts in einer einzigen Hand zu ve
 1. **Pot-Gewinne (Hauptmotor):** Coins wandern an Competitive-Tischen direkt zwischen Spielern.
 2. **Tägliche Versorgung & Bankrott-Fangnetz:**
    - **Daily Check-In:** +300 Coins/Tag, 7-Tage-Streak-Bonus (+1.500 Coins an Tag 7).
-   - **Haus-Refill (`calculateHouseRefillAmount`):** Fällt das Konto unter 1.000 Coins, kann alle 12 Stunden kostenlos auf genau 1.000 Coins aufgefüllt werden. Reiche Accounts erhalten keine Inflation; niemand ist je ausgesperrt.
+   - **Haus-Refill:** Fällt das Konto unter 1.000 Coins, kann alle 12 Stunden kostenlos auf genau 1.000 Coins aufgefüllt werden. Reiche Accounts erhalten keine Inflation; niemand ist je ausgesperrt.
 3. **GTO- & Spielweisen-Belohnungen (Anti-Sabotage-Design):**
    - *Regel:* Niemals schlechte Spielzüge belohnen (keine „Gewinne mit 7-2“-Quests).
    - **Session-Fundamental-Boni (gedeckelt/Tag, erst ab ≥ 25 Händen & ≥ 3 Spielern):** Automatisch aus `CompletedHandRecord[]` berechnet — z. B. *Disziplin* (gesunde VPIP-Quote), *Thin Value* (gecallte River-Value-Bet gewinnt), *Sauberer Bluff* (Postflop-Pot per Fold-Equity).
