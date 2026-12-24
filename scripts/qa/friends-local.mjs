@@ -142,7 +142,7 @@ await settle(mina, 300);
 await shot(mina, `${tag}/5-friends`);
 const free = sims.find((f) => f.presence === 'online');
 if (free) {
-  await mina.locator('[data-qa="friend-row"]', { hasText: free.name }).locator('[data-qa="row-duel"]').click();
+  await mina.locator('[data-qa="friend-row"]').filter({ has: mina.getByText(free.name, { exact: true }) }).locator('[data-qa="row-duel"]').click();
   await shows(mina.getByText('Herausforderung'), `${free.name} is challenged`);
   const came = await mina.waitForURL(/\/room\/CLUB-/, { timeout: 45_000 }).then(() => true, () => false);
   console.log(`     ${free.name} ${came ? 'accepted' : 'did not'}`);

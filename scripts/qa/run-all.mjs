@@ -3,7 +3,8 @@
  *   node scripts/qa/run-all.mjs              every check
  *   node scripts/qa/run-all.mjs --core       the short set that npm run check and GitHub run
  *   node scripts/qa/run-all.mjs showdown     only the checks whose command contains the word
- * Several run at once (QA_LANES), the ones that measure speed or exact moments alone at the end. Pictures, the log of
+ * Several run at once (QA_LANES), the ones that measure speed or exact moments alone at the end. Checks with two people
+ * and accounts need the whole site: `npm run dev` is used when it runs, and started for them when it does not. Pictures, the log of
  * every check and a table of results: .claude/qa-screenshots/. Exits 1 as soon as one check did.
  */
 import { spawn } from 'node:child_process';
@@ -15,6 +16,9 @@ import { OUT } from './harness.mjs';
 
 const CORE = 'core';
 const ALONE = 'alone';
+/** Plays against the local server instead of the finished pages. */
+const SERVER = 'server';
+const LOCAL_SITE = 'http://localhost:5173';
 /** [marks, script, ...arguments] */
 const CHECKS = [
   [CORE, 'app-parts'],
@@ -88,6 +92,13 @@ const CHECKS = [
   ['', 'cosmetics', '393x852,1440x900'],
   ['', 'table-skin', '393x852,844x390,1440x900'],
   ['', 'bot-looks', '1440x900,1024x768,844x390,393x852'],
+  [CORE + SERVER, 'account-flow'],
+  [CORE + SERVER, 'friends-local'],
+  [CORE + SERVER, 'challenges-local'],
+  [SERVER, 'open-table-local'],
+  [SERVER, 'public-table-local'],
+  [SERVER + ALONE, 'match-e2e-local'],
+  [SERVER + ALONE, 'ledger-play'],
   [ALONE, 'perf', '393x852:9,375x667:9,1366x768:6'],
   // Needs the WebKit driver of a Linux desktop, see webkit.mjs; reports "skipped" where that is missing.
   [ALONE, 'webkit'],
@@ -104,13 +115,13 @@ const site = process.env.QA_BASE ? null : await preview({ preview: { port: 4175,
 const env = { ...process.env, QA_BASE: process.env.QA_BASE ?? site.resolvedUrls.local[0].replace(/\/$/, '') };
 
 const rows = [];
-function run([, script, ...rest]) {
+function run([marks, script, ...rest]) {
   const command = [script, ...rest].join(' ');
   const log = path.join(dir, `${command.replace(/[^\w-]+/g, '_').slice(0, 90)}.txt`);
   const out = fs.openSync(log, 'w');
   const started = Date.now();
   return new Promise((resolve) => {
-    const child = spawn('node', [`scripts/qa/${script}.mjs`, ...rest], { env, stdio: ['ignore', out, out] });
+    const child = spawn('node', [`scripts/qa/${script}.mjs`, ...rest], { env: marks.includes(SERVER) ? { ...env, QA_BASE: LOCAL_SITE } : env, stdio: ['ignore', out, out] });
     const hangs = setTimeout(() => child.kill(), 10 * 60_000);
     child.on('exit', (code, signal) => {
       clearTimeout(hangs);
@@ -126,19 +137,38 @@ function run([, script, ...rest]) {
   });
 }
 
+const answers = (url) => fetch(url).then((r) => r.ok, () => false);
+const siteRuns = async () => (await answers(`${LOCAL_SITE}/api/match/list?pool=practice&tier=basalt`)) && answers('http://localhost:9999/set?user=Mia');
+
+/** The whole site on this computer; null when somebody else has it running already. */
+async function startServer() {
+  if (await siteRuns()) return null;
+  const out = fs.openSync(path.join(dir, 'server.txt'), 'w');
+  const child = spawn('node', ['scripts/dev.mjs'], { stdio: ['ignore', out, out] });
+  for (const end = Date.now() + 90_000; Date.now() < end; await new Promise((r) => setTimeout(r, 500))) {
+    if (await siteRuns()) return child;
+    if (child.exitCode !== null) break;
+  }
+  child.kill();
+  console.error(`The local server did not start, see ${path.join(dir, 'server.txt')}`);
+  process.exit(1);
+}
+
 /** What a failed check has to say: its own complaints ("FAIL …", "- …" below a scene), else its last lines. */
 function complaints(lines) {
   const said = lines.filter((l, i) => /^FAIL|^- |✗|Error:/.test(l) || /PROBLEMS|clipped values/.test(l) || /PROBLEMS|clipped values/.test(lines[i - 1] ?? ''));
   return said.length ? said.slice(0, 16) : lines.slice(-6);
 }
 
-const chosen = CHECKS.filter((c) => (!core || c[0] === CORE) && c.slice(1).join(' ').includes(word));
-const together = chosen.filter((c) => c[0] !== ALONE);
+const chosen = CHECKS.filter((c) => (!core || c[0].includes(CORE)) && c.slice(1).join(' ').includes(word));
+const server = chosen.some((c) => c[0].includes(SERVER)) ? await startServer() : null;
+const together = chosen.filter((c) => !c[0].includes(ALONE));
 await Promise.all(Array.from({ length: lanes }, async () => {
   for (let next = together.shift(); next; next = together.shift()) await run(next);
 }));
-for (const check of chosen.filter((c) => c[0] === ALONE)) await run(check);
+for (const check of chosen.filter((c) => c[0].includes(ALONE))) await run(check);
 await site?.close();
+server?.kill();
 
 const table = rows.map((r) => `| ${r.exit} | ${r.seconds}s | \`${r.command}\` | ${r.summary.replace(/\|/g, '/').slice(0, 90)} |`);
 fs.writeFileSync(path.join(dir, 'results.md'), ['| Exit | Dauer | Prüfung | Letzte Zeile |', '| --- | --- | --- | --- |', ...table, ''].join('\n'));

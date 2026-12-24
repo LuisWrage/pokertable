@@ -1,7 +1,6 @@
 /**
- * "Tisch erstellen" against the local worker: public table created in the lobby, seats fill up, a stranger and an
+ * "Tisch erstellen" against `npm run dev`: public table created in the lobby, seats fill up, a stranger and an
  * invited guest open it; private table stays empty; a friend is faster than the creator.
- *   npm run build && WRANGLER_SEND_METRICS=false npx wrangler dev --local --config wrangler.local.jsonc --port 8787
  *   NO_PROXY=localhost node scripts/qa/open-table-local.mjs [outDir]
  */
 import { createRequire } from 'node:module';
@@ -9,7 +8,7 @@ import { mkdirSync } from 'node:fs';
 import { textAudit } from './text-audit.mjs';
 const { chromium } = createRequire(import.meta.url)('playwright');
 
-const APP = process.env.BASE ?? 'http://localhost:8787';
+const APP = process.env.QA_BASE ?? 'http://localhost:5173';
 const out = process.argv[2] ?? '/tmp/qa-open-table';
 mkdirSync(out, { recursive: true });
 const SIZES = { desktop: { width: 1440, height: 900 }, laptop: { width: 1366, height: 768 }, phone: { width: 393, height: 852 }, small: { width: 375, height: 667 }, flat: { width: 852, height: 393 } };
