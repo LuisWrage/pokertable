@@ -44,11 +44,11 @@ describe('design tokens', () => {
     expect(loose).toEqual(['cards.css: background: #1B2A3C']);
   });
 
-  it('layers above the table come from the shared scale', () => {
+  it('a layer number stands in one of the two lists, inside a piece only 1, 2 and 3', () => {
     const loose: string[] = [];
     for (const [name, css] of styles) {
       if (name === 'design-tokens.css' || name === 'table.css') continue;
-      for (const match of css.matchAll(/z-index:\s*(\d+)/g)) if (Number(match[1]) >= 50) loose.push(`${name}: ${match[0]}`);
+      for (const match of css.matchAll(/z-index:\s*(\d+)/g)) if (Number(match[1]) > 3) loose.push(`${name}: ${match[0]}`);
     }
     expect(loose).toEqual([]);
   });

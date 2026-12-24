@@ -471,7 +471,6 @@ html:has(.m-room) body {
    name: the widest line is 56cqw, the side stools end at 18cqw). */
 .kyoto-stage.is-portrait .m-overlay {
   position: absolute;
-  z-index: 45;
   translate: -50% -50%;
   width: 56cqw;
   display: flex;
@@ -495,7 +494,7 @@ html:has(.m-room) body {
    66px in every state of a hand (turn, waiting, spectating, choosing an amount), so the table never jumps. */
 .m-dock-zone {
   position: relative;
-  z-index: 30;
+  z-index: var(--layer-dock);
   flex: 0 0 auto;
   min-height: var(--m-dock-h);
   box-sizing: border-box;
@@ -697,7 +696,7 @@ html:has(.m-room) body {
    dock. The amount row and the sticker line take its place while they are open. */
 .m-dock-zone:has(.m-raise, .m-sticker-row) .m-tomato-slot { visibility: hidden; }
 .kyoto-stage.m-scope.m-tomato-slot {
-  z-index: 35;
+  z-index: var(--layer-dock-tool);
   right: max(8px, env(safe-area-inset-right, 0px));
   bottom: calc(100% + 6px);
 }

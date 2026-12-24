@@ -56,7 +56,7 @@
 /* Zero-size anchor: children centre themselves on the layout point. */
 .kyoto-stage .pt-at { position: absolute; width: 0; height: 0; pointer-events: none; }
 /* The one stacking list of the stage: chips (14) < stools (16) < face-down cards (19) < shown and own cards (28).
-   Chips never cover a card. Inside a piece only 1, 2 and 3 are used. The layers around the stage: design-tokens.css. */
+   Chips never cover a card. The layers around the stage: design-tokens.css. */
 .kyoto-stage .kyoto-table-wrap { z-index: 1; }
 .kyoto-stage .kyoto-z-floor-light { z-index: 2; }
 .kyoto-stage .kyoto-flight.is-under { z-index: 11; }
@@ -80,13 +80,15 @@
 .kyoto-stage .kyoto-z-fold-hint,
 .kyoto-stage .kyoto-drag-ghost,
 .kyoto-stage .kyoto-pause,
-.kyoto-stage .kyoto-slot-overlay { z-index: 30; }
+.kyoto-stage .kyoto-slot-overlay,
+.kyoto-stage .m-z-sticker-btn { z-index: 30; }
 .kyoto-stage .kyoto-emoji { z-index: 32; }
 .kyoto-stage .kyoto-z-win-plus { z-index: 36; }
 .kyoto-stage .kyoto-z-peek { z-index: 42; }
 .kyoto-stage .kyoto-z-tomato-btn,
 .kyoto-stage .kyoto-z-reveal { z-index: 44; }
-.kyoto-stage .kyoto-z-tomato-target { z-index: 45; }
+.kyoto-stage .kyoto-z-tomato-target,
+.kyoto-stage .m-overlay { z-index: 45; }
 .kyoto-stage .kyoto-z-callout { z-index: 47; }
 .kyoto-stage .kyoto-hero-anchor.is-orbit-open { z-index: 48; }
 .kyoto-stage .kyoto-tomato-shadow { z-index: 49; }

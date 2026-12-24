@@ -107,7 +107,6 @@
 }
 
 /* ---------- Sticker line on the upright phone (utils/stickerRow.ts) ---------- */
-.kyoto-stage.is-portrait .m-z-sticker-btn { z-index: 30; }
 .kyoto-stage.is-portrait .m-sticker-btn {
   position: absolute;
   left: 0;
@@ -148,7 +147,7 @@
 
 .m-dock-zone > .m-sticker-row {
   position: absolute;
-  z-index: 40;
+  z-index: var(--layer-dock-row);
   left: 50%;
   bottom: calc(100% + 4px);
   translate: -50% 0;

@@ -146,7 +146,16 @@
   --ease-lift: cubic-bezier(0.4, 0, 0.2, 1);
   --dur-lift: 420ms;
 
-  /* Layers around the stage, bottom to top. The pieces on the stage have their own list in table.css. */
+  /* Layers, bottom to top. Lobby: reading view, menu, top line, plates that come by themselves. Phone: the dock, what
+     floats above it, its sticker line. Then what lies around the stage of both. The pieces on the stage have their
+     own list in table.css; inside one piece only 1, 2 and 3 are used. */
+  --layer-view: 10;
+  --layer-menu: 15;
+  --layer-top: 20;
+  --layer-notice: 30;
+  --layer-dock: 30;
+  --layer-dock-tool: 35;
+  --layer-dock-row: 40;
   --layer-glow: 35;
   --layer-hud: 40;
   --layer-console: 45;

@@ -307,7 +307,7 @@ s .lc-qty { text-decoration: inherit; } /* a flex box does not take the line of 
 .lc-stage.is-dimmed .lc-plane { opacity: 0.3; }
 
 /* ============================================================================ corner HUD (top) */
-.lc-top-wrap { position: absolute; top: 0; left: 0; right: 0; z-index: 20; padding-top: env(safe-area-inset-top, 0px); }
+.lc-top-wrap { position: absolute; top: 0; left: 0; right: 0; z-index: var(--layer-top); padding-top: env(safe-area-inset-top, 0px); }
 .lc-top {
   display: grid;
   grid-template-columns: minmax(max-content, 1fr) auto minmax(max-content, 1fr);
@@ -429,7 +429,7 @@ s .lc-qty { text-decoration: inherit; } /* a flex box does not take the line of 
   left: 0;
   right: 0;
   bottom: 0;
-  z-index: 15;
+  z-index: var(--layer-menu);
   padding: 0 max(var(--lobby-edge), env(safe-area-inset-right, 0px)) max(24px, env(safe-area-inset-bottom, 0px)) max(var(--lobby-edge), env(safe-area-inset-left, 0px));
   pointer-events: none;
 }
@@ -691,7 +691,7 @@ s .lc-qty { text-decoration: inherit; } /* a flex box does not take the line of 
 .lc-main {
   position: absolute;
   inset: 0;
-  z-index: 10;
+  z-index: var(--layer-view);
   display: grid;
   place-items: center;
   padding: 88px max(var(--lobby-edge), env(safe-area-inset-right, 0px)) 32px max(var(--lobby-edge), env(safe-area-inset-left, 0px));
