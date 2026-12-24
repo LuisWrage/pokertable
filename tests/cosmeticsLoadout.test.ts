@@ -3,7 +3,9 @@ import { existsSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { PokerTable } from '../party/pokerTable';
 import { parseClientMessage } from '../party/clientMessages';
-import { KEEPSAKE_TASK } from '../src/challenges/keepsakes';
+import { KEEPSAKE_TASK, LEAGUE_GOAL, rimOf } from '../src/challenges/keepsakes';
+import { SEASON_RANKS } from '../src/competitive/tiers';
+import { STOOL_SRC } from '../src/config/assets';
 import { createCasualEconomyAdapter } from '../src/engine/economyHooks';
 import { readFileSync } from 'node:fs';
 import {
@@ -11,8 +13,8 @@ import {
   smallItemsWithoutHome, validateBundles, validateCatalog,
 } from '../src/config/catalog.config';
 import {
-  BADGE_IDS, BADGE_SRC, CHIP_SKIN_IDS, CHIP_SKIN_SRC, DECK_BACK_SRC, DECK_IDS, FRAME_IDS, STICKERS, THROW_ART, WIN_IDS, canEquip, tryOnLook,
-  canUseSticker, emoteBar, equipBundle, equipState, sanitizeLoadout, tableLoadout,
+  BADGE_IDS, BADGE_SRC, CHIP_SKIN_IDS, CHIP_SKIN_SRC, DECK_BACK_SRC, DECK_IDS, FRAME_IDS, RIM_IDS, RIM_SRC, STICKERS, THROW_ART, WIN_IDS, canEquip, tryOnLook,
+  canUseSticker, emoteBar, equipBundle, equipState, sanitizeLoadout, stoolSrc, tableLoadout,
 } from '../src/cosmetics/loadout';
 import { WIN_MOMENT_MIN_BB, ensoPath, goldSeam, sakuraPetals, shouldPlayWinMoment } from '../src/cosmetics/winMoment';
 import type { ClientMessage, PublicTableState, ServerMessage } from '../src/types/protocol';
@@ -368,5 +370,21 @@ describe('assortment v2 (luis 2026-12-21: "alles genau so wie du es empfohlen ha
     const after = h.state('b').seats[0]!;
     expect(after.win).toBe('win_ink_stroke');
     expect(after.chips).toBeUndefined();
+  });
+});
+
+describe('league rims', () => {
+  it('has one finished picture, one task and one goal for every league', () => {
+    expect(RIM_IDS).toEqual(SEASON_RANKS.map((r) => rimOf(r.id)));
+    for (const id of RIM_IDS) {
+      expect(existsSync(new URL(`../public${RIM_SRC[id]}`, import.meta.url)), id).toBe(true);
+      expect(KEEPSAKE_TASK[id], id).toBeTruthy();
+      expect(LEAGUE_GOAL[id], id).toBeTruthy();
+      expect(equipState(id)).toBe('earned');
+      expect(sanitizeLoadout({ rim: id })).toEqual({});
+      expect(sanitizeLoadout({ rim: id, frame: 'frame_bamboo' }, [id])).toEqual({ rim: id, frame: 'frame_bamboo' });
+      expect(stoolSrc(id)).toBe(RIM_SRC[id]);
+    }
+    expect(stoolSrc(undefined)).toBe(STOOL_SRC);
   });
 });

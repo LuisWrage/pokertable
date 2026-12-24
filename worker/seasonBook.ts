@@ -12,6 +12,8 @@ import {
 } from '../src/challenges/progress';
 import { seasonAt } from '../src/competitive/season';
 import { addCareer, EMPTY_CAREER, type Career } from '../src/social/career';
+import { seasonFieldAt } from '../src/competitive/seasonField';
+import { betterRank, getRank, getRankForRp, type RankId } from '../src/competitive/tiers';
 import type { D1Like } from '../party/persistence/ingest';
 import type { AccountStanding, SeasonBook } from '../party/table/options';
 
@@ -22,8 +24,19 @@ const MAX_RACES = 8;
 
 interface Row { season: string; rp: number; progress: string; version: number }
 
-/** Rows written before a field existed simply have none of it yet. */
-const read = (row: Row | null): SeasonProgress => ({ ...EMPTY_PROGRESS, ...(row ? (JSON.parse(row.progress) as Partial<SeasonProgress>) : {}) });
+/** The league these RP are worth right now. The best places are counted against the same field as in the Rangliste. */
+function leagueAt(rp: number, now: number): RankId | null {
+  if (rp <= 0) return null;
+  const place = rp < getRank('meister').minRp ? null : 1 + seasonFieldAt(now).filter((p) => p.rp > rp).length;
+  return getRankForRp(rp, place).id;
+}
+
+/** Rows written before a field existed simply have none of it yet; the league follows from the RP they hold. */
+function read(row: Row | null): SeasonProgress {
+  if (!row) return EMPTY_PROGRESS;
+  const p: SeasonProgress = { ...EMPTY_PROGRESS, ...(JSON.parse(row.progress) as Partial<SeasonProgress>) };
+  return { ...p, league: betterRank(p.league, row.rp > 0 ? getRankForRp(row.rp).id : null) };
+}
 
 const pause = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
 
@@ -45,7 +58,7 @@ export class D1SeasonBook implements SeasonBook {
     const rows = await this.seasons(accountId);
     const { id } = seasonAt(now);
     const current = rows.find((r) => r.season === id) ?? null;
-    return { ...progressView(read(current), current?.rp ?? 0, id, now), keepsakes: keepsakesOf(rows.map((r) => read(r).lines)) };
+    return { ...progressView(read(current), current?.rp ?? 0, id, now), keepsakes: keepsakesOf(rows.map(read)) };
   }
 
   /** What everybody may see in the player window: the RP of this season and the hands of all seasons. */
@@ -94,7 +107,7 @@ export class D1SeasonBook implements SeasonBook {
       const before = read(row);
       if (isBooked(before, bookingId)) return true;
       const { progress, rp } = change(before, row?.rp ?? 0);
-      const json = JSON.stringify(withBooking(progress, bookingId));
+      const json = JSON.stringify(withBooking({ ...progress, league: betterRank(progress.league, leagueAt(rp, at)) }, bookingId));
       const { meta } = row
         ? await this.db.prepare(`UPDATE account_seasons SET rp = ?3, progress = ?4, version = version + 1, updated_ms = ?5
             WHERE account_id = ?1 AND season = ?2 AND version = ?6`).bind(accountId, season, rp, json, at, row.version).run()

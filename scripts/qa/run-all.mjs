@@ -31,6 +31,7 @@ const CHECKS = [
   [CORE, 'stress', '375x667,393x852,852x393', '9'],
   [CORE, 'overlays', '393x852,852x393'],
   [CORE, 'look'],
+  [CORE, 'turn-ring'],
   ['', 'keyboard'],
   [CORE, 'table-logic'],
   [CORE, 'swipe-fold'],

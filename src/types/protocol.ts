@@ -1,6 +1,6 @@
 import type { GameMode, HandActionRecord, StakeTierId } from './economy';
 import type { TierId } from '../competitive/tiers';
-import type { BadgeId, ChipSkinId, CosmeticLoadout, DeckId, FrameId, ThrowId, TitleId, WinEffectId } from '../cosmetics/loadout';
+import type { BadgeId, ChipSkinId, CosmeticLoadout, DeckId, FrameId, RimId, ThrowId, TitleId, WinEffectId } from '../cosmetics/loadout';
 
 export type Suit = 'S' | 'H' | 'D' | 'C';
 export type Rank = 'A' | 'K' | 'Q' | 'J' | 'T' | '9' | '8' | '7' | '6' | '5' | '4' | '3' | '2';
@@ -158,6 +158,8 @@ export interface HandLogEntry {
 export interface PublicSeatState {
   /** Optional cosmetic stool frame (bots and players). No inventory, strategy or account status. */
   frame?: FrameId;
+  /** Rim of the stool, earned in a league (absent = hinoki). */
+  rim?: RimId;
   /** Optional cosmetic card back: this seat's face-down cards use it for everyone at the table. */
   deck?: DeckId;
   /** Motif of this seat's earned throw (absent = tomato). */

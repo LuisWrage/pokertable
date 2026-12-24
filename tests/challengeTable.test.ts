@@ -314,6 +314,17 @@ describe('a Competitive table', () => {
 });
 
 describe('pieces somebody has earned', () => {
+  it('show a league rim only on the stool of an account that reached the league', async () => {
+    const h = room();
+    await h.table.connect('Mina', PUBLIC, { ...account('acc_m'), keepsakes: ['rim_bronze', 'rim_silber'] });
+    await h.send('Mina', { type: 'seat:join', seatIndex: 0, name: 'Mina', loadout: { rim: 'rim_silber' } });
+    const rim = () => h.state('Mina').seats.find((s) => s?.name === 'Mina')?.rim;
+    expect(rim()).toBe('rim_silber');
+    await h.send('Mina', { type: 'cosmetics:equip', loadout: { rim: 'rim_gold' } });
+    expect(rim()).toBeUndefined();
+    h.table.dispose();
+  });
+
   it('are worn by the account that has them and by nobody else', async () => {
     const h = room();
     const worn = (name: string) => h.state('Mina').seats.find((s) => s?.name === name)?.win;
