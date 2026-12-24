@@ -1,6 +1,6 @@
 /** Draft v2, inert until the server catalog is enabled. Money always uses EUR cents. */
-type Category = 'emote' | 'throw' | 'deck' | 'frame' | 'background' | 'badge' | 'title' | 'chips' | 'win';
-type Source = 'base' | 'purchase' | 'daily' | 'pass' | 'season' | 'milestone';
+type Category = 'emote' | 'throw' | 'deck' | 'frame' | 'background' | 'badge' | 'title' | 'chips' | 'win' | 'rim';
+type Source = 'base' | 'purchase' | 'daily' | 'pass' | 'season' | 'milestone' | 'league';
 type Rarity = 'standard' | 'fine' | 'special';
 const base = ['base'] as const;
 const paid = ['purchase'] as const;
@@ -8,6 +8,8 @@ const rotation = ['purchase', 'daily', 'pass'] as const;
 const pass = ['pass'] as const;
 const earnedInSeason = ['season'] as const;
 const milestone = ['milestone'] as const;
+/** Reached in the ranking, kept for ever (src/challenges/keepsakes.ts). */
+const league = ['league'] as const;
 
 /**
  * Seasons (UTC, end exclusive). A purchasable item tagged with a season can only be worn or bought while its season
@@ -98,6 +100,13 @@ export const catalog = [
   item('bg_tatami', 'background', 'Tatami im Teehaus', 129, paid, 'fine'),
   item('bg_bamboo_moon', 'background', 'Bambuswald im Mondlicht', 129, paid, 'special'),
   item('bg_snow_garden', 'background', 'Schneegarten', 129, paid, 'special', 'winter_2027'),
+  // ---- The rim of the stool, one for each league (luis, 2026-12-24) ----
+  item('rim_bronze', 'rim', 'Bronze', null, league),
+  item('rim_silber', 'rim', 'Silber', null, league),
+  item('rim_gold', 'rim', 'Gold', null, league, 'fine'),
+  item('rim_platin', 'rim', 'Platin', null, league, 'fine'),
+  item('rim_diamant', 'rim', 'Diamant', null, league, 'special'),
+  item('rim_meister', 'rim', 'Meister', null, league, 'special'),
 ] as const;
 export type ItemId = (typeof catalog)[number]['id'];
 export type CatalogItem = (typeof catalog)[number];
@@ -246,7 +255,7 @@ export function validateCatalog(items: readonly CatalogItem[] = catalog) {
     if (!i.id || !i.sources.length || (p !== null && (!Number.isSafeInteger(p) || p < 0))
       || (p === 0) !== i.isFreeBase || (p !== null && p > 0) !== i.sources.includes('purchase')
       || (i.dailyEligible && (i.category !== 'emote' || !i.weekPassIncluded || !p))
-      || (i.sources.some(x => x === 'season' || x === 'milestone') && p !== null)
+      || (i.sources.some(x => x === 'season' || x === 'milestone' || x === 'league') && p !== null)
       || (i.season !== null && !seasonIds.has(i.season))) throw Error('Invalid item ' + i.id);
   }
   if (items.filter(i => i.dailyEligible).length < daily.slots) throw Error('Daily pool too small');

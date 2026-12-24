@@ -1,4 +1,4 @@
-import { BADGE_SRC, CHIP_SKIN_SRC, DECK_BACK_SRC, STICKERS, THROW_ART } from '../cosmetics/loadout';
+import { BADGE_SRC, CHIP_SKIN_SRC, DECK_BACK_SRC, RIM_SRC, STICKERS, THROW_ART } from '../cosmetics/loadout';
 import { CARD_BACK_SOURCES, EMBLEM_SRC, PASSING_TABLE_PORTRAIT_SRC, PASSING_TABLE_SRC, STONE_SRC, STOOL_SRC, TABLE_SRC } from '../config/assets';
 import { cardSrc } from '../components/common/game';
 import type { CardCode } from '../types/protocol';
@@ -26,7 +26,7 @@ export function preloadTableSprites(): void {
 
 /**
  * Called in the lobby, so the table opens without flicker or pop-in: the painted pieces of the room, and everything
- * other players may wear or throw (backs, badges, chip sets, stickers).
+ * other players may wear or throw (rims, backs, badges, chip sets, stickers).
  */
 export function preloadClubAssets(): void {
   const art = [
@@ -34,6 +34,7 @@ export function preloadClubAssets(): void {
     ...STICKERS.map((s) => s.src),
     ...Object.values(THROW_ART).flatMap((a) => [a.flight, a.impact]),
     ...Object.values(BADGE_SRC),
+    ...Object.values(RIM_SRC),
   ];
   for (const src of art) new Image().src = src;
 }

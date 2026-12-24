@@ -15,7 +15,8 @@ Judge looks only by screenshots (`scripts/qa/gallery.mjs`), never by reading the
 
 ## Material and colour
 - Benchmark for colour, spacing, shadow and restraint: `preview/kyoto-indigo-live-blueprint.html`. (`preview/kyoto-lobby-live-blueprint.html` shows an older lobby and only counts for its materials.)
-- Things on the table are pictures, never drawn in CSS: floor `floor-stone.webp`, table `table-topdown.webp`, stool `stool-topdown.webp`, emblem `club-emblem.webp`, chips `clay-*.webp`, puck `dealer-puck.webp`, cards `cards/4color/*.svg`, stickers `emojis/*.webp`. Their paths live in `src/config/assets.ts` and `src/config/`.
+- Things on the table are pictures, never drawn in CSS: floor `floor-stone.webp`, table `table-topdown.webp`, stool `stool-topdown.webp` and the league rims `stool-<league>.webp`, emblem `club-emblem.webp`, chips `clay-*.webp`, puck `dealer-puck.webp`, cards `cards/4color/*.svg`, stickers `emojis/*.webp`. Their paths live in `src/config/assets.ts` and `src/config/`.
+- Exception to the metal ban below (luis, 2026-12-24: "matt glänzendes Bronze", "optisch sehr professionell"): the rim of a stool may be satin metal, and only as a rendered picture.
 - Banned (the hook `scripts/anti-slop-guard.mjs` blocks part of it): green felt, walnut, brass, gold gradients, neon; `backdrop-filter`; a full-width bar at the top or bottom of the table; native emojis; a dashed timer ring (the turn is the 2.2px arc `.kyoto-turn-svg`); radial spots behind an emblem or exhibit.
 - The colours of the interface, its corners, type sizes, common shadows and durations, its one curve and the layers above the table have a name in `src/styles/design-tokens.css` (`tests/designTokens.test.ts` watches solid colours and layers). What belongs to a single drawn piece (light on a card, the flight of a tomato, the colours of Google and Discord) stands at that piece. A new value needs a reason, not a near copy.
 - Corners (luis, 2026-12-15): 6px for controls and plaques, 8px for panels and dialogs, 4px for small tags. No round status pills. The only capsule is the on/off switch.
@@ -121,6 +122,7 @@ Judge looks only by screenshots (`scripts/qa/gallery.mjs`), never by reading the
 - The season ranking (luis, 2026-12-22: "ein bisschen realistischer") plays simulated sessions under the real rules (`seasonField.ts`), nobody's numbers are typed in. Equal RP share a place; without a ranked hand there is no place. It must become real results before prizes or money depend on it.
 
 ## Shop and bots
+- League rims (luis, 2026-12-24): the wooden rim of the own stool can be swapped for the one of a league: satin bronze, brushed silver, gold, fluted platinum, blue cut diamond, deep red lacquer between gold for Meister (darker than the vermilion that signals something). Rendered in Blender (`scripts/build-stool-rims.py`), never edited by hand. They are earned by reaching the league with an account, never bought, and stay for ever (`src/challenges/keepsakes.ts`). Simulated players show the rim of the league the Rangliste gives them, about six in ten.
 - Atelier (luis, 2026-12-21: "Man soll auch draufdrücken können und sehen wie es aussieht"): a tap on any piece opens the try-on at a table; only "Tragen" or "Set anlegen" wears it. Pieces are rendered pictures, never drawn icons.
 - Bots (luis, 2026-12-21: "manche krass und manche weniger krass, manche nur 1") keep one look for their whole stay (`party/botLook.ts`): about half wear nothing, one in ten a whole set. They wear only what a player can wear now.
 

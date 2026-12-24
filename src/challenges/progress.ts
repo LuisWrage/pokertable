@@ -4,6 +4,7 @@
  */
 import { strikesInWindow } from '../competitive/competitiveEngine';
 import { addCareer, EMPTY_CAREER, type Career } from '../social/career';
+import type { RankId } from '../competitive/tiers';
 import type { ChallengeStep } from '../types/protocol';
 import { dayNumber, weekNumber } from '../utils/germanTime';
 import { HANDBOOK, MILESTONES, standingOf, type Line, type LineId } from './handbook';
@@ -39,6 +40,8 @@ export interface SeasonProgress {
   /** Last day with a counted hand. */
   playedOn: number;
   competitive: { sessions: number; hands: number; netBb: number };
+  /** Best league of the season. It stays when RP are lost again; null = no RP yet. */
+  league: RankId | null;
   /** The hands of the season as the player window shows them. */
   career: Career;
   /** Early leaves of the last 24 hours. */
@@ -49,7 +52,7 @@ export interface SeasonProgress {
 
 export const EMPTY_PROGRESS: SeasonProgress = {
   lines: {}, day: { n: 0, count: 0 }, week: { n: 0, counts: {} }, playedOn: 0,
-  competitive: { sessions: 0, hands: 0, netBb: 0 }, career: EMPTY_CAREER, leaves: [], booked: [],
+  competitive: { sessions: 0, hands: 0, netBb: 0 }, league: null, career: EMPTY_CAREER, leaves: [], booked: [],
 };
 
 /** Bookings an account remembers. Several tables of one account together write far fewer before a retry is through. */

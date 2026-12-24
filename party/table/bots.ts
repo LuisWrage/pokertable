@@ -1,5 +1,5 @@
 import type { CompetitiveTier } from '../../src/competitive/tiers';
-import { lookForBot } from '../botLook';
+import { lookForBot, rimForPersona } from '../botLook';
 import { between, createProfile, playsLike } from '../botProfile';
 import { skillFor } from '../botSkill';
 import { drawStayHands } from '../publicCrowd';
@@ -158,6 +158,7 @@ export class Bots {
       ...(persona ? {} : { isExplicitBot: true }),
       // Some bots wear nothing, some one piece, some a whole set; whoever stands for a person always comes in the same look.
       ...lookForBot({ name, playerId, regular: persona, tier: profile.inventory, explicit: !persona }, this.table.now()),
+      ...(persona ? rimForPersona(name, this.table.now(), tier?.unlockRp ?? 0) : {}),
       ...(tier ? { isSimulatedOpponent: true } : {}),
     };
   }

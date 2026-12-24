@@ -1,9 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { LOOK_LEVEL, botLook, lookForBot, lookSeed, wearableBySlot, type LookLevel } from '../party/botLook';
+import { LOOK_LEVEL, botLook, lookForBot, lookSeed, rimForPersona, wearableBySlot, type LookLevel } from '../party/botLook';
 import { REGULARS } from '../party/botNames';
 import { createProfile } from '../party/botProfile';
 import { KEEPSAKES } from '../src/challenges/keepsakes';
 import { canEquip, throwItemId, type CosmeticLoadout, type ThrowId } from '../src/cosmetics/loadout';
+import { buildSeasonLeaderboard } from '../src/competitive/seasonLeaderboard';
+import { seasonFieldAt } from '../src/competitive/seasonField';
 import { createSeededRng } from '../src/engine/botBrain';
 
 const DEC = Date.parse('2026-12-21T20:00:00Z'); // no season running
@@ -94,5 +96,16 @@ describe('bot looks (luis: "manche krass und manche weniger krass, manche nur 1"
     for (let i = 0; i < 200; i++) {
       expect(lookForBot({ name: 'x', playerId: `p-${i}`, regular: false, tier: 'pass', explicit: true }, DEC)).not.toHaveProperty('title');
     }
+  });
+
+  it('a simulated player shows the rim of the league the Rangliste gives them, or the hinoki', () => {
+    const rows = buildSeasonLeaderboard(null, seasonFieldAt(DEC));
+    const rims = rows.filter((r) => r.rp > 0).map((r) => ({ want: `rim_${r.rank.id}`, rim: rimForPersona(r.name, DEC, 0).rim }));
+    const worn = rims.filter((r) => r.rim);
+    for (const { want, rim } of worn) expect(rim).toBe(want);
+    expect(worn.length / rims.length).toBeGreaterThan(0.45);
+    expect(worn.length / rims.length).toBeLessThan(0.75);
+    // Somebody who is on no list has no league at a Casual table.
+    expect(rimForPersona('Niemand Bekanntes', DEC, 0)).toEqual({});
   });
 });
