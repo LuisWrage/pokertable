@@ -12,10 +12,15 @@ import { useLeftTable } from '../../hooks/useLeftTable';
 import type { Navigate } from '../../hooks/useRoute';
 import { useAccountProgress } from '../../challenges/challengeStore';
 import ChallengesView from '../challenges/ChallengesView';
-import CompetitiveGate from '../competitive/CompetitiveGate';
 import CompetitiveLobby from '../competitive/CompetitiveLobby';
 import CompetitiveSummaryModal from '../competitive/CompetitiveSummaryModal';
 import SeasonLeaderboard from '../competitive/SeasonLeaderboard';
+import FriendsView from '../social/FriendsView';
+import PlayerWindow from '../social/PlayerWindow';
+import SocialNotices from '../social/SocialNotices';
+import { togglePlayer, type OpenPlayer } from '../../social/openPlayer';
+import { useSocial } from '../../social/socialStore';
+import AccountGate from './AccountGate';
 import CasualDock from './CasualDock';
 import AccountSheet from './AccountSheet';
 import { renameAccount, useAccount } from '../../account/accountStore';
@@ -41,6 +46,8 @@ interface Props {
 }
 
 const NOTHING: readonly string[] = [];
+/** The top line stays free while the window of a player is open. */
+const KEEP_CLEAR = [['.lc-top-wrap', 1.5]] as const;
 
 const samePreview = <T extends object>(a: T, b: T) => (Object.keys(a) as Array<keyof T>).every((k) => a[k] === b[k]);
 
@@ -57,8 +64,11 @@ export default function Lobby({ navigate }: Props) {
   const [view, setViewState] = useState<LobbyView>(() => readLobbyView(deviceStore, !!readSummary()));
   /** The table the room keeps showing behind Rangliste / Shop. */
   const [tableView, setTableView] = useState<'casual' | 'competitive'>(() => (view === 'casual' ? 'casual' : 'competitive'));
+  // The window of a player, from the Rangliste or the list of friends. It belongs to the view it was opened in.
+  const [player, setPlayer] = useState<OpenPlayer | null>(null);
   const setView = useCallback((next: LobbyView) => {
     setViewState(next);
+    setPlayer(null);
     if (next === 'casual' || next === 'competitive') setTableView(next);
     writeLobbyView(deviceStore, next);
   }, []);
@@ -79,7 +89,15 @@ export default function Lobby({ navigate }: Props) {
   }, [account.returned, setView]);
   // Ranking Points belong to an account, and so does everything that is played for them.
   const guest = account.status === 'guest';
-  const gated = guest && view === 'competitive';
+  const gated = guest && (view === 'competitive' || view === 'freunde');
+  const signedIn = account.status === 'signed-in';
+  const { friends, requests, invites } = useSocial();
+  const friendsMark = useMemo(
+    () => (guest || signedIn ? { online: friends.filter((f) => f.presence !== 'offline').length, waiting: requests.length + invites.length > 0 } : null),
+    [guest, signedIn, friends, requests, invites],
+  );
+  const openPlayer = useCallback((next: OpenPlayer) => setPlayer((now) => togglePlayer(now, next)), []);
+  const closePlayer = useCallback(() => setPlayer(null), []);
   const progress = useAccountProgress(account.status, view, summary?.settlement.id);
   const [competitivePreview, setCompetitivePreview] = useState<CompetitivePreview>(DEFAULT_COMPETITIVE_PREVIEW);
   const [casualPreview, setCasualPreview] = useState<CasualPreview>(DEFAULT_CASUAL_PREVIEW);
@@ -184,13 +202,28 @@ export default function Lobby({ navigate }: Props) {
           editRequest={nameEditRequest}
           lockedView={guest ? 'competitive' : null}
           accountLabel={ACCOUNT_LABEL[account.status] ?? null}
+          friends={friendsMark}
         />
       </div>
 
       <main className="lc-main">
-        {gated && <CompetitiveGate />}
+        {gated && view === 'competitive' && (
+          <AccountGate
+            qa="competitive-gate"
+            title="Für Competitive brauchst du ein Konto"
+            text="Melde dich an, dann gehören deine Ranking Points zu dir und nicht zu diesem Gerät. Casual spielst du weiter ohne Konto."
+          />
+        )}
+        {gated && view === 'freunde' && (
+          <AccountGate
+            qa="friends-gate"
+            title="Für Freunde brauchst du ein Konto"
+            text="Melde dich an, dann findet ihr euch wieder, ladet euch an einen Tisch ein und seht, wie ihr spielt."
+          />
+        )}
+        {signedIn && view === 'freunde' && <FriendsView navigate={navigate} onOpenPlayer={openPlayer} onRanking={() => setView('rangliste')} />}
         {view === 'challenges' && <ChallengesView progress={progress} rp={profile.rp} position={position} onSignIn={guest ? () => setView('konto') : null} />}
-        {view === 'rangliste' && <SeasonLeaderboard profile={profile} name={name.trim()} />}
+        {view === 'rangliste' && <SeasonLeaderboard profile={profile} name={name.trim()} onOpenPlayer={guest || signedIn ? openPlayer : undefined} ownNumbers={signedIn} />}
         {view === 'shop' && (
           <Suspense fallback={null}>
             <CosmeticShopView owned={progress?.keepsakes ?? NOTHING} />
@@ -216,6 +249,13 @@ export default function Lobby({ navigate }: Props) {
           <CasualDock navigate={navigate} active={view === 'casual'} onPreview={onCasualPreview} />
         </div>
       </div>
+
+      {player && <PlayerWindow key={player.id} {...player} onClose={closePlayer} keepClear={KEEP_CLEAR} lobby={{ onSignIn: () => setView('konto') }} />}
+      {signedIn && !summary && (
+        <div className="lc-notices" aria-live="polite">
+          <SocialNotices navigate={navigate} listed={view === 'freunde'} onJoined={() => setView('freunde')} />
+        </div>
+      )}
 
       {summary && (
         <CompetitiveSummaryModal

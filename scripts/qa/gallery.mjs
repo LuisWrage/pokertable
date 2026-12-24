@@ -5,6 +5,7 @@
  * QA_LANES (default 3) pages work side by side; QA_DPR=2 takes the desktop sizes sharp, for pictures a person looks at.
  */
 import { launch, openPage, MockRoom, BASE, riggedDeck, raiseThenFold, defaultPolicy, settle, shot } from './harness.mjs';
+import { FRIENDS, ME, member, mockSocial, NOBODY, SIGNED_IN } from './social-mock.mjs';
 
 const ALL_SIZES = '360x740,375x667,393x852,402x874,440x956,667x375,844x390,852x393,956x440,768x1024,1024x768,1280x720,1366x768,1440x900,1920x1080,2560x1440';
 const arg = (i, all) => (!process.argv[i] || process.argv[i] === 'all' ? all : process.argv[i]);
@@ -22,7 +23,6 @@ const MENU = '[data-qa="menu"], [aria-label="Menü öffnen"], [aria-label="Abrec
 const isPortrait = (page) => page.locator('[data-layout="portrait"]').count().then((n) => n > 0);
 
 const GUEST = { account: null, providers: ['google', 'discord'] };
-const SIGNED_IN = { account: { id: 'qa', name: 'Layouttest', loadout: {}, logins: ['google'], createdMs: 0 }, providers: ['google', 'discord'] };
 /** A player some weeks into the season. */
 const CHALLENGES = () => ({
   seasonId: 'S1', rp: 340, competitive: { sessions: 21, hands: 612, netBb: 88.5 }, leaves: [], booked: ['qa'], keepsakes: [],
@@ -32,11 +32,12 @@ const CHALLENGES = () => ({
 });
 
 /** Lobby page; `seed` runs in the page before the app starts. */
-async function lobby(ctx, { seed, account, challenges } = {}) {
+async function lobby(ctx, { seed, account, challenges, social } = {}) {
   const page = await ctx.open();
   await page.route('**/api/account/me', (r) => r.fulfill(account ? { json: account } : { status: 404, json: { error: 'ACCOUNTS_OFF' } }));
   await page.route('**/api/challenges', (r) => r.fulfill(challenges ? { json: challenges } : { status: 404, json: { error: 'ACCOUNTS_OFF' } }));
   await page.route('**/api/match/**', (r) => r.fulfill({ status: 404, json: { error: 'MATCH_OFF' } }));
+  if (social) await mockSocial(page, social);
   await page.addInitScript(() => {
     localStorage.setItem('kyoto_competitive_profile_v1', JSON.stringify({ playerId: 'qa', displayName: 'Layouttest', rp: 340, sessionsPlayed: 21, handsPlayed: 612, netBbTotal: 88.5 }));
     localStorage.setItem('pokerclub:name', 'Layouttest');
@@ -48,10 +49,11 @@ async function lobby(ctx, { seed, account, challenges } = {}) {
 }
 
 /** Table page with `seats - 1` scripted opponents; `hero: false` only watches, `start: false` deals nothing. */
-async function table(ctx, { seats = 6, room: o = {}, hero = true, fill = seats - 1, start = true, policy, before, path = '/room/CLUB-QA234' } = {}) {
+async function table(ctx, { seats = 6, room: o = {}, hero = true, fill = seats - 1, start = true, policy, before, social, path = '/room/CLUB-QA234' } = {}) {
   const room = await new MockRoom({ seats, ...o }).init();
   const page = await ctx.open();
   await room.attach(page);
+  if (social) await mockSocial(page, social);
   await page.goto(`${BASE}${path}`);
   await page.waitForSelector('[data-qa="seat"], [data-qa="portrait-table"], .kyoto-stage', { timeout: 15000 });
   await room.fill(0, fill);
@@ -80,7 +82,54 @@ const nineAllIn = {
   policy: null,
 };
 
+/** The view of the friends, with whatever waits in it. */
+const friendsView = async (ctx, state) => {
+  const page = await lobby(ctx, { social: { state: { ...NOBODY, ...state } } });
+  await press(page, '[data-qa="friends-open"]');
+  await settle(page, 900);
+  return page;
+};
+/** The window of an opponent; `n`: which stool, counted from the first that is not the own one. */
+const playerAt = async (ctx, n, options = {}) => {
+  const { page } = await table(ctx, { seats: 6, social: { profile: () => ({ here: { hands: 34, won: 8 } }) }, ...options });
+  const stool = page.locator('[data-qa="seat"]:not(.is-hero)').nth(n);
+  if (await isPortrait(page)) await stool.tap(); else await stool.click();
+  await settle(page, 700);
+  return page;
+};
+const PARTY = { leads: true, table: null, duel: false, members: [ME, member('m2', 'Mina'), member('m3', 'Kenji', { asked: true })] };
+const inParty = FRIENDS.map((f) => (f.name === 'Mina' || f.name === 'Kenji' ? { ...f, inParty: true } : f));
+
 const SCENES = {
+  'table-player': (ctx) => playerAt(ctx, 2),
+  'table-player-side': (ctx) => playerAt(ctx, 0),
+  'table-player-friend': (ctx) => playerAt(ctx, 4, { social: { state: { ...NOBODY, friends: [{ ...FRIENDS[4], name: 'Kenji' }] } } }),
+  'table-player-guest': (ctx) => playerAt(ctx, 2, { social: { account: GUEST, profile: () => ({ kind: 'guest', career: null, rp: null, here: { hands: 12, won: 2 } }) } }),
+  'table-invite': async (ctx) => {
+    const { page } = await table(ctx, { seats: 6, fill: 3, social: { state: { ...NOBODY, friends: FRIENDS } } });
+    await press(page, '[data-qa="invite"]');
+    await settle(page, 500);
+    return page;
+  },
+  'table-notice': async (ctx) => {
+    const { page } = await table(ctx, { seats: 6, social: { state: { ...NOBODY, friends: FRIENDS, invites: [{ id: 'p1', from: 'Mina', names: ['Mina', 'Kenji'], table: null, duel: false }] } } });
+    return page;
+  },
+  'lobby-friends': (ctx) => friendsView(ctx, { friends: FRIENDS, requests: [{ id: 'r1', name: 'Paul_H', rp: 88 }], asked: [{ id: 'a1', name: 'NightOwl', rp: 903 }] }),
+  'lobby-friends-party': (ctx) => friendsView(ctx, { friends: inParty, party: PARTY }),
+  'lobby-casual-party': (ctx) => lobby(ctx, { account: SIGNED_IN, social: { state: { ...NOBODY, friends: inParty, party: PARTY } } }),
+  'lobby-friends-empty': (ctx) => friendsView(ctx, {}),
+  'lobby-friends-guest': async (ctx) => { const page = await lobby(ctx, { social: { account: GUEST } }); await press(page, '[data-qa="friends-open"]'); await settle(page, 900); return page; },
+  'lobby-friend-window': async (ctx) => { const page = await friendsView(ctx, { friends: FRIENDS }); await press(page, '[data-qa="friend-row"] .player-name'); await settle(page, 600); return page; },
+  'lobby-ranking-window': async (ctx) => {
+    const page = await lobby(ctx, { social: {} });
+    await press(page, '[data-qa="mode-rangliste"]');
+    await settle(page, 900);
+    await page.locator('.lc-board-scroll .player-name').nth(4).click();
+    await settle(page, 600);
+    return page;
+  },
+  'lobby-notice': (ctx) => lobby(ctx, { social: { state: { ...NOBODY, friends: FRIENDS, invites: [{ id: 'p1', from: 'Mina', names: ['Mina', 'Kenji'], table: null, duel: false }] } } }),
   'lobby-casual': (ctx) => lobby(ctx),
   'lobby-create': async (ctx) => { const page = await lobby(ctx); await press(page, '[data-qa="casual-create-open"]'); await settle(page, 700); return page; },
   'lobby-competitive': async (ctx) => { const page = await lobby(ctx); await press(page, '[data-qa="mode-competitive"]'); await settle(page, 900); return page; },

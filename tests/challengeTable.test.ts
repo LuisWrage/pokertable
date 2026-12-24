@@ -180,6 +180,29 @@ describe('a public table', () => {
     h.table.dispose();
   });
 
+  it('adds the hands to the career, ten at a time, and knows afterwards whether a fold was good', async () => {
+    // Ana lays down a pair of twos on the flop, Ben shows a flush against the kings of Cem.
+    const deal = { holes: { Ana: ['2S', '7D'], Ben: ['AH', '3H'], Cem: ['KS', 'KD'] } as Deal, board: FLUSH_BOARD };
+    const h = room({ deals: [deal] });
+    await h.seat({ Ana: account('acc_a'), Ben: account('acc_b'), Cem: null });
+    const call = (name: string) => () => {
+      const st = h.state(name);
+      return st.seats[st.activeSeatIndex!]!.currentBet < st.currentHighBet ? 'call' as const : 'check' as const;
+    };
+    const bet = (name: string) => (street: string) => (street === 'flop' && h.state(name).currentHighBet === 0 ? ['bet', 40] : call(name)()) as PlayerActionType;
+    await h.hand({ Ana: (s) => (s === 'preflop' ? call('Ana')() : h.state('Ana').currentHighBet > 0 ? 'fold' : 'check'), Ben: bet('Ben'), Cem: bet('Cem') });
+    await h.settle();
+    // The win is booked at once, the career waits: a single hand would tell what Ana held.
+    expect(h.of_account('acc_b')[0]!.career).toBeUndefined();
+    expect(h.of_account('acc_a')).toEqual([]);
+    await h.send('Ana', { type: 'seat:leave' });
+    await h.send('Ben', { type: 'seat:leave' });
+    await h.settle();
+    expect(h.of_account('acc_a').at(-1)!.career).toMatchObject({ hands: 1, won: 0, played: 1, showdowns: 0, folds: 1, goodFolds: 1, best: null });
+    expect(h.of_account('acc_b').at(-1)!.career).toMatchObject({ hands: 1, won: 1, showdowns: 1, showdownsWon: 1, folds: 0, best: { cards: ['AH', 'KH', '9H', '3H', '2H'] } });
+    h.table.dispose();
+  });
+
   it('counts nothing with two players, in a private round, for guests, or at a server without accounts', async () => {
     const holes: Deal = { Ana: ['AH', '3H'], Ben: ['KS', 'KD'], Cem: ['QS', 'QD'] };
     const plan = { Ana: allin, Ben: allin, Cem: allin };

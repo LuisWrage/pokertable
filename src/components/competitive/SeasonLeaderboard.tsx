@@ -4,6 +4,8 @@ import { seasonAt } from '../../competitive/season';
 import { buildSeasonLeaderboard } from '../../competitive/seasonLeaderboard';
 import type { CompetitiveProfile } from '../../competitive/profileStore';
 import { prefersReducedMotion } from '../../hooks/useReducedMotion';
+import type { OpenPlayer } from '../../social/openPlayer';
+import PlayerName from '../social/PlayerName';
 import { Emblem, LineIcon } from './CompIcon';
 import SeasonStanding from './SeasonStanding';
 import { fmtInt, fmtSignedTenth } from '../../utils/format';
@@ -31,12 +33,21 @@ function useFieldStep(): number {
   return step;
 }
 
+interface Props {
+  profile: CompetitiveProfile;
+  name: string;
+  /** A name leads to that player's window. Missing while nobody could answer for them. */
+  onOpenPlayer?: (player: OpenPlayer) => void;
+  /** Without an account there are no numbers behind the own row. */
+  ownNumbers?: boolean;
+}
+
 /**
  * Season board set like a printed ranking table, floating without any sheet or card over the dimmed room: a large
  * season title, the player's own standing with a 2px progress line, then plain rows divided by hairlines. The own
  * row carries a 2px washi line on the left, no box.
  */
-export default function SeasonLeaderboard({ profile, name }: { profile: CompetitiveProfile; name: string }) {
+export default function SeasonLeaderboard({ profile, name, onOpenPlayer, ownNumbers = false }: Props) {
   const step = useFieldStep();
   const rows = useMemo(
     () =>
@@ -127,7 +138,15 @@ export default function SeasonLeaderboard({ profile, name }: { profile: Competit
                 <Move by={r.moved} />
               </span>
               <span role="cell" className="lc-player">
-                <span className="lc-player-name">{r.name}</span>
+                <PlayerName
+                  name={r.name}
+                  className="lc-player-name"
+                  onOpen={
+                    onOpenPlayer && (!r.isYou || ownNumbers)
+                      ? (from) => onOpenPlayer({ id: r.playerId, who: r.isYou ? 'me' : { season: r.name }, name: r.name, anchor: from.getBoundingClientRect() })
+                      : undefined
+                  }
+                />
                 {/* Without a profile name the row is already called "Du": the marker would only repeat it. */}
                 {r.isYou && r.name !== 'Du' && <span className="lc-you">Du</span>}
               </span>

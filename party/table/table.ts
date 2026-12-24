@@ -14,6 +14,7 @@ import { BotSocial } from './botSocial';
 import { BotTurns } from './botTurns';
 import { Bots } from './bots';
 import { Chairs } from './chairs';
+import { Companions } from './companions';
 import { Challenges } from './challenges';
 import { CompetitiveSessions } from './competitive';
 import { Connections } from './connections';
@@ -75,6 +76,7 @@ export class Table {
 
   readonly clock = new PhaseClock(this);
   readonly names = new BotNames(this);
+  readonly companions = new Companions(this);
   readonly matchmaking = new Matchmaking(this);
   readonly arrivals = new Arrivals(this);
   readonly emotes = new Emotes(this);
@@ -144,6 +146,7 @@ export class Table {
     this.disposed = true;
     this.matchmaking.dispose();
     this.names.dispose();
+    this.companions.dispose();
     this.arrivals.cancel();
     this.botSocial.cancelAll();
     this.betting.clearTurnTimer();

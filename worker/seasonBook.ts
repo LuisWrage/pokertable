@@ -11,6 +11,7 @@ import {
   type ChallengeProgress, type Counted, type SeasonProgress, type SessionResult, type Tally,
 } from '../src/challenges/progress';
 import { seasonAt } from '../src/competitive/season';
+import { addCareer, EMPTY_CAREER, type Career } from '../src/social/career';
 import type { D1Like } from '../party/persistence/ingest';
 import type { AccountStanding, SeasonBook } from '../party/table/options';
 
@@ -45,6 +46,15 @@ export class D1SeasonBook implements SeasonBook {
     const { id } = seasonAt(now);
     const current = rows.find((r) => r.season === id) ?? null;
     return { ...progressView(read(current), current?.rp ?? 0, id, now), keepsakes: keepsakesOf(rows.map((r) => read(r).lines)) };
+  }
+
+  /** What everybody may see in the player window: the RP of this season and the hands of all seasons. */
+  async career(accountId: string, now: number): Promise<{ rp: number; career: Career }> {
+    const rows = await this.seasons(accountId);
+    return {
+      rp: rows.find((r) => r.season === seasonAt(now).id)?.rp ?? 0,
+      career: rows.reduce((sum, r) => addCareer(sum, read(r).career), EMPTY_CAREER),
+    };
   }
 
   async count(accountId: string, bookingId: string, tally: Tally, at: number): Promise<Pick<Counted, 'rp' | 'steps'> | null> {

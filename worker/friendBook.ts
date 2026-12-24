@@ -1,0 +1,138 @@
+/**
+ * Friends of the accounts in the global D1 (table friends, migration global/0011). Everybody has rows of their own, so a
+ * list is one read and nobody can touch the list of another account except by asking, answering and parting.
+ */
+import type { D1Like, D1PreparedLike } from '../party/persistence/ingest';
+import { answersRequestAt, rankPointsOf, YES_SHARE } from '../party/social/persona';
+import { seasonAt } from '../src/competitive/season';
+import type { Relation } from '../src/social/types';
+import { randomCode } from '../src/utils/randomCode';
+
+export const MAX_FRIENDS = 100;
+export const MAX_ASKED = 30;
+/** Somebody who said no is not asked again before that. */
+export const REFUSED_MS = 3 * 24 * 60 * 60 * 1000;
+
+/** Somebody one can be friends with. */
+export type Person =
+  | { kind: 'account'; id: string; name: string }
+  | { kind: 'simulated'; name: string; rp: number | null };
+
+export interface FriendRow {
+  id: string;
+  state: 'sent' | 'received' | 'friend' | 'refused';
+  sinceMs: number;
+  person: Person;
+  /** RP of this season, null for somebody without a ranked hand. */
+  rp: number | null;
+}
+
+interface Raw {
+  id: string; other_key: string; state: FriendRow['state']; since_ms: number;
+  sim_name: string | null; sim_rp: number | null; name: string | null; rp: number | null;
+}
+
+export const keyOfPerson = (p: Person): string => (p.kind === 'account' ? p.id : `sim:${p.name.normalize('NFKC').toLowerCase()}`);
+
+const newId = () => `f_${randomCode(16)}`;
+
+export type AskResult = 'sent' | 'friend' | 'already' | 'refused' | 'full' | 'yourself';
+
+export class FriendBook {
+  constructor(private readonly db: D1Like, private readonly random: () => number = Math.random) {}
+
+  /** Everybody on the list of an account, answers that are due included. */
+  async list(accountId: string, now: number): Promise<FriendRow[]> {
+    await this.db.batch([
+      this.db.prepare(`UPDATE friends SET state = CASE answer WHEN 1 THEN 'friend' ELSE 'refused' END, since_ms = answer_ms,
+        answer_ms = NULL, answer = NULL WHERE account_id = ?1 AND answer_ms <= ?2`).bind(accountId, now),
+      this.db.prepare(`DELETE FROM friends WHERE account_id = ?1 AND state = 'refused' AND since_ms <= ?2`).bind(accountId, now - REFUSED_MS),
+    ]);
+    const { results } = await this.db.prepare(`SELECT f.id, f.other_key, f.state, f.since_ms, f.sim_name, f.sim_rp, p.display_name AS name, s.rp
+      FROM friends f LEFT JOIN players p ON p.id = f.other_key
+      LEFT JOIN account_seasons s ON s.account_id = f.other_key AND s.season = ?2
+      WHERE f.account_id = ?1 ORDER BY f.since_ms`).bind(accountId, seasonAt(now).id).all<Raw>();
+    return results.flatMap((r): FriendRow[] => {
+      const base = { id: r.id, state: r.state, sinceMs: r.since_ms };
+      if (r.sim_name) return [{ ...base, person: { kind: 'simulated', name: r.sim_name, rp: r.sim_rp }, rp: rankPointsOf(r.sim_name, now) ?? r.sim_rp }];
+      return r.name === null ? [] : [{ ...base, person: { kind: 'account', id: r.other_key, name: r.name }, rp: r.rp }];
+    });
+  }
+
+  /** Answers of simulated players these accounts have not heard yet. `list` writes them down. */
+  async answered(accountIds: readonly string[], now: number): Promise<Array<{ to: string; name: string; yes: boolean }>> {
+    if (!accountIds.length) return [];
+    const { results } = await this.db.prepare(`SELECT account_id AS "to", sim_name AS name, answer AS yes FROM friends
+      WHERE answer_ms <= ?2 AND account_id IN (SELECT value FROM json_each(?1))`).bind(JSON.stringify(accountIds), now).all<{ to: string; name: string; yes: number }>();
+    return results.map((r) => ({ ...r, yes: r.yes === 1 }));
+  }
+
+  /** The next answer of a simulated player for one of these accounts. */
+  async nextAnswerAt(accountIds: readonly string[]): Promise<number | null> {
+    if (!accountIds.length) return null;
+    const row = await this.db.prepare(`SELECT min(answer_ms) AS at FROM friends WHERE answer_ms IS NOT NULL
+      AND account_id IN (SELECT value FROM json_each(?1))`).bind(JSON.stringify(accountIds)).first<{ at: number | null }>();
+    return row?.at ?? null;
+  }
+
+  /** `together`: both sit at the same table right now. */
+  async ask(accountId: string, person: Person, together: boolean, now: number): Promise<AskResult> {
+    const key = keyOfPerson(person);
+    if (key === accountId) return 'yourself';
+    const list = await this.list(accountId, now);
+    const known = list.find((r) => keyOfPerson(r.person) === key);
+    if (known?.state === 'received') return (await this.answer(accountId, known.id, true, now)) ? 'friend' : 'already';
+    if (known) return known.state === 'refused' ? 'refused' : 'already';
+    if (list.filter((r) => r.state === 'friend').length >= MAX_FRIENDS || list.filter((r) => r.state === 'sent').length >= MAX_ASKED) return 'full';
+    if (person.kind === 'simulated') {
+      await this.db.prepare(`INSERT INTO friends(id, account_id, other_key, state, since_ms, sim_name, sim_rp, answer_ms, answer)
+        SELECT ?2, player_id, ?3, 'sent', ?4, ?5, ?6, ?7, ?8 FROM accounts WHERE player_id = ?1 ON CONFLICT DO NOTHING`)
+        .bind(accountId, newId(), key, now, person.name, person.rp, Math.round(answersRequestAt(person.name, now, together, this.random)), Number(this.random() < YES_SHARE)).run();
+      return 'sent';
+    }
+    // Somebody whose list of open requests is full gets no more of them.
+    const waiting = await this.db.prepare(`SELECT count(*) AS n FROM friends WHERE account_id = ?1 AND state = 'received'`).bind(key).first<{ n: number }>();
+    if ((waiting?.n ?? 0) >= MAX_ASKED * 2) return 'full';
+    const add = (owner: string, other: string, state: string) => this.db.prepare(`INSERT INTO friends(id, account_id, other_key, state, since_ms)
+      SELECT ?1, a.player_id, b.player_id, ?4, ?5 FROM accounts a, accounts b WHERE a.player_id = ?2 AND b.player_id = ?3
+      ON CONFLICT DO NOTHING`).bind(newId(), owner, other, state, now);
+    await this.db.batch([
+      // They were refused by this account once, and now it asks itself.
+      this.db.prepare(`DELETE FROM friends WHERE account_id = ?1 AND other_key = ?2 AND state = 'refused'`).bind(key, accountId),
+      add(accountId, key, 'sent'),
+      add(key, accountId, 'received'),
+    ]);
+    return 'sent';
+  }
+
+  /** Answers a request that waits for this account. Null: there is none (any more). */
+  async answer(accountId: string, id: string, yes: boolean, now: number): Promise<string | null> {
+    const row = await this.db.prepare(`SELECT other_key FROM friends WHERE id = ?1 AND account_id = ?2 AND state = 'received'`).bind(id, accountId).first<{ other_key: string }>();
+    if (!row) return null;
+    const set = (owner: string, other: string, state: string) =>
+      this.db.prepare('UPDATE friends SET state = ?3, since_ms = ?4 WHERE account_id = ?1 AND other_key = ?2').bind(owner, other, state, now);
+    await this.db.batch(yes
+      ? [set(accountId, row.other_key, 'friend'), set(row.other_key, accountId, 'friend')]
+      : [this.db.prepare('DELETE FROM friends WHERE id = ?1').bind(id), set(row.other_key, accountId, 'refused')]);
+    return row.other_key;
+  }
+
+  /** Takes a friend off both lists, or takes a request back. Returns the account that lost the row as well. */
+  async remove(accountId: string, id: string): Promise<string | null> {
+    const row = await this.db.prepare(`SELECT other_key FROM friends WHERE id = ?1 AND account_id = ?2 AND state IN ('friend','sent')`).bind(id, accountId).first<{ other_key: string }>();
+    if (!row) return null;
+    const drop = (owner: string, other: string) => this.db.prepare('DELETE FROM friends WHERE account_id = ?1 AND other_key = ?2').bind(owner, other);
+    await this.db.batch([drop(accountId, row.other_key), drop(row.other_key, accountId)]);
+    return row.other_key.startsWith('sim:') ? null : row.other_key;
+  }
+}
+
+/** What the player window says about the two. */
+export const relationOf = (row: FriendRow | undefined): Relation =>
+  !row ? 'none' : row.state === 'sent' ? 'asked' : row.state === 'received' ? 'asks' : row.state;
+
+/** Everything about an account that is deleted: its own list and its name on the lists of others. */
+export const forgetFriends = (db: D1Like, accountId: string): D1PreparedLike[] => [
+  db.prepare('DELETE FROM friends WHERE account_id = ?1').bind(accountId),
+  db.prepare('DELETE FROM friends WHERE other_key = ?1').bind(accountId),
+];

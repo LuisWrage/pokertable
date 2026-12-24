@@ -86,6 +86,11 @@
   --action-raise-edge: rgba(255, 226, 200, 0.22);
   --action-raise-hover: #C05E22;
   --action-raise-press: #984616;
+  /* Friends and invitations (luis, 2026-12-24: "grüne Schaltfläche") */
+  --action-friend: #2C7554;
+  --action-friend-edge: rgba(208, 240, 224, 0.2);
+  --action-friend-hover: #32805D;
+  --action-friend-press: #246246;
   --action-shadow: 0 1px 0 rgba(0, 0, 0, 0.4), 0 4px 10px rgba(0, 0, 0, 0.32);
   --action-shadow-pressed: inset 0 2px 5px rgba(0, 0, 0, 0.38);
 

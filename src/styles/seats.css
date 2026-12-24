@@ -51,6 +51,9 @@
   cursor: pointer;
   transition: transform var(--dur-slow) var(--ease-glide), filter var(--dur-slow) var(--ease-glide), opacity 320ms var(--ease-glide);
 }
+/* Everybody else's stool opens the window of that player (social.css). */
+.kyoto-stage .kyoto-seat.can-open { pointer-events: auto; cursor: pointer; }
+.kyoto-stage .kyoto-seat.can-open::after,
 .kyoto-stage .kyoto-seat.is-hero::after {
   content: '';
   position: absolute;
@@ -60,10 +63,12 @@
   pointer-events: none;
   transition: box-shadow var(--dur-slow) var(--ease-glide);
 }
-/* Closed: a quiet click hint only (pointer cursor + a slightly lighter hinoki rim), hover never opens the menu. */
+/* Closed: a quiet click hint only (pointer cursor + a slightly lighter hinoki rim), hover never opens anything. */
+.kyoto-stage .kyoto-seat.can-open:hover::after,
 .kyoto-stage .kyoto-seat.is-hero:not(.is-sticker-open):hover::after { box-shadow: 0 0 0 1px rgba(228, 213, 188, 0.2); }
 .kyoto-stage .kyoto-seat.is-hero.is-sticker-open { transform: scale(1.085); filter: drop-shadow(0 7px 12px rgba(0, 0, 0, 0.5)); }
 .kyoto-stage .kyoto-seat.is-hero.is-sticker-open::after { box-shadow: 0 0 0 1px rgba(228, 213, 188, 0.42); }
+.kyoto-stage .kyoto-seat.is-shown::after { box-shadow: 0 0 0 1px rgba(228, 213, 188, 0.42); }
 /* Folded with the menu open: it still lifts softly, the shade eases back. */
 .kyoto-stage .kyoto-seat.is-hero.is-folded.is-sticker-open { transform: scale(1.06); }
 .kyoto-stage .kyoto-seat.is-hero.is-folded.is-sticker-open .kyoto-stool-img {

@@ -5,6 +5,8 @@ import type { PublicTableState } from '../../types/protocol';
 import { fmtAmount } from '../../utils/format';
 import { STICKER_HIT_PX, STICKER_RING_GAP_PX } from '../../utils/stickerMenu';
 import { placeOf } from '../../utils/ranking';
+import PlayerName from '../social/PlayerName';
+import { useTablePlayers } from '../social/playerContext';
 import { AmountText } from '../table/BetTag';
 
 interface Props {
@@ -129,6 +131,7 @@ function useScrollEdges(open: boolean, rowCount: number) {
  */
 export default function ChipLeaderboard({ state, mySeatIndex, showBB }: Props) {
   const reduce = useReducedMotion();
+  const players = useTablePlayers();
   const compact = useMedia(COMPACT_QUERY);
   const rowCount = state.seats.filter((x) => x && x.playerId).length;
   const fits = useRowsThatFit(rowCount);
@@ -189,9 +192,7 @@ export default function ChipLeaderboard({ state, mySeatIndex, showBB }: Props) {
               className={`kyoto-leaderboard-row ${s.seatIndex === mySeatIndex ? 'is-hero' : ''}`}
             >
               <span className={`kyoto-leaderboard-rank tabular-nums ${placeOf(rows, i) === 1 ? 'is-first' : ''}`}>{placeOf(rows, i)}</span>
-              <span className="kyoto-leaderboard-name">
-                {s.name}
-              </span>
+              <PlayerName name={s.name} className="kyoto-leaderboard-name" onOpen={players ? (from) => players.open(s, from) : undefined} />
               <span className={`kyoto-leaderboard-amount tabular-nums ${s.stack <= 0 ? 'is-zero' : ''}`}>
                 <AmountText text={fmt(s.stack)} />
               </span>

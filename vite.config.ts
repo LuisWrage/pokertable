@@ -7,7 +7,7 @@ const worker = { target: 'http://localhost:8787', changeOrigin: false };
 
 export default defineConfig({
   plugins: [react()],
-  server: { port: 5173, proxy: { '/api': worker, '/parties': { ...worker, ws: true } } },
+  server: { port: 5173, proxy: { '/api': { ...worker, ws: true }, '/parties': { ...worker, ws: true } } },
   build: { target: 'es2022', sourcemap: false },
   test: {
     include: ['tests/**/*.test.ts'],

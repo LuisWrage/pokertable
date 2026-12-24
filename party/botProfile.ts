@@ -31,9 +31,16 @@ const badges = ['badge_origami', 'badge_tea_master'] as const;
 const base = catalog.filter(x => x.isFreeBase).map(x => x.id);
 const extras = catalog.filter(x => x.dailyEligible).map(x => x.id);
 
+type Archetype = keyof typeof profiles.stylePct;
+const brainOf = (archetype: Archetype): BotStyle => (archetype === 'casual' ? 'calling-station' : archetype);
+
+/** Somebody with a name plays the same way every time (party/social/persona.ts). */
+export function playsLike(profile: Profile, archetype: Archetype): void {
+  Object.assign(profile, { archetype, style: brainOf(archetype) });
+}
+
 export function createProfile(rng: Rng, now: number, competitive: boolean, band: 'base' | 'lower' | 'upper' = 'base') {
   const archetype = weighted(profiles.stylePct, rng);
-  const style: BotStyle = archetype === 'casual' ? 'calling-station' : archetype;
   const tier = weighted(inventoryWeights(band), rng);
   const items = new Set<ItemId>(base);
   const frame = tier === 'pass' ? 'frame_weekpass_gold' : tier === 'skinOrFrame' || tier === 'regular' ? choose(frames, rng) : undefined;
@@ -51,7 +58,7 @@ export function createProfile(rng: Rng, now: number, competitive: boolean, band:
   }
   const limits = competitive ? profiles.simulation : profiles.casual;
   return {
-    archetype, style, inventory: tier, frame: frame as typeof frame, items, pace: 0.85 + rng() * 0.6, sizing: 0.9 + rng() * 0.2,
+    archetype, style: brainOf(archetype), inventory: tier, frame: frame as typeof frame, items, pace: 0.85 + rng() * 0.6, sizing: 0.9 + rng() * 0.2,
     hands: 0, handLimit: Math.min(between(publicTable.aiHands, rng), between(limits.hands, rng)),
     expiresAt: now + between(limits.lifetimeHours, rng) * 3600000,
     lastAt: -Infinity, lastHand: -Infinity, lastThrow: -Infinity,

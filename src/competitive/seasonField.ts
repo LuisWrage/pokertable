@@ -10,6 +10,7 @@
  */
 import { AveragePlayer } from '../challenges/averagePlayer';
 import { dayNumber, startOfDay } from '../utils/germanTime';
+import { normalOf, seededRandom } from '../utils/seededRandom';
 import { calculateSessionRpDelta } from './competitiveEngine';
 import { seasonAt, type Season } from './season';
 import { COMPETITIVE_TIERS, type CompetitiveTier } from './tiers';
@@ -50,27 +51,6 @@ export const SEASON_CAST: readonly string[] = [
   'Ole', 'sieben_zwei', 'marlon.g', 'dachboden',
 ];
 
-/* ---------- seeded randomness ---------- */
-
-function seedOf(text: string): number {
-  let h = 2166136261;
-  for (let i = 0; i < text.length; i++) h = Math.imul(h ^ text.charCodeAt(i), 16777619);
-  return h >>> 0;
-}
-
-function rngOf(seed: number): () => number {
-  let a = seed;
-  return () => {
-    a = (a + 0x6d2b79f5) | 0;
-    let t = Math.imul(a ^ (a >>> 15), 1 | a);
-    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
-}
-
-/** Standard normal from two draws. */
-const normal = (r: () => number) => Math.sqrt(-2 * Math.log(1 - r())) * Math.cos(2 * Math.PI * r());
-
 /* ---------- one player's season ---------- */
 
 /** Spread of the win rate over the cast, big blinds per 100 hands. */
@@ -104,22 +84,24 @@ function dawnsOf(season: Season, end: number): number[] {
   return Array.from({ length: Math.max(0, dayNumber(end) - first) + 1 }, (_, day) => startOfDay(first + day));
 }
 
-/** Plays the season of one player and reads the standing at each of the given moments (ascending). */
-function playSeason(season: Season, dawns: readonly number[], name: string, moments: readonly number[]): Array<Standing | null> {
-  const r = rngOf(seedOf(`${season.id.toLowerCase()}:${name}`));
-  const skill = Math.max(-2, Math.min(2, normal(r))) * SKILL_SPREAD;
+interface Played {
+  endsAt: number;
+  hands: number;
+  after: Standing;
+}
+
+/** Plays the season of one player, session after session, to the end of the last given day. */
+function* sessionsOf(season: Season, dawns: readonly number[], name: string): Generator<Played> {
+  const r = seededRandom(`${season.id.toLowerCase()}:${name}`);
+  const skill = Math.max(-2, Math.min(2, normalOf(r))) * SKILL_SPREAD;
   // Most play about once a day, a few play all evening. Whoever keeps losing sits down less often.
-  const perDay = Math.min(6, 1.1 * Math.exp(normal(r) * 0.9)) * (skill < -2 ? 0.45 : 1);
+  const perDay = Math.min(6, 1.1 * Math.exp(normalOf(r) * 0.9)) * (skill < -2 ? 0.45 : 1);
   const firstDay = r() < 0.4 ? Math.floor(r() * 3) : Math.floor(-Math.log(1 - r()) * 30);
   const lastDay = r() < 0.12 ? firstDay + 3 + Math.floor(r() * 30) : Infinity;
 
   const firstWeekday = (dayNumber(dawns[0]!) + 4) % 7; // 1 January 1970 was a Thursday
   const at: Standing = { rp: 0, netBb: 0, hands: 0 };
   const challenges = new AveragePlayer();
-  const read: Array<Standing | null> = [];
-  const until = (t: number) => {
-    while (read.length < moments.length && moments[read.length]! < t) read.push(at.hands > 0 ? { ...at } : null);
-  };
 
   for (let day = firstDay; day <= lastDay && day < dawns.length; day++) {
     const dawn = dawns[day]!;
@@ -128,12 +110,11 @@ function playSeason(season: Season, dawns: readonly number[], name: string, mome
     const today: Array<{ endsAt: number; extra: number; luck: number; stepDown: boolean }> = [];
     // Poisson count. The whole day is drawn before any of it is read, so a later moment never changes an earlier one.
     for (let p = r(), stop = Math.exp(-mean); p > stop && today.length < MAX_SESSIONS_A_DAY; p *= r()) {
-      const hour = r() < 0.7 ? 20.5 + normal(r) * 2 : 9 + r() * 14;
-      today.push({ endsAt: dawn + Math.min(24.9, Math.max(7, hour)) * 60 * 60 * 1000, extra: -Math.log(1 - r()) * 15, luck: normal(r), stepDown: r() < 0.12 });
+      const hour = r() < 0.7 ? 20.5 + normalOf(r) * 2 : 9 + r() * 14;
+      today.push({ endsAt: dawn + Math.min(24.9, Math.max(7, hour)) * 60 * 60 * 1000, extra: -Math.log(1 - r()) * 15, luck: normalOf(r), stepDown: r() < 0.12 });
     }
     today.sort((a, b) => a.endsAt - b.endsAt);
     for (const s of today) {
-      until(s.endsAt);
       const tier = tierFor(at.rp, s.stepDown);
       const hands = Math.min(140, Math.round(tier.requiredActiveHands + s.extra));
       const winRate = skill - FIELD_BASE - at.rp / RP_PER_STEP;
@@ -143,10 +124,31 @@ function playSeason(season: Season, dawns: readonly number[], name: string, mome
       if (s.endsAt >= CHALLENGES_FROM_MS) at.rp += challenges.play(hands, day);
       at.netBb = Math.round((at.netBb + chips / tier.bigBlind) * 10) / 10;
       at.hands += hands;
+      yield { endsAt: s.endsAt, hands, after: { ...at } };
     }
   }
-  until(Infinity);
+}
+
+/** The standing of one player at each of the given moments (ascending). Null: nothing played yet. */
+function playSeason(season: Season, dawns: readonly number[], name: string, moments: readonly number[]): Array<Standing | null> {
+  const read: Array<Standing | null> = [];
+  let at: Standing | null = null;
+  for (const { endsAt, after } of sessionsOf(season, dawns, name)) {
+    while (read.length < moments.length && moments[read.length]! < endsAt) read.push(at);
+    at = after;
+  }
+  while (read.length < moments.length) read.push(at);
   return read;
+}
+
+/** Every ranked session of somebody of the cast from season 1 to the end of the day of `now`, oldest first. */
+export function rankedSessions(name: string, now: number): Array<Pick<Played, 'endsAt' | 'hands'>> {
+  const all: Array<Pick<Played, 'endsAt' | 'hands'>> = [];
+  for (let season = seasonAt(0); ; season = seasonAt(season.endMs)) {
+    const last = now < season.endMs;
+    for (const { endsAt, hands } of sessionsOf(season, dawnsOf(season, last ? now : season.endMs - 1), name)) all.push({ endsAt, hands });
+    if (last) return all;
+  }
 }
 
 /* ---------- the table ---------- */

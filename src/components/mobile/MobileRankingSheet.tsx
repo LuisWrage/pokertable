@@ -2,6 +2,8 @@ import type { PublicTableState } from '../../types/protocol';
 import Drawer from '../common/Drawer';
 import { fmtAmount } from '../../utils/format';
 import { placeOf } from '../../utils/ranking';
+import PlayerName from '../social/PlayerName';
+import { useTablePlayers } from '../social/playerContext';
 import { AmountText } from '../table/BetTag';
 
 interface Props {
@@ -16,6 +18,7 @@ interface Props {
 
 /** Phone: the chip ranking as a bottom sheet, so no box ever blocks a corner of the table. */
 export default function MobileRankingSheet({ open, onClose, state, mySeatIndex, showBB, sheet = true }: Props) {
+  const players = useTablePlayers();
   const rows = state.seats
     .filter((s): s is NonNullable<typeof s> => s !== null)
     .slice()
@@ -26,7 +29,7 @@ export default function MobileRankingSheet({ open, onClose, state, mySeatIndex, 
         {rows.map((s, i) => (
           <li key={s.playerId} className={s.seatIndex === mySeatIndex ? 'is-me' : ''}>
             <span className="m-ranking-pos tabular-nums">{placeOf(rows, i)}.</span>
-            <span className="m-ranking-name">{s.name}</span>
+            <PlayerName name={s.name} className="m-ranking-name" onOpen={players ? (from) => players.open(s, from) : undefined} />
             <span className="m-ranking-stack tabular-nums">
               <AmountText text={fmtAmount(s.stack, state.config.bigBlind, showBB)} />
             </span>

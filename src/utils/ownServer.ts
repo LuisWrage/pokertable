@@ -4,7 +4,8 @@ export type ServerAnswer =
   /** This server does not offer the service: a 404, or the page itself instead of an answer. */
   | { kind: 'off' }
   | { kind: 'limited'; seconds: number }
-  | { kind: 'refused'; status: number }
+  /** `code`: why, in the words of the server (`{error}`). */
+  | { kind: 'refused'; status: number; code?: string }
   /** No connection, a broken or a very late answer. May work in a moment. */
   | { kind: 'unreachable' };
 
@@ -35,7 +36,10 @@ export async function askServer(path: string, { method = 'GET', body, signal, f 
     if (res.status >= 500) return { kind: 'unreachable' };
     const isJson = (res.headers.get('Content-Type') ?? '').includes('application/json');
     if (res.status === 404 || (res.ok && !isJson)) return { kind: 'off' };
-    if (!res.ok) return { kind: 'refused', status: res.status };
+    if (!res.ok) {
+      const { error } = (isJson ? await res.json() : {}) as { error?: unknown };
+      return { kind: 'refused', status: res.status, ...(typeof error === 'string' ? { code: error } : {}) };
+    }
     return { kind: 'ok', body: await res.json() };
   } catch {
     return { kind: 'unreachable' };

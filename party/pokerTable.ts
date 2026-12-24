@@ -4,7 +4,7 @@ import type { ClientMessage, PublicTableState } from '../src/types/protocol';
 import type { CasualReport } from './matchmaking/casualPool';
 import type { RoomReport } from './matchmaking/matchmaker';
 import type { RoomSetupInput } from './roomConfig';
-import type { PlayerMeta } from './table/model';
+import type { PlayerMeta, Seated } from './table/model';
 import type { MatchListener, PokerTableOptions, RegularNameClient, RoomInfo, TableAccount } from './table/options';
 import { Table } from './table/table';
 
@@ -84,6 +84,21 @@ export class PokerTable {
 
   prepareRegulars(): Promise<void> {
     return this.table.names.prepare();
+  }
+
+  /* --------------------------------------- friends (worker/) -------------------------------------- */
+
+  whoIs(playerId: string): Seated | null {
+    return this.table.seating.whoIs(playerId);
+  }
+
+  /** Simulated friends of somebody who is about to sit down here. */
+  bringAlong(names: readonly string[]): Promise<void> {
+    return this.table.enqueue(() => this.table.companions.bring(names));
+  }
+
+  sendAway(names: readonly string[]): Promise<void> {
+    return this.table.enqueue(() => this.table.companions.sendAway(names));
   }
 
   attachMatchmaker(listener: MatchListener): void {

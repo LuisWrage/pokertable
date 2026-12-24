@@ -31,7 +31,7 @@ nur, was der Browser ohnehin weiß, und schickt nie etwas an den Server.
 | Wer landet in der Einführungsrunde? | `introRound` |
 
 **2. Der Eingang (`worker/`).** Läuft bei Cloudflare und verteilt Anfragen: an einen Tisch, an die Tischsuche
-(`matchDirectory.ts`), an die Anmeldung (`accounts.ts`) oder an die fertigen Dateien der Seite.
+(`matchDirectory.ts`), an die Anmeldung (`accounts.ts`), an Freunde und Partys (`social.ts`, `socialHub.ts`) oder an die fertigen Dateien der Seite.
 
 **3. Ein Tisch (`party/`).** Jeder Tisch ist ein eigenes kleines Programm mit eigenem Speicher. Sein Code verrät, was er
 ist: `CLUB-…` ist ein selbst erstellter Tisch, `CASUAL-…` eine der ständigen öffentlichen Runden, `COMP-…` ein
@@ -44,12 +44,12 @@ liegt in `party/table/`, eine Datei je Thema:
 | :--- | :--- |
 | Wer dabei ist | `connections` (Verbindungen, Passwort), `seating` (hinsetzen, aufstehen), `chairs` (wer welchen Platz bekommt), `hostControls` (Rechte des Hosts), `setup` (Regeln des Tisches) |
 | Die Hand | `dealing` (austeilen), `betting` (Setzrunden), `handEnd` (Showdown, Auszahlung), `reveal` (Karten zeigen), `settlement` (Buchung), `phaseClock` (die Uhr, die eine Pause anhält) |
-| Bots | `bots` (kommen und gehen), `arrivals` (wann), `botNames`, `botTurns` (spielen), `botSocial` (Sticker, Tomaten) |
+| Bots | `bots` (kommen und gehen), `arrivals` (wann), `companions` (simulierte Freunde, die jemand mitbringt), `botNames`, `botTurns` (spielen), `botSocial` (Sticker, Tomaten) |
 | Drumherum | `competitive` (Abwesenheit, Rauswurf, Abrechnung), `challenges` (Siege für die Konten zählen), `matchmaking` (Tischsuche), `emotes`, `messages` (was Spieler schicken), `view` (was jeder sehen darf) |
 | Gemeinsam | `table` (der Tisch, der alles verbindet), `model` (Daten), `options` (Zeiten und Grenzen) |
 
-**4. Die Datenbank (D1, `migrations/`).** Drei Dinge liegen dort: jede fertige Hand der Competitive-Tische, die Konten und
-je Konto und Saison die Rangpunkte mit den Challenges. Private Runden werden nicht gespeichert.
+**4. Die Datenbank (D1, `migrations/`).** Vier Dinge liegen dort: jede fertige Hand der Competitive-Tische, die Konten,
+je Konto und Saison die Rangpunkte mit den Challenges und Zahlen, und die Freundeslisten. Private Runden werden nicht gespeichert.
 
 ## Eine Hand, Schritt für Schritt
 
@@ -80,6 +80,25 @@ Anmeldung und sagt es dem Tisch; was der Browser behauptet, zählt nicht.
 - **Eine Saison** (`src/competitive/season.ts`) beginnt für alle bei 0 RP. Saison 1 läuft bis zum 31. März 2027, danach
   dauert jede ein Vierteljahr. Tage und Wochen richten sich nach der deutschen Uhr.
 
+## Freunde, Party und Spielerfenster
+
+Ein Tipp auf einen Hocker, einen Namen in der Rangliste oder einen Freund öffnet das **Spielerfenster**
+(`src/components/social/PlayerWindow.tsx`). Wen man angetippt hat und was er gespielt hat, weiß nur der Server
+(`worker/players.ts`); der Browser nennt bloß den Platz.
+
+- **Die Zahlen** (`src/social/career.ts`) zählt der Tisch mit jeder Hand an öffentlichen Tischen, zusammen mit den
+  Challenges (`party/careerRules.ts`). Private Runden zählen nicht. Ein guter Fold ist ein Fold nach dem Flop, bei dem der
+  Showdown danach zeigt, dass die Hand verloren hätte.
+- **Freunde** brauchen auf beiden Seiten ein Konto. Die Liste liegt in der Datenbank (`worker/friendBook.ts`). Wer gerade da
+  ist, weiß `worker/socialHub.ts`: Jede offene Seite hält eine Leitung dorthin, und Anfragen, Einladungen und Antworten
+  kommen darüber sofort an.
+- **Eine Party** (`party/social/parties.ts`) hat eine Person, die führt. Sitzt sie an einem Tisch, kommen die anderen nach.
+  An Competitive-Tische kommt keine Party mit, dort dürfen Freunde nicht zusammen sitzen. „Herausfordern“ ist eine Party
+  für zwei mit einem eigenen Tisch.
+- **Simulierte Spieler** verhalten sich wie Konten (`party/social/persona.ts`). Aus dem Namen folgt alles: wann sie online
+  sind, was sie gespielt haben, ob sie zusagen (65 von 100). Gespeichert wird davon nichts. Die Tischsuche weiß, wer von
+  ihnen wo sitzt: Wer an einem Tisch spielt, ist nicht frei, und wer mit einer Party spielt, sitzt nirgends sonst.
+
 ## Was wo gespeichert ist
 
 | Was | Wo | Gut zu wissen |
@@ -89,12 +108,14 @@ Anmeldung und sagt es dem Tisch; was der Browser behauptet, zählt nicht.
 | Fertige Hände der Competitive-Tische | Datenbank | dauerhaft |
 | Konto, Name, ausgerüsteter Look | Datenbank, wenn angemeldet | sonst nur im Browser |
 | Wie weit jemand das Spiel gelernt hat | Browser, mit Konto auch die Datenbank | es zählt immer der höhere Stand |
-| Rangpunkte, Challenges, vorzeitige Abbrüche | Datenbank, je Konto und Saison | Gäste haben keine |
+| Rangpunkte, Challenges, Zahlen, vorzeitige Abbrüche | Datenbank, je Konto und Saison | Gäste haben keine |
+| Freunde und offene Anfragen | Datenbank | verschwinden mit dem Konto auch aus den Listen der anderen |
+| Partys und Einladungen | Speicher von `SocialHub` | eine Einladung gilt zwei Minuten |
 | Bankroll, Sperren | **nur im Browser des Spielers** | lässt sich dort ändern, darf also nichts wert sein |
 | Platz am Tisch | Browser, als geheimer Schlüssel | damit kommt man nach einem Abbruch zurück |
 
 Die Saison-Rangliste ist ausgerechnet, nicht gespeichert: `src/competitive/seasonField.ts` lässt erfundene Spieler nach den
-echten Regeln spielen. Auch die Mitspieler, die öffentliche Tische füllen, sind Bots (`party/publicCrowd.ts`,
+echten Regeln spielen. Auch simulierte Freunde (`party/social/persona.ts`) und die Mitspieler, die öffentliche Tische füllen, sind Bots (`party/publicCrowd.ts`,
 `party/botProfile.ts`, `src/engine/botBrain.ts`).
 
 ## Online stellen (Deploy)

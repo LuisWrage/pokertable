@@ -55,6 +55,15 @@ import { KyotoSwitchRow } from '../ui/KyotoSwitch';
 import { cardRevealMenuInput, revealTablePhase, shouldShowCardRevealMenu } from '../../utils/cardRevealMenu';
 import { getTier } from '../../competitive/tiers';
 import { useReducedMotion } from '../../hooks/useReducedMotion';
+import { togglePlayer, type OpenPlayer } from '../../social/openPlayer';
+import { useAccount } from '../../account/accountStore';
+import { HERO_CARDS } from '../../croupier/screen';
+import InviteFriends from '../social/InviteFriends';
+import SocialNotices from '../social/SocialNotices';
+import { arrived, comesToPlay } from '../../room/arrival';
+import { social, useSocial } from '../../social/socialStore';
+import PlayerWindow from '../social/PlayerWindow';
+import { TablePlayersContext, type TablePlayers } from '../social/playerContext';
 import CompetitiveLayer, { type AfkTarget } from '../competitive/CompetitiveLayer';
 import OrbitStatus from '../competitive/OrbitStatus';
 import { CompetitiveTableContext, type CompetitiveTableApi } from '../competitive/competitiveContext';
@@ -67,6 +76,11 @@ import { useHandCount } from '../../croupier/useLessons';
 
 /** The helper for new players. A table without him still plays: neither a missing file nor an error in him stops a hand. */
 const Croupier = lazy<ComponentType<CroupierProps>>(() => import('../croupier/Croupier').catch(() => ({ default: () => null })));
+
+/** A ranked table is found by the server, so nobody brings friends there. */
+const PARTY_TABLE = /^(CLUB|CASUAL)-/;
+/** What a player needs while the window of somebody is open: the buttons most of all, then the own cards, the top line, the board. */
+const KEEP_CLEAR = [['.m-dock-zone, .kyoto-action-dock, .kyoto-col, .kyoto-pre', 8], [HERO_CARDS, 12], ['.kyoto-turn-text', 8], ['.m-hud', 1.5], ['.kyoto-board', 0.4]] as const;
 
 interface Props {
   roomCode: string;
@@ -130,6 +144,29 @@ export default function RoomShell({ roomCode, inviteKey, navigate }: Props) {
     () => (competitive ? { onAfkSeat: (seatIndex, rect) => setAfkTarget({ seatIndex, rect }) } : null),
     [competitive],
   );
+  // ---- the window of a player: stools and both rankings open it (components/social/) ----
+  const [player, setPlayer] = useState<OpenPlayer | null>(null);
+  const closePlayer = useCallback(() => setPlayer(null), []);
+  const accountsOn = !['off', 'loading'].includes(useAccount().status);
+  const shownPlayer = player?.id ?? null;
+  const tablePlayers = useMemo<TablePlayers | null>(
+    () =>
+      accountsOn
+        ? {
+            open: ({ playerId, name }, from) => {
+              // The sheet with the ranking closes, so the window stands at the stool.
+              const sheet = from.closest('.m-ranking');
+              const at = (sheet && document.querySelector(`[data-player="${CSS.escape(playerId)}"]`)) ?? from.closest('li') ?? from;
+              setRankingOpen(false);
+              setPlayer((now) => togglePlayer(now, { id: playerId, who: { table: roomCode, player: playerId }, name, anchor: at.getBoundingClientRect() }));
+            },
+            shown: shownPlayer,
+          }
+        : null,
+    [accountsOn, roomCode, shownPlayer],
+  );
+  const playerWindow = player && <PlayerWindow key={player.id} {...player} onClose={closePlayer} keepClear={KEEP_CLEAR} />;
+
   const myComp = competitive ? me?.competitive ?? null : null;
   const orbitStatus = myComp ? <OrbitStatus comp={myComp} compact={mobilePortrait} /> : null;
   const competitiveDrawer = competitive
@@ -217,13 +254,22 @@ export default function RoomShell({ roomCode, inviteKey, navigate }: Props) {
     send({ type: 'table:revealRemainingBoard' });
   }, [send]);
 
-  const invite = useCallback(() => {
+  const copyInvite = useCallback(() => {
     void copyText(roomUrl(inviteCode)).then((ok) => {
       if (!ok) return;
       setInviteCopied(true);
       window.setTimeout(() => setInviteCopied(false), 1800);
     });
   }, [inviteCode]);
+  // ---- friends: they are asked over from here, and a party follows whoever leads it to this table ----
+  const { friends, party } = useSocial();
+  const [invitesOpen, setInvitesOpen] = useState(false);
+  const closeInvites = useCallback(() => setInvitesOpen(false), []);
+  const invite = friends.length > 0 ? () => setInvitesOpen((o) => !o) : copyInvite;
+  const bringsParty = seatedHere && !!party?.leads && PARTY_TABLE.test(inviteCode) && party.table !== inviteCode;
+  useEffect(() => {
+    if (bringsParty) void social.goTo(inviteCode);
+  }, [bringsParty, inviteCode]);
 
   // ---- derived UI ----
   const heroTurn = !!state && !!me && computeActionOptions(state, me).isMyTurn;
@@ -293,12 +339,17 @@ export default function RoomShell({ roomCode, inviteKey, navigate }: Props) {
     satDown.current = true;
     sitDown(openSeat);
   });
-  const introSeatFree = introRound && conn.status === 'open' && !!state && !me;
+  // New players and whoever comes with a party want to play, not to look on.
+  const [arriving] = useState(() => comesToPlay(roomCode));
+  const seatWaits = (introRound || arriving) && conn.status === 'open' && !!state && !me;
   useEffect(() => {
-    if (introSeatFree) sitDownOnce();
-  }, [introSeatFree]);
+    if (seatWaits) sitDownOnce();
+  }, [seatWaits]);
+  useEffect(() => {
+    if (seatedHere) arrived();
+  }, [seatedHere]);
   const croupierAway =
-    stickersOpen || ledgerOpen || adminOpen || rankingOpen || exitOpen || !!afkTarget || joinSeat !== null || busted || (mobilePortrait && (raiseOpen || !!tomato.charge));
+    stickersOpen || ledgerOpen || adminOpen || rankingOpen || exitOpen || !!afkTarget || !!player || invitesOpen || joinSeat !== null || busted || (mobilePortrait && (raiseOpen || !!tomato.charge));
   const croupier = state && me && (
     <ErrorBoundary instead={null}>
       <Suspense fallback={null}>
@@ -381,8 +432,12 @@ export default function RoomShell({ roomCode, inviteKey, navigate }: Props) {
       dismissError={conn.dismissError}
       notice={betDraft.notice?.text ?? ((me && search.error) || null)}
       noticeKey={betDraft.notice?.key}
-    />
+    >
+      <SocialNotices navigate={navigate} table={inviteCode} />
+    </ToastStack>
   );
+
+  const inviteFriends = invitesOpen && <InviteFriends table={inviteCode} copied={inviteCopied} onCopy={copyInvite} onClose={closeInvites} />;
 
   const stillRiding = useRideArrival(roomCode, state, !!conn.fatal || !!conn.passwordPrompt);
   if (!state && stillRiding) return null;
@@ -423,6 +478,7 @@ export default function RoomShell({ roomCode, inviteKey, navigate }: Props) {
     return (
       <BetDraftProvider value={betDraft}>
       <CompetitiveTableContext.Provider value={compTableApi}>
+      <TablePlayersContext.Provider value={tablePlayers}>
       <div className={`m-room${competitive ? ' is-competitive' : ''}`} data-qa="mobile-room" data-layout="portrait" onPointerDown={() => soundEngine.unlock()}>
         <div className="m-floor" data-ride-panel aria-hidden />
         <TableEdgeGlow state={state} me={me} mySeatIndex={mySeatIndex} />
@@ -511,7 +567,10 @@ export default function RoomShell({ roomCode, inviteKey, navigate }: Props) {
 
         {joinDialog}
         {competitiveLayer}
+        {inviteFriends}
+        {playerWindow}
       </div>
+      </TablePlayersContext.Provider>
       </CompetitiveTableContext.Provider>
       </BetDraftProvider>
     );
@@ -523,6 +582,7 @@ export default function RoomShell({ roomCode, inviteKey, navigate }: Props) {
   return (
     <BetDraftProvider value={betDraft}>
     <CompetitiveTableContext.Provider value={compTableApi}>
+    <TablePlayersContext.Provider value={tablePlayers}>
     <div className={`hud-room${column ? ' is-column' : ''}${flat ? ' is-mobile-landscape' : ''}${competitive ? ' is-competitive' : ''}`} data-layout={layoutMode} onPointerDown={() => soundEngine.unlock()}>
       <TableEdgeGlow state={state} me={me} mySeatIndex={mySeatIndex} />
       <TableStage
@@ -608,8 +668,10 @@ export default function RoomShell({ roomCode, inviteKey, navigate }: Props) {
       {joinDialog}
 
       {competitiveLayer}
-
+      {inviteFriends}
+      {playerWindow}
     </div>
+    </TablePlayersContext.Provider>
     </CompetitiveTableContext.Provider>
     </BetDraftProvider>
   );

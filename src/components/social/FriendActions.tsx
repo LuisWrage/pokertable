@@ -1,0 +1,124 @@
+import { useState, type ReactNode } from 'react';
+import { social, useSocial, type SocialProblem } from '../../social/socialStore';
+import type { PlayerRef, Relation } from '../../social/types';
+import { problemText } from '../../social/words';
+import HudIcon from '../hud/HudIcon';
+
+interface Props {
+  who: PlayerRef;
+  name: string;
+  /** The answer about them is here. */
+  known: boolean;
+  /** Your row about them, if you have one. */
+  own: { relation: Relation; id: string } | null;
+  refused: boolean;
+  /** Nobody is signed in on this device. */
+  guest: boolean;
+  lobby?: { onSignIn: () => void };
+  onDone: () => void;
+}
+
+/** Runs one request at a time and says what went wrong. */
+export function useAsk(name: string) {
+  const [busy, setBusy] = useState(false);
+  const [problem, setProblem] = useState<string | null>(null);
+  const run = async (ask: () => Promise<SocialProblem | null>): Promise<boolean> => {
+    if (busy) return false;
+    setBusy(true);
+    const failed = await ask();
+    setBusy(false);
+    setProblem(failed && problemText(failed, name));
+    return !failed;
+  };
+  return { busy, problem, run };
+}
+
+/** The lower end of a player window: what the two are to each other and the one thing to do about it. */
+export default function FriendActions({ who, name, known, own, refused, guest, lobby, onDone }: Props) {
+  const { friends } = useSocial();
+  const { busy, problem, run } = useAsk(name);
+  const [step, setStep] = useState<'account' | 'remove' | null>(null);
+  const relation = refused ? 'refused' : own?.relation ?? 'none';
+  const id = own?.id ?? '';
+  const friend = friends.find((f) => f.id === id);
+
+  let said: ReactNode = null;
+  let buttons: ReactNode;
+  if (step === 'account') {
+    said = lobby ? 'Für Freunde brauchst du ein Konto.' : 'Für Freunde brauchst du ein Konto. Anmelden kannst du dich in der Lobby.';
+    buttons = lobby && (
+      <button type="button" className="friend-btn" data-qa="friend-signin" onClick={lobby.onSignIn}>
+        Anmelden
+      </button>
+    );
+  } else if (step === 'remove') {
+    said = `${name} wirklich entfernen?`;
+    buttons = (
+      <>
+        <button type="button" className="friend-btn is-quiet is-danger" data-qa="friend-remove-yes" disabled={busy} onClick={() => void run(() => social.removeFriend(id)).then((ok) => ok && onDone())}>
+          Entfernen
+        </button>
+        <button type="button" className="friend-btn is-quiet" onClick={() => setStep(null)}>
+          Behalten
+        </button>
+      </>
+    );
+  } else if (relation === 'none') {
+    buttons = (
+      <button type="button" className="friend-btn" data-qa="friend-add" disabled={busy || !known} onClick={() => (guest ? setStep('account') : void run(() => social.askFriend(who)))}>
+        <HudIcon name="friend-add" size={18} stroke={1.6} />
+        Freund hinzufügen
+      </button>
+    );
+  } else if (relation === 'asked') {
+    said = 'Anfrage gesendet';
+    buttons = (
+      <button type="button" className="friend-btn is-quiet" data-qa="friend-withdraw" disabled={busy} onClick={() => void run(() => social.removeFriend(id))}>
+        Zurückziehen
+      </button>
+    );
+  } else if (relation === 'asks') {
+    said = 'Möchte mit dir befreundet sein';
+    buttons = (
+      <>
+        <button type="button" className="friend-btn" data-qa="friend-yes" disabled={busy} onClick={() => void run(() => social.answerFriend(id, true))}>
+          Annehmen
+        </button>
+        <button type="button" className="friend-btn is-quiet" data-qa="friend-no" disabled={busy} onClick={() => void run(() => social.answerFriend(id, false))}>
+          Ablehnen
+        </button>
+      </>
+    );
+  } else if (relation === 'refused') said = 'Hat deine Anfrage abgelehnt';
+  else {
+    const free = lobby && friend?.presence === 'online' && !friend.busy && !friend.inParty;
+    said = free ? null : friend?.inParty ? 'Ist in deiner Party' : friend?.busy ? 'Hat gerade keine Zeit' : 'Ihr seid befreundet';
+    buttons = (
+      <>
+        {free && (
+          <>
+            <button type="button" className="friend-btn" data-qa="friend-invite" disabled={busy} onClick={() => void run(() => social.invite(id)).then((ok) => ok && onDone())}>
+              Einladen
+            </button>
+            <button type="button" className="friend-btn is-quiet" data-qa="friend-duel" disabled={busy} title="Eins gegen eins an einem eigenen Tisch" onClick={() => void run(() => social.invite(id, { duel: true })).then((ok) => ok && onDone())}>
+              Herausfordern
+            </button>
+          </>
+        )}
+        <button type="button" className="friend-remove" data-qa="friend-remove" onClick={() => setStep('remove')}>
+          Freund entfernen
+        </button>
+      </>
+    );
+  }
+  return (
+    <footer className="pw-foot">
+      {(problem ?? said) && (
+        <p className={problem ? 'pw-problem' : undefined} role={problem ? 'alert' : undefined}>
+          {problem ?? said}
+        </p>
+      )}
+      {buttons && <div className="pw-buttons">{buttons}</div>}
+    </footer>
+  );
+}

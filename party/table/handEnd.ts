@@ -315,6 +315,7 @@ export class HandEnd {
     await this.table.chairs.keepPromises();
     this.retireBots(finished);
     if (this.table.isPublic()) this.table.chairs.releaseAbsent();
+    else this.table.companions.afterHand();
     this.table.bots.rebuyBusted();
     this.table.bots.sync();
     Object.assign(this.table.state, {
@@ -361,9 +362,14 @@ export class HandEnd {
     let left = 0;
     for (const id of finished.contrib.keys()) {
       const meta = this.table.players.get(id);
-      if (!meta?.profile) continue;
+      if (!meta?.profile || (meta.companion && !this.table.isPublic())) continue;
       const seat = this.table.seatOf(meta);
       if (!seat) continue;
+      if (meta.companion) {
+        // Here for the people they came with: neither a big win nor an empty stack sends a friend home.
+        if (meta.profile.hands >= meta.profile.handLimit) this.table.bots.retire(meta);
+        continue;
+      }
       const stack = seat.stack + meta.pendingStackGrant;
       if (this.table.isOpenTable()) {
         const leaves = guestLeaves({ hands: meta.profile.hands, handLimit: meta.profile.handLimit, stack,

@@ -94,6 +94,16 @@ Judge looks only by screenshots (`scripts/qa/gallery.mjs`), never by reading the
 - Every on/off setting is a `KyotoSwitchRow` (luis, 2026-12-16).
 - While a dialog is open no table shortcut reaches the game (`isModalOpen`). Every dialog closes with Escape and keeps Tab inside (`useDialog`). No browser `confirm` or `alert`: a step that hurts asks once in place. A button that would change nothing is disabled. Equal stacks share a place (luis, 2026-12-21; `scripts/qa/table-logic.mjs`).
 
+## Player window, friends and party
+- Player window (luis, 2026-12-24: "kleines, clean Fenster", "schnell wieder raus", "in diese Spielrunde reinpasst"): a tap on a stool, a name in the ranking or a friend opens it beside what was tapped. It never locks the table: X in the corner, Escape, a tap beside it or a second tap on the same person closes it, and a tap on Fold folds at the same time. It leaves the own cards, the buttons and the status line free (`placeWindow`, `scripts/qa/player-window.mjs`).
+- Inside: name, league and RP, one column of numbers with hairlines, the best hand as real cards, one row of buttons. No picture of a person, no chart, no tile per number. Without numbers it says so in one sentence.
+- Green is the colour of friends (luis, 2026-12-24: "grüne Schaltfläche"): "Freund hinzufügen", "Annehmen" and "Einladen" in `--action-friend`, matte, one per person. Everything else beside it is a quiet button with a hairline. The light main button stays for playing.
+- The friends list belongs to accounts only; a guest sees the same gate as in Competitive. "Freunde" stands with the own numbers at the right of the top line, not among the destinations: a red point for somebody who waits, a green one or a number for friends who are around. Where the line gets tight the words go first, then the own name shortens, nothing runs over the edge (`scripts/qa/lobby-top.mjs`).
+- One state per friend: Online, Spielt gerade, Hat gerade keine Zeit, Offline. "Einladen" only shows where it can work.
+- A party sits on the stools of the table. Somebody who has not answered yet sits in the shade.
+- A message from friends is one plate at the top middle, never over cards or buttons, and leaves by itself.
+- Simulated players are friends like all others (luis, 2026-12-24): not always online, 65 of 100 say yes, and nobody is free while the same name sits at a table (`party/social/persona.ts`).
+
 ## Lobby
 - A game screen, not a website (luis, 2026-12-16): the lit room fills the window (`LobbyStageCanvas`); the top line with Casual, Competitive, Challenges, Rangliste and Shop and the lower menu float on the room without bar, background or border. No cards, no sheets side by side, no second level of tabs: structure comes from 1px hairlines. Corners up to 4px, the light main button 3px, never full width on desktop.
 - The table in the room reacts to stake, buy-in and blinds (`stageScene.ts`). On phones the whole table fits above the menu; below 128px of room it steps out (`is-cramped`). While Challenges, Rangliste or Shop is in front the room is dimmed.
@@ -104,7 +114,7 @@ Judge looks only by screenshots (`scripts/qa/gallery.mjs`), never by reading the
 
 ## Competitive, summary, ranking
 - No box in a box: player header without a frame, the four stakes as one list with hairlines, locked ones readable with "Ab N RP" (luis, 2026-12-16).
-- Ranking Points only with an account (luis, 2026-12-23: "weil man auch nur mit Konto Competitive spielen kann"). For a guest "Competitive" stands greyed out in the top line with a small lock beside it and can still be tapped: the view is darkened, says that an account is needed and leads to the sign-in (`CompetitiveGate`). Casual stays open to everybody.
+- Ranking Points only with an account (luis, 2026-12-23: "weil man auch nur mit Konto Competitive spielen kann"). For a guest "Competitive" stands greyed out in the top line with a small lock beside it and can still be tapped: the view is darkened, says that an account is needed and leads to the sign-in (`AccountGate`). Casual stays open to everybody.
 - Challenges (luis, 2026-12-23: "Ja, so einbauen"): one reading view with day, week, Handbuch and Meilensteine. Real cards show each hand, in the shade until it was won once; a stage is a piece of a 2px line; no box, no trophy, no medal. At the table one quiet line says what moved, never over cards, bets or buttons (`ChallengeNote`). The summary names the challenge part of the RP. They count at every public table, Casual and Competitive, never in private rounds.
 - After the match a full screen with one open column: big real RP change, three figures side by side, no frame, no table of labels. It never shows a loss that the floor of 0 RP swallowed.
 - The season ranking (luis, 2026-12-22: "ein bisschen realistischer") plays simulated sessions under the real rules (`seasonField.ts`), nobody's numbers are typed in. Equal RP share a place; without a ranked hand there is no place. It must become real results before prizes or money depend on it.

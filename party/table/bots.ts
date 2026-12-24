@@ -1,11 +1,11 @@
 import type { CompetitiveTier } from '../../src/competitive/tiers';
 import { lookForBot } from '../botLook';
-import { isRegularName } from '../botNames';
-import { between, createProfile, profileName } from '../botProfile';
+import { between, createProfile, playsLike } from '../botProfile';
 import { skillFor } from '../botSkill';
 import { drawStayHands } from '../publicCrowd';
 import { randomHex } from '../roomConfig';
-import { nameKeyOf, newPlayerId, type PlayerMeta } from './model';
+import { styleOf } from '../social/persona';
+import { nameKeyOf, newCounts, newPlayerId, type PlayerMeta } from './model';
 import type { Table } from './table';
 
 /** Who sits at an intro round when the new player comes in. */
@@ -24,6 +24,7 @@ export class Bots {
    *  off — bots that are not holding cards leave at once, bots still in the hand leave right after it.
    */
   sync(): void {
+    this.table.companions.review();
     if (this.table.publicCasual) {
       if (!this.table.hasAudience()) { this.table.arrivals.cancel(); return; }
       if (this.table.intro && this.table.handCounter === 0 && !this.table.humanSeatedCount()) {
@@ -65,7 +66,7 @@ export class Bots {
       this.table.arrivals.cancel();
       this.table.botSocial.cancelAll();
       for (const meta of [...this.table.players.values()]) {
-        if (!meta.isBot) continue;
+        if (!meta.isBot || meta.companion) continue;
         const seat = this.table.seatOf(meta);
         if (seat && this.table.hand && this.table.isLive(seat)) {
           meta.leavePending = true; // plays the hand to the end, gets up when the table is cleared
@@ -77,7 +78,7 @@ export class Bots {
       return;
     }
     for (const meta of this.table.players.values()) {
-      if (meta.isBot && meta.leavePending && !meta.kicked) {
+      if (meta.isBot && meta.leavePending && !meta.kicked && !meta.companion) {
         meta.leavePending = false;
         meta.sitOutRequested = false;
       }
@@ -94,18 +95,20 @@ export class Bots {
     }
   }
 
-  add(seatIndex: number): void {
+  /** `friend`: name of somebody a party brought along. */
+  add(seatIndex: number, friend?: string): void {
     this.table.arrivals.coolingSeats.delete(seatIndex);
     const cfg = this.table.state.config;
     const profile = createProfile(this.table.botRng, this.table.now(), this.table.isCompetitive());
     if (this.table.isOpenTable()) profile.handLimit = drawStayHands(this.table.botRng);
-    const classic = this.table.publicCasual && seatIndex === this.classicSeat;
-    const unmarked = this.table.isPublic() && !classic;
-    // The marked classic bot gets a generated name like any explicit bot, so no name shows up at two tables at the
-    // same time (luis, 2026-12-18).
-    const name = classic ? profileName(this.table.names.usedKeys(), nameKeyOf, this.table.botRng) : this.table.names.pick();
-    const playerId = this.table.isPublic() || this.table.isCompetitive() ? newPlayerId() : `bot-${seatIndex}-${randomHex(4)}`;
     const tier = this.table.competitiveTier();
+    const classic = !friend && this.table.publicCasual && seatIndex === this.classicSeat;
+    // Everybody but the marked bots of private tables and the classic one of a public round stands for a person.
+    const persona = Boolean(friend || tier || (this.table.isPublic() && !classic));
+    const name = friend ?? this.table.names.pick(persona);
+    if (persona) playsLike(profile, styleOf(name));
+    if (friend) profile.handLimit = this.table.companions.stayHands();
+    const playerId = persona || classic ? newPlayerId() : `bot-${seatIndex}-${randomHex(4)}`;
     // Competitive: a simulated opponent with a random buy-in inside the tier's range (whole big blinds).
     const stack = tier ? this.randomBuyIn(tier) : cfg.startingStack;
     const meta: PlayerMeta = {
@@ -126,12 +129,13 @@ export class Bots {
       kicked: false,
       tomatoCharge: null,
       isBot: true,
-      ...(tier || unmarked ? { skill: skillFor(tier?.id, this.table.botRng) } : {}),
+      ...(persona ? { persona, skill: skillFor(tier?.id, this.table.botRng) } : {}),
+      ...(friend ? { companion: true } : {}),
       profile,
       isSimulatedOpponent: Boolean(tier),
       comp: tier ? this.table.competitive.newTrack(stack, 0, 0) : null,
       accountId: null,
-      challenges: { hands: 0, streak: 0, open: 0 },
+      ...newCounts(),
     };
     this.table.players.set(playerId, meta);
     this.table.seating.ledgerOrder.set(playerId, ++this.table.seating.ledgerSeq);
@@ -149,11 +153,11 @@ export class Bots {
       hasCards: false,
       holeCards: null,
       serverHoleCards: null,
-      isBot: true,
-      ...(!tier && !unmarked ? { isExplicitBot: true } : {}),
-      // Some bots wear nothing, some one piece, some a whole set; a regular always comes in the same look.
-      ...lookForBot({ name, playerId, regular: isRegularName(name), tier: profile.inventory, explicit: !tier && !unmarked }, this.table.now()),
-      reservedForPlayerId: null,
+      // A private table names its bots. A friend is none, there or anywhere.
+      ...(friend ? {} : { isBot: true, reservedForPlayerId: null }),
+      ...(persona ? {} : { isExplicitBot: true }),
+      // Some bots wear nothing, some one piece, some a whole set; whoever stands for a person always comes in the same look.
+      ...lookForBot({ name, playerId, regular: persona, tier: profile.inventory, explicit: !persona }, this.table.now()),
       ...(tier ? { isSimulatedOpponent: true } : {}),
     };
   }
@@ -173,9 +177,9 @@ export class Bots {
   /** A human took a bot's name: the bot picks another one. */
   renameThoseCalled(nameKey: string): void {
     for (const meta of this.table.players.values()) {
-      if (!meta.isBot || nameKeyOf(meta.name) !== nameKey) continue;
-      this.table.names.release(meta.name);
-      meta.name = this.table.names.pick();
+      if (!meta.isBot || meta.companion || nameKeyOf(meta.name) !== nameKey) continue;
+      if (meta.persona) this.table.names.release(meta.name);
+      meta.name = this.table.names.pick(Boolean(meta.persona));
       const seat = this.table.seatOf(meta);
       if (seat) seat.name = meta.name;
     }
@@ -185,7 +189,7 @@ export class Bots {
   rebuyBusted(): void {
     if (this.table.isCompetitive()) return;
     for (const meta of this.table.players.values()) {
-      if (!meta.isBot) continue;
+      if (!meta.isBot || (meta.companion && !this.table.isPublic())) continue;
       const seat = this.table.seatOf(meta);
       if (!seat || seat.stack + meta.pendingStackGrant > 0) continue;
       const amount = this.table.state.config.startingStack;

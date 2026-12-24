@@ -11,7 +11,10 @@ import { CasualPool, type CasualReport } from '../party/matchmaking/casualPool';
  */
 import { MatchRateLimit } from '../party/matchmaking/rateLimit';
 import { RegularLeases, type LeaseSnapshot } from '../party/matchmaking/regularLeases';
-import { REGULARS } from '../party/botNames';
+import { ROSTER } from '../party/botNames';
+import { presenceOf, rankPointsOf } from '../party/social/persona';
+import type { Presence } from '../src/social/types';
+import { getTier } from '../src/competitive/tiers';
 import { json, readJson } from '../party/http';
 import type { SqlStorageLike } from '../party/persistence/outbox';
 import { DurableObject } from 'cloudflare:workers';
@@ -42,6 +45,8 @@ export function bracketOfCode(code: string): Bracket | null {
   return roomBracketOfCode(code);
 }
 
+const isParty = (holder: string) => holder.startsWith('PARTY-');
+
 export class MatchDirectory extends DurableObject<MatchEnv> {
   private readonly casual = new CasualPool(Date.now, () => 'CASUAL-' + crypto.randomUUID().slice(0,8).toUpperCase());
 
@@ -49,12 +54,12 @@ export class MatchDirectory extends DurableObject<MatchEnv> {
     this.casual.report(code, report);
   }
 
-  /* Regular bot names (luis, 2026-12-18): each one is leased to one room at a time. Persisted, so a restart of
-     this object does not hand out a name that still sits at a table. */
+  /* Names of simulated players (luis, 2026-12-18): each one is held by one room or party at a time. Persisted, so a
+     restart of this object does not hand out a name that still sits at a table. */
   private leases: RegularLeases | null = null;
 
   private async regularLeases(): Promise<RegularLeases> {
-    this.leases ??= new RegularLeases(REGULARS, (await this.ctx.storage.get<LeaseSnapshot>('regular-leases')) ?? {});
+    this.leases ??= new RegularLeases(ROSTER, (await this.ctx.storage.get<LeaseSnapshot>('regular-leases')) ?? {});
     return this.leases;
   }
 
@@ -62,9 +67,20 @@ export class MatchDirectory extends DurableObject<MatchEnv> {
     await this.ctx.storage.put('regular-leases', l.snapshot());
   }
 
+  /**
+   * Only who is around sits down somewhere, those first whom their friends see at a table anyway. At a Competitive table
+   * they also need the RP it takes.
+   */
   async leaseRegulars(room: string, count: number, exclude: string[]): Promise<string[]> {
     const l = await this.regularLeases();
-    const names = l.lease(room, count, exclude, Date.now(), Math.random);
+    const now = Date.now();
+    const bracket = bracketOfCode(room);
+    const unlock = bracket ? getTier(bracket.tierId).unlockRp : 0;
+    const names = l.lease(room, count, exclude, now, Math.random, (name) => {
+      const at = presenceOf(name, now);
+      if (at === 'offline' || (unlock && (rankPointsOf(name, now) ?? 0) < unlock)) return null;
+      return at === 'table' ? 0 : 1;
+    });
     if (names.length) await this.saveLeases(l);
     return names;
   }
@@ -80,6 +96,30 @@ export class MatchDirectory extends DurableObject<MatchEnv> {
     const l = await this.regularLeases();
     l.release(room, names);
     await this.saveLeases(l);
+  }
+
+  /** Where simulated players are. Whoever sits in one of our rooms is at a table, whatever their day looks like. */
+  async whereabouts(names: string[]): Promise<Array<{ presence: Presence; holder: string | null }>> {
+    const l = await this.regularLeases();
+    const now = Date.now();
+    return names.map((name) => {
+      const holder = l.holder(name, now);
+      return { holder, presence: holder ? (isParty(holder) ? 'online' : 'table') : presenceOf(name, now) };
+    });
+  }
+
+  /** Somebody is invited: nobody else gets them meanwhile. False: they are not free. */
+  async holdForParty(party: string, name: string): Promise<boolean> {
+    const [at] = await this.whereabouts([name]);
+    if (at!.holder || at!.presence !== 'online') return false;
+    return (await this.renewRegulars(party, [name])).length > 0;
+  }
+
+  async handOver(name: string, from: string, to: string): Promise<boolean> {
+    const l = await this.regularLeases();
+    const done = l.handOver(name, from, to, Date.now());
+    if (done) await this.saveLeases(l);
+    return done;
   }
 
   private readonly mm: Matchmaker;

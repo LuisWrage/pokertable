@@ -4,11 +4,13 @@ import { randomHex, safeEqual } from '../roomConfig';
 import {
   applyLoadout,
   nameKeyOf,
+  newCounts,
   newPlayerId,
   sanitizeName,
   type ConnInfo,
   type DepartedPlayer,
   type PlayerMeta,
+  type Seated,
 } from './model';
 import { LIMITS } from './options';
 import type { Table } from './table';
@@ -105,7 +107,7 @@ export class Seating {
         ? this.table.competitive.newTrack(stack, account ? account.leaves.length : compJoin.strikesInLast24h, account ? account.rp : compJoin.currentRp)
         : null,
       accountId: account?.id ?? null,
-      challenges: { hands: 0, streak: 0, open: 0 },
+      ...newCounts(),
     };
     this.table.players.set(playerId, meta);
     if (!this.ledgerOrder.has(playerId)) this.ledgerOrder.set(playerId, ++this.ledgerSeq);
@@ -217,11 +219,11 @@ export class Seating {
     const occupant = this.table.state.seats[seatIndex];
     const occupantMeta = occupant ? this.table.players.get(occupant.playerId) ?? null : null;
     // Full public table: an invited guest may also take the chair of somebody who came in through the public list.
-    const yielding = occupantMeta && (occupantMeta.isBot || (invited && chairs.mustYield(occupantMeta))) ? occupantMeta : null;
+    const yielding = occupantMeta && (chairs.givesWay(occupantMeta) || (invited && chairs.mustYield(occupantMeta))) ? occupantMeta : null;
     if ((occupant && !yielding) || chairs.claimed.has(seatIndex)) return refuse('SEAT_TAKEN', 'Dieser Platz ist schon besetzt.');
     if (held === undefined && matchmaking.isHeld(seatIndex)) return refuse('SEAT_TAKEN', 'Dieser Platz ist schon für jemanden reserviert.');
     // A bot with this name is renamed once the player sits down.
-    if ([...this.table.players.values()].some((m) => !m.isBot && nameKeyOf(m.name) === nameKeyOf(name))) {
+    if ([...this.table.players.values()].some((m) => (!m.isBot || m.companion) && nameKeyOf(m.name) === nameKeyOf(name))) {
       return refuse('NAME_TAKEN', 'Dieser Name sitzt schon am Tisch.');
     }
     const promised = chairs.promised.get(seatIndex);
@@ -277,6 +279,17 @@ export class Seating {
       if (d.nameKey === nameKey && (!best || d.departedAt >= best.departedAt)) best = d;
     }
     return best;
+  }
+
+  /** Who sits there, for the player window. Null: nobody any more. */
+  whoIs(playerId: string): Seated | null {
+    const meta = this.table.players.get(playerId);
+    if (!meta) return null;
+    const { name, accountId } = meta;
+    const here = { ...meta.visit };
+    if (accountId) return { kind: 'account', accountId, name, here };
+    if (meta.persona) return { kind: 'simulated', name, rpFloor: this.table.competitiveTier()?.unlockRp ?? 0, here };
+    return { kind: meta.isBot ? 'bot' : 'guest', name, here };
   }
 
   async handleLeave(meta: PlayerMeta): Promise<void> {
@@ -341,7 +354,7 @@ export class Seating {
     if (reaction) clearTimeout(reaction);
     this.table.botSocial.reactions.delete(meta.playerId);
     this.table.players.delete(meta.playerId);
-    if (meta.isBot) this.table.names.release(meta.name);
+    if (meta.persona) this.table.names.release(meta.name);
     // A bot that leaves exactly even (no rebuy, stack == buy-in) is a ledger ghost: it never comes back, so no row
     // and no memory. Otherwise a later bot drawing the same name would show up as a duplicate "Ren" row.
     if (meta.isBot && meta.rebuyCount === 0 && remaining === meta.totalBuyIn) {
@@ -360,6 +373,7 @@ export class Seating {
       lastEmojiTs: meta.lastEmojiTs,
       departedAt: this.table.now(),
       isBot: meta.isBot,
+      companion: meta.companion,
     });
     this.pruneDeparted();
     this.table.betting.reviewIntroClock();

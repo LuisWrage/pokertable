@@ -16,7 +16,7 @@ interface Props {
 
 /**
  * Borderless top-left corner info lying directly on the basalt floor.
- * Line 1: blinds + BB toggle. Line 2: borderless "Freunde einladen · CODE" button that copies the invite link.
+ * Line 1: blinds + BB toggle. Line 2: borderless "Freunde einladen · CODE" button for friends and the invite link.
  */
 export default function CornerPlaque({ roomCode, blindsLabel, showBB, copied, onCopy, onToggleBB, status, hideInvite = false }: Props) {
   return (
@@ -40,9 +40,10 @@ export default function CornerPlaque({ roomCode, blindsLabel, showBB, copied, on
         type="button"
         className={`kyoto-hud-invite ${copied ? 'is-copied' : ''}`}
         data-qa="invite"
+        data-opens-invite=""
         onClick={onCopy}
-        aria-label={copied ? 'Link kopiert' : `Freunde einladen: Einladungslink für ${roomCode} kopieren`}
-        title="Einladungslink kopieren"
+        aria-label={copied ? 'Link kopiert' : `Freunde einladen, Tisch ${roomCode}`}
+        title="Freunde einladen"
       >
         <span className="kyoto-hud-invite-face is-idle" aria-hidden={copied}>
           <span className="kyoto-ui-icon kyoto-ui-icon--user-plus" aria-hidden="true" />

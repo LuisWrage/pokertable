@@ -62,6 +62,22 @@ describe('regular leases', () => {
     expect(l.lease('C', 5, ['kenji'], 2000, rng)).not.toContain('Kenji');
   });
 
+  it('come in the order they are asked for, and only those who have a turn', () => {
+    const l = new RegularLeases(['Kenji', 'Hana', 'Mina', 'Sora']);
+    const turn = (n: string) => ({ Kenji: 1, Hana: 0, Mina: null, Sora: 1 })[n] ?? null;
+    expect(l.lease('A', 6, [], 0, () => 0, turn)).toEqual(['Hana', 'Kenji', 'Sora']);
+    expect(l.lease('B', 6, [], 0, () => 0, turn)).toEqual([]);
+  });
+
+  it('go from a party to its table without being free in between', () => {
+    const l = new RegularLeases(['Kenji']);
+    expect(l.renew('PARTY-1', ['Kenji', 'mondfuchs_12'], 0)).toEqual(['Kenji', 'mondfuchs_12']);
+    expect(l.handOver('Kenji', 'PARTY-2', 'A', 1)).toBe(false);
+    expect(l.handOver('Kenji', 'PARTY-1', 'A', 1)).toBe(true);
+    l.release('PARTY-1', ['Kenji', 'mondfuchs_12']);
+    expect([l.holder('Kenji', 2), l.holder('mondfuchs_12', 2)]).toEqual(['A', null]);
+  });
+
   it('survive a directory restart through the snapshot', () => {
     const l = new RegularLeases(['Kenji', 'Hana']);
     const [n] = l.lease('A', 1, [], 0, () => 0);
@@ -103,7 +119,8 @@ describe('public tables with regulars', () => {
     expect(new Set(regulars.map(key)).size).toBe(regulars.length);
     expect(regulars.length).toBeGreaterThan(names.length / 2);
     expect(names.length - regulars.length).toBeGreaterThan(0);
-    for (const r of rooms) for (const s of r.state().seats) if (s && isRegularName(s.name)) expect(l.holder(s.name, Date.now())).toBe(r.t.getRoomInfo().roomCode);
+    // Generated names as well: a friend with such a name must not look free while they sit somewhere.
+    for (const r of rooms) for (const s of r.state().seats) if (s && !s.isExplicitBot) expect(l.holder(s.name, Date.now()), s.name).toBe(r.t.getRoomInfo().roomCode);
     rooms.forEach(r => r.t.dispose());
   });
 

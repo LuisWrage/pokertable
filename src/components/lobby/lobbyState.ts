@@ -6,8 +6,8 @@ import type { CompetitiveProfile } from '../../competitive/profileStore';
 import { NAME_KEY } from '../../room/roomSession';
 import type { KeyValueStorage } from '../../utils/browserStorage';
 
-/** `konto` (account) is opened from the name in the top line and is not part of the flat navigation. */
-export type LobbyView = 'casual' | 'competitive' | 'challenges' | 'rangliste' | 'shop' | 'konto';
+/** `freunde` and `konto` (account) belong to the player: they open beside the name and are not part of the flat navigation. */
+export type LobbyView = 'casual' | 'competitive' | 'challenges' | 'rangliste' | 'shop' | 'freunde' | 'konto';
 
 /** One flat navigation, in display order. There is no second tab level below it. */
 export const LOBBY_VIEWS: ReadonlyArray<{ id: LobbyView; label: string }> = [

@@ -1,5 +1,6 @@
 import { sanitizeLoadout, type CosmeticLoadout } from '../../src/cosmetics/loadout';
 import type { PayoutResult, PotContribution, ServerSeatState, ServerTableState } from '../../src/engine/pokerEngine';
+import { EMPTY_CAREER, type Career } from '../../src/social/career';
 import type { HandActionRecord } from '../../src/types/economy';
 import type {
   CardCode,
@@ -62,6 +63,7 @@ export interface DepartedPlayer {
   departedAt: number;
   /** Bots never hand their seat memory / stack to a human with the same name. */
   isBot: boolean;
+  companion?: boolean;
   /** Competitive: the settlement of this session, re-sent if the player's socket comes back with its token. */
   settlement?: CompetitiveSessionSettlement;
 }
@@ -99,6 +101,14 @@ export interface ChallengeTrack {
   streak: number;
   /** Hands played that are not in the account yet. */
   open: number;
+  /** What these and other hands add to the career, not in the account yet either. */
+  career: Career;
+}
+
+/** The hands of this visit, for the player window. Everybody has them, with or without an account. */
+export interface VisitCount {
+  hands: number;
+  won: number;
 }
 
 /** Seated player (the `players` map only ever contains seated players). */
@@ -129,6 +139,10 @@ export interface PlayerMeta {
   tomatoCharge: { handId: string; expiresAt: number } | null;
   /** Server-side bot: no sockets, always "connected", acts through the bot brain. */
   isBot: boolean;
+  /** Bot that stands for a person: unmarked, with a life of its own (party/social/persona.ts). */
+  persona?: boolean;
+  /** Persona somebody brought along as a friend (companions.ts). */
+  companion?: boolean;
   /** Bot play style (server-only, never broadcast). */
   profile?: Profile;
   /** Competitive test phase: bot that stands in for a real opponent. */
@@ -140,7 +154,14 @@ export interface PlayerMeta {
   /** The account whose RP and challenges this seat plays for. Null: a guest or a bot. */
   accountId: string | null;
   challenges: ChallengeTrack;
+  visit: VisitCount;
 }
+
+/** Somebody at the table as the worker gets to know them. Server only: the browser never learns who is simulated. */
+export type Seated = { name: string; here: VisitCount } & (
+  | { kind: 'account'; accountId: string }
+  | { kind: 'simulated'; rpFloor: number }
+  | { kind: 'guest' | 'bot' });
 
 /** A spectator asked for a bot's seat during a hand: executed right after the hand. */
 export interface SeatReservation {
@@ -210,6 +231,10 @@ export function sanitizeName(raw: string): string {
 
 export function nameKeyOf(name: string): string {
   return name.normalize('NFKC').toLowerCase();
+}
+
+export function newCounts(): Pick<PlayerMeta, 'challenges' | 'visit'> {
+  return { challenges: { hands: 0, streak: 0, open: 0, career: EMPTY_CAREER }, visit: { hands: 0, won: 0 } };
 }
 
 export function newPlayerId(): string {
