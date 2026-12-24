@@ -204,7 +204,7 @@ function useStageLift(zoneRef: RefObject<HTMLDivElement | null>, open: 'raise' |
 }
 /** The croupier stands on the edge of the dock and holds his note beside him, up to three lines high (px). */
 const CROUPIER_ROOM = 154;
-/** Gap between the amount row and the action buttons (px, `.m-raise` in portrait.css). */
+/** Gap between the amount row and the action buttons (px, `.m-raise` in portraitDock.css). */
 const RAISE_GAP = 8;
 
 /** Small opponent card backs (or the shown faces at showdown, a little larger). */

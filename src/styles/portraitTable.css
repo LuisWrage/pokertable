@@ -1,0 +1,337 @@
+/* The table on a phone held upright: stage and seats. */
+
+/* ---------- Portrait stage (width and height set from the zone, all anchors in cqw) ---------- */
+.kyoto-stage.is-portrait {
+  aspect-ratio: auto;
+  flex: none;
+  transform-origin: 50% 0;
+  /* One picture for the whole way: without it the browser draws the table anew as it sets off and as it arrives. */
+  will-change: transform;
+  transition: transform var(--dur-lift) var(--ease-lift);
+  --chip-d: calc(24 * var(--s));
+  /* The type on the table grows with it once the stage is wider than a phone (--type, 1 on every phone). */
+  --text-10: calc(10px * var(--type));
+  --text-11: calc(11px * var(--type));
+  --text-12: calc(12px * var(--type));
+  --text-13: calc(13px * var(--type));
+  --text-14: calc(14px * var(--type));
+  --text-15: calc(15px * var(--type));
+}
+.kyoto-stage.is-portrait .pt-at { position: absolute; }
+
+/* The desktop table on its long axis: three pieces cut from the desktop raster (scripts/build-portrait-table.py).
+   Upper and lower cap are half-rounds; the straight run between them shows as much of its piece as the oval is
+   long. Rail (4.2cqw of Hinoki), padded edge, Aizome cloth and the cream betting line are all in the pieces. */
+.kyoto-stage.is-portrait .m-table {
+  position: absolute;
+  z-index: 1;
+  /* Contact shadow on the stone floor, as under the desktop table. */
+  box-shadow: 0 7cqw 12cqw rgba(0, 0, 0, 0.7), 0 1.6cqw 3cqw rgba(0, 0, 0, 0.55);
+  pointer-events: none;
+}
+.kyoto-stage.is-portrait .m-table-piece {
+  position: absolute;
+  left: 0;
+  width: 100%;
+  display: block;
+  object-fit: fill;
+}
+.kyoto-stage.is-portrait .m-table-piece.is-top { top: 0; }
+.kyoto-stage.is-portrait .m-table-piece.is-bottom { bottom: 0; }
+/* The straight run keeps its scale and shows its middle part. It reaches 2px under each cap (set inline), so no
+   hairline can open at fractional sizes. */
+.kyoto-stage.is-portrait .m-table-piece.is-mid { object-fit: cover; object-position: center; }
+/* Soft overhead light on the cloth (the desktop stage lights its table the same way). */
+.kyoto-stage.is-portrait .m-table-light {
+  position: absolute;
+  inset: 5.5cqw;
+  border-radius: 41.5cqw;
+  background:
+    radial-gradient(ellipse 72% 46% at 50% 42%, var(--cloth-light, color-mix(in srgb, var(--bb-unit) 10%, transparent)) 0%, transparent 72%),
+    radial-gradient(ellipse 100% 100% at 50% 50%, transparent 58%, color-mix(in srgb, var(--shade) 32%, transparent) 100%);
+}
+/* The blue in that light belongs to the indigo cloth; on another cloth the lamp is neutral. */
+.kyoto-stage.is-portrait .m-table.has-skin { --cloth-light: color-mix(in srgb, var(--washi-dim) 7%, transparent); }
+.kyoto-stage.is-portrait .m-table-emblem {
+  position: absolute;
+  left: 50%;
+  top: 31%;
+  width: 22cqw;
+  translate: -50% -50%;
+  opacity: 0.06;
+  mix-blend-mode: soft-light;
+}
+.kyoto-stage.is-portrait .m-table-jade {
+  position: absolute;
+  inset: -1px;
+  border-radius: inherit;
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--glow-win) 50%, transparent), 0 0 6cqw color-mix(in srgb, var(--glow-win) 20%, transparent);
+  opacity: 0;
+  animation: m-jade 1.8s var(--ease-glide) both;
+}
+@keyframes m-jade {
+  0% { opacity: 0; }
+  20% { opacity: 1; }
+  100% { opacity: 0; }
+}
+
+/* Board: big washi cards, empty slots stay quiet */
+.kyoto-stage.is-portrait .kyoto-card-slot {
+  border-color: color-mix(in srgb, var(--wood-hinoki) 8%, transparent);
+  background: color-mix(in srgb, var(--shade) 22%, transparent);
+  box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.35);
+}
+.kyoto-stage.is-portrait .kyoto-card { border-radius: var(--radius-tag); }
+.kyoto-stage.is-portrait .kyoto-hunt-label,
+.kyoto-stage.is-portrait .kyoto-rabbit-label { font-size: var(--text-12); top: calc(100% + 1.4cqw); }
+
+/* Pot: frameless "Pot 1.250" right below the board (the collected chips have their own anchor) */
+.kyoto-stage.is-portrait .m-pot {
+  position: absolute;
+  left: 0;
+  top: 0;
+  translate: -50% -50%;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+  color: var(--washi-bright);
+  text-shadow: var(--text-shadow-soft);
+}
+.kyoto-stage.is-portrait .m-pot-label { font-family: var(--font-ui); font-size: var(--text-13); font-weight: 600; color: var(--wood-hinoki); }
+.kyoto-stage.is-portrait .m-pot-value { font-family: var(--font-mono); font-variant-numeric: tabular-nums; font-size: var(--text-14); font-weight: 700; color: var(--white); }
+/* 7 to 9 seats: the chips lie left of the amount and shown hands on both sides. A long amount grows to the right,
+   away from the chips, and "8 Pots 999.999" still ends before the shown hand at 3 o'clock (stress.mjs). On a short
+   phone the whole table is narrower than the screen, so the type follows the table. */
+.kyoto-stage.is-portrait:not(.is-roomy) .m-pot { gap: 4px; translate: max(-50%, -9.4cqw) -50%; }
+.kyoto-stage.is-portrait:not(.is-roomy) .m-pot-label { font-size: min(var(--text-12), 3.2cqw); }
+.kyoto-stage.is-portrait:not(.is-roomy) .m-pot-value { font-size: min(var(--text-13), 3.5cqw); letter-spacing: -0.05em; }
+.kyoto-stage.is-portrait .m-pause {
+  position: absolute;
+  translate: -50% -50%;
+  padding: 8px 12px;
+  border-radius: var(--radius-ui);
+  background: var(--surface-1);
+  border: 1px solid var(--line);
+  font-size: var(--text-13);
+  white-space: nowrap;
+}
+/* Between the stools left and right of it. */
+.kyoto-stage.is-portrait .m-pause.is-alert { white-space: normal; text-wrap: balance; text-align: center; width: max-content; max-width: 58cqw; line-height: 1.3; }
+
+/* ---------- Seats: the desktop stool (table/Seat.tsx), sized for the phone ----------
+   Same raster stool, same ring for active / folded / winner, the same timer arc and seconds line. Only the
+   diameter (--seat-d, whole pixels, from MobilePortraitTable) and the shares of the type are set here. */
+.kyoto-stage.is-portrait {
+  --seat-name: calc(var(--seat-d) * 0.175);
+  --seat-stack: calc(var(--seat-d) * 0.165);
+  --seat-state: calc(var(--seat-d) * 0.16);
+  --seat-state-wide: calc(var(--seat-d) * 0.122);
+  --seat-time: calc(var(--seat-d) * 0.165);
+  --seat-host: calc(var(--seat-d) * 0.13);
+}
+.kyoto-stage.is-portrait .kyoto-stool-text { inset: 12%; }
+.kyoto-stage.is-portrait .kyoto-player-name { letter-spacing: -0.012em; }
+.kyoto-stage.is-portrait .kyoto-player-stack.is-wide { letter-spacing: -0.05em; }
+.kyoto-stage.is-portrait .kyoto-player-stack.is-long { font-size: calc(var(--seat-stack) * 0.82); letter-spacing: -0.05em; }
+.kyoto-stage.is-portrait .kyoto-player-stack.is-xlong { font-size: calc(var(--seat-stack) * 0.7); letter-spacing: -0.05em; }
+.kyoto-stage.is-portrait .kyoto-player-action-tag { margin-top: 0; line-height: 1.05; }
+.kyoto-stage.is-portrait .kyoto-player-action-tag.tabular-nums { font-weight: 600; color: var(--white); }
+.kyoto-stage.is-portrait .kyoto-allin-word { display: block; font-weight: 600; color: var(--washi-bright); }
+/* The larger type of the phone takes the short words. */
+.kyoto-stage.is-portrait .kyoto-flag-long { display: none; }
+.kyoto-stage.is-portrait .kyoto-flag-short { display: inline; }
+/* Host / bot hints are the first thing to go: they show only while the stool has no status line and the stack is
+   short enough for the lower, narrower part of the circle. */
+/* A worn title is wider than "Host": the lines sit a little lower, where the circle takes it. The smaller stools of
+   seven to nine seats and of very narrow phones have no room for it. */
+.kyoto-stage.is-portrait .kyoto-stool-text:has(> .kyoto-seat-title) { padding-top: 10%; }
+.kyoto-stage.is-portrait:not(.is-roomy) .kyoto-seat-title { display: none; }
+@container (max-width: 379px) {
+  .kyoto-stage.is-portrait .kyoto-seat-title { display: none; }
+}
+.kyoto-stage.is-portrait .kyoto-stool-text:has(.kyoto-player-action-tag, .is-wide, .is-long, .is-xlong) .kyoto-host { display: none; }
+.kyoto-stage.is-portrait .kyoto-takeover-hint { font-size: var(--text-10); }
+/* Free seat: the desktop ring, phone sized (the whole circle is the touch target). */
+.kyoto-stage.is-portrait .kyoto-empty { width: var(--seat-d); }
+.kyoto-stage.is-portrait .kyoto-seat.can-take:active { transform: scale(0.96); }
+
+/* Callouts right above the stool. Stools at the screen edge align theirs to the stool's outer edge; the hero's
+   own callout sits left of the own stool, right above the hand strength. */
+.kyoto-stage.is-portrait .kyoto-callout-anchor { bottom: calc(var(--seat-d) / 2 + 4px); }
+.kyoto-stage.is-portrait .kyoto-callout-anchor.is-top { bottom: calc(var(--seat-d) / 2 + 1px); }
+.kyoto-stage.is-portrait .m-callout-in-right .kyoto-callout-anchor { left: calc(var(--seat-d) / -2); transform: none; }
+.kyoto-stage.is-portrait .m-callout-in-left .kyoto-callout-anchor { left: auto; right: calc(var(--seat-d) / -2); transform: none; }
+.kyoto-stage.is-portrait .m-callout-side .kyoto-callout-anchor {
+  left: auto;
+  right: calc(var(--seat-d) / 2 + 2.6cqw);
+  bottom: 13px;
+  transform: none;
+}
+.kyoto-stage.is-portrait .kyoto-callout { font-size: var(--text-13); }
+.kyoto-stage.is-portrait .kyoto-callout.is-win { font-size: var(--text-15); }
+
+/* Opponent card backs (small) and shown hands (larger, at their own anchor: scale = OPP_SHOW.scale) */
+.kyoto-stage.is-portrait .m-opp-cards {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 0;
+  height: 0;
+  /* Shown hand: pushed onto the felt in one movement (CARD_THROW_EASE) while the cards turn over. */
+  transition: scale 420ms cubic-bezier(0.3, 0.15, 0.2, 1), translate 420ms cubic-bezier(0.3, 0.15, 0.2, 1);
+}
+.kyoto-stage.is-portrait .m-opp-cards.is-shown { scale: var(--opp-show, 1.3); translate: var(--tx, 0) var(--ty, 0); }
+.kyoto-stage.is-portrait .m-opp-card {
+  position: absolute;
+  rotate: calc(var(--i) * 12deg);
+  width: var(--opp-w, 7cqw);
+  left: calc(var(--i) * var(--opp-fan, 3.4cqw) - var(--opp-w, 7cqw) / 2);
+  top: calc(var(--opp-w, 7cqw) * -0.7);
+  transition: left 380ms var(--ease-glide), rotate 380ms var(--ease-glide);
+}
+.kyoto-stage.is-portrait .m-opp-card .kyoto-card { border-radius: var(--radius-fine); box-shadow: 0 3px 6px color-mix(in srgb, var(--shade) 62%, transparent); }
+.kyoto-stage.is-portrait .m-opp-cards.is-shown .kyoto-card { box-shadow: 0 3px 8px rgba(0, 0, 0, 0.5); }
+
+/* Street bets. Chips use the desktop sizes (table.css, --s) in every state: lying, flying, in the pot. A pile that
+   leaves, lands or is swept therefore never changes its size or its place. The amount hangs below the chips on the
+   desktop's small dark tag. */
+.kyoto-stage.is-portrait .kyoto-chip-cluster { --chip: var(--chip-d); }
+.kyoto-stage.is-portrait .m-bet { position: absolute; left: 0; top: 0; width: 0; height: 0; }
+.kyoto-stage.is-portrait .m-bet .kyoto-bet-amount { top: calc(14 * var(--s)); padding: 0 4px; font-size: var(--text-11); font-weight: 600; line-height: calc(14px * var(--type)); }
+/* Seven to nine seats: the amount beside a hand has 44px of cloth. */
+.kyoto-stage.is-portrait:not(.is-roomy) .m-bet .kyoto-bet-amount { top: calc(13 * var(--s)); padding: 0 2px; }
+.kyoto-stage.is-portrait .kyoto-dealer-puck.m-puck { width: 5.4cqw; min-width: 18px; }
+.kyoto-stage.is-portrait .m-win { font-size: var(--text-13); }
+/* An opponent's "+N" (winLabelAt in mobileSeatAnchors.ts): on the callout line beside the word WIN, right of it, or
+   left of it at the right screen edge; never above the stool's centre (the callout is there). Without room there: under the hand or beside the stool. */
+.kyoto-stage.is-portrait .m-win-at .m-win { top: auto; bottom: calc(var(--seat-d) / 2 + 4px); left: calc(23px * var(--type)); translate: 0 0; padding: 1px 7px; line-height: calc(17px * var(--type)); }
+.kyoto-stage.is-portrait .m-win-at.is-in-right .m-win { left: calc(var(--seat-d) / -2 + 39px * var(--type)); }
+.kyoto-stage.is-portrait .m-win-at.is-in-left .m-win { left: auto; right: calc(var(--seat-d) / -2 + 39px * var(--type)); }
+.kyoto-stage.is-portrait .m-win-at.is-under-hand .m-win { top: 1px; bottom: auto; left: 0; translate: -50% 0; }
+.kyoto-stage.is-portrait .m-win-at.is-beside .m-win { top: 0; bottom: auto; left: calc(var(--seat-d) / 2 + 6px); translate: 0 -50%; }
+.kyoto-stage.is-portrait .kyoto-win-plus { font-size: calc(34px * var(--type)); }
+/* 7 to 9 seats: the hands beside the pot stay readable. */
+.kyoto-stage.is-portrait:not(.is-roomy) .kyoto-win-plus.is-long { font-size: calc(24px * var(--type)); }
+/* Centred on its anchor by the pop animation (kyoto-sticker-pop); a `translate` here would shift it twice. */
+.kyoto-stage.is-portrait .m-emoji, .kyoto-stage.is-portrait .m-sticker-land { width: 11cqw; min-width: 38px; }
+.kyoto-stage.is-portrait .m-sticker-land { height: 0; translate: -50% 0; pointer-events: none; }
+/* Flown in from the sticker row: unseen until the flight has landed, then simply there, and it leaves as always. */
+.kyoto-stage.is-portrait .m-emoji.is-waiting { animation: none; opacity: 0; transform: translate(-50%, -50%); }
+.kyoto-stage.is-portrait .m-emoji.has-flown { animation: m-sticker-stay var(--life, 2.4s) both; }
+@keyframes m-sticker-stay {
+  0%, 30% { opacity: 1; transform: translate(-50%, -50%); animation-timing-function: ease-in-out; }
+  84% { opacity: 1; transform: translate(-50%, -58%); animation-timing-function: var(--ease-glide); }
+  100% { opacity: 0; transform: translate(-50%, -76%) scale(0.92); }
+}
+
+/* Hero: big hole cards, organic fan, swipe up to fold */
+.kyoto-stage.is-portrait .m-hero-throw { position: absolute; left: 0; top: 0; width: 0; height: 0; transform-style: preserve-3d; perspective: 900px; }
+.kyoto-stage.is-portrait .m-hero-pair { position: absolute; left: 0; top: 0; width: 0; height: 0; transform-style: preserve-3d; }
+.kyoto-stage.is-portrait .m-hero-pair.can-drag { touch-action: none; }
+.kyoto-stage.is-portrait .m-hero-pair.can-drag .m-hero-card { pointer-events: auto; cursor: grab; }
+/* A tap on the own cards lights the best hand. */
+.kyoto-stage.is-portrait .m-hero-pair.can-tap .m-hero-card { pointer-events: auto; }
+.kyoto-stage.is-portrait .m-hero-pair.can-tap:not(.can-drag) { touch-action: manipulation; }
+.kyoto-stage.is-portrait .m-hero-card {
+  position: absolute;
+  top: -13.3cqw;
+  transform-style: preserve-3d;
+  transform-origin: 50% 90%;
+}
+.kyoto-stage.is-portrait .m-hero-card .kyoto-pcard { transform-style: preserve-3d; perspective: none; }
+.kyoto-stage.is-portrait .m-hero-card .kyoto-card {
+  border-radius: var(--radius-ui);
+  box-shadow: 0 1px 0 color-mix(in srgb, var(--gleam) 25%, transparent), 0 10px 18px color-mix(in srgb, var(--shade) 62%, transparent), 0 2px 3px color-mix(in srgb, var(--shade) 70%, transparent);
+}
+.kyoto-stage.is-portrait .m-hero-pair.is-armed .kyoto-card { filter: brightness(0.8); }
+/* Own cards shown after the hand: tossed forward onto the felt. */
+.kyoto-stage.is-portrait .m-hero-card.is-tossed .kyoto-pcard.is-normal .kyoto-card,
+.kyoto-stage.is-portrait .m-hero-card.is-tossed .kyoto-pcard.is-dimmed-by-showdown .kyoto-card {
+  /* precise, tight contact shadow on the linen once the card has landed */
+  box-shadow: 0 3px 8px rgba(0, 0, 0, 0.5);
+}
+.kyoto-stage.is-portrait .m-hero-card.is-tossed .kyoto-card { animation: m-toss-shadow 420ms ease-in-out var(--toss-delay, 0s) backwards; }
+@keyframes m-toss-shadow {
+  0% { box-shadow: 0 1px 0 color-mix(in srgb, var(--gleam) 25%, transparent), 0 10px 18px color-mix(in srgb, var(--shade) 62%, transparent), 0 2px 3px color-mix(in srgb, var(--shade) 70%, transparent); }
+  35% { box-shadow: 0 0 0 transparent, 0 24px 34px color-mix(in srgb, var(--shade) 32%, transparent), 0 9px 14px color-mix(in srgb, var(--shade) 20%, transparent); }
+  100% { box-shadow: 0 0 0 transparent, 0 3px 8px rgba(0, 0, 0, 0.5), 0 0 0 rgba(0, 0, 0, 0); }
+}
+.kyoto-stage.is-portrait .m-fold-hint {
+  position: absolute;
+  left: 0;
+  top: -15cqw;
+  translate: -50% -100%;
+  font-size: var(--text-12);
+  font-weight: 600;
+  color: transparent;
+  white-space: nowrap;
+  transition: color var(--dur-base) ease;
+  pointer-events: none;
+}
+.kyoto-stage.is-portrait .m-hero-pair.is-dragging .m-fold-hint { color: color-mix(in srgb, var(--washi-bright) 72%, transparent); }
+.kyoto-stage.is-portrait .m-hero-pair.is-armed .m-fold-hint { color: var(--white); }
+
+/* Own folded pair (table/MuckPeek.tsx with the portrait geometry): a 48px touch target on the small pile; the
+   caption sits above the two peeked cards (19cqw wide each). */
+.kyoto-stage.is-portrait .kyoto-muck-hit { width: 48px; height: 52px; cursor: pointer; }
+.kyoto-stage.is-portrait .kyoto-muck-caption { translate: -50% calc(-1 * (13.3cqw + 18px)); padding: 2px 7px; font-size: var(--text-11); }
+
+/* Hand strength: on the dark floor left of the own stool, right-aligned toward it; a long hand breaks into two
+   lines (rank / cards). A tap lights the five cards for 1.6s. The first line always stands on the stool's centre line; a second line grows downward, into the free floor,
+   never up into the flank beside the own cards (the sticker wings use that room). */
+.kyoto-stage.is-portrait .m-hand { position: absolute; right: 0; top: 0; translate: 0 -22px; pointer-events: auto; }
+.kyoto-stage.is-portrait .m-hand .kyoto-hand-plate {
+  box-sizing: border-box;
+  min-height: 44px;
+  height: auto;
+  width: max-content;
+  max-width: 36cqw;
+  padding: 14px 0 4px 6px;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  align-content: flex-start;
+  column-gap: 5px;
+  font-size: var(--text-13);
+  line-height: calc(16px * var(--type));
+  text-align: right;
+  text-shadow: var(--text-shadow-soft);
+  transition: color var(--dur-base) ease, text-shadow var(--dur-base) ease;
+}
+.kyoto-stage.is-portrait .m-hand .kyoto-hand-plate.is-active {
+  color: var(--white);
+  text-shadow: 0 0 12px color-mix(in srgb, var(--washi-ivory) 52%, transparent), 0 1px 6px rgba(0, 0, 0, 0.7);
+}
+.kyoto-stage.is-portrait .m-hand .kyoto-hand-label,
+.kyoto-stage.is-portrait .m-hand .kyoto-hand-detail { white-space: nowrap; }
+/* No separator dot here: where the hand breaks into two lines it would hang at the end of the first one. Weight
+   and colour already set the name apart from the cards. */
+.kyoto-stage.is-portrait .m-hand .kyoto-hand-sep { display: none; }
+
+/* Tomato targets: every opponent stool becomes a big red touch target */
+.kyoto-stage.is-portrait .kyoto-tomato-target { width: calc(var(--seat-d) + 12px); }
+.kyoto-stage.is-portrait .kyoto-tomato-target-ring { inset: -1cqw; box-shadow: 0 0 0 2px color-mix(in srgb, var(--signal-alarm) 80%, transparent), 0 0 4cqw color-mix(in srgb, var(--signal-alarm) 31%, transparent); }
+
+/* Between hands: the "Hand starten" button or one short line on the free cloth below the pot (never over a
+   name: the widest line is 56cqw, the side stools end at 18cqw). */
+.kyoto-stage.is-portrait .m-overlay {
+  position: absolute;
+  translate: -50% -50%;
+  width: 56cqw;
+  display: flex;
+  justify-content: center;
+  text-align: center;
+}
+.kyoto-stage.is-portrait .m-overlay .hud-waiting { position: static; transform: none; }
+.kyoto-stage.is-portrait .m-overlay p { font-size: var(--text-13); line-height: 17px; margin: 0; color: var(--ink-soft); text-shadow: var(--text-shadow-soft); }
+.kyoto-stage.is-portrait .m-overlay .hud-btn { min-height: 48px; padding: 0 22px; font-size: var(--text-15); }
+
+/* Shared scope for desktop pieces reused outside the stage (tomato button) */
+.kyoto-stage.m-scope {
+  --s: 1px;
+  position: absolute;
+  width: auto;
+  aspect-ratio: auto;
+  container-type: normal;
+}

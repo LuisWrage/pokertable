@@ -532,7 +532,7 @@ export function heroStackBox(at: MPt): MBox {
   return { left: at.x - 6.8, right: at.x + 6.8, top: at.y - 7, bottom: at.y + 3 };
 }
 
-/** Height of the "+N" label (portrait.css). */
+/** Height of the "+N" label (portraitTable.css). */
 const WIN_LABEL_H_PX = 21;
 export type WinLabelSide = 'right' | 'in-right' | 'in-left' | 'under-hand' | 'beside';
 
