@@ -1,8 +1,8 @@
 import { memoryStorage } from './support/memoryStorage';
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { emoteSound } from '../src/audio/emoteSound';
 import { STICKERS } from '../src/cosmetics/loadout';
-import { PokerSoundEngine, SOUND_ASSET_IDS, SOUND_SPECS, resolveSound } from '../src/audio/soundEngine';
+import { PokerSoundEngine, SOUND_ASSET_IDS, SOUND_SPECS, resolveSound, type SoundEngineOptions } from '../src/audio/soundEngine';
 import { DEAL_MAX_IMPULSES, DEAL_STEP_MS, FLIP_LEAD_MS, FLIP_STEP_MS, tableStateCues, timerTickSecond } from '../src/audio/tableCues';
 import { seatActionSound } from '../src/hooks/useSeatActionEvents';
 import type { PublicSeatState, PublicTableState } from '../src/types/protocol';
@@ -275,8 +275,9 @@ describe('table cues', () => {
 });
 
 describe('sound after an app switch (iOS interruption)', () => {
-  function stallableEngine(resumeBehaviour: 'resolve' | 'reject' | 'hang') {
-    const made: { state: string; resumes: number; closed: boolean }[] = [];
+  function stallableEngine(resumeBehaviour: 'resolve' | 'reject' | 'hang', opts: SoundEngineOptions = {}) {
+    const made: { state: string; resumes: number; closed: boolean; onstatechange?: () => void }[] = [];
+    const clock = { t: 0 };
     const { Ctor: Base } = fakeContextClass();
     class Ctx extends (Base as unknown as new () => { state: string }) {
       resumes = 0;
@@ -303,8 +304,10 @@ describe('sound after an app switch (iOS interruption)', () => {
       storage: memoryStorage(),
       autoUnlock: false,
       fetchAsset: null,
+      now: () => clock.t,
+      ...opts,
     });
-    return { e, made };
+    return { e, made, clock };
   }
 
   it('treats WebKit "interrupted" like "suspended" and resumes on play and on the next gesture', async () => {
@@ -321,27 +324,77 @@ describe('sound after an app switch (iOS interruption)', () => {
     expect(made.length).toBe(1);
   });
 
-  it('rebuilds a context whose resume is rejected after the interruption', async () => {
+  it('replaces a context whose resume is rejected after the interruption', async () => {
     const { e, made } = stallableEngine('reject');
     e.unlock();
     made[0].state = 'interrupted';
     e.unlock();
     await new Promise((r) => setTimeout(r, 0));
-    expect(made[0].closed).toBe(true);
     e.unlock();
+    expect(made[0].closed).toBe(true);
     expect(made.length).toBe(2);
     expect(e.play('stickerPop')).toBe(true);
   });
 
-  it('rebuilds a context that stays stuck after a resume that never settles', async () => {
-    const { e, made } = stallableEngine('hang');
+  it('gives a slow resume time and replaces the context only at a later tap', async () => {
+    const { e, made, clock } = stallableEngine('hang');
     e.unlock();
     made[0].state = 'suspended';
     e.unlock();
-    await new Promise((r) => setTimeout(r, 450));
-    expect(made[0].closed).toBe(true);
+    clock.t += 700; // the same tap still going on, or the phone is slow to start its audio
     e.unlock();
+    expect(made.length).toBe(1);
+    clock.t += 1500;
+    e.unlock();
+    expect(made[0].closed).toBe(true);
     expect(made.length).toBe(2);
+  });
+
+  describe('with the page listeners', () => {
+    const page = () => {
+      const win = new EventTarget();
+      const doc = Object.assign(new EventTarget(), { visibilityState: 'visible' });
+      vi.stubGlobal('window', win);
+      vi.stubGlobal('document', doc);
+      const show = (visibilityState: string) => {
+        doc.visibilityState = visibilityState;
+        doc.dispatchEvent(new Event('visibilitychange'));
+      };
+      const tap = () => ['pointerdown', 'touchend'].forEach((type) => win.dispatchEvent(new Event(type)));
+      return { show, tap };
+    };
+    afterEach(() => vi.unstubAllGlobals());
+
+    it('starts a fresh context at the first tap after coming back, even if the old one claims to run', async () => {
+      const { show, tap } = page();
+      const { e, made } = stallableEngine('resolve', { autoUnlock: true, fetchAsset: async () => new ArrayBuffer(8) });
+      tap();
+      await e.preload();
+      expect(made.length).toBe(1);
+      show('hidden');
+      show('visible');
+      expect(made[0].state).toBe('running');
+      tap();
+      expect(made[0].closed).toBe(true);
+      expect(made.length).toBe(2);
+      expect(made[1].state).toBe('running');
+      expect(e.hasBuffer('chip-allin')).toBe(true);
+      expect(e.play('chipAllIn')).toBe(true);
+      tap();
+      expect(made.length).toBe(2);
+    });
+
+    it('does the same after a call or Siri, which interrupt without hiding the page', () => {
+      const { tap } = page();
+      const { made } = stallableEngine('resolve', { autoUnlock: true });
+      tap();
+      made[0].state = 'interrupted';
+      made[0].onstatechange?.();
+      made[0].state = 'running';
+      made[0].onstatechange?.();
+      tap();
+      expect(made.length).toBe(2);
+    });
   });
 
   it('replaces a context the browser closed', () => {

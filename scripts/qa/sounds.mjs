@@ -1,6 +1,6 @@
 /**
  * Sounds belong to game events, once each: a rotation, the BB toggle, opening the menu or a resend of the same
- * table state must not replay an action, deal or win sound.
+ * table state must not replay an action, deal or win sound. After an app switch the first tap sounds again.
  *   node scripts/qa/sounds.mjs [WxH]
  */
 import { launch, heroTurnScene, settle } from './harness.mjs';
@@ -30,7 +30,7 @@ function listen() {
   const { start } = AudioBufferSourceNode.prototype;
   AudioBufferSourceNode.prototype.start = function (...at) {
     const file = this.buffer && fileOf.get(this.buffer);
-    if (file) window.__snd.push(file);
+    if (file) { window.__snd.push(file); window.__last = this.context; }
     return start.apply(this, at);
   };
 }
@@ -72,12 +72,23 @@ if (await menu.isVisible().catch(() => false)) {
   await settle(page, 500);
   await take();
 }
+// Away to another app and back: iOS may leave the old audio context silent, so the next tap must start a new one.
+await page.evaluate(async () => {
+  window.__before = window.__last;
+  for (const state of ['hidden', 'visible']) {
+    Object.defineProperty(document, 'visibilityState', { value: state, configurable: true });
+    document.dispatchEvent(new Event('visibilitychange'));
+    await new Promise((r) => setTimeout(r, 100));
+  }
+});
 // One real event: the own fold sounds exactly once.
 await page.locator('[data-action="fold"]').first().tap();
 await settle(page, 1200);
 s = await take();
 const folds = s.filter((n) => /fold/i.test(n));
 check(folds.length === 1, `the own fold sounds once (${s.join(',')})`);
+const audio = await page.evaluate(() => ({ fresh: window.__last !== window.__before, state: window.__last?.state }));
+check(audio.fresh && audio.state === 'running', `after an app switch it plays on a fresh context (${audio.fresh ? 'new' : 'old'}, ${audio.state})`);
 await browser.close();
 console.log(fails.length ? `\n${fails.length} FAILED` : '\nall sound checks passed');
 process.exit(fails.length ? 1 : 0);
