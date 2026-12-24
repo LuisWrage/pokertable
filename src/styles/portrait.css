@@ -159,7 +159,9 @@ html:has(.m-room) body {
   aspect-ratio: auto;
   flex: none;
   transform-origin: 50% 0;
-  transition: transform var(--dur-card) var(--ease-glide);
+  /* One picture for the whole way: without it the browser draws the table anew as it sets off and as it arrives. */
+  will-change: transform;
+  transition: transform var(--dur-lift) var(--ease-lift);
   --chip-d: calc(24 * var(--s));
 }
 .kyoto-stage.is-portrait .pt-at { position: absolute; }
@@ -555,7 +557,7 @@ html:has(.m-room) body {
   left: 0;
   right: 0;
   bottom: calc(100% + 8px);
-  animation: m-raise-in 240ms var(--ease-glide) both;
+  animation: m-raise-in var(--dur-lift) var(--ease-lift) both;
   box-sizing: border-box;
   padding: 4px;
   border-radius: var(--radius-panel);

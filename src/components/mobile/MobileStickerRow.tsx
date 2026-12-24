@@ -127,6 +127,10 @@ function measureStart(count: number): Start {
 }
 
 const OUT = [0.22, 1, 0.36, 1] as const;
+/** The table's own curve while it makes room (--ease-lift), and its head start: the own stool has to leave the line first. */
+const LIFT = [0.4, 0, 0.2, 1] as const;
+const HEAD_START_S = 0.09;
+const FAN_S = 0.38;
 /** Size of a sticker in the row (.m-sticker-art). */
 const ART_PX = 40;
 
@@ -208,16 +212,16 @@ export default function MobileStickerRow({ cooling, onPick, onLand, ref }: RowPr
     const tilt = ROW_TILT[i % ROW_TILT.length] ?? 0;
     if (reduce) return { from: { opacity: 0 }, rest: { opacity: 1, rotate: tilt, transition: { duration: 0.12 } }, gone: { opacity: 0, transition: { duration: 0.1 } } };
     // The nearest sticker leaves the trigger first.
-    const delay = (Math.abs(cx - start.x) / slot) * 0.018;
+    const delay = HEAD_START_S + (Math.abs(cx - start.x) / slot) * 0.018;
     return {
       from: { opacity: 0, x: start.x - cx, y: start.y, scale: 0.5, rotate: tilt * 6 },
       rest: {
         opacity: 1, x: 0, y: 0, scale: 1, rotate: tilt,
-        // Sideways and down run on two curves of one length: the way is an arc, not a straight line.
+        // Down and sideways run on two curves of one length: the way is an arc, not a straight line.
         transition: {
-          delay, duration: 0.36, ease: OUT,
-          y: { delay, duration: 0.36, ease: [0.45, 0, 0.2, 1] },
-          opacity: { delay, duration: 0.12 },
+          delay, duration: FAN_S, ease: LIFT,
+          y: { delay, duration: FAN_S, ease: OUT },
+          opacity: { delay, duration: 0.18 },
         },
       },
       gone: (picked: string | null) =>
@@ -230,7 +234,7 @@ export default function MobileStickerRow({ cooling, onPick, onLand, ref }: RowPr
                 opacity: { delay: (FLIGHT_MS + LANDED_HOLD_MS) / 1000, duration: LANDED_FADE_MS / 1000 },
               },
             }
-          : { y: 8, scale: 0.86, opacity: 0, transition: { duration: 0.12, ease: OUT } },
+          : { y: 12, scale: 0.86, opacity: 0, transition: { duration: 0.16, ease: LIFT } },
     };
   };
 

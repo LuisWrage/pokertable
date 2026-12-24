@@ -35,7 +35,7 @@ for (const [w, h] of sizes) {
   await settle(page, 1500);
   // Opponents are still to act: open the tray while waiting.
   await page.locator('[data-qa="sticker-trigger"]').tap();
-  await settle(page, 400);
+  await settle(page, 750);
   const trays = await page.evaluate(() => [...document.querySelectorAll('[data-qa="sticker-tray"]')].map((el) => { const r = el.getBoundingClientRect(); return { x: r.left, y: r.top, w: r.width, h: r.height }; }));
   const cardRects = await page.evaluate(() => [...document.querySelectorAll('[data-qa="hero-cards"] .kyoto-card')].map((el) => { const r = el.getBoundingClientRect(); return { x: r.left, y: r.top, w: r.width, h: r.height }; }));
   check(trays.length === 1, `${id} menu opens as one line`);
@@ -73,7 +73,7 @@ for (const [w, h] of sizes) {
   await shot(page, `sticker/${id}-turn`);
   // On the own turn the tray can be opened on purpose and one tap sends one sticker.
   await page.locator('[data-qa="sticker-trigger"]').tap();
-  await settle(page, 300);
+  await settle(page, 750);
   // On its way and at the table it is one sticker: never two copies apart, never a gap.
   await page.evaluate(() => {
     window.__way = [];

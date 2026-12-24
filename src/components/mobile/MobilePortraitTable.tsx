@@ -171,9 +171,6 @@ function useStageFit(zoneRef: RefObject<HTMLDivElement | null>, minH: number): {
 function useStageLift(zoneRef: RefObject<HTMLDivElement | null>, open: 'raise' | 'stickers' | 'croupier' | null, stage: { h: number; airTop: number }): CSSProperties | undefined {
   const [measured, setNeed] = useState(0);
   const need = open === 'croupier' ? CROUPIER_ROOM : measured;
-  // The stickers clear the floor first, then the table comes down onto it (never through each other).
-  const wasStickers = useRef(false);
-  if (open) wasStickers.current = open === 'stickers';
   useLayoutEffect(() => {
     const room = zoneRef.current?.closest('.m-room');
     if (open === 'stickers') {
@@ -191,7 +188,7 @@ function useStageLift(zoneRef: RefObject<HTMLDivElement | null>, open: 'raise' |
     ro.observe(dock);
     return () => ro.disconnect();
   }, [zoneRef, open]);
-  if (need <= 0) return wasStickers.current ? { transitionDelay: `${STICKERS_CLEAR_MS}ms` } : undefined;
+  if (need <= 0) return undefined;
   const scale = Math.min(1, (stage.h - need) / (stage.h - stage.airTop));
   return {
     transform: `translateY(${(stage.h - need - stage.h * scale).toFixed(1)}px) scale(${scale.toFixed(4)})`,
@@ -201,8 +198,6 @@ function useStageLift(zoneRef: RefObject<HTMLDivElement | null>, open: 'raise' |
 }
 /** The croupier stands on the edge of the dock and holds his note beside him, up to three lines high (px). */
 const CROUPIER_ROOM = 154;
-/** Head start of the leaving stickers before the table settles back (ms). */
-const STICKERS_CLEAR_MS = 110;
 /** Gap between the amount row and the action buttons (px, `.m-raise` in portrait.css). */
 const RAISE_GAP = 8;
 

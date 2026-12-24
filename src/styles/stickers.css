@@ -130,7 +130,8 @@
   -webkit-user-select: none;
   -webkit-touch-callout: none;
   -webkit-tap-highlight-color: transparent;
-  transition: transform var(--dur-fast) var(--ease-glide), color var(--dur-fast) ease;
+  /* Its size runs against the table's on the same clock, so it stays the same to the eye. */
+  transition: transform var(--dur-fast) var(--ease-glide), scale var(--dur-lift) var(--ease-lift), color var(--dur-fast) ease;
 }
 .m-sticker-face, .m-sticker-close {
   grid-area: 1 / 1;
