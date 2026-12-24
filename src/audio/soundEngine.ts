@@ -138,8 +138,8 @@ export interface PlayOptions {
   rate?: number;
 }
 
-/** Wait this long for a gesture-driven resume before rebuilding a stuck context. */
-const REBUILD_AFTER_MS = 400;
+/** A tap this long after an unanswered resume replaces the context; a phone may need a moment to start its audio. */
+const RESUME_PATIENCE_MS = 1500;
 
 /** 'suspended' everywhere, plus WebKit's 'interrupted' after a call, Siri or an app switch. */
 function needsResume(ctx: AudioContext): boolean {
@@ -172,6 +172,10 @@ export class PokerSoundEngine {
 
   private ctx: AudioContext | null = null;
   private master: GainNode | null = null;
+  /** The next gesture replaces the context: it was interrupted, or the page was in the background. */
+  private stale = false;
+  /** When a gesture first asked the context to resume without success yet. */
+  private resumeAskedAt: number | null = null;
   private noiseBuffer: AudioBuffer | null = null;
   private readonly buffers = new Map<string, AudioBuffer>();
   private preloading: Promise<void> | null = null;
@@ -212,14 +216,17 @@ export class PokerSoundEngine {
   // ---------------------------------------------------------------- unlock + preload
 
   /**
-   * Resume the context inside a user gesture (also done automatically on every pointerdown/keydown
-   * while the context is not running). iOS parks the context in 'interrupted' or 'suspended' when
-   * the page goes to the background, and only a gesture can start it again.
+   * Start the sound inside a user gesture (also done automatically on pointerdown/touchend/keydown).
+   * After an app switch iOS may report a context as 'running' that stays silent for good, so its state
+   * proves nothing: the first gesture afterwards starts a fresh one, as a reload would. Decoded buffers
+   * are kept, an AudioBuffer is not bound to the context that decoded it.
    */
   public unlock(): void {
+    if (this.stale || (this.resumeAskedAt !== null && this.now() - this.resumeAskedAt >= RESUME_PATIENCE_MS)) this.dropContext();
     const ctx = this.ensureContext();
     if (!ctx) return;
-    if (needsResume(ctx)) this.resumeOrRebuild(ctx);
+    if (needsResume(ctx)) this.resume(ctx);
+    else this.resumeAskedAt = null;
     try {
       // iOS Safari only unlocks output once a source has started inside the gesture.
       const silent = ctx.createBuffer(1, 1, ctx.sampleRate);
@@ -233,25 +240,16 @@ export class PokerSoundEngine {
     void this.preload();
   }
 
-  /**
-   * Try to resume; if WebKit leaves the context stuck after an interruption (resume rejects or the
-   * state never returns to 'running'), drop it and build a fresh one. Decoded buffers are kept:
-   * an AudioBuffer is not bound to the context that decoded it.
-   */
-  private resumeOrRebuild(ctx: AudioContext): void {
-    let settled = false;
-    const rebuild = () => {
-      if (settled || this.ctx !== ctx || !needsResume(ctx)) return;
-      settled = true;
-      this.dropContext();
-    };
+  private resume(ctx: AudioContext): void {
+    this.resumeAskedAt ??= this.now();
     ctx.resume().then(
       () => {
-        if (!needsResume(ctx)) settled = true;
+        if (this.ctx === ctx && !needsResume(ctx)) this.resumeAskedAt = null;
       },
-      rebuild,
+      () => {
+        if (this.ctx === ctx) this.stale = true;
+      },
     );
-    if (typeof setTimeout === 'function') setTimeout(rebuild, REBUILD_AFTER_MS);
   }
 
   private dropContext(): void {
@@ -260,6 +258,8 @@ export class PokerSoundEngine {
     this.ctx = null;
     this.master = null;
     this.noiseBuffer = null;
+    this.stale = false;
+    this.resumeAskedAt = null;
     try {
       void old?.close().catch(() => undefined);
     } catch {
@@ -267,8 +267,11 @@ export class PokerSoundEngine {
     }
   }
 
-  private handleVisible = (): void => {
-    if (typeof document !== 'undefined' && document.visibilityState === 'hidden') return;
+  private handleVisibility = (): void => {
+    if (document.visibilityState === 'hidden') {
+      this.stale = this.ctx !== null;
+      return;
+    }
     // Desktop browsers and Android resume without a gesture; iOS waits for the next tap.
     if (this.ctx && needsResume(this.ctx)) void this.ctx.resume().catch(() => undefined);
   };
@@ -302,23 +305,23 @@ export class PokerSoundEngine {
 
   private installUnlockListeners(): void {
     if (this.unlockCleanup || typeof window === 'undefined') return;
-    // Kept for the page's lifetime: after an app switch iOS needs another gesture to resume.
+    // Kept for the page's lifetime: after an app switch iOS needs another gesture to start the sound.
     const handler = () => {
-      if (this.ctx && !needsResume(this.ctx)) void this.preload();
+      if (this.ctx && !this.stale && !needsResume(this.ctx)) void this.preload();
       else this.unlock();
     };
     const opts = { capture: true, passive: true } as const;
     window.addEventListener('pointerdown', handler, opts);
     window.addEventListener('keydown', handler, opts);
     window.addEventListener('touchend', handler, opts);
-    window.addEventListener('pageshow', this.handleVisible);
-    document.addEventListener('visibilitychange', this.handleVisible);
+    window.addEventListener('pageshow', this.handleVisibility);
+    document.addEventListener('visibilitychange', this.handleVisibility);
     this.unlockCleanup = () => {
       window.removeEventListener('pointerdown', handler, opts);
       window.removeEventListener('keydown', handler, opts);
       window.removeEventListener('touchend', handler, opts);
-      window.removeEventListener('pageshow', this.handleVisible);
-      document.removeEventListener('visibilitychange', this.handleVisible);
+      window.removeEventListener('pageshow', this.handleVisibility);
+      document.removeEventListener('visibilitychange', this.handleVisibility);
       this.unlockCleanup = null;
     };
   }
@@ -340,6 +343,10 @@ export class PokerSoundEngine {
       limiter.connect(ctx.destination);
       this.ctx = ctx;
       this.master = master;
+      ctx.onstatechange = () => {
+        // A call or Siri interrupts without hiding the page.
+        if (this.ctx === ctx && (ctx.state as string) === 'interrupted') this.stale = true;
+      };
       master.gain.value = MASTER_VOLUME;
       const len = Math.floor(ctx.sampleRate * 0.25);
       const noise = ctx.createBuffer(1, len, ctx.sampleRate);
