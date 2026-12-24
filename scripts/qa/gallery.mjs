@@ -5,7 +5,7 @@
  * QA_LANES (default 3) pages work side by side; QA_DPR=2 takes the desktop sizes sharp, for pictures a person looks at.
  */
 import { launch, openPage, MockRoom, BASE, riggedDeck, raiseThenFold, defaultPolicy, settle, shot } from './harness.mjs';
-import { FRIENDS, ME, member, mockSocial, NOBODY, SIGNED_IN } from './social-mock.mjs';
+import { CAREER, FRIENDS, ME, member, mockSocial, NOBODY, SIGNED_IN } from './social-mock.mjs';
 
 const ALL_SIZES = '360x740,375x667,393x852,402x874,440x956,667x375,844x390,852x393,956x440,768x1024,1024x768,1280x720,1366x768,1440x900,1920x1080,2560x1440';
 const arg = (i, all) => (!process.argv[i] || process.argv[i] === 'all' ? all : process.argv[i]);
@@ -134,6 +134,7 @@ const SCENES = {
   'table-player': (ctx) => playerAt(ctx, 2),
   'table-player-side': (ctx) => playerAt(ctx, 0),
   'table-player-friend': (ctx) => playerAt(ctx, 4, { social: { state: { ...NOBODY, friends: [{ ...FRIENDS[4], name: 'Kenji' }] } } }),
+  'table-player-new': (ctx) => playerAt(ctx, 2, { social: { profile: () => ({ career: { ...CAREER, hands: 34, won: 11, played: 24, showdowns: 6, showdownsWon: 3, folds: 7, goodFolds: 7 }, here: { hands: 7, won: 2 } }) } }),
   'table-player-guest': (ctx) => playerAt(ctx, 2, { social: { account: GUEST, profile: () => ({ kind: 'guest', career: null, rp: null, here: { hands: 12, won: 2 } }) } }),
   'table-invite': async (ctx) => {
     const { page } = await table(ctx, { seats: 6, fill: 3, social: { state: { ...NOBODY, friends: FRIENDS } } });

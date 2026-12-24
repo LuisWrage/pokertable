@@ -6,7 +6,7 @@ import { placeWindow, type Zone } from '../../social/placeWindow';
 import { relationTo, useProfile } from '../../social/profiles';
 import { useSocial } from '../../social/socialStore';
 import type { PlayerProfile } from '../../social/types';
-import { figuresOf, handName, leagueOf } from '../../social/words';
+import { figuresOf, handName, leagueOf, shareText } from '../../social/words';
 import { fmtInt } from '../../utils/format';
 import HandCards from '../challenges/HandCards';
 import { Emblem } from '../competitive/CompIcon';
@@ -32,7 +32,7 @@ function Figures({ profile }: { profile: PlayerProfile | null }) {
   const career = profile?.career;
   const here = profile?.here;
   const lines: ReturnType<typeof figuresOf> = !profile ? LINES : career?.hands ? figuresOf(career) : [];
-  if (here && here.hands > 0) lines.push({ label: 'Hier gewonnen', value: `${fmtInt(here.won)} von ${fmtInt(here.hands)}`, title: 'Hände an diesem Tisch' });
+  if (here && here.hands > 0) lines.push({ label: 'Hier gewonnen', value: shareText(here.won, here.hands), title: 'Anteil der Hände an diesem Tisch' });
   return (
     <>
       {profile && profile.kind === 'guest' && <p className="pw-text">Spielt ohne Konto. Gezählt wird nur an diesem Tisch.</p>}
