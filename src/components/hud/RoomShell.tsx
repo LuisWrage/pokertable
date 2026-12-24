@@ -9,7 +9,7 @@ import { useHeroTimerTicks } from '../../hooks/useHeroTimerTicks';
 import { useRoomConnection } from '../../hooks/useRoomConnection';
 import { useCompetitiveSession } from '../../hooks/useCompetitiveSession';
 import { useNextTable } from '../../hooks/useNextTable';
-import { useRideArrival } from '../../room/tableRide';
+import { useSwipeArrival } from '../../room/tableSwipe';
 import { useStickers } from '../../hooks/useStickers';
 import { useTableSounds } from '../../hooks/useTableSounds';
 import { useTomatoThrow } from '../../hooks/useTomatoThrow';
@@ -439,8 +439,8 @@ export default function RoomShell({ roomCode, inviteKey, navigate }: Props) {
 
   const inviteFriends = invitesOpen && <InviteFriends table={inviteCode} copied={inviteCopied} onCopy={copyInvite} onClose={closeInvites} />;
 
-  const stillRiding = useRideArrival(roomCode, state, !!conn.fatal || !!conn.passwordPrompt);
-  if (!state && stillRiding) return null;
+  const nextTableOnItsWay = useSwipeArrival(roomCode, state, !!conn.fatal || !!conn.passwordPrompt);
+  if (!state && nextTableOnItsWay) return null;
   if (!state) {
     return conn.passwordPrompt ? (
       <RoomGate>
@@ -480,7 +480,7 @@ export default function RoomShell({ roomCode, inviteKey, navigate }: Props) {
       <CompetitiveTableContext.Provider value={compTableApi}>
       <TablePlayersContext.Provider value={tablePlayers}>
       <div className={`m-room${competitive ? ' is-competitive' : ''}`} data-qa="mobile-room" data-layout="portrait" onPointerDown={() => soundEngine.unlock()}>
-        <div className="m-floor" data-ride-panel aria-hidden />
+        <div className="m-floor" data-room-floor aria-hidden />
         <TableEdgeGlow state={state} me={me} mySeatIndex={mySeatIndex} />
         <MobileTopHud
           state={state}
@@ -497,7 +497,7 @@ export default function RoomShell({ roomCode, inviteKey, navigate }: Props) {
           challengeSteps={conn.challengeSteps}
         />
 
-        <main className="m-table-zone" data-ride-panel>
+        <main className="m-table-zone" data-room-table>
           <MobilePortraitTable
             state={state}
             mySeatIndex={mySeatIndex}
