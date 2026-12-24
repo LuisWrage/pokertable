@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { Tally } from '../src/challenges/progress';
+import { seasonFieldAt } from '../src/competitive/seasonField';
+import { MEISTER_TOP_N } from '../src/competitive/tiers';
 import { EMPTY_CAREER } from '../src/social/career';
 import { D1SeasonBook } from '../worker/seasonBook';
 import { addAccount } from './support/account';
@@ -78,16 +80,56 @@ describe('season book', () => {
     const { book } = withAccount('acc_a');
     const next = Date.parse('2027-04-02T18:00:00Z');
     await book.count('acc_a', 'h1', win('pair', 'twoPair', 'trips', 'straight', 'flush', 'fullHouse'), NOW);
-    expect((await book.standing('acc_a', NOW)).keepsakes).toEqual([]);
+    expect((await book.standing('acc_a', NOW)).keepsakes).toEqual(['rim_bronze']);
     await book.count('acc_a', 'h2', win('quads'), next);
-    expect(await book.view('acc_a', next)).toMatchObject({ seasonId: 'S2', rp: 11, season: { quads: 1 }, keepsakes: ['win_gold_seam'] });
+    expect(await book.view('acc_a', next)).toMatchObject({ seasonId: 'S2', rp: 11, season: { quads: 1 }, keepsakes: ['win_gold_seam', 'rim_bronze'] });
   });
 
   it('gives the badge of a straight flush and of a royal flush with the first win', async () => {
     const { book } = withAccount('acc_a');
     await book.count('acc_a', 'h1', win('straightFlush'), NOW);
-    expect((await book.standing('acc_a', NOW)).keepsakes).toEqual(['badge_straight_flush']);
+    expect((await book.standing('acc_a', NOW)).keepsakes).toEqual(['badge_straight_flush', 'rim_bronze']);
     await book.count('acc_a', 'h2', win('royalFlush'), NOW);
-    expect((await book.standing('acc_a', NOW)).keepsakes).toEqual(['badge_straight_flush', 'badge_royal_flush']);
+    expect((await book.standing('acc_a', NOW)).keepsakes).toEqual(['badge_straight_flush', 'badge_royal_flush', 'rim_bronze']);
+  });
+
+  it('brings the rim of every league that was reached, and keeps it when RP or the season are gone', async () => {
+    const { book } = withAccount('acc_a');
+    const rims = async (at = NOW) => (await book.standing('acc_a', at)).keepsakes;
+    const session = (id: string, rpDelta: number, at = NOW) => book.settle('acc_a', id, { rpDelta, hands: 20, netBb: 0, early: false }, at);
+    await session('s0', -10);
+    expect(await rims()).toEqual([]);
+    await session('s1', 299);
+    expect(await rims()).toEqual(['rim_bronze']);
+    await session('s2', 501);
+    expect(await rims()).toEqual(['rim_bronze', 'rim_silber', 'rim_gold']);
+    await session('s3', -700);
+    expect(await rims()).toEqual(['rim_bronze', 'rim_silber', 'rim_gold']);
+    const next = Date.parse('2027-04-02T18:00:00Z');
+    await session('s4', 5, next);
+    expect(await rims(next)).toEqual(['rim_bronze', 'rim_silber', 'rim_gold']);
+  });
+
+  it('gives the rim of the Meister only to the best places of the season', async () => {
+    const { book } = withAccount('acc_a', 'acc_b');
+    const at25 = seasonFieldAt(NOW).map((p) => p.rp).sort((a, b) => b - a)[MEISTER_TOP_N - 1]!;
+    const diamond = 2600;
+    const session = (id: string, rpDelta: number) => book.settle(id, `s-${id}`, { rpDelta, hands: 20, netBb: 0, early: false }, NOW);
+    await session('acc_a', Math.max(diamond, at25 + 1));
+    expect((await book.standing('acc_a', NOW)).keepsakes).toContain('rim_meister');
+    // Diamant RP behind 25 better players: only where the field is that strong.
+    await session('acc_b', at25 > diamond ? diamond : diamond - 1);
+    const rims = (await book.standing('acc_b', NOW)).keepsakes;
+    expect(rims).toContain(at25 > diamond ? 'rim_diamant' : 'rim_platin');
+    expect(rims).not.toContain('rim_meister');
+  });
+
+  it('counts the league of RP that were won before leagues were remembered', async () => {
+    const { db, book } = withAccount('acc_a');
+    await book.settle('acc_a', 's1', { rpDelta: 340, hands: 20, netBb: 0, early: false }, NOW);
+    db.db.exec(`UPDATE account_seasons SET progress = json_remove(progress, '$.league')`);
+    expect((await book.standing('acc_a', NOW)).keepsakes).toEqual(['rim_bronze', 'rim_silber']);
+    await book.settle('acc_a', 's2', { rpDelta: -200, hands: 20, netBb: 0, early: false }, NOW);
+    expect((await book.standing('acc_a', NOW)).keepsakes).toEqual(['rim_bronze', 'rim_silber']);
   });
 });

@@ -14,7 +14,7 @@ import { COMPETITIVE_TIERS, getRank, getTier } from '../src/competitive/tiers';
 import CompetitiveLobby, { tierLockReason } from '../src/components/competitive/CompetitiveLobby';
 import SeasonLeaderboard from '../src/components/competitive/SeasonLeaderboard';
 import { buyInStops, snapBuyIn } from '../src/components/lobby/BuyInScale';
-import { KEEPSAKES } from '../src/challenges/keepsakes';
+import { KEEPSAKES, LEAGUE_GOAL } from '../src/challenges/keepsakes';
 import CosmeticShopView from '../src/components/lobby/CosmeticShopView';
 import Lobby from '../src/components/lobby/Lobby';
 import LobbyStageCanvas from '../src/components/lobby/LobbyStageCanvas';
@@ -340,7 +340,7 @@ describe('Atelier (equip phase, luis 2026-12-21)', () => {
     const status = (owned: string[], id: string) =>
       new RegExp(`data-qa="equip-\\w+-${id}".*?lc-fach-status[^>]*>([^<]*)`).exec(renderToStaticMarkup(createElement(CosmeticShopView, { owned })))?.[1];
     for (const id of KEEPSAKES) {
-      expect(status([], id), id).toBe('Meilenstein');
+      expect(status([], id), id).toBe(LEAGUE_GOAL[id] ?? 'Meilenstein');
       expect(status([id], id), id).toBe('Tragen');
     }
   });
@@ -349,6 +349,7 @@ describe('Atelier (equip phase, luis 2026-12-21)', () => {
     const html = renderToStaticMarkup(createElement(CosmeticShopView));
     expect(count(html, 'data-qa="equip-deck-')).toBe(8);
     expect(count(html, 'data-qa="equip-frame-')).toBe(7);
+    expect(count(html, 'data-qa="equip-rim-')).toBe(7);
     expect(count(html, 'data-qa="equip-chips-')).toBe(5);
     expect(count(html, 'data-qa="equip-win-')).toBe(4);
     expect(count(html, 'data-qa="equip-throw-')).toBe(6);

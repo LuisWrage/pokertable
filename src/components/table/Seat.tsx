@@ -1,7 +1,6 @@
-import { BADGE_SRC, catalogItem } from '../../cosmetics/loadout';
+import { BADGE_SRC, catalogItem, stoolSrc } from '../../cosmetics/loadout';
 import { useEffect, useRef } from 'react';
 import type { PublicSeatState } from '../../types/protocol';
-import { STOOL_SRC } from '../../config/assets';
 import type { SeatActionEvent } from '../../hooks/useSeatActionEvents';
 import { useNow } from '../../hooks/useNow';
 import { fmtOnTable } from '../../utils/format';
@@ -160,7 +159,7 @@ export default function Seat({
         </span>
         {/* Mounted on every stool: the turn hand-over is a cross-fade, never a hard mount / unmount. */}
         <TurnTimerRing deadlineTs={deadlineTs} timerSec={timerSec} hero={isMe} active={isActive && !handOver} />
-        <img className="kyoto-stool-img" src={STOOL_SRC} alt="" draggable={false} />
+        <img className="kyoto-stool-img" src={stoolSrc(seat.rim)} alt="" draggable={false} />
         {seat.frame && !allin && !isWinner && !isActive && (
           <span className="kyoto-seat-finish" data-finish={seat.frame} aria-hidden />
         )}

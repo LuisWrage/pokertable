@@ -1,16 +1,17 @@
 import { KEEPSAKES } from '../challenges/keepsakes';
+import { STOOL_SRC } from '../config/assets';
 import { catalog, seasonPhase, type ItemId } from '../config/catalog.config';
 
 /**
  * Equip phase (no purchases yet). Shared by client and room server.
  *
- * A loadout is what a player wears at the table: stool frame, card back, chip set, win moment, stickers, throw motif,
+ * A loadout is what a player wears at the table: rim of the stool, stool frame, card back, chip set, win moment, stickers, throw motif,
  * badge and title. Everybody at the table sees them; the floor and the chip set stay in the own view (all chips of one
  * table look alike).
  * `equipState` decides per item whether it can be worn right now:
  * - base items are always free,
  * - purchasable items with a finished asset are open during the preview phase (`PREVIEW_OPEN`),
- * - pass, season and milestone items are earned, never handed out for free: whoever has them in `owned` wears them. The
+ * - pass, season, milestone and league items are earned, never handed out for free: whoever has them in `owned` wears them. The
  *   server knows what an account has earned (src/challenges/keepsakes.ts),
  * - items without a finished asset are "Bald".
  */
@@ -21,6 +22,8 @@ export const PREVIEW_OPEN = true;
 export const FRAME_IDS = [
   'frame_bamboo', 'frame_indigo_ink', 'frame_vermilion', 'frame_copper', 'frame_weekpass_gold', 'frame_snow',
 ] as const;
+/** What the rim of the stool is made of. None = hinoki. One for each league (scripts/build-stool-rims.py). */
+export const RIM_IDS = ['rim_bronze', 'rim_silber', 'rim_gold', 'rim_platin', 'rim_diamant', 'rim_meister'] as const;
 export const DECK_IDS = [
   'deck_indigo_wave', 'deck_washi_minimal', 'deck_kintsugi', 'deck_kitsune', 'deck_asanoha', 'deck_yuki', 'deck_sakura',
 ] as const;
@@ -35,12 +38,23 @@ export const BADGE_IDS = [
 export const TITLE_IDS = ['title_quiet_shark', 'title_night_owl'] as const;
 export const BACKGROUND_IDS = ['bg_kyoto_night'] as const;
 export type FrameId = (typeof FRAME_IDS)[number];
+export type RimId = (typeof RIM_IDS)[number];
 export type DeckId = (typeof DECK_IDS)[number];
 export type BadgeId = (typeof BADGE_IDS)[number];
 export type TitleId = (typeof TITLE_IDS)[number];
 export type BackgroundId = (typeof BACKGROUND_IDS)[number];
 export type ChipSkinId = (typeof CHIP_SKIN_IDS)[number];
 export type WinEffectId = (typeof WIN_IDS)[number];
+export const RIM_SRC: Record<RimId, string> = {
+  rim_bronze: '/assets/raster/stool-bronze.webp',
+  rim_silber: '/assets/raster/stool-silber.webp',
+  rim_gold: '/assets/raster/stool-gold.webp',
+  rim_platin: '/assets/raster/stool-platin.webp',
+  rim_diamant: '/assets/raster/stool-diamant.webp',
+  rim_meister: '/assets/raster/stool-meister.webp',
+};
+/** The whole stool as somebody wears it. */
+export const stoolSrc = (rim: RimId | undefined): string => (rim && RIM_SRC[rim]) || STOOL_SRC;
 export const CHIP_SKIN_SRC: Record<ChipSkinId, string> = {
   chips_pearl: '/assets/chips/skin-pearl.svg',
   chips_sumi_lacquer: '/assets/chips/skin-sumi-lacquer.svg',
@@ -126,6 +140,8 @@ export function emoteBar(chosen: readonly string[] | undefined): StickerDef[] {
 }
 
 export interface CosmeticLoadout {
+  /** Rim of the stool, earned in a league. Absent = hinoki. */
+  rim?: RimId;
   frame?: FrameId;
   deck?: DeckId;
   /** Up to eight sticker ids, in tray order (see emoteBar). Absent = the original tray. */
@@ -153,7 +169,7 @@ export const DECK_BACK_SRC: Record<DeckId, string> = {
   deck_sakura: '/assets/cards/deck-sakura.svg',
 };
 const READY: ReadonlySet<ItemId> = new Set<ItemId>([
-  ...FRAME_IDS, ...DECK_IDS, ...BADGE_IDS, ...TITLE_IDS, ...BACKGROUND_IDS, ...CHIP_SKIN_IDS, ...WIN_IDS,
+  ...RIM_IDS, ...FRAME_IDS, ...DECK_IDS, ...BADGE_IDS, ...TITLE_IDS, ...BACKGROUND_IDS, ...CHIP_SKIN_IDS, ...WIN_IDS,
   ...THROW_IDS.map(throwItemId),
   ...STICKERS.flatMap((s) => (s.itemId ? [s.itemId] : [])),
 ]);
@@ -169,13 +185,13 @@ export function catalogItem(id: string): CatalogItem | undefined {
 }
 
 /**
- * Can this item be worn now? 'free' and 'preview' can; 'earned' (pass / season / milestone), 'season' (a seasonal
+ * Can this item be worn now? 'free' and 'preview' can; 'earned' (pass / season / milestone / league), 'season' (a seasonal
  * piece outside its season) and 'soon' (no art yet) cannot. Client and server ask with their own clock.
  */
 export function equipState(id: string, now: number = Date.now(), owned: readonly string[] = []): EquipState {
   const item = byId.get(id);
   if (!item) return 'soon';
-  // Earned only: no base and no purchase source (week pass, season, milestone). Rotation emotes can also be bought.
+  // Earned only: no base and no purchase source (week pass, season, milestone, league). Rotation emotes can also be bought.
   if (!item.isFreeBase && !item.sources.includes('purchase')) return owned.includes(id) && READY.has(item.id) ? 'free' : 'earned';
   if (!READY.has(item.id) && !item.isFreeBase) return 'soon';
   if (item.isFreeBase) return 'free';
@@ -192,6 +208,7 @@ export function canEquip(id: string, now?: number, owned?: readonly string[]): b
 const isFrame = (v: unknown): v is FrameId => typeof v === 'string' && (FRAME_IDS as readonly string[]).includes(v);
 const isDeck = (v: unknown): v is DeckId => typeof v === 'string' && (DECK_IDS as readonly string[]).includes(v);
 const oneOf = <T extends string>(list: readonly T[]) => (v: unknown): v is T => typeof v === 'string' && (list as readonly string[]).includes(v);
+const isRim = oneOf(RIM_IDS);
 const isThrow = oneOf(THROW_IDS);
 const isBadge = oneOf(BADGE_IDS);
 const isTitle = oneOf(TITLE_IDS);
@@ -208,6 +225,7 @@ export function sanitizeLoadout(raw: unknown, owned: readonly string[] = []): Co
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return {};
   const r = raw as Record<string, unknown>;
   const out: CosmeticLoadout = {};
+  if (isRim(r.rim) && canWear(r.rim)) out.rim = r.rim;
   if (isFrame(r.frame) && canWear(r.frame)) out.frame = r.frame;
   if (isDeck(r.deck) && canWear(r.deck)) out.deck = r.deck;
   if (Array.isArray(r.emotes)) {
@@ -229,7 +247,7 @@ export function sanitizeLoadout(raw: unknown, owned: readonly string[] = []): Co
 export function sameLoadout(a: CosmeticLoadout, b: CosmeticLoadout): boolean {
   return JSON.stringify(sanitizeOrder(a)) === JSON.stringify(sanitizeOrder(b));
 }
-const KEYS = ['frame', 'deck', 'emotes', 'throw', 'badge', 'title', 'background', 'chips', 'win'] as const;
+const KEYS = ['rim', 'frame', 'deck', 'emotes', 'throw', 'badge', 'title', 'background', 'chips', 'win'] as const;
 function sanitizeOrder(l: CosmeticLoadout) {
   return KEYS.map((k) => l[k] ?? null);
 }
@@ -249,6 +267,7 @@ function placePiece(next: CosmeticLoadout, stickers: string[], id: string): bool
   if (!item) return false;
   switch (item.category) {
     case 'deck': if (!isDeck(id)) return false; next.deck = id; return true;
+    case 'rim': if (!isRim(id)) return false; next.rim = id; return true;
     case 'frame': if (!isFrame(id)) return false; next.frame = id; return true;
     case 'badge': if (!isBadge(id)) return false; next.badge = id; return true;
     case 'title': if (!isTitle(id)) return false; next.title = id; return true;

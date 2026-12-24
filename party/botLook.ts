@@ -4,7 +4,12 @@ import {
   canEquip, equipBundle, throwItemId, type CosmeticLoadout,
 } from '../src/cosmetics/loadout';
 import { createSeededRng, type Rng } from '../src/engine/botBrain';
+import { getRankForRp } from '../src/competitive/tiers';
+import { seasonFieldAt } from '../src/competitive/seasonField';
+import { rimOf } from '../src/challenges/keepsakes';
+import { seededRandom } from '../src/utils/seededRandom';
 import { balancing } from './config/balancing.config';
+import { rankPointsAbove, rankPointsOf } from './social/persona';
 
 /**
  * What bots wear at the table (luis, 2026-12-21: "manche krass und manche weniger krass, manche nur 1"). Every bot
@@ -96,6 +101,18 @@ export function lookSeed(key: string): number {
     h = Math.imul(h, 0x01000193);
   }
   return h >>> 0;
+}
+
+/** Share of simulated players who show the rim of their league; the others keep the hinoki. */
+const RIM_SHARE = 0.6;
+
+/** The league rim of somebody who stands for a person: the league their player window and the Rangliste show. */
+export function rimForPersona(name: string, now: number, unlockRp: number): Pick<CosmeticLoadout, 'rim'> {
+  const listed = rankPointsOf(name, now);
+  const rp = listed ?? rankPointsAbove(name, unlockRp);
+  if (!rp || seededRandom(`rim:${name.toLowerCase()}`)() >= RIM_SHARE) return {};
+  const place = listed === null ? null : 1 + seasonFieldAt(now).filter((p) => p.rp > listed).length;
+  return { rim: rimOf(getRankForRp(rp, place).id) };
 }
 
 const TIER_ORDER = ['base', 'emotes', 'skinOrFrame', 'regular', 'pass'] as const;
