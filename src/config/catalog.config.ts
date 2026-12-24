@@ -1,5 +1,5 @@
 /** Draft v2, inert until the server catalog is enabled. Money always uses EUR cents. */
-type Category = 'emote' | 'throw' | 'deck' | 'frame' | 'background' | 'badge' | 'title' | 'chips' | 'win' | 'rim';
+type Category = 'emote' | 'throw' | 'deck' | 'frame' | 'background' | 'badge' | 'title' | 'chips' | 'win' | 'rim' | 'table_skin';
 type Source = 'base' | 'purchase' | 'daily' | 'pass' | 'season' | 'milestone' | 'league';
 type Rarity = 'standard' | 'fine' | 'special';
 const base = ['base'] as const;
@@ -107,6 +107,10 @@ export const catalog = [
   item('rim_platin', 'rim', 'Platin', null, league, 'fine'),
   item('rim_diamant', 'rim', 'Diamant', null, league, 'special'),
   item('rim_meister', 'rim', 'Meister', null, league, 'special'),
+  // ---- The table itself, seen by everybody at a table its owner makes, private or public (luis, 2026-12-24). One line here plus
+  // its pictures (scripts/build-table-skins.py) make a new one: everything else reads this list. ----
+  item('table_kyoto_indigo', 'table_skin', 'Indigo', 0, base),
+  item('table_heritage_green', 'table_skin', 'Heritage Grün', 199, paid, 'fine'),
 ] as const;
 export type ItemId = (typeof catalog)[number]['id'];
 export type CatalogItem = (typeof catalog)[number];

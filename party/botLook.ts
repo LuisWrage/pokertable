@@ -68,7 +68,7 @@ function put(look: CosmeticLoadout, slot: LookSlot, value: string): void {
 
 /** Table slots only: stickers and the floor of a set stay out of the seat. */
 function tableSlots(l: CosmeticLoadout): CosmeticLoadout {
-  const { emotes: _e, background: _b, ...rest } = l;
+  const { emotes: _e, background: _b, tableSkin: _t, ...rest } = l;
   return rest;
 }
 
