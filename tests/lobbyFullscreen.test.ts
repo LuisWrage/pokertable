@@ -204,8 +204,8 @@ describe('the table reacts to tier and buy-in', () => {
   });
 
   it('Casual shows open cards and follows blinds and seats', () => {
-    const a = stageSceneFor('casual', DEFAULT_COMPETITIVE_PREVIEW, { smallBlind: 5, bigBlind: 10, stackBB: 100, seats: 6 });
-    const b = stageSceneFor('casual', DEFAULT_COMPETITIVE_PREVIEW, { smallBlind: 50, bigBlind: 100, stackBB: 300, seats: 9 });
+    const a = stageSceneFor('casual', DEFAULT_COMPETITIVE_PREVIEW, { ...DEFAULT_CASUAL_PREVIEW, smallBlind: 5, bigBlind: 10, stackBB: 100, seats: 6 });
+    const b = stageSceneFor('casual', DEFAULT_COMPETITIVE_PREVIEW, { ...DEFAULT_CASUAL_PREVIEW, smallBlind: 50, bigBlind: 100, stackBB: 300, seats: 9 });
     expect(a.mode).toBe('casual');
     expect(a.cards).toBe('open');
     expect(a.tint).toBeNull();

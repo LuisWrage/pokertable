@@ -194,9 +194,11 @@ html:has(.m-room) body {
   inset: 5.5cqw;
   border-radius: 41.5cqw;
   background:
-    radial-gradient(ellipse 72% 46% at 50% 42%, rgba(96, 128, 170, 0.16) 0%, rgba(29, 43, 62, 0) 72%),
+    radial-gradient(ellipse 72% 46% at 50% 42%, var(--cloth-light, rgba(96, 128, 170, 0.16)) 0%, rgba(29, 43, 62, 0) 72%),
     radial-gradient(ellipse 100% 100% at 50% 50%, rgba(4, 8, 14, 0) 58%, rgba(4, 8, 14, 0.32) 100%);
 }
+/* The blue in that light belongs to the indigo cloth; on another cloth the lamp is neutral. */
+.kyoto-stage.is-portrait .m-table.has-skin { --cloth-light: rgba(225, 222, 208, 0.07); }
 .kyoto-stage.is-portrait .m-table-emblem {
   position: absolute;
   left: 50%;
