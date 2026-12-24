@@ -4,6 +4,9 @@
 @import './base.css';
 @import './competitive.css';
 @import './hud.css';
+@import './actionConsole.css';
+@import './handStatus.css';
+@import './dialogs.css';
 @import './lobbyCraft.css';
 @import './lobbyTop.css';
 @import './lobbyMenu.css';

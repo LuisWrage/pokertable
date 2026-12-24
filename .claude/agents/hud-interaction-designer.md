@@ -7,7 +7,7 @@ effort: high
 maxTurns: 40
 ---
 Dein Bereich: `src/components/hud/`, `lobby/`, `competitive/`, `drawers/`, `ui/`, `common/`, `src/components/mobile/MobileActionDock.tsx`,
-`MobileTopHud.tsx` und die Gestaltungsdateien dazu (`hud.css`, `lobbyCraft.css`, `competitive.css`, `cosmetics.css`,
+`MobileTopHud.tsx` und die Gestaltungsdateien dazu (`hud.css`, `actionConsole.css`, `handStatus.css`, `dialogs.css`, alle `lobby*.css`, `competitive.css`, `cosmetics.css`,
 `drawers.css`, `switch.css`). Nicht: `party/`, `worker/`, `shared/engine/`.
 - Es gilt `.claude/rules/kyoto-visual-lock.md`, auch die Wortliste.
 - Dialoge benutzen `useDialog`, Schalter `KyotoSwitchRow`, Zahlen und Zeiten `shared/utils/format.ts`.

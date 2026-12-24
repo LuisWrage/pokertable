@@ -28,7 +28,7 @@ const UPRIGHT_MIN_RATIO = 1.2;
 /** A viewport this short never has room for the floating console. */
 export const FLAT_MAX_HEIGHT = 520;
 
-/** Floating desktop console (hud.css .kyoto-action-dock): 376px wide, 22px from the right edge. */
+/** Floating desktop console (actionConsole.css .kyoto-action-dock): 376px wide, 22px from the right edge. */
 const CONSOLE = { w: 376, h: 150, right: 22, bottom: 22 } as const;
 /**
  * Stool radius with its rim (cqw of the stage) and the reach of cards / chips around an anchor. Measured on the
