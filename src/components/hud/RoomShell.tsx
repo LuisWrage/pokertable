@@ -80,7 +80,7 @@ const Croupier = lazy<ComponentType<CroupierProps>>(() => import('../croupier/Cr
 /** A ranked table is found by the server, so nobody brings friends there. */
 const PARTY_TABLE = /^(CLUB|CASUAL)-/;
 /** What a player needs while the window of somebody is open: the buttons most of all, then the own cards, the top line, the board. */
-const KEEP_CLEAR = [['.m-dock-zone, .kyoto-action-dock, .kyoto-col, .kyoto-pre', 8], [HERO_CARDS, 6], ['.m-hud, .kyoto-turn-text', 1.5], ['.kyoto-board', 0.4]] as const;
+const KEEP_CLEAR = [['.m-dock-zone, .kyoto-action-dock, .kyoto-col, .kyoto-pre', 8], [HERO_CARDS, 12], ['.kyoto-turn-text', 8], ['.m-hud', 1.5], ['.kyoto-board', 0.4]] as const;
 
 interface Props {
   roomCode: string;

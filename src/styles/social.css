@@ -85,7 +85,8 @@
 .pw-close:focus-visible { outline: 2px solid var(--wood-hinoki); outline-offset: -4px; }
 
 .pw-figures { display: flex; flex-direction: column; margin: 10px 0 0; padding: 7px 0; border-top: 1px solid var(--line); }
-.pw-figures > div { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; padding: 3px 0; }
+/* The lines move together on a short screen, so the own cards stay free below the window. */
+.pw-figures > div { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; padding: clamp(1px, (var(--app-h) - 600px) / 50, 3px) 0; }
 .pw-figures dt { font-size: var(--text-13); line-height: 1.4; color: var(--ink-secondary); }
 .pw-figures dd { margin: 0; font-size: var(--text-13); line-height: 1.4; color: var(--ink-soft); text-align: right; }
 .pw-figures .lc-num { font-size: var(--text-13); font-weight: 500; color: var(--washi-bright); }
@@ -174,7 +175,7 @@
 /* Somebody waits for an answer: the one mark in the top line, in the red of the club. */
 .lc-friends-icon.is-waiting::after { content: ''; position: absolute; top: -2px; right: -4px; width: 7px; height: 7px; border: 2px solid var(--surface-deep); border-radius: 50%; background: var(--accent-vermilion); box-sizing: content-box; }
 .lc-friends-online { font-size: var(--text-13); font-weight: 500; color: var(--signal-win); }
-@media (max-width: 1180px) {
+@media (max-width: 1365px) {
   .lc-friends-word { display: none; }
 }
 @media (max-width: 900px), (pointer: coarse) {
@@ -283,9 +284,9 @@
   .friend-do .friend-btn { min-height: 44px; }
 }
 @media (max-height: 520px) and (orientation: landscape) {
-  .friends-body, .friends-body:not(:has(.party)) { flex-direction: row; overflow: hidden; }
-  .friends-list { flex: 1; overflow-y: auto; }
-  .party, .party:has(.party-seats) { flex: 0 0 256px; order: 0; overflow-y: auto; scrollbar-width: none; padding-bottom: 40px; }
+  .friends-body, .friends-body:not(:has(.party)) { flex-direction: row; overflow: hidden; -webkit-mask-image: none; mask-image: none; }
+  .friends-list { flex: 1; overflow-y: auto; -webkit-mask-image: linear-gradient(180deg, #000 calc(100% - 40px), transparent 100%); mask-image: linear-gradient(180deg, #000 calc(100% - 40px), transparent 100%); }
+  .party, .party:has(.party-seats) { flex: 0 0 256px; order: 0; gap: 8px; overflow-y: auto; scrollbar-width: none; padding-bottom: 14px; }
   .party-seats { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
 
@@ -317,6 +318,18 @@
   color: var(--ink-soft);
   font-family: var(--font-ui);
   pointer-events: auto;
+  animation: notice-in var(--dur-base) var(--ease-glide) backwards;
+}
+.notice.is-leaving { animation: notice-out var(--dur-base) ease forwards; }
+@keyframes notice-in {
+  from { opacity: 0; transform: translateY(-8px); }
+}
+@keyframes notice-out {
+  to { opacity: 0; transform: translateY(-6px); }
+}
+/* Without movement, but the end of the animation still takes the plate away. */
+@media (prefers-reduced-motion: reduce) {
+  .notice, .notice.is-leaving { animation-duration: 1ms; }
 }
 .notice:has(.notice-buttons) { padding-right: 8px; }
 .notice p { margin: 0; font-size: var(--text-13); font-weight: 500; line-height: 1.4; text-wrap: pretty; }

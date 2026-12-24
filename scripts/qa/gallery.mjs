@@ -117,6 +117,7 @@ const SCENES = {
   },
   'lobby-friends': (ctx) => friendsView(ctx, { friends: FRIENDS, requests: [{ id: 'r1', name: 'Paul_H', rp: 88 }], asked: [{ id: 'a1', name: 'NightOwl', rp: 903 }] }),
   'lobby-friends-party': (ctx) => friendsView(ctx, { friends: inParty, party: PARTY }),
+  'lobby-casual-party': (ctx) => lobby(ctx, { account: SIGNED_IN, social: { state: { ...NOBODY, friends: inParty, party: PARTY } } }),
   'lobby-friends-empty': (ctx) => friendsView(ctx, {}),
   'lobby-friends-guest': async (ctx) => { const page = await lobby(ctx, { social: { account: GUEST } }); await press(page, '[data-qa="friends-open"]'); await settle(page, 900); return page; },
   'lobby-friend-window': async (ctx) => { const page = await friendsView(ctx, { friends: FRIENDS }); await press(page, '[data-qa="friend-row"] .player-name'); await settle(page, 600); return page; },

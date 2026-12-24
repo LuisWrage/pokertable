@@ -24,8 +24,8 @@ export function placeWindow(anchor: Box, size: { width: number; height: number }
   const { width, height } = size;
   const inside = (at: number, length: number, room: number) => Math.round(Math.max(MARGIN, Math.min(at, room - length - MARGIN)));
   const middle = { left: anchor.left + anchor.width / 2 - width / 2, top: anchor.top + anchor.height / 2 - height / 2 };
-  const lefts = [anchor.left + anchor.width + GAP, anchor.left - GAP - width, middle.left, (view.width - width) / 2];
-  // Level with what was tapped, right below or above it, or up against the edge of something that has to stay free.
+  // Beside, below or above what was tapped, or up against the edge of something that has to stay free.
+  const lefts = [anchor.left + anchor.width + GAP, anchor.left - GAP - width, middle.left, (view.width - width) / 2, ...zones.flatMap((z) => [z.left + z.width + MARGIN, z.left - width - MARGIN])];
   const tops = [middle.top, anchor.top + anchor.height + GAP, anchor.top - GAP - height, ...zones.flatMap((z) => [z.top + z.height + MARGIN, z.top - height - MARGIN])];
   const cost = (box: Box) =>
     (HIDES_ANCHOR * overlap(box, anchor)) / Math.max(1, anchor.width * anchor.height) +
