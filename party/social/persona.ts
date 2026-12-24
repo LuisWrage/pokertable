@@ -7,6 +7,7 @@
  */
 import { HANDBOOK, type Line } from '../../src/challenges/handbook';
 import { rankedSessions, SEASON_CAST, seasonFieldAt } from '../../src/competitive/seasonField';
+import { highestTierFor, type TierId } from '../../src/competitive/tiers';
 import { evaluateHand } from '../../src/engine/pokerEngine';
 import type { BestHand, Career } from '../../src/social/career';
 import type { Presence } from '../../src/social/types';
@@ -217,9 +218,26 @@ export function rankPointsOf(name: string, now: number): number | null {
   return seasonFieldAt(now).find((p) => p.name === listed)?.rp ?? null;
 }
 
-/** For somebody met at a Competitive table who is not on the list: enough to sit there. */
-export function rankPointsAbove(name: string, floor: number): number | null {
-  return floor ? floor + Math.floor(seededRandom(`rank:${keyOf(name)}`)() * 240) : null;
+/**
+ * For somebody met at a Competitive table who is not on the list: RP of the league that plays there. `floor` is what
+ * the table takes, null away from Competitive.
+ */
+export function rankPointsAbove(name: string, floor: number | null): number | null {
+  return floor === null ? null : floor + Math.max(1, Math.floor(seededRandom(`rank:${keyOf(name)}`)() * 240));
+}
+
+/**
+ * Whether somebody of the roster sits down at a table now: 0 comes first (their friends see them at a table anyway),
+ * then 1, null not at all. At a Competitive table only the league it is made for plays (luis, 2026-12-24), so nobody
+ * in Bronze meets Gold there.
+ */
+export function turnFor(name: string, tier: TierId | null, now: number): number | null {
+  if (tier) {
+    const rp = rankPointsOf(name, now);
+    if (rp === null || highestTierFor(rp).id !== tier) return null;
+  }
+  const at = presenceOf(name, now);
+  return at === 'offline' ? null : at === 'table' ? 0 : 1;
 }
 
 /* ---------- what they answer ---------- */

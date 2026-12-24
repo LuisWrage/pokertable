@@ -163,7 +163,7 @@ export interface PlayerMeta {
 /** Somebody at the table as the worker gets to know them. Server only: the browser never learns who is simulated. */
 export type Seated = { name: string; here: VisitCount } & (
   | { kind: 'account'; accountId: string }
-  | { kind: 'simulated'; rpFloor: number }
+  | { kind: 'simulated'; rpFloor: number | null }
   | { kind: 'guest' });
 
 /** A spectator asked for a bot's seat during a hand: executed right after the hand. */

@@ -13,7 +13,7 @@ import { dayNumber, startOfDay } from '../utils/germanTime';
 import { normalOf, seededRandom } from '../utils/seededRandom';
 import { calculateSessionRpDelta } from './competitiveEngine';
 import { seasonAt, type Season } from './season';
-import { COMPETITIVE_TIERS, type CompetitiveTier, type TierId } from './tiers';
+import { COMPETITIVE_TIERS, highestTierFor, type CompetitiveTier, type TierId } from './tiers';
 
 export interface FieldPlayer {
   id: string;
@@ -80,9 +80,8 @@ interface Standing {
 
 /** The highest stake the RP open; now and then people sit down one lower. */
 function tierFor(rp: number, stepDown: boolean): CompetitiveTier {
-  let i = COMPETITIVE_TIERS.length - 1;
-  while (i > 0 && COMPETITIVE_TIERS[i]!.unlockRp > rp) i--;
-  return COMPETITIVE_TIERS[Math.max(0, i - (stepDown ? 1 : 0))]!;
+  const highest = highestTierFor(rp);
+  return stepDown ? COMPETITIVE_TIERS[COMPETITIVE_TIERS.indexOf(highest) - 1] ?? highest : highest;
 }
 
 /** The highest result on the way to `endBb`: maximum of a random walk with a known end, `u` in [0, 1) decides which. */

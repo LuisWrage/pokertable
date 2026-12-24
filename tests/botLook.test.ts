@@ -84,12 +84,12 @@ describe('bot looks (luis: "manche krass und manche weniger krass, manche nur 1"
 
   it('a simulated player shows the rim of the league the Rangliste gives them, or the hinoki', () => {
     const rows = buildSeasonLeaderboard(null, seasonFieldAt(DEC));
-    const rims = rows.filter((r) => r.rp > 0).map((r) => ({ want: `rim_${r.rank.id}`, rim: rimForPersona(r.name, DEC, 0).rim }));
+    const rims = rows.filter((r) => r.rp > 0).map((r) => ({ want: `rim_${r.rank.id}`, rim: rimForPersona(r.name, DEC, null).rim }));
     const worn = rims.filter((r) => r.rim);
     for (const { want, rim } of worn) expect(rim).toBe(want);
     expect(worn.length / rims.length).toBeGreaterThan(0.45);
     expect(worn.length / rims.length).toBeLessThan(0.75);
     // Somebody who is on no list has no league at a Casual table.
-    expect(rimForPersona('Niemand Bekanntes', DEC, 0)).toEqual({});
+    expect(rimForPersona('Niemand Bekanntes', DEC, null)).toEqual({});
   });
 });

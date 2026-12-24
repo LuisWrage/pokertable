@@ -78,6 +78,8 @@ Rangpunkte (RP) gibt es nur mit Konto, und nur der Server zählt sie. Wer an ein
 Anmeldung und sagt es dem Tisch; was der Browser behauptet, zählt nicht.
 
 - **Competitive** geht nur mit Konto. Den Platz vergibt immer die Tischsuche, ein ausgedachter Tisch-Code öffnet nichts.
+  Die simulierten Gegner kommen aus der Liga, für die der Tisch gemacht ist: Basalt Bronze, Aizome Silber, Hinoki Gold,
+  Shogun ab Platin (`turnFor` in `party/social/persona.ts`).
 - **Challenges** zählen an allen öffentlichen Tischen, Casual und Competitive, ab drei Spielern in der Hand. Private Runden
   zählen nicht, sonst könnten sich Freunde die Siege zuschieben, und die Einführungsrunde (`INTRO-…`) auch nicht: dort
   sitzen nur Bots, und niemand hat es eilig. Welche Hände, Stufen und Punkte es gibt, steht in

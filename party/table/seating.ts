@@ -288,7 +288,7 @@ export class Seating {
     const { name, accountId } = meta;
     const here = { ...meta.visit };
     if (accountId) return { kind: 'account', accountId, name, here };
-    if (meta.isBot) return { kind: 'simulated', name, rpFloor: this.table.competitiveTier()?.unlockRp ?? 0, here };
+    if (meta.isBot) return { kind: 'simulated', name, rpFloor: this.table.competitiveTier()?.unlockRp ?? null, here };
     return { kind: 'guest', name, here };
   }
 

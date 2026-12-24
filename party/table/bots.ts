@@ -151,7 +151,7 @@ export class Bots {
       ...(friend ? {} : { isBot: true, reservedForPlayerId: null }),
       // Some wear nothing, some one piece, some a whole set, and everybody always comes in the same look.
       ...lookForBot(name, this.table.now()),
-      ...rimForPersona(name, this.table.now(), tier?.unlockRp ?? 0),
+      ...rimForPersona(name, this.table.now(), tier?.unlockRp ?? null),
       ...(tier ? { isSimulatedOpponent: true } : {}),
     };
   }

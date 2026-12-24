@@ -417,7 +417,7 @@ describe('nothing on the wire tells who is simulated', () => {
     await befriend('ana', 'ben');
     await befriendListed('ana');
     const table = room('CASUAL-ABCDEFGH');
-    table.seats.set('seat-sim', { kind: 'simulated', name: listed, rpFloor: 0, here: { hands: 3, won: 1 } });
+    table.seats.set('seat-sim', { kind: 'simulated', name: listed, rpFloor: null, here: { hands: 3, won: 1 } });
     await page('ben');
     await page('ana');
     const [ben, sim] = [await friend('ana', 'ben'), await friend('ana', listed)];

@@ -200,7 +200,7 @@ describe('who sits there, for the player window', () => {
     await h.wait(12_000);
     const id = (name: string) => h.state().seats.find((s) => s?.name === name)!.playerId;
     expect(h.table.whoIs(id('ana'))).toEqual({ kind: 'guest', name: 'ana', here: { hands: 0, won: 0 } });
-    expect(h.table.whoIs(id('Mina'))).toMatchObject({ kind: 'simulated', name: 'Mina', rpFloor: 0 });
+    expect(h.table.whoIs(id('Mina'))).toMatchObject({ kind: 'simulated', name: 'Mina', rpFloor: null });
     expect(h.table.whoIs('nobody')).toBeNull();
     await h.send('ana', { type: 'host:setFillBots', enabled: true });
     const bot = h.state().seats.find((s) => s?.isBot)!;

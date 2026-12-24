@@ -106,8 +106,8 @@ export function lookSeed(key: string): number {
 const RIM_SHARE = 0.6;
 
 /** The league rim of somebody who stands for a person: the league their player window and the Rangliste show. */
-export function rimForPersona(name: string, now: number, unlockRp: number): Pick<CosmeticLoadout, 'rim'> {
-  const rp = rankPointsOf(name, now) ?? rankPointsAbove(name, unlockRp);
+export function rimForPersona(name: string, now: number, rpFloor: number | null): Pick<CosmeticLoadout, 'rim'> {
+  const rp = rankPointsOf(name, now) ?? rankPointsAbove(name, rpFloor);
   if (!rp || seededRandom(`rim:${name.toLowerCase()}`)() >= RIM_SHARE) return {};
   const league = leagueAt(rp, now);
   return league ? { rim: rimOf(league) } : {};

@@ -112,6 +112,11 @@ export function getTier(id: TierId): CompetitiveTier {
   return t;
 }
 
+/** The highest tier these RP open. Each tier is the table of a league: Bronze, Silber, Gold, and from Platin on. */
+export function highestTierFor(rp: number): CompetitiveTier {
+  return COMPETITIVE_TIERS.filter((t) => rp >= t.unlockRp).at(-1) ?? COMPETITIVE_TIERS[0]!;
+}
+
 /* ------------------------------------------------------------------------------------------ */
 /* Season ranks                                                                                */
 /* ------------------------------------------------------------------------------------------ */

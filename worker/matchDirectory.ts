@@ -12,9 +12,8 @@ import { CasualPool, type CasualReport } from '../party/matchmaking/casualPool';
 import { MatchRateLimit } from '../party/matchmaking/rateLimit';
 import { RegularLeases, type LeaseSnapshot } from '../party/matchmaking/regularLeases';
 import { ROSTER } from '../party/botNames';
-import { presenceOf, rankPointsOf } from '../party/social/persona';
+import { presenceOf, turnFor } from '../party/social/persona';
 import type { Presence } from '../src/social/types';
-import { getTier } from '../src/competitive/tiers';
 import { json, readJson } from '../party/http';
 import type { SqlStorageLike } from '../party/persistence/outbox';
 import { DurableObject } from 'cloudflare:workers';
@@ -68,19 +67,13 @@ export class MatchDirectory extends DurableObject<MatchEnv> {
   }
 
   /**
-   * Only who is around sits down somewhere, those first whom their friends see at a table anyway. At a Competitive table
-   * they also need the RP it takes.
+   * Only who is around sits down somewhere, and at a Competitive table only the league it is made for (`turnFor`).
    */
   async leaseRegulars(room: string, count: number, exclude: string[]): Promise<string[]> {
     const l = await this.regularLeases();
     const now = Date.now();
-    const bracket = bracketOfCode(room);
-    const unlock = bracket ? getTier(bracket.tierId).unlockRp : 0;
-    const names = l.lease(room, count, exclude, now, Math.random, (name) => {
-      const at = presenceOf(name, now);
-      if (at === 'offline' || (unlock && (rankPointsOf(name, now) ?? 0) < unlock)) return null;
-      return at === 'table' ? 0 : 1;
-    });
+    const tier = bracketOfCode(room)?.tierId ?? null;
+    const names = l.lease(room, count, exclude, now, Math.random, (name) => turnFor(name, tier, now));
     if (names.length) await this.saveLeases(l);
     return names;
   }
