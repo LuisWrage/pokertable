@@ -103,7 +103,7 @@ export function lessonWords(id: LessonId, state: PublicTableState, me: PublicSea
   switch (id) {
     case 'hello': return {
       title: `Ich bin ${CROUPIER_NAME}`,
-      text: ranked ? 'Hallo! Deine ersten Hände spielst du zum Üben, sie zählen noch nicht für die Rangpunkte.' : 'Hallo! Ich begleite dich durch deine ersten Hände.',
+      text: ranked ? 'Hallo! Deine ersten Hände spielst du zum Üben, sie zählen noch nicht für die Ranking Points.' : 'Hallo! Ich begleite dich durch deine ersten Hände.',
     };
     case 'blind': return blindWords(state, me);
     case 'cards': return cardWords(state, me);

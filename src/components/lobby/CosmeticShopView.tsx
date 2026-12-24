@@ -66,7 +66,7 @@ import AtelierTryOn, { type TryOnSpec } from './AtelierTryOn';
 
 
 const CATEGORY_LABEL: Record<string, string> = {
-  emote: 'Emote',
+  emote: 'Sticker',
   throw: 'Wurf',
   deck: 'Kartenrücken',
   rim: 'Liga-Rand',

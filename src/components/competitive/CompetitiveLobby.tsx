@@ -272,7 +272,7 @@ export default function CompetitiveLobby({ navigate, active, profile, name, onNe
               </span>
             ) : blocked === 'bankroll' ? (
               <span className="lc-context-note" data-qa="tier-locked-note">
-                Mindestens <Qty value={fmtInt(effMin)} unit="Chips" /> Bankroll
+                Mindestens <Qty value={fmtInt(effMin)} unit="Chips" /> nötig
               </span>
             ) : effMin > tier.minBuyIn ? (
               <span className="lc-context-note">

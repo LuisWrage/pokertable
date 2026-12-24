@@ -115,10 +115,10 @@ const BASE_STICKERS: StickerDef[] = [
   { id: 'thinking', label: 'Nachdenken', src: '/assets/emojis/thinking.webp', itemId: 'emote_think' },
   { id: 'laugh', label: 'Haha', src: '/assets/emojis/laugh.webp' },
   { id: 'cool', label: 'Pokerface', src: '/assets/emojis/cool.webp' },
-  { id: 'fire', label: 'On Fire', src: '/assets/emojis/fire.webp' },
-  { id: 'clap', label: 'Nice Hand', src: '/assets/emojis/clap.webp' },
-  { id: 'salt', label: 'Salty', src: '/assets/emojis/salt.webp' },
-  { id: 'skull', label: 'Bust', src: '/assets/emojis/skull.webp' },
+  { id: 'fire', label: 'Feuer', src: '/assets/emojis/fire.webp' },
+  { id: 'clap', label: 'Gute Hand', src: '/assets/emojis/clap.webp' },
+  { id: 'salt', label: 'Sauer', src: '/assets/emojis/salt.webp' },
+  { id: 'skull', label: 'Pleite', src: '/assets/emojis/skull.webp' },
 ];
 const CATALOG_STICKERS = ['nod', 'gg', 'tea_sip', 'fox_smirk', 'fan_hide', 'crane_clap', 'storm_cloud', 'lantern_glow', 'koi_splash', 'cat_wave'];
 export const STICKERS: readonly StickerDef[] = [
@@ -132,7 +132,8 @@ export const STICKERS: readonly StickerDef[] = [
 const stickerMap = new Map(STICKERS.map((s) => [s.id, s]));
 export const stickerById = (id: string): StickerDef | undefined => stickerMap.get(id);
 export const EMOTE_BAR_SIZE = 8;
-const DEFAULT_EMOTE_BAR: readonly string[] = BASE_STICKERS.map((s) => s.id);
+/** The stickers every player has from the start. */
+export const DEFAULT_EMOTE_BAR: readonly string[] = BASE_STICKERS.map((s) => s.id);
 
 export function canUseSticker(id: string): boolean {
   const s = stickerMap.get(id);

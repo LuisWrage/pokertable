@@ -1,4 +1,4 @@
-import emojiConfig from '../../shared/config/emojis.json';
+import { DEFAULT_EMOTE_BAR } from '../../shared/cosmetics/loadout';
 import type { CardCode, HandLogEntry } from '../../shared/types/protocol';
 import type { Reaction } from '../botProfile';
 import {
@@ -14,7 +14,7 @@ import type { HandState, PlayerMeta } from './model';
 import { isShowWindowOpen } from './reveal';
 import type { Table } from './table';
 
-const EMOJI_IDS = new Set<string>((emojiConfig as Array<{ id: string }>).map((e) => e.id));
+const EMOJI_IDS = new Set<string>(DEFAULT_EMOTE_BAR);
 
 /** What bots do besides playing: stickers, answers to stickers, earned tomatoes, showing cards after a fold-win. */
 export class BotSocial {
