@@ -56,13 +56,13 @@ const ACCOUNT_LABEL: Partial<Record<AccountStatus, string>> = { guest: 'Anmelden
 
 /**
  * Fullscreen lobby: the lit poker room fills the viewport and is the interface. One flat top line switches between
- * Casual, Competitive, Challenges, Rangliste and Shop; the two table views steer the room from an edge-anchored console at the
+ * Casual, Competitive, Challenges, Rangliste and Atelier; the two table views steer the room from an edge-anchored console at the
  * bottom, the reading views open as a frameless sheet in front of the dimmed room.
  */
 export default function Lobby({ navigate }: Props) {
   const [summary, setSummary] = useState<CompetitiveSummary | null>(() => readSummary());
   const [view, setViewState] = useState<LobbyView>(() => readLobbyView(deviceStore, !!readSummary()));
-  /** The table the room keeps showing behind Rangliste / Shop. */
+  /** The table the room keeps showing behind Rangliste / Atelier. */
   const [tableView, setTableView] = useState<'casual' | 'competitive'>(() => (view === 'casual' ? 'casual' : 'competitive'));
   // The window of a player, from the Rangliste or the list of friends. It belongs to the view it was opened in.
   const [player, setPlayer] = useState<OpenPlayer | null>(null);
@@ -108,7 +108,7 @@ export default function Lobby({ navigate }: Props) {
     setTableView('competitive');
   });
 
-  // The start page comes first; then the table, the shop and their pictures, so nothing pops in later.
+  // The start page comes first; then the table, the Atelier and their pictures, so nothing pops in later.
   useEffect(
     () =>
       afterPageLoad(() => {
@@ -141,7 +141,7 @@ export default function Lobby({ navigate }: Props) {
   );
   const rank = getRankForRp(profile.rp, position);
 
-  // Rangliste / Shop keep the last lit table behind them, stepped back.
+  // Rangliste / Atelier keep the last lit table behind them, stepped back.
   const stageScene = useMemo(() => {
     const lit = stageSceneFor(isTableView(view) ? view : tableView, competitivePreview, casualPreview);
     // The post-match screen also steps the room back, so nothing bright shines through its figures.
@@ -161,7 +161,7 @@ export default function Lobby({ navigate }: Props) {
     const measure = () => {
       setViewH(window.innerHeight);
       setTopHeight(top.getBoundingClientRect().height);
-      // A hidden dock measures 0: keep the last height, so the room behind Rangliste / Shop stays where it was.
+      // A hidden dock measures 0: keep the last height, so the room behind Rangliste / Atelier stays where it was.
       const h = dock.getBoundingClientRect().height;
       if (h > 0) setDockHeight(h);
     };

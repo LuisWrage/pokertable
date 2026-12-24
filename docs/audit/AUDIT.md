@@ -220,7 +220,7 @@ Beurteilt nur anhand von Bildern: 24 Bildschirme in 16 Größen (`scripts/qa/gal
 
 | Kennung | Schwere | Befund und Beleg | Lösung | Status |
 | --- | --- | --- | --- | --- |
-| G-1 | niedrig | Nicht benutzte Dateien: `kyoto-indigo.css`, `Emblem.tsx`, `RankProgress.tsx`, `ActionPlaque.tsx`, `stake-tiers.json`, `cutout-raster.cjs`, `bot-life-local.mjs`, `regular-names-local.mjs`. | Löschen. | behoben (`stake-tiers.json`, `cutout-raster.cjs`, `bot-life-local.mjs` und `regular-names-local.mjs` werden doch gebraucht und bleiben) |
+| G-1 | niedrig | Nicht benutzte Dateien: `kyoto-indigo.css`, `Emblem.tsx`, `RankProgress.tsx`, `ActionPlaque.tsx`, `stake-tiers.json`, `cutout-raster.cjs`, `bot-life-local.mjs`, `regular-names-local.mjs`. | Löschen. | behoben (`cutout-raster.cjs`, `bot-life-local.mjs` und `regular-names-local.mjs` werden doch gebraucht und bleiben; `stake-tiers.json` ist seit Runde 2 weg) |
 | G-2 | niedrig | 19 Exporte, die niemand benutzt; 294 überflüssige `export`. | Entfernen. | behoben |
 | G-3 | niedrig | Rund 379 tote CSS-Regeln (etwa 1.560 Zeilen), vor allem `kyoto-lobby.css`, `kyoto-competitive.css`, `kyoto-indigo.css`. | Entfernen, mit Bildvergleich. | behoben |
 | G-4 | mittel | CSS-Reihenfolge hängt am JavaScript-Import; Korrekturschichten (`kyoto-polish`, `kyoto-feel`, `kyoto-ingame`, `kyoto-atmosphere`) überschreiben `table.css` und `hud.css`, 27 Regeln mit widersprüchlichen Werten. | Eine Einstiegsdatei mit fester Reihenfolge, Schichten einarbeiten. | behoben (eine Einstiegsdatei, 27 → 17 Dateien, jede nach ihrem Inhalt benannt) |
@@ -348,7 +348,7 @@ Diese Punkte habe ich nicht selbst entschieden. Zu jedem steht, was ich empfehle
 **Bevor fremde Leute die Seite benutzen**
 
 1. **Simulierte Spieler** (H-15, B-18). Die Saison-Rangliste besteht aus erfundenen Spielern, und an öffentlichen Tischen sitzen Bots, die nicht als Bots gekennzeichnet sind. Seit dem 24.12.2026 kann man sie auch als Freunde hinzufügen und einladen. Am 24.12.2026 hat Luis entschieden, dass auch die letzten Bots kein Schild mehr tragen und im Spielerfenster wie jeder Spieler aussehen. *Empfehlung vor dieser Entscheidung:* vor dem Start für Fremde beides sichtbar machen: unter der Rangliste ein Satz „Simulierte Saison“ und am Platz ein kleines Zeichen „Bot“. Solange niemand etwas bezahlt oder gewinnt, reicht das. Sobald Preise oder Geld an einem Platz hängen, müssen es echte Ergebnisse sein.
-2. **Impressum und Datenschutz** (H-14). Ein Impressum fehlt. Die Datenschutzseite nennt nicht, dass je Hand Chips und Uhrzeit gespeichert werden und wie lange. *Empfehlung:* beides mit einem Anwalt oder einem geprüften Generator fertig machen, bevor du die Seite bewirbst. Ich bin kein Anwalt.
+2. **Impressum und Datenschutz** (H-14). Ein Impressum fehlt. Die Datenschutzseite stimmt bei Konto, Freunden und Zahlen mit dem Code überein, nennt aber nicht, dass je Hand Chips und Uhrzeit gespeichert werden und wie lange. *Empfehlung:* beides mit einem Anwalt oder einem geprüften Generator fertig machen, bevor du die Seite bewirbst. Ich bin kein Anwalt.
 3. **Durchgestrichene Preise im Shop** (H-5, D-49, D-63). Sets zeigen durchgestrichen die Summe ihrer Einzelpreise, obwohl die noch nie jemand bezahlt hat, und Einzelteile zeigen einen durchgestrichenen Preis neben „gratis“. *Empfehlung:* weglassen. Mit echten Zahlungen kann so eine Angabe Ärger machen.
 4. **Der Kontostand liegt im Browser** (B-15). Wer sich auskennt, kann ihn dort ändern. Rangpunkte zählt der Server im Konto. *Empfehlung:* so lassen, solange es Spielgeld ist, und auf den Server holen, bevor Coins Geld kosten.
 
@@ -394,3 +394,15 @@ Was hier kein Testrechner zeigen kann. Am besten auf einem iPhone mit Safari, ei
 7. **Zum Startbildschirm hinzufügen und öffnen:** ohne Adressleiste, quer und hochkant (E-1).
 8. **Desktop, mehrere Folds hintereinander:** Die Karten gleiten ohne Ruckeln (F-1).
 9. **Anmelden mit Google und mit Discord**, abmelden, wieder anmelden: Name und Aussehen sind noch da.
+
+Neu seit Runde 2:
+
+10. **iPhone, App wechseln und zurück:** Der Ton ist wieder da, ohne dass du etwas antippst außer dem nächsten Knopf.
+11. **iPhone, nach einem Fold:** Ein Tipp auf deine gefoldeten Karten deckt sie nur für dich auf, ein zweiter wieder zu.
+12. **„Nächster Tisch“ hochwischen**, auch halb und wieder zurück: Der Boden steht still, der Tisch folgt dem Finger, halb zurück bleibt alles.
+13. **Neuer Spieler am Handy** (privates Fenster, öffentliche Runde): Floppy verdeckt nie einen Knopf oder deine Karten, sein Zettel ist ganz zu sehen.
+14. **Zwei Handys mit zwei Konten:** Freund hinzufügen, zur Party einladen, an einen Tisch setzen. Der andere kommt nach und findet einen Stuhl.
+15. **Spielerfenster am Handy**, hochkant und quer: Es liegt nie auf deinen Karten oder Knöpfen, ein Tipp daneben schließt es.
+16. **Öffentlicher Tisch mit „Drei Karten“, du bist Dealer:** Die Frage und die drei Karten sind ganz zu sehen, auch quer.
+17. **Tablet hochkant und quer:** Der Tisch füllt die Breite, Namen sind gut lesbar.
+18. **Liga-Rand und „Heritage Grün“ am echten Bildschirm:** Die Ränder wirken wie mattes Metall, nichts flimmert.

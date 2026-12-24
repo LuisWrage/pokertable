@@ -39,11 +39,14 @@ Die Buchstaben sind die Prüfbereiche des Auftrags, `2` steht für die zweite Ru
 
 | Kennung | Schwere | Befund und Beleg | Ursache | Lösung | Status |
 | --- | --- | --- | --- | --- | --- |
-| 2B-1 | hoch | RP und Challenges einer Hand gingen verloren, wenn die Datenbank länger als 40 s nicht antwortete oder der Tisch in dieser Zeit neu startete (`worker/index.ts`). | Offene Buchungen lagen nur im Speicher und wurden dreimal versucht. | Sie liegen im Speicher des Tisches und werden wiederholt, bis sie angekommen sind; jede trägt einen Schlüssel und zählt genau einmal. | behoben, `tests/keptBookings.test.ts` |
+| 2B-1 | hoch | RP und Challenges einer Hand gingen verloren, wenn die Datenbank länger als 40 s nicht antwortete oder der Tisch in dieser Zeit neu startete (`worker/index.ts`). | Offene Buchungen lagen nur im Speicher und wurden dreimal versucht. | Sie liegen im Speicher des Tisches und werden bis zu 14 Tage wiederholt; jede trägt einen Schlüssel und zählt genau einmal. | behoben, `tests/keptBookings.test.ts` |
 | 2B-2 | mittel | Die Zufallshände kannten weder Freunde noch Look noch das Weggehen mitten in der Hand. | Seit Runde 1 nicht mitgewachsen. | `tests/handSimulation.test.ts` spielt das jetzt mit. 9.800 Hände ohne Fehler. | behoben |
 | 2B-3 | niedrig | Jahreswechsel, Zeitumstellung, Saisonende: gerechnet wird richtig, für die Woche über Neujahr fehlte ein Test. | – | Test ergänzt (`tests/germanTime.test.ts`). | Fehlalarm |
 | 2B-4 | niedrig | Wird ein Konto gelöscht, während der Spieler noch sitzt, laufen seine Buchungen ins Leere. | Es gibt kein Ziel mehr. | – | bleibt (so gewollt: gelöscht ist gelöscht) |
 | 2B-5 | mittel | Zwei eigene Konten an einem öffentlichen Tisch können sich Siege zuschieben und damit RP verdienen. | RP zählen gewonnene Hände, nicht wer dagegen sitzt. | Vorschlag in den offenen Fragen. | Frage |
+| 2B-6 | hoch | Traf eine nachgeholte Buchung nach Mitternacht ein, sprang der Tagesstand zurück, und dieselbe Challenge zahlte noch einmal RP. Entstanden durch 2B-1, gefunden von der unabhängigen Endprüfung. | Jede Buchung setzte Tag und Woche auf ihren eigenen Zeitpunkt. | Ein vergangener Tag ersetzt nie den laufenden. | behoben, `tests/challengeProgress.test.ts` (vorher rot) |
+| 2B-7 | mittel | Bei einem langen Ausfall mit vielen offenen Buchungen wartete der Tisch auf jede einzeln, je 40 s; der nächste Wecker stand erst danach. | – | Nach drei Konten ohne Antwort wartet der Rest, der Wecker steht vorher, die älteste kommt zuerst. | behoben, `tests/keptBookings.test.ts` (vorher rot) |
+| 2B-8 | niedrig | Einführungsrunde ausnutzen, Tisch-Skin oder Liga-Rand fälschen. | – | Einführungsrunden zählen nichts (`introTable.test.ts`), einen Rand trägt nur ein Konto, das die Liga erreicht hat (`challengeTable.test.ts`), unbekannte Skins werden zum Haus-Tisch (`tableSkin.test.ts`). | Fehlalarm |
 
 ### C. Freunde, Party und Spielerfenster
 
@@ -56,7 +59,7 @@ Die Buchstaben sind die Prüfbereiche des Auftrags, `2` steht für die zweite Ru
 | 2C-5 | mittel | Einladungen hatten kein Limit: man konnte jemanden pausenlos anklingeln. | – | 60 je Stunde. | behoben, Test „does not ring somebody by the hundred“ |
 | 2C-6 | mittel | Nach dem Abmelden blieb die Live-Verbindung offen und zeigte weiter Freunde und Einladungen, auch in anderen Tabs. | Niemand sagte dem SocialHub Bescheid. | Abmelden schließt die Verbindungen des Kontos; wer noch angemeldet ist, kommt sofort wieder. Andere Tabs werden zum Gast. | behoben, Test „ends when somebody signs out…“ |
 | 2C-7 | mittel | `/api/players/profile` ging ohne Anmeldung und ohne Bremse. Jeder erfundene Tischcode weckte einen neuen Tisch. | – | 90 Fenster je Minute und Adresse. | behoben, Test „can be opened only so often from one address“ |
-| 2C-8 | mittel | Wer annimmt, konnte über die Höchstzahl von 100 Freunden kommen. | Geprüft wurde nur beim Fragen. | Auch beim Annehmen, mit dem Satz „Mehr passen gerade nicht“. | behoben, Test „are not more than fit on a list“ |
+| 2C-8 | mittel | Wer annimmt, konnte über die Höchstzahl von 100 Freunden kommen. | Geprüft wurde nur beim Fragen. | Auch beim Annehmen, und wer gefragt wurde, zählt schon als Platz: sagten alle zu, waren es sonst mehr. | behoben, zwei Tests: Test „are not more than fit on a list“ |
 | 2C-9 | niedrig | Freunde ohne gewertete Hand hatten auf der Leitung `null` RP, wenn sie simuliert waren, und 0, wenn es ein Konto war. Damit ließ sich ein Bot erkennen. | Zwei Quellen, zwei Schreibweisen. | Immer 0. | behoben |
 | 2C-10 | niedrig | Ein neunter Tab verdrängte den ältesten, der sich sofort wieder verband: endloser Wechsel. Ein eingeschlafenes Handy blieb „online“. | Kein eigener Schließgrund; keine Prüfung, ob die Seite noch antwortet. | Verdrängte Tabs verbinden sich erst, wenn man zu ihnen zurückkehrt. Stumme Leitungen werden geschlossen. | behoben, zwei Tests |
 | 2C-11 | mittel | Wer auf einem Gerät nur den Namen ändert, schickt danach den alten Look zurück und löscht damit den neuen vom anderen Gerät (`src/account/accountSync.ts`). | Die Antwort des Servers wurde gemerkt, aber nicht angezogen. | Ein unveränderter Look übernimmt den des Kontos. | behoben, Test „takes over a look chosen on another device…“ |
@@ -111,7 +114,7 @@ Die Buchstaben sind die Prüfbereiche des Auftrags, `2` steht für die zweite Ru
 | 2H-2 | mittel | Kein Werkzeug fand vergessene Antworten des Servers. | ESLint lief ohne Typen. | `oxlint` mit Typen: keine gefunden. Dauer 5 s. | behoben |
 | 2H-3 | niedrig | 189 unbenutzte Exporte, eine unbenutzte Datei, Helfer für Coins, die nur ihr Test aufrief. | – | Entfernt; `knip` meldet neue. | behoben |
 | 2H-4 | niedrig | Sieben Zufallsgeneratoren, vier doppelte Dateinamen, zwei Listen der Sticker. | – | Je einer; dieselben Zahlenreihen wie vorher. | behoben |
-| 2H-5 | niedrig | 182 halb durchsichtige Farben standen als Zahl neben ihrem Namen. | Der Test prüfte nur deckende Farben. | Gemischt aus dem Namen. Bilder gleich, der Test lässt neue Zahlen nicht zu. | behoben |
+| 2H-5 | niedrig | 182 halb durchsichtige Farben standen als Zahl neben ihrem Namen. | Der Test prüfte nur deckende Farben. | Gemischt aus dem Namen. Bilder gleich, der Test lässt neue Zahlen nicht zu. Ausgenommen sind gezeichnete Stücke (`stickers.css`, `cosmetics.css`, `TableShowCards.tsx`). | behoben |
 | 2H-6 | niedrig | Ebenen (`z-index`) standen als lose Zahlen in mehreren Dateien. | – | Zwei Listen, der Test hält sie fest. | behoben |
 | 2H-7 | niedrig | G-18: `lobbyCraft.css` 1.431 Zeilen, `hud.css` 953, `portrait.css` 749, Atelier 730, Handy-Tisch 720, `RoomShell.tsx` 702. | – | Entlang der vorhandenen Abschnitte geteilt. Das gebaute CSS ist Byte für Byte dasselbe. Größte Datei jetzt 679 Zeilen (`seats.css`). | behoben |
 | 2H-8 | niedrig | 35 Kreise zwischen Dateien, 18 doppelte Stellen (0,64 %), 10-mal `as unknown as`. | Kreise bestehen nur aus Typen; Zuweisungen stehen an der Grenze zu Cloudflare und zu Browser-Schnittstellen. | – | Fehlalarm |
@@ -145,10 +148,13 @@ Die Buchstaben sind die Prüfbereiche des Auftrags, `2` steht für die zweite Ru
 | 2L-1 | mittel | Der Sicherheitskopf erlaubte Verbindungen zu jedem fremden WebSocket-Server (`connect-src 'self' wss:`). | Zu weit gefasst. | Nur noch die eigene Adresse. Eine eigene Domain muss dort eingetragen werden. | behoben, `public/_headers` |
 | 2L-2 | mittel | Konto, Freunde, Party und Anmeldung hatten kein Limit für schreibende Anfragen. | – | 120 je Minute und Adresse (`worker/addressBudget.ts`). | behoben |
 | 2L-3 | niedrig | Zwölf Tabellen werden von keinem Code benutzt: `orders`, `order_lines`, `provider_events`, `reversals`, `fulfilled`, `listings`, `catalog_versions`, `daily_rotation`, `pass_claims`, `pass_milestones`, `link_history`, `identities_v`. | Vorarbeit für einen echten Shop. | Nichts geändert. Vorschlag in den offenen Fragen. | Frage |
-| 2L-4 | niedrig | Datenschutzseite gegen den Code gelesen: Freundeslisten, Zahlen je Konto, „wer ist online“, die letzten 24 Buchungen. | – | Stimmt überein. | Fehlalarm |
+| 2L-4 | niedrig | Datenschutzseite gegen den Code gelesen: Freundeslisten, Zahlen je Konto, „wer ist online“, die letzten 24 Buchungen stimmen. Es fehlt, dass je Hand am Competitive-Tisch Chips und Uhrzeit gespeichert werden und wie lange. | – | Nur gemeldet (Rechtliches), offene Frage 2. | Frage |
+| 2L-5 | niedrig | Migrationen 0009 bis 0011 gegen den Code gelesen: Spalten, Grenzen und Löschen mit dem Konto. | – | Passen zusammen. | Fehlalarm |
+| 2L-6 | niedrig | Lässt sich ein Fehler nachvollziehen? 18 Stellen im Server schreiben eine Zeile mit Ereignis und Tischcode, ohne Karten und Namen (`worker/logFailure.ts`). | – | Reicht. | Fehlalarm |
 
 ## Beobachtungen ohne Handlungsbedarf
 
 - Ein neues Konto auf einem Gerät übernimmt Name und Look, die dort schon gewählt waren.
 - Etwa 70 statt der angestrebten 90 Prozent der Bots an öffentlichen Tischen tragen einen der wiederkehrenden Namen.
+- `bot-life-local.mjs` (vier Minuten zuschauen und zählen) und `regular-names-local.mjs` (braucht eine leere Besetzung) laufen absichtlich nicht mit `run-all`; beide habe ich von Hand laufen lassen.
 - Zwei Prüfskripte schlugen falsch an: `gallery.mjs` hatte eine erfundene Tischadresse, und die Lobby-Prüfungen hingen davon ab, ob nebenbei `npm run dev` lief. Beides ist behoben.

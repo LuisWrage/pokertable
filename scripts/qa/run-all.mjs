@@ -43,7 +43,7 @@ const CHECKS = [
   ['', 'public-table'],
   [ALONE, 'table-swipe'],
   [CORE, 'floppy', '393x852:6'],
-  ['', 'floppy', '360x740:9,844x390:6,1024x768:9,1440x900:6', 'hand'],
+  [ALONE, 'floppy', '360x740:9,844x390:6,1024x768:9,1440x900:6', 'hand'],
   ['', 'floppy', '1440x900:6', 'understood'],
   ['', 'settlement-pause'],
   ['', 'winner-identity'],

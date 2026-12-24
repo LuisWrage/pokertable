@@ -12,8 +12,8 @@ Löschen von Daten entscheidet immer luis.
 | Challenges für Tag, Woche und Saison, die Rangpunkte bringen | gebaut (`shared/challenges/`) |
 | Coins, tägliche Belohnung, Club-Pot, Rake | nicht gebaut |
 
-Die Rechenhilfen dafür liegen schon bereit und werden getestet: `shared/engine/economyHooks.ts` und
-`shared/types/economy.ts`. Die Salon-Namen unten stammen aus der Zeit vor dem Look „Kyoto Indigo“.
+Bereit liegen nur der Rake und die Schnittstelle zu einem Guthaben (`shared/engine/economyHooks.ts`,
+`shared/types/economy.ts`), beide getestet und ausgeschaltet. Die Salon-Namen unten stammen aus der Zeit vor dem Look „Kyoto Indigo“.
 
 ---
 

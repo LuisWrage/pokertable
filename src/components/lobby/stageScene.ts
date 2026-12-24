@@ -26,7 +26,7 @@ export interface CasualPreview {
 
 export interface StageScene {
   mode: 'casual' | 'competitive';
-  /** `dimmed`: Rangliste / Shop are in front, the room steps back. */
+  /** `dimmed`: Rangliste / Atelier are in front, the room steps back. */
   focus: 'table' | 'dimmed';
   /** Name woven into the felt; `signetBlinds` is the number part, set in the mono face. */
   signetName: string;
@@ -123,7 +123,7 @@ const blinds = (sb: number, bb: number) => `${sb}/${bb}`;
 
 export function stageSceneFor(view: LobbyView, competitive: CompetitivePreview, casual: CasualPreview): StageScene {
   const focus = view === 'casual' || view === 'competitive' ? 'table' : 'dimmed';
-  // Rangliste / Shop keep the last table that was lit: Competitive unless the player came from Casual.
+  // Rangliste / Atelier keep the last table that was lit: Competitive unless the player came from Casual.
   if (view === 'casual') {
     return {
       mode: 'casual',
