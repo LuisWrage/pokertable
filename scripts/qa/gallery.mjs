@@ -1,16 +1,19 @@
 /**
  * One picture of every main screen in every supported size, for before/after comparisons and design reviews.
- *   node scripts/qa/gallery.mjs [WxH,...|all] [scene,...|all] [tag]        scene "blueprint": the drawn benchmark
+ *   node scripts/qa/gallery.mjs [WxH,...|all] [scene,...|all] [tag] [read]   scene "blueprint": the drawn benchmark
+ * "read" also measures every text against what lies behind it and looks for buttons without a name (contrast.mjs).
  * Pictures land in <QA_OUT>/<tag>/<scene>/<WxH>.png. A page error or a missing screen fails the run.
  * QA_LANES (default 3) pages work side by side; QA_DPR=2 takes the desktop sizes sharp, for pictures a person looks at.
  */
 import { launch, openPage, MockRoom, BASE, riggedDeck, raiseThenFold, defaultPolicy, settle, shot } from './harness.mjs';
+import { hardToRead } from './contrast.mjs';
 import { CAREER, FRIENDS, ME, member, mockSocial, NOBODY, SIGNED_IN } from './social-mock.mjs';
 
 const ALL_SIZES = '360x740,375x667,393x852,402x874,440x956,667x375,844x390,852x393,956x440,768x1024,1024x768,1280x720,1366x768,1440x900,1920x1080,2560x1440';
 const arg = (i, all) => (!process.argv[i] || process.argv[i] === 'all' ? all : process.argv[i]);
 const sizes = arg(2, ALL_SIZES).split(',').map((s) => s.split('x').map(Number));
 const tag = process.argv[4] ?? 'gallery';
+const measuresText = process.argv[5] === 'read';
 
 const LONG = ['Maximilian-Alexan', 'Dr. Friederike W.', 'xX_RiverRat_Xx99', 'Jo', 'Wolfgang Amadeus', 'Li', 'Bartholomäus K.', 'Ann-Kathrin'].map((n) => n.slice(0, 16));
 const press = async (page, selector) => {
@@ -117,7 +120,7 @@ const SCENES = {
   'three-choice': async (ctx) => (await threeCardTable(ctx)).page,
   'three-choice-other': async (ctx) => {
     const { room, page } = await threeCardTable(ctx);
-    room.patch = (st) => ({ ...st, dealerSeatIndex: 2, dealChoice: { seatIndex: 2, playerId: st.seats[2].playerId, deadlineTs: st.dealChoice.deadlineTs } });
+    room.patch = (st) => ({ ...st, dealerSeatIndex: 2, dealChoice: st.dealChoice && { ...st.dealChoice, seatIndex: 2, playerId: st.seats[2].playerId } });
     room.resend();
     await settle(page, 900);
     return page;
@@ -350,6 +353,9 @@ const blueprint = async (ctx) => {
   return page;
 };
 
+/** A page that never answers fails its own scene, not the whole run. */
+const inTime = (step) => Promise.race([step, new Promise((_, no) => { setTimeout(() => no(new Error('no answer within 45 s')), 45_000).unref(); })]);
+
 const wanted = arg(3, Object.keys(SCENES).join(',')).split(',');
 const jobs = wanted.flatMap((name) => sizes.map(([w, h]) => ({ name, w, h })));
 const fails = [];
@@ -361,15 +367,16 @@ async function lane() {
     const pages = [];
     const ctx = { id, open: async (more = {}) => { const p = await openPage(browser, { w, h, dpr: Number(process.env.QA_DPR) || (w > 1000 ? 1 : 2), ...more }); pages.push(p); return p; } };
     try {
-      const page = await { ...SCENES, blueprint }[name](ctx);
-      await shot(page, `${tag}/${name}/${id}`);
+      const page = await inTime({ ...SCENES, blueprint }[name](ctx));
+      await inTime(shot(page, `${tag}/${name}/${id}`));
+      if (measuresText) fails.push(...(await inTime(hardToRead(page))).map((line) => `${name} ${id}: ${line}`));
       const errors = page.errors.filter((e) => !/404/.test(e));
       if (errors.length) fails.push(`${name} ${id}: ${errors[0].slice(0, 160)}`);
     } catch (e) {
       fails.push(`${name} ${id}: ${String(e).split('\n')[0].slice(0, 200)}`);
       if (pages[0]) await shot(pages[0], `${tag}/${name}/${id}-FAILED`).catch(() => {});
     }
-    for (const p of pages) await p.context().close();
+    for (const p of pages) await inTime(p.context().close()).catch(() => fails.push(`${name} ${id}: the page does not close`));
   }
 }
 await Promise.all(Array.from({ length: Number(process.env.QA_LANES ?? 3) }, lane));

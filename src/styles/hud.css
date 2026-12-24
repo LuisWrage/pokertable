@@ -63,7 +63,10 @@
   color: var(--ink-secondary);
 }
 .hud-note { margin: 0; color: var(--ink-secondary); font-size: var(--text-13); line-height: 1.45; }
-.hud-note--lg { font-size: var(--text-15); text-align: center; }
+/* Straight on the stone, without a plate: brighter than on one. */
+.hud-note--lg { color: var(--washi-dim); font-size: var(--text-15); text-align: center; }
+.hud-note--lg + .hud-btn-row { justify-content: center; }
+.hud-note--lg + .hud-btn-row .hud-btn--quiet { color: var(--washi-dim); }
 .hud-error { margin: 0; color: var(--signal-loss); font-size: var(--text-13); }
 @media (pointer: coarse), (max-width: 900px) {
   .hud-modal .hud-btn, .hud-modal .hud-field { min-height: 44px; }
@@ -234,7 +237,7 @@
   z-index: var(--layer-console);
   width: 232px;
   padding: 10px 12px;
-  background: rgba(22, 25, 32, 0.87);
+  background: color-mix(in srgb, var(--surface-0) 87%, transparent);
   border: 1px solid var(--wash-3);
   border-radius: var(--radius-panel);
   box-shadow: var(--shadow-mid);
@@ -294,7 +297,7 @@
   padding: 0 6px;
   border-radius: var(--radius-tag);
 }
-.kyoto-leaderboard-row.is-hero { background: rgba(36, 52, 76, 0.45); }
+.kyoto-leaderboard-row.is-hero { background: color-mix(in srgb, var(--indigo) 45%, transparent); }
 .kyoto-leaderboard-rank { font-family: var(--font-mono); font-size: var(--text-11); color: var(--ink-muted); }
 .kyoto-leaderboard-rank.is-first { color: var(--hinoki-pale); }
 .kyoto-leaderboard-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--text-13); color: var(--washi-dim); }
@@ -377,7 +380,7 @@
 .quick-size-amount.is-long { font-size: var(--text-11); letter-spacing: -0.03em; }
 .quick-size.is-active > * { color: inherit; }
 .kyoto-preset-btn:hover { background: var(--wash-3); color: var(--washi-ivory); }
-.kyoto-preset-btn.is-active { background: rgba(210, 194, 172, 0.16); color: var(--washi-bright); font-weight: 600; }
+.kyoto-preset-btn.is-active { background: color-mix(in srgb, var(--wood-hinoki) 16%, transparent); color: var(--washi-bright); font-weight: 600; }
 
 /* Red folds, blue checks and calls, orange bets and raises: matte fill, one fine outline, white text at 4.5:1 or
    better. The colours are shared with the phone buttons (.m-btn, portrait.css). */
@@ -405,7 +408,7 @@
 }
 .kyoto-btn-sub {
   margin-top: 1px;
-  color: rgba(255, 255, 255, 0.92);
+  color: var(--white);
   font-family: var(--font-mono);
   font-variant-numeric: tabular-nums;
   font-size: var(--text-13);
@@ -556,7 +559,7 @@
   inset: -1px;
   border: 1px solid var(--wood-hinoki);
   border-radius: var(--radius-fine);
-  background: rgba(210, 194, 172, 0.16);
+  background: color-mix(in srgb, var(--wood-hinoki) 16%, transparent);
   opacity: 0;
   pointer-events: none;
   animation: kyoto-stage-pulse 560ms ease-out 1;
@@ -578,7 +581,7 @@
   gap: 8px;
   height: 32px;
   padding: 0 13px;
-  background: rgba(22, 25, 32, 0.87);
+  background: color-mix(in srgb, var(--surface-0) 87%, transparent);
   border: 1px solid var(--wash-3);
   border-radius: var(--radius-ui);
   box-shadow: var(--shadow-mid);
@@ -591,15 +594,15 @@
   cursor: pointer;
   transition: border-color var(--dur-fast) ease, color var(--dur-fast) ease, background-color var(--dur-base) ease;
 }
-.kyoto-pre-toggle:hover { background: rgba(34, 40, 50, 0.92); border-color: var(--line-strong); color: var(--washi-bright); }
-.kyoto-pre-toggle.is-on { background: var(--indigo); border-color: rgba(147, 179, 219, 0.3); color: var(--white); }
+.kyoto-pre-toggle:hover { background: color-mix(in srgb, var(--surface-2) 92%, transparent); border-color: var(--line-strong); color: var(--washi-bright); }
+.kyoto-pre-toggle.is-on { background: var(--indigo); border-color: color-mix(in srgb, var(--bb-unit) 30%, transparent); color: var(--white); }
 .kyoto-pre-led { flex: none; width: 7px; height: 7px; border: 1px solid var(--ink-muted); border-radius: 2px; }
 .kyoto-pre-toggle.is-on .kyoto-pre-led { background: var(--signal-call); border-color: var(--signal-call); }
 /* All-in: one quiet line instead of the two toggles. */
 .kyoto-pre--whisper {
   display: block;
   padding: 7px 12px;
-  background: rgba(22, 25, 32, 0.87);
+  background: color-mix(in srgb, var(--surface-0) 87%, transparent);
   border: 1px solid var(--wash-3);
   border-radius: var(--radius-ui);
   color: var(--ink-secondary);
@@ -641,9 +644,9 @@
 /* "Du bist am Zug": white bold with the soft pulse on the inner span. */
 .kyoto-turn-text.is-hero { color: var(--white); font-size: clamp(17px, 1.45vw, 21px); font-weight: 700; }
 /* "<Name> ist am Zug": same type, a step smaller and warm ink, static. */
-.kyoto-turn-text.is-quiet { color: rgba(244, 238, 229, 0.82); font-size: clamp(16px, 1.35vw, 19px); font-weight: 700; }
+.kyoto-turn-text.is-quiet { color: color-mix(in srgb, var(--washi-bright) 82%, transparent); font-size: clamp(16px, 1.35vw, 19px); font-weight: 700; }
 /* "Showdown", "Warte auf Spieler": quietest, static. */
-.kyoto-turn-text.is-phase { color: rgba(237, 230, 216, 0.62); font-size: clamp(15px, 1.2vw, 17px); font-weight: 600; }
+.kyoto-turn-text.is-phase { color: color-mix(in srgb, var(--washi-ivory) 62%, transparent); font-size: clamp(15px, 1.2vw, 17px); font-weight: 600; }
 .kyoto-hero-turn-pulse {
   display: inline-block;
   animation: kyotoHeroTurnPulse 2.1s ease-in-out infinite;
@@ -678,7 +681,7 @@
   .kyoto-hud-head .kyoto-challenge-note li + li { display: none; }
 }
 .kyoto-challenge-count { font-family: var(--font-mono); font-size: var(--text-12); }
-.kyoto-challenge-rp { margin-left: 6px; font-weight: 600; color: var(--signal-win-soft); }
+.kyoto-challenge-rp { margin-left: 6px; font-weight: 600; color: var(--glow-win-bright); }
 @media (prefers-reduced-motion: reduce) {
   .kyoto-hero-turn-pulse { animation: none; opacity: 1; transform: scale(1); }
 }
@@ -762,7 +765,7 @@ body:has(.kyoto-sticker-menu.is-open) .is-mobile-landscape .kyoto-hero-bar { opa
   justify-content: center;
   height: 76px;
   margin: 0;
-  background: rgba(22, 25, 32, 0.87);
+  background: color-mix(in srgb, var(--surface-0) 87%, transparent);
   border: 1px solid var(--line);
   border-radius: var(--radius-panel);
   box-shadow: inset 0 1px 0 var(--wash-2), 0 2px 0 var(--surface-deep), 0 8px 18px rgba(0, 0, 0, 0.5);
@@ -795,7 +798,7 @@ body:has(.kyoto-sticker-menu.is-open) .is-mobile-landscape .kyoto-hero-bar { opa
 /* Slight fan that keeps rank + suit of both top-left corners fully readable. */
 .kyoto-reveal-card.is-left { z-index: 1; transform: rotate(-7deg); }
 .kyoto-reveal-card.is-right { z-index: 2; margin-left: -12px; transform: rotate(7deg); }
-.kyoto-reveal-btn:focus-visible { outline: 1px solid rgba(210, 194, 172, 0.72); outline-offset: 2px; }
+.kyoto-reveal-btn:focus-visible { outline: 1px solid color-mix(in srgb, var(--wood-hinoki) 72%, transparent); outline-offset: 2px; }
 .kyoto-reveal-btn:not(:disabled):active {
   transform: translateY(1.5px);
   box-shadow: inset 0 1px 0 var(--wash-2), 0 0.5px 0 var(--surface-deep), 0 3px 8px rgba(0, 0, 0, 0.4);
@@ -803,7 +806,7 @@ body:has(.kyoto-sticker-menu.is-open) .is-mobile-landscape .kyoto-hero-bar { opa
 /* Already on the felt: calm, disabled, small check top right. */
 .kyoto-reveal-btn.is-shown {
   opacity: 0.42;
-  border-color: rgba(210, 194, 172, 0.35);
+  border-color: color-mix(in srgb, var(--wood-hinoki) 35%, transparent);
   pointer-events: none;
   cursor: default;
 }
@@ -815,7 +818,7 @@ body:has(.kyoto-sticker-menu.is-open) .is-mobile-landscape .kyoto-hero-bar { opa
   height: 17px;
   border-radius: 50%;
   background: var(--surface-0);
-  border: 1px solid rgba(210, 194, 172, 0.35);
+  border: 1px solid color-mix(in srgb, var(--wood-hinoki) 35%, transparent);
 }
 /* check.svg strokes currentColor: tint it hinoki through a mask */
 .kyoto-reveal-check::after {
@@ -828,8 +831,8 @@ body:has(.kyoto-sticker-menu.is-open) .is-mobile-landscape .kyoto-hero-bar { opa
 }
 @media (hover: hover) {
   .kyoto-reveal-btn:not(:disabled):hover {
-    background: rgba(34, 40, 50, 0.94);
-    border-color: rgba(210, 194, 172, 0.48);
+    background: color-mix(in srgb, var(--surface-2) 94%, transparent);
+    border-color: color-mix(in srgb, var(--wood-hinoki) 48%, transparent);
   }
   .kyoto-reveal-btn:not(:disabled):hover .kyoto-reveal-lift { transform: translateY(-4px) scale(1.04); }
 }

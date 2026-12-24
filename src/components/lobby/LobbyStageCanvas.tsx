@@ -103,7 +103,7 @@ export default function LobbyStageCanvas({ scene, dockHeight, topHeight, paralla
               return <img key={i} className={`lc-stool${slot ? '' : ' is-away'}`} src={STOOL_SRC} alt="" draggable={false} style={style} />;
             })}
 
-            <div className="lc-signet">
+            <div className="lc-signet" aria-hidden="true">
               <span className="lc-signet-text" key={signet}>
                 {scene.signetName}
                 <span className="lc-signet-dot"> · </span>
