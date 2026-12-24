@@ -1,0 +1,117 @@
+/* The top line of the lobby: tabs, chips and RP, account. */
+
+/* ============================================================================ corner HUD (top) */
+.lc-top-wrap { position: absolute; top: 0; left: 0; right: 0; z-index: var(--layer-top); padding-top: env(safe-area-inset-top, 0px); }
+.lc-top {
+  display: grid;
+  grid-template-columns: minmax(max-content, 1fr) auto minmax(max-content, 1fr);
+  column-gap: clamp(16px, 2.8vw, 40px);
+  align-items: center;
+  height: 64px;
+  padding: 0 max(var(--lobby-edge), env(safe-area-inset-right, 0px)) 0 max(var(--lobby-edge), env(safe-area-inset-left, 0px));
+}
+.lc-brand { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.lc-brand-mark { display: block; flex: none; }
+.lc-brand-name { font-size: var(--text-16); font-weight: 700; letter-spacing: -0.02em; color: var(--washi-ivory); white-space: nowrap; }
+
+.lc-nav { display: flex; align-items: center; gap: clamp(22px, 3vw, 44px); }
+.lc-nav-item {
+  padding: 10px 0;
+  background: none;
+  border: 0;
+  border-radius: 0;
+  color: color-mix(in srgb, var(--washi-bright) 58%, transparent);
+  font-size: var(--text-14);
+  font-weight: 600;
+  letter-spacing: 0;
+  cursor: pointer;
+  transition: color var(--dur-base) ease;
+}
+.lc-nav-item:hover { color: color-mix(in srgb, var(--washi-bright) 88%, transparent); }
+.lc-nav-item.is-active { color: var(--washi-bright); }
+/* The only active marker: one precise 2px washi stroke directly under the word. */
+.lc-nav-word { position: relative; display: block; padding-bottom: 7px; }
+.lc-nav-word::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 2px;
+  background: var(--lc-washi);
+  transform: scaleX(0);
+  transform-origin: left center;
+  transition: transform var(--dur-slow) var(--lc-ease);
+}
+.lc-nav-item.is-active .lc-nav-word::after { transform: scaleX(1); }
+.lc-nav-item .lc-nav-word { translate: 0 3.5px; }
+/* Needs an account first: greyed out, with a lock after the word. It still opens and says what is missing. */
+.lc-nav-item.is-locked { display: inline-flex; align-items: center; gap: 5px; color: color-mix(in srgb, var(--washi-bright) 42%, transparent); }
+.lc-nav-item.is-locked:hover,
+.lc-nav-item.is-locked.is-active { color: color-mix(in srgb, var(--washi-bright) 60%, transparent); }
+
+/* Where the line gets tight the player's own name gives way, nothing else. */
+.lc-status { display: flex; align-items: center; justify-content: flex-end; gap: clamp(14px, 1.8vw, 24px); min-width: 0; }
+.lc-status > * { flex: none; }
+.lc-bankroll .lc-num { font-size: var(--text-14); font-weight: 500; color: var(--washi-bright); }
+.lc-bankroll .lc-qty-unit { font-size: var(--text-11); font-weight: 500; color: var(--ink-muted); }
+.lc-status > .lc-identity { flex: 0 1 auto; display: inline-flex; align-items: center; gap: 8px; min-width: 0; }
+.lc-identity > * { flex: none; }
+.lc-identity-rank { display: block; flex: none; }
+.lc-identity > .lc-name {
+  flex: 0 1 auto;
+  min-width: 4ch;
+  max-width: 16ch;
+  overflow: hidden;
+  padding: 1px 0;
+  background: none;
+  border: 0;
+  border-bottom: 1px solid transparent;
+  border-radius: 0;
+  color: var(--washi-bright);
+  font-size: var(--text-14);
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  cursor: text;
+  transition: border-color var(--dur-base) ease;
+}
+.lc-name:hover { border-bottom-color: var(--ivory-36); }
+.lc-name.is-empty { color: var(--ink-muted); }
+/* The name becomes editable in place: same type, one underline, no box. */
+.lc-name-edit {
+  min-width: 0;
+  padding: 1px 0;
+  background: none;
+  border: 0;
+  border-bottom: 1px solid var(--lc-line);
+  border-radius: 0;
+  color: var(--washi-bright);
+  font-family: var(--font-ui);
+  font-size: var(--text-14);
+  font-weight: 600;
+  outline: none;
+}
+.lc-name-edit::placeholder { color: var(--ink-muted); font-weight: 500; }
+.lc-identity-rp { color: var(--ink-muted); }
+.lc-identity-rp .lc-num { font-size: var(--text-12); }
+.lc-identity-rp .lc-qty-unit { font-size: var(--text-11); }
+
+@media (max-width: 1280px) {
+  .lc-top { grid-template-columns: max-content minmax(max-content, 1fr) minmax(0, max-content); }
+  .lc-nav { justify-self: center; }
+}
+@media (min-width: 901px) and (max-width: 1100px) {
+  .lc-brand-name { display: none; }
+}
+@media (max-width: 900px) {
+  .lc-top {
+    grid-template-columns: auto minmax(0, 1fr);
+    grid-template-rows: 50px 40px;
+    height: auto;
+  }
+  .lc-nav { grid-row: 2; grid-column: 1 / -1; justify-self: stretch; justify-content: space-between; gap: 8px; }
+  .lc-nav-item { padding: 8px 4px; }
+  .lc-status { gap: 12px; }
+  .lc-name-edit { font-size: var(--text-16); }
+}

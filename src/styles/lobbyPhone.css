@@ -1,0 +1,333 @@
+/* The lobby on phones and under fingers, upright and on the side. */
+
+/* ============================================================================ phones and touch: targets, rotation */
+
+@media (max-width: 900px), (pointer: coarse) {
+  /* Match choice: 44px touch rows; on narrow phones the two choices share the line and the status sits below. */
+  .lc-match { column-gap: 16px; row-gap: 0; }
+  .lc-match-options { gap: 14px; flex-wrap: wrap; }
+  .lc-match-option { display: inline-flex; align-items: center; min-height: 44px; padding: 0; font-size: var(--text-14); border-bottom: 0; text-decoration: none; }
+  .lc-match-option.is-active { text-decoration: underline 2px var(--tier-accent, var(--lc-line)); text-underline-offset: 7px; }
+  .lc-match .lc-text-btn { min-height: 44px; }
+}
+@media (max-width: 440px) {
+  /* Both choices on one line even at 375 px; the status line follows below. */
+  .lc-match-options { flex-wrap: nowrap; gap: 12px; }
+  .lc-match-option { font-size: var(--text-13); letter-spacing: 0; }
+}
+@media (max-width: 900px), (pointer: coarse) {
+  /* Every control answers on at least 44 x 44 CSS px; neighbouring targets never share a point. */
+  .lc-nav-item { display: inline-flex; align-items: center; justify-content: center; min-width: 44px; min-height: 44px; padding-block: 0; }
+  .lc-nav-item:first-child { justify-content: flex-start; padding-left: 0; }
+  .lc-nav-item:last-child { justify-content: flex-end; padding-right: 0; }
+    .lc-name { min-height: 44px; }
+  .lc-name-edit { min-height: 44px; }
+  /* The tab row is as tall as its targets, so the menu below starts under the tab line, not on it. */
+  .lc-top { grid-template-rows: 50px 44px; }
+  .lc-identity { gap: 6px; }
+  .lc-text-btn { min-height: 44px; }
+  /* Above the lines around them, whose letters reach a little past their own box. */
+  .lc-text-btn, .lc-match-option { position: relative; }
+  /* The 44px target takes the air above and below the line, not extra height. */
+  .lc-board-line .lc-text-btn { margin-block: -13px; }
+  .lc-tier { min-height: 46px; }
+  .lc-scale-track { height: 40px; }
+  .lc-scale-line, .lc-scale-fill { top: 19px; }
+  .lc-scale-tick { top: 16px; }
+  .lc-scale-marker { top: 11px; }
+  /* Touch: word above its number, so three stops fit side by side at full type size on the narrowest scale. */
+  .lc-scale-stops { margin: 0; column-gap: 8px; }
+  .lc-scale-stop { flex-direction: column; align-items: flex-start; gap: 0; min-width: 44px; height: 44px; padding-top: 2px; line-height: 15px; }
+  .lc-scale-stop.is-half { align-items: center; }
+  .lc-scale-stop.is-max { align-items: flex-end; }
+}
+@media (max-width: 900px) {
+  .lc-identity > .lc-name:not(.is-empty) { max-width: 11ch; }
+  /* Scrolled rows dissolve under the tab line instead of being cut hard right below it. */
+  .lc-dock--casual {
+    max-height: calc(var(--app-h) - var(--lobby-top, 94px) - 22px);
+    margin-inline: calc(-1 * var(--lobby-edge));
+    padding: 10px var(--lobby-edge) 0;
+    -webkit-mask-image: linear-gradient(180deg, transparent 0, #000 10px);
+    mask-image: linear-gradient(180deg, transparent 0, #000 10px);
+  }
+  /* While the name is being typed the wordmark steps back first; the emblem stays, the chips keep their place. */
+  .lc-top.is-editing .lc-brand-name { display: none; }
+  .lc-top.is-editing .lc-name-edit { max-width: 46vw; }
+}
+/* Five words and a lock on one phone line: the words get smaller, the targets keep their 44px. The emblem alone
+   stands for the club, so the numbers above keep their units. */
+@media (max-width: 400px) {
+  .lc-brand-name { display: none; }
+  .lc-nav { gap: 2px; }
+  .lc-nav-item { padding-inline: 0; font-size: var(--text-13); }
+}
+@media (max-width: 370px) {
+  .lc-nav-item { font-size: var(--text-12); }
+}
+
+/* Phone in landscape: one top line, the menu owns the room below it and scrolls inside when it has to. The table
+   picture has no room here and steps out (.is-cramped), so the heading never stands on top of it. */
+@media (max-height: 520px) and (orientation: landscape) {
+  .lc-stage { --dock-clear: var(--dock-h); }
+  .lc-top { grid-template-columns: auto 1fr auto; grid-template-rows: 48px; column-gap: 18px; height: auto; }
+  .lc-nav { grid-row: 1; grid-column: 2; justify-content: center; gap: clamp(10px, 1.6vw, 28px); }
+  .lc-status { grid-column: 3; }
+  .lc-brand-name, .lc-identity-rank { display: none; }
+  .lc-dock-wrap { padding-bottom: max(10px, env(safe-area-inset-bottom, 0px)); }
+  .lc-dock--casual,
+  .lc-dock--competitive { max-height: calc(var(--app-h) - var(--lobby-top, 48px) - 14px); overflow-y: auto; overscroll-behavior: contain; margin-inline: calc(-1 * var(--lobby-edge)); padding-inline: var(--lobby-edge); }
+  /* Competitive: stake list left, the chosen stake right; everything shrinks to the width that is there. */
+  .lc-dock--competitive { flex-direction: row; align-items: flex-end; gap: 20px; }
+  .lc-tiers { flex-direction: column; gap: 0; width: 216px; }
+  .lc-tier {
+    flex: none;
+    grid-template: 'mark name blinds' auto / 20px minmax(0, 1fr) auto;
+    align-content: center;
+    gap: 1px 10px;
+    height: auto;
+    padding: 0 0 0 14px;
+  }
+  .lc-tier.is-locked { grid-template-areas: 'mark name blinds' 'mark need blinds'; }
+  .lc-tier .kc-emblem { width: 20px; height: 20px; }
+  .lc-tier::before { left: 0; right: auto; top: 10px; bottom: 10px; width: 2px; height: auto; transform: scaleY(0); transform-origin: center; }
+  .lc-tier.is-active::before { transform: scaleY(1); }
+  .lc-tier-name { font-size: var(--text-14); }
+  .lc-tier-blinds { font-size: var(--text-13); }
+  .lc-tier-need { gap: 4px; font-size: var(--text-11); }
+  .lc-hero { flex: 1 1 0; gap: 8px; }
+  /* The unlock or reload line gets its own row under the stake: it never prints over the meta line. */
+  .lc-hero-head { flex-wrap: wrap; row-gap: 8px; }
+  .lc-hero-note { flex: 1 1 100%; justify-content: flex-start; padding: 0; }
+  .lc-hero-note:empty { display: none; }
+  .lc-hero-play { flex-direction: row; align-items: center; gap: 16px; }
+  .lc-hero-buyin { flex: 1 1 auto; gap: 20px; min-width: 0; }
+  .lc-buyin-value { min-width: 84px; }
+  .lc-scale { flex: 1 1 168px; width: auto; min-width: 168px; }
+  .lc-hero-play .lc-cta { flex: none; min-width: 148px; }
+}
+@media (max-height: 520px) and (orientation: landscape) and (max-width: 760px) {
+  .lc-top { column-gap: 8px; }
+  .lc-nav { gap: 6px; }
+  .lc-nav-item { padding-inline: 0; font-size: var(--text-12); }
+  .lc-status { gap: 8px; }
+  .lc-identity { gap: 2px; }
+  .lc-identity-rp { display: none; }
+  /* Narrow landscape: the scale gets the whole line, the action its own line below. */
+  .lc-hero-play { flex-wrap: wrap; justify-content: flex-end; gap: 6px 16px; }
+  .lc-hero-buyin { flex: 1 1 100%; }
+}
+
+/* --- Atelier: equip shelves (card back, stool frame) + the planned catalog as hairline rows --- */
+.lc-shelf-title { flex: none; margin: 26px 0 10px; font-size: var(--text-12); font-weight: 500; color: var(--ink-muted); }
+.lc-shelf-title:first-of-type { margin-top: 0; }
+.lc-shelf-note { flex: none; margin: -6px 0 10px; font-size: var(--text-12); color: var(--lc-dim); }
+.lc-vitrine--equip .lc-exhibit { height: clamp(132px, 20dvh, 190px); }
+.lc-vitrine--equip .lc-exhibit-card { height: 80%; rotate: -4deg; }
+.lc-vitrine--equip .lc-exhibit-card img { filter: none; }
+.lc-fach.is-locked { cursor: default; }
+.lc-fach.is-locked .lc-exhibit { opacity: 0.72; }
+.lc-vitrine--equip .lc-fach-price { white-space: nowrap; }
+.lc-fach-price s { color: var(--ink-muted); text-decoration-thickness: 1px; margin-right: 4px; }
+.lc-fach-status.is-worn { color: var(--washi-bright); }
+.lc-exhibit-stool { position: absolute; left: 50%; top: 52%; height: 72%; aspect-ratio: 1; translate: -50% -50%; }
+.lc-exhibit-stool img { display: block; width: 100%; height: 100%; filter: drop-shadow(0 10px 14px rgba(0, 0, 0, 0.55)); }
+.lc-stool-ring { position: absolute; inset: 9%; border-radius: 50%; border: 2px solid color-mix(in srgb, var(--frame-clay) 75%, transparent); }
+.lc-stool-ring[data-finish="frame_indigo_ink"] { border-color: color-mix(in srgb, var(--frame-ink) 85%, transparent); }
+.lc-stool-ring[data-finish="frame_weekpass_gold"] { border-color: color-mix(in srgb, var(--frame-gold) 90%, transparent); }
+.lc-fach:hover .lc-exhibit-stool { transform: translateY(-3px); }
+.lc-later { flex: none; margin: 0; padding: 0 0 40px; list-style: none; border-top: 1px solid var(--ivory-16); }
+.lc-later-row {
+  display: grid;
+  grid-template-columns: 120px minmax(0, 1fr) 90px 100px;
+  align-items: center;
+  min-height: 40px;
+  padding: 0 16px;
+  border-bottom: 1px solid var(--lc-hair-soft);
+  font-size: var(--text-14);
+  color: var(--ink-mid);
+}
+.lc-later-cat { font-size: var(--text-12); color: var(--ink-muted); }
+.lc-later-name { color: var(--ink-soft); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lc-later-price { text-align: right; font-size: var(--text-13); color: var(--rank-gold); }
+.lc-later-status { text-align: right; font-size: var(--text-12); color: var(--ink-secondary); }
+@media (max-width: 900px) {
+  .lc-vitrine--equip .lc-exhibit { width: 96px; height: 92px; }
+  .lc-vitrine--equip .lc-fach { min-height: 48px; }
+  .lc-later-row {
+    grid-template: 'name price' auto 'cat status' auto / minmax(0, 1fr) auto;
+    align-content: center;
+    gap: 2px 12px;
+    min-height: 56px;
+    padding: 0 8px;
+  }
+  .lc-later-name { grid-area: name; }
+  .lc-later-cat { grid-area: cat; }
+  .lc-later-price { grid-area: price; }
+  .lc-later-status { grid-area: status; }
+}
+
+/* Atelier, round 2: object shelves (throws, badges, titles), floor, sticker tray editor */
+.lc-vitrine--small .lc-exhibit { height: clamp(96px, 14dvh, 128px); }
+.lc-vitrine--equip { grid-auto-rows: auto; }
+.lc-vitrine--equip .lc-fach:nth-child(4n + 1) { border-left: 0; }
+.lc-vitrine--equip .lc-fach:nth-child(n + 5) { border-top: 1px solid var(--lc-hair); }
+.lc-exhibit-object { position: absolute; left: 50%; top: 52%; height: 70%; aspect-ratio: 1; translate: -50% -50%; object-fit: contain; filter: drop-shadow(0 8px 12px rgba(0, 0, 0, 0.5)); }
+.lc-fach:hover .lc-exhibit-object { transform: translateY(-3px); }
+.lc-exhibit-word { position: absolute; inset: 0; display: grid; place-items: center; font-size: var(--text-15); font-weight: 600; color: var(--wood-hinoki); }
+.lc-exhibit-floor { position: absolute; inset: 14% 10%; width: 80%; height: 72%; object-fit: cover; border-radius: var(--radius-fine); filter: brightness(1.15); }
+.lc-exhibit-table { position: absolute; left: 50%; top: 52%; width: 82%; height: auto; translate: -50% -50%; filter: drop-shadow(0 8px 12px rgba(0, 0, 0, 0.55)); }
+.lc-fach:hover .lc-exhibit-table { transform: translateY(-3px); }
+.lc-emote-bar { flex: none; display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); border-top: 1px solid var(--ivory-16); border-bottom: 1px solid var(--lc-hair); }
+.lc-emote-slot {
+  position: relative;
+  display: grid;
+  place-items: center;
+  min-height: 76px;
+  padding: 8px 0;
+  background: none;
+  border: 0;
+  border-left: 1px solid var(--lc-hair);
+  border-radius: 0;
+  cursor: pointer;
+}
+.lc-emote-slot:first-child { border-left: 0; }
+.lc-emote-slot img { width: 52px; height: 52px; }
+.lc-emote-slot::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -1px;
+  height: 2px;
+  background: var(--lc-washi);
+  transform: scaleX(0);
+  transition: transform var(--dur-slow) var(--lc-ease);
+}
+.lc-emote-slot.is-picked::after { transform: scaleX(1); }
+.lc-emote-key { position: absolute; left: 8px; top: 6px; font-size: var(--text-11); color: var(--ink-muted); }
+.lc-emote-pool { flex: none; display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); border-bottom: 1px solid var(--lc-hair); }
+.lc-emote {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  min-height: 44px;
+  padding: 12px 4px 10px;
+  background: none;
+  border: 0;
+  border-radius: 0;
+  color: inherit;
+  cursor: pointer;
+}
+.lc-emote img { width: 44px; height: 44px; transition: transform var(--dur-base) var(--lc-ease); }
+.lc-emote:hover img { transform: translateY(-2px); }
+.lc-emote.is-in img { opacity: 0.42; }
+.lc-emote.is-locked { cursor: default; }
+.lc-emote.is-locked img { opacity: 0.72; filter: grayscale(0.4); }
+.lc-emote-name { font-size: var(--text-12); color: var(--ink-soft); text-align: center; }
+.lc-emote-price { font-size: var(--text-11); color: var(--ink-secondary); white-space: nowrap; }
+.lc-emote-price s { margin-right: 3px; }
+.lc-shop-end { flex: none; height: 48px; }
+@media (max-width: 900px) {
+  .lc-vitrine--equip .lc-fach:nth-child(n + 5) { border-top: 0; }
+  .lc-vitrine--small .lc-exhibit { width: 96px; height: 76px; }
+  .lc-emote-bar { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .lc-emote-slot:nth-child(5) { border-left: 0; }
+  .lc-emote-slot:nth-child(n + 5) { border-top: 1px solid var(--lc-hair); }
+  .lc-emote-pool { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+.lc-exhibit-title { align-content: center; gap: 2px; }
+.lc-exhibit-title-line { font-size: var(--text-11); font-weight: 500; color: color-mix(in srgb, var(--wood-hinoki) 78%, transparent); }
+.lc-exhibit-title-name { font-size: var(--text-15); font-weight: 700; color: var(--washi-bright); }
+
+/* Atelier, round 3: chip sets, win moments, sets, season (2026-12-21) */
+.lc-exhibit-chips.lc-exhibit-chipset { --s: 2.3px; top: 70%; }
+.lc-exhibit-chips.lc-exhibit-chipset .kyoto-chip-col:nth-child(n) { filter: none; }
+.lc-fach:hover .lc-exhibit-chips.lc-exhibit-chipset { transform: translateY(-3px); }
+.lc-exhibit-stool .lc-win-rest { position: absolute; inset: 0; width: 100%; height: 100%; filter: none; pointer-events: none; }
+.lc-switch-row {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  min-height: 48px;
+  padding: 0 16px;
+  border-bottom: 1px solid var(--lc-hair);
+  font-size: var(--text-14);
+  color: var(--ink-mid);
+}
+.lc-set-row {
+  display: grid;
+  grid-template-columns: 120px minmax(0, 1fr) 140px 150px;
+  align-items: center;
+  gap: 12px;
+  min-height: 56px;
+  padding: 8px 16px;
+  border-bottom: 1px solid var(--lc-hair-soft);
+  font-size: var(--text-14);
+  color: var(--ink-mid);
+}
+.lc-set-name { font-weight: 600; color: var(--washi-bright); }
+.lc-set-parts { font-size: var(--text-13); line-height: 1.45; color: var(--ink-secondary); }
+.lc-set-price { display: inline-flex; justify-content: flex-end; align-items: baseline; gap: 10px; color: var(--rank-gold); white-space: nowrap; }
+.lc-set-price s { color: var(--ink-muted); text-decoration-thickness: 1px; }
+.lc-set-wear {
+  justify-self: end;
+  min-width: 120px;
+  min-height: 36px;
+  padding: 0 14px;
+  border: 1px solid var(--ivory-22);
+  border-radius: var(--radius-fine);
+  background: none;
+  color: var(--washi-ivory);
+  font: inherit;
+  font-size: var(--text-13);
+  white-space: nowrap;
+  cursor: pointer;
+  transition: border-color var(--dur-base) var(--lc-ease), background var(--dur-base) var(--lc-ease);
+}
+.lc-set-wear:hover { border-color: color-mix(in srgb, var(--washi-ivory) 52%, transparent); background: var(--ivory-04); }
+.lc-set-wear:disabled { border-color: var(--ivory-11); color: color-mix(in srgb, var(--washi-ivory) 52%, transparent); cursor: default; background: none; }
+.lc-season-note {
+  flex: none;
+  display: grid;
+  grid-template-columns: 120px minmax(0, 1fr);
+  gap: 12px;
+  margin: 18px 0 26px;
+  padding: 0 16px;
+  font-size: var(--text-13);
+  line-height: 1.5;
+  color: var(--ink-secondary);
+}
+.lc-season-name { font-weight: 600; color: var(--ink-soft); }
+@media (max-width: 900px) {
+  .lc-set-row { grid-template-columns: minmax(0, 1fr) auto; padding: 10px 8px; }
+  .lc-set-parts { grid-column: 1 / -1; grid-row: 2; }
+  .lc-set-price { grid-column: 1; justify-content: flex-start; }
+  .lc-set-wear { grid-column: 2; grid-row: 1 / span 1; min-height: 44px; }
+  .lc-switch-row { padding: 0 8px; }
+  .lc-season-note { grid-template-columns: 1fr; padding: 0 8px; }
+}
+
+/* Atelier try-on entry points: a set row and a catalog row open the try-on (AtelierTryOn.tsx). The name is the
+   button and answers on the whole row; "Anlegen" lies above it. */
+.lc-row-open {
+  justify-self: start;
+  max-width: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  font-family: inherit;
+  font-size: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.lc-row-open::after { content: ''; position: absolute; inset: 0; }
+.lc-row-open:focus-visible { outline: 1px solid var(--lc-line); outline-offset: 3px; }
+.lc-set-wear { position: relative; z-index: 1; }
+.lc-set-row.is-tappable,
+.lc-later-row.is-tappable { position: relative; cursor: pointer; transition: background var(--dur-base) var(--lc-ease); }
+.lc-set-row.is-tappable:hover,
+.lc-later-row.is-tappable:hover { background: var(--ivory-04); }
