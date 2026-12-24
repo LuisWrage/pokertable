@@ -102,8 +102,8 @@ const STAGE_REF_W = 450;
 const noop = () => {};
 /** Free floor between the stage and the open amount row (px). */
 const RAISE_AIR = 4;
-/** Widest stage (px): phones use their full width; a tablet upright keeps the phone proportions, a little larger. */
-const MAX_STAGE_W = 460;
+/** Up to this stage width (px, the widest phone) type keeps its phone size; on a tablet it grows with the table. */
+const PHONE_STAGE_W = 460;
 
 /** Board geometry for BoardSlots in the portrait stage (deck above the board). */
 function boardGeom(g: PortraitGeometry): BoardGeom {
@@ -143,8 +143,8 @@ function toSlotLayout(s: MobileSlot, seatIndex: number, h: number, betPerColumn:
 }
 
 /**
- * Stage size from the table zone: full width up to 424px; a zone shorter than the layout needs narrows the stage
- * (keeps every anchor in proportion). Returns the stage width (px) and its height in cqw.
+ * Stage size from the table zone: the full width, on a phone as on a tablet; a zone shorter than the layout needs
+ * narrows the stage (keeps every anchor in proportion). Returns the stage width (px) and its height in cqw.
  */
 function useStageFit(zoneRef: RefObject<HTMLDivElement | null>, minH: number): { w: number; h: number; side: number } {
   const [fit, setFit] = useState({ w: 390, h: 187, side: 0 });
@@ -155,7 +155,7 @@ function useStageFit(zoneRef: RefObject<HTMLDivElement | null>, minH: number): {
       const zw = el.clientWidth;
       const zh = el.clientHeight;
       if (zw <= 0 || zh <= 0) return;
-      const w = Math.min(zw, MAX_STAGE_W, (zh * 100) / minH);
+      const w = Math.min(zw, (zh * 100) / minH);
       const h = Math.max(minH, (zh / w) * 100);
       // Floor left and right of the stage (the stage is narrower than the zone on short phones).
       const side = Math.max(0, (zw - w) / 2);
@@ -425,6 +425,7 @@ export default function MobilePortraitTable({
           height: `${(fit.w * H) / 100}px`,
           ...lift,
           ['--s' as string]: `${fit.w / STAGE_REF_W}px`,
+          ['--type' as string]: Math.max(1, fit.w / PHONE_STAGE_W),
           ['--seat-d' as string]: `${Math.round((fit.w * SEAT_D) / 100)}px`,
           // Whole-pixel size and fan of the small opponent card backs: no subpixel shimmer.
           ['--opp-w' as string]: `${Math.round((fit.w * (g.roomy ? ROOMY_CARD_W : OPP_CARD_W)) / 100)}px`,
