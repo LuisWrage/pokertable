@@ -31,7 +31,7 @@ export class Dealing {
   }
 
   scheduleAutoStart(): void {
-    if (!this.table.autoDeal || this.table.hand || this.table.state.isPaused || this.autoStartTimer) return;
+    if (!this.table.autoDeal || this.table.hand || this.table.state.dealChoice || this.table.state.isPaused || this.autoStartTimer) return;
     const eligible = this.eligible();
     if (!this.canDeal(eligible)) return;
     const opening = this.table.isCompetitive() && this.table.handCounter === 0;
@@ -45,7 +45,26 @@ export class Dealing {
       ? balancing.publicTable.fresh.countdownSeconds * 1000 : this.table.timings.autoStartDelayMs);
   }
 
+  /** The next hand. With the three-card rule the dealer is asked first and the cards follow the answer. */
   start(): boolean {
+    const { state } = this.table;
+    if (state.dealChoice) return true;
+    if (!state.config.threeCardRule) return this.deal(2);
+    if (this.table.hand || state.isPaused) return false;
+    const eligible = this.eligible();
+    if (!this.canDeal(eligible)) return false;
+    this.clearAutoStartTimer();
+    this.table.clock.clear();
+    this.table.threeCards.ask(this.nextDealer(eligible));
+    return true;
+  }
+
+  private nextDealer(eligible: number[]): number {
+    return eligible.find((i) => i > this.table.state.dealerSeatIndex) ?? eligible[0];
+  }
+
+  /** `chosenDealer`: whoever was asked keeps the button; without one it moves on. */
+  deal(cardsEach: 2 | 3, chosenDealer: number | null = null): boolean {
     if (this.table.hand || this.table.state.isPaused) return false;
     const eligible = this.eligible();
     if (!this.canDeal(eligible)) return false;
@@ -71,8 +90,7 @@ export class Dealing {
 
     this.table.setup.applyPendingBlinds();
     const cfg = this.table.state.config;
-    const prevDealer = this.table.state.dealerSeatIndex;
-    const dealer = eligible.find((i) => i > prevDealer) ?? eligible[0];
+    const dealer = chosenDealer !== null && eligible.includes(chosenDealer) ? chosenDealer : this.nextDealer(eligible);
     const pos = computeBlindAndFirstActorSeats(eligible, dealer);
 
     this.table.handCounter += 1;
@@ -96,7 +114,8 @@ export class Dealing {
       actions: [],
       timedOut: new Set(),
       sawFlop: false,
-      phase: 'betting',
+      phase: cardsEach === 3 ? 'discard' : 'betting',
+      threeCards: cardsEach === 3,
       reachedShowdown: false,
       raisesThisStreet: 0,
       preflopAggressor: null,
@@ -129,9 +148,9 @@ export class Dealing {
       }
     }
 
-    // Deal two rounds, starting left of the button.
+    // Card by card, starting left of the button.
     const order = this.table.clockwiseFrom((dealer + 1) % cfg.maxSeats).filter((i) => eligible.includes(i));
-    for (let round = 0; round < 2; round++) {
+    for (let round = 0; round < cardsEach; round++) {
       for (const i of order) this.table.state.seats[i]!.serverHoleCards!.push(this.drawCard());
     }
 
@@ -163,7 +182,8 @@ export class Dealing {
     this.postBlind(pos.bbSeat, cfg.bigBlind, 'BB');
     this.table.state.potTotal = this.table.committedTotal();
     hand.toAct = new Set(this.table.betting.ableSeatIndices());
-    this.table.betting.continue(pos.preflopFirstSeat, true);
+    if (hand.phase === 'discard') this.table.threeCards.begin(pos.preflopFirstSeat);
+    else this.table.betting.continue(pos.preflopFirstSeat, true);
     return true;
   }
 

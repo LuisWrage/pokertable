@@ -17,6 +17,8 @@ export interface RoomSetupInput {
   fillEmptySeatsWithBots?: boolean;
   /** Public table (query `vis=public`): listed for everyone, fills up on its own, invited guests have priority. */
   visibility?: 'private' | 'public';
+  /** Public table (query `three=1`): the dealer chooses two or three hole cards before every hand. */
+  threeCardRule?: boolean;
   /** Public table: key inside the invite link (query `inv`). Whoever brings it counts as invited. Never broadcast. */
   inviteKey?: string;
   /** Secret of the browser that made the table (query `creator`). Whoever brings it is the host. Never broadcast. */
@@ -111,6 +113,7 @@ export function parseSetupFromQuery(params: Record<string, string | undefined>):
     password: typeof pw === 'string' ? pw : undefined,
     fillEmptySeatsWithBots: toBool(bots),
     visibility: toVisibility(pick('vis', 'visibility')),
+    threeCardRule: toBool(pick('three', 'threeCardRule')),
     inviteKey: normalizeInviteKey(pick('inv', 'inviteKey')),
     creatorKey: normalizeCreatorKey(params.creator),
   };
@@ -129,6 +132,7 @@ export function parseSetupFromJson(body: unknown): RoomSetupInput | null {
     password: typeof (b.password ?? b.pw) === 'string' ? String(b.password ?? b.pw) : undefined,
     fillEmptySeatsWithBots: toBool(b.fillEmptySeatsWithBots ?? b.bots),
     visibility: toVisibility(b.visibility ?? b.vis),
+    threeCardRule: toBool(b.threeCardRule ?? b.three),
     inviteKey: normalizeInviteKey(b.inviteKey ?? b.inv),
     creatorKey: normalizeCreatorKey(b.creator),
   };
@@ -155,6 +159,7 @@ export function buildRoomConfig(roomCode: string, input: RoomSetupInput | null):
     allowRabbitHunt: false,
     fillEmptySeatsWithBots: input?.fillEmptySeatsWithBots === true && input.visibility !== 'public',
     ...(input?.visibility === 'public' ? { visibility: 'public' as const } : {}),
+    ...(input?.visibility === 'public' && input.threeCardRule === true ? { threeCardRule: true } : {}),
   };
 }
 

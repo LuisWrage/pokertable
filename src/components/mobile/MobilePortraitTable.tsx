@@ -8,7 +8,7 @@ import { stickerById } from '../../cosmetics/loadout';
 import {
   HERO_CARD_FAN,
   CARD_RATIO,
-  HERO_CARD_W,
+  HERO_CARD_W, HERO_THREE_STEP,
   OPP_CARD_FAN,
   OPP_CARD_W,
   OPP_SHOW,
@@ -51,6 +51,9 @@ import SeatActionCallout from '../table/SeatActionCallout';
 import { computeShowdown, lookFor } from '../table/showdown';
 import TomatoThrowOverlay from '../table/TomatoThrowOverlay';
 import WinPlus from '../table/WinPlus';
+import type { ThreeCardHand } from '../../hooks/useThreeCardHand';
+import { holePlace } from '../table/HoleCards';
+import ThreeCards from '../table/ThreeCards';
 import MobileHeroCards, { HERO_LAND, HERO_THROW_S } from './MobileHeroCards';
 import MuckPeek, { type MuckGeom } from '../table/MuckPeek';
 import { betSeed, buildStackPile, pileColumns, tableChips } from '../../utils/chipBreakdown';
@@ -79,6 +82,8 @@ export interface MobilePortraitTableProps {
   overlay?: ReactNode;
   /** Hand readout below the hero cards. */
   heroCaption?: ReactNode;
+  /** The own hand while it has three cards (three-card rule); it stands in for the pair. */
+  threeCards?: ThreeCardHand | null;
   onInvite?: () => void;
   tomatoEvents?: TomatoEvent[];
   tomatoSound?: boolean;
@@ -226,7 +231,7 @@ function OppCards({ seat, at, shownAt, mask, lookOf, handId, g, order, lead }: {
   const hasCards = seat.hasCards || (seat.holeCards !== null && seat.holeCards.length > 0);
   const shown = mask.some(Boolean);
   // Same event keys as the landscape table (HoleCards): one deal per hand, seat and card.
-  const dealt = [0, 1].map((i) => isFreshDeal(`hole:${handId}:${seat.seatIndex}:${i}`));
+  const dealt = [0, 1, 2].map((i) => isFreshDeal(`hole:${handId}:${seat.seatIndex}:${i}`));
   /** Way (cqw) from the seat to the deck in the middle of the board: the deal comes from there, a fold leaves for it. */
   const toDeck = { x: g.board.cx - at.x, y: g.board.cy - at.y };
   // A fold leaves for the middle; at the end of the hand the cards fade where they lie, together with the board.
@@ -255,13 +260,13 @@ function OppCards({ seat, at, shownAt, mask, lookOf, handId, g, order, lead }: {
             exit="leave"
             transition={{ duration: 0.12 }}
           >
-            {[0, 1].map((i) => {
+            {(seat.threeCards ? [0, 1, 2] : [0, 1]).map((i) => {
               const code = mask[i] ? seat.holeCards?.[i] ?? null : null;
               return (
                 <motion.div
                   key={`seat-${seat.seatIndex}-hole-${i}`}
                   className="m-opp-card"
-                  style={{ '--i': i - 0.5 } as MotionStyle}
+                  style={{ '--i': holePlace(i, seat.threeCards) } as MotionStyle}
                   // card by card out of the deck, on its back, like on the desktop table
                   initial={dealt[i] && !reduce ? { opacity: 0, transform: `translate(${toDeck.x}cqw, ${toDeck.y}cqw)` } : false}
                   animate={{ opacity: 1, transform: 'translate(0cqw, 0cqw)' }}
@@ -287,7 +292,7 @@ function OppCards({ seat, at, shownAt, mask, lookOf, handId, g, order, lead }: {
  */
 export default function MobilePortraitTable({
   state, mySeatIndex, emojiEvents, emojiMuted, showBB, onEmptySeat,
-  stickerOpen, onStickerOpenChange, stickerRow, sentSticker, overlay, heroCaption, onInvite,
+  stickerOpen, onStickerOpenChange, stickerRow, sentSticker, overlay, heroCaption, threeCards = null, onInvite,
   tomatoEvents, tomatoSound = true, tomatoTargeting = false, onTomatoTarget, canRevealBoard = false, onRevealBoard, croupierSpeaks = false,
 }: MobilePortraitTableProps) {
   const zoneRef = useRef<HTMLDivElement>(null);
@@ -594,7 +599,23 @@ export default function MobilePortraitTable({
         )}
 
         {/* Hero: big hole cards bottom centre (touch drag up to fold, 3D fold onto the felt) */}
-        {heroSeat && (
+        {heroSeat && threeCards && (
+          <div className="pt-at kyoto-z-hero-cards" style={cssAt(g.hero.cards)}>
+            <ThreeCards
+              hand={threeCards}
+              seat={heroSeat}
+              handId={state.handId}
+              width={HERO_CARD_W}
+              step={HERO_THREE_STEP}
+              pairStep={HERO_CARD_FAN}
+              dealFrom={{ x: g.board.cx - g.hero.cards.x, y: g.board.cy - g.hero.cards.y }}
+              deckScale={OPP_CARD_W / HERO_CARD_W}
+              order={dealOrder(state.seats, state.dealerSeatIndex, heroSeat.seatIndex)}
+              dealLead={dealLead}
+            />
+          </div>
+        )}
+        {heroSeat && !threeCards && (
           <MobileHeroCards
             g={g}
             seat={heroSeat}

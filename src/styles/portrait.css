@@ -333,6 +333,7 @@ html:has(.m-room) body {
   width: var(--opp-w, 7cqw);
   left: calc(var(--i) * var(--opp-fan, 3.4cqw) - var(--opp-w, 7cqw) / 2);
   top: calc(var(--opp-w, 7cqw) * -0.7);
+  transition: left 380ms var(--ease-glide), rotate 380ms var(--ease-glide);
 }
 .kyoto-stage.is-portrait .m-opp-card .kyoto-card { border-radius: var(--radius-fine); box-shadow: 0 3px 6px rgba(4, 8, 14, 0.62); }
 .kyoto-stage.is-portrait .m-opp-cards.is-shown .kyoto-card { box-shadow: 0 3px 8px rgba(0, 0, 0, 0.5); }
@@ -729,7 +730,8 @@ html:has(.m-room) body {
 .m-ranking-empty { color: var(--ink-muted); }
 
 @media (prefers-reduced-motion: reduce) {
-  .kyoto-stage.is-portrait .m-opp-cards { transition: none; }
+  .kyoto-stage.is-portrait .m-opp-cards,
+  .kyoto-stage.is-portrait .m-opp-card { transition: none; }
   .kyoto-stage.is-portrait .m-table-jade { animation: none; }
   .kyoto-stage.is-portrait { transition: none; }
   .m-raise { animation: none; }

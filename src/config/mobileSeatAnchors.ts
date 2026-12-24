@@ -60,6 +60,8 @@ export const ROOMY_SHOW = { scale: 1.12 } as const;
 export const HERO_SHOW = { scale: 0.66, dx: 3.8, rise: 16.4, tilt: 7 } as const;
 export const HERO_CARD_W = 19;
 export const HERO_CARD_FAN = 16.5;
+/** Step between the own cards while there are three of them. */
+export const HERO_THREE_STEP = 14;
 /** Centre line of the free flank between the screen edge and the own hole cards. */
 const HERO_FLANK_X = (50 - (HERO_CARD_W + HERO_CARD_FAN) / 2) / 2;
 /** Dealer puck diameter (cqw). */

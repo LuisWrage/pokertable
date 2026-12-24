@@ -45,11 +45,16 @@ interface Props {
   foldDrag?: FoldDrag;
 }
 
+/** Place of card `i` in the fan, in steps from its middle. Three cards lie closer, so they keep clear of the stools. */
+export const holePlace = (i: number, three?: boolean): number => (three ? (i - 1) * 0.65 : i - 0.5);
+
 /** Card width / fan (cqw) of a pair at the seat; mirrors .pt-cards--opp / --hero in table.css. */
 export const HOLE_GEOMETRY = {
   opp: { width: 3.15, fan: 2.3 },
   hero: { width: 5.5, fan: 5.85 },
 } as const;
+/** Step (cqw) between the own cards while there are three of them: close together, but never less than a finger (44px). */
+export const heroThreeStep = (stageWidth = 1000): number => Math.max(4.4, 4400 / stageWidth);
 
 const SPRING = { type: 'spring', stiffness: 300, damping: 28 } as const;
 /** Soft return of cards dropped outside the centre. */
@@ -268,17 +273,18 @@ export default function HoleCards({ seat, isHero, handId, mask, tabled = NONE_TA
           onPointerEnter={isHero ? onHeroEnter : undefined}
           onPointerLeave={isHero ? onHeroLeave : undefined}
         >
-          {[0, 1].map((i) => {
+          {(seat.threeCards ? [0, 1, 2] : [0, 1]).map((i) => {
             const raw = seat.holeCards?.[i] ?? null;
             const code: CardCode | null = raw ? raw : null;
             const faceUp = code !== null && mask[i] === true;
-            const sign = i === 0 ? -1 : 1;
+            const place = holePlace(i, seat.threeCards);
+            const sign = Math.sign(place);
             const delay = dealLead + dealDelayS(order, i);
             // Deal and flip belong to the deal event: a remount (rotation, layout change) only places the card.
             const fresh = isFreshDeal(`hole:${handId}:${seat.seatIndex}:${i}`);
             const freshFace = isFreshDeal(`hole:${handId}:${seat.seatIndex}:${i}:${faceUp ? code : 'back'}`);
             const style = {
-              '--i': sign * 0.5,
+              '--i': place,
               originX: 0.5,
               originY: 1,
               // Thrown onto the felt: the card left the seat (the other one, if any, stays put).

@@ -47,6 +47,8 @@ const CHECKS = [
   ['', 'chip-paint', '393x852:6,360x740:9'],
   ['', 'chip-colors', '393x852,1366x768'],
   ['', 'card-motion', '393x852:6,360x740:9,1366x768:6'],
+  [CORE, 'three-cards', '393x702,1366x768'],
+  ['', 'three-cards', '360x740,844x390'],
   ['', 'fold-frames', '402x874', '9'],
   ['', 'fold-frames', '393x852', '6', 'reduce'],
   ['', 'sticker', '375x667,393x852,440x956', '9'],

@@ -166,6 +166,17 @@
 .kyoto-col-reveal .kyoto-reveal-btn.is-both { grid-column: 1 / -1; }
 .kyoto-col-reveal .kyoto-reveal-btn.is-single { width: auto; }
 
+/* Three-card hand: what to do, where the buttons stand afterwards. */
+.hud-room .kyoto-col-note {
+  position: fixed;
+  right: calc(var(--safe-r) + 8px);
+  bottom: max(20px, var(--safe-b));
+  z-index: var(--layer-console);
+  width: calc(var(--col-w) - 4px);
+  display: grid;
+  justify-items: center;
+}
+
 /* Pre-actions in the column: two full-width 44px switches where Fold / Call will appear. */
 .hud-room .kyoto-pre.is-column {
   right: calc(var(--safe-r) + 8px);

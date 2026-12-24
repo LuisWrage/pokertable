@@ -9,7 +9,7 @@ import type { Table } from './table';
  * post-hand window is open, and the message names exactly that hand.
  */
 export function isShowWindowOpen(input: {
-  handPhase: 'betting' | 'runout' | 'complete' | null;
+  handPhase: HandState['phase'] | null;
   handId: string | null;
   showWindowHandId: string | null;
   requestedHandId: string;

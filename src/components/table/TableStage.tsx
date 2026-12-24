@@ -20,7 +20,9 @@ import { HandHighlightProvider } from './handHighlightContext';
 import HeroChipBetting from './HeroChipBetting';
 import HeroStickerCircles, { useStickerHoverIntent } from './HeroStickerCircles';
 import { useBetDraft } from '../../hooks/useBetDraft';
-import HoleCards, { HOLE_GEOMETRY, type FoldDrag } from './HoleCards';
+import type { ThreeCardHand } from '../../hooks/useThreeCardHand';
+import ThreeCards from './ThreeCards';
+import HoleCards, { heroThreeStep, HOLE_GEOMETRY, type FoldDrag } from './HoleCards';
 import TableShowCards from './TableShowCards';
 import MuckPeek from './MuckPeek';
 import { pauseNotice } from '../../utils/pauseNotice';
@@ -82,6 +84,8 @@ interface TableStageProps {
   overlay?: ReactNode;
   /** Hero micro bar (hand readout), directly below the hero's hole cards while the hero is seated. */
   heroCaption?: ReactNode;
+  /** The own hand while it has three cards (three-card rule); it stands in for the pair. */
+  threeCards?: ThreeCardHand | null;
   /** Post-hand "Zeigen" menu: right of the hero's stool (mirrors the post-hand row on the left), outside the sticker orbit. */
   heroOverlay?: ReactNode;
   /** Click on an empty-seat medallion while the hero is already seated. */
@@ -112,7 +116,7 @@ const at = (p: { x: number; y: number }): CSSProperties => ({ left: pct(p.x), to
 export default function TableStage({
   state, mySeatIndex, emojiEvents, emojiMuted, showBB, onEmptySeat, overlay,
   stickerOpen, onStickerOpenChange, onStickerPick, stickerCooling,
-  heroCaption, heroOverlay, onInvite, heroStagingBar,
+  heroCaption, threeCards = null, heroOverlay, onInvite, heroStagingBar,
   tomatoEvents, tomatoSound = true, tomatoTargeting = false, onTomatoTarget, tomatoButton,
   canRevealBoard = false, onRevealBoard,
 }: TableStageProps) {
@@ -350,6 +354,9 @@ export default function TableStage({
 
             {/* Hole cards (hero in front of the stool, opponents behind it) */}
             <div className={`pt-at ${isMe ? 'kyoto-z-hero-cards' : mask.some(Boolean) ? 'kyoto-z-shown' : 'kyoto-z-cards'}`} style={at(slot.cards)} data-cards-seat={isMe ? undefined : seat.seatIndex}>
+              {isMe && threeCards ? (
+                <ThreeCards hand={threeCards} seat={seat} handId={state.handId} width={geo.width} step={heroThreeStep(stageRef.current?.clientWidth)} pairStep={geo.fan} dealFrom={dealFrom} deckScale={0.7} order={slotFor(seat.seatIndex, hero, n)} dealLead={dealLead} />
+              ) : (
               <HoleCards
                 seat={seat}
                 isHero={isMe}
@@ -364,6 +371,7 @@ export default function TableStage({
                 lookOf={lookOf}
                 foldDrag={isMe ? foldDrag : undefined}
               />
+              )}
             </div>
 
             {/* Table show: tabled cards thrown onto the felt in front of the player (above chips and stools) */}

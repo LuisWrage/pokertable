@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { activePassword, DEFAULT_SETUP, foldedSummary, STACK_STEPS_BB, stepStack } from '../src/components/lobby/tableSetup';
+import { activePassword, DEFAULT_SETUP, foldedSummary, hasThreeCards, STACK_STEPS_BB, stepStack } from '../src/components/lobby/tableSetup';
 import { readRecentRooms, recordRecentRoom } from '../src/utils/recentRooms';
 
 describe('table setup', () => {
@@ -24,6 +24,14 @@ describe('table setup', () => {
     const setup = { ...DEFAULT_SETUP, password: ' geheim ' };
     expect(activePassword(setup)).toBe('geheim');
     expect(activePassword({ ...setup, isPublic: true })).toBe('');
+  });
+});
+
+describe('three-card rule', () => {
+  it('belongs to public tables only, also when it was switched on before', () => {
+    expect(hasThreeCards(DEFAULT_SETUP)).toBe(false);
+    expect(hasThreeCards({ ...DEFAULT_SETUP, isPublic: true, threeCards: true })).toBe(true);
+    expect(hasThreeCards({ ...DEFAULT_SETUP, isPublic: false, threeCards: true })).toBe(false);
   });
 });
 

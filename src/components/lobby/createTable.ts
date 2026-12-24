@@ -4,7 +4,7 @@ import { openOwnTable } from '../../room/ownTable';
 import { saveCreateParams, type CreateParams } from '../../room/roomSession';
 import { randomCode } from '../../utils/randomCode';
 import { recordRecentRoom } from '../../utils/recentRooms';
-import { activePassword, blindsLabel, type TableSetup } from './tableSetup';
+import { activePassword, blindsLabel, hasThreeCards, type TableSetup } from './tableSetup';
 
 export async function createTable(setup: TableSetup): Promise<string> {
   const code = generateRoomCode();
@@ -18,6 +18,7 @@ export async function createTable(setup: TableSetup): Promise<string> {
     timer: setup.timer,
     seats: setup.seats,
     visibility: setup.isPublic ? 'public' : 'private',
+    ...(hasThreeCards(setup) ? { threeCardRule: true } : {}),
     ...(inviteKey ? { inviteKey } : {}),
     ...(pw ? { pw } : {}),
   };
