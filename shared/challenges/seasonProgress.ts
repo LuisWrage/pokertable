@@ -75,6 +75,10 @@ export interface Counted {
   steps: ChallengeStep[];
 }
 
+/**
+ * `now`: when the hand was played. A booking can arrive days late (worker/keptBookings.ts): it counts for the season, but
+ * a day or a week that is over never takes the place of the running one, or its challenge would pay a second time.
+ */
 export function countTally(before: SeasonProgress, tally: Tally, now: number): Counted {
   const steps: ChallengeStep[] = [];
   let rp = 0;
@@ -96,7 +100,7 @@ export function countTally(before: SeasonProgress, tally: Tally, now: number): C
 
   const [day, week] = [dayNumber(now), weekNumber(now)];
   const current = tasksAt(now);
-  const newDay = tally.hands > 0 && before.playedOn !== day;
+  const newDay = tally.hands > 0 && before.playedOn < day;
   const forward = (task: Task, count: number): number => {
     const by = task.id === 'hands-100' ? tally.hands : task.id === 'days-4' ? Number(newDay) : tally.tasks.filter((id) => id === task.id).length;
     if (!by || count >= task.goal) return count;
@@ -106,17 +110,17 @@ export function countTally(before: SeasonProgress, tally: Tally, now: number): C
     if (paid || !QUIET.has(task.id)) steps.push(stepOf(task.text, next, task.goal, paid));
     return next;
   };
-  const dayCount = forward(current.day, before.day.n === day ? before.day.count : 0);
+  const dayNow = before.day.n > day ? before.day : { n: day, count: forward(current.day, before.day.n === day ? before.day.count : 0) };
   const weekCounts = before.week.n === week ? before.week.counts : {};
-  const counts = Object.fromEntries(current.week.map((t) => [t.id, forward(t, weekCounts[t.id] ?? 0)]));
+  const weekNow = before.week.n > week ? before.week : { n: week, counts: Object.fromEntries(current.week.map((t) => [t.id, forward(t, weekCounts[t.id] ?? 0)])) };
 
   return {
     progress: {
       ...before,
       lines,
-      day: { n: day, count: dayCount },
-      week: { n: week, counts },
-      playedOn: tally.hands > 0 ? day : before.playedOn,
+      day: dayNow,
+      week: weekNow,
+      playedOn: newDay ? day : before.playedOn,
       career: tally.career ? addCareer(before.career, tally.career) : before.career,
     },
     rp,

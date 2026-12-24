@@ -79,6 +79,25 @@ describe('counting', () => {
     expect(progressView(p, 0, 'S1', monday + 2 * DAY).week[0]).toEqual({ id: 'days-4', count: 3 });
     expect(countTally(p, tally({}), monday + 4 * DAY).rp).toBe(3);
   });
+
+  it('pays no challenge twice when a hand of an earlier day or week arrives late', () => {
+    const now = dayOf('ace');
+    const { id } = tasksAt(now).day;
+    const goal = tasksAt(now).day.goal;
+    const full = countAll(EMPTY_PROGRESS, Array.from({ length: goal }, () => tally({ tasks: [id] })), now);
+    for (const late of [now - DAY, now - 8 * DAY]) {
+      const after = countTally(full, tally({ lines: ['pair'] }), late).progress;
+      expect(after).toMatchObject({ day: full.day, week: { n: full.week.n }, playedOn: full.playedOn, lines: { pair: 1 } });
+      expect(countTally(after, tally({ tasks: [id] }), now).rp).toBe(0);
+    }
+  });
+
+  it('adds a late hand of the same week to the week', () => {
+    const now = weekOf('hands-100');
+    const thursday = tasksAt(now).weekEndsAt - 4 * DAY + 12 * 60 * 60 * 1000;
+    const before = countTally(EMPTY_PROGRESS, tally({ hands: 10 }), thursday).progress;
+    expect(countTally(before, tally({ hands: 5 }), thursday - DAY).progress.week.counts['hands-100']).toBe(15);
+  });
 });
 
 describe('Competitive sessions in the season', () => {

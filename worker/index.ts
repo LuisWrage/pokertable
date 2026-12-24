@@ -19,7 +19,7 @@ import { MatchDirectory, bracketOfCode } from './matchDirectory';
 import { checkedResume, opsStatus, poolMismatches, tokenMatches, type OpsResult } from '../party/persistence/ops';
 import { getServerByName } from 'partyserver';
 import { accountsEnabled, handleAccount, sessionAccount } from './accounts';
-import { KeptBookings, SEND_AGAIN_MS } from './keptBookings';
+import { KeptBookings } from './keptBookings';
 import { logFailure } from './logFailure';
 import { bringsRules, gateParty } from './partyGate';
 import { D1SeasonBook } from './seasonBook';
@@ -161,7 +161,6 @@ export class Main extends Server<Env> {
   async onAlarm() {
     const now = Date.now();
     const sent = (await this.bookings()?.sendLeft(now)) ?? true;
-    if (!sent) await this.wakeBy(now + SEND_AGAIN_MS);
     if (!parseCompetitiveRoomCode(this.name)) return this.keepOrClear(now, sent);
     const room = this.room; // apply room migrations on cold wake
     const db = this.env.LEDGER_DB;

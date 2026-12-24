@@ -11,7 +11,9 @@ type Booking = (Call<'count'> | Call<'settle'>) & { since: number };
 
 const PREFIX = 'booking:';
 /** Longer than all tries of one sending take, so an alarm never doubles a booking that is still under way. */
-export const SEND_AGAIN_MS = 5 * 60_000;
+const SEND_AGAIN_MS = 5 * 60_000;
+/** So many accounts in a row that do not get through: the database is away, the rest waits for the next alarm. */
+const AWAY_AFTER = 3;
 /** After so long nobody misses it any more. */
 const GIVE_UP_MS = 14 * 24 * 3_600_000;
 
@@ -50,14 +52,19 @@ export class KeptBookings {
     }
   }
 
-  /** Sends what is left. False: something still is. */
+  /** Sends what is left, the oldest first. The next alarm stands before the work begins. False: something still is left. */
   async sendLeft(now: number): Promise<boolean> {
-    const left = [...this.kv.list<Booking>({ prefix: PREFIX })];
+    const left = [...this.kv.list<Booking>({ prefix: PREFIX })].sort(([, a], [, b]) => a.since - b.since || a.with[3] - b.with[3]);
+    if (left.length) this.wakeBy(now + SEND_AGAIN_MS);
+    const stuck = new Set<string>();
     for (const [key, booking] of left) {
-      if (this.underWay.has(key)) continue;
+      const [account] = booking.with;
+      if (stuck.size >= AWAY_AFTER) break;
+      if (this.underWay.has(key) || stuck.has(account)) continue;
       try {
         await this.through(key, async () => (booking.what === 'count' ? this.book.count(...booking.with) : this.book.settle(...booking.with)));
       } catch (err) {
+        stuck.add(account);
         logFailure('booking_not_sent', err, { since: booking.since });
         if (now - booking.since > GIVE_UP_MS) this.kv.delete(key);
       }

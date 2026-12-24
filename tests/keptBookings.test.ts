@@ -91,6 +91,29 @@ describe('a hand that was won', () => {
     expect((await standing()).rp).toBe(1);
   });
 
+  it('does not hold up the table for long when many hands wait, and sends the oldest first', async () => {
+    db.down = true;
+    const main = start();
+    const many = Array.from({ length: 30 }, (_, i) => main.seasonBook().count('acc_a', `h${99 - i}`, PAIR, NOW + i).catch(() => null));
+    await vi.advanceTimersByTimeAsync(60_000);
+    await Promise.all(many);
+    const again = start();
+    vi.setSystemTime(alarm!);
+    alarm = null;
+    let done = false;
+    const rung = again.onAlarm().then(() => { done = true; });
+    await vi.advanceTimersByTimeAsync(1_000);
+    expect(alarm).not.toBeNull(); // set before the work begins: a table that is stopped in between wakes up again
+    await vi.advanceTimersByTimeAsync(59_000);
+    await rung;
+    expect(done).toBe(true);
+    db.down = false;
+    await ring(again);
+    expect(kv.size).toBe(0);
+    const { booked } = await new D1SeasonBook(db, []).view('acc_a', NOW);
+    expect(booked.at(-1)).toBe('h70');
+  });
+
   it('survives a table that is closed while the database is away, and its rules stay', async () => {
     const main = start('CLUB-ABCDE');
     main.setupStore().save({ rules: 1 });
@@ -102,8 +125,7 @@ describe('a hand that was won', () => {
     await ring(later);
     expect((await standing()).rp).toBe(18);
     expect(kv.get('setup')).toEqual({ rules: 1 });
-    await ring(later); // nobody came for a month
-    expect(Date.now()).toBeGreaterThan(NOW + 29 * 24 * 3_600_000);
+    while (Date.now() < NOW + 29 * 24 * 3_600_000) await ring(later); // nobody comes for a month
     expect(kv.size).toBe(0);
   });
 });
