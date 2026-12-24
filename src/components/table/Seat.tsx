@@ -211,7 +211,7 @@ export default function Seat({
             // Competitive AFK: one calm status line ("AFK · Fold") instead of an extra tag above the name.
             <div className="kyoto-player-action-tag kc-afk-line" data-qa="afk-tag">
               <LineIcon name="afk" size={10} />
-              AFK{innerFlag ? ` · ${innerFlag.short ?? innerFlag.text}` : ''}
+              AFK{innerFlag && <span className="kyoto-flag-long">{` · ${innerFlag.short ?? innerFlag.text}`}</span>}
             </div>
           ) : timed ? (
             <div className={`kyoto-player-action-tag tabular-nums ${urgent ? 'is-urgent' : ''}`}>{secs}s</div>

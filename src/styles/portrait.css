@@ -266,30 +266,31 @@ html:has(.m-room) body {
 
 /* ---------- Seats: the desktop stool (table/Seat.tsx), sized for the phone ----------
    Same raster stool, same ring for active / folded / winner, the same timer arc and seconds line. Only the
-   diameter (--seat-d, whole pixels) and the type sizes are set here. */
-.kyoto-stage.is-portrait .kyoto-seat { width: var(--seat-d, 16.4cqw); }
-.kyoto-stage.is-portrait .kyoto-stool-text { inset: 12%; gap: 1px; }
-/* Name and stack come first; the name ends inside the dark disc (the chord is shorter above the centre). */
-.kyoto-stage.is-portrait .kyoto-player-name { max-width: 96%; font-size: 11.5px; line-height: 14px; letter-spacing: -0.012em; } /* fits one letter more than 12px */
-.kyoto-stage.is-portrait .kyoto-player-stack { font-size: var(--text-11); line-height: 13px; }
-/* Long values keep every digit: the type steps down instead of running out of the stool. */
-.kyoto-stage.is-portrait .kyoto-player-stack.is-wide { letter-spacing: -0.05em; }
-.kyoto-stage.is-portrait .kyoto-player-stack.is-long { font-size: var(--text-10); letter-spacing: -0.03em; }
-.kyoto-stage.is-portrait .kyoto-player-stack.is-xlong { font-size: 9px; letter-spacing: -0.05em; }
-.kyoto-stage.is-portrait .kyoto-player-action-tag { margin-top: 0; font-size: var(--text-10); line-height: 11px; }
-.kyoto-stage.is-portrait .kyoto-player-action-tag.tabular-nums { font-size: var(--text-11); line-height: 12px; font-weight: 600; color: var(--white); }
-.kyoto-stage.is-portrait .kyoto-allin-word { display: block; font-weight: 600; color: var(--washi-bright); }
-/* Tablet held upright: the stools have room for the long form. */
-@container (min-width: 460px) {
-  .kyoto-stage.is-portrait .kyoto-flag-long { display: inline; }
-  .kyoto-stage.is-portrait .kyoto-flag-short { display: none; }
+   diameter (--seat-d, whole pixels, from MobilePortraitTable) and the shares of the type are set here. */
+.kyoto-stage.is-portrait {
+  --seat-name: calc(var(--seat-d) * 0.175);
+  --seat-stack: calc(var(--seat-d) * 0.165);
+  --seat-state: calc(var(--seat-d) * 0.16);
+  --seat-state-wide: calc(var(--seat-d) * 0.122);
+  --seat-time: calc(var(--seat-d) * 0.165);
+  --seat-host: calc(var(--seat-d) * 0.13);
 }
+.kyoto-stage.is-portrait .kyoto-stool-text { inset: 12%; }
+.kyoto-stage.is-portrait .kyoto-player-name { letter-spacing: -0.012em; }
+.kyoto-stage.is-portrait .kyoto-player-stack.is-wide { letter-spacing: -0.05em; }
+.kyoto-stage.is-portrait .kyoto-player-stack.is-long { font-size: calc(var(--seat-stack) * 0.82); letter-spacing: -0.05em; }
+.kyoto-stage.is-portrait .kyoto-player-stack.is-xlong { font-size: calc(var(--seat-stack) * 0.7); letter-spacing: -0.05em; }
+.kyoto-stage.is-portrait .kyoto-player-action-tag { margin-top: 0; line-height: 1.05; }
+.kyoto-stage.is-portrait .kyoto-player-action-tag.tabular-nums { font-weight: 600; color: var(--white); }
+.kyoto-stage.is-portrait .kyoto-allin-word { display: block; font-weight: 600; color: var(--washi-bright); }
+/* The larger type of the phone takes the short words. */
+.kyoto-stage.is-portrait .kyoto-flag-long { display: none; }
+.kyoto-stage.is-portrait .kyoto-flag-short { display: inline; }
 /* Host / bot hints are the first thing to go: they show only while the stool has no status line and the stack is
    short enough for the lower, narrower part of the circle. */
-.kyoto-stage.is-portrait .kyoto-host { font-size: 9px; }
 /* A worn title is wider than "Host": the lines sit a little lower, where the circle takes it. The smaller stools of
    seven to nine seats and of very narrow phones have no room for it. */
-.kyoto-stage.is-portrait .kyoto-stool-text:has(> .kyoto-seat-title) { padding-top: 7px; }
+.kyoto-stage.is-portrait .kyoto-stool-text:has(> .kyoto-seat-title) { padding-top: 10%; }
 .kyoto-stage.is-portrait:not(.is-roomy) .kyoto-seat-title { display: none; }
 @container (max-width: 379px) {
   .kyoto-stage.is-portrait .kyoto-seat-title { display: none; }
@@ -297,18 +298,18 @@ html:has(.m-room) body {
 .kyoto-stage.is-portrait .kyoto-stool-text:has(.kyoto-player-action-tag, .is-wide, .is-long, .is-xlong) .kyoto-host { display: none; }
 .kyoto-stage.is-portrait .kyoto-takeover-hint { font-size: var(--text-10); }
 /* Free seat: the desktop ring, phone sized (the whole circle is the touch target). */
-.kyoto-stage.is-portrait .kyoto-empty { width: var(--seat-d, 16.4cqw); }
+.kyoto-stage.is-portrait .kyoto-empty { width: var(--seat-d); }
 .kyoto-stage.is-portrait .kyoto-seat.can-take:active { transform: scale(0.96); }
 
 /* Callouts right above the stool. Stools at the screen edge align theirs to the stool's outer edge; the hero's
    own callout sits left of the own stool, right above the hand strength. */
-.kyoto-stage.is-portrait .kyoto-callout-anchor { bottom: calc(var(--seat-d, 16.4cqw) / 2 + 4px); }
-.kyoto-stage.is-portrait .kyoto-callout-anchor.is-top { bottom: calc(var(--seat-d, 16.4cqw) / 2 + 1px); }
-.kyoto-stage.is-portrait .m-callout-in-right .kyoto-callout-anchor { left: calc(var(--seat-d, 16.4cqw) / -2); transform: none; }
-.kyoto-stage.is-portrait .m-callout-in-left .kyoto-callout-anchor { left: auto; right: calc(var(--seat-d, 16.4cqw) / -2); transform: none; }
+.kyoto-stage.is-portrait .kyoto-callout-anchor { bottom: calc(var(--seat-d) / 2 + 4px); }
+.kyoto-stage.is-portrait .kyoto-callout-anchor.is-top { bottom: calc(var(--seat-d) / 2 + 1px); }
+.kyoto-stage.is-portrait .m-callout-in-right .kyoto-callout-anchor { left: calc(var(--seat-d) / -2); transform: none; }
+.kyoto-stage.is-portrait .m-callout-in-left .kyoto-callout-anchor { left: auto; right: calc(var(--seat-d) / -2); transform: none; }
 .kyoto-stage.is-portrait .m-callout-side .kyoto-callout-anchor {
   left: auto;
-  right: calc(var(--seat-d, 16.4cqw) / 2 + 2.6cqw);
+  right: calc(var(--seat-d) / 2 + 2.6cqw);
   bottom: 13px;
   transform: none;
 }
@@ -348,11 +349,11 @@ html:has(.m-room) body {
 .kyoto-stage.is-portrait .m-win { font-size: var(--text-13); }
 /* An opponent's "+N" (winLabelAt in mobileSeatAnchors.ts): on the callout line beside the word WIN, right of it, or
    left of it at the right screen edge; never above the stool's centre (the callout is there). Without room there: under the hand or beside the stool. */
-.kyoto-stage.is-portrait .m-win-at .m-win { top: auto; bottom: calc(var(--seat-d, 16.4cqw) / 2 + 4px); left: 23px; translate: 0 0; padding: 1px 7px; line-height: 17px; }
-.kyoto-stage.is-portrait .m-win-at.is-in-right .m-win { left: calc(var(--seat-d, 16.4cqw) / -2 + 39px); }
-.kyoto-stage.is-portrait .m-win-at.is-in-left .m-win { left: auto; right: calc(var(--seat-d, 16.4cqw) / -2 + 39px); }
+.kyoto-stage.is-portrait .m-win-at .m-win { top: auto; bottom: calc(var(--seat-d) / 2 + 4px); left: 23px; translate: 0 0; padding: 1px 7px; line-height: 17px; }
+.kyoto-stage.is-portrait .m-win-at.is-in-right .m-win { left: calc(var(--seat-d) / -2 + 39px); }
+.kyoto-stage.is-portrait .m-win-at.is-in-left .m-win { left: auto; right: calc(var(--seat-d) / -2 + 39px); }
 .kyoto-stage.is-portrait .m-win-at.is-under-hand .m-win { top: 1px; bottom: auto; left: 0; translate: -50% 0; }
-.kyoto-stage.is-portrait .m-win-at.is-beside .m-win { top: 0; bottom: auto; left: calc(var(--seat-d, 16.4cqw) / 2 + 6px); translate: 0 -50%; }
+.kyoto-stage.is-portrait .m-win-at.is-beside .m-win { top: 0; bottom: auto; left: calc(var(--seat-d) / 2 + 6px); translate: 0 -50%; }
 .kyoto-stage.is-portrait .kyoto-win-plus { font-size: 34px; }
 /* 7 to 9 seats: the hands beside the pot stay readable. */
 .kyoto-stage.is-portrait:not(.is-roomy) .kyoto-win-plus.is-long { font-size: 24px; }
@@ -453,7 +454,7 @@ html:has(.m-room) body {
 .kyoto-stage.is-portrait .m-hand .kyoto-hand-sep { display: none; }
 
 /* Tomato targets: every opponent stool becomes a big red touch target */
-.kyoto-stage.is-portrait .kyoto-tomato-target { width: calc(var(--seat-d, 16.4cqw) + 12px); }
+.kyoto-stage.is-portrait .kyoto-tomato-target { width: calc(var(--seat-d) + 12px); }
 .kyoto-stage.is-portrait .kyoto-tomato-target-ring { inset: -1cqw; box-shadow: 0 0 0 2px rgba(217, 70, 58, 0.8), 0 0 4cqw rgba(217, 70, 58, 0.31); }
 
 /* Between hands: the "Hand starten" button or one short line on the free cloth below the pot (never over a
