@@ -59,7 +59,7 @@ const INVITE_KEY = 'K7P2QX';
 export class MockRoom {
   /**
    * @param {{ seats?: number, sb?: number, bb?: number, stack?: number, timer?: number, decks?: string[][],
-   *   three?: boolean, names?: string[], timings?: object, frozen?: boolean, patch?: (state: any) => any }} o
+   *   three?: boolean, names?: string[], timings?: object, frozen?: boolean, seed?: number, patch?: (state: any) => any }} o
    */
   constructor(o = {}) {
     this.o = { seats: 6, sb: 5, bb: 10, stack: 1000, timer: 60, decks: [], names: NPC_NAMES, frozen: true, ...o };
@@ -79,7 +79,7 @@ export class MockRoom {
       roomCode: this.o.roomCode ?? 'CLUB-QA234',
       deckFactory: () => decks.shift() ?? heroDeck(this.o.seats),
       now: this.o.frozen ? () => this.clock : undefined,
-      botRng: mulberry(7),
+      botRng: mulberry(this.o.seed ?? 7),
       timings: { botThinkMs: 400, autoStartDelayMs: 600, showdownHoldMs: 3500, showWindowMs: 3500, ...(this.o.three ? { botArrivalMs: 1e9 } : {}), ...(this.o.timings ?? {}) },
       transport: {
         send: (connId, msg) => {

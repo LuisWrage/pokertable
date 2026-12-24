@@ -102,7 +102,7 @@ describe('public table', () => {
     expect([...seen].slice(0, 3)).toEqual([1, 2, 3]);
     expect(h.state('host').seats[2]!.isHost).toBe(true);
     const wire = JSON.stringify(h.inbox.get('host'));
-    expect(wire).not.toMatch(/isBot|isExplicitBot|isSimulatedOpponent|"bot-/);
+    expect(wire).not.toMatch(/isBot|isSimulatedOpponent|"bot-/);
     expect(wire).not.toContain(KEY);
     expect(reports.at(-1)).toMatchObject({ watching: 1, occupied: 1, seats: 6, closed: false });
     h.table.dispose();

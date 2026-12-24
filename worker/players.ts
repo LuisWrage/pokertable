@@ -18,9 +18,8 @@ export interface PlayersEnv {
 
 interface Found {
   name: string;
-  /** Null: nobody one can be friends with, a guest or a marked bot. */
+  /** Null: nobody one can be friends with, a guest. */
   person: Person | null;
-  bot: boolean;
   here: PlayerProfile['here'];
   row: FriendRow | undefined;
 }
@@ -37,11 +36,11 @@ export function readRef(raw: unknown): PlayerRef | null {
   return null;
 }
 
-function fromTable(seated: Seated, now: number): Pick<Found, 'person' | 'bot'> {
-  if (seated.kind === 'account') return { person: { kind: 'account', id: seated.accountId, name: seated.name }, bot: false };
-  if (seated.kind !== 'simulated') return { person: null, bot: seated.kind === 'bot' };
+function personAt(seated: Seated, now: number): Person | null {
+  if (seated.kind === 'account') return { kind: 'account', id: seated.accountId, name: seated.name };
+  if (seated.kind !== 'simulated') return null;
   const rp = rankPointsOf(seated.name, now) ?? rankPointsAbove(seated.name, seated.rpFloor);
-  return { person: { kind: 'simulated', name: seated.name, rp }, bot: false };
+  return { kind: 'simulated', name: seated.name, rp };
 }
 
 /** `viewer`: account id, null for a guest. */
@@ -49,15 +48,15 @@ export async function findPlayer(env: PlayersEnv, ref: Exclude<PlayerRef, 'me'>,
   const rows = viewer ? await new FriendBook(env.LEDGER_DB).list(viewer, now) : [];
   if ('friend' in ref) {
     const row = rows.find((r) => r.id === ref.friend);
-    return row ? { name: row.person.name, person: row.person, bot: false, here: null, row } : null;
+    return row ? { name: row.person.name, person: row.person, here: null, row } : null;
   }
   let found: Omit<Found, 'row'>;
-  if ('season' in ref) found = { name: ref.season, person: { kind: 'simulated', name: ref.season, rp: rankPointsOf(ref.season, now) }, bot: false, here: null };
+  if ('season' in ref) found = { name: ref.season, person: { kind: 'simulated', name: ref.season, rp: rankPointsOf(ref.season, now) }, here: null };
   else {
     const room = (await getServerByName(env.Main as never, ref.table)) as unknown as Main;
     const seated = await room.whoIs(ref.player);
     if (!seated) return null;
-    found = { name: seated.name, here: seated.here, ...fromTable(seated, now) };
+    found = { name: seated.name, here: seated.here, person: personAt(seated, now) };
   }
   const key = found.person && keyOfPerson(found.person);
   return { ...found, row: rows.find((r) => keyOfPerson(r.person) === key) };
@@ -77,7 +76,7 @@ export async function profileOf(env: PlayersEnv, ref: PlayerRef, viewer: string 
   const found = await findPlayer(env, ref, viewer, now);
   if (!found) return null;
   const { name, person, here, row } = found;
-  if (!person) return { ...nobody, name, kind: found.bot ? 'bot' : 'guest', here };
+  if (!person) return { ...nobody, name, kind: 'guest', here };
   const numbers = person.kind === 'account' ? await ofAccount(person.id) : { rp: person.rp, league: leagueAt(person.rp, now), career: careerOf(person.name, now) };
   if (person.kind === 'account' && person.id === viewer) return { ...nobody, name, kind: 'you', here, ...numbers };
   return { name, kind: 'player', here, ...numbers, relation: relationOf(row), friendId: row?.id ?? null };

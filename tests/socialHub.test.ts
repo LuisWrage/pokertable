@@ -230,12 +230,11 @@ describe('friends', () => {
     expect(ana.state()).toMatchObject({ asked: [], friends: [{ name: listed, presence: 'online' }] });
   });
 
-  it('cannot be made with somebody without an account, a marked bot or nobody', async () => {
+  it('cannot be made with somebody without an account or nobody', async () => {
     const table = room('CLUB-ABCDE');
     table.seats.set('seat-guest', { kind: 'guest', name: 'Gast', here: { hands: 0, won: 0 } });
-    table.seats.set('seat-bot', { kind: 'bot', name: 'Bot 1', here: { hands: 0, won: 0 } });
-    for (const player of ['seat-guest', 'seat-bot', 'seat-none']) expect(await post('friends/request', 'ana', { ref: { table: 'CLUB-ABCDE', player } })).toMatchObject({ error: 'NOBODY' });
-    for (const ref of ['me', null, { season: 'Niemand' }, { table: '../x', player: 'seat-bot' }, { table: 'CLUB-ABCDE' }]) expect(await post('friends/request', 'ana', { ref })).toMatchObject({ error: 'BAD_REQUEST' });
+    for (const player of ['seat-guest', 'seat-none']) expect(await post('friends/request', 'ana', { ref: { table: 'CLUB-ABCDE', player } })).toMatchObject({ error: 'NOBODY' });
+    for (const ref of ['me', null, { season: 'Niemand' }, { table: '../x', player: 'seat-guest' }, { table: 'CLUB-ABCDE' }]) expect(await post('friends/request', 'ana', { ref })).toMatchObject({ error: 'BAD_REQUEST' });
   });
 
   it('are not asked by the hundred', async () => {

@@ -200,8 +200,6 @@ export interface PublicSeatState {
    */
   revealSeq?: number;
   lastActionLabel?: string;
-  /** Classic training bot, marked on the seat. */
-  isExplicitBot?: boolean;
   /** Server seat, eligible for takeover in private games. */
   isBot?: boolean;
   /**
@@ -209,7 +207,7 @@ export interface PublicSeatState {
    * the reserving player sits down. Opaque reservation id (becomes the new player's id for first-time players).
    */
   reservedForPlayerId?: string | null;
-  /** Competitive test phase: a server-simulated opponent (bot brain, no "Bot" tag on the stool). */
+  /** Competitive test phase: a server-simulated opponent (bot brain). */
   isSimulatedOpponent?: boolean;
   /** Competitive rooms only: orbit commitment, escrow and AFK state of this seat. */
   competitive?: CompetitiveSeatState;

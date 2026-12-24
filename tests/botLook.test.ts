@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { LOOK_LEVEL, botLook, lookForBot, lookSeed, rimForPersona, wearableBySlot, type LookLevel } from '../party/botLook';
+import { botLook, lookForBot, lookSeed, rimForPersona, wearableBySlot, type LookLevel } from '../party/botLook';
 import { REGULARS } from '../party/botNames';
-import { createProfile } from '../party/botProfile';
 import { KEEPSAKES } from '../src/challenges/keepsakes';
 import { canEquip, throwItemId, type CosmeticLoadout, type ThrowId } from '../src/cosmetics/loadout';
 import { buildSeasonLeaderboard } from '../src/competitive/seasonLeaderboard';
@@ -22,16 +21,9 @@ function levelOf(l: CosmeticLoadout): LookLevel {
 
 describe('bot looks (luis: "manche krass und manche weniger krass, manche nur 1")', () => {
   it('mixes bots that wear nothing, one piece, a few and a whole set', () => {
-    const rng = createSeededRng(91);
     const count: Record<LookLevel, number> = { none: 0, one: 0, few: 0, full: 0 };
     const N = 4000;
-    for (let i = 0; i < N; i++) {
-      const p = createProfile(rng, 1, false);
-      const look = lookForBot({ name: `Gen${i}`, playerId: `p-${i}-${Math.floor(rng() * 1e9)}`, regular: false, tier: p.inventory }, DEC);
-      const level = levelOf(look);
-      expect(level).toBe(LOOK_LEVEL[p.inventory]);
-      count[level]++;
-    }
+    for (let i = 0; i < N; i++) count[levelOf(lookForBot(`Gen${i}`, DEC))]++;
     // balancing.profiles.inventoryPct: base 48 / emotes 15 + skinOrFrame 12 / regular 15 / pass 10
     for (const [k, share] of Object.entries({ none: 0.48, one: 0.27, few: 0.15, full: 0.1 })) {
       expect(Math.abs(count[k as LookLevel] / N - share), k).toBeLessThan(0.035);
@@ -70,14 +62,14 @@ describe('bot looks (luis: "manche krass und manche weniger krass, manche nur 1"
     }
   });
 
-  it('a regular always comes back in the same look, and regulars differ from each other', () => {
-    const one = lookForBot({ name: REGULARS[3]!, playerId: 'a', regular: true, tier: 'base' }, DEC);
-    const again = lookForBot({ name: REGULARS[3]!.toUpperCase(), playerId: 'b', regular: true, tier: 'pass' }, DEC);
+  it('somebody always comes back in the same look, and the regulars differ from each other', () => {
+    const one = lookForBot(REGULARS[3]!, DEC);
+    const again = lookForBot(REGULARS[3]!.toUpperCase(), DEC);
     expect(again).toEqual(one);
     const levels = new Set<LookLevel>();
     const looks = new Set<string>();
     for (const name of REGULARS) {
-      const look = lookForBot({ name, playerId: 'x', regular: true, tier: 'base' }, DEC);
+      const look = lookForBot(name, DEC);
       levels.add(levelOf(look));
       looks.add(JSON.stringify(look));
     }
@@ -85,17 +77,9 @@ describe('bot looks (luis: "manche krass und manche weniger krass, manche nur 1"
     expect(looks.size).toBeGreaterThan(REGULARS.length / 3);
   });
 
-  it('a look comes from a fixed seed and never draws from the table random stream', () => {
+  it('a look is seeded with the letters of the name', () => {
     expect(lookSeed('Mina')).toBe(lookSeed('Mina'));
     expect(lookSeed('Mina')).not.toBe(lookSeed('Mino'));
-    const a = lookForBot({ name: 'x', playerId: 'p-1', regular: false, tier: 'pass' }, DEC);
-    expect(lookForBot({ name: 'y', playerId: 'p-1', regular: false, tier: 'pass' }, DEC)).toEqual(a);
-  });
-
-  it('a marked bot (BOT label in the title spot) wears no title', () => {
-    for (let i = 0; i < 200; i++) {
-      expect(lookForBot({ name: 'x', playerId: `p-${i}`, regular: false, tier: 'pass', explicit: true }, DEC)).not.toHaveProperty('title');
-    }
   });
 
   it('a simulated player shows the rim of the league the Rangliste gives them, or the hinoki', () => {
