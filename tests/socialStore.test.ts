@@ -5,7 +5,7 @@ import { createSocial } from '../src/social/socialStore';
 import { NOBODY, type SocialPush, type SocialState } from '../src/social/types';
 import type { ServerAnswer } from '../src/utils/ownServer';
 
-const request = (id: string) => ({ id, name: `Name ${id}`, rp: null, league: null });
+const request = (id: string) => ({ id, name: `Name ${id}`, rp: 0, league: null });
 const invited = (id: string) => ({ id, from: 'Mina', names: ['Mina'], table: null, duel: false });
 
 function setup(answer: ServerAnswer = { kind: 'ok', body: { state: NOBODY } }) {

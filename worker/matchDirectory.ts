@@ -161,6 +161,13 @@ export class MatchDirectory extends DurableObject<MatchEnv> {
     return wait;
   }
 
+  /** Seconds until this address may look at another player. */
+  async chargeLook(address: string): Promise<number> {
+    const wait = this.budget.chargeLook(address, Date.now());
+    this.ctx.waitUntil(this.arm());
+    return wait;
+  }
+
   /** Public HTTP API, routed by the worker from /api/match/*. */
   async fetch(req: Request): Promise<Response> {
     const url = new URL(req.url);

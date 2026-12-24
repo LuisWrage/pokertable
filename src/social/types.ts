@@ -19,7 +19,7 @@ export interface PlayerProfile {
   name: string;
   /** `you` and `player` have an account and with it numbers, `guest` plays without one. */
   kind: 'you' | 'player' | 'guest';
-  /** RP of this season, null before the first ranked hand. */
+  /** RP of this season, null for a guest. */
   rp: number | null;
   /** What the server makes of the RP: Meister also needs a place among the best of the Rangliste. */
   league: RankId | null;
@@ -34,7 +34,7 @@ export interface PlayerProfile {
 export interface Friend {
   id: string;
   name: string;
-  rp: number | null;
+  rp: number;
   /** What the server makes of the RP: Meister also needs a place among the best of the Rangliste. */
   league: RankId | null;
   presence: Presence;
@@ -48,7 +48,7 @@ export interface Friend {
 export interface FriendRequest {
   id: string;
   name: string;
-  rp: number | null;
+  rp: number;
   /** What the server makes of the RP: Meister also needs a place among the best of the Rangliste. */
   league: RankId | null;
 }
@@ -103,5 +103,7 @@ export interface SocialNote {
 
 /** Messages of the live connection (/api/social/live). */
 export type SocialPush = { type: 'state'; state: SocialState } | { type: 'note'; note: SocialNote };
+/** Why the server closes the live connection. `askAgain`: come back if you are still signed in. */
+export const SOCIAL_CLOSED = { madeRoom: 4001, askAgain: 4002, gone: 4401 } as const;
 /** The browser says where it is. */
 export type SocialHello = { type: 'place'; place: 'lobby' | 'table' };

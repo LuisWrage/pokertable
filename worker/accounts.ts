@@ -275,9 +275,15 @@ export function accountsEnabled(env: AccountEnv): env is AccountEnv & { LEDGER_D
 
 export type FetchLike = (input: string, init?: RequestInit) => Promise<Response>;
 
-/** `deleted`: whoever else knows the account hears that it is gone. */
+/** Whoever else knows the account hears that it is gone, or that one of its sign-ins ended. */
+export interface AccountEvents {
+  deleted(accountId: string): Promise<void>;
+  signedOut(accountId: string): Promise<void>;
+}
+const NOBODY_ELSE: AccountEvents = { deleted: async () => {}, signedOut: async () => {} };
+
 export async function handleAccount(request: Request, env: AccountEnv, now = Date.now(), f: FetchLike = fetch,
-  deleted: (accountId: string) => Promise<void> = async () => {}): Promise<Response> {
+  events: AccountEvents = NOBODY_ELSE): Promise<Response> {
   if (!accountsEnabled(env)) return fail('ACCOUNTS_OFF', 404);
   const url = new URL(request.url);
   const c: Ctx = { db: env.LEDGER_DB, now, secure: url.protocol === 'https:', origin: url.origin };
@@ -299,9 +305,9 @@ export async function handleAccount(request: Request, env: AccountEnv, now = Dat
     switch (`${method} ${route}`) {
       case 'GET me': return await me(c, env, request);
       case 'PATCH me': return await patchMe(c, request, body);
-      case 'DELETE me': return await deleteMe(c, request, deleted);
+      case 'DELETE me': return await deleteMe(c, request, events);
       case 'POST guest': return await claimGuest(c, request, body);
-      case 'POST logout': return await logout(c, request);
+      case 'POST logout': return await logout(c, request, events);
       default: return fail('NOT_FOUND', 404);
     }
   } catch (err) {
@@ -350,7 +356,7 @@ async function claimGuest(c: Ctx, request: Request, body: Json): Promise<Respons
   return json({ account: await accountView(c.db, s.id) });
 }
 
-async function deleteMe(c: Ctx, request: Request, deleted: (accountId: string) => Promise<void>): Promise<Response> {
+async function deleteMe(c: Ctx, request: Request, events: AccountEvents): Promise<Response> {
   const s = await sessionAccount(request, c.secure, c.db, c.now);
   if (!s) return fail('SIGNED_OUT', 401);
   const del = (sql: string) => c.db.prepare(sql).bind(s.id);
@@ -367,13 +373,16 @@ async function deleteMe(c: Ctx, request: Request, deleted: (accountId: string) =
     del('DELETE FROM players WHERE id = ?1'),
   ]);
   console.log(JSON.stringify({ evt: 'account_deleted' }));
-  await deleted(s.id);
+  await events.deleted(s.id);
   return json({ ok: true }, 200, { 'Set-Cookie': cookie('pt_session', null, c.secure, 0) });
 }
 
-async function logout(c: Ctx, request: Request): Promise<Response> {
+async function logout(c: Ctx, request: Request, events: AccountEvents): Promise<Response> {
   const s = await sessionAccount(request, c.secure, c.db, c.now);
-  if (s) await c.db.prepare('UPDATE sessions SET revoked_ms = ?2 WHERE token_hash = ?1').bind(s.hash, c.now).run();
+  if (s) {
+    await c.db.prepare('UPDATE sessions SET revoked_ms = ?2 WHERE token_hash = ?1').bind(s.hash, c.now).run();
+    await events.signedOut(s.id);
+  }
   return json({ ok: true }, 200, { 'Set-Cookie': cookie('pt_session', null, c.secure, 0) });
 }
 

@@ -77,7 +77,7 @@ export async function profileOf(env: PlayersEnv, ref: PlayerRef, viewer: string 
   if (!found) return null;
   const { name, person, here, row } = found;
   if (!person) return { ...nobody, name, kind: 'guest', here };
-  const numbers = person.kind === 'account' ? await ofAccount(person.id) : { rp: person.rp, league: leagueAt(person.rp, now), career: careerOf(person.name, now) };
+  const numbers = person.kind === 'account' ? await ofAccount(person.id) : { rp: person.rp ?? 0, league: leagueAt(person.rp, now), career: careerOf(person.name, now) };
   if (person.kind === 'account' && person.id === viewer) return { ...nobody, name, kind: 'you', here, ...numbers };
   return { name, kind: 'player', here, ...numbers, relation: relationOf(row), friendId: row?.id ?? null };
 }

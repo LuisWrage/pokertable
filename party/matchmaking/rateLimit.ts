@@ -3,7 +3,7 @@ import type { SqlStorageLike } from '../persistence/outbox';
 
 const WINDOW = 60_000;
 // Lobby polls at 12/min, waiting clients at 20/min. Leave headroom for shared networks.
-export const MATCH_LIMITS = { all: 90, seats: 30, identities: 6, tables: 30 } as const;
+export const MATCH_LIMITS = { all: 90, seats: 30, identities: 6, tables: 30, looks: 90 } as const;
 interface Hit { at: number; id?: string }
 /** Who asks. Only Cloudflare's own header counts, a client can write all others. */
 export const addressOf = (headers: Headers) => headers.get('CF-Connecting-IP')?.trim().toLowerCase() || 'unknown';
@@ -42,9 +42,18 @@ export class MatchRateLimit {
 
   /** A table with rules of its own. Seconds to wait, 0 when it may open. */
   chargeTable(address: string, now: number): number {
-    const k = sha256Hex('table:' + address);
+    return this.chargeOne('table:' + address, MATCH_LIMITS.tables, now);
+  }
+
+  /** A player window. Every code somebody invents would wake a table. */
+  chargeLook(address: string, now: number): number {
+    return this.chargeOne('look:' + address, MATCH_LIMITS.looks, now);
+  }
+
+  private chargeOne(what: string, limit: number, now: number): number {
+    const k = sha256Hex(what);
     const hits = this.recent(k, now);
-    if (hits.length >= MATCH_LIMITS.tables) return secondsUntil(hits[0]!.at + WINDOW, now);
+    if (hits.length >= limit) return secondsUntil(hits[0]!.at + WINDOW, now);
     this.keep(k, [...hits, { at: now }], now);
     return 0;
   }

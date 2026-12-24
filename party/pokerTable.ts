@@ -92,6 +92,11 @@ export class PokerTable {
     return this.table.seating.whoIs(playerId);
   }
 
+  /** Somebody signed in to this account sits here. */
+  seats(accountId: string): boolean {
+    return this.table.challenges.isSeated(accountId);
+  }
+
   /** Simulated friends of somebody who is about to sit down here. */
   bringAlong(names: readonly string[]): Promise<void> {
     return this.table.enqueue(() => this.table.companions.bring(names));

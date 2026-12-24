@@ -22,7 +22,7 @@ import { accountsEnabled, handleAccount, sessionAccount } from './accounts';
 import { logFailure } from './logFailure';
 import { bringsRules, gateParty } from './partyGate';
 import { D1SeasonBook } from './seasonBook';
-import { forgetSocially, handleSocial, type SocialEnv } from './social';
+import { forgetSocially, handleSocial, signedOutSocially, type SocialEnv } from './social';
 import { SocialHub } from './socialHub';
 
 export { MatchDirectory, SocialHub };
@@ -211,6 +211,11 @@ export class Main extends Server<Env> {
     return this.poker?.table.whoIs(playerId) ?? null;
   }
 
+  /** Somebody signed in to this account sits here. */
+  async seats(accountId: string): Promise<boolean> {
+    return this.poker?.table.seats(accountId) ?? false;
+  }
+
   async bringAlong(names: string[]): Promise<void> {
     await this.room.table.bringAlong(names);
   }
@@ -287,7 +292,7 @@ export default {
     }
     if (url.pathname.startsWith('/ops/')) return ops(request, url, env);
     // Accounts (Google / Discord sign-in): 404 ACCOUNTS_OFF until the ACCOUNTS var is "on" (needs migration 0008).
-    if (url.pathname.startsWith('/api/account/')) return handleAccount(request, env, Date.now(), fetch, (id) => forgetSocially(env, id));
+    if (url.pathname.startsWith('/api/account/')) return handleAccount(request, env, Date.now(), fetch, { deleted: (id) => forgetSocially(env, id), signedOut: (id) => signedOutSocially(env, id) });
     if (url.pathname === '/api/challenges') return challenges(request, env);
     if (url.pathname.startsWith('/api/social/') || url.pathname === '/api/players/profile') {
       return handleSocial(request, env, () => (accountsEnabled(env) ? signedIn(request, env) : Promise.resolve(null)));

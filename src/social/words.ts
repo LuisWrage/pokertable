@@ -77,6 +77,7 @@ export function problemText(problem: SocialProblem, name: string): string {
     case 'FULL': return 'Mehr passen gerade nicht';
     case 'REFUSED': return `${name} hat deine Anfrage abgelehnt`;
     case 'NOBODY': return `${name} hat kein Konto`;
+    case 'NOT_THERE': return 'Setz dich zuerst an den Tisch';
     case 'GONE': return 'Das gilt nicht mehr';
     case 'RATE_LIMITED': return 'Das waren gerade viele Anfragen. Versuch es später noch einmal.';
     default: return 'Das hat gerade nicht geklappt. Versuch es gleich noch einmal.';
