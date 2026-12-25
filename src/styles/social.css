@@ -380,7 +380,7 @@
 .invite-window .pw-text { margin-bottom: 14px; }
 /* A flat screen: title and link in one line, friends side by side below, so the own cards stay free. */
 @media (max-height: 520px) {
-  .invite-window { display: grid; grid-template: 'title link' auto 'list list' minmax(0, 1fr) / 1fr auto; column-gap: 20px; width: 440px; max-height: calc(var(--app-h) - 165px); padding-bottom: 4px; }
+  .invite-window { display: grid; grid-template: 'title link' auto 'list list' minmax(0, 1fr) / 1fr auto; column-gap: 20px; width: 440px; max-height: calc(var(--app-h) - 170px); padding-bottom: 4px; }
   .invite-window .pw-head { align-self: center; position: static; padding: 0; }
   .invite-window .pw-close { right: 4px; top: 4px; }
   .invite-window > .friend-btn { min-height: 36px; margin: -4px 34px 0 0; }

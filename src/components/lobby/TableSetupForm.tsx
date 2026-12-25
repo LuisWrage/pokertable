@@ -186,7 +186,7 @@ export default function TableSetupForm({ setup, tableSkin, opening, hostName, as
               </SetupRow>
             )}
             {!isPublic && !tournament && (
-              <SetupRow label="Bei All-In" id="setup-twice" note="wenn alle wollen">
+              <SetupRow label="Bei All-In" id="setup-twice" note="nur gemeinsam">
                 <ChoiceRail
                   labelledBy="setup-twice"
                   value={runTwice}

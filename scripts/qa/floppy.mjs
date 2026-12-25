@@ -316,7 +316,7 @@ try {
   const scenes = {
     understood: [{ ...o, ...chosen }, enough],
     alone: [{ ...o, ...chosen, stored: { seen: [...known, 'fold', 'call', 'raise'] } }, alone],
-    slow: [{ ...o, stored: { seen: known }, options: { ...chosen.options, room: { frozen: false, timer: 10 } } }, tooSlow],
+    slow: [{ ...o, stored: { seen: known }, options: { ...chosen.options, room: { frozen: false, timer: 13 } } }, tooSlow],
     broken: [{ ...o, ...chosen, stored: { broken: true } }, broken],
     reduced: [{ ...o, options: { reducedMotion: 'reduce' } }, firstHand],
   };

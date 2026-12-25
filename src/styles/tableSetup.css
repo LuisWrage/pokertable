@@ -245,6 +245,7 @@
   .lc-paths .lc-pane.lc-today { order: 0; padding: 0; border: 0; }
   .lc-paths .lc-today + .lc-pane { padding: 16px 0 0; border-top: 1px solid var(--lc-hair); }
   .lc-paths .lc-today ul { display: block; margin: 0 0 -10px; }
+  .lc-today-text { line-height: 1.3; white-space: normal; }
   .lc-paths-pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .lc-paths-pair .lc-ghost,
   .lc-setup-actions .lc-ghost { min-width: 0; padding: 0 8px; }

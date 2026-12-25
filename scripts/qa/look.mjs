@@ -70,10 +70,10 @@ async function lobby(w, h) {
   };
 
   await open('casual');
-  let l = await looks(page, ['.lc-top', '.lc-dock-wrap', '.lc-dock', '.lc-brand', '.lc-status', '.lc-pane-title', '.lc-nav-item.is-active', '.lc-nav-item:not(.is-active)', '.lc-nav-item.is-active .lc-nav-word::after', '.lc-cta']);
+  let l = await looks(page, ['.lc-top', '.lc-dock-wrap', '.lc-dock', '.lc-brand', '.lc-status', '.lc-pane:not(.lc-today) .lc-pane-title', '.lc-nav-item.is-active', '.lc-nav-item:not(.is-active)', '.lc-nav-item.is-active .lc-nav-word::after', '.lc-cta']);
   for (const s of ['.lc-top', '.lc-dock-wrap', '.lc-dock']) check(at, l[s] && !l[s].box, `${s} floats on the room, without ground or border`);
   if (w > 900 && h > 520) check(at, l['.lc-top'].height === 64, `the head line is 64px high, not ${l['.lc-top'].height}`);
-  check(at, Math.abs(l['.lc-brand'].left - l['.lc-pane-title'].left) <= 1, `head line and menu share the left edge (${l['.lc-brand'].left} and ${l['.lc-pane-title'].left})`);
+  check(at, Math.abs(l['.lc-brand'].left - l['.lc-pane:not(.lc-today) .lc-pane-title'].left) <= 1, `head line and menu share the left edge (${l['.lc-brand'].left} and ${l['.lc-pane:not(.lc-today) .lc-pane-title'].left})`);
   check(at, Math.abs(w - l['.lc-status'].right - l['.lc-brand'].left) <= 1, `left and right edge are equal (${l['.lc-brand'].left} and ${w - l['.lc-status'].right})`);
   check(at, l['.lc-nav-item.is-active .lc-nav-word::after'].cssHeight === '2px', 'the open room is marked by a 2px stroke');
   check(at, l['.lc-nav-item.is-active'].color !== l['.lc-nav-item:not(.is-active)'].color, 'the open room is brighter than the others');

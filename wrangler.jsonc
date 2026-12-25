@@ -24,7 +24,7 @@
   "d1_databases": [
     { "binding": "LEDGER_DB", "database_name": "pokertable-ledger", "database_id": "5ea85e4c-85d8-4014-81ea-1d9684c38e50", "migrations_dir": "migrations/global" }
   ],
-  // Accounts (Google + Discord login), docs/ACCOUNTS_SETUP.md. Remove to switch login off; needs migrations 0008 to 0011; shared hands need 0012, the hand of the day 0013, planned evenings and notifications 0014.
+  // Accounts (Google + Discord login), docs/ACCOUNTS_SETUP.md. Remove to switch login off; needs migrations 0008 to 0011; shared hands need 0012, the hand of the day 0013, planned evenings and notifications 0014, friends 0015.
   // Looks every five minutes whether a planned evening begins soon (worker/evenings.ts).
   "triggers": { "crons": ["*/5 * * * *"] },
   "vars": { "ACCOUNTS": "on" },
