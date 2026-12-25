@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { expect, it } from 'vitest';
 import type { HandReplay } from '../shared/replay/handReplay';
 import { D1HandShelf } from '../worker/handShelf';
-import { handPage, withPreview, type SiteFiles } from '../worker/linkPreview';
+import { handPage, roomPage, withPreview, type SiteFiles } from '../worker/linkPreview';
 import { sqliteD1 } from './support/sqlite';
 
 const html = readFileSync('index.html', 'utf8');
@@ -38,4 +38,21 @@ it('the page of a hand tells the chat what happened, a hand that is gone is the 
   expect([picture.status, picture.headers.get('Content-Type')]).toEqual([200, 'image/png']);
   expect(await (await open('A'.repeat(20))).text()).toBe(html);
   expect((await open(`${'A'.repeat(20)}/bild.png`)).status).toBe(404);
+});
+
+it('an invitation says who asks, what is played and how many seats are free', async () => {
+  const info = { roomCode: 'CLUB-ABC23', configured: true, hasPassword: false, mode: 'casual' as const, maxSeats: 6, seatsTaken: 2, smallBlind: 5, bigBlind: 10, startingStack: 1000, turnTimerSec: 25, handInProgress: false, host: 'Luis' };
+  const asked: string[] = [];
+  const open = async (path: string, more: Partial<typeof info> = {}) => {
+    const url = new URL(`https://unit.invalid/room/${path}`);
+    return metas(await (await roomPage(new Request(url), url, assets, async (code) => (asked.push(code), { ...info, ...more }))).text());
+  };
+  expect(await open('club-abc23')).toMatchObject({
+    'og:title': 'Luis lädt dich an den Pokertisch ein', 'og:description': 'Blinds 5 / 10, 4 von 6 Plätzen frei. Link öffnen, Platz nehmen, spielen.', 'og:image': 'https://unit.invalid/og-share.jpg',
+  });
+  expect((await open('CLUB-ABC23-KEYKEY', { seatsTaken: 6 }))['og:description']).toContain('gerade voll besetzt');
+  expect((await open('CLUB-ABC23', { configured: false }))['og:title']).toBe('Poker Club');
+  asked.length = 0;
+  await open('CASUAL-ABCDEFGH');
+  expect(asked).toEqual([]);
 });

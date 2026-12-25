@@ -1,0 +1,58 @@
+import { useEffect, useMemo, useState } from 'react';
+import type { WeekHand } from '../../../shared/replay/sharedHand';
+import type { AccountStatus } from '../../account/accountSync';
+import type { AccountProgress } from '../../challenges/challengeStore';
+import type { Navigate } from '../../hooks/useRoute';
+import { askLastTable } from '../../room/ownTable';
+import { useSocial } from '../../social/socialStore';
+import { todayRows, type LastTable } from '../../social/todayRows';
+import { askServer } from '../../utils/ownServer';
+import type { LobbyView } from './lobbyState';
+
+export interface TodayProps {
+  status: AccountStatus;
+  progress: AccountProgress | null | undefined;
+  onView: (view: LobbyView) => void;
+  navigate: Navigate;
+}
+
+/** "Heute": a reason to sit down, a line each. How many lines there is room for is up to the stylesheet. */
+export default function TodayList({ status, progress, onView, navigate }: TodayProps) {
+  const { friends } = useSocial();
+  const [table, setTable] = useState<LastTable | null>(null);
+  const [hand, setHand] = useState<WeekHand | null>(null);
+  const signedIn = status === 'signed-in';
+  useEffect(() => {
+    const stop = new AbortController();
+    void askLastTable(stop.signal).then((last) => { if (!stop.signal.aborted) setTable(last); });
+    return () => stop.abort();
+  }, []);
+  useEffect(() => {
+    if (!signedIn) return setHand(null);
+    const stop = new AbortController();
+    void askServer('/api/hands/week', { signal: stop.signal }).then((answer) => {
+      if (!stop.signal.aborted && answer.kind === 'ok') setHand((answer.body as { hand: WeekHand | null }).hand);
+    });
+    return () => stop.abort();
+  }, [signedIn]);
+  const rows = useMemo(
+    () => todayRows({ table, friends, progress, guest: status === 'guest', hand, now: Date.now() }),
+    [table, friends, progress, status, hand],
+  );
+  if (!rows.length) return null;
+  return (
+    <div className="lc-pane lc-today" data-qa="today">
+      <h2 className="lc-pane-title">Heute</h2>
+      <ul>
+        {rows.map(({ id, text, way, gain, goal }) => (
+          <li key={id}>
+            <button type="button" data-qa={`today-${id}`} onClick={() => ('view' in goal ? onView(goal.view) : navigate(goal.path))}>
+              <span className="lc-today-text">{text}</span>
+              <span className={gain ? 'lc-today-way is-gain' : 'lc-today-way'}>{way}</span>
+            </button>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}

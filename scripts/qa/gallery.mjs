@@ -5,7 +5,7 @@
  * Pictures land in <QA_OUT>/<tag>/<scene>/<WxH>.png. A page error or a missing screen fails the run.
  * QA_LANES (default 3) pages work side by side; QA_DPR=2 takes the desktop sizes sharp, for pictures a person looks at.
  */
-import { launch, openPage, MockRoom, BASE, riggedDeck, raiseThenFold, defaultPolicy, settle, shot } from './harness.mjs';
+import { launch, openPage, MockRoom, BASE, SHARED_ID, riggedDeck, raiseThenFold, defaultPolicy, settle, shot } from './harness.mjs';
 import { hardToRead } from './contrast.mjs';
 import { CAREER, FRIENDS, ME, member, mockSocial, NOBODY, SIGNED_IN } from './social-mock.mjs';
 
@@ -38,6 +38,7 @@ const CHALLENGES = () => ({
 async function lobby(ctx, { seed, account, challenges, social } = {}) {
   const page = await ctx.open();
   await page.route('**/api/account/me', (r) => r.fulfill(account ? { json: account } : { status: 404, json: { error: 'ACCOUNTS_OFF' } }));
+  await page.route('**/api/hands/week', (r) => r.fulfill({ json: { hand: { id: SHARED_ID, sentence: 'Mina trifft den Flush am River', by: 'Mina', sharedMs: 0, stickers: 4 } } }));
   await page.route('**/api/challenges', (r) => r.fulfill(challenges ? { json: challenges } : { status: 404, json: { error: 'ACCOUNTS_OFF' } }));
   await page.route('**/api/match/**', (r) => r.fulfill({ status: 404, json: { error: 'MATCH_OFF' } }));
   if (social || account?.account) await mockSocial(page, { account: account ?? undefined, ...social });
@@ -174,6 +175,7 @@ const SCENES = {
   },
   'lobby-notice': (ctx) => lobby(ctx, { social: { state: { ...NOBODY, friends: FRIENDS, invites: [{ id: 'p1', from: 'Mina', names: ['Mina', 'Kenji'], table: null, duel: false }] } } }),
   'lobby-casual': (ctx) => lobby(ctx),
+  'lobby-today': (ctx) => lobby(ctx, { account: SIGNED_IN, challenges: CHALLENGES(), social: { state: { ...NOBODY, friends: FRIENDS } } }),
   'lobby-create': async (ctx) => { const page = await lobby(ctx); await press(page, '[data-qa="casual-create-open"]'); await settle(page, 700); return page; },
   'lobby-competitive': async (ctx) => { const page = await lobby(ctx); await press(page, '[data-qa="mode-competitive"]'); await settle(page, 900); return page; },
   'lobby-competitive-guest': async (ctx) => { const page = await lobby(ctx, { account: GUEST }); await press(page, '[data-qa="mode-competitive"]'); await settle(page, 900); return page; },

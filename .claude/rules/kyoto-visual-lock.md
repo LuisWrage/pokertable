@@ -142,3 +142,8 @@ Judge looks only by screenshots (`scripts/qa/gallery.mjs`), never by reading the
 - A check in `scripts/qa/` ends with its real result. `node scripts/qa/run-all.mjs` runs all of them, `--core` the short set.
 - Speed is measured on the finished build (`scripts/qa/perf.mjs`). `scripts/qa/webkit.mjs` is WebKitGTK, not Safari on an iPhone.
 - After a visual correction by luis, change the rule of that topic here and add a check where one is possible.
+
+## Evening and "Heute" (2026-12-25)
+- The look back fills the screen without a frame: result in hairlines, the hand of the evening in real cards, one light button. While others still play nobody is asked away: no light button then.
+- The waiting table asks people over in the middle of the cloth: link and QR code, clear of stools and board.
+- "Heute" holds only things that exist, most urgent first, and never pushes the table out of the lobby: two lines, one on a short phone, none on a small phone on its side.

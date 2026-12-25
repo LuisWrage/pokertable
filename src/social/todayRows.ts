@@ -1,0 +1,53 @@
+/** What there is to do today, for the first view of the lobby. Only things that exist: an empty day is an empty list. */
+import type { ChallengeProgress } from '../../shared/challenges/seasonProgress';
+import { TASK_RP, taskById, tasksAt } from '../../shared/challenges/tasks';
+import type { WeekHand } from '../../shared/replay/sharedHand';
+import type { Friend } from '../../shared/social/types';
+import { listNames, sortFriends } from './socialWords';
+
+export interface TodayRow {
+  id: 'table' | 'friends' | 'task' | 'hand';
+  text: string;
+  /** What a tap does or brings. */
+  way: string;
+  /** RP to win, or already won. */
+  gain?: true;
+  goal: { view: 'challenges' | 'freunde' } | { path: string };
+}
+
+export interface LastTable {
+  code: string;
+  blinds: string;
+  seatsTaken: number;
+}
+
+const MAX_NAMES = 2;
+
+export function todayRows({ table, friends, progress, guest, hand, now }: {
+  table: LastTable | null;
+  friends: readonly Friend[];
+  /** Null: nothing to show. A guest sees the challenge that would count with an account. */
+  progress: Pick<ChallengeProgress, 'day'> | null | undefined;
+  guest: boolean;
+  hand: WeekHand | null;
+  now: number;
+}): TodayRow[] {
+  const rows: TodayRow[] = [];
+  if (table) {
+    const { seatsTaken: n, blinds, code } = table;
+    rows.push({ id: 'table', text: n ? `Dein letzter Tisch läuft noch, ${n} ${n === 1 ? 'ist' : 'sind'} da` : `Dein letzter Tisch, ${blinds}`, way: 'Hingehen', goal: { path: `/room/${code}` } });
+  }
+  const free = sortFriends(friends).filter((f) => f.presence === 'online' && !f.busy).map((f) => f.name);
+  if (free.length) {
+    const more = free.length - MAX_NAMES;
+    const names = more > 1 ? `${free.slice(0, MAX_NAMES).join(', ')} und ${more} weitere` : listNames(free);
+    rows.push({ id: 'friends', text: `${names} ${free.length === 1 ? 'ist' : 'sind'} online`, way: 'Einladen', goal: { view: 'freunde' } });
+  }
+  const task = progress ? taskById(progress.day.id) : guest ? tasksAt(now).day : null;
+  if (task) {
+    const done = !!progress && progress.day.count >= task.goal;
+    rows.push({ id: 'task', text: done ? 'Challenge von heute geschafft' : task.text, way: `+${TASK_RP[task.kind]} RP`, gain: true, goal: { view: 'challenges' } });
+  }
+  if (hand) rows.push({ id: 'hand', text: `Hand der Woche: ${hand.sentence}`, way: 'Ansehen', goal: { path: `/hand/${hand.id}` } });
+  return rows;
+}

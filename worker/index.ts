@@ -22,7 +22,7 @@ import { getServerByName } from 'partyserver';
 import { accountsEnabled, handleAccount, sessionAccount } from './accounts';
 import { D1HandShelf } from './handShelf';
 import { KeptBookings } from './keptBookings';
-import { handPage } from './linkPreview';
+import { handPage, roomPage } from './linkPreview';
 import { logFailure } from './logFailure';
 import { bringsRules, gateParty } from './partyGate';
 import { handleHands } from './sharedHands';
@@ -351,6 +351,12 @@ export default {
       return handleSocial(request, env, () => (accountsEnabled(env) ? signedIn(request, env) : Promise.resolve(null)));
     }
     if (url.pathname.startsWith('/hand/')) return handPage(request, url, env.ASSETS, env.LEDGER_DB);
+    if (url.pathname.startsWith('/room/')) {
+      return roomPage(request, url, env.ASSETS, async (code) => {
+        const table = await getServerByName(env.Main as never, code) as unknown as Main;
+        return (await table.fetch(new Request(new URL(`/parties/main/${code}`, url)))).json();
+      });
+    }
     const gate = async (r: Request, lobby: { className: string; name: string }) => {
       const passed = gateParty(r, lobby);
       if (passed instanceof Response) return passed;

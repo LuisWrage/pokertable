@@ -14,12 +14,14 @@ import { DEFAULT_CASUAL_PREVIEW, type CasualPreview } from './stageScene';
 import TableReady from './TableReady';
 import { DEFAULT_SETUP, tableSkinFor, type TableSetup } from './tableSetup';
 import TableSetupForm from './TableSetupForm';
+import TodayList, { type TodayProps } from './TodayList';
 
 interface Props {
   navigate: (path: string) => void;
   active: boolean;
   /** Live blinds / stack / seats for the table above. */
   onPreview: (preview: CasualPreview) => void;
+  today: Omit<TodayProps, 'navigate'>;
 }
 
 type Step = 'start' | 'create' | 'ready' | 'join';
@@ -28,7 +30,7 @@ type Step = 'start' | 'create' | 'ready' | 'join';
  * Casual, one task at a time: the start offers the ways to a table, then "Tisch erstellen", the finished table with
  * its link, or "Mit Code beitreten" each have the menu to themselves.
  */
-export default function CasualDock({ navigate, active, onPreview }: Props) {
+export default function CasualDock({ navigate, active, onPreview, today }: Props) {
   const [step, setStep] = useState<Step>('start');
   // Kept here, so a half-configured table survives a step back or a look at the shop.
   const [setup, setSetup] = useState<TableSetup>(DEFAULT_SETUP);
@@ -100,6 +102,7 @@ export default function CasualDock({ navigate, active, onPreview }: Props) {
     return (
       <section className="lc-dock lc-dock--casual" data-qa="casual-lobby" aria-label="Casual">
         <div className="lc-paths">
+          {active && <TodayList {...today} navigate={navigate} />}
           <div className="lc-pane">
             <h2 className="lc-pane-title">Eigener Tisch</h2>
             <p className="lc-pane-note">{along ?? 'Privat mit Freunden oder offen für alle.'}</p>

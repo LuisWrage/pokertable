@@ -1,0 +1,38 @@
+import { describe, expect, it } from 'vitest';
+import { todayRows } from '../src/social/todayRows';
+import type { Friend } from '../shared/social/types';
+
+const friend = (name: string, presence: Friend['presence'], busy = false) => ({ id: name, name, presence, busy }) as Friend;
+const nothing = { table: null, friends: [], progress: null, guest: false, hand: null, now: Date.UTC(2026, 11, 25, 12) };
+
+describe('Heute', () => {
+  it('is empty when there is nothing', () => expect(todayRows(nothing)).toEqual([]));
+
+  it('puts what cannot wait first: the table, the friends, the challenge, the hand of the week', () => {
+    const rows = todayRows({
+      ...nothing,
+      table: { code: 'CLUB-ABC23', blinds: '5/10', seatsTaken: 3 },
+      friends: [friend('Mina', 'online'), friend('Ola', 'offline'), friend('Kenji', 'online'), friend('Ben', 'online', true)],
+      progress: { day: { id: 'win-three', count: 1 } },
+      hand: { id: 'H', sentence: 'Mina blufft alle raus', by: 'Mina', sharedMs: 0, stickers: 2 },
+    });
+    expect(rows.map((r) => [r.text, r.way])).toEqual([
+      ['Dein letzter Tisch läuft noch, 3 sind da', 'Hingehen'],
+      ['Kenji und Mina sind online', 'Einladen'],
+      ['Gewinne drei Hände', '+2 RP'],
+      ['Hand der Woche: Mina blufft alle raus', 'Ansehen'],
+    ]);
+  });
+
+  it('names two friends and counts the rest', () => {
+    const online = ['Ada', 'Ben', 'Cem', 'Dana'].map((n) => friend(n, 'online'));
+    expect(todayRows({ ...nothing, friends: online })[0].text).toBe('Ada, Ben und 2 weitere sind online');
+    expect(todayRows({ ...nothing, friends: online.slice(0, 3) })[0].text).toBe('Ada, Ben und Cem sind online');
+    expect(todayRows({ ...nothing, friends: online.slice(0, 1) })[0].text).toBe('Ada ist online');
+  });
+
+  it('shows a guest the challenge of the day and an account when it is done', () => {
+    expect(todayRows({ ...nothing, guest: true })).toHaveLength(1);
+    expect(todayRows({ ...nothing, progress: { day: { id: 'win-three', count: 3 } } })[0].text).toBe('Challenge von heute geschafft');
+  });
+});

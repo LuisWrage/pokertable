@@ -145,6 +145,13 @@ sieben Tagen oder später noch an einem öffentlichen Tisch gespielt haben:
 npx wrangler d1 execute LEDGER_DB --remote --command "SELECT count(*) AS konten, sum(gespielt >= created_ms + 604800000) AS wieder_da FROM (SELECT a.created_ms, (SELECT max(updated_ms) FROM account_seasons s WHERE s.account_id = a.id) AS gespielt FROM accounts a WHERE a.created_ms <= unixepoch() * 1000 - 604800000)"
 ```
 
+## Der Abend: Rückblick, Einladung und „Heute“
+
+- **Rückblick.** Private Tische führen in `party/table/evening.ts` mit, wie viele Hände es gab, welche die Hand des Abends war und wer den mutigsten Bluff gezeigt hat. Hinein kommt nur, was offen auf dem Tisch lag. Es reist als `evening` im Tischzustand mit, liegt also nur im Speicher des Tisches. `src/evening/recap.ts` macht daraus Sätze, `EveningRecap.tsx` die Seite, `picture.ts` das Bild zum Teilen (im Browser gezeichnet, es wird nichts hochgeladen).
+- **Nächste Runde.** Wer sie eröffnet, meldet dem alten Tisch den neuen Code (`evening:next`). Alle, die noch da sind, bekommen das Angebot mitzukommen. Eröffnen zwei gleichzeitig, gilt der erste Tisch.
+- **Einladungslinks.** `/room/<code>` läuft zuerst über den Worker: `roomPage` in `worker/linkPreview.ts` fragt den Tisch höchstens 0,7 s lang und setzt Host, Blinds und freie Plätze in die Vorschau. Bei Tischen mit Passwort fehlt der Name.
+- **„Heute“.** `src/social/todayRows.ts` stellt zusammen, was es wirklich gibt: letzter Tisch, freie Freunde, Challenge des Tages, Hand der Woche. Wie viele Zeilen Platz haben, entscheidet `tableSetup.css`.
+
 ## Was wo gespeichert ist
 
 | Was | Wo | Gut zu wissen |

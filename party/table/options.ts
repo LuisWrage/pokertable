@@ -185,4 +185,6 @@ export interface RoomInfo {
   startingStack: number;
   turnTimerSec: number;
   handInProgress: boolean;
+  /** Name of whoever runs a private table. Null: nobody yet, or a table with a password. */
+  host: string | null;
 }

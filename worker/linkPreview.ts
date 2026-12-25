@@ -1,12 +1,15 @@
 /**
  * What a chat shows for a link to this site. The page is the same file for every address, so the lines a chat reads are
  * put in on the way out:
+ *   GET /room/<code>          -> the page, with who invites, the blinds and the free seats
  *   GET /hand/<id>            -> the page, with the sentence of the hand and its picture
  *   GET /hand/<id>/bild.png   -> the picture
  */
 import type { D1Like } from '../party/persistence/ingest';
+import type { RoomInfo } from '../party/table/options';
 import { netOf } from '../shared/replay/handMoment';
 import { HAND_ID } from '../shared/replay/sharedHand';
+import { splitInviteCode } from '../shared/utils/tableCodes';
 import { fmtSigned } from '../shared/utils/format';
 import { handPicture } from './handPicture';
 import { D1HandShelf } from './handShelf';
@@ -66,4 +69,25 @@ export async function handPage(request: Request, url: URL, assets: SiteFiles, db
     description: `${replay.seats.length} Spieler, Blinds ${replay.sb} / ${replay.bb}, ${fmtSigned(netOf(replay))} Chips. Schau dir die Hand am Tisch an.`,
     image: `/hand/${id}/bild.png`,
   } : null);
+}
+
+/** Nobody waits longer for the table than this: the page itself does not need the answer. */
+const TABLE_ANSWERS_MS = 700;
+
+function invitation({ host, smallBlind, bigBlind, maxSeats, seatsTaken }: RoomInfo): Preview {
+  const free = maxSeats - seatsTaken;
+  return {
+    title: host ? `${host} lädt dich an den Pokertisch ein` : 'Du bist an den Pokertisch eingeladen',
+    description: `Blinds ${smallBlind} / ${bigBlind}, ${free > 0 ? `${free} von ${maxSeats} Plätzen frei` : 'gerade voll besetzt'}. Link öffnen, Platz nehmen, spielen.`,
+    image: '/og-share.jpg',
+  };
+}
+
+/** `ask`: what the table says about itself. Only tables players opened are asked. */
+export async function roomPage(request: Request, url: URL, assets: SiteFiles, ask: (code: string) => Promise<RoomInfo>): Promise<Response> {
+  const { roomCode } = splitInviteCode(url.pathname.split('/')[2]?.toUpperCase() ?? '');
+  if (request.method !== 'GET' || !/^CLUB-[A-Z0-9]{5}$/.test(roomCode)) return page(request, assets, null);
+  const late = new Promise<null>((done) => setTimeout(done, TABLE_ANSWERS_MS, null));
+  const info = await Promise.race([ask(roomCode), late]).catch((err: unknown) => (logFailure('room_preview_failed', err), null));
+  return page(request, assets, info?.configured ? invitation(info) : null);
 }
