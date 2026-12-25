@@ -1,4 +1,5 @@
 import { cardSrc } from '../common/game';
+import { useSuitColors } from '../../cosmetics/suitColors';
 import type { CardCode } from '../../types/protocol';
 import { CARD_BACK_SRC } from '../../config/assets';
 import DoneMark from './DoneMark';
@@ -16,7 +17,8 @@ interface Props {
 
 /** A small fan of the club's real cards. */
 export default function HandCards({ codes, made, dark = false, done = false }: Props) {
-  const faces = codes?.map((c, i) => ({ key: c as string, src: cardSrc(c), side: i >= (made ?? codes.length) })) ?? [0, 1].map((i) => ({ key: `back-${i}`, src: CARD_BACK_SRC, side: false }));
+  const colors = useSuitColors();
+  const faces = codes?.map((c, i) => ({ key: c as string, src: cardSrc(c, colors), side: i >= (made ?? codes.length) })) ?? [0, 1].map((i) => ({ key: `back-${i}`, src: CARD_BACK_SRC, side: false }));
   return (
     <span className={`lc-cards${dark ? ' is-dark' : ''}`} aria-hidden>
       {faces.map((f) => (

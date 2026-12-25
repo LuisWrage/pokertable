@@ -105,6 +105,7 @@ export function lessonWords(id: LessonId, state: PublicTableState, me: PublicSea
       title: `Ich bin ${CROUPIER_NAME}`,
       text: ranked ? 'Hallo! Deine ersten Hände spielst du zum Üben, sie zählen noch nicht für die Rangpunkte.' : 'Hallo! Ich begleite dich durch deine ersten Hände.',
     };
+    case 'suits': return { title: 'Wähle deine Karten', text: 'Tipp auf ein Bild. Du kannst es jederzeit wieder ändern.' };
     case 'blind': return blindWords(state, me);
     case 'cards': return cardWords(state, me);
     case 'fold': return foldWords(state, me);

@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { motion } from 'framer-motion';
 import type { CardCode, ClientMessage } from '../../types/protocol';
-import { cardSrc } from '../common/game';
+import CardFace from '../common/CardFace';
 
 interface Props {
   handId: string;
@@ -16,7 +16,7 @@ interface Props {
 /** One washi card face, decorative (the button carries the label). */
 function Face({ code, className }: { code: CardCode | undefined; className: string }) {
   if (!code) return null;
-  return <img className={className} src={cardSrc(code)} alt="" draggable={false} />;
+  return <CardFace code={code} className={className} alt="" />;
 }
 
 /**

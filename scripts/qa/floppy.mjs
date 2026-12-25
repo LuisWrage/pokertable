@@ -3,7 +3,7 @@
  * other. His note stays inside the window, next to him, and off the own cards, the own stool and the button he
  * explains. While he is asked a tap only explains and sends nothing. "Hab ich verstanden", the switch in the menu, the
  * clock that ran out, the intro round of a new player, and a table that plays on when he breaks.
- *   node scripts/qa/floppy.mjs [WxH:seats,...] [hand|alone|understood|slow|reduced|broken|intro]
+ *   node scripts/qa/floppy.mjs [WxH:seats,...] [hand|alone|understood|colors|slow|reduced|broken|intro]
  */
 import { BASE, MockRoom, heroDeck, launch, openPage, raiseThenFold, settle, shot } from './harness.mjs';
 
@@ -26,7 +26,7 @@ const lookAt = (page, button) => page.evaluate((action) => {
   if (note.left < 0 || note.top < 0 || note.right > innerWidth || note.bottom > innerHeight) bad.push('note leaves the window');
   const under = (b, air = 0) => b.left < note.right - air && b.right > note.left + air && b.top < note.bottom - air && b.bottom > note.top + air;
   const within = (b) => b.left >= note.left && b.right <= note.right && b.top >= note.top && b.bottom <= note.bottom + 1;
-  for (const el of seen('.croupier-words h2, .croupier-words p, .croupier-enough, .croupier-seal, .croupier-done')) if (!within(box(el))) bad.push(`${el.className || el.tagName} leaves the note`);
+  for (const el of seen('.croupier-words h2, .croupier-words p, .croupier-enough, .croupier-seal, .croupier-done, .suit-choice-option')) if (!within(box(el))) bad.push(`${el.className || el.tagName} leaves the note`);
   const [enough] = seen('.croupier-enough');
   const [next] = seen('.croupier-next');
   if (enough && next && box(enough).right > box(next).left) bad.push('the two buttons touch');
@@ -43,7 +43,7 @@ const lookAt = (page, button) => page.evaluate((action) => {
 
 /** Plays one hand against scripted opponents; the page belongs to somebody who has never played. */
 async function scene(browser, { w, h, seats, options = {}, stored = {} }) {
-  const page = await openPage(browser, { w, h, ...options, floppy: 'explains' });
+  const page = await openPage(browser, { w, h, suits: null, ...options, floppy: 'explains' });
   const room = await new MockRoom({
     seats, roomCode: 'CLUB-QA234', decks: [heroDeck(seats, ['7D', '7S'], ['KH', '7C', '4D', '2S', 'JC']), heroDeck(seats)],
     timings: { showdownHoldMs: 60_000, showWindowMs: 60_000 }, ...options.room,
@@ -77,6 +77,20 @@ async function part(id, open, steps) {
   }
 }
 
+/** Both looks are whole on the note; a tap changes the cards on the table, the choice stays. */
+async function chooseSuits(id, page, qa) {
+  const own = () => page.locator('[data-hero-cards] img.kyoto-card, .pt-cards--hero img.kyoto-card').evaluateAll((all) => all.map((i) => i.getAttribute('src')).filter((s) => /7D/.test(s)));
+  check((await own()).every((s) => s.includes('/classic/')), id, 'the cards start in red and black');
+  await qa('suits-four').click();
+  await settle(page, 400);
+  await shot(page, `floppy/${id.replace(/\W+/g, '-')}-suits-four`);
+  const now = await own();
+  check(now.length > 0 && now.every((s) => s.includes('/4color/')), id, 'a tap gives the own cards four colours');
+  check((await page.locator('.suit-choice-option').evaluateAll((all) => all.every((b) => b.scrollWidth <= b.clientWidth + 1 && b.getBoundingClientRect().height >= 44))), id, 'the words fit under both pictures');
+  await qa('croupier-done').click();
+  check((await page.evaluate(() => localStorage.getItem('pokerclub:suit-colors'))) === 'four', id, 'the choice is remembered');
+}
+
 const firstHand = (id) => async ({ page, room, qa, says, saved }) => {
   const given = async (lesson) => {
     await says(lesson);
@@ -86,7 +100,11 @@ const firstHand = (id) => async ({ page, room, qa, says, saved }) => {
     await shot(page, `floppy/${id.replace(/\W+/g, '-')}-${lesson}`);
   };
   await room.start();
-  for (const lesson of ['hello', 'blind', 'cards']) {
+  await given('hello');
+  await qa('croupier-next').click();
+  await given('suits');
+  await chooseSuits(id, page, qa);
+  for (const lesson of ['blind', 'cards']) {
     await given(lesson);
     await qa('croupier-next').click();
   }
@@ -153,6 +171,25 @@ const enough = (id) => async ({ page, room, qa, says, saved }) => {
   await page.keyboard.press('Escape');
   await settle(page, 700);
   check((await qa('croupier-tap').count()) === 0, id, 'switched off he is gone');
+};
+
+/** Somebody who knows the game: asked once, before the first hand, and the menu changes it again. */
+const colors = (id) => async ({ page, qa, says }) => {
+  await says('suits');
+  await settle(page, 1300);
+  const bad = await lookAt(page);
+  check(bad.length === 0, id, `the question ${bad.join(', ')}`);
+  await shot(page, `floppy/${id.replace(/\W+/g, '-')}`);
+  await qa('croupier-done').click();
+  await settle(page, 1500);
+  check((await page.locator('.croupier-note').count()) === 0, id, 'asked once');
+  check((await page.evaluate(() => localStorage.getItem('pokerclub:suit-colors'))) === 'classic', id, '"Fertig" keeps red and black');
+  await page.locator('[aria-label="Menü öffnen"], [aria-label="Abrechnung öffnen"]').click();
+  await qa('suits-four').scrollIntoViewIfNeeded();
+  await settle(page, 500);
+  await shot(page, `floppy/${id.replace(/\W+/g, '-')}-menu`);
+  await qa('suits-four').click();
+  check((await page.evaluate(() => localStorage.getItem('pokerclub:suit-colors'))) === 'four', id, 'the menu changes it');
 };
 
 /** Everybody else steps out: the pot is won without a showdown. */
@@ -236,12 +273,14 @@ try {
   const parsed = sizes.map((s) => s.split(':')).map(([size, seats]) => ({ size, w: +size.split('x')[0], h: +size.split('x')[1], seats: Number(seats ?? 6) }));
   const { size, ...o } = parsed[0];
   const known = ['hello', 'blind', 'cards'];
+  const chosen = { options: { suits: 'classic' } };
   /** What it is called, the page and table it needs, what happens there. */
   const scenes = {
-    understood: [o, enough],
-    alone: [{ ...o, stored: { seen: [...known, 'fold', 'call', 'raise'] } }, alone],
-    slow: [{ ...o, stored: { seen: known }, options: { room: { frozen: false, timer: 10 } } }, tooSlow],
-    broken: [{ ...o, stored: { broken: true } }, broken],
+    understood: [{ ...o, ...chosen }, enough],
+    colors: [{ ...o, stored: { hands: 10 } }, colors],
+    alone: [{ ...o, ...chosen, stored: { seen: [...known, 'fold', 'call', 'raise'] } }, alone],
+    slow: [{ ...o, stored: { seen: known }, options: { ...chosen.options, room: { frozen: false, timer: 10 } } }, tooSlow],
+    broken: [{ ...o, ...chosen, stored: { broken: true } }, broken],
     reduced: [{ ...o, options: { reducedMotion: 'reduce' } }, firstHand],
   };
   const wanted = (name) => !only || only === name;

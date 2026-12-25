@@ -1125,6 +1125,7 @@ s .lc-qty { text-decoration: inherit; } /* a flex box does not take the line of 
 /* --- Atelier: equip shelves (card back, stool frame) + the planned catalog as hairline rows --- */
 .lc-shelf-title { flex: none; margin: 26px 0 10px; font-size: var(--text-12); font-weight: 500; color: var(--ink-muted); }
 .lc-shelf-title:first-of-type { margin-top: 0; }
+.lc-suit-colors { flex: none; max-width: 360px; padding: 0 16px; }
 .lc-shelf-note { flex: none; margin: -6px 0 10px; font-size: var(--text-12); color: var(--lc-dim); }
 .lc-vitrine--equip .lc-exhibit { height: clamp(132px, 20dvh, 190px); }
 .lc-vitrine--equip .lc-exhibit-card { height: 80%; rotate: -4deg; }
@@ -1311,7 +1312,7 @@ s .lc-qty { text-decoration: inherit; } /* a flex box does not take the line of 
   .lc-set-parts { grid-column: 1 / -1; grid-row: 2; }
   .lc-set-price { grid-column: 1; justify-content: flex-start; }
   .lc-set-wear { grid-column: 2; grid-row: 1 / span 1; min-height: 44px; }
-  .lc-switch-row { padding: 0 8px; }
+  .lc-switch-row, .lc-suit-colors { padding: 0 8px; }
   .lc-season-note { grid-template-columns: 1fr; padding: 0 8px; }
 }
 

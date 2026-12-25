@@ -46,6 +46,8 @@
 .croupier-words h2 { margin: 0; font-size: 17.5px; line-height: 22px; font-weight: 600; letter-spacing: -0.015em; }
 .croupier-words p { margin: 3px 0 0; font-size: 14.5px; line-height: 20px; font-weight: 430; color: var(--paper-ink-soft); text-wrap: pretty; }
 
+.croupier-words .suit-choice { margin-top: 5px; }
+
 .croupier-foot { position: absolute; inset: auto 7px 4px 16px; height: 44px; display: flex; align-items: center; justify-content: space-between; }
 .croupier-foot button {
   height: 44px;
