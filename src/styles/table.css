@@ -24,7 +24,7 @@
   content: '';
   position: absolute;
   inset: 0;
-  background: radial-gradient(ellipse 68% 60% at 50% 47%, var(--ivory-07) 0%, rgba(17, 19, 24, 0) 58%, rgba(9, 11, 15, 0.6) 100%);
+  background: radial-gradient(ellipse 68% 60% at 50% 47%, var(--ivory-07) 0%, transparent 58%, color-mix(in srgb, var(--vignette) 60%, transparent) 100%);
   pointer-events: none;
   z-index: 1;
 }
@@ -36,9 +36,9 @@
   pointer-events: none;
   background: radial-gradient(
     ellipse 68% 60% at 50% 48%,
-    rgba(255, 248, 235, 0.035) 0%,
+    color-mix(in srgb, var(--gleam) 3.5%, transparent) 0%,
     rgba(0, 0, 0, 0) 48%,
-    rgba(4, 8, 14, 0.42) 100%
+    color-mix(in srgb, var(--shade) 42%, transparent) 100%
   );
 }
 
@@ -56,7 +56,7 @@
 /* Zero-size anchor: children centre themselves on the layout point. */
 .kyoto-stage .pt-at { position: absolute; width: 0; height: 0; pointer-events: none; }
 /* The one stacking list of the stage: chips (14) < stools (16) < face-down cards (19) < shown and own cards (28).
-   Chips never cover a card. Inside a piece only 1, 2 and 3 are used. The layers around the stage: design-tokens.css. */
+   Chips never cover a card. The layers around the stage: design-tokens.css. */
 .kyoto-stage .kyoto-table-wrap { z-index: 1; }
 .kyoto-stage .kyoto-z-floor-light { z-index: 2; }
 .kyoto-stage .kyoto-flight.is-under { z-index: 11; }
@@ -80,13 +80,15 @@
 .kyoto-stage .kyoto-z-fold-hint,
 .kyoto-stage .kyoto-drag-ghost,
 .kyoto-stage .kyoto-pause,
-.kyoto-stage .kyoto-slot-overlay { z-index: 30; }
+.kyoto-stage .kyoto-slot-overlay,
+.kyoto-stage .m-z-sticker-btn { z-index: 30; }
 .kyoto-stage .kyoto-emoji { z-index: 32; }
 .kyoto-stage .kyoto-z-win-plus { z-index: 36; }
 .kyoto-stage .kyoto-z-peek { z-index: 42; }
 .kyoto-stage .kyoto-z-tomato-btn,
 .kyoto-stage .kyoto-z-reveal { z-index: 44; }
-.kyoto-stage .kyoto-z-tomato-target { z-index: 45; }
+.kyoto-stage .kyoto-z-tomato-target,
+.kyoto-stage .m-overlay { z-index: 45; }
 .kyoto-stage .kyoto-z-callout { z-index: 47; }
 .kyoto-stage .kyoto-hero-anchor.is-orbit-open { z-index: 48; }
 .kyoto-stage .kyoto-tomato-shadow { z-index: 49; }
@@ -133,8 +135,8 @@
   width: var(--card-w);
   aspect-ratio: 140 / 196;
   border-radius: var(--radius-card);
-  border: 1px solid rgba(210, 194, 172, 0.11);
-  background: rgba(4, 8, 14, 0.2);
+  border: 1px solid color-mix(in srgb, var(--wood-hinoki) 11%, transparent);
+  background: color-mix(in srgb, var(--shade) 20%, transparent);
   box-shadow: inset 0 1px 4px rgba(0, 0, 0, 0.23);
 }
 /* Absolute: a card that is leaving never pushes the next one out of its slot. */
@@ -156,7 +158,7 @@
   white-space: nowrap;
   gap: calc(7 * var(--s));
   padding: calc(8 * var(--s)) calc(20 * var(--s));
-  background: radial-gradient(closest-side, rgba(8, 13, 22, 0.42), rgba(8, 13, 22, 0));
+  background: radial-gradient(closest-side, color-mix(in srgb, var(--shade) 42%, transparent), transparent);
   border: none;
   border-radius: 0;
   text-shadow: var(--text-shadow-strong);
@@ -171,7 +173,7 @@
   pointer-events: none;
   inset: 0;
   border: none;
-  background: radial-gradient(closest-side, var(--ivory-16), rgba(237, 230, 216, 0));
+  background: radial-gradient(closest-side, var(--ivory-16), transparent);
 }
 @keyframes kyoto-pot-glint {
   0% { opacity: 0; }
@@ -183,7 +185,7 @@
   font-family: var(--font-ui);
   font-size: clamp(9px, calc(12 * var(--s)), max(14px, 0.729cqw));
   font-weight: 500;
-  color: rgba(218, 224, 232, 0.76);
+  color: color-mix(in srgb, var(--ink-soft) 76%, transparent);
 }
 .kyoto-stage .kyoto-pot-value {
   font-family: var(--font-mono);
@@ -237,14 +239,14 @@
   translate: -50% -50%;
   background: radial-gradient(
     circle closest-side,
-    rgba(0, 1, 3, 0.578) calc(100% - 18 * var(--s)),
-    rgba(0, 1, 3, 0.54) calc(100% - 14 * var(--s)),
-    rgba(0, 1, 3, 0.465) calc(100% - 12 * var(--s)),
-    rgba(0, 1, 3, 0.335) calc(100% - 10 * var(--s)),
-    rgba(0, 1, 3, 0.187) calc(100% - 8 * var(--s)),
-    rgba(0, 1, 3, 0.077) calc(100% - 6 * var(--s)),
-    rgba(0, 1, 3, 0.022) calc(100% - 4 * var(--s)),
-    rgba(0, 1, 3, 0) 100%
+    rgba(0, 0, 0, 0.578) calc(100% - 18 * var(--s)),
+    rgba(0, 0, 0, 0.54) calc(100% - 14 * var(--s)),
+    rgba(0, 0, 0, 0.465) calc(100% - 12 * var(--s)),
+    rgba(0, 0, 0, 0.335) calc(100% - 10 * var(--s)),
+    rgba(0, 0, 0, 0.187) calc(100% - 8 * var(--s)),
+    rgba(0, 0, 0, 0.077) calc(100% - 6 * var(--s)),
+    rgba(0, 0, 0, 0.022) calc(100% - 4 * var(--s)),
+    rgba(0, 0, 0, 0) 100%
   );
 }
 /* One chip: -2.6px vertical step, 2.3px solid clay edge */
@@ -279,7 +281,7 @@
   font-weight: 500;
   line-height: 1.3;
   color: var(--washi-ivory);
-  background: rgba(22, 25, 32, 0.87);
+  background: color-mix(in srgb, var(--surface-0) 87%, transparent);
   border: 1px solid var(--line);
   border-radius: var(--radius-tag);
   padding: 0 calc(6 * var(--s));
@@ -311,7 +313,7 @@
   line-height: 1;
   letter-spacing: -0.01em;
   color: var(--glow-win-bright);
-  text-shadow: 0 1px 0 rgba(4, 18, 10, 0.9), 0 3px 6px rgba(4, 8, 14, 0.86), 0 10px 26px rgba(4, 8, 14, 0.7);
+  text-shadow: 0 1px 0 color-mix(in srgb, var(--shade) 90%, transparent), 0 3px 6px color-mix(in srgb, var(--shade) 86%, transparent), 0 10px 26px color-mix(in srgb, var(--shade) 70%, transparent);
   pointer-events: none;
 }
 .kyoto-stage .kyoto-win-plus .kyoto-unit { font-size: 0.5em; letter-spacing: 0.01em; }
@@ -323,7 +325,7 @@
   top: 9.6%;
   bottom: 9.6%;
   border-radius: 100vmax;
-  box-shadow: inset 0 0 0 1.5px rgba(110, 231, 168, 0.55), inset 0 0 calc(26 * var(--s)) rgba(52, 199, 123, 0.32);
+  box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--glow-win-bright) 55%, transparent), inset 0 0 calc(26 * var(--s)) color-mix(in srgb, var(--glow-win) 32%, transparent);
   opacity: 0;
   animation: kyoto-jade-shimmer 900ms ease-in-out both;
   pointer-events: none;
@@ -441,8 +443,8 @@
   opacity: 0;
   transition: opacity var(--dur-base) var(--ease-glide);
 }
-.kyoto-stage .kyoto-bet-zone-calm { stroke: rgba(210, 194, 172, 0.58); }
-.kyoto-stage .kyoto-bet-zone-raise { stroke: rgba(184, 59, 42, 0.68); }
+.kyoto-stage .kyoto-bet-zone-calm { stroke: color-mix(in srgb, var(--wood-hinoki) 58%, transparent); }
+.kyoto-stage .kyoto-bet-zone-raise { stroke: color-mix(in srgb, var(--accent-vermilion) 68%, transparent); }
 .kyoto-stage .kyoto-bet-zone.is-over.is-calm .kyoto-bet-zone-calm,
 .kyoto-stage .kyoto-bet-zone.is-over.is-raise .kyoto-bet-zone-raise { opacity: 1; }
 .kyoto-stage .kyoto-drop-plaque {

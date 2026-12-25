@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createAccountSync, type Account } from '../src/account/accountSync';
-import { mergeIntro, NO_INTRO, type IntroProgress } from '../src/croupier/intro';
-import type { CosmeticLoadout } from '../src/cosmetics/loadout';
+import { mergeIntro, NO_INTRO, type IntroProgress } from '../shared/croupier/intro';
+import type { CosmeticLoadout } from '../shared/cosmetics/loadout';
 import type { Question, ServerAnswer } from '../src/utils/ownServer';
 import { memoryStorage } from './support/memoryStorage';
 
@@ -154,6 +154,18 @@ describe('account and device', () => {
     await sync.save();
     expect(device.loadout).toEqual({});
     expect(server.asked.filter((a) => a === 'PATCH me')).toHaveLength(1);
+  });
+
+  it('takes over a look chosen on another device while it tells something else', async () => {
+    const { server, device, open } = world();
+    const sync = open();
+    await sync.load();
+    server.account = { ...server.account!, loadout: WASHI };
+    sync.rename('Anna');
+    await vi.advanceTimersByTimeAsync(0);
+    expect(device.loadout).toEqual(WASHI);
+    await sync.save();
+    expect(server.account).toMatchObject({ name: 'Anna', loadout: WASHI });
   });
 
   it('gives in when the account refuses a change, and turns into a guest when the session is over', async () => {

@@ -1,6 +1,6 @@
 import { germanHandLabel } from '../components/hud/handReadoutText';
-import { evaluateHand } from '../engine/pokerEngine';
-import type { CardCode, HandLogEntry } from '../types/protocol';
+import { evaluateHand } from '../../shared/engine/pokerEngine';
+import type { CardCode, HandLogEntry } from '../../shared/types/protocol';
 
 /** "Sora", "Sora und Mara", "Sora, Mara und Tom". */
 function names(list: string[]): string {

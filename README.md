@@ -31,7 +31,7 @@ selben Fenster sind derselbe Spieler.
 | Befehl | Was passiert |
 | :--- | :--- |
 | `npm run dev` | Die Seite auf diesem Computer starten |
-| `npm run check` | Alles prüfen: Typen, Code-Regeln, Tests, fertige Seite, die wichtigsten Wege im echten Browser (etwa fünf Minuten) |
+| `npm run check` | Alles prüfen: Typen, Code-Regeln, Tests, fertige Seite, die wichtigsten Wege im echten Browser (fünf bis sechs Minuten) |
 | `npm run check -- --all` | Dasselbe mit allen Browser-Prüfungen |
 | `npm test` | Nur die Tests |
 | `npm run build` | Die fertige Seite nach `dist/` bauen |
@@ -44,7 +44,7 @@ GitHub führt `npm run check` nach jedem Hochladen selbst aus (`.github/workflow
 | Ordner | Inhalt |
 | :--- | :--- |
 | `src/` | Alles, was im Browser läuft: Seiten, Tisch, Gestaltung, Sound |
-| `src/engine/` | Die Pokerregeln, benutzt vom Server |
+| `shared/` | Was Browser und Server gemeinsam benutzen: die Pokerregeln (`engine/`), Nachrichten, Ausrüstung, Ligen, Challenges |
 | `party/` | Ein Tisch auf dem Server: Ablauf der Hand, Bots, Protokoll |
 | `worker/` | Der Eingang des Servers bei Cloudflare: Adressen, Tischsuche, Anmeldung |
 | `migrations/` | Aufbau der Datenbank |
@@ -56,7 +56,8 @@ GitHub führt `npm run check` nach jedem Hochladen selbst aus (`.github/workflow
 ## Weiterlesen
 
 - [docs/ARCHITEKTUR.md](docs/ARCHITEKTUR.md): wie alles zusammenhängt, in einfacher Sprache
-- [docs/audit/AUDIT.md](docs/audit/AUDIT.md): Stand der großen Prüfung und offene Fragen
+- [docs/audit/AUDIT.md](docs/audit/AUDIT.md): erste große Prüfung und die eine Liste offener Fragen
+- [docs/audit/AUDIT-2.md](docs/audit/AUDIT-2.md): zweite große Prüfung
 - [docs/ACCOUNTS_SETUP.md](docs/ACCOUNTS_SETUP.md): Anmeldung mit Google und Discord einrichten
 - [docs/ECONOMY_ROADMAP.md](docs/ECONOMY_ROADMAP.md): Pläne für Coins und Saisons
 - [docs/archiv/](docs/archiv/README.md): alte Anleitungen und Übergaben, nur zum Nachschlagen

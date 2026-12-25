@@ -5,10 +5,10 @@ import { midX, midY, standAtButton, standAtRest, standBehindCards, standInFront,
 import { HERO_CARDS, actionButtons, findThing, readScreen, restingBox, thingAt, winningCards, type Pointed } from '../../croupier/screen';
 import { createStage, loadFigure, type Stage } from '../../croupier/stage';
 import { useLessons, type Lesson } from '../../croupier/useLessons';
-import { ASK, topicWords, type Topic, type Words } from '../../croupier/words';
+import { ASK, topicWords, type Topic, type Words } from '../../croupier/lessonWords';
 import { useDialog } from '../../hooks/useDialog';
 import { useReducedMotion } from '../../hooks/useReducedMotion';
-import type { PublicSeatState, PublicTableState } from '../../types/protocol';
+import type { PublicSeatState, PublicTableState } from '../../../shared/types/protocol';
 import type { TableLayoutMode } from '../../utils/actionSession';
 import SuitColorChoice from '../common/SuitColorChoice';
 import Note, { Seal } from './Note';
@@ -93,10 +93,10 @@ function sceneForQuestion(topic: Topic | null, screen: Screen): Scene {
   const thing = topic && findThing(topic);
   if (!thing) return { stand: standInFront(screen, 'ask'), dim: 0.42, soft: screen.cards ? [screen.cards] : [], buttons: actionButtons() };
   const boxes = thing.elements.map(restingBox);
-  if (thing.button && screen.layout !== 'desktop') return { stand: standAtButton(screen, boxes[0]!), dim: 0.5, soft: [], buttons: thing.elements };
-  if (thing.button) return { stand: screen.dock ? standAtButton(screen, boxes[0]!) : standInFront(screen, 'right'), dim: 0.5, soft: [], buttons: thing.elements };
+  if (thing.button && screen.layout !== 'desktop') return { stand: standAtButton(screen, boxes[0]), dim: 0.5, soft: [], buttons: thing.elements };
+  if (thing.button) return { stand: screen.dock ? standAtButton(screen, boxes[0]) : standInFront(screen, 'right'), dim: 0.5, soft: [], buttons: thing.elements };
   const stand = standInFront(screen, 'rest');
-  const target = boxes[0]!;
+  const target = boxes[0];
   const pose = midY(target) > stand.y - stand.tall * 0.7 ? 'down' : midX(target) < stand.x ? 'lookL' : 'lookR';
   return { stand: { ...stand, pose }, dim: 0.52, soft: boxes, buttons: [] };
 }
@@ -248,13 +248,13 @@ export default function Croupier({ state, me, fmt, layout, intro, ranked, away, 
           }}
         />
       )}
-      {on && !away && rest && !asking && (
+      {on && !away && rest && (
         <button
           type="button"
           className="croupier-tap"
           data-qa="croupier-tap"
           aria-label={`${CROUPIER_NAME} fragen`}
-          style={{ left: rest.x - rest.tall * 0.5, top: rest.y - rest.tall, width: rest.tall, height: rest.tall }}
+          style={{ left: rest.x - rest.tall * 0.5, top: rest.y - rest.tall, width: rest.tall, height: rest.tall, pointerEvents: asking ? 'none' : undefined }}
           onClick={ask}
         />
       )}

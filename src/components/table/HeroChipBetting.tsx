@@ -10,13 +10,13 @@ import {
 } from 'react';
 import { animate, motion, useMotionValue, useTransform } from 'framer-motion';
 import { useReducedMotion } from '../../hooks/useReducedMotion';
-import type { PublicSeatState } from '../../types/protocol';
+import type { PublicSeatState } from '../../../shared/types/protocol';
 import { COMMIT_GLIDE_MS, useBetDraft, type BetDraftApi, type PendingCommit, type StagePt } from '../../hooks/useBetDraft';
 import { betResolutionText } from '../../utils/betRounding';
-import type { ChipSkinId } from '../../cosmetics/loadout';
+import type { ChipSkinId } from '../../../shared/cosmetics/loadout';
 import { pointInBetZone } from '../../utils/betZone';
 import { addChips, betSeed, pileColumns, type ChipColumn, type ChipCount, type ChipDenomination } from '../../utils/chipBreakdown';
-import { actionCase, fmtChips } from '../../utils/format';
+import { actionCase, fmtInt } from '../../../shared/utils/format';
 import { EASE_GLIDE, betPileMax } from './ChipFlightLayer';
 import GlidingChips from './GlidingChips';
 import ChipStack, { ChipDisc, PileChipSkin } from './ChipStack';
@@ -354,7 +354,7 @@ export default function HeroChipBetting({ seat, slot, stack, rowOf, columnPitch,
                   data-denom={col.denomination}
                   disabled={!live}
                   tabIndex={live ? 0 : -1}
-                  aria-label={`Chip ${fmtChips(col.denomination)} setzen`}
+                  aria-label={`Chip ${fmtInt(col.denomination)} setzen`}
                   onPointerDown={(e) => onPress(e, { kind: 'column', denom: col.denomination })}
                   onClick={(e) => {
                     // Keyboard activation only (pointer clicks are handled on pointerup).

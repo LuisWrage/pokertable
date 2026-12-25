@@ -6,12 +6,12 @@ import {
   DAILY_RELOAD_THRESHOLD,
   msUntilDailyReload,
   strikesInWindow,
-} from '../../competitive/competitiveEngine';
+} from '../../../shared/competitive/competitiveEngine';
 import { clearRefusal, readRefusal, saveJoinIntent } from '../../competitive/clientSession';
 import { formatMatchWait, matchStatusLine, type MatchPreference } from '../../competitive/matchClient';
 import { claimDailyReload, isCompetitiveLocked, lastProfileDeadline, startSession, type CompetitiveProfile } from '../../competitive/profileStore';
 import { claimTable } from '../../competitive/tableLock';
-import { COMPETITIVE_MAX_SEATS, COMPETITIVE_TIERS, type CompetitiveTier, type TierId } from '../../competitive/tiers';
+import { COMPETITIVE_MAX_SEATS, COMPETITIVE_TIERS, type CompetitiveTier, type TierId } from '../../../shared/competitive/tiers';
 import { introRoundFor } from '../../croupier/introRound';
 import { updateProfile } from '../../hooks/useCompetitiveProfile';
 import type { LeftTable } from '../../hooks/useLeftTable';
@@ -25,7 +25,7 @@ import { radioKeys } from '../../utils/radioKeys';
 import Qty from '../lobby/Qty';
 import type { CompetitivePreview } from '../lobby/stageScene';
 import { Emblem, LineIcon } from './CompIcon';
-import { fmtClock, fmtFactor, fmtInt, fmtLongClock } from '../../utils/format';
+import { fmtClock, fmtFactor, fmtInt, fmtLongClock } from '../../../shared/utils/format';
 
 interface Props {
   navigate: Navigate;
@@ -82,7 +82,7 @@ export default function CompetitiveLobby({ navigate, active, profile, name, onNe
   const reloadWait = msUntilDailyReload(profile.lastDailyReloadAt, now);
 
   const minFor = (t: CompetitiveTier) => calculateRatholingMinBuyIn(t, profile.ratholingLocks, now);
-  const fallbackTier = COMPETITIVE_TIERS.find((t) => !tierLockReason(t, profile.rp, profile.bankroll, minFor(t))) ?? COMPETITIVE_TIERS[0]!;
+  const fallbackTier = COMPETITIVE_TIERS.find((t) => !tierLockReason(t, profile.rp, profile.bankroll, minFor(t))) ?? COMPETITIVE_TIERS[0];
   const tier = (selected ? COMPETITIVE_TIERS.find((t) => t.id === selected) : null) ?? fallbackTier;
   const effMin = minFor(tier);
   const effMax = Math.min(tier.maxBuyIn, profile.bankroll);
@@ -167,7 +167,7 @@ export default function CompetitiveLobby({ navigate, active, profile, name, onNe
       </span>
     );
   } else if (blocked === 'bankroll') {
-    cta = 'Bankroll reicht nicht';
+    cta = 'Deine Chips reichen nicht';
   }
 
   const comeBack = leftTable?.kind === 'seated' ? () => navigate(`/room/${leftTable.roomCode}`) : null;
@@ -272,7 +272,7 @@ export default function CompetitiveLobby({ navigate, active, profile, name, onNe
               </span>
             ) : blocked === 'bankroll' ? (
               <span className="lc-context-note" data-qa="tier-locked-note">
-                Mindestens <Qty value={fmtInt(effMin)} unit="Chips" /> Bankroll
+                Mindestens <Qty value={fmtInt(effMin)} unit="Chips" /> nötig
               </span>
             ) : effMin > tier.minBuyIn ? (
               <span className="lc-context-note">
@@ -289,7 +289,7 @@ export default function CompetitiveLobby({ navigate, active, profile, name, onNe
         ) : (
           refusal && (
             <p className="lc-match-status is-open" role="status" data-qa="join-refusal">
-              {refusal} Dein Buy-In ist zurück in der Bankroll.
+              {refusal} Dein Buy-In ist zurück bei deinen Chips.
             </p>
           )
         )}

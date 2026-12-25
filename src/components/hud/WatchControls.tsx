@@ -1,5 +1,5 @@
-import type { PublicTableState } from '../../types/protocol';
-import { fmtChips } from '../../utils/format';
+import type { PublicTableState } from '../../../shared/types/protocol';
+import { fmtInt } from '../../../shared/utils/format';
 
 interface Props {
   state: PublicTableState;
@@ -12,7 +12,7 @@ interface Props {
   onPlay: () => void;
   onRebuy: () => void;
   onStandUp: () => void;
-  onInvite: () => void;
+  onInvite: (from: HTMLElement) => void;
 }
 
 /** Public table, without chips in play: sit down, buy in again, or look at the next table. */
@@ -22,7 +22,7 @@ export default function WatchControls({ state, busted, invited, connected, searc
   // New players do not know "BB": spell it out once, quietly, under the button that uses it.
   const bigBlindHint = (
     <small className="casual-bb" data-qa="bb-hint">
-      Big Blind: <span className="tabular-nums">{fmtChips(bigBlind)}</span>
+      Big Blind: <span className="tabular-nums">{fmtInt(bigBlind)}</span>
       <img src="/assets/ui/icons/coin.svg" width={12} height={12} alt="" draggable={false} />
     </small>
   );
@@ -46,7 +46,7 @@ export default function WatchControls({ state, busted, invited, connected, searc
         Mitspielen · {stackBB} BB
       </button>
       {invited ? (
-        <button className="hud-btn" type="button" data-qa="watch-invite" onClick={onInvite}>
+        <button className="hud-btn" type="button" data-qa="watch-invite" data-opens-invite="" onClick={(e) => onInvite(e.currentTarget)}>
           {inviteCopied ? 'Link kopiert' : 'Freunde einladen'}
         </button>
       ) : (

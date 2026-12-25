@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useEffectEvent, useLayoutEffect, useRef, useState, type MutableRefObject } from 'react';
 import { animate, motion, useMotionValue, useTransform } from 'framer-motion';
 import { useReducedMotion } from '../../hooks/useReducedMotion';
-import type { PublicTableState } from '../../types/protocol';
+import type { PublicTableState } from '../../../shared/types/protocol';
 import {
   POT_PILE_MAX,
   POT_SEED,
@@ -15,7 +15,7 @@ import {
 } from '../../utils/chipBreakdown';
 import { chipsAt, useChipLedger } from '../../utils/chipLedger';
 import { MOTION, diffSeatActions, slideSeconds, type SeatActionEvent } from '../../hooks/useSeatActionEvents';
-import type { ChipSkinId } from '../../cosmetics/loadout';
+import type { ChipSkinId } from '../../../shared/cosmetics/loadout';
 import type { OwnGlide } from '../../hooks/useBetDraft';
 import type { ChipVariant } from './ChipStack';
 import GlidingChips from './GlidingChips';
@@ -25,11 +25,11 @@ import { STAGE_H_CQW, type CenterLayout, type Pt, type SlotLayout } from './layo
 export const EASE_GLIDE: [number, number, number, number] = [0.22, 1, 0.36, 1];
 
 /** Chips pushed across the cloth: a short start, then friction. The first frame never jumps. */
-export const EASE_CHIP: [number, number, number, number] = [0.34, 0.08, 0.2, 1];
+const EASE_CHIP: [number, number, number, number] = [0.34, 0.08, 0.2, 1];
 /** A landed pile stays this long on top of the pile that takes over and cross-fades into it (s). */
-export const HANDOVER_S = 0.12;
+const HANDOVER_S = 0.12;
 
-export interface Flight {
+interface Flight {
   /** Pot -> seat flights (win, uncalled return) are bound to this room, hand and seat holder. */
   winner?: Pick<WinLabel, 'roomCode' | 'handId' | 'playerId' | 'seatIndex'>;
   id: number;
@@ -60,7 +60,7 @@ export interface Flight {
   joins?: boolean;
 }
 
-export interface WinLabel {
+interface WinLabel {
   roomCode: string;
   handId: string;
   playerId: string;

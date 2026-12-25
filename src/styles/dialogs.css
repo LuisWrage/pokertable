@@ -1,0 +1,35 @@
+/* Dialogs over the table. */
+
+/* ---------- Dialogs ---------- */
+/* While an on-screen keyboard is open the scrim covers exactly the visible part of the screen (--vv-h / --vv-top
+   from visualViewportVars.ts), so the dialog is centred above the keys. A long dialog scrolls inside itself. */
+.hud-modal-scrim {
+  position: fixed;
+  inset: 0;
+  top: var(--vv-top, 0);
+  height: var(--vv-h, auto);
+  z-index: var(--layer-dialog);
+  display: grid;
+  place-items: center;
+  padding: 16px;
+  background: var(--scrim);
+}
+.hud-modal {
+  max-height: 100%;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  position: relative;
+  width: min(380px, 100%);
+  display: grid;
+  gap: 14px;
+  padding: 22px;
+  background: var(--surface-0);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-panel);
+  box-shadow: var(--shadow-float);
+}
+.hud-modal-title { margin: 0; font-family: var(--font-ui); font-weight: 700; font-size: var(--text-20); line-height: 26px; letter-spacing: -0.01em; }
+.hud-modal--gate { width: min(420px, 92vw); }
+@media (max-height: 520px) {
+  .hud-modal { padding: 16px; gap: 10px; }
+}

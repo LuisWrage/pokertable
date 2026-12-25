@@ -13,8 +13,8 @@ import type { SettledHandEvent } from './event';
 
 export const CONTEXT_VERSION = 1;
 
-export interface ContextPlayer { id: string; kind: 'human' | 'ai'; name: string }
-export interface ContextVisit { id: string; playerId: string; seat: number; joinedMs: number; startChips: number }
+interface ContextPlayer { id: string; kind: 'human' | 'ai'; name: string }
+interface ContextVisit { id: string; playerId: string; seat: number; joinedMs: number; startChips: number }
 
 export interface LedgerContext {
   v: typeof CONTEXT_VERSION;
@@ -65,7 +65,7 @@ export function checkContext(raw: string, e: SettledHandEvent): ContextCheck {
   }
   const out: LedgerContext = {
     v: CONTEXT_VERSION,
-    instance: { roomCode: i.roomCode, tier: i.tier as string | null, capacity: i.capacity, openedMs: i.openedMs },
+    instance: { roomCode: i.roomCode, tier: i.tier, capacity: i.capacity, openedMs: i.openedMs },
     players: [], visits: [],
   };
   for (const r of e.results) {
@@ -89,7 +89,7 @@ export interface KnownVisit {
   provisional?: boolean;
 }
 
-export const LEGACY_CAPACITY = 6;
+const LEGACY_CAPACITY = 6;
 
 export interface LegacyPlan {
   context: LedgerContext;

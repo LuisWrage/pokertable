@@ -10,7 +10,10 @@
   --surface-2: #242935;
   --surface-3: #2E3440;
   --indigo: #24344C;
-  --plate: rgba(22, 25, 32, 0.93);
+  /* The dark behind things: shadow of cards and chips, and the room that sinks away around the table. */
+  --shade: #04080E;
+  --vignette: #090B0F;
+  --plate: color-mix(in srgb, var(--surface-0) 93%, transparent);
   --scrim: rgba(8, 9, 12, 0.66);
   --wash-1: rgba(255, 255, 255, 0.03);
   --wash-2: rgba(255, 255, 255, 0.05);
@@ -25,14 +28,15 @@
   --washi-dim: #DAD2C5;
   --hinoki-pale: #E4D6BF;
   --wood-hinoki: #D2C2AC;
-  --hinoki-72: rgba(210, 194, 172, 0.72);
-  --hinoki-35: rgba(210, 194, 172, 0.35);
-  --ivory-36: rgba(237, 230, 216, 0.36);
-  --ivory-22: rgba(237, 230, 216, 0.22);
-  --ivory-16: rgba(237, 230, 216, 0.16);
-  --ivory-11: rgba(237, 230, 216, 0.11);
-  --ivory-07: rgba(237, 230, 216, 0.07);
-  --ivory-04: rgba(237, 230, 216, 0.04);
+  --gleam: #FFFAF0;
+  --hinoki-72: color-mix(in srgb, var(--wood-hinoki) 72%, transparent);
+  --hinoki-35: color-mix(in srgb, var(--wood-hinoki) 35%, transparent);
+  --ivory-36: color-mix(in srgb, var(--washi-ivory) 36%, transparent);
+  --ivory-22: color-mix(in srgb, var(--washi-ivory) 22%, transparent);
+  --ivory-16: color-mix(in srgb, var(--washi-ivory) 16%, transparent);
+  --ivory-11: color-mix(in srgb, var(--washi-ivory) 11%, transparent);
+  --ivory-07: color-mix(in srgb, var(--washi-ivory) 7%, transparent);
+  --ivory-04: color-mix(in srgb, var(--washi-ivory) 4%, transparent);
 
   /* Cool ink, bright to faint. --ink-muted is the darkest one for text that must be read (4.5:1 on every plate);
      --ink-faint is for separators, placeholders and switched-off things. */
@@ -56,11 +60,16 @@
   --signal-call: #4EA0E3;
   --glow-win: #34C77B;
   --glow-win-bright: #6EE7A8;
+  --glow-raise: #E67E2B;
+  --glow-lamp: #DEB27A;
   --timer-mid: #E2B77E;
   --terracotta: #A0583E;
   --switch-on: #3D946B;
   --switch-on-hover: #45A175;
   --bb-unit: #93B3DB;
+  --frame-clay: #BBB086;
+  --frame-ink: #829CC3;
+  --frame-gold: #D8AE62;
   --rank-gold: #DFC280;
   --rank-up: #6FAF92;
   --rank-down: #A9776F;
@@ -137,7 +146,16 @@
   --ease-lift: cubic-bezier(0.4, 0, 0.2, 1);
   --dur-lift: 420ms;
 
-  /* Layers around the stage, bottom to top. The pieces on the stage have their own list in table.css. */
+  /* Layers, bottom to top. Lobby: reading view, menu, top line, plates that come by themselves. Phone: the dock, what
+     floats above it, its sticker line. Then what lies around the stage of both. The pieces on the stage have their
+     own list in table.css; inside one piece only 1, 2 and 3 are used. */
+  --layer-view: 10;
+  --layer-menu: 15;
+  --layer-top: 20;
+  --layer-notice: 30;
+  --layer-dock: 30;
+  --layer-dock-tool: 35;
+  --layer-dock-row: 40;
   --layer-glow: 35;
   --layer-hud: 40;
   --layer-console: 45;

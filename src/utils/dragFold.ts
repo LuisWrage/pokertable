@@ -1,4 +1,4 @@
-import type { CardCode, PublicSeatState } from '../types/protocol';
+import type { CardCode, PublicSeatState } from '../../shared/types/protocol';
 
 /**
  * Hero drag-to-fold + private muck: pure state rules (no React, no DOM), so the hand-to-hand lifecycle can be
@@ -18,7 +18,7 @@ export const FOLD_DRAG_MIN_PX = 24;
 
 type HeroStatus = PublicSeatState['status'] | null | undefined;
 
-export interface Pt {
+interface Pt {
   x: number;
   y: number;
 }

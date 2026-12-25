@@ -1,10 +1,11 @@
 /**
  * With the keyboard alone: every place the Tab key stops at is on the screen and looks different from the same place
- * without the focus.
+ * without the focus. A window opened with Enter takes the focus, keeps it, closes with Escape and gives it back.
  *   node scripts/qa/keyboard.mjs [WxH,...]
  */
 import { createRequire } from 'node:module';
 import { launch, openPage, heroTurnScene, raiseThenFold, MockRoom, BASE, settle } from './harness.mjs';
+import { mockSocial, NOBODY } from './social-mock.mjs';
 
 const sharp = createRequire(import.meta.url)('sharp');
 const sizes = (process.argv[2] ?? '1366x768,393x852,844x390').split(',').map((s) => s.split('x').map(Number));
@@ -112,9 +113,37 @@ async function watching(browser, [w, h]) {
   await page.context().close();
 }
 
+/** The window of another player and Floppy's question. */
+async function windows(browser, [w, h]) {
+  const room = await new MockRoom({ seats: 6 }).init();
+  const page = await openPage(browser, { w, h });
+  await mockSocial(page, { state: NOBODY });
+  await room.attach(page);
+  await page.goto(`${BASE}/room/CLUB-QA234`);
+  await settle(page, 700);
+  await room.fill(0);
+  await room.seatHero(0);
+  await settle(page, 900);
+  const inside = () => page.evaluate(() => document.querySelector('[role="dialog"]')?.contains(document.activeElement) ?? false);
+  for (const opener of ['[aria-label="Mara ansehen"]', '[data-qa="croupier-tap"]']) {
+    const where = `${w}x${h} window of ${opener}`;
+    await page.locator(opener).first().focus();
+    await page.keyboard.press('Enter');
+    await settle(page, 700);
+    check(await inside(), `${where}: takes the focus`);
+    for (let i = 0; i < 6; i++) await page.keyboard.press('Tab');
+    check(await inside(), `${where}: keeps the focus`);
+    await page.keyboard.press('Escape');
+    await settle(page, 700);
+    check((await page.locator('[role="dialog"]').count()) === 0, `${where}: Escape closes it`);
+    check(await page.evaluate((s) => document.activeElement?.matches(s), opener), `${where}: gives the focus back`);
+  }
+  await page.context().close();
+}
+
 const browser = await launch();
 const VIEWS = ['[data-qa="casual-create-open"]', '[data-qa="mode-competitive"]', '[data-qa="mode-rangliste"]', '[data-qa="mode-shop"]'];
-const scenes = sizes.flatMap((s) => [...VIEWS.map((v) => () => lobby(browser, s, v)), () => ownTurn(browser, s), () => waiting(browser, s), () => watching(browser, s)]);
+const scenes = sizes.flatMap((s) => [...VIEWS.map((v) => () => lobby(browser, s, v)), () => ownTurn(browser, s), () => windows(browser, s), () => waiting(browser, s), () => watching(browser, s)]);
 const lane = async () => {
   for (let run = scenes.shift(); run; run = scenes.shift()) await run().catch((e) => check(false, String(e).split('\n')[0]));
 };

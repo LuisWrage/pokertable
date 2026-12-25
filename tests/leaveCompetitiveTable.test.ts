@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { exitTerms } from '../src/competitive/exitTerms';
 import { readLeftTable } from '../src/competitive/leftTable';
-import { getTier } from '../src/competitive/tiers';
-import type { CompetitiveSessionSettlement, PublicSeatState, PublicTableState, ServerMessage } from '../src/types/protocol';
+import { getTier } from '../shared/competitive/tiers';
+import type { CompetitiveSessionSettlement, PublicSeatState, PublicTableState, ServerMessage } from '../shared/types/protocol';
 
 const ROOM = 'COMP-BASALT-ABCDE';
 const tier = getTier('basalt');
@@ -82,7 +82,7 @@ describe('what leaving a competitive table means right now', () => {
 
   it('is free once the hands are played or the table has fewer than three active players', () => {
     expect(exitTerms(table([seat({}, { commitmentFulfilled: true }), ...others]), 0, tier)!.penaltyFree).toBe(true);
-    expect(exitTerms(table([seat(), others[0]!, null, null]), 0, tier)!.penaltyFree).toBe(true);
+    expect(exitTerms(table([seat(), others[0], null, null]), 0, tier)!.penaltyFree).toBe(true);
   });
 
   it('shows the RP the server will book, with the best moment of the session', () => {

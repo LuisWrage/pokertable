@@ -1,4 +1,4 @@
-import { SEASON_CAST } from '../src/competitive/seasonField';
+import { SEASON_CAST } from '../shared/competitive/seasonField';
 import { balancing } from './config/balancing.config';
 
 /**
@@ -106,7 +106,7 @@ const POKER_POST = ['rat', 'king', 'queen', 'hai', 'fisch', 'meister', 'lord', '
 const LETTERS = 'abcdefghijklmnoprstuvwz';
 const BLOCKED = /nazi|hitler|fick|fuck|porn|sex|anal|hure|nigg|kkk|ss_|sieg|heil|arsch|cunt|dick|cock|penis|vagin|rape|kill|tod_/;
 
-const pick = <T>(values: readonly T[], rng: NameRng): T => values[Math.min(values.length - 1, Math.floor(rng() * values.length))]!;
+const pick = <T>(values: readonly T[], rng: NameRng): T => values[Math.min(values.length - 1, Math.floor(rng() * values.length))];
 const int = (lo: number, hi: number, rng: NameRng) => lo + Math.min(hi - lo, Math.floor(rng() * (hi - lo + 1)));
 const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 const letter = (rng: NameRng) => pick(LETTERS.split(''), rng);
@@ -150,8 +150,8 @@ const STYLE_WEIGHTS = balancing.profiles.names.map(b => b.weight);
 function rawName(rng: NameRng): string {
   let target = rng() * STYLE_WEIGHTS.reduce((a, b) => a + b, 0);
   let style = STYLES.length - 1;
-  for (let i = 0; i < STYLES.length; i++) if ((target -= STYLE_WEIGHTS[i]!) < 0) { style = i; break; }
-  return STYLES[style]!(rng);
+  for (let i = 0; i < STYLES.length; i++) if ((target -= STYLE_WEIGHTS[i]) < 0) { style = i; break; }
+  return STYLES[style](rng);
 }
 
 /**

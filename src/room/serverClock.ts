@@ -1,4 +1,4 @@
-import type { PublicTableState } from '../types/protocol';
+import type { PublicTableState } from '../../shared/types/protocol';
 
 /** Smaller corrections would only make running clocks jitter. */
 const WORTH_CORRECTING_MS = 50;

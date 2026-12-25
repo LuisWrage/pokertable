@@ -1,5 +1,5 @@
-import { decideBotAction, detectDraws, legalizeBotAction, type BotDecision, type BotDecisionContext, type Rng } from '../src/engine/botBrain';
-import type { TierId } from '../src/competitive/tiers';
+import { decideBotAction, detectDraws, legalizeBotAction, type BotDecision, type BotDecisionContext, type Rng } from '../shared/engine/botBrain';
+import type { TierId } from '../shared/competitive/tiers';
 import { balancing } from './config/balancing.config';
 
 const tuning = balancing.botSkill;

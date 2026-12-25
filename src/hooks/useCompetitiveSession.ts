@@ -29,7 +29,10 @@ export function useCompetitiveSession(roomCode: string, competitive: boolean, co
     const intent = readJoinIntent(roomCode);
     if (!intent) return;
     joinSent.current = true;
-    conn.joinSeat(0, intent.name, { buyIn: intent.buyIn, strikesInLast24h: intent.strikesInLast24h, currentRp: intent.currentRp }, intent.matchReservationId);
+    conn.joinSeat(0, intent.name, {
+      competitive: { buyIn: intent.buyIn, strikesInLast24h: intent.strikesInLast24h, currentRp: intent.currentRp },
+      ...(intent.matchReservationId ? { matchReservationId: intent.matchReservationId } : {}),
+    });
   }, [competitive, conn, mySeatIndex, roomCode]);
   useEffect(() => {
     if (competitive && mySeatIndex !== null) clearJoinIntent(roomCode);

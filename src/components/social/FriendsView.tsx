@@ -1,12 +1,13 @@
 import type { ReactNode } from 'react';
-import { getRank } from '../../competitive/tiers';
+import { getRank } from '../../../shared/competitive/tiers';
 import type { Navigate } from '../../hooks/useRoute';
 import type { OpenPlayer } from '../../social/openPlayer';
 import { social, useSocial, type Social, type SocialProblem } from '../../social/socialStore';
-import type { Friend, FriendRequest, PartyInvite, PlayerRef } from '../../social/types';
-import { inviteText, PRESENCE, sortFriends } from '../../social/words';
-import { fmtInt } from '../../utils/format';
+import type { Friend, FriendRequest, PartyInvite, PlayerRef } from '../../../shared/social/types';
+import { inviteText, PRESENCE, sortFriends } from '../../social/socialWords';
+import { fmtInt } from '../../../shared/utils/format';
 import { Emblem } from '../competitive/CompIcon';
+import Qty from '../lobby/Qty';
 import { useAsk } from './FriendActions';
 import PartyPanel from './PartyPanel';
 import PlayerName from './PlayerName';
@@ -27,7 +28,7 @@ function League({ rp, league }: Pick<Friend, 'rp' | 'league'>) {
     <span className="friend-league">
       <Emblem src={rank.iconPath} size={18} />
       {rank.name}
-      <span className="lc-num">{fmtInt(rp ?? 0)}</span>
+      <Qty value={fmtInt(rp ?? 0)} unit="RP" />
     </span>
   );
 }

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { buildSidePots, distributeShowdownPots, evaluateHand } from '../src/engine/pokerEngine';
-import type { CardCode } from '../src/types/protocol';
+import { buildSidePots, distributeShowdownPots, evaluateHand } from '../shared/engine/pokerEngine';
+import type { CardCode } from '../shared/types/protocol';
 import { winnerLine } from '../src/utils/winnerLine';
 
 const w = (playerId: string, name: string, amount: number, handName?: string) => ({ playerId, name, amount, handName });

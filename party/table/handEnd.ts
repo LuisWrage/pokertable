@@ -4,9 +4,9 @@ import {
   evaluateHand,
   type PayoutResult,
   type SidePot,
-} from '../../src/engine/pokerEngine';
-import type { CompletedHandRecord, RakeResult } from '../../src/types/economy';
-import type { CardCode, HandLogEntry, LastHandRevealedHand, Street } from '../../src/types/protocol';
+} from '../../shared/engine/pokerEngine';
+import type { CompletedHandRecord, RakeResult } from '../../shared/types/economy';
+import type { CardCode, HandLogEntry, LastHandRevealedHand } from '../../shared/types/protocol';
 import { shouldLeave } from '../botProfile';
 import { pruneDelivered, settleHand } from '../persistence/outbox';
 import { guestLeaves } from '../publicCrowd';
@@ -320,7 +320,7 @@ export class HandEnd {
     this.table.bots.rebuyBusted();
     this.table.bots.sync();
     Object.assign(this.table.state, {
-      street: 'waiting' as Street,
+      street: 'waiting',
       board: [],
       deck: [],
       potTotal: 0,

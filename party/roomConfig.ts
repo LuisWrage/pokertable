@@ -1,6 +1,6 @@
-import type { RoomConfig } from '../src/types/protocol';
-import { COMPETITIVE_MAX_SEATS, COMPETITIVE_SHOT_CLOCK_SEC, getTier, isTierId, type TierId } from '../src/competitive/tiers';
-import { DEFAULT_TABLE_SKIN, tableSkinOrDefault } from '../src/cosmetics/loadout';
+import type { RoomConfig } from '../shared/types/protocol';
+import { COMPETITIVE_MAX_SEATS, COMPETITIVE_SHOT_CLOCK_SEC, getTier, isTierId, type TierId } from '../shared/competitive/tiers';
+import { DEFAULT_TABLE_SKIN, tableSkinOrDefault } from '../shared/cosmetics/loadout';
 
 /**
  * Room setup supplied by the creating host — either as WebSocket query params on the
@@ -41,7 +41,7 @@ export interface SetupStore {
   save(setup: SavedSetup): void;
 }
 
-export const DEFAULT_ROOM_SETUP = {
+const DEFAULT_ROOM_SETUP = {
   smallBlind: 10,
   bigBlind: 20,
   startingStack: 2000,
@@ -49,7 +49,7 @@ export const DEFAULT_ROOM_SETUP = {
   maxSeats: 9,
 } as const;
 
-export const LIMITS = {
+const LIMITS = {
   minSeats: 2,
   maxSeats: 9,
   minTimerSec: 5,

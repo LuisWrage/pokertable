@@ -41,7 +41,7 @@ export function useStickerHoverIntent(open: boolean, setOpen: (open: boolean) =>
   return { intent, enter, leave };
 }
 
-export type StickerHover = ReturnType<typeof useStickerHoverIntent>;
+type StickerHover = ReturnType<typeof useStickerHoverIntent>;
 
 /** Seat circle centre + radius in viewport px, without the open-state lift (read back out of the transform). */
 function measureSeat(anchor: HTMLElement): { cx: number; cy: number; seatR: number } | null {

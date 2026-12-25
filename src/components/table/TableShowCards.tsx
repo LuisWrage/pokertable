@@ -1,7 +1,7 @@
 import type { CSSProperties } from 'react';
 import { AnimatePresence, motion, type Easing } from 'framer-motion';
 import { useReducedMotion } from '../../hooks/useReducedMotion';
-import type { CardCode } from '../../types/protocol';
+import type { CardCode } from '../../../shared/types/protocol';
 import { CARD_THROW_EASE } from '../../config/cardMotion';
 import { dealPlayed, shownCardKey, useDealLedger } from '../../utils/dealLedger';
 import PtCard, { type CardLook } from './PtCard';
@@ -28,7 +28,7 @@ interface Props {
 }
 
 /** Landed card width (cqw) before the landing scale; 3.5 x 1.08 = +20 % over a 3.15cqw opponent card. */
-export const THROW_CARD_W = 3.5;
+const THROW_CARD_W = 3.5;
 const EASE_THROW = [0.22, 1, 0.36, 1] as const;
 const THROW_S = 0.46;
 /** Up to the peak, then down onto the felt. */
@@ -74,7 +74,7 @@ export default function TableShowCards({ handId, seatIndex, cards, tabled, from,
         >
           {[0, 1].map((i) => {
             const raw = cards[i];
-            const code = tabled[i] && raw ? (raw as CardCode) : null;
+            const code = tabled[i] && raw ? (raw) : null;
             if (!code) return null;
             const sign = i === 0 ? -1 : 1;
             const landX = sign * fan * 0.5;

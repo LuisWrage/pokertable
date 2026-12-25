@@ -1,4 +1,4 @@
-import type { PublicTableState } from '../types/protocol';
+import type { PublicTableState } from '../../shared/types/protocol';
 import { BOARD_STAGGER_S, BOARD_TURN_AT_S, dealLeadS } from '../config/cardMotion';
 import { boardLeadS } from '../hooks/useSeatActionEvents';
 import type { PokerSoundName } from './soundEngine';
@@ -14,12 +14,12 @@ export interface TableCue {
 export const DEAL_STEP_MS = 65;
 export const DEAL_MAX_IMPULSES = 5;
 /** The puck settles first, the cards follow. */
-export const DEAL_LEAD_MS = 90;
+const DEAL_LEAD_MS = 90;
 /** The board cards turn one after the other (config/cardMotion.ts); each flip is heard as its card turns. */
 export const FLIP_STEP_MS = Math.round(BOARD_STAGGER_S * 1000);
 export const FLIP_LEAD_MS = Math.round(BOARD_TURN_AT_S * 1000);
 /** Several seats tabling cards at the showdown: a small stagger so the flips stay distinct. */
-export const SHOW_STEP_MS = 80;
+const SHOW_STEP_MS = 80;
 const SHOW_MAX = 4;
 
 /**
@@ -64,7 +64,7 @@ export function tableStateCues(prev: PublicTableState, next: PublicTableState, m
 }
 
 /** Seconds of the hero's clock that tick audibly (5, 4, 3, 2, 1). */
-export const TIMER_TICK_FROM_S = 5;
+const TIMER_TICK_FROM_S = 5;
 
 /** The whole second the clock shows (1..5) when it should tick, else null. */
 export function timerTickSecond(deadlineTs: number | null, now: number): number | null {

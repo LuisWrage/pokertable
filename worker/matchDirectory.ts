@@ -9,17 +9,17 @@ import { CasualPool, type CasualReport } from '../party/matchmaking/casualPool';
  * is not reachable from the internet. State is in memory: after an eviction the rooms re-register with their next
  * report, and holds still valid inside a room keep their chair (the room refuses a second hold).
  */
-import { MatchRateLimit } from '../party/matchmaking/rateLimit';
+import { MatchRateLimit, type Budget } from '../party/matchmaking/rateLimit';
 import { RegularLeases, type LeaseSnapshot } from '../party/matchmaking/regularLeases';
 import { ROSTER } from '../party/botNames';
 import { presenceOf, turnFor } from '../party/social/persona';
-import type { Presence } from '../src/social/types';
+import type { Presence } from '../shared/social/types';
 import { json, readJson } from '../party/http';
 import type { SqlStorageLike } from '../party/persistence/outbox';
 import { DurableObject } from 'cloudflare:workers';
 import { getServerByName } from 'partyserver';
-import { Matchmaker, type Bracket, type Pool, type RoomPort, type RoomReport } from '../party/matchmaking/matchmaker';
-import { isTierId, type TierId } from '../src/competitive/tiers';
+import { Matchmaker, type Bracket, type RoomPort, type RoomReport } from '../party/matchmaking/matchmaker';
+import { isTierId } from '../shared/competitive/tiers';
 import { bracketOfCode as roomBracketOfCode } from '../party/roomConfig';
 import type { Main } from './index';
 
@@ -32,7 +32,7 @@ const MAX_BODY_BYTES = 4096;
 const CODE_ALPHABET = '23456789ABCDEFGHJKMNPQRSTUVWXYZ';
 
 /** `COMP-<TIER>-M<P|R><6>`: the tier stays parseable by the existing room config, the pool sits in the code. */
-export function matchRoomCode(b: Bracket): string {
+function matchRoomCode(b: Bracket): string {
   const bytes = new Uint8Array(6);
   crypto.getRandomValues(bytes);
   let out = `COMP-${b.tierId.toUpperCase()}-M${b.pool === 'ranked' ? 'R' : 'P'}`;
@@ -104,7 +104,7 @@ export class MatchDirectory extends DurableObject<MatchEnv> {
   /** Somebody is invited: nobody else gets them meanwhile. False: they are not free. */
   async holdForParty(party: string, name: string): Promise<boolean> {
     const [at] = await this.whereabouts([name]);
-    if (at!.holder || at!.presence !== 'online') return false;
+    if (at.holder || at.presence !== 'online') return false;
     return (await this.renewRegulars(party, [name])).length > 0;
   }
 
@@ -154,9 +154,9 @@ export class MatchDirectory extends DurableObject<MatchEnv> {
     await this.arm();
   }
 
-  /** RPC from the worker: somebody opens a table with rules of its own. Seconds to wait, 0 when it may open. */
-  async chargeTable(address: string): Promise<number> {
-    const wait = this.budget.chargeTable(address, Date.now());
+  /** RPC from the worker (addressBudget.ts): seconds until this address may go on, 0 for now. */
+  async charge(budget: Budget, address: string): Promise<number> {
+    const wait = this.budget.chargeFor(budget, address, Date.now());
     this.ctx.waitUntil(this.arm());
     return wait;
   }
@@ -169,7 +169,7 @@ export class MatchDirectory extends DurableObject<MatchEnv> {
     if (retry) return blocked(retry);
     this.ctx.waitUntil(this.arm());
     const bracket = (pool: unknown, tier: unknown): Bracket | null =>
-      (pool === 'practice' || pool === 'ranked') && typeof tier === 'string' && isTierId(tier) ? { pool: pool as Pool, tierId: tier as TierId } : null;
+      (pool === 'practice' || pool === 'ranked') && typeof tier === 'string' && isTierId(tier) ? { pool: pool, tierId: tier } : null;
 
     if (req.method === 'GET' && url.pathname.endsWith('/list')) {
       const b = bracket(url.searchParams.get('pool'), url.searchParams.get('tier'));

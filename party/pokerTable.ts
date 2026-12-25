@@ -1,6 +1,6 @@
-import type { BotStyle } from '../src/engine/botBrain';
-import type { ServerTableState } from '../src/engine/pokerEngine';
-import type { ClientMessage, PublicTableState } from '../src/types/protocol';
+import type { BotStyle } from '../shared/engine/botBrain';
+import type { ServerTableState } from '../shared/engine/pokerEngine';
+import type { ClientMessage, PublicTableState } from '../shared/types/protocol';
 import type { CasualReport } from './matchmaking/casualPool';
 import type { RoomReport } from './matchmaking/matchmaker';
 import type { RoomSetupInput } from './roomConfig';
@@ -90,6 +90,11 @@ export class PokerTable {
 
   whoIs(playerId: string): Seated | null {
     return this.table.seating.whoIs(playerId);
+  }
+
+  /** Somebody signed in to this account sits here. */
+  seats(accountId: string): boolean {
+    return this.table.challenges.isSeated(accountId);
   }
 
   /** Simulated friends of somebody who is about to sit down here. */

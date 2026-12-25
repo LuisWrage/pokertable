@@ -4,7 +4,7 @@ import { CARD_FADE_S, CARD_GLIDE_EASE, CARD_THROW_EASE, DEAL_GLIDE_S, DEAL_TURN_
 import { SeatDeck } from '../../hooks/useCardBack';
 import { useReducedMotion } from '../../hooks/useReducedMotion';
 import type { ThreeCardHand } from '../../hooks/useThreeCardHand';
-import type { PublicSeatState } from '../../types/protocol';
+import type { PublicSeatState } from '../../../shared/types/protocol';
 import { useDealLedger } from '../../utils/dealLedger';
 import { germanCardName } from '../hud/handReadoutText';
 import type { Pt } from './layout';
@@ -45,7 +45,7 @@ export default function ThreeCards({ hand, seat, handId, width, step, pairStep, 
 
   return (
     <SeatDeck deck={seat.deck}>
-      <div className={`three-cards${open ? ' is-open' : ''}`} data-qa="three-cards" role="group" aria-label="Leg eine Karte weg">
+      <div className={`three-cards${open ? ' is-open' : ''}`} data-hero-cards data-qa="three-cards" role="group" aria-label="Leg eine Karte weg">
         {cards.map((code, i) => {
           const place = gone === null ? 0 : i < gone ? -0.5 : 0.5;
           const target =

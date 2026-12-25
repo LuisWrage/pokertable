@@ -1,5 +1,5 @@
 import { computeActionOptions, isHandLive } from '../components/common/game';
-import type { PublicSeatState, PublicTableState } from '../types/protocol';
+import type { PublicSeatState, PublicTableState } from '../../shared/types/protocol';
 
 /** What the croupier explains on his own, one thing at a time, at the moment it happens at the table. */
 export type LessonId = 'hello' | 'suits' | 'blind' | 'cards' | 'fold' | 'call' | 'check' | 'raise' | 'alone' | 'win' | 'here' | 'farewell' | 'late';
@@ -15,7 +15,7 @@ export interface Scene {
 }
 
 /** Lessons that stand at an action button. */
-export const TURN_LESSONS = ['fold', 'call', 'check', 'raise'] as const;
+const TURN_LESSONS = ['fold', 'call', 'check', 'raise'] as const;
 export const isTurnLesson = (id: LessonId): boolean => (TURN_LESSONS as readonly LessonId[]).includes(id);
 
 /** Cards are being played. Won without a showdown, the street stays where it was; only the log says that it is over. */

@@ -34,8 +34,7 @@ import { eventShapeErrors, validateEvent } from './event';
 import { sha256Hex } from './digest';
 import { checkContext, legacyContext, type KnownVisit, type LedgerContext } from './context';
 import type { IngestOutcome } from './outbox';
-import type { RatingEffect } from '../rating/rating';
-import { seasonAt, seasonByIndex, SEASON_ANCHOR_MS } from '../rating/rating';
+import { seasonAt, SEASON_ANCHOR_MS } from '../rating/rating';
 
 export interface D1PreparedLike {
   bind(...values: unknown[]): D1PreparedLike;
@@ -79,7 +78,7 @@ function classify(read: ReadRow, e: SettledHandEvent, digest: string): IngestOut
 }
 
 /** Guarded insert of a season window unless any season already overlaps it (the season_window trigger aborts). */
-export function seasonStatement(db: D1Like, startedMs: number, anchorMs = SEASON_ANCHOR_MS): D1PreparedLike | null {
+function seasonStatement(db: D1Like, startedMs: number, anchorMs = SEASON_ANCHOR_MS): D1PreparedLike | null {
   const s = seasonAt(startedMs, anchorMs);
   if (!s) return null;
   return db.prepare(`INSERT INTO seasons(id, start_ms, end_ms, frozen_ms) SELECT ?1, ?2, ?3, NULL
@@ -104,7 +103,7 @@ export function guardStatement(db: D1Like, e: SettledHandEvent, ctx: LedgerConte
       JSON.stringify((ctx?.visits ?? []).map(v => ({ id: v.id, playerId: v.playerId, seat: v.seat }))));
 }
 
-export function handStatements(db: D1Like, e: SettledHandEvent, digest: string, anchorMs = SEASON_ANCHOR_MS): D1PreparedLike[] {
+function handStatements(db: D1Like, e: SettledHandEvent, digest: string, anchorMs = SEASON_ANCHOR_MS): D1PreparedLike[] {
   const results = JSON.stringify(e.results.map(r => ({ ...r, showdown: r.showdown ? 1 : 0 })));
   const statements: D1PreparedLike[] = [];
   const season = seasonStatement(db, e.startedMs, anchorMs);
@@ -152,7 +151,7 @@ export function handStatements(db: D1Like, e: SettledHandEvent, digest: string, 
  * Legacy row (context SQL NULL): nothing is closed here (see legacyExitStatements); every new visit and player
  * is marked as a guess.
  */
-export function registrationStatements(db: D1Like, e: SettledHandEvent, ctx: LedgerContext, legacy = false): D1PreparedLike[] {
+function registrationStatements(db: D1Like, e: SettledHandEvent, ctx: LedgerContext, legacy = false): D1PreparedLike[] {
   const out: D1PreparedLike[] = [];
   const i = ctx.instance;
   out.push(db.prepare(`INSERT INTO table_instances(id, room_code, pool, tier, capacity, opened_ms, closed_ms)
@@ -217,7 +216,7 @@ export function registrationStatements(db: D1Like, e: SettledHandEvent, ctx: Led
  * Every statement re-checks its precondition, so a stale plan changes nothing and the guard or a constraint
  * refuses the batch.
  */
-export function legacyExitStatements(db: D1Like, e: SettledHandEvent, closes: readonly string[],
+function legacyExitStatements(db: D1Like, e: SettledHandEvent, closes: readonly string[],
   reopens: ReadonlyArray<{ id: string; seat: number }>): D1PreparedLike[] {
   const out: D1PreparedLike[] = [];
   for (const id of closes) {
@@ -247,7 +246,7 @@ function reopenStatements(db: D1Like, e: SettledHandEvent, visitId: string, seat
  * Whoever the ledger has on that seat (or another open visit of the player) and does not take part has left
  * (the room is authoritative); then the visit is reopened there. Runs before the guard.
  */
-export function reopenForContext(db: D1Like, e: SettledHandEvent, ctx: LedgerContext, provisional: ReadonlySet<string>): D1PreparedLike[] {
+function reopenForContext(db: D1Like, e: SettledHandEvent, ctx: LedgerContext, provisional: ReadonlySet<string>): D1PreparedLike[] {
   const out: D1PreparedLike[] = [];
   const participants = JSON.stringify(ctx.visits.map(v => v.id));
   for (const v of ctx.visits) {
@@ -269,10 +268,10 @@ export function diagnose(message: string): string {
   const guard = /ingest guard: (event stored|slot taken|seq|pool|instance closed|player kind|participants|visit|chip chain)/.exec(message);
   if (guard) return `ingest guard: ${guard[1]}`;
   const known = /(invalid seat or pool|close visit before reseating|season overlap|invalid block|immutable)/i.exec(message);
-  if (known) return `trigger: ${known[1]!.toLowerCase()}`;
+  if (known) return `trigger: ${known[1].toLowerCase()}`;
   const c = /\b(UNIQUE|FOREIGN KEY|NOT NULL|CHECK) constraint failed(?::\s*((?:(?:hands|results|awards|visits|players|table_instances|seasons)\.[a-z_]+(?:,\s*)?)+))?/i
     .exec(message);
-  if (c) return `constraint ${c[1]!.toUpperCase()}${c[2] ? ` ${c[2].replace(/\s+/g, '')}` : ''}`;
+  if (c) return `constraint ${c[1].toUpperCase()}${c[2] ? ` ${c[2].replace(/\s+/g, '')}` : ''}`;
   if (/SQLITE_CONSTRAINT/i.test(message)) return 'constraint';
   if (/network|connection (lost|reset|refused)|fetch failed|socket/i.test(message)) return 'd1 unavailable: network';
   if (/time(d)? ?out|deadline/i.test(message)) return 'd1 unavailable: timeout';
@@ -367,72 +366,4 @@ export async function ingestHand(db: D1Like, delivery: { payload: string; digest
     }
     return { status: 'review', reason: diagnose(message) };
   }
-}
-
-/**
- * Translate RatingEngine effects into guarded statements for one atomic batch (run by the single rating-ledger
- * serializer). Every statement is keyed by its natural id, so replaying the same effects is a no-op.
- */
-export function ratingEffectStatements(db: D1Like, effects: readonly RatingEffect[], anchorMs = SEASON_ANCHOR_MS): D1PreparedLike[] {
-  const out: D1PreparedLike[] = [];
-  const seasons = new Set<string>();
-  const ensureSeason = (id: string) => {
-    if (seasons.has(id)) return;
-    seasons.add(id);
-    const w = seasonByIndex(Number(id.slice(1)) - 1, anchorMs);
-    out.push(seasonStatement(db, w.startMs, anchorMs)!);
-  };
-  const history = (h: Extract<RatingEffect, { history: unknown }>['history']) => {
-    ensureSeason(h.season_id);
-    out.push(db.prepare(`INSERT INTO rating_history(id, player_id, season_id, pool, kind, block_id, day_utc, before_milli, after_milli, at_ms)
-      SELECT ?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10 WHERE NOT EXISTS (SELECT 1 FROM rating_history WHERE id = ?1)`)
-      .bind(h.id, h.player_id, h.season_id, h.pool, h.kind, h.block_id, h.day_utc, h.before_milli, h.after_milli, h.at_ms));
-  };
-  for (const fx of effects) {
-    switch (fx.type) {
-      case 'blockOpened': {
-        const r = fx.row;
-        ensureSeason(r.season_id);
-        out.push(db.prepare(`INSERT INTO rating_blocks(id, player_id, season_id, pool, formula, initial_milli, k, reason, posted_ms)
-          SELECT ?1, ?2, ?3, ?4, ?5, ?6, ?7, NULL, NULL WHERE NOT EXISTS (SELECT 1 FROM rating_blocks WHERE id = ?1)`)
-          .bind(r.id, r.player_id, r.season_id, r.pool, r.formula, r.initial_milli, r.k));
-        break;
-      }
-      case 'memberAdded': {
-        const r = fx.row;
-        out.push(db.prepare(`INSERT INTO block_members(block_id, player_id, pool, event_id, ordinal, opponents_milli, self_milli)
-          SELECT ?1, ?2, ?3, ?4, ?5, ?6, ?7 WHERE NOT EXISTS (SELECT 1 FROM block_members WHERE event_id = ?4 AND player_id = ?2)`)
-          .bind(r.block_id, r.player_id, r.pool, r.event_id, r.ordinal, r.opponents_milli, r.self_milli));
-        break;
-      }
-      case 'blockPosted':
-        out.push(db.prepare('UPDATE rating_blocks SET reason = ?2, posted_ms = ?3 WHERE id = ?1 AND posted_ms IS NULL')
-          .bind(fx.blockId, fx.reason, fx.postedMs));
-        history(fx.history);
-        break;
-      case 'decay':
-      case 'reset':
-        history(fx.history);
-        break;
-      case 'finalRank': {
-        const r = fx.row;
-        out.push(db.prepare(`INSERT INTO final_ranks(season_id, pool, player_id, rank_no, rating_milli)
-          SELECT ?1, ?2, ?3, ?4, ?5 WHERE NOT EXISTS (SELECT 1 FROM final_ranks WHERE season_id = ?1 AND pool = ?2 AND player_id = ?3)`)
-          .bind(r.season_id, r.pool, r.player_id, r.rank_no, r.rating_milli));
-        break;
-      }
-      case 'badge': {
-        const r = fx.row;
-        out.push(db.prepare(`INSERT INTO season_badges(season_id, pool, player_id, item_id, awarded_ms)
-          SELECT ?1, ?2, ?3, ?4, ?5 WHERE NOT EXISTS (SELECT 1 FROM season_badges WHERE season_id = ?1 AND player_id = ?3)`)
-          .bind(r.season_id, r.pool, r.player_id, r.item_id, r.awarded_ms));
-        out.push(db.prepare(`INSERT INTO entitlements(player_id, item_id, source, source_key, line_id, from_ms, until_ms, revoked_ms)
-          SELECT ?1, ?2, 'season', ?3, NULL, ?4, NULL, NULL
-          WHERE NOT EXISTS (SELECT 1 FROM entitlements WHERE player_id = ?1 AND item_id = ?2 AND source = 'season' AND source_key = ?3)`)
-          .bind(r.player_id, r.item_id, r.season_id, r.awarded_ms));
-        break;
-      }
-    }
-  }
-  return out;
 }

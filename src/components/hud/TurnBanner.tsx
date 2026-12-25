@@ -1,14 +1,16 @@
 import { AnimatePresence, motion } from 'framer-motion';
 import { useReducedMotion } from '../../hooks/useReducedMotion';
 import type { ChallengeSteps } from '../../hooks/useRoomConnection';
-import type { PublicTableState } from '../../types/protocol';
-import { isPublicTable } from '../../utils/publicCasual';
+import type { PublicTableState } from '../../../shared/types/protocol';
+import { isPublicTable } from '../../../shared/utils/tableCodes';
 import { winnerLine } from '../../utils/winnerLine';
 import ChallengeNote from './ChallengeNote';
 
 interface Props {
   state: PublicTableState;
   mySeatIndex: number | null;
+  /** The connection is gone: what the table last said may be over. */
+  lost: boolean;
   /** Phone portrait: the host's break is named here, the cloth stays free. */
   showPause?: boolean;
   /** What the hand on the table counted for, shown under its result. */
@@ -21,6 +23,8 @@ interface Banner {
   parts: string[];
   tone: 'quiet' | 'hero' | 'phase' | 'result';
 }
+
+const LOST: Banner = { key: 'lost', parts: ['Verbinde neu …'], tone: 'quiet' };
 
 function bannerFor(state: PublicTableState, mySeatIndex: number | null, showPause: boolean): Banner | null {
   const seated = state.seats.filter((s) => s !== null).length;
@@ -59,9 +63,9 @@ function bannerFor(state: PublicTableState, mySeatIndex: number | null, showPaus
  * Calm hierarchy: the hero's own turn is white bold with a soft pulse, another player's turn is static warm ink,
  * phase texts (Showdown, Warte auf Spieler) are quieter still. A text change fades in over 180ms.
  */
-export default function TurnBanner({ state, mySeatIndex, showPause = false, challengeSteps = null }: Props) {
+export default function TurnBanner({ state, mySeatIndex, lost, showPause = false, challengeSteps = null }: Props) {
   const reduce = useReducedMotion();
-  const b = bannerFor(state, mySeatIndex, showPause);
+  const b = lost ? LOST : bannerFor(state, mySeatIndex, showPause);
   const hero = b?.tone === 'hero';
   return (
     <div className="kyoto-turn-banner-slot">

@@ -61,8 +61,8 @@
   cursor: pointer;
 }
 .kc-secondary:hover { background: var(--surface-1); }
-.kc-secondary.is-alarm { color: var(--signal-loss); border-color: rgba(232, 106, 97, 0.3); background: rgba(232, 106, 97, 0.05); }
-.kc-secondary.is-alarm:hover { background: rgba(232, 106, 97, 0.1); }
+.kc-secondary.is-alarm { color: var(--signal-loss); border-color: color-mix(in srgb, var(--signal-loss) 30%, transparent); background: color-mix(in srgb, var(--signal-loss) 5%, transparent); }
+.kc-secondary.is-alarm:hover { background: color-mix(in srgb, var(--signal-loss) 10%, transparent); }
 
 .kc-primary .kc-num { font-size: var(--text-14); }
 
@@ -74,7 +74,7 @@
   display: grid;
   place-items: center;
   padding: 16px;
-  background: rgba(4, 8, 14, 0.7);
+  background: color-mix(in srgb, var(--shade) 70%, transparent);
 }
 .kc-modal {
   display: flex;
@@ -172,7 +172,7 @@
   transition: background-color var(--dur-fast) ease, border-color var(--dur-fast) ease, color var(--dur-fast) ease;
 }
 .kc-popover-btn .kc-num { font-size: var(--text-12); }
-.kc-popover-btn:hover:not(:disabled) { background: rgba(217, 70, 58, 0.19); border-color: rgba(217, 70, 58, 0.31); color: var(--signal-loss-soft); }
+.kc-popover-btn:hover:not(:disabled) { background: color-mix(in srgb, var(--signal-alarm) 19%, transparent); border-color: color-mix(in srgb, var(--signal-alarm) 31%, transparent); color: var(--signal-loss-soft); }
 .kc-popover-btn:focus-visible { outline: 2px solid var(--wood-hinoki); outline-offset: 1px; }
 .kc-popover-btn:disabled { background: var(--surface-1); color: var(--ink-muted); cursor: default; }
 .kc-popover-hint { margin: 0; font-size: var(--text-11); line-height: 1.35; color: var(--ink-muted); }
@@ -226,7 +226,7 @@
 /* Competitive desktop: the hand line crosses the bright hinoki rim, so it sits on a quiet basalt plate. */
 .hud-room.is-competitive .kyoto-stage .kyoto-hand-plate {
   padding: 3px 10px;
-  background: rgba(22, 25, 32, 0.87);
+  background: color-mix(in srgb, var(--surface-0) 87%, transparent);
   border: 1px solid var(--line);
   border-radius: var(--radius-ui);
   text-shadow: none;

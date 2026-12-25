@@ -26,7 +26,7 @@ Diese Datei ist das Gedächtnis des Audits: jeder Befund steht hier mit Beleg, U
 | --- | --- | --- |
 | 1 | Regeln, Fairness und Abrechnung: A-1, A-2, B-1 bis B-7, C-1 bis C-4, C-9, C-10 | behoben, jeder Fall mit eigenem Test |
 | 2 | Tische überstehen Neustart und Verbindungsabbruch: B-5, C-12, C-14, K-1 | behoben |
-| 3 | Kleine und quer gehaltene Bildschirme: D-1 bis D-22, D-51 bis D-67 | behoben bis auf gekürzte Namen am Handy (D-15) und das Tablet hochkant (D-29) |
+| 3 | Kleine und quer gehaltene Bildschirme: D-1 bis D-22, D-51 bis D-67 | behoben bis auf sehr lange Namen am Handy (D-15) |
 | 4 | Gestaltungsdateien ohne Ordnung: G-1 bis G-9 | 18 statt 27 Dateien, benannte Farben und Ebenen, 247 statt 564 verschiedene Farbwerte |
 | 5 | Riesige Dateien: G-10, J-1 | Server in 24 Teile, Tischrahmen in Bausteine, Startseite lädt die Hälfte |
 
@@ -161,7 +161,7 @@ Beurteilt nur anhand von Bildern: 24 Bildschirme in 16 Größen (`scripts/qa/gal
 | D-26 | mittel | 2560x1440: der Tisch wächst, Schrift, Kopfzeile, Konsole und Sticker bleiben klein. | Feste Pixelwerte. | Mitwachsen lassen. | behoben |
 | D-27 | mittel | Sticker-Kranz: der Totenkopf liegt auf der eigenen Karte. | Fester Kreis. | Kartenbereich aussparen. | bleibt (die Regel vom Sticker-Menü legt den Kranz ausdrücklich über Platz und Karten; er verdeckt nur die untere Ecke, solange er offen ist) |
 | D-28 | mittel | Passwort-Bildschirm: am Desktop und quer schwarz statt Steinboden; BB, Einladen und Rangliste schon vor dem Eintritt; Lücke, wo die Blinds fehlen. | Bedienelemente ohne Tisch. | Boden zeigen, Bedienelemente erst am Tisch. | behoben |
-| D-29 | mittel | Tablet 768x1024: Tisch nutzt nur gut die Hälfte der Breite. 1024x768: Tisch steht links, die Überschrift mittig zum Bildschirm. | Handy- bzw. Desktop-Aufbau ohne Zwischenstufe. | Breite nutzen, Überschrift über den Tisch. | teilweise (Überschrift steht über dem Tisch; hochkant am Tablet ist der Tisch durch die Höhe begrenzt und bleibt so breit wie vorher) |
+| D-29 | mittel | Tablet 768x1024: Tisch nutzt nur gut die Hälfte der Breite. 1024x768: Tisch steht links, die Überschrift mittig zum Bildschirm. | Handy- bzw. Desktop-Aufbau ohne Zwischenstufe. | Breite nutzen, Überschrift über den Tisch. | behoben (Überschrift steht über dem Tisch; die Breite hochkant in Runde 2, siehe 2F-1 in `AUDIT-2.md`) |
 | D-30 | mittel | Überschrift berührt den obersten Hocker (1366x768, 1280x720). | Abstand. | 8 px mehr. | behoben |
 | D-31 | mittel | Ausgegraute Hauptknöpfe („Platz nehmen“, „Tisch öffnen“) sind blasser als „Abbrechen“ (Kontrast 2,6 bis 3,2). | Deckkraft. | Lesbar grau, Fläche erkennbar. | behoben |
 | D-32 | mittel | Zu blasser Text: „Fold“ im Hocker 3,8, „4,0 BB“ 3,9, Platzhalter „CLUB-XXXXX“ 3,4. | Farben unter 4,5. | Aufhellen. | behoben |
@@ -212,7 +212,7 @@ Beurteilt nur anhand von Bildern: 24 Bildschirme in 16 Größen (`scripts/qa/gal
 
 | Kennung | Schwere | Befund und Beleg | Ursache | Lösung | Status |
 | --- | --- | --- | --- | --- | --- |
-| F-1 | mittel | Fold am Desktop ruckelt bei schwacher CPU: 16 Bilder pro Sekunde in der ersten Messung (4x gedrosselt, `perf.mjs 1366x768`). Alle anderen Szenen liegen bei 39 bis 57. | Der Testrechner zeichnet ohne Grafikchip 4 Millionen Bildpunkte je Bild. | – | bleibt (am Ende nacheinander auf demselben Rechner gemessen: alter Stand 20 und 30 Bilder, neuer Stand 28, 29 und 32, also kaum ein Unterschied. Schatten, Filter, Lichtschein oder die Bewegung einzeln abzuschalten ändert nichts. Ohne Drosselung 60 Bilder pro Sekunde und kein langer Takt. Steht auf der Geräte-Prüfliste.) |
+| F-1 | mittel | Fold am Desktop ruckelt bei schwacher CPU: 16 Bilder pro Sekunde in der ersten Messung (4x gedrosselt, `perf.mjs 1366x768`). Alle anderen Szenen liegen bei 39 bis 57. | Der Testrechner zeichnet ohne Grafikchip 4 Millionen Bildpunkte je Bild (Aufzeichnung: 2G-1 in `AUDIT-2.md`). | – | bleibt (am Ende nacheinander auf demselben Rechner gemessen: alter Stand 20 und 30 Bilder, neuer Stand 28, 29 und 32, also kaum ein Unterschied. Schatten, Filter, Lichtschein oder die Bewegung einzeln abzuschalten ändert nichts. Ohne Drosselung 60 Bilder pro Sekunde und kein langer Takt. Steht auf der Geräte-Prüfliste.) |
 | F-2 | mittel | Der Sticker wird während des Flugs kurz durchsichtig (`sticker.mjs`, dunkelster Wert 0,45 bzw. 0,74). | noch zu klären, evtl. Messung unter Last | – | behoben (Ursache: der geflogene Sticker verblasste nach fester Zeit, bevor der am Tisch übernahm; dreimal parallel unter Last geprüft) |
 | F-3 | niedrig | Ein roter Puls am Bildrand war programmiert, konnte aber nie erscheinen. | Übrig geblieben. | Entfernt. | behoben |
 
@@ -220,7 +220,7 @@ Beurteilt nur anhand von Bildern: 24 Bildschirme in 16 Größen (`scripts/qa/gal
 
 | Kennung | Schwere | Befund und Beleg | Lösung | Status |
 | --- | --- | --- | --- | --- |
-| G-1 | niedrig | Nicht benutzte Dateien: `kyoto-indigo.css`, `Emblem.tsx`, `RankProgress.tsx`, `ActionPlaque.tsx`, `stake-tiers.json`, `cutout-raster.cjs`, `bot-life-local.mjs`, `regular-names-local.mjs`. | Löschen. | behoben (`stake-tiers.json`, `cutout-raster.cjs`, `bot-life-local.mjs` und `regular-names-local.mjs` werden doch gebraucht und bleiben) |
+| G-1 | niedrig | Nicht benutzte Dateien: `kyoto-indigo.css`, `Emblem.tsx`, `RankProgress.tsx`, `ActionPlaque.tsx`, `stake-tiers.json`, `cutout-raster.cjs`, `bot-life-local.mjs`, `regular-names-local.mjs`. | Löschen. | behoben (`cutout-raster.cjs`, `bot-life-local.mjs` und `regular-names-local.mjs` werden doch gebraucht und bleiben; `stake-tiers.json` ist seit Runde 2 weg) |
 | G-2 | niedrig | 19 Exporte, die niemand benutzt; 294 überflüssige `export`. | Entfernen. | behoben |
 | G-3 | niedrig | Rund 379 tote CSS-Regeln (etwa 1.560 Zeilen), vor allem `kyoto-lobby.css`, `kyoto-competitive.css`, `kyoto-indigo.css`. | Entfernen, mit Bildvergleich. | behoben |
 | G-4 | mittel | CSS-Reihenfolge hängt am JavaScript-Import; Korrekturschichten (`kyoto-polish`, `kyoto-feel`, `kyoto-ingame`, `kyoto-atmosphere`) überschreiben `table.css` und `hud.css`, 27 Regeln mit widersprüchlichen Werten. | Eine Einstiegsdatei mit fester Reihenfolge, Schichten einarbeiten. | behoben (eine Einstiegsdatei, 27 → 17 Dateien, jede nach ihrem Inhalt benannt) |
@@ -237,7 +237,7 @@ Beurteilt nur anhand von Bildern: 24 Bildschirme in 16 Größen (`scripts/qa/gal
 | G-15 | niedrig | Mehrere Prüfskripte suchen Elemente, die es nicht mehr gibt (`fold-frames:69`, `overlays:55,62`, `perf:137`, `showdown:35`, `sticker:48`, `text-audit:13` …) und prüfen dort nichts. | Auf heutige Elemente umstellen. | behoben |
 | G-16 | niedrig | Die Regeln für 44 px hohe Tippflächen in der Competitive-Lobby wirkten nicht (Ursache von D-12). | Ein kaputter Block im Stylesheet verschluckte alles danach. | behoben |
 | G-17 | – | Geänderte Prüfungen, jede mit Grund: Tests, die nur Zeichenketten im Quelltext suchten (`lobbyFullscreen`, `competitiveSummary`, `mobileLayout`), messen jetzt in `scripts/qa/look.mjs` die fertige Seite; `winnerLine` hielt einen Grammatikfehler fest (H-9); vier Skripte suchten Karten über den englischen Vorlesetext und finden sie nun über ihre Bilddatei; `connection-state`, `showdown` und `session-state` warten lange genug, damit ein langsamer Rechner keinen Fehler vortäuscht. Kein Test wurde übersprungen. | – | erledigt |
-| G-18 | niedrig | Drei große Dateien sind kaum verkleinert: `lobbyCraft.css` (rund 1.490 Zeilen), `MobilePortraitTable.tsx` (700), `CosmeticShopView.tsx` (690). | Beim nächsten Umbau der jeweiligen Seite teilen. | bleibt (gelesen und aufgeräumt; ein Teilen ohne Anlass hätte Spielern nichts gebracht; die Casual-Ansichten haben seit PR 63 ihre eigene Datei `tableSetup.css`) |
+| G-18 | niedrig | Drei große Dateien sind kaum verkleinert: `lobbyCraft.css` (rund 1.490 Zeilen), `MobilePortraitTable.tsx` (700), `CosmeticShopView.tsx` (690). | Beim nächsten Umbau der jeweiligen Seite teilen. | behoben in Runde 2 (2H-7 in `AUDIT-2.md`) |
 
 ### H. Für Spieler sichtbar
 
@@ -245,7 +245,7 @@ Beurteilt nur anhand von Bildern: 24 Bildschirme in 16 Größen (`scripts/qa/gal
 | --- | --- | --- | --- | --- |
 | H-1 | mittel | „Tages-Reload (+1.500)“ stimmt nicht: es füllt *auf* 1.500 auf (`CompetitiveLobby.tsx:308`). | Text ändern: „Auf 1.500 auffüllen“. | behoben |
 | H-2 | mittel | Saison widerspricht sich: Rangliste „Season 1“ seit August 2026, Shop „Saison 1 · Winter in Kyoto“ Januar bis März (`seasonField.ts:25`, `CosmeticShopView.tsx:594`). Am 1.1.2027 wird es für alle sichtbar. | Eine Saison-Quelle. | Frage |
-| H-3 | mittel | „Erspielt mit Ranglisten-Händen“ im Shop: dafür gibt es keinen Code. | Frage | Frage |
+| H-3 | mittel | „Erspielt mit Ranglisten-Händen“ im Shop: dafür gibt es keinen Code. | Satz entfernt, bis es geht (Luis, 25.12.2026). | behoben |
 | H-4 | niedrig | Der Münzstand in der Lobby ändert sich nie (`LobbyTopBar.tsx:93`). | Ausblenden, bis es Coins gibt. | behoben |
 | H-5 | mittel | Durchgestrichene Set-Preise mit einem Vergleichspreis, den es nie gab (`CosmeticShopView.tsx:374`). | Frage | Frage |
 | H-6 | mittel | „Zuletzt gespielt“ zeigt Competitive-Codes, und fremde Tische heißen „Eigener Tisch“ (`recentRooms.ts:37`, `CasualDock.tsx:388`). | Nur Casual-Tische, richtiger Name. | behoben (nur Tische, die Spieler angelegt haben; `recentRooms.test.ts`) |
@@ -348,13 +348,13 @@ Diese Punkte habe ich nicht selbst entschieden. Zu jedem steht, was ich empfehle
 **Bevor fremde Leute die Seite benutzen**
 
 1. **Simulierte Spieler** (H-15, B-18). Die Saison-Rangliste besteht aus erfundenen Spielern, und an öffentlichen Tischen sitzen Bots, die nicht als Bots gekennzeichnet sind. Seit dem 24.12.2026 kann man sie auch als Freunde hinzufügen und einladen. Am 24.12.2026 hat Luis entschieden, dass auch die letzten Bots kein Schild mehr tragen und im Spielerfenster wie jeder Spieler aussehen. *Empfehlung vor dieser Entscheidung:* vor dem Start für Fremde beides sichtbar machen: unter der Rangliste ein Satz „Simulierte Saison“ und am Platz ein kleines Zeichen „Bot“. Solange niemand etwas bezahlt oder gewinnt, reicht das. Sobald Preise oder Geld an einem Platz hängen, müssen es echte Ergebnisse sein.
-2. **Impressum und Datenschutz** (H-14). Ein Impressum fehlt. Die Datenschutzseite nennt nicht, dass je Hand Chips und Uhrzeit gespeichert werden und wie lange. *Empfehlung:* beides mit einem Anwalt oder einem geprüften Generator fertig machen, bevor du die Seite bewirbst. Ich bin kein Anwalt.
+2. **Impressum und Datenschutz** (H-14). Ein Impressum fehlt. Die Datenschutzseite stimmt bei Konto, Freunden und Zahlen mit dem Code überein, nennt aber nicht, dass je Hand Chips und Uhrzeit gespeichert werden und wie lange. *Empfehlung:* beides mit einem Anwalt oder einem geprüften Generator fertig machen, bevor du die Seite bewirbst. Ich bin kein Anwalt.
 3. **Durchgestrichene Preise im Shop** (H-5, D-49, D-63). Sets zeigen durchgestrichen die Summe ihrer Einzelpreise, obwohl die noch nie jemand bezahlt hat, und Einzelteile zeigen einen durchgestrichenen Preis neben „gratis“. *Empfehlung:* weglassen. Mit echten Zahlungen kann so eine Angabe Ärger machen.
 4. **Der Kontostand liegt im Browser** (B-15). Wer sich auskennt, kann ihn dort ändern. Rangpunkte zählt der Server im Konto. *Empfehlung:* so lassen, solange es Spielgeld ist, und auf den Server holen, bevor Coins Geld kosten.
 
 **Vor dem 1. Januar 2027**
 
-5. **Saison** (H-2, H-3). Die Rangliste nennt „Saison 1“ seit August 2026, der Shop meint damit Januar bis März 2027. Beide enden am 31. März 2027 und laufen danach im gleichen Vierteljahr. Im Shop steht auch „Erspielt mit Ranglisten-Händen“, das gibt es noch nicht. Außerdem heißen die Saison „Winter in Kyoto“ und ein Hintergrund „Kyoto bei Nacht“, obwohl das Wort „Kyoto“ nach deiner Regel nirgends stehen soll. *Empfehlung:* im Shop nur den Namen der Saison ohne Nummer zeigen, und der Satz kommt erst, wenn es geht.
+5. **Saison** (H-2, H-3). Die Rangliste nennt „Saison 1“ seit August 2026, der Shop meint damit Januar bis März 2027. Beide enden am 31. März 2027 und laufen danach im gleichen Vierteljahr. Der Satz „Erspielt mit Ranglisten-Händen“ ist seit dem 25.12.2026 weg, bis es das gibt. Das Wort „Kyoto“ in zwei Namen ist seit Runde 2 ersetzt. *Empfehlung:* im Shop nur den Namen der Saison ohne Nummer zeigen.
 
 **Spielregeln**
 
@@ -369,6 +369,14 @@ Diese Punkte habe ich nicht selbst entschieden. Zu jedem steht, was ich empfehle
 11. **Münzen in der Lobby** (H-4). Der Stand ändert sich nie. *Erledigt am 24.12.2026:* ausgeblendet, bis es Coins gibt.
 12. **„Shop“ oder „Atelier“** (D-46). Der Reiter hieß „Shop“, die Seite „Atelier“. *Erledigt am 24.12.2026:* überall „Atelier“ (luis).
 13. **Alte Anmeldungen und Gastkonten** (B-12). Sie werden nie gelöscht. *Empfehlung:* abgelaufene Anmeldungen automatisch löschen, Gastkonten nach zwölf Monaten ohne Besuch. Das gehört auch in die Datenschutzseite.
+
+**Neu aus Runde 2**
+
+14. **Zwei eigene Konten an einem öffentlichen Tisch** (2B-5). Wer sich mit zwei Konten zusammensetzt, kann sich Siege für RP und Challenges zuschieben. *Empfehlung:* so lassen, solange RP nichts wert sind. Vor Preisen: Siege zählen nur, wenn mindestens zwei andere Konten oder Bots in der Hand waren, die nicht von derselben Adresse kommen.
+15. **Sets mit fehlenden Bildern und die Reihe „Im Katalog · Grafik folgt“** im Atelier. Beides zeigt Dinge, die es noch nicht gibt; deine Regel sagt „nichts Ausgegrautes“. *Empfehlung:* ausblenden, bis die Bilder da sind, und ein Set erst zeigen, wenn alle Stücke da sind. Wichtig, bevor etwas Geld kostet.
+16. **Zwölf leere Tabellen in der Datenbank** (2L-3). Sie waren für einen echten Shop gedacht, kein Code benutzt sie. *Empfehlung:* stehen lassen, bis klar ist, ob ein Shop kommt. Sie stören nicht. Danach mit einer neuen Migration löschen.
+17. **Eine Sprache für Regeln und Kommentare.** Heute sind Regeln für Claude und Kommentare im Code englisch, Anleitungen, Audit und Commit-Titel deutsch. *Empfehlung:* genau so festschreiben: Deutsch, was du liest, Englisch, was im Code steht.
+
 **Schon entschieden**
 
 - Übernehmen und veröffentlichen (Luis, 22.12.2026: „Ja darfst alles Mergen und deployen was du willst“): zuerst das Casual-Menü aus Pull Request 63, dann dieses Audit, zusammen in einem Schritt online.
@@ -386,3 +394,15 @@ Was hier kein Testrechner zeigen kann. Am besten auf einem iPhone mit Safari, ei
 7. **Zum Startbildschirm hinzufügen und öffnen:** ohne Adressleiste, quer und hochkant (E-1).
 8. **Desktop, mehrere Folds hintereinander:** Die Karten gleiten ohne Ruckeln (F-1).
 9. **Anmelden mit Google und mit Discord**, abmelden, wieder anmelden: Name und Aussehen sind noch da.
+
+Neu seit Runde 2:
+
+10. **iPhone, App wechseln und zurück:** Der Ton ist wieder da, ohne dass du etwas antippst außer dem nächsten Knopf.
+11. **iPhone, nach einem Fold:** Ein Tipp auf deine gefoldeten Karten deckt sie nur für dich auf, ein zweiter wieder zu.
+12. **„Nächster Tisch“ hochwischen**, auch halb und wieder zurück: Der Boden steht still, der Tisch folgt dem Finger, halb zurück bleibt alles.
+13. **Neuer Spieler am Handy** (privates Fenster, öffentliche Runde): Floppy verdeckt nie einen Knopf oder deine Karten, sein Zettel ist ganz zu sehen.
+14. **Zwei Handys mit zwei Konten:** Freund hinzufügen, zur Party einladen, an einen Tisch setzen. Der andere kommt nach und findet einen Stuhl.
+15. **Spielerfenster am Handy**, hochkant und quer: Es liegt nie auf deinen Karten oder Knöpfen, ein Tipp daneben schließt es.
+16. **Öffentlicher Tisch mit „Drei Karten“, du bist Dealer:** Die Frage und die drei Karten sind ganz zu sehen, auch quer.
+17. **Tablet hochkant und quer:** Der Tisch füllt die Breite, Namen sind gut lesbar.
+18. **Liga-Rand und „Heritage Grün“ am echten Bildschirm:** Die Ränder wirken wie mattes Metall, nichts flimmert.

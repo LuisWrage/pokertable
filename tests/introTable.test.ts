@@ -1,9 +1,9 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { PokerTable } from '../party/pokerTable';
 import type { SeasonBook } from '../party/table/options';
-import { createSeededRng } from '../src/engine/botBrain';
-import type { PublicTableState, ServerMessage } from '../src/types/protocol';
-import { isListableCode, isPublicTable } from '../src/utils/publicCasual';
+import { randomFrom } from '../shared/utils/seededRandom';
+import type { PublicTableState, ServerMessage } from '../shared/types/protocol';
+import { isListableCode, isPublicTable } from '../shared/utils/tableCodes';
 
 beforeEach(() => { vi.useFakeTimers(); });
 afterEach(() => { vi.useRealTimers(); });
@@ -16,7 +16,7 @@ function room(roomCode = CODE, seed = 3, seasonBook?: SeasonBook) {
   const table = new PokerTable({
     roomCode,
     ...(seasonBook ? { seasonBook } : {}),
-    botRng: createSeededRng(seed),
+    botRng: randomFrom(seed),
     timings: { botThinkMs: 40, botArrivalMs: 500, autoStartDelayMs: 50, showWindowMs: 200, showdownHoldMs: 200, runoutStepMs: 30 },
     transport: {
       send(id: string, msg: ServerMessage) {

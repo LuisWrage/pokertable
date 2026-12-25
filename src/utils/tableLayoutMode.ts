@@ -1,4 +1,4 @@
-import { STAGE_H_CQW, layoutFor } from '../components/table/layout';
+import { layoutFor } from '../components/table/layout';
 import type { TableLayoutMode } from './actionSession';
 
 /**
@@ -22,13 +22,13 @@ export interface LayoutEnv {
 /** Up to this width an upright viewport is a phone (any pointer). */
 export const PORTRAIT_MAX_WIDTH = 680;
 /** Upright touch tablets up to this width keep the phone layout as well. */
-export const PORTRAIT_TOUCH_MAX_WIDTH = 900;
+const PORTRAIT_TOUCH_MAX_WIDTH = 900;
 /** From this height / width ratio on, an upright window up to PORTRAIT_TOUCH_MAX_WIDTH is upright for a mouse too. */
-export const UPRIGHT_MIN_RATIO = 1.2;
+const UPRIGHT_MIN_RATIO = 1.2;
 /** A viewport this short never has room for the floating console. */
 export const FLAT_MAX_HEIGHT = 520;
 
-/** Floating desktop console (hud.css .kyoto-action-dock): 376px wide, 22px from the right edge. */
+/** Floating desktop console (actionConsole.css .kyoto-action-dock): 376px wide, 22px from the right edge. */
 const CONSOLE = { w: 376, h: 150, right: 22, bottom: 22 } as const;
 /**
  * Stool radius with its rim (cqw of the stage) and the reach of cards / chips around an anchor. Measured on the
@@ -101,5 +101,3 @@ export function tableLayoutMode(env: LayoutEnv, maxSeats = 9): TableLayoutMode {
   // A mouse window: the console floats bottom right wherever it clears every seat.
   return desktopConsoleFits(env.width, env.height, maxSeats) ? 'desktop' : 'column';
 }
-
-export { STAGE_H_CQW };

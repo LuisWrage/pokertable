@@ -1,6 +1,6 @@
 import { useEffect, useEffectEvent, useRef, useState } from 'react';
 import { MOTION, diffSeatActions, slideSeconds } from '../hooks/useSeatActionEvents';
-import type { PublicSeatState, PublicTableState } from '../types/protocol';
+import type { PublicSeatState, PublicTableState } from '../../shared/types/protocol';
 
 /**
  * Showdown in readable phases. The server sends the whole result in ONE snapshot: the closing action, cleared
@@ -19,7 +19,7 @@ import type { PublicSeatState, PublicTableState } from '../types/protocol';
  * Only display state is staged. Rules, amounts and the protocol are untouched; `handId` and `actionSeq` are the
  * snapshot's own in every view.
  */
-export type ShowdownPhase = 'action' | 'reveal' | 'mark' | 'paid';
+type ShowdownPhase = 'action' | 'reveal' | 'mark' | 'paid';
 
 /** A community card needs this long to land and turn (the flop's three cards are staggered). */
 export const BOARD_DEAL_MS = 450;
@@ -37,7 +37,7 @@ export interface ShowdownStage {
 /** Hands turn and are read before the winner is marked. */
 export const REVEAL_HOLD_MS = 640;
 /** Small breath between the sweep into the pot and the turn of the hands. */
-export const REVEAL_LEAD_MS = 80;
+const REVEAL_LEAD_MS = 80;
 /** The pot share lands this long after the winner is marked (win event lead 0.1 s + the glide). */
 export const PAY_AFTER_MARK_MS = Math.round((0.1 + MOTION.toWinner) * 1000) + 40;
 

@@ -1,14 +1,19 @@
-import { useEffect, useRef } from 'react';
+import { useRef } from 'react';
 import { useDialog } from '../../hooks/useDialog';
 import { social, useSocial } from '../../social/socialStore';
-import type { Friend } from '../../social/types';
-import { PRESENCE, sortFriends } from '../../social/words';
+import type { Friend } from '../../../shared/social/types';
+import type { Box } from '../../social/placeWindow';
+import { PRESENCE, sortFriends } from '../../social/socialWords';
 import HudIcon from '../hud/HudIcon';
 import { useAsk } from './FriendActions';
+import { useWindowPlace, type KeepClear } from './useWindowPlace';
 
 interface Props {
   /** Invite code of this table. */
   table: string;
+  /** The button that was tapped for it. */
+  anchor: Box;
+  keepClear: KeepClear;
   copied: boolean;
   onCopy: () => void;
   onClose: () => void;
@@ -41,19 +46,13 @@ function FriendLine({ friend: f, table }: { friend: Friend; table: string }) {
 }
 
 /** At a running table: friends who are around come over, everybody else gets the link. */
-export default function InviteFriends({ table, copied, onCopy, onClose }: Props) {
+export default function InviteFriends({ table, anchor, keepClear, copied, onCopy, onClose }: Props) {
   const panel = useRef<HTMLDivElement>(null);
   const around = sortFriends(useSocial().friends).filter((f) => f.presence !== 'offline' || f.inParty);
   useDialog(panel, true, onClose);
-  useEffect(() => {
-    const onDown = (e: PointerEvent) => {
-      if (e.target instanceof Element && !panel.current?.contains(e.target) && !e.target.closest('[data-opens-invite]')) onClose();
-    };
-    document.addEventListener('pointerdown', onDown, true);
-    return () => document.removeEventListener('pointerdown', onDown, true);
-  }, [onClose]);
+  const at = useWindowPlace(panel, anchor, keepClear, '[data-opens-invite]', onClose);
   return (
-    <div ref={panel} className="invite-window" role="dialog" aria-label="Freunde einladen" tabIndex={-1} data-qa="invite-friends">
+    <div ref={panel} className={`invite-window${at ? ' is-placed' : ''}`} style={at ?? undefined} role="dialog" aria-label="Freunde einladen" tabIndex={-1} data-qa="invite-friends">
       <header className="pw-head">
         <h2 className="pw-name">Freunde einladen</h2>
         <button type="button" className="pw-close" aria-label="Schließen" onClick={onClose}>

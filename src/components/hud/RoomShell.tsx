@@ -1,9 +1,7 @@
-import { isIntroRound, isPublicTable } from '../../utils/publicCasual';
+import { isIntroRound, isPublicTable } from '../../../shared/utils/tableCodes';
 import { lazy, Suspense, useCallback, useEffect, useEffectEvent, useMemo, useRef, useState, type ComponentType } from 'react';
 import { AnimatePresence } from 'framer-motion';
 import { useStagedTableState } from '../../utils/showdownStages';
-import { useLoadout } from '../../cosmetics/loadoutStore';
-import { BACKGROUND_SRC } from '../../cosmetics/loadout';
 import { soundEngine } from '../../audio/soundEngine';
 import { useHeroTimerTicks } from '../../hooks/useHeroTimerTicks';
 import { useRoomConnection } from '../../hooks/useRoomConnection';
@@ -19,10 +17,9 @@ import { deviceStore } from '../../utils/browserStorage';
 import { BetDraftProvider, useBetDraftController } from '../../hooks/useBetDraft';
 import AdminDrawer from '../drawers/AdminDrawer';
 import LedgerDrawer from '../drawers/LedgerDrawer';
-import { roomUrl, type Navigate } from '../../hooks/useRoute';
+import type { Navigate } from '../../hooks/useRoute';
 import { recordRecentRoom } from '../../utils/recentRooms';
-import { copyText } from '../../utils/copyText';
-import { fmtAmount, fmtChips } from '../../utils/format';
+import { fmtAmount, fmtInt } from '../../../shared/utils/format';
 import TableStage from '../table/TableStage';
 import TableEdgeGlow from '../table/TableEdgeGlow';
 import { computeActionOptions } from '../common/game';
@@ -55,17 +52,12 @@ import MobileTopHud from '../mobile/MobileTopHud';
 import QuickSeat from '../mobile/QuickSeat';
 import { KyotoSwitchRow } from '../ui/KyotoSwitch';
 import { cardRevealMenuInput, revealTablePhase, shouldShowCardRevealMenu } from '../../utils/cardRevealMenu';
-import { getTier } from '../../competitive/tiers';
+import { getTier } from '../../../shared/competitive/tiers';
 import { useReducedMotion } from '../../hooks/useReducedMotion';
-import { togglePlayer, type OpenPlayer } from '../../social/openPlayer';
-import { useAccount } from '../../account/accountStore';
-import { HERO_CARDS } from '../../croupier/screen';
-import InviteFriends from '../social/InviteFriends';
 import SocialNotices from '../social/SocialNotices';
+import { useBringsParty, useInvites, usePlayerWindow, useWornFloor } from './roomParts';
 import { arrived, comesToPlay } from '../../room/arrival';
-import { social, useSocial } from '../../social/socialStore';
-import PlayerWindow from '../social/PlayerWindow';
-import { TablePlayersContext, type TablePlayers } from '../social/playerContext';
+import { TablePlayersContext } from '../social/playerContext';
 import CompetitiveLayer, { type AfkTarget } from '../competitive/CompetitiveLayer';
 import OrbitStatus from '../competitive/OrbitStatus';
 import { CompetitiveTableContext, type CompetitiveTableApi } from '../competitive/competitiveContext';
@@ -74,16 +66,11 @@ import SuitColorChoice from '../common/SuitColorChoice';
 import type { CroupierProps } from '../croupier/Croupier';
 import { introFromRanked } from '../../croupier/introRound';
 import { CROUPIER_NAME } from '../../croupier/name';
-import { progress, useCroupierProgress } from '../../croupier/progress';
+import { progress, useCroupierProgress } from '../../croupier/introProgress';
 import { useHandCount } from '../../croupier/useLessons';
 
 /** The helper for new players. A table without him still plays: neither a missing file nor an error in him stops a hand. */
 const Croupier = lazy<ComponentType<CroupierProps>>(() => import('../croupier/Croupier').catch(() => ({ default: () => null })));
-
-/** A ranked table is found by the server, so nobody brings friends there. */
-const PARTY_TABLE = /^(CLUB|CASUAL)-/;
-/** What a player needs while the window of somebody is open: the buttons most of all, then the own cards, the top line, the board. */
-const KEEP_CLEAR = [['.m-dock-zone, .kyoto-action-dock, .kyoto-col, .kyoto-pre', 8], [HERO_CARDS, 12], ['.kyoto-turn-text', 8], ['.m-hud', 1.5], ['.kyoto-board', 0.4]] as const;
 
 interface Props {
   roomCode: string;
@@ -109,16 +96,7 @@ export default function RoomShell({ roomCode, inviteKey, navigate }: Props) {
 
   const threeCards = useThreeCardHand(state, me, send);
   const [showBB, setShowBB] = useState(false);
-  // Equipped floor ("Kyoto bei Nacht"): only in this player's own view, set for the room and cleared on leave.
-  const floor = useLoadout().background;
-  useEffect(() => {
-    const root = document.documentElement.style;
-    if (floor) root.setProperty('--kyoto-floor', `url('${BACKGROUND_SRC[floor]}')`);
-    else root.removeProperty('--kyoto-floor');
-    return () => {
-      root.removeProperty('--kyoto-floor');
-    };
-  }, [floor]);
+  useWornFloor();
   const stickers = useStickers(me !== null, send);
   const { soundOn, toggleSound } = useTableSounds(state, mySeatIndex, emojiEvents, stickers.on);
   const tomato = useTomatoThrow(conn.tomatoCharge, me !== null, send);
@@ -128,7 +106,6 @@ export default function RoomShell({ roomCode, inviteKey, navigate }: Props) {
   const [joinSeat, setJoinSeat] = useState<number | null>(null);
   // Hand whose reveal menu the hero finished with "Beide zeigen" (the menu's visibility itself is derived).
   const [revealClosedHand, setRevealClosedHand] = useState<string | null>(null);
-  const [inviteCopied, setInviteCopied] = useState(false);
   const [rankingOpen, setRankingOpen] = useState(false);
   // Phones get their own layout (portrait table + thumb dock); desktop viewports never match.
   const mobile = useMobileLayout();
@@ -149,27 +126,8 @@ export default function RoomShell({ roomCode, inviteKey, navigate }: Props) {
     [competitive],
   );
   // ---- the window of a player: stools and both rankings open it (components/social/) ----
-  const [player, setPlayer] = useState<OpenPlayer | null>(null);
-  const closePlayer = useCallback(() => setPlayer(null), []);
-  const accountsOn = !['off', 'loading'].includes(useAccount().status);
-  const shownPlayer = player?.id ?? null;
-  const tablePlayers = useMemo<TablePlayers | null>(
-    () =>
-      accountsOn
-        ? {
-            open: ({ playerId, name }, from) => {
-              // The sheet with the ranking closes, so the window stands at the stool.
-              const sheet = from.closest('.m-ranking');
-              const at = (sheet && document.querySelector(`[data-player="${CSS.escape(playerId)}"]`)) ?? from.closest('li') ?? from;
-              setRankingOpen(false);
-              setPlayer((now) => togglePlayer(now, { id: playerId, who: { table: roomCode, player: playerId }, name, anchor: at.getBoundingClientRect() }));
-            },
-            shown: shownPlayer,
-          }
-        : null,
-    [accountsOn, roomCode, shownPlayer],
-  );
-  const playerWindow = player && <PlayerWindow key={player.id} {...player} onClose={closePlayer} keepClear={KEEP_CLEAR} />;
+  const closeRanking = useCallback(() => setRankingOpen(false), []);
+  const { tablePlayers, playerWindow } = usePlayerWindow(roomCode, closeRanking);
 
   const myComp = competitive ? me?.competitive ?? null : null;
   const orbitStatus = myComp ? <OrbitStatus comp={myComp} compact={mobilePortrait} /> : null;
@@ -258,22 +216,9 @@ export default function RoomShell({ roomCode, inviteKey, navigate }: Props) {
     send({ type: 'table:revealRemainingBoard' });
   }, [send]);
 
-  const copyInvite = useCallback(() => {
-    void copyText(roomUrl(inviteCode)).then((ok) => {
-      if (!ok) return;
-      setInviteCopied(true);
-      window.setTimeout(() => setInviteCopied(false), 1800);
-    });
-  }, [inviteCode]);
   // ---- friends: they are asked over from here, and a party follows whoever leads it to this table ----
-  const { friends, party } = useSocial();
-  const [invitesOpen, setInvitesOpen] = useState(false);
-  const closeInvites = useCallback(() => setInvitesOpen(false), []);
-  const invite = friends.length > 0 ? () => setInvitesOpen((o) => !o) : copyInvite;
-  const bringsParty = seatedHere && !!party?.leads && PARTY_TABLE.test(inviteCode) && party.table !== inviteCode;
-  useEffect(() => {
-    if (bringsParty) void social.goTo(inviteCode);
-  }, [bringsParty, inviteCode]);
+  const { invite, inviteCopied, inviteFriends } = useInvites(inviteCode);
+  useBringsParty(inviteCode, seatedHere);
 
   // ---- derived UI ----
   const heroTurn = !!state && !!me && computeActionOptions(state, me).isMyTurn;
@@ -295,14 +240,15 @@ export default function RoomShell({ roomCode, inviteKey, navigate }: Props) {
   // At a public table only invited people (and the host) hold a link worth sharing.
   const hideInvite = competitive || (publicTable && !inviteKey);
   const busted = publicTable && !!me && me.stack === 0 && !me.hasCards;
+  const lost = conn.status !== 'open';
   // One tap sits down with the remembered name; without one, the dialog asks for it.
-  const sitDown = (seatIndex: number) => {
+  const sitDown = (seatIndex: number, anySeat = false) => {
     const name = deviceStore.getItem(NAME_KEY)?.trim();
-    if (name) conn.joinSeat(seatIndex, name.slice(0, 16));
+    if (name) conn.joinSeat(seatIndex, name.slice(0, 16), anySeat ? { anySeat } : undefined);
     else setJoinSeat(seatIndex);
   };
   const playPublic = (seatIndex = openSeat) => {
-    if (search.searching || conn.status !== 'open') return;
+    if (search.searching || lost) return;
     sitDown(seatIndex);
   };
   const watchControls = state && (busted || (publicTable && !me)) ? (
@@ -310,7 +256,7 @@ export default function RoomShell({ roomCode, inviteKey, navigate }: Props) {
       state={state}
       busted={busted}
       invited={!!inviteKey}
-      connected={conn.status === 'open'}
+      connected={!lost}
       search={search}
       inviteCopied={inviteCopied}
       onPlay={() => playPublic()}
@@ -341,11 +287,11 @@ export default function RoomShell({ roomCode, inviteKey, navigate }: Props) {
   const sitDownOnce = useEffectEvent(() => {
     if (satDown.current) return;
     satDown.current = true;
-    sitDown(openSeat);
+    sitDown(openSeat, true);
   });
   // New players and whoever comes with a party want to play, not to look on.
   const [arriving] = useState(() => comesToPlay(roomCode));
-  const seatWaits = (introRound || arriving) && conn.status === 'open' && !!state && !me;
+  const seatWaits = (introRound || arriving) && !lost && !!state && !me;
   useEffect(() => {
     if (seatWaits) sitDownOnce();
   }, [seatWaits]);
@@ -353,7 +299,7 @@ export default function RoomShell({ roomCode, inviteKey, navigate }: Props) {
     if (seatedHere) arrived();
   }, [seatedHere]);
   const croupierAway =
-    !!state?.dealChoice || !!state?.discard || stickersOpen || ledgerOpen || adminOpen || rankingOpen || exitOpen || !!afkTarget || !!player || invitesOpen || joinSeat !== null || busted || (mobilePortrait && (raiseOpen || !!tomato.charge));
+    !!state?.dealChoice || !!state?.discard || stickersOpen || ledgerOpen || adminOpen || rankingOpen || exitOpen || !!afkTarget || !!playerWindow || !!inviteFriends || joinSeat !== null || busted || (mobilePortrait && (raiseOpen || !!tomato.charge));
   const croupier = state && me && (
     <ErrorBoundary instead={null}>
       <Suspense fallback={null}>
@@ -439,7 +385,7 @@ export default function RoomShell({ roomCode, inviteKey, navigate }: Props) {
 
   const toasts = (
     <ToastStack
-      status={conn.status}
+      connecting={!state && lost}
       errors={conn.errors}
       dismissError={conn.dismissError}
       notice={betDraft.notice?.text ?? ((me && search.error) || null)}
@@ -448,8 +394,6 @@ export default function RoomShell({ roomCode, inviteKey, navigate }: Props) {
       <SocialNotices navigate={navigate} table={inviteCode} />
     </ToastStack>
   );
-
-  const inviteFriends = invitesOpen && <InviteFriends table={inviteCode} copied={inviteCopied} onCopy={copyInvite} onClose={closeInvites} />;
 
   const nextTableOnItsWay = useSwipeArrival(roomCode, state, !!conn.fatal || !!conn.passwordPrompt);
   if (!state && nextTableOnItsWay) return null;
@@ -484,7 +428,7 @@ export default function RoomShell({ roomCode, inviteKey, navigate }: Props) {
   if (mobilePortrait) {
     // In big blinds the line reads "0,5 / 1 BB": the unit always belongs to the numbers in front of it.
     const inBB = (v: number) => (v / Math.max(1, bigBlind)).toLocaleString('de-DE', { maximumFractionDigits: 2 });
-    const blindsOf = showBB ? inBB : fmtChips;
+    const blindsOf = showBB ? inBB : fmtInt;
     const blinds = `${blindsOf(state.config.smallBlind)} / ${blindsOf(state.config.bigBlind)}`;
     const iosHint = !mobile.isStandalone && !mobile.canRequestFullscreen;
     return (
@@ -497,6 +441,7 @@ export default function RoomShell({ roomCode, inviteKey, navigate }: Props) {
         <MobileTopHud
           state={state}
           mySeatIndex={mySeatIndex}
+          lost={lost}
           blindsLabel={blinds}
           showBB={showBB}
           onToggleBB={() => setShowBB((v) => !v)}
@@ -631,15 +576,15 @@ export default function RoomShell({ roomCode, inviteKey, navigate }: Props) {
       <div className="kyoto-hud-head">
       <CornerPlaque
         roomCode={inviteCode}
-        blindsLabel={`${fmtChips(state.config.smallBlind)} / ${fmtChips(state.config.bigBlind)}`}
+        blindsLabel={`${fmtInt(state.config.smallBlind)} / ${fmtInt(state.config.bigBlind)}`}
         showBB={showBB}
         copied={inviteCopied}
-        onCopy={invite}
+        onInvite={invite}
         onToggleBB={() => setShowBB((v) => !v)}
         status={orbitStatus}
         hideInvite={hideInvite}
       />
-      <TurnBanner state={state} mySeatIndex={mySeatIndex} challengeSteps={conn.challengeSteps} />
+      <TurnBanner state={state} mySeatIndex={mySeatIndex} lost={lost} challengeSteps={conn.challengeSteps} />
       </div>
       <CornerControls
         soundOn={soundOn}

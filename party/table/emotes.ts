@@ -1,6 +1,6 @@
-import { canUseSticker } from '../../src/cosmetics/loadout';
-import type { ServerSeatState } from '../../src/engine/pokerEngine';
-import { isGoodHandForTomato, type TomatoTriggerInput } from '../../src/utils/tomatoTrigger';
+import { canUseSticker } from '../../shared/cosmetics/loadout';
+import type { ServerSeatState } from '../../shared/engine/pokerEngine';
+import { isGoodHandForTomato, type TomatoTriggerInput } from '../../shared/utils/tomatoTrigger';
 import { balancing } from '../config/balancing.config';
 import { randomHex } from '../roomConfig';
 import type { ConnInfo, PlayerMeta } from './model';
@@ -94,7 +94,7 @@ export class Emotes {
       fromSeatIndex,
       targetSeatIndex,
       thrownAt: ts,
-      ...(this.table.state.seats[fromSeatIndex]?.throw ? { motif: this.table.state.seats[fromSeatIndex]!.throw } : {}),
+      ...(this.table.state.seats[fromSeatIndex]?.throw ? { motif: this.table.state.seats[fromSeatIndex].throw } : {}),
     });
   }
 }

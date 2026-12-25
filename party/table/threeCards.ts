@@ -1,6 +1,6 @@
-import type { ServerSeatState } from '../../src/engine/pokerEngine';
-import { weakestOfThree } from '../../src/engine/threeCards';
-import type { ClientMessage } from '../../src/types/protocol';
+import type { ServerSeatState } from '../../shared/engine/pokerEngine';
+import { weakestOfThree } from '../../shared/engine/weakestCard';
+import type { ClientMessage } from '../../shared/types/protocol';
 import { between } from '../botProfile';
 import type { PlayerMeta } from './model';
 import type { Table } from './table';

@@ -145,7 +145,7 @@ export const TABLETOP_EASE = [0.22, 1, 0.36, 1] as const;
  * Where late community cards (rabbit hunt) leave the kumiko card stack: centred just above the board, where the
  * dealer would hold the remaining deck.
  */
-export const DEAL_DECK: Pt = { x: COMMUNITY.centerX, y: COMMUNITY.centerY - 10.4 };
+const DEAL_DECK: Pt = { x: COMMUNITY.centerX, y: COMMUNITY.centerY - 10.4 };
 
 /** Offset (cqw) from board slot `index` (0..4) back to the deck, i.e. the card's starting point for the deal glide. */
 export function getDealOffsetFromDeck(index: number): { x: number; y: number } {

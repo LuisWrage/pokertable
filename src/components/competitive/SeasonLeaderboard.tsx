@@ -1,14 +1,14 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { FIELD_STEP_MS, seasonFieldAt } from '../../competitive/seasonField';
-import { seasonAt } from '../../competitive/season';
-import { buildSeasonLeaderboard } from '../../competitive/seasonLeaderboard';
+import { FIELD_STEP_MS, seasonFieldAt } from '../../../shared/competitive/seasonField';
+import { seasonAt } from '../../../shared/competitive/season';
+import { buildSeasonLeaderboard } from '../../../shared/competitive/seasonLeaderboard';
 import type { CompetitiveProfile } from '../../competitive/profileStore';
 import { prefersReducedMotion } from '../../hooks/useReducedMotion';
 import type { OpenPlayer } from '../../social/openPlayer';
 import PlayerName from '../social/PlayerName';
 import { Emblem, LineIcon } from './CompIcon';
 import SeasonStanding from './SeasonStanding';
-import { fmtInt, fmtSignedTenth } from '../../utils/format';
+import { fmtInt, fmtSignedTenth } from '../../../shared/utils/format';
 
 /** Places gained or lost since yesterday. Nothing for a player who kept their place. */
 function Move({ by }: { by: number | null }) {

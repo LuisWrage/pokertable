@@ -4,7 +4,7 @@ interface EmptySeatProps {
   canSit: boolean;
   onSit: (seatIndex: number) => void;
   /** Seated viewers fill a free stool with a friend; absent on tables without invitations. */
-  onInvite?: () => void;
+  onInvite?: (from: HTMLElement) => void;
 }
 
 /** Free stool on every table layout: "Platz" to sit down, a plus to invite a friend. */
@@ -17,7 +17,7 @@ export function EmptySeat({ seatIndex, canSit, onSit, onInvite }: EmptySeatProps
       data-qa={canSit ? 'empty-seat' : canInvite ? 'empty-seat-invite' : undefined}
       data-opens-invite={canInvite ? '' : undefined}
       disabled={!canSit && !canInvite}
-      onClick={() => (canSit ? onSit(seatIndex) : onInvite?.())}
+      onClick={(e) => (canSit ? onSit(seatIndex) : onInvite?.(e.currentTarget))}
       aria-label={canSit ? `Platz ${seatIndex + 1} einnehmen` : canInvite ? 'Freund einladen' : `Platz ${seatIndex + 1} ist frei`}
       title={canInvite ? 'Freund einladen' : undefined}
     >

@@ -47,8 +47,8 @@ class FakeRooms {
   }
 }
 
-const practice: Bracket = { pool: 'practice', tierId: 'aizome' as Bracket['tierId'] };
-const ranked: Bracket = { pool: 'ranked', tierId: 'aizome' as Bracket['tierId'] };
+const practice: Bracket = { pool: 'practice', tierId: 'aizome' };
+const ranked: Bracket = { pool: 'ranked', tierId: 'aizome' };
 
 function setup() {
   const rooms = new FakeRooms();
@@ -165,8 +165,8 @@ describe('matchmaking: table control', () => {
     if (f.status !== 'reserved') throw new Error();
     rooms.seat(f.roomCode, f.reservationId); await mm.confirm(f.roomCode, f.reservationId);
     expect((await mm.list(ranked)).tables).toHaveLength(2);
-    await mm.report(ids[0]!, rooms.report(ids[0]!));
-    await mm.report(ids[0]!, rooms.report(ids[0]!));
+    await mm.report(ids[0], rooms.report(ids[0]));
+    await mm.report(ids[0], rooms.report(ids[0]));
     expect((await mm.list(ranked)).tables).toHaveLength(2);
   });
 

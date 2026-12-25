@@ -1,4 +1,4 @@
-import { isPublicTable } from '../../utils/publicCasual';
+import { isPublicTable } from '../../../shared/utils/tableCodes';
 import { useEffect, useState, type ReactNode } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { useReducedMotion } from '../../hooks/useReducedMotion';
@@ -10,10 +10,10 @@ import type {
   LedgerEntry,
   PublicSeatState,
   PublicTableState,
-} from '../../types/protocol';
-import { cardBackSrc } from '../../config/assets';
+} from '../../../shared/types/protocol';
+import { cardBackSrc } from '../../../shared/config/assets';
 import Drawer from '../common/Drawer';
-import { actionCountLabel, fmtChips } from '../../utils/format';
+import { actionCountLabel, fmtInt } from '../../../shared/utils/format';
 import CardFace from '../common/CardFace';
 import { isHandLive } from '../common/game';
 import { germanCardName, germanHandLabel } from '../hud/handReadoutText';
@@ -45,7 +45,7 @@ function uniqueRows(ledger: LedgerEntry[]): LedgerEntry[] {
 }
 
 function signed(n: number): string {
-  return `${n > 0 ? '+' : n < 0 ? '−' : ''}${fmtChips(Math.abs(n))}`;
+  return `${n > 0 ? '+' : n < 0 ? '−' : ''}${fmtInt(Math.abs(n))}`;
 }
 
 interface ShownHand {
@@ -227,9 +227,9 @@ export default function LedgerDrawer({ open, onClose, state, me, send, onLeave, 
                       <span className="kd-row-label">{l.name}</span>
                     </span>
                   </td>
-                  <td className="kd-num">{fmtChips(l.totalBuyIn)}</td>
+                  <td className="kd-num">{fmtInt(l.totalBuyIn)}</td>
                   <td className="kd-num">{l.rebuyCount}</td>
-                  <td className="kd-num">{fmtChips(l.currentStack)}</td>
+                  <td className="kd-num">{fmtInt(l.currentStack)}</td>
                   <td className={`kd-num ${l.netProfit > 0 ? 'is-pos' : l.netProfit < 0 ? 'is-neg' : 'is-zero'}`}>{signed(l.netProfit)}</td>
                 </tr>
               ))}
@@ -254,7 +254,7 @@ export default function LedgerDrawer({ open, onClose, state, me, send, onLeave, 
                   {/* The pot a winner takes is not the net result: the own stake is part of it. Net is the column above. */}
                   <span className="kd-last-amount" data-qa="ledger-pot-won">
                     <span className="kd-last-unit">Pot</span>
-                    <span className="kd-num">{fmtChips(w.amount)}</span>
+                    <span className="kd-num">{fmtInt(w.amount)}</span>
                   </span>
                 </div>
               ))
@@ -309,7 +309,7 @@ export default function LedgerDrawer({ open, onClose, state, me, send, onLeave, 
               disabled={pendingMine || (isPublicTable(state) && (me.stack > 0 || me.hasCards))}
               onClick={requestRebuy}
             >
-              {isPublicTable(state) ? `Bei leerem Stack ${Math.round(state.config.startingStack / state.config.bigBlind)} BB nachkaufen` : pendingMine ? 'Nachkauf angefragt' : me.isHost ? `${fmtChips(state.config.startingStack)} nachkaufen` : `Nachkauf über ${fmtChips(state.config.startingStack)} anfragen`}
+              {isPublicTable(state) ? `Bei leerem Stack ${Math.round(state.config.startingStack / state.config.bigBlind)} BB nachkaufen` : pendingMine ? 'Nachkauf angefragt' : me.isHost ? `${fmtInt(state.config.startingStack)} nachkaufen` : `Nachkauf über ${fmtInt(state.config.startingStack)} anfragen`}
             </button>
             <div className="kd-grid2 is-compact">
               <button type="button" className="kd-btn is-secondary" onClick={() => send({ type: 'seat:sitOut', sittingOut: me.status !== 'sitting_out' })}>

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { createServerClock } from '../src/room/serverClock';
-import type { PublicTableState } from '../src/types/protocol';
+import type { PublicTableState } from '../shared/types/protocol';
 
 const SERVER = 1_800_000_000_000;
 const state = (deadline: number | null) => ({ turnDeadlineTs: deadline, nextHandAt: null, seats: [null] }) as unknown as PublicTableState;

@@ -1,8 +1,10 @@
-// Local end-to-end for bot names (wrangler dev, local Durable Objects): open many public casual tables at once and
+// Local end-to-end for bot names against `npm run dev`: open many public casual tables at once and
 // check that no regular sits at two tables, that generated names are mixed in, and that leases come back.
-//   npx wrangler dev --local --config wrangler.local.jsonc --port 8787
-//   NO_PROXY=localhost npx tsx scripts/qa/regular-names-local.mjs
-const BASE = process.env.BASE ?? 'http://localhost:8787';
+// It counts on a free cast: start it a minute after the last public table was left, not from run-all.
+//   NO_PROXY=localhost node scripts/qa/regular-names-local.mjs
+import { createServer } from 'vite';
+
+const BASE = process.env.QA_BASE ?? 'http://localhost:5173';
 const TABLES = Number(process.env.TABLES ?? 15);
 const fails = [];
 const check = (ok, msg) => { console.log(`${ok ? 'ok  ' : 'FAIL'} ${msg}`); if (!ok) fails.push(msg); };
@@ -21,7 +23,9 @@ const codes = Array.from({ length: TABLES }, (_, i) => `CASUAL-${run}${String(i)
 const clients = codes.map(open);
 await Promise.all(clients.map((c) => c.opened));
 await sleep(6000); // first deals, arrivals
-const { isRegularName } = await import('../../party/botNames');
+const vite = await createServer({ configFile: false, server: { middlewareMode: true, ws: false }, appType: 'custom', logLevel: 'error' });
+const { isRegularName } = await vite.ssrLoadModule('/party/botNames.ts');
+await vite.close();
 const seen = new Map();
 let total = 0, regular = 0;
 for (const c of clients) {

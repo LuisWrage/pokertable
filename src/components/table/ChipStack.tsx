@@ -1,6 +1,6 @@
 import { createContext, useContext, type CSSProperties, type ReactNode, type SyntheticEvent } from 'react';
 import { chipAt, chipDiscVars, type ChipColumn, type ClayChipVisual } from '../../utils/chipBreakdown';
-import { CHIP_SKIN_SRC, type ChipSkinId } from '../../cosmetics/loadout';
+import { CHIP_SKIN_SRC, type ChipSkinId } from '../../../shared/cosmetics/loadout';
 
 export type ChipVariant = 'playerStack' | 'streetBet' | 'centerPot';
 

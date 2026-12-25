@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { buildPresets, type ActionOptions } from '../src/components/common/game';
-import type { PublicTableState } from '../src/types/protocol';
+import type { PublicTableState } from '../shared/types/protocol';
 
 /** Amounts and labels of the quick sizes at a 5/10 table ("50 % Pot" with a plain space). */
 function sizes(state: Partial<PublicTableState>, opts: Partial<ActionOptions>) {

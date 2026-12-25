@@ -1,7 +1,7 @@
-import { sanitizeLoadout, type CosmeticLoadout } from '../../src/cosmetics/loadout';
-import type { PayoutResult, PotContribution, ServerSeatState, ServerTableState } from '../../src/engine/pokerEngine';
-import { EMPTY_CAREER, type Career } from '../../src/social/career';
-import type { HandActionRecord } from '../../src/types/economy';
+import { sanitizeLoadout, type CosmeticLoadout } from '../../shared/cosmetics/loadout';
+import type { PayoutResult, PotContribution, ServerSeatState, ServerTableState } from '../../shared/engine/pokerEngine';
+import { EMPTY_CAREER, type Career } from '../../shared/social/career';
+import type { HandActionRecord } from '../../shared/types/economy';
 import type {
   CardCode,
   ClientMessage,
@@ -9,7 +9,7 @@ import type {
   LastHandRevealedHand,
   RoomConfig,
   Street,
-} from '../../src/types/protocol';
+} from '../../shared/types/protocol';
 import type { Profile } from '../botProfile';
 import type { Skill } from '../botSkill';
 import type { SettleInput } from '../persistence/outbox';
@@ -96,7 +96,7 @@ export interface CompetitiveTrack {
 }
 
 /** What the challenges remember of one player between two hands. */
-export interface ChallengeTrack {
+interface ChallengeTrack {
   /** Hands played since sitting down. */
   hands: number;
   /** Hands won in a row. */
@@ -108,7 +108,7 @@ export interface ChallengeTrack {
 }
 
 /** The hands of this visit, for the player window. Everybody has them, with or without an account. */
-export interface VisitCount {
+interface VisitCount {
   hands: number;
   won: number;
 }

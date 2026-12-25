@@ -1,7 +1,7 @@
 import { useEffect, useEffectEvent, useState } from 'react';
 import { generateCompetitiveRoomCode } from '../competitive/clientSession';
 import { cancelMatchSeat, fetchMatchListing, requestMatchSeat, type MatchListing, type MatchPreference } from '../competitive/matchClient';
-import type { TierId } from '../competitive/tiers';
+import type { TierId } from '../../shared/competitive/tiers';
 import { pause } from '../utils/pause';
 
 const LIST_EVERY_MS = 5000;

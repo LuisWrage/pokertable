@@ -1,5 +1,5 @@
-import emojiConfig from '../../src/config/emojis.json';
-import type { CardCode, HandLogEntry } from '../../src/types/protocol';
+import { DEFAULT_EMOTE_BAR } from '../../shared/cosmetics/loadout';
+import type { CardCode, HandLogEntry } from '../../shared/types/protocol';
 import type { Reaction } from '../botProfile';
 import {
   foldWinShowKind,
@@ -14,7 +14,7 @@ import type { HandState, PlayerMeta } from './model';
 import { isShowWindowOpen } from './reveal';
 import type { Table } from './table';
 
-const EMOJI_IDS = new Set<string>((emojiConfig as Array<{ id: string }>).map((e) => e.id));
+const EMOJI_IDS = new Set<string>(DEFAULT_EMOTE_BAR);
 
 /** What bots do besides playing: stickers, answers to stickers, earned tomatoes, showing cards after a fold-win. */
 export class BotSocial {
@@ -72,7 +72,7 @@ export class BotSocial {
     const bots = [...this.table.players.values()].filter(m => m.isBot && m.profile && m.seatIndex !== null && m.playerId !== fromId);
     for (let i = bots.length - 1; i > 0; i--) {
       const j = Math.floor(this.table.botRng() * (i + 1));
-      [bots[i], bots[j]] = [bots[j]!, bots[i]!];
+      [bots[i], bots[j]] = [bots[j], bots[i]];
     }
     let n = 0;
     for (const b of bots) {
@@ -142,7 +142,7 @@ export class BotSocial {
    */
   private maybeShow(hand: HandState, log: HandLogEntry): void {
     if (hand.reachedShowdown || log.winners.length !== 1) return;
-    const meta = this.table.players.get(log.winners[0]!.playerId);
+    const meta = this.table.players.get(log.winners[0].playerId);
     const seat = meta ? this.table.seatOf(meta) : null;
     if (!meta?.isBot || !seat?.serverHoleCards || seat.serverHoleCards.length !== 2) return;
     const kind = foldWinShowKind(seat.serverHoleCards, [...this.table.state.board]);

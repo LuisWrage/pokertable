@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { actionCountLabel, fmtOnTable } from '../src/utils/format';
+import { actionCountLabel, fmtOnTable } from '../shared/utils/format';
 
 describe('display text (German)', () => {
   it('the ledger counts actions with the singular: 0 Aktionen, 1 Aktion, 2 Aktionen', () => {

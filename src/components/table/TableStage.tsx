@@ -2,11 +2,11 @@ import { useCallback, useEffect, useEffectEvent, useLayoutEffect, useMemo, useRe
 import { motion } from 'framer-motion';
 import { useTableArt } from '../../hooks/useTableArt';
 import { useReducedMotion } from '../../hooks/useReducedMotion';
-import type { CardCode, PublicTableState } from '../../types/protocol';
-import { EMBLEM_SRC } from '../../config/assets';
-import { stickerById } from '../../cosmetics/loadout';
+import type { CardCode, PublicTableState } from '../../../shared/types/protocol';
+import { EMBLEM_SRC } from '../../../shared/config/assets';
+import { stickerById } from '../../../shared/cosmetics/loadout';
 import type { EmojiEvent, TomatoEvent } from '../../hooks/useRoomConnection';
-import { fmtOnTable } from '../../utils/format';
+import { fmtOnTable } from '../../../shared/utils/format';
 import { potDetail, potWord } from '../../utils/potLine';
 import { tabledCardMask, visibleCardMask } from '../common/game';
 import BetTag, { AmountText } from './BetTag';
@@ -43,14 +43,14 @@ import { computeShowdown, lookFor } from './showdown';
  * seat: right of the stool (the status line lies above). Bottom row: below the stool, on the dark floor (above lie
  * the bright rail and that seat's cards). Everyone else: above the stool.
  */
-export function calloutSide(stool: { x: number; y: number }, isMe: boolean): 'above' | 'below' | 'right' {
+function calloutSide(stool: { x: number; y: number }, isMe: boolean): 'above' | 'below' | 'right' {
   if (isMe) return 'right';
   if (stool.y < 16 && Math.abs(stool.x - 50) < 6) return 'right';
   if (stool.y > 62) return 'below';
   return 'above';
 }
 
-export /** Stage narrower than this (phone landscape): 3 hero columns so every hit target keeps its width. */
+/** Stage narrower than this (phone landscape): 3 hero columns so every hit target keeps its width. */
 const COMPACT_STAGE_PX = 760;
 
 function useStageWidth(ref: RefObject<HTMLDivElement | null>): number {
@@ -90,7 +90,7 @@ interface TableStageProps {
   /** Post-hand "Zeigen" menu: right of the hero's stool (mirrors the post-hand row on the left), outside the sticker orbit. */
   heroOverlay?: ReactNode;
   /** Click on an empty-seat medallion while the hero is already seated. */
-  onInvite?: () => void;
+  onInvite?: (from: HTMLElement) => void;
   /** "− Betrag +" staging bar, placed directly above the hero's staged chip pile. */
   heroStagingBar?: ReactNode;
   /** Tomato throws to play (every client). Hidden while stickers / effects are muted. */
@@ -109,6 +109,9 @@ interface TableStageProps {
   canRevealBoard?: boolean;
   onRevealBoard?: () => void;
 }
+
+/** Three own cards reach over the puck's place beside the pair: while they lie there, it stands above them. */
+const PUCK_OVER_THREE = { x: 44.4, y: 60.4 };
 
 const pct = (n: number) => `${n}%`;
 const NO_FX: SeatActionEvent[] = [];
@@ -167,6 +170,7 @@ export default function TableStage({
   const heroWinLabel = mySeatIndex !== null ? winLabels.find((l) => l.playerId === state.seats[mySeatIndex]?.playerId) : undefined;
 
   const dealerSlot = state.dealerSeatIndex >= 0 ? slotOf(state.dealerSeatIndex) : undefined;
+  const puckAt = threeCards && state.dealerSeatIndex === mySeatIndex ? PUCK_OVER_THREE : dealerSlot?.dealerButton;
   const heroSeat = mySeatIndex !== null ? state.seats[mySeatIndex] ?? null : null;
   const heroSlot = slots[0];
   // Floor between the own stool and the next stool to its left on the bottom row (centre to centre, cqw): the
@@ -180,7 +184,7 @@ export default function TableStage({
 
   // ---- hero's own folded hand: client-only muck pile (never sent to anyone), dropped with the next hand ----
   // The pair is remembered above the layout switch (utils/heroMuck.ts): after a rotation the pile lies there at once.
-  const heroCards = (heroSeat?.holeCards?.filter(Boolean) ?? []) as CardCode[];
+  const heroCards = (heroSeat?.holeCards?.filter(Boolean) ?? []);
   const heroStatus = heroSeat?.status ?? null;
   const muckKey = heroSeat?.playerId ? { roomCode: state.roomCode, playerId: heroSeat.playerId, seatIndex: heroSeat.seatIndex, handId: state.handId } : null;
   const muckKeyStr = muckKey ? heroMuckKey(muckKey) : '';
@@ -489,7 +493,7 @@ export default function TableStage({
       })}
 
       {/* Dealer puck slides between seats */}
-      {dealerSlot && state.seats[state.dealerSeatIndex] && (
+      {puckAt && state.seats[state.dealerSeatIndex] && (
         <motion.img
           className="kyoto-dealer-puck kyoto-z-puck"
           data-qa="dealer-puck"
@@ -497,7 +501,7 @@ export default function TableStage({
           alt="Dealer"
           draggable={false}
           initial={false}
-          animate={{ left: pct(dealerSlot.dealerButton.x), top: pct(dealerSlot.dealerButton.y) }}
+          animate={{ left: pct(puckAt.x), top: pct(puckAt.y) }}
           transition={{ type: 'spring', stiffness: 150, damping: 20 }}
         />
       )}

@@ -123,7 +123,7 @@ await qa(mina, 'friends-open').click();
 await qa(mina, 'party-leave').click();
 const vite = await createServer({ configFile: false, server: { middlewareMode: true, ws: false }, appType: 'custom', logLevel: 'error' });
 const { presenceOf } = await vite.ssrLoadModule('/party/social/persona.ts');
-const { SEASON_CAST } = await vite.ssrLoadModule('/src/competitive/seasonField.ts');
+const { SEASON_CAST } = await vite.ssrLoadModule('/shared/competitive/seasonField.ts');
 await vite.close();
 const around = SEASON_CAST.filter((n) => presenceOf(n, Date.now()) === 'online');
 console.log(`     ${around.length} of ${SEASON_CAST.length} are free right now`);
@@ -142,7 +142,7 @@ await settle(mina, 300);
 await shot(mina, `${tag}/5-friends`);
 const free = sims.find((f) => f.presence === 'online');
 if (free) {
-  await mina.locator('[data-qa="friend-row"]', { hasText: free.name }).locator('[data-qa="row-duel"]').click();
+  await mina.locator('[data-qa="friend-row"]').filter({ has: mina.getByText(free.name, { exact: true }) }).locator('[data-qa="row-duel"]').click();
   await shows(mina.getByText('Herausforderung'), `${free.name} is challenged`);
   const came = await mina.waitForURL(/\/room\/CLUB-/, { timeout: 45_000 }).then(() => true, () => false);
   console.log(`     ${free.name} ${came ? 'accepted' : 'did not'}`);

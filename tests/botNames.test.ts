@@ -4,15 +4,15 @@ import { profileName } from '../party/botProfile';
 import { RegularLeases } from '../party/matchmaking/regularLeases';
 import { PokerTable } from '../party/pokerTable';
 import type { RegularNameClient } from '../party/table/options';
-import { createShuffledDeck } from '../src/engine/pokerEngine';
-import { createSeededRng } from '../src/engine/botBrain';
-import type { PublicTableState } from '../src/types/protocol';
+import { createShuffledDeck } from '../shared/engine/pokerEngine';
+import { randomFrom } from '../shared/utils/seededRandom';
+import type { PublicTableState } from '../shared/types/protocol';
 
 const key = (s: string) => s.toLowerCase();
 
 describe('generated bot names', () => {
   it('are random, varied, short, filtered and never a regular', () => {
-    const rng = createSeededRng(11);
+    const rng = randomFrom(11);
     const names = Array.from({ length: 5000 }, () => generateBotName(rng));
     // 5,000 draws: practically all distinct, so a random name is only ever seen now and then.
     const counts = new Map<string, number>();
@@ -45,7 +45,7 @@ describe('generated bot names', () => {
 describe('regular leases', () => {
   it('hand each regular to one room at a time, renew, release and expire', () => {
     const l = new RegularLeases(['Kenji', 'Hana', 'Ren'], {}, 1000);
-    const rng = createSeededRng(3);
+    const rng = randomFrom(3);
     const a = l.lease('A', 2, [], 0, rng);
     expect(a).toHaveLength(2);
     const b = l.lease('B', 3, [], 0, rng);
@@ -55,10 +55,10 @@ describe('regular leases', () => {
     expect(l.renew('B', a, 10)).toEqual([]); // held by A
     expect(l.renew('A', a, 10)).toEqual(a);
     l.release('B', a); // B cannot release A's names
-    expect(l.holder(a[0]!, 20)).toBe('A');
-    l.release('A', [a[0]!]);
-    expect(l.holder(a[0]!, 20)).toBeNull();
-    expect(l.holder(a[1]!, 2000)).toBeNull(); // not renewed: expired
+    expect(l.holder(a[0], 20)).toBe('A');
+    l.release('A', [a[0]]);
+    expect(l.holder(a[0], 20)).toBeNull();
+    expect(l.holder(a[1], 2000)).toBeNull(); // not renewed: expired
     expect(l.lease('C', 5, ['kenji'], 2000, rng)).not.toContain('Kenji');
   });
 
@@ -82,7 +82,7 @@ describe('regular leases', () => {
     const l = new RegularLeases(['Kenji', 'Hana']);
     const [n] = l.lease('A', 1, [], 0, () => 0);
     const restored = new RegularLeases(['Kenji', 'Hana'], l.snapshot());
-    expect(restored.holder(n!, 1)).toBe('A');
+    expect(restored.holder(n, 1)).toBe('A');
     expect(restored.lease('B', 2, [], 1, () => 0)).toEqual(['Kenji', 'Hana'].filter(x => x !== n));
   });
 });
@@ -101,7 +101,7 @@ describe('public tables with regulars', () => {
 
   function table(code: string, seed: number, l: RegularLeases) {
     const states = new Map<string, PublicTableState>();
-    const t = new PokerTable({ roomCode: code, deckFactory: () => createShuffledDeck().sort(), botRng: createSeededRng(seed),
+    const t = new PokerTable({ roomCode: code, deckFactory: () => createShuffledDeck().sort(), botRng: randomFrom(seed),
       timings: { botThinkMs: 40, botArrivalMs: 500, autoStartDelayMs: 50, showWindowMs: 200, showdownHoldMs: 200, runoutStepMs: 30 },
       transport: { send(id, msg) { if (msg.type === 'state:sync') states.set(id, structuredClone(msg.state)); } },
     });
@@ -135,7 +135,7 @@ describe('public tables with regulars', () => {
     await vi.advanceTimersByTimeAsync(5 * 60_000 + 10);
     for (const n of seated) expect(l.holder(n, Date.now())).toBeNull();
     // Another room takes one of those names meanwhile; when someone returns to A, its regular leaves.
-    const taken = seated[0]!;
+    const taken = seated[0];
     l.renew('CASUAL-BBBBBBBB', [taken], Date.now());
     await a.t.connect('watch');
     await a.t.prepareRegulars();
@@ -147,7 +147,7 @@ describe('public tables with regulars', () => {
   it('leases no regulars for a private table', async () => {
     const l = new RegularLeases(REGULARS);
     const states = new Map<string, PublicTableState>();
-    const t = new PokerTable({ roomCode: 'PRIV42', botRng: createSeededRng(2),
+    const t = new PokerTable({ roomCode: 'PRIV42', botRng: randomFrom(2),
       transport: { send(id, msg) { if (msg.type === 'state:sync') states.set(id, structuredClone(msg.state)); } } });
     t.attachRegulars(clientFor('PRIV42', l));
     await t.prepareRegulars();

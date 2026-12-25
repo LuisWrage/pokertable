@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { EMPTY_CAREER } from '../src/social/career';
-import type { Friend, PartyInvite, SocialNote } from '../src/social/types';
-import { companionsOf, figuresOf, handName, inviteText, listNames, noteText, problemText, shareText, sortFriends } from '../src/social/words';
+import { EMPTY_CAREER } from '../shared/social/career';
+import type { Friend, PartyInvite, SocialNote } from '../shared/social/types';
+import { companionsOf, figuresOf, handName, inviteText, listNames, noteText, problemText, shareText, sortFriends } from '../src/social/socialWords';
 
-const friend = (name: string, presence: Friend['presence'], busy = false): Friend => ({ id: name, name, rp: null, league: null, presence, busy, inParty: false });
+const friend = (name: string, presence: Friend['presence'], busy = false): Friend => ({ id: name, name, rp: 0, league: null, presence, busy, inParty: false });
 const invite = (more: Partial<PartyInvite>): PartyInvite => ({ id: 'p', from: 'Mina', names: ['Mina'], table: null, duel: false, ...more });
 
 describe('numbers of a player', () => {

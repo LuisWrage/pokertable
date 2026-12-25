@@ -32,7 +32,7 @@ export function StepHead({ title, backLabel, onBack, focusTitle = true }: StepHe
   );
 }
 
-export interface RailOption<T> {
+interface RailOption<T> {
   value: T;
   label: ReactNode;
   qa?: string;

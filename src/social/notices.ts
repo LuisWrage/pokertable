@@ -4,7 +4,7 @@
  */
 import { useSyncExternalStore } from 'react';
 import { social, useSocial, type Social } from './socialStore';
-import type { FriendRequest, PartyInvite, SocialNote } from './types';
+import type { FriendRequest, PartyInvite, SocialNote } from '../../shared/social/types';
 
 export interface Line {
   key: number;
@@ -55,8 +55,9 @@ export function createNotices(source: Pick<typeof social, 'get' | 'subscribe' | 
   };
 }
 
-export function noticesOf({ requests, invites }: Pick<Social, 'requests' | 'invites'>, { lines, aside }: Kept): Notices {
-  return { lines: [...lines], requests: requests.filter((r) => !aside.has(r.id)), invites: invites.filter((i) => !aside.has(i.id)) };
+export function noticesOf({ requests, invites, party }: Pick<Social, 'requests' | 'invites' | 'party'>, { lines, aside }: Kept): Notices {
+  // The way to a table is only offered while the party is there.
+  return { lines: lines.filter(({ note }) => !note.table || note.table === party?.table), requests: requests.filter((r) => !aside.has(r.id)), invites: invites.filter((i) => !aside.has(i.id)) };
 }
 
 export const notices = createNotices(social);

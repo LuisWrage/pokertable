@@ -7,7 +7,7 @@ import {
   settlesOpenSession,
   type CompetitiveProfile,
 } from '../competitive/profileStore';
-import type { CompetitiveSessionSettlement } from '../types/protocol';
+import type { CompetitiveSessionSettlement } from '../../shared/types/protocol';
 import { deviceStore } from '../utils/browserStorage';
 
 /** The one profile repository of this browser. */

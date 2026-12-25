@@ -1,71 +1,67 @@
-import { SeatDeck } from '../../hooks/useCardBack';
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode, type RefObject } from 'react';
-import { AnimatePresence, motion, type MotionStyle } from 'framer-motion';
-import type { CardCode, PublicSeatState, PublicTableState } from '../../types/protocol';
-import { EMBLEM_SRC } from '../../config/assets';
-import { CARD_FADE_S, CARD_GLIDE_EASE, CARD_THROW_EASE, CLEAR_S, DEAL_GLIDE_S, REVEAL_STAGGER_S, dealDelayS, dealOrder, useDealLead } from '../../config/cardMotion';
-import { stickerById } from '../../cosmetics/loadout';
+import { AnimatePresence, motion } from 'framer-motion';
+import { useCallback, useEffect, useMemo, useRef, type ReactNode, type RefObject } from 'react';
+import { EMBLEM_SRC } from '../../../shared/config/assets';
+import { stickerById } from '../../../shared/cosmetics/loadout';
+import type { CardCode, PublicTableState } from '../../../shared/types/protocol';
+import { fmtOnTable } from '../../../shared/utils/format';
+import { dealOrder, useDealLead } from '../../config/cardMotion';
 import {
   HERO_CARD_FAN,
-  CARD_RATIO,
-  HERO_CARD_W, HERO_THREE_STEP,
+  HERO_CARD_W,
+  HERO_THREE_STEP,
   OPP_CARD_FAN,
   OPP_CARD_W,
   OPP_SHOW,
   ROOMY_CARD_FAN,
   ROOMY_CARD_W,
   ROOMY_SHOW,
-  STAGE_AIR_TOP,
   SEAT_D,
+  STAGE_AIR_TOP,
   TABLE_CORNER,
   betChipsAt,
-  winLabelAt,
   cssAt,
   minStageH,
   mobileLayoutFor,
   portraitGeometry,
   toStagePct,
-  type MPt,
-  type MobileSlot,
-  type PortraitGeometry,
+  winLabelAt,
 } from '../../config/mobileSeatAnchors';
+import { useBetDraft } from '../../hooks/useBetDraft';
+import { useReducedMotion } from '../../hooks/useReducedMotion';
 import type { EmojiEvent, TomatoEvent } from '../../hooks/useRoomConnection';
 import { useBoardLead, useSeatActionEvents, type SeatActionEvent } from '../../hooks/useSeatActionEvents';
-import { useBetDraft } from '../../hooks/useBetDraft';
 import { useTableArt } from '../../hooks/useTableArt';
-import { useReducedMotion } from '../../hooks/useReducedMotion';
-import { shownCardKey, useDealLedger } from '../../utils/dealLedger';
-import { fmtOnTable } from '../../utils/format';
+import type { ThreeCardHand } from '../../hooks/useThreeCardHand';
+import { betSeed, buildStackPile, pileColumns, tableChips } from '../../utils/chipBreakdown';
+import { heroHandOf, heroMuckLanded, keepOnlyHeroHand, markHeroMuckLanded } from '../../utils/heroMuck';
+import { pauseNotice } from '../../utils/pauseNotice';
 import { potWord } from '../../utils/potLine';
+import type { SentSticker } from '../../utils/stickerRow';
 import { tabledCardMask, visibleCardMask } from '../common/game';
 import BetTag, { AmountText } from '../table/BetTag';
-import BoardSlots, { type BoardGeom } from '../table/BoardSlots';
+import BoardSlots from '../table/BoardSlots';
 import ChipFlightLayer, { EASE_GLIDE, WIN_LABEL_MS, useChipFlights } from '../table/ChipFlightLayer';
 import ChipStack from '../table/ChipStack';
 import { EmptySeat } from '../table/EmptySeat';
-import { HandHighlightProvider } from '../table/handHighlightContext';
-import type { CenterLayout, SlotLayout } from '../table/layout';
-import { slotFor } from '../table/layout';
-import PtCard, { type CardLook } from '../table/PtCard';
+import MuckPeek, { type MuckGeom } from '../table/MuckPeek';
 import Seat from '../table/Seat';
 import SeatActionCallout from '../table/SeatActionCallout';
-import { computeShowdown, lookFor } from '../table/showdown';
+import ThreeCards from '../table/ThreeCards';
 import TomatoThrowOverlay from '../table/TomatoThrowOverlay';
 import WinPlus from '../table/WinPlus';
-import type { ThreeCardHand } from '../../hooks/useThreeCardHand';
-import { holePlace } from '../table/HoleCards';
-import ThreeCards from '../table/ThreeCards';
+import { HandHighlightProvider } from '../table/handHighlightContext';
+import { slotFor, type CenterLayout } from '../table/layout';
+import { computeShowdown, lookFor } from '../table/showdown';
 import MobileHeroCards, { HERO_LAND, HERO_THROW_S } from './MobileHeroCards';
-import MuckPeek, { type MuckGeom } from '../table/MuckPeek';
-import { betSeed, buildStackPile, pileColumns, tableChips } from '../../utils/chipBreakdown';
-import { heroHandOf, heroMuckLanded, keepOnlyHeroHand, markHeroMuckLanded } from '../../utils/heroMuck';
+import MobileStickerBubble from './MobileStickerBubble';
+import { MobileStickerTrigger, type StickerRowHandle } from './MobileStickerRow';
+import PortraitOppCards from './PortraitOppCards';
+import { boardGeom, stickerSpot, toSlotLayout, useStageFit, useStageLift } from './portraitStage';
 
+/** Stage width (px) at which one chip unit (--s) is 1px. */
+const STAGE_REF_W = 450;
 /** Width of one card of the hero's private fold peek (cqw of the portrait stage). */
 const MUCK_PEEK_W = 19;
-import { MobileStickerTrigger, type StickerRowHandle } from './MobileStickerRow';
-import { ROW_AIR_PX, ROW_GAP_PX, type SentSticker } from '../../utils/stickerRow';
-import MobileStickerBubble from './MobileStickerBubble';
-import { pauseNotice } from '../../utils/pauseNotice';
 
 export interface MobilePortraitTableProps {
   state: PublicTableState;
@@ -85,7 +81,7 @@ export interface MobilePortraitTableProps {
   heroCaption?: ReactNode;
   /** The own hand while it has three cards (three-card rule); it stands in for the pair. */
   threeCards?: ThreeCardHand | null;
-  onInvite?: () => void;
+  onInvite?: (from: HTMLElement) => void;
   tomatoEvents?: TomatoEvent[];
   tomatoSound?: boolean;
   tomatoTargeting?: boolean;
@@ -97,193 +93,9 @@ export interface MobilePortraitTableProps {
 }
 
 const NO_FX: SeatActionEvent[] = [];
-/** Stage width (px) at which one chip unit (--s) is 1px. */
-const STAGE_REF_W = 450;
 const noop = () => {};
-/** Free floor between the stage and the open amount row (px). */
-const RAISE_AIR = 4;
-/** Widest stage (px): phones use their full width; a tablet upright keeps the phone proportions, a little larger. */
-const MAX_STAGE_W = 460;
-
-/** Board geometry for BoardSlots in the portrait stage (deck above the board). */
-function boardGeom(g: PortraitGeometry): BoardGeom {
-  return {
-    centerX: g.board.cx,
-    centerY: (g.board.cy / g.h) * 100,
-    cardWidthPct: g.board.cardW,
-    gapPct: g.board.gap,
-    dealFrom: (i) => ({ x: -(i - 2) * (g.board.cardW + g.board.gap), y: -16 }),
-    drop: 13,
-  };
-}
-
-/** Highest sticker centre (cqw): the status line above the stage stays free. */
-const STICKER_TOP = 3.6;
-/** A sent sticker shows above the sender's stool, clear of name, stack and timer (the stool keeps its text). */
-const stickerSpot = (stool: { x: number; y: number }) => ({ x: stool.x, y: Math.max(STICKER_TOP, stool.y - SEAT_D / 2 - 5.8) });
-
-/**
- * Stage-% slot for the shared chip flight rules. Opponents' chips come out from under their stool; the own chips
- * leave and return to the own stack on the cloth (roomy tables) or the spot right above the own hole cards.
- */
-function toSlotLayout(s: MobileSlot, seatIndex: number, h: number, betPerColumn: number, heroStack?: MPt): SlotLayout {
-  const stool = toStagePct(s.stool, h);
-  const own = heroStack ? toStagePct(heroStack, h) : s.clock === 6 ? toStagePct({ x: s.cards.x, y: s.cards.y - (HERO_CARD_W * CARD_RATIO) / 2 - 2.6 }, h) : null;
-  return {
-    seatIndex,
-    angleDeg: 0,
-    stool,
-    cards: toStagePct(s.cards, h),
-    betChips: toStagePct(betChipsAt(s), h),
-    betPerColumn,
-    stackChips: own ?? stool,
-    dealerButton: toStagePct(s.dealer, h),
-    emojiBubble: stool,
-  };
-}
-
-/**
- * Stage size from the table zone: full width up to 424px; a zone shorter than the layout needs narrows the stage
- * (keeps every anchor in proportion). Returns the stage width (px) and its height in cqw.
- */
-function useStageFit(zoneRef: RefObject<HTMLDivElement | null>, minH: number): { w: number; h: number; side: number } {
-  const [fit, setFit] = useState({ w: 390, h: 187, side: 0 });
-  useLayoutEffect(() => {
-    const el = zoneRef.current;
-    if (!el) return;
-    const measure = () => {
-      const zw = el.clientWidth;
-      const zh = el.clientHeight;
-      if (zw <= 0 || zh <= 0) return;
-      const w = Math.min(zw, MAX_STAGE_W, (zh * 100) / minH);
-      const h = Math.max(minH, (zh / w) * 100);
-      // Floor left and right of the stage (the stage is narrower than the zone on short phones).
-      const side = Math.max(0, (zw - w) / 2);
-      setFit((cur) => (Math.abs(cur.w - w) < 0.5 && Math.abs(cur.h - h) < 0.05 && Math.abs(cur.side - side) < 0.5 ? cur : { w, h, side }));
-    };
-    measure();
-    const ro = new ResizeObserver(measure);
-    ro.observe(el);
-    return () => ro.disconnect();
-  }, [zoneRef, minH]);
-  return fit;
-}
-
-/**
- * The amount row (or the sticker row, or the croupier with his note) opens above the action buttons and lies over the lower end of the table zone. The table makes room
- * with one calm transform (moved up, a little smaller) instead of being laid out again: no anchor changes, so chips
- * in flight, cards and timers keep running on their own coordinates. Returns the stage style, or undefined.
- */
-function useStageLift(zoneRef: RefObject<HTMLDivElement | null>, open: 'raise' | 'stickers' | 'croupier' | null, stage: { h: number; airTop: number }): CSSProperties | undefined {
-  const [measured, setNeed] = useState(0);
-  const need = open === 'croupier' ? CROUPIER_ROOM : measured;
-  useLayoutEffect(() => {
-    const room = zoneRef.current?.closest('.m-room');
-    if (open === 'stickers') {
-      const row = room?.querySelector<HTMLElement>('.m-sticker-row');
-      return setNeed(row ? row.offsetHeight + ROW_GAP_PX + ROW_AIR_PX : 0);
-    }
-    const drawer = open ? room?.querySelector<HTMLElement>('.m-raise') : null;
-    const dock = room?.querySelector<HTMLElement>('.m-dock-zone');
-    const actions = room?.querySelector<HTMLElement>('.m-dock .m-actions');
-    if (!drawer || !dock || !actions) return setNeed(0);
-    const measure = () => setNeed(Math.max(0, drawer.offsetHeight + RAISE_GAP + actions.offsetHeight + RAISE_AIR - dock.clientHeight));
-    measure();
-    const ro = new ResizeObserver(measure);
-    ro.observe(drawer);
-    ro.observe(dock);
-    return () => ro.disconnect();
-  }, [zoneRef, open]);
-  if (need <= 0) return undefined;
-  const scale = Math.min(1, (stage.h - need) / (stage.h - stage.airTop));
-  return {
-    transform: `translateY(${(stage.h - need - stage.h * scale).toFixed(1)}px) scale(${scale.toFixed(4)})`,
-    // Undoes the scale on the sticker button, which stays a 44px target (.m-sticker-btn).
-    ['--unlift' as string]: (1 / scale).toFixed(4),
-  };
-}
-/** The croupier stands on the edge of the dock and holds his note beside him, up to three lines high (px). */
-const CROUPIER_ROOM = 154;
-/** Gap between the amount row and the action buttons (px, `.m-raise` in portrait.css). */
-const RAISE_GAP = 8;
-
-/** Small opponent card backs (or the shown faces at showdown, a little larger). */
-/** A folded hand leaves for the middle: a third of the way, solid at first, gone before it reaches the board. */
-const MUCK_WAY = 0.34;
-const MUCK = { duration: 0.4, ease: CARD_THROW_EASE, opacity: { duration: 0.2, delay: 0.18, ease: 'easeInOut' } } as const;
-
-function OppCards({ seat, at, shownAt, mask, lookOf, handId, g, order, lead }: {
-  seat: PublicSeatState;
-  at: MPt;
-  /** Where the hand lies once it is shown (geometry: clear of every other shown hand and of the board). */
-  shownAt?: MPt;
-  mask: boolean[];
-  lookOf: (code: CardCode) => CardLook;
-  handId: string;
-  g: PortraitGeometry;
-  /** Position of this seat in the deal (0 = first card). */
-  order: number;
-  /** Seconds the deal waits for the cards of the last hand to leave. */
-  lead: number;
-}) {
-  const reduce = useReducedMotion();
-  const isFreshDeal = useDealLedger();
-  const folded = seat.status === 'folded';
-  const hasCards = seat.hasCards || (seat.holeCards !== null && seat.holeCards.length > 0);
-  const shown = mask.some(Boolean);
-  // Same event keys as the landscape table (HoleCards): one deal per hand, seat and card.
-  const dealt = [0, 1, 2].map((i) => isFreshDeal(`hole:${handId}:${seat.seatIndex}:${i}`));
-  /** Way (cqw) from the seat to the deck in the middle of the board: the deal comes from there, a fold leaves for it. */
-  const toDeck = { x: g.board.cx - at.x, y: g.board.cy - at.y };
-  // A fold leaves for the middle; at the end of the hand the cards fade where they lie, together with the board.
-  // `custom` is read when the pair leaves, so it knows which of the two it is.
-  const leave = {
-    leave: (byFold: boolean) =>
-      byFold && !reduce
-        ? { opacity: 0, transform: `translate(${toDeck.x * MUCK_WAY}cqw, ${toDeck.y * MUCK_WAY}cqw) rotate(14deg)`, transition: MUCK }
-        : { opacity: 0, transition: { duration: reduce ? 0.12 : CLEAR_S } },
-  };
-  // Shown hands get a short forward pitch onto the felt (toward the board, clear of the stool) while they turn.
-  const to = shownAt ?? at;
-  const throwTo = { '--tx': `${to.x - at.x}cqw`, '--ty': `${to.y - at.y}cqw` } as CSSProperties;
-  return (
-    <SeatDeck deck={seat.deck}>
-    <div className={`pt-at ${shown ? 'kyoto-z-shown' : 'kyoto-z-cards'}`} style={{ ...cssAt(at), ...throwTo }} data-cards-seat={seat.seatIndex}>
-      <AnimatePresence custom={folded}>
-        {hasCards && !folded && (
-          <motion.div
-            key={`seat-${seat.seatIndex}-hole-${handId}`}
-            className={`m-opp-cards ${shown ? 'is-shown' : ''}`}
-            data-qa="opp-cards"
-            initial={reduce && dealt.some(Boolean) ? { opacity: 0 } : false}
-            animate={{ opacity: 1, transform: 'translate(0cqw, 0cqw) rotate(0deg)' }}
-            variants={leave}
-            exit="leave"
-            transition={{ duration: 0.12 }}
-          >
-            {(seat.threeCards ? [0, 1, 2] : [0, 1]).map((i) => {
-              const code = mask[i] ? seat.holeCards?.[i] ?? null : null;
-              return (
-                <motion.div
-                  key={`seat-${seat.seatIndex}-hole-${i}`}
-                  className="m-opp-card"
-                  style={{ '--i': holePlace(i, seat.threeCards) } as MotionStyle}
-                  // card by card out of the deck, on its back, like on the desktop table
-                  initial={dealt[i] && !reduce ? { opacity: 0, transform: `translate(${toDeck.x}cqw, ${toDeck.y}cqw)` } : false}
-                  animate={{ opacity: 1, transform: 'translate(0cqw, 0cqw)' }}
-                  transition={{ duration: DEAL_GLIDE_S, delay: lead + dealDelayS(order, i), ease: CARD_GLIDE_EASE, opacity: { duration: CARD_FADE_S, delay: lead + dealDelayS(order, i) } }}
-                >
-                  <PtCard code={code} look={code ? lookOf(code) : 'normal'} flipDelay={0.04 + i * REVEAL_STAGGER_S} mini instant={!isFreshDeal(code ? shownCardKey(handId, seat.seatIndex, i) : `hole:${handId}:${seat.seatIndex}:${i}:back`)} />
-                </motion.div>
-              );
-            })}
-          </motion.div>
-        )}
-      </AnimatePresence>
-    </div>
-    </SeatDeck>
-  );
-}
+/** Up to this stage width (px, the widest phone) type keeps its phone size; on a tablet it grows with the table. */
+const PHONE_STAGE_W = 460;
 
 /**
  * Portrait phone table: the desktop table turned on its long axis. Same Hinoki rail, padded edge, Aizome cloth and
@@ -425,6 +237,7 @@ export default function MobilePortraitTable({
           height: `${(fit.w * H) / 100}px`,
           ...lift,
           ['--s' as string]: `${fit.w / STAGE_REF_W}px`,
+          ['--type' as string]: Math.max(1, fit.w / PHONE_STAGE_W),
           ['--seat-d' as string]: `${Math.round((fit.w * SEAT_D) / 100)}px`,
           // Whole-pixel size and fan of the small opponent card backs: no subpixel shimmer.
           ['--opp-w' as string]: `${Math.round((fit.w * (g.roomy ? ROOMY_CARD_W : OPP_CARD_W)) / 100)}px`,
@@ -513,7 +326,7 @@ export default function MobilePortraitTable({
           return (
             <div key={seat.playerId || `seat-${seatIndex}`}>
               {!isMe && (
-                <OppCards seat={seat} at={slot.cards} shownAt={slot.shown} mask={visibleCardMask(seat, false)} lookOf={lookOf} handId={state.handId} g={g} order={dealOrder(state.seats, state.dealerSeatIndex, seat.seatIndex)} lead={dealLead} />
+                <PortraitOppCards seat={seat} at={slot.cards} shownAt={slot.shown} mask={visibleCardMask(seat, false)} lookOf={lookOf} handId={state.handId} g={g} order={dealOrder(state.seats, state.dealerSeatIndex, seat.seatIndex)} lead={dealLead} />
               )}
 
               <div
@@ -651,7 +464,6 @@ export default function MobilePortraitTable({
           </div>
         )}
         {heroSeat && <span className="pt-at m-sticker-land" style={cssAt(g.heroSticker)} data-sticker-land aria-hidden />}
-
 
         {dealerSlot && (
           <motion.img

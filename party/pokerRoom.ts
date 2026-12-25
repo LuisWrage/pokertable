@@ -1,6 +1,6 @@
 import type { RoomStorageLike } from './persistence/outbox';
-import { createCasualEconomyAdapter } from '../src/engine/economyHooks';
-import type { CompletedHandRecord } from '../src/types/economy';
+import { createCasualEconomyAdapter } from '../shared/engine/economyHooks';
+import type { CompletedHandRecord } from '../shared/types/economy';
 import { PokerTable } from './pokerTable';
 import { ACCOUNT_HEADER, ACCOUNT_UNREACHABLE, json, readJson } from './http';
 import { parseSetupFromJson, type SetupStore } from './roomConfig';

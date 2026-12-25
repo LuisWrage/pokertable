@@ -1,0 +1,204 @@
+/* Views of the lobby that are read: Rangliste, Challenges, Atelier. Their own pieces: challenges.css, cosmetics.css. */
+
+/* ============================================================================ reading views (Rangliste, Shop) */
+/* No sheet, no card: type and hairlines stand directly in front of the dimmed room. */
+.lc-main {
+  position: absolute;
+  inset: 0;
+  z-index: var(--layer-view);
+  display: grid;
+  place-items: center;
+  padding: 88px max(var(--lobby-edge), env(safe-area-inset-right, 0px)) 32px max(var(--lobby-edge), env(safe-area-inset-left, 0px));
+  pointer-events: none;
+}
+.lc-main:empty { display: none; }
+.lc-sheet {
+  display: flex;
+  flex-direction: column;
+  width: min(820px, 100%);
+  max-height: 100%;
+  min-height: 0;
+  pointer-events: auto;
+  animation: lc-sheet-in 360ms var(--lc-ease) both;
+}
+@keyframes lc-sheet-in {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+.lc-sheet-head {
+  flex: none;
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 16px 32px;
+  padding: 0 0 24px;
+}
+.lc-sheet-heading { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.lc-sheet-title { margin: 0; font-size: 32px; font-weight: 700; line-height: 1.02; letter-spacing: -0.03em; color: var(--washi-bright); }
+.lc-sheet-sub { margin: 0; font-size: var(--text-13); line-height: 1.45; color: var(--ink-secondary); }
+
+.lc-board-line { display: flex; align-items: baseline; gap: 4px 20px; }
+.lc-board-line .lc-text-btn { flex: none; }
+
+.lc-standing { display: flex; align-items: center; gap: 14px; min-width: 260px; }
+.lc-standing-body { flex: 1; display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.lc-standing-rank { margin: 0; font-size: var(--text-14); font-weight: 600; color: var(--lc-text); }
+.lc-standing-next { margin: 0; font-size: var(--text-12); color: var(--ink-secondary); }
+.lc-progress { height: 2px; margin-top: 8px; background: var(--ivory-16); }
+.lc-progress-fill { display: block; height: 100%; }
+
+.lc-rows { display: flex; flex-direction: column; min-height: 0; font-size: var(--text-14); }
+.lc-row {
+  position: relative;
+  display: grid;
+  grid-template-columns: 88px minmax(0, 1fr) 150px 84px 112px 84px;
+  column-gap: 8px;
+  align-items: center;
+  min-height: 46px;
+  padding: 0 16px;
+  border-bottom: 1px solid var(--lc-hair-soft);
+  color: var(--ink-mid);
+}
+.lc-row--head { flex: none; min-height: 34px; border-bottom-color: var(--ivory-16); color: var(--ink-muted); font-size: var(--text-12); font-weight: 500; }
+.lc-board-scroll {
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: none;
+  padding-bottom: 40px;
+  -webkit-mask-image: linear-gradient(180deg, transparent 0, #000 12px, #000 calc(100% - 40px), transparent 100%);
+  mask-image: linear-gradient(180deg, transparent 0, #000 12px, #000 calc(100% - 40px), transparent 100%);
+}
+.lc-board-scroll::-webkit-scrollbar { display: none; }
+.lc-board-scroll:focus-visible { outline: 2px solid var(--lc-line); outline-offset: -2px; }
+.lc-row .lc-num { font-size: var(--text-13); }
+.lc-row .lc-col-pos { display: inline-flex; align-items: center; gap: 6px; color: var(--ink-muted); }
+.lc-place { min-width: 26px; }
+/* Places gained or lost since yesterday: a small mark and the number, quiet beside the place itself. */
+.lc-row .lc-move { display: inline-flex; align-items: center; gap: 4px; font-size: var(--text-11); }
+.lc-move::before { content: ''; width: 6px; height: 4px; background: currentColor; clip-path: polygon(50% 0, 100% 100%, 0 100%); }
+.lc-move.is-up { color: var(--rank-up); }
+.lc-move.is-down { color: var(--rank-down); }
+.lc-move.is-down::before { clip-path: polygon(0 0, 100% 0, 50% 100%); }
+.lc-row .lc-col-num { text-align: right; }
+.lc-crown { display: inline-flex; color: var(--rank-gold); vertical-align: -2px; }
+.lc-player { display: inline-flex; align-items: baseline; gap: 10px; min-width: 0; font-weight: 600; color: var(--ink-soft); }
+.lc-player-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lc-you { font-size: var(--text-11); font-weight: 500; color: var(--hinoki-72); }
+.lc-league { display: inline-flex; align-items: center; gap: 8px; }
+/* Own row: a 2px washi stroke on the left and brighter type. No box, no fill. */
+.lc-row.is-you { color: var(--washi-bright); box-shadow: inset 2px 0 0 var(--lc-washi); }
+.lc-row.is-you .lc-player,
+.lc-row.is-you .lc-col-pos { color: var(--washi-bright); }
+
+/* --- shop: four open display compartments, divided only by vertical hairlines, staged from real game assets --- */
+.lc-shop { width: min(960px, 100%); overflow-y: auto; scrollbar-width: none; }
+.lc-shop::-webkit-scrollbar { display: none; }
+.lc-wallet { display: flex; flex-direction: column; align-items: flex-end; gap: 4px; text-align: right; }
+.lc-wallet-note { margin: 0; font-size: var(--text-12); color: var(--ink-secondary); }
+.lc-vitrine { flex: none; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); border-top: 1px solid var(--ivory-16); }
+.lc-fach {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  padding: 0;
+  background: none;
+  border: 0;
+  border-left: 1px solid var(--lc-hair);
+  border-radius: 0;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.lc-fach:first-child { border-left: 0; }
+.lc-fach::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: -1px;
+  z-index: 2;
+  height: 2px;
+  background: var(--lc-washi);
+  transform: scaleX(0);
+  transform-origin: left center;
+  transition: transform var(--dur-slow) var(--lc-ease);
+}
+.lc-fach.is-open::before { transform: scaleX(1); }
+.lc-lobby .lc-fach:focus-visible { outline-offset: -4px; }
+/* The exhibit stands free in the room: no plinth box and no spot of light behind it. */
+.lc-exhibit { position: relative; display: block; height: clamp(170px, 30dvh, 270px); overflow: hidden; }
+.lc-exhibit > * { transition: transform 420ms var(--lc-ease); }
+
+/* 1. The real card back, tilted, with a gold kintsugi seam laid over it. */
+.lc-exhibit-card {
+  position: absolute;
+  left: 50%;
+  top: 53%;
+  height: 74%;
+  aspect-ratio: 420 / 588;
+  translate: -50% -50%;
+  rotate: -6deg;
+  border-radius: var(--radius-tag);
+  box-shadow: 0 2px 3px rgba(0, 0, 0, 0.7), 0 16px 28px rgba(0, 0, 0, 0.55);
+}
+.lc-exhibit-card img { display: block; width: 100%; height: 100%; border-radius: var(--radius-tag); filter: saturate(0.9) brightness(0.88); }
+.lc-fach:hover .lc-exhibit-card { transform: translateY(-3px); }
+
+/* 3. The real ChipStack, three staggered columns, graded ivory and copper. */
+.lc-exhibit-chips { --s: 2.05px; position: absolute; left: 50%; top: 66%; width: 0; height: 0; }
+.lc-exhibit-chips .kyoto-chip-col:nth-child(1) { filter: saturate(0.7) brightness(1.06); }
+.lc-exhibit-chips .kyoto-chip-col:nth-child(2) { filter: sepia(0.62) saturate(1.15) hue-rotate(-10deg) brightness(1.02); }
+.lc-exhibit-chips .kyoto-chip-col:nth-child(3) { filter: sepia(0.2) saturate(0.85) brightness(1.02); }
+.lc-fach:hover .lc-exhibit-chips { transform: translateY(-3px); }
+
+/* 4. Two real sumi stickers, overlapping, toned down to a preview. */
+
+.lc-fach-text { display: flex; flex-direction: column; gap: 4px; padding: 4px 20px 6px; }
+.lc-fach-name { font-size: var(--text-16); font-weight: 700; letter-spacing: -0.01em; color: var(--washi-bright); }
+.lc-fach-foot { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 10px; }
+.lc-fach-price { display: inline-flex; align-items: center; gap: 6px; font-size: var(--text-14); color: var(--rank-gold); }
+.lc-fach-price img { display: block; }
+.lc-fach-status { font-size: var(--text-12); color: var(--ink-secondary); }
+
+@media (max-width: 900px) {
+  .lc-main { padding-bottom: max(16px, env(safe-area-inset-bottom, 0px)); place-items: start center; }
+  .lc-sheet-head { flex-direction: column; align-items: stretch; padding-bottom: 18px; }
+  .lc-sheet-title { font-size: 26px; }
+  .lc-standing { min-width: 0; }
+  .lc-wallet { flex-direction: row; align-items: baseline; justify-content: space-between; text-align: left; }
+  .lc-row { grid-template-columns: 76px minmax(0, 1fr) 104px 64px 84px 56px; padding: 0 10px; }
+  .lc-board-line { justify-content: space-between; }
+  /* Phone: the four compartments become four open rows under each other (exhibit left, type right). */
+  .lc-vitrine { grid-template-columns: minmax(0, 1fr); }
+  .lc-fach { flex-direction: row; align-items: center; border-left: 0; border-bottom: 1px solid var(--lc-hair); }
+  .lc-fach::before { top: 0; bottom: 0; right: auto; width: 2px; height: auto; transform: scaleY(0); transform-origin: center; }
+  .lc-fach.is-open::before { transform: scaleY(1); }
+  .lc-exhibit { flex: none; width: 132px; height: 116px; }
+  .lc-exhibit-chips { --s: 1.5px; }
+  .lc-fach-text { flex: 1 1 auto; min-width: 0; padding: 0 4px 0 12px; }
+}
+/* Rangliste and Shop on phones and low windows: the table picture steps out, so no ghost of it stands behind a
+   heading or a row; the lit floor stays. The sheet starts right under the measured top line. */
+@media (max-width: 900px), (max-height: 520px) {
+  .lc-stage.is-dimmed .lc-plane { opacity: 0; }
+  .lc-main { padding-top: calc(var(--lobby-top, 94px) + 14px + env(safe-area-inset-top, 0px)); }
+}
+@media (max-height: 520px) and (orientation: landscape) {
+  /* Low landscape: heading and standing share one line, so the rows get the height. */
+  .lc-main {
+    padding-top: calc(var(--lobby-top, 48px) + 8px);
+    padding-bottom: max(8px, env(safe-area-inset-bottom, 0px));
+  }
+  .lc-sheet-head { flex-direction: row; align-items: flex-end; padding-bottom: 10px; }
+  .lc-sheet-heading { gap: 4px; }
+  .lc-sheet-title { font-size: var(--text-22); }
+  .lc-standing { flex: 0 1 300px; }
+  .lc-wallet { flex-direction: column; align-items: flex-end; text-align: right; }
+  .lc-row { min-height: 44px; }
+}
+@media (max-width: 640px) {
+  .lc-row { grid-template-columns: 56px minmax(0, 1fr) 76px 40px; padding: 0 6px; }
+  .lc-row .lc-col-bb, .lc-row .lc-col-hands { display: none; }
+}

@@ -1,0 +1,20 @@
+{
+  "$schema": "https://unpkg.com/knip@6/schema.json",
+  "entry": [
+    "src/main.tsx",
+    "party/pokerTable.ts",
+    "scripts/**/*.{mjs,ts,cjs}",
+    "tests/**/*.test.ts"
+  ],
+  "project": [
+    "src/**/*.{ts,tsx}",
+    "shared/**/*.ts",
+    "party/**/*.ts",
+    "worker/**/*.ts",
+    "tests/**/*.ts"
+  ],
+  "ignoreBinaries": [
+    "ffmpeg",
+    "ffprobe"
+  ]
+}

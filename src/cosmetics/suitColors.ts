@@ -7,7 +7,7 @@ import { deviceStore } from '../utils/browserStorage';
  * classic then, and Floppy asks once (croupier/lessons.ts).
  */
 export type SuitColors = 'classic' | 'four';
-export const SUIT_COLORS_KEY = 'pokerclub:suit-colors';
+const SUIT_COLORS_KEY = 'pokerclub:suit-colors';
 
 const listeners = new Set<() => void>();
 let current = read();

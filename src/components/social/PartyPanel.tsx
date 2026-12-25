@@ -1,10 +1,10 @@
 import { useState } from 'react';
-import { STOOL_SRC } from '../../config/assets';
+import { STOOL_SRC } from '../../../shared/config/assets';
 import { goToParty } from '../../hooks/useSocialLink';
 import type { Navigate } from '../../hooks/useRoute';
 import { soundEngine } from '../../audio/soundEngine';
 import { social } from '../../social/socialStore';
-import type { Party } from '../../social/types';
+import type { Party } from '../../../shared/social/types';
 import HudIcon from '../hud/HudIcon';
 import { createTable } from '../lobby/createTable';
 import { ChoiceRail } from '../lobby/SetupRows';
@@ -31,7 +31,7 @@ export default function PartyPanel({ party, navigate }: { party: Party | null; n
     setOpening(true);
     const code = await createTable({ ...DEFAULT_SETUP, isPublic: open });
     setOpening(false);
-    goToParty(code, navigate);
+    if (social.get().party?.leads) goToParty(code, navigate);
   };
 
   return (

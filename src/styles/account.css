@@ -1,0 +1,95 @@
+/* Konto: signing in, name, deleting. */
+
+/* ============================================================================ Konto (account) reading view */
+/* Same law as Rangliste / Shop: type and 1px hairlines in front of the dimmed room, no card, no box. */
+/* The left edge of the other pages, lines as long as one can read. */
+.lc-account > * { max-width: 620px; }
+.lc-account-line { margin: 0 0 20px; font-size: var(--text-14); line-height: 1.45; color: var(--washi-ivory); }
+.lc-account-actions { display: flex; flex-wrap: wrap; gap: 12px; padding: 4px 0 24px; }
+/* Provider buttons wear the provider's own colours (Google white with the four-colour G, Discord blurple), not the washi
+   CTA: players recognise them at a glance. Same size for both, so neither login stands out. */
+.lc-signin {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  width: 240px;
+  height: 46px;
+  padding: 0 16px;
+  border: 1px solid transparent;
+  border-radius: var(--radius-tag);
+  font-family: var(--font-ui);
+  font-size: var(--text-15);
+  font-weight: 600;
+  letter-spacing: 0;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color var(--dur-fast) ease, transform var(--dur-press) ease;
+}
+.lc-signin.is-google { background: var(--white); border-color: #747775; color: #1F1F1F; }
+.lc-signin.is-google:hover { background: #F2F2F2; }
+.lc-signin.is-discord { background: #5865F2; color: var(--white); }
+.lc-signin.is-discord:hover { background: #4752C4; }
+.lc-signin:active { transform: translateY(1px); }
+.lc-signin:focus-visible { outline: 2px solid var(--washi-ivory); outline-offset: 3px; }
+.lc-signin-mark { flex: none; width: 20px; height: 20px; }
+.lc-account-fine { margin: 0; padding-top: 16px; border-top: 1px solid var(--ivory-11); font-size: var(--text-12); line-height: 1.45; color: var(--ink-muted); }
+.lc-account-fine.is-plain { border-top: 0; }
+.lc-account-privacy { color: var(--ink-mid); text-underline-offset: 3px; }
+.lc-account-rows { display: flex; flex-direction: column; border-top: 1px solid var(--ivory-11); }
+.lc-account-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  min-height: 64px;
+  border-bottom: 1px solid var(--lc-hair-soft);
+  color: var(--ink-mid);
+  font-size: var(--text-14);
+}
+.lc-account-confirm { display: inline-flex; gap: 10px; }
+.lc-ghost.is-danger { border-color: color-mix(in srgb, var(--signal-loss) 55%, transparent); color: var(--signal-loss-soft); }
+.lc-ghost.is-danger:hover { border-color: var(--signal-loss); }
+.lc-ghost:disabled { opacity: 0.5; cursor: default; }
+/* The account word beside the name: plain small type, no pill. */
+.lc-account-link {
+  margin-left: 6px;
+  padding: 1px 0;
+  background: none;
+  border: 0;
+  border-radius: 0;
+  color: var(--ink-secondary);
+  font-family: var(--font-ui);
+  font-size: var(--text-13);
+  font-weight: 500;
+  white-space: nowrap;
+  cursor: pointer;
+  text-decoration: underline 1px transparent;
+  text-underline-offset: 5px;
+  transition: color var(--dur-fast) ease, text-decoration-color var(--dur-base) ease;
+}
+.lc-account-link:hover, .lc-account-link.is-active { color: var(--washi-bright); text-decoration-color: var(--ivory-36); }
+@media (max-width: 900px) {
+  .lc-account-row { flex-wrap: wrap; padding: 10px 0; }
+  .lc-account-row .lc-ghost { min-width: 120px; min-height: 44px; }
+  .lc-account-link { min-width: 44px; min-height: 44px; text-align: right; }
+}
+@media (max-width: 599px) {
+  .lc-signin { width: 100%; height: 48px; }
+  /* The account word needs the wordmark's room: the emblem alone stands for the club, the numbers stay clear. */
+  .lc-top:has(.lc-account-link) :is(.lc-brand-name, .lc-identity-rank) { display: none; }
+}
+@media (max-width: 400px) {
+  .lc-top { column-gap: 4px; }
+  .lc-top:has(.lc-account-link) .lc-status { gap: 8px; }
+  .lc-top:has(.lc-account-link) .lc-identity { gap: 4px; }
+}
+@media (max-width: 374px) {
+  .lc-top:has(.lc-account-link) .lc-brand { display: none; }
+  /* First in the line now: its target reaches past the edge the picture stands at. */
+  .lc-friends { margin-left: -8px; }
+  /* What finds no room leaves as a whole: a number never stands here without its unit. */
+  .lc-identity-rp { display: none; }
+  .lc-top:has(.lc-account-link) .lc-status { grid-column: 1 / -1; justify-content: space-between; }
+}

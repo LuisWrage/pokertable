@@ -1,23 +1,23 @@
 import { sqliteRoomStorage } from './support/sqlite';
-import { createCasualEconomyAdapter } from '../src/engine/economyHooks';
+import { createCasualEconomyAdapter } from '../shared/engine/economyHooks';
 import { nextDelivery, OUTBOX_LIMIT, type RoomStorageLike } from '../party/persistence/outbox';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { PokerTable } from '../party/pokerTable';
 import type { TableTimings } from '../party/table/options';
-import { calculateSessionRpDelta } from '../src/competitive/competitiveEngine';
-import { getTier } from '../src/competitive/tiers';
+import { calculateSessionRpDelta } from '../shared/competitive/competitiveEngine';
+import { getTier } from '../shared/competitive/tiers';
 import { isBotName } from '../party/botNames';
 import { parseClientMessage } from '../party/clientMessages';
 import { buildCompetitiveRoomConfig, parseCompetitiveRoomCode } from '../party/roomConfig';
-import { createSeededRng } from '../src/engine/botBrain';
-import { createShuffledDeck } from '../src/engine/pokerEngine';
+import { randomFrom } from '../shared/utils/seededRandom';
+import { createShuffledDeck } from '../shared/engine/pokerEngine';
 import type {
   ClientMessage,
   CompetitiveJoinInfo,
   CompetitiveSessionSettlement,
   PublicTableState,
   ServerMessage,
-} from '../src/types/protocol';
+} from '../shared/types/protocol';
 
 const ROOM = 'COMP-BASALT-T3ST1';
 const JOIN: CompetitiveJoinInfo = { buyIn: 1500, strikesInLast24h: 0, currentRp: 100 };
@@ -28,17 +28,17 @@ function makeHarness(timings: Partial<TableTimings> = {}, seed = 11, roomCode = 
     roomCode, storage, economy,
     // Separate seeded shuffle stream: clock/AFK fixtures must not depend on random bust-outs.
     deckFactory: (() => {
-      const rand = createSeededRng(seed + 500);
+      const rand = randomFrom(seed + 500);
       return () => {
         const d = createShuffledDeck().sort();
         for (let i=d.length-1; i>0; i--) {
           const j = Math.floor(rand() * (i+1));
-          [d[i],d[j]] = [d[j]!,d[i]!];
+          [d[i],d[j]] = [d[j],d[i]];
         }
         return d;
       };
     })(),
-    botRng: createSeededRng(seed),
+    botRng: randomFrom(seed),
     timings: {
       botThinkMs: 20,
       botArrivalMs: 0, // existing AFK and settlement fixtures need a full table
@@ -497,7 +497,7 @@ describe('competitive room — table, simulated opponents, orbit commitment, AFK
     expect(h.errors('mara')).toContain('AFK_KICKED');
     const [st] = h.settlements('mara');
     expect(st).toMatchObject({ reason: 'afk_kick', penaltyApplied: true, commitmentFulfilled: false, severity: 'warning_first', strikeCount: 1, rpDeduction: 15, newLockDurationMs: 0 });
-    expect(st!.payoutChips).toBeGreaterThanOrEqual(0);
+    expect(st.payoutChips).toBeGreaterThanOrEqual(0);
     h.table.dispose();
   });
 
@@ -517,7 +517,7 @@ describe('competitive room — table, simulated opponents, orbit commitment, AFK
     expect(h.mySeat('mara')).toBeNull();
     const [st] = h.settlements('mara');
     expect(st).toMatchObject({ reason: 'afk_kick', penaltyApplied: false, commitmentFulfilled: true, rpDeduction: 0, escrowForfeited: 0, newLockDurationMs: 0 });
-    expect(st!.rpDelta).toBe(Math.max(-100, st!.escrowRp));
+    expect(st.rpDelta).toBe(Math.max(-100, st.escrowRp));
     h.table.dispose();
   });
 
@@ -541,7 +541,7 @@ describe('competitive room — table, simulated opponents, orbit commitment, AFK
     await h.send('luis', { type: 'seat:leave' });
     for (let i = 0; i < 200 && h.settlements('luis').length === 0; i++) await h.play(50, ['luis']);
     const [st] = h.settlements('luis');
-    expect(st!.escrowRp).toBe(calculateSessionRpDelta(st!.netChips, 20, getTier('basalt'), best));
+    expect(st.escrowRp).toBe(calculateSessionRpDelta(st.netChips, 20, getTier('basalt'), best));
     h.table.dispose();
   });
 
@@ -554,8 +554,8 @@ describe('competitive room — table, simulated opponents, orbit commitment, AFK
     for (let i = 0; i < 200 && h.settlements('luis').length === 0; i++) await h.play(50, ['luis']);
     const [st] = h.settlements('luis');
     expect(st).toMatchObject({ reason: expect.stringMatching(/leave|broke/), penaltyApplied: true, severity: 'lock_5m', strikeCount: 2, newLockDurationMs: 5 * 60 * 1000 });
-    expect(st!.buyInTotal).toBe(2000);
-    expect(st!.netChips).toBe(st!.payoutChips - 2000);
+    expect(st.buyInTotal).toBe(2000);
+    expect(st.netChips).toBe(st.payoutChips - 2000);
     // The last human left: the simulated opponents leave the table too.
     await h.tick(2000);
     expect(h.state('luis').seats.filter(Boolean)).toHaveLength(0);

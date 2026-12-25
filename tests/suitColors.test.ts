@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { cardSrc } from '../src/components/common/game';
 import { chooseSuitColors, chosenSuitColors } from '../src/cosmetics/suitColors';
-import type { CardCode } from '../src/types/protocol';
+import type { CardCode } from '../shared/types/protocol';
 
 const codes = [...'SHDC'].flatMap((s) => [...'AKQJT98765432'].map((r) => `${r}${s}` as CardCode));
 const svg = (code: CardCode, colors: 'classic' | 'four') => fs.readFileSync(`public${cardSrc(code, colors)}`, 'utf8');

@@ -1,4 +1,4 @@
-import type { ClientMessage } from '../../src/types/protocol';
+import type { ClientMessage } from '../../shared/types/protocol';
 import { choose } from '../botProfile';
 import { newPlayerId, type PlayerMeta, type SeatReservation } from './model';
 import type { Table } from './table';
@@ -69,6 +69,12 @@ export class Chairs {
     }
     const remaining = this.table.seating.vacate(meta);
     await this.table.seating.cashOut(meta.playerId, remaining);
+  }
+
+  /** The wanted chair, or the next free one when somebody was faster. */
+  freeOr(wanted: number): number {
+    const free = (i: number) => !this.table.state.seats[i] && !this.claimed.has(i) && !this.promised.has(i);
+    return this.table.clockwiseFrom(wanted).find(free) ?? wanted;
   }
 
   promise(connId: string, seatIndex: number, msg: Extract<ClientMessage, { type: 'seat:join' }>): void {

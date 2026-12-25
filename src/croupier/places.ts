@@ -40,6 +40,8 @@ export interface Screen {
   /** The own hole cards and the own stool. */
   cards: Box | null;
   stool: Box | null;
+  /** Desktop: the choice which cards to show after a hand, right of the own stool. */
+  menu?: Box | null;
 }
 
 export const midX = (b: Box): number => (b.left + b.right) / 2;
@@ -53,13 +55,13 @@ const EDGE = 12;
 const NARROW = 230;
 const TALLEST_NOTE = 122;
 
-export function tallOn(screen: Screen): number {
+function tallOn(screen: Screen): number {
   if (screen.layout === 'portrait') return screen.height < 700 || screen.width < 380 ? 80 : 90;
   return screen.height < 520 ? 72 : 102;
 }
 
-/** Desktop: right of the own stool its last action and WIN light up (TableStage, calloutSide). He stands beyond them. */
-const rightOfStool = (stool: Box): number => stool.right + (stool.right - stool.left) * 0.9;
+/** Desktop: right of the own stool its last action and WIN light up (TableStage, calloutSide), then the cards to show. He stands beyond them. */
+const beyondStool = (stool: Box, menu: Box | null | undefined): number => Math.max(stool.right + (stool.right - stool.left) * 0.9, (menu?.right ?? 0) + 10);
 
 /** The floor he stands on at the front. */
 function floorOf(screen: Screen): number {
@@ -148,7 +150,7 @@ export function standInFront(screen: Screen, pose: Pose): Stand {
     return { x, y: top, tall, behind: false, pose, note: noteBeside(screen, x, top, tall, 'left', 324) };
   }
   if (screen.layout === 'desktop' && screen.stool) {
-    const x = rightOfStool(screen.stool) + tall * 0.52;
+    const x = beyondStool(screen.stool, screen.menu) + tall * 0.52;
     return { x, y, tall, behind: false, pose, note: noteBeside(screen, x, y, tall, 'right', 324) };
   }
   const right = screen.layout === 'portrait' ? screen.width : screen.dock?.left ?? screen.width;
@@ -167,7 +169,7 @@ export function standOverStool(screen: Screen, pose: Pose): Stand {
 export function standAtRest(screen: Screen): Stand {
   const tall = tallOn(screen) * 0.62;
   const y = floorOf(screen) - (screen.layout === 'portrait' ? 6 : 0);
-  if (screen.layout === 'desktop' && screen.stool) return { x: rightOfStool(screen.stool) + tall * 0.52, y, tall, behind: false, pose: 'rest', note: null };
+  if (screen.layout === 'desktop' && screen.stool) return { x: beyondStool(screen.stool, screen.menu) + tall * 0.52, y, tall, behind: false, pose: 'rest', note: null };
   const right = screen.layout === 'portrait' ? screen.width : screen.dock?.left ?? screen.width;
   return { x: right - tall * 0.68, y, tall, behind: false, pose: 'rest', note: null };
 }

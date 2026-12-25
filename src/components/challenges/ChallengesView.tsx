@@ -1,10 +1,10 @@
 import type { ReactNode } from 'react';
-import { HANDBOOK, MILESTONES, rpOf, standingOf, type Line, type LineId } from '../../challenges/handbook';
-import { taskById, TASK_RP, type Task } from '../../challenges/tasks';
-import type { ChallengeProgress } from '../../challenges/progress';
-import { seasonAt } from '../../competitive/season';
+import { HANDBOOK, MILESTONES, rpOf, standingOf, type Line, type LineId } from '../../../shared/challenges/handbook';
+import { taskById, TASK_RP, type Task } from '../../../shared/challenges/tasks';
+import type { ChallengeProgress } from '../../../shared/challenges/seasonProgress';
+import { seasonAt } from '../../../shared/competitive/season';
 import { useNow } from '../../hooks/useNow';
-import { fmtInt, fmtTimeLeft } from '../../utils/format';
+import { fmtInt, fmtTimeLeft } from '../../../shared/utils/format';
 import SeasonStanding from '../competitive/SeasonStanding';
 import Qty from '../lobby/Qty';
 import DoneMark from './DoneMark';

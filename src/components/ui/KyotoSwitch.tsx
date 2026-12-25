@@ -87,5 +87,3 @@ export function KyotoSwitchRow({ checked, onChange, label, note, id, disabled = 
     </label>
   );
 }
-
-export default KyotoSwitch;

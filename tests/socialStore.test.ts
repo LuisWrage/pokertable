@@ -2,10 +2,10 @@ import { describe, expect, it, vi } from 'vitest';
 import { createNotices, noticesOf } from '../src/social/notices';
 import { profilePath, relationTo } from '../src/social/profiles';
 import { createSocial } from '../src/social/socialStore';
-import { NOBODY, type SocialPush, type SocialState } from '../src/social/types';
+import { NOBODY, type SocialPush, type SocialState } from '../shared/social/types';
 import type { ServerAnswer } from '../src/utils/ownServer';
 
-const request = (id: string) => ({ id, name: `Name ${id}`, rp: null, league: null });
+const request = (id: string) => ({ id, name: `Name ${id}`, rp: 0, league: null });
 const invited = (id: string) => ({ id, from: 'Mina', names: ['Mina'], table: null, duel: false });
 
 function setup(answer: ServerAnswer = { kind: 'ok', body: { state: NOBODY } }) {
@@ -80,13 +80,28 @@ describe('what pops up by itself', () => {
     expect(shown()).toEqual({ lines: [], requests: [], invites: [] });
   });
 
+  it('offers the way to a table only while the party is there', () => {
+    const { social, brings, line } = setup();
+    const notices = createNotices(social);
+    social.start();
+    const party = (table: string | null) => ({ members: [], leads: false, table, duel: false });
+    brings({ party: party('CLUB-ABCDE') });
+    line.push({ type: 'note', note: { kind: 'party-table', name: 'Ana', table: 'CLUB-ABCDE' } });
+    const offered = () => noticesOf(social.get(), notices.get()).lines.length;
+    expect(offered()).toBe(1);
+    brings({ party: party('CLUB-FGHJK') });
+    expect(offered()).toBe(0);
+    brings({ party: null });
+    expect(offered()).toBe(0);
+  });
+
   it('is at most three lines, the newest ones, and each goes on its own', () => {
     const { social, line } = setup();
     const notices = createNotices(social);
     social.start();
     for (const name of ['A', 'B', 'C', 'D']) line.push({ type: 'note', note: { kind: 'party-yes', name } });
     expect(notices.get().lines.map((l) => l.note.name)).toEqual(['B', 'C', 'D']);
-    notices.drop(notices.get().lines[1]!.key);
+    notices.drop(notices.get().lines[1].key);
     expect(notices.get().lines.map((l) => l.note.name)).toEqual(['B', 'D']);
   });
 });

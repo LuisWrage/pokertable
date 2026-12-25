@@ -1,8 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { PokerTable } from '../party/pokerTable';
-import { createCasualEconomyAdapter } from '../src/engine/economyHooks';
-import { createShuffledDeck } from '../src/engine/pokerEngine';
-import type { CardCode, ClientMessage, PlayerActionType, PublicTableState, ServerMessage } from '../src/types/protocol';
+import { createCasualEconomyAdapter } from '../shared/engine/economyHooks';
+import { createShuffledDeck } from '../shared/engine/pokerEngine';
+import type { CardCode, ClientMessage, PlayerActionType, PublicTableState, ServerMessage } from '../shared/types/protocol';
 
 /* Minimal harness (same transport serialization as tests/pokerRoom.test.ts). */
 const ALL_CARDS: CardCode[] = (() => {
@@ -249,7 +249,7 @@ describe('lastHandLog.revealedHands — every legally shown hand for the ledger'
     expect(h.state('spec').street).toBe('showdown');
     const shown = log.revealedHands!;
     expect(shown).toHaveLength(3);
-    expect(shown[0]!.isWinner).toBe(true);
+    expect(shown[0].isWinner).toBe(true);
     expect(shown.slice(1).every((r) => !r.isWinner)).toBe(true);
     expect(shown.slice(1).map((r) => r.seatIndex)).toEqual([...shown.slice(1).map((r) => r.seatIndex)].sort((x, y) => x - y));
     for (const r of shown) {

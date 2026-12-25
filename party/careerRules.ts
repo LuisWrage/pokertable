@@ -1,11 +1,11 @@
 /**
- * What one finished hand adds to the career of a player (src/social/career.ts). Pure: the table says what happened
+ * What one finished hand adds to the career of a player (shared/social/career.ts). Pure: the table says what happened
  * (party/table/challenges.ts).
  */
-import { evaluateHand } from '../src/engine/pokerEngine';
-import { bestFive, EMPTY_CAREER, type BestHand, type Career } from '../src/social/career';
-import type { HandActionRecord } from '../src/types/economy';
-import type { CardCode } from '../src/types/protocol';
+import { evaluateHand } from '../shared/engine/pokerEngine';
+import { bestFive, EMPTY_CAREER, type BestHand, type Career } from '../shared/social/career';
+import type { HandActionRecord } from '../shared/types/economy';
+import type { CardCode } from '../shared/types/protocol';
 
 export interface CareerFacts {
   playerId: string;

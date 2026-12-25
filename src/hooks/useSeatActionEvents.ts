@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { soundEngine, type PokerSoundName } from '../audio/soundEngine';
-import type { PublicSeatState, PublicTableState } from '../types/protocol';
+import type { PublicSeatState, PublicTableState } from '../../shared/types/protocol';
 
 /**
  * Client-side table choreography events, derived by diffing two consecutive public state
@@ -61,7 +61,7 @@ export const MOTION = {
  * landed; otherwise a pile would be collected while part of it is still in the air. `busyS`: seconds until the
  * last running slide lands.
  */
-export function afterRunningSlides<T extends { kind: SeatActionKind; delay: number }>(drafts: T[], busyS: number): T[] {
+function afterRunningSlides<T extends { kind: SeatActionKind; delay: number }>(drafts: T[], busyS: number): T[] {
   if (busyS <= 0) return drafts;
   const late = (d: T) => d.kind === 'collect' || d.kind === 'return' || d.kind === 'win';
   const first = Math.min(...drafts.filter(late).map((d) => d.delay));
@@ -71,12 +71,12 @@ export function afterRunningSlides<T extends { kind: SeatActionKind; delay: numb
 }
 
 /** Seconds until the last chip slide of these events lands (0: nothing slides). */
-export function slidesLandS(drafts: ReadonlyArray<Pick<SeatActionEvent, 'kind' | 'stackBefore' | 'delay' | 'amount'>>): number {
+function slidesLandS(drafts: ReadonlyArray<Pick<SeatActionEvent, 'kind' | 'stackBefore' | 'delay' | 'amount'>>): number {
   return drafts.reduce((end, d) => (d.amount > 0 && slideSeconds(d) > 0 ? Math.max(end, d.delay + slideSeconds(d)) : end), 0);
 }
 
 /** Seconds until the street bets of these events lie in the pot (0: nothing is swept). */
-export function sweepLandS(drafts: ReadonlyArray<Pick<SeatActionEvent, 'kind' | 'delay'>>): number {
+function sweepLandS(drafts: ReadonlyArray<Pick<SeatActionEvent, 'kind' | 'delay'>>): number {
   return drafts.reduce((end, d) => (d.kind === 'collect' ? Math.max(end, d.delay + MOTION.collect) : end), 0);
 }
 

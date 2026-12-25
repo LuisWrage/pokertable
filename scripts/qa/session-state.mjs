@@ -142,7 +142,7 @@ async function startedAnew(browser, [w, h]) {
   for (const ws of before.pageConns.values()) ws.close({ code: 1012 });
   const said = page.locator('[data-qa="join-refusal"]');
   await said.waitFor({ timeout: 8000 });
-  check(/neu gestartet.*Bankroll/.test(await said.innerText()), `${id} the lobby says why (${await said.innerText()})`);
+  check(/neu gestartet.*deinen Chips/.test(await said.innerText()), `${id} the lobby says why (${await said.innerText()})`);
   const p = await profileOf(page);
   check(p.bankroll === 5000 && !p.openSession, `${id} the buy-in is back (${p.bankroll})`);
   await page.context().close();

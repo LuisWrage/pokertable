@@ -205,7 +205,7 @@ export function tableChips(smallBlind: number, bigBlind: number): ChipDenominati
 export function stackKinds(set: readonly ChipDenomination[], stack: number, maxColumns = 3): ChipDenomination[] {
   const third = set[2];
   const deep = set.length > maxColumns && third !== undefined && stack > third * 25;
-  const kinds = deep ? [set[0]!, ...set.slice(set.length - (maxColumns - 1))] : set.slice(0, maxColumns);
+  const kinds = deep ? [set[0], ...set.slice(set.length - (maxColumns - 1))] : set.slice(0, maxColumns);
   const paid = kinds.filter((d) => d <= stack);
   return (paid.length > 0 ? paid : kinds.slice(0, 1)).reverse();
 }
@@ -275,7 +275,7 @@ export function countChips(amount: number, kinds: readonly ChipDenomination[], o
 
 export function addChips(a: ChipCount, b: ChipCount): ChipCount {
   const out: ChipCount = { ...a };
-  for (const d of CHIP_DENOMINATIONS) if (b[d]) out[d] = (out[d] ?? 0) + b[d]!;
+  for (const d of CHIP_DENOMINATIONS) if (b[d]) out[d] = (out[d] ?? 0) + b[d];
   return out;
 }
 
@@ -325,13 +325,13 @@ export function splitChips(chips: ChipCount, shares: readonly number[]): ChipCou
     const all = left;
     shares.forEach((share, i) => {
       const n = Math.min(left, Math.floor((all * share) / total));
-      if (n > 0) out[i]![d] = n;
+      if (n > 0) out[i][d] = n;
       left -= n;
     });
     // The odd chips go to whoever has the fewest so far.
     for (; left > 0; left--) {
-      const i = out.reduce((min, c, k) => (sizeOf(c) < sizeOf(out[min]!) ? k : min), 0);
-      out[i]![d] = (out[i]![d] ?? 0) + 1;
+      const i = out.reduce((min, c, k) => (sizeOf(c) < sizeOf(out[min]) ? k : min), 0);
+      out[i][d] = (out[i][d] ?? 0) + 1;
     }
   }
   const any = CHIP_DENOMINATIONS.filter((d) => chips[d]).at(-1);
@@ -347,14 +347,14 @@ export function pileColumns(chips: ChipCount, max: PileMax, seed: number): ChipC
   const shared = kinds.slice(0, Math.min(max.perColumn, Math.max(1, kinds.length - max.columns + 1)));
   const single = kinds.slice(shared.length, shared.length + max.columns - 1);
   const cols = single.map((d) => column(d, Math.min(chips[d]!, max.perColumn), seed));
-  if (shared.length === 1) cols.unshift(column(shared[0]!, Math.min(chips[shared[0]!]!, max.perColumn), seed));
+  if (shared.length === 1) cols.unshift(column(shared[0], Math.min(chips[shared[0]]!, max.perColumn), seed));
   else if (shared.length > 1) {
     const mixed: ChipDenomination[] = [];
     shared.forEach((d, i) => {
       const room = max.perColumn - mixed.length - (shared.length - 1 - i);
       for (let n = Math.min(chips[d]!, room); n > 0; n--) mixed.unshift(d);
     });
-    cols.unshift({ ...column(shared[0]!, mixed.length, seed), mixed });
+    cols.unshift({ ...column(shared[0], mixed.length, seed), mixed });
   }
   return clustered(cols);
 }

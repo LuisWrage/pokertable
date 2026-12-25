@@ -4,9 +4,9 @@
  */
 import type { D1Like, D1PreparedLike } from '../party/persistence/ingest';
 import { answersRequestAt, rankPointsOf, YES_SHARE } from '../party/social/persona';
-import { seasonAt } from '../src/competitive/season';
-import type { Relation } from '../src/social/types';
-import { randomCode } from '../src/utils/randomCode';
+import { seasonAt } from '../shared/competitive/season';
+import type { Relation } from '../shared/social/types';
+import { randomCode } from '../shared/utils/randomCode';
 
 export const MAX_FRIENDS = 100;
 export const MAX_ASKED = 30;
@@ -23,17 +23,19 @@ export interface FriendRow {
   state: 'sent' | 'received' | 'friend' | 'refused';
   sinceMs: number;
   person: Person;
-  /** RP of this season, null for somebody without a ranked hand. */
-  rp: number | null;
+  /** RP of this season. Somebody without a ranked hand has 0, whoever they are. */
+  rp: number;
 }
 
 interface Raw {
-  id: string; other_key: string; state: FriendRow['state']; since_ms: number;
-  sim_name: string | null; sim_rp: number | null; name: string | null; rp: number | null;
+  account_id: string; id: string; other_key: string; state: FriendRow['state']; since_ms: number;
+  sim_name: string | null; sim_rp: number | null; name: string | null; rp: number | null; answer_ms: number | null;
 }
 
 export const keyOfPerson = (p: Person): string => (p.kind === 'account' ? p.id : `sim:${p.name.normalize('NFKC').toLowerCase()}`);
 
+/** A friend, or somebody who may still become one. */
+const takesRoom = (r: FriendRow) => r.state === 'friend' || r.state === 'sent';
 const newId = () => `f_${randomCode(16)}`;
 
 export type AskResult = 'sent' | 'friend' | 'already' | 'refused' | 'full' | 'yourself';
@@ -43,20 +45,33 @@ export class FriendBook {
 
   /** Everybody on the list of an account, answers that are due included. */
   async list(accountId: string, now: number): Promise<FriendRow[]> {
-    await this.db.batch([
-      this.db.prepare(`UPDATE friends SET state = CASE answer WHEN 1 THEN 'friend' ELSE 'refused' END, since_ms = answer_ms,
-        answer_ms = NULL, answer = NULL WHERE account_id = ?1 AND answer_ms <= ?2`).bind(accountId, now),
-      this.db.prepare(`DELETE FROM friends WHERE account_id = ?1 AND state = 'refused' AND since_ms <= ?2`).bind(accountId, now - REFUSED_MS),
-    ]);
-    const { results } = await this.db.prepare(`SELECT f.id, f.other_key, f.state, f.since_ms, f.sim_name, f.sim_rp, p.display_name AS name, s.rp
+    return (await this.lists([accountId], now)).get(accountId)!;
+  }
+
+  /** The lists of many accounts with one read. Only when an answer or the end of a refusal is due it writes as well. */
+  async lists(accountIds: readonly string[], now: number): Promise<Map<string, FriendRow[]>> {
+    const ids = JSON.stringify(accountIds);
+    const read = async () => (await this.db.prepare(`SELECT f.account_id, f.id, f.other_key, f.state, f.since_ms, f.sim_name, f.sim_rp, f.answer_ms,
+        p.display_name AS name, s.rp
       FROM friends f LEFT JOIN players p ON p.id = f.other_key
       LEFT JOIN account_seasons s ON s.account_id = f.other_key AND s.season = ?2
-      WHERE f.account_id = ?1 ORDER BY f.since_ms`).bind(accountId, seasonAt(now).id).all<Raw>();
-    return results.flatMap((r): FriendRow[] => {
+      WHERE f.account_id IN (SELECT value FROM json_each(?1)) ORDER BY f.since_ms`).bind(ids, seasonAt(now).id).all<Raw>()).results;
+    let raws = await read();
+    if (raws.some((r) => (r.answer_ms !== null && r.answer_ms <= now) || (r.state === 'refused' && r.since_ms <= now - REFUSED_MS))) {
+      await this.db.batch([
+        this.db.prepare(`UPDATE friends SET state = CASE answer WHEN 1 THEN 'friend' ELSE 'refused' END, since_ms = answer_ms,
+          answer_ms = NULL, answer = NULL WHERE account_id IN (SELECT value FROM json_each(?1)) AND answer_ms <= ?2`).bind(ids, now),
+        this.db.prepare(`DELETE FROM friends WHERE account_id IN (SELECT value FROM json_each(?1)) AND state = 'refused' AND since_ms <= ?2`).bind(ids, now - REFUSED_MS),
+      ]);
+      raws = await read();
+    }
+    const lists = new Map<string, FriendRow[]>(accountIds.map((id) => [id, []]));
+    for (const r of raws) {
       const base = { id: r.id, state: r.state, sinceMs: r.since_ms };
-      if (r.sim_name) return [{ ...base, person: { kind: 'simulated', name: r.sim_name, rp: r.sim_rp }, rp: rankPointsOf(r.sim_name, now) ?? r.sim_rp }];
-      return r.name === null ? [] : [{ ...base, person: { kind: 'account', id: r.other_key, name: r.name }, rp: r.rp }];
-    });
+      if (r.sim_name) lists.get(r.account_id)!.push({ ...base, person: { kind: 'simulated', name: r.sim_name, rp: r.sim_rp }, rp: rankPointsOf(r.sim_name, now) ?? r.sim_rp ?? 0 });
+      else if (r.name !== null) lists.get(r.account_id)!.push({ ...base, person: { kind: 'account', id: r.other_key, name: r.name }, rp: r.rp ?? 0 });
+    }
+    return lists;
   }
 
   /** Answers of simulated players these accounts have not heard yet. `list` writes them down. */
@@ -81,9 +96,10 @@ export class FriendBook {
     if (key === accountId) return 'yourself';
     const list = await this.list(accountId, now);
     const known = list.find((r) => keyOfPerson(r.person) === key);
-    if (known?.state === 'received') return (await this.answer(accountId, known.id, true, now)) ? 'friend' : 'already';
-    if (known) return known.state === 'refused' ? 'refused' : 'already';
-    if (list.filter((r) => r.state === 'friend').length >= MAX_FRIENDS || list.filter((r) => r.state === 'sent').length >= MAX_ASKED) return 'full';
+    if (known && known.state !== 'received') return known.state === 'refused' ? 'refused' : 'already';
+    if (list.filter(takesRoom).length >= MAX_FRIENDS) return 'full';
+    if (known) return (await this.answer(accountId, known.id, true, now)) ? 'friend' : 'already';
+    if (list.filter((r) => r.state === 'sent').length >= MAX_ASKED) return 'full';
     if (person.kind === 'simulated') {
       await this.db.prepare(`INSERT INTO friends(id, account_id, other_key, state, since_ms, sim_name, sim_rp, answer_ms, answer)
         SELECT ?2, player_id, ?3, 'sent', ?4, ?5, ?6, ?7, ?8 FROM accounts WHERE player_id = ?1 ON CONFLICT DO NOTHING`)
@@ -115,6 +131,12 @@ export class FriendBook {
       ? [set(accountId, row.other_key, 'friend'), set(row.other_key, accountId, 'friend')]
       : [this.db.prepare('DELETE FROM friends WHERE id = ?1').bind(id), set(row.other_key, accountId, 'refused')]);
     return row.other_key;
+  }
+
+  /** No room for another friend. Whoever was asked may still say yes, so an open request already takes a place. */
+  async isFull(accountId: string): Promise<boolean> {
+    const row = await this.db.prepare(`SELECT count(*) AS n FROM friends WHERE account_id = ?1 AND state IN ('friend','sent')`).bind(accountId).first<{ n: number }>();
+    return row!.n >= MAX_FRIENDS;
   }
 
   /** Takes a friend off both lists, or takes a request back. Returns the account that lost the row as well. */

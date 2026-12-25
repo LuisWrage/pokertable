@@ -2,8 +2,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { PokerTable } from '../party/pokerTable';
 import type { SeasonBook, TableAccount } from '../party/table/options';
-import type { SessionResult, Tally } from '../src/challenges/progress';
-import type { CardCode, PlayerActionType, PublicTableState, ServerMessage } from '../src/types/protocol';
+import type { SessionResult, Tally } from '../shared/challenges/seasonProgress';
+import type { CardCode, PlayerActionType, PublicTableState, ServerMessage } from '../shared/types/protocol';
 
 beforeEach(() => { vi.useFakeTimers(); vi.setSystemTime(new Date('2026-12-23T18:00:00Z')); });
 afterEach(() => { vi.useRealTimers(); });
@@ -39,13 +39,13 @@ function room(o: { roomCode?: string; deals?: Array<{ holes: Deal; board: CardCo
     deckFactory: () => {
       const state = table.debugServerState();
       const seated = state.seats.flatMap((s, i) => (s && s.stack > 0 ? [i] : []));
-      const dealer = seated.find((i) => i > state.dealerSeatIndex) ?? seated[0]!;
+      const dealer = seated.find((i) => i > state.dealerSeatIndex) ?? seated[0];
       const order = [...seated.filter((i) => i > dealer), ...seated.filter((i) => i <= dealer)];
       const { holes, board } = deals.shift() ?? { holes: {}, board: [] };
       const free = ALL.filter((c) => !Object.values(holes).flat().includes(c) && !board.includes(c));
       const mine = order.map((i) => holes[state.seats[i]!.name] ?? [free.pop()!, free.pop()!]);
       const [f1, f2, f3, turn, river] = Array.from({ length: 5 }, (_, i) => board[i] ?? free.pop()!);
-      return [...mine.map((h) => h[0]!), ...mine.map((h) => h[1]!), free.pop()!, f1!, f2!, f3!, free.pop()!, turn!, free.pop()!, river!, ...free];
+      return [...mine.map((h) => h[0]), ...mine.map((h) => h[1]), free.pop()!, f1, f2, f3, free.pop()!, turn, free.pop()!, river, ...free];
     },
     timings: { botArrivalMs: 10_000_000, autoStartDelayMs: 60, showWindowMs: 1000, showdownHoldMs: 1000, runoutStepMs: 20 },
     transport: { send(id, msg) { const l = inbox.get(id) ?? []; l.push(JSON.parse(JSON.stringify(msg))); inbox.set(id, l); } },
@@ -71,9 +71,9 @@ function room(o: { roomCode?: string; deals?: Array<{ holes: Deal; board: CardCo
     /** Plays one hand to its end; whoever has no plan checks or folds. */
     async hand(plan: Record<string, (street: string) => PlayerActionType | [PlayerActionType, number]> = {}) {
       const [any] = [...inbox.keys()];
-      const before = h.state(any!).handId;
+      const before = h.state(any).handId;
       for (let i = 0; i < 400; i++) {
-        const st = h.state(any!);
+        const st = h.state(any);
         if (st.handId !== before && st.showWindowHandId === st.handId) return st;
         const name = st.activeSeatIndex === null ? null : st.seats[st.activeSeatIndex]!.name;
         if (name && inbox.has(name) && st.handId !== before) {
@@ -104,8 +104,8 @@ describe('a public table', () => {
     await h.settle();
     expect(h.counted).toHaveLength(1);
     expect(h.counted[0]).toMatchObject({ account: 'acc_a', hands: 1, id: `CLUB-TEST1:${handId}` });
-    expect(h.counted[0]!.lines.sort()).toEqual(['flush', 'knockout', 'knockout']);
-    expect(h.counted[0]!.tasks.sort()).toEqual(['ace', 'pot-100', 'pot-20', 'showdown', 'straight-or-flush', 'suited', 'trips-three', 'win-three']);
+    expect(h.counted[0].lines.sort()).toEqual(['flush', 'knockout', 'knockout']);
+    expect(h.counted[0].tasks.sort()).toEqual(['ace', 'pot-100', 'pot-20', 'showdown', 'straight-or-flush', 'suited', 'trips-three', 'win-three']);
     // Only the winner hears about it.
     expect(h.of('Ana', 'challenge:steps')).toHaveLength(1);
     expect(h.of('Ana', 'challenge:steps')[0]).toMatchObject({ handId });
@@ -143,7 +143,7 @@ describe('a public table', () => {
     await h.settle();
     expect(h.counted).toHaveLength(2);
     expect(h.counted[1]).toMatchObject({ id: `CLUB-TEST1:${handId}:cards`, hands: 0, lines: ['bluff'] });
-    expect(h.counted[1]!.tasks.sort()).toEqual(['seven-two', 'shown-bluff', 'small-cards']);
+    expect(h.counted[1].tasks.sort()).toEqual(['seven-two', 'shown-bluff', 'small-cards']);
     h.table.dispose();
   });
 
@@ -193,7 +193,7 @@ describe('a public table', () => {
     await h.hand({ Ana: (s) => (s === 'preflop' ? call('Ana')() : h.state('Ana').currentHighBet > 0 ? 'fold' : 'check'), Ben: bet('Ben'), Cem: bet('Cem') });
     await h.settle();
     // The win is booked at once, the career waits: a single hand would tell what Ana held.
-    expect(h.of_account('acc_b')[0]!.career).toBeUndefined();
+    expect(h.of_account('acc_b')[0].career).toBeUndefined();
     expect(h.of_account('acc_a')).toEqual([]);
     await h.send('Ana', { type: 'seat:leave' });
     await h.send('Ben', { type: 'seat:leave' });
@@ -281,7 +281,7 @@ describe('a Competitive table', () => {
     }
     await h.send('Ana', { type: 'seat:leave' });
     await h.settle();
-    const { settlement } = h.of('Ana', 'competitive:sessionSettled')[0]!;
+    const { settlement } = h.of('Ana', 'competitive:sessionSettled')[0];
     expect(settlement).toMatchObject({ penaltyApplied: true, strikeCount: 2, severity: 'lock_5m', rpDelta: -25, account: { rpBefore: 310, rpAfter: 285, challengeRp: 0 } });
     expect(h.settled).toEqual([{ account: 'acc_a', id: settlement.id, rpDelta: -25, hands: 0, netBb: expect.any(Number), early: true }]);
     h.table.dispose();
@@ -297,7 +297,7 @@ describe('a Competitive table', () => {
     await h.settle();
     await h.send('Ana', { type: 'seat:leave' });
     await h.settle();
-    const { settlement } = h.of('Ana', 'competitive:sessionSettled')[0]!;
+    const { settlement } = h.of('Ana', 'competitive:sessionSettled')[0];
     expect(settlement.account).toEqual({ rpBefore: 400, rpAfter: 403 + settlement.rpDelta, challengeRp: 3 });
     h.table.dispose();
   });
@@ -308,7 +308,7 @@ describe('a Competitive table', () => {
     await h.send('Ana', join('Ana'));
     expect(h.errors('Ana')).toEqual([]);
     await h.send('Ana', { type: 'seat:leave' });
-    expect(h.of('Ana', 'competitive:sessionSettled')[0]!.settlement.account).toBeUndefined();
+    expect(h.of('Ana', 'competitive:sessionSettled')[0].settlement.account).toBeUndefined();
     h.table.dispose();
   });
 });

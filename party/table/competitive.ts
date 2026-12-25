@@ -5,9 +5,9 @@ import {
   hasKickMajority,
   kickVotesNeeded,
   nextTimeoutHands,
-} from '../../src/competitive/competitiveEngine';
-import type { ServerSeatState } from '../../src/engine/pokerEngine';
-import type { CompetitiveSessionSettlement } from '../../src/types/protocol';
+} from '../../shared/competitive/competitiveEngine';
+import type { ServerSeatState } from '../../shared/engine/pokerEngine';
+import type { CompetitiveSessionSettlement } from '../../shared/types/protocol';
 import { randomHex } from '../roomConfig';
 import type { CompetitiveTrack, HandState, PlayerMeta } from './model';
 import type { Table } from './table';

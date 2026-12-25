@@ -2,7 +2,7 @@ import { useDealLedger } from '../../utils/dealLedger';
 import { useBetDraft } from '../../hooks/useBetDraft';
 import { useCallback, useEffect, useEffectEvent, useRef, useState, type PointerEvent as ReactPointerEvent, type RefObject } from 'react';
 import { AnimatePresence, motion, type MotionStyle } from 'framer-motion';
-import type { CardCode, PublicSeatState } from '../../types/protocol';
+import type { CardCode, PublicSeatState } from '../../../shared/types/protocol';
 import { CARD_FADE_S, DEAL_TURN_AT_S, DEAL_TURN_S, REVEAL_STAGGER_S, dealDelayS } from '../../config/cardMotion';
 import { pointInBetZone } from '../../utils/betZone';
 import { dragForHand, heroHandKey, idleFoldDrag, reduceFoldDrag, type FoldDragEvent, type FoldDragState } from '../../utils/dragFold';
@@ -144,7 +144,7 @@ export default function HoleCards({ seat, isHero, handId, mask, tabled = NONE_TA
   if (visible && !folded) {
     liveRef.current = {
       handId,
-      cards: [0, 1].map((i) => (isHero && mask[i] && seat.holeCards?.[i] ? (seat.holeCards[i] as CardCode) : null)),
+      cards: [0, 1].map((i) => (isHero && mask[i] && seat.holeCards?.[i] ? (seat.holeCards[i]) : null)),
       release: isHero ? ds.dropped : null,
     };
   }

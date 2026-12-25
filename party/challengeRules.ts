@@ -2,11 +2,11 @@
  * Which challenges a won hand counts for (docs: Handbuch, luis 23.12.2026). Pure: the table says what happened
  * (party/table/challenges.ts), the season book adds it up. Losing and going all-in never count for anything.
  */
-import { evaluateHand } from '../src/engine/pokerEngine';
-import type { LineId } from '../src/challenges/handbook';
-import type { Tally } from '../src/challenges/progress';
-import type { TaskId } from '../src/challenges/tasks';
-import type { CardCode } from '../src/types/protocol';
+import { evaluateHand } from '../shared/engine/pokerEngine';
+import type { LineId } from '../shared/challenges/handbook';
+import type { Tally } from '../shared/challenges/seasonProgress';
+import type { TaskId } from '../shared/challenges/tasks';
+import type { CardCode } from '../shared/types/protocol';
 
 /** Fewer players in a hand could simply push chips to each other. */
 export const MIN_PLAYERS = 3;
@@ -67,7 +67,7 @@ export function gainsOfCards(hole: readonly CardCode[], board: readonly CardCode
     if (best.category >= 3) tasks.push('trips-three');
     if (best.category === 4 || best.category === 5 || best.category === 8) tasks.push('straight-or-flush');
   }
-  const [low, high] = [RANKS.indexOf(a[0]!), RANKS.indexOf(b[0]!)].sort((x, y) => x - y) as [number, number];
+  const [low, high] = [RANKS.indexOf(a[0]), RANKS.indexOf(b[0])].sort((x, y) => x - y) as [number, number];
   if (low === high) tasks.push('pocket-pair');
   if (a[1] === b[1]) tasks.push('suited');
   if (high === RANKS.indexOf('A')) tasks.push('ace');

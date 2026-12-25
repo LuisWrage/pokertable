@@ -27,10 +27,10 @@ describe('per-hand stats', () => {
     expect(validateHand({ ...deepVsShort, awards: [{ potNo: 0, playerId: 'ghost', chips: 2000 }] }).join())
       .toMatch(/non-participant/);
     const bad = structuredClone(deepVsShort);
-    bad.players[0]!.returned = 4001;
+    bad.players[0].returned = 4001;
     expect(validateHand(bad).join()).toMatch(/returned>committed/);
     const end = structuredClone(deepVsShort);
-    end.players[1]!.endChips = 2001;
+    end.players[1].endChips = 2001;
     expect(() => handStats(end)).toThrow(/endChips short/);
   });
 
@@ -71,7 +71,7 @@ describe('aggregates', () => {
     const h2 = handStats({ eventId: 'r2', startedMs: 1, bigBlind: 20, awards: [{ potNo: 0, playerId: 'p', chips: 600 }],
       players: [{ playerId: 'p', startChips: 1000, committed: 300, returned: 0, showdown: false },
         { playerId: 'o', startChips: 6000, committed: 300, returned: 0, showdown: false }] });
-    const mine = [h1[0]!, h2[0]!];
+    const mine = [h1[0], h2[0]];
     const session = summarizeSession('v1', mine, true);
     expect(session).toMatchObject({ hands: 2, netChips: -700, profitable: false });
     const agg = aggregate(mine, [session]);

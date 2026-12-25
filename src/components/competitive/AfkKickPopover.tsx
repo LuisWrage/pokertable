@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react';
-import type { PublicSeatState } from '../../types/protocol';
+import type { PublicSeatState } from '../../../shared/types/protocol';
 import { useNow } from '../../hooks/useNow';
 import { LineIcon } from './CompIcon';
 

@@ -22,7 +22,8 @@
  */
 import { balancing } from '../config/balancing.config';
 import { profileName } from '../botProfile';
-import { nextFloat, nextInt, rngFn, rngState, type RngState } from './rng';
+import { nextFloat, type RngState } from '../../shared/utils/seededRandom';
+import { nextInt, rngFn, rngState } from './rng';
 
 const SIM = balancing.simulation;
 const PROFILES = balancing.profiles;
@@ -31,10 +32,10 @@ const STACKS = balancing.stacks;
 const HOUR_MS = 3_600_000;
 const DAY_MS = 86_400_000;
 
-export type Archetype = keyof typeof balancing.profiles.stylePct;
-export type ProfileState = 'idle' | 'live' | 'simulating' | 'retired';
+type Archetype = keyof typeof balancing.profiles.stylePct;
+type ProfileState = 'idle' | 'live' | 'simulating' | 'retired';
 
-export interface SimProfile {
+interface SimProfile {
   id: string;
   name: string;
   nameKey: string;
@@ -53,7 +54,7 @@ export interface SimProfile {
   chips: number;
 }
 
-export interface SimTable {
+interface SimTable {
   id: string;
   seats: Array<string | null>;
   bigBlind: number;
@@ -92,7 +93,7 @@ export interface SchedulerOptions {
   isNameTaken?: (nameKey: string) => boolean;
 }
 
-export const DEFAULT_SCHEDULER: SchedulerOptions = {
+const DEFAULT_SCHEDULER: SchedulerOptions = {
   poolSize: 48, maxConcurrent: 30, maxBacklogMs: 15 * 60_000, maxEventsPerSlice: 2_000, planEveryMs: 60_000,
   maxJoinsPerPlan: 4, maxCreatesPerPlan: 6, bigBlind: 10, logoutMs: [2 * HOUR_MS, 10 * HOUR_MS],
 };
@@ -106,7 +107,7 @@ export interface SimHand {
   results: Array<{ profileId: string; kind: 'ai'; startChips: number; endChips: number }>;
 }
 
-export type SimEvent =
+type SimEvent =
   | { type: 'created'; at: number; profileId: string; name: string }
   | { type: 'joined'; at: number; profileId: string; tableId: string }
   | { type: 'left'; at: number; profileId: string; tableId: string; reason: 'switch' | 'pause' | 'logout' | 'retired' }
@@ -129,7 +130,7 @@ function lastSundayUtc(year: number, month: number): number {
 }
 
 /** UTC offset of Europe/Berlin in ms (EU rule: CEST from last Sunday of March to last Sunday of October). */
-export function berlinOffsetMs(ms: number): number {
+function berlinOffsetMs(ms: number): number {
   const year = new Date(ms).getUTCFullYear();
   return ms >= lastSundayUtc(year, 2) && ms < lastSundayUtc(year, 9) ? 2 * HOUR_MS : HOUR_MS;
 }
@@ -203,7 +204,7 @@ function weightedArchetype(rng: RngState): Archetype {
   const entries = Object.entries(PROFILES.stylePct) as Array<[Archetype, number]>;
   let r = nextFloat(rng) * entries.reduce((s, [, w]) => s + w, 0);
   for (const [k, w] of entries) if ((r -= w) < 0) return k;
-  return entries[entries.length - 1]![0];
+  return entries[entries.length - 1][0];
 }
 
 function sortedProfiles(s: SchedulerState): SimProfile[] {
@@ -283,7 +284,7 @@ function plan(c: Ctx, t: number) {
   const ready = sortedProfiles(s).filter(p => p.state === 'idle' && p.nextActiveMs <= t)
     .sort((a, b) => a.nextActiveMs - b.nextActiveMs || (a.id < b.id ? -1 : 1));
   for (let n = 0; n < ready.length && active < target && n < o.maxJoinsPerPlan; n++, active++) {
-    const p = ready[n]!;
+    const p = ready[n];
     const open = sortedTables(s).filter(tb => tb.seats.filter(Boolean).length < TABLE.target);
     const fitting = open.filter(tb => tb.id !== p.lastTableId);
     let table = (fitting.length ? fitting : open)
@@ -317,20 +318,20 @@ function playHand(c: Ctx, table: SimTable, t: number) {
   const ids = table.seats.filter((x): x is string => x !== null);
   if (ids.length < 2) { table.nextHandMs = null; return; }
   const bb = table.bigBlind;
-  const players = ids.map(id => s.profiles[id]!);
+  const players = ids.map(id => s.profiles[id]);
   // Refill between hands (not part of the hand result), as in balancing.stacks.
   for (const p of players) if (p.chips < STACKS.refillBelowBB * bb) p.chips = STACKS.startBB * bb;
   const start = players.map(p => p.chips);
   const contest = players.length === 2 ? players : players.filter(() => nextFloat(rng) < 0.45);
   const contestants = contest.length >= 2 ? contest : players.slice(0, 2);
   const stake = Math.min(...contestants.map(p => p.chips), Math.max(bb, Math.round(bb * (1 + nextFloat(rng) * 12))));
-  const winner = contestants[nextInt(rng, 0, contestants.length - 1)]!;
+  const winner = contestants[nextInt(rng, 0, contestants.length - 1)];
   for (const p of contestants) p.chips -= stake;
   winner.chips += stake * contestants.length;
   table.handNo += 1;
   c.hands.push({
     handId: `${table.id}-h${table.handNo}`, pool: 'simulation', tableId: table.id, startedMs: t, bigBlind: bb,
-    results: players.map((p, i) => ({ profileId: p.id, kind: 'ai', startChips: start[i]!, endChips: p.chips })),
+    results: players.map((p, i) => ({ profileId: p.id, kind: 'ai', startChips: start[i], endChips: p.chips })),
   });
   for (const p of players) {
     p.handsDone += 1;

@@ -155,15 +155,16 @@
 .kd-btn.is-primary { background: var(--ink-bright); border: none; color: var(--surface-sheet); font-weight: 600; }
 .kd-btn.is-primary:hover:not(:disabled) { background: var(--white); }
 .kd-btn.is-primary:disabled { background: var(--line-strong); color: var(--ink-secondary); }
-.kd-btn.is-jade { background: rgba(76, 195, 138, 0.14); border-color: rgba(76, 195, 138, 0.32); color: var(--signal-win-soft); }
-.kd-btn.is-jade:hover:not(:disabled) { background: rgba(76, 195, 138, 0.22); border-color: rgba(76, 195, 138, 0.45); color: var(--signal-win-soft); }
+.kd-btn.is-jade { background: color-mix(in srgb, var(--signal-win) 14%, transparent); border-color: color-mix(in srgb, var(--signal-win) 32%, transparent); color: var(--signal-win-soft); }
+.kd-btn.is-jade:hover:not(:disabled) { background: color-mix(in srgb, var(--signal-win) 22%, transparent); border-color: color-mix(in srgb, var(--signal-win) 45%, transparent); color: var(--signal-win-soft); }
 .kd-btn.is-exit { color: var(--signal-loss-soft); }
-.kd-btn.is-exit:hover:not(:disabled) { background: rgba(217, 70, 58, 0.14); border-color: rgba(217, 70, 58, 0.31); color: var(--signal-loss-soft); }
-.kd-btn.is-alarm { background: var(--accent-vermilion); border-color: rgba(255, 195, 190, 0.18); color: var(--white); }
-.kd-btn.is-alarm:hover:not(:disabled) { background: var(--accent-vermilion-hover); border-color: rgba(255, 195, 190, 0.28); }
+.kd-btn.is-exit:hover:not(:disabled) { background: color-mix(in srgb, var(--signal-alarm) 14%, transparent); border-color: color-mix(in srgb, var(--signal-alarm) 31%, transparent); color: var(--signal-loss-soft); }
+.kd-btn.is-alarm { background: var(--accent-vermilion); border-color: var(--action-fold-edge); color: var(--white); }
+.kd-btn.is-alarm:hover:not(:disabled) { background: var(--accent-vermilion-hover); border-color: var(--action-fold-edge); }
 .kd-btn.is-ghost { background: transparent; border-color: transparent; color: var(--ink-secondary); }
 .kd-btn.is-ghost:hover:not(:disabled) { background: var(--wash-2); border-color: transparent; color: var(--ink-bright); }
-.kd-btn.is-ghost.is-danger:hover:not(:disabled) { background: rgba(217, 70, 58, 0.14); color: var(--signal-loss-soft); }
+.kd-btn.is-ghost.is-danger { color: var(--signal-loss-soft); }
+.kd-btn.is-ghost.is-danger:hover:not(:disabled) { background: color-mix(in srgb, var(--signal-alarm) 14%, transparent); color: var(--signal-loss-soft); }
 .kd-btn.is-sm { height: 28px; padding: 0 9px; font-size: var(--text-12); border-radius: var(--radius-ui); }
 .kd-btn.is-wide { width: 100%; }
 .kd-btn .kyoto-ui-icon { width: 15px; height: 15px; vertical-align: 0; }

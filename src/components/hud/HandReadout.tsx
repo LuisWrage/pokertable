@@ -2,10 +2,10 @@ import { useEffect, useEffectEvent, useId, useMemo, useRef, useState } from 'rea
 import { useReducedMotion } from '../../hooks/useReducedMotion';
 import { boardReadS, ownCardsReadS } from '../../config/cardMotion';
 import { useBoardLead } from '../../hooks/useSeatActionEvents';
-import type { CardCode, PublicTableState } from '../../types/protocol';
+import type { CardCode, PublicTableState } from '../../../shared/types/protocol';
 import { BEST_HAND_LEAVE_GRACE_MS, deriveBestHandHighlight } from '../../utils/bestHandHover';
 import { useDealLedger } from '../../utils/dealLedger';
-import { getHeroHandHighlight } from '../../utils/handHighlight';
+import { getHeroHandHighlight } from '../../../shared/utils/handHighlight';
 import { useHeroCardsPointer, useSetHandHighlight } from '../table/handHighlightContext';
 import { germanHandText } from './handReadoutText';
 
@@ -24,7 +24,7 @@ interface Props {
  * tap (toggle) lights exactly the cards forming the hand on the table and dims the other hero and board cards.
  * Hovering the hero's own hole cards (mouse / pen) lights the very same highlight; a running drag-to-fold hides it.
  */
-export default function HandReadout({ hole, board, tapPulseMs }: Props) {
+function HandReadout({ hole, board, tapPulseMs }: Props) {
   const res = useMemo(() => getHeroHandHighlight(hole, board), [hole, board]);
   const text = res ? germanHandText(res) : null;
   const setLit = useSetHandHighlight();

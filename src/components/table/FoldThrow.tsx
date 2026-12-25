@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import { motion, type Easing, type Transition } from 'framer-motion';
 import { useReducedMotion } from '../../hooks/useReducedMotion';
-import type { CardCode } from '../../types/protocol';
+import type { CardCode } from '../../../shared/types/protocol';
 import { soundEngine } from '../../audio/soundEngine';
 import CardFace from '../common/CardFace';
 import { CardBack, MiniBack } from './PtCard';

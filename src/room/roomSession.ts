@@ -1,5 +1,5 @@
 /** What this browser remembers about a table: who it is there, which seat it had, how it opened it. */
-import type { TableSkinId } from '../cosmetics/loadout';
+import type { TableSkinId } from '../../shared/cosmetics/loadout';
 import { deviceStore, readObject, tabStore } from '../utils/browserStorage';
 
 export const NAME_KEY = 'pokerclub:name';

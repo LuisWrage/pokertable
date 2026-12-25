@@ -5,8 +5,8 @@ import {
   type BotDecisionContext,
   type BotPosition,
   type BotStreet,
-} from '../../src/engine/botBrain';
-import type { ServerSeatState } from '../../src/engine/pokerEngine';
+} from '../../shared/engine/botBrain';
+import type { ServerSeatState } from '../../shared/engine/pokerEngine';
 import { thinkMs, varyMove } from '../botProfile';
 import { practiceMove } from '../botSkill';
 import type { PlayerMeta } from './model';

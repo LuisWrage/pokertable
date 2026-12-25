@@ -1,8 +1,8 @@
-import { BADGE_SRC, CHIP_SKIN_SRC, DECK_BACK_SRC, RIM_SRC, STICKERS, TABLE_SKIN_IDS, tableArt, THROW_ART } from '../cosmetics/loadout';
-import { CARD_BACK_SOURCES, EMBLEM_SRC, STONE_SRC, STOOL_SRC } from '../config/assets';
+import { BADGE_SRC, CHIP_SKIN_SRC, DECK_BACK_SRC, RIM_SRC, STICKERS, TABLE_SKIN_IDS, tableArt, THROW_ART } from '../../shared/cosmetics/loadout';
+import { CARD_BACK_SOURCES, EMBLEM_SRC, STONE_SRC, STOOL_SRC } from '../../shared/config/assets';
 import { cardSrc } from '../components/common/game';
 import type { SuitColors } from '../cosmetics/suitColors';
-import type { CardCode } from '../types/protocol';
+import type { CardCode } from '../../shared/types/protocol';
 import { CHIP_DENOMINATIONS, KYOTO_CLAY_CHIPS } from './chipBreakdown';
 
 /** The preloaded pictures stay referenced, so the browser does not drop them again before they are dealt. */

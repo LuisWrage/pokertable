@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { LessonId } from '../src/croupier/lessons';
-import { ASK, lessonWords, topicWords, type Topic, type Words } from '../src/croupier/words';
-import type { PublicTableState } from '../src/types/protocol';
+import { ASK, lessonWords, topicWords, type Topic, type Words } from '../src/croupier/lessonWords';
+import type { PublicTableState } from '../shared/types/protocol';
 import { handOver, handState, seatAt } from './support/handState';
 
 const fmt = (n: number) => n.toLocaleString('de-DE');
@@ -42,7 +42,7 @@ describe('what Floppy says fits the table', () => {
 
   it('tells ranked newcomers that these hands do not count', () => {
     expect(says('hello', handState(), true).text).toContain('zählen noch nicht');
-    expect(says('hello', handState()).text).not.toContain('Rangpunkte');
+    expect(says('hello', handState()).text).not.toContain('Ranking Points');
   });
 
   it('answers every tap in short sentences without dashes or arrows', () => {

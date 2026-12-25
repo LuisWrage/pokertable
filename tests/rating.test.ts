@@ -20,7 +20,7 @@ function hand(players: Array<[string, number]>, at: number, over: Partial<Rating
     ...over,
   };
 }
-const posted = (fx: RatingEffect[]) => fx.filter(e => e.type === 'blockPosted') as Extract<RatingEffect, { type: 'blockPosted' }>[];
+const posted = (fx: RatingEffect[]) => fx.filter(e => e.type === 'blockPosted');
 
 describe('draft-tanh-v1 math (examples from the V3 handover)', () => {
   it('K=16, ten hands, equal strength and 0 BB gives exactly 0', () => {
@@ -71,7 +71,7 @@ describe('seasons and ranking', () => {
   it('shares ranks on ties and cuts percentiles to whole places', () => {
     const field = Array.from({ length: 20 }, (_, i) => ({ playerId: `p${String(i).padStart(2, '0')}`,
       ratingMilli: 1_500_000 - i * 1000, hands: 100 }));
-    field[1]!.ratingMilli = field[0]!.ratingMilli; // tie for first place
+    field[1].ratingMilli = field[0].ratingMilli; // tie for first place
     field.push({ playerId: 'few', ratingMilli: 9_999_000, hands: 99 }); // below minimum hands
     const ranked = rankSeason(field);
     expect(ranked).toHaveLength(20);
@@ -82,8 +82,8 @@ describe('seasons and ranking', () => {
       'badge_season_10', 'badge_season_10', 'badge_season_25', 'badge_season_25', 'badge_season_25', null]);
     expect(rankSeason(field.slice(0, 3)).every(r => r.badge === null)).toBe(true); // small field: nobody
     const hundred = Array.from({ length: 100 }, (_, i) => ({ playerId: `q${i}`, ratingMilli: 2_000_000 - i, hands: 150 }));
-    expect(rankSeason(hundred)[0]!.badge).toBe('badge_season_01');
-    expect(rankSeason(hundred)[1]!.badge).toBe('badge_season_10');
+    expect(rankSeason(hundred)[0].badge).toBe('badge_season_01');
+    expect(rankSeason(hundred)[1].badge).toBe('badge_season_10');
   });
 });
 
@@ -94,7 +94,7 @@ describe('RatingEngine blocks', () => {
     expect(e.applyHand(hand([['a', 0], ['b', 0]], T0, { pool: 'simulation' }))).toMatchObject({ reason: 'pool' });
     expect(e.applyHand(hand([['a', 0], ['b', 0]], T0, { serverConfirmed: false }))).toMatchObject({ reason: 'unconfirmed' });
     const mixed = hand([['a', 0], ['b', 0]], T0);
-    mixed.players[1]!.kind = 'ai';
+    mixed.players[1].kind = 'ai';
     expect(e.applyHand(mixed)).toMatchObject({ status: 'ignored', reason: 'non-human' });
     expect(e.applyHand(hand([['a', 0]], T0))).toMatchObject({ reason: 'too-few' });
     expect(e.applyHand(hand([['a', 0], ['b', 0]], SEASON_ANCHOR_MS - 1))).toMatchObject({ reason: 'no-season' });
@@ -135,7 +135,7 @@ describe('RatingEngine blocks', () => {
       const e = new RatingEngine();
       for (let i = 0; i < 10; i++) {
         const players: Array<[string, number]> = [['a', 20], ['b', -20]];
-        e.applyHand(hand(order === 'ab' ? players : [players[1]!, players[0]!], T0 + i * 1000, { eventId: `x${i}` }));
+        e.applyHand(hand(order === 'ab' ? players : [players[1], players[0]], T0 + i * 1000, { eventId: `x${i}` }));
       }
       return [e.ratingOf('a'), e.ratingOf('b')];
     };
@@ -144,8 +144,8 @@ describe('RatingEngine blocks', () => {
     expect(a).toBeGreaterThan(START_MILLI);
     expect(b).toBeLessThan(START_MILLI);
     // K=32, 10 hands, +2 BB each = +20 BB -> S = (1 + tanh(20 / 50)) / 2, E = 0.5
-    expect(a! - START_MILLI).toBe(Math.round(32 * ((1 + Math.tanh(0.4)) / 2 - 0.5) * 1000));
-    expect(b! - START_MILLI).toBe(-(a! - START_MILLI));
+    expect(a - START_MILLI).toBe(Math.round(32 * ((1 + Math.tanh(0.4)) / 2 - 0.5) * 1000));
+    expect(b - START_MILLI).toBe(-(a - START_MILLI));
   });
 
   it('rounds only at block end', () => {
@@ -231,7 +231,7 @@ describe('RatingEngine season boundary', () => {
     let t = T0;
     for (let round = 0; round < 110; round++) {
       for (let i = 0; i < names.length; i += 2) {
-        e.applyHand(hand([[names[i]!, 12 - i], [names[i + 1]!, i - 12]], (t += 1000)));
+        e.applyHand(hand([[names[i], 12 - i], [names[i + 1], i - 12]], (t += 1000)));
       }
     }
     e.applyHand(hand([['casual1', 5], ['casual2', -5]], t + 1000));
@@ -240,7 +240,7 @@ describe('RatingEngine season boundary', () => {
     const { result, effects } = e.closeSeason(0, end + DAY_MS);
     expect(result.standings).toHaveLength(12);
     expect(result.standings.map(s => s.playerId)).not.toContain('casual1');
-    expect(result.standings[0]!.rank).toBe(1);
+    expect(result.standings[0].rank).toBe(1);
     // 12 players: top 10 % -> 1 place, top 25 % -> 3 places
     const badges = effects.filter(f => f.type === 'badge');
     expect(badges.map(b => (b.type === 'badge' ? b.row.item_id : ''))).toEqual(

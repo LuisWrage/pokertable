@@ -6,7 +6,7 @@
  */
 import { useEffect, useLayoutEffect, useSyncExternalStore } from 'react';
 import { prefersReducedMotion } from '../hooks/useReducedMotion';
-import type { PublicTableState } from '../types/protocol';
+import type { PublicTableState } from '../../shared/types/protocol';
 
 /** Size of a table that has stepped back. */
 export const BACK_SCALE = 0.88;
@@ -84,7 +84,7 @@ export const controlsOf = (room: Element) => [...room.querySelectorAll(`:scope >
 
 /** The tap answers at once: the table steps back while the next one is looked for. Returns the way back, if there is none. */
 export function stepBack(): () => void {
-  const room = roomOnScreen();
+  const room = roomOnScreen(swipe?.leaving);
   if (!room || prefersReducedMotion()) return () => undefined;
   const steps = tablesOf(room).map((table) => table.animate([{}, { scale: BACK_SCALE }], { duration: BACK_MS, easing: GLIDE, fill: 'both' }));
   return () => {
@@ -97,7 +97,7 @@ export function stepBack(): () => void {
 
 /** Still picture of the room on the screen, with every light and card exactly where it is now. */
 export function pictureOfRoom(): HTMLElement | null {
-  const room = roomOnScreen();
+  const room = roomOnScreen(swipe?.leaving);
   if (!room) return null;
   const originals = [...room.querySelectorAll('*')];
   const running = room.getAnimations({ subtree: true });

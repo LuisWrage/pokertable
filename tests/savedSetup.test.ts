@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { PokerTable } from '../party/pokerTable';
 import type { SavedSetup, SetupStore } from '../party/roomConfig';
-import type { ClientMessage, ServerMessage } from '../src/types/protocol';
+import type { ClientMessage, ServerMessage } from '../shared/types/protocol';
 
 /** Storage of one room; every `open()` is the same room after a server restart. */
 function room(code = 'CLUB-SAVED') {

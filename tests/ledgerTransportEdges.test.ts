@@ -23,7 +23,7 @@ function hand(n: number, ids = ['A', 'B'], instanceId = 'room'): SettleInput {
     return { playerId, visitId: 'v' + playerId, startChips, committed: 1, returned: 0, endChips: startChips + (i ? 1 : -1), showdown: true };
   });
   return { instanceId, handId: 'h' + n, pool: 'practice', bigBlind: 10, startedMs: T + n * 100, settledMs: T + n * 100 + 10,
-    results, awards: [{ potNo: 0, playerId: ids[1]!, chips: 2 }],
+    results, awards: [{ potNo: 0, playerId: ids[1], chips: 2 }],
     stacks: Object.fromEntries(results.map(r => [r.playerId, r.endChips])) };
 }
 const withContext = (h: SettleInput, kinds: Record<string, 'human' | 'ai'> = {}): SettleInput => ({
@@ -44,12 +44,12 @@ describe('transport edge cases', () => {
     const { room, db, send } = fixture();
     settleHand(room, hand(1), T);
     settleHand(room, hand(2), T);
-    const two = rows<{ payload: string }>(room.db, "SELECT payload FROM settlement_outbox WHERE seq = 2")[0]!.payload;
+    const two = rows<{ payload: string }>(room.db, "SELECT payload FROM settlement_outbox WHERE seq = 2")[0].payload;
     room.sql.exec('UPDATE settlement_outbox SET payload = ? WHERE seq = 1', two);
     await runTransport(room, T, send);
     expect(rows(db.db, 'SELECT count(*) n FROM hands')).toEqual([{ n: 0 }]);
     expect(outboxStatus(room, T)).toMatchObject({ pending: 2, halted: [{ reason: 'review' }] });
-    expect(outboxStatus(room, T).halted[0]!.detail).toMatch(/local integrity/);
+    expect(outboxStatus(room, T).halted[0].detail).toMatch(/local integrity/);
   });
 
   it('a head without its room receipt halts instead of disappearing from the queue', async () => {
@@ -58,7 +58,7 @@ describe('transport edge cases', () => {
     room.sql.exec('DELETE FROM room_settlements');
     const run = await runTransport(room, T, send);
     expect(run.sent).toBe(1);
-    expect(outboxStatus(room, T).halted[0]!.detail).toMatch(/receipt missing/);
+    expect(outboxStatus(room, T).halted[0].detail).toMatch(/receipt missing/);
   });
 
   it('the losing delivery leaves instance, players, visits and seasons exactly as before', async () => {
@@ -93,7 +93,7 @@ describe('transport edge cases', () => {
     const before = ledgerCounts(db);
     await runTransport(room, T, send);
     expect(outboxStatus(room, T).halted[0]).toMatchObject({ reason: 'review' });
-    expect(outboxStatus(room, T).halted[0]!.detail).toMatch(/no free seat/);
+    expect(outboxStatus(room, T).halted[0].detail).toMatch(/no free seat/);
     expect(ledgerCounts(db)).toEqual(before);
   });
 
@@ -109,7 +109,7 @@ describe('transport edge cases', () => {
       settleHand(room, { ...base, context: { ...base.context!, ...ctx } as never }, T);
       const run = await runTransport(room, T, send);
       expect(run.nextAlarmMs).toBeNull();
-      expect(outboxStatus(room, T).halted[0]!.detail).toMatch(/invalid context/);
+      expect(outboxStatus(room, T).halted[0].detail).toMatch(/invalid context/);
       expect(rows(db.db, 'SELECT count(*) n FROM players')).toEqual([{ n: 0 }]);
     }
     const { db } = fixture();

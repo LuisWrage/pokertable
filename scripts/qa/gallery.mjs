@@ -1,16 +1,19 @@
 /**
  * One picture of every main screen in every supported size, for before/after comparisons and design reviews.
- *   node scripts/qa/gallery.mjs [WxH,...|all] [scene,...|all] [tag]        scene "blueprint": the drawn benchmark
+ *   node scripts/qa/gallery.mjs [WxH,...|all] [scene,...|all] [tag] [read]   scene "blueprint": the drawn benchmark
+ * "read" also measures every text against what lies behind it and looks for buttons without a name (contrast.mjs).
  * Pictures land in <QA_OUT>/<tag>/<scene>/<WxH>.png. A page error or a missing screen fails the run.
  * QA_LANES (default 3) pages work side by side; QA_DPR=2 takes the desktop sizes sharp, for pictures a person looks at.
  */
 import { launch, openPage, MockRoom, BASE, riggedDeck, raiseThenFold, defaultPolicy, settle, shot } from './harness.mjs';
+import { hardToRead } from './contrast.mjs';
 import { CAREER, FRIENDS, ME, member, mockSocial, NOBODY, SIGNED_IN } from './social-mock.mjs';
 
 const ALL_SIZES = '360x740,375x667,393x852,402x874,440x956,667x375,844x390,852x393,956x440,768x1024,1024x768,1280x720,1366x768,1440x900,1920x1080,2560x1440';
 const arg = (i, all) => (!process.argv[i] || process.argv[i] === 'all' ? all : process.argv[i]);
 const sizes = arg(2, ALL_SIZES).split(',').map((s) => s.split('x').map(Number));
 const tag = process.argv[4] ?? 'gallery';
+const measuresText = process.argv[5] === 'read';
 
 const LONG = ['Maximilian-Alexan', 'Dr. Friederike W.', 'xX_RiverRat_Xx99', 'Jo', 'Wolfgang Amadeus', 'Li', 'Bartholomäus K.', 'Ann-Kathrin'].map((n) => n.slice(0, 16));
 const press = async (page, selector) => {
@@ -37,7 +40,7 @@ async function lobby(ctx, { seed, account, challenges, social } = {}) {
   await page.route('**/api/account/me', (r) => r.fulfill(account ? { json: account } : { status: 404, json: { error: 'ACCOUNTS_OFF' } }));
   await page.route('**/api/challenges', (r) => r.fulfill(challenges ? { json: challenges } : { status: 404, json: { error: 'ACCOUNTS_OFF' } }));
   await page.route('**/api/match/**', (r) => r.fulfill({ status: 404, json: { error: 'MATCH_OFF' } }));
-  if (social) await mockSocial(page, social);
+  if (social || account?.account) await mockSocial(page, { account: account ?? undefined, ...social });
   await page.addInitScript(() => {
     localStorage.setItem('kyoto_competitive_profile_v1', JSON.stringify({ playerId: 'qa', displayName: 'Layouttest', rp: 340, sessionsPlayed: 21, handsPlayed: 612, netBbTotal: 88.5 }));
     localStorage.setItem('pokerclub:name', 'Layouttest');
@@ -117,7 +120,7 @@ const SCENES = {
   'three-choice': async (ctx) => (await threeCardTable(ctx)).page,
   'three-choice-other': async (ctx) => {
     const { room, page } = await threeCardTable(ctx);
-    room.patch = (st) => ({ ...st, dealerSeatIndex: 2, dealChoice: { seatIndex: 2, playerId: st.seats[2].playerId, deadlineTs: st.dealChoice.deadlineTs } });
+    room.patch = (st) => ({ ...st, dealerSeatIndex: 2, dealChoice: st.dealChoice && { ...st.dealChoice, seatIndex: 2, playerId: st.seats[2].playerId } });
     room.resend();
     await settle(page, 900);
     return page;
@@ -188,7 +191,7 @@ const SCENES = {
   'lobby-account': async (ctx) => { const page = await lobby(ctx, { account: GUEST }); await press(page, '[data-qa="account"]'); await settle(page, 900); return page; },
   'lobby-summary': async (ctx) => {
     const page = await lobby(ctx, { seed: () => sessionStorage.setItem('kyoto_comp_summary', JSON.stringify({
-      settlement: { roomCode: 'COMP-BASALT-QA234', tierId: 'basalt', reason: 'leave', buyInTotal: 1500, payoutChips: 2380, netChips: 880, activeHandsPlayed: 14, requiredActiveHands: 6, commitmentFulfilled: true, escrowRp: 18, escrowForfeited: 0, rpDeduction: 0, rpDelta: 18, penaltyApplied: false, severity: 'none', strikeCount: 0, newLockDurationMs: 0 },
+      settlement: { roomCode: 'COMP-BASALT-QA234', tierId: 'basalt', reason: 'leave', buyInTotal: 1500, payoutChips: 2380, netChips: 880, activeHandsPlayed: 24, requiredActiveHands: 18, commitmentFulfilled: true, escrowRp: 18, escrowForfeited: 0, rpDeduction: 0, rpDelta: 18, penaltyApplied: false, severity: 'none', strikeCount: 0, newLockDurationMs: 0 },
       rpBefore: 340, rpAfter: 358, bankrollAfter: 10880, lockedUntil: null })) });
     await settle(page, 1500);
     return page;
@@ -277,6 +280,48 @@ const SCENES = {
     await settle(page, 2600);
     return page;
   },
+  /** Everything a stool can wear at once, on the green table, with bets of nine chip sets and names of full length. */
+  'table-dressed': async (ctx) => {
+    const wear = {
+      rim: ['rim_silber', 'rim_bronze', 'rim_gold', 'rim_platin', 'rim_diamant', 'rim_meister'], frame: ['frame_bamboo', 'frame_vermilion', 'frame_indigo_ink', 'frame_copper'],
+      chips: [undefined, 'chips_copper_ivory', 'chips_pearl', 'chips_snow', 'chips_sumi_lacquer'], badge: ['badge_royal_flush', undefined, 'badge_tea_master', undefined, 'badge_origami'],
+      title: [undefined, 'title_night_owl', undefined, 'title_quiet_shark'],
+    };
+    const { page } = await table(ctx, { seats: 9, room: extremeRoom, policy: raiseThenFold(1000000), before: (room) => {
+      room.table.debugServerState().seats.forEach((s, i) => { for (const [slot, looks] of Object.entries(wear)) { const look = looks[i % looks.length]; if (look) s[slot] = look; } });
+      room.patch = (st) => ({ ...st, config: { ...st.config, tableSkinId: 'table_heritage_green' } });
+    } });
+    return page;
+  },
+  'table-lost': async (ctx) => {
+    const { page, room } = await table(ctx, { seats: 6 });
+    await page.routeWebSocket(/\/parties\/main\//, (ws) => ws.close({ code: 1006 }));
+    room.pageConns.get(room.pageConnId).close({ code: 1012 });
+    await settle(page, 2600);
+    return page;
+  },
+  'table-gone': async (ctx) => {
+    const page = await ctx.open();
+    await page.routeWebSocket(/\/parties\/main\//, (ws) => ws.close({ code: 1013, reason: 'room full' }));
+    await page.goto(`${BASE}/room/CLUB-QA234`);
+    await settle(page, 1600);
+    return page;
+  },
+  /** The first explanation of Floppy, before the first decision of a new player. */
+  'table-floppy': async (ctx) => {
+    const page = await ctx.open({ floppy: 'explains' });
+    const room = await new MockRoom({ seats: 6, decks: [riggedDeck([['KS', 'QC'], ['8H', '8C'], ['JS', 'TC'], ['5C', '6C'], ['4S', '3S'], ['7D', '7S']], ['KH', '7C', '4D', '2S', 'JC'])] }).init();
+    await page.addInitScript(() => localStorage.setItem('pokerclub:croupier', JSON.stringify({ hands: 0, understood: false, seen: [], on: true })));
+    await room.attach(page);
+    await page.goto(`${BASE}/room/CLUB-QA234`);
+    await page.waitForSelector('.kyoto-stage, [data-qa="portrait-table"]', { timeout: 15000 });
+    await room.fill(0, 5);
+    await room.seatHero(0, 'Pia');
+    await room.start();
+    await page.waitForSelector('.croupier-note', { timeout: 15000 });
+    await settle(page, 1500);
+    return page;
+  },
   'table-menu': async (ctx) => { const { page } = await table(ctx); await press(page, MENU); await settle(page, 800); return page; },
   'table-host': async (ctx) => {
     const { page, room } = await table(ctx, { hero: false, fill: 0, start: false });
@@ -308,6 +353,9 @@ const blueprint = async (ctx) => {
   return page;
 };
 
+/** A page that never answers fails its own scene, not the whole run. */
+const inTime = (step) => Promise.race([step, new Promise((_, no) => { setTimeout(() => no(new Error('no answer within 45 s')), 45_000).unref(); })]);
+
 const wanted = arg(3, Object.keys(SCENES).join(',')).split(',');
 const jobs = wanted.flatMap((name) => sizes.map(([w, h]) => ({ name, w, h })));
 const fails = [];
@@ -317,17 +365,18 @@ async function lane() {
     const { name, w, h } = job;
     const id = `${w}x${h}`;
     const pages = [];
-    const ctx = { id, open: async () => { const p = await openPage(browser, { w, h, dpr: Number(process.env.QA_DPR) || (w > 1000 ? 1 : 2) }); pages.push(p); return p; } };
+    const ctx = { id, open: async (more = {}) => { const p = await openPage(browser, { w, h, dpr: Number(process.env.QA_DPR) || (w > 1000 ? 1 : 2), ...more }); pages.push(p); return p; } };
     try {
-      const page = await { ...SCENES, blueprint }[name](ctx);
-      await shot(page, `${tag}/${name}/${id}`);
+      const page = await inTime({ ...SCENES, blueprint }[name](ctx));
+      await inTime(shot(page, `${tag}/${name}/${id}`));
+      if (measuresText) fails.push(...(await inTime(hardToRead(page))).map((line) => `${name} ${id}: ${line}`));
       const errors = page.errors.filter((e) => !/404/.test(e));
       if (errors.length) fails.push(`${name} ${id}: ${errors[0].slice(0, 160)}`);
     } catch (e) {
       fails.push(`${name} ${id}: ${String(e).split('\n')[0].slice(0, 200)}`);
       if (pages[0]) await shot(pages[0], `${tag}/${name}/${id}-FAILED`).catch(() => {});
     }
-    for (const p of pages) await p.context().close();
+    for (const p of pages) await inTime(p.context().close()).catch(() => fails.push(`${name} ${id}: the page does not close`));
   }
 }
 await Promise.all(Array.from({ length: Number(process.env.QA_LANES ?? 3) }, lane));

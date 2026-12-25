@@ -1,9 +1,9 @@
-import { KEEPSAKES } from '../src/challenges/keepsakes';
-import { sanitizeLoadout } from '../src/cosmetics/loadout';
-import type { ClientMessage, CompetitiveJoinInfo, PlayerActionType } from '../src/types/protocol';
+import { KEEPSAKES } from '../shared/challenges/keepsakes';
+import { sanitizeLoadout } from '../shared/cosmetics/loadout';
+import type { ClientMessage, CompetitiveJoinInfo, PlayerActionType } from '../shared/types/protocol';
 
 /** Hard cap for inbound frames — every legit ClientMessage is far below this. */
-export const MAX_MESSAGE_BYTES = 2048;
+const MAX_MESSAGE_BYTES = 2048;
 
 export type ParseResult =
   | { ok: true; msg: ClientMessage }
@@ -59,11 +59,12 @@ export function parseClientMessage(raw: unknown): ParseResult {
           type: 'seat:join',
           seatIndex: m.seatIndex,
           name: m.name,
-          playerId: m.playerId as string | undefined,
-          seatToken: m.seatToken as string | undefined,
-          password: m.password as string | undefined,
+          playerId: m.playerId,
+          seatToken: m.seatToken,
+          password: m.password,
           ...(competitive ? { competitive } : {}),
           ...(typeof m.matchReservationId === 'string' ? { matchReservationId: m.matchReservationId } : {}),
+          ...(m.anySeat === true ? { anySeat: true } : {}),
           ...(m.loadout !== undefined ? { loadout: sanitizeLoadout(m.loadout, KEEPSAKES) } : {}),
         },
       };
@@ -87,7 +88,7 @@ export function parseClientMessage(raw: unknown): ParseResult {
           handId: m.handId,
           actionSeq: m.actionSeq,
           action: m.action as PlayerActionType,
-          amount: m.amount as number | undefined,
+          amount: m.amount,
         },
       };
     case 'game:showCards':
@@ -97,7 +98,7 @@ export function parseClientMessage(raw: unknown): ParseResult {
       if (m.mode === 'one' && m.cardIndex === undefined) return bad('Show One braucht cardIndex.');
       return {
         ok: true,
-        msg: { type: 'game:showCards', handId: m.handId, mode: m.mode, cardIndex: m.cardIndex as 0 | 1 | undefined },
+        msg: { type: 'game:showCards', handId: m.handId, mode: m.mode, cardIndex: m.cardIndex },
       };
     case 'table:chooseDeal':
       if (m.cards !== 2 && m.cards !== 3) return bad('cards muss 2 oder 3 sein.');

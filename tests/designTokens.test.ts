@@ -36,17 +36,19 @@ describe('design tokens', () => {
         if (isBrandRule(line) || isStartValue(line)) continue;
         const hex = line.match(/#[0-9a-fA-F]{6}\b/g);
         if (hex?.length) loose.push(`${name}: ${line.trim()}`);
+        // Shares of a named colour are mixed from it. Plain black shadow and plain white light need no name.
+        for (const [part, r, g, b] of line.matchAll(/rgba?\((\d+),\s*(\d+),\s*(\d+)[^)]*\)/g)) if (!(r === g && g === b && (r === '0' || r === '255'))) loose.push(`${name}: ${part}`);
       }
     }
     // The card back repeats its inlined picture's ground colour.
     expect(loose).toEqual(['cards.css: background: #1B2A3C']);
   });
 
-  it('layers above the table come from the shared scale', () => {
+  it('a layer number stands in one of the two lists, inside a piece only 1, 2 and 3', () => {
     const loose: string[] = [];
     for (const [name, css] of styles) {
       if (name === 'design-tokens.css' || name === 'table.css') continue;
-      for (const match of css.matchAll(/z-index:\s*(\d+)/g)) if (Number(match[1]) >= 50) loose.push(`${name}: ${match[0]}`);
+      for (const match of css.matchAll(/z-index:\s*(\d+)/g)) if (Number(match[1]) > 3) loose.push(`${name}: ${match[0]}`);
     }
     expect(loose).toEqual([]);
   });

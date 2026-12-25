@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { createProfile, profileName, shouldLeave, thinkMs, varyMove } from '../party/botProfile';
-import { createSeededRng, type BotDecisionContext } from '../src/engine/botBrain';
+import { randomFrom } from '../shared/utils/seededRandom';
+import { type BotDecisionContext } from '../shared/engine/botBrain';
 
 const context: BotDecisionContext = {
   style: 'tag', holeCards: ['AS','KS'], board: [], street: 'preflop', pot: 500,
@@ -9,7 +10,7 @@ const context: BotDecisionContext = {
 };
 describe('table personas', () => {
   it('draws the configured mix, unique cosmetics and session lifetimes', () => {
-    const rng = createSeededRng(70);
+    const rng = randomFrom(70);
     const mix = { tag: 0, lag: 0, nit: 0, casual: 0 };
     const seen = new Set<string>();
     for (let i = 0; i < 3000; i++) {
@@ -36,7 +37,7 @@ describe('table personas', () => {
   });
 
   it('protects the shot clock and does not change all-in intent or reopen betting', () => {
-    const rng = createSeededRng(27);
+    const rng = randomFrom(27);
     const p = createProfile(rng, 0, true);
     const move = { action: 'raise', amount: 300, weight: 'hard' } as const;
     expect(thinkMs(move, context, p, 1000, rng)).toBe(750);

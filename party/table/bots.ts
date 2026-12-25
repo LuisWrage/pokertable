@@ -1,4 +1,4 @@
-import type { CompetitiveTier } from '../../src/competitive/tiers';
+import type { CompetitiveTier } from '../../shared/competitive/tiers';
 import { lookForBot, rimForPersona } from '../botLook';
 import { between, createProfile, playsLike } from '../botProfile';
 import { skillFor } from '../botSkill';

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { fits, isPlaying, nextLesson, type LessonId, type Scene } from '../src/croupier/lessons';
-import type { PublicTableState } from '../src/types/protocol';
+import type { PublicTableState } from '../shared/types/protocol';
 import { handOver, handState, seatAt } from './support/handState';
 
 const scene = (state: PublicTableState, seen: LessonId[] = [], finished = false): Scene => ({ state, me: state.seats[0]!, seen: new Set(seen), finished, learning: true });

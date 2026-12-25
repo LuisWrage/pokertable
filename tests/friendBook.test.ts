@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vitest';
-import { SEASON_CAST } from '../src/competitive/seasonField';
+import { SEASON_CAST } from '../shared/competitive/seasonField';
 import { FriendBook, forgetFriends, keyOfPerson, MAX_ASKED, MAX_FRIENDS, REFUSED_MS, type Person } from '../worker/friendBook';
 import { addAccount } from './support/account';
 import { rows, sqliteD1, type FakeD1 } from './support/sqlite';
@@ -25,9 +25,9 @@ describe('a request to a person', () => {
     expect(await book.ask('ana', person('ben'), false, NOW)).toBe('already');
     expect([await list('ana'), await list('ben')]).toEqual([['ben sent'], ['ana received']]);
     const [request] = await book.list('ben', NOW);
-    expect(await book.answer('ben', request!.id, true, NOW + 5)).toBe('ana');
+    expect(await book.answer('ben', request.id, true, NOW + 5)).toBe('ana');
     expect([await list('ana'), await list('ben')]).toEqual([['ben friend'], ['ana friend']]);
-    expect(await book.answer('ben', request!.id, true, NOW + 6)).toBeNull();
+    expect(await book.answer('ben', request.id, true, NOW + 6)).toBeNull();
   });
 
   it('that crosses the one of the other is a yes', async () => {
@@ -39,23 +39,23 @@ describe('a request to a person', () => {
   it('with a no may come again after some days, or from the other side at once', async () => {
     const refuse = async () => {
       await book.ask('ana', person('ben'), false, NOW);
-      await book.answer('ben', (await book.list('ben', NOW))[0]!.id, false, NOW);
+      await book.answer('ben', (await book.list('ben', NOW))[0].id, false, NOW);
     };
     await refuse();
     expect([await list('ana'), await list('ben')]).toEqual([['ben refused'], []]);
     expect(await book.ask('ana', person('ben'), false, NOW + REFUSED_MS - 1)).toBe('refused');
     expect(await book.ask('ben', person('ana'), false, NOW + 1)).toBe('sent');
     expect([await list('ana'), await list('ben')]).toEqual([['ben received'], ['ana sent']]);
-    await book.answer('ana', (await book.list('ana', NOW))[0]!.id, false, NOW);
+    await book.answer('ana', (await book.list('ana', NOW))[0].id, false, NOW);
     expect(await book.ask('ben', person('ana'), false, NOW + REFUSED_MS)).toBe('sent');
   });
 
   it('can only be answered by the one who was asked', async () => {
     await book.ask('ana', person('ben'), false, NOW);
-    const { id } = (await book.list('ben', NOW))[0]!;
+    const { id } = (await book.list('ben', NOW))[0];
     expect(await book.answer('cem', id, true, NOW)).toBeNull();
     expect(await book.answer('ana', id, true, NOW)).toBeNull();
-    expect(await book.answer('ana', (await book.list('ana', NOW))[0]!.id, true, NOW)).toBeNull();
+    expect(await book.answer('ana', (await book.list('ana', NOW))[0].id, true, NOW)).toBeNull();
     expect(await book.remove('cem', id)).toBeNull();
     expect(await list('ben')).toEqual(['ana received']);
   });
@@ -105,8 +105,8 @@ describe('a request to a simulated player', () => {
     await book.ask('ana', sim('Kuro77', 612), true, NOW);
     await book.ask('ana', sim(listed, 1), true, NOW + 1);
     const [met, ranked] = await book.list('ana', NOW);
-    expect(met!.rp).toBe(612);
-    expect(ranked!.rp).toBeGreaterThan(1);
+    expect(met.rp).toBe(612);
+    expect(ranked.rp).toBeGreaterThan(1);
   });
 });
 
@@ -122,7 +122,7 @@ describe('a list', () => {
     expect(await book.remove('ana', (await book.list('ana', NOW)).find((r) => r.person.name === 'ben')!.id)).toBe('ben');
     expect([await list('ana'), await list('ben'), await list('cem')]).toEqual([['cem friend'], [], ['ana friend']]);
     await book.ask('ben', sim('Mina'), true, NOW);
-    expect(await book.remove('ben', (await book.list('ben', NOW))[0]!.id)).toBeNull();
+    expect(await book.remove('ben', (await book.list('ben', NOW))[0].id)).toBeNull();
     expect(await list('ben')).toEqual([]);
   });
 

@@ -1,11 +1,11 @@
 import { useEffect, useState } from 'react';
 import { readJoinIntent } from '../../competitive/clientSession';
-import { strikesInWindow } from '../../competitive/competitiveEngine';
+import { strikesInWindow } from '../../../shared/competitive/competitiveEngine';
 import { exitTerms } from '../../competitive/exitTerms';
-import type { CompetitiveTier } from '../../competitive/tiers';
+import type { CompetitiveTier } from '../../../shared/competitive/tiers';
 import { useCompetitiveProfile } from '../../hooks/useCompetitiveProfile';
 import type { RoomConnection } from '../../hooks/useRoomConnection';
-import type { PublicSeatState, PublicTableState } from '../../types/protocol';
+import type { PublicSeatState, PublicTableState } from '../../../shared/types/protocol';
 import AfkKickPopover from './AfkKickPopover';
 import CompetitiveExitModal from './CompetitiveExitModal';
 import PresenceOverlay from './PresenceOverlay';

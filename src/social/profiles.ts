@@ -1,7 +1,7 @@
 /** The numbers of a player window. An answer is shown again at once for a while, and asked for anew behind it. */
 import { useEffect, useState } from 'react';
 import { askServer } from '../utils/ownServer';
-import type { PlayerProfile, PlayerRef, Relation, SocialState } from './types';
+import type { PlayerProfile, PlayerRef, Relation, SocialState } from '../../shared/social/types';
 
 const KEPT = 40;
 const known = new Map<string, PlayerProfile>();

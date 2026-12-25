@@ -1,4 +1,4 @@
-import type { PlayerActionType } from '../types/protocol';
+import type { PlayerActionType } from '../../shared/types/protocol';
 import type { ActionOptions } from '../components/common/game';
 import type { DraggedBetResolution } from './betRounding';
 

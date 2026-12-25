@@ -9,6 +9,7 @@
  */
 import { ACCOUNT_HEADER, ACCOUNT_UNREACHABLE, json } from '../party/http';
 import { accountsEnabled, type AccountEnv } from './accounts';
+import { overBudget } from './addressBudget';
 import { logFailure } from './logFailure';
 import { profileOf, readRef, type PlayersEnv } from './players';
 import type { MatchEnv } from './matchDirectory';
@@ -51,10 +52,21 @@ export async function forgetSocially(env: SocialEnv, account: string): Promise<v
   }
 }
 
-async function profile(request: Request, url: URL, env: PlayersEnv, account: string | null): Promise<Response> {
+/** Somebody signed out: their open pages show nothing any more unless they are signed in on their own. */
+export async function signedOutSocially(env: SocialEnv, account: string): Promise<void> {
+  try {
+    await env.SocialHub?.get(env.SocialHub.idFromName('global')).signedOut(account);
+  } catch (err) {
+    logFailure('social_sign_out_failed', err);
+  }
+}
+
+async function profile(request: Request, url: URL, env: SocialEnv & PlayersEnv, account: string | null): Promise<Response> {
   if (request.method !== 'GET') return fail('METHOD_NOT_ALLOWED', 405);
   const ref = readRef(url.searchParams.has('me') ? 'me' : Object.fromEntries(url.searchParams));
   if (!ref) return fail('BAD_REQUEST', 400);
+  const wait = await overBudget(request, env, 'looks');
+  if (wait) return wait;
   const found = await profileOf(env, ref, account, Date.now());
   return found ? json({ profile: found }) : fail('NOBODY', 410);
 }

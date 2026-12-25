@@ -2,16 +2,16 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { PokerTable } from '../party/pokerTable';
 import { CLOSE_CODES, LIMITS, type TableTimings } from '../party/table/options';
 import { parseClientMessage } from '../party/clientMessages';
-import { createCasualEconomyAdapter } from '../src/engine/economyHooks';
-import { createShuffledDeck } from '../src/engine/pokerEngine';
-import type { CompletedHandRecord, EconomyAdapter } from '../src/types/economy';
+import { createCasualEconomyAdapter } from '../shared/engine/economyHooks';
+import { createShuffledDeck } from '../shared/engine/pokerEngine';
+import type { CompletedHandRecord, EconomyAdapter } from '../shared/types/economy';
 import type {
   CardCode,
   ClientMessage,
   PlayerActionType,
   PublicTableState,
   ServerMessage,
-} from '../src/types/protocol';
+} from '../shared/types/protocol';
 
 /* ----------------------------------------------------------------------------------------- */
 /* Harness                                                                                   */
@@ -724,7 +724,7 @@ describe('PokerTable — timer, disconnect & reconnect', () => {
     for (let i = 0; i < 6 && h.state('spec').street === 'preflop'; i++) {
       const s = h.state('spec');
       const seat = s.seats[s.activeSeatIndex!]!;
-      await h.act(connOf[seat.seatIndex]!, seat.currentBet < s.currentHighBet ? 'call' : 'check');
+      await h.act(connOf[seat.seatIndex], seat.currentBet < s.currentHighBet ? 'call' : 'check');
     }
     let s = h.state('spec');
     expect(s.street).toBe('flop');
@@ -745,10 +745,10 @@ describe('PokerTable — timer, disconnect & reconnect', () => {
 
     // The next player bets, the third calls: the timed-out player now faces a bet.
     const second = s.activeSeatIndex!;
-    await h.act(connOf[second]!, 'bet', 40);
+    await h.act(connOf[second], 'bet', 40);
     s = h.state('spec');
     const third = s.activeSeatIndex!;
-    await h.act(connOf[third]!, 'call');
+    await h.act(connOf[third], 'call');
     s = h.state('spec');
     expect(s.activeSeatIndex).toBe(first);
     expect(s.seats[first]!.currentBet).toBeLessThan(s.currentHighBet);
@@ -1352,7 +1352,7 @@ describe('PokerTable — tomato throw', () => {
       const t = throws(h, conn);
       expect(t).toHaveLength(1);
       expect(t[0]).toMatchObject({ fromSeatIndex: 0, targetSeatIndex: 1, thrownAt: Date.now() });
-      expect(typeof t[0]!.id).toBe('string');
+      expect(typeof t[0].id).toBe('string');
     }
     expect(charges(h, 'a').at(-1)).toBeNull(); // consumed
 

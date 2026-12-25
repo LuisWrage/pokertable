@@ -7,13 +7,13 @@ Löschen von Daten entscheidet immer luis.
 | :--- | :--- |
 | Anmeldung mit Google und Discord | gebaut (`worker/accounts.ts`) |
 | Datenbank mit jeder Hand der Competitive-Tische | gebaut (`party/persistence/`, `migrations/global/`) |
-| Competitive mit vier Stufen und Rangpunkten | gebaut, mit eigenen Namen und Zahlen (`src/competitive/tiers.ts`); Rangpunkte liegen im Konto (`worker/seasonBook.ts`), das Guthaben noch im Browser des Spielers |
+| Competitive mit vier Stufen und Rangpunkten | gebaut, mit eigenen Namen und Zahlen (`shared/competitive/tiers.ts`); Rangpunkte liegen im Konto (`worker/seasonBook.ts`), das Guthaben noch im Browser des Spielers |
 | Atelier mit Karten, Chips, Hockern und Gewinn-Effekten | gebaut, ohne Bezahlung |
-| Challenges für Tag, Woche und Saison, die Rangpunkte bringen | gebaut (`src/challenges/`) |
+| Challenges für Tag, Woche und Saison, die Rangpunkte bringen | gebaut (`shared/challenges/`) |
 | Coins, tägliche Belohnung, Club-Pot, Rake | nicht gebaut |
 
-Die Rechenhilfen dafür liegen schon bereit und werden getestet: `src/engine/economyHooks.ts`, `src/types/economy.ts`,
-`src/config/stake-tiers.json`. Die Salon-Namen unten stammen aus der Zeit vor dem Look „Kyoto Indigo“.
+Bereit liegen nur der Rake und die Schnittstelle zu einem Guthaben (`shared/engine/economyHooks.ts`,
+`shared/types/economy.ts`), beide getestet und ausgeschaltet. Die Salon-Namen unten stammen aus der Zeit vor dem Look „Kyoto Indigo“.
 
 ---
 
@@ -29,7 +29,7 @@ Die Rechenhilfen dafür liegen schon bereit und werden getestet: `src/engine/eco
 
 ---
 
-## 2. Stakes-Leiter (`src/config/stake-tiers.json`)
+## 2. Stakes-Leiter
 
 Um echtes Bankroll-Management zu fördern und Busts in einer einzigen Hand zu verhindern, liegt die Freischalt-Schwelle jeweils bei ~2,5× Buy-In (100 BB):
 
@@ -50,7 +50,7 @@ Um echtes Bankroll-Management zu fördern und Busts in einer einzigen Hand zu ve
 1. **Pot-Gewinne (Hauptmotor):** Coins wandern an Competitive-Tischen direkt zwischen Spielern.
 2. **Tägliche Versorgung & Bankrott-Fangnetz:**
    - **Daily Check-In:** +300 Coins/Tag, 7-Tage-Streak-Bonus (+1.500 Coins an Tag 7).
-   - **Haus-Refill (`calculateHouseRefillAmount`):** Fällt das Konto unter 1.000 Coins, kann alle 12 Stunden kostenlos auf genau 1.000 Coins aufgefüllt werden. Reiche Accounts erhalten keine Inflation; niemand ist je ausgesperrt.
+   - **Haus-Refill:** Fällt das Konto unter 1.000 Coins, kann alle 12 Stunden kostenlos auf genau 1.000 Coins aufgefüllt werden. Reiche Accounts erhalten keine Inflation; niemand ist je ausgesperrt.
 3. **GTO- & Spielweisen-Belohnungen (Anti-Sabotage-Design):**
    - *Regel:* Niemals schlechte Spielzüge belohnen (keine „Gewinne mit 7-2“-Quests).
    - **Session-Fundamental-Boni (gedeckelt/Tag, erst ab ≥ 25 Händen & ≥ 3 Spielern):** Automatisch aus `CompletedHandRecord[]` berechnet — z. B. *Disziplin* (gesunde VPIP-Quote), *Thin Value* (gecallte River-Value-Bet gewinnt), *Sauberer Bluff* (Postflop-Pot per Fold-Equity).

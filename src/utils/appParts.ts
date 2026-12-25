@@ -31,7 +31,8 @@ function part<T>(load: () => Promise<T>) {
       here
         ? atOnce(here)
         : fetchPart().catch((error: unknown) => {
-            if (!claimReload(window.sessionStorage, Date.now())) throw error;
+            // Without a connection a reload would replace the page by the browser's own error.
+            if (!navigator.onLine || !claimReload(window.sessionStorage, Date.now())) throw error;
             window.location.reload();
             return new Promise<T>(() => undefined);
           }),

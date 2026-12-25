@@ -1,4 +1,4 @@
-import type { PublicTableState } from '../../src/types/protocol';
+import type { PublicTableState } from '../../shared/types/protocol';
 import { CONTEXT_VERSION, type LedgerContext } from '../persistence/context';
 import { outboxFull, type SettleInput } from '../persistence/outbox';
 import { pruneForCapacity } from '../persistence/transport';

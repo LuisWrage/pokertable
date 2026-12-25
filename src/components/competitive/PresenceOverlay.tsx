@@ -1,4 +1,4 @@
-import type { CompetitiveSeatState } from '../../types/protocol';
+import type { CompetitiveSeatState } from '../../../shared/types/protocol';
 import { useNow } from '../../hooks/useNow';
 import { LineIcon } from './CompIcon';
 

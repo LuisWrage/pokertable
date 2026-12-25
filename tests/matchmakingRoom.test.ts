@@ -1,9 +1,9 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { PokerTable } from '../party/pokerTable';
 import { Matchmaker, type Bracket, type RoomPort } from '../party/matchmaking/matchmaker';
-import { createSeededRng } from '../src/engine/botBrain';
-import { createShuffledDeck } from '../src/engine/pokerEngine';
-import type { ClientMessage, CompetitiveJoinInfo, PublicTableState, ServerMessage } from '../src/types/protocol';
+import { randomFrom } from '../shared/utils/seededRandom';
+import { createShuffledDeck } from '../shared/engine/pokerEngine';
+import type { ClientMessage, CompetitiveJoinInfo, PublicTableState, ServerMessage } from '../shared/types/protocol';
 
 const JOIN: CompetitiveJoinInfo = { buyIn: 1500, strikesInLast24h: 0, currentRp: 1200 };
 const practice: Bracket = { pool: 'practice', tierId: 'basalt' };
@@ -21,7 +21,7 @@ function world() {
     releaseSim: async (code) => room(code).matchReleaseSim(),
     freeSeats: async (code) => room(code).matchFreeSeats(),
   };
-  const mm = new Matchmaker(port, () => Date.now(), createSeededRng(5), (b) => `COMP-${b.tierId.toUpperCase()}-${b.pool === 'ranked' ? 'R' : 'P'}${String(++n).padStart(4, '0')}`);
+  const mm = new Matchmaker(port, () => Date.now(), randomFrom(5), (b) => `COMP-${b.tierId.toUpperCase()}-${b.pool === 'ranked' ? 'R' : 'P'}${String(++n).padStart(4, '0')}`);
   const pools = new Map<string, Bracket['pool']>();
   function room(code: string): PokerTable {
     let t = rooms.get(code);
@@ -31,7 +31,7 @@ function world() {
     t = new PokerTable({
       roomCode: code,
       deckFactory: createShuffledDeck,
-      botRng: createSeededRng(rooms.size + 3),
+      botRng: randomFrom(rooms.size + 3),
       timings: { botThinkMs: 20, autoStartDelayMs: 100, showWindowMs: 200, showdownHoldMs: 200, runoutStepMs: 50 },
       transport: { send(connId, msg) { const l = inbox.get(connId) ?? []; l.push(JSON.parse(JSON.stringify(msg))); inbox.set(connId, l); } },
       match: { pool, confirmed: (id) => void mm.confirm(code, id), report: (r) => void mm.report(code, r) },

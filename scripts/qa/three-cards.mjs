@@ -4,6 +4,7 @@
  *   node scripts/qa/three-cards.mjs [WxH,...]
  */
 import { launch, openPage, MockRoom, BASE, riggedDeck, measure, settle, shot } from './harness.mjs';
+import { mockSocial } from './social-mock.mjs';
 
 const sizes = (process.argv[2] ?? '393x702,1366x768').split(',').map((s) => s.split('x').map(Number));
 const fails = [];
@@ -15,6 +16,7 @@ async function open(w, h, room = {}) {
   const r = await new MockRoom({ seats: 4, three: true, decks: [deck()], ...room }).init();
   const page = await openPage(browser, { w, h });
   await page.route('**/api/**', (route) => route.fulfill({ status: 404, json: {} }));
+  await mockSocial(page, { profile: () => ({ here: { hands: 3, won: 1 } }) });
   await r.attach(page);
   await page.goto(`${BASE}/room/CLUB-QA234`);
   await page.waitForSelector('.kyoto-stage', { timeout: 15000 });
@@ -47,6 +49,30 @@ await Promise.all(sizes.map(async ([w, h]) => {
   // The card in front takes half of what they share: each one keeps a strip as wide as the step.
   const strip = Math.min(seats[1] - seats[0], seats[2] - seats[1]);
   check(strip >= (w <= 1024 ? 43 : 30), `every card can be tapped (${strip.toFixed(0)} px)`);
+  const hidden = await page.evaluate(() => {
+    const puck = document.querySelector('[data-qa="dealer-puck"]')?.getBoundingClientRect();
+    if (!puck) return null;
+    return [...document.querySelectorAll('.three-card, [data-qa="pot"], [data-qa="bet"]')].filter((el) => {
+      const b = el.getBoundingClientRect();
+      return Math.min(puck.right, b.right) - Math.max(puck.left, b.left) > 1 && Math.min(puck.bottom, b.bottom) - Math.max(puck.top, b.top) > 1;
+    }).map((el) => el.className);
+  });
+  check(hidden?.length === 0, `the dealer puck stays in view (${hidden})`);
+  for (const [i, stool] of (await page.locator('[data-qa="seat"]:not(.is-hero)').all()).entries()) {
+    await stool.evaluate((el) => el.click());
+    await page.waitForSelector('[data-qa="player-window"].is-placed');
+    await settle(page, 300);
+    const covered = await page.evaluate(() => {
+      const a = document.querySelector('[data-qa="player-window"]').getBoundingClientRect();
+      return [...document.querySelectorAll('.three-card')].filter((el) => {
+        const b = el.getBoundingClientRect();
+        return Math.min(a.right, b.right) - Math.max(a.left, b.left) > 2 && Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > 2;
+      }).length;
+    });
+    check(covered === 0, `the window of player ${i + 1} leaves the three cards free`);
+    await page.keyboard.press('Escape');
+    await page.waitForSelector('[data-qa="player-window"]', { state: 'detached' });
+  }
   await shot(page, `three-cards-${name}`);
   // Where each card is painted, frame by frame, through the change from three cards to the pair.
   const recorded = page.evaluate(() => new Promise((done) => {

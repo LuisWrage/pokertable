@@ -6,8 +6,8 @@
  */
 import { deviceStore, type KeyValueStorage } from '../utils/browserStorage';
 import { askServer, type ServerAnswer } from '../utils/ownServer';
-import type { TierId } from './tiers';
-import { randomCode } from '../utils/randomCode';
+import type { TierId } from '../../shared/competitive/tiers';
+import { randomCode } from '../../shared/utils/randomCode';
 
 export type MatchPreference = 'existing' | 'fresh';
 
@@ -20,7 +20,7 @@ export interface MatchListing {
 }
 
 /** Why there is no answer of the matchmaker itself. */
-export type MatchTrouble = { status: 'off' } | { status: 'limited'; seconds: number } | { status: 'unreachable' };
+type MatchTrouble = { status: 'off' } | { status: 'limited'; seconds: number } | { status: 'unreachable' };
 
 export type MatchListResult = { status: 'open'; listing: MatchListing } | MatchTrouble;
 

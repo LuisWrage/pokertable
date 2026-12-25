@@ -4,7 +4,7 @@ import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import { useBetDraft } from '../../hooks/useBetDraft';
 import { useReducedMotion } from '../../hooks/useReducedMotion';
 import { motion } from 'framer-motion';
-import type { CardCode } from '../../types/protocol';
+import type { CardCode } from '../../../shared/types/protocol';
 import { CardBack } from './PtCard';
 import CardFace from '../common/CardFace';
 import { germanCardName } from '../hud/handReadoutText';
@@ -122,7 +122,7 @@ export default function MuckPeek({ cards, settled = false, geom = DESKTOP_GEOM, 
               animate={
                 peek
                   ? { x: `${lift.x + sign * (geom.gap / 2)}cqw`, y: `${lift.y}cqw`, scale: 1, rotate: sign * 2, rotateY: 0 }
-                  : { x: `${geom.rest[i]!.x}cqw`, y: '0cqw', scale: geom.scale, rotate: geom.rest[i]!.rotate, rotateY: 180 }
+                  : { x: `${geom.rest[i].x}cqw`, y: '0cqw', scale: geom.scale, rotate: geom.rest[i].rotate, rotateY: 180 }
               }
               transition={{ ...t, delay: peek && !reduce ? i * 0.04 : 0 }}
             >

@@ -1,8 +1,8 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { motion } from 'framer-motion';
 import { useReducedMotion } from '../../hooks/useReducedMotion';
-import type { PublicTableState } from '../../types/protocol';
-import { fmtAmount } from '../../utils/format';
+import type { PublicTableState } from '../../../shared/types/protocol';
+import { fmtAmount } from '../../../shared/utils/format';
 import { STICKER_HIT_PX, STICKER_RING_GAP_PX } from '../../utils/stickerMenu';
 import { placeOf } from '../../utils/ranking';
 import PlayerName from '../social/PlayerName';
@@ -151,7 +151,7 @@ export default function ChipLeaderboard({ state, mySeatIndex, showBB }: Props) {
 
   const bb = state.config.bigBlind;
   const fmt = (v: number) => fmtAmount(v, bb, showBB);
-  const leader = rows[0]!;
+  const leader = rows[0];
 
   return (
     <section

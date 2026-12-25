@@ -13,11 +13,11 @@ import {
   DAILY_RELOAD_THRESHOLD,
   strikesInWindow,
   type RatholingLocks,
-} from './competitiveEngine';
-import type { ChallengeProgress } from '../challenges/progress';
-import { seasonAt } from './season';
-import { getTier, isTierId, type TierId } from './tiers';
-import type { CompetitiveSessionSettlement } from '../types/protocol';
+} from '../../shared/competitive/competitiveEngine';
+import type { ChallengeProgress } from '../../shared/challenges/seasonProgress';
+import { seasonAt } from '../../shared/competitive/season';
+import { getTier, isTierId, type TierId } from '../../shared/competitive/tiers';
+import type { CompetitiveSessionSettlement } from '../../shared/types/protocol';
 import { readObject, type KeyValueStorage } from '../utils/browserStorage';
 
 export const PROFILE_STORAGE_KEY = 'kyoto_competitive_profile_v1';
@@ -84,7 +84,7 @@ export function createDefaultProfile(displayName = ''): CompetitiveProfile {
 const num = (v: unknown, fallback: number): number => (typeof v === 'number' && Number.isFinite(v) ? v : fallback);
 
 /** Repairs a stored (possibly older / hand-edited) profile into a valid one. */
-export function normalizeProfile(raw: unknown, now: number): CompetitiveProfile {
+function normalizeProfile(raw: unknown, now: number): CompetitiveProfile {
   const base = createDefaultProfile();
   if (!raw || typeof raw !== 'object') return base;
   const r = raw as Partial<CompetitiveProfile>;

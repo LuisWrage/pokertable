@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
-import { INTRO_HANDS, isNewcomer, mergeIntro } from '../src/croupier/intro';
-import { createProgress } from '../src/croupier/progress';
+import { INTRO_HANDS, isNewcomer, mergeIntro } from '../shared/croupier/intro';
+import { createProgress } from '../src/croupier/introProgress';
 import { memoryStorage } from './support/memoryStorage';
 
 const fresh = (storage = memoryStorage(), playedBefore = false) => createProgress(storage, () => playedBefore);
@@ -56,6 +56,21 @@ describe('how far a player is with learning the game', () => {
     expect(p.get()).toMatchObject({ hands: 5, understood: true });
     expect(heard).toHaveBeenCalledTimes(2);
     expect(mergeIntro({ hands: 3, understood: true }, { hands: 99, understood: false })).toEqual({ hands: INTRO_HANDS, understood: true });
+  });
+
+  it('learns from another tab instead of overwriting it', () => {
+    const storage = memoryStorage();
+    const [one, two] = [fresh(storage), fresh(storage)];
+    one.get();
+    two.get();
+    const heard = vi.fn();
+    two.subscribe(heard);
+    one.handPlayed();
+    one.explained('hello');
+    two.refresh(); // what the browser's storage event does
+    expect(heard).toHaveBeenCalledOnce();
+    two.handPlayed();
+    expect(fresh(storage).get()).toMatchObject({ hands: 2, seen: ['hello'] });
   });
 
   it('starts over instead of breaking when the stored record is damaged', () => {

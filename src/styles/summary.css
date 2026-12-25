@@ -1,0 +1,116 @@
+/* The screen after a Competitive table. */
+
+/* ============================================================================ post-match screen */
+/* Full-bleed and open: no sheet, no frame, no glow. One centred column on the darkened room. */
+.lc-result {
+  position: fixed;
+  inset: 0;
+  z-index: var(--layer-dialog);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: max(24px, env(safe-area-inset-top, 0px)) 24px max(24px, env(safe-area-inset-bottom, 0px));
+  overflow-y: auto;
+  background: color-mix(in srgb, var(--vignette) 90%, transparent);
+  animation: lc-result-in 260ms ease both;
+}
+@keyframes lc-result-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+/* The room stays as a shadow behind the figures; its words would only be read through them. */
+.lc-lobby.has-result :is(.lc-top-wrap, .lc-main, .lc-dock-wrap) { visibility: hidden; }
+.lc-result-column { display: flex; flex-direction: column; align-items: center; width: 100%; max-width: 480px; margin: auto 0; text-align: center; }
+.lc-result-context { margin: 0; font-size: var(--text-13); color: var(--ink-muted); }
+.lc-result-context .lc-num { font-size: var(--text-12); }
+
+/* Hero: the sharp 56px emblem directly above the 56px figure. */
+.lc-result-hero { display: flex; flex-direction: column; align-items: center; margin-top: 30px; }
+.lc-result-emblem { display: block; width: 56px; height: 56px; animation: lc-result-pop 380ms cubic-bezier(0.2, 1.5, 0.4, 1) both; }
+.lc-result-emblem .kc-emblem { display: block; width: 56px; height: 56px; }
+/* The pop belongs to a league change only, never to the first paint. */
+.lc-result[data-phase='rest'] .lc-result-emblem { animation: none; }
+@keyframes lc-result-pop {
+  from { transform: scale(0.6); }
+  to { transform: scale(1); }
+}
+.lc-result-rp { display: flex; align-items: baseline; justify-content: center; margin: 18px 0 0; color: var(--ink-muted); white-space: nowrap; }
+.lc-result-rp.is-pos { color: var(--signal-win); }
+.lc-result-rp.is-neg { color: var(--signal-loss); }
+.lc-result-rp-value { font-size: 56px; font-weight: 700; line-height: 1; letter-spacing: -0.04em; }
+.lc-result-rp-unit { margin-left: 6px; font-size: var(--text-16); font-weight: 500; }
+.lc-result-caption { margin: 10px 0 0; font-size: var(--text-13); line-height: 1.4; color: var(--ink-muted); }
+
+.lc-result-league { width: 100%; margin: 28px 0; text-align: left; }
+.lc-result-league-line { display: flex; align-items: baseline; justify-content: space-between; margin: 0 0 9px; }
+.lc-result-league-name { font-size: var(--text-14); font-weight: 600; color: var(--lc-text-2); }
+.lc-result-league-line .lc-num { font-size: var(--text-14); font-weight: 500; color: var(--washi-ivory); }
+.lc-result-league-line .lc-qty-unit { font-size: var(--text-11); color: var(--ink-muted); }
+.lc-result-track { height: 4px; background: var(--ivory-11); overflow: hidden; }
+.lc-result-fill { display: block; height: 100%; }
+/* Reserved line: slides in only after the progress line has stopped. */
+.lc-result-next {
+  min-height: 24px;
+  margin: 0;
+  padding-top: 8px;
+  font-size: var(--text-13);
+  line-height: 16px;
+  color: var(--lc-text-2);
+  opacity: 0;
+  transform: translateY(6px);
+  transition: opacity 320ms ease, transform 320ms var(--lc-ease);
+}
+.lc-result-rim { display: flex; align-items: center; justify-content: center; gap: 10px; padding-top: 14px; }
+.lc-result-rim img { flex: none; width: 36px; height: 36px; }
+.lc-result-next.is-shown { opacity: 1; transform: translateY(0); }
+
+/* Broadcast strip: three figures side by side, divided only by fine vertical lines. */
+.lc-result-strip { display: grid; grid-template-columns: repeat(3, 1fr); width: 100%; margin: 0; }
+.lc-result-strip > div { display: flex; flex-direction: column-reverse; align-items: center; gap: 7px; min-width: 0; padding: 2px 8px; }
+.lc-result-strip > div + div { border-left: 1px solid var(--ivory-07); }
+.lc-result-strip dd { margin: 0; font-size: var(--text-20); font-weight: 600; line-height: 1.1; letter-spacing: -0.02em; color: var(--washi-bright); white-space: nowrap; }
+.lc-result-strip dt { font-size: var(--text-12); color: var(--ink-muted); white-space: nowrap; }
+.lc-result-hands-of { color: var(--ink-muted); }
+.lc-result-note { display: flex; align-items: flex-start; justify-content: center; gap: 8px; margin: 22px 0 0; font-size: var(--text-12); line-height: 1.45; color: var(--signal-loss-soft); }
+.lc-result-note + .lc-result-note { margin-top: 8px; }
+.lc-result-note.is-lock .kc-line-icon { flex: none; margin-top: 2px; color: var(--signal-loss); }
+.lc-result-continue { min-width: 190px; height: 44px; margin-top: 36px; }
+.lc-result:focus { outline: none; }
+.lc-result .lc-result-continue:focus-visible { outline-offset: 3px; }
+
+@media (max-width: 420px) {
+  .lc-result-strip dd { font-size: var(--text-16); }
+}
+/* Phone on its side: the emblem and the big figure on the left, league, figures and the way on to their right. */
+@media (max-height: 520px) and (orientation: landscape) {
+  .lc-result { padding-block: 16px; }
+  .lc-result-column { display: grid; grid-template-columns: minmax(0, 4fr) minmax(0, 6fr); column-gap: 40px; max-width: 720px; }
+  .lc-result-context { grid-column: 1 / -1; margin-bottom: 14px; }
+  .lc-result-hero { grid-row: 2 / span 5; align-self: center; margin-top: 0; }
+  .lc-result-column > :not(.lc-result-context, .lc-result-hero, .lc-visually-hidden) { grid-column: 2; }
+  .lc-result-league { margin: 0 0 18px; }
+  .lc-result-note { margin-top: 14px; }
+  .lc-result-continue { justify-self: center; margin-top: 22px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lc-stage,
+  .lc-signet,
+  .lc-felt-cards,
+  .lc-felt-chips,
+  .lc-room,
+  .lc-plane,
+  .lc-table,
+  .lc-stool,
+  .lc-card,
+  .lc-card-flip,
+  .lc-nav-word::after,
+  .lc-tier::before,
+  .lc-fach::before,
+  .lc-exhibit > *,
+  .lc-result-next { transition: none; }
+  .lc-signet-text,
+  .lc-sheet,
+  .lc-result,
+  .lc-result-emblem { animation: none; }
+}

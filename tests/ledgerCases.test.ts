@@ -43,7 +43,7 @@ function hand(n: number, ids = ['A', 'B'], instanceId = 'room'): SettleInput {
     startedMs: T + n * 100,
     settledMs: T + n * 100 + 10,
     results,
-    awards: [{ potNo: 0, playerId: ids[1]!, chips: 2 }],
+    awards: [{ potNo: 0, playerId: ids[1], chips: 2 }],
     stacks: Object.fromEntries(results.map((r) => [r.playerId, r.endChips])),
   };
 }

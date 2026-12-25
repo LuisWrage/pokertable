@@ -1,12 +1,12 @@
-import { bundleItems, bundlePhase, bundles } from '../src/config/catalog.config';
+import { bundleItems, bundlePhase, bundles } from '../shared/config/catalog.config';
 import {
   BADGE_IDS, CHIP_SKIN_IDS, DECK_IDS, FRAME_IDS, THROW_IDS, TITLE_IDS, WIN_IDS,
   canEquip, equipBundle, throwItemId, type CosmeticLoadout,
-} from '../src/cosmetics/loadout';
-import { createSeededRng, type Rng } from '../src/engine/botBrain';
-import { leagueAt } from '../src/competitive/seasonLeaderboard';
-import { rimOf } from '../src/challenges/keepsakes';
-import { seededRandom } from '../src/utils/seededRandom';
+} from '../shared/cosmetics/loadout';
+import type { Rng } from '../shared/engine/botBrain';
+import { leagueAt } from '../shared/competitive/seasonLeaderboard';
+import { rimOf } from '../shared/challenges/keepsakes';
+import { seededRandom } from '../shared/utils/seededRandom';
 import { balancing } from './config/balancing.config';
 import { rankPointsAbove, rankPointsOf } from './social/persona';
 
@@ -19,7 +19,7 @@ import { rankPointsAbove, rankPointsOf } from './social/persona';
 export type LookLevel = 'none' | 'one' | 'few' | 'full';
 
 /** How much somebody wears, by inventory tier (shares in balancing.profiles.inventoryPct). */
-export const LOOK_LEVEL: Record<'base' | 'emotes' | 'skinOrFrame' | 'regular' | 'pass', LookLevel> = {
+const LOOK_LEVEL: Record<'base' | 'emotes' | 'skinOrFrame' | 'regular' | 'pass', LookLevel> = {
   base: 'none', emotes: 'one', skinOrFrame: 'one', regular: 'few', pass: 'full',
 };
 
@@ -56,7 +56,7 @@ function pickSlots(count: number, pool: Record<LookSlot, string[]>, rng: Rng): L
     let target = rng() * open.reduce((sum, s) => sum + SLOT_WEIGHT[s], 0);
     let i = open.findIndex((s) => (target -= SLOT_WEIGHT[s]) < 0);
     if (i < 0) i = open.length - 1;
-    out.push(open.splice(i, 1)[0]!);
+    out.push(open.splice(i, 1)[0]);
   }
   return out;
 }
@@ -92,16 +92,6 @@ export function botLook(level: LookLevel, rng: Rng, now: number): CosmeticLoadou
   return look;
 }
 
-/** 32-bit FNV-1a: a fixed seed from a name or id, so a look never draws from the table's own random stream. */
-export function lookSeed(key: string): number {
-  let h = 0x811c9dc5;
-  for (let i = 0; i < key.length; i++) {
-    h ^= key.charCodeAt(i);
-    h = Math.imul(h, 0x01000193);
-  }
-  return h >>> 0;
-}
-
 /** Share of simulated players who show the rim of their league; the others keep the hinoki. */
 const RIM_SHARE = 0.6;
 
@@ -118,7 +108,7 @@ const TIER_ORDER = ['base', 'emotes', 'skinOrFrame', 'regular', 'pass'] as const
 /** The look of a bot sitting down, drawn from its name, like a person who comes back in the same clothes. */
 export function lookForBot(name: string, now: number): CosmeticLoadout {
   const pct = balancing.profiles.inventoryPct;
-  const rng = createSeededRng(lookSeed(`regular:${name.toLowerCase()}`));
+  const rng = seededRandom(`regular:${name.toLowerCase()}`);
   let target = rng() * TIER_ORDER.reduce((sum, t) => sum + pct[t], 0);
   const tier = TIER_ORDER.find((t) => (target -= pct[t]) < 0) ?? 'base';
   return botLook(LOOK_LEVEL[tier], rng, now);

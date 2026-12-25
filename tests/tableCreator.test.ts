@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { PokerTable } from '../party/pokerTable';
 import { parseSetupFromJson, type SavedSetup, type SetupStore } from '../party/roomConfig';
-import type { ClientMessage, PublicTableState, ServerMessage } from '../src/types/protocol';
+import type { ClientMessage, PublicTableState, ServerMessage } from '../shared/types/protocol';
 
 const CREATOR = 'K7P2QXK7P2QXK7P2';
 const RULES = { sb: 25, bb: 50, stack: 5000, timer: 40, seats: 4, pw: 'pizza', creator: CREATOR };
@@ -108,6 +108,23 @@ describe('the key of the creator', () => {
     await t.sit('creator', 'Luis', 0);
     expect(JSON.stringify([...t.inbox.values()])).not.toContain(CREATOR);
     expect(JSON.stringify(t.table.getRoomInfo())).not.toContain(CREATOR);
+    t.table.dispose();
+  });
+});
+
+describe('a party that arrives together', () => {
+  it('finds a chair for everybody although all of them reach for the same one', async () => {
+    const t = room()();
+    await t.table.configure(parseSetupFromJson(RULES)!);
+    const come = async (conn: string, anySeat: boolean) => {
+      await t.table.connect(conn, { pw: 'pizza' });
+      return t.table.handleRaw(conn, JSON.stringify({ type: 'seat:join', seatIndex: 2, name: conn, anySeat }));
+    };
+    await Promise.all(['ana', 'ben', 'cem'].map((conn) => come(conn, true)));
+    expect(t.state('ana')!.seats.map((s) => s?.name)).toEqual(['cem', undefined, 'ana', 'ben']);
+    // Somebody who picked this very chair is told that it is gone.
+    await come('dora', false);
+    expect((t.inbox.get('dora') ?? []).flatMap((m) => (m.type === 'error' ? [m.code] : []))).toEqual(['SEAT_TAKEN']);
     t.table.dispose();
   });
 });

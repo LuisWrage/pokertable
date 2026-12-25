@@ -11,7 +11,7 @@ import { join } from 'node:path';
 import type { RoomStorageLike, SqlValue } from '../../party/persistence/outbox';
 import type { D1Like, D1PreparedLike } from '../../party/persistence/ingest';
 
-export const MIGRATIONS = join(import.meta.dirname, '..', '..', 'migrations');
+const MIGRATIONS = join(import.meta.dirname, '..', '..', 'migrations');
 
 export function migrationFiles(scope: 'room' | 'global') {
   const dir = join(MIGRATIONS, scope);

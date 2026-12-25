@@ -1,11 +1,11 @@
 import type { TableLayoutMode } from '../utils/actionSession';
 import type { Box, Screen } from './places';
-import type { Topic } from './words';
+import type { Topic } from './lessonWords';
 
 /** What the croupier sees of the page: where things are, and which of them lies under a finger. */
 export const HERO_CARDS = '[data-hero-cards] .kyoto-pcard, .pt-cards--hero .kyoto-pcard';
 
-export const boxOf = (el: Element): Box => {
+const boxOf = (el: Element): Box => {
   const { left, top, right, bottom } = el.getBoundingClientRect();
   return { left, top, right, bottom };
 };
@@ -30,7 +30,7 @@ export function restingBox(el: Element): Box {
   return { left: x(box.left), top: y(box.top), right: x(box.right), bottom: y(box.bottom) };
 }
 
-export function around(elements: Element[], measure: (el: Element) => Box = restingBox): Box | null {
+function around(elements: Element[], measure: (el: Element) => Box = restingBox): Box | null {
   const boxes = elements.map(measure);
   if (!boxes.length) return null;
   return {
@@ -54,7 +54,7 @@ export function readScreen(layout: TableLayoutMode): Screen {
     const top = around(all('.kyoto-col, .kyoto-pre, .kyoto-col-reveal, .casual-watch'), boxOf)?.top ?? height;
     dock = { left: width - free + 8, top, right: width, bottom: height };
   }
-  return { layout, width, height, dock, cards: around(all(HERO_CARDS)), stool: around(all('.kyoto-seat.is-hero')) };
+  return { layout, width, height, dock, cards: around(all(HERO_CARDS)), stool: around(all('.kyoto-seat.is-hero')), menu: around([...document.querySelectorAll('.kyoto-reveal')]) };
 }
 
 const seatOf = (el: Element, name: string): number => Number(el.closest(`[${name}]`)?.getAttribute(name) ?? -1);

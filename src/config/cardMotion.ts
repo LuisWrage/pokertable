@@ -1,5 +1,5 @@
 import { useRef } from 'react';
-import type { PublicSeatState, PublicTableState } from '../types/protocol';
+import type { PublicSeatState, PublicTableState } from '../../shared/types/protocol';
 
 /**
  * One set of numbers for every card that moves, on the phone and on the desktop.

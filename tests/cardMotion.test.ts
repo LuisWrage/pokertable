@@ -3,7 +3,7 @@ import {
   BOARD_STAGGER_S, BOARD_TURN_AT_S, BOARD_TURN_S, DEAL_AFTER_CLEAR_S, REVEAL_STAGGER_S, REVEAL_TURN_S, boardReadS, dealDelayS, dealLeadS, dealOrder, ownCardsReadS,
 } from '../src/config/cardMotion';
 import { BOARD_DEAL_MS, FLOP_STAGGER_MS, REVEAL_HOLD_MS } from '../src/utils/showdownStages';
-import type { PublicSeatState, PublicTableState } from '../src/types/protocol';
+import type { PublicSeatState, PublicTableState } from '../shared/types/protocol';
 
 const seat = (hasCards: boolean) => ({ hasCards }) as PublicSeatState;
 const table = (over: Partial<PublicTableState>) => ({ handId: 'h1', board: [], seats: [], ...over }) as unknown as PublicTableState;

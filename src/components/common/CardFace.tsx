@@ -1,6 +1,6 @@
 import type { ComponentProps } from 'react';
 import { useSuitColors } from '../../cosmetics/suitColors';
-import type { CardCode } from '../../types/protocol';
+import type { CardCode } from '../../../shared/types/protocol';
 import { cardSrc } from './game';
 
 /** The open side of a card, in the colours this player has chosen. */

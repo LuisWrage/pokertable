@@ -1,7 +1,7 @@
 import { motion } from 'framer-motion';
 import { useReducedMotion } from '../../hooks/useReducedMotion';
-import type { ChallengeStep } from '../../types/protocol';
-import { fmtInt } from '../../utils/format';
+import type { ChallengeStep } from '../../../shared/types/protocol';
+import { fmtInt } from '../../../shared/utils/format';
 
 /** More would not be read before the next hand begins. */
 const MOST = 2;

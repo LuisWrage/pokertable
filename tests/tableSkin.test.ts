@@ -4,9 +4,9 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { PokerTable } from '../party/pokerTable';
 import { buildRoomConfig, parseSetupFromJson, type SavedSetup, type SetupStore } from '../party/roomConfig';
 import { tableSkinFor, DEFAULT_SETUP } from '../src/components/lobby/tableSetup';
-import { catalog } from '../src/config/catalog.config';
-import { DEFAULT_TABLE_SKIN, equipState, sanitizeLoadout, TABLE_SKIN_IDS, tableArt, tableLoadout, tableSkinOrDefault } from '../src/cosmetics/loadout';
-import type { ClientMessage, PublicTableState, ServerMessage } from '../src/types/protocol';
+import { catalog } from '../shared/config/catalog.config';
+import { DEFAULT_TABLE_SKIN, equipState, sanitizeLoadout, TABLE_SKIN_IDS, tableArt, tableLoadout, tableSkinOrDefault } from '../shared/cosmetics/loadout';
+import type { ClientMessage, ServerMessage } from '../shared/types/protocol';
 
 const RULES = { sb: 5, bb: 10, stack: 1000, timer: 25, seats: 6 };
 const GREEN = 'table_heritage_green';
@@ -18,7 +18,7 @@ function room(roomCode = 'CLUB-SKIN2') {
   return () => {
     const inbox = new Map<string, ServerMessage[]>();
     const table = new PokerTable({ roomCode, setupStore, transport: { send: (conn, msg) => { inbox.set(conn, [...(inbox.get(conn) ?? []), msg]); } } });
-    const skin = (conn: string) => (inbox.get(conn) ?? []).flatMap((m) => (m.type === 'state:sync' ? [(m.state as PublicTableState).config.tableSkinId] : [])).at(-1);
+    const skin = (conn: string) => (inbox.get(conn) ?? []).flatMap((m) => (m.type === 'state:sync' ? [(m.state).config.tableSkinId] : [])).at(-1);
     const send = (conn: string, msg: ClientMessage) => table.handleRaw(conn, JSON.stringify(msg));
     return { table, skin, send };
   };
@@ -93,10 +93,10 @@ describe('the table skin of a table somebody made', () => {
 });
 
 describe('a table skin nobody may use (any more)', () => {
-  afterEach(() => { vi.doUnmock('../src/cosmetics/loadout'); vi.resetModules(); });
+  afterEach(() => { vi.doUnmock('../shared/cosmetics/loadout'); vi.resetModules(); });
   it('is refused by the server, not only by the page', async () => {
     vi.resetModules();
-    vi.doMock('../src/cosmetics/loadout', async (load) => ({ ...(await load<object>()), tableSkinOrDefault: () => DEFAULT_TABLE_SKIN }));
+    vi.doMock('../shared/cosmetics/loadout', async (load) => ({ ...(await load<object>()), tableSkinOrDefault: () => DEFAULT_TABLE_SKIN }));
     const { buildRoomConfig: build } = await import('../party/roomConfig');
     expect(build('CLUB-SKIN2', { tableSkinId: GREEN }).tableSkinId).toBeUndefined();
     expect(buildRoomConfig('CLUB-SKIN2', { tableSkinId: GREEN }).tableSkinId).toBe(GREEN);

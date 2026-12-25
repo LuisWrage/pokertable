@@ -2,9 +2,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { parseClientMessage } from '../party/clientMessages';
 import { PokerTable } from '../party/pokerTable';
 import { buildRoomConfig, parseSetupFromJson, parseSetupFromQuery } from '../party/roomConfig';
-import { weakestOfThree } from '../src/engine/threeCards';
-import { createSeededRng } from '../src/engine/botBrain';
-import type { PublicTableState, ServerMessage } from '../src/types/protocol';
+import { weakestOfThree } from '../shared/engine/weakestCard';
+import { randomFrom } from '../shared/utils/seededRandom';
+import type { PublicTableState, ServerMessage } from '../shared/types/protocol';
 
 beforeEach(() => void vi.useFakeTimers());
 afterEach(() => void vi.useRealTimers());
@@ -16,7 +16,7 @@ async function table(setup: object = RULE, people = 3) {
   const inbox = new Map<string, ServerMessage[]>();
   const room = new PokerTable({
     roomCode: 'CLUB-TEST3',
-    botRng: createSeededRng(5),
+    botRng: randomFrom(5),
     timings: { autoStartDelayMs: 100, showWindowMs: 100, showdownHoldMs: 100, runoutStepMs: 20, botArrivalMs: 10_000_000 },
     transport: { send: (id, msg) => void inbox.set(id, [...(inbox.get(id) ?? []), structuredClone(msg)]) },
   });

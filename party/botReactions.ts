@@ -1,7 +1,8 @@
-import type { CardCode } from '../src/types/protocol';
-import type { HandLogEntry } from '../src/types/protocol';
-import { evaluateHand } from '../src/engine/pokerEngine';
-import { createSeededRng, type Rng } from '../src/engine/botBrain';
+import type { CardCode } from '../shared/types/protocol';
+import type { HandLogEntry } from '../shared/types/protocol';
+import { evaluateHand } from '../shared/engine/pokerEngine';
+import { randomFrom } from '../shared/utils/seededRandom';
+import { type Rng } from '../shared/engine/botBrain';
 import type { Profile, Reaction } from './botProfile';
 import { balancing } from './config/balancing.config';
 
@@ -45,7 +46,7 @@ export function lostAsFavorite(loser: CardCode[], winner: CardCode[], boardAtLoc
   } else if (boardAtLock.length === 3) {
     for (let i = 0; i < unseen.length; i++) for (let j = 0; j < i; j++) tally([unseen[i], unseen[j]]);
   } else {
-    const random = createSeededRng(3702);
+    const random = randomFrom(3702);
     for (let n = 0; n < 320; n++) {
       const pool = [...unseen];
       tally(Array.from({ length: 5 }, () => pool.splice(Math.floor(random() * pool.length), 1)[0]));
@@ -75,7 +76,7 @@ export function planReaction(event: Reaction, p: Profile, rng: Rng, about?: stri
     case 'welcome': return rng() < 0.7 ? 'clap' : 'cool';
     case 'emoteReply': {
       const options = REPLIES[about ?? ''] ?? ['clap'];
-      const pick = options[Math.min(options.length - 1, Math.floor(rng() * options.length))]!;
+      const pick = options[Math.min(options.length - 1, Math.floor(rng() * options.length))];
       return pick === 'fire' && !p.items.has('emote_koi_splash') ? 'clap' : pick;
     }
     case 'smallPot': return 'cool';
@@ -115,11 +116,11 @@ export class ReactionBudget {
  */
 export function foldWinShowKind(hole: CardCode[], board: CardCode[]): 'bluff' | 'strong' | null {
   if (hole.length !== 2) return null;
-  const rank = (c: CardCode) => '23456789TJQKA'.indexOf(c[0]!);
-  const [a, b] = [rank(hole[0]!), rank(hole[1]!)].sort((x, y) => y - x) as [number, number];
+  const rank = (c: CardCode) => '23456789TJQKA'.indexOf(c[0]);
+  const [a, b] = [rank(hole[0]), rank(hole[1])].sort((x, y) => y - x) as [number, number];
   if (board.length < 3) {
     if ((a === b && a >= 9) || (a === 12 && b === 11)) return 'strong';
-    return a !== b && a < 9 && hole[0]![1] !== hole[1]![1] ? 'bluff' : null;
+    return a !== b && a < 9 && hole[0][1] !== hole[1][1] ? 'bluff' : null;
   }
   const category = evaluateHand([...hole, ...board]).category;
   if (category >= 3) return 'strong';

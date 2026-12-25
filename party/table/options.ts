@@ -1,7 +1,7 @@
-import type { SessionResult, Tally } from '../../src/challenges/progress';
-import type { EconomyAdapter } from '../../src/types/economy';
-import type { CardCode, ChallengeStep, RoomConfig, ServerMessage } from '../../src/types/protocol';
-import { TOMATO_WINDOW_MS } from '../../src/utils/tomatoTrigger';
+import type { SessionResult, Tally } from '../../shared/challenges/seasonProgress';
+import type { EconomyAdapter } from '../../shared/types/economy';
+import type { CardCode, ChallengeStep, RoomConfig, ServerMessage } from '../../shared/types/protocol';
+import { TOMATO_WINDOW_MS } from '../../shared/utils/tomatoTrigger';
 import type { RoomReport } from '../matchmaking/matchmaker';
 import type { RoomStorageLike } from '../persistence/outbox';
 import type { SetupStore } from '../roomConfig';

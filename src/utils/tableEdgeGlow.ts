@@ -1,5 +1,5 @@
 import { diffSeatActions } from '../hooks/useSeatActionEvents';
-import type { PublicTableState } from '../types/protocol';
+import type { PublicTableState } from '../../shared/types/protocol';
 
 /**
  * Screen-edge glow (components/table/TableEdgeGlow.tsx): pure rules, no React / DOM (tests/tableEdgeGlow.test.ts).

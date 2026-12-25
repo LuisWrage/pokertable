@@ -3,7 +3,7 @@ import { AnimatePresence, motion } from 'framer-motion';
 import { glide, mix } from '../../croupier/ease';
 import { deckle } from '../../croupier/paper';
 import type { NotePlace } from '../../croupier/places';
-import type { Words } from '../../croupier/words';
+import type { Words } from '../../croupier/lessonWords';
 
 interface Props {
   words: Words;

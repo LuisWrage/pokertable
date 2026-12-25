@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
-import type { ClientMessage, PublicTableState } from '../../types/protocol';
+import type { ClientMessage, PublicTableState } from '../../../shared/types/protocol';
 import Drawer from '../common/Drawer';
-import { fmtChips } from '../../utils/format';
+import { fmtInt } from '../../../shared/utils/format';
 
 interface Props {
   open: boolean;
@@ -84,7 +84,7 @@ export default function AdminDrawer({ open, onClose, state, myPlayerId, send, sh
           </button>
         </div>
         <p className={`kd-hint${sb && bb && !blindsValid ? ' is-error' : ''}`} role="status">
-          {sb && bb && !blindsValid ? 'Der Big Blind muss mindestens so hoch sein wie der Small Blind.' : blindsSent ? `Übernommen: ${fmtChips(small)} / ${fmtChips(big)} ab der nächsten Hand.` : 'Gilt ab der nächsten Hand.'}
+          {sb && bb && !blindsValid ? 'Der Big Blind muss mindestens so hoch sein wie der Small Blind.' : blindsSent ? `Übernommen: ${fmtInt(small)} / ${fmtInt(big)} ab der nächsten Hand.` : 'Gilt ab der nächsten Hand.'}
         </p>
       </section>
 
@@ -98,7 +98,7 @@ export default function AdminDrawer({ open, onClose, state, myPlayerId, send, sh
               <li key={r.playerId} className="kd-row">
                 <span className="kd-row-name">
                   {r.name}
-                  <span className="kd-num kd-row-amount">{fmtChips(r.amount)}</span>
+                  <span className="kd-num kd-row-amount">{fmtInt(r.amount)}</span>
                 </span>
                 <span className="kd-row-actions">
                   <button
@@ -166,7 +166,7 @@ export default function AdminDrawer({ open, onClose, state, myPlayerId, send, sh
                     </button>
                   </span>
                 )}
-                {confirmKick !== s.playerId && <span className="kd-num kd-row-stack">{fmtChips(s.stack)}</span>}
+                {confirmKick !== s.playerId && <span className="kd-num kd-row-stack">{fmtInt(s.stack)}</span>}
               </span>
             </li>
           ))}

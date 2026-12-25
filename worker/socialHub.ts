@@ -11,10 +11,10 @@ import { getServerByName } from 'partyserver';
 import { ACCOUNT_HEADER, json, readJson } from '../party/http';
 import { between } from '../party/botProfile';
 import { answersInviteAt, YES_SHARE } from '../party/social/persona';
-import { Parties, type Joiner, type PartyRecord } from '../party/social/parties';
-import { splitInviteCode } from '../src/hooks/useRoute';
-import { leagueAt } from '../src/competitive/seasonLeaderboard';
-import type { Friend, Presence, SocialHello, SocialPush, SocialState } from '../src/social/types';
+import { AWAY_MS, Parties, type Joiner, type PartyRecord } from '../party/social/parties';
+import { splitInviteCode } from '../shared/utils/tableCodes';
+import { leagueAt } from '../shared/competitive/seasonLeaderboard';
+import { SOCIAL_CLOSED, type Friend, type Presence, type SocialHello, type SocialPush, type SocialState } from '../shared/social/types';
 import { FriendBook, keyOfPerson, type FriendRow } from './friendBook';
 import type { Main } from './index';
 import { logFailure } from './logFailure';
@@ -27,9 +27,13 @@ export interface HubEnv extends PlayersEnv {
 
 const MAX_BODY_BYTES = 2048;
 const MAX_SOCKETS = 8;
+/** A page answers every half minute. One that has been silent for so long is a device that lost its connection. */
+const SILENT_MS = AWAY_MS;
 /** People come and go, simulated players sit down and get up: look at least so often while somebody watches. */
 const REFRESH_MS = 45_000;
-const ASKS_PER_HOUR = 20;
+/** Friends hear at most so often that somebody came, sat down or went. */
+const TELL_MS = 3_000;
+const PER_HOUR = { ask: 20, invite: 60 } as const;
 const HOUR_MS = 3_600_000;
 /** After a no they have no time for so many minutes. */
 const BUSY_MINUTES = [5, 11] as const;
@@ -50,8 +54,14 @@ export class SocialHub extends DurableObject<HubEnv> {
   private readonly parties: Parties;
   /** `<account>|<key of a friend>`: until when they have no time. */
   private readonly busy: Map<string, number>;
-  /** When an account asked somebody lately. */
+  /** `<what>|<account>`: when the account asked or invited somebody lately. */
   private readonly asks: Map<string, number[]>;
+  /** Requests of one account are carried out one after another: the next one sees what the last one changed. */
+  private readonly turns = new Map<string, Promise<unknown>>();
+  /** When the friends of an account last heard about it, and which of them still have to. */
+  private readonly told = new Map<string, number>();
+  private readonly untold = new Set<string>();
+  private refreshedAt = 0;
   /** What the open pages of an account show, to send only what changed. */
   private readonly shown = new Map<string, string>();
   private readonly shownParty = new Map<string, string>();
@@ -91,23 +101,29 @@ export class SocialHub extends DurableObject<HubEnv> {
   }
 
   private async stateFor(account: string, now: number): Promise<SocialState> {
-    const rows = await this.friends.list(account, now);
-    const simulated = rows.flatMap((r) => (r.state === 'friend' && r.person.kind === 'simulated' ? [r.person.name] : []));
-    const where = new Map(simulated.length ? (await this.directory.whereabouts(simulated)).map((w, i) => [simulated[i]!, w.presence]) : []);
+    return (await this.statesFor([account], now)).get(account)!;
+  }
+
+  /** One read of the lists and one question to the directory, however many accounts these are. */
+  private async statesFor(accounts: readonly string[], now: number): Promise<Map<string, SocialState>> {
+    const lists = await this.friends.lists(accounts, now);
+    const simulated = [...new Set([...lists.values()].flat().flatMap((r) => (r.state === 'friend' && r.person.kind === 'simulated' ? [r.person.name] : [])))];
+    const where = new Map(simulated.length ? (await this.directory.whereabouts(simulated)).map((w, i) => [simulated[i], w.presence]) : []);
+    return new Map(accounts.map((account) => [account, this.stateOf(account, lists.get(account) ?? [], where, now)]));
+  }
+
+  private stateOf(account: string, rows: readonly FriendRow[], where: ReadonlyMap<string, Presence>, now: number): SocialState {
     const party = this.parties.of(account);
+    const short = (r: FriendRow) => ({ id: r.id, name: r.person.name, rp: r.rp, league: leagueAt(r.rp, now) });
     const friend = (r: FriendRow): Friend => {
       const key = keyOfPerson(r.person);
       return {
-        id: r.id,
-        name: r.person.name,
-        rp: r.rp,
-        league: leagueAt(r.rp, now),
+        ...short(r),
         presence: r.person.kind === 'account' ? this.presenceOf(r.person.id) : where.get(r.person.name) ?? 'offline',
         busy: (this.busy.get(`${account}|${key}`) ?? 0) > now,
         inParty: party?.members.some((m) => m.key === key) ?? false,
       };
     };
-    const short = (r: FriendRow) => ({ id: r.id, name: r.person.name, rp: r.rp, league: leagueAt(r.rp, now) });
     return {
       friends: rows.filter((r) => r.state === 'friend').map(friend),
       requests: rows.filter((r) => r.state === 'received').map(short),
@@ -128,35 +144,50 @@ export class SocialHub extends DurableObject<HubEnv> {
   }
 
   private async push(accounts: Iterable<string>, now: number): Promise<void> {
-    await Promise.all([...new Set(accounts)].filter((a) => this.pages(a).length).map(async (account) => {
-      const state = await this.stateFor(account, now);
+    const watching = [...new Set(accounts)].filter((a) => this.pages(a).length);
+    if (!watching.length) return;
+    for (const [account, state] of await this.statesFor(watching, now)) {
       const text = JSON.stringify(state);
-      if (this.shown.get(account) === text) return;
-      this.shown.set(account, text);
-      this.shownParty.set(account, this.partyText(account));
+      if (this.shown.get(account) === text) continue;
+      this.remember(account, text);
       this.send(account, { type: 'state', state });
-    }));
+    }
+  }
+
+  private remember(account: string, text: string): void {
+    this.shown.set(account, text);
+    this.shownParty.set(account, this.partyText(account));
   }
 
   private partyText(account: string): string {
     return JSON.stringify([this.parties.viewFor(account), this.parties.invitesFor(account)]);
   }
 
-  /** Friends among the people who have a page open: their lists show this account. */
+  /**
+   * Friends among the people who have a page open: their lists show this account. Somebody who comes and goes all the
+   * time is told about at the next alarm, not every time.
+   */
   private async tellFriendsOf(account: string, now: number): Promise<void> {
+    if (now - (this.told.get(account) ?? 0) < TELL_MS) {
+      this.untold.add(account);
+      return this.arm(now);
+    }
+    this.told.set(account, now);
+    this.untold.delete(account);
     const rows = await this.friends.list(account, now);
     await this.push(rows.flatMap((r) => (r.person.kind === 'account' && r.state === 'friend' ? [r.person.id] : [])), now);
   }
 
   private async open(account: string): Promise<Response> {
     const { 0: client, 1: server } = new WebSocketPair();
+    const now = Date.now();
+    const state = await this.stateFor(account, now); // first: without a database there is no page to accept
     const before = this.presenceOf(account);
     const pages = this.pages(account);
-    for (const old of pages.slice(0, Math.max(0, pages.length - MAX_SOCKETS + 1))) old.close(4001, 'made room');
+    for (const old of pages.slice(0, Math.max(0, pages.length - MAX_SOCKETS + 1))) old.close(SOCIAL_CLOSED.madeRoom, 'made room');
     this.ctx.acceptWebSocket(server, [account]);
     server.serializeAttachment({ account, place: 'lobby' } satisfies Page);
-    const now = Date.now();
-    const state = await this.stateFor(account, now);
+    this.remember(account, JSON.stringify(state));
     server.send(JSON.stringify({ type: 'state', state } satisfies SocialPush));
     if (before === 'offline') await this.tellFriendsOf(account, now);
     await this.arm(now);
@@ -201,11 +232,37 @@ export class SocialHub extends DurableObject<HubEnv> {
     if (request.method === 'GET') return route === 'state' ? json({ state: await this.stateFor(account, now) }) : refused('NOT_FOUND', 404);
     const body = await readJson(request.body, MAX_BODY_BYTES);
     if (!body || typeof body !== 'object') return refused('BAD_REQUEST', 400);
-    const answer = await this.act(route, account, body as Record<string, unknown>, now);
-    if (answer instanceof Response) return answer;
-    await this.settle(now);
-    await this.push([account, ...answer], now);
-    return json({ state: await this.stateFor(account, now) });
+    return this.inTurn(account, async () => {
+      const answer = await this.act(route, account, body as Record<string, unknown>, now);
+      if (answer instanceof Response) return answer;
+      await this.settle(now);
+      await this.push([account, ...answer], now);
+      return json({ state: await this.stateFor(account, now) });
+    });
+  }
+
+  private inTurn<T>(account: string, step: () => Promise<T>): Promise<T> {
+    const run = (this.turns.get(account) ?? Promise.resolve()).then(step, step);
+    this.turns.set(account, run);
+    const done = () => { if (this.turns.get(account) === run) this.turns.delete(account); };
+    run.then(done, done);
+    return run;
+  }
+
+  /** False: too much of this in the last hour. */
+  private charge(what: keyof typeof PER_HOUR, account: string, now: number): boolean {
+    for (const [key, times] of this.asks) if (times.at(-1)! <= now - HOUR_MS) this.asks.delete(key);
+    const key = `${what}|${account}`;
+    const recent = (this.asks.get(key) ?? []).filter((t) => t > now - HOUR_MS);
+    if (recent.length >= PER_HOUR[what]) return false;
+    this.asks.set(key, [...recent, now]);
+    this.ctx.storage.kv.put(ASKS_KEY, [...this.asks]);
+    return true;
+  }
+
+  /** A party goes only where its leader sits: a code alone opens no table, least of all one with a password. */
+  private async sitsAt(table: string, account: string): Promise<boolean> {
+    return (await this.room(table)).seats(account);
   }
 
   /** Returns everybody whose list of friends changed, or why it did not work. */
@@ -215,6 +272,7 @@ export class SocialHub extends DurableObject<HubEnv> {
     switch (route) {
       case 'friends/request': return this.ask(account, body.ref, now);
       case 'friends/answer': {
+        if (yes && (await this.friends.isFull(account))) return refused('FULL');
         const other = await this.friends.answer(account, id, yes, now);
         if (!other) return refused('GONE');
         this.send(other, { type: 'note', note: { kind: yes ? 'friend-yes' : 'friend-no', name: await this.nameOf(account) } });
@@ -230,6 +288,7 @@ export class SocialHub extends DurableObject<HubEnv> {
       case 'party/drop': return this.parties.drop(account, id) ? [] : refused('GONE');
       case 'party/go':
         if (typeof body.table !== 'string' || !PARTY_TABLE.test(body.table)) return refused('BAD_REQUEST', 400);
+        if (!(await this.sitsAt(body.table, account))) return refused('NOT_THERE');
         return this.parties.go(account, body.table) ? [] : refused('NOT_LEADER');
       default: return refused('NOT_FOUND', 404);
     }
@@ -243,15 +302,11 @@ export class SocialHub extends DurableObject<HubEnv> {
   private async ask(account: string, raw: unknown, now: number): Promise<string[] | Response> {
     const ref = readRef(raw);
     if (!ref || ref === 'me') return refused('BAD_REQUEST', 400);
-    const recent = (this.asks.get(account) ?? []).filter((t) => t > now - HOUR_MS);
-    if (recent.length >= ASKS_PER_HOUR) return refused('RATE_LIMITED', 429);
+    if (!this.charge('ask', account, now)) return refused('RATE_LIMITED', 429);
     const found = await findPlayer(this.env, ref, account, now);
     if (!found?.person) return refused('NOBODY');
     const result = await this.friends.ask(account, found.person, 'table' in ref, now);
     if (result === 'full' || result === 'refused' || result === 'yourself') return refused(result.toUpperCase());
-    this.asks.set(account, [...recent, now]);
-    for (const [who, times] of this.asks) if (times.at(-1)! <= now - HOUR_MS) this.asks.delete(who);
-    this.ctx.storage.kv.put(ASKS_KEY, [...this.asks]);
     if (found.person.kind !== 'account') return [];
     if (result === 'friend') this.send(found.person.id, { type: 'note', note: { kind: 'friend-yes', name: await this.nameOf(account) } });
     return [found.person.id];
@@ -259,6 +314,7 @@ export class SocialHub extends DurableObject<HubEnv> {
 
   private async invite(account: string, id: string, table: unknown, duel: boolean, now: number): Promise<string[] | Response> {
     if (table !== undefined && (typeof table !== 'string' || !PARTY_TABLE.test(table))) return refused('BAD_REQUEST', 400);
+    if (typeof table === 'string' && !(await this.sitsAt(table, account))) return refused('NOT_THERE');
     const row = (await this.friends.list(account, now)).find((r) => r.id === id && r.state === 'friend');
     if (!row) return refused('GONE');
     const { person } = row;
@@ -267,6 +323,7 @@ export class SocialHub extends DurableObject<HubEnv> {
     const from: Joiner = { key: account, name: await this.nameOf(account), simulated: false };
     const party = this.parties.idFor(account);
     if (this.parties.of(account)?.members.some((m) => m.key === who.key)) return [];
+    if (!this.charge('invite', account, now)) return refused('RATE_LIMITED', 429);
     // Simulated or not: whoever sits in a round is not free.
     if (who.simulated ? !(await this.directory.holdForParty(party, who.name)) : this.presenceOf(who.key) !== 'online') return refused('AWAY');
     const answer = who.simulated ? { at: Math.round(answersInviteAt(now, Math.random)), yes: Math.random() < YES_SHARE } : undefined;
@@ -282,10 +339,21 @@ export class SocialHub extends DurableObject<HubEnv> {
   /** RPC from the worker: the account is deleted, its rows are gone already. */
   async forget(account: string): Promise<void> {
     this.parties.forget(account);
-    for (const ws of this.pages(account)) ws.close(4401, 'account deleted');
+    for (const key of this.asks.keys()) if (key.endsWith(`|${account}`)) this.asks.delete(key);
+    for (const key of this.busy.keys()) if (key.split('|').includes(account)) this.busy.delete(key);
+    this.ctx.storage.kv.put(ASKS_KEY, [...this.asks]);
+    for (const ws of this.pages(account)) ws.close(SOCIAL_CLOSED.gone, 'account deleted');
     const now = Date.now();
     await this.settle(now);
     await this.push(this.online(), now);
+  }
+
+  /**
+   * RPC from the worker: somebody signed out. Every page of the account comes back by itself while its own sign-in still
+   * counts; the ones without one are turned away at the door.
+   */
+  async signedOut(account: string): Promise<void> {
+    for (const ws of this.pages(account)) ws.close(SOCIAL_CLOSED.askAgain, 'signed out somewhere');
   }
 
   /* ------------------------------------------ what comes of it ----------------------------------------- */
@@ -318,32 +386,49 @@ export class SocialHub extends DurableObject<HubEnv> {
   /** Everything that happens by itself: answers, invitations that run out, simulated players who get up. */
   async alarm(): Promise<void> {
     const now = Date.now();
+    this.dropSilent(now);
     const online = this.online();
-    for (const { to, name, yes } of await this.friends.answered(online, now)) {
-      this.send(to, { type: 'note', note: { kind: yes ? 'friend-yes' : 'friend-no', name } });
-    }
+    const answers = await this.friends.answered(online, now);
+    for (const { to, name, yes } of answers) this.send(to, { type: 'note', note: { kind: yes ? 'friend-yes' : 'friend-no', name } });
     const simulated = this.parties.records().flatMap((p) => p.members.filter((m) => m.simulated && !m.asked).map((m) => ({ party: p, name: m.name })));
-    const seated = simulated.filter(({ party }) => party.table);
+    const seated = simulated.filter(({ party }) => party.table).map((s) => ({ name: s.name, table: s.party.table! }));
     const holders = seated.length ? await this.directory.whereabouts(seated.map((s) => s.name)) : [];
-    const sits = new Set(seated.filter((s, i) => holders[i]!.holder === roomOf(s.party.table!)).map((s) => s.name));
+    const gone = new Set(seated.filter((s, i) => holders[i].holder !== roomOf(s.table)).map((s) => `${s.table}|${s.name}`));
     for (const p of this.parties.records()) {
       const names = p.members.flatMap((m) => (m.simulated && (m.asked || !p.table) ? [m.name] : []));
       if (names.length) await this.directory.renewRegulars(p.id, names);
     }
-    this.parties.tick(now, (key) => this.presenceOf(key) !== 'offline', (name) => sits.has(name));
+    // Only who was looked up is judged: somebody sent to a table meanwhile is on the way.
+    this.parties.tick(now, (key) => this.presenceOf(key) !== 'offline', (name, table) => !gone.has(`${table}|${name}`));
     await this.settle(now);
-    await this.push(online, now);
+    for (const account of [...this.untold]) if (now - (this.told.get(account) ?? 0) >= TELL_MS) await this.tellFriendsOf(account, now);
+    for (const [account, at] of this.told) if (now - at >= TELL_MS && !this.untold.has(account)) this.told.delete(account);
+    const refresh = now - this.refreshedAt >= REFRESH_MS;
+    if (refresh) this.refreshedAt = now;
+    await this.push(refresh ? online : answers.map((a) => a.to), now);
+    await this.arm(now);
   }
 
+  /** A phone that fell asleep says no goodbye. */
+  private dropSilent(now: number): void {
+    for (const ws of this.pages()) {
+      const heard = this.ctx.getWebSocketAutoResponseTimestamp(ws)?.getTime();
+      if (heard !== undefined && now - heard > SILENT_MS) ws.close(SOCIAL_CLOSED.askAgain, 'silent');
+    }
+  }
+
+  /** Sets the alarm for whatever comes next. One that is due earlier stays: otherwise busy hours would push it on for ever. */
   private async arm(now: number): Promise<void> {
     const online = this.online();
-    const busyParty = this.parties.records().length > 0;
     const times = [
       this.parties.nextAt(),
       await this.friends.nextAnswerAt(online),
-      online.length || busyParty ? now + REFRESH_MS : null,
+      this.untold.size ? now + TELL_MS : null,
+      online.length || this.parties.records().length ? Math.max(now, this.refreshedAt) + REFRESH_MS : null,
     ].filter((t): t is number => t !== null);
-    if (times.length) await this.ctx.storage.setAlarm(Math.max(now + 250, Math.min(...times)));
-    else await this.ctx.storage.deleteAlarm();
+    if (!times.length) return this.ctx.storage.deleteAlarm();
+    const at = Math.max(now + 250, Math.min(...times));
+    const set = await this.ctx.storage.getAlarm();
+    if (set === null || set > at) await this.ctx.storage.setAlarm(at);
   }
 }

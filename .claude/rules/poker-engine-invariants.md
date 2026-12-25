@@ -3,7 +3,7 @@ paths:
   - "party/**"
   - "worker/**"
   - "migrations/**"
-  - "src/engine/**"
+  - "shared/engine/**"
   - "tests/**"
 ---
 # What the server must never do
@@ -15,4 +15,4 @@ paths:
 - A settled hand reaches the ledger exactly once. The guard (files 0005 to 0007 in `migrations/global/`) and the receipts in the room outbox stay in place.
 - Migrations that ran are never changed.
 - Buy-ins and finished hands keep going through the `EconomyAdapter` (`createCasualEconomyAdapter()`, `CompletedHandRecord`), the seam for the plans in `docs/ECONOMY_ROADMAP.md`.
-- After a change in `party/`, `worker/` or `src/engine/`: `npm test`.
+- After a change in `party/`, `worker/` or `shared/engine/`: `npm test`.

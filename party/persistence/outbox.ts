@@ -23,7 +23,7 @@ import { sha256Hex } from './digest';
 import type { LedgerContext } from './context';
 
 export type SqlValue = string | number | null | ArrayBuffer;
-export interface SqlCursorLike<T> extends Iterable<T> { toArray(): T[] }
+interface SqlCursorLike<T> extends Iterable<T> { toArray(): T[] }
 export interface SqlStorageLike {
   exec<T = Record<string, SqlValue>>(query: string, ...bindings: SqlValue[]): SqlCursorLike<T>;
 }
@@ -39,7 +39,7 @@ export type IngestOutcome =
   | { status: 'gap'; missingSeq: number }
   | { status: 'error'; error: string };
 
-export const BACKOFF_BASE_MS = 1_000;
+const BACKOFF_BASE_MS = 1_000;
 export const BACKOFF_CAP_MS = 5 * 60_000;
 
 export function backoffMs(attempts: number): number {
@@ -69,7 +69,7 @@ export function migrateRoom(storage: RoomStorageLike, nowMs: number, migrations:
 // Room-wide, including retained acknowledgements. Never discard an unacknowledged event.
 export const OUTBOX_LIMIT = 10_000;
 export function outboxFull(storage: RoomStorageLike): boolean {
-  return storage.sql.exec<{ n: number }>('SELECT count(*) AS n FROM settlement_outbox').toArray()[0]!.n >= OUTBOX_LIMIT;
+  return storage.sql.exec<{ n: number }>('SELECT count(*) AS n FROM settlement_outbox').toArray()[0].n >= OUTBOX_LIMIT;
 }
 
 export interface SettleInput {
@@ -103,7 +103,7 @@ export function settleHand(storage: RoomStorageLike, input: SettleInput, nowMs: 
     ).toArray()[0];
     const seq = existing?.seq ?? (storage.sql.exec<{ n: number }>(
       'SELECT coalesce(max(seq), 0) + 1 AS n FROM room_settlements WHERE instance_id = ?', input.instanceId,
-    ).toArray()[0]!.n);
+    ).toArray()[0].n);
     const event: SettledHandEvent = {
       v: EVENT_SCHEMA_VERSION, eventId, instanceId: input.instanceId, handId: input.handId, pool: input.pool, seq,
       bigBlind: input.bigBlind, startedMs: input.startedMs, settledMs: input.settledMs,
@@ -239,7 +239,7 @@ export function recordOutcome(storage: RoomStorageLike, delivery: OutboxDelivery
       WHERE o.event_id = ? AND o.delivered_ms IS NULL AND o.attempts = ?
         AND o.seq = (SELECT min(x.seq) FROM settlement_outbox x WHERE x.instance_id = o.instance_id AND x.delivered_ms IS NULL)
         AND NOT EXISTS (SELECT 1 FROM outbox_halts h WHERE h.instance_id = o.instance_id)`,
-      delivery.eventId, delivery.attempts).toArray()[0]!.n;
+      delivery.eventId, delivery.attempts).toArray()[0].n;
     if (!current) return false;
     const attempts = delivery.attempts + 1;
     switch (outcome.status) {
@@ -262,7 +262,7 @@ export function recordOutcome(storage: RoomStorageLike, delivery: OutboxDelivery
           attempts, errorText(`gap: ledger expects seq ${outcome.missingSeq}`), nowMs, delivery.eventId);
         const have = storage.sql.exec<{ n: number }>(
           'SELECT count(*) AS n FROM settlement_outbox WHERE instance_id = ? AND seq >= ? AND seq < ?',
-          delivery.instanceId, outcome.missingSeq, delivery.seq).toArray()[0]!.n;
+          delivery.instanceId, outcome.missingSeq, delivery.seq).toArray()[0].n;
         if (outcome.missingSeq >= delivery.seq || have !== delivery.seq - outcome.missingSeq) {
           halt(storage, delivery, 'gap', `global expects seq ${outcome.missingSeq}, room cannot resend it`, nowMs);
           return true;
@@ -346,7 +346,7 @@ export async function maintainOutbox(storage: RoomStorageLike, now: number,
   if (send) await drain(storage, now, send);
   pruneDelivered(storage, now);
   const first = storage.sql.exec<{ t: number | null }>(`SELECT min(o.delivered_ms) AS t FROM settlement_outbox o
-    WHERE o.delivered_ms IS NOT NULL AND NOT EXISTS (SELECT 1 FROM outbox_halts h WHERE h.instance_id=o.instance_id)`).toArray()[0]!.t;
+    WHERE o.delivered_ms IS NOT NULL AND NOT EXISTS (SELECT 1 FROM outbox_halts h WHERE h.instance_id=o.instance_id)`).toArray()[0].t;
   const due = Math.min(first === null ? Infinity : first + RETENTION_MS, (send && nextWakeMs(storage)) ?? Infinity);
   return Number.isFinite(due) ? Math.max(now + 250, due) : null;
 }
@@ -365,7 +365,7 @@ export interface OutboxStatus {
 export function outboxStatus(storage: RoomStorageLike, nowMs: number): OutboxStatus {
   const c = storage.sql.exec<{ pending: number; delivered: number; oldest: number | null }>(`SELECT
     sum(delivered_ms IS NULL) AS pending, sum(delivered_ms IS NOT NULL) AS delivered,
-    min(CASE WHEN delivered_ms IS NULL THEN created_ms END) AS oldest FROM settlement_outbox`).toArray()[0]!;
+    min(CASE WHEN delivered_ms IS NULL THEN created_ms END) AS oldest FROM settlement_outbox`).toArray()[0];
   const halted = storage.sql.exec<{ instance_id: string; event_id: string; reason: string; detail: string | null }>(
     'SELECT instance_id, event_id, reason, detail FROM outbox_halts ORDER BY at_ms').toArray()
     .map(h => ({ instanceId: h.instance_id, eventId: h.event_id, reason: h.reason, detail: h.detail }));

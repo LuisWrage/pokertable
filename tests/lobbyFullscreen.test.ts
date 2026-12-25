@@ -8,11 +8,11 @@ import {
   createLocalProfileRepository,
   type CompetitiveProfile,
 } from '../src/competitive/profileStore';
-import { COMPETITIVE_TIERS, getRank, getTier } from '../src/competitive/tiers';
+import { COMPETITIVE_TIERS, getRank, getTier } from '../shared/competitive/tiers';
 import CompetitiveLobby, { tierLockReason } from '../src/components/competitive/CompetitiveLobby';
 import SeasonLeaderboard from '../src/components/competitive/SeasonLeaderboard';
 import { buyInStops, snapBuyIn } from '../src/components/lobby/BuyInScale';
-import { KEEPSAKES, LEAGUE_GOAL } from '../src/challenges/keepsakes';
+import { KEEPSAKES, LEAGUE_GOAL } from '../shared/challenges/keepsakes';
 import CosmeticShopView from '../src/components/lobby/CosmeticShopView';
 import Lobby from '../src/components/lobby/Lobby';
 import LobbyStageCanvas from '../src/components/lobby/LobbyStageCanvas';
@@ -38,8 +38,8 @@ import {
 } from '../src/components/lobby/stageScene';
 import { NAME_KEY } from '../src/room/roomSession';
 import { memoryStorage } from './support/memoryStorage';
-import { catalog } from '../src/config/catalog.config';
-import { DECK_BACK_SRC } from '../src/cosmetics/loadout';
+import { catalog } from '../shared/config/catalog.config';
+import { DECK_BACK_SRC } from '../shared/cosmetics/loadout';
 
 const count = (html: string, needle: string) => html.split(needle).length - 1;
 const chipTotal = (cols: ReturnType<typeof competitiveChipColumns>) => cols.reduce((n, c) => n + c.count, 0);
@@ -177,7 +177,7 @@ describe('the table reacts to tier and buy-in', () => {
     const totals = scenes.map((s) => chipTotal(s.chips));
     expect(totals).toEqual([...totals].sort((a, b) => a - b));
     expect(new Set(totals).size).toBe(4);
-    expect(scenes[3]!.chips.length).toBeGreaterThan(scenes[0]!.chips.length);
+    expect(scenes[3].chips.length).toBeGreaterThan(scenes[0].chips.length);
   });
 
   it('the pile grows chip by chip with the buy-in and never shrinks on the way up', () => {
@@ -241,8 +241,8 @@ describe('the table reacts to tier and buy-in', () => {
     for (const n of [2, 4, 6, 8, 9]) {
       const slots = stoolSlots(n);
       expect(slots).toHaveLength(n);
-      expect(slots[0]!.x).toBeCloseTo(50, 1);
-      expect(slots[0]!.y).toBeGreaterThan(100);
+      expect(slots[0].x).toBeCloseTo(50, 1);
+      expect(slots[0].y).toBeGreaterThan(100);
       for (const s of slots) {
         expect(s.x).toBeGreaterThan(-6);
         expect(s.x).toBeLessThan(106);
@@ -326,6 +326,8 @@ describe('Atelier (equip phase, luis 2026-12-21)', () => {
     const html = renderToStaticMarkup(createElement(CosmeticShopView));
     expect(html).not.toMatch(/Kaufen<|Jetzt kaufen/);
     expect(html).toMatch(/data-qa="equip-frame-frame_weekpass_gold"[^>]*>/);
+    // Ranked hands earn no season pieces yet, so nothing promises it.
+    expect(html).not.toContain('Ranglisten-Händen');
     // Locked pieces can still be tapped to look at them in the try-on; they show the lock, never "Tragen".
     expect(html).toMatch(/class="lc-fach is-locked"[^>]*data-qa="equip-frame-frame_weekpass_gold"/);
     expect(html).toMatch(/data-qa="equip-frame-frame_weekpass_gold"[^>]*>(?:(?!<\/button>).)*Wochenpass/s);

@@ -46,10 +46,10 @@ button { font: inherit; }
 .kyoto-ui-icon--exit { --icon: url('/assets/ui/icons/exit.svg'); }
 .kyoto-ui-icon--chevron-down { --icon: url('/assets/ui/icons/chevron-down.svg'); }
 /* Kyoto scrollbar: hairline thumb, no track. */
-.kyoto-scroll { scrollbar-width: thin; scrollbar-color: rgba(210, 194, 172, 0.26) transparent; }
+.kyoto-scroll { scrollbar-width: thin; scrollbar-color: color-mix(in srgb, var(--wood-hinoki) 26%, transparent) transparent; }
 .kyoto-scroll::-webkit-scrollbar { width: 6px; }
 .kyoto-scroll::-webkit-scrollbar-track { background: transparent; }
-.kyoto-scroll::-webkit-scrollbar-thumb { background: rgba(210, 194, 172, 0.26); border-radius: var(--radius-fine); }
+.kyoto-scroll::-webkit-scrollbar-thumb { background: color-mix(in srgb, var(--wood-hinoki) 26%, transparent); border-radius: var(--radius-fine); }
 
 /* While a card or chip is carried the hand stays closed, whatever lies under it. */
 body:is(.is-card-dragging, .is-chip-dragging),

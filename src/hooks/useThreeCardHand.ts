@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { soundEngine } from '../audio/soundEngine';
 import { LAY_DOWN_S } from '../config/cardMotion';
-import type { CardCode, ClientMessage, PublicSeatState, PublicTableState } from '../types/protocol';
+import type { CardCode, ClientMessage, PublicSeatState, PublicTableState } from '../../shared/types/protocol';
 import { markDealPlayed } from '../utils/dealLedger';
 
 /** The server has not answered: the card comes back, so it can be laid down again. */
@@ -43,7 +43,7 @@ export function useThreeCardHand(state: PublicTableState | null, me: PublicSeatS
       setSettled(handId);
     }, LAY_DOWN_S * 1000);
     return () => window.clearTimeout(t);
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- the two cards never change again within a hand
+    // oxlint-disable-next-line react/exhaustive-deps -- the two cards never change again within a hand
   }, [isTaken, handId, me?.seatIndex]);
 
   const waits = pick?.handId === handId && !isTaken;

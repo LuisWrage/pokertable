@@ -4,8 +4,8 @@ import { PokerTable } from '../party/pokerTable';
 import { BotSocial } from '../party/table/botSocial';
 import type { TableTimings } from '../party/table/options';
 import { foldWinShowKind } from '../party/botReactions';
-import { createShuffledDeck } from '../src/engine/pokerEngine';
-import type { CardCode, ClientMessage, PublicTableState, ServerMessage } from '../src/types/protocol';
+import { createShuffledDeck } from '../shared/engine/pokerEngine';
+import type { CardCode, ClientMessage, PublicTableState, ServerMessage } from '../shared/types/protocol';
 
 const CREATE = { seats: '2', bots: '1', pw: 'x', stack: '2000', sb: '10' };
 

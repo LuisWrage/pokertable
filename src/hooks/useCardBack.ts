@@ -1,7 +1,7 @@
 import { createContext, createElement, useContext, type ReactNode } from 'react';
 import { useCompetitiveTable } from '../components/competitive/competitiveContext';
-import { cardBackSrc } from '../config/assets';
-import { DECK_BACK_SRC, type DeckId } from '../cosmetics/loadout';
+import { cardBackSrc } from '../../shared/config/assets';
+import { DECK_BACK_SRC, type DeckId } from '../../shared/cosmetics/loadout';
 
 /** The card back worn by the seat whose cards render below (absent = the table's own back). */
 const SeatDeckContext = createContext<DeckId | undefined>(undefined);

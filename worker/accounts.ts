@@ -26,14 +26,14 @@
  */
 import type { D1Like, D1PreparedLike } from '../party/persistence/ingest';
 import { json, readJson } from '../party/http';
-import { KEEPSAKES } from '../src/challenges/keepsakes';
-import { sanitizeLoadout, type CosmeticLoadout } from '../src/cosmetics/loadout';
-import { INTRO_HANDS, type IntroProgress } from '../src/croupier/intro';
+import { KEEPSAKES } from '../shared/challenges/keepsakes';
+import { sanitizeLoadout, type CosmeticLoadout } from '../shared/cosmetics/loadout';
+import { INTRO_HANDS, type IntroProgress } from '../shared/croupier/intro';
 import { forgetFriends } from './friendBook';
 import { logFailure } from './logFailure';
 
-export type ProviderId = 'google' | 'discord';
-export const PROVIDERS: readonly ProviderId[] = ['google', 'discord'];
+type ProviderId = 'google' | 'discord';
+const PROVIDERS: readonly ProviderId[] = ['google', 'discord'];
 
 export interface AccountEnv {
   LEDGER_DB?: D1Like;
@@ -50,13 +50,13 @@ export interface AccountEnv {
   OAUTH_MOCK_BASE?: string;
 }
 
-export const SESSION_TTL_MS = 180 * 24 * 3600 * 1000;
+const SESSION_TTL_MS = 180 * 24 * 3600 * 1000;
 export const STATE_TTL_MS = 10 * 60 * 1000;
 /** Upper bound of pending sign-ins in D1. Beyond it the oldest makes room, so a flood neither grows the table nor locks anybody out. */
 export const MAX_OPEN_STATES = 2000;
 /** A fresh account takes the guest's name only within this window after its creation. */
 export const FRESH_ACCOUNT_MS = 15 * 60 * 1000;
-export const MAX_NAME = 16;
+const MAX_NAME = 16;
 const MAX_BODY_BYTES = 16 * 1024;
 const MAX_SNAPSHOT_BYTES = 4096;
 const GUEST_ID = /^[A-Za-z0-9_-]{8,64}$/;
@@ -64,7 +64,7 @@ const STATE_COOKIE = 'pt_oauth';
 
 type Json = Record<string, unknown>;
 
-export interface AccountView {
+interface AccountView {
   id: string;
   name: string;
   loadout: CosmeticLoadout;
@@ -75,7 +75,7 @@ export interface AccountView {
   createdMs: number;
 }
 
-export interface GuestCarry {
+interface GuestCarry {
   matchId?: string;
   competitiveId?: string;
   name?: string;
@@ -96,7 +96,9 @@ interface ProviderSpec {
   identity(body: Json): { subject: string; name: string } | null;
 }
 
-export function providerSpec(p: ProviderId, mockBase?: string): ProviderSpec {
+const text = (value: unknown): string => (typeof value === 'string' ? value : '');
+
+function providerSpec(p: ProviderId, mockBase?: string): ProviderSpec {
   const m = mockBase?.replace(/\/$/, '');
   if (p === 'google') {
     return {
@@ -105,7 +107,7 @@ export function providerSpec(p: ProviderId, mockBase?: string): ProviderSpec {
       user: m ? `${m}/google/userinfo` : 'https://openidconnect.googleapis.com/v1/userinfo',
       scope: 'openid profile',
       pkce: true,
-      identity: (b) => (typeof b.sub === 'string' && b.sub ? { subject: b.sub, name: typeof b.given_name === 'string' ? b.given_name : String(b.name ?? '') } : null),
+      identity: (b) => (typeof b.sub === 'string' && b.sub ? { subject: b.sub, name: text(b.given_name) || text(b.name) } : null),
     };
   }
   return {
@@ -115,7 +117,7 @@ export function providerSpec(p: ProviderId, mockBase?: string): ProviderSpec {
     scope: 'identify',
     pkce: false,
     identity: (b) => (typeof b.id === 'string' && b.id
-      ? { subject: b.id, name: typeof b.global_name === 'string' && b.global_name ? b.global_name : String(b.username ?? '') }
+      ? { subject: b.id, name: text(b.global_name) || text(b.username) }
       : null),
   };
 }
@@ -126,12 +128,12 @@ function credentials(env: AccountEnv, p: ProviderId): { id: string; secret: stri
   return id && secret ? { id, secret } : null;
 }
 
-export const configuredProviders = (env: AccountEnv) => PROVIDERS.filter(p => credentials(env, p));
+const configuredProviders = (env: AccountEnv) => PROVIDERS.filter(p => credentials(env, p));
 const isProvider = (v: string): v is ProviderId => (PROVIDERS as readonly string[]).includes(v);
 
 /* ------------------------------------------------------------------ small helpers */
 
-export function b64url(bytes: Uint8Array): string {
+function b64url(bytes: Uint8Array): string {
   let s = '';
   for (const b of bytes) s += String.fromCharCode(b);
   return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
@@ -143,7 +145,7 @@ async function sha256(text: string): Promise<Uint8Array> {
   return new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text)));
 }
 
-export function cleanName(raw: unknown): string {
+function cleanName(raw: unknown): string {
   if (typeof raw !== 'string') return '';
   // Control characters out, whitespace collapsed (same rule as the lobby's cleanPlayerName).
   return raw.replace(/[\u0000-\u001f\u007f]/g, '').replace(/\s+/g, ' ').trim().slice(0, MAX_NAME);
@@ -151,7 +153,7 @@ export function cleanName(raw: unknown): string {
 
 const fail = (code: string, status: number) => json({ error: code }, status);
 
-export function cookieName(secure: boolean, base = 'pt_session'): string {
+function cookieName(secure: boolean, base = 'pt_session'): string {
   // __Host- needs Secure; plain http (wrangler dev on localhost) uses the bare name.
   return secure ? `__Host-${base}` : base;
 }
@@ -173,7 +175,7 @@ function cookie(base: string, value: string | null, secure: boolean, maxAgeMs: n
 }
 
 /** Reads the guest carry defensively: anything malformed is simply left out. */
-export function parseGuest(raw: unknown): GuestCarry {
+function parseGuest(raw: unknown): GuestCarry {
   if (!raw || typeof raw !== 'object') return {};
   const g = raw as Json;
   const out: GuestCarry = {};
@@ -203,7 +205,7 @@ function readIntro(raw: unknown): IntroProgress | null {
 
 interface Ctx { db: D1Like; now: number; secure: boolean; origin: string }
 
-export async function accountView(db: D1Like, id: string): Promise<AccountView | null> {
+async function accountView(db: D1Like, id: string): Promise<AccountView | null> {
   const row = await db.prepare(`SELECT p.id, p.display_name AS name, p.created_ms AS created,
       (SELECT loadout FROM account_loadouts WHERE account_id = p.id) AS loadout,
       (SELECT hands FROM account_intro WHERE account_id = p.id) AS hands,
@@ -241,7 +243,7 @@ async function newSession(db: D1Like, accountId: string, now: number): Promise<{
 }
 
 /** Links the device's guest ids, adopts its loadout (default look only) and, for a fresh account, its name. */
-export function guestStatements(db: D1Like, now: number, accountId: string, guest: GuestCarry): D1PreparedLike[] {
+function guestStatements(db: D1Like, now: number, accountId: string, guest: GuestCarry): D1PreparedLike[] {
   const out: D1PreparedLike[] = [];
   const snapshot = JSON.stringify({ name: guest.name ?? null, loadout: guest.loadout ?? null, profile: guest.profile ? JSON.parse(guest.profile) : null });
   const link = (guestId: string, kind: 'match' | 'competitive', withSnapshot: boolean) =>
@@ -275,9 +277,15 @@ export function accountsEnabled(env: AccountEnv): env is AccountEnv & { LEDGER_D
 
 export type FetchLike = (input: string, init?: RequestInit) => Promise<Response>;
 
-/** `deleted`: whoever else knows the account hears that it is gone. */
+/** Whoever else knows the account hears that it is gone, or that one of its sign-ins ended. */
+export interface AccountEvents {
+  deleted(accountId: string): Promise<void>;
+  signedOut(accountId: string): Promise<void>;
+}
+const NOBODY_ELSE: AccountEvents = { deleted: async () => {}, signedOut: async () => {} };
+
 export async function handleAccount(request: Request, env: AccountEnv, now = Date.now(), f: FetchLike = fetch,
-  deleted: (accountId: string) => Promise<void> = async () => {}): Promise<Response> {
+  events: AccountEvents = NOBODY_ELSE): Promise<Response> {
   if (!accountsEnabled(env)) return fail('ACCOUNTS_OFF', 404);
   const url = new URL(request.url);
   const c: Ctx = { db: env.LEDGER_DB, now, secure: url.protocol === 'https:', origin: url.origin };
@@ -286,7 +294,7 @@ export async function handleAccount(request: Request, env: AccountEnv, now = Dat
   try {
     const oauth = /^oauth\/([a-z]+)\/(start|callback)$/.exec(route);
     if (oauth) {
-      if (method !== 'GET' || !isProvider(oauth[1]!)) return fail('NOT_FOUND', 404);
+      if (method !== 'GET' || !isProvider(oauth[1])) return fail('NOT_FOUND', 404);
       return oauth[2] === 'start' ? await oauthStart(c, env, request, url, oauth[1]) : await oauthCallback(c, env, request, url, oauth[1], f);
     }
     if (method !== 'GET') {
@@ -299,9 +307,9 @@ export async function handleAccount(request: Request, env: AccountEnv, now = Dat
     switch (`${method} ${route}`) {
       case 'GET me': return await me(c, env, request);
       case 'PATCH me': return await patchMe(c, request, body);
-      case 'DELETE me': return await deleteMe(c, request, deleted);
+      case 'DELETE me': return await deleteMe(c, request, events);
       case 'POST guest': return await claimGuest(c, request, body);
-      case 'POST logout': return await logout(c, request);
+      case 'POST logout': return await logout(c, request, events);
       default: return fail('NOT_FOUND', 404);
     }
   } catch (err) {
@@ -350,7 +358,7 @@ async function claimGuest(c: Ctx, request: Request, body: Json): Promise<Respons
   return json({ account: await accountView(c.db, s.id) });
 }
 
-async function deleteMe(c: Ctx, request: Request, deleted: (accountId: string) => Promise<void>): Promise<Response> {
+async function deleteMe(c: Ctx, request: Request, events: AccountEvents): Promise<Response> {
   const s = await sessionAccount(request, c.secure, c.db, c.now);
   if (!s) return fail('SIGNED_OUT', 401);
   const del = (sql: string) => c.db.prepare(sql).bind(s.id);
@@ -367,13 +375,16 @@ async function deleteMe(c: Ctx, request: Request, deleted: (accountId: string) =
     del('DELETE FROM players WHERE id = ?1'),
   ]);
   console.log(JSON.stringify({ evt: 'account_deleted' }));
-  await deleted(s.id);
+  await events.deleted(s.id);
   return json({ ok: true }, 200, { 'Set-Cookie': cookie('pt_session', null, c.secure, 0) });
 }
 
-async function logout(c: Ctx, request: Request): Promise<Response> {
+async function logout(c: Ctx, request: Request, events: AccountEvents): Promise<Response> {
   const s = await sessionAccount(request, c.secure, c.db, c.now);
-  if (s) await c.db.prepare('UPDATE sessions SET revoked_ms = ?2 WHERE token_hash = ?1').bind(s.hash, c.now).run();
+  if (s) {
+    await c.db.prepare('UPDATE sessions SET revoked_ms = ?2 WHERE token_hash = ?1').bind(s.hash, c.now).run();
+    await events.signedOut(s.id);
+  }
   return json({ ok: true }, 200, { 'Set-Cookie': cookie('pt_session', null, c.secure, 0) });
 }
 
@@ -497,11 +508,12 @@ async function fetchIdentity(f: FetchLike, spec: ProviderSpec, cred: { id: strin
     method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded', Accept: 'application/json' }, body: form.toString(),
   });
   if (!tokenRes.ok) throw new Error(`token endpoint answered ${tokenRes.status}`);
-  const token = (await tokenRes.json()) as Json;
+  const token: Json = await tokenRes.json();
   if (typeof token.access_token !== 'string') throw new Error('no access token in the answer');
   const userRes = await f(spec.user, { headers: { Authorization: `Bearer ${token.access_token}`, Accept: 'application/json' } });
   if (!userRes.ok) throw new Error(`user endpoint answered ${userRes.status}`);
-  const id = spec.identity((await userRes.json()) as Json);
+  const user: Json = await userRes.json();
+  const id = spec.identity(user);
   if (!id || id.subject.length > 255) throw new Error('no usable identity in the answer');
   return id;
 }

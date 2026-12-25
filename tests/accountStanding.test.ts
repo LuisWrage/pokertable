@@ -1,10 +1,10 @@
 /** RP and challenges of the account on their way into the lobby. */
 import { describe, expect, it, vi } from 'vitest';
-import { AveragePlayer } from '../src/challenges/averagePlayer';
+import { AveragePlayer } from '../shared/challenges/averagePlayer';
 import { askProgress } from '../src/challenges/challengeStore';
-import { EMPTY_PROGRESS, progressView } from '../src/challenges/progress';
+import { EMPTY_PROGRESS, progressView } from '../shared/challenges/seasonProgress';
 import { adoptStanding, applySettlement, createDefaultProfile, startSession } from '../src/competitive/profileStore';
-import type { CompetitiveSessionSettlement } from '../src/types/protocol';
+import type { CompetitiveSessionSettlement } from '../shared/types/protocol';
 import type { ServerAnswer } from '../src/utils/ownServer';
 
 const NOW = Date.UTC(2026, 11, 28, 19);
@@ -38,7 +38,7 @@ describe('the profile of this browser', () => {
 });
 
 describe('asking the server', () => {
-  const answers = (...list: ServerAnswer[]) => vi.fn(async () => list.length > 1 ? list.shift()! : list[0]!);
+  const answers = (...list: ServerAnswer[]) => vi.fn(async () => list.length > 1 ? list.shift()! : list[0]);
   const ok = (body: unknown): ServerAnswer => ({ kind: 'ok', body });
   const { signal } = new AbortController();
 

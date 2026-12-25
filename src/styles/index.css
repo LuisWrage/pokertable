@@ -4,7 +4,16 @@
 @import './base.css';
 @import './competitive.css';
 @import './hud.css';
+@import './actionConsole.css';
+@import './handStatus.css';
+@import './dialogs.css';
 @import './lobbyCraft.css';
+@import './lobbyTop.css';
+@import './lobbyMenu.css';
+@import './lobbyReading.css';
+@import './summary.css';
+@import './lobbyPhone.css';
+@import './account.css';
 @import './challenges.css';
 @import './tableSetup.css';
 @import './social.css';
@@ -22,4 +31,6 @@
 @import './tableSwipe.css';
 @import './croupier.css';
 @import './portrait.css';
+@import './portraitTable.css';
+@import './portraitDock.css';
 @import './landscape.css';

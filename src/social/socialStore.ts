@@ -5,8 +5,9 @@
  */
 import { useSyncExternalStore } from 'react';
 import ReconnectingWebSocket from 'partysocket/ws';
+import { checkAccount } from '../account/accountStore';
 import { askServer, type Question, type ServerAnswer } from '../utils/ownServer';
-import { NOBODY, type PlayerRef, type SocialHello, type SocialNote, type SocialPush, type SocialState } from './types';
+import { NOBODY, SOCIAL_CLOSED, type PlayerRef, type SocialHello, type SocialNote, type SocialPush, type SocialState } from '../../shared/social/types';
 
 export interface Social extends SocialState {
   /** Nothing is known before the first answer. */
@@ -16,7 +17,7 @@ export interface Social extends SocialState {
 /** What went wrong, as a word of the server. `UNREACHABLE`: no answer at all. */
 export type SocialProblem = string;
 
-export interface LiveLine {
+interface LiveLine {
   say(hello: SocialHello): void;
   close(): void;
 }
@@ -44,7 +45,10 @@ export function createSocial({ ask, connect }: Deps) {
   const hello = () => line?.say({ type: 'place', place });
 
   async function act(what: string, body: object = {}): Promise<SocialProblem | null> {
+    const asking = line;
     const answer = await ask(`/api/social/${what}`, { method: 'POST', body });
+    // Signed out in the meantime: the answer belongs to somebody else's page.
+    if (asking && line !== asking) return null;
     if (answer.kind === 'ok') {
       take((answer.body as { state: SocialState }).state);
       return null;
@@ -96,6 +100,15 @@ export function createSocial({ ask, connect }: Deps) {
 
 const PING_MS = 30_000;
 
+/** After so many tries without one success in a row the page asks whether it is still signed in. */
+const DOUBT_AFTER = 5;
+
+/** A refused connection does not say why. Signed out in another tab, this page becomes a guest as well. */
+async function stillSignedIn(): Promise<void> {
+  const answer = await askServer('/api/social/state');
+  if (answer.kind === 'refused' && answer.status === 401) void checkAccount();
+}
+
 /** The browser's own line: comes back after a lost connection, and notices one that died silently. */
 function connectLive(onMessage: (push: SocialPush) => void, onOpen: () => void): LiveLine {
   const socket = new ReconnectingWebSocket(() => `${window.location.origin.replace(/^http/, 'ws')}/api/social/live`, [], {
@@ -104,6 +117,7 @@ function connectLive(onMessage: (push: SocialPush) => void, onOpen: () => void):
     reconnectionDelayGrowFactor: 1.8,
   });
   let answered = true;
+  let failed = 0;
   const ping = window.setInterval(() => {
     if (socket.readyState !== WebSocket.OPEN) return;
     if (!answered) socket.reconnect();
@@ -112,8 +126,21 @@ function connectLive(onMessage: (push: SocialPush) => void, onOpen: () => void):
   }, PING_MS);
   socket.addEventListener('open', () => {
     answered = true;
+    failed = 0;
     onOpen();
   });
+  socket.addEventListener('close', (e) => {
+    failed += 1;
+    if (e.code === SOCIAL_CLOSED.madeRoom) socket.close();
+    if (e.code === SOCIAL_CLOSED.gone || e.code === SOCIAL_CLOSED.askAgain || failed % DOUBT_AFTER === 0) void stillSignedIn();
+  });
+  // Back on the page: a line that was given up or waits for its next try comes back at once.
+  const back = () => {
+    if (document.visibilityState !== 'visible' || socket.readyState === WebSocket.OPEN || socket.readyState === WebSocket.CONNECTING) return;
+    failed = 0;
+    socket.reconnect();
+  };
+  document.addEventListener('visibilitychange', back);
   socket.addEventListener('message', (e) => {
     if (e.data === 'pong') answered = true;
     else onMessage(JSON.parse(String(e.data)) as SocialPush);
@@ -124,6 +151,7 @@ function connectLive(onMessage: (push: SocialPush) => void, onOpen: () => void):
     },
     close: () => {
       window.clearInterval(ping);
+      document.removeEventListener('visibilitychange', back);
       socket.close();
     },
   };

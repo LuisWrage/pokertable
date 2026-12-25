@@ -1,10 +1,11 @@
 import { useEffect, useEffectEvent, useRef, useState } from 'react';
+import { usePageVisible } from '../hooks/usePageVisible';
 import { chooseSuitColors, chosenSuitColors, useChosenSuitColors } from '../cosmetics/suitColors';
-import type { PublicSeatState, PublicTableState } from '../types/protocol';
+import type { PublicSeatState, PublicTableState } from '../../shared/types/protocol';
 import { fits, isPlaying, isTurnLesson, nextLesson, type LessonId, type Scene } from './lessons';
-import { INTRO_HANDS, isNewcomer } from './intro';
-import { progress, useCroupierProgress } from './progress';
-import { lessonWords, type Words } from './words';
+import { INTRO_HANDS, isNewcomer } from '../../shared/croupier/intro';
+import { progress, useCroupierProgress } from './introProgress';
+import { lessonWords, type Words } from './lessonWords';
 
 /** One explanation as it is given: its words stay as they were said, even when the hand moves on. */
 export interface Lesson {
@@ -33,6 +34,8 @@ const readingTime = ({ title, text }: Words): number => 2600 + 48 * (title.lengt
 /** Decides what the croupier says by himself, one thing after the other, and remembers what he has explained. */
 export function useLessons({ state, me, fmt, intro, ranked, hold }: Options) {
   const p = useCroupierProgress();
+  /** Nobody reads in a page that is out of sight: his clocks stand still there. */
+  const visible = usePageVisible();
   const suitsChosen = useChosenSuitColors() !== null;
   const [lesson, setLesson] = useState<Lesson | null>(null);
   /** The intro round has done its work: after this hand he shows the way to the next table. */
@@ -55,10 +58,10 @@ export function useLessons({ state, me, fmt, intro, ranked, hold }: Options) {
     if (fits(id, sceneWith())) say(id);
   });
   useEffect(() => {
-    if (!due) return;
+    if (!due || !visible) return;
     const t = window.setTimeout(() => begin(due), (WAIT[due] ?? 0.5) * 1000);
     return () => window.clearTimeout(t);
-  }, [due]);
+  }, [due, visible]);
 
   /** Read, or "Weiter": the next thing follows at once when it belongs to the same moment. */
   const finish = () => {
@@ -75,10 +78,10 @@ export function useLessons({ state, me, fmt, intro, ranked, hold }: Options) {
   const since = lesson?.since;
   const patience = !lesson || lesson.id === 'farewell' || lesson.id === 'suits' ? null : readingTime(lesson.words);
   useEffect(() => {
-    if (patience === null) return;
+    if (patience === null || !visible) return;
     const t = window.setTimeout(() => done(), patience);
     return () => window.clearTimeout(t);
-  }, [current, since, patience]);
+  }, [current, since, patience, visible]);
 
   /** The player acted, the hand moved on, or a menu opened: he stops in the middle of it. */
   const stop = useEffectEvent(() => {

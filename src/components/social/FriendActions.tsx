@@ -1,7 +1,7 @@
-import { useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { social, useSocial, type SocialProblem } from '../../social/socialStore';
-import type { PlayerRef, Relation } from '../../social/types';
-import { problemText } from '../../social/words';
+import type { PlayerRef, Relation } from '../../../shared/social/types';
+import { problemText } from '../../social/socialWords';
 import HudIcon from '../hud/HudIcon';
 
 interface Props {
@@ -18,7 +18,7 @@ interface Props {
   onDone: () => void;
 }
 
-/** Runs one request at a time and says what went wrong. */
+/** Runs one request at a time and says what went wrong. The answer counts even when the plate that asked is gone by then. */
 export function useAsk(name: string) {
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
@@ -41,6 +41,15 @@ export default function FriendActions({ who, name, known, own, refused, guest, l
   const relation = refused ? 'refused' : own?.relation ?? 'none';
   const id = own?.id ?? '';
   const friend = friends.find((f) => f.id === id);
+  /** Closes this window, never the one of somebody else that was opened in the meantime. */
+  const here = useRef(true);
+  useEffect(() => {
+    here.current = true;
+    return () => void (here.current = false);
+  }, []);
+  const close = (ok: boolean) => {
+    if (ok && here.current) onDone();
+  };
 
   let said: ReactNode = null;
   let buttons: ReactNode;
@@ -55,7 +64,7 @@ export default function FriendActions({ who, name, known, own, refused, guest, l
     said = `${name} wirklich entfernen?`;
     buttons = (
       <>
-        <button type="button" className="friend-btn is-quiet is-danger" data-qa="friend-remove-yes" disabled={busy} onClick={() => void run(() => social.removeFriend(id)).then((ok) => ok && onDone())}>
+        <button type="button" className="friend-btn is-quiet is-danger" data-qa="friend-remove-yes" disabled={busy} onClick={() => void run(() => social.removeFriend(id)).then(close)}>
           Entfernen
         </button>
         <button type="button" className="friend-btn is-quiet" onClick={() => setStep(null)}>
@@ -97,10 +106,10 @@ export default function FriendActions({ who, name, known, own, refused, guest, l
       <>
         {free && (
           <>
-            <button type="button" className="friend-btn" data-qa="friend-invite" disabled={busy} onClick={() => void run(() => social.invite(id)).then((ok) => ok && onDone())}>
+            <button type="button" className="friend-btn" data-qa="friend-invite" disabled={busy} onClick={() => void run(() => social.invite(id)).then(close)}>
               Einladen
             </button>
-            <button type="button" className="friend-btn is-quiet" data-qa="friend-duel" disabled={busy} title="Eins gegen eins an einem eigenen Tisch" onClick={() => void run(() => social.invite(id, { duel: true })).then((ok) => ok && onDone())}>
+            <button type="button" className="friend-btn is-quiet" data-qa="friend-duel" disabled={busy} title="Eins gegen eins an einem eigenen Tisch" onClick={() => void run(() => social.invite(id, { duel: true })).then(close)}>
               Herausfordern
             </button>
           </>

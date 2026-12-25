@@ -1,8 +1,7 @@
-// Local end-to-end for public Casual (wrangler dev, local Durable Objects only, no external worker):
+// Local end-to-end for public Casual against `npm run dev`:
 // two clients, /api/match/watch, real table switch, join, abort-free double tap, six-person cap, sleeping table.
-//   npx wrangler dev --local --config wrangler.local.jsonc --port 8787
-//   NO_PROXY=localhost node scripts/qa/casual-hop-local.mjs
-const BASE = process.env.BASE ?? 'http://localhost:8787';
+//   NO_PROXY=localhost node scripts/qa/public-table-local.mjs
+const BASE = process.env.QA_BASE ?? 'http://localhost:5173';
 const fails = [];
 const check = (ok, msg) => { console.log(`${ok ? 'ok  ' : 'FAIL'} ${msg}`); if (!ok) fails.push(msg); };
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));

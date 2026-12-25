@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type CSSProperties } from 'react';
-import type { PublicSeatState, PublicTableState } from '../../types/protocol';
+import type { PublicSeatState, PublicTableState } from '../../../shared/types/protocol';
 import { computeActionOptions } from '../common/game';
 import {
   PULSE_MS,

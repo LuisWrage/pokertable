@@ -1,6 +1,6 @@
-import type { PublicTableState } from '../types/protocol';
-import { calculateSessionRpDelta, isPenaltyFreeExit } from './competitiveEngine';
-import type { CompetitiveTier } from './tiers';
+import type { PublicTableState } from '../../shared/types/protocol';
+import { calculateSessionRpDelta, isPenaltyFreeExit } from '../../shared/competitive/competitiveEngine';
+import type { CompetitiveTier } from '../../shared/competitive/tiers';
 
 /** What leaving a competitive table right now means, by the server's own rules (`leave` in party/table/competitive.ts). */
 export interface ExitTerms {

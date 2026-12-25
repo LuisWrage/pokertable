@@ -10,15 +10,15 @@ import {
   summaryRpText,
   type SummaryFrame,
 } from '../../competitive/summaryProgression';
-import { rimOf } from '../../challenges/keepsakes';
-import { betterRank, getRankForRp, getTier } from '../../competitive/tiers';
-import { RIM_SRC } from '../../cosmetics/loadout';
+import { rimOf } from '../../../shared/challenges/keepsakes';
+import { betterRank, getRankForRp, getTier } from '../../../shared/competitive/tiers';
+import { RIM_SRC } from '../../../shared/cosmetics/loadout';
 import { useDialog } from '../../hooks/useDialog';
 import { useNow } from '../../hooks/useNow';
 import { prefersReducedMotion } from '../../hooks/useReducedMotion';
 import Qty from '../lobby/Qty';
 import { Emblem, LineIcon } from './CompIcon';
-import { fmtClock, fmtInt, fmtSigned } from '../../utils/format';
+import { fmtClock, fmtInt, fmtSigned } from '../../../shared/utils/format';
 
 type Settlement = CompetitiveSummary['settlement'];
 
@@ -99,7 +99,7 @@ export default function CompetitiveSummaryModal({ summary, position, onClose }: 
   if (floorHit) caption = `Untergrenze erreicht · Strafe −${fmtInt(s.rpDeduction)} RP`;
   else if (s.penaltyApplied && s.rpDeduction > 0) caption = 'Strafe für den vorzeitigen Abbruch';
   else if (summary.challengeRp) caption = `Tisch ${fmtSigned(effective - summary.challengeRp)} RP · Challenges ${fmtSigned(summary.challengeRp)} RP`;
-  else if (s.commitmentFulfilled && s.escrowRp > 0) caption = `davon +${fmtInt(s.escrowRp)} RP aus den Pflicht-Händen`;
+  else if (s.commitmentFulfilled && s.escrowRp > 0 && s.escrowRp < effective) caption = `davon +${fmtInt(s.escrowRp)} RP aus den Pflicht-Händen`;
   const forfeited = s.penaltyApplied && s.escrowForfeited > 0 ? `+${fmtInt(s.escrowForfeited)} RP aus dieser Runde verfallen` : null;
 
   const rank = frame.rank;
@@ -194,7 +194,7 @@ export default function CompetitiveSummaryModal({ summary, position, onClose }: 
             <dd className={`lc-num ${s.netChips > 0 ? 'is-pos' : s.netChips < 0 ? 'is-neg' : ''}`}>{fmtSigned(s.netChips)}</dd>
           </div>
           <div>
-            <dt>Bankroll</dt>
+            <dt>Deine Chips</dt>
             <dd className="lc-num">{fmtInt(summary.bankrollAfter)}</dd>
           </div>
           <div>

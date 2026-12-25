@@ -1,5 +1,5 @@
-import { sanitizeStateForPlayer } from '../../src/engine/pokerEngine';
-import type { LedgerEntry, PublicTableState } from '../../src/types/protocol';
+import { sanitizeStateForPlayer } from '../../shared/engine/pokerEngine';
+import type { LedgerEntry, PublicTableState } from '../../shared/types/protocol';
 import type { CasualReport } from '../matchmaking/casualPool';
 import type { Table } from './table';
 

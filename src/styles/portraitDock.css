@@ -1,0 +1,258 @@
+/* Below the table on a phone held upright: thumb dock and bottom sheets. */
+
+/* ---------- Zone C bottom: thumb dock ----------
+   66px in every state of a hand (turn, waiting, spectating, choosing an amount), so the table never jumps. */
+.m-dock-zone {
+  position: relative;
+  z-index: var(--layer-dock);
+  flex: 0 0 auto;
+  min-height: var(--m-dock-h);
+  box-sizing: border-box;
+  padding: 0 max(10px, env(safe-area-inset-right, 0px)) 0 max(10px, env(safe-area-inset-left, 0px));
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  pointer-events: none;
+}
+.m-dock-zone > * { pointer-events: auto; }
+
+/* Spectator: one quick-seat primary button and one quiet line */
+.m-quickseat { width: 100%; display: flex; flex-direction: column; align-items: center; gap: 4px; }
+.m-quickseat-btn {
+  width: calc(100% - 32px);
+  max-width: 340px;
+  height: 48px;
+  border: 0;
+  border-radius: var(--radius-sheet);
+  background: var(--ink-bright);
+  color: var(--surface-sheet);
+  font-family: var(--font-ui);
+  font-size: var(--text-15);
+  font-weight: 700;
+  cursor: pointer;
+  box-shadow: var(--shadow-mid);
+  transition: transform var(--dur-fast) ease, background-color var(--dur-fast) ease;
+}
+.m-quickseat-btn:active { transform: scale(0.98); background: var(--ink-soft); }
+.m-quickseat-btn:focus-visible { outline: 1.5px solid var(--ink-bright); outline-offset: 2px; }
+.m-quickseat-hint { margin: 0; font-size: var(--text-12); line-height: 14px; color: var(--ink-muted); text-align: center; }
+.m-dock { position: relative; width: 100%; max-width: 520px; }
+.m-dock-whisper { margin: 0 0 12px; font-size: var(--text-13); color: var(--ink-secondary); text-align: center; width: 100%; }
+.m-actions { display: grid; grid-template-columns: repeat(auto-fit, minmax(0, 1fr)); gap: 8px; }
+.m-btn {
+  height: 52px;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1px;
+  font-family: var(--font-ui);
+  font-size: var(--text-15);
+  font-weight: 700;
+  line-height: 1.1;
+  cursor: pointer;
+  border-radius: var(--radius-panel);
+  box-shadow: var(--action-shadow);
+  color: var(--white);
+  transition: background-color var(--dur-fast) ease, box-shadow var(--dur-fast) ease, transform var(--dur-press) ease, filter var(--dur-fast) ease;
+  -webkit-tap-highlight-color: transparent;
+}
+.m-btn-amt { font-family: var(--font-mono); font-variant-numeric: tabular-nums; font-size: var(--text-13); font-weight: 600; }
+.m-btn--fold { background: var(--action-fold); border: 1px solid var(--action-fold-edge); }
+.m-btn--call { background: var(--action-call); border: 1px solid var(--action-call-edge); }
+.m-btn--raise { background: var(--action-raise); border: 1px solid var(--action-raise-edge); }
+.m-btn:active { transform: translateY(1px); box-shadow: var(--action-shadow-pressed); }
+.m-btn--fold:active { background: var(--action-fold-press); }
+.m-btn--call:active { background: var(--action-call-press); }
+.m-btn--raise:active { background: var(--action-raise-press); }
+.m-btn:focus-visible { outline: 1.5px solid var(--washi-bright); outline-offset: 2px; }
+
+/* Amount row: opens above the three buttons, over the lower end of the table zone; the table steps back with one
+   transform (useStageLift), so nothing is covered and nothing is laid out again. Quick sizes, then "- slider +
+   amount". Very short screens (<= 600px): one row "- amount +", and "Schnellwahl" swaps the quick sizes into it.
+   Every control is a 44px target. */
+.m-raise {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: calc(100% + 8px);
+  animation: m-raise-in var(--dur-lift) var(--ease-lift) both;
+  box-sizing: border-box;
+  padding: 4px;
+  border-radius: var(--radius-panel);
+  background: var(--surface-0);
+  border: 1px solid var(--line);
+  box-shadow: var(--shadow-float);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+@keyframes m-raise-in {
+  from { opacity: 0; transform: translateY(14px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+.m-raise-presets { display: flex; gap: 4px; height: 44px; }
+.m-preset {
+  flex: 1;
+  min-width: 0;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-ui);
+  background: var(--wash-2);
+  color: var(--ink-mid);
+  font-family: var(--font-ui);
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+}
+.m-preset.is-active { background: var(--indigo); color: var(--white); }
+.m-raise-less { display: none; flex: 0 0 44px; place-items: center; color: var(--ink-muted); }
+.m-raise-row { display: flex; align-items: center; gap: 4px; height: 44px; }
+.m-step,
+.m-raise-close {
+  flex: none;
+  width: 44px;
+  height: 44px;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-ui);
+  background: var(--wash-2);
+  color: var(--hinoki-pale);
+  cursor: pointer;
+}
+.m-raise-close { background: transparent; color: var(--ink-muted); }
+.m-step:disabled { color: var(--ink-muted); }
+.m-step:active:not(:disabled), .m-preset:active, .m-raise-more:active { background: var(--line-strong); }
+.m-slider { flex: 1; min-width: 0; display: flex; align-items: center; }
+.m-slider .kyoto-pslider { height: 44px; }
+.m-slider .kyoto-pslider-track { height: 4px; margin: 0 13px; border-radius: var(--radius-fine); }
+.m-slider .kyoto-pslider-fill { border-radius: var(--radius-fine); background: var(--wood-hinoki); }
+.m-slider .kyoto-pslider-thumb { width: 26px; height: 26px; border-radius: 50%; background: var(--wood-hinoki); border: 2px solid var(--surface-sheet); box-shadow: var(--shadow-low); }
+.m-slider .kyoto-sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+.m-raise-amount {
+  flex: none;
+  min-width: 60px;
+  padding: 0 4px;
+  text-align: right;
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  font-size: var(--text-15);
+  font-weight: 700;
+  color: var(--white);
+  white-space: nowrap;
+}
+.m-raise-more {
+  display: none;
+  flex: none;
+  height: 44px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: var(--radius-ui);
+  background: var(--wash-2);
+  color: var(--ink-mid);
+  font-family: var(--font-ui);
+  font-size: var(--text-13);
+  font-weight: 500;
+  cursor: pointer;
+}
+.m-preset:focus-visible, .m-step:focus-visible, .m-raise-close:focus-visible, .m-raise-more:focus-visible { outline: 1.5px solid var(--washi-bright); outline-offset: -2px; }
+@media (max-height: 600px) {
+  .m-raise-presets { display: none; }
+  .m-slider { display: none; }
+  .m-raise-more { display: block; order: 4; }
+  .m-raise-less { display: grid; }
+  .m-raise-amount { order: 2; flex: 1; min-width: 0; text-align: center; font-size: var(--text-16); }
+  .m-step[aria-label='Mehr'] { order: 3; }
+  .m-raise-close { order: 5; }
+  .m-dock.has-presets .m-raise-presets { display: flex; }
+  .m-dock.has-presets .m-raise-row { display: none; }
+}
+
+/* Not the hero's turn: one slim pre-action row */
+.m-dock--pre { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 4px; }
+.m-dock--pre .m-dock-whisper { grid-column: 1 / -1; margin: 0 0 10px; }
+.m-pre {
+  height: 44px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  border-radius: var(--radius-panel);
+  border: 1px solid var(--line);
+  background: var(--surface-0);
+  color: var(--washi-dim);
+  font-family: var(--font-ui);
+  font-size: var(--text-14);
+  font-weight: 600;
+  cursor: pointer;
+}
+.m-pre.is-on { background: var(--indigo); color: var(--white); }
+.m-pre-led { width: 7px; height: 7px; border: 1px solid var(--ink-muted); border-radius: 2px; }
+.m-pre.is-on .m-pre-led { background: var(--signal-call); border-color: var(--signal-call); }
+
+/* Post-hand "Zeigen" menu in the dock zone, big and easy to tap */
+.m-reveal { display: flex; justify-content: center; width: 100%; }
+.m-reveal .kyoto-reveal { position: relative; flex-direction: row; align-items: center; gap: 10px; }
+/* 60px high: the menu fits the dock (66px), so the table keeps its size when a hand ends. */
+.m-reveal .kyoto-reveal-btn.is-both { min-width: 92px; height: 60px; padding: 0 10px; }
+.m-reveal .kyoto-reveal-btn.is-single { width: 70px; height: 60px; padding: 0; }
+.m-reveal .kyoto-reveal-btn.is-single .kyoto-reveal-card { width: 35px; height: 48px; }
+.m-reveal .kyoto-reveal-btn.is-both .kyoto-reveal-card { width: 32px; height: 44px; }
+
+/* Tomato button right above the dock, bottom right (the hand strength owns the bottom left); it moves with the
+   dock. The amount row and the sticker line take its place while they are open. */
+.m-dock-zone:has(.m-raise, .m-sticker-row) .m-tomato-slot { visibility: hidden; }
+.kyoto-stage.m-scope.m-tomato-slot {
+  z-index: var(--layer-dock-tool);
+  right: max(8px, env(safe-area-inset-right, 0px));
+  bottom: calc(100% + 6px);
+}
+.m-tomato-slot .kyoto-tomato-btn { min-height: 44px; }
+.m-tomato-slot .kyoto-tomato-btn-hint { display: none; }
+
+/* ---------- Bottom sheets (menu / ledger, ranking, host) ---------- */
+.is-sheet .hud-drawer-body { overflow-y: auto; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; }
+.is-sheet .hud-drawer-head .hud-btn { min-height: 36px; }
+.is-sheet .hud-btn { min-height: 44px; }
+.m-menu-settings { display: flex; flex-direction: column; gap: 4px; }
+.m-menu-link {
+  height: 48px;
+  margin-top: 4px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-ui);
+  background: var(--surface-1);
+  color: var(--washi-bright);
+  font-family: var(--font-ui);
+  font-size: var(--text-14);
+  font-weight: 600;
+  cursor: pointer;
+}
+.m-ios-hint { margin: 18px 0 4px; font-size: var(--text-12); color: var(--ink-muted); text-align: center; }
+.m-ranking { list-style: none; margin: 0; padding: 0 0 6px; }
+.m-ranking li {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  /* A 44px target and its hairline. */
+  min-height: 45px;
+  border-bottom: 1px solid var(--wash-2);
+  font-size: var(--text-14);
+}
+.m-ranking li.is-me { color: var(--white); font-weight: 600; }
+.m-ranking-pos { width: 24px; font-family: var(--font-mono); color: var(--ink-secondary); }
+.m-ranking-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.m-ranking-stack { font-family: var(--font-mono); font-variant-numeric: tabular-nums; font-weight: 600; color: var(--hinoki-pale); }
+.m-ranking-empty { color: var(--ink-muted); }
+
+@media (prefers-reduced-motion: reduce) {
+  .kyoto-stage.is-portrait .m-opp-cards,
+  .kyoto-stage.is-portrait .m-opp-card { transition: none; }
+  .kyoto-stage.is-portrait .m-table-jade { animation: none; }
+  .kyoto-stage.is-portrait { transition: none; }
+  .m-raise { animation: none; }
+  .kyoto-stage.is-portrait .m-hero-card.is-tossed .kyoto-card { animation: none; }
+}

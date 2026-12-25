@@ -37,7 +37,7 @@ export type SoundEvent =
   | 'sliderTick';
 
 /** Names used before the foley engine; still accepted and mapped onto the new events. */
-export type LegacySoundName = 'checkKnock' | 'potWin' | 'turnPing' | 'emojiPop' | 'foldSlide' | 'feltTap';
+type LegacySoundName = 'checkKnock' | 'potWin' | 'turnPing' | 'emojiPop' | 'foldSlide' | 'feltTap';
 
 export type PokerSoundName = SoundEvent | LegacySoundName;
 
@@ -68,7 +68,7 @@ interface SoundSpec {
   synth?: SynthName;
 }
 
-export const AUDIO_BASE = '/assets/audio/';
+const AUDIO_BASE = '/assets/audio/';
 
 /** Mix hierarchy: quiet UI ticks at the bottom, the all-in push on top. */
 export const SOUND_SPECS: Record<SoundEvent, SoundSpec> = {
@@ -381,10 +381,10 @@ export class PokerSoundEngine {
   /** Next variant for an event: random, never the same file twice in a row when there is a choice. */
   public nextVariant(event: SoundEvent): string {
     const variants = SOUND_SPECS[event].variants;
-    if (variants.length === 1) return variants[0] as string;
+    if (variants.length === 1) return variants[0];
     const last = this.lastVariant.get(event);
     const pool = variants.filter((v) => v !== last);
-    const pick = pool[Math.min(pool.length - 1, Math.floor(this.random() * pool.length))] as string;
+    const pick = pool[Math.min(pool.length - 1, Math.floor(this.random() * pool.length))];
     this.lastVariant.set(event, pick);
     return pick;
   }

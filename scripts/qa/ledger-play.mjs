@@ -2,7 +2,7 @@
 //   NO_PROXY=localhost node scripts/qa/ledger-play.mjs [hands] [name]
 import { signIn, someone } from './local-account.mjs';
 
-const BASE = process.env.BASE ?? 'http://localhost:8787';
+const BASE = process.env.QA_BASE ?? 'http://localhost:5173';
 const [handsArg, name = 'Ledger'] = process.argv.slice(2);
 const want = Number(handsArg ?? 5);
 const Cookie = await signIn(BASE, someone());

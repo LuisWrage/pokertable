@@ -1,5 +1,5 @@
-import { catalog, type ItemId } from '../src/config/catalog.config';
-import { computeBotThinkDelayMs, legalizeBotAction, type BotDecision, type BotDecisionContext, type BotStyle, type Rng } from '../src/engine/botBrain';
+import { catalog, type ItemId } from '../shared/config/catalog.config';
+import { computeBotThinkDelayMs, legalizeBotAction, type BotDecision, type BotDecisionContext, type BotStyle, type Rng } from '../shared/engine/botBrain';
 import { balancing as cfg, inventoryWeights } from './config/balancing.config';
 import { generateBotName } from './botNames';
 
@@ -7,7 +7,7 @@ const { profiles, publicTable } = cfg;
 export type Reaction = keyof typeof cfg.reactions.pct;
 
 export function choose<T>(values: readonly T[], rng: Rng): T {
-  return values[Math.min(values.length - 1, Math.floor(rng() * values.length))]!;
+  return values[Math.min(values.length - 1, Math.floor(rng() * values.length))];
 }
 
 export function between([lo, hi]: readonly [number, number], rng: Rng) {
@@ -43,7 +43,7 @@ export function createProfile(rng: Rng, now: number, competitive: boolean, band:
   const archetype = weighted(profiles.stylePct, rng);
   const tier = weighted(inventoryWeights(band), rng);
   const items = new Set<ItemId>(base);
-  const frame = tier === 'pass' ? 'frame_weekpass_gold' : tier === 'skinOrFrame' || tier === 'regular' ? choose(frames, rng) : undefined;
+  const frame: ItemId | undefined = tier === 'pass' ? 'frame_weekpass_gold' : tier === 'skinOrFrame' || tier === 'regular' ? choose(frames, rng) : undefined;
   if (frame) items.add(frame);
   if (tier === 'pass') {
     for (const i of catalog) if (i.weekPassIncluded && i.category === 'emote') items.add(i.id);
@@ -58,7 +58,7 @@ export function createProfile(rng: Rng, now: number, competitive: boolean, band:
   }
   const limits = competitive ? profiles.simulation : profiles.casual;
   return {
-    archetype, style: brainOf(archetype), inventory: tier, frame: frame as typeof frame, items, pace: 0.85 + rng() * 0.6, sizing: 0.9 + rng() * 0.2,
+    archetype, style: brainOf(archetype), inventory: tier, frame, items, pace: 0.85 + rng() * 0.6, sizing: 0.9 + rng() * 0.2,
     hands: 0, handLimit: Math.min(between(publicTable.aiHands, rng), between(limits.hands, rng)),
     expiresAt: now + between(limits.lifetimeHours, rng) * 3600000,
     lastAt: -Infinity, lastHand: -Infinity, lastThrow: -Infinity,

@@ -15,7 +15,7 @@ import {
   summaryFrameAt,
   summaryRpText,
 } from '../src/competitive/summaryProgression';
-import { rankProgress } from '../src/competitive/tiers';
+import { rankProgress } from '../shared/competitive/tiers';
 import CompetitiveSummaryModal from '../src/components/competitive/CompetitiveSummaryModal';
 
 const summary = (over: Partial<CompetitiveSummary> = {}, settlement: Record<string, unknown> = {}): CompetitiveSummary =>
@@ -114,8 +114,8 @@ describe('summary progression: four phases', () => {
     expect(silber.length).toBeGreaterThan(0);
     // No way back once promoted.
     expect(frames.findIndex((f) => f.rank.id === 'silber')).toBe(bronze.length);
-    expect(bronze[bronze.length - 1]!.fraction).toBeGreaterThan(0.93);
-    expect(silber[0]!.fraction).toBeLessThan(0.05);
+    expect(bronze[bronze.length - 1].fraction).toBeGreaterThan(0.93);
+    expect(silber[0].fraction).toBeLessThan(0.05);
     const end = summaryFinalFrame(260, 340);
     expect(end.rank.id).toBe('silber');
     expect(end.fraction).toBeCloseTo((340 - 300) / 500, 6);
@@ -193,7 +193,7 @@ describe('post-match screen', () => {
 
   it('shows the three figures side by side as a strip, not as a receipt table', () => {
     const html = render(summary({ bankrollAfter: 6_850 }, { netChips: 1_850, activeHandsPlayed: 34 }));
-    for (const label of ['Netto-Chips', 'Bankroll', 'Pflicht-Hände']) expect(html).toContain(`<dt>${label}</dt>`);
+    for (const label of ['Netto-Chips', 'Deine Chips', 'Pflicht-Hände']) expect(html).toContain(`<dt>${label}</dt>`);
     expect(html.split('<dt>').length - 1).toBe(3);
     expect(html).toContain('>+1.850<');
     expect(html).toContain('>6.850<');

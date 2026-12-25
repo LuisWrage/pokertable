@@ -2,7 +2,7 @@ import { useDealLedger } from '../../utils/dealLedger';
 import { useEffect, useEffectEvent, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { useReducedMotion } from '../../hooks/useReducedMotion';
-import type { CardCode } from '../../types/protocol';
+import type { CardCode } from '../../../shared/types/protocol';
 import { BOARD_GLIDE_S, BOARD_SIDEWAYS, BOARD_STAGGER_S, BOARD_TURN_AT_S, BOARD_TURN_S, CARD_FADE_S, CARD_GLIDE_EASE, CLEAR_S } from '../../config/cardMotion';
 import { soundEngine } from '../../audio/soundEngine';
 import PtCard, { type CardLook } from './PtCard';

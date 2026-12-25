@@ -242,6 +242,12 @@
   .lc-dock--step { max-height: calc(var(--app-h) - var(--lobby-top, 48px) - 14px); }
   .lc-setup { grid-template-columns: minmax(0, 4fr) minmax(0, 6fr); }
   .lc-setup-body { gap: 10px; }
+  /* The settings take the whole height of their half; the button stands below the question on the left. */
+  .lc-setup:has(.lc-set-list) { grid-template-rows: minmax(0, 1fr) auto; }
+  .lc-setup-body:has(.lc-set-list) { display: contents; }
+  .lc-set-list { grid-area: 1 / 2 / span 2; padding-left: clamp(20px, 3.4vw, 48px); border-left: 1px solid var(--lc-hair); }
+  .lc-set-list + .lc-setup-actions { grid-area: 2 / 1; margin-right: clamp(20px, 3.4vw, 48px); }
+  .lc-set-list + .lc-setup-actions .lc-cta { flex: 1 1 0; }
   .lc-paths .lc-pane { gap: 6px; }
 }
 

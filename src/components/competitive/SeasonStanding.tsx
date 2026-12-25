@@ -1,5 +1,5 @@
-import { getRankForRp, rankProgress } from '../../competitive/tiers';
-import { fmtInt } from '../../utils/format';
+import { getRankForRp, rankProgress } from '../../../shared/competitive/tiers';
+import { fmtInt } from '../../../shared/utils/format';
 import Qty from '../lobby/Qty';
 import { Emblem } from './CompIcon';
 

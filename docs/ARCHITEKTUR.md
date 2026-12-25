@@ -13,7 +13,7 @@ Browser (src/)  ──Aktion──▶  Eingang (worker/)  ──▶  Tisch (part
       └────────────── was dieser Spieler sehen darf ─────┘
 ```
 
-## Die vier Teile
+## Die vier Teile und was sie teilen
 
 **1. Die Seite im Browser (`src/`).** Lobby, Tisch, Atelier. Sie bekommt nach jeder Aktion den neuen Stand des Tisches
 und macht daraus Bewegung: Karten fliegen, Chips rutschen, Zahlen zählen hoch, wenn die Chips angekommen sind. Tisch und
@@ -24,8 +24,8 @@ nur, was der Browser ohnehin weiß, und schickt nie etwas an den Server.
 
 | Frage | Datei |
 | :--- | :--- |
-| Wie weit ist dieser Spieler? | `intro` (die Regel: 10 Hände oder „Hab ich verstanden“), `progress` (gemerkt auf dem Gerät, mit Konto auch dort) |
-| Was erklärt er wann? | `lessons` (welche Erklärung gerade passt), `useLessons` (eine nach der anderen), `words` (alle Texte) |
+| Wie weit ist dieser Spieler? | `intro` (die Regel: 10 Hände oder „Hab ich verstanden“), `introProgress` (gemerkt auf dem Gerät, mit Konto auch dort) |
+| Was erklärt er wann? | `lessons` (welche Erklärung gerade passt), `useLessons` (eine nach der anderen), `lessonWords` (alle Texte) |
 | Wo steht er, was wird beleuchtet? | `screen` (was wo auf dem Bildschirm liegt), `places` (sein Platz und der Zettel), `stage` (rollen, hüpfen, Licht) |
 | Wie sieht er aus? | `figure` (seine Haltungen, sein Gesicht); die Bilder macht `scripts/build-floppy.py` aus dem Foto in `scripts/floppy/` |
 | Wer landet in der Einführungsrunde? | `introRound` |
@@ -34,7 +34,7 @@ nur, was der Browser ohnehin weiß, und schickt nie etwas an den Server.
 einen anderen wählen, zum Beispiel „Heritage Grün“. Der Server prüft die Wahl beim Erstellen (`party/roomConfig.ts`) und
 merkt sie sich mit den Regeln des Tisches (`tableSkinId`), deshalb sehen alle am Tisch denselben. Die festen Clubrunden
 sind immer Indigo. Die Bilder baut `scripts/build-table-skins.py` auf den Umriss des Indigo-Tisches; welche es gibt, steht in
-`src/config/catalog.config.ts`.
+`shared/config/catalog.config.ts`.
 
 **2. Der Eingang (`worker/`).** Läuft bei Cloudflare und verteilt Anfragen: an einen Tisch, an die Tischsuche
 (`matchDirectory.ts`), an die Anmeldung (`accounts.ts`), an Freunde und Partys (`social.ts`, `socialHub.ts`) oder an die fertigen Dateien der Seite.
@@ -42,7 +42,7 @@ sind immer Indigo. Die Bilder baut `scripts/build-table-skins.py` auf den Umriss
 **3. Ein Tisch (`party/`).** Jeder Tisch ist ein eigenes kleines Programm mit eigenem Speicher. Sein Code verrät, was er
 ist: `CLUB-…` ist ein selbst erstellter Tisch, `CASUAL-…` eine der ständigen öffentlichen Runden, `COMP-…` ein
 Competitive-Tisch, `INTRO-…` die Einführungsrunde eines neuen Spielers: eine öffentliche Runde mit Bots, in der er keine
-eigene Uhr hat und die nicht für Rangpunkte zählt. Er ruft die Pokerregeln aus `src/engine/` auf,
+eigene Uhr hat und die nicht für Rangpunkte zählt. Er ruft die Pokerregeln aus `shared/engine/` auf,
 lässt die Uhr laufen, setzt Bots dazu und merkt sich fertige Hände. `pokerTable.ts` ist nur die Tür nach außen; das Spiel
 liegt in `party/table/`, eine Datei je Thema:
 
@@ -50,9 +50,13 @@ liegt in `party/table/`, eine Datei je Thema:
 | :--- | :--- |
 | Wer dabei ist | `connections` (Verbindungen, Passwort), `seating` (hinsetzen, aufstehen), `chairs` (wer welchen Platz bekommt), `hostControls` (Rechte des Hosts), `setup` (Regeln des Tisches) |
 | Die Hand | `dealing` (austeilen), `threeCards` (Drei-Karten-Regel), `betting` (Setzrunden), `handEnd` (Showdown, Auszahlung), `reveal` (Karten zeigen), `settlement` (Buchung), `phaseClock` (die Uhr, die eine Pause anhält) |
-| Bots | `bots` (kommen und gehen), `arrivals` (wann), `companions` (simulierte Freunde, die jemand mitbringt), `botNames`, `botTurns` (spielen), `botSocial` (Sticker, Tomaten) |
+| Bots | `bots` (kommen und gehen), `arrivals` (wann), `companions` (simulierte Freunde, die jemand mitbringt), `botNaming`, `botTurns` (spielen), `botSocial` (Sticker, Tomaten) |
 | Drumherum | `competitive` (Abwesenheit, Rauswurf, Abrechnung), `challenges` (Siege für die Konten zählen), `matchmaking` (Tischsuche), `emotes`, `messages` (was Spieler schicken), `view` (was jeder sehen darf) |
 | Gemeinsam | `table` (der Tisch, der alles verbindet), `model` (Daten), `options` (Zeiten und Grenzen) |
+
+**Gemeinsames (`shared/`).** Was Browser und Server beide brauchen, liegt hier und nur hier: die Pokerregeln (`engine/`), die
+Nachrichten zwischen beiden (`types/protocol.ts`), was man tragen kann (`cosmetics/`), Ligen und Saison (`competitive/`),
+Challenges (`challenges/`). `shared/` kennt weder Seite noch Server, und die beiden greifen nie ineinander; der Linter prüft das.
 
 **4. Die Datenbank (D1, `migrations/`).** Vier Dinge liegen dort: jede fertige Hand der Competitive-Tische, die Konten,
 je Konto und Saison die Rangpunkte mit den Challenges und Zahlen, und die Freundeslisten. Private Runden werden nicht gespeichert.
@@ -89,15 +93,15 @@ Anmeldung und sagt es dem Tisch; was der Browser behauptet, zählt nicht.
 - **Challenges** zählen an allen öffentlichen Tischen, Casual und Competitive, ab drei Spielern in der Hand. Private Runden
   zählen nicht, sonst könnten sich Freunde die Siege zuschieben, und die Einführungsrunde (`INTRO-…`) auch nicht: dort
   sitzen nur Bots, und niemand hat es eilig. Welche Hände, Stufen und Punkte es gibt, steht in
-  `src/challenges/handbook.ts` (Handbuch und Meilensteine) und `tasks.ts` (Tag und Woche), wann ein Sieg zählt in
+  `shared/challenges/handbook.ts` (Handbuch und Meilensteine) und `tasks.ts` (Tag und Woche), wann ein Sieg zählt in
   `party/challengeRules.ts`.
 - **Eine Runde Competitive** bringt RP nach großen Blinds (`calculateSessionRpDelta`). Es zählt der beste Moment der Runde;
   was danach verloren geht, kostet nur einen Teil davon: Basalt die Hälfte, Aizome 70, Hinoki 90, Shogun 100 Prozent
-  (`lossMultiplier` in `src/competitive/tiers.ts`). Den besten Moment merkt sich der Tisch nach jeder Hand.
+  (`lossMultiplier` in `shared/competitive/tiers.ts`). Den besten Moment merkt sich der Tisch nach jeder Hand.
 - **Gebucht** wird in `worker/seasonBook.ts`. Jede Buchung hat eine Kennung und zählt einmal, auch wenn sie nach einem
-  Fehler noch einmal kommt. Antwortet die Datenbank länger als 40 Sekunden nicht, geht diese eine Buchung verloren und
-  steht im Protokoll; das Spiel läuft weiter.
-- **Eine Saison** (`src/competitive/season.ts`) beginnt für alle bei 0 RP. Saison 1 läuft bis zum 31. März 2027, danach
+  Fehler noch einmal kommt. Antwortet die Datenbank nicht, liegt die Buchung im Speicher des Tisches
+  (`worker/keptBookings.ts`) und wird bis zu 14 Tage lang wiederholt, auch nach einem Neustart. Das Spiel läuft weiter.
+- **Eine Saison** (`shared/competitive/season.ts`) beginnt für alle bei 0 RP. Saison 1 läuft bis zum 31. März 2027, danach
   dauert jede ein Vierteljahr. Tage und Wochen richten sich nach der deutschen Uhr.
 
 ## Freunde, Party und Spielerfenster
@@ -106,7 +110,7 @@ Ein Tipp auf einen Hocker, einen Namen in der Rangliste oder einen Freund öffne
 (`src/components/social/PlayerWindow.tsx`). Wen man angetippt hat und was er gespielt hat, weiß nur der Server
 (`worker/players.ts`); der Browser nennt bloß den Platz.
 
-- **Die Zahlen** (`src/social/career.ts`) zählt der Tisch mit jeder Hand an öffentlichen Tischen, zusammen mit den
+- **Die Zahlen** (`shared/social/career.ts`) zählt der Tisch mit jeder Hand an öffentlichen Tischen, zusammen mit den
   Challenges (`party/careerRules.ts`). Private Runden zählen nicht. Ein guter Fold ist ein Fold nach dem Flop, bei dem der
   Showdown danach zeigt, dass die Hand verloren hätte.
 - **Die Liga** neben den RP rechnet der Server aus (`leagueAt`), denn Meister hängt auch vom Platz in der Rangliste ab. Die
@@ -136,9 +140,9 @@ Ein Tipp auf einen Hocker, einen Namen in der Rangliste oder einen Freund öffne
 | Bankroll, Sperren | **nur im Browser des Spielers** | lässt sich dort ändern, darf also nichts wert sein |
 | Platz am Tisch | Browser, als geheimer Schlüssel | damit kommt man nach einem Abbruch zurück |
 
-Die Saison-Rangliste ist ausgerechnet, nicht gespeichert: `src/competitive/seasonField.ts` lässt erfundene Spieler nach den
+Die Saison-Rangliste ist ausgerechnet, nicht gespeichert: `shared/competitive/seasonField.ts` lässt erfundene Spieler nach den
 echten Regeln spielen. Auch simulierte Freunde (`party/social/persona.ts`) und die Mitspieler, die öffentliche Tische füllen, sind Bots (`party/publicCrowd.ts`,
-`party/botProfile.ts`, `src/engine/botBrain.ts`).
+`party/botProfile.ts`, `shared/engine/botBrain.ts`).
 
 ## Online stellen (Deploy)
 
@@ -163,10 +167,20 @@ Der beste Zeitpunkt ist deshalb früh am Morgen. Rückgängig machen: `npx wrang
 - **Die Seite zeigt „Neu laden“:** Dann ist im Browser etwas abgestürzt. Der Tisch läuft weiter, nach dem Neuladen sitzt man
   wieder am Platz.
 
+## Wie geprüft wird
+
+- **Regeln und Server:** `tests/`, darunter 9.800 Zufallshände mit Freunden, wechselndem Look und Leuten, die mitten in der
+  Hand gehen (`handSimulation.test.ts`).
+- **Im echten Browser:** `scripts/qa/run-all.mjs`. Die meisten Prüfungen spielen gegen einen nachgestellten Tisch, die mit zwei
+  Konten (`account-flow`, `friends-local`, `challenges-local` und andere) gegen die ganze Seite aus `npm run dev`.
+- **Lesbarkeit:** `scripts/qa/gallery.mjs` mit dem Wort `read` misst jede Schrift gegen das, was hinter ihr liegt.
+- **Code:** `npm run lint` findet vergessene Antworten des Servers, Unbenutztes und verbotene Wege zwischen den Ordnern.
+
 ## Gestaltung
 
-Die Farben der Oberfläche, Ecken, Schriftgrößen, die üblichen Schatten und Zeiten und die Ebenen über dem Tisch haben Namen
-in `src/styles/design-tokens.css`. Was nur zu einem gezeichneten Stück gehört (Licht auf einer Karte, der Flug einer
+Die Farben der Oberfläche, Ecken, Schriftgrößen, die üblichen Schatten und Zeiten und die Ebenen um den Tisch herum haben Namen
+in `src/styles/design-tokens.css`; ein durchsichtiger Anteil einer Farbe wird aus ihrem Namen gemischt (`color-mix`). Was auf dem
+Tisch über wem liegt, steht in einer Liste in `table.css`. Was nur zu einem gezeichneten Stück gehört (Licht auf einer Karte, der Flug einer
 Tomate), steht bei diesem Stück. `src/styles/index.css` legt die Reihenfolge der Dateien fest. Wie es aussehen soll, steht nach Themen sortiert in
 `.claude/rules/kyoto-visual-lock.md`. Wo Karten, Chips und Hocker liegen, rechnen Skripte aus (`scripts/compute-zone-anchors.ts`,
 `scripts/build-portrait-table.py`); diese Zahlen und Bilder werden nie von Hand geändert.

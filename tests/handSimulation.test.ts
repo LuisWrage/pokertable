@@ -1,15 +1,17 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { PokerTable } from '../party/pokerTable';
-import { createCasualEconomyAdapter } from '../src/engine/economyHooks';
+import { createCasualEconomyAdapter } from '../shared/engine/economyHooks';
 import {
   buildSidePots,
   createShuffledDeck,
   distributeShowdownPots,
   evaluateHand,
   type PotContribution,
-} from '../src/engine/pokerEngine';
-import type { CardCode, ClientMessage, PublicTableState, ServerMessage } from '../src/types/protocol';
-import { seededRng } from './support/seededRng';
+} from '../shared/engine/pokerEngine';
+import type { Table } from '../party/table/table';
+import type { CosmeticLoadout } from '../shared/cosmetics/loadout';
+import type { CardCode, ClientMessage, PublicTableState, ServerMessage } from '../shared/types/protocol';
+import { randomFrom } from '../shared/utils/seededRandom';
 
 /** Hands per table size. SIM_HANDS=20000 plays a long run before a release. */
 const HANDS = Number(process.env.SIM_HANDS ?? 400);
@@ -66,7 +68,7 @@ describe('hand ranking against a rule-book reference', () => {
 
 describe('pots against a chip-by-chip reference', () => {
   it('pays every level to the best hand that reached it, odd chips clockwise from the button', () => {
-    const rng = seededRng(11);
+    const rng = randomFrom(11);
     for (let n = 0; n < 3000; n++) {
       const seats = 2 + Math.floor(rng() * 8);
       const dealer = Math.floor(rng() * seats);
@@ -105,8 +107,8 @@ class RandomTable {
   private bought = 0;
   private takenHome = 0;
 
-  constructor(private readonly seats: number, seed: number, private readonly threeCardRule = false) {
-    this.rng = seededRng(seed);
+  constructor(private readonly seats: number, seed: number, private readonly threeCardRule = false, private readonly party = false) {
+    this.rng = randomFrom(seed);
     const bank = createCasualEconomyAdapter();
     this.table = new PokerTable({
       economy: {
@@ -123,14 +125,42 @@ class RandomTable {
       },
       roomCode: 'CLUB-SIM22',
       logger: { error: (...args: unknown[]) => this.failures.push(args) },
-      timings: { showWindowMs: 10, showdownHoldMs: 10, runoutStepMs: 10, autoStartDelayMs: 10, rabbitHuntHoldMs: 10, dealChoiceMs: 40, discardMs: 60, botArrivalMs: 1e9 },
+      timings: { showWindowMs: 10, showdownHoldMs: 10, runoutStepMs: 10, autoStartDelayMs: 10, rabbitHuntHoldMs: 10, dealChoiceMs: 40, discardMs: 60, botArrivalMs: 1e9, ...(party ? { botThinkMs: 5, reconnectGraceMs: 30_000 } : {}) },
+      botRng: randomFrom(seed + 1),
       transport: {
         send: (conn, msg) => this.receive(conn, msg),
       },
     });
+    if (party) this.countFriends();
   }
 
+  /** Simulated friends bring their chips without the bank and take them home again. */
+  private countFriends(): void {
+    const { bots, players, seating } = (this.table as unknown as { table: Table }).table;
+    const { add, rebuyBusted } = bots;
+    const { vacate } = seating;
+    const friendsPaid = () => [...players.values()].reduce((sum, m) => sum + (m.isBot ? m.totalBuyIn : 0), 0);
+    bots.rebuyBusted = () => {
+      const before = friendsPaid();
+      rebuyBusted.call(bots);
+      this.bought += friendsPaid() - before;
+    };
+    bots.add = (seatIndex, friend) => {
+      add.call(bots, seatIndex, friend);
+      this.bought += this.table.debugServerState().seats[seatIndex]!.stack;
+      this.friendsSeated += 1;
+    };
+    seating.vacate = (meta) => {
+      const remaining = vacate.call(seating, meta);
+      if (meta.isBot) this.takenHome += remaining;
+      return remaining;
+    };
+  }
+  friendsSeated = 0;
+  swipedAway = 0;
+
   private receive(conn: string, msg: ServerMessage): void {
+    if (msg.type === 'session:auth') this.tokens.set(msg.playerId, msg.seatToken);
     if (msg.type !== 'state:sync') return;
     this.views.set(conn, msg.state);
     const own = this.players.get(conn);
@@ -146,6 +176,7 @@ class RandomTable {
   }
 
   readonly players = new Map<string, string>();
+  private readonly tokens = new Map<string, string>();
 
   private pick<T>(items: T[]): T {
     return items[Math.floor(this.rng() * items.length)];
@@ -178,8 +209,13 @@ class RandomTable {
     if (seat) this.players.set(conn, seat.playerId);
   }
 
+  /** Null: a simulated friend, or somebody whose browser is gone. */
+  private browserOf(playerId: string): string | null {
+    return [...this.players].filter(([, id]) => id === playerId).at(-1)?.[0] ?? null;
+  }
+
   private connOf(playerId: string): string {
-    return [...this.players].filter(([, id]) => id === playerId).at(-1)![0];
+    return this.browserOf(playerId)!;
   }
 
   /** Every chip that was bought and not taken home is in a stack or in the pot. */
@@ -203,6 +239,11 @@ class RandomTable {
     const s = this.table.debugServerState();
     const { handId, actionSeq } = s;
     const seat = s.seats[s.activeSeatIndex!]!;
+    if (!this.browserOf(seat.playerId)) {
+      // A friend thinks for a moment, a browser that is gone lets the clock run out.
+      await vi.advanceTimersByTimeAsync(20);
+      return;
+    }
     const conn = this.connOf(seat.playerId);
     const toCall = s.currentHighBet - seat.currentBet;
     const send = (action: 'fold' | 'check' | 'call' | 'bet' | 'raise' | 'allin', amount?: number) =>
@@ -247,8 +288,9 @@ class RandomTable {
 
   private async disturb(): Promise<void> {
     const s = this.table.debugServerState();
-    const seated = s.seats.filter((x) => x !== null);
+    const seated = s.seats.filter((x) => x !== null && !!this.browserOf(x.playerId)) as NonNullable<(typeof s.seats)[number]>[];
     if (!seated.length) return;
+    if (this.party && this.rng() < 0.4) return this.partyMoves(this.connOf(this.pick(seated).playerId));
     const host = seated.find((x) => x.isHost);
     const someone = this.pick(seated);
     const conn = this.connOf(someone.playerId);
@@ -265,6 +307,24 @@ class RandomTable {
     }
   }
 
+  /** Friends arrive and are called away, looks change, and somebody swipes to the next table in the middle of a hand. */
+  private async partyMoves(conn: string): Promise<void> {
+    const friend = this.pick(['Mina', 'Kenji', 'mondfuchs_12']);
+    const roll = this.rng();
+    if (roll < 0.3) {
+      await this.table.bringAlong([friend]);
+    } else if (roll < 0.45) {
+      await this.table.sendAway([friend]);
+    } else if (roll < 0.7) {
+      const loadout = this.pick<CosmeticLoadout>([{}, { deck: 'deck_indigo_wave' }, { frame: 'frame_snow', chips: 'chips_pearl' }]);
+      await this.table.handleMessage(conn, { type: 'cosmetics:equip', loadout });
+    } else {
+      this.players.delete(conn);
+      this.swipedAway += 1;
+      await this.table.disconnect(conn);
+    }
+  }
+
   /** Between hands: busted players buy in again, sitting-out players return, free chairs are taken. */
   private async refill(): Promise<void> {
     const s = this.table.debugServerState();
@@ -275,8 +335,20 @@ class RandomTable {
         await this.join(i);
         continue;
       }
-      const conn = this.connOf(seat.playerId);
-      if (seat.stack === 0 && host) {
+      const conn = this.browserOf(seat.playerId);
+      if (!conn) {
+        if (host && this.browserOf(host.playerId) && s.pendingRebuys.some((r) => r.playerId === seat.playerId)) {
+          await this.table.handleMessage(this.connOf(host.playerId), { type: 'admin:approveRebuy', playerId: seat.playerId, approved: this.rng() < 0.7 });
+        }
+        // Swiped back after a while: the chair is still theirs.
+        if (this.tokens.has(seat.playerId) && this.rng() < 0.2) {
+          const back = `c${++this.guests}`;
+          this.players.set(back, seat.playerId);
+          await this.table.connect(back, { inv: KEY, pid: seat.playerId, token: this.tokens.get(seat.playerId)! });
+        }
+        continue;
+      }
+      if (seat.stack === 0 && host && this.browserOf(host.playerId)) {
         await this.table.handleMessage(conn, { type: 'game:requestRebuy', amount: 1 + Math.floor(this.rng() * 600) });
         await this.table.handleMessage(this.connOf(host.playerId), { type: 'admin:approveRebuy', playerId: seat.playerId, approved: true });
       }
@@ -306,7 +378,8 @@ class RandomTable {
       if (this.table.debugServerState().activeSeatIndex !== null) await this.act();
       else await this.layDown();
       idle += 1;
-      expect(idle, `no hand ended for ${idle} steps after ${last}`).toBeLessThan(400);
+      // Two seats left empty by swipers wait for their clocks and for the grace period.
+      expect(idle, `no hand ended for ${idle} steps after ${last}`).toBeLessThan(this.party ? 20_000 : 400);
       if (this.table.debugServerState().street === 'waiting') await this.refill();
     }
     return seen;
@@ -336,5 +409,15 @@ describe('random hands at a real table', () => {
     expect(seen.completed).toBe(HANDS);
     expect(seen.showdowns).toBeGreaterThan(HANDS / 20);
     expect(sim.threeCardHands.size).toBeGreaterThan(HANDS / 10);
+  }, 600_000);
+
+  it.each([[4, false], [6, true]] as const)('%i seats with friends who come and go and people who swipe away (three-card rule: %s)', async (seats, threeCardRule) => {
+    const sim = new RandomTable(seats, seats * 53, threeCardRule, true);
+    await sim.open();
+    const seen = await sim.play(HANDS);
+    sim.table.dispose();
+    expect(seen.completed).toBe(HANDS);
+    expect(sim.friendsSeated).toBeGreaterThan(2);
+    expect(sim.swipedAway).toBeGreaterThan(5);
   }, 600_000);
 });

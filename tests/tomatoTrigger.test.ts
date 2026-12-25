@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import type { CardCode } from '../src/types/protocol';
-import { isGoodHandForTomato } from '../src/utils/tomatoTrigger';
+import type { CardCode } from '../shared/types/protocol';
+import { isGoodHandForTomato } from '../shared/utils/tomatoTrigger';
 
 const c = (s: string) => s.split(' ').filter(Boolean) as CardCode[];
 const fold = (hole: string, board = '') => isGoodHandForTomato({ kind: 'fold', holeCards: c(hole), board: c(board) });

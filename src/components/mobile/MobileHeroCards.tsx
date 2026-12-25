@@ -4,7 +4,7 @@ import { useBetDraft } from '../../hooks/useBetDraft';
 import { useReducedMotion } from '../../hooks/useReducedMotion';
 import { useCallback, useEffect, useEffectEvent, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent } from 'react';
 import { AnimatePresence, animate, motion, useMotionValue } from 'framer-motion';
-import type { CardCode, PublicSeatState } from '../../types/protocol';
+import type { CardCode, PublicSeatState } from '../../../shared/types/protocol';
 import { CARD_FADE_S, CARD_GLIDE_EASE, CARD_THROW_EASE, CLEAR_S, DEAL_GLIDE_S, DEAL_TURN_AT_S, DEAL_TURN_S, dealDelayS } from '../../config/cardMotion';
 import { soundEngine } from '../../audio/soundEngine';
 import { CARD_RATIO, HERO_CARD_FAN, HERO_CARD_W, HERO_SHOW, OPP_CARD_W, cssAt, type PortraitGeometry } from '../../config/mobileSeatAnchors';
@@ -14,12 +14,11 @@ import { heroHandOf, rememberHeroHand, type HeroMuckKey } from '../../utils/hero
 import { useHeroCardsPointer, useHeroCardsPointerApi } from '../table/handHighlightContext';
 import PtCard, { type CardLook } from '../table/PtCard';
 
-export { SWIPE_FOLD_PX } from '../../utils/swipeFold';
 
 /** The fold throw of the big pair: glide 460ms, card 2 starts 45ms later and turns for 400ms. */
 export const HERO_THROW_S = 0.46;
 /** The thrown pair stays this long (s) before the muck pile (MuckPeek) has taken its place. */
-export const HERO_THROW_HOLD_S = HERO_THROW_S + 0.3;
+const HERO_THROW_HOLD_S = HERO_THROW_S + 0.3;
 /** Size and lie of the pair once it has landed; the portrait muck pile uses the same numbers. */
 export const HERO_LAND = { scale: 0.34, rotate: [-8, 6] } as const;
 
@@ -27,7 +26,7 @@ export const HERO_LAND = { scale: 0.34, rotate: [-8, 6] } as const;
 const DECK_SCALE = OPP_CARD_W / HERO_CARD_W;
 
 /** Forward toss of a shown card onto the lower felt: card 2 follows 50ms later. */
-export const SHOW_TOSS = {
+const SHOW_TOSS = {
   duration: 0.42,
   stagger: 0.05,
   /** The pair closes up as it lands (cqw) so it lies between the shown hands of the 8 and 4 o'clock seats;
@@ -81,7 +80,7 @@ const SNAP_BACK = { type: 'spring', stiffness: 300, damping: 28 } as const;
 export default function MobileHeroCards({ g, seat, handId, lookOf, canDragFold, onFold, tabled = NONE_TABLED, dealOrder, dealLead, live = true, turnKey, muckKey }: Props) {
   const reduce = useReducedMotion();
   const isFreshDeal = useDealLedger();
-  const cards = (seat.holeCards?.filter(Boolean) ?? []) as CardCode[];
+  const cards = (seat.holeCards?.filter(Boolean) ?? []);
   const folded = seat.status === 'folded';
   const wrapRef = useRef<HTMLDivElement | null>(null);
   // The pair of the last hand unmounts after the new one is there: its ref cleanup must not clear the new element.

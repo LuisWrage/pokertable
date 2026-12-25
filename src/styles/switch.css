@@ -40,11 +40,11 @@
 .kyoto-switch.kyoto-switch:focus { outline: none; }
 .kyoto-switch.kyoto-switch:focus-visible {
   outline: none;
-  box-shadow: 0 0 0 2px var(--surface-0), 0 0 0 4px rgba(210, 194, 172, 0.72),
+  box-shadow: 0 0 0 2px var(--surface-0), 0 0 0 4px color-mix(in srgb, var(--wood-hinoki) 72%, transparent),
     inset 0 1.5px 3px rgba(0, 0, 0, 0.45), inset 0 0 0 1px var(--line);
 }
 .kyoto-switch.kyoto-switch[aria-checked='true']:focus-visible {
-  box-shadow: 0 0 0 2px var(--surface-0), 0 0 0 4px rgba(210, 194, 172, 0.72),
+  box-shadow: 0 0 0 2px var(--surface-0), 0 0 0 4px color-mix(in srgb, var(--wood-hinoki) 72%, transparent),
     inset 0 1.5px 3px rgba(0, 0, 0, 0.23), inset 0 0 0 1px var(--line-strong);
 }
 
@@ -92,7 +92,7 @@
   padding: 10px 14px;
   border: 1px solid var(--line);
   border-radius: var(--radius-panel);
-  background: rgba(22, 25, 32, 0.55);
+  background: color-mix(in srgb, var(--surface-0) 55%, transparent);
   cursor: pointer;
   font-family: 'DM Sans Variable', var(--font-ui);
   user-select: none;

@@ -1,10 +1,11 @@
 import { useEffectEvent, useLayoutEffect, useRef, type RefObject } from 'react';
+import { textHash } from '../../../shared/utils/seededRandom';
 import { useReducedMotion } from '../../hooks/useReducedMotion';
 import { soundEngine } from '../../audio/soundEngine';
 import type { TomatoEvent } from '../../hooks/useRoomConnection';
 import type { Pt } from './layout';
 import { useDealLedger } from '../../utils/dealLedger';
-import { THROW_ART } from '../../cosmetics/loadout';
+import { THROW_ART } from '../../../shared/cosmetics/loadout';
 
 /**
  * 2.5D tomato throw, played identically by every client at the table:
@@ -16,10 +17,10 @@ import { THROW_ART } from '../../cosmetics/loadout';
  * Reduced motion: no flight, no shake, no drops; the splat fades in on the target circle, stays, fades out.
  */
 
-export const TOMATO_FLIGHT_MS = 420;
-export const TOMATO_BURST_MS = 140;
-export const TOMATO_STICK_MS = 1200;
-export const TOMATO_FADE_MS = 360;
+const TOMATO_FLIGHT_MS = 420;
+const TOMATO_BURST_MS = 140;
+const TOMATO_STICK_MS = 1200;
+const TOMATO_FADE_MS = 360;
 const SHAKE_MS = 180;
 const DROP_MS = 220;
 const DROPS = 6;
@@ -29,20 +30,9 @@ const STOOL_CQW = 7.4;
 const PROP_CQW = 3.4;
 const SPLAT_SCALE = 1.35;
 
-
-/** Deterministic 32-bit hash of the event id: every client rotates the splat the same way. */
-export function hashId(id: string): number {
-  let h = 2166136261;
-  for (let i = 0; i < id.length; i++) {
-    h ^= id.charCodeAt(i);
-    h = Math.imul(h, 16777619);
-  }
-  return h >>> 0;
-}
-
 /** Splat rotation in degrees, deterministic in [-28, 28]. */
-export function splatRotation(id: string): number {
-  return ((hashId(id) % 5601) / 5600) * 56 - 28;
+function splatRotation(id: string): number {
+  return ((textHash(id) % 5601) / 5600) * 56 - 28;
 }
 
 const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v));
@@ -173,7 +163,7 @@ function TomatoFlight({
           { duration: total, fill: 'forwards' },
         ),
       );
-      const h = hashId(ev.id);
+      const h = textHash(ev.id);
       const r0 = splatSize * 0.36;
       Array.from(drops.children).forEach((node, i) => {
         const el = node as HTMLElement;

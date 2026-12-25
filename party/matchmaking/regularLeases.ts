@@ -9,7 +9,7 @@ export interface Lease { room: string; until: number }
 export type LeaseSnapshot = Record<string, Lease>;
 
 /** Rooms renew every 5 minutes; a room that vanished frees its names after at most this long. */
-export const LEASE_TTL_MS = 12 * 60_000;
+const LEASE_TTL_MS = 12 * 60_000;
 
 export class RegularLeases {
   private readonly leases = new Map<string, Lease>();
@@ -39,7 +39,7 @@ export class RegularLeases {
     while (out.length < Math.max(0, Math.min(count, 6)) && free.length) {
       const first = Math.min(...free.map((f) => f.place));
       const next = free.filter((f) => f.place === first);
-      const { key, name } = next[Math.floor(rng() * next.length)]!;
+      const { key, name } = next[Math.floor(rng() * next.length)];
       free.splice(free.findIndex((f) => f.key === key), 1);
       this.leases.set(key, { room, until: now + this.ttlMs });
       out.push(name);

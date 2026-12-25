@@ -17,7 +17,7 @@ function hand(inst: string, n: number, ids: string[], pool: SettledHandEvent['po
     return { playerId, visitId: `${inst}-v${playerId}`, startChips, committed: 1, returned: 0, endChips: startChips + (i ? 1 : -1), showdown: true };
   });
   return { v: 1, eventId: `${inst}:h${n}`, instanceId: inst, handId: `h${n}`, pool, seq: n, bigBlind: 10, startedMs: T + n * 100,
-    settledMs: T + n * 100 + 10, results, awards: [{ potNo: 0, playerId: ids[1]!, chips: 2 }], exits: [] };
+    settledMs: T + n * 100 + 10, results, awards: [{ potNo: 0, playerId: ids[1], chips: 2 }], exits: [] };
 }
 function ctx(e: SettledHandEvent, kind: 'human' | 'ai' = 'human'): string {
   const c: LedgerContext = { v: CONTEXT_VERSION, instance: { roomCode: e.instanceId, tier: 'basalt', capacity: 6, openedMs: T },

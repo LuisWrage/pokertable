@@ -117,7 +117,7 @@ async function result(w, h) {
   await settle(page, 2500);
   const l = await looks(page, ['.lc-result', '.lc-result-column', '.lc-result-rp', '.lc-result-rp-value', '.lc-result-rp-unit', '.lc-result-track', '.lc-result-continue', '.lc-result-strip > div:nth-child(1)', '.lc-result-strip > div:nth-child(2)', '.lc-result-strip > div:nth-child(3)']);
   const root = l['.lc-result'];
-  check(at, root.position === 'fixed' && root.width === w && root.height === h && root.background === 'rgba(9, 11, 15, 0.9)', 'fills the screen on one dark ground');
+  check(at, root.position === 'fixed' && root.width === w && root.height === h && /^color\(srgb 0\.035\d* 0\.043\d* 0\.058\d* \/ 0\.9\)$/.test(root.background), 'fills the screen on one dark ground');
   check(at, !l['.lc-result-column'].box, 'the column has no frame');
   if (w <= 520 || h > 520) check(at, l['.lc-result-column'].width <= 480, 'the column is at most 480px wide');
   for (const stray of await strays(page, '.lc-result')) check(at, false, stray);

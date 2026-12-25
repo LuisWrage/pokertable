@@ -1,13 +1,15 @@
 /**
- * Accounts end to end against `npm run dev` with an empty store (delete .wrangler/ first) and the stand-in for the
- * providers (scripts/qa/oauth-mock.mjs on :9999). Two devices of one person, guest migration, name sync, Discord link,
+ * Accounts end to end against `npm run dev` and its stand-in for the providers (scripts/qa/oauth-mock.mjs on :9999). Two devices of one person, guest migration, name sync, Discord link,
  * refused consent, sign-out, delete. Never runs against production.
  *   node scripts/qa/account-flow.mjs [tag]
  */
 import { launch, BASE, settle, shot } from './harness.mjs';
+import { someone } from './local-account.mjs';
 
 const tag = process.argv[2] ?? 'accounts';
 const MOCK = process.env.QA_OAUTH_MOCK ?? 'http://localhost:9999';
+/** Both devices belong to this person. */
+const PERSON = someone();
 const fails = [];
 const check = (ok, what) => {
   console.log(`${ok ? 'ok  ' : 'FAIL'} ${what}`);
@@ -39,7 +41,7 @@ const ls = (page, key) => page.evaluate((k) => localStorage.getItem(k), key);
 const me = (page) => page.evaluate(() => fetch('/api/account/me').then((r) => r.json()));
 
 // Device A: a guest with a name and an equipped card back signs in with Google for the first time.
-const A = await device(1440, 900, 'Luis', { name: 'Tischkönig', loadout: { deck: 'deck_indigo_wave', frame: 'frame_bamboo' } });
+const A = await device(1440, 900, PERSON, { name: 'Tischkönig', loadout: { deck: 'deck_indigo_wave', frame: 'frame_bamboo' } });
 check((await A.page.locator('[data-qa="account"]').textContent()) === 'Anmelden', 'guest sees "Anmelden" beside the name');
 await tap(A.page, '[data-qa="account"]');
 await settle(A.page, 600);
@@ -57,7 +59,7 @@ check(acc?.loadout?.deck === 'deck_indigo_wave' && acc?.loadout?.frame === 'fram
 await shot(A.page, `${tag}/1440x900-2-signed-in`);
 
 // Device B (phone): fresh browser, other guest data, same Google person.
-const B = await device(393, 852, 'Luis', { name: 'Handy', loadout: { deck: 'deck_washi_minimal' } });
+const B = await device(393, 852, PERSON, { name: 'Handy', loadout: { deck: 'deck_washi_minimal' } });
 await tap(B.page, '[data-qa="account"]');
 await settle(B.page, 600);
 await shot(B.page, `${tag}/393x852-1-guest`);
@@ -114,7 +116,7 @@ await B.page.keyboard.press('Enter');
 await settle(B.page, 800);
 
 // Desktop connects Discord as a second way in.
-await A.setUser('Luis');
+await A.setUser(PERSON);
 await tap(A.page, '[data-qa="account"]');
 await settle(A.page, 500);
 await tap(A.page, '[data-qa="link-discord"]');

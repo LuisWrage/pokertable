@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { PublicSeatState, PublicTableState } from '../src/types/protocol';
+import type { PublicSeatState, PublicTableState } from '../shared/types/protocol';
 import { diffSeatActions } from '../src/hooks/useSeatActionEvents';
 
 const seat = (i: number, over: Partial<PublicSeatState> = {}): PublicSeatState => ({
@@ -40,7 +40,7 @@ const table = (over: Partial<PublicTableState>): PublicTableState =>
     lastHandLog: null,
     pendingRebuys: [],
     ...over,
-  }) as PublicTableState;
+  });
 
 describe('client signal for server turn timeouts', () => {
   it('"Check (Zeit)" becomes a check event (blue check flash + checkKnock)', () => {
@@ -89,11 +89,11 @@ describe('uncalled return when betting closes', () => {
   // Deep (seat 0) shoved 4000, Short (seat 2) called all-in for 1000. The server already handed 3000 back.
   const shove = table({
     street: 'preflop', board: [], potTotal: 5000, currentHighBet: 4000, activeSeatIndex: 2,
-    seats: [seat(0, { stack: 0, currentBet: 4000, lastActionLabel: 'All-In 4000' }), null as unknown as PublicSeatState, seat(2, { stack: 1000, currentBet: 0 })],
+    seats: [seat(0, { stack: 0, currentBet: 4000, lastActionLabel: 'All-In 4000' }), null, seat(2, { stack: 1000, currentBet: 0 })],
   });
   const closed = table({
     street: 'preflop', board: [], potTotal: 2000, currentHighBet: 0, activeSeatIndex: null, actionSeq: 6,
-    seats: [seat(0, { stack: 3000, currentBet: 0, lastActionLabel: 'All-In 4000' }), null as unknown as PublicSeatState, seat(2, { stack: 0, currentBet: 0, lastActionLabel: 'Call 1000' })],
+    seats: [seat(0, { stack: 3000, currentBet: 0, lastActionLabel: 'All-In 4000' }), null, seat(2, { stack: 0, currentBet: 0, lastActionLabel: 'Call 1000' })],
     uncalledReturn: { handId: 'h1', playerId: 'p0', seatIndex: 0, amount: 3000 },
   });
 
@@ -102,7 +102,7 @@ describe('uncalled return when betting closes', () => {
     const ret = ev.filter((e) => e.kind === 'return');
     expect(ret).toEqual([expect.objectContaining({ seatIndex: 0, playerId: 'p0', amount: 3000, stackBefore: 0, handId: 'h1' })]);
     const lastCollect = Math.max(...ev.filter((e) => e.kind === 'collect').map((e) => e.delay));
-    expect(ret[0]!.delay).toBeGreaterThan(lastCollect);
+    expect(ret[0].delay).toBeGreaterThan(lastCollect);
     expect(ev.some((e) => e.kind === 'win')).toBe(false);
     // Later snapshots of the same hand do not replay it.
     expect(diffSeatActions(closed, { ...closed, street: 'flop', board: ['2C', '7D', '9H'], actionSeq: 7 }).some((e) => e.kind === 'return')).toBe(false);
@@ -110,7 +110,7 @@ describe('uncalled return when betting closes', () => {
 
   it('ignores a return of another hand or a seat that changed hands', () => {
     expect(diffSeatActions(shove, { ...closed, uncalledReturn: { ...closed.uncalledReturn!, handId: 'old' } }).some((e) => e.kind === 'return')).toBe(false);
-    const swapped = { ...closed, seats: [seat(0, { playerId: 'other', stack: 3000 }), null, closed.seats[2]!] } as PublicTableState;
+    const swapped = { ...closed, seats: [seat(0, { playerId: 'other', stack: 3000 }), null, closed.seats[2]!] };
     expect(diffSeatActions(shove, swapped).some((e) => e.kind === 'return')).toBe(false);
   });
 });

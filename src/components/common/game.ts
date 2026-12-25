@@ -1,5 +1,5 @@
 import type { SuitColors } from '../../cosmetics/suitColors';
-import type { CardCode, PublicSeatState, PublicTableState } from '../../types/protocol';
+import type { CardCode, PublicSeatState, PublicTableState } from '../../../shared/types/protocol';
 
 export interface ActionOptions {
   isMyTurn: boolean;

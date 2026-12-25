@@ -3,7 +3,7 @@
  * stay folded. The form (`TableSetupForm.tsx`) only draws it.
  */
 import presets from '../../config/lobby-presets.json';
-import { tableSkinOrDefault, type TableSkinId } from '../../cosmetics/loadout';
+import { tableSkinOrDefault, type TableSkinId } from '../../../shared/cosmetics/loadout';
 
 export interface StakePreset {
   id: string;
@@ -33,7 +33,7 @@ export const STACK_STEPS_BB: readonly number[] = [10, 20, 30, 50, 75, 100, 150, 
 export const MAX_PASSWORD = 64;
 
 export const DEFAULT_SETUP: TableSetup = {
-  stake: STAKES[0] as StakePreset,
+  stake: STAKES[0],
   seats: 6,
   stackBB: 100,
   timer: 25,

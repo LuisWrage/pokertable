@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { DEFAULT_DRIFT, simulateDrift } from '../party/rating/drift';
+import { DEFAULT_DRIFT, simulateDrift } from './support/ratingDrift';
 
 // Small population for speed; the default (documented) run is pinned separately below.
 const small = { players: 120, tables: 15, handsPerTable: 800, checkpoints: 4 };
@@ -60,9 +60,9 @@ it('compares isolated alternatives with identical deals, exits and closed tail b
     });
     expect(new Set(runs.map(r => r.exits)).size).toBe(1);
     expect(new Set(runs.map(r => r.blocksPosted)).size).toBe(1);
-    expect(runs[0]!.driftPoints).toBe(runs[1]!.driftPoints);
-    expect(runs[1]!.resetDrift).toBe(0);
-    expect(Math.abs(runs[2]!.driftPoints)).toBeLessThan(3);
-    expect(runs[3]!.driftPoints).toBe(0);
+    expect(runs[0].driftPoints).toBe(runs[1].driftPoints);
+    expect(runs[1].resetDrift).toBe(0);
+    expect(Math.abs(runs[2].driftPoints)).toBeLessThan(3);
+    expect(runs[3].driftPoints).toBe(0);
   }
 }, 60000);

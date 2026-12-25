@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { seasonAt } from '../src/competitive/season';
-import { dayNumber, startOfDay, startOfWeek, weekNumber } from '../src/utils/germanTime';
+import { seasonAt } from '../shared/competitive/season';
+import { tasksAt } from '../shared/challenges/tasks';
+import { dayNumber, startOfDay, startOfWeek, weekNumber } from '../shared/utils/germanTime';
 
 const at = (iso: string) => Date.parse(iso);
 
@@ -26,6 +27,16 @@ describe('German calendar', () => {
     expect(startOfWeek(week)).toBe(at('2026-12-20T23:00:00Z'));
     expect(weekNumber(startOfWeek(week))).toBe(week);
     expect(weekNumber(startOfWeek(week) - 1)).toBe(week - 1);
+  });
+});
+
+describe('the challenges over New Year', () => {
+  it('keep their week from Monday 28 December to Sunday 3 January, and change the daily one at midnight', () => {
+    const hours = Array.from({ length: 7 * 24 }, (_, h) => at('2026-12-27T23:30:00Z') + h * 3_600_000);
+    expect(new Set(hours.map(weekNumber)).size).toBe(1);
+    expect(new Set(hours.map((t) => JSON.stringify(tasksAt(t).week.map((x) => x.id)))).size).toBe(1);
+    expect(weekNumber(at('2027-01-03T23:00:00Z'))).toBe(weekNumber(hours[0]) + 1);
+    expect(dayNumber(at('2026-12-31T23:00:00Z'))).toBe(dayNumber(at('2026-12-31T22:59:59Z')) + 1);
   });
 });
 

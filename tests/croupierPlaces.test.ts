@@ -76,7 +76,7 @@ describe.each(Object.entries(SCREENS))('Floppy and his note on a %s', (_, { scre
 
 describe('on the desktop', () => {
   it('he leaves the place right of the own stool to its last action and WIN, also when the console is gone', () => {
-    const { screen } = SCREENS.desktop!;
+    const { screen } = SCREENS.desktop;
     const stool = screen.stool!;
     const callout: Box = { left: stool.right, right: stool.right + 100, top: stool.top, bottom: stool.bottom };
     expect(meet(body(standAtRest(screen)), callout)).toBe(false);
@@ -85,6 +85,14 @@ describe('on the desktop', () => {
     expect(meet(body(won), callout)).toBe(false);
     expect(paper(won.note!).right).toBeLessThanOrEqual(screen.width);
     expect(standAtRest(noConsole)).toEqual(standAtRest(screen));
+  });
+
+  it('he makes room for the choice which cards to show', () => {
+    const { screen } = SCREENS.desktop;
+    const menu = box(screen.stool!.right + 60, screen.stool!.top - 20, 250, 90);
+    const choosing = { ...screen, dock: null, menu };
+    expect(meet(body(standAtRest(choosing)), menu)).toBe(false);
+    expect(meet(body(standInFront(choosing, 'joy')), menu)).toBe(false);
   });
 });
 
@@ -117,7 +125,7 @@ describe('his movements', () => {
         figure.want(to);
         const after = watch(figure, 0.6, 6);
         const all = [...before, ...after];
-        const steps = all.slice(1).map((now, i) => ({ lean: Math.abs(now.lean - all[i]!.lean), up: Math.abs(now.up - all[i]!.up) }));
+        const steps = all.slice(1).map((now, i) => ({ lean: Math.abs(now.lean - all[i].lean), up: Math.abs(now.up - all[i].up) }));
         expect(Math.max(...steps.map((step) => step.lean)), `${from} to ${to}`).toBeLessThan(3);
         expect(Math.max(...steps.map((step) => step.up)), `${from} to ${to}`).toBeLessThan(0.08);
         expect(all.at(-1)!.up).toBe(0);

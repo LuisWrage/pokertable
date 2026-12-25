@@ -3,7 +3,7 @@ import { motion } from 'framer-motion';
 import { NAME_KEY } from '../../room/roomSession';
 import { deviceStore } from '../../utils/browserStorage';
 import { useDialog } from '../../hooks/useDialog';
-import { fmtChips } from '../../utils/format';
+import { fmtInt } from '../../../shared/utils/format';
 
 interface Props {
   seatIndex: number;
@@ -44,7 +44,7 @@ export default function JoinDialog({ seatIndex, problem, startingStack, onJoin, 
       >
         <h2 className="hud-modal-title" id={titleId}>Platz {seatIndex + 1} einnehmen</h2>
         <p className="hud-note">
-          Startstack: <span className="tabular-nums">{fmtChips(startingStack)}</span>
+          Startstack: <span className="tabular-nums">{fmtInt(startingStack)}</span>
         </p>
         <label className="hud-label">
           <span>Dein Name</span>

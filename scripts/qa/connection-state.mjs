@@ -46,6 +46,30 @@ const scenes = {
     check(page.errors.filter((e) => !e.includes('WebSocket')).length === 0, `${id} no page errors ${page.errors.join(' | ')}`);
   },
 
+  /** The status line tells it in place of the turn, and nothing lies over the stools. */
+  async 'lost connection'({ page, id, size }) {
+    const room = await new MockRoom().init();
+    await room.attach(page);
+    await page.goto(`${BASE}/room/${ROOM}`);
+    await room.fill(0);
+    await room.seatHero(0, 'Luis');
+    await room.start();
+    await settle(page, 1200);
+    let away = true;
+    await page.routeWebSocket(/\/parties\/main\//, (ws) => {
+      if (away) return void ws.close({ code: 1006 });
+      room.pageConns.set('again', ws);
+      void room.table.connect('again', {});
+    });
+    room.pageConns.get(room.pageConnId).close({ code: 1012 });
+    const line = async () => (await page.locator('[data-qa="turn-banner"]').allTextContents()).join('');
+    check(await until(async () => (await line()) === 'Verbinde neu …'), `${id} the status line says that the connection is gone (${await line()})`);
+    check((await page.locator('.hud-conn').count()) === 0, `${id} without a plate over the table`);
+    await shot(page, `connection/${size.w}-lost`);
+    away = false;
+    check(await until(async () => /am Zug/.test(await line()), 12_000), `${id} back at the table it names the turn again (${await line()})`);
+  },
+
   async 'full table'({ page, id, size }) {
     let full = true;
     const room = await new MockRoom().init();

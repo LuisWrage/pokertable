@@ -1,3 +1,5 @@
+import { randomFrom } from '../../shared/utils/seededRandom';
+
 /**
  * Win moments: a short effect at the winner's stool. Rare on purpose, so it stays worth something: only a pot decided
  * at a showdown, or one of at least WIN_MOMENT_MIN_BB big blinds. At most 1.5 s, only after the pot
@@ -13,18 +15,6 @@ export function shouldPlayWinMoment(ev: { showdown?: boolean; amount: number }, 
   return bigBlind > 0 && ev.amount >= WIN_MOMENT_MIN_BB * bigBlind;
 }
 
-/** Deterministic 0..1 sequence (mulberry32), so every client draws the same petals for the same win. */
-function rng(seed: number): () => number {
-  let a = seed >>> 0;
-  return () => {
-    a = (a + 0x6d2b79f5) >>> 0;
-    let t = a;
-    t = Math.imul(t ^ (t >>> 15), t | 1);
-    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
-}
-
 export interface Petal {
   /** Start, middle and end offset from the stool centre, in stool widths. */
   sx: number; sy: number; mx: number; my: number; ex: number; ey: number;
@@ -38,7 +28,7 @@ export interface Petal {
  * stool rim. Subtle: fewer and fainter petals.
  */
 export function sakuraPetals(dx: number, dy: number, seed: number, subtle: boolean): Petal[] {
-  const r = rng(seed);
+  const r = randomFrom(seed);
   const n = subtle ? 5 : 12;
   const reach = 1.35;
   const px = -dy; // perpendicular for the spread
@@ -85,7 +75,7 @@ export function sakuraPetals(dx: number, dy: number, seed: number, subtle: boole
  * Ensō for the ink stroke: one brushed sumi circle on the light hinoki rim (viewBox 0 0 100 100, the stool image).
  * Pressed thick at the start, tapering dry towards the end; slightly irregular like a hand-drawn circle.
  */
-export const ENSO = { cx: 50, cy: 50, r: 47.6, start: 205, sweep: 318 } as const;
+const ENSO = { cx: 50, cy: 50, r: 47.6, start: 205, sweep: 318 } as const;
 
 export function ensoPath(): string {
   const { cx, cy, r, start, sweep } = ENSO;
@@ -141,7 +131,7 @@ export interface GoldSeam {
 }
 
 export function goldSeam(): GoldSeam {
-  const next = rng(0x9a1d);
+  const next = randomFrom(0x9a1d);
   const at = (deg: number, r: number) => {
     const a = (deg * Math.PI) / 180;
     return [50 + r * Math.cos(a), 50 + r * Math.sin(a)] as const;

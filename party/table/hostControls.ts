@@ -1,4 +1,4 @@
-import type { ServerSeatState } from '../../src/engine/pokerEngine';
+import type { ServerSeatState } from '../../shared/engine/pokerEngine';
 import type { PlayerMeta } from './model';
 import type { Table } from './table';
 

@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { soundEngine } from '../audio/soundEngine';
 import { useEmoteBar } from '../cosmetics/loadoutStore';
-import type { ClientMessage } from '../types/protocol';
+import type { ClientMessage } from '../../shared/types/protocol';
 import { deviceStore } from '../utils/browserStorage';
 import { isModalOpen } from '../utils/modalOpen';
 import { isTypingTarget } from '../utils/typingTarget';

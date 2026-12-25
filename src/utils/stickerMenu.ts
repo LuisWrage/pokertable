@@ -16,7 +16,7 @@ export const STICKER_HIT_PX = 46;
 /** Clear gap between the seat circle's edge and a sticker's hit target (px). */
 export const STICKER_RING_GAP_PX = 12;
 /** Minimum distance of every sticker from the viewport edges (px). */
-export const STICKER_VIEWPORT_PAD_PX = 10;
+const STICKER_VIEWPORT_PAD_PX = 10;
 /** Invisible safe zone around the stickers (px beyond each hit target). */
 export const STICKER_SAFE_BUFFER_PX = 22;
 /** Close delay after the pointer left the seat circle and the menu. */
@@ -25,9 +25,9 @@ export const STICKER_CLOSE_MS = 300;
 export const STICKER_REOPEN_LOCK_MS = 250;
 
 /** Widest crown (deg) when the ring cannot close below the seat: about 8 o'clock to 4 o'clock. */
-export const CROWN_MAX_SPAN_DEG = 230;
+const CROWN_MAX_SPAN_DEG = 230;
 /** Narrowest crown before the radius grows instead. */
-export const CROWN_MIN_SPAN_DEG = 180;
+const CROWN_MIN_SPAN_DEG = 180;
 
 export interface Rect {
   left: number;
@@ -51,7 +51,7 @@ export interface StickerLayoutInput {
   pad?: number;
 }
 
-export interface StickerPoint {
+interface StickerPoint {
   x: number;
   y: number;
   /** Screen angle (deg, 0 = 3 o'clock, -90 = 12 o'clock, clockwise positive). */
@@ -71,7 +71,7 @@ const rad = (d: number) => (d * Math.PI) / 180;
 const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v));
 
 /** Lowest allowed bottom edge for a sticker: viewport - pad, and above any obstacle (dock) below the seat. */
-export function stickerBottomLimit(input: StickerLayoutInput, reach: number): number {
+function stickerBottomLimit(input: StickerLayoutInput, reach: number): number {
   const pad = input.pad ?? STICKER_VIEWPORT_PAD_PX;
   let limit = input.viewportH - pad;
   for (const r of input.obstacles ?? []) {
