@@ -5,6 +5,7 @@ import { TOMATO_WINDOW_MS } from '../../shared/utils/tomatoTrigger';
 import type { RoomReport } from '../matchmaking/matchmaker';
 import type { RoomStorageLike } from '../persistence/outbox';
 import type { SetupStore } from '../roomConfig';
+import type { HandShelf } from './keptHands';
 
 export interface TableTimings {
   /** Show One / Show Both / Muck window after a hand won without showdown. */
@@ -156,6 +157,7 @@ export interface PokerTableOptions {
   /** A hand was settled into the outbox. The Worker sets a Durable Object alarm to deliver it. */
   onSettled?: () => void;
   seasonBook?: SeasonBook;
+  handShelf?: HandShelf;
 }
 
 export interface MatchListener {

@@ -86,6 +86,12 @@ export class Messages {
       case 'game:discard':
         this.table.threeCards.handleDiscard(connId, seated, msg);
         break;
+      case 'hand:list':
+        this.table.keptHands.sendList(connId, seated);
+        return; // nothing at the table changes
+      case 'hand:share':
+        this.table.keptHands.share(connId, seated, msg.handId, msg.own);
+        return; // nothing at the table changes
       case 'game:requestRebuy':
         if (this.table.isPublic()) {
           const seat = this.table.seatOf(seated);

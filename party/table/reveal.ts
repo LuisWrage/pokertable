@@ -81,6 +81,7 @@ export class Reveal {
         for (const id of hand.contrib.keys()) if (id !== meta.playerId) this.table.botSocial.react(id, 'bluffShown', meta.playerId);
       }
       this.table.challenges.afterShow(meta, hand, log);
+      this.table.keptHands.showed(hand, meta.playerId, visible);
     }
   }
 
@@ -106,6 +107,7 @@ export class Reveal {
     if (cards.length !== 5 - this.table.state.board.length) return reject('Aufdecken ist gerade nicht möglich.');
     this.table.state.rabbitHuntCards = cards;
     this.table.state.canDealerRevealRemainingBoard = false;
+    this.table.keptHands.uncovered(hand, cards);
     this.table.state.actionSeq += 1;
     const hold = Math.max(this.table.timings.showWindowMs, this.table.timings.rabbitHuntHoldMs);
     this.table.handEnd.schedulePause(hand.handId, hold);

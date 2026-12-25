@@ -16,7 +16,8 @@ import Drawer from '../common/Drawer';
 import { actionCountLabel, fmtInt } from '../../../shared/utils/format';
 import CardFace from '../common/CardFace';
 import { isHandLive } from '../common/game';
-import { germanCardName, germanHandLabel } from '../hud/handReadoutText';
+import { germanCardName } from '../hud/handReadoutText';
+import { germanHandLabel } from '../../../shared/utils/handNames';
 
 interface Props {
   open: boolean;

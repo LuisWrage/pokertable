@@ -1,5 +1,5 @@
 /** What friends, parties and player windows say, in German. */
-import { germanHandLabel } from '../components/hud/handReadoutText';
+import { germanHandLabel } from '../../shared/utils/handNames';
 import type { CardCode } from '../../shared/types/protocol';
 import { fmtInt } from '../../shared/utils/format';
 import { getHeroHandHighlight } from '../../shared/utils/handHighlight';

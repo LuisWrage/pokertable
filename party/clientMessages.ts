@@ -107,6 +107,11 @@ export function parseClientMessage(raw: unknown): ParseResult {
       if (!isStr(m.handId)) return bad('game:discard braucht handId.');
       if (m.cardIndex !== 0 && m.cardIndex !== 1 && m.cardIndex !== 2) return bad('cardIndex muss 0, 1 oder 2 sein.');
       return { ok: true, msg: { type: 'game:discard', handId: m.handId, cardIndex: m.cardIndex } };
+    case 'hand:list':
+      return { ok: true, msg: { type: 'hand:list' } };
+    case 'hand:share':
+      if (!isStr(m.handId) || !isBool(m.own)) return bad('hand:share braucht handId und own.');
+      return { ok: true, msg: { type: 'hand:share', handId: m.handId, own: m.own } };
     case 'game:requestRebuy':
       if (!isInt(m.amount)) return bad('Rebuy braucht amount.');
       return { ok: true, msg: { type: 'game:requestRebuy', amount: m.amount } };

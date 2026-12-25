@@ -309,6 +309,10 @@ export type ClientMessage =
   | { type: 'game:showCards'; handId: string; mode: 'none' | 'one' | 'both'; cardIndex?: 0 | 1 }
   /** Three-card rule, dealer only, while `dealChoice` is open. */
   | { type: 'table:chooseDeal'; cards: 2 | 3 }
+  /** The last hands of this table the player was part of. */
+  | { type: 'hand:list' }
+  /** Make a link to one of them. `own`: with the own cards, also when nobody has seen them. */
+  | { type: 'hand:share'; handId: string; own: boolean }
   /** Three-card hand: lay this one down. */
   | { type: 'game:discard'; handId: string; cardIndex: 0 | 1 | 2 }
   | { type: 'game:requestRebuy'; amount: number }
@@ -346,6 +350,21 @@ export interface ChallengeStep {
   rp: number;
 }
 
+/** A finished hand in the list of the player it is sent to. */
+export interface KeptHand {
+  handId: string;
+  /** Epoch ms. */
+  at: number;
+  /** Chips this player won or lost. */
+  net: number;
+  /** What happened, as far as everybody at the table knows. */
+  sentence: string;
+  /** Only while nobody has seen the player's own cards: the sentence of a replay that shows them. */
+  withOwnCards?: string;
+  /** One worth sharing. */
+  moment: boolean;
+}
+
 /** Server -> Client Messages */
 export type ServerMessage =
   | { type: 'session:auth'; playerId: string; seatToken: string }
@@ -360,6 +379,12 @@ export type ServerMessage =
   | { type: 'table:tomatoCharge'; charge: { handId: string; expiresAt: number; remainingMs: number } | null }
   /** Sent ONLY to the player whose account it counts for, after a hand that brought a challenge forward. */
   | { type: 'challenge:steps'; handId: string; steps: ChallengeStep[] }
+  /** Sent ONLY to the player: the hand that just ended is one worth sharing. Again when shown cards change it. */
+  | { type: 'hand:moment'; hand: KeptHand }
+  /** Sent ONLY to the player who asked: newest first. */
+  | { type: 'hand:list'; hands: KeptHand[] }
+  /** Sent ONLY to the player who asked. `key` lets a guest delete the hand again. */
+  | { type: 'hand:shared'; handId: string; own: boolean; id: string; key: string | null }
   /** Broadcast to every authorized connection in the room: play the throw from seat to seat. */
   | { type: 'table:tomatoThrown'; id: string; fromSeatIndex: number; targetSeatIndex: number; thrownAt: number; motif?: ThrowId }
   /** Competitive: the session of THIS player was settled (leave, AFK kick or 90s disconnect). */

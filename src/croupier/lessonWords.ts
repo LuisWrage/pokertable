@@ -1,5 +1,6 @@
 import { computeActionOptions, isHandLive } from '../components/common/game';
-import { germanHandLabel, germanHandText } from '../components/hud/handReadoutText';
+import { germanHandText } from '../components/hud/handReadoutText';
+import { germanHandLabel } from '../../shared/utils/handNames';
 import type { PublicSeatState, PublicTableState } from '../../shared/types/protocol';
 import { getHeroHandHighlight } from '../../shared/utils/handHighlight';
 import { winnersTie } from '../utils/winnerLine';

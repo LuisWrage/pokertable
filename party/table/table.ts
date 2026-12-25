@@ -22,6 +22,7 @@ import { Dealing } from './dealing';
 import { Emotes } from './emotes';
 import { HandEnd } from './handEnd';
 import { HostControls } from './hostControls';
+import { KeptHands, type HandShelf } from './keptHands';
 import { Matchmaking } from './matchmaking';
 import { Messages } from './messages';
 import { emptyTable, type ConnInfo, type HandState, type PlayerMeta } from './model';
@@ -51,6 +52,8 @@ export class Table {
   readonly onSettled?: () => void;
   /** RP and challenges of the accounts. Missing: this server knows no accounts. */
   readonly seasonBook?: SeasonBook;
+  /** Where shared hands live. Missing: no hand of this table can be shared. */
+  readonly handShelf?: HandShelf;
   readonly logger: Pick<Console, 'error'>;
 
   state: ServerTableState;
@@ -94,6 +97,7 @@ export class Table {
   readonly setup = new RoomSetup(this);
   readonly betting = new Betting(this);
   readonly settlement = new Settlement(this);
+  readonly keptHands = new KeptHands(this);
   readonly handEnd = new HandEnd(this);
   readonly dealing = new Dealing(this);
   readonly threeCards = new ThreeCards(this);
@@ -112,6 +116,7 @@ export class Table {
     this.openedMs = this.now();
     this.onSettled = opts.onSettled;
     this.seasonBook = opts.seasonBook;
+    this.handShelf = opts.handShelf;
     this.logger = opts.logger ?? console;
     this.botRng = opts.botRng ?? Math.random;
     this.matchmaking.listener = opts.match ?? null;

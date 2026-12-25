@@ -148,6 +148,8 @@ export class Dealing {
       }
     }
 
+    this.table.keptHands.begin(hand);
+
     // Card by card, starting left of the button.
     const order = this.table.clockwiseFrom((dealer + 1) % cfg.maxSeats).filter((i) => eligible.includes(i));
     for (let round = 0; round < cardsEach; round++) {

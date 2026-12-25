@@ -1,7 +1,7 @@
 import {
-  buildSidePots,
   distributeShowdownPots,
   evaluateHand,
+  potsOf,
   type PayoutResult,
   type SidePot,
 } from '../../shared/engine/pokerEngine';
@@ -110,6 +110,7 @@ export class HandEnd {
     this.table.botSocial.reactToResult(hand, log);
     this.report(hand, result, log);
     this.table.challenges.afterHand(hand, log, result.pots);
+    this.table.keptHands.add(hand, log);
     this.applyPostponed();
     this.table.competitive.updateAfterHand(hand);
     this.table.state.rabbitHuntCards = [];
@@ -387,22 +388,8 @@ export class HandEnd {
     }
   }
 
-  /** Engine side pots + safety: a slice nobody live can win (everyone in it folded) rolls down. */
   computePots(): SidePot[] {
-    const pots = buildSidePots([...this.table.hand!.contrib.values()]).map((p) => ({
-      amount: p.amount,
-      eligiblePlayerIds: [...p.eligiblePlayerIds],
-    }));
-    const out: SidePot[] = [];
-    for (const pot of pots) {
-      if (pot.eligiblePlayerIds.length === 0 && out.length > 0) out[out.length - 1].amount += pot.amount;
-      else out.push(pot);
-    }
-    if (out.length > 1 && out[0].eligiblePlayerIds.length === 0) {
-      out[1].amount += out[0].amount;
-      out.shift();
-    }
-    return out;
+    return potsOf([...this.table.hand!.contrib.values()]);
   }
 
   private applyRake(pots: SidePot[], rakeAmount: number): SidePot[] {
