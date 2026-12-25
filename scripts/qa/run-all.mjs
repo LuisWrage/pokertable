@@ -45,6 +45,7 @@ const CHECKS = [
   [CORE, 'floppy', '393x852:6'],
   [ALONE, 'floppy', '360x740:9,844x390:6,1024x768:9,1440x900:6', 'hand'],
   ['', 'floppy', '1440x900:6', 'understood'],
+  ['', 'floppy', '1440x900:6', 'colors'],
   ['', 'settlement-pause'],
   ['', 'winner-identity'],
   [ALONE, 'uncalled-return'],

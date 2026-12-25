@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useEffectEvent, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { AnimatePresence } from 'framer-motion';
 import { CROUPIER_NAME } from '../../croupier/name';
-import { midX, midY, standAtButton, standAtRest, standBehindCards, standInFront, type Box, type NotePlace, type Screen, type Stand } from '../../croupier/places';
+import { midX, midY, standAtButton, standAtRest, standBehindCards, standInFront, standOverStool, type Box, type NotePlace, type Screen, type Stand } from '../../croupier/places';
 import { HERO_CARDS, actionButtons, findThing, readScreen, restingBox, thingAt, winningCards, type Pointed } from '../../croupier/screen';
 import { createStage, loadFigure, type Stage } from '../../croupier/stage';
 import { useLessons, type Lesson } from '../../croupier/useLessons';
@@ -10,6 +10,7 @@ import { useDialog } from '../../hooks/useDialog';
 import { useReducedMotion } from '../../hooks/useReducedMotion';
 import type { PublicSeatState, PublicTableState } from '../../../shared/types/protocol';
 import type { TableLayoutMode } from '../../utils/actionSession';
+import SuitColorChoice from '../common/SuitColorChoice';
 import Note, { Seal } from './Note';
 
 export interface CroupierProps {
@@ -46,6 +47,10 @@ function sceneForLesson(lesson: Lesson, screen: Screen): Scene {
     case 'hello': {
       const stand = standBehindCards(screen, 'rest') ?? standInFront(screen, 'rest');
       return { stand: { ...stand, gesture: { pose: 'wave', seconds: 2.3 } }, dim: 0.42, soft: cards, buttons: [] };
+    }
+    case 'suits': {
+      const stand = standBehindCards(screen, 'rest') ?? standOverStool(screen, 'rest');
+      return { stand, dim: 0.42, soft: cards, buttons: [] };
     }
     case 'blind': {
       const bet = boxes({ is: 'bet', seat: lesson.state.bbSeatIndex });
@@ -165,7 +170,8 @@ export default function Croupier({ state, me, fmt, layout, intro, ranked, away, 
     }
     const scene = asking ? sceneForQuestion(topic, screen) : sceneForLesson(lesson!, screen);
     // The table moves first; the next pass works with the room it leaves.
-    const needsRoom = layout === 'portrait' && !scene.stand.behind;
+    // A note above the own stool needs none.
+    const needsRoom = layout === 'portrait' && !scene.stand.behind && scene.stand.note?.from !== 'below';
     if (needsRoom !== lifted) return onLift(needsRoom);
     const fresh = shownSubject.current !== subject;
     shownSubject.current = subject;
@@ -205,13 +211,14 @@ export default function Croupier({ state, me, fmt, layout, intro, ranked, away, 
     [asking, topic, state, me, fmt, lesson],
   );
   const farewell = !asking && lesson?.id === 'farewell';
-  const plain = asking || lesson?.id === 'here' || lesson?.id === 'late' || farewell;
+  const choosing = !asking && lesson?.id === 'suits';
+  const plain = asking || choosing || lesson?.id === 'here' || lesson?.id === 'late' || farewell;
 
   const paper = words && note && speaking && (
-    <Note key={note.sheet} words={words} place={note.place} delay={note.delay} calm={calm}>
+    <Note key={note.sheet} words={words} place={note.place} delay={note.delay} calm={calm} more={choosing && <SuitColorChoice />}>
       {plain ? (
         <button type="button" className="croupier-done" data-qa="croupier-done" onClick={asking ? stopAsking : farewell ? onNextTable : next}>
-          <span>{asking ? 'Fertig' : farewell ? (ranked ? 'Zur Lobby' : 'Nächster Tisch') : 'Alles klar'}</span>
+          <span>{asking || choosing ? 'Fertig' : farewell ? (ranked ? 'Zur Lobby' : 'Nächster Tisch') : 'Alles klar'}</span>
           <Seal done={!farewell} />
         </button>
       ) : (

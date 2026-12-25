@@ -62,6 +62,7 @@ import CompetitiveLayer, { type AfkTarget } from '../competitive/CompetitiveLaye
 import OrbitStatus from '../competitive/OrbitStatus';
 import { CompetitiveTableContext, type CompetitiveTableApi } from '../competitive/competitiveContext';
 import ErrorBoundary from '../common/ErrorBoundary';
+import SuitColorChoice from '../common/SuitColorChoice';
 import type { CroupierProps } from '../croupier/Croupier';
 import { introFromRanked } from '../../croupier/introRound';
 import { CROUPIER_NAME } from '../../croupier/name';
@@ -318,6 +319,12 @@ export default function RoomShell({ roomCode, inviteKey, navigate }: Props) {
     </ErrorBoundary>
   );
   const croupierSwitch = me && <KyotoSwitchRow checked={croupierOn} onChange={progress.switchOn} label={CROUPIER_NAME} note="Der kleine Croupier erklärt dir das Spiel" />;
+  const cardColors = (
+    <div className="kd-card" data-qa="card-colors">
+      <p className="kd-card-title">Kartenfarben</p>
+      <SuitColorChoice />
+    </div>
+  );
   const spectatorCta = mobilePortrait && !!state && !me;
   const seatedCount = state?.seats.filter((s) => s !== null).length ?? 0;
   const waiting = !!state && state.street === 'waiting' && state.board.length === 0 && (!publicTable || (!!me && seatedCount < 2));
@@ -358,6 +365,7 @@ export default function RoomShell({ roomCode, inviteKey, navigate }: Props) {
       <KyotoSwitchRow checked={soundOn} onChange={toggleSound} label="Ton" />
       <KyotoSwitchRow checked={stickers.on} onChange={stickers.toggle} label="Sticker und Tomaten" />
       {croupierSwitch}
+      {cardColors}
       {mobile.canRequestFullscreen && <KyotoSwitchRow checked={mobile.isFullscreen} onChange={toggleFullscreen} label="Vollbild" />}
       {me?.isHost && (
         <button
@@ -618,7 +626,15 @@ export default function RoomShell({ roomCode, inviteKey, navigate }: Props) {
         onExitToLobby={exitToLobby}
         competitive={competitiveDrawer}
         extras={flat ? menuSettings : undefined}
-        note={flat ? undefined : croupierSwitch}
+        note={flat ? undefined : (
+          <section className="hud-section">
+            <h3>Einstellungen</h3>
+            <div className="kd-stack">
+              {croupierSwitch}
+              {cardColors}
+            </div>
+          </section>
+        )}
       />
       {me?.isHost && <AdminDrawer open={adminOpen} onClose={() => setAdminOpen(false)} state={state} myPlayerId={conn.playerId} send={send} />}
 

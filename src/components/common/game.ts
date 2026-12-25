@@ -1,3 +1,4 @@
+import type { SuitColors } from '../../cosmetics/suitColors';
 import type { CardCode, PublicSeatState, PublicTableState } from '../../../shared/types/protocol';
 
 export interface ActionOptions {
@@ -105,6 +106,7 @@ export function tabledCardMask(seat: PublicSeatState, street: PublicTableState['
   return [false, false];
 }
 
-export function cardSrc(code: CardCode): string {
-  return `/assets/cards/4color/${code}.svg`;
+export function cardSrc(code: CardCode, colors: SuitColors): string {
+  // Hearts and spades are the same in both.
+  return `/assets/cards/${colors === 'classic' && /[DC]$/.test(code) ? 'classic' : '4color'}/${code}.svg`;
 }

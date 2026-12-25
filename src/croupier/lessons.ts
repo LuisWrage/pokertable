@@ -2,12 +2,14 @@ import { computeActionOptions, isHandLive } from '../components/common/game';
 import type { PublicSeatState, PublicTableState } from '../../shared/types/protocol';
 
 /** What the croupier explains on his own, one thing at a time, at the moment it happens at the table. */
-export type LessonId = 'hello' | 'blind' | 'cards' | 'fold' | 'call' | 'check' | 'raise' | 'alone' | 'win' | 'here' | 'farewell' | 'late';
+export type LessonId = 'hello' | 'suits' | 'blind' | 'cards' | 'fold' | 'call' | 'check' | 'raise' | 'alone' | 'win' | 'here' | 'farewell' | 'late';
 
 export interface Scene {
   state: PublicTableState;
   me: PublicSeatState | null;
   seen: ReadonlySet<LessonId>;
+  /** He explains the game. To everybody else he only puts the question about the card colours, once. */
+  learning: boolean;
   /** The intro round has done its work and the hand is over. */
   finished: boolean;
 }
@@ -32,6 +34,8 @@ export function fits(id: LessonId, scene: Scene): boolean {
   const holding = live && me.status !== 'folded' && (me.holeCards?.length ?? 0) > 0;
   switch (id) {
     case 'hello': return holding;
+    // A question, not an explanation: it steps back while the clock of the player runs.
+    case 'suits': return !(opts.isMyTurn && state.turnDeadlineTs !== null);
     case 'blind': return live && state.street === 'preflop' && (state.seats[state.bbSeatIndex]?.currentBet ?? 0) > 0;
     case 'cards': return holding;
     case 'fold': return opts.isMyTurn;
@@ -48,11 +52,13 @@ export function fits(id: LessonId, scene: Scene): boolean {
 
 /** The next thing worth explaining, or null. With a clock running the own turn comes before everything but the greeting. */
 export function nextLesson(scene: Scene): LessonId | null {
-  const { state, seen } = scene;
+  const { state, me, seen } = scene;
+  // Somebody who knows the game is asked between two hands or after a fold, not over the own cards.
+  if (!scene.learning) return !seen.has('suits') && !(isPlaying(state) && me?.hasCards) && fits('suits', scene) ? 'suits' : null;
   const table: LessonId[] = ['blind', 'cards'];
   const turn: LessonId[] = [...TURN_LESSONS];
   const middle = state.turnDeadlineTs === null ? [...table, ...turn] : [...turn, ...table];
-  const order: LessonId[] = scene.finished ? ['farewell'] : ['hello', ...middle, 'alone', 'win', 'here'];
+  const order: LessonId[] = scene.finished ? ['farewell'] : ['hello', 'suits', ...middle, 'alone', 'win', 'here'];
   if (!scene.finished && !seen.has('hello') && !fits('hello', scene)) return null;
   const next = order.find((id) => !seen.has(id) && fits(id, scene)) ?? null;
   // "Ich bin immer hier" closes the first hand, not a turn.

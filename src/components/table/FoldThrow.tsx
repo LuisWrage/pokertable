@@ -3,7 +3,7 @@ import { motion, type Easing, type Transition } from 'framer-motion';
 import { useReducedMotion } from '../../hooks/useReducedMotion';
 import type { CardCode } from '../../../shared/types/protocol';
 import { soundEngine } from '../../audio/soundEngine';
-import { cardSrc } from '../common/game';
+import CardFace from '../common/CardFace';
 import { CardBack, MiniBack } from './PtCard';
 import {
   FOLD_EASE,
@@ -139,7 +139,7 @@ export function HeroFoldThrow({ cards, release, toCentre, onDone }: HeroProps) {
                         }
                       >
                         <div className="kyoto-pcard-face">
-                          {code ? <img className="kyoto-card" src={cardSrc(code)} alt="" draggable={false} /> : <Back />}
+                          {code ? <CardFace code={code} className="kyoto-card" alt="" /> : <Back />}
                         </div>
                         <div className="kyoto-pcard-face is-back">
                           <Back />

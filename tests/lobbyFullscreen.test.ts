@@ -234,7 +234,7 @@ describe('the table reacts to tier and buy-in', () => {
     expect(low.html).toContain('data-chips="playerStack"');
     expect(low.html).toContain('/assets/chips/clay-100.webp');
     expect(low.html).toContain('/assets/cards/4color/AS.svg');
-    expect(low.html).toContain('/assets/cards/4color/KD.svg');
+    expect(low.html).toContain('/assets/cards/classic/KD.svg');
   });
 
   it('stools start at the player place bottom centre and stay around the oval', () => {

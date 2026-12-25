@@ -3,6 +3,7 @@ import { soundEngine } from '../../audio/soundEngine';
 import { STOOL_SRC, cardBackSrc } from '../../../shared/config/assets';
 import { prefersReducedMotion } from '../../hooks/useReducedMotion';
 import { useTableArt } from '../../hooks/useTableArt';
+import CardFace from '../common/CardFace';
 import ChipStack from '../table/ChipStack';
 import { chipSignature, stoolSlots, type StageScene } from './stageScene';
 
@@ -115,7 +116,7 @@ export default function LobbyStageCanvas({ scene, dockHeight, topHeight, paralla
               {(['AS', 'KD'] as const).map((card, i) => (
                 <span className={`lc-card lc-card--${i === 0 ? 'a' : 'b'}`} key={card}>
                   <span className="lc-card-flip">
-                    <img className="lc-card-face" src={`/assets/cards/4color/${card}.svg`} alt="" draggable={false} />
+                    <CardFace code={card} className="lc-card-face" alt="" />
                     <img className="lc-card-back" src={cardBackSrc(scene.mode === 'competitive')} alt="" draggable={false} />
                   </span>
                 </span>

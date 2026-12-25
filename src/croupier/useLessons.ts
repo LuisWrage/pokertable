@@ -1,5 +1,6 @@
 import { useEffect, useEffectEvent, useRef, useState } from 'react';
 import { usePageVisible } from '../hooks/usePageVisible';
+import { chooseSuitColors, chosenSuitColors, useChosenSuitColors } from '../cosmetics/suitColors';
 import type { PublicSeatState, PublicTableState } from '../../shared/types/protocol';
 import { fits, isPlaying, isTurnLesson, nextLesson, type LessonId, type Scene } from './lessons';
 import { INTRO_HANDS, isNewcomer } from '../../shared/croupier/intro';
@@ -35,6 +36,7 @@ export function useLessons({ state, me, fmt, intro, ranked, hold }: Options) {
   const p = useCroupierProgress();
   /** Nobody reads in a page that is out of sight: his clocks stand still there. */
   const visible = usePageVisible();
+  const suitsChosen = useChosenSuitColors() !== null;
   const [lesson, setLesson] = useState<Lesson | null>(null);
   /** The intro round has done its work: after this hand he shows the way to the next table. */
   const finished = intro && (p.understood || p.hands >= INTRO_HANDS) && !isPlaying(state);
@@ -43,14 +45,15 @@ export function useLessons({ state, me, fmt, intro, ranked, hold }: Options) {
   const sceneWith = (extra: LessonId[] = []): Scene => ({
     state,
     me,
-    seen: new Set([...progress.get().seen, ...extra]),
+    seen: new Set([...progress.get().seen, ...extra, ...(chosenSuitColors() ? ['suits' as const] : [])]),
+    learning: speaks,
     finished,
   });
   const say = (id: LessonId) => {
     if (me) setLesson({ id, words: lessonWords(id, state, me, fmt, ranked), state, since: Date.now() });
   };
 
-  const due = !lesson && speaks && !hold ? nextLesson(sceneWith()) : null;
+  const due = !lesson && (speaks || (p.on && !suitsChosen)) && !hold ? nextLesson(sceneWith()) : null;
   const begin = useEffectEvent((id: LessonId) => {
     if (fits(id, sceneWith())) say(id);
   });
@@ -63,7 +66,9 @@ export function useLessons({ state, me, fmt, intro, ranked, hold }: Options) {
   /** Read, or "Weiter": the next thing follows at once when it belongs to the same moment. */
   const finish = () => {
     if (!lesson) return;
-    progress.explained(lesson.id);
+    // "Fertig" without a tap on a picture keeps what is on the table.
+    if (lesson.id === 'suits') chooseSuitColors(chosenSuitColors() ?? 'classic');
+    else progress.explained(lesson.id);
     const next = speaks && !hold ? nextLesson(sceneWith([lesson.id])) : null;
     if (next && !WAIT[next]) say(next);
     else setLesson(null);
@@ -71,7 +76,7 @@ export function useLessons({ state, me, fmt, intro, ranked, hold }: Options) {
   const done = useEffectEvent(finish);
   const current = lesson?.id;
   const since = lesson?.since;
-  const patience = !lesson || lesson.id === 'farewell' ? null : readingTime(lesson.words);
+  const patience = !lesson || lesson.id === 'farewell' || lesson.id === 'suits' ? null : readingTime(lesson.words);
   useEffect(() => {
     if (patience === null || !visible) return;
     const t = window.setTimeout(() => done(), patience);
@@ -82,7 +87,8 @@ export function useLessons({ state, me, fmt, intro, ranked, hold }: Options) {
   const stop = useEffectEvent(() => {
     if (!lesson) return;
     // The way to the next table is shown after every further hand of the intro round.
-    if (lesson.id !== 'late' && lesson.id !== 'farewell' && Date.now() - lesson.since >= TAKEN_IN) progress.explained(lesson.id);
+    // An unanswered question comes back.
+    if (lesson.id !== 'late' && lesson.id !== 'farewell' && lesson.id !== 'suits' && Date.now() - lesson.since >= TAKEN_IN) progress.explained(lesson.id);
     setLesson(null);
   });
   const over = !!lesson && (hold || !fits(lesson.id, sceneWith()));

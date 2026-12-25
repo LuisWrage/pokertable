@@ -11,6 +11,8 @@ interface Props {
   /** Seconds until he has arrived where the note comes from. */
   delay: number;
   calm: boolean;
+  /** Under the words: something to choose from. */
+  more?: ReactNode;
   /** The line with the buttons. */
   children: ReactNode;
 }
@@ -23,7 +25,7 @@ const FOOT = 47;
 const WASHI = '/assets/croupier/washi.webp';
 
 /** One sheet of washi with a torn edge. It glides from place to place while its words change. */
-export default function Note({ words, place, delay, calm, children }: Props) {
+export default function Note({ words, place, delay, calm, more, children }: Props) {
   const id = useId();
   const sheet = useRef<HTMLDivElement>(null);
   const text = useRef<HTMLDivElement>(null);
@@ -94,6 +96,7 @@ export default function Note({ words, place, delay, calm, children }: Props) {
           >
             <h2>{words.title}</h2>
             <p>{words.text}</p>
+            {more}
           </motion.div>
         </AnimatePresence>
         <div className="croupier-foot">{children}</div>

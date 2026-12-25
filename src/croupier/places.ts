@@ -158,6 +158,13 @@ export function standInFront(screen: Screen, pose: Pose): Stand {
   return { x, y, tall, behind: false, pose, note: screen.layout === 'portrait' ? noteBeside(screen, x, y, tall, 'left', 289) : noteAtColumn(screen, y, tall, true) };
 }
 
+/** At the front with a tall note while no own cards lie there: on the upright phone the note ends above the own stool. */
+export function standOverStool(screen: Screen, pose: Pose): Stand {
+  const stand = standInFront(screen, pose);
+  if (screen.layout !== 'portrait' || !screen.stool || !stand.note) return stand;
+  return { ...stand, note: { ...stand.note, edge: Math.min(stand.note.edge, screen.stool.top - 8), from: 'below' } };
+}
+
 /** Small beside the own seat, waiting to be asked. */
 export function standAtRest(screen: Screen): Stand {
   const tall = tallOn(screen) * 0.62;

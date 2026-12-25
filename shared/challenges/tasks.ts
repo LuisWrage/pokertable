@@ -24,7 +24,7 @@ export const TASKS: readonly Task[] = [
   { id: 'pot-20', kind: 'day', text: 'Gewinne einen Pot ab 20 Big Blinds', goal: 1 },
   { id: 'showdown', kind: 'day', text: 'Gewinne einen Showdown', goal: 1 },
   { id: 'small-cards', kind: 'day', text: 'Gewinne mit zwei Karten unter 10', goal: 1, cards: ['8H', '5S'] },
-  { id: 'suited', kind: 'day', text: 'Gewinne mit zwei Karten derselben Farbe', goal: 1, cards: ['KH', '9H'] },
+  { id: 'suited', kind: 'day', text: 'Gewinne mit zwei Karten mit demselben Zeichen', goal: 1, cards: ['KH', '9H'] },
   { id: 'ace', kind: 'day', text: 'Gewinne mit einem Ass auf der Hand', goal: 1, cards: ['9C', 'AH'] },
   { id: 'two-in-a-row', kind: 'day', text: 'Gewinne zwei Hände in Folge', goal: 1 },
   { id: 'pocket-pair', kind: 'day', text: 'Gewinne mit einem Pocket Pair', goal: 1, cards: ['8D', '8S'] },

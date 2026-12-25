@@ -14,7 +14,8 @@ import type {
 import { cardBackSrc } from '../../../shared/config/assets';
 import Drawer from '../common/Drawer';
 import { actionCountLabel, fmtInt } from '../../../shared/utils/format';
-import { cardSrc, isHandLive } from '../common/game';
+import CardFace from '../common/CardFace';
+import { isHandLive } from '../common/game';
 import { germanCardName, germanHandLabel } from '../hud/handReadoutText';
 
 interface Props {
@@ -93,7 +94,7 @@ function WinnerCards({ cards, back }: { cards: Array<CardCode | null>; back: str
       {[0, 1].map((i) => {
         const c = cards[i] ?? null;
         return c ? (
-          <img key={i} className="kyoto-ledger-card is-hole" src={cardSrc(c)} alt={germanCardName(c)} draggable={false} />
+          <CardFace key={i} code={c} className="kyoto-ledger-card is-hole" alt={germanCardName(c)} />
         ) : (
           <img key={i} className="kyoto-ledger-card is-hole is-back" src={back} alt="Verdeckt" draggable={false} />
         );
@@ -283,7 +284,7 @@ export default function LedgerDrawer({ open, onClose, state, me, send, onLeave, 
                 <span className="kyoto-ledger-label is-board">Tisch</span>
                 <div className="kd-board">
                   {log.board.map((c) => (
-                    <img key={c} src={cardSrc(c)} alt={germanCardName(c)} />
+                    <CardFace key={c} code={c} alt={germanCardName(c)} />
                   ))}
                 </div>
               </div>
