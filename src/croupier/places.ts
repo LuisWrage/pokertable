@@ -158,11 +158,22 @@ export function standInFront(screen: Screen, pose: Pose): Stand {
   return { x, y, tall, behind: false, pose, note: screen.layout === 'portrait' ? noteBeside(screen, x, y, tall, 'left', 289) : noteAtColumn(screen, y, tall, true) };
 }
 
-/** At the front with a tall note while no own cards lie there: on the upright phone the note ends above the own stool. */
-export function standOverStool(screen: Screen, pose: Pose): Stand {
-  const stand = standInFront(screen, pose);
-  if (screen.layout !== 'portrait' || !screen.stool || !stand.note) return stand;
-  return { ...stand, note: { ...stand.note, edge: Math.min(stand.note.edge, screen.stool.top - 8), from: 'below' } };
+/** The own cards reach so far above the own stool, in stools; the cards of the winning hand lie a step higher. */
+const CARDS_OVER_STOOL = 2.4;
+
+/**
+ * For a question that stays open while the table plays on. The place depends on nothing that comes and goes with a
+ * hand (cards, console, the choice which cards to show), and leaves all of it free.
+ */
+export function standWithQuestion(screen: Screen, pose: Pose): Stand {
+  const { stool, layout } = screen;
+  const tall = tallOn(screen);
+  const stand = standInFront({ ...screen, cards: null, dock: layout === 'desktop' ? null : screen.dock }, pose);
+  if (layout === 'landscape' || layout === 'column') return { ...stand, note: noteAtColumn({ ...screen, cards: null }, stand.y, tall, false) };
+  if (!stool || !stand.note) return stand;
+  if (layout === 'portrait') return { ...stand, note: { ...stand.note, edge: stool.top - (stool.bottom - stool.top) * CARDS_OVER_STOOL, from: 'below' } };
+  const left = beyondStool(stool, null);
+  return { ...stand, note: { left, width: Math.min(320, screen.width - EDGE - left), edge: stool.top - 28, grows: 'up', from: 'below' } };
 }
 
 /** Small beside the own seat, waiting to be asked. */

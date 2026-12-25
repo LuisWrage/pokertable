@@ -2,7 +2,7 @@ import { existsSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { FIGURE_SRC, POSTURES, createFigure, type Pose } from '../src/croupier/figure';
 import data from '../src/croupier/figure.json';
-import { standAtButton, standAtRest, standBehindCards, standInFront, type Box, type NotePlace, type Screen, type Stand } from '../src/croupier/places';
+import { standAtButton, standAtRest, standBehindCards, standInFront, standWithQuestion, type Box, type NotePlace, type Screen, type Stand } from '../src/croupier/places';
 
 const box = (left: number, top: number, w: number, h: number): Box => ({ left, top, right: left + w, bottom: top + h });
 /** Measured on the real table while it is the player's turn. */
@@ -64,6 +64,20 @@ describe.each(Object.entries(SCREENS))('Floppy and his note on a %s', (_, { scre
     expect(inWindow(paper(stand!.note!))).toBe(true);
     expect(stand!.behind).toBe(true);
     expect(meet(paper(stand!.note!), screen.cards!)).toBe(false);
+  });
+
+  it('a question lies in the same place with and without cards, and off all that comes with a hand', () => {
+    const stand = standWithQuestion(screen, 'rest');
+    const { left, width, edge, grows } = stand.note!;
+    const note = box(left, grows === 'up' ? edge - 253 : edge, width, 253);
+    expect(inWindow(note)).toBe(true);
+    for (const free of [...buttons, screen.cards!, screen.stool!, body(stand)]) expect(meet(note, free)).toBe(false);
+    expect(standWithQuestion({ ...screen, cards: null }, 'rest')).toEqual(stand);
+    if (screen.layout === 'desktop') {
+      const between = { ...screen, cards: null, dock: null, menu: box(screen.stool!.right + 60, screen.stool!.top - 20, 250, 90) };
+      expect(standWithQuestion(between, 'rest').note).toEqual(stand.note);
+      expect(meet(note, between.menu)).toBe(false);
+    }
   });
 
   it('he waits small beside the own seat, off the buttons, the cards and the stool', () => {

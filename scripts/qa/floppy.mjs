@@ -91,6 +91,16 @@ async function chooseSuits(id, page, qa) {
   check((await page.evaluate(() => localStorage.getItem('pokerclub:suit-colors'))) === 'four', id, 'the choice is remembered');
 }
 
+/** The answer closes the question, and nothing else opens. */
+async function silent(id, page) {
+  let spoke = '';
+  for (let k = 0; k < 10 && !spoke; k++) {
+    await settle(page, 300);
+    spoke = await page.evaluate(() => document.querySelector('[data-qa="croupier"]').dataset.says || (document.querySelector('.croupier-note') ? 'a note' : ''));
+  }
+  check(!spoke, id, `after "Fertig" he is quiet ${spoke}`);
+}
+
 const firstHand = (id) => async ({ page, room, qa, says, saved }) => {
   const given = async (lesson) => {
     await says(lesson);
@@ -102,8 +112,6 @@ const firstHand = (id) => async ({ page, room, qa, says, saved }) => {
   await room.start();
   await given('hello');
   await qa('croupier-next').click();
-  await given('suits');
-  await chooseSuits(id, page, qa);
   for (const lesson of ['blind', 'cards']) {
     await given(lesson);
     await qa('croupier-next').click();
@@ -147,6 +155,9 @@ const firstHand = (id) => async ({ page, room, qa, says, saved }) => {
   await qa('croupier-next').click();
   await given('here');
   await qa('croupier-done').click();
+  await given('suits');
+  await chooseSuits(id, page, qa);
+  await silent(id, page);
   const p = await saved();
   check(p.hands === 1 && !p.understood, id, 'one hand is counted');
 };
@@ -173,16 +184,31 @@ const enough = (id) => async ({ page, room, qa, says, saved }) => {
   check((await qa('croupier-tap').count()) === 0, id, 'switched off he is gone');
 };
 
-/** Somebody who knows the game: asked once, before the first hand, and the menu changes it again. */
-const colors = (id) => async ({ page, qa, says }) => {
+/** Somebody who knows the game: asked once, before the first hand, and the menu changes it again. Cards that are dealt meanwhile do not move the question. */
+const colors = (id) => async ({ page, room, qa, says }) => {
   await says('suits');
   await settle(page, 1300);
   const bad = await lookAt(page);
   check(bad.length === 0, id, `the question ${bad.join(', ')}`);
   await shot(page, `floppy/${id.replace(/\W+/g, '-')}`);
+  await page.evaluate(() => {
+    window.places = new Set();
+    const look = () => {
+      const note = document.querySelector('.croupier-note');
+      if (note) window.places.add(note.style.transform);
+      requestAnimationFrame(look);
+    };
+    look();
+  });
+  await room.start();
+  await settle(page, 2500);
+  const places = await page.evaluate(() => [...window.places]);
+  check(places.length === 1, id, `the question keeps its place while cards are dealt ${places.length > 1 ? places.join(' ') : ''}`);
+  const dealt = await lookAt(page);
+  check(dealt.length === 0, id, `the question over a new hand ${dealt.join(', ')}`);
+  await shot(page, `floppy/${id.replace(/\W+/g, '-')}-dealt`);
   await qa('croupier-done').click();
-  await settle(page, 1500);
-  check((await page.locator('.croupier-note').count()) === 0, id, 'asked once');
+  await silent(id, page);
   check((await page.evaluate(() => localStorage.getItem('pokerclub:suit-colors'))) === 'classic', id, '"Fertig" keeps red and black');
   await page.locator('[aria-label="Menü öffnen"], [aria-label="Abrechnung öffnen"]').click();
   await qa('suits-four').scrollIntoViewIfNeeded();
@@ -277,7 +303,6 @@ try {
   /** What it is called, the page and table it needs, what happens there. */
   const scenes = {
     understood: [{ ...o, ...chosen }, enough],
-    colors: [{ ...o, stored: { hands: 10 } }, colors],
     alone: [{ ...o, ...chosen, stored: { seen: [...known, 'fold', 'call', 'raise'] } }, alone],
     slow: [{ ...o, stored: { seen: known }, options: { ...chosen.options, room: { frozen: false, timer: 10 } } }, tooSlow],
     broken: [{ ...o, ...chosen, stored: { broken: true } }, broken],
@@ -285,6 +310,7 @@ try {
   };
   const wanted = (name) => !only || only === name;
   if (wanted('hand')) await Promise.all(parsed.map(({ size: s, ...at }) => part(s, () => scene(browser, at), firstHand(s))));
+  if (wanted('colors')) await Promise.all(parsed.map(({ size: s, ...at }) => part(`${s} colors`, () => scene(browser, { ...at, stored: { hands: 10 } }), colors(`${s} colors`))));
   await Promise.all([
     ...Object.entries(scenes).filter(([name]) => wanted(name)).map(([name, [at, steps]]) => part(`${size} ${name}`, () => scene(browser, at), steps(`${size} ${name}`))),
     ...(wanted('intro') ? [introRound(browser, `${size} intro`, o.w, o.h)] : []),

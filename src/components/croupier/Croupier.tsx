@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useEffectEvent, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { AnimatePresence } from 'framer-motion';
 import { CROUPIER_NAME } from '../../croupier/name';
-import { midX, midY, standAtButton, standAtRest, standBehindCards, standInFront, standOverStool, type Box, type NotePlace, type Screen, type Stand } from '../../croupier/places';
+import { midX, midY, standAtButton, standAtRest, standBehindCards, standInFront, standWithQuestion, type Box, type NotePlace, type Screen, type Stand } from '../../croupier/places';
 import { HERO_CARDS, actionButtons, findThing, readScreen, restingBox, thingAt, winningCards, type Pointed } from '../../croupier/screen';
 import { createStage, loadFigure, type Stage } from '../../croupier/stage';
 import { useLessons, type Lesson } from '../../croupier/useLessons';
@@ -48,10 +48,7 @@ function sceneForLesson(lesson: Lesson, screen: Screen): Scene {
       const stand = standBehindCards(screen, 'rest') ?? standInFront(screen, 'rest');
       return { stand: { ...stand, gesture: { pose: 'wave', seconds: 2.3 } }, dim: 0.42, soft: cards, buttons: [] };
     }
-    case 'suits': {
-      const stand = standBehindCards(screen, 'rest') ?? standOverStool(screen, 'rest');
-      return { stand, dim: 0.42, soft: cards, buttons: [] };
-    }
+    case 'suits': return { stand: standWithQuestion(screen, 'rest'), dim: 0.42, soft: cards, buttons: [] };
     case 'blind': {
       const bet = boxes({ is: 'bet', seat: lesson.state.bbSeatIndex });
       const lit = bet ? bet.elements.map(restingBox) : [];
@@ -170,7 +167,7 @@ export default function Croupier({ state, me, fmt, layout, intro, ranked, away, 
     }
     const scene = asking ? sceneForQuestion(topic, screen) : sceneForLesson(lesson!, screen);
     // The table moves first; the next pass works with the room it leaves.
-    // A note above the own stool needs none.
+    // A note high above the own stool needs none.
     const needsRoom = layout === 'portrait' && !scene.stand.behind && scene.stand.note?.from !== 'below';
     if (needsRoom !== lifted) return onLift(needsRoom);
     const fresh = shownSubject.current !== subject;
