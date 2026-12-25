@@ -1,7 +1,9 @@
 import { useEffect, useMemo, useState } from 'react';
 import type { WeekHand } from '../../../shared/replay/sharedHand';
+import { dayNumber } from '../../../shared/utils/germanTime';
 import type { AccountStatus } from '../../account/accountSync';
 import type { AccountProgress } from '../../challenges/challengeStore';
+import { answerOf } from '../../daily/ownAnswer';
 import type { Navigate } from '../../hooks/useRoute';
 import { askLastTable } from '../../room/ownTable';
 import { useSocial } from '../../social/socialStore';
@@ -36,7 +38,7 @@ export default function TodayList({ status, progress, onView, navigate }: TodayP
     return () => stop.abort();
   }, [signedIn]);
   const rows = useMemo(
-    () => todayRows({ table, friends, progress, guest: status === 'guest', hand, now: Date.now() }),
+    () => todayRows({ table, friends, progress, guest: status === 'guest', hand, dailyDone: !!answerOf(dayNumber(Date.now())), now: Date.now() }),
     [table, friends, progress, status, hand],
   );
   if (!rows.length) return null;

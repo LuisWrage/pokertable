@@ -3,7 +3,7 @@ import { todayRows } from '../src/social/todayRows';
 import type { Friend } from '../shared/social/types';
 
 const friend = (name: string, presence: Friend['presence'], busy = false) => ({ id: name, name, presence, busy }) as Friend;
-const nothing = { table: null, friends: [], progress: null, guest: false, hand: null, now: Date.UTC(2026, 11, 25, 12) };
+const nothing = { table: null, friends: [], progress: null, guest: false, hand: null, dailyDone: true, now: Date.UTC(2026, 11, 25, 12) };
 
 describe('Heute', () => {
   it('is empty when there is nothing', () => expect(todayRows(nothing)).toEqual([]));
@@ -22,6 +22,10 @@ describe('Heute', () => {
       ['Gewinne drei Hände', '+2 RP'],
       ['Hand der Woche: Mina blufft alle raus', 'Ansehen'],
     ]);
+  });
+
+  it('asks for the hand of the day until it is answered', () => {
+    expect(todayRows({ ...nothing, dailyDone: false })).toEqual([{ id: 'daily', text: 'Hand des Tages: Was machst du?', way: 'Entscheiden', goal: { path: '/heute' } }]);
   });
 
   it('names two friends and counts the rest', () => {

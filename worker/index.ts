@@ -20,9 +20,10 @@ import { MatchDirectory, bracketOfCode } from './matchDirectory';
 import { checkedResume, opsStatus, poolMismatches, tokenMatches, type OpsResult } from '../party/persistence/ops';
 import { getServerByName } from 'partyserver';
 import { accountsEnabled, handleAccount, sessionAccount } from './accounts';
+import { handleDaily } from './dailyHand';
 import { D1HandShelf } from './handShelf';
 import { KeptBookings } from './keptBookings';
-import { handPage, roomPage } from './linkPreview';
+import { dailyPage, handPage, roomPage } from './linkPreview';
 import { logFailure } from './logFailure';
 import { bringsRules, gateParty } from './partyGate';
 import { handleHands } from './sharedHands';
@@ -347,10 +348,12 @@ export default {
     if (url.pathname.startsWith('/api/account/')) return handleAccount(request, env, Date.now(), fetch, { deleted: (id) => forgetSocially(env, id), signedOut: (id) => signedOutSocially(env, id) });
     if (url.pathname === '/api/challenges') return challenges(request, env);
     if (url.pathname.startsWith('/api/hands/')) return handleHands(request, env.LEDGER_DB, () => (accountsEnabled(env) ? signedIn(request, env) : Promise.resolve(null)));
+    if (url.pathname === '/api/daily') return handleDaily(request, env.LEDGER_DB, () => (accountsEnabled(env) ? signedIn(request, env) : Promise.resolve(null)));
     if (url.pathname.startsWith('/api/social/') || url.pathname === '/api/players/profile') {
       return handleSocial(request, env, () => (accountsEnabled(env) ? signedIn(request, env) : Promise.resolve(null)));
     }
     if (url.pathname.startsWith('/hand/')) return handPage(request, url, env.ASSETS, env.LEDGER_DB);
+    if (url.pathname === '/heute') return dailyPage(request, env.ASSETS);
     if (url.pathname.startsWith('/room/')) {
       return roomPage(request, url, env.ASSETS, async (code) => {
         const table = await getServerByName(env.Main as never, code) as unknown as Main;

@@ -12,9 +12,9 @@ import { stickerById } from '../shared/cosmetics/loadout';
 import { HAND_ID } from '../shared/replay/sharedHand';
 import { D1HandShelf } from './handShelf';
 import { logFailure } from './logFailure';
+import { visitorKey } from './visitor';
 
 const fail = (code: string, status: number) => json({ error: code }, status);
-const VISITOR = /^[A-Za-z0-9-]{16,64}$/;
 
 /** `signedIn`: account id of the cookie, null for a guest, ACCOUNT_UNREACHABLE when nobody knows. */
 export async function handleHands(request: Request, db: D1Like | undefined, signedIn: () => Promise<string | null>): Promise<Response> {
@@ -31,12 +31,11 @@ export async function handleHands(request: Request, db: D1Like | undefined, sign
       return account ? json({ hand: await shelf.week(account, Date.now()) }) : fail('SIGNED_OUT', 401);
     }
     if (!HAND_ID.test(id) || more.length || (action && action !== 'sticker')) return fail('NOT_FOUND', 404);
-    const visitorOf = (guest: unknown) => (account ? `a:${account}` : typeof guest === 'string' && VISITOR.test(guest) ? `g:${guest}` : null);
     const show = async (visitor: string | null) => {
       const hand = await shelf.get(id, account, visitor, Date.now());
       return hand ? json(hand) : fail('GONE', 410);
     };
-    if (method === 'GET' && !action) return await show(visitorOf(url.searchParams.get('visitor')));
+    if (method === 'GET' && !action) return await show(visitorKey(account, url.searchParams.get('visitor')));
 
     if (request.headers.get('Origin') !== url.origin) return fail('BAD_ORIGIN', 403);
     if (!(request.headers.get('Content-Type') ?? '').includes('application/json')) return fail('BAD_REQUEST', 415);
@@ -47,7 +46,7 @@ export async function handleHands(request: Request, db: D1Like | undefined, sign
       return (await shelf.remove(id, { account, key: typeof key === 'string' && HAND_ID.test(key) ? key : null })) ? json({ ok: true }) : fail('NOT_YOURS', 403);
     }
     if (method !== 'POST' || !action) return fail('METHOD_NOT_ALLOWED', 405);
-    const visitor = visitorOf(guest);
+    const visitor = visitorKey(account, guest);
     if (!visitor || (sticker !== null && !(typeof sticker === 'string' && stickerById(sticker)))) return fail('BAD_REQUEST', 400);
     await shelf.stick(id, visitor, sticker, Date.now());
     return await show(visitor);

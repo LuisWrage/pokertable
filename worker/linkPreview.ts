@@ -2,6 +2,7 @@
  * What a chat shows for a link to this site. The page is the same file for every address, so the lines a chat reads are
  * put in on the way out:
  *   GET /room/<code>          -> the page, with who invites, the blinds and the free seats
+ *   GET /heute                -> the page, with the question of the hand of the day
  *   GET /hand/<id>            -> the page, with the sentence of the hand and its picture
  *   GET /hand/<id>/bild.png   -> the picture
  */
@@ -70,6 +71,12 @@ export async function handPage(request: Request, url: URL, assets: SiteFiles, db
     image: `/hand/${id}/bild.png`,
   } : null);
 }
+
+export const dailyPage = (request: Request, assets: SiteFiles): Promise<Response> => page(request, assets, {
+  title: 'Hand des Tages: Was machst du?',
+  description: 'Eine Situation, eine richtige Antwort, jeden Tag neu. Entscheide und sieh nach, wie deine Freunde lagen.',
+  image: '/og-share.jpg',
+});
 
 /** Nobody waits longer for the table than this: the page itself does not need the answer. */
 const TABLE_ANSWERS_MS = 700;

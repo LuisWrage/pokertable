@@ -137,6 +137,21 @@ Stände noch einmal bekommt (`shared/replay/handReplay.ts`). Abgespielt wird des
   Freunde stehen mit Namen da, und nur solange sie Freunde sind.
 - **Das Bild im Chat** setzt der Server aus fertigen Bausteinen zusammen (`worker/handPicture.ts`). Die Bausteine in
   `public/assets/preview/` macht `scripts/build-hand-preview.mjs`.
+- **„Was hättest du getan?“** Wer die Hand eines anderen ansieht, wird an der größten Entscheidung gefragt
+  (`shared/replay/decision.ts`). Die Antwort bleibt im Browser. Der Satz, wie die Hand ausging, steht erst am Ende da.
+
+## Hand des Tages
+
+`/heute` zeigt jeden Tag eine Situation, für alle dieselbe, mit einer Antwort, die ausgerechnet ist und keine Meinung.
+
+- **Die Situationen** stehen in `shared/daily/daily-spots.json`, 364 Stück, vier Arten im Wechsel. Gemacht und durchgerechnet
+  werden sie von `scripts/build-daily-hands.ts` (dauert rund 6 Minuten). Danach beginnt die Liste von vorn.
+- **Der Server** (`worker/dailyHand.ts`) bestimmt den Tag und was richtig ist, nimmt je Besucher und Tag die erste Antwort und
+  sagt erst danach, wie die anderen lagen. Simulierte Freunde zählen dabei nicht mit. Antworten bleiben 35 Tage.
+- **Die Seite** (`src/components/replay/DailyPage.tsx`) spielt die Hand am echten Tisch bis zur Entscheidung. Es gibt nichts zu
+  gewinnen und keine Serie, die reißen kann.
+
+## Kommen Spieler wieder?
 
 Ob Spieler zurückkommen, zeigt diese Abfrage. Sie zählt Konten, die mindestens sieben Tage alt sind, und wie viele davon nach
 sieben Tagen oder später noch an einem öffentlichen Tisch gespielt haben:
@@ -150,7 +165,7 @@ npx wrangler d1 execute LEDGER_DB --remote --command "SELECT count(*) AS konten,
 - **Rückblick.** Private Tische führen in `party/table/evening.ts` mit, wie viele Hände es gab, welche die Hand des Abends war und wer den mutigsten Bluff gezeigt hat. Hinein kommt nur, was offen auf dem Tisch lag. Es reist als `evening` im Tischzustand mit, liegt also nur im Speicher des Tisches. `src/evening/recap.ts` macht daraus Sätze, `EveningRecap.tsx` die Seite, `picture.ts` das Bild zum Teilen (im Browser gezeichnet, es wird nichts hochgeladen).
 - **Nächste Runde.** Wer sie eröffnet, meldet dem alten Tisch den neuen Code (`evening:next`). Alle, die noch da sind, bekommen das Angebot mitzukommen. Eröffnen zwei gleichzeitig, gilt der erste Tisch.
 - **Einladungslinks.** `/room/<code>` läuft zuerst über den Worker: `roomPage` in `worker/linkPreview.ts` fragt den Tisch höchstens 0,7 s lang und setzt Host, Blinds und freie Plätze in die Vorschau. Bei Tischen mit Passwort fehlt der Name.
-- **„Heute“.** `src/social/todayRows.ts` stellt zusammen, was es wirklich gibt: letzter Tisch, freie Freunde, Challenge des Tages, Hand der Woche. Wie viele Zeilen Platz haben, entscheidet `tableSetup.css`.
+- **„Heute“.** `src/social/todayRows.ts` stellt zusammen, was es wirklich gibt: letzter Tisch, freie Freunde, Hand des Tages, Challenge des Tages, Hand der Woche. Wie viele Zeilen Platz haben, entscheidet `tableSetup.css`.
 
 ## Was wo gespeichert ist
 
