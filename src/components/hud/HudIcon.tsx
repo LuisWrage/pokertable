@@ -1,4 +1,4 @@
-export type HudIconName = 'sound' | 'sticker' | 'ledger' | 'host' | 'face' | 'close' | 'friends' | 'friend-add' | 'check';
+export type HudIconName = 'sound' | 'sticker' | 'ledger' | 'host' | 'face' | 'close' | 'friends' | 'friend-add' | 'check' | 'share' | 'play' | 'pause' | 'again' | 'trash';
 
 interface Props {
   name: HudIconName;
@@ -81,6 +81,16 @@ export default function HudIcon({ name, off = false, size = 20, stroke = 1.7 }: 
         </>
       )}
       {name === 'check' && <path d="M5 12.6l4.4 4.4L19 7.4" />}
+      {name === 'share' && (
+        <>
+          <path d="M12 14.5V4M8.2 7.6L12 3.8l3.8 3.8" />
+          <path d="M8 10.5H6.5A1.5 1.5 0 0 0 5 12v6.5A1.5 1.5 0 0 0 6.5 20h11a1.5 1.5 0 0 0 1.5-1.5V12a1.5 1.5 0 0 0-1.5-1.5H16" />
+        </>
+      )}
+      {name === 'play' && <path d="M8 5.5v13l10.5-6.5z" fill="currentColor" />}
+      {name === 'pause' && <path d="M8.5 6v12M15.5 6v12" strokeWidth={stroke * 1.8} />}
+      {name === 'again' && <path d="M19 12a7 7 0 1 1-2.2-5.1M17.2 3.4v3.8h-3.8" />}
+      {name === 'trash' && <path d="M5 7h14M9.5 7V4.5h5V7M7 7l.8 12.5h8.4L17 7M10.3 10.5v5.5M13.7 10.5v5.5" />}
       {name === 'close' && <path d="M6.5 6.5l11 11M17.5 6.5l-11 11" />}
       {name === 'face' && (
         <>

@@ -12,7 +12,9 @@ import type {
   PublicTableState,
 } from '../../../shared/types/protocol';
 import { cardBackSrc } from '../../../shared/config/assets';
+import type { RoomConnection } from '../../hooks/useRoomConnection';
 import Drawer from '../common/Drawer';
+import PlayedHands from '../replay/PlayedHands';
 import { actionCountLabel, fmtInt } from '../../../shared/utils/format';
 import CardFace from '../common/CardFace';
 import { isHandLive } from '../common/game';
@@ -37,6 +39,8 @@ interface Props {
    * and a small test helper sits at the very bottom. Absent at casual tables (unchanged drawer).
    */
   competitive?: { onLeaveTable: () => void };
+  /** The own hands at this table, for whoever sits here. */
+  hands?: Pick<RoomConnection, 'keptHands' | 'shareHand'>;
 }
 
 /** One row per playerId (first wins), so a stale or repeated entry can never render twice. */
@@ -104,7 +108,7 @@ function WinnerCards({ cards, back }: { cards: Array<CardCode | null>; back: str
   );
 }
 
-export default function LedgerDrawer({ open, onClose, state, me, send, onLeave, onExitToLobby, sheet = false, extras, note, competitive }: Props) {
+export default function LedgerDrawer({ open, onClose, state, me, send, onLeave, onExitToLobby, sheet = false, extras, note, competitive, hands: own }: Props) {
   const reduce = useReducedMotion();
   const back = cardBackSrc(!!competitive);
   const log = state.lastHandLog;
@@ -298,6 +302,8 @@ export default function LedgerDrawer({ open, onClose, state, me, send, onLeave, 
           <div className="kd-card kd-empty">Noch keine Hand gespielt.</div>
         )}
       </section>
+
+      {own && <PlayedHands hands={own.keptHands} lastHandId={log?.handId ?? null} send={send} share={own.shareHand} />}
 
       {me && !competitive && (
         <section className="hud-section">

@@ -125,6 +125,26 @@ Ein Tipp auf einen Hocker, einen Namen in der Rangliste oder einen Freund öffne
   sind, was sie gespielt haben, ob sie zusagen (65 von 100). Gespeichert wird davon nichts. Die Tischsuche weiß, wer von
   ihnen wo sitzt: Wer an einem Tisch spielt, ist nicht frei, und wer mit einer Party spielt, sitzt nirgends sonst.
 
+## Eine Hand teilen
+
+Jeder Tisch merkt sich seine letzten 50 Hände (`party/table/keptHands.ts`) und baut sie so nach, dass der Browser dieselben
+Stände noch einmal bekommt (`shared/replay/handReplay.ts`). Abgespielt wird deshalb am echten Tisch
+(`src/components/replay/`), nicht als Film.
+
+- **Was drin ist:** nur, was am Tisch offen lag, und auf Wunsch die eigenen Karten. Ob eine Hand besonders war und wie der Satz
+  darüber heißt, entscheidet `shared/replay/handMoment.ts`.
+- **Gespeichert** wird eine Hand erst, wenn jemand sie teilt (`worker/handShelf.ts`). Mitspieler heißen „Spieler 2“, nur
+  Freunde stehen mit Namen da, und nur solange sie Freunde sind.
+- **Das Bild im Chat** setzt der Server aus fertigen Bausteinen zusammen (`worker/handPicture.ts`). Die Bausteine in
+  `public/assets/preview/` macht `scripts/build-hand-preview.mjs`.
+
+Ob Spieler zurückkommen, zeigt diese Abfrage. Sie zählt Konten, die mindestens sieben Tage alt sind, und wie viele davon nach
+sieben Tagen oder später noch an einem öffentlichen Tisch gespielt haben:
+
+```
+npx wrangler d1 execute LEDGER_DB --remote --command "SELECT count(*) AS konten, sum(gespielt >= created_ms + 604800000) AS wieder_da FROM (SELECT a.created_ms, (SELECT max(updated_ms) FROM account_seasons s WHERE s.account_id = a.id) AS gespielt FROM accounts a WHERE a.created_ms <= unixepoch() * 1000 - 604800000)"
+```
+
 ## Was wo gespeichert ist
 
 | Was | Wo | Gut zu wissen |
@@ -137,6 +157,8 @@ Ein Tipp auf einen Hocker, einen Namen in der Rangliste oder einen Freund öffne
 | Rangpunkte, Challenges, Zahlen, vorzeitige Abbrüche | Datenbank, je Konto und Saison | Gäste haben keine |
 | Freunde und offene Anfragen | Datenbank | verschwinden mit dem Konto auch aus den Listen der anderen |
 | Partys und Einladungen | Speicher von `SocialHub` | eine Einladung gilt zwei Minuten |
+| Die letzten 50 Hände | Arbeitsspeicher des Tisches | weg, wenn der Tisch neu startet |
+| Geteilte Hände und ihre Sticker | Datenbank | ohne Konto 30 Tage, mit Konto die letzten 200 |
 | Bankroll, Sperren | **nur im Browser des Spielers** | lässt sich dort ändern, darf also nichts wert sein |
 | Platz am Tisch | Browser, als geheimer Schlüssel | damit kommt man nach einem Abbruch zurück |
 

@@ -4,10 +4,13 @@ import { BACKGROUND_SRC } from '../../../shared/cosmetics/loadout';
 import { useAccount } from '../../account/accountStore';
 import { useLoadout } from '../../cosmetics/loadoutStore';
 import { HERO_CARDS } from '../../croupier/screen';
+import type { RoomConnection } from '../../hooks/useRoomConnection';
 import { roomUrl } from '../../hooks/useRoute';
 import { togglePlayer, type OpenPlayer } from '../../social/openPlayer';
 import { social, useSocial } from '../../social/socialStore';
+import type { KeptHand, PublicTableState } from '../../../shared/types/protocol';
 import { copyText } from '../../utils/copyText';
+import { ShareHandWindow } from '../replay/ShareHand';
 import InviteFriends from '../social/InviteFriends';
 import PlayerWindow from '../social/PlayerWindow';
 import type { TablePlayers } from '../social/playerContext';
@@ -77,6 +80,24 @@ export function useInvites(inviteCode: string): { invite: (from: HTMLElement) =>
     : copyInvite;
   const inviteFriends = invitesFrom && <InviteFriends table={inviteCode} anchor={invitesFrom} keepClear={KEEP_CLEAR} copied={inviteCopied} onCopy={copyInvite} onClose={closeInvites} />;
   return { invite, inviteCopied, inviteFriends };
+}
+
+/** Sharing the hand that just ended. The window stays when the next hand begins, the button does not. */
+export function useShareHand({ handMoment, shareHand }: RoomConnection) {
+  const [asked, setAsked] = useState<{ hand: KeptHand; anchor: DOMRect } | null>(null);
+  const close = useCallback(() => setAsked(null), []);
+  // Cards shown meanwhile change what the link would show.
+  const hand = asked && (handMoment?.handId === asked.hand.handId ? handMoment : asked.hand);
+  return {
+    /** The result stands on the table and is one worth sharing. */
+    offers: (state: PublicTableState | null) => !!state && !!handMoment && state.handId === handMoment.handId && state.lastHandLog?.handId === handMoment.handId,
+    open: !!asked,
+    toggle: (from: HTMLElement) => {
+      const anchor = from.getBoundingClientRect();
+      setAsked((now) => (now || !handMoment ? null : { hand: handMoment, anchor }));
+    },
+    window: hand && <ShareHandWindow key={`${hand.handId}:${!!hand.withOwnCards}`} hand={hand} share={shareHand} anchor={asked.anchor} keepClear={KEEP_CLEAR} onClose={close} />,
+  };
 }
 
 /** A party follows whoever leads it to this table. */

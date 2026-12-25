@@ -1,0 +1,147 @@
+/* Sharing a hand at the table, and the page that plays a shared hand. */
+
+/* ---------- After the hand: the quiet button, alone or together with the "Zeigen" menu ---------- */
+.after-hand { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; }
+.share-hand-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 36px;
+  padding: 0 14px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-ui);
+  background: var(--plate);
+  color: var(--washi-ivory);
+  font-family: var(--font-ui);
+  font-size: var(--text-14);
+  font-weight: 600;
+  white-space: nowrap;
+  pointer-events: auto;
+  cursor: pointer;
+  transition: border-color var(--dur-fast) ease, color var(--dur-fast) ease;
+}
+.share-hand-btn:hover { border-color: var(--ivory-36); color: var(--white); }
+.share-hand-btn:focus-visible { outline: 1px solid var(--wood-hinoki); outline-offset: 2px; }
+.kyoto-stage .share-hand-btn { zoom: var(--hud-zoom, 1); }
+.m-reveal .after-hand { flex-direction: row; align-items: center; justify-content: center; gap: 8px; }
+.m-reveal .share-hand-btn { min-height: 48px; }
+/* Upright phone, beside three card buttons: the word goes under the sign and the cards move closer. */
+.m-reveal .share-hand-btn.is-below { flex-direction: column; gap: 3px; width: 56px; min-height: 60px; padding: 0; white-space: normal; font-size: var(--text-11); line-height: 1.1; }
+.m-reveal .after-hand:has(.is-below) :is(.kyoto-reveal, .kyoto-reveal-row) { gap: 6px; }
+.m-reveal .after-hand:has(.is-below) .kyoto-reveal-btn.is-single { width: 56px; }
+.m-reveal .after-hand:has(.is-below) .kyoto-reveal-title { display: none; }
+.kyoto-col-reveal .after-hand { align-items: stretch; }
+.kyoto-col-reveal .share-hand-btn { min-height: 44px; }
+
+/* ---------- One hand and its link: in the window at the table and in "Deine letzten Hände" ---------- */
+.share-hand-form { display: flex; flex-direction: column; gap: 12px; }
+.share-hand-window .share-hand-form { margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--line); }
+.share-hand-sentence { margin: 0; font-size: var(--text-15); font-weight: 600; line-height: 1.35; color: var(--washi-bright); text-wrap: pretty; }
+.share-hand-form .kyoto-switch-row { min-height: 44px; padding: 0; border: 0; background: none; }
+.share-hand-form .kyoto-switch-row:not(.is-disabled):hover { background: none; }
+.share-hand-buttons { display: flex; gap: 8px; }
+.share-hand-buttons .kd-btn { flex: 1 1 0; text-decoration: none; }
+.share-hand-help { margin: 0; font-size: var(--text-12); line-height: 1.4; color: var(--ink-secondary); }
+
+.kd-card.played-hands { margin: 0; }
+.played-hands li + li { border-top: 1px solid var(--wash-2); }
+.played-hand {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: baseline;
+  gap: 12px;
+  width: 100%;
+  min-height: 44px;
+  padding: 12px 14px;
+  border: 0;
+  background: none;
+  color: var(--ink-bright);
+  font-family: var(--font-ui);
+  font-size: var(--text-13);
+  line-height: 1.4;
+  text-align: left;
+  cursor: pointer;
+}
+.played-hand:hover { background: var(--wash-1); }
+.played-hand:focus-visible { outline: 1px solid var(--wood-hinoki); outline-offset: -3px; }
+.played-hand-at { color: var(--ink-muted); }
+.played-hand .is-pos { color: var(--signal-win-soft); }
+.played-hand .is-neg { color: var(--signal-loss-soft); }
+.played-hand .is-zero { color: var(--ink-muted); }
+.played-hands .share-hand-form { padding: 2px 14px 14px; }
+.played-hands .share-hand-sentence { display: none; }
+.played-hands-more { margin-top: 8px; }
+
+/* ---------- The page of a shared hand ---------- */
+.m-room.is-replay { --m-dock-h: 152px; }
+.replay-corner { display: flex; }
+.replay-dock { display: flex; flex-direction: column; gap: 6px; width: 100%; max-width: 520px; }
+.replay-sentence { margin: 0; font-size: var(--text-15); font-weight: 600; line-height: 1.35; color: var(--washi-bright); text-align: center; text-wrap: balance; }
+.replay-marks { display: grid; grid-auto-flow: column; grid-auto-columns: auto; border-bottom: 1px solid var(--line-strong); }
+.replay-marks button {
+  position: relative;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0 2px;
+  border: 0;
+  background: none;
+  color: var(--ink-secondary);
+  font-family: var(--font-ui);
+  font-size: var(--text-14);
+  font-weight: 600;
+  cursor: pointer;
+  transition: color var(--dur-fast) ease;
+}
+.replay-marks button::after {
+  content: '';
+  position: absolute;
+  inset: auto 0 -1px;
+  height: 2px;
+  background: var(--wood-hinoki);
+  transform: scaleX(0);
+  transition: transform var(--dur-slow) var(--ease-glide);
+}
+.replay-marks button:hover { color: var(--ink-soft); }
+.replay-marks .is-active { color: var(--washi-bright); }
+.replay-marks .is-active::after { transform: none; }
+.replay-picks { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); }
+.replay-picks button { display: grid; place-items: center; height: 45px; padding: 0; border: 0; border-radius: var(--radius-ui); background: none; cursor: pointer; }
+.replay-picks button:hover, .replay-picks [aria-pressed='true'] { background: var(--wash-3); }
+.replay-picks img { width: 36px; height: 36px; object-fit: contain; }
+.replay-row { display: flex; align-items: center; gap: 4px; }
+.replay-row .kd-btn { flex: 1 1 auto; height: 46px; margin-left: 8px; font-size: var(--text-15); }
+.replay-stickers {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 44px;
+  height: 44px;
+  padding: 0 6px;
+  border: 0;
+  border-radius: var(--radius-ui);
+  background: none;
+  color: var(--washi-dim);
+  font-size: var(--text-13);
+  cursor: pointer;
+}
+.replay-stickers img { width: 28px; height: 28px; object-fit: contain; }
+.replay-stickers img + img { margin-left: -8px; }
+.replay-stickers span { margin-left: 5px; }
+.replay-stickers.is-on { background: var(--wash-3); }
+.replay-dock button:focus-visible { outline: 1px solid var(--wood-hinoki); outline-offset: -2px; }
+.m-room.is-replay .m-dock-zone { padding: 0 max(4px, env(safe-area-inset-right, 0px)) 0 max(4px, env(safe-area-inset-left, 0px)); }
+.m-room.is-replay :is(.replay-sentence, .replay-row, .kd-grid2) { padding: 0 8px; }
+
+/* In the column beside the table: narrow and tall. */
+.kyoto-col .replay-sentence { font-size: var(--text-14); }
+.kyoto-col .replay-marks { grid-auto-flow: row; grid-template-columns: repeat(6, 1fr); border-bottom: 0; }
+.kyoto-col .replay-marks button { grid-column: span 2; font-size: var(--text-13); }
+.kyoto-col .replay-marks button:nth-child(n + 4) { grid-column: span 3; }
+.kyoto-col .replay-picks { grid-template-columns: repeat(4, 1fr); }
+.kyoto-col .replay-row { flex-wrap: wrap; justify-content: space-between; }
+.kyoto-col .replay-row .kd-btn { flex: 1 1 100%; margin-left: 0; }
+.kyoto-col .replay-dock .kd-grid2 { grid-template-columns: 1fr; }
+@media (prefers-reduced-motion: reduce) {
+  .replay-marks button::after { transition: none; }
+}

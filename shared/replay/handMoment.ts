@@ -5,7 +5,7 @@ import { handInSentence } from '../utils/handNames';
 import type { HandReplay, ReplaySeat } from './handReplay';
 
 /** A pot of so many big blinds is one to tell about. */
-export const BIG_POT_BB = 100;
+const BIG_POT_BB = 100;
 
 type MomentKind = 'monster' | 'river' | 'knockout' | 'bluff' | 'bigPot';
 
@@ -16,7 +16,7 @@ export interface HandMoment {
 
 const FULL_HOUSE = 6;
 
-const bothCards = (s: ReplaySeat): CardCode[] | null => (s.cards?.every((c) => c !== null) ? (s.cards as CardCode[]) : null);
+const bothCards = (s: ReplaySeat): CardCode[] | null => (s.cards?.every((c) => c !== null) ? s.cards : null);
 
 function facts(r: HandReplay) {
   const me = r.seats.find((s) => s.seat === 0)!;

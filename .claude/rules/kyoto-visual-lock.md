@@ -111,6 +111,11 @@ Judge looks only by screenshots (`scripts/qa/gallery.mjs`), never by reading the
 - A message from friends is one plate at the top middle, below the status line and over the middle of the table, never over cards, buttons or that line, and leaves by itself.
 - Simulated players are friends like all others (luis, 2026-12-24): not always online, 65 of 100 say yes, and nobody is free while the same name sits at a table (`party/social/persona.ts`).
 
+## Sharing a hand
+- "Hand teilen" (luis, 2026-12-25: "Alles geil setz ruhig alles chronologisch nacheinander um") is one quiet button that only comes after a hand worth it: beside "Zeigen", in the dock on the upright phone, in the column on its side. It leaves with the next hand. The window behind it follows the rules of the player window. Own cards nobody has seen stay out unless the switch is turned on.
+- The page of a shared hand is the real table with the usual movements, never a film or a list. Its controls stand where a player's buttons stand: the sentence, the streets as a hairline rail, play or pause, stickers and the one light button "Selbst spielen" (`scripts/qa/share-hand.mjs`).
+- A sentence about a hand is short and only says what the link shows.
+
 ## Lobby
 - A game screen, not a website (luis, 2026-12-16): the lit room fills the window (`LobbyStageCanvas`); the top line with Casual, Competitive, Challenges, Rangliste and Atelier and the lower menu float on the room without bar, background or border. No cards, no sheets side by side, no second level of tabs: structure comes from 1px hairlines. Corners up to 4px, the light main button 3px, never full width on desktop.
 - The table in the room reacts to stake, buy-in and blinds (`stageScene.ts`). On phones the whole table fits above the menu; below 128px of room it steps out (`is-cramped`). While Challenges, Rangliste or Atelier is in front the room is dimmed.

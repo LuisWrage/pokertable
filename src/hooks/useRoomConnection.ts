@@ -5,7 +5,8 @@ import { tableLoadout, type ThrowId } from '../../shared/cosmetics/loadout';
 import { clearPassword, clearSession, connectQuery, forgetSeat, loadSession, NAME_KEY, savePassword, saveSession } from '../room/roomSession';
 import { CLOSED, openRoomSocket } from '../room/roomSocket';
 import { createServerClock } from '../room/serverClock';
-import type { ChallengeStep, ClientMessage, CompetitiveSessionSettlement, PublicTableState, ServerMessage } from '../../shared/types/protocol';
+import type { ChallengeStep, ClientMessage, CompetitiveSessionSettlement, KeptHand, PublicTableState, ServerMessage } from '../../shared/types/protocol';
+import { keepHandKey } from '../replay/ownHands';
 import { deviceStore } from '../utils/browserStorage';
 
 type ConnectionStatus = 'connecting' | 'open' | 'reconnecting' | 'closed';
@@ -59,6 +60,8 @@ interface NameRefusal {
   message: string;
 }
 
+export type ShareHand = (handId: string, own: boolean) => Promise<string | null>;
+
 export interface RoomConnection {
   status: ConnectionStatus;
   state: PublicTableState | null;
@@ -69,6 +72,12 @@ export interface RoomConnection {
   tomatoCharge: TomatoCharge | null;
   /** Challenges the hand `handId` brought forward for this player. */
   challengeSteps: ChallengeSteps | null;
+  /** The last hand of this player that is worth sharing. */
+  handMoment: KeptHand | null;
+  /** The finished hands of this player at this table, newest first, as of the last `hand:list`. */
+  keptHands: KeptHand[];
+  /** Puts a finished hand under a link. `own`: with the own cards. Null: it did not work. */
+  shareHand: ShareHand;
   errors: ServerError[];
   dismissError: (key: string) => void;
   send: (msg: ClientMessage) => void;
@@ -98,7 +107,7 @@ const PASSWORD_PROMPTS: Partial<Record<string, PasswordPrompt>> = {
 };
 
 /** Handled silently instead of being shown as a toast. */
-const SILENT_ERRORS = new Set(['STALE_ACTION', 'SERVER_BUSY', 'NO_TOMATO']);
+const SILENT_ERRORS = new Set(['STALE_ACTION', 'SERVER_BUSY', 'NO_TOMATO', 'SHARE_FAILED']);
 /** The stored identity is no longer valid for this room. */
 const SESSION_INVALID_ERRORS = new Set(['SESSION_EXPIRED', 'INVALID_SEAT_TOKEN', 'KICKED']);
 /** The seat asked for is not coming: do not ask again after a reconnect. */
@@ -118,6 +127,8 @@ export function useRoomConnection(roomCode: string, inviteKey?: string): RoomCon
   const [tomatoEvents, setTomatoEvents] = useState<TomatoEvent[]>([]);
   const [tomatoCharge, setTomatoCharge] = useState<TomatoCharge | null>(null);
   const [challengeSteps, setChallengeSteps] = useState<ChallengeSteps | null>(null);
+  const [handMoment, setHandMoment] = useState<KeptHand | null>(null);
+  const [keptHands, setKeptHands] = useState<KeptHand[]>([]);
   const [errors, setErrors] = useState<ServerError[]>([]);
   const [nameRefusal, setNameRefusal] = useState<NameRefusal | null>(null);
   const [passwordPrompt, setPasswordPrompt] = useState<PasswordPrompt | null>(null);
@@ -127,10 +138,19 @@ export function useRoomConnection(roomCode: string, inviteKey?: string): RoomCon
   /** The seat request that has no answer yet. */
   const wantedSeat = useRef<JoinMessage | null>(null);
   const counter = useRef(0);
+  /** Hands on their way to a link: who waits for the answer. */
+  const sharing = useRef(new Map<string, (id: string | null) => void>());
 
   const send = useCallback((msg: ClientMessage) => {
     socketRef.current?.send(JSON.stringify(msg));
   }, []);
+
+  const shareHand = useCallback<ShareHand>((handId, own) => new Promise((done) => {
+    const socket = socketRef.current;
+    if (!socket || socket.readyState !== socket.OPEN) return done(null);
+    sharing.current.set(`${handId}:${own}`, done);
+    socket.send(JSON.stringify({ type: 'hand:share', handId, own } satisfies ClientMessage));
+  }), []);
 
   const dismissError = useCallback((key: string) => {
     setErrors((prev) => prev.filter((e) => e.key !== key));
@@ -144,6 +164,8 @@ export function useRoomConnection(roomCode: string, inviteKey?: string): RoomCon
     setState(null);
     setTomatoCharge(null);
     setTomatoEvents([]);
+    setHandMoment(null);
+    setKeptHands([]);
     setPlayerId(loadSession(roomCode)?.playerId ?? null);
     wantedSeat.current = null;
 
@@ -162,6 +184,15 @@ export function useRoomConnection(roomCode: string, inviteKey?: string): RoomCon
 
     const socket = openRoomSocket(roomCode, () => connectQuery(roomCode, inviteKey));
     socketRef.current = socket;
+
+    /** Without `key` nobody gets an answer any more. */
+    const answerSharing = (id: string | null, key?: string) => {
+      for (const [asked, done] of sharing.current) {
+        if (key && asked !== key) continue;
+        sharing.current.delete(asked);
+        done(id);
+      }
+    };
 
     const onOpen = () => {
       hasOpened = true;
@@ -184,6 +215,7 @@ export function useRoomConnection(roomCode: string, inviteKey?: string): RoomCon
       }
     };
     const onClose = (ev: CloseEvent) => {
+      answerSharing(null);
       if (ev.code === CLOSED.madeRoom) return; // stays at the password prompt; the answer connects again
       if (ev.code === CLOSED.refused || ev.code === CLOSED.full) {
         setStatus('closed');
@@ -229,6 +261,16 @@ export function useRoomConnection(roomCode: string, inviteKey?: string): RoomCon
         case 'challenge:steps':
           setChallengeSteps({ handId: msg.handId, steps: msg.steps });
           break;
+        case 'hand:moment':
+          setHandMoment(msg.hand);
+          break;
+        case 'hand:list':
+          setKeptHands(msg.hands);
+          break;
+        case 'hand:shared':
+          if (msg.key) keepHandKey(msg.id, msg.key);
+          answerSharing(msg.id, `${msg.handId}:${msg.own}`);
+          break;
         case 'table:tomatoThrown': {
           const evt: TomatoEvent = {
             id: msg.id,
@@ -243,6 +285,7 @@ export function useRoomConnection(roomCode: string, inviteKey?: string): RoomCon
         }
         case 'error': {
           lastError = msg.message;
+          if (msg.code === 'SHARE_FAILED') answerSharing(null);
           const prompt = PASSWORD_PROMPTS[msg.code];
           if (prompt) {
             if (prompt === 'wrong') clearPassword(roomCode);
@@ -283,6 +326,7 @@ export function useRoomConnection(roomCode: string, inviteKey?: string): RoomCon
       socket.removeEventListener('close', onClose);
       socket.removeEventListener('message', onMessage);
       socket.close();
+      answerSharing(null);
       socketRef.current = null;
       for (const id of timers) window.clearTimeout(id);
     };
@@ -361,7 +405,7 @@ export function useRoomConnection(roomCode: string, inviteKey?: string): RoomCon
   }, [loadout, mySeatIndex, send]);
 
   return {
-    status, state, playerId, mySeatIndex, emojiEvents, tomatoEvents, tomatoCharge, challengeSteps, errors, dismissError, send, joinSeat, nameRefusal,
+    status, state, playerId, mySeatIndex, emojiEvents, tomatoEvents, tomatoCharge, challengeSteps, handMoment, keptHands, shareHand, errors, dismissError, send, joinSeat, nameRefusal,
     dismissNameRefusal, leaveSeat, disconnect, passwordPrompt, submitPassword, fatal, retry: reconnect, competitiveSettlement,
   };
 }

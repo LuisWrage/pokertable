@@ -59,6 +59,8 @@ export const NPC_NAMES = ['Mara', 'Jonas', 'Aiko', 'Benedikt', 'Luzie', 'Tom', '
 /** The three-card rule belongs to public tables; with the key everybody counts as invited and the first one is host. */
 const INVITE_KEY = 'K7P2QX';
 
+export const SHARED_ID = 'QAHAND23456789ABCDEF';
+
 export class MockRoom {
   /**
    * @param {{ seats?: number, sb?: number, bb?: number, stack?: number, timer?: number, decks?: string[][],
@@ -84,6 +86,8 @@ export class MockRoom {
       now: this.o.frozen ? () => this.clock : undefined,
       botRng: randomFrom(this.o.seed ?? 7),
       timings: { botThinkMs: 400, autoStartDelayMs: 600, showdownHoldMs: 3500, showWindowMs: 3500, ...(this.o.three ? { botArrivalMs: 1e9 } : {}), ...(this.o.timings ?? {}) },
+      // What the page shared last, as the link would show it.
+      handShelf: { put: async (replay) => ((this.shared = replay), { id: SHARED_ID, key: 'K'.repeat(20) }) },
       transport: {
         send: (connId, msg) => {
           const ws = this.pageConns.get(connId);

@@ -1,5 +1,5 @@
 /**
- * The table and the shop are files of their own, so the start page loads only what it shows. A deploy replaces these
+ * The table, a shared hand and the shop are files of their own, so the start page loads only what it shows. A deploy replaces these
  * files under new names: a page that was open before asks for one that no longer exists. Then one reload brings the
  * new version. If the file is missing again, the error page takes over (ErrorBoundary).
  */
@@ -40,6 +40,7 @@ function part<T>(load: () => Promise<T>) {
 }
 
 export const roomPart = part(() => import('../components/hud/RoomShell'));
+export const handPart = part(() => import('../components/replay/ReplayPage'));
 export const shopPart = part(() => import('../components/lobby/CosmeticShopView'));
 
 export function afterPageLoad(run: () => void): () => void {

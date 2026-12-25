@@ -5,6 +5,8 @@ import { getRank } from '../../../shared/competitive/tiers';
 import type { OpenPlayer } from '../../social/openPlayer';
 import { relationTo, useProfile } from '../../social/profiles';
 import { useSocial } from '../../social/socialStore';
+import type { AlbumHand } from '../../../shared/replay/sharedHand';
+import { handUrl } from '../../hooks/useRoute';
 import type { PlayerProfile } from '../../../shared/social/types';
 import { figuresOf, handName, shareText } from '../../social/socialWords';
 import { fmtInt } from '../../../shared/utils/format';
@@ -55,6 +57,24 @@ function Figures({ profile }: { profile: PlayerProfile | null }) {
         </div>
       )}
     </>
+  );
+}
+/** The hands a friend shared last. Only in the lobby: at the table the window stays small enough to keep the own cards free. */
+function SharedHands({ hands }: { hands: AlbumHand[] }) {
+  return (
+    <div className="pw-hands" data-qa="player-hands">
+      <p>Geteilte Hände</p>
+      <ul>
+        {hands.slice(0, 3).map((hand) => (
+          <li key={hand.id}>
+            <a href={handUrl(hand.id)} target="_blank" rel="noreferrer">
+              <HudIcon name="play" size={14} />
+              <span>{hand.sentence}</span>
+            </a>
+          </li>
+        ))}
+      </ul>
+    </div>
   );
 }
 const NO_CARDS: readonly never[] = [];
@@ -108,6 +128,7 @@ export default function PlayerWindow({ who, name, anchor, onClose, lobby, keepCl
       ) : (
         <Figures profile={profile} />
       )}
+      {lobby && !!profile?.hands?.length && <SharedHands hands={profile.hands} />}
       {(profile?.kind === 'player' || answer.kind === 'loading') && (
         <FriendActions who={who} name={profile?.name ?? name} known={!!profile} refused={!own && profile?.relation === 'refused'} own={own} guest={status === 'guest'} lobby={lobby} onDone={onClose} />
       )}

@@ -50,9 +50,9 @@ export interface ReplaySeat {
   open?: 'showdown' | 'after';
 }
 
-export type ReplayStreet = Exclude<Street, 'waiting' | 'showdown'>;
+type ReplayStreet = Exclude<Street, 'waiting' | 'showdown'>;
 
-export interface ReplayAction {
+interface ReplayAction {
   seat: number;
   street: ReplayStreet;
   action: PlayerActionType;

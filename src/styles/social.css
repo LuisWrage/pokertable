@@ -90,6 +90,13 @@
 .pw-best { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 57px; border-top: 1px solid var(--line); }
 .pw-best p { margin: 0; font-size: var(--text-13); line-height: 1.4; color: var(--ink-secondary); }
 .pw-best strong { display: block; min-height: 18px; font-weight: 600; color: var(--washi-bright); }
+.pw-hands { padding: 8px 0 4px; border-top: 1px solid var(--line); }
+.pw-hands p { margin: 0; font-size: var(--text-13); line-height: 1.4; color: var(--ink-secondary); }
+.pw-hands ul { margin: 0; padding: 0; list-style: none; }
+.pw-hands a { display: flex; align-items: center; gap: 8px; min-height: 30px; color: var(--washi-bright); font-size: var(--text-13); text-decoration: none; }
+.pw-hands a span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pw-hands a:hover { color: var(--white); text-decoration: underline; }
+.pw-hands .hud-icon { flex: none; color: var(--ink-secondary); }
 .pw-text { margin: 12px 0 0; padding-top: 12px; border-top: 1px solid var(--line); font-size: var(--text-13); line-height: 1.45; color: var(--ink-dim); }
 .pw-text + .pw-figures { border-top: 0; margin-top: 0; padding-bottom: 0; }
 .pw-foot { padding-top: 14px; border-top: 1px solid var(--line); }
@@ -118,6 +125,7 @@
 @media (pointer: coarse), (max-width: 900px) {
   .friend-btn { min-height: 44px; }
   .friend-remove { min-height: 44px; margin-bottom: -14px; }
+  .pw-hands a { min-height: 44px; }
 }
 /* A flat screen: the numbers stand beside the hand and the buttons, and the own cards stay free. */
 @media (max-height: 520px) {
@@ -128,6 +136,8 @@
   .pw:has(.pw-foot, .pw-best):has(.pw-figures) .pw-figures > div { padding: 1px 0; }
   .pw-best { grid-area: best; }
   .pw-foot { grid-area: foot; }
+  .pw:has(.pw-figures):has(.pw-hands) { grid-template-areas: 'head figures' 'best figures' 'foot hands'; }
+  .pw-hands { grid-area: hands; }
 }
 @media (prefers-reduced-motion: reduce) {
   :is(.pw, .invite-window).is-placed { animation: none; }

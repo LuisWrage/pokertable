@@ -55,7 +55,8 @@ import { cardRevealMenuInput, revealTablePhase, shouldShowCardRevealMenu } from 
 import { getTier } from '../../../shared/competitive/tiers';
 import { useReducedMotion } from '../../hooks/useReducedMotion';
 import SocialNotices from '../social/SocialNotices';
-import { useBringsParty, useInvites, usePlayerWindow, useWornFloor } from './roomParts';
+import { ShareHandButton } from '../replay/ShareHand';
+import { useBringsParty, useInvites, useShareHand, usePlayerWindow, useWornFloor } from './roomParts';
 import { arrived, comesToPlay } from '../../room/arrival';
 import { TablePlayersContext } from '../social/playerContext';
 import CompetitiveLayer, { type AfkTarget } from '../competitive/CompetitiveLayer';
@@ -219,6 +220,7 @@ export default function RoomShell({ roomCode, inviteKey, navigate }: Props) {
   // ---- friends: they are asked over from here, and a party follows whoever leads it to this table ----
   const { invite, inviteCopied, inviteFriends } = useInvites(inviteCode);
   useBringsParty(inviteCode, seatedHere);
+  const sharing = useShareHand(conn);
 
   // ---- derived UI ----
   const heroTurn = !!state && !!me && computeActionOptions(state, me).isMyTurn;
@@ -299,7 +301,7 @@ export default function RoomShell({ roomCode, inviteKey, navigate }: Props) {
     if (seatedHere) arrived();
   }, [seatedHere]);
   const croupierAway =
-    !!state?.dealChoice || !!state?.discard || stickersOpen || ledgerOpen || adminOpen || rankingOpen || exitOpen || !!afkTarget || !!playerWindow || !!inviteFriends || joinSeat !== null || busted || (mobilePortrait && (raiseOpen || !!tomato.charge));
+    !!state?.dealChoice || !!state?.discard || stickersOpen || ledgerOpen || adminOpen || rankingOpen || exitOpen || !!afkTarget || !!playerWindow || !!inviteFriends || sharing.open || joinSeat !== null || busted || (mobilePortrait && (raiseOpen || !!tomato.charge));
   const croupier = state && me && (
     <ErrorBoundary instead={null}>
       <Suspense fallback={null}>
@@ -347,6 +349,15 @@ export default function RoomShell({ roomCode, inviteKey, navigate }: Props) {
         />
       )}
     </AnimatePresence>
+  );
+
+  /** What stands beside the own stool, in the dock or in the column once a hand is over. */
+  const offersShare = !!me && sharing.offers(state);
+  const afterHand = (
+    <div className="after-hand">
+      {heroOverlay}
+      {offersShare && <ShareHandButton open={sharing.open} below={revealMenuOpen} onOpen={sharing.toggle} />}
+    </div>
   );
 
   const discardNote = state && threeCards?.gone === null ? <DiscardNote state={state} /> : null;
@@ -489,9 +500,9 @@ export default function RoomShell({ roomCode, inviteKey, navigate }: Props) {
             {stickersOpen && me && <MobileStickerRow key="stickers" ref={stickerRow} cooling={stickers.cooling} onPick={stickers.pickFromRow} onLand={stickers.landed} />}
           </AnimatePresence>
           {tomato.charge && <div className="kyoto-stage m-scope m-tomato-slot">{tomatoButton}</div>}
-          {revealMenuOpen && me?.holeCards ? (
-            <div className="m-reveal">{heroOverlay}</div>
-          ) : busted ? watchControls : choosesDeal(state, me) ? (
+          {busted && !revealMenuOpen ? watchControls : afterHand ? (
+            <div className="m-reveal">{afterHand}</div>
+          ) : choosesDeal(state, me) ? (
             <DealChoice state={state} send={send} place="phone" />
           ) : discardNote ? (
             discardNote
@@ -515,6 +526,7 @@ export default function RoomShell({ roomCode, inviteKey, navigate }: Props) {
           onLeave={conn.leaveSeat}
           onExitToLobby={exitToLobby}
           competitive={competitiveDrawer}
+          hands={me ? conn : undefined}
           sheet
           extras={menuSettings}
           note={
@@ -530,6 +542,7 @@ export default function RoomShell({ roomCode, inviteKey, navigate }: Props) {
         {joinDialog}
         {competitiveLayer}
         {inviteFriends}
+        {sharing.window}
         {playerWindow}
       </div>
       </TablePlayersContext.Provider>
@@ -559,7 +572,7 @@ export default function RoomShell({ roomCode, inviteKey, navigate }: Props) {
         onStickerPick={stickers.send}
         stickerCooling={stickers.cooling}
         overlay={overlay}
-        heroOverlay={column ? undefined : heroOverlay}
+        heroOverlay={column ? undefined : afterHand}
         heroCaption={heroBar}
         heroStagingBar={<StagingBar />}
         threeCards={threeCards}
@@ -604,7 +617,7 @@ export default function RoomShell({ roomCode, inviteKey, navigate }: Props) {
       {choosesDeal(state, me) && <DealChoice state={state} send={send} place={column ? 'column' : 'console'} />}
       {column && discardNote && <div className="kyoto-col-note">{discardNote}</div>}
       {me && !busted && <ActionConsole state={state} me={me} showBB={showBB} column={column} />}
-      {column && <div className="kyoto-col-reveal">{heroOverlay}</div>}
+      {column && <div className="kyoto-col-reveal">{afterHand}</div>}
       {!flat && <ChipLeaderboard state={state} mySeatIndex={mySeatIndex} showBB={showBB} />}
       {flat && (
         <MobileRankingSheet open={rankingOpen} onClose={() => setRankingOpen(false)} state={state} mySeatIndex={mySeatIndex} showBB={showBB} sheet={false} />
@@ -625,6 +638,7 @@ export default function RoomShell({ roomCode, inviteKey, navigate }: Props) {
         onLeave={conn.leaveSeat}
         onExitToLobby={exitToLobby}
         competitive={competitiveDrawer}
+        hands={me ? conn : undefined}
         extras={flat ? menuSettings : undefined}
         note={flat ? undefined : (
           <section className="hud-section">
@@ -642,6 +656,7 @@ export default function RoomShell({ roomCode, inviteKey, navigate }: Props) {
 
       {competitiveLayer}
       {inviteFriends}
+      {sharing.window}
       {playerWindow}
     </div>
     </TablePlayersContext.Provider>

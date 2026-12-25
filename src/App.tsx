@@ -1,13 +1,15 @@
 import { lazy, Suspense } from 'react';
 import ErrorBoundary from './components/common/ErrorBoundary';
+import RoomGate from './components/hud/RoomGate';
 import TableGate from './components/hud/TableGate';
 import TableSwipe from './components/hud/TableSwipe';
 import Lobby from './components/lobby/Lobby';
 import { useRoute } from './hooks/useRoute';
 import { useSocialLink } from './hooks/useSocialLink';
-import { roomPart } from './utils/appParts';
+import { handPart, roomPart } from './utils/appParts';
 
 const RoomShell = lazy(roomPart.open);
+const ReplayPage = lazy(handPart.open);
 
 export default function App() {
   const { route, navigate } = useRoute();
@@ -18,6 +20,10 @@ export default function App() {
       {route.name === 'room' ? (
         <Suspense fallback={<TableGate roomCode={route.roomCode} onLobby={() => navigate('/')} />}>
           <RoomShell key={route.roomCode} roomCode={route.roomCode} inviteKey={route.inviteKey} navigate={navigate} />
+        </Suspense>
+      ) : route.name === 'hand' ? (
+        <Suspense fallback={<RoomGate>{null}</RoomGate>}>
+          <ReplayPage key={route.id} id={route.id} navigate={navigate} />
         </Suspense>
       ) : (
         <Lobby navigate={navigate} />
