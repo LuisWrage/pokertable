@@ -245,7 +245,7 @@ Beurteilt nur anhand von Bildern: 24 Bildschirme in 16 Größen (`scripts/qa/gal
 | --- | --- | --- | --- | --- |
 | H-1 | mittel | „Tages-Reload (+1.500)“ stimmt nicht: es füllt *auf* 1.500 auf (`CompetitiveLobby.tsx:308`). | Text ändern: „Auf 1.500 auffüllen“. | behoben |
 | H-2 | mittel | Saison widerspricht sich: Rangliste „Season 1“ seit August 2026, Shop „Saison 1 · Winter in Kyoto“ Januar bis März (`seasonField.ts:25`, `CosmeticShopView.tsx:594`). Am 1.1.2027 wird es für alle sichtbar. | Eine Saison-Quelle. | Frage |
-| H-3 | mittel | „Erspielt mit Ranglisten-Händen“ im Shop: dafür gibt es keinen Code. | Frage | Frage |
+| H-3 | mittel | „Erspielt mit Ranglisten-Händen“ im Shop: dafür gibt es keinen Code. | Satz entfernt, bis es geht (Luis, 25.12.2026). | behoben |
 | H-4 | niedrig | Der Münzstand in der Lobby ändert sich nie (`LobbyTopBar.tsx:93`). | Ausblenden, bis es Coins gibt. | behoben |
 | H-5 | mittel | Durchgestrichene Set-Preise mit einem Vergleichspreis, den es nie gab (`CosmeticShopView.tsx:374`). | Frage | Frage |
 | H-6 | mittel | „Zuletzt gespielt“ zeigt Competitive-Codes, und fremde Tische heißen „Eigener Tisch“ (`recentRooms.ts:37`, `CasualDock.tsx:388`). | Nur Casual-Tische, richtiger Name. | behoben (nur Tische, die Spieler angelegt haben; `recentRooms.test.ts`) |
@@ -354,7 +354,7 @@ Diese Punkte habe ich nicht selbst entschieden. Zu jedem steht, was ich empfehle
 
 **Vor dem 1. Januar 2027**
 
-5. **Saison** (H-2, H-3). Die Rangliste nennt „Saison 1“ seit August 2026, der Shop meint damit Januar bis März 2027. Beide enden am 31. März 2027 und laufen danach im gleichen Vierteljahr. Im Shop steht auch „Erspielt mit Ranglisten-Händen“, das gibt es noch nicht. Das Wort „Kyoto“ in zwei Namen ist seit Runde 2 ersetzt. *Empfehlung:* im Shop nur den Namen der Saison ohne Nummer zeigen, und der Satz kommt erst, wenn es geht.
+5. **Saison** (H-2, H-3). Die Rangliste nennt „Saison 1“ seit August 2026, der Shop meint damit Januar bis März 2027. Beide enden am 31. März 2027 und laufen danach im gleichen Vierteljahr. Der Satz „Erspielt mit Ranglisten-Händen“ ist seit dem 25.12.2026 weg, bis es das gibt. Das Wort „Kyoto“ in zwei Namen ist seit Runde 2 ersetzt. *Empfehlung:* im Shop nur den Namen der Saison ohne Nummer zeigen.
 
 **Spielregeln**
 

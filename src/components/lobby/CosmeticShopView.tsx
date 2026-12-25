@@ -228,12 +228,10 @@ function SetShelf({ loadout, onTry }: {
   );
 }
 
-/** Next season: what can be bought while it runs and what is earned by playing it. */
+/** Next season: when it runs and what can be bought then. */
 function SeasonNote() {
   const season = seasons[0];
-  const items = catalog.filter((i) => i.season === season.id);
-  const buy = items.filter((i) => i.sources.includes('purchase')).map((i) => i.nameDe);
-  const earn = items.filter((i) => !i.sources.includes('purchase')).map((i) => i.nameDe);
+  const buy = catalog.filter((i) => i.season === season.id && i.sources.includes('purchase')).map((i) => i.nameDe);
   const from = new Date(season.startsAt);
   const to = new Date(Date.parse(season.endsAt) - 1);
   const day = new Intl.DateTimeFormat('de-DE', { day: 'numeric', month: 'long', timeZone: 'UTC' });
@@ -241,8 +239,8 @@ function SeasonNote() {
     <p className="lc-season-note" data-qa="season-note">
       <span className="lc-season-name">{season.nameDe}</span>
       <span>
-        {day.format(from)} bis {day.format(to)}. Zu kaufen, solange sie läuft: {buy.join(', ')}. Erspielt mit
-        Ranglisten-Händen: {earn.join(', ')}. Saison-Stücke kommen nach einem Jahr wieder.
+        {day.format(from)} bis {day.format(to)}. Zu kaufen, solange sie läuft: {buy.join(', ')}.
+        Saison-Stücke kommen nach einem Jahr wieder.
       </span>
     </p>
   );

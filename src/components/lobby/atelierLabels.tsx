@@ -76,7 +76,7 @@ export function lockNote(state: EquipState, id: string): string | undefined {
     return `Gibt es nur in der Saison „${season.nameDe}“, ${day.format(new Date(season.startsAt))} bis ${day.format(new Date(Date.parse(season.endsAt) - 1))}.`;
   }
   if (state === 'earned') {
-    if (item.sources.includes('season')) return 'Wird in der Saison mit Ranglisten-Händen erspielt.';
+    if (item.sources.includes('season')) return 'Noch nicht zu haben.';
     if (item.sources.includes('milestone') || item.sources.includes('league')) return KEEPSAKE_TASK[item.id] ?? 'Wird als Meilenstein verdient.';
     return 'Kommt mit dem Wochenpass.';
   }

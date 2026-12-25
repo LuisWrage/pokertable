@@ -326,6 +326,8 @@ describe('Atelier (equip phase, luis 2026-12-21)', () => {
     const html = renderToStaticMarkup(createElement(CosmeticShopView));
     expect(html).not.toMatch(/Kaufen<|Jetzt kaufen/);
     expect(html).toMatch(/data-qa="equip-frame-frame_weekpass_gold"[^>]*>/);
+    // Ranked hands earn no season pieces yet, so nothing promises it.
+    expect(html).not.toContain('Ranglisten-Händen');
     // Locked pieces can still be tapped to look at them in the try-on; they show the lock, never "Tragen".
     expect(html).toMatch(/class="lc-fach is-locked"[^>]*data-qa="equip-frame-frame_weekpass_gold"/);
     expect(html).toMatch(/data-qa="equip-frame-frame_weekpass_gold"[^>]*>(?:(?!<\/button>).)*Wochenpass/s);
