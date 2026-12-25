@@ -29,8 +29,10 @@ async function scene(opts = {}) {
       await page.waitForTimeout(16);
     }
   };
+  /** Moves reach the page with its next picture: two pictures later they are on the screen, however slow the computer is. */
+  const drawn = () => page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(() => done()))));
   const up = () => touch('touchEnd', []);
-  return { room, page, cdp, x, y0, touch, down, moveTo, up };
+  return { room, page, cdp, x, y0, touch, down, moveTo, drawn, up };
 }
 // The same hand arrives again with a changed state (see MockRoom.resend).
 async function resync(s) {
@@ -94,6 +96,7 @@ for (const [dy, want] of [[-47, 0], [-48, 1], [-65, 1]]) {
   const s = await scene();
   await s.down();
   await s.moveTo(dy);
+  await s.drawn();
   if (dy === -65) await shot(s.page, `swipe/${w}x${h}-armed`);
   const wasArmed = await armed(s.page);
   await s.up();

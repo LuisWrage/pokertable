@@ -26,7 +26,9 @@ interface Options {
 }
 
 /** Seconds he waits before he starts: the cards land first, the winner is shown first. */
-const WAIT: Partial<Record<LessonId, number>> = { hello: 1.4, alone: 1.1, win: 1.1, here: 0.6, farewell: 1.6 };
+const WAIT: Partial<Record<LessonId, number>> = { hello: 1.4, blind: 1.4, cards: 1.4, alone: 1.1, win: 1.1, here: 0.6, suits: 2, farewell: 1.6 };
+/** They follow a "Weiter" at once: they belong to the same moment. */
+const FOLLOWS: ReadonlySet<LessonId> = new Set(['blind', 'cards', 'fold', 'call', 'check', 'raise']);
 /** Shown at least this long (ms), it counts as explained even when the hand has moved on. */
 const TAKEN_IN = 1500;
 const readingTime = ({ title, text }: Words): number => 2600 + 48 * (title.length + text.length);
@@ -38,6 +40,8 @@ export function useLessons({ state, me, fmt, intro, ranked, hold }: Options) {
   const visible = usePageVisible();
   const suitsChosen = useChosenSuitColors() !== null;
   const [lesson, setLesson] = useState<Lesson | null>(null);
+  /** The hand in which the player answered his question. */
+  const [answeredIn, setAnsweredIn] = useState<string | null>(null);
   /** The intro round has done its work: after this hand he shows the way to the next table. */
   const finished = intro && (p.understood || p.hands >= INTRO_HANDS) && !isPlaying(state);
   const speaks = p.on && (finished || (!p.understood && (intro || isNewcomer(p))));
@@ -48,6 +52,7 @@ export function useLessons({ state, me, fmt, intro, ranked, hold }: Options) {
     seen: new Set([...progress.get().seen, ...extra, ...(chosenSuitColors() ? ['suits' as const] : [])]),
     learning: speaks,
     finished,
+    quiet: answeredIn === state.handId,
   });
   const say = (id: LessonId) => {
     if (me) setLesson({ id, words: lessonWords(id, state, me, fmt, ranked), state, since: Date.now() });
@@ -66,11 +71,15 @@ export function useLessons({ state, me, fmt, intro, ranked, hold }: Options) {
   /** Read, or "Weiter": the next thing follows at once when it belongs to the same moment. */
   const finish = () => {
     if (!lesson) return;
-    // "Fertig" without a tap on a picture keeps what is on the table.
-    if (lesson.id === 'suits') chooseSuitColors(chosenSuitColors() ?? 'classic');
-    else progress.explained(lesson.id);
+    if (lesson.id === 'suits') {
+      // "Fertig" without a tap on a picture keeps what is on the table.
+      chooseSuitColors(chosenSuitColors() ?? 'classic');
+      setAnsweredIn(state.handId);
+      return setLesson(null);
+    }
+    progress.explained(lesson.id);
     const next = speaks && !hold ? nextLesson(sceneWith([lesson.id])) : null;
-    if (next && !WAIT[next]) say(next);
+    if (next && FOLLOWS.has(next)) say(next);
     else setLesson(null);
   };
   const done = useEffectEvent(finish);
@@ -103,7 +112,7 @@ export function useLessons({ state, me, fmt, intro, ranked, hold }: Options) {
   }, [current]);
   const timedOut = me?.lastActionLabel?.endsWith('(Zeit)') ? `${state.handId}:${me.lastActionLabel}:${state.street}` : null;
   const sorry = useEffectEvent(() => {
-    if (!speaks || hold) return;
+    if (!speaks || hold || answeredIn === state.handId) return;
     if (running.current) progress.forget([running.current]);
     say('late');
   });

@@ -3,7 +3,7 @@ import { fits, isPlaying, nextLesson, type LessonId, type Scene } from '../src/c
 import type { PublicTableState } from '../shared/types/protocol';
 import { handOver, handState, seatAt } from './support/handState';
 
-const scene = (state: PublicTableState, seen: LessonId[] = [], finished = false): Scene => ({ state, me: state.seats[0]!, seen: new Set(seen), finished, learning: true });
+const scene = (state: PublicTableState, seen: LessonId[] = [], finished = false): Scene => ({ state, me: state.seats[0]!, seen: new Set(seen), finished, learning: true, quiet: false });
 /** What he says at this moment, one thing after the other. */
 const said = (state: PublicTableState, before: LessonId[] = [], finished = false) => {
   const seen = [...before];
@@ -14,7 +14,7 @@ const waiting = (over = {}) => handState({ activeSeatIndex: 3, currentHighBet: 1
 
 describe('what Floppy explains, and when', () => {
   it('greets, then explains blind and own cards while others play, and the buttons on the own turn', () => {
-    expect(said(waiting())).toEqual(['hello', 'suits', 'blind', 'cards']);
+    expect(said(waiting())).toEqual(['hello', 'blind', 'cards']);
     expect(said(handState(), ['hello', 'suits', 'blind', 'cards'])).toEqual(['fold', 'call', 'raise']);
   });
 
@@ -25,7 +25,7 @@ describe('what Floppy explains, and when', () => {
 
   it('puts the own turn first when a clock runs, and leaves out nothing without one', () => {
     expect(said(handState({ turnDeadlineTs: 99 }))[1]).toBe('fold');
-    expect(said(handState())).toEqual(['hello', 'suits', 'blind', 'cards', 'fold', 'call', 'raise']);
+    expect(said(handState())).toEqual(['hello', 'blind', 'cards', 'fold', 'call', 'raise']);
   });
 
   it('waits with everything until he has greeted, and greets only somebody who holds cards', () => {
@@ -36,11 +36,11 @@ describe('what Floppy explains, and when', () => {
   });
 
   it('explains the winning hand and then says that he stays', () => {
-    expect(said(handOver(0, 'Three of a Kind'), ['hello'])).toEqual(['suits', 'win', 'here']);
+    expect(said(handOver(0, 'Three of a Kind'), ['hello'])).toEqual(['win', 'here', 'suits']);
   });
 
   it('explains a pot without a showdown on its own; the winning hand is still to come', () => {
-    expect(said(handOver(3), ['hello'])).toEqual(['suits', 'alone']);
+    expect(said(handOver(3), ['hello'])).toEqual(['alone', 'suits']);
     expect(said(handOver(3, 'Pair'), ['hello', 'suits', 'alone'])).toEqual(['win', 'here']);
   });
 
@@ -50,19 +50,29 @@ describe('what Floppy explains, and when', () => {
     expect(fits('here', scene(handState()))).toBe(true);
   });
 
-  it('asks a player who knows the game only for the card colours, once, and not over a live hand', () => {
-    const knows = (state: PublicTableState, seen: LessonId[] = []) => nextLesson({ ...scene(state, seen), learning: false });
+  it('asks for the card colours once, between two hands or after a fold, never over the own cards', () => {
     const folded = waiting({ seats: [seatAt(0, { status: 'folded', holeCards: null, hasCards: false }), seatAt(1), seatAt(2), seatAt(3)] });
-    expect(knows(waiting())).toBeNull();
-    expect(knows(folded)).toBe('suits');
-    expect(knows(handOver(3))).toBe('suits');
-    expect(knows(folded, ['suits'])).toBeNull();
+    for (const learning of [false, true]) {
+      const asks = (state: PublicTableState, seen: LessonId[] = []) => nextLesson({ ...scene(state, ['hello', 'blind', 'cards', 'alone', ...seen]), learning });
+      expect(asks(waiting())).toBeNull();
+      expect(asks(folded)).toBe('suits');
+      expect(asks(handOver(3))).toBe('suits');
+      // The cards are being turned over, nobody has won yet.
+      expect(asks(handState({ street: 'showdown', activeSeatIndex: null }))).toBeNull();
+      expect(asks(folded, ['suits'])).toBeNull();
+    }
   });
 
-  it('puts the question about the card colours away while the own clock runs', () => {
+  it('puts the question about the card colours away on the own turn', () => {
     expect(fits('suits', scene(handState({ turnDeadlineTs: 99 })))).toBe(false);
-    expect(fits('suits', scene(handState()))).toBe(true);
+    expect(fits('suits', scene(handState()))).toBe(false);
     expect(fits('suits', scene(waiting({ turnDeadlineTs: 99 })))).toBe(true);
+  });
+
+  it('says nothing more in a hand in which he shall be quiet, except goodbye', () => {
+    expect(nextLesson({ ...scene(handOver(0, 'Pair'), ['hello', 'suits']), quiet: true })).toBeNull();
+    expect(nextLesson({ ...scene(handState(), ['hello', 'suits']), quiet: true })).toBeNull();
+    expect(nextLesson({ ...scene(handOver(0, 'Pair'), [], true), quiet: true })).toBe('farewell');
   });
 
   it('says goodbye when the intro round has done its work, and nothing else', () => {
