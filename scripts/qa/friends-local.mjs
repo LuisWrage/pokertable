@@ -3,6 +3,7 @@
  * who answer by themselves.
  *   NO_PROXY=localhost node scripts/qa/friends-local.mjs [tag]
  */
+import { spawnSync } from 'node:child_process';
 import { createServer } from 'vite';
 import { launch, BASE, settle, shot } from './harness.mjs';
 
@@ -125,14 +126,21 @@ const vite = await createServer({ configFile: false, server: { middlewareMode: t
 const { presenceOf } = await vite.ssrLoadModule('/party/social/persona.ts');
 const { SEASON_CAST } = await vite.ssrLoadModule('/shared/competitive/seasonField.ts');
 await vite.close();
-const around = SEASON_CAST.filter((n) => presenceOf(n, Date.now()) === 'online');
-console.log(`     ${around.length} of ${SEASON_CAST.length} are free right now`);
+const free = SEASON_CAST.filter((n) => presenceOf(n, Date.now()) === 'online');
+console.log(`     ${free.length} of ${SEASON_CAST.length} are free right now`);
+// Late at night hardly anybody is: then others are asked as well.
+const around = [...new Set([...free, ...SEASON_CAST])];
+const asking = Date.now();
 await mina.evaluate(async (wanted) => {
   for (const season of wanted) await fetch('/api/social/friends/request', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ref: { season } }) });
 }, around.slice(0, 19));
 check((await socialState(mina)).asked.length > 0, 'simulated players are asked like everybody else');
+// An answer takes minutes, or until they are around again (persona.ts). What they answer stays; only the waiting is skipped, in the local database.
+const sql = `UPDATE friends SET answer_ms = ${Date.now()} WHERE sim_name IS NOT NULL AND answer_ms IS NOT NULL AND since_ms >= ${asking}`;
+const forward = spawnSync(process.execPath, ['node_modules/wrangler/bin/wrangler.js', 'd1', 'execute', 'LEDGER_DB', '--local', '--config', 'wrangler.local.jsonc', '--command', sql], { env: { ...process.env, WRANGLER_SEND_METRICS: 'false' }, encoding: 'utf8' });
+check(forward.status === 0, `their answers come now ${forward.status ? forward.stderr : ''}`);
 let sims = [];
-for (const end = Date.now() + 75_000; Date.now() < end && !sims.some((f) => f.presence === 'online'); await mina.waitForTimeout(3000)) {
+for (const end = Date.now() + 15_000; Date.now() < end && !sims.length; await mina.waitForTimeout(500)) {
   sims = (await socialState(mina)).friends.filter((f) => f.name !== ole.who);
 }
 const later = await socialState(mina);
@@ -140,14 +148,14 @@ console.log(`     friends ${JSON.stringify(sims.map((f) => [f.name, f.presence])
 check(sims.length > 0, 'somebody said yes');
 await settle(mina, 300);
 await shot(mina, `${tag}/5-friends`);
-const free = sims.find((f) => f.presence === 'online');
-if (free) {
-  await mina.locator('[data-qa="friend-row"]').filter({ has: mina.getByText(free.name, { exact: true }) }).locator('[data-qa="row-duel"]').click();
-  await shows(mina.getByText('Herausforderung'), `${free.name} is challenged`);
+const rival = sims.find((f) => f.presence === 'online');
+if (rival) {
+  await mina.locator('[data-qa="friend-row"]').filter({ has: mina.getByText(rival.name, { exact: true }) }).locator('[data-qa="row-duel"]').click();
+  await shows(mina.getByText('Herausforderung'), `${rival.name} is challenged`);
   const came = await mina.waitForURL(/\/room\/CLUB-/, { timeout: 45_000 }).then(() => true, () => false);
-  console.log(`     ${free.name} ${came ? 'accepted' : 'did not'}`);
+  console.log(`     ${rival.name} ${came ? 'accepted' : 'did not'}`);
   if (came) {
-    await shows(mina.locator('[data-qa="seat"]:not(.is-hero)', { hasText: free.name }), `${free.name} sits at the table for two`, 25_000);
+    await shows(mina.locator('[data-qa="seat"]:not(.is-hero)', { hasText: rival.name }), `${rival.name} sits at the table for two`, 25_000);
     await settle(mina, 3000);
     await shot(mina, `${tag}/6-duel`);
   } else await shot(mina, `${tag}/6-refused`);
