@@ -30,6 +30,7 @@ import { KEEPSAKES } from '../shared/challenges/keepsakes';
 import { sanitizeLoadout, type CosmeticLoadout } from '../shared/cosmetics/loadout';
 import { INTRO_HANDS, type IntroProgress } from '../shared/croupier/intro';
 import { forgetFriends } from './friendBook';
+import { forgetHands } from './handShelf';
 import { logFailure } from './logFailure';
 
 type ProviderId = 'google' | 'discord';
@@ -371,6 +372,7 @@ async function deleteMe(c: Ctx, request: Request, events: AccountEvents): Promis
     del('DELETE FROM account_intro WHERE account_id = ?1'),
     del('DELETE FROM account_seasons WHERE account_id = ?1'),
     ...forgetFriends(c.db, s.id),
+    ...forgetHands(c.db, s.id),
     del('DELETE FROM accounts WHERE player_id = ?1'),
     del('DELETE FROM players WHERE id = ?1'),
   ]);

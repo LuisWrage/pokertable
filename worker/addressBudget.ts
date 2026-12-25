@@ -21,6 +21,6 @@ export async function overBudget(request: Request, env: MatchEnv, budget: Budget
 
 /** Everything that writes to the database or opens a lasting connection, a sign-in included. */
 export function isWrite(request: Request, url: URL): boolean {
-  if (!/^\/api\/(account|social)\//.test(url.pathname)) return false;
+  if (!/^\/api\/(account|social|hands)\//.test(url.pathname)) return false;
   return request.method !== 'GET' || url.pathname === '/api/social/live' || url.pathname.startsWith('/api/account/oauth/');
 }

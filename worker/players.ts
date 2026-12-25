@@ -7,6 +7,7 @@ import { SEASON_CAST } from '../shared/competitive/seasonField';
 import { leagueAt } from '../shared/competitive/seasonLeaderboard';
 import type { PlayerProfile, PlayerRef } from '../shared/social/types';
 import { FriendBook, keyOfPerson, relationOf, type FriendRow, type Person } from './friendBook';
+import { D1HandShelf } from './handShelf';
 import type { Main } from './index';
 import { ROOM_CODE } from './partyGate';
 import { D1SeasonBook } from './seasonBook';
@@ -67,17 +68,19 @@ export async function profileOf(env: PlayersEnv, ref: PlayerRef, viewer: string 
     const { rp, career } = await new D1SeasonBook(env.LEDGER_DB).career(id, now);
     return { rp, league: leagueAt(rp, now), career };
   };
+  const album = (id: string) => new D1HandShelf(env.LEDGER_DB).album(id);
   const nobody = { rp: null, league: null, career: null, relation: 'none', friendId: null } as const;
   if (ref === 'me') {
     if (!viewer) return null;
     const me = await env.LEDGER_DB.prepare('SELECT display_name AS name FROM players WHERE id = ?1').bind(viewer).first<{ name: string }>();
-    return me && { ...nobody, name: me.name, kind: 'you', here: null, ...(await ofAccount(viewer)) };
+    return me && { ...nobody, name: me.name, kind: 'you', here: null, ...(await ofAccount(viewer)), hands: await album(viewer) };
   }
   const found = await findPlayer(env, ref, viewer, now);
   if (!found) return null;
   const { name, person, here, row } = found;
   if (!person) return { ...nobody, name, kind: 'guest', here };
   const numbers = person.kind === 'account' ? await ofAccount(person.id) : { rp: person.rp ?? 0, league: leagueAt(person.rp, now), career: careerOf(person.name, now) };
-  if (person.kind === 'account' && person.id === viewer) return { ...nobody, name, kind: 'you', here, ...numbers };
-  return { name, kind: 'player', here, ...numbers, relation: relationOf(row), friendId: row?.id ?? null };
+  if (person.kind === 'account' && person.id === viewer) return { ...nobody, name, kind: 'you', here, ...numbers, hands: await album(viewer) };
+  const relation = relationOf(row);
+  return { name, kind: 'player', here, ...numbers, relation, friendId: row?.id ?? null, ...(relation === 'friend' ? { hands: person.kind === 'account' ? await album(person.id) : [] } : {}) };
 }

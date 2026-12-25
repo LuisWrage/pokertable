@@ -1,5 +1,6 @@
 /** What the server says about players, friends and parties. Shared by both sides. */
 import type { RankId } from '../competitive/tiers';
+import type { AlbumHand } from '../replay/sharedHand';
 import type { Career } from './career';
 
 /** `online`: around and free. `table`: sits in a round right now. */
@@ -29,6 +30,8 @@ export interface PlayerProfile {
   relation: Relation;
   /** Your row about them, once there is one: the key for everything you can do with a friend. */
   friendId: string | null;
+  /** Hands they shared, newest first. Only for themselves and their friends. */
+  hands?: AlbumHand[];
 }
 
 export interface Friend {

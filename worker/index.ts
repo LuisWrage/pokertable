@@ -13,15 +13,19 @@ import { parseCompetitiveRoomCode, type SavedSetup, type SetupStore } from '../p
 import { isIntroRound, isListableCode } from '../shared/utils/tableCodes';
 import type { ServerMessage } from '../shared/types/protocol';
 import PokerRoom, { type RoomHost } from '../party/pokerRoom';
+import type { HandShelf } from '../party/table/keptHands';
 import type { Seated } from '../party/table/model';
 import { CLOSE_CODES, type SeasonBook } from '../party/table/options';
 import { MatchDirectory, bracketOfCode } from './matchDirectory';
 import { checkedResume, opsStatus, poolMismatches, tokenMatches, type OpsResult } from '../party/persistence/ops';
 import { getServerByName } from 'partyserver';
 import { accountsEnabled, handleAccount, sessionAccount } from './accounts';
+import { D1HandShelf } from './handShelf';
 import { KeptBookings } from './keptBookings';
+import { handPage } from './linkPreview';
 import { logFailure } from './logFailure';
 import { bringsRules, gateParty } from './partyGate';
+import { handleHands } from './sharedHands';
 import { D1SeasonBook } from './seasonBook';
 import { forgetSocially, handleSocial, signedOutSocially, type SocialEnv } from './social';
 import { SocialHub } from './socialHub';
@@ -58,7 +62,7 @@ export class Main extends Server<Env> {
       };
       const transport = !!this.env.LEDGER_DB && !!parseCompetitiveRoomCode(this.name);
       this.poker = new PokerRoom(host, this.store,
-        transport ? () => this.ctx.waitUntil(this.wakeTransport()) : undefined, this.setupStore(), this.seasonBook());
+        transport ? () => this.ctx.waitUntil(this.wakeTransport()) : undefined, this.setupStore(), this.seasonBook(), this.handShelf());
       // Recovery after a restart or eviction: pending rows are delivered without waiting for the next hand.
       if (transport) this.ctx.waitUntil(this.wakeTransport());
       // Report rows settled under the wrong pool before the code fixed it (read-only, one log line).
@@ -109,6 +113,19 @@ export class Main extends Server<Env> {
       standing: (id, now) => book.standing(id, now),
       count: (...booking) => awake(bookings.count(...booking)),
       settle: (...booking) => awake(bookings.settle(...booking)),
+    };
+  }
+
+  /** Shared hands. One that is being written keeps the room awake until it is through. */
+  private handShelf(): HandShelf | undefined {
+    if (!this.env.LEDGER_DB) return undefined;
+    const shelf = new D1HandShelf(this.env.LEDGER_DB);
+    return {
+      put: (...hand) => {
+        const written = shelf.put(...hand);
+        this.ctx.waitUntil(written.catch(() => undefined));
+        return written;
+      },
     };
   }
 
@@ -329,9 +346,11 @@ export default {
     // Accounts (Google / Discord sign-in): 404 ACCOUNTS_OFF until the ACCOUNTS var is "on" (needs migration 0008).
     if (url.pathname.startsWith('/api/account/')) return handleAccount(request, env, Date.now(), fetch, { deleted: (id) => forgetSocially(env, id), signedOut: (id) => signedOutSocially(env, id) });
     if (url.pathname === '/api/challenges') return challenges(request, env);
+    if (url.pathname.startsWith('/api/hands/')) return handleHands(request, env.LEDGER_DB, () => (accountsEnabled(env) ? signedIn(request, env) : Promise.resolve(null)));
     if (url.pathname.startsWith('/api/social/') || url.pathname === '/api/players/profile') {
       return handleSocial(request, env, () => (accountsEnabled(env) ? signedIn(request, env) : Promise.resolve(null)));
     }
+    if (url.pathname.startsWith('/hand/')) return handPage(request, url, env.ASSETS, env.LEDGER_DB);
     const gate = async (r: Request, lobby: { className: string; name: string }) => {
       const passed = gateParty(r, lobby);
       if (passed instanceof Response) return passed;
