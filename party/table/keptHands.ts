@@ -76,6 +76,7 @@ export class KeptHands {
         seats: start.seats.map((s) => (tabled.has(s.seat) ? { ...s, cards: tabled.get(s.seat)!, open: 'showdown' as const } : s)),
         actions: hand.actions.map((a) => ({ seat: a.seatIndex, street: a.street, action: a.action, chips: a.amount })),
         board: [...log.board],
+        ...(log.twice ? { twice: { board: log.twice.board, first: log.twice.first.map(seatOf), second: log.twice.second.map(seatOf) } } : {}),
         ...(hand.uncalledReturn ? { back: { seat: seatOf(hand.uncalledReturn.playerId), chips: hand.uncalledReturn.amount } } : {}),
         wins: log.winners.map((w) => ({ seat: seatOf(w.playerId), chips: w.amount, ...(w.handName ? { hand: w.handName } : {}) })),
       },
@@ -169,6 +170,7 @@ export class KeptHands {
       seats: replay.seats.map((s) => ({ ...s, seat: turn(s.seat), ...(hole && s.seat === mine && s.open !== 'showdown' ? { cards: hole } : {}) })).sort((a, b) => a.seat - b.seat),
       actions: replay.actions.map((a) => ({ ...a, seat: turn(a.seat) })),
       ...(replay.back ? { back: { ...replay.back, seat: turn(replay.back.seat) } } : {}),
+      ...(replay.twice ? { twice: { ...replay.twice, first: replay.twice.first.map(turn), second: replay.twice.second.map(turn) } } : {}),
       wins: replay.wins.map((w) => ({ ...w, seat: turn(w.seat) })),
     };
   }

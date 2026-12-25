@@ -48,6 +48,7 @@ export function useEvening(conn: RoomConnection, navigate: Navigate, toLobby: ()
       seats: config.maxSeats,
       timer: config.turnTimerSec,
       fast: !!config.fastPace,
+      runTwice: !!config.runTwice || !!config.tournament,
       tournament: config.tournament?.levelMin ?? null,
       tableSkin: config.tableSkinId,
     });

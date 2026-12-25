@@ -172,6 +172,8 @@ export class Dealing {
       minRaiseTo: cfg.bigBlind * 2,
       rabbitHuntCards: [],
       uncalledReturn: null,
+      twiceOffer: null,
+      twice: null,
       canDealerRevealRemainingBoard: false,
       nextHandAt: null,
       showWindowHandId: null,
@@ -240,20 +242,29 @@ export class Dealing {
         seat.revealSeq = (seat.revealSeq ?? 0) + 1;
       }
     }
-    this.scheduleRunoutStep();
+    if (!this.table.runTwice.ask()) this.runOut();
   }
 
-  private scheduleRunoutStep(): void {
-    const hand = this.table.hand!;
-    if (this.table.state.street === 'river') {
+  runOut(): void {
+    const { runoutStepMs, firstRunHoldMs } = this.table.timings;
+    if (this.table.state.street !== 'river') {
+      this.afterStep(runoutStepMs, () => this.dealNextStreet());
+    } else if (this.table.hand!.twice && !this.table.hand!.twice.first) {
+      // The last card is read before the first half has a winner, and the winner before the cards go.
+      this.afterStep(runoutStepMs, () => {
+        this.table.runTwice.closeFirst();
+      }, () => this.afterStep(firstRunHoldMs, () => this.table.runTwice.openSecond()));
+    } else {
       this.table.handEnd.showdown();
-      return;
     }
-    const handId = hand.handId;
-    this.table.clock.schedule(this.table.timings.runoutStepMs, () => {
+  }
+
+  private afterStep(ms: number, step: () => void, next: () => void = () => this.runOut()): void {
+    const { handId } = this.table.hand!;
+    this.table.clock.schedule(ms, () => {
       if (this.table.hand?.handId !== handId || this.table.hand.phase !== 'runout') return;
-      this.dealNextStreet();
-      this.scheduleRunoutStep();
+      step();
+      next();
       this.table.view.broadcast();
     });
   }

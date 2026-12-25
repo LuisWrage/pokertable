@@ -32,7 +32,7 @@ const number = (n: number) => ({ value: n, label: <span className="lc-num">{n}</
  * always works; the table above shows blinds, seats and stack while they change.
  */
 export default function TableSetupForm({ setup, tableSkin, opening, hostName, asksName, onHostName, problem, onChange, onBack, onCreate }: Props) {
-  const { stake, seats, stackBB, timer, password, isPublic, threeCards, fast, start } = setup;
+  const { stake, seats, stackBB, timer, password, isPublic, threeCards, fast, runTwice, start } = setup;
   const tournament = tournamentOf(setup);
   const [moreOpen, setMoreOpen] = useState(false);
   const listRef = useRef<HTMLDivElement>(null);
@@ -182,6 +182,16 @@ export default function TableSetupForm({ setup, tableSkin, opening, hostName, as
                   value={fast}
                   onChange={(on) => onChange({ fast: on })}
                   options={[{ value: false, qa: 'pace-normal', label: 'Normal' }, { value: true, qa: 'pace-fast', label: 'Schneller' }]}
+                />
+              </SetupRow>
+            )}
+            {!isPublic && !tournament && (
+              <SetupRow label="Bei All-In" id="setup-twice" note="wenn alle wollen">
+                <ChoiceRail
+                  labelledBy="setup-twice"
+                  value={runTwice}
+                  onChange={(on) => onChange({ runTwice: on })}
+                  options={[{ value: false, qa: 'twice-off', label: 'Einmal' }, { value: true, qa: 'twice-on', label: 'Auch zweimal' }]}
                 />
               </SetupRow>
             )}

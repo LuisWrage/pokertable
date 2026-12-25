@@ -26,6 +26,10 @@ export interface TableTimings {
   dealChoiceMs: number;
   /** Three-card hand: time to lay one card down. */
   discardMs: number;
+  /** All-in: how long everybody has to agree to a second board. */
+  runTwiceMs: number;
+  /** Two boards: how long the winner of the first one is read. */
+  firstRunHoldMs: number;
   /** Fixed bot think time (tests). null = human-like 600–1650 ms from computeBotThinkDelayMs. */
   botThinkMs: number | null;
   /** Override seat arrivals for deterministic tests. null uses the table pacing rules. */
@@ -53,6 +57,8 @@ export const DEFAULT_TIMINGS: TableTimings = {
   rabbitHuntHoldMs: 5000,
   dealChoiceMs: 3000,
   discardMs: 10_000,
+  runTwiceMs: 8000,
+  firstRunHoldMs: 3000,
   botThinkMs: null,
   botArrivalMs: null,
   afkFastFoldMs: 250,

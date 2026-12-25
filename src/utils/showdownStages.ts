@@ -143,7 +143,7 @@ export function stageRunoutStart(prev: PublicTableState | null, next: PublicTabl
     if (!s || !p || p.playerId !== s.playerId) return s;
     return { ...s, holeCards: p.holeCards, shownCardIndices: p.shownCardIndices, revealSeq: p.revealSeq };
   });
-  const action: PublicTableState = { ...next, seats: holdReturn(prev, next, seats) };
+  const action: PublicTableState = { ...next, twiceOffer: null, seats: holdReturn(prev, next, seats) };
   const sweepEnd = motionEnd(prev, action);
   return [
     { phase: 'action', atMs: 0, state: action },

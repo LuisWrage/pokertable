@@ -49,6 +49,7 @@ export class HostControls {
       this.table.dealing.scheduleAutoStart();
     }
     this.table.threeCards.followPause();
+    this.table.runTwice.followPause();
     this.table.tournament.followPause();
   }
 

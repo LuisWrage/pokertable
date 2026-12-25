@@ -21,6 +21,8 @@ export interface HandReplay {
   seats: ReplaySeat[];
   actions: ReplayAction[];
   board: CardCode[];
+  /** The board came twice: this is the first one, `board` the second, and the seats that took each half. */
+  twice?: { board: CardCode[]; first: number[]; second: number[] };
   /** Board cards uncovered after a hand that ended early. */
   rabbit?: CardCode[];
   /** Chips nobody had called, handed back when the betting closed. */
@@ -68,7 +70,7 @@ export interface ReplayFrame {
   mark: ReplayStreet | 'end';
 }
 
-const HOLD = { deal: 2_400, action: 1_250, street: 2_000, runout: 2_300, allInCalled: 2_600, afterShow: 2_600, end: 4_500 } as const;
+const HOLD = { deal: 2_400, action: 1_250, street: 2_000, runout: 2_300, allInCalled: 2_600, afterShow: 2_600, half: 3_000, end: 4_500 } as const;
 const STREETS: readonly ReplayStreet[] = ['preflop', 'flop', 'turn', 'river'];
 const CARDS_ON: Record<ReplayStreet, number> = { preflop: 0, flop: 3, turn: 4, river: 5 };
 const playerOf = (seat: number) => `seat-${seat}`;
@@ -172,7 +174,19 @@ export function replayFrames(r: HandReplay): ReplayFrame[] {
     // All in: the hands lie open and the board runs out. The last card comes together with the result.
     for (const s of r.seats) if (s.open === 'showdown' && !contrib.get(s.seat)!.folded) uncover(s).shownCardIndices = [0, 1];
     push(HOLD.allInCalled, lastStreet, closed);
-    for (const street of STREETS.slice(STREETS.indexOf(lastStreet) + 1, -1)) push(HOLD.runout, street, boardOf(street));
+    const missing = STREETS.slice(STREETS.indexOf(lastStreet) + 1);
+    if (r.twice) {
+      const { board, first } = r.twice;
+      const live = r.seats.filter((s) => s.open === 'showdown' && !contrib.get(s.seat)!.folded);
+      const madeBy = new Map(live.map((s) => [s.seat, evaluateHand([...(s.cards as CardCode[]), ...board]).name]));
+      for (const street of missing) push(HOLD.runout, street, { street, board: board.slice(0, CARDS_ON[street]), twice: { run: 1, winners: null } });
+      for (const [seat, hand] of madeBy) seats.get(seat)!.lastActionLabel = hand;
+      const winners = first.map((seat) => ({ playerId: playerOf(seat), name: r.seats.find((s) => s.seat === seat)!.name, hand: madeBy.get(seat)! }));
+      push(HOLD.half, 'river', { twice: { run: 1, winners } });
+      for (const seat of madeBy.keys()) seats.get(seat)!.lastActionLabel = undefined;
+      push(HOLD.runout, lastStreet, { ...boardOf(lastStreet), twice: { run: 2, winners } });
+    }
+    for (const street of missing.slice(0, -1)) push(HOLD.runout, street, boardOf(street));
     closed = {};
   }
 
@@ -220,6 +234,7 @@ function logOf(r: HandReplay, handId: string, showdown: boolean, contrib: Readon
     handId, timestamp: r.at, summary: '', sawFlop: r.board.length > 0, rakeCollected: 0, winnerNet,
     winners: r.wins.map((w) => ({ playerId: playerOf(w.seat), name: nameOf(w.seat), amount: w.chips, ...(w.hand ? { handName: w.hand } : {}) })),
     board: r.board,
+    ...(r.twice ? { twice: { board: r.twice.board, first: r.twice.first.map(playerOf), second: r.twice.second.map(playerOf) } } : {}),
     revealedHands: tabled.map((s) => ({ seatIndex: s.seat, playerId: playerOf(s.seat), playerName: s.name, cards: s.cards!, isWinner: r.wins.some((w) => w.seat === s.seat) })),
     ...(r.back ? { uncalledReturn: { playerId: playerOf(r.back.seat), amount: r.back.chips } } : {}),
     actions: [],

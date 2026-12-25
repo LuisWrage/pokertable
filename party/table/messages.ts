@@ -92,6 +92,9 @@ export class Messages {
       case 'game:discard':
         this.table.threeCards.handleDiscard(connId, seated, msg);
         break;
+      case 'table:runTwice':
+        this.table.runTwice.handleAnswer(connId, seated, msg);
+        break;
       case 'hand:list':
         this.table.keptHands.sendList(connId, seated);
         return; // nothing at the table changes

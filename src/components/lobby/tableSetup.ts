@@ -24,6 +24,8 @@ export interface TableSetup {
   threeCards: boolean;
   /** Private table: shorter pauses between the hands. */
   fast: boolean;
+  /** Private table: after an all-in everybody in the hand may agree to a second board. */
+  runTwice: boolean;
   /** Private table: a tournament whose blinds rise every so many minutes. Null: people come, go and buy in as they like. */
   tournament: LevelMinutes | null;
   /** Private table for another day, as the value of an input for date and time. Empty: now. */
@@ -48,6 +50,7 @@ export const DEFAULT_SETUP: TableSetup = {
   isPublic: false,
   threeCards: false,
   fast: false,
+  runTwice: true,
   tournament: null,
   start: '',
 };
@@ -81,6 +84,9 @@ export function activePassword(setup: TableSetup): string {
 
 /** A rule of public tables only, whatever was switched on before. */
 export const hasThreeCards = (setup: TableSetup): boolean => setup.isPublic && setup.threeCards;
+
+/** Strangers are not kept waiting for it, and a tournament pays places, not halves. */
+export const asksTwice = (setup: TableSetup): boolean => !setup.isPublic && !setup.tournament && setup.runTwice;
 
 /** Friends agree on the pace; strangers at a public table keep the pause they know. */
 export const isFast = (setup: TableSetup): boolean => !setup.isPublic && setup.fast;

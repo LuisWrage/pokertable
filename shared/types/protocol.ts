@@ -41,6 +41,8 @@ export interface RoomConfig {
   tournament?: { levelMin: LevelMinutes };
   /** "Schneller" at a private table: shorter pauses between the hands. Set by its creator, switched live by the host. */
   fastPace?: boolean;
+  /** Private tables: after an all-in everybody in the hand may agree to lay the missing board cards down twice. */
+  runTwice?: boolean;
   /**
    * Table skin of a table made by a player, private or public: what its creator chose, checked by the server and fixed when the table is made.
    * Everybody sees this one. Absent: the house table, as in every built-in public round and every Competitive table.
@@ -156,6 +158,8 @@ export interface HandLogEntry {
   winnerNet?: Record<string, number>;
   winners: Array<{ playerId: string; name: string; amount: number; handName?: string }>;
   board: CardCode[];
+  /** The board came twice: `board` is the second one, this is the first, and who won which half (player ids). */
+  twice?: { board: CardCode[]; first: string[]; second: string[] };
   /**
    * Hole cards of the winners that were LEGALLY revealed, keyed by winner playerId (split pot: one entry per
    * winner). Showdown: both cards. Win without showdown: absent until the winner shows in the post-hand window
@@ -286,6 +290,10 @@ export interface PublicTableState {
   dealChoice?: { seatIndex: number; playerId: string; deadlineTs: number | null } | null;
   /** Three-card hand before the betting: everybody lays one card down until `deadlineTs`, else the weakest one goes. */
   discard?: { deadlineTs: number | null } | null;
+  /** All-in at a table with `config.runTwice`: who has not said yet whether the board comes twice. No answer until then is a no. */
+  twiceOffer?: { deadlineTs: number | null; waiting: string[] } | null;
+  /** The board comes twice. `winners`: who took the first half, null until that is known. */
+  twice?: { run: 1 | 2; winners: Array<{ playerId: string; name: string; hand: string }> | null } | null;
   /** Private tables, from the first finished hand on. */
   evening?: Evening;
   /** Tables with `config.tournament`, from the first deal on. */
@@ -351,6 +359,8 @@ export type ClientMessage =
   | { type: 'admin:pause'; paused: boolean }
   | { type: 'admin:approveRebuy'; playerId: string; approved: boolean }
   | { type: 'admin:setPace'; fast: boolean }
+  /** All-in, while `twiceOffer` waits for this player. */
+  | { type: 'table:runTwice'; handId: string; twice: boolean }
   | { type: 'admin:updateBlinds'; smallBlind: number; bigBlind: number }
   | { type: 'admin:forceSitOut'; playerId: string }
   | { type: 'admin:kick'; playerId: string }

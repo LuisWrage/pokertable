@@ -203,6 +203,8 @@ export interface HandState {
   publicBoardAtLock?: CardCode[];
   /** `discard`: a three-card hand before the betting, somebody still holds three. */
   phase: 'discard' | 'betting' | 'runout' | 'complete';
+  /** Everybody agreed to lay the missing board cards down twice: the board they share, and what the first time brought. */
+  twice?: { street: BettingStreet; board: CardCode[]; first: { board: CardCode[]; scores: Map<string, number>; names: Map<string, string> } | null };
   /** Dealt with three cards. */
   threeCards: boolean;
   reachedShowdown: boolean;

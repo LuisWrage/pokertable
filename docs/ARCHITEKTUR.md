@@ -151,6 +151,14 @@ Stände noch einmal bekommt (`shared/replay/handReplay.ts`). Abgespielt wird des
 - **Die Seite** (`src/components/replay/DailyPage.tsx`) spielt die Hand am echten Tisch bis zur Entscheidung. Es gibt nichts zu
   gewinnen und keine Serie, die reißen kann.
 
+## Bei All-In zweimal austeilen
+
+An privaten Tischen mit `config.runTwice` (im Formular voreingestellt, nicht im Turnier) fragt der Server nach einem All-In alle, die
+noch in der Hand sind (`party/table/runTwice.ts`). Sagen alle innerhalb von 8 Sekunden ja, kommen die fehlenden Karten zweimal, vom
+selben Stapel. Jedes Mal geht es um die Hälfte jedes Pots, ein einzelner Chip gehört zum ersten Mal. Bezahlt und gebucht wird die Hand
+einmal am Ende. `lastHandLog.board` ist der zweite Tisch, `lastHandLog.twice` der erste und wer welche Hälfte gewonnen hat. Eine
+geteilte Hand zeigt beide. Prüfen: `tests/runTwice.test.ts`, `node scripts/qa/run-twice-local.mjs [WxH] [WxH]`.
+
 ## Turnier am privaten Tisch
 
 „Tisch erstellen“, „Spiel: Turnier“ gibt dem privaten Tisch feste Regeln (`shared/tournament/rules.ts`): alle beginnen mit 1.500 Chips,

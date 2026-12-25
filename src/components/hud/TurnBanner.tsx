@@ -2,6 +2,7 @@ import { AnimatePresence, motion } from 'framer-motion';
 import { useReducedMotion } from '../../hooks/useReducedMotion';
 import type { ChallengeSteps } from '../../hooks/useRoomConnection';
 import type { PublicTableState } from '../../../shared/types/protocol';
+import { germanHandLabel } from '../../../shared/utils/handNames';
 import { isPublicTable } from '../../../shared/utils/tableCodes';
 import { winnerLine } from '../../utils/winnerLine';
 import ChallengeNote from './ChallengeNote';
@@ -45,6 +46,18 @@ function bannerFor(state: PublicTableState, mySeatIndex: number | null, showPaus
     const mine = mySeatIndex !== null ? state.seats[mySeatIndex] : null;
     if (mine?.threeCards) return { key: `hero-discard-${state.handId}`, parts: ['Leg eine Karte weg'], tone: 'hero' };
     return { key: `opp-discard-${state.handId}`, parts: ['Alle legen eine Karte weg'], tone: 'quiet' };
+  }
+  if (state.twiceOffer && !state.isPaused) {
+    const mine = mySeatIndex !== null ? state.seats[mySeatIndex] : null;
+    if (mine && state.twiceOffer.waiting.includes(mine.playerId)) return { key: `hero-twice-${state.handId}`, parts: ['Zweimal austeilen?'], tone: 'hero' };
+    return { key: `opp-twice-${state.handId}`, parts: ['Zweimal austeilen?'], tone: 'quiet' };
+  }
+  if (state.twice && state.street !== 'showdown') {
+    const { run, winners } = state.twice;
+    if (run === 2) return { key: `twice-2-${state.handId}`, parts: ['Zweites Mal'], tone: 'phase' };
+    if (!winners) return { key: `twice-1-${state.handId}`, parts: ['Erstes Mal'], tone: 'phase' };
+    const who = winners.map((w) => (w.playerId === (mySeatIndex !== null ? state.seats[mySeatIndex]?.playerId : null) ? 'du' : w.name)).join(' und ');
+    return { key: `twice-half-${state.handId}`, parts: [`Halber Pot: ${who}`, ` · ${germanHandLabel(winners[0].hand)}`], tone: 'result' };
   }
   if (state.street === 'showdown') return { key: `sd-${state.handId}`, parts: ['Showdown'], tone: 'phase' };
   // Everybody who sits, and every private or competitive table, reads this on the cloth already.

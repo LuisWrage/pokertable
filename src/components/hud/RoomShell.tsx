@@ -40,6 +40,7 @@ import PasswordGate from './PasswordGate';
 import RoomGate from './RoomGate';
 import TableGate from './TableGate';
 import ToastStack from './ToastStack';
+import TwiceChoice, { choosesTwice } from './TwiceChoice';
 import { choosesDeal, DealChoice, DiscardNote } from './ThreeCardPrompts';
 import TurnBanner from './TurnBanner';
 import TomatoButton from './TomatoButton';
@@ -321,7 +322,7 @@ export default function RoomShell({ roomCode, inviteKey, navigate }: Props) {
     if (seatedHere) arrived();
   }, [seatedHere]);
   const croupierAway =
-    !!state?.dealChoice || !!state?.discard || stickersOpen || ledgerOpen || adminOpen || rankingOpen || exitOpen || !!afkTarget || !!playerWindow || !!inviteFriends || sharing.open || joinSeat !== null || busted || (mobilePortrait && (raiseOpen || !!tomato.charge));
+    !!state?.dealChoice || !!state?.discard || !!state?.twiceOffer || stickersOpen || ledgerOpen || adminOpen || rankingOpen || exitOpen || !!afkTarget || !!playerWindow || !!inviteFriends || sharing.open || joinSeat !== null || busted || (mobilePortrait && (raiseOpen || !!tomato.charge));
   const croupier = state && me && (
     <ErrorBoundary instead={null}>
       <Suspense fallback={null}>
@@ -538,6 +539,8 @@ export default function RoomShell({ roomCode, inviteKey, navigate }: Props) {
             <div className="m-reveal">{afterHand}</div>
           ) : choosesDeal(state, me) ? (
             <DealChoice state={state} send={send} place="phone" />
+          ) : choosesTwice(state, me) ? (
+            <TwiceChoice state={state} send={send} place="phone" />
           ) : discardNote ? (
             discardNote
           ) : me ? (
@@ -645,8 +648,9 @@ export default function RoomShell({ roomCode, inviteKey, navigate }: Props) {
       {toasts}
 
       {choosesDeal(state, me) && <DealChoice state={state} send={send} place={column ? 'column' : 'console'} />}
+      {choosesTwice(state, me) && <TwiceChoice state={state} send={send} place={column ? 'column' : 'console'} />}
       {column && discardNote && <div className="kyoto-col-note">{discardNote}</div>}
-      {me && !busted && <ActionConsole state={state} me={me} showBB={showBB} column={column} />}
+      {me && !busted && !state.twiceOffer && <ActionConsole state={state} me={me} showBB={showBB} column={column} />}
       {column && <div className="kyoto-col-reveal">{afterHand}</div>}
       {!flat && <ChipLeaderboard state={state} mySeatIndex={mySeatIndex} showBB={showBB} />}
       {flat && (

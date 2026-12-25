@@ -38,6 +38,8 @@ export interface CreateParams {
   threeCardRule?: boolean;
   /** Private table: shorter pauses between the hands. */
   fastPace?: boolean;
+  /** Private table: an all-in may be dealt twice. */
+  runTwice?: boolean;
   /** Private table: a tournament, minutes per level. */
   tournamentMin?: number;
   /** The table skin everybody there sees. Absent: the house table. */
@@ -70,6 +72,7 @@ export function connectQuery(room: string, inviteKey?: string): Record<string, s
     if (create.visibility) q.vis = create.visibility;
     if (create.threeCardRule) q.three = '1';
     if (create.fastPace) q.fast = '1';
+    if (create.runTwice) q.twice = '1';
     if (create.tournamentMin) q.turnier = String(create.tournamentMin);
     if (create.tableSkinId) q.skin = create.tableSkinId;
     if (create.creator) q.creator = create.creator;

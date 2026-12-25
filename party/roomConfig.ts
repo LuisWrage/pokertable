@@ -22,6 +22,7 @@ export interface RoomSetupInput {
   /** Public table (query `three=1`): the dealer chooses two or three hole cards before every hand. */
   threeCardRule?: boolean;
   fastPace?: boolean;
+  runTwice?: boolean;
   /** Private table (query `turnier=3`): a tournament whose blinds rise every so many minutes. */
   tournamentMin?: number;
   /** Query `skin`: table skin of its creator, as the browser named it. Checked in `buildRoomConfig`. */
@@ -122,6 +123,7 @@ export function parseSetupFromQuery(params: Record<string, string | undefined>):
     visibility: toVisibility(pick('vis', 'visibility')),
     threeCardRule: toBool(pick('three', 'threeCardRule')),
     fastPace: toBool(pick('fast', 'fastPace')),
+    runTwice: toBool(pick('twice', 'runTwice')),
     tournamentMin: toInt(pick('turnier', 'tournamentMin')),
     tableSkinId: pick('skin', 'tableSkinId'),
     inviteKey: normalizeInviteKey(pick('inv', 'inviteKey')),
@@ -144,6 +146,7 @@ export function parseSetupFromJson(body: unknown): RoomSetupInput | null {
     visibility: toVisibility(b.visibility ?? b.vis),
     threeCardRule: toBool(b.threeCardRule ?? b.three),
     fastPace: toBool(b.fastPace ?? b.fast),
+    runTwice: toBool(b.runTwice),
     tournamentMin: toInt(b.tournamentMin ?? b.turnier),
     tableSkinId: b.tableSkinId ?? b.skin,
     inviteKey: normalizeInviteKey(b.inviteKey ?? b.inv),
@@ -176,6 +179,7 @@ export function buildRoomConfig(roomCode: string, input: RoomSetupInput | null):
     ...(input?.visibility === 'public' ? { visibility: 'public' as const } : {}),
     ...(input?.visibility === 'public' && input.threeCardRule === true ? { threeCardRule: true } : {}),
     ...(input?.visibility !== 'public' && input?.fastPace === true ? { fastPace: true } : {}),
+    ...(input?.visibility !== 'public' && input?.runTwice === true ? { runTwice: true } : {}),
     ...(levelMin ? { tournament: { levelMin } } : {}),
     ...(tableSkinId === DEFAULT_TABLE_SKIN ? {} : { tableSkinId }),
   };

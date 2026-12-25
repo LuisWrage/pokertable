@@ -43,6 +43,8 @@ export function tableStateCues(prev: PublicTableState, next: PublicTableState, m
     return cues;
   }
 
+  if (next.twiceOffer && !prev.twiceOffer && mySeatIndex !== null && next.twiceOffer.waiting.includes(next.seats[mySeatIndex]?.playerId ?? '')) return [{ name: 'turnChime', at: 0 }];
+
   const added = next.board.length - prev.board.length;
   if (added > 0) {
     // The street bets are swept into the pot first (BoardSlots waits the same time), then the cards glide in and turn.

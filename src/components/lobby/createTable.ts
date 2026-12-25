@@ -6,7 +6,7 @@ import { openOwnTable } from '../../room/ownTable';
 import { saveCreateParams, type CreateParams } from '../../room/roomSession';
 import { randomCode } from '../../../shared/utils/randomCode';
 import { recordRecentRoom } from '../../utils/recentRooms';
-import { activePassword, blindsLabel, hasThreeCards, isFast, startOf, tableSkinFor, tournamentOf, type TableSetup } from './tableSetup';
+import { activePassword, asksTwice, blindsLabel, hasThreeCards, isFast, startOf, tableSkinFor, tournamentOf, type TableSetup } from './tableSetup';
 
 /** `lasting`: for a planned evening. */
 export async function createTable(setup: TableSetup, lasting = false): Promise<string> {
@@ -26,6 +26,7 @@ export async function createTable(setup: TableSetup, lasting = false): Promise<s
     visibility: setup.isPublic ? 'public' : 'private',
     ...(hasThreeCards(setup) ? { threeCardRule: true } : {}),
     ...(tournamentMin ? { tournamentMin } : {}),
+    ...(asksTwice(setup) ? { runTwice: true } : {}),
     ...(isFast(setup) ? { fastPace: true } : {}),
     ...(tableSkinId === DEFAULT_TABLE_SKIN ? {} : { tableSkinId }),
     ...(inviteKey ? { inviteKey } : {}),

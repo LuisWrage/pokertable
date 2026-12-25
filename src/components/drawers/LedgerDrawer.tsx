@@ -310,16 +310,16 @@ export default function LedgerDrawer({ open, onClose, state, me, send, onLeave, 
                 })}
               </div>
             )}
-            {log.board.length > 0 && (
-              <div className="kyoto-ledger-board">
-                <span className="kyoto-ledger-label is-board">Tisch</span>
+            {[...(log.twice ? [log.twice.board] : []), log.board].map((board, i) => board.length > 0 && (
+              <div className="kyoto-ledger-board" key={i}>
+                <span className="kyoto-ledger-label is-board">{log.twice ? (i ? 'Zweites Mal' : 'Erstes Mal') : 'Tisch'}</span>
                 <div className="kd-board">
-                  {log.board.map((c) => (
+                  {board.map((c) => (
                     <CardFace key={c} code={c} alt={germanCardName(c)} />
                   ))}
                 </div>
               </div>
-            )}
+            ))}
             <p className="kd-last-meta">
               {showdown ? 'Showdown' : 'Ohne Showdown'} · {actionCountLabel(log.actions.length)}
             </p>

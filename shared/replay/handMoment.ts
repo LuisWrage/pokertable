@@ -52,9 +52,12 @@ export function momentOf(r: HandReplay): HandMoment | null {
   if (folded.has(0)) return null;
   const won = net > 0;
   const hole = bothCards(me);
-  const own = hole && r.board.length >= 3 ? evaluateHand([...hole, ...r.board]) : null;
+  const on = (board: CardCode[]) => (hole && board.length >= 3 ? evaluateHand([...hole, ...board]) : null);
+  const [once, first] = [on(r.board), r.twice ? on(r.twice.board) : null];
+  // The board came twice: the better of the two hands is the one to tell.
+  const own = first && first.score > once!.score ? first : once;
 
-  if (won && showdown && hole && own && r.board.length === 5) {
+  if (won && showdown && hole && own && r.board.length === 5 && !r.twice) {
     const others = r.seats.filter((s) => s.seat !== 0 && !folded.has(s.seat)).map(bothCards).filter((cards) => cards !== null);
     const beforeRiver = (cards: CardCode[]) => evaluateHand([...cards, ...r.board.slice(0, 4)]);
     const mine = beforeRiver(hole);

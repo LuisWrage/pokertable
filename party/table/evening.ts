@@ -31,7 +31,8 @@ export class Evening {
     const [winner] = log.winners;
     if (!winner) return;
     const cards = log.revealedHands?.find((h) => h.playerId === winner.playerId)?.cards.filter((c): c is CardCode => c !== null);
-    const five = cards?.length === 2 && log.board.length === 5 ? bestFive(cards, log.board) : null;
+    const board = log.twice && !log.twice.second.includes(winner.playerId) ? log.twice.board : log.board;
+    const five = cards?.length === 2 && board.length === 5 ? bestFive(cards, board) : null;
     const strength = five ? Math.max(0, evaluateHand(five).category - FULL_HOUSE + 1) : 0;
     const worth = winner.amount / hand.bigBlind + strength * STRONG_HAND_BB;
     if (worth <= this.bestWorth) return;
