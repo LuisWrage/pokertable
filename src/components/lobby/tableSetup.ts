@@ -23,6 +23,8 @@ export interface TableSetup {
   threeCards: boolean;
   /** Private table: shorter pauses between the hands. */
   fast: boolean;
+  /** Private table for another day, as the value of an input for date and time. Empty: now. */
+  start: string;
   /** Chosen for this table only. Absent: the one worn in the Atelier. */
   tableSkin?: TableSkinId;
 }
@@ -43,7 +45,11 @@ export const DEFAULT_SETUP: TableSetup = {
   isPublic: false,
   threeCards: false,
   fast: false,
+  start: '',
 };
+
+/** When a planned evening begins, null: the table is for now. */
+export const plannedStart = (setup: TableSetup): number | null => (!setup.isPublic && setup.start ? new Date(setup.start).getTime() : null);
 
 export const blindsLabel = (stake: StakePreset) => `${stake.smallBlind}/${stake.bigBlind}`;
 

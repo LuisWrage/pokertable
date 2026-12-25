@@ -95,3 +95,28 @@
   .qr-window { flex-direction: row; max-width: 520px; text-align: left; }
   .qr-words { align-items: flex-start; }
 }
+
+/* ---------- A planned evening (/abend/:id) ---------- */
+/* Question, answers and the small ways below them take the same room, so the table stands still. */
+.m-room.is-replay:has(.evening-dock) { --m-dock-h: 172px; }
+.evening-dock { justify-content: center; }
+.evening-dock .kd-btn { text-decoration: none; }
+.evening-date { display: flex; flex-direction: column; align-items: center; gap: 2px; text-align: center; white-space: nowrap; font-family: var(--font-ui); font-size: var(--text-14); color: var(--ink-soft); text-shadow: var(--text-shadow-soft); }
+.evening-date strong { font-size: 26px; font-weight: 700; line-height: 1.15; letter-spacing: -0.01em; font-variant-numeric: tabular-nums; color: var(--washi-bright); }
+.evening-date.is-off strong { text-decoration: line-through; color: var(--ink-soft); }
+/* Low and wide there is one line of free cloth between the board and the ring. */
+@media (max-height: 520px) and (orientation: landscape) {
+  .evening-date { flex-direction: row; align-items: baseline; gap: 8px; }
+  .evening-date strong { font-size: var(--text-20); }
+}
+.evening-move { display: contents; }
+.evening-field { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 48px; margin: 0 8px; border-bottom: 1px solid var(--line-strong); font-size: var(--text-14); color: var(--ink-secondary); }
+.evening-field:focus-within { border-bottom-color: var(--ivory-36); }
+.evening-field input { min-width: 0; height: 44px; padding: 0; border: 0; background: none; color: var(--washi-bright); color-scheme: dark; font-family: var(--font-ui); font-size: var(--text-16); text-align: right; }
+.evening-field input:focus { outline: none; }
+.evening-more { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; column-gap: 24px; font-size: var(--text-14); color: var(--ink-secondary); }
+.evening-more button { min-height: 44px; padding: 0 4px; border: 0; background: none; color: var(--ink-soft); font-family: var(--font-ui); font-size: var(--text-14); text-decoration: underline; text-decoration-color: var(--line-strong); text-underline-offset: 4px; }
+.evening-more button:hover:not(:disabled) { color: var(--washi-bright); }
+.kyoto-col .evening-field { flex-direction: column; align-items: stretch; gap: 0; margin: 0; }
+.kyoto-col .evening-field input { width: 100%; text-align: left; }
+.kyoto-col .evening-more { flex-direction: column; }

@@ -83,7 +83,7 @@ export async function eveningPage(request: Request, url: URL, assets: SiteFiles,
     ? await new EveningBook(db).get(id, null).catch((err: unknown) => (logFailure('evening_preview_failed', err), null)) : null;
   return page(request, assets, evening && {
     title: evening.cancelled ? 'Der Pokerabend ist abgesagt' : `Pokerabend mit ${evening.host}`,
-    description: `${startsAt.format(evening.startMs)} Uhr, Blinds ${evening.sb} / ${evening.bb}, ${evening.coming.length} von ${evening.seats} sind dabei. Sag zu oder ab.`,
+    description: `${startsAt.format(evening.startMs)} Uhr, Blinds ${evening.sb} / ${evening.bb}, ${evening.coming.length} von ${evening.seats} Plätzen vergeben. Sag zu oder ab.`,
     image: '/og-share.jpg',
   });
 }

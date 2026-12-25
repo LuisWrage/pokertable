@@ -1,6 +1,6 @@
 /** What this browser remembers about a table: who it is there, which seat it had, how it opened it. */
 import type { TableSkinId } from '../../shared/cosmetics/loadout';
-import { deviceStore, readObject, tabStore } from '../utils/browserStorage';
+import { deviceStore, readObject, tabStore, type KeyValueStorage } from '../utils/browserStorage';
 
 export const NAME_KEY = 'pokerclub:name';
 
@@ -49,14 +49,16 @@ export interface CreateParams {
 const createKey = (room: string) => `pokerclub:create:${room}`;
 const passwordKey = (room: string) => `pokerclub:pw:${room}`;
 
-export const saveCreateParams = (room: string, p: CreateParams) => tabStore.setItem(createKey(room), JSON.stringify(p));
+/** `lasting`: the table is for another day, its creator comes back in another tab. */
+export const saveCreateParams = (room: string, p: CreateParams, lasting = false) => (lasting ? deviceStore : tabStore).setItem(createKey(room), JSON.stringify(p));
 export const savePassword = (room: string, password: string) => tabStore.setItem(passwordKey(room), password);
 export const clearPassword = (room: string) => tabStore.removeItem(passwordKey(room));
 
 /** Query of a table connection: identity, password and, for its creator, the settings. */
 export function connectQuery(room: string, inviteKey?: string): Record<string, string> {
   const q: Record<string, string> = {};
-  const create = readObject<CreateParams>(tabStore, createKey(room), (c) => typeof c.sb === 'number' && typeof c.bb === 'number');
+  const known = (store: KeyValueStorage) => readObject<CreateParams>(store, createKey(room), (c) => typeof c.sb === 'number' && typeof c.bb === 'number');
+  const create = known(tabStore) ?? known(deviceStore);
   if (create) {
     q.sb = String(create.sb);
     q.bb = String(create.bb);

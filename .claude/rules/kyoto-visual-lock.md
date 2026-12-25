@@ -150,3 +150,5 @@ Judge looks only by screenshots (`scripts/qa/gallery.mjs`), never by reading the
 - The waiting table asks people over in the middle of the cloth: link and QR code, clear of stools and board.
 - "Heute" holds only things that exist, most urgent first, and never pushes the table out of the lobby: two lines, one on a short phone, none on a small phone on its side.
 - The hand of the day and a shared hand use the real table and the dock of a player. Question and result take the same room, so the table never moves. Right and wrong are words and the croupier's face, never red or green. No reward, no streak.
+- A planned evening is the real table with its date on the free cloth: whoever says yes takes a stool, the free ones carry a plus. The dock asks one thing at a time; calendar, reminder and taking back are quieter than the one light button.
+- Notifications are off until somebody switches them on, one line per kind in the account, no window that asks for them. Where a browser cannot, a sentence says what to do instead of a dead switch.

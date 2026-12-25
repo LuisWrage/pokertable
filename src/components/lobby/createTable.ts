@@ -8,7 +8,8 @@ import { randomCode } from '../../../shared/utils/randomCode';
 import { recordRecentRoom } from '../../utils/recentRooms';
 import { activePassword, blindsLabel, hasThreeCards, isFast, tableSkinFor, type TableSetup } from './tableSetup';
 
-export async function createTable(setup: TableSetup): Promise<string> {
+/** `lasting`: for a planned evening. */
+export async function createTable(setup: TableSetup, lasting = false): Promise<string> {
   const code = generateRoomCode();
   const inviteKey = setup.isPublic ? generateInviteKey() : undefined;
   const pw = activePassword(setup);
@@ -27,7 +28,7 @@ export async function createTable(setup: TableSetup): Promise<string> {
     ...(inviteKey ? { inviteKey } : {}),
     ...(pw ? { pw } : {}),
   };
-  saveCreateParams(code, rules);
+  saveCreateParams(code, rules, lasting);
   await openOwnTable(code, rules);
   const inviteCode = inviteKey ? `${code}-${inviteKey}` : code;
   recordRecentRoom(inviteCode, `${blindsLabel(setup.stake)} · ${setup.seats} Plätze`);

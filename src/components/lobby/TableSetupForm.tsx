@@ -1,6 +1,9 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { canEquip, catalogItem, TABLE_SKIN_IDS, type TableSkinId } from '../../../shared/cosmetics/loadout';
+import { PLAN_AHEAD_MS } from '../../../shared/evening/types';
 import { fmtInt } from '../../../shared/utils/format';
+import { toLocalInput, usualStart } from '../../evening/words';
+import { MAX_PLAYER_NAME } from './lobbyState';
 import { ChoiceRail, SetupRow, StepHead, withNumbers } from './SetupRows';
 import { blindsLabel, foldedSummary, MAX_PASSWORD, SEAT_OPTIONS, STAKES, stepStack, TIMER_OPTIONS, type TableSetup } from './tableSetup';
 
@@ -10,6 +13,12 @@ interface Props {
   tableSkin: TableSkinId;
   /** The table is being opened on the server. */
   opening: boolean;
+  /** Name on the invitation to a planned evening. `asksName`: there was none yet. */
+  hostName: string;
+  asksName: boolean;
+  onHostName: (name: string) => void;
+  /** Why the evening could not be planned. */
+  problem: string;
   onChange: (patch: Partial<TableSetup>) => void;
   onBack: () => void;
   onCreate: () => void;
@@ -21,8 +30,8 @@ const number = (n: number) => ({ value: n, label: <span className="lc-num">{n}</
  * "Tisch erstellen": first who may join, then one line per setting. Everything is preset, so the button at the end
  * always works; the table above shows blinds, seats and stack while they change.
  */
-export default function TableSetupForm({ setup, tableSkin, opening, onChange, onBack, onCreate }: Props) {
-  const { stake, seats, stackBB, timer, password, isPublic, threeCards, fast } = setup;
+export default function TableSetupForm({ setup, tableSkin, opening, hostName, asksName, onHostName, problem, onChange, onBack, onCreate }: Props) {
+  const { stake, seats, stackBB, timer, password, isPublic, threeCards, fast, start } = setup;
   const [moreOpen, setMoreOpen] = useState(false);
   const listRef = useRef<HTMLDivElement>(null);
   // On a short screen the opened options start below the visible rows.
@@ -59,6 +68,27 @@ export default function TableSetupForm({ setup, tableSkin, opening, onChange, on
 
       <div className="lc-setup-body">
         <div className="lc-set-list" ref={listRef}>
+          {!isPublic && (
+            <SetupRow label="Beginn" id="setup-start">
+              <ChoiceRail
+                labelledBy="setup-start"
+                value={!!start}
+                onChange={(later) => onChange({ start: later ? toLocalInput(usualStart(Date.now())) : '' })}
+                options={[{ value: false, qa: 'start-now', label: 'Jetzt' }, { value: true, qa: 'start-later', label: 'Später' }]}
+              />
+            </SetupRow>
+          )}
+          {!isPublic && start && (
+            <SetupRow label="Termin" id="setup-date-label" htmlFor="setup-date">
+              <input className="lc-set-input" id="setup-date" type="datetime-local" required value={start} min={toLocalInput(Date.now())} max={toLocalInput(Date.now() + PLAN_AHEAD_MS)} onChange={(e) => onChange({ start: e.target.value || start })} />
+            </SetupRow>
+          )}
+          {!isPublic && start && asksName && (
+            <SetupRow label="Dein Name" id="setup-host-label" htmlFor="setup-host" note="für die Einladung">
+              <input className="lc-set-input" id="setup-host" type="text" required autoComplete="nickname" maxLength={MAX_PLAYER_NAME} value={hostName} onChange={(e) => onHostName(e.target.value)} placeholder="Wie heißt du?" />
+            </SetupRow>
+          )}
+
           <SetupRow label="Blinds" id="setup-blinds">
             <ChoiceRail
               labelledBy="setup-blinds"
@@ -147,8 +177,9 @@ export default function TableSetupForm({ setup, tableSkin, opening, onChange, on
         </div>
 
         <div className="lc-setup-actions">
+          {problem && <p className="lc-error" role="alert">{problem}</p>}
           <button type="submit" className="lc-cta" data-qa="casual-create" disabled={opening}>
-            {opening ? 'Wird eröffnet …' : 'Tisch eröffnen'}
+            {start && !isPublic ? (opening ? 'Wird geplant …' : 'Abend planen') : opening ? 'Wird eröffnet …' : 'Tisch eröffnen'}
           </button>
         </div>
       </div>

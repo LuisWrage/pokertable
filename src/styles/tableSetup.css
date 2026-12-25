@@ -169,6 +169,7 @@
   border: 0;
   border-radius: 0;
   color: var(--lc-text);
+  color-scheme: dark;
   font-family: var(--font-ui);
   font-size: var(--text-15);
   text-overflow: ellipsis;

@@ -1,13 +1,15 @@
 /** What there is to do today, for the first view of the lobby. Only things that exist: an empty day is an empty list. */
 import type { ChallengeProgress } from '../../shared/challenges/seasonProgress';
 import { TASK_RP, taskById, tasksAt } from '../../shared/challenges/tasks';
+import { DOORS_MS, type PlannedEvening } from '../../shared/evening/types';
 import type { WeekHand } from '../../shared/replay/sharedHand';
 import type { Friend } from '../../shared/social/types';
-import { DAILY_PATH } from '../hooks/useRoute';
+import { whenText } from '../evening/words';
+import { DAILY_PATH, eveningPath } from '../hooks/useRoute';
 import { listNames, sortFriends } from './socialWords';
 
 export interface TodayRow {
-  id: 'table' | 'friends' | 'daily' | 'task' | 'hand';
+  id: 'evening' | 'table' | 'friends' | 'daily' | 'task' | 'hand';
   text: string;
   /** What a tap does or brings. */
   way: string;
@@ -24,7 +26,7 @@ export interface LastTable {
 
 const MAX_NAMES = 2;
 
-export function todayRows({ table, friends, progress, guest, hand, dailyDone, now }: {
+export function todayRows({ table, friends, progress, guest, hand, dailyDone, evening, now }: {
   table: LastTable | null;
   friends: readonly Friend[];
   /** Null: nothing to show. A guest sees the challenge that would count with an account. */
@@ -33,9 +35,15 @@ export function todayRows({ table, friends, progress, guest, hand, dailyDone, no
   hand: WeekHand | null;
   /** The hand of the day is answered: then it is no reason to come any more. */
   dailyDone: boolean;
+  /** The next evening this player comes to. */
+  evening: PlannedEvening | null;
   now: number;
 }): TodayRow[] {
   const rows: TodayRow[] = [];
+  if (evening) {
+    const open = now >= evening.startMs - DOORS_MS;
+    rows.push({ id: 'evening', text: open ? 'Dein Pokerabend beginnt' : `Pokerabend: ${whenText(evening.startMs, now)}`, way: open ? 'Zum Tisch' : 'Ansehen', goal: { path: open ? `/room/${evening.code}` : eveningPath(evening.id) } });
+  }
   if (table) {
     const { seatsTaken: n, blinds, code } = table;
     rows.push({ id: 'table', text: n ? `Dein letzter Tisch läuft noch, ${n} ${n === 1 ? 'ist' : 'sind'} da` : `Dein letzter Tisch, ${blinds}`, way: 'Hingehen', goal: { path: `/room/${code}` } });

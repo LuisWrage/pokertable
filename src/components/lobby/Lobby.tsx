@@ -245,7 +245,7 @@ export default function Lobby({ navigate }: Props) {
           />
         </div>
         <div hidden={view !== 'casual'}>
-          <CasualDock navigate={navigate} active={view === 'casual'} onPreview={onCasualPreview} today={{ status: account.status, progress, onView: setView }} />
+          <CasualDock navigate={navigate} active={view === 'casual'} name={name} onName={onCommitName} onPreview={onCasualPreview} today={{ status: account.status, progress, onView: setView }} />
         </div>
       </div>
 

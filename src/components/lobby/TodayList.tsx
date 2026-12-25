@@ -1,9 +1,11 @@
 import { useEffect, useMemo, useState } from 'react';
+import type { PlannedEvening } from '../../../shared/evening/types';
 import type { WeekHand } from '../../../shared/replay/sharedHand';
 import { dayNumber } from '../../../shared/utils/germanTime';
 import type { AccountStatus } from '../../account/accountSync';
 import type { AccountProgress } from '../../challenges/challengeStore';
 import { answerOf } from '../../daily/ownAnswer';
+import { askNextEvening } from '../../evening/planned';
 import type { Navigate } from '../../hooks/useRoute';
 import { askLastTable } from '../../room/ownTable';
 import { useSocial } from '../../social/socialStore';
@@ -22,6 +24,7 @@ export interface TodayProps {
 export default function TodayList({ status, progress, onView, navigate }: TodayProps) {
   const { friends } = useSocial();
   const [table, setTable] = useState<LastTable | null>(null);
+  const [evening, setEvening] = useState<PlannedEvening | null>(null);
   const [hand, setHand] = useState<WeekHand | null>(null);
   const signedIn = status === 'signed-in';
   useEffect(() => {
@@ -37,9 +40,15 @@ export default function TodayList({ status, progress, onView, navigate }: TodayP
     });
     return () => stop.abort();
   }, [signedIn]);
+  useEffect(() => {
+    if (status === 'loading') return;
+    const stop = new AbortController();
+    void askNextEvening(signedIn, stop.signal).then((next) => { if (!stop.signal.aborted) setEvening(next); });
+    return () => stop.abort();
+  }, [signedIn, status]);
   const rows = useMemo(
-    () => todayRows({ table, friends, progress, guest: status === 'guest', hand, dailyDone: !!answerOf(dayNumber(Date.now())), now: Date.now() }),
-    [table, friends, progress, status, hand],
+    () => todayRows({ table, friends, progress, guest: status === 'guest', hand, dailyDone: !!answerOf(dayNumber(Date.now())), evening, now: Date.now() }),
+    [table, friends, progress, status, hand, evening],
   );
   if (!rows.length) return null;
   return (

@@ -151,6 +151,23 @@ Stände noch einmal bekommt (`shared/replay/handReplay.ts`). Abgespielt wird des
 - **Die Seite** (`src/components/replay/DailyPage.tsx`) spielt die Hand am echten Tisch bis zur Entscheidung. Es gibt nichts zu
   gewinnen und keine Serie, die reißen kann.
 
+## Pokerabend planen und Benachrichtigungen
+
+„Tisch erstellen“, „Beginn: Später“ eröffnet den privaten Tisch sofort und legt dazu einen Termin an (`worker/evenings.ts`).
+Der Link heißt `/abend/<id>` und zeigt den Tisch dieses Abends: Wer zusagt, bekommt einen Stuhl.
+
+- **Zusagen** geht mit Konto oder als Gast mit Namen. Dazu gibt es eine Kalenderdatei. Der Host kann verschieben und absagen.
+  Ab 15 Minuten vorher führt die Seite an den Tisch. Geplant wird höchstens 28 Tage im Voraus, denn ein Tisch merkt sich seine
+  Regeln 30 Tage. Drei Tage nach dem Abend löscht der Server ihn mit allen Zusagen.
+- **Benachrichtigungen** (`worker/push.ts`, `src/push/pushStore.ts`, `public/push.js`) gibt es für drei Dinge: ein Freund ruft an
+  den Tisch, ein Abend beginnt, wird verschoben oder abgesagt, jemand hat auf eine geteilte Hand geantwortet. Jeder schaltet sie
+  je Gerät selbst ein. Auf dem iPhone geht das nur, wenn die Seite auf dem Home-Bildschirm liegt.
+- **Der Schlüssel**, mit dem sich der Server bei Google, Apple und Mozilla ausweist, entsteht beim ersten Mal von selbst und
+  liegt in der Datenbank (`push_key`). Wird er gelöscht, muss jeder seine Benachrichtigungen neu einschalten.
+- **Erinnert** wird alle fünf Minuten: `wrangler.jsonc` weckt dafür den Server (`scheduled` in `worker/index.ts`).
+- **Freunde, die nicht da sind,** kann man trotzdem einladen. Die Einladung gilt dann zehn Minuten. Ob jemand
+  Benachrichtigungen hat, erfährt niemand.
+
 ## Kommen Spieler wieder?
 
 Ob Spieler zurückkommen, zeigt diese Abfrage. Sie zählt Konten, die mindestens sieben Tage alt sind, und wie viele davon nach
@@ -165,7 +182,7 @@ npx wrangler d1 execute LEDGER_DB --remote --command "SELECT count(*) AS konten,
 - **Rückblick.** Private Tische führen in `party/table/evening.ts` mit, wie viele Hände es gab, welche die Hand des Abends war und wer den mutigsten Bluff gezeigt hat. Hinein kommt nur, was offen auf dem Tisch lag. Es reist als `evening` im Tischzustand mit, liegt also nur im Speicher des Tisches. `src/evening/recap.ts` macht daraus Sätze, `EveningRecap.tsx` die Seite, `picture.ts` das Bild zum Teilen (im Browser gezeichnet, es wird nichts hochgeladen).
 - **Nächste Runde.** Wer sie eröffnet, meldet dem alten Tisch den neuen Code (`evening:next`). Alle, die noch da sind, bekommen das Angebot mitzukommen. Eröffnen zwei gleichzeitig, gilt der erste Tisch.
 - **Einladungslinks.** `/room/<code>` läuft zuerst über den Worker: `roomPage` in `worker/linkPreview.ts` fragt den Tisch höchstens 0,7 s lang und setzt Host, Blinds und freie Plätze in die Vorschau. Bei Tischen mit Passwort fehlt der Name.
-- **„Heute“.** `src/social/todayRows.ts` stellt zusammen, was es wirklich gibt: letzter Tisch, freie Freunde, Hand des Tages, Challenge des Tages, Hand der Woche. Wie viele Zeilen Platz haben, entscheidet `tableSetup.css`.
+- **„Heute“.** `src/social/todayRows.ts` stellt zusammen, was es wirklich gibt: geplanter Abend, letzter Tisch, freie Freunde, Hand des Tages, Challenge des Tages, Hand der Woche. Wie viele Zeilen Platz haben, entscheidet `tableSetup.css`.
 
 ## Was wo gespeichert ist
 
@@ -181,6 +198,8 @@ npx wrangler d1 execute LEDGER_DB --remote --command "SELECT count(*) AS konten,
 | Partys und Einladungen | Speicher von `SocialHub` | eine Einladung gilt zwei Minuten |
 | Die letzten 50 Hände | Arbeitsspeicher des Tisches | weg, wenn der Tisch neu startet |
 | Geteilte Hände und ihre Sticker | Datenbank | ohne Konto 30 Tage, mit Konto die letzten 200 |
+| Geplante Abende und Zusagen | Datenbank | bis drei Tage nach dem Abend |
+| Benachrichtigungen eines Geräts | Datenbank und Browser | bis sie ausgeschaltet werden oder das Gerät nicht mehr antwortet |
 | Bankroll, Sperren | **nur im Browser des Spielers** | lässt sich dort ändern, darf also nichts wert sein |
 | Platz am Tisch | Browser, als geheimer Schlüssel | damit kommt man nach einem Abbruch zurück |
 

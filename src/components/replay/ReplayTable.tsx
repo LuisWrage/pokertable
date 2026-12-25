@@ -23,6 +23,10 @@ interface Props {
   own?: boolean;
   /** Buttons beside the one for the sound. */
   corner?: ReactNode;
+  /** Lies on the free cloth. */
+  overlay?: ReactNode;
+  /** Free stools carry a plus. */
+  onInvite?: () => void;
   /** What stands where a player has their buttons. */
   dock: ReactNode;
 }
@@ -31,7 +35,7 @@ const NONE: never[] = [];
 const nothing = () => undefined;
 
 /** The table without a player at it: a hand is played on it from the outside. */
-export default function ReplayTable({ state: played, seat, own: isOwn = false, corner: more, dock }: Props) {
+export default function ReplayTable({ state: played, seat, own: isOwn = false, corner: more, overlay, onInvite, dock }: Props) {
   const reduced = useReducedMotion();
   const state = useStagedTableState(played, seat, !!reduced)!;
   const layout = useTableLayoutMode(state.config.maxSeats);
@@ -62,7 +66,7 @@ export default function ReplayTable({ state: played, seat, own: isOwn = false, c
     </nav>
   );
   const banner = <TurnBanner state={state} mySeatIndex={isOwn ? seat : null} lost={false} />;
-  const table = { state, mySeatIndex: seat, emojiEvents: NONE, emojiMuted: true, showBB, stickerOpen: false, onStickerOpenChange: nothing };
+  const table = { state, mySeatIndex: seat, emojiEvents: NONE, emojiMuted: true, showBB, stickerOpen: false, onStickerOpenChange: nothing, overlay, onInvite };
 
   if (layout === 'portrait') {
     return (
