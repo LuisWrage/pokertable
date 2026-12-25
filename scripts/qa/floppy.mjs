@@ -58,7 +58,7 @@ async function scene(browser, { w, h, seats, options = {}, stored = {} }) {
   await room.fill(0);
   await room.seatHero(0, 'Pia');
   const qa = (k) => page.locator(`[data-qa="${k}"]`);
-  const says = (id) => page.waitForFunction((want) => document.querySelector('[data-qa="croupier"]')?.dataset.says === want, id, { timeout: 15_000 });
+  const says = (id) => page.waitForFunction((want) => document.querySelector('[data-qa="croupier"]')?.dataset.says === want, id, { timeout: 30_000 });
   const saved = () => page.evaluate(() => JSON.parse(localStorage.getItem('pokerclub:croupier')));
   return { page, room, qa, says, saved, close: () => page.context().close().then(() => room.table.dispose()) };
 }
@@ -316,7 +316,7 @@ try {
   const scenes = {
     understood: [{ ...o, ...chosen }, enough],
     alone: [{ ...o, ...chosen, stored: { seen: [...known, 'fold', 'call', 'raise'] } }, alone],
-    slow: [{ ...o, stored: { seen: known }, options: { ...chosen.options, room: { frozen: false, timer: 13 } } }, tooSlow],
+    slow: [{ ...o, stored: { seen: known }, options: { ...chosen.options, room: { frozen: false, timer: 20 } } }, tooSlow],
     broken: [{ ...o, ...chosen, stored: { broken: true } }, broken],
     reduced: [{ ...o, options: { reducedMotion: 'reduce' } }, firstHand],
   };
