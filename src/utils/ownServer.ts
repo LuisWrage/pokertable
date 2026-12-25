@@ -12,7 +12,7 @@ export type ServerAnswer =
 const PATIENCE_MS = 10_000;
 
 export interface Question {
-  method?: 'GET' | 'POST' | 'PATCH' | 'DELETE';
+  method?: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
   /** Sent as JSON. The server takes writing requests only with a body. */
   body?: unknown;
   signal?: AbortSignal;

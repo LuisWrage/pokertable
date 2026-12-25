@@ -100,7 +100,7 @@ export default function FriendActions({ who, name, known, own, refused, guest, l
     );
   } else if (relation === 'refused') said = 'Hat deine Anfrage abgelehnt';
   else {
-    const free = lobby && friend?.presence === 'online' && !friend.busy && !friend.inParty;
+    const free = lobby && !!friend && friend.presence !== 'table' && !friend.busy && !friend.inParty;
     said = free ? null : friend?.inParty ? 'Ist in deiner Party' : friend?.busy ? 'Hat gerade keine Zeit' : 'Ihr seid befreundet';
     buttons = (
       <>

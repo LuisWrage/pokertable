@@ -3,6 +3,7 @@ import { matchPlayerId } from '../competitive/matchClient';
 import { getLoadout, setLoadout, subscribeLoadout } from '../cosmetics/loadoutStore';
 import { progress } from '../croupier/introProgress';
 import { readProfile, updateProfile } from '../hooks/useCompetitiveProfile';
+import { pushBelongsTo } from '../push/pushStore';
 import { NAME_KEY } from '../room/roomSession';
 import { deviceStore } from '../utils/browserStorage';
 import { askServer } from '../utils/ownServer';
@@ -67,6 +68,7 @@ function subscribe(fn: () => void): () => void {
     };
     subscribeLoadout(saveSoon);
     progress.subscribe(saveSoon);
+    sync.subscribe(() => void pushBelongsTo(sync.get()));
     void sync.load(takeReturnResult());
   }
   return sync.subscribe(fn);
