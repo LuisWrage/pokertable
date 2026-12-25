@@ -1,7 +1,8 @@
-import { useRef } from 'react';
+import { useEffect, useRef } from 'react';
 import { useAccount } from '../../account/accountStore';
 import { useDialog } from '../../hooks/useDialog';
 import { getRank } from '../../../shared/competitive/tiers';
+import { developmentOf, markWeekSeen } from '../../social/development';
 import type { OpenPlayer } from '../../social/openPlayer';
 import { relationTo, useProfile } from '../../social/profiles';
 import { useSocial } from '../../social/socialStore';
@@ -126,6 +127,10 @@ export default function PlayerWindow({ who, name, anchor, onClose, lobby, keepCl
   const answer = useProfile(who, own?.relation);
   const profile = answer.kind === 'here' ? answer.profile : null;
   const rivals = lobby && profile?.rivalry ? rivalryOf(profile.rivalry) : [];
+  const development = lobby && profile?.weeks ? developmentOf(profile.weeks) : null;
+  useEffect(() => {
+    if (development) markWeekSeen(Date.now());
+  }, [development]);
   const at = useWindowPlace(panel, anchor, keepClear, '[data-opens-player]', onClose);
   useDialog(panel, true, onClose);
 
@@ -144,6 +149,12 @@ export default function PlayerWindow({ who, name, anchor, onClose, lobby, keepCl
         <p className="pw-text">Die Zahlen lassen sich gerade nicht laden.</p>
       ) : (
         <Figures profile={profile} inLobby={!!lobby} />
+      )}
+      {development && (
+        <section className="pw-rivals" data-qa="player-development">
+          <p>Deine letzte Woche</p>
+          <p className="pw-sentence">{development}</p>
+        </section>
       )}
       {!!rivals.length && <Rivals lines={rivals} />}
       {lobby && !!profile?.hands?.length && <SharedHands hands={profile.hands} />}

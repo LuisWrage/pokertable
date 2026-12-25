@@ -4,18 +4,20 @@ import { TASK_RP, taskById, tasksAt } from '../../shared/challenges/tasks';
 import { DOORS_MS, type PlannedEvening } from '../../shared/evening/types';
 import type { WeekHand } from '../../shared/replay/sharedHand';
 import type { Friend } from '../../shared/social/types';
+import type { TwoWeeks } from '../../shared/social/weeks';
 import { whenText } from '../evening/words';
 import { DAILY_PATH, eveningPath } from '../hooks/useRoute';
+import { developmentOf } from './development';
 import { listNames, sortFriends } from './socialWords';
 
 export interface TodayRow {
-  id: 'evening' | 'table' | 'friends' | 'daily' | 'task' | 'hand';
+  id: 'evening' | 'table' | 'friends' | 'daily' | 'task' | 'hand' | 'week';
   text: string;
   /** What a tap does or brings. */
   way: string;
   /** RP to win, or already won. */
   gain?: true;
-  goal: { view: 'challenges' | 'freunde' } | { path: string };
+  goal: { view: 'challenges' | 'freunde' } | { path: string } | 'numbers';
 }
 
 export interface LastTable {
@@ -26,15 +28,17 @@ export interface LastTable {
 
 const MAX_NAMES = 2;
 
-export function todayRows({ table, friends, progress, guest, hand, dailyDone, evening, now }: {
+export function todayRows({ table, friends, progress, guest, hand, dailyDone, weekSeen, evening, now }: {
   table: LastTable | null;
   friends: readonly Friend[];
   /** Null: nothing to show. A guest sees the challenge that would count with an account. */
-  progress: Pick<ChallengeProgress, 'day'> | null | undefined;
+  progress: (Pick<ChallengeProgress, 'day'> & { weeks?: TwoWeeks | null }) | null | undefined;
   guest: boolean;
   hand: WeekHand | null;
   /** The hand of the day is answered: then it is no reason to come any more. */
   dailyDone: boolean;
+  /** The sentence about the last week was read: it comes again with the next one. */
+  weekSeen: boolean;
   /** The next evening this player comes to. */
   evening: PlannedEvening | null;
   now: number;
@@ -54,6 +58,7 @@ export function todayRows({ table, friends, progress, guest, hand, dailyDone, ev
     const names = more > 1 ? `${free.slice(0, MAX_NAMES).join(', ')} und ${more} weitere` : listNames(free);
     rows.push({ id: 'friends', text: `${names} ${free.length === 1 ? 'ist' : 'sind'} online`, way: 'Einladen', goal: { view: 'freunde' } });
   }
+  if (!weekSeen && progress?.weeks && developmentOf(progress.weeks)) rows.push({ id: 'week', text: 'So hat sich dein Spiel verändert', way: 'Ansehen', goal: 'numbers' });
   if (!dailyDone) rows.push({ id: 'daily', text: 'Hand des Tages: Was machst du?', way: 'Entscheiden', goal: { path: DAILY_PATH } });
   const task = progress ? taskById(progress.day.id) : guest ? tasksAt(now).day : null;
   if (task) {

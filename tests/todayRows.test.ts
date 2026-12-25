@@ -4,7 +4,7 @@ import type { PlannedEvening } from '../shared/evening/types';
 import type { Friend } from '../shared/social/types';
 
 const friend = (name: string, presence: Friend['presence'], busy = false) => ({ id: name, name, presence, busy }) as Friend;
-const nothing = { table: null, friends: [], progress: null, guest: false, hand: null, dailyDone: true, evening: null, now: Date.UTC(2026, 11, 25, 12) };
+const nothing = { table: null, friends: [], progress: null, guest: false, hand: null, dailyDone: true, weekSeen: false, evening: null, now: Date.UTC(2026, 11, 25, 12) };
 
 describe('Heute', () => {
   it('is empty when there is nothing', () => expect(todayRows(nothing)).toEqual([]));
@@ -33,6 +33,14 @@ describe('Heute', () => {
 
   it('asks for the hand of the day until it is answered', () => {
     expect(todayRows({ ...nothing, dailyDone: false })).toEqual([{ id: 'daily', text: 'Hand des Tages: Was machst du?', way: 'Entscheiden', goal: { path: '/heute' } }]);
+  });
+
+  it('leads to the own numbers once there are two weeks to compare', () => {
+    const week = { hands: 100, won: 20, played: 30, showdowns: 10, showdownsWon: 5, folds: 10, goodFolds: 6 };
+    const progress = { day: { id: 'win-three', count: 0 }, weeks: { last: week, before: week } };
+    expect(todayRows({ ...nothing, progress })[0]).toEqual({ id: 'week', text: 'So hat sich dein Spiel verändert', way: 'Ansehen', goal: 'numbers' });
+    expect(todayRows({ ...nothing, progress: { ...progress, weeks: null } })).toHaveLength(1);
+    expect(todayRows({ ...nothing, progress, weekSeen: true })).toHaveLength(1);
   });
 
   it('names two friends and counts the rest', () => {

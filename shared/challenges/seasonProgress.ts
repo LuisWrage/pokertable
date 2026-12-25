@@ -4,6 +4,7 @@
  */
 import { strikesInWindow } from '../competitive/competitiveEngine';
 import { addCareer, EMPTY_CAREER, type Career } from '../social/career';
+import { addToWeek, type PlayedWeek } from '../social/weeks';
 import type { RankId } from '../competitive/tiers';
 import type { ChallengeStep } from '../types/protocol';
 import { dayNumber, weekNumber } from '../utils/germanTime';
@@ -44,6 +45,8 @@ export interface SeasonProgress {
   league: RankId | null;
   /** The hands of the season as the player window shows them. */
   career: Career;
+  /** The same hands, the last weeks one by one. */
+  weeks: PlayedWeek[];
   /** Early leaves of the last 24 hours. */
   leaves: number[];
   /** Ids of the last bookings, newest last: a repeated one counts nothing. */
@@ -52,7 +55,7 @@ export interface SeasonProgress {
 
 export const EMPTY_PROGRESS: SeasonProgress = {
   lines: {}, day: { n: 0, count: 0 }, week: { n: 0, counts: {} }, playedOn: 0,
-  competitive: { sessions: 0, hands: 0, netBb: 0 }, league: null, career: EMPTY_CAREER, leaves: [], booked: [],
+  competitive: { sessions: 0, hands: 0, netBb: 0 }, league: null, career: EMPTY_CAREER, weeks: [], leaves: [], booked: [],
 };
 
 /** Bookings an account remembers. Several tables of one account together write far fewer before a retry is through. */
@@ -122,6 +125,7 @@ export function countTally(before: SeasonProgress, tally: Tally, now: number): C
       week: weekNow,
       playedOn: newDay ? day : before.playedOn,
       career: tally.career ? addCareer(before.career, tally.career) : before.career,
+      weeks: tally.career ? addToWeek(before.weeks, tally.career, now) : before.weeks,
     },
     rp,
     steps,

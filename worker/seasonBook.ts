@@ -12,6 +12,7 @@ import {
 } from '../shared/challenges/seasonProgress';
 import { seasonAt } from '../shared/competitive/season';
 import { addCareer, EMPTY_CAREER, type Career } from '../shared/social/career';
+import { twoWeeks, type TwoWeeks } from '../shared/social/weeks';
 import { leagueAt } from '../shared/competitive/seasonLeaderboard';
 import { betterRank, getRankForRp } from '../shared/competitive/tiers';
 import type { D1Like } from '../party/persistence/ingest';
@@ -48,19 +49,20 @@ export class D1SeasonBook implements SeasonBook {
   }
 
   /** Everything the lobby shows. */
-  async view(accountId: string, now: number): Promise<ChallengeProgress & { keepsakes: string[] }> {
+  async view(accountId: string, now: number): Promise<ChallengeProgress & { keepsakes: string[]; weeks: TwoWeeks | null }> {
     const rows = await this.seasons(accountId);
     const { id } = seasonAt(now);
     const current = rows.find((r) => r.season === id) ?? null;
-    return { ...progressView(read(current), current?.rp ?? 0, id, now), keepsakes: keepsakesOf(rows.map(read)) };
+    return { ...progressView(read(current), current?.rp ?? 0, id, now), keepsakes: keepsakesOf(rows.map(read)), weeks: twoWeeks(rows.map((r) => read(r).weeks), now) };
   }
 
-  /** What everybody may see in the player window: the RP of this season and the hands of all seasons. */
-  async career(accountId: string, now: number): Promise<{ rp: number; career: Career }> {
+  /** What everybody may see in the player window: the RP of this season and the hands of all seasons. `weeks` is for the account alone. */
+  async career(accountId: string, now: number): Promise<{ rp: number; career: Career; weeks: TwoWeeks | null }> {
     const rows = await this.seasons(accountId);
     return {
       rp: rows.find((r) => r.season === seasonAt(now).id)?.rp ?? 0,
       career: rows.reduce((sum, r) => addCareer(sum, read(r).career), EMPTY_CAREER),
+      weeks: twoWeeks(rows.map((r) => read(r).weeks), now),
     };
   }
 

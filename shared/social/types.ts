@@ -2,6 +2,7 @@
 import type { RankId } from '../competitive/tiers';
 import type { AlbumHand } from '../replay/sharedHand';
 import type { Career } from './career';
+import type { TwoWeeks } from './weeks';
 import type { Rivalry } from './rivalry';
 
 /** `online`: around and free. `table`: sits in a round right now. */
@@ -35,6 +36,8 @@ export interface PlayerProfile {
   hands?: AlbumHand[];
   /** How it stands between you and a friend. */
   rivalry?: Rivalry;
+  /** Your own last two weeks. Nobody else gets them. */
+  weeks?: TwoWeeks | null;
 }
 
 export interface Friend {

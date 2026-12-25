@@ -8,6 +8,7 @@ import { answerOf } from '../../daily/ownAnswer';
 import { askNextEvening } from '../../evening/planned';
 import type { Navigate } from '../../hooks/useRoute';
 import { askLastTable } from '../../room/ownTable';
+import { isWeekSeen } from '../../social/development';
 import { useSocial } from '../../social/socialStore';
 import { todayRows, type LastTable } from '../../social/todayRows';
 import { askServer } from '../../utils/ownServer';
@@ -17,11 +18,13 @@ export interface TodayProps {
   status: AccountStatus;
   progress: AccountProgress | null | undefined;
   onView: (view: LobbyView) => void;
+  /** The own numbers, in a window beside the row. */
+  onNumbers: (from: HTMLElement) => void;
   navigate: Navigate;
 }
 
 /** "Heute": a reason to sit down, a line each. How many lines there is room for is up to the stylesheet. */
-export default function TodayList({ status, progress, onView, navigate }: TodayProps) {
+export default function TodayList({ status, progress, onView, onNumbers, navigate }: TodayProps) {
   const { friends } = useSocial();
   const [table, setTable] = useState<LastTable | null>(null);
   const [evening, setEvening] = useState<PlannedEvening | null>(null);
@@ -47,7 +50,7 @@ export default function TodayList({ status, progress, onView, navigate }: TodayP
     return () => stop.abort();
   }, [signedIn, status]);
   const rows = useMemo(
-    () => todayRows({ table, friends, progress, guest: status === 'guest', hand, dailyDone: !!answerOf(dayNumber(Date.now())), evening, now: Date.now() }),
+    () => todayRows({ table, friends, progress, guest: status === 'guest', hand, dailyDone: !!answerOf(dayNumber(Date.now())), weekSeen: isWeekSeen(Date.now()), evening, now: Date.now() }),
     [table, friends, progress, status, hand, evening],
   );
   if (!rows.length) return null;
@@ -57,7 +60,7 @@ export default function TodayList({ status, progress, onView, navigate }: TodayP
       <ul>
         {rows.map(({ id, text, way, gain, goal }) => (
           <li key={id}>
-            <button type="button" data-qa={`today-${id}`} onClick={() => ('view' in goal ? onView(goal.view) : navigate(goal.path))}>
+            <button type="button" data-qa={`today-${id}`} {...(goal === 'numbers' ? { 'data-opens-player': '' } : {})} onClick={(e) => (goal === 'numbers' ? onNumbers(e.currentTarget) : 'view' in goal ? onView(goal.view) : navigate(goal.path))}>
               <span className="lc-today-text">{text}</span>
               <span className={gain ? 'lc-today-way is-gain' : 'lc-today-way'}>{way}</span>
             </button>

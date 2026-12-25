@@ -92,6 +92,7 @@
 .pw-best strong { display: block; min-height: 18px; font-weight: 600; color: var(--washi-bright); }
 .pw-rivals { padding: 8px 0 7px; border-top: 1px solid var(--line); }
 .pw-rivals > p { margin: 0; font-size: var(--text-13); font-weight: 600; line-height: 1.4; color: var(--washi-bright); }
+.pw-rivals > .pw-sentence { padding-bottom: 3px; font-weight: 400; color: var(--ink-soft); text-wrap: pretty; }
 .pw-rivals .pw-figures { margin: 2px 0 0; padding: 0; border: 0; }
 .pw-hands { padding: 8px 0 4px; border-top: 1px solid var(--line); }
 .pw-hands p { margin: 0; font-size: var(--text-13); line-height: 1.4; color: var(--ink-secondary); }

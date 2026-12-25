@@ -30,11 +30,26 @@ describe('season book', () => {
     const { db, book } = withAccount('acc_a');
     await book.settle('acc_a', 's1', { rpDelta: 18, hands: 20, netBb: 36, early: false }, NOW);
     db.db.exec(`UPDATE account_seasons SET progress = json_remove(progress, '$.career')`);
-    expect(await book.career('acc_a', NOW)).toEqual({ rp: 18, career: EMPTY_CAREER });
+    expect(await book.career('acc_a', NOW)).toEqual({ rp: 18, career: EMPTY_CAREER, weeks: null });
     const hands = (n: number): Tally => ({ hands: n, lines: [], tasks: [], career: { ...EMPTY_CAREER, hands: n, won: 2, potBb: n } });
     await book.count('acc_a', 'h1', hands(10), NOW);
     await book.count('acc_a', 'h2', hands(12), Date.parse('2027-05-01T18:00:00Z'));
-    expect(await book.career('acc_a', NOW)).toEqual({ rp: 18, career: { ...EMPTY_CAREER, hands: 22, won: 4, potBb: 12 } });
+    expect(await book.career('acc_a', NOW)).toEqual({ rp: 18, career: { ...EMPTY_CAREER, hands: 22, won: 4, potBb: 12 }, weeks: null });
+  });
+
+  it('keeps the last weeks for the comparison, over the end of a season and with a week left out', async () => {
+    const { book } = withAccount('acc_a');
+    const day = (iso: string) => Date.parse(`${iso}T18:00:00Z`);
+    const played = (id: string, hands: number, iso: string) => book.count('acc_a', id, { hands, lines: [], tasks: [], career: { ...EMPTY_CAREER, hands, won: 1 } }, day(iso));
+    await played('h1', 10, '2027-03-16');
+    // Season 1 ends on Wednesday, March 31: both halves are one week.
+    await played('h2', 12, '2027-03-30');
+    await played('h3', 13, '2027-04-02');
+    await played('h4', 14, '2027-04-06');
+    expect((await book.career('acc_a', day('2027-04-06'))).weeks).toEqual({ last: expect.objectContaining({ hands: 25, won: 2 }), before: expect.objectContaining({ hands: 10 }) });
+    expect((await book.view('acc_a', day('2027-04-02'))).weeks).toBeNull();
+    // Nothing played last week: nothing to say.
+    expect((await book.career('acc_a', day('2027-04-20'))).weeks).toBeNull();
   });
 
   it('counts a booking once, however often it is sent', async () => {

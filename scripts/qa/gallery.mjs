@@ -175,6 +175,13 @@ const SCENES = {
   },
   'lobby-notice': (ctx) => lobby(ctx, { social: { state: { ...NOBODY, friends: FRIENDS, invites: [{ id: 'p1', from: 'Mina', names: ['Mina', 'Kenji'], table: null, duel: false }] } } }),
   'lobby-casual': (ctx) => lobby(ctx),
+  'lobby-own-week': async (ctx) => {
+    const weeks = { last: { hands: 210, won: 40, played: 46, showdowns: 21, showdownsWon: 14, folds: 20, goodFolds: 14 }, before: { hands: 180, won: 32, played: 62, showdowns: 24, showdownsWon: 9, folds: 18, goodFolds: 12 } };
+    const page = await lobby(ctx, { account: SIGNED_IN, challenges: { ...CHALLENGES(), weeks }, social: { state: NOBODY, profile: () => ({ name: 'Layouttest', weeks }) } });
+    await press(page, '[data-qa="today-week"]');
+    await settle(page, 600);
+    return page;
+  },
   'lobby-today': (ctx) => lobby(ctx, { account: SIGNED_IN, challenges: CHALLENGES(), social: { state: { ...NOBODY, friends: FRIENDS } } }),
   'lobby-create': async (ctx) => { const page = await lobby(ctx); await press(page, '[data-qa="casual-create-open"]'); await settle(page, 700); return page; },
   'lobby-competitive': async (ctx) => { const page = await lobby(ctx); await press(page, '[data-qa="mode-competitive"]'); await settle(page, 900); return page; },
