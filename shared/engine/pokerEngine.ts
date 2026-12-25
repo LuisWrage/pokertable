@@ -487,6 +487,7 @@ export function sanitizeStateForPlayer(
   const sanitizedSeats: Array<PublicSeatState | null> = serverState.seats.map((seat) => {
     if (!seat) return null;
     const { serverHoleCards, ...publicRest } = seat;
+    if (seat.playerId !== viewerPlayerId) delete publicRest.reserveUsed;
     if (mixed) {
       delete publicRest.isBot;
       delete publicRest.isSimulatedOpponent;

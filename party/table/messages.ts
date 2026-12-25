@@ -92,6 +92,9 @@ export class Messages {
       case 'game:discard':
         this.table.threeCards.handleDiscard(connId, seated, msg);
         break;
+      case 'game:moreTime':
+        this.table.betting.handleMoreTime(seated, msg.handId);
+        break;
       case 'table:runTwice':
         this.table.runTwice.handleAnswer(connId, seated, msg);
         break;

@@ -103,6 +103,9 @@ export function parseClientMessage(raw: unknown): ParseResult {
     case 'table:chooseDeal':
       if (m.cards !== 2 && m.cards !== 3) return bad('cards muss 2 oder 3 sein.');
       return { ok: true, msg: { type: 'table:chooseDeal', cards: m.cards } };
+    case 'game:moreTime':
+      if (!isStr(m.handId)) return bad('game:moreTime braucht handId.');
+      return { ok: true, msg: { type: 'game:moreTime', handId: m.handId } };
     case 'table:runTwice':
       if (!isStr(m.handId) || !isBool(m.twice)) return bad('table:runTwice braucht handId und twice.');
       return { ok: true, msg: { type: 'table:runTwice', handId: m.handId, twice: m.twice } };

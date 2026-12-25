@@ -342,7 +342,7 @@ export default function MobilePortraitTable({
                   isActive={isActive}
                   isWinner={!!win}
                   deadlineTs={isActive ? state.turnDeadlineTs : null}
-                  timerSec={state.config.turnTimerSec}
+                  timerSec={state.turnTotalSec ?? state.config.turnTimerSec}
                   bigBlind={bb}
                   showBB={showBB}
                   onOwnClick={emojiMuted ? noop : toggleStickers}

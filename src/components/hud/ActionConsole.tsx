@@ -9,6 +9,7 @@ import { fmtAmount } from '../../../shared/utils/format';
 import { buildPresets, clamp, computeActionOptions, isHandLive } from '../common/game';
 import AmountField from './AmountField';
 import KyotoPrecisionSlider from './KyotoPrecisionSlider';
+import MoreTime from './MoreTime';
 import QuickSizes from './QuickSizes';
 import PreActions from './PreActions';
 
@@ -16,6 +17,8 @@ interface Props {
   state: PublicTableState;
   me: PublicSeatState;
   showBB: boolean;
+  /** Only while the time reserve is offered. */
+  onMoreTime?: () => void;
   /**
    * The action column docked on the right edge (short wide windows, or wherever the floating console would lie
    * on a seat): Fold, Check / Call and Bet / Raise stacked, a compact amount row and fold-out quick sizes above.
@@ -28,7 +31,7 @@ interface Props {
  * Kyoto action dock. The bet size is the shared draft (useBetDraft): chips staged on the felt, the
  * "− Betrag +" bar, the precision slider, the presets and the BET / RAISE button all read and write it.
  */
-export default function ActionConsole({ state, me, showBB, column = false }: Props) {
+export default function ActionConsole({ state, me, showBB, onMoreTime, column = false }: Props) {
   const draft = useBetDraft();
   const opts = useMemo(() => computeActionOptions(state, me), [state, me]);
   const live = isHandLive(state);
@@ -123,6 +126,7 @@ export default function ActionConsole({ state, me, showBB, column = false }: Pro
     const nudge = (dir: 1 | -1) => setTotal(stepBetAmount(sliderValue, dir, opts.minTo, maxTo, step, false));
     return (
       <div className={`kyoto-col ${quickOpen ? 'is-quick' : ''} ${opts.canRaise ? '' : 'is-plain'}`} role="group" aria-label="Aktionen" data-qa="action-column">
+        {onMoreTime && <MoreTime onMoreTime={onMoreTime} />}
         {opts.canRaise && (
           <div className="kyoto-col-size">
             <div className={`kyoto-col-presets is-${presets.length}`} role="group" aria-label="Schnellwahl" data-qa="col-presets">
@@ -203,6 +207,7 @@ export default function ActionConsole({ state, me, showBB, column = false }: Pro
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.22, ease: 'easeOut' }}
     >
+      {onMoreTime && <MoreTime onMoreTime={onMoreTime} />}
       {opts.canRaise && (
         <>
           <div className="kyoto-presets" role="group" aria-label="Schnellwahl">

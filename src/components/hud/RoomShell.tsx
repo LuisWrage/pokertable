@@ -5,6 +5,7 @@ import { useStagedTableState } from '../../utils/showdownStages';
 import { soundEngine } from '../../audio/soundEngine';
 import { canVibrate, setTurnVibration, useTurnVibration } from '../../hooks/useTurnVibration';
 import { requestRebuy } from '../../room/rebuy';
+import { useTimeReserve } from '../../hooks/useTimeReserve';
 import { useHeroTimerTicks } from '../../hooks/useHeroTimerTicks';
 import { useRoomConnection } from '../../hooks/useRoomConnection';
 import { useCompetitiveSession } from '../../hooks/useCompetitiveSession';
@@ -231,6 +232,7 @@ export default function RoomShell({ roomCode, inviteKey, navigate }: Props) {
 
   // ---- derived UI ----
   const heroTurn = !!state && !!me && computeActionOptions(state, me).isMyTurn;
+  const offersTime = useTimeReserve(state, me);
   useHeroTimerTicks(state?.turnDeadlineTs ?? null, heroTurn);
   const vibrates = useTurnVibration(heroTurn && state ? `${state.handId}:${state.actionSeq}` : null);
 
@@ -288,6 +290,7 @@ export default function RoomShell({ roomCode, inviteKey, navigate }: Props) {
       onInvite={invite}
     />
   ) : null;
+  const moreTime = offersTime ? () => send({ type: 'game:moreTime', handId: state!.handId }) : undefined;
   // Phone portrait: the amount row and the sticker row share one place above the buttons, so one closes the other.
   const { raiseOpen, setRaiseOpen } = betDraft;
   const { open: stickersOpen, setOpen: setStickersOpen, setSent: setSentSticker } = stickers;
@@ -322,7 +325,7 @@ export default function RoomShell({ roomCode, inviteKey, navigate }: Props) {
     if (seatedHere) arrived();
   }, [seatedHere]);
   const croupierAway =
-    !!state?.dealChoice || !!state?.discard || !!state?.twiceOffer || stickersOpen || ledgerOpen || adminOpen || rankingOpen || exitOpen || !!afkTarget || !!playerWindow || !!inviteFriends || sharing.open || joinSeat !== null || busted || (mobilePortrait && (raiseOpen || !!tomato.charge));
+    !!state?.dealChoice || !!state?.discard || !!state?.twiceOffer || offersTime || stickersOpen || ledgerOpen || adminOpen || rankingOpen || exitOpen || !!afkTarget || !!playerWindow || !!inviteFriends || sharing.open || joinSeat !== null || busted || (mobilePortrait && (raiseOpen || !!tomato.charge));
   const croupier = state && me && (
     <ErrorBoundary instead={null}>
       <Suspense fallback={null}>
@@ -544,7 +547,7 @@ export default function RoomShell({ roomCode, inviteKey, navigate }: Props) {
           ) : discardNote ? (
             discardNote
           ) : me ? (
-            <MobileActionDock state={state} me={me} showBB={showBB} />
+            <MobileActionDock state={state} me={me} showBB={showBB} onMoreTime={moreTime} />
           ) : publicTable || tournament ? watchControls : !competitive ? (
             <QuickSeat seats={state.seats} onSeat={sitDown} />
           ) : null}
@@ -650,7 +653,7 @@ export default function RoomShell({ roomCode, inviteKey, navigate }: Props) {
       {choosesDeal(state, me) && <DealChoice state={state} send={send} place={column ? 'column' : 'console'} />}
       {choosesTwice(state, me) && <TwiceChoice state={state} send={send} place={column ? 'column' : 'console'} />}
       {column && discardNote && <div className="kyoto-col-note">{discardNote}</div>}
-      {me && !busted && !state.twiceOffer && <ActionConsole state={state} me={me} showBB={showBB} column={column} />}
+      {me && !busted && !state.twiceOffer && <ActionConsole state={state} me={me} showBB={showBB} column={column} onMoreTime={moreTime} />}
       {column && <div className="kyoto-col-reveal">{afterHand}</div>}
       {!flat && <ChipLeaderboard state={state} mySeatIndex={mySeatIndex} showBB={showBB} />}
       {flat && (

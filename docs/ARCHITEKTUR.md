@@ -151,6 +151,12 @@ Stände noch einmal bekommt (`shared/replay/handReplay.ts`). Abgespielt wird des
 - **Die Seite** (`src/components/replay/DailyPage.tsx`) spielt die Hand am echten Tisch bis zur Entscheidung. Es gibt nichts zu
   gewinnen und keine Serie, die reißen kann.
 
+## Zeitreserve
+
+Einmal pro Besuch am Tisch darf jeder für eine Entscheidung 30 Sekunden mehr nehmen (`game:moreTime`, `Betting.handleMoreTime`). Der
+Knopf „30 s mehr“ erscheint erst in den letzten zehn Sekunden des eigenen Zugs. Ob jemand seine Reserve verbraucht hat, erfährt nur
+diese Person selbst. Prüfen: `tests/timeReserve.test.ts`, `node scripts/qa/time-reserve.mjs`.
+
 ## Bei All-In zweimal austeilen
 
 An privaten Tischen mit `config.runTwice` (im Formular voreingestellt, nicht im Turnier) fragt der Server nach einem All-In alle, die

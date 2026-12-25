@@ -1,3 +1,4 @@
+import { TIME_RESERVE_SEC } from '../../shared/config/timeReserve';
 import { fmtInt } from '../../shared/utils/format';
 import { evaluateRaiseLegality, isActionIdempotentValid, type ServerSeatState } from '../../shared/engine/pokerEngine';
 import type { ClientMessage, PlayerActionType } from '../../shared/types/protocol';
@@ -73,6 +74,7 @@ export class Betting {
       this.apply(seatIndex, 'fold', undefined, 'auto');
       return;
     }
+    this.table.state.turnTotalSec = undefined;
     if (!this.table.state.isPaused) this.startTurnTimer();
   }
 
@@ -82,7 +84,7 @@ export class Betting {
     const afk = Boolean(active && this.table.players.get(active.playerId)?.comp?.isAfk);
     // Competitive: an AFK seat no longer blocks the table — fast check / fold instead of the full shot clock.
     const absent = Boolean(active && this.table.tournament.isAbsent(this.table.players.get(active.playerId)));
-    const ms = afk ? this.table.timings.afkFastFoldMs : absent ? this.table.timings.tournamentAbsentMs : this.table.state.config.turnTimerSec * 1000;
+    const ms = afk ? this.table.timings.afkFastFoldMs : absent ? this.table.timings.tournamentAbsentMs : (this.table.state.turnTotalSec ?? this.table.state.config.turnTimerSec) * 1000;
     this.table.state.turnDeadlineTs = null;
     if (active && this.table.thinksWithoutClock(this.table.players.get(active.playerId))) return;
     this.table.state.turnDeadlineTs = this.table.now() + ms;
@@ -92,6 +94,17 @@ export class Betting {
       void this.table.enqueue(() => this.onTurnTimeout(handId, seq));
     }, ms);
     this.table.botTurns.schedule();
+  }
+
+  /** The one time reserve of a visit: what is left of this turn and half a minute more. */
+  handleMoreTime(meta: PlayerMeta, handId: string): void {
+    const { hand, state } = this.table;
+    const seat = this.table.seatOf(meta);
+    if (hand?.phase !== 'betting' || hand.handId !== handId || !seat || seat.reserveUsed || state.isPaused) return;
+    if (state.activeSeatIndex !== seat.seatIndex || state.turnDeadlineTs === null) return; // too late, or no clock runs
+    seat.reserveUsed = true;
+    state.turnTotalSec = Math.max(0, Math.ceil((state.turnDeadlineTs - this.table.now()) / 1000)) + TIME_RESERVE_SEC;
+    this.startTurnTimer();
   }
 
   /** Intro round: a person came, went or lost the connection. Whoever is on turn gets the clock that now applies. */

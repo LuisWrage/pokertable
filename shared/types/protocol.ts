@@ -176,6 +176,8 @@ export interface HandLogEntry {
 }
 
 export interface PublicSeatState {
+  /** The own seat only: the time reserve of this visit is spent. */
+  reserveUsed?: boolean;
   /** Tournament: out, or its winner. */
   place?: number;
   /** Optional cosmetic stool frame (bots and players). No inventory, strategy or account status. */
@@ -245,6 +247,8 @@ export interface PublicTableState {
   bbSeatIndex: number;
   activeSeatIndex: number | null;
   turnDeadlineTs: number | null;
+  /** Length of the running turn after somebody spent the time reserve on it. Absent: `config.turnTimerSec`. */
+  turnTotalSec?: number;
   currentHighBet: number;
   minRaiseTo: number;
   /**
@@ -359,6 +363,8 @@ export type ClientMessage =
   | { type: 'admin:pause'; paused: boolean }
   | { type: 'admin:approveRebuy'; playerId: string; approved: boolean }
   | { type: 'admin:setPace'; fast: boolean }
+  /** On turn: spend the one time reserve of this visit. */
+  | { type: 'game:moreTime'; handId: string }
   /** All-in, while `twiceOffer` waits for this player. */
   | { type: 'table:runTwice'; handId: string; twice: boolean }
   | { type: 'admin:updateBlinds'; smallBlind: number; bigBlind: number }

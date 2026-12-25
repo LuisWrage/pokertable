@@ -109,6 +109,7 @@ const CHECKS = [
   [SERVER, 'planned-evening-local', '844x390'],
   [SERVER, 'planned-evening-local', '1440x900'],
   [SERVER, 'run-twice-local'],
+  ['', 'time-reserve'],
   [CORE + SERVER, 'tournament-local'],
   [SERVER, 'tournament-local', '844x390', '393x852'],
   [SERVER, 'notifications-local'],

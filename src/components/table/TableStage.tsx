@@ -333,7 +333,7 @@ export default function TableStage({
               <SeatFloorLight
                 active={isActive}
                 hero={isMe}
-                timerSec={state.config.turnTimerSec}
+                timerSec={state.turnTotalSec ?? state.config.turnTimerSec}
                 deadlineTs={isActive ? state.turnDeadlineTs : null}
                 allin={seat.status === 'allin' && !handOver}
                 fx={fx}
@@ -421,7 +421,7 @@ export default function TableStage({
                 isActive={isActive}
                 isWinner={!!win}
                 deadlineTs={isActive ? state.turnDeadlineTs : null}
-                timerSec={state.config.turnTimerSec}
+                timerSec={state.turnTotalSec ?? state.config.turnTimerSec}
                 bigBlind={bb}
                 showBB={showBB}
                 onOwnClick={onOwnSeat}

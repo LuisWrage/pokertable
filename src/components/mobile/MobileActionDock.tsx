@@ -5,12 +5,15 @@ import { getCoarseSliderStep, stepBetAmount } from '../../utils/betRounding';
 import { fmtAmount } from '../../../shared/utils/format';
 import { buildPresets, clamp, computeActionOptions, isHandLive } from '../common/game';
 import KyotoPrecisionSlider from '../hud/KyotoPrecisionSlider';
+import MoreTime from '../hud/MoreTime';
 import QuickSizes from '../hud/QuickSizes';
 
 interface Props {
   state: PublicTableState;
   me: PublicSeatState;
   showBB: boolean;
+  /** Only while the time reserve is offered. */
+  onMoreTime?: () => void;
 }
 
 /**
@@ -23,7 +26,7 @@ interface Props {
  * The amount, the open drawer and the pre-action live in the shared action session (useBetDraft): turning the
  * phone hands exactly the same draft to the landscape column.
  */
-export default function MobileActionDock({ state, me, showBB }: Props) {
+export default function MobileActionDock({ state, me, showBB, onMoreTime }: Props) {
   const draft = useBetDraft();
   const opts = useMemo(() => computeActionOptions(state, me), [state, me]);
   const live = isHandLive(state);
@@ -106,6 +109,7 @@ export default function MobileActionDock({ state, me, showBB }: Props) {
       aria-label="Aktionen"
       data-qa="action-dock"
     >
+      {onMoreTime && <MoreTime onMoreTime={onMoreTime} />}
       {raiseOpen && opts.canRaise && (
         <div className="m-raise" data-qa="raise-drawer">
           <div className="m-raise-presets" role="group" aria-label="Schnellwahl" data-qa="raise-presets">
