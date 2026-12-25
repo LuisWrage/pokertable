@@ -73,6 +73,7 @@ import ErrorBoundary from '../common/ErrorBoundary';
 import SuitColorChoice from '../common/SuitColorChoice';
 import type { CroupierProps } from '../croupier/Croupier';
 import { introFromRanked } from '../../croupier/introRound';
+import { isPlaying } from '../../croupier/lessons';
 import { CROUPIER_NAME } from '../../croupier/name';
 import { progress, useCroupierProgress } from '../../croupier/introProgress';
 import { useHandCount } from '../../croupier/useLessons';
@@ -230,6 +231,11 @@ export default function RoomShell({ roomCode, inviteKey, navigate }: Props) {
   useBringsParty(inviteCode, seatedHere);
   const sharing = useShareHand(conn);
 
+  // ---- Floppy: whether the call that just lost was right, as long as no new hand runs ----
+  const [lastHand] = conn.keptHands;
+  const lostCall = (state && !isPlaying(state) && lastHand?.handId === state.lastHandLog?.handId && lastHand?.lostCall) || null;
+  const askForHands = useCallback(() => send({ type: 'hand:list' }), [send]);
+
   // ---- derived UI ----
   const heroTurn = !!state && !!me && computeActionOptions(state, me).isMyTurn;
   const offersTime = useTimeReserve(state, me);
@@ -340,6 +346,8 @@ export default function RoomShell({ roomCode, inviteKey, navigate }: Props) {
           lifted={croupierSpeaks}
           onLift={setCroupierSpeaks}
           onNextTable={introFromRanked() ? exitToLobby : () => void search.next()}
+          lostCall={lostCall}
+          onAsk={askForHands}
         />
       </Suspense>
     </ErrorBoundary>

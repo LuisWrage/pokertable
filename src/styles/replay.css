@@ -69,7 +69,11 @@
 .played-hand .is-pos { color: var(--signal-win-soft); }
 .played-hand .is-neg { color: var(--signal-loss-soft); }
 .played-hand .is-zero { color: var(--ink-muted); }
-.played-hands .share-hand-form { padding: 2px 14px 14px; }
+.played-hand-more { display: flex; flex-direction: column; gap: 12px; padding: 2px 14px 14px; }
+.call-tip { display: flex; align-items: center; gap: 4px; }
+.call-tip .croupier-portrait { flex: none; margin-left: -8px; }
+.call-tip p { margin: 0; font-size: var(--text-14); line-height: 1.4; color: var(--ink-bright); text-wrap: pretty; }
+.call-tip .call-tip-title { font-size: var(--text-15); font-weight: 600; color: var(--washi-bright); }
 .played-hands .share-hand-sentence { display: none; }
 .played-hands-more { margin-top: 8px; }
 

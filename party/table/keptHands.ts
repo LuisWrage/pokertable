@@ -1,3 +1,4 @@
+import { lostCallOf } from '../../shared/replay/lostCall';
 import { momentOf, netOf, sentenceOf } from '../../shared/replay/handMoment';
 import type { HandReplay, ReplayLook, ReplaySeat } from '../../shared/replay/handReplay';
 import type { CardCode, HandLogEntry, KeptHand } from '../../shared/types/protocol';
@@ -152,9 +153,11 @@ export class KeptHands {
     const open = this.replayFor(kept, playerId, false);
     const whole = this.replayFor(kept, playerId, true);
     const hidden = kept.hole.has(playerId) && !open.seats.find((s) => s.seat === 0)!.cards?.every(Boolean);
+    const lostCall = lostCallOf(whole);
     return {
       handId: kept.handId, at: kept.replay.at, net: netOf(open), sentence: sentenceOf(open), moment: momentOf(whole) !== null,
       ...(hidden ? { withOwnCards: sentenceOf(whole) } : {}),
+      ...(lostCall ? { lostCall } : {}),
     };
   }
 

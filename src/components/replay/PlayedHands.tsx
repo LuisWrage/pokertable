@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import type { ClientMessage, KeptHand } from '../../../shared/types/protocol';
 import { fmtInt } from '../../../shared/utils/format';
 import type { ShareHand } from '../../hooks/useRoomConnection';
+import CallTip from './CallTip';
 import { ShareHandForm } from './ShareHand';
 
 interface Props {
@@ -35,7 +36,12 @@ export default function PlayedHands({ hands, lastHandId, send, share }: Props) {
                 <span className="played-hand-what">{hand.sentence}</span>
                 <span className={`kd-num ${hand.net > 0 ? 'is-pos' : hand.net < 0 ? 'is-neg' : 'is-zero'}`}>{signed(hand.net)}</span>
               </button>
-              {open && <ShareHandForm hand={hand} share={share} />}
+              {open && (
+                <div className="played-hand-more">
+                  {hand.lostCall && <CallTip call={hand.lostCall} />}
+                  <ShareHandForm hand={hand} share={share} />
+                </div>
+              )}
             </li>
           );
         })}

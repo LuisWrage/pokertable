@@ -20,7 +20,7 @@ und macht daraus Bewegung: Karten fliegen, Chips rutschen, Zahlen zählen hoch, 
 Atelier werden erst nach der Lobby geladen, damit die Startseite schnell da ist.
 
 **Floppy, der kleine Croupier (`src/croupier/`, `src/components/croupier/`).** Er erklärt neuen Spielern das Spiel. Er liest
-nur, was der Browser ohnehin weiß, und schickt nie etwas an den Server.
+nur, was der Browser ohnehin weiß, und spielt nie für jemanden.
 
 | Frage | Datei |
 | :--- | :--- |
@@ -29,6 +29,7 @@ nur, was der Browser ohnehin weiß, und schickt nie etwas an den Server.
 | Wo steht er, was wird beleuchtet? | `screen` (was wo auf dem Bildschirm liegt), `places` (sein Platz und der Zettel), `stage` (rollen, hüpfen, Licht) |
 | Wie sieht er aus? | `figure` (seine Haltungen, sein Gesicht); die Bilder macht `scripts/build-floppy.py` aus dem Foto in `scripts/floppy/` |
 | Wer landet in der Einführungsrunde? | `introRound` |
+| War mein Call richtig? | `src/replay/callTip` (die Antwort), `shared/replay/lostCall` (welche Hand die Frage verdient). Nur nach einer verlorenen Hand und nur auf Nachfrage: bei Floppy, bis die nächste Hand beginnt, und später im Menü unter „Deine letzten Hände“ |
 
 **Tische aus dem Atelier.** Der Tisch „Indigo“ gehört allen. Wer selbst einen Tisch erstellt, privat oder öffentlich, kann
 einen anderen wählen, zum Beispiel „Heritage Grün“. Der Server prüft die Wahl beim Erstellen (`party/roomConfig.ts`) und

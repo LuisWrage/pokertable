@@ -1,3 +1,4 @@
+import type { LostCall } from '../replay/lostCall';
 import type { GameMode, HandActionRecord, StakeTierId } from './economy';
 import type { LevelMinutes, TournamentState } from '../tournament/rules';
 import type { TierId } from '../competitive/tiers';
@@ -407,6 +408,8 @@ export interface KeptHand {
   withOwnCards?: string;
   /** One worth sharing. */
   moment: boolean;
+  /** Lost at the showdown after a call: what it takes to say whether that was right. */
+  lostCall?: LostCall;
 }
 
 /** Server -> Client Messages */
