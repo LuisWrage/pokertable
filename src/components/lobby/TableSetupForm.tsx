@@ -22,7 +22,7 @@ const number = (n: number) => ({ value: n, label: <span className="lc-num">{n}</
  * always works; the table above shows blinds, seats and stack while they change.
  */
 export default function TableSetupForm({ setup, tableSkin, opening, onChange, onBack, onCreate }: Props) {
-  const { stake, seats, stackBB, timer, password, isPublic, threeCards } = setup;
+  const { stake, seats, stackBB, timer, password, isPublic, threeCards, fast } = setup;
   const [moreOpen, setMoreOpen] = useState(false);
   const listRef = useRef<HTMLDivElement>(null);
   // On a short screen the opened options start below the visible rows.
@@ -119,6 +119,16 @@ export default function TableSetupForm({ setup, tableSkin, opening, onChange, on
             <SetupRow label="Zug-Timer" id="setup-timer" note="in Sekunden">
               <ChoiceRail labelledBy="setup-timer" value={timer} onChange={(n) => onChange({ timer: n })} options={TIMER_OPTIONS.map(number)} />
             </SetupRow>
+            {!isPublic && (
+              <SetupRow label="Tempo" id="setup-pace" note="der Pausen">
+                <ChoiceRail
+                  labelledBy="setup-pace"
+                  value={fast}
+                  onChange={(on) => onChange({ fast: on })}
+                  options={[{ value: false, qa: 'pace-normal', label: 'Normal' }, { value: true, qa: 'pace-fast', label: 'Schneller' }]}
+                />
+              </SetupRow>
+            )}
             {!isPublic && (
               <SetupRow label="Passwort" id="setup-pw-label" htmlFor="setup-pw">
                 <input

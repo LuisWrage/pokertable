@@ -333,6 +333,20 @@ const SCENES = {
     await settle(page, 1500);
     return page;
   },
+  ...Object.fromEntries(['host', 'guest', 'asked'].map((who) => [`table-rebuy-${who}`, async (ctx) => {
+    const { page, room } = await table(ctx);
+    room.patch = (s) => {
+      const i = s.seats.findIndex((x) => x?.holeCards);
+      const at = i < 0 ? 0 : i;
+      s.seats[at] = { ...s.seats[at], stack: 0, hasCards: false, holeCards: null, status: 'folded', isHost: who === 'host' };
+      if (who === 'asked') s.pendingRebuys = [{ playerId: s.seats[at].playerId, name: s.seats[at].name, amount: 1000 }];
+      return s;
+    };
+    room.resend();
+    await settle(page, 800);
+    return page;
+  }])),
+  'lobby-create-more': async (ctx) => { const page = await SCENES['lobby-create'](ctx); await press(page, '[data-qa="setup-more"]'); await settle(page, 500); return page; },
   'table-menu': async (ctx) => { const { page } = await table(ctx); await press(page, MENU); await settle(page, 800); return page; },
   'table-host': async (ctx) => {
     const { page, room } = await table(ctx, { hero: false, fill: 0, start: false });

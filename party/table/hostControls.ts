@@ -186,6 +186,12 @@ export class HostControls {
     }
   }
 
+  /** Strangers at a public table keep the pause they know. */
+  handleSetPace(fast: boolean): void {
+    if (this.table.isPublic()) return;
+    this.table.setup.change({ fastPace: fast || undefined });
+  }
+
   handleSetFillBots(enabled: boolean): void {
     if (this.table.state.config.fillEmptySeatsWithBots === enabled) return;
     this.table.setup.change({ fillEmptySeatsWithBots: enabled });

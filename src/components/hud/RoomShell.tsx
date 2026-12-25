@@ -3,6 +3,8 @@ import { lazy, Suspense, useCallback, useEffect, useEffectEvent, useMemo, useRef
 import { AnimatePresence } from 'framer-motion';
 import { useStagedTableState } from '../../utils/showdownStages';
 import { soundEngine } from '../../audio/soundEngine';
+import { canVibrate, setTurnVibration, useTurnVibration } from '../../hooks/useTurnVibration';
+import { requestRebuy } from '../../room/rebuy';
 import { useHeroTimerTicks } from '../../hooks/useHeroTimerTicks';
 import { useRoomConnection } from '../../hooks/useRoomConnection';
 import { useCompetitiveSession } from '../../hooks/useCompetitiveSession';
@@ -227,6 +229,7 @@ export default function RoomShell({ roomCode, inviteKey, navigate }: Props) {
   // ---- derived UI ----
   const heroTurn = !!state && !!me && computeActionOptions(state, me).isMyTurn;
   useHeroTimerTicks(state?.turnDeadlineTs ?? null, heroTurn);
+  const vibrates = useTurnVibration(heroTurn && state ? `${state.handId}:${state.actionSeq}` : null);
 
   // ---- back to the lobby (ledger drawer): remember the room, close the socket, client-side route to "/" ----
   const exitToLobby = useCallback(() => {
@@ -252,7 +255,7 @@ export default function RoomShell({ roomCode, inviteKey, navigate }: Props) {
   const openSeat = Math.max(0, state?.seats.findIndex(s => !s) ?? 0);
   // At a public table only invited people (and the host) hold a link worth sharing.
   const hideInvite = competitive || (publicTable && !inviteKey);
-  const busted = publicTable && !!me && me.stack === 0 && !me.hasCards;
+  const busted = !competitive && !!me && me.stack === 0 && !me.hasCards;
   const lost = conn.status !== 'open';
   // One tap sits down with the remembered name; without one, the dialog asks for it.
   const sitDown = (seatIndex: number, anySeat = false) => {
@@ -267,13 +270,13 @@ export default function RoomShell({ roomCode, inviteKey, navigate }: Props) {
   const watchControls = state && (busted || (publicTable && !me)) ? (
     <WatchControls
       state={state}
-      busted={busted}
+      busted={busted && me}
       invited={!!inviteKey}
       connected={!lost}
       search={search}
       inviteCopied={inviteCopied}
       onPlay={() => playPublic()}
-      onRebuy={() => send({ type: 'game:requestRebuy', amount: state.config.startingStack })}
+      onRebuy={() => requestRebuy(state, me, send)}
       onStandUp={conn.leaveSeat}
       onInvite={invite}
     />
@@ -385,6 +388,7 @@ export default function RoomShell({ roomCode, inviteKey, navigate }: Props) {
     <section className="hud-section m-menu-settings">
       <h3>Einstellungen</h3>
       <KyotoSwitchRow checked={soundOn} onChange={toggleSound} label="Ton" />
+      {canVibrate && <KyotoSwitchRow checked={vibrates} onChange={setTurnVibration} label="Vibrieren" note="Kurz, wenn du dran bist" />}
       <KyotoSwitchRow checked={stickers.on} onChange={stickers.toggle} label="Sticker und Tomaten" />
       {croupierSwitch}
       {cardColors}

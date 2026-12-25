@@ -36,6 +36,8 @@ export interface CreateParams {
   visibility?: 'private' | 'public';
   /** Public table: the dealer chooses two or three cards before every hand. */
   threeCardRule?: boolean;
+  /** Private table: shorter pauses between the hands. */
+  fastPace?: boolean;
   /** The table skin everybody there sees. Absent: the house table. */
   tableSkinId?: TableSkinId;
   /** Public table: key of the invite link (see `splitInviteCode`). */
@@ -63,6 +65,7 @@ export function connectQuery(room: string, inviteKey?: string): Record<string, s
     q.seats = String(create.seats);
     if (create.visibility) q.vis = create.visibility;
     if (create.threeCardRule) q.three = '1';
+    if (create.fastPace) q.fast = '1';
     if (create.tableSkinId) q.skin = create.tableSkinId;
     if (create.creator) q.creator = create.creator;
   }

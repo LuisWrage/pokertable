@@ -130,6 +130,9 @@ export class Messages {
       case 'admin:approveRebuy':
         await this.table.host.handleApproveRebuy(connId, msg.playerId, msg.approved);
         break;
+      case 'admin:setPace':
+        this.table.host.handleSetPace(msg.fast);
+        break;
       case 'admin:updateBlinds':
         this.table.host.handleUpdateBlinds(connId, msg.smallBlind, msg.bigBlind);
         break;

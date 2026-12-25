@@ -102,23 +102,34 @@ async function silent(id, page) {
   check(!spoke, id, `after "Fertig" he is quiet ${spoke}`);
 }
 
+/** Waits until he explains it, checks that it covers nothing, takes a picture. */
+const giver = (id, page, says) => async (lesson) => {
+  await says(lesson);
+  await settle(page, 1300);
+  const bad = await lookAt(page, BUTTON[lesson]);
+  check(bad.length === 0, id, `${lesson} ${bad.join(', ')}`);
+  await shot(page, `floppy/${id.replace(/\W+/g, '-')}-${lesson}`);
+};
+
+/** The second hand brings what the first one left out: the blinds and raising. */
+const secondHand = (id) => async ({ page, room, qa, says }) => {
+  const given = giver(id, page, says);
+  await room.start();
+  await given('blind');
+  await qa('croupier-next').click();
+  await room.runTo(0, raiseThenFold(25));
+  await given('raise');
+};
+
 const firstHand = (id) => async ({ page, room, qa, says, saved }) => {
-  const given = async (lesson) => {
-    await says(lesson);
-    await settle(page, 1300);
-    const bad = await lookAt(page, BUTTON[lesson]);
-    check(bad.length === 0, id, `${lesson} ${bad.join(', ')}`);
-    await shot(page, `floppy/${id.replace(/\W+/g, '-')}-${lesson}`);
-  };
+  const given = giver(id, page, says);
   await room.start();
   await given('hello');
   await qa('croupier-next').click();
-  for (const lesson of ['blind', 'cards']) {
-    await given(lesson);
-    await qa('croupier-next').click();
-  }
+  await given('cards');
+  await qa('croupier-next').click();
   await room.runTo(0, raiseThenFold(25));
-  for (const lesson of ['fold', 'call', 'raise']) {
+  for (const lesson of ['fold', 'call']) {
     await given(lesson);
     await qa('croupier-next').click();
   }
@@ -311,6 +322,7 @@ try {
   };
   const wanted = (name) => !only || only === name;
   if (wanted('hand')) await Promise.all(parsed.map(({ size: s, ...at }) => part(s, () => scene(browser, at), firstHand(s))));
+  if (wanted('second')) await Promise.all(parsed.map(({ size: s, ...at }) => part(`${s} second`, () => scene(browser, { ...at, ...chosen, stored: { hands: 1, seen: ['hello', 'cards', 'fold', 'call', 'check', 'win', 'here'] } }), secondHand(`${s} second`))));
   if (wanted('colors')) await Promise.all(parsed.map(({ size: s, ...at }) => part(`${s} colors`, () => scene(browser, { ...at, stored: { hands: 10 } }), colors(`${s} colors`))));
   await Promise.all([
     ...Object.entries(scenes).filter(([name]) => wanted(name)).map(([name, [at, steps]]) => part(`${size} ${name}`, () => scene(browser, at), steps(`${size} ${name}`))),

@@ -39,7 +39,7 @@ import {
 import { NAME_KEY } from '../src/room/roomSession';
 import { memoryStorage } from './support/memoryStorage';
 import { catalog } from '../shared/config/catalog.config';
-import { DECK_BACK_SRC } from '../shared/cosmetics/loadout';
+import { DECK_BACK_SRC, isComplete } from '../shared/cosmetics/loadout';
 
 const count = (html: string, needle: string) => html.split(needle).length - 1;
 const chipTotal = (cols: ReturnType<typeof competitiveChipColumns>) => cols.reduce((n, c) => n + c.count, 0);
@@ -294,7 +294,7 @@ describe('Atelier (equip phase, luis 2026-12-21)', () => {
     }
   });
 
-  it('shows every catalog item on a shelf or in the catalog list (decks, frames, chips, wins, stickers, throws, badges, titles, floor)', () => {
+  it('shows every catalog item that has a picture, and none that has not (decks, frames, chips, wins, stickers, throws, badges, titles, floor)', () => {
     const html = renderToStaticMarkup(createElement(CosmeticShopView));
     expect(count(html, 'data-qa="equip-deck-')).toBe(8);
     expect(count(html, 'data-qa="equip-frame-')).toBe(7);
@@ -308,7 +308,10 @@ describe('Atelier (equip phase, luis 2026-12-21)', () => {
     expect(count(html, 'data-qa="emote-slot-')).toBe(8);
     expect(count(html, 'data-qa="emote-')).toBeGreaterThanOrEqual(18 + 8);
     // The two original stickers keep their tray names (Schwitzen, Nachdenken).
-    for (const i of catalog.filter((c) => c.id !== 'emote_sweat' && c.id !== 'emote_think')) expect(html).toContain(i.nameDe.replace('&', '&amp;'));
+    for (const i of catalog.filter((c) => c.id !== 'emote_sweat' && c.id !== 'emote_think')) {
+      expect(html.includes(i.nameDe.replace('&', '&amp;')), i.id).toBe(isComplete([i.id]));
+    }
+    expect(html).not.toContain('<s>');
     expect(html).toContain('role="radiogroup"');
     expect(html).not.toContain('<svg');
   });

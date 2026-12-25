@@ -36,6 +36,8 @@ export interface RoomConfig {
    * Three-card rule of a public table: before every hand the dealer chooses two or three hole cards. Absent: always two.
    */
   threeCardRule?: boolean;
+  /** "Schneller" at a private table: shorter pauses between the hands. Set by its creator, switched live by the host. */
+  fastPace?: boolean;
   /**
    * Table skin of a table made by a player, private or public: what its creator chose, checked by the server and fixed when the table is made.
    * Everybody sees this one. Absent: the house table, as in every built-in public round and every Competitive table.
@@ -341,6 +343,7 @@ export type ClientMessage =
   | { type: 'table:revealRemainingBoard' }
   | { type: 'admin:pause'; paused: boolean }
   | { type: 'admin:approveRebuy'; playerId: string; approved: boolean }
+  | { type: 'admin:setPace'; fast: boolean }
   | { type: 'admin:updateBlinds'; smallBlind: number; bigBlind: number }
   | { type: 'admin:forceSitOut'; playerId: string }
   | { type: 'admin:kick'; playerId: string }

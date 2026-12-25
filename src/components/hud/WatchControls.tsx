@@ -1,10 +1,12 @@
-import type { PublicTableState } from '../../../shared/types/protocol';
+import type { PublicSeatState, PublicTableState } from '../../../shared/types/protocol';
 import { fmtInt } from '../../../shared/utils/format';
+import { isPublicTable } from '../../../shared/utils/tableCodes';
+import { awaitsRebuy } from '../../room/rebuy';
 
 interface Props {
   state: PublicTableState;
   /** The player sits here with an empty stack; otherwise somebody is watching. */
-  busted: boolean;
+  busted: PublicSeatState | false;
   invited: boolean;
   connected: boolean;
   search: { searching: boolean; error: string; next: () => Promise<void> };
@@ -27,11 +29,17 @@ export default function WatchControls({ state, busted, invited, connected, searc
     </small>
   );
   if (busted) {
+    const asksHost = !isPublicTable(state) && !busted.isHost;
+    const asked = asksHost && awaitsRebuy(state, busted);
     return (
       <div className="casual-watch casual-watch--rebuy" data-qa="rebuy-controls">
-        <span role="status">Dein Stack ist leer. Mit {stackBB} BB spielst du ab der nächsten Hand weiter.</span>
-        <button className="hud-btn hud-btn--call" type="button" data-qa="casual-rebuy" disabled={!connected} onClick={onRebuy}>
-          Nachkaufen · {stackBB} BB
+        <span role="status">
+          {asked
+            ? 'Der Host sieht deine Anfrage. Danach spielst du ab der nächsten Hand weiter.'
+            : `Dein Stack ist leer. Mit ${stackBB} BB spielst du ab der nächsten Hand weiter.`}
+        </span>
+        <button className="hud-btn hud-btn--call" type="button" data-qa="casual-rebuy" disabled={!connected || asked} onClick={onRebuy}>
+          {asked ? 'Angefragt' : asksHost ? 'Nachkauf anfragen' : 'Nachkaufen'}
         </button>
         <button className="hud-btn" type="button" data-qa="casual-stand" onClick={onStandUp}>Aufstehen</button>
         {bigBlindHint}

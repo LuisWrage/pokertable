@@ -1,23 +1,13 @@
 import { useState } from 'react';
-import { SINGLE_SALE_MIN_CENTS, bundleValueCents, bundles, catalog, seasons, type Bundle } from '../../../shared/config/catalog.config';
+import { SINGLE_SALE_MIN_CENTS, bundleItems, bundles, catalog, seasons, type Bundle } from '../../../shared/config/catalog.config';
 import {
-  BACKGROUND_IDS,
-  BADGE_IDS,
-  CHIP_SKIN_IDS,
-  DECK_IDS,
   EMOTE_BAR_SIZE,
-  FRAME_IDS,
-  RIM_IDS,
   STICKERS,
-  TABLE_SKIN_IDS,
-  THROW_IDS,
-  TITLE_IDS,
-  WIN_IDS,
   canUseSticker,
   catalogItem,
   emoteBar,
   equipState,
-  throwItemId,
+  isComplete,
   type CosmeticLoadout,
   type EquipState,
   type StickerDef,
@@ -29,7 +19,7 @@ import SuitColorChoice from '../common/SuitColorChoice';
 import { KyotoSwitch } from '../ui/KyotoSwitch';
 import AtelierTryOn from './AtelierTryOn';
 import Qty from './Qty';
-import { CATEGORY_LABEL, eurNumber, lockLabel, priceLabel, saleLabel, setWait, setWorn } from './atelierLabels';
+import { eurNumber, lockLabel, priceLabel, saleLabel, setWait, setWorn } from './atelierLabels';
 import { BADGES, CHIPSETS, DECKS, FLOORS, FRAMES, RIMS, TABLES, THROWS, TITLES, WINS, type Choice } from './atelierPieces';
 import { buildTryOn, wearSet, type TryTarget } from './atelierTryOnSpec';
 
@@ -53,15 +43,7 @@ function Fach({ slot, choice, worn, owned, onTry }: { slot: string; choice: Choi
       <span className="lc-fach-text">
         <span className="lc-fach-name">{choice.name}</span>
         <span className="lc-fach-foot">
-          <span className="lc-fach-price">
-            {state === 'preview' && single ? (
-              <>
-                <s>{label}</s> gratis
-              </>
-            ) : (
-              label
-            )}
-          </span>
+          <span className="lc-fach-price">{state === 'preview' && single ? 'Gratis' : label}</span>
           <span className={`lc-fach-status${worn ? ' is-worn' : ''}`}>{status}</span>
         </span>
       </span>
@@ -93,14 +75,6 @@ function Shelf({ title, note, slot, choices, worn, owned, onTry, small = false }
     </>
   );
 }
-
-/** Catalog items that have no shelf yet (shown as quiet hairline rows). */
-const SHELVED = new Set<string>([
-  ...DECK_IDS, ...RIM_IDS, ...FRAME_IDS, ...BADGE_IDS, ...TITLE_IDS, ...BACKGROUND_IDS, ...THROW_IDS.map(throwItemId),
-  ...CHIP_SKIN_IDS, ...WIN_IDS, ...TABLE_SKIN_IDS,
-  ...STICKERS.flatMap((s) => (s.itemId ? [s.itemId] : [])),
-]);
-const LATER = catalog.filter((i) => !SHELVED.has(i.id));
 
 /**
  * Sticker tray editor: the eight places of the tray on top, all stickers below. Pick a place, then a sticker; a
@@ -182,17 +156,17 @@ function SetShelf({ loadout, onTry }: {
   loadout: CosmeticLoadout;
   onTry: (target: TryTarget) => void;
 }) {
-  const sets: readonly Bundle[] = bundles.filter((b) => b.kind === 'set');
+  const sets: readonly Bundle[] = bundles.filter((b) => b.kind === 'set' && isComplete(bundleItems(b.id)));
+  if (sets.length === 0) return null;
   return (
     <>
       <h3 className="lc-shelf-title">Sets · ein Thema, günstiger als einzeln · antippen zum Ansehen</h3>
-      <ul className="lc-later lc-sets" data-qa="shop-sets">
+      <ul className="lc-sets" data-qa="shop-sets">
         {sets.map((b) => {
           const parts = b.entries.map((e) => {
             const pack = bundles.find((x) => x.id === e);
             return pack ? `${pack.nameDe} (${pack.entries.length})` : catalogItem(e)?.nameDe ?? e;
           });
-          const value = bundleValueCents(b.id);
           const wait = setWait(b);
           const worn = setWorn(loadout, b.id);
           return (
@@ -208,7 +182,6 @@ function SetShelf({ loadout, onTry }: {
               </button>
               <span className="lc-set-parts">{parts.join(' · ')}</span>
               <span className="lc-set-price">
-                <s><Qty value={eurNumber(value)} unit="€" /></s>
                 <Qty value={eurNumber(b.priceCents)} unit="€" />
               </span>
               <button
@@ -231,7 +204,7 @@ function SetShelf({ loadout, onTry }: {
 /** Next season: when it runs and what can be bought then. */
 function SeasonNote() {
   const season = seasons[0];
-  const buy = catalog.filter((i) => i.season === season.id && i.sources.includes('purchase')).map((i) => i.nameDe);
+  const buy = catalog.filter((i) => i.season === season.id && i.sources.includes('purchase') && isComplete([i.id])).map((i) => i.nameDe);
   const from = new Date(season.startsAt);
   const to = new Date(Date.parse(season.endsAt) - 1);
   const day = new Intl.DateTimeFormat('de-DE', { day: 'numeric', month: 'long', timeZone: 'UTC' });
@@ -247,8 +220,8 @@ function SeasonNote() {
 }
 
 /**
- * Atelier: everything a player can wear (card back, stool frame, sticker tray, throw motif, badge, title, floor, table) and
- * what the catalog plans. Nothing can be bought yet. Finished purchasable items are free to wear during the preview
+ * Atelier: everything a player can wear (card back, stool frame, sticker tray, throw motif, badge, title, floor, table).
+ * Only pieces with a picture, and sets of which every piece has one. Nothing can be bought yet. Finished purchasable items are free to wear during the preview
  * phase; pass, season and milestone items stay locked until they are earned (`owned`). The choice is stored on this device and sent to the table on
  * join (and live while seated), where the server checks it again. The floor stays in the own view.
  */
@@ -300,28 +273,6 @@ export default function CosmeticShopView({ owned }: { owned: readonly string[] }
       <SetShelf loadout={loadout} onTry={setTarget} />
       <SeasonNote />
 
-      {LATER.length > 0 && (
-        <>
-          <h3 className="lc-shelf-title">Im Katalog · Grafik folgt</h3>
-          <ul className="lc-later" data-qa="shop-later">
-            {LATER.map((i) => {
-              const s = equipState(i.id);
-              return (
-                <li key={i.id} className="lc-later-row is-tappable" data-qa={`shop-item-${i.id}`}>
-                  <span className="lc-later-cat">{CATEGORY_LABEL[i.category] ?? i.category}</span>
-                  <button type="button" className="lc-later-name lc-row-open" aria-haspopup="dialog" onClick={() => setTarget({ kind: 'catalog', id: i.id })}>
-                    {i.nameDe}
-                  </button>
-                  <span className="lc-later-price">
-                    {saleLabel(i.id)}
-                  </span>
-                  <span className="lc-later-status">{s === 'free' ? 'Basis' : lockLabel(s, i.id)}</span>
-                </li>
-              );
-            })}
-          </ul>
-        </>
-      )}
       <div className="lc-shop-end" aria-hidden />
       <AtelierTryOn spec={spec} onClose={close} />
     </section>

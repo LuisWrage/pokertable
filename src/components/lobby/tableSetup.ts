@@ -21,6 +21,8 @@ export interface TableSetup {
   isPublic: boolean;
   /** Public table: the dealer chooses two or three cards before every hand. */
   threeCards: boolean;
+  /** Private table: shorter pauses between the hands. */
+  fast: boolean;
   /** Chosen for this table only. Absent: the one worn in the Atelier. */
   tableSkin?: TableSkinId;
 }
@@ -40,6 +42,7 @@ export const DEFAULT_SETUP: TableSetup = {
   password: '',
   isPublic: false,
   threeCards: false,
+  fast: false,
 };
 
 export const blindsLabel = (stake: StakePreset) => `${stake.smallBlind}/${stake.bigBlind}`;
@@ -58,6 +61,9 @@ export function activePassword(setup: TableSetup): string {
 /** A rule of public tables only, whatever was switched on before. */
 export const hasThreeCards = (setup: TableSetup): boolean => setup.isPublic && setup.threeCards;
 
+/** Friends agree on the pace; strangers at a public table keep the pause they know. */
+export const isFast = (setup: TableSetup): boolean => !setup.isPublic && setup.fast;
+
 /** The table everybody will play on, at a private table as well as a public one. */
 export const tableSkinFor = (setup: TableSetup, equipped: TableSkinId | undefined): TableSkinId =>
   tableSkinOrDefault(setup.tableSkin ?? equipped);
@@ -66,5 +72,5 @@ export const tableSkinFor = (setup: TableSetup, equipped: TableSkinId | undefine
 export function foldedSummary(setup: TableSetup): string {
   const timer = `Timer ${setup.timer} s`;
   if (setup.isPublic) return timer;
-  return `${timer}, ${activePassword(setup) ? 'mit' : 'ohne'} Passwort`;
+  return `${timer}, ${setup.fast ? 'schneller, ' : ''}${activePassword(setup) ? 'mit' : 'ohne'} Passwort`;
 }

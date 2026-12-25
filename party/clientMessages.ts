@@ -132,6 +132,9 @@ export function parseClientMessage(raw: unknown): ParseResult {
     case 'admin:approveRebuy':
       if (!isStr(m.playerId) || !isBool(m.approved)) return bad('admin:approveRebuy braucht playerId und approved.');
       return { ok: true, msg: { type: 'admin:approveRebuy', playerId: m.playerId, approved: m.approved } };
+    case 'admin:setPace':
+      if (!isBool(m.fast)) return bad('admin:setPace braucht fast.');
+      return { ok: true, msg: { type: 'admin:setPace', fast: m.fast } };
     case 'admin:updateBlinds':
       if (!isInt(m.smallBlind) || !isInt(m.bigBlind)) return bad('Blinds müssen ganze Zahlen sein.');
       return { ok: true, msg: { type: 'admin:updateBlinds', smallBlind: m.smallBlind, bigBlind: m.bigBlind } };

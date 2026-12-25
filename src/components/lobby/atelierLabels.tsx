@@ -90,7 +90,7 @@ export function itemPrice(id: string | undefined): ReactNode {
   const item = catalogItem(id);
   if (!item) return null;
   const single = item.priceCents !== null && item.priceCents >= SINGLE_SALE_MIN_CENTS;
-  if (equipState(id) === 'preview' && single) return <><s>{saleLabel(id)}</s> <span className="is-gold">gratis in der Vorschau</span></>;
+  if (equipState(id) === 'preview' && single) return <span className="is-gold">Gratis in der Vorschau</span>;
   return saleLabel(id) || (item.sources.includes('season') ? 'Saison' : item.sources.includes('milestone') ? 'Meilenstein' : item.sources.includes('league') ? 'Verdient in der Rangliste' : 'Wochenpass');
 }
 

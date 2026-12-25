@@ -47,6 +47,7 @@ export function useEvening(conn: RoomConnection, navigate: Navigate, toLobby: ()
       stackBB: config.startingStack / config.bigBlind,
       seats: config.maxSeats,
       timer: config.turnTimerSec,
+      fast: !!config.fastPace,
       tableSkin: config.tableSkinId,
     });
     send({ type: 'evening:next', code });

@@ -27,7 +27,7 @@ import { KeptHands, type HandShelf } from './keptHands';
 import { Matchmaking } from './matchmaking';
 import { Messages } from './messages';
 import { emptyTable, type ConnInfo, type HandState, type PlayerMeta } from './model';
-import { DEFAULT_TIMINGS, INTRO_TIMINGS, type PokerTableOptions, type SeasonBook, type TableTimings, type TableTransport } from './options';
+import { DEFAULT_TIMINGS, FAST_TIMINGS, INTRO_TIMINGS, type PokerTableOptions, type SeasonBook, type TableTimings, type TableTransport } from './options';
 import { PhaseClock } from './phaseClock';
 import { Reveal } from './reveal';
 import { Seating } from './seating';
@@ -44,7 +44,7 @@ export class Table {
   readonly roomCode: string;
   readonly economy: EconomyAdapter;
   private readonly transport: TableTransport;
-  readonly timings: TableTimings;
+  private readonly pace: Record<'normal' | 'fast', TableTimings>;
   readonly deckFactory: () => CardCode[];
   readonly now: () => number;
   /** When this room object came up (opening time of the table for the ledger). */
@@ -112,7 +112,8 @@ export class Table {
     this.intro = isIntroRound(this.roomCode);
     this.transport = opts.transport;
     this.economy = opts.economy ?? createCasualEconomyAdapter();
-    this.timings = { ...DEFAULT_TIMINGS, ...(this.intro ? INTRO_TIMINGS : {}), ...opts.timings };
+    const normal = { ...DEFAULT_TIMINGS, ...(this.intro ? INTRO_TIMINGS : {}) };
+    this.pace = { normal: { ...normal, ...opts.timings }, fast: { ...normal, ...FAST_TIMINGS, ...opts.timings } };
     this.deckFactory = opts.deckFactory ?? createShuffledDeck;
     this.now = opts.now ?? (() => Date.now());
     this.openedMs = this.now();
@@ -208,6 +209,11 @@ export class Table {
   /** Table a player created as public (CLUB code). The built-in rounds are `publicCasual`. */
   isOpenTable(): boolean {
     return this.state.config.visibility === 'public';
+  }
+
+  /** How long things stay on the table: the host may shorten it while people play. */
+  get timings(): TableTimings {
+    return this.state.config.fastPace ? this.pace.fast : this.pace.normal;
   }
 
   isPublic(): boolean {

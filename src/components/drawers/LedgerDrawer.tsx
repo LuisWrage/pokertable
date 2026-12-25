@@ -13,6 +13,7 @@ import type {
 } from '../../../shared/types/protocol';
 import { cardBackSrc } from '../../../shared/config/assets';
 import type { RoomConnection } from '../../hooks/useRoomConnection';
+import { awaitsRebuy, requestRebuy } from '../../room/rebuy';
 import Drawer from '../common/Drawer';
 import PlayedHands from '../replay/PlayedHands';
 import { actionCountLabel, fmtInt } from '../../../shared/utils/format';
@@ -112,7 +113,7 @@ export default function LedgerDrawer({ open, onClose, state, me, send, onLeave, 
   const reduce = useReducedMotion();
   const back = cardBackSrc(!!competitive);
   const log = state.lastHandLog;
-  const pendingMine = me ? state.pendingRebuys.some((r) => r.playerId === me.playerId) : false;
+  const pendingMine = awaitsRebuy(state, me);
   // Hero holds live cards in a running hand: leaving needs one more, inline confirmation (no window.confirm).
   const inLiveHand = !!me && isHandLive(state) && me.hasCards && (me.status === 'active' || me.status === 'allin');
   const [confirmExit, setConfirmExit] = useState<'lobby' | 'seat' | null>(null);
@@ -131,11 +132,6 @@ export default function LedgerDrawer({ open, onClose, state, me, send, onLeave, 
   const leaveSeat = () => {
     onLeave();
     onClose();
-  };
-  // The host decides on rebuys, so the host's own one needs no request to themselves.
-  const requestRebuy = () => {
-    send({ type: 'game:requestRebuy', amount: state.config.startingStack });
-    if (me?.isHost && !isPublicTable(state)) send({ type: 'admin:approveRebuy', playerId: me.playerId, approved: true });
   };
 
   const fade = { duration: reduce ? 0.1 : 0.2, ease: [0.22, 1, 0.36, 1] } as const;
@@ -314,7 +310,7 @@ export default function LedgerDrawer({ open, onClose, state, me, send, onLeave, 
               // The one light button only when it is what the player needs: with chips in front, a rebuy is optional.
               className={`kd-btn ${me.stack === 0 ? 'is-primary' : 'is-secondary'} is-wide`}
               disabled={pendingMine || (isPublicTable(state) && (me.stack > 0 || me.hasCards))}
-              onClick={requestRebuy}
+              onClick={() => requestRebuy(state, me, send)}
             >
               {isPublicTable(state) ? `Bei leerem Stack ${Math.round(state.config.startingStack / state.config.bigBlind)} BB nachkaufen` : pendingMine ? 'Nachkauf angefragt' : me.isHost ? `${fmtInt(state.config.startingStack)} nachkaufen` : `Nachkauf über ${fmtInt(state.config.startingStack)} anfragen`}
             </button>

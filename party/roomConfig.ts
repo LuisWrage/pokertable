@@ -20,6 +20,7 @@ export interface RoomSetupInput {
   visibility?: 'private' | 'public';
   /** Public table (query `three=1`): the dealer chooses two or three hole cards before every hand. */
   threeCardRule?: boolean;
+  fastPace?: boolean;
   /** Query `skin`: table skin of its creator, as the browser named it. Checked in `buildRoomConfig`. */
   tableSkinId?: unknown;
   /** Public table: key inside the invite link (query `inv`). Whoever brings it counts as invited. Never broadcast. */
@@ -117,6 +118,7 @@ export function parseSetupFromQuery(params: Record<string, string | undefined>):
     fillEmptySeatsWithBots: toBool(bots),
     visibility: toVisibility(pick('vis', 'visibility')),
     threeCardRule: toBool(pick('three', 'threeCardRule')),
+    fastPace: toBool(pick('fast', 'fastPace')),
     tableSkinId: pick('skin', 'tableSkinId'),
     inviteKey: normalizeInviteKey(pick('inv', 'inviteKey')),
     creatorKey: normalizeCreatorKey(params.creator),
@@ -137,6 +139,7 @@ export function parseSetupFromJson(body: unknown): RoomSetupInput | null {
     fillEmptySeatsWithBots: toBool(b.fillEmptySeatsWithBots ?? b.bots),
     visibility: toVisibility(b.visibility ?? b.vis),
     threeCardRule: toBool(b.threeCardRule ?? b.three),
+    fastPace: toBool(b.fastPace ?? b.fast),
     tableSkinId: b.tableSkinId ?? b.skin,
     inviteKey: normalizeInviteKey(b.inviteKey ?? b.inv),
     creatorKey: normalizeCreatorKey(b.creator),
@@ -166,6 +169,7 @@ export function buildRoomConfig(roomCode: string, input: RoomSetupInput | null):
     fillEmptySeatsWithBots: input?.fillEmptySeatsWithBots === true && input.visibility !== 'public',
     ...(input?.visibility === 'public' ? { visibility: 'public' as const } : {}),
     ...(input?.visibility === 'public' && input.threeCardRule === true ? { threeCardRule: true } : {}),
+    ...(input?.visibility !== 'public' && input?.fastPace === true ? { fastPace: true } : {}),
     ...(tableSkinId === DEFAULT_TABLE_SKIN ? {} : { tableSkinId }),
   };
 }

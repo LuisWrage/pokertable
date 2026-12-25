@@ -31,19 +31,12 @@ for (const [w, h] of sizes) {
       await page.waitForTimeout(250);
       await page.screenshot({ path: `${OUT}/atelier-${id}-${tag}.png` });
     }
-    // Every former price is struck out. A flex box inside <s> would lose the line.
-    const plain = await page.locator('[data-qa="shop"] s').evaluateAll((all) => all.filter((s) => [...s.querySelectorAll('*')].some((e) => /flex|grid|inline-block/.test(getComputedStyle(e).display) && !getComputedStyle(e).textDecorationLine.includes('line-through'))).map((s) => s.textContent));
-    check((await page.locator('[data-qa="shop"] s').count()) > 0 && plain.length === 0, `${id} former prices are struck out ${plain.join(', ')}`);
-    await page.locator('[data-qa="set-wear-set_kitsune"]').click();
-    await page.waitForTimeout(200);
-    const lo = JSON.parse(await page.evaluate(() => localStorage.getItem('pokerclub:loadout')));
-    check(lo.deck === 'deck_kitsune' && lo.frame === 'frame_vermilion' && lo.emotes?.[0] === 'fox_smirk', `${id} Kitsune set worn ${JSON.stringify(lo)}`);
+    check((await page.locator('[data-qa="shop"] s').count()) === 0, `${id} no struck-out prices`);
+    check((await page.locator('[data-qa^="set-open-"]').count()) === 1 && !/Grafik folgt/.test(await page.locator('[data-qa="shop"]').innerText()), `${id} only sets with every picture, nothing still to come`);
     if (Date.now() < Date.UTC(2027, 3, 1)) {
       const sakura = page.locator('[data-qa="set-wear-set_sakura"]');
       check((await sakura.isDisabled()) && /Ab April/.test((await sakura.textContent()) ?? ''), `${id} Sakura set waits for season 2: "${await sakura.textContent()}"`);
     }
-    const label = await page.locator('[data-qa="set-wear-set_kitsune"]').textContent();
-    check(/4 angelegt, 1 folgen/.test(label ?? ''), `${id} set note "${label}"`);
     await page.locator('[data-qa="shop-sets"]').scrollIntoViewIfNeeded();
     await page.screenshot({ path: `${OUT}/atelier-${id}-sets-worn.png` });
     // A tap opens the try-on; "Tragen" there wears the piece and closes it.
@@ -53,6 +46,7 @@ for (const [w, h] of sizes) {
       await page.locator('[data-qa="tryon-wear"]').click();
       await page.locator('[data-qa="tryon"]').waitFor({ state: 'detached', timeout: 3000 });
     };
+    await wearVia('[data-qa="equip-deck-deck_kitsune"]');
     await wearVia('[data-qa="equip-chips-chips_copper_ivory"]');
     await wearVia('[data-qa="equip-win-win_sakura_wind"]');
     const lo2 = JSON.parse(await page.evaluate(() => localStorage.getItem('pokerclub:loadout')));
@@ -65,7 +59,7 @@ for (const [w, h] of sizes) {
     // Season 1 starts 2027-01-01 (UTC); until then the Yuki card back waits for it.
     if (Date.now() < Date.UTC(2027, 0, 1)) check(/Ab Januar/.test(yuki ?? ''), `${id} Yuki waits for the season: "${yuki}"`);
 
-    // ---------- Try-on: tap a set, a locked piece, a win moment and a catalog row ----------
+    // ---------- Try-on: tap a set, a locked piece and a win moment ----------
     const stageSrcs = () => page.evaluate(() => [...document.querySelectorAll('[data-qa="tryon-stage"] img')].map((i) => new URL(i.src).pathname));
     await page.locator('[data-qa="set-open-set_sakura"]').click();
     await page.locator('[data-qa="tryon"]').waitFor({ timeout: 3000 });
@@ -106,14 +100,6 @@ for (const [w, h] of sizes) {
     check(gs.effect === 'win_gold_seam' && gs.off && /Meilenstein/.test(gs.btn ?? ''), `${id} Goldnaht plays in the try-on, stays a milestone ${JSON.stringify(gs)}`);
     await page.locator('[data-qa="tryon-close"]').click();
     await page.locator('[data-qa="tryon"]').waitFor({ state: 'detached', timeout: 3000 });
-
-    await page.locator('[data-qa="shop-item-win_lantern_glow"]').scrollIntoViewIfNeeded();
-    await page.locator('[data-qa="shop-item-win_lantern_glow"]').click();
-    await page.locator('[data-qa="tryon"]').waitFor({ timeout: 3000 });
-    const note = await page.locator('.lc-try-note').textContent();
-    check(/Grafik folgt/.test(note ?? ''), `${id} a catalog row opens the try-on: "${note}"`);
-    await page.screenshot({ path: `${OUT}/tryon-${id}-catalog.png` });
-    await page.locator('[data-qa="tryon-close"]').click();
 
     if (w > 900) {
       const ex = page.locator('[data-qa="equip-win-win_sakura_wind"] .lc-exhibit');
