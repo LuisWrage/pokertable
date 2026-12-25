@@ -146,6 +146,10 @@ for (const end = Date.now() + 15_000; Date.now() < end && !sims.length; await mi
 const later = await socialState(mina);
 console.log(`     friends ${JSON.stringify(sims.map((f) => [f.name, f.presence]))}, no answer yet from ${later.asked.length}`);
 check(sims.length > 0, 'somebody said yes');
+await mina.goto(`${BASE}/`); // the hub knows nothing of the skipped waiting: the page asks for the list again
+await settle(mina, 900);
+await qa(mina, 'friends-open').click();
+await qa(mina, 'friend-row').first().waitFor();
 await settle(mina, 300);
 await shot(mina, `${tag}/5-friends`);
 const rival = sims.find((f) => f.presence === 'online');
