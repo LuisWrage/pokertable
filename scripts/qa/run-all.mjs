@@ -101,6 +101,7 @@ const CHECKS = [
   [CORE + SERVER, 'friends-local'],
   [CORE + SERVER, 'challenges-local'],
   [CORE + SERVER, 'share-hand-local'],
+  [CORE + SERVER, 'evening-local'],
   [SERVER, 'open-table-local'],
   // Alone: a public table that another check opens would be the next one offered.
   [SERVER + ALONE, 'public-table-local'],

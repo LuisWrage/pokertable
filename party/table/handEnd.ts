@@ -111,6 +111,7 @@ export class HandEnd {
     this.report(hand, result, log);
     this.table.challenges.afterHand(hand, log, result.pots);
     this.table.keptHands.add(hand, log);
+    this.table.evening.afterHand(hand, log);
     this.applyPostponed();
     this.table.competitive.updateAfterHand(hand);
     this.table.state.rabbitHuntCards = [];

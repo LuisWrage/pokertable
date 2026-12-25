@@ -22,6 +22,7 @@ import { Dealing } from './dealing';
 import { Emotes } from './emotes';
 import { HandEnd } from './handEnd';
 import { HostControls } from './hostControls';
+import { Evening } from './evening';
 import { KeptHands, type HandShelf } from './keptHands';
 import { Matchmaking } from './matchmaking';
 import { Messages } from './messages';
@@ -98,6 +99,7 @@ export class Table {
   readonly betting = new Betting(this);
   readonly settlement = new Settlement(this);
   readonly keptHands = new KeptHands(this);
+  readonly evening = new Evening(this);
   readonly handEnd = new HandEnd(this);
   readonly dealing = new Dealing(this);
   readonly threeCards = new ThreeCards(this);

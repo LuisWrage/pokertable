@@ -112,6 +112,9 @@ export function parseClientMessage(raw: unknown): ParseResult {
     case 'hand:share':
       if (!isStr(m.handId) || !isBool(m.own)) return bad('hand:share braucht handId und own.');
       return { ok: true, msg: { type: 'hand:share', handId: m.handId, own: m.own } };
+    case 'evening:next':
+      if (!isStr(m.code) || !/^CLUB-[A-Z0-9]{5}$/.test(m.code)) return bad('evening:next braucht den Code eines Tisches.');
+      return { ok: true, msg: { type: 'evening:next', code: m.code } };
     case 'game:requestRebuy':
       if (!isInt(m.amount)) return bad('Rebuy braucht amount.');
       return { ok: true, msg: { type: 'game:requestRebuy', amount: m.amount } };

@@ -23,3 +23,22 @@ export async function shareLink(link: { title: string; url: string }): Promise<S
   }
   return (await copyText(link.url)) ? 'copied' : 'refused';
 }
+
+/** A phone hands the picture to its share sheet, a computer saves it. */
+export async function sharePicture(picture: Blob, name: string, title: string): Promise<'closed' | 'saved' | 'again'> {
+  const files = [new File([picture], name, { type: picture.type })];
+  if (hasShareSheet() && navigator.canShare?.({ files })) {
+    try {
+      await navigator.share({ files, title });
+      return 'closed';
+    } catch (e) {
+      const reason = e instanceof DOMException ? e.name : '';
+      if (reason === 'AbortError') return 'closed';
+      if (reason === 'NotAllowedError') return 'again';
+    }
+  }
+  const url = URL.createObjectURL(picture);
+  Object.assign(document.createElement('a'), { href: url, download: name }).click();
+  window.setTimeout(() => URL.revokeObjectURL(url), 10_000);
+  return 'saved';
+}

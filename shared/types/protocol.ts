@@ -279,8 +279,24 @@ export interface PublicTableState {
   dealChoice?: { seatIndex: number; playerId: string; deadlineTs: number | null } | null;
   /** Three-card hand before the betting: everybody lays one card down until `deadlineTs`, else the weakest one goes. */
   discard?: { deadlineTs: number | null } | null;
+  /** Private tables, from the first finished hand on. */
+  evening?: Evening;
   /** Competitive rooms only (absent in casual rooms). */
   competitive?: CompetitiveRoomState;
+}
+
+/** A private round, as everybody at the table saw it. */
+export interface Evening {
+  hands: number;
+  /** Epoch ms: first deal and end of the last hand. */
+  startedAt: number;
+  endedAt: number;
+  /** The hand to remember. `cards`: the winning five, empty when nobody saw them. */
+  best: { name: string; chips: number; hand?: string; cards: CardCode[] } | null;
+  /** The largest pot somebody took with nothing and then laid open. */
+  bluff: { name: string; chips: number; cards: CardCode[] } | null;
+  /** The next table with the same people, opened by `name`. */
+  next?: { code: string; name: string };
 }
 
 /** Client -> Server Messages (with idempotency tokens for actions) */
@@ -313,6 +329,8 @@ export type ClientMessage =
   | { type: 'hand:list' }
   /** Make a link to one of them. `own`: with the own cards, also when nobody has seen them. */
   | { type: 'hand:share'; handId: string; own: boolean }
+  /** Private table: the next one is open, everybody from this evening is asked over. */
+  | { type: 'evening:next'; code: string }
   /** Three-card hand: lay this one down. */
   | { type: 'game:discard'; handId: string; cardIndex: 0 | 1 | 2 }
   | { type: 'game:requestRebuy'; amount: number }

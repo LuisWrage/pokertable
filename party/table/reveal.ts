@@ -82,6 +82,7 @@ export class Reveal {
       }
       this.table.challenges.afterShow(meta, hand, log);
       this.table.keptHands.showed(hand, meta.playerId, visible);
+      this.table.evening.showed(log, meta.playerId, visible);
     }
   }
 

@@ -41,6 +41,7 @@ import ToastStack from './ToastStack';
 import { choosesDeal, DealChoice, DiscardNote } from './ThreeCardPrompts';
 import TurnBanner from './TurnBanner';
 import TomatoButton from './TomatoButton';
+import QrWindow from './QrWindow';
 import WaitingNote from './WaitingNote';
 import WatchControls from './WatchControls';
 import { toggleFullscreen, useMobileLayout, useTableLayoutMode } from '../../hooks/useMobileLayout';
@@ -56,6 +57,7 @@ import { getTier } from '../../../shared/competitive/tiers';
 import { useReducedMotion } from '../../hooks/useReducedMotion';
 import SocialNotices from '../social/SocialNotices';
 import { ShareHandButton } from '../replay/ShareHand';
+import { useEvening } from '../evening/useEvening';
 import { useBringsParty, useInvites, useShareHand, usePlayerWindow, useWornFloor } from './roomParts';
 import { arrived, comesToPlay } from '../../room/arrival';
 import { TablePlayersContext } from '../social/playerContext';
@@ -234,6 +236,15 @@ export default function RoomShell({ roomCode, inviteKey, navigate }: Props) {
     conn.disconnect();
     navigate('/');
   }, [state, inviteCode, conn, navigate]);
+  // A private round ends with a look back, wherever somebody leaves it.
+  const evening = useEvening(conn, navigate, exitToLobby);
+  const { worth: worthLookingBack, lookBack } = evening;
+  const exitRound = () => {
+    if (!worthLookingBack) return exitToLobby();
+    setLedgerOpen(false);
+    lookBack();
+  };
+  const [qrOpen, setQrOpen] = useState(false);
 
   // Phone portrait spectator: the call to action lives in the thumb zone ("Platz nehmen"), never on the felt.
   // Public tables: a server seat makes room for a person, so "Mitspielen" stays available; the room answers
@@ -331,7 +342,7 @@ export default function RoomShell({ roomCode, inviteKey, navigate }: Props) {
   const seatedCount = state?.seats.filter((s) => s !== null).length ?? 0;
   const waiting = !!state && state.street === 'waiting' && state.board.length === 0 && (!publicTable || (!!me && seatedCount < 2));
   const overlay = waiting && !spectatorCta ? (
-    <WaitingNote state={state} me={me} competitive={competitive} publicTable={publicTable} onStart={() => send({ type: 'admin:startHand' })} />
+    <WaitingNote state={state} me={me} competitive={competitive} publicTable={publicTable} inviteCode={inviteCode} onQr={() => setQrOpen(true)} onLookBack={worthLookingBack ? lookBack : undefined} onStart={() => send({ type: 'admin:startHand' })} />
   ) : null;
 
   const heroOverlay = (
@@ -402,6 +413,7 @@ export default function RoomShell({ roomCode, inviteKey, navigate }: Props) {
       notice={betDraft.notice?.text ?? ((me && search.error) || null)}
       noticeKey={betDraft.notice?.key}
     >
+      {evening.notice}
       <SocialNotices navigate={navigate} table={inviteCode} />
     </ToastStack>
   );
@@ -434,6 +446,18 @@ export default function RoomShell({ roomCode, inviteKey, navigate }: Props) {
         setJoinSeat(null);
       }}
     />
+  );
+
+  const windows = (
+    <>
+      {joinDialog}
+      {competitiveLayer}
+      {inviteFriends}
+      {sharing.window}
+      {playerWindow}
+      {qrOpen && <QrWindow code={inviteCode} onClose={() => setQrOpen(false)} />}
+      {evening.recap}
+    </>
   );
 
   if (mobilePortrait) {
@@ -500,7 +524,7 @@ export default function RoomShell({ roomCode, inviteKey, navigate }: Props) {
             {stickersOpen && me && <MobileStickerRow key="stickers" ref={stickerRow} cooling={stickers.cooling} onPick={stickers.pickFromRow} onLand={stickers.landed} />}
           </AnimatePresence>
           {tomato.charge && <div className="kyoto-stage m-scope m-tomato-slot">{tomatoButton}</div>}
-          {busted && !revealMenuOpen ? watchControls : afterHand ? (
+          {busted && !revealMenuOpen ? watchControls : (revealMenuOpen && me?.holeCards) || offersShare ? (
             <div className="m-reveal">{afterHand}</div>
           ) : choosesDeal(state, me) ? (
             <DealChoice state={state} send={send} place="phone" />
@@ -524,7 +548,7 @@ export default function RoomShell({ roomCode, inviteKey, navigate }: Props) {
           me={me}
           send={send}
           onLeave={conn.leaveSeat}
-          onExitToLobby={exitToLobby}
+          onExitToLobby={exitRound}
           competitive={competitiveDrawer}
           hands={me ? conn : undefined}
           sheet
@@ -539,11 +563,7 @@ export default function RoomShell({ roomCode, inviteKey, navigate }: Props) {
         />
         {me?.isHost && <AdminDrawer open={adminOpen} onClose={() => setAdminOpen(false)} state={state} myPlayerId={conn.playerId} send={send} sheet />}
 
-        {joinDialog}
-        {competitiveLayer}
-        {inviteFriends}
-        {sharing.window}
-        {playerWindow}
+        {windows}
       </div>
       </TablePlayersContext.Provider>
       </CompetitiveTableContext.Provider>
@@ -636,7 +656,7 @@ export default function RoomShell({ roomCode, inviteKey, navigate }: Props) {
         me={me}
         send={send}
         onLeave={conn.leaveSeat}
-        onExitToLobby={exitToLobby}
+        onExitToLobby={exitRound}
         competitive={competitiveDrawer}
         hands={me ? conn : undefined}
         extras={flat ? menuSettings : undefined}
@@ -652,12 +672,7 @@ export default function RoomShell({ roomCode, inviteKey, navigate }: Props) {
       />
       {me?.isHost && <AdminDrawer open={adminOpen} onClose={() => setAdminOpen(false)} state={state} myPlayerId={conn.playerId} send={send} />}
 
-      {joinDialog}
-
-      {competitiveLayer}
-      {inviteFriends}
-      {sharing.window}
-      {playerWindow}
+      {windows}
     </div>
     </TablePlayersContext.Provider>
     </CompetitiveTableContext.Provider>

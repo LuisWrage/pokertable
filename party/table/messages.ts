@@ -42,6 +42,12 @@ export class Messages {
     }
     // Password rooms: an unauthorized socket may only authorize itself via seat:join.
     if (!conn.authorized) return;
+    // Whoever looks back at the evening has got up already.
+    if (msg.type === 'evening:next') {
+      this.table.evening.goOn(conn.playerId ?? conn.lastPlayerId, msg.code);
+      this.table.view.broadcast();
+      return;
+    }
     const seated = conn.playerId ? this.table.players.get(conn.playerId) ?? null : null;
     if (!seated) {
       this.table.sendError(connId, 'NOT_SEATED', 'Du sitzt nicht am Tisch.');

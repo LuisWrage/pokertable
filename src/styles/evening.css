@@ -1,0 +1,97 @@
+/* The look back at a private round, and the ways to fill the table before it. */
+
+.evening {
+  position: fixed;
+  inset: 0;
+  z-index: var(--layer-dialog);
+  overflow-y: auto;
+  background: var(--vignette);
+  color: var(--washi-ivory);
+  font-family: var(--font-ui);
+  animation: evening-in 260ms ease both;
+}
+.evening:focus { outline: none; }
+@keyframes evening-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+.evening-page {
+  display: flex;
+  flex-direction: column;
+  box-sizing: border-box;
+  max-width: 528px;
+  min-height: 100%;
+  margin: 0 auto;
+  padding: max(40px, env(safe-area-inset-top, 0px)) 24px max(24px, env(safe-area-inset-bottom, 0px));
+}
+.evening-head p { margin: 0; font-size: var(--text-13); color: var(--ink-muted); }
+.evening-head h2 { margin: 6px 0 0; font-size: 28px; font-weight: 700; line-height: 1.2; letter-spacing: -0.02em; color: var(--washi-bright); text-wrap: balance; }
+.evening-rows { margin: 24px 0 0; padding: 0; list-style: none; border-bottom: 1px solid var(--line); }
+.evening-rows li { display: grid; grid-template-columns: 24px minmax(0, 1fr) auto; align-items: baseline; padding: 11px 0; border-top: 1px solid var(--line); font-size: var(--text-15); }
+.evening-place { font-family: var(--font-mono); font-size: var(--text-13); color: var(--ink-muted); }
+.evening-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.is-me > .evening-name { font-weight: 700; color: var(--washi-bright); }
+.evening-net { font-family: var(--font-mono); font-variant-numeric: tabular-nums; font-weight: 500; }
+.evening-net.is-pos { color: var(--signal-win-soft); }
+.evening-told { margin: 28px 0; }
+.evening-told h3 { margin: 0 0 10px; font-size: var(--text-15); font-weight: 600; color: var(--washi-bright); }
+.evening-told p { margin: 0; font-size: var(--text-14); line-height: 1.45; }
+.evening-cards { display: flex; gap: 6px; }
+.evening-cards img { display: block; width: 52px; border-radius: var(--radius-tag); }
+.evening-cards + p { margin-top: 10px; }
+.evening-told .is-small { display: flex; align-items: center; gap: 12px; margin-top: 18px; }
+.is-small > .evening-cards { flex: none; gap: 4px; }
+.is-small > .evening-cards img { width: 32px; }
+.is-small > .evening-cards + p { margin: 0; color: var(--ink-soft); }
+.evening-ways { display: flex; flex-direction: column; gap: 10px; margin-top: auto; }
+.evening-asked { margin: 0; font-size: var(--text-14); font-weight: 600; color: var(--washi-bright); }
+.evening-help { min-height: 20px; margin: 0; text-align: center; font-size: var(--text-13); line-height: 20px; color: var(--ink-soft); }
+.evening-ways .lc-cta { width: 100%; padding: 0 12px; }
+.evening-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.evening-pair .lc-ghost { min-width: 0; padding: 0 12px; }
+
+/* On a large screen the page stands in the middle instead of being pulled apart. */
+@media (min-height: 860px) and (min-width: 768px) {
+  .evening-page { justify-content: center; }
+  .evening-ways { margin-top: 0; }
+}
+
+/* Low and wide: the result on the left, what is worth telling and the buttons beside it. */
+@media (max-height: 520px) and (orientation: landscape) {
+  .evening-page { display: grid; grid-template: 'head told' auto 'rows told' 1fr 'rows ways' auto / 1fr 1fr; column-gap: 40px; max-width: 860px; padding-block: 20px; padding-inline: max(24px, env(safe-area-inset-left, 0px)) max(24px, env(safe-area-inset-right, 0px)); }
+  .evening-head { grid-area: head; }
+  .evening-head h2 { font-size: 22px; }
+  .evening-rows { grid-area: rows; align-self: start; margin-top: 14px; }
+  .evening-rows li { padding: 8px 0; }
+  .evening-told { grid-area: told; margin: 0 0 10px; }
+  .evening-ways { grid-area: ways; position: sticky; bottom: 20px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .evening { animation: none; }
+}
+
+/* ---------- The waiting table ---------- */
+.hud-waiting.is-invite { display: flex; flex-direction: column; align-items: center; gap: 12px; }
+.hud-waiting-ways { display: flex; gap: 8px; }
+.hud-waiting-ways .hud-btn { white-space: nowrap; }
+@media (pointer: coarse) {
+  .hud-waiting-ways .hud-btn { min-height: 44px; }
+}
+.hud-waiting-ways .hud-btn--quiet { background: var(--plate); color: var(--washi-ivory); }
+/* Upright, the side stools leave a narrow piece of cloth: one below the other. */
+/* The line starts where a single one would stand, clear of the board. */
+.kyoto-stage.is-portrait .m-overlay:has(.is-invite) { translate: -50% -20px; }
+.is-portrait .hud-waiting-ways { flex-direction: column; min-width: 164px; }
+/* Low and wide there is room for one line between the board and the own chips. */
+@media (max-height: 520px) and (orientation: landscape) {
+  .hud-waiting.is-invite > p, .hud-waiting-ways .hud-btn--quiet { display: none; }
+}
+.qr-window { display: flex; flex-direction: column; align-items: center; gap: 16px; max-width: 320px; text-align: center; }
+.qr-code { display: block; width: min(240px, 60vh); border-radius: var(--radius-ui); background: var(--washi-bright); fill: var(--vignette); }
+.qr-words { display: flex; flex-direction: column; align-items: center; gap: 8px; }
+.qr-words p { margin: 0; }
+.qr-room { font-family: var(--font-mono); font-size: var(--text-16); font-weight: 600; letter-spacing: 0.04em; color: var(--washi-bright); }
+@media (max-height: 520px) and (orientation: landscape) {
+  .qr-window { flex-direction: row; max-width: 520px; text-align: left; }
+  .qr-words { align-items: flex-start; }
+}
