@@ -3,6 +3,9 @@ import { lazy, Suspense, useCallback, useEffect, useEffectEvent, useMemo, useRef
 import { AnimatePresence } from 'framer-motion';
 import { useStagedTableState } from '../../utils/showdownStages';
 import { soundEngine } from '../../audio/soundEngine';
+import { canVibrate, setTurnVibration, useTurnVibration } from '../../hooks/useTurnVibration';
+import { requestRebuy } from '../../room/rebuy';
+import { useTimeReserve } from '../../hooks/useTimeReserve';
 import { useHeroTimerTicks } from '../../hooks/useHeroTimerTicks';
 import { useRoomConnection } from '../../hooks/useRoomConnection';
 import { useCompetitiveSession } from '../../hooks/useCompetitiveSession';
@@ -38,9 +41,11 @@ import PasswordGate from './PasswordGate';
 import RoomGate from './RoomGate';
 import TableGate from './TableGate';
 import ToastStack from './ToastStack';
+import TwiceChoice, { choosesTwice } from './TwiceChoice';
 import { choosesDeal, DealChoice, DiscardNote } from './ThreeCardPrompts';
 import TurnBanner from './TurnBanner';
 import TomatoButton from './TomatoButton';
+import QrWindow from './QrWindow';
 import WaitingNote from './WaitingNote';
 import WatchControls from './WatchControls';
 import { toggleFullscreen, useMobileLayout, useTableLayoutMode } from '../../hooks/useMobileLayout';
@@ -55,16 +60,20 @@ import { cardRevealMenuInput, revealTablePhase, shouldShowCardRevealMenu } from 
 import { getTier } from '../../../shared/competitive/tiers';
 import { useReducedMotion } from '../../hooks/useReducedMotion';
 import SocialNotices from '../social/SocialNotices';
-import { useBringsParty, useInvites, usePlayerWindow, useWornFloor } from './roomParts';
+import { ShareHandButton } from '../replay/ShareHand';
+import { useEvening } from '../evening/useEvening';
+import { useBringsParty, useInvites, useShareHand, usePlayerWindow, useWornFloor } from './roomParts';
 import { arrived, comesToPlay } from '../../room/arrival';
 import { TablePlayersContext } from '../social/playerContext';
 import CompetitiveLayer, { type AfkTarget } from '../competitive/CompetitiveLayer';
+import TournamentStatus from './TournamentStatus';
 import OrbitStatus from '../competitive/OrbitStatus';
 import { CompetitiveTableContext, type CompetitiveTableApi } from '../competitive/competitiveContext';
 import ErrorBoundary from '../common/ErrorBoundary';
 import SuitColorChoice from '../common/SuitColorChoice';
 import type { CroupierProps } from '../croupier/Croupier';
 import { introFromRanked } from '../../croupier/introRound';
+import { isPlaying } from '../../croupier/lessons';
 import { CROUPIER_NAME } from '../../croupier/name';
 import { progress, useCroupierProgress } from '../../croupier/introProgress';
 import { useHandCount } from '../../croupier/useLessons';
@@ -130,7 +139,8 @@ export default function RoomShell({ roomCode, inviteKey, navigate }: Props) {
   const { tablePlayers, playerWindow } = usePlayerWindow(roomCode, closeRanking);
 
   const myComp = competitive ? me?.competitive ?? null : null;
-  const orbitStatus = myComp ? <OrbitStatus comp={myComp} compact={mobilePortrait} /> : null;
+  const tournament = state?.tournament;
+  const cornerStatus = myComp ? <OrbitStatus comp={myComp} compact={mobilePortrait} /> : tournament ? <TournamentStatus tournament={tournament} compact={mobilePortrait || layoutMode === 'landscape'} /> : null;
   const competitiveDrawer = competitive
     ? {
         onLeaveTable: () => {
@@ -219,10 +229,18 @@ export default function RoomShell({ roomCode, inviteKey, navigate }: Props) {
   // ---- friends: they are asked over from here, and a party follows whoever leads it to this table ----
   const { invite, inviteCopied, inviteFriends } = useInvites(inviteCode);
   useBringsParty(inviteCode, seatedHere);
+  const sharing = useShareHand(conn);
+
+  // ---- Floppy: whether the call that just lost was right, as long as no new hand runs ----
+  const [lastHand] = conn.keptHands;
+  const lostCall = (state && !isPlaying(state) && lastHand?.handId === state.lastHandLog?.handId && lastHand?.lostCall) || null;
+  const askForHands = useCallback(() => send({ type: 'hand:list' }), [send]);
 
   // ---- derived UI ----
   const heroTurn = !!state && !!me && computeActionOptions(state, me).isMyTurn;
+  const offersTime = useTimeReserve(state, me);
   useHeroTimerTicks(state?.turnDeadlineTs ?? null, heroTurn);
+  const vibrates = useTurnVibration(heroTurn && state ? `${state.handId}:${state.actionSeq}` : null);
 
   // ---- back to the lobby (ledger drawer): remember the room, close the socket, client-side route to "/" ----
   const exitToLobby = useCallback(() => {
@@ -232,14 +250,23 @@ export default function RoomShell({ roomCode, inviteKey, navigate }: Props) {
     conn.disconnect();
     navigate('/');
   }, [state, inviteCode, conn, navigate]);
+  // A private round ends with a look back, wherever somebody leaves it.
+  const evening = useEvening(conn, navigate, exitToLobby);
+  const { worth: worthLookingBack, lookBack } = evening;
+  const exitRound = () => {
+    if (!worthLookingBack) return exitToLobby();
+    setLedgerOpen(false);
+    lookBack();
+  };
+  const [qrOpen, setQrOpen] = useState(false);
 
   // Phone portrait spectator: the call to action lives in the thumb zone ("Platz nehmen"), never on the felt.
   // Public tables: a server seat makes room for a person, so "Mitspielen" stays available; the room answers
   // TABLE_FULL only when the table is full.
   const openSeat = Math.max(0, state?.seats.findIndex(s => !s) ?? 0);
   // At a public table only invited people (and the host) hold a link worth sharing.
-  const hideInvite = competitive || (publicTable && !inviteKey);
-  const busted = publicTable && !!me && me.stack === 0 && !me.hasCards;
+  const hideInvite = competitive || !!tournament || (publicTable && !inviteKey);
+  const busted = !competitive && !!me && me.stack === 0 && !me.hasCards;
   const lost = conn.status !== 'open';
   // One tap sits down with the remembered name; without one, the dialog asks for it.
   const sitDown = (seatIndex: number, anySeat = false) => {
@@ -251,20 +278,25 @@ export default function RoomShell({ roomCode, inviteKey, navigate }: Props) {
     if (search.searching || lost) return;
     sitDown(seatIndex);
   };
-  const watchControls = state && (busted || (publicTable && !me)) ? (
+  const watchControls = state && tournament && (!me || me.place) ? (
+    <div className="casual-watch" role="status" data-qa="tournament-out">
+      <span>{tournament.over ? 'Das Turnier ist vorbei.' : me ? `Du bist raus: Platz ${me.place} von ${tournament.field}. Schau zu, wer gewinnt.` : 'Das Turnier läuft. Du schaust zu.'}</span>
+    </div>
+  ) : state && !tournament && (busted || (publicTable && !me)) ? (
     <WatchControls
       state={state}
-      busted={busted}
+      busted={busted && me}
       invited={!!inviteKey}
       connected={!lost}
       search={search}
       inviteCopied={inviteCopied}
       onPlay={() => playPublic()}
-      onRebuy={() => send({ type: 'game:requestRebuy', amount: state.config.startingStack })}
+      onRebuy={() => requestRebuy(state, me, send)}
       onStandUp={conn.leaveSeat}
       onInvite={invite}
     />
   ) : null;
+  const moreTime = offersTime ? () => send({ type: 'game:moreTime', handId: state!.handId }) : undefined;
   // Phone portrait: the amount row and the sticker row share one place above the buttons, so one closes the other.
   const { raiseOpen, setRaiseOpen } = betDraft;
   const { open: stickersOpen, setOpen: setStickersOpen, setSent: setSentSticker } = stickers;
@@ -299,7 +331,7 @@ export default function RoomShell({ roomCode, inviteKey, navigate }: Props) {
     if (seatedHere) arrived();
   }, [seatedHere]);
   const croupierAway =
-    !!state?.dealChoice || !!state?.discard || stickersOpen || ledgerOpen || adminOpen || rankingOpen || exitOpen || !!afkTarget || !!playerWindow || !!inviteFriends || joinSeat !== null || busted || (mobilePortrait && (raiseOpen || !!tomato.charge));
+    !!state?.dealChoice || !!state?.discard || !!state?.twiceOffer || offersTime || stickersOpen || ledgerOpen || adminOpen || rankingOpen || exitOpen || !!afkTarget || !!playerWindow || !!inviteFriends || sharing.open || joinSeat !== null || busted || (mobilePortrait && (raiseOpen || !!tomato.charge));
   const croupier = state && me && (
     <ErrorBoundary instead={null}>
       <Suspense fallback={null}>
@@ -314,6 +346,8 @@ export default function RoomShell({ roomCode, inviteKey, navigate }: Props) {
           lifted={croupierSpeaks}
           onLift={setCroupierSpeaks}
           onNextTable={introFromRanked() ? exitToLobby : () => void search.next()}
+          lostCall={lostCall}
+          onAsk={askForHands}
         />
       </Suspense>
     </ErrorBoundary>
@@ -329,7 +363,7 @@ export default function RoomShell({ roomCode, inviteKey, navigate }: Props) {
   const seatedCount = state?.seats.filter((s) => s !== null).length ?? 0;
   const waiting = !!state && state.street === 'waiting' && state.board.length === 0 && (!publicTable || (!!me && seatedCount < 2));
   const overlay = waiting && !spectatorCta ? (
-    <WaitingNote state={state} me={me} competitive={competitive} publicTable={publicTable} onStart={() => send({ type: 'admin:startHand' })} />
+    <WaitingNote state={state} me={me} competitive={competitive} publicTable={publicTable} inviteCode={inviteCode} onQr={() => setQrOpen(true)} onLookBack={worthLookingBack ? lookBack : undefined} onStart={() => send({ type: 'admin:startHand' })} />
   ) : null;
 
   const heroOverlay = (
@@ -349,6 +383,15 @@ export default function RoomShell({ roomCode, inviteKey, navigate }: Props) {
     </AnimatePresence>
   );
 
+  /** What stands beside the own stool, in the dock or in the column once a hand is over. */
+  const offersShare = !!me && sharing.offers(state);
+  const afterHand = (
+    <div className="after-hand">
+      {heroOverlay}
+      {offersShare && <ShareHandButton open={sharing.open} below={revealMenuOpen} onOpen={sharing.toggle} />}
+    </div>
+  );
+
   const discardNote = state && threeCards?.gone === null ? <DiscardNote state={state} /> : null;
   const heroHand =
     threeCards ? layoutMode === 'desktop' && discardNote : state && me && me.holeCards && me.holeCards.length > 0 && me.status !== 'folded' ? (
@@ -363,6 +406,7 @@ export default function RoomShell({ roomCode, inviteKey, navigate }: Props) {
     <section className="hud-section m-menu-settings">
       <h3>Einstellungen</h3>
       <KyotoSwitchRow checked={soundOn} onChange={toggleSound} label="Ton" />
+      {canVibrate && <KyotoSwitchRow checked={vibrates} onChange={setTurnVibration} label="Vibrieren" note="Kurz, wenn du dran bist" />}
       <KyotoSwitchRow checked={stickers.on} onChange={stickers.toggle} label="Sticker und Tomaten" />
       {croupierSwitch}
       {cardColors}
@@ -391,6 +435,7 @@ export default function RoomShell({ roomCode, inviteKey, navigate }: Props) {
       notice={betDraft.notice?.text ?? ((me && search.error) || null)}
       noticeKey={betDraft.notice?.key}
     >
+      {evening.notice}
       <SocialNotices navigate={navigate} table={inviteCode} />
     </ToastStack>
   );
@@ -425,6 +470,18 @@ export default function RoomShell({ roomCode, inviteKey, navigate }: Props) {
     />
   );
 
+  const windows = (
+    <>
+      {joinDialog}
+      {competitiveLayer}
+      {inviteFriends}
+      {sharing.window}
+      {playerWindow}
+      {qrOpen && <QrWindow code={inviteCode} onClose={() => setQrOpen(false)} />}
+      {evening.recap}
+    </>
+  );
+
   if (mobilePortrait) {
     // In big blinds the line reads "0,5 / 1 BB": the unit always belongs to the numbers in front of it.
     const inBB = (v: number) => (v / Math.max(1, bigBlind)).toLocaleString('de-DE', { maximumFractionDigits: 2 });
@@ -449,7 +506,7 @@ export default function RoomShell({ roomCode, inviteKey, navigate }: Props) {
           onInvite={invite}
           onRanking={() => setRankingOpen(true)}
           onMenu={() => setLedgerOpen(true)}
-          status={orbitStatus}
+          status={cornerStatus}
           hideInvite={hideInvite}
           challengeSteps={conn.challengeSteps}
         />
@@ -461,7 +518,7 @@ export default function RoomShell({ roomCode, inviteKey, navigate }: Props) {
             emojiEvents={emojiEvents}
             emojiMuted={!stickers.on}
             showBB={showBB}
-            onEmptySeat={publicTable ? playPublic : (i) => setJoinSeat(i)}
+            onEmptySeat={tournament ? undefined : publicTable ? playPublic : (i) => setJoinSeat(i)}
             stickerOpen={stickersOpen}
             onStickerOpenChange={openStickers}
             stickerRow={stickerRow}
@@ -489,15 +546,17 @@ export default function RoomShell({ roomCode, inviteKey, navigate }: Props) {
             {stickersOpen && me && <MobileStickerRow key="stickers" ref={stickerRow} cooling={stickers.cooling} onPick={stickers.pickFromRow} onLand={stickers.landed} />}
           </AnimatePresence>
           {tomato.charge && <div className="kyoto-stage m-scope m-tomato-slot">{tomatoButton}</div>}
-          {revealMenuOpen && me?.holeCards ? (
-            <div className="m-reveal">{heroOverlay}</div>
-          ) : busted ? watchControls : choosesDeal(state, me) ? (
+          {busted && !revealMenuOpen ? watchControls : (revealMenuOpen && me?.holeCards) || offersShare ? (
+            <div className="m-reveal">{afterHand}</div>
+          ) : choosesDeal(state, me) ? (
             <DealChoice state={state} send={send} place="phone" />
+          ) : choosesTwice(state, me) ? (
+            <TwiceChoice state={state} send={send} place="phone" />
           ) : discardNote ? (
             discardNote
           ) : me ? (
-            <MobileActionDock state={state} me={me} showBB={showBB} />
-          ) : publicTable ? watchControls : !competitive ? (
+            <MobileActionDock state={state} me={me} showBB={showBB} onMoreTime={moreTime} />
+          ) : publicTable || tournament ? watchControls : !competitive ? (
             <QuickSeat seats={state.seats} onSeat={sitDown} />
           ) : null}
         </footer>
@@ -513,8 +572,9 @@ export default function RoomShell({ roomCode, inviteKey, navigate }: Props) {
           me={me}
           send={send}
           onLeave={conn.leaveSeat}
-          onExitToLobby={exitToLobby}
+          onExitToLobby={exitRound}
           competitive={competitiveDrawer}
+          hands={me ? conn : undefined}
           sheet
           extras={menuSettings}
           note={
@@ -527,10 +587,7 @@ export default function RoomShell({ roomCode, inviteKey, navigate }: Props) {
         />
         {me?.isHost && <AdminDrawer open={adminOpen} onClose={() => setAdminOpen(false)} state={state} myPlayerId={conn.playerId} send={send} sheet />}
 
-        {joinDialog}
-        {competitiveLayer}
-        {inviteFriends}
-        {playerWindow}
+        {windows}
       </div>
       </TablePlayersContext.Provider>
       </CompetitiveTableContext.Provider>
@@ -553,13 +610,13 @@ export default function RoomShell({ roomCode, inviteKey, navigate }: Props) {
         emojiEvents={emojiEvents}
         emojiMuted={!stickers.on}
         showBB={showBB}
-        onEmptySeat={publicTable ? playPublic : (i) => setJoinSeat(i)}
+        onEmptySeat={tournament ? undefined : publicTable ? playPublic : (i) => setJoinSeat(i)}
         stickerOpen={stickersOpen}
         onStickerOpenChange={setStickersOpen}
         onStickerPick={stickers.send}
         stickerCooling={stickers.cooling}
         overlay={overlay}
-        heroOverlay={column ? undefined : heroOverlay}
+        heroOverlay={column ? undefined : afterHand}
         heroCaption={heroBar}
         heroStagingBar={<StagingBar />}
         threeCards={threeCards}
@@ -581,7 +638,7 @@ export default function RoomShell({ roomCode, inviteKey, navigate }: Props) {
         copied={inviteCopied}
         onInvite={invite}
         onToggleBB={() => setShowBB((v) => !v)}
-        status={orbitStatus}
+        status={cornerStatus}
         hideInvite={hideInvite}
       />
       <TurnBanner state={state} mySeatIndex={mySeatIndex} lost={lost} challengeSteps={conn.challengeSteps} />
@@ -602,15 +659,16 @@ export default function RoomShell({ roomCode, inviteKey, navigate }: Props) {
       {toasts}
 
       {choosesDeal(state, me) && <DealChoice state={state} send={send} place={column ? 'column' : 'console'} />}
+      {choosesTwice(state, me) && <TwiceChoice state={state} send={send} place={column ? 'column' : 'console'} />}
       {column && discardNote && <div className="kyoto-col-note">{discardNote}</div>}
-      {me && !busted && <ActionConsole state={state} me={me} showBB={showBB} column={column} />}
-      {column && <div className="kyoto-col-reveal">{heroOverlay}</div>}
+      {me && !busted && !state.twiceOffer && <ActionConsole state={state} me={me} showBB={showBB} column={column} onMoreTime={moreTime} />}
+      {column && <div className="kyoto-col-reveal">{afterHand}</div>}
       {!flat && <ChipLeaderboard state={state} mySeatIndex={mySeatIndex} showBB={showBB} />}
       {flat && (
         <MobileRankingSheet open={rankingOpen} onClose={() => setRankingOpen(false)} state={state} mySeatIndex={mySeatIndex} showBB={showBB} sheet={false} />
       )}
       {watchControls}
-      {!me && !competitive && !publicTable && (
+      {!me && !competitive && !publicTable && !tournament && (
         <p className="hud-spectator">
           Du schaust zu. Wähle einen freien Platz.
         </p>
@@ -623,8 +681,9 @@ export default function RoomShell({ roomCode, inviteKey, navigate }: Props) {
         me={me}
         send={send}
         onLeave={conn.leaveSeat}
-        onExitToLobby={exitToLobby}
+        onExitToLobby={exitRound}
         competitive={competitiveDrawer}
+        hands={me ? conn : undefined}
         extras={flat ? menuSettings : undefined}
         note={flat ? undefined : (
           <section className="hud-section">
@@ -638,11 +697,7 @@ export default function RoomShell({ roomCode, inviteKey, navigate }: Props) {
       />
       {me?.isHost && <AdminDrawer open={adminOpen} onClose={() => setAdminOpen(false)} state={state} myPlayerId={conn.playerId} send={send} />}
 
-      {joinDialog}
-
-      {competitiveLayer}
-      {inviteFriends}
-      {playerWindow}
+      {windows}
     </div>
     </TablePlayersContext.Provider>
     </CompetitiveTableContext.Provider>

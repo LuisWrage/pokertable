@@ -32,6 +32,7 @@ export default function Note({ words, place, delay, calm, more, children }: Prop
   const paper = useRef<SVGSVGElement>(null);
   const now = useRef<Sheet | null>(null);
   const { left, width, edge, grows, from } = place;
+  const hasMore = !!more;
 
   useLayoutEffect(() => {
     if (!sheet.current || !text.current) return;
@@ -57,7 +58,7 @@ export default function Note({ words, place, delay, calm, more, children }: Prop
       if (k < 1) frame = requestAnimationFrame(step);
     });
     return () => cancelAnimationFrame(frame);
-  }, [words.title, words.text, left, width, edge, grows, calm]);
+  }, [words.title, words.text, hasMore, left, width, edge, grows, calm]);
 
   return (
     <div ref={sheet} className="croupier-note" data-qa="croupier-note">

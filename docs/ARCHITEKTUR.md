@@ -20,7 +20,7 @@ und macht daraus Bewegung: Karten fliegen, Chips rutschen, Zahlen zählen hoch, 
 Atelier werden erst nach der Lobby geladen, damit die Startseite schnell da ist.
 
 **Floppy, der kleine Croupier (`src/croupier/`, `src/components/croupier/`).** Er erklärt neuen Spielern das Spiel. Er liest
-nur, was der Browser ohnehin weiß, und schickt nie etwas an den Server.
+nur, was der Browser ohnehin weiß, und spielt nie für jemanden.
 
 | Frage | Datei |
 | :--- | :--- |
@@ -29,6 +29,7 @@ nur, was der Browser ohnehin weiß, und schickt nie etwas an den Server.
 | Wo steht er, was wird beleuchtet? | `screen` (was wo auf dem Bildschirm liegt), `places` (sein Platz und der Zettel), `stage` (rollen, hüpfen, Licht) |
 | Wie sieht er aus? | `figure` (seine Haltungen, sein Gesicht); die Bilder macht `scripts/build-floppy.py` aus dem Foto in `scripts/floppy/` |
 | Wer landet in der Einführungsrunde? | `introRound` |
+| War mein Call richtig? | `src/replay/callTip` (die Antwort), `shared/replay/lostCall` (welche Hand die Frage verdient). Nur nach einer verlorenen Hand und nur auf Nachfrage: bei Floppy, bis die nächste Hand beginnt, und später im Menü unter „Deine letzten Hände“ |
 
 **Tische aus dem Atelier.** Der Tisch „Indigo“ gehört allen. Wer selbst einen Tisch erstellt, privat oder öffentlich, kann
 einen anderen wählen, zum Beispiel „Heritage Grün“. Der Server prüft die Wahl beim Erstellen (`party/roomConfig.ts`) und
@@ -113,17 +114,111 @@ Ein Tipp auf einen Hocker, einen Namen in der Rangliste oder einen Freund öffne
 - **Die Zahlen** (`shared/social/career.ts`) zählt der Tisch mit jeder Hand an öffentlichen Tischen, zusammen mit den
   Challenges (`party/careerRules.ts`). Private Runden zählen nicht. Ein guter Fold ist ein Fold nach dem Flop, bei dem der
   Showdown danach zeigt, dass die Hand verloren hätte.
+- **Deine letzte Woche**: Im eigenen Fenster sagt ein Satz, was sich gegenüber der Woche davor verändert hat
+  (`src/social/development.ts`). Der Server zählt dieselben Hände auch wochenweise mit (`shared/social/weeks.ts`) und gibt
+  sie nur dem eigenen Konto. Unterschiede, die auch Zufall sein können, nennt der Satz nicht.
 - **Die Liga** neben den RP rechnet der Server aus (`leagueAt`), denn Meister hängt auch vom Platz in der Rangliste ab. Die
   Hände in der Rangliste sind nur die Competitive-Hände dieser Saison, im Fenster zählen alle öffentlichen Tische.
 - **Freunde** brauchen auf beiden Seiten ein Konto. Die Liste liegt in der Datenbank (`worker/friendBook.ts`). Wer gerade da
   ist, weiß `worker/socialHub.ts`: Jede offene Seite hält eine Leitung dorthin, und Anfragen, Einladungen und Antworten
   kommen darüber sofort an.
+- **Rivalen**: Das Fenster eines Freundes sagt, wie viele Hände ihr zusammen gespielt habt, wer öfter gewinnt und wer den
+  größten Pot geholt hat (`shared/social/rivalry.ts`). Gezählt wird am Tisch (`party/table/rivals.ts`), auch privat, denn
+  Punkte gibt es dafür keine. Die Zahlen stehen in der Zeile des Freundes: Sie beginnen mit der Freundschaft und enden mit ihr.
 - **Eine Party** (`party/social/parties.ts`) hat eine Person, die führt. Sitzt sie an einem Tisch, kommen die anderen nach.
   An Competitive-Tische kommt keine Party mit, dort dürfen Freunde nicht zusammen sitzen. „Herausfordern“ ist eine Party
   für zwei mit einem eigenen Tisch.
 - **Simulierte Spieler** verhalten sich wie Konten (`party/social/persona.ts`). Aus dem Namen folgt alles: wann sie online
   sind, was sie gespielt haben, ob sie zusagen (65 von 100). Gespeichert wird davon nichts. Die Tischsuche weiß, wer von
   ihnen wo sitzt: Wer an einem Tisch spielt, ist nicht frei, und wer mit einer Party spielt, sitzt nirgends sonst.
+
+## Eine Hand teilen
+
+Jeder Tisch merkt sich seine letzten 50 Hände (`party/table/keptHands.ts`) und baut sie so nach, dass der Browser dieselben
+Stände noch einmal bekommt (`shared/replay/handReplay.ts`). Abgespielt wird deshalb am echten Tisch
+(`src/components/replay/`), nicht als Film.
+
+- **Was drin ist:** nur, was am Tisch offen lag, und auf Wunsch die eigenen Karten. Ob eine Hand besonders war und wie der Satz
+  darüber heißt, entscheidet `shared/replay/handMoment.ts`.
+- **Gespeichert** wird eine Hand erst, wenn jemand sie teilt (`worker/handShelf.ts`). Mitspieler heißen „Spieler 2“, nur
+  Freunde stehen mit Namen da, und nur solange sie Freunde sind.
+- **Das Bild im Chat** setzt der Server aus fertigen Bausteinen zusammen (`worker/handPicture.ts`). Die Bausteine in
+  `public/assets/preview/` macht `scripts/build-hand-preview.mjs`.
+- **„Was hättest du getan?“** Wer die Hand eines anderen ansieht, wird an der größten Entscheidung gefragt
+  (`shared/replay/decision.ts`). Die Antwort bleibt im Browser. Der Satz, wie die Hand ausging, steht erst am Ende da.
+
+## Hand des Tages
+
+`/heute` zeigt jeden Tag eine Situation, für alle dieselbe, mit einer Antwort, die ausgerechnet ist und keine Meinung.
+
+- **Die Situationen** stehen in `shared/daily/daily-spots.json`, 364 Stück, vier Arten im Wechsel. Gemacht und durchgerechnet
+  werden sie von `scripts/build-daily-hands.ts` (dauert rund 6 Minuten). Danach beginnt die Liste von vorn.
+- **Der Server** (`worker/dailyHand.ts`) bestimmt den Tag und was richtig ist, nimmt je Besucher und Tag die erste Antwort und
+  sagt erst danach, wie die anderen lagen. Simulierte Freunde zählen dabei nicht mit. Antworten bleiben 35 Tage.
+- **Die Seite** (`src/components/replay/DailyPage.tsx`) spielt die Hand am echten Tisch bis zur Entscheidung. Es gibt nichts zu
+  gewinnen und keine Serie, die reißen kann.
+
+## Zeitreserve
+
+Einmal pro Besuch am Tisch darf jeder für eine Entscheidung 30 Sekunden mehr nehmen (`game:moreTime`, `Betting.handleMoreTime`). Der
+Knopf „30 s mehr“ erscheint erst in den letzten zehn Sekunden des eigenen Zugs. Ob jemand seine Reserve verbraucht hat, erfährt nur
+diese Person selbst. Prüfen: `tests/timeReserve.test.ts`, `node scripts/qa/time-reserve.mjs`.
+
+## Bei All-In zweimal austeilen
+
+An privaten Tischen mit `config.runTwice` (im Formular voreingestellt, nicht im Turnier) fragt der Server nach einem All-In alle, die
+noch in der Hand sind (`party/table/runTwice.ts`). Sagen alle innerhalb von 8 Sekunden ja, kommen die fehlenden Karten zweimal, vom
+selben Stapel. Jedes Mal geht es um die Hälfte jedes Pots, ein einzelner Chip gehört zum ersten Mal. Bezahlt und gebucht wird die Hand
+einmal am Ende. `lastHandLog.board` ist der zweite Tisch, `lastHandLog.twice` der erste und wer welche Hälfte gewonnen hat. Eine
+geteilte Hand zeigt beide. Prüfen: `tests/runTwice.test.ts`, `node scripts/qa/run-twice-local.mjs [WxH] [WxH]`.
+
+## Turnier am privaten Tisch
+
+„Tisch erstellen“, „Spiel: Turnier“ gibt dem privaten Tisch feste Regeln (`shared/tournament/rules.ts`): alle beginnen mit 1.500 Chips,
+die Blinds steigen alle 3 oder 5 Minuten, wer keine Chips mehr hat, ist raus, der Letzte gewinnt. Mit 5 Minuten spielen sechs
+Leute ungefähr eine halbe Stunde. Der Server führt es in `party/table/tournament.ts`:
+
+- Wer bei der ersten Hand sitzt, spielt mit. Danach setzt sich niemand mehr dazu, es gibt keinen Nachkauf und keine Hand ohne Turnier.
+- Die Blinds steigen nur zwischen zwei Händen. Eine Pause hält die Uhr an.
+- Wer weg ist oder aussetzt, bekommt weiter Karten, zahlt die Blinds und foldet nach kurzer Zeit. Wer aufsteht, ist raus.
+- Verlieren zwei in derselben Hand, steht der vorne, der mehr Chips hatte.
+- `state.tournament` trägt Stufe, Uhr und Plätze. Der Browser zeigt sie neben den Blinds (`TournamentStatus.tsx`), auf dem Stuhl, im
+  Menü und im Rückblick (`src/tournament/standing.ts`). Ein Ergebnis erscheint erst, wenn die Chips beim Gewinner sind (`showdownStages.ts`).
+
+Prüfen: `node scripts/qa/tournament-local.mjs [WxH] [WxH]` gegen `npm run dev`.
+
+## Pokerabend planen und Benachrichtigungen
+
+„Tisch erstellen“, „Beginn: Später“ eröffnet den privaten Tisch sofort und legt dazu einen Termin an (`worker/evenings.ts`).
+Der Link heißt `/abend/<id>` und zeigt den Tisch dieses Abends: Wer zusagt, bekommt einen Stuhl.
+
+- **Zusagen** geht mit Konto oder als Gast mit Namen. Dazu gibt es eine Kalenderdatei. Der Host kann verschieben und absagen.
+  Ab 15 Minuten vorher führt die Seite an den Tisch. Geplant wird höchstens 28 Tage im Voraus, denn ein Tisch merkt sich seine
+  Regeln 30 Tage. Drei Tage nach dem Abend löscht der Server ihn mit allen Zusagen.
+- **Benachrichtigungen** (`worker/push.ts`, `src/push/pushStore.ts`, `public/push.js`) gibt es für drei Dinge: ein Freund ruft an
+  den Tisch, ein Abend beginnt, wird verschoben oder abgesagt, jemand hat auf eine geteilte Hand geantwortet. Jeder schaltet sie
+  je Gerät selbst ein. Auf dem iPhone geht das nur, wenn die Seite auf dem Home-Bildschirm liegt.
+- **Der Schlüssel**, mit dem sich der Server bei Google, Apple und Mozilla ausweist, entsteht beim ersten Mal von selbst und
+  liegt in der Datenbank (`push_key`). Wird er gelöscht, muss jeder seine Benachrichtigungen neu einschalten.
+- **Erinnert** wird alle fünf Minuten: `wrangler.jsonc` weckt dafür den Server (`scheduled` in `worker/index.ts`).
+- **Freunde, die nicht da sind,** kann man trotzdem einladen. Die Einladung gilt dann zehn Minuten. Ob jemand
+  Benachrichtigungen hat, erfährt niemand.
+
+## Kommen Spieler wieder?
+
+Ob Spieler zurückkommen, zeigt diese Abfrage. Sie zählt Konten, die mindestens sieben Tage alt sind, und wie viele davon nach
+sieben Tagen oder später noch an einem öffentlichen Tisch gespielt haben:
+
+```
+npx wrangler d1 execute LEDGER_DB --remote --command "SELECT count(*) AS konten, sum(gespielt >= created_ms + 604800000) AS wieder_da FROM (SELECT a.created_ms, (SELECT max(updated_ms) FROM account_seasons s WHERE s.account_id = a.id) AS gespielt FROM accounts a WHERE a.created_ms <= unixepoch() * 1000 - 604800000)"
+```
+
+## Der Abend: Rückblick, Einladung und „Heute“
+
+- **Rückblick.** Private Tische führen in `party/table/evening.ts` mit, wie viele Hände es gab, welche die Hand des Abends war und wer den mutigsten Bluff gezeigt hat. Hinein kommt nur, was offen auf dem Tisch lag. Es reist als `evening` im Tischzustand mit, liegt also nur im Speicher des Tisches. `src/evening/recap.ts` macht daraus Sätze, `EveningRecap.tsx` die Seite, `picture.ts` das Bild zum Teilen (im Browser gezeichnet, es wird nichts hochgeladen).
+- **Nächste Runde.** Wer sie eröffnet, meldet dem alten Tisch den neuen Code (`evening:next`). Alle, die noch da sind, bekommen das Angebot mitzukommen. Eröffnen zwei gleichzeitig, gilt der erste Tisch.
+- **Einladungslinks.** `/room/<code>` läuft zuerst über den Worker: `roomPage` in `worker/linkPreview.ts` fragt den Tisch höchstens 0,7 s lang und setzt Host, Blinds und freie Plätze in die Vorschau. Bei Tischen mit Passwort fehlt der Name.
+- **„Heute“.** `src/social/todayRows.ts` stellt zusammen, was es wirklich gibt: geplanter Abend, letzter Tisch, freie Freunde, Hand des Tages, Challenge des Tages, Hand der Woche. Wie viele Zeilen Platz haben, entscheidet `tableSetup.css`.
 
 ## Was wo gespeichert ist
 
@@ -137,6 +232,10 @@ Ein Tipp auf einen Hocker, einen Namen in der Rangliste oder einen Freund öffne
 | Rangpunkte, Challenges, Zahlen, vorzeitige Abbrüche | Datenbank, je Konto und Saison | Gäste haben keine |
 | Freunde und offene Anfragen | Datenbank | verschwinden mit dem Konto auch aus den Listen der anderen |
 | Partys und Einladungen | Speicher von `SocialHub` | eine Einladung gilt zwei Minuten |
+| Die letzten 50 Hände | Arbeitsspeicher des Tisches | weg, wenn der Tisch neu startet |
+| Geteilte Hände und ihre Sticker | Datenbank | ohne Konto 30 Tage, mit Konto die letzten 200 |
+| Geplante Abende und Zusagen | Datenbank | bis drei Tage nach dem Abend |
+| Benachrichtigungen eines Geräts | Datenbank und Browser | bis sie ausgeschaltet werden oder das Gerät nicht mehr antwortet |
 | Bankroll, Sperren | **nur im Browser des Spielers** | lässt sich dort ändern, darf also nichts wert sein |
 | Platz am Tisch | Browser, als geheimer Schlüssel | damit kommt man nach einem Abbruch zurück |
 

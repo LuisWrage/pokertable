@@ -13,15 +13,22 @@ import { parseCompetitiveRoomCode, type SavedSetup, type SetupStore } from '../p
 import { isIntroRound, isListableCode } from '../shared/utils/tableCodes';
 import type { ServerMessage } from '../shared/types/protocol';
 import PokerRoom, { type RoomHost } from '../party/pokerRoom';
+import type { HandShelf } from '../party/table/keptHands';
 import type { Seated } from '../party/table/model';
 import { CLOSE_CODES, type SeasonBook } from '../party/table/options';
 import { MatchDirectory, bracketOfCode } from './matchDirectory';
 import { checkedResume, opsStatus, poolMismatches, tokenMatches, type OpsResult } from '../party/persistence/ops';
 import { getServerByName } from 'partyserver';
 import { accountsEnabled, handleAccount, sessionAccount } from './accounts';
+import { handleDaily } from './dailyHand';
+import { EveningBook, handleEvenings } from './evenings';
+import { D1HandShelf } from './handShelf';
 import { KeptBookings } from './keptBookings';
+import { dailyPage, eveningPage, handPage, roomPage } from './linkPreview';
 import { logFailure } from './logFailure';
 import { bringsRules, gateParty } from './partyGate';
+import { handleHands } from './sharedHands';
+import { handlePush } from './push';
 import { D1SeasonBook } from './seasonBook';
 import { forgetSocially, handleSocial, signedOutSocially, type SocialEnv } from './social';
 import { SocialHub } from './socialHub';
@@ -58,7 +65,7 @@ export class Main extends Server<Env> {
       };
       const transport = !!this.env.LEDGER_DB && !!parseCompetitiveRoomCode(this.name);
       this.poker = new PokerRoom(host, this.store,
-        transport ? () => this.ctx.waitUntil(this.wakeTransport()) : undefined, this.setupStore(), this.seasonBook());
+        transport ? () => this.ctx.waitUntil(this.wakeTransport()) : undefined, this.setupStore(), this.seasonBook(), this.handShelf());
       // Recovery after a restart or eviction: pending rows are delivered without waiting for the next hand.
       if (transport) this.ctx.waitUntil(this.wakeTransport());
       // Report rows settled under the wrong pool before the code fixed it (read-only, one log line).
@@ -108,7 +115,21 @@ export class Main extends Server<Env> {
     return {
       standing: (id, now) => book.standing(id, now),
       count: (...booking) => awake(bookings.count(...booking)),
+      meet: (...booking) => awake(bookings.meet(...booking)),
       settle: (...booking) => awake(bookings.settle(...booking)),
+    };
+  }
+
+  /** Shared hands. One that is being written keeps the room awake until it is through. */
+  private handShelf(): HandShelf | undefined {
+    if (!this.env.LEDGER_DB) return undefined;
+    const shelf = new D1HandShelf(this.env.LEDGER_DB);
+    return {
+      put: (...hand) => {
+        const written = shelf.put(...hand);
+        this.ctx.waitUntil(written.catch(() => undefined));
+        return written;
+      },
     };
   }
 
@@ -308,7 +329,7 @@ const OPENED_KEY = 'opened-by-matchmaker';
 const SETUP_KEPT_MS = 30 * 24 * 3600 * 1000;
 
 export default {
-  async fetch(request: Request, env: Env): Promise<Response> {
+  async fetch(request: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
     const url = new URL(request.url);
     if (url.pathname.startsWith('/api/match/')) {
       // Matchmaking is only active once the MatchDirectory binding exists (needs an approved deploy).
@@ -329,8 +350,22 @@ export default {
     // Accounts (Google / Discord sign-in): 404 ACCOUNTS_OFF until the ACCOUNTS var is "on" (needs migration 0008).
     if (url.pathname.startsWith('/api/account/')) return handleAccount(request, env, Date.now(), fetch, { deleted: (id) => forgetSocially(env, id), signedOut: (id) => signedOutSocially(env, id) });
     if (url.pathname === '/api/challenges') return challenges(request, env);
+    const who = () => (accountsEnabled(env) ? signedIn(request, env) : Promise.resolve(null));
+    if (url.pathname.startsWith('/api/hands/')) return handleHands(request, env.LEDGER_DB, who, (work) => ctx.waitUntil(work));
+    if (url.pathname === '/api/daily') return handleDaily(request, env.LEDGER_DB, who);
+    if (/^\/api\/evenings(\/|$)/.test(url.pathname)) return handleEvenings(request, env.LEDGER_DB, who);
+    if (url.pathname === '/api/push') return handlePush(request, env.LEDGER_DB, who);
     if (url.pathname.startsWith('/api/social/') || url.pathname === '/api/players/profile') {
-      return handleSocial(request, env, () => (accountsEnabled(env) ? signedIn(request, env) : Promise.resolve(null)));
+      return handleSocial(request, env, who);
+    }
+    if (url.pathname.startsWith('/hand/')) return handPage(request, url, env.ASSETS, env.LEDGER_DB);
+    if (url.pathname.startsWith('/abend/')) return eveningPage(request, url, env.ASSETS, env.LEDGER_DB);
+    if (url.pathname === '/heute') return dailyPage(request, env.ASSETS);
+    if (url.pathname.startsWith('/room/')) {
+      return roomPage(request, url, env.ASSETS, async (code) => {
+        const table = await getServerByName(env.Main as never, code) as unknown as Main;
+        return (await table.fetch(new Request(new URL(`/parties/main/${code}`, url)))).json();
+      });
     }
     const gate = async (r: Request, lobby: { className: string; name: string }) => {
       const passed = gateParty(r, lobby);
@@ -341,6 +376,11 @@ export default {
       return (await overBudget(passed, env, 'tables')) ?? passed;
     };
     return (await routePartykitRequest(request, env, { onBeforeConnect: gate, onBeforeRequest: gate })) ?? env.ASSETS.fetch(request);
+  },
+
+  /** Every five minutes (`triggers` in wrangler.jsonc): evenings that begin soon. */
+  async scheduled(event: ScheduledController, env: Env): Promise<void> {
+    if (env.LEDGER_DB) await new EveningBook(env.LEDGER_DB).remind(event.scheduledTime).catch((err: unknown) => logFailure('remind_failed', err));
   },
 } satisfies ExportedHandler<Env>;
 

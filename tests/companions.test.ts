@@ -23,7 +23,8 @@ function room(o: { code?: string; params?: Record<string, string>; seed?: number
     transport: { send(id, msg) { inbox.set(id, [...(inbox.get(id) ?? []), JSON.parse(JSON.stringify(msg))]); } },
   });
   table.attachRegulars({
-    lease: async (count, exclude) => leases.lease(code, count, exclude, Date.now(), Math.random),
+    // Nobody else at the table is called like the friend who is on the way.
+    lease: async (count, exclude) => leases.lease(code, count, [...exclude, 'mina'], Date.now(), Math.random),
     renew: async (names) => leases.renew(code, names, Date.now()),
     release: (names) => leases.release(code, names),
   });
@@ -179,6 +180,8 @@ describe('friends at a public table', () => {
     for (let s = 0; s < 60 && !h.names().includes('Mina'); s++) await h.wait(1000);
     const inside = h.table['table'];
     const mina = [...inside.players.values()].find((m) => m.name === 'Mina')!;
+    // How long she stays is drawn by chance; here only chips could send her home.
+    mina.profile!.handLimit = Infinity;
     // One hand after the other with 400 big blinds, then with half of one: sooner or later the last chip is gone.
     for (const chips of [4000, 4000, ...Array<number>(12).fill(5)]) {
       for (let ms = 0; ms < 60_000 && inside.hand; ms += 5) await h.wait(5);

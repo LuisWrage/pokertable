@@ -278,6 +278,20 @@ export function buildSidePots(contributions: PotContribution[]): SidePot[] {
   return pots;
 }
 
+/** The pots of a hand: a slice nobody live can win (everyone in it folded) rolls down. */
+export function potsOf(contributions: PotContribution[]): SidePot[] {
+  const out: SidePot[] = [];
+  for (const pot of buildSidePots(contributions)) {
+    if (pot.eligiblePlayerIds.length === 0 && out.length > 0) out[out.length - 1].amount += pot.amount;
+    else out.push(pot);
+  }
+  if (out.length > 1 && out[0].eligiblePlayerIds.length === 0) {
+    out[1].amount += out[0].amount;
+    out.shift();
+  }
+  return out;
+}
+
 /**
  * Distributes Main + Side Pots using exact Odd-Chip Rule:
  * Any remainder chips go 1-by-1 to winners in clockwise seat order starting left of dealerSeatIndex.
@@ -473,6 +487,7 @@ export function sanitizeStateForPlayer(
   const sanitizedSeats: Array<PublicSeatState | null> = serverState.seats.map((seat) => {
     if (!seat) return null;
     const { serverHoleCards, ...publicRest } = seat;
+    if (seat.playerId !== viewerPlayerId) delete publicRest.reserveUsed;
     if (mixed) {
       delete publicRest.isBot;
       delete publicRest.isSimulatedOpponent;

@@ -42,6 +42,12 @@ export class Messages {
     }
     // Password rooms: an unauthorized socket may only authorize itself via seat:join.
     if (!conn.authorized) return;
+    // Whoever looks back at the evening has got up already.
+    if (msg.type === 'evening:next') {
+      this.table.evening.goOn(conn.playerId ?? conn.lastPlayerId, msg.code);
+      this.table.view.broadcast();
+      return;
+    }
     const seated = conn.playerId ? this.table.players.get(conn.playerId) ?? null : null;
     if (!seated) {
       this.table.sendError(connId, 'NOT_SEATED', 'Du sitzt nicht am Tisch.');
@@ -86,6 +92,18 @@ export class Messages {
       case 'game:discard':
         this.table.threeCards.handleDiscard(connId, seated, msg);
         break;
+      case 'game:moreTime':
+        this.table.betting.handleMoreTime(seated, msg.handId);
+        break;
+      case 'table:runTwice':
+        this.table.runTwice.handleAnswer(connId, seated, msg);
+        break;
+      case 'hand:list':
+        this.table.keptHands.sendList(connId, seated);
+        return; // nothing at the table changes
+      case 'hand:share':
+        this.table.keptHands.share(connId, seated, msg.handId, msg.own);
+        return; // nothing at the table changes
       case 'game:requestRebuy':
         if (this.table.isPublic()) {
           const seat = this.table.seatOf(seated);
@@ -117,6 +135,9 @@ export class Messages {
         break;
       case 'admin:approveRebuy':
         await this.table.host.handleApproveRebuy(connId, msg.playerId, msg.approved);
+        break;
+      case 'admin:setPace':
+        this.table.host.handleSetPace(msg.fast);
         break;
       case 'admin:updateBlinds':
         this.table.host.handleUpdateBlinds(connId, msg.smallBlind, msg.bigBlind);

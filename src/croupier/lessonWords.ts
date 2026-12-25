@@ -1,5 +1,6 @@
 import { computeActionOptions, isHandLive } from '../components/common/game';
-import { germanHandLabel, germanHandText } from '../components/hud/handReadoutText';
+import { germanHandText } from '../components/hud/handReadoutText';
+import { germanHandLabel } from '../../shared/utils/handNames';
 import type { PublicSeatState, PublicTableState } from '../../shared/types/protocol';
 import { getHeroHandHighlight } from '../../shared/utils/handHighlight';
 import { winnersTie } from '../utils/winnerLine';
@@ -120,6 +121,8 @@ export function lessonWords(id: LessonId, state: PublicTableState, me: PublicSea
   }
 }
 
+/** The same with a question about the last call under it: one line less, so the note stays off the own stool. */
+export const ASK_SHORT: Words = { title: 'Was möchtest du wissen?', text: 'Tipp auf etwas am Tisch.' };
 export const ASK: Words = { title: 'Was möchtest du wissen?', text: 'Tipp auf etwas am Tisch. Ich erkläre es dir nur.' };
 
 const BOARD: Record<number, Words> = {

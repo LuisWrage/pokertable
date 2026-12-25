@@ -8,7 +8,7 @@ import ChallengesView from '../src/components/challenges/ChallengesView';
 import LobbyTopBar from '../src/components/lobby/LobbyTopBar';
 import { getRank } from '../shared/competitive/tiers';
 import { evaluateHand } from '../shared/engine/pokerEngine';
-import { germanHandLabel } from '../src/components/hud/handReadoutText';
+import { germanHandLabel } from '../shared/utils/handNames';
 import { fmtTimeLeft } from '../shared/utils/format';
 
 const pair = HANDBOOK.find((l) => l.id === 'pair')!;

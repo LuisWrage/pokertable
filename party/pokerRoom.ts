@@ -1,13 +1,9 @@
 import type { RoomStorageLike } from './persistence/outbox';
-import { createCasualEconomyAdapter } from '../shared/engine/economyHooks';
-import type { CompletedHandRecord } from '../shared/types/economy';
 import { PokerTable } from './pokerTable';
 import { ACCOUNT_HEADER, ACCOUNT_UNREACHABLE, json, readJson } from './http';
 import { parseSetupFromJson, type SetupStore } from './roomConfig';
+import type { HandShelf } from './table/keptHands';
 import type { SeasonBook, TableAccount } from './table/options';
-
-/** Completed hands a room remembers. */
-const MAX_HAND_HISTORY = 50;
 
 /** The longest legal room setup is well below this. */
 const MAX_SETUP_BYTES = 4096;
@@ -43,17 +39,13 @@ export interface RoomHost {
  */
 export default class PokerRoom {
   readonly table: PokerTable;
-  readonly handHistory: CompletedHandRecord[] = [];
 
   constructor(
     readonly room: RoomHost, storage?: RoomStorageLike, onSettled?: () => void, setupStore?: SetupStore, private readonly seasonBook?: SeasonBook,
+    handShelf?: HandShelf,
   ) {
     this.table = new PokerTable({
-      roomCode: room.id, storage, onSettled, setupStore, seasonBook,
-      economy: createCasualEconomyAdapter((record) => {
-        this.handHistory.push(record);
-        if (this.handHistory.length > MAX_HAND_HISTORY) this.handHistory.shift();
-      }),
+      roomCode: room.id, storage, onSettled, setupStore, seasonBook, handShelf,
       transport: {
         send: (connId, msg) => {
           this.room.getConnection(connId)?.send(JSON.stringify(msg));

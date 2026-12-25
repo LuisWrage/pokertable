@@ -11,7 +11,7 @@ import { getServerByName } from 'partyserver';
 import { ACCOUNT_HEADER, json, readJson } from '../party/http';
 import { between } from '../party/botProfile';
 import { answersInviteAt, YES_SHARE } from '../party/social/persona';
-import { AWAY_MS, Parties, type Joiner, type PartyRecord } from '../party/social/parties';
+import { AWAY_MS, CALL_MS, Parties, type Joiner, type PartyRecord } from '../party/social/parties';
 import { splitInviteCode } from '../shared/utils/tableCodes';
 import { leagueAt } from '../shared/competitive/seasonLeaderboard';
 import { SOCIAL_CLOSED, type Friend, type Presence, type SocialHello, type SocialPush, type SocialState } from '../shared/social/types';
@@ -19,6 +19,7 @@ import { FriendBook, keyOfPerson, type FriendRow } from './friendBook';
 import type { Main } from './index';
 import { logFailure } from './logFailure';
 import type { MatchDirectory } from './matchDirectory';
+import { PushBook } from './push';
 import { findPlayer, readRef, type PlayersEnv } from './players';
 
 export interface HubEnv extends PlayersEnv {
@@ -324,13 +325,23 @@ export class SocialHub extends DurableObject<HubEnv> {
     const party = this.parties.idFor(account);
     if (this.parties.of(account)?.members.some((m) => m.key === who.key)) return [];
     if (!this.charge('invite', account, now)) return refused('RATE_LIMITED', 429);
+    const presence = who.simulated ? (await this.directory.whereabouts([who.name]))[0].presence : this.presenceOf(who.key);
+    // Whoever is not on the site is called, and the answer to the one who invites is the same for everybody, heard or not.
+    const called = presence === 'offline';
     // Simulated or not: whoever sits in a round is not free.
-    if (who.simulated ? !(await this.directory.holdForParty(party, who.name)) : this.presenceOf(who.key) !== 'online') return refused('AWAY');
-    const answer = who.simulated ? { at: Math.round(answersInviteAt(now, Math.random)), yes: Math.random() < YES_SHARE } : undefined;
-    const result = this.parties.invite(from, who, now, { answer, id: party, duel });
+    if (!called && (who.simulated ? !(await this.directory.holdForParty(party, who.name)) : presence !== 'online')) return refused('AWAY');
+    const answer = who.simulated && !called ? { at: Math.round(answersInviteAt(now, Math.random)), yes: Math.random() < YES_SHARE } : undefined;
+    const result = this.parties.invite(from, who, now, { answer, id: party, duel, ...(called ? { patience: CALL_MS } : {}) });
     if (result !== 'asked') {
-      if (who.simulated) await this.directory.releaseRegulars(party, [who.name]);
+      if (answer) await this.directory.releaseRegulars(party, [who.name]);
       return result === 'full' ? refused('FULL') : [];
+    }
+    if (called && !who.simulated) {
+      this.ctx.waitUntil(new PushBook(this.env.LEDGER_DB).tell([`a:${who.key}`], 'invites', {
+        title: duel ? `${from.name} fordert dich heraus` : `${from.name} lädt dich ein`,
+        body: duel ? 'Eins gegen eins, an einem eigenen Tisch.' : 'Komm mit an den Tisch.',
+        path: '/', tag: `invite-${account}`,
+      }, CALL_MS / 1000, now));
     }
     if (typeof table === 'string') this.parties.go(account, table);
     return [];
@@ -395,7 +406,7 @@ export class SocialHub extends DurableObject<HubEnv> {
     const holders = seated.length ? await this.directory.whereabouts(seated.map((s) => s.name)) : [];
     const gone = new Set(seated.filter((s, i) => holders[i].holder !== roomOf(s.table)).map((s) => `${s.table}|${s.name}`));
     for (const p of this.parties.records()) {
-      const names = p.members.flatMap((m) => (m.simulated && (m.asked || !p.table) ? [m.name] : []));
+      const names = p.members.flatMap((m) => (m.simulated && (m.asked ? m.asked.yes !== undefined : !p.table) ? [m.name] : []));
       if (names.length) await this.directory.renewRegulars(p.id, names);
     }
     // Only who was looked up is judged: somebody sent to a table meanwhile is on the way.

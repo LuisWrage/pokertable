@@ -83,7 +83,7 @@ async function run(browser, [w, h]) {
   else {
     await click(menu);
     await settle(page, 400);
-    await page.locator('[role="switch"]').nth(1).click();
+    await page.getByRole('switch', { name: /^Sticker/ }).click();
     await page.keyboard.press('Escape');
     await settle(page, 500);
   }

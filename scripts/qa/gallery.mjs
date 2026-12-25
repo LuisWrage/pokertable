@@ -5,7 +5,7 @@
  * Pictures land in <QA_OUT>/<tag>/<scene>/<WxH>.png. A page error or a missing screen fails the run.
  * QA_LANES (default 3) pages work side by side; QA_DPR=2 takes the desktop sizes sharp, for pictures a person looks at.
  */
-import { launch, openPage, MockRoom, BASE, riggedDeck, raiseThenFold, defaultPolicy, settle, shot } from './harness.mjs';
+import { launch, openPage, MockRoom, BASE, SHARED_ID, riggedDeck, raiseThenFold, defaultPolicy, settle, shot } from './harness.mjs';
 import { hardToRead } from './contrast.mjs';
 import { CAREER, FRIENDS, ME, member, mockSocial, NOBODY, SIGNED_IN } from './social-mock.mjs';
 
@@ -38,6 +38,7 @@ const CHALLENGES = () => ({
 async function lobby(ctx, { seed, account, challenges, social } = {}) {
   const page = await ctx.open();
   await page.route('**/api/account/me', (r) => r.fulfill(account ? { json: account } : { status: 404, json: { error: 'ACCOUNTS_OFF' } }));
+  await page.route('**/api/hands/week', (r) => r.fulfill({ json: { hand: { id: SHARED_ID, sentence: 'Mina trifft den Flush am River', by: 'Mina', sharedMs: 0, stickers: 4 } } }));
   await page.route('**/api/challenges', (r) => r.fulfill(challenges ? { json: challenges } : { status: 404, json: { error: 'ACCOUNTS_OFF' } }));
   await page.route('**/api/match/**', (r) => r.fulfill({ status: 404, json: { error: 'MATCH_OFF' } }));
   if (social || account?.account) await mockSocial(page, { account: account ?? undefined, ...social });
@@ -136,7 +137,7 @@ const SCENES = {
   'lobby-create-public': async (ctx) => { const page = await SCENES['lobby-create'](ctx); await press(page, '[data-qa="access-public"]'); await press(page, '[data-qa="three-on"]'); await settle(page, 500); return page; },
   'table-player': (ctx) => playerAt(ctx, 2),
   'table-player-side': (ctx) => playerAt(ctx, 0),
-  'table-player-friend': (ctx) => playerAt(ctx, 4, { social: { state: { ...NOBODY, friends: [{ ...FRIENDS[4], name: 'Kenji' }] } } }),
+  'table-player-friend': (ctx) => playerAt(ctx, 4, { social: { profile: () => ({ name: 'Luzie', relation: 'friend', rivalry: { hands: 214, won: 41, lost: 30, potBb: 184, potMine: true } }), state: { ...NOBODY, friends: [{ ...FRIENDS[4], name: 'Luzie' }] } } }),
   'table-player-new': (ctx) => playerAt(ctx, 2, { social: { profile: () => ({ career: { ...CAREER, hands: 34, won: 11, played: 24, showdowns: 6, showdownsWon: 3, folds: 7, goodFolds: 7 }, here: { hands: 7, won: 2 } }) } }),
   'table-player-guest': (ctx) => playerAt(ctx, 2, { social: { account: GUEST, profile: () => ({ kind: 'guest', career: null, rp: null, league: null, here: { hands: 12, won: 2 } }) } }),
   'table-invite': async (ctx) => {
@@ -155,6 +156,15 @@ const SCENES = {
   'lobby-friends-empty': (ctx) => friendsView(ctx, {}),
   'lobby-friends-guest': async (ctx) => { const page = await lobby(ctx, { social: { account: GUEST } }); await press(page, '[data-qa="friends-open"]'); await settle(page, 900); return page; },
   'lobby-friend-window': async (ctx) => { const page = await friendsView(ctx, { friends: FRIENDS }); await press(page, '[data-qa="friend-row"] .player-name'); await settle(page, 600); return page; },
+  'lobby-friend-hands': async (ctx) => {
+    const hands = [{ id: 'a', sentence: 'Mina trifft das Full House am River', sharedMs: 0, stickers: 3 }, { id: 'b', sentence: 'Mina blufft alle raus', sharedMs: 0, stickers: 0 }];
+    const page = await lobby(ctx, { social: { state: { ...NOBODY, friends: FRIENDS }, profile: () => ({ name: 'Mina', relation: 'friend', hands, rivalry: { hands: 214, won: 41, lost: 30, potBb: 184, potMine: true } }) } });
+    await press(page, '[data-qa="friends-open"]');
+    await settle(page, 900);
+    await press(page, '[data-qa="friend-row"] .player-name');
+    await settle(page, 600);
+    return page;
+  },
   'lobby-ranking-window': async (ctx) => {
     const page = await lobby(ctx, { social: {} });
     await press(page, '[data-qa="mode-rangliste"]');
@@ -165,6 +175,14 @@ const SCENES = {
   },
   'lobby-notice': (ctx) => lobby(ctx, { social: { state: { ...NOBODY, friends: FRIENDS, invites: [{ id: 'p1', from: 'Mina', names: ['Mina', 'Kenji'], table: null, duel: false }] } } }),
   'lobby-casual': (ctx) => lobby(ctx),
+  'lobby-own-week': async (ctx) => {
+    const weeks = { last: { hands: 210, won: 40, played: 46, showdowns: 21, showdownsWon: 14, folds: 20, goodFolds: 14 }, before: { hands: 180, won: 32, played: 62, showdowns: 24, showdownsWon: 9, folds: 18, goodFolds: 12 } };
+    const page = await lobby(ctx, { account: SIGNED_IN, challenges: { ...CHALLENGES(), weeks }, social: { state: NOBODY, profile: () => ({ name: 'Layouttest', weeks }) } });
+    await press(page, '[data-qa="today-week"]');
+    await settle(page, 600);
+    return page;
+  },
+  'lobby-today': (ctx) => lobby(ctx, { account: SIGNED_IN, challenges: CHALLENGES(), social: { state: { ...NOBODY, friends: FRIENDS } } }),
   'lobby-create': async (ctx) => { const page = await lobby(ctx); await press(page, '[data-qa="casual-create-open"]'); await settle(page, 700); return page; },
   'lobby-competitive': async (ctx) => { const page = await lobby(ctx); await press(page, '[data-qa="mode-competitive"]'); await settle(page, 900); return page; },
   'lobby-competitive-guest': async (ctx) => { const page = await lobby(ctx, { account: GUEST }); await press(page, '[data-qa="mode-competitive"]'); await settle(page, 900); return page; },
@@ -322,6 +340,20 @@ const SCENES = {
     await settle(page, 1500);
     return page;
   },
+  ...Object.fromEntries(['host', 'guest', 'asked'].map((who) => [`table-rebuy-${who}`, async (ctx) => {
+    const { page, room } = await table(ctx);
+    room.patch = (s) => {
+      const i = s.seats.findIndex((x) => x?.holeCards);
+      const at = i < 0 ? 0 : i;
+      s.seats[at] = { ...s.seats[at], stack: 0, hasCards: false, holeCards: null, status: 'folded', isHost: who === 'host' };
+      if (who === 'asked') s.pendingRebuys = [{ playerId: s.seats[at].playerId, name: s.seats[at].name, amount: 1000 }];
+      return s;
+    };
+    room.resend();
+    await settle(page, 800);
+    return page;
+  }])),
+  'lobby-create-more': async (ctx) => { const page = await SCENES['lobby-create'](ctx); await press(page, '[data-qa="setup-more"]'); await settle(page, 500); return page; },
   'table-menu': async (ctx) => { const { page } = await table(ctx); await press(page, MENU); await settle(page, 800); return page; },
   'table-host': async (ctx) => {
     const { page, room } = await table(ctx, { hero: false, fill: 0, start: false });

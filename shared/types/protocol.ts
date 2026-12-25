@@ -1,4 +1,6 @@
+import type { LostCall } from '../replay/lostCall';
 import type { GameMode, HandActionRecord, StakeTierId } from './economy';
+import type { LevelMinutes, TournamentState } from '../tournament/rules';
 import type { TierId } from '../competitive/tiers';
 import type { BadgeId, ChipSkinId, CosmeticLoadout, DeckId, FrameId, RimId, TableSkinId, ThrowId, TitleId, WinEffectId } from '../cosmetics/loadout';
 
@@ -36,6 +38,12 @@ export interface RoomConfig {
    * Three-card rule of a public table: before every hand the dealer chooses two or three hole cards. Absent: always two.
    */
   threeCardRule?: boolean;
+  /** A private table played as a tournament (shared/tournament/rules.ts). Fixed when the table is created. */
+  tournament?: { levelMin: LevelMinutes };
+  /** "Schneller" at a private table: shorter pauses between the hands. Set by its creator, switched live by the host. */
+  fastPace?: boolean;
+  /** Private tables: after an all-in everybody in the hand may agree to lay the missing board cards down twice. */
+  runTwice?: boolean;
   /**
    * Table skin of a table made by a player, private or public: what its creator chose, checked by the server and fixed when the table is made.
    * Everybody sees this one. Absent: the house table, as in every built-in public round and every Competitive table.
@@ -151,6 +159,8 @@ export interface HandLogEntry {
   winnerNet?: Record<string, number>;
   winners: Array<{ playerId: string; name: string; amount: number; handName?: string }>;
   board: CardCode[];
+  /** The board came twice: `board` is the second one, this is the first, and who won which half (player ids). */
+  twice?: { board: CardCode[]; first: string[]; second: string[] };
   /**
    * Hole cards of the winners that were LEGALLY revealed, keyed by winner playerId (split pot: one entry per
    * winner). Showdown: both cards. Win without showdown: absent until the winner shows in the post-hand window
@@ -167,6 +177,10 @@ export interface HandLogEntry {
 }
 
 export interface PublicSeatState {
+  /** The own seat only: the time reserve of this visit is spent. */
+  reserveUsed?: boolean;
+  /** Tournament: out, or its winner. */
+  place?: number;
   /** Optional cosmetic stool frame (bots and players). No inventory, strategy or account status. */
   frame?: FrameId;
   /** Rim of the stool, earned in a league (absent = hinoki). */
@@ -234,6 +248,8 @@ export interface PublicTableState {
   bbSeatIndex: number;
   activeSeatIndex: number | null;
   turnDeadlineTs: number | null;
+  /** Length of the running turn after somebody spent the time reserve on it. Absent: `config.turnTimerSec`. */
+  turnTotalSec?: number;
   currentHighBet: number;
   minRaiseTo: number;
   /**
@@ -279,8 +295,30 @@ export interface PublicTableState {
   dealChoice?: { seatIndex: number; playerId: string; deadlineTs: number | null } | null;
   /** Three-card hand before the betting: everybody lays one card down until `deadlineTs`, else the weakest one goes. */
   discard?: { deadlineTs: number | null } | null;
+  /** All-in at a table with `config.runTwice`: who has not said yet whether the board comes twice. No answer until then is a no. */
+  twiceOffer?: { deadlineTs: number | null; waiting: string[] } | null;
+  /** The board comes twice. `winners`: who took the first half, null until that is known. */
+  twice?: { run: 1 | 2; winners: Array<{ playerId: string; name: string; hand: string }> | null } | null;
+  /** Private tables, from the first finished hand on. */
+  evening?: Evening;
+  /** Tables with `config.tournament`, from the first deal on. */
+  tournament?: TournamentState;
   /** Competitive rooms only (absent in casual rooms). */
   competitive?: CompetitiveRoomState;
+}
+
+/** A private round, as everybody at the table saw it. */
+export interface Evening {
+  hands: number;
+  /** Epoch ms: first deal and end of the last hand. */
+  startedAt: number;
+  endedAt: number;
+  /** The hand to remember. `cards`: the winning five, empty when nobody saw them. */
+  best: { name: string; chips: number; hand?: string; cards: CardCode[] } | null;
+  /** The largest pot somebody took with nothing and then laid open. */
+  bluff: { name: string; chips: number; cards: CardCode[] } | null;
+  /** The next table with the same people, opened by `name`. */
+  next?: { code: string; name: string };
 }
 
 /** Client -> Server Messages (with idempotency tokens for actions) */
@@ -309,6 +347,12 @@ export type ClientMessage =
   | { type: 'game:showCards'; handId: string; mode: 'none' | 'one' | 'both'; cardIndex?: 0 | 1 }
   /** Three-card rule, dealer only, while `dealChoice` is open. */
   | { type: 'table:chooseDeal'; cards: 2 | 3 }
+  /** The last hands of this table the player was part of. */
+  | { type: 'hand:list' }
+  /** Make a link to one of them. `own`: with the own cards, also when nobody has seen them. */
+  | { type: 'hand:share'; handId: string; own: boolean }
+  /** Private table: the next one is open, everybody from this evening is asked over. */
+  | { type: 'evening:next'; code: string }
   /** Three-card hand: lay this one down. */
   | { type: 'game:discard'; handId: string; cardIndex: 0 | 1 | 2 }
   | { type: 'game:requestRebuy'; amount: number }
@@ -319,6 +363,11 @@ export type ClientMessage =
   | { type: 'table:revealRemainingBoard' }
   | { type: 'admin:pause'; paused: boolean }
   | { type: 'admin:approveRebuy'; playerId: string; approved: boolean }
+  | { type: 'admin:setPace'; fast: boolean }
+  /** On turn: spend the one time reserve of this visit. */
+  | { type: 'game:moreTime'; handId: string }
+  /** All-in, while `twiceOffer` waits for this player. */
+  | { type: 'table:runTwice'; handId: string; twice: boolean }
   | { type: 'admin:updateBlinds'; smallBlind: number; bigBlind: number }
   | { type: 'admin:forceSitOut'; playerId: string }
   | { type: 'admin:kick'; playerId: string }
@@ -346,6 +395,23 @@ export interface ChallengeStep {
   rp: number;
 }
 
+/** A finished hand in the list of the player it is sent to. */
+export interface KeptHand {
+  handId: string;
+  /** Epoch ms. */
+  at: number;
+  /** Chips this player won or lost. */
+  net: number;
+  /** What happened, as far as everybody at the table knows. */
+  sentence: string;
+  /** Only while nobody has seen the player's own cards: the sentence of a replay that shows them. */
+  withOwnCards?: string;
+  /** One worth sharing. */
+  moment: boolean;
+  /** Lost at the showdown after a call: what it takes to say whether that was right. */
+  lostCall?: LostCall;
+}
+
 /** Server -> Client Messages */
 export type ServerMessage =
   | { type: 'session:auth'; playerId: string; seatToken: string }
@@ -360,6 +426,12 @@ export type ServerMessage =
   | { type: 'table:tomatoCharge'; charge: { handId: string; expiresAt: number; remainingMs: number } | null }
   /** Sent ONLY to the player whose account it counts for, after a hand that brought a challenge forward. */
   | { type: 'challenge:steps'; handId: string; steps: ChallengeStep[] }
+  /** Sent ONLY to the player: the hand that just ended is one worth sharing. Again when shown cards change it. */
+  | { type: 'hand:moment'; hand: KeptHand }
+  /** Sent ONLY to the player who asked: newest first. */
+  | { type: 'hand:list'; hands: KeptHand[] }
+  /** Sent ONLY to the player who asked. `key` lets a guest delete the hand again. */
+  | { type: 'hand:shared'; handId: string; own: boolean; id: string; key: string | null }
   /** Broadcast to every authorized connection in the room: play the throw from seat to seat. */
   | { type: 'table:tomatoThrown'; id: string; fromSeatIndex: number; targetSeatIndex: number; thrownAt: number; motif?: ThrowId }
   /** Competitive: the session of THIS player was settled (leave, AFK kick or 90s disconnect). */

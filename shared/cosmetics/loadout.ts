@@ -215,6 +215,9 @@ export function equipState(id: string, now: number = Date.now(), owned: readonly
   return PREVIEW_OPEN ? 'preview' : 'soon';
 }
 
+/** Every piece the bundle hands out can be shown: only then is it offered. */
+export const isComplete = (items: readonly string[]): boolean => items.every((id) => byId.get(id)?.isFreeBase || (READY as ReadonlySet<string>).has(id));
+
 export function canEquip(id: string, now?: number, owned?: readonly string[]): boolean {
   const s = equipState(id, now, owned);
   return s === 'free' || s === 'preview';

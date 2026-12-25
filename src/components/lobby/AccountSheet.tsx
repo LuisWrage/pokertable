@@ -7,6 +7,7 @@ import {
   useAccount,
   type ReturnResult,
 } from '../../account/accountStore';
+import PushSwitches from './PushSwitches';
 import SignIn, { joinNames, PrivacyLink, PROVIDER_NAME } from './SignIn';
 
 /** One line after coming back from Google / Discord. */
@@ -85,6 +86,7 @@ export default function AccountSheet() {
         </div>
       </header>
       {line && <p className="lc-account-line" role="status" data-qa="account-line">{line}</p>}
+      <PushSwitches />
       <div className="lc-account-rows">
         {missing.map((p) => (
           <div className="lc-account-row" key={p}>

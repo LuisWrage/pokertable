@@ -103,10 +103,24 @@ export function parseClientMessage(raw: unknown): ParseResult {
     case 'table:chooseDeal':
       if (m.cards !== 2 && m.cards !== 3) return bad('cards muss 2 oder 3 sein.');
       return { ok: true, msg: { type: 'table:chooseDeal', cards: m.cards } };
+    case 'game:moreTime':
+      if (!isStr(m.handId)) return bad('game:moreTime braucht handId.');
+      return { ok: true, msg: { type: 'game:moreTime', handId: m.handId } };
+    case 'table:runTwice':
+      if (!isStr(m.handId) || !isBool(m.twice)) return bad('table:runTwice braucht handId und twice.');
+      return { ok: true, msg: { type: 'table:runTwice', handId: m.handId, twice: m.twice } };
     case 'game:discard':
       if (!isStr(m.handId)) return bad('game:discard braucht handId.');
       if (m.cardIndex !== 0 && m.cardIndex !== 1 && m.cardIndex !== 2) return bad('cardIndex muss 0, 1 oder 2 sein.');
       return { ok: true, msg: { type: 'game:discard', handId: m.handId, cardIndex: m.cardIndex } };
+    case 'hand:list':
+      return { ok: true, msg: { type: 'hand:list' } };
+    case 'hand:share':
+      if (!isStr(m.handId) || !isBool(m.own)) return bad('hand:share braucht handId und own.');
+      return { ok: true, msg: { type: 'hand:share', handId: m.handId, own: m.own } };
+    case 'evening:next':
+      if (!isStr(m.code) || !/^CLUB-[A-Z0-9]{5}$/.test(m.code)) return bad('evening:next braucht den Code eines Tisches.');
+      return { ok: true, msg: { type: 'evening:next', code: m.code } };
     case 'game:requestRebuy':
       if (!isInt(m.amount)) return bad('Rebuy braucht amount.');
       return { ok: true, msg: { type: 'game:requestRebuy', amount: m.amount } };
@@ -124,6 +138,9 @@ export function parseClientMessage(raw: unknown): ParseResult {
     case 'admin:approveRebuy':
       if (!isStr(m.playerId) || !isBool(m.approved)) return bad('admin:approveRebuy braucht playerId und approved.');
       return { ok: true, msg: { type: 'admin:approveRebuy', playerId: m.playerId, approved: m.approved } };
+    case 'admin:setPace':
+      if (!isBool(m.fast)) return bad('admin:setPace braucht fast.');
+      return { ok: true, msg: { type: 'admin:setPace', fast: m.fast } };
     case 'admin:updateBlinds':
       if (!isInt(m.smallBlind) || !isInt(m.bigBlind)) return bad('Blinds müssen ganze Zahlen sein.');
       return { ok: true, msg: { type: 'admin:updateBlinds', smallBlind: m.smallBlind, bigBlind: m.bigBlind } };

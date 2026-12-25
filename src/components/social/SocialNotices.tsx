@@ -22,7 +22,7 @@ const LINE_MS = 5000;
 const PLATE_MS = 14_000;
 
 /** Stays until it is answered, or for `ms`: then it fades and `onGone` takes it away. */
-function Plate({ text, children, qa, ms, onGone }: { text: string; children?: ReactNode; qa: string; ms?: number; onGone: () => void }) {
+export function Plate({ text, children, qa, ms, onGone }: { text: string; children?: ReactNode; qa: string; ms?: number; onGone: () => void }) {
   const [leaving, setLeaving] = useState(false);
   useEffect(() => {
     if (ms === undefined) return;

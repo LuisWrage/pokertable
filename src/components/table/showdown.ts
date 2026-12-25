@@ -52,8 +52,10 @@ export function computeShowdown(state: PublicTableState, heroSeatIndex: number |
   if (!log.winners.some((w) => w.handName)) return NONE; // won without showdown
   const board = state.board.length >= 3 ? state.board : log.board;
   if (board.length < 3) return NONE;
+  // The board came twice: what lies there is the second one, so only its winners count.
+  const winners = log.twice ? log.winners.filter((w) => log.twice!.second.includes(w.playerId)) : log.winners;
   const lit = new Set<CardCode>();
-  for (const w of log.winners) {
+  for (const w of winners) {
     const seat = state.seats.find((s) => s !== null && s.playerId === w.playerId) ?? null;
     const hole = seat?.holeCards;
     if (!hole || hole.length < 2) continue;
@@ -69,10 +71,10 @@ export function computeShowdown(state: PublicTableState, heroSeatIndex: number |
 
   // Opponent beat the hero at showdown: compare both hands card by card.
   const hero = heroSeatIndex !== null ? state.seats[heroSeatIndex] ?? null : null;
-  const heroWon = !!hero && log.winners.some((w) => w.playerId === hero.playerId);
+  const heroWon = !!hero && winners.some((w) => w.playerId === hero.playerId);
   const heroHole = hero && hero.status !== 'folded' ? hero.holeCards?.filter(Boolean) ?? [] : [];
   if (hero && !heroWon && heroHole.length >= 2) {
-    const top = log.winners[0];
+    const top = winners[0];
     const winSeat = top ? state.seats.find((s) => s !== null && s.playerId === top.playerId) ?? null : null;
     const winHole = winSeat?.holeCards?.filter(Boolean) ?? [];
     const heroHand = getHeroHandHighlight(heroHole, board);

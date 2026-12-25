@@ -5,9 +5,11 @@ import { midX, midY, standAtButton, standAtRest, standBehindCards, standInFront,
 import { HERO_CARDS, actionButtons, findThing, readScreen, restingBox, thingAt, winningCards, type Pointed } from '../../croupier/screen';
 import { createStage, loadFigure, type Stage } from '../../croupier/stage';
 import { useLessons, type Lesson } from '../../croupier/useLessons';
-import { ASK, topicWords, type Topic, type Words } from '../../croupier/lessonWords';
+import { ASK, ASK_SHORT, topicWords, type Topic, type Words } from '../../croupier/lessonWords';
+import { CALL_QUESTION, callTip } from '../../replay/callTip';
 import { useDialog } from '../../hooks/useDialog';
 import { useReducedMotion } from '../../hooks/useReducedMotion';
+import type { LostCall } from '../../../shared/replay/lostCall';
 import type { PublicSeatState, PublicTableState } from '../../../shared/types/protocol';
 import type { TableLayoutMode } from '../../utils/actionSession';
 import SuitColorChoice from '../common/SuitColorChoice';
@@ -28,6 +30,10 @@ export interface CroupierProps {
   onLift: (lifted: boolean) => void;
   /** After the last intro hand. */
   onNextTable: () => void;
+  /** The hand that has just ended, when this player lost it after a call. */
+  lostCall: LostCall | null;
+  /** The player has a question: what there is to ask about is fetched. */
+  onAsk: () => void;
 }
 
 interface Scene {
@@ -103,7 +109,7 @@ function sceneForQuestion(topic: Topic | null, screen: Screen): Scene {
  * Otherwise he stands small beside the own seat: a tap, and he asks what the player wants to know. While he is
  * asked, a tap on the table only explains and never plays; the clock runs on.
  */
-export default function Croupier({ state, me, fmt, layout, intro, ranked, away, lifted, onLift, onNextTable }: CroupierProps) {
+export default function Croupier({ state, me, fmt, layout, intro, ranked, away, lifted, onLift, onNextTable, lostCall, onAsk }: CroupierProps) {
   const calm = useReducedMotion();
   const figure = useRef<HTMLCanvasElement>(null);
   const shadeA = useRef<HTMLCanvasElement>(null);
@@ -113,6 +119,8 @@ export default function Croupier({ state, me, fmt, layout, intro, ranked, away, 
   const [ready, setReady] = useState(false);
   const [asking, setAsking] = useState(false);
   const [topic, setTopic] = useState<Topic | null>(null);
+  /** What he said about the last call. */
+  const [tip, setTip] = useState<Words | null>(null);
   const { lesson, on, next, understood } = useLessons({ state, me, fmt, intro, ranked, hold: away || asking || !ready });
   const speaking = (asking || !!lesson) && !away;
 
@@ -188,11 +196,14 @@ export default function Croupier({ state, me, fmt, layout, intro, ranked, away, 
   // ---- asking ----
   const ask = () => {
     setTopic(null);
+    setTip(null);
     setAsking(true);
+    onAsk();
   };
   const stopAsking = useCallback(() => {
     setAsking(false);
     setTopic(null);
+    setTip(null);
   }, []);
   useEffect(() => {
     if (away) stopAsking();
@@ -204,15 +215,16 @@ export default function Croupier({ state, me, fmt, layout, intro, ranked, away, 
   useDialog(panel, asking, stopAsking);
 
   const words: Words | null = useMemo(
-    () => (asking ? (topic ? topicWords(topic, state, me, fmt) : ASK) : lesson?.words ?? null),
-    [asking, topic, state, me, fmt, lesson],
+    () => (asking ? (topic ? topicWords(topic, state, me, fmt) : tip ?? (lostCall ? ASK_SHORT : ASK)) : lesson?.words ?? null),
+    [asking, topic, tip, lostCall, state, me, fmt, lesson],
   );
   const farewell = !asking && lesson?.id === 'farewell';
   const choosing = !asking && lesson?.id === 'suits';
+  const asksCall = asking && !topic && !tip && lostCall;
   const plain = asking || choosing || lesson?.id === 'here' || lesson?.id === 'late' || farewell;
 
   const paper = words && note && speaking && (
-    <Note key={note.sheet} words={words} place={note.place} delay={note.delay} calm={calm} more={choosing && <SuitColorChoice />}>
+    <Note key={note.sheet} words={words} place={note.place} delay={note.delay} calm={calm} more={choosing ? <SuitColorChoice /> : asksCall && <button type="button" className="croupier-question" data-qa="croupier-call" onClick={() => setTip(callTip(lostCall))}>{CALL_QUESTION}</button>}>
       {plain ? (
         <button type="button" className="croupier-done" data-qa="croupier-done" onClick={asking ? stopAsking : farewell ? onNextTable : next}>
           <span>{asking || choosing ? 'Fertig' : farewell ? (ranked ? 'Zur Lobby' : 'Nächster Tisch') : 'Alles klar'}</span>

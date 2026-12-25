@@ -1,3 +1,4 @@
+import type { Rivalry } from '../../shared/social/rivalry';
 import type { SessionResult, Tally } from '../../shared/challenges/seasonProgress';
 import type { EconomyAdapter } from '../../shared/types/economy';
 import type { CardCode, ChallengeStep, RoomConfig, ServerMessage } from '../../shared/types/protocol';
@@ -5,6 +6,7 @@ import { TOMATO_WINDOW_MS } from '../../shared/utils/tomatoTrigger';
 import type { RoomReport } from '../matchmaking/matchmaker';
 import type { RoomStorageLike } from '../persistence/outbox';
 import type { SetupStore } from '../roomConfig';
+import type { HandShelf } from './keptHands';
 
 export interface TableTimings {
   /** Show One / Show Both / Muck window after a hand won without showdown. */
@@ -25,12 +27,18 @@ export interface TableTimings {
   dealChoiceMs: number;
   /** Three-card hand: time to lay one card down. */
   discardMs: number;
+  /** All-in: how long everybody has to agree to a second board. */
+  runTwiceMs: number;
+  /** Two boards: how long the winner of the first one is read. */
+  firstRunHoldMs: number;
   /** Fixed bot think time (tests). null = human-like 600–1650 ms from computeBotThinkDelayMs. */
   botThinkMs: number | null;
   /** Override seat arrivals for deterministic tests. null uses the table pacing rules. */
   botArrivalMs: number | null;
   /** Competitive: an AFK seat is checked / folded this fast instead of waiting for the shot clock. */
   afkFastFoldMs: number;
+  /** Tournament: how long the table waits for somebody who is away or sits out. */
+  tournamentAbsentMs: number;
   /** Competitive: "Noch da?" grace period once a kick vote has a majority. */
   afkGraceMs: number;
   /** Competitive: a disconnected seat stays reserved this long before the session is settled. */
@@ -50,9 +58,12 @@ export const DEFAULT_TIMINGS: TableTimings = {
   rabbitHuntHoldMs: 5000,
   dealChoiceMs: 3000,
   discardMs: 10_000,
+  runTwiceMs: 8000,
+  firstRunHoldMs: 3000,
   botThinkMs: null,
   botArrivalMs: null,
   afkFastFoldMs: 250,
+  tournamentAbsentMs: 1500,
   afkGraceMs: 8000,
   reconnectGraceMs: 90_000,
   simVoteMinMs: 1200,
@@ -61,6 +72,9 @@ export const DEFAULT_TIMINGS: TableTimings = {
 
 /** Intro round: the result stays long enough to be read by somebody who sees it for the first time. */
 export const INTRO_TIMINGS: Partial<TableTimings> = { showWindowMs: 7000, showdownHoldMs: 10_000 };
+
+/** "Schneller": the result is still read, but nobody waits after it. */
+export const FAST_TIMINGS: Partial<TableTimings> = { showWindowMs: 2200, showdownHoldMs: 3500, autoStartDelayMs: 1500 };
 
 /**
  * Regular bot names (luis, 2026-12-18): a recurring "player" sits at one table at a time. The worker connects the
@@ -85,6 +99,9 @@ export interface TableAccount extends AccountStanding {
   id: string;
 }
 
+/** Hands with one other player. `account`: their account, otherwise `simulated` is the name of a simulated one. */
+export type Meeting = { rivalry: Rivalry } & ({ account: string } | { simulated: string });
+
 /**
  * RP and challenges of the accounts (worker/seasonBook.ts). A table without it knows no accounts: nothing is counted,
  * and a Competitive seat needs none. A booking id counts once, however often it is sent.
@@ -93,6 +110,8 @@ export interface SeasonBook {
   standing(accountId: string, now: number): Promise<AccountStanding>;
   /** Adds hands. Null: the account is gone. */
   count(accountId: string, bookingId: string, tally: Tally, at: number): Promise<{ rp: number; steps: ChallengeStep[] } | null>;
+  /** Adds hands to how it stands between this account and its friends. Whoever is no friend of it is passed over. */
+  meet(accountId: string, bookingId: string, met: readonly Meeting[], at: number): Promise<void>;
   /** Adds a finished Competitive session. */
   settle(accountId: string, bookingId: string, result: SessionResult, at: number): Promise<void>;
 }
@@ -156,6 +175,7 @@ export interface PokerTableOptions {
   /** A hand was settled into the outbox. The Worker sets a Durable Object alarm to deliver it. */
   onSettled?: () => void;
   seasonBook?: SeasonBook;
+  handShelf?: HandShelf;
 }
 
 export interface MatchListener {
@@ -183,4 +203,8 @@ export interface RoomInfo {
   startingStack: number;
   turnTimerSec: number;
   handInProgress: boolean;
+  /** Null: no tournament. Once it has begun nobody can join. */
+  tournament: 'open' | 'begun' | null;
+  /** Name of whoever runs a private table. Null: nobody yet, or a table with a password. */
+  host: string | null;
 }

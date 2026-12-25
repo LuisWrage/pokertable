@@ -97,6 +97,7 @@ export default function Lobby({ navigate }: Props) {
     [guest, signedIn, friends, requests, invites],
   );
   const openPlayer = useCallback((next: OpenPlayer) => setPlayer((now) => togglePlayer(now, next)), []);
+  const openOwn = useCallback((from: HTMLElement) => openPlayer({ id: 'me', who: 'me', name: 'Du', anchor: from.getBoundingClientRect() }), [openPlayer]);
   const closePlayer = useCallback(() => setPlayer(null), []);
   const progress = useAccountProgress(account.status, view, summary?.settlement.id);
   const [competitivePreview, setCompetitivePreview] = useState<CompetitivePreview>(DEFAULT_COMPETITIVE_PREVIEW);
@@ -245,7 +246,7 @@ export default function Lobby({ navigate }: Props) {
           />
         </div>
         <div hidden={view !== 'casual'}>
-          <CasualDock navigate={navigate} active={view === 'casual'} onPreview={onCasualPreview} />
+          <CasualDock navigate={navigate} active={view === 'casual'} name={name} onName={onCommitName} onPreview={onCasualPreview} today={{ status: account.status, progress, onView: setView, onNumbers: openOwn }} />
         </div>
       </div>
 

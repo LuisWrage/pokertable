@@ -1,4 +1,4 @@
-import { germanHandLabel } from '../components/hud/handReadoutText';
+import { germanHandLabel } from '../../shared/utils/handNames';
 import { evaluateHand } from '../../shared/engine/pokerEngine';
 import type { CardCode, HandLogEntry } from '../../shared/types/protocol';
 
@@ -14,13 +14,14 @@ function names(list: string[]): string {
  *   win without showdown     "Sora gewinnt"
  *   tied hands, several      "Geteilter Pot · Sora und Mara · Straße"
  *   main pot and side pots   "Sora und Mara gewinnen"         (with the viewer: "Du und Kai gewinnt")
+ *   the board came twice     "Erst gewinnt Sora, dann Mara"  (the same one: "Sora gewinnt beide Male")
  * A player who wins several pots (main and side pot) is named once.
  *
  * A split pot is only named when the winners' tabled hands are really equal (same score from their own cards and
  * the board). The same hand category alone proves nothing: aces win the main pot and kings the side pot, both with
  * "Pair". Without tabled cards for every winner the line never claims a split.
  */
-export type WinnerLineLog = Pick<HandLogEntry, 'winners'> & Partial<Pick<HandLogEntry, 'board' | 'revealedHands' | 'revealedHoleCards'>>;
+export type WinnerLineLog = Pick<HandLogEntry, 'winners'> & Partial<Pick<HandLogEntry, 'twice' | 'board' | 'revealedHands' | 'revealedHoleCards'>>;
 
 /** True when every winner tabled both cards and all of them hold exactly the same hand value. */
 export function winnersTie(log: WinnerLineLog, playerIds: string[]): boolean {
@@ -48,6 +49,13 @@ export function winnerLine(log: WinnerLineLog | null, heroPlayerId: string | nul
   }
   const list = [...byId.values()];
   if (list.length === 0) return null;
+  if (log.twice) {
+    const { first, second } = log.twice;
+    const called = (ids: string[], du: string) => ids.map((id) => (id === heroPlayerId ? du : byId.get(id)?.name ?? ''));
+    if (list.length === 1) return `${list[0].name} ${list[0].name === 'Du' ? 'gewinnst' : 'gewinnt'} beide Male`;
+    const verb = first.includes(heroPlayerId ?? '') ? (first.length > 1 ? 'gewinnt' : 'gewinnst') : first.length > 1 ? 'gewinnen' : 'gewinnt';
+    return `Erst ${verb} ${names(called(first, 'du'))}, dann ${names(called(second, 'du'))}`;
+  }
   const hand = (h?: string) => (h ? germanHandLabel(h) : null);
   if (list.length === 1) {
     const w = list[0];

@@ -3,8 +3,10 @@
  * list is one read and nobody can touch the list of another account except by asking, answering and parting.
  */
 import type { D1Like, D1PreparedLike } from '../party/persistence/ingest';
+import type { Meeting } from '../party/table/options';
 import { answersRequestAt, rankPointsOf, YES_SHARE } from '../party/social/persona';
 import { seasonAt } from '../shared/competitive/season';
+import type { Rivalry } from '../shared/social/rivalry';
 import type { Relation } from '../shared/social/types';
 import { randomCode } from '../shared/utils/randomCode';
 
@@ -25,14 +27,18 @@ export interface FriendRow {
   person: Person;
   /** RP of this season. Somebody without a ranked hand has 0, whoever they are. */
   rp: number;
+  /** The hands with them since the two are friends. */
+  rivalry: Rivalry;
 }
 
 interface Raw {
   account_id: string; id: string; other_key: string; state: FriendRow['state']; since_ms: number;
   sim_name: string | null; sim_rp: number | null; name: string | null; rp: number | null; answer_ms: number | null;
+  duel_hands: number; duel_won: number; duel_lost: number; duel_pot_bb: number; duel_pot_mine: number;
 }
 
-export const keyOfPerson = (p: Person): string => (p.kind === 'account' ? p.id : `sim:${p.name.normalize('NFKC').toLowerCase()}`);
+const keyOfSimulated = (name: string) => `sim:${name.normalize('NFKC').toLowerCase()}`;
+export const keyOfPerson = (p: Person): string => (p.kind === 'account' ? p.id : keyOfSimulated(p.name));
 
 /** A friend, or somebody who may still become one. */
 const takesRoom = (r: FriendRow) => r.state === 'friend' || r.state === 'sent';
@@ -52,6 +58,7 @@ export class FriendBook {
   async lists(accountIds: readonly string[], now: number): Promise<Map<string, FriendRow[]>> {
     const ids = JSON.stringify(accountIds);
     const read = async () => (await this.db.prepare(`SELECT f.account_id, f.id, f.other_key, f.state, f.since_ms, f.sim_name, f.sim_rp, f.answer_ms,
+        f.duel_hands, f.duel_won, f.duel_lost, f.duel_pot_bb, f.duel_pot_mine,
         p.display_name AS name, s.rp
       FROM friends f LEFT JOIN players p ON p.id = f.other_key
       LEFT JOIN account_seasons s ON s.account_id = f.other_key AND s.season = ?2
@@ -67,7 +74,7 @@ export class FriendBook {
     }
     const lists = new Map<string, FriendRow[]>(accountIds.map((id) => [id, []]));
     for (const r of raws) {
-      const base = { id: r.id, state: r.state, sinceMs: r.since_ms };
+      const base = { id: r.id, state: r.state, sinceMs: r.since_ms, rivalry: { hands: r.duel_hands, won: r.duel_won, lost: r.duel_lost, potBb: r.duel_pot_bb, potMine: r.duel_pot_mine === 1 } };
       if (r.sim_name) lists.get(r.account_id)!.push({ ...base, person: { kind: 'simulated', name: r.sim_name, rp: r.sim_rp }, rp: rankPointsOf(r.sim_name, now) ?? r.sim_rp ?? 0 });
       else if (r.name !== null) lists.get(r.account_id)!.push({ ...base, person: { kind: 'account', id: r.other_key, name: r.name }, rp: r.rp ?? 0 });
     }
@@ -131,6 +138,15 @@ export class FriendBook {
       ? [set(accountId, row.other_key, 'friend'), set(row.other_key, accountId, 'friend')]
       : [this.db.prepare('DELETE FROM friends WHERE id = ?1').bind(id), set(row.other_key, accountId, 'refused')]);
     return row.other_key;
+  }
+
+  /** Hands this account was dealt into together with others. Only the row of a friend takes them. */
+  async meet(accountId: string, bookingId: string, met: readonly Meeting[]): Promise<void> {
+    if (!met.length) return;
+    await this.db.batch(met.map((m) => this.db.prepare(`UPDATE friends SET duel_hands = duel_hands + ?4, duel_won = duel_won + ?5, duel_lost = duel_lost + ?6,
+        duel_pot_mine = CASE WHEN ?7 > duel_pot_bb THEN ?8 ELSE duel_pot_mine END, duel_pot_bb = max(duel_pot_bb, ?7), duel_last = ?3
+      WHERE account_id = ?1 AND other_key = ?2 AND state = 'friend' AND duel_last IS NOT ?3`)
+      .bind(accountId, 'account' in m ? m.account : keyOfSimulated(m.simulated), bookingId, m.rivalry.hands, m.rivalry.won, m.rivalry.lost, m.rivalry.potBb, Number(m.rivalry.potMine))));
   }
 
   /** No room for another friend. Whoever was asked may still say yes, so an open request already takes a place. */

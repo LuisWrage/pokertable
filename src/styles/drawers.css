@@ -170,6 +170,7 @@
 .kd-btn .kyoto-ui-icon { width: 15px; height: 15px; vertical-align: 0; }
 
 .kd-grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.kd-grid2 + .kyoto-switch-row { margin-top: 10px; }
 .kd-grid2 > .kd-btn { height: 40px; }
 .kd-grid2.is-compact > .kd-btn { height: 38px; }
 .kd-stack { display: flex; flex-direction: column; gap: 8px; }

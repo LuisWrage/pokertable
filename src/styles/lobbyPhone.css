@@ -128,7 +128,6 @@
 .lc-fach.is-locked { cursor: default; }
 .lc-fach.is-locked .lc-exhibit { opacity: 0.72; }
 .lc-vitrine--equip .lc-fach-price { white-space: nowrap; }
-.lc-fach-price s { color: var(--ink-muted); text-decoration-thickness: 1px; margin-right: 4px; }
 .lc-fach-status.is-worn { color: var(--washi-bright); }
 .lc-exhibit-stool { position: absolute; left: 50%; top: 52%; height: 72%; aspect-ratio: 1; translate: -50% -50%; }
 .lc-exhibit-stool img { display: block; width: 100%; height: 100%; filter: drop-shadow(0 10px 14px rgba(0, 0, 0, 0.55)); }
@@ -136,35 +135,10 @@
 .lc-stool-ring[data-finish="frame_indigo_ink"] { border-color: color-mix(in srgb, var(--frame-ink) 85%, transparent); }
 .lc-stool-ring[data-finish="frame_weekpass_gold"] { border-color: color-mix(in srgb, var(--frame-gold) 90%, transparent); }
 .lc-fach:hover .lc-exhibit-stool { transform: translateY(-3px); }
-.lc-later { flex: none; margin: 0; padding: 0 0 40px; list-style: none; border-top: 1px solid var(--ivory-16); }
-.lc-later-row {
-  display: grid;
-  grid-template-columns: 120px minmax(0, 1fr) 90px 100px;
-  align-items: center;
-  min-height: 40px;
-  padding: 0 16px;
-  border-bottom: 1px solid var(--lc-hair-soft);
-  font-size: var(--text-14);
-  color: var(--ink-mid);
-}
-.lc-later-cat { font-size: var(--text-12); color: var(--ink-muted); }
-.lc-later-name { color: var(--ink-soft); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.lc-later-price { text-align: right; font-size: var(--text-13); color: var(--rank-gold); }
-.lc-later-status { text-align: right; font-size: var(--text-12); color: var(--ink-secondary); }
+.lc-sets { flex: none; margin: 0; padding: 0 0 40px; list-style: none; border-top: 1px solid var(--ivory-16); }
 @media (max-width: 900px) {
   .lc-vitrine--equip .lc-exhibit { width: 96px; height: 92px; }
   .lc-vitrine--equip .lc-fach { min-height: 48px; }
-  .lc-later-row {
-    grid-template: 'name price' auto 'cat status' auto / minmax(0, 1fr) auto;
-    align-content: center;
-    gap: 2px 12px;
-    min-height: 56px;
-    padding: 0 8px;
-  }
-  .lc-later-name { grid-area: name; }
-  .lc-later-cat { grid-area: cat; }
-  .lc-later-price { grid-area: price; }
-  .lc-later-status { grid-area: status; }
 }
 
 /* Atelier, round 2: object shelves (throws, badges, titles), floor, sticker tray editor */
@@ -273,7 +247,6 @@
 .lc-set-name { font-weight: 600; color: var(--washi-bright); }
 .lc-set-parts { font-size: var(--text-13); line-height: 1.45; color: var(--ink-secondary); }
 .lc-set-price { display: inline-flex; justify-content: flex-end; align-items: baseline; gap: 10px; color: var(--rank-gold); white-space: nowrap; }
-.lc-set-price s { color: var(--ink-muted); text-decoration-thickness: 1px; }
 .lc-set-wear {
   justify-self: end;
   min-width: 120px;
@@ -328,7 +301,5 @@
 .lc-row-open::after { content: ''; position: absolute; inset: 0; }
 .lc-row-open:focus-visible { outline: 1px solid var(--lc-line); outline-offset: 3px; }
 .lc-set-wear { position: relative; z-index: 1; }
-.lc-set-row.is-tappable,
-.lc-later-row.is-tappable { position: relative; cursor: pointer; transition: background var(--dur-base) var(--lc-ease); }
-.lc-set-row.is-tappable:hover,
-.lc-later-row.is-tappable:hover { background: var(--ivory-04); }
+.lc-set-row.is-tappable { position: relative; cursor: pointer; transition: background var(--dur-base) var(--lc-ease); }
+.lc-set-row.is-tappable:hover { background: var(--ivory-04); }

@@ -1,8 +1,12 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { canEquip, catalogItem, TABLE_SKIN_IDS, type TableSkinId } from '../../../shared/cosmetics/loadout';
+import { PLAN_AHEAD_MS } from '../../../shared/evening/types';
+import { LEVEL_MINUTES, PRESET_LEVEL_MINUTES } from '../../../shared/tournament/rules';
 import { fmtInt } from '../../../shared/utils/format';
+import { toLocalInput, usualStart } from '../../evening/words';
+import { MAX_PLAYER_NAME } from './lobbyState';
 import { ChoiceRail, SetupRow, StepHead, withNumbers } from './SetupRows';
-import { blindsLabel, foldedSummary, MAX_PASSWORD, SEAT_OPTIONS, STAKES, stepStack, TIMER_OPTIONS, type TableSetup } from './tableSetup';
+import { blindsLabel, foldedSummary, MAX_PASSWORD, SEAT_OPTIONS, STAKES, stepStack, TIMER_OPTIONS, tournamentOf, type TableSetup } from './tableSetup';
 
 interface Props {
   setup: TableSetup;
@@ -10,6 +14,12 @@ interface Props {
   tableSkin: TableSkinId;
   /** The table is being opened on the server. */
   opening: boolean;
+  /** Name on the invitation to a planned evening. `asksName`: there was none yet. */
+  hostName: string;
+  asksName: boolean;
+  onHostName: (name: string) => void;
+  /** Why the evening could not be planned. */
+  problem: string;
   onChange: (patch: Partial<TableSetup>) => void;
   onBack: () => void;
   onCreate: () => void;
@@ -21,8 +31,9 @@ const number = (n: number) => ({ value: n, label: <span className="lc-num">{n}</
  * "Tisch erstellen": first who may join, then one line per setting. Everything is preset, so the button at the end
  * always works; the table above shows blinds, seats and stack while they change.
  */
-export default function TableSetupForm({ setup, tableSkin, opening, onChange, onBack, onCreate }: Props) {
-  const { stake, seats, stackBB, timer, password, isPublic, threeCards } = setup;
+export default function TableSetupForm({ setup, tableSkin, opening, hostName, asksName, onHostName, problem, onChange, onBack, onCreate }: Props) {
+  const { stake, seats, stackBB, timer, password, isPublic, threeCards, fast, runTwice, start } = setup;
+  const tournament = tournamentOf(setup);
   const [moreOpen, setMoreOpen] = useState(false);
   const listRef = useRef<HTMLDivElement>(null);
   // On a short screen the opened options start below the visible rows.
@@ -59,6 +70,48 @@ export default function TableSetupForm({ setup, tableSkin, opening, onChange, on
 
       <div className="lc-setup-body">
         <div className="lc-set-list" ref={listRef}>
+          {!isPublic && (
+            <SetupRow label="Beginn" id="setup-start">
+              <ChoiceRail
+                labelledBy="setup-start"
+                value={!!start}
+                onChange={(later) => onChange({ start: later ? toLocalInput(usualStart(Date.now())) : '' })}
+                options={[{ value: false, qa: 'start-now', label: 'Jetzt' }, { value: true, qa: 'start-later', label: 'Später' }]}
+              />
+            </SetupRow>
+          )}
+          {!isPublic && start && (
+            <SetupRow label="Termin" id="setup-date-label" htmlFor="setup-date">
+              <input className="lc-set-input" id="setup-date" type="datetime-local" required value={start} min={toLocalInput(Date.now())} max={toLocalInput(Date.now() + PLAN_AHEAD_MS)} onChange={(e) => onChange({ start: e.target.value || start })} />
+            </SetupRow>
+          )}
+          {!isPublic && start && asksName && (
+            <SetupRow label="Dein Name" id="setup-host-label" htmlFor="setup-host" note="für die Einladung">
+              <input className="lc-set-input" id="setup-host" type="text" required autoComplete="nickname" maxLength={MAX_PLAYER_NAME} value={hostName} onChange={(e) => onHostName(e.target.value)} placeholder="Wie heißt du?" />
+            </SetupRow>
+          )}
+
+          {!isPublic && (
+            <SetupRow label="Spiel" id="setup-game">
+              <ChoiceRail
+                labelledBy="setup-game"
+                value={!!tournament}
+                onChange={(on) => onChange({ tournament: on ? PRESET_LEVEL_MINUTES : null })}
+                options={[{ value: false, qa: 'game-cash', label: 'Offene Runde' }, { value: true, qa: 'game-tournament', label: 'Turnier' }]}
+              />
+            </SetupRow>
+          )}
+
+          {tournament ? (
+            <SetupRow label="Blinds" id="setup-levels" note="steigen alle">
+              <ChoiceRail
+                labelledBy="setup-levels"
+                value={tournament}
+                onChange={(min) => onChange({ tournament: min })}
+                options={LEVEL_MINUTES.map((min) => ({ value: min, qa: `level-${min}`, label: <span>{withNumbers(`${min} Minuten`)}</span> }))}
+              />
+            </SetupRow>
+          ) : (
           <SetupRow label="Blinds" id="setup-blinds">
             <ChoiceRail
               labelledBy="setup-blinds"
@@ -67,11 +120,13 @@ export default function TableSetupForm({ setup, tableSkin, opening, onChange, on
               options={STAKES.map((s) => ({ value: s.id, label: <span className="lc-num">{blindsLabel(s)}</span> }))}
             />
           </SetupRow>
+          )}
 
           <SetupRow label="Plätze" id="setup-seats">
             <ChoiceRail labelledBy="setup-seats" value={seats} onChange={(n) => onChange({ seats: n })} options={SEAT_OPTIONS.map(number)} />
           </SetupRow>
 
+          {!tournament && (
           <SetupRow label="Startstack" id="setup-stack" note={withNumbers(`${fmtInt(stackBB)} Big Blinds`)}>
             <div className="lc-stepper" role="group" aria-labelledby="setup-stack">
               <button type="button" className="lc-stepper-btn" data-qa="stack-less" aria-label="Weniger Chips" disabled={less === null} onClick={() => less !== null && onChange({ stackBB: less })}>
@@ -86,6 +141,7 @@ export default function TableSetupForm({ setup, tableSkin, opening, onChange, on
               </button>
             </div>
           </SetupRow>
+          )}
 
           {skins.length > 1 && (
             <SetupRow label="Tisch" id="setup-skin" note="für alle">
@@ -120,6 +176,26 @@ export default function TableSetupForm({ setup, tableSkin, opening, onChange, on
               <ChoiceRail labelledBy="setup-timer" value={timer} onChange={(n) => onChange({ timer: n })} options={TIMER_OPTIONS.map(number)} />
             </SetupRow>
             {!isPublic && (
+              <SetupRow label="Tempo" id="setup-pace" note="der Pausen">
+                <ChoiceRail
+                  labelledBy="setup-pace"
+                  value={fast}
+                  onChange={(on) => onChange({ fast: on })}
+                  options={[{ value: false, qa: 'pace-normal', label: 'Normal' }, { value: true, qa: 'pace-fast', label: 'Schneller' }]}
+                />
+              </SetupRow>
+            )}
+            {!isPublic && !tournament && (
+              <SetupRow label="Bei All-In" id="setup-twice" note="auf Wunsch">
+                <ChoiceRail
+                  labelledBy="setup-twice"
+                  value={runTwice}
+                  onChange={(on) => onChange({ runTwice: on })}
+                  options={[{ value: false, qa: 'twice-off', label: 'Einmal' }, { value: true, qa: 'twice-on', label: 'Auch zweimal' }]}
+                />
+              </SetupRow>
+            )}
+            {!isPublic && (
               <SetupRow label="Passwort" id="setup-pw-label" htmlFor="setup-pw">
                 <input
                   className="lc-set-input"
@@ -137,8 +213,9 @@ export default function TableSetupForm({ setup, tableSkin, opening, onChange, on
         </div>
 
         <div className="lc-setup-actions">
+          {problem && <p className="lc-error" role="alert">{problem}</p>}
           <button type="submit" className="lc-cta" data-qa="casual-create" disabled={opening}>
-            {opening ? 'Wird eröffnet …' : 'Tisch eröffnen'}
+            {start && !isPublic ? (opening ? 'Wird geplant …' : 'Abend planen') : opening ? 'Wird eröffnet …' : 'Tisch eröffnen'}
           </button>
         </div>
       </div>

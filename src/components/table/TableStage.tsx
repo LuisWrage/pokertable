@@ -76,7 +76,8 @@ interface TableStageProps {
   emojiEvents: EmojiEvent[];
   emojiMuted: boolean;
   showBB: boolean;
-  onEmptySeat: (seatIndex: number) => void;
+  /** Absent where nobody can sit down (a replay). */
+  onEmptySeat?: (seatIndex: number) => void;
   /** Hero sticker circles next to the hero's own name circle (hover / tap). */
   stickerOpen: boolean;
   onStickerOpenChange: (open: boolean) => void;
@@ -306,7 +307,7 @@ export default function TableStage({
         if (!seat) {
           return (
             <div className="pt-at kyoto-z-stool" key={`empty-${seatIndex}`} style={at(slot.stool)}>
-              <EmptySeat seatIndex={seatIndex} canSit={mySeatIndex === null} onSit={onEmptySeat} onInvite={onInvite} />
+              <EmptySeat seatIndex={seatIndex} canSit={mySeatIndex === null && !!onEmptySeat} onSit={(i) => onEmptySeat?.(i)} onInvite={onInvite} />
             </div>
           );
         }
@@ -332,7 +333,7 @@ export default function TableStage({
               <SeatFloorLight
                 active={isActive}
                 hero={isMe}
-                timerSec={state.config.turnTimerSec}
+                timerSec={state.turnTotalSec ?? state.config.turnTimerSec}
                 deadlineTs={isActive ? state.turnDeadlineTs : null}
                 allin={seat.status === 'allin' && !handOver}
                 fx={fx}
@@ -420,7 +421,7 @@ export default function TableStage({
                 isActive={isActive}
                 isWinner={!!win}
                 deadlineTs={isActive ? state.turnDeadlineTs : null}
-                timerSec={state.config.turnTimerSec}
+                timerSec={state.turnTotalSec ?? state.config.turnTimerSec}
                 bigBlind={bb}
                 showBB={showBB}
                 onOwnClick={onOwnSeat}
@@ -429,7 +430,7 @@ export default function TableStage({
                 handOver={handOver}
                 onTakeOver={
                   mySeatIndex === null && seat.isBot && !seat.reservedForPlayerId && state.config.mode !== 'competitive'
-                    ? () => onEmptySeat(seat.seatIndex)
+                    ? () => onEmptySeat?.(seat.seatIndex)
                     : undefined
                 }
               />

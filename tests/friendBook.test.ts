@@ -144,3 +144,29 @@ describe('a list', () => {
     expect(keyOfPerson(sim('MÍNA'))).toBe(keyOfPerson(sim('mína')));
   });
 });
+
+describe('how it stands between two friends', () => {
+  const met = (over: object) => ({ hands: 10, won: 2, lost: 1, potBb: 40, potMine: true, ...over });
+  const standing = async (id: string) => (await book.list(id, NOW)).map((r) => r.rivalry);
+
+  it('is added up per account, once per booking, with the biggest pot of all', async () => {
+    await book.ask('ana', person('ben'), false, NOW);
+    await book.answer('ben', (await book.list('ben', NOW))[0].id, true, NOW);
+    await book.meet('ana', 'h1', [{ account: 'ben', rivalry: met({}) }, { account: 'cem', rivalry: met({}) }]);
+    await book.meet('ana', 'h1', [{ account: 'ben', rivalry: met({}) }]);
+    expect(await standing('ana')).toEqual([met({})]);
+    await book.meet('ana', 'h2', [{ account: 'ben', rivalry: met({ potBb: 90, potMine: false }) }]);
+    await book.meet('ana', 'h3', [{ account: 'ben', rivalry: met({ potBb: 12 }) }]);
+    expect(await standing('ana')).toEqual([{ hands: 30, won: 6, lost: 3, potBb: 90, potMine: false }]);
+    expect(await standing('ben')).toEqual([{ hands: 0, won: 0, lost: 0, potBb: 0, potMine: false }]);
+  });
+
+  it('counts a simulated friend by name, and nobody who has not said yes', async () => {
+    await book.ask('ana', sim('Mina'), false, NOW);
+    await book.meet('ana', 'h1', [{ simulated: 'Mina', rivalry: met({}) }]);
+    expect((await standing('ana'))[0].hands).toBe(0);
+    db.db.exec(`UPDATE friends SET state = 'friend', answer_ms = NULL, answer = NULL`);
+    await book.meet('ana', 'h2', [{ simulated: 'mina', rivalry: met({}) }]);
+    expect((await standing('ana'))[0].hands).toBe(10);
+  });
+});

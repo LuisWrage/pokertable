@@ -10,6 +10,8 @@ export interface Scene {
   seen: ReadonlySet<LessonId>;
   /** He explains the game. To everybody else he only puts the question about the card colours, once. */
   learning: boolean;
+  /** The very first hand: only the own cards and the way out or along. The blinds and raising follow in the second. */
+  firstHand: boolean;
   /** The intro round has done its work and the hand is over. */
   finished: boolean;
   /** The player has just answered his question and wants to play: he says nothing more in this hand. */
@@ -55,6 +57,8 @@ export function fits(id: LessonId, scene: Scene): boolean {
   }
 }
 
+const SECOND_HAND: ReadonlySet<LessonId> = new Set(['blind', 'raise']);
+
 /** The next thing worth explaining, or null. With a clock running the own turn comes before everything but the greeting. */
 export function nextLesson(scene: Scene): LessonId | null {
   const { state, me, seen } = scene;
@@ -66,7 +70,7 @@ export function nextLesson(scene: Scene): LessonId | null {
   const table: LessonId[] = ['blind', 'cards'];
   const turn: LessonId[] = [...TURN_LESSONS];
   const middle = state.turnDeadlineTs === null ? [...table, ...turn] : [...turn, ...table];
-  const order: LessonId[] = ['hello', ...middle, 'alone', 'win', 'here'];
+  const order = (['hello', ...middle, 'alone', 'win', 'here'] as LessonId[]).filter((id) => !scene.firstHand || !SECOND_HAND.has(id));
   if (!seen.has('hello') && !fits('hello', scene)) return null;
   const next = order.find((id) => !seen.has(id) && fits(id, scene)) ?? null;
   // "Ich bin immer hier" closes the first hand, not a turn.

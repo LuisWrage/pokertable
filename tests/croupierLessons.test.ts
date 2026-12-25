@@ -3,7 +3,7 @@ import { fits, isPlaying, nextLesson, type LessonId, type Scene } from '../src/c
 import type { PublicTableState } from '../shared/types/protocol';
 import { handOver, handState, seatAt } from './support/handState';
 
-const scene = (state: PublicTableState, seen: LessonId[] = [], finished = false): Scene => ({ state, me: state.seats[0]!, seen: new Set(seen), finished, learning: true, quiet: false });
+const scene = (state: PublicTableState, seen: LessonId[] = [], finished = false): Scene => ({ state, me: state.seats[0]!, seen: new Set(seen), finished, learning: true, firstHand: false, quiet: false });
 /** What he says at this moment, one thing after the other. */
 const said = (state: PublicTableState, before: LessonId[] = [], finished = false) => {
   const seen = [...before];
@@ -16,6 +16,14 @@ describe('what Floppy explains, and when', () => {
   it('greets, then explains blind and own cards while others play, and the buttons on the own turn', () => {
     expect(said(waiting())).toEqual(['hello', 'blind', 'cards']);
     expect(said(handState(), ['hello', 'suits', 'blind', 'cards'])).toEqual(['fold', 'call', 'raise']);
+  });
+
+  it('keeps the first hand short: the own cards and how to go along or step out; blinds and raising follow in the second', () => {
+    const first = (state: PublicTableState, seen: LessonId[]) => nextLesson({ ...scene(state, seen), firstHand: true });
+    expect(first(waiting(), ['hello'])).toBe('cards');
+    expect(first(waiting(), ['hello', 'cards'])).toBeNull();
+    expect(first(handState(), ['hello', 'cards', 'fold', 'call'])).toBeNull();
+    expect(said(handState(), ['hello', 'suits', 'cards', 'fold', 'call'])).toEqual(['blind', 'raise']);
   });
 
   it('explains Check instead of Call when nothing has to be paid', () => {

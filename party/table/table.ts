@@ -16,21 +16,26 @@ import { Bots } from './bots';
 import { Chairs } from './chairs';
 import { Companions } from './companions';
 import { Challenges } from './challenges';
+import { Rivals } from './rivals';
 import { CompetitiveSessions } from './competitive';
 import { Connections } from './connections';
 import { Dealing } from './dealing';
 import { Emotes } from './emotes';
 import { HandEnd } from './handEnd';
 import { HostControls } from './hostControls';
+import { Evening } from './evening';
+import { KeptHands, type HandShelf } from './keptHands';
 import { Matchmaking } from './matchmaking';
 import { Messages } from './messages';
 import { emptyTable, type ConnInfo, type HandState, type PlayerMeta } from './model';
-import { DEFAULT_TIMINGS, INTRO_TIMINGS, type PokerTableOptions, type SeasonBook, type TableTimings, type TableTransport } from './options';
+import { DEFAULT_TIMINGS, FAST_TIMINGS, INTRO_TIMINGS, type PokerTableOptions, type SeasonBook, type TableTimings, type TableTransport } from './options';
 import { PhaseClock } from './phaseClock';
 import { Reveal } from './reveal';
 import { Seating } from './seating';
 import { Settlement } from './settlement';
 import { RoomSetup } from './setup';
+import { Tournament } from './tournament';
+import { RunTwice } from './runTwice';
 import { ThreeCards } from './threeCards';
 import { TableView } from './view';
 
@@ -42,7 +47,7 @@ export class Table {
   readonly roomCode: string;
   readonly economy: EconomyAdapter;
   private readonly transport: TableTransport;
-  readonly timings: TableTimings;
+  private readonly pace: Record<'normal' | 'fast', TableTimings>;
   readonly deckFactory: () => CardCode[];
   readonly now: () => number;
   /** When this room object came up (opening time of the table for the ledger). */
@@ -51,6 +56,8 @@ export class Table {
   readonly onSettled?: () => void;
   /** RP and challenges of the accounts. Missing: this server knows no accounts. */
   readonly seasonBook?: SeasonBook;
+  /** Where shared hands live. Missing: no hand of this table can be shared. */
+  readonly handShelf?: HandShelf;
   readonly logger: Pick<Console, 'error'>;
 
   state: ServerTableState;
@@ -87,6 +94,7 @@ export class Table {
   readonly bots = new Bots(this);
   readonly competitive = new CompetitiveSessions(this);
   readonly challenges = new Challenges(this);
+  readonly rivals = new Rivals(this);
   readonly chairs = new Chairs(this);
   readonly host = new HostControls(this);
   readonly seating = new Seating(this);
@@ -94,9 +102,13 @@ export class Table {
   readonly setup = new RoomSetup(this);
   readonly betting = new Betting(this);
   readonly settlement = new Settlement(this);
+  readonly keptHands = new KeptHands(this);
+  readonly evening = new Evening(this);
   readonly handEnd = new HandEnd(this);
   readonly dealing = new Dealing(this);
+  readonly tournament = new Tournament(this);
   readonly threeCards = new ThreeCards(this);
+  readonly runTwice = new RunTwice(this);
   readonly view = new TableView(this);
   readonly messages = new Messages(this);
 
@@ -106,12 +118,14 @@ export class Table {
     this.intro = isIntroRound(this.roomCode);
     this.transport = opts.transport;
     this.economy = opts.economy ?? createCasualEconomyAdapter();
-    this.timings = { ...DEFAULT_TIMINGS, ...(this.intro ? INTRO_TIMINGS : {}), ...opts.timings };
+    const normal = { ...DEFAULT_TIMINGS, ...(this.intro ? INTRO_TIMINGS : {}) };
+    this.pace = { normal: { ...normal, ...opts.timings }, fast: { ...normal, ...FAST_TIMINGS, ...opts.timings } };
     this.deckFactory = opts.deckFactory ?? createShuffledDeck;
     this.now = opts.now ?? (() => Date.now());
     this.openedMs = this.now();
     this.onSettled = opts.onSettled;
     this.seasonBook = opts.seasonBook;
+    this.handShelf = opts.handShelf;
     this.logger = opts.logger ?? console;
     this.botRng = opts.botRng ?? Math.random;
     this.matchmaking.listener = opts.match ?? null;
@@ -201,6 +215,11 @@ export class Table {
   /** Table a player created as public (CLUB code). The built-in rounds are `publicCasual`. */
   isOpenTable(): boolean {
     return this.state.config.visibility === 'public';
+  }
+
+  /** How long things stay on the table: the host may shorten it while people play. */
+  get timings(): TableTimings {
+    return this.state.config.fastPace ? this.pace.fast : this.pace.normal;
   }
 
   isPublic(): boolean {

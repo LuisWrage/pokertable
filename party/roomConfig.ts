@@ -1,5 +1,6 @@
 import type { RoomConfig } from '../shared/types/protocol';
 import { COMPETITIVE_MAX_SEATS, COMPETITIVE_SHOT_CLOCK_SEC, getTier, isTierId, type TierId } from '../shared/competitive/tiers';
+import { isLevelMinutes, LEVELS, TOURNAMENT_STACK } from '../shared/tournament/rules';
 import { DEFAULT_TABLE_SKIN, tableSkinOrDefault } from '../shared/cosmetics/loadout';
 
 /**
@@ -20,6 +21,10 @@ export interface RoomSetupInput {
   visibility?: 'private' | 'public';
   /** Public table (query `three=1`): the dealer chooses two or three hole cards before every hand. */
   threeCardRule?: boolean;
+  fastPace?: boolean;
+  runTwice?: boolean;
+  /** Private table (query `turnier=3`): a tournament whose blinds rise every so many minutes. */
+  tournamentMin?: number;
   /** Query `skin`: table skin of its creator, as the browser named it. Checked in `buildRoomConfig`. */
   tableSkinId?: unknown;
   /** Public table: key inside the invite link (query `inv`). Whoever brings it counts as invited. Never broadcast. */
@@ -117,6 +122,9 @@ export function parseSetupFromQuery(params: Record<string, string | undefined>):
     fillEmptySeatsWithBots: toBool(bots),
     visibility: toVisibility(pick('vis', 'visibility')),
     threeCardRule: toBool(pick('three', 'threeCardRule')),
+    fastPace: toBool(pick('fast', 'fastPace')),
+    runTwice: toBool(pick('twice', 'runTwice')),
+    tournamentMin: toInt(pick('turnier', 'tournamentMin')),
     tableSkinId: pick('skin', 'tableSkinId'),
     inviteKey: normalizeInviteKey(pick('inv', 'inviteKey')),
     creatorKey: normalizeCreatorKey(params.creator),
@@ -137,6 +145,9 @@ export function parseSetupFromJson(body: unknown): RoomSetupInput | null {
     fillEmptySeatsWithBots: toBool(b.fillEmptySeatsWithBots ?? b.bots),
     visibility: toVisibility(b.visibility ?? b.vis),
     threeCardRule: toBool(b.threeCardRule ?? b.three),
+    fastPace: toBool(b.fastPace ?? b.fast),
+    runTwice: toBool(b.runTwice),
+    tournamentMin: toInt(b.tournamentMin ?? b.turnier),
     tableSkinId: b.tableSkinId ?? b.skin,
     inviteKey: normalizeInviteKey(b.inviteKey ?? b.inv),
     creatorKey: normalizeCreatorKey(b.creator),
@@ -148,11 +159,12 @@ export function parseSetupFromJson(body: unknown): RoomSetupInput | null {
  * config because the config is broadcast to every client inside PublicTableState.
  */
 export function buildRoomConfig(roomCode: string, input: RoomSetupInput | null): RoomConfig {
-  const smallBlind = clamp(input?.smallBlind ?? DEFAULT_ROOM_SETUP.smallBlind, 1, LIMITS.maxBlind);
-  let bigBlind = input?.bigBlind ?? smallBlind * 2;
+  const levelMin = input?.visibility !== 'public' && isLevelMinutes(input?.tournamentMin) ? input.tournamentMin : null;
+  const smallBlind = levelMin ? LEVELS[0][0] : clamp(input?.smallBlind ?? DEFAULT_ROOM_SETUP.smallBlind, 1, LIMITS.maxBlind);
+  let bigBlind = levelMin ? LEVELS[0][1] : input?.bigBlind ?? smallBlind * 2;
   if (bigBlind < smallBlind) bigBlind = smallBlind * 2;
   bigBlind = clamp(bigBlind, smallBlind, LIMITS.maxBlind * 2);
-  const startingStack = clamp(input?.startingStack ?? DEFAULT_ROOM_SETUP.startingStack, bigBlind, LIMITS.maxStack);
+  const startingStack = levelMin ? TOURNAMENT_STACK : clamp(input?.startingStack ?? DEFAULT_ROOM_SETUP.startingStack, bigBlind, LIMITS.maxStack);
   const tableSkinId = tableSkinOrDefault(input?.tableSkinId);
   return {
     roomCode,
@@ -166,6 +178,9 @@ export function buildRoomConfig(roomCode: string, input: RoomSetupInput | null):
     fillEmptySeatsWithBots: input?.fillEmptySeatsWithBots === true && input.visibility !== 'public',
     ...(input?.visibility === 'public' ? { visibility: 'public' as const } : {}),
     ...(input?.visibility === 'public' && input.threeCardRule === true ? { threeCardRule: true } : {}),
+    ...(input?.visibility !== 'public' && input?.fastPace === true ? { fastPace: true } : {}),
+    ...(input?.visibility !== 'public' && input?.runTwice === true ? { runTwice: true } : {}),
+    ...(levelMin ? { tournament: { levelMin } } : {}),
     ...(tableSkinId === DEFAULT_TABLE_SKIN ? {} : { tableSkinId }),
   };
 }

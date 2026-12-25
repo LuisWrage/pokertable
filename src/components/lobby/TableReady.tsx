@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { soundEngine } from '../../audio/soundEngine';
 import { roomUrl } from '../../hooks/useRoute';
-import { copyText } from '../../utils/copyText';
+import { hasShareSheet, shareLink } from '../../utils/shareLink';
 import { SetupRow, StepHead, withNumbers } from './SetupRows';
 import { activePassword, blindsLabel, hasThreeCards, type TableSetup } from './tableSetup';
 
@@ -12,10 +12,6 @@ interface Props {
   onEnter: () => void;
 }
 
-/** A phone hands the link straight to its own share sheet; a computer copies it. */
-const hasShareSheet = () =>
-  typeof navigator !== 'undefined' && typeof navigator.share === 'function' && window.matchMedia('(pointer: coarse)').matches;
-
 /** The table is open: invite people, then sit down. */
 export default function TableReady({ code, setup, onBack, onEnter }: Props) {
   const link = useMemo(() => roomUrl(code), [code]);
@@ -25,21 +21,13 @@ export default function TableReady({ code, setup, onBack, onEnter }: Props) {
   /** The browser refused to copy: only then the link itself is shown, to be taken by hand. */
   const [byHand, setByHand] = useState(false);
 
-  const copy = async () => {
-    const ok = await copyText(link);
-    setCopied(ok);
-    setByHand(!ok);
-    if (ok) window.setTimeout(() => setCopied(false), 2200);
-  };
   const invite = async () => {
     soundEngine.unlock();
-    if (!share) return copy();
-    try {
-      await navigator.share({ title: 'Poker Club', url: link });
-    } catch (e) {
-      // Closing the share sheet is a choice, everything else falls back to copying.
-      if (!(e instanceof DOMException && e.name === 'AbortError')) await copy();
-    }
+    const done = await shareLink({ title: 'Poker Club', url: link });
+    setByHand(done === 'refused');
+    if (done !== 'copied') return;
+    setCopied(true);
+    window.setTimeout(() => setCopied(false), 2200);
   };
 
   return (

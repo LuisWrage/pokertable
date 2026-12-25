@@ -63,11 +63,11 @@ function Row({ id, name, rp, league, sub, onOpen, children }: RowProps) {
 
 function FriendRow({ friend: f, state, onOpen }: { friend: Friend; state: Social; onOpen: OpenRow }) {
   const asked = f.inParty && state.party?.members.some((m) => m.name === f.name && m.asked);
-  const free = f.presence === 'online' && !f.busy && !f.inParty;
+  const free = f.presence !== 'table' && !f.busy && !f.inParty;
   const sub = (
     <>
       <span className={`presence is-${f.presence}`} aria-hidden />
-      {f.busy && f.presence === 'online' ? 'Hat gerade keine Zeit' : PRESENCE[f.presence]}
+      {f.busy && f.presence !== 'table' ? 'Hat gerade keine Zeit' : PRESENCE[f.presence]}
     </>
   );
   return (

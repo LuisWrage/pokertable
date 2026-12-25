@@ -1,7 +1,7 @@
 import {
-  buildSidePots,
   distributeShowdownPots,
   evaluateHand,
+  potsOf,
   type PayoutResult,
   type SidePot,
 } from '../../shared/engine/pokerEngine';
@@ -11,6 +11,7 @@ import { shouldLeave } from '../botProfile';
 import { pruneDelivered, settleHand } from '../persistence/outbox';
 import { guestLeaves } from '../publicCrowd';
 import { byWinnerThenSeat, type HandState } from './model';
+import { halfOf } from './runTwice';
 import type { Table } from './table';
 
 interface HandResult {
@@ -18,6 +19,9 @@ interface HandResult {
   rake: RakeResult;
   /** Names of the hands at the showdown, by player. Empty after a fold-win. */
   handNames: Map<string, string>;
+  /** What each winner is told to have won with. */
+  wonWith: Map<string, string>;
+  twice?: HandLogEntry['twice'];
   /** The pots `hand.awards` refer to by number. */
   pots: SidePot[];
   potTotal: number;
@@ -56,9 +60,21 @@ export class HandEnd {
       tierId: this.table.state.config.tierId,
     });
     const pots = this.applyRake(this.computePots(), rake.rakeAmount);
-    const seatByPlayer = new Map([...hand.contrib.values()].map((c) => [c.playerId, c.seatIndex]));
-    const payouts = distributeShowdownPots(pots, scores, seatByPlayer, hand.dealerSeat, this.table.state.config.maxSeats,
-      (potNo, playerId, chips) => hand.awards.push({ potNo, playerId, chips }));
+    const first = hand.twice?.first;
+    const award = (potNo: number, playerId: string, chips: number) => {
+      const same = hand.awards.find((a) => a.potNo === potNo && a.playerId === playerId);
+      if (same) same.chips += chips;
+      else hand.awards.push({ potNo, playerId, chips });
+    };
+    const second = this.share(first ? halfOf(pots, 1) : pots, scores, award);
+    const payouts = first ? this.share(halfOf(pots, 0), first.scores, award) : [];
+    for (const { playerId, amount } of second) {
+      const both = payouts.find((p) => p.playerId === playerId);
+      if (both) both.amount += amount;
+      else payouts.push({ playerId, amount });
+    }
+    // Whoever won only the first time won with the hand they had then.
+    const wonWith = new Map([...(first?.names ?? []), ...second.map((p) => [p.playerId, handNames.get(p.playerId)!] as const)]);
     // Bad beats: every showdown loser whose hand qualifies earns one tomato (checked on server-side cards only).
     const won = new Map<string, number>();
     for (const p of payouts) won.set(p.playerId, (won.get(p.playerId) ?? 0) + p.amount);
@@ -74,7 +90,17 @@ export class HandEnd {
         bigBlind: hand.bigBlind,
       });
     }
-    this.complete({ payouts, rake, handNames, pots, potTotal });
+    this.complete({
+      payouts, rake, handNames, wonWith, pots, potTotal,
+      ...(first ? { twice: { board: first.board, first: this.share(halfOf(pots, 0), first.scores).map((p) => p.playerId), second: second.map((p) => p.playerId) } } : {}),
+    });
+  }
+
+  /** Who gets what of these pots with these hands. */
+  share(pots: SidePot[], scores: Map<string, number>, onShare?: (potNo: number, playerId: string, chips: number) => void): PayoutResult[] {
+    const hand = this.table.hand!;
+    const seatByPlayer = new Map([...hand.contrib.values()].map((c) => [c.playerId, c.seatIndex]));
+    return distributeShowdownPots(pots, scores, seatByPlayer, hand.dealerSeat, this.table.state.config.maxSeats, onShare).filter((p) => p.amount > 0);
   }
 
   byFold(): void {
@@ -96,7 +122,7 @@ export class HandEnd {
     const payouts: PayoutResult[] = winner ? [{ playerId: winner.playerId, amount: rake.netPotAfterRake }] : [];
     if (winner && rake.netPotAfterRake > 0) hand.awards.push({ potNo: 0, playerId: winner.playerId, chips: rake.netPotAfterRake });
     const pots = winner ? [{ amount: rake.netPotAfterRake, eligiblePlayerIds: [winner.playerId] }] : [];
-    this.complete({ payouts, rake, handNames: new Map(), pots, potTotal });
+    this.complete({ payouts, rake, handNames: new Map(), wonWith: new Map(), pots, potTotal });
   }
 
   /** Books the hand, pays the winners, writes the log and opens the window in which cards can be shown. */
@@ -110,7 +136,11 @@ export class HandEnd {
     this.table.botSocial.reactToResult(hand, log);
     this.report(hand, result, log);
     this.table.challenges.afterHand(hand, log, result.pots);
+    this.table.keptHands.add(hand, log);
+    this.table.rivals.afterHand(hand, log);
+    this.table.evening.afterHand(hand, log);
     this.applyPostponed();
+    this.table.tournament.afterHand(hand);
     this.table.competitive.updateAfterHand(hand);
     this.table.state.rabbitHuntCards = [];
     // Rabbit hunt is a casual feature only: competitive tables never offer it.
@@ -151,7 +181,7 @@ export class HandEnd {
   }
 
   /** Chips to the winners, bets off the table, and what the hand looks like in the log. */
-  private payOut(hand: HandState, { payouts, rake, handNames }: HandResult, endedAt: number): HandLogEntry {
+  private payOut(hand: HandState, { payouts, rake, handNames, wonWith, twice }: HandResult, endedAt: number): HandLogEntry {
     const { state } = this.table;
     // The unmatched top was already handed back when betting closed (returnUncalled), so every payout here is a
     // contested pot share. winnerNet: payout minus what the player left in the pots.
@@ -170,7 +200,7 @@ export class HandEnd {
         playerId: p.playerId,
         name: hand.names.get(p.playerId) ?? '?',
         amount: p.amount,
-        handName: handNames.get(p.playerId),
+        handName: wonWith.get(p.playerId),
       });
     }
     winners.sort((a, b) => b.amount - a.amount);
@@ -205,6 +235,7 @@ export class HandEnd {
       winnerNet,
       ...(hand.uncalledReturn ? { uncalledReturn: hand.uncalledReturn } : {}),
       board: [...state.board],
+      ...(twice ? { twice } : {}),
       ...this.tabledHands(hand, handNames, winners.map((w) => w.playerId)),
       actions: hand.actions.map((a) => ({ ...a })),
     };
@@ -331,6 +362,8 @@ export class HandEnd {
       minRaiseTo: 0,
       rabbitHuntCards: [],
       uncalledReturn: null,
+      twiceOffer: null,
+      twice: null,
       canDealerRevealRemainingBoard: false,
       nextHandAt: null,
       showWindowHandId: null,
@@ -360,6 +393,7 @@ export class HandEnd {
 
   /** Bots who played this hand and have had enough. */
   private retireBots(finished: HandState): void {
+    if (this.table.tournament.hasBegun()) return;
     let left = 0;
     for (const id of finished.contrib.keys()) {
       const meta = this.table.players.get(id);
@@ -387,22 +421,8 @@ export class HandEnd {
     }
   }
 
-  /** Engine side pots + safety: a slice nobody live can win (everyone in it folded) rolls down. */
   computePots(): SidePot[] {
-    const pots = buildSidePots([...this.table.hand!.contrib.values()]).map((p) => ({
-      amount: p.amount,
-      eligiblePlayerIds: [...p.eligiblePlayerIds],
-    }));
-    const out: SidePot[] = [];
-    for (const pot of pots) {
-      if (pot.eligiblePlayerIds.length === 0 && out.length > 0) out[out.length - 1].amount += pot.amount;
-      else out.push(pot);
-    }
-    if (out.length > 1 && out[0].eligiblePlayerIds.length === 0) {
-      out[1].amount += out[0].amount;
-      out.shift();
-    }
-    return out;
+    return potsOf([...this.table.hand!.contrib.values()]);
   }
 
   private applyRake(pots: SidePot[], rakeAmount: number): SidePot[] {

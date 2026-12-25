@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { ActionOptions } from '../src/components/common/game';
 import type { DraggedBetResolution } from '../src/utils/betRounding';
 import { TAP_GUARD_MS, boundsNotice, raiseButtonView } from '../src/utils/actionSession';
-import { germanHandLabel } from '../src/components/hud/handReadoutText';
+import { germanHandLabel } from '../shared/utils/handNames';
 
 // The reference decision: 7d 7s, pot 40, call 25, minimum raise to 40, 1.000 behind.
 const OPTS: ActionOptions = {

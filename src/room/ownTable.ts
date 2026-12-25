@@ -1,5 +1,7 @@
 /** A table of one's own before anybody sits at it: give it its rules, ask whether it exists. */
+import { splitInviteCode } from '../../shared/utils/tableCodes';
 import { askServer } from '../utils/ownServer';
+import { readRecentRooms } from '../utils/recentRooms';
 import type { CreateParams } from './roomSession';
 
 const address = (room: string) => `/parties/main/${encodeURIComponent(room)}`;
@@ -18,4 +20,16 @@ export async function isUnknownTable(room: string, signal?: AbortSignal): Promis
   if (answer.kind !== 'ok') return false;
   const { configured, seatsTaken } = answer.body as { configured?: unknown; seatsTaken?: unknown };
   return configured === false && seatsTaken === 0;
+}
+
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+/** The private or own table played last, if it was within a day and still exists. */
+export async function askLastTable(signal: AbortSignal): Promise<{ code: string; blinds: string; seatsTaken: number } | null> {
+  const [last] = readRecentRooms(1);
+  if (!last || Date.now() - last.at > DAY_MS) return null;
+  const answer = await askServer(address(splitInviteCode(last.code).roomCode), { signal });
+  if (answer.kind !== 'ok') return null;
+  const { configured, seatsTaken, smallBlind, bigBlind } = answer.body as Record<string, unknown>;
+  return configured === true && typeof seatsTaken === 'number' ? { code: last.code, blinds: `${String(smallBlind)}/${String(bigBlind)}`, seatsTaken } : null;
 }

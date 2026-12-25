@@ -1,25 +1,12 @@
 import type { CardCode } from '../../../shared/types/protocol';
 import { cardRank, type HandHighlightResult } from '../../../shared/utils/handHighlight';
+import { germanHandLabel } from '../../../shared/utils/handNames';
 
 /** German display text for the hero hand readout. Ranks are read from the highlighted cards, not parsed from English. */
 export interface GermanHandText {
   label: string;
   detail: string | null;
 }
-
-const LABEL_DE: Record<string, string> = {
-  'High Card': 'Höchste Karte',
-  Pair: 'Paar',
-  'One Pair': 'Paar',
-  'Two Pair': 'Zwei Paare',
-  'Three of a Kind': 'Drilling',
-  Straight: 'Straße',
-  Flush: 'Flush',
-  'Full House': 'Full House',
-  'Four of a Kind': 'Vierling',
-  'Straight Flush': 'Straight Flush',
-  'Royal Flush': 'Royal Flush',
-};
 
 const SINGULAR: Record<number, string> = {
   2: 'Zwei', 3: 'Drei', 4: 'Vier', 5: 'Fünf', 6: 'Sechs', 7: 'Sieben', 8: 'Acht', 9: 'Neun', 10: 'Zehn',
@@ -38,17 +25,12 @@ export function germanCardName(code: CardCode): string {
   return `${SUIT_DE[code.slice(-1)]} ${SINGULAR[cardRank(code)]}`;
 }
 
-/** The table's German name for a hand rank label of the engine ("One Pair" -> "Paar"); unknown labels pass through. */
-export function germanHandLabel(label: string): string {
-  return LABEL_DE[label] ?? label;
-}
-
 export function germanHandText(r: HandHighlightResult): GermanHandText {
   const ranks = r.highlightedCards.map(cardRank);
   const at = (i: number) => ranks[i] ?? 0;
   const sing = (i: number) => SINGULAR[at(i)] ?? '';
   const plur = (i: number) => PLURAL[at(i)] ?? '';
-  const label = LABEL_DE[r.label] ?? r.label;
+  const label = germanHandLabel(r.label);
   switch (r.label) {
     case 'High Card':
     case 'Straight':

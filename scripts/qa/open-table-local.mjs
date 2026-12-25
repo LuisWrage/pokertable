@@ -33,7 +33,7 @@ const state = (page) => JSON.parse(page.wire.filter((f) => f.includes('"state:sy
 const seated = (page) => state(page).seats.filter(Boolean).length;
 const shot = (page, file) => page.screenshot({ path: `${out}/${file}.jpg`, type: 'jpeg', quality: 80 });
 // A long guest name ends in an ellipsis on a small stool by design.
-const audit = async (page, what) => { const p = (await page.evaluate(textAudit)).filter((x) => !(page.wire.length && state(page).seats.some((s) => s && x.startsWith(`"${s.name}" is cut`)))); check(p.length === 0, `${what}: text ${p.join(' | ')}`); };
+const audit = async (page, what) => { const p = (await page.evaluate(textAudit)).filter((x) => !(page.wire.some((f) => f.includes('"state:sync"')) && state(page).seats.some((s) => s && x.startsWith(`"${s.name}" is cut`)))); check(p.length === 0, `${what}: text ${p.join(' | ')}`); };
 const qa = (page, id) => page.locator(`[data-qa="${id}"]`).first();
 
 async function create(size, access) {

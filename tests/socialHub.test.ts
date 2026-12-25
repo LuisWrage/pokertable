@@ -66,6 +66,8 @@ let kv: Map<string, unknown>;
 /** Holder of a name, and where somebody is whom nobody holds. */
 let held: Map<string, string>;
 let around: Record<string, Presence>;
+/** Work that goes on after an answer: the calls of friends who are away. */
+let waited: Array<Promise<unknown>>;
 let hub: InstanceType<typeof SocialHub>;
 let env: Record<string, unknown>;
 /** Seconds until the next look at a player. */
@@ -96,6 +98,7 @@ const directory = {
 /** The object sleeps and wakes up again: only what is stored is left. */
 function wake(): void {
   hub = new SocialHub({
+    waitUntil: (work: Promise<unknown>) => void waited.push(work),
     storage: {
       kv: { get: (k: string) => structuredClone(kv.get(k)), put: (k: string, v: unknown) => void kv.set(k, structuredClone(v)) },
       setAlarm: async (at: number) => { alarmAt = at; },
@@ -160,6 +163,7 @@ async function befriendListed(who: string, name = listed): Promise<void> {
 }
 
 beforeEach(async () => {
+  waited = [];
   vi.useFakeTimers({ now: START, toFake: ['Date'] });
   vi.stubGlobal('WebSocketRequestResponsePair', class {});
   vi.stubGlobal('WebSocket', { OPEN: 1 });
@@ -394,17 +398,36 @@ describe('a party', () => {
     expect([ana.state().party!.duel, ben.state().invites[0].duel]).toEqual([false, false]);
   });
 
-  it('takes nobody out of a round and nobody who is away', async () => {
+  it('takes nobody out of a round', async () => {
     await befriend('ana', 'ben');
     await befriendListed('ana', other);
     const { id } = await friend('ana', 'ben');
-    expect(await post('party/invite', 'ana', { id })).toMatchObject({ error: 'AWAY' });
+    around[other] = 'table';
     const ben = await page('ben');
     await hub.webSocketMessage(ben, JSON.stringify({ type: 'place', place: 'table' }));
     expect(await post('party/invite', 'ana', { id })).toMatchObject({ error: 'AWAY' });
     expect(await post('party/invite', 'ana', { id: (await friend('ana', other)).id })).toMatchObject({ error: 'AWAY' });
     expect(await post('party/invite', 'cem', { id })).toMatchObject({ error: 'GONE' });
     expect((await state('ana')).party).toBeNull();
+  });
+
+  it('calls friends who are away, and nobody can tell who of them could be reached', async () => {
+    await befriend('ana', 'ben');
+    await befriendListed('ana', other);
+    around[other] = 'offline';
+    const called = [];
+    for (const name of ['ben', other]) {
+      await post('party/invite', 'ana', { id: (await friend('ana', name)).id });
+      expect((await state('ana')).party).toMatchObject({ members: [{ you: true }, { name, asked: true }] });
+      const from = Date.now();
+      // Nobody answers: the page of the one who asked is open, the friend stays away.
+      const ana = await page('ana');
+      const note = await answered(ana);
+      called.push([note.kind, Math.round((Date.now() - from) / 60_000), (await state('ana')).party]);
+    }
+    expect(called).toEqual([['party-no', 10, null], ['party-no', 10, null]]);
+    expect(waited).toHaveLength(1);
+    expect(held.size).toBe(0);
   });
 
   it('goes to tables where friends may sit together only', async () => {

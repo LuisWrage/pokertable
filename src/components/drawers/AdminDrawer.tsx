@@ -2,6 +2,8 @@ import { useEffect, useState } from 'react';
 import type { ClientMessage, PublicTableState } from '../../../shared/types/protocol';
 import Drawer from '../common/Drawer';
 import { fmtInt } from '../../../shared/utils/format';
+import { isPublicTable } from '../../../shared/utils/tableCodes';
+import { KyotoSwitchRow } from '../ui/KyotoSwitch';
 
 interface Props {
   open: boolean;
@@ -58,8 +60,12 @@ export default function AdminDrawer({ open, onClose, state, myPlayerId, send, sh
             Nächste Hand starten
           </button>
         </div>
+        {!isPublicTable(state) && (
+          <KyotoSwitchRow checked={!!state.config.fastPace} onChange={(fast) => send({ type: 'admin:setPace', fast })} label="Schneller" note="Kürzere Pause nach jeder Hand" />
+        )}
       </section>
 
+      {!state.config.tournament && <>
       <section className="hud-section">
         <h3>Blinds anpassen</h3>
         <div className="kd-blinds">
@@ -121,6 +127,7 @@ export default function AdminDrawer({ open, onClose, state, myPlayerId, send, sh
           </ul>
         )}
       </section>
+      </>}
 
       <section className="hud-section">
         <h3>Spieler</h3>

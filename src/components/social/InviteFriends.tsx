@@ -35,7 +35,7 @@ function FriendLine({ friend: f, table }: { friend: Friend; table: string }) {
       {f.inParty ? (
         <span className="friend-state">{asked ? 'Eingeladen' : 'Kommt mit'}</span>
       ) : (
-        f.presence === 'online' && !f.busy && (
+        f.presence !== 'table' && !f.busy && (
           <button type="button" className="friend-btn" data-qa="table-invite" disabled={busy} onClick={() => void run(() => social.invite(f.id, { table }))}>
             Einladen
           </button>
@@ -48,7 +48,7 @@ function FriendLine({ friend: f, table }: { friend: Friend; table: string }) {
 /** At a running table: friends who are around come over, everybody else gets the link. */
 export default function InviteFriends({ table, anchor, keepClear, copied, onCopy, onClose }: Props) {
   const panel = useRef<HTMLDivElement>(null);
-  const around = sortFriends(useSocial().friends).filter((f) => f.presence !== 'offline' || f.inParty);
+  const around = sortFriends(useSocial().friends);
   useDialog(panel, true, onClose);
   const at = useWindowPlace(panel, anchor, keepClear, '[data-opens-invite]', onClose);
   return (
@@ -64,7 +64,7 @@ export default function InviteFriends({ table, anchor, keepClear, copied, onCopy
           {around.map((f) => <FriendLine key={f.id} friend={f} table={table} />)}
         </ul>
       ) : (
-        <p className="pw-text">Gerade ist niemand von deinen Freunden online.</p>
+        <p className="pw-text">Du hast noch keine Freunde auf deiner Liste. Schick ihnen den Link.</p>
       )}
       <button type="button" className="friend-btn is-quiet" data-qa="invite-link" onClick={onCopy} aria-live="polite">
         {copied ? 'Link kopiert' : 'Link kopieren'}

@@ -120,7 +120,7 @@ it('the ordinary public round keeps its clock for everybody', async () => {
 
 it('counts nothing for the challenges of an account', async () => {
   const count = vi.fn<SeasonBook['count']>(async () => ({ rp: 0, steps: [] }));
-  const h = room(CODE, 3, { standing: async () => ({ rp: 0, leaves: [], keepsakes: [] }), count, settle: async () => undefined });
+  const h = room(CODE, 3, { standing: async () => ({ rp: 0, leaves: [], keepsakes: [] }), count, meet: async () => undefined, settle: async () => undefined });
   await h.table.connect('new', {}, { id: 'acc_new', rp: 0, leaves: [], keepsakes: [] });
   await h.sit();
   const seen = new Set<string>();

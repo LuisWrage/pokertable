@@ -1,5 +1,5 @@
-/** What the try-on window shows for a piece, a set or a row of the catalog. */
-import { bundleItems, bundleValueCents, bundles, type Bundle } from '../../../shared/config/catalog.config';
+/** What the try-on window shows for a piece or a set. */
+import { bundleItems, bundles, type Bundle } from '../../../shared/config/catalog.config';
 import { catalogItem, equipBundle, equipState, tryOnLook, type CosmeticLoadout, type EquipState } from '../../../shared/cosmetics/loadout';
 import { setLoadout } from '../../cosmetics/loadoutStore';
 import type { TryOnSpec } from './AtelierTryOn';
@@ -7,11 +7,10 @@ import Qty from './Qty';
 import { CATEGORY_LABEL, SLOT_LABEL, eurNumber, itemPrice, lockLabel, lockNote, setWait, setWorn } from './atelierLabels';
 import { pieceThumb, type Choice } from './atelierPieces';
 
-/** What the try-on shows: one compartment of a shelf, a set, or a catalog row whose art is still to come. */
+/** What the try-on shows: one compartment of a shelf, or a set. */
 export type TryTarget =
   | { kind: 'item'; slot: keyof CosmeticLoadout; choice: Choice }
-  | { kind: 'set'; id: string }
-  | { kind: 'catalog'; id: string };
+  | { kind: 'set'; id: string };
 
 /** Wears every piece of a set that can be worn today. */
 export function wearSet(loadout: CosmeticLoadout, id: string): void {
@@ -39,7 +38,6 @@ export function buildTryOn(
       playThrow: cats.includes('throw'),
       price: (
         <>
-          <s><Qty value={eurNumber(bundleValueCents(b.id))} unit="€" /></s>
           <Qty value={eurNumber(b.priceCents)} unit="€" />
           <span>für {items.length} Stücke</span>
           {!wait && <span className="is-gold">gratis in der Vorschau</span>}
@@ -51,7 +49,7 @@ export function buildTryOn(
           id,
           name: catalogItem(id)?.nameDe ?? id,
           thumb: pieceThumb(id),
-          status: state === 'free' || state === 'preview' ? '' : state === 'soon' ? 'Grafik folgt' : lockLabel(state, id),
+          status: state === 'free' || state === 'preview' ? '' : lockLabel(state, id),
         };
       }),
       action: wait
@@ -64,21 +62,6 @@ export function buildTryOn(
               actions.close();
             },
           },
-    };
-  }
-  if (target.kind === 'catalog') {
-    const item = catalogItem(target.id);
-    const state = equipState(target.id);
-    return {
-      key: `catalog:${target.id}`,
-      kicker: CATEGORY_LABEL[item?.category ?? ''] ?? '',
-      title: item?.nameDe ?? target.id,
-      look: loadout,
-      playWin: false,
-      playThrow: false,
-      price: itemPrice(target.id),
-      note: lockNote(state === 'preview' ? 'soon' : state, target.id) ?? lockNote('soon', target.id),
-      action: { label: state === 'free' ? 'Basis' : lockLabel(state, target.id), enabled: false, run: () => {} },
     };
   }
   const { slot, choice } = target;

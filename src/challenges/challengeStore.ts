@@ -1,3 +1,4 @@
+import type { TwoWeeks } from '../../shared/social/weeks';
 import { useEffect, useState } from 'react';
 import type { AccountState } from '../account/accountSync';
 import { adoptStanding } from '../competitive/profileStore';
@@ -7,7 +8,7 @@ import { pause } from '../utils/pause';
 import type { ChallengeProgress } from '../../shared/challenges/seasonProgress';
 
 /** What the server has of the signed-in account (GET /api/challenges). */
-export type AccountProgress = ChallengeProgress & { keepsakes: readonly string[] };
+export type AccountProgress = ChallengeProgress & { keepsakes: readonly string[]; weeks?: TwoWeeks | null };
 
 const ASK_AGAIN_MS = 1000;
 const TRIES = 5;

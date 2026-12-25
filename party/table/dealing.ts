@@ -15,6 +15,7 @@ export class Dealing {
 
   /** Once a game has started, a connected spectator or busted seat may keep watching. */
   private canDeal(eligible: number[]): boolean {
+    if (this.table.tournament.hasBegun()) return this.table.tournament.isRunning() && eligible.length >= 2 && this.table.hasAudience();
     return eligible.length >= 2 && (eligible.some((i) => !this.table.isBotSeat(i)) || (this.table.autoDeal && this.table.hasAudience()));
   }
 
@@ -23,7 +24,7 @@ export class Dealing {
     for (const seat of this.table.state.seats) {
       if (!seat) continue;
       const meta = this.table.players.get(seat.playerId);
-      if (!meta || meta.sitOutRequested || !seat.isConnected) continue;
+      if (!meta || (!this.table.tournament.isRunning() && (meta.sitOutRequested || !seat.isConnected))) continue;
       if (seat.stack <= 0) continue;
       out.push(seat.seatIndex);
     }
@@ -89,6 +90,7 @@ export class Dealing {
     this.table.clock.clear();
 
     this.table.setup.applyPendingBlinds();
+    this.table.tournament.beforeDeal(eligible.map((i) => this.table.state.seats[i]!.playerId));
     const cfg = this.table.state.config;
     const dealer = chosenDealer !== null && eligible.includes(chosenDealer) ? chosenDealer : this.nextDealer(eligible);
     const pos = computeBlindAndFirstActorSeats(eligible, dealer);
@@ -148,6 +150,8 @@ export class Dealing {
       }
     }
 
+    this.table.keptHands.begin(hand);
+
     // Card by card, starting left of the button.
     const order = this.table.clockwiseFrom((dealer + 1) % cfg.maxSeats).filter((i) => eligible.includes(i));
     for (let round = 0; round < cardsEach; round++) {
@@ -168,6 +172,8 @@ export class Dealing {
       minRaiseTo: cfg.bigBlind * 2,
       rabbitHuntCards: [],
       uncalledReturn: null,
+      twiceOffer: null,
+      twice: null,
       canDealerRevealRemainingBoard: false,
       nextHandAt: null,
       showWindowHandId: null,
@@ -236,20 +242,29 @@ export class Dealing {
         seat.revealSeq = (seat.revealSeq ?? 0) + 1;
       }
     }
-    this.scheduleRunoutStep();
+    if (!this.table.runTwice.ask()) this.runOut();
   }
 
-  private scheduleRunoutStep(): void {
-    const hand = this.table.hand!;
-    if (this.table.state.street === 'river') {
+  runOut(): void {
+    const { runoutStepMs, firstRunHoldMs } = this.table.timings;
+    if (this.table.state.street !== 'river') {
+      this.afterStep(runoutStepMs, () => this.dealNextStreet());
+    } else if (this.table.hand!.twice && !this.table.hand!.twice.first) {
+      // The last card is read before the first half has a winner, and the winner before the cards go.
+      this.afterStep(runoutStepMs, () => {
+        this.table.runTwice.closeFirst();
+      }, () => this.afterStep(firstRunHoldMs, () => this.table.runTwice.openSecond()));
+    } else {
       this.table.handEnd.showdown();
-      return;
     }
-    const handId = hand.handId;
-    this.table.clock.schedule(this.table.timings.runoutStepMs, () => {
+  }
+
+  private afterStep(ms: number, step: () => void, next: () => void = () => this.runOut()): void {
+    const { handId } = this.table.hand!;
+    this.table.clock.schedule(ms, () => {
       if (this.table.hand?.handId !== handId || this.table.hand.phase !== 'runout') return;
-      this.dealNextStreet();
-      this.scheduleRunoutStep();
+      step();
+      next();
       this.table.view.broadcast();
     });
   }

@@ -90,6 +90,17 @@
 .pw-best { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 57px; border-top: 1px solid var(--line); }
 .pw-best p { margin: 0; font-size: var(--text-13); line-height: 1.4; color: var(--ink-secondary); }
 .pw-best strong { display: block; min-height: 18px; font-weight: 600; color: var(--washi-bright); }
+.pw-rivals { padding: 8px 0 7px; border-top: 1px solid var(--line); }
+.pw-rivals > p { margin: 0; font-size: var(--text-13); font-weight: 600; line-height: 1.4; color: var(--washi-bright); }
+.pw-rivals > .pw-sentence { padding-bottom: 3px; font-weight: 400; color: var(--ink-soft); text-wrap: pretty; }
+.pw-rivals .pw-figures { margin: 2px 0 0; padding: 0; border: 0; }
+.pw-hands { padding: 8px 0 4px; border-top: 1px solid var(--line); }
+.pw-hands p { margin: 0; font-size: var(--text-13); line-height: 1.4; color: var(--ink-secondary); }
+.pw-hands ul { margin: 0; padding: 0; list-style: none; }
+.pw-hands a { display: flex; align-items: center; gap: 8px; min-height: 30px; color: var(--washi-bright); font-size: var(--text-13); text-decoration: none; }
+.pw-hands a span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pw-hands a:hover { color: var(--white); text-decoration: underline; }
+.pw-hands .hud-icon { flex: none; color: var(--ink-secondary); }
 .pw-text { margin: 12px 0 0; padding-top: 12px; border-top: 1px solid var(--line); font-size: var(--text-13); line-height: 1.45; color: var(--ink-dim); }
 .pw-text + .pw-figures { border-top: 0; margin-top: 0; padding-bottom: 0; }
 .pw-foot { padding-top: 14px; border-top: 1px solid var(--line); }
@@ -118,16 +129,23 @@
 @media (pointer: coarse), (max-width: 900px) {
   .friend-btn { min-height: 44px; }
   .friend-remove { min-height: 44px; margin-bottom: -14px; }
+  .pw-hands a { min-height: 44px; }
 }
 /* A flat screen: the numbers stand beside the hand and the buttons, and the own cards stay free. */
 @media (max-height: 520px) {
   .pw:has(.pw-foot, .pw-best):has(.pw-figures) { display: grid; grid-template: 'head figures' 1fr 'best figures' auto 'foot figures' auto / 204px 196px; column-gap: 20px; width: auto; }
   .pw:has(.pw-foot, .pw-best):has(.pw-figures) .pw-head { grid-area: head; position: static; padding: 0; }
   .pw:has(.pw-foot, .pw-best):has(.pw-figures) .pw-close { right: 4px; top: 4px; }
-  .pw:has(.pw-foot, .pw-best):has(.pw-figures) .pw-figures { grid-area: figures; margin: 0; padding: 26px 0 0; border: 0; }
+  .pw:has(.pw-foot, .pw-best):has(.pw-figures) > .pw-figures { grid-area: figures; margin: 0; padding: 26px 0 0; border: 0; }
   .pw:has(.pw-foot, .pw-best):has(.pw-figures) .pw-figures > div { padding: 1px 0; }
   .pw-best { grid-area: best; }
   .pw-foot { grid-area: foot; }
+  .pw:has(.pw-figures):has(.pw-hands) { grid-template-areas: 'head figures' 'best figures' 'foot hands'; }
+  .pw:has(.pw-figures):has(.pw-rivals) { grid-template: 'head figures' auto 'best figures' auto 'rivals hands' auto 'foot foot' auto / 204px 196px; }
+  .pw:has(.pw-rivals):not(:has(.pw-hands)) { grid-template-areas: 'head figures' 'best figures' 'rivals figures' 'foot foot'; }
+  .pw:has(.pw-rivals) .friend-remove { flex: none; margin: 0 0 0 12px; }
+  .pw-hands { grid-area: hands; }
+  .pw-rivals { grid-area: rivals; }
 }
 @media (prefers-reduced-motion: reduce) {
   :is(.pw, .invite-window).is-placed { animation: none; }
@@ -362,7 +380,7 @@
 .invite-window .pw-text { margin-bottom: 14px; }
 /* A flat screen: title and link in one line, friends side by side below, so the own cards stay free. */
 @media (max-height: 520px) {
-  .invite-window { display: grid; grid-template: 'title link' auto 'list list' minmax(0, 1fr) / 1fr auto; column-gap: 20px; width: 440px; max-height: calc(var(--app-h) - 165px); padding-bottom: 4px; }
+  .invite-window { display: grid; grid-template: 'title link' auto 'list list' minmax(0, 1fr) / 1fr auto; column-gap: 20px; width: 440px; max-height: calc(var(--app-h) - 170px); padding-bottom: 4px; }
   .invite-window .pw-head { align-self: center; position: static; padding: 0; }
   .invite-window .pw-close { right: 4px; top: 4px; }
   .invite-window > .friend-btn { min-height: 36px; margin: -4px 34px 0 0; }

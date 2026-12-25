@@ -286,3 +286,18 @@
 @media (prefers-reduced-motion: reduce) {
   .kyoto-pre-toggle { transition: none; }
 }
+
+/* ---------- The last seconds of the own turn: half a minute more ---------- */
+/* Beside the console: above it stands a stool. The phone upright has the free corner beside the own stool (portraitDock.css). */
+.more-time {
+  position: absolute;
+  right: calc(100% + 10px);
+  bottom: 0;
+  padding: 0 14px;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+  background: var(--plate);
+  animation: more-time var(--dur-base) var(--ease-glide) both;
+}
+@keyframes more-time { from { opacity: 0; } }
+@media (pointer: coarse) { .more-time { min-height: 44px; } }

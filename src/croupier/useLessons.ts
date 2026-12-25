@@ -51,6 +51,7 @@ export function useLessons({ state, me, fmt, intro, ranked, hold }: Options) {
     me,
     seen: new Set([...progress.get().seen, ...extra, ...(chosenSuitColors() ? ['suits' as const] : [])]),
     learning: speaks,
+    firstHand: p.hands === 0,
     finished,
     quiet: answeredIn === state.handId,
   });

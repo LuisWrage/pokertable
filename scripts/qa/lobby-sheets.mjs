@@ -69,8 +69,8 @@ for (const [w, h] of sizes) {
   await settle(page, 1000);
   const po2 = await planeOpacity();
   await station('shop', po2 > (w > 900 && h > 520 ? 0.31 : 0.05) ? [`table preview still shows behind the rows (opacity ${po2.toFixed(2)})`] : []);
-  const items = await page.evaluate(() => [...document.querySelectorAll('[data-qa^="shop-item-"]')].map((e) => e.getAttribute('data-qa')));
-  // A tap on a row opens the try-on: the own seat fully in view, the way out in reach, nothing to buy.
+  const items = await page.evaluate(() => [...document.querySelectorAll('[data-qa="shop"] :is([data-qa^="equip-"]:last-child, [data-qa^="set-open-"])')].map((e) => e.getAttribute('data-qa')));
+  // A tap on a piece opens the try-on: the own seat fully in view, the way out in reach, nothing to buy.
   for (const it of items) {
     await page.locator(`[data-qa="${it}"]`).scrollIntoViewIfNeeded();
     await hit(page.locator(`[data-qa="${it}"]`));

@@ -38,12 +38,12 @@ const OVER_CARDS = 88;
 
 let pictures: HTMLImageElement | undefined;
 /** Loads his pictures once per visit; resolves when they can be drawn without a hitch. */
-export async function loadFigure(): Promise<void> {
-  if (pictures) return;
+export async function loadFigure(): Promise<HTMLImageElement> {
+  if (pictures) return pictures;
   const image = new Image();
   image.src = FIGURE_SRC;
   await image.decode();
-  pictures = image;
+  return (pictures = image);
 }
 
 /** Turned rectangle of a card as it lies on the screen. */

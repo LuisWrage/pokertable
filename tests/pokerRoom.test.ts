@@ -1145,7 +1145,7 @@ describe('Regression — password gates viewing', () => {
 
     // HTTP room info: flags and stakes only.
     expect(Object.keys(h.table.getRoomInfo()).sort()).toEqual(
-      ['bigBlind', 'configured', 'handInProgress', 'hasPassword', 'maxSeats', 'mode', 'roomCode', 'seatsTaken', 'smallBlind', 'startingStack', 'turnTimerSec'].sort()
+      ['bigBlind', 'configured', 'handInProgress', 'hasPassword', 'host', 'maxSeats', 'mode', 'roomCode', 'seatsTaken', 'smallBlind', 'startingStack', 'tournament', 'turnTimerSec'].sort()
     );
   });
 
