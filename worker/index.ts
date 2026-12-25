@@ -21,12 +21,14 @@ import { checkedResume, opsStatus, poolMismatches, tokenMatches, type OpsResult 
 import { getServerByName } from 'partyserver';
 import { accountsEnabled, handleAccount, sessionAccount } from './accounts';
 import { handleDaily } from './dailyHand';
+import { EveningBook, handleEvenings } from './evenings';
 import { D1HandShelf } from './handShelf';
 import { KeptBookings } from './keptBookings';
-import { dailyPage, handPage, roomPage } from './linkPreview';
+import { dailyPage, eveningPage, handPage, roomPage } from './linkPreview';
 import { logFailure } from './logFailure';
 import { bringsRules, gateParty } from './partyGate';
 import { handleHands } from './sharedHands';
+import { handlePush } from './push';
 import { D1SeasonBook } from './seasonBook';
 import { forgetSocially, handleSocial, signedOutSocially, type SocialEnv } from './social';
 import { SocialHub } from './socialHub';
@@ -326,7 +328,7 @@ const OPENED_KEY = 'opened-by-matchmaker';
 const SETUP_KEPT_MS = 30 * 24 * 3600 * 1000;
 
 export default {
-  async fetch(request: Request, env: Env): Promise<Response> {
+  async fetch(request: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
     const url = new URL(request.url);
     if (url.pathname.startsWith('/api/match/')) {
       // Matchmaking is only active once the MatchDirectory binding exists (needs an approved deploy).
@@ -347,12 +349,16 @@ export default {
     // Accounts (Google / Discord sign-in): 404 ACCOUNTS_OFF until the ACCOUNTS var is "on" (needs migration 0008).
     if (url.pathname.startsWith('/api/account/')) return handleAccount(request, env, Date.now(), fetch, { deleted: (id) => forgetSocially(env, id), signedOut: (id) => signedOutSocially(env, id) });
     if (url.pathname === '/api/challenges') return challenges(request, env);
-    if (url.pathname.startsWith('/api/hands/')) return handleHands(request, env.LEDGER_DB, () => (accountsEnabled(env) ? signedIn(request, env) : Promise.resolve(null)));
-    if (url.pathname === '/api/daily') return handleDaily(request, env.LEDGER_DB, () => (accountsEnabled(env) ? signedIn(request, env) : Promise.resolve(null)));
+    const who = () => (accountsEnabled(env) ? signedIn(request, env) : Promise.resolve(null));
+    if (url.pathname.startsWith('/api/hands/')) return handleHands(request, env.LEDGER_DB, who, (work) => ctx.waitUntil(work));
+    if (url.pathname === '/api/daily') return handleDaily(request, env.LEDGER_DB, who);
+    if (/^\/api\/evenings(\/|$)/.test(url.pathname)) return handleEvenings(request, env.LEDGER_DB, who);
+    if (url.pathname === '/api/push') return handlePush(request, env.LEDGER_DB, who);
     if (url.pathname.startsWith('/api/social/') || url.pathname === '/api/players/profile') {
-      return handleSocial(request, env, () => (accountsEnabled(env) ? signedIn(request, env) : Promise.resolve(null)));
+      return handleSocial(request, env, who);
     }
     if (url.pathname.startsWith('/hand/')) return handPage(request, url, env.ASSETS, env.LEDGER_DB);
+    if (url.pathname.startsWith('/abend/')) return eveningPage(request, url, env.ASSETS, env.LEDGER_DB);
     if (url.pathname === '/heute') return dailyPage(request, env.ASSETS);
     if (url.pathname.startsWith('/room/')) {
       return roomPage(request, url, env.ASSETS, async (code) => {
@@ -369,6 +375,11 @@ export default {
       return (await overBudget(passed, env, 'tables')) ?? passed;
     };
     return (await routePartykitRequest(request, env, { onBeforeConnect: gate, onBeforeRequest: gate })) ?? env.ASSETS.fetch(request);
+  },
+
+  /** Every five minutes (`triggers` in wrangler.jsonc): evenings that begin soon. */
+  async scheduled(event: ScheduledController, env: Env): Promise<void> {
+    if (env.LEDGER_DB) await new EveningBook(env.LEDGER_DB).remind(event.scheduledTime).catch((err: unknown) => logFailure('remind_failed', err));
   },
 } satisfies ExportedHandler<Env>;
 

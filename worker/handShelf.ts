@@ -11,11 +11,13 @@ import type { AlbumHand, SharedHand, WeekHand } from '../shared/replay/sharedHan
 import { startOfWeek, weekNumber } from '../shared/utils/germanTime';
 import { randomCode } from '../shared/utils/randomCode';
 import { FriendBook, keyOfPerson } from './friendBook';
+import type { PushBook } from './push';
 
 /** Hands of guests go by themselves. */
 export const GUEST_KEPT_MS = 30 * 24 * 60 * 60 * 1000;
 /** Hands one account keeps. The oldest one makes room. */
 export const MAX_SHARED = 200;
+const TOLD_AGAIN_MS = 60 * 60 * 1000;
 const ALBUM_SIZE = 12;
 
 interface Row { id: string; account_id: string | null; replay: string; shared_ms: number }
@@ -96,6 +98,19 @@ export class D1HandShelf implements HandShelf {
       SELECT id, ?2, ?3, ?4 FROM shared_hands WHERE id = ?1 AND (expires_ms IS NULL OR expires_ms > ?4)
       ON CONFLICT(hand_id, visitor) DO UPDATE SET sticker = excluded.sticker, put_ms = excluded.put_ms`).bind(id, visitor, sticker, now).run();
     return meta.changes > 0;
+  }
+
+  /** The one who shared it hears that somebody answered, at most once in `TOLD_AGAIN_MS` for a hand. A friend is named. */
+  async tellSharer(id: string, visitor: string, push: Pick<PushBook, 'tell'>, now: number): Promise<void> {
+    const { results } = await this.db.prepare(`UPDATE shared_hands SET told_ms = ?3 WHERE id = ?1 AND account_id IS NOT NULL AND 'a:' || account_id <> ?2 AND told_ms <= ?3 - ?4 RETURNING account_id, replay`)
+      .bind(id, visitor, now, TOLD_AGAIN_MS).all<Pick<Row, 'account_id' | 'replay'>>();
+    const hand = results[0];
+    if (!hand) return;
+    const friend = await this.db.prepare(`SELECT p.display_name AS name FROM friends f JOIN players p ON p.id = f.other_key WHERE f.account_id = ?1 AND 'a:' || f.other_key = ?2 AND f.state = 'friend'`)
+      .bind(hand.account_id, visitor).first<{ name: string }>();
+    await push.tell([`a:${hand.account_id}`], 'hands', {
+      title: `${friend?.name ?? 'Jemand'} hat auf deine Hand geantwortet`, body: sentenceOf(JSON.parse(hand.replay) as HandReplay), path: `/hand/${id}`, tag: `hand-${id}`,
+    }, 24 * 3600, now);
   }
 
   /** False: no such hand, or somebody else's. */

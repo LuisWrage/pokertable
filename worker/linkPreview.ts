@@ -3,15 +3,18 @@
  * put in on the way out:
  *   GET /room/<code>          -> the page, with who invites, the blinds and the free seats
  *   GET /heute                -> the page, with the question of the hand of the day
+ *   GET /abend/<id>           -> the page, with who plans the evening, when and who comes
  *   GET /hand/<id>            -> the page, with the sentence of the hand and its picture
  *   GET /hand/<id>/bild.png   -> the picture
  */
 import type { D1Like } from '../party/persistence/ingest';
 import type { RoomInfo } from '../party/table/options';
 import { netOf } from '../shared/replay/handMoment';
+import { EVENING_ID } from '../shared/evening/types';
 import { HAND_ID } from '../shared/replay/sharedHand';
 import { splitInviteCode } from '../shared/utils/tableCodes';
 import { fmtSigned } from '../shared/utils/format';
+import { EveningBook } from './evenings';
 import { handPicture } from './handPicture';
 import { D1HandShelf } from './handShelf';
 import { logFailure } from './logFailure';
@@ -70,6 +73,19 @@ export async function handPage(request: Request, url: URL, assets: SiteFiles, db
     description: `${replay.seats.length} Spieler, Blinds ${replay.sb} / ${replay.bb}, ${fmtSigned(netOf(replay))} Chips. Schau dir die Hand am Tisch an.`,
     image: `/hand/${id}/bild.png`,
   } : null);
+}
+
+const startsAt = new Intl.DateTimeFormat('de-DE', { timeZone: 'Europe/Berlin', weekday: 'long', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' });
+
+export async function eveningPage(request: Request, url: URL, assets: SiteFiles, db: D1Like | undefined): Promise<Response> {
+  const id = url.pathname.split('/')[2];
+  const evening = db && EVENING_ID.test(id) && request.method === 'GET'
+    ? await new EveningBook(db).get(id, null).catch((err: unknown) => (logFailure('evening_preview_failed', err), null)) : null;
+  return page(request, assets, evening && {
+    title: evening.cancelled ? 'Der Pokerabend ist abgesagt' : `Pokerabend mit ${evening.host}`,
+    description: `${startsAt.format(evening.startMs)} Uhr, Blinds ${evening.sb} / ${evening.bb}, ${evening.coming.length} von ${evening.seats} sind dabei. Sag zu oder ab.`,
+    image: '/og-share.jpg',
+  });
 }
 
 export const dailyPage = (request: Request, assets: SiteFiles): Promise<Response> => page(request, assets, {

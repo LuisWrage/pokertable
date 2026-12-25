@@ -11,6 +11,8 @@ import type { Party, PartyInvite, SocialNote } from '../../shared/social/types';
 export const MAX_PARTY = 6;
 /** A person has this long to answer. */
 export const INVITE_MS = 2 * 60_000;
+/** Somebody who is not on the site first has to see the notification. */
+export const CALL_MS = 10 * 60_000;
 /** Whoever is away from the site for longer is out. */
 export const AWAY_MS = 5 * 60_000;
 
@@ -23,7 +25,7 @@ export interface Joiner {
 
 interface Member extends Joiner {
   id: string;
-  /** No answer yet: until when it counts. `yes` only for a simulated player, who answers at that moment. */
+  /** No answer yet: until when it counts. `yes` only for a simulated player who is around: they answer at that moment. */
   asked: { by: string; until: number; yes?: boolean } | null;
   /** A person without a page open, since when. A simulated player in the lobby: until when they wait for a table. */
   since: number | null;
@@ -55,6 +57,8 @@ export type InviteResult = 'asked' | 'already' | 'full';
 export interface InviteOptions {
   /** Of a simulated player, drawn by the caller. */
   answer?: { at: number; yes: boolean };
+  /** How long the invitation counts. */
+  patience?: number;
   /** Of the party, from `idFor`. */
   id?: string;
   duel?: boolean;
@@ -89,13 +93,13 @@ export class Parties {
     return this.of(key)?.id ?? `PARTY-${randomCode(10)}`;
   }
 
-  invite(from: Joiner, who: Joiner, now: number, { answer, id = this.idFor(from.key), duel = false }: InviteOptions = {}): InviteResult {
+  invite(from: Joiner, who: Joiner, now: number, { answer, patience = INVITE_MS, id = this.idFor(from.key), duel = false }: InviteOptions = {}): InviteResult {
     const party: PartyRecord = this.of(from.key) ?? { id, members: [{ ...from, id: randomCode(8), asked: null, since: null }], table: null, duel };
     if (party.members.some((m) => m.key === who.key)) return 'already';
     if (party.members.length >= MAX_PARTY) return 'full';
     this.parties.set(party.id, party);
     party.duel &&= party.members.length === 1;
-    party.members.push({ ...who, id: randomCode(8), since: null, asked: { by: from.key, until: answer?.at ?? now + INVITE_MS, ...(answer ? { yes: answer.yes } : {}) } });
+    party.members.push({ ...who, id: randomCode(8), since: null, asked: { by: from.key, until: answer?.at ?? now + patience, ...(answer ? { yes: answer.yes } : {}) } });
     return 'asked';
   }
 
