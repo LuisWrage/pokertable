@@ -1,3 +1,4 @@
+import type { Rivalry } from '../../shared/social/rivalry';
 import type { SessionResult, Tally } from '../../shared/challenges/seasonProgress';
 import type { EconomyAdapter } from '../../shared/types/economy';
 import type { CardCode, ChallengeStep, RoomConfig, ServerMessage } from '../../shared/types/protocol';
@@ -98,6 +99,9 @@ export interface TableAccount extends AccountStanding {
   id: string;
 }
 
+/** Hands with one other player. `account`: their account, otherwise `simulated` is the name of a simulated one. */
+export type Meeting = { rivalry: Rivalry } & ({ account: string } | { simulated: string });
+
 /**
  * RP and challenges of the accounts (worker/seasonBook.ts). A table without it knows no accounts: nothing is counted,
  * and a Competitive seat needs none. A booking id counts once, however often it is sent.
@@ -106,6 +110,8 @@ export interface SeasonBook {
   standing(accountId: string, now: number): Promise<AccountStanding>;
   /** Adds hands. Null: the account is gone. */
   count(accountId: string, bookingId: string, tally: Tally, at: number): Promise<{ rp: number; steps: ChallengeStep[] } | null>;
+  /** Adds hands to how it stands between this account and its friends. Whoever is no friend of it is passed over. */
+  meet(accountId: string, bookingId: string, met: readonly Meeting[], at: number): Promise<void>;
   /** Adds a finished Competitive session. */
   settle(accountId: string, bookingId: string, result: SessionResult, at: number): Promise<void>;
 }

@@ -2,6 +2,7 @@
 import type { RankId } from '../competitive/tiers';
 import type { AlbumHand } from '../replay/sharedHand';
 import type { Career } from './career';
+import type { Rivalry } from './rivalry';
 
 /** `online`: around and free. `table`: sits in a round right now. */
 export type Presence = 'online' | 'table' | 'offline';
@@ -32,6 +33,8 @@ export interface PlayerProfile {
   friendId: string | null;
   /** Hands they shared, newest first. Only for themselves and their friends. */
   hands?: AlbumHand[];
+  /** How it stands between you and a friend. */
+  rivalry?: Rivalry;
 }
 
 export interface Friend {

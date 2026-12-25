@@ -16,6 +16,7 @@ import { Bots } from './bots';
 import { Chairs } from './chairs';
 import { Companions } from './companions';
 import { Challenges } from './challenges';
+import { Rivals } from './rivals';
 import { CompetitiveSessions } from './competitive';
 import { Connections } from './connections';
 import { Dealing } from './dealing';
@@ -93,6 +94,7 @@ export class Table {
   readonly bots = new Bots(this);
   readonly competitive = new CompetitiveSessions(this);
   readonly challenges = new Challenges(this);
+  readonly rivals = new Rivals(this);
   readonly chairs = new Chairs(this);
   readonly host = new HostControls(this);
   readonly seating = new Seating(this);

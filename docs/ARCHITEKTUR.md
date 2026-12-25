@@ -118,6 +118,9 @@ Ein Tipp auf einen Hocker, einen Namen in der Rangliste oder einen Freund öffne
 - **Freunde** brauchen auf beiden Seiten ein Konto. Die Liste liegt in der Datenbank (`worker/friendBook.ts`). Wer gerade da
   ist, weiß `worker/socialHub.ts`: Jede offene Seite hält eine Leitung dorthin, und Anfragen, Einladungen und Antworten
   kommen darüber sofort an.
+- **Rivalen**: Das Fenster eines Freundes sagt, wie viele Hände ihr zusammen gespielt habt, wer öfter gewinnt und wer den
+  größten Pot geholt hat (`shared/social/rivalry.ts`). Gezählt wird am Tisch (`party/table/rivals.ts`), auch privat, denn
+  Punkte gibt es dafür keine. Die Zahlen stehen in der Zeile des Freundes: Sie beginnen mit der Freundschaft und enden mit ihr.
 - **Eine Party** (`party/social/parties.ts`) hat eine Person, die führt. Sitzt sie an einem Tisch, kommen die anderen nach.
   An Competitive-Tische kommt keine Party mit, dort dürfen Freunde nicht zusammen sitzen. „Herausfordern“ ist eine Party
   für zwei mit einem eigenen Tisch.

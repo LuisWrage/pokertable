@@ -137,7 +137,7 @@ const SCENES = {
   'lobby-create-public': async (ctx) => { const page = await SCENES['lobby-create'](ctx); await press(page, '[data-qa="access-public"]'); await press(page, '[data-qa="three-on"]'); await settle(page, 500); return page; },
   'table-player': (ctx) => playerAt(ctx, 2),
   'table-player-side': (ctx) => playerAt(ctx, 0),
-  'table-player-friend': (ctx) => playerAt(ctx, 4, { social: { state: { ...NOBODY, friends: [{ ...FRIENDS[4], name: 'Kenji' }] } } }),
+  'table-player-friend': (ctx) => playerAt(ctx, 4, { social: { profile: () => ({ name: 'Luzie', relation: 'friend', rivalry: { hands: 214, won: 41, lost: 30, potBb: 184, potMine: true } }), state: { ...NOBODY, friends: [{ ...FRIENDS[4], name: 'Luzie' }] } } }),
   'table-player-new': (ctx) => playerAt(ctx, 2, { social: { profile: () => ({ career: { ...CAREER, hands: 34, won: 11, played: 24, showdowns: 6, showdownsWon: 3, folds: 7, goodFolds: 7 }, here: { hands: 7, won: 2 } }) } }),
   'table-player-guest': (ctx) => playerAt(ctx, 2, { social: { account: GUEST, profile: () => ({ kind: 'guest', career: null, rp: null, league: null, here: { hands: 12, won: 2 } }) } }),
   'table-invite': async (ctx) => {
@@ -158,7 +158,7 @@ const SCENES = {
   'lobby-friend-window': async (ctx) => { const page = await friendsView(ctx, { friends: FRIENDS }); await press(page, '[data-qa="friend-row"] .player-name'); await settle(page, 600); return page; },
   'lobby-friend-hands': async (ctx) => {
     const hands = [{ id: 'a', sentence: 'Mina trifft das Full House am River', sharedMs: 0, stickers: 3 }, { id: 'b', sentence: 'Mina blufft alle raus', sharedMs: 0, stickers: 0 }];
-    const page = await lobby(ctx, { social: { state: { ...NOBODY, friends: FRIENDS }, profile: () => ({ name: 'Mina', relation: 'friend', hands }) } });
+    const page = await lobby(ctx, { social: { state: { ...NOBODY, friends: FRIENDS }, profile: () => ({ name: 'Mina', relation: 'friend', hands, rivalry: { hands: 214, won: 41, lost: 30, potBb: 184, potMine: true } }) } });
     await press(page, '[data-qa="friends-open"]');
     await settle(page, 900);
     await press(page, '[data-qa="friend-row"] .player-name');

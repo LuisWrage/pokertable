@@ -1,7 +1,7 @@
 /** What a table reports to the season book, played with real hands at a public table and at a Competitive one. */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { PokerTable } from '../party/pokerTable';
-import type { SeasonBook, TableAccount } from '../party/table/options';
+import type { Meeting, SeasonBook, TableAccount } from '../party/table/options';
 import type { SessionResult, Tally } from '../shared/challenges/seasonProgress';
 import type { CardCode, PlayerActionType, PublicTableState, ServerMessage } from '../shared/types/protocol';
 
@@ -17,15 +17,17 @@ const account = (id: string, rp = 0, leaves: number[] = []): TableAccount => ({ 
 function bookOfTest() {
   const counted: Array<Tally & { account: string; id: string }> = [];
   const settled: Array<SessionResult & { account: string; id: string }> = [];
+  const meetings: Array<{ account: string; id: string; met: readonly Meeting[] }> = [];
   const book: SeasonBook = {
     standing: async () => ({ rp: 0, leaves: [], keepsakes: [] }),
     count: async (a, id, tally) => {
       counted.push({ account: a, id, ...tally });
       return { rp: tally.lines.length, steps: tally.lines.map((name) => ({ name, count: 1, goal: 1, rp: 1 })) };
     },
+    meet: async (a, id, met) => void meetings.push({ account: a, id, met }),
     settle: async (a, id, result) => void settled.push({ account: a, id, ...result }),
   };
-  return { book, counted, settled };
+  return { book, counted, settled, meetings };
 }
 
 function room(o: { roomCode?: string; deals?: Array<{ holes: Deal; board: CardCode[] }>; accounts?: boolean } = {}) {
@@ -336,5 +338,42 @@ describe('pieces somebody has earned', () => {
     await h.send('Ole', { type: 'cosmetics:equip', loadout: { win: 'win_gold_seam' } });
     expect(worn('Ole')).toBeUndefined();
     h.table.dispose();
+  });
+});
+
+describe('hands with the others at the table', () => {
+  const holes: Deal = { Ana: ['AH', '3H'], Ben: ['KS', 'KD'], Cem: ['QS', 'QD'] };
+  async function privateRoom(o: Parameters<typeof room>[0]) {
+    const h = room(o);
+    await h.seat({ Ana: account('acc_a'), Ben: account('acc_b'), Cem: null }, { sb: '5', bb: '10', stack: '1000', timer: '25', seats: '6' });
+    for (const [i, name] of ['Ben', 'Cem'].entries()) await h.send(name, { type: 'seat:join', seatIndex: i + 1, name });
+    return h;
+  }
+  type Room = Awaited<ReturnType<typeof privateRoom>>;
+  async function start(h: Room, plan?: Parameters<Room['hand']>[0]) {
+    const played = h.hand(plan);
+    await h.send('Ana', { type: 'admin:startHand' });
+    await played;
+  }
+
+  it('are reported for both accounts, who won against whom and how big the pot was, also in a private round', async () => {
+    const h = await privateRoom({ deals: [{ holes, board: FLUSH_BOARD }] });
+    await start(h, { Ana: allin, Ben: allin });
+    for (const name of ['Ana', 'Ben']) await h.send(name, { type: 'seat:leave' });
+    await h.settle();
+    const of = (id: string) => h.meetings.filter((m) => m.account === id).flatMap((m) => m.met);
+    // Cem is a guest: nobody one can be friends with.
+    expect(of('acc_a')).toEqual([{ account: 'acc_b', rivalry: { hands: 1, won: 1, lost: 0, potBb: expect.any(Number), potMine: true } }]);
+    expect(of('acc_b')).toEqual([{ account: 'acc_a', rivalry: { hands: 1, won: 0, lost: 1, potBb: of('acc_a')[0].rivalry.potBb, potMine: false } }]);
+    expect(of('acc_a')[0].rivalry.potBb).toBeGreaterThanOrEqual(200);
+  });
+
+  it('decide nothing when one of the two was not in, and go into the account ten at a time', async () => {
+    const h = await privateRoom({});
+    await start(h);
+    for (let i = 1; i < 10; i++) await h.hand();
+    await h.settle();
+    const [first] = h.meetings.filter((m) => m.account === 'acc_a');
+    expect(first.met).toEqual([{ account: 'acc_b', rivalry: { hands: 10, won: 0, lost: 0, potBb: 0, potMine: false } }]);
   });
 });

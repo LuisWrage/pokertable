@@ -1,3 +1,4 @@
+import type { Meeting } from './options';
 import { sanitizeLoadout, type CosmeticLoadout } from '../../shared/cosmetics/loadout';
 import type { PayoutResult, PotContribution, ServerSeatState, ServerTableState } from '../../shared/engine/pokerEngine';
 import { EMPTY_CAREER, type Career } from '../../shared/social/career';
@@ -158,6 +159,8 @@ export interface PlayerMeta {
   accountId: string | null;
   challenges: ChallengeTrack;
   visit: VisitCount;
+  /** Hands with the others that are not in the account yet, by person (rivals.ts). */
+  met: Map<string, Meeting>;
 }
 
 /** Somebody at the table as the worker gets to know them. Server only: the browser never learns who is simulated. */
@@ -241,8 +244,8 @@ export function nameKeyOf(name: string): string {
   return name.normalize('NFKC').toLowerCase();
 }
 
-export function newCounts(): Pick<PlayerMeta, 'challenges' | 'visit'> {
-  return { challenges: { hands: 0, streak: 0, open: 0, career: EMPTY_CAREER }, visit: { hands: 0, won: 0 } };
+export function newCounts(): Pick<PlayerMeta, 'challenges' | 'visit' | 'met'> {
+  return { challenges: { hands: 0, streak: 0, open: 0, career: EMPTY_CAREER }, visit: { hands: 0, won: 0 }, met: new Map() };
 }
 
 export function newPlayerId(): string {

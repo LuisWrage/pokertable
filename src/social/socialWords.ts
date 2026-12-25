@@ -1,4 +1,5 @@
 /** What friends, parties and player windows say, in German. */
+import type { Rivalry } from '../../shared/social/rivalry';
 import { germanHandLabel } from '../../shared/utils/handNames';
 import type { CardCode } from '../../shared/types/protocol';
 import { fmtInt } from '../../shared/utils/format';
@@ -29,6 +30,16 @@ export function figuresOf(c: Career): Figure[] {
     { label: 'Showdown gewonnen', value: shareText(c.showdownsWon, c.showdowns) },
     { label: 'Gute Folds', value: shareText(c.goodFolds, c.folds), title: 'Nach dem Flop weggelegt, und die Hand hätte wirklich verloren' },
     { label: 'Größter Pot', value: c.potBb ? `${fmtInt(c.potBb)} BB` : 'Noch keiner' },
+  ];
+}
+
+/** How it stands between you and a friend. Nothing before the first hand together. */
+export function rivalryOf({ hands, won, lost, potBb, potMine }: Rivalry): Figure[] {
+  if (!hands) return [];
+  return [
+    { label: 'Hände zusammen', value: fmtInt(hands) },
+    { label: 'Davon gewinnst du', value: shareText(won, won + lost), title: 'Nur Hände, in denen ihr beide mitgegangen seid und einer von euch gewonnen hat' },
+    { label: 'Größter Pot', value: potBb ? `${fmtInt(potBb)} BB ${potMine ? 'an dich' : 'gegen dich'}` : 'Noch keiner' },
   ];
 }
 

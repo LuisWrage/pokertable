@@ -115,6 +115,7 @@ export class Main extends Server<Env> {
     return {
       standing: (id, now) => book.standing(id, now),
       count: (...booking) => awake(bookings.count(...booking)),
+      meet: (...booking) => awake(bookings.meet(...booking)),
       settle: (...booking) => awake(bookings.settle(...booking)),
     };
   }

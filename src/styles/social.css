@@ -90,6 +90,9 @@
 .pw-best { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 57px; border-top: 1px solid var(--line); }
 .pw-best p { margin: 0; font-size: var(--text-13); line-height: 1.4; color: var(--ink-secondary); }
 .pw-best strong { display: block; min-height: 18px; font-weight: 600; color: var(--washi-bright); }
+.pw-rivals { padding: 8px 0 7px; border-top: 1px solid var(--line); }
+.pw-rivals > p { margin: 0; font-size: var(--text-13); font-weight: 600; line-height: 1.4; color: var(--washi-bright); }
+.pw-rivals .pw-figures { margin: 2px 0 0; padding: 0; border: 0; }
 .pw-hands { padding: 8px 0 4px; border-top: 1px solid var(--line); }
 .pw-hands p { margin: 0; font-size: var(--text-13); line-height: 1.4; color: var(--ink-secondary); }
 .pw-hands ul { margin: 0; padding: 0; list-style: none; }
@@ -132,12 +135,16 @@
   .pw:has(.pw-foot, .pw-best):has(.pw-figures) { display: grid; grid-template: 'head figures' 1fr 'best figures' auto 'foot figures' auto / 204px 196px; column-gap: 20px; width: auto; }
   .pw:has(.pw-foot, .pw-best):has(.pw-figures) .pw-head { grid-area: head; position: static; padding: 0; }
   .pw:has(.pw-foot, .pw-best):has(.pw-figures) .pw-close { right: 4px; top: 4px; }
-  .pw:has(.pw-foot, .pw-best):has(.pw-figures) .pw-figures { grid-area: figures; margin: 0; padding: 26px 0 0; border: 0; }
+  .pw:has(.pw-foot, .pw-best):has(.pw-figures) > .pw-figures { grid-area: figures; margin: 0; padding: 26px 0 0; border: 0; }
   .pw:has(.pw-foot, .pw-best):has(.pw-figures) .pw-figures > div { padding: 1px 0; }
   .pw-best { grid-area: best; }
   .pw-foot { grid-area: foot; }
   .pw:has(.pw-figures):has(.pw-hands) { grid-template-areas: 'head figures' 'best figures' 'foot hands'; }
+  .pw:has(.pw-figures):has(.pw-rivals) { grid-template: 'head figures' auto 'best figures' auto 'rivals hands' auto 'foot foot' auto / 204px 196px; }
+  .pw:has(.pw-rivals):not(:has(.pw-hands)) { grid-template-areas: 'head figures' 'best figures' 'rivals figures' 'foot foot'; }
+  .pw:has(.pw-rivals) .friend-remove { flex: none; margin: 0 0 0 12px; }
   .pw-hands { grid-area: hands; }
+  .pw-rivals { grid-area: rivals; }
 }
 @media (prefers-reduced-motion: reduce) {
   :is(.pw, .invite-window).is-placed { animation: none; }

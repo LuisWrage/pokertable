@@ -15,7 +15,8 @@ import { addCareer, EMPTY_CAREER, type Career } from '../shared/social/career';
 import { leagueAt } from '../shared/competitive/seasonLeaderboard';
 import { betterRank, getRankForRp } from '../shared/competitive/tiers';
 import type { D1Like } from '../party/persistence/ingest';
-import type { AccountStanding, SeasonBook } from '../party/table/options';
+import type { AccountStanding, Meeting, SeasonBook } from '../party/table/options';
+import { FriendBook } from './friendBook';
 
 /** Waits between the tries while the database does not answer. */
 const RETRY_MS = [500, 2_000, 8_000, 30_000];
@@ -77,13 +78,22 @@ export class D1SeasonBook implements SeasonBook {
     await this.book(accountId, bookingId, at, (progress, rp) => addSession(progress, rp, result, at));
   }
 
+  /** The numbers stand in the friends list (worker/friendBook.ts). */
+  meet(accountId: string, bookingId: string, met: readonly Meeting[]): Promise<void> {
+    return this.persist(() => new FriendBook(this.db).meet(accountId, bookingId, met));
+  }
+
   /** False: this account does not exist any more. Throws when the database stays out of reach. */
   private async book(
     accountId: string, bookingId: string, at: number, change: (progress: SeasonProgress, rp: number) => { progress: SeasonProgress; rp: number },
   ): Promise<boolean> {
+    return this.persist(() => this.write(accountId, bookingId, at, change));
+  }
+
+  private async persist<T>(work: () => Promise<T>): Promise<T> {
     for (let failures = 0; ; ) {
       try {
-        return await this.write(accountId, bookingId, at, change);
+        return await work();
       } catch (err) {
         const wait = this.retryMs[failures++];
         if (wait === undefined) throw err;

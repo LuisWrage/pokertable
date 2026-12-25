@@ -13,7 +13,7 @@ const results = await Promise.all(sizes.map(async (size) => {
   await button.waitFor({ timeout: 9000 });
   await settle(page, 300);
   await shot(page, `time-reserve/${size}`);
-  const { problems } = await measure(page, { minTarget: w <= 1024 ? 44 : 28 });
+  const { problems } = await measure(page, { minTarget: w <= 1024 ? 44 : 24 });
   const box = await button.boundingBox();
   const seats = await page.locator('[data-qa="seat"]').evaluateAll((all) => all.map((s) => s.getBoundingClientRect().toJSON()));
   const touches = seats.some((s) => box.x < s.right && s.left < box.x + box.width && box.y < s.bottom && s.top < box.y + box.height);

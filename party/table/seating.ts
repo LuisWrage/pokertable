@@ -345,6 +345,7 @@ export class Seating {
     const remaining = seat.stack + meta.pendingStackGrant;
     this.table.competitive.clearTimers(meta);
     this.table.challenges.leave(meta);
+    this.table.rivals.leave(meta);
     meta.pendingStackGrant = 0;
     meta.seatIndex = null;
     meta.autoFoldPending = false;

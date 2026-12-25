@@ -82,5 +82,5 @@ export async function profileOf(env: PlayersEnv, ref: PlayerRef, viewer: string 
   const numbers = person.kind === 'account' ? await ofAccount(person.id) : { rp: person.rp ?? 0, league: leagueAt(person.rp, now), career: careerOf(person.name, now) };
   if (person.kind === 'account' && person.id === viewer) return { ...nobody, name, kind: 'you', here, ...numbers, hands: await album(viewer) };
   const relation = relationOf(row);
-  return { name, kind: 'player', here, ...numbers, relation, friendId: row?.id ?? null, ...(relation === 'friend' ? { hands: person.kind === 'account' ? await album(person.id) : [] } : {}) };
+  return { name, kind: 'player', here, ...numbers, relation, friendId: row?.id ?? null, ...(relation === 'friend' ? { rivalry: row!.rivalry, hands: person.kind === 'account' ? await album(person.id) : [] } : {}) };
 }

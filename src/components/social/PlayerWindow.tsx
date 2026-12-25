@@ -8,7 +8,7 @@ import { useSocial } from '../../social/socialStore';
 import type { AlbumHand } from '../../../shared/replay/sharedHand';
 import { handUrl } from '../../hooks/useRoute';
 import type { PlayerProfile } from '../../../shared/social/types';
-import { figuresOf, handName, shareText } from '../../social/socialWords';
+import { figuresOf, handName, rivalryOf, shareText, type Figure } from '../../social/socialWords';
 import { fmtInt } from '../../../shared/utils/format';
 import HandCards from '../challenges/HandCards';
 import { Emblem } from '../competitive/CompIcon';
@@ -28,25 +28,31 @@ const NOTHING: KeepClear = [];
 
 const LINES = ['Hände gespielt', 'Hände gewonnen', 'Eingestiegen', 'Showdown gewonnen', 'Gute Folds', 'Größter Pot'].map((label) => ({ label, value: '' }));
 
-function Figures({ profile }: { profile: PlayerProfile | null }) {
+function FigureLines({ lines }: { lines: readonly Figure[] }) {
+  return (
+    <dl className="pw-figures">
+      {lines.map((f) => (
+        <div key={f.label} title={f.title}>
+          <dt>{f.label}</dt>
+          <dd>{withNumbers(f.value)}</dd>
+        </div>
+      ))}
+    </dl>
+  );
+}
+
+function Figures({ profile, inLobby }: { profile: PlayerProfile | null; inLobby: boolean }) {
   const career = profile?.career;
   const here = profile?.here;
-  const lines: ReturnType<typeof figuresOf> = !profile ? LINES : career?.hands ? figuresOf(career) : [];
+  const lines: Figure[] = !profile ? LINES : career?.hands ? figuresOf(career) : [];
   if (here && here.hands > 0) lines.push({ label: 'Hier gewonnen', value: shareText(here.won, here.hands), title: 'Anteil der Hände an diesem Tisch' });
+  const duel = inLobby ? null : profile?.rivalry;
+  if (duel && duel.won + duel.lost > 0) lines.push({ label: 'Gegen dich gewonnen', value: shareText(duel.lost, duel.won + duel.lost), title: 'Anteil der Hände, in denen ihr beide mitgegangen seid' });
   return (
     <>
       {profile && profile.kind === 'guest' && <p className="pw-text">Spielt ohne Konto. Gezählt wird nur an diesem Tisch.</p>}
       {career && !career.hands && <p className="pw-text">Noch keine Hand an einem öffentlichen Tisch.</p>}
-      {lines.length > 0 && (
-        <dl className="pw-figures">
-          {lines.map((f) => (
-            <div key={f.label} title={f.title}>
-              <dt>{f.label}</dt>
-              <dd>{withNumbers(f.value)}</dd>
-            </div>
-          ))}
-        </dl>
-      )}
+      {lines.length > 0 && <FigureLines lines={lines} />}
       {(career?.best || !profile) && (
         <div className="pw-best">
           <p>
@@ -59,6 +65,16 @@ function Figures({ profile }: { profile: PlayerProfile | null }) {
     </>
   );
 }
+/** You and this friend. At the table one line among the numbers says it. */
+function Rivals({ lines }: { lines: readonly Figure[] }) {
+  return (
+    <section className="pw-rivals" data-qa="player-rivals">
+      <p>Ihr beide</p>
+      <FigureLines lines={lines} />
+    </section>
+  );
+}
+
 /** The hands a friend shared last. Only in the lobby: at the table the window stays small enough to keep the own cards free. */
 function SharedHands({ hands }: { hands: AlbumHand[] }) {
   return (
@@ -109,6 +125,7 @@ export default function PlayerWindow({ who, name, anchor, onClose, lobby, keepCl
   const own = relationTo(name, social);
   const answer = useProfile(who, own?.relation);
   const profile = answer.kind === 'here' ? answer.profile : null;
+  const rivals = lobby && profile?.rivalry ? rivalryOf(profile.rivalry) : [];
   const at = useWindowPlace(panel, anchor, keepClear, '[data-opens-player]', onClose);
   useDialog(panel, true, onClose);
 
@@ -126,8 +143,9 @@ export default function PlayerWindow({ who, name, anchor, onClose, lobby, keepCl
       ) : answer.kind === 'unreachable' ? (
         <p className="pw-text">Die Zahlen lassen sich gerade nicht laden.</p>
       ) : (
-        <Figures profile={profile} />
+        <Figures profile={profile} inLobby={!!lobby} />
       )}
+      {!!rivals.length && <Rivals lines={rivals} />}
       {lobby && !!profile?.hands?.length && <SharedHands hands={profile.hands} />}
       {(profile?.kind === 'player' || answer.kind === 'loading') && (
         <FriendActions who={who} name={profile?.name ?? name} known={!!profile} refused={!own && profile?.relation === 'refused'} own={own} guest={status === 'guest'} lobby={lobby} onDone={onClose} />

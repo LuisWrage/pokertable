@@ -1,7 +1,8 @@
+import { NO_RIVALRY } from '../shared/social/rivalry';
 import { describe, expect, it } from 'vitest';
 import { EMPTY_CAREER } from '../shared/social/career';
 import type { Friend, PartyInvite, SocialNote } from '../shared/social/types';
-import { companionsOf, figuresOf, handName, inviteText, listNames, noteText, problemText, shareText, sortFriends } from '../src/social/socialWords';
+import { companionsOf, figuresOf, rivalryOf, handName, inviteText, listNames, noteText, problemText, shareText, sortFriends } from '../src/social/socialWords';
 
 const friend = (name: string, presence: Friend['presence'], busy = false): Friend => ({ id: name, name, rp: 0, league: null, presence, busy, inParty: false });
 const invite = (more: Partial<PartyInvite>): PartyInvite => ({ id: 'p', from: 'Mina', names: ['Mina'], table: null, duel: false, ...more });
@@ -27,6 +28,14 @@ describe('numbers of a player', () => {
   it('names the best hand as the table does', () => {
     expect(handName(['KH', 'KD', 'KS', '9C', '9D'])).toBe('Full House');
     expect(handName(['5H', '6D', '7S', '8C', '9D'])).toBe('Straße');
+  });
+});
+
+describe('how it stands between two friends', () => {
+  it('is told from your side, and only once there is something to tell', () => {
+    expect(rivalryOf(NO_RIVALRY)).toEqual([]);
+    expect(rivalryOf({ hands: 1214, won: 3, lost: 1, potBb: 84, potMine: false }).map((f) => f.value)).toEqual(['1.214', '75 %', '84 BB gegen dich']);
+    expect(rivalryOf({ ...NO_RIVALRY, hands: 3 }).at(-1)!.value).toBe('Noch keiner');
   });
 });
 
