@@ -1,7 +1,9 @@
 import { useState } from 'react';
 import { stickerById } from '../../../shared/cosmetics/loadout';
+import type { Choice, Decision } from '../../../shared/replay/decision';
 import type { ReplayFrame } from '../../../shared/replay/handReplay';
 import type { SharedHand } from '../../../shared/replay/sharedHand';
+import { fmtInt } from '../../../shared/utils/format';
 import { useEmoteBar } from '../../cosmetics/loadoutStore';
 import { visitor } from '../../replay/ownHands';
 import type { ReplayPlayer } from '../../replay/useReplay';
@@ -11,6 +13,10 @@ import HudIcon from '../hud/HudIcon';
 interface Props {
   hand: SharedHand;
   player: ReplayPlayer;
+  /** What a friend is asked on the way, null: nothing. `choice`: their answer. */
+  decision: Decision | null;
+  choice: Choice | null;
+  onChoose: (choice: Choice) => void;
   /** Stands in the place of the sentence for as long as it is set. */
   note: string | null;
   onChange: (hand: SharedHand) => void;
@@ -21,11 +27,12 @@ interface Props {
 }
 
 const MARKS: Record<ReplayFrame['mark'], string> = { preflop: 'Preflop', flop: 'Flop', turn: 'Turn', river: 'River', end: 'Ergebnis' };
+const CHOICES: Record<Choice, string> = { fold: 'Fold', check: 'Check', call: 'Call', bet: 'Bet', raise: 'Raise' };
 /** Stickers shown beside the button; the most frequent come first. */
 const SHOWN = 3;
 
 /** What happened, the way through the hand, the stickers of the friends and the way to an own game. */
-export default function ReplayDock({ hand, player, note, onChange, onPlay, asksDelete, onKeep, onDelete }: Props) {
+export default function ReplayDock({ hand, player, decision, choice, onChoose, note, onChange, onPlay, asksDelete, onKeep, onDelete }: Props) {
   const [picks, setPicks] = useState(false);
   const bar = useEmoteBar();
   const stick = async (sticker: string) => {
@@ -45,10 +52,31 @@ export default function ReplayDock({ hand, player, note, onChange, onPlay, asksD
       </div>
     );
   }
+  if (player.waits && decision) {
+    return (
+      <div className="replay-dock" data-qa="replay-question">
+        <p className="replay-sentence" role="status">Was hättest du getan?</p>
+        <div className="replay-choices">
+          {decision.options.map((o) => (
+            <button key={o} type="button" className="kd-btn is-secondary" data-qa={`choice-${o}`} onClick={() => onChoose(o)}>
+              {CHOICES[o]}
+              {o === 'call' && <span className="kd-num">{fmtInt(decision.toCall)}</span>}
+            </button>
+          ))}
+        </div>
+      </div>
+    );
+  }
+  const sharer = hand.replay.seats.find((s) => s.seat === 0)!.name;
+  // The sentence tells how the hand ends: a friend reads it when they have seen it.
+  const sentence = !decision || player.over ? hand.sentence
+    : !choice ? `${sharer} spielt diese Hand.${player.index < decision.frame ? ' Gleich entscheidest du.' : ''}`
+      : choice === decision.did ? `${CHOICES[choice]}. Das hat ${sharer} auch gemacht.`
+        : `Du: ${CHOICES[choice]}. ${sharer}: ${CHOICES[decision.did]}${decision.did === 'bet' ? ` ${fmtInt(decision.to)}` : decision.did === 'raise' ? ` auf ${fmtInt(decision.to)}` : ''}.`;
   const total = hand.stickers.reduce((sum, s) => sum + s.count, 0);
   return (
     <div className="replay-dock" data-qa="replay-dock">
-      <p className="replay-sentence" role="status">{note ?? hand.sentence}</p>
+      <p className="replay-sentence" role="status">{note ?? sentence}</p>
       {picks ? (
         <div className="replay-picks" role="group" aria-label="Sticker wählen">
           {bar.map((s) => (

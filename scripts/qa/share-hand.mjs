@@ -35,6 +35,30 @@ const covers = () => {
 /** The page without a server behind it: nobody is signed in. */
 const noServer = (page) => page.route(/\/api\/(account|challenges|social|friends)/, (r) => r.fulfill({ status: 404, json: { error: 'ACCOUNTS_OFF' } }));
 
+/** Somebody else opens the link: the hand waits at the biggest decision, asks, and only the end tells how it went. */
+async function askFriend(browser, { w, h, hand, what, id }) {
+  const page = await openPage(browser, { w, h, dpr: w > 1000 ? 1 : 2 });
+  await noServer(page);
+  await page.route('**/api/hands/**', (route) => route.fulfill({ json: hand }));
+  await page.goto(`${BASE}/hand/${SHARED_ID}`);
+  const dock = page.locator('[data-qa="replay-dock"] .replay-sentence');
+  await dock.waitFor();
+  check((await dock.textContent()) === 'Luis spielt diese Hand. Gleich entscheidest du.', `${what}: a friend is not told the end`);
+  await page.click('[data-qa="replay-river"]');
+  await page.waitForSelector('[data-qa="replay-question"]', { timeout: 15000 });
+  await settle(page, 900);
+  await shot(page, `share-hand/${id}-question`);
+  const narrow = await page.evaluate(cramped, ['[data-qa="replay-question"]', 43]);
+  check(narrow.length === 0, `${what}: the question has room ${narrow.join(', ')}`);
+  await page.locator('[data-qa^="choice-"]').first().click();
+  check(/^(Du: .+ Luis: .+|.+ Das hat Luis auch gemacht)\.$/.test(await dock.textContent()), `${what}: "${await dock.textContent()}"`);
+  await settle(page, 300);
+  await shot(page, `share-hand/${id}-answered`);
+  await page.waitForFunction((end) => document.querySelector('.replay-sentence')?.textContent === end, hand.sentence, { timeout: 20000 });
+  check(true, `${what}: the end tells the rest`);
+  await page.context().close();
+}
+
 async function playHand(browser, w, h, hidden) {
   const deck = riggedDeck([['KS', 'KC'], ['8H', '8C'], ['JS', 'TC'], ['5C', '7C'], ['4S', '3S'], hidden ? ['6H', '6S'] : ['AD', '9D']], ['KD', '6D', hidden ? '6C' : '4H', 'TS', '2D']);
   const room = await new MockRoom({ seats: 6, decks: [deck], timings: { showdownHoldMs: 60000, showWindowMs: 60000 } }).init();
@@ -126,6 +150,7 @@ async function run([w, h], hidden) {
   const narrow = await page.evaluate(cramped, ['[data-qa="replay-dock"]', touch ? 43 : 32]);
   check(narrow.length === 0, `${what}: the replay's buttons have room ${narrow.join(', ')}`);
   check((await page.evaluate(covers)) === 0, `${what}: they cover no stool and no card`);
+  if (!hidden) await askFriend(browser, { w, h, hand, what, id });
   await press('[data-qa="replay-river"]');
   await settle(page, 900);
   await press('[data-qa="replay-toggle"]');
