@@ -41,7 +41,7 @@ it('the page of a hand tells the chat what happened, a hand that is gone is the 
 });
 
 it('an invitation says who asks, what is played and how many seats are free', async () => {
-  const info = { roomCode: 'CLUB-ABC23', configured: true, hasPassword: false, mode: 'casual' as const, maxSeats: 6, seatsTaken: 2, smallBlind: 5, bigBlind: 10, startingStack: 1000, turnTimerSec: 25, handInProgress: false, host: 'Luis' };
+  const info = { roomCode: 'CLUB-ABC23', configured: true, hasPassword: false, mode: 'casual' as const, maxSeats: 6, seatsTaken: 2, smallBlind: 5, bigBlind: 10, startingStack: 1000, turnTimerSec: 25, handInProgress: false, tournament: null, host: 'Luis' };
   const asked: string[] = [];
   const open = async (path: string, more: Partial<typeof info> = {}) => {
     const url = new URL(`https://unit.invalid/room/${path}`);

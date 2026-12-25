@@ -32,6 +32,8 @@ export interface TableTimings {
   botArrivalMs: number | null;
   /** Competitive: an AFK seat is checked / folded this fast instead of waiting for the shot clock. */
   afkFastFoldMs: number;
+  /** Tournament: how long the table waits for somebody who is away or sits out. */
+  tournamentAbsentMs: number;
   /** Competitive: "Noch da?" grace period once a kick vote has a majority. */
   afkGraceMs: number;
   /** Competitive: a disconnected seat stays reserved this long before the session is settled. */
@@ -54,6 +56,7 @@ export const DEFAULT_TIMINGS: TableTimings = {
   botThinkMs: null,
   botArrivalMs: null,
   afkFastFoldMs: 250,
+  tournamentAbsentMs: 1500,
   afkGraceMs: 8000,
   reconnectGraceMs: 90_000,
   simVoteMinMs: 1200,
@@ -188,6 +191,8 @@ export interface RoomInfo {
   startingStack: number;
   turnTimerSec: number;
   handInProgress: boolean;
+  /** Null: no tournament. Once it has begun nobody can join. */
+  tournament: 'open' | 'begun' | null;
   /** Name of whoever runs a private table. Null: nobody yet, or a table with a password. */
   host: string | null;
 }

@@ -113,6 +113,7 @@ export class HandEnd {
     this.table.keptHands.add(hand, log);
     this.table.evening.afterHand(hand, log);
     this.applyPostponed();
+    this.table.tournament.afterHand(hand);
     this.table.competitive.updateAfterHand(hand);
     this.table.state.rabbitHuntCards = [];
     // Rabbit hunt is a casual feature only: competitive tables never offer it.
@@ -362,6 +363,7 @@ export class HandEnd {
 
   /** Bots who played this hand and have had enough. */
   private retireBots(finished: HandState): void {
+    if (this.table.tournament.hasBegun()) return;
     let left = 0;
     for (const id of finished.contrib.keys()) {
       const meta = this.table.players.get(id);

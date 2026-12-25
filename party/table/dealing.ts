@@ -15,6 +15,7 @@ export class Dealing {
 
   /** Once a game has started, a connected spectator or busted seat may keep watching. */
   private canDeal(eligible: number[]): boolean {
+    if (this.table.tournament.hasBegun()) return this.table.tournament.isRunning() && eligible.length >= 2 && this.table.hasAudience();
     return eligible.length >= 2 && (eligible.some((i) => !this.table.isBotSeat(i)) || (this.table.autoDeal && this.table.hasAudience()));
   }
 
@@ -23,7 +24,7 @@ export class Dealing {
     for (const seat of this.table.state.seats) {
       if (!seat) continue;
       const meta = this.table.players.get(seat.playerId);
-      if (!meta || meta.sitOutRequested || !seat.isConnected) continue;
+      if (!meta || (!this.table.tournament.isRunning() && (meta.sitOutRequested || !seat.isConnected))) continue;
       if (seat.stack <= 0) continue;
       out.push(seat.seatIndex);
     }
@@ -89,6 +90,7 @@ export class Dealing {
     this.table.clock.clear();
 
     this.table.setup.applyPendingBlinds();
+    this.table.tournament.beforeDeal(eligible.map((i) => this.table.state.seats[i]!.playerId));
     const cfg = this.table.state.config;
     const dealer = chosenDealer !== null && eligible.includes(chosenDealer) ? chosenDealer : this.nextDealer(eligible);
     const pos = computeBlindAndFirstActorSeats(eligible, dealer);

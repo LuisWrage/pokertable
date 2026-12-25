@@ -48,6 +48,7 @@ export class RoomSetup {
       startingStack: config.startingStack,
       turnTimerSec: config.turnTimerSec,
       handInProgress: this.table.hand !== null,
+      tournament: !config.tournament ? null : this.table.tournament.hasBegun() ? 'begun' : 'open',
       host: this.passwordHash === null && !this.table.isPublic() && !this.table.isCompetitive() ? this.table.players.get(this.table.host.playerId ?? '')?.name ?? null : null,
     };
   }

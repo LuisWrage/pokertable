@@ -33,6 +33,7 @@ import { Reveal } from './reveal';
 import { Seating } from './seating';
 import { Settlement } from './settlement';
 import { RoomSetup } from './setup';
+import { Tournament } from './tournament';
 import { ThreeCards } from './threeCards';
 import { TableView } from './view';
 
@@ -102,6 +103,7 @@ export class Table {
   readonly evening = new Evening(this);
   readonly handEnd = new HandEnd(this);
   readonly dealing = new Dealing(this);
+  readonly tournament = new Tournament(this);
   readonly threeCards = new ThreeCards(this);
   readonly view = new TableView(this);
   readonly messages = new Messages(this);

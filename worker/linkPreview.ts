@@ -97,8 +97,15 @@ export const dailyPage = (request: Request, assets: SiteFiles): Promise<Response
 /** Nobody waits longer for the table than this: the page itself does not need the answer. */
 const TABLE_ANSWERS_MS = 700;
 
-function invitation({ host, smallBlind, bigBlind, maxSeats, seatsTaken }: RoomInfo): Preview {
+function invitation({ host, smallBlind, bigBlind, maxSeats, seatsTaken, tournament }: RoomInfo): Preview {
   const free = maxSeats - seatsTaken;
+  if (tournament) {
+    return {
+      title: host ? `${host} lädt dich zum Pokerturnier ein` : 'Du bist zum Pokerturnier eingeladen',
+      description: tournament === 'begun' ? 'Das Turnier läuft schon. Link öffnen und zuschauen.' : `${free > 0 ? `${free} von ${maxSeats} Plätzen frei` : 'Gerade voll besetzt'}. Die Blinds steigen, wer übrig bleibt, gewinnt.`,
+      image: '/og-share.jpg',
+    };
+  }
   return {
     title: host ? `${host} lädt dich an den Pokertisch ein` : 'Du bist an den Pokertisch eingeladen',
     description: `Blinds ${smallBlind} / ${bigBlind}, ${free > 0 ? `${free} von ${maxSeats} Plätzen frei` : 'gerade voll besetzt'}. Link öffnen, Platz nehmen, spielen.`,

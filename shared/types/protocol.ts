@@ -1,4 +1,5 @@
 import type { GameMode, HandActionRecord, StakeTierId } from './economy';
+import type { LevelMinutes, TournamentState } from '../tournament/rules';
 import type { TierId } from '../competitive/tiers';
 import type { BadgeId, ChipSkinId, CosmeticLoadout, DeckId, FrameId, RimId, TableSkinId, ThrowId, TitleId, WinEffectId } from '../cosmetics/loadout';
 
@@ -36,6 +37,8 @@ export interface RoomConfig {
    * Three-card rule of a public table: before every hand the dealer chooses two or three hole cards. Absent: always two.
    */
   threeCardRule?: boolean;
+  /** A private table played as a tournament (shared/tournament/rules.ts). Fixed when the table is created. */
+  tournament?: { levelMin: LevelMinutes };
   /** "Schneller" at a private table: shorter pauses between the hands. Set by its creator, switched live by the host. */
   fastPace?: boolean;
   /**
@@ -169,6 +172,8 @@ export interface HandLogEntry {
 }
 
 export interface PublicSeatState {
+  /** Tournament: out, or its winner. */
+  place?: number;
   /** Optional cosmetic stool frame (bots and players). No inventory, strategy or account status. */
   frame?: FrameId;
   /** Rim of the stool, earned in a league (absent = hinoki). */
@@ -283,6 +288,8 @@ export interface PublicTableState {
   discard?: { deadlineTs: number | null } | null;
   /** Private tables, from the first finished hand on. */
   evening?: Evening;
+  /** Tables with `config.tournament`, from the first deal on. */
+  tournament?: TournamentState;
   /** Competitive rooms only (absent in casual rooms). */
   competitive?: CompetitiveRoomState;
 }

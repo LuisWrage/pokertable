@@ -22,6 +22,7 @@ export class Bots {
    */
   sync(): void {
     this.table.companions.review();
+    if (this.table.tournament.hasBegun()) return; // the players are set
     if (this.table.publicCasual) {
       if (!this.table.hasAudience()) { this.table.arrivals.cancel(); return; }
       if (this.table.intro && this.table.handCounter === 0 && !this.table.humanSeatedCount()) {
@@ -181,7 +182,7 @@ export class Bots {
 
   /** Recover an already empty, undealt private seat. In-hand busts retire before this point. */
   rebuyBusted(): void {
-    if (this.table.isCompetitive()) return;
+    if (this.table.isCompetitive() || this.table.tournament.hasBegun()) return;
     for (const meta of this.table.players.values()) {
       if (!meta.isBot || (meta.companion && !this.table.isPublic())) continue;
       const seat = this.table.seatOf(meta);

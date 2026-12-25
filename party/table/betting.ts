@@ -81,7 +81,8 @@ export class Betting {
     const active = this.table.state.activeSeatIndex !== null ? this.table.state.seats[this.table.state.activeSeatIndex] : null;
     const afk = Boolean(active && this.table.players.get(active.playerId)?.comp?.isAfk);
     // Competitive: an AFK seat no longer blocks the table — fast check / fold instead of the full shot clock.
-    const ms = afk ? this.table.timings.afkFastFoldMs : this.table.state.config.turnTimerSec * 1000;
+    const absent = Boolean(active && this.table.tournament.isAbsent(this.table.players.get(active.playerId)));
+    const ms = afk ? this.table.timings.afkFastFoldMs : absent ? this.table.timings.tournamentAbsentMs : this.table.state.config.turnTimerSec * 1000;
     this.table.state.turnDeadlineTs = null;
     if (active && this.table.thinksWithoutClock(this.table.players.get(active.playerId))) return;
     this.table.state.turnDeadlineTs = this.table.now() + ms;

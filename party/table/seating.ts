@@ -186,7 +186,10 @@ export class Seating {
       this.table.sendError(connId, code, message);
       return null;
     };
-    const { chairs, matchmaking } = this.table;
+    const { chairs, matchmaking, tournament } = this.table;
+    if (tournament.hasBegun()) {
+      return refuse('TOURNAMENT_BEGUN', tournament.isOver() ? 'Das Turnier ist vorbei.' : 'Das Turnier läuft schon. Du kannst zuschauen.');
+    }
     const tier = this.table.competitiveTier();
     if (tier) {
       if (!msg.competitive) return refuse('COMPETITIVE_JOIN_REQUIRED', 'Competitive-Tische startest du aus der Competitive-Lobby.');
@@ -360,6 +363,7 @@ export class Seating {
     // and no memory. Otherwise a later bot drawing the same name would show up as a duplicate "Ren" row.
     if (meta.isBot && meta.rebuyCount === 0 && remaining === meta.totalBuyIn) {
       this.ledgerOrder.delete(meta.playerId);
+      this.table.tournament.left(meta.playerId);
       return remaining;
     }
     this.departed.set(meta.playerId, {
@@ -377,6 +381,7 @@ export class Seating {
       companion: meta.companion,
     });
     this.pruneDeparted();
+    this.table.tournament.left(meta.playerId);
     this.table.betting.reviewIntroClock();
     return remaining;
   }

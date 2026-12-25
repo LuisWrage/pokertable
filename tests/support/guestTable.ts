@@ -16,7 +16,7 @@ export function deckOf(holes: string[], board: string): CardCode[] {
   return [...hands.map((h) => h[0]), ...hands.map((h) => h[1]), rest.shift()!, ...middle.slice(0, 3), rest.shift()!, middle[3], rest.shift()!, middle[4], ...rest];
 }
 
-export async function openTable({ seats = 3, stack = 200, decks = [] as CardCode[][], seed = 1 } = {}) {
+export async function openTable({ seats = 3, stack = 200, decks = [] as CardCode[][], seed = 1, tournamentMin = undefined as number | undefined } = {}) {
   const inbox = new Map<string, ServerMessage[]>();
   const shelf: Array<{ replay: HandReplay; people: string[] }> = [];
   const handShelf: HandShelf = {
@@ -32,7 +32,7 @@ export async function openTable({ seats = 3, stack = 200, decks = [] as CardCode
     timings: { showWindowMs: 100, showdownHoldMs: 100, runoutStepMs: 10, autoStartDelayMs: 10, rabbitHuntHoldMs: 100 },
     transport: { send: (conn, msg) => void inbox.set(conn, [...(inbox.get(conn) ?? []), JSON.parse(JSON.stringify(msg)) as ServerMessage]) },
   });
-  await table.configure({ smallBlind: 5, bigBlind: 10, startingStack: stack, turnTimerSec: 25, maxSeats: seats });
+  await table.configure({ smallBlind: 5, bigBlind: 10, startingStack: stack, turnTimerSec: 25, maxSeats: seats, tournamentMin });
   await table.connect('watcher');
   for (let i = 0; i < seats; i++) {
     await table.connect(`c${i}`);

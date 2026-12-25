@@ -27,7 +27,7 @@ export class Companions {
   constructor(private readonly table: Table) {}
 
   bring(names: readonly string[]): void {
-    if (this.table.isCompetitive()) return;
+    if (this.table.isCompetitive() || this.table.tournament.hasBegun()) return;
     for (const name of names) this.expected.set(nameKeyOf(name), { name, until: this.table.now() + EXPECTED_MS });
     void this.table.names.hold();
     this.review();
@@ -125,6 +125,11 @@ export class Companions {
 
   /** After a hand at a private table: who has had enough, and who needs chips. */
   afterHand(): void {
+    if (this.table.tournament.hasBegun()) {
+      // Whoever is out goes, everybody else plays to the end.
+      for (const meta of this.seated()) if (this.table.seatOf(meta)!.stack <= 0) this.getUp(meta);
+      return;
+    }
     for (const meta of this.seated()) {
       const seat = this.table.seatOf(meta)!;
       if (seat.stack + meta.pendingStackGrant > 0) {

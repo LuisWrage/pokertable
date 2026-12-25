@@ -49,11 +49,16 @@ export class HostControls {
       this.table.dealing.scheduleAutoStart();
     }
     this.table.threeCards.followPause();
+    this.table.tournament.followPause();
   }
 
   handleStartHand(connId: string): void {
     if (this.table.hand) {
       this.table.sendError(connId, 'HAND_IN_PROGRESS', 'Es läuft bereits eine Hand.');
+      return;
+    }
+    if (this.table.tournament.isOver()) {
+      this.table.sendError(connId, 'TOURNAMENT_BEGUN', 'Das Turnier ist vorbei. Eröffne die nächste Runde.');
       return;
     }
     if (this.table.state.isPaused) {
@@ -67,6 +72,10 @@ export class HostControls {
   }
 
   handleUpdateBlinds(connId: string, smallBlind: number, bigBlind: number): void {
+    if (this.table.tournament.isOn()) {
+      this.table.sendError(connId, 'TOURNAMENT_RULES', 'Im Turnier steigen die Blinds von allein.');
+      return;
+    }
     if (smallBlind < 1 || bigBlind < smallBlind || bigBlind > 2_000_000) {
       this.table.sendError(connId, 'INVALID_BLINDS', 'Ungültige Blinds (SB ≥ 1, BB ≥ SB).');
       return;
@@ -137,6 +146,10 @@ export class HostControls {
   }
 
   handleRequestRebuy(connId: string, meta: PlayerMeta, amount: number): void {
+    if (this.table.tournament.isOn()) {
+      this.table.sendError(connId, 'TOURNAMENT_RULES', 'Im Turnier gibt es keinen Nachkauf.');
+      return;
+    }
     const max = this.table.state.config.startingStack * 10;
     if (amount < 1 || amount > max) {
       this.table.sendError(connId, 'INVALID_AMOUNT', `Der Nachkauf muss zwischen 1 und ${max.toLocaleString('de-DE')} liegen.`);
