@@ -64,6 +64,7 @@ import { useBringsParty, useInvites, useShareHand, usePlayerWindow, useWornFloor
 import { arrived, comesToPlay } from '../../room/arrival';
 import { TablePlayersContext } from '../social/playerContext';
 import CompetitiveLayer, { type AfkTarget } from '../competitive/CompetitiveLayer';
+import TournamentStatus from './TournamentStatus';
 import OrbitStatus from '../competitive/OrbitStatus';
 import { CompetitiveTableContext, type CompetitiveTableApi } from '../competitive/competitiveContext';
 import ErrorBoundary from '../common/ErrorBoundary';
@@ -135,7 +136,8 @@ export default function RoomShell({ roomCode, inviteKey, navigate }: Props) {
   const { tablePlayers, playerWindow } = usePlayerWindow(roomCode, closeRanking);
 
   const myComp = competitive ? me?.competitive ?? null : null;
-  const orbitStatus = myComp ? <OrbitStatus comp={myComp} compact={mobilePortrait} /> : null;
+  const tournament = state?.tournament;
+  const cornerStatus = myComp ? <OrbitStatus comp={myComp} compact={mobilePortrait} /> : tournament ? <TournamentStatus tournament={tournament} compact={mobilePortrait || layoutMode === 'landscape'} /> : null;
   const competitiveDrawer = competitive
     ? {
         onLeaveTable: () => {
@@ -254,7 +256,7 @@ export default function RoomShell({ roomCode, inviteKey, navigate }: Props) {
   // TABLE_FULL only when the table is full.
   const openSeat = Math.max(0, state?.seats.findIndex(s => !s) ?? 0);
   // At a public table only invited people (and the host) hold a link worth sharing.
-  const hideInvite = competitive || (publicTable && !inviteKey);
+  const hideInvite = competitive || !!tournament || (publicTable && !inviteKey);
   const busted = !competitive && !!me && me.stack === 0 && !me.hasCards;
   const lost = conn.status !== 'open';
   // One tap sits down with the remembered name; without one, the dialog asks for it.
@@ -267,7 +269,11 @@ export default function RoomShell({ roomCode, inviteKey, navigate }: Props) {
     if (search.searching || lost) return;
     sitDown(seatIndex);
   };
-  const watchControls = state && (busted || (publicTable && !me)) ? (
+  const watchControls = state && tournament && (!me || me.place) ? (
+    <div className="casual-watch" role="status" data-qa="tournament-out">
+      <span>{tournament.over ? 'Das Turnier ist vorbei.' : me ? `Du bist raus: Platz ${me.place} von ${tournament.field}. Schau zu, wer gewinnt.` : 'Das Turnier läuft. Du schaust zu.'}</span>
+    </div>
+  ) : state && !tournament && (busted || (publicTable && !me)) ? (
     <WatchControls
       state={state}
       busted={busted && me}
@@ -488,7 +494,7 @@ export default function RoomShell({ roomCode, inviteKey, navigate }: Props) {
           onInvite={invite}
           onRanking={() => setRankingOpen(true)}
           onMenu={() => setLedgerOpen(true)}
-          status={orbitStatus}
+          status={cornerStatus}
           hideInvite={hideInvite}
           challengeSteps={conn.challengeSteps}
         />
@@ -500,7 +506,7 @@ export default function RoomShell({ roomCode, inviteKey, navigate }: Props) {
             emojiEvents={emojiEvents}
             emojiMuted={!stickers.on}
             showBB={showBB}
-            onEmptySeat={publicTable ? playPublic : (i) => setJoinSeat(i)}
+            onEmptySeat={tournament ? undefined : publicTable ? playPublic : (i) => setJoinSeat(i)}
             stickerOpen={stickersOpen}
             onStickerOpenChange={openStickers}
             stickerRow={stickerRow}
@@ -536,7 +542,7 @@ export default function RoomShell({ roomCode, inviteKey, navigate }: Props) {
             discardNote
           ) : me ? (
             <MobileActionDock state={state} me={me} showBB={showBB} />
-          ) : publicTable ? watchControls : !competitive ? (
+          ) : publicTable || tournament ? watchControls : !competitive ? (
             <QuickSeat seats={state.seats} onSeat={sitDown} />
           ) : null}
         </footer>
@@ -590,7 +596,7 @@ export default function RoomShell({ roomCode, inviteKey, navigate }: Props) {
         emojiEvents={emojiEvents}
         emojiMuted={!stickers.on}
         showBB={showBB}
-        onEmptySeat={publicTable ? playPublic : (i) => setJoinSeat(i)}
+        onEmptySeat={tournament ? undefined : publicTable ? playPublic : (i) => setJoinSeat(i)}
         stickerOpen={stickersOpen}
         onStickerOpenChange={setStickersOpen}
         onStickerPick={stickers.send}
@@ -618,7 +624,7 @@ export default function RoomShell({ roomCode, inviteKey, navigate }: Props) {
         copied={inviteCopied}
         onInvite={invite}
         onToggleBB={() => setShowBB((v) => !v)}
-        status={orbitStatus}
+        status={cornerStatus}
         hideInvite={hideInvite}
       />
       <TurnBanner state={state} mySeatIndex={mySeatIndex} lost={lost} challengeSteps={conn.challengeSteps} />
@@ -647,7 +653,7 @@ export default function RoomShell({ roomCode, inviteKey, navigate }: Props) {
         <MobileRankingSheet open={rankingOpen} onClose={() => setRankingOpen(false)} state={state} mySeatIndex={mySeatIndex} showBB={showBB} sheet={false} />
       )}
       {watchControls}
-      {!me && !competitive && !publicTable && (
+      {!me && !competitive && !publicTable && !tournament && (
         <p className="hud-spectator">
           Du schaust zu. Wähle einen freien Platz.
         </p>

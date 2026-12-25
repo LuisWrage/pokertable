@@ -13,6 +13,7 @@ import type {
 } from '../../../shared/types/protocol';
 import { cardBackSrc } from '../../../shared/config/assets';
 import type { RoomConnection } from '../../hooks/useRoomConnection';
+import { standingOf } from '../../tournament/standing';
 import { awaitsRebuy, requestRebuy } from '../../room/rebuy';
 import Drawer from '../common/Drawer';
 import PlayedHands from '../replay/PlayedHands';
@@ -109,6 +110,29 @@ function WinnerCards({ cards, back }: { cards: Array<CardCode | null>; back: str
   );
 }
 
+function Standing({ rows, me }: { rows: NonNullable<ReturnType<typeof standingOf>>; me?: string }) {
+  return (
+    <table className="kd-ledger" data-qa="tournament-standing">
+      <thead>
+        <tr>
+          <th>Spieler</th>
+          <th>Stack</th>
+          <th>Platz</th>
+        </tr>
+      </thead>
+      <tbody>
+        {rows.map((row) => (
+          <tr key={row.playerId} className={me === row.playerId ? 'is-me' : undefined}>
+            <td><span className="kd-ledger-name"><span className="kd-row-label">{row.name}</span></span></td>
+            <td className="kd-num">{fmtInt(row.stack)}</td>
+            <td className={row.place ? 'kd-num' : 'kd-ledger-open'}>{row.place ?? 'spielt'}</td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  );
+}
+
 export default function LedgerDrawer({ open, onClose, state, me, send, onLeave, onExitToLobby, sheet = false, extras, note, competitive, hands: own }: Props) {
   const reduce = useReducedMotion();
   const back = cardBackSrc(!!competitive);
@@ -116,13 +140,16 @@ export default function LedgerDrawer({ open, onClose, state, me, send, onLeave, 
   const pendingMine = awaitsRebuy(state, me);
   // Hero holds live cards in a running hand: leaving needs one more, inline confirmation (no window.confirm).
   const inLiveHand = !!me && isHandLive(state) && me.hasCards && (me.status === 'active' || me.status === 'allin');
+  /** In a tournament whoever gets up is out, also between two hands. */
+  const givesUp = !!me && !me.place && !!state.tournament && !state.tournament.over;
+  const asksFirst = inLiveHand || givesUp;
   const [confirmExit, setConfirmExit] = useState<'lobby' | 'seat' | null>(null);
   useEffect(() => {
-    if (!open || !inLiveHand) setConfirmExit(null);
-  }, [open, inLiveHand]);
+    if (!open || !asksFirst) setConfirmExit(null);
+  }, [open, asksFirst]);
 
   const exit = () => {
-    if (inLiveHand && !confirmExit) {
+    if (asksFirst && !confirmExit) {
       setConfirmExit('lobby');
       return;
     }
@@ -160,7 +187,7 @@ export default function LedgerDrawer({ open, onClose, state, me, send, onLeave, 
             exit={{ opacity: 0 }}
             transition={fade}
           >
-            <p className="kd-exit-question">Die Hand läuft noch. Wenn du jetzt gehst, foldest du.</p>
+            <p className="kd-exit-question">{givesUp ? 'Wenn du jetzt gehst, bist du aus dem Turnier raus.' : 'Die Hand läuft noch. Wenn du jetzt gehst, foldest du.'}</p>
             <div className="kd-grid2">
               <button type="button" className="kd-btn is-secondary" onClick={() => setConfirmExit(null)}>
                 Abbrechen
@@ -192,17 +219,19 @@ export default function LedgerDrawer({ open, onClose, state, me, send, onLeave, 
   );
 
   const rows = uniqueRows(state.ledger);
+  const standing = standingOf(state);
   const hands = log ? shownHands(log) : [];
   const showdown = !!log && log.winners.some((w) => w.handName);
   /** The ledger is settled hand by hand; chips in the pot belong to nobody yet. */
   const between = !isHandLive(state);
 
   return (
-    <Drawer open={open} title={extras ? 'Menü' : 'Abrechnung'} onClose={onClose} footer={footer} sheet={sheet}>
+    <Drawer open={open} title={extras ? 'Menü' : standing ? 'Stand' : 'Abrechnung'} onClose={onClose} footer={footer} sheet={sheet}>
       {extras}
       <section className="hud-section">
-        {extras && <h3>Abrechnung</h3>}
+        {extras && <h3>{standing ? 'Stand' : 'Abrechnung'}</h3>}
         <div className="kd-card kd-card--flush">
+          {standing ? <Standing rows={standing} me={me?.playerId} /> : (
           <table className="kd-ledger">
             <thead>
               <tr>
@@ -236,6 +265,7 @@ export default function LedgerDrawer({ open, onClose, state, me, send, onLeave, 
               ))}
             </tbody>
           </table>
+          )}
         </div>
         {!between && rows.length > 0 && <p className="kd-hint">Stand vor der laufenden Hand.</p>}
       </section>
@@ -305,7 +335,7 @@ export default function LedgerDrawer({ open, onClose, state, me, send, onLeave, 
         <section className="hud-section">
           <h3>Mein Platz</h3>
           <div className="kd-stack">
-            <button
+            {!state.config.tournament && <button
               type="button"
               // The one light button only when it is what the player needs: with chips in front, a rebuy is optional.
               className={`kd-btn ${me.stack === 0 ? 'is-primary' : 'is-secondary'} is-wide`}
@@ -313,7 +343,7 @@ export default function LedgerDrawer({ open, onClose, state, me, send, onLeave, 
               onClick={() => requestRebuy(state, me, send)}
             >
               {isPublicTable(state) ? `Bei leerem Stack ${Math.round(state.config.startingStack / state.config.bigBlind)} BB nachkaufen` : pendingMine ? 'Nachkauf angefragt' : me.isHost ? `${fmtInt(state.config.startingStack)} nachkaufen` : `Nachkauf über ${fmtInt(state.config.startingStack)} anfragen`}
-            </button>
+            </button>}
             <div className="kd-grid2 is-compact">
               <button type="button" className="kd-btn is-secondary" onClick={() => send({ type: 'seat:sitOut', sittingOut: me.status !== 'sitting_out' })}>
                 {me.status === 'sitting_out' ? 'Wieder einsteigen' : 'Aussetzen'}
@@ -321,7 +351,7 @@ export default function LedgerDrawer({ open, onClose, state, me, send, onLeave, 
               <button
                 type="button"
                 className="kd-btn is-secondary is-exit"
-                onClick={() => (inLiveHand ? setConfirmExit('seat') : leaveSeat())}
+                onClick={() => (asksFirst ? setConfirmExit('seat') : leaveSeat())}
               >
                 Platz verlassen
               </button>

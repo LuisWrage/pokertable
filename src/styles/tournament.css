@@ -1,0 +1,6 @@
+/* A tournament at the table: the next blinds beside the running ones, and who still plays. */
+.tournament-status { display: inline-flex; align-items: center; gap: 4px; margin-left: 8px; white-space: nowrap; font-size: var(--text-12); color: var(--ink-soft); }
+.tournament-status b { font-family: var(--font-mono); font-weight: 500; font-variant-numeric: tabular-nums; }
+.hud-waiting.is-result { display: flex; flex-direction: column; align-items: center; gap: 10px; }
+.hud-waiting.is-result p { font-weight: 600; color: var(--washi-bright); }
+.kd-ledger td.kd-ledger-open { font-family: var(--font-ui); font-size: var(--text-13); color: var(--ink-muted); }

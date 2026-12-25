@@ -151,6 +151,21 @@ Stände noch einmal bekommt (`shared/replay/handReplay.ts`). Abgespielt wird des
 - **Die Seite** (`src/components/replay/DailyPage.tsx`) spielt die Hand am echten Tisch bis zur Entscheidung. Es gibt nichts zu
   gewinnen und keine Serie, die reißen kann.
 
+## Turnier am privaten Tisch
+
+„Tisch erstellen“, „Spiel: Turnier“ gibt dem privaten Tisch feste Regeln (`shared/tournament/rules.ts`): alle beginnen mit 1.500 Chips,
+die Blinds steigen alle 3 oder 5 Minuten, wer keine Chips mehr hat, ist raus, der Letzte gewinnt. Mit 5 Minuten spielen sechs
+Leute ungefähr eine halbe Stunde. Der Server führt es in `party/table/tournament.ts`:
+
+- Wer bei der ersten Hand sitzt, spielt mit. Danach setzt sich niemand mehr dazu, es gibt keinen Nachkauf und keine Hand ohne Turnier.
+- Die Blinds steigen nur zwischen zwei Händen. Eine Pause hält die Uhr an.
+- Wer weg ist oder aussetzt, bekommt weiter Karten, zahlt die Blinds und foldet nach kurzer Zeit. Wer aufsteht, ist raus.
+- Verlieren zwei in derselben Hand, steht der vorne, der mehr Chips hatte.
+- `state.tournament` trägt Stufe, Uhr und Plätze. Der Browser zeigt sie neben den Blinds (`TournamentStatus.tsx`), auf dem Stuhl, im
+  Menü und im Rückblick (`src/tournament/standing.ts`). Ein Ergebnis erscheint erst, wenn die Chips beim Gewinner sind (`showdownStages.ts`).
+
+Prüfen: `node scripts/qa/tournament-local.mjs [WxH] [WxH]` gegen `npm run dev`.
+
 ## Pokerabend planen und Benachrichtigungen
 
 „Tisch erstellen“, „Beginn: Später“ eröffnet den privaten Tisch sofort und legt dazu einen Termin an (`worker/evenings.ts`).

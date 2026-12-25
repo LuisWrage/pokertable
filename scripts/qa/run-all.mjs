@@ -108,6 +108,8 @@ const CHECKS = [
   [CORE + SERVER, 'planned-evening-local', '393x852'],
   [SERVER, 'planned-evening-local', '844x390'],
   [SERVER, 'planned-evening-local', '1440x900'],
+  [CORE + SERVER, 'tournament-local'],
+  [SERVER, 'tournament-local', '844x390', '393x852'],
   [SERVER, 'notifications-local'],
   [SERVER, 'open-table-local'],
   // Alone: a public table that another check opens would be the next one offered.

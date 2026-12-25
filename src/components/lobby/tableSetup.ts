@@ -3,6 +3,7 @@
  * stay folded. The form (`TableSetupForm.tsx`) only draws it.
  */
 import presets from '../../config/lobby-presets.json';
+import { LEVELS, TOURNAMENT_STACK, type LevelMinutes } from '../../../shared/tournament/rules';
 import { tableSkinOrDefault, type TableSkinId } from '../../../shared/cosmetics/loadout';
 
 export interface StakePreset {
@@ -23,6 +24,8 @@ export interface TableSetup {
   threeCards: boolean;
   /** Private table: shorter pauses between the hands. */
   fast: boolean;
+  /** Private table: a tournament whose blinds rise every so many minutes. Null: people come, go and buy in as they like. */
+  tournament: LevelMinutes | null;
   /** Private table for another day, as the value of an input for date and time. Empty: now. */
   start: string;
   /** Chosen for this table only. Absent: the one worn in the Atelier. */
@@ -45,8 +48,20 @@ export const DEFAULT_SETUP: TableSetup = {
   isPublic: false,
   threeCards: false,
   fast: false,
+  tournament: null,
   start: '',
 };
+
+/** Minutes of a level, null at every table that is no tournament. */
+export const tournamentOf = (setup: TableSetup): LevelMinutes | null => (setup.isPublic ? null : setup.tournament);
+
+const TOURNAMENT_STAKE: StakePreset = { id: 'tournament', smallBlind: LEVELS[0][0], bigBlind: LEVELS[0][1] };
+
+/** Blinds and chips the first hand is played with: a tournament has its own. */
+export function startOf(setup: TableSetup): { stake: StakePreset; stackBB: number } {
+  if (!tournamentOf(setup)) return setup;
+  return { stake: TOURNAMENT_STAKE, stackBB: TOURNAMENT_STACK / TOURNAMENT_STAKE.bigBlind };
+}
 
 /** When a planned evening begins, null: the table is for now. */
 export const plannedStart = (setup: TableSetup): number | null => (!setup.isPublic && setup.start ? new Date(setup.start).getTime() : null);

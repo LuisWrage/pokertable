@@ -65,6 +65,7 @@ export default function AdminDrawer({ open, onClose, state, myPlayerId, send, sh
         )}
       </section>
 
+      {!state.config.tournament && <>
       <section className="hud-section">
         <h3>Blinds anpassen</h3>
         <div className="kd-blinds">
@@ -126,6 +127,7 @@ export default function AdminDrawer({ open, onClose, state, myPlayerId, send, sh
           </ul>
         )}
       </section>
+      </>}
 
       <section className="hud-section">
         <h3>Spieler</h3>

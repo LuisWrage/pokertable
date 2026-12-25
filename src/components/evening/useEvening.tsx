@@ -29,7 +29,7 @@ export function useEvening(conn: RoomConnection, navigate: Navigate, toLobby: ()
   const [waitsFor, setWaitsFor] = useState<string | null>(null);
   const [stayed, setStayed] = useState<string | null>(null);
   const others = state?.seats.filter((s) => s && s.playerId !== who && s.isConnected).length ?? 0;
-  const over = others < 2;
+  const over = state?.tournament ? state.tournament.over : others < 2;
   const recap = state && recapOf(state, over);
   const next = state?.evening?.next;
   const played = !!playerId && !!state?.ledger.some((l) => l.playerId === playerId);
@@ -48,6 +48,7 @@ export function useEvening(conn: RoomConnection, navigate: Navigate, toLobby: ()
       seats: config.maxSeats,
       timer: config.turnTimerSec,
       fast: !!config.fastPace,
+      tournament: config.tournament?.levelMin ?? null,
       tableSkin: config.tableSkinId,
     });
     send({ type: 'evening:next', code });
@@ -68,7 +69,7 @@ export function useEvening(conn: RoomConnection, navigate: Navigate, toLobby: ()
       setWho(playerId);
       if (mySeatIndex !== null) leaveSeat();
     },
-    recap: who && recap && <EveningRecap recap={recap} me={who} next={next} over={over} onNext={onNext} onLobby={toLobby} />,
+    recap: who && recap && <EveningRecap recap={recap} me={who} next={next} over={over} tournament={!!state.tournament} onNext={onNext} onLobby={toLobby} />,
     notice: !who && next && played && stayed !== next.code && (
       <Plate text={`${next.name} hat die nächste Runde eröffnet`} qa="evening-notice" onGone={() => setStayed(next.code)}>
         <button type="button" className="friend-btn" data-qa="evening-follow" onClick={() => goTo(next.code)}>

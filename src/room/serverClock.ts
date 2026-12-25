@@ -24,6 +24,7 @@ export function createServerClock() {
         turnDeadlineTs: state.turnDeadlineTs === null ? null : local(state.turnDeadlineTs),
         ...(state.dealChoice?.deadlineTs ? { dealChoice: { ...state.dealChoice, deadlineTs: local(state.dealChoice.deadlineTs) } } : {}),
         ...(state.discard?.deadlineTs ? { discard: { deadlineTs: local(state.discard.deadlineTs) } } : {}),
+        ...(state.tournament?.nextLevelAt ? { tournament: { ...state.tournament, nextLevelAt: local(state.tournament.nextLevelAt) } } : {}),
         ...(state.nextHandAt ? { nextHandAt: local(state.nextHandAt) } : {}),
         seats: state.seats.map((s) =>
           s?.competitive?.afkGraceDeadlineAt ? { ...s, competitive: { ...s.competitive, afkGraceDeadlineAt: local(s.competitive.afkGraceDeadlineAt) } } : s,

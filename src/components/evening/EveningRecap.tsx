@@ -17,6 +17,7 @@ interface Props {
   next?: { code: string; name: string };
   /** Others are still playing here: nobody is asked over to another table. */
   over: boolean;
+  tournament: boolean;
   onNext: () => Promise<void>;
   onLobby: () => void;
 }
@@ -31,7 +32,7 @@ const Cards = ({ cards }: { cards: CardCode[] }) =>
   cards.length > 0 && <div className="evening-cards">{cards.map((c) => <CardFace key={c} code={c} alt={germanCardName(c)} />)}</div>;
 
 /** A private round is over: the result, the hand of the evening, the boldest bluff, and the way into the next round. */
-export default function EveningRecap({ recap, me, next, over, onNext, onLobby }: Props) {
+export default function EveningRecap({ recap, me, next, over, tournament, onNext, onLobby }: Props) {
   const panel = useRef<HTMLDivElement>(null);
   const colors = useSuitColors();
   const [busy, setBusy] = useState<'next' | 'share' | null>(null);
@@ -40,7 +41,7 @@ export default function EveningRecap({ recap, me, next, over, onNext, onLobby }:
 
   const share = async () => {
     setBusy('share');
-    const done = await eveningPicture(recap, colors).then((picture) => sharePicture(picture, 'pokerabend.png', recap.title)).catch(() => 'failed' as const);
+    const done = await eveningPicture(recap, colors).then((picture) => sharePicture(picture, tournament ? 'turnier.png' : 'pokerabend.png', recap.title)).catch(() => 'failed' as const);
     setHelp(done === 'closed' ? null : done);
     setBusy(null);
   };
@@ -69,14 +70,14 @@ export default function EveningRecap({ recap, me, next, over, onNext, onLobby }:
             <li key={row.playerId} className={row.playerId === me ? 'is-me' : undefined}>
               <span className="evening-place">{row.place}</span>
               <span className="evening-name">{row.name}</span>
-              <span className={`evening-net${row.net > 0 ? ' is-pos' : ''}`}>{fmtSigned(row.net)}</span>
+              {row.net !== null && <span className={`evening-net${row.net > 0 ? ' is-pos' : ''}`}>{fmtSigned(row.net)}</span>}
             </li>
           ))}
         </ol>
         <div className="evening-told">
           {recap.best && (
             <section>
-              <h3>Hand des Abends</h3>
+              <h3>{tournament ? 'Hand des Turniers' : 'Hand des Abends'}</h3>
               <Cards cards={recap.best.cards} />
               <p>{recap.best.sentence}</p>
             </section>
@@ -92,7 +93,7 @@ export default function EveningRecap({ recap, me, next, over, onNext, onLobby }:
           {next && <p className="evening-asked" role="status">{next.name} hat die nächste Runde eröffnet.</p>}
           {(over || next) && button(next ? 'Zur nächsten Runde' : 'Nächste Runde mit denselben Leuten', true, () => void goOn(), 'evening-next')}
           <div className="evening-pair">
-            {button('Abend teilen', false, () => void share(), 'evening-share')}
+            {button(tournament ? 'Ergebnis teilen' : 'Abend teilen', false, () => void share(), 'evening-share')}
             {button('Zur Lobby', false, onLobby, 'evening-lobby')}
           </div>
           <p className="evening-help" role="status">{help && HELP[help]}</p>

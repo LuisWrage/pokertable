@@ -65,11 +65,13 @@ export async function eveningPicture(recap: Recap, colors: SuitColors): Promise<
         ctx.fillRect(EDGE, y - 40, WIDTH - 2 * EDGE, 2);
         ctx.font = numbers(38);
         ctx.fillStyle = ink.quiet;
-        ctx.fillText(String(row.place), EDGE, y + 22);
-        ctx.textAlign = 'right';
-        ctx.fillStyle = row.net > 0 ? ink.win : ink.text;
-        ctx.fillText(fmtSigned(row.net), WIDTH - EDGE, y + 22);
-        ctx.textAlign = 'left';
+        ctx.fillText(row.place === null ? '' : String(row.place), EDGE, y + 22);
+        if (row.net !== null) {
+          ctx.textAlign = 'right';
+          ctx.fillStyle = row.net > 0 ? ink.win : ink.text;
+          ctx.fillText(fmtSigned(row.net), WIDTH - EDGE, y + 22);
+          ctx.textAlign = 'left';
+        }
         ctx.font = words(42, 500);
         ctx.fillStyle = ink.text;
         ctx.fillText(row.name, EDGE + 64, y + 22);
@@ -78,7 +80,7 @@ export async function eveningPicture(recap: Recap, colors: SuitColors): Promise<
     }
     if (recap.best) {
       y += 44;
-      say('Hand des Abends', words(42, 600), ink.bright, 40);
+      say(recap.rows[0]?.net === null ? 'Hand des Turniers' : 'Hand des Abends', words(42, 600), ink.bright, 40);
       cards(best, CARD);
       if (!best.length) y += 24;
       say(recap.best.sentence, words(38, 400), ink.text, 52);

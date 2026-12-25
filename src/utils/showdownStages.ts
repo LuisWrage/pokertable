@@ -81,21 +81,22 @@ export function stageShowdown(prev: PublicTableState | null, next: PublicTableSt
   for (const w of log.winners) winOf.set(w.playerId, (winOf.get(w.playerId) ?? 0) + w.amount);
   const potBeforePay = Math.max(next.potTotal, log.winners.reduce((sum, w) => sum + w.amount, 0) + (log.rakeCollected ?? 0));
 
-  const unpaid = (s: PublicSeatState | null): PublicSeatState | null =>
-    s ? { ...s, stack: Math.max(0, s.stack - (winOf.get(s.playerId) ?? 0)) } : s;
+  /** Nor does a stool tell its place in the tournament before the chips are paid. */
+  const unpaid = (s: PublicSeatState | null, i: number): PublicSeatState | null =>
+    s ? { ...s, stack: Math.max(0, s.stack - (winOf.get(s.playerId) ?? 0)), place: prev.seats[i]?.place } : s;
 
   // action: the snapshot without its result. Hands, hand names and reveal counters as they were before.
   const actionSeats = next.seats.map((s, i) => {
     const p = prev.seats[i];
-    const u = unpaid(s);
+    const u = unpaid(s, i);
     if (!u || !p || p.playerId !== u.playerId) return u;
     return { ...u, holeCards: p.holeCards, shownCardIndices: p.shownCardIndices, revealSeq: p.revealSeq, lastActionLabel: p.lastActionLabel };
   });
-  const base = { ...next, potTotal: potBeforePay, lastHandLog: prev.lastHandLog, showWindowHandId: prev.showWindowHandId ?? null, canDealerRevealRemainingBoard: false };
+  const base = { ...next, tournament: prev.tournament, potTotal: potBeforePay, lastHandLog: prev.lastHandLog, showWindowHandId: prev.showWindowHandId ?? null, canDealerRevealRemainingBoard: false };
   // The street label stays as it was: at "showdown" every live hand counts as tabled, the own one included.
   const action: PublicTableState = { ...base, street: prev.street, seats: holdReturn(prev, next, actionSeats) };
   const reveal: PublicTableState = { ...base, seats: next.seats.map(unpaid) };
-  const mark: PublicTableState = { ...next, potTotal: potBeforePay, seats: next.seats.map(unpaid) };
+  const mark: PublicTableState = { ...next, tournament: prev.tournament, potTotal: potBeforePay, seats: next.seats.map(unpaid) };
 
   // The sweep ends when the last street bet has reached the pot (same clock as the chip choreography).
   const sweepEnd = motionEnd(prev, action);

@@ -6,7 +6,7 @@ import { openOwnTable } from '../../room/ownTable';
 import { saveCreateParams, type CreateParams } from '../../room/roomSession';
 import { randomCode } from '../../../shared/utils/randomCode';
 import { recordRecentRoom } from '../../utils/recentRooms';
-import { activePassword, blindsLabel, hasThreeCards, isFast, tableSkinFor, type TableSetup } from './tableSetup';
+import { activePassword, blindsLabel, hasThreeCards, isFast, startOf, tableSkinFor, tournamentOf, type TableSetup } from './tableSetup';
 
 /** `lasting`: for a planned evening. */
 export async function createTable(setup: TableSetup, lasting = false): Promise<string> {
@@ -14,15 +14,18 @@ export async function createTable(setup: TableSetup, lasting = false): Promise<s
   const inviteKey = setup.isPublic ? generateInviteKey() : undefined;
   const pw = activePassword(setup);
   const tableSkinId = tableSkinFor(setup, getLoadout().tableSkin);
+  const { stake, stackBB } = startOf(setup);
+  const tournamentMin = tournamentOf(setup);
   const rules: CreateParams = {
     creator: randomCode(16),
-    sb: setup.stake.smallBlind,
-    bb: setup.stake.bigBlind,
-    stack: setup.stackBB * setup.stake.bigBlind,
+    sb: stake.smallBlind,
+    bb: stake.bigBlind,
+    stack: stackBB * stake.bigBlind,
     timer: setup.timer,
     seats: setup.seats,
     visibility: setup.isPublic ? 'public' : 'private',
     ...(hasThreeCards(setup) ? { threeCardRule: true } : {}),
+    ...(tournamentMin ? { tournamentMin } : {}),
     ...(isFast(setup) ? { fastPace: true } : {}),
     ...(tableSkinId === DEFAULT_TABLE_SKIN ? {} : { tableSkinId }),
     ...(inviteKey ? { inviteKey } : {}),
@@ -31,6 +34,6 @@ export async function createTable(setup: TableSetup, lasting = false): Promise<s
   saveCreateParams(code, rules, lasting);
   await openOwnTable(code, rules);
   const inviteCode = inviteKey ? `${code}-${inviteKey}` : code;
-  recordRecentRoom(inviteCode, `${blindsLabel(setup.stake)} · ${setup.seats} Plätze`);
+  recordRecentRoom(inviteCode, `${tournamentMin ? 'Turnier' : blindsLabel(stake)} · ${setup.seats} Plätze`);
   return inviteCode;
 }

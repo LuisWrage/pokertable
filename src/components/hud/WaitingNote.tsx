@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import type { PublicSeatState, PublicTableState } from '../../../shared/types/protocol';
 import { roomUrl } from '../../hooks/useRoute';
+import { winnerOf } from '../../tournament/standing';
 import { hasShareSheet, shareLink } from '../../utils/shareLink';
 
 interface Props {
@@ -30,7 +31,20 @@ export default function WaitingNote({ state, me, competitive, publicTable, invit
     if (publicTable) return state.isPaused ? 'Tisch pausiert' : 'Dein Tisch ist offen, gleich setzt sich jemand dazu.';
     return 'Warte auf den Host …';
   };
-  if (!competitive && !publicTable && seated.length < 2) {
+  const winner = winnerOf(state);
+  if (winner) {
+    return (
+      <div className="hud-waiting is-bare is-result" data-qa="tournament-over">
+        <p>{winner} gewinnt das Turnier</p>
+        {onLookBack && (
+          <button type="button" className="hud-btn hud-btn--call" data-qa="waiting-look-back" onClick={onLookBack}>
+            Ergebnis ansehen
+          </button>
+        )}
+      </div>
+    );
+  }
+  if (!competitive && !publicTable && !state.tournament && seated.length < 2) {
     const share = async () => {
       const done = await shareLink({ title: 'Poker Club', url: roomUrl(inviteCode) });
       if (done === 'refused') onQr();
@@ -63,7 +77,7 @@ export default function WaitingNote({ state, me, competitive, publicTable, invit
     <div className={`hud-waiting${hostStarts ? ' is-bare' : ''}`}>
       {hostStarts ? (
         <button type="button" className="hud-btn hud-btn--call" onClick={onStart}>
-          Hand starten
+          {state.config.tournament && !state.tournament ? 'Turnier starten' : 'Hand starten'}
         </button>
       ) : (
         <p>{text()}</p>

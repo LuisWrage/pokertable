@@ -15,7 +15,7 @@ import { createTable } from './createTable';
 import JoinByCode from './JoinByCode';
 import { DEFAULT_CASUAL_PREVIEW, type CasualPreview } from './stageScene';
 import TableReady from './TableReady';
-import { DEFAULT_SETUP, plannedStart, tableSkinFor, type TableSetup } from './tableSetup';
+import { DEFAULT_SETUP, plannedStart, startOf, tableSkinFor, type TableSetup } from './tableSetup';
 import TableSetupForm from './TableSetupForm';
 import TodayList, { type TodayProps } from './TodayList';
 
@@ -54,7 +54,8 @@ export default function CasualDock({ navigate, active, name, onName, onPreview, 
   useEffect(() => { if (!active) setFinding(false); }, [active]);
 
   // The room shows the player's own table while it is being set up; otherwise the usual one.
-  const { stake, stackBB, seats } = setup;
+  const { seats } = setup;
+  const { stake, stackBB } = startOf(setup);
   const tableSkin = tableSkinFor(setup, useLoadout().tableSkin);
   const ownTable = step === 'create' || step === 'ready';
   useEffect(() => {

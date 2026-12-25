@@ -63,6 +63,14 @@ describe('showdown in phases (one server snapshot, four views)', () => {
     expect(diffSeatActions(stages[0].state, r)).toEqual([]);
   });
 
+  it('a tournament keeps its result to itself until the chips are paid', () => {
+    const over = { level: 0, nextLevelAt: null, field: 2, places: [], over: true };
+    const running = { ...over, over: false };
+    const out = { ...result, tournament: over, seats: [seat(0, { stack: 0, place: 2 }), result.seats[1]] };
+    const views = stageShowdown({ ...before, tournament: running }, out, 0)!;
+    expect(views.map((v) => [v.state.tournament?.over, v.state.seats[0]?.place])).toEqual([[false, undefined], [false, undefined], [false, undefined], [true, 2]]);
+  });
+
   it('mark: the winner is known and the pot share starts, the stack is paid one view later', () => {
     const m = stages[2].state;
     expect(m.lastHandLog?.winners[0].name).toBe('Sora');
