@@ -93,9 +93,10 @@ async function chooseSuits(id, page, qa) {
 
 /** The answer closes the question, and nothing else opens. */
 async function silent(id, page) {
+  await page.locator('.croupier-note').waitFor({ state: 'detached', timeout: 3000 }).catch(() => {});
   let spoke = '';
   for (let k = 0; k < 10 && !spoke; k++) {
-    await settle(page, 300);
+    if (k) await settle(page, 300);
     spoke = await page.evaluate(() => document.querySelector('[data-qa="croupier"]').dataset.says || (document.querySelector('.croupier-note') ? 'a note' : ''));
   }
   check(!spoke, id, `after "Fertig" he is quiet ${spoke}`);
