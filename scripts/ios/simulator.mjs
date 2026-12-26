@@ -133,7 +133,7 @@ function watchCrowd(name) {
  * the runner then has no time left for the test's taps.
  */
 function reduceMotion(phone) {
-  run('xcrun', ['simctl', 'spawn', phone.udid, 'defaults', 'write', 'com.apple.Accessibility', 'ReduceMotionEnabled', '-bool', 'true'], { log: 'reduce-motion' });
+  run('xcrun', ['simctl', 'spawn', phone.udid, 'defaults', 'write', 'com.apple.Accessibility', 'ReduceMotionEnabled', '-bool', 'true'], { log: 'reduce-motion', minutes: 1, allowFail: true });
 }
 
 async function runTests(name, tests, { still = false } = {}) {

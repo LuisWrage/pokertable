@@ -107,8 +107,8 @@ final class HandTests: ClubTestCase {
         }
     }
 
-    /// Check, else call, else fold. The turn can pass between the look and the tap, and the page ignores taps on buttons
-    /// that have only just appeared; the next look sees the table as it is then. The partner tells which moves counted.
+    /// Check, else call, else fold. The turn can pass between the look and the tap, and the page ignores taps on turn
+    /// buttons that have only just appeared; the next look sees the table as it is then. The partner tells which moves counted.
     @MainActor
     private func act(on seen: [Seen]) {
         // Floppy explains the game to a new player. His note covers no button, but he says it once and is quiet.
