@@ -209,7 +209,8 @@ await qa(mina, 'friends-open').click();
 await qa(mina, 'friend-row').first().waitFor();
 await settle(mina, 300);
 await shot(mina, `${tag}/5-friends`);
-const playing = sims.find((f) => f.plays === 'open');
+// Asked anew: the other checks play on the same server, and a private table there may have fetched somebody meanwhile.
+const playing = (await socialState(mina)).friends.find((f) => f.name !== ole.who && f.plays === 'open');
 if (playing) {
   await mina.locator('[data-qa="friend-row"]').filter({ has: mina.getByText(playing.name, { exact: true }) }).locator('[data-qa="row-watch"]').click();
   await mina.waitForURL(/\/room\/CASUAL-/).catch(() => {});
