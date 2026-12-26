@@ -70,8 +70,11 @@ export const configuredProviders = (env: ProviderEnv) => PROVIDERS.filter(p => c
 
 const callbackUrl = (origin: string, p: ProviderId) => `${origin}/api/account/oauth/${p}/callback`;
 
-/** The page of the provider where the player says yes or no. */
-export async function consentPage(env: ProviderEnv, p: ProviderId, cred: Credentials, origin: string, state: string, verifier: string): Promise<string> {
+/**
+ * The page of the provider where the player says yes or no. For the app always with a question: another app on the phone
+ * can open the same address, and without one it would be signed in before anybody saw a page.
+ */
+export async function consentPage(env: ProviderEnv, p: ProviderId, cred: Credentials, origin: string, state: string, verifier: string, forApp = false): Promise<string> {
   const spec = providerSpec(p, env.OAUTH_MOCK_BASE);
   const target = new URL(spec.authorize);
   target.searchParams.set('response_type', 'code');
@@ -79,7 +82,7 @@ export async function consentPage(env: ProviderEnv, p: ProviderId, cred: Credent
   target.searchParams.set('redirect_uri', callbackUrl(origin, p));
   target.searchParams.set('scope', spec.scope);
   target.searchParams.set('state', state);
-  target.searchParams.set('prompt', p === 'google' ? 'select_account' : 'none');
+  target.searchParams.set('prompt', p === 'google' ? 'select_account' : forApp ? 'consent' : 'none');
   if (spec.pkce) {
     target.searchParams.set('code_challenge', await pkceChallenge(verifier));
     target.searchParams.set('code_challenge_method', 'S256');

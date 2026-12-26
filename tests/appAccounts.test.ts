@@ -145,14 +145,21 @@ describe('one more way into the account', () => {
     expect(count('sessions')).toBe(1);
   });
 
-  it('without the bearer the app gets a session of the same account, and its device goes along', async () => {
+  it('a link ticket in strange hands opens nothing and adds nothing', async () => {
     const token = await signIn();
-    db.db.exec("INSERT INTO app_devices SELECT 'phone', 0, 'a:' || player_id, token_hash, 1, 1, 1, 1 FROM sessions");
-    const back = await dialog({ p: 'discord', who: 'ana-d', link: await linkTicket(token) });
-    const { body } = await app('POST', 'app/token', { code: back.searchParams.get('code'), verifier: VERIFIER });
-    expect([body.result, body.token === token]).toEqual(['verbunden', false]);
-    await app('POST', 'logout', {}, body.token);
-    expect(count('app_devices')).toBe(0);
+    const stranger = await signIn({ p: 'discord', who: 'ben' });
+    for (const bearer of [undefined, stranger]) {
+      const back = await dialog({ p: 'discord', who: 'ana-d', link: await linkTicket(token) });
+      expect((await app('POST', 'app/token', { code: back.searchParams.get('code'), verifier: VERIFIER }, bearer)).body).toEqual({ token: null, result: 'abgemeldet' });
+    }
+    expect(rows(db.db, "SELECT 1 FROM identities WHERE subject_key = 'ana-d'")).toEqual([]);
+    expect(count('sessions')).toBe(2);
+  });
+
+  it('Discord always asks when it is for the app, and never on the website', async () => {
+    const asked = async (query: string) => (await lent()(`/api/account/oauth/discord/start${query}`)).searchParams.get('prompt');
+    expect(await asked(`?app=1&challenge=${challengeOf(VERIFIER)}`)).toBe('consent');
+    expect(await asked('')).toBe('none');
   });
 
   it('refuses a provider that opens another account, and a session that ended meanwhile', async () => {

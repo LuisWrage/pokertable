@@ -83,7 +83,7 @@ export const appStart = (c: Ctx, env: ProviderEnv, url: URL, p: ProviderId): Pro
       .bind(await sha256(state), p, verifier, challenge, linked?.session ?? null, c.now + STATE_TTL_MS),
   ]);
   return new Response(null, { status: 302, headers: {
-    Location: await consentPage(env, p, cred, c.origin, state, verifier), 'Cache-Control': 'no-store', 'Set-Cookie': cookie(STATE_COOKIE, state, c.secure, STATE_TTL_MS),
+    Location: await consentPage(env, p, cred, c.origin, state, verifier, true), 'Cache-Control': 'no-store', 'Set-Cookie': cookie(STATE_COOKIE, state, c.secure, STATE_TTL_MS),
   } });
 });
 
@@ -176,15 +176,15 @@ async function enter(c: Ctx, request: Request, provider: string, identity: Ident
   if (link && !linkTo) return nobody('abgemeldet');
   const entry = await admission(c.db, c.now, provider, identity, linkTo);
   if (entry === 'vergeben') return nobody('vergeben');
-  // Whoever adds a provider is signed in already and stays in that session.
+  // Whoever adds a provider is signed in already and stays in that session. Nobody else gets one out of a link ticket.
   const own = link && (await sessionAccount(request, c.secure, c.db, c.now));
-  const stays = own && own.hash.every((byte, i) => byte === link[i]) ? own.token : null;
+  if (link && !own?.hash.every((byte, i) => byte === link[i])) return nobody('abgemeldet');
+  const stays = own?.token;
   const session = stays ? null : await newSession(c.db, entry.accountId, c.now);
   try {
     await c.db.batch([
       ...entry.stmts, ...also(entry.accountId),
       ...(session ? [session.stmt] : []),
-      ...(session && link ? [c.db.prepare('UPDATE app_devices SET session_hash = ?2 WHERE session_hash = ?1').bind(link, session.hash)] : []),
     ]);
   } catch (err) {
     // Two parallel first sign-ins of the same person: the second one loses the identity race. Try again = signed in.
