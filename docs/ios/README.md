@@ -9,8 +9,11 @@ Was es gibt und was noch fehlt:
   echte Runde gegen einen zweiten Browser. Das kostet nichts, weil das Projekt öffentlich ist
   ([Kosten bei GitHub](https://docs.github.com/en/billing/concepts/product-billing/github-actions)).
 - **Mit Apple-Mitgliedschaft:** derselbe Stand kommt über TestFlight auf dein iPhone. Wie das einmal eingerichtet wird, steht
-  in [TESTFLIGHT.md](TESTFLIGHT.md). Bis dahin weigert sich der Ablauf und nennt die Namen dessen, was fehlt.
+  in [TESTFLIGHT.md](TESTFLIGHT.md). Bis dahin weigert sich der Ablauf und nennt die Namen dessen, was fehlt. Was der
+  öffentliche App Store darüber hinaus verlangt, steht in [STORE.md](STORE.md).
 - **Bis dahin auf dem iPhone spielen:** die Seite in Safari öffnen, Teilen, "Zum Home-Bildschirm".
+
+Die App läuft auf iPhones ab iOS 16.4 (iPhone 8 und neuer).
 
 ## Wie die Teile zusammenhängen
 
@@ -32,7 +35,7 @@ Auf GitHub oben **Actions**, links **iOS**, dann den obersten Eintrag öffnen. V
 | Kompilieren für echte iPhones | Die App lässt sich für ein iPhone bauen und kennt nur den echten Server |
 | Kompilieren für den Simulator | Die Testfassung lässt sich bauen |
 | Start und Lobby | Die App startet, die Lobby erscheint, die Knöpfe reagieren |
-| Spiel über das Netz | App und zweiter Browser haben an einem echten Tisch Hände gespielt, auch nach einer Pause der App |
+| Spiel über das Netz | App und zweiter Browser haben an einem echten Tisch Hände gespielt, auch nach einer Pause der App. Eine Anmeldung über das Browserfenster von iOS bleibt nach einem Neustart bestehen |
 
 Ganz unten unter **Artifacts** liegt `ios-bilder-und-protokolle`: Bilder vom simulierten iPhone und gekürzte Protokolle, sieben
 Tage lang. Eine App zum Installieren ist absichtlich nicht dabei. Eine Simulator-App läuft auf keinem echten iPhone.
@@ -45,7 +48,8 @@ Im Ordner des Projekts, in der PowerShell. Nichts davon berührt die echte Seite
 
 | Befehl | Was passiert |
 | :--- | :--- |
-| `npx vite build --mode ios` | Baut die Seiten der App nach `dist-ios/` |
+| `npm run build:ios` | Baut die Seiten der App nach `dist-ios/` |
+| `node scripts/qa/app-local.mjs` | Spielt mit den Seiten der App gegen den eigenen Server: Tisch mit einem Browser, Verbindungsabbruch, Links, Anmeldung. Braucht `npm run dev` in einem zweiten Fenster |
 | `npx vitest run tests/iosDelivery.test.ts` | Prüft beide Abläufe und die Programme dahinter |
 | `node scripts/ios/preflight.mjs` | Sagt, welche Einstellungen für TestFlight fehlen, wenn sie als Umgebungsvariablen gesetzt sind. Zeigt nie einen Wert |
 

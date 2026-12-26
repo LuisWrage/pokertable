@@ -62,6 +62,26 @@ Challenges (`challenges/`). `shared/` kennt weder Seite noch Server, und die bei
 **4. Die Datenbank (D1, `migrations/`).** Vier Dinge liegen dort: jede fertige Hand der Competitive-Tische, die Konten,
 je Konto und Saison die Rangpunkte mit den Challenges und Zahlen, und die Freundeslisten. Private Runden werden nicht gespeichert.
 
+## Webseite und iPhone-App
+
+Beide entstehen aus demselben `src/`. Was ein Gerät anders macht, hat zwei Fassungen mit denselben Namen: `src/platform/web/` und
+`src/platform/ios/` (Anmeldung, Links, Vibration, Mitteilungen, Teilen, Verbindung). Welche gilt, entscheidet der Bau
+(`imports` in `package.json`, `--mode ios`). Im Programm der Webseite steckt deshalb nichts von der App.
+
+Die Seiten der App liegen auf dem iPhone, sie kommen also nicht von unserer Adresse. Deshalb gibt es am Server eine eigene Tür
+(`worker/appDoor.ts`): Sie lässt genau die Herkunft der App herein, tauscht deren Schlüssel gegen die normale Sitzung und
+lehnt alles andere ab. Den Schlüssel bewahrt der Schlüsselbund des iPhones auf. Für jede Verbindung zum Tisch holt die App
+eine Fahrkarte, die einmal gilt (`appTickets.ts`). Danach gelten dieselben Regeln wie für die Webseite.
+
+| Teil | Dateien |
+| :--- | :--- |
+| Anmelden aus der App, auch mit Apple | `worker/appAccounts.ts`, `worker/appleSignIn.ts`, Tabellen aus `migrations/global/0016_app.sql` |
+| Mitteilungen auf das iPhone | `worker/apns.ts`, Auswahl und Texte wie bei der Webseite |
+| Die Hülle | `ios/`, alles Weitere in [docs/ios](ios/README.md) |
+
+iOS schickt die App schlafen, ohne es der Seite zu sagen. Die App fragt den Tisch deshalb nach jeder Rückkehr nach einem
+Lebenszeichen und verbindet sich neu, wenn keines kommt (`src/room/lifeSign.ts`).
+
 ## Eine Hand, Schritt für Schritt
 
 1. Der Server mischt und gibt aus. Jeder Browser bekommt nur die eigenen Karten; die anderen sind für ihn „verdeckt“.
@@ -239,6 +259,7 @@ npx wrangler d1 execute LEDGER_DB --remote --command "SELECT count(*) AS konten,
 | Benachrichtigungen eines Geräts | Datenbank und Browser | bis sie ausgeschaltet werden oder das Gerät nicht mehr antwortet |
 | Bankroll, Sperren | **nur im Browser des Spielers** | lässt sich dort ändern, darf also nichts wert sein |
 | Platz am Tisch | Browser, als geheimer Schlüssel | damit kommt man nach einem Abbruch zurück |
+| Anmeldung in der App | Schlüsselbund des iPhones, am Server nur ihr Prüfwert | verschwindet beim Abmelden und nach einer Neuinstallation |
 
 Die Saison-Rangliste ist ausgerechnet, nicht gespeichert: `shared/competitive/seasonField.ts` lässt erfundene Spieler nach den
 echten Regeln spielen. Auch simulierte Freunde (`party/social/persona.ts`) und die Mitspieler, die öffentliche Tische füllen, sind Bots (`party/publicCrowd.ts`,
@@ -273,6 +294,8 @@ Der beste Zeitpunkt ist deshalb früh am Morgen. Rückgängig machen: `npx wrang
   Hand gehen (`handSimulation.test.ts`).
 - **Im echten Browser:** `scripts/qa/run-all.mjs`. Die meisten Prüfungen spielen gegen einen nachgestellten Tisch, die mit zwei
   Konten (`account-flow`, `friends-local`, `challenges-local` und andere) gegen die ganze Seite aus `npm run dev`.
+- **Die App:** `scripts/qa/app-local.mjs` prüft ihre Seiten im Browser, GitHub startet sie bei jedem Hochladen auf einem
+  simulierten iPhone und spielt dort eine Hand (`.github/workflows/ios.yml`).
 - **Lesbarkeit:** `scripts/qa/gallery.mjs` mit dem Wort `read` misst jede Schrift gegen das, was hinter ihr liegt.
 - **Code:** `npm run lint` findet vergessene Antworten des Servers, Unbenutztes und verbotene Wege zwischen den Ordnern.
 
