@@ -10,8 +10,8 @@ import { useHandHighlightMark } from './handHighlightContext';
 
 /**
  * - `lit` / `dim`: showdown winners' five vs the rest (dim = filter only, never opacity)
- * - `sd-hero` / `sd-opp` / `sd-both`: an opponent won the showdown: hero's hand (white), the winner's hand (red),
- *   cards in both hands (white + red double frame)
+ * - `sd-hero` / `sd-opp` / `sd-both`: an opponent won the showdown: the winner's hand (red, raised), the beaten own
+ *   hand (white, lies flat), cards in both hands (white + red double frame, raised)
  */
 export type CardLook = 'normal' | 'lit' | 'dim' | 'sd-hero' | 'sd-opp' | 'sd-both';
 
@@ -67,7 +67,7 @@ export function CardBack() {
 export default function PtCard({ code, look = 'normal', flipDelay = 0, flipDuration = REVEAL_TURN_S, handHl = false, faces3d = false, mini = false, instant = false }: Props) {
   const reduce = useReducedMotion();
   const hl = useHandHighlightMark(handHl ? code : null);
-  const winning = look === 'lit' || look === 'sd-hero' || look === 'sd-opp' || look === 'sd-both';
+  const winning = look === 'lit' || look === 'sd-opp' || look === 'sd-both';
   return (
     <div
       className={`kyoto-pcard is-${look}${winning ? ' is-winning-card' : look === 'dim' ? ' is-dimmed-by-showdown' : ''}${faces3d ? ' is-faces-3d' : ''}`}

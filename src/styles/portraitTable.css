@@ -190,8 +190,9 @@
   top: calc(var(--opp-w, 7cqw) * -0.7);
   transition: left 380ms var(--ease-glide), rotate 380ms var(--ease-glide);
 }
-.kyoto-stage.is-portrait .m-opp-card .kyoto-card { border-radius: var(--radius-fine); box-shadow: 0 3px 6px color-mix(in srgb, var(--shade) 62%, transparent); }
-.kyoto-stage.is-portrait .m-opp-cards.is-shown .kyoto-card { box-shadow: 0 3px 8px rgba(0, 0, 0, 0.5); }
+.kyoto-stage.is-portrait .m-opp-card .kyoto-card { border-radius: var(--radius-fine); }
+.kyoto-stage.is-portrait .m-opp-cards:not(.is-shown) .kyoto-card { box-shadow: 0 3px 6px color-mix(in srgb, var(--shade) 62%, transparent); }
+.kyoto-stage.is-portrait .m-opp-cards.is-shown .kyoto-pcard:not(.is-winning-card, .is-sd-hero) .kyoto-card { box-shadow: 0 3px 8px rgba(0, 0, 0, 0.5); }
 
 /* Street bets. Chips use the desktop sizes (table.css, --s) in every state: lying, flying, in the pot. A pile that
    leaves, lands or is swept therefore never changes its size or its place. The amount hangs below the chips on the

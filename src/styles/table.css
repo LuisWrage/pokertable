@@ -77,6 +77,7 @@
 .kyoto-stage .kyoto-z-hero-cards { z-index: 28; }
 .kyoto-stage .kyoto-z-hand,
 .kyoto-stage .kyoto-z-throw { z-index: 29; }
+.kyoto-stage .kyoto-z-hand-name,
 .kyoto-stage .kyoto-z-fold-hint,
 .kyoto-stage .kyoto-drag-ghost,
 .kyoto-stage .kyoto-pause,
