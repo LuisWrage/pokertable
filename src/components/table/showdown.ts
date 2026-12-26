@@ -47,7 +47,8 @@ function bestFive(cards: CardCode[]): CardCode[] {
 export function computeShowdown(state: PublicTableState, heroSeatIndex: number | null = null): ShowdownInfo {
   if (state.street !== 'showdown' && state.street !== 'waiting') return NONE;
   const log = state.lastHandLog;
-  if (!log || log.winners.length === 0) return NONE;
+  // Until the result of this hand is shown, the log still holds the hand before.
+  if (!log || log.handId !== state.handId || log.winners.length === 0) return NONE;
   if (!log.winners.some((w) => w.handName)) return NONE; // won without showdown
   const board = state.board.length >= 3 ? state.board : log.board;
   if (board.length < 3) return NONE;

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { computeShowdown, lookFor } from '../src/components/table/showdown';
 import { boxAt, placeHandName } from '../src/utils/handNamePlace';
+import { stageShowdown } from '../src/utils/showdownStages';
 import type { CardCode, PublicTableState } from '../shared/types/protocol';
 
 const BOARD: CardCode[] = ['KH', '9H', '4H', 'TS', 'TC'];
@@ -8,9 +9,9 @@ const BOARD: CardCode[] = ['KH', '9H', '4H', 'TS', 'TC'];
 /** A decided hand: hole cards per seat ('' folded), and who was paid, the biggest share first. */
 function decided(hands: (CardCode[] | '')[], paid: number[], board = BOARD): PublicTableState {
   return {
-    street: 'showdown', board,
+    handId: 'h2', street: 'showdown', board,
     seats: hands.map((cards, i) => ({ seatIndex: i, playerId: `p${i}`, status: cards ? 'active' : 'folded', holeCards: cards || null })),
-    lastHandLog: { board, winners: paid.map((i) => ({ playerId: `p${i}`, amount: 100 - i, handName: 'x' })) },
+    lastHandLog: { handId: 'h2', board, winners: paid.map((i) => ({ playerId: `p${i}`, amount: 100 - i, handName: 'x' })) },
   } as unknown as PublicTableState;
 }
 
@@ -35,6 +36,16 @@ describe('the hand somebody else wins with', () => {
   it('is not marked when the viewer wins or shares the pot', () => {
     expect(computeShowdown(decided([['AH', '3H'], ['KD', 'QC']], [0]), 0).opponent).toBeUndefined();
     expect(computeShowdown(decided([['AS', 'KD'], ['AC', 'KS']], [0, 1]), 0).opponent).toBeUndefined();
+  });
+  it('is not marked before the result of this very hand is shown', () => {
+    // Hands turn while the log still holds the hand before, which p1 won.
+    const next = decided([['AH', '3H'], ['KD', 'QC']], [0]);
+    const before = { handId: 'h1', board: BOARD, winners: [{ playerId: 'p1', amount: 50, handName: 'x' }] };
+    const prev = { ...next, street: 'river', potTotal: 0, seats: next.seats.map((s, i) => (i ? { ...s!, holeCards: null } : s)), lastHandLog: before } as unknown as PublicTableState;
+    const stages = stageShowdown(prev, { ...next, potTotal: 0 }, 0)!;
+    expect(stages.map((s) => s.phase)).toEqual(['action', 'reveal', 'mark', 'paid']);
+    expect(stages.map((s) => computeShowdown(s.state, 0).active)).toEqual([false, false, true, true]);
+    expect(stages.every((s) => !computeShowdown(s.state, 0).opponent)).toBe(true);
   });
   it('frames both hands of a shared pot in red, and the winner of a side pot in white', () => {
     const shared = computeShowdown(decided(['', ['AS', 'KD'], ['AC', 'KS']], [1, 2]), null);
