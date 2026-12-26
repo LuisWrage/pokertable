@@ -198,8 +198,6 @@
 .kc-presence-title { display: flex; align-items: center; gap: 8px; margin: 0; font-size: var(--text-16); font-weight: 700; }
 .kc-presence-text { margin: 0; font-size: var(--text-13); line-height: 1.45; color: var(--ink-dim); }
 
-.hud-spectator.kc-spectator { max-width: min(380px, 60vw); }
-
 /* ---------------------------------------------------------------- tablet / phone */
 @media (prefers-reduced-motion: reduce) {
   .kc-primary { transition: none; }

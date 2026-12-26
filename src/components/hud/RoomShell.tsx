@@ -66,6 +66,7 @@ import { useEvening } from '../evening/useEvening';
 import { useBringsParty, useInvites, useSeenByFriends, useShareHand, usePlayerWindow, useWornFloor } from './roomParts';
 import { arrived, comesToPlay } from '../../room/arrival';
 import { TablePlayersContext } from '../social/playerContext';
+import { readJoinIntent } from '../../competitive/clientSession';
 import CompetitiveLayer, { type AfkTarget } from '../competitive/CompetitiveLayer';
 import TournamentStatus from './TournamentStatus';
 import OrbitStatus from '../competitive/OrbitStatus';
@@ -152,7 +153,6 @@ export default function RoomShell({ roomCode, inviteKey, navigate }: Props) {
     : undefined;
   const competitiveLayer = compTier && state && (
     <CompetitiveLayer
-      roomCode={roomCode}
       tier={compTier}
       state={state}
       me={me}
@@ -283,6 +283,10 @@ export default function RoomShell({ roomCode, inviteKey, navigate }: Props) {
   const watchControls = state && tournament && (!me || me.place) ? (
     <div className="casual-watch" role="status" data-qa="tournament-out">
       <span>{tournament.over ? 'Das Turnier ist vorbei.' : me ? `Du bist raus: Platz ${me.place} von ${tournament.field}. Schau zu, wer gewinnt.` : 'Das Turnier läuft. Du schaust zu.'}</span>
+    </div>
+  ) : competitive && !me && !readJoinIntent(roomCode) ? (
+    <div className="casual-watch" role="status" data-qa="competitive-watch">
+      <span>Du schaust zu. Mitspielen geht nur über die Lobby.</span>
     </div>
   ) : state && !tournament && (busted || (publicTable && !me)) ? (
     <WatchControls
@@ -520,7 +524,7 @@ export default function RoomShell({ roomCode, inviteKey, navigate }: Props) {
             emojiEvents={emojiEvents}
             emojiMuted={!stickers.on}
             showBB={showBB}
-            onEmptySeat={tournament ? undefined : publicTable ? playPublic : (i) => setJoinSeat(i)}
+            onEmptySeat={tournament || competitive ? undefined : publicTable ? playPublic : (i) => setJoinSeat(i)}
             stickerOpen={stickersOpen}
             onStickerOpenChange={openStickers}
             stickerRow={stickerRow}
@@ -558,9 +562,9 @@ export default function RoomShell({ roomCode, inviteKey, navigate }: Props) {
             discardNote
           ) : me ? (
             <MobileActionDock state={state} me={me} showBB={showBB} onMoreTime={moreTime} />
-          ) : publicTable || tournament ? watchControls : !competitive ? (
+          ) : publicTable || tournament || competitive ? watchControls : (
             <QuickSeat seats={state.seats} onSeat={sitDown} />
-          ) : null}
+          )}
         </footer>
 
         {croupier}
@@ -612,7 +616,7 @@ export default function RoomShell({ roomCode, inviteKey, navigate }: Props) {
         emojiEvents={emojiEvents}
         emojiMuted={!stickers.on}
         showBB={showBB}
-        onEmptySeat={tournament ? undefined : publicTable ? playPublic : (i) => setJoinSeat(i)}
+        onEmptySeat={tournament || competitive ? undefined : publicTable ? playPublic : (i) => setJoinSeat(i)}
         stickerOpen={stickersOpen}
         onStickerOpenChange={setStickersOpen}
         onStickerPick={stickers.send}

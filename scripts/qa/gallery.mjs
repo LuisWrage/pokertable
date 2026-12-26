@@ -246,6 +246,7 @@ const SCENES = {
   'table-waiting': (ctx) => table(ctx, { fill: 0, start: false }).then((t) => t.page),
   'table-2': (ctx) => table(ctx, { seats: 2 }).then((t) => t.page),
   'table-6': (ctx) => table(ctx, { seats: 6 }).then((t) => t.page),
+  'table-ranked-watch': (ctx) => table(ctx, { hero: false, fill: 5, policy: null, room: { patch: (s) => { Object.assign(s.config, { mode: 'competitive', competitiveTierId: 'basalt' }); return s; } } }).then((t) => t.page),
   'table-9': (ctx) => table(ctx, { seats: 9 }).then((t) => t.page),
   /** Every league rim around one table, one with a frame and one with a badge on top. */
   'table-rims': async (ctx) => {

@@ -60,7 +60,7 @@ export function todayRows({ table, friends, progress, guest, hand, weekSeen, eve
   const last = table && lastRow(table);
   // A round that goes on without you comes first, an empty table can wait.
   if (last && table.seatsTaken) rows.push(last);
-  const playing = sortFriends(friends).filter((f) => f.plays === 'open');
+  const playing = sortFriends(friends).filter((f) => f.plays);
   if (playing.length) {
     const goal: TodayRow['goal'] = playing.length === 1 ? { watch: playing[0].id } : { view: 'freunde' };
     rows.push({ id: 'watch', text: `${someNames(playing)} ${playing.length === 1 ? 'spielt' : 'spielen'} gerade`, way: 'Zuschauen', goal });

@@ -124,6 +124,35 @@ await ole.locator('[data-qa="seat"].is-hero, .kyoto-hero-anchor [data-qa="seat"]
 await settle(mina, 600);
 check((await seats(mina).count()) === 2, 'one tap later both play');
 
+// ---- one plays Competitive, the other one looks on and gets no chair ----
+await Promise.all([mina.goto(`${BASE}/`), ole.goto(`${BASE}/`)]);
+await settle(mina, 900);
+await qa(mina, 'mode-competitive').click();
+await qa(mina, 'competitive-start').click();
+await mina.waitForURL(/\/room\/COMP-/);
+const ranked = mina.url();
+await seats(mina).first().waitFor();
+await qa(ole, 'friends-open').tap();
+await shows(ole.getByText('Spielt Competitive'), 'the list says that the friend plays Competitive');
+await qa(ole, 'row-watch').tap();
+await ole.waitForURL(/\/room\/COMP-/, { timeout: 9000 }).catch(() => {});
+check(ole.url() === ranked, 'and leads to that table');
+await shows(qa(ole, 'competitive-watch'), 'where one is told how to play oneself');
+await shows(ole.locator('[data-qa="seat"]', { hasText: mina.who }), 'the friend sits there');
+await settle(ole, 1200);
+check((await qa(ole, 'empty-seat').count()) + (await qa(ole, 'quick-seat').count()) === 0, 'and no chair is offered');
+await shot(ole, `${tag}/3d-watching-competitive-phone`);
+await mina.locator('[data-hud="ledger"], [data-qa="ledger"], [aria-label="Abrechnung öffnen"]').first().click();
+await mina.getByRole('button', { name: /Platz verlassen|Tisch verlassen/ }).first().click();
+await qa(mina, 'competitive-leave').click();
+await qa(mina, 'competitive-summary').waitFor();
+await settle(mina, 3500);
+await qa(mina, 'summary-continue').click();
+await mina.goto(ranked);
+await shows(qa(mina, 'competitive-watch'), 'whoever has left can look on as well');
+await settle(mina, 1500);
+check(mina.url() === ranked, 'and stays');
+
 // ---- back in the lobby: invited, followed to the table, seated ----
 await Promise.all([mina.goto(`${BASE}/`), ole.goto(`${BASE}/`)]);
 await settle(mina, 900);

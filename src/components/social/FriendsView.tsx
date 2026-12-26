@@ -74,7 +74,7 @@ function FriendRow({ friend: f, state, navigate, onOpen }: { friend: Friend; sta
   return (
     <Row id={f.id} name={f.name} rp={f.rp} league={f.league} sub={sub} onOpen={onOpen}>
       {(ask, busy) =>
-        f.plays === 'open' ? (
+        f.plays ? (
           <button type="button" className="friend-btn" data-qa="row-watch" disabled={busy} onClick={() => ask(() => watchFriend(f.id, navigate))}>
             Zuschauen
           </button>

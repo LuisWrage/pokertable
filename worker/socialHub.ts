@@ -344,14 +344,14 @@ export class SocialHub extends DurableObject<HubEnv> {
 
   private async tableOf(account: string): Promise<string | null> {
     const tables = new Set(this.pages(account).flatMap((ws) => (ws.deserializeAttachment() as Page).table ?? []));
-    for (const table of tables) if (playsAt(table) === 'open' && (await this.sitsAt(table, account))) return table;
+    for (const table of tables) if (playsAt(table) && (await this.sitsAt(table, account))) return table;
     return null;
   }
 
   /** The public round a simulated player sits in. One who plays without a room of ours gets a chair in a new one. */
   private async roundWith(name: string): Promise<string | null> {
     const [{ holder, plays }] = await this.directory.whereabouts([name]);
-    if (plays !== 'open') return null;
+    if (!plays) return null;
     if (holder && (await (await this.room(holder)).hosts(name))) return holder;
     const round = await this.directory.openRound(name, holder);
     if (round) await (await this.room(round)).expectRegular(name);

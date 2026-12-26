@@ -203,6 +203,8 @@ export class Seating {
         if (account.rp < tier.unlockRp) return refuse('TIER_LOCKED', `${tier.name} ist ab ${tier.unlockRp.toLocaleString('de-DE')} RP freigeschaltet.`);
         if (this.table.challenges.isSeated(account.id)) return refuse('ACCOUNT_SEATED', 'Dein Konto sitzt schon an diesem Tisch.');
       }
+      // Friends who look on know the code of the table. A chair comes from the matchmaker alone.
+      if ((matchmaking.listener || this.table.codePool) && !msg.matchReservationId) return refuse('COMPETITIVE_JOIN_REQUIRED', 'Einen Platz bekommst du über Competitive in der Lobby.');
     }
     // The chair the matchmaker held for this person.
     const held = msg.matchReservationId

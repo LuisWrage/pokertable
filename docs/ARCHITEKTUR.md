@@ -127,8 +127,9 @@ Ein Tipp auf einen Hocker, einen Namen in der Rangliste oder einen Freund öffne
   Punkte gibt es dafür keine. Die Zahlen stehen in der Zeile des Freundes: Sie beginnen mit der Freundschaft und enden mit ihr.
 - **Zuschauen**: Sitzt ein Freund an einem Tisch, meldet seine Seite den Tischcode an `worker/socialHub.ts`. Die Freunde
   erfahren nur, dass er spielt. Erst beim Tipp auf „Zuschauen“ fragt der Server am Tisch nach, ob er wirklich dort sitzt, und
-  nennt den Code, ohne Einladungsschlüssel. Ein Tisch mit Passwort fragt danach. Competitive-Tische und die
-  Einführungsrunde sind ausgenommen. Ein simulierter Freund, der „gerade spielt“ und noch in keinem unserer Räume sitzt,
+  nennt den Code, ohne Einladungsschlüssel. Ein Tisch mit Passwort fragt danach. An einem Competitive-Tisch
+  schaut man nur zu: Einen Platz gibt dort allein die Tischsuche (`chooseChair` in `party/table/seating.ts`), und Zuschauer
+  halten den Tisch nicht am Laufen. Die Einführungsrunde ist ausgenommen. Ein simulierter Freund, der „gerade spielt“ und noch in keinem unserer Räume sitzt,
   bekommt dafür einen Platz in einer neuen öffentlichen Runde (`openRound` in `worker/matchDirectory.ts`).
 - **Eine Party** (`party/social/parties.ts`) hat eine Person, die führt. Sitzt sie an einem Tisch, kommen die anderen nach.
   An Competitive-Tische kommt keine Party mit, dort dürfen Freunde nicht zusammen sitzen. „Herausfordern“ ist eine Party

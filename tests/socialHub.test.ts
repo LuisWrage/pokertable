@@ -540,7 +540,7 @@ describe('looking on at the table of a friend', () => {
     expect((await friend('ana', 'ben')).plays).toBeNull();
   });
 
-  it('stays away from Competitive and from the round in which somebody learns the game', async () => {
+  it('leads to a Competitive table too, but not to the round in which somebody learns the game', async () => {
     await befriend('ana', 'ben');
     const ben = await page('ben');
     const { id } = await friend('ana', 'ben');
@@ -548,8 +548,18 @@ describe('looking on at the table of a friend', () => {
       room(table).taken.add('ben');
       await goesTo(ben, table);
       expect(await friend('ana', 'ben')).toMatchObject({ presence: 'table', plays });
-      expect(await post('friends/watch', 'ana', { id })).toMatchObject({ error: 'NOT_PLAYING' });
+      expect(await post('friends/watch', 'ana', { id })).toMatchObject(plays ? { table } : { error: 'NOT_PLAYING' });
     }
+  });
+
+  it('finds a simulated friend at a Competitive table', async () => {
+    await befriendListed('ana', other);
+    around[other] = 'table';
+    held.set(other, 'COMP-BASALT-MP234567');
+    room('COMP-BASALT-MP234567').regulars.add(other);
+    const { id, plays } = await friend('ana', other);
+    expect(plays).toBe('ranked');
+    expect(await post('friends/watch', 'ana', { id })).toMatchObject({ table: 'COMP-BASALT-MP234567' });
   });
 
   it('finds a simulated friend in their round, or in a new one when they sit in none', async () => {

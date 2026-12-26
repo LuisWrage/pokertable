@@ -47,11 +47,11 @@ describe('Heute', () => {
 
   it('offers to look on where friends play: straight to the table of one, to the list with more', () => {
     const plays = (name: string, at: Friend['plays']) => ({ ...friend(name, 'table'), plays: at });
-    expect(todayRows({ ...nothing, friends: [plays('Mina', 'open'), plays('Jo', 'ranked'), friend('Li', 'table'), friend('Ben', 'online')] }).map(({ text, way, goal }) => [text, way, goal])).toEqual([
+    expect(todayRows({ ...nothing, friends: [plays('Mina', 'open'), friend('Li', 'table'), friend('Ben', 'online')] }).map(({ text, way, goal }) => [text, way, goal])).toEqual([
       ['Mina spielt gerade', 'Zuschauen', { watch: 'Mina' }],
       ['Ben ist online', 'Einladen', { view: 'freunde' }],
     ]);
-    expect(todayRows({ ...nothing, friends: [plays('Mina', 'open'), plays('Jo', 'open')] })[0]).toMatchObject({ text: 'Jo und Mina spielen gerade', goal: { view: 'freunde' } });
+    expect(todayRows({ ...nothing, friends: [plays('Mina', 'open'), plays('Jo', 'ranked')] })[0]).toMatchObject({ text: 'Jo und Mina spielen gerade', goal: { view: 'freunde' } });
   });
 
   it('names two friends and counts the rest', () => {

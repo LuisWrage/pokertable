@@ -8,7 +8,7 @@ import type { Rivalry } from './rivalry';
 /** `online`: around and free. `table`: sits in a round right now. */
 export type Presence = 'online' | 'table' | 'offline';
 
-/** The table somebody sits at. `open`: friends may look on. `ranked`: Competitive, where friends keep apart. */
+/** The table somebody sits at. Friends may look on at both, a free seat is theirs only at an `open` one. `ranked`: Competitive. */
 export type Plays = 'open' | 'ranked';
 
 /** `asked`: you did, no answer yet. `asks`: they did. */
