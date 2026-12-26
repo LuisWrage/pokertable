@@ -79,15 +79,22 @@ final class HandTests: ClubTestCase {
             field.typeText("\(HandTests.player)\n")
         }
         try see(ownSeat, "the own seat", within: 20)
+        // iOS may zoom into a field; then the ends of the table's top line stand outside the screen.
+        try canBeTapped(button("Menü öffnen"), "the menu of the table after typing a name", within: 15)
         photograph("Sat down")
     }
 
     /// Checks and calls until more than `finished` hands are over and new cards lie on the table.
     @MainActor
     private func playUntilNextHand(after finished: Int) throws {
+        var photographed = false
         try wait(240, for: "hand \(finished + 1) is over and the next one is dealt") {
             let state = try self.partner.state()
             if state.hands > finished && state.phase == "preflop" && self.inHand { return true }
+            if !photographed && self.button("Fold").exists {
+                self.photograph("Own turn")
+                photographed = true
+            }
             self.act()
             return false
         }

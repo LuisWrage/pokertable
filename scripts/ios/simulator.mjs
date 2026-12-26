@@ -9,6 +9,7 @@
  */
 import { spawn } from 'node:child_process';
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import { appProblems } from './app.mjs';
 import { LOCAL_SERVER, publicSite } from './pages.mjs';
@@ -17,6 +18,7 @@ import { fail, note, read, redact, REPORT, ROOT, run, started, trimLog, WORK } f
 const PROJECT = ['-project', 'ios/App/App.xcodeproj', '-scheme', 'App'];
 const BUILD = path.join(WORK, 'DerivedData');
 const PARTNER = 'http://localhost:7788';
+const CALM_MS = 5 * 60_000;
 
 /**
  * An iPhone of the newest iOS on this runner: the plain model if there is one, any other iPhone else.
@@ -83,9 +85,28 @@ function savePictures(result, name) {
   }
 }
 
-function runTests(name, tests) {
+/** How busy the computer is, for the log: a test that ran out of time reads differently on a crowded one. */
+function crowd() {
+  const [load] = os.loadavg();
+  const swap = read('sysctl', ['-n', 'vm.swapusage']).replace(/\s+/g, ' ');
+  const [, ...programs] = read('ps', ['-Aro', 'pcpu,rss,comm']).split('\n');
+  const top = programs.slice(0, 4).map((line) => {
+    const [cpu, kb, ...file] = line.trim().split(/\s+/);
+    return `${path.basename(file.join(' '))} ${Math.round(Number(cpu))} % ${Math.round(Number(kb) / 1024)} MB`;
+  });
+  return `Last ${load.toFixed(1)} auf ${os.cpus().length} Kernen, Auslagerung ${swap}; ${top.join(', ')}`;
+}
+
+/** A simulator that has just started sorts itself for minutes; tests that begin meanwhile fail for its sake. */
+async function calm() {
+  for (const end = Date.now() + CALM_MS; Date.now() < end && os.loadavg()[0] > os.cpus().length; ) await new Promise((r) => setTimeout(r, 5000));
+  console.log(`Vor dem Test: ${crowd()}`);
+}
+
+async function runTests(name, tests) {
   const phone = iphone();
   if (!run('xcrun', ['simctl', 'bootstatus', phone.udid, '-b'], { log: `boot-${name}`, minutes: 8, allowFail: true })) return 'der Simulator startet nicht';
+  await calm();
   const result = path.join(WORK, `${name}.xcresult`);
   fs.rmSync(result, { recursive: true, force: true });
   const green = run('xcodebuild', [
@@ -93,23 +114,25 @@ function runTests(name, tests) {
     '-test-timeouts-enabled', 'YES', '-maximum-test-execution-time-allowance', '900', `-only-testing:AppUITests/${tests}`, 'test-without-building',
   ], { log: `test-${name}`, minutes: 30, allowFail: true });
   if (!fs.existsSync(result)) return 'Xcode hat kein Ergebnis hinterlassen';
+  console.log(`Nach dem Test: ${crowd()}`);
   savePictures(result, name);
   const summary = JSON.parse(read('xcrun', ['xcresulttool', 'get', 'test-results', 'summary', '--path', result, '--compact']));
+  for (const { testName, failureText } of summary.testFailures ?? []) console.log(`${testName}: ${redact(failureText ?? '')}`);
   return testProblem(summary) ?? (green ? null : 'xcodebuild meldet einen Fehler');
 }
 
-function start() {
-  const wrong = runTests('lobby', 'LobbyTests');
+async function start() {
+  const wrong = await runTests('lobby', 'LobbyTests');
   if (wrong) fail(`Start der App (LobbyTests): ${wrong}.`);
   note('Start und Lobby (LobbyTests): bestanden');
 }
 
 /** A server of this machine; its log becomes part of the report when it stops. */
-function serve(name, script, extra = {}) {
+function serve(name, ...command) {
   const file = path.join(WORK, `${name}.log`);
   fs.mkdirSync(WORK, { recursive: true });
   const out = fs.openSync(file, 'w');
-  const child = spawn(process.execPath, [script], { cwd: ROOT, env: { ...process.env, ...extra }, stdio: ['ignore', out, out] });
+  const child = spawn(process.execPath, command, { cwd: ROOT, stdio: ['ignore', out, out] });
   const gone = new Promise((resolve) => child.on('exit', resolve));
   return {
     child,
@@ -135,15 +158,15 @@ async function network() {
   const running = [];
   let wrong = null;
   try {
-    running.push(serve('server', 'scripts/dev.mjs'));
+    running.push(serve('server', 'scripts/dev.mjs', '--built'));
     if (!(await answers(running[0], `${LOCAL_SERVER}/`, 120))) wrong = 'der Server auf dem Runner antwortet nicht';
     else {
       running.push(serve('partner', 'scripts/ios/partner.mjs'));
       if (!(await answers(running[1], `${PARTNER}/state`, 60))) wrong = 'der Browser des zweiten Spielers startet nicht';
       else {
-        const hand = runTests('hand', 'HandTests');
+        const hand = await runTests('hand', 'HandTests');
         console.log(`Zweiter Spieler am Ende: ${await fetch(`${PARTNER}/state`).then((r) => r.text(), () => 'keine Antwort')}`);
-        const account = runTests('account', 'AccountTests');
+        const account = await runTests('account', 'AccountTests');
         wrong = [hand && `HandTests: ${hand}`, account && `AccountTests: ${account}`].filter(Boolean).join('; ') || null;
       }
     }

@@ -73,11 +73,12 @@ async function play(now) {
 async function join(code) {
   await visit?.page.context().close();
   refused = null;
-  // Small and calm: the simulator beside it needs the computer.
+  // Small, calm and without pictures: the simulator beside it needs the computer.
   const page = await openPage(browser, { w: 1024, h: 640, touch: false, floppy: 'off', reducedMotion: 'reduce' });
   const now = { page, table: null, moves: 0, returns: 0, error: null };
   visit = now;
   listen(now);
+  await page.route(/\.(?:png|webp|jpe?g|svg|mp3)$/, (route) => route.abort());
   await page.addInitScript((name) => localStorage.setItem('pokerclub:name', name), NAME);
   await page.goto(`${SITE}/room/${code}`);
   await page.locator('[data-qa="empty-seat"]:visible').first().click({ timeout: 20_000 });
