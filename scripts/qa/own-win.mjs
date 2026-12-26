@@ -58,7 +58,7 @@ async function play([w, h]) {
     if (winner) {
       for (const end = Date.now() + 15000; room.state().handId === handId && Date.now() < end; ) { await room.advance(500); await page.waitForTimeout(100); }
       // The marks of the hand before are gone before the count starts again.
-      await settle(page, 600);
+      await page.waitForFunction(() => !document.querySelector('.is-sd-opp, .is-sd-both, [data-qa="winning-hand"]'), null, { timeout: 5000 });
       await page.evaluate(() => Object.assign(window.seen, { red: 0, name: 0, frames: 0 }));
     }
   }
