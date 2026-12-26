@@ -1,6 +1,5 @@
 import { AnimatePresence, motion } from 'framer-motion';
 import { useCallback, useEffect, useMemo, useRef, type ReactNode, type RefObject } from 'react';
-import { EMBLEM_SRC } from '../../../shared/config/assets';
 import { stickerById } from '../../../shared/cosmetics/loadout';
 import type { CardCode, PublicTableState } from '../../../shared/types/protocol';
 import { fmtOnTable } from '../../../shared/utils/format';
@@ -270,7 +269,6 @@ export default function MobilePortraitTable({
           <img className="m-table-piece is-top" src={table.art.top} onError={table.onError} alt="" draggable={false} style={{ height: `${TABLE_CORNER.ry}cqw` }} />
           <img className="m-table-piece is-bottom" src={table.art.bottom} onError={table.onError} alt="" draggable={false} style={{ height: `${TABLE_CORNER.ry}cqw` }} />
           <span className="m-table-light" />
-          <img className="m-table-emblem" src={EMBLEM_SRC} alt="" draggable={false} />
           {heroWinLabel && <span key={`rim-${heroWinLabel.id}`} className="m-table-jade" />}
         </div>
 

@@ -112,16 +112,6 @@
   height: auto;
   filter: drop-shadow(0 28px 46px rgba(0, 0, 0, 0.77)) drop-shadow(0 6px 12px rgba(0, 0, 0, 0.55));
 }
-.kyoto-stage .kyoto-felt-watermark {
-  position: absolute;
-  left: 50%;
-  top: 49%;
-  width: 15%;
-  transform: translate(-50%, -50%);
-  opacity: 0.065;
-  mix-blend-mode: soft-light;
-  pointer-events: none;
-}
 
 /* ---------- Board slots ---------- */
 .kyoto-stage .kyoto-board {
