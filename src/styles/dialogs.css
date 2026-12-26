@@ -14,6 +14,8 @@
   padding: 16px;
   background: var(--scrim);
 }
+/* A question from outside the table comes over whatever window is open there. */
+.hud-modal-scrim.is-on-top { z-index: var(--layer-alarm); }
 .hud-modal {
   max-height: 100%;
   overflow-y: auto;

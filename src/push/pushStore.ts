@@ -52,6 +52,10 @@ function get(): PushState {
       set(now());
       void introduce();
     });
+    // What the server could not be told last time.
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'visible') void introduce();
+    });
   }
   return state;
 }

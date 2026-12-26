@@ -14,7 +14,7 @@ export default function LinkQuestion({ toTable, onGo, onStay }: Props) {
   const titleId = useId();
   useDialog(panel, true, onStay);
   return (
-    <div className="hud-modal-scrim" onClick={onStay}>
+    <div className="hud-modal-scrim is-on-top" onClick={onStay}>
       <div className="hud-modal" role="dialog" aria-modal="true" aria-labelledby={titleId} ref={panel} tabIndex={-1} onClick={(e) => e.stopPropagation()} data-qa="link-question">
         <h2 className="hud-modal-title" id={titleId}>{toTable ? 'Zum anderen Tisch wechseln?' : 'Diesen Tisch verlassen?'}</h2>
         <p className="hud-note">Der Link führt von diesem Tisch weg. Eine laufende Hand geht ohne dich weiter.</p>
