@@ -110,8 +110,8 @@
   .lc-scale { flex: 1 1 168px; width: auto; min-width: 168px; }
   .lc-hero-play .lc-cta { flex: none; min-width: 148px; }
 }
-/* Between the notch and the other edge the line is shorter than the screen: the room between the words gives way, so
-   that "Name wählen" stays whole. */
+/* Between the notch and the other edge the line is shorter than the screen: the room between the words gives way, the
+   words themselves stay whole down to a line of 700px. */
 @media (max-height: 520px) and (orientation: landscape) {
   @container lobby-top (max-width: 780px) {
     .lc-top { column-gap: 8px; }
