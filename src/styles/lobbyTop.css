@@ -120,5 +120,8 @@
   .lc-nav { grid-row: 2; grid-column: 1 / -1; justify-self: stretch; justify-content: space-between; gap: 8px; }
   .lc-nav-item { padding: 8px 4px; }
   .lc-status { gap: 12px; }
+}
+/* An iPhone zooms into any field below 16px and the page stays zoomed. */
+@media (pointer: coarse), (max-width: 900px) {
   .lc-name-edit { font-size: var(--text-16); }
 }

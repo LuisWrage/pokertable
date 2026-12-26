@@ -177,6 +177,11 @@
 }
 .lc-set-input.lc-num { font-family: var(--font-mono); font-size: var(--text-13); color: var(--ink-dim); }
 .lc-set-input::placeholder { color: var(--lc-dim); }
+/* An iPhone zooms into any field below 16px and the page stays zoomed. */
+@media (pointer: coarse), (max-width: 767px) {
+  .lc-set-input,
+  .lc-set-input.lc-num { font-size: var(--text-16); }
+}
 .lc-set:focus-within:has(.lc-set-input) { border-bottom-color: var(--lc-line); }
 
 .lc-stepper { flex: 1 1 0; display: grid; grid-template-columns: 48px minmax(0, 1fr) 48px; align-items: center; min-width: 0; }
@@ -257,9 +262,6 @@
   .lc-setup-body { flex: 0 1 auto; gap: 14px; padding: 0; border-left: 0; }
   .lc-setup-actions.is-pair .lc-ghost { flex: 1 1 0; height: 48px; font-size: var(--text-15); }
   .lc-set { min-height: 48px; }
-  /* iOS zooms into any field below 16px. */
-  .lc-set-input,
-  .lc-set-input.lc-num { font-size: var(--text-16); }
 }
 /* A short phone keeps its table: one line of today is enough. */
 @media (max-width: 767px) and (max-height: 759px) and (orientation: portrait) {

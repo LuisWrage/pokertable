@@ -25,6 +25,7 @@ const CHECKS = [
   [CORE, 'session-state'],
   [CORE, 'connection-state', '393x852,1366x768'],
   [CORE, 'bet-input'],
+  [CORE, 'fields'],
   ['', 'accept-turn', '393x852,402x874,852x393,874x402', '2,4,6,8,9'],
   ['', 'accept-turn', 'all', '6,9'],
   [CORE, 'accept-turn', '360x740,844x390', '9'],
