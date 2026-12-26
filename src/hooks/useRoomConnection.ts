@@ -121,12 +121,13 @@ const JOIN_REFUSED_ERRORS = new Set([
 const NAME_ERRORS = new Set(['NAME_TAKEN', 'INVALID_NAME']);
 
 /**
- * What may be said once a lost connection is back: it means the same then, or it names its hand and turn, so the server
- * turns it away when it comes too late. Everything else belongs to its moment: a pause, a kick, a throw.
+ * What may be said once a lost connection is back: it means the same then, or the server turns it away when its hand or
+ * turn is over. Of each kind only the last counts: whoever taps Call and then Fold wants to fold. Everything else belongs
+ * to its moment: a pause, a throw, more time to think.
  */
 const MAY_WAIT: ReadonlySet<ClientMessage['type']> = new Set([
   'seat:leave', 'hand:list', 'cosmetics:equip', 'evening:next',
-  'game:action', 'game:showCards', 'game:discard', 'game:moreTime', 'table:runTwice',
+  'game:action', 'game:showCards', 'game:discard', 'table:runTwice',
 ]);
 
 type JoinMessage = Extract<ClientMessage, { type: 'seat:join' }>;
@@ -149,13 +150,17 @@ export function useRoomConnection(roomCode: string, inviteKey?: string): RoomCon
   const socketRef = useRef<PartySocket | null>(null);
   /** The seat request that has no answer yet. */
   const wantedSeat = useRef<JoinMessage | null>(null);
+  /** Said while the line was down, by kind. */
+  const unsaid = useRef(new Map<ClientMessage['type'], ClientMessage>());
   const counter = useRef(0);
   /** Hands on their way to a link: who waits for the answer. */
   const sharing = useRef(new Map<string, (id: string | null) => void>());
 
   const send = useCallback((msg: ClientMessage) => {
     const socket = socketRef.current;
-    if (socket && (socket.readyState === socket.OPEN || MAY_WAIT.has(msg.type))) socket.send(JSON.stringify(msg));
+    if (!socket) return;
+    if (socket.readyState === socket.OPEN) socket.send(JSON.stringify(msg));
+    else if (MAY_WAIT.has(msg.type)) unsaid.current.set(msg.type, msg);
   }, []);
 
   const shareHand = useCallback<ShareHand>((handId, own) => new Promise((done) => {
@@ -181,6 +186,7 @@ export function useRoomConnection(roomCode: string, inviteKey?: string): RoomCon
     setKeptHands([]);
     setPlayerId(loadSession(roomCode)?.playerId ?? null);
     wantedSeat.current = null;
+    unsaid.current.clear();
 
     let hasOpened = false;
     /** Last thing the server said before it closed the connection. */
@@ -212,6 +218,8 @@ export function useRoomConnection(roomCode: string, inviteKey?: string): RoomCon
       if (!hasOpened) setStatus('open');
       hasOpened = true;
       lastError = null;
+      for (const msg of unsaid.current.values()) socket.send(JSON.stringify(msg));
+      unsaid.current.clear();
       const sess = loadSession(roomCode);
       if (wantedSeat.current) {
         socket.send(JSON.stringify(wantedSeat.current));

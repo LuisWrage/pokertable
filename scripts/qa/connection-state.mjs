@@ -70,7 +70,7 @@ const scenes = {
     check(await until(async () => /am Zug/.test(await line()), 12_000), `${id} back at the table it names the turn again (${await line()})`);
   },
 
-  /** A move made while the line is down arrives with the line; what belongs to the moment does not. */
+  /** A move made while the line is down arrives with the line: the last one, if there were two. */
   async 'move while away'({ page, id }) {
     const room = await new MockRoom({ seats: 2 }).init();
     await room.attach(page);
@@ -91,9 +91,15 @@ const scenes = {
     room.pageConns.get(room.pageConnId).close({ code: 1012 });
     await until(async () => (await page.locator('[data-qa="turn-banner"]').allTextContents()).join('') === 'Verbinde neu …');
     await move.click();
+    await settle(page, 1800);
+    await page.getByRole('button', { name: 'Fold', exact: true }).first().click();
     const { handId } = room.state();
+    const before = room.sent.length;
     away = false;
-    check(await until(() => room.sent.some((m) => m.type === 'game:action' && m.handId === handId), 12_000), `${id} the move reaches the table`);
+    const moves = () => room.sent.slice(before).filter((m) => m.type === 'game:action' && m.handId === handId).map((m) => m.action);
+    await until(() => moves().length, 12_000);
+    await settle(page, 300);
+    check(moves().join() === 'fold', `${id} Call and then Fold while the line is down: the table hears only the Fold (${moves().join()})`);
   },
 
   /** The table was started anew and no longer knows the player: it asks for the password instead of waiting for ever. */
