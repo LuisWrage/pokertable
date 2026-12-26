@@ -52,6 +52,14 @@ async function lobby(ctx, { seed, account, challenges, social } = {}) {
   return page;
 }
 
+/** Competitive with too few chips for every stake. */
+async function refill(ctx, profile) {
+  const page = await lobby(ctx, { seed: `localStorage.setItem('kyoto_competitive_profile_v1', '${JSON.stringify({ playerId: 'qa', displayName: 'Layouttest', bankroll: 120, sessionsPlayed: 21, handsPlayed: 612, ...profile })}')` });
+  await press(page, '[data-qa="mode-competitive"]');
+  await settle(page, 900);
+  return page;
+}
+
 /** Table page with `seats - 1` scripted opponents; `hero: false` only watches, `start: false` deals nothing. */
 async function table(ctx, { seats = 6, room: o = {}, hero = true, fill = seats - 1, start = true, policy, before, social, path = '/room/CLUB-QA234' } = {}) {
   const room = await new MockRoom({ seats, ...o }).init();
@@ -193,6 +201,11 @@ const SCENES = {
   'lobby-today': (ctx) => lobby(ctx, { account: SIGNED_IN, challenges: CHALLENGES(), social: { state: { ...NOBODY, friends: FRIENDS } } }),
   'lobby-create': async (ctx) => { const page = await lobby(ctx); await press(page, '[data-qa="casual-create-open"]'); await settle(page, 700); return page; },
   'lobby-competitive': async (ctx) => { const page = await lobby(ctx); await press(page, '[data-qa="mode-competitive"]'); await settle(page, 900); return page; },
+  'lobby-refill': async (ctx) => refill(ctx, { rp: 340 }),
+  'lobby-refill-ask': async (ctx) => { const page = await refill(ctx, { rp: 306 }); await press(page, '[data-qa="competitive-start"]'); await settle(page, 400); return page; },
+  'lobby-refill-short': async (ctx) => { const page = await refill(ctx, { rp: 306 }); await press(page, '[data-qa="tier-aizome"]'); await settle(page, 400); return page; },
+  'lobby-refill-free': async (ctx) => refill(ctx, { rp: 4 }),
+  'lobby-refill-wait': async (ctx) => refill(ctx, { rp: 4, lastDailyReloadAt: Date.now() - 5 * 3_600_000 }),
   'lobby-competitive-guest': async (ctx) => { const page = await lobby(ctx, { account: GUEST }); await press(page, '[data-qa="mode-competitive"]'); await settle(page, 900); return page; },
   'lobby-casual-guest': (ctx) => lobby(ctx, { account: GUEST }),
   'lobby-challenges': async (ctx) => { const page = await lobby(ctx, { account: SIGNED_IN, challenges: CHALLENGES() }); await press(page, '[data-qa="mode-challenges"]'); await settle(page, 1100); return page; },

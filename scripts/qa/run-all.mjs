@@ -105,6 +105,7 @@ const CHECKS = [
   [CORE + SERVER, 'account-flow'],
   [CORE + SERVER, 'friends-local'],
   [CORE + SERVER, 'challenges-local'],
+  [CORE + SERVER, 'refill-local'],
   ['', 'evening'],
   [CORE + SERVER, 'share-hand-local'],
   [CORE + SERVER, 'evening-local'],

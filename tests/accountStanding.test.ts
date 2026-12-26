@@ -3,7 +3,8 @@ import { describe, expect, it, vi } from 'vitest';
 import { AveragePlayer } from '../shared/challenges/averagePlayer';
 import { askProgress } from '../src/challenges/challengeStore';
 import { EMPTY_PROGRESS, progressView } from '../shared/challenges/seasonProgress';
-import { adoptStanding, applySettlement, createDefaultProfile, startSession } from '../src/competitive/profileStore';
+import { refillBooking } from '../shared/competitive/refill';
+import { adoptStanding, applySettlement, createDefaultProfile, dropRefill, openRefill, startSession } from '../src/competitive/profileStore';
 import type { CompetitiveSessionSettlement } from '../shared/types/protocol';
 import type { ServerAnswer } from '../src/utils/ownServer';
 
@@ -23,6 +24,18 @@ describe('the profile of this browser', () => {
     const after = adoptStanding(before, standing(), NOW);
     expect(after).toEqual({ ...before, seasonId: 'S1', rp: 340, sessionsPlayed: 4, handsPlayed: 90, netBbTotal: 12.5, earlyLeaveTimestamps: [NOW - 1000] });
     expect(adoptStanding(after, standing(), NOW)).toBe(after);
+  });
+
+  it('hands out paid chips once, also when the answer got lost and the account names the refill later', () => {
+    const asked = openRefill({ ...createDefaultProfile('Mina'), rp: 340, bankroll: 300 }, 'basalt');
+    expect(openRefill(asked, 'basalt')).toBe(asked);
+    const [{ id }] = asked.openRefills;
+    expect(adoptStanding(asked, standing(['s1']), NOW)).toMatchObject({ bankroll: 300, openRefills: [{ id }] });
+    const paid = adoptStanding(asked, { ...standing([refillBooking(id)], 330), refillsToday: 1 }, NOW);
+    expect(paid).toMatchObject({ bankroll: 2000, rp: 330, refillsToday: 1, openRefills: [] });
+    const played = { ...paid, bankroll: 0 };
+    expect(adoptStanding(played, standing([refillBooking(id)], 330), NOW).bankroll).toBe(0);
+    expect(dropRefill(asked, id)).toMatchObject({ bankroll: 300, openRefills: [] });
   });
 
   it('has no RP without an account', () => {
