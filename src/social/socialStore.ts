@@ -126,7 +126,10 @@ async function stillSignedIn(): Promise<void> {
 
 /** The browser's own line: comes back after a lost connection, and notices one that died silently. */
 function connectLive(onMessage: (push: SocialPush) => void, onOpen: () => void): LiveLine {
-  const address = async () => `${site().replace(/^http/, 'ws')}/api/social/live?${new URLSearchParams(await introduction())}`;
+  const address = async () => {
+    const who = new URLSearchParams(await introduction()).toString();
+    return `${site().replace(/^http/, 'ws')}/api/social/live${who && `?${who}`}`;
+  };
   const socket = new ReconnectingWebSocket(address, [], {
     minReconnectionDelay: 1000 + Math.random() * 2000,
     maxReconnectionDelay: 30_000,
