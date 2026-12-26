@@ -21,6 +21,12 @@ export function isListableCode(code: string): boolean {
   return (isPublicCasual(code) && !isIntroRound(code)) || /^CLUB-[A-Z0-9]{5}$/.test(code);
 }
 
+/** What friends may know about the table somebody sits at. An intro round is for one person alone. */
+export function playsAt(code: string): 'open' | 'ranked' | null {
+  if (/^COMP-/.test(code)) return 'ranked';
+  return isListableCode(code) ? 'open' : null;
+}
+
 /** Invite code of a public table: `CLUB-XXXXX-KKKKKK`. The last part is the key that gives invited guests priority. */
 export function splitInviteCode(code: string): { roomCode: string; inviteKey?: string } {
   const m = /^(CLUB-[A-Z0-9]{5})-([A-Z0-9]{6})$/.exec(code);

@@ -156,6 +156,14 @@ const SCENES = {
   'lobby-friends-empty': (ctx) => friendsView(ctx, {}),
   'lobby-friends-guest': async (ctx) => { const page = await lobby(ctx, { social: { account: GUEST } }); await press(page, '[data-qa="friends-open"]'); await settle(page, 900); return page; },
   'lobby-friend-window': async (ctx) => { const page = await friendsView(ctx, { friends: FRIENDS }); await press(page, '[data-qa="friend-row"] .player-name'); await settle(page, 600); return page; },
+  'lobby-friend-watch': async (ctx) => {
+    const page = await lobby(ctx, { social: { state: { ...NOBODY, friends: FRIENDS }, profile: () => ({ name: 'riverqueen', relation: 'friend' }) } });
+    await press(page, '[data-qa="friends-open"]');
+    await settle(page, 900);
+    await press(page, '[data-qa="friend-row"]:has([data-qa="row-watch"]) .player-name');
+    await settle(page, 600);
+    return page;
+  },
   'lobby-friend-hands': async (ctx) => {
     const hands = [{ id: 'a', sentence: 'Mina trifft das Full House am River', sharedMs: 0, stickers: 3 }, { id: 'b', sentence: 'Mina blufft alle raus', sharedMs: 0, stickers: 0 }];
     const page = await lobby(ctx, { social: { state: { ...NOBODY, friends: FRIENDS }, profile: () => ({ name: 'Mina', relation: 'friend', hands, rivalry: { hands: 214, won: 41, lost: 30, potBb: 184, potMine: true } }) } });

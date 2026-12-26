@@ -55,6 +55,7 @@ import MobileRankingSheet from '../mobile/MobileRankingSheet';
 import MobileStickerRow, { type StickerRowHandle } from '../mobile/MobileStickerRow';
 import MobileTopHud from '../mobile/MobileTopHud';
 import QuickSeat from '../mobile/QuickSeat';
+import { pickQuickSeat } from '../mobile/pickQuickSeat';
 import { KyotoSwitchRow } from '../ui/KyotoSwitch';
 import { cardRevealMenuInput, revealTablePhase, shouldShowCardRevealMenu } from '../../utils/cardRevealMenu';
 import { getTier } from '../../../shared/competitive/tiers';
@@ -62,7 +63,7 @@ import { useReducedMotion } from '../../hooks/useReducedMotion';
 import SocialNotices from '../social/SocialNotices';
 import { ShareHandButton } from '../replay/ShareHand';
 import { useEvening } from '../evening/useEvening';
-import { useBringsParty, useInvites, useShareHand, usePlayerWindow, useWornFloor } from './roomParts';
+import { useBringsParty, useInvites, useSeenByFriends, useShareHand, usePlayerWindow, useWornFloor } from './roomParts';
 import { arrived, comesToPlay } from '../../room/arrival';
 import { TablePlayersContext } from '../social/playerContext';
 import CompetitiveLayer, { type AfkTarget } from '../competitive/CompetitiveLayer';
@@ -229,6 +230,7 @@ export default function RoomShell({ roomCode, inviteKey, navigate }: Props) {
   // ---- friends: they are asked over from here, and a party follows whoever leads it to this table ----
   const { invite, inviteCopied, inviteFriends } = useInvites(inviteCode);
   useBringsParty(inviteCode, seatedHere);
+  useSeenByFriends(roomCode, seatedHere);
   const sharing = useShareHand(conn);
 
   // ---- Floppy: whether the call that just lost was right, as long as no new hand runs ----
@@ -670,7 +672,7 @@ export default function RoomShell({ roomCode, inviteKey, navigate }: Props) {
       {watchControls}
       {!me && !competitive && !publicTable && !tournament && (
         <p className="hud-spectator">
-          Du schaust zu. Wähle einen freien Platz.
+          {pickQuickSeat(state.seats) === null ? 'Alle Plätze sind besetzt. Du schaust zu.' : 'Du schaust zu. Wähle einen freien Platz.'}
         </p>
       )}
 

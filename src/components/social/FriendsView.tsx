@@ -1,10 +1,11 @@
 import type { ReactNode } from 'react';
 import { getRank } from '../../../shared/competitive/tiers';
 import type { Navigate } from '../../hooks/useRoute';
+import { watchFriend } from '../../hooks/useSocialLink';
 import type { OpenPlayer } from '../../social/openPlayer';
 import { social, useSocial, type Social, type SocialProblem } from '../../social/socialStore';
 import type { Friend, FriendRequest, PartyInvite, PlayerRef } from '../../../shared/social/types';
-import { inviteText, PRESENCE, sortFriends } from '../../social/socialWords';
+import { inviteText, sortFriends, stateWord } from '../../social/socialWords';
 import { fmtInt } from '../../../shared/utils/format';
 import { Emblem } from '../competitive/CompIcon';
 import Qty from '../lobby/Qty';
@@ -61,19 +62,23 @@ function Row({ id, name, rp, league, sub, onOpen, children }: RowProps) {
   );
 }
 
-function FriendRow({ friend: f, state, onOpen }: { friend: Friend; state: Social; onOpen: OpenRow }) {
+function FriendRow({ friend: f, state, navigate, onOpen }: { friend: Friend; state: Social; navigate: Navigate; onOpen: OpenRow }) {
   const asked = f.inParty && state.party?.members.some((m) => m.name === f.name && m.asked);
   const free = f.presence !== 'table' && !f.busy && !f.inParty;
   const sub = (
     <>
       <span className={`presence is-${f.presence}`} aria-hidden />
-      {f.busy && f.presence !== 'table' ? 'Hat gerade keine Zeit' : PRESENCE[f.presence]}
+      {stateWord(f)}
     </>
   );
   return (
     <Row id={f.id} name={f.name} rp={f.rp} league={f.league} sub={sub} onOpen={onOpen}>
       {(ask, busy) =>
-        f.inParty ? (
+        f.plays === 'open' ? (
+          <button type="button" className="friend-btn" data-qa="row-watch" disabled={busy} onClick={() => ask(() => watchFriend(f.id, navigate))}>
+            Zuschauen
+          </button>
+        ) : f.inParty ? (
           <span className="friend-state">{asked ? 'Eingeladen' : 'In der Party'}</span>
         ) : (
           free && (
@@ -178,7 +183,7 @@ export default function FriendsView({ navigate, onOpenPlayer, onRanking }: Props
           )}
           {friends.length > 0 && (
             <ul className="friends-group" aria-label="Freunde">
-              {sortFriends(friends).map((f) => <FriendRow key={f.id} friend={f} state={state} onOpen={open} />)}
+              {sortFriends(friends).map((f) => <FriendRow key={f.id} friend={f} state={state} navigate={navigate} onOpen={open} />)}
             </ul>
           )}
           {asked.length > 0 && (

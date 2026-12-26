@@ -250,7 +250,7 @@ export default function Lobby({ navigate }: Props) {
         </div>
       </div>
 
-      {player && <PlayerWindow key={player.id} {...player} onClose={closePlayer} keepClear={KEEP_CLEAR} lobby={{ onSignIn: () => setView('konto') }} />}
+      {player && <PlayerWindow key={player.id} {...player} onClose={closePlayer} keepClear={KEEP_CLEAR} lobby={{ onSignIn: () => setView('konto'), navigate }} />}
       {signedIn && !summary && (
         <div className="lc-notices" aria-live="polite">
           <SocialNotices navigate={navigate} listed={view === 'freunde'} onJoined={() => setView('freunde')} />

@@ -96,6 +96,34 @@ await other.click();
 await settle(mina, 200);
 check((await qa(mina, 'player-window').count()) === 0, 'and so does a second click on the stool');
 
+// ---- one plays, the other one looks on and takes a free seat ----
+await Promise.all([mina.goto(`${BASE}/`), ole.goto(`${BASE}/`)]);
+await settle(mina, 900);
+await qa(mina, 'mode-casual').click();
+await qa(mina, 'casual-create-open').click();
+await qa(mina, 'casual-create').click();
+await qa(mina, 'casual-enter').click();
+await qa(mina, 'empty-seat').first().click();
+await mina.locator('[role="dialog"] button[type="submit"], [role="dialog"] .hud-primary').first().click();
+await seats(mina).first().waitFor();
+// On a short phone the round they both left is the one line there is room for.
+check(await qa(ole, 'today-watch').waitFor({ state: 'attached', timeout: 9000 }).then(() => true, () => false), 'the first page of the lobby offers to look on');
+await shot(ole, `${tag}/3a-lobby-watch-phone`);
+await qa(ole, 'friends-open').tap();
+await shows(qa(ole, 'row-watch'), 'and so does the list of friends');
+await shot(ole, `${tag}/3b-row-watch-phone`);
+await qa(ole, 'row-watch').tap();
+await ole.waitForURL(/\/room\/CLUB-/, { timeout: 9000 }).catch(() => {});
+check(ole.url() === mina.url(), 'it leads to the table of the friend');
+await shows(qa(ole, 'quick-seat'), 'where a free seat is offered');
+await settle(ole, 1200);
+check((await seats(mina).count()) === 1, 'and nobody sits down by themselves');
+await shot(ole, `${tag}/3c-watching-phone`);
+await qa(ole, 'quick-seat').tap();
+await ole.locator('[data-qa="seat"].is-hero, .kyoto-hero-anchor [data-qa="seat"]').first().waitFor({ timeout: 9000 }).catch(() => {});
+await settle(mina, 600);
+check((await seats(mina).count()) === 2, 'one tap later both play');
+
 // ---- back in the lobby: invited, followed to the table, seated ----
 await Promise.all([mina.goto(`${BASE}/`), ole.goto(`${BASE}/`)]);
 await settle(mina, 900);
@@ -126,10 +154,10 @@ const vite = await createServer({ configFile: false, server: { middlewareMode: t
 const { presenceOf } = await vite.ssrLoadModule('/party/social/persona.ts');
 const { SEASON_CAST } = await vite.ssrLoadModule('/shared/competitive/seasonField.ts');
 await vite.close();
-const free = SEASON_CAST.filter((n) => presenceOf(n, Date.now()) === 'online');
-console.log(`     ${free.length} of ${SEASON_CAST.length} are free right now`);
+const [free, atTables] = ['online', 'table'].map((where) => SEASON_CAST.filter((n) => presenceOf(n, Date.now()) === where));
+console.log(`     ${free.length} of ${SEASON_CAST.length} are free right now, ${atTables.length} play`);
 // Late at night hardly anybody is: then others are asked as well.
-const around = [...new Set([...free, ...SEASON_CAST])];
+const around = [...new Set([...free.slice(0, 9), ...atTables, ...SEASON_CAST])];
 const asking = Date.now();
 await mina.evaluate(async (wanted) => {
   for (const season of wanted) await fetch('/api/social/friends/request', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ref: { season } }) });
@@ -152,6 +180,20 @@ await qa(mina, 'friends-open').click();
 await qa(mina, 'friend-row').first().waitFor();
 await settle(mina, 300);
 await shot(mina, `${tag}/5-friends`);
+const playing = sims.find((f) => f.plays === 'open');
+if (playing) {
+  await mina.locator('[data-qa="friend-row"]').filter({ has: mina.getByText(playing.name, { exact: true }) }).locator('[data-qa="row-watch"]').click();
+  await mina.waitForURL(/\/room\/CASUAL-/).catch(() => {});
+  await shows(mina.locator('[data-qa="seat"]', { hasText: playing.name }), `${playing.name} sits at the round one looks on at`);
+  await settle(mina, 1500);
+  await shot(mina, `${tag}/5b-watching`);
+  await qa(mina, 'casual-play').click();
+  await shows(mina.locator('[data-qa="seat"].is-hero, .kyoto-hero-anchor [data-qa="seat"]'), 'and there is a seat beside them', 60_000);
+  check((await mina.locator('[data-qa="seat"]', { hasText: playing.name }).count()) === 1, 'without taking theirs');
+  await mina.goto(`${BASE}/`);
+  await settle(mina, 900);
+  await qa(mina, 'friends-open').click();
+} else console.log('     nobody of them plays right now');
 const rival = sims.find((f) => f.presence === 'online');
 if (rival) {
   await mina.locator('[data-qa="friend-row"]').filter({ has: mina.getByText(rival.name, { exact: true }) }).locator('[data-qa="row-duel"]').click();

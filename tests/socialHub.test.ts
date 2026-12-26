@@ -6,6 +6,7 @@ import { SEASON_CAST } from '../shared/competitive/seasonField';
 import { buildSeasonLeaderboard } from '../shared/competitive/seasonLeaderboard';
 import { getRank } from '../shared/competitive/tiers';
 import { SOCIAL_CLOSED, type Friend, type Presence, type SocialNote, type SocialPush, type SocialState } from '../shared/social/types';
+import { playsAt } from '../shared/utils/tableCodes';
 import { MAX_FRIENDS } from '../worker/friendBook';
 import { signedInAccount } from './support/account';
 import { rows, sqliteD1, type FakeD1 } from './support/sqlite';
@@ -17,6 +18,10 @@ class Room {
   taken = new Set<string>();
   brought: string[] = [];
   sent: string[] = [];
+  /** Simulated players who sit here, and those somebody comes to watch. */
+  regulars = new Set<string>();
+  hosts = async (name: string) => this.regulars.has(name);
+  expectRegular = async (name: string) => void this.regulars.add(name);
   whoIs = async (id: string) => this.chairs.get(id) ?? null;
   seats = async (account: string) => this.taken.has(account) || [...this.chairs.values()].some((s) => s.kind === 'account' && s.accountId === account);
   bringAlong = async (names: string[]) => void this.brought.push(...names);
@@ -79,8 +84,14 @@ const directory = {
   charge: async () => lookWait,
   whereabouts: async (names: string[]) => names.map((n) => {
     const holder = held.get(n) ?? null;
-    return { holder, presence: holder ? (holder.startsWith('PARTY-') ? 'online' : 'table') : around[n] ?? 'offline' };
+    const presence = holder ? (holder.startsWith('PARTY-') ? 'online' : 'table') : around[n] ?? 'offline';
+    return { holder, presence, plays: presence === 'table' ? (holder ? playsAt(holder) : 'open') : null };
   }),
+  openRound: async (name: string, from: string | null) => {
+    if ((held.get(name) ?? null) !== from) return null;
+    held.set(name, 'CASUAL-NEWROUND');
+    return 'CASUAL-NEWROUND';
+  },
   holdForParty: async (party: string, name: string) => {
     if (held.has(name) || around[name] !== 'online') return false;
     held.set(name, party);
@@ -486,6 +497,77 @@ describe('a party', () => {
     await answered(ana);
     await post('party/leave', 'ana');
     expect(held.size).toBe(0);
+  });
+});
+
+describe('looking on at the table of a friend', () => {
+  const goesTo = (ws: Socket, table?: string) => hub.webSocketMessage(ws, JSON.stringify({ type: 'place', place: 'table', table }));
+
+  it('is offered while they sit at a table and leads there', async () => {
+    await befriend('ana', 'ben');
+    const [ana, ben] = [await page('ana'), await page('ben')];
+    const { id } = await friend('ana', 'ben');
+    expect(await post('friends/watch', 'ana', { id })).toMatchObject({ error: 'NOT_PLAYING' });
+    await goesTo(ben);
+    expect(await friend('ana', 'ben')).toMatchObject({ presence: 'table', plays: null });
+    sit('ben', 'CLUB-ABCDE');
+    await goesTo(ben, 'CLUB-ABCDE');
+    await pass();
+    expect(ana.state().friends[0]).toMatchObject({ presence: 'table', plays: 'open' });
+    // The list says that they play, never where: the code comes only with the tap.
+    expect(JSON.stringify(ana.heard)).not.toContain('CLUB-ABCDE');
+    expect(await post('friends/watch', 'ana', { id })).toMatchObject({ status: 200, table: 'CLUB-ABCDE' });
+  });
+
+  it('is for friends only', async () => {
+    await befriend('ana', 'ben');
+    const ben = await page('ben');
+    sit('ben', 'CLUB-ABCDE');
+    await goesTo(ben, 'CLUB-ABCDE');
+    const { id } = await friend('ana', 'ben');
+    expect(await post('friends/watch', 'cem', { id })).toMatchObject({ error: 'GONE' });
+    await post('friends/remove', 'ben', { id: (await friend('ben', 'ana')).id });
+    expect(await post('friends/watch', 'ana', { id })).toMatchObject({ error: 'GONE' });
+  });
+
+  it('believes the table, not the page that names it', async () => {
+    await befriend('ana', 'ben');
+    const ben = await page('ben');
+    await goesTo(ben, 'CLUB-ABCDE');
+    const { id } = await friend('ana', 'ben');
+    expect(await post('friends/watch', 'ana', { id })).toMatchObject({ error: 'NOT_PLAYING' });
+    await goesTo(ben, '../x');
+    expect((await friend('ana', 'ben')).plays).toBeNull();
+  });
+
+  it('stays away from Competitive and from the round in which somebody learns the game', async () => {
+    await befriend('ana', 'ben');
+    const ben = await page('ben');
+    const { id } = await friend('ana', 'ben');
+    for (const [table, plays] of [['COMP-BASALT-MR234567', 'ranked'], ['INTRO-ABCDEFGH', null]] as const) {
+      room(table).taken.add('ben');
+      await goesTo(ben, table);
+      expect(await friend('ana', 'ben')).toMatchObject({ presence: 'table', plays });
+      expect(await post('friends/watch', 'ana', { id })).toMatchObject({ error: 'NOT_PLAYING' });
+    }
+  });
+
+  it('finds a simulated friend in their round, or in a new one when they sit in none', async () => {
+    await befriendListed('ana', other);
+    around[other] = 'table';
+    const { id, plays } = await friend('ana', other);
+    expect(plays).toBe('open');
+    expect(await post('friends/watch', 'ana', { id })).toMatchObject({ table: 'CASUAL-NEWROUND' });
+    expect(room('CASUAL-NEWROUND').regulars).toEqual(new Set([other]));
+    // Held in reserve by a room without a chair there: they come to a new round as well.
+    held.set(other, 'CASUAL-ABCDEFGH');
+    expect(await post('friends/watch', 'ana', { id })).toMatchObject({ table: 'CASUAL-NEWROUND' });
+    held.set(other, 'CASUAL-ABCDEFGH');
+    room('CASUAL-ABCDEFGH').regulars.add(other);
+    expect(await post('friends/watch', 'ana', { id })).toMatchObject({ table: 'CASUAL-ABCDEFGH' });
+    around[other] = 'online';
+    held.delete(other);
+    expect(await post('friends/watch', 'ana', { id })).toMatchObject({ error: 'NOT_PLAYING' });
   });
 });
 

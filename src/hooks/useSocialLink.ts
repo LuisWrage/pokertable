@@ -2,8 +2,8 @@ import { useEffect, useEffectEvent, useRef } from 'react';
 import { useAccount } from '../account/accountStore';
 import { createTable } from '../components/lobby/createTable';
 import { DEFAULT_SETUP } from '../components/lobby/tableSetup';
-import { comeToPlay } from '../room/arrival';
-import { social, useSocial } from '../social/socialStore';
+import { comeToPlay, comeToWatch } from '../room/arrival';
+import { social, useSocial, type SocialProblem } from '../social/socialStore';
 import { isPageVisible, usePageVisible } from './usePageVisible';
 import type { Navigate } from './useRoute';
 
@@ -11,6 +11,14 @@ import type { Navigate } from './useRoute';
 export function goToParty(table: string, navigate: Navigate): void {
   comeToPlay(table);
   navigate(`/room/${table}`);
+}
+
+/** To the table of a friend, to look on. A free chair there is one tap away. */
+export function watchFriend(id: string, navigate: Navigate): Promise<SocialProblem | null> {
+  return social.watch(id, (table) => {
+    comeToWatch(table);
+    navigate(`/room/${table}`);
+  });
 }
 
 /**

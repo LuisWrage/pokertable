@@ -25,6 +25,12 @@ describe('Heute', () => {
     ]);
   });
 
+  it('puts a friend who plays before the last table once nobody is there any more', () => {
+    const friends = [{ ...friend('Mina', 'table'), plays: 'open' as const }];
+    const ids = (seatsTaken: number) => todayRows({ ...nothing, friends, table: { code: 'CLUB-ABC23', blinds: '5/10', seatsTaken } }).map((r) => r.id);
+    expect([ids(2), ids(0)]).toEqual([['table', 'watch'], ['watch', 'table']]);
+  });
+
   it('puts a planned evening first and leads to its table when it begins', () => {
     const evening = { id: 'ABCDEFGH2345', code: 'CLUB-ABC23', startMs: nothing.now + 3600_000 } as PlannedEvening;
     expect(todayRows({ ...nothing, evening })[0]).toMatchObject({ text: expect.stringMatching(/^Pokerabend: Heute, \d\d:00 Uhr$/), way: 'Ansehen', goal: { path: '/abend/ABCDEFGH2345' } });
@@ -37,6 +43,15 @@ describe('Heute', () => {
     expect(todayRows({ ...nothing, progress })[0]).toEqual({ id: 'week', text: 'So hat sich dein Spiel verändert', way: 'Ansehen', goal: 'numbers' });
     expect(todayRows({ ...nothing, progress: { ...progress, weeks: null } })).toHaveLength(1);
     expect(todayRows({ ...nothing, progress, weekSeen: true })).toHaveLength(1);
+  });
+
+  it('offers to look on where friends play: straight to the table of one, to the list with more', () => {
+    const plays = (name: string, at: Friend['plays']) => ({ ...friend(name, 'table'), plays: at });
+    expect(todayRows({ ...nothing, friends: [plays('Mina', 'open'), plays('Jo', 'ranked'), friend('Li', 'table'), friend('Ben', 'online')] }).map(({ text, way, goal }) => [text, way, goal])).toEqual([
+      ['Mina spielt gerade', 'Zuschauen', { watch: 'Mina' }],
+      ['Ben ist online', 'Einladen', { view: 'freunde' }],
+    ]);
+    expect(todayRows({ ...nothing, friends: [plays('Mina', 'open'), plays('Jo', 'open')] })[0]).toMatchObject({ text: 'Jo und Mina spielen gerade', goal: { view: 'freunde' } });
   });
 
   it('names two friends and counts the rest', () => {

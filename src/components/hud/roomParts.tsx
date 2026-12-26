@@ -100,6 +100,15 @@ export function useShareHand({ handMoment, shareHand }: RoomConnection) {
   };
 }
 
+/** Friends see that this player sits here and may look on. */
+export function useSeenByFriends(roomCode: string, seatedHere: boolean): void {
+  useEffect(() => {
+    if (!seatedHere) return;
+    social.sits(roomCode);
+    return () => social.sits(null);
+  }, [roomCode, seatedHere]);
+}
+
 /** A party follows whoever leads it to this table. */
 export function useBringsParty(inviteCode: string, seatedHere: boolean): void {
   const { party } = useSocial();

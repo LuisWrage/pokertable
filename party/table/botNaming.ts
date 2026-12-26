@@ -17,6 +17,8 @@ export class BotNames {
   client: RegularNameClient | null = null;
   /** Regulars leased for this room but not seated yet. */
   private pool: string[] = [];
+  /** Regulars somebody comes to watch: they take the next chairs. */
+  private awaited: string[] = [];
   private fetching: Promise<void> | null = null;
   private renewTimer: ReturnType<typeof setInterval> | null = null;
   private idleTimer: ReturnType<typeof setTimeout> | null = null;
@@ -25,6 +27,10 @@ export class BotNames {
 
   pick(): string {
     const used = this.usedKeys();
+    for (let name = this.awaited.shift(); name; name = this.awaited.shift()) {
+      if (!used.has(nameKeyOf(name))) return name;
+      this.release(name);
+    }
     if (this.client && this.usesRegulars() && this.pool.length && this.table.botRng() < REGULAR_SHARE) {
       while (this.pool.length) {
         const name = this.pool.shift()!;
@@ -41,6 +47,19 @@ export class BotNames {
       void this.client.renew([name]).catch(() => { /* directory unreachable: the next renewal holds it */ });
     }
     return name;
+  }
+
+  /** Somebody comes to watch this regular, who sits down as soon as there is a chair. */
+  expect(name: string): void {
+    if (!this.has(name)) this.awaited.push(name);
+  }
+
+  /** Sits here or is about to. A name that is only kept in reserve is given up: the regular may play elsewhere. */
+  has(name: string): boolean {
+    const isMeant = (n: string) => nameKeyOf(n) === nameKeyOf(name);
+    if (this.awaited.some(isMeant) || this.seated().some((m) => !m.leavePending && isMeant(m.name))) return true;
+    this.pool = this.pool.filter((n) => !isMeant(n));
+    return false;
   }
 
   /** The last viewer left: give the regulars back soon, so they can sit at a table someone is watching. */
@@ -77,7 +96,7 @@ export class BotNames {
   }
 
   private held(): string[] {
-    return [...this.pool, ...this.table.companions.awaited(), ...this.seated().map((m) => m.name)];
+    return [...this.pool, ...this.awaited, ...this.table.companions.awaited(), ...this.seated().map((m) => m.name)];
   }
 
   usedKeys(): Set<string> {
@@ -114,6 +133,7 @@ export class BotNames {
       // Nobody watches: give the names back so they can play elsewhere. prepareRegulars renews on the next visit.
       client.release(names);
       this.pool = [];
+      this.awaited = [];
       if (this.renewTimer) clearInterval(this.renewTimer);
       this.renewTimer = null;
       return;
@@ -123,6 +143,7 @@ export class BotNames {
     const keep = new Set(kept.map(n => n.toLowerCase()));
     const lost = new Set(names.map(n => n.toLowerCase()).filter(n => !keep.has(n)));
     this.pool = this.pool.filter(n => !lost.has(n.toLowerCase()));
+    this.awaited = this.awaited.filter(n => !lost.has(n.toLowerCase()));
     for (const name of this.table.companions.awaited()) if (lost.has(name.toLowerCase())) this.table.companions.forget(name);
     await this.table.enqueue(() => {
       let changed = false;

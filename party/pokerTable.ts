@@ -106,6 +106,16 @@ export class PokerTable {
     return this.table.enqueue(() => this.table.companions.sendAway(names));
   }
 
+  /** This simulated player sits here or is about to. */
+  hosts(name: string): boolean {
+    return this.table.names.has(name);
+  }
+
+  /** Somebody comes to watch this simulated player. */
+  expectRegular(name: string): void {
+    this.table.names.expect(name);
+  }
+
   attachMatchmaker(listener: MatchListener): void {
     this.table.matchmaking.attach(listener);
   }

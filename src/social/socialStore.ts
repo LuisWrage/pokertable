@@ -34,6 +34,8 @@ export function createSocial({ ask, connect }: Deps) {
   let social = ALONE;
   let line: LiveLine | null = null;
   let place: SocialHello['place'] = 'lobby';
+  /** Code of the table the player sits at. */
+  let table: string | null = null;
   const listeners = new Set<() => void>();
   const noteListeners = new Set<(note: SocialNote) => void>();
 
@@ -42,15 +44,17 @@ export function createSocial({ ask, connect }: Deps) {
     listeners.forEach((l) => l());
   };
   const take = (state: SocialState) => set({ ...state, ready: true });
-  const hello = () => line?.say({ type: 'place', place });
+  const hello = () => line?.say({ type: 'place', place, ...(place === 'table' && table ? { table } : {}) });
 
-  async function act(what: string, body: object = {}): Promise<SocialProblem | null> {
+  /** `more` gets the whole answer, for what it holds beside the state. */
+  async function act(what: string, body: object = {}, more?: (answer: unknown) => void): Promise<SocialProblem | null> {
     const asking = line;
     const answer = await ask(`/api/social/${what}`, { method: 'POST', body });
     // Signed out in the meantime: the answer belongs to somebody else's page.
     if (asking && line !== asking) return null;
     if (answer.kind === 'ok') {
       take((answer.body as { state: SocialState }).state);
+      more?.(answer.body);
       return null;
     }
     if (answer.kind === 'limited') return 'RATE_LIMITED';
@@ -84,10 +88,18 @@ export function createSocial({ ask, connect }: Deps) {
       place = next;
       hello();
     },
+    /** Friends may look on where somebody sits. Null: they got up or left. */
+    sits(at: string | null) {
+      if (at === table) return;
+      table = at;
+      hello();
+    },
     askFriend: (ref: PlayerRef) => act('friends/request', { ref }),
     answerFriend: (id: string, yes: boolean) => act('friends/answer', { id, yes }),
     /** Ends a friendship or takes a request back. */
     removeFriend: (id: string) => act('friends/remove', { id }),
+    /** `go` gets the code of the table this friend sits at. */
+    watch: (id: string, go: (table: string) => void) => act('friends/watch', { id }, (answer) => go((answer as { table: string }).table)),
     /** `table`: code of a running table the friend comes to. */
     invite: (id: string, how: { table?: string; duel?: boolean } = {}) => act('party/invite', { id, ...how }),
     answerInvite: (id: string, yes: boolean) => act('party/answer', { id, yes }),

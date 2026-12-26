@@ -213,7 +213,7 @@ export class Seating {
     }
     const invited = this.table.isOpenTable() && conn.invited;
     const seatIndex = this.seatFor(connId, msg, held, invited, preferredPlayerId !== undefined);
-    if (seatIndex < 0 && this.table.isPublic()) return refuse('TABLE_FULL', 'Dieser Tisch ist voll. Wähle den nächsten Tisch.');
+    if (seatIndex < 0 && this.table.isPublic()) return refuse('TABLE_FULL', 'Gerade ist kein Platz frei. Du schaust weiter zu.');
     if (seatIndex < 0 && tier) return refuse('TABLE_FULL', 'Dieser Competitive-Tisch ist voll.');
     if (seatIndex < 0 || seatIndex >= this.table.state.config.maxSeats) return refuse('INVALID_SEAT', 'Diesen Platz gibt es nicht.');
     const name = sanitizeName(msg.name);
