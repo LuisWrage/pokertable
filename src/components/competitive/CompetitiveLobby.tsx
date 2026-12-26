@@ -1,20 +1,18 @@
 import { useEffect, useState, type CSSProperties, type ReactNode } from 'react';
 import {
   calculateRatholingMinBuyIn,
-  canClaimDailyReload,
   DAILY_RELOAD_AMOUNT,
-  DAILY_RELOAD_THRESHOLD,
-  msUntilDailyReload,
   strikesInWindow,
 } from '../../../shared/competitive/competitiveEngine';
 import { clearRefusal, readRefusal, saveJoinIntent } from '../../competitive/clientSession';
 import { formatMatchWait, matchStatusLine, type MatchPreference } from '../../competitive/matchClient';
-import { claimDailyReload, isCompetitiveLocked, lastProfileDeadline, startSession, type CompetitiveProfile } from '../../competitive/profileStore';
+import { isCompetitiveLocked, lastProfileDeadline, startSession, type CompetitiveProfile } from '../../competitive/profileStore';
 import { claimTable } from '../../competitive/tableLock';
-import { COMPETITIVE_MAX_SEATS, COMPETITIVE_TIERS, type CompetitiveTier, type TierId } from '../../../shared/competitive/tiers';
+import { COMPETITIVE_MAX_SEATS, COMPETITIVE_TIERS, rpRates, type CompetitiveTier, type TierId } from '../../../shared/competitive/tiers';
 import { introRoundFor } from '../../croupier/introRound';
 import { updateProfile } from '../../hooks/useCompetitiveProfile';
 import type { LeftTable } from '../../hooks/useLeftTable';
+import { useChipRefill } from '../../hooks/useChipRefill';
 import { useMatchmaking, type SearchPhase } from '../../hooks/useMatchmaking';
 import { useNowUntil } from '../../hooks/useNow';
 import type { Navigate } from '../../hooks/useRoute';
@@ -78,8 +76,6 @@ export default function CompetitiveLobby({ navigate, active, profile, name, onNe
 
   const locked = isCompetitiveLocked(profile, now);
   const lockLeft = locked && profile.competitiveLockedUntil ? profile.competitiveLockedUntil - now : 0;
-  const reloadAvailable = canClaimDailyReload(profile.bankroll, profile.lastDailyReloadAt, now);
-  const reloadWait = msUntilDailyReload(profile.lastDailyReloadAt, now);
 
   const minFor = (t: CompetitiveTier) => calculateRatholingMinBuyIn(t, profile.ratholingLocks, now);
   const fallbackTier = COMPETITIVE_TIERS.find((t) => !tierLockReason(t, profile.rp, profile.bankroll, minFor(t))) ?? COMPETITIVE_TIERS[0];
@@ -87,6 +83,11 @@ export default function CompetitiveLobby({ navigate, active, profile, name, onNe
   const effMin = minFor(tier);
   const effMax = Math.min(tier.maxBuyIn, profile.bankroll);
   const blocked = tierLockReason(tier, profile.rp, profile.bankroll, effMin);
+
+  const rates = rpRates(tier, profile.rp);
+
+  // New chips are offered only where nothing else is in the way.
+  const refill = useChipRefill(tier, profile, active && blocked === 'bankroll' && !locked && !leftTable, now);
 
   // Keep the chosen buy-in inside the live range (ratholing floor can expire, bankroll can change).
   // A tier that is only previewed (locked) leaves the chosen buy-in alone.
@@ -167,7 +168,7 @@ export default function CompetitiveLobby({ navigate, active, profile, name, onNe
       </span>
     );
   } else if (blocked === 'bankroll') {
-    cta = 'Deine Chips reichen nicht';
+    cta = refill.action ?? 'Deine Chips reichen nicht';
   }
 
   const comeBack = leftTable?.kind === 'seated' ? () => navigate(`/room/${leftTable.roomCode}`) : null;
@@ -239,7 +240,7 @@ export default function CompetitiveLobby({ navigate, active, profile, name, onNe
             <p className="lc-hero-name">{tier.name}</p>
             <p className="lc-hero-meta">
               <span className="lc-num">{COMPETITIVE_MAX_SEATS}</span>-Max · <span className="lc-num">{tier.requiredActiveHands}</span> Pflicht-Hände ·{' '}
-              <Qty value={fmtFactor(tier.rpMultiplier)} unit="RP" />
+              <Qty value={fmtFactor(rates.rpMultiplier)} unit="RP" />
             </p>
           </div>
           <p className="lc-hero-note" data-qa="hero-note">
@@ -247,28 +248,29 @@ export default function CompetitiveLobby({ navigate, active, profile, name, onNe
               <span className="lc-context-note is-alert" role="status" data-qa="competitive-lock">
                 Competitive pausiert · Casual bleibt frei spielbar
               </span>
-            ) : profile.bankroll < DAILY_RELOAD_THRESHOLD ? (
-              <button
-                type="button"
-                className="lc-text-btn lc-reload"
-                data-qa="daily-reload"
-                disabled={!reloadAvailable}
-                onClick={() => updateProfile((p) => claimDailyReload(p, Date.now()))}
-              >
-                <LineIcon name="reload" size={12} />
-                {reloadAvailable ? (
-                  <span>
-                    Auf <span className="lc-num">{fmtInt(DAILY_RELOAD_AMOUNT)}</span> auffüllen
-                  </span>
-                ) : (
-                  <span>
-                    Wieder auffüllen in <span className="lc-num">{fmtLongClock(reloadWait)}</span>
-                  </span>
-                )}
-              </button>
             ) : blocked === 'rp' ? (
               <span className="lc-context-note" data-qa="tier-locked-note">
                 Noch <Qty value={fmtInt(Math.max(0, tier.unlockRp - profile.rp))} unit="RP" /> · Vorschau auf dem Tisch
+              </span>
+            ) : refill.offer?.kind === 'paid' ? (
+              <span className="lc-context-note" data-qa="refill-note">
+                Auf <Qty value={fmtInt(refill.offer.chips)} unit="Chips" /> für <Qty value={fmtInt(refill.offer.price)} unit="RP" />
+              </span>
+            ) : refill.offer?.kind === 'free' ? (
+              <span className="lc-context-note" data-qa="refill-note">
+                {refill.offer.waitMs ? (
+                  <>
+                    Kostenlos auffüllen in <span className="lc-num">{fmtLongClock(refill.offer.waitMs)}</span>
+                  </>
+                ) : (
+                  <>
+                    Einmal am Tag kostenlos auf <Qty value={fmtInt(DAILY_RELOAD_AMOUNT)} unit="Chips" />
+                  </>
+                )}
+              </span>
+            ) : refill.offer?.kind === 'short' ? (
+              <span className="lc-context-note" data-qa="refill-note">
+                Auffüllen ab <Qty value={fmtInt(refill.offer.needRp)} unit="RP" />
               </span>
             ) : blocked === 'bankroll' ? (
               <span className="lc-context-note" data-qa="tier-locked-note">
@@ -278,6 +280,8 @@ export default function CompetitiveLobby({ navigate, active, profile, name, onNe
               <span className="lc-context-note">
                 Nach Gewinn-Ausstieg: mindestens <Qty value={fmtInt(effMin)} unit="Chips" />
               </span>
+            ) : rates.rpMultiplier < tier.rpMultiplier ? (
+              <span className="lc-context-note" data-qa="below-league">Unter deiner Liga zählen Gewinne halb</span>
             ) : null}
           </p>
         </div>
@@ -292,6 +296,18 @@ export default function CompetitiveLobby({ navigate, active, profile, name, onNe
               {refusal} Dein Buy-In ist zurück bei deinen Chips.
             </p>
           )
+        )}
+        {refill.line && (
+          <div className="lc-match" data-qa="refill-line">
+            <p className="lc-match-status is-open" role="status">
+              {refill.line}
+            </p>
+            {refill.cancel && (
+              <button type="button" className="lc-text-btn" data-qa="refill-cancel" onClick={refill.cancel}>
+                Abbrechen
+              </button>
+            )}
+          </div>
         )}
         {(market.offered || matchTrouble) && !leftTable && !blocked && !locked && (
           <div className="lc-match" data-qa="match-choice">
@@ -342,10 +358,10 @@ export default function CompetitiveLobby({ navigate, active, profile, name, onNe
           </div>
           <button
             type="button"
-            className={`lc-cta${(blocked || locked || leftTable) && !comeBack ? ' is-quiet' : ''}`}
+            className={`lc-cta${(blocked || locked || leftTable) && !comeBack && !refill.run ? ' is-quiet' : ''}`}
             data-qa="competitive-start"
-            disabled={!comeBack && (!canStart || market.searching || retrySeconds > 0)}
-            onClick={comeBack ?? start}
+            disabled={!comeBack && !refill.run && (!canStart || market.searching || retrySeconds > 0)}
+            onClick={comeBack ?? refill.run ?? start}
           >
             {retrySeconds > 0 && !leftTable ? `Bitte warte ${retrySeconds} s` : cta}
           </button>

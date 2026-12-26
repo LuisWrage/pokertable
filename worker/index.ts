@@ -28,6 +28,7 @@ import { logFailure } from './logFailure';
 import { bringsRules, gateParty } from './partyGate';
 import { handleHands } from './sharedHands';
 import { handlePush } from './push';
+import { handleRefill } from './refill';
 import { D1SeasonBook } from './seasonBook';
 import { forgetSocially, handleSocial, signedOutSocially, type SocialEnv } from './social';
 import { SocialHub } from './socialHub';
@@ -360,6 +361,7 @@ export default {
     if (url.pathname.startsWith('/api/account/')) return handleAccount(request, env, Date.now(), fetch, { deleted: (id) => forgetSocially(env, id), signedOut: (id) => signedOutSocially(env, id) });
     if (url.pathname === '/api/challenges') return challenges(request, env);
     const who = () => (accountsEnabled(env) ? signedIn(request, env) : Promise.resolve(null));
+    if (url.pathname === '/api/chips/refill') return handleRefill(request, env, who);
     if (url.pathname.startsWith('/api/hands/')) return handleHands(request, env.LEDGER_DB, who, (work) => ctx.waitUntil(work));
     if (/^\/api\/evenings(\/|$)/.test(url.pathname)) return handleEvenings(request, env.LEDGER_DB, who);
     if (url.pathname === '/api/push') return handlePush(request, env.LEDGER_DB, who);

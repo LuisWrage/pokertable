@@ -395,7 +395,7 @@ describe('competitive as an asymmetric game menu', () => {
   it('shows the chosen stake monumentally, with one calm meta line and the washi action', () => {
     expect(html).toMatch(/data-qa="hero-blinds"[^>]*><span class="lc-num">10<\/span><span class="lc-hero-slash"[^>]*>\/<\/span><span class="lc-num">20<\/span>/);
     expect(html).toContain('Pflicht-Hände');
-    expect(html).toMatch(/>1,0×<\/span><span class="lc-qty-unit">RP</);
+    expect(html).toMatch(/>2,0×<\/span><span class="lc-qty-unit">RP</);
     expect(html).toMatch(/data-qa="buyin-value">1\.500<\/span><span class="lc-qty-unit">Chips</);
     expect(html).toMatch(/data-qa="competitive-start"[^>]*>Platz nehmen</);
     expect(html).not.toContain('type="range"');
@@ -407,12 +407,25 @@ describe('competitive as an asymmetric game menu', () => {
     expect(count(rich, 'kc-line-icon--lock')).toBe(0);
   });
 
-  it('offers the daily reload as a direct link below 1.000 chips', () => {
-    const broke = competitiveDock({ ...createDefaultProfile(), bankroll: 400 });
-    expect(broke).toContain('data-qa="daily-reload"');
-    expect(broke).toContain('auffüllen');
-    expect(broke).toContain('1.500');
-    expect(html).not.toContain('data-qa="daily-reload"');
+  it('offers new chips for RP where the chips are gone, and for free only without RP', () => {
+    const start = (page: string) => /data-qa="competitive-start"([^>]*)>(.*?)<\/button>/.exec(page)!;
+    const broke = competitiveDock({ ...createDefaultProfile(), bankroll: 400, rp: 40 });
+    expect(broke).toMatch(/data-qa="refill-note".*2\.000.*Chips.*5.*RP/);
+    expect(start(broke)[2]).toBe('Chips auffüllen');
+    expect(start(broke)[1]).not.toContain('disabled');
+    const poor = { ...createDefaultProfile(), bankroll: 400, rp: 4 };
+    expect(start(competitiveDock(poor))[2]).toBe('Kostenlos auffüllen');
+    const waiting = competitiveDock({ ...poor, lastDailyReloadAt: Date.now() - 1000 });
+    expect(waiting).toContain('Kostenlos auffüllen in');
+    expect(start(waiting)[1]).toContain('disabled');
+    expect(html).not.toContain('data-qa="refill-note"');
+  });
+
+  it('says at a stake below the own league that wins count half', () => {
+    const silver = competitiveDock({ ...createDefaultProfile(), rp: 340 });
+    expect(silver).toContain('data-qa="below-league"');
+    expect(silver).toMatch(/>1,0×<\/span><span class="lc-qty-unit">RP</);
+    expect(html).not.toContain('data-qa="below-league"');
   });
 
   it('a running pause shows a countdown with the lock in the action', () => {

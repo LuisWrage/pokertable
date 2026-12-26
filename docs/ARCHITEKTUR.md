@@ -97,8 +97,14 @@ Anmeldung und sagt es dem Tisch; was der Browser behauptet, zählt nicht.
   `shared/challenges/handbook.ts` (Handbuch und Meilensteine) und `tasks.ts` (Tag und Woche), wann ein Sieg zählt in
   `party/challengeRules.ts`.
 - **Eine Runde Competitive** bringt RP nach großen Blinds (`calculateSessionRpDelta`). Es zählt der beste Moment der Runde;
-  was danach verloren geht, kostet nur einen Teil davon: Basalt die Hälfte, Aizome 70, Hinoki 90, Shogun 100 Prozent
-  (`lossMultiplier` in `shared/competitive/tiers.ts`). Den besten Moment merkt sich der Tisch nach jeder Hand.
+  was danach verloren geht, kostet nur einen Teil davon: Basalt 20, Aizome 50, Hinoki 80, Shogun 100 Prozent.
+  Wer unter seiner Liga sitzt, bekommt für Gewinne die Hälfte und verliert so viel wie in seiner Liga (`rpRates` in
+  `shared/competitive/tiers.ts`). Den besten Moment merkt sich der Tisch nach jeder Hand.
+- **Neue Chips** für Competitive kosten RP: 5, 10, 15 oder 25 je Stufe für den größten Buy-In dort, jedes weitere Auffüllen
+  am selben Tag einmal den Preis mehr (`shared/competitive/refill.ts`). Der Server zieht die RP ab (`worker/refill.ts`), das
+  Guthaben selbst liegt noch im Browser. Die Lobby merkt sich jede Anfrage mit ihrer Kennung (`openRefills`): geht die Antwort
+  verloren, kommen die Chips nach, sobald das Konto die Kennung nennt. Reichen die RP auf Basalt nicht, gibt es einmal in 24 Stunden
+  1.500 Chips kostenlos. Die simulierten Spieler der Rangliste zahlen nichts, sie haben kein Guthaben.
 - **Gebucht** wird in `worker/seasonBook.ts`. Jede Buchung hat eine Kennung und zählt einmal, auch wenn sie nach einem
   Fehler noch einmal kommt. Antwortet die Datenbank nicht, liegt die Buchung im Speicher des Tisches
   (`worker/keptBookings.ts`) und wird bis zu 14 Tage lang wiederholt, auch nach einem Neustart. Das Spiel läuft weiter.

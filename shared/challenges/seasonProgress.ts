@@ -5,7 +5,8 @@
 import { strikesInWindow } from '../competitive/competitiveEngine';
 import { addCareer, EMPTY_CAREER, type Career } from '../social/career';
 import { addToWeek, type PlayedWeek } from '../social/weeks';
-import type { RankId } from '../competitive/tiers';
+import { canPayRefill, refillPrice } from '../competitive/refill';
+import type { CompetitiveTier, RankId } from '../competitive/tiers';
 import type { ChallengeStep } from '../types/protocol';
 import { dayNumber, weekNumber } from '../utils/germanTime';
 import { HANDBOOK, MILESTONES, standingOf, type Line, type LineId } from './handbook';
@@ -49,13 +50,15 @@ export interface SeasonProgress {
   weeks: PlayedWeek[];
   /** Early leaves of the last 24 hours. */
   leaves: number[];
+  /** Chips bought with RP on day `n` (German calendar): each one makes the next dearer. */
+  refills: { n: number; count: number };
   /** Ids of the last bookings, newest last: a repeated one counts nothing. */
   booked: string[];
 }
 
 export const EMPTY_PROGRESS: SeasonProgress = {
   lines: {}, day: { n: 0, count: 0 }, week: { n: 0, counts: {} }, playedOn: 0,
-  competitive: { sessions: 0, hands: 0, netBb: 0 }, league: null, career: EMPTY_CAREER, weeks: [], leaves: [], booked: [],
+  competitive: { sessions: 0, hands: 0, netBb: 0 }, league: null, career: EMPTY_CAREER, weeks: [], leaves: [], refills: { n: 0, count: 0 }, booked: [],
 };
 
 /** Bookings an account remembers. Several tables of one account together write far fewer before a retry is through. */
@@ -146,6 +149,16 @@ export function addSession(before: SeasonProgress, rp: number, s: SessionResult,
   };
 }
 
+const refillsOn = (p: SeasonProgress, now: number): number => (p.refills.n === dayNumber(now) ? p.refills.count : 0);
+
+/** The season after chips were bought with RP. Null: not enough RP, or it costs more by now than the player agreed to. */
+export function payRefill(before: SeasonProgress, rp: number, tier: CompetitiveTier, agreed: number, now: number): { progress: SeasonProgress; rp: number } | null {
+  const done = refillsOn(before, now);
+  const price = refillPrice(tier.id, done);
+  if (price > agreed || !canPayRefill(tier, rp, price)) return null;
+  return { progress: { ...before, refills: { n: dayNumber(now), count: done + 1 } }, rp: rp - price };
+}
+
 /** What the lobby gets of the signed-in account (GET /api/challenges). */
 export interface ChallengeProgress {
   seasonId: string;
@@ -158,6 +171,7 @@ export interface ChallengeProgress {
   season: Partial<Record<LineId, number>>;
   competitive: SeasonProgress['competitive'];
   leaves: number[];
+  refillsToday: number;
   booked: string[];
 }
 
@@ -174,6 +188,7 @@ export function progressView(p: SeasonProgress, rp: number, seasonId: string, no
     season: p.lines,
     competitive: p.competitive,
     leaves: strikesInWindow(p.leaves, now),
+    refillsToday: refillsOn(p, now),
     booked: p.booked,
   };
 }

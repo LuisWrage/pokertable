@@ -14,6 +14,7 @@ import {
   strikesInWindow,
   type RatholingLocks,
 } from '../../shared/competitive/competitiveEngine';
+import { refillBooking, refilledBankroll } from '../../shared/competitive/refill';
 import type { ChallengeProgress } from '../../shared/challenges/seasonProgress';
 import { seasonAt } from '../../shared/competitive/season';
 import { getTier, isTierId, type TierId } from '../../shared/competitive/tiers';
@@ -23,6 +24,7 @@ import { readObject, type KeyValueStorage } from '../utils/browserStorage';
 export const PROFILE_STORAGE_KEY = 'kyoto_competitive_profile_v1';
 export const START_BANKROLL = 5_000;
 const MAX_BOOKED = 20;
+const MAX_OPEN_REFILLS = 4;
 
 export interface CompetitiveOpenSession {
   roomCode: string;
@@ -47,6 +49,10 @@ export interface CompetitiveProfile {
   ratholingLocks: RatholingLocks;
   /** Buy-in that left the bankroll for a table whose settlement has not arrived yet. */
   openSession: CompetitiveOpenSession | null;
+  /** Refills paid with RP on this German day. */
+  refillsToday: number;
+  /** Asked for and not answered yet. The RP may be gone already, so the chips follow as soon as the account names the id. */
+  openRefills: Array<{ id: string; tierId: TierId }>;
   /** Ids of the last booked settlements, newest last. */
   bookedSettlements: string[];
 }
@@ -77,6 +83,8 @@ export function createDefaultProfile(displayName = ''): CompetitiveProfile {
     competitiveLockedUntil: null,
     ratholingLocks: {},
     openSession: null,
+    refillsToday: 0,
+    openRefills: [],
     bookedSettlements: [],
   };
 }
@@ -117,6 +125,10 @@ function normalizeProfile(raw: unknown, now: number): CompetitiveProfile {
             startedAt: num(r.openSession.startedAt, now),
           }
         : null,
+    refillsToday: Math.max(0, Math.floor(num(r.refillsToday, 0))),
+    openRefills: Array.isArray(r.openRefills)
+      ? r.openRefills.filter((o) => !!o && typeof o.id === 'string' && isTierId(o.tierId)).slice(-MAX_OPEN_REFILLS)
+      : [],
     bookedSettlements: Array.isArray(r.bookedSettlements) ? r.bookedSettlements.filter((id): id is string => typeof id === 'string').slice(-MAX_BOOKED) : [],
   };
 }
@@ -144,12 +156,33 @@ export function claimDailyReload(profile: CompetitiveProfile, now: number): Comp
   return { ...profile, bankroll: applyDailyReload(profile.bankroll), lastDailyReloadAt: now };
 }
 
+/** Writes down that new chips are asked for. A second try for the same tier keeps the id, so it is never paid twice. */
+export function openRefill(profile: CompetitiveProfile, tierId: TierId): CompetitiveProfile {
+  if (profile.openRefills.some((o) => o.tierId === tierId)) return profile;
+  return { ...profile, openRefills: [...profile.openRefills, { id: newId(), tierId }].slice(-MAX_OPEN_REFILLS) };
+}
+
+/** The server said no: nothing was paid. */
+export function dropRefill(profile: CompetitiveProfile, id: string): CompetitiveProfile {
+  return { ...profile, openRefills: profile.openRefills.filter((o) => o.id !== id) };
+}
+
+/** The chips of every refill the account has paid for, once. */
+function takeRefills(profile: CompetitiveProfile, paid: readonly string[]): Pick<CompetitiveProfile, 'bankroll' | 'openRefills'> {
+  const arrived = profile.openRefills.filter((o) => paid.includes(refillBooking(o.id)));
+  return {
+    bankroll: arrived.reduce((chips, o) => refilledBankroll(getTier(o.tierId), chips), profile.bankroll),
+    openRefills: arrived.length ? profile.openRefills.filter((o) => !arrived.includes(o)) : profile.openRefills,
+  };
+}
+
 export function isCompetitiveLocked(profile: CompetitiveProfile, now: number): boolean {
   return profile.competitiveLockedUntil !== null && profile.competitiveLockedUntil > now;
 }
 
 /** When the last limit of this profile that runs on the clock ends: the lock, the reload wait, a buy-in floor. 0 when none runs. */
 export function lastProfileDeadline(profile: CompetitiveProfile): number {
+  // Counts from the last free reload, also while a paid refill is offered instead.
   const reloadAt = profile.bankroll < DAILY_RELOAD_THRESHOLD && profile.lastDailyReloadAt !== null ? profile.lastDailyReloadAt + DAILY_RELOAD_COOLDOWN_MS : 0;
   return Math.max(0, profile.competitiveLockedUntil ?? 0, reloadAt, ...Object.values(profile.ratholingLocks).map((lock) => lock.expiresAt));
 }
@@ -162,7 +195,7 @@ export function startSession(profile: CompetitiveProfile, session: CompetitiveOp
 
 /** Takes over what the account has, or nothing at all for a guest: RP exist only with an account. */
 export function adoptStanding(
-  profile: CompetitiveProfile, standing: Pick<ChallengeProgress, 'seasonId' | 'rp' | 'competitive' | 'leaves'> | null, now: number,
+  profile: CompetitiveProfile, standing: Pick<ChallengeProgress, 'seasonId' | 'rp' | 'competitive' | 'leaves' | 'refillsToday' | 'booked'> | null, now: number,
 ): CompetitiveProfile {
   const { sessions, hands, netBb } = standing?.competitive ?? { sessions: 0, hands: 0, netBb: 0 };
   const next: CompetitiveProfile = {
@@ -173,6 +206,8 @@ export function adoptStanding(
     handsPlayed: hands,
     netBbTotal: netBb,
     earlyLeaveTimestamps: strikesInWindow(standing?.leaves ?? [], now),
+    refillsToday: standing?.refillsToday ?? 0,
+    ...takeRefills(profile, standing?.booked ?? []),
   };
   return JSON.stringify(next) === JSON.stringify(profile) ? profile : next;
 }

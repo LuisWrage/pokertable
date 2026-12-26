@@ -7,14 +7,14 @@
  */
 import { keepsakesOf } from '../shared/challenges/keepsakes';
 import {
-  addSession, countTally, EMPTY_PROGRESS, isBooked, progressView, withBooking,
+  addSession, countTally, EMPTY_PROGRESS, isBooked, payRefill, progressView, withBooking,
   type ChallengeProgress, type Counted, type SeasonProgress, type SessionResult, type Tally,
 } from '../shared/challenges/seasonProgress';
 import { seasonAt } from '../shared/competitive/season';
 import { addCareer, EMPTY_CAREER, type Career } from '../shared/social/career';
 import { twoWeeks, type TwoWeeks } from '../shared/social/weeks';
 import { leagueAt } from '../shared/competitive/seasonLeaderboard';
-import { betterRank, getRankForRp } from '../shared/competitive/tiers';
+import { betterRank, getRankForRp, getTier, type TierId } from '../shared/competitive/tiers';
 import type { D1Like } from '../party/persistence/ingest';
 import type { AccountStanding, Meeting, SeasonBook } from '../party/table/options';
 import { FriendBook } from './friendBook';
@@ -80,14 +80,25 @@ export class D1SeasonBook implements SeasonBook {
     await this.book(accountId, bookingId, at, (progress, rp) => addSession(progress, rp, result, at));
   }
 
+  /** Takes the RP for new chips, once per id. False: nothing was taken. */
+  async refill(accountId: string, bookingId: string, tierId: TierId, agreed: number, at: number): Promise<boolean> {
+    let refused = false;
+    const there = await this.book(accountId, bookingId, at, (progress, rp) => {
+      const paid = payRefill(progress, rp, getTier(tierId), agreed, at);
+      refused = !paid;
+      return paid;
+    });
+    return there && !refused;
+  }
+
   /** The numbers stand in the friends list (worker/friendBook.ts). */
   meet(accountId: string, bookingId: string, met: readonly Meeting[]): Promise<void> {
     return this.persist(() => new FriendBook(this.db).meet(accountId, bookingId, met));
   }
 
-  /** False: this account does not exist any more. Throws when the database stays out of reach. */
+  /** `change` returns null when nothing is to be written. False: this account does not exist any more. Throws when the database stays out of reach. */
   private async book(
-    accountId: string, bookingId: string, at: number, change: (progress: SeasonProgress, rp: number) => { progress: SeasonProgress; rp: number },
+    accountId: string, bookingId: string, at: number, change: (progress: SeasonProgress, rp: number) => { progress: SeasonProgress; rp: number } | null,
   ): Promise<boolean> {
     return this.persist(() => this.write(accountId, bookingId, at, change));
   }
@@ -111,7 +122,9 @@ export class D1SeasonBook implements SeasonBook {
         .bind(accountId, season).first<Row>();
       const before = read(row);
       if (isBooked(before, bookingId)) return true;
-      const { progress, rp } = change(before, row?.rp ?? 0);
+      const changed = change(before, row?.rp ?? 0);
+      if (!changed) return true;
+      const { progress, rp } = changed;
       const json = JSON.stringify(withBooking({ ...progress, league: betterRank(progress.league, leagueAt(rp, at)) }, bookingId));
       const { meta } = row
         ? await this.db.prepare(`UPDATE account_seasons SET rp = ?3, progress = ?4, version = version + 1, updated_ms = ?5

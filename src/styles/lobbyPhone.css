@@ -62,6 +62,10 @@
   .lc-nav { gap: 2px; }
   .lc-nav-item { padding-inline: 0; font-size: var(--text-13); }
 }
+/* Four stakes side by side: "Ab 2.500 Chips" needs the whole column, the word says what the lock would. */
+@media (max-width: 400px) {
+  .lc-tier-need .kc-line-icon { display: none; }
+}
 @media (max-width: 370px) {
   .lc-nav-item { font-size: var(--text-12); }
 }

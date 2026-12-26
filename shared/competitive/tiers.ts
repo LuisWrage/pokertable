@@ -33,6 +33,11 @@ export const COMPETITIVE_MAX_SEATS = 6;
 /** Fixed shot clock per decision, seconds. */
 export const COMPETITIVE_SHOT_CLOCK_SEC = 20;
 
+/**
+ * The RP numbers belong together (luis, 2026-12-26: "dass das alles in so einem Verhältnis miteinander passt"). Counted with
+ * sessions of the bots at a real Basalt table, refills included, a middling player needs about 9 sessions to Silber, 32 to
+ * Gold and 140 to Platin. A lost stack takes 20, 50, 88 and 150 RP; the refill (refill.ts) about a fifth of that on top.
+ */
 export const COMPETITIVE_TIERS: readonly CompetitiveTier[] = [
   {
     id: 'basalt',
@@ -42,8 +47,8 @@ export const COMPETITIVE_TIERS: readonly CompetitiveTier[] = [
     minBuyIn: 1_000,
     maxBuyIn: 2_000,
     unlockRp: 0,
-    rpMultiplier: 1.0,
-    lossMultiplier: 0.5,
+    rpMultiplier: 2.0,
+    lossMultiplier: 0.2,
     requiredOrbits: 3,
     requiredActiveHands: 18,
     leaveRpPenalty: 15,
@@ -58,8 +63,8 @@ export const COMPETITIVE_TIERS: readonly CompetitiveTier[] = [
     minBuyIn: 2_500,
     maxBuyIn: 5_000,
     unlockRp: 300,
-    rpMultiplier: 1.5,
-    lossMultiplier: 0.7,
+    rpMultiplier: 2.0,
+    lossMultiplier: 0.5,
     requiredOrbits: 3,
     requiredActiveHands: 18,
     leaveRpPenalty: 25,
@@ -75,7 +80,7 @@ export const COMPETITIVE_TIERS: readonly CompetitiveTier[] = [
     maxBuyIn: 20_000,
     unlockRp: 800,
     rpMultiplier: 2.2,
-    lossMultiplier: 0.9,
+    lossMultiplier: 0.8,
     requiredOrbits: 4,
     requiredActiveHands: 24,
     leaveRpPenalty: 40,
@@ -115,6 +120,18 @@ export function getTier(id: TierId): CompetitiveTier {
 /** The highest tier these RP open. Each tier is the table of a league: Bronze, Silber, Gold, and from Platin on. */
 export function highestTierFor(rp: number): CompetitiveTier {
   return COMPETITIVE_TIERS.filter((t) => rp >= t.unlockRp).at(-1) ?? COMPETITIVE_TIERS[0];
+}
+
+export type RpRates = Pick<CompetitiveTier, 'rpMultiplier' | 'lossMultiplier'>;
+
+/**
+ * What a session at this tier counts for somebody who sits down with `rp`. Below the own league a win brings half and a
+ * loss counts as strictly as at the own table: the easy start is for those who need it, nobody climbs on it.
+ */
+export function rpRates(tier: CompetitiveTier, rp: number): RpRates {
+  const own = highestTierFor(rp);
+  if (own.unlockRp <= tier.unlockRp) return { rpMultiplier: tier.rpMultiplier, lossMultiplier: tier.lossMultiplier };
+  return { rpMultiplier: tier.rpMultiplier / 2, lossMultiplier: own.lossMultiplier };
 }
 
 /* ------------------------------------------------------------------------------------------ */
