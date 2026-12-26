@@ -120,8 +120,14 @@ const JOIN_REFUSED_ERRORS = new Set([
 ]);
 const NAME_ERRORS = new Set(['NAME_TAKEN', 'INVALID_NAME']);
 
-/** What still means the same once a lost connection is back. Everything else belongs to its moment: a fold, a pause, a throw. */
-const MAY_WAIT: ReadonlySet<ClientMessage['type']> = new Set(['seat:leave', 'hand:list', 'cosmetics:equip']);
+/**
+ * What may be said once a lost connection is back: it means the same then, or it names its hand and turn, so the server
+ * turns it away when it comes too late. Everything else belongs to its moment: a pause, a kick, a throw.
+ */
+const MAY_WAIT: ReadonlySet<ClientMessage['type']> = new Set([
+  'seat:leave', 'hand:list', 'cosmetics:equip', 'evening:next',
+  'game:action', 'game:showCards', 'game:discard', 'game:moreTime', 'table:runTwice',
+]);
 
 type JoinMessage = Extract<ClientMessage, { type: 'seat:join' }>;
 
@@ -298,6 +304,7 @@ export function useRoomConnection(roomCode: string, inviteKey?: string): RoomCon
           const prompt = PASSWORD_PROMPTS[msg.code];
           if (prompt) {
             if (prompt === 'wrong') clearPassword(roomCode);
+            setState(null); // what was on the table stays hidden until the password is given
             setPasswordPrompt(prompt);
             break;
           }

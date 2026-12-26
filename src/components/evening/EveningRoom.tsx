@@ -1,4 +1,3 @@
-import { site } from '#platform/server';
 import { useEffect, useMemo, useState, type FormEvent, type ReactNode } from 'react';
 import { DOORS_MS, PLAN_AHEAD_MS, type PlannedEvening } from '../../../shared/evening/types';
 import { useAccount } from '../../account/accountStore';
@@ -135,7 +134,7 @@ export default function EveningRoom({ evening: e, onChange, navigate }: Props) {
             </>
           ) : (
             <>
-              <a className="kd-btn is-secondary" data-qa="evening-calendar" href={`${site()}/api/evenings/${e.id}/abend.ics`}>In den Kalender</a>
+              <a className="kd-btn is-secondary" data-qa="evening-calendar" href={`${__APP_SERVER__ ?? ''}/api/evenings/${e.id}/abend.ics`}>In den Kalender</a>
               <button type="button" className="kd-btn is-primary" data-qa="evening-share" onClick={() => void share()}>Freunde einladen</button>
             </>
           )}
