@@ -2,9 +2,9 @@ import { NO_RIVALRY } from '../shared/social/rivalry';
 import { describe, expect, it } from 'vitest';
 import { EMPTY_CAREER } from '../shared/social/career';
 import type { Friend, PartyInvite, SocialNote } from '../shared/social/types';
-import { companionsOf, figuresOf, rivalryOf, handName, inviteText, listNames, noteText, problemText, shareText, sortFriends } from '../src/social/socialWords';
+import { companionsOf, figuresOf, rivalryOf, handName, inviteText, listNames, noteText, problemText, shareText, sortFriends, stateWord } from '../src/social/socialWords';
 
-const friend = (name: string, presence: Friend['presence'], busy = false): Friend => ({ id: name, name, rp: 0, league: null, presence, busy, inParty: false });
+const friend = (name: string, presence: Friend['presence'], busy = false, plays: Friend['plays'] = null): Friend => ({ id: name, name, rp: 0, league: null, presence, plays, busy, inParty: false });
 const invite = (more: Partial<PartyInvite>): PartyInvite => ({ id: 'p', from: 'Mina', names: ['Mina'], table: null, duel: false, ...more });
 
 describe('numbers of a player', () => {
@@ -40,6 +40,11 @@ describe('how it stands between two friends', () => {
 });
 
 describe('friends', () => {
+  it('have one word for what they are up to', () => {
+    const words = [friend('A', 'online'), friend('A', 'online', true), friend('A', 'table', true), friend('A', 'table', false, 'open'), friend('A', 'table', false, 'ranked'), friend('A', 'offline')];
+    expect(words.map(stateWord)).toEqual(['Online', 'Hat gerade keine Zeit', 'Spielt gerade', 'Spielt gerade', 'Spielt Competitive', 'Offline']);
+  });
+
   it('stand in the order in which one can play with them', () => {
     const order = sortFriends([friend('Zoe', 'offline'), friend('Ana', 'table'), friend('Ben', 'online', true), friend('Mia', 'online'), friend('Ali', 'online')]);
     expect(order.map((f) => f.name)).toEqual(['Ali', 'Mia', 'Ben', 'Ana', 'Zoe']);

@@ -1,5 +1,4 @@
 import { useEffect, useState } from 'react';
-import { readJoinIntent } from '../../competitive/clientSession';
 import { strikesInWindow } from '../../../shared/competitive/competitiveEngine';
 import { exitTerms } from '../../competitive/exitTerms';
 import type { CompetitiveTier } from '../../../shared/competitive/tiers';
@@ -16,7 +15,6 @@ export interface AfkTarget {
 }
 
 interface Props {
-  roomCode: string;
   tier: CompetitiveTier;
   state: PublicTableState;
   me: PublicSeatState | null;
@@ -28,7 +26,7 @@ interface Props {
 }
 
 /** What a Competitive table lays over the room: leaving, the vote against an absent player, "Bist du noch da?". */
-export default function CompetitiveLayer({ roomCode, tier, state, me, conn, exitOpen, onExitClose, afkTarget, onAfkClose }: Props) {
+export default function CompetitiveLayer({ tier, state, me, conn, exitOpen, onExitClose, afkTarget, onAfkClose }: Props) {
   const profile = useCompetitiveProfile();
   const [leaving, setLeaving] = useState(false);
   const { state: liveState, mySeatIndex, send } = conn;
@@ -68,9 +66,6 @@ export default function CompetitiveLayer({ roomCode, tier, state, me, conn, exit
         />
       )}
       {myComp?.isAfk && <PresenceOverlay comp={myComp} onConfirm={() => send({ type: 'table:confirmPresence' })} />}
-      {!me && !readJoinIntent(roomCode) && (
-        <p className="hud-spectator kc-spectator">Competitive-Tische startest du in der Lobby unter Competitive.</p>
-      )}
     </>
   );
 }

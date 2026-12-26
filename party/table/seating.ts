@@ -203,6 +203,8 @@ export class Seating {
         if (account.rp < tier.unlockRp) return refuse('TIER_LOCKED', `${tier.name} ist ab ${tier.unlockRp.toLocaleString('de-DE')} RP freigeschaltet.`);
         if (this.table.challenges.isSeated(account.id)) return refuse('ACCOUNT_SEATED', 'Dein Konto sitzt schon an diesem Tisch.');
       }
+      // Friends who look on know the code of the table. A chair comes from the matchmaker alone.
+      if ((matchmaking.listener || this.table.codePool) && !msg.matchReservationId) return refuse('COMPETITIVE_JOIN_REQUIRED', 'Einen Platz bekommst du über Competitive in der Lobby.');
     }
     // The chair the matchmaker held for this person.
     const held = msg.matchReservationId
@@ -213,7 +215,7 @@ export class Seating {
     }
     const invited = this.table.isOpenTable() && conn.invited;
     const seatIndex = this.seatFor(connId, msg, held, invited, preferredPlayerId !== undefined);
-    if (seatIndex < 0 && this.table.isPublic()) return refuse('TABLE_FULL', 'Dieser Tisch ist voll. Wähle den nächsten Tisch.');
+    if (seatIndex < 0 && this.table.isPublic()) return refuse('TABLE_FULL', 'Gerade ist kein Platz frei. Du schaust weiter zu.');
     if (seatIndex < 0 && tier) return refuse('TABLE_FULL', 'Dieser Competitive-Tisch ist voll.');
     if (seatIndex < 0 || seatIndex >= this.table.state.config.maxSeats) return refuse('INVALID_SEAT', 'Diesen Platz gibt es nicht.');
     const name = sanitizeName(msg.name);

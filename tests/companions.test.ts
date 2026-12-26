@@ -214,3 +214,42 @@ describe('who sits there, for the player window', () => {
     h.table.dispose();
   });
 });
+
+describe('a regular somebody comes to watch', () => {
+  it('sits at the table from the first look on, and there is a chair for the friend', async () => {
+    for (let seed = 1; seed <= 12; seed++) {
+      const h = room({ code: 'CASUAL-ABCDEFGH', params: {}, seed });
+      h.leases.renew('CASUAL-ABCDEFGH', ['Mina'], Date.now());
+      h.table.expectRegular('Mina');
+      expect(h.table.hosts('mina')).toBe(true);
+      await h.open();
+      expect(h.names()).toContain('Mina');
+      expect(h.names().filter((n) => n === 'Mina')).toHaveLength(1);
+      await h.sit();
+      for (let s = 0; s < 120 && !h.names().includes('ana'); s++) await h.wait(1000);
+      expect(h.names()).toEqual(expect.arrayContaining(['ana', 'Mina']));
+      expect(JSON.stringify(h.inbox.get('ana'))).not.toMatch(/companion|persona/);
+      h.table.dispose();
+    }
+  });
+
+  it('is given up while the name is only kept in reserve', async () => {
+    const h = await room({ code: 'CASUAL-ABCDEFGH', params: {} }).open();
+    await h.wait(1000);
+    const [reserve] = h.table['table'].names.pooled();
+    expect(reserve).toBeTruthy();
+    expect(h.table.hosts(reserve)).toBe(false);
+    expect(h.table['table'].names.pooled()).not.toContain(reserve);
+    expect(h.table.hosts(h.names()[0])).toBe(true);
+    h.table.dispose();
+  });
+
+  it('goes back when nobody comes', async () => {
+    const h = room({ code: 'CASUAL-ABCDEFGH', params: {} });
+    h.leases.renew('CASUAL-ABCDEFGH', ['Mina'], Date.now());
+    h.table.expectRegular('Mina');
+    await h.wait(13 * MINUTE);
+    expect(h.leases.holder('Mina', Date.now())).toBeNull();
+    h.table.dispose();
+  });
+});

@@ -8,6 +8,9 @@ import type { Rivalry } from './rivalry';
 /** `online`: around and free. `table`: sits in a round right now. */
 export type Presence = 'online' | 'table' | 'offline';
 
+/** The table somebody sits at. Friends may look on at both, a free seat is theirs only at an `open` one. `ranked`: Competitive. */
+export type Plays = 'open' | 'ranked';
+
 /** `asked`: you did, no answer yet. `asks`: they did. */
 export type Relation = 'none' | 'asked' | 'asks' | 'friend' | 'refused';
 
@@ -47,6 +50,8 @@ export interface Friend {
   /** What the server makes of the RP: Meister also needs a place among the best of the Rangliste. */
   league: RankId | null;
   presence: Presence;
+  /** Null: at no table, or at one that is nobody else's business. */
+  plays: Plays | null;
   /** Said no to an invitation a moment ago. */
   busy: boolean;
   /** In your party already, or invited to it. */
@@ -114,5 +119,5 @@ export interface SocialNote {
 export type SocialPush = { type: 'state'; state: SocialState } | { type: 'note'; note: SocialNote };
 /** Why the server closes the live connection. `askAgain`: come back if you are still signed in. */
 export const SOCIAL_CLOSED = { madeRoom: 4001, askAgain: 4002, gone: 4401 } as const;
-/** The browser says where it is. */
-export type SocialHello = { type: 'place'; place: 'lobby' | 'table' };
+/** The browser says where it is. `table`: code of the table the player sits at, absent while they only look on. */
+export type SocialHello = { type: 'place'; place: 'lobby' | 'table'; table?: string };

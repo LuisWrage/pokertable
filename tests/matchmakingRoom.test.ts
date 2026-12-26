@@ -146,4 +146,26 @@ describe('matchmaking with real rooms', () => {
     expect(res).toMatchObject({ roomCode: a.roomCode });
     expect(w.room(a.roomCode).debugServerState().seats.filter((x) => x?.isBot)).toHaveLength(3);
   });
+
+  it('a friend who looks on gets no chair, sees no cards and keeps no table going', async () => {
+    const w = world();
+    const a = await w.mm.request({ playerId: 'A', bracket: practice, rating: 1200, preference: 'fresh' });
+    if (a.status !== 'reserved') throw new Error();
+    const table = w.room(a.roomCode);
+    await w.join(a.roomCode, 'ca', 'Anna', a.reservationId);
+    await table.matchFill(3);
+    await table.connect('cw', {});
+    const dealt = () => w.state('ca').seats.filter((s) => s?.holeCards);
+    for (let i = 0; i < 40 && !dealt().length; i++) await w.tick(100);
+    const seen = w.state('cw').seats.filter(Boolean);
+    expect(seen).toHaveLength(4);
+    expect(dealt()).toHaveLength(1);
+    expect(seen.filter((s) => s?.holeCards)).toHaveLength(0);
+    await w.join(a.roomCode, 'cw', 'Wanda');
+    expect(w.errors('cw')).toEqual(['COMPETITIVE_JOIN_REQUIRED']);
+    expect(w.seatOf(a.roomCode, 'Wanda')).toBeNull();
+    await table.handleRaw('ca', JSON.stringify({ type: 'seat:leave' }));
+    await w.tick(60_000);
+    expect(w.state('cw').seats.filter(Boolean)).toHaveLength(0);
+  });
 });

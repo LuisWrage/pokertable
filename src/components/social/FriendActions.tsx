@@ -1,8 +1,16 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { social, useSocial, type SocialProblem } from '../../social/socialStore';
+import type { Navigate } from '../../hooks/useRoute';
+import { watchFriend } from '../../hooks/useSocialLink';
 import type { PlayerRef, Relation } from '../../../shared/social/types';
-import { problemText } from '../../social/socialWords';
+import { problemText, stateWord } from '../../social/socialWords';
 import HudIcon from '../hud/HudIcon';
+
+/** What a player window can do in the lobby only. */
+export interface LobbyWays {
+  onSignIn: () => void;
+  navigate: Navigate;
+}
 
 interface Props {
   who: PlayerRef;
@@ -14,7 +22,7 @@ interface Props {
   refused: boolean;
   /** Nobody is signed in on this device. */
   guest: boolean;
-  lobby?: { onSignIn: () => void };
+  lobby?: LobbyWays;
   onDone: () => void;
 }
 
@@ -101,9 +109,15 @@ export default function FriendActions({ who, name, known, own, refused, guest, l
   } else if (relation === 'refused') said = 'Hat deine Anfrage abgelehnt';
   else {
     const free = lobby && !!friend && friend.presence !== 'table' && !friend.busy && !friend.inParty;
-    said = free ? null : friend?.inParty ? 'Ist in deiner Party' : friend?.busy ? 'Hat gerade keine Zeit' : 'Ihr seid befreundet';
+    const watchable = lobby && !!friend?.plays;
+    said = free ? null : watchable || (lobby && friend?.presence === 'table') ? stateWord(friend) : friend?.inParty ? 'Ist in deiner Party' : friend?.busy ? 'Hat gerade keine Zeit' : 'Ihr seid befreundet';
     buttons = (
       <>
+        {watchable && (
+          <button type="button" className="friend-btn" data-qa="friend-watch" disabled={busy} onClick={() => void run(() => watchFriend(id, lobby.navigate)).then(close)}>
+            Zuschauen
+          </button>
+        )}
         {free && (
           <>
             <button type="button" className="friend-btn" data-qa="friend-invite" disabled={busy} onClick={() => void run(() => social.invite(id)).then(close)}>

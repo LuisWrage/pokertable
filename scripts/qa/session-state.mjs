@@ -82,8 +82,11 @@ async function settledOnce(browser) {
   await page.waitForURL(`${BASE}/`);
   await page.waitForSelector('[data-qa="competitive-summary"]');
   check((await profileOf(page)).bankroll === 5000, 'competitive: leaving pays the stack back');
+  // The table repeats its settlement. Whoever comes back to look on stays, and nothing is booked again.
   await page.goto(COMP_URL);
-  await page.waitForURL(`${BASE}/`);
+  await page.waitForSelector('[data-qa="competitive-watch"]');
+  await settle(page, 800);
+  check(page.url() === COMP_URL, 'competitive: whoever opens the table again looks on');
   const p = await profileOf(page);
   check(p.bankroll === 5000 && p.sessionsPlayed === 1, `competitive: opening the table again pays nothing more (${p.bankroll}, ${p.sessionsPlayed} session)`);
   await page.context().close();

@@ -248,8 +248,9 @@ export class Table {
     return n;
   }
 
+  /** Somebody is here to see the table play. A Competitive table plays for those who sit at it, never for people who only look on. */
   hasAudience(): boolean {
-    return [...this.conns.values()].some(c => c.authorized && !(this.isCompetitive() && c.lastPlayerId));
+    return [...this.conns.values()].some((c) => c.authorized && (!this.isCompetitive() || c.playerId !== null));
   }
 
   humanPresent(): boolean {

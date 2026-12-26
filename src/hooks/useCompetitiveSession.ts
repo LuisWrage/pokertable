@@ -61,12 +61,17 @@ export function useCompetitiveSession(roomCode: string, competitive: boolean, co
     backToLobby('Der Tisch wurde neu gestartet.');
   }, [competitive, state, mySeatIndex, settlement, roomCode, backToLobby]);
 
+  const satHere = useRef(false);
+  useEffect(() => {
+    if (mySeatIndex !== null) satHere.current = true;
+  }, [mySeatIndex]);
+
   // Settled (leave, AFK kick, disconnect): book it into the profile and show the summary in the lobby.
   useEffect(() => {
     if (!settlement) return;
     const summary = bookSettlement(settlement);
-    // Not booked: the table repeats the end of an earlier session. A new one here goes on, otherwise it is over.
-    if (!summary && readProfile().openSession?.roomCode === roomCode) return;
+    // Not booked: the table repeats the end of an earlier session. A new one here goes on, and so does watching.
+    if (!summary && (!satHere.current || readProfile().openSession?.roomCode === roomCode)) return;
     if (summary) saveSummary(summary);
     clearJoinIntent(roomCode);
     disconnect();
