@@ -42,6 +42,9 @@ Tage lang. Eine App zum Installieren ist absichtlich nicht dabei. Eine Simulator
 
 Ein grüner Lauf beweist nicht, dass alles auf deinem iPhone gut aussieht und sich gut anfühlt. Das zeigt erst TestFlight.
 
+Steht ein Lauf nach 15 Minuten auf "cancelled", hatte GitHub keinen freien Mac. Dann unter **Actions**, **iOS** auf **Run
+workflow** gehen und als Mac `macos-26-intel` wählen, den zweiten kostenlosen.
+
 ## Befehle für Windows
 
 Im Ordner des Projekts, in der PowerShell. Nichts davon berührt die echte Seite oder Apple.

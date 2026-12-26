@@ -60,7 +60,11 @@ describe('both workflows', () => {
       const { all } = workflow(file);
       expect(all).not.toMatch(/continue-on-error|\|\| true|run: \S.*\|/);
       expect(all).toContain('DEVELOPER_DIR: /Applications/Xcode_26.6.app/Contents/Developer');
-      expect(all).toContain('runs-on: macos-26');
+      // Only runners that cost nothing for a public repository.
+      const runners = [...all.matchAll(/^ {4}runs-on: (.+)$/gm)].map((m) => m[1]);
+      expect(runners.some((runner) => runner.includes('macos-26'))).toBe(true);
+      for (const runner of runners) expect(['ubuntu-latest', 'macos-26', "${{ inputs.mac || 'macos-26' }}"]).toContain(runner);
+      expect(all).not.toMatch(/options:(?!.*\[macos-26, macos-26-intel\])|^[^#]*(?:-large|-xlarge)/m);
       for (const job of all.split(/^ {4}runs-on: /m).slice(1)) expect(job).toMatch(/^ {4}timeout-minutes: \d+$/m);
     });
 
