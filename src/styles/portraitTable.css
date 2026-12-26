@@ -311,6 +311,7 @@
 .kyoto-stage.is-portrait .m-hand .kyoto-hand-sep { display: none; }
 
 /* Tomato targets: every opponent stool becomes a big red touch target */
+.kyoto-stage.is-portrait .kyoto-tomato-drop { left: -0.62cqw; top: -0.62cqw; width: 1.24cqw; height: 1.24cqw; }
 .kyoto-stage.is-portrait .kyoto-tomato-target { width: calc(var(--seat-d) + 12px); }
 .kyoto-stage.is-portrait .kyoto-tomato-target-ring { inset: -1cqw; box-shadow: 0 0 0 2px color-mix(in srgb, var(--signal-alarm) 80%, transparent), 0 0 4cqw color-mix(in srgb, var(--signal-alarm) 31%, transparent); }
 

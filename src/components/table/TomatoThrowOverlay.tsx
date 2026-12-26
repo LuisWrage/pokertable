@@ -25,9 +25,10 @@ const SHAKE_MS = 180;
 const DROP_MS = 220;
 const DROPS = 6;
 
-/** Stool diameter (cqw), same as .kyoto-seat. */
+/** Stool diameter (cqw) of the table lying down, same as .kyoto-seat. */
 const STOOL_CQW = 7.4;
-const PROP_CQW = 3.4;
+/** Size of the flying piece, measured in stools. */
+const PROP_SCALE = 0.46;
 const SPLAT_SCALE = 1.35;
 
 /** Splat rotation in degrees, deterministic in [-28, 28]. */
@@ -45,7 +46,8 @@ interface Geometry {
   y0: number;
   x1: number;
   y1: number;
-  cqw: number;
+  /** Diameter of a stool in px: everything thrown is sized by it. */
+  stool: number;
 }
 
 interface Props {
@@ -53,11 +55,13 @@ interface Props {
   stageRef: RefObject<HTMLDivElement | null>;
   /** Stool centre (stage %) of a seat, already rotated for the viewer. */
   stoolOf: (seatIndex: number) => Pt | undefined;
+  /** Stool diameter in % of the stage width, when it is not the table lying down. */
+  stoolSize?: number;
   /** Sound for throw + splat (the visual is hidden anyway when effects are muted). */
   sound: boolean;
 }
 
-export default function TomatoThrowOverlay({ events, stageRef, stoolOf, sound }: Props) {
+export default function TomatoThrowOverlay({ events, stageRef, stoolOf, stoolSize = STOOL_CQW, sound }: Props) {
   // A throw that already ran is not repeated when the phone is turned and another table takes over.
   const isFreshThrow = useDealLedger();
   return (
@@ -67,19 +71,20 @@ export default function TomatoThrowOverlay({ events, stageRef, stoolOf, sound }:
         const from = stoolOf(ev.fromSeatIndex);
         const to = stoolOf(ev.targetSeatIndex);
         if (!from || !to) return null;
-        return <TomatoFlight key={ev.id} ev={ev} from={from} to={to} stageRef={stageRef} sound={sound} />;
+        return <TomatoFlight key={ev.id} ev={ev} from={from} to={to} stageRef={stageRef} stoolSize={stoolSize} sound={sound} />;
       })}
     </>
   );
 }
 
 function TomatoFlight({
-  ev, from, to, stageRef, sound,
+  ev, from, to, stageRef, stoolSize, sound,
 }: {
   ev: TomatoEvent;
   from: Pt;
   to: Pt;
   stageRef: RefObject<HTMLDivElement | null>;
+  stoolSize: number;
   sound: boolean;
 }) {
   const reduce = !!useReducedMotion();
@@ -109,10 +114,10 @@ function TomatoFlight({
       y0: (from.y / 100) * rect.height,
       x1: (to.x / 100) * rect.width,
       y1: (to.y / 100) * rect.height,
-      cqw: rect.width / 100,
+      stool: (rect.width * stoolSize) / 100,
     };
-    const propSize = PROP_CQW * g.cqw;
-    const splatSize = STOOL_CQW * SPLAT_SCALE * g.cqw;
+    const propSize = PROP_SCALE * g.stool;
+    const splatSize = SPLAT_SCALE * g.stool;
     const rot = splatRotation(ev.id);
     const anims: Animation[] = [];
     let raf = 0;
@@ -168,7 +173,7 @@ function TomatoFlight({
       Array.from(drops.children).forEach((node, i) => {
         const el = node as HTMLElement;
         const angle = (i / DROPS) * Math.PI * 2 + ((h >> (i * 3)) & 7) * 0.09;
-        const reach = r0 + g.cqw * (1.1 + (((h >> (i * 2)) & 3) * 0.28));
+        const reach = r0 + g.stool * (0.15 + (((h >> (i * 2)) & 3) * 0.038));
         const [cx, cy] = [Math.cos(angle), Math.sin(angle)];
         anims.push(
           el.animate(

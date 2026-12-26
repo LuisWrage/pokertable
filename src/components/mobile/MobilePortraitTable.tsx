@@ -530,6 +530,7 @@ export default function MobilePortraitTable({
               const s = slotOf(i);
               return s ? toStagePct(s.stool, H) : undefined;
             }}
+            stoolSize={SEAT_D}
             sound={tomatoSound}
           />
         )}
