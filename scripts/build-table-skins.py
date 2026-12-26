@@ -8,10 +8,10 @@ the painting at the point with the same outward normal and the same place betwee
 and betting line. The outline is the one of the house table, pixel for pixel, the betting line is redrawn on its stadium,
 and the cloth is laid without the card slots a painting may show (the game draws its own).
 
-The paintings are smaller than the table on a large screen. The weave of the cloth and the finest grain of the wood come
-from the house table, the colours, the light and the visible grain from the painting.
+The weave of the cloth comes from the house table, the colours, the light and the visible grain from the painting. A
+painting smaller than the table on a large screen is sharpened and gets the finest grain of its wood from there too.
 
-  scripts/table-skins/<name>.png                painting, cut out, floor transparent
+  scripts/table-skins/<name>.png or .jpg        painting, the floor around it is never used
   public/assets/raster/table-<name>.webp        1920 x 924, like table-topdown.webp
 
 Run: python3 scripts/build-table-skins.py, then python3 scripts/build-portrait-table.py <name>
@@ -30,11 +30,19 @@ RAIL, CLOTH, LINE = 90.0, 121.0, 259.5
 LINE_HALF = 2.4
 
 # One entry per painting, measured on it: cap centres, centre line, outer radius, the same three depths, the depth of the
-# betting line at the two ends of the table, and what to cover on the cloth (x0, y0, x1, y1).
+# betting line at the two ends of the table, and what to cover on the cloth (x0, y0, x1, y1). `outline`: for ends that
+# are no true half circle, the outer radius at angles from straight up (0) to straight sideways (90 degrees).
+# `sharp`: the painting is as large as the table.
 SKINS = {
     'heritage-green': {
         'caps': (399.0, 907.0), 'cy': 378.3, 'r': 244.3, 'depths': (44.0, 64.0, 138.0), 'line_at_ends': 131.8,
         'line_rgb': (196, 192, 167), 'cover': (436, 298, 870, 420),
+    },
+    'heritage-bordeaux': {
+        'file': 'heritage-bordeaux.jpg', 'sharp': True,
+        'outline': ((0, 12, 27, 43, 58, 74, 90), (472, 468.5, 463, 458, 453, 448, 446)),
+        'caps': (738.0, 1764.0), 'cy': 724.0, 'r': 472.0, 'depths': (94.0, 124.0, 269.0), 'line_at_ends': 257.0,
+        'line_rgb': (221, 190, 169), 'cover': (836, 574, 1665, 803),
     },
 }
 
@@ -90,31 +98,41 @@ weave = np.where(near_line[..., None], patch[tile_y][:, np.abs((np.arange(W) + 8
 grain = grey / np.maximum(blur(grey, 2), 1)
 
 
+def outer_radius(skin, sideways):
+    if 'outline' not in skin:
+        return skin['r']
+    angles, radii = skin['outline']
+    return np.interp(np.degrees(np.arcsin(np.minimum(sideways, 1))), angles, radii).astype(np.float32)
+
+
 def build(name, skin):
-    art = np.asarray(Image.open(ROOT / f'scripts/table-skins/{name}.png').convert('RGBA')).astype(np.float32)[..., :3]
+    art = np.asarray(Image.open(ROOT / 'scripts/table-skins' / skin.get('file', f'{name}.png')).convert('RGBA')).astype(np.float32)[..., :3]
     (left, right), cy, r = skin['caps'], skin['cy'], skin['r']
     rail, cloth, line = skin['depths']
+    px = r / 244.3  # the margins below were found on a painting of this radius
+    soft_r, even_r, gap = round(8 * px), round(12 * px), round(4 * px)
 
     # Cloth of the painting without line and card slots, only its colour and light.
     ay, ax = np.mgrid[0:art.shape[0], 0:art.shape[1]].astype(np.float32)
     a_vx, a_vy = ax - np.clip(ax, left, right), ay - cy
     a_dist = np.maximum(np.hypot(a_vx, a_vy), 1e-3)
-    a_depth = r - a_dist
+    a_depth = outer_radius(skin, np.abs(a_vx) / a_dist) - a_dist
     a_line = line + (skin['line_at_ends'] - line) * np.abs(a_vx) / a_dist
     x0, y0, x1, y1 = skin['cover']
-    free = (a_depth > cloth + 9) & (np.abs(a_depth - a_line) > 6) & ~((ax > x0) & (ax < x1) & (ay > y0) & (ay < y1))
-    light = blur(art, 8, free)
+    free = (a_depth > cloth + 9 * px) & (np.abs(a_depth - a_line) > 6 * px) & ~((ax > x0) & (ax < x1) & (ay > y0) & (ay < y1))
+    light = blur(art, soft_r, free)
     # Under the slots the light runs on evenly from the cloth above them to the cloth below.
     fall = np.linspace(0, 1, y1 - y0, dtype=np.float32)[:, None, None]
-    light[y0:y1, x0:x1] = light[y0 - 4, x0:x1] * (1 - fall) + light[y1 + 4, x0:x1] * fall
-    light = blur(light, 12, a_depth > cloth + 9)
+    light[y0:y1, x0:x1] = light[y0 - gap, x0:x1] * (1 - fall) + light[y1 + gap, x0:x1] * fall
+    light = blur(light, even_r, a_depth > cloth + 9 * px)
 
     a_d = np.interp(depth, [0, RAIL, CLOTH, LINE, OUTER_R], [1.5, rail, cloth, line, r])
-    sx = left + run * (right - left) + ux * (r - a_d)
-    sy = cy + uy * (r - a_d)
+    a_r = outer_radius(skin, np.abs(ux)) - a_d
+    sx = left + run * (right - left) + ux * a_r
+    sy = cy + uy * a_r
     rgb = bilinear(art, sx, sy)
-    soft = blur(rgb, 1)
-    rgb = (rgb + 0.7 * (rgb - soft)) * (1 + 0.5 * (grain - 1))
+    if not skin.get('sharp'):
+        rgb = (rgb + 0.7 * (rgb - blur(rgb, 1))) * (1 + 0.5 * (grain - 1))
 
     felt = bilinear(light, sx, sy) * weave
     t = np.clip((depth - (CLOTH + 16)) / 14, 0, 1)[..., None]

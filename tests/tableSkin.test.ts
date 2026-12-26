@@ -10,6 +10,7 @@ import type { ClientMessage, ServerMessage } from '../shared/types/protocol';
 
 const RULES = { sb: 5, bb: 10, stack: 1000, timer: 25, seats: 6 };
 const GREEN = 'table_heritage_green';
+const BORDEAUX = 'table_heritage_bordeaux';
 
 /** One room; every `open()` is the same room after a server restart. */
 function room(roomCode = 'CLUB-SKIN2') {
@@ -35,6 +36,16 @@ describe('the table skin of a table somebody made', () => {
     await t.send('friend', { type: 'seat:join', seatIndex: 1, name: 'Freund', loadout: {} });
     for (const c of ['creator', 'friend', 'watcher']) expect(t.skin(c)).toBe(GREEN);
     t.table.dispose();
+  });
+
+  it('can be any table of the shelf', async () => {
+    for (const skin of [GREEN, BORDEAUX]) {
+      const t = room()();
+      await configure(t.table, { skin });
+      await t.table.connect('friend');
+      expect(t.skin('friend')).toBe(skin);
+      t.table.dispose();
+    }
   });
 
   it('comes with the first connection of the creator too', async () => {
@@ -104,8 +115,8 @@ describe('a table skin nobody may use (any more)', () => {
 });
 
 describe('table skins in the catalog', () => {
-  it('are the free house table and Heritage Grün for 1,99 €, nothing that is only planned', () => {
-    expect(catalog.filter((i) => i.category === 'table_skin').map((i) => [i.id, i.priceCents])).toEqual([[DEFAULT_TABLE_SKIN, 0], [GREEN, 199]]);
+  it('are the free house table, Heritage Grün and Heritage Bordeaux for 1,99 € each, nothing that is only planned', () => {
+    expect(catalog.filter((i) => i.category === 'table_skin').map((i) => [i.id, i.priceCents])).toEqual([[DEFAULT_TABLE_SKIN, 0], [GREEN, 199], [BORDEAUX, 199]]);
     expect(equipState(DEFAULT_TABLE_SKIN)).toBe('free');
     expect(TABLE_SKIN_IDS).toEqual(catalog.filter((i) => i.category === 'table_skin').map((i) => i.id));
   });

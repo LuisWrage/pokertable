@@ -39,7 +39,7 @@ S_EDGE = 6.0               # desktop raster: outer edge of the wood (px below th
 S_FELT = 150.0             # desktop raster: felt is flat from here on
 BET_LINE = 8.0 * PX        # betting line: depth below the outer edge (mobileSeatAnchors BET_LINE_INSET)
 BET_LINE_W = 4.6           # px (0.46cqw: ~1.8px on a 393px phone)
-BET_LINE_RGB = np.array({'heritage-green': [208, 204, 178]}.get(SKIN, [226, 214, 190]), dtype=np.float32)
+BET_LINE_RGB = np.array({'heritage-green': [208, 204, 178], 'heritage-bordeaux': [230, 201, 180]}.get(SKIN, [226, 214, 190]), dtype=np.float32)
 
 src = np.asarray(Image.open(SRC).convert('RGBA')).astype(np.float32)
 SH, SW = src.shape[:2]
