@@ -28,12 +28,15 @@ let pages;
 const seen = { sockets: [], cookies: 0 };
 /** The answers of the server to the sockets that are open: `mute` leaves the line standing but dead. */
 const lines = [];
+/** No way to the server, as on a phone without a network. */
+let offline = false;
 const asApp = ({ url, method, headers }) => {
   const own = headers.origin === pages;
   if (own && headers.cookie) seen.cookies += 1;
   return { host: SERVER.hostname, port: SERVER.port, path: url, method, headers: { ...headers, ...(own ? { origin: APP_ORIGIN } : {}) } };
 };
 const between = http.createServer((req, res) => {
+  if (offline) return void res.destroy();
   const forward = http.request(asApp(req), (answer) => {
     const headers = { ...answer.headers };
     if (headers['access-control-allow-origin'] === APP_ORIGIN) headers['access-control-allow-origin'] = pages;
@@ -44,6 +47,7 @@ const between = http.createServer((req, res) => {
   req.pipe(forward);
 });
 between.on('upgrade', (req, socket, early) => {
+  if (offline) return void socket.destroy();
   seen.sockets.push(req.url);
   const forward = http.request(asApp(req));
   const head = (answer) => `HTTP/1.1 ${answer.statusCode} ${answer.statusMessage}\r\n${answer.rawHeaders.reduce((all, part, i) => all + part + (i % 2 ? '\r\n' : ': '), '')}\r\n`;
@@ -135,8 +139,18 @@ const openLink = (page, url) => page.evaluate((u) => window.nativeEvent('App.app
 const lastSocket = (what) => seen.sockets.filter((s) => s.includes(what)).at(-1) ?? '';
 const press = (page, name) => page.getByRole('button', { name, exact: true }).first().click();
 
-// ---- a guest opens a table, somebody on the website joins ----
+// ---- a start without a network ----
+offline = true;
 let app = await startApp();
+await shows(qa(app, 'lobby'), 'without a network the lobby opens');
+await app.goto(`${pages}/room/CLUB-QAZZZ`);
+await shows(app.getByText('Der Tisch antwortet gerade nicht. Wir versuchen es weiter …'), 'a table says that it does not answer', 20_000);
+offline = false;
+await shows(qa(app, 'mobile-room'), 'and opens by itself once the network is back', 20_000);
+await app.context().close();
+
+// ---- a guest opens a table, somebody on the website joins ----
+app = await startApp();
 await shows(qa(app, 'lobby'), 'the lobby of the app opens');
 await press(app, 'Tisch erstellen');
 await press(app, 'Tisch eröffnen');
