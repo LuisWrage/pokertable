@@ -90,7 +90,7 @@ describe('the check on every push', () => {
 
   it('shows compiling, starting and playing as steps of their own', () => {
     const order = steps('simulator').flatMap((step) => /simulator\.mjs (\w+)/.exec(step)?.[1] ?? []);
-    expect(order).toEqual(['device', 'compile', 'start', 'network']);
+    expect(order).toEqual(['device', 'compile', 'start', 'network', 'show']);
   });
 
   it('hands out the report only, and only for a few days', () => {
@@ -114,7 +114,8 @@ describe('the way to TestFlight', () => {
   });
 
   it('waits for the gate and for the protected environment, and is never cut off', () => {
-    expect(block('release:')).toMatch(/^ {4}needs: gate$/m);
+    expect(block('pages:')).toMatch(/^ {4}needs: gate$/m);
+    expect(block('release:')).toMatch(/^ {4}needs: pages$/m);
     expect(block('release:')).toMatch(/^ {4}environment: ios-testflight$/m);
     expect(block('gate:')).not.toMatch(/environment:|secrets\./);
     expect(block('concurrency:')).toContain('cancel-in-progress: false');
@@ -124,13 +125,22 @@ describe('the way to TestFlight', () => {
     const withSecret = release.map((step) => /secrets\.\w+ \}\}/.test(step));
     const first = withSecret.indexOf(true);
     expect(first).toBeGreaterThan(release.findIndex((step) => step.includes('npm ci')));
-    expect(first).toBeGreaterThan(release.findIndex((step) => step.includes('pages.mjs live')));
     expect(first).toBeGreaterThan(release.findIndex((step) => step.includes('pip install')));
     for (const step of release.filter((_, i) => withSecret[i])) expect(step).toMatch(/release\.mjs (?:signing|number|upload)/);
     expect(release.filter((step) => step.includes('secrets.CERTIFICATE_PRIVATE_KEY }}')).every((step) => step.includes('release.mjs signing'))).toBe(true);
     expect(block('release:').split('steps:')[0]).not.toContain('secrets.');
-    expect(all).toContain('npm ci --ignore-scripts');
-    expect(all).not.toMatch(/actions\/cache|upload-artifact|cache: npm/);
+    expect(all.match(/npm ci.*/g)).toEqual(['npm ci --ignore-scripts', 'npm ci --ignore-scripts']);
+    expect(all).not.toMatch(/actions\/cache|cache: npm/);
+    expect(block('release:')).not.toContain('upload-artifact');
+  });
+
+  it('builds the pages on a machine without keys, and only those pages go over to the one that signs', () => {
+    expect(block('pages:')).not.toMatch(/environment:|secrets\.|vars\./);
+    expect(block('release:')).not.toMatch(/pages\.mjs|vite|npm run/);
+    const upload = steps('pages').filter((step) => step.includes('actions/upload-artifact@'));
+    expect(upload).toHaveLength(1);
+    expect(upload[0]).toMatch(/path: \|\n\s+ios\/App\/App\/public\n\s+ios\/App\/App\/capacitor\.config\.json\n\s+ios\/App\/App\/config\.xml\n/);
+    expect(release.filter((step) => step.includes('actions/download-artifact@'))).toHaveLength(1);
   });
 
   it('makes new signing files only with the switch, and always cleans up', () => {

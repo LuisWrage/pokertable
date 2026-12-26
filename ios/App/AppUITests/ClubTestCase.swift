@@ -29,6 +29,9 @@ class ClubTestCase: XCTestCase {
     @MainActor
     func openPrivateTable() throws -> String {
         try tap(button("Tisch erstellen"), "\"Tisch erstellen\"")
+        // The longest time for a turn: a slow computer must not make the server play for the app.
+        try tap(anything(containing: "Weitere Optionen"), "\"Weitere Optionen\"")
+        try tap(anything(named: "60"), "60 seconds for a turn")
         try tap(button("Tisch eröffnen"), "\"Tisch eröffnen\"")
         let enter = button("Tisch betreten")
         try see(enter, "\"Tisch betreten\": the server opened the table", within: 30)
@@ -66,6 +69,12 @@ class ClubTestCase: XCTestCase {
     @MainActor
     func anything(containing part: String) -> XCUIElement {
         return page.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS[c] %@", part)).firstMatch
+    }
+
+    /// Anything with exactly this name, for example one choice of a row.
+    @MainActor
+    func anything(named name: String) -> XCUIElement {
+        return page.descendants(matching: .any).matching(NSPredicate(format: "label == %@", name)).firstMatch
     }
 
     // MARK: - Waiting

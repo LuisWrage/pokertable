@@ -3,7 +3,9 @@
  *   node scripts/ios/simulator.mjs device    compiles like for a real iPhone, unsigned (the pages must be `live`)
  *   node scripts/ios/simulator.mjs compile   compiles the app and its tests for the simulator (pages: `simulator`)
  *   node scripts/ios/simulator.mjs start     the app starts and shows the lobby (LobbyTests)
- *   node scripts/ios/simulator.mjs network   a real hand against a second player (HandTests), server and partner run here
+ *   node scripts/ios/simulator.mjs show      puts small pictures of the tests into the log, and the words of the page where one failed
+ *   node scripts/ios/simulator.mjs network   a real hand against a second player (HandTests) and a sign-in (AccountTests);
+ *                                            server, partner and the stand-in for Google run here
  */
 import { spawn } from 'node:child_process';
 import fs from 'node:fs';
@@ -139,19 +141,35 @@ async function network() {
       running.push(serve('partner', 'scripts/ios/partner.mjs'));
       if (!(await answers(running[1], `${PARTNER}/state`, 60))) wrong = 'der Browser des zweiten Spielers startet nicht';
       else {
-        wrong = runTests('hand', 'HandTests');
+        const hand = runTests('hand', 'HandTests');
         console.log(`Zweiter Spieler am Ende: ${await fetch(`${PARTNER}/state`).then((r) => r.text(), () => 'keine Antwort')}`);
+        const account = runTests('account', 'AccountTests');
+        wrong = [hand && `HandTests: ${hand}`, account && `AccountTests: ${account}`].filter(Boolean).join('; ') || null;
       }
     }
   } finally {
     for (const server of running.reverse()) await server.stop();
   }
-  if (wrong) fail(`Spiel über das Netz (HandTests): ${wrong}.`);
-  note('Spiel über das Netz (HandTests): bestanden, echter Server und zweiter Browser auf dem Runner');
+  if (wrong) fail(`Spiel über das Netz: ${wrong}.`);
+  note('Spiel über das Netz (HandTests) und Anmeldung (AccountTests): bestanden, echter Server und zweiter Browser auf dem Runner');
+}
+
+/** The report is a file to download; this is the same for the eyes of somebody who only has the log. */
+function show() {
+  const files = fs.existsSync(REPORT) ? fs.readdirSync(REPORT) : [];
+  for (const name of files.filter((file) => file.endsWith('.txt') && file.includes('Element-tree'))) {
+    const words = redact(fs.readFileSync(path.join(REPORT, name), 'utf8')).split('\n').filter((line) => /label:|value:/.test(line));
+    console.log(`::group::${name}\n${words.slice(0, 150).map((line) => line.trim().slice(0, 200)).join('\n')}\n::endgroup::`);
+  }
+  for (const name of files.filter((file) => /\.(?:png|jpe?g|heic)$/i.test(file))) {
+    const small = path.join(WORK, 'small.jpg');
+    read('sips', ['-s', 'format', 'jpeg', '-s', 'formatOptions', '55', '-Z', '900', path.join(REPORT, name), '--out', small]);
+    console.log(`::group::Bild ${name}\n${fs.readFileSync(small).toString('base64')}\n::endgroup::`);
+  }
 }
 
 if (started(import.meta)) {
-  const step = { device: compileForDevice, compile: compileForSimulator, start, network }[process.argv[2]];
-  if (!step) fail('Aufruf: node scripts/ios/simulator.mjs device|compile|start|network');
+  const step = { device: compileForDevice, compile: compileForSimulator, start, network, show }[process.argv[2]];
+  if (!step) fail('Aufruf: node scripts/ios/simulator.mjs device|compile|start|network|show');
   await step();
 }

@@ -7,6 +7,7 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		5A0C7E51A1B24C6D8E9F0A11 /* AccountTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5A0C7E51A1B24C6D8E9F0A12 /* AccountTests.swift */; };
 		0E2985F2944384DD3FB98973 /* LobbyTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 219027BC9265A71A98FB0690 /* LobbyTests.swift */; };
 		17E04726B58D5C06815CCCA5 /* ClubViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1771EC8299E599110C19F82 /* ClubViewController.swift */; };
 		200702A4E027C976CCD0B5A2 /* PokerClubPlugin.swift in Sources */ = {isa = PBXBuildFile; fileRef = DD67EAA1CB7F2289B3F22FE7 /* PokerClubPlugin.swift */; };
@@ -39,6 +40,7 @@
 		112C89276CD65936AC921F85 /* AppleLinks.entitlements */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.plist.entitlements; path = AppleLinks.entitlements; sourceTree = "<group>"; };
 		15F828D30180249F7D038902 /* Links.entitlements */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.plist.entitlements; path = Links.entitlements; sourceTree = "<group>"; };
 		1FF4779317BA978A5572C70C /* ApplePushLinks.entitlements */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.plist.entitlements; path = ApplePushLinks.entitlements; sourceTree = "<group>"; };
+		5A0C7E51A1B24C6D8E9F0A12 /* AccountTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = AccountTests.swift; sourceTree = "<group>"; };
 		219027BC9265A71A98FB0690 /* LobbyTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = LobbyTests.swift; sourceTree = "<group>"; };
 		225285A90B2C0F681CDEBCA0 /* Apple.entitlements */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.plist.entitlements; path = Apple.entitlements; sourceTree = "<group>"; };
 		23CD0E5CBCD5ABD16E6F583E /* features.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = features.xcconfig; path = ../features.xcconfig; sourceTree = SOURCE_ROOT; };
@@ -143,6 +145,7 @@
 			isa = PBXGroup;
 			children = (
 				4F3D8B626132008AF951DBB5 /* ClubTestCase.swift */,
+				5A0C7E51A1B24C6D8E9F0A12 /* AccountTests.swift */,
 				245D3D2E14AA0F314500A825 /* HandTests.swift */,
 				219027BC9265A71A98FB0690 /* LobbyTests.swift */,
 				DF4642FC5DFA3FE87D6B7745 /* Partner.swift */,
@@ -277,6 +280,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				A99542846DAD8D9448C3C446 /* ClubTestCase.swift in Sources */,
+				5A0C7E51A1B24C6D8E9F0A11 /* AccountTests.swift in Sources */,
 				926F5D659E8E9F07E2F104D8 /* HandTests.swift in Sources */,
 				0E2985F2944384DD3FB98973 /* LobbyTests.swift in Sources */,
 				D623F60D1FB733D75F50D39B /* Partner.swift in Sources */,
@@ -370,7 +374,7 @@
 				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
 				GCC_WARN_UNUSED_FUNCTION = YES;
 				GCC_WARN_UNUSED_VARIABLE = YES;
-				IPHONEOS_DEPLOYMENT_TARGET = 15.0;
+				IPHONEOS_DEPLOYMENT_TARGET = 16.4;
 				MARKETING_VERSION = 1.0.0;
 				MTL_ENABLE_DEBUG_INFO = YES;
 				ONLY_ACTIVE_ARCH = YES;
@@ -424,7 +428,7 @@
 				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
 				GCC_WARN_UNUSED_FUNCTION = YES;
 				GCC_WARN_UNUSED_VARIABLE = YES;
-				IPHONEOS_DEPLOYMENT_TARGET = 15.0;
+				IPHONEOS_DEPLOYMENT_TARGET = 16.4;
 				MARKETING_VERSION = 1.0.0;
 				MTL_ENABLE_DEBUG_INFO = NO;
 				SDKROOT = iphoneos;

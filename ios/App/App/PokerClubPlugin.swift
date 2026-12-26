@@ -30,10 +30,13 @@ class PokerClubPlugin: CAPPlugin, CAPBridgedPlugin {
     private var webSession: ASWebAuthenticationSession?
     private var appleController: ASAuthorizationController?
     private var appleCall: CAPPluginCall?
+    /// The page wants the screen to stay on. Read and written on the main thread only.
+    private var wantsAwake = false
 
     override func load() {
         let center = NotificationCenter.default
-        center.addObserver(self, selector: #selector(leftForeground), name: UIApplication.didEnterBackgroundNotification, object: nil)
+        center.addObserver(self, selector: #selector(applyAwake), name: UIApplication.didEnterBackgroundNotification, object: nil)
+        center.addObserver(self, selector: #selector(applyAwake), name: UIApplication.didBecomeActiveNotification, object: nil)
         center.addObserver(self, selector: #selector(forgetEarlierInstallation), name: UIApplication.protectedDataDidBecomeAvailableNotification, object: nil)
         forgetEarlierInstallation()
         try? FileManager.default.removeItem(at: pictureFolder)
@@ -53,6 +56,8 @@ class PokerClubPlugin: CAPPlugin, CAPBridgedPlugin {
                   !UserDefaults.standard.bool(forKey: PokerClubPlugin.installedKey) else { return }
             do {
                 try self.secrets.eraseAll()
+                // Notifications of the account that was signed in before do not reach this phone either.
+                UIApplication.shared.unregisterForRemoteNotifications()
                 UserDefaults.standard.set(true, forKey: PokerClubPlugin.installedKey)
             } catch {
                 CAPLog.print("PokerClub: \(error.localizedDescription)")
@@ -172,17 +177,14 @@ class PokerClubPlugin: CAPPlugin, CAPBridgedPlugin {
     @objc func keepAwake(_ call: CAPPluginCall) {
         let on = call.getBool("on") ?? false
         DispatchQueue.main.async {
-            let app = UIApplication.shared
-            app.isIdleTimerDisabled = on && app.applicationState != .background
+            self.wantsAwake = on
+            self.applyAwake()
             call.resolve()
         }
     }
 
-    /// Coming back, the page asks again if it still needs it.
-    @objc private func leftForeground() {
-        DispatchQueue.main.async {
-            UIApplication.shared.isIdleTimerDisabled = false
-        }
+    @objc private func applyAwake() {
+        UIApplication.shared.isIdleTimerDisabled = wantsAwake && UIApplication.shared.applicationState != .background
     }
 
     // MARK: - Pictures

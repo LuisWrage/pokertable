@@ -5,6 +5,8 @@ import XCTest
 final class HandTests: ClubTestCase {
     private static let player = "Simulator"
     private let partner = Partner()
+    /// Moves of the app the table has taken: after the tap it was somebody else's turn.
+    private var moves = 0
 
     @MainActor
     func testPlaysHandsAndKeepsTheSeatInTheBackground() throws {
@@ -15,6 +17,7 @@ final class HandTests: ClubTestCase {
         try tap(button("Hand starten"), "\"Hand starten\", offered to the host once two people sit", within: 30)
 
         try playUntilNextHand(after: 0)
+        XCTAssertGreaterThan(moves, 0, "The app itself played the hand")
         photograph("Second hand")
 
         XCUIDevice.shared.press(.home)
@@ -27,7 +30,9 @@ final class HandTests: ClubTestCase {
         try see(ownSeat, "the own seat after coming back", within: 40)
         photograph("Back at the table")
 
+        moves = 0
         try playUntilNextHand(after: partner.state().hands)
+        XCTAssertGreaterThan(moves, 0, "The app itself played on after coming back")
         let after = try partner.state()
         XCTAssertEqual(after.seated, 2, "Two people sit at the table")
         XCTAssertTrue(after.mySeatOnce, "Nobody sits at two places")
@@ -109,6 +114,8 @@ final class HandTests: ClubTestCase {
         guard button("Fold").exists else { return }
         for choice in [button("Check"), button(startingWith: "Call"), button("Fold")] where choice.exists && choice.isHittable {
             choice.tap()
+            // The buttons go when the table has taken the move, long before the time for the turn is over.
+            if button("Fold").waitForNonExistence(timeout: 15) { moves += 1 }
             return
         }
     }

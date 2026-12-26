@@ -56,7 +56,8 @@ async function play(now) {
 async function join(code) {
   await visit?.page.context().close();
   refused = null;
-  const page = await openPage(browser, { w: 1366, h: 768, touch: false, floppy: 'off' });
+  // Small and calm: the simulator beside it needs the computer.
+  const page = await openPage(browser, { w: 1024, h: 640, touch: false, floppy: 'off', reducedMotion: 'reduce' });
   const now = { page, table: null, error: null };
   visit = now;
   listen(now);

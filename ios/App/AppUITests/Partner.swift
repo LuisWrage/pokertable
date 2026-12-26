@@ -26,7 +26,7 @@ struct Partner {
     }
 
     func state() throws -> State {
-        let state = try JSONDecoder().decode(State.self, from: ask("GET", "/state", body: nil, within: 10))
+        let state = try JSONDecoder().decode(State.self, from: ask("GET", "/state", body: nil, within: 45))
         if let error = state.error { throw Silent(description: "The partner reports: \(error)") }
         return state
     }
