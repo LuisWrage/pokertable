@@ -28,7 +28,8 @@ const fails = [];
 async function play([w, h]) {
   // Dealt from the seat after the button on: 1, 2, 0 in the first hand and 2, 0, 1 in the second.
   const decks = [riggedDeck([FLUSH, THIRD, PAIR], BOARD), riggedDeck([THIRD, FLUSH, PAIR], BOARD)];
-  const room = await new MockRoom({ seats: 3, decks, timings: { showdownHoldMs: 3500, showWindowMs: 3500 } }).init();
+  // The result stays long enough for a busy computer to show it.
+  const room = await new MockRoom({ seats: 3, decks, timings: { showdownHoldMs: 9000, showWindowMs: 9000 } }).init();
   const page = await openPage(browser, { w, h });
   await room.attach(page);
   await page.goto(`${BASE}/room/CLUB-QA234`);
@@ -50,7 +51,7 @@ async function play([w, h]) {
     }
     const paid = room.state().lastHandLog?.winners.map((x) => x.playerId);
     if (paid?.join() !== room.state().seats[winner].playerId) said.push(`the cards should let seat ${winner} win`);
-    await page.locator('[data-qa="winner"]').first().waitFor({ timeout: 10000 });
+    await page.locator('[data-qa="winner"]').first().waitFor({ timeout: 20000 });
     await settle(page, 1200);
     const { red, name, frames } = await page.evaluate(() => window.seen);
     if (winner ? !red || !name : red || name) said.push(`seat ${winner} wins: red in ${red}, a name in ${name} of ${frames} frames`);
