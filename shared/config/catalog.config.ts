@@ -46,13 +46,10 @@ export const catalog = [
   item('emote_lantern_glow', 'emote', 'All-In-Fokus', 30, rotation),
   item('emote_koi_splash', 'emote', 'Großer Pot', 30, rotation),
   item('emote_cat_wave', 'emote', 'Maneki-Neko winkt', 30, rotation),
-  item('throw_paper_plane', 'throw', 'Origami-Flieger', 0, base),
-  // The tomato is the house throw everybody starts with (luis, 2026-12-21: stays free).
+  // Three throws, all free (luis, 2026-12-26). The tomato is the one everybody starts with.
   item('throw_tomato', 'throw', 'Washi-Tomate', 0, base),
-  item('throw_sakura', 'throw', 'Kirschblüten', 49, paid),
-  item('throw_shuriken_foam', 'throw', 'Origami-Stern', 49, paid),
-  item('throw_gold_coin', 'throw', 'Koban-Münze', null, pass, 'special'),
-  item('throw_sushi', 'throw', 'Sushi', null, pass, 'special'),
+  item('throw_poop', 'throw', 'Kackhaufen', 0, base),
+  item('throw_snowball', 'throw', 'Schneeball', 0, base),
   item('deck_indigo_wave', 'deck', 'Indigo-Welle', 99, paid, 'fine'),
   item('deck_kintsugi', 'deck', 'Kintsugi', 149, paid, 'special'),
   item('deck_washi_minimal', 'deck', 'Washi', 99, paid, 'fine'),
@@ -89,9 +86,6 @@ export const catalog = [
   item('win_fox_fire', 'win', 'Fuchsfeuer', 99, paid, 'special'),
   item('win_crane_flight', 'win', 'Kranich-Flug', null, pass, 'special'),
   item('win_gold_seam', 'win', 'Goldnaht', null, milestone, 'special'),
-  item('throw_onigiri', 'throw', 'Onigiri', 49, paid),
-  item('throw_kamifusen', 'throw', 'Kamifusen', 49, paid),
-  item('throw_snowball', 'throw', 'Schneeball', null, earnedInSeason, 'standard', 'winter_2027'),
   item('emote_tea_bowl', 'emote', 'Dampfende Teeschale', 30, paid),
   item('emote_bow_deep', 'emote', 'Tiefe Verbeugung', 30, paid),
   item('emote_wagashi', 'emote', 'Wagashi', 30, paid),
@@ -123,7 +117,7 @@ export const SINGLE_SALE_MIN_CENTS = 99;
 
 /**
  * Packs and sets. A pack is a themed group of small pieces (sticker packs); a set bundles items and packs of one
- * theme 30 to 40 % below their single value. Whoever owns parts already pays only the rest (see bundleRestCents).
+ * theme 20 to 40 % below their single value. Whoever owns parts already pays only the rest (see bundleRestCents).
  */
 export interface Bundle {
   id: string;
@@ -142,7 +136,7 @@ export const bundles = [
   },
   {
     id: 'set_teahouse', kind: 'set', nameDe: 'Teehaus', priceCents: 249,
-    entries: ['emote_tea_sip', 'badge_tea_master', 'deck_washi_minimal', 'frame_bamboo', 'throw_onigiri', 'pack_teahouse'],
+    entries: ['emote_tea_sip', 'badge_tea_master', 'deck_washi_minimal', 'frame_bamboo', 'pack_teahouse'],
   },
   {
     id: 'set_night_market', kind: 'set', nameDe: 'Nachtmarkt', priceCents: 299,
@@ -154,12 +148,12 @@ export const bundles = [
   },
   // luis, 2026-12-21 (card): the small pieces without a home go into an Origami set now and a Sakura set in season 2.
   {
-    id: 'set_origami', kind: 'set', nameDe: 'Origami', priceCents: 149,
-    entries: ['throw_shuriken_foam', 'throw_kamifusen', 'badge_origami', 'title_quiet_shark', 'emote_crane_clap'],
+    id: 'set_origami', kind: 'set', nameDe: 'Origami', priceCents: 99,
+    entries: ['badge_origami', 'title_quiet_shark', 'emote_crane_clap'],
   },
   {
-    id: 'set_sakura', kind: 'set', nameDe: 'Sakura', priceCents: 149, season: 'sakura_2027',
-    entries: ['throw_sakura', 'win_sakura_wind', 'deck_sakura'],
+    id: 'set_sakura', kind: 'set', nameDe: 'Sakura', priceCents: 129, season: 'sakura_2027',
+    entries: ['win_sakura_wind', 'deck_sakura'],
   },
 ] as const satisfies readonly Bundle[];
 
@@ -227,16 +221,15 @@ export const products = [
 export const weekPass = {
   sku: 'week_pass_v1', currency: 'EUR', priceCents: 99, durationHours: 168, autoRenew: false,
   claimIntervalHours: 24, tokensPerClaim: 1, // proposed, cosmetic only
-  dailyThrows: ['throw_gold_coin', 'throw_sushi'],
   milestonesByClaimCount: { 7: 'badge_pass_07', 28: 'badge_pass_28' },
-  /** One win moment or throw to try each week (rotates in order). */
+  /** One win moment to try each week (rotates in order). */
   weeklyMotifs: ['win_crane_flight'],
 } as const satisfies {
-  dailyThrows: readonly ItemId[]; milestonesByClaimCount: Record<number, ItemId>; weeklyMotifs: readonly ItemId[];
+  milestonesByClaimCount: Record<number, ItemId>; weeklyMotifs: readonly ItemId[];
 } & Record<string, unknown>;
 /** Season-earned items: ranked (competitive) hands played in that season. */
 const seasonRewards = {
-  winter_2027: { emote_snow_daruma: 20, frame_snow: 50, throw_snowball: 100, chips_snow: 200 },
+  winter_2027: { emote_snow_daruma: 20, frame_snow: 50, chips_snow: 200 },
 } as const satisfies Partial<Record<SeasonId, Partial<Record<ItemId, number>>>>;
 export const daily = { timeZone: 'UTC', slots: 3, eligible: catalog.filter(i => i.dailyEligible).map(i => i.id) } as const;
 const loadout = { min: 6, max: 8, fallback: 'emote_nod' as const };
@@ -264,7 +257,7 @@ export function validateCatalog(items: readonly CatalogItem[] = catalog) {
   }
   if (items.filter(i => i.dailyEligible).length < daily.slots) throw Error('Daily pool too small');
   const refs: string[] = [
-    loadout.fallback, ...weekPass.dailyThrows, ...Object.values(weekPass.milestonesByClaimCount), ...weekPass.weeklyMotifs,
+    loadout.fallback, ...Object.values(weekPass.milestonesByClaimCount), ...weekPass.weeklyMotifs,
     ...Object.values(seasonRewards).flatMap(r => Object.keys(r)),
   ];
   for (const ref of refs) if (!ids.has(ref)) throw Error('Missing item ' + ref);

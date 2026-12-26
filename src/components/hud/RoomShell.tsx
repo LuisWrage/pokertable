@@ -201,6 +201,7 @@ export default function RoomShell({ roomCode, inviteKey, navigate }: Props) {
         <TomatoButton
           key={tomato.chargeKey}
           charge={tomato.charge}
+          motif={me?.throw ?? 'tomato'}
           targeting={tomato.aiming}
           onToggle={() => {
             soundEngine.unlock();
@@ -413,7 +414,7 @@ export default function RoomShell({ roomCode, inviteKey, navigate }: Props) {
       <h3>Einstellungen</h3>
       <KyotoSwitchRow checked={soundOn} onChange={toggleSound} label="Ton" />
       {canVibrate && <KyotoSwitchRow checked={vibrates} onChange={setTurnVibration} label="Vibrieren" note="Kurz, wenn du dran bist" />}
-      <KyotoSwitchRow checked={stickers.on} onChange={stickers.toggle} label="Sticker und Tomaten" />
+      <KyotoSwitchRow checked={stickers.on} onChange={stickers.toggle} label="Sticker und Würfe" />
       {croupierSwitch}
       {cardColors}
       {mobile.canRequestFullscreen && <KyotoSwitchRow checked={mobile.isFullscreen} onChange={toggleFullscreen} label="Vollbild" />}

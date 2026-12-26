@@ -32,7 +32,7 @@ for (const [w, h] of sizes) {
       await page.screenshot({ path: `${OUT}/atelier-${id}-${tag}.png` });
     }
     check((await page.locator('[data-qa="shop"] s').count()) === 0, `${id} no struck-out prices`);
-    check((await page.locator('[data-qa^="set-open-"]').count()) === 1 && !/Grafik folgt/.test(await page.locator('[data-qa="shop"]').innerText()), `${id} only sets with every picture, nothing still to come`);
+    check((await page.locator('[data-qa^="set-open-"]').count()) === 2 && !/Grafik folgt/.test(await page.locator('[data-qa="shop"]').innerText()), `${id} only sets with every picture, nothing still to come`);
     if (Date.now() < Date.UTC(2027, 3, 1)) {
       const sakura = page.locator('[data-qa="set-wear-set_sakura"]');
       check((await sakura.isDisabled()) && /Ab April/.test((await sakura.textContent()) ?? ''), `${id} Sakura set waits for season 2: "${await sakura.textContent()}"`);
@@ -65,7 +65,7 @@ for (const [w, h] of sizes) {
     await page.locator('[data-qa="tryon"]').waitFor({ timeout: 3000 });
     for (const t of [250, 700, 1300]) { await page.waitForTimeout(t === 250 ? 250 : t === 700 ? 450 : 600); await page.screenshot({ path: `${OUT}/tryon-${id}-sakura-set-${t}.png` }); }
     const sak = { srcs: await stageSrcs(), pieces: await page.locator('[data-qa="tryon-pieces"] li').count(), btn: await page.locator('[data-qa="tryon-wear"]').textContent(), off: await page.locator('[data-qa="tryon-wear"]').isDisabled() };
-    check(sak.srcs.includes('/assets/cards/deck-sakura.svg') && sak.pieces === 3, `${id} Sakura set try-on shows the Sakura back and 3 pieces ${JSON.stringify(sak)}`);
+    check(sak.srcs.includes('/assets/cards/deck-sakura.svg') && sak.pieces === 2, `${id} Sakura set try-on shows the Sakura back and 2 pieces ${JSON.stringify(sak)}`);
     if (Date.now() < Date.UTC(2027, 3, 1)) check(sak.off && /Ab April/.test(sak.btn ?? ''), `${id} Sakura set try-on waits for April "${sak.btn}"`);
     await page.locator('[data-qa="tryon-stage"]').click();
     await page.waitForTimeout(300);

@@ -47,7 +47,6 @@ export function createProfile(rng: Rng, now: number, competitive: boolean, band:
   if (frame) items.add(frame);
   if (tier === 'pass') {
     for (const i of catalog) if (i.weekPassIncluded && i.category === 'emote') items.add(i.id);
-    items.add(Math.floor(now / 86400000) % 2 ? 'throw_gold_coin' : 'throw_sushi');
     if (between(profiles.extras.passBadges, rng) === 2) badges.forEach(b => items.add(b));
     else items.add(choose(badges, rng));
   }

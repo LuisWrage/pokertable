@@ -27,7 +27,7 @@ describe('equip rules (no purchases yet)', () => {
     expect(equipState('frame_weekpass_gold')).toBe('earned');
     expect(equipState('badge_season_01')).toBe('earned');
     expect(equipState('bg_kyoto_night')).toBe('preview');
-    expect(equipState('throw_gold_coin')).toBe('earned');
+    expect(equipState('win_crane_flight')).toBe('earned');
     expect(equipState('emote_tea_sip')).toBe('preview');
     expect(equipState('nope')).toBe('soon');
   });
@@ -141,10 +141,11 @@ describe('stickers, throws, badges, titles, floor (luis asset pack, 2026-12-21)'
     expect(new Set(bar).size).toBe(8);
   });
 
-  it('sanitizes the new slots; pass throws and earned badges stay locked; tomato is the default', () => {
-    expect(sanitizeLoadout({ throw: 'sakura', badge: 'badge_origami', title: 'title_night_owl', background: 'bg_kyoto_night' }))
-      .toEqual({ throw: 'sakura', badge: 'badge_origami', title: 'title_night_owl', background: 'bg_kyoto_night' });
-    expect(sanitizeLoadout({ throw: 'gold_coin', badge: 'badge_season_01' })).toEqual({});
+  it('sanitizes the new slots; throws that no longer exist fall back to the tomato, earned badges stay locked; tomato is the default', () => {
+    expect(sanitizeLoadout({ throw: 'snowball', badge: 'badge_origami', title: 'title_night_owl', background: 'bg_kyoto_night' }))
+      .toEqual({ throw: 'snowball', badge: 'badge_origami', title: 'title_night_owl', background: 'bg_kyoto_night' });
+    expect(sanitizeLoadout({ badge: 'badge_season_01' })).toEqual({});
+    for (const gone of ['paper_plane', 'sakura', 'shuriken_foam', 'gold_coin', 'sushi']) expect(sanitizeLoadout({ throw: gone }), gone).toEqual({});
     expect(sanitizeLoadout({ throw: 'tomato' })).toEqual({});
     expect(sanitizeLoadout({ emotes: ['nod', 'x', 'nod', 42] })).toEqual({ emotes: ['nod'] });
     expect(tableLoadout({ background: 'bg_kyoto_night', deck: 'deck_kintsugi' })).toEqual({ deck: 'deck_kintsugi' });
@@ -159,11 +160,11 @@ describe('stickers, throws, badges, titles, floor (luis asset pack, 2026-12-21)'
     await h.table.connect('b', {});
     await h.send('a', {
       type: 'seat:join', seatIndex: 0, name: 'Anna',
-      loadout: { badge: 'badge_tea_master', title: 'title_quiet_shark', throw: 'sakura', background: 'bg_kyoto_night' },
+      loadout: { badge: 'badge_tea_master', title: 'title_quiet_shark', throw: 'poop', background: 'bg_kyoto_night' },
     });
     await h.send('b', { type: 'seat:join', seatIndex: 1, name: 'Ben' });
     const seat = h.state('b').seats[0]!;
-    expect(seat).toMatchObject({ badge: 'badge_tea_master', title: 'title_quiet_shark', throw: 'sakura' });
+    expect(seat).toMatchObject({ badge: 'badge_tea_master', title: 'title_quiet_shark', throw: 'poop' });
     expect((seat as unknown as Record<string, unknown>).background).toBeUndefined();
     await h.send('a', { type: 'emoji:send', emojiId: 'koi_splash' });
     expect(h.inbox('b').some((m) => m.type === 'emoji:broadcast' && m.emojiId === 'koi_splash')).toBe(true);
@@ -173,30 +174,30 @@ describe('stickers, throws, badges, titles, floor (luis asset pack, 2026-12-21)'
 describe('assortment v2 (luis 2026-12-21: "alles genau so wie du es empfohlen hast")', () => {
   const at = (iso: string) => Date.parse(iso);
 
-  it('the tomato is the free house throw', () => {
-    const tomato = catalog.find((i) => i.id === 'throw_tomato')!;
-    expect(tomato.priceCents).toBe(0);
-    expect(equipState('throw_tomato')).toBe('free');
+  it('three throws, all free (luis, 2026-12-26): tomato, poop, snowball', () => {
+    const throws = catalog.filter((i) => i.category === 'throw');
+    expect(throws.map((i) => i.id)).toEqual(['throw_tomato', 'throw_poop', 'throw_snowball']);
+    for (const t of throws) expect(equipState(t.id), t.id).toBe('free');
   });
 
-  it('sets carry the agreed contents and prices, each 30 to 40 % below the single value', () => {
+  it('sets carry the agreed contents and prices, each 20 to 40 % below the single value', () => {
     validateCatalog();
-    expect(bundleValueCents('set_teahouse')).toBe(405);
+    expect(bundleValueCents('set_teahouse')).toBe(356);
     expect(bundleValueCents('set_night_market')).toBe(436);
     expect(bundleValueCents('set_kitsune')).toBe(357);
-    expect(bundleValueCents('set_origami')).toBe(226);
-    expect(bundleValueCents('set_sakura')).toBe(247);
+    expect(bundleValueCents('set_origami')).toBe(128);
+    expect(bundleValueCents('set_sakura')).toBe(198);
     expect(bundles.map((b) => [b.id, b.priceCents])).toEqual([
       ['pack_teahouse', 99], ['set_teahouse', 249], ['set_night_market', 299], ['set_kitsune', 249],
-      ['set_origami', 149], ['set_sakura', 149],
+      ['set_origami', 99], ['set_sakura', 129],
     ]);
     for (const b of bundles.filter((x) => x.kind === 'set')) {
       const off = 1 - b.priceCents / bundleValueCents(b.id);
-      expect(off, b.id).toBeGreaterThanOrEqual(0.3);
+      expect(off, b.id).toBeGreaterThanOrEqual(0.2);
       expect(off, b.id).toBeLessThanOrEqual(0.4);
     }
     expect(bundleItems('set_teahouse')).toEqual([
-      'emote_tea_sip', 'badge_tea_master', 'deck_washi_minimal', 'frame_bamboo', 'throw_onigiri',
+      'emote_tea_sip', 'badge_tea_master', 'deck_washi_minimal', 'frame_bamboo',
       'emote_tea_bowl', 'emote_bow_deep', 'emote_wagashi', 'emote_gong',
     ]);
   });
@@ -205,10 +206,9 @@ describe('assortment v2 (luis 2026-12-21: "alles genau so wie du es empfohlen ha
     expect(SINGLE_SALE_MIN_CENTS).toBe(99);
     expect(products.every((p) => p.priceCents >= 99)).toBe(true);
     expect(products.some((p) => p.itemId === 'frame_bamboo')).toBe(false); // 0,79 EUR: only in the Teehaus set
-    // luis, 2026-12-21: the last five went into the Origami set and the Sakura set of season 2.
     expect(smallItemsWithoutHome()).toEqual([]);
-    expect(bundleItems('set_origami')).toEqual(['throw_shuriken_foam', 'throw_kamifusen', 'badge_origami', 'title_quiet_shark', 'emote_crane_clap']);
-    expect(bundlesOf('throw_sakura').map((b) => b.id)).toEqual(['set_sakura']);
+    expect(bundleItems('set_origami')).toEqual(['badge_origami', 'title_quiet_shark', 'emote_crane_clap']);
+    expect(bundlesOf('deck_sakura').map((b) => b.id)).toEqual(['set_sakura']);
   });
 
   it('owners of some parts pay the rest of a set, never below 0,99 EUR', () => {
@@ -247,7 +247,6 @@ describe('assortment v2 (luis 2026-12-21: "alles genau so wie du es empfohlen ha
     const base = { deck: 'deck_kitsune' as const };
     const t = tryOnLook(base, bundleItems('set_sakura'));
     expect(t.look.deck).toBe('deck_sakura'); // locked until April, still shown
-    expect(t.look.throw).toBe('sakura');
     expect(t.look.win).toBe('win_sakura_wind');
     expect(t.missing).toEqual([]);
     const k = tryOnLook(base, bundleItems('set_kitsune'));
@@ -285,7 +284,7 @@ describe('assortment v2 (luis 2026-12-21: "alles genau so wie du es empfohlen ha
     expect([k.worn, k.waiting]).toEqual([4, 1]); // Fuchsfeuer waits for its art
     const t = equipBundle({}, bundleItems('set_teahouse'));
     expect(t.loadout).toMatchObject({ deck: 'deck_washi_minimal', frame: 'frame_bamboo', badge: 'badge_tea_master' });
-    expect([t.worn, t.waiting]).toEqual([4, 5]);
+    expect([t.worn, t.waiting]).toEqual([4, 4]);
     const n = equipBundle({}, bundleItems('set_night_market'));
     expect(n.loadout).toMatchObject({ background: 'bg_kyoto_night', frame: 'frame_indigo_ink', title: 'title_night_owl' });
   });

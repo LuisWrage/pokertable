@@ -241,9 +241,12 @@
   width: clamp(12px, 1.04cqw, max(15px, 0.781cqw));
   height: clamp(12px, 1.04cqw, max(15px, 0.781cqw));
   background: currentColor;
-  -webkit-mask: url('/assets/ui/icons/tomato.svg') center / contain no-repeat;
-  mask: url('/assets/ui/icons/tomato.svg') center / contain no-repeat;
+  -webkit-mask: var(--throw-icon) center / contain no-repeat;
+  mask: var(--throw-icon) center / contain no-repeat;
+  --throw-icon: url('/assets/ui/icons/tomato.svg');
 }
+.kyoto-stage .kyoto-tomato-btn-icon[data-motif='poop'] { --throw-icon: url('/assets/ui/icons/poop.svg'); }
+.kyoto-stage .kyoto-tomato-btn-icon[data-motif='snowball'] { --throw-icon: url('/assets/ui/icons/snowball.svg'); }
 .kyoto-stage .kyoto-tomato-btn-label { line-height: 1; }
 .kyoto-stage .kyoto-tomato-btn-timer {
   position: absolute;
