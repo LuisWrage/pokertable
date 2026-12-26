@@ -2,7 +2,8 @@ import { createDecipheriv, createECDH, hkdfSync, webcrypto } from 'node:crypto';
 import { beforeEach, expect, it } from 'vitest';
 import type { PushMessage } from '../shared/push/types';
 import { D1HandShelf } from '../worker/handShelf';
-import { forgetPush, fromBase64Url, handlePush, PushBook, toBase64Url } from '../worker/push';
+import { fromBase64Url, toBase64Url } from '../worker/encoding';
+import { forgetPush, handlePush, PushBook } from '../worker/push';
 import { addAccount } from './support/account';
 import { rows, sqliteD1, type FakeD1 } from './support/sqlite';
 

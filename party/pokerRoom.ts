@@ -30,6 +30,7 @@ export interface RoomHost {
  *   Password rooms: every other socket must send `pw` (or a valid pid+token, or authorize later
  *   via seat:join { password }) — until then it receives no state:sync / emoji broadcasts,
  *   only an `error` PASSWORD_REQUIRED / WRONG_PASSWORD.
+ *   The text frame `ping` is answered with `pong`, whoever asks (the iOS app notices a dead line that way).
  *   Flood control: 20 msgs/s per socket (burst 40), max 40 sockets per room.
  * HTTP:
  *   GET  /parties/main/<ROOM_CODE>  -> RoomInfo (configured, hasPassword, blinds, seats taken …)
@@ -81,6 +82,8 @@ export default class PokerRoom {
   }
 
   async onMessage(message: string | ArrayBuffer | ArrayBufferView, sender: RoomConnection): Promise<void> {
+    // Asks whether the line still stands. Nothing at the table hears of it, and nobody counts as awake for it.
+    if (message === 'ping') return this.table.mayTalk(sender.id) ? sender.send('pong') : undefined;
     await this.table.handleRaw(sender.id, typeof message === 'string' ? message : null);
   }
 
