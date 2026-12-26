@@ -1,0 +1,68 @@
+import { describe, expect, it } from 'vitest';
+import { computeShowdown, lookFor } from '../src/components/table/showdown';
+import { boxAt, placeHandName } from '../src/utils/handNamePlace';
+import type { CardCode, PublicTableState } from '../shared/types/protocol';
+
+const BOARD: CardCode[] = ['KH', '9H', '4H', 'TS', 'TC'];
+
+/** A decided hand: hole cards per seat ('' folded), and who was paid, the biggest share first. */
+function decided(hands: (CardCode[] | '')[], paid: number[], board = BOARD): PublicTableState {
+  return {
+    street: 'showdown', board,
+    seats: hands.map((cards, i) => ({ seatIndex: i, playerId: `p${i}`, status: cards ? 'active' : 'folded', holeCards: cards || null })),
+    lastHandLog: { board, winners: paid.map((i) => ({ playerId: `p${i}`, amount: 100 - i, handName: 'x' })) },
+  } as unknown as PublicTableState;
+}
+
+describe('the hand somebody else wins with', () => {
+  it('is named and framed in red, the beaten own hand in white', () => {
+    const info = computeShowdown(decided([['KD', 'QC'], ['AH', '3H']], [1]), 0);
+    expect(info.opponent?.hand).toBe('Flush');
+    expect(lookFor(info, 'AH')).toBe('sd-opp');
+    expect(lookFor(info, '9H')).toBe('sd-opp');
+    expect(lookFor(info, 'KH')).toBe('sd-both');
+    expect(lookFor(info, 'TS')).toBe('sd-hero');
+    expect(lookFor(info, 'QC')).toBe('dim');
+  });
+  it('looks the same for whoever folded or only watches', () => {
+    for (const viewer of [0, null]) {
+      const info = computeShowdown(decided(['', ['AH', '3H'], ['8D', '8C']], [1]), viewer);
+      expect(info.opponent?.hand).toBe('Flush');
+      expect(lookFor(info, 'KH')).toBe('sd-opp');
+      expect(lookFor(info, 'TS')).toBe('dim');
+    }
+  });
+  it('is not marked when the viewer wins or shares the pot', () => {
+    expect(computeShowdown(decided([['AH', '3H'], ['KD', 'QC']], [0]), 0).opponent).toBeUndefined();
+    expect(computeShowdown(decided([['AS', 'KD'], ['AC', 'KS']], [0, 1]), 0).opponent).toBeUndefined();
+  });
+  it('frames both hands of a shared pot in red, and the winner of a side pot in white', () => {
+    const shared = computeShowdown(decided(['', ['AS', 'KD'], ['AC', 'KS']], [1, 2]), null);
+    expect(shared.opponent?.hand).toBe('Two Pair');
+    expect([lookFor(shared, 'KD'), lookFor(shared, 'KS')]).toEqual(['sd-opp', 'sd-opp']);
+    const side = computeShowdown(decided(['', ['AH', '3H'], ['TD', '8C']], [1, 2]), null);
+    expect([lookFor(side, 'AH'), lookFor(side, 'TD')]).toEqual(['sd-opp', 'sd-hero']);
+  });
+});
+
+describe('the place of that name', () => {
+  const room = { w: 10, h: 3, bottom: 20, over: 50, from: 20, to: 80, cards: [], chips: [] };
+  it('is right over the framed cards while nothing lies there', () => {
+    expect(placeHandName(room)).toEqual({ x: 50, y: 18.5, clear: true });
+  });
+  it('steps aside for a shown hand, and rather covers chips than cards', () => {
+    const hand = boxAt(50, 18, 8, 6);
+    const beside = placeHandName({ ...room, cards: [hand] });
+    expect(Math.abs(beside.x - 50)).toBeGreaterThanOrEqual(9);
+    expect(Math.abs(beside.x - 50)).toBeLessThanOrEqual(10);
+    const chips = [boxAt(30, 18, 40, 6), boxAt(70, 18, 40, 6)];
+    expect(Math.abs(placeHandName({ ...room, cards: [hand], chips }).x - 50)).toBeGreaterThanOrEqual(9);
+  });
+  it('says when it is too wide for every gap', () => {
+    expect(placeHandName({ ...room, cards: [boxAt(30, 18, 14, 6), boxAt(50, 18, 10, 6), boxAt(70, 18, 14, 6)] }).clear).toBe(false);
+  });
+  it('stays on the cloth', () => {
+    expect(placeHandName({ ...room, over: 10 }).x).toBeGreaterThanOrEqual(25);
+    expect(placeHandName({ ...room, over: 95, cards: [boxAt(75, 18, 8, 6)] }).x).toBeLessThanOrEqual(75);
+  });
+});

@@ -6,11 +6,10 @@ import type { CardLook } from './PtCard';
 export interface ShowdownInfo {
   active: boolean;
   lit: ReadonlySet<CardCode>;
-  /**
-   * An opponent won the showdown while the hero still held cards: hero's strongest hand (white), the winner's
-   * hand (red) and the cards both hands share (white + red double frame). Everything else dims.
-   */
-  compare?: { hero: ReadonlySet<CardCode>; opp: ReadonlySet<CardCode> };
+  /** Opponents took the pot: the cards of their hand (red) and its name in the engine's words. */
+  opponent?: { cards: ReadonlySet<CardCode>; hand: string };
+  /** Beside `opponent`: the own beaten hand, or for whoever is not in the hand the winners of the other pots (white). */
+  other?: ReadonlySet<CardCode>;
 }
 
 const NONE: ShowdownInfo = { active: false, lit: new Set<CardCode>() };
@@ -69,32 +68,36 @@ export function computeShowdown(state: PublicTableState, heroSeatIndex: number |
   }
   if (lit.size === 0) return NONE;
 
-  // Opponent beat the hero at showdown: compare both hands card by card.
-  const hero = heroSeatIndex !== null ? state.seats[heroSeatIndex] ?? null : null;
-  const heroWon = !!hero && winners.some((w) => w.playerId === hero.playerId);
-  const heroHole = hero && hero.status !== 'folded' ? hero.holeCards?.filter(Boolean) ?? [] : [];
-  if (hero && !heroWon && heroHole.length >= 2) {
-    const top = winners[0];
-    const winSeat = top ? state.seats.find((s) => s !== null && s.playerId === top.playerId) ?? null : null;
-    const winHole = winSeat?.holeCards?.filter(Boolean) ?? [];
-    const heroHand = getHeroHandHighlight(heroHole, board);
-    const oppHand = winHole.length >= 2 ? getHeroHandHighlight(winHole, board) : null;
-    if (heroHand && oppHand) {
-      return { active: true, lit, compare: { hero: new Set(heroHand.highlightedCards), opp: new Set(oppHand.highlightedCards) } };
-    }
-  }
-  return { active: true, lit };
+  const heroId = heroSeatIndex !== null ? state.seats[heroSeatIndex]?.playerId : undefined;
+  if (winners.some((w) => w.playerId === heroId)) return { active: true, lit };
+
+  // Opponents won. The biggest share comes first in the log; whoever holds an equal hand won with it too.
+  const handOf = (playerId: string | undefined) => {
+    const seat = state.seats.find((s) => s !== null && s.playerId === playerId);
+    const hole = seat && seat.status !== 'folded' ? seat.holeCards?.filter(Boolean) ?? [] : [];
+    const made = hole.length >= 2 ? getHeroHandHighlight(hole, board) : null;
+    return made ? { ...made, score: evaluateHand([...hole, ...board]).score } : null;
+  };
+  const hands = winners.map((w) => handOf(w.playerId)).filter((h) => h !== null);
+  const top = hands[0];
+  if (!top) return { active: true, lit };
+  const cardsOf = (list: typeof hands) => new Set(list.flatMap((h) => h.highlightedCards));
+  const own = handOf(heroId);
+  return {
+    active: true,
+    lit,
+    opponent: { cards: cardsOf(hands.filter((h) => h.score === top.score)), hand: top.label },
+    other: cardsOf(own ? [own] : hands.filter((h) => h.score !== top.score)),
+  };
 }
 
 export function lookFor(info: ShowdownInfo, code: CardCode): CardLook {
   if (!info.active) return 'normal';
-  if (info.compare) {
-    const h = info.compare.hero.has(code);
-    const o = info.compare.opp.has(code);
-    if (h && o) return 'sd-both';
-    if (o) return 'sd-opp';
-    if (h) return 'sd-hero';
-    return 'dim';
+  if (info.opponent) {
+    const won = info.opponent.cards.has(code);
+    const other = !!info.other?.has(code);
+    if (won) return other ? 'sd-both' : 'sd-opp';
+    return other ? 'sd-hero' : 'dim';
   }
   return info.lit.has(code) ? 'lit' : 'dim';
 }

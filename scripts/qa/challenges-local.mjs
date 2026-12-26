@@ -42,6 +42,7 @@ const joinByWire = (page, room, name) => page.evaluate(([code, who]) => new Prom
   const ws = new WebSocket(`${location.origin.replace('http', 'ws')}/parties/main/${code}`);
   window.qa = { ws, errors: [], steps: [] };
   let me = null;
+  let askedIn = null;
   setTimeout(() => reject(new Error(`${who} did not sit down: ${window.qa.errors}`)), 15_000);
   ws.onmessage = (e) => {
     const m = JSON.parse(e.data);
@@ -51,6 +52,11 @@ const joinByWire = (page, room, name) => page.evaluate(([code, who]) => new Prom
     if (m.type !== 'state:sync') return;
     const s = m.state;
     const seat = s.seats.find((x) => x?.playerId === me);
+    // Guests of the table go all-in now and then: who lost everything buys in again, or the table runs out of players.
+    if (seat && seat.stack === 0 && !seat.hasCards && askedIn !== s.handId) {
+      askedIn = s.handId;
+      ws.send(JSON.stringify({ type: 'game:requestRebuy', amount: s.config.startingStack }));
+    }
     if (!seat || s.activeSeatIndex !== seat.seatIndex) return;
     ws.send(JSON.stringify({ type: 'game:action', handId: s.handId, actionSeq: s.actionSeq, action: seat.currentBet >= s.currentHighBet ? 'check' : 'call' }));
   };
@@ -83,6 +89,8 @@ while ((hands.size <= HANDS || !noteShot) && Date.now() < end) {
   if (s.handId) hands.add(s.handId);
   const me = s.seats.find((x) => x?.name.startsWith('Mina'));
   if (me && s.activeSeatIndex === me.seatIndex) await mina.keyboard.press('c');
+  const rebuy = mina.locator('[data-qa="casual-rebuy"]');
+  if (await rebuy.isVisible()) await rebuy.click({ timeout: 2000 }).catch(() => {}); // it leaves by itself when the next hand is dealt
   if (!noteShot && (await note.isVisible())) {
     noteShot = true;
     await shot(mina, `${tag}/note`);
@@ -123,16 +131,16 @@ const ask = (page) => page.evaluate(() => fetch('/api/match/request', {
 check((await ask(pia)).http === 401, 'the matchmaker holds no chair for a guest');
 const held = await ask(ole);
 check(held.status === 'reserved', `the account gets a chair (${held.roomCode})`);
-const sit = (page, room, reservation) => page.evaluate(([where, id]) => new Promise((resolve) => {
+const sit = (page, room, reservation) => page.evaluate(([where, id, name]) => new Promise((resolve) => {
   const ws = new WebSocket(`${location.origin.replace('http', 'ws')}/parties/main/${where}`);
   ws.onmessage = (e) => {
     const msg = JSON.parse(e.data);
     if (msg.type === 'session:auth') resolve('seated');
     if (msg.type === 'error') resolve(msg.code);
   };
-  ws.onopen = () => ws.send(JSON.stringify({ type: 'seat:join', seatIndex: 0, name: 'Gast', competitive: { buyIn: 1500, strikesInLast24h: 0, currentRp: 9000 }, ...(id ? { matchReservationId: id } : {}) }));
+  ws.onopen = () => ws.send(JSON.stringify({ type: 'seat:join', seatIndex: 0, name, competitive: { buyIn: 1500, strikesInLast24h: 0, currentRp: 9000 }, ...(id ? { matchReservationId: id } : {}) }));
   setTimeout(() => resolve('silence'), 8000);
-}), [room, reservation]);
+}), [room, reservation, person('Gast')]);
 check((await sit(pia, held.roomCode)) === 'ACCOUNT_REQUIRED', 'the table refuses a guest who knows its code');
 check((await sit(pia, 'COMP-BASALT-QAQAQ')) === 'ROOM_NOT_FOUND', 'an invented Competitive code opens nothing');
 check((await sit(ole, held.roomCode, held.reservationId)) === 'seated', 'the account sits down on the held chair');

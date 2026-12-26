@@ -68,6 +68,7 @@ Judge looks only by screenshots (`scripts/qa/gallery.mjs`), never by reading the
 ## Showdown and win
 - Order: last action, bets to the pot, cards, winner mark, payout. An all-in goes the same way with flop, turn and river one after another (`scripts/qa/showdown.mjs`, `showdown-allin.mjs`).
 - WIN, the rim and the payout belong to the prize that was fought for. An uncalled bet that comes back is never a win; "+N" only for a real gain (`scripts/qa/winner-identity.mjs`).
+- When somebody else wins (luis, 2026-12-26: "rot umrandet", "da drüber stehen Flush"), the cards of their hand are raised in a red frame, on the board and in their hand, and the name of the hand stands on a small plate above them. The same for whoever folded or watches. The own beaten hand lies flat in a thin white frame. The name never lies on a card, a stool or the pot; it covers chips only where every other place is taken (`WinningHandName`, `scripts/qa/opponent-wins.mjs`).
 - "Geteilter Pot" only when the five-card hands are equal (`winnersTie`); main pot and side pot to different players reads "X und Y gewinnen".
 - A win moment plays inside its stool, never over name, cards or bets, at most 1.5s, and follows "Effekte anderer dezent" for other seats (`scripts/qa/cosmetics.mjs`).
 

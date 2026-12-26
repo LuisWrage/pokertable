@@ -23,6 +23,8 @@ import {
   minStageH,
   mobileLayoutFor,
   portraitGeometry,
+  seatBox,
+  shownCardsBox,
   toStagePct,
   winLabelAt,
 } from '../../config/mobileSeatAnchors';
@@ -35,6 +37,7 @@ import type { ThreeCardHand } from '../../hooks/useThreeCardHand';
 import { betSeed, buildStackPile, pileColumns, tableChips } from '../../utils/chipBreakdown';
 import { heroHandOf, heroMuckLanded, keepOnlyHeroHand, markHeroMuckLanded } from '../../utils/heroMuck';
 import { pauseNotice } from '../../utils/pauseNotice';
+import { boxAt } from '../../utils/handNamePlace';
 import { potWord } from '../../utils/potLine';
 import type { SentSticker } from '../../utils/stickerRow';
 import { tabledCardMask, visibleCardMask } from '../common/game';
@@ -51,6 +54,7 @@ import TomatoThrowOverlay from '../table/TomatoThrowOverlay';
 import WinPlus from '../table/WinPlus';
 import { HandHighlightProvider } from '../table/handHighlightContext';
 import { slotFor, type CenterLayout } from '../table/layout';
+import WinningHandName from '../table/WinningHandName';
 import { computeShowdown, lookFor } from '../table/showdown';
 import MobileHeroCards, { HERO_LAND, HERO_THROW_S } from './MobileHeroCards';
 import MobileStickerBubble from './MobileStickerBubble';
@@ -92,6 +96,9 @@ export interface MobilePortraitTableProps {
   /** The croupier explains something at the front: the table makes room for him. */
   croupierSpeaks?: boolean;
 }
+
+/** Room the dealer puck takes up (cqw). */
+const PUCK_D = 7;
 
 const NO_FX: SeatActionEvent[] = [];
 const noop = () => {};
@@ -225,6 +232,7 @@ export default function MobilePortraitTable({
   const pause = pauseNotice(state);
 
   const t = g.table;
+  const seated = state.seats.flatMap((s) => (s ? [{ s, slot: slotOf(s.seatIndex) }] : [])).filter((x) => !!x.slot);
 
   return (
     <HandHighlightProvider>
@@ -275,6 +283,18 @@ export default function MobilePortraitTable({
           onReveal={onRevealBoard}
           geom={BOARD_GEOM}
           dealLead={boardLead}
+        />
+
+        <WinningHandName
+          handId={state.handId}
+          board={state.board}
+          showdown={showdown}
+          stageW={fit.w}
+          size={Math.max(15, (fit.w * 16) / PHONE_STAGE_W)}
+          geom={g.board}
+          cloth={{ from: t.left + 9, to: t.right - 9 }}
+          cards={seated.flatMap(({ s, slot }) => [seatBox(slot), ...(s.seatIndex !== mySeatIndex && visibleCardMask(s, false).some(Boolean) ? [shownCardsBox(slot)] : [])])}
+          chips={dealerSlot ? [boxAt(dealerSlot.dealer.x, dealerSlot.dealer.y, PUCK_D, PUCK_D)] : []}
         />
 
         {/* Pot: the amount right below the board; the collected chips lie on the cloth at their own anchor, exactly
