@@ -51,11 +51,14 @@ npx wrangler secret put DISCORD_CLIENT_SECRET
 
 Fehlt ein Paar, wird dieser Anbieter einfach nicht angeboten.
 
+Die iPhone-App benutzt dieselben Zugänge von Google und Discord, dort ist nichts zu ändern. "Mit Apple anmelden" gibt es nur in
+der App; seine Schlüssel stehen in [ios/TESTFLIGHT.md](ios/TESTFLIGHT.md), Teil 3.
+
 ## 4. Live-Reihenfolge (nur mit luis' Go)
 
 1. Migration 0008 auf die Produktions-D1: `npx wrangler d1 migrations apply LEDGER_DB --remote`
    (additiv; baut nur die nie beschriebene Tabelle `identities` mit 'discord' neu).
-   Kommt eine neue Datei dazu (zuletzt 0010), wird sie eingespielt, bevor der Code online geht, der sie braucht.
+   Kommt eine neue Datei dazu (zuletzt 0016, für die App), wird sie eingespielt, bevor der Code online geht, der sie braucht.
 2. Secrets setzen (Schritt 3; geht auch im Cloudflare-Dashboard unter Worker, Einstellungen, Variablen und Geheimnisse).
 3. Code deployen. `wrangler.jsonc` enthält `"vars": { "ACCOUNTS": "on" }`. Ohne diese Variable ist der Login aus
    (`/api/account/*` = 404, Lobby ohne "Anmelden").

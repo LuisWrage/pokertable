@@ -6,9 +6,11 @@ const WINDOW = 60_000;
 const MATCH_LIMITS = { all: 90, seats: 30, identities: 6 } as const;
 /**
  * Per address and minute: tables with rules of their own; windows of a player (every invented code would wake a table);
- * everything that writes to an account, a list of friends or a party.
+ * everything that writes to an account, a list of friends or a party; tickets for the sockets of the iOS app. The app
+ * fetches one for every try to connect, with bad reception about twenty a minute, and a round of friends shares one
+ * address: this must not eat up what they write.
  */
-const BUDGETS = { tables: 30, looks: 90, writes: 120 } as const;
+const BUDGETS = { tables: 30, looks: 90, writes: 120, tickets: 300 } as const;
 export type Budget = keyof typeof BUDGETS;
 interface Hit { at: number; id?: string }
 /** Who asks. Only Cloudflare's own header counts, a client can write all others. */

@@ -70,6 +70,8 @@
 .hud-error { margin: 0; color: var(--signal-loss); font-size: var(--text-13); }
 @media (pointer: coarse), (max-width: 900px) {
   .hud-modal .hud-btn, .hud-modal .hud-field { min-height: 44px; }
+  /* An iPhone zooms into any field below 16px and the page stays zoomed. */
+  .hud-field { font-size: var(--text-16); }
 }
 @media (prefers-reduced-motion: reduce) {
   .hud-btn { transition: none; }

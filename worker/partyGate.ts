@@ -1,4 +1,5 @@
 import { ACCOUNT_HEADER, json } from '../party/http';
+import { TICKET_PARAM } from '../shared/app/contract';
 import { parseCompetitiveRoomCode, parseSetupFromQuery } from '../party/roomConfig';
 
 /** Room codes as the client writes them (src/hooks/useRoute.ts). Anything else never becomes a room. */
@@ -21,6 +22,7 @@ export function gateParty(request: Request, lobby: { className: string; name: st
   const socket = request.headers.get('Upgrade')?.toLowerCase() === 'websocket';
   // Competitive tables are configured by their code alone; there is nothing to read or set over HTTP.
   if (!socket && parseCompetitiveRoomCode(lobby.name)) return json({ error: 'NOT_FOUND' }, 404);
+  url.searchParams.delete(TICKET_PARAM); // the door of the app took it out; from elsewhere it means nothing
   if (socket) url.searchParams.set('_pk', crypto.randomUUID());
   const clean = new Request(url, request);
   for (const name of INTERNAL_HEADERS) clean.headers.delete(name);

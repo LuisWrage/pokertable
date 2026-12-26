@@ -1,3 +1,4 @@
+import { ownsScreen } from '#platform/phone';
 import { useEffect, useState } from 'react';
 import type { TableLayoutMode } from '../utils/actionSession';
 import { tableLayoutMode } from '../utils/tableLayoutMode';
@@ -63,7 +64,7 @@ function readEnv(): ViewportEnv {
     height: window.innerHeight,
     coarse: mq('(pointer: coarse)'),
     standaloneDisplay: mq('(display-mode: standalone)') || mq('(display-mode: fullscreen)'),
-    iosStandalone: (navigator as Navigator & { standalone?: boolean }).standalone === true,
+    iosStandalone: ownsScreen || (navigator as Navigator & { standalone?: boolean }).standalone === true,
     fullscreen: !!(document.fullscreenElement || doc.webkitFullscreenElement),
     fullscreenApi: Boolean(root.requestFullscreen || root.webkitRequestFullscreen) && document.fullscreenEnabled !== false,
   };

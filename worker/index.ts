@@ -8,7 +8,7 @@ import type { RoomStorageLike } from '../party/persistence/outbox';
 import type { D1Like } from '../party/persistence/ingest';
 import { ledgerSender, runTransport, WAKE_DELAY_MS } from '../party/persistence/transport';
 import { ACCOUNT_HEADER, ACCOUNT_UNREACHABLE, json, readJson } from '../party/http';
-import { isWrite, overBudget } from './addressBudget';
+import { budgetOf, overBudget } from './addressBudget';
 import { parseCompetitiveRoomCode, type SavedSetup, type SetupStore } from '../party/roomConfig';
 import { isIntroRound, isListableCode } from '../shared/utils/tableCodes';
 import type { ServerMessage } from '../shared/types/protocol';
@@ -19,7 +19,11 @@ import { CLOSE_CODES, type SeasonBook } from '../party/table/options';
 import { MatchDirectory, bracketOfCode } from './matchDirectory';
 import { checkedResume, opsStatus, poolMismatches, tokenMatches, type OpsResult } from '../party/persistence/ops';
 import { getServerByName } from 'partyserver';
-import { accountsEnabled, handleAccount, sessionAccount } from './accounts';
+import { accountsEnabled, handleAccount } from './accounts';
+import { handleAppPush, type AppPushEnv } from './apns';
+import { forgetUnfinished } from './appAccounts';
+import { type AppCall, forApp, siteAssociation, throughDoor } from './appDoor';
+import { redeemTicket } from './appTickets';
 import { EveningBook, handleEvenings } from './evenings';
 import { D1HandShelf } from './handShelf';
 import { KeptBookings } from './keptBookings';
@@ -27,9 +31,10 @@ import { eveningPage, handPage, roomPage } from './linkPreview';
 import { logFailure } from './logFailure';
 import { bringsRules, gateParty } from './partyGate';
 import { handleHands } from './sharedHands';
-import { handlePush } from './push';
+import { handlePush, pushBook } from './push';
 import { handleRefill } from './refill';
 import { D1SeasonBook } from './seasonBook';
+import { sessionAccount } from './sessions';
 import { forgetSocially, handleSocial, signedOutSocially, type SocialEnv } from './social';
 import { SocialHub } from './socialHub';
 
@@ -38,7 +43,7 @@ export { MatchDirectory, SocialHub };
 /**
  * LEDGER_DB: the global ledger (D1). Without this binding the rooms keep their settled hands and nothing is sent.
  */
-type Env = SocialEnv & { ASSETS: Fetcher; LEDGER_DB?: D1Like;
+type Env = SocialEnv & AppPushEnv & { ASSETS: Fetcher; LEDGER_DB?: D1Like;
   /** Operator token. Unset = the /ops/ route does not exist (404). Set only as a Worker secret. */
   OPS_TOKEN?: string };
 
@@ -340,62 +345,78 @@ const SETUP_KEPT_MS = 30 * 24 * 3600 * 1000;
 
 export default {
   async fetch(request: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
-    const url = new URL(request.url);
-    if (url.pathname.startsWith('/api/match/')) {
-      // Matchmaking is only active once the MatchDirectory binding exists (needs an approved deploy).
-      if (!env.MatchDirectory) return json({ error: 'MATCHMAKING_OFF' }, 404);
-      // Only an account gets a chair at a Competitive table, so only an account may have one held.
-      if (url.pathname === '/api/match/request' && accountsEnabled(env)) {
-        const account = await signedIn(request, env);
-        if (account === ACCOUNT_UNREACHABLE) return json({ error: 'SERVER_ERROR' }, 503);
-        if (!account) return json({ error: 'SIGNED_OUT' }, 401);
-      }
-      return env.MatchDirectory.get(env.MatchDirectory.idFromName('global')).fetch(request);
-    }
-    if (url.pathname.startsWith('/ops/')) return ops(request, url, env);
-    if (isWrite(request, url)) {
-      const wait = await overBudget(request, env, 'writes');
-      if (wait) return wait;
-    }
-    // Accounts (Google / Discord sign-in): 404 ACCOUNTS_OFF until the ACCOUNTS var is "on" (needs migration 0008).
-    if (url.pathname.startsWith('/api/account/')) return handleAccount(request, env, Date.now(), fetch, { deleted: (id) => forgetSocially(env, id), signedOut: (id) => signedOutSocially(env, id) });
-    if (url.pathname === '/api/challenges') return challenges(request, env);
-    const who = () => (accountsEnabled(env) ? signedIn(request, env) : Promise.resolve(null));
-    if (url.pathname === '/api/chips/refill') return handleRefill(request, env, who);
-    if (url.pathname.startsWith('/api/hands/')) return handleHands(request, env.LEDGER_DB, who, (work) => ctx.waitUntil(work));
-    if (/^\/api\/evenings(\/|$)/.test(url.pathname)) return handleEvenings(request, env.LEDGER_DB, who);
-    if (url.pathname === '/api/push') return handlePush(request, env.LEDGER_DB, who);
-    if (url.pathname.startsWith('/api/social/') || url.pathname === '/api/players/profile') {
-      return handleSocial(request, env, who);
-    }
-    if (url.pathname.startsWith('/hand/')) return handPage(request, url, env.ASSETS, env.LEDGER_DB);
-    if (url.pathname.startsWith('/abend/')) return eveningPage(request, url, env.ASSETS, env.LEDGER_DB);
-    if (url.pathname.startsWith('/room/')) {
-      return roomPage(request, url, env.ASSETS, async (code) => {
-        const table = await getServerByName(env.Main as never, code) as unknown as Main;
-        return (await table.fetch(new Request(new URL(`/parties/main/${code}`, url)))).json();
-      });
-    }
-    const gate = async (r: Request, lobby: { className: string; name: string }) => {
-      const passed = gateParty(r, lobby);
-      if (passed instanceof Response) return passed;
-      const account = passed.headers.get('Upgrade') && accountsEnabled(env) ? await signedIn(passed, env) : null;
-      if (account) passed.headers.set(ACCOUNT_HEADER, account);
-      if (!bringsRules(passed)) return passed;
-      return (await overBudget(passed, env, 'tables')) ?? passed;
-    };
-    return (await routePartykitRequest(request, env, { onBeforeConnect: gate, onBeforeRequest: gate })) ?? env.ASSETS.fetch(request);
+    const app = throughDoor(request);
+    if (!app) return route(request, env, ctx, null);
+    return app instanceof Response ? app : forApp(await route(app.request, env, ctx, app));
   },
 
-  /** Every five minutes (`triggers` in wrangler.jsonc): evenings that begin soon. */
+  /** Every five minutes (`triggers` in wrangler.jsonc): evenings that begin soon, sign-ins of the app nobody finished. */
   async scheduled(event: ScheduledController, env: Env): Promise<void> {
-    if (env.LEDGER_DB) await new EveningBook(env.LEDGER_DB).remind(event.scheduledTime).catch((err: unknown) => logFailure('remind_failed', err));
+    const db = env.LEDGER_DB;
+    if (!db) return;
+    await new EveningBook(db, pushBook(env, db)).remind(event.scheduledTime).catch((err: unknown) => logFailure('remind_failed', err));
+    await forgetUnfinished(db, event.scheduledTime);
   },
 } satisfies ExportedHandler<Env>;
 
-/** Id of the account this browser is signed in with, null for a guest, ACCOUNT_UNREACHABLE when the database does not say. */
-async function signedIn(request: Request, env: Env & { LEDGER_DB: D1Like }): Promise<string | null> {
+/** `app`: the request came from the iOS app, through its door. */
+async function route(request: Request, env: Env, ctx: ExecutionContext, app: AppCall | null): Promise<Response> {
+  const url = new URL(request.url);
+  const who = () => callerOf(request, env, app?.ticket ?? null);
+  if (url.pathname.startsWith('/api/match/')) {
+    // Matchmaking is only active once the MatchDirectory binding exists (needs an approved deploy).
+    if (!env.MatchDirectory) return json({ error: 'MATCHMAKING_OFF' }, 404);
+    // Only an account gets a chair at a Competitive table, so only an account may have one held.
+    if (url.pathname === '/api/match/request' && accountsEnabled(env)) {
+      const account = await who();
+      if (account === ACCOUNT_UNREACHABLE) return json({ error: 'SERVER_ERROR' }, 503);
+      if (!account) return json({ error: 'SIGNED_OUT' }, 401);
+    }
+    return env.MatchDirectory.get(env.MatchDirectory.idFromName('global')).fetch(request);
+  }
+  if (url.pathname.startsWith('/ops/')) return ops(request, url, env);
+  const budget = budgetOf(request, url);
+  const wait = budget && (await overBudget(request, env, budget));
+  if (wait) return wait;
+  // Accounts (Google / Discord sign-in): 404 ACCOUNTS_OFF until the ACCOUNTS var is "on" (needs migration 0008).
+  if (url.pathname.startsWith('/api/account/')) return handleAccount(request, env, Date.now(), fetch, { deleted: (id) => forgetSocially(env, id), signedOut: (id) => signedOutSocially(env, id) }, !!app);
+  if (url.pathname === '/api/challenges') return challenges(request, env, who);
+  if (url.pathname === '/api/chips/refill') return handleRefill(request, env, who);
+  const push = env.LEDGER_DB && pushBook(env, env.LEDGER_DB);
+  if (url.pathname.startsWith('/api/hands/')) return handleHands(request, env.LEDGER_DB, who, (work) => ctx.waitUntil(work), push);
+  if (/^\/api\/evenings(\/|$)/.test(url.pathname)) return handleEvenings(request, env.LEDGER_DB, who, Date.now(), push);
+  if (url.pathname === '/api/push/app') return app ? handleAppPush(request, env, env.LEDGER_DB) : json({ error: 'NOT_FOUND' }, 404);
+  if (url.pathname === '/api/push') return handlePush(request, env.LEDGER_DB, who);
+  if (url.pathname.startsWith('/api/social/') || url.pathname === '/api/players/profile') {
+    return handleSocial(request, env, who);
+  }
+  if (url.pathname === '/.well-known/apple-app-site-association') return siteAssociation(env);
+  if (url.pathname.startsWith('/hand/')) return handPage(request, url, env.ASSETS, env.LEDGER_DB);
+  if (url.pathname.startsWith('/abend/')) return eveningPage(request, url, env.ASSETS, env.LEDGER_DB);
+  if (url.pathname.startsWith('/room/')) {
+    return roomPage(request, url, env.ASSETS, async (code) => {
+      const table = await getServerByName(env.Main as never, code) as unknown as Main;
+      return (await table.fetch(new Request(new URL(`/parties/main/${code}`, url)))).json();
+    });
+  }
+  const gate = async (r: Request, lobby: { className: string; name: string }) => {
+    const passed = gateParty(r, lobby);
+    if (passed instanceof Response) return passed;
+    const account = passed.headers.get('Upgrade') ? await who() : null;
+    if (account) passed.headers.set(ACCOUNT_HEADER, account);
+    // Whoever brings a ticket means to be somebody: better no table than one as a stranger.
+    else if (app?.ticket != null) return json({ error: 'BAD_TICKET' }, 401);
+    if (!bringsRules(passed)) return passed;
+    return (await overBudget(passed, env, 'tables')) ?? passed;
+  };
+  return (await routePartykitRequest(request, env, { onBeforeConnect: gate, onBeforeRequest: gate })) ?? env.ASSETS.fetch(request);
+}
+
+/** Id of the account that asks, by the session cookie or the ticket of the app: null for a guest, ACCOUNT_UNREACHABLE when the database does not say. */
+async function callerOf(request: Request, env: Env, ticket: string | null): Promise<string | null> {
+  if (!accountsEnabled(env)) return null;
   try {
+    if (ticket !== null) return (await redeemTicket(env.LEDGER_DB, 'socket', ticket, Date.now()))?.account ?? null;
     return (await sessionAccount(request, new URL(request.url).protocol === 'https:', env.LEDGER_DB, Date.now()))?.id ?? null;
   } catch (err) {
     logFailure('session_not_read', err);
@@ -404,10 +425,10 @@ async function signedIn(request: Request, env: Env & { LEDGER_DB: D1Like }): Pro
 }
 
 /** GET /api/challenges -> RP and challenges of the signed-in account (`ChallengeProgress`); 401 for a guest. */
-async function challenges(request: Request, env: Env): Promise<Response> {
+async function challenges(request: Request, env: Env, who: () => Promise<string | null>): Promise<Response> {
   if (!accountsEnabled(env)) return json({ error: 'ACCOUNTS_OFF' }, 404);
   if (request.method !== 'GET') return json({ error: 'METHOD_NOT_ALLOWED' }, 405);
-  const account = await signedIn(request, env);
+  const account = await who();
   if (account === ACCOUNT_UNREACHABLE) return json({ error: 'SERVER_ERROR' }, 503);
   if (!account) return json({ error: 'SIGNED_OUT' }, 401);
   try {

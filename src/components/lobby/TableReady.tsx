@@ -1,7 +1,8 @@
+import { hasShareSheet } from '#platform/share';
 import { useMemo, useState } from 'react';
 import { soundEngine } from '../../audio/soundEngine';
 import { roomUrl } from '../../hooks/useRoute';
-import { hasShareSheet, shareLink } from '../../utils/shareLink';
+import { shareLink } from '../../utils/shareLink';
 import { SetupRow, StepHead, withNumbers } from './SetupRows';
 import { activePassword, blindsLabel, hasThreeCards, type TableSetup } from './tableSetup';
 

@@ -155,7 +155,7 @@ Judge looks only by screenshots (`scripts/qa/gallery.mjs`), never by reading the
 ## Evening and "Heute" (2026-12-25)
 - The look back fills the screen without a frame: result in hairlines, the hand of the evening in real cards, one light button. While others still play nobody is asked away: no light button then.
 - The waiting table asks people over in the middle of the cloth: link and QR code, clear of stools and board.
-- "Heute" holds only things that exist, most urgent first, and never pushes the table out of the lobby: two lines, one on a short phone, none on a small phone on its side.
+- "Heute" holds only things that exist, most urgent first, and never pushes the table out of the lobby: two lines, one on a short phone, none on a phone on its side with less than 760px between notch and edge.
 - A shared hand uses the real table and the dock of a player. Question and answer take the same room, so the table never moves. No reward, no streak.
 - No hand of the day (luis, 2026-12-26: "komisch"): the lobby gives nobody a puzzle to solve.
 - A board that comes twice uses the one row of cards twice, one after the other. The two answers stand where fold, call and raise stand, the status line says which time it is.

@@ -18,7 +18,7 @@ import { visitorKey } from './visitor';
 const fail = (code: string, status: number) => json({ error: code }, status);
 
 /** `signedIn`: account id of the cookie, null for a guest, ACCOUNT_UNREACHABLE when nobody knows. `later`: work that outlives the answer. */
-export async function handleHands(request: Request, db: D1Like | undefined, signedIn: () => Promise<string | null>, later: (work: Promise<unknown>) => void = () => undefined): Promise<Response> {
+export async function handleHands(request: Request, db: D1Like | undefined, signedIn: () => Promise<string | null>, later: (work: Promise<unknown>) => void = () => undefined, push?: PushBook): Promise<Response> {
   if (!db) return fail('HANDS_OFF', 404);
   const url = new URL(request.url);
   const [id, action, ...more] = url.pathname.slice('/api/hands/'.length).split('/');
@@ -49,7 +49,7 @@ export async function handleHands(request: Request, db: D1Like | undefined, sign
     if (method !== 'POST' || !action) return fail('METHOD_NOT_ALLOWED', 405);
     const visitor = visitorKey(account, guest);
     if (!visitor || (sticker !== null && !(typeof sticker === 'string' && stickerById(sticker)))) return fail('BAD_REQUEST', 400);
-    if ((await shelf.stick(id, visitor, sticker, Date.now())) && sticker) later(shelf.tellSharer(id, visitor, new PushBook(db), Date.now()));
+    if ((await shelf.stick(id, visitor, sticker, Date.now())) && sticker) later(shelf.tellSharer(id, visitor, push ?? new PushBook(db), Date.now()));
     return await show(visitor);
   } catch (err) {
     logFailure('hands_error', err, { route: action ? 'sticker' : 'hand', method });

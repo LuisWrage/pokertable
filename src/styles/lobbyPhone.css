@@ -110,12 +110,18 @@
   .lc-scale { flex: 1 1 168px; width: auto; min-width: 168px; }
   .lc-hero-play .lc-cta { flex: none; min-width: 148px; }
 }
+/* Between the notch and the other edge the line is shorter than the screen: the room between the words gives way, the
+   words themselves stay whole down to a line of 700px. */
+@media (max-height: 520px) and (orientation: landscape) {
+  @container lobby-top (max-width: 780px) {
+    .lc-top { column-gap: 8px; }
+    .lc-nav { justify-self: stretch; justify-content: space-evenly; gap: 6px; }
+    .lc-status { gap: 8px; }
+    .lc-identity { gap: 2px; }
+  }
+}
 @media (max-height: 520px) and (orientation: landscape) and (max-width: 760px) {
-  .lc-top { column-gap: 8px; }
-  .lc-nav { gap: 6px; }
   .lc-nav-item { padding-inline: 0; font-size: var(--text-12); }
-  .lc-status { gap: 8px; }
-  .lc-identity { gap: 2px; }
   .lc-identity-rp { display: none; }
   /* Narrow landscape: the scale gets the whole line, the action its own line below. */
   .lc-hero-play { flex-wrap: wrap; justify-content: flex-end; gap: 6px 16px; }

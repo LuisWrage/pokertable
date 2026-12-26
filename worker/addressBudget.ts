@@ -19,8 +19,9 @@ export async function overBudget(request: Request, env: MatchEnv, budget: Budget
   }
 }
 
-/** Everything that writes to the database or opens a lasting connection, a sign-in included. */
-export function isWrite(request: Request, url: URL): boolean {
-  if (!/^\/api\/(account\/|social\/|chips\/|hands\/|evenings|push$)/.test(url.pathname)) return false;
-  return request.method !== 'GET' || url.pathname === '/api/social/live' || url.pathname.startsWith('/api/account/oauth/');
+/** Everything that writes to the database or opens a lasting connection, a sign-in included. Null: it costs nothing. */
+export function budgetOf(request: Request, url: URL): Budget | null {
+  if (!/^\/api\/(account\/|social\/|chips\/|hands\/|evenings|push(\/app)?$)/.test(url.pathname)) return null;
+  if (request.method === 'GET' && url.pathname !== '/api/social/live' && !url.pathname.startsWith('/api/account/oauth/')) return null;
+  return url.pathname === '/api/account/app/ticket' ? 'tickets' : 'writes';
 }

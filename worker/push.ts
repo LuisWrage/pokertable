@@ -8,8 +8,10 @@
 import { ACCOUNT_UNREACHABLE, json, readJson } from '../party/http';
 import type { D1Like, D1PreparedLike } from '../party/persistence/ingest';
 import type { PushMessage, PushTopic, PushWants } from '../shared/push/types';
+import { type AppDevices, appDevices, type AppPushEnv } from './apns';
+import { type Bytes, fromBase64Url, keyFromJwk, signedToken, toBase64Url, utf8 } from './encoding';
 import { logFailure } from './logFailure';
-import { visitorKey } from './visitor';
+import { readWants, visitorKey } from './visitor';
 
 const SITE = 'https://pokertable.pokertable.workers.dev';
 /** The push services of the browsers. The server calls no other address, whatever a page sends. */
@@ -18,8 +20,6 @@ const SERVICE = /^(fcm\.googleapis\.com|updates\.push\.services\.mozilla\.com|[a
 const MAX_DEVICES = 8;
 const HOUR_S = 3600;
 
-type Bytes = Uint8Array<ArrayBuffer>;
-const utf8 = (text: string): Bytes => new Uint8Array(new TextEncoder().encode(text));
 const join = (...parts: readonly Uint8Array[]): Bytes => {
   const all = new Uint8Array(parts.reduce((n, p) => n + p.length, 0));
   let at = 0;
@@ -29,8 +29,6 @@ const join = (...parts: readonly Uint8Array[]): Bytes => {
   }
   return all;
 };
-export const toBase64Url = (bytes: Uint8Array): string => btoa(String.fromCharCode(...bytes)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
-export const fromBase64Url = (text: string): Bytes => Uint8Array.from(atob(text.replace(/-/g, '+').replace(/_/g, '/')), (c) => c.charCodeAt(0));
 
 export interface Device {
   endpoint: string;
@@ -71,15 +69,13 @@ async function sealed(text: string, device: Device): Promise<Bytes> {
 
 /** Says to the push service who sends this. */
 async function signature(endpoint: string, key: SiteKey, now: number): Promise<string> {
-  const part = (value: object) => toBase64Url(utf8(JSON.stringify(value)));
-  const claim = `${part({ typ: 'JWT', alg: 'ES256' })}.${part({ aud: new URL(endpoint).origin, exp: Math.floor(now / 1000) + 12 * HOUR_S, sub: SITE })}`;
-  const signer = await crypto.subtle.importKey('jwk', JSON.parse(key.private) as JsonWebKey, { name: 'ECDSA', namedCurve: 'P-256' }, false, ['sign']);
-  const sign = new Uint8Array(await crypto.subtle.sign({ name: 'ECDSA', hash: 'SHA-256' }, signer, utf8(claim)));
-  return `vapid t=${claim}.${toBase64Url(sign)}, k=${key.public}`;
+  const claims = { aud: new URL(endpoint).origin, exp: Math.floor(now / 1000) + 12 * HOUR_S, sub: SITE };
+  return `vapid t=${await signedToken({ typ: 'JWT' }, claims, await keyFromJwk(key.private))}, k=${key.public}`;
 }
 
 export class PushBook {
-  constructor(private readonly db: D1Like, private readonly send: typeof fetch = (...request) => fetch(...request)) {}
+  /** `phones`: the iPhones of the app, when Apple's push service is set up. */
+  constructor(private readonly db: D1Like, private readonly send: typeof fetch = (...request) => fetch(...request), private readonly phones: AppDevices | null = null) {}
 
   /** Made once. Of two that are made at the same moment the first one counts. */
   async key(): Promise<SiteKey> {
@@ -110,6 +106,10 @@ export class PushBook {
   /** Tells everybody in `visitors` who wants to hear about this. `seconds`: how long the message is worth something. Never throws. */
   async tell(visitors: readonly string[], topic: PushTopic, message: PushMessage, seconds: number, now = Date.now()): Promise<void> {
     if (!visitors.length) return;
+    await Promise.all([this.tellBrowsers(visitors, topic, message, seconds, now), this.phones?.tell(visitors, topic, message, seconds, now)]);
+  }
+
+  private async tellBrowsers(visitors: readonly string[], topic: PushTopic, message: PushMessage, seconds: number, now: number): Promise<void> {
     try {
       const { results } = await this.db.prepare(`SELECT endpoint, p256dh, auth FROM push_subscriptions WHERE ${topic} = 1 AND visitor IN (SELECT value FROM json_each(?1))`)
         .bind(JSON.stringify(visitors)).all<Device>();
@@ -138,6 +138,9 @@ export class PushBook {
   }
 }
 
+/** Reaches the browsers, and the iPhones when Apple's keys are there. */
+export const pushBook = (env: AppPushEnv, db: D1Like): PushBook => new PushBook(db, undefined, appDevices(env, db));
+
 function readDevice({ endpoint, p256dh, auth }: Record<string, unknown>): Device | null {
   if (typeof endpoint !== 'string' || typeof p256dh !== 'string' || typeof auth !== 'string' || endpoint.length > 1024) return null;
   if (!/^[\w-]{87}$/.test(p256dh) || !/^[\w-]{22}$/.test(auth) || !URL.canParse(endpoint)) return null;
@@ -165,9 +168,8 @@ export async function handlePush(request: Request, db: D1Like | undefined, signe
     if (account === ACCOUNT_UNREACHABLE) return fail('SERVER_ERROR', 503);
     const device = readDevice(body);
     const visitor = visitorKey(account, body.visitor);
-    const wants = (body.wants ?? {}) as Partial<Record<PushTopic, unknown>>;
     if (!device || !visitor) return fail('BAD_REQUEST', 400);
-    await book.keep(device, visitor, { invites: wants.invites === true, evenings: wants.evenings === true, hands: wants.hands === true }, Date.now());
+    await book.keep(device, visitor, readWants(body.wants), Date.now());
     return json({ ok: true });
   } catch (err) {
     logFailure('push_error', err, { method: request.method });

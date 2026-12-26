@@ -1,4 +1,5 @@
 /** The evening as one upright picture for a chat, drawn in the browser: it never leaves the device by itself. */
+import { site } from '#platform/server';
 import { cardSrc } from '../components/common/game';
 import type { CardCode } from '../../shared/types/protocol';
 import { fmtSigned } from '../../shared/utils/format';
@@ -91,7 +92,7 @@ export async function eveningPicture(recap: Recap, colors: SuitColors): Promise<
       say(recap.bluff.sentence, words(38, 400), ink.text, 52);
     }
     y += 48;
-    say(window.location.host, words(32, 400), ink.quiet, 40);
+    say(new URL(site()).host, words(32, 400), ink.quiet, 40);
     return y + 20;
   };
   canvas.width = WIDTH;

@@ -1,0 +1,104 @@
+# Runs on every push that can change the app: compiles it, starts it on a simulated iPhone and plays a real hand against a
+# second browser. No Apple account and no secrets. By hand for a commit whose push changed nothing of the app.
+name: iOS
+
+on:
+  push:
+    paths:
+      - ios/**
+      - src/**
+      - shared/**
+      - party/**
+      - worker/**
+      - migrations/**
+      - public/**
+      - index.html
+      - capacitor.config.ts
+      - vite.config.ts
+      - tsconfig.json
+      - package.json
+      - package-lock.json
+      - wrangler.local.jsonc
+      - scripts/dev.mjs
+      - scripts/ios/**
+      - scripts/qa/harness.mjs
+      - scripts/qa/oauth-mock.mjs
+      - .github/workflows/ios.yml
+  workflow_dispatch:
+    inputs:
+      mac:
+        description: Welcher kostenlose Mac. Der zweite hilft, wenn vom ersten lange keiner frei ist
+        type: choice
+        options: [macos-26, macos-26-intel]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ios-${{ inputs.mac || 'macos-26' }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  simulator:
+    name: iPhone-Simulator
+    # Standard runners, free for a public repository. The ones ending in -large cost money.
+    runs-on: ${{ inputs.mac || 'macos-26' }}
+    timeout-minutes: 90
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_26.6.app/Contents/Developer
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Versionen
+        run: node scripts/ios/toolchain.mjs
+
+      - name: Seiten der App
+        id: pages
+        run: node scripts/ios/pages.mjs live
+      - name: Kompilieren für echte iPhones
+        timeout-minutes: 30
+        run: node scripts/ios/simulator.mjs device
+
+      # From here on a test build of its own: its server is this runner. A failure above does not hide what comes now.
+      - name: Seiten für den Simulator
+        id: test-pages
+        if: ${{ !cancelled() && steps.pages.outcome == 'success' }}
+        run: node scripts/ios/pages.mjs simulator
+      - name: Kompilieren für den Simulator
+        id: compile
+        if: ${{ !cancelled() && steps.test-pages.outcome == 'success' }}
+        timeout-minutes: 30
+        run: node scripts/ios/simulator.mjs compile
+      - name: Start und Lobby
+        if: ${{ !cancelled() && steps.compile.outcome == 'success' }}
+        timeout-minutes: 30
+        run: node scripts/ios/simulator.mjs start
+      - name: Webseite und Browser für den zweiten Spieler
+        id: partner
+        if: ${{ !cancelled() && steps.compile.outcome == 'success' }}
+        timeout-minutes: 10
+        run: |
+          npx vite build
+          npx playwright install chromium
+      - name: Spiel über das Netz
+        if: ${{ !cancelled() && steps.partner.outcome == 'success' }}
+        timeout-minutes: 45
+        run: node scripts/ios/simulator.mjs network
+
+      - name: Bilder im Protokoll
+        if: ${{ !cancelled() && steps.compile.outcome == 'success' }}
+        run: node scripts/ios/simulator.mjs show
+      # Pictures of the tests and shortened logs, never an app.
+      - if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ios-bilder-und-protokolle
+          path: ${{ runner.temp }}/ios-work/report
+          if-no-files-found: ignore
+          retention-days: 7

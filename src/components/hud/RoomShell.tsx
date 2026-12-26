@@ -1,9 +1,10 @@
+import { canVibrate } from '#platform/phone';
 import { isIntroRound, isPublicTable } from '../../../shared/utils/tableCodes';
 import { lazy, Suspense, useCallback, useEffect, useEffectEvent, useMemo, useRef, useState, type ComponentType } from 'react';
 import { AnimatePresence } from 'framer-motion';
 import { useStagedTableState } from '../../utils/showdownStages';
 import { soundEngine } from '../../audio/soundEngine';
-import { canVibrate, setTurnVibration, useTurnVibration } from '../../hooks/useTurnVibration';
+import { setTurnVibration, useTurnVibration } from '../../hooks/useTurnVibration';
 import { requestRebuy } from '../../room/rebuy';
 import { useTimeReserve } from '../../hooks/useTimeReserve';
 import { useHeroTimerTicks } from '../../hooks/useHeroTimerTicks';

@@ -15,14 +15,15 @@ import { AWAY_MS, CALL_MS, Parties, type Joiner, type PartyRecord } from '../par
 import { playsAt, splitInviteCode } from '../shared/utils/tableCodes';
 import { leagueAt } from '../shared/competitive/seasonLeaderboard';
 import { SOCIAL_CLOSED, type Friend, type Plays, type Presence, type SocialHello, type SocialPush, type SocialState } from '../shared/social/types';
+import type { AppPushEnv } from './apns';
 import { FriendBook, keyOfPerson, type FriendRow } from './friendBook';
 import type { Main } from './index';
 import { logFailure } from './logFailure';
 import type { MatchDirectory } from './matchDirectory';
-import { PushBook } from './push';
+import { pushBook } from './push';
 import { findPlayer, readRef, type PlayersEnv } from './players';
 
-export interface HubEnv extends PlayersEnv {
+export interface HubEnv extends PlayersEnv, AppPushEnv {
   MatchDirectory: DurableObjectNamespace<MatchDirectory>;
 }
 
@@ -382,7 +383,7 @@ export class SocialHub extends DurableObject<HubEnv> {
       return result === 'full' ? refused('FULL') : [];
     }
     if (called && !who.simulated) {
-      this.ctx.waitUntil(new PushBook(this.env.LEDGER_DB).tell([`a:${who.key}`], 'invites', {
+      this.ctx.waitUntil(pushBook(this.env, this.env.LEDGER_DB).tell([`a:${who.key}`], 'invites', {
         title: duel ? `${from.name} fordert dich heraus` : `${from.name} lädt dich ein`,
         body: duel ? 'Eins gegen eins, an einem eigenen Tisch.' : 'Komm mit an den Tisch.',
         path: '/', tag: `invite-${account}`,

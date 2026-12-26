@@ -70,6 +70,54 @@ const scenes = {
     check(await until(async () => /am Zug/.test(await line()), 12_000), `${id} back at the table it names the turn again (${await line()})`);
   },
 
+  /** A move made while the line is down arrives with the line: the last one, if there were two. */
+  async 'move while away'({ page, id }) {
+    const room = await new MockRoom({ seats: 2 }).init();
+    await room.attach(page);
+    await page.goto(`${BASE}/room/${ROOM}`);
+    await room.fill(0);
+    await room.seatHero(0, 'Luis');
+    await room.start();
+    const move = page.getByRole('button', { name: /^(Check|Call)/ }).first();
+    await move.waitFor();
+    await settle(page, 1200);
+    let away = true;
+    await page.routeWebSocket(/\/parties\/main\//, (ws) => {
+      if (away) return void ws.close({ code: 1006 });
+      ws.onMessage((raw) => room.sent.push(JSON.parse(String(raw))));
+      room.pageConns.set('again', ws);
+      void room.table.connect('again', {});
+    });
+    room.pageConns.get(room.pageConnId).close({ code: 1012 });
+    await until(async () => (await page.locator('[data-qa="turn-banner"]').allTextContents()).join('') === 'Verbinde neu …');
+    await move.click();
+    await settle(page, 1800);
+    await page.getByRole('button', { name: 'Fold', exact: true }).first().click();
+    const { handId } = room.state();
+    const before = room.sent.length;
+    away = false;
+    const moves = () => room.sent.slice(before).filter((m) => m.type === 'game:action' && m.handId === handId).map((m) => m.action);
+    await until(() => moves().length, 12_000);
+    await settle(page, 300);
+    check(moves().join() === 'fold', `${id} Call and then Fold while the line is down: the table hears only the Fold (${moves().join()})`);
+  },
+
+  /** The table was started anew and no longer knows the player: it asks for the password instead of waiting for ever. */
+  async 'password after a restart'({ page, id, size }) {
+    const room = await new MockRoom().init();
+    await room.attach(page);
+    await page.goto(`${BASE}/room/${ROOM}`);
+    await room.fill(0);
+    await room.seatHero(0, 'Luis');
+    await page.routeWebSocket(/\/parties\/main\//, (ws) => {
+      ws.send(error('SESSION_EXPIRED', 'Sitzung'));
+      ws.send(error('PASSWORD_REQUIRED', 'Passwort'));
+    });
+    room.pageConns.get(room.pageConnId).close({ code: 1012 });
+    check(await until(async () => (await page.locator('input[type="password"]').count()) === 1, 12_000), `${id} the password is asked for`);
+    await shot(page, `connection/${size.w}-password-again`);
+  },
+
   async 'full table'({ page, id, size }) {
     let full = true;
     const room = await new MockRoom().init();
