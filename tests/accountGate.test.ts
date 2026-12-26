@@ -90,14 +90,14 @@ describe('GET /api/challenges', () => {
 describe('POST /api/chips/refill', () => {
   const pay = (body: unknown, headers: Record<string, string> = {}, e: object = env()) =>
     site.fetch(new Request(`${SITE}/api/chips/refill`, { method: 'POST', body: JSON.stringify(body), headers: { Origin: SITE, 'Content-Type': 'application/json', Cookie: cookie, ...headers } }), e) as Promise<Response>;
-  const order = { id: 'abcdefgh', tier: 'basalt', price: 10 };
+  const order = { id: 'abcdefgh', tier: 'basalt', price: 5 };
 
   it('takes the RP of the signed-in account and answers with what is left', async () => {
     db.db.prepare("INSERT INTO account_seasons(account_id, season, rp, progress, version, updated_ms) VALUES ('acc_a', ?, 40, '{}', 1, 1)").run(seasonAt(Date.now()).id);
     for (let i = 0; i < 2; i++) {
       const res = await pay(order);
       expect(res.status).toBe(200);
-      expect(await res.json()).toMatchObject({ rp: 30, refillsToday: 1, booked: ['refill:abcdefgh'] });
+      expect(await res.json()).toMatchObject({ rp: 35, refillsToday: 1, booked: ['refill:abcdefgh'] });
     }
     expect((await pay({ ...order, id: 'abcdefg2' })).status).toBe(409);
   });

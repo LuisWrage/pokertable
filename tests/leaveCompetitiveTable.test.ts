@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { exitTerms } from '../src/competitive/exitTerms';
 import { readLeftTable } from '../src/competitive/leftTable';
-import { getTier } from '../shared/competitive/tiers';
+import { getTier, rpRates } from '../shared/competitive/tiers';
 import type { CompetitiveSessionSettlement, PublicSeatState, PublicTableState, ServerMessage } from '../shared/types/protocol';
 
 const ROOM = 'COMP-BASALT-ABCDE';
@@ -22,7 +22,7 @@ function seat(over: Partial<PublicSeatState> = {}, comp: Partial<NonNullable<Pub
     seatIndex: 0, playerId: 'me', name: 'Luis', stack: 1200, currentBet: 0, totalCommitted: 0, status: 'active', isHost: false, isConnected: true,
     hasCards: true, holeCards: null,
     competitive: {
-      sessionBuyInTotal: 1500, sessionBestNetChips: 0, activeHandsPlayed: 4, requiredActiveHands: 18, commitmentFulfilled: false, escrowRp: 0, consecutiveTimeoutHands: 0,
+      sessionBuyInTotal: 1500, sessionBestNetChips: 0, rpRates: rpRates(getTier('basalt'), 0), activeHandsPlayed: 4, requiredActiveHands: 18, commitmentFulfilled: false, escrowRp: 0, consecutiveTimeoutHands: 0,
       isAfk: false, canVoteKick: false, kickVotes: [], kickVotesNeeded: 0, afkGraceDeadlineAt: null, pendingAfkKick: false, ...comp,
     },
     ...over,
@@ -86,6 +86,6 @@ describe('what leaving a competitive table means right now', () => {
   });
 
   it('shows the RP the server will book, with the best moment of the session', () => {
-    expect(exitTerms(table([seat({ stack: 1500 }, { sessionBestNetChips: 2000 }), ...others]), 0, tier)!.rp).toBe(25);
+    expect(exitTerms(table([seat({ stack: 1500 }, { sessionBestNetChips: 2000 }), ...others]), 0, tier)!.rp).toBe(80);
   });
 });

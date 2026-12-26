@@ -1,13 +1,13 @@
 /**
  * New chips for Competitive cost Ranking Points (luis, 2026-12-26). A refill fills up to the largest buy-in of one tier.
- * Its price is about 40 percent of what losing such a stack costs, and every further one on the same day costs that
+ * Its price is about a fifth of what losing such a stack costs, and every further one on the same day costs that
  * much more again. The server takes the RP (worker/seasonBook.ts), the lobby shows the same offer beforehand.
  * Whoever is too short of RP for the lowest tier still gets the free reload once in 24 hours: nobody is ever stuck.
  */
 import { canClaimDailyReload, DAILY_RELOAD_THRESHOLD, msUntilDailyReload } from './competitiveEngine';
 import { COMPETITIVE_TIERS, type CompetitiveTier, type TierId } from './tiers';
 
-const FIRST_PRICE: Record<TierId, number> = { basalt: 10, aizome: 20, hinoki: 40, shogun: 60 };
+const FIRST_PRICE: Record<TierId, number> = { basalt: 5, aizome: 10, hinoki: 15, shogun: 25 };
 
 /** RP for the next refill, after `refillsToday` ones on this German day, in whatever tier those were. */
 export const refillPrice = (tierId: TierId, refillsToday: number): number => FIRST_PRICE[tierId] * (1 + refillsToday);

@@ -6,6 +6,7 @@ import {
   kickVotesNeeded,
   nextTimeoutHands,
 } from '../../shared/competitive/competitiveEngine';
+import { rpRates, type RpRates } from '../../shared/competitive/tiers';
 import type { ServerSeatState } from '../../shared/engine/pokerEngine';
 import type { CompetitiveSessionSettlement } from '../../shared/types/protocol';
 import { randomHex } from '../roomConfig';
@@ -39,6 +40,11 @@ export class CompetitiveSessions {
     };
   }
 
+  /** By the RP the session began with: what challenges bring meanwhile changes nothing. */
+  private ratesOf(c: CompetitiveTrack): RpRates {
+    return rpRates(this.table.competitiveTier()!, c.currentRp - c.challengeRp);
+  }
+
   clearTimers(meta: PlayerMeta): void {
     const c = meta.comp;
     if (!c) return;
@@ -67,6 +73,7 @@ export class CompetitiveSessions {
     const c = meta.comp!;
     const tier = this.table.competitiveTier()!;
     const required = tier.requiredActiveHands;
+    const rates = this.ratesOf(c);
     const eligibleVoters = this.activeNonAfkPlayerIds(meta.playerId).length;
     return {
       sessionBuyInTotal: c.buyInTotal,
@@ -74,7 +81,8 @@ export class CompetitiveSessions {
       activeHandsPlayed: c.activeHands,
       requiredActiveHands: required,
       commitmentFulfilled: c.activeHands >= required,
-      escrowRp: meta.isBot ? 0 : calculateSessionRpDelta(currentStack - c.buyInTotal, tier.bigBlind, tier, c.bestNetChips),
+      rpRates: rates,
+      escrowRp: meta.isBot ? 0 : calculateSessionRpDelta(currentStack - c.buyInTotal, tier.bigBlind, rates, c.bestNetChips),
       consecutiveTimeoutHands: c.consecutiveTimeoutHands,
       isAfk: c.isAfk,
       canVoteKick: c.isAfk && !c.pendingKick,
@@ -270,7 +278,7 @@ export class CompetitiveSessions {
     const activePlayersCount = this.activeNonAfkPlayerIds(null).length;
     const remaining = this.table.seating.vacate(meta);
     const netChips = remaining - c.buyInTotal;
-    const escrowRp = calculateSessionRpDelta(netChips, tier.bigBlind, tier, c.bestNetChips);
+    const escrowRp = calculateSessionRpDelta(netChips, tier.bigBlind, this.ratesOf(c), c.bestNetChips);
     const commitmentFulfilled = c.activeHands >= tier.requiredActiveHands;
     const isBroke = remaining <= 0;
     const result = evaluateEarlyLeavePenalty({

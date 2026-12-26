@@ -1,7 +1,7 @@
 import type { LostCall } from '../replay/lostCall';
 import type { GameMode, HandActionRecord, StakeTierId } from './economy';
 import type { LevelMinutes, TournamentState } from '../tournament/rules';
-import type { TierId } from '../competitive/tiers';
+import type { RpRates, TierId } from '../competitive/tiers';
 import type { BadgeId, ChipSkinId, CosmeticLoadout, DeckId, FrameId, RimId, TableSkinId, ThrowId, TitleId, WinEffectId } from '../cosmetics/loadout';
 
 export type Suit = 'S' | 'H' | 'D' | 'C';
@@ -68,6 +68,8 @@ export interface CompetitiveSeatState {
   activeHandsPlayed: number;
   requiredActiveHands: number;
   commitmentFulfilled: boolean;
+  /** What a big blind counts for this player, fixed when they sat down (`rpRates`). */
+  rpRates: RpRates;
   /** Live session RP (calculateSessionRpDelta of the current and the best net result). */
   escrowRp: number;
   consecutiveTimeoutHands: number;

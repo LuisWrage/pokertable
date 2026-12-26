@@ -14,7 +14,7 @@ import {
   strikesInWindow,
   type EarlyLeaveInput,
 } from '../shared/competitive/competitiveEngine';
-import { COMPETITIVE_TIERS, getRankForRp, getTier, rankProgress } from '../shared/competitive/tiers';
+import { COMPETITIVE_TIERS, getRankForRp, getTier, rankProgress, rpRates } from '../shared/competitive/tiers';
 import {
   START_BANKROLL,
   abandonOpenSession,
@@ -45,9 +45,9 @@ describe('tiers and ranks', () => {
       ['shogun', 250, 500, 25000, 50000, 1600],
     ]);
     expect(COMPETITIVE_TIERS.map((t) => [t.rpMultiplier, t.lossMultiplier, t.requiredOrbits, t.requiredActiveHands, t.leaveRpPenalty])).toEqual([
-      [1.0, 0.5, 3, 18, 15],
-      [1.5, 0.7, 3, 18, 25],
-      [2.2, 0.9, 4, 24, 40],
+      [2.0, 0.2, 3, 18, 15],
+      [2.0, 0.5, 3, 18, 25],
+      [2.2, 0.8, 4, 24, 40],
       [3.0, 1.0, 4, 24, 60],
     ]);
     for (const t of COMPETITIVE_TIERS) {
@@ -74,35 +74,44 @@ describe('tiers and ranks', () => {
 
 describe('calculateSessionRpDelta', () => {
   it('scales won big blinds by 0.5 × tier multiplier', () => {
-    expect(calculateSessionRpDelta(50 * 50, 50, aizome)).toBe(38); // +50 BB on Aizome 1.5× ≈ +38 RP
-    expect(calculateSessionRpDelta(40 * 20, 20, basalt)).toBe(20);
+    expect(calculateSessionRpDelta(50 * 50, 50, aizome)).toBe(50); // +50 BB on Aizome 2.0×
+    expect(calculateSessionRpDelta(40 * 20, 20, basalt)).toBe(40);
     expect(calculateSessionRpDelta(10 * 200, 200, hinoki)).toBe(11);
     expect(calculateSessionRpDelta(10 * 500, 500, shogun)).toBe(15);
     expect(calculateSessionRpDelta(0, 20, basalt)).toBe(0);
   });
 
-  it('takes half of what a win brings at Basalt, and more with every stake', () => {
-    expect(calculateSessionRpDelta(-40 * 20, 20, basalt)).toBe(-10); // -40 × 0.5 × 1.0 × 0.5
-    expect(calculateSessionRpDelta(-40 * 50, 50, aizome)).toBe(-21); // -40 × 0.5 × 1.5 × 0.7
-    expect(calculateSessionRpDelta(-40 * 200, 200, hinoki)).toBe(-40); // -40 × 0.5 × 2.2 × 0.9
+  it('takes a fifth of what a win brings at Basalt, and more with every stake', () => {
+    expect(calculateSessionRpDelta(-40 * 20, 20, basalt)).toBe(-8); // -40 × 0.5 × 2.0 × 0.2
+    expect(calculateSessionRpDelta(-40 * 50, 50, aizome)).toBe(-20); // -40 × 0.5 × 2.0 × 0.5
+    expect(calculateSessionRpDelta(-40 * 200, 200, hinoki)).toBe(-35); // -40 × 0.5 × 2.2 × 0.8
     expect(calculateSessionRpDelta(-40 * 500, 500, shogun)).toBe(-60);
   });
 
   it('a good run that is lost again within the session keeps part of its RP', () => {
-    // 100 BB ahead (+50 RP), then everything back to the buy-in: only half of it is gone.
-    expect(calculateSessionRpDelta(0, 20, basalt, 100 * 20)).toBe(25);
-    expect(calculateSessionRpDelta(-100 * 20, 20, basalt, 100 * 20)).toBe(0);
-    expect(calculateSessionRpDelta(0, 50, aizome, 40 * 50)).toBe(9); // 30 - 21
+    // 100 BB ahead (+100 RP), then everything back to the buy-in: only a fifth of it is gone.
+    expect(calculateSessionRpDelta(0, 20, basalt, 100 * 20)).toBe(80);
+    expect(calculateSessionRpDelta(-100 * 20, 20, basalt, 100 * 20)).toBe(60);
+    expect(calculateSessionRpDelta(0, 50, aizome, 40 * 50)).toBe(20); // 40 - 20
     // Shogun gives nothing away: only the end of the session counts.
     expect(calculateSessionRpDelta(0, 500, shogun, 100 * 500)).toBe(0);
     // The best moment is never below the present one, and the cap holds for it too.
-    expect(calculateSessionRpDelta(40 * 20, 20, basalt, 10 * 20)).toBe(20);
-    expect(calculateSessionRpDelta(0, 20, basalt, 900 * 20)).toBe(30);
+    expect(calculateSessionRpDelta(40 * 20, 20, basalt, 10 * 20)).toBe(40);
+    expect(calculateSessionRpDelta(0, 20, basalt, 900 * 20)).toBe(96);
+  });
+
+  it('is never kinder below the own league than at the own table', () => {
+    expect(rpRates(basalt, 299)).toEqual({ rpMultiplier: 2, lossMultiplier: 0.2 });
+    expect(rpRates(basalt, 300)).toEqual({ rpMultiplier: 1, lossMultiplier: 0.5 });
+    expect(rpRates(basalt, 5000)).toEqual({ rpMultiplier: 1, lossMultiplier: 1 });
+    expect(rpRates(hinoki, 1000)).toEqual({ rpMultiplier: 2.2, lossMultiplier: 0.8 });
+    // The league fell while the seat was taken: the table still counts by its own rules.
+    expect(rpRates(aizome, 100)).toEqual({ rpMultiplier: 2, lossMultiplier: 0.5 });
   });
 
   it('caps the session at ±120 BB', () => {
-    expect(calculateSessionRpDelta(500 * 20, 20, basalt)).toBe(60);
-    expect(calculateSessionRpDelta(-500 * 20, 20, basalt)).toBe(-30);
+    expect(calculateSessionRpDelta(500 * 20, 20, basalt)).toBe(120);
+    expect(calculateSessionRpDelta(-500 * 20, 20, basalt)).toBe(-24);
     expect(calculateSessionRpDelta(10_000 * 500, 500, shogun)).toBe(180);
     expect(calculateSessionRpDelta(100, 0, basalt)).toBe(0);
   });

@@ -17,24 +17,24 @@ describe('what new chips cost', () => {
   it('always less than losing them did, and more with every refill of the day', () => {
     for (const t of COMPETITIVE_TIERS) {
       const lost = -calculateSessionRpDelta(-t.maxBuyIn, t.bigBlind, t);
-      expect(refillPrice(t.id, 0) / lost).toBeGreaterThan(0.35);
-      expect(refillPrice(t.id, 0) / lost).toBeLessThan(0.45);
+      expect(refillPrice(t.id, 0) / lost).toBeGreaterThan(0.15);
+      expect(refillPrice(t.id, 0) / lost).toBeLessThan(0.3);
     }
-    expect([0, 1, 2].map((n) => refillPrice('basalt', n))).toEqual([10, 20, 30]);
+    expect([0, 1, 2].map((n) => refillPrice('basalt', n))).toEqual([5, 10, 15]);
   });
 
   it('is offered for the largest buy-in of the tier while the RP keep the tier open', () => {
-    expect(refillOffer(getTier('aizome'), have, NOW)).toEqual({ kind: 'paid', price: 20, chips: 5000 });
-    expect(refillOffer(getTier('aizome'), { ...have, rp: 319 }, NOW)).toEqual({ kind: 'short', price: 20, needRp: 320 });
-    expect(refillOffer(getTier('basalt'), { ...have, rp: 10 }, NOW)).toEqual({ kind: 'paid', price: 10, chips: 2000 });
+    expect(refillOffer(getTier('aizome'), have, NOW)).toEqual({ kind: 'paid', price: 10, chips: 5000 });
+    expect(refillOffer(getTier('aizome'), { ...have, rp: 309 }, NOW)).toEqual({ kind: 'short', price: 10, needRp: 310 });
+    expect(refillOffer(getTier('basalt'), { ...have, rp: 5 }, NOW)).toEqual({ kind: 'paid', price: 5, chips: 2000 });
   });
 
   it('is free once in 24 hours for whoever has too few RP and no chips for the lowest tier', () => {
-    const poor = { ...have, rp: 9 };
-    expect(refillOffer(getTier('basalt'), poor, NOW)).toEqual({ kind: 'free', price: 10, waitMs: 0 });
-    expect(refillOffer(getTier('basalt'), { ...poor, lastDailyReloadAt: NOW - 23 * HOUR }, NOW)).toEqual({ kind: 'free', price: 10, waitMs: HOUR });
+    const poor = { ...have, rp: 4 };
+    expect(refillOffer(getTier('basalt'), poor, NOW)).toEqual({ kind: 'free', price: 5, waitMs: 0 });
+    expect(refillOffer(getTier('basalt'), { ...poor, lastDailyReloadAt: NOW - 23 * HOUR }, NOW)).toEqual({ kind: 'free', price: 5, waitMs: HOUR });
     expect(refillOffer(getTier('basalt'), { ...poor, bankroll: 1200 }, NOW).kind).toBe('short');
-    expect(refillOffer(getTier('basalt'), { ...have, rp: 15, refillsToday: 1 }, NOW).kind).toBe('free');
+    expect(refillOffer(getTier('basalt'), { ...have, rp: 9, refillsToday: 1 }, NOW).kind).toBe('free');
   });
 });
 

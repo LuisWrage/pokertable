@@ -13,7 +13,7 @@ import { dayNumber, startOfDay } from '../utils/germanTime';
 import { normalOf, seededRandom } from '../utils/seededRandom';
 import { calculateSessionRpDelta } from './competitiveEngine';
 import { seasonAt, type Season } from './season';
-import { COMPETITIVE_TIERS, highestTierFor, type CompetitiveTier, type TierId } from './tiers';
+import { COMPETITIVE_TIERS, highestTierFor, rpRates, type CompetitiveTier, type RpRates, type TierId } from './tiers';
 
 export interface FieldPlayer {
   id: string;
@@ -29,12 +29,23 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 /** The day challenges came to the club: from here on they count for everybody, simulated or not. */
 const CHALLENGES_FROM_MS = startOfDay(dayNumber(Date.UTC(2026, 11, 24)));
 
+type Rates = Record<TierId, RpRates>;
+const rates = (...[basalt, aizome, hinoki, shogun]: Array<[win: number, loss: number]>): Rates => {
+  const of = ([rpMultiplier, lossMultiplier]: [number, number]) => ({ rpMultiplier, lossMultiplier });
+  return { basalt: of(basalt), aizome: of(aizome), hinoki: of(hinoki), shogun: of(shogun) };
+};
+
+/** From this day the best moment of a session counts. */
+const BEST_MOMENT_FROM_MS = startOfDay(dayNumber(Date.UTC(2026, 11, 25)));
 /**
- * From this day a lost big blind takes less RP and the best moment of a session counts. Sessions before it stay booked
- * the way they were, like those of the real accounts, so nobody in the table jumps.
+ * RP rates that are over, each until the given day; after the last one `rpRates` counts. Sessions stay booked the
+ * way they were, like those of the real accounts, so nobody in the table jumps.
  */
-const MILDER_LOSSES_FROM_MS = startOfDay(dayNumber(Date.UTC(2026, 11, 25)));
-const EARLIER_LOSS_MULTIPLIER: Record<TierId, number> = { basalt: 0.7, aizome: 0.9, hinoki: 1, shogun: 1 };
+const EARLIER_RATES: ReadonlyArray<{ untilMs: number; rates: Rates }> = [
+  { untilMs: BEST_MOMENT_FROM_MS, rates: rates([1, 0.7], [1.5, 0.9], [2.2, 1], [3, 1]) },
+  { untilMs: startOfDay(dayNumber(Date.UTC(2026, 11, 27))), rates: rates([1, 0.5], [1.5, 0.7], [2.2, 0.9], [3, 1]) },
+];
+const ratesAt = (tier: CompetitiveTier, rp: number, at: number) => EARLIER_RATES.find((r) => at < r.untilMs)?.rates[tier.id] ?? rpRates(tier, rp);
 
 /** People one also meets at the tables, plus some who only show up here. At most 18 characters. */
 export const SEASON_CAST: readonly string[] = [
@@ -133,9 +144,7 @@ function* sessionsOf(season: Season, dawns: readonly number[], name: string): Ge
       const bb = Math.min(CASH_OUT_BB, Math.max(-BUY_IN_BB, (winRate * hands) / 100 + s.luck * SWING_BB * Math.sqrt(hands)));
       const chips = Math.round((bb * tier.bigBlind) / tier.smallBlind) * tier.smallBlind;
       const best = bestMoment(bb, hands, moments()) * tier.bigBlind;
-      const rp = s.endsAt >= MILDER_LOSSES_FROM_MS
-        ? calculateSessionRpDelta(chips, tier.bigBlind, tier, best)
-        : calculateSessionRpDelta(chips, tier.bigBlind, { ...tier, lossMultiplier: EARLIER_LOSS_MULTIPLIER[tier.id] });
+      const rp = calculateSessionRpDelta(chips, tier.bigBlind, ratesAt(tier, at.rp, s.endsAt), s.endsAt >= BEST_MOMENT_FROM_MS ? best : 0);
       at.rp = Math.max(0, at.rp + rp);
       if (s.endsAt >= CHALLENGES_FROM_MS) at.rp += challenges.play(hands, day);
       at.netBb = Math.round((at.netBb + chips / tier.bigBlind) * 10) / 10;

@@ -3,7 +3,7 @@
  * Used by the server room AND the client (exit dialog preview, lobby), and unit-tested in
  * tests/competitiveEngine.test.ts. No I/O, no clock: every time value comes in as a parameter.
  */
-import type { CompetitiveTier, TierId } from './tiers';
+import type { CompetitiveTier, RpRates, TierId } from './tiers';
 
 const NET_BB_CAP = 120;
 const RP_PER_BB = 0.5;
@@ -27,22 +27,22 @@ function noNegZero(n: number): number {
 }
 
 /**
- * RP for one session block: big blinds (capped at ±120 BB against cooler outliers), 0.5 RP per BB, times the tier
- * multiplier. What the best moment of the session was worth counts in full, and every big blind lost after it takes
+ * RP for one session block: big blinds (capped at ±120 BB against cooler outliers), 0.5 RP per BB, times the
+ * multiplier (`rpRates`). What the best moment of the session was worth counts in full, and every big blind lost after it takes
  * only `lossMultiplier` of that: at 0.5, a stack won and lost again still leaves half of its RP.
  * `bestNetChips` is the highest net result after a hand so far (0 = never ahead).
  */
 export function calculateSessionRpDelta(
   netChips: number,
   bigBlind: number,
-  tier: Pick<CompetitiveTier, 'rpMultiplier' | 'lossMultiplier'>,
+  rates: RpRates,
   bestNetChips = 0,
 ): number {
   if (!(bigBlind > 0) || !Number.isFinite(netChips)) return 0;
   const netBB = clamp(netChips / bigBlind, -NET_BB_CAP, NET_BB_CAP);
   const bestBB = clamp(Math.max(netChips, bestNetChips) / bigBlind, 0, NET_BB_CAP);
-  const countedBB = bestBB - (bestBB - netBB) * tier.lossMultiplier;
-  return noNegZero(Math.round(countedBB * RP_PER_BB * tier.rpMultiplier));
+  const countedBB = bestBB - (bestBB - netBB) * rates.lossMultiplier;
+  return noNegZero(Math.round(countedBB * RP_PER_BB * rates.rpMultiplier));
 }
 
 export type PenaltySeverity = 'none' | 'warning_first' | 'lock_5m' | 'ranking_warning';

@@ -8,6 +8,7 @@ const DAY = 24 * 60 * 60 * 1000;
 const NOW = Date.UTC(2026, 11, 22, 20);
 const CHALLENGES_FROM = Date.UTC(2026, 11, 23, 23);
 const MILDER_LOSSES_FROM = Date.UTC(2026, 11, 24, 23);
+const EASIER_BRONZE_FROM = Date.UTC(2026, 11, 26, 23);
 
 describe('simulated season field', () => {
   it('uses names that also sit at the tables, each once', () => {
@@ -53,13 +54,14 @@ describe('simulated season field', () => {
   it('keeps its shape once challenges pay RP as well', () => {
     const rows = buildSeasonLeaderboard(null, seasonFieldAt(seasonAt(NOW).endMs - 1));
     const league = (id: string) => rows.filter((r) => r.rank.id === id).length;
-    expect(league('platin') + league('diamant') + league('meister')).toBeLessThan(rows.length / 4);
-    // Bronze is the league to grow out of: after the eight months of season 1 some are left in it, no longer most.
+    expect(league('platin') + league('diamant') + league('meister')).toBeLessThan(rows.length / 3);
+    // Bronze is the league to grow out of: after the eight months of season 1 some are left in it, and Gold holds the most.
     expect(league('bronze')).toBeGreaterThan(rows.length / 10);
-    expect(league('bronze') + league('silber')).toBeGreaterThan(rows.length / 3);
-    // Neither the challenges nor the milder losses make anybody jump: they start with the hands of that evening.
+    expect(league('gold')).toBeGreaterThan(league('platin'));
+    expect(league('platin')).toBeGreaterThan(league('diamant'));
+    // Neither the challenges nor new rates make anybody jump: they start with the hands of that evening.
     const sum = (t: number) => seasonFieldAt(t).reduce((n, p) => n + p.rp, 0);
-    for (const from of [CHALLENGES_FROM, MILDER_LOSSES_FROM]) {
+    for (const from of [CHALLENGES_FROM, MILDER_LOSSES_FROM, EASIER_BRONZE_FROM]) {
       expect(Math.abs(sum(from + FIELD_STEP_MS) - sum(from - FIELD_STEP_MS))).toBeLessThan(200);
     }
   });

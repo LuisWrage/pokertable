@@ -61,37 +61,37 @@ describe('season book', () => {
   it('takes the RP for new chips once per id, and more for every further refill of the day', async () => {
     const { book } = withAccount('acc_a');
     await book.settle('acc_a', 's1', { rpDelta: 100, hands: 20, netBb: 200, early: false }, NOW);
-    expect(await book.refill('acc_a', 'refill:1', 'basalt', 10, NOW)).toBe(true);
-    expect(await book.refill('acc_a', 'refill:1', 'basalt', 10, NOW)).toBe(true);
-    expect(await book.view('acc_a', NOW)).toMatchObject({ rp: 90, refillsToday: 1, competitive: { sessions: 1 } });
+    expect(await book.refill('acc_a', 'refill:1', 'basalt', 5, NOW)).toBe(true);
+    expect(await book.refill('acc_a', 'refill:1', 'basalt', 5, NOW)).toBe(true);
+    expect(await book.view('acc_a', NOW)).toMatchObject({ rp: 95, refillsToday: 1, competitive: { sessions: 1 } });
     // Dearer than the player saw: nothing happens.
-    expect(await book.refill('acc_a', 'refill:2', 'basalt', 10, NOW)).toBe(false);
-    expect(await book.refill('acc_a', 'refill:2', 'basalt', 20, NOW)).toBe(true);
-    expect(await book.view('acc_a', NOW)).toMatchObject({ rp: 70, refillsToday: 2 });
+    expect(await book.refill('acc_a', 'refill:2', 'basalt', 5, NOW)).toBe(false);
+    expect(await book.refill('acc_a', 'refill:2', 'basalt', 10, NOW)).toBe(true);
+    expect(await book.view('acc_a', NOW)).toMatchObject({ rp: 85, refillsToday: 2 });
     const tomorrow = NOW + 86_400_000;
     expect((await book.view('acc_a', tomorrow)).refillsToday).toBe(0);
-    expect(await book.refill('acc_a', 'refill:3', 'basalt', 20, tomorrow)).toBe(true);
-    expect((await book.view('acc_a', tomorrow)).rp).toBe(60);
+    expect(await book.refill('acc_a', 'refill:3', 'basalt', 10, tomorrow)).toBe(true);
+    expect((await book.view('acc_a', tomorrow)).rp).toBe(80);
   });
 
   it('never sells chips for a table the payment would close, or without enough RP', async () => {
     const { db, book } = withAccount('acc_a');
-    expect(await book.refill('acc_a', 'refill:1', 'basalt', 10, NOW)).toBe(false);
+    expect(await book.refill('acc_a', 'refill:1', 'basalt', 5, NOW)).toBe(false);
     expect(rows(db.db, 'SELECT * FROM account_seasons')).toEqual([]);
-    await book.settle('acc_a', 's1', { rpDelta: 319, hands: 20, netBb: 200, early: false }, NOW);
-    expect(await book.refill('acc_a', 'refill:2', 'aizome', 20, NOW)).toBe(false);
+    await book.settle('acc_a', 's1', { rpDelta: 309, hands: 20, netBb: 200, early: false }, NOW);
+    expect(await book.refill('acc_a', 'refill:2', 'aizome', 10, NOW)).toBe(false);
     await book.settle('acc_a', 's2', { rpDelta: 1, hands: 20, netBb: 2, early: false }, NOW);
-    expect(await book.refill('acc_a', 'refill:2', 'aizome', 20, NOW)).toBe(true);
+    expect(await book.refill('acc_a', 'refill:2', 'aizome', 10, NOW)).toBe(true);
     expect((await book.view('acc_a', NOW)).rp).toBe(300);
-    expect(await book.refill('acc_gone', 'refill:4', 'basalt', 10, NOW)).toBe(false);
+    expect(await book.refill('acc_gone', 'refill:4', 'basalt', 5, NOW)).toBe(false);
   });
 
   it('two devices that pay at the same moment pay one after the other', async () => {
     const { book } = withAccount('acc_a');
-    await book.settle('acc_a', 's1', { rpDelta: 15, hands: 20, netBb: 30, early: false }, NOW);
-    const paid = await Promise.all([1, 2].map((n) => book.refill('acc_a', `refill:${n}`, 'basalt', 10, NOW)));
+    await book.settle('acc_a', 's1', { rpDelta: 9, hands: 20, netBb: 30, early: false }, NOW);
+    const paid = await Promise.all([1, 2].map((n) => book.refill('acc_a', `refill:${n}`, 'basalt', 5, NOW)));
     expect(paid.sort()).toEqual([false, true]);
-    expect((await book.view('acc_a', NOW)).rp).toBe(5);
+    expect((await book.view('acc_a', NOW)).rp).toBe(4);
   });
 
   it('tries again after an outage and still names what was counted when only the answer got lost', async () => {

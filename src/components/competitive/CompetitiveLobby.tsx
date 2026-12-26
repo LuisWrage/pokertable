@@ -8,7 +8,7 @@ import { clearRefusal, readRefusal, saveJoinIntent } from '../../competitive/cli
 import { formatMatchWait, matchStatusLine, type MatchPreference } from '../../competitive/matchClient';
 import { isCompetitiveLocked, lastProfileDeadline, startSession, type CompetitiveProfile } from '../../competitive/profileStore';
 import { claimTable } from '../../competitive/tableLock';
-import { COMPETITIVE_MAX_SEATS, COMPETITIVE_TIERS, type CompetitiveTier, type TierId } from '../../../shared/competitive/tiers';
+import { COMPETITIVE_MAX_SEATS, COMPETITIVE_TIERS, rpRates, type CompetitiveTier, type TierId } from '../../../shared/competitive/tiers';
 import { introRoundFor } from '../../croupier/introRound';
 import { updateProfile } from '../../hooks/useCompetitiveProfile';
 import type { LeftTable } from '../../hooks/useLeftTable';
@@ -83,6 +83,8 @@ export default function CompetitiveLobby({ navigate, active, profile, name, onNe
   const effMin = minFor(tier);
   const effMax = Math.min(tier.maxBuyIn, profile.bankroll);
   const blocked = tierLockReason(tier, profile.rp, profile.bankroll, effMin);
+
+  const rates = rpRates(tier, profile.rp);
 
   // New chips are offered only where nothing else is in the way.
   const refill = useChipRefill(tier, profile, active && blocked === 'bankroll' && !locked && !leftTable, now);
@@ -238,7 +240,7 @@ export default function CompetitiveLobby({ navigate, active, profile, name, onNe
             <p className="lc-hero-name">{tier.name}</p>
             <p className="lc-hero-meta">
               <span className="lc-num">{COMPETITIVE_MAX_SEATS}</span>-Max · <span className="lc-num">{tier.requiredActiveHands}</span> Pflicht-Hände ·{' '}
-              <Qty value={fmtFactor(tier.rpMultiplier)} unit="RP" />
+              <Qty value={fmtFactor(rates.rpMultiplier)} unit="RP" />
             </p>
           </div>
           <p className="lc-hero-note" data-qa="hero-note">
@@ -278,6 +280,8 @@ export default function CompetitiveLobby({ navigate, active, profile, name, onNe
               <span className="lc-context-note">
                 Nach Gewinn-Ausstieg: mindestens <Qty value={fmtInt(effMin)} unit="Chips" />
               </span>
+            ) : rates.rpMultiplier < tier.rpMultiplier ? (
+              <span className="lc-context-note" data-qa="below-league">Unter deiner Liga zählen Gewinne halb</span>
             ) : null}
           </p>
         </div>
