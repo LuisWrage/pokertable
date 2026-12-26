@@ -77,6 +77,42 @@ class ClubTestCase: XCTestCase {
         return page.descendants(matching: .any).matching(NSPredicate(format: "label == %@", name)).firstMatch
     }
 
+    // MARK: - One look at a page that moves
+
+    /// Something on the page at the moment of the look.
+    struct Seen {
+        let label: String
+        let frame: CGRect
+        let isButton: Bool
+
+        func isButton(named name: String) -> Bool {
+            return isButton && label.caseInsensitiveCompare(name) == .orderedSame
+        }
+    }
+
+    /// Everything with a name that stands on the screen, read in one go. At a table things come and go: an element that is
+    /// gone when it is asked for once more would end the test.
+    @MainActor
+    func look() -> [Seen] {
+        guard let tree = try? page.snapshot() else { return [] }
+        let screen = tree.frame
+        var seen: [Seen] = []
+        var pending: [any XCUIElementSnapshot] = [tree]
+        while let next = pending.popLast() {
+            if !next.label.isEmpty && !next.frame.isEmpty && screen.contains(next.frame) {
+                seen.append(Seen(label: next.label, frame: next.frame, isButton: next.elementType == .button))
+            }
+            pending.append(contentsOf: next.children)
+        }
+        return seen
+    }
+
+    /// Touches the screen where this stood.
+    @MainActor
+    func touch(_ seen: Seen) {
+        app.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: seen.frame.midX, dy: seen.frame.midY)).tap()
+    }
+
     // MARK: - Waiting
 
     @MainActor

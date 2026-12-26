@@ -93,36 +93,29 @@ final class HandTests: ClubTestCase {
         var photographed = false
         try wait(240, for: "hand \(finished + 1) is over and the next one is dealt") {
             let state = try self.partner.state()
-            if state.hands > finished && state.phase == "preflop" && self.inHand { return true }
-            if !photographed && self.button("Fold").exists {
+            let seen = self.look()
+            let ownTurn = seen.contains { $0.isButton(named: "Fold") }
+            // The buttons of the own turn, or the choices for it while somebody else is thinking.
+            let inHand = ownTurn || seen.contains { $0.label.localizedCaseInsensitiveContains("Auto-Check") }
+            if state.hands > finished && state.phase == "preflop" && inHand { return true }
+            if !photographed && ownTurn {
                 self.photograph("Own turn")
                 photographed = true
             }
-            self.act()
+            self.act(on: seen)
             return false
         }
     }
 
-    /// The buttons of the own turn, or the choices for it while somebody else is thinking.
+    /// Check, else call, else fold. The turn can pass between the look and the tap, and the page ignores taps on buttons
+    /// that have only just appeared; the next look sees the table as it is then. The partner tells which moves counted.
     @MainActor
-    private var inHand: Bool {
-        return button("Fold").exists || anything(containing: "Auto-Check").exists
-    }
-
-    /// One look at the buttons: check, else call, else fold. The turn can pass between the look and the tap, and the
-    /// page ignores taps on buttons that have only just appeared; the next look sees the table as it is then.
-    @MainActor
-    private func act() {
+    private func act(on seen: [Seen]) {
         // Floppy explains the game to a new player. His note covers no button, but he says it once and is quiet.
-        let understood = button("Hab ich verstanden")
-        if understood.exists && understood.isHittable {
-            understood.tap()
-            return
-        }
-        guard button("Fold").exists else { return }
-        for choice in [button("Check"), button(startingWith: "Call"), button("Fold")] where choice.exists && choice.isHittable {
-            choice.tap()
-            return
-        }
+        if let understood = seen.first(where: { $0.isButton(named: "Hab ich verstanden") }) { return touch(understood) }
+        guard let fold = seen.first(where: { $0.isButton(named: "Fold") }) else { return }
+        let check = seen.first { $0.isButton(named: "Check") }
+        let call = seen.first { $0.isButton && $0.label.lowercased().hasPrefix("call") }
+        touch(check ?? call ?? fold)
     }
 }

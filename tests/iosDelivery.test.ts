@@ -18,7 +18,7 @@ const { redact, trimLog } = await script('tools');
 const { pageProblems, publicSite } = await script('pages');
 const { infoProblems, entitlementProblems } = await script('app');
 const { signedProject, exportOptions, profileProblems } = await script('release');
-const { chooseIphone, testProblem } = await script('simulator');
+const { busyLines, chooseIphone, testProblem } = await script('simulator');
 const { isWantedXcode } = await script('toolchain');
 
 /** A workflow as its lines, without comments; `block` cuts out everything indented below a line. */
@@ -380,6 +380,23 @@ describe('the simulator', () => {
     expect(chooseIphone({ devices })).toEqual({ udid: 'id-iPhone 17', name: 'iPhone 17', ios: '26.10' });
     expect(chooseIphone({ devices: { [`${runtime}iOS-26-5`]: [phone('iPhone Air')] } })?.name).toBe('iPhone Air');
     expect(chooseIphone({ devices: {} })).toBeNull();
+  });
+
+  it('names what kept the Mac busy, one line per look', () => {
+    const look = (load: string) => `Processes: 500 total, 4 running
+2026/12/26 18:15:0${load[0]}
+Load Avg: ${load}, 40.00, 20.00
+CPU usage: 60.5% user, 30.1% sys, 9.4% idle
+
+COMMAND          %CPU  MEM
+com.apple.WebKit 187.6 210M+
+kernel_task      20.1  12M
+`;
+    expect(busyLines(look('1.50') + look('8.25'))).toEqual([
+      '18:15:01 Last 1.50, frei 9.4%: com.apple.WebKit 188 % 210M+, kernel_task 20 % 12M',
+      '18:15:08 Last 8.25, frei 9.4%: com.apple.WebKit 188 % 210M+, kernel_task 20 % 12M',
+    ]);
+    expect(busyLines('')).toEqual([]);
   });
 
   it('proves nothing without a test that ran', () => {

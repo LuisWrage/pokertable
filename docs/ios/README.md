@@ -35,7 +35,7 @@ Auf GitHub oben **Actions**, links **iOS**, dann den obersten Eintrag öffnen. V
 | Kompilieren für echte iPhones | Die App lässt sich für ein iPhone bauen und kennt nur den echten Server |
 | Kompilieren für den Simulator | Die Testfassung lässt sich bauen |
 | Start und Lobby | Die App startet, die Lobby erscheint, die Knöpfe reagieren |
-| Spiel über das Netz | App und zweiter Browser haben an einem echten Tisch Hände gespielt, auch nach einer Pause der App. Eine Anmeldung über das Browserfenster von iOS bleibt nach einem Neustart bestehen |
+| Spiel über das Netz | App und zweiter Browser haben an einem echten Tisch Hände gespielt, auch nach einer Pause der App. Eine Anmeldung über das Browserfenster von iOS bleibt nach einem Neustart bestehen. Beim Spielen ist im simulierten iPhone "Bewegung reduzieren" an, weil der Mac bei GitHub fliegende Karten nur mühsam zeichnet |
 
 Ganz unten unter **Artifacts** liegt `ios-bilder-und-protokolle`: Bilder vom simulierten iPhone und gekürzte Protokolle, sieben
 Tage lang. Eine App zum Installieren ist absichtlich nicht dabei. Eine Simulator-App läuft auf keinem echten iPhone.

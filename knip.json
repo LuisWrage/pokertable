@@ -16,6 +16,7 @@
   ],
   "ignoreBinaries": [
     "ffmpeg",
-    "ffprobe"
+    "ffprobe",
+    "top"
   ]
 }

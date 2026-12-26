@@ -101,16 +101,54 @@ async function calm() {
   console.log(`Vor dem Test: ${crowd()}`);
 }
 
-async function runTests(name, tests) {
+/**
+ * What the computer was busy with, one line per look, from the output of `top` in its logging mode.
+ * @param {string} text
+ */
+export function busyLines(text) {
+  return text.split(/^(?=Processes:)/m).filter((look) => look.startsWith('Processes:')).map((look) => {
+    const word = (pattern) => pattern.exec(look)?.[1] ?? '?';
+    const list = look.split(/^COMMAND.*\n/m)[1] ?? '';
+    const busy = [...list.matchAll(/^(.+?)\s+([\d.]+)\s+(\S+)\s*$/gm)].map(([, name, cpu, memory]) => `${name} ${Math.round(Number(cpu))} % ${memory}`);
+    return `${word(/^\d{4}\/\d\d\/\d\d (\S+)/m)} Last ${word(/^Load Avg: ([\d.]+)/m)}, frei ${word(/([\d.]+%) idle/)}: ${busy.join(', ')}`;
+  });
+}
+
+/** Looks at the busiest programs every half minute while a test holds this one up. */
+function watchCrowd(name) {
+  const file = path.join(WORK, `busy-${name}.log`);
+  const out = fs.openSync(file, 'w');
+  const top = spawn('top', ['-l', '0', '-s', '30', '-n', '7', '-o', 'cpu', '-stats', 'command,cpu,mem'], { stdio: ['ignore', out, 'ignore'] });
+  top.on('error', () => {});
+  return () => {
+    top.kill();
+    fs.closeSync(out);
+    // The first look has nothing to compare with and shows no shares.
+    console.log(`::group::Auslastung ${name}\n${busyLines(fs.readFileSync(file, 'utf8')).slice(1).join('\n')}\n::endgroup::`);
+  };
+}
+
+/**
+ * "Reduce motion" of iOS. Playing a hand, the simulated iPhone draws every flying card without a graphics card; the Mac of
+ * the runner then has no time left for the test's taps.
+ */
+function reduceMotion(phone) {
+  run('xcrun', ['simctl', 'spawn', phone.udid, 'defaults', 'write', 'com.apple.Accessibility', 'ReduceMotionEnabled', '-bool', 'true'], { log: 'reduce-motion' });
+}
+
+async function runTests(name, tests, { still = false } = {}) {
   const phone = iphone();
   if (!run('xcrun', ['simctl', 'bootstatus', phone.udid, '-b'], { log: `boot-${name}`, minutes: 8, allowFail: true })) return 'der Simulator startet nicht';
+  if (still) reduceMotion(phone);
   await calm();
   const result = path.join(WORK, `${name}.xcresult`);
   fs.rmSync(result, { recursive: true, force: true });
+  const seen = watchCrowd(name);
   const green = run('xcodebuild', [
     ...PROJECT, '-configuration', 'Debug', ...target(phone), '-resultBundlePath', result, '-parallel-testing-enabled', 'NO',
     '-test-timeouts-enabled', 'YES', '-maximum-test-execution-time-allowance', '900', `-only-testing:AppUITests/${tests}`, 'test-without-building',
   ], { log: `test-${name}`, minutes: 30, allowFail: true });
+  seen();
   if (!fs.existsSync(result)) return 'Xcode hat kein Ergebnis hinterlassen';
   savePictures(result, name);
   console.log(`Nach dem Test: ${crowd()}`);
@@ -162,7 +200,7 @@ async function network() {
       running.push(serve('partner', 'scripts/ios/partner.mjs'));
       if (!(await answers(running[1], `${PARTNER}/state`, 60))) wrong = 'der Browser des zweiten Spielers startet nicht';
       else {
-        const hand = await runTests('hand', 'HandTests');
+        const hand = await runTests('hand', 'HandTests', { still: true });
         console.log(`Zweiter Spieler am Ende: ${await fetch(`${PARTNER}/state`).then((r) => r.text(), () => 'keine Antwort')}`);
         const account = await runTests('account', 'AccountTests');
         wrong = [hand && `HandTests: ${hand}`, account && `AccountTests: ${account}`].filter(Boolean).join('; ') || null;
