@@ -223,7 +223,8 @@ if (playing) {
   await settle(mina, 900);
   await qa(mina, 'friends-open').click();
 } else console.log('     nobody of them plays right now');
-const rival = sims.find((f) => f.presence === 'online');
+// Asked anew: while one looked on, somebody may have sat down in a round or gone home.
+const rival = (await socialState(mina)).friends.find((f) => f.name !== ole.who && f.presence === 'online' && !f.busy);
 if (rival) {
   await mina.locator('[data-qa="friend-row"]').filter({ has: mina.getByText(rival.name, { exact: true }) }).locator('[data-qa="row-duel"]').click();
   await shows(mina.getByText('Herausforderung'), `${rival.name} is challenged`);
