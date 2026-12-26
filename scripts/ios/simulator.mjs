@@ -76,10 +76,10 @@ function savePictures(result, name) {
   if (!run('xcrun', ['xcresulttool', 'export', 'attachments', '--path', result, '--output-path', folder], { log: `pictures-${name}`, allowFail: true })) return;
   const attachments = JSON.parse(fs.readFileSync(path.join(folder, 'manifest.json'), 'utf8')).flatMap((test) => test.attachments ?? []);
   fs.mkdirSync(REPORT, { recursive: true });
-  for (const { exportedFileName, suggestedHumanReadableName } of attachments) {
+  for (const [i, { exportedFileName, suggestedHumanReadableName }] of attachments.entries()) {
     if (!/\.(?:png|jpe?g|heic|txt)$/i.test(exportedFileName)) continue;
     const called = (suggestedHumanReadableName ?? exportedFileName).replace(/_\d+_[0-9A-F-]{36}(?=\.\w+$)/i, '').replace(/[^\w.-]+/g, '-');
-    fs.copyFileSync(path.join(folder, exportedFileName), path.join(REPORT, `${name}-${called}`));
+    fs.copyFileSync(path.join(folder, exportedFileName), path.join(REPORT, `${name}-${String(i + 1).padStart(2, '0')}-${called}`));
   }
 }
 
@@ -163,7 +163,7 @@ function show() {
   }
   for (const name of files.filter((file) => /\.(?:png|jpe?g|heic)$/i.test(file))) {
     const small = path.join(WORK, 'small.jpg');
-    read('sips', ['-s', 'format', 'jpeg', '-s', 'formatOptions', '55', '-Z', '900', path.join(REPORT, name), '--out', small]);
+    if (!run('sips', ['-s', 'format', 'jpeg', '-s', 'formatOptions', '55', '-Z', '900', path.join(REPORT, name), '--out', small], { log: 'small', allowFail: true })) continue;
     console.log(`::group::Bild ${name}\n${fs.readFileSync(small).toString('base64')}\n::endgroup::`);
   }
 }

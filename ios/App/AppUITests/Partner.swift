@@ -7,6 +7,10 @@ struct Partner {
         /// Finished hands.
         let hands: Int
         let phase: String
+        /// Turns the app ended itself, as the server sees it: time was left on the clock.
+        let moves: Int
+        /// How often the app was gone from the table and came back.
+        let returns: Int
         /// No name sits at two places.
         let mySeatOnce: Bool
         let error: String?

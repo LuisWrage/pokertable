@@ -5,9 +5,10 @@
  *   node scripts/ios/partner.mjs         listens on http://localhost:7788
  *
  *   POST /join {"code":"CLUB-…"}   opens /room/<code>, sits down as "Partner"; answers with the state once it sits
- *   GET /state                     {seated, hands, phase, mySeatOnce, error} as this browser sees the table
+ *   GET /state                     {seated, hands, phase, moves, returns, mySeatOnce, error} as this browser sees the table
  *
- * `hands`: finished hands. `mySeatOnce`: no name sits twice. PARTNER_SITE and PARTNER_PORT point it elsewhere.
+ * `hands`: finished hands. `moves`: turns the other player ended themselves, with time left on the clock. `returns`: how
+ * often the other player was gone and came back. `mySeatOnce`: no name sits twice. PARTNER_SITE and PARTNER_PORT point it elsewhere.
  */
 import http from 'node:http';
 import { launch, openPage } from '../qa/harness.mjs';
@@ -17,6 +18,8 @@ const PORT = Number(process.env.PARTNER_PORT ?? 7788);
 const NAME = 'Partner';
 const CODE = /^[A-Z]+-[A-Z0-9]{3,12}$/;
 const LOOK_MS = 200;
+/** So much was left on the clock when a turn ended: then the player ended it, not the server. */
+const SPARE_MS = 3000;
 
 const browser = await launch();
 /** The visit that runs now; a second /join leaves the first table. */
@@ -31,16 +34,30 @@ const report = () => {
     seated: names.length,
     hands: table?.evening?.hands ?? 0,
     phase: table?.street ?? 'none',
+    moves: visit?.moves ?? 0,
+    returns: visit?.returns ?? 0,
     mySeatOnce: new Set(names).size === names.length,
     error: visit?.error ?? refused,
   };
 };
 
+/** What the step from one state to the next says about the other player. */
+function watchOther(now, before, after, clock) {
+  const other = (table) => table.seats.find((seat) => seat && seat.name !== NAME && !seat.isBot);
+  const [was, is] = [before && other(before), other(after)];
+  if (!was || !is || was.playerId !== is.playerId) return;
+  if (!was.isConnected && is.isConnected) now.returns += 1;
+  const turnOver = after.activeSeatIndex !== was.seatIndex || after.actionSeq !== before.actionSeq;
+  if (before.activeSeatIndex === was.seatIndex && turnOver && before.turnDeadlineTs - clock > SPARE_MS) now.moves += 1;
+}
+
 /** Keeps the last table state the server sent to this page. */
 function listen(now) {
   now.page.on('websocket', (socket) => socket.on('framereceived', ({ payload }) => {
     if (!String(payload).includes('"state:sync"')) return;
-    now.table = JSON.parse(String(payload)).state;
+    const { state, now: clock = Date.now() } = JSON.parse(String(payload));
+    watchOther(now, now.table, state, clock);
+    now.table = state;
   }));
   now.page.on('pageerror', (e) => (now.error = `page error: ${e.message}`));
 }
@@ -58,7 +75,7 @@ async function join(code) {
   refused = null;
   // Small and calm: the simulator beside it needs the computer.
   const page = await openPage(browser, { w: 1024, h: 640, touch: false, floppy: 'off', reducedMotion: 'reduce' });
-  const now = { page, table: null, error: null };
+  const now = { page, table: null, moves: 0, returns: 0, error: null };
   visit = now;
   listen(now);
   await page.addInitScript((name) => localStorage.setItem('pokerclub:name', name), NAME);

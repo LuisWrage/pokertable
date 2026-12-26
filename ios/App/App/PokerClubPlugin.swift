@@ -86,6 +86,8 @@ class PokerClubPlugin: CAPPlugin, CAPBridgedPlugin {
         do {
             if let value = call.getString("value") {
                 try secrets.write(value, for: key)
+                // Written by this installation, so nothing of an earlier one is left to forget.
+                UserDefaults.standard.set(true, forKey: PokerClubPlugin.installedKey)
             } else {
                 try secrets.erase(key)
             }
