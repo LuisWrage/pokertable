@@ -4,10 +4,11 @@
  * around and brings every change. Without React, so the rules are testable; `useSocial` is the way in for components.
  */
 import { site } from '#platform/server';
-import { introduction } from '#platform/socket';
+import { asksForLife, introduction } from '#platform/socket';
 import { useSyncExternalStore } from 'react';
 import ReconnectingWebSocket from 'partysocket/ws';
 import { checkAccount } from '../account/accountStore';
+import { askForLife } from '../room/lifeSign';
 import { askServer, type Question, type ServerAnswer } from '../utils/ownServer';
 import { NOBODY, SOCIAL_CLOSED, type PlayerRef, type SocialHello, type SocialNote, type SocialPush, type SocialState } from '../../shared/social/types';
 
@@ -156,6 +157,7 @@ function connectLive(onMessage: (push: SocialPush) => void, onOpen: () => void):
     socket.reconnect();
   };
   document.addEventListener('visibilitychange', back);
+  const stopAsking = asksForLife ? askForLife(socket) : undefined;
   socket.addEventListener('message', (e) => {
     if (e.data === 'pong') answered = true;
     else onMessage(JSON.parse(String(e.data)) as SocialPush);
@@ -166,6 +168,7 @@ function connectLive(onMessage: (push: SocialPush) => void, onOpen: () => void):
     },
     close: () => {
       window.clearInterval(ping);
+      stopAsking?.();
       document.removeEventListener('visibilitychange', back);
       socket.close();
     },

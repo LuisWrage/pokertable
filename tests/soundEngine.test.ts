@@ -200,6 +200,16 @@ describe('soundEngine', () => {
     expect(requests).toBe(2 * SOUND_ASSET_IDS.length);
   });
 
+  it('takes sounds out of the package of the iOS app, whose answers have no HTTP status, and still refuses a real error', async () => {
+    for (const [status, there] of [[0, true], [200, true], [404, false]] as const) {
+      vi.stubGlobal('fetch', async () => ({ ok: status === 200, status, arrayBuffer: async () => new ArrayBuffer(4) }));
+      const e = new PokerSoundEngine({ audioContext: fakeContextClass().Ctor, storage: memoryStorage(), autoUnlock: false });
+      await e.preload();
+      expect(e.hasBuffer(SOUND_ASSET_IDS[0]), String(status)).toBe(there);
+    }
+    vi.unstubAllGlobals();
+  });
+
   it('uses decoded buffers once preloaded and the synth before that', async () => {
     const { e, started } = engine({ now: () => 0 });
     expect(e.play('checkTap')).toBe(true); // synth stand-in: oscillators

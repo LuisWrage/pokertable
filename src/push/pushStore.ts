@@ -90,9 +90,9 @@ async function introduce(): Promise<void> {
   const kept = readKept();
   if (who === null || !kept || way !== 'open' || !pushDevice.allowed()) return;
   if (kept.as === who && (told === who || !pushDevice.renews)) return;
-  told = who;
+  const whom = who;
   try {
-    await tellServer(kept.wants);
+    if (await tellServer(kept.wants)) told = whom;
   } catch { /* the next visit tries again */ }
 }
 
