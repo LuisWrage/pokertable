@@ -73,3 +73,18 @@ it('does not hurry a connection that has just been lost', () => {
   vi.advanceTimersByTime(10_000);
   expect(line.reconnect).not.toHaveBeenCalled();
 });
+
+it('is patient with a slow line in the middle of a visit, but not once somebody comes back', () => {
+  vi.advanceTimersByTime(15_000);
+  expect(line.sent).toEqual(['ping']);
+  vi.advanceTimersByTime(7900);
+  expect(line.reconnect).not.toHaveBeenCalled();
+  vi.advanceTimersByTime(200);
+  expect(line.reconnect).toHaveBeenCalledTimes(1);
+  vi.advanceTimersByTime(7000); // the next question, 30 s in
+  expect(line.sent).toHaveLength(2);
+  comesBack();
+  expect(line.sent).toHaveLength(2);
+  vi.advanceTimersByTime(3000);
+  expect(line.reconnect).toHaveBeenCalledTimes(2);
+});
