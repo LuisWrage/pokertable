@@ -90,9 +90,18 @@ function crowd() {
   const words = (command, ...args) => (spawnSync(command, args, { encoding: 'utf8', timeout: 20_000 }).stdout ?? '').trim();
   const top = words('ps', '-Awwro', 'pcpu,rss,comm').split('\n').slice(1, 5).map((line) => {
     const [cpu, kb, ...file] = line.trim().split(/\s+/);
-    return `${path.basename(file.join(' '))} ${Math.round(Number(cpu))} % ${Math.round(Number(kb) / 1024)} MB`;
+    const where = file.join(' ');
+    return `${path.basename(where)}${/CoreSimulator|\.simruntime/.test(where) ? ' (Simulator)' : ''} ${Math.round(Number(cpu))} % ${Math.round(Number(kb) / 1024)} MB`;
   });
   return `Last ${os.loadavg()[0].toFixed(1)} auf ${os.cpus().length} Kernen, Auslagerung ${words('sysctl', '-n', 'vm.swapusage')}; ${top.join(', ')}`;
+}
+
+/**
+ * The service for notifications is busy without end on a runner, and the system's log with it: together more than one core
+ * of three or four. No test needs it: notifications are switched off in the test build.
+ */
+function quiet(phone) {
+  run('xcrun', ['simctl', 'spawn', phone.udid, 'launchctl', 'bootout', 'system/com.apple.apsd'], { log: 'quiet-simulator', minutes: 1, allowFail: true });
 }
 
 /** A simulator that has just started sorts itself for minutes; tests that begin meanwhile fail for its sake. */
@@ -139,6 +148,7 @@ function reduceMotion(phone) {
 async function runTests(name, tests, { still = false } = {}) {
   const phone = iphone();
   if (!run('xcrun', ['simctl', 'bootstatus', phone.udid, '-b'], { log: `boot-${name}`, minutes: 8, allowFail: true })) return 'der Simulator startet nicht';
+  quiet(phone);
   if (still) reduceMotion(phone);
   await calm();
   const result = path.join(WORK, `${name}.xcresult`);
@@ -146,6 +156,8 @@ async function runTests(name, tests, { still = false } = {}) {
   const seen = watchCrowd(name);
   const green = run('xcodebuild', [
     ...PROJECT, '-configuration', 'Debug', ...target(phone), '-resultBundlePath', result, '-parallel-testing-enabled', 'NO',
+    // After a failure Xcode would examine the whole computer while the next test already runs.
+    '-collect-test-diagnostics', 'never',
     '-test-timeouts-enabled', 'YES', '-maximum-test-execution-time-allowance', '900', `-only-testing:AppUITests/${tests}`, 'test-without-building',
   ], { log: `test-${name}`, minutes: 30, allowFail: true });
   seen();

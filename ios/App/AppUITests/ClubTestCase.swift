@@ -28,9 +28,12 @@ class ClubTestCase: XCTestCase {
     /// From the lobby to a private table of one's own that nobody sits at yet. Returns its code.
     @MainActor
     func openPrivateTable() throws -> String {
+        let options = anything(containing: "Weitere Optionen")
         try tap(button("Tisch erstellen"), "\"Tisch erstellen\"")
+        // A crowded runner loses a touch now and then. LobbyTests asks that one is enough.
+        if !options.waitForExistence(timeout: 15) { try tap(button("Tisch erstellen"), "\"Tisch erstellen\", once more") }
         // The longest time for a turn: a slow computer must not make the server play for the app.
-        try tap(anything(containing: "Weitere Optionen"), "\"Weitere Optionen\"")
+        try tap(options, "\"Weitere Optionen\"")
         try tap(anything(named: "60"), "60 seconds for a turn")
         try tap(button("Tisch eröffnen"), "\"Tisch eröffnen\"")
         let enter = button("Tisch betreten")
