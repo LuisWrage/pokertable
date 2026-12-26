@@ -15,13 +15,13 @@ import HandCards from '../challenges/HandCards';
 import { Emblem } from '../competitive/CompIcon';
 import HudIcon from '../hud/HudIcon';
 import { withNumbers } from '../lobby/SetupRows';
-import FriendActions from './FriendActions';
+import FriendActions, { type LobbyWays } from './FriendActions';
 import { useWindowPlace, type KeepClear } from './useWindowPlace';
 
 interface Props extends OpenPlayer {
   onClose: () => void;
-  /** In the lobby friends can be invited from here, and a guest can sign in. */
-  lobby?: { onSignIn: () => void };
+  /** In the lobby friends can be invited and watched from here, and a guest can sign in. */
+  lobby?: LobbyWays;
   keepClear?: KeepClear;
 }
 

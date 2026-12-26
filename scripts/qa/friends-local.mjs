@@ -96,6 +96,63 @@ await other.click();
 await settle(mina, 200);
 check((await qa(mina, 'player-window').count()) === 0, 'and so does a second click on the stool');
 
+// ---- one plays, the other one looks on and takes a free seat ----
+await Promise.all([mina.goto(`${BASE}/`), ole.goto(`${BASE}/`)]);
+await settle(mina, 900);
+await qa(mina, 'mode-casual').click();
+await qa(mina, 'casual-create-open').click();
+await qa(mina, 'casual-create').click();
+await qa(mina, 'casual-enter').click();
+await qa(mina, 'empty-seat').first().click();
+await mina.locator('[role="dialog"] button[type="submit"], [role="dialog"] .hud-primary').first().click();
+await seats(mina).first().waitFor();
+// On a short phone the round they both left is the one line there is room for.
+check(await qa(ole, 'today-watch').waitFor({ state: 'attached', timeout: 9000 }).then(() => true, () => false), 'the first page of the lobby offers to look on');
+await shot(ole, `${tag}/3a-lobby-watch-phone`);
+await qa(ole, 'friends-open').tap();
+await shows(qa(ole, 'row-watch'), 'and so does the list of friends');
+await shot(ole, `${tag}/3b-row-watch-phone`);
+await qa(ole, 'row-watch').tap();
+await ole.waitForURL(/\/room\/CLUB-/, { timeout: 9000 }).catch(() => {});
+check(ole.url() === mina.url(), 'it leads to the table of the friend');
+await shows(qa(ole, 'quick-seat'), 'where a free seat is offered');
+await settle(ole, 1200);
+check((await seats(mina).count()) === 1, 'and nobody sits down by themselves');
+await shot(ole, `${tag}/3c-watching-phone`);
+await qa(ole, 'quick-seat').tap();
+await ole.locator('[data-qa="seat"].is-hero, .kyoto-hero-anchor [data-qa="seat"]').first().waitFor({ timeout: 9000 }).catch(() => {});
+await settle(mina, 600);
+check((await seats(mina).count()) === 2, 'one tap later both play');
+
+// ---- one plays Competitive, the other one looks on and gets no chair ----
+await Promise.all([mina.goto(`${BASE}/`), ole.goto(`${BASE}/`)]);
+await settle(mina, 900);
+await qa(mina, 'mode-competitive').click();
+await qa(mina, 'competitive-start').click();
+await mina.waitForURL(/\/room\/COMP-/);
+const ranked = mina.url();
+await seats(mina).first().waitFor();
+await qa(ole, 'friends-open').tap();
+await shows(ole.getByText('Spielt Competitive'), 'the list says that the friend plays Competitive');
+await qa(ole, 'row-watch').tap();
+await ole.waitForURL(/\/room\/COMP-/, { timeout: 9000 }).catch(() => {});
+check(ole.url() === ranked, 'and leads to that table');
+await shows(qa(ole, 'competitive-watch'), 'where one is told how to play oneself');
+await shows(ole.locator('[data-qa="seat"]', { hasText: mina.who }), 'the friend sits there');
+await settle(ole, 1200);
+check((await qa(ole, 'empty-seat').count()) + (await qa(ole, 'quick-seat').count()) === 0, 'and no chair is offered');
+await shot(ole, `${tag}/3d-watching-competitive-phone`);
+await mina.locator('[data-hud="ledger"], [data-qa="ledger"], [aria-label="Abrechnung öffnen"]').first().click();
+await mina.getByRole('button', { name: /Platz verlassen|Tisch verlassen/ }).first().click();
+await qa(mina, 'competitive-leave').click();
+await qa(mina, 'competitive-summary').waitFor();
+await settle(mina, 3500);
+await qa(mina, 'summary-continue').click();
+await mina.goto(ranked);
+await shows(qa(mina, 'competitive-watch'), 'whoever has left can look on as well');
+await settle(mina, 1500);
+check(mina.url() === ranked, 'and stays');
+
 // ---- back in the lobby: invited, followed to the table, seated ----
 await Promise.all([mina.goto(`${BASE}/`), ole.goto(`${BASE}/`)]);
 await settle(mina, 900);
@@ -126,10 +183,10 @@ const vite = await createServer({ configFile: false, server: { middlewareMode: t
 const { presenceOf } = await vite.ssrLoadModule('/party/social/persona.ts');
 const { SEASON_CAST } = await vite.ssrLoadModule('/shared/competitive/seasonField.ts');
 await vite.close();
-const free = SEASON_CAST.filter((n) => presenceOf(n, Date.now()) === 'online');
-console.log(`     ${free.length} of ${SEASON_CAST.length} are free right now`);
+const [free, atTables] = ['online', 'table'].map((where) => SEASON_CAST.filter((n) => presenceOf(n, Date.now()) === where));
+console.log(`     ${free.length} of ${SEASON_CAST.length} are free right now, ${atTables.length} play`);
 // Late at night hardly anybody is: then others are asked as well.
-const around = [...new Set([...free, ...SEASON_CAST])];
+const around = [...new Set([...free.slice(0, 9), ...atTables, ...SEASON_CAST])];
 const asking = Date.now();
 await mina.evaluate(async (wanted) => {
   for (const season of wanted) await fetch('/api/social/friends/request', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ref: { season } }) });
@@ -152,7 +209,22 @@ await qa(mina, 'friends-open').click();
 await qa(mina, 'friend-row').first().waitFor();
 await settle(mina, 300);
 await shot(mina, `${tag}/5-friends`);
-const rival = sims.find((f) => f.presence === 'online');
+const playing = sims.find((f) => f.plays === 'open');
+if (playing) {
+  await mina.locator('[data-qa="friend-row"]').filter({ has: mina.getByText(playing.name, { exact: true }) }).locator('[data-qa="row-watch"]').click();
+  await mina.waitForURL(/\/room\/CASUAL-/).catch(() => {});
+  await shows(mina.locator('[data-qa="seat"]', { hasText: playing.name }), `${playing.name} sits at the round one looks on at`);
+  await settle(mina, 1500);
+  await shot(mina, `${tag}/5b-watching`);
+  await qa(mina, 'casual-play').click();
+  await shows(mina.locator('[data-qa="seat"].is-hero, .kyoto-hero-anchor [data-qa="seat"]'), 'and there is a seat beside them', 60_000);
+  check((await mina.locator('[data-qa="seat"]', { hasText: playing.name }).count()) === 1, 'without taking theirs');
+  await mina.goto(`${BASE}/`);
+  await settle(mina, 900);
+  await qa(mina, 'friends-open').click();
+} else console.log('     nobody of them plays right now');
+// Asked anew: while one looked on, somebody may have sat down in a round or gone home.
+const rival = (await socialState(mina)).friends.find((f) => f.name !== ole.who && f.presence === 'online' && !f.busy);
 if (rival) {
   await mina.locator('[data-qa="friend-row"]').filter({ has: mina.getByText(rival.name, { exact: true }) }).locator('[data-qa="row-duel"]').click();
   await shows(mina.getByText('Herausforderung'), `${rival.name} is challenged`);

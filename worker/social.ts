@@ -4,6 +4,7 @@
  *   GET  /api/social/live        WebSocket: the state right away and whenever it changes, notes in between (`SocialPush`)
  *   GET  /api/social/state       -> { state }
  *   POST /api/social/friends/request {ref} | answer {id, yes} | remove {id}                      -> { state }
+ *   POST /api/social/friends/watch {id}                                                          -> { state, table }
  *   POST /api/social/party/invite {id, table?, duel?} | answer {id, yes} | leave {} | drop {id} | go {table} -> { state }
  * 404 SOCIAL_OFF while accounts are off. Writing requests need the Origin of this site, like the account routes.
  */

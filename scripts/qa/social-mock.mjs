@@ -5,10 +5,10 @@ export const CAREER = {
   hands: 1284, won: 197, played: 342, showdowns: 118, showdownsWon: 63, folds: 171, goodFolds: 119, potBb: 214,
   best: { score: 7, cards: ['KH', 'KD', 'KS', '9C', '9D'] },
 };
-const friend = (id, name, rp, presence, more = {}) => ({ id, name, rp, league: rp && (rp < 300 ? 'bronze' : rp < 800 ? 'silber' : 'gold'), presence, busy: false, inParty: false, ...more });
+const friend = (id, name, rp, presence, more = {}) => ({ id, name, rp, league: rp && (rp < 300 ? 'bronze' : rp < 800 ? 'silber' : 'gold'), presence, plays: null, busy: false, inParty: false, ...more });
 export const FRIENDS = [
   friend('f1', 'Mina', 412, 'online'), friend('f2', 'Kenji', 1180, 'online'), friend('f3', 'Jonas_84', 96, 'online', { busy: true }),
-  friend('f4', 'riverqueen', 655, 'table'), friend('f5', 'Aylin K.', 240, 'offline'), friend('f6', 'Tobi', null, 'offline'),
+  friend('f4', 'riverqueen', 655, 'table', { plays: 'open' }), friend('f7', 'Sora', 1420, 'table', { plays: 'ranked' }), friend('f5', 'Aylin K.', 240, 'offline'), friend('f6', 'Tobi', null, 'offline'),
 ];
 export const NOBODY = { friends: [], requests: [], asked: [], party: null, invites: [] };
 export const member = (id, name, more = {}) => ({ id, name, you: false, leader: false, asked: false, ...more });

@@ -13,7 +13,8 @@ import { MatchRateLimit, type Budget } from '../party/matchmaking/rateLimit';
 import { RegularLeases, type LeaseSnapshot } from '../party/matchmaking/regularLeases';
 import { ROSTER } from '../party/botNames';
 import { presenceOf, turnFor } from '../party/social/persona';
-import type { Presence } from '../shared/social/types';
+import type { Plays, Presence } from '../shared/social/types';
+import { isPublicCasual, playsAt } from '../shared/utils/tableCodes';
 import { json, readJson } from '../party/http';
 import type { SqlStorageLike } from '../party/persistence/outbox';
 import { DurableObject } from 'cloudflare:workers';
@@ -91,14 +92,32 @@ export class MatchDirectory extends DurableObject<MatchEnv> {
     await this.saveLeases(l);
   }
 
-  /** Where simulated players are. Whoever sits in one of our rooms is at a table, whatever their day looks like. */
-  async whereabouts(names: string[]): Promise<Array<{ presence: Presence; holder: string | null }>> {
+  /**
+   * Where simulated players are. Whoever sits in one of our rooms is at a table, whatever their day looks like. The
+   * private table somebody brought them to is not open to others.
+   */
+  async whereabouts(names: string[]): Promise<Array<{ presence: Presence; holder: string | null; plays: Plays | null }>> {
     const l = await this.regularLeases();
     const now = Date.now();
     return names.map((name) => {
       const holder = l.holder(name, now);
-      return { holder, presence: holder ? (isParty(holder) ? 'online' : 'table') : presenceOf(name, now) };
+      const presence = holder ? (isParty(holder) ? 'online' : 'table') : presenceOf(name, now);
+      return { holder, presence, plays: presence === 'table' ? this.playsIn(holder) : null };
     });
+  }
+
+  private playsIn(holder: string | null): Plays | null {
+    if (!holder) return 'open';
+    const plays = playsAt(holder);
+    return plays === 'open' && !isPublicCasual(holder) && !this.casual.isOpen(holder) ? null : plays;
+  }
+
+  /** A public round for a simulated player somebody wants to watch. `from`: who holds the name. Null: it did not work. */
+  async openRound(name: string, from: string | null): Promise<string | null> {
+    const code = this.casual.open();
+    if (!code) return null;
+    if (from) return (await this.handOver(name, from, code)) ? code : null;
+    return (await this.renewRegulars(code, [name])).length ? code : null;
   }
 
   /** Somebody is invited: nobody else gets them meanwhile. False: they are not free. */

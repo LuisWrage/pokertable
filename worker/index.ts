@@ -265,6 +265,16 @@ export class Main extends Server<Env> {
     return this.poker?.table.seats(accountId) ?? false;
   }
 
+  /** This simulated player sits here or is about to. */
+  async hosts(name: string): Promise<boolean> {
+    return this.poker?.table.hosts(name) ?? false;
+  }
+
+  /** Somebody comes to watch this simulated player. */
+  async expectRegular(name: string): Promise<void> {
+    this.room.table.expectRegular(name);
+  }
+
   async bringAlong(names: string[]): Promise<void> {
     await this.room.table.bringAlong(names);
   }

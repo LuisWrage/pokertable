@@ -87,16 +87,17 @@ it.each(['MP', 'MR'])(
     for (let restart = 0; restart < 2; restart++) {
       const main = new Main(
         { storage, waitUntil: () => {} },
-        { MatchDirectory: { idFromName: () => 1, get: () => ({ report }) } },
+        { MatchDirectory: { idFromName: () => 1, get: () => ({ report, confirmed: async () => {} }) } },
       );
       main.name = name;
       try {
         await main.onRequest(new Request('https://unit.invalid/parties/main/' + name));
         const table = main.poker.table;
         await table.connect('a', {});
+        table.matchHold({ reservationId: 'r1', playerId: 'a', seatIndex: 0, expiresAt: Date.now() + 60_000 });
         await table.handleRaw(
           'a',
-          JSON.stringify({ type: 'seat:join', name: 'Alice', seatIndex: 0, competitive: JOIN }),
+          JSON.stringify({ type: 'seat:join', name: 'Alice', seatIndex: 0, competitive: JOIN, matchReservationId: 'r1' }),
         );
         expect(report).toHaveBeenCalledWith(name, expect.objectContaining({ humans: 1, sims: 0 }));
       } finally {
@@ -112,6 +113,7 @@ it('transient report failure must not strand the sole practice player', async ()
   let rejected = false;
   const accepted: number[] = [];
   const stub = {
+    confirmed: async () => {},
     report: async (_name: string, r: { humans: number }) => {
       if (r.humans === 1 && !rejected) {
         rejected = true;
@@ -128,9 +130,10 @@ it('transient report failure must not strand the sole practice player', async ()
     await main.onRequest(new Request('https://unit.invalid/parties/main/' + code));
     const table = main.poker.table;
     await table.connect('a', {});
+    table.matchHold({ reservationId: 'r1', playerId: 'a', seatIndex: 0, expiresAt: Date.now() + 60_000 });
     await table.handleRaw(
       'a',
-      JSON.stringify({ type: 'seat:join', name: 'Alice', seatIndex: 0, competitive: JOIN }),
+      JSON.stringify({ type: 'seat:join', name: 'Alice', seatIndex: 0, competitive: JOIN, matchReservationId: 'r1' }),
     );
     expect(rejected).toBe(true);
     await table.connect('watcher', {});

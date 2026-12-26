@@ -49,6 +49,10 @@ export function handName(cards: readonly CardCode[]): string {
 
 export const PRESENCE: Record<Presence, string> = { online: 'Online', table: 'Spielt gerade', offline: 'Offline' };
 
+/** One word for what a friend is up to. A Competitive table is named, because nobody can look on there. */
+export const stateWord = ({ presence, plays, busy }: Friend): string =>
+  presence !== 'table' ? (busy ? 'Hat gerade keine Zeit' : PRESENCE[presence]) : plays === 'ranked' ? 'Spielt Competitive' : PRESENCE.table;
+
 /** "Mina", "Mina und Jo", "Mina, Jo und Li". */
 export function listNames(names: readonly string[]): string {
   return names.length < 2 ? names[0] ?? '' : `${names.slice(0, -1).join(', ')} und ${names.at(-1)}`;
@@ -88,6 +92,7 @@ export function problemText(problem: SocialProblem, name: string): string {
     case 'FULL': return 'Mehr passen gerade nicht';
     case 'REFUSED': return `${name} hat deine Anfrage abgelehnt`;
     case 'NOBODY': return `${name} hat kein Konto`;
+    case 'NOT_PLAYING': return `${name} sitzt gerade an keinem Tisch`;
     case 'NOT_THERE': return 'Setz dich zuerst an den Tisch';
     case 'GONE': return 'Das gilt nicht mehr';
     case 'RATE_LIMITED': return 'Das waren gerade viele Anfragen. Versuch es später noch einmal.';

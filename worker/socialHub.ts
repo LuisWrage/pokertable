@@ -12,9 +12,9 @@ import { ACCOUNT_HEADER, json, readJson } from '../party/http';
 import { between } from '../party/botProfile';
 import { answersInviteAt, YES_SHARE } from '../party/social/persona';
 import { AWAY_MS, CALL_MS, Parties, type Joiner, type PartyRecord } from '../party/social/parties';
-import { splitInviteCode } from '../shared/utils/tableCodes';
+import { playsAt, splitInviteCode } from '../shared/utils/tableCodes';
 import { leagueAt } from '../shared/competitive/seasonLeaderboard';
-import { SOCIAL_CLOSED, type Friend, type Presence, type SocialHello, type SocialPush, type SocialState } from '../shared/social/types';
+import { SOCIAL_CLOSED, type Friend, type Plays, type Presence, type SocialHello, type SocialPush, type SocialState } from '../shared/social/types';
 import { FriendBook, keyOfPerson, type FriendRow } from './friendBook';
 import type { Main } from './index';
 import { logFailure } from './logFailure';
@@ -34,7 +34,7 @@ const SILENT_MS = AWAY_MS;
 const REFRESH_MS = 45_000;
 /** Friends hear at most so often that somebody came, sat down or went. */
 const TELL_MS = 3_000;
-const PER_HOUR = { ask: 20, invite: 60 } as const;
+const PER_HOUR = { ask: 20, invite: 60, watch: 60 } as const;
 const HOUR_MS = 3_600_000;
 /** After a no they have no time for so many minutes. */
 const BUSY_MINUTES = [5, 11] as const;
@@ -45,7 +45,13 @@ const PARTIES_KEY = 'parties';
 const BUSY_KEY = 'busy';
 const ASKS_KEY = 'asks';
 
-interface Page { account: string; place: SocialHello['place'] }
+/** `table`: where the player sits, as the page says. `sitsAt` knows whether it is true. */
+interface Page { account: string; place: SocialHello['place']; table?: string }
+interface Whereabouts { presence: Presence; plays: Plays | null }
+
+const NOWHERE: Whereabouts = { presence: 'offline', plays: null };
+/** Codes of tables, as `SocialHello` may name them. */
+const TABLE_CODE = /^[A-Z0-9-]{4,24}$/;
 
 const roomOf = (table: string) => splitInviteCode(table).roomCode;
 const refused = (code: string, status = 409) => json({ error: code }, status);
@@ -91,10 +97,16 @@ export class SocialHub extends DurableObject<HubEnv> {
     return this.ctx.getWebSockets(account).filter((ws) => ws.readyState === WebSocket.OPEN);
   }
 
-  private presenceOf(account: string): Presence {
+  private whereIs(account: string): Whereabouts {
     const pages = this.pages(account).map((ws) => ws.deserializeAttachment() as Page);
-    if (!pages.length) return 'offline';
-    return pages.some((p) => p.place === 'table') ? 'table' : 'online';
+    if (!pages.length) return NOWHERE;
+    if (!pages.some((p) => p.place === 'table')) return { presence: 'online', plays: null };
+    const tables = pages.map((p) => p.table && playsAt(p.table));
+    return { presence: 'table', plays: tables.includes('open') ? 'open' : tables.includes('ranked') ? 'ranked' : null };
+  }
+
+  private presenceOf(account: string): Presence {
+    return this.whereIs(account).presence;
   }
 
   private online(): string[] {
@@ -109,18 +121,20 @@ export class SocialHub extends DurableObject<HubEnv> {
   private async statesFor(accounts: readonly string[], now: number): Promise<Map<string, SocialState>> {
     const lists = await this.friends.lists(accounts, now);
     const simulated = [...new Set([...lists.values()].flat().flatMap((r) => (r.state === 'friend' && r.person.kind === 'simulated' ? [r.person.name] : [])))];
-    const where = new Map(simulated.length ? (await this.directory.whereabouts(simulated)).map((w, i) => [simulated[i], w.presence]) : []);
+    const where = new Map<string, Whereabouts>(simulated.length ? (await this.directory.whereabouts(simulated)).map((w, i) => [simulated[i], w]) : []);
     return new Map(accounts.map((account) => [account, this.stateOf(account, lists.get(account) ?? [], where, now)]));
   }
 
-  private stateOf(account: string, rows: readonly FriendRow[], where: ReadonlyMap<string, Presence>, now: number): SocialState {
+  private stateOf(account: string, rows: readonly FriendRow[], where: ReadonlyMap<string, Whereabouts>, now: number): SocialState {
     const party = this.parties.of(account);
     const short = (r: FriendRow) => ({ id: r.id, name: r.person.name, rp: r.rp, league: leagueAt(r.rp, now) });
     const friend = (r: FriendRow): Friend => {
       const key = keyOfPerson(r.person);
+      const { presence, plays } = r.person.kind === 'account' ? this.whereIs(r.person.id) : where.get(r.person.name) ?? NOWHERE;
       return {
         ...short(r),
-        presence: r.person.kind === 'account' ? this.presenceOf(r.person.id) : where.get(r.person.name) ?? 'offline',
+        presence,
+        plays,
         busy: (this.busy.get(`${account}|${key}`) ?? 0) > now,
         inParty: party?.members.some((m) => m.key === key) ?? false,
       };
@@ -202,9 +216,11 @@ export class SocialHub extends DurableObject<HubEnv> {
     } catch { /* not ours */ }
     if (hello?.type !== 'place' || (hello.place !== 'lobby' && hello.place !== 'table')) return;
     const page = ws.deserializeAttachment() as Page;
-    const before = this.presenceOf(page.account);
-    ws.serializeAttachment({ ...page, place: hello.place } satisfies Page);
-    if (this.presenceOf(page.account) !== before) await this.tellFriendsOf(page.account, Date.now());
+    const before = this.whereIs(page.account);
+    const table = hello.place === 'table' && typeof hello.table === 'string' && TABLE_CODE.test(hello.table) ? hello.table : undefined;
+    ws.serializeAttachment({ account: page.account, place: hello.place, ...(table ? { table } : {}) } satisfies Page);
+    const after = this.whereIs(page.account);
+    if (after.presence !== before.presence || after.plays !== before.plays) await this.tellFriendsOf(page.account, Date.now());
   }
 
   async webSocketClose(ws: WebSocket): Promise<void> {
@@ -283,6 +299,7 @@ export class SocialHub extends DurableObject<HubEnv> {
         const other = await this.friends.remove(account, id);
         return other ? [other] : [];
       }
+      case 'friends/watch': return this.watch(account, id, now);
       case 'party/invite': return this.invite(account, id, body.table, body.duel === true, now);
       case 'party/answer': return this.parties.answer(account, id, yes, now) ? [] : refused('GONE');
       case 'party/leave': this.parties.leave(account); return [];
@@ -311,6 +328,34 @@ export class SocialHub extends DurableObject<HubEnv> {
     if (found.person.kind !== 'account') return [];
     if (result === 'friend') this.send(found.person.id, { type: 'note', note: { kind: 'friend-yes', name: await this.nameOf(account) } });
     return [found.person.id];
+  }
+
+  /**
+   * The table a friend sits at, for somebody who wants to look on. Only the code: no key of an invitation, and a table
+   * with a password still asks for it.
+   */
+  private async watch(account: string, id: string, now: number): Promise<Response> {
+    const person = (await this.friends.list(account, now)).find((r) => r.id === id && r.state === 'friend')?.person;
+    if (!person) return refused('GONE');
+    if (!this.charge('watch', account, now)) return refused('RATE_LIMITED', 429);
+    const table = person.kind === 'account' ? await this.tableOf(person.id) : await this.roundWith(person.name);
+    return table ? json({ state: await this.stateFor(account, now), table }) : refused('NOT_PLAYING');
+  }
+
+  private async tableOf(account: string): Promise<string | null> {
+    const tables = new Set(this.pages(account).flatMap((ws) => (ws.deserializeAttachment() as Page).table ?? []));
+    for (const table of tables) if (playsAt(table) && (await this.sitsAt(table, account))) return table;
+    return null;
+  }
+
+  /** The public round a simulated player sits in. One who plays without a room of ours gets a chair in a new one. */
+  private async roundWith(name: string): Promise<string | null> {
+    const [{ holder, plays }] = await this.directory.whereabouts([name]);
+    if (!plays) return null;
+    if (holder && (await (await this.room(holder)).hosts(name))) return holder;
+    const round = await this.directory.openRound(name, holder);
+    if (round) await (await this.room(round)).expectRegular(name);
+    return round;
   }
 
   private async invite(account: string, id: string, table: unknown, duel: boolean, now: number): Promise<string[] | Response> {

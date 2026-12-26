@@ -106,6 +106,31 @@ describe('what pops up by itself', () => {
   });
 });
 
+describe('looking on', () => {
+  it('tells friends the table while the player sits there', () => {
+    const { social, said, line } = setup();
+    social.start();
+    social.sits('CLUB-ABCDE');
+    social.at('table');
+    line.open();
+    social.sits(null);
+    social.sits(null);
+    social.at('lobby');
+    const at = { type: 'place', place: 'table', table: 'CLUB-ABCDE' };
+    expect(said.slice(1)).toEqual([at, at, { type: 'place', place: 'table' }, { type: 'place', place: 'lobby' }]);
+  });
+
+  it('leads to the table of the friend, or says why not', async () => {
+    const go = vi.fn();
+    const { social } = setup({ kind: 'ok', body: { state: NOBODY, table: 'CLUB-ABCDE' } });
+    expect(await social.watch('f', go)).toBeNull();
+    expect(go).toHaveBeenCalledExactlyOnceWith('CLUB-ABCDE');
+    const refused = setup({ kind: 'refused', status: 409, code: 'NOT_PLAYING' });
+    expect(await refused.social.watch('f', go)).toBe('NOT_PLAYING');
+    expect(go).toHaveBeenCalledTimes(1);
+  });
+});
+
 describe('a player', () => {
   it('is asked about by where they were seen', () => {
     expect(profilePath('me')).toBe('/api/players/profile?me=1');
@@ -114,7 +139,7 @@ describe('a player', () => {
   });
 
   it('is to you what your own list says', () => {
-    const friend = { ...request('f'), name: 'Mina', presence: 'online' as const, busy: false, inParty: false };
+    const friend = { ...request('f'), name: 'Mina', presence: 'online' as const, plays: null, busy: false, inParty: false };
     const lists = { friends: [friend], requests: [{ ...request('r'), name: 'Jo' }], asked: [{ ...request('a'), name: 'Li' }] };
     expect(relationTo('Mina', lists)).toEqual({ relation: 'friend', id: 'f' });
     expect(relationTo('Jo', lists)).toEqual({ relation: 'asks', id: 'r' });

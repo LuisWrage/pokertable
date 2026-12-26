@@ -4,6 +4,7 @@
  */
 import { vi } from 'vitest';
 import { PokerTable } from '../../party/pokerTable';
+import { bracketOfCode } from '../../party/roomConfig';
 import type { TableTimings } from '../../party/table/options';
 import type { RoomStorageLike } from '../../party/persistence/outbox';
 import { createCasualEconomyAdapter } from '../../shared/engine/economyHooks';
@@ -58,7 +59,12 @@ export function competitiveHarness(o: { roomCode?: string; storage?: RoomStorage
       const last = a[a.length - 1];
       return last && last.type === 'session:auth' ? last.playerId : null;
     },
-    join: (conn: string, name: string, seatIndex = 0) => h.send(conn, { type: 'seat:join', seatIndex, name, competitive: JOIN }),
+    /** A table of the matchmaker holds the chair first, as it does for everybody who comes from the lobby. */
+    join(conn: string, name: string, seatIndex = 0) {
+      const matchReservationId = bracketOfCode(o.roomCode ?? '') ? `r-${conn}` : undefined;
+      if (matchReservationId) table.matchHold({ reservationId: matchReservationId, playerId: conn, seatIndex, expiresAt: Date.now() + 60_000 });
+      return h.send(conn, { type: 'seat:join', seatIndex, name, competitive: JOIN, matchReservationId });
+    },
     async tick(ms: number) {
       await vi.advanceTimersByTimeAsync(ms);
       await table.idle();

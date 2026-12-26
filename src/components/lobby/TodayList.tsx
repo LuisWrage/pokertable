@@ -5,10 +5,11 @@ import type { AccountStatus } from '../../account/accountSync';
 import type { AccountProgress } from '../../challenges/challengeStore';
 import { askNextEvening } from '../../evening/planned';
 import type { Navigate } from '../../hooks/useRoute';
+import { watchFriend } from '../../hooks/useSocialLink';
 import { askLastTable } from '../../room/ownTable';
 import { isWeekSeen } from '../../social/development';
 import { useSocial } from '../../social/socialStore';
-import { todayRows, type LastTable } from '../../social/todayRows';
+import { todayRows, type LastTable, type TodayRow } from '../../social/todayRows';
 import { askServer } from '../../utils/ownServer';
 import type { LobbyView } from './lobbyState';
 
@@ -51,6 +52,13 @@ export default function TodayList({ status, progress, onView, onNumbers, navigat
     () => todayRows({ table, friends, progress, guest: status === 'guest', hand, weekSeen: isWeekSeen(Date.now()), evening, now: Date.now() }),
     [table, friends, progress, status, hand, evening],
   );
+  const follow = (goal: TodayRow['goal'], from: HTMLElement) => {
+    if (goal === 'numbers') onNumbers(from);
+    else if ('view' in goal) onView(goal.view);
+    // Got up a moment ago: the list says what the friend is up to now.
+    else if ('watch' in goal) void watchFriend(goal.watch, navigate).then((problem) => problem && onView('freunde'));
+    else navigate(goal.path);
+  };
   if (!rows.length) return null;
   return (
     <div className="lc-pane lc-today" data-qa="today">
@@ -58,7 +66,7 @@ export default function TodayList({ status, progress, onView, onNumbers, navigat
       <ul>
         {rows.map(({ id, text, way, gain, goal }) => (
           <li key={id}>
-            <button type="button" data-qa={`today-${id}`} {...(goal === 'numbers' ? { 'data-opens-player': '' } : {})} onClick={(e) => (goal === 'numbers' ? onNumbers(e.currentTarget) : 'view' in goal ? onView(goal.view) : navigate(goal.path))}>
+            <button type="button" data-qa={`today-${id}`} {...(goal === 'numbers' ? { 'data-opens-player': '' } : {})} onClick={(e) => follow(goal, e.currentTarget)}>
               <span className="lc-today-text">{text}</span>
               <span className={gain ? 'lc-today-way is-gain' : 'lc-today-way'}>{way}</span>
             </button>
