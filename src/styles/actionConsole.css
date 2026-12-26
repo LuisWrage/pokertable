@@ -124,8 +124,6 @@
 }
 .kyoto-slider-val:hover { border-color: var(--line); }
 .kyoto-slider-val:focus-visible { outline: none; border-color: var(--line-strong); }
-/* An iPhone zooms into any field below 16px and the page stays zoomed. */
-@media (pointer: coarse) { .kyoto-slider-val { font-size: var(--text-16); } }
 .kyoto-slider-bb { flex: none; min-width: 44px; font-family: var(--font-mono); font-size: var(--text-11); color: var(--ink-muted); text-align: right; white-space: nowrap; }
 .kyoto-pslider {
   position: relative;

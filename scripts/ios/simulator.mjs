@@ -7,7 +7,7 @@
  *   node scripts/ios/simulator.mjs network   a real hand against a second player (HandTests) and a sign-in (AccountTests);
  *                                            server, partner and the stand-in for Google run here
  */
-import { spawn } from 'node:child_process';
+import { spawn, spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -87,14 +87,12 @@ function savePictures(result, name) {
 
 /** How busy the computer is, for the log: a test that ran out of time reads differently on a crowded one. */
 function crowd() {
-  const [load] = os.loadavg();
-  const swap = read('sysctl', ['-n', 'vm.swapusage']).replace(/\s+/g, ' ');
-  const [, ...programs] = read('ps', ['-Aro', 'pcpu,rss,comm']).split('\n');
-  const top = programs.slice(0, 4).map((line) => {
+  const words = (command, ...args) => (spawnSync(command, args, { encoding: 'utf8', timeout: 20_000 }).stdout ?? '').trim();
+  const top = words('ps', '-Awwro', 'pcpu,rss,comm').split('\n').slice(1, 5).map((line) => {
     const [cpu, kb, ...file] = line.trim().split(/\s+/);
     return `${path.basename(file.join(' '))} ${Math.round(Number(cpu))} % ${Math.round(Number(kb) / 1024)} MB`;
   });
-  return `Last ${load.toFixed(1)} auf ${os.cpus().length} Kernen, Auslagerung ${swap}; ${top.join(', ')}`;
+  return `Last ${os.loadavg()[0].toFixed(1)} auf ${os.cpus().length} Kernen, Auslagerung ${words('sysctl', '-n', 'vm.swapusage')}; ${top.join(', ')}`;
 }
 
 /** A simulator that has just started sorts itself for minutes; tests that begin meanwhile fail for its sake. */
@@ -114,8 +112,8 @@ async function runTests(name, tests) {
     '-test-timeouts-enabled', 'YES', '-maximum-test-execution-time-allowance', '900', `-only-testing:AppUITests/${tests}`, 'test-without-building',
   ], { log: `test-${name}`, minutes: 30, allowFail: true });
   if (!fs.existsSync(result)) return 'Xcode hat kein Ergebnis hinterlassen';
-  console.log(`Nach dem Test: ${crowd()}`);
   savePictures(result, name);
+  console.log(`Nach dem Test: ${crowd()}`);
   const summary = JSON.parse(read('xcrun', ['xcresulttool', 'get', 'test-results', 'summary', '--path', result, '--compact']));
   for (const { testName, failureText } of summary.testFailures ?? []) console.log(`${testName}: ${redact(failureText ?? '')}`);
   return testProblem(summary) ?? (green ? null : 'xcodebuild meldet einen Fehler');

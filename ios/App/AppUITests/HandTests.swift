@@ -79,8 +79,11 @@ final class HandTests: ClubTestCase {
             field.typeText("\(HandTests.player)\n")
         }
         try see(ownSeat, "the own seat", within: 20)
-        // iOS may zoom into a field; then the ends of the table's top line stand outside the screen.
-        try canBeTapped(button("Menü öffnen"), "the menu of the table after typing a name", within: 15)
+        // iOS may zoom into a field and stay there; then the ends of the table's top line stand outside the screen.
+        let menu = button("Menü öffnen")
+        try wait(15, for: "the whole table is back on the screen after typing a name") {
+            menu.exists && menu.isHittable && self.app.frame.contains(menu.frame)
+        }
         photograph("Sat down")
     }
 

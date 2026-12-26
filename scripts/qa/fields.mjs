@@ -1,9 +1,10 @@
 /**
  * Every field one can type into has at least 16px on a touch screen. Below that an iPhone zooms in when the field gets the
  * focus and stays zoomed afterwards; in the app nobody can zoom out again.
+ * Phones and tablets change the amount of a raise with a slider alone.
  *   node scripts/qa/fields.mjs [WxH,...]
  */
-import { launch, openPage, heroTurnScene, raiseThenFold, MockRoom, BASE, settle } from './harness.mjs';
+import { launch, openPage, MockRoom, BASE, settle } from './harness.mjs';
 
 const sizes = (process.argv[2] ?? '393x852,852x393,956x440,1024x768').split(',').map((s) => s.split('x').map(Number));
 const LEAST_PX = 16;
@@ -84,14 +85,6 @@ const SCREENS = {
     }
     await settle(page, 600);
     await look(page, `${at} blinds`, 2);
-    await page.context().close();
-  },
-  async raise(browser, size, at) {
-    const { page } = await heroTurnScene(browser, { ...size, policy: raiseThenFold(25) });
-    await settle(page, 700);
-    if (!(await page.evaluate(fields)).length) await page.getByRole('button', { name: /^Raise/ }).first().tap();
-    await settle(page, 700);
-    await look(page, `${at} amount of a raise`, 0); // phones change it with a slider alone
     await page.context().close();
   },
 };

@@ -115,7 +115,7 @@
 @media (max-height: 520px) and (orientation: landscape) {
   @container lobby-top (max-width: 780px) {
     .lc-top { column-gap: 8px; }
-    .lc-nav { justify-content: space-evenly; gap: 6px; }
+    .lc-nav { justify-self: stretch; justify-content: space-evenly; gap: 6px; }
     .lc-status { gap: 8px; }
     .lc-identity { gap: 2px; }
   }
