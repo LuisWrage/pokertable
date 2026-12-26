@@ -1,0 +1,126 @@
+# Brings the state of main to TestFlight, for internal testers only. Starts by hand and by nothing else, and stops by itself
+# as long as the GitHub environment `ios-testflight` is not filled in or a check of this commit is not green.
+# Everything luis has to do for it: docs/ios/TESTFLIGHT.md
+name: TestFlight
+
+on:
+  workflow_dispatch:
+    inputs:
+      einrichten:
+        description: "Zertifikat und Profil anlegen (nur beim ersten Mal, nach Ablauf und nach neuen Funktionen, lädt nichts hoch)"
+        type: boolean
+        default: false
+
+permissions: {}
+
+# One after another: a run that is already uploading is never cut off.
+concurrency:
+  group: ios-testflight
+  cancel-in-progress: false
+
+jobs:
+  gate:
+    name: Darf dieser Stand?
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      actions: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Nur main, und Prüfung und iOS grün
+        run: node scripts/ios/gate.mjs
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+
+  release:
+    name: Signieren und hochladen
+    needs: gate
+    if: github.ref == 'refs/heads/main' && !github.event.repository.fork
+    runs-on: macos-26
+    timeout-minutes: 110
+    environment: ios-testflight
+    permissions:
+      contents: read
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_26.6.app/Contents/Developer
+      IOS_BUNDLE_ID: ${{ vars.IOS_BUNDLE_ID }}
+      APPLE_TEAM_ID: ${{ vars.APPLE_TEAM_ID }}
+      IOS_APP_ID: ${{ vars.IOS_APP_ID }}
+      PC_FEATURE_APPLE: ${{ vars.PC_FEATURE_APPLE }}
+      PC_FEATURE_PUSH: ${{ vars.PC_FEATURE_PUSH }}
+      PC_FEATURE_LINKS: ${{ vars.PC_FEATURE_LINKS }}
+      PC_LINK_HOST: ${{ vars.PC_LINK_HOST }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # No caches in this job: what is signed comes from the lockfiles alone.
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+          package-manager-cache: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.13"
+      - name: Einstellungen vollständig?
+        run: node scripts/ios/preflight.mjs --presence
+        env:
+          APP_STORE_CONNECT_KEY_IDENTIFIER_IS_SET: ${{ secrets.APP_STORE_CONNECT_KEY_IDENTIFIER != '' }}
+          APP_STORE_CONNECT_ISSUER_ID_IS_SET: ${{ secrets.APP_STORE_CONNECT_ISSUER_ID != '' }}
+          APP_STORE_CONNECT_PRIVATE_KEY_IS_SET: ${{ secrets.APP_STORE_CONNECT_PRIVATE_KEY != '' }}
+          CERTIFICATE_PRIVATE_KEY_IS_SET: ${{ secrets.CERTIFICATE_PRIVATE_KEY != '' }}
+
+      # Everything that runs code of others happens before the first secret is here.
+      - run: npm ci --ignore-scripts
+      - name: Versionen
+        run: node scripts/ios/toolchain.mjs
+      - name: Seiten der App
+        if: ${{ !inputs.einrichten }}
+        run: node scripts/ios/pages.mjs live
+      - name: Werkzeuge für App Store Connect
+        run: "python -m pip install --require-hashes --only-binary :all: -r scripts/ios/codemagic.txt"
+
+      - name: Zertifikat und Profil holen
+        if: ${{ !inputs.einrichten }}
+        run: node scripts/ios/release.mjs signing
+        env:
+          APP_STORE_CONNECT_KEY_IDENTIFIER: ${{ secrets.APP_STORE_CONNECT_KEY_IDENTIFIER }}
+          APP_STORE_CONNECT_ISSUER_ID: ${{ secrets.APP_STORE_CONNECT_ISSUER_ID }}
+          APP_STORE_CONNECT_PRIVATE_KEY: ${{ secrets.APP_STORE_CONNECT_PRIVATE_KEY }}
+          CERTIFICATE_PRIVATE_KEY: ${{ secrets.CERTIFICATE_PRIVATE_KEY }}
+      - name: Zertifikat und Profil anlegen
+        if: ${{ inputs.einrichten }}
+        run: node scripts/ios/release.mjs signing --create
+        env:
+          APP_STORE_CONNECT_KEY_IDENTIFIER: ${{ secrets.APP_STORE_CONNECT_KEY_IDENTIFIER }}
+          APP_STORE_CONNECT_ISSUER_ID: ${{ secrets.APP_STORE_CONNECT_ISSUER_ID }}
+          APP_STORE_CONNECT_PRIVATE_KEY: ${{ secrets.APP_STORE_CONNECT_PRIVATE_KEY }}
+          CERTIFICATE_PRIVATE_KEY: ${{ secrets.CERTIFICATE_PRIVATE_KEY }}
+
+      - name: Buildnummer
+        if: ${{ !inputs.einrichten }}
+        run: node scripts/ios/release.mjs number
+        env:
+          APP_STORE_CONNECT_KEY_IDENTIFIER: ${{ secrets.APP_STORE_CONNECT_KEY_IDENTIFIER }}
+          APP_STORE_CONNECT_ISSUER_ID: ${{ secrets.APP_STORE_CONNECT_ISSUER_ID }}
+          APP_STORE_CONNECT_PRIVATE_KEY: ${{ secrets.APP_STORE_CONNECT_PRIVATE_KEY }}
+      - name: Bauen und signieren
+        if: ${{ !inputs.einrichten }}
+        run: node scripts/ios/release.mjs archive
+      - name: Paket prüfen
+        if: ${{ !inputs.einrichten }}
+        run: node scripts/ios/release.mjs verify
+      - name: Zu TestFlight hochladen
+        if: ${{ !inputs.einrichten }}
+        run: node scripts/ios/release.mjs upload
+        env:
+          APP_STORE_CONNECT_KEY_IDENTIFIER: ${{ secrets.APP_STORE_CONNECT_KEY_IDENTIFIER }}
+          APP_STORE_CONNECT_ISSUER_ID: ${{ secrets.APP_STORE_CONNECT_ISSUER_ID }}
+          APP_STORE_CONNECT_PRIVATE_KEY: ${{ secrets.APP_STORE_CONNECT_PRIVATE_KEY }}
+
+      - name: Aufräumen
+        if: always()
+        run: node scripts/ios/release.mjs clean

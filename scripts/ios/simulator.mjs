@@ -1,0 +1,157 @@
+/**
+ * The app on a simulated iPhone, step by step, so each has its own result:
+ *   node scripts/ios/simulator.mjs device    compiles like for a real iPhone, unsigned (the pages must be `live`)
+ *   node scripts/ios/simulator.mjs compile   compiles the app and its tests for the simulator (pages: `simulator`)
+ *   node scripts/ios/simulator.mjs start     the app starts and shows the lobby (LobbyTests)
+ *   node scripts/ios/simulator.mjs network   a real hand against a second player (HandTests), server and partner run here
+ */
+import { spawn } from 'node:child_process';
+import fs from 'node:fs';
+import path from 'node:path';
+import { appProblems } from './app.mjs';
+import { LOCAL_SERVER, publicSite } from './pages.mjs';
+import { fail, note, read, redact, REPORT, ROOT, run, started, trimLog, WORK } from './tools.mjs';
+
+const PROJECT = ['-project', 'ios/App/App.xcodeproj', '-scheme', 'App'];
+const BUILD = path.join(WORK, 'DerivedData');
+const PARTNER = 'http://localhost:7788';
+
+/**
+ * An iPhone of the newest iOS on this runner: the plain model if there is one, any other iPhone else.
+ * @param {{ devices: Record<string, Array<{ name: string, udid: string, isAvailable: boolean }>> }} list `xcrun simctl list -j`
+ */
+export function chooseIphone(list) {
+  const systems = Object.entries(list.devices)
+    .map(([system, devices]) => ({ version: /\.iOS-(\d+)-(\d+)/.exec(system), phones: devices.filter((d) => d.isAvailable && d.name.startsWith('iPhone')) }))
+    .filter(({ version, phones }) => version && phones.length)
+    .sort((a, b) => b.version[1] - a.version[1] || b.version[2] - a.version[2]);
+  if (!systems.length) return null;
+  const [{ version, phones }] = systems;
+  const phone = phones.find((d) => /^iPhone \d+$/.test(d.name)) ?? phones[0];
+  return { udid: phone.udid, name: phone.name, ios: `${version[1]}.${version[2]}` };
+}
+
+/**
+ * Xcode also calls it a success when no test was found or all were skipped; that proves nothing here.
+ * @param {{ result?: string, passedTests?: number, failedTests?: number, skippedTests?: number }} summary
+ * @returns {string | null} what is wrong, or null
+ */
+export function testProblem(summary) {
+  const { result, passedTests = 0, failedTests = 0, skippedTests = 0 } = summary;
+  if (failedTests > 0) return `${failedTests} nicht bestanden`;
+  if (passedTests === 0) return 'kein Test ist gelaufen';
+  if (skippedTests > 0) return `${skippedTests} übersprungen`;
+  return result === 'Passed' ? null : `Ergebnis ${result ?? 'unbekannt'}`;
+}
+
+function iphone() {
+  const phone = chooseIphone(JSON.parse(read('xcrun', ['simctl', 'list', 'devices', 'available', '-j'])));
+  if (!phone) fail('Auf diesem Runner gibt es kein simuliertes iPhone.');
+  return phone;
+}
+
+const target = (phone) => ['-destination', `platform=iOS Simulator,id=${phone.udid}`, '-derivedDataPath', BUILD];
+
+function compileForDevice() {
+  const folder = path.join(WORK, 'device');
+  run('xcodebuild', [...PROJECT, '-configuration', 'Release', '-destination', 'generic/platform=iOS', '-derivedDataPath', folder, 'CODE_SIGNING_ALLOWED=NO', 'build'], { log: 'compile-device', minutes: 25 });
+  const wrong = appProblems(path.join(folder, 'Build/Products/Release-iphoneos/App.app'), { server: publicSite() });
+  if (wrong.length) fail(`Die App für das iPhone stimmt nicht:\n${wrong.map((line) => `  - ${line}`).join('\n')}`);
+  note('Kompilieren für echte iPhones (Release, ohne Signatur): bestanden');
+}
+
+function compileForSimulator() {
+  const phone = iphone();
+  // Signed for this machine only: without any signature the simulator refuses the keychain.
+  run('xcodebuild', [...PROJECT, '-configuration', 'Debug', ...target(phone), 'build-for-testing'], { log: 'compile-simulator', minutes: 25 });
+  note(`Kompilieren für den Simulator: bestanden (${phone.name}, iOS ${phone.ios})`);
+}
+
+/** Pictures the tests made, and after a failure what stood on the screen in words, under the names the tests gave them. */
+function savePictures(result, name) {
+  const folder = path.join(WORK, `pictures-${name}`);
+  fs.rmSync(folder, { recursive: true, force: true });
+  if (!run('xcrun', ['xcresulttool', 'export', 'attachments', '--path', result, '--output-path', folder], { log: `pictures-${name}`, allowFail: true })) return;
+  const attachments = JSON.parse(fs.readFileSync(path.join(folder, 'manifest.json'), 'utf8')).flatMap((test) => test.attachments ?? []);
+  fs.mkdirSync(REPORT, { recursive: true });
+  for (const { exportedFileName, suggestedHumanReadableName } of attachments) {
+    if (!/\.(?:png|jpe?g|heic|txt)$/i.test(exportedFileName)) continue;
+    const called = (suggestedHumanReadableName ?? exportedFileName).replace(/_\d+_[0-9A-F-]{36}(?=\.\w+$)/i, '').replace(/[^\w.-]+/g, '-');
+    fs.copyFileSync(path.join(folder, exportedFileName), path.join(REPORT, `${name}-${called}`));
+  }
+}
+
+function runTests(name, tests) {
+  const phone = iphone();
+  if (!run('xcrun', ['simctl', 'bootstatus', phone.udid, '-b'], { log: `boot-${name}`, minutes: 8, allowFail: true })) return 'der Simulator startet nicht';
+  const result = path.join(WORK, `${name}.xcresult`);
+  fs.rmSync(result, { recursive: true, force: true });
+  const green = run('xcodebuild', [
+    ...PROJECT, '-configuration', 'Debug', ...target(phone), '-resultBundlePath', result, '-parallel-testing-enabled', 'NO',
+    '-test-timeouts-enabled', 'YES', '-maximum-test-execution-time-allowance', '900', `-only-testing:AppUITests/${tests}`, 'test-without-building',
+  ], { log: `test-${name}`, minutes: 30, allowFail: true });
+  if (!fs.existsSync(result)) return 'Xcode hat kein Ergebnis hinterlassen';
+  savePictures(result, name);
+  const summary = JSON.parse(read('xcrun', ['xcresulttool', 'get', 'test-results', 'summary', '--path', result, '--compact']));
+  return testProblem(summary) ?? (green ? null : 'xcodebuild meldet einen Fehler');
+}
+
+function start() {
+  const wrong = runTests('lobby', 'LobbyTests');
+  if (wrong) fail(`Start der App (LobbyTests): ${wrong}.`);
+  note('Start und Lobby (LobbyTests): bestanden');
+}
+
+/** A server of this machine; its log becomes part of the report when it stops. */
+function serve(name, script, extra = {}) {
+  const file = path.join(WORK, `${name}.log`);
+  fs.mkdirSync(WORK, { recursive: true });
+  const out = fs.openSync(file, 'w');
+  const child = spawn(process.execPath, [script], { cwd: ROOT, env: { ...process.env, ...extra }, stdio: ['ignore', out, out] });
+  const gone = new Promise((resolve) => child.on('exit', resolve));
+  return {
+    child,
+    async stop() {
+      child.kill();
+      await Promise.race([gone, new Promise((r) => setTimeout(r, 10_000))]);
+      fs.closeSync(out);
+      fs.mkdirSync(REPORT, { recursive: true });
+      fs.writeFileSync(path.join(REPORT, `${name}.txt`), trimLog(redact(fs.readFileSync(file, 'utf8'))));
+    },
+  };
+}
+
+async function answers(server, url, seconds) {
+  for (const end = Date.now() + seconds * 1000; Date.now() < end; await new Promise((r) => setTimeout(r, 500))) {
+    if (server.child.exitCode !== null) return false;
+    if (await fetch(url, { signal: AbortSignal.timeout(5000) }).then((r) => r.ok, () => false)) return true;
+  }
+  return false;
+}
+
+async function network() {
+  const running = [];
+  let wrong = null;
+  try {
+    running.push(serve('server', 'scripts/dev.mjs'));
+    if (!(await answers(running[0], `${LOCAL_SERVER}/`, 120))) wrong = 'der Server auf dem Runner antwortet nicht';
+    else {
+      running.push(serve('partner', 'scripts/ios/partner.mjs'));
+      if (!(await answers(running[1], `${PARTNER}/state`, 60))) wrong = 'der Browser des zweiten Spielers startet nicht';
+      else {
+        wrong = runTests('hand', 'HandTests');
+        console.log(`Zweiter Spieler am Ende: ${await fetch(`${PARTNER}/state`).then((r) => r.text(), () => 'keine Antwort')}`);
+      }
+    }
+  } finally {
+    for (const server of running.reverse()) await server.stop();
+  }
+  if (wrong) fail(`Spiel über das Netz (HandTests): ${wrong}.`);
+  note('Spiel über das Netz (HandTests): bestanden, echter Server und zweiter Browser auf dem Runner');
+}
+
+if (started(import.meta)) {
+  const step = { device: compileForDevice, compile: compileForSimulator, start, network }[process.argv[2]];
+  if (!step) fail('Aufruf: node scripts/ios/simulator.mjs device|compile|start|network');
+  await step();
+}
