@@ -1,5 +1,5 @@
 /**
- * Table skins: the same hand on the house table and on "Heritage Grün". Nothing on the table moves by a pixel, a picture
+ * Table skins: the same hand on the house table and on every skin of the shelf. Nothing on the table moves by a pixel, a picture
  * that does not load leaves the house table, and a table skin worn in the Atelier is preselected in "Tisch erstellen",
  * shown on the lobby table and handed to the server, for a private and for a public table.
  *   node scripts/qa/table-skin.mjs <WxH,...> [tag]
@@ -9,6 +9,8 @@ import { launch, openPage, MockRoom, BASE, raiseThenFold, settle, shot } from '.
 const sizes = (process.argv[2] ?? '393x852,844x390,1440x900').split(',').map((s) => s.split('x').map(Number));
 const tag = process.argv[3] ?? 'table-skin';
 const GREEN = 'table_heritage_green';
+const SKINS = [GREEN, 'table_heritage_bordeaux'];
+const pictureOf = (skin) => skin.replaceAll('_', '-');
 const PICTURES = '.kyoto-table-img, .m-table-piece';
 const fails = [];
 const check = (ok, text) => { console.log(`${ok ? 'ok  ' : 'FAIL'} ${text}`); if (!ok) fails.push(text); };
@@ -42,13 +44,16 @@ async function sameHand(w, h) {
   await wear(undefined);
   const before = await page.evaluate(places);
   await shot(page, `${tag}/${id}-indigo`);
-  await wear(GREEN);
-  const after = await page.evaluate(places);
-  await shot(page, `${tag}/${id}-green`);
-  const moved = before.filter((p, i) => p !== after[i]);
-  check(before.length > 60 && before.length === after.length && !moved.length, `${id} ${before.length} pieces stay where they are ${moved.slice(0, 3).join(' | ')}`);
-  const pics = await pictures(page);
-  check(pics.length > 0 && pics.every((p) => p.loaded && p.src.includes('heritage-green')), `${id} shows the skin`);
+  for (const skin of SKINS) {
+    const look = `${id} ${skin}`;
+    await wear(skin);
+    const after = await page.evaluate(places);
+    await shot(page, `${tag}/${id}-${pictureOf(skin)}`);
+    const moved = before.filter((p, i) => p !== after[i]);
+    check(before.length > 60 && before.length === after.length && !moved.length, `${look} ${before.length} pieces stay where they are ${moved.slice(0, 3).join(' | ')}`);
+    const pics = await pictures(page);
+    check(pics.length > 0 && pics.every((p) => p.loaded && p.src.includes(pictureOf(skin))), `${look} shows the skin`);
+  }
   check(page.errors.length === 0, `${id} no page errors ${page.errors.slice(0, 2)}`);
   await page.context().close();
 }
@@ -81,17 +86,24 @@ async function lobby(w, h) {
   await page.locator('[data-qa="equip-tableSkin-default"]').evaluate((e) => e.scrollIntoView({ block: 'center' }));
   await settle(page, 400);
   await shot(page, `${tag}/${id}-atelier`);
-  check((await page.locator('[data-qa^="equip-tableSkin-"]').count()) === 2, `${id} the shelf holds the two finished tables`);
+  check((await page.locator('[data-qa^="equip-tableSkin-"]').count()) === SKINS.length + 1, `${id} the shelf holds the finished tables`);
   await hit(`equip-tableSkin-${GREEN}`);
   await shot(page, `${tag}/${id}-tryon`);
   await hit('tryon-wear');
   check(/Getragen/.test(await page.locator(`[data-qa="equip-tableSkin-${GREEN}"]`).textContent()), `${id} worn`);
 
   await hit('mode-casual');
-  check(!(await stage()).includes('heritage'), `${id} the lobby keeps the house table until a table is made`);
+  check(!(await stage()).includes(pictureOf(GREEN)), `${id} the lobby keeps the house table until a table is made`);
   await hit('casual-create-open');
-  check((await page.locator(`[data-qa="skin-${GREEN}"]`).getAttribute('aria-checked')) === 'true' && (await stage()).includes('heritage'), `${id} preselected and on the lobby table`);
+  check((await page.locator(`[data-qa="skin-${GREEN}"]`).getAttribute('aria-checked')) === 'true' && (await stage()).includes(pictureOf(GREEN)), `${id} preselected and on the lobby table`);
   await shot(page, `${tag}/${id}-create`);
+  const cut = await page.locator('[data-qa^="skin-"]').evaluateAll((all) => all.filter((b) => {
+    const text = document.createRange();
+    text.selectNodeContents(b);
+    const [t, r] = [text.getBoundingClientRect(), b.getBoundingClientRect()];
+    return t.left < r.left || t.right > r.right;
+  }).map((b) => b.textContent));
+  check(cut.length === 0, `${id} every table name fits its place ${cut}`);
   await hit('casual-create');
   await hit('setup-back');
   await hit('access-public');
@@ -99,7 +111,7 @@ async function lobby(w, h) {
   await hit('casual-create');
   await hit('setup-back');
   await hit('skin-table_kyoto_indigo');
-  check(!(await stage()).includes('heritage'), `${id} another choice for one table shows at once`);
+  check(!(await stage()).includes(pictureOf(GREEN)), `${id} another choice for one table shows at once`);
   await hit('casual-create');
   check(JSON.stringify(rules.map((r) => [r.visibility, r.tableSkinId ?? null])) === JSON.stringify([['private', GREEN], ['public', GREEN], ['public', null]]), `${id} the server gets ${JSON.stringify(rules.map((r) => [r.visibility, r.tableSkinId]))}`);
   check(page.errors.length === 0, `${id} lobby no page errors ${page.errors.slice(0, 2)}`);

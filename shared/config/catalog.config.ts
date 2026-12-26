@@ -105,6 +105,7 @@ export const catalog = [
   // its pictures (scripts/build-table-skins.py) make a new one: everything else reads this list. ----
   item('table_kyoto_indigo', 'table_skin', 'Indigo', 0, base),
   item('table_heritage_green', 'table_skin', 'Heritage Grün', 199, paid, 'fine'),
+  item('table_heritage_bordeaux', 'table_skin', 'Heritage Bordeaux', 199, paid, 'fine'),
 ] as const;
 export type ItemId = (typeof catalog)[number]['id'];
 export type CatalogItem = (typeof catalog)[number];
