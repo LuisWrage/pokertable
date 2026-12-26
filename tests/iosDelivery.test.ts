@@ -136,7 +136,8 @@ describe('the way to TestFlight', () => {
 
   it('builds the pages on a machine without keys, and only those pages go over to the one that signs', () => {
     expect(block('pages:')).not.toMatch(/environment:|secrets\.|vars\./);
-    expect(block('release:')).not.toMatch(/pages\.mjs|vite|npm run/);
+    expect(block('release:')).not.toMatch(/pages\.mjs|vite|npm run|npx/);
+    expect(text('scripts/ios/toolchain.mjs')).not.toContain('npx');
     const upload = steps('pages').filter((step) => step.includes('actions/upload-artifact@'));
     expect(upload).toHaveLength(1);
     expect(upload[0]).toMatch(/path: \|\n\s+ios\/App\/App\/public\n\s+ios\/App\/App\/capacitor\.config\.json\n\s+ios\/App\/App\/config\.xml\n/);
