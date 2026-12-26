@@ -27,6 +27,9 @@ interface Props {
 
 const number = (n: number) => ({ value: n, label: <span className="lc-num">{n}</span> });
 
+/** "Heritage Grün" reads "Grün" here: the names of all tables share one line, the lobby table shows the chosen one. */
+const shortSkinName = (id: TableSkinId) => catalogItem(id)?.nameDe.split(' ').at(-1);
+
 /**
  * "Tisch erstellen": first who may join, then one line per setting. Everything is preset, so the button at the end
  * always works; the table above shows blinds, seats and stack while they change.
@@ -149,7 +152,7 @@ export default function TableSetupForm({ setup, tableSkin, opening, hostName, as
                 labelledBy="setup-skin"
                 value={tableSkin}
                 onChange={(id) => onChange({ tableSkin: id })}
-                options={skins.map((id) => ({ value: id, qa: `skin-${id}`, label: catalogItem(id)?.nameDe }))}
+                options={skins.map((id) => ({ value: id, qa: `skin-${id}`, label: shortSkinName(id) }))}
               />
             </SetupRow>
           )}
