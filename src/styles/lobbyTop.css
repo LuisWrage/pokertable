@@ -1,14 +1,21 @@
 /* The top line of the lobby: tabs, chips and RP, account. */
 
 /* ============================================================================ corner HUD (top) */
-.lc-top-wrap { position: absolute; top: 0; left: 0; right: 0; z-index: var(--layer-top); padding-top: env(safe-area-inset-top, 0px); }
+.lc-top-wrap {
+  container: lobby-top / inline-size;
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: var(--layer-top);
+  padding: env(safe-area-inset-top, 0px) max(var(--lobby-edge), env(safe-area-inset-right, 0px)) 0 max(var(--lobby-edge), env(safe-area-inset-left, 0px));
+}
 .lc-top {
   display: grid;
   grid-template-columns: minmax(max-content, 1fr) auto minmax(max-content, 1fr);
   column-gap: clamp(16px, 2.8vw, 40px);
   align-items: center;
   height: 64px;
-  padding: 0 max(var(--lobby-edge), env(safe-area-inset-right, 0px)) 0 max(var(--lobby-edge), env(safe-area-inset-left, 0px));
 }
 .lc-brand { display: flex; align-items: center; gap: 10px; min-width: 0; }
 .lc-brand-mark { display: block; flex: none; }
