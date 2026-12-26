@@ -1,0 +1,25 @@
+// What this build may do beyond playing. Everything is off, so a simulator build and a first TestFlight build need
+// nothing but an App ID. A feature is switched on with exactly one setting on the command line, for example
+//   xcodebuild ... PC_FEATURE_APPLE=YES
+// and needs the capability of the same name on the App ID, and a provisioning profile that knows it. The value is YES or NO.
+
+PC_FEATURE_APPLE = NO
+PC_FEATURE_PUSH = NO
+PC_FEATURE_LINKS = NO
+
+// Universal links: the site whose /.well-known/apple-app-site-association names this app.
+PC_LINK_HOST = pokertable.pokertable.workers.dev
+
+// APNs server of the token: production for TestFlight and the App Store; debug.xcconfig says development.
+PC_PUSH_ENVIRONMENT = production
+
+// The three switches choose the entitlements; with all three off there is no file.
+CODE_SIGN_ENTITLEMENTS = $(PC_ENTITLEMENTS_$(PC_FEATURE_APPLE)_$(PC_FEATURE_PUSH)_$(PC_FEATURE_LINKS))
+PC_ENTITLEMENTS_NO_NO_NO =
+PC_ENTITLEMENTS_YES_NO_NO = App/Entitlements/Apple.entitlements
+PC_ENTITLEMENTS_NO_YES_NO = App/Entitlements/Push.entitlements
+PC_ENTITLEMENTS_NO_NO_YES = App/Entitlements/Links.entitlements
+PC_ENTITLEMENTS_YES_YES_NO = App/Entitlements/ApplePush.entitlements
+PC_ENTITLEMENTS_YES_NO_YES = App/Entitlements/AppleLinks.entitlements
+PC_ENTITLEMENTS_NO_YES_YES = App/Entitlements/PushLinks.entitlements
+PC_ENTITLEMENTS_YES_YES_YES = App/Entitlements/ApplePushLinks.entitlements
