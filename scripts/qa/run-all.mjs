@@ -103,6 +103,7 @@ const CHECKS = [
   ['', 'table-skin', '393x852,844x390,1440x900'],
   ['', 'bot-looks', '1440x900,1024x768,844x390,393x852'],
   [CORE + SERVER, 'account-flow'],
+  [CORE + SERVER, 'app-local'],
   [CORE + SERVER, 'friends-local'],
   [CORE + SERVER, 'challenges-local'],
   [CORE + SERVER, 'refill-local'],
