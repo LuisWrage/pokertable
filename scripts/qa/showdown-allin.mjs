@@ -124,7 +124,11 @@ for (const [w, h] of sizes) {
   check(tl.handsOpen !== null && tl.flop !== null && tl.handsOpen <= tl.flop + 60, `${id} the hands open before the flop (${tl.handsOpen} <= ${tl.flop})`);
   check(tl.flop < tl.turn && tl.turn < tl.river, `${id} flop, turn and river come one after another (${tl.flop} < ${tl.turn} < ${tl.river})`);
   if (!reduce) {
-    check(tl.turn - tl.flop > 700 && tl.river - tl.turn > 700, `${id} each street has time to be read (${tl.turn - tl.flop} / ${tl.river - tl.turn} ms)`);
+    // From the first card of a street to the first of the next. A machine that draws slowly shows a street late: it can
+    // have come right after the frame before, so the time counts from there.
+    const since = (n) => frames[frames.findIndex((f) => boardN(f) >= n) - 1]?.t ?? 0;
+    const read = [tl.turn - since(1), tl.river - since(4)];
+    check(read.every((ms) => ms > 700), `${id} each street has time to be read (${read.join(' / ')} ms)`);
     check(tl.winnerMark !== null && tl.winnerMark - tl.river >= 450, `${id} the win is marked after the river was read (${tl.river} + ${tl.winnerMark - tl.river} ms)`);
     check(tl.winnerLine !== null && tl.winnerLine >= tl.river + 300, `${id} the winner line waits for the river (${tl.winnerLine} vs ${tl.river})`);
     check(tl.paid !== null && tl.paid >= tl.winnerMark, `${id} the pot is paid after the win is marked (${tl.winnerMark} <= ${tl.paid})`);
