@@ -3,6 +3,8 @@
  * source). One live connection for the whole page: it stays open between lobby and table, tells friends that you are
  * around and brings every change. Without React, so the rules are testable; `useSocial` is the way in for components.
  */
+import { site } from '#platform/server';
+import { introduction } from '#platform/socket';
 import { useSyncExternalStore } from 'react';
 import ReconnectingWebSocket from 'partysocket/ws';
 import { checkAccount } from '../account/accountStore';
@@ -123,7 +125,8 @@ async function stillSignedIn(): Promise<void> {
 
 /** The browser's own line: comes back after a lost connection, and notices one that died silently. */
 function connectLive(onMessage: (push: SocialPush) => void, onOpen: () => void): LiveLine {
-  const socket = new ReconnectingWebSocket(() => `${window.location.origin.replace(/^http/, 'ws')}/api/social/live`, [], {
+  const address = async () => `${site().replace(/^http/, 'ws')}/api/social/live?${new URLSearchParams(await introduction())}`;
+  const socket = new ReconnectingWebSocket(address, [], {
     minReconnectionDelay: 1000 + Math.random() * 2000,
     maxReconnectionDelay: 30_000,
     reconnectionDelayGrowFactor: 1.8,

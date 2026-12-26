@@ -1,8 +1,10 @@
+import { asksForLife } from '#platform/socket';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type PartySocket from 'partysocket';
 import { getLoadout, useLoadout } from '../cosmetics/loadoutStore';
 import { tableLoadout, type ThrowId } from '../../shared/cosmetics/loadout';
 import { clearPassword, clearSession, connectQuery, forgetSeat, loadSession, NAME_KEY, savePassword, saveSession } from '../room/roomSession';
+import { askForLife } from '../room/lifeSign';
 import { CLOSED, openRoomSocket } from '../room/roomSocket';
 import { createServerClock } from '../room/serverClock';
 import type { ChallengeStep, ClientMessage, CompetitiveSessionSettlement, KeptHand, PublicTableState, ServerMessage } from '../../shared/types/protocol';
@@ -80,6 +82,7 @@ export interface RoomConnection {
   shareHand: ShareHand;
   errors: ServerError[];
   dismissError: (key: string) => void;
+  /** While the connection is lost most of it is dropped: see `MAY_WAIT`. */
   send: (msg: ClientMessage) => void;
   /** Asks for a seat, again after every reconnect, until the server gives or refuses it. */
   joinSeat: (seatIndex: number, name: string, more?: JoinExtras) => void;
@@ -117,6 +120,9 @@ const JOIN_REFUSED_ERRORS = new Set([
 ]);
 const NAME_ERRORS = new Set(['NAME_TAKEN', 'INVALID_NAME']);
 
+/** What still means the same once a lost connection is back. Everything else belongs to its moment: a fold, a pause, a throw. */
+const MAY_WAIT: ReadonlySet<ClientMessage['type']> = new Set(['seat:leave', 'hand:list', 'cosmetics:equip']);
+
 type JoinMessage = Extract<ClientMessage, { type: 'seat:join' }>;
 
 export function useRoomConnection(roomCode: string, inviteKey?: string): RoomConnection {
@@ -142,7 +148,8 @@ export function useRoomConnection(roomCode: string, inviteKey?: string): RoomCon
   const sharing = useRef(new Map<string, (id: string | null) => void>());
 
   const send = useCallback((msg: ClientMessage) => {
-    socketRef.current?.send(JSON.stringify(msg));
+    const socket = socketRef.current;
+    if (socket && (socket.readyState === socket.OPEN || MAY_WAIT.has(msg.type))) socket.send(JSON.stringify(msg));
   }, []);
 
   const shareHand = useCallback<ShareHand>((handId, own) => new Promise((done) => {
@@ -195,9 +202,10 @@ export function useRoomConnection(roomCode: string, inviteKey?: string): RoomCon
     };
 
     const onOpen = () => {
+      // Back at the table, what it shows is still from before: nobody plays on it until the server has said how things stand.
+      if (!hasOpened) setStatus('open');
       hasOpened = true;
       lastError = null;
-      setStatus('open');
       const sess = loadSession(roomCode);
       if (wantedSeat.current) {
         socket.send(JSON.stringify(wantedSeat.current));
@@ -239,6 +247,7 @@ export function useRoomConnection(roomCode: string, inviteKey?: string): RoomCon
           break;
         case 'state:sync':
           setPasswordPrompt(null);
+          setStatus('open');
           setState(clock.localize(msg.state, msg.now));
           break;
         case 'competitive:sessionSettled':
@@ -320,8 +329,10 @@ export function useRoomConnection(roomCode: string, inviteKey?: string): RoomCon
     socket.addEventListener('open', onOpen);
     socket.addEventListener('close', onClose);
     socket.addEventListener('message', onMessage);
+    const stopAsking = asksForLife ? askForLife(socket) : undefined;
 
     return () => {
+      stopAsking?.();
       socket.removeEventListener('open', onOpen);
       socket.removeEventListener('close', onClose);
       socket.removeEventListener('message', onMessage);

@@ -1,3 +1,5 @@
+import { introduced } from '#platform/server';
+
 /** What our own server answered. Every way a request can go wrong has a name, so nobody mistakes one for another. */
 export type ServerAnswer =
   | { kind: 'ok'; body: unknown }
@@ -27,10 +29,13 @@ export async function askServer(path: string, { method = 'GET', body, signal, f 
   signal?.addEventListener('abort', abort);
   if (signal?.aborted) abort();
   try {
-    const res = await f(path, {
+    const { url, headers, ...how } = await introduced(path);
+    const res = await f(url, {
       method,
       signal: stop.signal,
-      ...(body === undefined ? {} : { headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }),
+      ...how,
+      headers: { ...headers, ...(body === undefined ? {} : { 'Content-Type': 'application/json' }) },
+      ...(body === undefined ? {} : { body: JSON.stringify(body) }),
     });
     if (res.status === 429) return { kind: 'limited', seconds: Math.max(1, Math.min(60, Math.ceil(Number(res.headers.get('Retry-After')) || 60))) };
     if (res.status >= 500) return { kind: 'unreachable' };

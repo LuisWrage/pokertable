@@ -1,9 +1,11 @@
 import { lazy, Suspense } from 'react';
 import ErrorBoundary from './components/common/ErrorBoundary';
+import LinkQuestion from './components/common/LinkQuestion';
 import RoomGate from './components/hud/RoomGate';
 import TableGate from './components/hud/TableGate';
 import TableSwipe from './components/hud/TableSwipe';
 import Lobby from './components/lobby/Lobby';
+import { useAwakeAtTable, useDeviceLinks } from './hooks/useDeviceLinks';
 import { useRoute } from './hooks/useRoute';
 import { useSocialLink } from './hooks/useSocialLink';
 import { eveningPart, handPart, roomPart } from './utils/appParts';
@@ -14,7 +16,10 @@ const EveningPage = lazy(eveningPart.open);
 
 export default function App() {
   const { route, navigate } = useRoute();
-  useSocialLink(route.name === 'room', navigate);
+  const atTable = route.name === 'room';
+  useSocialLink(atTable, navigate);
+  useAwakeAtTable(atTable);
+  const link = useDeviceLinks(route, navigate);
   return (
     <ErrorBoundary>
       <TableSwipe roomCode={route.name === 'room' ? route.roomCode : null} />
@@ -33,6 +38,7 @@ export default function App() {
       ) : (
         <Lobby navigate={navigate} />
       )}
+      {link.asked && atTable && <LinkQuestion toTable={link.asked.name === 'room'} onGo={link.go} onStay={link.stay} />}
     </ErrorBoundary>
   );
 }

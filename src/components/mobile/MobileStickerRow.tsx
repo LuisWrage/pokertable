@@ -1,3 +1,4 @@
+import { tick } from '#platform/phone';
 import { useEffect, useImperativeHandle, useRef, useState, type PointerEvent as ReactPointerEvent, type Ref, type RefObject } from 'react';
 import { motion, type Variants } from 'framer-motion';
 import { useReducedMotion } from '../../hooks/useReducedMotion';
@@ -175,8 +176,7 @@ export default function MobileStickerRow({ cooling, onPick, onLand, ref }: RowPr
     const row = rowRef.current;
     if (!row || cooling) return;
     const i = stickerAt(row.getBoundingClientRect(), n, x, y);
-    // One light tick per sticker (Android; iOS has no vibration for web pages).
-    if (i !== null && i !== held.current) navigator.vibrate?.(6);
+    if (i !== null && i !== held.current) tick();
     held.current = i;
     paint(x, i);
   };

@@ -1,13 +1,9 @@
+import { buzz, canVibrate } from '#platform/phone';
 import { useEffect, useSyncExternalStore } from 'react';
 import { deviceStore } from '../utils/browserStorage';
 
-/** One short, quiet buzz. */
-const BUZZ_MS = 35;
 const KEY = 'pokerclub:vibrate';
 const listeners = new Set<() => void>();
-
-/** A phone or tablet whose browser can vibrate (Android; iPhone browsers cannot). */
-export const canVibrate = typeof navigator !== 'undefined' && 'vibrate' in navigator && matchMedia('(pointer: coarse)').matches;
 
 const isOn = (): boolean => deviceStore.getItem(KEY) !== 'off';
 const subscribe = (fn: () => void) => {
@@ -24,7 +20,7 @@ export function setTurnVibration(on: boolean): void {
 export function useTurnVibration(turn: string | null): boolean {
   const on = useSyncExternalStore(subscribe, isOn);
   useEffect(() => {
-    if (turn && canVibrate && isOn()) navigator.vibrate(BUZZ_MS);
+    if (turn && canVibrate && isOn()) buzz();
   }, [turn]);
   return on;
 }

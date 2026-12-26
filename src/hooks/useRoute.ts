@@ -1,3 +1,4 @@
+import { site } from '#platform/server';
 import { useCallback, useEffect, useState } from 'react';
 import { EVENING_ID } from '../../shared/evening/types';
 import { HAND_ID } from '../../shared/replay/sharedHand';
@@ -42,11 +43,12 @@ export function useRoute(): { route: Route; navigate: Navigate } {
 }
 
 export function roomUrl(roomCode: string): string {
-  return `${window.location.origin}/room/${roomCode}`;
+  return `${site()}/room/${roomCode}`;
 }
 
 export const eveningPath = (id: string): string => `/abend/${id}`;
+export const eveningUrl = (id: string): string => site() + eveningPath(id);
 
 export function handUrl(id: string): string {
-  return `${window.location.origin}/hand/${id}`;
+  return `${site()}/hand/${id}`;
 }

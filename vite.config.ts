@@ -1,5 +1,5 @@
 /// <reference types="vitest/config" />
-import { defineConfig, type Plugin } from 'vite';
+import { defaultClientConditions, defineConfig, type Plugin } from 'vite';
 import react from '@vitejs/plugin-react';
 
 /** The server with tables, matchmaking and login (npm run dev). It must see the address of the page, not its own. */
@@ -32,6 +32,8 @@ export default defineConfig(({ mode }) => {
   const server = mode === 'ios' ? appServer() : null;
   return {
     plugins: [react(), ...(server ? [appPolicy(server)] : [])],
+    // The app takes its side of src/platform/ (`imports` in package.json).
+    ...(server ? { resolve: { conditions: ['ios', ...defaultClientConditions] } } : {}),
     define: { __APP_SERVER__: JSON.stringify(server) },
     server: { port: 5173, proxy: { '/api': { ...worker, ws: true }, '/parties': { ...worker, ws: true } } },
     build: { target: 'es2022', sourcemap: false, ...(server ? { outDir: 'dist-ios' } : {}) },
