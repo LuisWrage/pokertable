@@ -149,15 +149,6 @@
 .kyoto-col .replay-row .kd-btn { flex: 1 1 100%; margin-left: 0; }
 .kyoto-col .replay-choices { grid-auto-flow: row; }
 .kyoto-col .replay-dock .kd-grid2 { grid-template-columns: 1fr; }
-/* The hand of the day: question and result take the same room, so the table stands still. */
-.m-room.is-replay:has(.daily-dock) { --m-dock-h: 172px; }
-.daily-dock { justify-content: center; }
-.daily-result { display: flex; align-items: center; justify-content: center; gap: 4px; min-height: 88px; }
-.daily-result p { margin: 0; font-size: var(--text-14); line-height: 1.4; color: var(--ink-bright); text-wrap: pretty; }
-.daily-result .daily-title { font-size: var(--text-16); font-weight: 600; color: var(--washi-bright); }
-.daily-result .daily-others { color: var(--ink-secondary); }
-.croupier-portrait { flex: none; }
-.kyoto-col .daily-result { flex-direction: column; }
 @media (prefers-reduced-motion: reduce) {
   .replay-marks button::after { transition: none; }
 }

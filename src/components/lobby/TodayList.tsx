@@ -1,10 +1,8 @@
 import { useEffect, useMemo, useState } from 'react';
 import type { PlannedEvening } from '../../../shared/evening/types';
 import type { WeekHand } from '../../../shared/replay/sharedHand';
-import { dayNumber } from '../../../shared/utils/germanTime';
 import type { AccountStatus } from '../../account/accountSync';
 import type { AccountProgress } from '../../challenges/challengeStore';
-import { answerOf } from '../../daily/ownAnswer';
 import { askNextEvening } from '../../evening/planned';
 import type { Navigate } from '../../hooks/useRoute';
 import { askLastTable } from '../../room/ownTable';
@@ -50,7 +48,7 @@ export default function TodayList({ status, progress, onView, onNumbers, navigat
     return () => stop.abort();
   }, [signedIn, status]);
   const rows = useMemo(
-    () => todayRows({ table, friends, progress, guest: status === 'guest', hand, dailyDone: !!answerOf(dayNumber(Date.now())), weekSeen: isWeekSeen(Date.now()), evening, now: Date.now() }),
+    () => todayRows({ table, friends, progress, guest: status === 'guest', hand, weekSeen: isWeekSeen(Date.now()), evening, now: Date.now() }),
     [table, friends, progress, status, hand, evening],
   );
   if (!rows.length) return null;
