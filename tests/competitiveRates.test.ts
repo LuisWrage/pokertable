@@ -5,7 +5,7 @@ import { competitiveHarness, JOIN } from './support/competitiveHarness';
 it('counts by the RP a player sits down with: below the own league wins bring half', async () => {
   vi.useFakeTimers();
   const h = competitiveHarness();
-  h.connect('c');
+  await h.connect('c');
   await h.send('c', { type: 'seat:join', seatIndex: 0, name: 'Luis', competitive: { ...JOIN, currentRp: 340 } });
   expect(h.state('c').seats[0]?.competitive?.rpRates).toEqual({ rpMultiplier: 1, lossMultiplier: 0.5 });
   h.table.dispose();
