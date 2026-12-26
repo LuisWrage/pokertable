@@ -151,7 +151,8 @@ Judge looks only by screenshots (`scripts/qa/gallery.mjs`), never by reading the
 - The look back fills the screen without a frame: result in hairlines, the hand of the evening in real cards, one light button. While others still play nobody is asked away: no light button then.
 - The waiting table asks people over in the middle of the cloth: link and QR code, clear of stools and board.
 - "Heute" holds only things that exist, most urgent first, and never pushes the table out of the lobby: two lines, one on a short phone, none on a small phone on its side.
-- The hand of the day and a shared hand use the real table and the dock of a player. Question and result take the same room, so the table never moves. Right and wrong are words and the croupier's face, never red or green. No reward, no streak.
+- A shared hand uses the real table and the dock of a player. Question and answer take the same room, so the table never moves. No reward, no streak.
+- No hand of the day (luis, 2026-12-26: "komisch"): the lobby gives nobody a puzzle to solve.
 - A board that comes twice uses the one row of cards twice, one after the other. The two answers stand where fold, call and raise stand, the status line says which time it is.
 - A tournament stays the same table: the next blinds stand as one quiet line beside the running ones (on a phone only the time), places on the stool's state line, the result is the look back with places instead of amounts. No trophies, no confetti.
 - A planned evening is the real table with its date on the free cloth: whoever says yes takes a stool, the free ones carry a plus. The dock asks one thing at a time; calendar, reminder and taking back are quieter than the one light button.

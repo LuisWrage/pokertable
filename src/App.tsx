@@ -6,12 +6,11 @@ import TableSwipe from './components/hud/TableSwipe';
 import Lobby from './components/lobby/Lobby';
 import { useRoute } from './hooks/useRoute';
 import { useSocialLink } from './hooks/useSocialLink';
-import { dailyPart, eveningPart, handPart, roomPart } from './utils/appParts';
+import { eveningPart, handPart, roomPart } from './utils/appParts';
 
 const RoomShell = lazy(roomPart.open);
 const ReplayPage = lazy(handPart.open);
 const EveningPage = lazy(eveningPart.open);
-const DailyPage = lazy(dailyPart.open);
 
 export default function App() {
   const { route, navigate } = useRoute();
@@ -30,10 +29,6 @@ export default function App() {
       ) : route.name === 'evening' ? (
         <Suspense fallback={<RoomGate>{null}</RoomGate>}>
           <EveningPage key={route.id} id={route.id} navigate={navigate} />
-        </Suspense>
-      ) : route.name === 'daily' ? (
-        <Suspense fallback={<RoomGate>{null}</RoomGate>}>
-          <DailyPage navigate={navigate} />
         </Suspense>
       ) : (
         <Lobby navigate={navigate} />

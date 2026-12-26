@@ -4,7 +4,7 @@ import type { PlannedEvening } from '../shared/evening/types';
 import type { Friend } from '../shared/social/types';
 
 const friend = (name: string, presence: Friend['presence'], busy = false) => ({ id: name, name, presence, busy }) as Friend;
-const nothing = { table: null, friends: [], progress: null, guest: false, hand: null, dailyDone: true, weekSeen: false, evening: null, now: Date.UTC(2026, 11, 25, 12) };
+const nothing = { table: null, friends: [], progress: null, guest: false, hand: null, weekSeen: false, evening: null, now: Date.UTC(2026, 11, 25, 12) };
 
 describe('Heute', () => {
   it('is empty when there is nothing', () => expect(todayRows(nothing)).toEqual([]));
@@ -29,10 +29,6 @@ describe('Heute', () => {
     const evening = { id: 'ABCDEFGH2345', code: 'CLUB-ABC23', startMs: nothing.now + 3600_000 } as PlannedEvening;
     expect(todayRows({ ...nothing, evening })[0]).toMatchObject({ text: expect.stringMatching(/^Pokerabend: Heute, \d\d:00 Uhr$/), way: 'Ansehen', goal: { path: '/abend/ABCDEFGH2345' } });
     expect(todayRows({ ...nothing, evening, now: evening.startMs })[0]).toMatchObject({ text: 'Dein Pokerabend beginnt', way: 'Zum Tisch', goal: { path: '/room/CLUB-ABC23' } });
-  });
-
-  it('asks for the hand of the day until it is answered', () => {
-    expect(todayRows({ ...nothing, dailyDone: false })).toEqual([{ id: 'daily', text: 'Hand des Tages: Was machst du?', way: 'Entscheiden', goal: { path: '/heute' } }]);
   });
 
   it('leads to the own numbers once there are two weeks to compare', () => {

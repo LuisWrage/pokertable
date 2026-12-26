@@ -1,5 +1,5 @@
 /** Floppy's answer to "War mein Call richtig?": how often it wins, and how often it has to for that price. */
-import { chanceOfHands, chanceOnRiver } from '../../shared/daily/chance';
+import { chanceOfHands, chanceOnRiver } from '../../shared/replay/chance';
 import type { LostCall } from '../../shared/replay/lostCall';
 
 export const CALL_QUESTION = 'War mein Call richtig?';
