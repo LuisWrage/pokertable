@@ -74,16 +74,13 @@ export const CHIP_SKIN_SRC: Record<ChipSkinId, string> = {
   chips_snow: '/assets/chips/skin-snow.svg',
 };
 
-/** Throw motifs for the earned tomato charge. 'tomato' is the standard motif and needs nothing equipped. */
-export const THROW_IDS = ['tomato', 'paper_plane', 'sakura', 'shuriken_foam', 'gold_coin', 'sushi'] as const;
+/** What an earned throw looks like. 'tomato' is the standard motif and needs nothing equipped. */
+export const THROW_IDS = ['tomato', 'poop', 'snowball'] as const;
 export type ThrowId = (typeof THROW_IDS)[number];
 export const THROW_ART: Record<ThrowId, { flight: string; impact: string }> = {
   tomato: { flight: '/assets/raster/tomato-prop.webp', impact: '/assets/raster/tomato-splat.webp' },
-  paper_plane: { flight: '/assets/throws/paper_plane_flight.webp', impact: '/assets/throws/paper_plane_impact.webp' },
-  sakura: { flight: '/assets/throws/sakura_flight.webp', impact: '/assets/throws/sakura_impact.webp' },
-  shuriken_foam: { flight: '/assets/throws/shuriken_foam_flight.webp', impact: '/assets/throws/shuriken_foam_impact.webp' },
-  gold_coin: { flight: '/assets/throws/gold_coin_flight.webp', impact: '/assets/throws/gold_coin_impact.webp' },
-  sushi: { flight: '/assets/throws/sushi_flight.webp', impact: '/assets/throws/sushi_impact.webp' },
+  poop: { flight: '/assets/throws/poop_flight.webp', impact: '/assets/throws/poop_impact.webp' },
+  snowball: { flight: '/assets/throws/snowball_flight.webp', impact: '/assets/throws/snowball_impact.webp' },
 };
 export const throwItemId = (t: ThrowId) => `throw_${t}` as ItemId;
 
@@ -159,7 +156,7 @@ export interface CosmeticLoadout {
   deck?: DeckId;
   /** Up to eight sticker ids, in tray order (see emoteBar). Absent = the original tray. */
   emotes?: string[];
-  /** Motif of the earned tomato throw. Absent = tomato. */
+  /** Motif of the earned throw. Absent = tomato. */
   throw?: ThrowId;
   badge?: BadgeId;
   title?: TitleId;

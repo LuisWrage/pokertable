@@ -8,15 +8,15 @@ describe('versioned catalog proposal', () => {
     const ids = (prefix: string, names: string) => names.split(' ').map(s => prefix + '_' + s);
     const expected = [
       ...ids('emote', 'nod gg sweat think tea_sip fox_smirk fan_hide crane_clap storm_cloud lantern_glow koi_splash cat_wave'),
-      ...ids('throw', 'paper_plane tomato sakura shuriken_foam gold_coin sushi'),
+      ...ids('throw', 'tomato poop snowball'),
       ...ids('deck', 'indigo_wave kintsugi washi_minimal'), ...ids('frame', 'bamboo indigo_ink weekpass_gold'),
       'bg_kyoto_night', ...ids('badge', 'origami tea_master'), ...ids('title', 'quiet_shark night_owl'),
     ];
-    expect(catalog.slice(0, 29).map(i => i.id)).toEqual(expected);
-    expect(catalog.slice(0, 29).map(i => i.priceCents)).toEqual([
-      0, 0, 0, 0, ...Array(8).fill(30), 0, 0, 49, 49, null, null, 99, 149, 99, 79, 99, null, 129, 49, 49, 49, 49,
+    expect(catalog.slice(0, 26).map(i => i.id)).toEqual(expected);
+    expect(catalog.slice(0, 26).map(i => i.priceCents)).toEqual([
+      0, 0, 0, 0, ...Array(8).fill(30), 0, 0, 0, 99, 149, 99, 79, 99, null, 129, 49, 49, 49, 49,
     ]);
-    expect(catalog.slice(29, 34).every(i => i.priceCents === null)).toBe(true);
+    expect(catalog.slice(26, 31).every(i => i.priceCents === null)).toBe(true);
     // Sold alone only from 0,99 EUR (Stripe charges EUR from 0,50 only); smaller pieces come in sets, packs or the pass.
     expect(products.every(p => p.priceCents >= 99)).toBe(true);
     expect(products.filter(p => p.sku.startsWith('bundle_'))).toHaveLength(6);

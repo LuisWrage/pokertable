@@ -389,7 +389,7 @@ export default function MobilePortraitTable({
                     type="button"
                     className="kyoto-tomato-target m-tomato-target"
                     data-qa="tomato-target"
-                    aria-label={`Tomate auf ${seat.name} werfen`}
+                    aria-label={`Auf ${seat.name} werfen`}
                     onClick={(e) => {
                       e.stopPropagation();
                       onTomatoTarget?.(seat.seatIndex);

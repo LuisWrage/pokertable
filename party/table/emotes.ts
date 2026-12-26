@@ -65,7 +65,7 @@ export class Emotes {
         meta.tomatoCharge = null;
         this.sendTomatoCharge(meta);
       }
-      this.table.sendError(connId, 'NO_TOMATO', 'Keine Tomate verfügbar.');
+      this.table.sendError(connId, 'NO_TOMATO', 'Du hast gerade keinen Wurf.');
       return;
     }
     const fromSeatIndex = meta.seatIndex;

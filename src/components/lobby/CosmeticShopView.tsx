@@ -149,7 +149,7 @@ function EmoteShelf({ chosen, onChange }: { chosen: string[] | undefined; onChan
 }
 
 /**
- * Sets: one theme, several pieces, 30 to 40 % below their single prices (the only way small pieces will be sold).
+ * Sets: one theme, several pieces, 20 to 40 % below their single prices (the only way small pieces will be sold).
  * Nothing is bought yet; a tap on the row opens the try-on, "Anlegen" wears every piece that can be worn today.
  */
 function SetShelf({ loadout, onTry }: {
@@ -265,7 +265,7 @@ export default function CosmeticShopView({ owned }: { owned: readonly string[] }
         />
       </div>
       <EmoteShelf chosen={loadout.emotes} onChange={(ids) => wear({ emotes: ids })} />
-      <Shelf title="Wurf-Motiv für die verdiente Tomate" slot="throw" choices={THROWS} worn={loadout.throw} owned={owned} onTry={setTarget} small />
+      <Shelf title="Wurf · verdient mit einer bitteren Hand" slot="throw" choices={THROWS} worn={loadout.throw} owned={owned} onTry={setTarget} small />
       <Shelf title="Abzeichen am Hocker" slot="badge" choices={BADGES} worn={loadout.badge} owned={owned} onTry={setTarget} small />
       <Shelf title="Titel über dem Namen" slot="title" choices={TITLES} worn={loadout.title} owned={owned} onTry={setTarget} small />
       <Shelf title="Boden um den Tisch" slot="background" choices={FLOORS} worn={loadout.background} owned={owned} onTry={setTarget} />

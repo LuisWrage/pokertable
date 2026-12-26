@@ -86,6 +86,7 @@ Judge looks only by screenshots (`scripts/qa/gallery.mjs`), never by reading the
 - Desktop (luis, 2026-12-16): opens by a click on the own name circle, never on hover. Eight stickers outside the circle, as a ring or as a crown where the ring does not fit (`utils/stickerMenu.ts`). It closes 300ms after the mouse has left, a pick closes at once.
 - A sent sticker stands whole on the screen over its stool, clear of the status line, names, stacks and cards.
 - With stickers switched off there is no sticker control at all.
+- Things to throw (luis, 2026-12-26): only tomato, poop and snowball, all free. Each is two pictures, in the air and after the hit (`THROW_ART`).
 
 ## Floppy, the little croupier
 - Look (luis, 2026-12-23, card "Welcher soll Floppy werden?": "Dealer-Button"): a thick ivory dealer button with a small engraved face, six indigo inlays and a thin red line around its side, without arms and legs. He is a photo luis made with Gemini (`scripts/floppy/`), cut out and set in motion, never drawn or modelled by code: every figure made that way looked cheap to him. A new face is a new picture in `scripts/floppy/faces/`. `scripts/build-floppy.py` makes the sheet and `src/croupier/figure.json`; neither is edited by hand. His name stands only in `src/croupier/name.ts`.
