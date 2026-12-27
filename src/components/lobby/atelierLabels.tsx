@@ -8,7 +8,7 @@ export const CATEGORY_LABEL: Record<string, string> = {
   throw: 'Wurf',
   deck: 'Kartenrücken',
   rim: 'Liga-Rand',
-  frame: 'Hocker-Rahmen',
+  frame: 'Rahmen',
   background: 'Boden',
   badge: 'Abzeichen',
   title: 'Titel',
@@ -18,7 +18,7 @@ export const CATEGORY_LABEL: Record<string, string> = {
 };
 
 export const SLOT_LABEL: Partial<Record<keyof CosmeticLoadout, string>> = {
-  deck: 'Kartenrücken', rim: 'Liga-Rand', frame: 'Hocker-Rahmen', chips: 'Chip-Set', win: 'Gewinn-Moment', throw: 'Wurf',
+  deck: 'Kartenrücken', rim: 'Liga-Rand', frame: 'Rahmen', chips: 'Chip-Set', win: 'Gewinn-Moment', throw: 'Wurf',
   badge: 'Abzeichen', title: 'Titel', background: 'Boden', tableSkin: 'Tisch',
 };
 
@@ -65,11 +65,11 @@ export function lockLabel(state: EquipState, id: string): string {
 /** Price and condition of a piece in one sentence. */
 export function pieceTerms(id: string | undefined, state: EquipState): string {
   const item = id ? catalogItem(id) : undefined;
-  if (!item || item.isFreeBase) return 'Für alle frei.';
+  if (!item || item.isFreeBase) return 'Gehört dir von Anfang an.';
   if (state === 'free') return 'Verdient. Das gehört dir für immer.';
   if (state === 'preview') {
     const sale = saleWords(item.id);
-    return sale ? `Gerade frei, später ${sale}.` : 'Gerade frei.';
+    return sale ? `Gerade umsonst, später ${sale}.` : 'Gerade umsonst.';
   }
   if (state === 'season') {
     const season = seasons.find((x) => x.id === item.season);
@@ -83,7 +83,7 @@ export function pieceTerms(id: string | undefined, state: EquipState): string {
 /** Price and condition of a set in one sentence. */
 export function setTerms(b: Bundle): string {
   const season = setWait(b) ? seasons.find((x) => x.id === b.season) : undefined;
-  return season ? `Gibt es vom ${seasonDays(season)} für ${eur(b.priceCents)}.` : `Gerade frei, später für ${eur(b.priceCents)}.`;
+  return season ? `Gibt es vom ${seasonDays(season)} für ${eur(b.priceCents)}.` : `Gerade umsonst, später für ${eur(b.priceCents)}.`;
 }
 
 /** Where a set stands today: sold now, or waiting for its season ("Ab April" / "Nächstes Jahr"). */

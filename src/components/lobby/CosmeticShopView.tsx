@@ -207,7 +207,7 @@ export default function CosmeticShopView({ owned }: { owned: readonly string[] }
         <div className="lc-sheet-heading">
           <h2 className="lc-sheet-title">Atelier</h2>
           <p className="lc-sheet-sub">Such dir aus, wie du am Tisch aussiehst. Tippe ein Stück an, dann siehst du es an deinem Platz.</p>
-          <p className="at-free"><Icon name="gift" size={20} />Alles ohne Schloss ist gerade frei. Kaufen kommt später.</p>
+          <p className="at-free"><Icon name="gift" size={20} />Alles ohne Schloss kostet gerade nichts. Zieh an, was dir gefällt.</p>
         </div>
         <AtelierSeat look={loadout} label="Dein Platz, wie ihn alle am Tisch sehen" />
       </header>
@@ -215,10 +215,10 @@ export default function CosmeticShopView({ owned }: { owned: readonly string[] }
       <Shelf title="Kartenrücken" note="So liegen deine Karten vor den anderen.">{shelf('deck', DECKS)}</Shelf>
       <Shelf title="Kartenfarben" note="Die siehst nur du."><div className="at-suits"><SuitColorChoice /></div></Shelf>
       <Shelf title="Tische" note="Den Tisch sehen alle, wenn du ihn erstellst.">{shelf('tableSkin', TABLES, 'wide')}</Shelf>
-      <Shelf title="Liga-Rand" note="Verdient mit Ranking Points, deins für immer.">{shelf('rim', RIMS, 'tray')}</Shelf>
-      <Shelf title="Hocker-Rahmen" note="Ein Ring auf deinem Sitz.">{shelf('frame', FRAMES)}</Shelf>
+      <Shelf title="Liga-Rand" note="Den verdienst du dir mit Ranking Points. Er bleibt dir für immer.">{shelf('rim', RIMS, 'tray')}</Shelf>
+      <Shelf title="Rahmen" note="Ein Ring um deinen Namen.">{shelf('frame', FRAMES)}</Shelf>
       <Shelf title="Chip-Set" note="Deine Chips, für alle am Tisch zu sehen.">{shelf('chips', CHIPSETS)}</Shelf>
-      <Shelf title="Gewinn-Moment" note="Läuft an deinem Sitz nach einem Showdown oder ab 20 BB im Pot.">
+      <Shelf title="Gewinn-Moment" note="Läuft an deinem Platz, wenn du einen Showdown oder einen großen Pot gewinnst.">
         {shelf('win', WINS)}
         <div className="at-switch">
           <KyotoSwitchRow label="Gewinn-Momente der anderen dezent zeigen" checked={othersFx === 'subtle'} onChange={(on) => setOthersFx(on ? 'subtle' : 'full')} />
@@ -226,7 +226,7 @@ export default function CosmeticShopView({ owned }: { owned: readonly string[] }
       </Shelf>
       <StickerShelf chosen={loadout.emotes} onChange={(ids) => wear({ emotes: ids })} />
       <Shelf title="Wurf" note="Werfen darfst du nach einer bitteren Hand.">{shelf('throw', THROWS)}</Shelf>
-      <Shelf title="Abzeichen" note="Steckt oben am Rand deines Sitzes.">{shelf('badge', BADGES)}</Shelf>
+      <Shelf title="Abzeichen" note="Steckt oben an deinem Platz.">{shelf('badge', BADGES)}</Shelf>
       <Shelf title="Titel" note="Steht über deinem Namen.">{shelf('title', TITLES)}</Shelf>
       <Shelf title="Boden" note="Den Boden um den Tisch siehst nur du.">{shelf('background', FLOORS, 'wide')}</Shelf>
       {SETS.length > 0 && (
