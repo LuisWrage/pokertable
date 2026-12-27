@@ -139,7 +139,7 @@ export function topicWords(topic: Topic, state: PublicTableState, me: PublicSeat
     case 'call': return callWords(state, me, fmt);
     case 'raise': return raiseWords(state, me);
     case 'amount': return { title: 'Betrag', text: `Hier stellst du ein, wie hoch du gehst. Mindestens ${fmt(computeActionOptions(state, me).minTo)}.` };
-    case 'checkfold': return { title: 'Check / Fold', text: 'Vorab gewählt: Ist es kostenlos, gibst du weiter. Sonst steigst du aus.' };
+    case 'checkfold': return { title: 'Check oder Fold', text: 'Vorab gewählt: Ist es kostenlos, gibst du weiter. Sonst steigst du aus.' };
     case 'autocheck': return { title: 'Auto-Check', text: 'Vorab gewählt: Du gibst kostenlos weiter, solange niemand setzt.' };
     case 'cards': return cardWords(state, me);
     case 'hand': return { title: 'Deine Hand', text: `Das ist gerade dein bestes Blatt: ${ownHand(state, me) ?? 'deine zwei Karten'}.` };

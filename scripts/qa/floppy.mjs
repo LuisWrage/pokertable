@@ -26,7 +26,7 @@ const lookAt = (page, button) => page.evaluate((action) => {
   if (note.left < 0 || note.top < 0 || note.right > innerWidth || note.bottom > innerHeight) bad.push('note leaves the window');
   const under = (b, air = 0) => b.left < note.right - air && b.right > note.left + air && b.top < note.bottom - air && b.bottom > note.top + air;
   const within = (b) => b.left >= note.left && b.right <= note.right && b.top >= note.top && b.bottom <= note.bottom + 1;
-  for (const el of seen('.croupier-words h2, .croupier-words p, .croupier-enough, .croupier-seal, .croupier-done, .suit-choice-option')) if (!within(box(el))) bad.push(`${el.className || el.tagName} leaves the note`);
+  for (const el of seen('.croupier-words h2, .croupier-words p, .croupier-enough, .croupier-next, .croupier-done, .croupier-question, .suit-choice-option')) if (!within(box(el))) bad.push(`${el.className || el.tagName} leaves the note`);
   const [enough] = seen('.croupier-enough');
   const [next] = seen('.croupier-next');
   if (enough && next && box(enough).right > box(next).left) bad.push('the two buttons touch');
@@ -234,6 +234,8 @@ const colors = (id) => async ({ page, room, qa, says }) => {
 const alone = (id) => async ({ page, room, says }) => {
   await room.start();
   await room.runTo(0, () => ['fold']);
+  // A tap in the first moment of the turn does not count (TAP_GUARD_MS).
+  await settle(page, 500);
   await page.locator('[data-action="call"]').click();
   await settle(page, 200);
   await room.runTo(0, () => ['fold']);

@@ -43,7 +43,7 @@ const SCREENS: Record<string, { screen: Screen; buttons: Box[] }> = {
 };
 const DESKTOPS = Object.values(SCREENS).filter(({ screen }) => screen.layout === 'desktop');
 /** Two lines of text and the line with the buttons. */
-const HIGH = 122;
+const HIGH = 128;
 const paper = (n: NotePlace): Box => box(n.left, n.grows === 'up' ? n.edge - HIGH : n.edge, n.width, HIGH);
 const meet = (a: Box, b: Box) => a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
 const body = (s: Stand): Box => box(s.x - s.tall * 0.5, s.y - s.tall, s.tall, s.tall);

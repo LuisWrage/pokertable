@@ -51,9 +51,9 @@ const between = (x: number, lo: number, hi: number): number => Math.max(lo, Math
 /** From his middle to where his note may begin, in his own height. */
 const REACH = 0.6;
 const EDGE = 12;
-/** A note is never narrower than this, and seldom taller than that. */
+/** A note is never narrower than this, and with three lines of text so tall (croupier.css). */
 const NARROW = 230;
-const TALLEST_NOTE = 122;
+const TALLEST_NOTE = 149;
 
 /** Desktop: the bar with the own buttons reaches so far up from the lower edge (.kyoto-action-dock, CONSOLE in utils/tableLayoutMode.ts), with a hair of air. */
 const BAR_TOP = 138;

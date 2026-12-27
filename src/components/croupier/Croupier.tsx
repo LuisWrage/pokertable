@@ -13,7 +13,8 @@ import type { LostCall } from '../../../shared/replay/lostCall';
 import type { PublicSeatState, PublicTableState } from '../../../shared/types/protocol';
 import type { TableLayoutMode } from '../../utils/actionSession';
 import SuitColorChoice from '../common/SuitColorChoice';
-import Note, { Seal } from './Note';
+import Button from '../ui/Button';
+import Note from './Note';
 
 export interface CroupierProps {
   state: PublicTableState;
@@ -223,19 +224,29 @@ export default function Croupier({ state, me, fmt, layout, intro, ranked, away, 
   const asksCall = asking && !topic && !tip && lostCall;
   const plain = asking || choosing || lesson?.id === 'here' || lesson?.id === 'late' || farewell;
 
+  const more = choosing ? (
+    <SuitColorChoice />
+  ) : asksCall ? (
+    <Button size="s" wide className="croupier-question" data-qa="croupier-call" onClick={() => setTip(callTip(lostCall))}>
+      {CALL_QUESTION}
+    </Button>
+  ) : null;
   const paper = words && note && speaking && (
-    <Note key={note.sheet} words={words} place={note.place} delay={note.delay} calm={calm} more={choosing ? <SuitColorChoice /> : asksCall && <button type="button" className="croupier-question" data-qa="croupier-call" onClick={() => setTip(callTip(lostCall))}>{CALL_QUESTION}</button>}>
+    <Note key={note.sheet} words={words} place={note.place} delay={note.delay} calm={calm} more={more}>
       {plain ? (
-        <button type="button" className="croupier-done" data-qa="croupier-done" onClick={asking ? stopAsking : farewell ? onNextTable : next}>
-          <span>{asking || choosing ? 'Fertig' : farewell ? (ranked ? 'Zur Lobby' : 'Nächster Tisch') : 'Alles klar'}</span>
-          <Seal done={!farewell} />
-        </button>
+        <Button
+          kind={farewell ? 'main' : asksCall ? 'quiet' : 'side'}
+          size="s"
+          className="croupier-done"
+          data-qa="croupier-done"
+          onClick={asking ? stopAsking : farewell ? onNextTable : next}
+        >
+          {asking || choosing ? 'Fertig' : farewell ? (ranked ? 'Zur Lobby' : 'Nächster Tisch') : 'Alles klar'}
+        </Button>
       ) : (
         <>
-          <button type="button" className="croupier-enough" data-qa="croupier-understood" onClick={understood}>Hab ich verstanden</button>
-          <button type="button" className="croupier-next" data-qa="croupier-next" aria-label="Weiter" onClick={next}>
-            <Seal done={false} />
-          </button>
+          <Button kind="text" size="s" className="croupier-enough" data-qa="croupier-understood" onClick={understood}>Hab ich verstanden</Button>
+          <Button size="s" className="croupier-next" data-qa="croupier-next" onClick={next}>Weiter</Button>
         </>
       )}
     </Note>
