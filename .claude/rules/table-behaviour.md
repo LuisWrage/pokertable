@@ -69,7 +69,7 @@ Judge looks only by screenshots (`scripts/qa/gallery.mjs`), never by reading the
 ## Motion
 - Nothing flashes: what appears swells softly and leaves softly (luis, 2026-12-16: the short pulse looked cheap). The clocks stay in place on every stool and cross-fade when the turn moves on (`utils/turnHandoff.ts`).
 - "Nächster Tisch" works like the next video in Reels (luis, 2026-12-24: "der Hintergrund quasi bestehen bleibt und einfach nur den Tisch durchwischt"): the floor stands still, the table steps back a little, is swiped up, the next one follows from below and comes closer. Nothing moves sideways, no loading screen, no edge of a room is ever visible (`src/room/tableSwipe.ts`, `scripts/qa/table-swipe.mjs`).
-- "Weniger Bewegung" in the system settings replaces flights by fades.
+- Only transform, opacity and colour change on the table. "Weniger Bewegung" in the system settings replaces flights by fades: a thing is at its new place at once and fades in there (`scripts/qa/table-motion.mjs`).
 
 ## Stickers
 - Phone upright (luis, 2026-12-21: "Das ist nicht clean, das soll 1 sein"): one row of eight bare stickers between table and buttons, no box, no tray. They fan out of the smiley and grow under the finger; tap picks, press-and-slide picks, letting go beside the row sends nothing. The sent one flies to its stool, and there are never two at once. Only the player closes the row, never the own turn (`scripts/qa/sticker.mjs`, `sticker-air.mjs`).

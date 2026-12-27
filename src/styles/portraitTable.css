@@ -114,9 +114,10 @@
   position: absolute;
   rotate: calc(var(--i) * 12deg);
   width: var(--opp-w, 7cqw);
-  left: calc(var(--i) * var(--opp-fan, 3.4cqw) - var(--opp-w, 7cqw) / 2);
+  left: calc(var(--opp-w, 7cqw) / -2);
   top: calc(var(--opp-w, 7cqw) * -0.7);
-  transition: left var(--card-open) var(--ease-glide), rotate var(--card-open) var(--ease-glide);
+  translate: calc(var(--i) * var(--opp-fan, 3.4cqw)) 0;
+  transition: translate var(--card-open) var(--ease-glide), rotate var(--card-open) var(--ease-glide);
 }
 
 /* ---------- Bets, chips, dealer puck ----------
@@ -129,7 +130,7 @@
 .kyoto-stage.is-portrait { --bet-type: clamp(12px, 3.9cqw, calc(14px * var(--type))); }
 .kyoto-stage.is-portrait:not(.is-roomy) { --bet-type: clamp(12px, 3.7cqw, calc(13px * var(--type))); }
 .kyoto-stage.is-portrait .kyoto-bet-amount.is-long { font-stretch: 75%; }
-.kyoto-stage.is-portrait .kyoto-dealer-puck.m-puck { width: 5.4cqw; min-width: 18px; }
+.kyoto-stage.is-portrait .kyoto-dealer-puck { width: 5.4cqw; min-width: 18px; }
 
 /* ---------- Stickers ---------- */
 /* Centred on its anchor by the pop animation (kyoto-sticker-pop); a `translate` here would shift it twice. */
@@ -163,11 +164,8 @@
 .kyoto-stage.is-portrait .m-hero-card .kyoto-pcard { transform-style: preserve-3d; perspective: none; }
 .kyoto-stage.is-portrait .m-hero-pair.is-armed .kyoto-card { filter: brightness(0.8); }
 /* Own cards shown after the hand: tossed forward onto the felt, high in the air for a moment. */
-.kyoto-stage.is-portrait .m-hero-card.is-tossed .kyoto-card { animation: m-toss-shadow var(--card-push) ease-in-out var(--toss-delay, 0s) backwards; }
-@keyframes m-toss-shadow {
-  0%, 100% { box-shadow: 0 var(--card-edge) 0 var(--ivory-edge), 0 2px 2px transparent; }
-  35% { box-shadow: 0 var(--card-edge) 0 var(--ivory-edge), var(--shadow-table); }
-}
+.kyoto-stage.is-portrait .m-hero-card .kyoto-air-shadow { animation: m-toss-shadow var(--card-push) ease-in-out var(--toss-delay, 0s); }
+@keyframes m-toss-shadow { 35% { opacity: 1; } }
 .kyoto-stage.is-portrait .m-fold-hint {
   position: absolute;
   left: 0;
@@ -245,7 +243,10 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .kyoto-stage.is-portrait .m-hand,
   .kyoto-stage.is-portrait .m-opp-cards,
-  .kyoto-stage.is-portrait .m-opp-card { transition-duration: 1ms; }
-  .kyoto-stage.is-portrait .m-hero-card.is-tossed .kyoto-card { animation: none; }
+  .kyoto-stage.is-portrait .m-opp-card { transition: none; }
+  /* A shown hand stands at its place on the felt at once and fades in there. */
+  .kyoto-stage.is-portrait .m-opp-cards.is-shown { animation: kyoto-seat-clock var(--dur-calm) linear; }
+  .kyoto-stage.is-portrait .m-hero-card .kyoto-air-shadow { animation: none; }
 }

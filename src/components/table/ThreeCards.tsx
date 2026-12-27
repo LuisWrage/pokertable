@@ -9,6 +9,7 @@ import { useDealLedger } from '../../utils/dealLedger';
 import { germanCardName } from '../hud/handReadoutText';
 import type { Pt } from './layout';
 import PtCard from './PtCard';
+import { DUR } from '../ui/motion';
 
 interface Props {
   hand: ThreeCardHand;
@@ -70,7 +71,7 @@ export default function ThreeCards({ hand, seat, handId, width, step, pairStep, 
               animate={{ opacity: i === gone ? 0 : 1, transform: target }}
               transition={
                 reduce
-                  ? { duration: 0.12, transform: { duration: 0 } }
+                  ? { duration: DUR.calm, transform: { duration: 0 } }
                   : deals
                     ? { duration: DEAL_GLIDE_S, delay, ease: CARD_GLIDE_EASE, opacity: { duration: CARD_FADE_S, delay } }
                     : { duration: LAY_DOWN_S, ease: CARD_THROW_EASE, opacity: { duration: LAY_DOWN_S * 0.5, delay: i === gone ? LAY_DOWN_S * 0.5 : 0 } }

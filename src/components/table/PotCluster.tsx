@@ -6,6 +6,7 @@ import { AmountText } from './BetTag';
 import type { ChipColumn } from '../../utils/chipBreakdown';
 import type { ChipSkinId } from '../../../shared/cosmetics/loadout';
 import type { CenterLayout } from './layout';
+import { DUR } from '../ui/motion';
 
 interface Props {
   center: CenterLayout;
@@ -42,8 +43,8 @@ export default function PotCluster({ center, potTotal, pile, skin, pulseKey, wor
               title={detail}
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
-              exit={{ opacity: 0 }}
-              transition={{ duration: 0.2 }}
+              exit={{ opacity: 0, transition: { duration: DUR.leave } }}
+              transition={{ duration: DUR.enter }}
             >
               <span className="kyoto-pot-label">{word}</span>
               <span key={pulseKey} className={`kyoto-pot-value tabular-nums${pulseKey > 0 ? ' has-grown' : ''}`}>

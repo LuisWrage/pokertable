@@ -3,7 +3,7 @@ import { useCallback, useEffect, useMemo, useRef, type CSSProperties, type React
 import { stickerById } from '../../../shared/cosmetics/loadout';
 import type { CardCode, PublicTableState } from '../../../shared/types/protocol';
 import { fmtOnTable } from '../../../shared/utils/format';
-import { dealOrder, useDealLead } from '../../config/cardMotion';
+import { HERO_THROW_S, dealOrder, useDealLead } from '../../config/cardMotion';
 import {
   HERO_CARD_FAN,
   HERO_CARD_W,
@@ -52,6 +52,7 @@ import BetTag, { AmountText } from '../table/BetTag';
 import BoardSlots from '../table/BoardSlots';
 import ChipFlightLayer, { useChipFlights } from '../table/ChipFlightLayer';
 import ChipStack from '../table/ChipStack';
+import DealerPuck from '../table/DealerPuck';
 import { EmptySeat } from '../table/EmptySeat';
 import MuckPeek, { type MuckGeom } from '../table/MuckPeek';
 import Seat from '../table/Seat';
@@ -64,7 +65,8 @@ import { slotFor, type CenterLayout } from '../table/layout';
 import { winLook } from '../table/winLook';
 import WinningHandName from '../table/WinningHandName';
 import { WinOrder, computeShowdown, lookFor } from '../table/showdown';
-import MobileHeroCards, { HERO_LAND, HERO_THROW_S } from './MobileHeroCards';
+import { DUR } from '../ui/motion';
+import MobileHeroCards, { HERO_LAND } from './MobileHeroCards';
 import MobileStickerBubble from './MobileStickerBubble';
 import { MobileStickerTrigger, type StickerRowHandle } from './MobileStickerRow';
 import PortraitOppCards from './PortraitOppCards';
@@ -341,7 +343,7 @@ export default function MobilePortraitTable({
         <div className="pt-at kyoto-z-pot-amount" style={cssAt(g.pot)}>
           <AnimatePresence>
             {state.potTotal > 0 && (
-              <motion.div className="m-pot-fade" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.2 }}>
+              <motion.div className="m-pot-fade" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0, transition: { duration: DUR.leave } }} transition={{ duration: DUR.enter }}>
                 <div className="m-pot" style={{ '--digits': numberEm(potText), '--letters': potWord(state.sidePots).length * 0.56 } as CSSProperties} data-qa="pot">
                   <span className="m-pot-label">{potWord(state.sidePots)}</span>
                   <span className="m-pot-value tabular-nums">
@@ -512,18 +514,7 @@ export default function MobilePortraitTable({
         )}
         {heroSeat && <span className="pt-at m-sticker-land" style={cssAt(g.heroSticker)} data-sticker-land aria-hidden />}
 
-        {puckAt && (
-          <motion.img
-            className="kyoto-dealer-puck kyoto-z-puck m-puck"
-            data-qa="dealer-puck"
-            src="/assets/chips/dealer-puck.webp"
-            alt="Dealer"
-            draggable={false}
-            initial={false}
-            animate={{ left: `${puckAt.x}cqw`, top: `${puckAt.y}cqw` }}
-            transition={{ type: 'spring', stiffness: 150, damping: 20 }}
-          />
-        )}
+        {puckAt && <DealerPuck x={puckAt.x} y={puckAt.y} />}
 
         <ChipFlightLayer flights={flights} onDone={removeFlight} stageHCqw={H} />
 

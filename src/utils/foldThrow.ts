@@ -108,14 +108,6 @@ function towardCentre(toCentre: Pt): Pt {
   return len > 0 ? { x: toCentre.x / len, y: toCentre.y / len } : { x: 0, y: -1 };
 }
 
-/* ------------------------------------- shadows (2.5D height) ----------------------------------- */
-
-export const FOLD_SHADOW = {
-  /** On the cloth a card has only its hard edge (cards.css). */
-  rest: '0 2px 4px rgba(7, 28, 27, 0)',
-  peak: '0 16px 24px rgba(7, 28, 27, 0.42)',
-} as const;
-
 /* ---------------------------------------- keyframes -------------------------------------------- */
 
 export interface HeroCardThrow {
@@ -133,7 +125,8 @@ export interface HeroCardThrow {
   rotate: number[];
   scale: number[];
   opacity: number[];
-  boxShadow: string[];
+  /** How much of the shadow under a card in the air is seen (0..1, .kyoto-air-shadow). */
+  shadow: number[];
   /** Flip body: own (shorter) timeline inside the flight. */
   flip: { duration: number; rotateY: number[]; rotateX: number[]; times: number[] };
 }
@@ -177,7 +170,7 @@ export function heroCardThrow(index: 0 | 1, release: Pt | null, toCentre: Pt): H
     rotate: [0, land.rotate * 0.6, land.rotate, land.rotate, land.rotate, land.rotate + Math.sign(land.rotate) * 2],
     scale: [1, 1.06, HERO_FOLD_LAND_SCALE + 0.01, HERO_FOLD_LAND_SCALE, HERO_FOLD_LAND_SCALE, HERO_FOLD_SWEEP_SCALE],
     opacity: [1, 1, 1, 1, 1, 0],
-    boxShadow: [FOLD_SHADOW.rest, FOLD_SHADOW.peak, FOLD_SHADOW.rest, FOLD_SHADOW.rest, FOLD_SHADOW.rest, FOLD_SHADOW.rest],
+    shadow: [0, 1, 0, 0, 0, 0],
     flip: { duration: F.flip, rotateY: [0, 180], rotateX: [0, 16, 0], times: [0, 0.5, 1] },
   };
 }

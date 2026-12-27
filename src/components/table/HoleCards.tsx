@@ -3,11 +3,12 @@ import { useBetDraft } from '../../hooks/useBetDraft';
 import { useCallback, useEffect, useEffectEvent, useRef, useState, type PointerEvent as ReactPointerEvent, type RefObject } from 'react';
 import { AnimatePresence, motion, type MotionStyle } from 'framer-motion';
 import type { CardCode, PublicSeatState } from '../../../shared/types/protocol';
-import { CARD_FADE_S, DEAL_TURN_AT_S, DEAL_TURN_S, REVEAL_STAGGER_S, dealDelayS } from '../../config/cardMotion';
+import { CARD_FADE_S, CARD_GLIDE_EASE, CARD_THROW_EASE, CLEAR_S, DEAL_GLIDE_S, DEAL_TURN_AT_S, DEAL_TURN_S, REVEAL_STAGGER_S, dealDelayS } from '../../config/cardMotion';
 import { pointInBetZone } from '../../utils/betZone';
 import { dragForHand, heroHandKey, idleFoldDrag, reduceFoldDrag, type FoldDragEvent, type FoldDragState } from '../../utils/dragFold';
 import { foldRunForHand, nextFoldRun, type FoldThrowRun, type SeatCardsSnapshot } from '../../utils/foldThrow';
 import { HeroFoldThrow, OppFoldMuck } from './FoldThrow';
+import { DUR } from '../ui/motion';
 import { SeatDeck } from '../../hooks/useCardBack';
 import { useReducedMotion } from '../../hooks/useReducedMotion';
 import { useHeroCardsPointerApi } from './handHighlightContext';
@@ -56,28 +57,17 @@ export const HOLE_GEOMETRY = {
 /** Step (cqw) between the own cards while there are three of them: close together, but never less than a finger (44px). */
 export const heroThreeStep = (stageWidth = 1000): number => Math.max(4.4, 4400 / stageWidth);
 
-const SPRING = { type: 'spring', stiffness: 300, damping: 28 } as const;
-/** Soft return of cards dropped outside the centre. */
-const SPRING_BACK = { type: 'spring', stiffness: 260, damping: 26 } as const;
+/** Lie of one card as one transform (cqw, factor, degrees); always the same functions, see config/cardMotion.ts. */
+const pose = (x: number, y: number, scale: number, rotate: number): string => `translate(${x}cqw, ${y}cqw) scale(${scale}) rotate(${rotate}deg)`;
 
-/** Muck: ~36px (at a 1440px stage) toward the table centre, +12deg, fade out, 320ms glide. */
-const MUCK_CQW = 2.5;
-const MUCK = {
-  duration: 0.32,
-  ease: [0.22, 1, 0.36, 1],
-  // Opacity on an even curve so the slide stays readable before the cards are gone.
-  opacity: { duration: 0.32, ease: [0.33, 0, 0.67, 1] },
-} as const;
-
-/** Fanned hole-card pair centred on its anchor. Opponents muck toward the table centre when they fold. */
 const NONE_TABLED = [false, false];
 
+/** Fanned hole-card pair centred on its anchor. A fold is a throw of its own (FoldThrow). */
 export default function HoleCards({ seat, isHero, handId, mask, tabled = NONE_TABLED, visible, folded, dealFrom, order, dealLead = 0, lookOf, foldDrag }: Props) {
   const reduce = useReducedMotion();
   const isFreshDeal = useDealLedger();
   // Hero: the organic fan (±2.5deg) lives on the inner card layer in cards.css, apart from the drag wrapper.
   const tilt = isHero ? 0 : 6;
-  const len = Math.hypot(dealFrom.x, dealFrom.y) || 1;
   // Face-up at the seat (and not thrown onto the felt).
   const revealed = !isHero && mask.some((m, i) => m && !tabled[i]);
 
@@ -229,20 +219,9 @@ export default function HoleCards({ seat, isHero, handId, mask, tabled = NONE_TA
 
   const drag = ds.offset;
   const over = ds.overZone;
-  const dropped = ds.dropped !== null;
-  const muckExit = reduce
-    ? { opacity: 0, transition: { duration: 0.12 } }
-    : dropped
-      ? { opacity: 0, scale: 0.7, transition: MUCK }
-      : {
-          opacity: 0,
-          x: `${(dealFrom.x / len) * MUCK_CQW}cqw`,
-          y: `${(dealFrom.y / len) * MUCK_CQW}cqw`,
-          rotate: 12,
-          transition: MUCK,
-        };
-  // The leaving pair reads `custom` at exit time: a fold throw took over -> gone at once, else the old muck glide.
-  const exitVariants = { gone: (isThrowing: boolean) => (isThrowing ? { opacity: 0, transition: { duration: 0 } } : muckExit) };
+  // The leaving pair reads `custom` at exit time: a fold throw took over -> gone at once; at the end of the hand it
+  // fades where it lies, together with the board.
+  const exitVariants = { gone: (isThrowing: boolean) => ({ opacity: 0, transition: { duration: isThrowing ? 0 : reduce ? DUR.calm : CLEAR_S } }) };
   const dragging = drag !== null;
   return (
     <SeatDeck deck={seat.deck}>
@@ -263,7 +242,7 @@ export default function HoleCards({ seat, isHero, handId, mask, tabled = NONE_TA
             .join(' ')}
           data-qa="hole-cards"
           animate={isHero ? { x: drag ? drag.x : ds.dropped ? ds.dropped.x : 0, y: drag ? drag.y : ds.dropped ? ds.dropped.y : 0 } : undefined}
-          transition={drag ? { duration: 0 } : SPRING_BACK}
+          transition={drag || reduce ? { duration: 0 } : { duration: DUR.move, ease: CARD_THROW_EASE }}
           variants={exitVariants}
           exit="gone"
           onPointerDown={isHero ? onPointerDown : undefined}
@@ -280,6 +259,7 @@ export default function HoleCards({ seat, isHero, handId, mask, tabled = NONE_TA
             // One of the own two is shown: the other one steps to the right, clear of the place where it lands.
             const place = holePlace(isHero && !tabled[i] && tabled.some(Boolean) ? 1 : i, seat.threeCards);
             const sign = Math.sign(place);
+            const lie = pose(0, 0, 1, sign * tilt);
             const delay = dealLead + dealDelayS(order, i);
             // Deal and flip belong to the deal event: a remount (rotation, layout change) only places the card.
             const fresh = isFreshDeal(`hole:${handId}:${seat.seatIndex}:${i}`);
@@ -296,9 +276,9 @@ export default function HoleCards({ seat, isHero, handId, mask, tabled = NONE_TA
                 key={`seat-${seat.seatIndex}-hole-${i}`}
                 className="pt-hc"
                 style={style}
-                initial={fresh ? { opacity: 0, x: `${dealFrom.x}cqw`, y: `${dealFrom.y}cqw`, scale: 0.7, rotate: sign * tilt - 16 } : false}
-                animate={{ opacity: 1, x: '0cqw', y: '0cqw', scale: 1, rotate: sign * (dragging ? tilt * 0.4 : tilt) }}
-                transition={reduce ? { duration: 0.12 } : { ...SPRING, delay: ds.active || dropped ? 0 : delay, opacity: { duration: CARD_FADE_S, delay } }}
+                initial={fresh ? { opacity: 0, transform: reduce ? lie : pose(dealFrom.x, dealFrom.y, 0.7, sign * tilt - 16) } : false}
+                animate={{ opacity: 1, transform: lie }}
+                transition={reduce ? { duration: DUR.calm } : { duration: DEAL_GLIDE_S, delay, ease: CARD_GLIDE_EASE, opacity: { duration: CARD_FADE_S, delay } }}
               >
                 <PtCard
                   code={faceUp ? code : null}

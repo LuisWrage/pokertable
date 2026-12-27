@@ -18,6 +18,8 @@ type Bezier = [number, number, number, number];
 export const CARD_GLIDE_EASE: Bezier = [0.25, 0.6, 0.3, 1];
 /** Shown or folded card: is picked up, moves, lands softly. */
 export const CARD_THROW_EASE: Bezier = [0.3, 0.15, 0.2, 1];
+/** A card that is looked at or comes late: off at once, a long soft landing. */
+export const CARD_LAND_EASE: Bezier = [0.22, 1, 0.36, 1];
 /** Turn from the back onto the face (or the other way round). */
 export const CARD_TURN_EASE: Bezier = [0.45, 0, 0.25, 1];
 /** A card that appears on the deck fades in over this time (s), then it is solid for its whole way. */
@@ -42,6 +44,26 @@ export const DEAL_TURN_S = 0.34;
 /** A hand that turns over where it lies (showdown, Show One / Both): turn, and card 2 after card 1 (s). */
 export const REVEAL_TURN_S = 0.42;
 export const REVEAL_STAGGER_S = 0.07;
+
+/** Portrait phone: the own cards are pushed onto the felt to be shown (--card-push in portraitTable.css), card 2 after card 1 (s). */
+export const SHOW_PUSH_S = 0.42;
+export const SHOW_PUSH_STAGGER_S = 0.05;
+/** Wide table: a shown card is thrown from the seat onto the felt, card 2 after card 1 (s). */
+export const SHOW_THROW_S = 0.46;
+export const SHOW_THROW_STAGGER_S = 0.09;
+
+/** Portrait phone: the own pair glides to its muck pile and turns on the way (s). */
+export const HERO_THROW_S = 0.46;
+export const HERO_THROW_TURN_S = 0.4;
+/** A folded pair of somebody else leaves for the middle (s). */
+export const FOLD_LEAVE_S = 0.4;
+/** The own folded pair turns up to be looked at again and back (s). */
+export const PEEK_TURN_S = 0.28;
+
+/** Rabbit hunt: way from the deck, step between two cards, turn of the cards that lie face down already (s). */
+export const RABBIT_GLIDE_S = 0.46;
+export const RABBIT_STAGGER_S = 0.09;
+export const RABBIT_TURN_S = 0.38;
 
 /** The winning cards rise one after the other, those in the hand first, then the board from the left (s). */
 export const WIN_STEP_S = 0.055;

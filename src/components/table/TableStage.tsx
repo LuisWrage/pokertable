@@ -1,5 +1,4 @@
 import { useCallback, useEffect, useEffectEvent, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode, type RefObject } from 'react';
-import { motion } from 'framer-motion';
 import { useTableArt } from '../../hooks/useTableArt';
 import type { CardCode, PublicTableState } from '../../../shared/types/protocol';
 import { stickerById } from '../../../shared/cosmetics/loadout';
@@ -14,6 +13,7 @@ import { useBoardLead, useSeatActionEvents, type SeatActionEvent } from '../../h
 import { betSeed, buildHeroRow, buildStackPile, pileColumns, tableChips } from '../../utils/chipBreakdown';
 import ChipFlightLayer, { betPileMax, useChipFlights } from './ChipFlightLayer';
 import ChipStack from './ChipStack';
+import DealerPuck from './DealerPuck';
 import { EmptySeat } from './EmptySeat';
 import { HandHighlightProvider } from './handHighlightContext';
 import HeroChipBetting from './HeroChipBetting';
@@ -515,18 +515,7 @@ export default function TableStage({
       })}
 
       {/* Dealer puck slides between seats */}
-      {puckAt && (
-        <motion.img
-          className="kyoto-dealer-puck kyoto-z-puck"
-          data-qa="dealer-puck"
-          src="/assets/chips/dealer-puck.webp"
-          alt="Dealer"
-          draggable={false}
-          initial={false}
-          animate={{ left: pct(puckAt.x), top: pct(puckAt.y) }}
-          transition={{ type: 'spring', stiffness: 150, damping: 20 }}
-        />
-      )}
+      {puckAt && <DealerPuck x={puckAt.x} y={(puckAt.y / 100) * STAGE_H_CQW} />}
 
       <ChipFlightLayer flights={flights} onDone={removeFlight} />
 

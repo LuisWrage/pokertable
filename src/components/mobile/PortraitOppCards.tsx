@@ -1,17 +1,18 @@
 import { AnimatePresence, motion, type MotionStyle } from 'framer-motion';
 import type { CSSProperties } from 'react';
 import type { CardCode, PublicSeatState } from '../../../shared/types/protocol';
-import { CARD_FADE_S, CARD_GLIDE_EASE, CARD_THROW_EASE, CLEAR_S, DEAL_GLIDE_S, REVEAL_STAGGER_S, dealDelayS } from '../../config/cardMotion';
+import { CARD_FADE_S, CARD_GLIDE_EASE, CARD_THROW_EASE, CLEAR_S, DEAL_GLIDE_S, FOLD_LEAVE_S, REVEAL_STAGGER_S, dealDelayS } from '../../config/cardMotion';
 import { cssAt, type MPt, type PortraitGeometry } from '../../config/mobileSeatAnchors';
 import { SeatDeck } from '../../hooks/useCardBack';
 import { useReducedMotion } from '../../hooks/useReducedMotion';
 import { shownCardKey, useDealLedger } from '../../utils/dealLedger';
+import { DUR } from '../ui/motion';
 import { holePlace } from '../table/HoleCards';
 import PtCard, { type CardLook } from '../table/PtCard';
 
 /** A folded hand leaves for the middle: a third of the way, solid at first, gone before it reaches the board. */
 const MUCK_WAY = 0.34;
-const MUCK = { duration: 0.4, ease: CARD_THROW_EASE, opacity: { duration: 0.2, delay: 0.18, ease: 'easeInOut' } } as const;
+const MUCK = { duration: FOLD_LEAVE_S, ease: CARD_THROW_EASE, opacity: { duration: DUR.snap, delay: DUR.snap, ease: 'easeInOut' } } as const;
 
 /** Small opponent card backs (or the shown faces at showdown, a little larger). */
 export default function PortraitOppCards({ seat, at, shownAt, mask, lookOf, handId, g, order, lead }: {
@@ -43,7 +44,7 @@ export default function PortraitOppCards({ seat, at, shownAt, mask, lookOf, hand
     leave: (byFold: boolean) =>
       byFold && !reduce
         ? { opacity: 0, transform: `translate(${toDeck.x * MUCK_WAY}cqw, ${toDeck.y * MUCK_WAY}cqw) rotate(14deg)`, transition: MUCK }
-        : { opacity: 0, transition: { duration: reduce ? 0.12 : CLEAR_S } },
+        : { opacity: 0, transition: { duration: reduce ? DUR.calm : CLEAR_S } },
   };
   // Shown hands get a short forward pitch onto the felt (toward the board, clear of the stool) while they turn.
   const to = shownAt ?? at;
@@ -61,7 +62,7 @@ export default function PortraitOppCards({ seat, at, shownAt, mask, lookOf, hand
             animate={{ opacity: 1, transform: 'translate(0cqw, 0cqw) rotate(0deg)' }}
             variants={leave}
             exit="leave"
-            transition={{ duration: 0.12 }}
+            transition={{ duration: DUR.calm }}
           >
             {(seat.threeCards ? [0, 1, 2] : [0, 1]).map((i) => {
               const code = mask[i] ? seat.holeCards?.[i] ?? null : null;

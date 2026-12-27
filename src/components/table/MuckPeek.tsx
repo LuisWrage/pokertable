@@ -5,6 +5,8 @@ import { useBetDraft } from '../../hooks/useBetDraft';
 import { useReducedMotion } from '../../hooks/useReducedMotion';
 import { motion } from 'framer-motion';
 import type { CardCode } from '../../../shared/types/protocol';
+import { CARD_LAND_EASE, PEEK_TURN_S } from '../../config/cardMotion';
+import { DUR } from '../ui/motion';
 import { CardBack } from './PtCard';
 import CardFace from '../common/CardFace';
 import { germanCardName } from '../hud/handReadoutText';
@@ -41,7 +43,7 @@ const PEEK_W_CQW = 5.42;
 const MUCK_SCALE = 34 / 78;
 /** Horizontal distance between the two peek cards (cqw). */
 const PEEK_GAP_CQW = 5.9;
-const FLIP = { duration: 0.28, ease: [0.22, 1, 0.36, 1] } as const;
+const FLIP = { duration: PEEK_TURN_S, ease: CARD_LAND_EASE } as const;
 
 const pct = (n: number) => `${n}%`;
 
@@ -95,7 +97,7 @@ export default function MuckPeek({ cards, settled = false, geom = DESKTOP_GEOM, 
         initial={settled ? false : reduce ? { opacity: 0 } : { opacity: 0, scale: 0.9 }}
         animate={{ opacity: 1, scale: 1 }}
         // Appears once the physical fold throw (FoldThrow) has swept the pair into the muck.
-        transition={{ duration: 0.26, delay: settled ? 0 : appearDelay ?? heroFoldTotal(!!reduce) - 0.08, ease: [0.22, 1, 0.36, 1] }}
+        transition={{ duration: reduce ? DUR.calm : DUR.enter, delay: settled ? 0 : appearDelay ?? heroFoldTotal(!!reduce) - 0.08, ease: CARD_LAND_EASE }}
       >
         <button
           ref={ref}
@@ -140,7 +142,7 @@ export default function MuckPeek({ cards, settled = false, geom = DESKTOP_GEOM, 
           style={{ left: `${lift.x}cqw`, top: `${lift.y}cqw` }}
           initial={false}
           animate={{ opacity: peek ? 1 : 0 }}
-          transition={{ duration: 0.2, delay: peek && !reduce ? 0.12 : 0 }}
+          transition={{ duration: reduce ? DUR.calm : DUR.enter, delay: peek && !reduce ? DUR.calm : 0 }}
           aria-hidden
         >
           Dein Fold

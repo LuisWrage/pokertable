@@ -142,9 +142,6 @@ export const FOLD_HINT: Pt = { x: file.centerPot.x, y: 55.9 };
  */
 export const TOMATO_BUTTON: Pt = { x: 50, y: 90 };
 
-/** Shared tabletop glide easing (fast start, soft landing), as used by the card reveals. */
-export const TABLETOP_EASE = [0.22, 1, 0.36, 1] as const;
-
 /**
  * Where late community cards (rabbit hunt) leave the kumiko card stack: centred just above the board, where the
  * dealer would hold the remaining deck.

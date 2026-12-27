@@ -7,6 +7,7 @@ import {
   FLIGHT_MS, LANDED_FADE_MS, LANDED_HOLD_MS, ROW_GAP_PX, ROW_H_PX, ROW_TILT, rowWidth, stickerAt, swellAt,
 } from '../../utils/stickerRow';
 import Icon from '../ui/Icon';
+import { DUR } from '../ui/motion';
 
 /** What the trigger tells the open row while the finger that opened it is still down. */
 export interface StickerRowHandle {
@@ -210,7 +211,7 @@ export default function MobileStickerRow({ cooling, onPick, onLand, ref }: RowPr
   const variantsOf = (i: number): Variants => {
     const cx = (i + 0.5) * slot;
     const tilt = ROW_TILT[i % ROW_TILT.length] ?? 0;
-    if (reduce) return { from: { opacity: 0 }, rest: { opacity: 1, rotate: tilt, transition: { duration: 0.12 } }, gone: { opacity: 0, transition: { duration: 0.1 } } };
+    if (reduce) return { from: { opacity: 0 }, rest: { opacity: 1, rotate: tilt, transition: { duration: DUR.calm } }, gone: { opacity: 0, transition: { duration: DUR.calm } } };
     // The nearest sticker leaves the trigger first.
     const delay = HEAD_START_S + (Math.abs(cx - start.x) / slot) * 0.018;
     return {
@@ -221,7 +222,7 @@ export default function MobileStickerRow({ cooling, onPick, onLand, ref }: RowPr
         transition: {
           delay, duration: FAN_S, ease: LIFT,
           y: { delay, duration: FAN_S, ease: OUT },
-          opacity: { delay, duration: 0.18 },
+          opacity: { delay, duration: DUR.snap },
         },
       },
       gone: (picked: string | null) =>
@@ -234,7 +235,7 @@ export default function MobileStickerRow({ cooling, onPick, onLand, ref }: RowPr
                 opacity: { delay: (FLIGHT_MS + LANDED_HOLD_MS) / 1000, duration: LANDED_FADE_MS / 1000 },
               },
             }
-          : { y: 12, scale: 0.86, opacity: 0, transition: { duration: 0.16, ease: LIFT } },
+          : { y: 12, scale: 0.86, opacity: 0, transition: { duration: DUR.release, ease: LIFT } },
     };
   };
 

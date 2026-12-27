@@ -3,10 +3,11 @@ import { useEffect, useEffectEvent, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { useReducedMotion } from '../../hooks/useReducedMotion';
 import type { CardCode } from '../../../shared/types/protocol';
-import { BOARD_GLIDE_S, BOARD_SIDEWAYS, BOARD_STAGGER_S, BOARD_TURN_AT_S, BOARD_TURN_S, CARD_FADE_S, CARD_GLIDE_EASE, CLEAR_S } from '../../config/cardMotion';
+import { BOARD_GLIDE_S, BOARD_SIDEWAYS, BOARD_STAGGER_S, BOARD_TURN_AT_S, BOARD_TURN_S, CARD_FADE_S, CARD_GLIDE_EASE, CARD_LAND_EASE, CLEAR_S, RABBIT_GLIDE_S, RABBIT_STAGGER_S, RABBIT_TURN_S } from '../../config/cardMotion';
 import { soundEngine } from '../../audio/soundEngine';
 import PtCard, { type CardLook } from './PtCard';
-import { COMMUNITY, getDealOffsetFromDeck, TABLETOP_EASE } from './layout';
+import { COMMUNITY, getDealOffsetFromDeck } from './layout';
+import { DUR, EASE } from '../ui/motion';
 
 interface Props {
   board: CardCode[];
@@ -45,12 +46,8 @@ export interface BoardGeom {
 
 const DESKTOP_GEOM: BoardGeom = { ...COMMUNITY, dealFrom: getDealOffsetFromDeck, drop: 3 };
 
-/** Stagger between the late cards leaving the deck. */
-const RABBIT_STAGGER_S = 0.09;
-const RABBIT_GLIDE_S = 0.46;
-/** In-place turn of the dealer's own face-down cards (rotateY 180 -> 0, i.e. back -> face). */
-const HUNT_FLIP_S = 0.38;
-const HUNT_EASE = [0.22, 1, 0.36, 1] as const;
+/** A card that lies in its slot. */
+const IN_SLOT = 'translate(0cqw, 0cqw) scale(1)';
 
 /** Five hairline slots (always visible) holding the dealt Washi community cards. */
 export default function BoardSlots({ board, handId, lookOf, rabbitCards = [], canReveal = false, onReveal, geom = DESKTOP_GEOM, dealLead = 0 }: Props) {
@@ -107,10 +104,10 @@ export default function BoardSlots({ board, handId, lookOf, rabbitCards = [], ca
                   key={`${handId}-${code}`}
                   className="kyoto-slot-card"
                   data-qa="board-card"
-                  initial={!isFreshDeal(`board:${handId}:${i}:${code}`) ? false : reduce ? { opacity: 0 } : { opacity: 0, transform: `translate(${from.x * BOARD_SIDEWAYS}cqw, ${-geom.drop}cqw) scale(0.9)` }}
-                  animate={{ opacity: 1, transform: 'translate(0cqw, 0cqw) scale(1)' }}
-                  exit={{ opacity: 0, transition: { duration: reduce ? 0.12 : CLEAR_S } }}
-                  transition={reduce ? { duration: 0.12 } : { duration: BOARD_GLIDE_S, delay, ease: CARD_GLIDE_EASE, opacity: { duration: CARD_FADE_S, delay } }}
+                  initial={!isFreshDeal(`board:${handId}:${i}:${code}`) ? false : reduce ? { opacity: 0, transform: IN_SLOT } : { opacity: 0, transform: `translate(${from.x * BOARD_SIDEWAYS}cqw, ${-geom.drop}cqw) scale(0.9)` }}
+                  animate={{ opacity: 1, transform: IN_SLOT }}
+                  exit={{ opacity: 0, transition: { duration: reduce ? DUR.calm : CLEAR_S } }}
+                  transition={reduce ? { duration: DUR.calm } : { duration: BOARD_GLIDE_S, delay, ease: CARD_GLIDE_EASE, opacity: { duration: CARD_FADE_S, delay } }}
                 >
                   {/* it leaves the deck on its back and turns face up as it lands */}
                   <PtCard code={code} look={lookOf(code)} flipDelay={delay + BOARD_TURN_AT_S} flipDuration={BOARD_TURN_S} handHl instant={!isFreshDeal(`board:${handId}:${i}:${code}`)} />
@@ -126,8 +123,8 @@ export default function BoardSlots({ board, handId, lookOf, rabbitCards = [], ca
                   initial={{ opacity: 0 }}
                   animate={{ opacity: 0.88 }}
                   // the face-up card takes its place at once; a fade would show two cards for a moment
-                  exit={{ opacity: 0, transition: { duration: flipInPlace ? 0 : 0.2 } }}
-                  transition={{ duration: reduce ? 0 : 0.22, ease: HUNT_EASE }}
+                  exit={{ opacity: 0, transition: { duration: flipInPlace ? 0 : DUR.leave } }}
+                  transition={{ duration: reduce ? DUR.calm : DUR.enter, ease: EASE.out }}
                 >
                   <div className="kyoto-hunt-lift">
                     <PtCard code={null} />
@@ -145,17 +142,17 @@ export default function BoardSlots({ board, handId, lookOf, rabbitCards = [], ca
                     !freshRabbit
                       ? false
                       : flipInPlace
-                        ? { opacity: 0.88 }
+                        ? { opacity: 0.88, transform: IN_SLOT }
                         : reduce
-                          ? { opacity: 0 }
-                          : { opacity: 0, x: `${from.x}cqw`, y: `${from.y}cqw`, scale: 0.92 }
+                          ? { opacity: 0, transform: IN_SLOT }
+                          : { opacity: 0, transform: `translate(${from.x}cqw, ${from.y}cqw) scale(0.92)` }
                   }
-                  animate={{ opacity: 0.88, x: '0cqw', y: '0cqw', scale: 1 }}
-                  exit={{ opacity: 0, transition: { duration: 0.24 } }}
+                  animate={{ opacity: 0.88, transform: IN_SLOT }}
+                  exit={{ opacity: 0, transition: { duration: reduce ? DUR.calm : CLEAR_S } }}
                   transition={
                     reduce || flipInPlace
-                      ? { duration: reduce ? 0.16 : 0 }
-                      : { duration: RABBIT_GLIDE_S, delay: order * RABBIT_STAGGER_S, ease: TABLETOP_EASE }
+                      ? { duration: reduce ? DUR.calm : 0 }
+                      : { duration: RABBIT_GLIDE_S, delay: order * RABBIT_STAGGER_S, ease: CARD_LAND_EASE }
                   }
                 >
                   {/* dealer: the face-down card turns over where it lies; everyone else: it leaves the deck face
@@ -163,7 +160,7 @@ export default function BoardSlots({ board, handId, lookOf, rabbitCards = [], ca
                   <PtCard
                     code={rabbit}
                     instant={!freshRabbit}
-                    flipDuration={HUNT_FLIP_S}
+                    flipDuration={RABBIT_TURN_S}
                     flipDelay={flipInPlace ? order * RABBIT_STAGGER_S : order * RABBIT_STAGGER_S + RABBIT_GLIDE_S * 0.55}
                   />
                 </motion.div>
@@ -200,8 +197,8 @@ export default function BoardSlots({ board, handId, lookOf, rabbitCards = [], ca
             style={{ left: `calc(50% + ${lateCentre(4)}cqw)` }}
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
-            exit={{ opacity: 0, transition: { duration: reduce ? 0 : 0.14 } }}
-            transition={{ duration: reduce ? 0 : 0.22, ease: HUNT_EASE }}
+            exit={{ opacity: 0, transition: { duration: DUR.leave } }}
+            transition={{ duration: reduce ? DUR.calm : DUR.enter, ease: EASE.out }}
           >
             {huntCount === 1 ? 'Aufdecken' : 'Karten aufdecken'}
           </motion.span>
@@ -218,13 +215,13 @@ export default function BoardSlots({ board, handId, lookOf, rabbitCards = [], ca
             }}
             initial={freshRabbit && { opacity: 0 }}
             animate={{ opacity: 1 }}
-            exit={{ opacity: 0, transition: { duration: 0.2 } }}
+            exit={{ opacity: 0, transition: { duration: DUR.leave } }}
             transition={{
-              duration: reduce ? 0.12 : 0.3,
+              duration: reduce ? DUR.calm : DUR.enter,
               delay: reduce
                 ? 0
                 : flipInPlace
-                  ? (rabbitCards.length - 1) * RABBIT_STAGGER_S + HUNT_FLIP_S * 0.6
+                  ? (rabbitCards.length - 1) * RABBIT_STAGGER_S + RABBIT_TURN_S * 0.6
                   : rabbitCards.length * RABBIT_STAGGER_S + RABBIT_GLIDE_S,
             }}
           >

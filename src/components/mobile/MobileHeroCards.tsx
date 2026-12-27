@@ -5,18 +5,17 @@ import { useReducedMotion } from '../../hooks/useReducedMotion';
 import { useCallback, useEffect, useEffectEvent, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent } from 'react';
 import { AnimatePresence, animate, motion, useMotionValue } from 'framer-motion';
 import type { CardCode, PublicSeatState } from '../../../shared/types/protocol';
-import { CARD_FADE_S, CARD_GLIDE_EASE, CARD_THROW_EASE, CLEAR_S, DEAL_GLIDE_S, DEAL_TURN_AT_S, DEAL_TURN_S, dealDelayS } from '../../config/cardMotion';
+import { CARD_FADE_S, CARD_GLIDE_EASE, CARD_THROW_EASE, CLEAR_S, DEAL_GLIDE_S, DEAL_TURN_AT_S, DEAL_TURN_S, HERO_THROW_S, HERO_THROW_TURN_S, SHOW_PUSH_S, SHOW_PUSH_STAGGER_S, dealDelayS } from '../../config/cardMotion';
 import { soundEngine } from '../../audio/soundEngine';
 import { CARD_RATIO, HERO_CARD_FAN, HERO_CARD_W, HERO_SHOW, OPP_CARD_W, cssAt, type PortraitGeometry } from '../../config/mobileSeatAnchors';
 import { isDragToFoldStart, isHeroCardsTap } from '../../utils/tapHighlight';
 import { acceptsPointer, isArmed, swipeFolds, type SwipeEndKind, type SwipeGesture } from '../../utils/swipeFold';
 import { heroHandOf, rememberHeroHand, type HeroMuckKey } from '../../utils/heroMuck';
+import { DUR } from '../ui/motion';
 import { useHeroCardsPointer, useHeroCardsPointerApi } from '../table/handHighlightContext';
 import PtCard, { type CardLook } from '../table/PtCard';
 
 
-/** The fold throw of the big pair: glide 460ms, card 2 starts 45ms later and turns for 400ms. */
-export const HERO_THROW_S = 0.46;
 /** The thrown pair stays this long (s) before the muck pile (MuckPeek) has taken its place. */
 const HERO_THROW_HOLD_S = HERO_THROW_S + 0.3;
 /** Size and lie of the pair once it has landed; the portrait muck pile uses the same numbers. */
@@ -25,10 +24,8 @@ export const HERO_LAND = { scale: 0.34, rotate: [-8, 6] } as const;
 /** Size of the own card on the deck: the same small card everybody is dealt; it grows on its way to the player. */
 const DECK_SCALE = OPP_CARD_W / HERO_CARD_W;
 
-/** Forward toss of a shown card onto the lower felt: card 2 follows 50ms later. */
+/** Lie of a shown card on the lower felt. */
 const SHOW_TOSS = {
-  duration: 0.42,
-  stagger: 0.05,
   /** The pair closes up as it lands (cqw) so it lies between the shown hands of the 8 and 4 o'clock seats;
       resting tilt of card 1 / card 2. */
   dx: [HERO_SHOW.dx, -HERO_SHOW.dx],
@@ -40,6 +37,9 @@ const SHOW_TOSS = {
 /** Lie of one card as one transform (cqw, factor, degrees); always the same functions, see config/cardMotion.ts. */
 const pose = (x: number, y: number, scale: number, rotate: number, turn = 0): string =>
   `translate(${x}cqw, ${y}cqw) scale(${scale}) rotate(${rotate}deg) rotateY(${turn}deg)`;
+
+/** The pair in front of its player. */
+const AT_REST = 'translate(0cqw, 0cqw) scale(1)';
 
 interface Props {
   g: PortraitGeometry;
@@ -65,7 +65,7 @@ interface Props {
 
 const NONE_TABLED = [false, false];
 /** The pair returns to its place after a swipe that did not fold. */
-const SNAP_BACK = { type: 'spring', stiffness: 300, damping: 28 } as const;
+const SNAP_BACK = { duration: DUR.move, ease: CARD_THROW_EASE } as const;
 
 /**
  * The hero's big hole cards (portrait phone): organic fan (-2.5deg / +2.5deg) bottom centre.
@@ -289,15 +289,15 @@ export default function MobileHeroCards({ g, seat, handId, lookOf, canDragFold, 
       <motion.div
         key={`hero-${handId}`}
         className="m-hero-throw"
-        initial={reduce && dealt.some(Boolean) ? { opacity: 0 } : false}
+        initial={reduce && dealt.some(Boolean) ? { opacity: 0, transform: AT_REST } : false}
         animate={
           throwing
             ? { opacity: 1, transform: `translate(${land.x}cqw, ${land.y}cqw) scale(${HERO_LAND.scale})` }
-            : { opacity: 1, transform: 'translate(0cqw, 0cqw) scale(1)' }
+            : { opacity: 1, transform: AT_REST }
         }
         // Hand over: the pair leaves with the board. After a fold the muck pile lies in its place already.
-        exit={{ opacity: 0, transition: { duration: throwing ? 0 : reduce ? 0.12 : CLEAR_S } }}
-        transition={{ duration: throwing ? HERO_THROW_S : 0.32, ease: CARD_THROW_EASE }}
+        exit={{ opacity: 0, transition: { duration: throwing ? 0 : reduce ? DUR.calm : CLEAR_S } }}
+        transition={{ duration: throwing ? HERO_THROW_S : reduce ? DUR.calm : DUR.move, ease: CARD_THROW_EASE }}
       >
       <motion.div
         ref={setWrap}
@@ -316,7 +316,7 @@ export default function MobileHeroCards({ g, seat, handId, lookOf, canDragFold, 
         {pair.slice(0, 2).map((code, i) => {
           const tossed = !throwing && tabled[i] === true;
           const order = Math.max(0, freshToss.indexOf(i));
-          const delay = reduce ? 0 : order * SHOW_TOSS.stagger;
+          const delay = reduce ? 0 : order * SHOW_PUSH_STAGGER_S;
           const restRot = i === 0 ? -2.5 : 2.5;
           const fanX = (i - 0.5) * HERO_CARD_FAN;
           const dealAt = dealLead + dealDelayS(dealOrder, i);
@@ -327,14 +327,14 @@ export default function MobileHeroCards({ g, seat, handId, lookOf, canDragFold, 
               ? pose(SHOW_TOSS.dx[i], tossY, SHOW_TOSS.scale, SHOW_TOSS.rotate[i])
               : pose(0, 0, 1, restRot);
           const transition = throwing
-            ? { duration: 0.4, delay: i * 0.045, ease: CARD_THROW_EASE }
+            ? { duration: HERO_THROW_TURN_S, delay: i * 0.045, ease: CARD_THROW_EASE }
             : tossed
               ? reduce
-                ? { duration: 0.14 }
-                : { duration: SHOW_TOSS.duration, delay, ease: CARD_THROW_EASE }
+                ? { duration: DUR.calm, transform: { duration: 0 } }
+                : { duration: SHOW_PUSH_S, delay, ease: CARD_THROW_EASE }
               : deal
                 ? { duration: DEAL_GLIDE_S, delay: dealAt, ease: CARD_GLIDE_EASE, opacity: { duration: CARD_FADE_S, delay: dealAt } }
-                : { duration: 0.2, ease: CARD_THROW_EASE };
+                : { duration: reduce ? 0 : DUR.snap, ease: CARD_THROW_EASE };
           return (
             <motion.div
               key={code}
@@ -348,9 +348,11 @@ export default function MobileHeroCards({ g, seat, handId, lookOf, canDragFold, 
                 } as CSSProperties
               }
               initial={deal ? { opacity: 0, transform: pose(g.board.cx - HERO_AT.x - fanX, deckY, DECK_SCALE, 0) } : false}
-              animate={{ opacity: 1, transform: target }}
+              // Without movement a shown card fades in at its place on the felt.
+              animate={{ opacity: tossed && reduce ? [0, 1] : 1, transform: target }}
               transition={transition}
             >
+              {tossed && <span className="kyoto-air-shadow" aria-hidden />}
               <PtCard code={code} look={throwing ? 'normal' : lookOf(code)} handHl={!throwing} faces3d flipDelay={dealAt + DEAL_TURN_AT_S} flipDuration={DEAL_TURN_S} instant={!isFreshDeal(`hole:${handId}:${seat.seatIndex}:${i}:${code}`)} />
             </motion.div>
           );

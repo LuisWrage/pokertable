@@ -159,13 +159,14 @@
 .kyoto-stage .kyoto-z-stack.is-folded > .kyoto-chip-cluster { opacity: 0.5; }
 .kyoto-stage .kyoto-chip-col {
   position: absolute;
-  left: calc(var(--ox) * var(--s));
-  top: calc(var(--oy) * var(--s));
+  left: 0;
+  top: 0;
   width: 0;
   height: 0;
+  translate: calc(var(--ox) * var(--s)) calc(var(--oy) * var(--s));
 }
 /* A new colour joins a lying pile: the columns make room while the arriving chips fade into them. */
-.kyoto-stage .pt-at .kyoto-chip-cluster:not(.is-hero) > .kyoto-chip-col { transition: left var(--dur-snap) var(--ease-glide), top var(--dur-snap) var(--ease-glide); }
+.kyoto-stage .pt-at .kyoto-chip-cluster:not(.is-hero) > .kyoto-chip-col { transition: translate var(--dur-snap) var(--ease-glide); }
 @media (prefers-reduced-motion: reduce) {
   .kyoto-stage .pt-at .kyoto-chip-cluster:not(.is-hero) > .kyoto-chip-col,
   .kyoto-stage .kyoto-bet-amount.is-side { transition: none; }
@@ -252,7 +253,7 @@
   pointer-events: none;
   -webkit-tap-highlight-color: transparent;
 }
-.kyoto-stage .kyoto-hero-col > .kyoto-chip-col { left: 50%; top: calc(100% - var(--chip) / 2 - 6px); }
+.kyoto-stage .kyoto-hero-col > .kyoto-chip-col { left: 50%; top: calc(100% - var(--chip) / 2 - 6px); translate: none; }
 .kyoto-stage .kyoto-chip-cluster.is-live .kyoto-hero-col { pointer-events: auto; cursor: grab; touch-action: none; }
 .kyoto-stage .kyoto-chip-cluster.is-live .kyoto-hero-col:active { cursor: grabbing; }
 .kyoto-stage .kyoto-hero-col .kyoto-chip-disc:last-child { transition: transform var(--dur-snap) var(--ease-out); }

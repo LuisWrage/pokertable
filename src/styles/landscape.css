@@ -85,6 +85,9 @@
 .hud-room:not(.is-mobile-landscape) .kyoto-stage .kyoto-slot-hand.has-win { translate: 0 calc(-50% + var(--win-drop)); }
 /* The stickers stand around the own seat: what is written beside it makes room for them. */
 .hud-room .kyoto-stage:has(.is-orbit-open) .kyoto-slot-hand { opacity: 0; }
+@media (prefers-reduced-motion: reduce) {
+  .hud-room .kyoto-stage .kyoto-slot-hand { transition: opacity var(--dur-calm) linear; }
+}
 .hud-room .kyoto-stage .kyoto-hero-bar { justify-content: flex-end; }
 /* The line never runs under the next stool: its room ends there (--hand-room, centre to centre, set by the stage).
    A long hand ("Full House / Siebenen voll Sechsen") breaks after the name instead; nothing is cut. */

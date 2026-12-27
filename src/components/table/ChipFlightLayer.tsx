@@ -18,6 +18,7 @@ import { MOTION, diffSeatActions, slideSeconds, type SeatActionEvent } from '../
 import type { ChipSkinId } from '../../../shared/cosmetics/loadout';
 import type { OwnGlide } from '../../hooks/useBetDraft';
 import type { ChipVariant } from './ChipStack';
+import { DUR } from '../ui/motion';
 import GlidingChips from './GlidingChips';
 import { STAGE_H_CQW, type CenterLayout, type Pt, type SlotLayout } from './layout';
 
@@ -72,7 +73,7 @@ interface WinLabel {
   net: number;
 }
 
-const REDUCED_S = 0.12;
+const REDUCED_S = DUR.calm;
 
 /** A street bet: at most two columns, as high as the spot allows. */
 export const betPileMax = (slot: SlotLayout): PileMax => ({ columns: 2, perColumn: slot.betPerColumn });
@@ -380,8 +381,9 @@ export function useChipFlights(
     betChips: (seatIndex, amount) => chipsAt(book, book.bets[seatIndex], amount), potPile: potColumns(potShown), potSkin };
 }
 
-/** One chip pile gliding between two stage anchors (transform + opacity only). */
+/** One chip pile gliding between two stage anchors (transform + opacity only). With reduced motion it fades in where it goes. */
 function FlightPile({ f, onDone, stageH }: { f: Flight; onDone: (id: number) => void; stageH: number }) {
+  const reduce = useReducedMotion();
   const p = useMotionValue(0);
   const [started, setStarted] = useState(f.delay <= 0);
   const [whole, setWhole] = useState((f.preFor ?? f.delay) <= 0);
@@ -398,18 +400,21 @@ function FlightPile({ f, onDone, stageH }: { f: Flight; onDone: (id: number) => 
     const timers: number[] = [];
     if (f.delay > 0) timers.push(window.setTimeout(() => setStarted(true), f.delay * 1000));
     if ((f.preFor ?? 0) > 0) timers.push(window.setTimeout(() => setWhole(true), f.preFor! * 1000));
-    const running = [
-      animate(p, 1, {
-        duration: f.duration,
-        delay: f.delay,
-        ease: EASE_CHIP,
-        onComplete: () => {
-          // The pile below takes over; this one fades on top of it, so nothing blinks in between.
-          setLanded(true);
-          running.push(animate(opacity, 0, { duration: HANDOVER_S, delay: Math.max(0, f.rest ?? 0), ease: 'linear', onComplete: () => onDone(f.id) }));
-        },
-      }),
-    ];
+    const running: { stop: () => void }[] = [];
+    const onComplete = () => {
+      // The pile below takes over; this one fades on top of it, so nothing blinks in between.
+      setLanded(true);
+      running.push(animate(opacity, 0, { duration: HANDOVER_S, delay: Math.max(0, f.rest ?? 0), ease: 'linear', onComplete: () => onDone(f.id) }));
+    };
+    if (reduce) {
+      timers.push(window.setTimeout(() => {
+        p.set(1);
+        opacity.set(0);
+        running.push(animate(opacity, 1, { duration: f.duration, ease: 'linear', onComplete }));
+      }, f.delay * 1000));
+    } else {
+      running.push(animate(p, 1, { duration: f.duration, delay: f.delay, ease: EASE_CHIP, onComplete }));
+    }
     return () => {
       for (const t of timers) window.clearTimeout(t);
       for (const c of running) c.stop();

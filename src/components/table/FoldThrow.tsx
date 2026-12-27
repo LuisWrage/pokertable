@@ -7,7 +7,6 @@ import CardFace from '../common/CardFace';
 import { CardBack, MiniBack } from './PtCard';
 import {
   FOLD_EASE,
-  FOLD_SHADOW,
   FOLD_SWEEP_EASE,
   HERO_FOLD,
   HERO_FOLD_LAND_SCALE,
@@ -118,9 +117,9 @@ export function HeroFoldThrow({ cards, release, toCentre, onDone }: HeroProps) {
                   >
                     <div className="kyoto-fold-persp">
                       <motion.div
-                        className="kyoto-fold-shadow"
-                        initial={{ boxShadow: FOLD_SHADOW.rest }}
-                        animate={reduce ? { boxShadow: FOLD_SHADOW.rest } : { boxShadow: [FOLD_SHADOW.rest, FOLD_SHADOW.peak, FOLD_SHADOW.rest, FOLD_SHADOW.rest] }}
+                        className="kyoto-air-shadow"
+                        initial={{ opacity: 0 }}
+                        animate={{ opacity: reduce ? 0 : p.shadow.slice(0, 4) }}
                         transition={
                           reduce
                             ? { duration: 0 }

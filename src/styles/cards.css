@@ -142,19 +142,20 @@
 .kyoto-stage .pt-cards.is-folded { opacity: 0.4; }
 /* Shown at showdown / Show One / Show Both: +20 %, fanned a little wider so both ranks and suits read at once. */
 .kyoto-stage .pt-cards--opp.is-revealed { --fan: 2.95cqw; scale: 1.2; }
-.kyoto-stage .pt-cards--opp .pt-hc { transition: left var(--card-open) var(--ease-glide); }
+.kyoto-stage .pt-cards--opp .pt-hc { transition: translate var(--card-open) var(--ease-glide); }
 /* Drag-to-fold: the pair closes up under the pointer. */
 .kyoto-stage .pt-cards--hero.can-drag .pt-hc { cursor: grab; touch-action: none; }
 .kyoto-stage .pt-cards--hero.is-dragging { --fan: 3.4cqw; translate: 0 0; }
-.kyoto-stage .pt-cards--hero .pt-hc { transition: left var(--dur-snap) var(--ease-glide); pointer-events: auto; }
+.kyoto-stage .pt-cards--hero .pt-hc { transition: translate var(--dur-snap) var(--ease-glide); pointer-events: auto; }
 /* In the hand it floats above the table. */
 .kyoto-stage .pt-cards--hero.is-dragging .kyoto-card { box-shadow: 0 var(--card-edge) 0 var(--ivory-edge), var(--shadow-table); }
 .kyoto-stage .pt-cards--hero.is-over-fold .kyoto-card { filter: brightness(0.86); }
 .kyoto-stage .pt-hc {
   position: absolute;
   width: var(--w);
-  left: calc(var(--i) * var(--fan) - var(--w) / 2);
+  left: calc(var(--w) / -2);
   top: calc(var(--w) * -0.7);
+  translate: calc(var(--i) * var(--fan)) 0;
 }
 .kyoto-stage .pt-hc:has(.kyoto-pcard[data-hand-hl='feat']) { z-index: 2; }
 .kyoto-stage .pt-cards--hero .pt-hc::after { content: ''; position: absolute; left: 0; right: 0; top: 100%; height: 0.6cqw; }
@@ -180,6 +181,7 @@
 }
 @media (prefers-reduced-motion: reduce) {
   .kyoto-stage .pt-cards { transition-duration: 1ms; }
+  .kyoto-stage .pt-cards .pt-hc,
   .kyoto-stage .pt-cards--hero .kyoto-pcard { transition: none; }
   .kyoto-stage .pt-cards--hero:not(.is-dragging):not(.is-folded):hover .kyoto-pcard { translate: 0 1px; }
 }
@@ -248,10 +250,16 @@
 .kyoto-stage .kyoto-fold-persp { position: absolute; inset: 0; perspective: 900px; translate: 0 1px; }
 .kyoto-stage .kyoto-fold-throw.is-hero .kyoto-fold-slot:nth-child(1) .kyoto-fold-persp { rotate: -2.5deg; }
 .kyoto-stage .kyoto-fold-throw.is-hero .kyoto-fold-slot:nth-child(2) .kyoto-fold-persp { rotate: 2.5deg; }
-/* Height over the cloth lives on its own plate (it never turns with the card): soft and far while the card is in the
-   air, gone once it lies. */
-.kyoto-stage .kyoto-fold-shadow,
-.kyoto-stage .kyoto-throw-shadow { position: absolute; inset: 0; border-radius: var(--card-corner); pointer-events: none; }
+/* Height over the cloth lives on its own plate (it never turns with the card): it fades in while the card is in the air
+   and is gone once it lies. */
+.kyoto-stage .kyoto-air-shadow {
+  position: absolute;
+  inset: 0;
+  border-radius: var(--card-corner);
+  box-shadow: var(--shadow-table);
+  opacity: 0;
+  pointer-events: none;
+}
 .kyoto-stage .kyoto-fold-body {
   position: absolute;
   inset: 0;
