@@ -43,6 +43,8 @@ const ROW = 28;
 const PAD_BOTTOM = 4;
 /** Air kept around every stool (names and rims stay readable). */
 const SEAT_MARGIN = 8;
+/** The hand strength left of the own stool ("Straight Flush König hoch"): how wide it gets, and half its height with air. */
+const HAND_LINE = { width: 220, half: 18 };
 /** Whole rows the open list shows at most and at least; the rest scrolls. */
 const MAX_ROWS = 6;
 const MIN_ROWS = 5;
@@ -61,8 +63,8 @@ function touchesTable(box: { left: number; right: number; top: number; bottom: n
 }
 
 /**
- * How many rows fit bottom left without lying over the table or a stool (live elements, the hero with its sticker
- * orbit). 0 means the board rests as the one-line preview in the same spot.
+ * How many rows fit bottom left without lying over the table, a stool or the own hand strength (live elements, the hero
+ * with its sticker orbit). 0 means the board rests as the one-line preview in the same spot.
  */
 function useRowsThatFit(players: number): number {
   const [fits, setFits] = useState(MAX_ROWS);
@@ -79,13 +81,14 @@ function useRowsThatFit(players: number): number {
           const r = el.getBoundingClientRect();
           // Hero: seat circle + the sticker menu's reach (ring outside the circle, see utils/stickerMenu.ts).
           const orbit = el.classList.contains('is-hero') ? r.width / 2 + STICKER_RING_GAP_PX + STICKER_HIT_PX : 0;
-          return { r, radius: Math.max(r.width / 2, orbit) };
+          return { r, radius: Math.max(r.width / 2, orbit), own: orbit > 0 };
         })
         .filter(({ r }) => r.width > 0)
-        .map(({ r, radius }) => ({ x: r.left + r.width / 2, y: r.top + r.height / 2, r: radius + SEAT_MARGIN }));
+        .map(({ r, radius, own }) => ({ x: r.left + r.width / 2, y: r.top + r.height / 2, r: radius + SEAT_MARGIN, line: own ? r.left - HAND_LINE.width * zoom : null }));
       const isFree = (box: ReturnType<typeof boxOf>) =>
         !touchesTable(box) &&
         !seats.some((st) => {
+          if (st.line !== null && box.right > st.line && box.top < st.y + HAND_LINE.half * zoom) return true;
           const dx = st.x - Math.max(box.left, Math.min(st.x, box.right));
           const dy = st.y - Math.max(box.top, Math.min(st.y, box.bottom));
           return dx * dx + dy * dy < st.r * st.r;
