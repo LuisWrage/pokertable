@@ -95,6 +95,6 @@ export function matchStatusLine(listing: MatchListing, preference: MatchPreferen
     const n = listing.freeSeats;
     return `${n} ${n === 1 ? 'freier Platz' : 'freie Plätze'} · ${formatMatchWait(listing.existingWaitMs)}`;
   }
-  if (listing.tables.length === 0) return `Noch kein Tisch offen · neuer Tisch ${formatMatchWait(listing.freshWaitMs)}`;
+  if (listing.tables.length === 0) return `Noch kein Tisch offen · Wartezeit ${formatMatchWait(listing.freshWaitMs)}`;
   return `Alle Tische voll · Platz nach der Hand ${formatMatchWait(listing.existingWaitMs)}`;
 }

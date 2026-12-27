@@ -29,7 +29,7 @@ export interface LastTable {
 const MAX_NAMES = 2;
 
 function lastRow({ seatsTaken: n, blinds, code }: LastTable): TodayRow {
-  return { id: 'table', text: n ? `Dein letzter Tisch läuft noch, ${n} ${n === 1 ? 'ist' : 'sind'} da` : `Dein letzter Tisch, ${blinds}`, way: 'Hingehen', goal: { path: `/room/${code}` } };
+  return { id: 'table', text: n ? `Dein letzter Tisch läuft noch, ${n} ${n === 1 ? 'ist' : 'sind'} da` : `Dein letzter Tisch, ${blinds}`, way: 'Zum Tisch', goal: { path: `/room/${code}` } };
 }
 
 /** "Ada, Ben und 2 weitere". */

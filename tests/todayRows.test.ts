@@ -18,7 +18,7 @@ describe('Heute', () => {
       hand: { id: 'H', sentence: 'Mina blufft alle raus', by: 'Mina', sharedMs: 0, stickers: 2 },
     });
     expect(rows.map((r) => [r.text, r.way])).toEqual([
-      ['Dein letzter Tisch läuft noch, 3 sind da', 'Hingehen'],
+      ['Dein letzter Tisch läuft noch, 3 sind da', 'Zum Tisch'],
       ['Kenji und Mina sind online', 'Einladen'],
       ['Gewinne drei Hände', '+2 RP'],
       ['Hand der Woche: Mina blufft alle raus', 'Ansehen'],

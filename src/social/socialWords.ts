@@ -89,13 +89,14 @@ export function problemText(problem: SocialProblem, name: string): string {
   switch (problem) {
     case 'AWAY': return `${name} ist gerade nicht frei`;
     case 'BUSY': return `${name} hat gerade keine Zeit`;
-    case 'FULL': return 'Mehr passen gerade nicht';
+    case 'FULL': return 'Hier ist kein Platz mehr frei';
     case 'REFUSED': return `${name} hat deine Anfrage abgelehnt`;
     case 'NOBODY': return `${name} hat kein Konto`;
     case 'NOT_PLAYING': return `${name} sitzt gerade an keinem Tisch`;
     case 'NOT_THERE': return 'Setz dich zuerst an den Tisch';
-    case 'GONE': return 'Das gilt nicht mehr';
+    case 'GONE': return 'Das hat sich schon erledigt';
     case 'RATE_LIMITED': return 'Das waren gerade viele Anfragen. Versuch es später noch einmal.';
-    default: return 'Das hat gerade nicht geklappt. Versuch es gleich noch einmal.';
+    case 'UNREACHABLE': return 'Keine Antwort vom Server. Versuch es gleich noch einmal.';
+    default: return 'Versuch es gleich noch einmal.';
   }
 }

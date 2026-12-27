@@ -28,7 +28,7 @@ export function useNextTable(roomCode: string, disconnect: () => void, navigate:
       }
     } catch (err) {
       comeCloser();
-      if (!controller.signal.aborted) setError(err instanceof Error ? err.message : 'Bitte erneut versuchen.');
+      if (!controller.signal.aborted) setError(err instanceof Error ? err.message : 'Wir finden gerade keinen Tisch.');
     } finally {
       search.current = null;
       if (!controller.signal.aborted) setSearching(false);

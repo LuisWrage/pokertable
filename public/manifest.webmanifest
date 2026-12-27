@@ -1,7 +1,7 @@
 {
   "name": "Poker Club",
   "short_name": "Poker Club",
-  "description": "Private No-Limit Hold'em Runde unter Freunden.",
+  "description": "No-Limit Texas Hold'em mit Freunden.",
   "lang": "de",
   "start_url": "/",
   "scope": "/",

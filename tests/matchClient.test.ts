@@ -22,7 +22,7 @@ describe('match client', () => {
     expect(matchStatusLine(listing(), 'fresh')).toBe('Neuer Tisch · erster Gegner ca. 8 s');
     expect(matchStatusLine(listing({ freshWaitMs: null }), 'fresh')).toBe('Neuer Tisch · Wartezeit offen');
     expect(matchStatusLine(listing({ freeSeats: 0, existingWaitMs: 45_000 }), 'existing')).toBe('Alle Tische voll · Platz nach der Hand ca. 45 s');
-    expect(matchStatusLine(listing({ tables: [], freeSeats: 0 }), 'existing')).toBe('Noch kein Tisch offen · neuer Tisch ca. 8 s');
+    expect(matchStatusLine(listing({ tables: [], freeSeats: 0 }), 'existing')).toBe('Noch kein Tisch offen · Wartezeit ca. 8 s');
   });
 
   it('keeps one anonymous id per browser', () => {
