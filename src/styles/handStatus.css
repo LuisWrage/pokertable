@@ -88,16 +88,18 @@ body:has(.kyoto-sticker-menu.is-open) .is-mobile-landscape .kyoto-hero-bar { opa
 .hud-waiting-text { margin: calc(-1 * var(--space-2)) 0 0; color: var(--text); font-size: var(--text-15); }
 .hud-waiting-title > .ui-icon { margin: 0 auto var(--space-2); color: var(--mark-warn); }
 @media (min-width: 640px) and (min-height: 521px) { .hud-waiting .hud-waiting-title { font-size: var(--text-24); } }
-/* A low window: one line and the buttons, inside the line on the cloth */
+/* A low window: the sentence in one line and the buttons, inside the line on the cloth */
 @media (max-height: 520px) {
-  .hud-waiting { gap: var(--space-2); }
+  .hud-waiting { gap: calc(var(--space-1) + var(--space-half)); }
   .hud-waiting .hud-waiting-title { font-size: max(var(--text-15), min(var(--text-17), 2.7cqw)); }
-  .hud-waiting-title > .ui-icon { display: inline-block; height: 1lh; margin: 0 var(--space-1) 0 0; vertical-align: top; }
+  .hud-waiting-title > .ui-icon,
   .hud-waiting-text { display: none; }
 }
 /* A table that answers at once needs no word: the sentence comes when it takes a moment. */
 .gate-loader { flex-direction: column; text-align: center; text-wrap: balance; animation: gate-word var(--dur-enter) var(--dur-lift) var(--ease-out) backwards; }
-@media (max-height: 520px) { .gate-loader { gap: var(--space-1); font-size: var(--text-15); } }
+@media (max-height: 520px) {
+  .gate-loader { --rim-max: 36px; gap: var(--space-1); font-size: var(--text-15); }
+}
 @keyframes gate-word { from { opacity: 0; } }
 
 /* The table stands still: a sign at the place of the status line. */

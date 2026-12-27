@@ -32,7 +32,7 @@ export default function GateNote({ roomCode, onRetry, onLobby }: Props) {
     <div className="hud-waiting is-warn" role="alert">
       <p className="hud-waiting-title">
         <Icon name="warning" size={24} />
-        Der Tisch antwortet gerade nicht
+        Der Tisch antwortet nicht
       </p>
       <p className="hud-waiting-text">Wir versuchen es weiter.</p>
       <div className="ui-actions">

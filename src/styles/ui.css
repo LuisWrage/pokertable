@@ -534,7 +534,8 @@ button.ui-toast-line::after { content: ''; position: absolute; inset: 0 0 min(0p
 .ui-time-fill[data-urgent]::after { opacity: 1; }
 
 /* ---------- Loading: the rim of a chip rolls ---------- */
-.ui-rim { position: relative; display: inline-block; flex: none; }
+/* --rim: its size; --rim-max: a place with less room */
+.ui-rim { position: relative; display: inline-block; flex: none; width: min(var(--rim), var(--rim-max, 100vw)); aspect-ratio: 1; }
 .ui-rim-chip { position: relative; display: block; width: 100%; height: 100%; animation: ui-roll var(--dur-roll) linear infinite; }
 .ui-rim circle { fill: none; stroke-width: 4.5; }
 .ui-rim-ring { stroke: var(--stone); }

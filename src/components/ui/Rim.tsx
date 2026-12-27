@@ -1,3 +1,4 @@
+import type { CSSProperties } from 'react';
 /** Six inlays on a circle of radius 9: 56.55 around, one inlay every 9.42. */
 const INLAYS = '4 5.425';
 
@@ -7,7 +8,7 @@ const INLAYS = '4 5.425';
  */
 export default function Rim({ size = 48, flat = false }: { size?: number; flat?: boolean }) {
   return (
-    <span className={`ui-rim${flat ? ' is-flat' : ''}`} style={{ width: size, height: size }} aria-hidden="true">
+    <span className={`ui-rim${flat ? ' is-flat' : ''}`} style={{ '--rim': `${size}px` } as CSSProperties} aria-hidden="true">
       <svg viewBox="0 0 24 24" className="ui-rim-chip" focusable="false">
         <circle className="ui-rim-ring" cx="12" cy="12" r="9" />
         <circle className="ui-rim-inlays" cx="12" cy="12" r="9" strokeDasharray={INLAYS} />
