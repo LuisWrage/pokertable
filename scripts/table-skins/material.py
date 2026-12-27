@@ -26,7 +26,7 @@ CLOTH = {'house': rgb('#304C93'), 'heritage-green': rgb('#2A7046'), 'heritage-bo
 # wood, of the edge of the cloth and of the betting line.
 CAP_L, CAP_R, CY = 462.0, 1458.0, 461.5
 OUTER_R = 456.0
-RAIL, FELT, LINE = 91.5, 126.0, 259.5
+RAIL, FELT, LINE = 91.5, 122.5, 259.5
 RUN = CAP_R - CAP_L
 ROUND = np.pi * OUTER_R
 
