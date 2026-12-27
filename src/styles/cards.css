@@ -8,6 +8,8 @@
   --card-edge: max(1.5px, calc(2 * var(--s)));
   /* Frame of a hand that is shown in colour */
   --card-frame: max(2px, calc(3 * var(--s)));
+  /* A beaten card: what the shade leaves of its paper */
+  --card-shade: color-mix(in srgb, var(--cloth) 60%, var(--ivory));
   /* An opponent's pair opens and turns (config/cardMotion.ts turns it) */
   --card-open: 380ms;
 }
@@ -27,16 +29,31 @@
   box-shadow: 0 var(--card-edge) 0 var(--ivory-edge);
 }
 .kyoto-stage .kyoto-card-back { object-fit: cover; }
-.kyoto-stage .kyoto-pcard .kyoto-card { transition: box-shadow var(--dur-move) var(--ease-glide), filter var(--dur-move) var(--ease-glide); }
+.kyoto-stage .kyoto-pcard .kyoto-card { transition: box-shadow var(--dur-move) var(--ease-glide); }
 /* Showdown. The winning hand rises by a share of its own height (WinningHandName.tsx counts on it), so a small card on a
    phone never reaches the board above it: framed green when it is the own one, red when an opponent has it. The beaten
-   own hand lies flat in an ivory frame, a card in both hands wears both. The rest dims (filter only, never opacity). */
+   own hand lies flat in an ivory frame, a card in both hands wears both. The rest steps back into the shade. */
 .kyoto-stage .kyoto-pcard:is(.is-lit, .is-sd-opp, .is-sd-both) { transform: translateY(-8%); }
 .kyoto-stage .kyoto-pcard.is-lit .kyoto-card { box-shadow: 0 0 0 var(--card-frame) var(--good), 0 var(--card-edge) 0 var(--card-frame) var(--good-on-ivory); }
 .kyoto-stage .kyoto-pcard.is-sd-opp .kyoto-card { box-shadow: 0 0 0 var(--card-frame) var(--bad-face), 0 var(--card-edge) 0 var(--card-frame) var(--bad-edge); }
 .kyoto-stage .kyoto-pcard.is-sd-hero .kyoto-card { box-shadow: 0 0 0 calc(var(--card-frame) * 0.8) var(--ivory), 0 var(--card-edge) 0 calc(var(--card-frame) * 0.8) var(--ivory-edge); }
 .kyoto-stage .kyoto-pcard.is-sd-both .kyoto-card { box-shadow: 0 0 0 var(--card-frame) var(--bad-face), 0 0 0 calc(var(--card-frame) * 1.7) var(--ivory), 0 var(--card-edge) 0 calc(var(--card-frame) * 1.7) var(--ivory-edge); }
-.kyoto-stage .kyoto-pcard.is-dimmed-by-showdown .kyoto-card { filter: brightness(0.45) saturate(0.72); }
+/* Shade of the room on the paper: cool like the ink, laid over the face as shadow is, so rank and suit keep their colour. */
+.kyoto-stage .kyoto-pcard-face:not(.is-back) { isolation: isolate; }
+.kyoto-stage .kyoto-pcard:is([data-hand-hl], .is-dimmed-by-showdown) .kyoto-pcard-face:not(.is-back)::after {
+  content: '';
+  position: absolute;
+  inset: -0.5px -0.5px calc(-0.5px - var(--card-edge));
+  border-radius: var(--card-corner);
+  background: var(--card-shade);
+  mix-blend-mode: multiply;
+  opacity: 0;
+  transition: opacity var(--dur-move) var(--ease-glide);
+}
+.kyoto-stage .kyoto-pcard:is(.is-dimmed-by-showdown, .is-normal[data-hand-hl='dim']) .kyoto-pcard-face:not(.is-back)::after { opacity: 1; }
+@starting-style {
+  .kyoto-stage .kyoto-pcard.is-dimmed-by-showdown .kyoto-pcard-face:not(.is-back)::after { opacity: 0; }
+}
 .kyoto-stage .kyoto-pcard-flip { position: relative; width: 100%; height: 100%; transform-style: preserve-3d; }
 /* Double-faced card for the real 3D turn (reveal, muck peek). */
 .kyoto-stage .kyoto-pcard-flip.is-3d { perspective: none; }
@@ -58,9 +75,8 @@
 }
 .kyoto-stage .kyoto-hand-name.is-own { background: var(--good); color: var(--ink); }
 
-/* The own best hand on demand (hud/HandReadout): its cards rise, the other own and board cards dim. */
+/* The own best hand on demand (hud/HandReadout): its cards rise, the other own and board cards step into the shade. */
 .kyoto-stage .kyoto-pcard.is-normal[data-hand-hl='on'] { transform: translateY(-6%); }
-.kyoto-stage .kyoto-pcard.is-normal[data-hand-hl='dim'] .kyoto-card { filter: brightness(0.42) saturate(0.72); }
 /* The high card itself: a little larger and higher. */
 .kyoto-stage .kyoto-pcard.is-normal[data-hand-hl='feat'] { transform: translateY(-11%) scale(1.08); }
 

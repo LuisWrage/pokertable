@@ -9,7 +9,7 @@ import { germanCardName } from '../hud/handReadoutText';
 import { useHandHighlightMark } from './handHighlightContext';
 
 /**
- * - `lit` / `dim`: the own hand has won, its cards (green, raised) and the rest (dim = filter only, never opacity)
+ * - `lit` / `dim`: the own hand has won, its cards (green, raised) and the rest (dim = in the shade, never see-through)
  * - `sd-hero` / `sd-opp` / `sd-both`: an opponent won the showdown: the winner's hand (red, raised), the beaten own
  *   hand (ivory, lies flat), cards in both hands (red + ivory double frame, raised)
  */
