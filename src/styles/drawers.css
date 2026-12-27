@@ -2,9 +2,10 @@
    air and a heading; nothing has a box of its own but the one stone, the own row in the settlement. */
 /* What scrolls ends softly at both edges (ui.css). At rest the edges lie above and below the groups, so nothing is dimmed. */
 .ui-drawer-body > .hud-section:first-of-type { margin-top: var(--space-4); }
-/* The time of the own turn takes no room: it lies above the first group and stays there, and nothing moves when it comes. */
-.own-time { --thin: 6px; position: sticky; top: 0; z-index: 1; flex: none; margin-bottom: calc(-1 * (var(--thin) + var(--space-8))); }
-.ui-drawer-body:has(> .own-time) { --soft: linear-gradient(180deg, transparent var(--space-2), #000 0, #000 calc(var(--space-2) + 6px), transparent 0, #000 var(--space-6), #000 calc(100% - var(--space-6)), transparent); }
+/* The time of the own turn stands between the title and the first group. */
+.own-time { display: grid; gap: var(--space-1); }
+.own-time-words { display: flex; justify-content: space-between; gap: var(--space-3); margin: 0; color: var(--text-soft); font-size: var(--text-13); line-height: var(--leading-title); }
+.own-time-words .is-urgent { color: var(--mark-bad); }
 .hud-section { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-3); }
 .hud-section:focus-visible { outline: 3px solid var(--focus); outline-offset: var(--space-3); border-radius: var(--radius-tag); }
 .hud-section > h3 { margin: 0; color: var(--text); font-family: var(--font-display); font-size: var(--text-17); font-weight: var(--weight-display); line-height: var(--leading-title); letter-spacing: var(--tracking-display); }

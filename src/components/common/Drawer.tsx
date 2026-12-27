@@ -10,6 +10,8 @@ interface Props {
   title: string;
   onClose: () => void;
   children: ReactNode;
+  /** Stands below the title while the rest scrolls, in the air that is there: nothing moves when it comes or goes. */
+  pinned?: ReactNode;
   /** Pinned to the bottom of the panel, outside the scrolling body. */
   footer?: ReactNode;
   /** Phone layout: full-width sheet from below instead of the panel on the right. */
@@ -21,7 +23,7 @@ const PULL_PX = 96;
 const FLICK = 600;
 
 /** Darker petrol pushed over the room: Menü, Abrechnung, Host-Steuerung. */
-export default function Drawer({ open, title, onClose, children, footer, sheet = false }: Props) {
+export default function Drawer({ open, title, onClose, children, pinned, footer, sheet = false }: Props) {
   const panelRef = useRef<HTMLElement>(null);
   const pull = useDragControls();
   const calm = useReducedMotion();
@@ -64,6 +66,7 @@ export default function Drawer({ open, title, onClose, children, footer, sheet =
               <h2 className="ui-drawer-title">{title}</h2>
               <IconButton icon="close" label="Schließen" hint="none" onClick={onClose} />
             </div>
+            {pinned && <div className="ui-drawer-pinned">{pinned}</div>}
             <div className="ui-drawer-body">{children}</div>
             {footer && <div className="ui-drawer-foot">{footer}</div>}
           </motion.section>

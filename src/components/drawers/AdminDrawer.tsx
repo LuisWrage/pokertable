@@ -86,8 +86,7 @@ export default function AdminDrawer({ open, onClose, state, myPlayerId, send, sh
 
   return (
     <>
-      <Drawer open={open} title="Host-Steuerung" onClose={() => (kick ? setKick(null) : onClose())} sheet={sheet}>
-        <OwnTime state={state} playerId={myPlayerId} />
+      <Drawer open={open} title="Host-Steuerung" onClose={() => (kick ? setKick(null) : onClose())} sheet={sheet} pinned={<OwnTime state={state} playerId={myPlayerId} />}>
         <section ref={inPanel} className="hud-section">
           <h3>Spiel</h3>
           <Button wide icon="play" aria-disabled={!between} onClick={() => between && send({ type: 'admin:startHand' })}>

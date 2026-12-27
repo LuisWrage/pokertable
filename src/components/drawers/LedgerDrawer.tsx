@@ -59,8 +59,7 @@ export default function LedgerDrawer({ open, onClose, state, me, send, onLeave, 
   return (
     <>
       {/* Escape closes what lies on top: the question first, then the menu. */}
-      <Drawer open={open} title="Menü" onClose={() => (ask ? setAsk(null) : onClose())} sheet={sheet}>
-        <OwnTime state={state} playerId={me?.playerId} />
+      <Drawer open={open} title="Menü" onClose={() => (ask ? setAsk(null) : onClose())} sheet={sheet} pinned={<OwnTime state={state} playerId={me?.playerId} />}>
         <MySeat
           state={state}
           me={me}
