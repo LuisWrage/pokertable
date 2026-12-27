@@ -219,7 +219,7 @@ export default function Seat({
           ) : (
             // Plain read-out: chips / BB is switched only at the top left. A click anywhere in the own name circle
             // falls through to the seat and opens the sticker menu.
-            <div className={`kyoto-player-stack tabular-nums${stackText.length >= 11 ? ' is-xlong' : stackText.length >= 9 ? ' is-long' : stackText.length >= 7 ? ' is-wide' : ''}`}>
+            <div className={`kyoto-player-stack tabular-nums${stackText.length >= 11 ? ' is-xlong' : stackText.length >= 9 ? ' is-long' : stackText.length >= 7 ? ' is-wide' : stackText.length === 6 ? ' is-mid' : ''}`}>
               <AmountText text={stackText} />
             </div>
           )}

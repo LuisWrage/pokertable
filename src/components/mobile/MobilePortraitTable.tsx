@@ -71,6 +71,7 @@ import MobileStickerBubble from './MobileStickerBubble';
 import { MobileStickerTrigger, type StickerRowHandle } from './MobileStickerRow';
 import PortraitOppCards from './PortraitOppCards';
 import { boardGeom, stickerSpot, toSlotLayout, useStageFit, useStageLift } from './portraitStage';
+import { WORDS_SHARE, stoolWords } from './stoolWords';
 
 /** Stage width (px) at which one chip unit (--s) is 1px. */
 const STAGE_REF_W = 450;
@@ -146,6 +147,9 @@ export default function MobilePortraitTable({
     airTop: (Math.max(0, g.table.top - SEAT_D / 2 - STAGE_AIR_TOP) * fit.w) / 100,
     topStool: ((Math.min(...slots.map(({ stool }) => stool.y)) - SEAT_D / 2) * fit.w) / 100,
   });
+  const seatD = Math.round((fit.w * SEAT_D) / 100);
+  const atRest = stoolWords(seatD);
+  const words = stoolWords(seatD * lift.scale);
   const BOARD_GEOM = useMemo(() => boardGeom(g), [g]);
   const POT_CENTER: CenterLayout = useMemo(
     () => ({
@@ -281,13 +285,19 @@ export default function MobilePortraitTable({
         className={`kyoto-stage is-portrait${g.roomy ? ' is-roomy' : ''}`}
         ref={stageRef}
         data-qa="portrait-table"
+        data-seat-lines={words.lines ?? undefined}
         style={{
           width: `${fit.w}px`,
           height: `${(fit.w * H) / 100}px`,
-          ...lift,
+          ...lift.style,
           ['--s' as string]: `${fit.w / STAGE_REF_W}px`,
           ['--type' as string]: Math.max(1, fit.w / PHONE_STAGE_W),
-          ['--seat-d' as string]: `${Math.round((fit.w * SEAT_D) / 100)}px`,
+          ['--seat-d' as string]: `${seatD}px`,
+          ['--seat-type' as string]: `${(seatD * WORDS_SHARE).toFixed(2)}px`,
+          ['--words-lift' as string]: words.lift.toFixed(4),
+          ['--words-rest' as string]: atRest.lines === 3 ? atRest.lift.toFixed(4) : 1,
+          ['--name-room' as string]: `${(words.room / lift.scale / words.lift).toFixed(1)}px`,
+          ['--name-room-between' as string]: `${(words.roomBetween / lift.scale / words.lift).toFixed(1)}px`,
           // Whole-pixel size and fan of the small opponent card backs: no subpixel shimmer.
           ['--opp-w' as string]: `${Math.round((fit.w * (g.roomy ? ROOMY_CARD_W : OPP_CARD_W)) / 100)}px`,
           ['--opp-fan' as string]: `${Math.round((fit.w * (g.roomy ? ROOMY_CARD_FAN : OPP_CARD_FAN)) / 100)}px`,

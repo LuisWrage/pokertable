@@ -25,7 +25,9 @@
 .is-mobile-landscape .kyoto-hero-bar { transition: opacity var(--dur-snap) var(--ease-out); }
 /* The open sticker line runs through the own stool there. */
 body:has(.kyoto-sticker-menu.is-open) .is-mobile-landscape .kyoto-hero-bar { opacity: 0; }
-.kyoto-hand-plate { display: inline-flex; align-items: baseline; gap: 0.35em; margin: 0; padding: 0; border: 0; border-radius: var(--radius-tag); background: none; color: var(--text); font-family: var(--font-ui); font-size: var(--text-17); font-weight: var(--weight-strong); line-height: var(--leading-title); white-space: nowrap; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.kyoto-hand-plate { position: relative; display: inline-flex; align-items: baseline; gap: 0.35em; margin: 0; padding: 0; border: 0; border-radius: var(--radius-tag); background: none; color: var(--text); font-family: var(--font-ui); font-size: var(--text-17); font-weight: var(--weight-strong); line-height: var(--leading-title); white-space: nowrap; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+/* One line of type, reached above and below it too, also while the upright table steps back (--unlift) */
+.kyoto-hand-plate::after { content: ''; position: absolute; inset: min(0px, (100% - var(--tap) * var(--unlift, 1)) / 2) 0; }
 .kyoto-hand-plate:focus-visible { outline: 3px solid var(--focus); outline-offset: 3px; }
 .kyoto-hand-sep { color: var(--text-soft); }
 
@@ -58,8 +60,10 @@ body:has(.kyoto-sticker-menu.is-open) .is-mobile-landscape .kyoto-hero-bar { opa
 }
 @media (max-width: 799px) {
   .is-mobile-landscape[data-top-stool] .hud-top-center { top: calc(env(safe-area-inset-top, 0px) + var(--tap)); }
-  .is-mobile-landscape[data-top-stool] main .kyoto-stage { transition: translate var(--dur-lift) var(--ease-lift); }
   .is-mobile-landscape[data-top-stool]:has(.hud-top-center > *) main .kyoto-stage { translate: 0 20px; }
+}
+@media (max-width: 799px) and (prefers-reduced-motion: no-preference) {
+  .is-mobile-landscape[data-top-stool] main .kyoto-stage { transition: translate var(--dur-lift) var(--ease-lift); }
 }
 /* On a phone it is low: 28 px with one line. */
 .m-room .hud-top-center { top: calc(max(var(--m-edge-top), env(safe-area-inset-top, 0px)) + var(--m-hud-h)); }

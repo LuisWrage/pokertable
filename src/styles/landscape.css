@@ -108,11 +108,6 @@
 .hud-room.is-mobile-landscape .kyoto-stage .kyoto-hand-plate { font-size: var(--text-13); }
 .hud-room .kyoto-stage .kyoto-hand-label { white-space: nowrap; }
 .hud-room .kyoto-stage .kyoto-hand-sep { display: none; }
-.hud-room.is-mobile-landscape .kyoto-stage .kyoto-hand-plate::after {
-  content: '';
-  position: absolute;
-  inset: -8px -6px;
-}
 
 /* Own folded pair: a finger-sized target on the small pile. */
 @media (pointer: coarse) {

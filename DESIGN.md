@@ -179,7 +179,8 @@ Knöpfe gleich groß; gelb ist die sichere Wahl („Hier bleiben“), der andere
 **Schublade** (`Drawer`): Petrol `--ground-deep`, Radius 20 an der offenen Seite, Gruppen durch Abstand und Überschrift getrennt, keine Kästen. Wo noch etwas
 kommt, läuft der Inhalt weich aus; am Anfang und am Ende steht er ganz da.
 
-**Meldung** (`Toast`): Elfenbein-Streifen mit Zeichen links, höchstens ein Satz, 5 Sekunden, ein fester Platz oben unter der Statuszeile. Sie liegt nie auf Karten, Board oder Tasten.
+**Meldung** (`Toast`): Elfenbein-Streifen mit Zeichen links, höchstens ein Satz, 5 Sekunden, ein fester Platz oben unter der Statuszeile. Sie liegt nie auf Karten, Board, Tasten
+oder einem Sitz: am Tisch steht sie neben dem obersten, hochkant tritt der Tisch darunter zurück.
 
 **Fortschritt** (`Progress`): bis zehn Schritte echte Felder in echter Zahl (2 von 5 = fünf Felder, zwei hell), darüber ein glatter Balken. Dahinter immer die Zahlen.
 
@@ -212,7 +213,8 @@ kommt, läuft der Inhalt weich aus; am Anfang und am Ende steht er ganz da.
 in Bordeaux mit hellem Holz. Der Boden ist ein ruhiges Petrol mit einer weichen Lampe über dem Tisch, ohne Muster.
 
 **Sitz.** Eine Elfenbein-Scheibe im Rand der Liga (oder Ahorn). Der Rand ist verdient und bleibt immer ganz sichtbar. Name 700 schmal, Stapel 600, beide im festen Verhältnis
-zum Kreis (luis, 24.12.), nie unter 11px, am Handy hochkant nie unter 12.
+zum Kreis (luis, 24.12.), nie unter 11px, am Handy hochkant nie unter 12. Wird der Kreis dafür zu klein, fällt eine Zeile weg (zuerst Host und Titel, dann der Stapel nach Fold)
+und der Name endet mit Auslassung; die Schrift wird nicht kleiner.
 - *Wartet:* ruhig, sonst nichts.
 - *Am Zug:* die Uhr wächst außen um den Rand: eine dunkle Spur, darauf **ein** dicker gelber Bogen, der gleichmäßig kürzer wird. Dazu die Sekunden in Hepta: beim
   Gegner auf einer kleinen gelben Marke oben auf der Spur, am eigenen Platz groß im Kreis an der Stelle des Namens. Name und Stapel springen dabei nicht. In den letzten 5
@@ -302,7 +304,7 @@ Flächen, Ecken bis 8px, heller Hauptknopf, rote, blaue und orange Aktionstasten
 | | Frühere Entscheidung | Jetzt |
 |---|---|---|
 | K1 | Schnellwahl zeigt Betrag und Anteil am Pot (23.12.) | bleibt; echte Bruchteile heißen ½ Pot, Pot |
-| K2 | Text im Sitz immer im selben Verhältnis (24.12.) | bleibt; größere Anteile, schmale Schrift, Untergrenze 11 |
+| K2 | Text im Sitz immer im selben Verhältnis (24.12.) | bleibt; größere Anteile, schmale Schrift, Untergrenze 11, hochkant 12 |
 | K3 | Grün ist die Farbe der Freunde (24.12.) | bleibt als Farbe von Zeichen, Wort und Punkt, nicht als Knopffläche in jeder Zeile |
 | K4 | Lobby ist ein Raum ohne Kästen (16.12.) | bleibt |
 | K5 | Karten rot und schwarz, vierfarbig wählbar (24.12.) | bleibt; Schwarz ist jetzt dunkle Tinte |

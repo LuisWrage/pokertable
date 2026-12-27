@@ -80,6 +80,8 @@
 .kyoto-stage .kyoto-seat.is-hero { pointer-events: auto; cursor: pointer; }
 /* Everybody else's seat opens the window of that player (social.css). */
 .kyoto-stage .kyoto-seat.can-open { pointer-events: auto; cursor: pointer; }
+/* A small seat is reached beside its rim too, also while the upright table steps back (--unlift). */
+.kyoto-stage .kyoto-seat[role='button']::before { content: ''; position: absolute; inset: min(0px, (100% - var(--tap) * var(--unlift, 1)) / 2); border-radius: 50%; }
 /* Chosen: a line along the rim. Under the pointer the same line, quiet. */
 .kyoto-stage .kyoto-seat.can-open::after,
 .kyoto-stage .kyoto-seat.is-hero::after {
