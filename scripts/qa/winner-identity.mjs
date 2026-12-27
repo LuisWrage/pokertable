@@ -40,7 +40,6 @@ try {
         const q = sel => [...document.querySelectorAll(sel)];
         const names = sel => q(sel).map(el => el.closest('[data-qa="seat"]').textContent);
         return { badges: names('[data-qa="winner"]'), rims: names('.kyoto-win-rim'),
-          calls: q('[data-kind="win"]').length,
           amounts: q('[data-qa="win-amount"],.kyoto-win-plus').map(el => el.textContent),
           positions: q('[data-qa="winner"]').map(el => el.closest('[data-qa="seat"]').getBoundingClientRect().toJSON()) };
       });
@@ -49,7 +48,6 @@ try {
       await shot(page, tag + '/' + size + '-seat' + (i ? 4 : 2));
       assert.equal(result.badges.length, 1);
       assert.match(result.badges[0], /Short/);
-      assert.equal(result.calls, 1);
       assert.deepEqual(result.amounts.map(v => v.replace(/[^0-9+]/g, '')), ['+1000']);
       assert.equal(result.rims.length, 1);
       assert.match(result.rims[0], /Short/);
@@ -60,7 +58,7 @@ try {
     assert.deepEqual([2, 4].map(i => room.state().seats[i].stack), [3000, 2000]);
     room.resend();
     await pages[1].waitForTimeout(150);
-    assert.equal(await pages[1].locator('[data-kind="win"]').count(), 1);
+    assert.equal(await pages[1].locator('.kyoto-win-plus').count(), 1);
     await pages[1].setViewportSize({ width: h, height: w });
     await settle(pages[1], 300);
     assert.match(await pages[1].locator('[data-qa="seat"].is-winner').innerText(), /Short/);

@@ -1,6 +1,6 @@
 /**
- * The own win after an opponent's: every frame of the second hand is watched, and at no moment may a red frame or the
- * name of a hand above the board show up. The first hand has to bring both.
+ * The own win after an opponent's: every frame of the second hand is watched, and at no moment may a red frame or a red
+ * name of a hand show up; the own hand is named in green. The first hand has to bring red frame and red name.
  *   node scripts/qa/own-win.mjs <WxH,...>
  */
 import { launch, openPage, MockRoom, BASE, defaultPolicy, riggedDeck, settle } from './harness.mjs';
@@ -11,13 +11,14 @@ const FLUSH = ['AH', '3H'];
 const PAIR = ['KD', 'QC'];
 const THIRD = ['3D', '3C'];
 
-/** Notes per hand how many frames showed the red frame or the name, and whether the own win was marked. */
+/** Notes per hand how many frames showed the red frame, the red name and the green name of the own hand. */
 const WATCH = () => {
-  window.seen = { red: 0, name: 0, frames: 0 };
+  window.seen = { red: 0, name: 0, own: 0, frames: 0 };
   const look = () => {
     window.seen.frames += 1;
     if (document.querySelector('.is-sd-opp, .is-sd-both')) window.seen.red += 1;
-    if (document.querySelector('[data-qa="winning-hand"]')) window.seen.name += 1;
+    if (document.querySelector('[data-qa="winning-hand"]:not(.is-own)')) window.seen.name += 1;
+    if (document.querySelector('[data-qa="winning-hand"].is-own')) window.seen.own += 1;
     requestAnimationFrame(look);
   };
   look();
@@ -53,13 +54,13 @@ async function play([w, h]) {
     if (paid?.join() !== room.state().seats[winner].playerId) said.push(`the cards should let seat ${winner} win`);
     await page.locator('[data-qa="winner"]').first().waitFor({ timeout: 20000 });
     await settle(page, 1200);
-    const { red, name, frames } = await page.evaluate(() => window.seen);
-    if (winner ? !red || !name : red || name) said.push(`seat ${winner} wins: red in ${red}, a name in ${name} of ${frames} frames`);
+    const { red, name, own, frames } = await page.evaluate(() => window.seen);
+    if (winner ? !red || !name || own : red || name || !own) said.push(`seat ${winner} wins: red in ${red}, a red name in ${name}, a green one in ${own} of ${frames} frames`);
     if (winner) {
       for (const end = Date.now() + 15000; room.state().handId === handId && Date.now() < end; ) { await room.advance(500); await page.waitForTimeout(100); }
       // The marks of the hand before are gone before the count starts again.
       await page.waitForFunction(() => !document.querySelector('.is-sd-opp, .is-sd-both, [data-qa="winning-hand"]'), null, { timeout: 5000 });
-      await page.evaluate(() => Object.assign(window.seen, { red: 0, name: 0, frames: 0 }));
+      await page.evaluate(() => Object.assign(window.seen, { red: 0, name: 0, own: 0, frames: 0 }));
     }
   }
   said.push(...page.errors);

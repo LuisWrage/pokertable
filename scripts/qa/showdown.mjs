@@ -96,14 +96,13 @@ for (const [w, h] of sizes) {
   const last = (f) => { let t = null; for (const fr of frames) if (f(fr)) t = fr.t; return t; };
   const tl = {
     frames: frames.length,
-    callShown: first((f) => f.callouts.includes('Call')),
-    callGone: last((f) => f.callouts.includes('Call')),
+    callShown: first((f) => f.callouts.some((text) => text.startsWith('Call'))),
+    callGone: last((f) => f.callouts.some((text) => text.startsWith('Call'))),
     betsGone: first((f) => f.bets.length === 0),
     flightFirst: first((f) => f.flights.length > 0),
     flightLast: last((f) => f.flights.length > 0),
     cardsShown: first((f) => f.oppFaces > 0 || f.shown > 0),
     winnerMark: first((f) => f.winner > 0),
-    winCallout: first((f) => f.callouts.includes('WIN')),
     winAmount: first((f) => f.winAmt.length > 0),
     winnerLine: first((f) => f.line.length > 0),
     stacksFinal: first((f) => f.stacks.some((s) => s.replace(/\D/g, '') === '2040')),

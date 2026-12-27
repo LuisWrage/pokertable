@@ -127,8 +127,8 @@ for (const [w, h] of sizes) {
     await touch('touchEnd');
     await settle(page, 400);
   };
-  const third = await page.evaluate(() => document.querySelectorAll('[data-qa="sticker-circle"]').length);
-  check(third === 0, `${id} the row is gone after sending`);
+  const gone = await page.waitForFunction(() => !document.querySelector('[data-qa="sticker-circle"]'), null, { timeout: 500 }).then(() => true, () => false);
+  check(gone, `${id} the row is gone after sending`);
   let n0 = count().length;
   await slide(3);
   check(count().length === n0 + 1 && count().at(-1).emojiId === 'cool', `${id} press and slide sends the sticker under the finger (${count().at(-1)?.emojiId})`);

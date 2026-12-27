@@ -110,7 +110,7 @@ for (const [w, h] of sizes) {
     turn: first((f) => boardN(f) >= 4),
     river: first((f) => boardN(f) >= 5),
     callShown: first((f) => f.callouts.some((c) => /Call|All-In/i.test(c))),
-    winnerMark: first((f) => f.winner > 0 || f.winCards > 0 || f.callouts.includes('WIN')),
+    winnerMark: first((f) => f.winner > 0 || f.winCards > 0),
     winnerLine: first((f) => f.line.length > 0),
     handName: first((f) => f.tags.some((t) => /Paar|Karte|Hoch/i.test(t))),
     paid: first((f) => f.stacks.includes('4000')),

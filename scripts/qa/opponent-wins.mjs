@@ -22,7 +22,7 @@ const LOOK = () => {
   const box = (el) => { const r = el.getBoundingClientRect(); return { l: r.left, t: r.top, r: r.right, b: r.bottom }; };
   const seen = (el) => el.checkVisibility({ opacityProperty: true, visibilityProperty: true }) && el.getBoundingClientRect().width > 0;
   const cards = [...document.querySelectorAll('.is-winning-card')].filter(seen);
-  const red = getComputedStyle(document.documentElement).getPropertyValue('--signal-showdown').trim();
+  const red = getComputedStyle(document.documentElement).getPropertyValue('--bad-face').trim();
   const [r, g, b] = [1, 3, 5].map((i) => parseInt(red.slice(i, i + 2), 16));
   const framed = (c) => getComputedStyle(c.querySelector('.kyoto-card:not(.kyoto-card-back)')).boxShadow.includes(`rgb(${r}, ${g}, ${b})`);
   const name = document.querySelector('[data-qa="winning-hand"]');

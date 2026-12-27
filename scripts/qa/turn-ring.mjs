@@ -1,8 +1,8 @@
 /**
  * The turn ring runs exactly around the stool (luis, 2026-12-24: "da ist so eine kleine Lücke, weil der irgendwie
  * nicht ganz mittig ist"). Every stool of the table is put on the clock, painted once alone and once with the ring
- * alone, and the two middles are compared on the finished pixels. Then both together, with the ring at its narrowest
- * and at its widest breath: no dark pixel may lie between rim and ring.
+ * alone, and the two middles are compared on the finished pixels. Then both together: the track of the clock starts
+ * where the rim ends, no floor may show between them.
  *   node scripts/qa/turn-ring.mjs [WxH@DPR,...] [seats]
  */
 import sharp from 'sharp';
@@ -69,11 +69,9 @@ for (const [w, h, dpr = 1] of runs) {
       html, body { background: #000 !important; }
       body * { visibility: hidden !important; }
       .kyoto-stool-img, .kyoto-stool-img *, .kyoto-timer-ring, .kyoto-timer-ring * { visibility: visible !important; }
-      .kyoto-timer-breath { animation: none !important; }
-      .kyoto-timer-ring circle { stroke: #f0f !important; }
-      .kyoto-timer-ring { filter: none !important; }
+      .kyoto-stool-veil, .kyoto-stool-face { visibility: hidden !important; }
+      .kyoto-timer-ring circle { stroke: #f0f !important; stroke-dashoffset: 0 !important; }
       body.only-stool .kyoto-timer-ring circle { stroke: transparent !important; }
-      body.wide .kyoto-timer-breath { transform: scale(1.018); }
       body.only-ring .kyoto-stool-img image { opacity: 0; }
     </style>`);
     for (const el of document.querySelectorAll('.kyoto-stool-img')) el.firstElementChild.setAttribute('href', green);
@@ -89,7 +87,7 @@ for (const [w, h, dpr = 1] of runs) {
   };
   const stools = await part('only-stool');
   const rings = await part('only-ring');
-  const both = [await part('narrow'), await part('wide')];
+  const both = await part('together');
   let worst = 0; let low = 255; const all = [];
   for (const b of boxes) {
     const at = { left: Math.max(0, Math.floor((b.x - 1) * dpr)), top: Math.max(0, Math.floor((b.y - 1) * dpr)) };
@@ -99,7 +97,7 @@ for (const [w, h, dpr = 1] of runs) {
     const off = Math.hypot(ring.x - stool.x, ring.y - stool.y);
     all.push(`${(ring.x - stool.x).toFixed(2)}/${(ring.y - stool.y).toFixed(2)}`);
     worst = Math.max(worst, off);
-    for (const png of both) low = Math.min(low, await darkest(await sharp(png).extract(area).png().toBuffer(), stool, (b.w * dpr) / 116));
+    low = Math.min(low, await darkest(await sharp(both).extract(area).png().toBuffer(), stool, (b.w * dpr) / 124));
   }
   const ok = boxes.length === seats && worst <= LIMIT && low >= LIT;
   const line = `${w}x${h}@${dpr} ring and stool share one middle, worst ${worst.toFixed(2)} px, darkest spot between them ${low} [${all.join(' ')}]`;

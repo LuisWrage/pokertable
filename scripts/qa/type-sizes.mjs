@@ -33,12 +33,14 @@ async function collect(page) {
       range.selectNodeContents(n);
       const r = range.getBoundingClientRect();
       if (r.width < 1 || r.height < 1 || cs.visibility === 'hidden') continue;
+      // The letters themselves, without the air of the line above capitals and below the baseline.
+      const px = parseFloat(cs.fontSize);
       let op = 1;
       for (let e = el; e && e !== document.body; e = e.parentElement) op *= Number(getComputedStyle(e).opacity);
       if (op < 0.2) continue;
       if (el.closest('.kyoto-sr-only')) continue;
       if (el.closest('[aria-hidden="true"]') && !el.closest('.kyoto-seat-body, .kyoto-bet-amount')) continue;
-      out.push({ cls: (el.className.toString().split(' ')[0] || el.tagName), text: n.textContent.trim().slice(0, 18), px: parseFloat(cs.fontSize), onStool: !!el.closest('.kyoto-stool-text'), color: cs.color, op, box: { x: r.left, y: r.top, w: r.width, h: r.height } });
+      out.push({ cls: (el.className.toString().split(' ')[0] || el.tagName), text: n.textContent.trim().slice(0, 18), px, onStool: !!el.closest('.kyoto-stool-text'), color: cs.color, op, box: { x: r.left, y: (r.top + r.bottom) / 2 - px * 0.38, w: r.width, h: px * 0.76 } });
     }
     return out;
   });

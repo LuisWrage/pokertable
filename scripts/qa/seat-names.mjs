@@ -1,5 +1,5 @@
 /**
- * Name, stack and state line stay inside the dark disc of their stool, in every window and at every browser zoom
+ * Name, stack and state line stay on the ivory disc of their stool, in every window and at every browser zoom
  * (a zoomed page is a smaller window to the browser), and the type keeps one share of the stool's width per layout.
  *   node scripts/qa/seat-names.mjs [WxH[f],...] [seats,...] [tag]        f: a mouse, as on a zoomed desktop page
  */
@@ -11,8 +11,8 @@ const arg = (i, all) => (!process.argv[i] || process.argv[i] === 'all' ? all : p
 const sizes = arg(2, SIZES).split(',').map((s) => ({ w: parseInt(s, 10), h: parseInt(s.split('x')[1], 10), mouse: s.endsWith('f') }));
 const counts = arg(3, '6,9').split(',').map(Number);
 const tag = process.argv[4] ?? 'seat-names';
-/** Where the wood of stool-topdown.webp begins, as a share of its radius. */
-const DISC = 0.8;
+/** Where the ivory face ends and the rim begins, as a share of the radius of the stool. */
+const DISC = 0.835;
 const NAMES = ['Wolfgang Amadeus', 'MMMMMMMMMMMMMMMM', 'Dr. Friederike W.', 'Jo', 'Maximilian-Alexan', 'Benedikt', 'Li', 'Kenji'].map((n) => n.slice(0, 16));
 /** Everything a stool can carry besides a name: a line above it, a line below it, the longest numbers. */
 const EXTRAS = [
