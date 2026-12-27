@@ -208,7 +208,7 @@ export default function CompetitiveSummaryModal({ summary, position, onClose }: 
               <dd className="lc-num">{fmtInt(summary.bankrollAfter)}</dd>
             </div>
             <div>
-              <dt>Gespielte Hände</dt>
+              <dt>Hände</dt>
               <dd>
                 <span className="lc-num">{s.activeHandsPlayed}</span>
                 <span className="lc-num lc-result-hands-of">/{s.requiredActiveHands}</span>
