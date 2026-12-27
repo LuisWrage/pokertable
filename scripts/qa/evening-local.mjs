@@ -60,7 +60,7 @@ const leave = async (page) => {
 };
 await leave(luis);
 check(/Hände$/.test(await luis.locator('.evening-head p').innerText()), `leaving shows the evening: ${await luis.locator('.evening-head').innerText()}`);
-check((await luis.locator('.evening-rows li').count()) === 2 && (await luis.locator('.is-me .evening-name').innerText()) === 'Luis', 'with everybody and the own row');
+check((await luis.locator('.evening-rows li').count()) === 2 && (await luis.locator('.is-own .ui-row-name').innerText()) === 'Luis', 'with everybody and the own row');
 await shot(luis, `evening-local/recap-${sizes[0]}`);
 await mara.locator('[data-qa="waiting-look-back"]').click();
 await mara.waitForSelector('[data-qa="evening"]');

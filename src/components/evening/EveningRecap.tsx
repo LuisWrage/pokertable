@@ -74,7 +74,7 @@ export default function EveningRecap({ recap, me, next, over, tournament, onNext
               <span className="evening-place num">{row.place}</span>
               <Avatar name={row.name} size={32} />
               <span className="ui-row-text">
-                <span className="ui-row-name evening-name">{row.name}</span>
+                <span className="ui-row-name">{row.name}</span>
               </span>
               {row.net !== null && <span className={`evening-net num${row.net > 0 ? ' is-pos' : row.net < 0 ? ' is-neg' : ''}`}>{fmtSigned(row.net)}</span>}
             </li>

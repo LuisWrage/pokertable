@@ -45,7 +45,6 @@ const picture = async (page, name) => {
 };
 const create = async (page) => {
   await page.goto(APP);
-  await page.getByText('Casual', { exact: true }).first().click();
   await page.getByText('Tisch erstellen').first().click();
   await page.locator('[data-qa="game-tournament"]').click();
   await picture(page, 'form');

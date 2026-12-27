@@ -29,7 +29,6 @@ const picture = async (page, name) => {
 };
 
 const host = await visit('/');
-await host.getByText('Casual', { exact: true }).first().click();
 await host.getByText('Tisch erstellen').first().click();
 await host.locator('[data-qa="start-later"]').click();
 await host.locator('#setup-host').fill('Luis');

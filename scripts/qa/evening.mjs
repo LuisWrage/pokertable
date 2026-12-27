@@ -12,7 +12,7 @@ const check = (ok, what) => {
   console.log(`${ok ? 'ok  ' : 'FAIL'} ${what}`);
 };
 /** Buttons a finger would miss, and texts that run out of their box or sideways off the screen. */
-const cramped = (scope) => [...document.querySelectorAll(`${scope} button, ${scope} p, ${scope} h2, ${scope} .evening-name`)].flatMap((el) => {
+const cramped = (scope) => [...document.querySelectorAll(`${scope} button, ${scope} p, ${scope} h2, ${scope} .ui-row-name`)].flatMap((el) => {
   const r = el.getBoundingClientRect();
   if (!r.width) return [];
   const out = [];
