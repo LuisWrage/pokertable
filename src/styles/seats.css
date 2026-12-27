@@ -173,8 +173,9 @@
 }
 .kyoto-stage .kyoto-seat-finish[data-finish="frame_indigo_ink"] { border-color: var(--ink-face); }
 .kyoto-stage .kyoto-seat-finish[data-finish="frame_weekpass_gold"] { border-color: var(--now-edge); }
-/* Worn badge: pinned on the rim, upper right. The clock runs behind it. */
-.kyoto-stage .kyoto-seat-badge { position: absolute; z-index: 1; right: -4%; top: -4%; width: 32%; height: 32%; pointer-events: none; }
+/* Worn badge: hangs on the outer edge of the rim, upper right between the seconds of an opponent and the hole cards, so
+   the rim of the league stays in sight. The clock runs behind it. */
+.kyoto-stage .kyoto-seat-badge { position: absolute; z-index: 1; left: 91.5%; top: 4%; width: 36%; height: 36%; translate: -50% -50%; pointer-events: none; }
 /* Bot seat: a spectator can take it over. */
 .kyoto-stage .kyoto-seat.can-take { cursor: pointer; pointer-events: auto; }
 .kyoto-stage .kyoto-takeover-hint {
