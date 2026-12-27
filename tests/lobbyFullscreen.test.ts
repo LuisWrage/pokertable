@@ -313,7 +313,8 @@ describe('Atelier (equip phase, luis 2026-12-21)', () => {
     }
     expect(html).not.toContain('<s>');
     expect(html).toContain('role="radiogroup"');
-    expect(html).not.toContain('<svg');
+    // Pieces are pictures, never drawn icons. Only the switch below the shelves has one, its check.
+    expect(html.replace(/<button[^>]*role="switch".*?<\/button>/g, '')).not.toContain('<svg');
   });
 
   it('stages decks only from real card backs that exist in public/assets', () => {

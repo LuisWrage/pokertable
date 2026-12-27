@@ -3,12 +3,14 @@
   "entry": [
     "src/main.tsx",
     "src/platform/ios/*.ts",
+    "preview/bausteine.tsx",
     "party/pokerTable.ts",
     "scripts/**/*.{mjs,ts,cjs}",
     "tests/**/*.test.ts"
   ],
   "project": [
     "src/**/*.{ts,tsx}",
+    "preview/*.tsx",
     "shared/**/*.ts",
     "party/**/*.ts",
     "worker/**/*.ts",

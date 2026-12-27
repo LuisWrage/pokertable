@@ -1,6 +1,9 @@
 import { useRef, type ReactNode } from 'react';
-import { AnimatePresence, motion } from 'framer-motion';
+import { AnimatePresence, motion, useDragControls } from 'framer-motion';
 import { useDialog } from '../../hooks/useDialog';
+import { useReducedMotion } from '../../hooks/useReducedMotion';
+import IconButton from '../ui/IconButton';
+import { DUR, EASE } from '../ui/motion';
 
 interface Props {
   open: boolean;
@@ -9,47 +12,60 @@ interface Props {
   children: ReactNode;
   /** Pinned to the bottom of the panel, outside the scrolling body. */
   footer?: ReactNode;
-  /** Phone layout: full-width bottom sheet (slides up) instead of the right side panel. */
+  /** Phone layout: full-width sheet from below instead of the panel on the right. */
   sheet?: boolean;
 }
 
+/** Pulled down this far, or flicked this fast (px/s), the sheet closes. */
+const PULL_PX = 96;
+const FLICK = 600;
+
+/** Darker petrol pushed over the room: Menü, Abrechnung, Host-Steuerung. */
 export default function Drawer({ open, title, onClose, children, footer, sheet = false }: Props) {
   const panelRef = useRef<HTMLElement>(null);
+  const pull = useDragControls();
+  const calm = useReducedMotion();
   useDialog(panelRef, open, onClose);
 
+  const away = calm ? { opacity: 0 } : sheet ? { y: '100%' } : { x: '100%' };
+  const here = calm ? { opacity: 1 } : sheet ? { y: 0 } : { x: 0 };
   return (
     <AnimatePresence>
       {open && (
         <>
           <motion.div
-            className="hud-drawer-scrim"
+            className="ui-scrim is-drawer"
             initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
+            animate={{ opacity: 1, transition: { duration: DUR.enter, ease: EASE.out } }}
+            exit={{ opacity: 0, transition: { duration: DUR.enter, ease: EASE.in } }}
             onClick={onClose}
           />
           <motion.aside
-            className={`hud-drawer kyoto-drawer-panel${sheet ? ' is-sheet' : ''}`}
+            className={`ui-drawer on-deep kyoto-drawer-panel${sheet ? ' is-sheet' : ''}`}
             ref={panelRef}
             tabIndex={-1}
             role="dialog"
             aria-modal="true"
             aria-label={title}
-            initial={sheet ? { y: '100%' } : { x: '100%' }}
-            animate={sheet ? { y: 0 } : { x: 0 }}
-            exit={sheet ? { y: '100%' } : { x: '100%' }}
-            transition={{ type: 'tween', duration: 0.26, ease: [0.22, 1, 0.36, 1] }}
+            initial={away}
+            animate={{ ...here, transition: { duration: calm ? DUR.calm : DUR.move, ease: EASE.out } }}
+            exit={{ ...away, transition: { duration: calm ? DUR.calm : DUR.enter, ease: EASE.in } }}
+            drag={sheet ? 'y' : false}
+            dragControls={pull}
+            dragListener={false}
+            dragConstraints={{ top: 0, bottom: 0 }}
+            dragElastic={{ top: 0, bottom: 1 }}
+            onDragEnd={(_, { offset, velocity }) => {
+              if (offset.y > PULL_PX || velocity.y > FLICK) onClose();
+            }}
           >
-            <header className="hud-drawer-head">
-              <h2 className="kd-title">{title}</h2>
-              <button type="button" className="kd-close" aria-label="Schließen" onClick={onClose}>
-                <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true">
-                  <path d="M3.5 3.5l9 9M12.5 3.5l-9 9" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
-                </svg>
-              </button>
+            {sheet && <div className="ui-drawer-grip" aria-hidden="true" onPointerDown={(e) => pull.start(e)} />}
+            <header className="ui-drawer-head">
+              <h2 className="ui-drawer-title">{title}</h2>
+              <IconButton icon="close" label="Schließen" hint="none" onClick={onClose} />
             </header>
-            <div className="hud-drawer-body">{children}</div>
-            {footer && <footer className="kyoto-drawer-foot">{footer}</footer>}
+            <div className="ui-drawer-body">{children}</div>
+            {footer && <footer className="ui-drawer-foot">{footer}</footer>}
           </motion.aside>
         </>
       )}

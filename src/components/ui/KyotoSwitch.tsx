@@ -1,5 +1,6 @@
 import { useId, type ReactNode } from 'react';
 import { soundEngine } from '../../audio/soundEngine';
+import Icon from './Icon';
 
 interface SwitchProps {
   checked: boolean;
@@ -14,9 +15,8 @@ interface SwitchProps {
 }
 
 /**
- * Tactile capsule switch (44 x 26, concentric 22px thumb, 2px inset).
- * A native <button role="switch"> so Space and Enter toggle it without extra key handling.
- * Pressing stretches the thumb to 26px; releasing glides it across and lets it settle round again.
+ * A groove with a round ivory knob that springs across; on is mint green with a check, so it is not the colour alone
+ * that says so. A native <button role="switch">: Space and Enter toggle it without extra key handling.
  */
 export function KyotoSwitch({
   checked,
@@ -40,6 +40,9 @@ export function KyotoSwitch({
       }}
       {...aria}
     >
+      <span className="kyoto-switch-mark" aria-hidden>
+        <Icon name="check" size={16} />
+      </span>
       <span className="kyoto-switch-thumb" aria-hidden />
     </button>
   );
@@ -55,10 +58,7 @@ interface RowProps {
   disabled?: boolean;
 }
 
-/**
- * A full settings row: the whole surface is clickable and passes its press state on to the switch,
- * so the thumb stretches wherever the row is held down.
- */
+/** A line of the settings: the word on the left, the switch on the right, the whole line is the target. */
 export function KyotoSwitchRow({ checked, onChange, label, note, id, disabled = false }: RowProps) {
   const autoId = useId();
   const switchId = id ?? `kyoto-switch-${autoId}`;

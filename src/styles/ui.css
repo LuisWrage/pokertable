@@ -1,0 +1,598 @@
+/* The components of src/components/ui/ (DESIGN.md 9), each one here once with all its states. Colours come as roles, so
+   the same component stands on the floor, in a drawer and on ivory. `data-state` holds a state still for a picture
+   (preview/bausteine.html). All of them side by side: `npm run dev`, then /preview/bausteine.html. */
+
+.on-ivory { color: var(--text); }
+
+/* The ring of the keyboard, the same everywhere */
+:is(.ui-btn, .ui-tool, .ui-toggle, .kyoto-switch, .ui-toast-line, .ui-slider):is(:focus-visible, [data-state='focus']) { outline: 3px solid var(--focus); outline-offset: 3px; }
+
+/* ---------- Type ---------- */
+/* One title per view, headings of groups, a smaller heading inside a group */
+.ui-title,
+.ui-heading,
+.ui-subheading { margin: 0; color: var(--text); font-family: var(--font-display); font-weight: var(--weight-display); line-height: var(--leading-title); letter-spacing: var(--tracking-display); text-wrap: balance; }
+.ui-title { font-size: var(--text-24); }
+.ui-heading { font-size: var(--text-20); }
+.ui-subheading { font-size: var(--text-17); }
+@media (min-width: 640px) {
+  .ui-title { font-size: var(--text-30); }
+}
+.ui-text { margin: 0; max-width: var(--read-w); color: var(--text); text-wrap: pretty; }
+.ui-text.is-soft { color: var(--text-soft); }
+
+/* ---------- Button: an edge below, a lid on it ----------
+   The lid sinks by the thickness of the edge and covers it exactly. The element that is hit never moves. */
+.ui-btn {
+  --face: var(--fill);
+  --face-hover: var(--fill-hover);
+  --edge: var(--fill-edge);
+  --on: var(--text);
+  --thick: var(--thick-side);
+  --lid: var(--key-m);
+  --pad: var(--space-5);
+  position: relative;
+  /* Where a row stretches the button, the lid grows with it. */
+  display: inline-grid;
+  flex: none;
+  margin: 0;
+  padding: 0 0 var(--thick);
+  border: 0;
+  border-radius: var(--radius-key);
+  background: none;
+  color: var(--on);
+  font-family: var(--font-ui);
+  font-size: var(--text-15);
+  font-weight: var(--weight-key);
+  line-height: var(--leading-flat);
+  text-align: center;
+  text-decoration: none;
+  white-space: nowrap;
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+.ui-btn::before { content: ''; position: absolute; inset: var(--thick) 0 0; border-radius: inherit; background: var(--edge); }
+.ui-btn-lid {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  min-height: var(--lid);
+  padding: 0 var(--pad);
+  border-radius: inherit;
+  background: var(--face);
+  transition: transform var(--dur-release) var(--ease-spring), background-color var(--dur-snap) var(--ease-out);
+}
+.ui-btn-label { min-width: 0; }
+.ui-btn.is-s { --lid: var(--key-s); --pad: var(--space-4); }
+.ui-btn.is-l { --lid: var(--key-l); --pad: var(--space-6); font-size: var(--text-17); }
+.ui-btn.is-wide { display: grid; width: 100%; }
+.ui-btn.is-wide .ui-btn-label { white-space: normal; text-wrap: balance; line-height: var(--leading-title); }
+
+.ui-btn.is-main { --face: var(--now); --face-hover: var(--now-hover); --edge: var(--now-edge); --on: var(--ink); --thick: var(--thick-main); }
+.ui-btn.is-quiet { --face: var(--quiet); --face-hover: var(--quiet-hover); --edge: var(--quiet-edge); --thick: var(--thick-quiet); }
+/* Green is the colour of friends (luis, 2026-12-24): sign and word, on the darker lid, where mint is easy to read */
+.ui-btn.is-friend { --face: var(--quiet); --face-hover: var(--quiet-hover); --edge: var(--quiet-edge); --on: var(--mark-good); }
+.ui-btn.is-danger { --face: var(--bad-face); --face-hover: var(--bad-face-hover); --edge: var(--bad-edge); --on: var(--ivory-paper); }
+
+.ui-btn[data-state='hover'] .ui-btn-lid { background: var(--face-hover); }
+@media (hover: hover) {
+  .ui-btn:hover .ui-btn-lid { background: var(--face-hover); }
+}
+.ui-btn:is(:active, [data-state='pressed']) .ui-btn-lid { transform: translateY(var(--thick)); transition: transform var(--dur-press) linear; }
+
+/* Switched off: flat, without an edge. Its place stays the same size. */
+.ui-btn:is(:disabled, [aria-disabled='true']:not(.is-loading)) { --on: var(--text-off); cursor: default; }
+.ui-btn:is(:disabled, [aria-disabled='true']:not(.is-loading))::before { visibility: hidden; }
+.ui-btn:is(:disabled, [aria-disabled='true']:not(.is-loading)) .ui-btn-lid { background: var(--fill-off); transform: none; }
+
+/* On its way: the small rim takes its room from the padding, the button keeps its width. */
+.ui-btn.is-loading { cursor: progress; }
+.ui-btn.is-loading .ui-btn-lid { transform: none; }
+.ui-btn.is-loading:not(.has-icon) .ui-btn-lid { padding: 0 calc(var(--pad) - var(--space-3)); }
+.ui-btn.is-s.is-loading:not(.has-icon) .ui-btn-lid { gap: var(--space-1); padding: 0 calc(var(--pad) - var(--space-2) - var(--space-half)); }
+
+/* The word above, the number below it and larger */
+.ui-btn.has-amount .ui-btn-label { display: grid; justify-items: center; gap: var(--space-1); }
+.ui-btn-word { font-size: var(--text-13); }
+.ui-btn-amount { font-family: var(--font-display); font-size: var(--text-17); font-weight: var(--weight-display); font-variant-numeric: tabular-nums lining-nums; }
+.ui-btn.is-l .ui-btn-word { font-size: var(--text-15); }
+.ui-btn.is-l .ui-btn-amount { font-size: var(--text-24); letter-spacing: var(--tracking-display); }
+.ui-btn.is-display .ui-btn-label { font-family: var(--font-display); font-weight: var(--weight-display); }
+.ui-btn.is-l.is-display:not(.has-amount) { font-size: var(--text-20); }
+
+/* A way out of a sentence: no surface */
+.ui-btn.is-text,
+.ui-btn.is-text.is-s,
+.ui-btn.is-text.is-l { --pad: 0px; --thick: 0px; border-radius: var(--radius-tag); font-weight: var(--weight-strong); }
+.ui-btn.is-text::before { content: none; }
+.ui-btn.is-text .ui-btn-lid,
+.ui-btn.is-text:is(:disabled, [aria-disabled='true']:not(.is-loading)) .ui-btn-lid { background: none; }
+.ui-btn.is-text .ui-btn-label { text-decoration: underline transparent; text-underline-offset: 0.3em; text-decoration-thickness: 2px; transition: text-decoration-color var(--dur-snap) var(--ease-out); }
+.ui-btn.is-text:is(:active, [data-state='hover'], [data-state='pressed']) .ui-btn-label { text-decoration-color: currentColor; }
+/* No padding to take the room from: here the rim stands in the place of the word. */
+.ui-btn.is-text.is-loading:not(.has-icon) .ui-btn-lid { padding: 0; }
+.ui-btn.is-text.is-loading:not(.has-icon) .ui-rim { position: absolute; }
+.ui-btn.is-text.is-loading:not(.has-icon) .ui-btn-label { opacity: 0; }
+@media (hover: hover) {
+  .ui-btn.is-text:not(:disabled):hover .ui-btn-label { text-decoration-color: currentColor; }
+}
+@media (pointer: coarse) {
+  .ui-btn.is-s { --lid: var(--key-m); }
+}
+
+/* Buttons that belong together: equally wide, side by side; below each other where the words need the room */
+.ui-actions { display: flex; flex-wrap: wrap; align-items: flex-start; gap: var(--space-3); }
+.ui-actions > * { flex: 1 1 0; min-width: max-content; }
+.ui-actions > .ui-btn { --pad: var(--space-3); }
+
+/* ---------- Tool: an icon without a surface ---------- */
+.ui-tool {
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: var(--tap);
+  height: var(--tap);
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-key);
+  background: transparent;
+  color: var(--text);
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+  transition: background-color var(--dur-snap) var(--ease-out);
+}
+.ui-tool .ui-icon { transition: transform var(--dur-release) var(--ease-spring); }
+.ui-tool:is(:active, [aria-pressed='true'], [aria-expanded='true'], [data-state='hover'], [data-state='pressed']) { background: var(--wash); }
+.ui-tool:is(:active, [data-state='pressed']) .ui-icon { transform: scale(0.9); transition: transform var(--dur-press) linear; }
+.ui-tool:disabled { background: none; color: var(--text-off); cursor: default; }
+@media (hover: hover) {
+  .ui-tool:not(:disabled):hover { background: var(--wash); }
+}
+/* What the tool does, once the mouse has rested on it for a moment, or as soon as the keyboard is there */
+.ui-hint {
+  position: absolute;
+  z-index: 3;
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-stone);
+  background: var(--ground-edge);
+  color: var(--ivory);
+  font-size: var(--text-13);
+  font-weight: var(--weight-strong);
+  line-height: var(--leading-flat);
+  white-space: nowrap;
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transition: opacity var(--dur-leave) var(--ease-in), visibility 0s var(--dur-leave);
+}
+.ui-hint.is-below { top: calc(100% + var(--space-1)); }
+.ui-hint.is-above { bottom: calc(100% + var(--space-1)); }
+.ui-hint.is-left { right: calc(100% + var(--space-1)); }
+.ui-tool:is(:focus-visible, [data-state='hover']) .ui-hint { opacity: 1; visibility: visible; transition: opacity var(--dur-enter) var(--ease-out); }
+@media (hover: hover) {
+  .ui-tool:hover .ui-hint { opacity: 1; visibility: visible; transition: opacity var(--dur-enter) var(--ease-out) var(--dur-move); }
+}
+
+.ui-icon { display: block; flex: none; overflow: visible; }
+
+/* ---------- Groove with a stone: a choice, and the main navigation ---------- */
+.ui-groove {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  padding: var(--space-1);
+  border-radius: var(--radius-key);
+  background: var(--recess);
+  box-shadow: inset 0 var(--depth) 0 var(--recess-edge);
+}
+.ui-cell {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-half);
+  flex: 1 1 0;
+  min-width: 0;
+  min-height: 40px;
+  margin: 0;
+  /* The face of the stone ends above its edge: the word stands in the middle of the face. */
+  padding: 0 var(--space-2) var(--thick-quiet);
+  border: 0;
+  border-radius: var(--radius-stone);
+  background: none;
+  color: var(--text-soft);
+  font-family: var(--font-ui);
+  font-size: var(--text-15);
+  font-weight: var(--weight-strong);
+  line-height: var(--leading-flat);
+  white-space: nowrap;
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+  transition: color var(--dur-snap) var(--ease-out);
+}
+/* The groove above and below belongs to the cell: 48 to hit. */
+.ui-cell::after { content: ''; position: absolute; inset: calc(-1 * var(--space-1)) 0; }
+.ui-stone { position: absolute; z-index: -1; inset: 0 0 var(--thick-quiet); border-radius: var(--radius-stone); background: var(--stone); box-shadow: 0 var(--thick-quiet) 0 var(--stone-edge); transform-origin: 0 50%; }
+.ui-cell-label { display: inline-flex; align-items: center; gap: var(--space-1); }
+.ui-cell-note { font-size: var(--text-13); font-weight: var(--weight-text); }
+.ui-cell:has(.ui-cell-note) { min-height: 56px; }
+.ui-cell:is(:active, [data-state='hover']) { color: var(--text); }
+@media (hover: hover) {
+  .ui-cell:hover { color: var(--text); }
+}
+.ui-cell.is-chosen { color: var(--ink); }
+.ui-cell.is-off { color: var(--text-off); }
+.ui-cell.is-off .ui-cell-label { text-decoration: line-through; text-decoration-thickness: 2px; }
+.ui-cell:is(:focus-visible, [data-state='focus']) { z-index: 1; outline: 3px solid var(--focus); outline-offset: 2px; }
+.ui-choice.is-s .ui-cell { min-height: 32px; font-size: var(--text-13); }
+.ui-choice-why { margin: var(--space-2) 0 0; color: var(--text-soft); font-size: var(--text-13); }
+.ui-choice-why:empty { margin: 0; }
+
+/* Five words side by side from 320px on: smaller and narrower first, full size where there is room */
+.ui-nav { container-type: inline-size; }
+.ui-nav .ui-cell { flex: 1 1 auto; padding-inline: 0; font-size: var(--text-13); font-stretch: var(--narrow); }
+@container (min-width: 380px) {
+  .ui-nav .ui-cell { font-stretch: 92%; }
+}
+@container (min-width: 520px) {
+  .ui-nav .ui-cell { padding-inline: var(--space-4); font-size: var(--text-15); font-stretch: 100%; }
+}
+/* Something new waits there: a dot for the eye, the sentence for the ear */
+.ui-news { align-self: flex-start; width: 7px; height: 7px; overflow: hidden; border-radius: 50%; background: var(--now); color: transparent; }
+
+/* ---------- Switch ---------- */
+.kyoto-switch {
+  position: relative;
+  flex: none;
+  width: 56px;
+  height: 32px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-round);
+  background: var(--recess);
+  box-shadow: inset 0 var(--depth) 0 var(--recess-edge);
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+  transition: background-color var(--dur-snap) var(--ease-out), box-shadow var(--dur-snap) var(--ease-out);
+}
+/* 32 to look at, 44 to hit */
+.kyoto-switch::after { content: ''; position: absolute; inset: -6px 0; }
+.kyoto-switch[aria-checked='true'] { background: var(--mark-good); box-shadow: inset 0 var(--depth) 0 color-mix(in srgb, var(--mark-good) 72%, var(--recess-edge)); }
+.kyoto-switch-thumb {
+  position: absolute;
+  left: 4px;
+  top: 3px;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: var(--stone);
+  box-shadow: 0 var(--thick-quiet) 0 var(--stone-edge);
+  transition: transform var(--dur-release) var(--ease-spring);
+}
+.kyoto-switch[aria-checked='true'] .kyoto-switch-thumb { transform: translateX(24px); }
+.kyoto-switch-mark { position: absolute; left: 9px; top: 9px; color: var(--on-mark); opacity: 0; transition: opacity var(--dur-snap) var(--ease-out); }
+.kyoto-switch[aria-checked='true'] .kyoto-switch-mark { opacity: 1; }
+.kyoto-switch:disabled { background: var(--recess); box-shadow: none; cursor: default; }
+.kyoto-switch:disabled .kyoto-switch-thumb { background: color-mix(in srgb, var(--text-off) 50%, var(--recess)); box-shadow: none; }
+.kyoto-switch:disabled .kyoto-switch-mark { color: var(--text-off); }
+
+/* A line of the settings. The whole line is the target, so it needs no box. */
+.kyoto-switch-row { display: flex; align-items: center; justify-content: space-between; gap: var(--space-4); min-height: 48px; padding: var(--space-1) 0; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.kyoto-switch-row.is-disabled { cursor: default; }
+.kyoto-switch-text { display: grid; gap: var(--space-half); min-width: 0; }
+.kyoto-switch-label { color: var(--text); font-size: var(--text-15); font-weight: var(--weight-strong); line-height: var(--leading-title); }
+.kyoto-switch-note { color: var(--text-soft); font-size: var(--text-13); line-height: var(--leading-text); }
+.kyoto-switch-row.is-disabled .kyoto-switch-label { color: var(--text-soft); }
+
+/* ---------- Flat switch the size of a button: only for later ---------- */
+.ui-toggle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  min-height: var(--key-l);
+  margin: 0;
+  padding: 0 var(--space-3);
+  border: 0;
+  border-radius: var(--radius-key);
+  background: var(--quiet);
+  color: var(--text-soft);
+  font-family: var(--font-ui);
+  font-size: var(--text-15);
+  font-weight: var(--weight-strong);
+  line-height: var(--leading-title);
+  text-align: left;
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+  transition: background-color var(--dur-snap) var(--ease-out), color var(--dur-snap) var(--ease-out);
+}
+.ui-toggle:is(:active, [data-state='hover']) { background: var(--quiet-hover); color: var(--text); }
+@media (hover: hover) {
+  .ui-toggle:hover { background: var(--quiet-hover); color: var(--text); }
+}
+.ui-toggle-mark { display: grid; place-items: center; width: 22px; height: 22px; border-radius: var(--radius-tag); background: var(--recess); box-shadow: inset 0 0 0 2px var(--text-off); }
+.ui-toggle[aria-pressed='true'] { color: var(--text); }
+.ui-toggle[aria-pressed='true'] .ui-toggle-mark { background: var(--mark-good); box-shadow: none; color: var(--on-mark); }
+
+/* ---------- Field ---------- */
+.ui-field { display: grid; gap: var(--space-2); min-width: 0; }
+.ui-field-label { color: var(--text); font-size: var(--text-15); font-weight: var(--weight-strong); line-height: var(--leading-title); }
+.ui-field-line { display: flex; align-items: flex-start; gap: var(--space-2); }
+.ui-field-box {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  flex: 1 1 auto;
+  min-width: 0;
+  height: var(--key-m);
+  padding: 0 var(--space-3) 0 0;
+  border-radius: var(--radius-key);
+  background: var(--field);
+  box-shadow: inset 0 var(--depth) 0 var(--field-edge), inset 0 0 0 1px var(--field-edge);
+  color: var(--ink);
+}
+.ui-field-box input {
+  flex: 1 1 auto;
+  width: 100%;
+  min-width: 0;
+  height: 100%;
+  margin: 0;
+  padding: var(--depth) 0 0 var(--space-4);
+  border: 0;
+  outline: 0;
+  background: none;
+  color: inherit;
+  color-scheme: light;
+  font-family: var(--font-ui);
+  font-size: var(--text-17);
+  font-weight: var(--weight-strong);
+  line-height: var(--leading-text);
+  appearance: none;
+  user-select: text;
+}
+.ui-field-box input::placeholder { color: var(--ink-off); font-weight: var(--weight-text); opacity: 1; }
+.ui-field-box input[type='number'] { appearance: textfield; font-variant-numeric: tabular-nums; }
+.ui-field-box input::-webkit-inner-spin-button,
+.ui-field-box input::-webkit-outer-spin-button { margin: 0; appearance: none; }
+.ui-field-box input::-webkit-date-and-time-value { text-align: left; }
+.ui-field-unit { color: var(--ink-off); font-size: var(--text-13); font-weight: var(--weight-strong); }
+.ui-field-box:is(:focus-within, [data-state='focus']) { outline: 3px solid var(--focus); outline-offset: 3px; }
+.ui-field.is-wrong .ui-field-box { box-shadow: inset 0 0 0 2px var(--bad-face); }
+.ui-field.is-wrong .ui-field-box .ui-icon { color: var(--bad-face); }
+.ui-field-hint,
+.ui-field-error { margin: 0; font-size: var(--text-13); line-height: var(--leading-text); text-wrap: pretty; }
+.ui-field-hint { color: var(--text-soft); }
+.ui-field-error { color: var(--mark-bad); font-weight: var(--weight-strong); }
+.ui-field:has(input:disabled) .ui-field-box { background: var(--fill-off); box-shadow: none; color: var(--text-off); }
+
+/* ---------- Slider: a groove, what is chosen of it, a round knob. `--frac` from 0 to 1. ---------- */
+.ui-slider { --knob: 28px; position: relative; display: flex; align-items: center; height: var(--tap); padding: 0 calc(var(--knob) / 2); overflow-x: clip; border-radius: var(--radius-key); cursor: pointer; touch-action: none; -webkit-tap-highlight-color: transparent; }
+.ui-slider-track { position: relative; flex: 1; height: 12px; }
+.ui-slider-track::before { content: ''; position: absolute; inset: 0 calc(var(--knob) / -2); border-radius: var(--radius-tag); background: var(--recess); box-shadow: inset 0 var(--depth) 0 var(--recess-edge); }
+.ui-slider-fill { position: absolute; inset: var(--depth) 0 0 calc(var(--knob) / -2); overflow: hidden; border-radius: var(--radius-tag); }
+.ui-slider-fill::before { content: ''; position: absolute; inset: 0; background: var(--text); transform: translateX(calc((var(--frac, 0) - 1) * 100%)); }
+/* As wide as the track: moved by a share of its own width, the knob at its left end stands at the value. */
+.ui-slider-rail { position: absolute; inset: 0; transform: translateX(calc(var(--frac, 0) * 100%)); pointer-events: none; }
+.ui-slider-thumb { position: absolute; left: calc(var(--knob) / -2); top: -9px; width: var(--knob); height: var(--knob); border-radius: 50%; background: var(--stone); box-shadow: 0 var(--thick-side) 0 var(--stone-edge); transition: transform var(--dur-release) var(--ease-spring), box-shadow var(--dur-release) var(--ease-out); }
+.ui-slider:is(:active, .is-dragging, [data-state='pressed']) .ui-slider-thumb { transform: translateY(2px); box-shadow: 0 2px 0 var(--stone-edge); transition-duration: var(--dur-press); }
+.ui-slider[aria-disabled='true'] { cursor: default; }
+.ui-slider[aria-disabled='true'] .ui-slider-thumb { background: color-mix(in srgb, var(--text-off) 50%, var(--recess)); box-shadow: none; }
+.ui-slider[aria-disabled='true'] .ui-slider-fill { visibility: hidden; }
+
+/* ---------- Window and dialog ---------- */
+.ui-window { display: flex; flex-direction: column; gap: var(--space-4); padding: var(--space-5); border-radius: var(--radius-sheet); background: var(--ivory); box-shadow: var(--shadow-over); color: var(--text); outline: 0; }
+.ui-window-head { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--space-3); }
+/* The cross stands in the corner, the title on the line of the text below it. */
+.ui-window-head .ui-tool { margin: calc(-1 * var(--space-3)) calc(-1 * var(--space-3)) calc(-1 * var(--space-3)) 0; }
+.ui-window-title { margin: 0; font-family: var(--font-display); font-size: var(--text-20); font-weight: var(--weight-display); line-height: var(--leading-title); letter-spacing: var(--tracking-display); text-wrap: balance; overflow-wrap: anywhere; }
+.ui-window-body { display: grid; gap: var(--space-4); min-height: 0; color: var(--text-soft); text-wrap: pretty; }
+.ui-window-body > p { margin: 0; }
+
+/* While the keyboard of a phone is open the scrim covers exactly the visible part of the screen (--vv-h, --vv-top from
+   visualViewportVars.ts), so the dialog stands above the keys. A long dialog scrolls inside itself. */
+.ui-scrim { position: fixed; inset: 0; background: var(--scrim); }
+.ui-scrim.is-dialog {
+  top: var(--vv-top, 0);
+  height: var(--vv-h, auto);
+  z-index: var(--layer-dialog);
+  display: grid;
+  place-items: end center;
+  padding: var(--space-4) max(var(--space-4), env(safe-area-inset-right, 0px)) max(var(--space-4), env(safe-area-inset-bottom, 0px)) max(var(--space-4), env(safe-area-inset-left, 0px));
+}
+.ui-scrim.is-on-top { z-index: var(--layer-alarm); }
+.ui-dialog { display: flex; width: min(400px, 100%); max-height: 100%; min-height: 0; }
+.ui-dialog > .ui-window { width: 100%; overflow-y: auto; overscroll-behavior: contain; box-shadow: none; }
+@media (min-width: 640px) {
+  .ui-scrim.is-dialog { place-items: center; }
+  .ui-dialog > .ui-window { padding: var(--space-6); }
+}
+
+/* ---------- Drawer: darker petrol from the right, on a phone a sheet from below ---------- */
+.ui-scrim.is-drawer { z-index: var(--layer-drawer); }
+.ui-drawer {
+  position: fixed;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  z-index: var(--layer-drawer);
+  display: flex;
+  flex-direction: column;
+  width: min(calc(440px + env(safe-area-inset-right, 0px)), 100vw);
+  padding: env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px) env(safe-area-inset-bottom, 0px) 0;
+  border-radius: var(--radius-sheet) 0 0 var(--radius-sheet);
+  background: var(--ground-deep);
+  box-shadow: var(--shadow-over);
+  color: var(--text);
+  outline: 0;
+}
+.ui-drawer-head { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); flex: none; padding: var(--space-4) var(--space-3) var(--space-3) var(--space-6); }
+.ui-drawer-title { margin: 0; font-family: var(--font-display); font-size: var(--text-24); font-weight: var(--weight-display); line-height: var(--leading-title); letter-spacing: var(--tracking-display); }
+/* Groups are apart by air alone. */
+.ui-drawer-body { display: flex; flex: 1 1 auto; flex-direction: column; gap: var(--space-8); min-height: 0; padding: var(--space-2) var(--space-6) var(--space-8); overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: var(--line) transparent; }
+.ui-drawer-foot { flex: none; padding: var(--space-3) var(--space-6) var(--space-5); }
+.ui-drawer.is-sheet {
+  top: auto;
+  left: 0;
+  width: 100%;
+  max-height: calc(var(--app-h) - var(--space-6) - env(safe-area-inset-top, 0px));
+  padding: 0 0 env(safe-area-inset-bottom, 0px);
+  border-radius: var(--radius-sheet) var(--radius-sheet) 0 0;
+}
+.ui-drawer.is-sheet .ui-drawer-head { padding: 0 var(--space-1) var(--space-2) var(--space-4); }
+.ui-drawer.is-sheet .ui-drawer-body { padding: var(--space-2) var(--space-4) var(--space-6); }
+.ui-drawer.is-sheet .ui-drawer-foot { padding: var(--space-3) var(--space-4) var(--space-4); }
+/* The grip: the sheet can be pulled down by it. */
+.ui-drawer-grip { display: grid; place-items: center; flex: none; height: 24px; cursor: grab; touch-action: none; }
+.ui-drawer-grip::before { content: ''; width: 40px; height: 4px; border-radius: var(--radius-round); background: var(--mist-dim); }
+
+/* ---------- Message ---------- */
+/* One place below the status line. The list lets presses through, the strips do not. */
+.ui-toasts { isolation: isolate; display: grid; grid-template-columns: minmax(0, 1fr); justify-items: center; gap: var(--space-2); pointer-events: none; }
+.ui-toast { position: relative; display: grid; align-content: start; gap: var(--space-3); width: max-content; max-width: min(440px, 100%); padding: var(--space-3) var(--space-4) var(--space-3) var(--space-3); border-radius: var(--radius-key); background: var(--ivory); pointer-events: auto; }
+/* The shadow lies below all strips, so none darkens its neighbour. */
+.ui-toast::before { content: ''; position: absolute; z-index: -1; inset: 0; border-radius: inherit; box-shadow: var(--shadow-over); }
+.ui-toast:has(.ui-toast-actions) { min-width: min(300px, 100%); padding-right: var(--space-3); }
+.ui-toast-line { display: flex; align-items: center; gap: var(--space-3); min-width: 0; margin: 0; padding: 0; border: 0; border-radius: var(--radius-tag); background: none; color: var(--text); font-family: var(--font-ui); font-size: var(--text-15); font-weight: var(--weight-strong); line-height: var(--leading-title); text-align: left; }
+button.ui-toast-line { cursor: pointer; }
+.ui-toast-text { text-wrap: pretty; }
+.ui-toast-mark { display: grid; place-items: center; flex: none; }
+.ui-toast-mark.is-good { color: var(--mark-good); }
+.ui-toast-mark.is-bad { color: var(--mark-bad); }
+.ui-toast-mark.is-warn { color: var(--mark-warn); }
+.ui-toast-mark.is-info { color: var(--mark-info); }
+.ui-toast-actions { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: var(--space-2); }
+.ui-toast-actions > .ui-btn { display: grid; width: 100%; }
+
+/* A line in the page: what went wrong and what helps */
+.ui-note { display: flex; align-items: flex-start; gap: var(--space-2); margin: 0; font-size: var(--text-15); font-weight: var(--weight-text); line-height: var(--leading-text); text-wrap: pretty; }
+/* In the middle of the first line */
+.ui-note .ui-icon { height: 1lh; }
+.ui-note.is-good { color: var(--mark-good); }
+.ui-note.is-bad { color: var(--mark-bad); }
+.ui-note.is-warn { color: var(--mark-warn); }
+.ui-note.is-info { color: var(--text-soft); }
+
+/* ---------- Progress: flat, it is only read ---------- */
+.ui-progress { --lit: var(--text); display: flex; align-items: center; gap: var(--space-3); min-width: 0; }
+.ui-progress.is-done { --lit: var(--mark-good); }
+.ui-progress-bar { display: flex; flex: 1 1 auto; gap: var(--space-half); min-width: 48px; height: 10px; overflow: hidden; border-radius: var(--radius-tag); }
+.ui-progress-bar > i { flex: 1 1 0; background: var(--recess); }
+.ui-progress-bar > i.is-lit { background: var(--lit); }
+.ui-progress-bar > .ui-progress-fill { position: relative; overflow: hidden; }
+.ui-progress-fill::before { content: ''; position: absolute; inset: 0; border-radius: var(--radius-tag); background: var(--lit); transform: translateX(calc((var(--part) - 1) * 100%)); transition: transform var(--dur-move) var(--ease-glide); }
+.ui-progress-count { flex: none; min-width: 5ch; text-align: right; color: var(--text-soft); font-size: var(--text-13); font-weight: var(--weight-strong); line-height: var(--leading-flat); white-space: nowrap; }
+.ui-progress.is-done .ui-progress-count { color: var(--mark-good); }
+
+/* ---------- Time for an answer ---------- */
+.ui-time { display: block; height: 6px; overflow: hidden; border-radius: var(--radius-tag); background: var(--recess); }
+/* Yellow needs a dark ground to be seen. */
+.on-ivory .ui-time { background: var(--ink); }
+.ui-time-fill {
+  display: block;
+  height: 100%;
+  background: var(--now);
+  transform-origin: 0 50%;
+  animation: ui-time-run var(--time) linear var(--gone) both, ui-time-late var(--dur-snap) var(--ease-out) var(--late) both;
+}
+.ui-time-fill.is-paused { animation-play-state: paused; }
+@keyframes ui-time-run { to { transform: scaleX(0); } }
+@keyframes ui-time-late { to { background: var(--bad-face-hover); } }
+
+/* ---------- Loading: the rim of a chip rolls ---------- */
+.ui-rim { position: relative; display: inline-block; flex: none; }
+.ui-rim-chip { position: relative; display: block; width: 100%; height: 100%; animation: ui-roll var(--dur-roll) linear infinite; }
+.ui-rim circle { fill: none; stroke-width: 4.5; }
+.ui-rim-ring { stroke: var(--stone); }
+.ui-rim-inlays { stroke: var(--ink-face); }
+/* The edge of the chip lies still below the rolling rim. */
+.ui-rim:not(.is-flat)::before { content: ''; position: absolute; inset: 0; border-radius: 50%; background: var(--stone-edge); transform: translateY(6%); mask: radial-gradient(circle closest-side, transparent 55%, #000 56%); scale: 0.9375; }
+.ui-rim.is-flat .ui-rim-ring { stroke: currentColor; opacity: 0.3; }
+.ui-rim.is-flat .ui-rim-inlays { stroke: currentColor; }
+@keyframes ui-roll { to { transform: rotate(1turn); } }
+.ui-loader { display: flex; align-items: center; gap: var(--space-4); margin: 0; color: var(--text); font-size: var(--text-17); font-weight: var(--weight-strong); line-height: var(--leading-title); }
+.ui-loader.is-inline { gap: var(--space-3); font-size: var(--text-15); }
+
+/* ---------- Placeholders: flat and still ---------- */
+.ui-ghost { display: block; background: var(--fill-off); }
+.ui-ghost.is-line { height: 12px; border-radius: var(--radius-tag); }
+.ui-ghost.is-round { flex: none; width: 40px; height: 40px; border-radius: 50%; }
+.ui-ghost.is-key { flex: none; height: var(--key-s); border-radius: var(--radius-key); }
+.ui-ghost.is-block { height: 96px; border-radius: var(--radius-key); }
+
+/* ---------- Nothing here yet, or something did not work ---------- */
+.ui-empty { display: grid; align-content: start; justify-items: start; gap: var(--space-2); max-width: 420px; }
+.ui-empty-mark { margin: 0 0 var(--space-2); overflow: visible; }
+.ui-empty-mark .is-ivory { fill: var(--stone); }
+.ui-empty-mark .is-edge { fill: var(--stone-edge); }
+.ui-empty-mark :is(.is-back, .is-inlay) { fill: var(--cloth); }
+.ui-empty-mark .is-ring { fill: none; stroke: var(--stone-edge); stroke-width: 2; }
+.ui-empty-mark .is-hollow { fill: var(--recess); }
+.ui-empty-mark .is-hollow-edge { fill: var(--recess-edge); }
+.ui-empty-mark .is-plus { fill: none; stroke: var(--text-soft); stroke-width: 4; stroke-linecap: round; }
+.ui-empty-title { margin: 0; font-size: var(--text-17); font-weight: var(--weight-key); line-height: var(--leading-title); text-wrap: balance; }
+.ui-empty-text { margin: 0; color: var(--text-soft); text-wrap: pretty; }
+.ui-empty > .ui-btn { margin-top: var(--space-3); }
+
+/* ---------- Person ---------- */
+.ui-avatar { --d: 40px; position: relative; display: inline-grid; place-items: center; flex: none; width: var(--d); height: var(--d); border-radius: 50%; background: var(--ivory); box-shadow: inset 0 0 0 calc(var(--d) * 0.07) var(--ivory-sand); color: var(--ink); font-size: calc(var(--d) * 0.42); }
+.ui-avatar.is-32 { --d: 32px; }
+.ui-avatar.is-72 { --d: 72px; }
+.ui-avatar.has-rim { background: none; box-shadow: none; }
+.ui-avatar img { position: absolute; inset: 0; width: 100%; height: 100%; }
+.ui-avatar-letter { position: relative; font-family: var(--font-display); font-weight: var(--weight-display); line-height: var(--leading-flat); }
+/* Is there now: a dot on the rim at half past four. The word stands beside it. */
+.ui-avatar.is-here::after { content: ''; position: absolute; --off: calc(var(--d) * 0.146 - 7px); right: var(--off); bottom: var(--off); width: 14px; height: 14px; border: 3px solid var(--under, var(--ground)); border-radius: 50%; background: var(--good); }
+.on-deep .ui-avatar { --under: var(--ground-deep); }
+.on-ivory .ui-avatar { --under: var(--ivory); }
+.on-ivory .ui-avatar.is-here::after { background: var(--good-on-ivory); }
+
+/* A line of people or things on the floor; the own one is a stone. */
+.ui-row { display: flex; align-items: center; gap: var(--space-3); min-height: 56px; padding: var(--space-1) 0; }
+.ui-row-text { display: grid; flex: 1 1 auto; gap: var(--space-half); min-width: 0; }
+.ui-row-name { overflow: hidden; color: var(--text); font-size: var(--text-15); font-weight: var(--weight-key); text-overflow: ellipsis; white-space: nowrap; }
+.ui-row-note { color: var(--text-soft); font-size: var(--text-13); }
+.ui-row.is-own { margin: 0 calc(-1 * var(--space-3)); padding: var(--space-1) var(--space-3); border-radius: var(--radius-stone); background: var(--ivory); }
+.ui-ghost-rows .ui-row-text { gap: var(--space-2); }
+
+/* ---------- Tag ---------- */
+.ui-tag { display: inline-flex; align-items: center; gap: var(--space-1); flex: none; padding: var(--space-1) var(--space-2); border-radius: var(--radius-tag); background: var(--recess); color: var(--text-soft); font-size: var(--text-13); font-weight: var(--weight-strong); line-height: var(--leading-flat); white-space: nowrap; }
+.ui-tag:has(.ui-icon) { padding: var(--space-half) var(--space-2) var(--space-half) var(--space-1); }
+.ui-tag.is-good { color: var(--mark-good); }
+.ui-tag.is-bad { color: var(--mark-bad); }
+.ui-tag.is-warn { color: var(--mark-warn); }
+.ui-tag.is-info { color: var(--mark-info); }
+
+/* ---------- Amount: a number and its smaller unit, 4px apart ---------- */
+.lc-qty { display: inline-flex; align-items: baseline; gap: var(--space-1); white-space: nowrap; }
+.lc-num { font-variant-numeric: tabular-nums lining-nums; font-weight: var(--weight-strong); }
+.lc-qty-unit { font-size: 0.82em; font-weight: var(--weight-text); }
+.lc-qty.is-good { color: var(--mark-good); }
+.lc-qty.is-bad { color: var(--mark-bad); }
+.lc-qty:is(.is-l, .is-xl) .lc-num { font-family: var(--font-display); font-weight: var(--weight-display); line-height: var(--leading-flat); letter-spacing: var(--tracking-display); }
+.lc-qty.is-l .lc-num { font-size: var(--text-24); }
+.lc-qty.is-xl .lc-num { font-size: var(--text-40); }
+.lc-qty:is(.is-l, .is-xl) .lc-qty-unit { font-size: var(--text-15); }
+
+/* ---------- Less motion: what springs or slides is simply there; the rolling rim is a quiet sign ---------- */
+@media (prefers-reduced-motion: reduce) {
+  .ui-btn-lid,
+  .ui-btn:is(:active, [data-state='pressed']) .ui-btn-lid,
+  .ui-tool,
+  .ui-tool .ui-icon,
+  .kyoto-switch-thumb,
+  .ui-slider-thumb,
+  .ui-progress-fill::before { transition: background-color var(--dur-calm) linear; }
+  .ui-tool:is(:active, [data-state='pressed']) .ui-icon { transform: none; }
+  .ui-rim-chip { animation: none; }
+}

@@ -1,14 +1,11 @@
-/** The five competitive line icons (/assets/ui/icons/*.svg), tinted with currentColor through a CSS mask. */
+import Icon, { type IconName } from '../ui/Icon';
+
 export type CompLineIcon = 'lock' | 'orbit' | 'afk' | 'reload' | 'crown-minimal';
 
-export function LineIcon({ name, size = 14, className }: { name: CompLineIcon; size?: number; className?: string }) {
-  return (
-    <span
-      className={`kc-line-icon kc-line-icon--${name}${className ? ` ${className}` : ''}`}
-      style={{ width: size, height: size }}
-      aria-hidden
-    />
-  );
+/** The icons under their name in Competitive, handed on to the one set. New places take <Icon> itself. */
+export function LineIcon({ name, size = 16, className }: { name: CompLineIcon; size?: number; className?: string }) {
+  const shape: IconName = name === 'crown-minimal' ? 'crown' : name;
+  return <Icon name={shape} size={size < 18 ? 16 : size < 22 ? 20 : 24} className={className} />;
 }
 
 /** Colour emblems (rank-*.svg, tier-*.svg) are drawn as they are. */

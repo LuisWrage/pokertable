@@ -1,0 +1,55 @@
+import { useRef, type ReactNode } from 'react';
+import { AnimatePresence, motion } from 'framer-motion';
+import { useDialog } from '../../hooks/useDialog';
+import { useReducedMotion } from '../../hooks/useReducedMotion';
+import { DUR, EASE } from './motion';
+import Window from './Window';
+
+interface Props {
+  open: boolean;
+  /** The question. */
+  title: ReactNode;
+  /** One sentence that helps to answer it, or a short form. */
+  children?: ReactNode;
+  /** Two buttons at most. Yellow is the safe choice ("Hier bleiben"), the other one `quiet`. */
+  actions?: ReactNode;
+  /** Escape and a press beside the window. */
+  onClose: () => void;
+  /** Shows a cross at the top right. */
+  closable?: boolean;
+  /** Comes over whatever window is open already. */
+  onTop?: boolean;
+  className?: string;
+  qa?: string;
+}
+
+/** One question with the floor darkened behind it: at the bottom of a phone, where the thumb is, else in the middle. */
+export default function Dialog({ open, title, children, actions, onClose, closable, onTop, className, qa }: Props) {
+  const panel = useRef<HTMLElement>(null);
+  const calm = useReducedMotion();
+  useDialog(panel, open, onClose);
+  return (
+    <AnimatePresence>
+      {open && (
+        <motion.div
+          className={`ui-scrim is-dialog${onTop ? ' is-on-top' : ''}`}
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1, transition: { duration: calm ? DUR.calm : DUR.enter, ease: EASE.out } }}
+          exit={{ opacity: 0, transition: { duration: calm ? DUR.calm : DUR.leave, ease: EASE.in } }}
+          onClick={(e) => e.target === e.currentTarget && onClose()}
+        >
+          <motion.div
+            className="ui-dialog"
+            initial={{ y: calm ? 0 : 24 }}
+            animate={{ y: 0, transition: { duration: DUR.enter, ease: EASE.out } }}
+            exit={{ y: calm ? 0 : 16, transition: { duration: DUR.leave, ease: EASE.in } }}
+          >
+            <Window title={title} actions={actions} onClose={closable ? onClose : undefined} className={className} ref={panel} role="dialog" aria-modal="true" tabIndex={-1} data-qa={qa}>
+              {children}
+            </Window>
+          </motion.div>
+        </motion.div>
+      )}
+    </AnimatePresence>
+  );
+}

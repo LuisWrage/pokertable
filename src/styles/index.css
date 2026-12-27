@@ -1,7 +1,9 @@
-/* One entry with a fixed order. Later files refine earlier ones: tokens and base, controls, lobby, table, then the two
-   phone layouts. A rule for a thing belongs into the file of that thing, next to its other rules. */
+/* One entry with a fixed order. Later files refine earlier ones: tokens and base, the components, controls, lobby, table,
+   then the two phone layouts. A rule for a thing belongs into the file of that thing, next to its other rules; how a
+   component looks stands in ui.css alone. */
 @import './design-tokens.css';
 @import './base.css';
+@import './ui.css';
 @import './competitive.css';
 @import './hud.css';
 @import './actionConsole.css';
@@ -18,7 +20,6 @@
 @import './tableSetup.css';
 @import './social.css';
 @import './cosmetics.css';
-@import './switch.css';
 @import './suitChoice.css';
 @import './publicCasual.css';
 @import './drawers.css';
