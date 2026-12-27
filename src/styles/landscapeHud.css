@@ -21,7 +21,8 @@
 
 /* Phone on its side: no room for a slider above the three buttons; minus, plus and the field do its work. */
 .hud-room.is-mobile-landscape { --col-gap: 6px; --col-lid: clamp(40px, 14vh - 6px, 46px); }
-.is-mobile-landscape .kyoto-col .ui-btn-label { gap: 0; }
+/* Word and amount beside each other: below each other they would touch in a lid this low. Only an amount too long for that goes below. */
+.is-mobile-landscape .kyoto-col .has-amount .ui-btn-label { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: center; gap: 0 var(--space-2); }
 .is-mobile-landscape .kyoto-col-size .ui-slider { display: none; }
 /* Too low even for that: the quick sizes swap in for the amount, in exactly the same height. */
 @media (max-height: 389px) {
