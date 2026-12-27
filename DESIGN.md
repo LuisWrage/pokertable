@@ -53,20 +53,20 @@ Alle stehen in `src/styles/design-tokens.css`. In anderen Dateien steht nie ein 
 | `--ground-deep` | `#184A46` | leiser Knopf, Schublade, ruhige Fläche |
 | `--ground-recess` | `#133D3A` | Rinne (Auswahl, Regler, Schalter) |
 | `--ground-edge` | `#0E302E` | Kante unter Petrol-Knöpfen, Oberkante der Rinne, Spur der Uhr |
-| `--ground-raised` | `#2C7069` | Nebenknopf (hover `#337A72`) |
+| `--ground-raised` | `#2C7069` | Nebenknopf (hover `#30756D`) |
 | `--ivory` | `#F6EEDC` | Elfenbein und Haupttext auf dem Boden |
 | `--ivory-sand` | `#E8DCC1` | Knopf und Rinne auf Elfenbein |
 | `--ivory-edge` | `#BFAF8A` | Kante unter Elfenbein |
 | `--mist` | `#D2DED4` | zweiter Text auf dem Boden |
 | `--mist-dim` | `#A9C2B9` | abgeschaltet, nur auf `--ground-deep` und `--ground-recess` |
 | `--ink` | `#1C2348` | Text auf Elfenbein und Gelb |
-| `--ink-soft` | `#4C5377` | zweiter Text auf Elfenbein |
+| `--ink-soft` | `#4C5377` | zweiter Text auf Elfenbein; `--ink-off` `#5A5F82` abgeschaltet |
 | `--ink-face` | `#29326A` | Fläche des All-In-Sitzes |
 | `--now` | `#FFD43B` | Hauptaktion und Uhr (hover `#FFDE66`, Kante `#D8A51C`) |
-| `--good` / `--good-on-ivory` | `#86E3AB` / `#1A7045` | Gewinn, geschafft, Freund ist da |
-| `--bad` / `--bad-on-ivory` / `--bad-face` | `#FFB9A8` / `#AE2F1B` / `#C53C27` | Verlust, Gefahr, Fehler; Fläche nur für endgültige Schritte |
+| `--good` / `--good-on-ivory` | `#86E3AB` / `#196E44` | Gewinn, geschafft, Freund ist da |
+| `--bad` / `--bad-on-ivory` / `--bad-face` | `#FFBDAD` / `#AE2F1B` / `#C53C27` | Verlust, Gefahr, Fehler; Fläche nur für endgültige Schritte |
 | `--warn` / `--warn-on-ivory` | `#FFCF9A` / `#8A4B00` | Warnung: Verbindung wackelt, Zeit wird knapp |
-| `--info` / `--info-on-ivory` | `#94D0F3` / `#1D5F8C` | Hinweis ohne Dringlichkeit |
+| `--info` / `--info-on-ivory` | `#9AD4F5` / `#1D5F8C` | Hinweis ohne Dringlichkeit |
 | `--cloth` | `#304C93` | Tuch des Haustischs. Heritage Grün `#2A7046`, Heritage Bordeaux `#8E2F3E` |
 
 - Kein reines Schwarz und kein reines Weiß. Dunkel ist Petrol oder Tinte, hell ist Elfenbein.
@@ -74,12 +74,12 @@ Alle stehen in `src/styles/design-tokens.css`. In anderen Dateien steht nie ein 
 - Text hat mindestens 4,5:1 Kontrast (große Schrift ab 20px fett 3:1). Die Paare oben sind gerechnet und halten das ein.
 - **Zwei Umgebungen, dieselben Namen.** Bausteine lesen nicht `--ivory` oder `--ink`, sondern Rollen: `--text`,
   `--text-soft`, `--text-off`, `--line`, `--fill`, `--fill-edge`, `--recess`, `--recess-edge`, `--mark-good`, `--mark-bad`,
-  `--mark-warn`, `--mark-info`. Auf dem Boden gelten die hellen Werte, innerhalb von `.on-ivory` die dunklen. So gibt es jeden
+  `--mark-warn`, `--mark-info`. Auf dem Boden gelten die hellen Werte, in einer Schublade (`.on-deep`) dieselben eine Stufe heller gesetzt, innerhalb von `.on-ivory` die dunklen. So gibt es jeden
   Baustein nur einmal.
 
 ## 4. Schrift
 
-- **Hepta Slab** (Stärke 720, `--font-display`): Überschriften, die drei Aktionen, große Beträge, Sekunden, Kartenziffern. Sie kommt
+- **Hepta Slab** (Stärke 720, `--font-display`): Überschriften, die drei Aktionen, große Beträge, Sekunden, Kartenziffern, Brüche. Sie kommt
   vom Holzdruck alter Spielkarten: kräftig, freundlich, mit Tabellenziffern.
 - **Instrument Sans** (500 Text, 600 betont, 700 Knöpfe und Namen, `--font-ui`): alles andere. Im Sitz läuft sie schmal (84 %), damit Namen
   ganz dastehen.
@@ -121,7 +121,7 @@ Ebenen: Boden · Tisch · Bedienung · Fenster · Dialog (Boden wird mit `--scri
 ## 7. Zeichen
 
 Ein Set: Lucide-Formen auf 24er-Feld, Strich **2,25**, runde Enden, in `src/components/ui/Icon.tsx`. Größen 16 (in Zeilen und Marken), 20 (in Knöpfen),
-24 (allein). Farbe immer die des Textes. Ein Zeichen allein bekommt einen Namen (`aria-label`) und am Desktop einen Hinweis beim
+24 (allein). Farbe immer die des Textes. Ein Zeichen allein bekommt einen Namen (`aria-label`) und am Desktop ein kleines dunkles Hinweisschild beim
 Darüberfahren. Kein Emoji als Zeichen. Eigene Bilder bleiben, was sie sind: Sticker, Floppy, Liga-Embleme, Marken von Google und Discord.
 
 ## 8. Bewegung
@@ -152,7 +152,7 @@ Für jede Aufgabe genau einer, in `src/components/ui/` mit Aussehen in `src/styl
 - `main` gelb, Tinte, Dicke 6. Genau einer je Ansicht. Beim Dialog zählt der Dialog als Ansicht.
 - `side` Petrol hell, Elfenbein-Schrift, Dicke 4. Alles, was sonst wichtig ist.
 - `quiet` Petrol dunkel, Dicke 3. Was selten oder harmlos ist: Zurück, Schließen, Fold.
-- `friend` wie `side`, mit mintgrünem Zeichen und Wort (luis, 24.12.: Grün ist die Farbe der Freunde). Kein grüner Block in jeder Zeile.
+- `friend` ruhige Fläche, mintgrünes Zeichen und Wort (luis, 24.12.: Grün ist die Farbe der Freunde). Kein grüner Block in jeder Zeile.
 - `danger` rot, nur für den letzten Schritt von etwas Endgültigem (Konto löschen, Spieler entfernen).
 - `text` ohne Fläche, unterstrichen beim Darüberfahren, für Wege aus einem Satz heraus.
 - Zustände: normal · darüber (Deckel 1 heller) · gedrückt (Deckel unten) · Fokus (3px Ring in `--focus`, 3px Abstand) · aus (keine Kante, flach, Text `--text-off`; warum es
@@ -190,6 +190,10 @@ Knöpfe gleich groß; gelb ist die sichere Wahl („Hier bleiben“), der andere
 **Uhr** (`TurnTimerRing`): siehe Tisch.
 
 **Marke** (`Tag`): Radius 6, 13px, flach. „Host“, „Du“, „AFK“.
+
+**Vorwahl** (`Toggle`): flacher Schalter mit Kästchen, nur für „Check oder Fold“ und „Auto-Check“ vor dem eigenen Zug.
+
+**Zeitleiste** (`TimeBar`): schmaler Balken über Tasten mit Frist, gelb, in den letzten 5 Sekunden rot.
 
 ## 10. Der Tisch
 

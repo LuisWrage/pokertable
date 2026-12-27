@@ -5,6 +5,7 @@
 @import './base.css';
 @import './ui.css';
 @import './competitive.css';
+@import './competitiveTable.css';
 @import './hud.css';
 @import './actionConsole.css';
 @import './handStatus.css';
@@ -35,6 +36,7 @@
 @import './portraitTable.css';
 @import './portraitDock.css';
 @import './landscape.css';
+@import './landscapeHud.css';
 @import './replay.css';
 @import './evening.css';
 @import './tournament.css';
