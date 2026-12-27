@@ -1,6 +1,6 @@
 import Icon, { type IconName } from '../ui/Icon';
 
-export type HudIconName = Extract<
+type HudIconName = Extract<
   IconName,
   'sound' | 'sticker' | 'ledger' | 'host' | 'face' | 'close' | 'friends' | 'friend-add' | 'check' | 'share' | 'play' | 'pause' | 'again' | 'trash' | 'clock'
 >;
