@@ -22,8 +22,8 @@ const HELP = {
   failed: 'Der Link ließ sich nicht erstellen. Prüfe deine Verbindung und versuch es noch einmal.',
 } as const;
 
-/** Beside the own stool, clear of the rim of a winner. */
-const RIM = ['.is-hero .kyoto-win-rim', 60] as const;
+/** What a win shows at the own stool, its rim and the chips it brought, stays in sight too. */
+const OWN_WIN: KeepClear = [['.is-hero .kyoto-win-rim', 60], ['[data-qa="hero-win-plus"]', 60]];
 /** On an upright phone nothing fits beside the stool: the window lies over it, down to its button. */
 const PHONE = '(max-width: 639px)';
 const OVER_BUTTON = 4;
@@ -122,7 +122,7 @@ interface WindowProps extends FormProps {
 export function ShareHandWindow({ hand, share, log, anchor, keepClear, onClose }: WindowProps): ReactNode {
   const panel = useRef<HTMLElement>(null);
   useDialog(panel, true, onClose);
-  const at = useWindowPlace(panel, anchor, [...keepClear, RIM], '[data-opens-share]', onClose);
+  const at = useWindowPlace(panel, anchor, [...keepClear, ...OWN_WIN], '[data-opens-share]', onClose);
   const place = window.matchMedia(PHONE).matches ? { bottom: window.innerHeight - anchor.top + OVER_BUTTON } : at;
   return (
     <Window ref={panel} title="Hand teilen" onClose={onClose} className={`share-hand-window${at ? ' is-placed' : ''}`} style={place ?? undefined} role="dialog" tabIndex={-1} data-qa="share-window">
