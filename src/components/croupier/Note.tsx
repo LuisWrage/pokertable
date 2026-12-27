@@ -1,5 +1,5 @@
 import { useLayoutEffect, useRef, type ReactNode } from 'react';
-import { AnimatePresence, motion } from 'framer-motion';
+import { AnimatePresence, motion, useIsPresent } from 'framer-motion';
 import { glide, mix } from '../../croupier/ease';
 import type { NotePlace } from '../../croupier/places';
 import type { Words } from '../../croupier/lessonWords';
@@ -52,12 +52,11 @@ export default function Note({ words, place, delay, calm, more, children }: Prop
     return () => cancelAnimationFrame(frame);
   }, [words.title, words.text, hasMore, left, width, edge, grows, calm]);
   // The keyboard does not leave with the sheet: it waits where the notes come.
+  const stays = useIsPresent();
   useLayoutEffect(() => {
     const el = sheet.current;
-    return () => {
-      if (el?.contains(document.activeElement)) el.closest<HTMLElement>('.croupier-says')?.focus({ preventScroll: true });
-    };
-  }, []);
+    if (!stays && el?.contains(document.activeElement)) el.closest<HTMLElement>('.croupier-says')?.focus({ preventScroll: true });
+  }, [stays]);
 
   return (
     <div ref={sheet} className="croupier-note" data-qa="croupier-note">

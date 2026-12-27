@@ -8,6 +8,7 @@ import { useLessons, type Lesson } from '../../croupier/useLessons';
 import { ASK, ASK_SHORT, topicWords, type Topic, type Words } from '../../croupier/lessonWords';
 import { CALL_QUESTION, callTip } from '../../replay/callTip';
 import { useDialog } from '../../hooks/useDialog';
+import { useKeptFocus } from '../../hooks/useKeptFocus';
 import { useReducedMotion } from '../../hooks/useReducedMotion';
 import type { LostCall } from '../../../shared/replay/lostCall';
 import type { CardCode, PublicSeatState, PublicTableState } from '../../../shared/types/protocol';
@@ -226,6 +227,7 @@ export default function Croupier({ state, me, fmt, layout, intro, ranked, away, 
     if (topic && !findThing(topic)) setTopic(null);
   }, [topic, state]);
   useDialog(panel, asking, stopAsking);
+  useKeptFocus(panel);
 
   const words: Words | null = useMemo(
     () => (asking ? (topic ? topicWords(topic, state, me, fmt) : tip ?? (lostCall ? ASK_SHORT : ASK)) : lesson?.words ?? null),
