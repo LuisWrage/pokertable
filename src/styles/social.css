@@ -155,4 +155,22 @@
 }
 
 /* ---------- What comes by itself in the lobby: below the top line (at a table: `hud-top-center`) ---------- */
-.lc-notices { position: absolute; top: calc(var(--lobby-top, 64px) + var(--space-2)); left: 50%; z-index: var(--layer-notice); isolation: isolate; display: grid; justify-items: center; gap: var(--space-2); width: max-content; max-width: min(440px, 100vw - 2 * var(--space-4)); translate: -50% 0; pointer-events: none; }
+.lc-notices { position: absolute; top: calc(var(--lobby-top, 64px) + var(--space-2)); left: 50%; z-index: var(--layer-notice); isolation: isolate; display: grid; grid-template-columns: minmax(0, 1fr); justify-items: center; gap: var(--space-2); width: max-content; max-width: min(440px, 100vw - 2 * var(--space-4)); translate: -50% 0; pointer-events: none; }
+/* A strip that asks: one row, as flat as its button; both are hit on 44px. Two buttons with long words go below the
+   sentence where they find no room. */
+.social-plate { --strip: 36px; max-width: 100%; }
+.social-plate > .ui-toast:has(.ui-toast-actions) { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 0 var(--space-3); min-width: 0; max-width: 100%; min-height: var(--strip); padding: 0 0 0 var(--space-3); }
+.social-plate .ui-toast-line { flex: 1 1 8em; gap: var(--space-2); padding: var(--space-half) 0; font-size: var(--text-13); }
+.social-plate .ui-toast-actions { flex: none; align-items: center; grid-auto-columns: max-content; gap: var(--space-1); }
+.social-plate .ui-btn { --lid: calc(var(--strip) - var(--thick-quiet)); --pad: var(--space-3); }
+.social-plate .ui-tool { height: var(--strip); }
+.social-plate :is(.ui-btn, .ui-tool)::after { content: ''; position: absolute; inset: calc((var(--strip) - var(--tap)) / 2) 0; }
+.social-plate .ui-btn:last-child { margin-right: var(--space-1); }
+@media (min-width: 640px) and (min-height: 521px) {
+  :is(.lc-notices, .hud-top-center:has(> .social-plate)) { max-width: 560px; }
+  .social-plate .ui-toast-line { font-size: var(--text-15); }
+}
+/* On a phone on its side the top stool stands right under the status line: the strip goes beside it. */
+@media (min-width: 800px) and (max-height: 520px) {
+  .is-column .hud-top-center:has(> .social-plate) { --stool-half: 36px; left: auto; right: calc(100vw - var(--table-mid) + var(--stool-half) + var(--space-1)); max-width: calc(var(--table-mid) - var(--stool-half) - var(--space-3)); translate: none; }
+}

@@ -8,6 +8,7 @@ import type { FriendRequest, PartyInvite } from '../../../shared/social/types';
 import { inviteText, noteText } from '../../social/socialWords';
 import Button from '../ui/Button';
 import type { IconName } from '../ui/Icon';
+import IconButton from '../ui/IconButton';
 import Toast from '../ui/Toast';
 import { useAsk } from './FriendActions';
 
@@ -25,12 +26,17 @@ const LINE_MS = 5000;
 /** At a table nothing stays in the way for long: what is not answered waits in the list of friends. */
 const PLATE_MS = 14_000;
 
-/** A strip that asks something. It stays until it is answered, or for `ms`: then it leaves by itself. */
+/**
+ * A strip that asks something, in one row and as flat as its button: at a table the name and the cards of the player above
+ * stay in sight. It stays until it is answered, or for `ms`: then it leaves by itself.
+ */
 export function Plate({ text, children, icon = 'friends', qa, ms, onGone }: { text: string; children?: ReactNode; icon?: IconName; qa: string; ms?: number; onGone: () => void }) {
   return (
-    <Toast tone="good" icon={icon} qa={qa} ms={ms} onGone={ms === undefined ? undefined : onGone} actions={children}>
-      {text}
-    </Toast>
+    <div className="social-plate">
+      <Toast tone="good" icon={icon} qa={qa} ms={ms} onGone={ms === undefined ? undefined : onGone} actions={children}>
+        {text}
+      </Toast>
+    </div>
   );
 }
 
@@ -44,25 +50,21 @@ function LinePlate({ line, navigate }: { line: Line; navigate: Navigate }) {
           <Button kind="friend" size="s" data-qa="note-follow" onClick={() => { drop(); goToParty(note.table!, navigate); }}>
             Mitkommen
           </Button>
-          <Button kind="quiet" size="s" onClick={drop}>
-            Hier bleiben
-          </Button>
+          <IconButton icon="close" size={20} label="Hier bleiben" onClick={drop} />
         </>
       )}
     </Plate>
   );
 }
 
-/** Yes and no, always in this order. */
+/** Yes in words, no as the cross at the end of the strip. */
 function Answer({ busy, answer }: { busy: boolean; answer: (yes: boolean) => void }) {
   return (
     <>
-      <Button kind="friend" size="s" icon="check" data-qa="notice-yes" disabled={busy} onClick={() => answer(true)}>
+      <Button kind="friend" size="s" data-qa="notice-yes" disabled={busy} onClick={() => answer(true)}>
         Annehmen
       </Button>
-      <Button kind="quiet" size="s" data-qa="notice-no" disabled={busy} onClick={() => answer(false)}>
-        Ablehnen
-      </Button>
+      <IconButton icon="close" size={20} label="Ablehnen" data-qa="notice-no" disabled={busy} onClick={() => answer(false)} />
     </>
   );
 }
