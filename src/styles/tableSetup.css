@@ -100,6 +100,12 @@
   [data-step='create'] > .lc-step > .lc-set-list { --list-gap: var(--space-2); grid-area: list; align-self: start; max-height: calc(100% + 2 * var(--ring)); margin-top: calc(-1 * var(--ring)); scroll-snap-type: none; }
   [data-step='create'] > .lc-step > .lc-set-list[data-more] { -webkit-mask-image: linear-gradient(0deg, transparent 0, #000 var(--space-8)); mask-image: linear-gradient(0deg, transparent 0, #000 var(--space-8)); }
   [data-step='create'] [data-more] + .lc-step-foot::before { opacity: 0; }
+  @container lobby-dock (max-height: 311px) {
+    [data-step='create'] > .lc-step > .lc-set-list { --list-gap: var(--space-1); }
+  }
+  @container lobby-dock (max-width: 699px) {
+    [data-step='create'] .lc-set-value .ui-cell { font-stretch: var(--narrow); }
+  }
 }
 @media (max-width: 379px) {
   .lc-step { --set-name: 96px; }

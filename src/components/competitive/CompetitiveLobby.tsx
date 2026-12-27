@@ -346,7 +346,8 @@ export default function CompetitiveLobby({ navigate, active, profile, position, 
             />
             {!matchTrouble && (
               <p className="ui-text is-soft" role="status" data-qa="match-status">
-                {market.listing ? matchStatusLine(market.listing, preference) : '\u00a0'}
+                {/* The dot stays with the first half when the line breaks. */}
+                {market.listing ? matchStatusLine(market.listing, preference).replace(' · ', '\u00a0· ') : '\u00a0'}
               </p>
             )}
           </div>

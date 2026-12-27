@@ -10,7 +10,7 @@
 import { launch, openPage, BASE, settle, shot } from './harness.mjs';
 import { textAudit } from './text-audit.mjs';
 
-const DEFAULT = '375x667,667x375,393x852,852x393,402x874,874x402,440x956,956x440,1440x900';
+const DEFAULT = '393x660,734x343,360x740,375x667,667x375,393x852,852x393,402x874,874x402,440x956,956x440,1440x900';
 const sizes = (process.argv[2] ?? DEFAULT).split(',').map((s) => s.split('x').map(Number));
 const fails = [];
 const check = (ok, id, msg) => {
@@ -44,7 +44,7 @@ async function page(browser, w, h, api) {
   return p;
 }
 
-const text = (p, qa) => p.locator(`[data-qa="${qa}"]`).first().textContent().catch(() => null);
+const text = (p, qa) => p.locator(`[data-qa="${qa}"]`).first().textContent().then((said) => said.replaceAll('\u00a0', ' ')).catch(() => null);
 
 const browser = await launch();
 for (const [w, h] of sizes) {

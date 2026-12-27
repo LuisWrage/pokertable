@@ -83,11 +83,13 @@
 /* ---------- Competitive: league, stake, buy-in, and what it is played for ---------- */
 .lc-dock--competitive { --list-gap: var(--air); display: flex; flex-direction: column; gap: var(--air); max-height: 100%; }
 .lc-dock--competitive > .lc-step-foot { flex: none; }
-.lc-season { display: grid; grid-template: 'mark name next' auto 'mark way way' auto / auto minmax(0, 1fr) auto; align-items: center; gap: var(--space-2) var(--space-3); }
+.lc-season { display: grid; grid-template: 'mark name next' auto 'mark way way' auto / auto auto minmax(0, 1fr); align-items: center; gap: var(--space-2) var(--space-3); }
 .lc-season > .kc-emblem { grid-area: mark; }
 .lc-season-name { grid-area: name; display: flex; align-items: baseline; gap: var(--space-2); margin: 0; line-height: var(--leading-flat); }
-.lc-season-next { grid-area: next; margin: 0; color: var(--text-soft); font-size: var(--text-13); font-stretch: var(--narrow); line-height: var(--leading-flat); }
+.lc-season-next { grid-area: next; margin: 0; text-align: right; text-wrap: balance; color: var(--text-soft); font-size: var(--text-13); font-stretch: var(--narrow); line-height: var(--leading-flat); }
 .lc-season-way { grid-area: way; }
+/* Above the last league there is no way left to show. */
+.lc-season:not(:has(> .lc-season-way)) { grid-template: 'mark name next' auto / auto auto minmax(0, 1fr); }
 
 /* A stake: its chip or a lock, its name, the blinds, and from when it is open */
 .lc-tiers { container: lobby-tiers / inline-size; }
@@ -151,23 +153,30 @@
   .lc-tier .ui-cell-label { flex-direction: row; }
   .lc-tier .ui-icon { width: 16px; height: 16px; }
   .lc-tier-name { font-size: var(--text-15); font-stretch: var(--narrow); }
+  @container lobby-tiers (max-width: 299px) {
+    .lc-tier-name { font-size: var(--text-13); }
+  }
   .lc-buyin,
   .lc-instead { min-height: 0; }
-  .lc-buyin { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; column-gap: var(--space-5); }
+  .lc-buyin { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; column-gap: var(--space-4); }
   .lc-buyin-line { display: grid; justify-content: start; gap: var(--space-2); }
   .lc-buyin-value.lc-qty.is-l .lc-num { font-size: var(--text-24); }
   .lc-scale-stops { margin-bottom: calc(-1 * var(--space-1)); }
   .lc-buyin:not(:last-child) .lc-scale-stops { margin-bottom: calc(-1 * var(--space-3)); }
+  .lc-scale-stop { font-stretch: var(--narrow); }
   .lc-scale-stop > span { display: grid; gap: var(--space-half); justify-items: center; }
   .lc-scale-stop:first-child > span { justify-items: start; }
   .lc-scale-stop:last-child > span { justify-items: end; }
   .lc-instead { gap: var(--space-1); }
   .lc-instead-what { font-size: var(--text-24); }
   .lc-instead-what + p { font-size: var(--text-15); }
+  .lc-terms { font-size: var(--text-13); }
+}
+/* Below the table the choice of a table takes one line at any height. */
+@container lobby-dock (max-width: 1023px) or (max-height: 539px) {
   .lc-match { grid-template-columns: minmax(0, 1fr) minmax(62%, max-content); align-items: center; column-gap: var(--space-3); }
   .lc-match > .ui-text { font-stretch: var(--narrow); line-height: var(--leading-title); }
   .lc-match > .ui-choice { grid-column: 2; order: 1; }
-  .lc-terms { font-size: var(--text-13); }
 }
 /* On a phone what a buy-in is played for runs on, one sentence after the other instead of one below the other. */
 @container lobby-dock (max-width: 639px) and (max-height: 699px) {
@@ -247,8 +256,8 @@
      button are in sight at once. */
   .lc-lobby:is(.is-competitive:not(:has(.lc-dock-wrap > .lc-gate)), .is-casual:has([data-step='create'])) .lc-dock-wrap { grid-template: 'room' 0 'menu' minmax(0, 1fr) / minmax(0, 1fr); row-gap: 0; }
   .lc-dock:is(.lc-dock--competitive, [data-step='create']) { flex-basis: 100%; }
-  .lc-dock--competitive { display: grid; grid-template: 'season buyin' auto 'tiers buyin' auto 'match foot' auto / minmax(0, 6fr) minmax(0, 5fr); gap: var(--air) var(--space-6); overflow-y: auto; scrollbar-width: none; }
-  .is-competitive .lc-dock--competitive > .lc-set-list { display: contents; }
+  .lc-dock--competitive { display: grid; grid-template: 'season buyin' auto 'tiers buyin' auto 'match foot' auto / minmax(0, 11fr) minmax(0, 10fr); gap: var(--air) var(--space-6); overflow-y: auto; scrollbar-width: none; }
+  .is-competitive .lc-dock--competitive > .lc-set-list { display: contents; overflow: visible; }
   .lc-season { grid-area: season; }
   .lc-tiers { grid-area: tiers; }
   .lc-buyin,
