@@ -17,6 +17,8 @@ const audit = (page, minTarget) => page.evaluate((minTarget) => {
     const cs = getComputedStyle(el);
     return r.width > 1 && r.height > 1 && cs.visibility !== 'hidden' && cs.display !== 'none' && Number(cs.opacity) > 0.05;
   };
+  // A shelf one swipes sideways (it snaps along x) carries its rest past the edge.
+  const swiped = (el) => { for (let p = el.parentElement; p; p = p.parentElement) if (getComputedStyle(p).scrollSnapType.startsWith('x')) return true; return false; };
   // Text that is clipped by its own box (ellipsis or hidden overflow).
   for (const el of document.querySelectorAll('h1, h2, h3, p, span, label, button, a, input, div')) {
     if (!vis(el) || el.children.length > 0) continue;
@@ -36,7 +38,7 @@ const audit = (page, minTarget) => page.evaluate((minTarget) => {
     } else if (el.scrollWidth > el.clientWidth + 1 && cs.overflowX !== 'visible') {
       out.push(`text cut: "${txt.slice(0, 30)}" ${el.scrollWidth}>${el.clientWidth} .${el.className.toString().slice(0, 30)}`);
     }
-    if (r.left < -1 || r.right > vw + 1) out.push(`outside the screen: "${txt.slice(0, 30)}" ${Math.round(r.left)}..${Math.round(r.right)} of ${vw}`);
+    if ((r.left < -1 || r.right > vw + 1) && !swiped(el)) out.push(`outside the screen: "${txt.slice(0, 30)}" ${Math.round(r.left)}..${Math.round(r.right)} of ${vw}`);
   }
   // Images / previews cut by the screen edge.
   for (const el of document.querySelectorAll('img, svg, canvas, [data-qa="lobby-stage"] *')) {

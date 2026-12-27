@@ -36,10 +36,12 @@ const browser = await launch();
   page.on('load', () => (opened += 1));
   await page.route(isRoomFile, gone, { times: 1 });
   await page.goto(`${BASE}/room/CLUB-QA234`);
-  await page.locator('.hud-room [data-qa="table-gate"], .hud-room .m-room').first().waitFor({ timeout: 10_000 }).catch(() => undefined);
+  // The room itself, upright `.m-room`, otherwise `.hud-room`: the gate before it (TableGate) carries neither.
+  const room = page.locator('.m-room, .hud-room');
+  await room.first().waitFor({ timeout: 10_000 }).catch(() => undefined);
   await settle(page, 800);
   check(opened === 2, `a replaced table file reloads the page once (${opened - 1})`);
-  check((await page.locator('.hud-room').count()) > 0, 'after that the table opens');
+  check((await room.count()) > 0, 'after that the table opens');
   await page.close();
 }
 {

@@ -34,7 +34,7 @@
 .lc-step > .lc-set-list { scroll-snap-type: y proximity; scroll-padding-block: var(--ring); }
 .lc-step :is(.lc-set, .lc-fold) { scroll-snap-align: end; }
 .lc-step-foot { position: relative; }
-.lc-step-foot::before { content: ''; position: absolute; inset: calc(-1 * var(--space-2)) 0 auto; height: 1px; background: var(--line); opacity: 0; transition: opacity var(--dur-snap) var(--ease-out); }
+.lc-step-foot::before { content: ''; position: absolute; inset: calc(-1 * var(--space-2)) 0 auto; height: 1px; background: var(--line); opacity: 0; pointer-events: none; transition: opacity var(--dur-snap) var(--ease-out); }
 [data-more] + .lc-step-foot::before { opacity: 1; }
 .lc-set,
 .lc-fold { display: grid; grid-template-columns: var(--set-name, 104px) minmax(0, 1fr); align-items: center; column-gap: var(--space-3); min-height: var(--tap); }
