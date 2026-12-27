@@ -108,6 +108,8 @@ async function watching(browser, [w, h]) {
   const page = await openPage(browser, { w, h });
   await room.attach(page);
   await page.goto(`${BASE}/room/CLUB-QA234`);
+  // The empty table that stands there first has a way back to the lobby, and it leaves with it.
+  await page.waitForFunction(() => document.querySelector('.kyoto-stage') && !document.querySelector('[data-qa="table-gate"]'));
   await settle(page, 1200);
   await walk(page, `${w}x${h} watching`);
   await page.context().close();
