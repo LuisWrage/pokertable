@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { useLayoutEffect, useRef, useState, type FormEvent } from 'react';
 import { canEquip, catalogItem, TABLE_SKIN_IDS, type TableSkinId } from '../../../shared/cosmetics/loadout';
 import { PLAN_AHEAD_MS } from '../../../shared/evening/types';
 import { LEVEL_MINUTES, PRESET_LEVEL_MINUTES } from '../../../shared/tournament/rules';
@@ -12,7 +12,7 @@ import Icon from '../ui/Icon';
 import Note from '../ui/Note';
 import Qty from './Qty';
 import { MAX_PLAYER_NAME } from './lobbyState';
-import { SetupRow, StepHead, useWholeLines } from './SetupRows';
+import { SetupRow, StepHead, useRowGlide, useWholeLines } from './SetupRows';
 import { blindsLabel, foldedSummary, MAX_PASSWORD, SEAT_OPTIONS, STAKES, stepStack, TIMER_OPTIONS, tournamentOf, type TableSetup } from './tableSetup';
 
 interface Props {
@@ -50,12 +50,14 @@ export default function TableSetupForm({ setup, tableSkin, opening, hostName, as
   const { stake, seats, stackBB, timer, password, isPublic, threeCards, fast, runTwice, start } = setup;
   const tournament = tournamentOf(setup);
   const [moreOpen, setMoreOpen] = useState(false);
+  const formRef = useRef<HTMLFormElement>(null);
   const listRef = useRef<HTMLDivElement>(null);
   useWholeLines(listRef);
   // The opened options start below the visible rows.
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (moreOpen) listRef.current?.scrollTo({ top: listRef.current.scrollHeight });
   }, [moreOpen]);
+  useRowGlide(formRef);
   const skins = TABLE_SKIN_IDS.filter((id) => canEquip(id));
   const less = stepStack(stackBB, -1);
   const more = stepStack(stackBB, 1);
@@ -68,17 +70,17 @@ export default function TableSetupForm({ setup, tableSkin, opening, hostName, as
   const planned = !isPublic && !!start;
 
   return (
-    <form className="lc-step" data-qa="table-setup" onSubmit={submit}>
+    <form className="lc-step" data-qa="table-setup" ref={formRef} onSubmit={submit}>
       <StepHead title="Tisch erstellen" backLabel="Zurück zur Auswahl" onBack={onBack} />
+      <SetupRow label="Zugang" id="setup-access" note={isPublic ? 'offen für alle' : 'nur mit Link'}>
+        <Choice
+          labelledBy="setup-access"
+          value={isPublic}
+          onChange={(v) => onChange({ isPublic: v })}
+          options={[{ value: false, qa: 'access-private', label: 'Privat' }, { value: true, qa: 'access-public', label: 'Öffentlich' }]}
+        />
+      </SetupRow>
       <div className="lc-set-list" ref={listRef}>
-        <SetupRow label="Zugang" id="setup-access" note={isPublic ? 'offen für alle' : 'nur mit Link'}>
-          <Choice
-            labelledBy="setup-access"
-            value={isPublic}
-            onChange={(v) => onChange({ isPublic: v })}
-            options={[{ value: false, qa: 'access-private', label: 'Privat' }, { value: true, qa: 'access-public', label: 'Öffentlich' }]}
-          />
-        </SetupRow>
         {!isPublic && (
           <SetupRow label="Beginn" id="setup-start">
             <Choice

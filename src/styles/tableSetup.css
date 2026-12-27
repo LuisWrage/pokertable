@@ -2,13 +2,13 @@
    lines scroll between the heading and the button, which always stay. */
 
 .lc-dock--step { display: flex; max-height: 100%; }
-.lc-step { flex: 1 1 auto; display: flex; flex-direction: column; gap: var(--space-3); min-width: 0; min-height: 0; }
+.lc-step { flex: 1 1 auto; display: flex; flex-direction: column; gap: var(--part); min-width: 0; min-height: 0; }
 .lc-step > * { flex: none; }
 .lc-step-head { display: flex; align-items: center; gap: var(--space-1); }
 /* The arrow stands on the left edge of the lines below it. */
 .lc-step-head > .ui-tool { margin-left: calc(-1 * var(--space-3)); }
 .lc-step-head > .ui-title { outline: 0; }
-.lc-step-foot { display: grid; gap: var(--space-3); }
+.lc-step-foot { display: grid; gap: var(--part); }
 .lc-step-foot.ui-actions { display: flex; }
 
 /* ---------- One setting per line, all grooves on the same two edges ---------- */
@@ -19,7 +19,7 @@
   display: grid;
   /* Lines keep their height and the list scrolls. */
   grid: auto-flow max-content / minmax(0, 1fr);
-  gap: var(--list-gap, var(--space-2));
+  gap: var(--list-gap);
   min-height: 0;
   margin: calc(-1 * var(--ring));
   padding: var(--ring);
@@ -30,6 +30,8 @@
   mask-image: linear-gradient(180deg, transparent 0, #000 var(--ring), #000 calc(100% - var(--ring)), transparent 100%);
 }
 :is(.lc-step, .lc-dock--competitive) > .lc-set-list::-webkit-scrollbar { display: none; }
+/* The first line stands above the list and never scrolls, as far from it as the lines from each other. */
+.lc-step > .lc-set + .lc-set-list { margin-top: calc(var(--list-gap) - var(--part) - var(--ring)); }
 /* It stops with a whole line at its lower edge (useWholeLines). A hairline says that there is more below. */
 .lc-step > .lc-set-list { scroll-snap-type: y proximity; scroll-padding-block: var(--ring); }
 .lc-step :is(.lc-set, .lc-fold) { scroll-snap-align: end; }
@@ -42,7 +44,7 @@
 .lc-set-note { color: var(--text-soft); font-size: var(--text-13); font-weight: var(--weight-text); }
 .lc-set-value { min-width: 0; font-weight: var(--weight-strong); }
 .lc-set-value .ui-cell { min-height: calc(var(--tap) - 2 * var(--space-1)); padding-inline: var(--space-1); }
-.lc-set-more:not([hidden]) { display: grid; gap: var(--list-gap, var(--space-2)); }
+.lc-set-more:not([hidden]) { display: grid; gap: var(--list-gap); }
 
 /* Fewer and more, with the number between them, as wide as the grooves */
 .lc-stepper { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; }
@@ -58,7 +60,7 @@
 /* The rare options: a line that opens */
 .lc-fold { grid-template-columns: auto minmax(0, 1fr) auto; width: 100%; padding: 0; border: 0; border-radius: var(--radius-stone); background: none; color: var(--text); font-family: var(--font-ui); font-size: var(--text-15); text-align: left; cursor: pointer; }
 .lc-fold-name { font-weight: var(--weight-strong); }
-.lc-set-summary { overflow: hidden; color: var(--text-soft); font-size: var(--text-13); text-align: right; text-overflow: ellipsis; white-space: nowrap; }
+.lc-set-summary { color: var(--text-soft); font-size: var(--text-13); line-height: var(--leading-title); text-align: right; text-wrap: balance; }
 .lc-fold .ui-icon { transition: transform var(--dur-snap) var(--ease-out); }
 .lc-fold[aria-expanded='true'] .ui-icon { transform: rotate(180deg); }
 .lc-fold:focus-visible { outline: 3px solid var(--focus); outline-offset: 0; }
@@ -82,12 +84,27 @@
 }
 /* On a tablet the words have the left half, what one chooses the right one. */
 @media (min-width: 640px) and (max-width: 1023px) and (min-height: 521px) {
-  .lc-step { --set-name: calc(50% - var(--space-3)); --list-gap: var(--space-4); }
+  .lc-step { --set-name: calc(50% - var(--space-3)); }
   .lc-step .lc-set { column-gap: var(--space-6); }
+  @container lobby-dock (min-height: 700px) {
+    .lc-step { --list-gap: var(--space-4); }
+  }
+}
+/* On a phone on its side: who may join and the button left, everything else in a list on the right as high as the window.
+   What goes on below fades out there. */
+@media (max-height: 520px) and (min-width: 640px) {
+  [data-step='create'] > .lc-step { display: grid; grid-template: 'head list' auto 'first list' 1fr 'foot list' auto / minmax(0, 4fr) minmax(0, 5fr); column-gap: var(--space-6); height: 100%; }
+  [data-step='create'] > .lc-step > .lc-step-head { grid-area: head; }
+  [data-step='create'] > .lc-step > .lc-set { --set-name: 84px; grid-area: first; align-self: start; }
+  [data-step='create'] > .lc-step > .lc-step-foot { grid-area: foot; }
+  [data-step='create'] > .lc-step > .lc-set-list { --list-gap: var(--space-2); grid-area: list; align-self: start; max-height: calc(100% + 2 * var(--ring)); margin-top: calc(-1 * var(--ring)); scroll-snap-type: none; }
+  [data-step='create'] > .lc-step > .lc-set-list[data-more] { -webkit-mask-image: linear-gradient(0deg, transparent 0, #000 var(--space-8)); mask-image: linear-gradient(0deg, transparent 0, #000 var(--space-8)); }
+  [data-step='create'] [data-more] + .lc-step-foot::before { opacity: 0; }
 }
 @media (max-width: 379px) {
   .lc-step { --set-name: 96px; }
-  .lc-set-note { font-stretch: var(--narrow); }
+  .lc-set-note,
+  .lc-set-summary { font-stretch: var(--narrow); }
   .lc-set { column-gap: var(--space-2); }
   .lc-set-value .ui-cell { padding-inline: 0; font-stretch: var(--narrow); }
 }

@@ -1,5 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, type ReactNode, type RefObject } from 'react';
+import { prefersReducedMotion } from '../../hooks/useReducedMotion';
 import IconButton from '../ui/IconButton';
+import { cssCurve, DUR, EASE } from '../ui/motion';
 
 interface StepHeadProps {
   title: string;
@@ -72,12 +74,14 @@ export function useWholeLines(list: RefObject<HTMLElement | null>) {
 /** What counts as one line: a setting, a fold, a row, and every part of the list as a whole. */
 const LINES = '.lc-set, .lc-fold, .ui-row, .lc-set-list > *';
 
-const markMore = (el: HTMLElement) => el.toggleAttribute('data-more', el.scrollTop + el.clientHeight < el.scrollHeight - 1);
+const markMore = (el: HTMLElement): void => void el.toggleAttribute('data-more', el.scrollTop + el.clientHeight < el.scrollHeight - 1);
 
 function fit(el: HTMLElement | null) {
   if (!el) return;
   const at = el.scrollTop;
   el.style.maxHeight = '';
+  // Where the list does not snap to its lines it fades out below instead (tableSetup.css).
+  if (getComputedStyle(el).scrollSnapType === 'none') return markMore(el);
   const room = el.clientHeight;
   if (el.scrollHeight > room + 1) {
     const top = el.getBoundingClientRect().top - el.scrollTop;
@@ -88,4 +92,52 @@ function fit(el: HTMLElement | null) {
     el.scrollTop = at;
   }
   markMore(el);
+}
+
+/** Everything in a step that has a place of its own: the heading, a line to set, the button. */
+const PARTS = '.lc-step-head, .lc-set, .lc-fold, .lc-step-foot';
+const GLIDE = 'row-glide';
+
+/** Where a part stands in the window once nothing moves any more. */
+function placeOf(part: HTMLElement): number {
+  let y = -(part.closest('.lc-set-list')?.scrollTop ?? 0);
+  for (let el: Element | null = part; el instanceof HTMLElement; el = el.offsetParent) y += el.offsetTop;
+  return y;
+}
+
+const placesIn = (form: HTMLElement | null) => ({
+  size: `${window.innerWidth}x${window.innerHeight}`,
+  places: new Map([...(form?.querySelectorAll<HTMLElement>(PARTS) ?? [])].filter((part) => part.offsetHeight).map((part) => [part, placeOf(part)])),
+});
+
+/**
+ * A choice adds or takes lines. What stays glides to its new place, in step with the table above it (useTablePlace.ts),
+ * so the heading never lies on the table; a new line comes once its place is free.
+ */
+export function useRowGlide(form: RefObject<HTMLElement | null>) {
+  /** Where everything stood, and in which window. */
+  const last = useRef<ReturnType<typeof placesIn> | null>(null);
+  useLayoutEffect(() => {
+    const before = last.current;
+    const now = placesIn(form.current);
+    last.current = now;
+    if (!before || before.size !== now.size || prefersReducedMotion()) return;
+    for (const [part, place] of now.places) {
+      const was = before.places.get(part);
+      if (was === undefined) {
+        part.animate({ opacity: [0, 1] }, { id: GLIDE, delay: DUR.move * 600, duration: DUR.enter * 1000, easing: cssCurve(EASE.out), fill: 'backwards' });
+      } else if (Math.abs(was - place) > 1) {
+        const onItsWay = new DOMMatrix(getComputedStyle(part).transform).m42;
+        for (const glide of part.getAnimations()) if (glide.id === GLIDE) glide.cancel();
+        part.animate({ transform: [`translateY(${was + onItsWay - place}px)`, 'none'] }, { id: GLIDE, duration: DUR.move * 1000, easing: cssCurve(EASE.glide) });
+      }
+    }
+  });
+  // Whoever scrolls the list moves its lines without a render.
+  useEffect(() => {
+    const el = form.current;
+    const remember = () => { last.current = placesIn(el); };
+    el?.addEventListener('scroll', remember, { capture: true, passive: true });
+    return () => el?.removeEventListener('scroll', remember, { capture: true });
+  }, [form]);
 }

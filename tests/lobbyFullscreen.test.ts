@@ -439,7 +439,7 @@ describe('Competitive: stakes, buy-in, terms and one button', () => {
     expect(html).toContain('role="slider"');
     // 75 big blinds won bring 75 × 0.5 × the rate of the stake.
     expect(html).toMatch(/Verdoppelt: <[^>]*><span class="lc-num[^>]*>\+75</);
-    expect(html).toMatch(/Mindestens <span class="num">\d+<\/span> Hände, sonst <[^>]*><span class="lc-num[^>]*>−\d+</);
+    expect(html).toMatch(/Mindestens <span class="num">\d+<\/span> Hände, <span class="lc-nowrap">sonst <[^>]*><span class="lc-num[^>]*>−\d+</);
     expect(html).not.toMatch(/Pflicht-Hände|,0×/);
     expect(start(html).words).toBe('Platz nehmen');
   });

@@ -27,7 +27,7 @@ export interface TodayProps {
 /** So long (ms) the list waits for the friends, whose line may be blocked while everything else answers. */
 const FRIENDS_PATIENCE_MS = 1500;
 /** The sentence of an empty list is as high as so many of its lines. */
-const EMPTY_LINES = 1.2;
+const EMPTY_LINES = 0.75;
 /** So many lines the list had when it was last seen: whoever comes back waits in front of as many. */
 let linesLastTime = 2;
 
@@ -133,7 +133,7 @@ export default function TodayList({ status, progress, onView, onNumbers, navigat
             })}
           </ul>
         ) : (
-          <p className="ui-text is-soft">Noch nichts los. Hier stehen dein letzter Tisch, Freunde, die gerade spielen, und dein nächster Pokerabend.</p>
+          <p className="ui-text is-soft">Sobald Freunde spielen oder ein Abend ansteht, siehst du es hier.</p>
         )}
       </div>
     </div>

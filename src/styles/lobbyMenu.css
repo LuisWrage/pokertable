@@ -1,20 +1,41 @@
 /* The menu of the two table views, Casual and Competitive, and the free place for the table (.lc-room). The menu stands
-   on the floor without a box, in the column of every view (--view-x). Three drawings: on a phone the menu below the
-   table; on a tablet as well, but in two halves, words left and what one presses right; with more room, and on a phone
-   lying on its side, Competitive and every step to fill in stand beside the table. */
+   on the floor without a box, in the column of every view (--view-x). Four drawings: on a phone the menu below the
+   table; on a tablet as well, but in two halves, words left and what one presses right; with more room Competitive and
+   every step to fill in stand beside the table; on a phone lying on its side Casual stands beside the table, while the
+   long menus take the whole width in two columns. */
 
-.lc-dock-wrap:not([hidden]) {
-  /* So much of a tall phone stays for the table while a long menu scrolls. A shorter one needs all of it for the menu:
-     there the table steps out (useTablePlace.ts) before a setting does. */
-  --room-min: 0px;
+/* Everything between the head and the edge of the window. How much air the menu has hangs on the height of this place. */
+.lc-dock-place {
+  container: lobby-dock / size;
   position: absolute;
   inset: var(--lobby-top, 60px) 0 0;
   z-index: var(--layer-menu);
+  /* The menu keeps its own distance from the edge, the bar of the system only asks for what is missing. */
+  padding-bottom: max(0px, env(safe-area-inset-bottom, 0px) - var(--space-4));
+  pointer-events: none;
+}
+.lc-dock-wrap {
+  /* Between groups, between the parts of one group, between the lines of a list */
+  --air: var(--space-4);
+  --part: var(--space-2);
+  --list-gap: var(--space-1);
+  /* So much of a tall phone stays for the table while a long menu scrolls. A shorter one needs all of it for the menu:
+     there the table steps out (useTablePlace.ts) before a setting does. */
+  --room-min: 0px;
   display: grid;
   grid-template: 'room' minmax(var(--room-min), 1fr) 'menu' minmax(0, auto) / minmax(0, 1fr);
   row-gap: var(--space-2);
-  padding: 0 max(var(--view-x), env(safe-area-inset-right, 0px)) max(var(--space-5), env(safe-area-inset-bottom, 0px)) max(var(--view-x), env(safe-area-inset-left, 0px));
-  pointer-events: none;
+  height: 100%;
+  padding: 0 max(var(--view-x), env(safe-area-inset-right, 0px)) var(--space-4) max(var(--view-x), env(safe-area-inset-left, 0px));
+}
+@container lobby-dock (min-height: 560px) {
+  .lc-dock-wrap { --list-gap: var(--space-2); }
+}
+@container lobby-dock (min-height: 600px) {
+  .lc-dock-wrap { --air: var(--space-6); }
+}
+@container lobby-dock (min-height: 700px) {
+  .lc-dock-wrap { --part: var(--space-3); --room-min: 150px; padding-bottom: var(--space-5); }
 }
 .lc-room { grid-area: room; min-width: 0; min-height: 0; margin-inline: calc(-1 * var(--page-x)); }
 .lc-menu:not([hidden]) { grid-area: menu; display: flex; justify-content: center; min-width: 0; min-height: 0; }
@@ -30,21 +51,18 @@
 }
 /* The table goes first, then the words come into the place it has left. */
 @keyframes lc-menu-in { 0%, 25% { opacity: 0; transform: translateY(8px); } }
-@media (min-height: 800px) {
-  .lc-dock-wrap:not([hidden]) { --room-min: 150px; }
-}
 @keyframes lc-menu-fade { from { opacity: 0; } }
 @media (prefers-reduced-motion: reduce) {
   .lc-dock { animation-name: lc-menu-fade; animation-duration: var(--dur-calm); }
 }
 
 /* ---------- Casual: Heute, the own table, the public round ---------- */
-.lc-dock--start { display: grid; gap: var(--space-6); }
+.lc-dock--start { display: grid; gap: var(--air); }
 .lc-own { display: grid; align-content: start; row-gap: var(--space-half); }
-.lc-own .ui-actions { margin-top: var(--space-3); }
-.lc-public { display: grid; gap: var(--space-3); }
+.lc-own .ui-actions { margin-top: var(--part); }
+.lc-public { display: grid; gap: var(--part); }
 /* "Heute" keeps the place of its lines from the start. With fewer of them it sinks to the bottom of that place. */
-.lc-today { --lines: 2; --line: 56px; --sink: max(0px, (var(--lines) - var(--rows)) * var(--line)); display: grid; align-content: start; gap: var(--space-2); min-height: calc(var(--text-20) * 1.25 + var(--space-2) + var(--lines) * var(--line)); }
+.lc-today { --lines: 1; --line: 56px; --sink: max(0px, (var(--lines) - var(--rows)) * var(--line)); display: grid; align-content: start; gap: var(--space-2); min-height: calc(var(--text-20) * 1.25 + var(--space-2) + var(--lines) * var(--line)); }
 .lc-today > * { transform: translateY(var(--sink)); transition: transform var(--dur-move) var(--ease-glide); }
 @media (prefers-reduced-motion: reduce) {
   .lc-today > * { transition: none; }
@@ -52,22 +70,19 @@
 .lc-today-page { animation: lc-menu-fade var(--dur-enter) var(--ease-out); }
 .lc-today ul { margin: 0; padding: 0; list-style: none; }
 .lc-today-row { display: flex; align-items: center; gap: var(--space-4); height: var(--line); }
-.lc-today-row:nth-child(n + 3) { display: none; }
+.lc-today-row:nth-child(n + 2) { display: none; }
 .lc-today-row > .ui-btn { min-width: 116px; }
 .lc-today-text { display: -webkit-box; flex: 1 1 0; min-width: 0; overflow: hidden; line-height: var(--leading-title); -webkit-box-orient: vertical; -webkit-line-clamp: 3; }
 /* What it brings has a line of its own, so it is never read as part of the sentence. */
 .lc-today-gain { display: block; color: var(--mark-good); font-weight: var(--weight-strong); }
-@media (max-height: 659px) {
-  .lc-today { --lines: 1; }
-  .lc-today-row:nth-child(n + 2) { display: none; }
+@container lobby-dock (min-height: 600px) {
+  .lc-today { --lines: 2; }
+  .lc-today-row:nth-child(2) { display: flex; }
 }
 
 /* ---------- Competitive: league, stake, buy-in, and what it is played for ---------- */
-.lc-dock--competitive { --list-gap: var(--space-6); display: flex; flex-direction: column; gap: var(--space-6); max-height: 100%; }
+.lc-dock--competitive { --list-gap: var(--air); display: flex; flex-direction: column; gap: var(--air); max-height: 100%; }
 .lc-dock--competitive > .lc-step-foot { flex: none; }
-@media (max-width: 639px) and (max-height: 799px) {
-  .lc-dock--competitive { --list-gap: var(--space-4); gap: var(--space-4); }
-}
 .lc-season { display: grid; grid-template: 'mark name next' auto 'mark way way' auto / auto minmax(0, 1fr) auto; align-items: center; gap: var(--space-2) var(--space-3); }
 .lc-season > .kc-emblem { grid-area: mark; }
 .lc-season-name { grid-area: name; display: flex; align-items: baseline; gap: var(--space-2); margin: 0; line-height: var(--leading-flat); }
@@ -126,9 +141,45 @@
 /* Waiting for a seat: the settings are settled, they lie flat and answer nothing. */
 .lc-set-list[inert] { --recess: var(--ground-deep); --recess-edge: var(--ground-deep); --stone: var(--mist-dim); --stone-edge: transparent; --text-soft: var(--text-off); }
 
+/* Where height is short the words stand left and what one moves right, so the table keeps its place above. Beside the
+   table (from 1024px on) the menu has the whole height and needs this only in a very low window. */
+@container lobby-dock ((max-width: 1023px) and (max-height: 599px)) or (max-height: 539px) {
+  .lc-dock--competitive { --air: var(--space-3); }
+}
+@container lobby-dock ((max-width: 1023px) and (max-height: 699px)) or (max-height: 539px) {
+  .lc-tier { padding-block: var(--space-1) calc(var(--space-1) + var(--thick-quiet)); }
+  .lc-tier .ui-cell-label { flex-direction: row; }
+  .lc-tier .ui-icon { width: 16px; height: 16px; }
+  .lc-tier-name { font-size: var(--text-15); font-stretch: var(--narrow); }
+  .lc-buyin,
+  .lc-instead { min-height: 0; }
+  .lc-buyin { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; column-gap: var(--space-5); }
+  .lc-buyin-line { display: grid; justify-content: start; gap: var(--space-2); }
+  .lc-buyin-value.lc-qty.is-l .lc-num { font-size: var(--text-24); }
+  .lc-scale-stops { margin-bottom: calc(-1 * var(--space-1)); }
+  .lc-scale-stop > span { display: grid; gap: var(--space-half); justify-items: center; }
+  .lc-scale-stop:first-child > span { justify-items: start; }
+  .lc-scale-stop:last-child > span { justify-items: end; }
+  .lc-instead { gap: var(--space-1); }
+  .lc-instead-what { font-size: var(--text-24); }
+  .lc-instead-what + p { font-size: var(--text-15); }
+  .lc-match { grid-template-columns: minmax(0, 1fr) minmax(62%, max-content); align-items: center; column-gap: var(--space-3); }
+  .lc-match > .ui-text { font-stretch: var(--narrow); line-height: var(--leading-title); }
+  .lc-match > .ui-choice { grid-column: 2; order: 1; }
+  .lc-terms { font-size: var(--text-13); }
+}
+/* On a phone what a buy-in is played for runs on, one sentence after the other instead of one below the other. */
+@container lobby-dock (max-width: 639px) and (max-height: 699px) {
+  .lc-terms { display: block; font-stretch: var(--narrow); line-height: var(--leading-text); text-wrap: pretty; }
+  .lc-terms p { display: inline; }
+  .lc-terms p + p::before { content: ' · '; }
+}
+@container lobby-tiers (min-width: 400px) {
+  .lc-tier .lc-tier-name { font-size: var(--text-17); font-stretch: inherit; }
+}
+
 /* ---------- On a tablet: two halves ---------- */
 @media (min-width: 640px) and (max-width: 1023px) and (min-height: 521px) {
-  .lc-dock-wrap:not([hidden]) { --room-min: 200px; row-gap: var(--space-4); padding-bottom: var(--space-8); }
   .lc-dock { flex-basis: 100%; }
   .lc-dock--start { grid-template: 'own today' auto 'public public' auto / minmax(0, 1fr) minmax(0, 1fr); gap: var(--space-8) var(--space-6); }
   .lc-own { grid-area: own; }
@@ -145,86 +196,74 @@
   .lc-step-foot > :last-child,
   .lc-match > .ui-choice { grid-column: 2; }
   .lc-match > .ui-choice { order: 1; }
+  .lc-buyin-line { display: grid; justify-content: start; gap: var(--space-2); }
   .lc-step-foot { gap: var(--space-4); }
   /* The gate: what an account brings left, the ways in right */
   .lc-dock-wrap > .lc-gate { grid-template: auto 1fr / repeat(2, minmax(0, 1fr)); column-gap: var(--space-6); width: 100%; max-width: none; }
   .lc-dock-wrap > .lc-gate > .lc-account-ways { grid-area: 1 / 2 / span 2; margin: 0; }
+  @container lobby-dock (min-height: 700px) {
+    .lc-dock-wrap { --room-min: 200px; row-gap: var(--space-4); padding-bottom: var(--space-8); }
+  }
 }
 
 /* ---------- With more room ---------- */
 @media (min-width: 1024px) and (min-height: 521px) {
   /* Casual: the public round in the middle, on one axis with table and own place. The own table left, Heute right. */
-  .lc-dock-wrap:not([hidden]) { --room-min: 0px; row-gap: var(--space-5); padding-bottom: var(--space-8); }
+  .lc-dock-wrap { --room-min: 0px; row-gap: var(--space-5); padding-bottom: var(--space-8); }
   .lc-dock--start { flex-basis: 100%; grid-template: 'own public today' auto / minmax(0, 1fr) minmax(356px, 1.16fr) minmax(0, 1fr); column-gap: var(--space-12); }
   .lc-own { grid-area: own; }
   .lc-own .ui-actions { flex-direction: column; align-items: stretch; }
   .lc-own .ui-btn { flex: none; }
   .lc-public { grid-area: public; align-content: start; justify-items: center; text-align: center; }
   .lc-today { --lines: 3; --sink: 0px; grid-area: today; }
-  .lc-today-row:nth-child(n + 3) { display: flex; }
-  .lc-today-row:nth-child(n + 4) { display: none; }
+  .lc-today-row:nth-child(-n + 3) { display: flex; }
 
   /* A step and Competitive: the menu on the left edge of every view, the table beside it, past the column on the right.
      A step begins where every view has its title. Competitive stands in the middle; its upper edge stays where it is
      while a stake is chosen, whatever the menu says below it. */
-  .lc-lobby:is(.is-competitive, .is-casual:has(.lc-dock--step)) .lc-dock-wrap:not([hidden]) { grid-template: 'menu room' minmax(0, 1fr) / minmax(0, 500px) minmax(0, 1fr); column-gap: var(--space-12); padding-block: var(--space-6); }
+  .lc-lobby:is(.is-competitive, .is-casual:has(.lc-dock--step)) .lc-dock-wrap { grid-template: 'menu room' minmax(0, 1fr) / minmax(0, 500px) minmax(0, 1fr); column-gap: var(--space-12); padding-block: var(--space-6); }
   .lc-lobby:is(.is-competitive, .is-casual:has(.lc-dock--step)) .lc-room { --past: 160px; margin-inline: 0 calc(-1 * min(var(--view-x) - var(--page-x), var(--past))); }
   .lc-lobby:is(.is-competitive, .is-casual:has(.lc-dock--step)) .lc-menu { align-self: start; max-height: 100%; }
-  .lc-lobby.is-competitive .lc-menu { --above: max(0px, (var(--app-h) - var(--lobby-top, 60px) - 600px) / 2); margin-top: var(--above); max-height: calc(100% - var(--above)); }
+  .lc-lobby.is-competitive .lc-menu { --above: max(0px, (100cqh - 600px) / 2); margin-top: var(--above); max-height: calc(100% - var(--above)); }
   .lc-dock-wrap > .lc-gate { place-self: center start; }
+  @container lobby-dock (max-height: 599px) {
+    .lc-lobby:is(.is-competitive, .is-casual:has(.lc-dock--step)) .lc-dock-wrap { padding-block: var(--space-4); }
+  }
 }
 
-/* A phone on its side: always beside the table, which keeps the width it needs to be read (useTablePlace.ts) */
+/* ---------- A phone on its side ---------- */
 @media (max-height: 520px) and (min-width: 640px) {
-  .lc-dock-wrap:not([hidden]) {
-    grid-template: 'room menu' minmax(0, 1fr) / minmax(208px, 1fr) minmax(0, 408px);
-    column-gap: var(--space-4);
-    padding-block: var(--space-3) max(var(--space-3), env(safe-area-inset-bottom, 0px));
-  }
+  /* Beside the table, which keeps the width it needs to be read (useTablePlace.ts) */
+  .lc-dock-wrap { --air: var(--space-3); grid-template: 'room menu' minmax(0, 1fr) / minmax(208px, 1fr) minmax(0, 408px); column-gap: var(--space-4); padding-block: var(--space-2); }
   .lc-room { margin-right: 0; }
   .lc-menu:not([hidden]) { align-self: center; max-height: 100%; }
   .lc-dock-wrap > .lc-gate { align-self: center; max-height: 100%; overflow-y: auto; }
   .lc-dock .ui-btn.is-main.is-l { font-size: var(--text-17); }
-  .lc-dock--start { gap: var(--space-3); }
-  .lc-today { --line: 48px; }
-  .lc-public { gap: var(--space-2); }
-  .lc-own .ui-actions { margin-top: var(--space-2); }
-  .lc-dock--competitive { --list-gap: var(--space-2); gap: var(--space-3); }
-  .lc-dock--competitive .ui-note { font-size: var(--text-13); }
-  .lc-dock--competitive > .lc-step-foot > :not(.lc-go) { font-stretch: var(--narrow); }
-  .lc-tier { padding-block: var(--space-1) calc(var(--space-1) + var(--thick-quiet)); }
-  .lc-tier .ui-cell-label { flex-direction: row; }
-  .lc-buyin,
-  .lc-instead { min-height: 0; }
-  .lc-instead { gap: var(--space-1); }
-  .lc-instead-what { font-size: var(--text-24); }
-  .lc-instead-what + p { font-size: var(--text-13); }
-  .lc-scale-stops { margin-bottom: calc(-1 * var(--space-1)); }
-  .lc-scale-stop { font-stretch: var(--narrow); }
-  /* Words left, what one presses right: as wide as its longest word needs, the slider as wide as there is room. */
-  .lc-buyin { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; column-gap: var(--space-6); }
-  .lc-match,
-  .lc-dock--competitive > .lc-step-foot:not(:has(.lc-go > :nth-child(2))) { display: grid; grid-template-columns: minmax(0, 1fr) max-content; align-items: center; column-gap: var(--space-4); }
-  .lc-match { grid-template-columns: minmax(0, 1fr) minmax(54%, max-content); }
-  .lc-match > .ui-choice { grid-column: 2; order: 1; }
-  .lc-dock--competitive .lc-go { grid-column: -2 / -1; }
-  .lc-terms { font-size: var(--text-13); line-height: var(--leading-title); }
   .lc-dock .ui-title { font-size: var(--text-20); }
+  .lc-today { --line: 48px; }
+
+  /* Competitive and Tisch erstellen need the whole width: the table steps aside, everything to set and the yellow
+     button are in sight at once. */
+  .lc-lobby:is(.is-competitive:not(:has(.lc-dock-wrap > .lc-gate)), .is-casual:has([data-step='create'])) .lc-dock-wrap { grid-template: 'room' 0 'menu' minmax(0, 1fr) / minmax(0, 1fr); row-gap: 0; }
+  .lc-dock:is(.lc-dock--competitive, [data-step='create']) { flex-basis: 100%; }
+  .lc-dock--competitive { display: grid; grid-template: 'season buyin' auto 'tiers buyin' auto 'match foot' auto / minmax(0, 6fr) minmax(0, 5fr); gap: var(--air) var(--space-6); overflow-y: auto; scrollbar-width: none; }
+  .is-competitive .lc-dock--competitive > .lc-set-list { display: contents; }
+  .lc-season { grid-area: season; }
+  .lc-tiers { grid-area: tiers; }
+  .lc-buyin,
+  .lc-instead { grid-area: buyin; align-content: center; }
+  .lc-match { grid-area: match; align-self: start; }
+  .lc-dock--competitive > .lc-step-foot { grid-area: foot; align-self: end; }
 }
-/* Lower still: what one chooses stands first, the way to the next league follows in the list. The own league stands at
-   the top of the page anyway. */
-@media (max-height: 420px) and (min-width: 640px) {
-  .lc-dock-wrap:not([hidden]) { padding-block: var(--space-2) max(var(--space-2), env(safe-area-inset-bottom, 0px)); }
-  .lc-dock--competitive { gap: var(--space-2); }
-  .lc-season { order: 1; }
+/* A low window of a computer has the width for both: the table beside the two columns. */
+@media (max-height: 520px) and (min-width: 1024px) {
+  .lc-lobby:is(.is-competitive:not(:has(.lc-dock-wrap > .lc-gate)), .is-casual:has([data-step='create'])) .lc-dock-wrap { grid-template: 'room menu' minmax(0, 1fr) / minmax(0, 1fr) minmax(0, 680px); }
 }
-/* Beside the slider the word stands above the number. */
-@media (min-width: 640px) and (max-width: 1023px), (min-width: 640px) and (max-height: 520px) {
-  .lc-buyin-line { display: grid; justify-content: start; gap: var(--space-2); }
-}
-@media (max-height: 380px) {
-  .lc-today { display: none; }
-}
-@media (max-height: 340px) {
-  .lc-public > .ui-text { display: none; }
+@media (max-height: 520px) and (min-width: 640px) {
+  @container lobby-dock (max-height: 311px) {
+    .lc-today { display: none; }
+  }
+  @container lobby-dock (max-height: 219px) {
+    .lc-public > .ui-text { display: none; }
+  }
 }

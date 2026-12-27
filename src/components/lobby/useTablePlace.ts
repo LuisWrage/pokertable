@@ -7,7 +7,7 @@ const ACROSS = 1.17;
 const DOWN = 0.68;
 const WIDEST = 1060;
 /** Below this width (px) nobody could read what lies on the cloth: the table stays away. */
-const NARROWEST = 190;
+const NARROWEST = 160;
 
 interface Place {
   x: number;

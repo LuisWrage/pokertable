@@ -219,31 +219,33 @@ export default function Lobby({ navigate }: Props) {
         </div>
 
         {/* Both consoles stay mounted, so a half-configured table or an invite link survives a look at the shop. */}
-        <div className="lc-dock-wrap" hidden={!isTableView(view)}>
-          <div className="lc-room" ref={roomRef} />
-          {gated && view === 'competitive' && (
-            <AccountGate
-              className="lc-dock"
-              qa="competitive-gate"
-              title="Für Competitive brauchst du ein Konto"
-              text="Hier spielst du um Ranking Points, kurz RP, und um deine Liga. Mit einem Konto gehören sie dir auf jedem Gerät. Casual geht weiter ohne."
-            />
-          )}
-          <div className="lc-menu" hidden={view !== 'competitive' || gated}>
-            <CompetitiveLobby
-              navigate={navigate}
-              active={view === 'competitive' && !gated}
-              profile={profile}
-              position={position}
-              name={name}
-              onNeedName={() => setNameEditRequest((n) => n + 1)}
-              onView={setView}
-              onPreview={onCompetitivePreview}
-              leftTable={leftTable}
-            />
-          </div>
-          <div className="lc-menu" hidden={view !== 'casual'}>
-            <CasualDock navigate={navigate} active={view === 'casual'} name={name} onName={onCommitName} onPreview={onCasualPreview} today={{ status: account.status, progress, onView: setView, onNumbers: openOwn }} />
+        <div className="lc-dock-place" hidden={!isTableView(view)}>
+          <div className="lc-dock-wrap">
+            <div className="lc-room" ref={roomRef} />
+            {gated && view === 'competitive' && (
+              <AccountGate
+                className="lc-dock"
+                qa="competitive-gate"
+                title="Für Competitive brauchst du ein Konto"
+                text="Hier spielst du um Ranking Points, kurz RP, und um deine Liga. Mit einem Konto gehören sie dir auf jedem Gerät. Casual geht weiter ohne."
+              />
+            )}
+            <div className="lc-menu" hidden={view !== 'competitive' || gated}>
+              <CompetitiveLobby
+                navigate={navigate}
+                active={view === 'competitive' && !gated}
+                profile={profile}
+                position={position}
+                name={name}
+                onNeedName={() => setNameEditRequest((n) => n + 1)}
+                onView={setView}
+                onPreview={onCompetitivePreview}
+                leftTable={leftTable}
+              />
+            </div>
+            <div className="lc-menu" hidden={view !== 'casual'}>
+              <CasualDock navigate={navigate} active={view === 'casual'} name={name} onName={onCommitName} onPreview={onCasualPreview} today={{ status: account.status, progress, onView: setView, onNumbers: openOwn }} />
+            </div>
           </div>
         </div>
 

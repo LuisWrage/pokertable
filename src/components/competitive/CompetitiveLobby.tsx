@@ -277,7 +277,7 @@ export default function CompetitiveLobby({ navigate, active, profile, position, 
           Verdoppelt: <Qty value={`+${fmtInt(rpFor(shownValue))}`} unit="RP" /> · Verloren: <Qty value={`−${fmtInt(rpFor(-shownValue))}`} unit="RP" />
         </p>
         <p>
-          Mindestens <span className="num">{tier.requiredActiveHands}</span> Hände, sonst <Qty value={`−${fmtInt(tier.leaveRpPenalty)}`} unit="RP" />
+          Mindestens <span className="num">{tier.requiredActiveHands}</span> Hände, <span className="lc-nowrap">sonst <Qty value={`−${fmtInt(tier.leaveRpPenalty)}`} unit="RP" /></span>
         </p>
         {!blocked && effMin > tier.minBuyIn ? (
           <p>Du bist hier vorhin mit Gewinn gegangen. Zurück geht es ab <span className="lc-nowrap">{chips(effMin)}.</span></p>
