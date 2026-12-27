@@ -125,17 +125,18 @@
 .kyoto-stage.is-portrait .kyoto-seat-clock { scale: var(--words-lift, 1); transition: scale var(--dur-lift) var(--ease-lift) var(--lift-wait); }
 /* Seats at the edge of the screen align their tag with their outer edge; the own one stands left of the own seat,
    right above the hand strength. */
-.kyoto-stage.is-portrait .m-callout-in-right :is(.kyoto-callout-anchor, .kyoto-win-at) { left: calc(var(--seat-d) / -2); translate: none; }
-.kyoto-stage.is-portrait .m-callout-in-left :is(.kyoto-callout-anchor, .kyoto-win-at) { left: auto; right: calc(var(--seat-d) / -2); translate: none; }
+.kyoto-stage.is-portrait .m-callout-in-right .kyoto-callout-anchor { left: calc(var(--seat-d) / -2); translate: none; }
+.kyoto-stage.is-portrait .m-callout-in-left .kyoto-callout-anchor { left: auto; right: calc(var(--seat-d) / -2); translate: none; }
 .kyoto-stage.is-portrait .m-callout-side .kyoto-callout-anchor {
   left: auto;
   right: calc(var(--beside) + 6px);
   bottom: calc(var(--seat-d) * 0.18);
   translate: none;
 }
-/* A gain without room above its seat (winLabelAt in mobileSeatAnchors.ts): under the hand of that player. */
-.kyoto-stage.is-portrait .kyoto-win-at.is-under-hand { left: 0; top: 3px; translate: none; }
-.kyoto-stage.is-portrait .kyoto-win-at.is-under-hand.grows-left { translate: -100% 0; }
+/* What an opponent has won stands at a point of its own (winLabelAt in mobileSeatAnchors.ts) and grows from there. */
+.kyoto-stage.is-portrait .kyoto-win-at.grows-right { --win-from: 0% 50%; left: 0; top: 0; translate: 0 -50%; }
+.kyoto-stage.is-portrait .kyoto-win-at.grows-left { --win-from: 100% 50%; left: 0; top: 0; translate: -100% -50%; }
+.kyoto-stage.is-portrait .kyoto-win-at.grows-both { --win-from: 50% 100%; left: 0; top: 0; translate: -50% -100%; }
 
 /* ---------- Opponents' card backs (small) and shown hands (larger, at their own anchor: scale = OPP_SHOW.scale) ---------- */
 .kyoto-stage.is-portrait .m-opp-cards {

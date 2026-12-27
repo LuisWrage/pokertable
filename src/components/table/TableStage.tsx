@@ -39,6 +39,8 @@ import { boxAt } from '../../utils/handNamePlace';
 import { puckSpot } from '../../utils/puckSpot';
 import { WinOrder, computeShowdown, lookFor } from './showdown';
 
+type Point = { x: number; y: number };
+
 /**
  * Text area of a seat's action callout. Own seat: right of the stool (the hand strength lies left of it). Top-centre
  * seat: right of the stool (the status line lies above). Bottom row: below the stool, on the dark floor (above lie
@@ -46,7 +48,7 @@ import { WinOrder, computeShowdown, lookFor } from './showdown';
  * on the outer side of the stool; there the stools are large against the table, so the lower half has its place below.
  * Everyone else: above the stool.
  */
-function calloutSide(stool: { x: number; y: number }, isMe: boolean, compact = false): 'above' | 'below' | 'left' | 'right' {
+function calloutSide(stool: Point, isMe: boolean, compact = false): 'above' | 'below' | 'left' | 'right' {
   if (isMe) return 'right';
   if (stool.y < 16 && Math.abs(stool.x - 50) < 6) return 'right';
   if (compact && stool.y < 20) return stool.x < 50 ? 'left' : 'right';
@@ -54,11 +56,28 @@ function calloutSide(stool: { x: number; y: number }, isMe: boolean, compact = f
   return 'above';
 }
 
-/** The gain of a hand stands where the callout stood. In the bottom row it stands on the outer side of the stool: below it lies
- *  the ranking. A phone on its side has no ranking and no room at the sides. */
-function winSide(stool: { x: number; y: number }, compact: boolean): 'above' | 'below' | 'left' | 'right' {
-  const side = calloutSide(stool, false, compact);
-  return side !== 'below' || compact ? side : stool.x < 50 ? 'left' : 'right';
+/** The narrowest room (px) in which "+1.250" stands beside a stool. */
+const WIN_BESIDE = 66;
+/**
+ * The gain of a hand ("+140") stands on the floor at the outer side of the stool, never on the rail. At the top and at the
+ * bottom that is beside the stool, clear of the status line, the ranking and the own gain; at the sides, and where the
+ * window ends too soon, it is above or below, and there the number grows away from the table. Only at the lower right of a
+ * phone Floppy stands on that side, and it grows towards the middle. `--win-room` ends at the edge of the window (`free`:
+ * the floor beside the middle of the stool in cqw, beside its rim in px) and before the number of a neighbour in `others`
+ * who wins too.
+ */
+function winPlace(stool: Point, compact: boolean, free: (stool: Point) => { cqw: number; beside: number }, others: Point[]): { css: string; style?: CSSProperties } {
+  if (Math.abs(stool.x - 50) < 6) return { css: 'is-right' };
+  const { cqw, beside } = free(stool);
+  const right = stool.x > 50;
+  const callout = calloutSide(stool, false, compact);
+  const side = (stool.y < 20 || callout === 'below') && beside >= WIN_BESIDE ? (right ? 'right' : 'left') : callout;
+  if (side === 'above' || side === 'below') {
+    if (right && stool.y > 65) return { css: `is-${side} grows-left`, style: { '--win-in': '-2px' } as CSSProperties };
+    return { css: `is-${side} grows-${right ? 'right' : 'left'}`, style: { '--win-room': `calc(${cqw.toFixed(2)}cqw + var(--win-in))` } as CSSProperties };
+  }
+  const next = others.find((o) => o.x > 50 === right && Math.abs(o.x - 50) > Math.abs(stool.x - 50) && o.y < 50 && stool.y < 50 && calloutSide(o, false, compact) === 'above');
+  return { css: `is-${side}`, style: { '--win-room': next ? `calc(${Math.abs(next.x - stool.x)}cqw - var(--beside) - var(--win-in) - var(--space-3))` : `calc(${cqw.toFixed(2)}cqw - var(--beside))` } as CSSProperties };
 }
 
 /** Is this the seat at the top centre, right under the status line? */
@@ -67,21 +86,23 @@ const underStatusLine = (stool: { x: number; y: number }): boolean => calloutSid
 /** Stage narrower than this (phone landscape): 3 hero columns so every hit target keeps its width. */
 const COMPACT_STAGE_PX = 760;
 
-function useStageWidth(ref: RefObject<HTMLDivElement | null>): number {
-  const [w, setW] = useState(1440);
+/** Width of the stage (px), and how much of its empty floor lies outside of the window on each side (landscape.css). */
+function useStageSize(ref: RefObject<HTMLDivElement | null>): { stageW: number; outside: number } {
+  const [size, setSize] = useState({ stageW: 1440, outside: 0 });
   useLayoutEffect(() => {
     const el = ref.current;
     if (!el) return;
-    setW(el.getBoundingClientRect().width);
+    const measure = (stageW: number) => setSize({ stageW, outside: Math.max(0, -parseFloat(getComputedStyle(el).marginLeft)) });
+    measure(el.getBoundingClientRect().width);
     if (typeof ResizeObserver === 'undefined') return;
     const ro = new ResizeObserver((entries) => {
       const e = entries[0];
-      if (e) setW(e.contentRect.width);
+      if (e) measure(e.contentRect.width);
     });
     ro.observe(el);
     return () => ro.disconnect();
   }, [ref]);
-  return w;
+  return size;
 }
 
 interface TableStageProps {
@@ -125,6 +146,8 @@ interface TableStageProps {
 
 /** Room a stool, a stack (with the "+N" rising from it), an opponent's pair, a bet with its amount, the pot and the dealer puck take up, in cqw. */
 const STOOL_D = 7;
+/** The smallest stool in px (landscape.css). */
+const SMALL_STOOL = 58;
 const STACK_BOX = { w: 6, h: 6, up: 1.8 };
 const OWN_STACK_BOX = { w: 9, h: 5 };
 const BET_BOX = { w: 10.3, h: 3, right: 3.35 };
@@ -169,8 +192,12 @@ export default function TableStage({
   const events = useSeatActionEvents(state, { heroPlayerId: mySeatIndex !== null ? state.seats[mySeatIndex]?.playerId ?? null : null });
   const { smallBlind, bigBlind } = state.config;
   const chipSet = useMemo(() => tableChips(smallBlind, bigBlind), [smallBlind, bigBlind]);
-  const stageW = useStageWidth(stageRef);
+  const { stageW, outside } = useStageSize(stageRef);
   const compactRow = stageW < COMPACT_STAGE_PX;
+  const winFree = ({ x }: Point) => {
+    const cqw = Math.min(x, 100 - x) - (outside * 100) / stageW;
+    return { cqw, beside: (cqw * stageW) / 100 - 0.6 * Math.max(SMALL_STOOL, (STOOL_D * stageW) / 100) };
+  };
   /** The own stack as a row of grab handles: on a small table three closer ones, clear of dealer puck and staged pile. */
   const columnPitch = Math.max((30 * stageW) / 1440, compactRow ? 20 : 24);
   const heroRow = (available: number, stack: number, seatIndex: number) =>
@@ -367,6 +394,7 @@ export default function TableStage({
         const isActive = state.activeSeatIndex === seat.seatIndex;
         const dealFrom = offsetCqw(slot.cards, boardCentre);
         const label = winLabels.find((l) => l.playerId === seat.playerId);
+        const winAt = winPlace(slot.stool, compactRow, winFree, seated.filter(({ s }) => s !== seat && winLookOf(s.playerId)).map((other) => other.slot.stool));
         const fx = fxBySeat.get(seat.playerId) ?? NO_FX;
         const shownBet = betHold[seat.seatIndex] ?? seat.currentBet;
         const betPile = shownBet > 0 ? pileColumns(betChips(seat.seatIndex, shownBet), betPileMax(slot), betSeed(seat.seatIndex)) : null;
@@ -483,7 +511,7 @@ export default function TableStage({
                 fmt={fmt}
                 side={calloutSide(slot.stool, isMe, compactRow)}
               />
-              <div className={`kyoto-win-at is-${isMe ? 'own' : winSide(slot.stool, compactRow)}`}>
+              <div className={`kyoto-win-at ${isMe ? 'is-own' : winAt.css}`} style={isMe ? undefined : winAt.style}>
                 <WinPlus text={label ? fmt(label.net) : null} look={look ?? 'other'} />
               </div>
             </div>

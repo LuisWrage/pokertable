@@ -11,6 +11,7 @@ import {
   puckInsideBetLine,
   puckOnFelt,
   SEAT_D,
+  TABLE_CORNER,
   TABLE_H,
   cardsOnFelt,
   seatBox,
@@ -25,6 +26,7 @@ import {
   potPileBox,
   heroCardsBox,
   heroShownBox,
+  insideFelt,
   shownCardsBox,
   mobileLayoutFor,
   oppCardsBox,
@@ -33,7 +35,7 @@ import {
   puckBox,
   toStagePct,
   winLabelAt,
-  winLabelRange,
+  winLabelBox,
   type MobileSlot,
   type PortraitGeometry,
 } from '../src/config/mobileSeatAnchors';
@@ -332,17 +334,34 @@ describe('portrait geometry (round stools along the stadium, 2..9 seats)', () =>
         }
       });
 
-      it('the "+N" of a won pot covers neither the status line, the board nor a shown hand, even on a 360px phone', () => {
+      it('the "+N" of a won pot stands fully on the cloth or fully on the floor, clear of the board and every shown hand', () => {
+        const { left, right, top, bottom } = g.table;
+        /** On the maple or outside of it: within the half-round caps and the straight run between them. */
+        const onTable = ({ x, y }: { x: number; y: number }) => {
+          const cy = Math.min(Math.max(y, top + TABLE_CORNER.ry), bottom - TABLE_CORNER.ry);
+          return x > left && x < right && Math.hypot(x - 50, y - cy) < TABLE_CORNER.rx;
+        };
         for (const n of g.roomy ? [2, 3, 4, 5, 6] : [7, 8, 9]) {
           const opp = mobileLayoutFor(n, g).slice(1);
-          for (const s of opp) {
-            const { top, bottom } = winLabelRange(s);
-            const board = boardBox(g);
-            expect(top, `${n}-max ${s.clock} on the status line`).toBeGreaterThanOrEqual(0);
-            expect(bottom <= board.top || top >= board.bottom, `${n}-max ${s.clock} on board`).toBe(true);
-            if (winLabelAt(s).side !== 'under-hand') continue;
-            const mine = { left: winLabelAt(s).at.x - 9.7, right: winLabelAt(s).at.x + 9.7, top, bottom };
-            for (const other of opp) expect(boxesOverlap(mine, shownCardsBox(other)), `${n}-max ${s.clock} on hand ${other.clock}`).toBe(false);
+          for (const s of [...opp, g.spectatorBottom]) {
+            // The figures themselves, without the empty part above and below them: "+140" up to "+1,25 Mio".
+            for (const w of [14, 19, 23]) {
+              const box = winLabelBox(s, w);
+              const seen = { ...box, top: box.top + 0.8, bottom: box.bottom - 0.8 };
+              const corners = [seen.left, (seen.left + seen.right) / 2, seen.right].flatMap((x) => [{ x, y: seen.top }, { x, y: seen.bottom }]);
+              const { side } = winLabelAt(s);
+              const where = `${n}-max ${s.clock} (${side}, ${w} long)`;
+              if (side === 'above' || side === 'beside-stool') expect(corners.some(onTable), `${where} on the rail`).toBe(false);
+              else expect(corners.every((p) => insideFelt(g, p)), `${where} on the cloth`).toBe(true);
+              expect(seen.top, `${where} on the status line`).toBeGreaterThanOrEqual(0);
+              expect(boxesOverlap(seen, boardBox(g), 0.3), `${where} on the board`).toBe(false);
+              expect(boxesOverlap(seen, heroShownBox(g)), `${where} on the own shown hand`).toBe(false);
+              for (const other of opp) {
+                expect(seatHitsBox(other, seen), `${where} on stool ${other.clock}`).toBe(false);
+                // Only the longest ones reach the other half of the cloth.
+                if (w < 23) expect(boxesOverlap(seen, shownCardsBox(other)), `${where} on hand ${other.clock}`).toBe(false);
+              }
+            }
           }
         }
       });

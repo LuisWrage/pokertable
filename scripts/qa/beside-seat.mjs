@@ -1,10 +1,15 @@
 /**
- * After a large win: what stands beside the own seat (the gain, the hand strength) lies on nothing else.
+ * After a large win: what stands beside the own seat (the gain, the hand strength) lies on nothing else, and what an opponent
+ * wins ("+140") stands at every seat fully on the cloth or fully on the floor, never on the maple.
  *   node scripts/qa/beside-seat.mjs [WxH,...] [tag]
- * Nine seats, because there the next stools stand closest. The hand strength is measured as played and in its longest words.
+ * Nine seats, because there the next stools stand closest; the gains of the others also with six. The hand strength is measured as
+ * played and in its longest words.
  */
+import { createRequire } from 'node:module';
 import { atRest, launch, openPage, shot } from './harness.mjs';
 import { TABLE } from './scenes/table.mjs';
+
+const sharp = createRequire(import.meta.url)('sharp');
 
 const sizes = (process.argv[2] ?? '360x640,393x660,667x375,734x343,844x390,768x1024,1024x694,1280x633,1366x768,1440x900').split(',').map((s) => s.split('x').map(Number));
 const tag = process.argv[3] ?? 'beside-seat';
@@ -54,10 +59,71 @@ const LOOK = () => {
   return [...new Set(out)];
 };
 
+/** A gain at the seat of every opponent, as the table writes it. */
+const GAINS = [['140'], ['1,25', 'Mio']];
+const SHOW_GAINS = ([amount, unit]) => {
+  const digits = [...`${amount}${unit ? ` ${unit}` : ''}`].reduce((em, c) => em + (/\d/.test(c) ? 0.71 : /[.,]/.test(c) ? 0.28 : 0.33), 0.62);
+  for (const el of document.querySelectorAll('.kyoto-win-at:not(.is-own)')) {
+    el.innerHTML = `<div class="kyoto-win-plus tabular-nums is-other" style="--digits: ${digits}" data-qa="win-amount"><span class="kyoto-win-number">+${amount}${unit ? `<small class="kyoto-unit">${unit}</small>` : ''}</span></div>`;
+  }
+};
+/** Runs in the page: where each of them stands, and what it lies on. */
+const LOOK_AT_GAINS = () => {
+  const seen = (el) => el.checkVisibility({ opacityProperty: true, visibilityProperty: true });
+  const all = (css) => [...document.querySelectorAll(css)].filter(seen);
+  const things = ['.kyoto-stage .kyoto-pcard', '.kyoto-card-slot', '[data-qa="winning-hand"]', '[data-qa="dealer-puck"]', '[data-qa="hand-readout"]', '[data-qa="croupier-tap"]', '[data-qa="share-hand"]', '[data-qa="sticker-trigger"]', '.kyoto-leaderboard', '.kyoto-turn-text']
+    .flatMap((css) => all(css).map((el) => ({ of: css, box: el.getBoundingClientRect() })));
+  const stools = all('[data-qa="seat"] .kyoto-seat-body').map((el) => ({ of: el.textContent.slice(0, 20), box: el.getBoundingClientRect() }));
+  return all('[data-qa="win-amount"]').map((el) => {
+    const { left, right, top, bottom } = el.getBoundingClientRect();
+    const size = parseFloat(getComputedStyle(el).fontSize);
+    const middle = (top + bottom) / 2;
+    const a = { left, right, top: middle - size * 0.36, bottom: middle + size * 0.36 };
+    const on = things.filter(({ box: b }) => a.left < b.right - 1.5 && b.left < a.right - 1.5 && a.top < b.bottom - 1.5 && b.top < a.bottom - 1.5).map(({ of }) => of);
+    for (const { of, box: b } of stools) {
+      const [x, y] = [(b.left + b.right) / 2, (b.top + b.bottom) / 2];
+      if (Math.hypot(Math.max(a.left - x, x - a.right, 0), Math.max(a.top - y, y - a.bottom, 0)) < b.width / 2) on.push(`the stool ${of}`);
+    }
+    if (left < 2 || right > innerWidth - 2 || a.top < 2) on.push('the edge of the screen');
+    if (size < 11) on.push(`nothing, but in ${size.toFixed(1)}px`);
+    return { ...a, on: [...new Set(on)] };
+  });
+};
+/** Share of light wood (brighter than anything on cloth and floor) behind a box of the picture. */
+async function lightBehind(png, dpr, { left, right, top, bottom }) {
+  const [x, y] = [Math.max(0, Math.round(left * dpr)), Math.max(0, Math.round(top * dpr))];
+  const { data } = await sharp(png).extract({ left: x, top: y, width: Math.round((right - left) * dpr), height: Math.round((bottom - top) * dpr) }).removeAlpha().raw().toBuffer({ resolveWithObject: true });
+  let light = 0;
+  for (let i = 0; i < data.length; i += 3) if (0.2126 * data[i] + 0.7152 * data[i + 1] + 0.0722 * data[i + 2] > 120) light++;
+  return light / (data.length / 3);
+}
+async function gainsOfOthers(page, size, seats) {
+  const id = `${size} ${seats} seats`;
+  for (const gain of GAINS) {
+    await page.evaluate(SHOW_GAINS, gain);
+    await atRest(page);
+    await shot(page, `${tag}/${size}-gains-${seats}-${gain.length}`);
+    const found = await page.evaluate(LOOK_AT_GAINS);
+    const hide = await page.addStyleTag({ content: '[data-qa="win-amount"] { visibility: hidden; }' });
+    const png = await page.screenshot();
+    await hide.evaluate((el) => el.remove());
+    const bad = found.length === seats - 1 ? [] : [`${found.length} gains instead of ${seats - 1}`];
+    for (const [i, spot] of found.entries()) {
+      const light = await lightBehind(png, await page.evaluate(() => devicePixelRatio), spot);
+      // The thin line of the cloth may run through, wood may not.
+      if (light > 0.08) spot.on.push(`light ground under ${Math.round(light * 100)} %`);
+      if (spot.on.length) bad.push(`opponent ${i + 1} lies on ${spot.on.join(', ')}`);
+    }
+    console.log(`${bad.length ? 'FAIL' : 'ok  '} ${id}, everybody else +${gain.join(' ')}${bad.length ? `: ${bad.join('; ')}` : ''}`);
+    fails.push(...bad);
+  }
+}
+
 const fails = [];
 const browser = await launch();
 for (const [w, h] of sizes) {
-  const page = await TABLE['table-allin-9']({ open: (more = {}) => openPage(browser, { w, h, dpr: w > 1000 ? 1 : 2, ...more }), picture: async () => {} });
+  const ctx = { open: (more = {}) => openPage(browser, { w, h, dpr: w > 1000 ? 1 : 2, ...more }), picture: async () => {} };
+  const page = await TABLE['table-allin-9'](ctx);
   for (const [name, hand, small] of CASES) {
     if (hand) {
       await page.evaluate(([label, detail, isSmall]) => {
@@ -75,7 +141,11 @@ for (const [w, h] of sizes) {
     fails.push(...bad);
     if (name !== 'short') await shot(page, `${tag}/${w}x${h}${name === 'as played' ? '' : `-${name}`}`);
   }
+  await gainsOfOthers(page, `${w}x${h}`, 9);
   await page.context().close();
+  const six = await TABLE['table-allin-6'](ctx);
+  await gainsOfOthers(six, `${w}x${h}`, 6);
+  await six.context().close();
 }
 await browser.close();
 console.log(fails.length ? `\n${fails.length} FAILED` : '\nAll clear');

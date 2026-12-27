@@ -33,7 +33,7 @@ import {
   shownCardsBox,
   toStagePct,
   winLabelAt,
-  winLabelRange,
+  winLabelBox,
 } from '../../config/mobileSeatAnchors';
 import { useBetDraft } from '../../hooks/useBetDraft';
 import { useReducedMotion } from '../../hooks/useReducedMotion';
@@ -111,9 +111,6 @@ export interface MobilePortraitTableProps {
 
 /** Cloth that stays free around the dealer puck (cqw). */
 const PUCK_AIR = 0.8;
-
-/** Length of a "+N" that hangs under a shown hand and grows toward the middle (cqw). */
-const WIN_LABEL_W = 19;
 
 const NO_FX: SeatActionEvent[] = [];
 const noop = () => {};
@@ -251,17 +248,13 @@ export default function MobilePortraitTable({
     return visibleCardMask(s, false).some(Boolean) ? [shownCardsBox(slot)] : [];
   });
   let puckAt = dealerSlot?.dealer;
-  if (puckAt && openHands.length > 0) {
+  if (puckAt && (openHands.length > 0 || winners.length > 0)) {
     const others = seated.filter(({ s }) => s.seatIndex !== mySeatIndex);
     puckAt = puckSpot(puckAt, PUCK_D + PUCK_AIR, [
       ...openHands,
       ...others.flatMap(({ s, slot }) => (s.hasCards && s.status !== 'folded' ? [oppCardsBox(slot)] : [])),
       ...seated.map(({ slot }) => seatBox(slot)),
-      ...others.flatMap(({ s, slot }) => {
-        const { at, side } = winLabelAt(slot);
-        const { top, bottom } = winLabelRange(slot);
-        return side === 'under-hand' && winners.some((w) => w.playerId === s.playerId) ? [{ left: at.x - (slot.stool.x < 50 ? 0 : WIN_LABEL_W), right: at.x + (slot.stool.x < 50 ? WIN_LABEL_W : 0), top, bottom }] : [];
-      }),
+      ...others.flatMap(({ s, slot }) => (winners.some((w) => w.playerId === s.playerId) ? [winLabelBox(slot)] : [])),
       ...(g.heroStack ? [heroStackBox(g.heroStack)] : []),
       boardBox(g),
       potBox(g),
@@ -375,6 +368,8 @@ export default function MobilePortraitTable({
           const isActive = state.activeSeatIndex === seat.seatIndex;
           const label = winLabels.find((l) => l.playerId === seat.playerId);
           const winAt = winLabelAt(slot);
+          /** The seat opposite wins too: the two gains meet in the middle of the cloth. */
+          const shares = winners.some((w) => seated.some(({ s, slot: o }) => s.playerId === w.playerId && o !== slot && o.stool.y === slot.stool.y));
           const fx = fxBySeat.get(seat.playerId) ?? NO_FX;
           const shownBet = betHold[seat.seatIndex] ?? seat.currentBet;
           return (
@@ -411,19 +406,19 @@ export default function MobilePortraitTable({
                 />
               </div>
 
-              {/* Always above the stool (top rail included): a callout never lies on card backs. The hero's own
-                  callout sits left of the stool, right above the hand strength. */}
+              {/* The last action stands above the stool: a callout never lies on card backs. The hero's own sits left of the
+                  stool, right above the hand strength. */}
               <div className={`pt-at kyoto-z-callout ${isMe ? 'm-callout-side' : slot.stool.x < 20 ? 'm-callout-in-right' : slot.stool.x > 80 ? 'm-callout-in-left' : ''}`} style={cssAt(slot.stool)}>
                 <SeatActionCallout seatIndex={seat.seatIndex} handId={state.handId} events={fx} bet={shownBet} fmt={fmt} />
-                {(isMe || winAt.side === 'above') && (
-                  <div className={`kyoto-win-at is-${isMe ? 'own' : 'above'}`}>
-                    <WinPlus text={label ? fmt(label.net) : null} look={look ?? 'other'} />
+                {isMe && (
+                  <div className="kyoto-win-at is-own">
+                    <WinPlus text={label ? fmt(label.net) : null} look={look ?? 'own'} />
                   </div>
                 )}
               </div>
-              {!isMe && winAt.side !== 'above' && (
+              {!isMe && (
                 <div className="pt-at kyoto-z-callout" style={cssAt(winAt.at)}>
-                  <div className={`kyoto-win-at is-${winAt.side}${winAt.at.x > 50 ? ' grows-left' : ''}`}>
+                  <div className={`kyoto-win-at grows-${winAt.grows}`} style={shares ? ({ '--win-room': `${Math.abs(50 - winAt.at.x) - 0.5}cqw` } as CSSProperties) : undefined}>
                     <WinPlus text={label ? fmt(label.net) : null} />
                   </div>
                 </div>

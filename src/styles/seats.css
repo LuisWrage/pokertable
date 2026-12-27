@@ -23,6 +23,8 @@
   /* Beside the seat: the last action, what an opponent has won, what the own hand has won */
   --tag-type: calc(var(--seat-d) * 0.17);
   --win-size: calc(var(--seat-d) * 0.21);
+  /* How far it reaches past the middle of its seat towards the table */
+  --win-in: calc(var(--seat-d) * 0.34);
   /* The own gain is the largest number on the screen, larger than the pot it came from. Only a very long one steps down
      to the room it has (--digits: its length in em). */
   --own-win-size: calc(var(--pot-type) * 1.36);
@@ -296,7 +298,8 @@
 .kyoto-stage .kyoto-win-plus {
   white-space: nowrap;
   font-family: var(--font-display);
-  font-size: var(--win-size);
+  /* --win-room: a long one steps down to the room it has (--digits: its length in em) */
+  font-size: min(var(--win-size), var(--win-room, 100cqw) / var(--digits));
   font-weight: var(--weight-display);
   line-height: var(--leading-flat);
   letter-spacing: var(--tracking-display);
@@ -322,9 +325,11 @@
 .kyoto-stage .kyoto-win-at { position: absolute; white-space: nowrap; pointer-events: none; user-select: none; }
 .kyoto-stage :is(.kyoto-callout-anchor, .kyoto-win-at).is-above { left: 0; bottom: var(--beside); translate: -50% 0; }
 .kyoto-stage :is(.kyoto-callout-anchor, .kyoto-win-at).is-below { left: 0; top: var(--beside); translate: -50% 0; }
-.kyoto-stage :is(.kyoto-callout-anchor, .kyoto-win-at):is(.is-right, .is-beside) { left: calc(var(--beside) + 4px); top: 0; translate: 0 -50%; }
+.kyoto-stage :is(.kyoto-callout-anchor, .kyoto-win-at).is-right { left: calc(var(--beside) + 4px); top: 0; translate: 0 -50%; }
 .kyoto-stage :is(.kyoto-callout-anchor, .kyoto-win-at).is-left { right: calc(var(--beside) + 4px); top: 0; translate: 0 -50%; }
-.kyoto-stage :is(.kyoto-win-at.is-right, .kyoto-win-at.is-beside) { --win-from: 0% 50%; }
+.kyoto-stage .kyoto-win-at:is(.is-above, .is-below).grows-left { left: auto; right: calc(-1 * var(--win-in)); translate: none; }
+.kyoto-stage .kyoto-win-at:is(.is-above, .is-below).grows-right { left: calc(-1 * var(--win-in)); translate: none; }
+.kyoto-stage .kyoto-win-at.is-right { --win-from: 0% 50%; }
 .kyoto-stage .kyoto-win-at.is-left { --win-from: 100% 50%; }
 /* The own gain stands above the hand strength, left of the seat. */
 .kyoto-stage .kyoto-win-at.is-own { --win-from: 100% 60%; right: calc(var(--beside) + 6px); bottom: calc(var(--seat-d) * 0.14); }

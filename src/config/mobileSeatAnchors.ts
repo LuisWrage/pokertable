@@ -131,9 +131,10 @@ export interface MobileSlot {
   /** Centre of the hand once it is shown (opponents). Set so that shown hands never lie on each other, on the
       board or on the hero's shown hand. */
   shown?: MPt;
-  /** Where the "+N" of a won pot stands when there is no room for it above this stool: under the hand (next to the
-      board) or beside the stool (top of the table, right below the status line). */
-  winAt?: 'under-hand' | 'beside';
+  /** Where the "+N" of a won pot stands (winLabelAt). Default: on the cloth beside the shown hand. */
+  winAt?: WinLabelSide;
+  /** How much lower than the middle of that hand it stands there. */
+  winDy?: number;
   /** Card back width, fan and size once shown (roomy tables; default: the compact sizes). */
   size?: { w: number; fan: number; show: number };
   /** The hero's own stool (below the big hole cards). */
@@ -231,7 +232,7 @@ function roomyGeometry(stageH: number): PortraitGeometry {
   // 12 o'clock: cards, then the bet straight down the middle, the puck beside the cards.
   const p12: MobileSlot = {
     clock: 12,
-    winAt: 'beside',
+    winAt: 'beside-stool',
     size,
     stool: { x: 50, y: ty },
     cards: { x: 50, y: ty + 15.2 },
@@ -245,6 +246,8 @@ function roomyGeometry(stageH: number): PortraitGeometry {
   const p10: MobileSlot = {
     clock: 10,
     size,
+    // Below the hand of 12 o'clock
+    winDy: 0.6,
     stool: sideStool(y10),
     cards: { x: 25.9, y: y10 + 1.5 },
     bet: { x: 39, y: y10 + 9 },
@@ -286,6 +289,7 @@ function roomyGeometry(stageH: number): PortraitGeometry {
     opponents: { 8: p8, 9: p9, 10: p10, 12: p12, 2: mirror(p10, 2), 3: mirror(p9, 3), 4: mirror(p8, 4) },
     spectatorBottom: {
       clock: 6,
+      winAt: 'beside-stool',
       size,
       stool: { x: 50, y: tb },
       cards: { x: 50, y: tb - 15.2 },
@@ -335,7 +339,7 @@ function compactGeometry(stageH: number): PortraitGeometry {
   // Upper cap. 12 o'clock (short-handed): cards, then the bet straight down the middle.
   const p12: MobileSlot = {
     clock: 12,
-    winAt: 'beside',
+    winAt: 'beside-stool',
     stool: { x: 50, y: ty },
     cards: { x: 50, y: ty + 14 },
     bet: { x: 50, y: ty + 25.9 },
@@ -346,6 +350,7 @@ function compactGeometry(stageH: number): PortraitGeometry {
   const x11 = 32;
   const p11: MobileSlot = {
     clock: 11,
+    winAt: 'above',
     stool: { x: x11, y: ty + R - Math.sqrt(R * R - (50 - x11) * (50 - x11)) },
     cards: { x: 32.6, y: ty + 17.6 },
     bet: { x: 43.8, y: ty + 22.1 },
@@ -356,6 +361,8 @@ function compactGeometry(stageH: number): PortraitGeometry {
   const y10 = ty + 27 + e * 0.1;
   const p10: MobileSlot = {
     clock: 10,
+    // Above the name of the winning hand
+    winDy: -1.2,
     stool: sideStool(y10),
     cards: { x: 24.5, y: y10 + 1.1 },
     bet: { x: 36.2, y: y10 + 8.1 },
@@ -377,6 +384,8 @@ function compactGeometry(stageH: number): PortraitGeometry {
   const y8 = y9 + 24.5 + e * 0.15;
   const p8: MobileSlot = {
     clock: 8,
+    // Above the own shown hand
+    winDy: -5,
     stool: sideStool(y8),
     cards: { x: 26.8, y: y8 - 1.5 },
     bet: { x: 26.35, y: y8 - 11.1 },
@@ -417,6 +426,7 @@ function compactGeometry(stageH: number): PortraitGeometry {
     opponents,
     spectatorBottom: {
       clock: 6,
+      winAt: 'beside-stool',
       stool: { x: 50, y: tb },
       cards: { x: 50, y: tb - 14 },
       bet: { x: 50, y: tb - 24.2 },
@@ -546,30 +556,39 @@ export function heroStackBox(at: MPt): MBox {
   return { left: at.x - 6.8, right: at.x + 6.8, top: at.y - 7, bottom: at.y + 3 };
 }
 
-/** Height of an opponent's "+N" (`--win-size` in portraitTable.css) and how far the rim of the winner reaches over the stool,
- *  as a share of its diameter (seats.css). */
-const WIN_LABEL_H_PX = 20;
+/** Height of an opponent's "+N" (`--win-size` in portraitTable.css), its length up to "+1.250", and how far the rim of the
+ *  winner reaches over the stool, as a share of its diameter (seats.css). */
+const WIN_LABEL = { w: 19, h: 0.31 * SEAT_D } as const;
 const WIN_RIM = 0.08;
-export type WinLabelSide = 'above' | 'under-hand' | 'beside';
+/** Air between that number and what it stands beside. */
+const WIN_AIR = 0.9;
+export type WinLabelSide = 'above' | 'beside-stool' | 'beside-hand' | 'under-hand';
 
 /**
- * Where an opponent's "+N" stands: above the stool, where the callout stood, unless the slot says otherwise (`winAt`).
+ * Where an opponent's "+N" stands: fully on the cloth or fully on the floor, never on the maple. The rail runs right beside
+ * the stools at the sides, so theirs stands on the cloth next to the hand that has won, or under it where the board is
+ * close. At the ends of the table it stands on the floor, above the stool or beside it. `at` is the middle of the end it
+ * grows from (`above`: the middle of its lower edge).
  */
-export function winLabelAt(s: MobileSlot): { at: MPt; side: WinLabelSide } {
-  if (s.winAt === 'beside') return { at: s.stool, side: 'beside' };
-  // It begins beside the puck and grows toward the middle.
-  if (s.winAt === 'under-hand') return { at: { x: s.dealer.x + (s.stool.x < 50 ? 1 : -1) * (PUCK_D / 2 + 0.8), y: shownCardsBox(s).bottom }, side: 'under-hand' };
-  return { at: s.stool, side: 'above' };
+export function winLabelAt(s: MobileSlot): { at: MPt; side: WinLabelSide; grows: 'left' | 'right' | 'both' } {
+  const side = s.winAt ?? 'beside-hand';
+  const grows = s.stool.x > 50 ? 'left' : 'right';
+  const out = grows === 'right' ? 1 : -1;
+  if (side === 'above') return { at: { x: s.stool.x, y: s.stool.y - SEAT_R - WIN_RIM * SEAT_D - WIN_AIR }, side, grows: 'both' };
+  // The stool stands on the edge of the table: beside it the number clears the curve of the rail.
+  if (side === 'beside-stool') return { at: { x: s.stool.x + SEAT_R + WIN_RIM * SEAT_D + WIN_AIR, y: s.stool.y + (s.clock === 6 ? 1 : -1) * 3.6 }, side, grows };
+  const hand = shownCardsBox(s);
+  // It begins beside the puck.
+  if (side === 'under-hand') return { at: { x: s.dealer.x + out * (PUCK_D / 2 + 0.8), y: hand.bottom + WIN_AIR + WIN_LABEL.h / 2 }, side, grows };
+  return { at: { x: (out > 0 ? hand.right : hand.left) + out * WIN_AIR, y: (hand.top + hand.bottom) / 2 + (s.winDy ?? 0) }, side, grows };
 }
 
-/** Vertical extent of that label (cqw) on a phone `widthPx` wide. */
-export function winLabelRange(s: MobileSlot, widthPx = 360): { top: number; bottom: number } {
-  const { at, side } = winLabelAt(s);
-  const px = 100 / widthPx;
-  if (side === 'under-hand') return { top: at.y + px, bottom: at.y + (1 + WIN_LABEL_H_PX) * px };
-  if (side === 'beside') return { top: at.y - (WIN_LABEL_H_PX / 2) * px, bottom: at.y + (WIN_LABEL_H_PX / 2) * px };
-  const bottom = at.y - SEAT_R - WIN_RIM * SEAT_D - 2 * px;
-  return { top: bottom - WIN_LABEL_H_PX * px, bottom };
+/** The room of that number, `w` cqw long. */
+export function winLabelBox(s: MobileSlot, w: number = WIN_LABEL.w): MBox {
+  const { at, side, grows } = winLabelAt(s);
+  const left = grows === 'both' ? at.x - w / 2 : grows === 'right' ? at.x : at.x - w;
+  const top = side === 'above' ? at.y - WIN_LABEL.h : at.y - WIN_LABEL.h / 2;
+  return { left, right: left + w, top, bottom: top + WIN_LABEL.h };
 }
 
 export function puckBox(s: MobileSlot): MBox {
@@ -613,7 +632,7 @@ export function boxInsideBetLine(g: PortraitGeometry, b: MBox, air = 0): boolean
 }
 
 /** Is point p on the blue felt (inside the rail) with at least `air` cqw to the rail? */
-function insideFelt(g: PortraitGeometry, p: MPt, air = 0): boolean {
+export function insideFelt(g: PortraitGeometry, p: MPt, air = 0): boolean {
   const inset = TABLE_RAIL + air;
   const l = g.table.left + inset;
   const r = g.table.right - inset;

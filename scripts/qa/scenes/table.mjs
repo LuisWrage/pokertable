@@ -64,19 +64,19 @@ const DRESSED = { seats: 9, room: EXTREME, before: (room) => {
   onSkin('table_heritage_green')(room);
 } };
 
-/** Nine different stacks, everybody all-in: a main pot and eight side pots. */
-const NINE_ALL_IN = {
-  seats: 9,
+/** Different stacks, everybody all-in: a main pot and a side pot for everybody else. */
+const allIn = (seats) => ({
+  seats,
   room: {
     ...EXTREME,
-    decks: [riggedDeck([['AC', 'KD'], ['8H', '8C'], ['KS', 'TD'], ['5C', '6C'], ['AH', '3H'], ['QS', 'JD'], ['9S', 'TS'], ['4H', '4S'], ['7D', '7S']], ['7H', '9C', '4D', '2S', '7C'])],
+    decks: [riggedDeck([...[['AC', 'KD'], ['8H', '8C'], ['KS', 'TD'], ['5C', '6C'], ['AH', '3H'], ['QS', 'JD'], ['9S', 'TS'], ['4H', '4S']].slice(0, seats - 1), ['7D', '7S']], ['7H', '9C', '4D', '2S', '7C'])],
     timings: { showdownHoldMs: 60000, showWindowMs: 60000 },
   },
   before: (room) => {
     room.table.debugServerState().seats.forEach((s, i) => { s.stack = [1250000, 90000, 1140000, 310000, 640000, 55000, 1250000, 480000, 820000][i]; });
   },
   policy: null,
-};
+});
 
 /** The own turn with the choice of the amount open: always there on a wide window, one tap away on a phone. */
 async function choosesAmount(ctx) {
@@ -186,10 +186,17 @@ export const TABLE = {
   // ---- Everything in the middle ----
   /** On the way: eight bets of different size lie there, and the last one still has to act. */
   'table-allin-9': async (ctx) => {
-    const { page, room } = await table(ctx, NINE_ALL_IN);
+    const { page, room } = await table(ctx, allIn(9));
     await room.shoveAll((st) => st.seats.filter((s) => s.stack > 0).length === 1);
     await settle(page, 1500);
     await ctx.picture(page, 'table-allin-9-bets');
+    await room.shoveAll();
+    await page.waitForSelector('[data-qa="winner"], [data-qa="winner-line"]', { state: 'attached', timeout: 20000 });
+    await settle(page, 2600);
+    return page;
+  },
+  'table-allin-6': async (ctx) => {
+    const { page, room } = await table(ctx, allIn(6));
     await room.shoveAll();
     await page.waitForSelector('[data-qa="winner"], [data-qa="winner-line"]', { state: 'attached', timeout: 20000 });
     await settle(page, 2600);
