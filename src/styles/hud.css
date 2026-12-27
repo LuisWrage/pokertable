@@ -9,6 +9,14 @@
 .hud-center-note { position: fixed; inset: 0; top: var(--vv-top, 0); height: var(--vv-h, auto); z-index: var(--layer-hud); display: grid; place-items: center; padding: var(--space-4); pointer-events: none; }
 .hud-center-note > * { pointer-events: auto; }
 
+/* A stool stands at the top middle: in a low window the head line moves up, so the status line stands clear of the clock
+   around that stool, which begins at this share of the height of the stage (table.css). */
+.hud-room[data-top-stool][data-layout='desktop'] {
+  --stage-h: min(var(--app-h), 100vw * 9 / 16);
+  --top-clock: calc((var(--app-h) - var(--stage-h)) / 2 + var(--stage-h) * 0.044);
+  --hud-edge-top: min(18px, var(--top-clock) - var(--space-5) - var(--space-half));
+}
+
 /* ---------- Large screens: the table grows with the window, so its controls grow as well ---------- */
 .hud-room .kyoto-hud-tl,
 .hud-room .kyoto-hud-tr,

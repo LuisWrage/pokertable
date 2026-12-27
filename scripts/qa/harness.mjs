@@ -449,9 +449,9 @@ export async function measure(page, { minTarget = 44, hudTargets = true } = {}) 
   const fmt = (r) => `${r.kind ?? r.cls ?? ''}${r.name ? `(${r.name})` : ''}@${Math.round(r.x)},${Math.round(r.y)} ${Math.round(r.w)}x${Math.round(r.h)}`;
   const hitsItem = (area, it, air = 0) => (it.kind === 'seat' ? circleHitsRect(it, area, air) : overlap(area, it, air));
   for (const a of m.areas) for (const it of m.items) if (hitsItem(a, it)) problems.push(`action area covers ${fmt(it)} (area ${fmt(a)})`);
-  // The mouse desktop keeps its reference composition (the line stands right above the top stool, not on it).
-  const bannerAir = m.layout === 'desktop' ? -2 : 1;
-  if (m.banner) for (const s of m.items.filter((i) => i.kind === 'seat')) if (circleHitsRect(s, m.banner, bannerAir)) problems.push(`status line touches ${fmt(s)}`);
+  // With the clock around it a stool is a sixth larger: the line stays clear of that too.
+  const clock = (s) => (m.layout === 'desktop' ? s.w * 0.085 : 1);
+  if (m.banner) for (const s of m.items.filter((i) => i.kind === 'seat')) if (circleHitsRect(s, m.banner, clock(s))) problems.push(`status line touches ${fmt(s)}`);
   for (const it of m.items) {
     if (it.kind === 'dealer') continue;
     const cut = it.x < -0.5 || it.y < -0.5 || it.x + it.w > m.vw + 0.5 || it.y + it.h > m.vh + 0.5;
