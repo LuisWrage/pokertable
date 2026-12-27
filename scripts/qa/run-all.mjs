@@ -83,6 +83,8 @@ const CHECKS = [
   ['', 'showdown-allin', '393x852', 'showdown-allin-reduced', 'reduce'],
   [CORE, 'opponent-wins', '393x852,1440x900', '6'],
   [CORE, 'own-win', '393x852,1440x900'],
+  [CORE, 'beside-seat', '393x660,734x343,1024x694,1280x633'],
+  ['', 'beside-seat'],
   ['', 'opponent-wins', '375x667,844x390,1024x768', '2,9'],
   ['', 'opponent-wins', '360x740,667x375', '9', 'opponent-wins-all', 'all'],
   ['', 'opponent-wins', '393x852,844x390', '6', 'opponent-wins-fold', 'fold'],

@@ -68,8 +68,9 @@
 .hud-room.is-mobile-landscape .kyoto-stage .kyoto-bet-amount.is-long { font-stretch: 75%; letter-spacing: -0.03em; }
 /* A long amount takes the room of the word: shown hands lie on both sides of it. */
 .hud-room.is-mobile-landscape .kyoto-stage .kyoto-pot-plate.is-long .kyoto-pot-label { display: none; }
-/* The own gain stands right of the seat: left of it stands the hand strength, above it lie the own cards. */
-.hud-room.is-mobile-landscape .kyoto-stage .kyoto-win-at.is-own { --win-from: 0% 50%; right: auto; bottom: auto; left: calc(var(--beside) + 6px); top: 0; translate: 0 -50%; }
+/* The own gain stands right of the seat: left of it stands the hand strength, above it lie the own cards. Lower than the
+   middle of the seat, so that a long one ("+4,78 Mio") passes below the next stool. */
+.hud-room.is-mobile-landscape .kyoto-stage .kyoto-win-at.is-own { --win-from: 0% 50%; right: auto; bottom: auto; left: calc(var(--beside) + 6px); top: calc(var(--seat-d) * 0.2); translate: 0 -50%; }
 
 /* Stool radius of the table stage (callouts and the hand strength keep their distance from it). */
 .hud-room .kyoto-stage { --seat-r: calc(var(--seat-d) / 2); }
@@ -83,8 +84,10 @@
   translate: 0 -50%;
   transition: opacity var(--dur-snap) var(--ease-out), translate var(--dur-move) var(--ease-glide);
 }
-/* The own gain stands above it, in large: the two share the middle of the seat. */
-.hud-room:not(.is-mobile-landscape) .kyoto-stage .kyoto-slot-hand.has-win { translate: 0 calc(-50% + var(--win-drop)); }
+/* The own gain stands above it: the first line keeps its place below the number, and a hand of two or three lines grows
+   downwards from there. Below a large gain it makes room, so that the two share the middle of the seat. */
+.hud-room:not(.is-mobile-landscape) .kyoto-stage .kyoto-slot-hand:is(.has-win, .has-small-win) { translate: 0 calc(var(--drop, var(--space-half)) - var(--text-17) * 0.575); }
+.hud-room:not(.is-mobile-landscape) .kyoto-stage .kyoto-slot-hand.has-win { --drop: var(--win-drop); }
 /* The stickers stand around the own seat: what is written beside it makes room for them. */
 .hud-room .kyoto-stage:has(.is-orbit-open) .kyoto-slot-hand { opacity: 0; }
 @media (prefers-reduced-motion: reduce) {
@@ -106,6 +109,7 @@
   line-height: 1.15;
 }
 .hud-room.is-mobile-landscape .kyoto-stage .kyoto-hand-plate { font-size: var(--text-13); }
+.hud-room:not(.is-mobile-landscape) .kyoto-stage :is(.has-win, .has-small-win) .kyoto-hand-plate { min-height: 0; }
 .hud-room .kyoto-stage .kyoto-hand-label { white-space: nowrap; }
 .hud-room .kyoto-stage .kyoto-hand-sep { display: none; }
 

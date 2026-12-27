@@ -68,8 +68,9 @@
 
 /* ---------- Bottom left: who has how much ---------- */
 .kyoto-leaderboard { position: fixed; left: var(--hud-edge-x); bottom: var(--hud-edge-bottom); z-index: var(--layer-console); width: 240px; border-radius: var(--radius-key); background: var(--ground-deep); color: var(--text); font-family: var(--font-ui); }
-/* One line: as wide as its text, so neither name nor amount is swallowed. */
-.kyoto-leaderboard.is-collapsed { width: max-content; max-width: 320px; }
+/* One line: as wide as its text, so neither name nor amount is swallowed. Only in a narrow window a very long name is cut:
+   there the own hand is written right beside it. */
+.kyoto-leaderboard.is-collapsed { width: max-content; max-width: min(320px, 26vw); }
 .kyoto-leaderboard-head { display: flex; align-items: center; gap: var(--space-2); width: 100%; height: 40px; margin: 0; padding: 0 var(--space-3); border: 0; border-radius: var(--radius-key); background: none; color: var(--text-soft); font-family: var(--font-ui); font-size: var(--text-13); font-weight: var(--weight-strong); text-align: left; cursor: pointer; transition: color var(--dur-snap) var(--ease-out); }
 .kyoto-leaderboard-head:active { color: var(--text); }
 @media (hover: hover) {

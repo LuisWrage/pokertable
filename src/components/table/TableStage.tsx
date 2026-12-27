@@ -196,8 +196,9 @@ export default function TableStage({
   const heroSeat = mySeatIndex !== null ? state.seats[mySeatIndex] ?? null : null;
   const winLookOf = (playerId: string) => winners.some((w) => w.playerId === playerId)
     ? winLook(playerId === heroSeat?.playerId, state.lastHandLog?.winnerNet?.[playerId], bb) : null;
-  /** The hand strength makes room for a large gain before it comes. */
-  const heroHandSpot = heroSeat && winLookOf(heroSeat.playerId) === 'own' ? ' has-win' : '';
+  /** The hand strength makes room for the own gain before it comes. */
+  const heroWin = heroSeat && winLookOf(heroSeat.playerId);
+  const heroHandSpot = heroWin === 'own' ? ' has-win' : heroWin === 'own-small' ? ' has-small-win' : '';
   const heroSlot = slots[0];
   // Floor between the own stool and the next stool to its left on the bottom row (centre to centre, cqw): the
   // phone landscape layout sets the hand strength there and wraps it inside this room.
