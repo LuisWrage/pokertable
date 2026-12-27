@@ -1,3 +1,4 @@
+import type { CSSProperties } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { useReducedMotion } from '../../hooks/useReducedMotion';
 import type { ChallengeSteps } from '../../hooks/useRoomConnection';
@@ -5,15 +6,14 @@ import type { PublicTableState } from '../../../shared/types/protocol';
 import { germanHandLabel } from '../../../shared/utils/handNames';
 import { isPublicTable } from '../../../shared/utils/tableCodes';
 import { winnerLine } from '../../utils/winnerLine';
+import { DUR, EASE } from '../ui/motion';
 import ChallengeNote from './ChallengeNote';
 
 interface Props {
   state: PublicTableState;
   mySeatIndex: number | null;
-  /** The connection is gone: what the table last said may be over. */
+  /** The connection is gone: what the table last said may be over, so nothing is said (ConnectionLine). */
   lost: boolean;
-  /** Phone portrait: the host's break is named here, the cloth stays free. */
-  showPause?: boolean;
   /** What the hand on the table counted for, shown under its result. */
   challengeSteps?: ChallengeSteps | null;
 }
@@ -25,9 +25,7 @@ interface Banner {
   tone: 'quiet' | 'hero' | 'phase' | 'result';
 }
 
-const LOST: Banner = { key: 'lost', parts: ['Verbinde neu …'], tone: 'quiet' };
-
-function bannerFor(state: PublicTableState, mySeatIndex: number | null, showPause: boolean): Banner | null {
+function bannerFor(state: PublicTableState, mySeatIndex: number | null): Banner | null {
   const seated = state.seats.filter((s) => s !== null).length;
   // Hand decided: who wins and with what, in the free status area (the table itself stays clear).
   if (state.lastHandLog?.handId === state.handId) {
@@ -39,7 +37,7 @@ function bannerFor(state: PublicTableState, mySeatIndex: number | null, showPaus
     const { seatIndex, playerId } = state.dealChoice;
     const dealer = state.seats[seatIndex];
     if (dealer?.playerId !== playerId) return null;
-    if (seatIndex === mySeatIndex) return { key: 'hero-deal', parts: ['Gibst du 2 oder 3 Karten?'], tone: 'hero' };
+    if (seatIndex === mySeatIndex) return { key: 'hero-deal', parts: ['2 oder 3 Karten?'], tone: 'hero' };
     return { key: `opp-deal-${playerId}`, parts: [dealer.name, ' wählt 2 oder 3 Karten'], tone: 'quiet' };
   }
   if (state.discard && !state.isPaused) {
@@ -62,7 +60,6 @@ function bannerFor(state: PublicTableState, mySeatIndex: number | null, showPaus
   if (state.street === 'showdown') return { key: `sd-${state.handId}`, parts: ['Showdown'], tone: 'phase' };
   // Everybody who sits, and every private or competitive table, reads this on the cloth already.
   if (state.street === 'waiting') return seated < 2 && mySeatIndex === null && isPublicTable(state) ? { key: 'wait', parts: ['Warte auf Spieler'], tone: 'phase' } : null;
-  if (showPause && state.isPaused && !state.settlementError) return { key: 'pause', parts: ['Pizzapause'], tone: 'quiet' };
   const active = state.activeSeatIndex;
   if (active === null || state.isPaused) return null;
   const seat = state.seats[active];
@@ -71,34 +68,28 @@ function bannerFor(state: PublicTableState, mySeatIndex: number | null, showPaus
   return { key: `opp-${seat.playerId}`, parts: [seat.name, ' ist am Zug'], tone: 'quiet' };
 }
 
-/**
- * "Who is on the clock", top centre: frameless type only (no plate, frame, background or dot) for every state.
- * Calm hierarchy: the hero's own turn is white bold with a soft pulse, another player's turn is static warm ink,
- * phase texts (Showdown, Warte auf Spieler) are quieter still. A text change fades in over 180ms.
- */
-export default function TurnBanner({ state, mySeatIndex, lost, showPause = false, challengeSteps = null }: Props) {
-  const reduce = useReducedMotion();
-  const b = lost ? LOST : bannerFor(state, mySeatIndex, showPause);
-  const hero = b?.tone === 'hero';
+/** Top centre, plain type on the floor: whose turn it is, the phase, who wins. The own turn is large, all else is quiet. */
+export default function TurnBanner({ state, mySeatIndex, lost, challengeSteps = null }: Props) {
+  const calm = useReducedMotion();
+  const b = lost ? null : bannerFor(state, mySeatIndex);
   return (
-    <div className="kyoto-turn-banner-slot">
+    // How long the own turn is to read: the narrow line of a phone sets its type by it.
+    <div className="kyoto-turn-banner-slot" style={b?.tone === 'hero' ? ({ '--chars': b.parts.join('').length } as CSSProperties) : undefined}>
       {/* Spoken: the own turn, breaks and results. Every other player's turn would bury them. */}
       <span className="kyoto-sr-only" aria-live="polite">{b && !b.key.startsWith('opp-') ? b.parts.join('') : ''}</span>
       <AnimatePresence mode="wait" initial={false}>
         {b && (
           <motion.div
-            // The hero key stays constant during the hero's turn so the pulse never restarts mid-turn.
-            key={hero ? 'hero' : b.key}
+            key={b.tone === 'hero' ? 'hero' : b.key}
             aria-hidden
             className={`kyoto-turn-text is-${b.tone}`}
             data-qa={b.tone === 'result' ? 'winner-line' : 'turn-banner'}
             initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0, transition: { duration: 0.08, ease: 'easeOut' } }}
-            transition={{ duration: reduce ? 0.12 : 0.18, ease: 'easeOut' }}
+            animate={{ opacity: 1, transition: { duration: calm ? DUR.calm : DUR.enter, ease: EASE.out } }}
+            exit={{ opacity: 0, transition: { duration: DUR.press, ease: EASE.in } }}
           >
             {b.parts.map((part) => (
-              <span key={part} className={hero ? 'kyoto-hero-turn-pulse' : undefined}>{part}</span>
+              <span key={part}>{part}</span>
             ))}
           </motion.div>
         )}

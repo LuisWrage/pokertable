@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { LEVELS, type TournamentState } from '../../../shared/tournament/rules';
 import { fmtInt } from '../../../shared/utils/format';
+import Icon from '../ui/Icon';
 
 /** Beside the blinds: the next ones and when they come. `compact`: only the time, on a phone. */
 export default function TournamentStatus({ tournament: { level, nextLevelAt }, compact }: { tournament: TournamentState; compact: boolean }) {
@@ -18,7 +19,7 @@ export default function TournamentStatus({ tournament: { level, nextLevelAt }, c
   const sentence = seconds > 0 ? `Blinds steigen in ${time} auf ${next}` : `Blinds steigen mit der nächsten Hand auf ${next}`;
   return (
     <span className="tournament-status" data-qa="tournament-status" title={sentence} role="img" aria-label={sentence}>
-      <svg viewBox="0 0 12 12" width="10" height="10" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M6 10V2.5M2.8 5.5 6 2.3l3.2 3.2" /></svg>
+      <Icon name="arrow-up" size={16} />
       {compact ? <b>{seconds > 0 ? time : 'gleich'}</b> : <><b>{next}</b>{seconds > 0 ? <> in <b>{time}</b></> : ' nächste Hand'}</>}
     </span>
   );

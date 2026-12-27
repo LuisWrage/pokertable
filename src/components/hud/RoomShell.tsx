@@ -48,7 +48,9 @@ import TurnBanner from './TurnBanner';
 import TomatoButton from './TomatoButton';
 import QrWindow from './QrWindow';
 import WaitingNote from './WaitingNote';
-import WatchControls from './WatchControls';
+import WatchControls, { WatchNote } from './WatchControls';
+import ConnectionLine from './ConnectionLine';
+import PauseSign from './PauseSign';
 import { toggleFullscreen, useMobileLayout, useTableLayoutMode } from '../../hooks/useMobileLayout';
 import MobileActionDock from '../mobile/MobileActionDock';
 import MobilePortraitTable from '../mobile/MobilePortraitTable';
@@ -57,7 +59,9 @@ import MobileStickerRow, { type StickerRowHandle } from '../mobile/MobileSticker
 import MobileTopHud from '../mobile/MobileTopHud';
 import QuickSeat from '../mobile/QuickSeat';
 import { pickQuickSeat } from '../mobile/pickQuickSeat';
+import Button from '../ui/Button';
 import { KyotoSwitchRow } from '../ui/KyotoSwitch';
+import { pauseNotice } from '../../utils/pauseNotice';
 import { cardRevealMenuInput, revealTablePhase, shouldShowCardRevealMenu } from '../../utils/cardRevealMenu';
 import { getTier } from '../../../shared/competitive/tiers';
 import { useReducedMotion } from '../../hooks/useReducedMotion';
@@ -134,7 +138,7 @@ export default function RoomShell({ roomCode, inviteKey, navigate }: Props) {
   const closeAfkVote = useCallback(() => setAfkTarget(null), []);
   useCompetitiveSession(roomCode, competitive, conn, navigate);
   const compTableApi = useMemo<CompetitiveTableApi | null>(
-    () => (competitive ? { onAfkSeat: (seatIndex, rect) => setAfkTarget({ seatIndex, rect }) } : null),
+    () => (competitive ? { onAfkSeat: (seatIndex) => setAfkTarget({ seatIndex }) } : null),
     [competitive],
   );
   // ---- the window of a player: stools and both rankings open it (components/social/) ----
@@ -283,13 +287,11 @@ export default function RoomShell({ roomCode, inviteKey, navigate }: Props) {
     sitDown(seatIndex);
   };
   const watchControls = state && tournament && (!me || me.place) ? (
-    <div className="casual-watch" role="status" data-qa="tournament-out">
-      <span>{tournament.over ? 'Das Turnier ist vorbei.' : me ? `Du bist raus: Platz ${me.place} von ${tournament.field}. Schau zu, wer gewinnt.` : 'Das Turnier läuft. Du schaust zu.'}</span>
-    </div>
+    <WatchNote qa="tournament-out">
+      {tournament.over ? 'Das Turnier ist vorbei.' : me ? `Du bist raus: Platz ${me.place} von ${tournament.field}. Schau zu, wer gewinnt.` : 'Das Turnier läuft. Du schaust zu.'}
+    </WatchNote>
   ) : competitive && !me && !readJoinIntent(roomCode) ? (
-    <div className="casual-watch" role="status" data-qa="competitive-watch">
-      <span>Du schaust zu. Mitspielen geht nur über die Lobby.</span>
-    </div>
+    <WatchNote qa="competitive-watch">Du schaust zu. Mitspielen geht nur über die Lobby.</WatchNote>
   ) : state && !tournament && (busted || (publicTable && !me)) ? (
     <WatchControls
       state={state}
@@ -339,7 +341,7 @@ export default function RoomShell({ roomCode, inviteKey, navigate }: Props) {
     if (seatedHere) arrived();
   }, [seatedHere]);
   const croupierAway =
-    !!state?.dealChoice || !!state?.discard || !!state?.twiceOffer || offersTime || stickersOpen || ledgerOpen || adminOpen || rankingOpen || exitOpen || !!afkTarget || !!playerWindow || !!inviteFriends || sharing.open || joinSeat !== null || busted || (mobilePortrait && (raiseOpen || !!tomato.charge));
+    lost || !!state?.dealChoice || !!state?.discard || !!state?.twiceOffer || offersTime || stickersOpen || ledgerOpen || adminOpen || rankingOpen || exitOpen || !!afkTarget || !!playerWindow || !!inviteFriends || sharing.open || joinSeat !== null || busted || (mobilePortrait && (raiseOpen || !!tomato.charge));
   const croupier = state && me && (
     <ErrorBoundary instead={null}>
       <Suspense fallback={null}>
@@ -370,7 +372,11 @@ export default function RoomShell({ roomCode, inviteKey, navigate }: Props) {
   const spectatorCta = mobilePortrait && !!state && !me;
   const seatedCount = state?.seats.filter((s) => s !== null).length ?? 0;
   const waiting = !!state && state.street === 'waiting' && state.board.length === 0 && (!publicTable || (!!me && seatedCount < 2));
-  const overlay = waiting && !spectatorCta ? (
+  // On a wide screen the table itself names the break (TableStage).
+  const pause = mobilePortrait && state ? pauseNotice(state) : null;
+  const overlay = pause && !pause.alert ? (
+    <PauseSign text={pause.text} />
+  ) : waiting && !spectatorCta ? (
     <WaitingNote state={state} me={me} competitive={competitive} publicTable={publicTable} inviteCode={inviteCode} onQr={() => setQrOpen(true)} onLookBack={worthLookingBack ? lookBack : undefined} onStart={() => send({ type: 'admin:startHand' })} />
   ) : null;
 
@@ -420,9 +426,9 @@ export default function RoomShell({ roomCode, inviteKey, navigate }: Props) {
       {cardColors}
       {mobile.canRequestFullscreen && <KyotoSwitchRow checked={mobile.isFullscreen} onChange={toggleFullscreen} label="Vollbild" />}
       {me?.isHost && (
-        <button
-          type="button"
-          className="m-menu-link"
+        <Button
+          wide
+          icon="host"
           data-qa="mobile-host"
           onClick={() => {
             setLedgerOpen(false);
@@ -430,16 +436,16 @@ export default function RoomShell({ roomCode, inviteKey, navigate }: Props) {
           }}
         >
           Host-Steuerung
-        </button>
+        </Button>
       )}
     </section>
   );
 
   const toasts = (
     <ToastStack
-      connecting={!state && lost}
       errors={conn.errors}
       dismissError={conn.dismissError}
+      copied={inviteCopied && (mobilePortrait || layoutMode === 'landscape')}
       notice={betDraft.notice?.text ?? ((me && search.error) || null)}
       noticeKey={betDraft.notice?.key}
     >
@@ -447,6 +453,8 @@ export default function RoomShell({ roomCode, inviteKey, navigate }: Props) {
       <SocialNotices navigate={navigate} table={inviteCode} />
     </ToastStack>
   );
+
+  const connectionLine = lost && <ConnectionLine heroTurn={heroTurn} />;
 
   const nextTableOnItsWay = useSwipeArrival(roomCode, state, !!conn.fatal || !!conn.passwordPrompt);
   if (!state && nextTableOnItsWay) return null;
@@ -500,7 +508,7 @@ export default function RoomShell({ roomCode, inviteKey, navigate }: Props) {
       <BetDraftProvider value={betDraft}>
       <CompetitiveTableContext.Provider value={compTableApi}>
       <TablePlayersContext.Provider value={tablePlayers}>
-      <div className={`m-room${competitive ? ' is-competitive' : ''}`} data-qa="mobile-room" data-layout="portrait" onPointerDown={() => soundEngine.unlock()}>
+      <div className={`m-room${competitive ? ' is-competitive' : ''}${lost ? ' is-lost' : ''}`} data-qa="mobile-room" data-layout="portrait" onPointerDown={() => soundEngine.unlock()}>
         <div className="m-floor" data-room-floor aria-hidden />
         <TableEdgeGlow state={state} me={me} mySeatIndex={mySeatIndex} />
         <MobileTopHud
@@ -545,11 +553,13 @@ export default function RoomShell({ roomCode, inviteKey, navigate }: Props) {
             onTomatoTarget={tomato.throwAt}
             canRevealBoard={canRevealBoard}
             onRevealBoard={revealBoard}
-            croupierSpeaks={croupierSpeaks}
+            // The line above the dock takes the same room as his note.
+            croupierSpeaks={croupierSpeaks || lost}
           />
         </main>
 
         <footer className="m-dock-zone">
+          {connectionLine}
           <AnimatePresence custom={stickers.sent?.id ?? null}>
             {stickersOpen && me && <MobileStickerRow key="stickers" ref={stickerRow} cooling={stickers.cooling} onPick={stickers.pickFromRow} onLand={stickers.landed} />}
           </AnimatePresence>
@@ -610,7 +620,7 @@ export default function RoomShell({ roomCode, inviteKey, navigate }: Props) {
     <BetDraftProvider value={betDraft}>
     <CompetitiveTableContext.Provider value={compTableApi}>
     <TablePlayersContext.Provider value={tablePlayers}>
-    <div className={`hud-room${column ? ' is-column' : ''}${flat ? ' is-mobile-landscape' : ''}${competitive ? ' is-competitive' : ''}`} data-layout={layoutMode} onPointerDown={() => soundEngine.unlock()}>
+    <div className={`hud-room${column ? ' is-column' : ''}${flat ? ' is-mobile-landscape' : ''}${competitive ? ' is-competitive' : ''}${lost ? ' is-lost' : ''}`} data-layout={layoutMode} onPointerDown={() => soundEngine.unlock()}>
       <TableEdgeGlow state={state} me={me} mySeatIndex={mySeatIndex} />
       <TableStage
         state={state}
@@ -626,7 +636,7 @@ export default function RoomShell({ roomCode, inviteKey, navigate }: Props) {
         overlay={overlay}
         heroOverlay={column ? undefined : afterHand}
         heroCaption={heroBar}
-        heroStagingBar={<StagingBar />}
+        heroStagingBar={<StagingBar onlyClear={flat} />}
         threeCards={threeCards}
         onInvite={hideInvite ? undefined : invite}
         tomatoEvents={conn.tomatoEvents}
@@ -676,6 +686,7 @@ export default function RoomShell({ roomCode, inviteKey, navigate }: Props) {
         <MobileRankingSheet open={rankingOpen} onClose={() => setRankingOpen(false)} state={state} mySeatIndex={mySeatIndex} showBB={showBB} sheet={false} />
       )}
       {watchControls}
+      {connectionLine}
       {!me && !competitive && !publicTable && !tournament && (
         <p className="hud-spectator">
           {pickQuickSeat(state.seats) === null ? 'Alle Plätze sind besetzt. Du schaust zu.' : 'Du schaust zu. Wähle einen freien Platz.'}

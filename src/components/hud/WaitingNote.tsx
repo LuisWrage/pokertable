@@ -4,6 +4,7 @@ import type { PublicSeatState, PublicTableState } from '../../../shared/types/pr
 import { roomUrl } from '../../hooks/useRoute';
 import { winnerOf } from '../../tournament/standing';
 import { shareLink } from '../../utils/shareLink';
+import Button from '../ui/Button';
 
 interface Props {
   state: PublicTableState;
@@ -35,12 +36,12 @@ export default function WaitingNote({ state, me, competitive, publicTable, invit
   const winner = winnerOf(state);
   if (winner) {
     return (
-      <div className="hud-waiting is-bare is-result" data-qa="tournament-over">
-        <p>{winner} gewinnt das Turnier</p>
+      <div className="hud-waiting" data-qa="tournament-over">
+        <p className="hud-waiting-title">{winner} gewinnt das Turnier</p>
         {onLookBack && (
-          <button type="button" className="hud-btn hud-btn--call" data-qa="waiting-look-back" onClick={onLookBack}>
+          <Button kind="main" data-qa="waiting-look-back" onClick={onLookBack}>
             Ergebnis ansehen
-          </button>
+          </Button>
         )}
       </div>
     );
@@ -54,34 +55,34 @@ export default function WaitingNote({ state, me, competitive, publicTable, invit
       window.setTimeout(() => setCopied(false), 2200);
     };
     return (
-      <div className="hud-waiting is-bare is-invite" data-qa="waiting-invite">
-        <p>{onLookBack ? 'Die anderen sind gegangen.' : 'Hol deine Leute an den Tisch.'}</p>
+      <div className="hud-waiting" data-qa="waiting-invite">
+        <p className="hud-waiting-title">{onLookBack ? 'Die anderen sind gegangen.' : 'Hol deine Leute an den Tisch.'}</p>
         <div className="hud-waiting-ways">
           {onLookBack ? (
-            <button type="button" className="hud-btn hud-btn--call" data-qa="waiting-look-back" onClick={onLookBack}>
+            <Button kind="main" data-qa="waiting-look-back" onClick={onLookBack}>
               Rückblick ansehen
-            </button>
+            </Button>
           ) : (
-            <button type="button" className="hud-btn hud-btn--call" data-qa="waiting-share" onClick={() => void share()} aria-live="polite">
+            <Button kind="main" icon={copied ? 'check' : 'link'} data-qa="waiting-share" onClick={() => void share()} aria-live="polite">
               {copied ? 'Link kopiert' : hasShareSheet() ? 'Link teilen' : 'Link kopieren'}
-            </button>
+            </Button>
           )}
-          <button type="button" className="hud-btn hud-btn--quiet" data-qa="waiting-qr" onClick={onQr}>
+          <Button kind="quiet" icon="qr" data-qa="waiting-qr" onClick={onQr}>
             QR-Code
-          </button>
+          </Button>
         </div>
       </div>
     );
   }
   const hostStarts = !competitive && !publicTable && !!me?.isHost && !state.isPaused;
   return (
-    <div className={`hud-waiting${hostStarts ? ' is-bare' : ''}`}>
+    <div className="hud-waiting">
       {hostStarts ? (
-        <button type="button" className="hud-btn hud-btn--call" onClick={onStart}>
+        <Button kind="main" onClick={onStart}>
           {state.config.tournament && !state.tournament ? 'Turnier starten' : 'Hand starten'}
-        </button>
+        </Button>
       ) : (
-        <p>{text()}</p>
+        <p className="hud-waiting-title">{text()}</p>
       )}
     </div>
   );

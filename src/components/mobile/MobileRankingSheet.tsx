@@ -16,7 +16,7 @@ interface Props {
   sheet?: boolean;
 }
 
-/** Phone: the chip ranking as a bottom sheet, so no box ever blocks a corner of the table. */
+/** Phones: who has how much, as a drawer, so that nothing stands in a corner of the table. */
 export default function MobileRankingSheet({ open, onClose, state, mySeatIndex, showBB, sheet = true }: Props) {
   const players = useTablePlayers();
   const rows = state.seats
@@ -24,13 +24,13 @@ export default function MobileRankingSheet({ open, onClose, state, mySeatIndex, 
     .slice()
     .sort((a, b) => b.stack - a.stack);
   return (
-    <Drawer open={open} title="Rangliste" onClose={onClose} sheet={sheet}>
+    <Drawer open={open} title="Stand am Tisch" onClose={onClose} sheet={sheet}>
       <ol className="m-ranking" data-qa="ranking-sheet">
         {rows.map((s, i) => (
-          <li key={s.playerId} className={s.seatIndex === mySeatIndex ? 'is-me' : ''}>
-            <span className="m-ranking-pos tabular-nums">{placeOf(rows, i)}.</span>
+          <li key={s.playerId} className={s.seatIndex === mySeatIndex ? 'is-me on-ivory' : ''}>
+            <span className="m-ranking-pos num">{placeOf(rows, i)}.</span>
             <PlayerName name={s.name} className="m-ranking-name" onOpen={players ? (from) => players.open(s, from) : undefined} />
-            <span className="m-ranking-stack tabular-nums">
+            <span className="m-ranking-stack num">
               <AmountText text={fmtAmount(s.stack, state.config.bigBlind, showBB)} />
             </span>
           </li>

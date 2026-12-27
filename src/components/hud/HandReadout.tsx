@@ -20,7 +20,7 @@ interface Props {
 }
 
 /**
- * Hero hand readout plate below the hole cards (`Zwei Paare · Asse & Zehnen`). Hover (mouse), keyboard focus or a
+ * What the own hand is worth, in words beside the own seat (`Zwei Paare · Asse & Zehnen`). Hover (mouse), keyboard focus or a
  * tap (toggle) lights exactly the cards forming the hand on the table and dims the other hero and board cards.
  * Hovering the hero's own hole cards (mouse / pen) lights the very same highlight; a running drag-to-fold hides it.
  */

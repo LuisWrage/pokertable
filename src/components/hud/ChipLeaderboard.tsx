@@ -8,6 +8,8 @@ import { placeOf } from '../../utils/ranking';
 import PlayerName from '../social/PlayerName';
 import { useTablePlayers } from '../social/playerContext';
 import { AmountText } from '../table/BetTag';
+import Icon from '../ui/Icon';
+import { DUR, EASE } from '../ui/motion';
 
 interface Props {
   state: PublicTableState;
@@ -15,10 +17,10 @@ interface Props {
   showBB: boolean;
 }
 
-/** Resting distance to the left and bottom edge (px). */
+/** Resting distance to the left and bottom edge (--hud-edge-x, --hud-edge-bottom). */
 const EDGE_LEFT = 22;
 const EDGE_BOTTOM = 20;
-const ROW_GLIDE = { duration: 0.28, ease: [0.22, 1, 0.36, 1] } as const;
+const ROW_GLIDE = { duration: DUR.move, ease: EASE.glide } as const;
 /** Narrow or flat viewports start with the one-line preview (a click opens the list). */
 const COMPACT_QUERY = '(max-width: 960px), (max-height: 680px)';
 
@@ -34,16 +36,18 @@ function useMedia(query: string): boolean {
   return match;
 }
 
-const WIDTH = 232;
+/** Measures of .kyoto-leaderboard in hud.css. */
+const WIDTH = 240;
+const HEAD = 40;
+const ROW = 28;
+const PAD_BOTTOM = 4;
 /** Air kept around every stool (names and rims stay readable). */
 const SEAT_MARGIN = 8;
 /** Whole rows the open list shows at most and at least; the rest scrolls. */
 const MAX_ROWS = 6;
 const MIN_ROWS = 5;
-/** n rows of 26 plus the padding above and below them (the soft edge fades need a little air). */
-const listHeight = (rows: number) => rows * 26 + 8;
-/** Padding 20 + head 22 + gap 6 + list + 2 border. */
-const expandedHeight = (rows: number) => 20 + 22 + 6 + listHeight(rows) + 2;
+const listHeight = (rows: number) => rows * ROW + PAD_BOTTOM;
+const expandedHeight = (rows: number) => HEAD + listHeight(rows);
 
 /** True when the box reaches onto the table: its rail is a pill, two half circles joined by straight sides. */
 function touchesTable(box: { left: number; right: number; top: number; bottom: number }): boolean {
@@ -126,8 +130,8 @@ function useScrollEdges(open: boolean, rowCount: number) {
 }
 
 /**
- * Live chip ranking, resting bottom left: every seated player by stack (ties by seat order), amounts follow the
- * Chips / BB toggle, rows glide to their new rank after a pot. Collapsible to a one-line preview.
+ * Bottom left: who has how much, the most first (ties by seat order), in chips or big blinds. Rows glide to their new
+ * place after a pot. Where the list has no room, and on a press, it is one line with the leader.
  */
 export default function ChipLeaderboard({ state, mySeatIndex, showBB }: Props) {
   const reduce = useReducedMotion();
@@ -156,7 +160,7 @@ export default function ChipLeaderboard({ state, mySeatIndex, showBB }: Props) {
   return (
     <section
       className={`kyoto-leaderboard ${open ? 'is-open' : 'is-collapsed'}`}
-      aria-label="Rangliste nach Chips"
+      aria-label="Stand am Tisch"
       data-qa="leaderboard"
     >
       <button
@@ -165,18 +169,16 @@ export default function ChipLeaderboard({ state, mySeatIndex, showBB }: Props) {
         aria-expanded={open}
         onClick={() => setPinned(open ? 'closed' : 'open')}
       >
-        <span className="kyoto-leaderboard-title">Rangliste</span>
+        <span className="kyoto-leaderboard-title">Stand am Tisch</span>
         {!open && (
           <span className="kyoto-leaderboard-preview">
-            <span className="kyoto-leaderboard-sep" aria-hidden="true">·</span>
-            <span className="kyoto-leaderboard-rank tabular-nums is-first">1.</span>
             <span className="kyoto-leaderboard-preview-name">{leader.name}</span>
-            <span className="kyoto-leaderboard-amount tabular-nums">
+            <span className="kyoto-leaderboard-amount num">
               <AmountText text={fmt(leader.stack)} />
             </span>
           </span>
         )}
-        <span className="kyoto-ui-icon kyoto-ui-icon--chevron-down kyoto-leaderboard-chevron" aria-hidden="true" />
+        <Icon name={open ? 'chevron-down' : 'chevron-up'} size={16} />
       </button>
       {open && (
         <ol
@@ -189,11 +191,11 @@ export default function ChipLeaderboard({ state, mySeatIndex, showBB }: Props) {
               key={s.playerId}
               layout={reduce ? false : 'position'}
               transition={ROW_GLIDE}
-              className={`kyoto-leaderboard-row ${s.seatIndex === mySeatIndex ? 'is-hero' : ''}`}
+              className={`kyoto-leaderboard-row ${s.seatIndex === mySeatIndex ? 'is-hero on-ivory' : ''}`}
             >
-              <span className={`kyoto-leaderboard-rank tabular-nums ${placeOf(rows, i) === 1 ? 'is-first' : ''}`}>{placeOf(rows, i)}</span>
+              <span className="kyoto-leaderboard-rank">{placeOf(rows, i)}</span>
               <PlayerName name={s.name} className="kyoto-leaderboard-name" onOpen={players ? (from) => players.open(s, from) : undefined} />
-              <span className={`kyoto-leaderboard-amount tabular-nums ${s.stack <= 0 ? 'is-zero' : ''}`}>
+              <span className={`kyoto-leaderboard-amount num ${s.stack <= 0 ? 'is-zero' : ''}`}>
                 <AmountText text={fmt(s.stack)} />
               </span>
             </motion.li>
