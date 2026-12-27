@@ -108,7 +108,7 @@ export default function FriendActions({ who, name, known, own, refused, guest, l
   else {
     const free = lobby && !!friend && friend.presence !== 'table' && !friend.busy && !friend.inParty;
     const watchable = lobby && !!friend?.plays;
-    said = free ? null : watchable || (lobby && friend?.presence === 'table') ? stateWord(friend) : friend?.inParty ? 'Ist in deiner Party' : friend?.busy ? 'Hat gerade keine Zeit' : 'Ihr seid befreundet';
+    said = free ? null : watchable || (lobby && friend?.presence === 'table') ? stateWord(friend) : friend?.inParty ? 'Ist in deiner Party' : friend?.busy ? 'Hat gerade keine Zeit' : 'Befreundet';
     buttons = (
       <>
         {watchable && (
@@ -126,7 +126,7 @@ export default function FriendActions({ who, name, known, own, refused, guest, l
             </Button>
           </>
         )}
-        <Button kind="text" className="pw-remove" data-qa="friend-remove" onClick={() => setStep('remove')}>
+        <Button kind="text" size="s" className="pw-remove" data-qa="friend-remove" onClick={() => setStep('remove')}>
           Freund entfernen
         </Button>
       </>

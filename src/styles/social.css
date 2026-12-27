@@ -77,65 +77,65 @@
 :is(.pw, .invite-window).is-placed { visibility: visible; animation: pw-in var(--dur-enter) var(--ease-out); }
 @keyframes pw-in { from { opacity: 0; transform: translateY(8px); } }
 
-.pw { width: 304px; gap: var(--space-3); padding: var(--space-4); overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; }
+/* Small enough that pot and board stay in sight as often as possible. */
+.pw { width: 256px; gap: var(--space-2); padding: var(--space-3) var(--space-4); overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; }
 .pw::-webkit-scrollbar { display: none; }
 .pw > * { flex: none; }
 .pw-head { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: var(--space-3); }
-.pw-close { margin: calc(-1 * var(--space-2)) calc(-1 * var(--space-2)) auto 0; }
-.pw-name { margin: 0; overflow: hidden; font-family: var(--font-display); font-size: var(--text-20); font-weight: var(--weight-display); line-height: var(--leading-title); letter-spacing: var(--tracking-display); text-overflow: ellipsis; white-space: nowrap; }
+.pw-close { margin: calc(-1 * var(--space-2)) calc(-1 * var(--space-3)) auto 0; }
+.pw-name { margin: 0; overflow: hidden; font-family: var(--font-display); font-size: var(--text-17); font-weight: var(--weight-display); line-height: var(--leading-title); letter-spacing: var(--tracking-display); text-overflow: ellipsis; white-space: nowrap; }
 .pw-league { min-height: 1lh; margin: 0; color: var(--text-soft); font-size: var(--text-13); line-height: var(--leading-text); }
 .pw-text { margin: 0; color: var(--text-soft); font-size: var(--text-13); line-height: var(--leading-text); text-wrap: pretty; }
 
-/* Large number, small word below it */
-.pw-figures { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-2); margin: 0; }
-.pw-figures > div { display: flex; flex-direction: column-reverse; justify-content: flex-end; gap: var(--space-half); }
-.pw-figures dt { color: var(--text-soft); font-size: var(--text-11); line-height: var(--leading-title); text-wrap: balance; }
-.pw-figures dd { min-height: 20px; margin: 0; font-family: var(--font-display); font-size: var(--text-17); font-weight: var(--weight-display); line-height: 20px; white-space: nowrap; }
-.pw-figures dd.is-word { font-family: var(--font-ui); font-size: var(--text-13); font-weight: var(--weight-strong); }
+/* One line per number, the word on the left, the number on the right edge */
+.pw-lines { display: grid; margin: 0; font-size: var(--text-13); line-height: var(--leading-text); }
+.pw-lines > div { display: flex; justify-content: space-between; gap: var(--space-3); }
+.pw-lines dt { min-width: 0; color: var(--text-soft); }
+.pw-lines dd { flex: none; margin: 0; font-weight: var(--weight-key); }
 
-.pw-best { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); min-height: 60px; }
+/* The last of these lines: the cards end on the same right edge as the numbers. */
+.pw-best { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); }
 .pw-best p { margin: 0; color: var(--text-soft); font-size: var(--text-13); line-height: var(--leading-text); }
-.pw-best strong { display: block; min-height: 1lh; color: var(--text); font-size: var(--text-15); font-weight: var(--weight-key); line-height: var(--leading-title); }
-.pw-best .lc-cards { --card: 38px; flex: none; margin-right: calc(-1 * var(--space-1)); }
+.pw-best strong { display: block; min-height: 1lh; color: var(--text); font-weight: var(--weight-key); }
+.pw-best .lc-cards { --card: 30px; flex: none; }
 
-.pw-part { display: grid; gap: var(--space-2); }
-.pw-part h3 { margin: 0; font-size: var(--text-15); font-weight: var(--weight-key); line-height: var(--leading-title); }
+.pw-part { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-half); }
+.pw-part h3 { margin: 0; font-size: var(--text-13); font-weight: var(--weight-key); line-height: var(--leading-text); }
 .pw-part p { margin: 0; color: var(--text-soft); font-size: var(--text-13); line-height: var(--leading-text); text-wrap: pretty; }
 .pw-hands { gap: 0; }
 .pw-hands ul { margin: 0; padding: 0; list-style: none; }
 .pw-hands a { display: flex; align-items: center; gap: var(--space-2); min-height: var(--tap); border-radius: var(--radius-tag); color: var(--text); font-size: var(--text-13); font-weight: var(--weight-strong); text-decoration: none; }
-.pw-hands a span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pw-hands a span { min-width: 0; line-height: var(--leading-title); text-wrap: balance; }
 .pw-hands a:focus-visible { outline: 3px solid var(--focus); outline-offset: 0; }
 @media (hover: hover) {
   .pw-hands a:hover span { text-decoration: underline; text-underline-offset: 0.3em; }
 }
 
-.pw-foot { display: grid; gap: var(--space-2); }
+.pw-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 var(--space-3); margin-top: var(--space-1); }
 .pw-foot > p:not(.ui-note) { margin: 0; color: var(--text-soft); font-size: var(--text-13); line-height: var(--leading-text); }
-.pw-foot .ui-actions { gap: var(--space-2); }
+.pw-foot .ui-actions { flex: 1 1 100%; gap: var(--space-2); }
 .pw-foot .ui-actions > .ui-btn { display: grid; }
-/* Below the others, on their left edge */
-.pw-foot .ui-actions > .pw-remove { --lid: var(--key-s); --pad: 0px; flex: 1 1 100%; justify-items: start; color: var(--text-soft); font-size: var(--text-13); }
-@media (pointer: coarse) {
-  .pw-foot .ui-actions > .pw-remove { --lid: var(--key-m); margin-bottom: calc(-1 * var(--space-3)); }
-}
+/* Something to press, but the last thing to press: underlined words. Alone it stands beside the sentence, otherwise below the buttons. */
+.pw-foot .ui-actions > .pw-remove { flex: 1 1 100%; justify-items: start; margin-bottom: calc(-1 * var(--space-2)); color: var(--text-soft); font-size: var(--text-13); }
+.pw-foot .ui-actions:has(> .pw-remove:only-child) { flex: none; margin-left: auto; }
+.pw-foot .ui-actions > .pw-remove:only-child { margin: 0; }
+.pw-foot .pw-remove.ui-btn .ui-btn-label { text-decoration-color: currentColor; text-decoration-thickness: 1px; }
 
 /* A low window: the numbers stand beside the name and the buttons, and the own cards stay free. */
 @media (max-height: 520px) {
-  .pw:has(.pw-best) { display: grid; grid-template-columns: minmax(0, 8fr) minmax(0, 9fr); align-items: start; gap: var(--space-2) var(--space-4); width: min(560px, 73vw); padding: var(--space-3) var(--space-12) var(--space-3) var(--space-4); }
+  .pw:has(.pw-best) { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: start; gap: var(--space-2) var(--space-5); width: min(500px, 73vw); padding: var(--space-3) var(--space-12) var(--space-3) var(--space-4); }
   .pw:has(.pw-best) > * { grid-column: 1; }
   .pw:has(.pw-best) .pw-close { position: absolute; top: var(--space-1); right: var(--space-1); margin: 0; }
   .pw:has(.pw-best) > .pw-head { grid-row: 1; }
-  .pw-best { grid-row: 2; min-height: 52px; }
+  .pw-best { grid-row: 2; }
   .pw:has(.pw-best) > .pw-part { grid-row: 3; }
-  .pw:has(.pw-best) > .pw-foot { grid-row: 4; gap: 0; }
-  .pw:has(.pw-best) > .pw-figures { grid-area: 1 / 2 / span 4; }
+  .pw:has(.pw-best) > .pw-foot { grid-row: 4; }
+  .pw:has(.pw-best) > .pw-lines { grid-area: 1 / 2 / span 4; }
   .pw:has(.pw-best) > .pw-hands { grid-area: 3 / 2; }
   /* In the lobby nothing on the right has to stay free, and the buttons take the whole width. */
   .pw.is-lobby:has(.pw-best) { width: min(560px, calc(100vw - 2 * var(--space-3))); }
-  .pw.is-lobby:has(.pw-best) > .pw-figures { grid-area: 1 / 2 / span 2; }
+  .pw.is-lobby:has(.pw-best) > .pw-lines { grid-area: 1 / 2 / span 2; }
   .pw.is-lobby:has(.pw-best) > :is(.pw-foot, .pw-part:only-of-type:not(.pw-hands)) { grid-column: 1 / -1; }
-  .pw.is-lobby .pw-foot .ui-actions > .pw-remove { flex: none; margin: 0; }
 }
 
 .invite-window { width: 320px; }

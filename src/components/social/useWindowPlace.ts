@@ -4,6 +4,10 @@ import { placeWindow, type Box, type Zone } from '../../social/placeWindow';
 /** What a player needs to see while a window is open: selector and how much it hurts to cover it. */
 export type KeepClear = ReadonlyArray<readonly [selector: string, weight: number]>;
 
+/** The line on top of every screen: a window begins below it wherever there is room for that. */
+const TOP_LINE = '.kyoto-turn-text, .m-hud, .lc-top-wrap';
+const TOP_LINE_WEIGHT = 4;
+
 /** The second tap of a double tap does not close what the first one opened. */
 const SETTLED_MS = 250;
 
@@ -23,6 +27,8 @@ export function useWindowPlace(panel: RefObject<HTMLElement | null>, anchor: Box
         return { left, top, width, height, weight };
       }),
     );
+    const lineEnd = Math.max(0, ...[...document.querySelectorAll(TOP_LINE)].map((line) => line.getBoundingClientRect().bottom));
+    if (lineEnd) zones.push({ left: 0, top: 0, width: window.innerWidth, height: lineEnd, weight: TOP_LINE_WEIGHT });
     // On very large screens the controls around the table are enlarged, and lengths inside count in enlarged pixels.
     const zoom = Number(getComputedStyle(el).zoom) || 1;
     const spot = placeWindow(anchor, { width: el.offsetWidth * zoom, height: el.offsetHeight * zoom }, { width: window.innerWidth, height: window.innerHeight }, zones);

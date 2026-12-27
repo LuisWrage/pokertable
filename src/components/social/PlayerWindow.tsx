@@ -30,24 +30,20 @@ interface Props extends OpenPlayer {
 
 const NOTHING: KeepClear = [];
 
+/** Holds the place of the numbers while they are on their way. */
 const LINES = ['Hände gespielt', 'Hände gewonnen', 'Eingestiegen', 'Showdown gewonnen', 'Gute Folds', 'Größter Pot'].map((label) => ({ label, value: '' }));
+const HERE = { label: 'Hier gewonnen', value: '' };
 
-/** Large number, small word below it. What follows the number ("184 BB an dich") belongs to the word; without a number the words stand there in the size of text. */
-function FigureTiles({ figures }: { figures: readonly Figure[] }) {
+/** One line per number: the word on the left, the number on the right. */
+function Lines({ figures }: { figures: readonly Figure[] }) {
   return (
-    <dl className="pw-figures">
-      {figures.map((f) => {
-        const [, number, rest] = /^([\d.]+(?: (?:%|BB))?)(.*)$/.exec(f.value) ?? [];
-        return (
-          <div key={f.label} title={f.title}>
-            <dt>
-              {f.label}
-              {rest}
-            </dt>
-            <dd className={number ? 'num' : 'is-word'}>{number ?? f.value}</dd>
-          </div>
-        );
-      })}
+    <dl className="pw-lines">
+      {figures.map((f) => (
+        <div key={f.label} title={f.title}>
+          <dt>{f.label}</dt>
+          <dd className="num">{f.value}</dd>
+        </div>
+      ))}
     </dl>
   );
 }
@@ -55,15 +51,15 @@ function FigureTiles({ figures }: { figures: readonly Figure[] }) {
 function Figures({ profile, inLobby }: { profile: PlayerProfile | null; inLobby: boolean }) {
   const career = profile?.career;
   const here = profile?.here;
-  const lines: Figure[] = !profile ? LINES : career?.hands ? figuresOf(career) : [];
-  if (here && here.hands > 0) lines.push({ label: 'Hier gewonnen', value: shareText(here.won, here.hands), title: 'Anteil der Hände an diesem Tisch' });
+  const lines: Figure[] = !profile ? (inLobby ? LINES : [...LINES, HERE]) : career?.hands ? figuresOf(career) : [];
+  if (here && here.hands > 0) lines.push({ ...HERE, value: shareText(here.won, here.hands), title: 'Anteil der Hände an diesem Tisch' });
   const duel = inLobby ? null : profile?.rivalry;
   if (duel && duel.won + duel.lost > 0) lines.push({ label: 'Gegen dich gewonnen', value: shareText(duel.lost, duel.won + duel.lost), title: 'Anteil der Hände, in denen ihr beide mitgegangen seid' });
   return (
     <>
       {profile && profile.kind === 'guest' && <p className="pw-text">Spielt ohne Konto. Gezählt wird nur an diesem Tisch.</p>}
       {career && !career.hands && <p className="pw-text">Noch keine Hand an einem öffentlichen Tisch.</p>}
-      {lines.length > 0 && <FigureTiles figures={lines} />}
+      {lines.length > 0 && <Lines figures={lines} />}
       {(career?.best || !profile) && (
         <div className="pw-best">
           <p>
@@ -76,12 +72,13 @@ function Figures({ profile, inLobby }: { profile: PlayerProfile | null; inLobby:
     </>
   );
 }
+
 /** You and this friend. At the table one figure among the others says it. */
 function Rivals({ lines }: { lines: readonly Figure[] }) {
   return (
     <section className="pw-part" data-qa="player-rivals">
       <h3>Ihr beide</h3>
-      <FigureTiles figures={lines} />
+      <Lines figures={lines} />
     </section>
   );
 }

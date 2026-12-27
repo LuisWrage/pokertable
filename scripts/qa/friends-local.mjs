@@ -80,7 +80,7 @@ await shows(qa(ole, 'notice-request'), 'the other one is asked at the table');
 await settle(ole, 400);
 await shot(ole, `${tag}/2-request-phone`);
 await qa(ole, 'notice-yes').tap();
-await shows(mina.getByText('Ihr seid befreundet'), 'the open window says that they are friends');
+await shows(mina.getByText('Befreundet', { exact: true }), 'the open window says that they are friends');
 await mina.keyboard.press('Escape');
 await settle(mina, 200);
 check((await qa(mina, 'player-window').count()) === 0, 'Escape closes the window');
