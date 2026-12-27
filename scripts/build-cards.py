@@ -9,9 +9,9 @@ All cards: the faces of both decks and the two backs of the house.
 
 A face is bright paper, the rank as large as the corner allows, the suit small beside it and large below. All thirteen ranks
 are drawn alike. The rank is Hepta Slab (OFL, @fontsource-variable/hepta-slab), written into the file as a path. The four
-inks keep apart in lightness too, so nobody needs to tell red from green: scripts/build-hand-preview.mjs comes after this one.
+inks are far apart in lightness as well, also for eyes that see red and green alike.
 
-Run: python3 scripts/build-cards.py   (needs fonttools and brotli)
+Run: python3 scripts/build-cards.py, then node scripts/build-hand-preview.mjs   (needs fonttools and brotli)
 """
 from pathlib import Path
 

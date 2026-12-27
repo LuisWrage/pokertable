@@ -16,10 +16,12 @@ const names = [...CARDS, 'back'];
 const table = await sharp('public/assets/raster/table-topdown.webp').metadata();
 // The middle of the table, felt and a little of the rail.
 const crop = { width: Math.round(table.width * 0.8), height: Math.round((table.width * 0.8 * HEIGHT) / WIDTH) };
-const shade = Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="${WIDTH}" height="${HEIGHT}"><defs><radialGradient id="g" cx="50%" cy="50%" r="72%"><stop offset="0.35" stop-color="#0B0D11" stop-opacity="0"/><stop offset="1" stop-color="#0B0D11" stop-opacity="0.72"/></radialGradient></defs><rect width="100%" height="100%" fill="url(#g)"/></svg>`);
+const GROUND = '#1D5752';
+// The cloth grows calmer towards the edge, so the cards stand out in a small chat bubble.
+const shade = Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="${WIDTH}" height="${HEIGHT}"><defs><radialGradient id="g" cx="50%" cy="50%" r="72%"><stop offset="0.35" stop-color="#141A38" stop-opacity="0"/><stop offset="1" stop-color="#141A38" stop-opacity="0.24"/></radialGradient></defs><rect width="100%" height="100%" fill="url(#g)"/></svg>`);
 const base = await sharp('public/assets/raster/table-topdown.webp')
   .extract({ left: Math.round((table.width - crop.width) / 2), top: Math.max(0, Math.round((table.height - crop.height) / 2)), width: crop.width, height: Math.min(crop.height, table.height) })
-  .resize(WIDTH, HEIGHT, { fit: 'cover' }).flatten({ background: '#0B0D11' }).composite([{ input: shade }]).removeAlpha().raw().toBuffer();
+  .resize(WIDTH, HEIGHT, { fit: 'cover' }).flatten({ background: GROUND }).composite([{ input: shade }]).removeAlpha().raw().toBuffer();
 const feltAt = ((HEIGHT / 2) * WIDTH + WIDTH / 2) * 3;
 const felt = { r: base[feltAt], g: base[feltAt + 1], b: base[feltAt + 2] };
 

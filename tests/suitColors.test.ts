@@ -6,7 +6,8 @@ import type { CardCode } from '../shared/types/protocol';
 
 const codes = [...'SHDC'].flatMap((s) => [...'AKQJT98765432'].map((r) => `${r}${s}` as CardCode));
 const svg = (code: CardCode, colors: 'classic' | 'four') => fs.readFileSync(`public${cardSrc(code, colors)}`, 'utf8');
-const inks = (text: string) => [...(/id="k_ink[\s\S]*?<\/linearGradient>/.exec(text)?.[0] ?? '').matchAll(/#\w{6}/g)].map((m) => m[0]);
+/** Rank and suits stand in one group with one ink (scripts/build-cards.py). */
+const inks = (text: string) => [...text.matchAll(/<g fill="(#\w{6})">/g)].map((m) => m[1]);
 
 describe('card colours', () => {
   it('classic has two inks, four colours has four', () => {
