@@ -37,8 +37,11 @@
 .m-dock-zone:has(.bet-amount input:focus) { transform: translateY(calc(var(--vv-top, 0px) + var(--vv-h, var(--app-h)) - var(--app-h))); }
 html[style*='--vv-h'] .m-dock-zone:has(.bet-amount input:focus)::before { content: ''; position: absolute; inset: calc(-2 * var(--tap) - var(--space-12)) 0 calc(-1 * var(--space-12)); background: var(--ground); }
 
-/* Above the dock, on the edge of the table */
-.m-dock-zone > .hud-lost { position: absolute; right: auto; left: 50%; bottom: calc(100% + var(--space-1)); width: max-content; max-width: calc(100vw - 2 * var(--space-3)); translate: -50% 0; }
+/* Without a connection one line stands where the time runs, and the time gives way to it: the dock keeps its height and
+   the table its size. */
+.m-lost { position: absolute; inset: 0 0 auto; margin: 0; height: calc(var(--m-dock-h) - var(--key-l) - var(--thick-main)); color: var(--text); font-size: min(var(--text-13), 3.5vw); line-height: 1; text-align: center; white-space: nowrap; }
+.m-lost strong { color: var(--mark-warn); font-weight: var(--weight-strong); }
+.is-lost .m-dock-zone .ui-time { visibility: hidden; }
 
 /* Not the hero's turn: two switches for later, at the place of the buttons */
 .m-dock--pre { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-2); }

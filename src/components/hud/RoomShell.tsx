@@ -454,7 +454,7 @@ export default function RoomShell({ roomCode, inviteKey, navigate }: Props) {
     </ToastStack>
   );
 
-  const connectionLine = lost && <ConnectionLine heroTurn={heroTurn} />;
+  const connectionLine = lost && <ConnectionLine heroTurn={heroTurn} dock={mobilePortrait} />;
 
   const nextTableOnItsWay = useSwipeArrival(roomCode, state, !!conn.fatal || !!conn.passwordPrompt);
   if (!state && nextTableOnItsWay) return null;
@@ -553,8 +553,7 @@ export default function RoomShell({ roomCode, inviteKey, navigate }: Props) {
             onTomatoTarget={tomato.throwAt}
             canRevealBoard={canRevealBoard}
             onRevealBoard={revealBoard}
-            // The line above the dock takes the same room as his note.
-            croupierSpeaks={croupierSpeaks || lost}
+            croupierSpeaks={croupierSpeaks}
           />
         </main>
 
