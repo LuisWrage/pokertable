@@ -1,17 +1,14 @@
 /**
- * Soft hand-over of the turn marker (timer ring + glow) between two seats. Pure rules for the stool ring
- * (TurnTimerRing, desktop and phone table); tests/turnHandoff.test.ts.
+ * Soft hand-over of the clock between two seats. Pure rules for TurnTimerRing (desktop and phone table);
+ * tests/turnHandoff.test.ts.
  *
- * The ring layer stays mounted on every occupied seat. Its state only picks a CSS animation:
+ * The clock stays mounted on every occupied seat. Its state only picks a CSS animation (seats.css):
  * - `never`: this seat has not been on the clock since it mounted (invisible, nothing animates)
- * - `on`:    on the clock: fades in over 220ms (opacity 0 -> 1, scale 0.96 -> 1)
- * - `off`:   the turn moved on: fades out over 200ms (opacity 1 -> 0, scale 1.02 -> 1) while the ring keeps
- *            ("freezes") its last progress and colour, so it never jumps back to 100 % before it is gone.
+ * - `on`:    on the clock: comes in 220ms (`--dur-enter`)
+ * - `off`:   the turn moved on: leaves in 140ms (`--dur-leave`) and keeps its last progress and colour, so it never
+ *            jumps back to 100 % before it is gone.
  */
 export type TurnRingState = 'never' | 'on' | 'off';
-
-export const TURN_FADE_IN_MS = 220;
-export const TURN_FADE_OUT_MS = 200;
 
 export function nextTurnRingState(prev: TurnRingState, active: boolean): TurnRingState {
   if (active) return 'on';

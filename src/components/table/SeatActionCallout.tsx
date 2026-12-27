@@ -11,10 +11,10 @@ const TEXT: Partial<Record<SeatActionKind, string>> = {
   raise: 'Raise',
   allin: 'All-In',
   fold: 'Fold',
-  win: 'WIN',
+  win: 'Gewinnt',
 };
 
-/** Motion family of each event: Bet / All-In move like Raise, Call like Check. */
+/** Kind of each event: Bet and All-In look and move like Raise, Call like Check. */
 const FAMILY: Partial<Record<SeatActionKind, CalloutKind>> = {
   check: 'check',
   call: 'check',
@@ -26,7 +26,7 @@ const FAMILY: Partial<Record<SeatActionKind, CalloutKind>> = {
 };
 
 /**
- * The one callout a seat shows right now: WIN beats every action of the same hand (it ends the hand), otherwise the
+ * The one callout a seat shows right now: a win beats every action of the same hand (it ends the hand), otherwise the
  * newest finished action. Blinds, chip sweeps and pot slides never get a callout. Pure, for the tests.
  */
 export function pickCallout(events: readonly SeatActionEvent[]): SeatActionEvent | null {
@@ -44,9 +44,20 @@ export function pickCallout(events: readonly SeatActionEvent[]): SeatActionEvent
   return win ?? action;
 }
 
-/** Seconds after the state arrived at which the callout pops: WIN lands with the jade stool glow. */
+/** Seconds after the state arrived at which the callout comes: a win lands with the pot. */
 export function calloutDelay(ev: SeatActionEvent): number {
   return ev.kind === 'win' ? ev.delay + MOTION.toWinner * 0.6 : ev.delay;
+}
+
+/**
+ * What the callout says: the word and, where chips were paid, the price: "Call 50" is what was added, "Raise 120" what
+ * now lies in front of the seat (`bet`). A win with a gain says nothing here: its "+340" (WinPlus) stands in this place.
+ */
+export function calloutText(ev: SeatActionEvent, bet: number, fmt: (chips: number) => string): string | null {
+  if (ev.kind === 'win' && (ev.net ?? 0) > 0) return null;
+  const word = TEXT[ev.kind] ?? null;
+  const paid = ev.kind === 'call' ? ev.amount : ev.kind === 'bet' || ev.kind === 'raise' ? Math.max(bet, ev.amount) : 0;
+  return paid > 0 ? `${word} ${fmt(paid)}` : word;
 }
 
 interface Props {
@@ -54,8 +65,9 @@ interface Props {
   handId: string;
   /** Live choreography events of this seat. */
   events: readonly SeatActionEvent[];
-  /** Top-centre stool right under the turn banner: callout hugs the stool rim. */
-  top?: boolean;
+  /** The bet that lies in front of the seat, and how amounts are written at this table. */
+  bet: number;
+  fmt: (chips: number) => string;
   /**
    * Text area of the callout around the stool. Default "above". The desktop and landscape table use "below" for
    * the bottom row (above lies the bright rail with that seat's cards) and "right" for the own seat and the
@@ -65,32 +77,31 @@ interface Props {
 }
 
 /**
- * Frameless white callout at a player's stool (above it, or in the seat's own free text area, see `side`): a bold "WIN" for every winner (split pots: all of them) and
- * the finished action ("Raise", "Check", "Fold", "Call", "Bet", "All-In") for humans and bots alike. One callout per
- * seat at a time (keyed `${seatIndex}-${eventId}`, so a new action replaces a running one at once); the outer wrapper
- * only positions, the inner span carries the pop / hold / fade. Callouts of a finished hand vanish when the next hand
- * is dealt.
+ * The tag at a player's stool (above it, or in the seat's own free text area, see `side`) that says the finished action
+ * for humans and bots alike: "Raise 120", "Check", "Fold", "All-In". One per seat at a time (keyed
+ * `${seatIndex}-${eventId}`, so a new action replaces a running one at once); the outer wrapper only positions, the inner
+ * span carries the motion. Tags of a finished hand vanish when the next hand is dealt.
  */
-export default function SeatActionCallout({ seatIndex, handId, events, top = false, side = 'above' }: Props) {
-  // Hand each event arrived in: a new deal (handId change) drops callouts that are still running.
-  const seenIn = useRef(new Map<number, string>());
+export default function SeatActionCallout({ seatIndex, handId, events, bet, fmt, side = 'above' }: Props) {
+  // Hand each event arrived in and what it said then: a new deal (handId change) drops callouts that are still running.
+  const seen = useRef(new Map<number, { handId: string; text: string | null }>());
   const ev = pickCallout(events);
-  if (ev && !seenIn.current.has(ev.id)) {
-    seenIn.current.set(ev.id, handId);
-    if (seenIn.current.size > 64) seenIn.current.delete(seenIn.current.keys().next().value as number);
+  if (ev && !seen.current.has(ev.id)) {
+    seen.current.set(ev.id, { handId, text: calloutText(ev, bet, fmt) });
+    if (seen.current.size > 64) seen.current.delete(seen.current.keys().next().value as number);
   }
-  if (!ev || seenIn.current.get(ev.id) !== handId) return null;
-  const fam = FAMILY[ev.kind] as CalloutKind;
+  const said = ev && seen.current.get(ev.id);
+  if (!ev || !said || said.handId !== handId || !said.text) return null;
   return (
-    <div className={`kyoto-callout-anchor ${top ? 'is-top' : ''} ${side !== 'above' ? `is-${side}` : ''}`} data-side={side} aria-hidden>
+    <div className={`kyoto-callout-anchor is-${side}`} aria-hidden>
       <span
         key={`${seatIndex}-${ev.id}`}
-        className={`kyoto-callout is-${fam}`}
+        className={`kyoto-callout is-${FAMILY[ev.kind]}${ev.kind === 'allin' ? ' is-allin' : ''}`}
         data-qa="seat-callout"
         data-kind={ev.kind}
         style={{ animationDelay: `${calloutDelay(ev)}s` }}
       >
-        {TEXT[ev.kind]}
+        {said.text}
       </span>
     </div>
   );

@@ -1,35 +1,35 @@
-import { motion } from 'framer-motion';
+import { AnimatePresence, motion } from 'framer-motion';
 import { useReducedMotion } from '../../hooks/useReducedMotion';
+import { DUR, EASE } from '../ui/motion';
 import { AmountText } from './BetTag';
 
-/** Visible time of the hero's big "+N" (rise, rest, soft fade). */
-const WIN_PLUS_MS = 1800;
-const EASE_RISE: [number, number, number, number] = [0.16, 1, 0.3, 1];
+interface Props {
+  /** What was won, without the plus; null while there is nothing to show. */
+  text: string | null;
+  own?: boolean;
+}
 
 /**
- * Hero won a pot: large, crisp net "+N" (or "+24 BB") in light jade washi on the table axis. Quick clean rise
- * (scale 0.82 -> 1.04 -> 1, translateY 12px -> -10px), short rest, soft fade. Transform + opacity only.
+ * What a hand has brought ("+340", "+24 BB"), beside the stool of whoever won it. It springs up once with the landing pot
+ * and stays until the next hand begins.
  */
-export default function WinPlus({ text }: { text: string }) {
+export default function WinPlus({ text, own = false }: Props) {
   const reduce = useReducedMotion();
   return (
-    <motion.div
-      className={`kyoto-win-plus tabular-nums ${text.length >= 6 ? 'is-long' : ''}`}
-      data-qa="hero-win-plus"
-      role="status"
-      initial={reduce ? { opacity: 0 } : { opacity: 0, scale: 0.82, y: 12 }}
-      animate={
-        reduce
-          ? { opacity: [0, 1, 1, 0] }
-          : { opacity: [0, 1, 1, 1, 0], scale: [0.82, 1.04, 1, 1, 1], y: [12, -6, -10, -10, -16] }
-      }
-      transition={
-        reduce
-          ? { duration: WIN_PLUS_MS / 1000, times: [0, 0.05, 0.85, 1] }
-          : { duration: WIN_PLUS_MS / 1000, times: [0, 0.14, 0.26, 0.78, 1], ease: EASE_RISE }
-      }
-    >
-      +<AmountText text={text} />
-    </motion.div>
+    <AnimatePresence>
+      {text !== null && (
+        <motion.div
+          className={`kyoto-win-plus tabular-nums${own ? ' is-own' : ''}`}
+          data-qa={own ? 'hero-win-plus' : 'win-amount'}
+          role={own ? 'status' : undefined}
+          initial={reduce ? { opacity: 0 } : { opacity: 0, transform: 'scale(0.7)' }}
+          animate={reduce ? { opacity: 1 } : { opacity: 1, transform: 'scale(1)' }}
+          exit={{ opacity: 0, transition: { duration: DUR.leave, ease: EASE.in } }}
+          transition={{ duration: reduce ? DUR.calm : DUR.move, ease: EASE.spring, opacity: { duration: DUR.calm } }}
+        >
+          +<AmountText text={text} />
+        </motion.div>
+      )}
+    </AnimatePresence>
   );
 }

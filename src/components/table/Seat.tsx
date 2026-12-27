@@ -6,12 +6,13 @@ import type { SeatActionEvent } from '../../hooks/useSeatActionEvents';
 import { useNow } from '../../hooks/useNow';
 import { fmtOnTable } from '../../../shared/utils/format';
 import { AmountText } from './BetTag';
-import TurnTimerRing, { RIM_VIEWBOX, URGENT_SECS, turnPhase } from './TurnTimerRing';
+import { URGENT_SECS, secondsLeft } from '../../utils/turnTimerColor';
+import TurnTimerRing, { RIM_VIEWBOX } from './TurnTimerRing';
 import { MOTION } from '../../hooks/useSeatActionEvents';
 import { useReducedMotion } from '../../hooks/useReducedMotion';
 import { seatFlag } from './seatFlag';
 import { useCompetitiveTable } from '../competitive/competitiveContext';
-import { LineIcon } from '../competitive/CompIcon';
+import Icon from '../ui/Icon';
 import WinMoment from './WinMoment';
 import { shouldPlayWinMoment } from '../../cosmetics/winMoment';
 import { useOthersFx } from '../../cosmetics/fxPrefs';
@@ -28,21 +29,26 @@ interface Props {
   showBB: boolean;
   /** Click / tap / Enter on the hero's own name circle (pointerType '' for keyboard). */
   onOwnClick: (pointerType: string) => void;
-  /** Hero sticker menu is open: the name circle lifts softly (scale + contact shadow + hinoki rim). */
+  /** Hero sticker menu is open: the name circle lifts softly. */
   stickerOpen?: boolean;
-  /** Live choreography events of this seat (check ripple, call pulse, raise sweep, ...). */
+  /** Live choreography events of this seat (the knock of a check, the win). */
   fx?: SeatActionEvent[];
-  /** The hand is decided (showdown / won): action plaques and the all-in frame step back. */
+  /** The hand is decided (showdown / won): the clock and the all-in disc step back. */
   handOver?: boolean;
+  /** The status line stands right above this stool: the seconds stand at the lower end of the clock. */
+  clockBelow?: boolean;
   /** Spectator view of a bot stool: click takes the seat over ("Platz übernehmen"). */
   onTakeOver?: () => void;
 }
 
-/** Rim-hugging circle in the same geometry as the turn arc (TurnTimerRing). */
-const RIM_R = 50.65;
+/** The last action is said by the callout beside the stool; the rest (fold, hand names, away) stands inside. */
+const CALLOUT_FLAGS = new Set(['check', 'call', 'raise', 'allin']);
+/** From this length on a word or a name takes the narrower letters. */
+const LONG_WORD = 8;
+const LONG_NAME = 8;
 
-/** Action flags shown by the callouts above the stool; the rest (fold, hand names, away) stay inside. */
-const PLAQUE_FLAGS = new Set(['check', 'call', 'raise', 'allin']);
+/** The rim of a chip with six inlays (ui/Rim.tsx) in the measures of the stool: circle r = 53.3, one inlay every 60 degrees. */
+const WIN_RIM = { r: 53.3, width: 8, inlays: '23.7 32.12' };
 
 /** Two wood-knock lifts of the stool, timed to the checkKnock double hit. */
 const KNOCK_KEYFRAMES: Keyframe[] = [
@@ -54,10 +60,10 @@ const KNOCK_KEYFRAMES: Keyframe[] = [
   { transform: 'translateY(0px)', offset: 1 },
 ];
 
-/** Hinoki stool with name, stack, action plaque and the flush turn-timer arc. */
+/** The seat: an ivory disc in the rim of the player's league with name, stack and state, and the clock around it. */
 export default function Seat({
   seat, isMe, isActive, isWinner, deadlineTs, timerSec, bigBlind, showBB, onOwnClick,
-  fx = [], handOver = false, onTakeOver, stickerOpen = false,
+  fx = [], handOver = false, onTakeOver, stickerOpen = false, clockBelow = false,
 }: Props) {
   const compTable = useCompetitiveTable();
   const afk = !!seat.competitive?.isAfk;
@@ -71,11 +77,8 @@ export default function Seat({
   const bodyRef = useRef<HTMLDivElement>(null);
   const timed = isActive && deadlineTs !== null;
   const now = useNow(timed);
-  const remainingMs = deadlineTs !== null ? Math.max(0, deadlineTs - now) : 0;
-  const frac = timerSec > 0 && deadlineTs !== null ? Math.min(1, remainingMs / (timerSec * 1000)) : 1;
-  const secs = Math.ceil(remainingMs / 1000);
+  const secs = timed ? secondsLeft(deadlineTs, now) : 0;
   const urgent = timed && secs <= URGENT_SECS;
-  const phase = timed ? turnPhase(frac) : null;
 
   // Wood knock on CHECK: two -1.5px lifts of the stool body (WAAPI: transform only, runs once).
   const lastCheck = [...fx].reverse().find((e) => e.kind === 'check');
@@ -107,13 +110,17 @@ export default function Seat({
     .filter(Boolean)
     .join(' ');
 
-  // Equipped win moment: once per won showdown or big pot, after the payout glide (same beat as the win rim).
+  // The win lands with the pot (60% into its glide); the equipped moment plays once per won showdown or big pot.
   const othersFx = useOthersFx();
-  const winFx = seat.win ? [...fx].reverse().find((e) => e.kind === 'win' && shouldPlayWinMoment(e, bigBlind)) : undefined;
+  const winEvent = [...fx].reverse().find((e) => e.kind === 'win');
+  const winDelay = winEvent ? winEvent.delay + MOTION.toWinner * 0.6 : 0;
+  const winFx = seat.win && winEvent && shouldPlayWinMoment(winEvent, bigBlind) ? winEvent : undefined;
 
   const flag = seatFlag(seat);
-  const innerFlag = flag && !PLAQUE_FLAGS.has(flag.kind) ? flag : null;
+  const word = afk && !timed ? 'AFK' : flag && !CALLOUT_FLAGS.has(flag.kind) ? flag.text : null;
+  const title = seat.isHost ? 'Host' : seat.title ? catalogItem(seat.title)?.nameDe : undefined;
   const stackText = fmtOnTable(seat.stack, bigBlind, showBB);
+  const ownClock = isMe && timed;
 
   return (
     <div
@@ -143,28 +150,23 @@ export default function Seat({
       {...(onOpen ? OPENS_PLAYER : {})}
       aria-expanded={isMe ? stickerOpen : undefined}
     >
-      <span className="kyoto-seat-contact" aria-hidden />
       {seat.isBot && !isMe && (onTakeOver || seat.reservedForPlayerId) && (
         <span className={`kyoto-takeover-hint${seat.reservedForPlayerId ? ' is-reserved' : ''}`} aria-hidden>
           {seat.reservedForPlayerId ? 'Reserviert' : 'Platz übernehmen'}
         </span>
       )}
       <div className="kyoto-seat-body" ref={bodyRef}>
-        {/* Always mounted: the phase class only cross-fades the three constant wave layers (450ms), also when the
-            turn arrives or moves on. */}
-        <span className={`kyoto-turn-pulse ${phase ? `is-${phase}` : 'is-off'}`} aria-hidden>
-          <span className="kyoto-turn-pulse-layer is-calm" />
-          <span className="kyoto-turn-pulse-layer is-mid" />
-          <span className="kyoto-turn-pulse-layer is-urgent" />
-        </span>
         <span className="kyoto-stool-shadow" aria-hidden />
         {/* Mounted on every stool: the turn hand-over is a cross-fade, never a hard mount / unmount. Under the stool, so
             the rim covers its inner edge. */}
-        <TurnTimerRing deadlineTs={deadlineTs} timerSec={timerSec} hero={isMe} active={isActive && !handOver} />
-        {/* Same box and same drawing area as the ring: a picture in a box of its own is moved to whole pixels by the
-            browser, and the ring would run beside the rim. */}
+        <TurnTimerRing deadlineTs={deadlineTs} timerSec={timerSec} active={isActive && !handOver} />
+        {/* Same box and same drawing area as the clock: a picture in a box of its own is moved to whole pixels by the
+            browser, and the clock would run beside the rim. The rim steps back under the veil, the face changes its
+            colour (fold, away, all-in); both only fade. */}
         <svg className="kyoto-stool-img" viewBox={RIM_VIEWBOX} aria-hidden>
           <image href={stoolSrc(seat.rim)} width="100" height="100" />
+          <circle className="kyoto-stool-veil" cx="50" cy="50" r="49.6" />
+          <circle className="kyoto-stool-face" cx="50" cy="50" r="41.75" />
         </svg>
         {seat.frame && !allin && !isWinner && !isActive && (
           <span className="kyoto-seat-finish" data-finish={seat.frame} aria-hidden />
@@ -172,77 +174,45 @@ export default function Seat({
         {seat.badge && BADGE_SRC[seat.badge] && (
           <img className="kyoto-seat-badge" src={BADGE_SRC[seat.badge]} alt="" draggable={false} aria-hidden />
         )}
-        {allin && <span className="kyoto-allin-frame" aria-hidden />}
-        {fx.map((ev) => {
-          const delay = { animationDelay: `${ev.delay}s` };
-          if (ev.kind === 'call' || ev.kind === 'check') return <span key={ev.id} className="kyoto-blue-rim" style={delay} aria-hidden />;
-          if (ev.kind === 'win') {
-            // Synced with the potWin cascade (60% into the pot glide).
-            const at = { animationDelay: `${ev.delay + MOTION.toWinner * 0.6}s` };
-            return <span key={ev.id} className={`kyoto-win-rim ${isMe ? 'is-hero' : 'is-opp'}`} style={at} aria-hidden />;
-          }
-          if (ev.kind === 'bet' || ev.kind === 'raise') {
-            return (
-              <svg key={ev.id} className="kyoto-raise-sweep" viewBox={RIM_VIEWBOX} style={delay} aria-hidden>
-                <circle cx="50" cy="50" r={RIM_R} fill="none" strokeWidth="2.8" style={delay} />
-              </svg>
-            );
-          }
-          return null;
-        })}
+        {isWinner && (
+          <svg className="kyoto-win-rim" viewBox={RIM_VIEWBOX} style={{ animationDelay: `${winDelay}s` }} data-qa="winner" aria-hidden>
+            <circle className="kyoto-win-ring" cx="50" cy="50" r={WIN_RIM.r} fill="none" strokeWidth={WIN_RIM.width} />
+            <circle className="kyoto-win-inlays" cx="50" cy="50" r={WIN_RIM.r} fill="none" strokeWidth={WIN_RIM.width} strokeDasharray={WIN_RIM.inlays} />
+          </svg>
+        )}
         {winFx && seat.win && (
           <WinMoment
             key={winFx.id}
             effect={seat.win}
-            delay={winFx.delay + MOTION.toWinner * 0.6}
+            delay={winDelay}
             seed={textHash(`${winFx.handId ?? ''}:${seat.playerId}`)}
             subtle={!isMe && othersFx === 'subtle'}
           />
         )}
-        {isWinner && <span className="kyoto-winner-mark" data-qa="winner" aria-hidden />}
-        <div className="kyoto-stool-text">
-          {seat.isHost && <span className="kyoto-host">Host</span>}
-          {!seat.isHost && seat.title && (
-            <span className="kyoto-host kyoto-seat-title" data-qa="seat-title">{catalogItem(seat.title)?.nameDe}</span>
-          )}
-          <div className="kyoto-player-name">{seat.name}</div>
-          {/* Plain read-out: chips / BB is switched only in the top-left HUD. A click anywhere in the own name circle
-              falls through to the seat and opens the sticker menu. */}
-          <div className={`kyoto-player-stack tabular-nums ${stackText.length >= 11 ? 'is-xlong' : stackText.length >= 9 ? 'is-long' : stackText.length >= 7 ? 'is-wide' : ''}`}>
-            <AmountText text={stackText} />
-          </div>
-          {afk && !timed ? (
-            // Competitive AFK: one calm status line ("AFK · Fold") instead of an extra tag above the name.
-            <div className="kyoto-player-action-tag kc-afk-line" data-qa="afk-tag">
-              <LineIcon name="afk" size={10} />
-              AFK{innerFlag && <span className="kyoto-flag-long">{` · ${innerFlag.short ?? innerFlag.text}`}</span>}
+        <div className={`kyoto-stool-text${word || (title && !allin) ? ' has-top' : ''}`}>
+          {word ? (
+            <div className={`kyoto-player-action-tag is-${afk && !timed ? 'afk' : flag?.kind}${word.length >= LONG_WORD ? ' is-wide' : ''}`} data-qa={afk && !timed ? 'afk-tag' : undefined}>
+              {afk && !timed && <Icon name="afk" size={16} />}
+              {word}
             </div>
-          ) : timed ? (
-            <div className={`kyoto-player-action-tag tabular-nums ${urgent ? 'is-urgent' : ''}`}>{secs}s</div>
           ) : (
-            innerFlag ? (
-              <div className={`kyoto-player-action-tag is-${innerFlag.kind}`}>
-                {innerFlag.short ? (
-                  <>
-                    <span className="kyoto-flag-long">{innerFlag.text}</span>
-                    <span className="kyoto-flag-short">{innerFlag.short}</span>
-                  </>
-                ) : (
-                  innerFlag.text
-                )}
-              </div>
-            ) : (
-              // Phone layouts name the state in words as well (the desktop keeps its frame alone).
-              allin && <div className="kyoto-player-action-tag kyoto-allin-word">All-In</div>
-            )
+            title && !allin && <span className={`kyoto-host${title.length >= LONG_WORD ? ' is-wide' : ''}`} data-qa={seat.isHost ? undefined : 'seat-title'}>{title}</span>
+          )}
+          {/* On the own turn the seconds stand in the place of the own name; the name keeps its line. */}
+          <div className={`kyoto-player-name${seat.name.length >= LONG_NAME ? ' is-long' : ''}${ownClock ? ' is-off' : ''}`}>{seat.name}</div>
+          {ownClock && <span className={`kyoto-seat-secs tabular-nums${urgent ? ' is-urgent' : ''}`}>{secs}</span>}
+          {allin ? (
+            <div className="kyoto-allin-word">All-In</div>
+          ) : (
+            // Plain read-out: chips / BB is switched only at the top left. A click anywhere in the own name circle
+            // falls through to the seat and opens the sticker menu.
+            <div className={`kyoto-player-stack tabular-nums${stackText.length >= 11 ? ' is-xlong' : stackText.length >= 9 ? ' is-long' : stackText.length >= 7 ? ' is-wide' : ''}`}>
+              <AmountText text={stackText} />
+            </div>
           )}
         </div>
+        {timed && !isMe && !handOver && <span className={`kyoto-seat-clock tabular-nums${urgent ? ' is-urgent' : ''}${clockBelow ? ' is-below' : ''}`} aria-hidden>{secs}</span>}
       </div>
-      {fx.map((ev) =>
-        ev.kind === 'check' ? (
-          <span key={ev.id} className="kyoto-check-ripple" style={{ animationDelay: `${ev.delay}s` }} aria-hidden />
-        ) : null,
-      )}
     </div>
   );
 }

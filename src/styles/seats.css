@@ -1,19 +1,33 @@
-/* The seats of the stage: stool, texts, light and signals. */
+/* The seats of the stage: disc, words, clock, win, callouts, free seats and the dealer puck. */
 
-/* ---------- Stool ---------- */
-/* Everything on a stool is measured in its diameter (--seat-d, set by the layout): the type is a fixed share of it, so
-   stool and text grow and shrink together in every window and at every zoom, and no line reaches the wood, which
-   begins at 85% of the radius (scripts/qa/seat-names.mjs). A layout with small stools chooses larger shares, never a
-   size in pixels. */
+/* ---------- Measures ---------- */
+/* Everything on a seat is a share of its diameter (--seat-d, set by the layout), so disc and words grow and shrink
+   together in every window and at every zoom, and no line reaches the rim, which begins at 83.5% of the radius
+   (scripts/qa/seat-names.mjs). A layout with small seats chooses larger shares, never a size in pixels. */
 .kyoto-stage {
   --seat-d: 7.4cqw;
-  --seat-name: calc(var(--seat-d) * 0.14);
-  --seat-stack: calc(var(--seat-d) * 0.112);
-  --seat-state: calc(var(--seat-d) * 0.1);
-  --seat-state-wide: calc(var(--seat-d) * 0.094);
-  --seat-time: calc(var(--seat-d) * 0.112);
-  --seat-host: calc(var(--seat-d) * 0.088);
+  /* One line of the seat; three of them fill the disc */
+  --seat-line: calc(var(--seat-d) * 0.21);
+  /* Name and stack */
+  --seat-type: calc(var(--seat-d) * 0.205);
+  /* The word above the name, and one of eight letters or more */
+  --seat-word: calc(var(--seat-d) * 0.172);
+  --seat-word-wide: calc(var(--seat-d) * 0.152);
+  /* Own seconds in the disc, an opponent's seconds on the clock */
+  --seat-secs: calc(var(--seat-d) * 0.31);
+  --seat-clock: calc(var(--seat-d) * 0.21);
+  --seat-allin: calc(var(--seat-d) * 0.225);
+  /* Beside the seat: the last action, what an opponent has won, what the own hand has won */
+  --tag-type: calc(var(--seat-d) * 0.17);
+  --win-size: calc(var(--seat-d) * 0.21);
+  --own-win-size: calc(var(--seat-d) * 0.27);
+  /* From the middle of the seat to the first thing beside it: clear of the rim that grows around a winner */
+  --beside: calc(var(--seat-d) * 0.58 + 2px);
+  /* How long the last action can be read */
+  --tag-life: 1500ms;
 }
+
+/* ---------- The disc ---------- */
 .kyoto-stage .kyoto-seat {
   position: absolute;
   left: 0;
@@ -21,650 +35,302 @@
   translate: -50% -50%;
   width: var(--seat-d);
   aspect-ratio: 1 / 1;
-  transition: opacity var(--dur-slow) var(--ease-glide), transform var(--dur-slow) var(--ease-glide);
+  border-radius: 50%;
+  transition: transform var(--dur-move) var(--ease-glide);
 }
-/* Outside the turn ring, which reaches 8% over the rim. */
-.kyoto-stage .kyoto-seat:focus-visible { outline: 2px solid var(--washi-ivory); outline-offset: calc(2px + 0.8cqw); border-radius: 50%; }
+.kyoto-stage .kyoto-seat:focus-visible { outline: var(--thick-quiet) solid var(--focus); outline-offset: calc(var(--seat-d) * 0.1); }
 .kyoto-stage .kyoto-seat-body { position: absolute; inset: 0; }
-.kyoto-stage .kyoto-seat .kyoto-stool-img { transition: filter var(--dur-slow) var(--ease-glide); }
-/* A layer of its own below the turn ring: the stool lies on the ring and must not darken it. */
-.kyoto-stage .kyoto-stool-shadow {
+.kyoto-stage .kyoto-stool-shadow { position: absolute; inset: 1%; border-radius: 50%; box-shadow: var(--shadow-table); pointer-events: none; }
+/* Disc, clock and the rim of a winner share one box, so they share one middle. It is larger than the seat, so every
+   stroke lies inside it (RIM_VIEWBOX). */
+.kyoto-stage .kyoto-stool-img,
+.kyoto-stage .kyoto-timer-ring,
+.kyoto-stage .kyoto-win-rim {
   position: absolute;
-  inset: 0.5%;
-  border-radius: 50%;
-  box-shadow: 0 12px 36px rgba(0, 0, 0, 0.77), 0 2px 8px rgba(0, 0, 0, 0.65);
-  transition: box-shadow var(--dur-slow) var(--ease-glide);
+  inset: -12%;
+  width: 124%;
+  height: 124%;
   pointer-events: none;
 }
-/* Active stool: calm tactile micro-lift with a slightly deeper contact shadow. */
-.kyoto-stage .kyoto-seat.is-active { transform: scale(1.035); }
-.kyoto-stage .kyoto-seat-contact {
-  position: absolute;
-  inset: 6% 3% -7% 3%;
-  border-radius: 50%;
-  background: radial-gradient(closest-side, color-mix(in srgb, var(--shade) 62%, transparent) 0%, color-mix(in srgb, var(--shade) 32%, transparent) 62%, transparent 100%);
-  opacity: 0;
-  transform: translateY(3%);
-  transition: opacity var(--dur-card) var(--ease-glide);
-  pointer-events: none;
-}
-.kyoto-stage .kyoto-seat.is-active .kyoto-seat-contact { opacity: 1; }
-.kyoto-stage .kyoto-seat.is-away { opacity: 0.4; filter: grayscale(0.8); }
-/* Folded: solid and dimmed, never see-through (the hinoki rail must not shine through the stool). */
-.kyoto-stage .kyoto-seat.is-folded { transform: scale(0.96); opacity: 1; filter: none; }
-.kyoto-stage .kyoto-seat.is-folded .kyoto-stool-img { filter: brightness(0.56) saturate(0.35); }
-.kyoto-stage .kyoto-seat.is-folded .kyoto-stool-shadow { box-shadow: 0 8px 24px rgba(0, 0, 0, 0.55), 0 2px 6px rgba(0, 0, 0, 0.5); }
+/* Fold, away and all-in: the disc takes another colour, and a veil of floor sets the rim back. Both only fade. */
+.kyoto-stage .kyoto-stool-veil { fill: var(--ground-deep); opacity: 0; transition: opacity var(--dur-enter) var(--ease-out); }
+.kyoto-stage .kyoto-stool-face { fill: var(--ivory); opacity: 0; transition: opacity var(--dur-enter) var(--ease-out), fill var(--dur-enter) var(--ease-out); }
+.kyoto-stage .kyoto-seat.is-folded .kyoto-stool-veil { opacity: 0.44; }
+.kyoto-stage .kyoto-seat.is-folded .kyoto-stool-face { opacity: 1; fill: color-mix(in srgb, var(--ivory-sand) 68%, var(--ground-edge)); }
+.kyoto-stage .kyoto-seat.is-away .kyoto-stool-veil { opacity: 0.68; }
+.kyoto-stage .kyoto-seat.is-away .kyoto-stool-face { opacity: 1; fill: color-mix(in srgb, var(--ivory-sand) 58%, var(--ground-edge)); }
+.kyoto-stage .kyoto-seat.is-allin .kyoto-stool-face { opacity: 1; fill: var(--ink-face); }
 
-/* The own stool is the button of the sticker menu. Closing: it drops back under cards and chips only after the
-   inward wave of the menu (7 x 20ms + 170ms). */
-.kyoto-stage .kyoto-hero-anchor { transition: z-index 0s linear 320ms; }
+/* The own seat is the button of the sticker menu. Closing: it drops back under cards and chips only after the
+   inward wave of the menu. */
+.kyoto-stage .kyoto-hero-anchor { transition: z-index 0s linear var(--dur-move); }
 .kyoto-stage .kyoto-hero-anchor.is-orbit-open { transition-delay: 0s; }
 .kyoto-stage .kyoto-hero-anchor > .kyoto-seat { z-index: 2; }
-.kyoto-stage .kyoto-seat.is-hero {
-  pointer-events: auto;
-  cursor: pointer;
-  transition: transform var(--dur-slow) var(--ease-glide), filter var(--dur-slow) var(--ease-glide), opacity 320ms var(--ease-glide);
-}
-/* Everybody else's stool opens the window of that player (social.css). */
+.kyoto-stage .kyoto-seat.is-hero { pointer-events: auto; cursor: pointer; }
+/* Everybody else's seat opens the window of that player (social.css). */
 .kyoto-stage .kyoto-seat.can-open { pointer-events: auto; cursor: pointer; }
+/* Chosen: a line along the rim. Under the pointer the same line, quiet. */
 .kyoto-stage .kyoto-seat.can-open::after,
 .kyoto-stage .kyoto-seat.is-hero::after {
   content: '';
   position: absolute;
-  inset: 3.5%;
+  inset: calc(var(--seat-d) * -0.03);
+  border: calc(var(--seat-d) * 0.03) solid var(--ivory);
   border-radius: 50%;
-  box-shadow: 0 0 0 1px transparent;
+  opacity: 0;
   pointer-events: none;
-  transition: box-shadow var(--dur-slow) var(--ease-glide);
+  transition: opacity var(--dur-snap) var(--ease-out);
 }
-/* Closed: a quiet click hint only (pointer cursor + a slightly lighter hinoki rim), hover never opens anything. */
-.kyoto-stage .kyoto-seat.can-open:hover::after,
-.kyoto-stage .kyoto-seat.is-hero:not(.is-sticker-open):hover::after { box-shadow: 0 0 0 1px color-mix(in srgb, var(--hinoki-pale) 20%, transparent); }
-.kyoto-stage .kyoto-seat.is-hero.is-sticker-open { transform: scale(1.085); filter: drop-shadow(0 7px 12px rgba(0, 0, 0, 0.5)); }
-.kyoto-stage .kyoto-seat.is-hero.is-sticker-open::after { box-shadow: 0 0 0 1px color-mix(in srgb, var(--hinoki-pale) 42%, transparent); }
-.kyoto-stage .kyoto-seat.is-shown::after { box-shadow: 0 0 0 1px color-mix(in srgb, var(--hinoki-pale) 42%, transparent); }
-/* Folded with the menu open: it still lifts softly, the shade eases back. */
-.kyoto-stage .kyoto-seat.is-hero.is-folded.is-sticker-open { transform: scale(1.06); }
-.kyoto-stage .kyoto-seat.is-hero.is-folded.is-sticker-open .kyoto-stool-img { filter: brightness(0.88) saturate(0.75); }
-@media (prefers-reduced-motion: reduce) {
-  .kyoto-stage .kyoto-seat,
-  .kyoto-stage .kyoto-seat-contact { transition-duration: 1ms; }
-  .kyoto-stage .kyoto-seat.is-active,
-  .kyoto-stage .kyoto-seat.is-folded { transform: none; }
-  .kyoto-stage .kyoto-seat.is-hero,
-  .kyoto-stage .kyoto-seat.is-hero::after,
-  .kyoto-stage .kyoto-stool-shadow,
-  .kyoto-stage .kyoto-seat .kyoto-stool-img { transition: none; }
+@media (hover: hover) {
+  .kyoto-stage .kyoto-seat.can-open:not(.is-active):hover::after,
+  .kyoto-stage .kyoto-seat.is-hero:not(.is-active):hover::after { opacity: 0.5; }
 }
+.kyoto-stage .kyoto-seat.is-shown::after,
+.kyoto-stage .kyoto-seat.is-hero.is-sticker-open::after { opacity: 1; }
+.kyoto-stage .kyoto-seat.is-hero.is-sticker-open { transform: scale(1.085); }
 
-/* ---------- Name, stack, state line ---------- */
+/* ---------- Name, stack and the word above them ---------- */
 .kyoto-stage .kyoto-stool-text {
   position: absolute;
-  inset: 14%;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
+  inset: 0;
+  display: grid;
+  grid-auto-rows: var(--seat-line);
+  align-content: center;
+  justify-items: center;
+  /* Two lines: the name, the widest of them, stands nearer to the middle, where the disc is widest */
+  padding-top: calc(var(--seat-d) * 0.07);
+  line-height: var(--seat-line);
+  font-family: var(--font-ui);
+  font-stretch: var(--narrow);
+  color: var(--text);
   text-align: center;
-  gap: calc(var(--seat-d) * 0.015);
-  /* A phone browser enlarges text on its own (turning the phone, its text zoom); the stool would not grow with it. */
+  white-space: nowrap;
+  /* A phone browser enlarges text on its own (turning the phone, its text zoom); the seat would not grow with it. */
   -webkit-text-size-adjust: 100%;
   text-size-adjust: 100%;
   pointer-events: none;
 }
-.kyoto-stage .kyoto-host {
-  font-size: var(--seat-host);
-  font-weight: 500;
-  letter-spacing: 0;
-  color: color-mix(in srgb, var(--wood-hinoki) 72%, transparent);
-  line-height: 1;
-  white-space: nowrap;
-}
+.kyoto-stage .kyoto-stool-text.has-top { padding-top: 0; }
 .kyoto-stage .kyoto-player-name {
-  /* The chord of the dark disc at the height of the name. A longer name ends with an ellipsis. */
-  max-width: calc(var(--seat-d) * 0.68);
+  grid-row: 1;
+  /* The chord of the disc at the height of the name. A longer name ends with an ellipsis. */
+  max-width: calc(var(--seat-d) * 0.77);
   overflow: hidden;
   text-overflow: ellipsis;
-  white-space: nowrap;
-  font-family: var(--font-ui);
-  font-size: var(--seat-name);
-  font-weight: 600;
-  letter-spacing: 0;
-  line-height: 1.1;
+  font-size: var(--seat-type);
+  font-weight: var(--weight-key);
   /* Room for the tail of a g inside the box that cuts long names. */
   padding-bottom: 0.14em;
   margin-bottom: -0.14em;
-  color: var(--washi-bright);
+  transition: opacity var(--dur-snap) var(--ease-out);
 }
-/* A line below the stack pushes the name up to where the disc is narrower. */
-.kyoto-stage .kyoto-stool-text:has(.kyoto-player-action-tag) .kyoto-player-name { max-width: calc(var(--seat-d) * 0.56); }
-.kyoto-stage .kyoto-player-stack {
-  margin: 0;
-  padding: 0;
-  border: 0;
-  background: none;
-  font-family: var(--font-mono);
-  font-variant-numeric: tabular-nums;
-  font-size: var(--seat-stack);
-  font-weight: 500;
-  line-height: 1.1;
-  color: var(--wood-hinoki);
-  white-space: nowrap;
-}
-/* Long values keep every digit: the type steps down instead of running out of the stool. */
-.kyoto-stage .kyoto-player-stack.is-xlong { font-size: calc(var(--seat-stack) * 0.86); }
-.kyoto-stage .kyoto-allin-word { display: none; }
-.kyoto-stage .kyoto-player-action-tag {
-  max-width: 100%;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  margin-top: calc(var(--seat-d) * 0.01);
-  font-family: var(--font-ui);
-  font-size: var(--seat-state);
-  font-weight: 500;
-  letter-spacing: 0;
-  line-height: 1.1;
-  color: var(--ink-secondary);
-}
-.kyoto-stage .kyoto-player-action-tag.tabular-nums { font-size: var(--seat-time); letter-spacing: 0; font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
-.kyoto-stage .kyoto-player-action-tag.is-raise,
-.kyoto-stage .kyoto-player-action-tag.is-allin,
-.kyoto-stage .kyoto-player-action-tag.is-urgent { color: var(--accent-vermilion-hover); }
-.kyoto-stage .kyoto-player-action-tag.is-hand { color: var(--wood-hinoki); }
-.kyoto-stage .kyoto-player-action-tag.is-fold,
-.kyoto-stage .kyoto-player-action-tag.is-muted { color: var(--ink-muted); }
-/* The widest words of the state line ("Kurz abwesend", "Str. Flush") step down like a long stack. */
-.kyoto-stage .kyoto-player-action-tag:is(.is-muted, .is-hand, .kc-afk-line) { font-size: var(--seat-state-wide); }
-.kyoto-stage .kyoto-flag-short { display: none; }
-.kyoto-stage .kyoto-seat.is-folded .kyoto-host { color: var(--ink-muted); }
-.kyoto-stage .kyoto-seat.is-folded .kyoto-player-name { color: var(--ink-muted); }
-.kyoto-stage .kyoto-seat.is-folded .kyoto-player-stack { color: var(--ink-muted); }
-.kyoto-stage .kyoto-seat.is-folded .kyoto-player-action-tag,
-.kyoto-stage .kyoto-seat.is-folded .kyoto-player-action-tag.is-fold { color: var(--ink-muted); }
-.kyoto-stage .kyoto-seat.is-hero.is-folded.is-sticker-open .kyoto-player-name { color: var(--ink-mid); }
-.kyoto-stage .kyoto-seat.is-hero.is-folded.is-sticker-open .kyoto-player-stack { color: var(--ink-dim); }
+.kyoto-stage .has-top .kyoto-player-name { grid-row: 2; max-width: calc(var(--seat-d) * 0.8); }
+/* Long names keep the size and take narrower letters. */
+.kyoto-stage .kyoto-player-name.is-long { font-stretch: 75%; letter-spacing: -0.035em; }
+.kyoto-stage .kyoto-player-name.is-off { opacity: 0; }
+.kyoto-stage .kyoto-player-stack { font-size: var(--seat-type); font-weight: var(--weight-strong); font-variant-numeric: tabular-nums; }
+/* Long values keep every digit: narrower letters first, then the type steps down. */
+.kyoto-stage .kyoto-player-stack:is(.is-wide, .is-long, .is-xlong) { font-stretch: 75%; letter-spacing: -0.02em; }
+.kyoto-stage .kyoto-player-stack.is-long { font-size: calc(var(--seat-type) * 0.84); }
+.kyoto-stage .kyoto-player-stack.is-xlong { font-size: calc(var(--seat-type) * 0.72); }
+/* Unit behind an amount ("12,5 BB", "1,25 Mio") */
+.kyoto-stage .kyoto-unit { margin-left: 0.18em; font-size: 0.8em; font-weight: var(--weight-strong); letter-spacing: 0; }
+.kyoto-stage .kyoto-host,
+.kyoto-stage .kyoto-player-action-tag { font-size: var(--seat-word); font-weight: var(--weight-strong); color: var(--text-soft); }
+.kyoto-stage :is(.kyoto-host, .kyoto-player-action-tag).is-wide { font-size: var(--seat-word-wide); font-stretch: 75%; }
+.kyoto-stage .kyoto-player-action-tag.is-hand { color: var(--text); }
+.kyoto-stage .kyoto-player-action-tag.is-afk { display: flex; align-items: center; gap: 0.2em; }
+.kyoto-stage .kyoto-player-action-tag .ui-icon { width: 1em; height: 1em; }
+/* On a set back disc every line is full ink: set back is the disc, not the words. */
+.kyoto-stage .kyoto-seat:is(.is-folded, .is-away) .kyoto-stool-text { --text-soft: var(--ink); }
+.kyoto-stage .kyoto-seat.is-allin .kyoto-stool-text { --text: var(--ivory); --text-soft: var(--mist); }
+.kyoto-stage .kyoto-allin-word { font-family: var(--font-display); font-size: var(--seat-allin); font-weight: var(--weight-display); font-stretch: normal; letter-spacing: var(--tracking-display); }
 
 /* ---------- Worn items, bot take-over ---------- */
-/* Inner trim on the existing stool (worn frame, bots and players). Action and winner effects have priority. */
+/* Inner trim of the disc (worn frame). */
 .kyoto-stage .kyoto-seat-finish {
   position: absolute;
   inset: 9%;
   border-radius: 50%;
-  border: 2px solid color-mix(in srgb, var(--frame-clay) 80%, transparent);
+  border: calc(var(--seat-d) * 0.028) solid var(--ivory-edge);
   pointer-events: none;
 }
-.kyoto-stage .kyoto-seat-finish[data-finish="frame_indigo_ink"] { border-color: color-mix(in srgb, var(--frame-ink) 90%, transparent); }
-.kyoto-stage .kyoto-seat-finish[data-finish="frame_weekpass_gold"] { border-color: color-mix(in srgb, var(--frame-gold) 92%, transparent); }
-/* Bot stool: a spectator can take it over. */
+.kyoto-stage .kyoto-seat-finish[data-finish="frame_indigo_ink"] { border-color: var(--ink-face); }
+.kyoto-stage .kyoto-seat-finish[data-finish="frame_weekpass_gold"] { border-color: var(--now-edge); }
+/* Worn badge: pinned on the rim, upper right. The clock runs behind it. */
+.kyoto-stage .kyoto-seat-badge { position: absolute; z-index: 1; right: -4%; top: -4%; width: 32%; height: 32%; pointer-events: none; }
+/* Bot seat: a spectator can take it over. */
 .kyoto-stage .kyoto-seat.can-take { cursor: pointer; pointer-events: auto; }
 .kyoto-stage .kyoto-takeover-hint {
   position: absolute;
+  z-index: 2;
   left: 50%;
-  top: 100%;
-  transform: translate(-50%, 4px);
-  padding: 2px 8px;
-  border: 1px solid color-mix(in srgb, var(--wood-hinoki) 26%, transparent);
-  border-radius: var(--radius-ui);
-  background: var(--surface-0);
+  top: calc(100% + 4px);
+  translate: -50% 0;
+  padding: 0.2em 0.55em;
+  border-radius: var(--radius-tag);
+  background: var(--ivory);
   font-family: var(--font-ui);
-  font-size: clamp(8px, 0.72cqw, 11px);
-  font-weight: 400;
-  letter-spacing: 0;
-  color: color-mix(in srgb, var(--wood-hinoki) 90%, transparent);
+  font-size: max(var(--text-11), var(--seat-word-wide));
+  font-weight: var(--weight-strong);
+  line-height: var(--leading-title);
+  color: var(--ink);
   white-space: nowrap;
   pointer-events: none;
   opacity: 0;
-  transition: opacity var(--dur-fast) ease;
-  z-index: 2;
+  transition: opacity var(--dur-snap) var(--ease-out);
 }
 .kyoto-stage .kyoto-seat.can-take:hover .kyoto-takeover-hint,
 .kyoto-stage .kyoto-seat.can-take:focus-visible .kyoto-takeover-hint,
 .kyoto-stage .kyoto-takeover-hint.is-reserved { opacity: 1; }
-.kyoto-stage .kyoto-takeover-hint.is-reserved { color: var(--ink-muted); border-color: color-mix(in srgb, var(--ink-muted) 30%, transparent); }
+.kyoto-stage .kyoto-takeover-hint.is-reserved { background: var(--ground-deep); color: var(--text-soft); }
 
-/* Worn badge: a small washi seal pinned on the stool rim (upper right). The turn ring and the action lights run behind it. */
-.kyoto-stage .kyoto-seat-badge {
-  position: absolute;
-  z-index: 1;
-  right: -2%;
-  top: -2%;
-  width: 30%;
-  height: 30%;
-  pointer-events: none;
-  filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.55));
-}
-/* Worn title: same quiet line as "Host", never brighter than the name. */
-.kyoto-stage .kyoto-seat-title { letter-spacing: -0.03em; color: color-mix(in srgb, var(--wood-hinoki) 78%, transparent); }
-
-/* ---------- Floor light under the stool ---------- */
-.kyoto-stage .kyoto-floor-light {
-  position: absolute;
-  left: 0;
-  top: 0;
-  width: 26cqw;
-  aspect-ratio: 1 / 1;
-  translate: -50% -50%;
-  pointer-events: none;
-}
-.kyoto-stage .kyoto-floor-light span {
-  position: absolute;
-  inset: 0;
-  border-radius: 50%;
-  opacity: 0;
-}
-.kyoto-stage .kyoto-andon { transition: opacity 450ms ease; }
-.kyoto-stage .kyoto-floor-light.is-active .kyoto-andon { opacity: 1; }
-/* Escalating andon wave: bigger and faster the closer the clock gets to 0. Each colour layer runs its own
-   constant sine wave the whole time; a phase change only cross-fades the layers (450ms), so nothing restarts. */
-.kyoto-stage .kyoto-floor-light .kyoto-andon-hinoki {
-  --wave: 1.09;
-  animation: kyoto-andon-wave 1.8s ease-in-out infinite;
-  background: radial-gradient(circle, var(--ivory-16) 0%, color-mix(in srgb, var(--wood-hinoki) 11%, transparent) 28%, color-mix(in srgb, var(--wood-hinoki) 4%, transparent) 58%, transparent 100%);
-  opacity: 1;
-  transition: opacity 450ms ease;
-}
-@keyframes kyoto-andon-wave {
-  0%, 100% { transform: scale(1); }
-  50% { transform: scale(var(--wave)); }
-}
-.kyoto-stage .kyoto-floor-light .kyoto-andon-amber {
-  --wave: 1.18;
-  animation: kyoto-andon-wave 1.1s ease-in-out infinite;
-  background: radial-gradient(circle, color-mix(in srgb, var(--glow-lamp) 22%, transparent) 0%, color-mix(in srgb, var(--glow-lamp) 13%, transparent) 28%, color-mix(in srgb, var(--glow-lamp) 4%, transparent) 58%, transparent 100%);
-  transition: opacity 450ms ease;
-}
-.kyoto-stage .kyoto-floor-light .kyoto-andon-vermilion {
-  --wave: 1.3;
-  animation: kyoto-andon-wave 0.62s ease-in-out infinite;
-  background: radial-gradient(circle, color-mix(in srgb, var(--accent-vermilion) 26%, transparent) 0%, color-mix(in srgb, var(--accent-vermilion) 15%, transparent) 28%, color-mix(in srgb, var(--accent-vermilion) 5%, transparent) 58%, transparent 100%);
-  transition: opacity 450ms ease;
-}
-.kyoto-stage .kyoto-floor-light.is-mid .kyoto-andon-hinoki,
-.kyoto-stage .kyoto-floor-light.is-urgent .kyoto-andon-hinoki { opacity: 0; }
-.kyoto-stage .kyoto-floor-light.is-mid .kyoto-andon-amber { opacity: 1; }
-.kyoto-stage .kyoto-floor-light.is-urgent .kyoto-andon-vermilion { opacity: 1; }
-/* Warm terracotta under-light: one 580ms sweep per bet/raise, standing while all-in. */
-.kyoto-stage .kyoto-floor-light .kyoto-floor-terracotta,
-.kyoto-stage .kyoto-floor-light .kyoto-floor-sweep {
-  background: radial-gradient(circle, color-mix(in srgb, var(--accent-vermilion) 26%, transparent) 0%, color-mix(in srgb, var(--accent-vermilion) 15%, transparent) 28%, color-mix(in srgb, var(--accent-vermilion) 5%, transparent) 58%, transparent 100%);
-}
-.kyoto-stage .kyoto-floor-light .kyoto-floor-terracotta { transition: opacity 450ms ease; }
-.kyoto-stage .kyoto-floor-light.is-allin .kyoto-floor-terracotta { opacity: 1; }
-/* Every light signature shares one soft bell: fade + swell in (20 %), then a long velvet glow-out. */
-.kyoto-stage .kyoto-floor-light .kyoto-floor-sweep { animation: kyoto-light-bell 920ms var(--ease-glide) both; }
-@keyframes kyoto-light-bell {
-  0% { opacity: 0; transform: scale(0.88); }
-  20% { opacity: 0.92; transform: scale(1.03); }
-  100% { opacity: 0; transform: scale(1.24); }
-}
-/* CHECK / CALL: diffuse aizome-blue ambient light on the basalt under the stool, 820ms. */
-.kyoto-stage .kyoto-floor-light .kyoto-floor-blue {
-  inset: 10%;
-  background: radial-gradient(circle, color-mix(in srgb, var(--signal-call) 32%, transparent) 0%, color-mix(in srgb, var(--signal-call) 18%, transparent) 28%, color-mix(in srgb, var(--signal-call) 6%, transparent) 58%, transparent 100%);
-  animation: kyoto-light-bell 820ms var(--ease-glide) both;
-}
-/* Winner: jade andon light. Hero: one 900ms flash. Opponent: two clear pulses over 1.8s. */
-.kyoto-stage .kyoto-floor-light .kyoto-floor-jade {
-  inset: -4%;
-  background: radial-gradient(circle, color-mix(in srgb, var(--glow-win) 40%, transparent) 0%, color-mix(in srgb, var(--glow-win) 22%, transparent) 28%, color-mix(in srgb, var(--glow-win) 7%, transparent) 58%, transparent 100%);
-}
-.kyoto-stage .kyoto-floor-light .kyoto-floor-jade.is-hero { animation: kyoto-light-bell 1000ms var(--ease-glide) both; }
-.kyoto-stage .kyoto-floor-light .kyoto-floor-jade.is-opp { animation: kyoto-jade-twice 1.9s ease-in-out both; }
-/* Two calm sine swells (opponent win): no hard edges, the light never snaps on or off. */
-@keyframes kyoto-jade-twice {
-  0% { opacity: 0; transform: scale(0.92); }
-  25% { opacity: 0.9; transform: scale(1.04); }
-  50% { opacity: 0.28; transform: scale(1.02); }
-  75% { opacity: 0.86; transform: scale(1.07); }
-  100% { opacity: 0; transform: scale(1.12); }
-}
-@media (prefers-reduced-motion: reduce) {
-  .kyoto-stage .kyoto-floor-light .kyoto-andon span { animation: none; transform: none; }
-  .kyoto-stage .kyoto-floor-light .kyoto-floor-blue { animation-timing-function: steps(1, end); }
-  .kyoto-stage .kyoto-floor-light .kyoto-floor-jade.is-hero,
-  .kyoto-stage .kyoto-floor-light .kyoto-floor-jade.is-opp { animation: kyoto-flash 1.2s steps(1, end) both; }
-  @keyframes kyoto-flash {
-    0% { opacity: 0; }
-    22% { opacity: 1; }
-    100% { opacity: 0; }
-  }
-  .kyoto-stage .kyoto-floor-light .kyoto-andon,
-  .kyoto-stage .kyoto-floor-light .kyoto-andon-hinoki,
-  .kyoto-stage .kyoto-floor-light .kyoto-andon-vermilion,
-  .kyoto-stage .kyoto-floor-light .kyoto-floor-terracotta { transition-duration: 1ms; }
-  .kyoto-stage .kyoto-floor-light .kyoto-floor-sweep { animation: none; display: none; }
-}
-
-/* ---------- Signatures on the stool rim ---------- */
-/* CHECK: a single 1px light-aizome shock ring expanding calmly from the stool rim. */
-.kyoto-stage .kyoto-check-ripple {
-  position: absolute;
-  inset: 0.5%;
-  border: 1.5px solid color-mix(in srgb, var(--signal-call) 45%, transparent);
-  border-radius: 50%;
-  opacity: 0;
-  animation: kyoto-check-ripple 780ms var(--ease-glide) both;
-  pointer-events: none;
-}
-/* A fine aizome shock wave: eases in, never flashes, fades out while it travels. */
-@keyframes kyoto-check-ripple {
-  0% { transform: scale(0.98); opacity: 0; }
-  24% { transform: scale(1.1); opacity: 0.5; }
-  100% { transform: scale(1.4); opacity: 0; }
-}
-/* CHECK / CALL: a short, clear blue light arc on the hinoki rim (520ms, soft fade). */
-.kyoto-stage .kyoto-blue-rim {
-  position: absolute;
-  inset: -1.2%;
-  border: max(1.5px, calc(2.2 * var(--s))) solid var(--signal-call);
-  border-radius: 50%;
-  box-shadow: 0 0 calc(14 * var(--s)) color-mix(in srgb, var(--signal-call) 42%, transparent), inset 0 0 calc(8 * var(--s)) color-mix(in srgb, var(--signal-call) 26%, transparent);
-  opacity: 0;
-  animation: kyoto-jade-once 820ms var(--ease-glide) both;
-  pointer-events: none;
-}
-/* Rim signatures: the same bell, but the stool rim swells far less than the floor light. */
-@keyframes kyoto-jade-once {
-  0% { opacity: 0; transform: scale(0.97); }
-  20% { opacity: 0.92; transform: scale(1.01); }
-  100% { opacity: 0; transform: scale(1.06); }
-}
-/* WIN: jade light on the hinoki rim. Hero: one bright 900ms impulse; opponent: bright ring, 2 pulses / 1.8s. */
-.kyoto-stage .kyoto-win-rim {
-  position: absolute;
-  inset: -1.6%;
-  border: max(1.5px, calc(2.4 * var(--s))) solid var(--glow-win);
-  border-radius: 50%;
-  box-shadow: 0 0 calc(18 * var(--s)) color-mix(in srgb, var(--glow-win) 42%, transparent), inset 0 0 calc(10 * var(--s)) color-mix(in srgb, var(--glow-win) 30%, transparent);
-  opacity: 0;
-  pointer-events: none;
-}
-.kyoto-stage .kyoto-win-rim.is-hero { animation: kyoto-jade-once 1000ms var(--ease-glide) both; }
-.kyoto-stage .kyoto-win-rim.is-opp { animation: kyoto-jade-twice 1.9s ease-in-out both; }
-/* On the clock: an andon wave leaves the rim, larger and faster as the turn runs out. Three wave layers run all the time at their own constant tempo; the urgency phase only cross-fades them
-   (450ms), so a phase change never restarts, jumps or flickers. */
-.kyoto-stage .kyoto-turn-pulse { position: absolute; inset: -1%; pointer-events: none; }
-.kyoto-stage .kyoto-turn-pulse-layer {
-  position: absolute;
-  inset: 0;
-  opacity: 0;
-  transition: opacity 450ms ease;
-}
-.kyoto-stage .kyoto-turn-pulse-layer::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  border: 1.5px solid var(--pulse-color);
-  border-radius: 50%;
-  animation: kyoto-turn-pulse var(--pulse-dur) ease-in-out infinite;
-}
-@keyframes kyoto-turn-pulse {
-  0% { transform: scale(1); opacity: 0; }
-  22% { opacity: 0.7; }
-  100% { transform: scale(var(--pulse)); opacity: 0; }
-}
-.kyoto-stage .kyoto-turn-pulse-layer.is-calm { --pulse: 1.09; --pulse-dur: 1.8s; --pulse-color: var(--wood-hinoki); }
-.kyoto-stage .kyoto-turn-pulse-layer.is-mid { --pulse: 1.18; --pulse-dur: 1.1s; --pulse-color: var(--timer-mid); }
-.kyoto-stage .kyoto-turn-pulse-layer.is-urgent { --pulse: 1.3; --pulse-dur: 0.62s; --pulse-color: var(--signal-alarm); }
-.kyoto-stage .kyoto-turn-pulse-layer.is-urgent::after { box-shadow: 0 0 calc(10 * var(--s)) color-mix(in srgb, var(--signal-alarm) 31%, transparent); }
-.kyoto-stage .kyoto-turn-pulse.is-calm .kyoto-turn-pulse-layer.is-calm,
-.kyoto-stage .kyoto-turn-pulse.is-mid .kyoto-turn-pulse-layer.is-mid,
-.kyoto-stage .kyoto-turn-pulse.is-urgent .kyoto-turn-pulse-layer.is-urgent { opacity: 1; }
-/* The stool and the drawings along its rim share one box, so they share one middle. It is larger than the stool, so
-   the stroke lies inside it (RIM_VIEWBOX). */
-.kyoto-stage .kyoto-stool-img,
-.kyoto-stage .kyoto-raise-sweep,
-.kyoto-stage .kyoto-timer-ring {
-  position: absolute;
-  inset: -8%;
-  width: 116%;
-  height: 116%;
-  pointer-events: none;
-}
-/* BET / RAISE: one vermilion light sweep around the hinoki rim, 580ms. */
-.kyoto-stage .kyoto-raise-sweep {
-  transform: rotate(-90deg);
-  opacity: 0;
-  animation: kyoto-raise-sweep-fade 920ms var(--ease-glide) both;
-}
-@keyframes kyoto-raise-sweep-fade {
-  0% { opacity: 0; }
-  20% { opacity: 0.92; }
-  55% { opacity: 0.8; }
-  100% { opacity: 0; }
-}
-.kyoto-stage .kyoto-raise-sweep circle {
-  stroke: var(--accent-vermilion);
-  stroke-dasharray: 318.24;
-  stroke-dashoffset: 318.24;
-  animation: kyoto-raise-sweep-draw 920ms var(--ease-glide) both;
-}
-@keyframes kyoto-raise-sweep-draw {
-  0% { stroke-dashoffset: 318.24; }
-  55%, 100% { stroke-dashoffset: 0; }
-}
-/* ALL-IN: a calm, standing vermilion frame on the stool rim. */
-.kyoto-stage .kyoto-allin-frame {
-  position: absolute;
-  inset: -1.2%;
-  border: max(1.5px, calc(2.2 * var(--s))) solid var(--accent-vermilion);
-  border-radius: 50%;
-  animation: kyoto-fade-in 280ms var(--ease-glide) both;
-  pointer-events: none;
-}
-@keyframes kyoto-fade-in {
-  from { opacity: 0; }
-  to { opacity: 1; }
-}
-.kyoto-stage .kyoto-winner-mark {
-  position: absolute;
-  inset: -3%;
-  border: 1px solid color-mix(in srgb, var(--glow-win-bright) 70%, transparent);
-  border-radius: 50%;
-  animation: kyoto-winner 2400ms ease-in-out both;
-  pointer-events: none;
-}
-@keyframes kyoto-winner {
-  0% { opacity: 0; box-shadow: 0 0 0 0 transparent; }
-  18% { opacity: 1; box-shadow: 0 0 0 0.35cqw color-mix(in srgb, var(--glow-win) 14%, transparent); }
-  62% { opacity: 0.9; box-shadow: 0 0 0 0.3cqw color-mix(in srgb, var(--glow-win) 12%, transparent); }
-  100% { opacity: 0; box-shadow: 0 0 0 0.1cqw transparent; }
-}
-@media (prefers-reduced-motion: reduce) {
-  .kyoto-stage .kyoto-turn-pulse-layer::after { animation: none; opacity: 0.6; }
-  .kyoto-stage .kyoto-blue-rim { animation-timing-function: steps(1, end); }
-  .kyoto-stage .kyoto-win-rim.is-hero,
-  .kyoto-stage .kyoto-win-rim.is-opp { animation: kyoto-flash 1.2s steps(1, end) both; }
-  .kyoto-stage .kyoto-winner-mark { animation: none; opacity: 0.8; }
-  .kyoto-stage .kyoto-allin-frame { animation: none; }
-  .kyoto-stage .kyoto-check-ripple,
-  .kyoto-stage .kyoto-raise-sweep { animation: none; display: none; }
-}
-
-/* ---------- Turn timer ring (TurnTimerRing, utils/turnHandoff.ts) ---------- */
-.kyoto-stage .kyoto-timer-ring {
-  overflow: visible;
-  opacity: 0;
-  transform-origin: 50% 50%;
-}
-.kyoto-stage .kyoto-timer-track { stroke: var(--line-strong); }
-.kyoto-stage .kyoto-timer-arc { stroke: var(--white); }
-.kyoto-stage .kyoto-timer-layer { transition: opacity 450ms ease; }
-.kyoto-stage .kyoto-timer-layer.is-fast { opacity: 0; }
-.kyoto-stage .kyoto-timer-ring.is-fast .kyoto-timer-layer.is-calm { opacity: 0; }
-.kyoto-stage .kyoto-timer-ring.is-fast .kyoto-timer-layer.is-fast { opacity: 1; }
-/* Two constant tempos of the same breath (opacity 0.8 <-> 1, scale 1 <-> 1.018); the layers above cross-fade them. */
-.kyoto-stage .kyoto-timer-breath {
-  transform-box: view-box;
-  transform-origin: 50% 50%;
-  animation: kyoto-timer-breath 1.8s ease-in-out infinite;
-}
-@keyframes kyoto-timer-breath {
-  0%, 100% { transform: scale(1); opacity: 1; }
-  50% { transform: scale(1.018); opacity: 0.8; }
-}
-.kyoto-stage .kyoto-timer-layer.is-fast .kyoto-timer-breath { animation-duration: 0.95s; }
+/* ---------- The clock (TurnTimerRing, utils/turnHandoff.ts) ---------- */
+.kyoto-stage .kyoto-timer-ring { opacity: 0; }
+.kyoto-stage .kyoto-timer-track { stroke: var(--ground-edge); }
+.kyoto-stage .kyoto-timer-arc { stroke: var(--now); transition: stroke var(--dur-snap) linear; }
+.kyoto-stage .kyoto-timer-ring[data-urgent] .kyoto-timer-arc { stroke: var(--bad-face-hover); }
 .kyoto-stage .kyoto-timer-ring.is-never { visibility: hidden; }
-.kyoto-stage .kyoto-timer-ring.is-on { animation: kyoto-turn-in 220ms var(--ease-glide) both; }
+.kyoto-stage .kyoto-timer-ring.is-on { animation: kyoto-turn-in var(--dur-enter) var(--ease-out) both; }
 @keyframes kyoto-turn-in {
-  from { opacity: 0; transform: scale(0.96); }
+  from { opacity: 0; transform: scale(0.88); }
   to { opacity: 1; transform: scale(1); }
 }
-.kyoto-stage .kyoto-timer-ring.is-off { animation: kyoto-turn-out 200ms var(--ease-glide) both; }
+.kyoto-stage .kyoto-timer-ring.is-off { animation: kyoto-turn-out var(--dur-leave) var(--ease-in) both; }
 @keyframes kyoto-turn-out {
-  from { opacity: 1; transform: scale(1.02); visibility: visible; }
-  to { opacity: 0; transform: scale(1); visibility: hidden; }
+  from { opacity: 1; transform: scale(1); visibility: visible; }
+  to { opacity: 0; transform: scale(0.94); visibility: hidden; }
 }
-/* Off the clock the breathing layers rest (the fading ring keeps its last look, hidden rings cost nothing). */
-.kyoto-stage .kyoto-timer-ring:not(.is-on) .kyoto-timer-breath { animation-play-state: paused; }
-@media (prefers-reduced-motion: reduce) {
-  .kyoto-stage .kyoto-timer-breath { animation: none; }
-  .kyoto-stage .kyoto-timer-ring.is-on { animation: none; opacity: 1; }
-  .kyoto-stage .kyoto-timer-ring.is-off { animation: none; opacity: 0; visibility: hidden; }
+/* Own seconds: in the place of the name, a little higher, so the larger number keeps clear of the stack. */
+.kyoto-stage .kyoto-seat-secs {
+  grid-row: 1;
+  grid-column: 1;
+  translate: 0 calc(var(--seat-d) * -0.035);
+  font-family: var(--font-display);
+  font-size: var(--seat-secs);
+  font-weight: var(--weight-display);
+  font-stretch: normal;
+  letter-spacing: var(--tracking-display);
 }
-
-/* ---------- Callout above the stool (WIN, Raise, Check, Fold) ---------- */
-.kyoto-stage .kyoto-callout-anchor {
+.kyoto-stage .kyoto-player-name { grid-column: 1; }
+.kyoto-stage .has-top .kyoto-seat-secs { grid-row: 2; }
+.kyoto-stage .kyoto-seat-secs.is-urgent { color: var(--mark-bad); }
+/* An opponent's seconds: a small tag on the track at 12 o'clock, at 6 where the status line stands right above. */
+.kyoto-stage .kyoto-seat-clock {
   position: absolute;
+  z-index: 2;
   left: 50%;
-  /* the anchor sits on the stool centre: --seat-r is the stool radius of the layout */
-  bottom: calc(var(--seat-r, 3.7cqw) + 6px);
-  transform: translateX(-50%);
-  background: transparent;
-  border: none;
-  box-shadow: none;
-  padding: 0;
+  top: -5%;
+  translate: -50% -50%;
+  min-width: 2.1em;
+  padding: 0.12em 0.3em;
+  border-radius: var(--radius-tag);
+  background: var(--now);
+  font-family: var(--font-display);
+  font-size: var(--seat-clock);
+  font-weight: var(--weight-display);
+  line-height: var(--leading-flat);
+  letter-spacing: var(--tracking-display);
+  color: var(--ink);
+  text-align: center;
   pointer-events: none;
-  user-select: none;
+  animation: kyoto-seat-clock var(--dur-enter) var(--ease-out);
+}
+@keyframes kyoto-seat-clock { from { opacity: 0; } }
+.kyoto-stage .kyoto-seat-clock.is-below { top: 105%; }
+.kyoto-stage .kyoto-seat-clock.is-urgent { background: var(--bad-face); color: var(--ivory); }
+
+/* ---------- The winner ---------- */
+/* The rim of a chip with its six inlays grows around the seat, once, and stays until the next hand. */
+.kyoto-stage .kyoto-win-rim { animation: kyoto-win-rim var(--dur-move) var(--ease-spring) both; }
+@keyframes kyoto-win-rim {
+  from { opacity: 0; transform: scale(0.84); }
+  40% { opacity: 1; }
+  to { opacity: 1; transform: scale(1); }
+}
+.kyoto-stage .kyoto-win-ring { stroke: var(--ivory); }
+.kyoto-stage .kyoto-win-inlays { stroke: var(--ink-face); }
+/* "+340" */
+.kyoto-stage .kyoto-win-plus {
   white-space: nowrap;
+  font-family: var(--font-display);
+  font-size: var(--win-size);
+  font-weight: var(--weight-display);
+  line-height: var(--leading-flat);
+  letter-spacing: var(--tracking-display);
+  color: var(--good);
 }
-.kyoto-stage .kyoto-callout-anchor.is-top { bottom: calc(var(--seat-r, 3.7cqw) + 1px); }
-/* Own text areas: below the stool (bottom row) or right of it (own seat, top-centre seat), never on rail or cards. */
-.kyoto-stage .kyoto-callout-anchor.is-below { bottom: auto; top: calc(var(--seat-r, 3.7cqw) + 5px); }
-.kyoto-stage .kyoto-callout-anchor.is-right {
-  bottom: auto;
-  top: 0;
-  left: calc(var(--seat-r, 3.7cqw) + 9px);
-  transform: translateY(-50%);
-}
+.kyoto-stage .kyoto-win-plus.is-own { font-size: var(--own-win-size); }
+.kyoto-stage .kyoto-win-plus .kyoto-unit { font-size: 0.6em; font-family: var(--font-ui); }
+
+/* ---------- Beside the seat: the last action, the gain ---------- */
+/* Each has its own free area of floor, never on wood, a card or another seat (calloutSide, winSide, winLabelAt). */
+.kyoto-stage .kyoto-callout-anchor,
+.kyoto-stage .kyoto-win-at { position: absolute; white-space: nowrap; pointer-events: none; user-select: none; }
+.kyoto-stage :is(.kyoto-callout-anchor, .kyoto-win-at).is-above { left: 0; bottom: var(--beside); translate: -50% 0; }
+.kyoto-stage :is(.kyoto-callout-anchor, .kyoto-win-at).is-below { left: 0; top: var(--beside); translate: -50% 0; }
+.kyoto-stage :is(.kyoto-callout-anchor, .kyoto-win-at):is(.is-right, .is-beside) { left: calc(var(--beside) + 4px); top: 0; translate: 0 -50%; }
+.kyoto-stage .kyoto-win-at.is-left { right: calc(var(--beside) + 4px); top: 0; translate: 0 -50%; }
+/* The own gain stands above the hand strength, left of the seat. */
+.kyoto-stage .kyoto-win-at.is-own { right: calc(var(--beside) + 6px); bottom: calc(var(--seat-d) * 0.14); }
 .kyoto-stage .kyoto-callout {
   display: block;
+  padding: 0.24em 0.55em;
+  border-radius: var(--radius-tag);
+  background: var(--ivory);
   font-family: var(--font-ui);
-  font-size: clamp(13px, 1.12cqw, max(16px, 0.833cqw));
-  font-weight: 700;
-  line-height: 1;
-  letter-spacing: -0.01em;
-  color: var(--white);
-  text-shadow: var(--text-shadow-strong);
-  opacity: 0;
-  transform-origin: 50% 100%;
-  animation-fill-mode: both;
-  will-change: transform, opacity;
+  font-size: var(--tag-type);
+  font-weight: var(--weight-key);
+  font-variant-numeric: tabular-nums;
+  line-height: var(--leading-title);
+  color: var(--ink);
+  animation: kyoto-callout var(--tag-life) linear both;
 }
-.kyoto-stage .kyoto-callout.is-win {
-  font-size: clamp(15px, 1.35cqw, max(20px, 1.042cqw));
-  font-weight: 800;
-  animation-name: kyoto-callout-win;
-  animation-duration: 2030ms;
+.kyoto-stage .kyoto-callout.is-fold { background: color-mix(in srgb, var(--ivory-sand) 68%, var(--ground-edge)); }
+.kyoto-stage .kyoto-callout.is-allin { background: var(--ink-face); font-family: var(--font-display); font-weight: var(--weight-display); letter-spacing: var(--tracking-display); color: var(--ivory); }
+@keyframes kyoto-callout {
+  0% { opacity: 0; transform: translateY(6px); animation-timing-function: var(--ease-out); }
+  14%, 90% { opacity: 1; transform: none; animation-timing-function: var(--ease-in); }
+  100% { opacity: 0; transform: none; }
 }
 
-/* WIN: impact pop out of the stool rim (0-260ms, elastic), jade-tinted glint, 1.45s hold, 320ms glide up. */
-@keyframes kyoto-callout-win {
-  0% {
-    opacity: 0;
-    transform: translateY(8px) scale(0.58);
-    text-shadow: 0 2px 14px rgba(0, 0, 0, 0.88), 0 0 18px transparent;
-    animation-timing-function: cubic-bezier(0.22, 1.32, 0.36, 1);
-  }
-  8.4% {
-    opacity: 1;
-    transform: translateY(-4px) scale(1.16);
-    text-shadow: 0 2px 14px rgba(0, 0, 0, 0.88), 0 0 18px color-mix(in srgb, var(--glow-win-bright) 42%, transparent);
-    animation-timing-function: var(--ease-glide);
-  }
-  12.8% { opacity: 1; transform: translateY(0) scale(1); text-shadow: 0 2px 14px rgba(0, 0, 0, 0.88), 0 0 18px color-mix(in srgb, var(--glow-win-bright) 42%, transparent); }
-  32% { opacity: 1; transform: translateY(0) scale(1); text-shadow: var(--text-shadow-strong); }
-  84.2% { opacity: 1; transform: translateY(0) scale(1); text-shadow: var(--text-shadow-strong); animation-timing-function: cubic-bezier(0.4, 0, 0.7, 1); }
-  100% { opacity: 0; transform: translateY(-6px) scale(1); text-shadow: 0 2px 12px rgba(0, 0, 0, 0.88), 0 0 2px rgba(0, 0, 0, 0); }
-}
-.kyoto-stage .kyoto-callout.is-raise { animation-name: kyoto-callout-raise; animation-duration: 1510ms; }
-/* Raise / Bet / All-In: energetic pop (220ms), ~1.05s hold, 240ms fade upwards. */
-@keyframes kyoto-callout-raise {
-  0% { opacity: 0; transform: translateY(6px) scale(0.72); animation-timing-function: cubic-bezier(0.22, 1.32, 0.36, 1); }
-  8.7% { opacity: 1; transform: translateY(-3px) scale(1.12); animation-timing-function: var(--ease-glide); }
-  14.6% { opacity: 1; transform: translateY(0) scale(1); }
-  84.1% { opacity: 1; transform: translateY(0) scale(1); animation-timing-function: cubic-bezier(0.4, 0, 0.7, 1); }
-  100% { opacity: 0; transform: translateY(-5px) scale(1); }
-}
-.kyoto-stage .kyoto-callout.is-check { color: var(--ink-bright); animation-name: kyoto-callout-check; animation-duration: 1360ms; }
-/* Check / Call: crisp calm pop (190ms), ~0.95s hold, 220ms fade. */
-@keyframes kyoto-callout-check {
-  0% { opacity: 0; transform: translateY(4px) scale(0.82); animation-timing-function: cubic-bezier(0.22, 1.2, 0.36, 1); }
-  8.1% { opacity: 1; transform: translateY(-1px) scale(1.06); animation-timing-function: var(--ease-glide); }
-  14% { opacity: 1; transform: translateY(0) scale(1); }
-  83.8% { opacity: 1; transform: translateY(0) scale(1); animation-timing-function: cubic-bezier(0.4, 0, 0.7, 1); }
-  100% { opacity: 0; transform: translateY(-3px) scale(1); }
-}
-.kyoto-stage .kyoto-callout.is-fold { color: color-mix(in srgb, var(--washi-bright) 82%, transparent); animation-name: kyoto-callout-fold; animation-duration: 1240ms; }
-/* Fold: muted short impulse (170ms), ~0.85s hold, sinks 4px away while fading (220ms). */
-@keyframes kyoto-callout-fold {
-  0% { opacity: 0; transform: translateY(-2px) scale(0.92); animation-timing-function: var(--ease-glide); }
-  13.7% { opacity: 1; transform: translateY(0) scale(1); }
-  82.3% { opacity: 1; transform: translateY(0) scale(1); animation-timing-function: cubic-bezier(0.4, 0, 0.7, 1); }
-  100% { opacity: 0; transform: translateY(4px) scale(1); }
-}
-@media (prefers-reduced-motion: reduce) {
-  .kyoto-stage .kyoto-callout,
-  .kyoto-stage .kyoto-callout.is-win,
-  .kyoto-stage .kyoto-callout.is-raise,
-  .kyoto-stage .kyoto-callout.is-check,
-  .kyoto-stage .kyoto-callout.is-fold { animation-name: kyoto-callout-fade; transform: none; }
-  @keyframes kyoto-callout-fade {
-    0% { opacity: 0; }
-    10% { opacity: 1; }
-    85% { opacity: 1; }
-    100% { opacity: 0; }
-  }
-}
-
-/* ---------- Empty seats ---------- */
+/* ---------- Free seats ---------- */
+/* A hollow with a plus. Solid, so neither rail nor floor shows through. */
 .kyoto-stage .kyoto-empty {
   position: absolute;
   left: 0;
   top: 0;
   translate: -50% -50%;
-  width: 6cqw;
+  width: var(--seat-d);
   aspect-ratio: 1 / 1;
   display: grid;
-  place-items: center;
+  align-content: center;
+  justify-items: center;
+  gap: 0.1em;
   padding: 0;
   border: 0;
   border-radius: 50%;
-  background: none;
-  color: var(--hinoki-72);
-  pointer-events: none;
-}
-/* Solid, so neither rail nor floor shows through. */
-.kyoto-stage .kyoto-empty-ring {
-  position: absolute;
-  inset: 9%;
-  border: 1px solid color-mix(in srgb, var(--wood-hinoki) 35%, transparent);
-  border-radius: 50%;
-  background: var(--surface-0);
-  box-shadow: var(--shadow-low);
-  transition: border-color var(--dur-fast) ease;
-}
-.kyoto-stage .kyoto-empty-word {
-  position: relative;
-  color: var(--wood-hinoki);
+  background: var(--recess);
+  box-shadow: inset 0 var(--depth) 0 var(--recess-edge);
   font-family: var(--font-ui);
-  font-size: clamp(10.5px, 0.83cqw, max(13px, 0.68cqw));
-  font-weight: 600;
+  font-size: max(var(--text-11), var(--seat-word));
+  font-weight: var(--weight-strong);
+  font-stretch: var(--narrow);
+  line-height: var(--leading-flat);
+  color: var(--text-soft);
+  pointer-events: none;
+  transition: background-color var(--dur-snap) var(--ease-out), color var(--dur-snap) var(--ease-out);
 }
-.kyoto-stage .kyoto-empty-plus { position: relative; width: clamp(18px, 1.4cqw, 34px); aspect-ratio: 1 / 1; color: var(--hinoki-72); }
+.kyoto-stage .kyoto-empty .ui-icon { width: calc(var(--seat-d) * 0.3); height: auto; }
+/* "Platz nehmen" on two lines */
+.kyoto-stage .kyoto-empty-word { width: min-content; }
+.kyoto-stage .kyoto-empty.can-sit { color: var(--text); }
 .kyoto-stage .kyoto-empty:not(:disabled) { pointer-events: auto; cursor: pointer; }
-.kyoto-stage .kyoto-empty:not(:disabled):is(:hover, :active) .kyoto-empty-ring { border-color: var(--wood-hinoki); }
+.kyoto-stage .kyoto-empty:not(:disabled):active { background: var(--ground-edge); }
+.kyoto-stage .kyoto-empty:focus-visible { outline: var(--thick-quiet) solid var(--focus); outline-offset: 2px; }
+@media (hover: hover) {
+  .kyoto-stage .kyoto-empty:not(:disabled):hover { background: var(--ground-deep); color: var(--text); }
+}
 
 /* ---------- Dealer puck ---------- */
 .kyoto-stage .kyoto-dealer-puck {
@@ -674,6 +340,20 @@
   min-width: 14px;
   height: auto;
   translate: -50% -50%;
-  filter: drop-shadow(0 4px 6px color-mix(in srgb, var(--shade) 62%, transparent));
+  border-radius: 50%;
+  box-shadow: 0 calc(2 * var(--s)) 0 var(--ivory-edge);
   pointer-events: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .kyoto-stage .kyoto-seat { transition: none; }
+  .kyoto-stage .kyoto-timer-ring.is-on,
+  .kyoto-stage .kyoto-win-rim { animation: kyoto-seat-clock var(--dur-calm) linear both; }
+  .kyoto-stage .kyoto-timer-ring { opacity: 1; }
+  .kyoto-stage .kyoto-timer-ring.is-off { animation: none; visibility: hidden; }
+  .kyoto-stage .kyoto-callout { animation-name: kyoto-callout-fade; }
+  @keyframes kyoto-callout-fade {
+    0%, 100% { opacity: 0; }
+    10%, 90% { opacity: 1; }
+  }
 }

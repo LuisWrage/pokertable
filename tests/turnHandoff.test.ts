@@ -1,5 +1,6 @@
+import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { TURN_FADE_IN_MS, TURN_FADE_OUT_MS, nextTurnRingState, paintedProgress, turnProgress } from '../src/utils/turnHandoff';
+import { nextTurnRingState, paintedProgress, turnProgress } from '../src/utils/turnHandoff';
 
 describe('soft turn hand-over', () => {
   it('a seat that was never on the clock shows nothing and never plays a fade-out', () => {
@@ -13,10 +14,10 @@ describe('soft turn hand-over', () => {
     expect(nextTurnRingState('off', true)).toBe('on');
   });
 
-  it('fades in over 220ms and out within 180..220ms', () => {
-    expect(TURN_FADE_IN_MS).toBe(220);
-    expect(TURN_FADE_OUT_MS).toBeGreaterThanOrEqual(180);
-    expect(TURN_FADE_OUT_MS).toBeLessThanOrEqual(220);
+  it('comes and leaves in the times of the design, leaving is the shorter way', () => {
+    const css = readFileSync('src/styles/seats.css', 'utf8');
+    expect(css).toMatch(/\.kyoto-timer-ring\.is-on \{ animation: kyoto-turn-in var\(--dur-enter\)/);
+    expect(css).toMatch(/\.kyoto-timer-ring\.is-off \{ animation: kyoto-turn-out var\(--dur-leave\)/);
   });
 
   it('progress runs from 1 to 0 over the turn; no clock means a full ring', () => {

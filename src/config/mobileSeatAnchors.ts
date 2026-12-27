@@ -96,10 +96,12 @@ const TOP_FIXED = 4.6 + SEAT_R;
 const HERO_CARDS_UP = 1;
 const ROOMY_CARDS_UP = 4;
 const HERO_CARD_H = HERO_CARD_W * CARD_RATIO;
-/** Air between the fanned hole cards and the own stool (the active ring stays whole). */
-const HERO_STOOL_GAP = 1.6;
-/** From the bottom table edge down to the end of the stage: lower half of the cards, the hero stool, 1.2 of air. */
-const heroZone = (cardsUp: number): number => HERO_CARD_H / 2 - cardsUp + HERO_STOOL_GAP + SEAT_D + 1.2;
+/** Air between the fanned hole cards and the own stool: the clock around it stays whole, also at 12 o'clock where it runs out. */
+const HERO_STOOL_GAP = 3.4;
+/** Below the own stool: the clock and a little air. */
+const HERO_STOOL_AIR = 2.4;
+/** From the bottom table edge down to the end of the stage: lower half of the cards, the hero stool, its clock. */
+const heroZone = (cardsUp: number): number => HERO_CARD_H / 2 - cardsUp + HERO_STOOL_GAP + SEAT_D + HERO_STOOL_AIR;
 /** Smallest stage height (cqw) the layout supports; shorter screens get a narrower stage. */
 export const MIN_STAGE_H = TOP_FIXED + TABLE_H.min + heroZone(HERO_CARDS_UP);
 const ROOMY_MIN_STAGE_H = TOP_FIXED + ROOMY_TABLE_MIN + heroZone(ROOMY_CARDS_UP);
@@ -120,8 +122,8 @@ export interface MobileSlot {
   /** Centre of the hand once it is shown (opponents). Set so that shown hands never lie on each other, on the
       board or on the hero's shown hand. */
   shown?: MPt;
-  /** Where the "+N" of a won pot stands when above this stool there is only room for the word WIN: under the hand
-      (next to the board) or beside the stool (top of the table, right below the status line). */
+  /** Where the "+N" of a won pot stands when there is no room for it above this stool: under the hand (next to the
+      board) or beside the stool (top of the table, right below the status line). */
   winAt?: 'under-hand' | 'beside';
   /** Card back width, fan and size once shown (roomy tables; default: the compact sizes). */
   size?: { w: number; fan: number; show: number };
@@ -157,8 +159,6 @@ export interface PortraitGeometry {
   stickerBtn: MPt;
   /** Where the own sent sticker shows: the free right flank beside the own cards, never on the own name. */
   heroSticker: MPt;
-  /** Big "+N" when the hero wins: on the pot. */
-  heroWinPlus: MPt;
   /** Short table notes ("Warte auf den Host"): on the free cloth below the pot. */
   note: MPt;
   /** Every opponent position by clock hour. */
@@ -173,8 +173,8 @@ function mirror(s: MobileSlot, clock: number): MobileSlot {
   return { ...s, clock, stool: m(s.stool), cards: m(s.cards), bet: m(s.bet), dealer: m(s.dealer), shown: s.shown && m(s.shown) };
 }
 
-/** Side stools keep this centre x at least (4px to the screen edge on a 360px phone, active scale included). */
-const SIDE_X = 9.6;
+/** Side stools keep this centre x at least: the clock around them (19.2% wider than the stool) ends inside the screen. */
+const SIDE_X = 10.2;
 
 /**
  * The whole portrait layout for a stage `stageH` cqw tall and a table of `seats`. Pure: the same input always gives
@@ -274,7 +274,6 @@ function roomyGeometry(stageH: number): PortraitGeometry {
     heroShowLand: { x: 50, y: heroCardsY - HERO_SHOW.rise },
     stickerBtn: { x: 50 + SEAT_R + STICKER_BTN.gap + STICKER_BTN.w / 2, y: heroStoolY },
     heroSticker: { x: 100 - HERO_FLANK_X, y: heroCardsY },
-    heroWinPlus: { x: 50, y: pot.y + 6 },
     note: { x: 50, y: pot.y + POT_BOX.h / 2 + 6 },
     opponents: { 8: p8, 9: p9, 10: p10, 12: p12, 2: mirror(p10, 2), 3: mirror(p9, 3), 4: mirror(p8, 4) },
     spectatorBottom: {
@@ -407,7 +406,6 @@ function compactGeometry(stageH: number): PortraitGeometry {
     heroShowLand: { x: 50, y: heroCardsY - HERO_SHOW.rise },
     stickerBtn: { x: 50 + SEAT_R + STICKER_BTN.gap + STICKER_BTN.w / 2, y: heroStoolY },
     heroSticker: { x: 100 - HERO_FLANK_X, y: heroCardsY },
-    heroWinPlus: { x: 50, y: pot.y + 5 },
     note: { x: 50, y: pot.y + POT_BOX.h / 2 + 5 },
     opponents,
     spectatorBottom: {
@@ -532,13 +530,14 @@ export function heroStackBox(at: MPt): MBox {
   return { left: at.x - 6.8, right: at.x + 6.8, top: at.y - 7, bottom: at.y + 3 };
 }
 
-/** Height of the "+N" label (portraitTable.css). */
-const WIN_LABEL_H_PX = 21;
-export type WinLabelSide = 'right' | 'in-right' | 'in-left' | 'under-hand' | 'beside';
+/** Height of an opponent's "+N" (`--win-size` in portraitTable.css) and how far the rim of the winner reaches over the stool,
+ *  as a share of its diameter (seats.css). */
+const WIN_LABEL_H_PX = 20;
+const WIN_RIM = 0.08;
+export type WinLabelSide = 'above' | 'under-hand' | 'beside';
 
 /**
- * Where an opponent's "+N" stands: on the line of the word WIN above the stool, on its right (`right`), at the screen
- * edges pulled in (`in-…`), unless the slot says otherwise (`winAt`).
+ * Where an opponent's "+N" stands: above the stool, where the callout stood, unless the slot says otherwise (`winAt`).
  */
 export function winLabelAt(s: MobileSlot): { at: MPt; side: WinLabelSide } {
   if (s.winAt === 'beside') return { at: s.stool, side: 'beside' };
@@ -546,7 +545,7 @@ export function winLabelAt(s: MobileSlot): { at: MPt; side: WinLabelSide } {
     const hand = shownCardsBox(s);
     return { at: { x: (hand.left + hand.right) / 2, y: hand.bottom }, side: 'under-hand' };
   }
-  return { at: s.stool, side: s.stool.x > 80 ? 'in-left' : s.stool.x < 20 ? 'in-right' : 'right' };
+  return { at: s.stool, side: 'above' };
 }
 
 /** Vertical extent of that label (cqw) on a phone `widthPx` wide. */
@@ -555,7 +554,7 @@ export function winLabelRange(s: MobileSlot, widthPx = 360): { top: number; bott
   const px = 100 / widthPx;
   if (side === 'under-hand') return { top: at.y + px, bottom: at.y + (1 + WIN_LABEL_H_PX) * px };
   if (side === 'beside') return { top: at.y - (WIN_LABEL_H_PX / 2) * px, bottom: at.y + (WIN_LABEL_H_PX / 2) * px };
-  const bottom = at.y - SEAT_R - 4 * px;
+  const bottom = at.y - SEAT_R - WIN_RIM * SEAT_D - 2 * px;
   return { top: bottom - WIN_LABEL_H_PX * px, bottom };
 }
 
