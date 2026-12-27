@@ -66,7 +66,8 @@
 .kyoto-stage .kyoto-stool-veil { fill: var(--ground-deep); opacity: 0; transition: opacity var(--dur-enter) var(--ease-out); }
 .kyoto-stage .kyoto-stool-face { fill: var(--ivory); opacity: 0; transition: opacity var(--dur-enter) var(--ease-out), fill var(--dur-enter) var(--ease-out); }
 .kyoto-stage .kyoto-seat.is-folded .kyoto-stool-veil { opacity: 0.44; }
-.kyoto-stage .kyoto-seat.is-folded .kyoto-stool-face { opacity: 1; fill: color-mix(in srgb, var(--ivory-sand) 68%, var(--ground-edge)); }
+.kyoto-stage .kyoto-seat.is-folded { --fold-face: color-mix(in srgb, var(--ivory-sand) 68%, var(--ground-edge)); }
+.kyoto-stage .kyoto-seat.is-folded .kyoto-stool-face { opacity: 1; fill: var(--fold-face); }
 .kyoto-stage .kyoto-seat.is-away .kyoto-stool-veil { opacity: 0.68; }
 .kyoto-stage .kyoto-seat.is-away .kyoto-stool-face { opacity: 1; fill: color-mix(in srgb, var(--ivory-sand) 58%, var(--ground-edge)); }
 .kyoto-stage .kyoto-seat.is-allin .kyoto-stool-face { opacity: 1; fill: var(--ink-face); }
@@ -154,8 +155,10 @@
 .kyoto-stage .kyoto-player-action-tag.is-hand { color: var(--text); }
 .kyoto-stage .kyoto-player-action-tag.is-afk { display: flex; align-items: center; gap: 0.2em; }
 .kyoto-stage .kyoto-player-action-tag .ui-icon { width: 1em; height: 1em; }
-/* On a set back disc every line is full ink: set back is the disc, not the words. */
+/* On a set back disc the words are full ink: set back is the disc. */
 .kyoto-stage .kyoto-seat:is(.is-folded, .is-away) .kyoto-stool-text { --text-soft: var(--ink); }
+/* What lies in front of whoever folded plays no part in the hand: the stack is quieter than the name (4.9 : 1). */
+.kyoto-stage .kyoto-seat.is-folded .kyoto-player-stack { font-weight: var(--weight-text); color: color-mix(in srgb, var(--ink) 88%, var(--fold-face)); }
 .kyoto-stage .kyoto-seat.is-allin .kyoto-stool-text { --text: var(--ivory); --text-soft: var(--mist); }
 .kyoto-stage .kyoto-allin-word { font-family: var(--font-display); font-size: var(--seat-allin); font-weight: var(--weight-display); font-stretch: normal; letter-spacing: var(--tracking-display); }
 
