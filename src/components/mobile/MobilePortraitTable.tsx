@@ -289,6 +289,7 @@ export default function MobilePortraitTable({
           ['--words-lift' as string]: words.lift.toFixed(4),
           ['--words-rest' as string]: atRest.lines === 3 ? atRest.lift.toFixed(4) : 1,
           ['--name-room' as string]: `${(words.room / lift.scale / words.lift).toFixed(1)}px`,
+          ['--name-room-of-two' as string]: `${(words.roomOfTwo / lift.scale / words.lift).toFixed(1)}px`,
           ['--name-room-between' as string]: `${(words.roomBetween / lift.scale / words.lift).toFixed(1)}px`,
           // Whole-pixel size and fan of the small opponent card backs: no subpixel shimmer.
           ['--opp-w' as string]: `${Math.round((fit.w * (g.roomy ? ROOMY_CARD_W : OPP_CARD_W)) / 100)}px`,

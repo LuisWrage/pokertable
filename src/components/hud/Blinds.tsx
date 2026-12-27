@@ -16,8 +16,8 @@ const LONG = 8;
 export default function Blinds({ smallBlind, bigBlind, showBB, onToggleBB, className }: Props) {
   const blinds = `${fmtInt(smallBlind)}/${fmtInt(bigBlind)}`;
   return (
-    <button type="button" className={`${className} hud-blinds ui-tool${blinds.length > LONG ? ' is-long' : ''}`} aria-pressed={showBB} aria-label={`Blinds ${blinds}. Beträge in Big Blinds`} data-qa="bb-toggle" onClick={onToggleBB}>
-      <span className="hud-blinds-value num">{blinds}</span>
+    <button type="button" className={`${className} hud-blinds ui-tool${blinds.length > LONG ? ' is-long' : ''}`} aria-pressed={showBB} aria-label={`Blinds ${blinds} BB: Beträge in Big Blinds`} data-qa="bb-toggle" onClick={onToggleBB}>
+      <span className="hud-blinds-value num">{blinds}</span>{' '}
       <span className="hud-blinds-key" aria-hidden="true">
         <span className="hud-blinds-lid">BB</span>
       </span>

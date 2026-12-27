@@ -125,7 +125,7 @@ async function windows(browser, [w, h]) {
   await room.seatHero(0);
   await settle(page, 900);
   const inside = () => page.evaluate(() => document.querySelector('[role="dialog"]')?.contains(document.activeElement) ?? false);
-  for (const opener of ['[aria-label="Mara ansehen"]', '[data-qa="croupier-tap"]']) {
+  for (const opener of ['[aria-label$="ansehen"][aria-label*="Mara"]', '[data-qa="croupier-tap"]']) {
     const where = `${w}x${h} window of ${opener}`;
     await page.locator(opener).first().focus();
     await page.keyboard.press('Enter');

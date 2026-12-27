@@ -29,6 +29,8 @@
   /* The numbers on the cloth: the pot is the largest, then what lies in front of the players */
   --pot-type: max(17px, calc(30 * var(--s)));
   --pot-word: max(11px, calc(15 * var(--s)));
+  /* Numbers and words on the cloth, at least 4.5 : 1 on the light green one too */
+  --on-cloth: var(--ivory-paper);
   --bet-type: max(12px, calc(15 * var(--s)));
 }
 
@@ -123,14 +125,14 @@
   line-height: var(--leading-flat);
   white-space: nowrap;
 }
-.kyoto-stage .kyoto-pot-label { font-family: var(--font-ui); font-size: var(--pot-word); font-weight: var(--weight-strong); color: var(--text); }
+.kyoto-stage .kyoto-pot-label { font-family: var(--font-ui); font-size: var(--pot-word); font-weight: var(--weight-strong); color: var(--on-cloth); }
 .kyoto-stage .kyoto-pot-value {
   font-family: var(--font-display);
   /* A number in millions steps down until it stands between the bets left and right of it (POT_PARTS in tableZones.ts). */
   font-size: min(var(--pot-type), 10.4cqw / var(--digits));
   font-weight: var(--weight-display);
   letter-spacing: var(--tracking-display);
-  color: var(--ivory);
+  color: var(--on-cloth);
 }
 /* The bets of a street have arrived: the number takes them in, one short pop. */
 .kyoto-stage .kyoto-pot-value.has-grown { animation: kyoto-pot-grow var(--dur-move) var(--ease-out); }
@@ -221,7 +223,7 @@
   font-size: var(--bet-type);
   font-weight: var(--weight-key);
   line-height: var(--leading-flat);
-  color: var(--ivory);
+  color: var(--on-cloth);
   white-space: nowrap;
 }
 .kyoto-stage .kyoto-bet-amount.is-long { font-stretch: var(--narrow); letter-spacing: -0.02em; }

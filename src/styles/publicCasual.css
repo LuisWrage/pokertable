@@ -9,8 +9,8 @@
 .casual-watch-ways > .is-main { order: 1; }
 .casual-bb { color: var(--text-soft); font-size: var(--text-13); text-align: center; }
 
-.hud-room > .casual-watch { position: fixed; right: var(--hud-edge-x); bottom: var(--hud-edge-bottom); z-index: var(--layer-console); width: 376px; max-width: calc(100vw - 2 * var(--hud-edge-x)); }
-.hud-room.is-column > .casual-watch { right: var(--col-edge); bottom: var(--col-bottom); width: var(--col-inner); }
+.hud-room footer:not(.m-dock-zone) > .casual-watch { position: fixed; right: var(--hud-edge-x); bottom: var(--hud-edge-bottom); z-index: var(--layer-console); width: 376px; max-width: calc(100vw - 2 * var(--hud-edge-x)); }
+.hud-room.is-column footer > .casual-watch { right: var(--col-edge); bottom: var(--col-bottom); width: var(--col-inner); }
 .hud-room.is-column .casual-watch-ways { grid-template-columns: 1fr; }
 .hud-room.is-column .casual-watch-ways > .is-main { order: 0; }
 /* On a phone the two buttons are the dock. The sentence stands above them where the time runs in a hand, so the table keeps

@@ -193,6 +193,8 @@ export default function ChipLeaderboard({ state, mySeatIndex, showBB }: Props) {
       {open && (
         <ol
           ref={listRef}
+          // More rows than fit: the list scrolls with the arrow keys too.
+          tabIndex={edges.up || edges.down ? 0 : undefined}
           className={`kyoto-leaderboard-list kyoto-scroll${edges.up ? ' fade-up' : ''}${edges.down ? ' fade-down' : ''}${edges.own ? ` own-${edges.own}` : ''}`}
           style={{ maxHeight: (fits || MAX_ROWS) * ROW }}
         >

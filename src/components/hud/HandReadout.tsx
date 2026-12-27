@@ -73,7 +73,7 @@ function HandReadout({ hole, board, tapPulseMs }: Props) {
   useDismiss(pinned, (t) => !!ref.current?.contains(t), () => setPinned(false));
 
   if (!res || !text) return null;
-  const spoken = text.detail ? `${text.label}, ${text.detail}` : text.label;
+  const spoken = text.detail ? `${text.label} ${text.detail}` : text.label;
   return (
     <div className="kyoto-hand-readout" aria-live="polite">
       <button
@@ -93,6 +93,7 @@ function HandReadout({ hole, board, tapPulseMs }: Props) {
         <span className="kyoto-hand-label">{text.label}</span>
         {text.detail && (
           <>
+            {' '}
             {!JOINED.has(text.label) && <span className="kyoto-hand-sep" aria-hidden>·</span>}
             <span className="kyoto-hand-detail">{text.detail}</span>
           </>

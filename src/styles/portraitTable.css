@@ -69,12 +69,12 @@
   line-height: var(--leading-flat);
   white-space: nowrap;
 }
-.kyoto-stage.is-portrait .m-pot-label { font-family: var(--font-ui); font-size: var(--pot-word); font-weight: var(--weight-strong); color: var(--text); }
+.kyoto-stage.is-portrait .m-pot-label { font-family: var(--font-ui); font-size: var(--pot-word); font-weight: var(--weight-strong); color: var(--on-cloth); }
 .kyoto-stage.is-portrait .m-pot-value {
   font-family: var(--font-display);
   font-weight: var(--weight-display);
   letter-spacing: var(--tracking-display);
-  color: var(--ivory);
+  color: var(--on-cloth);
 }
 .kyoto-stage.is-portrait .m-pot-value .kyoto-unit { font-family: var(--font-ui); font-size: 0.55em; }
 /* The pot has this much cloth between the bets and hands left and right of it (POT_BOX in mobileSeatAnchors.ts): a longer
@@ -92,6 +92,7 @@
 .kyoto-stage.is-portrait { --seat-line: calc(var(--seat-d) * 0.21 / var(--words-rest, 1)); }
 .kyoto-stage.is-portrait .kyoto-stool-text { scale: var(--words-lift, 1); transition: scale var(--dur-lift) var(--ease-lift) var(--lift-wait); }
 .kyoto-stage[data-seat-lines] .kyoto-player-name { max-width: var(--name-room); }
+.kyoto-stage[data-seat-lines='3'] .has-top .kyoto-player-name { max-width: var(--name-room-of-two); }
 .kyoto-stage[data-seat-lines='3'] .has-top:not(:has(.kyoto-player-stack:is(.is-wide, .is-long, .is-xlong))) .kyoto-player-name { max-width: var(--name-room-between); }
 /* What is as wide as the disc stays at its share. */
 .kyoto-stage[data-seat-lines='3'] { --seat-allin: calc(var(--seat-d) * 0.207 / var(--words-lift)); }
@@ -105,7 +106,8 @@
 .kyoto-stage:is([data-seat-lines='1'], [data-seat-lines='2']) .kyoto-player-stack:is(.is-wide, .is-long, .is-xlong) { letter-spacing: -0.052em; }
 .kyoto-stage:is([data-seat-lines='1'], [data-seat-lines='2']) .kyoto-stool-text { padding-top: 0; }
 .kyoto-stage:is([data-seat-lines='1'], [data-seat-lines='2']) .kyoto-seat-secs { translate: none; }
-.kyoto-stage[data-seat-lines='2'] .kyoto-player-name { font-stretch: 75%; letter-spacing: -0.035em; }
+.kyoto-stage[data-seat-lines='2'] .kyoto-player-name,
+.kyoto-stage[data-seat-lines='3'] .kyoto-player-name.is-long { font-stretch: 75%; letter-spacing: -0.045em; }
 .kyoto-stage[data-seat-lines='2'] :is(.kyoto-host, .kyoto-player-action-tag:has(~ .kyoto-allin-word), .kyoto-player-action-tag ~ .kyoto-player-stack),
 .kyoto-stage[data-seat-lines='3'] .kyoto-host:has(~ .kyoto-player-stack:is(.is-wide, .is-long, .is-xlong)),
 .kyoto-stage[data-seat-lines='3'] .kyoto-player-action-tag ~ .kyoto-player-stack:is(.is-wide, .is-long, .is-xlong) { display: none; }

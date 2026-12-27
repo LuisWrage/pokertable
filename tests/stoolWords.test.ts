@@ -13,7 +13,8 @@ describe('words on the stools of the upright table', () => {
 
   it('cut a name before it reaches the rim', () => {
     for (const d of [57, 54, 41]) {
-      const { room, roomBetween } = stoolWords(d);
+      const { room, roomOfTwo, roomBetween } = stoolWords(d);
+      expect(roomOfTwo).toBeLessThanOrEqual(room);
       expect(room).toBeLessThan(roomBetween);
       expect(roomBetween).toBeLessThan(d * 0.835);
     }

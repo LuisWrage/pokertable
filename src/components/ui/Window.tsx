@@ -17,12 +17,12 @@ export default function Window({ title, onClose, actions, className, children, .
   return (
     // A question is read out with its sentence, although the focus starts on a button.
     <section aria-labelledby={titleId} aria-describedby={rest.role && children ? bodyId : undefined} {...rest} className={`${className ? `${className} ` : ''}ui-window on-ivory`}>
-      <header className="ui-window-head">
+      <div className="ui-window-head">
         <h2 className="ui-window-title" id={titleId}>
           {title}
         </h2>
         {onClose && <IconButton icon="close" label="Schließen" size={20} hint="none" onClick={onClose} />}
-      </header>
+      </div>
       {children && (
         <div className="ui-window-body" id={bodyId}>
           {children}

@@ -678,17 +678,19 @@ export default function RoomShell({ roomCode, inviteKey, navigate }: Props) {
       {croupier}
       {toasts}
 
+      <footer>
       {choosesDeal(state, me) && <DealChoice state={state} send={send} place={column ? 'column' : 'console'} />}
       {choosesTwice(state, me) && <TwiceChoice state={state} send={send} place={column ? 'column' : 'console'} />}
       {flat && tomato.charge && <div className="kyoto-stage m-scope land-tomato-slot">{tomatoButton}</div>}
       {column && discardNote && <div className="kyoto-col-note">{discardNote}</div>}
       {me && !busted && !state.twiceOffer && <ActionConsole state={state} me={me} showBB={showBB} column={column} onMoreTime={moreTime} />}
       <div className={column ? 'kyoto-col-reveal' : 'kyoto-dock-reveal'}>{afterHand}</div>
+      {watchControls}
+      </footer>
       {!flat && <ChipLeaderboard state={state} mySeatIndex={mySeatIndex} showBB={showBB} />}
       {flat && (
         <MobileRankingSheet open={rankingOpen} onClose={() => setRankingOpen(false)} state={state} mySeatIndex={mySeatIndex} showBB={showBB} sheet={false} />
       )}
-      {watchControls}
       {connectionLine}
       {!me && !competitive && !publicTable && !tournament && (
         <p className="hud-spectator">

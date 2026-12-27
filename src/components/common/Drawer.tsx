@@ -40,7 +40,7 @@ export default function Drawer({ open, title, onClose, children, footer, sheet =
             exit={{ opacity: 0, transition: { duration: calm ? DUR.calm : DUR.leave, ease: EASE.in } }}
             onClick={onClose}
           />
-          <motion.aside
+          <motion.section
             className={`ui-drawer on-deep kyoto-drawer-panel${sheet ? ' is-sheet' : ''}`}
             ref={panelRef}
             tabIndex={-1}
@@ -60,13 +60,13 @@ export default function Drawer({ open, title, onClose, children, footer, sheet =
             }}
           >
             {sheet && <div className="ui-drawer-grip" aria-hidden="true" onPointerDown={(e) => pull.start(e)} />}
-            <header className="ui-drawer-head">
+            <div className="ui-drawer-head">
               <h2 className="ui-drawer-title">{title}</h2>
               <IconButton icon="close" label="Schließen" hint="none" onClick={onClose} />
-            </header>
+            </div>
             <div className="ui-drawer-body">{children}</div>
-            {footer && <footer className="ui-drawer-foot">{footer}</footer>}
-          </motion.aside>
+            {footer && <div className="ui-drawer-foot">{footer}</div>}
+          </motion.section>
         </>
       )}
     </AnimatePresence>

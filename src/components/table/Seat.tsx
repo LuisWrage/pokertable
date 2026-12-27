@@ -130,6 +130,9 @@ export default function Seat({
   const title = seat.isHost ? 'Host' : seat.title ? catalogItem(seat.title)?.nameDe : undefined;
   const stackText = fmtOnTable(stack, bigBlind, showBB);
   const ownClock = isMe && timed;
+  /** What the seat shows, then what a press does. */
+  const shown = [word ?? (allin ? undefined : title), seat.name, allin ? 'All-In' : stackText].filter(Boolean).join(' ');
+  const press = isMe ? 'Sticker senden' : onTakeOver ? 'Platz übernehmen' : onAfk ? 'abstimmen' : onOpen ? 'ansehen' : undefined;
 
   return (
     <div
@@ -154,7 +157,7 @@ export default function Seat({
           : undefined
       }
       title={onTakeOver ? 'Platz übernehmen' : seat.name}
-      aria-label={isMe ? `Dein Platz, ${seat.name}: Sticker senden` : onTakeOver ? `Platz von ${seat.name} übernehmen` : onAfk ? `${seat.name} ist abwesend` : onOpen ? `${seat.name} ansehen` : seat.name}
+      aria-label={press && `${isMe ? 'Dein Platz, ' : ''}${shown}: ${press}`}
       aria-haspopup={isMe ? 'menu' : onOpen ? 'dialog' : undefined}
       {...(onOpen ? OPENS_PLAYER : {})}
       aria-expanded={isMe ? stickerOpen : undefined}
