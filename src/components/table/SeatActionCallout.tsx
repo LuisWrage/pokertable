@@ -73,7 +73,7 @@ interface Props {
    * the bottom row (above lies the bright rail with that seat's cards) and "right" for the own seat and the
    * top-centre seat (the own hand strength lies left, the status line above).
    */
-  side?: 'above' | 'below' | 'right';
+  side?: 'above' | 'below' | 'left' | 'right';
 }
 
 /**

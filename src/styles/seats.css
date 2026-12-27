@@ -271,7 +271,7 @@
 .kyoto-stage :is(.kyoto-callout-anchor, .kyoto-win-at).is-above { left: 0; bottom: var(--beside); translate: -50% 0; }
 .kyoto-stage :is(.kyoto-callout-anchor, .kyoto-win-at).is-below { left: 0; top: var(--beside); translate: -50% 0; }
 .kyoto-stage :is(.kyoto-callout-anchor, .kyoto-win-at):is(.is-right, .is-beside) { left: calc(var(--beside) + 4px); top: 0; translate: 0 -50%; }
-.kyoto-stage .kyoto-win-at.is-left { right: calc(var(--beside) + 4px); top: 0; translate: 0 -50%; }
+.kyoto-stage :is(.kyoto-callout-anchor, .kyoto-win-at).is-left { right: calc(var(--beside) + 4px); top: 0; translate: 0 -50%; }
 /* The own gain stands above the hand strength, left of the seat. */
 .kyoto-stage .kyoto-win-at.is-own { right: calc(var(--beside) + 6px); bottom: calc(var(--seat-d) * 0.14); }
 .kyoto-stage .kyoto-callout {

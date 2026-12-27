@@ -218,7 +218,8 @@
   cursor: pointer;
   transition: background-color var(--dur-snap) var(--ease-out);
 }
-.kyoto-stage.m-scope .kyoto-tomato-btn { height: calc(var(--key-m) + var(--thick-side)); font-size: var(--text-15); }
+/* Upright phone: it ends at the edge of the screen and leaves the sticker button free. */
+.kyoto-stage.m-scope .kyoto-tomato-btn { height: calc(var(--key-m) + var(--thick-side)); gap: var(--space-1); padding-inline: var(--space-2); font-stretch: 75%; }
 @media (hover: hover) {
   .kyoto-stage .kyoto-tomato-btn:hover { background: var(--fill-hover); }
 }

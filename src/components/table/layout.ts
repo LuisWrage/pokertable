@@ -136,7 +136,7 @@ export const FOLD_HINT: Pt = { x: file.centerPot.x, y: 55.9 };
  * edge sits outside the hero's sticker orbit (stickers.css), clear of the hero cards + hand plate above and the
  * action console on the right.
  */
-export const TOMATO_BUTTON: Pt = { x: 50, y: 88.6 };
+export const TOMATO_BUTTON: Pt = { x: 50, y: 90 };
 
 /** Shared tabletop glide easing (fast start, soft landing), as used by the card reveals. */
 export const TABLETOP_EASE = [0.22, 1, 0.36, 1] as const;
