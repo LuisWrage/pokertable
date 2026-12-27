@@ -153,7 +153,6 @@
 .kyoto-stage .kyoto-word-whole { display: var(--word-whole); }
 .kyoto-stage .kyoto-word-short { display: var(--word-short); }
 .kyoto-stage .kyoto-player-action-tag.is-hand { color: var(--text); }
-.kyoto-stage .kyoto-player-action-tag.is-afk { display: flex; align-items: center; gap: 0.2em; }
 .kyoto-stage .kyoto-player-action-tag .ui-icon { width: 1em; height: 1em; }
 /* On a set back disc the words are full ink: set back is the disc. */
 .kyoto-stage .kyoto-seat:is(.is-folded, .is-away) .kyoto-stool-text { --text-soft: var(--ink); }

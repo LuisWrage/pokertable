@@ -55,11 +55,11 @@ export default function WatchControls({ state, busted, invited, connected, searc
   return (
     <div className="casual-watch" data-qa="watch-controls">
       <span className="casual-watch-say" role="status">
-        {search.error || (invited && empty ? 'Dein Tisch ist offen. Setz dich, dann geht es los.' : 'Du schaust zu.')}
+        {search.error || (invited && empty ? 'Dein Tisch ist offen. Setz dich, dann beginnt die Runde.' : 'Du schaust zu.')}
       </span>
       <div className="casual-watch-ways">
         <Button kind="main" size="l" amount={fmtInt(startingStack)} data-qa="casual-play" disabled={search.searching || !connected} onClick={onPlay}>
-          Mitspielen
+          Platz nehmen
         </Button>
         {invited ? (
           <Button size="l" data-qa="watch-invite" data-opens-invite="" onClick={(e) => onInvite(e.currentTarget)}>

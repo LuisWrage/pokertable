@@ -373,9 +373,10 @@ describe('spectator thumb zone (portrait phone)', () => {
     const { renderToStaticMarkup } = await import('react-dom/server');
     const { default: QuickSeat } = await import('../src/components/mobile/QuickSeat');
     const bot = { isBot: true, reservedForPlayerId: null } as never;
+    // The chair of a bot and a free one are taken with the same words.
     const html = renderToStaticMarkup(createElement(QuickSeat, { seats: [bot, bot, null], onSeat: () => {} }));
     expect(html.match(/data-qa="quick-seat"/g)).toHaveLength(1);
-    expect(html).toContain('Mitspielen');
+    expect(html).toContain('Platz nehmen');
     expect(html).toContain('Oder tippe direkt auf einen Platz am Tisch');
     const free = renderToStaticMarkup(createElement(QuickSeat, { seats: [null, bot], onSeat: () => {} }));
     expect(free).toContain('Platz nehmen');

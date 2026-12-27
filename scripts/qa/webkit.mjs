@@ -103,7 +103,7 @@ try {
   a = await b.js(AUDIT, { table: true });
   await b.shot(file('2-table-spectator'));
   check(a.out.length === 0, `spectator ${a.size}: nothing cut or covered (${a.seats} seats) ${a.out.join(' | ')}`);
-  check(await b.clickText('[data-qa="casual-play"]', ''), '"Mitspielen" pressed');
+  check(await b.clickText('[data-qa="casual-play"]', ''), '"Platz nehmen" pressed');
   const nameField = await b.wait(() => !!document.querySelector('.hud-modal input'), 6000);
   if (nameField) {
     const [input] = await b.find('.hud-modal input');

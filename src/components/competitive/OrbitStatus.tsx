@@ -13,8 +13,8 @@ export default function OrbitStatus({ comp, compact = false }: { comp: Competiti
   const missing = Math.max(0, comp.requiredActiveHands - comp.activeHandsPlayed);
   const free = comp.commitmentFulfilled;
   const info = free
-    ? `Pflicht erfüllt. Du kannst gehen, ohne RP zu verlieren. Bisher ${signedRp(comp.escrowRp)}.`
-    : `Noch ${missing} aktive Hände, dann kannst du gehen, ohne RP zu verlieren. Bisher ${signedRp(comp.escrowRp)}.`;
+    ? `Deine ${comp.requiredActiveHands} Hände sind gespielt. Du kannst gehen, ohne RP zu verlieren. Bisher ${signedRp(comp.escrowRp)}.`
+    : `Noch ${missing} ${missing === 1 ? 'Hand' : 'Hände'}, dann kannst du gehen, ohne RP zu verlieren. Bisher ${signedRp(comp.escrowRp)}.`;
   return (
     <button
       type="button"
@@ -28,12 +28,12 @@ export default function OrbitStatus({ comp, compact = false }: { comp: Competiti
       <Icon name={free ? 'check' : 'orbit'} size={16} />
       {free ? (
         <span>
-          {!compact && 'Freier Ausstieg '}
+          {!compact && 'Bisher '}
           <b className="num">{signedRp(comp.escrowRp)}</b>
         </span>
       ) : (
         <span>
-          {!compact && 'Pflicht '}
+          {!compact && 'Hände '}
           <b className="num">
             {comp.activeHandsPlayed}/{comp.requiredActiveHands}
           </b>

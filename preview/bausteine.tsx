@@ -268,7 +268,7 @@ function Parts() {
       <div className="two">
         <Part title="Marke und Betrag">
           <div className="samples">
-            <Tag>Host</Tag><Tag>Du</Tag><Tag icon="afk">AFK</Tag><Tag tone="good" icon="check">Angelegt</Tag><Tag tone="warn">Pause</Tag><Tag tone="bad">Zu wenig Chips</Tag><Tag tone="info">Neu</Tag>
+            <Tag>Host</Tag><Tag>Du</Tag><Tag icon="afk">Abwesend</Tag><Tag tone="good" icon="check">Angelegt</Tag><Tag tone="warn">Pause</Tag><Tag tone="bad">Zu wenig Chips</Tag><Tag tone="info">Neu</Tag>
           </div>
           <div className="samples is-wide" style={{ alignItems: 'baseline' }}>
             <Qty value="5.000" unit="Chips" /><Qty value="1.340" unit="Chips" size="l" /><Qty value="+340" unit="Chips" tone="good" size="l" /><Qty value="−170" unit="Chips" tone="bad" size="l" /><Qty value="+18" unit="RP" tone="good" size="xl" />

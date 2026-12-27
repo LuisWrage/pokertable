@@ -10,9 +10,8 @@ import { URGENT_SECS, secondsLeft } from '../../utils/turnTimerColor';
 import TurnTimerRing, { RIM_VIEWBOX } from './TurnTimerRing';
 import { MOTION } from '../../hooks/useSeatActionEvents';
 import { useReducedMotion } from '../../hooks/useReducedMotion';
-import { seatFlag } from './seatFlag';
+import { AWAY, seatFlag } from './seatFlag';
 import { useCompetitiveTable } from '../competitive/competitiveContext';
-import Icon from '../ui/Icon';
 import WinMoment from './WinMoment';
 import type { WinLook } from './winLook';
 import { shouldPlayWinMoment } from '../../cosmetics/winMoment';
@@ -125,9 +124,9 @@ export default function Seat({
 
   const flag = seatFlag(seat);
   // The own hand is said in full beside the own seat (hud/HandReadout).
-  const state = flag && !CALLOUT_FLAGS.has(flag.kind) && !(isMe && flag.kind === 'hand') ? flag : null;
-  const word = afk && !timed ? 'AFK' : state && state.text;
-  const short = word === state?.text ? state?.short : undefined;
+  const state = afk && !timed ? AWAY : flag && !CALLOUT_FLAGS.has(flag.kind) && !(isMe && flag.kind === 'hand') ? flag : null;
+  const word = state?.text;
+  const short = state?.short;
   const title = seat.isHost ? 'Host' : seat.title ? catalogItem(seat.title)?.nameDe : undefined;
   const stackText = fmtOnTable(stack, bigBlind, showBB);
   const ownClock = isMe && timed;
@@ -201,8 +200,7 @@ export default function Seat({
         )}
         <div className={`kyoto-stool-text${word || (title && !allin) ? ' has-top' : ''}`}>
           {word ? (
-            <div className={`kyoto-player-action-tag is-${afk && !timed ? 'afk' : flag?.kind}${word.length >= LONG_WORD ? ' is-wide' : ''}`} data-qa={afk && !timed ? 'afk-tag' : undefined}>
-              {afk && !timed && <Icon name="afk" size={16} />}
+            <div className={`kyoto-player-action-tag is-${state?.kind}${word.length >= LONG_WORD ? ' is-wide' : ''}`} data-qa={state === AWAY ? 'afk-tag' : undefined}>
               {short ? (
                 <>
                   <span className="kyoto-word-whole">{word}</span>

@@ -31,11 +31,14 @@ const TIMEOUT_SUFFIX = ' (Zeit)';
 /** The verb of an action, and that the clock made it. */
 const verbFlag = (verb: string, label: string, kind: FlagKind): SeatFlag => (label.endsWith(TIMEOUT_SUFFIX) ? { text: `${verb}${TIMEOUT_SUFFIX}`, short: verb, kind } : { text: verb, kind });
 
+/** Nobody is at this chair right now: the line is down, or a ranked player has let two hands go by. */
+export const AWAY: SeatFlag = { text: 'Abwesend', short: 'Weg', kind: 'muted' };
+
 /** The one word a seat says about its state (or null when there is nothing to say). */
 export function seatFlag(seat: PublicSeatState): SeatFlag | null {
   if (seat.place) return { text: `${seat.place}. Platz`, kind: seat.place === 1 ? 'hand' : 'muted' };
-  if (seat.status === 'away' || !seat.isConnected) return { text: 'Abwesend', short: 'Weg', kind: 'muted' };
-  if (seat.status === 'sitting_out') return { text: 'Sitzt aus', kind: 'muted' };
+  if (seat.status === 'away' || !seat.isConnected) return AWAY;
+  if (seat.status === 'sitting_out') return { text: 'Setzt aus', kind: 'muted' };
   const label = seat.lastActionLabel ?? '';
   if (seat.status === 'folded') return verbFlag('Fold', label, 'fold');
 

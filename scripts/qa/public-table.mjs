@@ -56,7 +56,7 @@ try {
       await qa('casual-play').click();
       await page.locator('.kyoto-seat.is-hero').first().waitFor({ timeout: 8000 });
       await settle(page, 900);
-      check(room.sent.filter((m) => m.type === 'seat:join').length === 1, id, 'Mitspielen sends exactly one join');
+      check(room.sent.filter((m) => m.type === 'seat:join').length === 1, id, '"Platz nehmen" sends exactly one join');
       await shot(page, `public-table/${id}-3-seated`);
 
       // Busted between hands: rebuy controls visible, in the thumb zone, nothing covers them.

@@ -17,11 +17,10 @@ export default function QuickSeat({ seats, onSeat }: Props) {
       </div>
     );
   }
-  const takesBot = seats[target] !== null;
   return (
     <div className="m-quickseat" data-qa="quick-seat-zone">
       <Button kind="main" wide className="m-quickseat-btn" data-qa="quick-seat" onClick={() => onSeat(target)}>
-        {takesBot ? 'Mitspielen' : 'Platz nehmen'}
+        Platz nehmen
       </Button>
       <p className="m-quickseat-hint">Oder tippe direkt auf einen Platz am Tisch</p>
     </div>
