@@ -59,8 +59,10 @@
 @media (hover: hover) {
   .kyoto-leaderboard-head:hover { color: var(--text); }
 }
+/* A list that scrolls can be walked to as well: its mask would cut the ring, so the plate wears it. */
 .kyoto-leaderboard-head:focus-visible,
-.kyoto-leaderboard-list:focus-visible { border-radius: var(--radius-key); outline: 3px solid var(--focus); outline-offset: 0; }
+.kyoto-leaderboard:has(> .kyoto-leaderboard-list:focus-visible) { outline: 3px solid var(--focus); outline-offset: 0; }
+.kyoto-leaderboard-list:focus-visible { outline: none; }
 .kyoto-leaderboard-preview { display: flex; align-items: baseline; gap: var(--space-1); flex: 1; min-width: 0; color: var(--text); }
 .kyoto-leaderboard-preview-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .kyoto-leaderboard-head .ui-icon { margin-left: auto; }
