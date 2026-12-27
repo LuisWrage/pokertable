@@ -1,21 +1,71 @@
+/* ---------- Fonts ----------
+   Both are bundled (src/main.tsx). The fallbacks stand in while they load: the same width and height, so nothing
+   moves when the real ones arrive. Measured against Arial, which Windows, macOS and iOS have; Roboto stands in on Android. */
+@font-face {
+  font-family: 'Instrument Sans Fallback';
+  src: local('Arial'), local('ArialMT'), local('Liberation Sans'), local('Roboto');
+  font-weight: 400 500;
+  size-adjust: 104%;
+  ascent-override: 93.3%;
+  descent-override: 24%;
+  line-gap-override: 0%;
+}
+@font-face {
+  font-family: 'Instrument Sans Fallback';
+  src: local('Arial Bold'), local('Arial-BoldMT'), local('Liberation Sans Bold'), local('Roboto Bold');
+  font-weight: 600 700;
+  size-adjust: 98.5%;
+  ascent-override: 98.5%;
+  descent-override: 25.4%;
+  line-gap-override: 0%;
+}
+@font-face {
+  font-family: 'Hepta Slab Fallback';
+  src: local('Arial Bold'), local('Arial-BoldMT'), local('Liberation Sans Bold'), local('Roboto Bold');
+  font-weight: 1 900;
+  size-adjust: 118.6%;
+  ascent-override: 83.3%;
+  descent-override: 22.2%;
+  line-gap-override: 0%;
+}
+/* ½ ¾ ¼ and ⅓ ⅔ from Hepta Slab: Instrument Sans has no fractions. */
+@font-face {
+  font-family: 'Fraction Signs';
+  src: url('@fontsource-variable/hepta-slab/files/hepta-slab-latin-wght-normal.woff2') format('woff2');
+  font-weight: 1 900;
+  font-display: swap;
+  unicode-range: U+BC-BE;
+}
+@font-face {
+  font-family: 'Fraction Signs';
+  src: url('@fontsource-variable/hepta-slab/files/hepta-slab-extra-wght-normal.woff2') format('woff2');
+  font-weight: 1 900;
+  font-display: swap;
+  unicode-range: U+2153-2154;
+}
+
 /* ---------- Base ---------- */
 *, *::before, *::after { box-sizing: border-box; }
 html, body, #root { margin: 0; min-height: 100%; }
 html, body {
   padding: 0;
-  background: var(--bg-stone);
-  color: var(--washi-ivory);
+  background: var(--ground);
+  color: var(--text);
   font-family: var(--font-ui);
-  /* The natural height of both fonts. Left to the browser, some read the numbers' font 5px taller. */
-  line-height: 1.3;
+  font-size: var(--text-15);
+  font-weight: var(--weight-text);
+  line-height: var(--leading-text);
+  font-synthesis: none;
   -webkit-font-smoothing: antialiased;
   overflow: hidden;
   user-select: none;
 }
 button { font: inherit; }
 
-/* ---------- Icons and helpers ---------- */
-.tabular-nums, .hud-room .tabular-nums { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+/* ---------- Helpers ---------- */
+/* Numbers that change or stand below each other: every figure as wide as the next */
+.num,
+.tabular-nums { font-variant-numeric: tabular-nums lining-nums; }
 .kyoto-sr-only {
   position: absolute;
   width: 1px;
@@ -30,7 +80,7 @@ button { font: inherit; }
 
 .sticker-img { width: 100%; height: 100%; object-fit: contain; display: block; }
 
-/* Hairline icons from /assets/ui/icons, tinted with currentColor */
+/* Icons as masks from /assets/ui/icons, tinted with currentColor. New places take <Icon>. */
 .kyoto-ui-icon {
   display: inline-block;
   flex: none;
@@ -45,11 +95,9 @@ button { font: inherit; }
 .kyoto-ui-icon--user-plus { --icon: url('/assets/ui/icons/user-plus.svg'); }
 .kyoto-ui-icon--exit { --icon: url('/assets/ui/icons/exit.svg'); }
 .kyoto-ui-icon--chevron-down { --icon: url('/assets/ui/icons/chevron-down.svg'); }
-/* Kyoto scrollbar: hairline thumb, no track. */
-.kyoto-scroll { scrollbar-width: thin; scrollbar-color: color-mix(in srgb, var(--wood-hinoki) 26%, transparent) transparent; }
-.kyoto-scroll::-webkit-scrollbar { width: 6px; }
-.kyoto-scroll::-webkit-scrollbar-track { background: transparent; }
-.kyoto-scroll::-webkit-scrollbar-thumb { background: color-mix(in srgb, var(--wood-hinoki) 26%, transparent); border-radius: var(--radius-fine); }
+
+/* Scrollbar: a slim bar without a track */
+.kyoto-scroll { scrollbar-width: thin; scrollbar-color: var(--line) transparent; }
 
 /* While a card or chip is carried the hand stays closed, whatever lies under it. */
 body:is(.is-card-dragging, .is-chip-dragging),
