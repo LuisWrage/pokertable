@@ -3,8 +3,8 @@ import { createRequire } from 'node:module';
 
 const sharp = createRequire(import.meta.url)('sharp');
 
-/** Set back on purpose: switched off, drawn on the cloth, behind a closed door, folded, hidden until a drag. */
-const SET_BACK = ':disabled, [aria-disabled="true"], [aria-hidden="true"], [inert], noscript, .is-locked, .is-folded, .kyoto-callout, .kyoto-croupier-dim';
+/** Set back on purpose, or only said and never seen: switched off, drawn on the cloth, behind a closed door, folded, hidden until a drag. */
+const SET_BACK = ':disabled, [aria-disabled="true"], [aria-hidden="true"], [inert], noscript, .is-locked, .is-folded, .kyoto-callout, .kyoto-croupier-dim, .kyoto-sr-only';
 
 const readTexts = (SET_BACK) => {
   const out = { texts: [], nameless: [] };
@@ -24,8 +24,8 @@ const readTexts = (SET_BACK) => {
     const top = document.elementsFromPoint(x, y).find((e) => !e.closest('.kyoto-z-puck'));
     const css = getComputedStyle(el);
     if (scrolledAway(el, y) || (css.pointerEvents !== 'none' && top && !(top.contains(el) || el.contains(top)))) continue;
-    // A bet or a pot under an open window: the text itself takes no taps, so the window is asked.
-    const window = top?.closest('[role="dialog"]');
+    // A bet or a pot under an open window or its veil: the text itself takes no taps, so the window is asked.
+    const window = top?.closest('[role="dialog"], .ui-scrim');
     if (window && !window.contains(el)) continue;
     const opacity = opacityOf(el);
     if (opacity < 0.05 || /[,/] 0\)$/.test(css.color)) continue;
