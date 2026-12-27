@@ -78,7 +78,7 @@
 .lc-top-friends .ui-btn-label > :not(.lc-top-friends-dot) { display: none; }
 .lc-top-friends .ui-btn-lid { width: var(--key-m); padding: 0; gap: 0; }
 .lc-top-friends-dot { position: absolute; top: calc(-1 * var(--space-1)); right: calc(-1 * var(--space-1)); width: 16px; height: 16px; border: 3px solid var(--ground); border-radius: 50%; background: var(--good); }
-.lc-top-friends-dot.is-waiting { background: var(--bad-face-hover); }
+.lc-top-friends-dot.is-waiting { background: var(--bad-light); }
 /* The places of friends and account while nobody knows yet who is there */
 .lc-top-wait { height: calc(var(--key-m) + var(--thick-side)); }
 .lc-top-wait.is-friends { width: var(--key-m); }
@@ -127,18 +127,25 @@
   .lc-top { column-gap: var(--space-6); }
 }
 
-/* On a phone on its side the height belongs to the table: one line, without the mark and the word for the friends. */
-@media (max-height: 520px) {
+/* A short window: the head gives some of its air to what stands below it. */
+@media (max-height: 799px) {
   .lc-top-wrap { padding-top: calc(var(--space-2) + env(safe-area-inset-top, 0px)); }
   .lc-top { gap: var(--space-2); }
-  @container lobby-top (min-width: 760px) and (max-width: 939px) {
-    .lc-top { grid-template: 'nav status' auto / minmax(384px, 440px) minmax(0, 1fr); column-gap: var(--space-4); }
-    .lc-brand { display: none; }
+}
+/* On a phone on its side the height belongs to what is below: one line, the mark without its name, the destinations as
+   wide as the own things leave them, no word for the friends. */
+@media (max-height: 520px) {
+  @container lobby-top (min-width: 500px) and (max-width: 939px) {
+    .lc-top { grid-template: 'brand nav status' auto / auto minmax(288px, 1fr) minmax(0, auto); column-gap: var(--space-3); }
+    .lc-brand-name { display: none; }
     .lc-status { gap: var(--space-3); }
     .lc-top-friends .ui-btn-lid { width: var(--key-m); padding: 0; }
     .lc-top-friends .ui-btn-label > .lc-top-friends-word,
     .lc-top-friends .ui-btn-label > .lc-top-friends-count { display: none; }
     .lc-top-friends-dot:not(.is-waiting) { display: block; }
     .lc-top-wait.is-friends { width: var(--key-m); }
+  }
+  @container lobby-top (min-width: 500px) and (max-width: 759px) {
+    .lc-identity-rank { display: none; }
   }
 }
