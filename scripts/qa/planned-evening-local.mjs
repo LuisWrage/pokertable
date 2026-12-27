@@ -48,7 +48,9 @@ check(/og:title" content="[^"]*Luis/.test(html), 'the link says who invites');
 
 const friend = await visit(path);
 await friend.waitForSelector('[data-qa="evening-yes"]');
-check(await friend.locator('[data-qa="evening-yes"]').isDisabled(), 'a guest needs a name first');
+await friend.locator('[data-qa="evening-yes"]').click();
+await friend.locator('.evening-dock [role="alert"]').waitFor();
+check(await friend.locator('[data-qa="evening-name"]').evaluate((field) => field === document.activeElement), 'a guest without a name is asked for it, and nothing is sent');
 await friend.locator('[data-qa="evening-name"]').fill('Mara');
 await picture(friend, 'asked');
 await friend.locator('[data-qa="evening-yes"]').click();
