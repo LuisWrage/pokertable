@@ -26,25 +26,27 @@ export default class ErrorBoundary extends Component<Props, { failed: boolean }>
     if (this.props.instead !== undefined) return this.props.instead;
     return (
       <RoomGate>
-        <div className="table-gate" role="alert" data-qa="error-gate">
-          <EmptyState
-            size="page"
-            mark="cards"
-            title="Diese Ansicht lässt sich gerade nicht zeigen"
-            action={
-              <div className="ui-actions">
-                <Button kind="main" size="l" onClick={() => window.location.reload()}>
-                  Neu laden
-                </Button>
-                <Button kind="quiet" size="l" onClick={() => window.location.assign('/')}>
-                  Zur Lobby
-                </Button>
-              </div>
-            }
-          >
-            Lade die Seite neu, dann geht es dort weiter, wo du warst.
-          </EmptyState>
-        </div>
+        <main className="table-gate" data-qa="error-gate">
+          <div role="alert">
+            <EmptyState
+              size="page"
+              mark="cards"
+              title="Diese Ansicht lässt sich gerade nicht zeigen"
+              action={
+                <div className="ui-actions">
+                  <Button kind="main" size="l" onClick={() => window.location.reload()}>
+                    Neu laden
+                  </Button>
+                  <Button kind="quiet" size="l" onClick={() => window.location.assign('/')}>
+                    Zur Lobby
+                  </Button>
+                </div>
+              }
+            >
+              Lade die Seite neu, dann geht es dort weiter, wo du warst.
+            </EmptyState>
+          </div>
+        </main>
       </RoomGate>
     );
   }
