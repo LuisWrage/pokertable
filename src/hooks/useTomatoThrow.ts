@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { soundEngine } from '../audio/soundEngine';
 import type { ClientMessage } from '../../shared/types/protocol';
+import { useDismiss } from './useDismiss';
 import type { TomatoCharge } from './useRoomConnection';
 
 /** "Tomate werfen": one earned throw (bad beat or painful fold), first the button, then the target. */
@@ -26,23 +27,7 @@ export function useTomatoThrow(charge: TomatoCharge | null, seated: boolean, sen
   useEffect(() => {
     if (!ready) setAiming(false);
   }, [ready]);
-  useEffect(() => {
-    if (!aiming) return;
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setAiming(false);
-    };
-    // A press anywhere but a target ring or the button itself cancels (the charge stays until it expires).
-    const onDown = (e: PointerEvent) => {
-      const t = e.target;
-      if (t instanceof Element && t.closest('.kyoto-tomato-target, .kyoto-tomato-btn')) return;
-      setAiming(false);
-    };
-    window.addEventListener('keydown', onKey);
-    document.addEventListener('pointerdown', onDown, true);
-    return () => {
-      window.removeEventListener('keydown', onKey);
-      document.removeEventListener('pointerdown', onDown, true);
-    };
-  }, [aiming]);
+  // A press anywhere but on a target ring or the button itself cancels; the charge stays until it expires.
+  useDismiss(aiming, (target) => !!target.closest('.kyoto-tomato-target, .kyoto-tomato-btn'), () => setAiming(false));
   return { charge: ready ? charge : null, chargeKey, aiming: aiming && ready, setAiming, expire, throwAt };
 }
