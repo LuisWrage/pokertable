@@ -133,9 +133,9 @@ export default function FriendActions({ who, name, known, own, refused, guest, l
     );
   }
   return (
-    <footer className="pw-foot">
+    <div className="pw-foot">
       {problem ? <Note>{problem}</Note> : said && <p>{said}</p>}
       {buttons && <div className="ui-actions">{buttons}</div>}
-    </footer>
+    </div>
   );
 }

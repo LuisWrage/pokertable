@@ -140,8 +140,8 @@ export default function CompetitiveSummaryModal({ summary, position, onClose }: 
       onKeyDown={onKey}
       onClick={skip}
     >
-      <main className="lc-result-column">
-        <header className="lc-result-story">
+      <div className="lc-result-column">
+        <div className="lc-result-story">
           <h1 className="lc-result-context" id="kc-summary-title">
             {tier.name}{' '}
             <span className="lc-num">
@@ -160,7 +160,7 @@ export default function CompetitiveSummaryModal({ summary, position, onClose }: 
           <p className="lc-result-sentence">
             {ending(s)} {origin(summary)}
           </p>
-        </header>
+        </div>
 
         <div className="lc-result-rest">
           <div className={`lc-result-league${climbed ? ' is-climb' : ''}`}>
@@ -247,7 +247,7 @@ export default function CompetitiveSummaryModal({ summary, position, onClose }: 
             Weiter
           </Button>
         </div>
-      </main>
+      </div>
     </div>
   );
 }

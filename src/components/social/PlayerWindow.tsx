@@ -133,14 +133,14 @@ export default function PlayerWindow({ who, name, anchor, onClose, lobby, keepCl
 
   return (
     <div ref={panel} className={`pw ui-window on-ivory${lobby ? ' is-lobby' : ''}${at ? ' is-placed' : ''}`} style={at ?? undefined} role="dialog" aria-label={who === 'me' ? 'Deine Zahlen' : `Spieler ${name}`} tabIndex={-1} data-qa="player-window">
-      <header className="pw-head">
+      <div className="pw-head">
         <Avatar name={profile?.name ?? name} rim={profile?.league ? stoolSrc(rimOf(profile.league)) : undefined} />
         <div>
           <h2 className="pw-name">{profile?.name ?? name}</h2>
           <p className="pw-league num">{leagueLine(profile)}</p>
         </div>
         <IconButton icon="close" label="Schließen" size={20} hint="none" className="pw-close" data-qa="player-close" onClick={onClose} />
-      </header>
+      </div>
       {failed ? <Note tone="info">{failed}</Note> : <Figures profile={profile} inLobby={!!lobby} />}
       {development && (
         <section className="pw-part" data-qa="player-development">
