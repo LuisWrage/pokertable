@@ -215,8 +215,8 @@ oder einem Sitz: am Tisch steht sie neben dem obersten, hochkant tritt der Tisch
 in Bordeaux mit hellem Holz. Der Boden ist ein ruhiges Petrol mit einer weichen Lampe über dem Tisch, ohne Muster.
 
 **Sitz.** Eine Elfenbein-Scheibe im Rand der Liga (oder Ahorn). Der Rand ist verdient und bleibt immer ganz sichtbar. Name 700 schmal, Stapel 600, beide im festen Verhältnis
-zum Kreis (luis, 24.12.), nie unter 11px, am Handy hochkant nie unter 12. Wird der Kreis dafür zu klein, fällt eine Zeile weg (zuerst Host und Titel, dann der Stapel nach Fold)
-und der Name endet mit Auslassung; die Schrift wird nicht kleiner.
+zum Kreis (luis, 24.12.), nie unter 11px, am Handy hochkant nie unter 12. Wird der Kreis dafür zu klein, fällt eine Zeile weg: zuerst Host und Titel, dann der Name der
+Hand, dann der Stapel (nach Fold vor dem Wort). Der Name geht zuletzt und endet mit Auslassung; die Schrift wird nicht kleiner.
 - *Wartet:* ruhig, sonst nichts.
 - *Am Zug:* die Uhr wächst außen um den Rand: eine dunkle Spur, darauf **ein** dicker gelber Bogen, der gleichmäßig kürzer wird. Dazu die Sekunden in Hepta: beim
   Gegner auf einer kleinen gelben Marke oben auf der Spur, am eigenen Platz groß im Kreis an der Stelle des Namens. Name und Stapel springen dabei nicht. In den letzten 5
@@ -224,7 +224,8 @@ und der Name endet mit Auslassung; die Schrift wird nicht kleiner.
 - *Fold:* derselbe Sitz, stumpf und dunkler, mit dem Wort. Er bleibt ein Gegenstand. Sein Stapel wird leiser.
 - *All-In:* die Scheibe ist umgedreht: Tinte, „All-In“ in Hepta.
 - *Abwesend:* blass, mit dem Wort „Abwesend“, wo es eng ist „Weg“.
-- *Gewinnt:* der Chip-Rand mit sechs Einlagen wächst einmal um den Sitz, „+340“ in Grün steht daneben und bleibt, bis die nächste Hand kommt.
+- *Gewinnt:* der Chip-Rand mit sechs Einlagen wächst einmal um den Sitz, „+340“ in Grün steht daneben, ganz auf dem Tuch oder ganz auf dem
+  Boden, nie auf dem Holz, und bleibt, bis die nächste Hand kommt.
 - *Frei:* ein leerer Hocker: derselbe Ahorn-Rand, innen eine Vertiefung in Petrol. Kann man sich dort hinsetzen, steht ein Plus darin und das Wort „Platz nehmen“
   dabei; kann man es nicht (Lobby, Einladung, Gruppe), bleibt er ohne Zeichen. Nie ein dunkles Loch im Holz.
 
@@ -234,7 +235,7 @@ und der Name endet mit Auslassung; die Schrift wird nicht kleiner.
 - Am eigenen Zug ist **Check/Call gelb**. Fold ist `quiet`, Raise ist `side`.
 - Sobald man einen Betrag wählt, wandert das Gelb auf **Raise**, das jetzt bestätigt; Call wird `side`. Am Handy hochkant heißt das: Einsatzwahl geöffnet. Wo sie immer offen
   steht (Desktop, quer), heißt es: Schnellwahl, Regler, Minus, Plus oder Feld wurde angefasst. Mit dem nächsten Zug beginnt es wieder bei Call. Die Plätze bleiben.
-- Der Betrag im Knopf ist größer als das Wort: „Call“ 15, „50“ 24.
+- Der Betrag im Knopf ist größer als das Wort: „Call“ 15, „50“ 24. Auf dem quer gehaltenen Handy stehen Wort und Betrag im Knopf nebeneinander.
 - Über der Leiste läuft am eigenen Zug eine schmale Zeitleiste mit, damit man die Zeit dort sieht, wo der Daumen ist. Dieselbe Leiste steht über jeder anderen Frage mit
   Frist (drei Karten, zweimal austeilen).
 - Kann Check nichts kosten, ist Fold stiller, aber da.
