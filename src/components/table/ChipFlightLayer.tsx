@@ -72,8 +72,6 @@ interface WinLabel {
   net: number;
 }
 
-/** "+N" stays this long (it rises, rests, then fades within this window). */
-export const WIN_LABEL_MS = 2200;
 const REDUCED_S = 0.12;
 
 /** A street bet: at most two columns, as high as the spot allows (thin bands and the phone: 2 to 5 chips). */
@@ -105,7 +103,7 @@ const useIsoLayoutEffect = typeof window === 'undefined' ? useEffect : useLayout
  * - bet / raise: energetic push from the stack to the betting zone (240ms)
  * - all-in: the whole stack slides in, staggered 35ms per column
  * - street change: every bet pile glides into the centre pot (340ms), then the pot plate lights up
- * - hand end: the pot glides to the winner's stack (420ms), then "+N" rises above it
+ * - hand end: the pot glides to the winner's stack (420ms), then "+N" stands beside the stool
  * - the hero's own drag / staged commit (`ownGlide`): those chips already glide from the drop point, so the
  *   echoed stack -> bet flight is skipped and the bet pile only waits until that glide has landed
  */
@@ -342,13 +340,13 @@ export function useChipFlights(
           joins: true,
         });
         holdStack(ev.seatIndex, ev.stackBefore, ev.delay + duration);
-        const labelId = idRef.current++;
         // Lands together with the potWin cascade (played at 60% of the glide in useSeatActionEvents).
         const showAt = (ev.delay + duration * 0.6) * 1000;
         const { amount, net } = ev;
         if (net === undefined || net <= 0) continue;
+        // It stays until the next hand begins.
+        const labelId = idRef.current++;
         later(showAt, () => setWinLabels((l) => [...l, { id: labelId, ...winner, amount, net }]));
-        later(showAt + WIN_LABEL_MS, () => setWinLabels((l) => l.filter((x) => x.id !== labelId)));
       }
     }
 

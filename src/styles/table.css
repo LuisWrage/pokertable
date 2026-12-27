@@ -1,7 +1,8 @@
-/* The table stage: floor, wood and cloth, board slots, pot, chips, betting with chips. Everything is scoped to
+/* The table stage: floor, wood and cloth, board places, pot, chips, betting with chips. Everything is scoped to
    .kyoto-stage; --s is one pixel of a 1440px wide stage. Seats: seats.css, cards: cards.css. */
 
-/* ---------- Basalt floor and light ---------- */
+/* ---------- Floor ---------- */
+/* The lamp above the table is part of the picture. */
 .kyoto-viewport.kyoto-viewport--live {
   position: fixed;
   inset: 0;
@@ -12,34 +13,13 @@
   align-items: center;
   justify-content: center;
   overflow: hidden;
-  background-color: var(--bg-stone);
-  background-image: var(--kyoto-floor, url('/assets/raster/floor-stone.webp'));
+  background-color: var(--ground);
+  background-image: var(--kyoto-floor, url('/assets/raster/floor-petrol.webp'));
   background-size: cover;
   background-position: center;
   pointer-events: none;
   user-select: none;
   touch-action: manipulation;
-}
-.kyoto-viewport.kyoto-viewport--live::before {
-  content: '';
-  position: absolute;
-  inset: 0;
-  background: radial-gradient(ellipse 68% 60% at 50% 47%, var(--ivory-07) 0%, transparent 58%, color-mix(in srgb, var(--vignette) 60%, transparent) 100%);
-  pointer-events: none;
-  z-index: 1;
-}
-.kyoto-viewport.kyoto-viewport--live::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  z-index: 1;
-  pointer-events: none;
-  background: radial-gradient(
-    ellipse 68% 60% at 50% 48%,
-    color-mix(in srgb, var(--gleam) 3.5%, transparent) 0%,
-    rgba(0, 0, 0, 0) 48%,
-    color-mix(in srgb, var(--shade) 42%, transparent) 100%
-  );
 }
 
 /* ---------- 16:9 stage ---------- */
@@ -50,16 +30,21 @@
   container-type: inline-size;
   width: min(100vw, calc(var(--app-h) * 16 / 9));
   aspect-ratio: 16 / 9;
+  /* The numbers on the cloth: the pot is the largest, then what lies in front of the players */
+  --pot-type: max(17px, calc(30 * var(--s)));
+  --pot-word: max(11px, calc(15 * var(--s)));
+  --bet-type: max(12px, calc(15 * var(--s)));
+  /* From the middle of the lowest chip down to the amount below it */
+  --bet-drop: calc(17 * var(--s));
 }
 
 /* ---------- Layers ---------- */
 /* Zero-size anchor: children centre themselves on the layout point. */
 .kyoto-stage .pt-at { position: absolute; width: 0; height: 0; pointer-events: none; }
-/* The one stacking list of the stage: chips (14) < stools (16) < face-down cards (19) < shown and own cards (28).
-   Chips never cover a card. The layers around the stage: design-tokens.css. */
+/* The one stacking list of the stage: chips (14) < stools (16) < face-down cards (19) < the seat on the clock (20) <
+   shown and own cards (28). Chips never cover a card. The layers around the stage: design-tokens.css. */
 .kyoto-stage .kyoto-table-wrap { z-index: 1; }
-.kyoto-stage .kyoto-z-floor-light { z-index: 2; }
-.kyoto-stage .kyoto-flight.is-under { z-index: 11; }
+.kyoto-stage .kyoto-flight.is-under { z-index: 11; } /* chips to and from the pot pass below the board */
 .kyoto-stage .kyoto-board { z-index: 12; }
 .kyoto-stage .kyoto-z-muck { z-index: 13; }
 .kyoto-stage .kyoto-z-pot,
@@ -71,7 +56,7 @@
 .kyoto-stage .kyoto-z-puck { z-index: 18; }
 .kyoto-stage .kyoto-z-cards,
 .kyoto-stage .kyoto-z-staged { z-index: 19; }
-.kyoto-stage .kyoto-z-win { z-index: 22; }
+.kyoto-stage .kyoto-z-stool:has(.kyoto-seat.is-active) { z-index: 20; }
 .kyoto-stage .kyoto-z-plaque { z-index: 23; }
 .kyoto-stage .kyoto-z-shown,
 .kyoto-stage .kyoto-z-hero-cards { z-index: 28; }
@@ -81,10 +66,10 @@
 .kyoto-stage .kyoto-z-fold-hint,
 .kyoto-stage .kyoto-drag-ghost,
 .kyoto-stage .kyoto-pause,
+.kyoto-stage .kyoto-z-pause,
 .kyoto-stage .kyoto-slot-overlay,
 .kyoto-stage .m-z-sticker-btn { z-index: 30; }
 .kyoto-stage .kyoto-emoji { z-index: 32; }
-.kyoto-stage .kyoto-z-win-plus { z-index: 36; }
 .kyoto-stage .kyoto-z-peek { z-index: 42; }
 .kyoto-stage .kyoto-z-tomato-btn,
 .kyoto-stage .kyoto-z-reveal { z-index: 44; }
@@ -110,20 +95,27 @@
   display: block;
   width: 100%;
   height: auto;
-  filter: drop-shadow(0 28px 46px rgba(0, 0, 0, 0.77)) drop-shadow(0 6px 12px rgba(0, 0, 0, 0.55));
+  filter: drop-shadow(var(--shadow-table));
 }
-.kyoto-stage .kyoto-felt-watermark {
+/* The own hand has won: the rim of the table turns green once, softly (opacity only). */
+.kyoto-stage .kyoto-table-jade {
   position: absolute;
-  left: 50%;
-  top: 49%;
-  width: 15%;
-  transform: translate(-50%, -50%);
-  opacity: 0.065;
-  mix-blend-mode: soft-light;
+  left: 4.6%;
+  right: 4.6%;
+  top: 9.6%;
+  bottom: 9.6%;
+  border-radius: 100vmax;
+  box-shadow: inset 0 0 calc(34 * var(--s)) calc(4 * var(--s)) color-mix(in srgb, var(--good) 62%, transparent);
+  opacity: 0;
+  animation: kyoto-win-light var(--dur-roll) var(--ease-glide) both;
   pointer-events: none;
 }
+@keyframes kyoto-win-light {
+  0%, 100% { opacity: 0; }
+  30% { opacity: 1; }
+}
 
-/* ---------- Board slots ---------- */
+/* ---------- Board places ---------- */
 .kyoto-stage .kyoto-board {
   position: absolute;
   transform: translate(-50%, -50%);
@@ -131,80 +123,51 @@
   align-items: center;
   pointer-events: none;
 }
+/* An empty place is a breath in the cloth, no frame. */
 .kyoto-stage .kyoto-card-slot {
   position: relative;
   width: var(--card-w);
   aspect-ratio: 140 / 196;
-  border-radius: var(--radius-card);
-  border: 1px solid color-mix(in srgb, var(--wood-hinoki) 11%, transparent);
-  background: color-mix(in srgb, var(--shade) 20%, transparent);
-  box-shadow: inset 0 1px 4px rgba(0, 0, 0, 0.23);
+  border-radius: var(--card-corner);
+  background: color-mix(in srgb, var(--ground-edge) 15%, transparent);
 }
 /* Absolute: a card that is leaving never pushes the next one out of its slot. */
 .kyoto-stage .kyoto-slot-card { position: absolute; inset: 0; }
 .kyoto-stage .kyoto-card-slot:has(.kyoto-pcard[data-hand-hl='feat']) { z-index: 2; }
-/* Under a card of the rabbit hunt the slot shows no frame of its own (cards.css). */
-.kyoto-stage .kyoto-card-slot.has-hunt { border-color: transparent; background: transparent; }
 
 /* ---------- Pot ---------- */
 .kyoto-stage .kyoto-pot-plate {
   position: absolute;
-  isolation: isolate;
   left: 0;
   top: 0;
   transform: translate(-50%, -50%);
   display: flex;
   align-items: baseline;
-  line-height: 1.15;
+  gap: calc(8 * var(--s));
+  line-height: var(--leading-flat);
   white-space: nowrap;
-  gap: calc(7 * var(--s));
-  padding: calc(8 * var(--s)) calc(20 * var(--s));
-  background: radial-gradient(closest-side, color-mix(in srgb, var(--shade) 42%, transparent), transparent);
-  border: none;
-  border-radius: 0;
-  text-shadow: var(--text-shadow-strong);
 }
-/* Street sweep landed: the plate lights up once, softly (opacity-only light layer). */
-.kyoto-stage .kyoto-pot-glint {
-  position: absolute;
-  z-index: -1;
-  border-radius: inherit;
-  opacity: 0;
-  animation: kyoto-pot-glint 760ms var(--ease-glide) both;
-  pointer-events: none;
-  inset: 0;
-  border: none;
-  background: radial-gradient(closest-side, var(--ivory-16), transparent);
-}
-@keyframes kyoto-pot-glint {
-  0% { opacity: 0; }
-  30% { opacity: 1; }
-  100% { opacity: 0; }
-}
-.kyoto-stage .kyoto-pot-label {
-  letter-spacing: 0;
-  font-family: var(--font-ui);
-  font-size: clamp(9px, calc(12 * var(--s)), max(14px, 0.729cqw));
-  font-weight: 500;
-  color: color-mix(in srgb, var(--ink-soft) 76%, transparent);
-}
+.kyoto-stage .kyoto-pot-label { font-family: var(--font-ui); font-size: var(--pot-word); font-weight: var(--weight-strong); color: var(--mist); }
 .kyoto-stage .kyoto-pot-value {
-  font-family: var(--font-mono);
-  font-variant-numeric: tabular-nums;
-  font-size: clamp(10px, calc(13.5 * var(--s)), max(16px, 0.833cqw));
-  font-weight: 600;
-  color: var(--white);
+  font-family: var(--font-display);
+  font-size: var(--pot-type);
+  font-weight: var(--weight-display);
+  letter-spacing: var(--tracking-display);
+  color: var(--ivory);
 }
-@container (max-width: 760px) {
-  /* Small table: bets on both sides leave no room for the word beside a long number. */
-  .kyoto-stage .kyoto-pot-plate.is-crowded .kyoto-pot-label { display: none; }
+/* The bets of a street have arrived: the number takes them in, one short pop. */
+.kyoto-stage .kyoto-pot-value.has-grown { animation: kyoto-pot-grow var(--dur-move) var(--ease-out); }
+@keyframes kyoto-pot-grow {
+  from { transform: scale(1.12); }
 }
+.kyoto-stage .kyoto-pot-value .kyoto-unit { font-family: var(--font-ui); font-size: 0.55em; }
+/* Bets on both sides leave no room for the word beside a long number. */
+.kyoto-stage .kyoto-pot-plate.is-crowded .kyoto-pot-label { display: none; }
 @media (prefers-reduced-motion: reduce) {
-  .kyoto-stage .kyoto-pot-glint { animation: none; display: none; }
+  .kyoto-stage .kyoto-pot-value.has-grown { animation: none; }
 }
 
 /* ---------- Chips (2.5D clay) ---------- */
-.kyoto-stage .kyoto-unit { font-family: var(--font-ui); font-size: 0.7em; font-weight: 600; margin-left: 0.2em; letter-spacing: 0.01em; }
 .kyoto-stage .kyoto-chip-cluster {
   --chip: calc(23 * var(--s)); /* one size in stack, bet and pot: a chip never grows or shrinks on its way */
   position: absolute;
@@ -214,6 +177,9 @@
   height: 0;
   pointer-events: none;
 }
+/* A folded player's stack steps back with the seat. */
+.kyoto-stage .kyoto-z-stack > .kyoto-chip-cluster { transition: opacity var(--dur-enter) var(--ease-out); }
+.kyoto-stage .kyoto-z-stack.is-folded > .kyoto-chip-cluster { opacity: 0.5; }
 .kyoto-stage .kyoto-chip-col {
   position: absolute;
   left: calc(var(--ox) * var(--s));
@@ -222,12 +188,12 @@
   height: 0;
 }
 /* A new colour joins a lying pile: the columns make room while the arriving chips fade into them. */
-.kyoto-stage .pt-at .kyoto-chip-cluster:not(.is-hero) > .kyoto-chip-col { transition: left var(--dur-base) var(--ease-glide), top var(--dur-base) var(--ease-glide); }
+.kyoto-stage .pt-at .kyoto-chip-cluster:not(.is-hero) > .kyoto-chip-col { transition: left var(--dur-snap) var(--ease-glide), top var(--dur-snap) var(--ease-glide); }
 @media (prefers-reduced-motion: reduce) {
   .kyoto-stage .pt-at .kyoto-chip-cluster:not(.is-hero) > .kyoto-chip-col { transition: none; }
 }
 /* Chips staged one by one appear softly on the staged pile. */
-.kyoto-stage .kyoto-chip-cluster.is-staged .kyoto-chip-disc { animation: kyoto-chip-in 160ms ease-out; }
+.kyoto-stage .kyoto-chip-cluster.is-staged .kyoto-chip-disc { animation: kyoto-chip-in var(--dur-release) var(--ease-out); }
 @keyframes kyoto-chip-in { from { opacity: 0; } }
 /* Soft ground shadow under each column: the profile of a disc of chip size blurred by 3s, written as a gradient.
    No filter and no blend mode, so a moving pile is one plain picture for the browser. */
@@ -240,13 +206,13 @@
   translate: -50% -50%;
   background: radial-gradient(
     circle closest-side,
-    rgba(0, 0, 0, 0.578) calc(100% - 18 * var(--s)),
-    rgba(0, 0, 0, 0.54) calc(100% - 14 * var(--s)),
-    rgba(0, 0, 0, 0.465) calc(100% - 12 * var(--s)),
-    rgba(0, 0, 0, 0.335) calc(100% - 10 * var(--s)),
-    rgba(0, 0, 0, 0.187) calc(100% - 8 * var(--s)),
-    rgba(0, 0, 0, 0.077) calc(100% - 6 * var(--s)),
-    rgba(0, 0, 0, 0.022) calc(100% - 4 * var(--s)),
+    rgba(0, 0, 0, 0.44) calc(100% - 18 * var(--s)),
+    rgba(0, 0, 0, 0.41) calc(100% - 14 * var(--s)),
+    rgba(0, 0, 0, 0.35) calc(100% - 12 * var(--s)),
+    rgba(0, 0, 0, 0.25) calc(100% - 10 * var(--s)),
+    rgba(0, 0, 0, 0.14) calc(100% - 8 * var(--s)),
+    rgba(0, 0, 0, 0.06) calc(100% - 6 * var(--s)),
+    rgba(0, 0, 0, 0.02) calc(100% - 4 * var(--s)),
     rgba(0, 0, 0, 0) 100%
   );
 }
@@ -259,10 +225,7 @@
   height: var(--chip);
   translate: -50% -50%;
   border-radius: 50%;
-  box-shadow:
-    0 calc(2.3 * var(--s)) 0 var(--edge),
-    0 calc(2.9 * var(--s)) 0 var(--edge-shadow),
-    0 calc(3 * var(--s)) calc(4 * var(--s)) rgba(0, 0, 0, 0.45);
+  box-shadow: 0 calc(2.3 * var(--s)) 0 var(--edge), 0 calc(2.9 * var(--s)) 0 var(--edge-shadow);
 }
 .kyoto-stage .kyoto-chip-disc img { display: block; width: 100%; height: 100%; border-radius: 50%; }
 
@@ -270,93 +233,27 @@
 .kyoto-stage .kyoto-chip-cluster.is-hero { --hit-h: max(36px, calc(var(--chip) + 30 * var(--s))); }
 
 /* ---------- Bets and chip flights ---------- */
-
+/* The amount stands on the cloth itself. */
 .kyoto-stage .kyoto-bet-amount {
   position: absolute;
   left: 0;
-  top: calc(16 * var(--s));
+  top: var(--bet-drop);
   transform: translateX(-50%);
-  font-family: var(--font-mono);
+  font-family: var(--font-ui);
   font-variant-numeric: tabular-nums;
-  font-size: clamp(8px, calc(11 * var(--s)), 14px);
-  font-weight: 500;
-  line-height: 1.3;
-  color: var(--washi-ivory);
-  background: color-mix(in srgb, var(--surface-0) 87%, transparent);
-  border: 1px solid var(--line);
-  border-radius: var(--radius-tag);
-  padding: 0 calc(6 * var(--s));
+  font-size: var(--bet-type);
+  font-weight: var(--weight-key);
+  line-height: var(--leading-title);
+  color: var(--ivory);
   white-space: nowrap;
 }
-.kyoto-stage .kyoto-flight { position: absolute; width: 0; height: 0; pointer-events: none; will-change: transform; }
-/* Chips on their way to or from the pot pass below the community cards, never over a card index. */
-.kyoto-stage .kyoto-flight.is-under {
-}
+.kyoto-stage .kyoto-bet-amount.is-long { font-stretch: var(--narrow); letter-spacing: -0.02em; }
 .kyoto-stage .kyoto-bet-amount.is-side {
-  left: calc(25 * var(--s));
+  left: calc(26 * var(--s));
   top: 0;
   transform: translateY(-50%);
 }
-
-/* ---------- Win ---------- */
-
-/* Hero won: big net "+N", light jade washi on a dark depth shadow (mono, tabular). */
-.kyoto-stage .kyoto-win-plus {
-  position: absolute;
-  left: 0;
-  top: 0;
-  translate: -50% -50%;
-  white-space: nowrap;
-  font-family: var(--font-mono);
-  font-variant-numeric: tabular-nums;
-  font-size: clamp(34px, 4vw, 56px);
-  font-weight: 700;
-  line-height: 1;
-  letter-spacing: -0.01em;
-  color: var(--glow-win-bright);
-  text-shadow: 0 1px 0 color-mix(in srgb, var(--shade) 90%, transparent), 0 3px 6px color-mix(in srgb, var(--shade) 86%, transparent), 0 10px 26px color-mix(in srgb, var(--shade) 70%, transparent);
-  pointer-events: none;
-}
-.kyoto-stage .kyoto-win-plus .kyoto-unit { font-size: 0.5em; letter-spacing: 0.01em; }
-/* Hero won: a brief jade shimmer along the inner rim of the table (500ms, opacity only). */
-.kyoto-stage .kyoto-table-jade {
-  position: absolute;
-  left: 4.6%;
-  right: 4.6%;
-  top: 9.6%;
-  bottom: 9.6%;
-  border-radius: 100vmax;
-  box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--glow-win-bright) 55%, transparent), inset 0 0 calc(26 * var(--s)) color-mix(in srgb, var(--glow-win) 32%, transparent);
-  opacity: 0;
-  animation: kyoto-jade-shimmer 900ms ease-in-out both;
-  pointer-events: none;
-}
-@keyframes kyoto-jade-shimmer {
-  0% { opacity: 0; }
-  30% { opacity: 0.92; }
-  100% { opacity: 0; }
-}
-
-.kyoto-stage .kyoto-win {
-  position: absolute;
-  left: 0;
-  top: 0;
-  translate: -50% -50%;
-  padding: calc(3 * var(--s)) calc(9 * var(--s));
-  white-space: nowrap;
-  font-family: var(--font-mono);
-  font-variant-numeric: tabular-nums;
-  font-size: clamp(9px, calc(13 * var(--s)), max(17px, 0.885cqw));
-  font-weight: 600;
-  color: var(--washi-ivory);
-  background: var(--plate);
-  border: 1px solid var(--line-strong);
-  border-radius: var(--radius-ui);
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .kyoto-stage .kyoto-table-jade { animation-timing-function: steps(1, end); }
-}
+.kyoto-stage .kyoto-flight { position: absolute; width: 0; height: 0; pointer-events: none; will-change: transform; }
 
 /* ---------- Betting with the own chips (HeroChipBetting) ---------- */
 .kyoto-stage .kyoto-hero-col {
@@ -369,7 +266,7 @@
   margin: 0;
   padding: 0;
   border: 0;
-  border-radius: var(--radius-ui);
+  border-radius: var(--radius-tag);
   background: transparent;
   color: inherit;
   font: inherit;
@@ -379,27 +276,28 @@
 .kyoto-stage .kyoto-hero-col > .kyoto-chip-col { left: 50%; top: calc(100% - var(--chip) / 2 - 6px); }
 .kyoto-stage .kyoto-chip-cluster.is-live .kyoto-hero-col { pointer-events: auto; cursor: grab; touch-action: none; }
 .kyoto-stage .kyoto-chip-cluster.is-live .kyoto-hero-col:active { cursor: grabbing; }
-.kyoto-stage .kyoto-hero-col .kyoto-chip-disc:last-child { transition: transform var(--dur-fast) var(--ease-glide); }
+.kyoto-stage .kyoto-hero-col .kyoto-chip-disc:last-child { transition: transform var(--dur-snap) var(--ease-out); }
+/* The value of a chip, under its column */
 .kyoto-stage .kyoto-hero-col-val {
   position: absolute;
   left: 50%;
-  top: calc(100% - 3px);
+  top: calc(100% - 2px);
   translate: -50% 0;
-  padding: 0 3px;
-  background: var(--plate);
+  padding: 0.1em 0.4em;
   border-radius: var(--radius-tag);
-  font-family: var(--font-mono);
+  background: var(--ivory);
+  font-family: var(--font-ui);
   font-variant-numeric: tabular-nums;
-  font-size: var(--text-10);
-  font-weight: 500;
-  line-height: 13px;
-  color: var(--wood-hinoki);
+  font-size: var(--text-11);
+  font-weight: var(--weight-key);
+  line-height: var(--leading-title);
+  color: var(--ink);
   white-space: nowrap;
   opacity: 0;
-  transition: opacity var(--dur-fast) ease;
+  transition: opacity var(--dur-snap) var(--ease-out);
   pointer-events: none;
 }
-.kyoto-stage .kyoto-chip-cluster.is-live .kyoto-hero-col:focus-visible { outline: 1px solid var(--washi-ivory); outline-offset: 1px; }
+.kyoto-stage .kyoto-chip-cluster.is-live .kyoto-hero-col:focus-visible { outline: 2px solid var(--focus); outline-offset: 1px; }
 .kyoto-stage .kyoto-chip-cluster.is-live .kyoto-hero-col:focus-visible .kyoto-chip-disc:last-child { transform: translateY(-3px); }
 .kyoto-stage .kyoto-chip-cluster.is-live .kyoto-hero-col:focus-visible .kyoto-hero-col-val { opacity: 1; }
 
@@ -414,18 +312,18 @@
   margin: 0;
   padding: 0;
   border: 0;
-  border-radius: var(--radius-ui);
+  border-radius: var(--radius-tag);
   background: transparent;
   pointer-events: auto;
   cursor: grab;
   touch-action: none;
   -webkit-tap-highlight-color: transparent;
-  transition: opacity var(--dur-fast) ease;
+  transition: opacity var(--dur-snap) var(--ease-out);
 }
 .kyoto-stage .kyoto-staged-pile > .kyoto-chip-cluster { left: 50%; top: 60%; }
 .kyoto-stage .kyoto-staged-pile.is-lifted { opacity: 0; }
-.kyoto-stage .kyoto-staged-pile:focus-visible { outline: 1px solid var(--washi-ivory); outline-offset: 2px; }
-/* "− Betrag +" bar directly above the staged pile. */
+.kyoto-stage .kyoto-staged-pile:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+/* "− Betrag +" directly above the staged pile. */
 .kyoto-stage .kyoto-slot-stage-bar {
   position: absolute;
   left: 0;
@@ -435,62 +333,64 @@
 }
 .kyoto-stage .kyoto-slot-stage-bar > * { pointer-events: auto; }
 
-/* Magnetic drop zone: the hinoki betting line lifts calmly (hinoki for call / bet, vermilion for raise / all-in). */
+/* The drop zone: chips over the cloth light up the betting line, ivory for a call or bet, yellow for a raise. */
 .kyoto-stage .kyoto-bet-zone { position: absolute; z-index: 3; pointer-events: none; }
 .kyoto-stage .kyoto-bet-zone svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
 .kyoto-stage .kyoto-bet-zone rect {
   fill: none;
-  stroke-width: max(1.5px, calc(2.6 * var(--s)));
+  stroke-width: max(2px, calc(4 * var(--s)));
   opacity: 0;
-  transition: opacity var(--dur-base) var(--ease-glide);
+  transition: opacity var(--dur-snap) var(--ease-out);
 }
-.kyoto-stage .kyoto-bet-zone-calm { stroke: color-mix(in srgb, var(--wood-hinoki) 58%, transparent); }
-.kyoto-stage .kyoto-bet-zone-raise { stroke: color-mix(in srgb, var(--accent-vermilion) 68%, transparent); }
+.kyoto-stage .kyoto-bet-zone-calm { stroke: var(--ivory); }
+.kyoto-stage .kyoto-bet-zone-raise { stroke: var(--now); }
 .kyoto-stage .kyoto-bet-zone.is-over.is-calm .kyoto-bet-zone-calm,
 .kyoto-stage .kyoto-bet-zone.is-over.is-raise .kyoto-bet-zone-raise { opacity: 1; }
-.kyoto-stage .kyoto-drop-plaque {
+/* What letting go would do ("Raise 120", "Fold") */
+.kyoto-stage .kyoto-drop-plaque,
+.kyoto-stage .kyoto-fold-hint {
   position: absolute;
   left: 0;
   top: 0;
   translate: -50% -50%;
-  padding: calc(4 * var(--s)) calc(12 * var(--s));
-  background: var(--plate);
-  border: 1px solid var(--line-strong);
-  border-radius: var(--radius-ui);
+  padding: 0.3em 0.8em;
+  border-radius: var(--radius-tag);
+  background: var(--ivory);
   font-family: var(--font-ui);
   font-variant-numeric: tabular-nums;
-  font-size: clamp(10px, calc(13 * var(--s)), max(15px, 0.781cqw));
-  font-weight: 600;
-  letter-spacing: 0;
-  line-height: 1.3;
-  color: var(--washi-ivory);
+  font-size: max(13px, calc(17 * var(--s)));
+  font-weight: var(--weight-key);
+  line-height: var(--leading-title);
+  color: var(--ink);
   white-space: nowrap;
   opacity: 0;
-  transition: opacity var(--dur-base) var(--ease-glide);
+  transition: opacity var(--dur-snap) var(--ease-out);
   pointer-events: none;
 }
 .kyoto-stage .kyoto-drop-plaque:empty { display: none; }
-.kyoto-stage .kyoto-drop-plaque.is-on { opacity: 1; }
-.kyoto-stage .kyoto-drop-plaque.is-raise { border-left: 2px solid var(--accent-vermilion); }
+.kyoto-stage .kyoto-drop-plaque.is-raise { background: var(--now); }
+.kyoto-stage .kyoto-drop-plaque.is-on,
+.kyoto-stage .kyoto-fold-hint.is-on { opacity: 1; }
 
 /* Floating chips under the pointer (2.5D lift: slightly larger, shadow drops away). */
 .kyoto-stage .kyoto-drag-ghost { position: absolute; left: 0; top: 0; width: 0; height: 0; pointer-events: none; }
-.kyoto-stage .kyoto-drag-lift { position: absolute; left: 0; top: 0; width: 0; height: 0; transition: transform var(--dur-base) var(--ease-glide); }
+.kyoto-stage .kyoto-drag-lift { position: absolute; left: 0; top: 0; width: 0; height: 0; transition: transform var(--dur-snap) var(--ease-glide); }
 .kyoto-stage .kyoto-drag-lift.is-lifted { transform: translateY(calc(-3 * var(--s))) scale(1.06); }
 .kyoto-stage .kyoto-drag-lift.is-lifted.is-landing { transform: none; }
-.kyoto-stage .kyoto-drag-lift .kyoto-chip-ground { transition: transform var(--dur-base) var(--ease-glide), opacity var(--dur-base) ease; }
+.kyoto-stage .kyoto-drag-lift .kyoto-chip-ground { transition: transform var(--dur-snap) var(--ease-glide), opacity var(--dur-snap) var(--ease-glide); }
 .kyoto-stage .kyoto-drag-lift.is-lifted:not(.is-landing) .kyoto-chip-ground { transform: translateY(calc(5 * var(--s))) scale(1.18); opacity: 0.7; }
 @media (hover: hover) {
   .kyoto-stage .kyoto-chip-cluster.is-live .kyoto-hero-col:hover .kyoto-chip-disc:last-child { transform: translateY(-3px); }
   .kyoto-stage .kyoto-chip-cluster.is-live .kyoto-hero-col:hover .kyoto-hero-col-val { opacity: 1; }
 }
 @media (prefers-reduced-motion: reduce) {
-  /* No lift, no glide: chips are placed instantly; the drop-zone light only switches. */
+  /* No lift, no glide: chips are placed instantly; the drop zone only switches. */
   .kyoto-stage .kyoto-chip-cluster.is-live .kyoto-hero-col:is(:hover, :focus-visible) .kyoto-chip-disc:last-child { transition: none; transform: none; }
   .kyoto-stage .kyoto-drag-lift,
   .kyoto-stage .kyoto-drag-lift .kyoto-chip-ground,
   .kyoto-stage .kyoto-bet-zone rect,
   .kyoto-stage .kyoto-drop-plaque,
+  .kyoto-stage .kyoto-fold-hint,
   .kyoto-stage .kyoto-staged-pile { transition: none; }
 }
 
@@ -498,14 +398,15 @@
 .kyoto-stage .kyoto-pause {
   position: absolute;
   transform: translate(-50%, -50%);
-  padding: calc(6 * var(--s)) calc(14 * var(--s));
+  padding: 0.4em 1em;
+  border-radius: var(--radius-stone);
+  background: var(--ground-deep);
+  font-family: var(--font-ui);
+  font-size: max(13px, calc(15 * var(--s)));
+  font-weight: var(--weight-strong);
+  line-height: var(--leading-title);
+  color: var(--text);
   white-space: nowrap;
-  font-size: clamp(9px, calc(12 * var(--s)), max(15px, 0.781cqw));
-  letter-spacing: 0.01em;
-  color: var(--washi-ivory);
-  background: var(--plate);
-  border: 1px solid var(--line-strong);
-  border-radius: var(--radius-ui);
   pointer-events: none;
 }
 .kyoto-stage .kyoto-slot-overlay {

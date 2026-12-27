@@ -1,20 +1,18 @@
 import { useCallback, useEffect, useEffectEvent, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode, type RefObject } from 'react';
 import { motion } from 'framer-motion';
 import { useTableArt } from '../../hooks/useTableArt';
-import { useReducedMotion } from '../../hooks/useReducedMotion';
 import type { CardCode, PublicTableState } from '../../../shared/types/protocol';
-import { EMBLEM_SRC } from '../../../shared/config/assets';
 import { stickerById } from '../../../shared/cosmetics/loadout';
 import type { EmojiEvent, TomatoEvent } from '../../hooks/useRoomConnection';
 import { fmtOnTable } from '../../../shared/utils/format';
 import { potDetail, potWord } from '../../utils/potLine';
 import { tabledCardMask, visibleCardMask } from '../common/game';
-import BetTag, { AmountText } from './BetTag';
+import BetTag from './BetTag';
 import BoardSlots from './BoardSlots';
 import { useDealLead } from '../../config/cardMotion';
 import { useBoardLead, useSeatActionEvents, type SeatActionEvent } from '../../hooks/useSeatActionEvents';
 import { betSeed, buildHeroRow, buildStackPile, pileColumns, tableChips } from '../../utils/chipBreakdown';
-import ChipFlightLayer, { EASE_GLIDE, WIN_LABEL_MS, betPileMax, useChipFlights } from './ChipFlightLayer';
+import ChipFlightLayer, { betPileMax, useChipFlights } from './ChipFlightLayer';
 import ChipStack from './ChipStack';
 import { EmptySeat } from './EmptySeat';
 import { HandHighlightProvider } from './handHighlightContext';
@@ -31,11 +29,10 @@ import { heroHandOf, heroMuckKey, heroMuckLanded, keepOnlyHeroHand, markHeroMuck
 import { nextMuckedHand, shouldShowMuck, type MuckedHand } from '../../utils/dragFold';
 import WinPlus from './WinPlus';
 import TomatoThrowOverlay from './TomatoThrowOverlay';
-import { COMMUNITY, FOLD_HINT, OVERLAY_ANCHOR, PAUSE_ANCHOR, STAGE_H_CQW, TABLE_FRAME, TOMATO_BUTTON, WIN_PLUS, centerFor, layoutFor, offsetCqw, slotFor } from './layout';
+import { COMMUNITY, FOLD_HINT, OVERLAY_ANCHOR, PAUSE_ANCHOR, STAGE_H_CQW, TABLE_FRAME, TOMATO_BUTTON, centerFor, layoutFor, offsetCqw, slotFor } from './layout';
 import PotCluster from './PotCluster';
 import Seat from './Seat';
 import SeatActionCallout from './SeatActionCallout';
-import SeatFloorLight from './SeatFloorLight';
 import WinningHandName from './WinningHandName';
 import { boxAt } from '../../utils/handNamePlace';
 import { computeShowdown, lookFor } from './showdown';
@@ -51,6 +48,16 @@ function calloutSide(stool: { x: number; y: number }, isMe: boolean): 'above' | 
   if (stool.y > 62) return 'below';
   return 'above';
 }
+
+/** The gain of a hand stands where the callout stood. In the bottom row it stands on the outer side of the stool: below it lies
+ *  the ranking. A phone on its side has no ranking and no room at the sides. */
+function winSide(stool: { x: number; y: number }, compact: boolean): 'above' | 'below' | 'left' | 'right' {
+  const side = calloutSide(stool, false);
+  return side !== 'below' || compact ? side : stool.x < 50 ? 'left' : 'right';
+}
+
+/** Is this the seat at the top centre, right under the status line? */
+const underStatusLine = (stool: { x: number; y: number }): boolean => calloutSide(stool, false) === 'right';
 
 /** Stage narrower than this (phone landscape): 3 hero columns so every hit target keeps its width. */
 const COMPACT_STAGE_PX = 760;
@@ -137,7 +144,6 @@ export default function TableStage({
 }: TableStageProps) {
   const stageRef = useRef<HTMLDivElement>(null);
   const betDraft = useBetDraft();
-  const reduce = useReducedMotion();
   const table = useTableArt(state.config.tableSkinId);
   const n = Math.min(9, Math.max(2, state.config.maxSeats));
   const slots = layoutFor(n);
@@ -146,7 +152,7 @@ export default function TableStage({
   const bb = state.config.bigBlind;
   const live = state.street !== 'waiting' && state.street !== 'showdown';
   const settled = !live;
-  const winners = settled && state.lastHandLog?.handId === state.handId ? state.lastHandLog.winners : [];
+  const winners = state.lastHandLog?.handId === state.handId ? state.lastHandLog.winners : [];
   const fmt = (v: number) => fmtOnTable(v, bb, showBB);
   const slotOf = (seatIndex: number) => slots[slotFor(seatIndex, hero, n)];
 
@@ -281,7 +287,6 @@ export default function TableStage({
       <div className="kyoto-stage" data-room-table ref={stageRef}>
         <div className="kyoto-table-wrap" style={{ left: pct(TABLE_FRAME.centerX), top: pct(TABLE_FRAME.centerY), width: pct(TABLE_FRAME.widthPct) }}>
           <img className="kyoto-table-img" src={table.art.full} onError={table.onError} alt="" draggable={false} />
-          <img className="kyoto-felt-watermark" src={EMBLEM_SRC} alt="" draggable={false} />
           {heroWinLabel && <span key={`rim-${heroWinLabel.id}`} className="kyoto-table-jade" aria-hidden />}
         </div>
 
@@ -355,18 +360,6 @@ export default function TableStage({
         const shownStack = stackHold[seat.seatIndex] ?? seat.stack;
         return (
           <div key={seat.playerId || `seat-${seatIndex}`}>
-            {/* Andon floor light under the stool (above basalt + table rim, below everything else) */}
-            <div className="pt-at kyoto-z-floor-light" style={at(slot.stool)}>
-              <SeatFloorLight
-                active={isActive}
-                hero={isMe}
-                timerSec={state.turnTotalSec ?? state.config.turnTimerSec}
-                deadlineTs={isActive ? state.turnDeadlineTs : null}
-                allin={seat.status === 'allin' && !handOver}
-                fx={fx}
-              />
-            </div>
-
             {/* Player stack on the felt edge (hero: interactive betting columns + staged pile) */}
             {isMe && (
               <HeroChipBetting
@@ -381,7 +374,7 @@ export default function TableStage({
               />
             )}
             {!isMe && shownStack > 0 && (
-              <div className="pt-at kyoto-z-stack" style={at(slot.stackChips)}>
+              <div className={`pt-at kyoto-z-stack${folded ? ' is-folded' : ''}`} style={at(slot.stackChips)}>
                 <ChipStack variant="playerStack" columns={buildStackPile(shownStack, chipSet, seat.seatIndex)} skin={seat.chips} />
               </div>
             )}
@@ -455,6 +448,7 @@ export default function TableStage({
                 stickerOpen={isMe && stickerOpen}
                 fx={fx}
                 handOver={handOver}
+                clockBelow={!isMe && underStatusLine(slot.stool)}
                 onTakeOver={
                   mySeatIndex === null && seat.isBot && !seat.reservedForPlayerId && state.config.mode !== 'competitive'
                     ? () => onEmptySeat?.(seat.seatIndex)
@@ -463,14 +457,19 @@ export default function TableStage({
               />
             </div>
 
-            {/* Frameless WIN / action callout right above the stool (one per seat, above every table layer) */}
+            {/* The tag with the last action (one per seat, above every table layer), and what a hand has brought */}
             <div className="pt-at kyoto-z-callout" style={at(slot.stool)}>
               <SeatActionCallout
                 seatIndex={seat.seatIndex}
                 handId={state.handId}
                 events={fx}
+                bet={shownBet}
+                fmt={fmt}
                 side={calloutSide(slot.stool, isMe)}
               />
+              <div className={`kyoto-win-at is-${isMe ? 'own' : winSide(slot.stool, compactRow)}`}>
+                <WinPlus text={label ? fmt(label.net) : null} own={isMe} />
+              </div>
             </div>
 
             {/* Tomato target ring over every other occupied stool while the hero aims */}
@@ -498,24 +497,6 @@ export default function TableStage({
                 <BetTag text={fmt(shownBet)} side={!!slot.betCompact} />
               </div>
             )}
-
-            {/* Win label: a calm "+N" rising above the winner's stack */}
-            {label && !isMe && (
-              <div className="pt-at kyoto-z-win" style={at(slot.stackChips)}>
-                <motion.span
-                  className="kyoto-win tabular-nums"
-                  data-qa="win-amount"
-                  initial={{ opacity: 0, y: '-1.2cqw' }}
-                  animate={{
-                    opacity: [0, 1, 1, 0],
-                    y: reduce ? ['-2.6cqw', '-2.6cqw', '-2.6cqw', '-2.6cqw'] : ['-1.2cqw', '-2.6cqw', '-2.9cqw', '-3.2cqw'],
-                  }}
-                  transition={{ duration: WIN_LABEL_MS / 1000, times: [0, 0.3, 0.82, 1], ease: EASE_GLIDE }}
-                >
-                  +<AmountText text={fmt(label.net)} />
-                </motion.span>
-              </div>
-            )}
           </div>
         );
       })}
@@ -535,13 +516,6 @@ export default function TableStage({
       )}
 
       <ChipFlightLayer flights={flights} onDone={removeFlight} />
-
-      {/* Hero won: big net "+N" on the table axis (jade washi, mono, 1.8s) */}
-      {heroWinLabel && (
-        <div className="pt-at kyoto-z-win-plus" key={`plus-${heroWinLabel.id}`} style={at(WIN_PLUS)}>
-          <WinPlus text={fmt(heroWinLabel.net)} />
-        </div>
-      )}
 
       {/* Hero's own folded cards: small, face down, private hover peek */}
       {showMuck && muckedHeroHand && <MuckPeek key={`muck-${muckedHeroHand.handId}`} cards={muckedHeroHand.cards} settled={settledHand === muckedHeroHand.handId} />}

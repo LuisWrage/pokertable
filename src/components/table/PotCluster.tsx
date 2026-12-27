@@ -13,18 +13,18 @@ interface Props {
   pile: ChipColumn[];
   /** Chip set of whoever put in the most. */
   skin: ChipSkinId | undefined;
-  /** Changes each time a street sweep lands: the plate lights up once, softly. */
+  /** Changes each time a street sweep lands: the number takes the bets in with one short pop. */
   pulseKey: number;
   /** "Pot" or "3 Pots" (utils/potLine.ts). */
   word: string;
   text: string;
   /** What each pot holds. */
   detail?: string;
-  /** Bets lie left or right of the line: on a small table a long amount then takes the room of the word. */
+  /** Bets lie left or right of the line: a long amount then takes the room of the word. */
   betsBeside: boolean;
 }
 
-/** Architectural pot plate (hairline, 2px corners) plus the collected-pot clay chips. */
+/** The largest number on the cloth, below the chips collected in the middle. */
 export default function PotCluster({ center, potTotal, pile, skin, pulseKey, word, text, detail, betsBeside }: Props) {
   return (
     <>
@@ -36,7 +36,7 @@ export default function PotCluster({ center, potTotal, pile, skin, pulseKey, wor
         <AnimatePresence>
           {potTotal > 0 && (
             <motion.div
-              className={`kyoto-pot-plate ${betsBeside && text.length >= 6 ? 'is-crowded' : ''}`}
+              className={`kyoto-pot-plate ${betsBeside && text.length >= 7 ? 'is-crowded' : ''}`}
               data-qa="pot"
               title={detail}
               initial={{ opacity: 0 }}
@@ -44,9 +44,8 @@ export default function PotCluster({ center, potTotal, pile, skin, pulseKey, wor
               exit={{ opacity: 0 }}
               transition={{ duration: 0.2 }}
             >
-              {pulseKey > 0 && <span key={pulseKey} className="kyoto-pot-glint" aria-hidden />}
               <span className="kyoto-pot-label">{word}</span>
-              <span className="kyoto-pot-value tabular-nums">
+              <span key={pulseKey} className={`kyoto-pot-value tabular-nums${pulseKey > 0 ? ' has-grown' : ''}`}>
                 <AmountText text={text} />
               </span>
             </motion.div>

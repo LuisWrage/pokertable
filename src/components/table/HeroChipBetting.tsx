@@ -333,7 +333,7 @@ export default function HeroChipBetting({ seat, slot, stack, rowOf, columnPitch,
 
       {/* Hero stack: one grab handle per chip value */}
       {cols.length > 0 && (
-        <div className="pt-at kyoto-z-stack" style={at(slot.stackChips)}>
+        <div className={`pt-at kyoto-z-stack${seat.status === 'folded' ? ' is-folded' : ''}`} style={at(slot.stackChips)}>
           <div
             className={`kyoto-chip-cluster is-stack is-hero ${live ? 'is-live' : ''}`}
             style={{ '--pitch': `${columnPitch}px` } as VarStyle}

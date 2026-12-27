@@ -19,10 +19,13 @@ interface Props {
   side?: boolean;
 }
 
-/** Compact hairline amount readout hanging under a street-bet pile (rendered inside the bet anchor). */
+/** From this length on an amount takes narrow letters: neighbouring bets stand 44px apart on a small phone. */
+const LONG_AMOUNT = 6;
+
+/** The amount of a street bet, on the cloth below its pile (rendered inside the bet anchor). */
 export default function BetTag({ text, side = false }: Props) {
   return (
-    <span className={`kyoto-bet-amount tabular-nums${side ? ' is-side' : ''}`}>
+    <span className={`kyoto-bet-amount tabular-nums${side ? ' is-side' : ''}${text.length >= LONG_AMOUNT ? ' is-long' : ''}`}>
       <AmountText text={text} />
     </span>
   );

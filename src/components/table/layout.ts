@@ -59,11 +59,13 @@ export const PAUSE_ANCHOR: Pt = { x: file.centerPot.x, y: 56.6 };
 export const STAGE_H_CQW = 56.25;
 
 /**
- * Pot zone on one vertical axis: the collected clay chips stand centred between the board and the plate, the
- * plate sits centred below them. The chip pile's width never moves the pot number off the 50% axis.
+ * Pot zone on one vertical axis, in the 69px (at 1440) between the board and the betting line: the number, 22px high,
+ * keeps 8px from the line, the collected chips stand right above it and grow up to the board. The width of the pile
+ * never moves the number off the 50% axis.
  */
-const POT_CHIPS_DY = -2.3;
-const POT_PLATE_DY = 1.2;
+const POT_CHIPS_DY = -3.2;
+const POT_NUMBER_DY = 0.45;
+const POT_PILE = { columns: 5, perColumn: 4 };
 
 function seatCount(maxSeats: number): number {
   return Math.min(9, Math.max(2, maxSeats));
@@ -79,7 +81,8 @@ export function centerFor(_maxSeats?: number): CenterLayout {
   const c = file.centerPot;
   return {
     potChips: { x: c.x, y: c.y + POT_CHIPS_DY },
-    potPlaque: { x: c.x, y: c.y + POT_PLATE_DY },
+    potPlaque: { x: c.x, y: c.y + POT_NUMBER_DY },
+    potPileMax: POT_PILE,
   };
 }
 
@@ -124,9 +127,6 @@ export const MUCK_PILE: Pt = { x: 43.3, y: 67.4 };
 
 /** Private peek of the hero's muck: enlarged pair above the top edge of the board zone. */
 export const MUCK_PEEK: Pt = { x: 50, y: 30.6 };
-
-/** Big net "+N" when the hero wins a pot: centred on the table axis, where the pot stood. */
-export const WIN_PLUS: Pt = { x: 50, y: 58.2 };
 
 /** "FOLD" hint while the hero drags the hole cards into the centre. */
 export const FOLD_HINT: Pt = { x: file.centerPot.x, y: 55.9 };
