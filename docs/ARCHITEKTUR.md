@@ -175,7 +175,8 @@ Stände noch einmal bekommt (`shared/replay/handReplay.ts`). Abgespielt wird des
 - **Gespeichert** wird eine Hand erst, wenn jemand sie teilt (`worker/handShelf.ts`). Mitspieler heißen „Spieler 2“, nur
   Freunde stehen mit Namen da, und nur solange sie Freunde sind.
 - **Das Bild im Chat** setzt der Server aus fertigen Bausteinen zusammen (`worker/handPicture.ts`). Die Bausteine in
-  `public/assets/preview/` macht `scripts/build-hand-preview.mjs`.
+  `public/assets/preview/` macht `scripts/build-hand-preview.mjs`. Das Vorschaubild des Clubs (`public/og-share.jpg`), das ein Chat zu jedem
+  anderen Link zeigt, macht `scripts/build-share-picture.mjs` aus der laufenden Startseite.
 - **„Was hättest du getan?“** Wer die Hand eines anderen ansieht, wird an der größten Entscheidung gefragt
   (`shared/replay/decision.ts`). Die Antwort bleibt im Browser. Der Satz, wie die Hand ausging, steht erst am Ende da.
 
