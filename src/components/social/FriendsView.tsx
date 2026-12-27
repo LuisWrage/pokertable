@@ -28,7 +28,7 @@ interface Props {
 type OpenRow = (id: string, who: PlayerRef, name: string, from: Element) => void;
 
 /** "Gold, 1.180 RP" */
-const leagueText = ({ rp, league }: Pick<Friend, 'rp' | 'league'>) => (league ? `${getRank(league).name}, ${fmtInt(rp ?? 0)} RP` : 'Noch ohne Rang');
+const leagueText = ({ rp, league }: Pick<Friend, 'rp' | 'league'>) => (league ? `${getRank(league).name}, ${fmtInt(rp ?? 0)} RP` : 'Noch ohne Liga');
 
 interface RowProps extends Pick<Friend, 'id' | 'name' | 'rp' | 'league'> {
   /** What they are up to. */
@@ -166,7 +166,7 @@ export default function FriendsView({ navigate, onOpenPlayer, onRanking }: Props
       <div className={`friends-body${friends.length > 0 || party ? ' has-party' : ''}`}>
         <div className="friends-list">
           {!ready && (
-            <div role="status" aria-label="Freunde laden">
+            <div role="status" aria-label="Freunde werden geladen">
               <SkeletonRows rows={5} action />
             </div>
           )}
@@ -180,7 +180,7 @@ export default function FriendsView({ navigate, onOpenPlayer, onRanking }: Props
                 </Button>
               }
             >
-              Tippe am Tisch oder in der Rangliste auf einen Namen. Dort siehst du die Zahlen und kannst dich anfreunden.
+              Tippe am Tisch oder in der Rangliste auf einen Namen und frag, ob ihr Freunde sein wollt.
             </EmptyState>
           )}
           {waiting && (
@@ -195,7 +195,7 @@ export default function FriendsView({ navigate, onOpenPlayer, onRanking }: Props
             </Group>
           )}
           {asked.length > 0 && (
-            <Group title="Von dir gefragt">
+            <Group title="Deine Anfragen">
               {asked.map((r) => (
                 <Row key={r.id} id={r.id} name={r.name} rp={r.rp} league={r.league} sub="Anfrage gesendet" onOpen={open}>
                   {(ask, busy) => (

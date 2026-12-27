@@ -189,7 +189,7 @@ export default function ChallengesView({ progress, rp, position, onSignIn }: Pro
       {!failed && (
         <div className="lc-challenges-body">
           {loading && (
-            <div className="lc-challenges-now" role="status" aria-label="Challenges laden">
+            <div className="lc-challenges-now" role="status" aria-label="Challenges werden geladen">
               <Group title="Heute">
                 <Waiting rows={1} />
               </Group>

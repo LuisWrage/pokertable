@@ -81,7 +81,7 @@ export default function InviteFriends({ table, anchor, keepClear, copied, onCopy
           {around.map((f) => <FriendLine key={f.id} friend={f} table={table} />)}
         </ul>
       ) : (
-        <p>Du hast noch keine Freunde auf deiner Liste. Schick ihnen den Link.</p>
+        <p>Deine Freundesliste ist noch leer. Den Link kannst du trotzdem verschicken.</p>
       )}
     </Window>
   );

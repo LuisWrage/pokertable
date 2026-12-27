@@ -110,7 +110,7 @@ const NO_CARDS: readonly never[] = [];
 function leagueLine(profile: PlayerProfile | null): string {
   if (!profile) return '';
   if (profile.league) return `${getRank(profile.league).name}, ${fmtInt(profile.rp ?? 0)} RP`;
-  return { you: 'Du', player: 'Noch ohne Rang', guest: 'Gast' }[profile.kind];
+  return { you: 'Du', player: 'Noch ohne Liga', guest: 'Gast' }[profile.kind];
 }
 
 /**
