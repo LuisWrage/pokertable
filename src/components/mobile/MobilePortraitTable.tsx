@@ -138,13 +138,14 @@ export default function MobilePortraitTable({
   const H = g.h;
   const betDraft = useBetDraft();
   const raising = !!betDraft?.raiseOpen && betDraft.opts.isMyTurn && betDraft.opts.canRaise;
-  const lift = useStageLift(zoneRef, raising ? 'raise' : stickerOpen ? 'stickers' : croupierSpeaks ? 'croupier' : null, {
-    h: (fit.w * H) / 100,
-    airTop: (Math.max(0, g.table.top - SEAT_D / 2 - STAGE_AIR_TOP) * fit.w) / 100,
-  });
   const reduce = useReducedMotion();
   const spectator = mySeatIndex === null;
   const slots = useMemo(() => mobileLayoutFor(n, g, spectator), [n, g, spectator]);
+  const lift = useStageLift(zoneRef, raising ? 'raise' : stickerOpen ? 'stickers' : croupierSpeaks ? 'croupier' : null, {
+    h: (fit.w * H) / 100,
+    airTop: (Math.max(0, g.table.top - SEAT_D / 2 - STAGE_AIR_TOP) * fit.w) / 100,
+    topStool: ((Math.min(...slots.map(({ stool }) => stool.y)) - SEAT_D / 2) * fit.w) / 100,
+  });
   const BOARD_GEOM = useMemo(() => boardGeom(g), [g]);
   const POT_CENTER: CenterLayout = useMemo(
     () => ({

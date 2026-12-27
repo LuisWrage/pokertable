@@ -112,7 +112,7 @@ interface TableStageProps {
   /** Hero is choosing a tomato target: every other occupied stool becomes a target. */
   tomatoTargeting?: boolean;
   onTomatoTarget?: (seatIndex: number) => void;
-  /** "Tomate werfen" button, left of the hero's stool. */
+  /** "Tomate werfen" button, left of the hero's stool. On a phone on its side it stands outside the stage (RoomShell). */
   tomatoButton?: ReactNode;
   /**
    * Dealer only, post-hand window of a hand that ended before the river: the missing board slots show

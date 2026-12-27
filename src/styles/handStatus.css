@@ -47,12 +47,24 @@ body:has(.kyoto-sticker-menu.is-open) .is-mobile-landscape .kyoto-hero-bar { opa
 /* ---------- Messages: one place under the status line ---------- */
 .hud-top-center { position: fixed; top: calc(max(6px, env(safe-area-inset-top, 0px)) + var(--tap) + var(--space-1)); left: var(--table-mid, 50%); z-index: var(--layer-toast); width: max-content; max-width: min(440px, 100vw - 2 * var(--space-3)); translate: -50% 0; }
 .hud-top-center > * { pointer-events: auto; }
-/* On a phone held upright the top stool stands right under the line: a low strip leaves the name on it free. */
-@media (max-width: 639px) {
-  .m-room .hud-top-center { top: calc(max(var(--m-edge-top), env(safe-area-inset-top, 0px)) + var(--m-hud-h)); }
-  .m-room .ui-toast:not(:has(.ui-toast-actions)) { padding: calc(var(--space-1) + var(--space-half)) var(--space-3); }
-  .m-room .ui-toast:not(:has(.ui-toast-actions)) .ui-toast-line { gap: var(--space-2); font-size: var(--text-13); }
+/* A strip never lies on a stool. Upright the table steps back below it (useStageLift). On a wide table it stands beside the
+   stool at the top middle; on the shortest phones on their side, which have no room there, that table moves down. */
+@media (min-width: 640px) {
+  .hud-room[data-top-stool] { --stool-half: calc((min(100vw, var(--app-h) * 16 / 9) * 0.037 + 6px) / var(--hud-zoom)); }
+  .hud-room[data-top-stool][data-layout='desktop'] .hud-top-center { left: calc(50% + var(--stool-half) + var(--space-2)); max-width: min(440px, 50vw - var(--stool-half) - var(--space-5)); translate: none; }
 }
+@media (min-width: 800px) {
+  .is-mobile-landscape[data-top-stool] .hud-top-center { --stool-half: 36px; left: auto; right: calc(100vw - var(--table-mid) + var(--stool-half) + var(--space-1)); max-width: calc(var(--table-mid) - var(--stool-half) - var(--space-3)); translate: none; }
+}
+@media (max-width: 799px) {
+  .is-mobile-landscape[data-top-stool] .hud-top-center { top: calc(env(safe-area-inset-top, 0px) + var(--tap)); }
+  .is-mobile-landscape[data-top-stool] main .kyoto-stage { transition: translate var(--dur-lift) var(--ease-lift); }
+  .is-mobile-landscape[data-top-stool]:has(.hud-top-center > *) main .kyoto-stage { translate: 0 20px; }
+}
+/* On a phone it is low: 28 px with one line. */
+.m-room .hud-top-center { top: calc(max(var(--m-edge-top), env(safe-area-inset-top, 0px)) + var(--m-hud-h)); }
+:is(.m-room, .is-mobile-landscape) .ui-toast:not(:has(.ui-toast-actions)) { padding: calc(var(--space-1) + var(--space-half)) var(--space-3); }
+:is(.m-room, .is-mobile-landscape) .ui-toast:not(:has(.ui-toast-actions)) .ui-toast-line { gap: var(--space-2); font-size: var(--text-13); }
 
 /* ---------- The line to the table is down: right above the own buttons, which lie flat until it is back ---------- */
 .hud-lost { --above: calc(var(--hud-edge-bottom) + var(--key-l) + var(--thick-main)); position: fixed; right: var(--hud-edge-x); bottom: calc(var(--above) + var(--space-5)); z-index: var(--layer-console); width: var(--bar-w); }

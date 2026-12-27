@@ -27,6 +27,7 @@ import { recordRecentRoom } from '../../utils/recentRooms';
 import { blendViews } from '../../utils/blendViews';
 import { fmtAmount } from '../../../shared/utils/format';
 import TableStage from '../table/TableStage';
+import { hasTopStool } from '../table/layout';
 import { computeActionOptions } from '../common/game';
 import ActionConsole from './ActionConsole';
 import ChipLeaderboard from './ChipLeaderboard';
@@ -619,7 +620,7 @@ export default function RoomShell({ roomCode, inviteKey, navigate }: Props) {
     <BetDraftProvider value={betDraft}>
     <CompetitiveTableContext.Provider value={compTableApi}>
     <TablePlayersContext.Provider value={tablePlayers}>
-    <div className={`hud-room${column ? ' is-column' : ''}${flat ? ' is-mobile-landscape' : ''}${competitive ? ' is-competitive' : ''}${lost ? ' is-lost' : ''}`} data-layout={layoutMode} onPointerDown={() => soundEngine.unlock()}>
+    <div className={`hud-room${column ? ' is-column' : ''}${flat ? ' is-mobile-landscape' : ''}${competitive ? ' is-competitive' : ''}${lost ? ' is-lost' : ''}`} data-layout={layoutMode} data-top-stool={hasTopStool(state.config.maxSeats) ? '' : undefined} onPointerDown={() => soundEngine.unlock()}>
       <main tabIndex={-1}>
       <h1 className="kyoto-sr-only">Tisch {roomCode}</h1>
       <TableStage
@@ -642,7 +643,7 @@ export default function RoomShell({ roomCode, inviteKey, navigate }: Props) {
         tomatoSound={soundOn}
         tomatoTargeting={tomato.aiming}
         onTomatoTarget={tomato.throwAt}
-        tomatoButton={tomatoButton}
+        tomatoButton={flat ? undefined : tomatoButton}
         canRevealBoard={canRevealBoard}
         onRevealBoard={revealBoard}
       />
@@ -679,6 +680,7 @@ export default function RoomShell({ roomCode, inviteKey, navigate }: Props) {
 
       {choosesDeal(state, me) && <DealChoice state={state} send={send} place={column ? 'column' : 'console'} />}
       {choosesTwice(state, me) && <TwiceChoice state={state} send={send} place={column ? 'column' : 'console'} />}
+      {flat && tomato.charge && <div className="kyoto-stage m-scope land-tomato-slot">{tomatoButton}</div>}
       {column && discardNote && <div className="kyoto-col-note">{discardNote}</div>}
       {me && !busted && !state.twiceOffer && <ActionConsole state={state} me={me} showBB={showBB} column={column} onMoreTime={moreTime} />}
       <div className={column ? 'kyoto-col-reveal' : 'kyoto-dock-reveal'}>{afterHand}</div>

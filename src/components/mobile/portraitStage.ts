@@ -85,12 +85,33 @@ export function useStageFit(zoneRef: RefObject<HTMLDivElement | null>, minH: num
   return fit;
 }
 
+/** Air between a message and the stool below it (px): the ring of the clock lies in it. */
+const MESSAGE_AIR = 6;
+
+/** How far a message under the status line reaches into the table zone (px), 0 while there is none. */
+function useMessageHead(zoneRef: RefObject<HTMLDivElement | null>): number {
+  const [head, setHead] = useState(0);
+  useLayoutEffect(() => {
+    const zone = zoneRef.current;
+    const messages = zone?.closest('.m-room')?.querySelector<HTMLElement>('.hud-top-center');
+    if (!zone || !messages) return;
+    const measure = () => setHead(messages.offsetHeight > 0 ? Math.max(0, messages.offsetTop + messages.offsetHeight + MESSAGE_AIR - zone.getBoundingClientRect().top) : 0);
+    measure();
+    const ro = new ResizeObserver(measure);
+    ro.observe(messages);
+    return () => ro.disconnect();
+  }, [zoneRef]);
+  return head;
+}
+
 /**
  * The amount row (or the sticker row, or the croupier with his note) opens above the action buttons and lies over the lower end of the table zone. The table makes room
  * with one calm transform (moved up, a little smaller) instead of being laid out again: no anchor changes, so chips
- * in flight, cards and timers keep running on their own coordinates. Returns the stage style, or undefined.
+ * in flight, cards and timers keep running on their own coordinates. A message at the top gets its room the same way: the
+ * highest stool ends below it. Returns the stage style, or undefined.
  */
-export function useStageLift(zoneRef: RefObject<HTMLDivElement | null>, open: 'raise' | 'stickers' | 'croupier' | null, stage: { h: number; airTop: number }): CSSProperties | undefined {
+export function useStageLift(zoneRef: RefObject<HTMLDivElement | null>, open: 'raise' | 'stickers' | 'croupier' | null, stage: { h: number; airTop: number; topStool: number }): CSSProperties | undefined {
+  const head = useMessageHead(zoneRef);
   const [measured, setNeed] = useState(0);
   const need = open === 'croupier' ? CROUPIER_ROOM : measured;
   useLayoutEffect(() => {
@@ -110,8 +131,8 @@ export function useStageLift(zoneRef: RefObject<HTMLDivElement | null>, open: 'r
     ro.observe(dock);
     return () => ro.disconnect();
   }, [zoneRef, open]);
-  if (need <= 0) return undefined;
-  const scale = Math.min(1, (stage.h - need) / (stage.h - stage.airTop));
+  const scale = Math.min(1, need > 0 ? (stage.h - need) / (stage.h - stage.airTop) : 1, head > 0 ? (stage.h - need - head) / (stage.h - stage.topStool) : 1);
+  if (need <= 0 && scale === 1) return undefined;
   return {
     transform: `translateY(${(stage.h - need - stage.h * scale).toFixed(1)}px) scale(${scale.toFixed(4)})`,
     // Undoes the scale on the sticker button, which stays a 44px target (.m-sticker-btn).

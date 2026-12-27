@@ -53,6 +53,11 @@ html[style*='--vv-h'] .is-mobile-landscape .kyoto-col:has(.bet-amount input:focu
 /* Three-card hand: what to do, where the buttons stand afterwards. */
 .hud-room .kyoto-col-note { display: grid; justify-items: center; }
 
+/* The button for a throw stands right of the own stool, at the lower edge of the screen: left of the stool stands the hand
+   strength. The open sticker line takes its place. */
+.is-mobile-landscape .kyoto-stage.land-tomato-slot { margin: 0; z-index: var(--layer-console); left: calc(var(--table-mid) + 42px); bottom: max(var(--space-1), env(safe-area-inset-bottom, 0px)); }
+body:has(.kyoto-sticker-menu.is-open) .land-tomato-slot { visibility: hidden; }
+
 /* ---------- Messages stand over the middle of the table; the status line keeps the middle of the screen ---------- */
 .hud-room.is-column { --table-mid: calc(var(--safe-l) + var(--space-2) + (100vw - var(--col-w) - var(--safe-l) - var(--safe-r) - 20px) / 2); }
 .hud-room.is-column .hud-lost { --above: calc(var(--col-bottom) + 3 * (var(--col-lid) + var(--thick-main)) + 2 * var(--col-gap)); right: var(--col-edge); width: var(--col-inner); }

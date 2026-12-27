@@ -65,6 +65,9 @@ export function layoutFor(maxSeats: number): SlotLayout[] {
   return file.layouts[key] ?? file.layouts['6'] ?? [];
 }
 
+/** Does a stool stand at the top middle, right under the status line (tables with an even number of chairs)? */
+export const hasTopStool = (maxSeats: number): boolean => layoutFor(maxSeats).some(({ stool }) => stool.y < 16 && Math.abs(stool.x - 50) < 6);
+
 /** Pot plate + pot chips anchors (identical for every seat count). */
 export function centerFor(_maxSeats?: number): CenterLayout {
   const c = file.centerPot;
@@ -136,11 +139,10 @@ export const MUCK_PEEK: Pt = { x: 50, y: 30.6 };
 export const FOLD_HINT: Pt = { x: file.centerPot.x, y: 55.9 };
 
 /**
- * "Tomate werfen" button anchor: the hero's stool centre line (stool 50 / 87), slightly lower. The button's right
- * edge sits outside the hero's sticker orbit (stickers.css), clear of the hero cards + hand plate above and the
- * action console on the right.
+ * "Tomate werfen" button anchor: below the hand strength, which stands on the centre line of the hero's stool (50 / 87).
+ * The button's right edge sits outside the hero's sticker orbit (stickers.css).
  */
-export const TOMATO_BUTTON: Pt = { x: 50, y: 90 };
+export const TOMATO_BUTTON: Pt = { x: 50, y: 92.6 };
 
 /**
  * Where late community cards (rabbit hunt) leave the kumiko card stack: centred just above the board, where the

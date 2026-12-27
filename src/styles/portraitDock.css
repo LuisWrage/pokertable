@@ -65,8 +65,6 @@ html[style*='--vv-h'] .m-dock-zone:has(.bet-amount input:focus)::before { conten
    The amount controls and the sticker line take its place while they are open. ---------- */
 .m-dock-zone:has(.m-raise, .m-sticker-row) .m-tomato-slot { visibility: hidden; }
 .kyoto-stage.m-scope.m-tomato-slot { z-index: var(--layer-dock-tool); right: max(var(--space-2), env(safe-area-inset-right, 0px)); bottom: calc(100% + var(--space-2)); }
-.m-tomato-slot .kyoto-tomato-btn { min-height: var(--tap); }
-.m-tomato-slot .kyoto-tomato-btn-hint { display: none; }
 
 /* ---------- Sheets: menu and ranking ---------- */
 .m-menu-settings { display: grid; gap: var(--space-1); }
