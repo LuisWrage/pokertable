@@ -73,6 +73,8 @@
 .m-room.is-laid { overflow-y: auto; }
 .is-laid .m-table-zone { flex-shrink: 0; min-height: 340px; container-type: size; }
 .is-laid .m-stage-fit { bottom: calc(-1 * min(21cqw, 15.5cqh)); }
+/* A free stool asks somebody over: hit on 44px where it is drawn smaller. */
+.is-laid .can-invite::after { content: ''; position: absolute; inset: min(0px, (100% - var(--tap)) / 2); }
 .evening-dock,
 .evening-move { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-3); }
 .is-laid .m-dock-zone { align-items: flex-start; }

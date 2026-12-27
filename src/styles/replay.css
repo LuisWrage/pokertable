@@ -59,6 +59,11 @@
   .m-room:not(.is-laid) .replay-row { min-height: calc(var(--key-m) + var(--thick-main)); }
   .m-room .replay-sentence:not(.is-question) { margin-bottom: var(--space-1); font-size: var(--text-15); }
 }
+/* On the smallest phone every line counts: the stools are just large enough for a name (stoolWords.ts). */
+@media (max-height: 599px) {
+  .m-room.is-replay:not(.is-laid) { --m-dock-h: 136px; }
+  .m-room .replay-sentence:not(.is-question) { margin-bottom: 0; font-size: var(--text-13); }
+}
 .replay-corner { display: flex; }
 .replay-dock { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-2); width: 100%; max-width: 520px; }
 .kyoto-action-dock .replay-dock { justify-self: end; }
