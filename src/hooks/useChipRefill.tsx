@@ -39,6 +39,8 @@ export interface ChipRefill {
   run: (() => void) | null;
   /** The question before RP are taken, or what went wrong. */
   line: ReactNode;
+  /** How `line` is meant: it went wrong, the league falls, or neither. */
+  tone: 'bad' | 'warn' | 'info';
   cancel: (() => void) | null;
 }
 
@@ -60,11 +62,14 @@ export function useChipRefill(tier: CompetitiveTier, profile: CompetitiveProfile
         Sofort geht es mit <Qty value={fmtInt(offer.price)} unit="RP" />. Challenges an Casual-Tischen bringen welche.
       </>
     ) : null;
-    return { offer, action: offer.waitMs ? null : 'Kostenlos auffüllen', run: offer.waitMs ? null : claim, line: said ?? line, cancel: null };
+    return { offer, action: offer.waitMs ? null : 'Kostenlos auffüllen', run: offer.waitMs ? null : claim, line: said ?? line, tone: said ? 'bad' : 'info', cancel: null };
   }
-  if (offer?.kind !== 'paid') return { offer, action: null, run: null, line: offer ? said : null, cancel: null };
+  if (offer?.kind !== 'paid') return { offer, action: null, run: null, line: offer ? said : null, tone: 'bad', cancel: null };
 
   const { price } = offer;
+  const left = profile.rp - price;
+  const league = getRankForRp(left);
+  const falls = league.id !== getRankForRp(profile.rp).id;
   // The question belongs to one tier and one price: when either changes it has to be asked anew.
   const asking = asked?.tierId === tier.id && asked.price === price;
   if (!asking) {
@@ -73,7 +78,8 @@ export function useChipRefill(tier: CompetitiveTier, profile: CompetitiveProfile
       setTrouble(null);
       setAsked({ tierId: tier.id, price });
     };
-    return { offer, action: 'Chips auffüllen', run: question, line: said, cancel: null };
+    const warning = falls ? `Damit bist du wieder in ${league.name}.` : null;
+    return { offer, action: 'Chips auffüllen', run: question, line: said ?? warning, tone: said ? 'bad' : 'warn', cancel: null };
   }
 
   const pay = () => {
@@ -86,9 +92,6 @@ export function useChipRefill(tier: CompetitiveTier, profile: CompetitiveProfile
       setTrouble(what && { tierId: tier.id, what });
     });
   };
-  const left = profile.rp - price;
-  const league = getRankForRp(left);
-  const falls = league.id !== getRankForRp(profile.rp).id;
   const question = (
     <>
       Danach hast du <Qty value={fmtInt(left)} unit="RP" />
@@ -100,6 +103,7 @@ export function useChipRefill(tier: CompetitiveTier, profile: CompetitiveProfile
     action: <span><Qty value={fmtInt(price)} unit="RP" /> einsetzen</span>,
     run: pay,
     line: said ?? question,
+    tone: said ? 'bad' : falls ? 'warn' : 'info',
     cancel: paying ? null : () => { setAsked(null); setTrouble(null); },
   };
 }

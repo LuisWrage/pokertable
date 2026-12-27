@@ -152,7 +152,8 @@ for (const [w, h] of [[393, 852], [852, 393], [1440, 900]]) {
   await p.tapOrClick(p.locator('[data-qa="competitive-start"]'));
   await settle(p, 400);
   check((await text(p, 'match-status')) === 'Alle Plätze sind belegt. Der nächste gehört dir, Wartezeit ca. 45 s.', 'waiting', `status: ${await text(p, 'match-status')}`);
-  check(await p.locator('[data-qa="competitive-start"]').isDisabled(), 'waiting', 'CTA disabled while waiting');
+  check((await p.locator('[data-qa="competitive-start"]').count()) === 0, 'waiting', '"Abbrechen" stands in the place of the main button while waiting');
+  check(await p.locator('[data-qa="buyin"]').evaluate((e) => !!e.closest('[inert]')), 'waiting', 'the settings answer nothing while waiting');
   await shot(p, 'lobby-match/393x852-waiting');
   await p.waitForTimeout(3300);
   check(p.calls.filter((c) => c.path.endsWith('/request')).length >= 2, 'waiting', 'asks again every 3 s');

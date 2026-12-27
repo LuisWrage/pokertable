@@ -232,6 +232,7 @@ export default function Lobby({ navigate }: Props) {
             position={position}
             name={name}
             onNeedName={() => setNameEditRequest((n) => n + 1)}
+            onView={setView}
             onPreview={onCompetitivePreview}
             leftTable={leftTable}
           />

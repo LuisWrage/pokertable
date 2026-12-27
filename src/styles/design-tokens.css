@@ -89,6 +89,9 @@
   --space-12: 48px;
   /* Edge of a view: one left edge for everything in it */
   --page-x: 16px;
+  /* The column that every view but the table stands in, and how far its edges are from those of the window */
+  --view-w: 1120px;
+  --view-x: max(var(--page-x), (100vw - var(--view-w)) / 2);
   /* Longest line of text, widest list */
   --read-w: 640px;
   --list-w: 720px;

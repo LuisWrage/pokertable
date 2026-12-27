@@ -1,8 +1,8 @@
 import { useEffect, useState, type ReactNode, type SyntheticEvent } from 'react';
 import {
+  applyDailyReload,
   calculateRatholingMinBuyIn,
   calculateSessionRpDelta,
-  DAILY_RELOAD_AMOUNT,
   strikesInWindow,
 } from '../../../shared/competitive/competitiveEngine';
 import { clearRefusal, readRefusal, saveJoinIntent } from '../../competitive/clientSession';
@@ -10,6 +10,7 @@ import { formatMatchWait, matchStatusLine, type MatchPreference } from '../../co
 import { isCompetitiveLocked, lastProfileDeadline, startSession, type CompetitiveProfile } from '../../competitive/profileStore';
 import { claimTable } from '../../competitive/tableLock';
 import { COMPETITIVE_TIERS, isTierId, rpRates, type CompetitiveTier, type TierId } from '../../../shared/competitive/tiers';
+import { refilledBankroll, refillOffer } from '../../../shared/competitive/refill';
 import { introRoundFor } from '../../croupier/introRound';
 import { updateProfile } from '../../hooks/useCompetitiveProfile';
 import type { LeftTable } from '../../hooks/useLeftTable';
@@ -18,8 +19,9 @@ import { useMatchmaking, type SearchPhase } from '../../hooks/useMatchmaking';
 import { useNowUntil } from '../../hooks/useNow';
 import type { Navigate } from '../../hooks/useRoute';
 import { soundEngine } from '../../audio/soundEngine';
+import { fmtClock, fmtInt, fmtLongClock } from '../../../shared/utils/format';
 import BuyInScale from '../lobby/BuyInScale';
-import { MAX_PLAYER_NAME } from '../lobby/lobbyState';
+import { MAX_PLAYER_NAME, type LobbyView } from '../lobby/lobbyState';
 import Qty from '../lobby/Qty';
 import type { CompetitivePreview } from '../lobby/stageScene';
 import Button from '../ui/Button';
@@ -29,7 +31,6 @@ import Loader from '../ui/Loader';
 import Note from '../ui/Note';
 import { Emblem } from './CompIcon';
 import SeasonStanding from './SeasonStanding';
-import { fmtClock, fmtInt, fmtLongClock } from '../../../shared/utils/format';
 
 interface Props {
   navigate: Navigate;
@@ -42,6 +43,8 @@ interface Props {
   name: string;
   /** "Platz nehmen" without a name: the lobby opens the inline name edit instead. */
   onNeedName: () => void;
+  /** Another view of the lobby, where the way to this table leads through it. */
+  onView: (view: LobbyView) => void;
   /** The table a buy-in is still at, or null. Until it is cleared up there is no new seat. */
   leftTable: LeftTable | null;
   /** Live selection for the table above: tier (hovered or chosen), buy-in, locked. */
@@ -72,7 +75,7 @@ export function tierLockReason(tier: CompetitiveTier, rp: number, bankroll: numb
  * stake under the pointer or chosen, and every move of the buy-in, is reported upwards, so the table shows it. A stake
  * that is still locked can be looked at the same way.
  */
-export default function CompetitiveLobby({ navigate, active, profile, position, name, onNeedName, onPreview, leftTable }: Props) {
+export default function CompetitiveLobby({ navigate, active, profile, position, name, onNeedName, onView, onPreview, leftTable }: Props) {
   const [selected, setSelected] = useState<TierId | null>(null);
   const [hovered, setHovered] = useState<TierId | null>(null);
   const [buyIn, setBuyIn] = useState(0);
@@ -110,6 +113,7 @@ export default function CompetitiveLobby({ navigate, active, profile, position, 
     if (active) onPreview({ tierId: shownTier.id, buyIn: shownBuyIn, locked: shownLocked });
   }, [active, shownTier.id, shownBuyIn, shownLocked, onPreview]);
 
+  const searchable = !leftTable && !locked;
   const nameOk = name.trim().length > 0;
   const canStart = !leftTable && !blocked && !locked && buyIn >= effMin && buyIn <= effMax;
 
@@ -155,18 +159,34 @@ export default function CompetitiveLobby({ navigate, active, profile, position, 
     );
   };
 
-  const comeBack = leftTable?.kind === 'seated' ? () => navigate(`/room/${leftTable.roomCode}`) : null;
+  // Where to go from a stake that cannot be played and not be filled up for: the highest one that can.
+  const reach = (t: CompetitiveTier): 0 | 1 | 2 => {
+    const reason = tierLockReason(t, profile.rp, profile.bankroll, minFor(t));
+    if (!reason) return 2;
+    if (reason === 'rp') return 0;
+    const offer = refillOffer(t, profile, now);
+    return offer.kind === 'paid' || (offer.kind === 'free' && !offer.waitMs) ? 1 : 0;
+  };
+  const better = COMPETITIVE_TIERS.filter((t) => t.id !== tier.id && reach(t)).sort((a, b) => reach(a) - reach(b) || a.bigBlind - b.bigBlind).at(-1);
+  const stuck = searchable && (blocked === 'rp' || (!!refill.offer && !refill.run));
 
-  // What the one main button says. A stake that is only looked at keeps the button in its place, switched off.
+  // What the one main button says and does. It is never a dead end: a stake out of reach leads to one that can be played.
+  const waiting = searchable && !blocked && market.phase === 'waiting';
   let cta: ReactNode = 'Platz nehmen';
-  if (comeBack) cta = 'Zurück an den Tisch';
-  else if (locked) cta = <>Weiter in <span className="num">{fmtClock(lockLeft)}</span></>;
-  else if (blocked === 'rp') cta = <>Ab <Qty value={fmtInt(tier.unlockRp)} unit="RP" /> offen</>;
-  else if (blocked === 'bankroll') cta = refill.action ?? 'Deine Chips reichen nicht';
-  else if (leftTable) cta = 'Platz nehmen';
-  else if (retrySeconds > 0) cta = <>Bitte warte <span className="num">{retrySeconds} s</span></>;
-  else if (market.phase === 'waiting') cta = 'Du wartest auf einen Platz';
+  let press = start;
+  if (leftTable?.kind === 'seated') {
+    cta = 'Zurück an den Tisch';
+    press = () => navigate(`/room/${leftTable.roomCode}`);
+  } else if (locked) cta = <>Weiter in <span className="num">{fmtClock(lockLeft)}</span></>;
+  else if (stuck) {
+    cta = better ? `Zu ${better.name}` : 'Zu den Challenges';
+    press = () => (better ? setSelected(better.id) : onView('challenges'));
+  } else if (refill.run) {
+    cta = refill.action;
+    press = refill.run;
+  } else if (retrySeconds > 0) cta = <>Bitte warte <span className="num">{retrySeconds} s</span></>;
   else if (market.searching) cta = 'Platz wird gesucht';
+  const dead = press === start && (!canStart || retrySeconds > 0);
 
   const rangeMin = blocked ? tier.minBuyIn : effMin;
   const rangeMax = blocked ? tier.maxBuyIn : effMax;
@@ -183,36 +203,100 @@ export default function CompetitiveLobby({ navigate, active, profile, position, 
     setHovered(isTierId(id) ? id : null);
   };
 
-  // Why this stake cannot be played right now, or what is special about it.
   const chips = (amount: number) => <Qty value={fmtInt(amount)} unit="Chips" />;
-  let hint: ReactNode = null;
-  if (locked) hint = <Note tone="warn"><span data-qa="competitive-lock">Du bist zu oft früh gegangen, deshalb eine kurze Pause. Casual spielst du weiter.</span></Note>;
-  else if (blocked === 'rp') hint = <Note tone="info" icon="lock"><span data-qa="tier-locked-note">Dir fehlen noch <Qty value={fmtInt(Math.max(0, tier.unlockRp - profile.rp))} unit="RP" />. So sieht der Tisch aus.</span></Note>;
-  else if (refill.offer) {
-    const { offer } = refill;
-    hint = (
-      <Note tone="info" icon="chips">
-        <span data-qa="refill-note">
-          {offer.kind === 'paid' && <>Auffüllen auf {chips(offer.chips)} kostet <Qty value={fmtInt(offer.price)} unit="RP" />.</>}
-          {offer.kind === 'free' && (offer.waitMs ? <>Kostenlos auffüllen in <span className="num">{fmtLongClock(offer.waitMs)}</span></> : <>Einmal am Tag füllst du kostenlos auf {chips(DAILY_RELOAD_AMOUNT)} auf.</>)}
-          {offer.kind === 'short' && <>Auffüllen geht hier ab <Qty value={fmtInt(offer.needRp)} unit="RP" />. Spiel solange eine Stufe tiefer.</>}
-        </span>
-      </Note>
-    );
-  } else if (blocked === 'bankroll') hint = <Note tone="info" icon="chips"><span data-qa="tier-locked-note">Hier brauchst du mindestens {chips(effMin)}.</span></Note>;
-  else if (effMin > tier.minBuyIn) hint = <Note tone="info">Du bist hier vorhin mit Gewinn gegangen. Zurück geht es ab {chips(effMin)}.</Note>;
-  else if (rates.rpMultiplier < tier.rpMultiplier) hint = <Note tone="info"><span data-qa="below-league">Unter deiner Liga zählen Gewinne halb.</span></Note>;
+  const rp = (amount: number) => <Qty value={fmtInt(amount)} unit="RP" />;
+  const { offer } = refill;
 
-  const searchable = !leftTable && !blocked && !locked;
+  /** In place of the buy-in, where there is nothing to buy in with: what is missing, or what new chips cost. */
+  let instead: ReactNode = null;
+  if (searchable && blocked === 'rp') {
+    instead = (
+      <div className="lc-instead" data-qa="tier-locked-note">
+        <p className="lc-instead-what">Noch {rp(tier.unlockRp - profile.rp)}</p>
+        <p>
+          Dann ist {tier.name} offen. So sieht der Tisch aus, das Buy-In liegt zwischen <span className="num">{fmtInt(tier.minBuyIn)}</span> und <span className="lc-nowrap">{chips(tier.maxBuyIn)}.</span>
+        </p>
+      </div>
+    );
+  } else if (offer) {
+    instead = (
+      <div className="lc-instead" data-qa="refill-note">
+        <p className="lc-instead-what">
+          <span className="num">{fmtInt(profile.bankroll)}</span>
+          <Icon name="arrow-right" size={24} />
+          <span className="kyoto-sr-only">werden</span>
+          {chips(offer.kind === 'free' ? applyDailyReload(profile.bankroll) : refilledBankroll(tier, profile.bankroll))}
+        </p>
+        <p>
+          {offer.kind === 'paid' && <>kostet {rp(offer.price)}</>}
+          {offer.kind === 'free' && (offer.waitMs ? <>Kostenlos auffüllen in <span className="num">{fmtLongClock(offer.waitMs)}</span></> : 'kostenlos, einmal am Tag')}
+          {offer.kind === 'short' && <>Auffüllen geht hier ab <span className="lc-nowrap">{rp(offer.needRp)}.</span> Dir fehlen noch <span className="lc-nowrap">{rp(offer.needRp - profile.rp)}.</span></>}
+        </p>
+      </div>
+    );
+  }
+
+  /** The one thing to know above the button: what stands in the way, what is going on, else what this buy-in is played for. */
+  let say: ReactNode;
+  if (leftTable) {
+    say = (
+      <div role="status" data-qa="left-table">
+        {leftTable.kind === 'asking' ? <Loader inline>{LEFT_TABLE_TEXT.asking}</Loader> : <Note tone="info">{LEFT_TABLE_TEXT[leftTable.kind]}</Note>}
+      </div>
+    );
+  } else if (refusal) {
+    say = (
+      <div role="status" data-qa="join-refusal">
+        <Note>{refusal} Dein Buy-In ist zurück bei deinen Chips.</Note>
+      </div>
+    );
+  } else if (locked) say = <Note tone="warn"><span data-qa="competitive-lock">Du bist zu oft früh gegangen, deshalb eine kurze Pause. Casual spielst du weiter.</span></Note>;
+  else if (offer) {
+    say = refill.line && (
+      <div role="status" data-qa="refill-line">
+        <Note tone={refill.tone} icon={refill.tone === 'warn' ? 'warning' : undefined}>{refill.line}</Note>
+      </div>
+    );
+  } else if (waiting) {
+    say = (
+      <div data-qa="match-status">
+        <Loader inline>
+          Alle Plätze sind belegt. Der nächste gehört dir, <span className="lc-nowrap">Wartezeit {formatMatchWait(market.waitMs)}.</span>
+        </Loader>
+      </div>
+    );
+  } else if (matchTrouble) {
+    say = (
+      <div role="status" data-qa="match-status">
+        <Note tone={market.phase === 'failed' ? 'bad' : 'info'}>{matchTrouble}</Note>
+      </div>
+    );
+  } else {
+    say = (
+      <div className="lc-terms" data-qa="tier-terms">
+        <p>
+          Verdoppelt: <Qty value={`+${fmtInt(rpFor(shownValue))}`} unit="RP" /> · Verloren: <Qty value={`−${fmtInt(rpFor(-shownValue))}`} unit="RP" />
+        </p>
+        <p>
+          Mindestens <span className="num">{tier.requiredActiveHands}</span> Hände, sonst <Qty value={`−${fmtInt(tier.leaveRpPenalty)}`} unit="RP" />
+        </p>
+        {!blocked && effMin > tier.minBuyIn ? (
+          <p>Du bist hier vorhin mit Gewinn gegangen. Zurück geht es ab <span className="lc-nowrap">{chips(effMin)}.</span></p>
+        ) : (
+          rates.rpMultiplier < tier.rpMultiplier && <p data-qa="below-league">Unter deiner Liga zählen Gewinne halb.</p>
+        )}
+      </div>
+    );
+  }
 
   return (
     <section className="lc-dock lc-dock--competitive" data-qa="competitive-lobby" aria-label="Competitive">
-      <div className="lc-set-list">
+      <div className="lc-set-list" inert={waiting}>
         <SeasonStanding rp={profile.rp} position={position} />
 
         <div className="lc-tiers" onPointerOver={(e) => e.pointerType === 'mouse' && look(e)} onPointerLeave={() => setHovered(null)} onFocus={look} onBlur={() => setHovered(null)}>
           <Choice
-              label="Einsatz"
+            label="Einsatz"
             value={tier.id}
             onChange={setSelected}
             options={COMPETITIVE_TIERS.map((t) => {
@@ -224,49 +308,32 @@ export default function CompetitiveLobby({ navigate, active, profile, position, 
                 className: `lc-tier${reason ? ' is-locked' : ''}`,
                 label: (
                   <>
-                    <Emblem src={t.iconPath} size={20} />
-                    {t.name}
+                    {reason && t.id !== tier.id ? <Icon name="lock" /> : <Emblem src={t.iconPath} size={20} />}
+                    <span className="lc-tier-name">{t.name}</span>
                   </>
                 ),
                 note: (
                   <>
                     <span className="num">{`${fmtInt(t.smallBlind)}/${fmtInt(t.bigBlind)}`}</span>
-                    <span className="lc-tier-need">
-                      {reason ? (
-                        <>
-                          <Icon name="lock" size={16} />
-                          <span>Ab {reason === 'rp' ? <Qty value={fmtInt(t.unlockRp)} unit="RP" /> : chips(minFor(t))}</span>
-                        </>
-                      ) : (
-                        'Offen'
-                      )}
-                    </span>
+                    <span className="lc-tier-need">{reason ? <>Ab {reason === 'rp' ? rp(t.unlockRp) : chips(minFor(t))}</> : 'Offen'}</span>
                   </>
                 ),
               };
             })}
           />
         </div>
-        {hint}
 
-        <div className="lc-buyin" data-qa="buyin">
-          <p className="lc-buyin-line">
-            <span className="ui-field-label">Dein Buy-In</span>
-            <Qty className="lc-buyin-value" size="l" value={fmtInt(shownValue)} unit="Chips" qa="buyin-value" />
-          </p>
-          <BuyInScale min={rangeMin} max={rangeMax} step={tier.bigBlind} value={shownValue} onChange={setBuyIn} disabled={!!blocked || !!leftTable} />
-        </div>
+        {instead ?? (
+          <div className="lc-buyin" data-qa="buyin">
+            <p className="lc-buyin-line">
+              <span className="ui-field-label">Dein Buy-In</span>
+              <Qty className="lc-buyin-value" size="l" value={fmtInt(shownValue)} unit="Chips" qa="buyin-value" />
+            </p>
+            <BuyInScale min={rangeMin} max={rangeMax} step={tier.bigBlind} value={shownValue} onChange={setBuyIn} disabled={!searchable || !!blocked || waiting} />
+          </div>
+        )}
 
-        <div className="lc-terms" data-qa="tier-terms">
-          <p>
-            So viel nimmst du mit an den Tisch. Verdoppelst du es, gewinnst du <Qty value={fmtInt(rpFor(shownValue))} unit="RP" />. Verlierst du es, kostet das <Qty value={fmtInt(rpFor(-shownValue))} unit="RP" />.
-          </p>
-          <p>
-            Bleib mindestens <span className="num">{tier.requiredActiveHands}</span> Hände. Wer früher geht, verliert <Qty value={fmtInt(tier.leaveRpPenalty)} unit="RP" />.
-          </p>
-        </div>
-
-        {searchable && market.phase !== 'waiting' && (market.offered || matchTrouble) && (
+        {searchable && !blocked && !waiting && (market.offered || matchTrouble) && (
           <div className="lc-match" data-qa="match-choice">
             <Choice
               label="Tisch"
@@ -287,60 +354,23 @@ export default function CompetitiveLobby({ navigate, active, profile, position, 
       </div>
 
       <div className="lc-step-foot">
-        {leftTable ? (
-          <div role="status" data-qa="left-table">
-            {leftTable.kind === 'asking' ? <Loader inline>{LEFT_TABLE_TEXT.asking}</Loader> : <Note tone="info">{LEFT_TABLE_TEXT[leftTable.kind]}</Note>}
-          </div>
-        ) : (
-          refusal && (
-            <div role="status" data-qa="join-refusal">
-              <Note>{refusal} Dein Buy-In ist zurück bei deinen Chips.</Note>
-            </div>
-          )
-        )}
-        {refill.line && (
-          <div className="lc-match" data-qa="refill-line">
-            <p className="ui-text" role="status">
-              {refill.line}
-            </p>
-            {refill.cancel && (
-              <Button kind="quiet" size="s" data-qa="refill-cancel" onClick={refill.cancel}>
-                Abbrechen
-              </Button>
-            )}
-          </div>
-        )}
-        {searchable && market.phase === 'waiting' && (
-          <div className="lc-match">
-            <div role="status" data-qa="match-status">
-              <Note tone="info" icon="clock">
-                Alle Plätze sind belegt. Der nächste gehört dir, <span className="lc-nowrap">Wartezeit {formatMatchWait(market.waitMs)}.</span>
-              </Note>
-            </div>
-            <Button kind="quiet" size="s" data-qa="match-cancel" onClick={market.cancel}>
+        {say}
+        <div className="lc-go ui-actions">
+          {refill.cancel && (
+            <Button key="cancel" kind="quiet" size="l" data-qa="refill-cancel" onClick={refill.cancel}>
               Abbrechen
             </Button>
-          </div>
-        )}
-        {searchable && matchTrouble && (
-          <div role="status" data-qa="match-status">
-            <Note tone={market.phase === 'failed' ? 'bad' : 'info'}>{matchTrouble}</Note>
-          </div>
-        )}
-
-        <Button
-          kind="main"
-          size="l"
-          wide
-          display
-          icon={locked ? 'lock' : undefined}
-          data-qa="competitive-start"
-          disabled={!comeBack && !refill.run && (!canStart || retrySeconds > 0)}
-          loading={searchable && market.searching}
-          onClick={comeBack ?? refill.run ?? start}
-        >
-          {cta}
-        </Button>
+          )}
+          {waiting ? (
+            <Button key="go" size="l" display data-qa="match-cancel" onClick={market.cancel}>
+              Abbrechen
+            </Button>
+          ) : (
+            <Button key="go" kind="main" size="l" icon={locked && !leftTable ? 'lock' : undefined} data-qa="competitive-start" disabled={dead} loading={searchable && !blocked && market.searching} onClick={press}>
+              {cta}
+            </Button>
+          )}
+        </div>
       </div>
     </section>
   );

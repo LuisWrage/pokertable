@@ -1,19 +1,19 @@
 /* The menu of the two table views, Casual and Competitive, and the free place for the table (.lc-room). The menu stands
-   on the floor without a box. Upright and on a tablet the table is above it; with more room, and on a phone lying on its
-   side, a step to fill in and Competitive stand beside the table on one middle line. */
+   on the floor without a box, in the column of every view (--view-x). Three drawings: on a phone the menu below the
+   table; on a tablet as well, but in two halves, words left and what one presses right; with more room, and on a phone
+   lying on its side, Competitive and every step to fill in stand beside the table. */
 
 .lc-dock-wrap:not([hidden]) {
-  /* So much of a phone stays for the table while a long menu scrolls. A short phone needs all of it for the menu. */
+  /* So much of a tall phone stays for the table while a long menu scrolls. A shorter one needs all of it for the menu:
+     there the table steps out (useTablePlace.ts) before a setting does. */
   --room-min: 0px;
-  /* The widest that table and menu get beside each other */
-  --group: 1360px;
   position: absolute;
   inset: var(--lobby-top, 60px) 0 0;
   z-index: var(--layer-menu);
   display: grid;
   grid-template: 'room' minmax(var(--room-min), 1fr) 'menu' minmax(0, auto) / minmax(0, 1fr);
   row-gap: var(--space-2);
-  padding: 0 max(var(--page-x), env(safe-area-inset-right, 0px)) max(var(--space-5), env(safe-area-inset-bottom, 0px)) max(var(--page-x), env(safe-area-inset-left, 0px));
+  padding: 0 max(var(--view-x), env(safe-area-inset-right, 0px)) max(var(--space-5), env(safe-area-inset-bottom, 0px)) max(var(--view-x), env(safe-area-inset-left, 0px));
   pointer-events: none;
 }
 .lc-room { grid-area: room; min-width: 0; min-height: 0; margin-inline: calc(-1 * var(--page-x)); }
@@ -21,13 +21,13 @@
 .lc-dock { flex: 0 1 560px; min-width: 0; pointer-events: auto; animation: lc-menu-in var(--dur-move) var(--ease-glide) both; }
 .lc-dock-wrap > .lc-gate { grid-area: menu; justify-self: center; padding: 0; }
 /* The words of the main button stay on one line, on the narrowest phones in the smaller size. */
-.lc-dock .ui-btn.is-main.is-display { --pad: var(--space-3); }
+.lc-dock .ui-btn.is-main.is-l { --pad: var(--space-3); white-space: nowrap; }
 @media (max-width: 379px) {
-  .lc-dock .ui-btn.is-l.is-main.is-display { font-size: var(--text-17); }
+  .lc-dock .ui-btn.is-main.is-l { font-size: var(--text-17); }
 }
 @keyframes lc-menu-in { from { opacity: 0; transform: translateY(8px); } }
-@media (min-height: 700px) {
-  .lc-dock-wrap:not([hidden]) { --room-min: min(var(--app-h) * 0.186, 156px); }
+@media (min-height: 800px) {
+  .lc-dock-wrap:not([hidden]) { --room-min: 150px; }
 }
 @keyframes lc-menu-fade { from { opacity: 0; } }
 @media (prefers-reduced-motion: reduce) {
@@ -36,7 +36,7 @@
 
 /* ---------- Casual: Heute, the own table, the public round ---------- */
 .lc-dock--start { display: grid; gap: var(--space-6); }
-.lc-own { display: grid; row-gap: var(--space-half); }
+.lc-own { display: grid; align-content: start; row-gap: var(--space-half); }
 .lc-own .ui-actions { margin-top: var(--space-3); }
 .lc-public { display: grid; gap: var(--space-3); }
 /* "Heute" keeps the place of its lines from the start. A single line stands at the bottom of that place. */
@@ -47,54 +47,102 @@
 .lc-today-row:nth-child(n + 3) { display: none; }
 .lc-today-row > .ui-btn { min-width: 116px; }
 .lc-today-text { display: -webkit-box; flex: 1 1 0; min-width: 0; overflow: hidden; line-height: var(--leading-title); -webkit-box-orient: vertical; -webkit-line-clamp: 3; }
-.lc-today-gain { color: var(--mark-good); font-weight: var(--weight-strong); white-space: nowrap; }
+/* What it brings has a line of its own, so it is never read as part of the sentence. */
+.lc-today-gain { display: block; color: var(--mark-good); font-weight: var(--weight-strong); }
 @media (max-height: 659px) {
   .lc-today { --lines: 1; }
   .lc-today-row:nth-child(n + 2) { display: none; }
 }
 
-/* ---------- Competitive: league, stakes, buy-in, terms ---------- */
-.lc-dock--competitive { --list-gap: var(--space-3); display: flex; flex-direction: column; gap: var(--space-3); max-height: 100%; }
+/* ---------- Competitive: league, stake, buy-in, and what it is played for ---------- */
+.lc-dock--competitive { --list-gap: var(--space-6); display: flex; flex-direction: column; gap: var(--space-6); max-height: 100%; }
 .lc-dock--competitive > .lc-step-foot { flex: none; }
+@media (max-width: 639px) and (max-height: 799px) {
+  .lc-dock--competitive { --list-gap: var(--space-4); gap: var(--space-4); }
+}
 .lc-season { display: grid; grid-template: 'mark name next' auto 'mark way way' auto / auto minmax(0, 1fr) auto; align-items: center; gap: var(--space-2) var(--space-3); }
 .lc-season > .kc-emblem { grid-area: mark; }
 .lc-season-name { grid-area: name; display: flex; align-items: baseline; gap: var(--space-2); margin: 0; line-height: var(--leading-flat); }
 .lc-season-next { grid-area: next; margin: 0; color: var(--text-soft); font-size: var(--text-13); font-stretch: var(--narrow); line-height: var(--leading-flat); }
 .lc-season-way { grid-area: way; }
 
+/* A stake: its chip or a lock, its name, the blinds, and from when it is open */
 .lc-tiers { container: lobby-tiers / inline-size; }
-.lc-tier { justify-content: flex-start; padding-block: var(--space-2) calc(var(--space-2) + var(--thick-quiet)); }
+.lc-tier { justify-content: flex-start; gap: var(--space-1); padding: var(--space-2) var(--space-1) calc(var(--space-2) + var(--thick-quiet)); }
 .lc-tier .ui-cell-label { flex-direction: column; }
+.lc-tier-name { font-size: var(--text-17); line-height: var(--leading-title); }
 .lc-tier .ui-cell-note { display: grid; justify-items: center; gap: var(--space-1); }
-.lc-tier-need { display: inline-flex; align-items: center; gap: var(--space-1); color: inherit; font-size: var(--text-11); font-stretch: var(--narrow); font-weight: var(--weight-strong); white-space: nowrap; }
-.lc-tier-need .ui-icon { display: none; }
+.lc-tier-need { font-size: var(--text-11); font-stretch: var(--narrow); font-weight: var(--weight-strong); white-space: nowrap; }
 .lc-tier-need .lc-qty { gap: 0.25em; }
 .lc-tier-need .lc-qty-unit { font-size: inherit; }
-
-.lc-buyin-line { display: flex; align-items: baseline; justify-content: space-between; gap: var(--space-3); margin: 0; }
-.lc-scale-stops { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-2); }
-.lc-scale-stop.ui-btn { --pad: var(--space-1); display: grid; font-size: var(--text-13); }
-
-.lc-terms { display: grid; gap: var(--space-1); color: var(--text-soft); font-size: var(--text-13); }
-.lc-terms p { margin: 0; text-wrap: pretty; }
-.lc-terms .lc-qty { color: var(--text); }
-
-.lc-match { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-2) var(--space-4); }
-.lc-match > .ui-choice { flex: 1 1 240px; }
-.lc-match > [role='status'] { flex: 1 1 144px; }
-.lc-match .ui-text { font-size: var(--text-13); }
-
+.lc-tier.is-locked:not(.is-chosen) { color: var(--text-off); }
 @container lobby-tiers (min-width: 460px) {
   .lc-tier-need { font-size: var(--text-13); }
-  .lc-tier-need .ui-icon { display: block; }
+}
+
+/* What stands instead of the buy-in takes the same place, so the stakes keep theirs. */
+.lc-buyin,
+.lc-instead { min-height: 104px; }
+.lc-buyin-line { display: flex; align-items: baseline; justify-content: space-between; gap: var(--space-3); margin: 0; }
+.lc-buyin-value.lc-qty.is-l .lc-num { font-size: var(--text-30); }
+/* Three marks right below the groove: the words are small, a finger hits 44. */
+.lc-scale-stops { display: flex; justify-content: space-between; margin-block: calc(-1 * var(--space-2)); }
+.lc-scale-stop { flex: 1 1 0; min-width: 0; min-height: var(--tap); margin: 0; padding: 0; border: 0; border-radius: var(--radius-stone); background: none; color: var(--text-soft); font-family: var(--font-ui); font-size: var(--text-13); font-weight: var(--weight-strong); line-height: var(--leading-flat); text-align: center; white-space: nowrap; cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; transition: color var(--dur-snap) var(--ease-out); }
+.lc-scale-stop:first-child { text-align: left; }
+.lc-scale-stop:last-child { text-align: right; }
+.lc-scale-stop:is(.is-here, :active) { color: var(--text); }
+.lc-scale-stop:disabled { color: var(--text-off); cursor: default; }
+.lc-scale-stop:focus-visible { outline: 3px solid var(--focus); outline-offset: calc(-1 * var(--space-2)); }
+@media (hover: hover) {
+  .lc-scale-stop:enabled:hover { color: var(--text); text-decoration: underline 2px; text-underline-offset: 0.3em; }
+}
+
+/* In place of the buy-in: what is missing, or what new chips cost */
+.lc-instead { display: grid; align-content: start; gap: var(--space-2); }
+.lc-instead p { margin: 0; text-wrap: balance; }
+.lc-instead-what { display: flex; align-items: center; gap: var(--space-2); font-family: var(--font-display); font-size: var(--text-30); font-weight: var(--weight-display); line-height: var(--leading-flat); letter-spacing: var(--tracking-display); }
+.lc-instead-what .lc-num { font-weight: inherit; }
+.lc-instead-what .lc-qty-unit { font-family: var(--font-ui); font-size: var(--text-15); letter-spacing: 0; }
+.lc-instead-what + p { font-size: var(--text-17); }
+
+.lc-terms { display: grid; gap: var(--space-half); color: var(--text-soft); }
+.lc-terms p { margin: 0; text-wrap: pretty; }
+.lc-terms .lc-num { color: var(--text); }
+
+.lc-match { display: grid; gap: var(--space-2); }
+.lc-match .ui-text { font-size: var(--text-13); }
+
+/* Waiting for a seat: the settings are settled, they lie flat and answer nothing. */
+.lc-set-list[inert] { --recess: var(--ground-deep); --recess-edge: var(--ground-deep); --stone: var(--mist-dim); --stone-edge: transparent; --text-soft: var(--text-off); }
+
+/* ---------- On a tablet: two halves ---------- */
+@media (min-width: 640px) and (max-width: 1023px) and (min-height: 521px) {
+  .lc-dock-wrap:not([hidden]) { --room-min: 200px; row-gap: var(--space-4); padding-bottom: var(--space-8); }
+  .lc-dock { flex-basis: 100%; }
+  .lc-dock--start { grid-template: 'own today' auto 'public public' auto / minmax(0, 1fr) minmax(0, 1fr); gap: var(--space-8) var(--space-6); }
+  .lc-own { grid-area: own; }
+  .lc-own .ui-actions { flex-direction: column; align-items: stretch; }
+  .lc-own .ui-btn { flex: none; }
+  .lc-today { grid-area: today; align-content: start; }
+  .lc-public { grid-area: public; }
+  /* The right half grows with a long word on its button. */
+  .lc-public,
+  .lc-step-foot:not(.ui-actions),
+  .lc-buyin,
+  .lc-match { display: grid; grid-template-columns: minmax(0, 1fr) minmax(calc(50% - var(--space-3)), max-content); align-items: center; column-gap: var(--space-6); }
+  .lc-public > .ui-btn,
+  .lc-step-foot > :last-child,
+  .lc-match > .ui-choice { grid-column: 2; }
+  .lc-match > .ui-choice { order: 1; }
+  .lc-step-foot { gap: var(--space-4); }
 }
 
 /* ---------- With more room ---------- */
 @media (min-width: 1024px) and (min-height: 521px) {
   /* Casual: the public round in the middle, on one axis with table and own place. The own table left, Heute right. */
   .lc-dock-wrap:not([hidden]) { --room-min: 0px; row-gap: var(--space-5); padding-bottom: var(--space-8); }
-  .lc-dock--start { flex-basis: 1200px; grid-template: 'own public today' auto / minmax(0, 1fr) minmax(356px, 1.16fr) minmax(0, 1fr); column-gap: clamp(var(--space-8), 3.6vw, var(--space-12)); }
-  .lc-own { grid-area: own; align-content: start; }
+  .lc-dock--start { flex-basis: 100%; grid-template: 'own public today' auto / minmax(0, 1fr) minmax(356px, 1.16fr) minmax(0, 1fr); column-gap: var(--space-12); }
+  .lc-own { grid-area: own; }
   .lc-own .ui-actions { flex-direction: column; align-items: stretch; }
   .lc-own .ui-btn { flex: none; }
   .lc-public { grid-area: public; align-content: start; justify-items: center; text-align: center; }
@@ -102,15 +150,14 @@
   .lc-today-row:nth-child(n + 3) { display: flex; }
   .lc-today-row:nth-child(n + 4) { display: none; }
 
-  /* A step and Competitive: table left, menu right */
-  .lc-dock--competitive { --list-gap: var(--space-5); }
-  .lc-lobby:is(.is-competitive, .is-casual:has(.lc-dock--step)) .lc-dock-wrap:not([hidden]) {
-    grid-template: 'room menu' minmax(0, 1fr) / minmax(0, 1fr) minmax(0, 500px);
-    column-gap: var(--space-12);
-    padding-inline: max(var(--page-x), (100vw - var(--group)) / 2);
-    padding-bottom: var(--space-6);
-  }
-  .lc-lobby:is(.is-competitive, .is-casual:has(.lc-dock--step)) :is(.lc-menu, .lc-gate) { align-self: center; max-height: 100%; }
+  /* A step and Competitive: the menu on the left edge of every view, the table beside it, past the column on the right.
+     A step begins where every view has its title. Competitive stands in the middle; its upper edge stays where it is
+     while a stake is chosen, whatever the menu says below it. */
+  .lc-lobby:is(.is-competitive, .is-casual:has(.lc-dock--step)) .lc-dock-wrap:not([hidden]) { grid-template: 'menu room' minmax(0, 1fr) / minmax(0, 500px) minmax(0, 1fr); column-gap: var(--space-12); padding-block: var(--space-6); }
+  .lc-lobby:is(.is-competitive, .is-casual:has(.lc-dock--step)) .lc-room { --past: 160px; margin-inline: 0 calc(-1 * min(var(--view-x) - var(--page-x), var(--past))); }
+  .lc-lobby:is(.is-competitive, .is-casual:has(.lc-dock--step)) .lc-menu { align-self: start; max-height: 100%; }
+  .lc-lobby.is-competitive .lc-menu { --above: max(0px, (var(--app-h) - var(--lobby-top, 60px) - 600px) / 2); margin-top: var(--above); max-height: calc(100% - var(--above)); }
+  .lc-dock-wrap > .lc-gate { align-self: center; }
 }
 
 /* A phone on its side: always beside the table */
@@ -123,16 +170,32 @@
   .lc-room { margin-right: 0; }
   .lc-menu:not([hidden]) { align-self: center; max-height: 100%; }
   .lc-dock-wrap > .lc-gate { align-self: center; gap: var(--space-2); max-height: 100%; overflow-y: auto; }
-  .lc-dock-wrap > .lc-gate > .ui-icon { display: none; }
   .lc-dock-wrap > .lc-gate > .lc-gate-title { font-size: var(--text-20); }
   .lc-dock-wrap > .lc-gate > .lc-gate-text { margin: 0; font-size: var(--text-13); }
-  .lc-dock--start { gap: var(--space-4); }
-  .lc-dock--competitive { --list-gap: var(--space-2); }
+  .lc-dock--start { gap: var(--space-3); }
+  .lc-today { --line: 48px; }
+  .lc-public { gap: var(--space-2); }
+  .lc-own .ui-actions { margin-top: var(--space-2); }
+  .lc-dock--competitive { --list-gap: var(--space-2); gap: var(--space-3); }
+  .lc-dock--competitive .ui-note { font-size: var(--text-13); }
+  .lc-tier { padding-block: var(--space-1) calc(var(--space-1) + var(--thick-quiet)); }
+  .lc-tier .ui-cell-label { flex-direction: row; }
+  .lc-buyin,
+  .lc-instead { min-height: 0; }
+  .lc-buyin,
+  .lc-match,
+  .lc-dock--competitive > .lc-step-foot:not(:has(.lc-go > :nth-child(2))) { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 200px); align-items: center; column-gap: var(--space-4); }
+  .lc-match > .ui-choice { grid-column: 2; order: 1; }
+  .lc-dock--competitive .lc-go { grid-column: -2 / -1; }
+  .lc-terms { font-size: var(--text-13); font-stretch: var(--narrow); line-height: var(--leading-title); }
   .lc-dock .ui-title { font-size: var(--text-20); }
+}
+/* Beside the slider the word stands above the number. */
+@media (min-width: 640px) and (max-width: 1023px), (min-width: 640px) and (max-height: 520px) {
+  .lc-buyin-line { display: grid; justify-content: start; gap: var(--space-2); }
 }
 @media (max-height: 380px) {
   .lc-today { display: none; }
-  .lc-dock--start { gap: var(--space-3); }
 }
 @media (max-height: 340px) {
   .lc-public > .ui-text { display: none; }

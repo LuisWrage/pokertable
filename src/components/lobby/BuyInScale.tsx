@@ -1,6 +1,5 @@
 import { useRef, type CSSProperties, type KeyboardEvent, type PointerEvent } from 'react';
 import { fmtInt } from '../../../shared/utils/format';
-import Button from '../ui/Button';
 
 interface Props {
   min: number;
@@ -29,7 +28,7 @@ export function buyInStops(min: number, max: number, step: number): Array<{ id: 
   ];
 }
 
-/** The slider of the buy-in with its three stops: drag anywhere on the groove, press a stop, or use the arrow keys. */
+/** The slider of the buy-in with three marks below it: drag anywhere on the groove, press a mark, or use the arrow keys. */
 export default function BuyInScale({ min, max, step, value, onChange, disabled = false }: Props) {
   const trackRef = useRef<HTMLDivElement>(null);
   const dragging = useRef(false);
@@ -103,9 +102,9 @@ export default function BuyInScale({ min, max, step, value, onChange, disabled =
       </div>
       <div className="lc-scale-stops">
         {buyInStops(min, max, step).map((s) => (
-          <Button key={s.id} kind="quiet" size="s" className="lc-scale-stop" disabled={off} onClick={() => onChange(s.value)}>
+          <button key={s.id} type="button" className={`lc-scale-stop${s.value === value ? ' is-here' : ''}`} disabled={off} onClick={() => onChange(s.value)}>
             {s.label} <span className="num">{fmtInt(s.value)}</span>
-          </Button>
+          </button>
         ))}
       </div>
     </div>

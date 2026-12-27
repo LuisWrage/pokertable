@@ -80,15 +80,9 @@
   .lc-stool-words { display: grid; }
 }
 
-/* Floppy stands on the floor beside the own place. */
-.lc-floppy { --f: 0.62; position: absolute; left: calc(50% + var(--seat-d) / 2 + var(--space-2) + 32px * var(--f)); top: 118%; width: 0; height: 0; scale: var(--f); }
+/* Floppy stands on the floor beside the own place and grows with it: he is drawn 52px high and never taller than it. */
+.lc-floppy { --f: clamp(0.4, 0.92 * tan(atan2(var(--seat-d), 52px)), 1.5); position: absolute; left: calc(50% + var(--seat-d) / 2 + var(--space-2) + 28px * var(--f)); top: 118%; width: 0; height: 0; scale: var(--f); }
 .lc-floppy .croupier-portrait { position: absolute; left: 0; bottom: 0; translate: -50% 0; }
-@container lobby-table (min-width: 520px) {
-  .lc-floppy { --f: 1; }
-}
-@container lobby-table (min-width: 800px) {
-  .lc-floppy { --f: 1.2; }
-}
 
 /* ---------- The own two cards, in front of the own place ---------- */
 .lc-felt-cards { position: absolute; left: 50%; top: 73%; width: 0; height: 0; }

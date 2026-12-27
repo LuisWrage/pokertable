@@ -104,7 +104,7 @@ async function lobby(w, h) {
   check(at, [l['.lc-qty .lc-num'], l['.lc-qty-unit'], l['.lc-signet-blinds']].every((part) => /Instrument|Hepta/.test(part.font)), 'numbers and units in the two typefaces of the house');
   main = await mainButtons();
   check(at, main.length === 1 && main[0].height >= 52, `one yellow button, not ${main.length}`);
-  if (wide) check(at, l['.lc-table'].right < l['.lc-dock--competitive'].left, 'table and menu stand side by side');
+  if (wide) check(at, l['.lc-table'].left > l['.lc-dock--competitive'].right, 'the table stands beside the menu');
   const dim = await page.evaluate(() => [...document.querySelectorAll('.lc-tier.is-locked')].map((el) => {
     let opacity = 1;
     for (let e = el; e && e !== document.body; e = e.parentElement) opacity *= Number(getComputedStyle(e).opacity);

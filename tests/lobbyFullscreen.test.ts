@@ -358,6 +358,7 @@ const competitiveDock = (profile: CompetitiveProfile) =>
       profile,
       name: 'Luis',
       onNeedName: () => undefined,
+      onView: () => undefined,
       onPreview: () => undefined,
       leftTable: null,
       position: null,
@@ -397,13 +398,14 @@ describe('Competitive: stakes, buy-in, terms and one button', () => {
     return { attributes, words: inner.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim() };
   };
 
-  it('lists the four stakes with 20px emblems and compact blinds', () => {
+  it('lists the four stakes with compact blinds, the open one with its chip and the locked ones with a lock', () => {
     expect(count(html, 'role="radio"')).toBe(4);
     for (const t of COMPETITIVE_TIERS) {
       expect(html).toContain(`data-qa="tier-${t.id}"`);
       expect(html).toContain(`>${t.smallBlind}/${t.bigBlind}<`);
     }
-    expect(count(html, 'width="20" height="20"')).toBe(4);
+    const signs = COMPETITIVE_TIERS.map((t) => new RegExp(`data-qa="tier-${t.id}".*?ui-cell-label">(<img|<svg)`).exec(html)?.[1]);
+    expect(signs).toEqual(['<img', '<svg', '<svg', '<svg']);
   });
 
   it('says at a locked stake from when it is open, and keeps it clickable for the look at its table', () => {
@@ -416,8 +418,8 @@ describe('Competitive: stakes, buy-in, terms and one button', () => {
     expect(html).toMatch(/data-qa="buyin-value"[^>]*>1\.500<\/span><span class="lc-qty-unit">Chips</);
     expect(html).toContain('role="slider"');
     // 75 big blinds won bring 75 × 0.5 × the rate of the stake.
-    expect(html).toMatch(/gewinnst du <[^>]*><span class="lc-num[^>]*>75</);
-    expect(html).toMatch(/Bleib mindestens <span class="num">\d+<\/span> Hände/);
+    expect(html).toMatch(/Verdoppelt: <[^>]*><span class="lc-num[^>]*>\+75</);
+    expect(html).toMatch(/Mindestens <span class="num">\d+<\/span> Hände, sonst <[^>]*><span class="lc-num[^>]*>−\d+</);
     expect(html).not.toMatch(/Pflicht-Hände|,0×/);
     expect(start(html).words).toBe('Platz nehmen');
   });
@@ -430,14 +432,17 @@ describe('Competitive: stakes, buy-in, terms and one button', () => {
 
   it('offers new chips for RP where the chips are gone, and for free only without RP', () => {
     const broke = competitiveDock({ ...createDefaultProfile(), bankroll: 400, rp: 40 });
-    expect(broke).toMatch(/data-qa="refill-note".*2\.000.*Chips.*5.*RP/);
+    expect(broke).toMatch(/data-qa="refill-note".*400.*2\.000.*Chips.*kostet.*5.*RP/);
+    expect(broke).not.toContain('role="slider"');
     expect(start(broke).words).toBe('Chips auffüllen');
     expect(start(broke).attributes).not.toContain('disabled');
     const poor = { ...createDefaultProfile(), bankroll: 400, rp: 4 };
     expect(start(competitiveDock(poor)).words).toBe('Kostenlos auffüllen');
     const waiting = competitiveDock({ ...poor, lastDailyReloadAt: Date.now() - 1000 });
     expect(waiting).toContain('Kostenlos auffüllen in');
-    expect(start(waiting).attributes).toContain('disabled');
+    // Nobody stands before a dead button: the way to RP leads through the Challenges.
+    expect(start(waiting).words).toBe('Zu den Challenges');
+    expect(start(waiting).attributes).not.toContain('disabled');
     expect(html).not.toContain('data-qa="refill-note"');
   });
 
@@ -445,7 +450,7 @@ describe('Competitive: stakes, buy-in, terms and one button', () => {
     const silver = competitiveDock({ ...createDefaultProfile(), rp: 340 });
     expect(silver).toContain('data-qa="below-league"');
     // Half of the 75 RP the same win brings at the own league.
-    expect(silver).toMatch(/gewinnst du <[^>]*><span class="lc-num[^>]*>38</);
+    expect(silver).toMatch(/Verdoppelt: <[^>]*><span class="lc-num[^>]*>\+38</);
     expect(html).not.toContain('data-qa="below-league"');
   });
 
