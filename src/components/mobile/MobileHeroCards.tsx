@@ -70,7 +70,7 @@ const SNAP_BACK = { duration: DUR.move, ease: CARD_THROW_EASE } as const;
 
 /**
  * The hero's big hole cards (portrait phone): organic fan (-2.5deg / +2.5deg) bottom centre.
- * - Touch drag-to-fold (touch-action none, upward swipe >= 48px). A fold turns both cards 180deg onto the kumiko
+ * - Touch drag-to-fold (touch-action none, upward swipe >= 48px). A fold turns both cards 180deg onto their
  *   back while they glide onto the felt below the pot and land small and face down; they rest there until the
  *   next hand.
  * - A short touch tap (< 12px, < 280ms) toggles the best-hand highlight; a press anywhere else ends it

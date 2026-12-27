@@ -51,7 +51,7 @@ interface HeroProps {
 }
 
 /**
- * Hero fold: each card is a real double-faced 3D card (perspective 900px, preserve-3d, washi face + kumiko back,
+ * Hero fold: each card is a real double-faced 3D card (perspective 900px, preserve-3d, face + back,
  * both backface-hidden). It turns 180deg onto its back while it is thrown onto the felt in front of the hero,
  * lands flat with a tight floor shadow, rests 380ms and is swept on into the muck.
  *

@@ -121,7 +121,7 @@ const noop = () => {};
 const PHONE_STAGE_W = 460;
 
 /**
- * Portrait phone table: the desktop table turned on its long axis. Same Hinoki rail, padded edge, Aizome cloth and
+ * Portrait phone table: the desktop table turned on its long axis. Same maple rail, padded edge, blue cloth and
  * betting line (cut from the desktop raster), the same round stools with timer ring and seconds, the same cards,
  * chips and dealer puck; only the anchors differ (src/config/mobileSeatAnchors.ts): the hero bottom centre with
  * the big hole cards in front, up to 8 opponents along the contour. Text, cards and light stay upright.

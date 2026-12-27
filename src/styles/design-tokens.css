@@ -96,7 +96,6 @@
   --view-x: max(var(--page-x), (100vw - var(--view-w)) / 2);
   /* Longest line of text, widest list */
   --read-w: 640px;
-  --list-w: 720px;
 
   /* ---------- Heights ---------- */
   /* What a finger needs */

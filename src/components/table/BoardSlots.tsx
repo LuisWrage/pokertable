@@ -20,7 +20,7 @@ interface Props {
   rabbitCards?: CardCode[];
   /**
    * Dealer only, post-hand window of a hand that ended before the river: the missing slots hold face-down
-   * kumiko cards that turn over on click (one shared click/hover group, plus the small label under them).
+   * cards face down that turn over on click (one shared click/hover group, plus the small label under them).
    */
   canReveal?: boolean;
   onReveal?: () => void;
@@ -49,7 +49,7 @@ const DESKTOP_GEOM: BoardGeom = { ...COMMUNITY, dealFrom: getDealOffsetFromDeck,
 /** A card that lies in its slot. */
 const IN_SLOT = 'translate(0cqw, 0cqw) scale(1)';
 
-/** Five hairline slots (always visible) holding the dealt Washi community cards. */
+/** Five hairline slots (always visible) holding the dealt community cards. */
 export default function BoardSlots({ board, handId, lookOf, rabbitCards = [], canReveal = false, onReveal, geom = DESKTOP_GEOM, dealLead = 0 }: Props) {
   const reduce = useReducedMotion();
   const isFreshDeal = useDealLedger();
@@ -156,7 +156,7 @@ export default function BoardSlots({ board, handId, lookOf, rabbitCards = [], ca
                   }
                 >
                   {/* dealer: the face-down card turns over where it lies; everyone else: it leaves the deck face
-                      down (kumiko back) and turns face up as it lands */}
+                      down and turns face up as it lands */}
                   <PtCard
                     code={rabbit}
                     instant={!freshRabbit}

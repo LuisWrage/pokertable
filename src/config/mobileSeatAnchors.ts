@@ -4,8 +4,8 @@
  * measures the space between the top HUD and the thumb dock and passes H to `portraitGeometry(H)`.
  *
  * The table is the desktop table turned on its long axis (scripts/build-portrait-table.py cuts it from the same
- * raster): a stadium 94 wide and 106..140 tall with half-round caps, 4.2 of Hinoki rail, the dark padded edge,
- * Aizome cloth and the cream betting line 8 inside the outer edge.
+ * raster): a stadium 94 wide and 106..140 tall with half-round caps, 4.2 of maple rail, the dark padded edge,
+ * blue cloth and the cream betting line 8 inside the outer edge.
  *
  *   - Seats are the same round stools as on the desktop (name, stack, timer ring and seconds inside), 16.4 across.
  *     The hero sits bottom centre below the table, the own hole cards lie fanned in front of the stool.
@@ -610,7 +610,7 @@ export function boxInsideBetLine(g: PortraitGeometry, b: MBox, air = 0): boolean
   ].every((p) => insideBetLine(g, p, air));
 }
 
-/** Is point p on the blue felt (inside the Hinoki rail) with at least `air` cqw to the rail? */
+/** Is point p on the blue felt (inside the rail) with at least `air` cqw to the rail? */
 function insideFelt(g: PortraitGeometry, p: MPt, air = 0): boolean {
   const inset = TABLE_RAIL + air;
   const l = g.table.left + inset;

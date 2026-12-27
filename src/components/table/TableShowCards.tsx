@@ -40,7 +40,7 @@ const REST_TILT = [-4, 5] as const;
 
 /**
  * Table show: every card a seat tables (Show One / Show Both after a fold-win, the all-in runout, the showdown)
- * is thrown from the hole-card position onto a collision-free landing spot on the indigo felt in front of the
+ * is thrown from the hole-card position onto a collision-free landing spot on the cloth in front of the
  * player, for every viewer at once (driven by the broadcast table state): it leaves on its back from where it lay, rises
  * and turns on its way and settles with a natural tilt. The cards stay on the felt until the next deal, then they leave
  * together with the board.

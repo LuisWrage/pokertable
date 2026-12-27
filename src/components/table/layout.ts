@@ -145,7 +145,7 @@ export const FOLD_HINT: Pt = { x: file.centerPot.x, y: 55.9 };
 export const TOMATO_BUTTON: Pt = { x: 50, y: 92.6 };
 
 /**
- * Where late community cards (rabbit hunt) leave the kumiko card stack: centred just above the board, where the
+ * Where late community cards (rabbit hunt) leave the card stack: centred just above the board, where the
  * dealer would hold the remaining deck.
  */
 const DEAL_DECK: Pt = { x: COMMUNITY.centerX, y: COMMUNITY.centerY - 10.4 };
