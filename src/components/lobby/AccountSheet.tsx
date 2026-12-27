@@ -1,5 +1,4 @@
 import { useEffect, useState, type ReactNode } from 'react';
-import { createPortal } from 'react-dom';
 import {
   checkAccount,
   clearReturned,
@@ -18,8 +17,9 @@ import EmptyState from '../ui/EmptyState';
 import Icon, { type IconName } from '../ui/Icon';
 import Loader from '../ui/Loader';
 import Note, { type Tone } from '../ui/Note';
+import AccountGate from './AccountGate';
 import PushSwitches from './PushSwitches';
-import SignIn, { joinNames, PrivacyLink, PROVIDER_NAME } from './SignIn';
+import { joinNames, PrivacyLink, PROVIDER_NAME } from './SignIn';
 
 interface Line {
   tone: Tone;
@@ -97,27 +97,24 @@ export default function AccountSheet() {
   if (status === 'guest' || !account) {
     return (
       <section className="lc-sheet lc-account" data-qa="account-sheet" data-status="guest">
-        <header className="lc-sheet-head">
-          <h2 className="lc-sheet-title">Konto</h2>
-          <p className="lc-sheet-sub">Du spielst gerade als Gast. Mit einem Konto bekommst du:</p>
-        </header>
-        <ul className="lc-account-gains">
-          {GAINS.map(({ icon, text }) => (
-            <li key={icon}>
-              <Icon name={icon} size={24} />
-              <span>{text}</span>
-            </li>
-          ))}
-        </ul>
-        {said}
-        <SignIn providers={providers} />
+        <AccountGate title="Konto" text="Du spielst gerade als Gast. Mit einem Konto bekommst du:" qa="account-gate">
+          <ul className="lc-account-gains">
+            {GAINS.map(({ icon, text }) => (
+              <li key={icon}>
+                <Icon name={icon} size={24} />
+                <span>{text}</span>
+              </li>
+            ))}
+          </ul>
+          {said}
+        </AccountGate>
       </section>
     );
   }
 
   const missing = providers.filter((p) => !account.logins.includes(p));
   return (
-    <section className="lc-sheet lc-account" data-qa="account-sheet" data-status="signed-in">
+    <section className="lc-sheet lc-account is-signed-in" data-qa="account-sheet" data-status="signed-in">
       <header className="lc-account-head">
         <Avatar name={account.name} rim={stoolSrc(rim)} size={72} />
         <div className="lc-sheet-head">
@@ -160,28 +157,24 @@ export default function AccountSheet() {
         </div>
       </section>
       <p className="lc-account-fine"><PrivacyLink /></p>
-      {/* Outside the page, which scrolls and lies below the head: the question darkens all of it. */}
-      {createPortal(
-        <Dialog
-          open={confirmDelete}
-          title="Konto endgültig löschen?"
-          onClose={() => setConfirmDelete(false)}
-          qa="delete-question"
-          actions={
-            <>
-              <Button kind="danger" loading={busy} data-qa="delete-confirm" onClick={() => void deleteAccount().then(outcome('Konto gelöscht. Du spielst als Gast weiter.'))}>
-                Endgültig löschen
-              </Button>
-              <Button kind="main" data-qa="delete-keep" onClick={() => setConfirmDelete(false)}>
-                Behalten
-              </Button>
-            </>
-          }
-        >
-          <p>Name, Look und Ranking Points dieses Kontos sind dann weg, genauso alle Anmeldungen. Das lässt sich nicht zurücknehmen.</p>
-        </Dialog>,
-        document.body,
-      )}
+      <Dialog
+        open={confirmDelete}
+        title="Konto endgültig löschen?"
+        onClose={() => setConfirmDelete(false)}
+        qa="delete-question"
+        actions={
+          <>
+            <Button kind="danger" loading={busy} data-qa="delete-confirm" onClick={() => void deleteAccount().then(outcome('Konto gelöscht. Du spielst als Gast weiter.'))}>
+              Endgültig löschen
+            </Button>
+            <Button kind="main" data-qa="delete-keep" onClick={() => setConfirmDelete(false)}>
+              Behalten
+            </Button>
+          </>
+        }
+      >
+        <p>Name, Look und Ranking Points dieses Kontos sind dann weg, genauso alle Anmeldungen. Das lässt sich nicht zurücknehmen.</p>
+      </Dialog>
     </section>
   );
 }

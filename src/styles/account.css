@@ -1,19 +1,29 @@
 /* Konto: signing in, notifications of this device, ways to sign in, deleting. The page itself: .lc-sheet, lobbyReading.css. */
 
-.lc-account { --sheet-w: var(--read-w); gap: var(--space-8); }
+.lc-account { gap: var(--space-8); }
 .lc-account-head { display: flex; align-items: center; gap: var(--space-4); }
 .lc-account-head > .lc-sheet-head { min-width: 0; }
 .lc-account-head .lc-sheet-title { overflow-wrap: anywhere; }
 
-.lc-account-gains { display: grid; gap: var(--space-4); margin: 0; padding: 0; list-style: none; }
+/* As a guest: the gate of every view that needs an account, with what it brings as a list */
+.lc-account > .lc-gate { animation: none; }
+.lc-account-gains { display: grid; gap: var(--space-4); margin: var(--space-4) 0; padding: 0; list-style: none; }
 .lc-account-gains li { display: flex; align-items: flex-start; gap: var(--space-4); text-wrap: pretty; }
 .lc-account-gains .ui-icon { height: 1lh; }
 
 /* Each line ends with its button; groups are apart by air. */
-.lc-account-group { display: grid; gap: var(--space-2); }
+.lc-account-group { display: grid; align-content: start; gap: var(--space-2); }
 .lc-account-group > .ui-text { margin-bottom: var(--space-1); }
 .lc-account-what { color: var(--text); font-weight: var(--weight-strong); line-height: var(--leading-title); }
 .lc-account-group .ui-row .ui-btn { min-width: 108px; }
+
+/* With room: who one is and how one signs in on the left, what this device may say on the right. */
+@media (min-width: 640px) {
+  .lc-account.is-signed-in { display: grid; grid-template: repeat(3, auto) 1fr / repeat(2, minmax(0, 1fr)); column-gap: var(--space-12); }
+  .lc-account.is-signed-in > * { grid-column: 1; }
+  .lc-account.is-signed-in > [data-qa='push-switches'] { grid-area: 1 / 2 / span 4; }
+  .lc-account .lc-gate-title { font-size: var(--text-30); }
+}
 
 .lc-account-ways { display: grid; gap: var(--space-4); min-width: 0; }
 .lc-account-actions { display: flex; flex-wrap: wrap; gap: var(--space-3); }
