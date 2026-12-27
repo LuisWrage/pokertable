@@ -32,6 +32,7 @@ export default function LoadingTable({ roomCode, onRetry, onLobby, question }: P
     </div>
   );
   const table = { state, mySeatIndex: null, emojiEvents: NONE, emojiMuted: true, showBB: false, stickerOpen: false, onStickerOpenChange: nothing, overlay: note };
+  const heading = <h1 className="kyoto-sr-only">Tisch {roomCode}</h1>;
   const corner = <IconButton icon="close" label="Zur Lobby" hint="left" onClick={onLobby} />;
 
   if (layout === 'portrait') {
@@ -44,6 +45,7 @@ export default function LoadingTable({ roomCode, onRetry, onLobby, question }: P
           <div className="m-hud-right">{corner}</div>
         </header>
         <main className="m-table-zone" data-room-table>
+          {heading}
           <MobilePortraitTable {...table} stickerRow={row} sentSticker={null} />
         </main>
         <footer className="m-dock-zone" />
@@ -53,7 +55,10 @@ export default function LoadingTable({ roomCode, onRetry, onLobby, question }: P
   }
   return (
     <div className={`hud-room${layout === 'desktop' ? '' : ' is-column'}${layout === 'landscape' ? ' is-mobile-landscape' : ''}`} data-layout={layout}>
-      <TableStage {...table} onStickerPick={nothing} stickerCooling={false} />
+      <main>
+        {heading}
+        <TableStage {...table} onStickerPick={nothing} stickerCooling={false} />
+      </main>
       <div className="kyoto-hud-tr">{corner}</div>
       {question}
     </div>

@@ -28,7 +28,7 @@ export default function PreActions({ pre, onChange, allIn, dock = false, column 
     );
   }
   return (
-    <div className={name} role="group" aria-label="Vorab-Aktionen" data-qa="pre-actions">
+    <div className={name} role="group" aria-label="Vorab-Aktionen" tabIndex={-1} data-own-keys data-qa="pre-actions">
       {CHOICES.map(([id, word]) => (
         <Toggle key={id} className={dock ? 'm-pre' : 'kyoto-pre-toggle'} data-pre={id} on={pre === id} onChange={(on) => onChange(on ? id : null)}>
           {word}

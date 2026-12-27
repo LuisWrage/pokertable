@@ -24,7 +24,7 @@ export default function TimedChoice({ label, qa, answers, deadlineTs, totalMs, p
   // Yellow lies at the right, below the thumb, and on top where the buttons are stacked.
   const shown = place === 'column' ? answers : [...answers].reverse();
   return (
-    <div className={FRAME[place]} role="group" aria-label={label} data-qa={qa}>
+    <div className={FRAME[place]} role="group" aria-label={label} tabIndex={-1} data-own-keys data-qa={qa}>
       <TimeBar className="act-time" deadlineTs={deadlineTs} totalMs={totalMs} />
       <div className="act-keys">
         {shown.map((answer) => (

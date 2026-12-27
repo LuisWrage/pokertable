@@ -15,7 +15,7 @@ interface Props {
 export default function TableGate({ roomCode, fatal, onRetry, onLobby }: Props) {
   return (
     <RoomGate>
-      <div className="table-gate" data-qa="table-gate">
+      <main className="table-gate" data-qa="table-gate">
         {fatal ? (
           <EmptyState
             mark="seat"
@@ -35,9 +35,12 @@ export default function TableGate({ roomCode, fatal, onRetry, onLobby }: Props) 
             Versuch es gleich noch einmal oder such dir in der Lobby einen anderen Tisch.
           </EmptyState>
         ) : (
-          <GateNote roomCode={roomCode} onLobby={onLobby} />
+          <>
+            <h1 className="kyoto-sr-only">Tisch {roomCode}</h1>
+            <GateNote roomCode={roomCode} onLobby={onLobby} />
+          </>
         )}
-      </div>
+      </main>
     </RoomGate>
   );
 }

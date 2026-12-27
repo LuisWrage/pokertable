@@ -16,6 +16,9 @@
   .kyoto-btn-raise .ui-btn-lid::after { content: 'R' / ''; }
 }
 
+/* The group takes the focus when the turn changes hands (hooks/useTableFocus.ts). */
+[data-own-keys]:focus-visible { border-radius: var(--radius-key); outline: 3px solid var(--focus); outline-offset: var(--space-1); }
+
 /* The own turn begins: where the flat switches lay, the lids rise out of the floor, and the time and the amounts appear
    above them. All of it can be pressed from the first moment. */
 .act-keys .ui-btn-lid { animation: act-rise var(--dur-release) var(--ease-spring) backwards; }

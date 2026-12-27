@@ -1,6 +1,7 @@
 import { tick } from '#platform/phone';
 import { useEffect, useImperativeHandle, useRef, useState, type PointerEvent as ReactPointerEvent, type Ref, type RefObject } from 'react';
-import { motion, type Variants } from 'framer-motion';
+import { motion, useIsPresent, type Variants } from 'framer-motion';
+import { useMenuFocus } from '../../hooks/useMenuFocus';
 import { useReducedMotion } from '../../hooks/useReducedMotion';
 import { useEmoteBar } from '../../cosmetics/loadoutStore';
 import {
@@ -151,6 +152,7 @@ export default function MobileStickerRow({ cooling, onPick, onLand, ref }: RowPr
   const n = emojis.length;
   const [start] = useState(() => measureStart(n));
   const rowRef = useRef<HTMLDivElement>(null);
+  useMenuFocus(rowRef, useIsPresent());
   /** The first frame that shows the row. It opens where the trigger just was, so the second half of a double tap lands on it. */
   const shownAt = useRef(Infinity);
   useEffect(() => {

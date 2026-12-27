@@ -3,7 +3,7 @@
 .table-swipe { position: fixed; inset: 0; z-index: 1; }
 .table-swipe.is-landing { pointer-events: none; }
 .table-swipe-left { position: fixed; inset: 0; overflow: hidden; }
-.table-swipe-left ~ .m-room, .table-swipe-left ~ .hud-room > .kyoto-viewport--live { background: none; }
+.table-swipe-left ~ .m-room, .table-swipe-left ~ .hud-room .kyoto-viewport--live { background: none; }
 .table-swipe-left ~ .m-room > .m-floor { display: none; }
 /* Stands where the status line of the table stands. Only a table that takes its time is worth a word. */
 .table-swipe-status {

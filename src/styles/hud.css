@@ -4,6 +4,8 @@
 /* ---------- Room frame ---------- */
 .hud-room { --hud-zoom: 1; position: fixed; inset: 0; overflow: hidden; color: var(--text); font-family: var(--font-ui); }
 /* While the keyboard of a phone is open: the part of the screen above it (visualViewportVars.ts). */
+/* The table takes the focus while there is nothing to press (hooks/useTableFocus.ts). It is no control, so it has no ring. */
+:is(.hud-room, .m-room) main:focus { outline: 0; }
 .hud-center-note { position: fixed; inset: 0; top: var(--vv-top, 0); height: var(--vv-h, auto); z-index: var(--layer-hud); display: grid; place-items: center; padding: var(--space-4); pointer-events: none; }
 .hud-center-note > * { pointer-events: auto; }
 

@@ -6,6 +6,7 @@ import { useStagedTableState } from '../../utils/showdownStages';
 import { soundEngine } from '../../audio/soundEngine';
 import { setTurnVibration, useTurnVibration } from '../../hooks/useTurnVibration';
 import { requestRebuy } from '../../room/rebuy';
+import { useTableFocus } from '../../hooks/useTableFocus';
 import { useTimeReserve } from '../../hooks/useTimeReserve';
 import { useHeroTimerTicks } from '../../hooks/useHeroTimerTicks';
 import { useRoomConnection } from '../../hooks/useRoomConnection';
@@ -238,6 +239,7 @@ export default function RoomShell({ roomCode, inviteKey, navigate }: Props) {
   useBringsParty(inviteCode, seatedHere);
   useSeenByFriends(roomCode, seatedHere);
   const sharing = useShareHand(conn);
+  useTableFocus();
 
   // ---- Floppy: whether the call that just lost was right, as long as no new hand runs ----
   const [lastHand] = conn.keptHands;
@@ -524,7 +526,8 @@ export default function RoomShell({ roomCode, inviteKey, navigate }: Props) {
           challengeSteps={conn.challengeSteps}
         />
 
-        <main className="m-table-zone" data-room-table>
+        <main className="m-table-zone" data-room-table tabIndex={-1}>
+          <h1 className="kyoto-sr-only">Tisch {roomCode}</h1>
           <MobilePortraitTable
             state={state}
             mySeatIndex={mySeatIndex}
@@ -617,6 +620,8 @@ export default function RoomShell({ roomCode, inviteKey, navigate }: Props) {
     <CompetitiveTableContext.Provider value={compTableApi}>
     <TablePlayersContext.Provider value={tablePlayers}>
     <div className={`hud-room${column ? ' is-column' : ''}${flat ? ' is-mobile-landscape' : ''}${competitive ? ' is-competitive' : ''}${lost ? ' is-lost' : ''}`} data-layout={layoutMode} onPointerDown={() => soundEngine.unlock()}>
+      <main tabIndex={-1}>
+      <h1 className="kyoto-sr-only">Tisch {roomCode}</h1>
       <TableStage
         state={state}
         mySeatIndex={mySeatIndex}
@@ -641,8 +646,9 @@ export default function RoomShell({ roomCode, inviteKey, navigate }: Props) {
         canRevealBoard={canRevealBoard}
         onRevealBoard={revealBoard}
       />
+      </main>
 
-      <div className="kyoto-hud-head">
+      <header className="kyoto-hud-head">
       <CornerPlaque
         roomCode={inviteCode}
         smallBlind={state.config.smallBlind}
@@ -654,8 +660,8 @@ export default function RoomShell({ roomCode, inviteKey, navigate }: Props) {
         status={cornerStatus}
         hideInvite={hideInvite}
       />
-      <TurnBanner state={state} mySeatIndex={mySeatIndex} lost={lost} challengeSteps={conn.challengeSteps} />
-      </div>
+      <TurnBanner state={state} mySeatIndex={mySeatIndex} lost={lost} showBB={showBB} challengeSteps={conn.challengeSteps} />
+      </header>
       <CornerControls
         soundOn={soundOn}
         emojiOn={stickers.on}

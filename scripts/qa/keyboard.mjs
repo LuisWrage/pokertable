@@ -1,6 +1,6 @@
 /**
  * With the keyboard alone: every place the Tab key stops at is on the screen and looks different from the same place
- * without the focus. A window opened with Enter takes the focus, keeps it, closes with Escape and gives it back.
+ * without the focus. A window opened with Enter takes the focus, keeps it, closes with Escape and gives it back. Sitting down and playing never drop it.
  *   node scripts/qa/keyboard.mjs [WxH,...]
  */
 import { createRequire } from 'node:module';
@@ -141,9 +141,68 @@ async function windows(browser, [w, h]) {
   await page.context().close();
 }
 
+/** From an empty chair to the end of the own turn: the focus is always on something, and every move is said once. */
+async function playing(browser, [w, h]) {
+  const where = `${w}x${h} playing`;
+  const room = await new MockRoom({ seats: 6 }).init();
+  const page = await openPage(browser, { w, h });
+  await room.attach(page);
+  await page.goto(`${BASE}/room/CLUB-QA234`);
+  await settle(page, 700);
+  await room.fill(0);
+  await settle(page, 500);
+  const chair = '[aria-label="Platz 1 nehmen"]';
+  const has = (s) => page.evaluate((sel) => document.activeElement?.matches(sel) ?? false, s);
+  const group = (name) => `[data-own-keys][aria-label="${name}"]`;
+
+  await page.locator(chair).focus();
+  await page.keyboard.press('Enter');
+  await settle(page, 500);
+  check(await has('[role="dialog"] input'), `${where}: the question for the name has the focus`);
+  await page.keyboard.press('Escape');
+  await settle(page, 400);
+  check(await has(chair), `${where}: Escape gives the focus back to the chair`);
+  await page.keyboard.press('Enter');
+  await settle(page, 400);
+  await page.keyboard.type('Lena');
+  await page.keyboard.press('Enter');
+  await settle(page, 700);
+  check(await has('main'), `${where}: after sitting down the table has the focus until there is something to press`);
+
+  await room.start();
+  await settle(page, 700);
+  const policy = raiseThenFold(25);
+  while (room.state().activeSeatIndex !== 0) {
+    await room.runTo(0, policy, 1);
+    await settle(page, 150);
+  }
+  await settle(page, 1000);
+  check(await has(group('Aktionen')), `${where}: the own turn takes the focus to its buttons`);
+  const spoken = () => page.locator('[data-qa="spoken"]').textContent();
+  check(/: Fold\. Du bist am Zug$/.test(await spoken()), `${where}: the last move and the own turn are said ("${await spoken()}")`);
+  const bets = await page.locator('[data-bet-seat] .kyoto-sr-only').allTextContents();
+  check(bets.length > 0 && bets.every((b) => /^\S+, Einsatz $/.test(b)), `${where}: every bet has its name (${bets.join('| ')})`);
+
+  await page.locator('[data-action="call"]').focus();
+  await page.keyboard.press('Enter');
+  await settle(page, 700);
+  const next = await page.evaluate(() => document.activeElement?.getAttribute('aria-label') ?? document.activeElement?.tagName);
+  check(next === 'Vorab-Aktionen' || next === 'Aktionen' || next === 'MAIN', `${where}: after Call the focus is on "${next}"`);
+
+  const own = w < 600 ? '[data-qa="sticker-trigger"]' : '.kyoto-seat.is-hero';
+  await page.locator(own).focus();
+  await page.keyboard.press('Enter');
+  await settle(page, 700);
+  check(await has('[data-qa="sticker-circle"]:not(:disabled)'), `${where}: the sticker menu has the focus on its first sticker`);
+  await page.keyboard.press('Escape');
+  await settle(page, 500);
+  check(await has(own), `${where}: Escape gives the focus back to what opened the stickers`);
+  await page.context().close();
+}
+
 const browser = await launch();
 const VIEWS = ['[data-qa="casual-create-open"]', '[data-qa="mode-competitive"]', '[data-qa="mode-rangliste"]', '[data-qa="mode-shop"]'];
-const scenes = sizes.flatMap((s) => [...VIEWS.map((v) => () => lobby(browser, s, v)), () => ownTurn(browser, s), () => windows(browser, s), () => waiting(browser, s), () => watching(browser, s)]);
+const scenes = sizes.flatMap((s) => [...VIEWS.map((v) => () => lobby(browser, s, v)), () => ownTurn(browser, s), () => windows(browser, s), () => waiting(browser, s), () => watching(browser, s), () => playing(browser, s)]);
 const lane = async () => {
   for (let run = scenes.shift(); run; run = scenes.shift()) await run().catch((e) => check(false, String(e).split('\n')[0]));
 };

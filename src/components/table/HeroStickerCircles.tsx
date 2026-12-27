@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useEmoteBar } from '../../cosmetics/loadoutStore';
+import { useMenuFocus } from '../../hooks/useMenuFocus';
 import {
   STICKER_SAFE_BUFFER_PX,
   StickerHoverIntent,
@@ -122,12 +123,15 @@ export default function HeroStickerCircles({ open, cooling, onPick, anchorRef, h
     };
   }, [open, place]);
 
+  const menuRef = useRef<HTMLDivElement>(null);
+  useMenuFocus(menuRef, open && !!placed);
+
   if (typeof document === 'undefined') return null;
   const layout = placed?.layout;
   const strokeW = layout ? layout.size + STICKER_SAFE_BUFFER_PX * 2 : 0;
 
   return createPortal(
-    <div className={`kyoto-sticker-menu ${open && layout ? 'is-open' : ''}${layout?.mode === 'row' ? ' is-row' : ''}`} data-qa="sticker-circles" aria-hidden={!open}>
+    <div ref={menuRef} className={`kyoto-sticker-menu ${open && layout ? 'is-open' : ''}${layout?.mode === 'row' ? ' is-row' : ''}`} data-qa="sticker-circles" aria-hidden={!open}>
       {placed && layout && (
         <>
           <svg className="kyoto-sticker-safe" width="100%" height="100%" aria-hidden>

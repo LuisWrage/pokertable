@@ -1,5 +1,7 @@
-import { useEffect, useEffectEvent, type RefObject } from 'react';
+import { useEffect, useEffectEvent, useState, type RefObject } from 'react';
 import { keepTabInside } from '../utils/modalOpen';
+
+const focused = () => (document.activeElement instanceof HTMLElement && document.activeElement !== document.body ? document.activeElement : null);
 
 /**
  * What every dialog of this page does: the focus goes into the panel and stays there, Escape closes, and afterwards
@@ -8,9 +10,12 @@ import { keepTabInside } from '../utils/modalOpen';
  */
 export function useDialog(panel: RefObject<HTMLElement | null>, open: boolean, onClose: () => void, start?: string): void {
   const close = useEffectEvent(onClose);
+  // Read while the dialog is drawn: a field with `autoFocus` takes the focus before the first effect runs.
+  const [was, setWas] = useState<{ open: boolean; opener: HTMLElement | null }>({ open: false, opener: null });
+  if (was.open !== open) setWas({ open, opener: open ? focused() : null });
+  const { opener } = was;
   useEffect(() => {
     if (!open) return;
-    const opener = document.activeElement instanceof HTMLElement ? document.activeElement : null;
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') close();
       keepTabInside(e, panel.current);
@@ -24,7 +29,7 @@ export function useDialog(panel: RefObject<HTMLElement | null>, open: boolean, o
     return () => {
       window.removeEventListener('keydown', onKey);
       cancelAnimationFrame(raf);
-      if (opener && opener.isConnected && opener !== document.body) opener.focus({ preventScroll: true });
+      if (opener?.isConnected) opener.focus({ preventScroll: true });
     };
-  }, [open, panel, start]);
+  }, [open, opener, panel, start]);
 }

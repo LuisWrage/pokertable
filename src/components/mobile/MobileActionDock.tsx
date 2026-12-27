@@ -56,7 +56,7 @@ export default function MobileActionDock({ state, me, showBB, onMoreTime }: Prop
   };
 
   return (
-    <div className={`m-dock m-dock--turn${raiseOpen ? ' is-raising' : ''}`} role="group" aria-label="Aktionen" data-qa="action-dock">
+    <div className={`m-dock m-dock--turn${raiseOpen ? ' is-raising' : ''}`} role="group" aria-label="Aktionen" tabIndex={-1} data-own-keys data-qa="action-dock">
       <div className="m-dock-over">
         {onMoreTime && <MoreTime onMoreTime={onMoreTime} />}
         {/* Only All-In is left: its button says so, there is nothing to choose. */}

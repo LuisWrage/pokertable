@@ -133,13 +133,13 @@ export default function ActionConsole({ state, me, showBB, onMoreTime, column = 
 
   if (column) {
     return (
-      <div className={`kyoto-col${armed ? ' is-armed' : ''}`} role="group" aria-label="Aktionen" data-qa="action-column">
+      <div className={`kyoto-col${armed ? ' is-armed' : ''}`} role="group" aria-label="Aktionen" tabIndex={-1} data-own-keys data-qa="action-column">
         {controls}
       </div>
     );
   }
   return (
-    <div className={`kyoto-action-dock${armed ? ' is-armed' : ''}`} role="group" aria-label="Aktionen">
+    <div className={`kyoto-action-dock${armed ? ' is-armed' : ''}`} role="group" aria-label="Aktionen" tabIndex={-1} data-own-keys>
       {controls}
     </div>
   );
