@@ -1,5 +1,6 @@
-import { useRef, type KeyboardEvent, type PointerEvent } from 'react';
+import { useRef, type CSSProperties, type KeyboardEvent, type PointerEvent } from 'react';
 import { fmtInt } from '../../../shared/utils/format';
+import Button from '../ui/Button';
 
 interface Props {
   min: number;
@@ -28,10 +29,7 @@ export function buyInStops(min: number, max: number, step: number): Array<{ id: 
   ];
 }
 
-/**
- * Tactile buy-in scale instead of a browser range input: a 2px line with three stop points (Min, Mitte, Max) and a
- * 10 x 18 marker. Drag anywhere on the line, click a stop, or use the arrow keys (role="slider").
- */
+/** The slider of the buy-in with its three stops: drag anywhere on the groove, press a stop, or use the arrow keys. */
 export default function BuyInScale({ min, max, step, value, onChange, disabled = false }: Props) {
   const trackRef = useRef<HTMLDivElement>(null);
   const dragging = useRef(false);
@@ -78,10 +76,9 @@ export default function BuyInScale({ min, max, step, value, onChange, disabled =
   };
 
   return (
-    <div className={`lc-scale${off ? ' is-off' : ''}`} data-qa="buyin-scale">
+    <div className="lc-scale" data-qa="buyin-scale">
       <div
-        ref={trackRef}
-        className="lc-scale-track"
+        className="ui-slider"
         role="slider"
         tabIndex={off ? -1 : 0}
         aria-label="Buy-In"
@@ -90,31 +87,25 @@ export default function BuyInScale({ min, max, step, value, onChange, disabled =
         aria-valuenow={value}
         aria-valuetext={`${fmtInt(value)} Chips`}
         aria-disabled={off}
+        style={{ '--frac': fraction } as CSSProperties}
         onPointerDown={onDown}
         onPointerMove={onMove}
         onPointerUp={onUp}
         onPointerCancel={onUp}
         onKeyDown={onKey}
       >
-        <span className="lc-scale-line" />
-        <span className="lc-scale-fill" style={{ width: `${fraction * 100}%` }} />
-        <span className="lc-scale-tick" style={{ left: '0%' }} />
-        <span className="lc-scale-tick" style={{ left: '50%' }} />
-        <span className="lc-scale-tick" style={{ left: '100%' }} />
-        <span className="lc-scale-marker" style={{ left: `${fraction * 100}%` }} />
+        <div className="ui-slider-track" ref={trackRef}>
+          <span className="ui-slider-fill" />
+          <span className="ui-slider-rail">
+            <span className="ui-slider-thumb" />
+          </span>
+        </div>
       </div>
       <div className="lc-scale-stops">
         {buyInStops(min, max, step).map((s) => (
-          <button
-            type="button"
-            key={s.id}
-            className={`lc-scale-stop is-${s.id}${value === s.value ? ' is-active' : ''}`}
-            disabled={off}
-            onClick={() => onChange(s.value)}
-          >
-            <span>{s.label}</span>
-            <span className="lc-num">{fmtInt(s.value)}</span>
-          </button>
+          <Button key={s.id} kind="quiet" size="s" className="lc-scale-stop" disabled={off} onClick={() => onChange(s.value)}>
+            {s.label} <span className="num">{fmtInt(s.value)}</span>
+          </Button>
         ))}
       </div>
     </div>

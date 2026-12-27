@@ -1,41 +1,50 @@
-import { useEffect, useMemo, useRef, type CSSProperties } from 'react';
+import { useEffect, useMemo, useRef, type CSSProperties, type RefObject } from 'react';
 import { soundEngine } from '../../audio/soundEngine';
-import { STOOL_SRC, cardBackSrc } from '../../../shared/config/assets';
+import { cardBackSrc } from '../../../shared/config/assets';
+import { stoolSrc } from '../../../shared/cosmetics/loadout';
+import { useLoadout } from '../../cosmetics/loadoutStore';
 import { prefersReducedMotion } from '../../hooks/useReducedMotion';
 import { useTableArt } from '../../hooks/useTableArt';
+import { fmtInt } from '../../../shared/utils/format';
 import CardFace from '../common/CardFace';
+import CroupierPortrait from '../croupier/CroupierPortrait';
 import ChipStack from '../table/ChipStack';
+import Icon from '../ui/Icon';
 import { chipSignature, stoolSlots, type StageScene } from './stageScene';
 
 interface Props {
   scene: StageScene;
-  /** Height of the bottom dock in px: the table centres itself in the room that is left above it. */
-  dockHeight: number;
-  /** Height of the top line (60 on desktop, two rows on a phone). */
-  topHeight: number;
+  /** The table itself: the lobby puts it into the free place of its layout (useTablePlace). */
+  tableRef?: RefObject<HTMLDivElement | null>;
+  /** The own place at the bottom: the name, and the chips one sits down with. */
+  name: string;
+  stack: number;
   /** Phones get no mouse parallax. */
   parallax: boolean;
-  /** No room between top line and menu: the table steps out (the floor and the light stay). */
+  /** The layout leaves no room for a table: it steps out, the floor stays. */
   cramped?: boolean;
 }
 
 const MAX_SHIFT_PX = 4;
 const TICK_GAP_MS = 55;
-/** Every stool the table can show; a scene lights up as many as it seats. */
-const MAX_STOOLS = 9;
+/** Every seat the table can show; a scene uses as many as it needs. */
+const MAX_SEATS = 9;
+/** From here on a name takes narrower letters, as at the table. */
+const LONG_NAME = 9;
 
 type VarStyle = CSSProperties & Record<`--${string}`, string | number>;
 
 /**
- * The whole lobby is this room: basalt floor, the real hinoki table, stools, two washi cards and a clay chip pile in
- * front of the player's place. It is not decoration. The felt signet, the cards and the chips follow the selection in
- * the dock below (tier, buy-in, blinds), and the room steps back when Rangliste or Shop are in front.
+ * The room of the lobby: the floor of the table and the real table on it, with free seats, two cards, the own chips
+ * and Floppy beside them. Cloth, blinds, seats and chips follow what is chosen in the menu; in front of a view to read
+ * the table steps out.
  */
-export default function LobbyStageCanvas({ scene, dockHeight, topHeight, parallax, cramped = false }: Props) {
+export default function LobbyStageCanvas({ scene, tableRef, name, stack, parallax, cramped = false }: Props) {
   const table = useTableArt(scene.tableSkin);
+  const { rim } = useLoadout();
   const planeRef = useRef<HTMLDivElement>(null);
 
-  // Mouse parallax: the table plane drifts at most 4px against the floor. Written straight to the node (no re-render).
+  // Mouse parallax: the table drifts at most 4px against the floor. Written straight to the node (no re-render).
   useEffect(() => {
     const plane = planeRef.current;
     if (!plane || !parallax || prefersReducedMotion()) return;
@@ -75,16 +84,11 @@ export default function LobbyStageCanvas({ scene, dockHeight, topHeight, paralla
 
   const slots = useMemo(() => stoolSlots(scene.seats), [scene.seats]);
   const signet = `${scene.signetName} · ${scene.signetBlinds}`;
-  const rootStyle: VarStyle = {
-    '--dock-h': `${Math.max(0, Math.round(dockHeight))}px`,
-    '--top-h': `${Math.max(0, Math.round(topHeight))}px`,
-    '--tint': scene.tint ?? '#D9CDB8',
-  };
+  const own = name.trim() || 'Du';
 
   return (
     <div
       className={`lc-stage is-${scene.mode} is-${scene.focus}${scene.cards === 'hidden' ? ' is-locked' : ''}${cramped ? ' is-cramped' : ''}`}
-      style={rootStyle}
       data-qa="lobby-stage"
       data-stage-mode={scene.mode}
       data-stage-signet={signet}
@@ -92,45 +96,56 @@ export default function LobbyStageCanvas({ scene, dockHeight, topHeight, paralla
       data-stage-chips={signature}
       aria-hidden
     >
-      <div className="lc-room">
-        <div className="lc-floor" />
-        <div className="lc-plane" ref={planeRef}>
-          <div className="lc-table">
-            <img className="lc-table-img" src={table.art.full} onError={table.onError} alt="" draggable={false} />
+      <div className="lc-plane" ref={planeRef}>
+        <div className="lc-table" ref={tableRef}>
+          <img className="lc-table-img" src={table.art.full} onError={table.onError} alt="" draggable={false} />
 
-            {Array.from({ length: MAX_STOOLS }, (_, i) => {
-              const slot = slots[i];
-              const style: CSSProperties = slot ? { left: `${slot.x}%`, top: `${slot.y}%` } : { left: '50%', top: '50%' };
-              return <img key={i} className={`lc-stool${slot ? '' : ' is-away'}`} src={STOOL_SRC} alt="" draggable={false} style={style} />;
-            })}
+          {/* The words on the cloth, set like the pot: what is played, and the blinds */}
+          <p className="lc-signet" key={signet}>
+            <span className="lc-signet-name">{scene.signetName}</span>
+            <span className="lc-signet-blinds">{scene.signetBlinds}</span>
+          </p>
 
-            <div className="lc-signet" aria-hidden="true">
-              <span className="lc-signet-text" key={signet}>
-                {scene.signetName}
-                <span className="lc-signet-dot"> · </span>
-                <span className="lc-num">{scene.signetBlinds}</span>
+          {/* Free seats are hollows, as at the table. The first one, at the bottom in the middle, is the own place. */}
+          {Array.from({ length: MAX_SEATS }, (_, i) => {
+            const slot = slots[i];
+            const at = slot ? { '--x': slot.x, '--y': slot.y } : {};
+            return (
+              <span key={i} className={`lc-stool${i === 0 ? ' is-own' : ''}${slot ? '' : ' is-away'}`} style={at as VarStyle}>
+                {i > 0 ? (
+                  <Icon name="plus" size={24} />
+                ) : (
+                  <>
+                    <img className="lc-stool-img" src={stoolSrc(rim)} alt="" draggable={false} />
+                    <span className="lc-stool-letter">{own[0]?.toUpperCase()}</span>
+                    <span className="lc-stool-words">
+                      <span className={`lc-stool-name${own.length >= LONG_NAME ? ' is-long' : ''}`}>{own}</span>
+                      <span className="lc-stool-stack num">{fmtInt(stack)}</span>
+                    </span>
+                  </>
+                )}
               </span>
-            </div>
+            );
+          })}
 
-            <div className="lc-felt-cards">
-              {(['AS', 'KD'] as const).map((card, i) => (
-                <span className={`lc-card lc-card--${i === 0 ? 'a' : 'b'}`} key={card}>
-                  <span className="lc-card-flip">
-                    <CardFace code={card} className="lc-card-face" alt="" />
-                    <img className="lc-card-back" src={cardBackSrc(scene.mode === 'competitive')} alt="" draggable={false} />
-                  </span>
-                </span>
-              ))}
-            </div>
-
-            <div className="lc-felt-chips">
-              <ChipStack variant="playerStack" columns={scene.chips} />
-            </div>
+          <div className="lc-felt-chips">
+            <ChipStack variant="playerStack" columns={scene.chips} />
           </div>
+          <div className="lc-felt-cards">
+            {(['AS', 'KD'] as const).map((card, i) => (
+              <span className={`lc-card lc-card--${i === 0 ? 'a' : 'b'}`} key={card}>
+                <span className="lc-card-flip">
+                  <CardFace code={card} className="lc-card-face" alt="" />
+                  <img className="lc-card-back" src={cardBackSrc(scene.mode === 'competitive')} alt="" draggable={false} />
+                </span>
+              </span>
+            ))}
+          </div>
+          <span className="lc-floppy">
+            <CroupierPortrait pose="rest" />
+          </span>
         </div>
-        <div className="lc-light" />
       </div>
-      <div className="lc-melt" />
     </div>
   );
 }

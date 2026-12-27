@@ -28,6 +28,7 @@ import type { AccountStatus } from '../../account/accountSync';
 import LobbyStageCanvas from './LobbyStageCanvas';
 import LobbyTopBar from './LobbyTopBar';
 import { commitPlayerName, isTableView, readLobbyView, readPlayerName, writeLobbyView, type LobbyView } from './lobbyState';
+import { useTablePlace } from './useTablePlace';
 import {
   DEFAULT_CASUAL_PREVIEW,
   DEFAULT_COMPETITIVE_PREVIEW,
@@ -37,9 +38,6 @@ import {
 } from './stageScene';
 
 const CosmeticShopView = lazy(shopPart.open);
-
-/** Least free height (px) between top line and menu in which the table still reads as a table. */
-const MIN_ROOM_PX = 128;
 
 interface Props {
   navigate: Navigate;
@@ -55,9 +53,8 @@ const samePreview = <T extends object>(a: T, b: T) => (Object.keys(a) as Array<k
 const ACCOUNT_LABEL: Partial<Record<AccountStatus, string>> = { guest: 'Anmelden', 'signed-in': 'Konto', unreachable: 'Konto' };
 
 /**
- * Fullscreen lobby: the lit poker room fills the viewport and is the interface. One flat top line switches between
- * Casual, Competitive, Challenges, Rangliste and Atelier; the two table views steer the room from an edge-anchored console at the
- * bottom, the reading views open as a frameless sheet in front of the dimmed room.
+ * The lobby is one room: the head with the destinations, the real table on its floor, and the menu below or beside it.
+ * Casual and Competitive steer the table from the menu; the pages to read stand on the same floor without it.
  */
 export default function Lobby({ navigate }: Props) {
   const [summary, setSummary] = useState<CompetitiveSummary | null>(() => readSummary());
@@ -142,43 +139,32 @@ export default function Lobby({ navigate }: Props) {
   );
   const rank = getRankForRp(profile.rp, position);
 
-  // Rangliste / Atelier keep the last lit table behind them, stepped back.
+  // Pages to read keep the last table: it is back in its place the moment one returns.
+  const shownTable = isTableView(view) ? view : tableView;
   const stageScene = useMemo(() => {
-    const lit = stageSceneFor(isTableView(view) ? view : tableView, competitivePreview, casualPreview);
+    const lit = stageSceneFor(shownTable, competitivePreview, casualPreview);
     // The post-match screen also steps the room back, so nothing bright shines through its figures.
-    return isTableView(view) && !summary && !gated ? lit : { ...lit, focus: 'dimmed' as const };
-  }, [view, tableView, competitivePreview, casualPreview, summary, gated]);
+    if (!isTableView(view) || summary) return { ...lit, focus: 'dimmed' as const };
+    // Without an account the cards of this table stay face down.
+    return gated ? { ...lit, cards: 'hidden' as const } : lit;
+  }, [view, shownTable, competitivePreview, casualPreview, summary, gated]);
 
-  // The table centres itself in the room left between the top line and the dock: both are measured, not guessed.
+  // The table stands in the free place the layout leaves for it, between the head and the menu or beside the menu.
   const topRef = useRef<HTMLDivElement>(null);
-  const dockRef = useRef<HTMLDivElement>(null);
+  const roomRef = useRef<HTMLDivElement>(null);
+  const tableRef = useRef<HTMLDivElement>(null);
   const [topHeight, setTopHeight] = useState(60);
-  const [dockHeight, setDockHeight] = useState(0);
-  const [viewH, setViewH] = useState(() => (typeof window === 'undefined' ? 800 : window.innerHeight));
   useLayoutEffect(() => {
     const top = topRef.current;
-    const dock = dockRef.current;
-    if (!top || !dock || typeof ResizeObserver === 'undefined') return;
-    const measure = () => {
-      setViewH(window.innerHeight);
-      setTopHeight(top.getBoundingClientRect().height);
-      // A hidden dock measures 0: keep the last height, so the room behind Rangliste / Atelier stays where it was.
-      const h = dock.getBoundingClientRect().height;
-      if (h > 0) setDockHeight(h);
-    };
+    if (!top || typeof ResizeObserver === 'undefined') return;
+    const measure = () => setTopHeight(top.getBoundingClientRect().height);
     measure();
     const ro = new ResizeObserver(measure);
     ro.observe(top);
-    ro.observe(dock);
-    window.addEventListener('resize', measure);
-    return () => {
-      ro.disconnect();
-      window.removeEventListener('resize', measure);
-    };
+    return () => ro.disconnect();
   }, []);
-  // The table is the room's picture, not a control: where the menu leaves no room for it (phone in landscape, a
-  // short phone with all options open) it steps out instead of standing tiny behind the form.
-  const cramped = isTableView(view) && dockHeight > 0 && viewH - topHeight - dockHeight < MIN_ROOM_PX;
+  const hasRoom = useTablePlace(roomRef, tableRef);
+  const stack = shownTable === 'casual' ? casualPreview.stackBB * casualPreview.bigBlind : competitivePreview.buyIn;
 
   return (
     <div
@@ -188,7 +174,7 @@ export default function Lobby({ navigate }: Props) {
       data-view={view}
       onPointerDown={() => soundEngine.unlock()}
     >
-      <LobbyStageCanvas scene={stageScene} dockHeight={dockHeight} topHeight={topHeight} parallax={!mobile.isMobile} cramped={cramped} />
+      <LobbyStageCanvas scene={stageScene} tableRef={tableRef} name={name} stack={stack} parallax={!mobile.isMobile} cramped={!hasRoom} />
 
       <div className="lc-top-wrap" ref={topRef}>
         <LobbyTopBar
@@ -208,13 +194,6 @@ export default function Lobby({ navigate }: Props) {
       </div>
 
       <main className="lc-main">
-        {gated && view === 'competitive' && (
-          <AccountGate
-            qa="competitive-gate"
-            title="Für Competitive brauchst du ein Konto"
-            text="Melde dich an, dann gehören deine Ranking Points zu dir und nicht zu diesem Gerät. Casual spielst du weiter ohne Konto."
-          />
-        )}
         {gated && view === 'freunde' && (
           <AccountGate
             qa="friends-gate"
@@ -234,19 +213,29 @@ export default function Lobby({ navigate }: Props) {
       </main>
 
       {/* Both consoles stay mounted, so a half-configured table or an invite link survives a look at the shop. */}
-      <div className="lc-dock-wrap" ref={dockRef} hidden={!isTableView(view)}>
-        <div className={gated ? 'lc-dock-locked' : undefined} hidden={view !== 'competitive'} inert={gated}>
+      <div className="lc-dock-wrap" hidden={!isTableView(view)}>
+        <div className="lc-room" ref={roomRef} />
+        {gated && view === 'competitive' && (
+          <AccountGate
+            className="lc-dock"
+            qa="competitive-gate"
+            title="Für Competitive brauchst du ein Konto"
+            text="Melde dich an, dann gehören deine Ranking Points zu dir und nicht zu diesem Gerät. Casual spielst du weiter ohne Konto."
+          />
+        )}
+        <div className="lc-menu" hidden={view !== 'competitive' || gated}>
           <CompetitiveLobby
             navigate={navigate}
             active={view === 'competitive' && !gated}
             profile={profile}
+            position={position}
             name={name}
             onNeedName={() => setNameEditRequest((n) => n + 1)}
             onPreview={onCompetitivePreview}
             leftTable={leftTable}
           />
         </div>
-        <div hidden={view !== 'casual'}>
+        <div className="lc-menu" hidden={view !== 'casual'}>
           <CasualDock navigate={navigate} active={view === 'casual'} name={name} onName={onCommitName} onPreview={onCasualPreview} today={{ status: account.status, progress, onView: setView, onNumbers: openOwn }} />
         </div>
       </div>

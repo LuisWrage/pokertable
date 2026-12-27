@@ -29,18 +29,12 @@ const TABLE_FILES = new Set(['cards.css', 'cosmetics.css', 'handStatus.css', 'la
  * tidies a file writes the new number here, and at 0 takes the line out. A line that is taken out prints what is left.
  */
 const TO_DO: Record<string, number> = {
-  'account.css': 15,
   'competitive.css': 7,
   'cosmetics.css': 28,
   'croupier.css': 16,
-  'evening.css': 41,
-  'lobbyCraft.css': 17,
-  'lobbyMenu.css': 52,
-  'lobbyPhone.css': 45,
+  'lobbyPhone.css': 37,
   'lobbyReading.css': 10,
-  'replay.css': 32,
   'summary.css': 31,
-  'tableSetup.css': 53,
 };
 
 /** Without the tokens and the safe areas in it */

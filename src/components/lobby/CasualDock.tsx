@@ -12,6 +12,8 @@ import { companionsOf, listNames } from '../../social/socialWords';
 import { watchCasual } from '../../room/watchCasual';
 import { recordRecentRoom } from '../../utils/recentRooms';
 import { createTable } from './createTable';
+import Button from '../ui/Button';
+import Note from '../ui/Note';
 import JoinByCode from './JoinByCode';
 import { DEFAULT_CASUAL_PREVIEW, type CasualPreview } from './stageScene';
 import TableReady from './TableReady';
@@ -73,7 +75,7 @@ export default function CasualDock({ navigate, active, name, onName, onPreview, 
       const code = introRoundFor('casual') ?? (await watchCasual(undefined, controller.signal));
       if (!controller.signal.aborted) navigate('/room/' + code);
     } catch (e) {
-      if (!controller.signal.aborted) setWatchError(e instanceof Error ? e.message : 'Bitte erneut versuchen.');
+      if (!controller.signal.aborted) setWatchError(e instanceof Error ? e.message : 'Gerade ist kein Tisch verfügbar.');
     } finally {
       if (pending.current === controller) { pending.current = null; setFinding(false); }
     }
@@ -91,7 +93,7 @@ export default function CasualDock({ navigate, active, name, onName, onPreview, 
       const answer = await planEvening({ code: inviteCode, startMs, seats, sb: stake.smallBlind, bb: stake.bigBlind, stack: stackBB * stake.bigBlind, name: hostName });
       setOpening(false);
       if (answer.kind === 'ok') return navigate(eveningPath((answer.body as PlannedEvening).id));
-      return setPlanError(answer.kind === 'refused' && answer.code === 'FULL' ? 'Du hast schon zehn Abende geplant.' : 'Das hat gerade nicht geklappt. Versuch es gleich noch einmal.');
+      return setPlanError(answer.kind === 'refused' && answer.code === 'FULL' ? 'Du hast schon zehn Abende geplant. Sag erst einen davon ab.' : 'Der Abend ist noch nicht geplant: Der Server antwortet nicht. Versuch es gleich noch einmal.');
     }
     setOpening(false);
     setCreated(inviteCode);
@@ -120,29 +122,31 @@ export default function CasualDock({ navigate, active, name, onName, onPreview, 
 
   if (step === 'start') {
     return (
-      <section className="lc-dock lc-dock--casual" data-qa="casual-lobby" aria-label="Casual">
-        <div className="lc-paths">
-          {active && <TodayList {...today} navigate={navigate} />}
-          <div className="lc-pane">
-            <h2 className="lc-pane-title">Eigener Tisch</h2>
-            <p className="lc-pane-note">{along ?? 'Privat mit Freunden oder offen für alle.'}</p>
-            <div className="lc-paths-pair">
-              <button type="button" className="lc-ghost" data-qa="casual-create-open" disabled={finding} onClick={() => setStep('create')}>
-                Tisch erstellen
-              </button>
-              <button type="button" className="lc-ghost" data-qa="casual-join-open" disabled={finding} onClick={() => setStep('join')}>
-                Mit Code beitreten
-              </button>
-            </div>
+      <section className="lc-dock lc-dock--casual lc-dock--start" data-qa="casual-lobby" aria-label="Casual">
+        {active && <TodayList {...today} navigate={navigate} />}
+        <div className="lc-own">
+          <h2 className="ui-heading">Eigener Tisch</h2>
+          <p className="ui-text is-soft">Privat mit Freunden oder offen für alle.</p>
+          <div className="ui-actions">
+            <Button data-qa="casual-create-open" disabled={finding} onClick={() => setStep('create')}>
+              Tisch erstellen
+            </Button>
+            <Button data-qa="casual-join-open" disabled={finding} onClick={() => setStep('join')}>
+              Mit Code beitreten
+            </Button>
           </div>
-          <div className="lc-pane">
-            <h2 className="lc-pane-title">Öffentliche Runde</h2>
-            <p className="lc-pane-note">{along ?? 'Erst zuschauen, dann mit 100 BB einsteigen.'}</p>
-            {watchError && <p className="lc-error" role="alert">{watchError}</p>}
-            <button type="button" className="lc-cta" data-qa="casual-public" disabled={finding} onClick={() => void watch()}>
-              {finding ? 'Tisch wird gesucht …' : 'Öffentlicher Runde beitreten'}
-            </button>
-          </div>
+        </div>
+        <div className="lc-public">
+          {watchError ? (
+            <Note>{watchError} Versuch es gleich noch einmal oder eröffne einen eigenen Tisch.</Note>
+          ) : along ? (
+            <Note tone="good" icon="friends">{along}</Note>
+          ) : (
+            <p className="ui-text is-soft">Erst zuschauen, dann einsteigen, wann du willst.</p>
+          )}
+          <Button kind="main" size="l" wide display data-qa="casual-public" loading={finding} onClick={() => void watch()}>
+            {finding ? 'Tisch wird gesucht' : 'Öffentlicher Runde beitreten'}
+          </Button>
         </div>
       </section>
     );

@@ -1,95 +1,76 @@
-/* The lobby on phones and under fingers, upright and on the side. */
+/* Atelier pieces and the last old buttons, until their views read the components of src/components/ui/. */
 
-/* ============================================================================ phones and touch: targets, rotation */
+/* Primary action: matte washi ivory, sharp 3px corners, compact and sure of itself. No white, no gradient,
+   never stretched across the screen on desktop. */
+.lc-cta {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-width: 180px;
+  height: 46px;
+  padding: 0 32px;
+  background: var(--washi-ivory);
+  border: 1px solid transparent;
+  border-radius: var(--radius-fine);
+  color: var(--surface-sheet);
+  font-family: var(--font-ui);
+  font-size: var(--text-15);
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color var(--dur-fast) ease, transform var(--dur-press) ease;
+}
+.lc-cta:hover:not(:disabled) { background: var(--washi-bright); }
+.lc-cta:active:not(:disabled) { transform: translateY(1px); }
+.lc-cta:disabled { background: var(--surface-2); color: var(--ink-secondary); cursor: default; }
+/* Calmly switched off (locked stake, running pause): a hairline outline and readable type instead of a dead slab. */
+.lc-cta.is-quiet:disabled { background: transparent; border-color: var(--ivory-16); color: var(--ink-dim); font-weight: 600; font-size: var(--text-14); }
+.lc-cta.is-quiet .kc-line-icon { color: var(--signal-loss); }
+.lc-ghost {
+  flex: none;
+  min-width: 150px;
+  height: 46px;
+  padding: 0 28px;
+  background: transparent;
+  border: 1px solid color-mix(in srgb, var(--washi-ivory) 26%, transparent);
+  border-radius: var(--radius-fine);
+  color: var(--washi-ivory);
+  font-family: var(--font-ui);
+  font-size: var(--text-15);
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  cursor: pointer;
+  transition: border-color var(--dur-fast) ease, transform var(--dur-press) ease;
+}
+.lc-ghost:hover { border-color: color-mix(in srgb, var(--washi-ivory) 52%, transparent); }
+.lc-ghost:active { transform: translateY(1px); }
+.lc-text-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0;
+  background: none;
+  border: 0;
+  border-radius: 0;
+  color: var(--ink-secondary);
+  font-size: var(--text-13);
+  font-weight: 600;
+  text-decoration: underline;
+  text-decoration-color: var(--ivory-22);
+  text-underline-offset: 4px;
+  cursor: pointer;
+  transition: color var(--dur-fast) ease;
+}
+.lc-text-btn:hover:not(:disabled) { color: var(--lc-text); }
+.lc-text-btn:disabled { color: var(--lc-dim); text-decoration: none; cursor: default; }
 
-@media (max-width: 900px), (pointer: coarse) {
-  /* Match choice: 44px touch rows; on narrow phones the two choices share the line and the status sits below. */
-  .lc-match { column-gap: 16px; row-gap: 0; }
-  .lc-match-options { gap: 14px; flex-wrap: wrap; }
-  .lc-match-option { display: inline-flex; align-items: center; min-height: 44px; padding: 0; font-size: var(--text-14); border-bottom: 0; text-decoration: none; }
-  .lc-match-option.is-active { text-decoration: underline 2px var(--tier-accent, var(--lc-line)); text-underline-offset: 7px; }
-  .lc-match .lc-text-btn { min-height: 44px; }
-}
-@media (max-width: 440px) {
-  /* Both choices on one line even at 375 px; the status line follows below. */
-  .lc-match-options { flex-wrap: nowrap; gap: 12px; }
-  .lc-match-option { font-size: var(--text-13); letter-spacing: 0; }
-}
-@media (max-width: 900px), (pointer: coarse) {
-  /* Every control answers on at least 44 x 44 CSS px; neighbouring targets never share a point. */
-  .lc-text-btn { min-height: 44px; }
-  /* Above the lines around them, whose letters reach a little past their own box. */
-  .lc-text-btn, .lc-match-option { position: relative; }
-  /* The 44px target takes the air above and below the line, not extra height. */
-  .lc-board-line .lc-text-btn { margin-block: -13px; }
-  .lc-tier { min-height: 46px; }
-  .lc-scale-track { height: 40px; }
-  .lc-scale-line, .lc-scale-fill { top: 19px; }
-  .lc-scale-tick { top: 16px; }
-  .lc-scale-marker { top: 11px; }
-  /* Touch: word above its number, so three stops fit side by side at full type size on the narrowest scale. */
-  .lc-scale-stops { margin: 0; column-gap: 8px; }
-  .lc-scale-stop { flex-direction: column; align-items: flex-start; gap: 0; min-width: 44px; height: 44px; padding-top: 2px; line-height: 15px; }
-  .lc-scale-stop.is-half { align-items: center; }
-  .lc-scale-stop.is-max { align-items: flex-end; }
-}
-@media (max-width: 900px) {
-  /* Scrolled rows dissolve under the tab line instead of being cut hard right below it. */
-  .lc-dock--casual {
-    max-height: calc(var(--app-h) - var(--lobby-top, 94px) - 22px);
-    margin-inline: calc(-1 * var(--lobby-edge));
-    padding: 10px var(--lobby-edge) 0;
-    -webkit-mask-image: linear-gradient(180deg, transparent 0, #000 10px);
-    mask-image: linear-gradient(180deg, transparent 0, #000 10px);
-  }
-}
-/* Four stakes side by side: "Ab 2.500 Chips" needs the whole column, the word says what the lock would. */
-@media (max-width: 400px) {
-  .lc-tier-need .kc-line-icon { display: none; }
-}
-
-/* Phone in landscape: one top line, the menu owns the room below it and scrolls inside when it has to. The table
-   picture has no room here and steps out (.is-cramped), so the heading never stands on top of it. */
-@media (max-height: 520px) and (orientation: landscape) {
-  .lc-stage { --dock-clear: var(--dock-h); }
-  .lc-dock-wrap { padding-bottom: max(10px, env(safe-area-inset-bottom, 0px)); }
-  .lc-dock--casual,
-  .lc-dock--competitive { max-height: calc(var(--app-h) - var(--lobby-top, 48px) - 14px); overflow-y: auto; overscroll-behavior: contain; margin-inline: calc(-1 * var(--lobby-edge)); padding-inline: var(--lobby-edge); }
-  /* Competitive: stake list left, the chosen stake right; everything shrinks to the width that is there. */
-  .lc-dock--competitive { flex-direction: row; align-items: flex-end; gap: 20px; }
-  .lc-tiers { flex-direction: column; gap: 0; width: 216px; }
-  .lc-tier {
-    flex: none;
-    grid-template: 'mark name blinds' auto / 20px minmax(0, 1fr) auto;
-    align-content: center;
-    gap: 1px 10px;
-    height: auto;
-    padding: 0 0 0 14px;
-  }
-  .lc-tier.is-locked { grid-template-areas: 'mark name blinds' 'mark need blinds'; }
-  .lc-tier .kc-emblem { width: 20px; height: 20px; }
-  .lc-tier::before { left: 0; right: auto; top: 10px; bottom: 10px; width: 2px; height: auto; transform: scaleY(0); transform-origin: center; }
-  .lc-tier.is-active::before { transform: scaleY(1); }
-  .lc-tier-name { font-size: var(--text-14); }
-  .lc-tier-blinds { font-size: var(--text-13); }
-  .lc-tier-need { gap: 4px; font-size: var(--text-11); }
-  .lc-hero { flex: 1 1 0; gap: 8px; }
-  /* The unlock or reload line gets its own row under the stake: it never prints over the meta line. */
-  .lc-hero-head { flex-wrap: wrap; row-gap: 8px; }
-  .lc-hero-note { flex: 1 1 100%; justify-content: flex-start; padding: 0; }
-  .lc-hero-note:empty { display: none; }
-  .lc-hero-play { flex-direction: row; align-items: center; gap: 16px; }
-  .lc-hero-buyin { flex: 1 1 auto; gap: 20px; min-width: 0; }
-  .lc-buyin-value { min-width: 84px; }
-  .lc-scale { flex: 1 1 168px; width: auto; min-width: 168px; }
-  .lc-hero-play .lc-cta { flex: none; min-width: 148px; }
-}
-@media (max-height: 520px) and (orientation: landscape) and (max-width: 760px) {
-  /* Narrow landscape: the scale gets the whole line, the action its own line below. */
-  .lc-hero-play { flex-wrap: wrap; justify-content: flex-end; gap: 6px 16px; }
-  .lc-hero-buyin { flex: 1 1 100%; }
-}
-
+.lc-pane-title { margin: 0; font-size: var(--text-17); font-weight: var(--weight-key); }
+.lc-pane-note { margin: 0; max-width: 46ch; color: var(--text-soft); font-size: var(--text-13); }
+.lc-error { margin: 0; color: var(--mark-bad); font-size: var(--text-13); }
+.lc-visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 /* --- Atelier: equip shelves (card back, stool frame) + the planned catalog as hairline rows --- */
 .lc-shelf-title { flex: none; margin: 26px 0 10px; font-size: var(--text-12); font-weight: 500; color: var(--ink-muted); }
 .lc-shelf-title:first-of-type { margin-top: 0; }

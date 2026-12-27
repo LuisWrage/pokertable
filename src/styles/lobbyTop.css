@@ -84,12 +84,16 @@
 .lc-top-wait.is-friends { width: var(--key-m); }
 .lc-top-wait.is-account { width: 72px; }
 
+/* On a phone the line is full: the keys give some of their edge to the name. */
+@container lobby-top (max-width: 419px) {
+  .lc-status { gap: var(--space-2); }
+  .lc-status .ui-btn { --pad: var(--space-2); }
+}
 @container lobby-top (max-width: 359px) {
   /* The mark leaves as a whole: the number and the name keep their units. */
   .lc-top { grid-template: 'status' auto 'nav' auto / minmax(0, 1fr); }
   .lc-brand { display: none; }
-  .lc-status { justify-content: space-between; gap: var(--space-2); }
-  .lc-status .ui-btn { --pad: var(--space-2); }
+  .lc-status { justify-content: space-between; }
 }
 @container lobby-top (max-width: 639px) {
   .lc-top.is-editing :is(.lc-top-friends, .lc-top-account) { display: none; }
@@ -116,4 +120,20 @@
 @container lobby-top (min-width: 1240px) {
   .lc-brand-name { display: block; }
   .lc-top { column-gap: var(--space-6); }
+}
+
+/* On a phone on its side the height belongs to the table: one line, without the mark and the word for the friends. */
+@media (max-height: 520px) {
+  .lc-top-wrap { padding-top: calc(var(--space-2) + env(safe-area-inset-top, 0px)); }
+  .lc-top { gap: var(--space-2); }
+  @container lobby-top (min-width: 760px) and (max-width: 939px) {
+    .lc-top { grid-template: 'nav status' auto / minmax(384px, 440px) minmax(0, 1fr); column-gap: var(--space-4); }
+    .lc-brand { display: none; }
+    .lc-status { gap: var(--space-3); }
+    .lc-top-friends .ui-btn-lid { width: var(--key-m); padding: 0; }
+    .lc-top-friends .ui-btn-label > .lc-top-friends-word,
+    .lc-top-friends .ui-btn-label > .lc-top-friends-count { display: none; }
+    .lc-top-friends-dot:not(.is-waiting) { display: block; }
+    .lc-top-wait.is-friends { width: var(--key-m); }
+  }
 }

@@ -1,33 +1,36 @@
-import { getRankForRp, rankProgress } from '../../../shared/competitive/tiers';
+import { getRankForRp, MEISTER_TOP_N, rankProgress } from '../../../shared/competitive/tiers';
 import { fmtInt } from '../../../shared/utils/format';
 import Qty from '../lobby/Qty';
+import Progress from '../ui/Progress';
 import { Emblem } from './CompIcon';
 
-/** The player's own league: emblem, RP, the way to the next league and a 2px progress line. */
+/** The own league in two lines: emblem, name and RP, and the way to the next league. */
 export default function SeasonStanding({ rp, position }: { rp: number; position: number | null }) {
   const rank = getRankForRp(rp, position);
-  const progress = rankProgress(rp);
-  const percent = Math.round(progress.fraction * 100);
+  const { current, next, missingRp } = rankProgress(rp);
   return (
-    <div className="lc-standing">
-      <Emblem src={rank.iconPath} size={28} alt={rank.name} />
-      <div className="lc-standing-body">
-        <p className="lc-standing-rank">
-          {rank.name} · <Qty value={fmtInt(rp)} unit="RP" />
-        </p>
-        <p className="lc-standing-next">
-          {progress.next ? (
-            <>
-              Noch <Qty value={fmtInt(progress.missingRp)} unit="RP" /> bis {progress.next.name}
-            </>
-          ) : (
-            'Höchste RP-Liga · Meister über die Top 25'
-          )}
-        </p>
-        <div className="lc-progress" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={percent}>
-          <span className="lc-progress-fill" style={{ width: `${percent}%`, background: rank.accentColor }} />
-        </div>
-      </div>
+    <div className="lc-season" data-qa="season-standing">
+      <Emblem src={rank.iconPath} size={40} />
+      <p className="lc-season-name">
+        <span className="ui-subheading">{rank.name}</span>
+        <Qty value={fmtInt(rp)} unit="RP" />
+      </p>
+      <p className="lc-season-next">
+        {next ? (
+          <>
+            Noch <Qty value={fmtInt(missingRp)} unit="RP" /> bis {next.name}
+          </>
+        ) : rank.id === 'meister' ? (
+          `Unter den besten ${MEISTER_TOP_N}`
+        ) : (
+          `Die besten ${MEISTER_TOP_N} sind Meister`
+        )}
+      </p>
+      {next && (
+        <Progress className="lc-season-way" value={rp - current.minRp} max={next.minRp - current.minRp} label={`Weg zu ${next.name}`}>
+          {null}
+        </Progress>
+      )}
     </div>
   );
 }

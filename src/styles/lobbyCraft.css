@@ -1,22 +1,4 @@
-/*
- * Fullscreen game lobby and post-match screen ("the room is the interface").
- *
- * Laws of the lobby files (luis, 2026-12-16):
- *   - Zero cards and zero bars: nothing sits in a box. The HUD floats on the room's own shadow (top and bottom
- *     vignette); structure comes from type, spacing and single 1px hairlines.
- *   - No blurred radial-gradient spot behind an icon or emblem. No full-width action button on desktop.
- *   - A number and its unit never share one monospace string: `.lc-qty` = mono number + smaller DM Sans unit.
- *   - No radius above 4px on any panel, bar, sheet or button (0-3px). Circles are real objects only (chips, stools).
- *   - No slate gradient, no generated noise. Deep basalt black, soft melts into the
- *     room behind it, hairlines in rgba(236, 228, 214, 0.10).
- *   - DM Sans Variable for every word, IBM Plex Mono + tabular-nums for every number. Sentence case, no blur.
- */
-
-@property --tint {
-  syntax: '<color>';
-  inherits: true;
-  initial-value: #DAD2C5;
-}
+/* The room of the lobby: the floor of the table and the real table on it. Nothing stands in a box (luis, 2026-12-16). */
 
 .lc-lobby,
 .lc-result {
@@ -30,223 +12,133 @@
   --lc-dim: var(--ink-muted);
   --lc-ease: var(--ease-glide);
   font-family: var(--font-ui);
-  color: var(--lc-text);
-  /* Distance of head line, menu and sheets from the window: one left and one right edge for everything. */
-  --lobby-edge: clamp(20px, 3.5vw, 44px);
+  color: var(--text);
+  /* One left and one right edge for head, menu and pages */
+  --lobby-edge: var(--page-x);
 }
-@media (max-width: 900px) {
-  .lc-lobby { --lobby-edge: 16px; }
-}
-@media (max-height: 520px) and (orientation: landscape) {
-  .lc-lobby { --lobby-edge: 20px; }
-}
-
 .lc-lobby {
   position: fixed;
   inset: 0;
   width: 100vw;
-  overflow: hidden;
-  background: var(--lc-ink);
-  -webkit-tap-highlight-color: transparent;
   height: var(--app-h);
+  overflow: hidden;
+  background: var(--ground) url('/assets/raster/floor-petrol.webp') center / cover;
+  -webkit-tap-highlight-color: transparent;
 }
-.lc-lobby [hidden] { display: none !important; }
-.lc-lobby button { font-family: var(--font-ui); }
-.lc-lobby button:focus-visible,
-.lc-result button:focus-visible,
-.lc-scale-track:focus-visible { outline: 1px solid var(--lc-line); outline-offset: 3px; }
-
-.lc-num {
-  font-family: var(--font-mono);
-  font-variant-numeric: tabular-nums;
-  letter-spacing: 0;
-}
-.lc-num.is-pos { color: var(--signal-win); }
-.lc-num.is-neg { color: var(--signal-loss); }
-/* Number + unit: mono figure, then the unit as its own smaller DM Sans word. Never one monospace string. */
+.lc-num.is-pos { color: var(--mark-good); }
+.lc-num.is-neg { color: var(--mark-bad); }
 s .lc-qty { text-decoration: inherit; } /* a flex box does not take the line of its parent on its own */
-.lc-qty { display: inline-flex; align-items: baseline; gap: 4px; white-space: nowrap; }
-.lc-qty-unit { font-family: var(--font-ui); font-size: 0.82em; font-weight: 500; letter-spacing: 0; }
-.lc-visually-hidden {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip-path: inset(50%);
-  white-space: nowrap;
-}
 
-/* ============================================================================ stage: the lit room */
-.lc-stage {
-  /* The HUD floats over the room, so the table only has to keep its felt clear of it: the lower stools may dip
-     into the shadow under the dock. */
-  --dock-clear: calc(var(--dock-h) * 0.8);
-  --table-w: min(80vw, calc((var(--app-h) - var(--top-h) - var(--dock-clear) - 20px) / 0.64));
-  --table-y: calc(var(--top-h) + (var(--app-h) - var(--top-h) - var(--dock-clear)) / 2 - 6px);
-  position: absolute;
-  inset: 0;
-  overflow: hidden;
-  pointer-events: none;
-  transition: --tint 320ms ease;
-}
-.lc-room {
-  position: absolute;
-  inset: 0;
-  transform-origin: 50% 46%;
-  transition: filter 460ms ease, transform 460ms var(--lc-ease);
-}
-.lc-stage.is-dimmed .lc-room { filter: brightness(0.28); transform: scale(0.985); }
-/* Behind Rangliste / Shop / the post-match screen the bright pieces on the felt leave, so no white card shines
-   through a line of type. The room itself stays. */
-.lc-signet,
-.lc-felt-cards,
-.lc-felt-chips { transition: opacity 320ms ease; }
-.lc-stage.is-dimmed .lc-signet,
-.lc-stage.is-dimmed .lc-felt-cards,
-.lc-stage.is-dimmed .lc-felt-chips { opacity: 0; }
-.lc-floor {
-  position: absolute;
-  inset: -3%;
-  background: var(--surface-sheet) url('/assets/raster/floor-stone.webp') center / cover;
-}
-.lc-plane {
-  position: absolute;
-  inset: 0;
-  transform: translate3d(var(--px, 0px), var(--py, 0px), 0);
-  transition: transform var(--dur-slow) ease-out, opacity var(--dur-slow) ease;
-}
+/* ---------- The table ---------- */
+/* useTablePlace.ts writes place and width of .lc-table; everything on it is a share of that width. */
+.lc-stage { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
+.lc-plane { position: absolute; inset: 0; transform: translate3d(var(--px, 0px), var(--py, 0px), 0); transition: transform var(--dur-enter) var(--ease-out), opacity var(--dur-enter) var(--ease-out); }
+/* In front of a page to read, and where the menu needs the whole height, the table steps out. */
+.lc-stage:is(.is-dimmed, .is-cramped) .lc-plane { opacity: 0; transition-duration: var(--dur-leave); }
 .lc-table {
-  --s: 0.138cqw;
+  --s: 0.17cqw;
+  --seat-d: 10.4cqw;
+  --card-w: 8.8cqw;
   position: absolute;
   left: 50%;
-  top: var(--table-y);
-  width: var(--table-w);
+  top: 50%;
+  width: min(80vw, 640px);
   aspect-ratio: 1920 / 924;
   translate: -50% -50%;
-  container-type: inline-size;
-  transition: top 460ms var(--lc-ease), width 460ms var(--lc-ease);
+  container: lobby-table / inline-size;
 }
-.lc-table-img {
-  position: absolute;
-  inset: 0;
-  display: block;
-  width: 100%;
-  height: 100%;
-  filter: drop-shadow(0 28px 46px rgba(0, 0, 0, 0.77)) drop-shadow(0 6px 12px rgba(0, 0, 0, 0.55));
-}
+.lc-table-img { position: absolute; inset: 0; display: block; width: 100%; height: 100%; filter: drop-shadow(var(--shadow-table)); }
 
-.lc-stool {
-  position: absolute;
-  width: 10cqw;
-  aspect-ratio: 1;
-  translate: -50% -50%;
-  filter: drop-shadow(0 1.2cqw 1.4cqw rgba(0, 0, 0, 0.6));
-  transition: left 460ms var(--lc-ease), top 460ms var(--lc-ease), opacity var(--dur-card) ease;
-}
-.lc-stool.is-away { opacity: 0; }
-
-/* Woven into the linen: tier name and blinds, no box, barely there. */
+/* Set like the pot at the table: a small word, a large number */
 .lc-signet {
   position: absolute;
-  left: 50%;
-  top: 37%;
-  translate: -50% -50%;
-  display: grid;
-  place-items: center;
-  opacity: 0.14;
+  left: 0;
+  right: 0;
+  top: 33%;
+  display: flex;
+  align-items: baseline;
+  justify-content: center;
+  gap: 0.3em;
+  margin: 0;
+  color: var(--ivory);
+  font-size: 7cqw;
+  line-height: var(--leading-flat);
   white-space: nowrap;
+  animation: lc-signet-in var(--dur-enter) var(--ease-out);
 }
-.lc-signet-text {
-  grid-area: 1 / 1;
-  font-size: 4.6cqw;
-  font-weight: 700;
-  line-height: 1;
-  letter-spacing: -0.03em;
-  color: color-mix(in srgb, var(--tint) 30%, var(--ink-soft));
-  text-shadow: 0 -1px 0 rgba(0, 0, 0, 0.55);
-  animation: lc-signet-in 320ms ease-out;
-}
-@keyframes lc-signet-in {
-  from { opacity: 0; }
-}
-.lc-signet-text .lc-num { font-weight: 600; letter-spacing: -0.04em; }
-.lc-signet-dot { opacity: 0.7; }
+.lc-signet-name { color: var(--mist); font-size: max(var(--text-13), 0.5em); font-weight: var(--weight-strong); }
+.lc-signet-blinds { font-family: var(--font-display); font-weight: var(--weight-display); font-variant-numeric: lining-nums tabular-nums; letter-spacing: var(--tracking-display); }
+@keyframes lc-signet-in { from { opacity: 0; } }
 
-/* Two washi cards in front of the player's place. */
-.lc-felt-cards { position: absolute; left: 44%; top: 69%; width: 0; height: 0; }
-.lc-card {
+/* A free seat is a hollow in the rail. A seat that joins or leaves fades, the others walk around the table. */
+.lc-stool {
   position: absolute;
   left: 0;
   top: 0;
-  width: 6.3cqw;
-  aspect-ratio: 140 / 196;
-  translate: -50% -50%;
-  perspective: 70cqw;
-  transition: transform 480ms var(--lc-ease);
+  width: var(--seat-d);
+  height: var(--seat-d);
+  border-radius: 50%;
+  background: var(--recess);
+  box-shadow: inset 0 var(--depth) 0 var(--recess-edge);
+  color: var(--text-off);
+  transform: translate(calc(var(--x, 50) * 1cqw - 50%), calc(var(--y, 50) * 0.48125cqw - 50%));
+  transition: transform var(--dur-move) var(--ease-glide), opacity var(--dur-enter) var(--ease-out);
 }
-.lc-stage.is-casual .lc-card--a { transform: translate(-2.7cqw, 0) rotate(-10deg); }
-.lc-stage.is-casual .lc-card--b { transform: translate(2.3cqw, 0.5cqw) rotate(7deg); }
-.lc-stage.is-competitive .lc-card--a { transform: translate(-2cqw, 0.1cqw) rotate(-4deg); }
-.lc-stage.is-competitive .lc-card--b { transform: translate(2cqw, 0) rotate(3deg); }
-.lc-stage.is-competitive.is-locked .lc-card--a { transform: translate(-1.2cqw, 0.2cqw) rotate(-7deg); }
-.lc-stage.is-competitive.is-locked .lc-card--b { transform: translate(1.1cqw, 0) rotate(5deg); }
-.lc-card-flip {
-  position: absolute;
-  inset: 0;
-  transform-style: preserve-3d;
-  transition: transform 520ms var(--lc-ease);
+.lc-stool.is-away { opacity: 0; }
+.lc-stool > .ui-icon { position: absolute; inset: 0; width: 30%; height: 30%; margin: auto; }
+/* The own place: the disc of the table with the own name and what one sits down with. On a small table the letter. */
+.lc-stool.is-own { background: none; box-shadow: var(--shadow-table); }
+.lc-stool-img { position: absolute; inset: 0; display: block; width: 100%; height: 100%; }
+.lc-stool-letter,
+.lc-stool-words { position: absolute; inset: 0; display: grid; align-content: center; justify-items: center; color: var(--ink); line-height: var(--leading-flat); white-space: nowrap; }
+.lc-stool-letter { font-family: var(--font-display); font-size: calc(var(--seat-d) * 0.44); font-weight: var(--weight-display); }
+.lc-stool-words { display: none; row-gap: 0.12em; font-size: calc(var(--seat-d) * 0.205); font-stretch: var(--narrow); }
+.lc-stool-name { max-width: calc(var(--seat-d) * 0.76); padding-bottom: 0.14em; margin-bottom: -0.14em; overflow: hidden; font-weight: var(--weight-key); text-overflow: ellipsis; }
+.lc-stool-name.is-long { font-stretch: 75%; letter-spacing: -0.035em; }
+.lc-stool-stack { font-weight: var(--weight-strong); }
+@container lobby-table (min-width: 520px) {
+  .lc-stool-letter { display: none; }
+  .lc-stool-words { display: grid; }
 }
+
+/* Floppy stands on the floor beside the own place. */
+.lc-floppy { --f: 0.62; position: absolute; left: calc(50% + var(--seat-d) / 2 + var(--space-2) + 32px * var(--f)); top: 118%; width: 0; height: 0; scale: var(--f); }
+.lc-floppy .croupier-portrait { position: absolute; left: 0; bottom: 0; translate: -50% 0; }
+@container lobby-table (min-width: 520px) {
+  .lc-floppy { --f: 1; }
+}
+@container lobby-table (min-width: 800px) {
+  .lc-floppy { --f: 1.2; }
+}
+
+/* ---------- The own two cards, in front of the own place ---------- */
+.lc-felt-cards { position: absolute; left: 50%; top: 73%; width: 0; height: 0; }
+.lc-card { position: absolute; left: 0; top: 0; width: var(--card-w); aspect-ratio: 140 / 196; translate: -50% -50%; perspective: 70cqw; transition: transform var(--dur-move) var(--ease-glide); }
+.lc-card--a { transform: translateX(-52%) rotate(-3deg); }
+.lc-card--b { transform: translateX(52%) rotate(3deg); }
+.lc-stage.is-locked .lc-card--a { transform: translateX(-40%) rotate(-6deg); }
+.lc-stage.is-locked .lc-card--b { transform: translateX(40%) rotate(5deg); }
+.lc-card-flip { position: absolute; inset: 0; transform-style: preserve-3d; transition: transform var(--dur-move) var(--ease-glide); }
 .lc-stage.is-locked .lc-card-flip { transform: rotateY(180deg); }
 .lc-card-face,
-.lc-card-back {
-  position: absolute;
-  inset: 0;
-  display: block;
-  width: 100%;
-  height: 100%;
-  border-radius: 0.34cqw;
-  backface-visibility: hidden;
-  -webkit-backface-visibility: hidden;
-  box-shadow: 0 1px 2px color-mix(in srgb, var(--shade) 78%, transparent), 0 0.9cqw 1.8cqw color-mix(in srgb, var(--shade) 56%, transparent);
-}
+.lc-card-back { position: absolute; inset: 0; display: block; width: 100%; height: 100%; border-radius: 0.6cqw; backface-visibility: hidden; -webkit-backface-visibility: hidden; box-shadow: 0 0.35cqw 0 var(--ivory-edge); }
 .lc-card-back { transform: rotateY(180deg); }
 
-/* The player's buy-in as a real clay pile (ChipStack). */
-.lc-felt-chips { position: absolute; left: 57%; top: 71%; width: 0; height: 0; }
-
-/* ChipStack sprites outside the game stage: same 2.5D recipe as .kyoto-stage in table.css, scaled by --s. */
-.lc-felt-chips .kyoto-chip-cluster,
-.lc-exhibit-chips .kyoto-chip-cluster {
-  --chip: calc(25 * var(--s));
-  position: absolute;
-  left: 0;
-  top: 0;
-  width: 0;
-  height: 0;
-  pointer-events: none;
-}
-.lc-felt-chips .kyoto-chip-col,
-.lc-exhibit-chips .kyoto-chip-col {
-  position: absolute;
-  left: calc(var(--ox) * var(--s));
-  top: calc(var(--oy) * var(--s));
-  width: 0;
-  height: 0;
-}
-.lc-felt-chips .kyoto-chip-ground,
-.lc-exhibit-chips .kyoto-chip-ground {
+/* ---------- Chips outside the table: the pile of table.css, scaled by --s ---------- */
+.lc-felt-chips { position: absolute; left: 66.5%; top: 77%; width: 0; height: 0; }
+:is(.lc-felt-chips, .lc-exhibit-chips) .kyoto-chip-cluster { --chip: calc(25 * var(--s)); position: absolute; left: 0; top: 0; width: 0; height: 0; pointer-events: none; }
+:is(.lc-felt-chips, .lc-exhibit-chips) .kyoto-chip-col { position: absolute; left: calc(var(--ox) * var(--s)); top: calc(var(--oy) * var(--s)); width: 0; height: 0; }
+/* Where a pile stands the cloth is darker: a soft disc, written as a gradient so that a moving pile stays one plain picture. */
+:is(.lc-felt-chips, .lc-exhibit-chips) .kyoto-chip-ground {
   position: absolute;
   left: 0;
   top: calc(3 * var(--s));
-  width: var(--chip);
-  height: var(--chip);
+  width: calc(var(--chip) + 14 * var(--s));
+  height: calc(var(--chip) + 14 * var(--s));
   translate: -50% -50%;
-  border-radius: 50%;
-  background: color-mix(in srgb, var(--shade) 56%, transparent);
-  filter: blur(calc(3 * var(--s)));
+  background: radial-gradient(circle closest-side, color-mix(in srgb, var(--ground-edge) 62%, transparent) 56%, color-mix(in srgb, var(--ground-edge) 26%, transparent) 78%, transparent);
 }
-.lc-felt-chips .kyoto-chip-disc,
-.lc-exhibit-chips .kyoto-chip-disc {
+:is(.lc-felt-chips, .lc-exhibit-chips) .kyoto-chip-disc {
   position: absolute;
   left: calc(var(--jx) * var(--s));
   top: calc(var(--i) * -2.6 * var(--s));
@@ -254,54 +146,7 @@ s .lc-qty { text-decoration: inherit; } /* a flex box does not take the line of 
   height: var(--chip);
   translate: -50% -50%;
   border-radius: 50%;
-  box-shadow:
-    0 calc(2.3 * var(--s)) 0 var(--edge),
-    0 calc(2.9 * var(--s)) 0 var(--edge-shadow),
-    0 calc(3 * var(--s)) calc(4 * var(--s)) rgba(0, 0, 0, 0.45);
+  box-shadow: 0 calc(2.3 * var(--s)) 0 var(--edge), 0 calc(2.9 * var(--s)) 0 var(--edge-shadow);
 }
-.lc-felt-chips .kyoto-chip-disc { animation: kyoto-chip-in 180ms ease-out; }
-@keyframes kyoto-chip-in { from { opacity: 0; } }
-.lc-felt-chips .kyoto-chip-disc img,
-.lc-exhibit-chips .kyoto-chip-disc img { display: block; width: 100%; height: 100%; border-radius: 50%; }
-
-/* Overhead lamp with a breath of the tier colour, then the room falls off to the edges. */
-.lc-light {
-  position: absolute;
-  inset: 0;
-  background:
-    radial-gradient(ellipse 46% 40% at 50% var(--table-y), color-mix(in srgb, var(--tint) 11%, transparent) 0%, transparent 100%),
-    radial-gradient(ellipse 78% 74% at 50% var(--table-y), transparent 42%, color-mix(in srgb, var(--vignette) 50%, transparent) 72%, color-mix(in srgb, var(--shade) 86%, transparent) 100%);
-}
-/* Overhead vignette: the room falls into shadow towards the upper and lower edge, and the HUD floats on exactly
-   that shadow. No bar, no edge, no line anywhere. */
-.lc-melt {
-  position: absolute;
-  inset: 0;
-  background:
-    linear-gradient(180deg, color-mix(in srgb, var(--vignette) 90%, transparent) 0, color-mix(in srgb, var(--vignette) 50%, transparent) var(--top-h), transparent calc(var(--top-h) + 120px)),
-    linear-gradient(0deg, color-mix(in srgb, var(--vignette) 97%, transparent) 0, color-mix(in srgb, var(--vignette) 90%, transparent) calc(var(--dock-h) * 0.5), color-mix(in srgb, var(--vignette) 50%, transparent) var(--dock-h), transparent calc(var(--dock-h) + 150px));
-}
-
-/* Rangliste / Shop: no dock in front, so the room only falls off softly towards the lower edge. */
-.lc-stage.is-dimmed .lc-melt {
-  background:
-    linear-gradient(180deg, color-mix(in srgb, var(--vignette) 90%, transparent) 0, color-mix(in srgb, var(--vignette) 50%, transparent) var(--top-h), transparent calc(var(--top-h) + 120px)),
-    linear-gradient(0deg, color-mix(in srgb, var(--vignette) 72%, transparent) 0, transparent 160px),
-    linear-gradient(color-mix(in srgb, var(--vignette) 40%, transparent), color-mix(in srgb, var(--vignette) 40%, transparent));
-}
-
-@media (max-width: 767px) and (orientation: portrait) {
-  /* Phone: the whole table with every stool stands in the room that is left above the menu. Nothing runs off the
-     sides (the stools reach 7 % beyond the wood on each side, 10 % above and below). */
-  .lc-stage {
-    --dock-clear: var(--dock-h);
-    --table-w: min(84vw, calc((var(--app-h) - var(--top-h) - var(--dock-h) - 28px) * 1.66));
-    --table-y: calc(var(--top-h) + (var(--app-h) - var(--top-h) - var(--dock-h)) / 2);
-  }
-  .lc-table { --s: 0.135cqw; }
-  .lc-signet-text { font-size: 4.4cqw; }
-}
-/* No room for the picture: it steps out, the lit floor stays. */
-.lc-stage.is-cramped .lc-plane { opacity: 0; }
-/* Rangliste and Shop in front: the table falls back to a faint outline, so rows and numbers read first. */
-.lc-stage.is-dimmed .lc-plane { opacity: 0.3; }
+.lc-felt-chips .kyoto-chip-disc { animation: lc-signet-in var(--dur-snap) var(--ease-out); }
+:is(.lc-felt-chips, .lc-exhibit-chips) .kyoto-chip-disc img { display: block; width: 100%; height: 100%; border-radius: 50%; }
