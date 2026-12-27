@@ -7,7 +7,6 @@ import { prefersReducedMotion } from '../../hooks/useReducedMotion';
 import { useTableArt } from '../../hooks/useTableArt';
 import { fmtInt } from '../../../shared/utils/format';
 import CardFace from '../common/CardFace';
-import CroupierPortrait from '../croupier/CroupierPortrait';
 import ChipStack from '../table/ChipStack';
 import { cssCurve, DUR, EASE } from '../ui/motion';
 import { chipSignature, reseat, stoolSlots, type StageScene } from './stageScene';
@@ -29,6 +28,9 @@ const MAX_SHIFT_PX = 4;
 const TICK_GAP_MS = 55;
 /** From here on a name takes narrower letters, as at the table. */
 const LONG_NAME = 9;
+
+/** Floppy as he stands beside the own place, small and whole (scripts/build-floppy.py). At the table he moves. */
+const FLOPPY_SRC = '/assets/croupier/floppy-rest.webp';
 
 type VarStyle = CSSProperties & Record<`--${string}`, string | number>;
 
@@ -161,7 +163,7 @@ export default function LobbyStageCanvas({ scene, tableRef, name, stack, paralla
             ))}
           </div>
           <span className="lc-floppy">
-            <CroupierPortrait pose="rest" />
+            <img src={FLOPPY_SRC} width={159} height={160} alt="" draggable={false} />
           </span>
         </div>
       </div>

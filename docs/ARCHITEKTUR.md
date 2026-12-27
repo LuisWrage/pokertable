@@ -27,7 +27,7 @@ nur, was der Browser ohnehin weiß, und spielt nie für jemanden.
 | Wie weit ist dieser Spieler? | `intro` (die Regel: 10 Hände oder „Hab ich verstanden“), `introProgress` (gemerkt auf dem Gerät, mit Konto auch dort) |
 | Was erklärt er wann? | `lessons` (welche Erklärung gerade passt), `useLessons` (eine nach der anderen), `lessonWords` (alle Texte) |
 | Wo steht er, was wird beleuchtet? | `screen` (was wo auf dem Bildschirm liegt), `places` (sein Platz und der Zettel), `stage` (rollen, hüpfen, Licht) |
-| Wie sieht er aus? | `figure` (seine Haltungen, sein Gesicht); die Bilder macht `scripts/build-floppy.py` aus dem Foto in `scripts/floppy/` |
+| Wie sieht er aus? | `figure` (seine Haltungen, sein Gesicht); die Bilder macht `scripts/build-floppy.py` aus dem Foto in `scripts/floppy/`. In der Lobby steht nur ein kleines Bild von ihm (`floppy-rest.webp`), die große Bilderreihe lädt erst am Tisch |
 | Wer landet in der Einführungsrunde? | `introRound` |
 | War mein Call richtig? | `src/replay/callTip` (die Antwort), `shared/replay/lostCall` (welche Hand die Frage verdient). Nur nach einer verlorenen Hand und nur auf Nachfrage: bei Floppy, bis die nächste Hand beginnt, und später im Menü unter „Deine letzten Hände“ |
 
@@ -239,7 +239,7 @@ npx wrangler d1 execute LEDGER_DB --remote --command "SELECT count(*) AS konten,
 - **Rückblick.** Private Tische führen in `party/table/evening.ts` mit, wie viele Hände es gab, welche die Hand des Abends war und wer den mutigsten Bluff gezeigt hat. Hinein kommt nur, was offen auf dem Tisch lag. Es reist als `evening` im Tischzustand mit, liegt also nur im Speicher des Tisches. `src/evening/recap.ts` macht daraus Sätze, `EveningRecap.tsx` die Seite, `picture.ts` das Bild zum Teilen (im Browser gezeichnet, es wird nichts hochgeladen).
 - **Nächste Runde.** Wer sie eröffnet, meldet dem alten Tisch den neuen Code (`evening:next`). Alle, die noch da sind, bekommen das Angebot mitzukommen. Eröffnen zwei gleichzeitig, gilt der erste Tisch.
 - **Einladungslinks.** `/room/<code>` läuft zuerst über den Worker: `roomPage` in `worker/linkPreview.ts` fragt den Tisch höchstens 0,7 s lang und setzt Host, Blinds und freie Plätze in die Vorschau. Bei Tischen mit Passwort fehlt der Name.
-- **„Heute“.** `src/social/todayRows.ts` stellt zusammen, was es wirklich gibt: geplanter Abend, letzter Tisch, freie Freunde, Challenge des Tages, Hand der Woche. Wie viele Zeilen Platz haben, entscheidet `tableSetup.css`.
+- **„Heute“.** `src/social/todayRows.ts` stellt zusammen, was es wirklich gibt: geplanter Abend, letzter Tisch, freie Freunde, Challenge des Tages, Hand der Woche. Wie viele Zeilen Platz haben, entscheidet `lobbyMenu.css`.
 
 ## Was wo gespeichert ist
 

@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """
-Floppy's pictures (public/assets/croupier/floppy.webp, src/croupier/figure.json) from the photo of the dealer button.
+Floppy's pictures (public/assets/croupier/floppy.webp and floppy-rest.webp, src/croupier/figure.json) from the photo of
+the dealer button.
 
 scripts/floppy/button.webp is the picture luis made with Gemini, cut out, 1024 x 1024. It shows the button turned a
 little to the side. The ellipse of the engraved ring gives the angle, and with it every pixel gets its place on the
@@ -10,6 +11,7 @@ button (angle around the axis, distance from the middle or depth on the side). F
          sixth of a turn is a whole round. The plate inside the engraved ring stays upright.
   turn   the same button turned from its usual side until it looks straight ahead. The other side is the mirror.
   faces  the engravings alone, with a soft edge, laid on the plate while the game runs.
+  rest   the button with his usual face, small and whole: he stands like this in the lobby, which needs nothing else.
 
 scripts/floppy/faces/<name>.webp: the same photo with another face, with its background. The face of button.webp is
 "joy", his usual one is "awake".
@@ -25,9 +27,11 @@ ROOT = Path(__file__).resolve().parent.parent
 PHOTO = ROOT / 'scripts/floppy/button.webp'
 FACES = ROOT / 'scripts/floppy/faces'
 SHEET = ROOT / 'public/assets/croupier/floppy.webp'
+REST = ROOT / 'public/assets/croupier/floppy-rest.webp'
 DATA = ROOT / 'src/croupier/figure.json'
 
 TALL = 300            # height of the button in the sheet
+REST_TALL = 160       # height of the small picture: twice what the largest lobby shows
 ROLL_STEPS = 24       # pictures for one sixth of a turn
 TURN_STEPS = 7        # from the usual side to straight ahead
 
@@ -275,6 +279,9 @@ def main():
         face_at[name] = (gap + i * (fw + gap), gap + rows * (h + gap))
         sheet.paste(picture, face_at[name])
     sheet.save(SHEET, quality=90, alpha_quality=95, method=6)
+    rest = turns[0].copy()
+    rest.alpha_composite(faces['awake'], (round(plates[0][4]), round(plates[0][5])))
+    rest.resize((round(w * REST_TALL / h), REST_TALL), Image.LANCZOS).save(REST, quality=90, alpha_quality=95, method=6)
     data = {
         'note': 'made by scripts/build-floppy.py from scripts/floppy/',
         'frame': [w, h],
