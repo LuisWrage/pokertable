@@ -65,7 +65,9 @@ final class HandTests: ClubTestCase {
 
     @MainActor
     private var ownSeat: XCUIElement {
-        return anything(containing: "Dein Platz, \(HandTests.player)")
+        // "Dein Platz, Host Simulator 1.000: Sticker senden": what the stool shows stands between the two.
+        let own = NSPredicate(format: "label BEGINSWITH %@ AND label CONTAINS %@", "Dein Platz, ", HandTests.player)
+        return page.descendants(matching: .any).matching(own).firstMatch
     }
 
     /// The first time the table asks for a name; after that it knows it.
