@@ -10,6 +10,7 @@ import Dialog from '../ui/Dialog';
 import Field from '../ui/Field';
 import { KyotoSwitchRow } from '../ui/KyotoSwitch';
 import Tag from '../ui/Tag';
+import OwnTime from './OwnTime';
 
 interface Props {
   open: boolean;
@@ -81,6 +82,7 @@ export default function AdminDrawer({ open, onClose, state, myPlayerId, send, sh
   return (
     <>
       <Drawer open={open} title="Host-Steuerung" onClose={() => (kick ? setKick(null) : onClose())} sheet={sheet}>
+        <OwnTime state={state} playerId={myPlayerId} />
         <section className="hud-section">
           <h3>Spiel</h3>
           <Button wide icon="play" disabled={!between} onClick={() => send({ type: 'admin:startHand' })}>
@@ -98,29 +100,30 @@ export default function AdminDrawer({ open, onClose, state, myPlayerId, send, sh
 
         {!state.config.tournament && (
           <>
-            <section className="hud-section">
-              <h3>Nachkauf-Anfragen</h3>
-              {state.pendingRebuys.length === 0 && <p className="kd-hint">Fragt jemand nach neuen Chips, entscheidest du hier.</p>}
-              {state.pendingRebuys.map((r) => (
-                <div key={r.playerId} className="kd-request">
-                  <div className="ui-row">
-                    <Avatar name={r.name} />
-                    <span className="ui-row-text">
-                      <span className="ui-row-name">{r.name}</span>
-                      <span className="ui-row-note num">Fragt nach {fmtInt(r.amount)} Chips</span>
-                    </span>
+            {state.pendingRebuys.length > 0 && (
+              <section className="hud-section">
+                <h3>Nachkauf-Anfragen</h3>
+                {state.pendingRebuys.map((r) => (
+                  <div key={r.playerId} className="kd-request">
+                    <div className="ui-row">
+                      <Avatar name={r.name} />
+                      <span className="ui-row-text">
+                        <span className="ui-row-name">{r.name}</span>
+                        <span className="ui-row-note num">Fragt nach {fmtInt(r.amount)} Chips</span>
+                      </span>
+                    </div>
+                    <div className="ui-actions">
+                      <Button kind="friend" icon="check" onClick={() => send({ type: 'admin:approveRebuy', playerId: r.playerId, approved: true })}>
+                        Zulassen
+                      </Button>
+                      <Button kind="quiet" onClick={() => send({ type: 'admin:approveRebuy', playerId: r.playerId, approved: false })}>
+                        Ablehnen
+                      </Button>
+                    </div>
                   </div>
-                  <div className="ui-actions">
-                    <Button kind="friend" icon="check" onClick={() => send({ type: 'admin:approveRebuy', playerId: r.playerId, approved: true })}>
-                      Zulassen
-                    </Button>
-                    <Button kind="quiet" onClick={() => send({ type: 'admin:approveRebuy', playerId: r.playerId, approved: false })}>
-                      Ablehnen
-                    </Button>
-                  </div>
-                </div>
-              ))}
-            </section>
+                ))}
+              </section>
+            )}
             <Blinds key={String(open)} state={state} send={send} />
           </>
         )}
@@ -145,7 +148,7 @@ export default function AdminDrawer({ open, onClose, state, myPlayerId, send, sh
                         Aussetzen
                       </Button>
                     )}
-                    <Button kind="quiet" size="s" data-qa="kick" aria-label={`${s.name} vom Tisch entfernen`} onClick={() => setKick({ playerId: s.playerId, name: s.name })}>
+                    <Button kind="text" size="s" data-qa="kick" aria-label={`${s.name} vom Tisch entfernen`} onClick={() => setKick({ playerId: s.playerId, name: s.name })}>
                       Entfernen
                     </Button>
                   </>

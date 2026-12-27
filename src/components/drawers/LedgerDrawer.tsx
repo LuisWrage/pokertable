@@ -8,6 +8,7 @@ import Button from '../ui/Button';
 import Dialog from '../ui/Dialog';
 import LastHand from './LastHand';
 import MySeat from './MySeat';
+import OwnTime from './OwnTime';
 import Settlement from './Settlement';
 
 interface Props {
@@ -59,6 +60,7 @@ export default function LedgerDrawer({ open, onClose, state, me, send, onLeave, 
     <>
       {/* Escape closes what lies on top: the question first, then the menu. */}
       <Drawer open={open} title="Menü" onClose={() => (ask ? setAsk(null) : onClose())} sheet={sheet}>
+        <OwnTime state={state} playerId={me?.playerId} />
         <MySeat
           state={state}
           me={me}
