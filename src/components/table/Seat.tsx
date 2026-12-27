@@ -130,6 +130,9 @@ export default function Seat({
   const title = seat.isHost ? 'Host' : seat.title ? catalogItem(seat.title)?.nameDe : undefined;
   const stackText = fmtOnTable(stack, bigBlind, showBB);
   const ownClock = isMe && timed;
+  /** What stands above the name and goes first on a small stool (portraitTable.css): a title, the hand, which is said at the
+      cards too, and a word too wide for it. Fold and "Weg" stay longer than the stack. */
+  const spareTop = word ? state?.kind === 'hand' || allin || (word.length >= LONG_WORD && !short) : true;
   /** What the seat shows, then what a press does. */
   const shown = [word ?? (allin ? undefined : title), seat.name, allin ? 'All-In' : stackText].filter(Boolean).join(' ');
   const press = isMe ? 'Sticker senden' : onTakeOver ? 'Platz übernehmen' : onAfk ? 'abstimmen' : onOpen ? 'ansehen' : undefined;
@@ -201,7 +204,7 @@ export default function Seat({
             subtle={!isMe && othersFx === 'subtle'}
           />
         )}
-        <div className={`kyoto-stool-text${word || (title && !allin) ? ' has-top' : ''}`}>
+        <div className={`kyoto-stool-text${word || (title && !allin) ? ` has-top${spareTop ? ' has-spare-top' : ''}` : ''}`}>
           {word ? (
             <div className={`kyoto-player-action-tag is-${state?.kind}${word.length >= LONG_WORD ? ' is-wide' : ''}`} data-qa={state === AWAY ? 'afk-tag' : undefined}>
               {short ? (

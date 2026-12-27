@@ -88,40 +88,42 @@
 
 /* ---------- Seats ---------- */
 /* On a small stool, and while the table steps back, the words stop at the smallest size (stoolWords.ts): the block grows
-   against the stool (--words-lift), and what no longer fits is left out instead of getting smaller. */
+   against the stool (--words-lift), and what no longer fits is left out instead of getting smaller. First the title or the
+   hand goes (.has-spare-top), then the stack, the name last. After a fold, and for whoever is away, the word stays and the
+   stack goes. */
 .kyoto-stage.is-portrait { --seat-line: calc(var(--seat-d) * 0.21 / var(--words-rest, 1)); }
 .kyoto-stage.is-portrait .kyoto-stool-text { scale: var(--words-lift, 1); transition: scale var(--dur-lift) var(--ease-lift) var(--lift-wait); }
 .kyoto-stage[data-seat-lines] .kyoto-player-name { max-width: var(--name-room); }
+.kyoto-stage[data-seat-lines] .kyoto-player-action-tag.is-wide { letter-spacing: -0.03em; }
+.kyoto-stage[data-seat-lines] .kyoto-player-stack.is-mid { font-size: calc(var(--seat-type) * 0.92); font-stretch: 75%; }
+/* Three lines: beside a long stack there is room for the name alone. */
 .kyoto-stage[data-seat-lines='3'] .has-top .kyoto-player-name { max-width: var(--name-room-of-two); }
 .kyoto-stage[data-seat-lines='3'] .has-top:not(:has(.kyoto-player-stack:is(.is-wide, .is-long, .is-xlong))) .kyoto-player-name { max-width: var(--name-room-between); }
+.kyoto-stage[data-seat-lines='3'] .kyoto-player-name.is-long { font-stretch: 75%; letter-spacing: -0.045em; }
+.kyoto-stage[data-seat-lines='3'] .has-top:not(.has-spare-top) .kyoto-player-stack:is(.is-wide, .is-long, .is-xlong) { display: none; }
 /* What is as wide as the disc stays at its share. */
 .kyoto-stage[data-seat-lines='3'] { --seat-allin: calc(var(--seat-d) * 0.207 / var(--words-lift)); }
 .kyoto-stage[data-seat-lines='3'] .kyoto-player-stack:is(.is-long, .is-xlong) { --seat-type: calc(var(--seat-d) * 0.212 / var(--words-lift)); }
-.kyoto-stage[data-seat-lines] .kyoto-player-action-tag.is-wide { letter-spacing: -0.03em; }
-.kyoto-stage:is([data-seat-lines='1'], [data-seat-lines='2']) .kyoto-allin-word { font: var(--weight-key) var(--seat-type) / var(--seat-line) var(--font-ui); font-stretch: var(--narrow); }
-.kyoto-stage[data-seat-lines] .kyoto-player-stack.is-mid { font-size: calc(var(--seat-type) * 0.92); font-stretch: 75%; }
-/* Two lines: name and stack without the title above them, or the word and the name without the stack. Three lines have
-   no room for a long stack either. */
+/* Without what stood above it the name takes the first line. */
+.kyoto-stage[data-seat-lines='3'] .has-spare-top:has(.kyoto-player-stack:is(.is-wide, .is-long, .is-xlong)) > :is(.kyoto-host, .kyoto-player-action-tag),
+.kyoto-stage[data-seat-lines='2'] .has-spare-top > :is(.kyoto-host, .kyoto-player-action-tag),
+.kyoto-stage[data-seat-lines='1'] :is(.kyoto-host, .kyoto-player-action-tag) { display: none; }
+.kyoto-stage[data-seat-lines='3'] .has-spare-top:has(.kyoto-player-stack:is(.is-wide, .is-long, .is-xlong)) > :is(.kyoto-player-name, .kyoto-seat-secs),
+.kyoto-stage[data-seat-lines='2'] .has-spare-top > :is(.kyoto-player-name, .kyoto-seat-secs),
+.kyoto-stage[data-seat-lines='1'] :is(.kyoto-player-name, .kyoto-seat-secs) { grid-row: 1; }
+/* Two lines and one */
 .kyoto-stage:is([data-seat-lines='1'], [data-seat-lines='2']) { --seat-secs: calc(var(--seat-d) * 0.27); }
-.kyoto-stage:is([data-seat-lines='1'], [data-seat-lines='2']) .kyoto-player-stack:is(.is-wide, .is-long, .is-xlong) { letter-spacing: -0.052em; }
 .kyoto-stage:is([data-seat-lines='1'], [data-seat-lines='2']) .kyoto-stool-text { padding-top: 0; }
 .kyoto-stage:is([data-seat-lines='1'], [data-seat-lines='2']) .kyoto-seat-secs { translate: none; }
-.kyoto-stage[data-seat-lines='2'] .kyoto-player-name,
-.kyoto-stage[data-seat-lines='3'] .kyoto-player-name.is-long { font-stretch: 75%; letter-spacing: -0.045em; }
-.kyoto-stage[data-seat-lines='2'] :is(.kyoto-host, .kyoto-player-action-tag:has(~ .kyoto-allin-word), .kyoto-player-action-tag ~ .kyoto-player-stack),
-.kyoto-stage[data-seat-lines='3'] .kyoto-host:has(~ .kyoto-player-stack:is(.is-wide, .is-long, .is-xlong)),
-.kyoto-stage[data-seat-lines='3'] .kyoto-player-action-tag ~ .kyoto-player-stack:is(.is-wide, .is-long, .is-xlong) { display: none; }
-.kyoto-stage[data-seat-lines='2'] .kyoto-host ~ :is(.kyoto-player-name, .kyoto-seat-secs),
-.kyoto-stage[data-seat-lines='3'] .kyoto-host:has(~ .kyoto-player-stack:is(.is-wide, .is-long, .is-xlong)) ~ :is(.kyoto-player-name, .kyoto-seat-secs) { grid-row: 1; }
-/* Beside two lines a long stack has no room, so it stands alone. */
-.kyoto-stage[data-seat-lines='2'] .kyoto-player-name:not(.is-off, .kyoto-player-action-tag ~ *):has(~ .kyoto-player-stack:is(.is-wide, .is-long, .is-xlong)) { display: none; }
+.kyoto-stage:is([data-seat-lines='1'], [data-seat-lines='2']) .kyoto-player-name { font-stretch: 75%; letter-spacing: -0.045em; }
+.kyoto-stage[data-seat-lines='2'] .kyoto-allin-word { font: var(--weight-key) var(--seat-type) / var(--seat-line) var(--font-ui); font-stretch: var(--narrow); }
+.kyoto-stage[data-seat-lines='2'] .has-top:not(.has-spare-top) .kyoto-player-stack { display: none; }
+/* A long stack is wider than the disc is beside a second line: it goes for the name, and stands only below the own seconds. */
+.kyoto-stage[data-seat-lines='2'] .kyoto-player-stack:is(.is-wide, .is-long, .is-xlong) { letter-spacing: -0.052em; }
 .kyoto-stage[data-seat-lines='2'] .kyoto-player-stack.is-long { font-size: calc(var(--seat-type) * 0.72); }
-/* A word that is wider than the disc breaks into two lines and stands for the name too. */
-.kyoto-stage:is([data-seat-lines='1'], [data-seat-lines='2']) .kyoto-player-action-tag.is-wide:not(:has(.kyoto-word-short)) { grid-row: span 2; width: min-content; white-space: normal; }
-.kyoto-stage[data-seat-lines='2'] .kyoto-player-action-tag.is-wide:not(:has(.kyoto-word-short)) ~ .kyoto-player-name { display: none; }
-/* One line: the word, the own seconds or the stack. */
-.kyoto-stage[data-seat-lines='1'] :is(.kyoto-host, .kyoto-player-name, .kyoto-player-action-tag:has(~ .kyoto-allin-word), :is(.kyoto-player-action-tag, .kyoto-seat-secs) ~ .kyoto-player-stack) { display: none; }
-.kyoto-stage[data-seat-lines='1'] .kyoto-seat-secs { grid-row: 1; }
+.kyoto-stage[data-seat-lines='2'] .kyoto-player-name:not(.is-off) ~ .kyoto-player-stack:is(.is-wide, .is-long, .is-xlong) { display: none; }
+.kyoto-stage[data-seat-lines='2'] .kyoto-stool-text:is(:not(.has-top), .has-spare-top) > .kyoto-player-name:not(.is-off):has(~ .kyoto-player-stack:is(.is-wide, .is-long, .is-xlong)) { max-width: var(--name-room-between); }
+.kyoto-stage[data-seat-lines='1'] :is(.kyoto-player-stack, .kyoto-allin-word) { display: none; }
 .kyoto-stage.is-portrait .kyoto-seat-clock { scale: var(--words-lift, 1); transition: scale var(--dur-lift) var(--ease-lift) var(--lift-wait); }
 /* Seats at the edge of the screen align their tag with their outer edge; the own one stands left of the own seat,
    right above the hand strength. */

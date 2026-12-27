@@ -1,7 +1,7 @@
 /**
  * Name, stack and state line stay on the ivory disc of their stool, in every window and at every browser zoom
  * (a zoomed page is a smaller window to the browser), and the type keeps one share of the stool's width per layout. On a
- * phone held upright it stops at 12px, also while the table steps back for the bet, and leaves lines out instead.
+ * phone held upright it stops at 12px, also while the table steps back for the bet, and leaves lines out instead, the name last.
  *   node scripts/qa/seat-names.mjs [WxH[f],...] [seats,...] [tag]        f: a mouse, as on a zoomed desktop page
  */
 import { launch, openPage, MockRoom, BASE, raiseThenFold, settle, shot } from './harness.mjs';
@@ -37,6 +37,7 @@ const measure = (page) => page.evaluate(() => [...document.querySelectorAll('[da
   const cx = s.left + s.width / 2, cy = s.top + s.height / 2;
   const words = seat.querySelector('.kyoto-stool-text');
   const scale = words.getBoundingClientRect().width / words.offsetWidth;
+  if (!seat.querySelector('.kyoto-player-name').getClientRects().length) (window.__nameless ??= []).push(words.innerText);
   return [...seat.querySelectorAll('.kyoto-stool-text > *')].filter((el) => el.getClientRects().length).map((el) => {
     const range = document.createRange();
     range.selectNodeContents(el);
@@ -95,8 +96,9 @@ async function scene({ w, h, mouse }, seats) {
   if (free && !shares.has(layout)) shares.set(layout, free.share);
   const drift = names.some((n) => !held(n) && Math.abs(n.share / shares.get(layout) - 1) > 0.02);
   const small = layout === 'portrait' ? names.filter((n) => n.px < SMALLEST - 0.1) : [];
-  const ok = !out.length && !drift && !small.length && !page.errors.length;
-  console.log(`${ok ? 'ok  ' : 'FAIL'} ${id} ${layout} stool ${names[0].d}px name ${names[0].px.toFixed(1)}px = ${(share * 100).toFixed(1)} %, widest "${worst.text}" (${worst.line}) reaches ${(worst.reach * 100).toFixed(0)} %${drift ? ` DRIFT from ${(shares.get(layout) * 100).toFixed(1)} %` : ''}${small.length ? ` SMALL ${Math.min(...small.map((n) => n.px)).toFixed(1)}px` : ''}${out.map((l) => ` | ${l.line} "${l.text}" ${(l.reach * 100).toFixed(0)} %`).join('')} ${page.errors.slice(0, 1)}`);
+  const nameless = [...new Set(await page.evaluate(() => window.__nameless ?? []))];
+  const ok = !out.length && !drift && !small.length && !nameless.length && !page.errors.length;
+  console.log(`${ok ? 'ok  ' : 'FAIL'} ${id} ${layout} stool ${names[0].d}px name ${names[0].px.toFixed(1)}px = ${(share * 100).toFixed(1)} %, widest "${worst.text}" (${worst.line}) reaches ${(worst.reach * 100).toFixed(0)} %${drift ? ` DRIFT from ${(shares.get(layout) * 100).toFixed(1)} %` : ''}${small.length ? ` SMALL ${Math.min(...small.map((n) => n.px)).toFixed(1)}px` : ''}${out.map((l) => ` | ${l.line} "${l.text}" ${(l.reach * 100).toFixed(0)} %`).join('')} ${nameless.length ? ` | no name beside "${nameless.join('", "')}"` : ''} ${page.errors.slice(0, 1)}`);
   if (!ok) fails.push(id);
   await page.context().close();
 }
