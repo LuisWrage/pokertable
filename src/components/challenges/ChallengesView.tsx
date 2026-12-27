@@ -183,7 +183,7 @@ export default function ChallengesView({ progress, rp, position, onSignIn }: Pro
       )}
       {failed && (
         <EmptyState mark="offline" title="Deine Challenges lassen sich gerade nicht laden" action={<Button onClick={() => window.location.reload()}>Noch einmal</Button>}>
-          Der Server hat nicht geantwortet.
+          Meist klappt es beim zweiten Versuch.
         </EmptyState>
       )}
       {!failed && (

@@ -1,10 +1,14 @@
-import { useEffect, useState, type ReactNode } from 'react';
+import type { ReactNode } from 'react';
+import { AnimatePresence } from 'framer-motion';
 import type { Navigate } from '../../hooks/useRoute';
 import { goToParty } from '../../hooks/useSocialLink';
 import { notices, useNotices, type Line } from '../../social/notices';
 import { social } from '../../social/socialStore';
 import type { FriendRequest, PartyInvite } from '../../../shared/social/types';
 import { inviteText, noteText } from '../../social/socialWords';
+import Button from '../ui/Button';
+import type { IconName } from '../ui/Icon';
+import Toast from '../ui/Toast';
 import { useAsk } from './FriendActions';
 
 interface Props {
@@ -21,19 +25,12 @@ const LINE_MS = 5000;
 /** At a table nothing stays in the way for long: what is not answered waits in the list of friends. */
 const PLATE_MS = 14_000;
 
-/** Stays until it is answered, or for `ms`: then it fades and `onGone` takes it away. */
-export function Plate({ text, children, qa, ms, onGone }: { text: string; children?: ReactNode; qa: string; ms?: number; onGone: () => void }) {
-  const [leaving, setLeaving] = useState(false);
-  useEffect(() => {
-    if (ms === undefined) return;
-    const t = window.setTimeout(() => setLeaving(true), ms);
-    return () => window.clearTimeout(t);
-  }, [ms]);
+/** A strip that asks something. It stays until it is answered, or for `ms`: then it leaves by itself. */
+export function Plate({ text, children, icon = 'friends', qa, ms, onGone }: { text: string; children?: ReactNode; icon?: IconName; qa: string; ms?: number; onGone: () => void }) {
   return (
-    <div className={`notice${leaving ? ' is-leaving' : ''}`} data-qa={qa} onAnimationEnd={leaving ? onGone : undefined}>
-      <p>{text}</p>
-      {children && <div className="notice-buttons">{children}</div>}
-    </div>
+    <Toast tone="good" icon={icon} qa={qa} ms={ms} onGone={ms === undefined ? undefined : onGone} actions={children}>
+      {text}
+    </Toast>
   );
 }
 
@@ -44,43 +41,46 @@ function LinePlate({ line, navigate }: { line: Line; navigate: Navigate }) {
     <Plate text={noteText(note)} qa={`note-${note.kind}`} ms={note.table ? PLATE_MS : LINE_MS} onGone={drop}>
       {note.table && (
         <>
-          <button type="button" className="friend-btn" data-qa="note-follow" onClick={() => { drop(); goToParty(note.table!, navigate); }}>
+          <Button kind="friend" size="s" data-qa="note-follow" onClick={() => { drop(); goToParty(note.table!, navigate); }}>
             Mitkommen
-          </button>
-          <button type="button" className="friend-btn is-quiet" onClick={drop}>
+          </Button>
+          <Button kind="quiet" size="s" onClick={drop}>
             Hier bleiben
-          </button>
+          </Button>
         </>
       )}
     </Plate>
   );
 }
 
+/** Yes and no, always in this order. */
+function Answer({ busy, answer }: { busy: boolean; answer: (yes: boolean) => void }) {
+  return (
+    <>
+      <Button kind="friend" size="s" icon="check" data-qa="notice-yes" disabled={busy} onClick={() => answer(true)}>
+        Annehmen
+      </Button>
+      <Button kind="quiet" size="s" data-qa="notice-no" disabled={busy} onClick={() => answer(false)}>
+        Ablehnen
+      </Button>
+    </>
+  );
+}
+
 function RequestPlate({ request }: { request: FriendRequest }) {
   const { busy, problem, run } = useAsk(request.name);
-  const answer = (yes: boolean) => void run(() => social.answerFriend(request.id, yes));
   return (
-    <Plate text={problem ?? `${request.name} möchte mit dir befreundet sein`} qa="notice-request" ms={PLATE_MS} onGone={() => notices.putAside(request.id)}>
-      <button type="button" className="friend-btn" data-qa="notice-yes" disabled={busy} onClick={() => answer(true)}>
-        Annehmen
-      </button>
-      <button type="button" className="friend-btn is-quiet" data-qa="notice-no" disabled={busy} onClick={() => answer(false)}>
-        Ablehnen
-      </button>
+    <Plate text={problem ?? `${request.name} möchte mit dir befreundet sein`} icon="friend-add" qa="notice-request" ms={PLATE_MS} onGone={() => notices.putAside(request.id)}>
+      <Answer busy={busy} answer={(yes) => void run(() => social.answerFriend(request.id, yes))} />
     </Plate>
   );
 }
 
 function InvitePlate({ invite, navigate, atTable, onJoined }: { invite: PartyInvite; navigate: Navigate; atTable: boolean; onJoined?: () => void }) {
-  const accept = useAcceptInvite(invite, navigate, onJoined);
+  const { busy, problem, answer } = useAcceptInvite(invite, navigate, onJoined);
   return (
-    <Plate text={accept.problem ?? inviteText(invite)} qa="notice-invite" ms={atTable ? PLATE_MS * 2 : undefined} onGone={() => notices.putAside(invite.id)}>
-      <button type="button" className="friend-btn" data-qa="notice-yes" disabled={accept.busy} onClick={() => accept.answer(true)}>
-        Annehmen
-      </button>
-      <button type="button" className="friend-btn is-quiet" data-qa="notice-no" disabled={accept.busy} onClick={() => accept.answer(false)}>
-        Ablehnen
-      </button>
+    <Plate text={problem ?? inviteText(invite)} qa="notice-invite" ms={atTable ? PLATE_MS * 2 : undefined} onGone={() => notices.putAside(invite.id)}>
+      <Answer busy={busy} answer={answer} />
     </Plate>
   );
 }
@@ -102,10 +102,10 @@ export function useAcceptInvite(invite: PartyInvite, navigate: Navigate, onJoine
 export default function SocialNotices({ navigate, table, listed = false, onJoined }: Props) {
   const { lines, requests, invites } = useNotices();
   return (
-    <>
-      {!listed && invites.map((i) => <InvitePlate key={i.id} invite={i} navigate={navigate} atTable={!!table} onJoined={onJoined} />)}
-      {!listed && requests.map((r) => <RequestPlate key={r.id} request={r} />)}
+    <AnimatePresence initial={false}>
+      {!listed && invites.map((i) => <InvitePlate key={`invite-${i.id}`} invite={i} navigate={navigate} atTable={!!table} onJoined={onJoined} />)}
+      {!listed && requests.map((r) => <RequestPlate key={`request-${r.id}`} request={r} />)}
       {lines.filter((l) => !l.note.table || (table && l.note.table !== table)).map((l) => <LinePlate key={l.key} line={l} navigate={navigate} />)}
-    </>
+    </AnimatePresence>
   );
 }

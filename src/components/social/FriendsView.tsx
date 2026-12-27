@@ -6,9 +6,14 @@ import type { OpenPlayer } from '../../social/openPlayer';
 import { social, useSocial, type Social, type SocialProblem } from '../../social/socialStore';
 import type { Friend, FriendRequest, PartyInvite, PlayerRef } from '../../../shared/social/types';
 import { inviteText, sortFriends, stateWord } from '../../social/socialWords';
+import { rimOf } from '../../../shared/challenges/keepsakes';
+import { stoolSrc } from '../../../shared/cosmetics/loadout';
 import { fmtInt } from '../../../shared/utils/format';
-import { Emblem } from '../competitive/CompIcon';
-import Qty from '../lobby/Qty';
+import Avatar from '../ui/Avatar';
+import Button from '../ui/Button';
+import EmptyState from '../ui/EmptyState';
+import { SkeletonRows } from '../ui/Skeleton';
+import Tag from '../ui/Tag';
 import { useAsk } from './FriendActions';
 import PartyPanel from './PartyPanel';
 import PlayerName from './PlayerName';
@@ -22,41 +27,39 @@ interface Props {
 
 type OpenRow = (id: string, who: PlayerRef, name: string, from: Element) => void;
 
-function League({ rp, league }: Pick<Friend, 'rp' | 'league'>) {
-  const rank = league && getRank(league);
-  if (!rank) return <span className="friend-league">Noch ohne Rang</span>;
-  return (
-    <span className="friend-league">
-      <Emblem src={rank.iconPath} size={18} />
-      {rank.name}
-      <Qty value={fmtInt(rp ?? 0)} unit="RP" />
-    </span>
-  );
-}
+/** "Gold, 1.180 RP" */
+const leagueText = ({ rp, league }: Pick<Friend, 'rp' | 'league'>) => (league ? `${getRank(league).name}, ${fmtInt(rp ?? 0)} RP` : 'Noch ohne Rang');
 
 interface RowProps extends Pick<Friend, 'id' | 'name' | 'rp' | 'league'> {
+  /** What they are up to. */
   sub: ReactNode;
+  here?: boolean;
+  /** They ask you something: the line is handed to you on ivory. */
+  asks?: boolean;
   onOpen: OpenRow;
   /** Gets the state of its own row: one request at a time. */
   children: (ask: (what: () => Promise<SocialProblem | null>) => void, busy: boolean) => ReactNode;
 }
 
-/** One person per line: name and what they are up to, their league, what you can do. The line opens their window. */
-function Row({ id, name, rp, league, sub, onOpen, children }: RowProps) {
+/** One person per line: who, what they are up to and their league, what you can do. The line opens their window. */
+function Row({ id, name, rp, league, sub, here, asks, onOpen, children }: RowProps) {
   const { busy, problem, run } = useAsk(name);
   return (
-    <li className="friend-row" data-qa="friend-row">
-      <span className="friend-who">
-        <PlayerName name={name} className="friend-name" onOpen={(from) => onOpen(id, { friend: id }, name, from)} />
+    <li className={`ui-row friend-row${asks ? ' is-asking on-ivory' : ''}`} data-qa="friend-row">
+      <Avatar name={name} rim={league ? stoolSrc(rimOf(league)) : undefined} here={here} />
+      <span className="ui-row-text">
+        <PlayerName name={name} className="ui-row-name" onOpen={(from) => onOpen(id, { friend: id }, name, from)} />
         {problem ? (
-          <span className="friend-sub is-problem" role="alert">
+          <span className="friend-note is-problem" role="alert">
             {problem}
           </span>
         ) : (
-          <span className="friend-sub">{sub}</span>
+          <span className="friend-note">
+            <span>{sub}</span>
+            <span className="friend-league">{leagueText({ rp, league })}</span>
+          </span>
         )}
       </span>
-      <League rp={rp} league={league} />
       <span className="friend-do">{children((what) => void run(what), busy)}</span>
     </li>
   );
@@ -65,30 +68,24 @@ function Row({ id, name, rp, league, sub, onOpen, children }: RowProps) {
 function FriendRow({ friend: f, state, navigate, onOpen }: { friend: Friend; state: Social; navigate: Navigate; onOpen: OpenRow }) {
   const asked = f.inParty && state.party?.members.some((m) => m.name === f.name && m.asked);
   const free = f.presence !== 'table' && !f.busy && !f.inParty;
-  const sub = (
-    <>
-      <span className={`presence is-${f.presence}`} aria-hidden />
-      {stateWord(f)}
-    </>
-  );
   return (
-    <Row id={f.id} name={f.name} rp={f.rp} league={f.league} sub={sub} onOpen={onOpen}>
+    <Row id={f.id} name={f.name} rp={f.rp} league={f.league} sub={<span className={`presence is-${f.busy ? 'busy' : f.presence}`}>{stateWord(f)}</span>} here={f.presence !== 'offline'} onOpen={onOpen}>
       {(ask, busy) =>
         f.plays ? (
-          <button type="button" className="friend-btn" data-qa="row-watch" disabled={busy} onClick={() => ask(() => watchFriend(f.id, navigate))}>
+          <Button size="s" icon="eye" data-qa="row-watch" disabled={busy} onClick={() => ask(() => watchFriend(f.id, navigate))}>
             Zuschauen
-          </button>
+          </Button>
         ) : f.inParty ? (
-          <span className="friend-state">{asked ? 'Eingeladen' : 'In der Party'}</span>
+          asked ? <Tag icon="clock">Eingeladen</Tag> : <Tag tone="good" icon="check">In der Party</Tag>
         ) : (
           free && (
             <>
-              <button type="button" className="friend-btn is-quiet friend-duel" data-qa="row-duel" disabled={busy} title="Eins gegen eins an einem eigenen Tisch" onClick={() => ask(() => social.invite(f.id, { duel: true }))}>
+              <Button kind="quiet" size="s" className="friend-duel" data-qa="row-duel" disabled={busy} title="Eins gegen eins an einem eigenen Tisch" onClick={() => ask(() => social.invite(f.id, { duel: true }))}>
                 Herausfordern
-              </button>
-              <button type="button" className="friend-btn" data-qa="row-invite" disabled={busy} onClick={() => ask(() => social.invite(f.id))}>
+              </Button>
+              <Button kind="friend" size="s" data-qa="row-invite" disabled={busy} onClick={() => ask(() => social.invite(f.id))}>
                 Einladen
-              </button>
+              </Button>
             </>
           )
         )
@@ -99,15 +96,15 @@ function FriendRow({ friend: f, state, navigate, onOpen }: { friend: Friend; sta
 
 function RequestRow({ request: r, onOpen }: { request: FriendRequest; onOpen: OpenRow }) {
   return (
-    <Row id={r.id} name={r.name} rp={r.rp} league={r.league} sub="Freundschaftsanfrage" onOpen={onOpen}>
+    <Row id={r.id} name={r.name} rp={r.rp} league={r.league} sub="Möchte mit dir befreundet sein" asks onOpen={onOpen}>
       {(ask, busy) => (
         <>
-          <button type="button" className="friend-btn is-quiet" data-qa="row-no" disabled={busy} onClick={() => ask(() => social.answerFriend(r.id, false))}>
-            Ablehnen
-          </button>
-          <button type="button" className="friend-btn" data-qa="row-yes" disabled={busy} onClick={() => ask(() => social.answerFriend(r.id, true))}>
+          <Button kind="friend" size="s" icon="check" data-qa="row-yes" disabled={busy} onClick={() => ask(() => social.answerFriend(r.id, true))}>
             Annehmen
-          </button>
+          </Button>
+          <Button kind="quiet" size="s" data-qa="row-no" disabled={busy} onClick={() => ask(() => social.answerFriend(r.id, false))}>
+            Ablehnen
+          </Button>
         </>
       )}
     </Row>
@@ -117,20 +114,30 @@ function RequestRow({ request: r, onOpen }: { request: FriendRequest; onOpen: Op
 function InviteRow({ invite, navigate }: { invite: PartyInvite; navigate: Navigate }) {
   const { busy, problem, answer } = useAcceptInvite(invite, navigate);
   return (
-    <li className="friend-row is-invite" data-qa="invite-row">
-      <span className="friend-who">
-        <span className="friend-name">{invite.duel ? 'Herausforderung' : 'Einladung'}</span>
-        <span className={`friend-sub${problem ? ' is-problem' : ''}`}>{problem ?? inviteText(invite)}</span>
+    <li className="ui-row friend-row is-asking on-ivory" data-qa="invite-row">
+      <Avatar name={invite.from} here />
+      <span className="ui-row-text">
+        <span className="ui-row-name">{invite.duel ? 'Herausforderung' : 'Einladung'}</span>
+        <span className={`friend-note${problem ? ' is-problem' : ''}`}>{problem ?? inviteText(invite)}</span>
       </span>
       <span className="friend-do">
-        <button type="button" className="friend-btn is-quiet" disabled={busy} onClick={() => answer(false)}>
-          Ablehnen
-        </button>
-        <button type="button" className="friend-btn" data-qa="invite-yes" disabled={busy} onClick={() => answer(true)}>
+        <Button kind="friend" size="s" icon="check" data-qa="invite-yes" disabled={busy} onClick={() => answer(true)}>
           Annehmen
-        </button>
+        </Button>
+        <Button kind="quiet" size="s" disabled={busy} onClick={() => answer(false)}>
+          Ablehnen
+        </Button>
       </span>
     </li>
+  );
+}
+
+function Group({ title, children }: { title: string; children: ReactNode }) {
+  return (
+    <section className="friends-group" aria-label={title}>
+      <h3 className="ui-subheading">{title}</h3>
+      <ul>{children}</ul>
+    </section>
   );
 }
 
@@ -140,64 +147,65 @@ export default function FriendsView({ navigate, onOpenPlayer, onRanking }: Props
   const { ready, friends, requests, asked, invites, party } = state;
   const around = friends.filter((f) => f.presence !== 'offline').length;
   const open: OpenRow = (id, who, name, from) => onOpenPlayer({ id, who, name, anchor: from.getBoundingClientRect() });
-  const alone = ready && !friends.length && !requests.length && !asked.length && !invites.length;
+  const waiting = invites.length > 0 || requests.length > 0;
+  const alone = ready && !waiting && !friends.length && !asked.length;
 
   return (
-    <section className="lc-sheet friends" data-qa="friends" aria-label="Freunde">
-      <header className="lc-sheet-head">
-        <div className="lc-sheet-heading">
-          <h2 className="lc-sheet-title">Freunde</h2>
-          <div className="lc-board-line">
-            <p className="lc-sheet-sub">
-              {friends.length > 0 ? (
-                <>
-                  <span className="lc-num">{around}</span> von <span className="lc-num">{friends.length}</span> online
-                </>
-              ) : ready ? (
-                'Noch niemand auf deiner Liste'
-              ) : (
-                'Wird geladen'
-              )}
-            </p>
-            <button type="button" className="lc-text-btn" data-qa="my-numbers" data-opens-player="" onClick={(e) => open('me', 'me', 'Du', e.currentTarget)}>
-              Meine Zahlen
-            </button>
-          </div>
-        </div>
+    <section className="lc-sheet friends" data-qa="friends" aria-label="Freunde" aria-busy={!ready}>
+      <header className="lc-sheet-head friends-head">
+        <h2 className="lc-sheet-title">Freunde</h2>
+        {friends.length > 0 && (
+          <p className="lc-sheet-sub num">
+            {around} von {friends.length} online
+          </p>
+        )}
+        <Button kind="text" icon="person" className="friends-numbers" data-qa="my-numbers" data-opens-player="" onClick={(e) => open('me', 'me', 'Du', e.currentTarget)}>
+          Meine Zahlen
+        </Button>
       </header>
-      <div className="friends-body">
+      <div className={`friends-body${friends.length > 0 || party ? ' has-party' : ''}`}>
         <div className="friends-list">
-          {alone && (
-            <div className="friends-empty">
-              <p>Tippe am Tisch oder in der Rangliste auf einen Namen. Dort siehst du die Zahlen und kannst dich anfreunden.</p>
-              <button type="button" className="lc-ghost" onClick={onRanking}>
-                Zur Rangliste
-              </button>
+          {!ready && (
+            <div role="status" aria-label="Freunde laden">
+              <SkeletonRows rows={5} action />
             </div>
           )}
-          {(invites.length > 0 || requests.length > 0) && (
-            <ul className="friends-group" aria-label="Wartet auf dich">
+          {alone && (
+            <EmptyState
+              mark="seat"
+              title="Hier stehen bald deine Freunde"
+              action={
+                <Button kind="main" onClick={onRanking}>
+                  Zur Rangliste
+                </Button>
+              }
+            >
+              Tippe am Tisch oder in der Rangliste auf einen Namen. Dort siehst du die Zahlen und kannst dich anfreunden.
+            </EmptyState>
+          )}
+          {waiting && (
+            <Group title="Wartet auf dich">
               {invites.map((i) => <InviteRow key={i.id} invite={i} navigate={navigate} />)}
               {requests.map((r) => <RequestRow key={r.id} request={r} onOpen={open} />)}
-            </ul>
+            </Group>
           )}
           {friends.length > 0 && (
-            <ul className="friends-group" aria-label="Freunde">
+            <Group title="Deine Freunde">
               {sortFriends(friends).map((f) => <FriendRow key={f.id} friend={f} state={state} navigate={navigate} onOpen={open} />)}
-            </ul>
+            </Group>
           )}
           {asked.length > 0 && (
-            <ul className="friends-group" aria-label="Gesendete Anfragen">
+            <Group title="Von dir gefragt">
               {asked.map((r) => (
                 <Row key={r.id} id={r.id} name={r.name} rp={r.rp} league={r.league} sub="Anfrage gesendet" onOpen={open}>
                   {(ask, busy) => (
-                    <button type="button" className="friend-btn is-quiet" disabled={busy} onClick={() => ask(() => social.removeFriend(r.id))}>
+                    <Button kind="quiet" size="s" disabled={busy} onClick={() => ask(() => social.removeFriend(r.id))}>
                       Zurückziehen
-                    </button>
+                    </Button>
                   )}
                 </Row>
               ))}
-            </ul>
+            </Group>
           )}
         </div>
         {(friends.length > 0 || party) && <PartyPanel party={party} navigate={navigate} />}

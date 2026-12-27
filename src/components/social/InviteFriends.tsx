@@ -4,7 +4,12 @@ import { social, useSocial } from '../../social/socialStore';
 import type { Friend } from '../../../shared/social/types';
 import type { Box } from '../../social/placeWindow';
 import { PRESENCE, sortFriends } from '../../social/socialWords';
-import HudIcon from '../hud/HudIcon';
+import { rimOf } from '../../../shared/challenges/keepsakes';
+import { stoolSrc } from '../../../shared/cosmetics/loadout';
+import Avatar from '../ui/Avatar';
+import Button from '../ui/Button';
+import Tag from '../ui/Tag';
+import Window from '../ui/Window';
 import { useAsk } from './FriendActions';
 import { useWindowPlace, type KeepClear } from './useWindowPlace';
 
@@ -24,21 +29,25 @@ function FriendLine({ friend: f, table }: { friend: Friend; table: string }) {
   const { party } = useSocial();
   const asked = f.inParty && party?.members.some((m) => m.name === f.name && m.asked);
   return (
-    <li>
-      <span className="friend-who">
-        <span className="friend-name">{f.name}</span>
-        <span className={`friend-sub${problem ? ' is-problem' : ''}`}>
-          {!problem && <span className={`presence is-${f.presence}`} aria-hidden />}
-          {problem ?? (f.busy ? 'Hat gerade keine Zeit' : PRESENCE[f.presence])}
-        </span>
+    <li className="ui-row">
+      <Avatar name={f.name} rim={f.league ? stoolSrc(rimOf(f.league)) : undefined} here={f.presence !== 'offline'} />
+      <span className="ui-row-text">
+        <span className="ui-row-name">{f.name}</span>
+        {problem ? (
+          <span className="friend-note is-problem" role="alert">
+            {problem}
+          </span>
+        ) : (
+          <span className={`friend-note presence is-${f.busy ? 'busy' : f.presence}`}>{f.busy ? 'Hat gerade keine Zeit' : PRESENCE[f.presence]}</span>
+        )}
       </span>
       {f.inParty ? (
-        <span className="friend-state">{asked ? 'Eingeladen' : 'Kommt mit'}</span>
+        asked ? <Tag icon="clock">Eingeladen</Tag> : <Tag tone="good" icon="check">Kommt mit</Tag>
       ) : (
         f.presence !== 'table' && !f.busy && (
-          <button type="button" className="friend-btn" data-qa="table-invite" disabled={busy} onClick={() => void run(() => social.invite(f.id, { table }))}>
+          <Button kind="friend" size="s" data-qa="table-invite" disabled={busy} onClick={() => void run(() => social.invite(f.id, { table }))}>
             Einladen
-          </button>
+          </Button>
         )
       )}
     </li>
@@ -47,28 +56,33 @@ function FriendLine({ friend: f, table }: { friend: Friend; table: string }) {
 
 /** At a running table: friends who are around come over, everybody else gets the link. */
 export default function InviteFriends({ table, anchor, keepClear, copied, onCopy, onClose }: Props) {
-  const panel = useRef<HTMLDivElement>(null);
+  const panel = useRef<HTMLElement>(null);
   const around = sortFriends(useSocial().friends);
   useDialog(panel, true, onClose);
   const at = useWindowPlace(panel, anchor, keepClear, '[data-opens-invite]', onClose);
   return (
-    <div ref={panel} className={`invite-window${at ? ' is-placed' : ''}`} style={at ?? undefined} role="dialog" aria-label="Freunde einladen" tabIndex={-1} data-qa="invite-friends">
-      <header className="pw-head">
-        <h2 className="pw-name">Freunde einladen</h2>
-        <button type="button" className="pw-close" aria-label="Schließen" onClick={onClose}>
-          <HudIcon name="close" size={18} stroke={1.6} />
-        </button>
-      </header>
+    <Window
+      ref={panel}
+      title="Freunde einladen"
+      onClose={onClose}
+      className={`invite-window${at ? ' is-placed' : ''}`}
+      style={at ?? undefined}
+      role="dialog"
+      tabIndex={-1}
+      data-qa="invite-friends"
+      actions={
+        <Button icon={copied ? 'check' : 'link'} data-qa="invite-link" onClick={onCopy} aria-live="polite">
+          {copied ? 'Link kopiert' : 'Link kopieren'}
+        </Button>
+      }
+    >
       {around.length ? (
         <ul className="invite-list">
           {around.map((f) => <FriendLine key={f.id} friend={f} table={table} />)}
         </ul>
       ) : (
-        <p className="pw-text">Du hast noch keine Freunde auf deiner Liste. Schick ihnen den Link.</p>
+        <p>Du hast noch keine Freunde auf deiner Liste. Schick ihnen den Link.</p>
       )}
-      <button type="button" className="friend-btn is-quiet" data-qa="invite-link" onClick={onCopy} aria-live="polite">
-        {copied ? 'Link kopiert' : 'Link kopieren'}
-      </button>
-    </div>
+    </Window>
   );
 }

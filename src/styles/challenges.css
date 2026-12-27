@@ -7,6 +7,7 @@
 /* Two columns: what runs now and the milestones beside the long list of the Handbuch */
 @media (min-width: 1024px) {
   .lc-challenges-body { grid-template: 'now book' auto 'miles book' 1fr / minmax(0, 1fr) minmax(0, 1fr); }
+  .lc-challenges-body:not(:has(.lc-challenges-now)) { grid-template: 'miles book' auto / minmax(0, 1fr) minmax(0, 1fr); }
   .lc-challenges-now { grid-area: now; }
   .lc-challenges-book { grid-area: book; }
   .lc-challenges-miles { grid-area: miles; }
@@ -38,6 +39,7 @@
 .lc-goal-bar { grid-area: 3 / 2 / auto / -1; margin-top: var(--space-3); }
 
 /* The sign of a milestone: a chip */
+.lc-challenges-miles .lc-goal { --picture: 64px; }
 .lc-goal-sign { display: grid; place-items: center; width: 64px; height: 64px; border-radius: 50%; background: var(--ivory); box-shadow: inset 0 0 0 var(--space-1) var(--ivory-sand), 0 var(--thick-side) 0 var(--ivory-edge); color: var(--ink); }
 .lc-goal-sign.is-dark { opacity: 0.55; }
 
@@ -56,6 +58,8 @@
   transform: translate(calc(var(--turn) * var(--step)), calc(var(--turn) * var(--turn) * var(--wide) * 0.02)) rotate(calc(var(--turn) * 4deg));
 }
 .lc-cards-one img { display: block; width: 100%; height: 100%; border-radius: inherit; }
+/* On ivory a card needs its edge to be seen. */
+.on-ivory .lc-cards-one { box-shadow: 0 0 0 1px var(--ivory-edge); }
 /* Cards that only fill the hand up stand in the shade. */
 .lc-cards-one.is-side img { opacity: 0.5; }
 .lc-cards.is-dark { opacity: 0.5; }

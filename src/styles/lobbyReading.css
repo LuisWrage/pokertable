@@ -36,7 +36,7 @@
 .lc-sheet-heading { display: grid; gap: var(--space-1); min-width: 0; }
 .lc-sheet-title { margin: 0; font-family: var(--font-display); font-size: var(--text-24); font-weight: var(--weight-display); line-height: var(--leading-title); letter-spacing: var(--tracking-display); text-wrap: balance; }
 .lc-sheet-sub { margin: 0; color: var(--text-soft); font-size: var(--text-15); line-height: var(--leading-text); text-wrap: pretty; }
-@media (min-width: 640px) {
+@media (min-width: 640px) and (min-height: 521px) {
   .lc-sheet-title { font-size: var(--text-30); }
 }
 @media (prefers-reduced-motion: reduce) {
@@ -72,7 +72,7 @@
 .lc-podium-place { display: inline-flex; align-items: center; gap: var(--space-1); color: var(--text-soft); }
 .lc-podium .lc-player-name { max-width: 100%; font-size: var(--text-15); font-weight: var(--weight-key); text-align: center; }
 
-.lc-rows { display: flex; flex-direction: column; min-height: 0; }
+.lc-rows { display: flex; flex-direction: column; min-width: 0; min-height: 0; container-type: inline-size; }
 .lc-row {
   position: relative;
   display: grid;
@@ -124,7 +124,7 @@
 .lc-own.is-pinned { padding: var(--space-6) 0 calc(var(--space-4) + env(safe-area-inset-bottom, 0px)); margin-top: calc(-1 * var(--space-6)); background: linear-gradient(0deg, var(--ground) 60%, transparent); }
 .lc-own-stone { padding-inline: var(--space-3); border-radius: var(--radius-stone); background: var(--ivory); }
 
-@media (min-width: 640px) {
+@container (min-width: 600px) {
   .lc-row { grid-template: 'pos face name league hands bb rp' auto / 48px 40px minmax(0, 1fr) 72px 64px 80px 56px; }
   .lc-row--head { grid-template: 'pos name league hands bb rp' auto / 48px minmax(0, 1fr) 72px 64px 80px 56px; }
   .lc-row--head .lc-league { display: block; }

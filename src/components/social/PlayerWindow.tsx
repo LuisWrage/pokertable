@@ -11,10 +11,13 @@ import { handUrl } from '../../hooks/useRoute';
 import type { PlayerProfile } from '../../../shared/social/types';
 import { figuresOf, handName, rivalryOf, shareText, type Figure } from '../../social/socialWords';
 import { fmtInt } from '../../../shared/utils/format';
+import { rimOf } from '../../../shared/challenges/keepsakes';
+import { stoolSrc } from '../../../shared/cosmetics/loadout';
 import HandCards from '../challenges/HandCards';
-import { Emblem } from '../competitive/CompIcon';
-import HudIcon from '../hud/HudIcon';
-import { withNumbers } from '../lobby/SetupRows';
+import Avatar from '../ui/Avatar';
+import Icon from '../ui/Icon';
+import IconButton from '../ui/IconButton';
+import Note from '../ui/Note';
 import FriendActions, { type LobbyWays } from './FriendActions';
 import { useWindowPlace, type KeepClear } from './useWindowPlace';
 
@@ -29,15 +32,22 @@ const NOTHING: KeepClear = [];
 
 const LINES = ['Hände gespielt', 'Hände gewonnen', 'Eingestiegen', 'Showdown gewonnen', 'Gute Folds', 'Größter Pot'].map((label) => ({ label, value: '' }));
 
-function FigureLines({ lines }: { lines: readonly Figure[] }) {
+/** Large number, small word below it. What follows the number ("184 BB an dich") belongs to the word; without a number the words stand there in the size of text. */
+function FigureTiles({ figures }: { figures: readonly Figure[] }) {
   return (
     <dl className="pw-figures">
-      {lines.map((f) => (
-        <div key={f.label} title={f.title}>
-          <dt>{f.label}</dt>
-          <dd>{withNumbers(f.value)}</dd>
-        </div>
-      ))}
+      {figures.map((f) => {
+        const [, number, rest] = /^([\d.]+(?: (?:%|BB))?)(.*)$/.exec(f.value) ?? [];
+        return (
+          <div key={f.label} title={f.title}>
+            <dt>
+              {f.label}
+              {rest}
+            </dt>
+            <dd className={number ? 'num' : 'is-word'}>{number ?? f.value}</dd>
+          </div>
+        );
+      })}
     </dl>
   );
 }
@@ -53,7 +63,7 @@ function Figures({ profile, inLobby }: { profile: PlayerProfile | null; inLobby:
     <>
       {profile && profile.kind === 'guest' && <p className="pw-text">Spielt ohne Konto. Gezählt wird nur an diesem Tisch.</p>}
       {career && !career.hands && <p className="pw-text">Noch keine Hand an einem öffentlichen Tisch.</p>}
-      {lines.length > 0 && <FigureLines lines={lines} />}
+      {lines.length > 0 && <FigureTiles figures={lines} />}
       {(career?.best || !profile) && (
         <div className="pw-best">
           <p>
@@ -66,12 +76,12 @@ function Figures({ profile, inLobby }: { profile: PlayerProfile | null; inLobby:
     </>
   );
 }
-/** You and this friend. At the table one line among the numbers says it. */
+/** You and this friend. At the table one figure among the others says it. */
 function Rivals({ lines }: { lines: readonly Figure[] }) {
   return (
-    <section className="pw-rivals" data-qa="player-rivals">
-      <p>Ihr beide</p>
-      <FigureLines lines={lines} />
+    <section className="pw-part" data-qa="player-rivals">
+      <h3>Ihr beide</h3>
+      <FigureTiles figures={lines} />
     </section>
   );
 }
@@ -79,40 +89,28 @@ function Rivals({ lines }: { lines: readonly Figure[] }) {
 /** The hands a friend shared last. Only in the lobby: at the table the window stays small enough to keep the own cards free. */
 function SharedHands({ hands }: { hands: AlbumHand[] }) {
   return (
-    <div className="pw-hands" data-qa="player-hands">
-      <p>Geteilte Hände</p>
+    <section className="pw-part pw-hands" data-qa="player-hands">
+      <h3>Geteilte Hände</h3>
       <ul>
         {hands.slice(0, 3).map((hand) => (
           <li key={hand.id}>
             <a href={handUrl(hand.id)} target="_blank" rel="noreferrer">
-              <HudIcon name="play" size={14} />
+              <Icon name="play" size={16} />
               <span>{hand.sentence}</span>
             </a>
           </li>
         ))}
       </ul>
-    </div>
+    </section>
   );
 }
 const NO_CARDS: readonly never[] = [];
 
-function League({ profile }: { profile: PlayerProfile | null }) {
-  if (!profile) return <p className="pw-league" />;
-  const rank = profile.league && getRank(profile.league);
-  const who = { you: 'Du', player: 'Noch ohne Rang', guest: 'Gast' }[profile.kind];
-  return (
-    <p className="pw-league">
-      {rank ? (
-        <>
-          <Emblem src={rank.iconPath} size={16} />
-          {rank.name}
-          <span className="lc-num">{fmtInt(profile.rp ?? 0)}</span> RP
-        </>
-      ) : (
-        who
-      )}
-    </p>
-  );
+/** "Silber, 412 RP". Empty until the answer is here. */
+function leagueLine(profile: PlayerProfile | null): string {
+  if (!profile) return '';
+  if (profile.league) return `${getRank(profile.league).name}, ${fmtInt(profile.rp ?? 0)} RP`;
+  return { you: 'Du', player: 'Noch ohne Rang', guest: 'Gast' }[profile.kind];
 }
 
 /**
@@ -134,26 +132,23 @@ export default function PlayerWindow({ who, name, anchor, onClose, lobby, keepCl
   const at = useWindowPlace(panel, anchor, keepClear, '[data-opens-player]', onClose);
   useDialog(panel, true, onClose);
 
+  const failed = answer.kind === 'gone' ? 'Sitzt nicht mehr an diesem Tisch.' : answer.kind === 'unreachable' ? 'Die Zahlen lassen sich gerade nicht laden. Schließ das Fenster und versuch es gleich noch einmal.' : null;
+
   return (
-    <div ref={panel} className={`pw${at ? ' is-placed' : ''}`} style={at ?? undefined} role="dialog" aria-label={`Spieler ${name}`} tabIndex={-1} data-qa="player-window">
+    <div ref={panel} className={`pw ui-window on-ivory${at ? ' is-placed' : ''}`} style={at ?? undefined} role="dialog" aria-label={`Spieler ${name}`} tabIndex={-1} data-qa="player-window">
       <header className="pw-head">
-        <h2 className="pw-name">{profile?.name ?? name}</h2>
-        <League profile={profile} />
-        <button type="button" className="pw-close" aria-label="Schließen" data-qa="player-close" onClick={onClose}>
-          <HudIcon name="close" size={18} stroke={1.6} />
-        </button>
+        <Avatar name={profile?.name ?? name} rim={profile?.league ? stoolSrc(rimOf(profile.league)) : undefined} />
+        <div>
+          <h2 className="pw-name">{profile?.name ?? name}</h2>
+          <p className="pw-league num">{leagueLine(profile)}</p>
+        </div>
+        <IconButton icon="close" label="Schließen" size={20} hint="none" className="pw-close" data-qa="player-close" onClick={onClose} />
       </header>
-      {answer.kind === 'gone' ? (
-        <p className="pw-text">Sitzt nicht mehr an diesem Tisch.</p>
-      ) : answer.kind === 'unreachable' ? (
-        <p className="pw-text">Die Zahlen lassen sich gerade nicht laden.</p>
-      ) : (
-        <Figures profile={profile} inLobby={!!lobby} />
-      )}
+      {failed ? <Note tone="info">{failed}</Note> : <Figures profile={profile} inLobby={!!lobby} />}
       {development && (
-        <section className="pw-rivals" data-qa="player-development">
-          <p>Deine letzte Woche</p>
-          <p className="pw-sentence">{development}</p>
+        <section className="pw-part" data-qa="player-development">
+          <h3>Deine letzte Woche</h3>
+          <p>{development}</p>
         </section>
       )}
       {!!rivals.length && <Rivals lines={rivals} />}
@@ -164,4 +159,3 @@ export default function PlayerWindow({ who, name, anchor, onClose, lobby, keepCl
     </div>
   );
 }
-

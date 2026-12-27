@@ -4,7 +4,8 @@ import type { Navigate } from '../../hooks/useRoute';
 import { watchFriend } from '../../hooks/useSocialLink';
 import type { PlayerRef, Relation } from '../../../shared/social/types';
 import { problemText, stateWord } from '../../social/socialWords';
-import HudIcon from '../hud/HudIcon';
+import Button from '../ui/Button';
+import Note from '../ui/Note';
 
 /** What a player window can do in the lobby only. */
 export interface LobbyWays {
@@ -64,46 +65,43 @@ export default function FriendActions({ who, name, known, own, refused, guest, l
   if (step === 'account') {
     said = lobby ? 'Für Freunde brauchst du ein Konto.' : 'Für Freunde brauchst du ein Konto. Anmelden kannst du dich in der Lobby.';
     buttons = lobby && (
-      <button type="button" className="friend-btn" data-qa="friend-signin" onClick={lobby.onSignIn}>
+      <Button kind="main" data-qa="friend-signin" onClick={lobby.onSignIn}>
         Anmelden
-      </button>
+      </Button>
     );
   } else if (step === 'remove') {
     said = `${name} wirklich entfernen?`;
     buttons = (
       <>
-        <button type="button" className="friend-btn is-quiet is-danger" data-qa="friend-remove-yes" disabled={busy} onClick={() => void run(() => social.removeFriend(id)).then(close)}>
+        <Button kind="danger" data-qa="friend-remove-yes" disabled={busy} onClick={() => void run(() => social.removeFriend(id)).then(close)}>
           Entfernen
-        </button>
-        <button type="button" className="friend-btn is-quiet" onClick={() => setStep(null)}>
-          Behalten
-        </button>
+        </Button>
+        <Button onClick={() => setStep(null)}>Behalten</Button>
       </>
     );
   } else if (relation === 'none') {
     buttons = (
-      <button type="button" className="friend-btn" data-qa="friend-add" disabled={busy || !known} onClick={() => (guest ? setStep('account') : void run(() => social.askFriend(who)))}>
-        <HudIcon name="friend-add" size={18} stroke={1.6} />
+      <Button kind="friend" icon="friend-add" data-qa="friend-add" disabled={!known} loading={busy} onClick={() => (guest ? setStep('account') : void run(() => social.askFriend(who)))}>
         Freund hinzufügen
-      </button>
+      </Button>
     );
   } else if (relation === 'asked') {
     said = 'Anfrage gesendet';
     buttons = (
-      <button type="button" className="friend-btn is-quiet" data-qa="friend-withdraw" disabled={busy} onClick={() => void run(() => social.removeFriend(id))}>
+      <Button kind="quiet" data-qa="friend-withdraw" disabled={busy} onClick={() => void run(() => social.removeFriend(id))}>
         Zurückziehen
-      </button>
+      </Button>
     );
   } else if (relation === 'asks') {
     said = 'Möchte mit dir befreundet sein';
     buttons = (
       <>
-        <button type="button" className="friend-btn" data-qa="friend-yes" disabled={busy} onClick={() => void run(() => social.answerFriend(id, true))}>
+        <Button kind="friend" icon="check" data-qa="friend-yes" disabled={busy} onClick={() => void run(() => social.answerFriend(id, true))}>
           Annehmen
-        </button>
-        <button type="button" className="friend-btn is-quiet" data-qa="friend-no" disabled={busy} onClick={() => void run(() => social.answerFriend(id, false))}>
+        </Button>
+        <Button kind="quiet" data-qa="friend-no" disabled={busy} onClick={() => void run(() => social.answerFriend(id, false))}>
           Ablehnen
-        </button>
+        </Button>
       </>
     );
   } else if (relation === 'refused') said = 'Hat deine Anfrage abgelehnt';
@@ -114,34 +112,30 @@ export default function FriendActions({ who, name, known, own, refused, guest, l
     buttons = (
       <>
         {watchable && (
-          <button type="button" className="friend-btn" data-qa="friend-watch" disabled={busy} onClick={() => void run(() => watchFriend(id, lobby.navigate)).then(close)}>
+          <Button icon="eye" data-qa="friend-watch" disabled={busy} onClick={() => void run(() => watchFriend(id, lobby.navigate)).then(close)}>
             Zuschauen
-          </button>
+          </Button>
         )}
         {free && (
           <>
-            <button type="button" className="friend-btn" data-qa="friend-invite" disabled={busy} onClick={() => void run(() => social.invite(id)).then(close)}>
+            <Button kind="friend" data-qa="friend-invite" disabled={busy} onClick={() => void run(() => social.invite(id)).then(close)}>
               Einladen
-            </button>
-            <button type="button" className="friend-btn is-quiet" data-qa="friend-duel" disabled={busy} title="Eins gegen eins an einem eigenen Tisch" onClick={() => void run(() => social.invite(id, { duel: true })).then(close)}>
+            </Button>
+            <Button kind="quiet" data-qa="friend-duel" disabled={busy} title="Eins gegen eins an einem eigenen Tisch" onClick={() => void run(() => social.invite(id, { duel: true })).then(close)}>
               Herausfordern
-            </button>
+            </Button>
           </>
         )}
-        <button type="button" className="friend-remove" data-qa="friend-remove" onClick={() => setStep('remove')}>
+        <Button kind="text" className="pw-remove" data-qa="friend-remove" onClick={() => setStep('remove')}>
           Freund entfernen
-        </button>
+        </Button>
       </>
     );
   }
   return (
     <footer className="pw-foot">
-      {(problem ?? said) && (
-        <p className={problem ? 'pw-problem' : undefined} role={problem ? 'alert' : undefined}>
-          {problem ?? said}
-        </p>
-      )}
-      {buttons && <div className="pw-buttons">{buttons}</div>}
+      {problem ? <Note>{problem}</Note> : said && <p>{said}</p>}
+      {buttons && <div className="ui-actions">{buttons}</div>}
     </footer>
   );
 }
