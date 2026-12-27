@@ -43,6 +43,8 @@ export const CARD_RATIO = 196 / 140;
 /** Round stool diameter (cqw): 59px on a 360px phone, 64px at 393px, 70px on the widest stage. */
 export const SEAT_D = 16.4;
 const SEAT_R = SEAT_D / 2;
+/** From the own stool to the hand strength: past the clock and the rim of a winner, which are wider than the stool. */
+const HAND_AIR = 3.4;
 /** Sticker trigger: a 44px button right of the hero stool. */
 const STICKER_BTN = { w: 11.2, gap: 2.4 } as const;
 /** Opponent card back width and fan (cqw). */
@@ -275,7 +277,7 @@ function roomyGeometry(stageH: number): PortraitGeometry {
     // Inside the betting line and above the right hole card: neither covers it.
     heroStack: { x: 71, y: heroCardTop - 2 - Math.min(2, e * 0.3) },
     hero,
-    heroHand: { x: 50 - SEAT_R - 2.6, y: heroStoolY },
+    heroHand: { x: 50 - SEAT_R - HAND_AIR, y: heroStoolY },
     // The folded pair stays in front of its owner, on the cloth the hole cards have just left.
     heroFoldLand: { x: 50, y: heroCardTop + 1 },
     heroShowLand: { x: 50, y: heroCardsY - HERO_SHOW.rise },
@@ -406,7 +408,7 @@ function compactGeometry(stageH: number): PortraitGeometry {
     potPileMax: { columns: 2, perColumn: 3 },
     betPerColumn: 2,
     hero,
-    heroHand: { x: 50 - SEAT_R - 2.6, y: heroStoolY },
+    heroHand: { x: 50 - SEAT_R - HAND_AIR, y: heroStoolY },
     // The folded pair stays in front of its owner, on the cloth the hole cards have just left.
     heroFoldLand: { x: 50, y: heroCardTop + 1 },
     heroShowLand: { x: 50, y: heroCardsY - HERO_SHOW.rise },
