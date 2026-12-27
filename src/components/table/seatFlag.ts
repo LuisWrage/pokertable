@@ -9,6 +9,7 @@ export interface SeatFlag {
   kind: FlagKind;
 }
 
+/** "Straight Flush" is wider than the disc is at the height of the word, in every size: the only name that is cut down. */
 const HAND_NAMES: Record<string, string> = {
   'Royal Flush': 'Royal Flush',
   'Straight Flush': 'Str. Flush',
