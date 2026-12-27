@@ -69,8 +69,8 @@ export function useWholeLines(list: RefObject<HTMLElement | null>) {
   }, [list]);
 }
 
-/** What counts as one line: a setting, a fold, a row, and the parts of the menu of Competitive. */
-const LINES = '.lc-set, .lc-fold, .ui-row, .lc-dock--competitive > .lc-set-list > *';
+/** What counts as one line: a setting, a fold, a row, and every part of the list as a whole. */
+const LINES = '.lc-set, .lc-fold, .ui-row, .lc-set-list > *';
 
 const markMore = (el: HTMLElement) => el.toggleAttribute('data-more', el.scrollTop + el.clientHeight < el.scrollHeight - 1);
 

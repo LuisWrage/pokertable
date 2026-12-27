@@ -20,9 +20,11 @@
 .lc-menu:not([hidden]) { grid-area: menu; display: flex; justify-content: center; min-width: 0; min-height: 0; }
 .lc-dock { flex: 0 1 560px; min-width: 0; pointer-events: auto; animation: lc-menu-in var(--dur-move) var(--ease-glide) both; }
 .lc-dock-wrap > .lc-gate { grid-area: menu; justify-self: center; padding: 0; }
-/* The words of the main button stay on one line, on the narrowest phones in the smaller size. */
+/* The words of the main button stay on one line, on narrow phones in the smaller size, and only on the narrowest on two. */
 .lc-dock .ui-btn.is-main.is-l { --pad: var(--space-3); }
-.lc-dock .ui-btn.is-main.is-l .ui-btn-label { white-space: nowrap; }
+@media (min-width: 350px) {
+  .lc-dock .ui-btn.is-main.is-l .ui-btn-label { white-space: nowrap; }
+}
 @media (max-width: 379px) {
   .lc-dock .ui-btn.is-main.is-l { font-size: var(--text-17); }
 }
@@ -212,6 +214,8 @@
 /* Lower still: what one chooses stands first, the way to the next league follows in the list. The own league stands at
    the top of the page anyway. */
 @media (max-height: 420px) and (min-width: 640px) {
+  .lc-dock-wrap:not([hidden]) { padding-block: var(--space-2) max(var(--space-2), env(safe-area-inset-bottom, 0px)); }
+  .lc-dock--competitive { gap: var(--space-2); }
   .lc-season { order: 1; }
 }
 /* Beside the slider the word stands above the number. */
