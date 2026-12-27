@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { buildPresets, type ActionOptions } from '../src/components/common/game';
+import { buildPresets, potShare, type ActionOptions } from '../src/components/common/game';
 import type { PublicTableState } from '../shared/types/protocol';
 
 /** Amounts and labels of the quick sizes at a 5/10 table ("50 % Pot" with a plain space). */
@@ -45,5 +45,16 @@ describe('quick sizes', () => {
   it('a short stack keeps only what is below it', () => {
     expect(sizes({ potTotal: 200 }, { maxTo: 100 }).map(([id]) => id)).toEqual(['p0.33', 'allin']);
     expect(sizes({ potTotal: 200 }, { minTo: 10, maxTo: 10 })).toEqual([['allin', 10, 'All-In']]);
+  });
+
+  it('a real fraction of the pot is called by its sign, everything else stays in percent', () => {
+    const word = (amount: number, potTotal: number, toCall = 0, currentHighBet = 0) =>
+      potShare({ id: 'x', label: 'in Prozent', amount }, { potTotal, currentHighBet }, toCall).replace('\u00A0', ' ');
+    expect([25, 50, 75, 100].map((n) => word(n, 100))).toEqual(['in Prozent', '½ Pot', '¾ Pot', 'Pot']);
+    expect(word(33, 100)).toBe('⅓ Pot'); // as near as whole chips come
+    expect(word(396, 1200)).toBe('in Prozent'); // 33 %, a third would be 400
+    expect(word(400, 1200)).toBe('⅓ Pot');
+    expect(word(250, 150, 50, 50)).toBe('Pot'); // over the pot after the call
+    expect(potShare({ id: 'allin', label: 'All-In', amount: 100 }, { potTotal: 100, currentHighBet: 0 }, 0)).toBe('All-In');
   });
 });

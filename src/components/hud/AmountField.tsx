@@ -1,7 +1,9 @@
-import { useState } from 'react';
+import { useState, type CSSProperties } from 'react';
 import { parseChipAmount } from '../../utils/betRounding';
-import { clamp } from '../common/game';
 import { fmtInt } from '../../../shared/utils/format';
+import { clamp } from '../common/game';
+import Field from '../ui/Field';
+import IconButton from '../ui/IconButton';
 
 interface Props {
   value: number;
@@ -9,13 +11,15 @@ interface Props {
   max: number;
   onAmount: (total: number) => void;
   onConfirm: () => void;
+  onStep: (dir: 1 | -1) => void;
 }
 
 /**
- * The bet as a number to type, in chips and in German notation. Every legal amount counts at once; one outside the
- * limits is corrected in the field first, so Enter never sends a number the player has not seen.
+ * The bet as a number to type, in chips and in German notation, with minus and plus at its ends. Every legal amount
+ * counts at once; one outside the limits is corrected in the field first, so Enter never sends a number the player has
+ * not seen.
  */
-export default function AmountField({ value, min, max, onAmount, onConfirm }: Props) {
+export default function AmountField({ value, min, max, onAmount, onConfirm, onStep }: Props) {
   const [typed, setTyped] = useState<string | null>(null);
 
   const change = (text: string) => {
@@ -31,21 +35,26 @@ export default function AmountField({ value, min, max, onAmount, onConfirm }: Pr
   };
 
   return (
-    <input
-      className="kyoto-slider-val"
-      type="text"
-      inputMode="numeric"
-      autoComplete="off"
-      value={typed ?? fmtInt(value)}
-      onFocus={(e) => e.target.select()}
-      onChange={(e) => change(e.target.value)}
-      onKeyDown={(e) => {
-        if (e.key !== 'Enter' || e.repeat) return;
-        e.preventDefault();
-        enter();
-      }}
-      onBlur={() => setTyped(null)}
-      aria-label="Betrag"
-    />
+    // As wide as the largest amount of this turn needs it.
+    <div className="bet-amount" style={{ '--digits': fmtInt(max).length } as CSSProperties}>
+      <IconButton className="m-step on-ivory" icon="minus" label="Weniger" size={20} hint="none" data-qa="col-minus" disabled={value <= min} onClick={() => onStep(-1)} />
+      <Field
+        label="Betrag"
+        labelHidden
+        aria-label="Betrag"
+        inputMode="numeric"
+        enterKeyHint="done"
+        value={typed ?? fmtInt(value)}
+        onChange={change}
+        onFocus={(e) => e.target.select()}
+        onKeyDown={(e) => {
+          if (e.key !== 'Enter' || e.repeat) return;
+          e.preventDefault();
+          enter();
+        }}
+        onBlur={() => setTyped(null)}
+      />
+      <IconButton className="m-step on-ivory" icon="plus" label="Mehr" size={20} hint="none" data-qa="col-plus" disabled={value >= max} onClick={() => onStep(1)} />
+    </div>
   );
 }

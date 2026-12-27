@@ -2,6 +2,9 @@ import { useEffect, useState } from 'react';
 import { motion } from 'framer-motion';
 import type { CardCode, ClientMessage } from '../../../shared/types/protocol';
 import CardFace from '../common/CardFace';
+import Button from '../ui/Button';
+import Icon from '../ui/Icon';
+import { DUR, EASE } from '../ui/motion';
 
 interface Props {
   handId: string;
@@ -13,16 +16,15 @@ interface Props {
   onDone: () => void;
 }
 
-/** One washi card face, decorative (the button carries the label). */
+/** Decorative: the button carries the label. */
 function Face({ code, className }: { code: CardCode | undefined; className: string }) {
   if (!code) return null;
   return <CardFace code={code} className={className} alt="" />;
 }
 
 /**
- * Post-hand reveal menu: a quiet "Zeigen" title over exactly three card buttons — both cards (slightly fanned pair),
- * only the first card, only the second card. A single shown card leaves its button calm and disabled with a small
- * check; once both cards are on the felt the menu fades out. No words inside the buttons: the cards speak.
+ * After the hand: show both cards, or only one of them. The cards speak, no words inside the buttons. A shown card leaves
+ * its button flat with a check; once both lie on the felt the menu goes.
  */
 export default function ShowCardsBar({ handId, cards, shown, send, onDone }: Props) {
   const [picked, setPicked] = useState<number[]>([]);
@@ -32,7 +34,7 @@ export default function ShowCardsBar({ handId, cards, shown, send, onDone }: Pro
   // No local timer: the parent unmounts the menu as soon as the server closes the post-hand window or deals the
   // next hand (shouldShowCardRevealMenu), so it can never outlive the ended hand.
 
-  // Both cards on the felt: let the menu fade out (180ms exit in the parent's AnimatePresence).
+  // Both cards on the felt: let the menu fade out (exit in the parent's AnimatePresence).
   useEffect(() => {
     if (allShown) onDone();
   }, [allShown, onDone]);
@@ -54,43 +56,30 @@ export default function ShowCardsBar({ handId, cards, shown, send, onDone }: Pro
       role="group"
       aria-label="Karten zeigen"
       data-qa="reveal-menu"
-      initial={{ opacity: 0, y: 6 }}
-      animate={{ opacity: 1, y: 0 }}
-      exit={{ opacity: 0, transition: { duration: 0.18 } }}
-      transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
+      initial={{ opacity: 0 }}
+      animate={{ opacity: 1, transition: { duration: DUR.enter, ease: EASE.out } }}
+      exit={{ opacity: 0, transition: { duration: DUR.leave, ease: EASE.in } }}
     >
       <span className="kyoto-reveal-title">Zeigen</span>
       <div className="kyoto-reveal-row">
-        <button
-          type="button"
-          className={`kyoto-reveal-btn is-both ${allShown ? 'is-shown' : ''}`}
-          onClick={showBoth}
-          disabled={allShown}
-          aria-label="Beide Karten zeigen"
-          title="Beide Karten zeigen"
-          data-qa="reveal-both"
-        >
-          <span className="kyoto-reveal-lift">
-            <Face code={c0} className="kyoto-reveal-card is-left" />
-            <Face code={c1} className="kyoto-reveal-card is-right" />
-          </span>
-        </button>
+        <Button className="kyoto-reveal-btn is-both" onClick={showBoth} disabled={allShown} aria-label="Beide Karten zeigen" title="Beide Karten zeigen" data-qa="reveal-both">
+          <Face code={c0} className="kyoto-reveal-card is-left" />
+          <Face code={c1} className="kyoto-reveal-card is-right" />
+        </Button>
         {([0, 1] as const).map((i) => (
-          <button
+          <Button
             key={i}
-            type="button"
-            className={`kyoto-reveal-btn is-single ${isShown(i) ? 'is-shown' : ''}`}
+            kind="quiet"
+            className={`kyoto-reveal-btn is-single${isShown(i) ? ' is-shown' : ''}`}
             onClick={() => showOne(i)}
             disabled={isShown(i)}
             aria-label={i === 0 ? 'Erste Karte zeigen' : 'Zweite Karte zeigen'}
             title="Nur diese Karte zeigen"
             data-qa={`reveal-card-${i}`}
           >
-            <span className="kyoto-reveal-lift">
-              <Face code={i === 0 ? c0 : c1} className="kyoto-reveal-card" />
-            </span>
-            {isShown(i) && <span className="kyoto-reveal-check" aria-hidden />}
-          </button>
+            <Face code={i === 0 ? c0 : c1} className="kyoto-reveal-card" />
+            {isShown(i) && <Icon name="check" size={20} />}
+          </Button>
         ))}
       </div>
     </motion.div>

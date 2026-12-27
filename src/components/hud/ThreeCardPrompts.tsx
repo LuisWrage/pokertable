@@ -1,5 +1,6 @@
 import type { ClientMessage, PublicSeatState, PublicTableState } from '../../../shared/types/protocol';
-import TimedChoice, { TimeLine, type ChoicePlace } from './TimedChoice';
+import TimeBar from '../ui/TimeBar';
+import TimedChoice, { type ChoicePlace } from './TimedChoice';
 
 const CHOICE_MS = 3000;
 const DISCARD_MS = 10_000;
@@ -24,7 +25,7 @@ export function DiscardNote({ state }: { state: PublicTableState }) {
   return (
     <div className="discard-note" data-qa="discard-note">
       <span>Welche legst du weg?</span>
-      <TimeLine key={deadlineTs} deadlineTs={deadlineTs} totalMs={DISCARD_MS} />
+      <TimeBar deadlineTs={deadlineTs} totalMs={DISCARD_MS} />
     </div>
   );
 }

@@ -1,155 +1,83 @@
-/* Upright phone and narrow upright windows (.m-room, .kyoto-stage.is-portrait, .is-sheet): portrait table, slim top
-   line, thumb dock, sheets. Desktop and landscape never see these rules. */
-.kyoto-ui-icon--ranking { --icon: url('/assets/ui/icons/ranking.svg'); }
-.kyoto-ui-icon--menu { --icon: url('/assets/ui/icons/menu.svg'); }
+/* Phone held upright and narrow upright windows (.m-room, .kyoto-stage.is-portrait): one line at the top, the table, the
+   thumb dock. The replay of a hand and the evening use the same frame. */
 
-/* ---------- Viewport architecture ----------
-   Edge-to-edge basalt: html/body and the floor layer paint the stone behind the status bar / Dynamic Island and behind
-   Safari's floating address bar (100lvh). The interactive shell lives in the visible height (--app-h) as a flex column:
-   top HUD (44px) / table zone (flex 1) / thumb zone (66px, always the same: the amount row opens above it and the
-   table steps back with one transform). */
+/* ---------- Frame ----------
+   The floor runs behind the status bar and behind the floating address bar (100lvh). What can be pressed lies in the
+   height that is really visible (--app-h): top line / table / dock. The dock is equally high in every state of a hand
+   (time 6, gap 8, buttons 58): the amount controls open above it and the table steps back with one transform. */
 html:has(.m-room),
 html:has(.m-room) body {
   height: 100%;
   min-height: var(--app-h);
   overflow: hidden;
   overscroll-behavior: none;
-  background: var(--surface-deep);
+  background: var(--ground);
 }
 .m-room {
   --m-hud-h: 44px;
-  --m-dock-h: 66px;
+  --m-dock-h: 72px;
+  --m-edge-top: 6px;
+  --m-edge-bottom: 10px;
   position: fixed;
   inset: 0 0 auto 0;
   height: var(--app-h);
   box-sizing: border-box;
   display: flex;
   flex-direction: column;
-  padding: max(6px, env(safe-area-inset-top, 0px)) 0 max(10px, env(safe-area-inset-bottom, 0px));
+  padding: max(var(--m-edge-top), env(safe-area-inset-top, 0px)) 0 max(var(--m-edge-bottom), env(safe-area-inset-bottom, 0px));
   overflow: hidden;
   overscroll-behavior: none;
   touch-action: manipulation;
   -webkit-tap-highlight-color: transparent;
   -webkit-user-select: none;
   user-select: none;
-  color: var(--washi-ivory);
+  background: var(--ground);
+  color: var(--text);
   font-family: var(--font-ui);
-  background: var(--surface-sheet);
 }
-/* The status bar fades into the floor instead of ending in a hard seam. */
-.m-room::before {
-  content: '';
-  position: fixed;
-  z-index: 1;
-  left: 0;
-  right: 0;
-  top: 0;
-  height: calc(env(safe-area-inset-top, 0px) + 46px);
-  background: linear-gradient(to bottom, var(--surface-deep) 0%, color-mix(in srgb, var(--vignette) 72%, transparent) 52%, transparent 100%);
-  pointer-events: none;
-}
-.m-floor {
-  position: fixed;
-  z-index: 0;
-  left: 0;
-  right: 0;
-  top: 0;
-  height: 100lvh;
-  background-color: var(--surface-sheet);
-  pointer-events: none;
-  overflow: hidden;
-}
-/* Basalt tiles, softened on the phone (no hard horizontal joints competing with the seat tiles) under a soft
-   overhead light and a deep vignette. */
-.m-floor::before,
-.m-floor::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-}
-.m-floor::before { background: var(--kyoto-floor, url('/assets/raster/floor-stone.webp')) center / cover; }
-/* The room light of the desktop table (kyoto-viewport--live) on the long axis: warm above the cloth, quiet edges.
-   The lower end falls off a little more, so the own cards and the action buttons stand clear of the stone joints. */
-.m-floor::after {
-  background:
-    linear-gradient(to bottom, transparent 62%, color-mix(in srgb, var(--vignette) 60%, transparent) 100%),
-    radial-gradient(ellipse 92% 58% at 50% 42%, var(--ivory-07) 0%, transparent 58%, color-mix(in srgb, var(--vignette) 60%, transparent) 100%);
-}
+.m-floor { position: fixed; z-index: 0; inset: 0 0 auto; height: 100lvh; background: var(--kyoto-floor, url('/assets/raster/floor-petrol.webp')) center / cover var(--ground); pointer-events: none; }
 
-/* ---------- Zone A: top HUD, one 44px line (every control is a 44px touch target) ---------- */
+/* ---------- The line at the top: blinds and invite, whose turn it is, ranking and menu. Straight on the floor. ---------- */
 .m-hud {
   position: relative;
   z-index: var(--layer-hud);
   flex: 0 0 var(--m-hud-h);
   height: var(--m-hud-h);
-  padding: 0 max(4px, env(safe-area-inset-right, 0px)) 0 max(4px, env(safe-area-inset-left, 0px));
+  padding: 0 max(var(--space-1), env(safe-area-inset-right, 0px)) 0 max(var(--space-1), env(safe-area-inset-left, 0px));
   display: grid;
   /* The status is centred; long blinds push it aside instead of running under the invite button. */
   grid-template-columns: minmax(max-content, 1fr) minmax(0, auto) minmax(max-content, 1fr);
   align-items: center;
-  gap: 4px;
+  gap: var(--space-1);
 }
-.m-hud-left, .m-hud-right { display: flex; align-items: center; min-width: 0; }
+.m-hud-left,
+.m-hud-right { display: flex; align-items: center; min-width: 0; }
 .m-hud-right { justify-content: flex-end; }
 .m-hud-mid { display: flex; justify-content: center; min-width: 0; }
-.m-hud-blinds {
-  height: 44px;
-  min-width: 44px;
-  padding: 0 8px;
-  border: 0;
-  background: none;
-  color: var(--washi-bright);
-  font-family: var(--font-ui);
-  font-variant-numeric: tabular-nums;
-  font-size: var(--text-15);
-  font-weight: 600;
-  white-space: nowrap;
-  cursor: pointer;
-}
-.m-hud-blinds.is-bb { color: var(--white); }
-.m-hud-blinds.is-long { padding: 0 6px; font-size: var(--text-12); }
-.m-hud-unit { margin-left: 4px; font-family: var(--font-ui); font-size: var(--text-11); font-weight: 600; color: var(--bb-unit); }
-.m-hud-copied { font-size: var(--text-12); font-weight: 600; color: var(--signal-win-soft); white-space: nowrap; }
-.m-icon {
-  width: 44px;
-  height: 44px;
-  flex: none;
-  display: grid;
-  place-items: center;
-  padding: 0;
-  border: 0;
-  border-radius: var(--radius-ui);
-  background: transparent;
-  color: var(--washi-dim);
-  cursor: pointer;
-}
-.m-icon:active { background: var(--surface-1); }
-.m-icon.is-done { color: var(--signal-win-soft); }
-.m-icon .kyoto-ui-icon { width: 20px; height: 20px; vertical-align: 0; }
-.m-icon:focus-visible, .m-hud-blinds:focus-visible { outline: 1px solid var(--wood-hinoki); outline-offset: 1px; }
-/* The shared turn banner sits in the HUD line instead of floating. */
+.m-hud-left .hud-blinds { gap: var(--space-1); padding: 0 var(--space-2); }
+.m-hud-left .hud-blinds-value { font-size: var(--text-15); }
+.m-hud-left .hud-blinds-unit { padding: var(--space-1); font-size: var(--text-11); }
+.m-hud-left .is-long .hud-blinds-value { font-size: var(--text-13); }
+.m-hud-left .is-long[aria-pressed='false'] .hud-blinds-unit { display: none; }
+/* The status line stands in the line instead of floating. */
 .m-hud .kyoto-turn-banner-slot { position: static; transform: none; z-index: auto; min-width: 0; }
-/* One line between the buttons, with air at its ends for the pulse of the own turn: a part without room falls to the next line, and that one is cut off. */
-.m-hud .kyoto-turn-text { display: flex; flex-wrap: wrap; justify-content: center; row-gap: 12px; min-width: 0; height: calc(1.2em + 12px); padding: 6px 8px; overflow: hidden; }
+/* The own turn is never cut off: it takes the width it needs in the middle, and steps down where long blinds leave less. */
+.m-hud .kyoto-turn-banner-slot:has(.is-hero) { --char: 0.6; justify-content: center; container-type: inline-size; width: calc(var(--chars) * var(--char) * var(--text-17)); }
+.m-hud .kyoto-turn-text.is-hero { display: block; height: auto; padding: 0; overflow: visible; font-size: min(var(--text-17), 100cqi / (var(--chars) * var(--char))); }
+/* One line between the buttons: a part without room falls to the next line, and that one is cut off. */
+.m-hud .kyoto-turn-text { display: flex; flex-wrap: wrap; justify-content: center; row-gap: var(--space-4); min-width: 0; height: calc(1.2em + 2 * var(--space-2)); padding: var(--space-2) 0; overflow: hidden; }
 .m-hud .kyoto-turn-text > span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
-.m-hud .kyoto-turn-text > .kyoto-hero-turn-pulse { overflow: visible; }
-.m-hud .kyoto-turn-text.is-hero,
-.m-hud .kyoto-turn-text.is-quiet { font-size: var(--text-14); font-weight: 700; }
-.m-hud .kyoto-turn-text.is-phase,
-.m-hud .kyoto-turn-text.is-result { font-size: var(--text-13); }
 
-/* ---------- Zone B (+ the hero cards / tile / hand strength of zone C): the measured stage ---------- */
-.m-table-zone {
-  position: relative;
-  z-index: 2;
-  flex: 1 1 auto;
-  min-height: 0;
+/* A tool of the top line in the replay and the evening */
+.m-icon { display: grid; place-items: center; flex: none; width: var(--tap); height: var(--tap); padding: 0; border: 0; border-radius: var(--radius-key); background: none; color: var(--text); cursor: pointer; transition: background-color var(--dur-snap) var(--ease-out); }
+.m-icon:active { background: var(--wash); }
+@media (hover: hover) {
+  .m-icon:hover { background: var(--wash); }
 }
-.m-stage-fit {
-  position: absolute;
-  inset: 0;
-  display: flex;
-  align-items: flex-start;
-  justify-content: center;
-}
+.m-icon:focus-visible { outline: 3px solid var(--focus); outline-offset: 0; }
+.m-icon .kyoto-ui-icon { width: 24px; height: 24px; vertical-align: 0; }
+
+/* ---------- The table between them ---------- */
+.m-table-zone { position: relative; z-index: 2; flex: 1 1 auto; min-height: 0; }
+.m-stage-fit { position: absolute; inset: 0; display: flex; align-items: flex-start; justify-content: center; }
 .m-table-zone > .hud-center-note { position: absolute; inset: 0; display: grid; place-items: center; }

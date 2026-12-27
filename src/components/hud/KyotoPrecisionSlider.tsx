@@ -34,7 +34,7 @@ interface Drag {
 }
 
 /**
- * Kyoto precision slider (replaces the native range input).
+ * The slider of the bet.
  * - Press + drag: clean values on a scale that gives small amounts more room (sliderAmount). Taking hold of the
  *   thumb itself does not change the amount, only moving it does.
  * - Double press (2nd pointerdown within 320ms) + drag: fine mode for that whole drag, 1-chip precision,
@@ -136,7 +136,7 @@ const KyotoPrecisionSlider = forwardRef<HTMLDivElement, Props>(function KyotoPre
   return (
     <div
       ref={ref}
-      className={`kyoto-pslider ${fine ? 'is-fine' : ''} ${dragging ? 'is-dragging' : ''}`}
+      className={`kyoto-pslider ui-slider${fine ? ' is-fine' : ''}${dragging ? ' is-dragging' : ''}`}
       style={style}
       role="slider"
       tabIndex={0}
@@ -146,7 +146,7 @@ const KyotoPrecisionSlider = forwardRef<HTMLDivElement, Props>(function KyotoPre
       aria-valuenow={value}
       aria-valuetext={valueText ? valueText(value) : undefined}
       aria-describedby={hintId}
-      title="Doppelklick + Ziehen für Feinjustierung"
+      title="Doppelklick und Ziehen: auf den Chip genau"
       data-qa="precision-slider"
       data-fine={fine ? 'true' : 'false'}
       onPointerDown={onPointerDown}
@@ -162,12 +162,11 @@ const KyotoPrecisionSlider = forwardRef<HTMLDivElement, Props>(function KyotoPre
       }}
       onKeyDown={onKeyDown}
     >
-      <span className="kyoto-pslider-track" ref={trackRef} aria-hidden>
-        <span className="kyoto-pslider-fill" />
-        <span className="kyoto-pslider-rail">
-          <span className="kyoto-pslider-thumb">
-            {fine && <span className="kyoto-pslider-fine">FEIN</span>}
-          </span>
+      <span className="ui-slider-track" ref={trackRef} aria-hidden>
+        <span className="ui-slider-fill" />
+        <span className="ui-slider-rail">
+          <span className="kyoto-pslider-thumb ui-slider-thumb" />
+          {fine && <span className="kyoto-pslider-fine">Fein</span>}
         </span>
       </span>
       <span id={hintId} className="kyoto-sr-only">

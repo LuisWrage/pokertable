@@ -1,16 +1,15 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef } from 'react';
 import { motion } from 'framer-motion';
-import type { PlayerActionType, PublicSeatState, PublicTableState } from '../../../shared/types/protocol';
+import type { PublicSeatState, PublicTableState } from '../../../shared/types/protocol';
 import { useBetDraft } from '../../hooks/useBetDraft';
-import { getCoarseSliderStep, stepBetAmount } from '../../utils/betRounding';
 import { isTypingTarget, takesEnter } from '../../utils/typingTarget';
 import { isModalOpen } from '../../utils/modalOpen';
 import { fmtAmount } from '../../../shared/utils/format';
-import { buildPresets, clamp, computeActionOptions, isHandLive } from '../common/game';
-import AmountField from './AmountField';
-import KyotoPrecisionSlider from './KyotoPrecisionSlider';
+import { clamp, computeActionOptions, isHandLive } from '../common/game';
+import { DUR, EASE } from '../ui/motion';
+import ActionKeys from './ActionKeys';
+import BetSizer from './BetSizer';
 import MoreTime from './MoreTime';
-import QuickSizes from './QuickSizes';
 import PreActions from './PreActions';
 
 interface Props {
@@ -20,16 +19,16 @@ interface Props {
   /** Only while the time reserve is offered. */
   onMoreTime?: () => void;
   /**
-   * The action column docked on the right edge (short wide windows, or wherever the floating console would lie
-   * on a seat): Fold, Check / Call and Bet / Raise stacked, a compact amount row and fold-out quick sizes above.
+   * The buttons stand below each other at the right edge: phone on its side, tablet, or a window where the bar would
+   * lie on a seat. Raise stands in the same corner in both.
    */
   column?: boolean;
 }
 
 /**
- * Bottom-right action area. Not hero's turn: slim pre-action toggles only. Hero's turn: the compact
- * Kyoto action dock. The bet size is the shared draft (useBetDraft): chips staged on the felt, the
- * "− Betrag +" bar, the precision slider, the presets and the BET / RAISE button all read and write it.
+ * What the own turn is played with on a wide screen, straight on the floor: quick sizes, slider and amount, the time,
+ * then Fold, Check / Call and Bet / Raise. Before the own turn two switches stand at the same place. The bet size is the
+ * shared draft (useBetDraft): chips staged on the felt and these controls all read and write it.
  */
 export default function ActionConsole({ state, me, showBB, onMoreTime, column = false }: Props) {
   const draft = useBetDraft();
@@ -42,18 +41,9 @@ export default function ActionConsole({ state, me, showBB, onMoreTime, column = 
   const armed = draft?.raiseOpen ?? false;
   const setArmed = draft?.setRaiseOpen;
   const pre = draft?.pre ?? null;
-  // Column, short windows: the quick sizes swap in for the amount row on demand (the buttons below never move).
-  const [quickOpen, setQuickOpen] = useState(false);
   const sliderRef = useRef<HTMLDivElement | null>(null);
 
-  useEffect(() => {
-    setQuickOpen(false);
-  }, [state.handId, state.street, state.actionSeq]);
-
-  const maxTo = Math.max(opts.minTo, opts.maxTo);
   const staged = draft?.draft ?? 0;
-  const sliderValue = clamp(Math.round(draft?.raiseTotal ?? opts.minTo), opts.minTo, maxTo);
-
   const doFold = draft?.fold;
   const doCheckCall = draft?.checkCall;
   const doRaise = draft?.confirmRaise;
@@ -90,165 +80,74 @@ export default function ActionConsole({ state, me, showBB, onMoreTime, column = 
     return () => window.removeEventListener('keydown', onKey);
   }, [opts, armed, staged, draft, setArmed, doFold, doCheckCall, doRaise]);
 
-  const presets = useMemo(() => (opts.canRaise ? buildPresets(state, opts) : []), [state, opts]);
-
-  if (!inHand) return null;
+  if (!inHand || !draft) return null;
 
   if (!opts.isMyTurn) {
     // Nobody is on the clock any more (the last call closed the hand): nothing is left to choose in advance.
     if (state.activeSeatIndex === null && me.status !== 'allin') return null;
-    return <PreActions pre={pre} onChange={(p) => draft?.setPre(p)} allIn={me.status === 'allin'} column={column} />;
+    return <PreActions pre={pre} onChange={draft.setPre} allIn={me.status === 'allin'} column={column} />;
   }
 
   const fmt = (v: number) => fmtAmount(v, bb, showBB);
+  const arm = () => {
+    if (!armed) draft.setRaiseOpen(true);
+  };
   const setTotal = (v: number) => {
-    draft?.setTotal(v);
-    setArmed?.(true);
+    draft.setTotal(v);
+    arm();
   };
-  const callWord = opts.canCheck ? 'Check' : opts.callIsAllIn ? 'All-In' : 'Call';
-  const callAmt = opts.canCheck ? '' : fmt(opts.callAmount);
-  const callAction: PlayerActionType = opts.canCheck ? 'check' : opts.callIsAllIn ? 'allin' : 'call';
-
-  // BET / RAISE button mirrors the draft: a valid staged raise shows its total, a staged amount that is
-  // not a raise yet shows the minimum it needs (pressing it pulses the stepper instead of sending).
-  const view = draft?.raiseView;
-  const raiseWord = view?.word ?? (opts.aggressiveKind === 'bet' ? 'Bet' : 'Raise');
-  const raiseShort = view?.short ?? false;
-  const raiseSub = raiseShort ? `min ${fmt(opts.minTo)}` : fmt(view?.total ?? sliderValue);
-  const raiseAction: PlayerActionType = view?.action ?? opts.aggressiveKind;
-  const tap = (fn: (() => unknown) | undefined, kind: 'action' | 'confirm' = 'action') => () => {
-    if (draft && !draft.tapAllowed(kind)) return;
-    fn?.();
+  const tap = (fn: () => unknown, kind: 'action' | 'confirm' = 'action') => () => {
+    if (draft.tapAllowed(kind)) fn();
   };
+  // Only All-In is left: its button says so, there is nothing to choose.
+  const sizes = opts.canRaise && opts.minTo < opts.maxTo;
+  const controls = (
+    <>
+      {onMoreTime && <MoreTime onMoreTime={onMoreTime} />}
+      {sizes && (
+        <BetSizer
+          key={draft.turnKey}
+          place={column ? 'column' : 'console'}
+          state={state}
+          opts={opts}
+          value={clamp(Math.round(draft.raiseTotal), opts.minTo, opts.maxTo)}
+          chosen={armed}
+          fmt={fmt}
+          onAmount={setTotal}
+          onConfirm={draft.confirmRaise}
+          sliderRef={sliderRef}
+        />
+      )}
+      <ActionKeys
+        state={state}
+        opts={opts}
+        view={draft.raiseView}
+        raiseOpen={armed}
+        fmt={fmt}
+        onFold={tap(draft.fold)}
+        onCheckCall={tap(draft.checkCall)}
+        onRaise={armed ? tap(draft.confirmRaise, 'confirm') : tap(arm)}
+      />
+    </>
+  );
 
   if (column) {
-    const step = getCoarseSliderStep(bb);
-    const nudge = (dir: 1 | -1) => setTotal(stepBetAmount(sliderValue, dir, opts.minTo, maxTo, step, false));
     return (
-      <div className={`kyoto-col ${quickOpen ? 'is-quick' : ''} ${opts.canRaise ? '' : 'is-plain'}`} role="group" aria-label="Aktionen" data-qa="action-column">
-        {onMoreTime && <MoreTime onMoreTime={onMoreTime} />}
-        {opts.canRaise && (
-          <div className="kyoto-col-size">
-            <div className={`kyoto-col-presets is-${presets.length}`} role="group" aria-label="Schnellwahl" data-qa="col-presets">
-              <QuickSizes
-                presets={presets}
-                value={sliderValue}
-                fmt={fmt}
-                buttonClass="kyoto-preset-btn"
-                onPick={(v) => {
-                  setTotal(v);
-                  setQuickOpen(false);
-                }}
-              />
-              <button type="button" className="kyoto-preset-btn kyoto-col-quick-close" aria-label="Schnellwahl schließen" onClick={() => setQuickOpen(false)}>
-                <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden>
-                  <path d="M6 6l12 12M18 6L6 18" />
-                </svg>
-              </button>
-            </div>
-            <div className="kyoto-col-slider">
-              <KyotoPrecisionSlider
-                ref={sliderRef}
-                min={opts.minTo}
-                max={maxTo}
-                value={sliderValue}
-                step={step}
-                onChange={setTotal}
-                valueText={(v) => `${opts.aggressiveKind === 'bet' ? 'Bet' : 'Raise auf'} ${fmt(v)}`}
-              />
-            </div>
-            <button type="button" className="kyoto-col-more" aria-expanded={quickOpen} data-qa="col-more" onClick={() => setQuickOpen(true)}>
-              Schnellwahl
-            </button>
-            <div className="kyoto-col-amount" role="group" aria-label="Betrag">
-              <button type="button" className="kyoto-col-step" aria-label="Weniger" data-qa="col-minus" disabled={sliderValue <= opts.minTo} onClick={() => nudge(-1)}>
-                <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden>
-                  <path d="M6 12h12" />
-                </svg>
-              </button>
-              <span className={`kyoto-col-value tabular-nums ${fmt(sliderValue).length >= 9 ? 'is-long' : ''}`} data-qa="col-amount">{fmt(sliderValue)}</span>
-              <button type="button" className="kyoto-col-step" aria-label="Mehr" data-qa="col-plus" disabled={sliderValue >= maxTo} onClick={() => nudge(1)}>
-                <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden>
-                  <path d="M6 12h12M12 6v12" />
-                </svg>
-              </button>
-            </div>
-          </div>
-        )}
-        <button type="button" className="kyoto-btn kyoto-btn-fold" data-action="fold" title="Fold (F)" onClick={tap(doFold)}>
-          Fold
-        </button>
-        <button type="button" className="kyoto-btn kyoto-btn-call" data-action={callAction} title="Check / Call (C)" onClick={tap(doCheckCall)}>
-          {callWord}
-          {callAmt && <span className="kyoto-btn-sub">{callAmt}</span>}
-        </button>
-        {opts.canRaise && (
-          <button
-            type="button"
-            className={`kyoto-btn kyoto-btn-raise ${raiseShort ? 'is-short' : ''}`}
-            data-action={raiseAction}
-            title={`${raiseWord} (R, Enter)`}
-            onClick={tap(doRaise)}
-          >
-            {raiseWord}
-            <span className="kyoto-btn-sub">{raiseSub}</span>
-          </button>
-        )}
+      <div className={`kyoto-col${armed ? ' is-armed' : ''}`} role="group" aria-label="Aktionen" data-qa="action-column">
+        {controls}
       </div>
     );
   }
-
   return (
     <motion.div
-      className={`kyoto-action-dock ${armed ? 'is-armed' : ''} ${opts.canRaise ? '' : 'is-plain'}`}
+      className={`kyoto-action-dock${armed ? ' is-armed' : ''}`}
       role="group"
       aria-label="Aktionen"
       initial={{ opacity: 0, y: 12 }}
       animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.22, ease: 'easeOut' }}
+      transition={{ duration: DUR.enter, ease: EASE.out }}
     >
-      {onMoreTime && <MoreTime onMoreTime={onMoreTime} />}
-      {opts.canRaise && (
-        <>
-          <div className="kyoto-presets" role="group" aria-label="Schnellwahl">
-            <QuickSizes presets={presets} value={sliderValue} fmt={fmt} buttonClass="kyoto-preset-btn" onPick={setTotal} />
-          </div>
-          <div className="kyoto-slider-row">
-            <KyotoPrecisionSlider
-              ref={sliderRef}
-              min={opts.minTo}
-              max={maxTo}
-              value={sliderValue}
-              step={getCoarseSliderStep(bb)}
-              onChange={setTotal}
-              valueText={(v) => `${opts.aggressiveKind === 'bet' ? 'Bet' : 'Raise auf'} ${fmt(v)}`}
-            />
-            <AmountField key={`${state.handId}:${state.actionSeq}`} value={sliderValue} min={opts.minTo} max={maxTo} onAmount={setTotal} onConfirm={() => doRaise?.()} />
-            <span className="kyoto-slider-bb">{fmtAmount(sliderValue, bb, true)}</span>
-          </div>
-        </>
-      )}
-      <div className="kyoto-action-row">
-        <button type="button" className="kyoto-btn kyoto-btn-fold" data-action="fold" title="Fold (F)" onClick={tap(doFold)}>
-          Fold
-        </button>
-        <button type="button" className="kyoto-btn kyoto-btn-call" data-action={callAction} title="Check / Call (C)" onClick={tap(doCheckCall)}>
-          {callWord}
-          {callAmt && <span className="kyoto-btn-sub">{callAmt}</span>}
-        </button>
-        {opts.canRaise && (
-          <button
-            type="button"
-            className={`kyoto-btn kyoto-btn-raise ${raiseShort ? 'is-short' : ''}`}
-            data-action={raiseAction}
-            title={`${raiseWord} (R, Enter)`}
-            onClick={tap(doRaise)}
-          >
-            {raiseWord}
-            <span className="kyoto-btn-sub">{raiseSub}</span>
-          </button>
-        )}
-      </div>
+      {controls}
     </motion.div>
   );
 }

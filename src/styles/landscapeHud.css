@@ -1,222 +1,97 @@
-/* Everything around the table where the actions stand in a column at the right (.hud-room.is-column): the column itself,
-   the head line of a phone on its side, corner controls. The table beside it: landscape.css. */
+/* Everything around the table where the buttons stand in a column at the right (.hud-room.is-column): the column itself,
+   the head line of a phone on its side, the corner controls. The table beside it: landscape.css. */
 
-/* ---------- The column: quick sizes, amount, then Fold / Check-Call / Bet-Raise; the confirm button never moves ---------- */
-.hud-room .kyoto-col {
-  position: fixed;
-  right: calc(var(--safe-r) + 8px);
-  bottom: max(8px, var(--safe-b));
-  z-index: var(--layer-console);
-  box-sizing: border-box;
-  width: calc(var(--col-w) - 4px);
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  padding: var(--col-pad);
-  background: var(--plate);
-  border: 1px solid var(--line);
-  border-radius: var(--radius-sheet);
-  box-shadow: var(--shadow-dialog);
-  touch-action: manipulation;
-}
-.hud-room .kyoto-col .kyoto-btn { width: 100%; height: 48px; flex: none; font-size: var(--text-15); }
-.hud-room .kyoto-col-size { display: flex; flex-direction: column; gap: 6px; }
+/* ---------- The column: the same controls as the bar, below each other. Raise stands in the corner, as there. ---------- */
+.hud-room.is-column { --col-edge: calc(var(--safe-r) + var(--space-2)); --col-bottom: max(var(--space-2), var(--safe-b) - var(--space-2)); --col-inner: calc(var(--col-w) - var(--space-1)); }
+.hud-room .kyoto-col,
+.hud-room .kyoto-col-reveal,
+.hud-room .kyoto-col-note,
+.hud-room .kyoto-pre.is-column { position: fixed; right: var(--col-edge); bottom: var(--col-bottom); z-index: var(--layer-console); box-sizing: border-box; width: var(--col-inner); }
+.hud-room .kyoto-col { display: grid; gap: var(--space-2); touch-action: manipulation; }
+.kyoto-col .act-keys { grid-auto-flow: row; grid-auto-columns: auto; grid-auto-rows: 1fr; }
+
+.kyoto-col-size { display: grid; gap: var(--space-2); }
 /* Three sizes a row; the last row is always full, whatever the street, the minimum and the stack leave (one to five). */
-.hud-room .kyoto-col-presets {
-  display: grid;
-  grid-template-columns: repeat(6, minmax(0, 1fr));
-  grid-auto-rows: 44px;
-  gap: 4px;
+.kyoto-col-size .ui-groove { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); padding: var(--space-half); }
+.kyoto-col-size .ui-cell { grid-column: span 2; min-height: var(--tap); padding-inline: 0; }
+.kyoto-col-size :is(.is-2, .is-4) .ui-cell { grid-column: span 3; }
+.kyoto-col-size .is-5 .ui-cell:nth-child(n + 4) { grid-column: span 3; }
+.kyoto-col-size .is-1 .ui-cell { grid-column: span 6; }
+.kyoto-col-size .bet-amount { width: auto; }
+.bet-more { display: none; }
+.bet-picks .bet-picks-close { display: none; }
+
+/* Phone on its side: no room for a slider above the three buttons; minus, plus and the field do its work. */
+.is-mobile-landscape .kyoto-col { --col-gap: 6px; gap: var(--col-gap); }
+.is-mobile-landscape .kyoto-col .act-keys { gap: var(--col-gap); }
+.is-mobile-landscape .kyoto-col .ui-btn { --lid: clamp(40px, 14vh - 6px, 46px); }
+.is-mobile-landscape .kyoto-col .ui-btn-label { gap: 0; }
+.is-mobile-landscape .kyoto-col-size { gap: var(--col-gap); }
+.is-mobile-landscape .kyoto-col-size .ui-slider { display: none; }
+.is-mobile-landscape .kyoto-col-size .quick-size-amount:is(.is-mid, .is-long) { font-size: var(--text-13); font-stretch: var(--narrow); letter-spacing: var(--tracking-display); }
+.is-mobile-landscape .kyoto-col-size .quick-size-amount.is-long { font-size: var(--text-11); }
+/* Too low even for that: the quick sizes swap in for the amount, in exactly the same height. */
+@media (max-height: 389px) {
+  .is-mobile-landscape .kyoto-col .bet-more { --lid: var(--tap); display: grid; }
+  .is-mobile-landscape .kyoto-col-size:not(.is-quick) .bet-picks { display: none; }
+  .is-mobile-landscape .kyoto-col-size.is-quick :is(.bet-more, .bet-amount) { display: none; }
+  .is-mobile-landscape .kyoto-col-size .ui-cell.ui-cell { grid-column: span 2; }
+  .is-mobile-landscape .bet-picks .bet-picks-close { display: inline-grid; position: absolute; right: 0; bottom: 0; }
 }
-.hud-room .kyoto-col-presets > * { grid-column: span 2; }
-.hud-room.is-column:not(.is-mobile-landscape) .kyoto-col-presets.is-5 > :nth-child(n + 4) { grid-column: span 3; }
-.hud-room.is-column:not(.is-mobile-landscape) .kyoto-col-presets:is(.is-2, .is-4) > * { grid-column: span 3; }
-.hud-room.is-column:not(.is-mobile-landscape) .kyoto-col-presets.is-1 > * { grid-column: span 6; }
-.hud-room.is-mobile-landscape .kyoto-col-presets:is(.is-1, .is-4) > [data-preset='allin'] { grid-column: span 4; }
-.hud-room.is-mobile-landscape .kyoto-col-presets.is-3 > * { grid-column: span 3; }
-.hud-room .kyoto-col .kyoto-preset-btn {
-  height: 44px;
-  padding: 0 1px;
-  border-radius: var(--radius-ui);
-  background: var(--wash-2);
-  color: var(--ink-mid);
-}
-.hud-room .kyoto-col .kyoto-preset-btn.is-active { background: var(--indigo); color: var(--white); }
-.hud-room .kyoto-col .kyoto-preset-btn:focus-visible,
-.hud-room .kyoto-col-more:focus-visible,
-.hud-room .kyoto-col-step:focus-visible { outline: 1.5px solid var(--washi-bright); outline-offset: -2px; }
-.hud-room .kyoto-col .kyoto-col-quick-close { display: grid; place-items: center; background: transparent; color: var(--ink-secondary); }
-.hud-room .kyoto-col-slider { height: 30px; padding: 0 4px; display: flex; align-items: center; }
-.hud-room .kyoto-col-slider .kyoto-pslider { flex: 1 1 auto; height: 30px; }
-.hud-room .kyoto-col-more {
-  height: 44px;
-  border: none;
-  border-radius: var(--radius-ui);
-  background: var(--wash-2);
-  color: var(--ink-mid);
-  font-family: var(--font-ui);
-  font-size: var(--text-13);
-  font-weight: 500;
-  cursor: pointer;
-}
-.hud-room .kyoto-col-amount {
-  height: 44px;
-  display: grid;
-  grid-template-columns: 44px minmax(0, 1fr) 44px;
-  align-items: center;
-  border-radius: var(--radius-ui);
-  background: var(--wash-2);
-}
-.hud-room .kyoto-col-step {
-  width: 44px;
-  height: 44px;
-  display: grid;
-  place-items: center;
-  padding: 0;
-  border: none;
-  border-radius: var(--radius-ui);
-  background: transparent;
-  color: var(--hinoki-pale);
-  cursor: pointer;
-}
-.hud-room .kyoto-col-step:disabled { color: var(--ink-muted); cursor: default; }
-.hud-room .kyoto-col-step:active:not(:disabled) { background: var(--line); }
-.hud-room .kyoto-col-value {
-  min-width: 0;
-  text-align: center;
-  font-family: var(--font-mono);
-  font-size: var(--text-15);
-  font-weight: 600;
-  color: var(--white);
-  white-space: nowrap;
-}
-/* Seven digits between two 44px steps: the type steps down, the steps keep their size. */
-.hud-room .kyoto-col-value.is-long { font-size: var(--text-13); letter-spacing: -0.03em; }
-.hud-room.is-mobile-landscape .kyoto-col-value.is-long { font-size: var(--text-12); letter-spacing: -0.05em; }
-/* Roomy column (desktop heights): quick sizes and slider stay open, no fold-out. */
-.hud-room.is-column:not(.is-mobile-landscape) .kyoto-col { gap: 8px; padding: 10px; --col-pad: 10px; }
-.hud-room.is-column:not(.is-mobile-landscape) .kyoto-col-more,
-.hud-room.is-column:not(.is-mobile-landscape) .kyoto-col-quick-close { display: none; }
-.hud-room.is-column:not(.is-mobile-landscape) .kyoto-col-presets { grid-auto-rows: 38px; }
-.hud-room.is-column:not(.is-mobile-landscape) .kyoto-col .kyoto-preset-btn { height: 38px; }
-/* The same column under a finger (tablet): every target 44px, the corner controls as well. */
-@media (pointer: coarse) {
-  .hud-room.is-column:not(.is-mobile-landscape) .kyoto-col-presets { grid-auto-rows: 44px; }
-  .hud-room.is-column:not(.is-mobile-landscape) .kyoto-col .kyoto-preset-btn { height: 44px; }
-  .hud-room.is-column:not(.is-mobile-landscape) .kyoto-col-slider,
-  .hud-room.is-column:not(.is-mobile-landscape) .kyoto-col-slider .kyoto-pslider { height: 44px; }
-  .hud-room.is-column:not(.is-mobile-landscape) .kyoto-col-step { min-width: 44px; min-height: 44px; }
-  .hud-room.is-column .kyoto-hud-tr .kyoto-icon-btn { width: 44px; height: 44px; }
-  .hud-room.is-column .kyoto-hud-invite { min-height: 44px; }
-}
-/* Short column (phone on its side): the quick sizes swap in for the amount row, in exactly the same height. */
-.hud-room.is-mobile-landscape .kyoto-col-slider { display: none; }
-.hud-room.is-mobile-landscape .kyoto-col:not(.is-quick) .kyoto-col-presets { display: none; }
-.hud-room.is-mobile-landscape .kyoto-col.is-quick .kyoto-col-more,
-.hud-room.is-mobile-landscape .kyoto-col.is-quick .kyoto-col-amount { display: none; }
-.hud-room.is-mobile-landscape .kyoto-col-presets { grid-auto-rows: 45px; }
-.hud-room.is-mobile-landscape .kyoto-col .kyoto-preset-btn { height: 45px; }
-/* A third of the short column is 44px wide: six digits and the share of a full pot stay whole. */
-.hud-room.is-mobile-landscape .quick-size-share { letter-spacing: -0.04em; }
-.hud-room.is-mobile-landscape .quick-size-amount.is-mid { font-size: var(--text-11); letter-spacing: -0.03em; }
-.hud-room.is-mobile-landscape .quick-size-amount.is-long { font-size: var(--text-10); letter-spacing: -0.06em; }
-.hud-room.is-mobile-landscape .kyoto-col .kyoto-btn { height: clamp(44px, 13.4vh, 52px); }
+
+/* Before the own turn: two switches below each other, where Call and Raise will stand */
+.hud-room .kyoto-pre.is-column { grid-auto-flow: row; grid-auto-columns: auto; }
+.is-mobile-landscape .kyoto-pre-toggle { gap: var(--space-2); min-height: var(--key-l); padding-inline: var(--space-2); }
+
+/* Beside the column: above it stand the tools of the corner. */
+.is-mobile-landscape .kyoto-col .more-time { right: calc(100% + var(--space-3)); bottom: 0; }
+
+/* While somebody types the amount on a phone or tablet, the field and Raise stand right above the keys (--vv-top, --vv-h:
+   visualViewportVars.ts). */
+html[style*='--vv-h'] .kyoto-col:has(.bet-amount input:focus) { bottom: calc(var(--app-h) - var(--vv-top, 0px) - var(--vv-h) + var(--space-2)); }
+html[style*='--vv-h'] .is-mobile-landscape .kyoto-col:has(.bet-amount input:focus) :is(.bet-picks, .bet-more, .act-time, .kyoto-btn-fold, .kyoto-btn-call) { display: none; }
 
 /* After the hand the column is empty: the three "Zeigen" buttons take the place where the action buttons stood. */
-.hud-room .kyoto-col-reveal {
-  position: fixed;
-  right: calc(var(--safe-r) + 8px);
-  bottom: max(8px, var(--safe-b));
-  z-index: var(--layer-console);
-  width: calc(var(--col-w) - 4px);
-}
-.kyoto-col-reveal .kyoto-reveal { align-items: stretch; }
-.kyoto-col-reveal .kyoto-reveal-title { font-size: var(--text-13); }
-.kyoto-col-reveal .kyoto-reveal-row { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.kyoto-col-reveal .kyoto-reveal { justify-items: stretch; }
+.kyoto-col-reveal .kyoto-reveal-btn { --card-h: 44px; }
+.kyoto-col-reveal .kyoto-reveal-row { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-2); }
 .kyoto-col-reveal .kyoto-reveal-btn.is-both { grid-column: 1 / -1; }
-.kyoto-col-reveal .kyoto-reveal-btn.is-single { width: auto; }
 
 /* Three-card hand: what to do, where the buttons stand afterwards. */
-.hud-room .kyoto-col-note {
-  position: fixed;
-  right: calc(var(--safe-r) + 8px);
-  bottom: max(20px, var(--safe-b));
-  z-index: var(--layer-console);
-  width: calc(var(--col-w) - 4px);
-  display: grid;
-  justify-items: center;
-}
+.hud-room .kyoto-col-note { display: grid; justify-items: center; }
 
-/* Pre-actions in the column: two full-width 44px switches where Fold / Call will appear. */
-.hud-room .kyoto-pre.is-column {
-  right: calc(var(--safe-r) + 8px);
-  bottom: max(8px, var(--safe-b));
-  box-sizing: border-box;
-  width: calc(var(--col-w) - 4px);
-  flex-direction: column;
-  gap: 6px;
-}
-.hud-room .kyoto-pre.is-column .kyoto-pre-toggle { height: 44px; justify-content: flex-start; padding: 0 12px; font-size: var(--text-13); }
-.hud-room .kyoto-pre--whisper.is-column { text-align: center; }
+/* ---------- Messages stand over the middle of the table, not of the window ---------- */
+.hud-room.is-column { --table-mid: calc(var(--safe-l) + var(--space-2) + (100vw - var(--col-w) - var(--safe-l) - var(--safe-r) - 20px) / 2); }
+.hud-room.is-column .kyoto-turn-banner-slot { left: var(--table-mid); }
+.hud-room.is-column .hud-lost { right: var(--col-edge); bottom: calc(var(--col-bottom) + 3 * (var(--key-l) + var(--thick-main) + var(--space-2))); width: var(--col-inner); }
+.hud-room.is-column .hud-lost .ui-toast-line { flex-direction: column; align-items: flex-start; gap: var(--space-2); }
 
-/* Status line and plates over the middle of the table, not of the window. */
-.hud-room.is-column:not(.is-mobile-landscape) .kyoto-turn-banner-slot,
-.hud-room.is-column .hud-top-center { left: calc(var(--safe-l) + 8px + (100vw - var(--col-w) - var(--safe-l) - var(--safe-r) - 20px) / 2); }
-
-/* One 44px line: blinds and invite on the left, the status line centred over the table. If both together are wider
-   than the room allows, the status line moves right instead of running under the invite button. */
-.hud-room.is-mobile-landscape .kyoto-hud-head {
-  --head-l: max(10px, var(--safe-l));
-  --table-mid: calc(var(--safe-l) + 8px + (100vw - var(--col-w) - var(--safe-l) - var(--safe-r) - 20px) / 2);
+/* ---------- Phone on its side: one line of 44 px at the top ----------
+   Blinds and invite on the left, the status centred over the table. Are both together wider than the room, the status moves
+   right instead of running under the invite button. */
+.is-mobile-landscape .kyoto-hud-head {
+  --head-l: max(var(--space-1), var(--safe-l));
   position: fixed;
   top: var(--safe-t);
   left: var(--head-l);
   z-index: var(--layer-hud);
-  box-sizing: border-box;
-  width: calc(2 * (var(--table-mid) - var(--head-l)));
-  height: 44px;
   display: grid;
   grid-template-columns: minmax(max-content, 1fr) auto minmax(0, 1fr);
   align-items: center;
-  column-gap: 8px;
+  column-gap: var(--space-2);
+  box-sizing: border-box;
+  width: calc(2 * (var(--table-mid) - var(--head-l)));
+  height: var(--tap);
   pointer-events: none;
 }
-.hud-room.is-mobile-landscape .kyoto-hud-head > .kyoto-hud-tl {
-  position: static;
-  height: 44px;
-  flex-direction: row;
-  align-items: center;
-  gap: 2px;
-  pointer-events: auto;
-  justify-self: start;
-}
-.hud-room.is-mobile-landscape .kyoto-hud-line { gap: 4px; height: 44px; }
-.hud-room.is-column .kyoto-hud-toggle { position: relative; }
-.hud-room.is-mobile-landscape .kyoto-hud-toggle { height: 26px; padding: 0 9px; margin-inline: 6px; } /* room for the 44px target */
-/* 44px touch targets around the small glyphs (the visible control stays small). */
-.hud-room.is-column .kyoto-hud-toggle::after,
-.hud-room.is-mobile-landscape .kyoto-hud-invite::after {
-  content: '';
-  position: absolute;
-  left: 50%;
-  top: 50%;
-  width: max(100%, 44px);
-  height: 44px;
-  translate: -50% -50%;
-}
-.hud-room.is-mobile-landscape .kyoto-hud-tl .kyoto-hud-invite { position: relative; margin: 0 0 0 8px; padding: 6px; }
-.hud-room.is-mobile-landscape .kyoto-hud-invite-face.is-idle > span:not(.kyoto-ui-icon) { display: none; }
-.hud-room.is-mobile-landscape .kyoto-hud-invite-face .kyoto-ui-icon { width: 18px; height: 18px; }
-.hud-room.is-mobile-landscape .kyoto-hud-tr { top: var(--safe-t); right: max(6px, var(--safe-r)); gap: 0; }
-.hud-room.is-mobile-landscape .kyoto-hud-tr .kyoto-icon-btn { width: 44px; height: 44px; }
-.hud-room.is-mobile-landscape .kyoto-hud-tr .kyoto-ui-icon { width: 20px; height: 20px; }
-.hud-room.is-mobile-landscape .kyoto-tip { display: none; }
-.hud-room.is-mobile-landscape .kyoto-hud-head > .kyoto-turn-banner-slot { position: static; transform: none; }
-.hud-room.is-mobile-landscape .kyoto-turn-text.is-hero,
-.hud-room.is-mobile-landscape .kyoto-turn-text.is-quiet { font-size: var(--text-14); }
-.hud-room.is-mobile-landscape .kyoto-turn-text.is-phase { font-size: var(--text-13); }
-.hud-room.is-mobile-landscape .kyoto-turn-text.is-quiet { max-width: 38vw; overflow: hidden; text-overflow: ellipsis; }
-
-/* Spectator hint: a short line in the head zone instead of a box over the bottom stools. */
-.hud-room.is-mobile-landscape .hud-spectator { display: none; }
-.hud-room.is-mobile-landscape .kyoto-turn-text.is-result { font-size: var(--text-13); max-width: 46vw; overflow: hidden; text-overflow: ellipsis; }
+.is-mobile-landscape .kyoto-hud-head > .kyoto-hud-tl { position: static; display: flex; align-items: center; pointer-events: auto; }
+.is-mobile-landscape .kyoto-hud-invite { justify-content: center; width: var(--tap); padding: 0; }
+.is-mobile-landscape .kyoto-hud-invite-words { display: none; }
+.is-mobile-landscape .kyoto-hud-tr { top: var(--safe-t); right: max(var(--space-1), var(--safe-r)); }
+.is-mobile-landscape .kyoto-hud-head > .kyoto-turn-banner-slot { position: static; min-width: 0; transform: none; }
+.is-mobile-landscape .kyoto-turn-text { overflow: hidden; text-overflow: ellipsis; }
+/* The top stool of a low phone begins right under it. */
+.is-mobile-landscape .kyoto-turn-text.is-hero { overflow: visible; line-height: var(--leading-flat); }
+.is-mobile-landscape .kyoto-turn-text.is-quiet { max-width: 38vw; }
+.is-mobile-landscape .kyoto-turn-text.is-result { max-width: 46vw; }
+.is-mobile-landscape .hud-spectator { display: none; }

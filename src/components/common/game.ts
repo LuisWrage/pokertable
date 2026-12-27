@@ -82,6 +82,16 @@ export function buildPresets(state: PublicTableState, opts: ActionOptions): Pres
   return out;
 }
 
+const SHARES: [share: number, word: string][] = [[1 / 3, '\u2153\u00A0Pot'], [1 / 2, '\u00BD\u00A0Pot'], [3 / 4, '\u00BE\u00A0Pot'], [1, 'Pot']];
+
+/** The share of the pot in words: a real fraction by its sign ("½ Pot", "Pot"), to the chip; everything else in percent. */
+export function potShare({ id, label, amount }: Preset, state: Pick<PublicTableState, 'potTotal' | 'currentHighBet'>, toCall: number): string {
+  if (id === 'allin') return label;
+  const pot = state.potTotal + toCall;
+  const added = amount - state.currentHighBet;
+  return SHARES.find(([share]) => Math.abs(added - share * pot) < 0.5)?.[1] ?? label;
+}
+
 /** Which of a seat's two cards are face-up for this viewer. */
 export function visibleCardMask(seat: PublicSeatState, isMe: boolean): boolean[] {
   const cards = seat.holeCards;

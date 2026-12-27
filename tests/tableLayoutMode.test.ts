@@ -54,14 +54,14 @@ describe('table layout mode from width and height', () => {
   });
 
   it('the console gives way to the docked column only where it would lie on a seat', () => {
-    // 9 seats: the lower right stool stands where the console is (1280 x 720, 1366 x 768).
+    // 8 and 9 seats: the lower right stool stands where the console is.
     expect(desktopConsoleFits(1280, 720, 9)).toBe(false);
-    expect(mode(1280, 720, false, 9)).toBe('column');
+    for (const n of [8, 9]) expect(mode(1280, 720, false, n)).toBe('column');
     expect(mode(1366, 768, false, 9)).toBe('column');
-    // 6 seats at 1280 x 720: the stool's rim reaches 4px into the console.
-    expect(mode(1280, 720, false, 6)).toBe('column');
-    // Up to 5 seats nobody sits in that corner; a 4K-like window has room for 9.
-    for (let n = 2; n <= 5; n++) expect(mode(1280, 720, false, n)).toBe('desktop');
+    // Up to 7 seats the bar passes below that stool; a larger window has room for 9.
+    for (let n = 2; n <= 7; n++) expect(mode(1280, 720, false, n)).toBe('desktop');
+    for (let n = 2; n <= 8; n++) expect(mode(1366, 768, false, n)).toBe('desktop');
+    expect(mode(1440, 900, false, 9)).toBe('desktop');
     // A stool is round: at 1920 x 1080 the 9-handed table passes the console corner diagonally and keeps it.
     expect(mode(1920, 1080, false, 9)).toBe('desktop');
     expect(mode(2560, 1440, false, 9)).toBe('desktop');

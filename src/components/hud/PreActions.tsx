@@ -1,45 +1,36 @@
 import type { PreAction } from '../../utils/actionSession';
+import Toggle from '../ui/Toggle';
 
 interface Props {
   pre: PreAction;
   onChange: (next: PreAction) => void;
-  /** Hero is all-in: no toggles, one quiet line. */
+  /** Hero is all-in: nothing to choose, one quiet line. */
   allIn: boolean;
-  /** Docked in the right action column (stacked, 44px touch targets). */
+  /** In the dock of a phone held upright. */
+  dock?: boolean;
+  /** Docked in the right action column. */
   column?: boolean;
 }
 
-/** Idle bottom-right: ONLY two slim pre-action toggles (Check / Fold, Auto-Check). */
-export default function PreActions({ pre, onChange, allIn, column = false }: Props) {
+const CHOICES = [['checkfold', 'Check oder Fold'], ['autocheck', 'Auto-Check']] as const;
+
+/** Before the own turn, where the buttons will stand: two flat switches that only set something for later. */
+export default function PreActions({ pre, onChange, allIn, dock = false, column = false }: Props) {
+  const name = dock ? 'm-dock m-dock--pre' : `kyoto-pre${column ? ' is-column' : ''}`;
   if (allIn) {
     return (
-      <div className={`kyoto-pre kyoto-pre--whisper${column ? ' is-column' : ''}`} role="status">
+      <p className={`${name} act-whisper`} role="status">
         All-In. Karten werden aufgedeckt.
-      </div>
+      </p>
     );
   }
   return (
-    <div className={`kyoto-pre${column ? ' is-column' : ''}`} role="group" aria-label="Vorab-Aktionen" data-qa="pre-actions">
-      <button
-        type="button"
-        className={`kyoto-pre-toggle ${pre === 'checkfold' ? 'is-on' : ''}`}
-        data-pre="checkfold"
-        aria-pressed={pre === 'checkfold'}
-        onClick={() => onChange(pre === 'checkfold' ? null : 'checkfold')}
-      >
-        <span className="kyoto-pre-led" aria-hidden="true" />
-        Check / Fold
-      </button>
-      <button
-        type="button"
-        className={`kyoto-pre-toggle ${pre === 'autocheck' ? 'is-on' : ''}`}
-        data-pre="autocheck"
-        aria-pressed={pre === 'autocheck'}
-        onClick={() => onChange(pre === 'autocheck' ? null : 'autocheck')}
-      >
-        <span className="kyoto-pre-led" aria-hidden="true" />
-        Auto-Check
-      </button>
+    <div className={name} role="group" aria-label="Vorab-Aktionen" data-qa="pre-actions">
+      {CHOICES.map(([id, word]) => (
+        <Toggle key={id} className={dock ? 'm-pre' : 'kyoto-pre-toggle'} data-pre={id} on={pre === id} onChange={(on) => onChange(on ? id : null)}>
+          {word}
+        </Toggle>
+      ))}
     </div>
   );
 }

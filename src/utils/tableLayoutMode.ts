@@ -1,3 +1,4 @@
+import { clamp } from '../components/common/game';
 import { layoutFor } from '../components/table/layout';
 import type { TableLayoutMode } from './actionSession';
 
@@ -28,13 +29,14 @@ const UPRIGHT_MIN_RATIO = 1.2;
 /** A viewport this short never has room for the floating console. */
 export const FLAT_MAX_HEIGHT = 520;
 
-/** Floating desktop console (actionConsole.css .kyoto-action-dock): 376px wide, 22px from the right edge. */
-const CONSOLE = { w: 376, h: 150, right: 22, bottom: 22 } as const;
 /**
- * Stool radius with its rim (cqw of the stage) and the reach of cards / chips around an anchor. Measured on the
- * desktop reference (1366 x 768, 6 seats): the lower right stool ends 7px above the console there, so that
- * composition stays exactly as it is. The console only shows on the own turn, when no other stool wears the
- * wider turn ring.
+ * The bar bottom right (actionConsole.css .kyoto-action-dock): amount controls in one line, the time, the buttons. Its
+ * width follows the window; below `oneLine` the quick sizes take a line of their own.
+ */
+const CONSOLE = { w: (width: number) => clamp(width * 0.43, 376, 680), oneLine: 540, h: 112, hTwoLines: 156, right: 22, bottom: 20 } as const;
+/**
+ * Stool radius with its rim (cqw of the stage) and the reach of cards / chips around an anchor. The bar only shows on
+ * the own turn, when no other stool wears the wider turn ring.
  */
 const STOOL_R = 3.6;
 const ITEM_R = 2.6;
@@ -61,9 +63,10 @@ export function desktopConsoleFits(width: number, height: number, maxSeats: numb
   const ox = (width - stageW) / 2;
   const oy = (height - stageH) / 2;
   const cqw = stageW / 100;
+  const w = Math.min(CONSOLE.w(width), width - 2 * CONSOLE.right);
   const box: Rect = {
-    left: width - CONSOLE.right - Math.min(CONSOLE.w, width - 2 * CONSOLE.right) - AIR_PX,
-    top: height - CONSOLE.bottom - CONSOLE.h - AIR_PX,
+    left: width - CONSOLE.right - w - AIR_PX,
+    top: height - CONSOLE.bottom - (w < CONSOLE.oneLine ? CONSOLE.hTwoLines : CONSOLE.h) - AIR_PX,
     right: width,
     bottom: height,
   };
