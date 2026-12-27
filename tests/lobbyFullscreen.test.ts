@@ -290,10 +290,10 @@ describe('buy-in scale', () => {
 describe('Atelier (equip phase, luis 2026-12-21)', () => {
   it('offers an earned piece to its owner on every shelf and keeps it locked for everybody else', () => {
     const status = (owned: string[], id: string) =>
-      new RegExp(`data-qa="equip-\\w+-${id}".*?lc-fach-status[^>]*>([^<]*)`).exec(renderToStaticMarkup(createElement(CosmeticShopView, { owned })))?.[1];
+      new RegExp(`data-qa="equip-\\w+-${id}".*?at-piece-state[^>]*>(?:<svg.*?</svg>)?([^<]*)`).exec(renderToStaticMarkup(createElement(CosmeticShopView, { owned })))?.[1];
     for (const id of KEEPSAKES) {
       expect(status([], id), id).toBe(LEAGUE_GOAL[id] ?? 'Meilenstein');
-      expect(status([id], id), id).toBe('Tragen');
+      expect(status([id], id), id).toBe('Gehört dir');
     }
   });
 
@@ -316,8 +316,10 @@ describe('Atelier (equip phase, luis 2026-12-21)', () => {
     }
     expect(html).not.toContain('<s>');
     expect(html).toContain('role="radiogroup"');
-    // Pieces are pictures, never drawn icons. Only the switch below the shelves has one, its check.
-    expect(html.replace(/<button[^>]*role="switch".*?<\/button>/g, '')).not.toContain('<svg');
+    // Pieces are pictures, never drawn icons. Icons stand only beside words: worn, locked, free.
+    const pictures = [...html.matchAll(/class="at-look">(.*?)<span class="at-piece-name"/g)].map((m) => m[1]);
+    expect(pictures).toHaveLength(52);
+    for (const picture of pictures) expect(picture).not.toContain('<svg');
   });
 
   it('stages decks only from real card backs that exist in public/assets', () => {
@@ -336,7 +338,7 @@ describe('Atelier (equip phase, luis 2026-12-21)', () => {
     // Ranked hands earn no season pieces yet, so nothing promises it.
     expect(html).not.toContain('Ranglisten-Händen');
     // Locked pieces can still be tapped to look at them in the try-on; they show the lock, never "Tragen".
-    expect(html).toMatch(/class="lc-fach is-locked"[^>]*data-qa="equip-frame-frame_weekpass_gold"/);
+    expect(html).toMatch(/class="at-piece is-locked"[^>]*data-qa="equip-frame-frame_weekpass_gold"/);
     expect(html).toMatch(/data-qa="equip-frame-frame_weekpass_gold"[^>]*>(?:(?!<\/button>).)*Wochenpass/s);
   });
 });

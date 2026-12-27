@@ -3,9 +3,8 @@ import { bundleItems, bundles, type Bundle } from '../../../shared/config/catalo
 import { catalogItem, equipBundle, equipState, tryOnLook, type CosmeticLoadout, type EquipState } from '../../../shared/cosmetics/loadout';
 import { setLoadout } from '../../cosmetics/loadoutStore';
 import type { TryOnSpec } from './AtelierTryOn';
-import Qty from './Qty';
-import { CATEGORY_LABEL, SLOT_LABEL, eurNumber, itemPrice, lockLabel, lockNote, setWait, setWorn } from './atelierLabels';
-import { pieceThumb, type Choice } from './atelierPieces';
+import { CATEGORY_LABEL, SLOT_LABEL, lockLabel, pieceTerms, setTerms, setWait, setWorn } from './atelierLabels';
+import { SEAT_THUMB, pieceThumb, type Choice } from './atelierPieces';
 
 /** What the try-on shows: one compartment of a shelf, or a set. */
 export type TryTarget =
@@ -27,33 +26,29 @@ export function buildTryOn(
     const b = bundles.find((x) => x.id === target.id) as Bundle;
     const items = bundleItems(b.id);
     const { look, shown } = tryOnLook(loadout, items);
-    const wait = setWait(b) ?? setWorn(loadout, b.id);
+    const wait = setWait(b);
+    const worn = setWorn(loadout, b.id);
     const cats = shown.map((id) => catalogItem(id)?.category);
     return {
       key: `set:${b.id}`,
-      kicker: 'Set',
+      kicker: `Set aus ${items.length} Stücken`,
       title: b.nameDe,
       look,
       playWin: cats.includes('win'),
       playThrow: cats.includes('throw'),
-      price: (
-        <>
-          <Qty value={eurNumber(b.priceCents)} unit="€" />
-          <span>für {items.length} Stücke</span>
-          {!wait && <span className="is-gold">gratis in der Vorschau</span>}
-        </>
-      ),
+      terms: setTerms(b),
+      worn: !wait && worn !== null,
       pieces: items.map((id) => {
         const state = equipState(id);
         return {
           id,
           name: catalogItem(id)?.nameDe ?? id,
-          thumb: pieceThumb(id),
+          thumb: pieceThumb(id) ?? SEAT_THUMB,
           status: state === 'free' || state === 'preview' ? '' : lockLabel(state, id),
         };
       }),
-      action: wait
-        ? { label: wait, enabled: false, run: () => {} }
+      action: wait ?? worn
+        ? { label: wait ?? worn ?? '', enabled: false, run: () => {} }
         : {
             label: 'Set anlegen',
             enabled: true,
@@ -77,10 +72,10 @@ export function buildTryOn(
     look,
     playWin: slot === 'win' && !!look.win,
     playThrow: slot === 'throw',
-    price: itemPrice(id),
-    note: wearable ? undefined : lockNote(state, id ?? ''),
+    terms: pieceTerms(id, state),
+    worn,
     action: worn
-      ? { label: 'Getragen', enabled: false, run: () => {} }
+      ? { label: 'Angelegt', enabled: false, run: () => {} }
       : wearable
         ? {
             label: 'Tragen',

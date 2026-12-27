@@ -51,7 +51,7 @@ for (const [w, h] of sizes) {
     await wearVia('[data-qa="equip-win-win_sakura_wind"]');
     const lo2 = JSON.parse(await page.evaluate(() => localStorage.getItem('pokerclub:loadout')));
     check(lo2.chips === 'chips_copper_ivory' && lo2.win === 'win_sakura_wind', `${id} chips + win worn`);
-    const sw = page.locator('.lc-switch-row [role="switch"]');
+    const sw = page.locator('.at-switch [role="switch"]');
     await sw.click();
     check((await page.evaluate(() => localStorage.getItem('pokerclub:fx-others'))) === 'subtle', `${id} others-fx switch stores subtle`);
     await sw.click();
@@ -70,7 +70,7 @@ for (const [w, h] of sizes) {
     await page.locator('[data-qa="tryon-stage"]').click();
     await page.waitForTimeout(300);
     check((await page.locator('[data-qa="tryon-stage"] [data-qa="win-moment"]').count()) === 1, `${id} tap on the stage replays the sakura wind`);
-    await page.locator('[data-qa="tryon-close"]').click();
+    await page.locator('.ui-drawer-head button').click();
     await page.locator('[data-qa="tryon"]').waitFor({ state: 'detached', timeout: 3000 });
 
     await page.locator('[data-qa="equip-deck-deck_yuki"]').click();
@@ -89,7 +89,7 @@ for (const [w, h] of sizes) {
     await page.waitForTimeout(700);
     await page.screenshot({ path: `${OUT}/tryon-${id}-ink.png` });
     check((await page.locator('[data-qa="tryon-stage"] [data-qa="win-moment"]').getAttribute('data-effect')) === 'win_ink_stroke', `${id} the ink ensō plays in the try-on`);
-    await page.locator('.lc-try-scrim').click({ position: { x: 10, y: 10 } });
+    await page.locator('.ui-scrim.is-drawer').click({ position: { x: 10, y: 10 } });
     await page.locator('[data-qa="tryon"]').waitFor({ state: 'detached', timeout: 3000 });
 
     // Goldnaht is earned (milestone), so it can be looked at but not worn.
@@ -98,15 +98,15 @@ for (const [w, h] of sizes) {
     for (const t of [450, 850]) { await page.waitForTimeout(t === 450 ? 450 : 400); await page.screenshot({ path: `${OUT}/tryon-${id}-gold-seam-${t}.png` }); }
     const gs = { effect: await page.locator('[data-qa="tryon-stage"] [data-qa="win-moment"]').getAttribute('data-effect'), btn: await page.locator('[data-qa="tryon-wear"]').textContent(), off: await page.locator('[data-qa="tryon-wear"]').isDisabled() };
     check(gs.effect === 'win_gold_seam' && gs.off && /Meilenstein/.test(gs.btn ?? ''), `${id} Goldnaht plays in the try-on, stays a milestone ${JSON.stringify(gs)}`);
-    await page.locator('[data-qa="tryon-close"]').click();
+    await page.locator('.ui-drawer-head button').click();
     await page.locator('[data-qa="tryon"]').waitFor({ state: 'detached', timeout: 3000 });
 
     if (w > 900) {
-      const ex = page.locator('[data-qa="equip-win-win_sakura_wind"] .lc-exhibit');
+      const ex = page.locator('[data-qa="equip-win-win_sakura_wind"] .at-look');
       await ex.scrollIntoViewIfNeeded();
       await ex.hover();
       for (const t of [250, 600, 1000]) { await page.waitForTimeout(t === 250 ? 250 : t - (t === 600 ? 250 : 600)); await page.screenshot({ path: `${OUT}/atelier-${id}-hover-sakura-${t}.png` }); }
-      const ex2 = page.locator('[data-qa="equip-win-win_ink_stroke"] .lc-exhibit');
+      const ex2 = page.locator('[data-qa="equip-win-win_ink_stroke"] .at-look');
       await ex2.hover();
       await page.waitForTimeout(350);
       await page.screenshot({ path: `${OUT}/atelier-${id}-hover-ink-350.png` });

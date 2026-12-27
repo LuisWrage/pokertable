@@ -77,9 +77,9 @@ for (const [w, h] of sizes) {
     await settle(page, 400);
     const d = await page.evaluate(() => {
       const out = [];
-      const panel = document.querySelector('[data-qa="tryon"]');
+      const panel = document.querySelector('.ui-drawer:has([data-qa="tryon"])');
       if (!panel) return ['the try-on did not open'];
-      for (const [name, el] of [['stage', panel.querySelector('[data-qa="tryon-stage"]')], ['close', panel.querySelector('[data-qa="tryon-close"]')], ['action', panel.querySelector('[data-qa="tryon-wear"]')]]) {
+      for (const [name, el] of [['stage', panel.querySelector('[data-qa="tryon-stage"]')], ['close', panel.querySelector('.ui-drawer-head button')], ['action', panel.querySelector('[data-qa="tryon-wear"]')]]) {
         const r = el?.getBoundingClientRect();
         if (!r || r.top < -1 || r.bottom > innerHeight + 1 || r.left < -1 || r.right > innerWidth + 1) out.push(`${name} not fully visible`);
       }

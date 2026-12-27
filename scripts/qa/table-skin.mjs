@@ -90,7 +90,7 @@ async function lobby(w, h) {
   await hit(`equip-tableSkin-${GREEN}`);
   await shot(page, `${tag}/${id}-tryon`);
   await hit('tryon-wear');
-  check(/Getragen/.test(await page.locator(`[data-qa="equip-tableSkin-${GREEN}"]`).textContent()), `${id} worn`);
+  check(/Angelegt/.test(await page.locator(`[data-qa="equip-tableSkin-${GREEN}"]`).textContent()), `${id} worn`);
 
   await hit('mode-casual');
   check(!(await stage()).includes(pictureOf(GREEN)), `${id} the lobby keeps the house table until a table is made`);

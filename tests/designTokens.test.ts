@@ -30,10 +30,7 @@ const TABLE_FILES = new Set(['cards.css', 'cosmetics.css', 'handStatus.css', 'la
  */
 const TO_DO: Record<string, number> = {
   'competitive.css': 7,
-  'cosmetics.css': 28,
-  'croupier.css': 16,
   'lobbyPhone.css': 37,
-  'lobbyReading.css': 10,
   'summary.css': 31,
 };
 

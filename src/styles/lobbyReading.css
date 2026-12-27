@@ -3,7 +3,7 @@
    cosmetics.css. */
 
 /* ---------- The place of a view: everything below the top line ---------- */
-.lc-main { position: absolute; inset: 0; z-index: var(--layer-view); display: grid; place-items: center; padding-top: var(--lobby-top, 60px); pointer-events: none; }
+.lc-main { position: absolute; inset: 0; z-index: var(--layer-view); display: grid; place-items: center; padding-top: var(--lobby-top, 0px); pointer-events: none; }
 .lc-main:empty { display: none; }
 /* The room with the table steps out: only its floor is left. */
 .lc-main:has(> .lc-sheet) { background: var(--ground) url('/assets/raster/floor-petrol.webp') center / cover; }
@@ -67,7 +67,7 @@
 .lc-podium li { position: relative; display: grid; justify-items: center; gap: var(--space-half); min-width: 0; padding: var(--space-2) var(--space-1); border-radius: var(--radius-stone); font-size: var(--text-13); }
 .lc-podium li.is-own { background: var(--ivory); }
 .lc-podium-picture { position: relative; display: block; width: 96px; height: 84px; margin-bottom: var(--space-1); }
-.lc-podium-picture > img { position: absolute; left: 2px; top: 2px; width: 46px; height: auto; border-radius: 3px; transform: rotate(-9deg); }
+.lc-podium-picture > img { position: absolute; left: 2px; top: 2px; width: 46px; height: auto; border-radius: 7% / 5%; transform: rotate(-9deg); }
 .lc-podium-picture > .ui-avatar { position: absolute; right: 0; bottom: 0; }
 .lc-podium-place { display: inline-flex; align-items: center; gap: var(--space-1); color: var(--text-soft); }
 .lc-podium .lc-player-name { max-width: 100%; font-size: var(--text-15); font-weight: var(--weight-key); text-align: center; }
@@ -76,13 +76,13 @@
 .lc-row {
   position: relative;
   display: grid;
-  grid-template: 'pos face name rp' auto 'pos face league rp' auto / 36px 40px minmax(0, 1fr) auto;
+  grid-template: 'pos face name rp' auto 'pos face league rp' auto / 44px 40px minmax(0, 1fr) auto;
   align-content: center;
   align-items: center;
   column-gap: var(--space-3);
   height: 56px;
 }
-.lc-row--head { grid-template: 'pos name rp' auto / 36px minmax(0, 1fr) auto; flex: none; height: 32px; color: var(--text-soft); font-size: var(--text-13); }
+.lc-row--head { grid-template: 'pos name rp' auto / 44px minmax(0, 1fr) auto; flex: none; height: 32px; color: var(--text-soft); font-size: var(--text-13); }
 .lc-row--head .lc-player { font-size: inherit; font-weight: inherit; }
 .lc-row--head .lc-league { display: none; }
 .lc-col-pos { grid-area: pos; display: grid; justify-items: start; gap: var(--space-half); }
@@ -141,75 +141,3 @@
   .lc-board { gap: var(--space-8); }
   .lc-board-side { gap: var(--space-3); }
 }
-
-/* --- shop: four open display compartments, divided only by vertical hairlines, staged from real game assets --- */
-.lc-shop { width: min(960px, 100%); overflow-y: auto; scrollbar-width: none; }
-.lc-shop::-webkit-scrollbar { display: none; }
-.lc-wallet { display: flex; flex-direction: column; align-items: flex-end; gap: 4px; text-align: right; }
-.lc-wallet-note { margin: 0; font-size: var(--text-12); color: var(--ink-secondary); }
-.lc-vitrine { flex: none; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); border-top: 1px solid var(--ivory-16); }
-.lc-fach {
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  min-width: 0;
-  padding: 0;
-  background: none;
-  border: 0;
-  border-left: 1px solid var(--lc-hair);
-  border-radius: 0;
-  color: inherit;
-  text-align: left;
-  cursor: pointer;
-}
-.lc-fach:first-child { border-left: 0; }
-.lc-fach::before {
-  content: '';
-  position: absolute;
-  left: 0;
-  right: 0;
-  top: -1px;
-  z-index: 2;
-  height: 2px;
-  background: var(--lc-washi);
-  transform: scaleX(0);
-  transform-origin: left center;
-  transition: transform var(--dur-slow) var(--lc-ease);
-}
-.lc-fach.is-open::before { transform: scaleX(1); }
-.lc-lobby .lc-fach:focus-visible { outline-offset: -4px; }
-/* The exhibit stands free in the room: no plinth box and no spot of light behind it. */
-.lc-exhibit { position: relative; display: block; height: clamp(170px, 30dvh, 270px); overflow: hidden; }
-.lc-exhibit > * { transition: transform 420ms var(--lc-ease); }
-
-/* 1. The real card back, tilted, with a gold kintsugi seam laid over it. */
-.lc-exhibit-card {
-  position: absolute;
-  left: 50%;
-  top: 53%;
-  height: 74%;
-  aspect-ratio: 420 / 588;
-  translate: -50% -50%;
-  rotate: -6deg;
-  border-radius: var(--radius-tag);
-  box-shadow: 0 2px 3px rgba(0, 0, 0, 0.7), 0 16px 28px rgba(0, 0, 0, 0.55);
-}
-.lc-exhibit-card img { display: block; width: 100%; height: 100%; border-radius: var(--radius-tag); filter: saturate(0.9) brightness(0.88); }
-.lc-fach:hover .lc-exhibit-card { transform: translateY(-3px); }
-
-/* 3. The real ChipStack, three staggered columns, graded ivory and copper. */
-.lc-exhibit-chips { --s: 2.05px; position: absolute; left: 50%; top: 66%; width: 0; height: 0; }
-.lc-exhibit-chips .kyoto-chip-col:nth-child(1) { filter: saturate(0.7) brightness(1.06); }
-.lc-exhibit-chips .kyoto-chip-col:nth-child(2) { filter: sepia(0.62) saturate(1.15) hue-rotate(-10deg) brightness(1.02); }
-.lc-exhibit-chips .kyoto-chip-col:nth-child(3) { filter: sepia(0.2) saturate(0.85) brightness(1.02); }
-.lc-fach:hover .lc-exhibit-chips { transform: translateY(-3px); }
-
-/* 4. Two real sumi stickers, overlapping, toned down to a preview. */
-
-.lc-fach-text { display: flex; flex-direction: column; gap: 4px; padding: 4px 20px 6px; }
-.lc-fach-name { font-size: var(--text-16); font-weight: 700; letter-spacing: -0.01em; color: var(--washi-bright); }
-.lc-fach-foot { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 10px; }
-.lc-fach-price { display: inline-flex; align-items: center; gap: 6px; font-size: var(--text-14); color: var(--rank-gold); }
-.lc-fach-price img { display: block; }
-.lc-fach-status { font-size: var(--text-12); color: var(--ink-secondary); }
-

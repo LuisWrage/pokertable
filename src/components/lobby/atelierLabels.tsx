@@ -1,9 +1,7 @@
-/** What the Atelier says about a piece or a set: price, how it is sold, why it cannot be worn yet. */
-import type { ReactNode } from 'react';
+/** What the Atelier says about a piece or a set: whose it is, what it will cost, why it cannot be worn yet. */
 import { KEEPSAKE_TASK, LEAGUE_GOAL } from '../../../shared/challenges/keepsakes';
 import { SINGLE_SALE_MIN_CENTS, bundleItems, bundlePhase, bundlesOf, seasons, type Bundle, type ItemId } from '../../../shared/config/catalog.config';
-import { catalogItem, equipBundle, equipState, sameLoadout, type CosmeticLoadout, type EquipState } from '../../../shared/cosmetics/loadout';
-import Qty from './Qty';
+import { catalogItem, equipBundle, sameLoadout, type CosmeticLoadout, type EquipState } from '../../../shared/cosmetics/loadout';
 
 export const CATEGORY_LABEL: Record<string, string> = {
   emote: 'Sticker',
@@ -19,30 +17,34 @@ export const CATEGORY_LABEL: Record<string, string> = {
   table_skin: 'Tisch',
 };
 
-const eurNum = new Intl.NumberFormat('de-DE', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-export const eurNumber = (cents: number) => eurNum.format(cents / 100);
+export const SLOT_LABEL: Partial<Record<keyof CosmeticLoadout, string>> = {
+  deck: 'Kartenrücken', rim: 'Liga-Rand', frame: 'Hocker-Rahmen', chips: 'Chip-Set', win: 'Gewinn-Moment', throw: 'Wurf',
+  badge: 'Abzeichen', title: 'Titel', background: 'Boden', tableSkin: 'Tisch',
+};
 
-export function priceLabel(cents: number | null): ReactNode {
-  if (cents === null) return '';
-  return cents === 0 ? 'Gratis' : <Qty value={eurNumber(cents)} unit="€" />;
-}
-
-/**
- * How an item will be sold (luis, 2026-12-21): alone only from 0,99 €; cheaper pieces come in a set or the week pass.
- */
-export function saleLabel(id: string): ReactNode {
-  const item = catalogItem(id);
-  if (!item || item.priceCents === null) return '';
-  if (item.priceCents === 0 || item.priceCents >= SINGLE_SALE_MIN_CENTS) return priceLabel(item.priceCents);
-  const set = bundlesOf(id).find((b) => b.kind === 'set') ?? bundlesOf(id)[0];
-  if (set) return `Set ${set.nameDe.replace('Sticker-Paket ', '')}`;
-  if (item.weekPassIncluded) return 'Wochenpass';
-  return priceLabel(item.priceCents);
-}
+const eurNum = new Intl.NumberFormat('de-DE', { style: 'currency', currency: 'EUR' });
+export const eur = (cents: number) => eurNum.format(cents / 100);
 
 const monthDe = new Intl.DateTimeFormat('de-DE', { month: 'long', timeZone: 'UTC' });
+const dayDe = new Intl.DateTimeFormat('de-DE', { day: 'numeric', month: 'long', timeZone: 'UTC' });
+/** First and last day of a season: "1. Januar bis 31. März". */
+export const seasonDays = (s: { startsAt: string; endsAt: string }) =>
+  `${dayDe.format(new Date(s.startsAt))} bis ${dayDe.format(new Date(Date.parse(s.endsAt) - 1))}`;
 
-/** What a locked item says instead of "Tragen". */
+/**
+ * How a piece will be sold, as the end of a sentence (luis, 2026-12-21: alone only from 0,99 €; cheaper pieces come in
+ * a set or the week pass).
+ */
+function saleWords(id: string): string | null {
+  const item = catalogItem(id);
+  if (!item || !item.priceCents) return null;
+  if (item.priceCents >= SINGLE_SALE_MIN_CENTS) return `für ${eur(item.priceCents)}`;
+  const set = bundlesOf(id).find((b) => b.kind === 'set') ?? bundlesOf(id)[0];
+  if (set) return set.kind === 'set' ? `im Set ${set.nameDe}` : `im ${set.nameDe}`;
+  return item.weekPassIncluded ? 'im Wochenpass' : null;
+}
+
+/** Why a piece cannot be worn yet, in two or three words for the shelf. */
 export function lockLabel(state: EquipState, id: string): string {
   const item = catalogItem(id);
   if (state === 'season') {
@@ -52,46 +54,36 @@ export function lockLabel(state: EquipState, id: string): string {
   }
   if (state === 'earned') {
     const src = item?.sources ?? [];
-    if (src.includes('season')) return 'Saison';
-    if (src.includes('milestone')) return 'Meilenstein';
     if (src.includes('league')) return LEAGUE_GOAL[id as ItemId] ?? 'Liga';
+    if (KEEPSAKE_TASK[id as ItemId]) return 'Meilenstein';
+    if (src.includes('season') || src.includes('milestone')) return 'Kommt später';
     return 'Wochenpass';
   }
   return 'Bald';
 }
 
-export const SLOT_LABEL: Partial<Record<keyof CosmeticLoadout, string>> = {
-  deck: 'Kartenrücken', rim: 'Liga-Rand', frame: 'Hocker-Rahmen', chips: 'Chip-Set', win: 'Gewinn-Moment', throw: 'Wurf',
-  badge: 'Abzeichen', title: 'Titel', background: 'Boden', tableSkin: 'Tisch',
-};
-
-/** One sentence on why a piece cannot be worn yet. */
-export function lockNote(state: EquipState, id: string): string | undefined {
-  const item = catalogItem(id);
-  if (!item) return undefined;
+/** Price and condition of a piece in one sentence. */
+export function pieceTerms(id: string | undefined, state: EquipState): string {
+  const item = id ? catalogItem(id) : undefined;
+  if (!item || item.isFreeBase) return 'Für alle frei.';
+  if (state === 'free') return 'Verdient. Das gehört dir für immer.';
+  if (state === 'preview') {
+    const sale = saleWords(item.id);
+    return sale ? `Gerade frei, später ${sale}.` : 'Gerade frei.';
+  }
   if (state === 'season') {
     const season = seasons.find((x) => x.id === item.season);
-    if (!season) return undefined;
-    const day = new Intl.DateTimeFormat('de-DE', { day: 'numeric', month: 'long', timeZone: 'UTC' });
-    return `Gibt es nur in der Saison „${season.nameDe}“, ${day.format(new Date(season.startsAt))} bis ${day.format(new Date(Date.parse(season.endsAt) - 1))}.`;
+    const sale = saleWords(item.id);
+    return season ? `Gibt es vom ${seasonDays(season)}${sale ? ` ${sale}` : ''}.` : 'Noch nicht zu haben.';
   }
-  if (state === 'earned') {
-    if (item.sources.includes('season')) return 'Noch nicht zu haben.';
-    if (item.sources.includes('milestone') || item.sources.includes('league')) return KEEPSAKE_TASK[item.id] ?? 'Wird als Meilenstein verdient.';
-    return 'Kommt mit dem Wochenpass.';
-  }
-  if (state === 'soon') return 'Die Grafik folgt. Dann siehst du es hier an deinem Platz.';
-  return undefined;
+  if (state === 'earned') return KEEPSAKE_TASK[item.id] ?? (item.sources.includes('pass') ? 'Kommt mit dem Wochenpass.' : 'Noch nicht zu haben.');
+  return 'Das Bild dazu fehlt noch.';
 }
 
-/** Price line of one piece, as its compartment shows it. */
-export function itemPrice(id: string | undefined): ReactNode {
-  if (!id) return priceLabel(0);
-  const item = catalogItem(id);
-  if (!item) return null;
-  const single = item.priceCents !== null && item.priceCents >= SINGLE_SALE_MIN_CENTS;
-  if (equipState(id) === 'preview' && single) return <span className="is-gold">Gratis in der Vorschau</span>;
-  return saleLabel(id) || (item.sources.includes('season') ? 'Saison' : item.sources.includes('milestone') ? 'Meilenstein' : item.sources.includes('league') ? 'Verdient in der Rangliste' : 'Wochenpass');
+/** Price and condition of a set in one sentence. */
+export function setTerms(b: Bundle): string {
+  const season = setWait(b) ? seasons.find((x) => x.id === b.season) : undefined;
+  return season ? `Gibt es vom ${seasonDays(season)} für ${eur(b.priceCents)}.` : `Gerade frei, später für ${eur(b.priceCents)}.`;
 }
 
 /** Where a set stands today: sold now, or waiting for its season ("Ab April" / "Nächstes Jahr"). */
