@@ -19,71 +19,76 @@
 /* What lies below this screen can be neither seen nor reached. */
 .lc-lobby.has-result :is(.lc-top-wrap, .lc-main, .lc-dock-wrap) { visibility: hidden; }
 
-.lc-result-column { display: flex; flex-direction: column; gap: var(--space-6); width: 100%; max-width: 480px; margin: auto; }
-/* One column; in a low window the two halves stand side by side. */
-.lc-result-story,
-.lc-result-rest { display: contents; }
+/* One column as high as the screen allows, in two halves: the number above, what it means for the league below. */
+.lc-result-column { --result-size: min(37vw, 17vh); display: flex; flex-direction: column; justify-content: space-between; gap: var(--space-6); width: 100%; max-width: 640px; max-height: 840px; margin: auto; flex: 0 1 auto; }
 
-/* ---------- The own league and the one large number ---------- */
-.lc-result-hero { display: flex; align-items: center; gap: var(--space-5); }
-.lc-result-seal { --seal: 136px; position: relative; flex: none; }
-.lc-result-head { display: grid; gap: var(--space-2); min-width: 0; }
-.lc-result-context { margin: 0; color: var(--text-soft); font-size: var(--text-15); font-weight: var(--weight-strong); line-height: var(--leading-title); }
+/* ---------- The one huge number ---------- */
+.lc-result-story { display: grid; gap: var(--space-3); container-type: inline-size; }
+.lc-result-context { margin: 0; color: var(--text-soft); font-size: var(--text-17); font-weight: var(--weight-strong); line-height: var(--leading-title); }
 .lc-result-rp { margin: 0; line-height: var(--leading-flat); }
+/* As large as planned, or as large as its signs fit into one line */
+.lc-result-rp .lc-qty.is-xl .lc-num { margin-left: -0.04em; font-size: min(var(--result-size), 100cqw / (0.64 * var(--signs) + 0.4)); }
+.lc-result-rp .lc-qty { gap: var(--space-2); }
+/* Large beside so large a number */
+.lc-result-rp .lc-qty.is-xl .lc-qty-unit { font-size: max(var(--text-24), var(--result-size) * 0.17); font-weight: var(--weight-strong); }
 .lc-result-sentence { margin: 0; font-size: var(--text-17); line-height: var(--leading-text); text-wrap: pretty; }
 
-/* A new league: its rim springs into place, and the rim of a chip grows around it. */
-.lc-result-seal.has-climbed { margin: calc(var(--seal) * 0.16); animation: lc-result-climb var(--dur-move) var(--ease-spring) both; }
-.lc-result-chip { position: absolute; inset: -16%; width: 132%; height: 132%; animation: lc-result-climb var(--dur-move) var(--ease-spring) var(--dur-snap) both; }
+/* ---------- The own league, laid out like in Challenges (challenges.css) ---------- */
+.lc-result-rest { display: grid; gap: var(--space-6); }
+.lc-result-league { display: grid; gap: var(--space-4); }
+.lc-result-league .league-now { --seal: 88px; position: relative; }
+/* A new league: its rim springs into place, and the rim of a chip grows around it. Its room is kept from the start. */
+.lc-result-league.is-climb .league-now { margin: calc(var(--seal) * 0.16); }
+.lc-result-seal.has-climbed > .seal { animation: lc-result-climb var(--dur-move) var(--ease-spring) both; }
+.lc-result-chip { position: absolute; inset: -16%; width: 132%; height: 132%; animation: lc-result-rim var(--dur-move) var(--ease-spring) var(--dur-snap) both; }
 .lc-result-chip circle { fill: none; stroke: var(--ivory); stroke-width: 9; }
 .lc-result-chip .is-inlays { stroke: var(--ink-face); }
 @keyframes lc-result-climb {
   from { opacity: 0; transform: scale(0.84); }
   40% { opacity: 1; }
 }
-
-/* ---------- The way to the next league ---------- */
-.lc-result-league { display: grid; gap: var(--space-2); }
-.lc-result-line { display: flex; align-items: baseline; justify-content: space-between; margin: 0; font-size: var(--text-15); line-height: var(--leading-title); }
-.lc-result-name { font-weight: var(--weight-key); }
+@keyframes lc-result-rim { from { opacity: 0; transform: scale(0.7) rotate(-30deg); } }
+.league-name.lc-result-new { font-family: var(--font-display); font-size: var(--text-24); font-weight: var(--weight-display); letter-spacing: var(--tracking-display); text-wrap: balance; }
 /* Stands in its place from the start and fades in when the bar has stopped. */
 .lc-result-next,
-.lc-result-climb { margin: 0; line-height: var(--leading-text); text-wrap: pretty; opacity: 0; transition: opacity var(--dur-enter) var(--ease-out); }
-.lc-result-next { min-height: 1lh; color: var(--text-soft); font-size: var(--text-15); }
+.lc-result-climb { opacity: 0; transition: opacity var(--dur-enter) var(--ease-out); }
+.lc-result-next { min-height: 1lh; }
 :is(.lc-result-next, .lc-result-climb).is-shown { opacity: 1; }
-.lc-result-climb { font-size: var(--text-17); }
-.lc-result-climb > strong { display: block; margin-bottom: var(--space-1); font-family: var(--font-display); font-size: var(--text-24); font-weight: var(--weight-display); line-height: var(--leading-title); letter-spacing: var(--tracking-display); }
-.lc-result-climb + .lc-result-sentence { color: var(--text-soft); font-size: var(--text-15); }
+.lc-result-climb { margin: 0; font-size: var(--text-17); line-height: var(--leading-text); text-wrap: pretty; }
 
 /* ---------- Three quiet figures ---------- */
 .lc-result-strip { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-4); margin: 0; }
 .lc-result-strip > div { display: grid; align-content: start; gap: var(--space-1); min-width: 0; }
 .lc-result-strip dt { color: var(--text-soft); font-size: var(--text-13); line-height: var(--leading-title); }
-.lc-result-strip dd { margin: 0; font-size: var(--text-17); line-height: var(--leading-title); white-space: nowrap; }
+.lc-result-strip dd { margin: 0; font-size: var(--text-20); line-height: var(--leading-title); white-space: nowrap; }
 .lc-result-hands-of { color: var(--text-soft); }
-.lc-result-continue { margin-top: var(--space-2); }
 
-/* On an upright phone the button waits where the thumb is. */
+/* On an upright phone every part takes the same share of the spare height, and the button waits where the thumb is. */
 @media (max-width: 639px) {
-  .lc-result-column { margin-block: 0; }
-  .lc-result-hero { margin-top: auto; }
-  .lc-result-continue { margin-top: auto; }
+  .lc-result-column { min-height: 100%; }
+  .lc-result-rest { display: contents; }
 }
-@media (min-width: 1024px) and (min-height: 521px) {
-  .lc-result-column { gap: var(--space-8); max-width: 560px; }
-  .lc-result-seal { --seal: 200px; }
-  .lc-result-hero { gap: var(--space-8); }
+@media (min-width: 640px) {
+  .lc-result-column { --result-size: 240px; gap: var(--space-12); }
+  .lc-result-league .league { grid-template: 'now text text' auto 'now way goal' auto / auto minmax(0, 1fr) auto; }
+  .lc-result-league .league-now { --seal: 112px; }
+  .lc-result-rest { gap: var(--space-8); }
 }
-@media (min-width: 640px) and (max-height: 520px) {
-  .lc-result-column { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: center; gap: var(--space-12); max-width: 760px; }
-  .lc-result-story,
-  .lc-result-rest { display: grid; gap: var(--space-4); }
-  .lc-result-seal.has-climbed { --seal: 112px; }
+/* With width the number stands large on the left and the league beside it. */
+@media (min-width: 1024px), (min-width: 640px) and (max-height: 520px) {
+  .lc-result-league .league-now { --seal: 136px; }
+  .lc-result-column { --result-size: min(17vw, 38vh, 264px); display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 460px); align-items: center; gap: calc(2 * var(--space-8)); max-width: 1120px; }
+}
+@media (max-height: 520px) {
+  .lc-result { padding-block: max(var(--space-4), env(safe-area-inset-top, 0px)) max(var(--space-4), env(safe-area-inset-bottom, 0px)); }
+  .lc-result-rest { gap: var(--space-4); }
+  .lc-result-league { gap: var(--space-2); }
+  .lc-result-league .league-now { --seal: 80px; }
 }
 
 @media (prefers-reduced-motion: reduce) {
   .lc-result,
-  .lc-result-seal.has-climbed,
+  .lc-result-seal.has-climbed > .seal,
   .lc-result-chip { animation: lc-result-in var(--dur-calm) linear both; }
   .lc-result-next,
   .lc-result-climb { transition: none; }

@@ -139,10 +139,11 @@ async function result(w, h) {
   const root = l['.lc-result'];
   check(at, root.position === 'fixed' && root.width === w && root.height === h && root.background === PETROL, `fills the screen with the floor (${root.background})`);
   check(at, !l['.lc-result-column'].box, 'the column has no frame');
-  if (w <= 520 || h > 520) check(at, l['.lc-result-column'].width <= 560, 'the column is at most 560px wide');
+  check(at, l['.lc-result-column'].width <= 1120, `the column is at most 1120px wide (${l['.lc-result-column'].width})`);
   for (const stray of await strays(page, '.lc-result')) check(at, false, stray);
   const sizes = await page.evaluate(() => [...document.querySelectorAll('.lc-result *')].filter((el) => [...el.childNodes].some((n) => n.nodeType === 3 && n.data.trim())).map((el) => parseFloat(getComputedStyle(el).fontSize)));
-  check(at, sizes.filter((size) => size === 40).length === 1 && Math.max(...sizes) === 40, 'one large number, everything else smaller');
+  sizes.sort((a, b) => b - a);
+  check(at, sizes[0] >= 100 && sizes[0] >= 2 * sizes[1], `one huge number, everything else far smaller (${sizes[0]} and ${sizes[1]})`);
   check(at, l['.lc-result-rp .lc-qty'].color === 'rgb(134, 227, 171)', `a gain is mint green (${l['.lc-result-rp .lc-qty'].color})`);
   const strip = [1, 2, 3].map((n) => l[`.lc-result-strip > div:nth-child(${n})`]);
   check(at, strip.every((s) => Math.abs(s.width - strip[0].width) <= 1.5 && s.height === strip[0].height), 'three equal figures side by side');

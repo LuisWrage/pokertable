@@ -183,7 +183,7 @@ describe('post-match screen', () => {
     expect(html).toMatch(/data-qa="summary-total">120<\/span><span class="lc-qty-unit">RP</);
   });
 
-  it('is one open column: the league with its rim, figure, sentence, line, strip, one main button', () => {
+  it('has one large number, a sentence, the league with its rim, a strip, one main button', () => {
     const html = render(summary());
     expect(html).toContain('Du hast den Tisch verlassen. +12 RP davon kommen vom Tisch.');
     expect(html).toContain('/assets/raster/stool-bronze.webp');

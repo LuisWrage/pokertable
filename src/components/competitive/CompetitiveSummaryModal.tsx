@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
+import { useEffect, useRef, useState, type CSSProperties, type KeyboardEvent } from 'react';
 import { soundEngine } from '../../audio/soundEngine';
 import type { CompetitiveSummary } from '../../competitive/clientSession';
 import {
@@ -92,8 +92,8 @@ function useSummaryFrames(rpBefore: number, rpAfter: number, position: number | 
 }
 
 /**
- * Session settlement back in the lobby: the whole screen, on the floor of the club. The own league with the RP change
- * beside it as the one large number, one sentence on where it comes from, the way to the next league, three figures
+ * Session settlement back in the lobby: the whole screen, on the floor of the club. The RP change is the one huge
+ * number, below it one sentence on where it comes from. Then the own league as it stands in Challenges, three figures
  * side by side, one yellow button. A new league is the one moment with the rim of a chip and its six inlays.
  * The large number is always what really happened to the RP balance (rpAfter - rpBefore).
  * A click anywhere on the screen fast-forwards the reveal.
@@ -141,59 +141,64 @@ export default function CompetitiveSummaryModal({ summary, position, onClose }: 
       onClick={skip}
     >
       <div className="lc-result-column">
-        <div className="lc-result-story">
-          <header className="lc-result-hero">
-            {/* Keyed by league: a promotion swaps the rim with one spring. */}
-            <span className={`lc-result-seal${arrived ? ' has-climbed' : ''}`} key={rank.id}>
-              {arrived && <ChipRim />}
-              <LeagueSeal league={rank.id} />
+        <header className="lc-result-story">
+          <h2 className="lc-result-context" id="kc-summary-title">
+            {tier.name}{' '}
+            <span className="lc-num">
+              {fmtInt(tier.smallBlind)}/{fmtInt(tier.bigBlind)}
             </span>
-            <div className="lc-result-head">
-              <h2 className="lc-result-context" id="kc-summary-title">
-                {tier.name}{' '}
-                <span className="lc-num">
-                  {fmtInt(tier.smallBlind)}/{fmtInt(tier.bigBlind)}
-                </span>
-              </h2>
-              <p className="lc-result-rp" aria-label={summaryRpText(effective)}>
-                <Qty
-                  value={summaryCountNumber(frame.shownDelta, effective)}
-                  unit="RP"
-                  tone={effective > 0 ? 'good' : effective < 0 ? 'bad' : undefined}
-                  size="xl"
-                  qa="summary-rp"
-                />
-              </p>
-            </div>
-          </header>
-          {climbed && (
-            <p className={`lc-result-climb${frame.revealNext ? ' is-shown' : ''}`} aria-hidden={!frame.revealNext} data-qa="summary-rim">
-              <strong>Du bist jetzt in {climbed.name}</strong>
-              Der {climbed.name}-Rand gehört dir. Du findest ihn im Atelier.
-            </p>
-          )}
+          </h2>
+          <p className="lc-result-rp" aria-label={summaryRpText(effective)} style={{ '--signs': summaryCountNumber(effective, effective).length } as CSSProperties}>
+            <Qty
+              value={summaryCountNumber(frame.shownDelta, effective)}
+              unit="RP"
+              tone={effective > 0 ? 'good' : effective < 0 ? 'bad' : undefined}
+              size="xl"
+              qa="summary-rp"
+            />
+          </p>
           <p className="lc-result-sentence">
             {ending(s)} {origin(summary)}
           </p>
-        </div>
+        </header>
 
         <div className="lc-result-rest">
-          <div className="lc-result-league">
-            <p className="lc-result-line">
-              <span className="lc-result-name">{rank.name}</span>
-              <Qty value={fmtInt(Math.round(frame.barRp))} unit="RP" qa="summary-total" />
-            </p>
-            <LeagueWay rp={Math.round(frame.barRp)} />
-            <p className={`lc-result-next${frame.revealNext ? ' is-shown' : ''}`} aria-hidden={!frame.revealNext}>
-              {frame.revealNext &&
-                (nextRank ? (
-                  <span data-qa="summary-next">
-                    Noch <Qty value={fmtInt(missing)} unit="RP" /> bis {nextRank.name}
-                  </span>
-                ) : (
-                  <span data-qa="summary-next">{rank.id === 'meister' ? `Du stehst unter den besten ${MEISTER_TOP_N}` : `Unter den besten ${MEISTER_TOP_N} wirst du Meister`}</span>
-                ))}
-            </p>
+          <div className={`lc-result-league${climbed ? ' is-climb' : ''}`}>
+            <div className="league">
+              {/* Keyed by league: a promotion swaps the rim with one spring. */}
+              <span className={`league-now lc-result-seal${arrived ? ' has-climbed' : ''}`} key={rank.id}>
+                {arrived && <ChipRim />}
+                <LeagueSeal league={rank.id} />
+              </span>
+              <div className="league-text">
+                <p className={`league-name${arrived ? ' lc-result-new' : ''}`}>{arrived ? `Du bist jetzt in ${rank.name}` : rank.name}</p>
+                <Qty size="l" value={fmtInt(Math.round(frame.barRp))} unit="RP" qa="summary-total" />
+              </div>
+              <div className="league-way">
+                <LeagueWay rp={Math.round(frame.barRp)} />
+                <p className={`league-next lc-result-next${frame.revealNext ? ' is-shown' : ''}`} aria-hidden={!frame.revealNext}>
+                  {frame.revealNext && (
+                    <span data-qa="summary-next">
+                      {nextRank ? (
+                        <>
+                          Noch <Qty value={fmtInt(missing)} unit="RP" /> bis {nextRank.name}
+                        </>
+                      ) : rank.id === 'meister' ? (
+                        `Du stehst unter den besten ${MEISTER_TOP_N}`
+                      ) : (
+                        `Unter den besten ${MEISTER_TOP_N} wirst du Meister`
+                      )}
+                    </span>
+                  )}
+                </p>
+              </div>
+              {nextRank && <LeagueSeal league={nextRank.id} className="league-goal" />}
+            </div>
+            {climbed && (
+              <p className={`lc-result-climb${frame.revealNext ? ' is-shown' : ''}`} aria-hidden={!frame.revealNext} data-qa="summary-rim">
+                Der {climbed.name}-Rand gehört dir. Du findest ihn im Atelier.
+              </p>
+            )}
           </div>
 
           <dl className="lc-result-strip">
