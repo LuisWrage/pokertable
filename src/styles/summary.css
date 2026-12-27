@@ -63,9 +63,16 @@
 .lc-result-strip dd { margin: 0; font-size: var(--text-20); line-height: var(--leading-title); white-space: nowrap; }
 .lc-result-hands-of { color: var(--text-soft); }
 
+/* What it costs to leave early, up to three sentences. */
+.lc-result-notes { display: grid; gap: var(--space-2); }
+.lc-result-notes:empty { display: none; }
+/* Where all of it is higher than the screen, the way on stays in sight. */
+.lc-result .lc-result-continue { position: sticky; z-index: 1; bottom: 0; }
+
 /* On an upright phone every part takes the same share of the spare height, and the button waits where the thumb is. */
 @media (max-width: 639px) {
   .lc-result-column { min-height: 100%; }
+  .lc-result-column:has(.lc-result-notes > *) { --result-size: min(28vw, 13vh); gap: var(--space-5); }
   .lc-result-rest { display: contents; }
 }
 @media (min-width: 640px) {
@@ -81,7 +88,9 @@
 }
 @media (max-height: 520px) {
   .lc-result { padding-block: max(var(--space-4), env(safe-area-inset-top, 0px)) max(var(--space-4), env(safe-area-inset-bottom, 0px)); }
-  .lc-result-rest { gap: var(--space-4); }
+  .lc-result-rest { gap: var(--space-3); }
+  .lc-result-notes { gap: var(--space-1); }
+  .lc-result-notes > .ui-note { font-size: var(--text-13); }
   .lc-result-league { gap: var(--space-2); }
   .lc-result-league .league-now { --seal: 80px; }
 }

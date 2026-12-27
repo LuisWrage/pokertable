@@ -220,17 +220,19 @@ export default function CompetitiveSummaryModal({ summary, position, onClose }: 
             </div>
           </dl>
 
-          {s.penaltyApplied && s.escrowForfeited > 0 && (
-            <Note tone="info">
-              {fmtSigned(s.escrowForfeited)} RP aus dieser Runde sind verfallen.
-            </Note>
-          )}
-          {s.severity === 'ranking_warning' && <Note tone="warn" icon="warning">Du bist in 24 Stunden mehrmals früh gegangen, deshalb kostet es anderthalbmal so viel.</Note>}
-          {lockLeft > 0 && (
-            <Note tone="warn" icon="lock">
-              Competitive macht für dich noch <span className="num">{fmtClock(lockLeft)}</span> Pause. Casual kannst du sofort spielen.
-            </Note>
-          )}
+          <div className="lc-result-notes">
+            {s.penaltyApplied && s.escrowForfeited > 0 && (
+              <Note tone="info">
+                {fmtSigned(s.escrowForfeited)} RP aus dieser Runde sind verfallen.
+              </Note>
+            )}
+            {s.severity === 'ranking_warning' && <Note tone="warn" icon="warning">Du bist in 24 Stunden mehrmals früh gegangen, deshalb kostet es anderthalbmal so viel.</Note>}
+            {lockLeft > 0 && (
+              <Note tone="warn" icon="lock">
+                Competitive macht für dich noch <span className="num">{fmtClock(lockLeft)}</span> Pause. Casual kannst du sofort spielen.
+              </Note>
+            )}
+          </div>
           <Button
             kind="main"
             size="l"
