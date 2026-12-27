@@ -18,6 +18,7 @@
       .state-row { display: grid; grid-template-columns: 84px 1fr; gap: 8px 24px; align-items: start; }
       .state-row > b { padding-top: 13px; font-weight: 600; color: var(--text-soft); }
       .samples { display: flex; flex-wrap: wrap; gap: 20px 16px; align-items: flex-start; }
+      .state-row .samples { column-gap: 12px; }
       .samples.is-wide { gap: 28px 40px; }
       .messages { display: grid; grid-template-columns: minmax(0, 1fr); gap: 40px 48px; align-items: start; justify-items: start; }
       figure { display: grid; align-content: start; gap: 8px; justify-items: start; margin: 0; }
@@ -30,7 +31,7 @@
       .swatch { width: 100%; justify-items: stretch; gap: 6px; }
       .swatch figcaption { overflow-wrap: anywhere; }
       .icons { display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 20px 12px; }
-      .sheet { padding: 24px 20px 32px; border-radius: 20px; background: var(--ivory); }
+      .sheet { position: relative; padding: 24px 20px 32px; border-radius: 20px; background: var(--ivory); }
       .sheet .part { padding: 20px 0; }
       .scene { position: relative; display: grid; place-items: center; min-height: 260px; border-radius: 20px; padding: 24px 16px; }
       .scene > * { position: static; }
