@@ -6,7 +6,7 @@
  */
 import { launch, openPage, MockRoom, BASE, settle, shot } from './harness.mjs';
 
-const sizes = (process.argv[2] ?? '360x640,393x852,768x1024,852x393,1440x900').split(',').map((s) => s.split('x').map(Number));
+const sizes = (process.argv[2] ?? '360x640,393x660,393x852,768x1024,734x343,852x393,1440x900').split(',').map((s) => s.split('x').map(Number));
 const seatCounts = (process.argv[3] ?? '2,3,4,5,6,7,8,9').split(',').map(Number);
 const tag = process.argv[4] ?? 'clear-cloth';
 /** Free cloth between two things of different kind or owner (share of the stage width, at least 1px). The puck may lie close
