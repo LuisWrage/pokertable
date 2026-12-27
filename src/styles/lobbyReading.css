@@ -1,95 +1,146 @@
-/* Views of the lobby that are read: Rangliste, Challenges, Atelier. Their own pieces: challenges.css, cosmetics.css. */
+/* Views of the lobby that are read: Challenges, Rangliste, Freunde, Atelier, Konto. Each one stands on the floor of the
+   club, without a sheet and without boxes: groups are apart by air. Their own pieces: challenges.css, social.css,
+   cosmetics.css. */
 
-/* ============================================================================ reading views (Rangliste, Shop) */
-/* No sheet, no card: type and hairlines stand directly in front of the dimmed room. */
-.lc-main {
-  position: absolute;
-  inset: 0;
-  z-index: var(--layer-view);
-  display: grid;
-  place-items: center;
-  padding: 88px max(var(--lobby-edge), env(safe-area-inset-right, 0px)) 32px max(var(--lobby-edge), env(safe-area-inset-left, 0px));
-  pointer-events: none;
-}
+/* ---------- The place of a view: everything below the top line ---------- */
+.lc-main { position: absolute; inset: 0; z-index: var(--layer-view); display: grid; place-items: center; padding-top: var(--lobby-top, 60px); pointer-events: none; }
 .lc-main:empty { display: none; }
+/* The room with the table steps out: only its floor is left. */
+.lc-main:has(> .lc-sheet) { background: var(--ground) url('/assets/raster/floor-petrol.webp') center / cover; }
+
+/* The view scrolls as a whole, wherever the pointer is; its column (`--sheet-w`) stands in the middle. */
 .lc-sheet {
+  --sheet-w: var(--list-w);
   display: flex;
   flex-direction: column;
-  width: min(820px, 100%);
-  max-height: 100%;
+  gap: var(--space-6);
+  width: 100%;
+  height: 100%;
   min-height: 0;
+  padding: var(--space-6) max(var(--page-x), env(safe-area-inset-right, 0px), (100% - var(--sheet-w)) / 2) calc(var(--space-12) + env(safe-area-inset-bottom, 0px)) max(var(--page-x), env(safe-area-inset-left, 0px), (100% - var(--sheet-w)) / 2);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: var(--line) transparent;
+  -webkit-mask-image: linear-gradient(180deg, transparent 0, #000 var(--space-4));
+  mask-image: linear-gradient(180deg, transparent 0, #000 var(--space-4));
   pointer-events: auto;
-  animation: lc-sheet-in 360ms var(--lc-ease) both;
+  animation: lc-sheet-in var(--dur-move) var(--ease-glide) both;
 }
-@keyframes lc-sheet-in {
-  from { opacity: 0; transform: translateY(10px); }
-  to { opacity: 1; transform: translateY(0); }
+.lc-sheet > * { flex: none; }
+@keyframes lc-sheet-in { from { opacity: 0; transform: translateY(8px); } }
+@media (max-height: 520px) {
+  .lc-sheet { gap: var(--space-4); padding-top: var(--space-4); }
 }
-.lc-sheet-head {
-  flex: none;
-  display: flex;
-  align-items: flex-end;
-  justify-content: space-between;
-  gap: 16px 32px;
-  padding: 0 0 24px;
+.lc-sheet-head { display: grid; gap: var(--space-1); }
+.lc-sheet-heading { display: grid; gap: var(--space-1); min-width: 0; }
+.lc-sheet-title { margin: 0; font-family: var(--font-display); font-size: var(--text-24); font-weight: var(--weight-display); line-height: var(--leading-title); letter-spacing: var(--tracking-display); text-wrap: balance; }
+.lc-sheet-sub { margin: 0; color: var(--text-soft); font-size: var(--text-15); line-height: var(--leading-text); text-wrap: pretty; }
+@media (min-width: 640px) {
+  .lc-sheet-title { font-size: var(--text-30); }
 }
-.lc-sheet-heading { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
-.lc-sheet-title { margin: 0; font-size: 32px; font-weight: 700; line-height: 1.02; letter-spacing: -0.03em; color: var(--washi-bright); }
-.lc-sheet-sub { margin: 0; font-size: var(--text-13); line-height: 1.45; color: var(--ink-secondary); }
+@media (prefers-reduced-motion: reduce) {
+  .lc-sheet,
+  .lc-gate { animation-duration: var(--dur-calm); animation-name: lc-sheet-calm; }
+  @keyframes lc-sheet-calm { from { opacity: 0; } }
+}
 
-.lc-board-line { display: flex; align-items: baseline; gap: 4px 20px; }
-.lc-board-line .lc-text-btn { flex: none; }
+/* ---------- Rangliste: the own place and the first three stay, the list below or beside them scrolls ---------- */
+.lc-board { --sheet-w: 1120px; padding-bottom: 0; overflow: hidden; }
+.lc-board-side { display: grid; align-content: start; gap: var(--space-5); }
+.lc-board-head { grid-template: 'title jump' auto 'sub jump' auto / minmax(0, 1fr) auto; }
+.lc-board-head .lc-sheet-title { grid-area: title; }
+.lc-board-head .lc-sheet-sub { grid-area: sub; }
+.lc-board-jump { grid-area: jump; align-self: center; }
+.lc-board .lc-rows { flex: 1 1 auto; }
 
-.lc-standing { display: flex; align-items: center; gap: 14px; min-width: 260px; }
-.lc-standing-body { flex: 1; display: flex; flex-direction: column; gap: 2px; min-width: 0; }
-.lc-standing-rank { margin: 0; font-size: var(--text-14); font-weight: 600; color: var(--lc-text); }
-.lc-standing-next { margin: 0; font-size: var(--text-12); color: var(--ink-secondary); }
-.lc-progress { height: 2px; margin-top: 8px; background: var(--ivory-16); }
-.lc-progress-fill { display: block; height: 100%; }
+.lc-board .league { grid-template: 'now text goal' auto 'now way goal' auto / auto minmax(0, 1fr) auto; gap: var(--space-2) var(--space-4); }
+.lc-board .league-now { --seal: 72px; }
+.lc-board .league-goal { --seal: 44px; align-self: end; }
+.lc-board .league-text { gap: var(--space-1); }
+.lc-board .league-name { display: flex; align-items: baseline; gap: var(--space-2); font-size: var(--text-15); }
+.lc-board .league-name .lc-qty { color: var(--text-soft); font-weight: var(--weight-text); }
+.lc-board .lc-qty.is-xl .lc-num { font-size: var(--text-30); }
 
-.lc-rows { display: flex; flex-direction: column; min-height: 0; font-size: var(--text-14); }
+/* The first three: ace, king and queen look out from behind the seat. */
+.lc-podium { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-2); margin: 0; padding: 0; list-style: none; }
+.lc-podium li { position: relative; display: grid; justify-items: center; gap: var(--space-half); min-width: 0; padding: var(--space-2) var(--space-1); border-radius: var(--radius-stone); font-size: var(--text-13); }
+.lc-podium li.is-own { background: var(--ivory); }
+.lc-podium-picture { position: relative; display: block; width: 96px; height: 84px; margin-bottom: var(--space-1); }
+.lc-podium-picture > img { position: absolute; left: 2px; top: 2px; width: 46px; height: auto; border-radius: 3px; transform: rotate(-9deg); }
+.lc-podium-picture > .ui-avatar { position: absolute; right: 0; bottom: 0; }
+.lc-podium-place { display: inline-flex; align-items: center; gap: var(--space-1); color: var(--text-soft); }
+.lc-podium .lc-player-name { max-width: 100%; font-size: var(--text-15); font-weight: var(--weight-key); text-align: center; }
+
+.lc-rows { display: flex; flex-direction: column; min-height: 0; }
 .lc-row {
   position: relative;
   display: grid;
-  grid-template-columns: 88px minmax(0, 1fr) 150px 84px 112px 84px;
-  column-gap: 8px;
+  grid-template: 'pos face name rp' auto 'pos face league rp' auto / 36px 40px minmax(0, 1fr) auto;
+  align-content: center;
   align-items: center;
-  min-height: 46px;
-  padding: 0 16px;
-  border-bottom: 1px solid var(--lc-hair-soft);
-  color: var(--ink-mid);
+  column-gap: var(--space-3);
+  height: 56px;
 }
-.lc-row--head { flex: none; min-height: 34px; border-bottom-color: var(--ivory-16); color: var(--ink-muted); font-size: var(--text-12); font-weight: 500; }
+.lc-row--head { grid-template: 'pos name rp' auto / 36px minmax(0, 1fr) auto; flex: none; height: 32px; color: var(--text-soft); font-size: var(--text-13); }
+.lc-row--head .lc-player { font-size: inherit; font-weight: inherit; }
+.lc-row--head .lc-league { display: none; }
+.lc-col-pos { grid-area: pos; display: grid; justify-items: start; gap: var(--space-half); }
+.lc-place { font-family: var(--font-display); font-size: var(--text-17); font-weight: var(--weight-display); line-height: var(--leading-flat); }
+.lc-row > .ui-avatar { grid-area: face; }
+.lc-player { grid-area: name; display: flex; align-items: center; gap: var(--space-2); min-width: 0; }
+.lc-player-name { overflow: hidden; font-size: var(--text-15); font-weight: var(--weight-key); text-overflow: ellipsis; white-space: nowrap; }
+.lc-league { grid-area: league; color: var(--text-soft); font-size: var(--text-13); }
+.lc-col-num { text-align: right; font-size: var(--text-13); }
+.lc-col-rp { grid-area: rp; font-size: var(--text-15); font-weight: var(--weight-key); }
+.lc-row--head .lc-col-rp { font-size: inherit; font-weight: inherit; }
+.lc-col-hands,
+.lc-col-bb { display: none; }
+.lc-col-bb.is-pos { color: var(--mark-good); }
+.lc-col-bb.is-neg { color: var(--mark-bad); }
+/* Places gained or lost since yesterday */
+.lc-move { display: inline-flex; align-items: center; font-size: var(--text-13); font-weight: var(--weight-strong); line-height: var(--leading-flat); }
+.lc-move.is-up { color: var(--mark-good); }
+.lc-move.is-down { color: var(--mark-bad); }
+.lc-col-pos .lc-move { margin-left: calc(-1 * var(--space-half)); font-size: var(--text-11); }
+
+/* The stone of the own line reaches 12px past the others on both sides. */
+.lc-board .lc-rows { margin-inline: calc(-1 * var(--space-3)); }
+.lc-row--head,
+.lc-board-scroll > .lc-row { margin-inline: var(--space-3); }
 .lc-board-scroll {
   min-height: 0;
+  padding-bottom: calc(var(--space-4) + env(safe-area-inset-bottom, 0px));
   overflow-y: auto;
   overscroll-behavior: contain;
   scrollbar-width: none;
-  padding-bottom: 40px;
-  -webkit-mask-image: linear-gradient(180deg, transparent 0, #000 12px, #000 calc(100% - 40px), transparent 100%);
-  mask-image: linear-gradient(180deg, transparent 0, #000 12px, #000 calc(100% - 40px), transparent 100%);
+  -webkit-mask-image: linear-gradient(180deg, transparent 0, #000 var(--space-3));
+  mask-image: linear-gradient(180deg, transparent 0, #000 var(--space-3));
 }
 .lc-board-scroll::-webkit-scrollbar { display: none; }
-.lc-board-scroll:focus-visible { outline: 2px solid var(--lc-line); outline-offset: -2px; }
-.lc-row .lc-num { font-size: var(--text-13); }
-.lc-row .lc-col-pos { display: inline-flex; align-items: center; gap: 6px; color: var(--ink-muted); }
-.lc-place { min-width: 26px; }
-/* Places gained or lost since yesterday: a small mark and the number, quiet beside the place itself. */
-.lc-row .lc-move { display: inline-flex; align-items: center; gap: 4px; font-size: var(--text-11); }
-.lc-move::before { content: ''; width: 6px; height: 4px; background: currentColor; clip-path: polygon(50% 0, 100% 100%, 0 100%); }
-.lc-move.is-up { color: var(--rank-up); }
-.lc-move.is-down { color: var(--rank-down); }
-.lc-move.is-down::before { clip-path: polygon(0 0, 100% 0, 50% 100%); }
-.lc-row .lc-col-num { text-align: right; }
-.lc-crown { display: inline-flex; color: var(--rank-gold); vertical-align: -2px; }
-.lc-player { display: inline-flex; align-items: baseline; gap: 10px; min-width: 0; font-weight: 600; color: var(--ink-soft); }
-.lc-player-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.lc-you { font-size: var(--text-11); font-weight: 500; color: var(--hinoki-72); }
-.lc-league { display: inline-flex; align-items: center; gap: 8px; }
-/* Own row: a 2px washi stroke on the left and brighter type. No box, no fill. */
-.lc-row.is-you { color: var(--washi-bright); box-shadow: inset 2px 0 0 var(--lc-washi); }
-.lc-row.is-you .lc-player,
-.lc-row.is-you .lc-col-pos { color: var(--washi-bright); }
+.lc-board-scroll:focus-visible { outline: 3px solid var(--focus); outline-offset: -3px; }
+.lc-own { position: sticky; z-index: 1; top: var(--space-3); bottom: 0; }
+/* Its place lies further down: it waits at the lower edge, and the lines dissolve before they reach it. */
+.lc-own.is-pinned { padding: var(--space-6) 0 calc(var(--space-4) + env(safe-area-inset-bottom, 0px)); margin-top: calc(-1 * var(--space-6)); background: linear-gradient(0deg, var(--ground) 60%, transparent); }
+.lc-own-stone { padding-inline: var(--space-3); border-radius: var(--radius-stone); background: var(--ivory); }
+
+@media (min-width: 640px) {
+  .lc-row { grid-template: 'pos face name league hands bb rp' auto / 48px 40px minmax(0, 1fr) 72px 64px 80px 56px; }
+  .lc-row--head { grid-template: 'pos name league hands bb rp' auto / 48px minmax(0, 1fr) 72px 64px 80px 56px; }
+  .lc-row--head .lc-league { display: block; }
+  .lc-col-hands { grid-area: hands; display: block; }
+  .lc-col-bb { grid-area: bb; display: block; }
+}
+/* Side by side where there is width, or no height for both */
+@media (min-width: 1024px), (max-height: 520px) {
+  .lc-board { display: grid; grid-template: minmax(0, 1fr) / minmax(260px, 340px) minmax(0, 1fr); gap: calc(2 * var(--space-8)); }
+  .lc-board-side { height: 100%; overflow-y: auto; scrollbar-width: none; }
+  .lc-board-side::-webkit-scrollbar { display: none; }
+}
+@media (max-height: 520px) {
+  .lc-board { gap: var(--space-8); }
+  .lc-board-side { gap: var(--space-3); }
+}
 
 /* --- shop: four open display compartments, divided only by vertical hairlines, staged from real game assets --- */
 .lc-shop { width: min(960px, 100%); overflow-y: auto; scrollbar-width: none; }
@@ -162,43 +213,3 @@
 .lc-fach-price img { display: block; }
 .lc-fach-status { font-size: var(--text-12); color: var(--ink-secondary); }
 
-@media (max-width: 900px) {
-  .lc-main { padding-bottom: max(16px, env(safe-area-inset-bottom, 0px)); place-items: start center; }
-  .lc-sheet-head { flex-direction: column; align-items: stretch; padding-bottom: 18px; }
-  .lc-sheet-title { font-size: 26px; }
-  .lc-standing { min-width: 0; }
-  .lc-wallet { flex-direction: row; align-items: baseline; justify-content: space-between; text-align: left; }
-  .lc-row { grid-template-columns: 76px minmax(0, 1fr) 104px 64px 84px 56px; padding: 0 10px; }
-  .lc-board-line { justify-content: space-between; }
-  /* Phone: the four compartments become four open rows under each other (exhibit left, type right). */
-  .lc-vitrine { grid-template-columns: minmax(0, 1fr); }
-  .lc-fach { flex-direction: row; align-items: center; border-left: 0; border-bottom: 1px solid var(--lc-hair); }
-  .lc-fach::before { top: 0; bottom: 0; right: auto; width: 2px; height: auto; transform: scaleY(0); transform-origin: center; }
-  .lc-fach.is-open::before { transform: scaleY(1); }
-  .lc-exhibit { flex: none; width: 132px; height: 116px; }
-  .lc-exhibit-chips { --s: 1.5px; }
-  .lc-fach-text { flex: 1 1 auto; min-width: 0; padding: 0 4px 0 12px; }
-}
-/* Rangliste and Shop on phones and low windows: the table picture steps out, so no ghost of it stands behind a
-   heading or a row; the lit floor stays. The sheet starts right under the measured top line. */
-@media (max-width: 900px), (max-height: 520px) {
-  .lc-stage.is-dimmed .lc-plane { opacity: 0; }
-  .lc-main { padding-top: calc(var(--lobby-top, 94px) + 14px + env(safe-area-inset-top, 0px)); }
-}
-@media (max-height: 520px) and (orientation: landscape) {
-  /* Low landscape: heading and standing share one line, so the rows get the height. */
-  .lc-main {
-    padding-top: calc(var(--lobby-top, 48px) + 8px);
-    padding-bottom: max(8px, env(safe-area-inset-bottom, 0px));
-  }
-  .lc-sheet-head { flex-direction: row; align-items: flex-end; padding-bottom: 10px; }
-  .lc-sheet-heading { gap: 4px; }
-  .lc-sheet-title { font-size: var(--text-22); }
-  .lc-standing { flex: 0 1 300px; }
-  .lc-wallet { flex-direction: column; align-items: flex-end; text-align: right; }
-  .lc-row { min-height: 44px; }
-}
-@media (max-width: 640px) {
-  .lc-row { grid-template-columns: 56px minmax(0, 1fr) 76px 40px; padding: 0 6px; }
-  .lc-row .lc-col-bb, .lc-row .lc-col-hands { display: none; }
-}
