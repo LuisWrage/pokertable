@@ -16,7 +16,7 @@ interface Look {
   icon?: IconName;
   /** A number below the word and larger than it ("Call" and "50"). */
   amount?: ReactNode;
-  /** The word in Hepta Slab: Fold, Check, Call, Raise. */
+  /** The word in Hepta Slab: Fold, Check, Call, Raise. The large yellow button always speaks in it. */
   display?: boolean;
   /** Old class names that code and checks look for. */
   className?: string;
@@ -33,7 +33,8 @@ const stay = (e: MouseEvent) => e.preventDefault();
  * does not move. With `href` it is a link that looks the same.
  */
 export default function Button({ kind = 'side', size = 'm', wide, loading, icon, amount, display, className, children, ...rest }: AsButton | AsLink) {
-  const look = [className, 'ui-btn', `is-${kind}`, `is-${size}`, wide && 'is-wide', loading && 'is-loading', display && 'is-display', icon && 'has-icon', amount !== undefined && 'has-amount']
+  const hepta = display || (kind === 'main' && size === 'l');
+  const look = [className, 'ui-btn', `is-${kind}`, `is-${size}`, wide && 'is-wide', loading && 'is-loading', hepta && 'is-display', icon && 'has-icon', amount !== undefined && 'has-amount']
     .filter(Boolean)
     .join(' ');
   const lid = (

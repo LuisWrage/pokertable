@@ -17,6 +17,14 @@ describe('components of the interface', () => {
     expect(html).toContain('Beitreten');
   });
 
+  it('the large yellow button speaks in Hepta, every other one only where it is asked to', () => {
+    const look = (props: Partial<Parameters<typeof Button>[0]>) => renderToStaticMarkup(createElement(Button, { children: 'Los', ...props } as Parameters<typeof Button>[0]));
+    expect(look({ kind: 'main', size: 'l' })).toContain('is-display');
+    expect(look({ kind: 'main' })).not.toContain('is-display');
+    expect(look({ kind: 'quiet', size: 'l' })).not.toContain('is-display');
+    expect(look({ kind: 'quiet', size: 'l', display: true })).toContain('is-display');
+  });
+
   it('a button with an address is a link', () => {
     expect(renderToStaticMarkup(Button({ href: '/?table=CLUB-1', children: 'Zum Tisch' }))).toMatch(/^<a href="\/\?table=CLUB-1" class="ui-btn is-side is-m">/);
   });

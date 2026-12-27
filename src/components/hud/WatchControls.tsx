@@ -40,7 +40,7 @@ export default function WatchControls({ state, busted, invited, connected, searc
           {asked ? 'Der Host sieht deine Anfrage und gibt dir Chips.' : 'Dein Stack ist leer. Kauf nach für die nächste Hand.'}
         </span>
         <div className="casual-watch-ways">
-          <Button kind="main" size="l" display amount={asked ? undefined : fmtInt(startingStack)} data-qa="casual-rebuy" disabled={!connected || asked} onClick={onRebuy}>
+          <Button kind="main" size="l" amount={asked ? undefined : fmtInt(startingStack)} data-qa="casual-rebuy" disabled={!connected || asked} onClick={onRebuy}>
             {asked ? 'Angefragt' : asksHost ? 'Anfragen' : 'Nachkaufen'}
           </Button>
           <Button kind="quiet" size="l" display data-qa="casual-stand" onClick={onStandUp}>
@@ -58,7 +58,7 @@ export default function WatchControls({ state, busted, invited, connected, searc
         {search.error || (invited && empty ? 'Dein Tisch ist offen. Setz dich, dann geht es los.' : 'Du schaust zu.')}
       </span>
       <div className="casual-watch-ways">
-        <Button kind="main" size="l" display amount={fmtInt(startingStack)} data-qa="casual-play" disabled={search.searching || !connected} onClick={onPlay}>
+        <Button kind="main" size="l" amount={fmtInt(startingStack)} data-qa="casual-play" disabled={search.searching || !connected} onClick={onPlay}>
           Mitspielen
         </Button>
         {invited ? (

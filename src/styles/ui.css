@@ -233,6 +233,9 @@
 .ui-cell.is-off .ui-cell-label { text-decoration: line-through; text-decoration-thickness: 2px; }
 .ui-cell:is(:focus-visible, [data-state='focus']) { z-index: 1; outline: 3px solid var(--focus); outline-offset: 2px; }
 .ui-choice.is-s .ui-cell { min-height: 32px; font-size: var(--text-13); }
+@media (pointer: coarse) {
+  .ui-choice.is-s .ui-cell { min-height: calc(var(--tap) - 2 * var(--space-1)); }
+}
 .ui-choice-why { margin: var(--space-2) 0 0; color: var(--text-soft); font-size: var(--text-13); }
 .ui-choice-why:empty { margin: 0; }
 
@@ -443,6 +446,8 @@
 .ui-drawer-body { display: flex; flex: 1 1 auto; flex-direction: column; gap: var(--space-8); min-height: 0; padding: var(--space-2) var(--space-6) var(--space-8); overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: var(--line) transparent; }
 .ui-drawer-foot { flex: none; padding: var(--space-3) var(--space-6) var(--space-5); }
 .ui-drawer.is-sheet {
+  /* On a tablet the sheet is as wide as the screen, what is to read in it is not. */
+  --beside: max(var(--space-4), (100vw - var(--read-w)) / 2);
   top: auto;
   left: 0;
   width: 100%;
@@ -450,9 +455,9 @@
   padding: 0 0 env(safe-area-inset-bottom, 0px);
   border-radius: var(--radius-sheet) var(--radius-sheet) 0 0;
 }
-.ui-drawer.is-sheet .ui-drawer-head { padding: 0 var(--space-1) var(--space-2) var(--space-4); }
-.ui-drawer.is-sheet .ui-drawer-body { padding: var(--space-2) var(--space-4) var(--space-6); }
-.ui-drawer.is-sheet .ui-drawer-foot { padding: var(--space-3) var(--space-4) var(--space-4); }
+.ui-drawer.is-sheet .ui-drawer-head { padding: 0 calc(var(--beside) - var(--space-3)) var(--space-2) var(--beside); }
+.ui-drawer.is-sheet .ui-drawer-body { padding: var(--space-2) var(--beside) var(--space-6); }
+.ui-drawer.is-sheet .ui-drawer-foot { padding: var(--space-3) var(--beside) var(--space-4); }
 /* The grip: the sheet can be pulled down by it. */
 .ui-drawer-grip { display: grid; place-items: center; flex: none; height: 24px; cursor: grab; touch-action: none; }
 .ui-drawer-grip::before { content: ''; width: 40px; height: 4px; border-radius: var(--radius-round); background: var(--mist-dim); }

@@ -1,4 +1,5 @@
 import { useRef, type ReactNode } from 'react';
+import { createPortal } from 'react-dom';
 import { AnimatePresence, motion } from 'framer-motion';
 import { useDialog } from '../../hooks/useDialog';
 import { useReducedMotion } from '../../hooks/useReducedMotion';
@@ -23,12 +24,15 @@ interface Props {
   qa?: string;
 }
 
-/** One question with the floor darkened behind it: at the bottom of a phone, where the thumb is, else in the middle. */
+/**
+ * One question with the floor darkened behind it: at the bottom of a phone, where the thumb is, else in the middle.
+ * It hangs on the body, so nothing it is asked from can clip it or lie over it.
+ */
 export default function Dialog({ open, title, children, actions, onClose, closable, onTop, className, qa }: Props) {
   const panel = useRef<HTMLElement>(null);
   const calm = useReducedMotion();
   useDialog(panel, open, onClose);
-  return (
+  return createPortal(
     <AnimatePresence>
       {open && (
         <motion.div
@@ -50,6 +54,7 @@ export default function Dialog({ open, title, children, actions, onClose, closab
           </motion.div>
         </motion.div>
       )}
-    </AnimatePresence>
+    </AnimatePresence>,
+    document.body,
   );
 }

@@ -364,7 +364,7 @@ export default function RoomShell({ roomCode, inviteKey, navigate }: Props) {
   const croupierSwitch = me && <KyotoSwitchRow checked={croupierOn} onChange={progress.switchOn} label={CROUPIER_NAME} note="Der kleine Croupier erklärt dir das Spiel" />;
   const cardColors = (
     <div className="kd-card" data-qa="card-colors">
-      <p className="kd-card-title">Kartenfarben</p>
+      <p className="ui-subheading">Kartenfarben</p>
       <SuitColorChoice />
     </div>
   );

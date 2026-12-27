@@ -40,8 +40,12 @@
 .replay-picks img { width: 36px; height: 36px; object-fit: contain; }
 .replay-row { display: flex; align-items: center; gap: var(--space-2); }
 .replay-row .ui-btn { flex: 1 1 auto; }
-.replay-choices { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: var(--space-2); }
+/* Equally wide, unless one word needs more room than its half. */
+.replay-choices { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(max-content, 1fr); gap: var(--space-2); }
 .replay-choices .ui-btn { --pad: var(--space-2); }
+@media (max-width: 379px) {
+  .replay-choices .ui-btn.is-l.is-main:not(.has-amount) { font-size: var(--text-17); }
+}
 /* The stickers friends have left, and how many */
 .replay-stickers { display: flex; align-items: center; justify-content: center; gap: var(--space-1); width: auto; min-width: var(--tap); padding: 0 var(--space-2); color: var(--text-soft); font-size: var(--text-13); font-weight: var(--weight-strong); }
 .replay-stickers img { width: 28px; height: 28px; object-fit: contain; }
@@ -59,7 +63,9 @@
 .kyoto-col .replay-picks { grid-template-columns: repeat(4, 1fr); }
 .kyoto-col .replay-row { flex-wrap: wrap; justify-content: space-between; }
 .kyoto-col .replay-row .ui-btn { --pad: var(--space-2); display: grid; flex: 1 1 100%; }
-.kyoto-col .replay-choices { grid-auto-flow: row; }
+.kyoto-col .replay-choices { grid-auto-flow: row; grid-auto-columns: minmax(0, 1fr); }
+/* The column is narrow: two words of the yellow button stand below each other. */
+.kyoto-col :is(.replay-row, .replay-choices) .ui-btn.is-l.is-main { font-size: var(--text-17); line-height: var(--leading-title); text-align: center; text-wrap: balance; white-space: normal; }
 
 @media (hover: hover) {
   .replay-picks button:hover { background: var(--wash); }

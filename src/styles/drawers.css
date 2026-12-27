@@ -11,9 +11,8 @@
 .kd-hint + .ui-btn { margin-top: var(--space-1); }
 .kd-hint.is-error { color: var(--mark-bad); font-weight: var(--weight-strong); }
 
-/* A setting with pictures: its name stands above them like the word beside a switch. */
-.kd-card { display: grid; gap: var(--space-2); padding: var(--space-2) 0; }
-.kd-card-title { margin: 0; color: var(--text); font-size: var(--text-15); font-weight: var(--weight-strong); line-height: var(--leading-title); }
+/* A setting with pictures: its heading stands above them. */
+.kd-card { display: grid; gap: var(--space-2); padding: var(--space-4) 0 var(--space-2); }
 
 /* ---------- Abrechnung: a name, what lies in front of it, what came of it ---------- */
 /* The rows reach a little further out, so that the words of the own stone stand in line with the others. */

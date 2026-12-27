@@ -4,7 +4,10 @@ import '@fontsource-variable/instrument-sans/standard.css';
 import { useState, type CSSProperties, type ReactNode } from 'react';
 import { createRoot } from 'react-dom/client';
 import '../src/styles/index.css';
+import { fmtInt } from '../shared/utils/format';
 import Drawer from '../src/components/common/Drawer';
+import type { Preset } from '../src/components/common/game';
+import QuickSizes from '../src/components/hud/QuickSizes';
 import Qty from '../src/components/lobby/Qty';
 import Avatar from '../src/components/ui/Avatar';
 import Button, { type ButtonKind } from '../src/components/ui/Button';
@@ -53,6 +56,12 @@ const KINDS: Array<[ButtonKind, string, string, IconName]> = [
   ['text', 'Text', 'Regeln ansehen', 'info'],
 ];
 
+const BETS: Preset[] = [
+  { id: 'p0.5', label: '½ Pot', amount: null, off: 'zu klein' },
+  { id: 'p0.75', label: '¾ Pot', amount: 150 },
+  { id: 'pot', label: 'Pot', amount: 200 },
+  { id: 'allin', label: 'All-In', amount: 1340 },
+];
 const PLAYERS = [2, 3, 4, 5, 6, 7, 8, 9].map((n) => ({ value: n, label: String(n) }));
 const TABS = [
   { value: 'casual', label: 'Casual' },
@@ -86,6 +95,7 @@ function Parts() {
   const [name, setName] = useState('Luzie');
   const [code, setCode] = useState('QA23');
   const [fold, setFold] = useState(true);
+  const [size, setSize] = useState(150);
   return (
     <>
       <Part title="Knopf">
@@ -111,24 +121,25 @@ function Parts() {
               <Sample name="klein, lädt"><Button size="s" loading>Zuschauen</Button></Sample>
               <Sample name="normal"><Button>Zuschauen</Button></Sample>
               <Sample name="groß"><Button size="l">Zuschauen</Button></Sample>
-              <Sample name="Schnellwahl"><Button kind="quiet" amount="65">½ Pot</Button></Sample>
-              <Sample name="Schnellwahl"><Button kind="quiet" amount="45">⅓ Pot</Button></Sample>
-              <Sample name="Schnellwahl"><Button kind="quiet" amount="95">¾ Pot</Button></Sample>
+              <Sample name="groß und gelb, in Hepta"><Button kind="main" size="l">Tisch öffnen</Button></Sample>
             </div>
           </div>
         </div>
       </Part>
 
       <div className="two">
-        <Part title="Aktionen am Tisch" note="Gleich breit, gleich hoch, immer am selben Fleck.">
+        <Part title="Aktionen am Tisch" note="Gleich breit, gleich hoch, immer am selben Fleck. Gewählt ist ein Betrag, also ist der Raise gelb und nennt ihn.">
+          <div style={{ maxWidth: 420 }}>
+            <QuickSizes presets={BETS} value={size} fmt={fmtInt} onPick={setSize} />
+          </div>
           <div className="ui-actions" style={{ maxWidth: 420, gap: 8 }}>
             <Button kind="quiet" size="l" display>Fold</Button>
-            <Button kind="main" size="l" display amount="50">Call</Button>
-            <Button size="l" display>Raise</Button>
+            <Button size="l" display amount="50">Call</Button>
+            <Button kind="main" size="l" amount={fmtInt(size)}>Raise</Button>
           </div>
           <div className="ui-actions" style={{ maxWidth: 420, gap: 8 }}>
             <Toggle on={fold} onChange={setFold}>Check oder Fold</Toggle>
-            <Toggle on={false} onChange={() => {}}>Check</Toggle>
+            <Toggle on={false} onChange={() => {}}>Auto-Check</Toggle>
           </div>
         </Part>
         <Part title="Werkzeug" note="Zeichen ohne Fläche, 44 groß.">
