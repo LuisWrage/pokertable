@@ -48,7 +48,7 @@ Judge looks only by screenshots (`scripts/qa/gallery.mjs`), never by reading the
 - The next hand is dealt when the old cards have left (`dealLeadS`). The hand strength names a card only when its face shows.
 - Shown cards are thrown onto the felt (`TableShowCards`), never turned over at the stool. A shown hand never lies on another hand, the board, the pot line or the wood (`scripts/qa/shown-hands.mjs`). The own one lands on the free cloth beside the own stool, as large as the number of players allows: at least a board card, always larger than the others.
 - On the wide table the own cards are at least 1.25 times a board card and lie left of the middle, puck and own chips right of them (`tests/tableChipGeometry.test.ts`).
-- The puck lies at its stool. When a shown hand needs the place, it moves to the nearest free cloth (`utils/puckSpot.ts`).
+- The puck lies at its stool. When a shown hand or three own cards need the place, it moves to the nearest free cloth (`utils/puckSpot.ts`).
 - With side pots the pot line counts them: "3 Pots 1.250". On a phone on its side the word gives way to a long number.
 - A swipe folds only past 48px on a real release, never on `pointercancel` (`scripts/qa/swipe-fold.mjs`).
 

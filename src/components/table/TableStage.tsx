@@ -121,9 +121,12 @@ interface TableStageProps {
   onRevealBoard?: () => void;
 }
 
-/** Room a stool, a stack (with the "+N" rising from it), an opponent's pair and the dealer puck take up, in cqw. */
+/** Room a stool, a stack (with the "+N" rising from it), an opponent's pair, a bet with its amount, the pot and the dealer puck take up, in cqw. */
 const STOOL_D = 7;
 const STACK_BOX = { w: 6, h: 6, up: 1.8 };
+const OWN_STACK_BOX = { w: 9, h: 5 };
+const BET_BOX = { w: 10.3, h: 3, right: 3.35 };
+const POT_BOX = { w: 14.4, h: 4.6 };
 const PAIR_BOX = { w: 5.6, h: 4.8 };
 const PUCK_D = 2.4;
 /** A card is this much higher than wide; the tilt of a landed pair adds a little. */
@@ -281,16 +284,26 @@ export default function TableStage({
   /** A hand that has been thrown onto the cloth. */
   const shownBox = ({ showCards: at, betChips }: SlotLayout) => cqwBox(at ?? betChips, (at?.fan ?? 3.3) + (at?.w ?? 3.78), (at?.w ?? 3.78) * CARD_RATIO + TILT_AIR);
   const shownHands = seated.flatMap(({ slot, open }) => (open ? [shownBox(slot)] : []));
+  /** Three own cards reach further than a pair, most of all on a small stage, where a finger has to tell them apart. */
+  const threeStep = heroThreeStep(stageRef.current?.clientWidth);
+  const ownThree = heroSlot && threeCards?.gone === null
+    ? [cqwBox(heroSlot.cards, HOLE_GEOMETRY.hero.width + 2 * threeStep + TILT_AIR, HOLE_GEOMETRY.hero.width * CARD_RATIO + TILT_AIR)] : [];
   let puckAt = state.seats[state.dealerSeatIndex] ? dealerSlot?.dealerButton : undefined;
-  if (puckAt && shownHands.length > 0) {
+  if (puckAt && shownHands.length + ownThree.length > 0) {
     const inHand = seated.filter(({ s }) => s.seatIndex !== mySeatIndex && s.hasCards && s.status !== 'folded' && !tabledCardMask(s, state.street).every(Boolean));
     const spot = puckSpot(
       { x: puckAt.x, y: (puckAt.y * STAGE_H_CQW) / 100 },
       PUCK_D,
       [
         ...shownHands,
+        ...ownThree,
         ...inHand.map(({ slot }) => cqwBox(slot.cards, PAIR_BOX.w, PAIR_BOX.h)),
-        ...seated.flatMap(({ slot }) => [cqwBox(slot.stackChips, STACK_BOX.w, STACK_BOX.h), cqwBox(slot.stool, STOOL_D, STOOL_D)]),
+        ...seated.flatMap(({ s, slot }) => {
+          const stack = s.seatIndex === mySeatIndex ? OWN_STACK_BOX : STACK_BOX;
+          return [cqwBox(slot.stackChips, stack.w, stack.h), cqwBox(slot.stool, STOOL_D, STOOL_D)];
+        }),
+        ...seated.flatMap(({ s, slot: { betChips } }) => (s.currentBet > 0 ? [boxAt(betChips.x + BET_BOX.right, (betChips.y * STAGE_H_CQW) / 100, BET_BOX.w, BET_BOX.h)] : [])),
+        ...(state.potTotal > 0 ? [cqwBox(center.potPlaque, POT_BOX.w, POT_BOX.h, 1)] : []),
         boxAt(BOARD_CQW.cx, BOARD_CQW.cy, 5 * BOARD_CQW.cardW + 4 * BOARD_CQW.gap, BOARD_CQW.cardW * CARD_RATIO),
       ],
       (at) => onCloth(at, PUCK_D / 2),
@@ -393,7 +406,7 @@ export default function TableStage({
             {/* Hole cards (hero in front of the stool, opponents behind it) */}
             <div className={`pt-at ${isMe ? 'kyoto-z-hero-cards' : mask.some(Boolean) ? 'kyoto-z-shown' : 'kyoto-z-cards'}`} style={at(slot.cards)} data-cards-seat={isMe ? undefined : seat.seatIndex}>
               {isMe && threeCards ? (
-                <ThreeCards hand={threeCards} seat={seat} handId={state.handId} width={geo.width} step={heroThreeStep(stageRef.current?.clientWidth)} pairStep={geo.fan} dealFrom={dealFrom} deckScale={0.7} order={slotFor(seat.seatIndex, hero, n)} dealLead={dealLead} />
+                <ThreeCards hand={threeCards} seat={seat} handId={state.handId} width={geo.width} step={threeStep} pairStep={geo.fan} dealFrom={dealFrom} deckScale={0.7} order={slotFor(seat.seatIndex, hero, n)} dealLead={dealLead} />
               ) : (
               <HoleCards
                 seat={seat}

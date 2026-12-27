@@ -26,6 +26,9 @@ interface Props {
   dealLead: number;
 }
 
+/** Three cards reach under the pot, so they lie this much (cqw) lower than the pair and its number stays whole. */
+const LOWER = 0.5;
+
 const pose = (x: number, y: number, scale: number, rotate: number, turn = 0): string =>
   `translate(${x}cqw, ${y}cqw) scale(${scale}) rotate(${rotate}deg) rotateY(${turn}deg)`;
 
@@ -51,7 +54,7 @@ export default function ThreeCards({ hand, seat, handId, width, step, pairStep, 
           const place = gone === null ? 0 : i < gone ? -0.5 : 0.5;
           const target =
             gone === null
-              ? pose((i - 1) * step, i === 1 ? -0.02 * width : 0, 1, (i - 1) * 4)
+              ? pose((i - 1) * step, LOWER + (i === 1 ? -0.02 * width : 0), 1, (i - 1) * 4)
               : i === gone
                 ? pose((i - 1) * step * 0.6, -width * 1.1, 0.6, 10, reduce ? 0 : 180)
                 : pose(place * pairStep, 0, 1, place * 5);
