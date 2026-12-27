@@ -139,7 +139,7 @@ gab es in den alten Bildern auch.
 | 2H-6 | niedrig | Ebenen (`z-index`) standen als lose Zahlen in mehreren Dateien. | – | Zwei Listen, der Test hält sie fest. | behoben |
 | 2H-7 | niedrig | G-18: `lobbyCraft.css` 1.431 Zeilen, `hud.css` 953, `portrait.css` 749, Atelier 730, Handy-Tisch 720, `RoomShell.tsx` 702. | – | Entlang der vorhandenen Abschnitte geteilt. Das gebaute CSS ist Byte für Byte dasselbe. Größte Datei jetzt 679 Zeilen (`seats.css`). | behoben |
 | 2H-8 | niedrig | 35 Kreise zwischen Dateien, 18 doppelte Stellen (0,64 %), 10-mal `as unknown as`. | Kreise bestehen nur aus Typen; Zuweisungen stehen an der Grenze zu Cloudflare und zu Browser-Schnittstellen. | – | Fehlalarm |
-| 2H-9 | niedrig | Tests, die Quelltext lesen (`designTokens`, `tableSkin`, `cosmeticsLoadout`, `tableEdgeGlow`). | Drei vergleichen fertige Bilder oder Zeiten mit den Zahlen im Code, einer ist die Regel für Farben und Ebenen. | – | bleibt, sinnvoll |
+| 2H-9 | niedrig | Tests, die Quelltext lesen (`designTokens`, `tableSkin`, `cosmeticsLoadout`, `tableEdgeGlow`). | Drei vergleichen fertige Bilder oder Zeiten mit den Zahlen im Code, einer ist die Regel für Farben und Ebenen. | – | bleibt, sinnvoll; `tableEdgeGlow` ist mit dem Randlicht im neuen Look entfallen (27.12.) |
 | 2H-10 | niedrig | Unbenutzte CSS-Klassen und Bilder gesucht. | – | Keine gefunden; die sechs Verdachtsfälle werden aus Wortteilen zusammengesetzt. | Fehlalarm |
 
 ### I. Wörter

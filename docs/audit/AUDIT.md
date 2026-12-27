@@ -233,7 +233,7 @@ Beurteilt nur anhand von Bildern: 24 Bildschirme in 16 Größen (`scripts/qa/gal
 | G-11 | niedrig | Doppelte Logik: zwei `format.ts`, fünf Stellen für Zufallscodes, mehrere Einzelbauten für Dialog-Verhalten und Serveranfragen. | Je eine Stelle. | behoben |
 | G-12 | niedrig | Falsche Kommentare: `worker/index.ts:24`, `worker/accounts.ts:35`, `wrangler.ledger-local.jsonc:5`, `wrangler.matchmaking-local.jsonc:2`, `wrangler.jsonc`, `design-tokens.css:5`, `pokerTable.ts:142`. | Berichtigen. | behoben |
 | G-13 | niedrig | README, CLAUDE.md, Agenten- und Befehlsdateien beschreiben ein früheres Projekt; 20 Übergabe-Dokumente und 90 Bilder in `docs/`. | Neu schreiben, Altes nach `docs/archiv/`. | behoben |
-| G-14 | niedrig | Vier Testdateien prüfen den Quelltext statt das Verhalten (`competitiveSummary`, `lobbyFullscreen`, `mobileLayout`, `tableEdgeGlow`). | Durch Verhaltensprüfung ersetzen. | behoben (`scripts/qa/look.mjs` misst die fertige Seite im Browser; 14 Prüfungen, die nur Zeichenketten in Dateien suchten, sind dafür weg) |
+| G-14 | niedrig | Vier Testdateien prüfen den Quelltext statt das Verhalten (`competitiveSummary`, `lobbyFullscreen`, `mobileLayout`, `tableEdgeGlow`). | Durch Verhaltensprüfung ersetzen. | behoben (`scripts/qa/look.mjs` misst die fertige Seite im Browser; 14 Prüfungen, die nur Zeichenketten in Dateien suchten, sind dafür weg). Stand 27.12.: Mit dem neuen Look gibt es das Randlicht nicht mehr, `tableEdgeGlow.test.ts` ist mit ihm gegangen. |
 | G-15 | niedrig | Mehrere Prüfskripte suchen Elemente, die es nicht mehr gibt (`fold-frames:69`, `overlays:55,62`, `perf:137`, `showdown:35`, `sticker:48`, `text-audit:13` …) und prüfen dort nichts. | Auf heutige Elemente umstellen. | behoben |
 | G-16 | niedrig | Die Regeln für 44 px hohe Tippflächen in der Competitive-Lobby wirkten nicht (Ursache von D-12). | Ein kaputter Block im Stylesheet verschluckte alles danach. | behoben |
 | G-17 | – | Geänderte Prüfungen, jede mit Grund: Tests, die nur Zeichenketten im Quelltext suchten (`lobbyFullscreen`, `competitiveSummary`, `mobileLayout`), messen jetzt in `scripts/qa/look.mjs` die fertige Seite; `winnerLine` hielt einen Grammatikfehler fest (H-9); vier Skripte suchten Karten über den englischen Vorlesetext und finden sie nun über ihre Bilddatei; `connection-state`, `showdown` und `session-state` warten lange genug, damit ein langsamer Rechner keinen Fehler vortäuscht. Kein Test wurde übersprungen. | – | erledigt |
@@ -299,7 +299,7 @@ Jede datierte Entscheidung aus `.claude/rules/kyoto-visual-lock.md`, geprüft am
 | 16.12. | Handy zeigt denselben Tisch wie der Desktop | hält teilweise: quer fehlte das Wort „Pot“, lange Beträge liefen aufs Holz (D-15, D-21) | hält, bis auf die Ausnahmen bei D-15 und D-21 | Bilder, `mobileLayout.test.ts` |
 | 16.12. | Sticker-Menü am Desktop: Klick auf den eigenen Namen, nie beim Darüberfahren | hält | hält | `stickerMenu.test.ts`, `sticker` |
 | 16.12. | Eine Rückseite je Modus; seit 21.12. mit der eigenen, ausgerüsteten Rückseite | hält | hält | `cardbacks` |
-| 16.12. | Licht am Bildrand schwillt weich an, nie hart | hält | hält | `tableEdgeGlow.test.ts` |
+| 16.12. | Licht am Bildrand schwillt weich an, nie hart | hält | hält | `tableEdgeGlow.test.ts`. Stand 27.12.: im neuen Look entfallen (`DESIGN.md` 1), der eigene Zug steht in der Uhr am Sitz und in der Zeit über den Tasten |
 | 16.12. | Schalter im einheitlichen Stil | hält | hält | Bilder von Menü und Host-Steuerung |
 | 16.12. | Menü, Abrechnung und Host-Steuerung als ruhige Seitenleiste | hält teilweise: „Zur Lobby“ schnitt Inhalt durch, Überschrift fehlte (D-42) | hält | Bilder, `overlays` |
 | 16.12. | Competitive-Lobby und Zusammenfassung ohne Kasten im Kasten | hält teilweise: „Weiter“ und „Platz nehmen“ außerhalb des Bildes, gesperrte Stufen ohne Text (D-1, D-2, D-45) | hält | `lobby-comp`, `lobby-match` |
@@ -325,8 +325,8 @@ Kein Test wurde gelockert oder übersprungen, um grün zu werden (Übersprungen-
 
 | Test | Was | Warum |
 | --- | --- | --- |
-| `lobbyFullscreen`, `competitiveSummary`, `mobileLayout`, `tableEdgeGlow` | 14 Prüfungen entfernt, die Quelltext als Text durchsuchten | Sie prüften, wie etwas geschrieben ist. Dieselben Regeln misst jetzt `scripts/qa/look.mjs` im Browser auf der fertigen Seite. |
-| `soundEngine`, `tableEdgeGlow` | 2 Prüfungen zum „Arbeitsmodus“ entfernt | Der Modus war toter Code, nichts konnte ihn einschalten. |
+| `lobbyFullscreen`, `competitiveSummary`, `mobileLayout`, `tableEdgeGlow` | 14 Prüfungen entfernt, die Quelltext als Text durchsuchten | Sie prüften, wie etwas geschrieben ist. Dieselben Regeln misst jetzt `scripts/qa/look.mjs` im Browser auf der fertigen Seite. Stand 27.12.: Mit dem neuen Look gibt es das Randlicht nicht mehr, `tableEdgeGlow.test.ts` ist mit ihm gegangen. |
+| `soundEngine`, `tableEdgeGlow` | 2 Prüfungen zum „Arbeitsmodus“ entfernt | Der Modus war toter Code, nichts konnte ihn einschalten. Stand 27.12.: Mit dem neuen Look gibt es das Randlicht nicht mehr, `tableEdgeGlow.test.ts` ist mit ihm gegangen. |
 | `matchClient` | „429“ und „nicht erreichbar“ neu geschrieben | Der alte Test hielt den Fehler C-13 fest (gescheiterte Suche setzt an einen leeren Tisch). |
 | `ledger*`, `workerOps`, `matchHttpBudget`, `publicCasualTable` | nur umbenannt | Sie hießen nach Arbeitsrunden (`review2f…`, `2e`, `2d`). |
 | `scripts/qa/lobby.mjs` | misst jede Tippfläche, nachdem sie ins Bild gescrollt ist, und nach oben und unten getrennt | Vorher zählte eine vom Bildrand angeschnittene Zeile als zu klein, und Zeilen unterhalb des Bildes wurden gar nicht geprüft. Die neue Messung fand im Shop einen Schalter mit nur 26 px Höhe und Zeilen, deren Knopf nur 18 px hoch war; beide sind jetzt mindestens 44 px. |
