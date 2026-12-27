@@ -14,13 +14,15 @@ import MobilePortraitTable from '../mobile/MobilePortraitTable';
 import type { StickerRowHandle } from '../mobile/MobileStickerRow';
 import TableStage from '../table/TableStage';
 import IconButton from '../ui/IconButton';
+import ClubMark from './ClubMark';
 
 interface Props {
   state: PublicTableState;
   /** The chair the hand is watched from, null: from outside. */
   seat: number | null;
-  /** Whoever watches sits in that chair themselves. */
-  own?: boolean;
+  /** Nothing is played: the table is laid for an evening. */
+  laid?: boolean;
+  onHome: () => void;
   /** Buttons beside the one for the sound. */
   corner?: ReactNode;
   /** Lies on the free cloth. */
@@ -37,7 +39,7 @@ const NONE: never[] = [];
 const nothing = () => undefined;
 
 /** The table without a player at it: a hand is played on it from the outside. */
-export default function ReplayTable({ state: played, seat, own: isOwn = false, corner: more, overlay, onInvite, dock, children }: Props) {
+export default function ReplayTable({ state: played, seat, laid = false, onHome, corner: more, overlay, onInvite, dock, children }: Props) {
   const reduced = useReducedMotion();
   const state = useStagedTableState(played, seat, !!reduced)!;
   const layout = useTableLayoutMode(state.config.maxSeats);
@@ -52,22 +54,26 @@ export default function ReplayTable({ state: played, seat, own: isOwn = false, c
     <LiveHandReadout key={state.handId} state={state} hole={cards} dealOrder={dealOrder(state.seats, state.dealerSeatIndex, own!.seatIndex)} dealLead={dealLead} />
   ) : null;
 
-  const blindsButton = <Blinds className="m-hud-blinds" smallBlind={state.config.smallBlind} bigBlind={state.config.bigBlind} showBB={showBB} onToggleBB={() => setShowBB((v) => !v)} />;
+  const mark = <ClubMark onHome={onHome} />;
+  const blindsButton = !laid && state.handId && <Blinds className="m-hud-blinds" smallBlind={state.config.smallBlind} bigBlind={state.config.bigBlind} showBB={showBB} onToggleBB={() => setShowBB((v) => !v)} />;
   const corner = (
     <nav className="replay-corner" aria-label="Diese Seite">
       <IconButton icon="sound" off={!soundOn} label={soundOn ? 'Ton ausschalten' : 'Ton einschalten'} onClick={toggleSound} />
       {more}
     </nav>
   );
-  const banner = <TurnBanner state={state} mySeatIndex={isOwn ? seat : null} lost={false} />;
+  const banner = <TurnBanner state={state} mySeatIndex={null} lost={false} />;
   const table = { state, mySeatIndex: seat, emojiEvents: NONE, emojiMuted: true, showBB, stickerOpen: false, onStickerOpenChange: nothing, overlay, onInvite };
 
   if (layout === 'portrait') {
     return (
-      <div className="m-room is-replay" data-layout="portrait" data-qa="replay" onPointerDown={() => soundEngine.unlock()}>
+      <div className={`m-room is-replay${laid ? ' is-laid' : ''}`} data-layout="portrait" data-qa="replay" onPointerDown={() => soundEngine.unlock()}>
         <div className="m-floor" aria-hidden />
         <header className="m-hud">
-          <div className="m-hud-left">{blindsButton}</div>
+          <div className="m-hud-left">
+            {mark}
+            {blindsButton}
+          </div>
           <div className="m-hud-mid">{banner}</div>
           <div className="m-hud-right">{corner}</div>
         </header>
@@ -81,10 +87,15 @@ export default function ReplayTable({ state: played, seat, own: isOwn = false, c
   }
   const column = layout !== 'desktop';
   return (
-    <div className={`hud-room is-replay${column ? ' is-column' : ''}${layout === 'landscape' ? ' is-mobile-landscape' : ''}`} data-layout={layout} data-qa="replay" onPointerDown={() => soundEngine.unlock()}>
+    <div className={`hud-room is-replay${laid ? ' is-laid' : ''}${column ? ' is-column' : ''}${layout === 'landscape' ? ' is-mobile-landscape' : ''}`} data-layout={layout} data-qa="replay" onPointerDown={() => soundEngine.unlock()}>
       <TableStage {...table} onStickerPick={nothing} stickerCooling={false} heroCaption={readout && <HeroMicroBar hand={readout} />} />
       <div className="kyoto-hud-head">
-        <div className="kyoto-hud-tl">{blindsButton}</div>
+        <div className="kyoto-hud-tl">
+          <div className="kyoto-hud-line">
+            {mark}
+            {blindsButton}
+          </div>
+        </div>
         {banner}
       </div>
       <div className="kyoto-hud-tr">{corner}</div>

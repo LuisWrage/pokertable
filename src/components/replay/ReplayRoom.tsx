@@ -49,6 +49,7 @@ export default function ReplayRoom({ hand, onChange, onGone, onPlay }: Props) {
     <ReplayTable
       state={player.state}
       seat={watchesFromSeat(hand.replay)}
+      onHome={onPlay}
       corner={
         <>
           {mayDelete && <IconButton icon="trash" label="Hand löschen" data-qa="replay-delete" onClick={() => setAsksDelete(true)} />}

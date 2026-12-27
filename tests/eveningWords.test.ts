@@ -23,8 +23,8 @@ describe('who comes', () => {
     expect(of(['Luis'], 'Luis')).toBe('Bisher bist nur du dabei.');
     expect(of(['Luis'], null)).toBe('Luis ist dabei.');
     expect(of(['Luis', 'Mara'], 'Mara')).toBe('Du und Luis sind dabei.');
-    expect(of(['A', 'B', 'C', 'D', 'E'], null)).toBe('A, B, C, D und E sind dabei.');
-    expect(of(['A', 'B', 'C', 'D', 'E', 'F'], null)).toBe('A, B, C, D und 2 weitere sind dabei.');
+    expect(of(['A', 'B', 'C'], null)).toBe('A, B und C sind dabei.');
+    expect(of(['A', 'B', 'C', 'D'], 'D')).toBe('Du, A und 2\u00a0weitere sind dabei.');
   });
   it('says when more come than the table has stools', () => {
     expect(of(['A', 'B', 'C'], null, 2)).toBe('A, B und C sind dabei. Der Tisch hat 2 Plätze.');

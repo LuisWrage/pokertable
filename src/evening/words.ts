@@ -14,7 +14,8 @@ export function whenText(startMs: number, now: number): string {
   return `${days === 0 ? 'Heute' : days === 1 ? 'Morgen' : long.format(startMs)}, ${clock.format(startMs)} Uhr`;
 }
 
-const MAX_NAMES = 4;
+/** Everybody stands at their stool as well: the sentence stays one line. */
+const MAX_NAMES = 2;
 
 export function comingText({ coming, seats }: Pick<PlannedEvening, 'coming' | 'seats'>, you: string | null): string {
   const others = coming.filter((n) => n !== you);
@@ -22,7 +23,7 @@ export function comingText({ coming, seats }: Pick<PlannedEvening, 'coming' | 's
   if (names.length === 0) return 'Noch hat niemand zugesagt.';
   if (you && names.length === 1) return 'Bisher bist nur du dabei.';
   const more = names.length - MAX_NAMES;
-  const list = more > 1 ? `${names.slice(0, MAX_NAMES).join(', ')} und ${more} weitere` : listNames(names);
+  const list = more > 1 ? `${names.slice(0, MAX_NAMES).join(', ')} und ${more}\u00a0weitere` : listNames(names);
   const line = `${list} ${names.length === 1 ? 'ist' : 'sind'} dabei.`;
   return names.length > seats ? `${line} Der Tisch hat ${seats} Plätze.` : line;
 }

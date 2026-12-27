@@ -10,7 +10,6 @@ import type { ReplayPlayer } from '../../replay/useReplay';
 import { askServer } from '../../utils/ownServer';
 import Button from '../ui/Button';
 import Icon from '../ui/Icon';
-import IconButton from '../ui/IconButton';
 import Nav from '../ui/Nav';
 
 interface Props {
@@ -27,7 +26,7 @@ interface Props {
 const MARKS: Record<ReplayFrame['mark'], string> = { preflop: 'Preflop', flop: 'Flop', turn: 'Turn', river: 'River', end: 'Ergebnis' };
 const CHOICES: Record<Choice, string> = { fold: 'Fold', check: 'Check', call: 'Call', bet: 'Bet', raise: 'Raise' };
 /** Stickers shown beside the button; the most frequent come first. */
-const SHOWN = 3;
+const SHOWN = 2;
 
 /** What happened, the way through the hand, the stickers of the friends and the way to an own game. */
 export default function ReplayDock({ hand, player, decision, choice, onChoose, onChange, onPlay }: Props) {
@@ -81,12 +80,22 @@ export default function ReplayDock({ hand, player, decision, choice, onChoose, o
         />
       )}
       <div className="replay-row">
-        <IconButton icon={player.over ? 'again' : player.playing ? 'pause' : 'play'} label={player.over ? 'Noch einmal' : player.playing ? 'Pause' : 'Weiter'} hint="none" data-qa="replay-toggle" onClick={player.toggle} />
-        <button type="button" className="replay-stickers ui-tool" aria-expanded={picks} data-qa="replay-stickers" aria-label={total ? `${total} Sticker, eigenen Sticker wählen` : 'Sticker dalassen'} onClick={() => setPicks((v) => !v)}>
-          {total === 0 ? <Icon name="face" /> : hand.stickers.slice(0, SHOWN).map((s) => <img key={s.id} src={stickerById(s.id)?.src} alt="" draggable={false} />)}
-          {total > 1 && <span className="num">{total}</span>}
-        </button>
-        <Button kind="main" size="l" data-qa="replay-play" onClick={onPlay}>
+        <Button size="l" className="replay-toggle" icon={player.over ? 'again' : player.playing ? 'pause' : 'play'} aria-label={player.over ? 'Noch einmal' : player.playing ? 'Pause' : 'Weiter'} data-qa="replay-toggle" onClick={player.toggle}>
+          {null}
+        </Button>
+        <Button kind="quiet" size="l" className="replay-stickers" aria-expanded={picks} data-qa="replay-stickers" aria-label={total ? `${total} Sticker, eigenen Sticker wählen` : 'Sticker dalassen'} onClick={() => setPicks((v) => !v)}>
+          {hand.stickers.length > 0 ? (
+            <>
+              <span className="replay-faces">{hand.stickers.slice(0, SHOWN).map((s) => <img key={s.id} src={stickerById(s.id)?.src} alt="" draggable={false} />)}</span>
+              <span className="num">{total}</span>
+            </>
+          ) : (
+            <Icon name="face" />
+          )}
+          <Icon name={picks ? 'close' : 'plus'} size={16} />
+        </Button>
+        {/* The one yellow button of the page comes when the hand has been told. */}
+        <Button kind={player.over ? 'main' : 'side'} size="l" display data-qa="replay-play" onClick={onPlay}>
           Selbst spielen
         </Button>
       </div>

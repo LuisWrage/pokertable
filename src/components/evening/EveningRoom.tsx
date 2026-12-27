@@ -1,6 +1,7 @@
-import { useEffect, useMemo, useState, type FormEvent, type ReactNode } from 'react';
+import { useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { AnimatePresence } from 'framer-motion';
 import { DOORS_MS, PLAN_AHEAD_MS, type PlannedEvening } from '../../../shared/evening/types';
+import { fmtInt } from '../../../shared/utils/format';
 import { useAccount } from '../../account/accountStore';
 import { answerEvening, callOffEvening, moveEvening } from '../../evening/planned';
 import { plannedTable } from '../../evening/plannedTable';
@@ -13,6 +14,7 @@ import type { ServerAnswer } from '../../utils/ownServer';
 import { shareLink } from '../../utils/shareLink';
 import RoomGate from '../hud/RoomGate';
 import { MAX_PLAYER_NAME } from '../lobby/lobbyState';
+import ClubMark from '../replay/ClubMark';
 import ReplayTable from '../replay/ReplayTable';
 import Button from '../ui/Button';
 import Dialog from '../ui/Dialog';
@@ -21,7 +23,6 @@ import Field from '../ui/Field';
 import IconButton from '../ui/IconButton';
 import type { Tone } from '../ui/Note';
 import Toast from '../ui/Toast';
-import Coming from './Coming';
 
 interface Props {
   evening: PlannedEvening;
@@ -33,12 +34,24 @@ const AGAIN = 'Prüfe deine Verbindung und versuch es noch einmal.';
 /** A hint that explains a way through the settings of a phone takes longer to read. */
 const HINT_MS = 12_000;
 
+/** How the evening stands for whoever looks at it. Who comes sits at the table above. */
+const Says = ({ line, children }: { line: string; children?: ReactNode }) => (
+  <div className="evening-says" role="status">
+    <p className="evening-line">{line}</p>
+    {children && <p className="evening-note">{children}</p>}
+  </div>
+);
+
 /** The table of a planned evening: whoever says yes takes a stool. */
 export default function EveningRoom({ evening: e, onChange, navigate }: Props) {
   const { account, status } = useAccount();
   const [name, setName] = useState(() => deviceStore.getItem(NAME_KEY) ?? '');
   /** Asked for a name only when there was none. */
   const [asksName] = useState(!name.trim());
+  const nameField = useRef<HTMLInputElement>(null);
+  const [nameless, setNameless] = useState<string | null>(null);
+  /** Said yes on this page: the own disc lands on its stool. */
+  const [sat, setSat] = useState(false);
   const [step, setStep] = useState<'answer' | 'move' | 'call-off'>('answer');
   const [start, setStart] = useState('');
   /** Which button is waiting for the server. */
@@ -59,6 +72,7 @@ export default function EveningRoom({ evening: e, onChange, navigate }: Props) {
   const table = useMemo(() => plannedTable(e, you), [e, you]);
   const [day, clock] = whenText(e.startMs, now).split(/, (?=\d\d:)/);
   const open = now >= e.startMs - DOORS_MS;
+  const title = e.mine ? 'Dein Pokerabend' : e.answer === null ? `${e.host} lädt dich ein` : e.answer ? 'Du bist dabei' : `Pokerabend mit ${e.host}`;
 
   const run = async (what: NonNullable<typeof busy>, asking: Promise<ServerAnswer>, failed: string, done?: string) => {
     setBusy(what);
@@ -70,6 +84,11 @@ export default function EveningRoom({ evening: e, onChange, navigate }: Props) {
     onChange(answer.body as PlannedEvening);
   };
   const say = (coming: boolean) => {
+    if (!own) {
+      setNameless(coming ? `Schreib deinen Namen dazu, dann steht er auf dem Hocker.` : `Schreib deinen Namen dazu, dann weiß ${e.host} Bescheid.`);
+      return nameField.current?.focus();
+    }
+    if (coming) setSat(true);
     if (!account) deviceStore.setItem(NAME_KEY, own);
     void run(coming ? 'yes' : 'no', answerEvening(e.id, coming, own), 'Deine Antwort kam nicht an.');
   };
@@ -87,6 +106,7 @@ export default function EveningRoom({ evening: e, onChange, navigate }: Props) {
   if (e.cancelled) {
     return (
       <RoomGate>
+        <ClubMark alone onHome={() => navigate('/')} />
         <div className="table-gate" data-qa="evening-dock">
           <EmptyState
             size="page"
@@ -107,6 +127,12 @@ export default function EveningRoom({ evening: e, onChange, navigate }: Props) {
     );
   }
 
+  const ownWays = e.mine && (
+    <>
+      <Button kind="text" data-qa="evening-move" onClick={() => { setStart(toLocalInput(e.startMs)); setNote(null); setStep('move'); }}>Verschieben</Button>
+      <Button kind="text" data-qa="evening-call-off" aria-label="Abend absagen" onClick={() => { setNote(null); setStep('call-off'); }}>Absagen</Button>
+    </>
+  );
   let dock: ReactNode;
   if (step === 'move') {
     const submit = (event: FormEvent) => {
@@ -126,22 +152,39 @@ export default function EveningRoom({ evening: e, onChange, navigate }: Props) {
     const asked = e.answer === null;
     dock = (
       <>
-        <Coming coming={e.coming} title={asked ? `${e.host} lädt dich zum Pokerabend ein.` : e.mine ? 'Du bist nicht dabei.' : 'Schade, du hast abgesagt.'}>
-          {!asked && e.mine ? 'Der Tisch bleibt für die anderen offen.' : comingText(e, you)}
-        </Coming>
+        <Says line={asked ? comingText(e, you) : e.mine ? 'Du bist nicht dabei.' : 'Schade, du hast abgesagt.'}>
+          {!asked && (e.mine ? 'Der Tisch bleibt für die anderen offen.' : comingText(e, you))}
+        </Says>
         {asksName && !account && status !== 'loading' && (
-          <Field label="Dein Name" type="text" autoComplete="nickname" maxLength={MAX_PLAYER_NAME} value={name} data-qa="evening-name" onChange={setName} />
+          <Field
+            ref={nameField}
+            label="Dein Name"
+            type="text"
+            autoComplete="nickname"
+            placeholder="z. B. Toni"
+            hint="So sehen dich die anderen am Tisch."
+            error={nameless}
+            maxLength={MAX_PLAYER_NAME}
+            value={name}
+            data-qa="evening-name"
+            onChange={(next) => {
+              setName(next);
+              setNameless(null);
+            }}
+          />
         )}
         <div className="replay-choices">
-          {asked && <Button kind="quiet" size="l" data-qa="evening-no" disabled={busy === 'yes' || !own} loading={busy === 'no'} onClick={() => say(false)}>Kann nicht</Button>}
-          <Button kind="main" size="l" data-qa="evening-yes" disabled={busy === 'no' || !own} loading={busy === 'yes'} onClick={() => say(true)}>{asked ? 'Ich komme' : 'Ich komme doch'}</Button>
+          {asked && <Button kind="quiet" size="l" data-qa="evening-no" disabled={busy === 'yes'} loading={busy === 'no'} onClick={() => say(false)}>Kann nicht</Button>}
+          <Button kind="main" size="l" data-qa="evening-yes" disabled={busy === 'no'} loading={busy === 'yes'} onClick={() => say(true)}>{asked ? 'Ich komme' : 'Ich komme doch'}</Button>
         </div>
+        {ownWays && <div className="evening-more">{ownWays}</div>}
+        {asked && !account && <p className="evening-what">Texas Hold’em im Browser, mit Spielchips und ohne Anmeldung</p>}
       </>
     );
   } else {
     dock = (
       <>
-        <Coming coming={e.coming} title={comingText(e, you)}>{!open && push.wants.evenings && 'Du wirst kurz vorher erinnert.'}</Coming>
+        <Says line={comingText(e, you)}>{!open && push.wants.evenings && 'Du wirst kurz vorher erinnert.'}</Says>
         {byHand && <Field label="Link zum Abend" readOnly value={eveningUrl(e.id)} onChange={() => undefined} onFocus={(event) => event.currentTarget.select()} />}
         <div className="replay-choices">
           {open ? (
@@ -158,9 +201,10 @@ export default function EveningRoom({ evening: e, onChange, navigate }: Props) {
         </div>
         <div className="evening-more">
           {!open && !push.wants.evenings && (push.way === 'open' || PUSH_HINT[push.way]) && (
-            <Button kind="text" icon="bell" data-qa="evening-remind" onClick={() => void remindMe()}>Erinnere mich</Button>
+            <Button kind="text" data-qa="evening-remind" onClick={() => void remindMe()}>Erinnere mich</Button>
           )}
           <Button kind="text" data-qa="evening-out" loading={busy === 'no'} onClick={() => say(false)}>Ich kann doch nicht</Button>
+          {ownWays}
         </div>
       </>
     );
@@ -169,26 +213,20 @@ export default function EveningRoom({ evening: e, onChange, navigate }: Props) {
   return (
     <ReplayTable
       state={table}
-      seat={you ? 0 : null}
+      seat={null}
+      laid
+      onHome={() => navigate('/')}
       onInvite={() => void share()}
       overlay={
-        <div className="evening-date" data-qa="evening-date">
-          <span>{day}</span>
-          <strong className="num">{clock}</strong>
+        <div className={`evening-cloth${sat && you ? ' has-sat' : ''}`} data-qa="evening-date">
+          <h1 className="evening-host" key={title}>{title}</h1>
+          <p className="evening-day">{day}</p>
+          <p className="evening-clock num">{clock}</p>
+          <p className="evening-blinds num">Blinds {fmtInt(e.sb)}/{fmtInt(e.bb)}</p>
         </div>
       }
-      corner={
-        <>
-          {e.mine && (
-            <>
-              <IconButton icon="clock" label="Termin verschieben" data-qa="evening-move" onClick={() => { setStart(toLocalInput(e.startMs)); setNote(null); setStep('move'); }} />
-              <IconButton icon="trash" label="Abend absagen" data-qa="evening-call-off" onClick={() => { setNote(null); setStep('call-off'); }} />
-            </>
-          )}
-          <IconButton icon="close" label="Zur Lobby" hint="left" onClick={() => navigate('/')} />
-        </>
-      }
-      dock={<div className="replay-dock evening-dock" data-qa="evening-dock">{dock}</div>}
+      corner={<IconButton icon="close" label="Zur Lobby" hint="left" onClick={() => navigate('/')} />}
+      dock={<div className={`replay-dock evening-dock${asksName && !account ? ' asks-name' : ''}`} data-qa="evening-dock">{dock}</div>}
     >
       <div className="hud-top-center ui-toasts" aria-live="polite">
         <AnimatePresence>

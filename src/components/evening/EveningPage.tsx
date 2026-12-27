@@ -2,12 +2,17 @@ import { useCallback, useEffect, useState } from 'react';
 import type { PlannedEvening } from '../../../shared/evening/types';
 import type { Navigate } from '../../hooks/useRoute';
 import { askEvening } from '../../evening/planned';
+import { emptyTable } from '../../room/emptyTable';
 import { preloadTables } from '../../utils/assetPreloader';
 import RoomGate from '../hud/RoomGate';
+import ClubMark from '../replay/ClubMark';
+import ReplayTable from '../replay/ReplayTable';
 import Button from '../ui/Button';
 import EmptyState from '../ui/EmptyState';
 import Loader from '../ui/Loader';
 import EveningRoom from './EveningRoom';
+
+const LAID = emptyTable({ code: 'ABEND', seats: 6 });
 
 type Found = PlannedEvening | 'loading' | 'gone' | 'unreachable';
 
@@ -38,17 +43,29 @@ export default function EveningPage({ id, navigate }: { id: string; navigate: Na
   }, [load]);
 
   if (typeof found === 'object') return <EveningRoom evening={found} onChange={setFound} navigate={navigate} />;
+  const home = () => navigate('/');
+  if (found === 'loading') {
+    return (
+      <ReplayTable
+        state={LAID}
+        seat={null}
+        laid
+        onHome={home}
+        dock={null}
+        overlay={<div data-qa="evening-gate"><Loader className="gate-loader">Der Tisch für den Abend wird gedeckt</Loader></div>}
+      />
+    );
+  }
   const toLobby = (kind: 'main' | 'quiet') => (
-    <Button kind={kind} size="l" onClick={() => navigate('/')}>
+    <Button kind={kind} size="l" onClick={home}>
       Zur Lobby
     </Button>
   );
   return (
     <RoomGate>
+      <ClubMark alone onHome={home} />
       <div className="table-gate" data-qa="evening-gate">
-        {found === 'loading' ? (
-          <Loader>Der Tisch für den Abend wird gedeckt</Loader>
-        ) : found === 'gone' ? (
+        {found === 'gone' ? (
           <EmptyState size="page" mark="seat" title="Diesen Pokerabend gibt es nicht mehr" action={<div className="ui-actions">{toLobby('main')}</div>}>
             Der Link ist abgelaufen oder nicht vollständig. Frag noch einmal nach ihm oder plan selbst einen Abend.
           </EmptyState>
