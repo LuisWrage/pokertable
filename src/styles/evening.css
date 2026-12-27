@@ -2,7 +2,7 @@
 
 /* ---------- The look back ----------
    The result, what is worth telling, and the ways on, which stay in place while the rest is read. */
-.evening { position: fixed; inset: 0; z-index: var(--layer-dialog); background: var(--ground) url('/assets/raster/floor-petrol.webp') center / cover; color: var(--text); font-family: var(--font-ui); animation: evening-in var(--dur-enter) var(--ease-out) both; }
+.evening { position: fixed; inset: 0; z-index: var(--layer-dialog); background: var(--floor); color: var(--text); font-family: var(--font-ui); animation: evening-in var(--dur-enter) var(--ease-out) both; }
 .evening:focus { outline: none; }
 @keyframes evening-in { from { opacity: 0; } }
 @keyframes evening-line-in { from { opacity: 0; transform: translateY(8px); } }
