@@ -72,7 +72,7 @@ function FriendRow({ friend: f, state, navigate, onOpen }: { friend: Friend; sta
     <Row id={f.id} name={f.name} rp={f.rp} league={f.league} sub={<span className={`presence is-${f.busy ? 'busy' : f.presence}`}>{stateWord(f)}</span>} here={isHere(f)} onOpen={onOpen}>
       {(ask, busy) =>
         f.plays ? (
-          <Button kind="friend" size="s" icon="eye" data-qa="row-watch" disabled={busy} onClick={() => ask(() => watchFriend(f.id, navigate))}>
+          <Button kind="friend" size="s" icon="eye" data-qa="row-watch" aria-label={`Zuschauen: ${f.name}`} disabled={busy} onClick={() => ask(() => watchFriend(f.id, navigate))}>
             Zuschauen
           </Button>
         ) : f.inParty ? (
@@ -80,10 +80,10 @@ function FriendRow({ friend: f, state, navigate, onOpen }: { friend: Friend; sta
         ) : (
           free && (
             <>
-              <Button kind="quiet" size="s" className="friend-duel" data-qa="row-duel" disabled={busy} title="Eins gegen eins an einem eigenen Tisch" onClick={() => ask(() => social.invite(f.id, { duel: true }))}>
+              <Button kind="quiet" size="s" className="friend-duel" data-qa="row-duel" aria-label={`Herausfordern: ${f.name}`} disabled={busy} title="Eins gegen eins an einem eigenen Tisch" onClick={() => ask(() => social.invite(f.id, { duel: true }))}>
                 Herausfordern
               </Button>
-              <Button kind="friend" size="s" data-qa="row-invite" disabled={busy} onClick={() => ask(() => social.invite(f.id))}>
+              <Button kind="friend" size="s" data-qa="row-invite" aria-label={`Einladen: ${f.name}`} disabled={busy} onClick={() => ask(() => social.invite(f.id))}>
                 Einladen
               </Button>
             </>
@@ -99,10 +99,10 @@ function RequestRow({ request: r, onOpen }: { request: FriendRequest; onOpen: Op
     <Row id={r.id} name={r.name} rp={r.rp} league={r.league} sub="Möchte mit dir befreundet sein" asks onOpen={onOpen}>
       {(ask, busy) => (
         <>
-          <Button kind="friend" size="s" icon="check" data-qa="row-yes" disabled={busy} onClick={() => ask(() => social.answerFriend(r.id, true))}>
+          <Button kind="friend" size="s" icon="check" data-qa="row-yes" aria-label={`Annehmen: ${r.name}`} disabled={busy} onClick={() => ask(() => social.answerFriend(r.id, true))}>
             Annehmen
           </Button>
-          <Button kind="quiet" size="s" data-qa="row-no" disabled={busy} onClick={() => ask(() => social.answerFriend(r.id, false))}>
+          <Button kind="quiet" size="s" data-qa="row-no" aria-label={`Ablehnen: ${r.name}`} disabled={busy} onClick={() => ask(() => social.answerFriend(r.id, false))}>
             Ablehnen
           </Button>
         </>
@@ -113,18 +113,19 @@ function RequestRow({ request: r, onOpen }: { request: FriendRequest; onOpen: Op
 
 function InviteRow({ invite, navigate }: { invite: PartyInvite; navigate: Navigate }) {
   const { busy, problem, answer } = useAcceptInvite(invite, navigate);
+  const what = invite.duel ? 'Herausforderung' : 'Einladung';
   return (
     <li className="ui-row friend-row is-asking on-ivory" data-qa="invite-row">
       <Avatar name={invite.from} here />
       <span className="ui-row-text">
-        <span className="ui-row-name">{invite.duel ? 'Herausforderung' : 'Einladung'}</span>
+        <span className="ui-row-name">{what}</span>
         <span className={`friend-note${problem ? ' is-problem' : ''}`}>{problem ?? inviteText(invite)}</span>
       </span>
       <span className="friend-do">
-        <Button kind="friend" size="s" icon="check" data-qa="invite-yes" disabled={busy} onClick={() => answer(true)}>
+        <Button kind="friend" size="s" icon="check" data-qa="invite-yes" aria-label={`Annehmen: ${what} von ${invite.from}`} disabled={busy} onClick={() => answer(true)}>
           Annehmen
         </Button>
-        <Button kind="quiet" size="s" disabled={busy} onClick={() => answer(false)}>
+        <Button kind="quiet" size="s" aria-label={`Ablehnen: ${what} von ${invite.from}`} disabled={busy} onClick={() => answer(false)}>
           Ablehnen
         </Button>
       </span>
@@ -135,7 +136,7 @@ function InviteRow({ invite, navigate }: { invite: PartyInvite; navigate: Naviga
 function Group({ title, children }: { title: string; children: ReactNode }) {
   return (
     <section className="friends-group" aria-label={title}>
-      <h3 className="ui-heading">{title}</h3>
+      <h2 className="ui-heading">{title}</h2>
       <ul>{children}</ul>
     </section>
   );
@@ -178,7 +179,7 @@ export default function FriendsView({ navigate, onOpenPlayer, onRanking }: Props
   return (
     <section className="lc-sheet friends" data-qa="friends" aria-label="Freunde" aria-busy={!ready}>
       <header className="lc-sheet-head friends-head">
-        <h2 className="lc-sheet-title">Freunde</h2>
+        <h1 className="lc-sheet-title">Freunde</h1>
         <p className="lc-sheet-sub num">
           {!ready ? <Skeleton w="104px" /> : friends.length > 0 ? `${around} von ${friends.length} online` : 'Noch niemand auf deiner Liste'}
         </p>
@@ -218,7 +219,7 @@ export default function FriendsView({ navigate, onOpenPlayer, onRanking }: Props
               {asked.map((r) => (
                 <Row key={r.id} id={r.id} name={r.name} rp={r.rp} league={r.league} sub="Anfrage gesendet" onOpen={open}>
                   {(ask, busy) => (
-                    <Button kind="quiet" size="s" disabled={busy} onClick={() => ask(() => social.removeFriend(r.id))}>
+                    <Button kind="quiet" size="s" aria-label={`Zurückziehen: Anfrage an ${r.name}`} disabled={busy} onClick={() => ask(() => social.removeFriend(r.id))}>
                       Zurückziehen
                     </Button>
                   )}

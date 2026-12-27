@@ -168,6 +168,7 @@
 .social-plate .ui-tool { height: var(--strip); }
 .social-plate :is(.ui-btn, .ui-tool)::after { content: ''; position: absolute; inset: calc((var(--strip) - var(--tap)) / 2) 0; }
 .social-plate .ui-btn:last-child { margin-right: var(--space-1); }
+.lc-notices .ui-toast-line { padding-block: var(--space-1); }
 @media (min-width: 640px) and (min-height: 521px) {
   :is(.lc-notices, .hud-top-center:has(> .social-plate)) { max-width: 560px; }
   .social-plate .ui-toast-line { font-size: var(--text-15); }

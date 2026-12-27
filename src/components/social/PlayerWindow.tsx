@@ -132,7 +132,7 @@ export default function PlayerWindow({ who, name, anchor, onClose, lobby, keepCl
   const failed = answer.kind === 'gone' ? 'Sitzt nicht mehr an diesem Tisch.' : answer.kind === 'unreachable' ? 'Die Zahlen lassen sich gerade nicht laden. Schließ das Fenster und versuch es gleich noch einmal.' : null;
 
   return (
-    <div ref={panel} className={`pw ui-window on-ivory${lobby ? ' is-lobby' : ''}${at ? ' is-placed' : ''}`} style={at ?? undefined} role="dialog" aria-label={`Spieler ${name}`} tabIndex={-1} data-qa="player-window">
+    <div ref={panel} className={`pw ui-window on-ivory${lobby ? ' is-lobby' : ''}${at ? ' is-placed' : ''}`} style={at ?? undefined} role="dialog" aria-label={who === 'me' ? 'Deine Zahlen' : `Spieler ${name}`} tabIndex={-1} data-qa="player-window">
       <header className="pw-head">
         <Avatar name={profile?.name ?? name} rim={profile?.league ? stoolSrc(rimOf(profile.league)) : undefined} />
         <div>

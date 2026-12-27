@@ -58,13 +58,13 @@ function LinePlate({ line, navigate }: { line: Line; navigate: Navigate }) {
 }
 
 /** Yes in words, no as the cross at the end of the strip. */
-function Answer({ busy, answer }: { busy: boolean; answer: (yes: boolean) => void }) {
+function Answer({ name, busy, answer }: { name: string; busy: boolean; answer: (yes: boolean) => void }) {
   return (
     <>
-      <Button kind="friend" size="s" data-qa="notice-yes" disabled={busy} onClick={() => answer(true)}>
+      <Button kind="friend" size="s" data-qa="notice-yes" aria-label={`Annehmen: ${name}`} disabled={busy} onClick={() => answer(true)}>
         Annehmen
       </Button>
-      <IconButton icon="close" size={20} label="Ablehnen" data-qa="notice-no" disabled={busy} onClick={() => answer(false)} />
+      <IconButton icon="close" size={20} label={`Ablehnen: ${name}`} data-qa="notice-no" disabled={busy} onClick={() => answer(false)} />
     </>
   );
 }
@@ -73,7 +73,7 @@ function RequestPlate({ request }: { request: FriendRequest }) {
   const { busy, problem, run } = useAsk(request.name);
   return (
     <Plate text={problem ?? `${request.name} möchte mit dir befreundet sein`} icon="friend-add" qa="notice-request" ms={PLATE_MS} onGone={() => notices.putAside(request.id)}>
-      <Answer busy={busy} answer={(yes) => void run(() => social.answerFriend(request.id, yes))} />
+      <Answer name={request.name} busy={busy} answer={(yes) => void run(() => social.answerFriend(request.id, yes))} />
     </Plate>
   );
 }
@@ -82,7 +82,7 @@ function InvitePlate({ invite, navigate, atTable, onJoined }: { invite: PartyInv
   const { busy, problem, answer } = useAcceptInvite(invite, navigate, onJoined);
   return (
     <Plate text={problem ?? inviteText(invite)} qa="notice-invite" ms={atTable ? PLATE_MS * 2 : undefined} onGone={() => notices.putAside(invite.id)}>
-      <Answer busy={busy} answer={answer} />
+      <Answer name={invite.from} busy={busy} answer={answer} />
     </Plate>
   );
 }
