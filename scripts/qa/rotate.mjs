@@ -51,18 +51,18 @@ const key = (room) => {
 
 const browser = await launch();
 for (const [pw, ph] of [[393, 852], [402, 874]]) {
-  // ---- portrait -> landscape: 2.5x = 70 ----
+  // ---- portrait -> landscape: half the pot and one step = 70 ----
   {
     const { room, page } = await heroTurnScene(browser, { w: pw, h: ph });
     const k0 = key(room);
     await page.locator('[data-action="open-raise"]').tap();
     await page.waitForTimeout(450);
     const more = page.locator('[data-qa="raise-more"]');
-    if (!(await page.locator('[data-preset="x2.5"]').isVisible())) await more.tap();
-    await page.locator('[data-preset="x2.5"]').tap();
+    if (!(await page.locator('[data-preset="p0.5"]').isVisible())) await more.tap();
+    await page.locator('[data-preset="p0.5"]').tap();
     await page.locator('.m-step[aria-label="Mehr"]').tap();
     await page.waitForTimeout(200);
-    check((await amountShown(page)) === '70', `${pw}x${ph} portrait: 2.5x and Mehr show 70 (got ${await amountShown(page)})`);
+    check((await amountShown(page)) === '70', `${pw}x${ph} portrait: half the pot and Mehr show 70 (got ${await amountShown(page)})`);
     await shot(page, `rotate/${pw}x${ph}-a-portrait-70`);
     await page.setViewportSize({ width: ph, height: pw });
     const motion = await dealMotion(page);
@@ -81,15 +81,15 @@ for (const [pw, ph] of [[393, 852], [402, 874]]) {
     check(page.errors.length === 0, `no page errors ${page.errors.slice(0, 2)}`);
     await page.context().close();
   }
-  // ---- landscape -> portrait: 3x = 75 ----
+  // ---- landscape -> portrait: three quarters of the pot = 75 ----
   {
     const { room, page } = await heroTurnScene(browser, { w: ph, h: pw });
     const k0 = key(room);
-    const col3 = page.locator('[data-qa="action-column"] [data-preset="x3"]');
+    const col3 = page.locator('[data-qa="action-column"] [data-preset="p0.75"]');
     if (!(await col3.isVisible().catch(() => false))) await page.locator('[data-qa="col-more"]').tap();
     await col3.tap();
     await page.waitForTimeout(200);
-    check((await amountShown(page)) === '75', `${ph}x${pw} landscape: 3x shows 75 (got ${await amountShown(page)})`);
+    check((await amountShown(page)) === '75', `${ph}x${pw} landscape: three quarters of the pot show 75 (got ${await amountShown(page)})`);
     await page.setViewportSize({ width: pw, height: ph });
     const motion = await dealMotion(page);
     await settle(page, 300);
@@ -118,9 +118,9 @@ for (const [pw, ph] of [[393, 852], [402, 874]]) {
   check(room.actions().length === 0, `double tap on Raise sends nothing (${room.actions().length})`);
   check(await page.locator('[data-qa="raise-drawer"]').isVisible(), 'double tap leaves the drawer open');
   // BB switch keeps the draft.
-  await page.locator('[data-preset="x3"]').tap().catch(async () => {
+  await page.locator('[data-preset="p0.75"]').tap().catch(async () => {
     await page.locator('[data-qa="raise-more"]').tap();
-    await page.locator('[data-preset="x3"]').tap();
+    await page.locator('[data-preset="p0.75"]').tap();
   });
   const before = await amountShown(page);
   await page.locator('[data-qa="bb-toggle"]').tap();

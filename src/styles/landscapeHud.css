@@ -11,12 +11,9 @@
 .kyoto-col .act-keys { grid-auto-flow: row; grid-auto-columns: auto; grid-auto-rows: 1fr; }
 
 .kyoto-col-size { display: grid; gap: var(--space-2); }
-/* Three sizes a row; the last row is always full, whatever the street, the minimum and the stack leave (one to five). */
-.kyoto-col-size .ui-groove { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); padding: var(--space-half); }
-.kyoto-col-size .ui-cell { grid-column: span 2; min-height: var(--tap); padding-inline: 0; }
-.kyoto-col-size :is(.is-2, .is-4) .ui-cell { grid-column: span 3; }
-.kyoto-col-size .is-5 .ui-cell:nth-child(n + 4) { grid-column: span 3; }
-.kyoto-col-size .is-1 .ui-cell { grid-column: span 6; }
+/* Always four sizes: two rows of two. */
+.kyoto-col-size .ui-groove { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); padding: var(--space-half); }
+.kyoto-col-size .ui-cell { min-height: var(--tap); padding-inline: 0; }
 .kyoto-col-size .bet-amount { width: auto; }
 .bet-more { display: none; }
 .bet-picks .bet-picks-close { display: none; }
@@ -28,14 +25,12 @@
 .is-mobile-landscape .kyoto-col .ui-btn-label { gap: 0; }
 .is-mobile-landscape .kyoto-col-size { gap: var(--col-gap); }
 .is-mobile-landscape .kyoto-col-size .ui-slider { display: none; }
-.is-mobile-landscape .kyoto-col-size .quick-size-amount:is(.is-mid, .is-long) { font-size: var(--text-13); font-stretch: var(--narrow); letter-spacing: var(--tracking-display); }
-.is-mobile-landscape .kyoto-col-size .quick-size-amount.is-long { font-size: var(--text-11); }
 /* Too low even for that: the quick sizes swap in for the amount, in exactly the same height. */
 @media (max-height: 389px) {
   .is-mobile-landscape .kyoto-col .bet-more { --lid: var(--tap); display: grid; }
   .is-mobile-landscape .kyoto-col-size:not(.is-quick) .bet-picks { display: none; }
   .is-mobile-landscape .kyoto-col-size.is-quick :is(.bet-more, .bet-amount) { display: none; }
-  .is-mobile-landscape .kyoto-col-size .ui-cell.ui-cell { grid-column: span 2; }
+  .is-mobile-landscape .kyoto-col-size .ui-groove { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .is-mobile-landscape .bet-picks .bet-picks-close { display: inline-grid; position: absolute; right: 0; bottom: 0; }
 }
 

@@ -44,8 +44,6 @@ export default function BetSizer({ state, opts, value, chosen, fmt, onAmount, on
       <div className="bet-picks">
         <QuickSizes
           presets={presets}
-          state={state}
-          toCall={opts.toCall}
           value={chosen ? value : null}
           fmt={fmt}
           onPick={(total) => {

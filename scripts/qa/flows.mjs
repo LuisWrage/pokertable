@@ -101,7 +101,7 @@ for (const [w, h] of [[pw, ph], [lw, lh]]) {
   const { room, page } = await heroTurnScene(browser, { w: pw, h: ph });
   await page.locator('[data-action="open-raise"]').tap();
   await page.waitForTimeout(450);
-  await page.locator('[data-preset="x3"]').tap().catch(() => {});
+  await page.locator('[data-preset="p0.75"]').tap().catch(() => {});
   const before = await page.evaluate(() => document.querySelector('[data-qa="raise-button-amount"]')?.textContent?.trim() ?? null);
   const k0 = `${room.state().handId}:${room.state().actionSeq}`;
   for (const ws of room.pageConns.values()) await ws.close({ code: 1006, reason: 'test drop' });

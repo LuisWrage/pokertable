@@ -34,9 +34,10 @@ export default function AmountField({ value, min, max, onAmount, onConfirm, onSt
     if (amount === value) onConfirm();
   };
 
+  const digits = fmtInt(max).length;
   return (
     // As wide as the largest amount of this turn needs it.
-    <div className="bet-amount" style={{ '--digits': fmtInt(max).length } as CSSProperties}>
+    <div className={`bet-amount${digits > 8 ? ' is-long' : ''}`} style={{ '--digits': digits } as CSSProperties}>
       <IconButton className="m-step on-ivory" icon="minus" label="Weniger" size={20} hint="none" data-qa="col-minus" disabled={value <= min} onClick={() => onStep(-1)} />
       <Field
         label="Betrag"

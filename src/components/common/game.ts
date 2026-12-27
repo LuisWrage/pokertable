@@ -51,45 +51,35 @@ export function clamp(n: number, lo: number, hi: number): number {
 }
 
 export interface Preset {
-  id: string;
-  /** What the amount is: its real share of the pot ("50 % Pot"), or "All-In". */
+  id: 'p0.5' | 'p0.75' | 'pot' | 'allin';
+  /** What the amount is: a share of the pot, the least that is allowed, or everything. */
   label: string;
-  /** Street total ("raise to"). */
-  amount: number;
+  /** Street total ("raise to"); null where this size cannot be bet. */
+  amount: number | null;
+  /** Why it cannot be bet. */
+  off?: 'zu klein' | 'zu hoch';
 }
+
+const POT_SHARES = [['p0.5', 0.5, '\u00BD\u00A0Pot'], ['p0.75', 0.75, '\u00BE\u00A0Pot'], ['pot', 1, 'Pot']] as const;
 
 /**
- * Quick sizes: before the flop multiples of the bet to beat, afterwards shares of the pot, each rounded to whole small
- * blinds. The player reads the amount, so a size stands here only once: what the minimum or the stack makes equal to
- * another one is left out. The share is worked out from the amount shown (raise over the pot after the call).
+ * Quick sizes: half, three quarters and the whole pot after the call, on every street, and All-In. Each is rounded to
+ * whole small blinds; the first one below the least that is allowed becomes that least. Always the same four in the same
+ * order, so a hand finds them without looking, and never the same amount twice: what the minimum or the stack leaves no
+ * amount of its own keeps its place and says why.
  */
-export function buildPresets(state: PublicTableState, opts: ActionOptions): Preset[] {
-  const { smallBlind, bigBlind } = state.config;
-  const high = state.currentHighBet;
+export function buildPresets(state: Pick<PublicTableState, 'potTotal' | 'currentHighBet' | 'config'>, opts: Pick<ActionOptions, 'toCall' | 'minTo' | 'maxTo'>): Preset[] {
+  const unit = Math.max(1, state.config.smallBlind);
   const potAfterCall = state.potTotal + opts.toCall;
-  const sizes =
-    state.street === 'preflop'
-      ? [2.2, 2.5, 3].map((m) => ({ id: `x${m}`, total: Math.max(high, bigBlind) * m }))
-      : [0.33, 0.5, 0.75, 1].map((p) => ({ id: p === 1 ? 'pot' : `p${p}`, total: high + potAfterCall * p }));
-  const unit = Math.max(1, smallBlind);
-  const out: Preset[] = [];
-  for (const { id, total } of sizes) {
-    const amount = clamp(Math.round(total / unit) * unit, opts.minTo, opts.maxTo);
-    if (amount >= opts.maxTo || out.some((p) => p.amount === amount)) continue;
-    out.push({ id, label: `${Math.round(((amount - high) / potAfterCall) * 100)}\u00A0% Pot`, amount });
-  }
-  out.push({ id: 'allin', label: 'All-In', amount: opts.maxTo });
-  return out;
-}
-
-const SHARES: [share: number, word: string][] = [[1 / 3, '\u2153\u00A0Pot'], [1 / 2, '\u00BD\u00A0Pot'], [3 / 4, '\u00BE\u00A0Pot'], [1, 'Pot']];
-
-/** The share of the pot in words: a real fraction by its sign ("½ Pot", "Pot"), to the chip; everything else in percent. */
-export function potShare({ id, label, amount }: Preset, state: Pick<PublicTableState, 'potTotal' | 'currentHighBet'>, toCall: number): string {
-  if (id === 'allin') return label;
-  const pot = state.potTotal + toCall;
-  const added = amount - state.currentHighBet;
-  return SHARES.find(([share]) => Math.abs(added - share * pot) < 0.5)?.[1] ?? label;
+  let last = 0;
+  const shares = POT_SHARES.map(([id, share, label]): Preset => {
+    const amount = Math.round((state.currentHighBet + potAfterCall * share) / unit) * unit;
+    if (amount >= opts.maxTo) return { id, label, amount: null, off: 'zu hoch' };
+    if (Math.max(amount, opts.minTo) === last) return { id, label, amount: null, off: 'zu klein' };
+    last = Math.max(amount, opts.minTo);
+    return { id, label: amount < opts.minTo ? 'Minimum' : label, amount: last };
+  });
+  return [...shares, { id: 'allin', label: 'All-In', amount: opts.maxTo }];
 }
 
 /** Which of a seat's two cards are face-up for this viewer. */
