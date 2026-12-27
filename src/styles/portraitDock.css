@@ -53,7 +53,7 @@ html[style*='--vv-h'] .m-dock-zone:has(.bet-amount input:focus)::before { conten
 
 /* ---------- After the hand: "Zeigen" in the dock ---------- */
 .m-reveal { display: flex; justify-content: center; width: 100%; }
-.m-reveal .kyoto-reveal { flex-direction: row; align-items: center; gap: var(--space-3); }
+.m-reveal .kyoto-reveal { grid-auto-flow: column; align-items: center; gap: var(--space-3); }
 /* With its edge as high as the buttons, so the table keeps its size when a hand ends. */
 .m-reveal .kyoto-reveal-btn { --lid: calc(var(--key-l) + var(--thick-quiet)); --card-h: 48px; }
 

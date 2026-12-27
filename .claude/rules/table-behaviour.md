@@ -27,7 +27,7 @@ Judge looks only by screenshots (`scripts/qa/gallery.mjs`), never by reading the
 - Layout comes from width and height (`utils/tableLayoutMode.ts`), never from a device list: `portrait`, `landscape` (height up to 520: action column on the right), `column` (touch, or where the floating console would lie on a stool) and `desktop`. The console gives way only where a round stool really reaches into it (`desktopConsoleFits`); 9 seats at 1920 x 1080 keep it.
 - Phones show the desktop table (luis, 2026-12-16): the same stools and the same painted table, only the long axis stands upright (`scripts/build-portrait-table.py`). Never a second identity, never a CSS table.
 - Portrait has two densities: 2 to 6 seats with larger card backs side by side and the own chips on the cloth (`roomyGeometry`); 7 to 9 seats with tight lanes (`compactGeometry`).
-- The phone table keeps its size during a hand: every dock state fits `--m-dock-h` (66px); the amount row and the sticker row lift the finished table with one transform (`useStageLift`).
+- The phone table keeps its size during a hand: every dock state fits `--m-dock-h` (72px); the amount row and the sticker row lift the finished table with one transform (`useStageLift`).
 - One action session for all layouts (`useBetDraftController`, `utils/actionSession.ts`): turning or resizing never changes or sends a decision.
 - Choosing an amount (luis, 2026-12-23): a quick size shows the amount that is bet and, smaller above it, its share of the pot. True fractions are written as such ("½ Pot", "Pot"). Never the same amount twice (`QuickSizes`, `buildPresets`). The slider gives small amounts more room (`sliderFraction`).
 - Tap targets are at least 44 x 44px and never overlap a neighbour.
