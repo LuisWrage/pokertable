@@ -100,6 +100,8 @@ const walk = (scene, steps) => async () => {
     if (from) await page.locator(from).first().focus();
     await page.keyboard.press(key);
     await settle(page, 500);
+    // What was answered fades before it goes.
+    await page.waitForFunction(() => document.activeElement !== document.body, null, { timeout: 2000 }).catch(() => {});
     const at = await page.evaluate((sel) => { const el = document.activeElement; return { ok: el.matches(sel), name: `${el.tagName.toLowerCase()}.${el.classList[0] ?? ''} "${(el.getAttribute('aria-label') ?? el.textContent).trim().slice(0, 40)}"` }; }, then);
     if (!at.ok) problems.push(`${what}: the focus is on ${at.name}`);
   }

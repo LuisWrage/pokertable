@@ -31,10 +31,11 @@ export function useKeptFocus(root: RefObject<HTMLElement | null>): void {
         if (next) return next.focus({ preventScroll: true });
       }
     };
-    // After the frame in which the page changed: a step or a window that takes the focus itself has done so by then.
+    // Two frames after the page changed: a step or a window that takes the focus itself has done so by then, and the
+    // browser has taken it off a control that was switched off.
     const watch = new MutationObserver(() => {
       cancelAnimationFrame(frame);
-      frame = requestAnimationFrame(look);
+      frame = requestAnimationFrame(() => { frame = requestAnimationFrame(look); });
     });
     document.addEventListener('focusin', onFocus);
     watch.observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['hidden', 'disabled', 'inert'] });
