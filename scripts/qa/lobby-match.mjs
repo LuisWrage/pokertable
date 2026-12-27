@@ -66,6 +66,7 @@ for (const [w, h] of sizes) {
   const small = await p.evaluate(() =>
     matchMedia('(max-width: 900px), (pointer: coarse)').matches
       ? [...document.querySelectorAll('.lc-match button')].filter((b) => {
+        b.scrollIntoView({ block: 'center', behavior: 'instant' });
         const r = b.getBoundingClientRect();
         const own = (dy) => b.contains(document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2 + dy));
         let high = 0;

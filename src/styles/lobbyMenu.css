@@ -83,8 +83,6 @@
 .lc-match > .ui-choice { flex: 1 1 240px; }
 .lc-match > [role='status'] { flex: 1 1 144px; }
 .lc-match .ui-text { font-size: var(--text-13); }
-/* Trouble takes the whole line below the choice. */
-.lc-match > .ui-choice + [role='status']:has(.ui-note) { flex-basis: 100%; }
 
 @container lobby-tiers (min-width: 460px) {
   .lc-tier-need { font-size: var(--text-13); }

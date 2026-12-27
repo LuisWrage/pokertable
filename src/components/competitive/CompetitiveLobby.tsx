@@ -265,6 +265,25 @@ export default function CompetitiveLobby({ navigate, active, profile, position, 
             Bleib mindestens <span className="num">{tier.requiredActiveHands}</span> Hände. Wer früher geht, verliert <Qty value={fmtInt(tier.leaveRpPenalty)} unit="RP" />.
           </p>
         </div>
+
+        {searchable && market.phase !== 'waiting' && (market.offered || matchTrouble) && (
+          <div className="lc-match" data-qa="match-choice">
+            <Choice
+              label="Tisch"
+              value={preference}
+              onChange={setPreference}
+              options={[
+                { value: 'existing', qa: 'match-existing', label: 'Offener Tisch' },
+                { value: 'fresh', qa: 'match-fresh', label: 'Neuer Tisch' },
+              ]}
+            />
+            {!matchTrouble && (
+              <p className="ui-text is-soft" role="status" data-qa="match-status">
+                {market.listing ? matchStatusLine(market.listing, preference) : '\u00a0'}
+              </p>
+            )}
+          </div>
+        )}
       </div>
 
       <div className="lc-step-foot">
@@ -291,36 +310,21 @@ export default function CompetitiveLobby({ navigate, active, profile, position, 
             )}
           </div>
         )}
-        {(market.offered || matchTrouble) && searchable && (
-          <div className="lc-match" data-qa="match-choice">
-            {market.phase === 'waiting' ? (
-              <>
-                <div role="status" data-qa="match-status">
-                  <Note tone="info" icon="clock">
-                    Alle Plätze sind belegt. Der nächste gehört dir: <span className="lc-nowrap">{formatMatchWait(market.waitMs)}.</span>
-                  </Note>
-                </div>
-                <Button kind="quiet" size="s" data-qa="match-cancel" onClick={market.cancel}>
-                  Abbrechen
-                </Button>
-              </>
-            ) : (
-              <>
-                <Choice
-                  size="s"
-                  label="Tisch"
-                  value={preference}
-                  onChange={setPreference}
-                  options={[
-                    { value: 'existing', qa: 'match-existing', label: 'Offener Tisch' },
-                    { value: 'fresh', qa: 'match-fresh', label: 'Neuer Tisch' },
-                  ]}
-                />
-                <div role="status" data-qa="match-status">
-                  {matchTrouble ? <Note tone={market.phase === 'failed' ? 'bad' : 'info'}>{matchTrouble}</Note> : <p className="ui-text is-soft">{market.listing ? matchStatusLine(market.listing, preference) : '\u00a0'}</p>}
-                </div>
-              </>
-            )}
+        {searchable && market.phase === 'waiting' && (
+          <div className="lc-match">
+            <div role="status" data-qa="match-status">
+              <Note tone="info" icon="clock">
+                Alle Plätze sind belegt. Der nächste gehört dir: <span className="lc-nowrap">{formatMatchWait(market.waitMs)}.</span>
+              </Note>
+            </div>
+            <Button kind="quiet" size="s" data-qa="match-cancel" onClick={market.cancel}>
+              Abbrechen
+            </Button>
+          </div>
+        )}
+        {searchable && matchTrouble && (
+          <div role="status" data-qa="match-status">
+            <Note tone={market.phase === 'failed' ? 'bad' : 'info'}>{matchTrouble}</Note>
           </div>
         )}
 
