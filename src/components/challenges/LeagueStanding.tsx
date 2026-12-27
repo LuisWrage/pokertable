@@ -31,7 +31,7 @@ export default function LeagueStanding({ rp, position, beside, children, classNa
         {children}
       </div>
       <div className="league-way">
-        {next && <Progress value={rp - current.minRp} max={next.minRp - current.minRp} label={`Weg zu ${next.name}`} children={null} />}
+        {next && <Progress value={rp - current.minRp} max={next.minRp - current.minRp} label={`Weg zu ${next.name}`}>{null}</Progress>}
         <p className="league-next">
           {next ? (
             <>

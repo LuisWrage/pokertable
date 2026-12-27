@@ -184,7 +184,7 @@ export default function CompetitiveSummaryModal({ summary, position, onClose }: 
               <Qty value={fmtInt(Math.round(frame.barRp))} unit="RP" qa="summary-total" />
             </p>
             {nextRank && (
-              <Progress value={Math.round(frame.barRp) - rank.minRp} max={nextRank.minRp - rank.minRp} label={`Weg zu ${nextRank.name}`} children={null} className="lc-result-way" />
+              <Progress value={Math.round(frame.barRp) - rank.minRp} max={nextRank.minRp - rank.minRp} label={`Weg zu ${nextRank.name}`} className="lc-result-way">{null}</Progress>
             )}
             <p className={`lc-result-next${frame.revealNext ? ' is-shown' : ''}`} aria-hidden={!frame.revealNext}>
               {frame.revealNext &&

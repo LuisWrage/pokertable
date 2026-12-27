@@ -126,24 +126,31 @@
 
 /* A low window: the numbers stand beside the name and the buttons, and the own cards stay free. */
 @media (max-height: 520px) {
-  .pw:has(.pw-best) { display: grid; grid-template-columns: 224px 252px; align-items: start; gap: var(--space-3) var(--space-6); width: auto; padding-right: var(--space-12); }
+  .pw:has(.pw-best) { display: grid; grid-template-columns: minmax(0, 8fr) minmax(0, 9fr); align-items: start; gap: var(--space-2) var(--space-4); width: min(560px, 73vw); padding: var(--space-3) var(--space-12) var(--space-3) var(--space-4); }
   .pw:has(.pw-best) > * { grid-column: 1; }
   .pw:has(.pw-best) .pw-close { position: absolute; top: var(--space-1); right: var(--space-1); margin: 0; }
   .pw:has(.pw-best) > .pw-head { grid-row: 1; }
-  .pw-best { grid-row: 2; }
+  .pw-best { grid-row: 2; min-height: 52px; }
   .pw:has(.pw-best) > .pw-part { grid-row: 3; }
-  .pw:has(.pw-best) > .pw-foot { grid-row: 4; }
+  .pw:has(.pw-best) > .pw-foot { grid-row: 4; gap: 0; }
   .pw:has(.pw-best) > .pw-figures { grid-area: 1 / 2 / span 4; }
-  .pw:has(.pw-hands) > .pw-figures { grid-area: 1 / 2 / span 2; }
-  .pw:has(.pw-best) > .pw-hands { grid-area: 3 / 2 / span 2; }
+  .pw:has(.pw-best) > .pw-hands { grid-area: 3 / 2; }
+  /* In the lobby nothing on the right has to stay free, and the buttons take the whole width. */
+  .pw.is-lobby:has(.pw-best) { width: min(560px, calc(100vw - 2 * var(--space-3))); }
+  .pw.is-lobby:has(.pw-best) > .pw-figures { grid-area: 1 / 2 / span 2; }
+  .pw.is-lobby:has(.pw-best) > :is(.pw-foot, .pw-part:only-of-type:not(.pw-hands)) { grid-column: 1 / -1; }
+  .pw.is-lobby .pw-foot .ui-actions > .pw-remove { flex: none; margin: 0; }
 }
 
 .invite-window { width: 320px; }
-.invite-window .ui-window-body { overflow-y: auto; overscroll-behavior: contain; max-height: 304px; margin: 0 calc(-1 * var(--space-1)) calc(-1 * var(--space-3)); padding: 0 var(--space-1) var(--space-3); scrollbar-width: thin; scrollbar-color: var(--line) transparent; -webkit-mask-image: linear-gradient(0deg, transparent, #000 var(--space-4)); mask-image: linear-gradient(0deg, transparent, #000 var(--space-4)); }
+.invite-window .ui-window-body { overflow-y: auto; overscroll-behavior: contain; max-height: min(304px, calc(var(--app-h) * 0.35)); margin: 0 calc(-1 * var(--space-1)) calc(-1 * var(--space-3)); padding: 0 var(--space-1) var(--space-3); scrollbar-width: thin; scrollbar-color: var(--line) transparent; -webkit-mask-image: linear-gradient(0deg, transparent, #000 var(--space-4)); mask-image: linear-gradient(0deg, transparent, #000 var(--space-4)); }
 .invite-list { margin: 0; padding: 0; list-style: none; }
-/* A low window: friends side by side, so the own cards stay free. */
+/* A low window: friends side by side and the link beside the title, so the own cards stay free. */
 @media (max-height: 520px) {
-  .invite-window { gap: var(--space-2); width: 520px; padding: var(--space-3) var(--space-4); }
+  .invite-window { gap: var(--space-2); width: min(520px, 73vw); padding: var(--space-3) var(--space-4); }
+  .invite-window .ui-window-head { align-items: center; min-height: var(--key-m); }
+  .invite-window .ui-window-head .ui-tool { margin: 0 calc(-1 * var(--space-2)) 0 0; }
+  .invite-window > .ui-actions { position: absolute; top: var(--space-3); right: calc(var(--space-4) + var(--tap)); }
   .invite-window .ui-window-body { max-height: 128px; }
   .invite-list { display: grid; grid-template-columns: 1fr 1fr; column-gap: var(--space-5); }
 }
