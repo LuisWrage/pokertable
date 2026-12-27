@@ -1,14 +1,5 @@
 import { useEffect, useRef, type ReactNode } from 'react';
-import Choice from '../ui/Choice';
 import IconButton from '../ui/IconButton';
-
-/** Numbers with figures of one width inside a sentence: "10/20 · 6 Plätze". */
-export function withNumbers(text: string): ReactNode[] {
-  return text.split(/(\d[\d./]*)/).map((part, i) => (i % 2 ? <span className="lc-num" key={i}>{part}</span> : part));
-}
-
-/** The groove of a setting. */
-export const ChoiceRail = Choice;
 
 interface StepHeadProps {
   title: string;

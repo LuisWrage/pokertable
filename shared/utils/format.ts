@@ -14,8 +14,6 @@ export function fmtSignedTenth(n: number): string {
   return `${v > 0 ? '+' : v < 0 ? '−' : ''}${tenth.format(Math.abs(v))}`;
 }
 
-export const fmtFactor = (n: number): string => `${tenth.format(n)}×`;
-
 /** Chips or big blinds, depending on the table-wide toggle. */
 export function fmtAmount(n: number, bigBlind: number, asBB: boolean): string {
   if (!asBB || bigBlind <= 0) return fmtInt(n);

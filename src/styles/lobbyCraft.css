@@ -1,33 +1,16 @@
 /* The room of the lobby: the floor of the table and the real table on it. Nothing stands in a box (luis, 2026-12-16). */
 
-.lc-lobby,
-.lc-result {
-  --lc-ink: var(--surface-deep);
-  --lc-hair: var(--ivory-11);
-  --lc-hair-soft: var(--ivory-07);
-  --lc-washi: var(--washi-ivory);
-  --lc-line: var(--hinoki-pale);
-  --lc-text: var(--washi-bright);
-  --lc-text-2: var(--ink-mid);
-  --lc-dim: var(--ink-muted);
-  --lc-ease: var(--ease-glide);
-  font-family: var(--font-ui);
-  color: var(--text);
-  /* One left and one right edge for head, menu and pages */
-  --lobby-edge: var(--page-x);
-}
 .lc-lobby {
   position: fixed;
   inset: 0;
   width: 100vw;
   height: var(--app-h);
   overflow: hidden;
+  color: var(--text);
+  font-family: var(--font-ui);
   background: var(--ground) url('/assets/raster/floor-petrol.webp') center / cover;
   -webkit-tap-highlight-color: transparent;
 }
-.lc-num.is-pos { color: var(--mark-good); }
-.lc-num.is-neg { color: var(--mark-bad); }
-s .lc-qty { text-decoration: inherit; } /* a flex box does not take the line of its parent on its own */
 
 /* ---------- The table ---------- */
 /* useTablePlace.ts writes place and width of .lc-table; everything on it is a share of that width. */
@@ -124,12 +107,12 @@ s .lc-qty { text-decoration: inherit; } /* a flex box does not take the line of 
 .lc-card-back { position: absolute; inset: 0; display: block; width: 100%; height: 100%; border-radius: 0.6cqw; backface-visibility: hidden; -webkit-backface-visibility: hidden; box-shadow: 0 0.35cqw 0 var(--ivory-edge); }
 .lc-card-back { transform: rotateY(180deg); }
 
-/* ---------- Chips outside the table: the pile of table.css, scaled by --s ---------- */
+/* ---------- The own chips: the pile of table.css, scaled by --s ---------- */
 .lc-felt-chips { position: absolute; left: 66.5%; top: 77%; width: 0; height: 0; }
-:is(.lc-felt-chips, .lc-exhibit-chips) .kyoto-chip-cluster { --chip: calc(25 * var(--s)); position: absolute; left: 0; top: 0; width: 0; height: 0; pointer-events: none; }
-:is(.lc-felt-chips, .lc-exhibit-chips) .kyoto-chip-col { position: absolute; left: calc(var(--ox) * var(--s)); top: calc(var(--oy) * var(--s)); width: 0; height: 0; }
+.lc-felt-chips .kyoto-chip-cluster { --chip: calc(25 * var(--s)); position: absolute; left: 0; top: 0; width: 0; height: 0; pointer-events: none; }
+.lc-felt-chips .kyoto-chip-col { position: absolute; left: calc(var(--ox) * var(--s)); top: calc(var(--oy) * var(--s)); width: 0; height: 0; }
 /* Where a pile stands the cloth is darker: a soft disc, written as a gradient so that a moving pile stays one plain picture. */
-:is(.lc-felt-chips, .lc-exhibit-chips) .kyoto-chip-ground {
+.lc-felt-chips .kyoto-chip-ground {
   position: absolute;
   left: 0;
   top: calc(3 * var(--s));
@@ -138,7 +121,7 @@ s .lc-qty { text-decoration: inherit; } /* a flex box does not take the line of 
   translate: -50% -50%;
   background: radial-gradient(circle closest-side, color-mix(in srgb, var(--ground-edge) 62%, transparent) 56%, color-mix(in srgb, var(--ground-edge) 26%, transparent) 78%, transparent);
 }
-:is(.lc-felt-chips, .lc-exhibit-chips) .kyoto-chip-disc {
+.lc-felt-chips .kyoto-chip-disc {
   position: absolute;
   left: calc(var(--jx) * var(--s));
   top: calc(var(--i) * -2.6 * var(--s));
@@ -149,4 +132,4 @@ s .lc-qty { text-decoration: inherit; } /* a flex box does not take the line of 
   box-shadow: 0 calc(2.3 * var(--s)) 0 var(--edge), 0 calc(2.9 * var(--s)) 0 var(--edge-shadow);
 }
 .lc-felt-chips .kyoto-chip-disc { animation: lc-signet-in var(--dur-snap) var(--ease-out); }
-:is(.lc-felt-chips, .lc-exhibit-chips) .kyoto-chip-disc img { display: block; width: 100%; height: 100%; border-radius: 50%; }
+.lc-felt-chips .kyoto-chip-disc img { display: block; width: 100%; height: 100%; border-radius: 50%; }
