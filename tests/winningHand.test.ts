@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { computeShowdown, lookFor } from '../src/components/table/showdown';
-import { boxAt, placeHandName } from '../src/utils/handNamePlace';
+import { boxAt, placeHandName, rowsOf } from '../src/utils/handNamePlace';
 import { stageShowdown } from '../src/utils/showdownStages';
 import type { CardCode, PublicTableState } from '../shared/types/protocol';
 
@@ -60,23 +60,42 @@ describe('the hand somebody else wins with', () => {
 });
 
 describe('the place of that name', () => {
-  const room = { w: 10, h: 3, bottom: 20, over: 50, from: 20, to: 80, cards: [], chips: [] };
-  it('is right over the framed cards while nothing lies there', () => {
-    expect(placeHandName(room)).toEqual({ x: 50, y: 18.5, clear: true });
+  // cards of 6 with gaps of 1: the second to the fourth place of the board have won
+  const room = { w: 10, h: 3, bottom: 20, over: [[40, 60]] as Array<[number, number]>, beside: [] as Array<[number, number]>, cloth: { from: 20, to: 80 }, cards: [], chips: [] };
+  it('is the middle of the cards that won while nothing lies there', () => {
+    expect(placeHandName(room)).toEqual({ x: 50, y: 18.5, clear: true, above: true });
   });
-  it('steps aside for a shown hand, and rather covers chips than cards', () => {
-    const hand = boxAt(50, 18, 8, 6);
-    const beside = placeHandName({ ...room, cards: [hand] });
-    expect(Math.abs(beside.x - 50)).toBeGreaterThanOrEqual(9);
-    expect(Math.abs(beside.x - 50)).toBeLessThanOrEqual(10);
+  it('gives way to a shown hand only within the width of those cards', () => {
+    const at = placeHandName({ ...room, cards: [boxAt(43, 18, 8, 6)] });
+    expect(at.above).toBe(true);
+    expect(at.x - 5).toBeGreaterThanOrEqual(47);
+    expect(at.x + 5).toBeLessThanOrEqual(60);
+  });
+  it('covers all cards of a row that is narrower than itself', () => {
+    expect(placeHandName({ ...room, w: 26, cards: [boxAt(35, 18, 3, 6)] })).toMatchObject({ above: true });
+    expect(placeHandName({ ...room, w: 26, cards: [boxAt(35, 18, 3, 6)] }).x - 13).toBeGreaterThanOrEqual(36.5);
+  });
+  it('takes the next row of winning cards, then the nearest gap on the cloth', () => {
+    const taken = boxAt(50, 18, 12, 6);
+    expect(placeHandName({ ...room, over: [[40, 60], [66, 76]], cards: [taken] })).toMatchObject({ x: 71, above: true });
+    const beside = placeHandName({ ...room, cards: [taken] });
+    expect(beside).toMatchObject({ above: false, clear: true });
+    expect(Math.abs(beside.x - 50)).toBeLessThanOrEqual(11.5);
+  });
+  it('goes off the board rather than above a card that did not win', () => {
+    const taken = boxAt(50, 18, 20, 6);
+    expect(placeHandName({ ...room, beside: [[60, 80]], cards: [taken] }).x).toBeLessThanOrEqual(35);
+  });
+  it('rather covers chips than cards', () => {
     const chips = [boxAt(30, 18, 40, 6), boxAt(70, 18, 40, 6)];
-    expect(Math.abs(placeHandName({ ...room, cards: [hand], chips }).x - 50)).toBeGreaterThanOrEqual(9);
+    expect(placeHandName({ ...room, cards: [boxAt(43, 18, 8, 6)], chips })).toMatchObject({ above: true });
   });
-  it('says when it is too wide for every gap', () => {
-    expect(placeHandName({ ...room, cards: [boxAt(30, 18, 14, 6), boxAt(50, 18, 10, 6), boxAt(70, 18, 14, 6)] }).clear).toBe(false);
+  it('says when it is too wide for every gap, and stays on the cloth', () => {
+    expect(placeHandName({ ...room, cards: [boxAt(30, 18, 14, 6), boxAt(50, 18, 12, 6), boxAt(70, 18, 14, 6)] }).clear).toBe(false);
+    expect(placeHandName({ ...room, over: [[10, 16]], cards: [boxAt(14, 18, 12, 6)] }).x).toBeGreaterThanOrEqual(25);
   });
-  it('stays on the cloth', () => {
-    expect(placeHandName({ ...room, over: 10 }).x).toBeGreaterThanOrEqual(25);
-    expect(placeHandName({ ...room, over: 95, cards: [boxAt(75, 18, 8, 6)] }).x).toBeLessThanOrEqual(75);
+  it('finds the longest row of neighbouring cards first', () => {
+    expect(rowsOf([0, 1, 4])).toEqual([[0, 1], [4, 4]]);
+    expect(rowsOf([0, 2, 3, 4])).toEqual([[2, 4], [0, 0]]);
   });
 });

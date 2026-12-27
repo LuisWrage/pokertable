@@ -9,43 +9,74 @@ interface Room {
   h: number;
   /** Lower edge of the plate: just above the raised board cards. */
   bottom: number;
-  /** Where its middle would like to be: over the framed board cards. */
-  over: number;
-  /** The cloth at that height. */
-  from: number;
-  to: number;
+  /** What it stands above, best first: [left, right] of a row of cards that won. */
+  over: Array<readonly [number, number]>;
+  /** Board cards of no meaning for this hand: a name above them would name the wrong cards. */
+  beside: Array<readonly [number, number]>;
+  /** The cloth at that height: only when there is no room above the cards. */
+  cloth: { from: number; to: number };
   /** Shown hands, stools: the name never lies on them. */
   cards: MBox[];
   /** Chips and the puck: only when there is no other way. */
   chips: MBox[];
 }
 
-const STEP = 0.5;
+const STEP = 0.25;
 const ON_CARDS = 1000;
 const ON_CHIPS = 15;
+/** For every cqw of its width above a card that did not win. */
+const ON_BESIDE = 4;
 
 const depth = (a: MBox, b: MBox): number =>
   Math.max(0, Math.min(Math.min(a.right, b.right) - Math.max(a.left, b.left), Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top)));
 
-/**
- * Where the name of the winning hand stands (its middle, all lengths in cqw): on one line right above the board, as
- * close to the framed cards as the hands lying there allow. `clear` is false when it is too wide for every gap.
- */
-export function placeHandName({ w, h, bottom, over, from, to, cards, chips }: Room): { x: number; y: number; clear: boolean } {
-  const y = bottom - h / 2;
-  const [first, last] = [from + w / 2, to - w / 2];
-  let best = Math.min(last, Math.max(first, over));
-  let least = Infinity;
-  for (let i = 0; i <= (to - from) / STEP; i++) {
-    // from the wished place outwards, left and right in turn
-    const x = over + (i % 2 ? 1 : -1) * Math.ceil(i / 2) * STEP * 2;
-    if (x < first || x > last) continue;
-    const plate = boxAt(x, y, w, h);
-    const cost =
-      Math.abs(x - over) +
-      cards.reduce((sum, b) => sum + (depth(plate, b) > 0 ? ON_CARDS * (1 + depth(plate, b)) : 0), 0) +
-      chips.reduce((sum, b) => sum + (depth(plate, b) > 0 ? ON_CHIPS : 0), 0);
-    if (cost < least) [best, least] = [x, cost];
+export interface NamePlace {
+  /** The middle of the plate (cqw). */
+  x: number;
+  y: number;
+  /** It lies on no card. */
+  clear: boolean;
+  /** It stands above cards that won, and above no other one. */
+  above: boolean;
+}
+
+/** The rows of neighbouring cards in `won` (places on the board), the longest first. */
+export function rowsOf(won: number[]): Array<[number, number]> {
+  const rows: Array<[number, number]> = [];
+  for (const i of won) {
+    const last = rows.at(-1);
+    if (last && last[1] === i - 1) last[1] = i;
+    else rows.push([i, i]);
   }
-  return { x: best, y, clear: least < ON_CARDS };
+  return rows.sort((a, b) => b[1] - b[0] - (a[1] - a[0]));
+}
+
+/**
+ * Where the name of the winning hand stands (all lengths in cqw): right above the cards that won, in the middle of them
+ * and, if a hand lies there, further left or right within their width. Too wide for one row it tries the next, and only
+ * then the nearest gap on the cloth, rather off the board than above a card that did not win.
+ */
+export function placeHandName({ w, h, bottom, over, beside, cloth, cards, chips }: Room): NamePlace {
+  const y = bottom - h / 2;
+  const cost = (x: number, wish: number) => {
+    const plate = boxAt(x, y, w, h);
+    return Math.abs(x - wish) +
+      cards.reduce((sum, b) => sum + (depth(plate, b) > 0 ? ON_CARDS * (1 + depth(plate, b)) : 0), 0) +
+      chips.reduce((sum, b) => sum + (depth(plate, b) > 0 ? ON_CHIPS : 0), 0) +
+      beside.reduce((sum, [l, r]) => sum + ON_BESIDE * Math.max(0, Math.min(r, plate.right) - Math.max(l, plate.left)), 0);
+  };
+  const best = (from: number, to: number, wish: number) => {
+    let found = { x: wish, cost: cost(wish, wish) };
+    for (let x = from; x <= to + 1e-6; x += STEP) if (cost(x, wish) < found.cost) found = { x, cost: cost(x, wish) };
+    return found;
+  };
+  for (const [left, right] of over) {
+    // A plate wider than its cards may still move as long as it covers all of them.
+    const [a, b] = [left + w / 2, right - w / 2];
+    const at = best(Math.min(a, b), Math.max(a, b), (left + right) / 2);
+    if (at.cost < ON_CARDS) return { x: at.x, y, clear: true, above: true };
+  }
+  const wish = Math.min(cloth.to - w / 2, Math.max(cloth.from + w / 2, over.length ? (over[0][0] + over[0][1]) / 2 : (cloth.from + cloth.to) / 2));
+  const at = best(cloth.from + w / 2, cloth.to - w / 2, wish);
+  return { x: at.x, y, clear: at.cost < ON_CARDS, above: false };
 }

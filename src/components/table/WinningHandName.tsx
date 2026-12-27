@@ -4,7 +4,7 @@ import { germanHandLabel } from '../../../shared/utils/handNames';
 import { WIN_STEP_S } from '../../config/cardMotion';
 import type { MBox } from '../../config/mobileSeatAnchors';
 import { useReducedMotion } from '../../hooks/useReducedMotion';
-import { placeHandName } from '../../utils/handNamePlace';
+import { placeHandName, rowsOf } from '../../utils/handNamePlace';
 import { DUR, EASE } from '../ui/motion';
 import type { ShowdownInfo } from './showdown';
 
@@ -26,13 +26,13 @@ interface Props {
 }
 
 const CARD_RATIO = 196 / 140;
-/** A raised card rises by this share of its height (cards.css), its frame and a little air are pixels. */
+/** A raised card rises by this share of its height (cards.css), its frame (--card-frame) and a little air are pixels. */
 const RISE = 0.08;
-const FRAME_PX = 5.5;
-/** Mean width of a letter of the bold type, and the plate around the word (cards.css), in em. */
-const LETTER = 0.6;
+const framePx = (stageW: number) => Math.max(2, stageW / 480) + 2;
+/** Widest mean width of a letter in one of these words, and the plate around the word (cards.css), in em. */
+const LETTER = 0.54;
 const PAD_X = 0.65;
-const PLATE_H = 1.55;
+const PLATE_H = 1.45;
 
 /** Between many shown hands on a small phone: smaller type first, then the short form the stools use as well. */
 const TIGHT = 0.82;
@@ -44,8 +44,11 @@ export default function WinningHandName({ handId, board, showdown, stageW, size,
   const won = showdown.opponent ?? showdown.own;
   const hand = won?.hand;
   const px = 100 / stageW;
-  const framed = board.map((code, i) => (won?.cards.has(code) ? i : -1)).filter((i) => i >= 0);
-  const middle = framed.length ? framed.reduce((sum, i) => sum + i, 0) / framed.length : 2;
+  const framed = board.map((code, i) => ((showdown.opponent?.cards ?? showdown.lit)?.has(code) ? i : -1)).filter((i) => i >= 0);
+  const slotX = (i: number) => geom.cx + (i - 2) * (geom.cardW + geom.gap);
+  const reach = (rows: ReturnType<typeof rowsOf>) => rows.map(([first, last]) => [slotX(first) - geom.cardW / 2, slotX(last) + geom.cardW / 2] as const);
+  const over = reach(rowsOf(framed));
+  const beside = reach(rowsOf(board.map((_, i) => i).filter((i) => !framed.includes(i))));
   const cardH = geom.cardW * CARD_RATIO;
   const plate = (text: string, type: number) => ({
     text,
@@ -53,9 +56,10 @@ export default function WinningHandName({ handId, board, showdown, stageW, size,
     at: placeHandName({
       w: (text.length * LETTER + 2 * PAD_X) * type * px,
       h: PLATE_H * type * px,
-      bottom: geom.cy - cardH * (0.5 + RISE) - FRAME_PX * px,
-      over: geom.cx + (middle - 2) * (geom.cardW + geom.gap),
-      ...cloth,
+      bottom: geom.cy - cardH * (0.5 + RISE) - framePx(stageW) * px,
+      over,
+      beside,
+      cloth,
       cards,
       chips,
     }),
@@ -63,9 +67,8 @@ export default function WinningHandName({ handId, board, showdown, stageW, size,
   let name: ReturnType<typeof plate> | null = null;
   if (hand) {
     const full = germanHandLabel(hand);
-    name = plate(full, size);
-    if (!name.at.clear) name = plate(full, size * TIGHT);
-    if (!name.at.clear) name = plate(SHORT[hand] ?? full, size * TIGHT);
+    const tries = [plate(full, size), plate(full, size * TIGHT), plate(SHORT[hand] ?? full, size * TIGHT)];
+    name = tries.find((t) => t.at.above) ?? tries.slice(1).find((t) => t.at.clear) ?? tries[2];
   }
   return (
     <AnimatePresence>
