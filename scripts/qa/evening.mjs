@@ -38,7 +38,7 @@ for (const [w, h] of sizes) {
   const waiting = await page.evaluate(cramped, '[data-qa="waiting-invite"]');
   check(!waiting.length, `${at}: the waiting table ${waiting[0] ?? 'has room for its buttons'}`);
   const near = await page.evaluate(() => {
-    const [a] = [document.querySelector('.hud-waiting-ways').getBoundingClientRect()];
+    const [a] = [document.querySelector('[data-qa="waiting-invite"] .ui-actions').getBoundingClientRect()];
     return [...document.querySelectorAll('[data-qa="empty-seat"], [data-qa="seat"]')].filter((el) => {
       const r = el.getBoundingClientRect();
       return Math.min(r.right, a.right) - Math.max(r.left, a.left) > 1 && Math.min(r.bottom, a.bottom) - Math.max(r.top, a.top) > 1;

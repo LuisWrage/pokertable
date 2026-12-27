@@ -108,6 +108,9 @@
   border-radius: var(--card-corner);
   background: color-mix(in srgb, var(--ground-edge) 15%, transparent);
 }
+/* Before a hand: while a note lies on the cloth, the places step back. */
+.kyoto-stage .kyoto-card-slot { transition: background-color var(--dur-enter) var(--ease-out); }
+.kyoto-stage:has(> .kyoto-slot-overlay, > .m-overlay) .kyoto-card-slot { background-color: transparent; }
 /* Absolute: a card that is leaving never pushes the next one out of its slot. */
 .kyoto-stage .kyoto-slot-card { position: absolute; inset: 0; }
 .kyoto-stage .kyoto-card-slot:has(.kyoto-pcard[data-hand-hl='feat']) { z-index: 2; }
@@ -376,6 +379,8 @@
 /* ---------- Overlay slot ---------- */
 .kyoto-stage .kyoto-slot-overlay {
   position: absolute;
+  width: max-content;
+  max-width: 56cqw;
   translate: -50% -50%;
   pointer-events: none;
 }

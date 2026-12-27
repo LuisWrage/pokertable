@@ -47,6 +47,12 @@ body:has(.kyoto-sticker-menu.is-open) .is-mobile-landscape .kyoto-hero-bar { opa
 /* ---------- Messages: one place under the status line ---------- */
 .hud-top-center { position: fixed; top: calc(max(6px, env(safe-area-inset-top, 0px)) + var(--tap) + var(--space-1)); left: var(--table-mid, 50%); z-index: var(--layer-toast); width: max-content; max-width: min(440px, 100vw - 2 * var(--space-3)); translate: -50% 0; }
 .hud-top-center > * { pointer-events: auto; }
+/* On a phone held upright the top stool stands right under the line: a low strip leaves the name on it free. */
+@media (max-width: 639px) {
+  .m-room .hud-top-center { top: calc(max(var(--m-edge-top), env(safe-area-inset-top, 0px)) + var(--m-hud-h)); }
+  .m-room .ui-toast:not(:has(.ui-toast-actions)) { padding: calc(var(--space-1) + var(--space-half)) var(--space-3); }
+  .m-room .ui-toast:not(:has(.ui-toast-actions)) .ui-toast-line { gap: var(--space-2); font-size: var(--text-13); }
+}
 
 /* ---------- The line to the table is down: right above the own buttons, which lie flat until it is back ---------- */
 .hud-lost { --above: calc(var(--hud-edge-bottom) + var(--key-l) + var(--thick-main)); position: fixed; right: var(--hud-edge-x); bottom: calc(var(--above) + var(--space-5)); z-index: var(--layer-console); width: var(--bar-w); }
@@ -58,14 +64,25 @@ body:has(.kyoto-sticker-menu.is-open) .is-mobile-landscape .kyoto-hero-bar { opa
 .is-lost .act-keys .ui-btn::before { visibility: hidden; }
 
 /* ---------- Before the first hand, and after the last one: one sentence and what helps, on the cloth ---------- */
-.hud-waiting { display: grid; justify-items: center; gap: var(--space-3); padding-bottom: var(--space-3); text-align: center; pointer-events: auto; }
-.is-portrait .hud-waiting { gap: var(--space-4); padding: var(--space-8) 0 0; }
+.hud-waiting { display: grid; justify-items: center; gap: var(--space-4); text-align: center; pointer-events: auto; }
+/* Upright the free stools stand at both sides: the note keeps to the cloth between them, and its buttons stack. */
+.is-portrait .hud-waiting { width: 100%; }
+.is-portrait .hud-waiting > .ui-actions { width: 100%; }
 .hud-waiting .hud-waiting-title { margin: 0; color: var(--text); font-family: var(--font-display); font-size: var(--text-20); font-weight: var(--weight-display); line-height: var(--leading-title); letter-spacing: var(--tracking-display); text-wrap: balance; }
-.hud-waiting-ways { display: flex; gap: var(--space-3); }
-/* A small table: clear of the own chips below */
+.hud-waiting-text { margin: calc(-1 * var(--space-2)) 0 0; color: var(--text); font-size: var(--text-15); }
+.hud-waiting-title > .ui-icon { margin: 0 auto var(--space-2); color: var(--mark-warn); }
+@media (min-width: 640px) and (min-height: 521px) { .hud-waiting .hud-waiting-title { font-size: var(--text-24); } }
+/* A low window: one line and the buttons, inside the line on the cloth */
 @media (max-height: 520px) {
-  .hud-waiting { padding-bottom: var(--space-12); }
+  .hud-waiting { gap: var(--space-3); }
+  .hud-waiting .hud-waiting-title { font-size: var(--text-17); }
+  .hud-waiting-title > .ui-icon { display: inline-block; height: 1lh; margin: 0 var(--space-1) 0 0; vertical-align: top; }
+  .hud-waiting-text { display: none; }
 }
+/* A table that answers at once needs no word: the sentence comes when it takes a moment. */
+.gate-loader { flex-direction: column; text-align: center; text-wrap: balance; animation: gate-word var(--dur-enter) var(--dur-lift) var(--ease-out) backwards; }
+@media (max-height: 520px) { .gate-loader { gap: var(--space-1); font-size: var(--text-15); } }
+@keyframes gate-word { from { opacity: 0; } }
 
 /* The table stands still: a sign at the place of the status line. */
 .hud-pause { display: inline-flex; align-items: center; gap: var(--space-1); margin: 0; flex: none; padding: var(--space-1) var(--space-3) var(--space-1) var(--space-2); border-radius: var(--radius-stone); background: var(--ground-deep); color: var(--text); font-size: var(--text-13); font-weight: var(--weight-strong); line-height: var(--leading-title); white-space: nowrap; }

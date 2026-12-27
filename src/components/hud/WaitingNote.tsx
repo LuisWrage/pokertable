@@ -26,12 +26,12 @@ export default function WaitingNote({ state, me, competitive, publicTable, invit
   const ready = seated.filter((s) => s.isConnected && s.stack > 0 && s.status !== 'sitting_out').length;
   const text = () => {
     if (competitive) {
-      if (state.isPaused) return 'Tisch pausiert';
-      if (ready >= 2) return 'Die nächste Hand wird vorbereitet …';
-      return me ? 'Deine Gegner nehmen Platz, gleich geht es los.' : 'Competitive-Tisch wird vorbereitet …';
+      if (state.isPaused) return 'Der Tisch steht gerade';
+      if (ready >= 2) return 'Die nächste Hand kommt gleich';
+      return me ? 'Deine Gegner nehmen gerade Platz' : 'Dieser Tisch wird gerade vorbereitet';
     }
-    if (publicTable) return state.isPaused ? 'Tisch pausiert' : 'Dein Tisch ist offen, gleich setzt sich jemand dazu.';
-    return 'Warte auf den Host …';
+    if (publicTable) return state.isPaused ? 'Der Tisch steht gerade' : 'Dein Tisch ist offen, gleich setzt sich jemand dazu';
+    return 'Der Host startet die erste Hand';
   };
   const winner = winnerOf(state);
   if (winner) {
@@ -56,8 +56,8 @@ export default function WaitingNote({ state, me, competitive, publicTable, invit
     };
     return (
       <div className="hud-waiting" data-qa="waiting-invite">
-        <p className="hud-waiting-title">{onLookBack ? 'Die anderen sind gegangen.' : 'Hol deine Leute an den Tisch.'}</p>
-        <div className="hud-waiting-ways">
+        <p className="hud-waiting-title">{onLookBack ? 'Die anderen sind gegangen' : 'Hol deine Leute an den Tisch'}</p>
+        <div className="ui-actions">
           {onLookBack ? (
             <Button kind="main" data-qa="waiting-look-back" onClick={onLookBack}>
               Rückblick ansehen

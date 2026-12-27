@@ -35,10 +35,10 @@ import { dealOrder, useDealLead } from '../../config/cardMotion';
 import { preloadTables, preloadTableSprites } from '../../utils/assetPreloader';
 import HeroMicroBar from './HeroMicroBar';
 import JoinDialog from './JoinDialog';
+import LoadingTable from './LoadingTable';
 import ShowCardsBar from './ShowCardsBar';
 import StagingBar from './StagingBar';
 import PasswordGate from './PasswordGate';
-import RoomGate from './RoomGate';
 import TableGate from './TableGate';
 import ToastStack from './ToastStack';
 import TwiceChoice, { choosesTwice } from './TwiceChoice';
@@ -268,7 +268,7 @@ export default function RoomShell({ roomCode, inviteKey, navigate }: Props) {
   const [qrOpen, setQrOpen] = useState(false);
 
   // Phone portrait spectator: the call to action lives in the thumb zone ("Platz nehmen"), never on the felt.
-  // Public tables: a server seat makes room for a person, so "Mitspielen" stays available; the room answers
+  // Public tables: a server seat makes room for a person, so "Platz nehmen" stays available; the room answers
   // TABLE_FULL only when the table is full.
   const openSeat = Math.max(0, state?.seats.findIndex(s => !s) ?? 0);
   // At a public table only invited people (and the host) hold a link worth sharing.
@@ -290,7 +290,7 @@ export default function RoomShell({ roomCode, inviteKey, navigate }: Props) {
       {tournament.over ? 'Das Turnier ist vorbei.' : me ? `Du bist raus: Platz ${me.place} von ${tournament.field}. Schau zu, wer gewinnt.` : 'Das Turnier läuft. Du schaust zu.'}
     </WatchNote>
   ) : competitive && !me && !readJoinIntent(roomCode) ? (
-    <WatchNote qa="competitive-watch">Du schaust zu. Mitspielen geht nur über die Lobby.</WatchNote>
+    <WatchNote qa="competitive-watch">Du schaust zu. Einen Platz bekommst du über die Lobby.</WatchNote>
   ) : state && !tournament && (busted || (publicTable && !me)) ? (
     <WatchControls
       state={state}
@@ -454,12 +454,15 @@ export default function RoomShell({ roomCode, inviteKey, navigate }: Props) {
   const nextTableOnItsWay = useSwipeArrival(roomCode, state, !!conn.fatal || !!conn.passwordPrompt);
   if (!state && nextTableOnItsWay) return null;
   if (!state) {
-    return conn.passwordPrompt ? (
-      <RoomGate>
-        <PasswordGate roomCode={roomCode} prompt={conn.passwordPrompt} onSubmit={conn.submitPassword} onLobby={() => navigate('/')} />
-      </RoomGate>
-    ) : (
-      <TableGate roomCode={roomCode} fatal={conn.fatal} onRetry={conn.retry} onLobby={() => navigate('/')} />
+    const toLobby = () => navigate('/');
+    if (conn.fatal && !conn.passwordPrompt) return <TableGate roomCode={roomCode} fatal={conn.fatal} onRetry={conn.retry} onLobby={toLobby} />;
+    return (
+      <LoadingTable
+        roomCode={roomCode}
+        onRetry={conn.retry}
+        onLobby={toLobby}
+        question={conn.passwordPrompt && <PasswordGate roomCode={roomCode} prompt={conn.passwordPrompt} onSubmit={conn.submitPassword} onLobby={toLobby} />}
+      />
     );
   }
 
@@ -588,7 +591,7 @@ export default function RoomShell({ roomCode, inviteKey, navigate }: Props) {
           note={
             iosHint ? (
               <p className="m-ios-hint" data-qa="ios-hint">
-                Ohne Browser-Leisten spielen: Teilen → Zum Home-Bildschirm
+                Mehr Platz: Tippe auf „Teilen“, dann auf „Zum Home-Bildschirm“.
               </p>
             ) : null
           }

@@ -1,7 +1,6 @@
-import { useEffect, useState } from 'react';
 import Button from '../ui/Button';
 import EmptyState from '../ui/EmptyState';
-import Loader from '../ui/Loader';
+import GateNote from './GateNote';
 import RoomGate from './RoomGate';
 
 interface Props {
@@ -12,47 +11,31 @@ interface Props {
   onLobby: () => void;
 }
 
-/** A table that needs longer than this to answer gets an explanation instead of an endless "wird geladen". */
-const SLOW_AFTER_MS = 6000;
-
-/** Everything that can stand between the player and the table: loading, no answer, closed. Always with a way back. */
+/** The floor alone: while the page of the table is on its way (then LoadingTable takes over), and when there is no way in. */
 export default function TableGate({ roomCode, fatal, onRetry, onLobby }: Props) {
-  const [slow, setSlow] = useState(false);
-  const loading = !fatal;
-  useEffect(() => {
-    if (!loading) return;
-    const id = window.setTimeout(() => setSlow(true), SLOW_AFTER_MS);
-    return () => {
-      window.clearTimeout(id);
-      setSlow(false);
-    };
-  }, [loading]);
-
   return (
     <RoomGate>
       <div className="table-gate" data-qa="table-gate">
         {fatal ? (
           <EmptyState
-            mark="offline"
-            title={fatal}
+            mark="seat"
+            size="page"
+            title={fatal.replace(/\.$/, '')}
             action={
               <div className="ui-actions">
                 <Button kind="main" onClick={onRetry}>
-                  Erneut versuchen
+                  Noch einmal
                 </Button>
                 <Button kind="quiet" data-qa="gate-lobby" onClick={onLobby}>
                   Zur Lobby
                 </Button>
               </div>
             }
-          />
+          >
+            Versuch es gleich noch einmal oder such dir in der Lobby einen anderen Tisch.
+          </EmptyState>
         ) : (
-          <>
-            <Loader>{slow ? 'Der Tisch antwortet gerade nicht. Wir versuchen es weiter …' : `Tisch ${roomCode} wird geladen …`}</Loader>
-            <Button kind="quiet" data-qa="gate-lobby" onClick={onLobby}>
-              Zur Lobby
-            </Button>
-          </>
+          <GateNote roomCode={roomCode} onLobby={onLobby} />
         )}
       </div>
     </RoomGate>

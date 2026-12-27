@@ -222,12 +222,12 @@
 .kyoto-stage.is-portrait .m-hand .kyoto-hand-sep { display: none; }
 
 /* ---------- Between hands ----------
-   "Hand starten" or one short line on the free cloth below the pot (never over a name: the widest line is 56cqw, the side
-   stools end at 18cqw). */
+   "Hand starten", the ways to ask people over or one short line in the middle of the cloth. As wide as the cloth between
+   the stools at both sides, which end at 18cqw: whatever stands in it is clear of them, for every number of players. */
 .kyoto-stage.is-portrait .m-overlay {
   position: absolute;
   translate: -50% -50%;
-  width: 56cqw;
+  width: 60cqw;
   display: flex;
   justify-content: center;
   text-align: center;

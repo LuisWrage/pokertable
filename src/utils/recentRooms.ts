@@ -27,6 +27,13 @@ export function readRecentRooms(limit = 2): RecentRoom[] {
   return stored.filter(isRecentRoom).filter((r) => isPlayersTable(r.code)).slice(0, limit);
 }
 
+/** How many seats a table had when this device last saw it, so its stools stand right before it answers. */
+export function rememberedSeats(roomCode: string): number | null {
+  const label = readRecentRooms(MAX_STORED).find((r) => r.code.startsWith(roomCode))?.label;
+  const seats = Number(/(\d) Plätze$/.exec(label ?? '')?.[1]);
+  return seats >= 2 ? seats : null;
+}
+
 export function recordRecentRoom(code: string, label?: string): void {
   if (!isPlayersTable(code)) return;
   const all = readRecentRooms(MAX_STORED);

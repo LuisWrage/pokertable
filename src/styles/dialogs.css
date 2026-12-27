@@ -1,10 +1,9 @@
 /* What stands alone in the room before the table is there, and the QR code for whoever sits beside you. */
 
-.table-gate { display: grid; justify-items: center; gap: var(--space-6); max-width: 400px; }
+.table-gate { display: grid; justify-items: center; max-width: 480px; }
 .table-gate .ui-loader { flex-direction: column; text-align: center; text-wrap: balance; }
 .table-gate .ui-empty { padding: 0 var(--space-4); }
-.table-gate .ui-empty .ui-actions { justify-self: stretch; margin-top: var(--space-4); }
-.hud-center-note > .hud-modal { width: min(400px, 100%); }
+.table-gate .ui-actions { justify-self: stretch; }
 
 /* Dark on ivory, as a camera wants it. On a flat screen the words stand beside it. */
 .invite-qr .ui-window-body { justify-items: center; text-align: center; }

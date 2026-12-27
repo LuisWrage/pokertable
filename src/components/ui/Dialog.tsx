@@ -19,6 +19,8 @@ interface Props {
   onClose: () => void;
   /** Shows a cross at the top right. */
   closable?: boolean;
+  /** A press beside the window does nothing: closing it leads away from the table. Escape still does. */
+  firm?: boolean;
   /** Comes over whatever window is open already. */
   onTop?: boolean;
   className?: string;
@@ -29,7 +31,7 @@ interface Props {
  * One question with the floor darkened behind it: at the bottom of a phone, where the thumb is, else in the middle.
  * It hangs on the body, so nothing it is asked from can clip it or lie over it.
  */
-export default function Dialog({ open, title, children, actions, onClose, closable, onTop, className, qa }: Props) {
+export default function Dialog({ open, title, children, actions, onClose, closable, firm, onTop, className, qa }: Props) {
   const panel = useRef<HTMLElement>(null);
   const calm = useReducedMotion();
   useDialog(panel, open, onClose, '.ui-actions > .is-main:not(:disabled)');
@@ -41,7 +43,7 @@ export default function Dialog({ open, title, children, actions, onClose, closab
           initial={{ opacity: 0 }}
           animate={{ opacity: 1, transition: { duration: calm ? DUR.calm : DUR.enter, ease: EASE.out } }}
           exit={{ opacity: 0, transition: { duration: calm ? DUR.calm : DUR.leave, ease: EASE.in } }}
-          onClick={(e) => e.target === e.currentTarget && onClose()}
+          onClick={(e) => !firm && e.target === e.currentTarget && onClose()}
         >
           <motion.div
             className="ui-dialog"

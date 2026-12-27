@@ -45,9 +45,6 @@ const file = seatLayouts as unknown as LayoutFile;
 export const TABLE_FRAME = file.tableFrame;
 export const COMMUNITY = file.communityCards;
 
-/** Where the HUD shell's centred overlay (e.g. "Hand starten") sits: below the board slots (bottom edge 53.6 %), while no pot lies there. */
-export const OVERLAY_ANCHOR: Pt = { x: file.centerPot.x, y: 59.5 };
-
 /** Stage height in cqw (16:9). */
 export const STAGE_H_CQW = 56.25;
 
@@ -100,6 +97,9 @@ export const BET_LINE = {
   width: LINE_IMG.width * TABLE_FRAME.widthPct,
   height: LINE_IMG.height * TABLE_H_PCT,
 };
+
+/** A note that lies on the cloth before a hand: the middle of the line, whose board places step back meanwhile. */
+export const OVERLAY_ANCHOR: Pt = { x: BET_LINE.left + BET_LINE.width / 2, y: BET_LINE.top + BET_LINE.height / 2 };
 
 /** The blue cloth inside the cushion, in pixels of the same picture: a straight middle with round ends. */
 const CLOTH_IMG = { from: 463, to: 1457, cy: 463.5, r: 336 };

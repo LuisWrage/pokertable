@@ -1,8 +1,8 @@
-import { useId, useState, type FormEvent } from 'react';
+import { useId, useRef, useState, type FormEvent } from 'react';
 import type { PasswordPrompt } from '../../hooks/useRoomConnection';
 import Button from '../ui/Button';
+import Dialog from '../ui/Dialog';
 import Field from '../ui/Field';
-import Window from '../ui/Window';
 
 interface Props {
   roomCode: string;
@@ -15,30 +15,36 @@ const NOTES: Record<PasswordPrompt, string | null> = {
   required: null,
   checking: null,
   wrong: 'Das Passwort stimmt nicht.',
-  locked: 'Zu viele falsche Versuche an diesem Tisch. Bitte warte kurz.',
+  locked: 'Zu viele falsche Versuche. Warte einen Moment.',
 };
 
-/** Shown instead of the table while a password-protected room withholds its state. */
+/** Asked above the empty table while a password-protected room withholds its state. */
 export default function PasswordGate({ roomCode, prompt, onSubmit, onLobby }: Props) {
   const formId = useId();
+  const field = useRef<HTMLInputElement>(null);
   const [password, setPassword] = useState('');
-  const note = NOTES[prompt];
+  const [missing, setMissing] = useState(false);
   const checking = prompt === 'checking';
 
   const submit = (e: FormEvent) => {
     e.preventDefault();
-    if (checking || password.length === 0) return;
-    onSubmit(password);
+    if (checking) return;
+    setMissing(password.length === 0);
+    if (password.length === 0) field.current?.focus();
+    else onSubmit(password);
   };
 
   return (
-    <Window
+    <Dialog
+      open
+      onClose={onLobby}
+      firm
       className="hud-modal"
       title="Privater Tisch"
       actions={
         <>
-          <Button kind="main" type="submit" form={formId} disabled={password.length === 0} loading={checking}>
-            Tisch öffnen
+          <Button kind="main" type="submit" form={formId} loading={checking}>
+            Zum Tisch
           </Button>
           <Button kind="quiet" onClick={onLobby}>
             Zur Lobby
@@ -48,20 +54,24 @@ export default function PasswordGate({ roomCode, prompt, onSubmit, onLobby }: Pr
     >
       <form id={formId} onSubmit={submit}>
         <Field
+          ref={field}
           label="Tisch-Passwort"
           type="password"
           autoFocus
           enterKeyHint="go"
           value={password}
-          onChange={setPassword}
+          onChange={(typed) => {
+            setPassword(typed);
+            setMissing(false);
+          }}
           hint={
             <>
-              Tisch <span className="num">{roomCode}</span> ist mit einem Passwort geschützt.
+              Tisch <span className="num">{roomCode}</span> hat ein Passwort. Frag den, der dich eingeladen hat.
             </>
           }
-          error={note}
+          error={missing ? 'Gib das Passwort ein, dann öffnet sich der Tisch.' : NOTES[prompt]}
         />
       </form>
-    </Window>
+    </Dialog>
   );
 }

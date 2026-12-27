@@ -1,4 +1,4 @@
-import { useId, useState, type FormEvent } from 'react';
+import { useId, useRef, useState, type FormEvent } from 'react';
 import { NAME_KEY } from '../../room/roomSession';
 import { deviceStore } from '../../utils/browserStorage';
 import { fmtInt } from '../../../shared/utils/format';
@@ -18,12 +18,15 @@ interface Props {
 export default function JoinDialog({ problem, startingStack, onJoin, onCancel }: Props) {
   const formId = useId();
   const [name, setName] = useState(() => deviceStore.getItem(NAME_KEY) ?? '');
-  const valid = name.trim().length >= 1;
+  const [missing, setMissing] = useState(false);
+  const field = useRef<HTMLInputElement>(null);
 
   const submit = (e: FormEvent) => {
     e.preventDefault();
-    if (!valid) return;
-    onJoin(name.trim().slice(0, 16));
+    const given = name.trim();
+    setMissing(!given);
+    if (given) onJoin(given.slice(0, 16));
+    else field.current?.focus();
   };
 
   return (
@@ -34,7 +37,7 @@ export default function JoinDialog({ problem, startingStack, onJoin, onCancel }:
       title="Platz nehmen"
       actions={
         <>
-          <Button kind="main" type="submit" form={formId} disabled={!valid}>
+          <Button kind="main" type="submit" form={formId}>
             Platz nehmen
           </Button>
           <Button kind="quiet" onClick={onCancel}>
@@ -45,6 +48,7 @@ export default function JoinDialog({ problem, startingStack, onJoin, onCancel }:
     >
       <form id={formId} onSubmit={submit}>
         <Field
+          ref={field}
           label="Dein Name"
           autoFocus
           autoComplete="nickname"
@@ -52,13 +56,16 @@ export default function JoinDialog({ problem, startingStack, onJoin, onCancel }:
           maxLength={16}
           placeholder="z. B. Lena"
           value={name}
-          onChange={setName}
+          onChange={(typed) => {
+            setName(typed);
+            setMissing(false);
+          }}
           hint={
             <>
               Du startest mit <span className="num">{fmtInt(startingStack)}</span> Chips.
             </>
           }
-          error={problem && `${problem} Wähle einen anderen Namen.`}
+          error={missing ? 'Schreib deinen Namen, dann kannst du dich setzen.' : problem && `${problem} Wähle einen anderen Namen.`}
         />
       </form>
     </Dialog>

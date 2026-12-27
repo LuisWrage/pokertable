@@ -166,8 +166,6 @@ export interface PortraitGeometry {
   stickerBtn: MPt;
   /** Where the own sent sticker shows: the free right flank beside the own cards, never on the own name. */
   heroSticker: MPt;
-  /** Short table notes ("Warte auf den Host"): on the free cloth below the pot. */
-  note: MPt;
   /** Every opponent position by clock hour. */
   opponents: Record<number, MobileSlot>;
 
@@ -283,7 +281,6 @@ function roomyGeometry(stageH: number): PortraitGeometry {
     heroShowLand: { x: 50, y: heroCardsY - HERO_SHOW.rise },
     stickerBtn: { x: 50 + SEAT_R + STICKER_BTN.gap + STICKER_BTN.w / 2, y: heroStoolY },
     heroSticker: { x: 100 - HERO_FLANK_X, y: heroCardsY },
-    note: { x: 50, y: pot.y + POT_BOX.h / 2 + 6 },
     opponents: { 8: p8, 9: p9, 10: p10, 12: p12, 2: mirror(p10, 2), 3: mirror(p9, 3), 4: mirror(p8, 4) },
     spectatorBottom: {
       clock: 6,
@@ -415,7 +412,6 @@ function compactGeometry(stageH: number): PortraitGeometry {
     heroShowLand: { x: 50, y: heroCardsY - HERO_SHOW.rise },
     stickerBtn: { x: 50 + SEAT_R + STICKER_BTN.gap + STICKER_BTN.w / 2, y: heroStoolY },
     heroSticker: { x: 100 - HERO_FLANK_X, y: heroCardsY },
-    note: { x: 50, y: pot.y + POT_BOX.h / 2 + 5 },
     opponents,
     spectatorBottom: {
       clock: 6,

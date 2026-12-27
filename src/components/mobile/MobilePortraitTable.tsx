@@ -553,7 +553,7 @@ export default function MobilePortraitTable({
         )}
 
         {overlay && (
-          <div className="m-overlay" style={cssAt(g.note)}>
+          <div className="m-overlay" style={cssAt({ x: g.board.cx, y: g.board.cy })}>
             {overlay}
           </div>
         )}

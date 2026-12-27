@@ -139,7 +139,7 @@ const scenes = {
     check(await until(async () => (await gate(page).textContent())?.includes('zu viele')), `${id} a full table says so`);
     await shot(page, `connection/${size.w}-full`);
     full = false;
-    await page.getByRole('button', { name: 'Erneut versuchen' }).click();
+    await page.getByRole('button', { name: 'Noch einmal' }).click();
     check(await until(async () => (await gate(page).count()) === 0), `${id} trying again opens the table once there is room`);
   },
 
@@ -150,7 +150,7 @@ const scenes = {
     await page.goto(`${BASE}/room/${ROOM}`);
     await until(() => sockets > 0);
     await gate(page).waitFor();
-    check((await gate(page).textContent()).includes('wird geladen'), `${id} loading is announced`);
+    check((await gate(page).textContent()).includes('wird gedeckt'), `${id} loading is announced`);
     await page.clock.fastForward(7000);
     check(await until(async () => (await gate(page).textContent()).includes('antwortet gerade nicht')), `${id} a table that does not answer is named`);
     await shot(page, `connection/${size.w}-silent`);
@@ -167,7 +167,7 @@ const scenes = {
     const field = page.locator('input[type="password"]');
     await field.fill('sommer');
     const same = await field.elementHandle();
-    await page.getByRole('button', { name: 'Tisch öffnen' }).click();
+    await page.getByRole('button', { name: 'Zum Tisch' }).click();
     check(await until(async () => (await page.getByRole('alert').textContent({ timeout: 100 }).catch(() => ''))?.includes('stimmt nicht')), `${id} a wrong password is named`);
     check((await field.inputValue()) === 'sommer' && (await same.evaluate((el) => el.isConnected)), `${id} the typed password stays`);
     await shot(page, `connection/${size.w}-password`);
