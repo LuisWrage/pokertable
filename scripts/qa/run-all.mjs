@@ -35,6 +35,8 @@ const CHECKS = [
   ['', 'flow', '393x852,844x390,852x393', '9'],
   [CORE, 'flows'],
   [CORE, 'stress', '375x667,393x852,852x393', '9'],
+  [CORE, 'clear-cloth', '360x640,768x1024', '4,6,9'],
+  ['', 'clear-cloth'],
   [CORE, 'overlays', '393x852,852x393'],
   [CORE, 'look'],
   [CORE, 'turn-ring'],

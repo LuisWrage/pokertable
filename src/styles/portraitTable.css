@@ -15,7 +15,6 @@
   --text-15: calc(15px * var(--type));
   --pot-type: calc(28px * var(--type));
   --pot-word: var(--text-13);
-  --bet-type: calc(14px * var(--type));
   --bet-drop: calc(15 * var(--s));
   --card-edge: calc(2px * var(--type));
   --card-frame: calc(2px * var(--type));
@@ -78,20 +77,16 @@
 .kyoto-stage.is-portrait .m-pot-label { font-family: var(--font-ui); font-size: var(--pot-word); font-weight: var(--weight-strong); color: var(--mist); }
 .kyoto-stage.is-portrait .m-pot-value {
   font-family: var(--font-display);
-  font-size: var(--pot-type);
   font-weight: var(--weight-display);
   letter-spacing: var(--tracking-display);
   color: var(--ivory);
 }
 .kyoto-stage.is-portrait .m-pot-value .kyoto-unit { font-family: var(--font-ui); font-size: 0.55em; }
-/* 7 to 9 seats: the chips lie left of the amount and shown hands on both sides. The amount grows to the right, away from
-   the chips, and ends before the shown hand at 3 o'clock (stress.mjs): a long one takes the room of the word, then steps
-   down. On a short phone the whole table is narrower than the screen, so the type follows the table. */
-.kyoto-stage.is-portrait:not(.is-roomy) { --pot-type: min(calc(24px * var(--type)), 6.1cqw); --pot-word: var(--text-11); }
-.kyoto-stage.is-portrait:not(.is-roomy) .m-pot { gap: calc(4px * var(--type)); translate: max(-50%, -9.4cqw) -50%; }
-.kyoto-stage.is-portrait:not(.is-roomy) .m-pot.is-long { --pot-type: 5.3cqw; }
-.kyoto-stage.is-portrait:not(.is-roomy) .m-pot.is-long .m-pot-label { display: none; }
-.kyoto-stage.is-portrait:not(.is-roomy) .m-pot.is-xlong { --pot-type: 4.9cqw; }
+/* The pot has this much cloth between the bets and hands left and right of it (POT_BOX in mobileSeatAnchors.ts): a longer
+   number steps down until it fits beside its word. `--digits` and `--letters`: how long the two are, in em. */
+.kyoto-stage.is-portrait .m-pot { --pot-room: 33cqw; }
+.kyoto-stage.is-portrait .m-pot-value { font-size: min(var(--pot-type), (var(--pot-room) - 6px * var(--type) - var(--letters) * var(--pot-word)) / var(--digits)); }
+.kyoto-stage.is-portrait:not(.is-roomy) { --pot-type: min(calc(24px * var(--type)), 6.6cqw); --pot-word: var(--text-11); }
 
 /* A halt that needs attention, on the free cloth between the stools */
 .kyoto-stage.is-portrait .m-pause {
@@ -126,7 +121,8 @@
   translate: none;
 }
 /* A gain without room above its seat (winLabelAt in mobileSeatAnchors.ts): under the hand of that player. */
-.kyoto-stage.is-portrait .kyoto-win-at.is-under-hand { left: 0; top: 3px; translate: -50% 0; }
+.kyoto-stage.is-portrait .kyoto-win-at.is-under-hand { left: 0; top: 3px; translate: none; }
+.kyoto-stage.is-portrait .kyoto-win-at.is-under-hand.grows-left { translate: -100% 0; }
 
 /* ---------- Opponents' card backs (small) and shown hands (larger, at their own anchor: scale = OPP_SHOW.scale) ---------- */
 .kyoto-stage.is-portrait .m-opp-cards {
@@ -153,8 +149,11 @@
    is swept therefore never changes its size or its place. The amount hangs below the chips. */
 .kyoto-stage.is-portrait .kyoto-chip-cluster { --chip: var(--chip-d); }
 .kyoto-stage.is-portrait .m-bet { position: absolute; left: 0; top: 0; width: 0; height: 0; }
-/* Seven to nine seats: the amount beside a hand has 44px of cloth. */
-.kyoto-stage.is-portrait:not(.is-roomy) { --bet-type: calc(13px * var(--type)); }
+/* Two amounts side by side have 12cqw each: a long one takes the narrow letters, and on a short phone, where the table is
+   narrower than the screen, the type follows the table. */
+.kyoto-stage.is-portrait { --bet-type: clamp(12px, 3.9cqw, calc(14px * var(--type))); }
+.kyoto-stage.is-portrait:not(.is-roomy) { --bet-type: clamp(12px, 3.7cqw, calc(13px * var(--type))); }
+.kyoto-stage.is-portrait .kyoto-bet-amount.is-long { font-stretch: 75%; }
 .kyoto-stage.is-portrait .kyoto-dealer-puck.m-puck { width: 5.4cqw; min-width: 18px; }
 
 /* ---------- Stickers ---------- */

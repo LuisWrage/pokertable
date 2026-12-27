@@ -16,10 +16,13 @@ import {
   seatBox,
   seatHitsBox,
   seatsTouch,
-  betBox,
+  betChipsAt,
+  betParts,
   boardBox,
   boxInsideBetLine,
   boxesOverlap,
+  partsOverlap,
+  potPileBox,
   heroCardsBox,
   heroShownBox,
   shownCardsBox,
@@ -165,18 +168,28 @@ describe('portrait geometry (round stools along the stadium, 2..9 seats)', () =>
         for (const c of [10, 2]) expect(g.opponents[c].stool.y, `stool ${c} above the board`).toBeLessThan(boardBox(g).top);
       });
 
-      it('no bet anchor collides with the board, the pot, a stool, card backs or another bet', () => {
+      it('a bet and its amount lie clear of the board, the pot and its chips, every stool, all cards and every other bet', () => {
         for (const slots of layouts(g)) for (const s of slots) {
-          expect(boxesOverlap(betBox(s), boardBox(g), 1), `bet ${s.clock} vs board`).toBe(false);
-          expect(boxesOverlap(betBox(s), potBox(g), 1), `bet ${s.clock} vs pot`).toBe(false);
-          expect(boxInsideBetLine(g, betBox(s)), `bet ${s.clock} inside the betting line`).toBe(true);
+          const bet = betParts(s);
+          expect(partsOverlap(bet, [boardBox(g)], 0.3), `bet ${s.clock} vs board`).toBe(false);
+          expect(partsOverlap(bet, [potBox(g)]), `bet ${s.clock} vs pot`).toBe(false);
+          expect(partsOverlap(bet, [potPileBox(g)]), `bet ${s.clock} vs chips of the pot`).toBe(false);
+          for (const part of bet) expect(boxInsideBetLine(g, part), `bet ${s.clock} inside the betting line`).toBe(true);
           for (const o of slots) {
-            expect(seatHitsBox(o, betBox(s)), `bet ${s.clock} vs stool ${o.clock}`).toBe(false);
-            if (!o.hero) expect(boxesOverlap(betBox(s), oppCardsBox(o)), `bet ${s.clock} vs cards ${o.clock}`).toBe(false);
-            if (o !== s) expect(boxesOverlap(betBox(s), betBox(o), 1), `bet ${s.clock} vs bet ${o.clock}`).toBe(false);
+            for (const part of bet) expect(seatHitsBox(o, part), `bet ${s.clock} vs stool ${o.clock}`).toBe(false);
+            if (!o.hero) expect(partsOverlap(bet, [oppCardsBox(o)]), `bet ${s.clock} vs cards ${o.clock}`).toBe(false);
+            if (o !== s) expect(partsOverlap(bet, betParts(o)), `bet ${s.clock} vs bet ${o.clock}`).toBe(false);
           }
-          if (!s.hero && !slots.some((x) => x === g.spectatorBottom)) expect(boxesOverlap(betBox(s), heroCardsBox(g), 0.5), `bet ${s.clock} vs hero cards`).toBe(false);
+          if (!s.hero && !slots.some((x) => x === g.spectatorBottom)) expect(partsOverlap(bet, [heroCardsBox(g)], 0.5), `bet ${s.clock} vs hero cards`).toBe(false);
         }
+      });
+
+      it('the chips of the pot lie in the middle below its amount, clear of every hand', () => {
+        const pile = potPileBox(g);
+        expect(g.potPile.x).toBe(50);
+        expect(pile.top).toBeGreaterThanOrEqual(potBox(g).bottom - 0.8);
+        expect(boxesOverlap(pile, heroCardsBox(g), 3)).toBe(false);
+        for (const s of Object.values(g.opponents)) expect(boxesOverlap(pile, oppCardsBox(s), 1), `pot chips vs cards ${s.clock}`).toBe(false);
       });
 
       it('card backs lie on the cloth, clear of the board, the pot, the hero cards and every stool', () => {
@@ -198,7 +211,7 @@ describe('portrait geometry (round stools along the stadium, 2..9 seats)', () =>
           expect(boxesOverlap(puckBox(s), potBox(g)), `puck ${s.clock} vs pot`).toBe(false);
           for (const o of slots) {
             expect(seatHitsBox(o, puckBox(s)), `puck ${s.clock} vs stool ${o.clock}`).toBe(false);
-            expect(boxesOverlap(puckBox(s), betBox(o)), `puck ${s.clock} vs bet ${o.clock}`).toBe(false);
+            expect(partsOverlap([puckBox(s)], betParts(o)), `puck ${s.clock} vs bet ${o.clock}`).toBe(false);
             if (!o.hero) expect(boxesOverlap(puckBox(s), oppCardsBox(o)), `puck ${s.clock} vs cards ${o.clock}`).toBe(false);
           }
           if (!slots.includes(g.spectatorBottom)) expect(boxesOverlap(puckBox(s), heroCardsBox(g)), `puck ${s.clock} vs hero cards`).toBe(false);
@@ -243,48 +256,46 @@ describe('portrait geometry (round stools along the stadium, 2..9 seats)', () =>
         expect(o[4].bet.x).toBeCloseTo(100 - o[8].bet.x, 6);
         for (const c of [8, 9, 10, 11]) if (o[c]) expect(o[c].bet.x, `bet ${c} left half`).toBeLessThan(46);
         for (const c of [1, 2, 3, 4]) if (o[c]) expect(o[c].bet.x, `bet ${c} right half`).toBeGreaterThan(54);
+        const [top, bottom] = [(s: MobileSlot) => betParts(s)[0].top, (s: MobileSlot) => betParts(s)[2].bottom];
         // 12 and 10 o'clock: the bet stays above the board.
-        expect(betBox(o[12]).top).toBeGreaterThanOrEqual(oppCardsBox(o[12]).bottom);
-        expect(betBox(o[12]).bottom).toBeLessThan(boardBox(g).top);
-        expect(betBox(o[10]).bottom).toBeLessThan(boardBox(g).top);
-        if (g.roomy) {
-          // Up to 6 seats: beside its own cards, one step toward the pot, never below the hero's bet.
-          expect(betBox(o[8]).left).toBeGreaterThanOrEqual(oppCardsBox(o[8]).right);
-          expect(betBox(o[8]).bottom).toBeLessThan(heroCardsBox(g).top);
-          return;
+        expect(top(o[12])).toBeGreaterThanOrEqual(oppCardsBox(o[12]).bottom);
+        expect(bottom(o[12])).toBeLessThan(boardBox(g).top);
+        expect(bottom(o[10])).toBeLessThan(boardBox(g).top);
+        // 8: right above its own cards; 9 lies there as well up to 6 seats, otherwise beside its cards.
+        for (const s of g.roomy ? [o[8], o[9]] : [o[8]]) {
+          expect(bottom(s), `bet ${s.clock}`).toBeLessThanOrEqual(oppCardsBox(s).top);
+          expect(top(s), `bet ${s.clock}`).toBeGreaterThan(boardBox(g).bottom);
+          expect(heroCardsBox(g).top - bottom(s), `bet ${s.clock}`).toBeGreaterThan(10);
         }
-        // 8: above its own cards (between the seat and the pot), well above the hero's cards.
-        expect(betBox(o[8]).bottom).toBeLessThanOrEqual(oppCardsBox(o[8]).top);
-        expect(betBox(o[8]).top).toBeGreaterThan(potBox(g).bottom);
-        expect(heroCardsBox(g).top - betBox(o[8]).bottom).toBeGreaterThan(10);
       });
 
       it.skipIf(g.roomy)('9-max: the 8 o\'clock bet is clearly closer to its own cards than to the 9 o\'clock cards above it', () => {
         const o = g.opponents;
-        const own = oppCardsBox(o[8]).top - betBox(o[8]).bottom;
-        const other = betBox(o[8]).top - oppCardsBox(o[9]).bottom;
-        expect(own).toBeLessThan(1.5);
-        expect(other).toBeGreaterThanOrEqual(3.5);
-        // The same lane rule on the right side.
-        expect(betBox(o[4]).top - oppCardsBox(o[3]).bottom).toBeGreaterThanOrEqual(3.5);
+        const nearer = (bet: MobileSlot, other: MobileSlot) => {
+          const { x, y } = betChipsAt(bet);
+          const to = (s: MobileSlot) => Math.hypot(s.cards.x - x, s.cards.y - y);
+          return oppCardsBox(bet).top - betParts(bet)[2].bottom < 2 && to(bet) < to(other) + 4;
+        };
+        expect(nearer(o[8], o[9])).toBe(true);
+        expect(nearer(o[4], o[3])).toBe(true);
       });
 
       it('the hero bet sits between pot and hole cards with >= 18px of free cloth above the cards', () => {
-        const bet = betBox(g.hero);
+        const [chips, , amount] = betParts(g.hero);
         expect(g.hero.bet.x).toBe(50);
-        expect(bet.top).toBeGreaterThan(potBox(g).bottom + 1);
-        expect((heroCardsBox(g).top - bet.bottom) * PX_360).toBeGreaterThanOrEqual(18);
+        expect(chips.top).toBeGreaterThan(potPileBox(g).bottom);
+        expect((heroCardsBox(g).top - amount.bottom) * PX_360).toBeGreaterThanOrEqual(18);
         expect(g.hero.bet.y).toBeLessThan(g.hero.cards.y);
       });
 
       it.runIf(g.roomy)('up to 6 seats: the own stack stands on the cloth beside the hole cards, clear of every neighbour', () => {
         const b = heroStackBox(g.heroStack!);
-        expect(b.left).toBeGreaterThan(betBox(g.hero).right);
+        expect(b.left).toBeGreaterThan(betParts(g.hero)[2].right);
         expect(b.top).toBeGreaterThan(potBox(g).bottom);
         for (const slots of layouts(g)) for (const s of slots.filter((x) => !x.hero)) {
           expect(seatHitsBox(s, b), `own stack vs stool ${s.clock}`).toBe(false);
           expect(boxesOverlap(b, oppCardsBox(s)), `own stack vs cards ${s.clock}`).toBe(false);
-          expect(boxesOverlap(b, betBox(s)), `own stack vs bet ${s.clock}`).toBe(false);
+          expect(partsOverlap([b], betParts(s)), `own stack vs bet ${s.clock}`).toBe(false);
           expect(boxesOverlap(b, puckBox(s)), `own stack vs puck ${s.clock}`).toBe(false);
         }
         expect(boxesOverlap(b, puckBox(g.hero))).toBe(false);

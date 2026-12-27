@@ -13,12 +13,13 @@
  *     meets the sides, 9 / 3 and 8 / 4 down the sides, below the board. A side stool never sits beside the board.
  *   - Every seat has its own lane toward the centre: card backs right in front of the stool, the street bet one
  *     step further in, the dealer puck beside the cards. Any two bet anchors are >= 44px apart on a 360px phone.
- *   - Board: five fixed slots in one row; the pot centred right below it.
+ *   - Board: five fixed slots in one row. Below it, on the middle axis: the amount of the pot, then its chips.
+ *   - Cards, bets with their amounts, the pot and the puck keep cloth between them for every number of players, also
+ *     with amounts in millions (scripts/qa/clear-cloth.mjs).
  *   - The dealer puck always lies on the blue cloth inside the betting line.
  *
  * Two densities (`portraitGeometry(h, seats)`): up to 6 seats the table is `roomy` (larger card backs lying side by
- * side like on the desktop, the pot pile in the middle of the cloth, the own stack beside the hole cards); 7 to 9
- * seats keep the compact lanes.
+ * side like on the desktop, the own stack beside the hole cards); 7 to 9 seats keep the compact lanes.
  *
  * Pure data + helpers without imports: used by the table, the hero cards, the chip flights and
  * tests/mobileLayout.test.ts.
@@ -49,7 +50,7 @@ export const OPP_CARD_W = 7;
 export const OPP_CARD_FAN = 3.4;
 /** Up to 6 seats: larger backs lying side by side, both motifs in full view (as on the desktop). */
 export const ROOMY_CARD_W = 8.6;
-export const ROOMY_CARD_FAN = 6.6;
+export const ROOMY_CARD_FAN = 6;
 const ROOMY_MAX_SEATS = 6;
 const isRoomy = (seats: number): boolean => seats <= ROOMY_MAX_SEATS;
 /** Hero hole cards: 19cqw wide, centre distance of the two cards (cqw). */
@@ -66,14 +67,19 @@ export const HERO_THREE_STEP = 14;
 const HERO_FLANK_X = (50 - (HERO_CARD_W + HERO_CARD_FAN) / 2) / 2;
 /** Dealer puck diameter (cqw). */
 const PUCK_D = 5.4;
-/** Street bet footprint (chips + amount below them). */
-const BET_BOX = { w: 10, h: 9 } as const;
-/** The chips of a street bet stand this far above the middle of that footprint, the amount hangs below them. */
+/** The chips of a street bet stand this far above its anchor, the amount hangs below them. */
 const BET_CHIPS_UP = 2.6;
+/** Footprint of its chips (two columns of two, higher piles grow upward) and of its amount (seven narrow letters), from the middle of the lowest chips. */
+const BET_PARTS = [
+  // Chips are round: full width only in the middle of their height.
+  { w: 8.6, top: -3.3, bottom: 3.3 },
+  { w: 10.2, top: -1.9, bottom: 2 },
+  { w: 11.8, top: 4.1, bottom: 6.8 },
+] as const;
 /** Any two street bets keep at least this distance (px) on the narrowest supported phone (360px). */
 export const BET_MIN_GAP_PX = 44;
-/** Pot readout footprint ("Pot 12.500" + compact chips in one row). */
-const POT_BOX = { w: 34, h: 6 } as const;
+/** Amount of the pot with its word: the type steps down before it gets wider (`--pot-room`, portraitTable.css). */
+export const POT_BOX = { w: 33, h: 6 } as const;
 /** Community cards: width 12.6cqw, gap 4px. */
 export const BOARD_CARD_W = 12.6;
 const BOARD_GAP = 1.03;
@@ -88,7 +94,7 @@ export const TABLE_CORNER = { rx: 47, ry: 47 } as const;
 /** Oval height range (cqw). Below the minimum the shell narrows the stage instead. */
 export const TABLE_H = { min: 112, max: 140 } as const;
 /** Up to 6 seats nobody sits at 9 / 3 o'clock beside the pot: the oval may be shorter, so the stage gets wider. */
-export const ROOMY_TABLE_MIN = 106;
+export const ROOMY_TABLE_MIN = 109;
 
 /** Fixed parts of the stage around the oval: air for the callout above the top stool + half a stool on top. */
 const TOP_FIXED = 4.6 + SEAT_R;
@@ -138,7 +144,7 @@ export interface PortraitGeometry {
   table: MBox;
   board: { cx: number; cy: number; cardW: number; gap: number };
   pot: MPt;
-  /** Base of the collected chips: in the middle of the cloth below the amount, or left of it (7 to 9 seats). */
+  /** Base of the collected chips: in the middle of the cloth, below the amount. */
   potPile: MPt;
   /** Most columns / chips per column of that pile, so it never grows into a neighbour. */
   potPileMax: { columns: number; perColumn: number };
@@ -151,7 +157,7 @@ export interface PortraitGeometry {
   hero: MobileSlot;
   /** Hand strength: on the dark floor left of the hero stool (the anchor is the right end of the text). */
   heroHand: MPt;
-  /** Where the hero's folded cards land: small and face down below the pot. */
+  /** Where the hero's folded cards land: small and face down in front of their owner. */
   heroFoldLand: MPt;
   /** Where the hero's shown cards land after the forward toss: on the free lower felt, above the hole cards. */
   heroShowLand: MPt;
@@ -204,7 +210,7 @@ function roomyGeometry(stageH: number): PortraitGeometry {
   const { h, ty, tb, e, sideStool } = ovalFor(stageH, ROOMY_MIN_STAGE_H, heroZone(ROOMY_CARDS_UP), ROOMY_TABLE_MIN);
   const size = { w: ROOMY_CARD_W, fan: ROOMY_CARD_FAN, show: ROOMY_SHOW.scale };
 
-  const board = { cx: 50, cy: ty + 46 + e * 0.42, cardW: BOARD_CARD_W, gap: BOARD_GAP };
+  const board = { cx: 50, cy: ty + 47.5 + e * 0.42, cardW: BOARD_CARD_W, gap: BOARD_GAP };
   const cy = board.cy;
   const pot: MPt = { x: 50, y: cy + (BOARD_CARD_W * CARD_RATIO) / 2 + 2 + POT_BOX.h / 2 };
 
@@ -218,7 +224,7 @@ function roomyGeometry(stageH: number): PortraitGeometry {
     cards: { x: 50, y: heroCardsY },
     bet: { x: 50, y: heroCardTop - 9.7 - e * 0.06 },
     // Left of the hole cards, as on the desktop; the own stack stands on the right.
-    dealer: { x: 35, y: heroCardTop - 3.5 },
+    dealer: { x: 35, y: heroCardTop - 4.8 },
   };
 
   // 12 o'clock: cards, then the bet straight down the middle, the puck beside the cards.
@@ -228,33 +234,35 @@ function roomyGeometry(stageH: number): PortraitGeometry {
     size,
     stool: { x: 50, y: ty },
     cards: { x: 50, y: ty + 15.2 },
-    bet: { x: 50, y: ty + 26 + e * 0.06 },
+    bet: { x: 50, y: ty + 27.8 + e * 0.06 },
     dealer: { x: 61, y: ty + 15.8 },
     shown: { x: 50, y: ty + 16.6 },
   };
-  // 10 / 2 o'clock, above the board: the bet one step further in, the puck on the rail side above the cards.
+  // 10 / 2 o'clock, above the board: the bet one step further in and lower, so its amount hangs free below the cards and
+  // beside the bet of 12 o'clock. The puck lies on the rail side above the cards.
   const y10 = ty + 25 + e * 0.24;
   const p10: MobileSlot = {
     clock: 10,
     size,
     stool: sideStool(y10),
-    cards: { x: 26.4, y: y10 + 1.5 },
-    bet: { x: 39, y: y10 + 6.5 },
+    cards: { x: 25.9, y: y10 + 1.5 },
+    bet: { x: 39, y: y10 + 9 },
     dealer: { x: 30, y: y10 - 8 },
     shown: { x: 27.8, y: y10 + 1.9 },
   };
   // Below the board: 8 / 4 o'clock (5 and 6 seats) and 9 / 3 o'clock (4 seats) share one lane, the 9 a little higher.
+  // The bet lies above its own cards, right below the board: the middle belongs to the pot and to the own bet.
   const lower = (clock: number, y: number): MobileSlot => ({
     clock,
     size,
     stool: sideStool(y),
-    cards: { x: 26.4, y: y - 0.5 },
-    bet: { x: 39, y: y - 1.5 },
-    dealer: { x: 25, y: y - 10.2 },
+    cards: { x: 26.2, y: y - 0.5 },
+    bet: { x: 25.8, y: y - 12 },
+    dealer: { x: 37.6, y: y - 0.5 },
     shown: { x: 27.8, y: y - 0.6 },
   });
-  const p8 = lower(8, ty + 74 + e * 0.72);
-  const p9 = lower(9, ty + 71 + e * 0.6);
+  const p8 = lower(8, ty + 74.7 + e * 0.72);
+  const p9 = lower(9, ty + 74.7 + e * 0.6);
 
   return {
     h,
@@ -262,9 +270,9 @@ function roomyGeometry(stageH: number): PortraitGeometry {
     table: { left: TABLE_X.left, right: TABLE_X.right, top: ty, bottom: tb },
     board,
     pot,
-    potPile: { x: 50, y: pot.y + POT_BOX.h / 2 + 6 + e * 0.05 },
-    potPileMax: { columns: 3, perColumn: 6 },
-    betPerColumn: e < 6 ? 3 : 5,
+    potPile: { x: 50, y: pot.y + POT_BOX.h / 2 + 5.4 + e * 0.05 },
+    potPileMax: { columns: 3, perColumn: e < 6 ? 4 : 6 },
+    betPerColumn: e < 6 ? 2 : 4,
     // Inside the betting line and above the right hole card: neither covers it.
     heroStack: { x: 71, y: heroCardTop - 2 - Math.min(2, e * 0.3) },
     hero,
@@ -319,9 +327,9 @@ function compactGeometry(stageH: number): PortraitGeometry {
     stool: { x: 50, y: heroStoolY },
     cards: { x: 50, y: heroCardsY },
     // Between the pot and the hole cards, with >= 18px of free cloth above the cards.
-    bet: { x: 50, y: heroCardTop - 14.7 },
+    bet: { x: 50, y: heroCardTop - 12.7 - e * 0.06 },
     // On the cloth right above the right hole card.
-    dealer: { x: 65.2, y: heroCardTop - 3.2 },
+    dealer: { x: 64.8, y: heroCardTop - 4.9 },
   };
 
   // Upper cap. 12 o'clock (short-handed): cards, then the bet straight down the middle.
@@ -330,47 +338,49 @@ function compactGeometry(stageH: number): PortraitGeometry {
     winAt: 'beside',
     stool: { x: 50, y: ty },
     cards: { x: 50, y: ty + 14 },
-    bet: { x: 50, y: ty + 24.2 },
+    bet: { x: 50, y: ty + 25.9 },
     dealer: { x: 59.6, y: ty + 15.2 },
   };
-  // 11 / 1 o'clock (7 and 9 seats): the stool on the cap, cards below it, the bet beside the cards toward 12.
+  // 11 / 1 o'clock (7 and 9 seats): the stool on the cap, cards below it, the bet beside the cards toward 12 with its
+  // amount below their edge, the puck under the cards.
   const x11 = 32;
   const p11: MobileSlot = {
     clock: 11,
     stool: { x: x11, y: ty + R - Math.sqrt(R * R - (50 - x11) * (50 - x11)) },
     cards: { x: 32.6, y: ty + 17.6 },
-    bet: { x: 43.8, y: ty + 16.6 },
-    dealer: { x: 43.7, y: ty + 25.5 },
+    bet: { x: 43.8, y: ty + 22.1 },
+    dealer: { x: 33.4, y: ty + 25.9 },
   };
-  // 10 / 2 o'clock: where the cap runs into the side. Cards in front of the stool, the bet one step further in,
+  // 10 / 2 o'clock: where the cap runs into the side. Cards in front of the stool, the bet one step further in and lower,
   // the puck below the cards (all above the board).
   const y10 = ty + 27 + e * 0.1;
   const p10: MobileSlot = {
     clock: 10,
     stool: sideStool(y10),
-    cards: { x: 24.5, y: y10 + 1.6 },
-    bet: { x: 36, y: y10 + 3.5 },
-    dealer: { x: 22, y: y10 + 9.25 },
+    cards: { x: 24.5, y: y10 + 1.1 },
+    bet: { x: 36.2, y: y10 + 8.1 },
+    dealer: { x: 22, y: y10 + 9.6 },
   };
-  // 9 / 3 o'clock: below the board. Cards in front, the puck between cards and bet, the bet below the pot edge.
-  const y9 = cy + 18.5 + e * 0.1;
+  // 9 / 3 o'clock: below the board. Cards in front, the bet between them and the chips of the pot, the puck on the rail
+  // side below the cards.
+  const y9 = cy + 18.5 + e * 0.25;
   const p9: MobileSlot = {
     clock: 9,
     winAt: 'under-hand',
     stool: sideStool(y9),
     cards: { x: 24.4, y: y9 - 0.5 },
-    bet: { x: 41, y: y9 + 4.4 },
-    dealer: { x: 32.8, y: y9 + 2 },
+    bet: { x: 36.6, y: y9 + 4.3 },
+    dealer: { x: 18.3, y: y9 + 9 },
   };
   // 8 / 4 o'clock: on the lower cap. Cards in front, the bet right above its own cards (clearly nearer to them
   // than to the 9 o'clock cards), the puck beside the cards; never down at the hero's cards.
-  const y8 = y9 + 24.5 + e * 0.25;
+  const y8 = y9 + 24.5 + e * 0.15;
   const p8: MobileSlot = {
     clock: 8,
     stool: sideStool(y8),
     cards: { x: 26.8, y: y8 - 1.5 },
-    bet: { x: 28, y: y8 - 12.1 },
-    dealer: { x: 35.2, y: y8 - 2 },
+    bet: { x: 26.35, y: y8 - 11.4 },
+    dealer: { x: 35.7, y: y8 - 2 },
   };
 
   // Shown hands: a short pitch toward the board. Two seats pitch sideways instead: 11 / 1 o'clock would land on
@@ -394,15 +404,13 @@ function compactGeometry(stageH: number): PortraitGeometry {
     table: { left: TABLE_X.left, right: TABLE_X.right, top: ty, bottom: tb },
     board,
     pot,
-    potPile: { x: 34.6, y: pot.y + 1 },
+    potPile: { x: 50, y: pot.y + POT_BOX.h / 2 + 5.4 + e * 0.02 },
     potPileMax: { columns: 2, perColumn: 3 },
     betPerColumn: 2,
     hero,
     heroHand: { x: 50 - SEAT_R - 2.6, y: heroStoolY },
-    // Fixed free zone of the own folded pair: on the centre line, in the gap between the 9 / 3 o'clock bets (with
-    // their amount below the chips) and the hero's own bet. Board, pot, every bet, the dealer puck and all hands
-    // stay clear at 2 to 9 seats (tests/mobileLayout.test.ts).
-    heroFoldLand: { x: 50, y: (p9.bet.y + hero.bet.y) / 2 + 0.2 },
+    // The folded pair stays in front of its owner, on the cloth the hole cards have just left.
+    heroFoldLand: { x: 50, y: heroCardTop + 1 },
     heroShowLand: { x: 50, y: heroCardsY - HERO_SHOW.rise },
     stickerBtn: { x: 50 + SEAT_R + STICKER_BTN.gap + STICKER_BTN.w / 2, y: heroStoolY },
     heroSticker: { x: 100 - HERO_FLANK_X, y: heroCardsY },
@@ -516,13 +524,22 @@ export function heroCardsBox(g: PortraitGeometry): MBox {
   return boxAround(g.hero.cards, HERO_CARD_W + HERO_CARD_FAN, HERO_CARD_W * CARD_RATIO);
 }
 
-export function betBox(s: MobileSlot): MBox {
-  return boxAround(s.bet, BET_BOX.w, BET_BOX.h);
+/** The chips (two boxes) and the amount of a street bet. */
+export function betParts(s: MobileSlot): MBox[] {
+  const { x, y } = betChipsAt(s);
+  return BET_PARTS.map((p) => ({ left: x - p.w / 2, right: x + p.w / 2, top: y + p.top, bottom: y + p.bottom }));
 }
 
 /** Chips of a street bet: the resting pile and every flight share this one point. */
 export function betChipsAt(s: MobileSlot): MPt {
   return { x: s.bet.x, y: s.bet.y - BET_CHIPS_UP };
+}
+
+/** Footprint of the chips in the middle, as large as the pile may get. */
+export function potPileBox(g: PortraitGeometry): MBox {
+  const { x, y } = g.potPile;
+  const w = g.potPileMax.columns > 2 ? 13.8 : 10.2;
+  return { left: x - w / 2, right: x + w / 2, top: y - 3.4 - 0.58 * (g.potPileMax.perColumn - 1), bottom: y + 4 };
 }
 
 /** Footprint of the own stack (3 columns, up to 7 chips tall). */
@@ -541,10 +558,8 @@ export type WinLabelSide = 'above' | 'under-hand' | 'beside';
  */
 export function winLabelAt(s: MobileSlot): { at: MPt; side: WinLabelSide } {
   if (s.winAt === 'beside') return { at: s.stool, side: 'beside' };
-  if (s.winAt === 'under-hand') {
-    const hand = shownCardsBox(s);
-    return { at: { x: (hand.left + hand.right) / 2, y: hand.bottom }, side: 'under-hand' };
-  }
+  // It begins beside the puck and grows toward the middle.
+  if (s.winAt === 'under-hand') return { at: { x: s.dealer.x + (s.stool.x < 50 ? 1 : -1) * (PUCK_D / 2 + 0.8), y: shownCardsBox(s).bottom }, side: 'under-hand' };
   return { at: s.stool, side: 'above' };
 }
 
@@ -561,6 +576,9 @@ export function winLabelRange(s: MobileSlot, widthPx = 360): { top: number; bott
 export function puckBox(s: MobileSlot): MBox {
   return boxAround(s.dealer, PUCK_D, PUCK_D);
 }
+
+/** Do two things made of several boxes lie on each other? */
+export const partsOverlap = (a: MBox[], b: MBox[], air = 0): boolean => a.some((p) => b.some((q) => boxesOverlap(p, q, air)));
 
 export function boxesOverlap(a: MBox, b: MBox, air = 0): boolean {
   return a.left < b.right + air && b.left < a.right + air && a.top < b.bottom + air && b.top < a.bottom + air;

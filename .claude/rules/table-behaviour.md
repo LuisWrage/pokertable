@@ -26,7 +26,7 @@ Judge looks only by screenshots (`scripts/qa/gallery.mjs`), never by reading the
 ## Layouts
 - Layout comes from width and height (`utils/tableLayoutMode.ts`), never from a device list: `portrait`, `landscape` (height up to 520: action column on the right), `column` (touch, or where the floating console would lie on a stool) and `desktop`. The console gives way only where a round stool really reaches into it (`desktopConsoleFits`); 9 seats at 1920 x 1080 keep it.
 - Phones show the desktop table (luis, 2026-12-16): the same stools and the same painted table, only the long axis stands upright (`scripts/build-portrait-table.py`). Never a second identity, never a CSS table.
-- Portrait has two densities: 2 to 6 seats with larger card backs side by side, own chips and the pot pile on the cloth (`roomyGeometry`); 7 to 9 seats with tight lanes (`compactGeometry`).
+- Portrait has two densities: 2 to 6 seats with larger card backs side by side and the own chips on the cloth (`roomyGeometry`); 7 to 9 seats with tight lanes (`compactGeometry`).
 - The phone table keeps its size during a hand: every dock state fits `--m-dock-h` (66px); the amount row and the sticker row lift the finished table with one transform (`useStageLift`).
 - One action session for all layouts (`useBetDraftController`, `utils/actionSession.ts`): turning or resizing never changes or sends a decision.
 - Choosing an amount (luis, 2026-12-23): a quick size shows the amount that is bet and, smaller above it, its share of the pot. True fractions are written as such ("½ Pot", "Pot"). Never the same amount twice (`QuickSizes`, `buildPresets`). The slider gives small amounts more room (`sliderFraction`).
@@ -34,7 +34,7 @@ Judge looks only by screenshots (`scripts/qa/gallery.mjs`), never by reading the
 
 ## Places on the table
 - Cards, personal stacks and the puck lie on the felt between rail and betting line, bets inside the line on the way from the stool to the middle, clear of board and pot (luis, 2026-12-16). These points are computed: `node --experimental-strip-types scripts/compute-zone-anchors.ts`, then `node scripts/compute-show-landing.mjs`. Never edit `seat-layouts.json` by hand (`tests/tableChipGeometry.test.ts`).
-- Portrait: a bet lies at its owner's cards (two bets at least 44px apart at 360px), the puck fully on the blue felt.
+- Portrait: a bet lies at its owner's cards (two bets at least 44px apart at 360px), the puck fully on the blue felt, the amount of the pot and below it its chips on the middle axis. Pot, bets with their amounts, cards and puck never touch, for every number of players and with millions (`scripts/qa/clear-cloth.mjs`).
 - Text beside a stool (WIN, last action, hand strength) has its own area: never on wood, a card, a stool or the status line (`calloutSide`, `scripts/qa/text-zones.mjs`). The hand strength grows downward from the stool's centre line; in landscape it stands left of the own stool and breaks after the hand's name.
 - An opponent's "+N" stands free of everything else: beside WIN, at the crowded sides of 8 and 9 seats under the hand, at the top beside the stool (`winLabelAt`, `scripts/qa/win-label.mjs`).
 - The stack on a stool is plain text. Chips or BB is switched only at the top left.

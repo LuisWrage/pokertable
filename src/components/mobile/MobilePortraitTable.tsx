@@ -1,5 +1,5 @@
 import { AnimatePresence, motion } from 'framer-motion';
-import { useCallback, useEffect, useMemo, useRef, type ReactNode, type RefObject } from 'react';
+import { useCallback, useEffect, useMemo, useRef, type CSSProperties, type ReactNode, type RefObject } from 'react';
 import { stickerById } from '../../../shared/cosmetics/loadout';
 import type { CardCode, PublicTableState } from '../../../shared/types/protocol';
 import { fmtOnTable } from '../../../shared/utils/format';
@@ -98,6 +98,9 @@ export interface MobilePortraitTableProps {
 
 /** Room the dealer puck takes up (cqw). */
 const PUCK_D = 7;
+
+/** Width of an amount in its display type, in em: digits, separators, and the small unit behind it. */
+const numberEm = (text: string): number => [...text].reduce((em, c) => em + (/\d/.test(c) ? 0.71 : /[.,]/.test(c) ? 0.28 : 0.33), 0);
 
 const NO_FX: SeatActionEvent[] = [];
 const noop = () => {};
@@ -306,7 +309,7 @@ export default function MobilePortraitTable({
           <AnimatePresence>
             {state.potTotal > 0 && (
               <motion.div className="m-pot-fade" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.2 }}>
-                <div className={`m-pot${potText.length >= 7 ? ' is-long' : ''}${potText.length >= 9 ? ' is-xlong' : ''}`} data-qa="pot">
+                <div className="m-pot" style={{ '--digits': numberEm(potText), '--letters': potWord(state.sidePots).length * 0.56 } as CSSProperties} data-qa="pot">
                   <span className="m-pot-label">{potWord(state.sidePots)}</span>
                   <span className="m-pot-value tabular-nums">
                     <AmountText text={potText} />
@@ -387,7 +390,7 @@ export default function MobilePortraitTable({
               </div>
               {!isMe && winAt.side !== 'above' && (
                 <div className="pt-at kyoto-z-callout" style={cssAt(winAt.at)}>
-                  <div className={`kyoto-win-at is-${winAt.side}`}>
+                  <div className={`kyoto-win-at is-${winAt.side}${winAt.at.x > 50 ? ' grows-left' : ''}`}>
                     <WinPlus text={label ? fmt(label.net) : null} />
                   </div>
                 </div>
