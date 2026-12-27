@@ -1,9 +1,11 @@
 import { AnimatePresence, motion } from 'framer-motion';
 import type { CardCode } from '../../../shared/types/protocol';
 import { germanHandLabel } from '../../../shared/utils/handNames';
+import { WIN_STEP_S } from '../../config/cardMotion';
 import type { MBox } from '../../config/mobileSeatAnchors';
 import { useReducedMotion } from '../../hooks/useReducedMotion';
 import { placeHandName } from '../../utils/handNamePlace';
+import { DUR, EASE } from '../ui/motion';
 import type { ShowdownInfo } from './showdown';
 
 interface Props {
@@ -74,8 +76,9 @@ export default function WinningHandName({ handId, board, showdown, stageW, size,
           style={{ left: `${name.at.x}cqw`, top: `${name.at.y}cqw` }}
           initial={reduce ? { opacity: 0 } : { opacity: 0, transform: 'translateY(8px)' }}
           animate={reduce ? { opacity: 1 } : { opacity: 1, transform: 'translateY(0px)' }}
-          exit={{ opacity: 0, transition: { duration: 0.2 } }}
-          transition={{ duration: 0.3, delay: 0.12, ease: [0.22, 1, 0.36, 1] }}
+          exit={{ opacity: 0, transition: { duration: DUR.leave, ease: EASE.in } }}
+          // It comes up behind the last of the cards it names.
+          transition={{ duration: reduce ? DUR.calm : DUR.enter, delay: (showdown.order?.size ?? 0) * WIN_STEP_S, ease: EASE.out }}
           aria-hidden
         >
           <span className={`kyoto-hand-name${showdown.opponent ? '' : ' is-own'}`} data-qa="winning-hand" style={{ fontSize: `${name.type}px` }}>{name.text}</span>

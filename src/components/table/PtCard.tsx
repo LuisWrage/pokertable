@@ -1,12 +1,13 @@
-import { memo } from 'react';
+import { memo, use, useState, type CSSProperties } from 'react';
 import { motion } from 'framer-motion';
 import { useReducedMotion } from '../../hooks/useReducedMotion';
 import type { CardCode } from '../../../shared/types/protocol';
-import { CARD_TURN_EASE, REVEAL_TURN_S } from '../../config/cardMotion';
+import { CARD_TURN_EASE, REVEAL_TURN_S, WIN_STEP_S } from '../../config/cardMotion';
 import { useCardBack } from '../../hooks/useCardBack';
 import CardFace from '../common/CardFace';
 import { germanCardName } from '../hud/handReadoutText';
 import { useHandHighlightMark } from './handHighlightContext';
+import { WinOrder } from './showdown';
 
 /**
  * - `lit` / `dim`: the own hand has won, its cards (green, raised) and the rest (dim = in the shade, never see-through)
@@ -68,9 +69,13 @@ export default function PtCard({ code, look = 'normal', flipDelay = 0, flipDurat
   const reduce = useReducedMotion();
   const hl = useHandHighlightMark(handHl ? code : null);
   const winning = look === 'lit' || look === 'sd-opp' || look === 'sd-both';
+  // It rises once, when the hand is decided. A card that comes to the table as a winner (turned phone) lies there raised.
+  const [wonBefore] = useState(winning);
+  const order = use(WinOrder)?.get(code as CardCode);
   return (
     <div
-      className={`kyoto-pcard is-${look}${winning ? ' is-winning-card' : look === 'dim' ? ' is-dimmed-by-showdown' : ''}${faces3d ? ' is-faces-3d' : ''}`}
+      style={winning && !wonBefore && order ? ({ '--rise-at': `${(order * WIN_STEP_S).toFixed(3)}s` } as CSSProperties) : undefined}
+      className={`kyoto-pcard is-${look}${winning ? ` is-winning-card${wonBefore ? '' : ' is-rising'}` : look === 'dim' ? ' is-dimmed-by-showdown' : ''}${faces3d ? ' is-faces-3d' : ''}`}
       data-winning={winning ? 'true' : undefined}
       data-hand-hl={handHl && code ? hl : undefined}
     >

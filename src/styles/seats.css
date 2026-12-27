@@ -23,7 +23,14 @@
   /* Beside the seat: the last action, what an opponent has won, what the own hand has won */
   --tag-type: calc(var(--seat-d) * 0.17);
   --win-size: calc(var(--seat-d) * 0.21);
-  --own-win-size: calc(var(--seat-d) * 0.27);
+  /* The own gain is the largest number on the screen, larger than the pot it came from. Only a very long one steps down
+     to the room it has (--digits: its length in em). */
+  --own-win-size: calc(var(--pot-type) * 1.36);
+  --own-win-room: calc(var(--hand-room, 40) * 1cqw - 2 * var(--beside) - var(--space-4));
+  /* The hand strength goes down this far to make room for it */
+  --win-drop: calc(var(--seat-d) * 0.17);
+  /* The own win springs once, wider than a button does */
+  --win-spring: 460ms;
   /* From the middle of the seat to the first thing beside it: clear of the rim that grows around a winner */
   --beside: calc(var(--seat-d) * 0.58 + 2px);
   /* How long the last action can be read */
@@ -247,14 +254,29 @@
 .kyoto-stage .kyoto-seat-clock.is-urgent { background: var(--bad-face); color: var(--ivory); }
 
 /* ---------- The winner ---------- */
-/* The rim of a chip with its six inlays grows around the seat, once, and stays until the next hand. */
-.kyoto-stage .kyoto-win-rim { animation: kyoto-win-rim var(--dur-move) var(--ease-spring) both; }
+/* The rim of a chip with its six inlays grows from behind the seat when the pot lands (--win-at), once, and stays until
+   the next hand. The own win is the warmest moment of the app: the rim turns by one inlay as it springs, the seat takes
+   the push, the number jumps out of it. Stolen blinds and the wins of others keep to the one small spring. */
+.kyoto-stage .kyoto-win-rim { animation: kyoto-win-rim var(--dur-move) var(--ease-spring) var(--win-at, 0s) both; }
 @keyframes kyoto-win-rim {
   from { opacity: 0; transform: scale(0.84); }
-  40% { opacity: 1; }
-  to { opacity: 1; transform: scale(1); }
+  30% { opacity: 1; }
+  to { opacity: 1; transform: none; }
 }
-.kyoto-stage .kyoto-win-ring { stroke: var(--ivory); }
+.kyoto-stage .is-win-own .kyoto-win-rim { animation: kyoto-own-win-rim var(--win-spring) var(--ease-out) var(--win-at, 0s) both; }
+@keyframes kyoto-own-win-rim {
+  0% { opacity: 0; transform: scale(0.8) rotate(-60deg); }
+  15% { opacity: 1; }
+  52% { transform: scale(1.06) rotate(6deg); animation-timing-function: var(--ease-glide); }
+  78% { transform: scale(0.99) rotate(-1deg); animation-timing-function: var(--ease-glide); }
+  100% { opacity: 1; transform: scale(1) rotate(0deg); }
+}
+.kyoto-stage .is-win-own .kyoto-seat-body { animation: kyoto-own-win-seat var(--win-spring) var(--ease-out) var(--win-at, 0s); }
+@keyframes kyoto-own-win-seat {
+  42% { transform: scale(1.05); animation-timing-function: var(--ease-glide); }
+  76% { transform: scale(0.99); animation-timing-function: var(--ease-glide); }
+}
+.kyoto-stage .kyoto-win-ring { fill: var(--ivory); }
 .kyoto-stage .kyoto-win-inlays { stroke: var(--ink-face); }
 /* "+340" */
 .kyoto-stage .kyoto-win-plus {
@@ -266,8 +288,19 @@
   letter-spacing: var(--tracking-display);
   color: var(--good);
 }
-.kyoto-stage .kyoto-win-plus.is-own { font-size: var(--own-win-size); }
+.kyoto-stage .kyoto-win-plus.is-own { font-size: min(var(--own-win-size), var(--own-win-room) / var(--digits)); }
+.kyoto-stage .kyoto-win-plus.is-own-small { font-size: calc(var(--own-win-size) * 0.62); }
 .kyoto-stage .kyoto-win-plus .kyoto-unit { font-size: 0.6em; font-family: var(--font-ui); }
+/* It comes out of the seat: its fixed point is the end that touches it. */
+.kyoto-stage .kyoto-win-number { display: block; transform-origin: var(--win-from, 50% 50%); animation: kyoto-win-number var(--dur-move) var(--ease-spring) backwards; }
+@keyframes kyoto-win-number { from { transform: scale(0.7); } }
+.kyoto-stage .is-own > .kyoto-win-number { animation: kyoto-own-win-number var(--win-spring) var(--ease-out) backwards; }
+@keyframes kyoto-own-win-number {
+  0% { transform: scale(0.4); }
+  52% { transform: scale(1.16); animation-timing-function: var(--ease-glide); }
+  78% { transform: scale(0.98); animation-timing-function: var(--ease-glide); }
+  100% { transform: scale(1); }
+}
 
 /* ---------- Beside the seat: the last action, the gain ---------- */
 /* Each has its own free area of floor, never on wood, a card or another seat (calloutSide, winSide, winLabelAt). */
@@ -277,8 +310,13 @@
 .kyoto-stage :is(.kyoto-callout-anchor, .kyoto-win-at).is-below { left: 0; top: var(--beside); translate: -50% 0; }
 .kyoto-stage :is(.kyoto-callout-anchor, .kyoto-win-at):is(.is-right, .is-beside) { left: calc(var(--beside) + 4px); top: 0; translate: 0 -50%; }
 .kyoto-stage :is(.kyoto-callout-anchor, .kyoto-win-at).is-left { right: calc(var(--beside) + 4px); top: 0; translate: 0 -50%; }
+.kyoto-stage :is(.kyoto-win-at.is-right, .kyoto-win-at.is-beside) { --win-from: 0% 50%; }
+.kyoto-stage .kyoto-win-at.is-left { --win-from: 100% 50%; }
 /* The own gain stands above the hand strength, left of the seat. */
-.kyoto-stage .kyoto-win-at.is-own { right: calc(var(--beside) + 6px); bottom: calc(var(--seat-d) * 0.14); }
+.kyoto-stage .kyoto-win-at.is-own { --win-from: 100% 60%; right: calc(var(--beside) + 6px); bottom: calc(var(--seat-d) * 0.14); }
+.kyoto-stage .kyoto-win-at.is-own:has(> .is-own) { bottom: calc(var(--seat-d) * 0.14 - var(--win-drop)); }
+/* What the own hand is, in one line: "Flush, Ass hoch" */
+.kyoto-stage .kyoto-hand-label:has(+ .kyoto-hand-sep)::after { content: ','; }
 .kyoto-stage .kyoto-callout {
   display: block;
   padding: 0.24em 0.55em;
@@ -372,7 +410,11 @@
 @media (prefers-reduced-motion: reduce) {
   .kyoto-stage .kyoto-seat { transition: none; }
   .kyoto-stage .kyoto-timer-ring.is-on,
-  .kyoto-stage .kyoto-win-rim { animation: kyoto-seat-clock var(--dur-calm) linear both; }
+  .kyoto-stage .kyoto-win-rim,
+  .kyoto-stage .is-win-own .kyoto-win-rim { animation: kyoto-seat-clock var(--dur-calm) linear var(--win-at, 0s) both; }
+  .kyoto-stage .is-win-own .kyoto-seat-body,
+  .kyoto-stage .kyoto-win-number,
+  .kyoto-stage .is-own > .kyoto-win-number { animation: none; }
   .kyoto-stage .kyoto-timer-ring { opacity: 1; }
   .kyoto-stage .kyoto-timer-ring.is-off { animation: none; visibility: hidden; }
   .kyoto-stage .kyoto-callout { animation-name: kyoto-callout-fade; }

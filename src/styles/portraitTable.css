@@ -27,7 +27,7 @@
   --seat-clock: calc(var(--seat-d) * 0.235);
   --tag-type: calc(var(--seat-d) * 0.21);
   --win-size: calc(var(--seat-d) * 0.31);
-  --own-win-size: calc(var(--seat-d) * 0.42);
+  --own-win-room: calc(50cqw - var(--beside) - 6px - var(--space-2));
   /* Shown cards are pushed onto the cloth (CARD_THROW_EASE in config/cardMotion.ts), a pair opens */
   --card-push: 420ms;
   --card-push-ease: cubic-bezier(0.3, 0.15, 0.2, 1);
@@ -55,16 +55,6 @@
 /* The straight run keeps its scale and shows its middle part. It reaches 2px under each cap (set inline), so no
    hairline can open at fractional sizes. */
 .kyoto-stage.is-portrait .m-table-piece.is-mid { object-fit: cover; object-position: center; }
-/* The own hand has won: the rim of the table turns green once, softly. */
-.kyoto-stage.is-portrait .m-table-jade {
-  position: absolute;
-  inset: 3cqw;
-  border-radius: inherit;
-  box-shadow: inset 0 0 5cqw 1cqw color-mix(in srgb, var(--good) 62%, transparent);
-  opacity: 0;
-  animation: kyoto-win-light var(--dur-roll) var(--ease-glide) both;
-}
-
 /* ---------- Pot: right below the board; the collected chips have their own anchor ---------- */
 .kyoto-stage.is-portrait .m-pot {
   position: absolute;
@@ -208,7 +198,8 @@
    On the floor left of the own stool, right-aligned toward it; a long hand breaks into two lines (rank / cards). A tap
    lights the five cards for 1.6s. The first line always stands on the stool's centre line; a second line grows downward,
    into the free floor, never up into the flank beside the own cards (the sticker wings use that room). */
-.kyoto-stage.is-portrait .m-hand { position: absolute; right: 0; top: 0; translate: 0 -22px; pointer-events: auto; }
+.kyoto-stage.is-portrait .m-hand { position: absolute; right: 0; top: 0; translate: 0 -22px; pointer-events: auto; transition: translate var(--dur-move) var(--ease-glide); }
+.kyoto-stage.is-portrait .m-hand.has-win { translate: 0 calc(-22px + var(--win-drop)); }
 .kyoto-stage.is-portrait .m-hand .kyoto-hand-plate {
   box-sizing: border-box;
   min-height: var(--tap);

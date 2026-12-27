@@ -32,9 +32,10 @@ import { COMMUNITY, FOLD_HINT, OVERLAY_ANCHOR, STAGE_H_CQW, TABLE_FRAME, TOMATO_
 import PotCluster from './PotCluster';
 import Seat from './Seat';
 import SeatActionCallout from './SeatActionCallout';
+import { winLook } from './winLook';
 import WinningHandName from './WinningHandName';
 import { boxAt } from '../../utils/handNamePlace';
-import { computeShowdown, lookFor } from './showdown';
+import { WinOrder, computeShowdown, lookFor } from './showdown';
 
 /**
  * Text area of a seat's action callout. Own seat: right of the stool (the hand strength lies left of it). Top-centre
@@ -183,11 +184,14 @@ export default function TableStage({
     return m;
   }, [events]);
   const handOver = settled || state.lastHandLog?.handId === state.handId;
-  const heroWinLabel = mySeatIndex !== null ? winLabels.find((l) => l.playerId === state.seats[mySeatIndex]?.playerId) : undefined;
 
   const dealerSlot = state.dealerSeatIndex >= 0 ? slotOf(state.dealerSeatIndex) : undefined;
   const puckAt = threeCards && state.dealerSeatIndex === mySeatIndex ? PUCK_OVER_THREE : dealerSlot?.dealerButton;
   const heroSeat = mySeatIndex !== null ? state.seats[mySeatIndex] ?? null : null;
+  const winLookOf = (playerId: string) => winners.some((w) => w.playerId === playerId)
+    ? winLook(playerId === heroSeat?.playerId, state.lastHandLog?.winnerNet?.[playerId], bb) : null;
+  /** The hand strength makes room for a large gain before it comes. */
+  const heroHandSpot = heroSeat && winLookOf(heroSeat.playerId) === 'own' ? ' has-win' : '';
   const heroSlot = slots[0];
   // Floor between the own stool and the next stool to its left on the bottom row (centre to centre, cqw): the
   // phone landscape layout sets the hand strength there and wraps it inside this room.
@@ -281,11 +285,11 @@ export default function TableStage({
 
   return (
     <HandHighlightProvider>
+    <WinOrder value={showdown.order}>
     <div className="kyoto-viewport kyoto-viewport--live" data-room-floor>
       <div className="kyoto-stage" data-room-table ref={stageRef}>
         <div className="kyoto-table-wrap" style={{ left: pct(TABLE_FRAME.centerX), top: pct(TABLE_FRAME.centerY), width: pct(TABLE_FRAME.widthPct) }}>
           <img className="kyoto-table-img" src={table.art.full} onError={table.onError} alt="" draggable={false} />
-          {heroWinLabel && <span key={`rim-${heroWinLabel.id}`} className="kyoto-table-jade" aria-hidden />}
         </div>
 
         <BoardSlots
@@ -335,7 +339,7 @@ export default function TableStage({
           );
         }
         const isMe = seat.seatIndex === mySeatIndex;
-        const win = winners.find((w) => w.playerId === seat.playerId);
+        const look = winLookOf(seat.playerId);
         const mask = visibleCardMask(seat, isMe);
         const tabled = tabledCardMask(seat, state.street);
         const land = slot.showCards ?? slot.betChips;
@@ -430,7 +434,8 @@ export default function TableStage({
                 seat={seat}
                 isMe={isMe}
                 isActive={isActive}
-                isWinner={!!win}
+                win={look}
+                stack={shownStack}
                 deadlineTs={isActive ? state.turnDeadlineTs : null}
                 timerSec={state.turnTotalSec ?? state.config.turnTimerSec}
                 bigBlind={bb}
@@ -459,7 +464,7 @@ export default function TableStage({
                 side={calloutSide(slot.stool, isMe, compactRow)}
               />
               <div className={`kyoto-win-at is-${isMe ? 'own' : winSide(slot.stool, compactRow)}`}>
-                <WinPlus text={label ? fmt(label.net) : null} own={isMe} />
+                <WinPlus text={label ? fmt(label.net) : null} look={look ?? 'other'} />
               </div>
             </div>
 
@@ -551,7 +556,7 @@ export default function TableStage({
       )}
       {heroCaption && heroSeat && heroSlot && (
         <div className="pt-at kyoto-z-hand" style={at(heroSlot.stool)}>
-          <div className="kyoto-slot-hand" style={{ ['--hand-room' as string]: handRoomCqw }}>{heroCaption}</div>
+          <div className={`kyoto-slot-hand${heroHandSpot}`} style={{ ['--hand-room' as string]: handRoomCqw }}>{heroCaption}</div>
         </div>
       )}
       {overlay && (
@@ -561,6 +566,7 @@ export default function TableStage({
       )}
       </div>
     </div>
+    </WinOrder>
     </HandHighlightProvider>
   );
 }

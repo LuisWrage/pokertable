@@ -29,15 +29,35 @@
   box-shadow: 0 var(--card-edge) 0 var(--ivory-edge);
 }
 .kyoto-stage .kyoto-card-back { object-fit: cover; }
-.kyoto-stage .kyoto-pcard .kyoto-card { transition: box-shadow var(--dur-move) var(--ease-glide); }
 /* Showdown. The winning hand rises by a share of its own height (WinningHandName.tsx counts on it), so a small card on a
    phone never reaches the board above it: framed green when it is the own one, red when an opponent has it. The beaten
    own hand lies flat in an ivory frame, a card in both hands wears both. The rest steps back into the shade. */
 .kyoto-stage .kyoto-pcard:is(.is-lit, .is-sd-opp, .is-sd-both) { transform: translateY(-8%); }
-.kyoto-stage .kyoto-pcard.is-lit .kyoto-card { box-shadow: 0 0 0 var(--card-frame) var(--good), 0 var(--card-edge) 0 var(--card-frame) var(--good-on-ivory); }
-.kyoto-stage .kyoto-pcard.is-sd-opp .kyoto-card { box-shadow: 0 0 0 var(--card-frame) var(--bad-face), 0 var(--card-edge) 0 var(--card-frame) var(--bad-edge); }
-.kyoto-stage .kyoto-pcard.is-sd-hero .kyoto-card { box-shadow: 0 0 0 calc(var(--card-frame) * 0.8) var(--ivory), 0 var(--card-edge) 0 calc(var(--card-frame) * 0.8) var(--ivory-edge); }
-.kyoto-stage .kyoto-pcard.is-sd-both .kyoto-card { box-shadow: 0 0 0 var(--card-frame) var(--bad-face), 0 0 0 calc(var(--card-frame) * 1.7) var(--ivory), 0 var(--card-edge) 0 calc(var(--card-frame) * 1.7) var(--ivory-edge); }
+/* One card after the other (--rise-at). The own ones hop a little higher before they stay up. */
+.kyoto-stage .kyoto-pcard.is-rising { transition: none; animation: kyoto-card-rise var(--dur-move) var(--ease-out) var(--rise-at, 0s) backwards; }
+@keyframes kyoto-card-rise { from { transform: none; } }
+.kyoto-stage .kyoto-pcard.is-rising.is-lit { animation-name: kyoto-card-hop; }
+@keyframes kyoto-card-hop {
+  from { transform: none; }
+  48% { transform: translateY(-19%); animation-timing-function: var(--ease-glide); }
+}
+/* The frame lies around the card and only fades in. */
+.kyoto-stage .kyoto-pcard-face:not(.is-back)::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: var(--card-corner);
+  opacity: 0;
+  transition: opacity var(--dur-enter) var(--ease-out) var(--rise-at, 0s);
+}
+.kyoto-stage .kyoto-pcard:is(.is-lit, .is-sd-opp, .is-sd-hero, .is-sd-both) .kyoto-pcard-face:not(.is-back)::before { opacity: 1; }
+.kyoto-stage .kyoto-pcard.is-lit .kyoto-pcard-face::before { box-shadow: 0 0 0 var(--card-frame) var(--good), 0 var(--card-edge) 0 var(--card-frame) var(--good-on-ivory); }
+.kyoto-stage .kyoto-pcard.is-sd-opp .kyoto-pcard-face::before { box-shadow: 0 0 0 var(--card-frame) var(--bad-face), 0 var(--card-edge) 0 var(--card-frame) var(--bad-edge); }
+.kyoto-stage .kyoto-pcard.is-sd-hero .kyoto-pcard-face::before { box-shadow: 0 0 0 calc(var(--card-frame) * 0.8) var(--ivory), 0 var(--card-edge) 0 calc(var(--card-frame) * 0.8) var(--ivory-edge); }
+.kyoto-stage .kyoto-pcard.is-sd-both .kyoto-pcard-face::before { box-shadow: 0 0 0 var(--card-frame) var(--bad-face), 0 0 0 calc(var(--card-frame) * 1.7) var(--ivory), 0 var(--card-edge) 0 calc(var(--card-frame) * 1.7) var(--ivory-edge); }
+@starting-style {
+  .kyoto-stage .kyoto-pcard.is-rising .kyoto-pcard-face:not(.is-back)::before { opacity: 0; }
+}
 /* Shade of the room on the paper: cool like the ink, laid over the face as shadow is, so rank and suit keep their colour. */
 .kyoto-stage .kyoto-pcard-face:not(.is-back) { isolation: isolate; }
 .kyoto-stage .kyoto-pcard:is([data-hand-hl], .is-dimmed-by-showdown) .kyoto-pcard-face:not(.is-back)::after {
@@ -99,6 +119,8 @@
 }
 @media (prefers-reduced-motion: reduce) {
   .kyoto-stage .kyoto-pcard { transition-duration: 1ms; }
+  .kyoto-stage .kyoto-pcard.is-rising { animation: none; }
+  .kyoto-stage .kyoto-pcard-face:not(.is-back)::before { transition: opacity var(--dur-calm) linear; }
   .kyoto-stage .kyoto-pcard.is-normal[data-hand-hl='on'],
   .kyoto-stage .kyoto-pcard.is-normal[data-hand-hl='feat'] { transform: none; }
 }

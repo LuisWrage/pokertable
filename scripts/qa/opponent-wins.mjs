@@ -24,7 +24,7 @@ const LOOK = () => {
   const cards = [...document.querySelectorAll('.is-winning-card')].filter(seen);
   const red = getComputedStyle(document.documentElement).getPropertyValue('--bad-face').trim();
   const [r, g, b] = [1, 3, 5].map((i) => parseInt(red.slice(i, i + 2), 16));
-  const framed = (c) => getComputedStyle(c.querySelector('.kyoto-card:not(.kyoto-card-back)')).boxShadow.includes(`rgb(${r}, ${g}, ${b})`);
+  const framed = (c) => getComputedStyle(c.querySelector('.kyoto-pcard-face:not(.is-back)'), '::before').boxShadow.includes(`rgb(${r}, ${g}, ${b})`);
   const name = document.querySelector('[data-qa="winning-hand"]');
   const out = { red: cards.filter(framed).length, lifted: cards.length, name: name?.textContent ?? '', hits: [] };
   if (!name) return out;

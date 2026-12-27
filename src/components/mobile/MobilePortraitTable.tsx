@@ -52,8 +52,9 @@ import TomatoThrowOverlay from '../table/TomatoThrowOverlay';
 import WinPlus from '../table/WinPlus';
 import { HandHighlightProvider } from '../table/handHighlightContext';
 import { slotFor, type CenterLayout } from '../table/layout';
+import { winLook } from '../table/winLook';
 import WinningHandName from '../table/WinningHandName';
-import { computeShowdown, lookFor } from '../table/showdown';
+import { WinOrder, computeShowdown, lookFor } from '../table/showdown';
 import MobileHeroCards, { HERO_LAND, HERO_THROW_S } from './MobileHeroCards';
 import MobileStickerBubble from './MobileStickerBubble';
 import { MobileStickerTrigger, type StickerRowHandle } from './MobileStickerRow';
@@ -173,8 +174,11 @@ export default function MobilePortraitTable({
     return m;
   }, [events]);
   const handOver = settled || state.lastHandLog?.handId === state.handId;
-  const heroWinLabel = mySeatIndex !== null ? winLabels.find((l) => l.playerId === state.seats[mySeatIndex]?.playerId) : undefined;
   const heroSeat = mySeatIndex !== null ? state.seats[mySeatIndex] ?? null : null;
+  const winLookOf = (playerId: string) => winners.some((w) => w.playerId === playerId)
+    ? winLook(playerId === heroSeat?.playerId, state.lastHandLog?.winnerNet?.[playerId], bb) : null;
+  /** The hand strength makes room for a large gain before it comes. */
+  const heroHandSpot = heroSeat && winLookOf(heroSeat.playerId) === 'own' ? ' has-win' : '';
   /** A won pot joins the own pile when it lands, not when the server books it. */
   const heroStackShown = heroSeat ? stackHold[heroSeat.seatIndex] ?? heroSeat.stack : 0;
   const dealerSlot = state.dealerSeatIndex >= 0 && state.seats[state.dealerSeatIndex] ? slotOf(state.dealerSeatIndex) : undefined;
@@ -234,6 +238,7 @@ export default function MobilePortraitTable({
 
   return (
     <HandHighlightProvider>
+    <WinOrder value={showdown.order}>
       <div className="m-stage-fit" ref={zoneRef}>
       <div
         className={`kyoto-stage is-portrait${g.roomy ? ' is-roomy' : ''}`}
@@ -267,7 +272,6 @@ export default function MobilePortraitTable({
           <img className="m-table-piece is-mid" src={table.art.mid} onError={table.onError} alt="" draggable={false} style={{ top: `calc(${TABLE_CORNER.ry}cqw - 2px)`, height: `calc(${t.bottom - t.top - 2 * TABLE_CORNER.ry}cqw + 4px)` }} />
           <img className="m-table-piece is-top" src={table.art.top} onError={table.onError} alt="" draggable={false} style={{ height: `${TABLE_CORNER.ry}cqw` }} />
           <img className="m-table-piece is-bottom" src={table.art.bottom} onError={table.onError} alt="" draggable={false} style={{ height: `${TABLE_CORNER.ry}cqw` }} />
-          {heroWinLabel && <span key={`rim-${heroWinLabel.id}`} className="m-table-jade" />}
         </div>
 
         <BoardSlots
@@ -327,7 +331,7 @@ export default function MobilePortraitTable({
             );
           }
           const isMe = seat.seatIndex === mySeatIndex;
-          const win = winners.find((w) => w.playerId === seat.playerId);
+          const look = winLookOf(seat.playerId);
           const isActive = state.activeSeatIndex === seat.seatIndex;
           const label = winLabels.find((l) => l.playerId === seat.playerId);
           const winAt = winLabelAt(slot);
@@ -349,7 +353,8 @@ export default function MobilePortraitTable({
                   seat={seat}
                   isMe={isMe}
                   isActive={isActive}
-                  isWinner={!!win}
+                  win={look}
+                  stack={stackHold[seat.seatIndex]}
                   deadlineTs={isActive ? state.turnDeadlineTs : null}
                   timerSec={state.turnTotalSec ?? state.config.turnTimerSec}
                   bigBlind={bb}
@@ -372,7 +377,7 @@ export default function MobilePortraitTable({
                 <SeatActionCallout seatIndex={seat.seatIndex} handId={state.handId} events={fx} bet={shownBet} fmt={fmt} />
                 {(isMe || winAt.side === 'above') && (
                   <div className={`kyoto-win-at is-${isMe ? 'own' : 'above'}`}>
-                    <WinPlus text={label ? fmt(label.net) : null} own={isMe} />
+                    <WinPlus text={label ? fmt(label.net) : null} look={look ?? 'other'} />
                   </div>
                 )}
               </div>
@@ -518,7 +523,7 @@ export default function MobilePortraitTable({
 
         {heroCaption && heroSeat && (
           <div className="pt-at kyoto-z-hand" style={cssAt(g.heroHand)}>
-            <div className="m-hand">{heroCaption}</div>
+            <div className={`m-hand${heroHandSpot}`}>{heroCaption}</div>
           </div>
         )}
 
@@ -529,6 +534,7 @@ export default function MobilePortraitTable({
         )}
       </div>
       </div>
+    </WinOrder>
     </HandHighlightProvider>
   );
 }

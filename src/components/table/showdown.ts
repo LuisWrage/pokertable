@@ -1,3 +1,4 @@
+import { createContext } from 'react';
 import { evaluateHand } from '../../../shared/engine/pokerEngine';
 import type { CardCode, PublicTableState } from '../../../shared/types/protocol';
 import { getHeroHandHighlight } from '../../../shared/utils/handHighlight';
@@ -12,7 +13,12 @@ export interface ShowdownInfo {
   opponent?: { cards: ReadonlySet<CardCode>; hand: string };
   /** Beside `opponent`: the own beaten hand, or for whoever is not in the hand the winners of the other pots (white). */
   other?: ReadonlySet<CardCode>;
+  /** The winning cards in the order they rise: 0 is the first. */
+  order?: ReadonlyMap<CardCode, number>;
 }
+
+/** That order for every card on the table (PtCard). */
+export const WinOrder = createContext<ReadonlyMap<CardCode, number> | undefined>(undefined);
 
 const NONE: ShowdownInfo = { active: false, lit: new Set<CardCode>() };
 
@@ -43,6 +49,16 @@ function bestFive(cards: CardCode[]): CardCode[] {
     if (evaluateHand(combo).score === target) return combo;
   }
   return cards.slice(0, 5);
+}
+
+/** First what the winners hold, each hand from its first card on, then their cards on the board from the left. */
+function riseOrder(won: ReadonlySet<CardCode>, hands: CardCode[][], board: CardCode[]): Map<CardCode, number> {
+  const held = hands.map((hand) => hand.filter((c) => won.has(c)));
+  const first = Math.max(0, ...held.map((hand) => hand.length));
+  return new Map([
+    ...held.flatMap((hand) => hand.map((c, i): [CardCode, number] => [c, i])),
+    ...board.filter((c) => won.has(c)).map((c, i): [CardCode, number] => [c, first + i]),
+  ]);
 }
 
 /** Which cards make the winners' best hands once a real showdown has happened. */
@@ -77,20 +93,23 @@ export function computeShowdown(state: PublicTableState, heroSeatIndex: number |
     const made = hole.length >= 2 ? getHeroHandHighlight(hole, board) : null;
     return made ? { ...made, score: evaluateHand([...hole, ...board]).score } : null;
   };
+  const heldBy = winners.map((w) => (state.seats.find((s) => s?.playerId === w.playerId)?.holeCards ?? []).filter((c): c is CardCode => !!c));
   const cardsOf = (list: Array<{ highlightedCards: CardCode[] }>) => new Set(list.flatMap((h) => h.highlightedCards));
 
   const heroId = heroSeatIndex !== null ? state.seats[heroSeatIndex]?.playerId : undefined;
   const mine = handOf(heroId);
-  if (winners.some((w) => w.playerId === heroId)) return { active: true, lit, own: mine ? { cards: cardsOf([mine]), hand: mine.label } : undefined };
+  if (winners.some((w) => w.playerId === heroId)) return { active: true, lit, own: mine ? { cards: cardsOf([mine]), hand: mine.label } : undefined, order: riseOrder(lit, heldBy, board) };
 
   // Opponents won. The biggest share comes first in the log; whoever holds an equal hand won with it too.
   const hands = winners.map((w) => handOf(w.playerId)).filter((h) => h !== null);
   const top = hands[0];
   if (!top) return { active: true, lit };
+  const won = cardsOf(hands.filter((h) => h.score === top.score));
   return {
     active: true,
     lit,
-    opponent: { cards: cardsOf(hands.filter((h) => h.score === top.score)), hand: top.label },
+    opponent: { cards: won, hand: top.label },
+    order: riseOrder(won, heldBy, board),
     other: cardsOf(mine ? [mine] : hands.filter((h) => h.score !== top.score)),
   };
 }

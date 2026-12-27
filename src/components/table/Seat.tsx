@@ -1,6 +1,6 @@
 import { BADGE_SRC, catalogItem, stoolSrc } from '../../../shared/cosmetics/loadout';
 import { textHash } from '../../../shared/utils/seededRandom';
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, type CSSProperties } from 'react';
 import type { PublicSeatState } from '../../../shared/types/protocol';
 import type { SeatActionEvent } from '../../hooks/useSeatActionEvents';
 import { useNow } from '../../hooks/useNow';
@@ -14,6 +14,7 @@ import { seatFlag } from './seatFlag';
 import { useCompetitiveTable } from '../competitive/competitiveContext';
 import Icon from '../ui/Icon';
 import WinMoment from './WinMoment';
+import type { WinLook } from './winLook';
 import { shouldPlayWinMoment } from '../../cosmetics/winMoment';
 import { useOthersFx } from '../../cosmetics/fxPrefs';
 import { OPENS_PLAYER, useTablePlayers } from '../social/playerContext';
@@ -22,7 +23,10 @@ interface Props {
   seat: PublicSeatState;
   isMe: boolean;
   isActive: boolean;
-  isWinner: boolean;
+  /** Has this seat won the hand, and how loud is that said? */
+  win: WinLook | null;
+  /** The stack as it lies on the cloth: a won pot counts once it has landed. */
+  stack?: number;
   deadlineTs: number | null;
   timerSec: number;
   bigBlind: number;
@@ -47,8 +51,11 @@ const CALLOUT_FLAGS = new Set(['check', 'call', 'raise', 'allin']);
 const LONG_WORD = 8;
 const LONG_NAME = 8;
 
-/** The rim of a chip with six inlays (ui/Rim.tsx) in the measures of the stool: circle r = 53.3, one inlay every 60 degrees. */
-const WIN_RIM = { r: 53.3, width: 8, inlays: '23.7 32.12' };
+/**
+ * The rim of a chip with six inlays (ui/Rim.tsx) in the measures of the stool, one inlay every 60 degrees. It lies under the
+ * stool as a whole chip, so it grows out from behind it and no floor shows between the two while it springs.
+ */
+const WIN_RIM = { r: 57.3, inlay: { r: 52.3, width: 10, dash: '23.2 31.57' } };
 
 /** Two wood-knock lifts of the stool, timed to the checkKnock double hit. */
 const KNOCK_KEYFRAMES: Keyframe[] = [
@@ -62,7 +69,7 @@ const KNOCK_KEYFRAMES: Keyframe[] = [
 
 /** The seat: an ivory disc in the rim of the player's league with name, stack and state, and the clock around it. */
 export default function Seat({
-  seat, isMe, isActive, isWinner, deadlineTs, timerSec, bigBlind, showBB, onOwnClick,
+  seat, isMe, isActive, win, stack = seat.stack, deadlineTs, timerSec, bigBlind, showBB, onOwnClick,
   fx = [], handOver = false, onTakeOver, stickerOpen = false, clockBelow = false,
 }: Props) {
   const compTable = useCompetitiveTable();
@@ -99,7 +106,7 @@ export default function Seat({
     isActive ? 'is-active' : '',
     seat.status === 'folded' ? 'is-folded' : '',
     away ? 'is-away' : '',
-    isWinner ? 'is-winner' : '',
+    win ? `is-winner is-win-${win}` : '',
     allin ? 'is-allin' : '',
     isMe && stickerOpen ? 'is-sticker-open' : '',
     onTakeOver ? 'can-take' : '',
@@ -117,11 +124,12 @@ export default function Seat({
   const winFx = seat.win && winEvent && shouldPlayWinMoment(winEvent, bigBlind) ? winEvent : undefined;
 
   const flag = seatFlag(seat);
-  const state = flag && !CALLOUT_FLAGS.has(flag.kind) ? flag : null;
+  // The own hand is said in full beside the own seat (hud/HandReadout).
+  const state = flag && !CALLOUT_FLAGS.has(flag.kind) && !(isMe && flag.kind === 'hand') ? flag : null;
   const word = afk && !timed ? 'AFK' : state && state.text;
   const short = word === state?.text ? state?.short : undefined;
   const title = seat.isHost ? 'Host' : seat.title ? catalogItem(seat.title)?.nameDe : undefined;
-  const stackText = fmtOnTable(seat.stack, bigBlind, showBB);
+  const stackText = fmtOnTable(stack, bigBlind, showBB);
   const ownClock = isMe && timed;
 
   return (
@@ -157,11 +165,17 @@ export default function Seat({
           {seat.reservedForPlayerId ? 'Reserviert' : 'Platz übernehmen'}
         </span>
       )}
-      <div className="kyoto-seat-body" ref={bodyRef}>
+      <div className="kyoto-seat-body" ref={bodyRef} style={win ? ({ '--win-at': `${winDelay}s` } as CSSProperties) : undefined}>
         <span className="kyoto-stool-shadow" aria-hidden />
         {/* Mounted on every stool: the turn hand-over is a cross-fade, never a hard mount / unmount. Under the stool, so
             the rim covers its inner edge. */}
         <TurnTimerRing deadlineTs={deadlineTs} timerSec={timerSec} active={isActive && !handOver} />
+        {win && (
+          <svg className="kyoto-win-rim" viewBox={RIM_VIEWBOX} data-qa="winner" aria-hidden>
+            <circle className="kyoto-win-ring" cx="50" cy="50" r={WIN_RIM.r} />
+            <circle className="kyoto-win-inlays" cx="50" cy="50" r={WIN_RIM.inlay.r} fill="none" strokeWidth={WIN_RIM.inlay.width} strokeDasharray={WIN_RIM.inlay.dash} />
+          </svg>
+        )}
         {/* Same box and same drawing area as the clock: a picture in a box of its own is moved to whole pixels by the
             browser, and the clock would run beside the rim. The rim steps back under the veil, the face changes its
             colour (fold, away, all-in); both only fade. */}
@@ -170,17 +184,11 @@ export default function Seat({
           <circle className="kyoto-stool-veil" cx="50" cy="50" r="49.6" />
           <circle className="kyoto-stool-face" cx="50" cy="50" r="41.75" />
         </svg>
-        {seat.frame && !allin && !isWinner && !isActive && (
+        {seat.frame && !allin && !win && !isActive && (
           <span className="kyoto-seat-finish" data-finish={seat.frame} aria-hidden />
         )}
         {seat.badge && BADGE_SRC[seat.badge] && (
           <img className="kyoto-seat-badge" src={BADGE_SRC[seat.badge]} alt="" draggable={false} aria-hidden />
-        )}
-        {isWinner && (
-          <svg className="kyoto-win-rim" viewBox={RIM_VIEWBOX} style={{ animationDelay: `${winDelay}s` }} data-qa="winner" aria-hidden>
-            <circle className="kyoto-win-ring" cx="50" cy="50" r={WIN_RIM.r} fill="none" strokeWidth={WIN_RIM.width} />
-            <circle className="kyoto-win-inlays" cx="50" cy="50" r={WIN_RIM.r} fill="none" strokeWidth={WIN_RIM.width} strokeDasharray={WIN_RIM.inlays} />
-          </svg>
         )}
         {winFx && seat.win && (
           <WinMoment

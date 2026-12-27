@@ -62,7 +62,7 @@ describe('shared seat appearance', () => {
       seat: { seatIndex: 2, playerId: 'p', name: 'Sora', stack: 1200, currentBet: 0, totalCommitted: 0,
         isHost: false, isConnected: true, isBot, isSimulatedOpponent: isBot, status: 'active', hasCards: false,
         holeCards: null, frame: 'frame_bamboo' },
-      isMe: false, isActive: active, isWinner: won, deadlineTs: null, timerSec: 20,
+      isMe: false, isActive: active, win: won ? 'other' : null, deadlineTs: null, timerSec: 20,
       bigBlind: 20, showBB: false, onOwnClick: () => {},
     }));
     const normal = render(false, false);

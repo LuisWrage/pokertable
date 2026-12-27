@@ -43,6 +43,9 @@ export const DEAL_TURN_S = 0.34;
 export const REVEAL_TURN_S = 0.42;
 export const REVEAL_STAGGER_S = 0.07;
 
+/** The winning cards rise one after the other, those in the hand first, then the board from the left (s). */
+export const WIN_STEP_S = 0.055;
+
 /** Three-card hand: one card is laid down while the other two close up to the pair (s). */
 export const LAY_DOWN_S = 0.42;
 

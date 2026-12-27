@@ -95,24 +95,6 @@
   height: auto;
   filter: drop-shadow(var(--shadow-table));
 }
-/* The own hand has won: the rim of the table turns green once, softly (opacity only). */
-.kyoto-stage .kyoto-table-jade {
-  position: absolute;
-  left: 4.6%;
-  right: 4.6%;
-  top: 9.6%;
-  bottom: 9.6%;
-  border-radius: 100vmax;
-  box-shadow: inset 0 0 calc(34 * var(--s)) calc(4 * var(--s)) color-mix(in srgb, var(--good) 62%, transparent);
-  opacity: 0;
-  animation: kyoto-win-light var(--dur-roll) var(--ease-glide) both;
-  pointer-events: none;
-}
-@keyframes kyoto-win-light {
-  0%, 100% { opacity: 0; }
-  30% { opacity: 1; }
-}
-
 /* ---------- Board places ---------- */
 .kyoto-stage .kyoto-board {
   position: absolute;

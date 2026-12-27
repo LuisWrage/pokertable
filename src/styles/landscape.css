@@ -52,7 +52,7 @@
   --seat-clock: calc(var(--seat-d) * 0.27);
   --tag-type: calc(var(--seat-d) * 0.245);
   --win-size: calc(var(--seat-d) * 0.34);
-  --own-win-size: calc(var(--seat-d) * 0.42);
+  --own-win-size: calc(var(--pot-type) * 1.7);
   /* Board, chips of the pot, its number and the betting line share a low band of cloth: the number follows the table */
   --pot-type: clamp(14px, 2.6cqw, 17px);
   /* The amount stands close below its chips, clear of the betting line */
@@ -63,7 +63,7 @@
 /* A long amount takes the room of the word: shown hands lie on both sides of it. */
 .hud-room.is-mobile-landscape .kyoto-stage .kyoto-pot-plate.is-long .kyoto-pot-label { display: none; }
 /* The own gain stands right of the seat: left of it stands the hand strength, above it lie the own cards. */
-.hud-room.is-mobile-landscape .kyoto-stage .kyoto-win-at.is-own { right: auto; bottom: auto; left: calc(var(--beside) + 6px); top: 0; translate: 0 -50%; }
+.hud-room.is-mobile-landscape .kyoto-stage .kyoto-win-at.is-own { --win-from: 0% 50%; right: auto; bottom: auto; left: calc(var(--beside) + 6px); top: 0; translate: 0 -50%; }
 
 /* Stool radius of the table stage (callouts and the hand strength keep their distance from it). */
 .hud-room .kyoto-stage { --seat-r: calc(var(--seat-d) / 2); }
@@ -75,8 +75,10 @@
   right: calc(var(--seat-r) * 1.12 + 12px);
   top: 0;
   translate: 0 -50%;
-  transition: opacity var(--dur-snap) var(--ease-out);
+  transition: opacity var(--dur-snap) var(--ease-out), translate var(--dur-move) var(--ease-glide);
 }
+/* The own gain stands above it, in large: the two share the middle of the seat. */
+.hud-room:not(.is-mobile-landscape) .kyoto-stage .kyoto-slot-hand.has-win { translate: 0 calc(-50% + var(--win-drop)); }
 /* The stickers stand around the own seat: what is written beside it makes room for them. */
 .hud-room .kyoto-stage:has(.is-orbit-open) .kyoto-slot-hand { opacity: 0; }
 .hud-room .kyoto-stage .kyoto-hero-bar { justify-content: flex-end; }
