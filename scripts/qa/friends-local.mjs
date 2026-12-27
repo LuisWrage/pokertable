@@ -142,7 +142,7 @@ await shows(ole.locator('[data-qa="seat"]', { hasText: mina.who }), 'the friend 
 await settle(ole, 1200);
 check((await qa(ole, 'empty-seat').count()) + (await qa(ole, 'quick-seat').count()) === 0, 'and no chair is offered');
 await shot(ole, `${tag}/3d-watching-competitive-phone`);
-await mina.locator('[data-hud="ledger"], [data-qa="ledger"], [aria-label="Abrechnung öffnen"]').first().click();
+await mina.locator('[data-hud="ledger"], [data-qa="ledger"], [aria-label="Menü öffnen"]').first().click();
 await mina.getByRole('button', { name: /Platz verlassen|Tisch verlassen/ }).first().click();
 await qa(mina, 'competitive-leave').click();
 await qa(mina, 'competitive-summary').waitFor();

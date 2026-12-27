@@ -54,7 +54,7 @@ async function run(size) {
   await press('[data-qa="croupier-done"]');
   await settle(page, 500);
 
-  await press('[data-qa="menu"], [aria-label="Abrechnung öffnen"], [aria-label="Menü öffnen"]');
+  await press('[data-qa="menu"], [aria-label="Menü öffnen"]');
   await press('[data-qa="played-hands"] button');
   await press('[data-qa="call-question"]');
   const tip = page.locator('[data-qa="call-tip"]');

@@ -121,7 +121,7 @@ export async function change(room, page, patch, wait = 900) {
   await settle(page, wait);
 }
 
-const MENU = '[data-qa="menu"], [aria-label="Menü öffnen"], [aria-label="Abrechnung öffnen"]';
+const MENU = '[data-qa="menu"], [aria-label="Menü öffnen"]';
 export const openMenu = async (page) => {
   await press(page, MENU);
   await settle(page, 800);

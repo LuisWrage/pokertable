@@ -56,7 +56,7 @@ for (const [w, h] of sizes) {
     best: { name: 'Friederike', chips: 1200, hand: 'Flush', cards: ['AD', 'KD', '9D', '6D', '2D'] },
     bluff: { name: 'Benedikt', chips: 340, cards: ['7C', '2D'] },
   };
-  const menu = page.locator('[aria-label="Abrechnung öffnen"], [aria-label="Menü öffnen"], [aria-label="Menü"]').first();
+  const menu = page.locator('[aria-label="Menü öffnen"]').first();
   room.table.broadcast?.();
   await room.table.handleMessage(room.pageConnId, { type: 'seat:sitOut', sittingOut: false });
   await menu.click();

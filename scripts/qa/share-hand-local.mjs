@@ -36,7 +36,7 @@ await luis.getByRole('button', { name: 'Hand starten' }).click();
 // Two players: the first one to act folds, whoever that is.
 const first = await Promise.race([luis, mara].map((page) => page.locator('.kyoto-btn-fold').waitFor({ timeout: 15000 }).then(() => page)));
 await first.locator('.kyoto-btn-fold').click();
-await luis.locator('[aria-label="Abrechnung öffnen"]').click();
+await luis.locator('[aria-label="Menü öffnen"]').click();
 await luis.locator('[data-qa="played-hands"] button').first().click();
 await luis.locator('[data-qa="share-link"]').click();
 await luis.waitForSelector('[data-qa="share-watch"]', { timeout: 15000 });

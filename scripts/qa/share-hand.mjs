@@ -119,7 +119,7 @@ async function run([w, h], hidden) {
   check(!page.errors.filter((e) => !/404/.test(e)).length, `${what}: no page errors ${page.errors[0] ?? ''}`);
 
   // Every hand can be shared later from the menu.
-  await press('[data-qa="menu"], [aria-label="Abrechnung öffnen"], [aria-label="Menü öffnen"]');
+  await press('[data-qa="menu"], [aria-label="Menü öffnen"]');
   await page.locator('[data-qa="played-hands"] button').first().waitFor();
   await settle(page, 500);
   await press('[data-qa="played-hands"] button');

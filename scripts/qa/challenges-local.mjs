@@ -150,7 +150,7 @@ await mina.locator('[data-qa="mode-competitive"]').click();
 await mina.locator('[data-qa="competitive-start"]').click();
 await mina.waitForURL(/\/room\/COMP-/);
 await settle(mina, 1500);
-await mina.locator('[data-hud="ledger"], [data-qa="ledger"], [aria-label="Abrechnung öffnen"]').first().click();
+await mina.locator('[data-hud="ledger"], [data-qa="ledger"], [aria-label="Menü öffnen"]').first().click();
 await mina.getByRole('button', { name: /Platz verlassen|Tisch verlassen/ }).first().click();
 await mina.locator('[data-qa="competitive-leave"]').click();
 await mina.locator('[data-qa="competitive-summary"]').waitFor();

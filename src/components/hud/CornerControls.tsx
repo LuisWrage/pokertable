@@ -25,11 +25,7 @@ export default function CornerControls({ soundOn, emojiOn, isHost, onToggleSound
         </>
       )}
       {onRanking && <IconButton className="kyoto-icon-btn" icon="ranking" label="Stand am Tisch" onClick={onRanking} data-hud="ranking" />}
-      {compact ? (
-        <IconButton className="kyoto-icon-btn" icon="menu" label="Menü öffnen" onClick={onLedger} data-hud="ledger" />
-      ) : (
-        <IconButton className="kyoto-icon-btn" icon="ledger" label="Abrechnung öffnen" onClick={onLedger} data-hud="ledger" />
-      )}
+      <IconButton className="kyoto-icon-btn" icon="menu" label="Menü öffnen" onClick={onLedger} data-hud="ledger" />
       {isHost && <IconButton className="kyoto-icon-btn" icon="host" label="Host-Steuerung öffnen" onClick={onAdmin} data-hud="host" />}
     </nav>
   );

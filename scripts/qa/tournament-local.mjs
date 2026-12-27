@@ -113,7 +113,7 @@ const loser = lost()?.name === 'Luis' ? luis : mara;
 await loser.waitForSelector('[data-qa="tournament-out"]:visible', { timeout: 20000 });
 check((await loser.locator('[data-qa="tournament-out"]:visible').innerText()).includes(`Platz ${lost()?.place} von 6`), 'whoever is out reads the own place');
 await picture(loser, 'out');
-await luis.locator('[aria-label="Abrechnung öffnen"], [aria-label="Menü öffnen"], [aria-label="Menü"]').first().click();
+await luis.locator('[aria-label="Menü öffnen"]').first().click();
 await luis.waitForSelector('[data-qa="tournament-standing"]');
 check((await luis.locator('[data-qa="tournament-standing"] tbody tr').count()) === 6, 'the menu shows everybody');
 await picture(luis, 'menu');

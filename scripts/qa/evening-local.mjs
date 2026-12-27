@@ -50,7 +50,7 @@ for (let hand = 1; hand <= 3; hand++) {
 }
 check(evening()?.hands === 3, `the table counts the hands: ${JSON.stringify(evening())}`);
 const leave = async (page) => {
-  await page.locator('[aria-label="Abrechnung öffnen"], [aria-label="Menü öffnen"], [aria-label="Menü"]').first().click();
+  await page.locator('[aria-label="Menü öffnen"]').first().click();
   await page.locator('[data-qa="exit-lobby"]').click();
   // In the middle of a hand the menu asks once more.
   await page.waitForSelector('[data-qa="exit-confirm"], [data-qa="evening"]');

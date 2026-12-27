@@ -79,7 +79,7 @@ check(log.twice?.board.length === 5 && log.board.length === 5, `both boards are 
 check(log.winners.reduce((n, w) => n + w.amount, 0) === 2000, 'the whole pot is paid');
 await settle(luis, 900);
 await Promise.all([picture(luis, 'end'), picture(mara, 'end')]);
-await mara.locator('[aria-label="Abrechnung öffnen"], [aria-label="Menü öffnen"], [aria-label="Menü"]').first().click();
+await mara.locator('[aria-label="Menü öffnen"]').first().click();
 await mara.waitForSelector('[data-qa="ledger-last-hand"]');
 check((await mara.locator('.kyoto-ledger-board').count()) === 2, 'the menu shows both');
 await mara.locator('.kyoto-ledger-board').last().scrollIntoViewIfNeeded();

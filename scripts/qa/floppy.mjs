@@ -188,7 +188,7 @@ const enough = (id) => async ({ page, room, qa, says, saved }) => {
   await settle(page, 1500);
   check((await page.locator('.croupier-note').count()) === 0, id, 'he stays silent on the own turn');
   check(await qa('croupier-tap').isVisible(), id, 'he still stands there and can be asked');
-  await page.locator('[aria-label="Menü öffnen"], [aria-label="Abrechnung öffnen"]').click();
+  await page.locator('[aria-label="Menü öffnen"]').click();
   await page.getByRole('switch', { name: /Floppy/ }).click();
   await settle(page, 300);
   await page.keyboard.press('Escape');
@@ -222,7 +222,7 @@ const colors = (id) => async ({ page, room, qa, says }) => {
   await qa('croupier-done').click();
   await silent(id, page);
   check((await page.evaluate(() => localStorage.getItem('pokerclub:suit-colors'))) === 'classic', id, '"Fertig" keeps red and black');
-  await page.locator('[aria-label="Menü öffnen"], [aria-label="Abrechnung öffnen"]').click();
+  await page.locator('[aria-label="Menü öffnen"]').click();
   await qa('suits-four').scrollIntoViewIfNeeded();
   await settle(page, 500);
   await shot(page, `floppy/${id.replace(/\W+/g, '-')}-menu`);
