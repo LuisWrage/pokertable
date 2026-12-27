@@ -80,7 +80,7 @@ Alle stehen in `src/styles/design-tokens.css`. In anderen Dateien steht nie ein 
 ## 4. Schrift
 
 - **Hepta Slab** (Stärke 720, `--font-display`): Überschriften, die drei Aktionen, große Beträge, Sekunden, Kartenziffern, Brüche. Sie kommt
-  vom Holzdruck alter Spielkarten: kräftig, freundlich, mit Tabellenziffern.
+  vom Holzdruck alter Spielkarten: kräftig, freundlich, mit Tabellenziffern. Auch der große gelbe Hauptknopf (`main`, `l`) spricht in Hepta, auf jeder Ansicht.
 - **Instrument Sans** (500 Text, 600 betont, 700 Knöpfe und Namen, `--font-ui`): alles andere. Im Sitz läuft sie schmal (84 %), damit Namen
   ganz dastehen.
 - Beide liegen im Projekt (`@fontsource-variable`), nichts wird von Google geladen.
@@ -213,38 +213,42 @@ zum Kreis (luis, 24.12.), nie unter 11px, am Handy hochkant nie unter 12.
 - *All-In:* die Scheibe ist umgedreht: Tinte, „All-In“ in Hepta.
 - *Abwesend:* blass, „ist abwesend“ oder die Marke „AFK“.
 - *Gewinnt:* der Chip-Rand mit sechs Einlagen wächst einmal um den Sitz, „+340“ in Grün steht daneben und bleibt, bis die nächste Hand kommt.
-- *Frei:* eine Vertiefung im Boden mit einem Plus, darunter „Platz nehmen“.
+- *Frei:* ein leerer Hocker: derselbe Ahorn-Rand, innen eine Vertiefung in Petrol. Kann man sich dort hinsetzen, steht ein Plus darin und das Wort „Platz nehmen“
+  dabei; kann man es nicht (Lobby, Einladung, Gruppe), bleibt er ohne Zeichen. Nie ein dunkles Loch im Holz.
 
 **Pot.** Die größte Zahl auf dem Tuch, in Hepta, mit dem Wort „Pot“ klein davor. Leere Board-Plätze sind nur ein Hauch im Tuch.
 
 **Die Aktionsleiste.** Fold · Check oder Call · Raise, immer in dieser Reihenfolge, immer gleich groß, immer am selben Fleck.
 - Am eigenen Zug ist **Check/Call gelb**. Fold ist `quiet`, Raise ist `side`.
-- Ist die Einsatzwahl offen, wandert das Gelb auf **Raise**, das jetzt bestätigt; Call wird `side`. Die Plätze bleiben.
+- Sobald man einen Betrag wählt, wandert das Gelb auf **Raise**, das jetzt bestätigt; Call wird `side`. Am Handy hochkant heißt das: Einsatzwahl geöffnet. Wo sie immer offen
+  steht (Desktop, quer), heißt es: Schnellwahl, Regler, Minus, Plus oder Feld wurde angefasst. Mit dem nächsten Zug beginnt es wieder bei Call. Die Plätze bleiben.
 - Der Betrag im Knopf ist größer als das Wort: „Call“ 15, „50“ 24.
 - Über der Leiste läuft am eigenen Zug eine schmale Zeitleiste mit, damit man die Zeit dort sieht, wo der Daumen ist. Dieselbe Leiste steht über jeder anderen Frage mit
   Frist (drei Karten, zweimal austeilen).
 - Kann Check nichts kosten, ist Fold stiller, aber da.
-- Vor dem Zug stehen am selben Platz die zwei Vorwahlen als flache Schalter ohne Dicke: Man sieht, dass sie nichts sofort auslösen.
+- Vor dem Zug stehen die zwei Vorwahlen als flache Schalter ohne Dicke in denselben Spalten: „Check oder Fold“ auf dem Platz von Fold, „Auto-Check“ auf dem von Check. Man
+  sieht, dass sie nichts sofort auslösen, und wer beim Zugwechsel klickt, trifft nie das Gegenteil.
 - Ohne Verbindung sind die Tasten flach und eine Zeile sagt, was mit dem Zug passiert.
 
-**Einsatzwahl.** Schnellwahl, Regler mit Minus und Plus, Feld zum Eintippen; auf jedem Gerät alles drei.
-- Die Schnellwahl zeigt den Betrag groß und darüber den Anteil am Pot (luis, 23.12.). Echte Bruchteile heißen „⅓ Pot“, „½ Pot“, „¾ Pot“, „Pot“, alles andere bleibt in Prozent. Nie ein
-  Anteil, der nicht stimmt.
+**Einsatzwahl.** Schnellwahl, Regler mit Minus und Plus, Feld zum Eintippen. Nur auf dem quer gehaltenen Handy fehlt der Regler: Dort reicht die Höhe für ihn nicht.
+- Die Schnellwahl zeigt den Betrag groß und darüber, was er bedeutet (luis, 23.12.): „½ Pot“, „¾ Pot“, „Pot“, „All-In“, auf jeder Straße dieselben vier. Die Beträge sind auf
+  ganze Small Blinds gerundet. Liegt einer unter dem kleinsten erlaubten Raise, steht dort „Minimum“. Nie zweimal derselbe Betrag, nie krumme Prozente.
 - Schnellwahl, Regler und „All-In“ setzen nur den Betrag. Gesendet wird erst mit dem gelben Knopf, auf dem der Betrag steht. Das ist der Schutz vor Fehlklicks, ohne Fragefenster.
 
-**Statuszeile oben.** Blinds links, Werkzeuge rechts, in der Mitte wer dran ist. „Du bist am Zug“ in Hepta 20, fremde Züge ruhig in 15. Pause, Verbindung und Gewinn haben eigene
-Formen und nicht diese Zeile.
+**Statuszeile oben.** Blinds links, Werkzeuge rechts, in der Mitte wer dran ist. „Du bist am Zug“ und „Du gewinnst“ in Hepta 20, alles andere ruhig in 15.
+Die Zeile sagt nur, wer gewinnt; womit, sagt das Schild an den Karten. Die Pause steht mit eigenem Zeichen an dieser Stelle, in derselben Form auf jedem Gerät. Ihre Mitte ist die Mitte des Bildschirms.
 
 **Handy hochkant** ist die erste Zeichnung, nicht die kleine Fassung: eigene Karten groß, drei Tasten unten, Betragswahl darüber. **Tablet** bekommt eigene Maße, kein aufgeblasenes Handy. **Desktop:**
 Aktionsleiste rechts unten in einer Form.
 
-**Showdown.** Die Gewinnerhand wird angehoben und bekommt ein Schild mit ihrem Namen, die eigene genauso wie die fremde (fremde rot gerahmt, luis 26.12., eigene grün). Reihenfolge, Zeiten und Plätze
+**Showdown.** Die Gewinnerhand wird angehoben und bekommt ein Schild mit ihrem Namen, die eigene genauso wie die fremde (fremde rot gerahmt, luis 26.12., eigene grün). Das Schild steht über den
+Karten, die gewonnen haben, der Rest tritt kühl in den Schatten. Der eigene Gewinn ist der wärmste Moment der App: „+340“ ist dann die größte Zahl auf dem Schirm. Reihenfolge, Zeiten und Plätze
 bleiben, wie sie in `table-behaviour.md` stehen.
 
 ## 11. Die Ansichten
 
 - **Lobby:** ein Raum mit dem echten Tisch darin, kein Kasten (luis, 16.12.). Kopfzeile: Zeichen, Freunde, Chips und RP, Konto; darunter die Navigation als eine Rinne. Unten der gelbe Knopf „Öffentlicher Runde beitreten“, darüber „Eigener
-  Tisch“ mit zwei Nebenknöpfen. „Heute“ steht ohne Karte direkt auf dem Boden, je Zeile ein Knopf. Der Tisch zeigt Karten, Chips und Floppy, keine erfundenen Leute.
+  Tisch“ mit zwei Nebenknöpfen. „Heute“ steht ohne Karte direkt auf dem Boden, je Zeile ein Knopf. Der Tisch zeigt Karten, Chips, leere Hocker und Floppy, keine erfundenen Leute.
 - **Tisch erstellen:** eine Zeile je Einstellung, links das Wort, rechts die Rinne, alle auf einer Kante. „Weitere Optionen“ ist eine Zeile, kein Kasten. Der Tisch darüber zeigt live, was man wählt.
 - **Competitive:** Liga und RP oben, vier Einsätze als Reihe zur Wahl, ein gelber Knopf.
 - **Challenges:** Gruppen direkt auf dem Boden, durch Luft getrennt. Hände als freier Kartenfächer. Geschafft = Haken und Wort.
