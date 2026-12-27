@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useRef, useState, type CSSProperties } from 'react';
 import type { CardCode } from '../../../shared/types/protocol';
 import { fmtSigned } from '../../../shared/utils/format';
 import { useSuitColors } from '../../cosmetics/suitColors';
@@ -59,41 +59,51 @@ export default function EveningRecap({ recap, me, next, over, tournament, onNext
   const goesOn = over || !!next;
   const [first] = recap.rows;
   const won = first?.net && first.net > 0 ? first.net : null;
+  const own = recap.rows.find((r) => r.playerId === me);
+  /** Said beside the winner: how it went for whoever reads this. */
+  const mine = !own || own.place === 1 ? null
+    : own.net !== null ? <>Du: <span className={`num${own.net > 0 ? ' is-pos' : own.net < 0 ? ' is-neg' : ''}`}>{fmtSigned(own.net)}</span></>
+      : own.place !== null ? `Du: Platz ${own.place}` : null;
 
   return (
     <div className="evening" role="dialog" aria-modal="true" aria-labelledby="evening-title" data-qa="evening" ref={panel} tabIndex={-1}>
       <div className="evening-page">
-        <header className="evening-head">
-          <p>{recap.when}</p>
-          <h2 id="evening-title">{recap.title}</h2>
-          {won !== null && <Qty className="evening-won" value={fmtSigned(won)} unit="Chips" tone="good" size="xl" />}
-        </header>
-        <ol className="evening-rows">
-          {recap.rows.map((row) => (
-            <li key={row.playerId} className={`ui-row${row.playerId === me ? ' is-own on-ivory' : ''}`}>
-              <span className="evening-place num">{row.place}</span>
-              <Avatar name={row.name} size={32} />
-              <span className="ui-row-text">
-                <span className="ui-row-name">{row.name}</span>
-              </span>
-              {row.net !== null && <span className={`evening-net num${row.net > 0 ? ' is-pos' : row.net < 0 ? ' is-neg' : ''}`}>{fmtSigned(row.net)}</span>}
-            </li>
-          ))}
-        </ol>
-        <div className="evening-told">
-          {recap.best && (
-            <section>
-              <h3 className="ui-subheading">{tournament ? 'Hand des Turniers' : 'Hand des Abends'}</h3>
-              <Cards cards={recap.best.cards} />
-              <p>{recap.best.sentence}</p>
-            </section>
-          )}
-          {recap.bluff && (
-            <section className="is-small" data-qa="evening-bluff">
-              <Cards cards={recap.bluff.cards} />
-              <p>{recap.bluff.sentence}</p>
-            </section>
-          )}
+        <div className="evening-read">
+          <div className="evening-result">
+            <header className="evening-head">
+              <p>{recap.when}</p>
+              <h2 id="evening-title">{recap.title}</h2>
+              {won !== null && <Qty className="evening-won" value={fmtSigned(won)} unit="Chips" tone="good" size="xl" />}
+              {mine && <p className="evening-mine" data-qa="evening-mine">{mine}</p>}
+            </header>
+            <ol className="evening-rows">
+              {recap.rows.map((row, i) => (
+                <li key={row.playerId} className={`ui-row${row.playerId === me ? ' is-own on-ivory' : ''}`} style={{ '--at': i } as CSSProperties}>
+                  <span className="evening-place num">{row.place}</span>
+                  <Avatar name={row.name} size={32} />
+                  <span className="ui-row-text">
+                    <span className="ui-row-name">{row.name}</span>
+                  </span>
+                  {row.net !== null && <span className={`evening-net num${row.net > 0 ? ' is-pos' : row.net < 0 ? ' is-neg' : ''}`}>{fmtSigned(row.net)}</span>}
+                </li>
+              ))}
+            </ol>
+          </div>
+          <div className="evening-told">
+            {recap.best && (
+              <section>
+                <h3 className="ui-subheading">{tournament ? 'Hand des Turniers' : 'Hand des Abends'}</h3>
+                <Cards cards={recap.best.cards} />
+                <p>{recap.best.sentence}</p>
+              </section>
+            )}
+            {recap.bluff && (
+              <section className="is-small" data-qa="evening-bluff">
+                <Cards cards={recap.bluff.cards} />
+                <p>{recap.bluff.sentence}</p>
+              </section>
+            )}
+          </div>
         </div>
         <footer className="evening-ways">
           {next && <p className="evening-asked" role="status">{next.name} hat die nächste Runde eröffnet.</p>}
@@ -103,10 +113,10 @@ export default function EveningRecap({ recap, me, next, over, tournament, onNext
             </Button>
           )}
           <div className="ui-actions">
-            <Button kind={goesOn ? 'side' : 'main'} icon="share" data-qa="evening-share" disabled={busy === 'next'} loading={busy === 'share'} onClick={() => void share()}>
+            <Button kind={goesOn ? 'side' : 'main'} size="l" icon="share" data-qa="evening-share" disabled={busy === 'next'} loading={busy === 'share'} onClick={() => void share()}>
               {tournament ? 'Ergebnis teilen' : 'Abend teilen'}
             </Button>
-            <Button kind="quiet" data-qa="evening-lobby" disabled={busy === 'next'} onClick={onLobby}>
+            <Button kind="quiet" size="l" data-qa="evening-lobby" disabled={busy === 'next'} onClick={onLobby}>
               Zur Lobby
             </Button>
           </div>
