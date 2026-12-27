@@ -9,6 +9,7 @@ const SET_BACK = ':disabled, [aria-disabled="true"], [aria-hidden="true"], [iner
 const readTexts = (SET_BACK) => {
   const out = { texts: [], nameless: [] };
   const opacityOf = (el) => { let o = 1; for (let e = el; e?.nodeType === 1; e = e.parentElement) o *= Number(getComputedStyle(e).opacity); return o; };
+  const scrolledAway = (el, y) => { for (let e = el; e; e = e.parentElement) if (/auto|scroll/.test(getComputedStyle(e).overflowY)) { const r = e.getBoundingClientRect(); return y < r.top || y > r.bottom; } return false; };
   const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
   while (walker.nextNode()) {
     const el = walker.currentNode.parentElement;
@@ -22,7 +23,7 @@ const readTexts = (SET_BACK) => {
     // Something else lies on top, or a scrolling list cuts it off.
     const top = document.elementsFromPoint(x, y).find((e) => !e.closest('.kyoto-z-puck'));
     const css = getComputedStyle(el);
-    if (css.pointerEvents !== 'none' && top && !(top.contains(el) || el.contains(top))) continue;
+    if (scrolledAway(el, y) || (css.pointerEvents !== 'none' && top && !(top.contains(el) || el.contains(top)))) continue;
     // A bet or a pot under an open window: the text itself takes no taps, so the window is asked.
     const window = top?.closest('[role="dialog"]');
     if (window && !window.contains(el)) continue;

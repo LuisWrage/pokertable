@@ -143,6 +143,9 @@
   .lc-match > .ui-choice { grid-column: 2; }
   .lc-match > .ui-choice { order: 1; }
   .lc-step-foot { gap: var(--space-4); }
+  /* The gate: what an account brings left, the ways in right */
+  .lc-dock-wrap > .lc-gate { grid-template: auto 1fr / repeat(2, minmax(0, 1fr)); column-gap: var(--space-6); width: 100%; max-width: none; }
+  .lc-dock-wrap > .lc-gate > .lc-account-ways { grid-area: 1 / 2 / span 2; margin: 0; }
 }
 
 /* ---------- With more room ---------- */
@@ -165,7 +168,7 @@
   .lc-lobby:is(.is-competitive, .is-casual:has(.lc-dock--step)) .lc-room { --past: 160px; margin-inline: 0 calc(-1 * min(var(--view-x) - var(--page-x), var(--past))); }
   .lc-lobby:is(.is-competitive, .is-casual:has(.lc-dock--step)) .lc-menu { align-self: start; max-height: 100%; }
   .lc-lobby.is-competitive .lc-menu { --above: max(0px, (var(--app-h) - var(--lobby-top, 60px) - 600px) / 2); margin-top: var(--above); max-height: calc(100% - var(--above)); }
-  .lc-dock-wrap > .lc-gate { align-self: center; }
+  .lc-dock-wrap > .lc-gate { place-self: center start; }
 }
 
 /* A phone on its side: always beside the table */
