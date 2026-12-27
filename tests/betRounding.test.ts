@@ -7,6 +7,7 @@ import {
   sliderAmount,
   sliderFraction,
   snapBetAmountUp,
+  pageBetAmount,
   stepBetAmount,
 } from '../src/utils/betRounding';
 import { pointInBetZone } from '../src/utils/betZone';
@@ -151,6 +152,21 @@ describe('stepBetAmount (keyboard)', () => {
     expect(stepBetAmount(995, -1, 20, 995, 10, false)).toBe(990);
     expect(stepBetAmount(25, -1, 20, 995, 10, false)).toBe(20);
     expect(stepBetAmount(20, -1, 20, 995, 10, false)).toBe(20);
+  });
+
+  it('page up / page down moves by a tenth of the way and reaches both ends', () => {
+    const way = [20];
+    while (way.at(-1)! < 995) way.push(pageBetAmount(way.at(-1)!, 1, 20, 995, 10));
+    expect(way.length).toBeLessThanOrEqual(12);
+    expect(way.every((v, i) => i === 0 || v > way[i - 1])).toBe(true);
+    expect(pageBetAmount(995, 1, 20, 995, 10)).toBe(995);
+    expect(pageBetAmount(995, -1, 20, 995, 10)).toBeLessThan(800);
+    expect(pageBetAmount(20, -1, 20, 995, 10)).toBe(20);
+  });
+
+  it('page up is never smaller than one step, and a stack below the minimum stays the all-in', () => {
+    expect(pageBetAmount(20, 1, 20, 24, 10)).toBe(24);
+    expect(pageBetAmount(80, -1, 120, 80, 10)).toBe(80);
   });
 
   it('shift + arrow moves one chip', () => {

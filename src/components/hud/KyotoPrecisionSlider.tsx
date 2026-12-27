@@ -1,5 +1,5 @@
 import { forwardRef, useCallback, useId, useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent } from 'react';
-import { sliderAmount, sliderFraction, snapBetAmountUp, stepBetAmount } from '../../utils/betRounding';
+import { pageBetAmount, sliderAmount, sliderFraction, snapBetAmountUp, stepBetAmount } from '../../utils/betRounding';
 import { soundEngine } from '../../audio/soundEngine';
 
 interface Props {
@@ -40,7 +40,8 @@ interface Drag {
  * - Double press (2nd pointerdown within 320ms) + drag: fine mode for that whole drag, 1-chip precision,
  *   relative to where the thumb was (the thumb moves slower than the pointer). Pointer capture keeps the
  *   drag alive until pointerup / pointercancel.
- * - Keyboard: ArrowLeft/Right (Down/Up) = coarse step, Shift + Arrow = 1 chip, Home / End = min / max.
+ * - Keyboard: ArrowLeft/Right (Down/Up) = coarse step, Shift + Arrow = 1 chip, PageUp / PageDown = a tenth of the way,
+ *   Home / End = min / max.
  */
 const KyotoPrecisionSlider = forwardRef<HTMLDivElement, Props>(function KyotoPrecisionSlider(
   { min, max, value, step, onChange, valueText, label = 'Einsatzhöhe' },
@@ -125,6 +126,8 @@ const KyotoPrecisionSlider = forwardRef<HTMLDivElement, Props>(function KyotoPre
     let next: number | null = null;
     if (e.key === 'ArrowRight' || e.key === 'ArrowUp') next = stepBetAmount(value, 1, min, hi, step, e.shiftKey);
     else if (e.key === 'ArrowLeft' || e.key === 'ArrowDown') next = stepBetAmount(value, -1, min, hi, step, e.shiftKey);
+    else if (e.key === 'PageUp') next = pageBetAmount(value, 1, min, hi, step);
+    else if (e.key === 'PageDown') next = pageBetAmount(value, -1, min, hi, step);
     else if (e.key === 'Home') next = min;
     else if (e.key === 'End') next = hi;
     if (next === null) return;
@@ -170,7 +173,7 @@ const KyotoPrecisionSlider = forwardRef<HTMLDivElement, Props>(function KyotoPre
         </span>
       </span>
       <span id={hintId} className="kyoto-sr-only">
-        Doppelklick und Ziehen für Feinjustierung. Pfeiltasten: grober Schritt, Umschalt und Pfeil: ein Chip.
+        Doppelklick und Ziehen für Feinjustierung. Pfeiltasten: grober Schritt, Umschalt und Pfeil: ein Chip, Bild auf und Bild ab: großer Schritt.
       </span>
     </div>
   );

@@ -95,6 +95,12 @@ export function stepBetAmount(value: number, dir: 1 | -1, minBet: number, maxBet
   return clampInt(down, minBet, maxBet);
 }
 
+/** PageUp / PageDown: a tenth of the slider's way, on the clean values of that place; at the very ends at least one step. */
+export function pageBetAmount(value: number, dir: 1 | -1, minBet: number, maxBet: number, step: number): number {
+  const next = sliderAmount(sliderFraction(value, minBet, maxBet) + dir / 10, minBet, maxBet, step);
+  return dir > 0 === next > value && next !== value ? next : stepBetAmount(value, dir, minBet, maxBet, step, false);
+}
+
 type DraggedBetActionType = 'call' | 'bet' | 'raise' | 'allin';
 
 export interface DraggedBetParams {
