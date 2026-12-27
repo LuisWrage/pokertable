@@ -82,9 +82,9 @@ export default function JoinByCode({ onBack, onJoin }: Props) {
         />
         {recent.length > 0 && (
           <div className="lc-recent">
-            <h3 className="ui-subheading" id="join-recent">
+            <h2 className="ui-subheading" id="join-recent">
               Zuletzt gespielt
-            </h3>
+            </h2>
             <ul aria-labelledby="join-recent">
               {recent.map((r) => {
                 const label = r.label.replace(/\s*\/\s*/, '/');

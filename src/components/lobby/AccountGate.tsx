@@ -12,6 +12,8 @@ interface Props {
   text: string;
   qa: string;
   className?: string;
+  /** Below the title of a view that has one of its own. */
+  below?: boolean;
   /** Between the sentence and the way in: a list, or how the last try ended. */
   children?: ReactNode;
 }
@@ -23,8 +25,9 @@ const PILE = buildStackPile(1625, tableChips(5, 10), 2);
  * A place that needs an account, the same everywhere: a free stool with cards and chips already in front of it, what an
  * account brings, and the way in. Where the table itself stands beside it, that is the picture.
  */
-export default function AccountGate({ title, text, qa, className, children }: Props) {
+export default function AccountGate({ title, text, qa, className, below, children }: Props) {
   const { providers } = useAccount();
+  const Title = below ? 'h2' : 'h1';
   return (
     <section className={`${className ? `${className} ` : ''}lc-gate`} data-qa={qa} aria-labelledby={`${qa}-title`}>
       <span className="lc-gate-place" aria-hidden="true">
@@ -36,9 +39,9 @@ export default function AccountGate({ title, text, qa, className, children }: Pr
           <ChipStack variant="playerStack" columns={PILE} />
         </span>
       </span>
-      <h2 className="lc-gate-title" id={`${qa}-title`}>
+      <Title className="lc-gate-title" id={`${qa}-title`}>
         {title}
-      </h2>
+      </Title>
       <p className="lc-gate-text">{text}</p>
       {children}
       <SignIn providers={providers} />

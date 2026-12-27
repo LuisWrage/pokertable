@@ -22,7 +22,7 @@ interface Props {
   rp: number;
   position: number | null;
   /** Without an account nothing is counted: the page says so and leads to the sign-in. */
-  onSignIn: (() => void) | null;
+  guest: boolean;
 }
 
 const NO_WINS: Partial<Record<LineId, number>> = {};
@@ -34,7 +34,7 @@ function Group({ title, note, className = '', children }: { title: string; note?
   return (
     <section className={`lc-goals${className}`} aria-label={title}>
       <header className="lc-goals-head">
-        <h3 className="ui-heading">{title}</h3>
+        <h2 className="ui-heading">{title}</h2>
         {note && <p className="lc-goals-note">{note}</p>}
       </header>
       {children}
@@ -143,13 +143,13 @@ const Waiting = ({ rows }: { rows: number }) => (
  * Challenges: the own league on top, then today, this week and the milestones, and the Handbuch of the season beside
  * them (phone: under each other, the Handbuch before the milestones).
  */
-export default function ChallengesView({ progress, rp, position, onSignIn }: Props) {
+export default function ChallengesView({ progress, rp, position, guest }: Props) {
   const now = useNow(!!progress, 30_000);
   const season = seasonAt(now).label;
   const wins = progress?.season ?? NO_WINS;
   const day = progress ? taskById(progress.day.id) : null;
-  const loading = !onSignIn && progress === undefined;
-  const failed = !onSignIn && progress === null;
+  const loading = !guest && progress === undefined;
+  const failed = !guest && progress === null;
   const sum = (lines: readonly Line[]) => {
     const { earned, total } = rpOf(lines, wins);
     return (
@@ -161,11 +161,12 @@ export default function ChallengesView({ progress, rp, position, onSignIn }: Pro
   return (
     <section className="lc-sheet lc-challenges" data-qa="challenges" aria-label="Challenges" aria-busy={loading}>
       <header className="lc-sheet-head">
-        <h2 className="lc-sheet-title">Challenges</h2>
+        <h1 className="lc-sheet-title">Challenges</h1>
         <p className="lc-sheet-sub">Siege zählen an allen öffentlichen Tischen.</p>
       </header>
-      {onSignIn ? (
+      {guest ? (
         <AccountGate
+          below
           qa="challenges-gate"
           title="Für Challenges brauchst du ein Konto"
           text="Melde dich an, dann zählt hier jeder Sieg und bringt dir Ranking Points, kurz RP, für deine Liga."

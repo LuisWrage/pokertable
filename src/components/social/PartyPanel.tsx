@@ -103,9 +103,9 @@ export default function PartyPanel({ party, navigate }: { party: Party | null; n
 
   return (
     <section className={`party${party ? ' is-on' : ''}`} data-qa="party" aria-labelledby="party-title">
-      <h3 className="ui-heading" id="party-title">
+      <h2 className="ui-heading" id="party-title">
         {party?.duel ? 'Herausforderung' : 'Party'}
-      </h3>
+      </h2>
       <PartyTable party={party} busy={busy} onDrop={(m) => void run(() => social.dropMember(m.id))} />
       {said && <p className="ui-text is-soft">{said}</p>}
       {party?.leads && !party.duel && !party.table && <Choice options={ACCESS} value={open} onChange={setOpen} label="Wer darf dazu?" />}

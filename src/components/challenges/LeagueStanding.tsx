@@ -24,10 +24,10 @@ export default function LeagueStanding({ rp, position, beside, children, classNa
     <div className={`${className ? `${className} ` : ''}league`}>
       <LeagueSeal league={rank.id} className="league-now" />
       <div className="league-text">
-        <p className="league-name">
+        <h2 className="league-name">
           {rank.name}
           {beside}
-        </p>
+        </h2>
         {children}
       </div>
       <div className="league-way">

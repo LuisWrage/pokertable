@@ -88,7 +88,7 @@ export default function AccountSheet() {
     }
     return (
       <section className="lc-sheet lc-account" data-qa="account-sheet" data-status={status}>
-        <h2 className="lc-sheet-title">Konto</h2>
+        <h1 className="lc-sheet-title">Konto</h1>
         {content}
       </section>
     );
@@ -118,14 +118,14 @@ export default function AccountSheet() {
       <header className="lc-account-head">
         <Avatar name={account.name} rim={stoolSrc(rim)} size={72} />
         <div className="lc-sheet-head">
-          <h2 className="lc-sheet-title">{account.name}</h2>
+          <h1 className="lc-sheet-title">{account.name}</h1>
           <p className="lc-sheet-sub">Angemeldet mit {joinNames(account.logins)}. Name und Look gelten auf allen deinen Geräten.</p>
         </div>
       </header>
       {said}
       <PushSwitches />
       <section className="lc-account-group">
-        <h3 className="ui-heading">Anmeldung</h3>
+        <h2 className="ui-heading">Anmeldung</h2>
         {missing.map((p) => (
           <div className="ui-row" key={p}>
             <span className="ui-row-text">

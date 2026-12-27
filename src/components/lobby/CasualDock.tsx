@@ -40,6 +40,16 @@ type Step = 'start' | 'create' | 'ready' | 'join';
  */
 export default function CasualDock({ navigate, active, name, onName, onPreview, today }: Props) {
   const [step, setStep] = useState<Step>('start');
+  /** Whoever comes back to the start is on the button they left by. */
+  const startRef = useRef<HTMLElement>(null);
+  const leftBy = useRef<'create' | 'join' | null>(null);
+  const open = (next: 'create' | 'join') => {
+    leftBy.current = next;
+    setStep(next);
+  };
+  useEffect(() => {
+    if (step === 'start' && leftBy.current) startRef.current?.querySelector<HTMLElement>(`[data-qa="casual-${leftBy.current}-open"]`)?.focus({ preventScroll: true });
+  }, [step]);
   // Kept here, so a half-configured table survives a step back or a look at the shop.
   const [setup, setSetup] = useState<TableSetup>(DEFAULT_SETUP);
   const [created, setCreated] = useState('');
@@ -122,16 +132,17 @@ export default function CasualDock({ navigate, active, name, onName, onPreview, 
 
   if (step === 'start') {
     return (
-      <section key="start" className="lc-dock lc-dock--casual lc-dock--start" data-qa="casual-lobby" aria-label="Casual">
+      <section key="start" ref={startRef} className="lc-dock lc-dock--casual lc-dock--start" data-qa="casual-lobby" aria-label="Casual">
+        <h1 className="kyoto-sr-only">Casual</h1>
         {active && <TodayList {...today} navigate={navigate} />}
         <div className="lc-own">
           <h2 className="ui-heading">Eigener Tisch</h2>
           <p className="ui-text is-soft">Privat mit Freunden oder offen für alle.</p>
           <div className="ui-actions">
-            <Button data-qa="casual-create-open" disabled={finding} onClick={() => setStep('create')}>
+            <Button data-qa="casual-create-open" disabled={finding} onClick={() => open('create')}>
               Tisch erstellen
             </Button>
-            <Button data-qa="casual-join-open" disabled={finding} onClick={() => setStep('join')}>
+            <Button data-qa="casual-join-open" disabled={finding} onClick={() => open('join')}>
               Mit Code beitreten
             </Button>
           </div>

@@ -140,14 +140,14 @@ export default function CompetitiveSummaryModal({ summary, position, onClose }: 
       onKeyDown={onKey}
       onClick={skip}
     >
-      <div className="lc-result-column">
+      <main className="lc-result-column">
         <header className="lc-result-story">
-          <h2 className="lc-result-context" id="kc-summary-title">
+          <h1 className="lc-result-context" id="kc-summary-title">
             {tier.name}{' '}
             <span className="lc-num">
               {fmtInt(tier.smallBlind)}/{fmtInt(tier.bigBlind)}
             </span>
-          </h2>
+          </h1>
           <p className="lc-result-rp" aria-label={summaryRpText(effective)} style={{ '--signs': summaryCountNumber(effective, effective).length } as CSSProperties}>
             <Qty
               value={summaryCountNumber(frame.shownDelta, effective)}
@@ -171,7 +171,7 @@ export default function CompetitiveSummaryModal({ summary, position, onClose }: 
                 <LeagueSeal league={rank.id} />
               </span>
               <div className="league-text">
-                <p className={`league-name${arrived ? ' lc-result-new' : ''}`}>{arrived ? `Du bist jetzt in ${rank.name}` : rank.name}</p>
+                <h2 className={`league-name${arrived ? ' lc-result-new' : ''}`}>{arrived ? `Du bist jetzt in ${rank.name}` : rank.name}</h2>
                 <Qty size="l" value={fmtInt(Math.round(frame.barRp))} unit="RP" qa="summary-total" />
               </div>
               <div className="league-way">
@@ -247,7 +247,7 @@ export default function CompetitiveSummaryModal({ summary, position, onClose }: 
             Weiter
           </Button>
         </div>
-      </div>
+      </main>
     </div>
   );
 }

@@ -148,7 +148,7 @@ export default function SeasonLeaderboard({ profile, name, onOpenPlayer, ownNumb
     <section className="lc-sheet lc-board" data-qa="season-leaderboard" aria-label="Rangliste">
       <div className="lc-board-side">
         <header className="lc-sheet-head lc-board-head">
-          <h2 className="lc-sheet-title">Rangliste</h2>
+          <h1 className="lc-sheet-title">Rangliste</h1>
           <p className="lc-sheet-sub">
             {seasonAt(step * FIELD_STEP_MS).label}
             {!own && ` · ${rows.length} Spieler, du noch ohne Platz`}

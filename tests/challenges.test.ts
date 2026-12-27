@@ -60,7 +60,7 @@ describe('challenges of the day and the week', () => {
 describe('a line on the Challenges page', () => {
   const row = (id: string, wins: number) => {
     const progress = progressView({ ...EMPTY_PROGRESS, lines: { [id]: wins } }, 0, 'S1', Date.now());
-    const html = renderToStaticMarkup(createElement(ChallengesView, { progress, rp: 0, position: null, onSignIn: null }));
+    const html = renderToStaticMarkup(createElement(ChallengesView, { progress, rp: 0, position: null, guest: false }));
     return html.split('data-qa="').find((part) => part.startsWith(`line-${id}"`))!;
   };
   it('has a bar that stands where the count stands, also after a full stage', () => {

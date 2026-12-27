@@ -9,6 +9,7 @@ import { getRank, getRankForRp } from '../../../shared/competitive/tiers';
 import { deviceStore } from '../../utils/browserStorage';
 import { updateProfile, useCompetitiveProfile } from '../../hooks/useCompetitiveProfile';
 import { useLeftTable } from '../../hooks/useLeftTable';
+import { useKeptFocus } from '../../hooks/useKeptFocus';
 import type { Navigate } from '../../hooks/useRoute';
 import { useAccountProgress } from '../../challenges/challengeStore';
 import ChallengesView from '../challenges/ChallengesView';
@@ -45,8 +46,8 @@ interface Props {
 }
 
 const NOTHING: readonly string[] = [];
-/** The top line stays free while the window of a player is open. */
-const KEEP_CLEAR = [['.lc-top-wrap', 1.5]] as const;
+/** The main button and the top line stay free while the window of a player is open. */
+const KEEP_CLEAR = [['.lc-dock .ui-btn.is-main', 40], ['.lc-top-wrap', 1.5]] as const;
 
 const samePreview = <T extends object>(a: T, b: T) => (Object.keys(a) as Array<keyof T>).every((k) => a[k] === b[k]);
 
@@ -151,6 +152,8 @@ export default function Lobby({ navigate }: Props) {
   }, [view, shownTable, competitivePreview, casualPreview, summary, gated]);
 
   // The table stands in the free place the layout leaves for it, between the head and the menu or beside the menu.
+  const lobbyRef = useRef<HTMLDivElement>(null);
+  useKeptFocus(lobbyRef);
   const topRef = useRef<HTMLDivElement>(null);
   const roomRef = useRef<HTMLDivElement>(null);
   const tableRef = useRef<HTMLDivElement>(null);
@@ -169,6 +172,7 @@ export default function Lobby({ navigate }: Props) {
 
   return (
     <div
+      ref={lobbyRef}
       className={`lc-lobby is-${view}${mobile.isMobile ? ' is-mobile' : ''}${summary ? ' has-result' : ''}`}
       style={{ '--lobby-top': `${Math.round(topHeight)}px` } as CSSProperties}
       data-qa="lobby"
@@ -194,60 +198,63 @@ export default function Lobby({ navigate }: Props) {
         />
       </div>
 
-      <main className="lc-main">
-        {gated && view === 'freunde' && (
-          <AccountGate
-            qa="friends-gate"
-            title="Für Freunde brauchst du ein Konto"
-            text="Melde dich an, dann findet ihr euch wieder, ladet euch an einen Tisch ein und seht, wie ihr spielt."
-          />
+      <main>
+        <div className="lc-main">
+          {gated && view === 'freunde' && (
+            <AccountGate
+              qa="friends-gate"
+              title="Für Freunde brauchst du ein Konto"
+              text="Melde dich an, dann findet ihr euch wieder, ladet euch an einen Tisch ein und seht, wie ihr spielt."
+            />
+          )}
+          {signedIn && view === 'freunde' && <FriendsView navigate={navigate} onOpenPlayer={openPlayer} onRanking={() => setView('rangliste')} />}
+          {view === 'challenges' && <ChallengesView progress={progress} rp={profile.rp} position={position} guest={guest} />}
+          {view === 'rangliste' && <SeasonLeaderboard profile={profile} name={name.trim()} onOpenPlayer={guest || signedIn ? openPlayer : undefined} ownNumbers={signedIn} />}
+          {view === 'shop' && (
+            <Suspense fallback={<section className="lc-sheet"><h1 className="kyoto-sr-only">Atelier</h1><Loader>Das Atelier macht gerade auf</Loader></section>}>
+              <CosmeticShopView owned={progress?.keepsakes ?? NOTHING} />
+            </Suspense>
+          )}
+          {view === 'konto' && <AccountSheet />}
+        </div>
+
+        {/* Both consoles stay mounted, so a half-configured table or an invite link survives a look at the shop. */}
+        <div className="lc-dock-wrap" hidden={!isTableView(view)}>
+          <div className="lc-room" ref={roomRef} />
+          {gated && view === 'competitive' && (
+            <AccountGate
+              className="lc-dock"
+              qa="competitive-gate"
+              title="Für Competitive brauchst du ein Konto"
+              text="Hier spielst du um Ranking Points, kurz RP, und um deine Liga. Mit einem Konto gehören sie dir auf jedem Gerät. Casual geht weiter ohne."
+            />
+          )}
+          <div className="lc-menu" hidden={view !== 'competitive' || gated}>
+            <CompetitiveLobby
+              navigate={navigate}
+              active={view === 'competitive' && !gated}
+              profile={profile}
+              position={position}
+              name={name}
+              onNeedName={() => setNameEditRequest((n) => n + 1)}
+              onView={setView}
+              onPreview={onCompetitivePreview}
+              leftTable={leftTable}
+            />
+          </div>
+          <div className="lc-menu" hidden={view !== 'casual'}>
+            <CasualDock navigate={navigate} active={view === 'casual'} name={name} onName={onCommitName} onPreview={onCasualPreview} today={{ status: account.status, progress, onView: setView, onNumbers: openOwn }} />
+          </div>
+        </div>
+
+        {signedIn && !summary && (
+          <div className="lc-notices" aria-live="polite">
+            <SocialNotices navigate={navigate} listed={view === 'freunde'} onJoined={() => setView('freunde')} />
+          </div>
         )}
-        {signedIn && view === 'freunde' && <FriendsView navigate={navigate} onOpenPlayer={openPlayer} onRanking={() => setView('rangliste')} />}
-        {view === 'challenges' && <ChallengesView progress={progress} rp={profile.rp} position={position} onSignIn={guest ? () => setView('konto') : null} />}
-        {view === 'rangliste' && <SeasonLeaderboard profile={profile} name={name.trim()} onOpenPlayer={guest || signedIn ? openPlayer : undefined} ownNumbers={signedIn} />}
-        {view === 'shop' && (
-          <Suspense fallback={<section className="lc-sheet"><Loader>Das Atelier macht gerade auf</Loader></section>}>
-            <CosmeticShopView owned={progress?.keepsakes ?? NOTHING} />
-          </Suspense>
-        )}
-        {view === 'konto' && <AccountSheet />}
       </main>
 
-      {/* Both consoles stay mounted, so a half-configured table or an invite link survives a look at the shop. */}
-      <div className="lc-dock-wrap" hidden={!isTableView(view)}>
-        <div className="lc-room" ref={roomRef} />
-        {gated && view === 'competitive' && (
-          <AccountGate
-            className="lc-dock"
-            qa="competitive-gate"
-            title="Für Competitive brauchst du ein Konto"
-            text="Hier spielst du um Ranking Points, kurz RP, und um deine Liga. Mit einem Konto gehören sie dir auf jedem Gerät. Casual geht weiter ohne."
-          />
-        )}
-        <div className="lc-menu" hidden={view !== 'competitive' || gated}>
-          <CompetitiveLobby
-            navigate={navigate}
-            active={view === 'competitive' && !gated}
-            profile={profile}
-            position={position}
-            name={name}
-            onNeedName={() => setNameEditRequest((n) => n + 1)}
-            onView={setView}
-            onPreview={onCompetitivePreview}
-            leftTable={leftTable}
-          />
-        </div>
-        <div className="lc-menu" hidden={view !== 'casual'}>
-          <CasualDock navigate={navigate} active={view === 'casual'} name={name} onName={onCommitName} onPreview={onCasualPreview} today={{ status: account.status, progress, onView: setView, onNumbers: openOwn }} />
-        </div>
-      </div>
-
       {player && <PlayerWindow key={player.id} {...player} onClose={closePlayer} keepClear={KEEP_CLEAR} lobby={{ onSignIn: () => setView('konto'), navigate }} />}
-      {signedIn && !summary && (
-        <div className="lc-notices" aria-live="polite">
-          <SocialNotices navigate={navigate} listed={view === 'freunde'} onJoined={() => setView('freunde')} />
-        </div>
-      )}
 
       {summary && (
         <CompetitiveSummaryModal

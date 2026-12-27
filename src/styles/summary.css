@@ -9,15 +9,16 @@
   padding: max(var(--space-8), env(safe-area-inset-top, 0px)) max(var(--page-x), env(safe-area-inset-right, 0px)) max(var(--space-5), env(safe-area-inset-bottom, 0px)) max(var(--page-x), env(safe-area-inset-left, 0px));
   overflow-y: auto;
   overscroll-behavior: contain;
-  background: var(--ground) url('/assets/raster/floor-petrol.webp') center / cover;
+  background: var(--floor);
   color: var(--text);
   font-family: var(--font-ui);
   animation: lc-result-in var(--dur-enter) var(--ease-out) both;
 }
 .lc-result:focus { outline: none; }
 @keyframes lc-result-in { from { opacity: 0; } }
-/* What lies below this screen can be neither seen nor reached. */
-.lc-lobby.has-result :is(.lc-top-wrap, .lc-main, .lc-dock-wrap) { visibility: hidden; }
+/* What lies below this screen can be neither seen nor reached. An invitation still comes above it. */
+.lc-lobby.has-result > :is(.lc-top-wrap, main) { visibility: hidden; }
+.lc-lobby.has-result .lc-notices { visibility: visible; }
 
 /* One column as high as the screen allows, in two halves: the number above, what it means for the league below. */
 .lc-result-column { --result-size: min(37vw, 17vh); display: flex; flex-direction: column; justify-content: space-between; gap: var(--space-6); width: 100%; max-width: 640px; max-height: 840px; margin: auto; flex: 0 1 auto; }
@@ -84,10 +85,11 @@
 /* With width the number stands large on the left and the league beside it. */
 @media (min-width: 1024px), (min-width: 640px) and (max-height: 520px) {
   .lc-result-league .league-now { --seal: 136px; }
-  .lc-result-column { --result-size: min(17vw, 38vh, 264px); display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 460px); align-items: center; gap: calc(2 * var(--space-8)); max-width: 1120px; }
+  .lc-result-column { --result-size: min(17vw, 38vh, 264px); display: grid; grid-template-columns: minmax(220px, 1fr) minmax(0, 460px); align-items: center; gap: calc(2 * var(--space-8)); max-width: var(--view-w); }
 }
 @media (max-height: 520px) {
   .lc-result { padding-block: max(var(--space-4), env(safe-area-inset-top, 0px)) max(var(--space-4), env(safe-area-inset-bottom, 0px)); }
+  .lc-result-column { column-gap: var(--space-8); }
   .lc-result-rest { gap: var(--space-3); }
   .lc-result-notes { gap: var(--space-1); }
   .lc-result-notes > .ui-note { font-size: var(--text-13); }

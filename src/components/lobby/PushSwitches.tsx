@@ -19,7 +19,7 @@ export default function PushSwitches() {
   if (way !== 'open' && !hint) return null;
   return (
     <section className="lc-account-group" data-qa="push-switches">
-      <h3 className="ui-heading">Benachrichtigungen</h3>
+      <h2 className="ui-heading">Benachrichtigungen</h2>
       <p className="ui-text is-soft">{hint ?? 'Gilt nur für dieses Gerät, auch wenn Poker Club geschlossen ist.'}</p>
       {failed && <Note>Der Schalter wurde nicht gespeichert, der Server antwortet nicht. Versuch es gleich noch einmal.</Note>}
       {way === 'open' && TOPICS.map((t) => <KyotoSwitchRow key={t.id} label={t.label} note={t.note} checked={wants[t.id]} onChange={(on) => change(t.id, on)} />)}
