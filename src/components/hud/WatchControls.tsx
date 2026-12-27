@@ -37,7 +37,7 @@ export default function WatchControls({ state, busted, invited, connected, searc
     return (
       <div className="casual-watch casual-watch--rebuy" data-qa="rebuy-controls">
         <span className="casual-watch-say" role="status">
-          {asked ? 'Der Host sieht deine Anfrage. Danach spielst du ab der nächsten Hand weiter.' : 'Dein Stack ist leer. Kauf nach, dann spielst du ab der nächsten Hand weiter.'}
+          {asked ? 'Der Host sieht deine Anfrage und gibt dir Chips.' : 'Dein Stack ist leer. Kauf nach für die nächste Hand.'}
         </span>
         <div className="casual-watch-ways">
           <Button kind="main" size="l" display amount={asked ? undefined : fmtInt(startingStack)} data-qa="casual-rebuy" disabled={!connected || asked} onClick={onRebuy}>

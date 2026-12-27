@@ -41,7 +41,10 @@ html[style*='--vv-h'] .m-dock-zone:has(.bet-amount input:focus)::before { conten
    the table its size. */
 .m-lost { position: absolute; inset: 0 0 auto; margin: 0; height: calc(var(--m-dock-h) - var(--key-l) - var(--thick-main)); color: var(--text); font-size: min(var(--text-13), 3.5vw); line-height: 1; text-align: center; white-space: nowrap; }
 .m-lost strong { color: var(--mark-warn); font-weight: var(--weight-strong); }
-.is-lost .m-dock-zone .ui-time { visibility: hidden; }
+.is-lost .m-dock-zone .ui-time,
+.is-lost .m-dock-zone .casual-watch-say { visibility: hidden; }
+/* Whoever only watches has no time there: the line stands above the buttons. */
+.m-dock-zone:has(.casual-watch-ways, .m-quickseat) > .m-lost { inset: auto 0 calc(100% + var(--space-1)); height: auto; }
 
 /* Not the hero's turn: two switches for later, at the place of the buttons */
 .m-dock--pre { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-2); }

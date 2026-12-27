@@ -10,6 +10,8 @@
 .hud-room > .casual-watch { position: fixed; right: var(--hud-edge-x); bottom: var(--hud-edge-bottom); z-index: var(--layer-console); width: 376px; max-width: calc(100vw - 2 * var(--hud-edge-x)); }
 .hud-room.is-column > .casual-watch { right: var(--col-edge); bottom: var(--col-bottom); width: var(--col-inner); }
 .hud-room.is-column .casual-watch-ways { grid-template-columns: 1fr; }
-/* On a phone the dock is as high as three buttons: the sentence stands above them, the measure of the chips is left out. */
+/* On a phone the two buttons are the dock. The sentence stands above them where the time runs in a hand, so the table keeps
+   its size when the last chips are gone; the measure of the chips is left out. */
 .m-dock-zone .casual-watch { position: relative; }
+.m-dock-zone .casual-watch-say:has(+ .casual-watch-ways) { position: absolute; inset: auto 0 calc(100% + var(--space-1)); font-size: min(var(--text-13), 3.5vw); }
 .m-dock-zone .casual-bb { display: none; }
