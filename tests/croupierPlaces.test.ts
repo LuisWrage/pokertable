@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { FIGURE_SRC, POSTURES, createFigure, type Pose } from '../src/croupier/figure';
 import data from '../src/croupier/figure.json';
 import { CARD_RATIO, HERO_CARD_W, HERO_SHOW, SEAT_D, minStageH, portraitGeometry } from '../src/config/mobileSeatAnchors';
-import { standAtButton, standAtRest, standBehindCards, standInFront, standWithQuestion, type Box, type NotePlace, type Screen, type Stand } from '../src/croupier/places';
+import { roomForNote, standAtButton, standAtRest, standBehindCards, standInFront, standWithQuestion, type Box, type NotePlace, type Screen, type Stand } from '../src/croupier/places';
 
 const box = (left: number, top: number, w: number, h: number): Box => ({ left, top, right: left + w, bottom: top + h });
 /** Measured on the real table while it is the player's turn. */
@@ -98,6 +98,13 @@ describe.each(Object.entries(SCREENS))('Floppy and his note on a %s', (_, { scre
     }
   });
 
+  it('the pot is read whole or not at all while he looks over the own cards', () => {
+    const cards = screen.cards!;
+    const pot = box(cards.right - 20, cards.top - 30, 90, 26);
+    const note = standBehindCards({ ...screen, pot }, 'rest')?.note;
+    if (note && screen.layout !== 'portrait') expect(meet(paper(note), pot)).toBe(false);
+  });
+
   it('he waits small beside the own seat, off the buttons, the cards and the stool', () => {
     const stand = standAtRest(screen);
     expect(stand.note).toBeNull();
@@ -107,6 +114,13 @@ describe.each(Object.entries(SCREENS))('Floppy and his note on a %s', (_, { scre
 });
 
 describe('on the upright phone', () => {
+  it.each(['phone upright', 'small phone'])('the table makes exactly the room his note needs above the buttons (%s)', (name) => {
+    const { screen } = SCREENS[name];
+    const { note } = standInFront(screen, 'rest');
+    for (const high of [107, 128, 149]) expect(screen.dock!.top - roomForNote(screen, note!, high)).toBe(note!.edge - high);
+    expect(roomForNote(screen, note!, 0)).toBeLessThan(roomForNote(screen, note!, 107));
+  });
+
   it.each([[360, 640, 6], [360, 740, 9], [393, 852, 6], [430, 932, 9], [768, 1024, 2]])('the question ends above the own winning cards, %i x %i with %i seats', (width, height, seats) => {
     for (const stageH of [minStageH(seats), minStageH(seats) + 20]) {
       const g = portraitGeometry(stageH, seats);

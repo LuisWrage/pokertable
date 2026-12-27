@@ -105,8 +105,8 @@ export interface MobilePortraitTableProps {
   onTomatoTarget?: (seatIndex: number) => void;
   canRevealBoard?: boolean;
   onRevealBoard?: () => void;
-  /** The croupier explains something at the front: the table makes room for him. */
-  croupierSpeaks?: boolean;
+  /** The croupier explains something at the front: so much room the table makes for him (px). */
+  croupierRoom?: number;
 }
 
 /** Cloth that stays free around the dealer puck (cqw). */
@@ -129,7 +129,7 @@ const PHONE_STAGE_W = 460;
 export default function MobilePortraitTable({
   state, mySeatIndex, emojiEvents, emojiMuted, showBB, onEmptySeat,
   stickerOpen, onStickerOpenChange, stickerRow, sentSticker, overlay, heroCaption, threeCards = null, onInvite,
-  tomatoEvents, tomatoSound = true, tomatoTargeting = false, onTomatoTarget, canRevealBoard = false, onRevealBoard, croupierSpeaks = false,
+  tomatoEvents, tomatoSound = true, tomatoTargeting = false, onTomatoTarget, canRevealBoard = false, onRevealBoard, croupierRoom = 0,
 }: MobilePortraitTableProps) {
   const zoneRef = useRef<HTMLDivElement>(null);
   const stageRef = useRef<HTMLDivElement>(null);
@@ -143,11 +143,11 @@ export default function MobilePortraitTable({
   const reduce = useReducedMotion();
   const spectator = mySeatIndex === null;
   const slots = useMemo(() => mobileLayoutFor(n, g, spectator), [n, g, spectator]);
-  const lift = useStageLift(zoneRef, raising ? 'raise' : stickerOpen ? 'stickers' : croupierSpeaks ? 'croupier' : null, {
+  const lift = useStageLift(zoneRef, raising ? 'raise' : stickerOpen ? 'stickers' : croupierRoom ? 'croupier' : null, {
     h: (fit.w * H) / 100,
     airTop: (Math.max(0, g.table.top - SEAT_D / 2 - STAGE_AIR_TOP) * fit.w) / 100,
     topStool: ((Math.min(...slots.map(({ stool }) => stool.y)) - SEAT_D / 2) * fit.w) / 100,
-  });
+  }, croupierRoom);
   const seatD = Math.round((fit.w * SEAT_D) / 100);
   const atRest = stoolWords(seatD);
   const words = stoolWords(seatD * lift.scale);

@@ -15,12 +15,14 @@ interface Props {
   more?: ReactNode;
   /** The line with the buttons. */
   children: ReactNode;
+  /** How high the sheet is with these words. */
+  onHigh: (high: number) => void;
 }
 
 interface Sheet { x: number; y: number; w: number; h: number }
 
 /** One sheet of ivory paper. It glides from place to place while its words change. */
-export default function Note({ words, place, delay, calm, more, children }: Props) {
+export default function Note({ words, place, delay, calm, more, children, onHigh }: Props) {
   const sheet = useRef<HTMLDivElement>(null);
   const text = useRef<HTMLDivElement>(null);
   const foot = useRef<HTMLDivElement>(null);
@@ -31,6 +33,7 @@ export default function Note({ words, place, delay, calm, more, children }: Prop
   useLayoutEffect(() => {
     if (!sheet.current || !text.current || !foot.current) return;
     const h = text.current.offsetHeight + foot.current.offsetHeight;
+    onHigh(h);
     const goal: Sheet = { x: left, y: grows === 'up' ? edge - h : edge, w: width, h };
     const lay = (s: Sheet) => {
       now.current = s;
@@ -50,7 +53,7 @@ export default function Note({ words, place, delay, calm, more, children }: Prop
       if (k < 1) frame = requestAnimationFrame(step);
     });
     return () => cancelAnimationFrame(frame);
-  }, [words.title, words.text, hasMore, left, width, edge, grows, calm]);
+  }, [words.title, words.text, hasMore, left, width, edge, grows, calm, onHigh]);
   // The keyboard does not leave with the sheet: it waits where the notes come.
   const stays = useIsPresent();
   useLayoutEffect(() => {
@@ -81,7 +84,7 @@ export default function Note({ words, place, delay, calm, more, children }: Prop
             {more}
           </motion.div>
         </AnimatePresence>
-        <div ref={foot} className="croupier-foot">{children}</div>
+        <div ref={foot} className="croupier-foot" style={{ width }}>{children}</div>
       </motion.div>
     </div>
   );

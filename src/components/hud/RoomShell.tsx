@@ -328,7 +328,7 @@ export default function RoomShell({ roomCode, inviteKey, navigate }: Props) {
   // ---- Floppy, the little croupier (components/croupier/): new players learn the game in a round of their own ----
   const introRound = isIntroRound(roomCode);
   const croupierOn = useCroupierProgress().on;
-  const [croupierSpeaks, setCroupierSpeaks] = useState(false);
+  const [croupierRoom, setCroupierRoom] = useState(0);
   useHandCount(state, me);
   const satDown = useRef(false);
   const sitDownOnce = useEffectEvent(() => {
@@ -358,8 +358,8 @@ export default function RoomShell({ roomCode, inviteKey, navigate }: Props) {
           intro={introRound}
           ranked={introRound && introFromRanked()}
           away={croupierAway}
-          lifted={croupierSpeaks}
-          onLift={setCroupierSpeaks}
+          room={croupierRoom}
+          onRoom={setCroupierRoom}
           onNextTable={introFromRanked() ? exitToLobby : () => void search.next()}
           lostCall={lostCall}
           onAsk={askForHands}
@@ -556,7 +556,7 @@ export default function RoomShell({ roomCode, inviteKey, navigate }: Props) {
             onTomatoTarget={tomato.throwAt}
             canRevealBoard={canRevealBoard}
             onRevealBoard={revealBoard}
-            croupierSpeaks={croupierSpeaks}
+            croupierRoom={croupierRoom}
           />
         </main>
 

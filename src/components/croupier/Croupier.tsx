@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useEffectEvent, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { AnimatePresence } from 'framer-motion';
 import { CROUPIER_NAME } from '../../croupier/name';
-import { midX, midY, standAtButton, standAtRest, standBehindCards, standInFront, standWithQuestion, type Box, type NotePlace, type Screen, type Stand } from '../../croupier/places';
+import { midX, midY, roomForNote, standAtButton, standAtRest, standBehindCards, standInFront, standWithQuestion, type Box, type NotePlace, type Screen, type Stand } from '../../croupier/places';
 import { HERO_CARDS, actionButtons, findThing, readScreen, restingBox, thingAt, winningCards, type Pointed } from '../../croupier/screen';
 import { createStage, loadFigure, type Stage } from '../../croupier/stage';
 import { useLessons, type Lesson } from '../../croupier/useLessons';
@@ -28,9 +28,9 @@ export interface CroupierProps {
   ranked: boolean;
   /** Something else lies where he stands: he steps out until it is gone. */
   away: boolean;
-  /** Upright phone: the table has made room for him (MobilePortraitTable). */
-  lifted: boolean;
-  onLift: (lifted: boolean) => void;
+  /** Upright phone: how much room the table has made for him (px, MobilePortraitTable). 0: none. */
+  room: number;
+  onRoom: (room: number) => void;
   /** After the last intro hand. */
   onNextTable: () => void;
   /** The hand that has just ended, when this player lost it after a call. */
@@ -121,7 +121,7 @@ function sceneForQuestion(topic: Topic | null, screen: Screen, meant: Box[]): Sc
  * Otherwise he stands small beside the own seat: a tap, and he asks what the player wants to know. While he is
  * asked, a tap on the table only explains and never plays; the clock runs on.
  */
-export default function Croupier({ state, me, fmt, layout, intro, ranked, away, lifted, onLift, onNextTable, lostCall, onAsk }: CroupierProps) {
+export default function Croupier({ state, me, fmt, layout, intro, ranked, away, room, onRoom, onNextTable, lostCall, onAsk }: CroupierProps) {
   const calm = useReducedMotion();
   const figure = useRef<HTMLCanvasElement>(null);
   const shadeA = useRef<HTMLCanvasElement>(null);
@@ -150,11 +150,12 @@ export default function Croupier({ state, me, fmt, layout, intro, ranked, away, 
     };
   }, [calm]);
   // The player stood up, or he broke: the table goes back to its place.
-  useEffect(() => () => onLift(false), [onLift]);
+  useEffect(() => () => onRoom(0), [onRoom]);
 
   // ---- where he stands, and what is lit: worked out from the page after every change on it ----
   const [rest, setRest] = useState<Stand | null>(null);
   const [note, setNote] = useState<{ place: NotePlace; sheet: number; delay: number } | null>(null);
+  const [high, setHigh] = useState(0);
   const [resized, setResized] = useState(0);
   useEffect(() => {
     const onResize = () => setResized((n) => n + 1);
@@ -172,26 +173,29 @@ export default function Croupier({ state, me, fmt, layout, intro, ranked, away, 
     if (away || !on) {
       s.leave();
       s.light(0, [], []);
-      onLift(false);
+      onRoom(0);
       setNote(null);
+      setHigh(0);
       shownSubject.current = '';
       return;
     }
     if (!speaking) {
       s.go(atRest);
       s.light(0, [], []);
-      onLift(false);
+      onRoom(0);
       setNote(null);
+      setHigh(0);
       shownSubject.current = subject;
       return;
     }
     // Before the river he counts against the cards that were shown, on the river against every hand.
     const told = tip && lostCall && [...lostCall.hole, ...(lostCall.board.length < 5 ? lostCall.others.flatMap((o) => o.hole) : [])];
     const scene = asking ? sceneForQuestion(topic, screen, told ? onTable(told) : screen.cards ? [screen.cards] : []) : sceneForLesson(lesson!, screen);
-    // The table moves first; the next pass works with the room it leaves.
-    // A note high above the own stool needs none.
-    const needsRoom = layout === 'portrait' && !scene.stand.behind && scene.stand.note?.from !== 'below';
-    if (needsRoom !== lifted) return onLift(needsRoom);
+    // The table moves first; the next pass works with the room it leaves. While he speaks it only ever gives more, so it
+    // does not breathe with every sentence. A note high above the own stool needs none.
+    const inFront = layout === 'portrait' && !scene.stand.behind && scene.stand.note?.from !== 'below';
+    const needed = inFront ? Math.max(room, roomForNote(screen, scene.stand.note!, high)) : 0;
+    if (needed !== room) return onRoom(needed);
     const fresh = shownSubject.current !== subject;
     shownSubject.current = subject;
     const seconds = s.go(scene.stand);
@@ -205,7 +209,7 @@ export default function Croupier({ state, me, fmt, layout, intro, ranked, away, 
   });
   useLayoutEffect(() => {
     arrange();
-  }, [subject, state, me, layout, away, on, ready, lifted, resized, speaking]);
+  }, [subject, state, me, layout, away, on, ready, room, high, resized, speaking]);
 
   // ---- asking ----
   const ask = () => {
@@ -243,15 +247,13 @@ export default function Croupier({ state, me, fmt, layout, intro, ranked, away, 
     setTip(callTip(lostCall!));
     panel.current?.focus({ preventScroll: true });
   };
-  const more = choosing ? (
-    <SuitColorChoice />
-  ) : asksCall ? (
-    <Button size="s" wide className="croupier-question" data-qa="croupier-call" onClick={answerCall}>
-      {CALL_QUESTION}
-    </Button>
-  ) : null;
   const paper = words && note && speaking && (
-    <Note key={note.sheet} words={words} place={note.place} delay={note.delay} calm={calm} more={more}>
+    <Note key={note.sheet} words={words} place={note.place} delay={note.delay} calm={calm} more={choosing && <SuitColorChoice />} onHigh={setHigh}>
+      {asksCall && (
+        <Button size="s" className="croupier-question" data-qa="croupier-call" onClick={answerCall}>
+          {CALL_QUESTION}
+        </Button>
+      )}
       {plain ? (
         <Button
           kind={farewell ? 'main' : asksCall ? 'quiet' : 'side'}

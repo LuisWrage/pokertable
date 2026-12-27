@@ -16,8 +16,6 @@ import type { SlotLayout } from '../table/layout';
 
 /** Free floor between the stage and the open amount row (px). */
 const RAISE_AIR = 4;
-/** The croupier stands on the edge of the dock and holds his note beside him, up to three lines high (px). */
-const CROUPIER_ROOM = 154;
 /** Gap between the amount row and the action buttons (px, `.m-raise` in portraitDock.css). */
 const RAISE_GAP = 8;
 
@@ -117,12 +115,12 @@ interface StageLift {
  * The amount row (or the sticker row, or the croupier with his note) opens above the action buttons and lies over the lower end of the table zone. The table makes room
  * with one calm transform (moved up, a little smaller) instead of being laid out again: no anchor changes, so chips
  * in flight, cards and timers keep running on their own coordinates. A message at the top gets its room the same way: the
- * highest stool ends below it.
+ * highest stool ends below it. `croupierRoom`: how high the note of the croupier reaches above the dock (roomForNote).
  */
-export function useStageLift(zoneRef: RefObject<HTMLDivElement | null>, open: Opened | null, stage: { h: number; airTop: number; topStool: number }): StageLift {
+export function useStageLift(zoneRef: RefObject<HTMLDivElement | null>, open: Opened | null, stage: { h: number; airTop: number; topStool: number }, croupierRoom: number): StageLift {
   const head = useMessageHead(zoneRef);
   const [measured, setNeed] = useState(0);
-  const need = open === 'croupier' ? CROUPIER_ROOM : measured;
+  const need = open === 'croupier' ? croupierRoom : measured;
   const [last, setLast] = useState(open);
   if (open && open !== last) setLast(open);
   useLayoutEffect(() => {

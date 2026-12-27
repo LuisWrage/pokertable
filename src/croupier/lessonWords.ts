@@ -121,7 +121,7 @@ export function lessonWords(id: LessonId, state: PublicTableState, me: PublicSea
   }
 }
 
-/** The same with a question about the last call under it: one line less, so the note stays off the own stool. */
+/** The same with a question about the last call beside "Fertig": one line less, so the table stays large. */
 export const ASK_SHORT: Words = { title: 'Was möchtest du wissen?', text: 'Tipp auf etwas am Tisch.' };
 export const ASK: Words = { title: 'Was möchtest du wissen?', text: 'Tipp auf etwas am Tisch. Ich erkläre es dir nur.' };
 
