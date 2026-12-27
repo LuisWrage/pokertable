@@ -53,7 +53,7 @@ for (const [w, h] of sizes) {
   check((await p.locator('[data-qa="match-choice"]').count()) === 1, id, 'choice row visible');
   check((await p.locator('[data-qa="match-existing"]').getAttribute('aria-checked')) === 'true', id, 'default = An bestehenden Tisch setzen');
   check((await text(p, 'match-status')) === '2 freie Plätze · sofort', id, `status existing: ${await text(p, 'match-status')}`);
-  check((await p.locator('.lc-hero-name').textContent())?.includes('· mit Bots') === false, id, 'no bot hint');
+  check(!/Bots/.test(await p.locator('[data-qa="competitive-lobby"]').innerText()), id, 'no bot hint');
   let problems = await p.evaluate(textAudit);
   check(!problems.length, id, `text audit existing ${problems.join(' | ')}`);
   await shot(p, `lobby-match/${id}-existing`);
@@ -62,10 +62,16 @@ for (const [w, h] of sizes) {
   check((await text(p, 'match-status')) === 'Neuer Tisch · erster Gegner ca. 8 s', id, `status fresh: ${await text(p, 'match-status')}`);
   problems = await p.evaluate(textAudit);
   check(!problems.length, id, `text audit fresh ${problems.join(' | ')}`);
-  // Touch targets: every match control at least 44 px tall on touch layouts.
+  // Touch targets: every match control answers a finger on 44 px of height, also where its stone is lower.
   const small = await p.evaluate(() =>
     matchMedia('(max-width: 900px), (pointer: coarse)').matches
-      ? [...document.querySelectorAll('.lc-match button')].filter((b) => b.getBoundingClientRect().height < 44).length
+      ? [...document.querySelectorAll('.lc-match button')].filter((b) => {
+        const r = b.getBoundingClientRect();
+        const own = (dy) => b.contains(document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2 + dy));
+        let high = 0;
+        for (const way of [-1, 1]) for (let d = 0.5; d < 40 && own(way * d); d += 1) high += 1;
+        return high < 43.5;
+      }).length
       : 0,
   );
   check(small === 0, id, `touch targets >= 44 px (${small} too small)`);
@@ -105,7 +111,7 @@ for (const [w, h] of [[393, 852], [852, 393], [1440, 900]]) {
   await settle(p, 300);
   check((await text(p, 'match-status'))?.includes('fragen noch einmal'), id, `says that it asks again: ${await text(p, 'match-status')}`);
   await p.waitForTimeout(3600);
-  check((await text(p, 'match-status'))?.includes('Bitte noch einmal'), id, `gives up: ${await text(p, 'match-status')}`);
+  check((await text(p, 'match-status'))?.includes('Such gleich noch einmal'), id, `gives up: ${await text(p, 'match-status')}`);
   check(p.calls.filter((c) => c.path.endsWith('/request')).length === 3, id, 'asked three times');
   check(p.url().endsWith('/'), id, 'stays in the lobby');
   check(!(await p.evaluate(() => JSON.parse(localStorage.getItem('kyoto_competitive_profile_v1') ?? '{}').openSession)), id, 'no buy-in moved');
@@ -144,7 +150,7 @@ for (const [w, h] of [[393, 852], [852, 393], [1440, 900]]) {
   check((await text(p, 'match-status')) === 'Alle Tische voll · Platz nach der Hand ca. 45 s', 'waiting', `listing: ${await text(p, 'match-status')}`);
   await p.tapOrClick(p.locator('[data-qa="competitive-start"]'));
   await settle(p, 400);
-  check((await text(p, 'match-status')) === 'Alle Plätze belegt · Platz nach der Hand ca. 45 s', 'waiting', `status: ${await text(p, 'match-status')}`);
+  check((await text(p, 'match-status')) === 'Alle Plätze sind belegt. Der nächste gehört dir: ca. 45 s.', 'waiting', `status: ${await text(p, 'match-status')}`);
   check(await p.locator('[data-qa="competitive-start"]').isDisabled(), 'waiting', 'CTA disabled while waiting');
   await shot(p, 'lobby-match/393x852-waiting');
   await p.waitForTimeout(3300);

@@ -21,28 +21,44 @@ const stepAudit = ({ main, touch }) => {
   const r = cta?.getBoundingClientRect();
   const top = r && document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
   if (!r || r.top < 0 || r.bottom > innerHeight + 0.5 || !(top === cta || cta.contains(top))) out.push(`${main} is not on the screen`);
-  for (const cell of dock.querySelectorAll('.lc-rail-option, .lc-set-name, .lc-set-summary, .lc-ghost, .lc-cta')) {
+  for (const cell of dock.querySelectorAll('.ui-cell, .lc-set-name, .lc-set-summary, .ui-btn')) {
     if (shown(cell) && cell.scrollWidth > cell.clientWidth + 1) out.push(`"${cell.textContent}" is wider than its cell`);
     const list = cell.closest('.lc-set-list')?.getBoundingClientRect();
     if (list && shown(cell) && cell.getBoundingClientRect().right > list.right + 0.5) out.push(`"${cell.textContent}" is cut at the edge of the list`);
   }
-  const buttons = [...dock.querySelectorAll('.lc-ghost, .lc-cta')].filter(shown).map((b) => [b.textContent, b.getBoundingClientRect()]);
+  // Of a button in the list only what the list shows.
+  const visible = (b) => {
+    const { left, right, top, bottom } = b.getBoundingClientRect();
+    const list = b.closest('.lc-set-list')?.getBoundingClientRect();
+    return { left, right, top: Math.max(top, list?.top ?? top), bottom: Math.min(bottom, list?.bottom ?? bottom) };
+  };
+  const buttons = [...dock.querySelectorAll('.ui-btn')].filter(shown).map((b) => [b.textContent || b.ariaLabel, visible(b)]).filter(([, r]) => r.bottom > r.top);
   for (const [i, [name, a]] of buttons.entries()) {
     for (const [other, b] of buttons.slice(i + 1)) if (a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom) out.push(`"${name}" runs under "${other}"`);
   }
   if (touch) {
+    // What answers a finger counts: a low button reaches further than its lid.
     for (const b of dock.querySelectorAll('button, input')) {
+      if (!shown(b) || b.disabled) continue;
       const t = b.getBoundingClientRect();
-      if (shown(b) && (t.width < 43.5 || t.height < 43.5)) out.push(`"${b.textContent || b.id}" target ${Math.round(t.width)}x${Math.round(t.height)}`);
+      const [x, y] = [t.left + t.width / 2, t.top + t.height / 2];
+      const own = (px, py) => { const at = document.elementFromPoint(px, py); return !!at && (at === b || b.contains(at) || at.contains(b)); };
+      if (!own(x, y)) continue; // scrolled away
+      const run = (dx, dy) => { let d = 0; while (d < 60 && own(x + dx * (d + 0.5), y + dy * (d + 0.5))) d += 1; return d; };
+      const [wide, high] = [run(1, 0) + run(-1, 0), run(0, 1) + run(0, -1)];
+      const list = b.closest('.lc-set-list')?.getBoundingClientRect();
+      const cut = list && (t.top < list.top + 6 || t.bottom > list.bottom - 6);
+      if (!cut && (wide < 43.5 || high < 43.5)) out.push(`"${b.textContent || b.id}" target ${wide}x${high}`);
     }
   }
   // Clipped rows do not count: only what the list really shows can meet a stool.
   const plane = document.querySelector('.lc-plane');
-  if (dock.classList.contains('lc-dock--step') && Number(getComputedStyle(plane).opacity) > 0.1) {
+  if (Number(getComputedStyle(plane).opacity) > 0.1) {
     const d = dock.getBoundingClientRect();
     for (const s of document.querySelectorAll('.lc-stool:not(.is-away)')) {
       const b = s.getBoundingClientRect();
-      if (b.bottom > d.top + 1) out.push(`a stool dips ${Math.round(b.bottom - d.top)}px into the menu`);
+      const over = [Math.min(b.right, d.right) - Math.max(b.left, d.left), Math.min(b.bottom, d.bottom) - Math.max(b.top, d.top)];
+      if (Math.min(...over) > 1) out.push(`a stool dips ${over.map(Math.round).join('x')}px into the menu`);
     }
   }
   return out;
