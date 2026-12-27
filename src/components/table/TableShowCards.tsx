@@ -4,7 +4,7 @@ import { useReducedMotion } from '../../hooks/useReducedMotion';
 import type { CardCode } from '../../../shared/types/protocol';
 import { CARD_THROW_EASE, CLEAR_S, SHOW_THROW_S, SHOW_THROW_STAGGER_S } from '../../config/cardMotion';
 import { dealPlayed, shownCardKey, useDealLedger } from '../../utils/dealLedger';
-import { DUR, EASE } from '../ui/motion';
+import { DUR } from '../ui/motion';
 import PtCard, { type CardLook } from './PtCard';
 import type { Pt } from './layout';
 
@@ -58,11 +58,7 @@ export default function TableShowCards({ handId, seatIndex, cards, tabled, from,
           key={`${handId}-${seatIndex}`}
           className="kyoto-throw"
           data-qa="table-show"
-          exit={
-            reduce
-              ? { opacity: 0, transition: { duration: DUR.calm } }
-              : { opacity: 0, transition: { duration: CLEAR_S, ease: EASE.in } }
-          }
+          exit={{ opacity: 0, transition: { duration: reduce ? DUR.calm : CLEAR_S } }}
         >
           {[0, 1].map((i) => {
             const raw = cards[i];
