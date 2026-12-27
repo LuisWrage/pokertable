@@ -113,11 +113,11 @@ export default function AdminDrawer({ open, onClose, state, myPlayerId, send, sh
                       </span>
                     </div>
                     <div className="ui-actions">
-                      <Button kind="friend" icon="check" onClick={() => send({ type: 'admin:approveRebuy', playerId: r.playerId, approved: true })}>
-                        Zulassen
-                      </Button>
                       <Button kind="quiet" onClick={() => send({ type: 'admin:approveRebuy', playerId: r.playerId, approved: false })}>
                         Ablehnen
+                      </Button>
+                      <Button kind="friend" icon="check" onClick={() => send({ type: 'admin:approveRebuy', playerId: r.playerId, approved: true })}>
+                        Zulassen
                       </Button>
                     </div>
                   </div>

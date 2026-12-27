@@ -113,11 +113,11 @@ export default function EveningRecap({ recap, me, next, over, tournament, onNext
             </Button>
           )}
           <div className="ui-actions">
-            <Button kind={goesOn ? 'side' : 'main'} size="l" icon="share" data-qa="evening-share" disabled={busy === 'next'} loading={busy === 'share'} onClick={() => void share()}>
-              {tournament ? 'Ergebnis teilen' : 'Abend teilen'}
-            </Button>
             <Button kind="quiet" size="l" data-qa="evening-lobby" disabled={busy === 'next'} onClick={onLobby}>
               Zur Lobby
+            </Button>
+            <Button kind={goesOn ? 'side' : 'main'} size="l" icon="share" data-qa="evening-share" disabled={busy === 'next'} loading={busy === 'share'} onClick={() => void share()}>
+              {tournament ? 'Ergebnis teilen' : 'Abend teilen'}
             </Button>
           </div>
           <p className="evening-help" role="status">{help && HELP[help]}</p>

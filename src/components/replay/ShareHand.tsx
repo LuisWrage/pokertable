@@ -87,14 +87,14 @@ export function ShareHandForm({ hand, share, log, inList }: FormProps) {
       )}
       {byHand && link && <Field label="Link zur Hand" readOnly autoFocus value={handUrl(link)} onChange={() => undefined} onFocus={(e) => e.currentTarget.select()} />}
       <div className="ui-actions">
-        <Button kind={inList ? 'side' : 'main'} icon={hasShareSheet() ? 'share' : 'link'} data-qa="share-link" loading={busy} onClick={() => void send()}>
-          {hasShareSheet() ? 'Link teilen' : 'Link kopieren'}
-        </Button>
         {link && (
           <Button kind="quiet" data-qa="share-watch" href={handUrl(link)} target="_blank" rel="noreferrer">
             Ansehen
           </Button>
         )}
+        <Button kind={inList ? 'side' : 'main'} icon={hasShareSheet() ? 'share' : 'link'} data-qa="share-link" loading={busy} onClick={() => void send()}>
+          {hasShareSheet() ? 'Link teilen' : 'Link kopieren'}
+        </Button>
       </div>
       <p className="share-hand-help" role="status">{help ? HELP[help] : 'Im Link stehen nur dein Name und die deiner Freunde.'}</p>
     </div>
