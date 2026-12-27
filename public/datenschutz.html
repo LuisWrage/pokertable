@@ -21,7 +21,8 @@
       ul { padding-left: 20px; }
       li { margin-bottom: 8px; }
       li::marker { color: var(--mist); }
-      a { color: inherit; text-underline-offset: 3px; overflow-wrap: anywhere; }
+      a { color: inherit; text-decoration: underline 1px color-mix(in srgb, currentColor 45%, transparent); text-underline-offset: 0.3em; overflow-wrap: anywhere; }
+      a:not(.back):is(:hover, :active) { text-decoration: underline 2px; }
       a:focus-visible { outline: 3px solid var(--ivory); outline-offset: 3px; border-radius: 6px; }
       .back { display: inline-flex; align-items: center; min-height: 44px; padding: 0 16px; border-radius: 14px; background: var(--ground-deep); box-shadow: 0 3px 0 var(--ground-edge); font-size: 15px; font-weight: 700; text-decoration: none; transition: translate 160ms cubic-bezier(.3, 1.5, .5, 1), box-shadow 160ms cubic-bezier(.3, 1.5, .5, 1); }
       .back:active { translate: 0 3px; box-shadow: 0 0 0 var(--ground-edge); transition-duration: 60ms; }

@@ -6,7 +6,7 @@ import ProviderMark from './ProviderMark';
 export const PROVIDER_NAME: Record<ProviderId, string> = { apple: 'Apple', google: 'Google', discord: 'Discord' };
 export const joinNames = (ps: ProviderId[]) => ps.map((p) => PROVIDER_NAME[p]).join(' und ');
 
-export const PrivacyLink = () => <a className="lc-account-privacy" href={`${site()}/datenschutz`} data-qa="privacy">Datenschutz</a>;
+export const PrivacyLink = () => <a className="lc-account-privacy ui-link" href={`${site()}/datenschutz`} data-qa="privacy">Datenschutz</a>;
 
 /** The sign-in buttons and what the club learns through them. */
 export default function SignIn({ providers }: { providers: ProviderId[] }) {

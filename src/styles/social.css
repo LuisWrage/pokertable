@@ -117,11 +117,10 @@
 .pw-foot > p:not(.ui-note) { margin: 0; color: var(--text-soft); font-size: var(--text-13); line-height: var(--leading-text); }
 .pw-foot .ui-actions { flex: 1 1 100%; gap: var(--space-2); }
 .pw-foot .ui-actions > .ui-btn { display: grid; }
-/* Something to press, but the last thing to press: underlined words. Alone it stands beside the sentence, otherwise below the buttons. */
+/* Something to press, but the last thing to press: words alone. By itself it stands beside the sentence, otherwise below the buttons. */
 .pw-foot .ui-actions > .pw-remove { flex: 1 1 100%; justify-items: start; margin-bottom: calc(-1 * var(--space-2)); color: var(--text-soft); font-size: var(--text-13); }
 .pw-foot .ui-actions:has(> .pw-remove:only-child) { flex: none; margin-left: auto; }
 .pw-foot .ui-actions > .pw-remove:only-child { margin: 0; }
-.pw-foot .pw-remove.ui-btn .ui-btn-label { text-decoration-color: currentColor; text-decoration-thickness: 1px; }
 
 /* A low window: the numbers stand beside the name and the buttons, and the own cards stay free. */
 @media (max-height: 520px) {

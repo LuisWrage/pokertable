@@ -21,6 +21,20 @@
 .ui-text { margin: 0; max-width: var(--read-w); color: var(--text); text-wrap: pretty; }
 .ui-text.is-soft { color: var(--text-soft); }
 
+/* Words to press: a fine line below them says so, and it grows strong under the pointer. A link in a sentence (.ui-link)
+   and a text button (.ui-btn.is-text) look the same. */
+.ui-link,
+.ui-btn.is-text .ui-btn-label { text-decoration: underline 1px color-mix(in srgb, currentColor 45%, transparent); text-underline-offset: 0.3em; transition: text-decoration-color var(--dur-snap) var(--ease-out); }
+.ui-link { color: var(--text); font-weight: var(--weight-strong); }
+/* A sign in front of the words says enough. */
+.ui-btn.is-text:is(.has-icon, :disabled, [aria-disabled='true']) .ui-btn-label { text-decoration-color: transparent; }
+.ui-link:active,
+.ui-btn.is-text:is(:active, [data-state='hover'], [data-state='pressed']):not(:disabled, [aria-disabled='true']) .ui-btn-label { text-decoration-color: currentColor; text-decoration-thickness: 2px; }
+@media (hover: hover) {
+  .ui-link:hover,
+  .ui-btn.is-text:not(:disabled, [aria-disabled='true']):hover .ui-btn-label { text-decoration-color: currentColor; text-decoration-thickness: 2px; }
+}
+
 /* ---------- Button: an edge below, a lid on it ----------
    The lid sinks by the thickness of the edge and covers it exactly. The element that is hit never moves. */
 .ui-btn {
@@ -103,22 +117,17 @@
 .ui-btn.is-display .ui-btn-label { font-family: var(--font-display); font-weight: var(--weight-display); }
 .ui-btn.is-l.is-display:not(.has-amount) { font-size: var(--text-20); }
 
-/* A way out of a sentence: no surface */
+/* A way out of a sentence: no surface, its line stands with the type above */
 .ui-btn.is-text,
 .ui-btn.is-text.is-s,
 .ui-btn.is-text.is-l { --pad: 0px; --thick: 0px; border-radius: var(--radius-tag); font-weight: var(--weight-strong); }
 .ui-btn.is-text::before { content: none; }
 .ui-btn.is-text .ui-btn-lid,
 .ui-btn.is-text:is(:disabled, [aria-disabled='true']:not(.is-loading)) .ui-btn-lid { background: none; }
-.ui-btn.is-text .ui-btn-label { text-decoration: underline transparent; text-underline-offset: 0.3em; text-decoration-thickness: 2px; transition: text-decoration-color var(--dur-snap) var(--ease-out); }
-.ui-btn.is-text:is(:active, [data-state='hover'], [data-state='pressed']) .ui-btn-label { text-decoration-color: currentColor; }
 /* No padding to take the room from: here the rim stands in the place of the word. */
 .ui-btn.is-text.is-loading:not(.has-icon) .ui-btn-lid { padding: 0; }
 .ui-btn.is-text.is-loading:not(.has-icon) .ui-rim { position: absolute; }
 .ui-btn.is-text.is-loading:not(.has-icon) .ui-btn-label { opacity: 0; }
-@media (hover: hover) {
-  .ui-btn.is-text:not(:disabled):hover .ui-btn-label { text-decoration-color: currentColor; }
-}
 @media (pointer: coarse) {
   .ui-btn.is-s { --lid: var(--key-m); }
 }
@@ -154,9 +163,10 @@
 .ui-tool .ui-icon { transition: transform var(--dur-release) var(--ease-spring); }
 .ui-tool:is(:active, [aria-pressed='true'], [aria-expanded='true'], [data-state='hover'], [data-state='pressed']) { background: var(--wash); }
 .ui-tool:is(:active, [data-state='pressed']) .ui-icon { transform: scale(0.9); transition: transform var(--dur-press) linear; }
-.ui-tool:disabled { background: none; color: var(--text-off); cursor: default; }
+.ui-tool:is(:disabled, [aria-disabled='true']) { background: none; color: var(--text-off); cursor: default; }
+.ui-tool:is(:disabled, [aria-disabled='true']) .ui-icon { transform: none; }
 @media (hover: hover) {
-  .ui-tool:not(:disabled):hover { background: var(--wash); }
+  .ui-tool:not(:disabled, [aria-disabled='true']):hover { background: var(--wash); }
 }
 /* What the tool does, once the mouse has rested on it for a moment, or as soon as the keyboard is there */
 .ui-hint {
@@ -466,6 +476,10 @@
 /* What scrolls ends softly at both edges. At rest the edges lie in the padding above and below the groups, so nothing
    is dimmed: it fades only where something follows. */
 .ui-drawer-body { --soft: linear-gradient(180deg, transparent, #000 var(--space-2), #000 calc(100% - var(--space-6)), transparent); -webkit-mask-image: var(--soft); mask-image: var(--soft); scroll-padding-block: var(--space-6); display: flex; flex: 1 1 auto; flex-direction: column; gap: var(--space-8); min-height: 0; padding: var(--space-2) var(--space-6) var(--space-8); overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: var(--line) transparent; }
+/* It lies in the air between the title and the first group. What scrolls has faded out before it reaches it. */
+.ui-drawer-pinned { position: relative; z-index: 1; flex: none; height: 0; margin: 0 var(--space-6); }
+.ui-drawer-pinned > * { position: absolute; inset: calc(-1 * var(--space-3)) 0 auto; }
+.ui-drawer-pinned:not(:empty) + .ui-drawer-body { --soft: linear-gradient(180deg, transparent var(--space-3), #000 var(--space-6), #000 calc(100% - var(--space-6)), transparent); }
 .ui-drawer-foot { flex: none; padding: var(--space-3) var(--space-6) var(--space-5); }
 .ui-drawer.is-sheet {
   /* On a tablet the sheet is as wide as the screen, what is to read in it is not. */
@@ -479,6 +493,7 @@
 }
 .ui-drawer.is-sheet .ui-drawer-head { padding: 0 calc(var(--beside) - var(--space-3)) var(--space-2) var(--beside); }
 .ui-drawer.is-sheet .ui-drawer-body { padding: var(--space-2) var(--beside) var(--space-6); }
+.ui-drawer.is-sheet .ui-drawer-pinned { margin-inline: var(--beside); }
 .ui-drawer.is-sheet .ui-drawer-foot { padding: var(--space-3) var(--beside) var(--space-4); }
 /* The grip: the sheet can be pulled down by it. */
 .ui-drawer-grip { display: grid; place-items: center; flex: none; height: 24px; cursor: grab; touch-action: none; }

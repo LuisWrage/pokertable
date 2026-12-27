@@ -29,7 +29,7 @@
 .lc-account-actions { display: flex; flex-wrap: wrap; gap: var(--space-3); }
 .lc-account-fine { margin: 0; color: var(--text-soft); font-size: var(--text-13); text-wrap: pretty; }
 /* 44 high to hit, without moving the line it stands in */
-.lc-account-privacy { display: inline-block; margin: calc(-1 * var(--space-3)) 0; padding: var(--space-3) 0; color: var(--text); font-weight: var(--weight-strong); text-underline-offset: 0.2em; }
+.lc-account-privacy { display: inline-block; margin: calc(-1 * var(--space-3)) 0; padding: var(--space-3) 0; }
 .lc-account-privacy:focus-visible { border-radius: var(--radius-tag); outline: 3px solid var(--focus); outline-offset: 0; }
 
 /* The keys of the providers wear their colours (Google white with the four-colour G, Discord blurple): players know them
