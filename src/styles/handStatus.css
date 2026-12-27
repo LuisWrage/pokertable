@@ -74,8 +74,8 @@ body:has(.kyoto-sticker-menu.is-open) .is-mobile-landscape .kyoto-hero-bar { opa
 @media (min-width: 640px) and (min-height: 521px) { .hud-waiting .hud-waiting-title { font-size: var(--text-24); } }
 /* A low window: one line and the buttons, inside the line on the cloth */
 @media (max-height: 520px) {
-  .hud-waiting { gap: var(--space-3); }
-  .hud-waiting .hud-waiting-title { font-size: var(--text-17); }
+  .hud-waiting { gap: var(--space-2); }
+  .hud-waiting .hud-waiting-title { font-size: max(var(--text-15), min(var(--text-17), 2.7cqw)); }
   .hud-waiting-title > .ui-icon { display: inline-block; height: 1lh; margin: 0 var(--space-1) 0 0; vertical-align: top; }
   .hud-waiting-text { display: none; }
 }
