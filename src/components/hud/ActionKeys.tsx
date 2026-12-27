@@ -10,8 +10,8 @@ interface Props {
   opts: ActionOptions;
   /** What Bet / Raise says and sends for the current amount. */
   view: RaiseButtonView;
-  /** The amount is being chosen: from here on Raise is the button that sends it. */
-  raiseOpen: boolean;
+  /** An amount was touched (phone held upright: its controls are open): from here on Raise is the button that sends it. */
+  chosen: boolean;
   fmt: (n: number) => string;
   onFold: () => void;
   onCheckCall: () => void;
@@ -29,16 +29,17 @@ const keepFocus = (e: MouseEvent) => {
 
 /**
  * Fold, Check / Call and Bet / Raise with the time for the answer above them: the same three buttons in the same order
- * on every layout. Exactly one of them is yellow: Check / Call, or Raise while its amount is being chosen.
+ * on every layout. Exactly one of them is yellow: Check / Call, or Raise once an amount was chosen that it can send.
  */
-export default function ActionKeys({ state, opts, view, raiseOpen, fmt, onFold, onCheckCall, onRaise, raiseRef, dock = false }: Props) {
+export default function ActionKeys({ state, opts, view, chosen, fmt, onFold, onCheckCall, onRaise, raiseRef, dock = false }: Props) {
   const name = (key: 'fold' | 'call' | 'raise') => (dock ? `m-btn m-btn--${key}` : `kyoto-btn kyoto-btn-${key}`);
   const amount = (n: string, qa?: string) => (
     <span className={`act-num ${dock ? 'm-btn-amt' : 'kyoto-btn-sub'}${n.length > 9 ? ' is-long' : n.length > 7 ? ' is-mid' : ''}`} data-qa={qa}>
       {n}
     </span>
   );
-  const shown = raiseOpen || !dock || view.word === 'All-In';
+  const shown = chosen || !dock || view.word === 'All-In';
+  const sends = chosen && !view.short;
   return (
     <>
       <TimeBar className="act-time" deadlineTs={state.turnDeadlineTs} totalMs={(state.turnTotalSec ?? state.config.turnTimerSec) * 1000} />
@@ -47,7 +48,7 @@ export default function ActionKeys({ state, opts, view, raiseOpen, fmt, onFold, 
           Fold
         </Button>
         <Button
-          kind={raiseOpen ? 'side' : 'main'}
+          kind={sends ? 'side' : 'main'}
           size="l"
           display
           amount={opts.canCheck ? undefined : amount(fmt(opts.callAmount))}
@@ -61,13 +62,13 @@ export default function ActionKeys({ state, opts, view, raiseOpen, fmt, onFold, 
         {opts.canRaise ? (
           <Button
             ref={raiseRef}
-            kind={raiseOpen ? 'main' : 'side'}
+            kind={sends ? 'main' : 'side'}
             size="l"
             display
             amount={shown ? amount(view.short ? `min ${fmt(opts.minTo)}` : fmt(view.total), dock ? 'raise-button-amount' : undefined) : undefined}
-            className={`${name('raise')}${raiseOpen ? ' is-armed' : ''}${raiseOpen && view.short ? ' is-short' : ''}`}
-            data-action={dock && !raiseOpen ? 'open-raise' : view.action}
-            aria-expanded={raiseOpen}
+            className={`${name('raise')}${sends ? ' is-armed' : ''}`}
+            data-action={dock && !chosen ? 'open-raise' : view.action}
+            aria-expanded={dock ? chosen : undefined}
             aria-keyshortcuts={dock ? undefined : 'R'}
             onClick={onRaise}
           >

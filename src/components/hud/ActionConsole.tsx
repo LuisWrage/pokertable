@@ -38,12 +38,13 @@ export default function ActionConsole({ state, me, showBB, onMoreTime, column = 
   const bb = state.config.bigBlind;
   // Armed state, pre-action and the draft itself live in the shared action session (useBetDraft), so a rotation
   // or a resize across a layout boundary never resets them.
-  const armed = draft?.raiseOpen ?? false;
+  const staged = draft?.draft ?? 0;
+  /** Quick size, slider, field, minus, plus or chips on the cloth: an amount was touched in this turn. */
+  const armed = (draft?.raiseOpen ?? false) || staged > 0;
   const setArmed = draft?.setRaiseOpen;
   const pre = draft?.pre ?? null;
   const sliderRef = useRef<HTMLDivElement | null>(null);
 
-  const staged = draft?.draft ?? 0;
   const doFold = draft?.fold;
   const doCheckCall = draft?.checkCall;
   const doRaise = draft?.confirmRaise;
@@ -68,7 +69,7 @@ export default function ActionConsole({ state, me, showBB, onMoreTime, column = 
           setArmed?.(true);
           sliderRef.current?.focus();
         }
-      } else if (k === 'enter' && (armed || staged > 0) && !takesEnter(e.target)) {
+      } else if (k === 'enter' && armed && !takesEnter(e.target)) {
         e.preventDefault();
         doRaise?.();
       } else if (k === 'escape') {
@@ -78,7 +79,7 @@ export default function ActionConsole({ state, me, showBB, onMoreTime, column = 
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [opts, armed, staged, draft, setArmed, doFold, doCheckCall, doRaise]);
+  }, [opts, armed, draft, setArmed, doFold, doCheckCall, doRaise]);
 
   if (!inHand || !draft) return null;
 
@@ -90,7 +91,7 @@ export default function ActionConsole({ state, me, showBB, onMoreTime, column = 
 
   const fmt = (v: number) => fmtAmount(v, bb, showBB);
   const arm = () => {
-    if (!armed) draft.setRaiseOpen(true);
+    if (!draft.raiseOpen) draft.setRaiseOpen(true);
   };
   const setTotal = (v: number) => {
     draft.setTotal(v);
@@ -111,7 +112,7 @@ export default function ActionConsole({ state, me, showBB, onMoreTime, column = 
           state={state}
           opts={opts}
           value={clamp(Math.round(draft.raiseTotal), opts.minTo, opts.maxTo)}
-          chosen={armed}
+          chosen={armed && !draft.raiseView.short}
           fmt={fmt}
           onAmount={setTotal}
           onConfirm={draft.confirmRaise}
@@ -122,7 +123,7 @@ export default function ActionConsole({ state, me, showBB, onMoreTime, column = 
         state={state}
         opts={opts}
         view={draft.raiseView}
-        raiseOpen={armed}
+        chosen={armed}
         fmt={fmt}
         onFold={tap(draft.fold)}
         onCheckCall={tap(draft.checkCall)}

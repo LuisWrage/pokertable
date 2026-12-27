@@ -62,7 +62,10 @@ export default function StagingBar({ onlyClear = false }: { onlyClear?: boolean 
             className="kyoto-stage-bar-btn"
             data-qa="stage-clear"
             aria-label="Gesetzte Chips zurücknehmen (Esc)"
-            onClick={ctl.clear}
+            onClick={() => {
+              ctl.clear();
+              ctl.setRaiseOpen(false);
+            }}
           >
             <Icon name="close" size={16} />
           </button>

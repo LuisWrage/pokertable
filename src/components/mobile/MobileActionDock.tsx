@@ -76,7 +76,7 @@ export default function MobileActionDock({ state, me, showBB, onMoreTime }: Prop
         state={state}
         opts={opts}
         view={draft.raiseView}
-        raiseOpen={raiseOpen}
+        chosen={raiseOpen}
         fmt={fmt}
         raiseRef={raiseBtn}
         onFold={tap(draft.fold)}

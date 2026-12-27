@@ -1,7 +1,8 @@
 /**
  * Betting by keyboard and by typing a number (desktop dock): a key that is held down acts once, "1.200" means 1200,
  * Enter sends exactly the amount the button shows, and a number outside the limits is corrected before it is sent.
- * The largest amount of the largest table fits into the field.
+ * The largest amount of the largest table fits into the field. Yellow is always one button: Call, and from the moment an
+ * amount was touched Raise, which shows what it sends.
  *   node scripts/qa/bet-input.mjs <WxH,...>
  */
 import { launch, heroTurnScene, raiseThenFold, settle } from './harness.mjs';
@@ -67,6 +68,53 @@ await Promise.all(sizes.map(async ([w, h]) => {
     await page.context().close();
   }
 }));
+
+/** What touches an amount where its controls are always open: on the desktop and in the column of a phone on its side. */
+const TOUCHES = {
+  'a quick size': (page) => page.locator('[data-preset="p0.75"]').click(),
+  plus: (page) => page.locator('.m-step[aria-label="Mehr"]').click(),
+  'the field': async (page) => {
+    await page.locator('input[aria-label="Betrag"]').click();
+    await page.keyboard.type('120');
+  },
+  'the slider': async (page) => {
+    const box = await page.locator('[data-qa="precision-slider"]').boundingBox();
+    if (!box) return false; // no slider on a phone on its side
+    await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
+  },
+  'a chip from the own stack': (page) => page.locator('[data-qa="hero-chip-col"]').last().click(),
+};
+const yellow = (page) => page.locator('.act-keys .ui-btn.is-main').evaluateAll((all) => all.map((b) => b.dataset.action));
+for (const [w, h] of [[1440, 900], [852, 393]]) {
+  for (const [what, touch] of Object.entries(TOUCHES)) {
+    const { page, room } = await heroTurnScene(browser, { w, h, touch: false });
+    await settle(page, 500);
+    const at = `${w}x${h} ${what}`;
+    const first = await yellow(page);
+    if ((await touch(page)) === false) { await page.context().close(); continue; }
+    await settle(page, 450);
+    const label = await page.locator('.kyoto-btn-raise .kyoto-btn-sub').innerText();
+    const now = await yellow(page);
+    if (label.startsWith('min')) {
+      check(`${first}` === 'call' && `${now}` === 'call', `${at}: too little for a raise, so Call stays the yellow one (${now})`);
+    } else {
+      check(`${first}` === 'call' && now.length === 1 && now[0] !== 'call', `${at}: yellow goes from Call to Raise (${first} -> ${now})`);
+      await page.locator('.kyoto-btn-raise').click();
+      await settle(page, 300);
+      const [sent] = room.actions();
+      check(room.actions().length === 1 && String(sent.amount) === label, `${at}: Raise says ${label} and sends ${sent?.amount}`);
+    }
+    await page.context().close();
+  }
+  const { page, room } = await heroTurnScene(browser, { w, h, touch: false });
+  await page.locator('[data-preset="p0.75"]').click();
+  await settle(page, 400);
+  await page.locator('.kyoto-btn-call').click();
+  await room.runTo(0);
+  await settle(page, 1800);
+  check(`${await yellow(page)}` === 'check' || `${await yellow(page)}` === 'call', `${w}x${h} the next turn begins at Check or Call again (${await yellow(page)})`);
+  await page.context().close();
+}
 await browser.close();
 console.log(fails.length ? `\n${fails.length} FAILED` : '\nall bet input checks passed');
 process.exit(fails.length ? 1 : 0);
