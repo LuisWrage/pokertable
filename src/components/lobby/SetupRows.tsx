@@ -1,10 +1,14 @@
 import { useEffect, useRef, type ReactNode } from 'react';
-import { radioKeys } from '../../utils/radioKeys';
+import Choice from '../ui/Choice';
+import IconButton from '../ui/IconButton';
 
-/** Numbers in the mono face, words in DM Sans: "10/20 · 6 Plätze". */
+/** Numbers with figures of one width inside a sentence: "10/20 · 6 Plätze". */
 export function withNumbers(text: string): ReactNode[] {
   return text.split(/(\d[\d./]*)/).map((part, i) => (i % 2 ? <span className="lc-num" key={i}>{part}</span> : part));
 }
+
+/** The groove of a setting. */
+export const ChoiceRail = Choice;
 
 interface StepHeadProps {
   title: string;
@@ -22,54 +26,10 @@ export function StepHead({ title, backLabel, onBack, focusTitle = true }: StepHe
   }, [focusTitle]);
   return (
     <div className="lc-step-head">
-      <button type="button" className="lc-step-back" data-qa="setup-back" aria-label={backLabel} title={backLabel} onClick={onBack}>
-        <span className="kyoto-ui-icon kyoto-ui-icon--chevron-down" aria-hidden="true" />
-      </button>
-      <h2 className="lc-step-title" ref={ref} tabIndex={-1}>
+      <IconButton icon="arrow-left" label={backLabel} data-qa="setup-back" onClick={onBack} />
+      <h2 className="ui-title" ref={ref} tabIndex={-1}>
         {title}
       </h2>
-    </div>
-  );
-}
-
-interface RailOption<T> {
-  value: T;
-  label: ReactNode;
-  qa?: string;
-}
-
-interface RailProps<T> {
-  options: ReadonlyArray<RailOption<T>>;
-  value: T;
-  onChange: (value: T) => void;
-  labelledBy: string;
-  className?: string;
-}
-
-/**
- * Equal cells side by side on one hairline; the chosen one is lit and marked by a thicker piece of that same line.
- * One tab stop, arrow keys move the choice.
- */
-export function ChoiceRail<T extends string | number | boolean>({ options, value, onChange, labelledBy, className }: RailProps<T>) {
-  return (
-    <div className={`lc-rail${className ? ` ${className}` : ''}`} role="radiogroup" aria-labelledby={labelledBy} onKeyDown={radioKeys}>
-      {options.map((o) => {
-        const active = o.value === value;
-        return (
-          <button
-            type="button"
-            role="radio"
-            aria-checked={active}
-            tabIndex={active ? 0 : -1}
-            key={String(o.value)}
-            data-qa={o.qa}
-            className={`lc-rail-option${active ? ' is-active' : ''}`}
-            onClick={() => onChange(o.value)}
-          >
-            {o.label}
-          </button>
-        );
-      })}
     </div>
   );
 }
@@ -79,22 +39,18 @@ interface RowProps {
   id: string;
   /** Second, quieter line under the label. */
   note?: ReactNode;
-  htmlFor?: string;
   children: ReactNode;
 }
 
-/** One setting per line: what it is on the left, its value on the right. */
-export function SetupRow({ label, id, note, htmlFor, children }: RowProps) {
-  const Label = htmlFor ? 'label' : 'span';
+/** One setting per line: what it is on the left, its value on the right. All values share both edges. */
+export function SetupRow({ label, id, note, children }: RowProps) {
   return (
     <div className="lc-set">
       <div className="lc-set-name">
-        <Label id={id} {...(htmlFor ? { htmlFor } : {})}>
-          {label}
-        </Label>
+        <span id={id}>{label}</span>
         {note && <span className="lc-set-note">{note}</span>}
       </div>
-      {children}
+      <div className="lc-set-value">{children}</div>
     </div>
   );
 }

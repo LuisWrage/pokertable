@@ -4,8 +4,14 @@ import { PLAN_AHEAD_MS } from '../../../shared/evening/types';
 import { LEVEL_MINUTES, PRESET_LEVEL_MINUTES } from '../../../shared/tournament/rules';
 import { fmtInt } from '../../../shared/utils/format';
 import { toLocalInput, usualStart } from '../../evening/words';
+import Button from '../ui/Button';
+import Choice from '../ui/Choice';
+import Field from '../ui/Field';
+import Icon from '../ui/Icon';
+import Note from '../ui/Note';
+import Qty from './Qty';
 import { MAX_PLAYER_NAME } from './lobbyState';
-import { ChoiceRail, SetupRow, StepHead, withNumbers } from './SetupRows';
+import { SetupRow, StepHead } from './SetupRows';
 import { blindsLabel, foldedSummary, MAX_PASSWORD, SEAT_OPTIONS, STAKES, stepStack, TIMER_OPTIONS, tournamentOf, type TableSetup } from './tableSetup';
 
 interface Props {
@@ -25,21 +31,26 @@ interface Props {
   onCreate: () => void;
 }
 
-const number = (n: number) => ({ value: n, label: <span className="lc-num">{n}</span> });
+const number = (n: number) => ({ value: n, label: n });
 
-/** "Heritage Grün" reads "Grün" here: the names of all tables share one line, the lobby table shows the chosen one. */
-const shortSkinName = (id: TableSkinId) => catalogItem(id)?.nameDe.split(' ').at(-1);
+/** A sample of the cloth above its name. "Heritage Grün" reads "Grün" here: the names of all tables share one line. */
+const skinLabel = (id: TableSkinId) => (
+  <span className="lc-cloth">
+    <span className={`lc-cloth-sample is-${id}`} />
+    {catalogItem(id)?.nameDe.split(' ').at(-1)}
+  </span>
+);
 
 /**
  * "Tisch erstellen": first who may join, then one line per setting. Everything is preset, so the button at the end
- * always works; the table above shows blinds, seats and stack while they change.
+ * always works; the table beside it shows cloth, blinds, seats and stack while they change.
  */
 export default function TableSetupForm({ setup, tableSkin, opening, hostName, asksName, onHostName, problem, onChange, onBack, onCreate }: Props) {
   const { stake, seats, stackBB, timer, password, isPublic, threeCards, fast, runTwice, start } = setup;
   const tournament = tournamentOf(setup);
   const [moreOpen, setMoreOpen] = useState(false);
   const listRef = useRef<HTMLDivElement>(null);
-  // On a short screen the opened options start below the visible rows.
+  // The opened options start below the visible rows.
   useEffect(() => {
     if (moreOpen) listRef.current?.scrollTo({ top: listRef.current.scrollHeight });
   }, [moreOpen]);
@@ -52,175 +63,160 @@ export default function TableSetupForm({ setup, tableSkin, opening, hostName, as
     onCreate();
   };
 
+  const planned = !isPublic && !!start;
+
   return (
-    <form className="lc-setup" data-qa="table-setup" onSubmit={submit}>
-      <div className="lc-setup-side">
-        <StepHead title="Tisch erstellen" backLabel="Zurück zur Auswahl" onBack={onBack} />
-        <span className="lc-visually-hidden" id="setup-access">
-          Zugang
-        </span>
-        <ChoiceRail
-          className="lc-access"
-          labelledBy="setup-access"
-          value={isPublic}
-          onChange={(v) => onChange({ isPublic: v })}
-          options={[
-            { value: false, qa: 'access-private', label: <><span className="lc-access-name">Privat</span><span className="lc-access-note">Nur mit Link</span></> },
-            { value: true, qa: 'access-public', label: <><span className="lc-access-name">Öffentlich</span><span className="lc-access-note">Offen für alle</span></> },
-          ]}
-        />
-      </div>
+    <form className="lc-step" data-qa="table-setup" onSubmit={submit}>
+      <StepHead title="Tisch erstellen" backLabel="Zurück zur Auswahl" onBack={onBack} />
+      <Choice
+        className="lc-access"
+        label="Zugang"
+        value={isPublic}
+        onChange={(v) => onChange({ isPublic: v })}
+        options={[
+          { value: false, qa: 'access-private', label: 'Privat', note: 'Nur mit Link' },
+          { value: true, qa: 'access-public', label: 'Öffentlich', note: 'Offen für alle' },
+        ]}
+      />
 
-      <div className="lc-setup-body">
-        <div className="lc-set-list" ref={listRef}>
-          {!isPublic && (
-            <SetupRow label="Beginn" id="setup-start">
-              <ChoiceRail
-                labelledBy="setup-start"
-                value={!!start}
-                onChange={(later) => onChange({ start: later ? toLocalInput(usualStart(Date.now())) : '' })}
-                options={[{ value: false, qa: 'start-now', label: 'Jetzt' }, { value: true, qa: 'start-later', label: 'Später' }]}
-              />
-            </SetupRow>
-          )}
-          {!isPublic && start && (
-            <SetupRow label="Termin" id="setup-date-label" htmlFor="setup-date">
-              <input className="lc-set-input" id="setup-date" type="datetime-local" required value={start} min={toLocalInput(Date.now())} max={toLocalInput(Date.now() + PLAN_AHEAD_MS)} onChange={(e) => onChange({ start: e.target.value || start })} />
-            </SetupRow>
-          )}
-          {!isPublic && start && asksName && (
-            <SetupRow label="Dein Name" id="setup-host-label" htmlFor="setup-host" note="für die Einladung">
-              <input className="lc-set-input" id="setup-host" type="text" required autoComplete="nickname" maxLength={MAX_PLAYER_NAME} value={hostName} onChange={(e) => onHostName(e.target.value)} placeholder="Wie heißt du?" />
-            </SetupRow>
-          )}
+      <div className="lc-set-list" ref={listRef}>
+        {!isPublic && (
+          <SetupRow label="Beginn" id="setup-start">
+            <Choice
+              labelledBy="setup-start"
+              value={!!start}
+              onChange={(later) => onChange({ start: later ? toLocalInput(usualStart(Date.now())) : '' })}
+              options={[{ value: false, qa: 'start-now', label: 'Jetzt' }, { value: true, qa: 'start-later', label: 'Später' }]}
+            />
+          </SetupRow>
+        )}
+        {planned && (
+          <SetupRow label="Termin" id="setup-date-label">
+            <Field label="Termin" labelHidden id="setup-date" type="datetime-local" required value={start} min={toLocalInput(Date.now())} max={toLocalInput(Date.now() + PLAN_AHEAD_MS)} onChange={(value) => onChange({ start: value || start })} />
+          </SetupRow>
+        )}
+        {planned && asksName && (
+          <SetupRow label="Dein Name" id="setup-host-label" note="für die Einladung">
+            <Field label="Dein Name" labelHidden id="setup-host" required autoComplete="nickname" maxLength={MAX_PLAYER_NAME} value={hostName} onChange={onHostName} placeholder="Wie heißt du?" />
+          </SetupRow>
+        )}
 
-          {!isPublic && (
-            <SetupRow label="Spiel" id="setup-game">
-              <ChoiceRail
-                labelledBy="setup-game"
-                value={!!tournament}
-                onChange={(on) => onChange({ tournament: on ? PRESET_LEVEL_MINUTES : null })}
-                options={[{ value: false, qa: 'game-cash', label: 'Offene Runde' }, { value: true, qa: 'game-tournament', label: 'Turnier' }]}
-              />
-            </SetupRow>
-          )}
+        {!isPublic && (
+          <SetupRow label="Spiel" id="setup-game">
+            <Choice
+              labelledBy="setup-game"
+              value={!!tournament}
+              onChange={(on) => onChange({ tournament: on ? PRESET_LEVEL_MINUTES : null })}
+              options={[{ value: false, qa: 'game-cash', label: 'Offene Runde' }, { value: true, qa: 'game-tournament', label: 'Turnier' }]}
+            />
+          </SetupRow>
+        )}
 
-          {tournament ? (
-            <SetupRow label="Blinds" id="setup-levels" note="steigen alle">
-              <ChoiceRail
-                labelledBy="setup-levels"
-                value={tournament}
-                onChange={(min) => onChange({ tournament: min })}
-                options={LEVEL_MINUTES.map((min) => ({ value: min, qa: `level-${min}`, label: <span>{withNumbers(`${min} Minuten`)}</span> }))}
-              />
-            </SetupRow>
-          ) : (
+        {tournament ? (
+          <SetupRow label="Blinds" id="setup-levels" note="steigen alle">
+            <Choice
+              labelledBy="setup-levels"
+              value={tournament}
+              onChange={(min) => onChange({ tournament: min })}
+              options={LEVEL_MINUTES.map((min) => ({ value: min, qa: `level-${min}`, label: `${min} Minuten` }))}
+            />
+          </SetupRow>
+        ) : (
           <SetupRow label="Blinds" id="setup-blinds">
-            <ChoiceRail
+            <Choice
               labelledBy="setup-blinds"
               value={stake.id}
               onChange={(id) => onChange({ stake: STAKES.find((s) => s.id === id) ?? stake })}
-              options={STAKES.map((s) => ({ value: s.id, label: <span className="lc-num">{blindsLabel(s)}</span> }))}
+              options={STAKES.map((s) => ({ value: s.id, label: blindsLabel(s) }))}
             />
           </SetupRow>
-          )}
+        )}
 
-          <SetupRow label="Plätze" id="setup-seats">
-            <ChoiceRail labelledBy="setup-seats" value={seats} onChange={(n) => onChange({ seats: n })} options={SEAT_OPTIONS.map(number)} />
-          </SetupRow>
+        <SetupRow label="Plätze" id="setup-seats">
+          <Choice labelledBy="setup-seats" value={seats} onChange={(n) => onChange({ seats: n })} options={SEAT_OPTIONS.map(number)} />
+        </SetupRow>
 
-          {!tournament && (
-          <SetupRow label="Startstack" id="setup-stack" note={withNumbers(`${fmtInt(stackBB)} Big Blinds`)}>
+        {!tournament && (
+          <SetupRow label="Startstack" id="setup-stack" note={`${fmtInt(stackBB)} Big Blinds`}>
             <div className="lc-stepper" role="group" aria-labelledby="setup-stack">
-              <button type="button" className="lc-stepper-btn" data-qa="stack-less" aria-label="Weniger Chips" disabled={less === null} onClick={() => less !== null && onChange({ stackBB: less })}>
-                −
-              </button>
-              <output className="lc-qty lc-stepper-value" aria-live="polite">
-                <span className="lc-num" data-qa="stack-value">{fmtInt(stackBB * stake.bigBlind)}</span>
-                <span className="lc-qty-unit">Chips</span>
+              <Button aria-label="Weniger Chips" data-qa="stack-less" disabled={less === null} onClick={() => less !== null && onChange({ stackBB: less })}>
+                <Icon name="minus" />
+              </Button>
+              <output aria-live="polite">
+                <Qty value={fmtInt(stackBB * stake.bigBlind)} unit="Chips" qa="stack-value" />
               </output>
-              <button type="button" className="lc-stepper-btn" data-qa="stack-more" aria-label="Mehr Chips" disabled={more === null} onClick={() => more !== null && onChange({ stackBB: more })}>
-                +
-              </button>
+              <Button aria-label="Mehr Chips" data-qa="stack-more" disabled={more === null} onClick={() => more !== null && onChange({ stackBB: more })}>
+                <Icon name="plus" />
+              </Button>
             </div>
           </SetupRow>
-          )}
+        )}
 
-          {skins.length > 1 && (
-            <SetupRow label="Tisch" id="setup-skin" note="für alle">
-              <ChoiceRail
-                labelledBy="setup-skin"
-                value={tableSkin}
-                onChange={(id) => onChange({ tableSkin: id })}
-                options={skins.map((id) => ({ value: id, qa: `skin-${id}`, label: shortSkinName(id) }))}
+        {skins.length > 1 && (
+          <SetupRow label="Tisch" id="setup-skin" note="für alle">
+            <Choice
+              labelledBy="setup-skin"
+              value={tableSkin}
+              onChange={(id) => onChange({ tableSkin: id })}
+              options={skins.map((id) => ({ value: id, qa: `skin-${id}`, label: skinLabel(id) }))}
+            />
+          </SetupRow>
+        )}
+
+        {isPublic && (
+          <SetupRow label="Drei Karten" id="setup-three" note="Dealer wählt">
+            <Choice
+              labelledBy="setup-three"
+              value={threeCards}
+              onChange={(on) => onChange({ threeCards: on })}
+              options={[{ value: false, qa: 'three-off', label: 'Aus' }, { value: true, qa: 'three-on', label: 'An' }]}
+            />
+          </SetupRow>
+        )}
+
+        <button type="button" className="lc-fold" data-qa="setup-more" aria-expanded={moreOpen} aria-controls="setup-more" onClick={() => setMoreOpen((v) => !v)}>
+          <span className="lc-fold-name">Weitere Optionen</span>
+          <span className="lc-set-summary">{!moreOpen && foldedSummary(setup)}</span>
+          <Icon name="chevron-down" />
+        </button>
+
+        <div className="lc-set-more" id="setup-more" hidden={!moreOpen}>
+          <SetupRow label="Zug-Timer" id="setup-timer" note="in Sekunden">
+            <Choice labelledBy="setup-timer" value={timer} onChange={(n) => onChange({ timer: n })} options={TIMER_OPTIONS.map(number)} />
+          </SetupRow>
+          {!isPublic && (
+            <SetupRow label="Tempo" id="setup-pace" note="der Pausen">
+              <Choice
+                labelledBy="setup-pace"
+                value={fast}
+                onChange={(on) => onChange({ fast: on })}
+                options={[{ value: false, qa: 'pace-normal', label: 'Normal' }, { value: true, qa: 'pace-fast', label: 'Schneller' }]}
               />
             </SetupRow>
           )}
-
-          {isPublic && (
-            <SetupRow label="Drei Karten" id="setup-three" note="Dealer wählt">
-              <ChoiceRail
-                labelledBy="setup-three"
-                value={threeCards}
-                onChange={(on) => onChange({ threeCards: on })}
-                options={[{ value: false, qa: 'three-off', label: 'Aus' }, { value: true, qa: 'three-on', label: 'An' }]}
+          {!isPublic && !tournament && (
+            <SetupRow label="Bei All-In" id="setup-twice" note="auf Wunsch">
+              <Choice
+                labelledBy="setup-twice"
+                value={runTwice}
+                onChange={(on) => onChange({ runTwice: on })}
+                options={[{ value: false, qa: 'twice-off', label: 'Einmal' }, { value: true, qa: 'twice-on', label: 'Auch zweimal' }]}
               />
             </SetupRow>
           )}
-
-          <button type="button" className={`lc-set lc-set--fold${moreOpen ? ' is-open' : ''}`} data-qa="setup-more" aria-expanded={moreOpen} aria-controls="setup-more" onClick={() => setMoreOpen((v) => !v)}>
-            <span className="lc-set-name">Weitere Optionen</span>
-            <span className="lc-set-summary">{!moreOpen && withNumbers(foldedSummary(setup))}</span>
-            <span className="kyoto-ui-icon kyoto-ui-icon--chevron-down" aria-hidden="true" />
-          </button>
-
-          <div id="setup-more" hidden={!moreOpen}>
-            <SetupRow label="Zug-Timer" id="setup-timer" note="in Sekunden">
-              <ChoiceRail labelledBy="setup-timer" value={timer} onChange={(n) => onChange({ timer: n })} options={TIMER_OPTIONS.map(number)} />
+          {!isPublic && (
+            <SetupRow label="Passwort" id="setup-pw-label">
+              <Field label="Passwort" labelHidden id="setup-pw" maxLength={MAX_PASSWORD} value={password} onChange={(value) => onChange({ password: value })} placeholder="Ohne Passwort" />
             </SetupRow>
-            {!isPublic && (
-              <SetupRow label="Tempo" id="setup-pace" note="der Pausen">
-                <ChoiceRail
-                  labelledBy="setup-pace"
-                  value={fast}
-                  onChange={(on) => onChange({ fast: on })}
-                  options={[{ value: false, qa: 'pace-normal', label: 'Normal' }, { value: true, qa: 'pace-fast', label: 'Schneller' }]}
-                />
-              </SetupRow>
-            )}
-            {!isPublic && !tournament && (
-              <SetupRow label="Bei All-In" id="setup-twice" note="auf Wunsch">
-                <ChoiceRail
-                  labelledBy="setup-twice"
-                  value={runTwice}
-                  onChange={(on) => onChange({ runTwice: on })}
-                  options={[{ value: false, qa: 'twice-off', label: 'Einmal' }, { value: true, qa: 'twice-on', label: 'Auch zweimal' }]}
-                />
-              </SetupRow>
-            )}
-            {!isPublic && (
-              <SetupRow label="Passwort" id="setup-pw-label" htmlFor="setup-pw">
-                <input
-                  className="lc-set-input"
-                  id="setup-pw"
-                  type="text"
-                  autoComplete="off"
-                  maxLength={MAX_PASSWORD}
-                  value={password}
-                  onChange={(e) => onChange({ password: e.target.value })}
-                  placeholder="Ohne Passwort"
-                />
-              </SetupRow>
-            )}
-          </div>
+          )}
         </div>
+      </div>
 
-        <div className="lc-setup-actions">
-          {problem && <p className="lc-error" role="alert">{problem}</p>}
-          <button type="submit" className="lc-cta" data-qa="casual-create" disabled={opening}>
-            {start && !isPublic ? (opening ? 'Wird geplant …' : 'Abend planen') : opening ? 'Wird eröffnet …' : 'Tisch eröffnen'}
-          </button>
-        </div>
+      <div className="lc-step-foot">
+        {problem && <Note>{problem}</Note>}
+        <Button kind="main" size="l" wide display type="submit" data-qa="casual-create" loading={opening}>
+          {planned ? (opening ? 'Wird geplant' : 'Abend planen') : opening ? 'Wird eröffnet' : 'Tisch eröffnen'}
+        </Button>
       </div>
     </form>
   );

@@ -3,7 +3,9 @@ import { useMemo, useState } from 'react';
 import { soundEngine } from '../../audio/soundEngine';
 import { roomUrl } from '../../hooks/useRoute';
 import { shareLink } from '../../utils/shareLink';
-import { SetupRow, StepHead, withNumbers } from './SetupRows';
+import Button from '../ui/Button';
+import Field from '../ui/Field';
+import { SetupRow, StepHead } from './SetupRows';
 import { activePassword, blindsLabel, hasThreeCards, type TableSetup } from './tableSetup';
 
 interface Props {
@@ -32,47 +34,42 @@ export default function TableReady({ code, setup, onBack, onEnter }: Props) {
   };
 
   return (
-    <div className="lc-setup" data-qa="casual-created">
-      <div className="lc-setup-side">
-        <StepHead title="Dein Tisch ist bereit" backLabel="Anderen Tisch einrichten" onBack={onBack} />
-        <p className="lc-pane-note">
+    <div className="lc-step" data-qa="casual-created">
+      <StepHead title="Dein Tisch ist bereit" backLabel="Anderen Tisch einrichten" onBack={onBack} />
+      <div className="lc-set-list">
+        <p className="ui-text is-soft">
           {setup.isPublic
             ? 'Jeder kann dazukommen. Wer deinen Link nutzt, hat Vorrang, wenn der Tisch voll ist.'
             : 'Nur wer Link oder Code hat, kommt an den Tisch.'}
         </p>
+        <p className="lc-ready-code">
+          <span className="lc-ready-label">Code</span>
+          <span className="lc-ready-value" data-qa="created-code">{code}</span>
+        </p>
+        <SetupRow label="Tisch" id="ready-table">
+          <span className="num">{`${blindsLabel(setup.stake)} · ${setup.seats} Plätze`}</span>
+        </SetupRow>
+        {hasThreeCards(setup) && (
+          <SetupRow label="Drei Karten" id="ready-three">
+            Der Dealer wählt
+          </SetupRow>
+        )}
+        {password && (
+          <SetupRow label="Passwort" id="ready-password">
+            <span className="lc-ready-password">{password}</span>
+          </SetupRow>
+        )}
+        {byHand && (
+          <Field label="Der Link zum Kopieren" id="lobby-invite" readOnly autoFocus value={link} onChange={() => undefined} onFocus={(e) => e.currentTarget.select()} hint="Der Browser erlaubt das Kopieren nicht. Halte den Link gedrückt und kopiere ihn selbst." />
+        )}
       </div>
-      <div className="lc-setup-body">
-        <div className="lc-set-list">
-          <SetupRow label="Tisch" id="ready-table">
-            <span className="lc-set-value">{withNumbers(`${blindsLabel(setup.stake)} · ${setup.seats} Plätze`)}</span>
-          </SetupRow>
-          <SetupRow label="Code" id="ready-code">
-            <span className="lc-set-value lc-num" data-qa="created-code">{code}</span>
-          </SetupRow>
-          {hasThreeCards(setup) && (
-            <SetupRow label="Drei Karten" id="ready-three">
-              <span className="lc-set-value">Der Dealer wählt</span>
-            </SetupRow>
-          )}
-          {password && (
-            <SetupRow label="Passwort" id="ready-password">
-              <span className="lc-set-value">{password}</span>
-            </SetupRow>
-          )}
-          {byHand && (
-            <SetupRow label="Link" id="ready-link" htmlFor="lobby-invite">
-              <input className="lc-set-input lc-num" id="lobby-invite" readOnly autoFocus value={link} onFocus={(e) => e.currentTarget.select()} />
-            </SetupRow>
-          )}
-        </div>
-        <div className="lc-setup-actions is-pair">
-          <button type="button" className="lc-ghost" data-qa="casual-invite" onClick={() => void invite()} aria-live="polite">
-            {copied ? 'Kopiert' : share ? 'Link teilen' : 'Link kopieren'}
-          </button>
-          <button type="button" className="lc-cta" data-qa="casual-enter" onClick={onEnter}>
-            Tisch betreten
-          </button>
-        </div>
+      <div className="lc-step-foot ui-actions">
+        <Button size="l" icon={copied ? 'check' : share ? 'share' : 'copy'} data-qa="casual-invite" onClick={() => void invite()} aria-live="polite">
+          {copied ? 'Kopiert' : share ? 'Link teilen' : 'Link kopieren'}
+        </Button>
+        <Button kind="main" size="l" display data-qa="casual-enter" onClick={onEnter}>
+          Tisch betreten
+        </Button>
       </div>
     </div>
   );
