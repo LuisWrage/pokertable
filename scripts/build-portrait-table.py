@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
 """
-Portrait table pieces from the desktop table raster (public/assets/raster/table-topdown.webp).
+Portrait table pieces from the desktop table pictures (public/assets/raster/table-topdown.webp and the skins).
 
 The phone table is the same table turned on its long axis, not a second drawing: every output pixel is looked up
-in the desktop raster at the point with the same outward normal (so the lighting stays upright) and the same
+in the desktop picture at the point with the same outward normal (so the lighting stays upright) and the same
 relative depth below the outer edge. Only the rail profile is scaled (wood + padded edge ~63 % of the desktop
-depth: 4.2cqw of visible wood on the phone, 16 to 18px), and the cream betting line is redrawn
-closer to the rail.
+depth: 4.2cqw of visible wood on the phone, 16 to 18px). The cloth is laid at its own scale
+(scripts/table-skins/material.py), and the betting line is painted closer to the rail.
 
 Output (10px per cqw, table 94cqw wide):
   table-portrait-top.webp     940 x 470   upper cap (semicircle)
@@ -16,18 +16,17 @@ Output (10px per cqw, table 94cqw wide):
 A table skin (scripts/build-table-skins.py) has the shape of the house table and goes the same way:
   table-<name>.webp -> table-<name>-portrait-{top,mid,bottom}.webp
 
-Run: python3 scripts/build-portrait-table.py [name of a skin]
+Run: python3 scripts/build-portrait-table.py [house] [name of a skin ...]   (nothing: all of them)
 """
-import sys
 from pathlib import Path
+import sys
+
 import numpy as np
 from PIL import Image
 
-ROOT = Path(__file__).resolve().parent.parent
-OUT = ROOT / 'public/assets/raster'
-SKIN = sys.argv[1] if len(sys.argv) > 1 else None
-SRC = OUT / (f'table-{SKIN}.webp' if SKIN else 'table-topdown.webp')
-PIECE = f'table-{SKIN}-portrait' if SKIN else 'table-portrait'
+sys.dont_write_bytecode = True
+sys.path.insert(0, str(Path(__file__).resolve().parent / 'table-skins'))
+from material import CLOTH, FELT, IVORY, RASTER, bilinear, cloth, save, smooth, weave  # noqa: E402
 
 PX = 10                    # output px per cqw
 W = 94 * PX                # table width
@@ -35,116 +34,79 @@ R = W // 2                 # cap radius
 MID = 48 * PX              # longest straight section (oval 140cqw tall) plus 2cqw, so "cover" never crops sideways
 H = 2 * R + MID
 K = 42 / 90                # depth scale: 90px of desktop wood -> 4.2cqw (16.5px on a 393px phone)
-S_EDGE = 6.0               # desktop raster: outer edge of the wood (px below the image edge)
-S_FELT = 150.0             # desktop raster: felt is flat from here on
+S_EDGE = 6.0               # desktop picture: outer edge of the wood (px below the image edge)
+S_FELT = S_EDGE + FELT     # desktop picture: the cloth starts here
 BET_LINE = 8.0 * PX        # betting line: depth below the outer edge (mobileSeatAnchors BET_LINE_INSET)
 BET_LINE_W = 4.6           # px (0.46cqw: ~1.8px on a 393px phone)
-BET_LINE_RGB = np.array({'heritage-green': [208, 204, 178], 'heritage-bordeaux': [230, 201, 180]}.get(SKIN, [226, 214, 190]), dtype=np.float32)
-
-src = np.asarray(Image.open(SRC).convert('RGBA')).astype(np.float32)
-SH, SW = src.shape[:2]
-SR = SH / 2                # desktop cap radius incl. the 6px margin
+OVER = 2                   # the rail is looked up this much finer and averaged, so its thin lights stay smooth
 
 
-def bilinear(img, x, y):
-    x = np.clip(x, 0, img.shape[1] - 1.001)
-    y = np.clip(y, 0, img.shape[0] - 1.001)
-    x0 = np.floor(x).astype(int)
-    y0 = np.floor(y).astype(int)
-    fx = (x - x0)[..., None]
-    fy = (y - y0)[..., None]
-    a = img[y0, x0] * (1 - fx) + img[y0, x0 + 1] * fx
-    b = img[y0 + 1, x0] * (1 - fx) + img[y0 + 1, x0 + 1] * fx
-    return a * (1 - fy) + b * fy
+def spots(scale):
+    """Middles of the output pixels, `scale` of them for every pixel in each direction."""
+    yy, xx = np.mgrid[0:H * scale, 0:W * scale].astype(np.float32)
+    return (xx + 0.5) / scale, (yy + 0.5) / scale
 
 
-def box_blur(a, r):
-    """Separable box blur (edge-padded), run three times: close to a gaussian."""
-    for _ in range(3):
-        for axis in (0, 1):
-            pad = [(0, 0)] * a.ndim
-            pad[axis] = (r, r)
-            c = np.cumsum(np.pad(a, pad, mode='edge'), axis=axis, dtype=np.float64)
-            n = a.shape[axis]
-            hi = np.take(c, np.arange(2 * r, 2 * r + n), axis=axis)
-            lo = np.take(c, np.arange(0, n), axis=axis)
-            a = ((hi - lo) / (2 * r)).astype(np.float32)
-    return a
+def depth_at(xx, yy):
+    """Depth below the outer edge: from the round end above and below, from the side in between."""
+    cy = np.clip(yy, R, R + MID)
+    side = np.minimum(xx, W - xx)
+    return np.where(cy == yy, side, R - np.hypot(xx - R, yy - cy))
 
 
-# ---------- felt: the desktop cloth, flattened (weave kept, large-scale shading removed) and mirror-tiled ----------
-patch = src[292:632, 520:1400, :3]
-low = box_blur(patch, 24)
-flat = patch - low + patch.reshape(-1, 3).mean(axis=0)
-PH, PW = flat.shape[:2]
+def rail_of(src, straight_edge):
+    """Wood and padded edge, looked up in the desktop picture."""
+    sh, sw = src.shape[:2]
+    sr = sh / 2            # desktop cap radius incl. the 6px margin
+    xx, yy = spots(OVER)
+    depth = depth_at(xx, yy)
+    ds = S_EDGE + np.maximum(depth, 0.8) / K
+    left = xx < R
+
+    cy = np.where(yy < R, R, R + MID)
+    vx, vy = xx - R, yy - cy
+    r = np.maximum(np.hypot(vx, vy), 1e-3)
+    sx = np.where(left, sr, sw - sr) + vx / r * (sr - ds)
+    sy = sr + vy / r * (sr - ds)
+
+    # Straight sides: the desktop table is lit from the upper left, so a side run must come from the cap that faces
+    # the same way. The stretch of cap around its sideways point (+-17 degrees) is unrolled over the straight run.
+    mid = (yy >= R) & (yy < R + MID)
+    theta = (yy - R - MID / 2) / (sr - S_EDGE)
+    if straight_edge:      # the light on the padded edge would start and stop at the seams, so this edge runs on straight
+        theta = theta * (np.maximum(depth, 0) / K < 74)
+    sx = np.where(mid, np.where(left, sr - (sr - ds) * np.cos(theta), (sw - sr) + (sr - ds) * np.cos(theta)), sx)
+    sy = np.where(mid, sr + (sr - ds) * np.sin(theta), sy)
+    fine = bilinear(src, sx, sy)
+    return fine.reshape(H, OVER, W, OVER, 3).mean(axis=(1, 3))
 
 
-def felt(x, y):
-    xi = np.mod(np.round(x).astype(int), 2 * PW)
-    yi = np.mod(np.round(y).astype(int), 2 * PH)
-    xi = np.where(xi >= PW, 2 * PW - 1 - xi, xi)
-    yi = np.where(yi >= PH, 2 * PH - 1 - yi, yi)
-    return flat[yi, xi]
+def build(name):
+    house = name == 'house'
+    piece = 'table-portrait' if house else f'table-{name}-portrait'
+    src = np.asarray(Image.open(RASTER / ('table-topdown.webp' if house else f'table-{name}.webp')).convert('RGB')).astype(np.float32)
+    xx, yy = spots(1)
+    depth = depth_at(xx, yy)
+    ds = S_EDGE + np.maximum(depth, 0) / K
+
+    # The lamp: brighter towards the upper end, a little darker below and along the rail. It rests at 1 where the pieces meet.
+    up = np.where(yy < R, (R - yy) / R, np.where(yy >= R + MID, (R + MID - yy) / R, 0))
+    light = 1.015 + np.where(up > 0, 0.07, 0.12) * np.sign(up) * up ** 2 - 0.09 * np.exp(-np.maximum(ds - S_FELT, 0) / 130)
+    fibre = weave((H, W))
+    felt = cloth(CLOTH[name], light, fibre, (ds - S_FELT), np.where(up == 0, 0, (up * R) / np.maximum(np.hypot(xx - R, up * R), 1)))
+    rail = rail_of(src, not house)
+    rgb = rail + (felt - rail) * smooth(ds, S_FELT - 0.8, S_FELT + 2.2)[..., None]
+
+    # Betting line at the phone inset (anti-aliased).
+    line = np.clip(BET_LINE_W / 2 + 0.5 - np.abs(depth - BET_LINE), 0, 1)[..., None] * 0.94
+    rgb = rgb * (1 - line) + IVORY * (0.95 + 0.018 * fibre)[..., None] * line
+
+    alpha = np.clip(depth + 0.5, 0, 1) * 255
+    img = np.dstack([np.clip(rgb, 0, 255).round(), alpha]).astype(np.uint8)
+    for part, a, b in (('top', 0, R), ('mid', R, R + MID), ('bottom', R + MID, H)):
+        # Only the round ends have an outline of their own.
+        save(img[a:b] if part != 'mid' else img[a:b, :, :3], f'{piece}-{part}', 90)
 
 
-yy, xx = np.mgrid[0:H, 0:W].astype(np.float32)
-xx += 0.5
-yy += 0.5
-out = np.zeros((H, W, 4), dtype=np.float32)
-
-top = yy < R
-bottom = yy >= R + MID
-mid = ~top & ~bottom
-
-# Depth below the outer edge and the matching point in the desktop raster.
-depth = np.zeros((H, W), dtype=np.float32)
-sx = np.zeros_like(depth)
-sy = np.zeros_like(depth)
-
-for mask, cy in ((top, R), (bottom, R + MID)):
-    vx = xx - R
-    vy = yy - cy
-    r = np.hypot(vx, vy)
-    d = R - r
-    ds = S_EDGE + np.maximum(d, 0) / K
-    rs = SR - ds
-    ux = np.divide(vx, r, out=np.zeros_like(vx), where=r > 0)
-    uy = np.divide(vy, r, out=np.zeros_like(vy), where=r > 0)
-    cxs = np.where(vx < 0, SR, SW - SR)
-    depth[mask] = d[mask]
-    sx[mask] = (cxs + ux * rs)[mask]
-    sy[mask] = (SR + uy * rs)[mask]
-
-# Straight sides: the desktop table is lit from the upper left, so a side run must come from the cap that faces
-# the same way. The stretch of cap around its sideways point (+-17 degrees) is unrolled over the straight run.
-along = yy - R
-left = xx < R
-d_side = np.where(left, xx, W - xx)
-rs_side = SR - (S_EDGE + d_side / K)
-theta = (along - MID / 2) / (SR - S_EDGE)
-if SKIN:  # dark wood: the light on the padded edge would start and stop at the seams, so this edge runs on straight
-    theta = theta * (d_side / K < 74)
-depth[mid] = d_side[mid]
-sx[mid] = np.where(left, SR - rs_side * np.cos(theta), (SW - SR) + rs_side * np.cos(theta))[mid]
-sy[mid] = (SR + rs_side * np.sin(theta))[mid]
-
-ds_all = S_EDGE + np.maximum(depth, 0) / K
-rail = bilinear(src, sx, sy)[..., :3]
-cloth = felt(xx, yy)
-# Rail and its shadow on the cloth come from the raster; past the shadow the flattened cloth takes over.
-t = np.clip((ds_all - (S_FELT - 14)) / 14, 0, 1)[..., None]
-rgb = rail * (1 - t) + cloth * t
-
-# Cream betting line, redrawn at the phone inset (anti-aliased).
-line = np.clip(BET_LINE_W / 2 + 0.5 - np.abs(depth - BET_LINE), 0, 1)[..., None] * 0.92
-rgb = rgb * (1 - line) + BET_LINE_RGB * line
-
-out[..., :3] = rgb
-out[..., 3] = np.clip(depth + 0.5, 0, 1) * 255
-
-img = Image.fromarray(np.clip(out, 0, 255).astype(np.uint8), 'RGBA')
-for name, box in (('top', (0, 0, W, R)), ('mid', (0, R, W, R + MID)), ('bottom', (0, R + MID, W, H))):
-    p = OUT / f'{PIECE}-{name}.webp'
-    img.crop(box).save(p, 'WEBP', quality=84, method=6)
-    print(p.relative_to(ROOT), p.stat().st_size)
-img.save('/tmp/table-portrait-full.png')
+for each in sys.argv[1:] or CLOTH:
+    build(each)

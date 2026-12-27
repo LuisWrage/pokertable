@@ -1,12 +1,13 @@
 #!/usr/bin/env python3
 """
-The stools with a league rim (public/assets/raster/stool-<league>.webp) from the stool picture.
+The league rims (scripts/table-skins/stools/<league>.webp) on the painted stool.
 
 Each rim is a real ring, modelled and lit in Blender, seen straight from above and laid over the wood of
-public/assets/raster/stool-topdown.webp. Cushion and outline stay those of the stool, the light comes from the top of
-the picture as it does in the photo.
+scripts/table-skins/stools/topdown.webp. The outline stays that of the stool, the light comes from the top of the picture as
+it does in the photo. scripts/build-materials.py sets the ivory disc into the rims and writes the pictures of the game.
 
 Run: python3 scripts/build-stool-rims.py [league ...]   (needs bpy 5, numpy and Pillow)
+     python3 scripts/build-materials.py stools
 """
 from math import cos, pi, sin
 from pathlib import Path
@@ -18,8 +19,8 @@ import numpy as np
 from PIL import Image, ImageFilter
 
 ROOT = Path(__file__).resolve().parent.parent
-RASTER = ROOT / 'public/assets/raster'
-STOOL = RASTER / 'stool-topdown.webp'
+STOOLS = ROOT / 'scripts/table-skins/stools'
+STOOL = STOOLS / 'topdown.webp'
 
 SIZE = 512             # the stool picture
 CENTRE = 255.25        # its middle, in pixels
@@ -268,7 +269,7 @@ def on_stool(ring):
 def main():
     with tempfile.TemporaryDirectory() as folder:
         for league in sys.argv[1:] or LEAGUES:
-            on_stool(ring_picture(league, Path(folder))).save(RASTER / f'stool-{league}.webp', quality=92, method=6)
+            on_stool(ring_picture(league, Path(folder))).save(STOOLS / f'{league}.webp', quality=92, method=6)
             print(league)
 
 
