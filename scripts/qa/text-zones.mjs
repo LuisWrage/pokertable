@@ -1,7 +1,7 @@
 /**
  * Text areas at the table: action callouts ("Call", "Fold", "Raise", "Check"), the hand strength and the names never
- * lie on a card, on another seat, on a bet or on the light wood rail. Callouts live about a second, so every one is
- * frozen in the middle of its hold before it is measured and photographed.
+ * lie on a card, on another seat or on a bet, and on the light wood rail only with a plate of their own. Callouts live
+ * about a second, so every one is frozen in the middle of its hold before it is measured and photographed.
  *   node scripts/qa/text-zones.mjs <WxH,...> [seats] [tag] [fine]
  * `fine` forces a mouse pointer (e.g. 768x1024 with a fine pointer).
  */
@@ -46,7 +46,9 @@ const PAGE_LIB = () => {
     if (seatsB.some((s) => circ(b, s))) touches.push('seat');
     for (const o of others) if (hit(b, glyphs(o))) touches.push(`text "${o.textContent}"`);
     if (b.x < 0 || b.y < 0 || b.x + b.w > innerWidth || b.y + b.h > innerHeight) touches.push('viewport edge');
-    return { kind, text: el.textContent, box: b, touches, size: parseFloat(getComputedStyle(el).fontSize) };
+    // A plate of its own carries the text over whatever lies below it.
+    const plate = !/^rgba|\/|transparent/.test(getComputedStyle(el).backgroundColor);
+    return { kind, text: el.textContent, box: b, touches, plate, size: parseFloat(getComputedStyle(el).fontSize) };
   };
   window.__seen = [];
   const freeze = (el) => {
@@ -100,7 +102,7 @@ async function station(page, id, name) {
   for (const t of list) {
     const where = `${Math.round(t.box.x)},${Math.round(t.box.y)} ${Math.round(t.box.w)}x${Math.round(t.box.h)}`;
     check(t.touches.length === 0, `${id} ${name} ${t.kind} "${t.text}" touches nothing (${where}) ${t.touches.join(', ')}`);
-    check(t.lightShare <= 12, `${id} ${name} ${t.kind} "${t.text}" lies on a dark ground (${where}; light wood under ${t.lightShare} % of the text, mean ${t.luma})`);
+    check(t.plate || t.lightShare <= 12, `${id} ${name} ${t.kind} "${t.text}" lies on ${t.plate ? 'a plate of its own' : 'a dark ground'} (${where}; light wood under ${t.lightShare} % of the text, mean ${t.luma})`);
   }
   return list;
 }
