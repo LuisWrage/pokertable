@@ -31,18 +31,15 @@ const TABLE_FILES = new Set(['cards.css', 'cosmetics.css', 'handStatus.css', 'la
 const TO_DO: Record<string, number> = {
   'account.css': 21,
   'actionConsole.css': 29,
-  'cards.css': 21,
   'challenges.css': 35,
   'competitive.css': 7,
   'competitiveTable.css': 17,
   'cosmetics.css': 28,
   'croupier.css': 16,
   'drawers.css': 77,
-  'edge-glow.css': 9,
   'evening.css': 41,
   'handStatus.css': 28,
   'hud.css': 32,
-  'landscape.css': 4,
   'landscapeHud.css': 17,
   'lobbyCraft.css': 17,
   'lobbyMenu.css': 52,
@@ -51,18 +48,12 @@ const TO_DO: Record<string, number> = {
   'lobbyTop.css': 18,
   'portrait.css': 12,
   'portraitDock.css': 33,
-  'portraitTable.css': 29,
   'publicCasual.css': 6,
   'replay.css': 32,
-  'seats.css': 59,
   'social.css': 80,
-  'stickers.css': 2,
   'suitChoice.css': 5,
   'summary.css': 31,
-  'table.css': 16,
   'tableSetup.css': 53,
-  'tableSwipe.css': 3,
-  'threeCards.css': 7,
   'tournament.css': 5,
 };
 
@@ -134,8 +125,7 @@ describe('design tokens', () => {
         for (const [part, r, g, b] of line.matchAll(/rgba?\((\d+),\s*(\d+),\s*(\d+)[^)]*\)/g)) if (!(r === g && g === b && (r === '0' || r === '255'))) loose.push(`${name}: ${part}`);
       }
     }
-    // The card back repeats its inlined picture's ground colour.
-    expect(loose).toEqual(['cards.css: background: #1B2A3C']);
+    expect(loose).toEqual([]);
   });
 
   it('a layer number stands in one of the two lists, inside a piece only 1, 2 and 3', () => {
