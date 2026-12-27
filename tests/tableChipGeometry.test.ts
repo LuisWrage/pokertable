@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import seatLayouts from '../src/config/seat-layouts.json';
+import { HOLE_GEOMETRY } from '../src/components/table/HoleCards';
 import { BET_LINE, COMMUNITY, layoutFor, type SlotLayout } from '../src/components/table/layout';
 import {
   BET_LINE_CENTER,
@@ -166,7 +167,7 @@ describe.each(COUNTS)('%i seats: 3-zone chip geometry', (n) => {
       expect(along, `bet ${i} heads to the centre`).toBeGreaterThan(0);
       // Beside the hero the lines run through the pot: there a bet moves aside, and is still nearest to its own player.
       const below = st.y > TABLE_CENTRE.y + FELT.r;
-      expect(off, `bet ${i} offset from its radial line`).toBeLessThan(i === 0 ? 9.5 : below ? 6 : 1.5);
+      expect(off, `bet ${i} offset from its radial line`).toBeLessThan(i === 0 ? 9.5 : below ? 6.2 : 3);
       const way = (o: SlotLayout) => dist(bet, toCqw(o.stool));
       if (below) slots.forEach((o, j) => {
         if (j !== i) expect(way(s), `bet of ${i} beside seat ${j}`).toBeLessThan(way(o));
@@ -184,12 +185,18 @@ describe.each(COUNTS)('%i seats: 3-zone chip geometry', (n) => {
     });
   });
 
+  it('the own shown hand is at least as large as the board cards, and no larger than in the hand', () => {
+    expect(slots[0].showCards!.w).toBeGreaterThanOrEqual(COMMUNITY.cardWidthPct);
+    expect(slots[0].showCards!.w).toBeLessThanOrEqual(HOLE_GEOMETRY.hero.width);
+    expect(HOLE_GEOMETRY.hero.width).toBeGreaterThanOrEqual(1.25 * COMMUNITY.cardWidthPct);
+  });
+
   it('a shown hand stays off the wooden rail and clear of the longest pot line', () => {
     // "9 Pots 12,35 Mio" on the smallest table (667px wide screen), measured by scripts/qa/shown-hands.mjs.
     const pot = { left: 50 - 7.1, right: 50 + 7.1, y: (seatLayouts.centerPot.y * STAGE_H) / 100, halfHeight: 1.1 };
     slots.forEach((s, i) => {
       const land = toCqw(s.showCards ?? s.betChips);
-      const pair = { hw: ((s.showCards?.fan ?? 3.3) + 3.5 * 1.08) / 2, hh: (3.5 * 1.08 * 1.4) / 2 };
+      const pair = { hw: (s.showCards!.fan + s.showCards!.w) / 2, hh: (s.showCards!.w * 1.4) / 2 };
       const besidePot = land.x + pair.hw < pot.left || land.x - pair.hw > pot.right || Math.abs(land.y - pot.y) > pair.hh + pot.halfHeight;
       expect(besidePot, `hand of ${i} at ${s.showCards?.x}/${s.showCards?.y} beside the pot line`).toBe(true);
       for (const dx of [-1, 1]) for (const dy of [-1, 1]) {

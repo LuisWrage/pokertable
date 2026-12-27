@@ -28,13 +28,14 @@ import { heroHandOf, heroMuckKey, heroMuckLanded, keepOnlyHeroHand, markHeroMuck
 import { nextMuckedHand, shouldShowMuck, type MuckedHand } from '../../utils/dragFold';
 import WinPlus from './WinPlus';
 import TomatoThrowOverlay from './TomatoThrowOverlay';
-import { COMMUNITY, FOLD_HINT, OVERLAY_ANCHOR, STAGE_H_CQW, TABLE_FRAME, TOMATO_BUTTON, centerFor, layoutFor, offsetCqw, slotFor } from './layout';
+import { COMMUNITY, FOLD_HINT, OVERLAY_ANCHOR, STAGE_H_CQW, TABLE_FRAME, TOMATO_BUTTON, centerFor, layoutFor, offsetCqw, onCloth, slotFor, type SlotLayout } from './layout';
 import PotCluster from './PotCluster';
 import Seat from './Seat';
 import SeatActionCallout from './SeatActionCallout';
 import { winLook } from './winLook';
 import WinningHandName from './WinningHandName';
 import { boxAt } from '../../utils/handNamePlace';
+import { puckSpot } from '../../utils/puckSpot';
 import { WinOrder, computeShowdown, lookFor } from './showdown';
 
 /**
@@ -120,15 +121,16 @@ interface TableStageProps {
   onRevealBoard?: () => void;
 }
 
-/** Three own cards reach over the puck's place beside the pair: while they lie there, it stands above them. */
-const PUCK_OVER_THREE = { x: 44.4, y: 60.4 };
-
-/** Room a shown hand, a stool and a stack (with the "+N" rising from it) take up, in cqw. */
-const HAND_BOX = { w: 7.8, h: 6.1 };
+/** Room a stool, a stack (with the "+N" rising from it), an opponent's pair and the dealer puck take up, in cqw. */
 const STOOL_D = 7;
 const STACK_BOX = { w: 6, h: 6, up: 1.8 };
+const PAIR_BOX = { w: 5.6, h: 4.8 };
+const PUCK_D = 2.4;
+/** A card is this much higher than wide; the tilt of a landed pair adds a little. */
+const CARD_RATIO = 196 / 140;
+const TILT_AIR = 0.4;
 /** The cloth at the height of the line above the board (cqw). */
-const CLOTH_ABOVE_BOARD = { from: 22, to: 78 };
+const CLOTH_ABOVE_BOARD = { from: 20, to: 80 };
 const BOARD_CQW = { cx: COMMUNITY.centerX, cy: (COMMUNITY.centerY * STAGE_H_CQW) / 100, cardW: COMMUNITY.cardWidthPct, gap: COMMUNITY.gapPct };
 
 const pct = (n: number) => `${n}%`;
@@ -186,7 +188,6 @@ export default function TableStage({
   const handOver = settled || state.lastHandLog?.handId === state.handId;
 
   const dealerSlot = state.dealerSeatIndex >= 0 ? slotOf(state.dealerSeatIndex) : undefined;
-  const puckAt = threeCards && state.dealerSeatIndex === mySeatIndex ? PUCK_OVER_THREE : dealerSlot?.dealerButton;
   const heroSeat = mySeatIndex !== null ? state.seats[mySeatIndex] ?? null : null;
   const winLookOf = (playerId: string) => winners.some((w) => w.playerId === playerId)
     ? winLook(playerId === heroSeat?.playerId, state.lastHandLog?.winnerNet?.[playerId], bb) : null;
@@ -279,8 +280,27 @@ export default function TableStage({
   const cqwBox = (p: { x: number; y: number }, w: number, h: number, up = 0) => boxAt(p.x, (p.y * STAGE_H_CQW) / 100 - up, w, h);
   const seated = state.seats.flatMap((s) => {
     const slot = s ? slotOf(s.seatIndex) : undefined;
-    return s && slot ? [{ slot, open: tabledCardMask(s, state.street).some(Boolean) }] : [];
+    return s && slot ? [{ s, slot, open: tabledCardMask(s, state.street).some(Boolean) }] : [];
   });
+  /** A hand that has been thrown onto the cloth. */
+  const shownBox = ({ showCards: at, betChips }: SlotLayout) => cqwBox(at ?? betChips, (at?.fan ?? 3.3) + (at?.w ?? 3.78), (at?.w ?? 3.78) * CARD_RATIO + TILT_AIR);
+  const shownHands = seated.flatMap(({ slot, open }) => (open ? [shownBox(slot)] : []));
+  let puckAt = state.seats[state.dealerSeatIndex] ? dealerSlot?.dealerButton : undefined;
+  if (puckAt && shownHands.length > 0) {
+    const inHand = seated.filter(({ s }) => s.seatIndex !== mySeatIndex && s.hasCards && s.status !== 'folded' && !tabledCardMask(s, state.street).every(Boolean));
+    const spot = puckSpot(
+      { x: puckAt.x, y: (puckAt.y * STAGE_H_CQW) / 100 },
+      PUCK_D,
+      [
+        ...shownHands,
+        ...inHand.map(({ slot }) => cqwBox(slot.cards, PAIR_BOX.w, PAIR_BOX.h)),
+        ...seated.flatMap(({ slot }) => [cqwBox(slot.stackChips, STACK_BOX.w, STACK_BOX.h), cqwBox(slot.stool, STOOL_D, STOOL_D)]),
+        boxAt(BOARD_CQW.cx, BOARD_CQW.cy, 5 * BOARD_CQW.cardW + 4 * BOARD_CQW.gap, BOARD_CQW.cardW * CARD_RATIO),
+      ],
+      (at) => onCloth(at, PUCK_D / 2),
+    );
+    puckAt = { x: spot.x, y: (spot.y * 100) / STAGE_H_CQW };
+  }
   const boardCentre = { x: COMMUNITY.centerX, y: COMMUNITY.centerY };
 
   return (
@@ -310,7 +330,7 @@ export default function TableStage({
           size={Math.max(14, Math.min(26, stageW * 0.0135))}
           geom={BOARD_CQW}
           cloth={CLOTH_ABOVE_BOARD}
-          cards={seated.flatMap(({ slot, open }) => [cqwBox(slot.stool, STOOL_D, STOOL_D), ...(open ? [cqwBox(slot.showCards ?? slot.betChips, HAND_BOX.w, HAND_BOX.h)] : [])])}
+          cards={seated.flatMap(({ slot, open }) => [cqwBox(slot.stool, STOOL_D, STOOL_D), ...(open ? [shownBox(slot)] : [])])}
           chips={seated.map(({ slot }) => cqwBox(slot.stackChips, STACK_BOX.w, STACK_BOX.h, STACK_BOX.up))}
         />
 
@@ -407,6 +427,7 @@ export default function TableStage({
                 holeFan={geo.fan}
                 holeWidth={geo.width}
                 fan={slot.showCards?.fan ?? 3.3}
+                width={slot.showCards?.w ?? 3.78}
                 isHero={isMe}
                 lookOf={lookOf}
               />
@@ -498,7 +519,7 @@ export default function TableStage({
       })}
 
       {/* Dealer puck slides between seats */}
-      {puckAt && state.seats[state.dealerSeatIndex] && (
+      {puckAt && (
         <motion.img
           className="kyoto-dealer-puck kyoto-z-puck"
           data-qa="dealer-puck"

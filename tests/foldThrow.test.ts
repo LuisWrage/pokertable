@@ -93,9 +93,9 @@ describe('hero throw choreography', () => {
     const absB = HERO_FAN_CQW / 2 + b.x[4];
     expect(absA).toBeLessThan(absB);
     expect((absB - absA) * 14.4).toBeCloseTo(22, 0);
-    // Clear of the pot label: it starts at ~45% stage x, i.e. 1.7cqw right of the hero cards anchor (43.3%).
-    const halfLanded = (5.5 * HERO_FOLD_LAND_SCALE) / 2;
-    expect(absB + halfLanded + 0.5).toBeLessThan(1.7);
+    // Clear of the pot label: it starts at ~45% stage x, i.e. 3cqw right of the hero cards anchor (42%).
+    const halfLanded = (6.85 * HERO_FOLD_LAND_SCALE) / 2;
+    expect(absB + halfLanded + 0.5).toBeLessThan(3);
     expect(a.rotate[3]).toBe(-11);
     expect(b.rotate[3]).toBe(6);
     expect(a.scale[3]).toBe(HERO_FOLD_LAND_SCALE);

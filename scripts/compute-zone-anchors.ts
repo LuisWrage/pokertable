@@ -63,6 +63,12 @@ const f = JSON.parse(fs.readFileSync(file, 'utf8')) as { centerPot: Pt; layouts:
 
 const CENTER: Pt = { x: 50, y: FELT.cy };
 const CLEAR = 0.3; // cqw air between footprints
+/** The own stool stands on the wood with its rim, just low enough for the own cards above it (stage %). */
+const HERO_STOOL: Pt = { x: 50, y: 87 };
+/** The own pair: a quarter larger than the board, between the pot number and the clock of the stool (stage %). */
+const HERO_CARDS: Pt = { x: 42, y: 70.9 };
+/** Three own cards and the puck beside them reach this far from their middle (cqw). */
+const HERO_THREE_REACH = 9.4;
 const NEIGHBOUR_AIR = 1.0; // cqw air between one seat's stack and another seat's cards / stack
 const round = (v: number) => Math.round(v * 10) / 10;
 const pct = (p: Pt): Pt => {
@@ -118,12 +124,13 @@ const outsideLine = (at: Pt, box: Box) => boxDepth(BET_LINE_OUTER, at, box, CHIP
 
 function solveLayout(slots: Slot[]): void {
   const n = slots.length;
+  slots[0].stool = HERO_STOOL;
   const stools = slots.map((s) => toCqw(s.stool));
   const s0 = stools.map((st) => mid.nearest(st));
   const pieces: Piece[] = [];
 
   // ---------- hero (slot 0): big cards held in front of the stool, stack + dealer on the bottom felt band ----------
-  const heroCards: Pt = toCqw({ x: 43.3, y: 70.2 });
+  const heroCards: Pt = toCqw(HERO_CARDS);
   pieces.push({ at: heroCards, box: FOOTPRINT.heroCards, kind: 'cards', seat: 0 });
 
   // Pass A: opponent cards on the ring midline, straight in front of the stool.
@@ -285,6 +292,8 @@ function solveLayout(slots: Slot[]): void {
     for (let x = 14; x <= 86; x += 0.2) {
       for (let y = 12; y <= 44; y += 0.2) {
         const p = { x, y };
+        // The own hand is shown left of the pot (compute-show-landing.mjs): the own puck stands on the other side.
+        if (i === 0 && x < cards.x + HERO_THREE_REACH) continue;
         if (!feltOk(p, FOOTPRINT.dealer, 1.05)) continue;
         const own = boxGap(p, FOOTPRINT.dealer, cards, cardBox);
         if (own < CLEAR || own > 4.5) { dwhy.own = (dwhy.own ?? 0) + 1; continue; }

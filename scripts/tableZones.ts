@@ -179,7 +179,7 @@ export const FOOTPRINT = {
   bet: { left: -1.9, right: 1.9, top: -1.7, bottom: 2.25 },
   betCompact: { left: -1.6, right: 4.3, top: -1.05, bottom: 0.8 },
   oppCards: { left: -3.2, right: 3.2, top: -2.4, bottom: 2.4 },
-  heroCards: { left: -6.35, right: 6.35, top: -4.1, bottom: 4.1 },
+  heroCards: { left: -7.2, right: 7.2, top: -5.05, bottom: 5.05 },
   dealer: { left: -1.05, right: 1.05, top: -1.05, bottom: 1.05 },
 } satisfies Record<string, Box>;
 

@@ -48,10 +48,10 @@ interface Props {
 /** Place of card `i` in the fan, in steps from its middle. Three cards lie closer, so they keep clear of the stools. */
 export const holePlace = (i: number, three?: boolean): number => (three ? (i - 1) * 0.65 : i - 0.5);
 
-/** Card width / fan (cqw) of a pair at the seat; mirrors .pt-cards--opp / --hero in table.css. */
+/** Card width / fan (cqw) of a pair at the seat; mirrors --hero-w, --hero-fan and .pt-cards--opp in cards.css. */
 export const HOLE_GEOMETRY = {
   opp: { width: 3.15, fan: 2.3 },
-  hero: { width: 5.5, fan: 5.85 },
+  hero: { width: 6.85, fan: 7.1 },
 } as const;
 /** Step (cqw) between the own cards while there are three of them: close together, but never less than a finger (44px). */
 export const heroThreeStep = (stageWidth = 1000): number => Math.max(4.4, 4400 / stageWidth);
@@ -277,7 +277,8 @@ export default function HoleCards({ seat, isHero, handId, mask, tabled = NONE_TA
             const raw = seat.holeCards?.[i] ?? null;
             const code: CardCode | null = raw ? raw : null;
             const faceUp = code !== null && mask[i] === true;
-            const place = holePlace(i, seat.threeCards);
+            // One of the own two is shown: the other one steps to the right, clear of the place where it lands.
+            const place = holePlace(isHero && !tabled[i] && tabled.some(Boolean) ? 1 : i, seat.threeCards);
             const sign = Math.sign(place);
             const delay = dealLead + dealDelayS(order, i);
             // Deal and flip belong to the deal event: a remount (rotation, layout change) only places the card.

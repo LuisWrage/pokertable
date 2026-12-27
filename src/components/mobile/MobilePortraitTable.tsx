@@ -11,6 +11,7 @@ import {
   OPP_CARD_FAN,
   OPP_CARD_W,
   OPP_SHOW,
+  PUCK_D,
   ROOMY_CARD_FAN,
   ROOMY_CARD_W,
   ROOMY_SHOW,
@@ -18,14 +19,21 @@ import {
   STAGE_AIR_TOP,
   TABLE_CORNER,
   betChipsAt,
+  boardBox,
   cssAt,
+  heroShownBox,
+  heroStackBox,
   minStageH,
   mobileLayoutFor,
+  oppCardsBox,
   portraitGeometry,
+  potBox,
+  puckOnFelt,
   seatBox,
   shownCardsBox,
   toStagePct,
   winLabelAt,
+  winLabelRange,
 } from '../../config/mobileSeatAnchors';
 import { useBetDraft } from '../../hooks/useBetDraft';
 import { useReducedMotion } from '../../hooks/useReducedMotion';
@@ -36,6 +44,7 @@ import type { ThreeCardHand } from '../../hooks/useThreeCardHand';
 import { betSeed, buildStackPile, pileColumns, tableChips } from '../../utils/chipBreakdown';
 import { heroHandOf, heroMuckLanded, keepOnlyHeroHand, markHeroMuckLanded } from '../../utils/heroMuck';
 import { boxAt } from '../../utils/handNamePlace';
+import { puckSpot } from '../../utils/puckSpot';
 import { numberEm, potWord } from '../../utils/potLine';
 import type { SentSticker } from '../../utils/stickerRow';
 import { tabledCardMask, visibleCardMask } from '../common/game';
@@ -96,8 +105,11 @@ export interface MobilePortraitTableProps {
   croupierSpeaks?: boolean;
 }
 
-/** Room the dealer puck takes up (cqw). */
-const PUCK_D = 7;
+/** Cloth that stays free around the dealer puck (cqw). */
+const PUCK_AIR = 0.8;
+
+/** Length of a "+N" that hangs under a shown hand and grows toward the middle (cqw). */
+const WIN_LABEL_W = 19;
 
 const NO_FX: SeatActionEvent[] = [];
 const noop = () => {};
@@ -235,6 +247,28 @@ export default function MobilePortraitTable({
 
   const t = g.table;
   const seated = state.seats.flatMap((s) => (s ? [{ s, slot: slotOf(s.seatIndex) }] : [])).filter((x) => !!x.slot);
+  /** The hands that lie open: the own one on the cloth, the others in front of their stools. */
+  const openHands = seated.flatMap(({ s, slot }) => {
+    if (s.seatIndex === mySeatIndex) return tabledCardMask(s, state.street).some(Boolean) ? [heroShownBox(g)] : [];
+    return visibleCardMask(s, false).some(Boolean) ? [shownCardsBox(slot)] : [];
+  });
+  let puckAt = dealerSlot?.dealer;
+  if (puckAt && openHands.length > 0) {
+    const others = seated.filter(({ s }) => s.seatIndex !== mySeatIndex);
+    puckAt = puckSpot(puckAt, PUCK_D + PUCK_AIR, [
+      ...openHands,
+      ...others.flatMap(({ s, slot }) => (s.hasCards && s.status !== 'folded' ? [oppCardsBox(slot)] : [])),
+      ...seated.map(({ slot }) => seatBox(slot)),
+      ...others.flatMap(({ s, slot }) => {
+        const { at, side } = winLabelAt(slot);
+        const { top, bottom } = winLabelRange(slot);
+        return side === 'under-hand' && winners.some((w) => w.playerId === s.playerId) ? [{ left: at.x - (slot.stool.x < 50 ? 0 : WIN_LABEL_W), right: at.x + (slot.stool.x < 50 ? WIN_LABEL_W : 0), top, bottom }] : [];
+      }),
+      ...(g.heroStack ? [heroStackBox(g.heroStack)] : []),
+      boardBox(g),
+      potBox(g),
+    ], (at) => puckOnFelt(g, { dealer: at }, PUCK_AIR / 2));
+  }
 
   return (
     <HandHighlightProvider>
@@ -294,7 +328,7 @@ export default function MobilePortraitTable({
           geom={g.board}
           cloth={{ from: t.left + 9, to: t.right - 9 }}
           cards={seated.flatMap(({ s, slot }) => [seatBox(slot), ...(s.seatIndex !== mySeatIndex && visibleCardMask(s, false).some(Boolean) ? [shownCardsBox(slot)] : [])])}
-          chips={dealerSlot ? [boxAt(dealerSlot.dealer.x, dealerSlot.dealer.y, PUCK_D, PUCK_D)] : []}
+          chips={puckAt ? [boxAt(puckAt.x, puckAt.y, PUCK_D + 2 * PUCK_AIR, PUCK_D + 2 * PUCK_AIR)] : []}
         />
 
         {/* Pot: the amount right below the board; the collected chips lie on the cloth at their own anchor, exactly
@@ -478,7 +512,7 @@ export default function MobilePortraitTable({
         )}
         {heroSeat && <span className="pt-at m-sticker-land" style={cssAt(g.heroSticker)} data-sticker-land aria-hidden />}
 
-        {dealerSlot && (
+        {puckAt && (
           <motion.img
             className="kyoto-dealer-puck kyoto-z-puck m-puck"
             data-qa="dealer-puck"
@@ -486,7 +520,7 @@ export default function MobilePortraitTable({
             alt="Dealer"
             draggable={false}
             initial={false}
-            animate={{ left: `${dealerSlot.dealer.x}cqw`, top: `${dealerSlot.dealer.y}cqw` }}
+            animate={{ left: `${puckAt.x}cqw`, top: `${puckAt.y}cqw` }}
             transition={{ type: 'spring', stiffness: 150, damping: 20 }}
           />
         )}

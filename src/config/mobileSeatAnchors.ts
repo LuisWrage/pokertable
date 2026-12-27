@@ -55,10 +55,11 @@ const ROOMY_MAX_SEATS = 6;
 const isRoomy = (seats: number): boolean => seats <= ROOMY_MAX_SEATS;
 /** Hero hole cards: 19cqw wide, centre distance of the two cards (cqw). */
 /** A shown opponent hand lies larger on the cloth, a short pitch away from its stool. */
-export const OPP_SHOW = { scale: 1.3, pitch: 4.2 } as const;
+export const OPP_SHOW = { scale: 1.25, pitch: 4.2 } as const;
 export const ROOMY_SHOW = { scale: 1.12 } as const;
-/** The hero's shown hand: tossed `rise` cqw up the table, closed up by `dx` per card, at the size of a board card. */
-export const HERO_SHOW = { scale: 0.66, dx: 3.8, rise: 16.4, tilt: 7 } as const;
+/** The hero's shown hand: tossed `rise` cqw up the table, closed up by `dx` per card; larger than the board cards, as
+    wide as the hands shown at 8 and 4 o'clock leave it. */
+export const HERO_SHOW = { scale: 0.78, dx: 4.3, rise: 17.2, tilt: 5 } as const;
 export const HERO_CARD_W = 19;
 export const HERO_CARD_FAN = 16.5;
 /** Step between the own cards while there are three of them. */
@@ -66,7 +67,7 @@ export const HERO_THREE_STEP = 14;
 /** Centre line of the free flank between the screen edge and the own hole cards. */
 const HERO_FLANK_X = (50 - (HERO_CARD_W + HERO_CARD_FAN) / 2) / 2;
 /** Dealer puck diameter (cqw). */
-const PUCK_D = 5.4;
+export const PUCK_D = 5.4;
 /** The chips of a street bet stand this far above its anchor, the amount hangs below them. */
 const BET_CHIPS_UP = 2.6;
 /** Footprint of its chips (two columns of two, higher piles grow upward) and of its amount (seven narrow letters), from the middle of the lowest chips. */
@@ -236,7 +237,7 @@ function roomyGeometry(stageH: number): PortraitGeometry {
     cards: { x: 50, y: ty + 15.2 },
     bet: { x: 50, y: ty + 27.8 + e * 0.06 },
     dealer: { x: 61, y: ty + 15.8 },
-    shown: { x: 50, y: ty + 16.6 },
+    shown: { x: 50, y: ty + 17.6 },
   };
   // 10 / 2 o'clock, above the board: the bet one step further in and lower, so its amount hangs free below the cards and
   // beside the bet of 12 o'clock. The puck lies on the rail side above the cards.
@@ -390,7 +391,7 @@ function compactGeometry(stageH: number): PortraitGeometry {
     return { x: at.x + ((board.cx - at.x) / len) * OPP_SHOW.pitch, y: at.y + ((cy - at.y) / len) * OPP_SHOW.pitch };
   };
   for (const s of [p8, p10, p12]) s.shown = pitched(s.cards);
-  p11.shown = { x: p11.cards.x + 3.6, y: p11.cards.y };
+  p11.shown = { x: p11.cards.x + 4.4, y: p11.cards.y + 0.4 };
   p9.shown = { x: p9.cards.x + 1.6, y: p9.cards.y + 0.6 };
 
   const opponents: Record<number, MobileSlot> = {
@@ -631,7 +632,7 @@ function insideFelt(g: PortraitGeometry, p: MPt, air = 0): boolean {
 }
 
 /** The round puck (centre c, diameter PUCK_D) lies fully on the felt, `air` cqw clear of the rail. */
-export function puckOnFelt(g: PortraitGeometry, s: MobileSlot, air = 0): boolean {
+export function puckOnFelt(g: PortraitGeometry, s: { dealer: MPt }, air = 0): boolean {
   const r = PUCK_D / 2;
   for (let k = 0; k < 16; k++) {
     const a = (k / 16) * Math.PI * 2;

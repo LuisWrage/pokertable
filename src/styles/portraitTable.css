@@ -109,7 +109,7 @@
   /* Shown hand: pushed onto the felt in one movement while the cards turn over. */
   transition: scale var(--card-push) var(--card-push-ease), translate var(--card-push) var(--card-push-ease);
 }
-.kyoto-stage.is-portrait .m-opp-cards.is-shown { scale: var(--opp-show, 1.3); translate: var(--tx, 0) var(--ty, 0); }
+.kyoto-stage.is-portrait .m-opp-cards.is-shown { scale: var(--opp-show, 1.25); translate: var(--tx, 0) var(--ty, 0); }
 .kyoto-stage.is-portrait .m-opp-card {
   position: absolute;
   rotate: calc(var(--i) * 12deg);

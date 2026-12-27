@@ -167,7 +167,7 @@ export function standInFront(screen: Screen, pose: Pose): Stand {
 }
 
 /** Upright phone: the own shown cards, raised and framed when they win, reach so far above the own stool, in stools (portraitGeometry, cards.css). */
-const CARDS_OVER_STOOL = 2.6;
+const CARDS_OVER_STOOL = 2.75;
 
 /**
  * For a question that stays open while the table plays on. The place depends on nothing that comes and goes with a

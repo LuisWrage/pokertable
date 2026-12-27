@@ -69,12 +69,12 @@ const REF_STAGE_PX = 1440;
 export const pxToCqw = (px: number) => (px / REF_STAGE_PX) * 100;
 
 /**
- * Upward travel onto the felt in front of the hero (cqw, so it scales with the stage): ~91px at 1440 (desktop),
- * ~53px on a phone in landscape (844px). The landed pair's top edge stays below the board row in every 2..9 layout.
+ * Upward travel onto the felt in front of the hero (cqw, so it scales with the stage): ~86px at 1440 (desktop),
+ * ~50px on a phone in landscape (844px). The landed pair's top edge stays below the board row in every 2..9 layout.
  */
-export const HERO_FOLD_RISE_CQW = 6.3;
+export const HERO_FOLD_RISE_CQW = 5.95;
 /**
- * Drift to the left (cqw): the hero cards sit at x 43.3% and the pot plate starts at ~45% on the same row as the
+ * Drift to the left (cqw): the hero cards sit at x 42% and the pot plate starts at ~45% on the same row as the
  * landing, so the pair lands clearly left of the pot label (and below the board), never on either.
  */
 const HERO_FOLD_DRIFT_CQW = -2.2;
@@ -85,7 +85,7 @@ export const HERO_FOLD_SWEEP_SCALE = 0.58;
 const HERO_FOLD_SWEEP_PX = 24;
 
 /** Fan of the live hero pair (cqw, mirrors HOLE_GEOMETRY.hero.fan): the throw closes it, the pair lands together. */
-export const HERO_FAN_CQW = 5.85;
+export const HERO_FAN_CQW = 7.1;
 
 /** Natural, slightly scattered landing of the two cards (px at 1440 and degrees). */
 const HERO_FOLD_LANDING = [

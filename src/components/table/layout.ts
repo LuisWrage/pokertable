@@ -21,8 +21,8 @@ export interface SlotLayout {
   /** Chips per column of the street bet (default 6, `betCompact` 2). */
   betPerColumn?: number;
   emojiBubble: Pt;
-  /** Table-show landing spot of thrown cards (scripts/compute-show-landing.mjs), with the landed pair's fan (cqw). */
-  showCards?: Pt & { fan?: number };
+  /** Table-show landing spot of thrown cards (scripts/compute-show-landing.mjs), with fan and card width of the landed pair (cqw). */
+  showCards?: Pt & { fan: number; w: number };
 }
 
 export interface CenterLayout {
@@ -107,6 +107,18 @@ export const BET_LINE = {
   height: LINE_IMG.height * TABLE_H_PCT,
 };
 
+/** The blue cloth inside the cushion, in pixels of the same picture: a straight middle with round ends. */
+const CLOTH_IMG = { from: 463, to: 1457, cy: 463.5, r: 336 };
+const CQW_PER_PX = TABLE_FRAME.widthPct / 1920;
+const inTable = (px: number) => TABLE_FRAME.centerX - TABLE_FRAME.widthPct / 2 + px * CQW_PER_PX;
+
+/** Does something round with radius `r` lie fully on the cloth at `p`? All in cqw. */
+export function onCloth(p: Pt, r: number): boolean {
+  const cy = (TABLE_FRAME.centerY * STAGE_H_CQW) / 100 + (CLOTH_IMG.cy - 462) * CQW_PER_PX;
+  const x = Math.min(inTable(CLOTH_IMG.to), Math.max(inTable(CLOTH_IMG.from), p.x));
+  return Math.hypot(p.x - x, p.y - cy) + r <= CLOTH_IMG.r * CQW_PER_PX;
+}
+
 /**
  * Hero's staged ("thrown") chip pile: on the bottom felt band right next to the hero's stack (zone 2, between the
  * hero stack and the 5 o'clock seat's stack in every 2..9 layout), below the "− Betrag +" bar. Two columns wide it
@@ -121,7 +133,7 @@ export const DROP_PLAQUE: Pt = { x: file.centerPot.x, y: 55.9 };
  * Hero's own folded cards: small crossed muck pile where the hero's hole cards were held (bottom felt band), clear
  * of the pot, the hero's stack and every seat's bet chips in all 2..9 layouts.
  */
-export const MUCK_PILE: Pt = { x: 43.3, y: 67.4 };
+export const MUCK_PILE: Pt = { x: 42, y: 67.4 };
 
 /** Private peek of the hero's muck: enlarged pair above the top edge of the board zone. */
 export const MUCK_PEEK: Pt = { x: 50, y: 30.6 };
@@ -130,7 +142,7 @@ export const MUCK_PEEK: Pt = { x: 50, y: 30.6 };
 export const FOLD_HINT: Pt = { x: file.centerPot.x, y: 55.9 };
 
 /**
- * "Tomate werfen" button anchor: the hero's stool centre line (stool 50 / 86.5), slightly lower. The button's right
+ * "Tomate werfen" button anchor: the hero's stool centre line (stool 50 / 87), slightly lower. The button's right
  * edge sits outside the hero's sticker orbit (stickers.css), clear of the hero cards + hand plate above and the
  * action console on the right.
  */

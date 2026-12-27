@@ -6,6 +6,9 @@
   --card-corner: 6.4% / 4.6%;
   /* A card is a thing: a hard lower edge, no shadow. Own cards are larger, so theirs is thicker. */
   --card-edge: max(1.5px, calc(2 * var(--s)));
+  /* The own pair is a quarter larger than the board cards: width of a card, and from one to the next */
+  --hero-w: 6.85cqw;
+  --hero-fan: 7.1cqw;
   /* Frame of a hand that is shown in colour */
   --card-frame: max(2px, calc(3 * var(--s)));
   /* A beaten card: what the shade leaves of its paper */
@@ -39,7 +42,7 @@
 .kyoto-stage .kyoto-pcard.is-rising.is-lit { animation-name: kyoto-card-hop; }
 @keyframes kyoto-card-hop {
   from { transform: none; }
-  48% { transform: translateY(-19%); animation-timing-function: var(--ease-glide); }
+  48% { transform: translateY(-14%); animation-timing-function: var(--ease-glide); }
 }
 /* The frame lies around the card and only fades in. */
 .kyoto-stage .kyoto-pcard-face:not(.is-back)::before {
@@ -84,7 +87,7 @@
 .kyoto-stage .kyoto-hand-name {
   position: absolute;
   translate: -50% -50%;
-  padding: 0.12em 0.65em;
+  padding: 0.075em 0.65em;
   border-radius: var(--radius-tag);
   background: var(--bad-face);
   font-family: var(--font-ui);
@@ -135,7 +138,7 @@
   transition: translate var(--dur-snap) var(--ease-glide);
 }
 .kyoto-stage .pt-cards--opp { --w: 3.15cqw; --fan: 2.3cqw; transition: scale var(--card-open) var(--ease-glide); }
-.kyoto-stage .pt-cards--hero { --w: 5.5cqw; --fan: 5.85cqw; --card-edge: max(2px, calc(3 * var(--s))); }
+.kyoto-stage .pt-cards--hero { --w: var(--hero-w); --fan: var(--hero-fan); --card-edge: max(2px, calc(3 * var(--s))); }
 .kyoto-stage .pt-cards.is-folded { opacity: 0.4; }
 /* Shown at showdown / Show One / Show Both: +20 %, fanned a little wider so both ranks and suits read at once. */
 .kyoto-stage .pt-cards--opp.is-revealed { --fan: 2.95cqw; scale: 1.2; }
@@ -232,7 +235,7 @@
    rest and are swept into the muck; opponents glide face down. Decoration only, never hit-testable. */
 .kyoto-stage .kyoto-fold-throw,
 .kyoto-stage .kyoto-fold-throw * { pointer-events: none; }
-.kyoto-stage .kyoto-fold-throw.is-hero { --w: 5.5cqw; --fan: 5.85cqw; --card-edge: max(2px, calc(3 * var(--s))); }
+.kyoto-stage .kyoto-fold-throw.is-hero { --w: var(--hero-w); --fan: var(--hero-fan); --card-edge: max(2px, calc(3 * var(--s))); }
 .kyoto-stage .kyoto-fold-slot {
   position: absolute;
   width: var(--w);
@@ -261,9 +264,9 @@
 .kyoto-stage .kyoto-throw { position: absolute; left: 0; top: 0; width: 0; height: 0; }
 .kyoto-stage .kyoto-throw-card {
   position: absolute;
-  top: calc(3.5cqw * -0.7);
-  width: 3.5cqw;
-  margin-left: -1.75cqw;
+  top: calc(var(--w) * -0.7);
+  width: var(--w);
+  margin-left: calc(var(--w) / -2);
   transform-origin: 50% 50%;
   perspective: 800px;
   pointer-events: none;
