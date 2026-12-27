@@ -32,18 +32,18 @@ const NO_ANSWER: Line = { tone: 'bad', text: 'Der Server antwortet nicht. Es hat
 const RETURN_LINE: Record<ReturnResult, Line> = {
   neu: { tone: 'good', text: 'Konto angelegt. Name und Look von diesem Gerät sind jetzt darin.' },
   angemeldet: { tone: 'good', text: 'Angemeldet. Name und Look kommen jetzt aus deinem Konto.' },
-  verbunden: { tone: 'good', text: 'Verbunden. Du kannst dich jetzt mit beiden Wegen anmelden.' },
+  verbunden: { tone: 'good', text: 'Verbunden. Du kannst dich jetzt auf beiden Wegen anmelden.' },
   abgebrochen: { tone: 'info', text: 'Anmeldung abgebrochen. Du spielst weiter als Gast.' },
-  vergeben: { tone: 'bad', text: 'Dieser Login gehört schon zu einem anderen Konto.' },
+  vergeben: { tone: 'bad', text: 'Dieser Zugang gehört schon zu einem anderen Konto. Verbinde einen anderen.' },
   fehler: { tone: 'bad', text: 'Die Anmeldung kam nicht durch. Versuch es noch einmal.' },
-  aus: { tone: 'bad', text: 'Diese Anmeldung ist gerade nicht verfügbar. Nimm so lange den anderen Weg.' },
+  aus: { tone: 'bad', text: 'Auf diesem Weg klappt das Anmelden gerade nicht. Nimm solange den anderen.' },
   abgemeldet: { tone: 'bad', text: 'Du bist nicht mehr angemeldet. Melde dich zuerst wieder an.' },
 };
 
 /** What a guest gets with an account. */
 const GAINS: ReadonlyArray<{ icon: IconName; text: string }> = [
   { icon: 'face', text: 'Dein Name und dein Look auf jedem Gerät. Was du als Gast eingestellt hast, kommt mit.' },
-  { icon: 'trophy', text: 'Competitive mit Ranking Points, Liga und Challenges.' },
+  { icon: 'trophy', text: 'Competitive und Challenges: Beides bringt dir Ranking Points, kurz RP, für deine Liga.' },
   { icon: 'friends', text: 'Freunde finden, einladen und ihnen zuschauen.' },
 ];
 
@@ -74,7 +74,7 @@ export default function AccountSheet() {
 
   if (status === 'loading' || status === 'off' || status === 'unreachable') {
     let content: ReactNode = <Loader>Dein Konto wird geladen</Loader>;
-    if (status === 'off') content = <EmptyState mark="seat" title="Konten kommen bald">Bis dahin bleiben Name und Look auf diesem Gerät.</EmptyState>;
+    if (status === 'off') content = <EmptyState mark="seat" title="Hier gibt es gerade keine Konten">Name und Look bleiben auf diesem Gerät.</EmptyState>;
     if (status === 'unreachable') {
       const again = () => {
         setAsking(true);

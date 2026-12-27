@@ -185,7 +185,7 @@ describe('post-match screen', () => {
 
   it('is one open column: the league with its rim, figure, sentence, line, strip, one main button', () => {
     const html = render(summary());
-    expect(html).toContain('Du hast den Tisch verlassen. +12 RP davon sind aus deinen Pflicht-Händen.');
+    expect(html).toContain('Du hast den Tisch verlassen. +12 RP davon kommen vom Tisch.');
     expect(html).toContain('/assets/raster/stool-bronze.webp');
     expect(html).toMatch(/<button[^>]*class="lc-result-continue ui-btn is-main/);
     expect(html.match(/is-main/g)).toHaveLength(1);
@@ -194,7 +194,7 @@ describe('post-match screen', () => {
 
   it('shows the three figures side by side as a strip, not as a receipt table', () => {
     const html = render(summary({ bankrollAfter: 6_850 }, { netChips: 1_850, activeHandsPlayed: 34 }));
-    for (const label of ['Am Tisch', 'Deine Chips', 'Pflicht-Hände']) expect(html).toContain(`<dt>${label}</dt>`);
+    for (const label of ['Am Tisch', 'Deine Chips', 'Gespielte Hände']) expect(html).toContain(`<dt>${label}</dt>`);
     expect(html.split('<dt>').length - 1).toBe(3);
     expect(html).toContain('>+1.850<');
     expect(html).toContain('>6.850<');
@@ -217,7 +217,7 @@ describe('post-match screen', () => {
       ),
     );
     expect(html).toContain('aria-label="0 RP"');
-    expect(html).toContain('Du bist vor deinen Pflicht-Händen gegangen. Das kostet 15 RP, aber unter 0 RP geht es nicht.');
+    expect(html).toContain('Du bist zu früh gegangen. Das kostet 15 RP, aber unter 0 RP geht es nicht.');
     // The big number never shows the deduction that did not land.
     expect(html).toMatch(/data-qa="summary-rp">0<\/span>/);
     expect(html).not.toMatch(/lc-qty is-(good|bad)/);

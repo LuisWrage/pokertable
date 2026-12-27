@@ -44,7 +44,7 @@ export default function CompetitiveExitModal({ tier, comp, terms, strikesInLast2
       actions={
         <>
           <Button kind="main" disabled={leaving} onClick={onStay}>
-            Am Tisch bleiben
+            Hier bleiben
           </Button>
           <Button kind="quiet" loading={leaving} data-qa="competitive-leave" onClick={onLeave}>
             {terms.penaltyFree ? 'Tisch verlassen' : 'Trotzdem verlassen'}
@@ -55,7 +55,7 @@ export default function CompetitiveExitModal({ tier, comp, terms, strikesInLast2
       {terms.penaltyFree ? (
         <>
           <p>
-            {comp.commitmentFulfilled ? 'Deine Pflicht-Hände sind gespielt.' : terms.payout <= 0 && !terms.waitsForHand ? 'Dein Stack ist aufgebraucht.' : 'Am Tisch sind weniger als drei aktive Spieler.'} Du kannst gehen, ohne RP zu
+            {comp.commitmentFulfilled ? `Deine ${comp.requiredActiveHands} Hände sind gespielt.` : terms.payout <= 0 && !terms.waitsForHand ? 'Dein Stack ist leer.' : 'Am Tisch spielen gerade weniger als drei.'} Du kannst gehen, ohne RP zu
             verlieren.
           </p>
           {terms.waitsForHand ? (
@@ -73,17 +73,16 @@ export default function CompetitiveExitModal({ tier, comp, terms, strikesInLast2
             <Qty value={`−${fmtInt(penalty.rpDeduction)}`} unit="RP" tone="bad" size="xl" />
           </p>
           <p data-qa="exit-penalty-text">
-            Dir {missing === 1 ? 'fehlt noch 1 Pflicht-Hand' : `fehlen noch ${missing} Pflicht-Hände`}. Wenn du jetzt gehst, verlierst du {fmtInt(penalty.rpDeduction)} RP. {FOLLOWS[penalty.severity]}
+            Dir {missing === 1 ? 'fehlt' : 'fehlen'} noch {missing} von {comp.requiredActiveHands} Händen. Wenn du jetzt gehst, verlierst du {fmtInt(penalty.rpDeduction)} RP. {FOLLOWS[penalty.severity]}
             {escrow > 0 && ` Deine ${signed(escrow)} RP aus dieser Runde verfallen.`}
           </p>
-          {penalty.severity === 'ranking_warning' && <p>Wiederholte Abbrüche wirken sich direkt auf deinen Platz in der Rangliste aus.</p>}
           {terms.waitsForHand && <Note tone="info">Deine Hand läuft noch. Abgerechnet wird, sobald sie zu Ende ist.</Note>}
         </>
       )}
       {terms.leftInPot > 0 && (
         <Note tone="warn" icon="chips">
           <span data-qa="exit-left-in-pot">
-            Deine Hand wird gefoldet, <span className="num">{fmtInt(terms.leftInPot)}</span> Chips bleiben im Pot.
+            Du foldest, und deine <span className="num">{fmtInt(terms.leftInPot)}</span> Chips bleiben im Pot.
           </span>
         </Note>
       )}

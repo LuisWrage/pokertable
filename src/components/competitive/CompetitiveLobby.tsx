@@ -49,9 +49,9 @@ interface Props {
 }
 
 const LEFT_TABLE_TEXT: Record<LeftTable['kind'], string> = {
-  asking: 'Deine letzte Partie wird noch abgerechnet.',
-  elsewhere: 'Du spielst gerade in einem anderen Tab.',
-  seated: 'Deine Partie läuft noch. Ohne dich wird sie nach 90 Sekunden abgerechnet.',
+  asking: 'Deine letzte Runde wird noch abgerechnet.',
+  elsewhere: 'Du spielst schon in einem anderen Tab. Mach dort weiter.',
+  seated: 'Deine Runde läuft noch. Ohne dich wird sie nach 90 Sekunden abgerechnet.',
 };
 
 /** What the player reads while the matchmaker does not answer. The buy-in has not moved then. */
@@ -200,7 +200,7 @@ export default function CompetitiveLobby({ navigate, active, profile, position, 
       </Note>
     );
   } else if (blocked === 'bankroll') hint = <Note tone="info" icon="chips"><span data-qa="tier-locked-note">Hier brauchst du mindestens {chips(effMin)}.</span></Note>;
-  else if (effMin > tier.minBuyIn) hint = <Note tone="info">Du bist hier gerade mit Gewinn gegangen: mindestens {chips(effMin)}.</Note>;
+  else if (effMin > tier.minBuyIn) hint = <Note tone="info">Du bist hier vorhin mit Gewinn gegangen. Zurück geht es ab {chips(effMin)}.</Note>;
   else if (rates.rpMultiplier < tier.rpMultiplier) hint = <Note tone="info"><span data-qa="below-league">Unter deiner Liga zählen Gewinne halb.</span></Note>;
 
   const searchable = !leftTable && !blocked && !locked;
@@ -259,7 +259,7 @@ export default function CompetitiveLobby({ navigate, active, profile, position, 
 
         <div className="lc-terms" data-qa="tier-terms">
           <p>
-            Verdoppelst du ihn, gewinnst du <Qty value={fmtInt(rpFor(shownValue))} unit="RP" />. Verlierst du ihn, kostet das <Qty value={fmtInt(rpFor(-shownValue))} unit="RP" />.
+            So viel nimmst du mit an den Tisch. Verdoppelst du es, gewinnst du <Qty value={fmtInt(rpFor(shownValue))} unit="RP" />. Verlierst du es, kostet das <Qty value={fmtInt(rpFor(-shownValue))} unit="RP" />.
           </p>
           <p>
             Bleib mindestens <span className="num">{tier.requiredActiveHands}</span> Hände. Wer früher geht, verliert <Qty value={fmtInt(tier.leaveRpPenalty)} unit="RP" />.

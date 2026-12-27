@@ -27,8 +27,8 @@ type Settlement = CompetitiveSummary['settlement'];
 function ending(s: Settlement): string {
   if (s.reason === 'afk_kick') return 'Du warst zu lange weg und bist nicht mehr am Tisch.';
   if (s.reason === 'disconnect') return 'Deine Verbindung kam nicht rechtzeitig zurück.';
-  if (s.reason === 'broke') return 'Dein Stack ist aufgebraucht.';
-  return s.penaltyApplied ? 'Du bist vor deinen Pflicht-Händen gegangen.' : 'Du hast den Tisch verlassen.';
+  if (s.reason === 'broke') return 'Dein Stack ist leer.';
+  return s.penaltyApplied ? 'Du bist zu früh gegangen.' : 'Du hast den Tisch verlassen.';
 }
 
 /** Where the RP come from. When the floor of 0 RP swallowed (part of) a penalty, it says so. */
@@ -39,7 +39,7 @@ function origin({ settlement: s, rpBefore, rpAfter, challengeRp }: CompetitiveSu
     return rpAfter === 0 && -effective < s.rpDeduction ? `${cost}, aber unter 0 RP geht es nicht.` : `${cost}.`;
   }
   if (challengeRp) return `${fmtSigned(effective - challengeRp)} RP vom Tisch, ${fmtSigned(challengeRp)} RP aus Challenges.`;
-  if (s.commitmentFulfilled && s.escrowRp > 0 && s.escrowRp < effective) return `${fmtSigned(s.escrowRp)} RP davon sind aus deinen Pflicht-Händen.`;
+  if (s.commitmentFulfilled && s.escrowRp > 0 && s.escrowRp < effective) return `${fmtSigned(s.escrowRp)} RP davon kommen vom Tisch.`;
   return null;
 }
 
@@ -208,7 +208,7 @@ export default function CompetitiveSummaryModal({ summary, position, onClose }: 
               <dd className="lc-num">{fmtInt(summary.bankrollAfter)}</dd>
             </div>
             <div>
-              <dt>Pflicht-Hände</dt>
+              <dt>Gespielte Hände</dt>
               <dd>
                 <span className="lc-num">{s.activeHandsPlayed}</span>
                 <span className="lc-num lc-result-hands-of">/{s.requiredActiveHands}</span>
@@ -221,7 +221,7 @@ export default function CompetitiveSummaryModal({ summary, position, onClose }: 
               {fmtSigned(s.escrowForfeited)} RP aus dieser Runde sind verfallen.
             </Note>
           )}
-          {s.severity === 'ranking_warning' && <Note tone="warn" icon="warning">Wiederholte Abbrüche wirken sich direkt auf deinen Platz in der Rangliste aus.</Note>}
+          {s.severity === 'ranking_warning' && <Note tone="warn" icon="warning">Du bist in 24 Stunden mehrmals früh gegangen, deshalb kostet es anderthalbmal so viel.</Note>}
           {lockLeft > 0 && (
             <Note tone="warn" icon="lock">
               Competitive macht für dich noch <span className="num">{fmtClock(lockLeft)}</span> Pause. Casual kannst du sofort spielen.

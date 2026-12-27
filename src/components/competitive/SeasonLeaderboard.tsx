@@ -193,7 +193,7 @@ export default function SeasonLeaderboard({ profile, name, onOpenPlayer, ownNumb
             Hände
           </span>
           <span role="columnheader" className="lc-col-num lc-col-bb">
-            Netto BB
+            Ergebnis BB
           </span>
           <span role="columnheader" className="lc-col-num lc-col-rp">
             RP

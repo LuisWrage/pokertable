@@ -206,7 +206,7 @@ export default function Lobby({ navigate }: Props) {
         {view === 'challenges' && <ChallengesView progress={progress} rp={profile.rp} position={position} onSignIn={guest ? () => setView('konto') : null} />}
         {view === 'rangliste' && <SeasonLeaderboard profile={profile} name={name.trim()} onOpenPlayer={guest || signedIn ? openPlayer : undefined} ownNumbers={signedIn} />}
         {view === 'shop' && (
-          <Suspense fallback={<section className="lc-sheet"><Loader>Das Atelier wird geladen</Loader></section>}>
+          <Suspense fallback={<section className="lc-sheet"><Loader>Das Atelier macht gerade auf</Loader></section>}>
             <CosmeticShopView owned={progress?.keepsakes ?? NOTHING} />
           </Suspense>
         )}
@@ -221,7 +221,7 @@ export default function Lobby({ navigate }: Props) {
             className="lc-dock"
             qa="competitive-gate"
             title="Für Competitive brauchst du ein Konto"
-            text="Melde dich an, dann gehören deine Ranking Points zu dir und nicht zu diesem Gerät. Casual spielst du weiter ohne Konto."
+            text="Hier spielst du um Ranking Points, kurz RP, und um deine Liga. Mit einem Konto gehören sie dir auf jedem Gerät. Casual geht weiter ohne."
           />
         )}
         <div className="lc-menu" hidden={view !== 'competitive' || gated}>
