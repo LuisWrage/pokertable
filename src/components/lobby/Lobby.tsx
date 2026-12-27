@@ -201,6 +201,7 @@ export default function Lobby({ navigate }: Props) {
           onCommitName={onCommitName}
           editRequest={nameEditRequest}
           lockedView={guest ? 'competitive' : null}
+          waiting={account.status === 'loading'}
           accountLabel={ACCOUNT_LABEL[account.status] ?? null}
           friends={friendsMark}
         />

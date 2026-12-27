@@ -68,7 +68,7 @@ describe('flat navigation', () => {
     for (const v of LOBBY_VIEWS) {
       const html = topBar(v.id);
       expect(count(html, 'aria-current="page"')).toBe(1);
-      expect(html).toMatch(new RegExp(`aria-current="page"[^>]*><span class="lc-nav-word">${v.label}<`));
+      expect(html).toMatch(new RegExp(`aria-current="page"[^>]*><span class="ui-stone"></span><span class="ui-cell-label">${v.label}<`));
       expect(count(html, 'class="lc-nav-item')).toBe(LOBBY_VIEWS.length);
       expect(html).not.toContain('role="tablist"');
     }
@@ -121,10 +121,10 @@ describe('inline player name', () => {
     expect(html).toMatch(/<button[^>]*data-qa="name"[^>]*>Luis<\/button>/);
   });
 
-  it('turns into one underlined inline edit while editing', () => {
+  it('turns into one field while editing', () => {
     const html = topBar('competitive', { initialEditing: true });
     expect(count(html, '<input')).toBe(1);
-    expect(html).toContain('class="lc-name-edit"');
+    expect(html).toContain('class="lc-name-edit ui-field"');
     expect(html).toContain(`maxLength="${MAX_PLAYER_NAME}"`);
     expect(html).not.toContain('data-qa="name"');
   });
@@ -364,7 +364,7 @@ describe('corner HUD', () => {
     expect(html).toMatch(/data-qa="bankroll">5\.000<\/span><span class="lc-qty-unit">Chips</);
     expect(html).toMatch(/>46<\/span><span class="lc-qty-unit">RP</);
     for (const t of monoTexts(html)) expect(t, t).not.toMatch(/RP|Chips|Coins|\s/);
-    expect(html).toContain('width="22" height="22" alt="Bronze"');
+    expect(html).toContain('width="28" height="28" alt="Bronze"');
   });
 
   it('shows a guest neither RP nor a league, and no number without its unit', () => {
@@ -372,6 +372,14 @@ describe('corner HUD', () => {
     expect(html).not.toContain('>RP<');
     expect(html).not.toContain('alt="Bronze"');
     expect(monoTexts(html)).toEqual(['4.940']);
+    expect(html).toContain('>Gast<');
+  });
+
+  it('keeps the places of friends, RP and account while nobody knows who is there', () => {
+    const html = topBar('casual', { waiting: true });
+    expect(count(html, 'class="lc-top-wait')).toBe(2);
+    expect(html).not.toContain('>RP<');
+    expect(html).not.toContain('>Gast<');
   });
 });
 

@@ -86,7 +86,7 @@ describe('Competitive without an account', () => {
       createElement(LobbyTopBar, { view: 'casual', onNavigate: () => undefined, bankroll: 0, rank: getRank('bronze'), rp: 0, name: 'Luis', onCommitName: () => undefined, lockedView }),
     );
   it('is greyed out with a lock and still opens', () => {
-    expect(nav('competitive')).toMatch(/lc-nav-item is-locked"[^>]*data-qa="mode-competitive"/);
+    expect(nav('competitive')).toMatch(/lc-nav-item is-locked[^"]*"[^>]*data-qa="mode-competitive"/);
     expect(nav('competitive')).not.toMatch(/disabled/);
     expect(nav(null)).not.toContain('is-locked');
   });

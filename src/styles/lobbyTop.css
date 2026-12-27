@@ -1,6 +1,6 @@
-/* The top line of the lobby: tabs, chips and RP, account. */
+/* The head of the lobby, above every view: mark, the five destinations, friends, chips, name with RP, account. On a phone
+   two lines, with more room one. It lies on the floor without a box; what can be pressed has thickness. */
 
-/* ============================================================================ corner HUD (top) */
 .lc-top-wrap {
   container: lobby-top / inline-size;
   position: absolute;
@@ -8,120 +8,112 @@
   left: 0;
   right: 0;
   z-index: var(--layer-top);
-  padding: env(safe-area-inset-top, 0px) max(var(--lobby-edge), env(safe-area-inset-right, 0px)) 0 max(var(--lobby-edge), env(safe-area-inset-left, 0px));
+  padding: calc(var(--space-3) + env(safe-area-inset-top, 0px)) max(var(--page-x), env(safe-area-inset-right, 0px)) 0 max(var(--page-x), env(safe-area-inset-left, 0px));
 }
 .lc-top {
+  --mark: 40px;
   display: grid;
-  grid-template-columns: minmax(max-content, 1fr) auto minmax(max-content, 1fr);
-  column-gap: clamp(16px, 2.8vw, 40px);
+  grid-template: 'brand status' auto 'nav nav' auto / auto minmax(0, 1fr);
   align-items: center;
-  height: 64px;
+  gap: var(--space-3);
 }
-.lc-brand { display: flex; align-items: center; gap: 10px; min-width: 0; }
-.lc-brand-mark { display: block; flex: none; }
-.lc-brand-name { font-size: var(--text-16); font-weight: 700; letter-spacing: -0.02em; color: var(--washi-ivory); white-space: nowrap; }
+.lc-brand { grid-area: brand; display: flex; align-items: center; gap: var(--space-3); }
+.lc-brand-mark { display: block; flex: none; width: var(--mark); height: var(--mark); }
+.lc-brand-name { display: none; color: var(--text); font-family: var(--font-display); font-size: var(--text-20); font-weight: var(--weight-display); line-height: var(--leading-flat); letter-spacing: var(--tracking-display); white-space: nowrap; }
+.lc-nav { grid-area: nav; min-width: 0; }
+/* Needs an account first: quieter, with a lock behind the word. It still opens and says what is missing. */
+.lc-nav-item.is-locked:not(.is-chosen) { color: var(--text-off); }
 
-.lc-nav { display: flex; align-items: center; gap: clamp(22px, 3vw, 44px); }
-.lc-nav-item {
-  padding: 10px 0;
-  background: none;
-  border: 0;
-  border-radius: 0;
-  color: color-mix(in srgb, var(--washi-bright) 58%, transparent);
-  font-size: var(--text-14);
-  font-weight: 600;
-  letter-spacing: 0;
-  cursor: pointer;
-  transition: color var(--dur-base) ease;
-}
-.lc-nav-item:hover { color: color-mix(in srgb, var(--washi-bright) 88%, transparent); }
-.lc-nav-item.is-active { color: var(--washi-bright); }
-/* The only active marker: one precise 2px washi stroke directly under the word. */
-.lc-nav-word { position: relative; display: block; padding-bottom: 7px; }
-.lc-nav-word::after {
-  content: '';
-  position: absolute;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  height: 2px;
-  background: var(--lc-washi);
-  transform: scaleX(0);
-  transform-origin: left center;
-  transition: transform var(--dur-slow) var(--lc-ease);
-}
-.lc-nav-item.is-active .lc-nav-word::after { transform: scaleX(1); }
-.lc-nav-item .lc-nav-word { translate: 0 3.5px; }
-/* Needs an account first: greyed out, with a lock after the word. It still opens and says what is missing. */
-.lc-nav-item.is-locked { display: inline-flex; align-items: center; gap: 5px; color: color-mix(in srgb, var(--washi-bright) 42%, transparent); }
-.lc-nav-item.is-locked:hover,
-.lc-nav-item.is-locked.is-active { color: color-mix(in srgb, var(--washi-bright) 60%, transparent); }
-
-/* Where the line gets tight the player's own name gives way, nothing else. */
-.lc-status { display: flex; align-items: center; justify-content: flex-end; gap: clamp(14px, 1.8vw, 24px); min-width: 0; }
+/* The own things. Where the line gets tight the name gives way, nothing else. */
+.lc-status { grid-area: status; display: flex; align-items: center; justify-content: flex-end; gap: var(--space-3); min-width: 0; }
 .lc-status > * { flex: none; }
-.lc-bankroll .lc-num { font-size: var(--text-14); font-weight: 500; color: var(--washi-bright); }
-.lc-bankroll .lc-qty-unit { font-size: var(--text-11); font-weight: 500; color: var(--ink-muted); }
-.lc-status > .lc-identity { flex: 0 1 auto; display: inline-flex; align-items: center; gap: 8px; min-width: 0; }
-.lc-identity > * { flex: none; }
-.lc-identity-rank { display: block; flex: none; }
-.lc-identity > .lc-name {
-  flex: 0 1 auto;
-  min-width: 4ch;
-  max-width: 16ch;
+.lc-status .ui-btn { --pad: var(--space-3); }
+/* The page behind this key is open: it wears the colour of what is chosen. */
+.lc-status .ui-btn[aria-current='page'] { --face: var(--stone); --face-hover: var(--stone); --edge: var(--stone-edge); --on: var(--ink); }
+
+/* A number or a name, and below it what it is */
+.lc-bankroll,
+.lc-identity { display: grid; row-gap: var(--space-1); line-height: var(--leading-flat); }
+.lc-bankroll.lc-qty { justify-items: end; row-gap: var(--space-1); }
+.lc-bankroll .lc-num,
+.lc-name { color: var(--text); font-size: var(--text-15); font-weight: var(--weight-key); line-height: var(--leading-flat); }
+.lc-bankroll .lc-qty-unit,
+.lc-identity-rp,
+.lc-identity-guest { color: var(--text-soft); font-size: var(--text-13); font-weight: var(--weight-text); }
+.lc-identity-rp .lc-num { font-weight: inherit; }
+.lc-identity-rp .lc-qty-unit { font-size: inherit; }
+
+.lc-status > .lc-identity { position: relative; flex: 0 1 auto; grid-template-columns: auto minmax(0, 1fr); align-content: center; justify-items: start; min-width: var(--tap); min-height: var(--tap); }
+.lc-identity-rank { display: none; grid-row: 1 / span 2; width: 28px; height: 28px; margin-right: var(--space-2); }
+.lc-identity > :not(.lc-identity-rank) { grid-column: 2; }
+.lc-identity > .lc-name-edit { grid-row: 1 / span 2; }
+.lc-name {
+  max-width: 100%;
+  margin: 0;
+  /* Room for the tails of g and y inside the box that cuts long names */
+  padding: 0 0 var(--space-half);
+  margin-bottom: calc(-1 * var(--space-half));
   overflow: hidden;
-  padding: 1px 0;
-  background: none;
   border: 0;
-  border-bottom: 1px solid transparent;
-  border-radius: 0;
-  color: var(--washi-bright);
-  font-size: var(--text-14);
-  font-weight: 600;
+  background: none;
+  font-family: var(--font-ui);
+  text-align: left;
   text-overflow: ellipsis;
   white-space: nowrap;
-  cursor: text;
-  transition: border-color var(--dur-base) ease;
+  cursor: pointer;
 }
-.lc-name:hover { border-bottom-color: var(--ivory-36); }
-.lc-name.is-empty { color: var(--ink-muted); }
-/* The name becomes editable in place: same type, one underline, no box. */
-.lc-name-edit {
-  min-width: 0;
-  padding: 1px 0;
-  background: none;
-  border: 0;
-  border-bottom: 1px solid var(--lc-line);
-  border-radius: 0;
-  color: var(--washi-bright);
-  font-family: var(--font-ui);
-  font-size: var(--text-14);
-  font-weight: 600;
-  outline: none;
-}
-.lc-name-edit::placeholder { color: var(--ink-muted); font-weight: 500; }
-.lc-identity-rp { color: var(--ink-muted); }
-.lc-identity-rp .lc-num { font-size: var(--text-12); }
-.lc-identity-rp .lc-qty-unit { font-size: var(--text-11); }
+/* The whole block is what one hits: league, name and RP. */
+.lc-name::after { content: ''; position: absolute; inset: 0 calc(-1 * var(--space-1)); border-radius: var(--radius-stone); }
+.lc-name:focus-visible { outline: 0; }
+.lc-name:focus-visible::after { outline: 3px solid var(--focus); outline-offset: 0; }
+.lc-name:is(:hover, .is-empty) { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 0.2em; }
+.lc-identity .ui-ghost { width: 6ch; }
 
-@media (max-width: 1280px) {
-  .lc-top { grid-template-columns: max-content minmax(max-content, 1fr) minmax(0, max-content); }
-  .lc-nav { justify-self: center; }
+/* While the name is typed its field takes the line; what would lead away steps aside. */
+.lc-name-edit { width: min(240px, 100%); }
+.lc-top.is-editing .lc-identity { flex: 1 1 240px; max-width: 240px; }
+
+/* Friends: somebody waits for an answer, or how many are around */
+.lc-top-friends .ui-btn-label { display: flex; align-items: center; gap: var(--space-2); }
+.lc-top-friends .ui-btn-label > :not(.lc-top-friends-dot) { display: none; }
+.lc-top-friends .ui-btn-lid { width: var(--key-m); padding: 0; gap: 0; }
+.lc-top-friends-dot { position: absolute; top: calc(-1 * var(--space-1)); right: calc(-1 * var(--space-1)); width: 16px; height: 16px; border: 3px solid var(--ground); border-radius: 50%; background: var(--good); }
+.lc-top-friends-dot.is-waiting { background: var(--bad-face-hover); }
+/* The places of friends and account while nobody knows yet who is there */
+.lc-top-wait { height: calc(var(--key-m) + var(--thick-side)); }
+.lc-top-wait.is-friends { width: var(--key-m); }
+.lc-top-wait.is-account { width: 72px; }
+
+@container lobby-top (max-width: 359px) {
+  /* The mark leaves as a whole: the number and the name keep their units. */
+  .lc-top { grid-template: 'status' auto 'nav' auto / minmax(0, 1fr); }
+  .lc-brand { display: none; }
+  .lc-status { justify-content: space-between; gap: var(--space-2); }
+  .lc-status .ui-btn { --pad: var(--space-2); }
 }
-@media (min-width: 901px) and (max-width: 1100px) {
+@container lobby-top (max-width: 639px) {
+  .lc-top.is-editing :is(.lc-top-friends, .lc-top-account) { display: none; }
+}
+@container lobby-top (min-width: 560px) {
+  .lc-status { gap: var(--space-4); }
+  .lc-identity-rank { display: block; }
+}
+@container lobby-top (min-width: 640px) {
+  .lc-top-friends .ui-btn-lid { width: auto; padding: 0 var(--pad); gap: var(--space-2); }
+  .lc-top-friends .ui-btn-label > .lc-top-friends-word,
+  .lc-top-friends .ui-btn-label > .lc-top-friends-count { display: inline; }
+  .lc-top-friends-dot:not(.is-waiting) { display: none; }
+  .lc-top-wait.is-friends { width: 116px; }
+  .lc-brand-name { display: block; }
+}
+
+/* One line: the destinations stand between the mark and the own things. */
+@container lobby-top (min-width: 940px) {
+  .lc-top { grid-template: 'brand nav status' auto / minmax(max-content, 1fr) minmax(400px, 528px) minmax(max-content, 1fr); column-gap: var(--space-5); }
+  .lc-status .lc-identity { max-width: 190px; }
   .lc-brand-name { display: none; }
 }
-@media (max-width: 900px) {
-  .lc-top {
-    grid-template-columns: auto minmax(0, 1fr);
-    grid-template-rows: 50px 40px;
-    height: auto;
-  }
-  .lc-nav { grid-row: 2; grid-column: 1 / -1; justify-self: stretch; justify-content: space-between; gap: 8px; }
-  .lc-nav-item { padding: 8px 4px; }
-  .lc-status { gap: 12px; }
-}
-/* An iPhone zooms into any field below 16px and the page stays zoomed. */
-@media (pointer: coarse), (max-width: 900px) {
-  .lc-name-edit { font-size: var(--text-16); }
+@container lobby-top (min-width: 1240px) {
+  .lc-brand-name { display: block; }
+  .lc-top { column-gap: var(--space-6); }
 }

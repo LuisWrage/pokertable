@@ -29,7 +29,7 @@ const TABLE_FILES = new Set(['cards.css', 'cosmetics.css', 'handStatus.css', 'la
  * tidies a file writes the new number here, and at 0 takes the line out. A line that is taken out prints what is left.
  */
 const TO_DO: Record<string, number> = {
-  'account.css': 21,
+  'account.css': 15,
   'challenges.css': 35,
   'competitive.css': 7,
   'cosmetics.css': 28,
@@ -38,9 +38,8 @@ const TO_DO: Record<string, number> = {
   'evening.css': 41,
   'lobbyCraft.css': 17,
   'lobbyMenu.css': 52,
-  'lobbyPhone.css': 51,
+  'lobbyPhone.css': 45,
   'lobbyReading.css': 41,
-  'lobbyTop.css': 18,
   'replay.css': 32,
   'social.css': 80,
   'suitChoice.css': 5,
