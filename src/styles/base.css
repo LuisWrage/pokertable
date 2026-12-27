@@ -50,6 +50,16 @@
    At the table it is the floor that the player wears (useWornFloor). */
 :root { --floor: var(--ground) var(--kyoto-floor, url('/assets/raster/floor-petrol.webp')) center / cover; }
 
+/* From one view to the next (utils/blendViews.ts): the floor stands still, what stood on it goes, then the next comes.
+   Presses already meet the next view. */
+::view-transition { background: var(--floor); pointer-events: none; }
+::view-transition-old(root),
+::view-transition-new(root) { mix-blend-mode: normal; }
+::view-transition-old(root) { animation: view-out var(--dur-leave) var(--ease-in) both; }
+::view-transition-new(root) { animation: view-in var(--dur-enter) var(--dur-leave) var(--ease-out) both; }
+@keyframes view-out { to { opacity: 0; } }
+@keyframes view-in { from { opacity: 0; } }
+
 /* ---------- Base ---------- */
 *, *::before, *::after { box-sizing: border-box; }
 html, body, #root { margin: 0; min-height: 100%; }

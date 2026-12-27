@@ -23,6 +23,7 @@ import AdminDrawer from '../drawers/AdminDrawer';
 import LedgerDrawer from '../drawers/LedgerDrawer';
 import type { Navigate } from '../../hooks/useRoute';
 import { recordRecentRoom } from '../../utils/recentRooms';
+import { blendViews } from '../../utils/blendViews';
 import { fmtAmount } from '../../../shared/utils/format';
 import TableStage from '../table/TableStage';
 import { computeActionOptions } from '../common/game';
@@ -253,9 +254,11 @@ export default function RoomShell({ roomCode, inviteKey, navigate }: Props) {
   const exitToLobby = useCallback(() => {
     if (state) recordRecentRoom(inviteCode, `${state.config.smallBlind} / ${state.config.bigBlind} · ${state.config.maxSeats} Plätze`);
     else recordRecentRoom(inviteCode);
-    setLedgerOpen(false);
-    conn.disconnect();
-    navigate('/');
+    blendViews(() => {
+      setLedgerOpen(false);
+      conn.disconnect();
+      navigate('/');
+    });
   }, [state, inviteCode, conn, navigate]);
   // A private round ends with a look back, wherever somebody leaves it.
   const evening = useEvening(conn, navigate, exitToLobby);
@@ -454,7 +457,7 @@ export default function RoomShell({ roomCode, inviteKey, navigate }: Props) {
   const nextTableOnItsWay = useSwipeArrival(roomCode, state, !!conn.fatal || !!conn.passwordPrompt);
   if (!state && nextTableOnItsWay) return null;
   if (!state) {
-    const toLobby = () => navigate('/');
+    const toLobby = () => blendViews(() => navigate('/'));
     if (conn.fatal && !conn.passwordPrompt) return <TableGate roomCode={roomCode} fatal={conn.fatal} onRetry={conn.retry} onLobby={toLobby} />;
     return (
       <LoadingTable
