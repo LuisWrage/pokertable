@@ -64,7 +64,7 @@ export const SHARED_ID = 'QAHAND23456789ABCDEF';
 export class MockRoom {
   /**
    * @param {{ seats?: number, sb?: number, bb?: number, stack?: number, timer?: number, decks?: string[][],
-   *   three?: boolean, names?: string[], timings?: object, frozen?: boolean, seed?: number, patch?: (state: any) => any }} o
+   *   three?: boolean, twice?: boolean, names?: string[], timings?: object, frozen?: boolean, seed?: number, patch?: (state: any) => any }} o
    */
   constructor(o = {}) {
     this.o = { seats: 6, sb: 5, bb: 10, stack: 1000, timer: 60, decks: [], names: NPC_NAMES, frozen: true, ...o };
@@ -112,6 +112,7 @@ export class MockRoom {
       smallBlind: this.o.sb, bigBlind: this.o.bb, startingStack: this.o.stack, turnTimerSec: this.o.timer, maxSeats: this.o.seats,
       fillEmptySeatsWithBots: !!this.o.bots,
       ...(this.o.three ? { visibility: 'public', inviteKey: INVITE_KEY, threeCardRule: true } : {}),
+      ...(this.o.twice ? { runTwice: true } : {}),
     });
     return this;
   }
@@ -185,6 +186,14 @@ export class MockRoom {
     });
   }
 
+  /** The page's own seat acts, without a tap on the page. */
+  async heroAct(action, amount) {
+    const st = this.state();
+    await this.table.handleMessage(this.pageConnId, {
+      type: 'game:action', handId: st.handId, actionSeq: st.actionSeq, action, ...(amount !== undefined ? { amount } : {}),
+    });
+  }
+
   /** An opponent sends a sticker. */
   async npcSay(seatIndex, emojiId) {
     await this.table.handleMessage(`npc-${seatIndex}`, { type: 'emoji:send', emojiId });
@@ -212,15 +221,32 @@ export class MockRoom {
     return this.state();
   }
 
-  /** Everybody moves all-in, the page's own seat too; the board then runs out. */
-  async shoveAll() {
-    for (let k = 0; k < 2 * this.o.seats && this.state().activeSeatIndex !== null; k++) {
+  /** Plays on for every seat, the page's own too, until `until(state)` holds or nobody is left to act. `policy` as in `runTo`. */
+  async play(policy = defaultPolicy, until = () => false, max = 120) {
+    for (let k = 0; k < max; k++) {
       const st = this.state();
-      const seat = st.seats[st.activeSeatIndex];
-      const action = st.currentHighBet >= seat.stack + seat.currentBet ? 'call' : 'allin';
-      if (seat.seatIndex === 0) await this.table.handleMessage(this.pageConnId, { type: 'game:action', handId: st.handId, actionSeq: st.actionSeq, action });
-      else await this.npcAct(seat.seatIndex, action);
+      const a = st.activeSeatIndex;
+      if (a === null || until(st)) return st;
+      const [action, amount] = policy(st, st.seats[a]);
+      if (this.npc.has(`npc-${a}`)) await this.npcAct(a, action, amount);
+      else await this.heroAct(action, amount);
     }
+    return this.state();
+  }
+
+  /** Everybody moves all-in, the page's own seat too; the board then runs out, unless `until(state)` stops it before. */
+  async shoveAll(until) {
+    return this.play((st, seat) => [st.currentHighBet >= seat.stack + seat.currentBet ? 'call' : 'allin'], until, 2 * this.o.seats);
+  }
+
+  /** From now on the running turn has `seconds` left, however long the picture takes: the clock of the room is frozen. */
+  holdTurnClock(seconds) {
+    const { patch } = this;
+    this.patch = (st) => {
+      const shown = patch ? patch(st) : st;
+      return { ...shown, turnDeadlineTs: shown.turnDeadlineTs === null ? null : this.clock + seconds * 1000 };
+    };
+    this.resend();
   }
 
   /** Send the page its last table state again, through the current `patch` (a state change under the finger). */
@@ -286,6 +312,12 @@ export async function openPage(browser, { w, h, touch = w <= 1024 && h <= 1024 ?
 export async function settle(page, ms = 500) {
   await page.evaluate(() => document.fonts.ready);
   await page.waitForTimeout(ms);
+}
+
+/** Waits until every movement that ends has ended, at most `atMost` ms. What turns or blinks forever does not count. */
+export async function atRest(page, atMost = 3000) {
+  const still = () => document.getAnimations().every((a) => a.playState !== 'running' || a.effect?.getComputedTiming().endTime === Infinity);
+  await page.waitForFunction(still, null, { timeout: atMost, polling: 50 }).catch(() => {});
 }
 
 export function shot(page, name) {
