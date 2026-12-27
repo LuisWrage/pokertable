@@ -21,7 +21,7 @@
 .act-keys .ui-btn-lid { animation: act-rise var(--dur-release) var(--ease-spring) backwards; }
 .act-time,
 :is(.kyoto-action-dock, .kyoto-col) .bet-size { animation: act-in var(--dur-enter) var(--ease-out) backwards; }
-.act-pre > .ui-toggle { animation: act-show var(--dur-enter) var(--ease-out) backwards; }
+.act-pre { animation: act-show var(--dur-enter) var(--ease-out) backwards; }
 @keyframes act-rise { from { transform: translateY(var(--thick)); } }
 @keyframes act-in { from { opacity: 0; transform: translateY(var(--space-2)); } }
 @keyframes act-show { from { opacity: 0; } }
@@ -84,14 +84,15 @@
   .kyoto-presets .bet-picks { flex-basis: 100%; }
 }
 
-/* ---------- Before the own turn: two flat switches in the columns of Fold and Check / Call, Raise stays empty ----------
-   Exactly as large as the buttons that will stand there: a press at the change of the turn never meets the opposite. */
-.act-pre { display: grid; grid-auto-flow: column; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-2); }
+/* ---------- Before the own turn: one flat plate as large as the three buttons that will rise out of it ----------
+   The two switches lie in it on the places of Fold and Check / Call, that of Raise stays empty: a press at the change of
+   the turn never meets the opposite. */
+.act-pre { display: grid; grid-auto-flow: column; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-2); border-radius: var(--radius-key); background: var(--quiet); }
 .act-pre .ui-toggle { min-height: calc(var(--key-l) + var(--thick-main)); padding-inline: var(--space-2); text-wrap: balance; }
 .kyoto-pre { position: fixed; right: var(--hud-edge-x); bottom: var(--hud-edge-bottom); z-index: var(--layer-console); width: var(--bar-w); pointer-events: none; }
 .kyoto-pre > * { pointer-events: auto; }
 .act-whisper { margin: 0; color: var(--text-soft); font-size: var(--text-15); font-weight: var(--weight-text); text-align: center; }
-.act-pre.act-whisper { display: block; }
+.act-pre.act-whisper { display: block; background: none; }
 
 /* ---------- The last seconds of the own turn: half a minute more ---------- */
 .more-time { position: absolute; right: 0; bottom: calc(100% + var(--space-2)); font-variant-numeric: tabular-nums; animation: act-in var(--dur-enter) var(--ease-out) backwards; }
@@ -113,7 +114,7 @@
   .act-keys .ui-btn-lid { animation: none; }
   .act-time,
   :is(.kyoto-action-dock, .kyoto-col) .bet-size,
-  .act-pre > .ui-toggle,
+  .act-pre,
   .more-time { animation: act-show var(--dur-calm) linear backwards; }
   .kyoto-stage-bar-btn { transition: none; }
 }
