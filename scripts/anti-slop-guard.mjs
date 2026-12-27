@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Deterministic Claude Code PostToolUse Hook — Kyoto Indigo Anti-Slop Guard
+ * Deterministic Claude Code PostToolUse hook: catches what DESIGN.md rules out
  * Exit 0 = clean | Exit 2 = BLOCKS Claude and forces immediate fix with stderr diagnostics.
  */
 import fs from 'node:fs';
@@ -42,17 +42,17 @@ const RULES = [
   {
     name: 'No Glassmorphism Blur',
     regex: /backdrop-filter|backdrop-blur/i,
-    hint: 'Kyoto Indigo uses matte charcoal (#14161B) + 1px hairline, NEVER backdrop-blur.',
+    hint: 'No glass (DESIGN.md, 1). A dialog darkens the floor with --scrim.',
   },
   {
-    name: 'No Old Salon Gold/Brass/Green Hexes',
+    name: 'No Casino Gold Or Felt Green',
     regex: /#(C9A65E|F0D693|E8C36A|C8A96A|1F5B3F|24573D|7D5234|483226|5B3822)\b/i,
-    hint: 'Use Kyoto tokens from design-tokens.css (--wood-hinoki #D2C2AC, --felt-indigo #1D2B3E, --accent-vermilion #B83B2A).',
+    hint: 'Use the tokens from design-tokens.css (DESIGN.md, 3).',
   },
   {
     name: 'No Native OS Unicode Emojis in UI',
     regex: /[😀😁😂🤣😅😎🤔🔥👏💀🧂❤♠♣♦]/u,
-    hint: 'Render Washi Sumi WebP stickers (/assets/emojis/*.webp) or SVG suit assets — never native OS emojis.',
+    hint: 'Use Icon from src/components/ui or the sticker pictures (/assets/emojis/*.webp), never native emojis.',
   },
   {
     name: 'No Full-Width "Nicht am Zug" Footer Bar',
@@ -62,7 +62,7 @@ const RULES = [
   {
     name: 'No Dashed Turn-Ring Regression',
     regex: /turn-ring\.svg/i,
-    hint: 'Use a flush 2.2px SVG stroke-dashoffset progress arc (.kyoto-turn-svg) hugging the Hinoki stool rim.',
+    hint: 'The clock is one arc around the rim (TurnTimerRing).',
   },
   {
     name: 'No Google Fonts CDN',
@@ -74,7 +74,7 @@ const RULES = [
     name: 'No CLI Bracket Labels',
     files: /\.(tsx|jsx)$/,
     regex: /\[\s*(CASUAL|COMPETITIVE)\b|\[\s+[A-ZÄÖÜ]{3,}[A-ZÄÖÜ0-9 ·.-]*\s+\]/,
-    hint: 'No terminal-style "[ CASUAL ]" labels. Write plain sentence-case German in DM Sans.',
+    hint: 'No terminal-style "[ CASUAL ]" labels. Write plain sentence-case German.',
   },
   {
     name: 'No Teaser For Things That Do Not Exist',
@@ -101,7 +101,7 @@ lines.forEach((line, idx) => {
 });
 
 if (violations.length > 0) {
-  console.error('KYOTO ANTI-SLOP GUARD BLOCKED THIS EDIT:\n' + violations.join('\n'));
+  console.error('DESIGN GUARD BLOCKED THIS EDIT:\n' + violations.join('\n'));
   process.exit(2); // Official Claude Code blocking exit code
 }
 

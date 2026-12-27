@@ -5,9 +5,10 @@ https://pokertable.pokertable.workers.dev. The owner, luis, does not program: ex
 questions yourself, and ask only where money, law, deleting data or his own decisions are touched.
 
 ## What wins when two things disagree
-1. Dated decisions by luis in `.claude/rules/kyoto-visual-lock.md`.
-2. `.claude/rules/poker-engine-invariants.md`: what the server must never do.
-3. The code. When a document says something else, correct the document.
+1. `DESIGN.md`: how everything looks, reads and moves. The only truth about the interface.
+2. Dated decisions by luis in `.claude/rules/table-behaviour.md`: where things lie, what they do, in what order.
+3. `.claude/rules/poker-engine-invariants.md`: what the server must never do.
+4. The code. When a document says something else, correct the document.
 
 `docs/ARCHITEKTUR.md` explains how the parts fit together. `docs/audit/AUDIT.md` holds the known weak spots and the
 one list of questions still open for luis, `AUDIT-2.md` the second round. `docs/archiv/` is history: never take a rule from there.
@@ -28,6 +29,8 @@ one list of questions still open for luis, `AUDIT-2.md` the second round. `docs/
 - Look at pictures before and after a visual change, on a phone upright, a phone on its side and a desktop.
 - Fix the cause where it arises. No correction layers, no `!important`, no timer as a patch, no special case for one
   screen size. A rule for a thing belongs into the file of that thing.
+- One component per job, from `src/components/ui/`. Colours, spacing, corners, type and durations only as tokens from
+  `src/styles/design-tokens.css`. All components in all states: `/preview/bausteine.html` while `npm run dev` runs.
 - Tests and files are named after what they contain. Comments explain what is, not what used to be broken.
 - Never edit generated files: `src/config/seat-layouts.json` (`scripts/compute-zone-anchors.ts`, then
   `scripts/compute-show-landing.mjs`), the phone table pictures (`scripts/build-portrait-table.py`),

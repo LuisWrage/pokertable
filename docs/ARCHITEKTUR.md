@@ -305,5 +305,5 @@ Die Farben der Oberfläche, Ecken, Schriftgrößen, die üblichen Schatten und Z
 in `src/styles/design-tokens.css`; ein durchsichtiger Anteil einer Farbe wird aus ihrem Namen gemischt (`color-mix`). Was auf dem
 Tisch über wem liegt, steht in einer Liste in `table.css`. Was nur zu einem gezeichneten Stück gehört (Licht auf einer Karte, der Flug einer
 Tomate), steht bei diesem Stück. `src/styles/index.css` legt die Reihenfolge der Dateien fest. Wie es aussehen soll, steht nach Themen sortiert in
-`.claude/rules/kyoto-visual-lock.md`. Wo Karten, Chips und Hocker liegen, rechnen Skripte aus (`scripts/compute-zone-anchors.ts`,
+`DESIGN.md` (Aussehen) und `.claude/rules/table-behaviour.md` (Plätze und Verhalten). Wo Karten, Chips und Hocker liegen, rechnen Skripte aus (`scripts/compute-zone-anchors.ts`,
 `scripts/build-portrait-table.py`); diese Zahlen und Bilder werden nie von Hand geändert.
