@@ -397,7 +397,7 @@ export default function RoomShell({ roomCode, inviteKey, navigate }: Props) {
     </AnimatePresence>
   );
 
-  /** What stands beside the own stool, in the dock or in the column once a hand is over. */
+  /** What stands in the place of the action buttons once a hand is over. */
   const offersShare = !!me && sharing.offers(state);
   const afterHand = (
     <div className="after-hand">
@@ -634,7 +634,6 @@ export default function RoomShell({ roomCode, inviteKey, navigate }: Props) {
         onStickerPick={stickers.send}
         stickerCooling={stickers.cooling}
         overlay={overlay}
-        heroOverlay={column ? undefined : afterHand}
         heroCaption={heroBar}
         heroStagingBar={<StagingBar onlyClear={flat} />}
         threeCards={threeCards}
@@ -680,7 +679,7 @@ export default function RoomShell({ roomCode, inviteKey, navigate }: Props) {
       {choosesTwice(state, me) && <TwiceChoice state={state} send={send} place={column ? 'column' : 'console'} />}
       {column && discardNote && <div className="kyoto-col-note">{discardNote}</div>}
       {me && !busted && !state.twiceOffer && <ActionConsole state={state} me={me} showBB={showBB} column={column} onMoreTime={moreTime} />}
-      {column && <div className="kyoto-col-reveal">{afterHand}</div>}
+      <div className={column ? 'kyoto-col-reveal' : 'kyoto-dock-reveal'}>{afterHand}</div>
       {!flat && <ChipLeaderboard state={state} mySeatIndex={mySeatIndex} showBB={showBB} />}
       {flat && (
         <MobileRankingSheet open={rankingOpen} onClose={() => setRankingOpen(false)} state={state} mySeatIndex={mySeatIndex} showBB={showBB} sheet={false} />

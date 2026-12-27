@@ -19,7 +19,7 @@ const results = await Promise.all(sizes.map(async (size) => {
   const touches = seats.some((s) => box.x < s.right && s.left < box.x + box.width && box.y < s.bottom && s.top < box.y + box.height);
   await button.click();
   await page.waitForTimeout(400);
-  const seconds = Number(/(\d+)\s?s/.exec(await page.locator('[data-qa="seat"].is-hero').innerText())?.[1]);
+  const seconds = Number(await page.locator('[data-qa="seat"].is-hero .kyoto-seat-secs').innerText());
   const ok = !touches && !problems.length && seconds > 30 && (await button.count()) === 0;
   console.log(`${ok ? 'ok  ' : 'FAIL'} ${size}: ${seconds} s left${touches ? ', touches a stool' : ''} ${problems.slice(0, 2).map((p) => JSON.stringify(p)).join(' ')}`);
   return ok;

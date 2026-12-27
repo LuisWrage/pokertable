@@ -29,12 +29,12 @@ body:has(.kyoto-sticker-menu.is-open) .is-mobile-landscape .kyoto-hero-bar { opa
 .kyoto-hand-plate:focus-visible { outline: 3px solid var(--focus); outline-offset: 3px; }
 .kyoto-hand-sep { color: var(--text-soft); }
 
-/* ---------- "Zeigen" after the hand: the cards themselves are the buttons ---------- */
-.kyoto-stage .kyoto-reveal-slot { position: absolute; left: calc(var(--seat-r, 3.7cqw) + max(60px, 4.2cqw)); top: 0; pointer-events: none; }
+/* ---------- "Zeigen" after the hand: the cards themselves are the buttons. They begin where Fold stood. ---------- */
+.kyoto-dock-reveal { position: fixed; right: var(--hud-edge-x); bottom: var(--hud-edge-bottom); z-index: var(--layer-console); width: min(var(--console-w), 100vw - 2 * var(--hud-edge-x)); pointer-events: none; }
 .kyoto-reveal { display: grid; justify-items: start; gap: var(--space-2); pointer-events: auto; }
 .kyoto-reveal-title { color: var(--text-soft); font-family: var(--font-ui); font-size: var(--text-13); font-weight: var(--weight-text); line-height: var(--leading-flat); }
 .kyoto-reveal-row { display: flex; gap: var(--space-2); }
-.kyoto-reveal-btn { --card-h: clamp(36px, 3.9cqw, 60px); }
+.kyoto-reveal-btn { --card-h: clamp(36px, 5.6vh, 60px); }
 .kyoto-reveal-btn.ui-btn { --pad: var(--space-2); --thick: var(--thick-quiet); --lid: calc(var(--card-h) + 2 * var(--space-2)); }
 .kyoto-reveal-btn .ui-btn-label { display: flex; align-items: center; justify-content: center; }
 .kyoto-reveal-card { display: block; height: var(--card-h); width: auto; pointer-events: none; }

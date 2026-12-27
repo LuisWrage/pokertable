@@ -16,7 +16,7 @@
 .hud-room .kyoto-pre,
 .hud-room .kyoto-leaderboard,
 .hud-room .casual-watch,
-.kyoto-stage:not(.is-portrait) .kyoto-reveal,
+.hud-room .kyoto-dock-reveal,
 .hud-room .hud-top-center { zoom: var(--hud-zoom); }
 @media (min-width: 2400px) and (min-height: 1200px) { .hud-room { --hud-zoom: 1.3; } }
 @media (min-width: 3400px) and (min-height: 1700px) { .hud-room { --hud-zoom: 1.8; } }
