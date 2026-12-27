@@ -26,7 +26,7 @@
 
   /* Ink on ivory and yellow. The second ink is --text-soft on ivory. */
   --ink: #1C2348;
-  --ink-off: #5C6184;
+  --ink-off: #5A5F82;
   --ink-face: #29326A;
 
   /* Yellow: "now". One yellow button per view, and the clock of whoever has the turn. */
@@ -36,7 +36,7 @@
 
   /* Meanings. Each one also stands there as a word, a sign or a plus. */
   --good: #86E3AB;
-  --good-on-ivory: #1A7045;
+  --good-on-ivory: #196E44;
   --bad: #FFBDAD;
   --bad-on-ivory: #AE2F1B;
   --bad-face: #C53C27;
@@ -260,7 +260,6 @@
   --surface-0: var(--ground-deep);
   --surface-1: var(--ground-raised);
   --surface-2: var(--ground-raised);
-  --surface-3: var(--ground-raised-hover);
   --indigo: var(--ground-raised);
   --shade: var(--ground-edge);
   --vignette: var(--ground-deep);
@@ -381,7 +380,6 @@
   --surface-0: var(--ivory);
   --surface-1: var(--ivory-sand);
   --surface-2: var(--fill-hover);
-  --surface-3: var(--fill-hover);
   --indigo: var(--ivory-sand);
   --plate: var(--ivory);
   --wash-1: color-mix(in srgb, var(--ink) 4%, transparent);
