@@ -34,6 +34,8 @@
 .friend-row > .ui-row-text:has(> .ui-ghost) { gap: var(--space-2); }
 /* Somebody waits for an answer: the line is handed over on ivory. */
 .friend-row.is-asking { flex-wrap: wrap; padding: var(--space-3); border-radius: var(--radius-key); background: var(--ivory); }
+/* The words stay beside the face; only the answer may go below. */
+.friend-row.is-asking > .ui-row-text { flex: 1 1 0; min-width: 50%; }
 /* One line: a league that finds no room beside the state leaves as a whole. The rim around the letter still shows it. */
 .friend-note { display: flex; flex-wrap: wrap; gap: 0 var(--space-2); max-height: calc(var(--text-13) * var(--leading-text)); overflow: hidden; color: var(--text-soft); font-size: var(--text-13); line-height: var(--leading-text); }
 .friend-note.is-problem { max-height: none; color: var(--mark-bad); font-weight: var(--weight-strong); }
