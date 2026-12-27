@@ -104,7 +104,8 @@
     [data-step='create'] > .lc-step > .lc-set-list { --list-gap: var(--space-1); }
   }
   @container lobby-dock (max-width: 699px) {
-    [data-step='create'] .lc-set-value .ui-cell { font-stretch: var(--narrow); }
+    [data-step='create'] > .lc-step { --set-name: 96px; column-gap: var(--space-4); }
+    [data-step='create'] :is(.lc-set-note, .lc-set-value .ui-cell) { font-stretch: var(--narrow); }
   }
 }
 @media (max-width: 379px) {

@@ -72,7 +72,7 @@
 .lc-today-row { display: flex; align-items: center; gap: var(--space-4); height: var(--line); }
 .lc-today-row:nth-child(n + 2) { display: none; }
 .lc-today-row > .ui-btn { min-width: 116px; }
-.lc-today-text { display: -webkit-box; flex: 1 1 0; min-width: 0; overflow: hidden; line-height: var(--leading-title); -webkit-box-orient: vertical; -webkit-line-clamp: 3; }
+.lc-today-text { display: -webkit-box; flex: 1 1 0; min-width: 0; overflow: hidden; line-height: var(--leading-title); text-wrap: pretty; -webkit-box-orient: vertical; -webkit-line-clamp: 3; }
 /* What it brings has a line of its own, so it is never read as part of the sentence. */
 .lc-today-gain { display: block; color: var(--mark-good); font-weight: var(--weight-strong); }
 @container lobby-dock (min-height: 600px) {
