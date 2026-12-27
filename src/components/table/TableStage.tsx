@@ -19,6 +19,7 @@ import { HandHighlightProvider } from './handHighlightContext';
 import HeroChipBetting from './HeroChipBetting';
 import HeroStickerCircles, { useStickerHoverIntent } from './HeroStickerCircles';
 import { useBetDraft } from '../../hooks/useBetDraft';
+import { useDismiss } from '../../hooks/useDismiss';
 import type { ThreeCardHand } from '../../hooks/useThreeCardHand';
 import ThreeCards from './ThreeCards';
 import HoleCards, { heroThreeStep, HOLE_GEOMETRY, type FoldDrag } from './HoleCards';
@@ -258,24 +259,11 @@ export default function TableStage({
     },
     [stickerHover, emojiMuted],
   );
-  useEffect(() => {
-    if (!stickerOpen) return;
-    const onDown = (e: PointerEvent) => {
-      const t = e.target;
-      if (!(t instanceof Element)) return;
-      if (stickerZoneRef.current?.contains(t) || t.closest('.kyoto-seat.is-hero') || t.closest('.kyoto-sticker-menu')) return;
-      onStickerOpenChange(false);
-    };
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onStickerOpenChange(false);
-    };
-    document.addEventListener('pointerdown', onDown, true);
-    window.addEventListener('keydown', onKey);
-    return () => {
-      document.removeEventListener('pointerdown', onDown, true);
-      window.removeEventListener('keydown', onKey);
-    };
-  }, [stickerOpen, onStickerOpenChange]);
+  useDismiss(
+    stickerOpen,
+    (t) => !!stickerZoneRef.current?.contains(t) || !!t.closest('.kyoto-seat.is-hero, .kyoto-sticker-menu'),
+    () => onStickerOpenChange(false),
+  );
 
   const cqwBox = (p: { x: number; y: number }, w: number, h: number, up = 0) => boxAt(p.x, (p.y * STAGE_H_CQW) / 100 - up, w, h);
   const seated = state.seats.flatMap((s) => {

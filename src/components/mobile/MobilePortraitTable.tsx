@@ -37,6 +37,7 @@ import {
 } from '../../config/mobileSeatAnchors';
 import { useBetDraft } from '../../hooks/useBetDraft';
 import { useReducedMotion } from '../../hooks/useReducedMotion';
+import { useDismiss } from '../../hooks/useDismiss';
 import type { EmojiEvent, TomatoEvent } from '../../hooks/useRoomConnection';
 import { useBoardLead, useSeatActionEvents, type SeatActionEvent } from '../../hooks/useSeatActionEvents';
 import { useTableArt } from '../../hooks/useTableArt';
@@ -205,17 +206,7 @@ export default function MobilePortraitTable({
   // Sticker row: the own stool or the trigger button beside it toggles it; a tap anywhere else (also outside the
   // stage: HUD, dock) closes it without swallowing that tap, and it never picks a sticker on its way out.
   const toggleStickers = useCallback(() => onStickerOpenChange(!stickerOpen), [stickerOpen, onStickerOpenChange]);
-  useEffect(() => {
-    if (!stickerOpen) return;
-    const onDown = (e: PointerEvent) => {
-      const t = e.target;
-      if (!(t instanceof Element)) return;
-      if (t.closest('[data-sticker-zone]')) return;
-      onStickerOpenChange(false);
-    };
-    document.addEventListener('pointerdown', onDown, true);
-    return () => document.removeEventListener('pointerdown', onDown, true);
-  }, [stickerOpen, onStickerOpenChange]);
+  useDismiss(stickerOpen, (t) => !!t.closest('[data-sticker-zone]'), () => onStickerOpenChange(false), { escape: false });
   const submit = betDraft?.submit;
   const onFold = useCallback(() => !!submit?.('fold'), [submit]);
   // ---- own folded pair: remembered above the layout switch (utils/heroMuck.ts) ----

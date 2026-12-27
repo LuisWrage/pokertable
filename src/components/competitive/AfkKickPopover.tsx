@@ -1,6 +1,7 @@
-import { useEffect, useRef } from 'react';
+import { useRef } from 'react';
 import type { PublicSeatState } from '../../../shared/types/protocol';
 import { useNow } from '../../hooks/useNow';
+import { useDismiss } from '../../hooks/useDismiss';
 import Button from '../ui/Button';
 import Window from '../ui/Window';
 
@@ -18,20 +19,7 @@ export default function AfkKickPopover({ seat, myPlayerId, onVote, onClose }: Pr
   const grace = comp?.afkGraceDeadlineAt ?? null;
   const now = useNow(grace !== null);
 
-  useEffect(() => {
-    const onDown = (e: PointerEvent) => {
-      if (ref.current && e.target instanceof Node && !ref.current.contains(e.target)) onClose();
-    };
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose();
-    };
-    document.addEventListener('pointerdown', onDown, true);
-    window.addEventListener('keydown', onKey);
-    return () => {
-      document.removeEventListener('pointerdown', onDown, true);
-      window.removeEventListener('keydown', onKey);
-    };
-  }, [onClose]);
+  useDismiss(true, (t) => !!ref.current?.contains(t), onClose);
 
   if (!comp) return null;
   const voted = !!myPlayerId && comp.kickVotes.includes(myPlayerId);

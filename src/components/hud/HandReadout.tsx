@@ -2,6 +2,7 @@ import { useEffect, useEffectEvent, useId, useMemo, useRef, useState } from 'rea
 import { useReducedMotion } from '../../hooks/useReducedMotion';
 import { boardReadS, ownCardsReadS } from '../../config/cardMotion';
 import { useBoardLead } from '../../hooks/useSeatActionEvents';
+import { useDismiss } from '../../hooks/useDismiss';
 import type { CardCode, PublicTableState } from '../../../shared/types/protocol';
 import { BEST_HAND_LEAVE_GRACE_MS, deriveBestHandHighlight } from '../../utils/bestHandHover';
 import { useDealLedger } from '../../utils/dealLedger';
@@ -69,21 +70,7 @@ function HandReadout({ hole, board, tapPulseMs }: Props) {
   }, [pinned, tapPulseMs]);
 
   // A pinned highlight (tap / click / Enter) releases on a press anywhere else or on Escape.
-  useEffect(() => {
-    if (!pinned) return;
-    const onDown = (e: PointerEvent) => {
-      if (ref.current && e.target instanceof Node && !ref.current.contains(e.target)) setPinned(false);
-    };
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setPinned(false);
-    };
-    document.addEventListener('pointerdown', onDown, true);
-    document.addEventListener('keydown', onKey);
-    return () => {
-      document.removeEventListener('pointerdown', onDown, true);
-      document.removeEventListener('keydown', onKey);
-    };
-  }, [pinned]);
+  useDismiss(pinned, (t) => !!ref.current?.contains(t), () => setPinned(false));
 
   if (!res || !text) return null;
   const spoken = text.detail ? `${text.label}, ${text.detail}` : text.label;

@@ -3,6 +3,7 @@ import { useLoadout } from '../../cosmetics/loadoutStore';
 import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import { useBetDraft } from '../../hooks/useBetDraft';
 import { useReducedMotion } from '../../hooks/useReducedMotion';
+import { useDismiss } from '../../hooks/useDismiss';
 import { motion } from 'framer-motion';
 import type { CardCode } from '../../../shared/types/protocol';
 import { CARD_LAND_EASE, PEEK_TURN_S } from '../../config/cardMotion';
@@ -78,14 +79,7 @@ export default function MuckPeek({ cards, settled = false, geom = DESKTOP_GEOM, 
   }, [gestureEpoch]);
 
   // A tapped (pinned) peek closes on the next press anywhere else.
-  useEffect(() => {
-    if (!pinned) return;
-    const onDown = (e: PointerEvent) => {
-      if (ref.current && e.target instanceof Node && !ref.current.contains(e.target)) setPinned(false);
-    };
-    document.addEventListener('pointerdown', onDown, true);
-    return () => document.removeEventListener('pointerdown', onDown, true);
-  }, [pinned]);
+  useDismiss(pinned, (t) => !!ref.current?.contains(t), () => setPinned(false), { escape: false });
 
   const t = reduce ? { duration: 0 } : FLIP;
   const ownDeck = useLoadout().deck;

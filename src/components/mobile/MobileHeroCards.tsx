@@ -2,6 +2,7 @@ import { SeatDeck } from '../../hooks/useCardBack';
 import { dealPlayed, markDealPlayed, shownCardKey, useDealLedger } from '../../utils/dealLedger';
 import { useBetDraft } from '../../hooks/useBetDraft';
 import { useReducedMotion } from '../../hooks/useReducedMotion';
+import { useDismiss } from '../../hooks/useDismiss';
 import { useCallback, useEffect, useEffectEvent, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent } from 'react';
 import { AnimatePresence, animate, motion, useMotionValue } from 'framer-motion';
 import type { CardCode, PublicSeatState } from '../../../shared/types/protocol';
@@ -204,18 +205,8 @@ export default function MobileHeroCards({ g, seat, handId, lookOf, canDragFold, 
   useEffect(() => {
     if (!live) pointerApi.tap({ type: 'hand-end' });
   }, [live, pointerApi]);
-  // While the tap highlight is on: any press outside the hero-card wrapper ends it. Capture phase, passive, and
-  // it never stops the event, so the pressed button / tile / felt still gets its tap.
-  useEffect(() => {
-    if (!isTapHighlighted) return;
-    const onDown = (e: PointerEvent) => {
-      const t = e.target;
-      if (t instanceof Node && wrapRef.current?.contains(t)) return;
-      pointerApi.tap({ type: 'press-outside' });
-    };
-    document.addEventListener('pointerdown', onDown, { capture: true, passive: true });
-    return () => document.removeEventListener('pointerdown', onDown, { capture: true });
-  }, [isTapHighlighted, pointerApi]);
+  // While the tap highlight is on: any press outside the hero-card wrapper ends it.
+  useDismiss(isTapHighlighted, (t) => !!wrapRef.current?.contains(t), () => pointerApi.tap({ type: 'press-outside' }), { escape: false });
 
   const interactive = !folded;
   const onDown = (e: ReactPointerEvent<HTMLDivElement>) => {

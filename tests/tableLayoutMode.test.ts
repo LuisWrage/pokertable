@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { FLAT_MAX_HEIGHT, PORTRAIT_MAX_WIDTH, desktopConsoleFits, tableLayoutMode } from '../src/utils/tableLayoutMode';
+import { CONSOLE, FLAT_MAX_HEIGHT, PORTRAIT_MAX_WIDTH, desktopConsoleFits, tableLayoutMode } from '../src/utils/tableLayoutMode';
 import { dealPlayed, markDealPlayed, resetDealLedger } from '../src/utils/dealLedger';
 
 const mode = (width: number, height: number, coarse = true, seats = 9) => tableLayoutMode({ width, height, coarse }, seats);
@@ -51,6 +51,11 @@ describe('table layout mode from width and height', () => {
       expect(desktopConsoleFits(w, h, 6), `6-max ${w}x${h}`).toBe(true);
       expect(mode(w, h, false, 6)).toBe('desktop');
     }
+  });
+
+  it('the console follows the window and takes a second line below 1256 px', () => {
+    expect([700, 1255, 1256, 2560].map((w) => Math.round(CONSOLE.w(w)))).toEqual([376, 540, 540, 680]);
+    expect([1255, 1256].map((w) => CONSOLE.w(w) < CONSOLE.oneLine)).toEqual([true, false]);
   });
 
   it('the console gives way to the docked column only where it would lie on a seat', () => {
