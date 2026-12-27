@@ -30,17 +30,20 @@
 /* ---------- Phone on its side: one 30px head zone, 44px touch targets, larger name circles ---------- */
 .hud-room.is-mobile-landscape {
   --land-hud: 30px;
-  --stage-w: min(var(--avail-w) / 0.89, var(--avail-h) / 0.9 * 16 / 9);
+  --stage-w: min(var(--avail-w) / 0.89, var(--avail-h) / 0.93 * 16 / 9);
   touch-action: manipulation;
   overscroll-behavior: none;
 }
 .hud-room.is-mobile-landscape .kyoto-stage {
   margin: calc(var(--stage-w) * -0.0253) calc(var(--stage-w) * -0.055) calc(var(--stage-w) * -0.031);
-  --seat-d: max(7.4cqw, min(50px, 12.8vh));
+  /* Never smaller: at this size name, stack and word have 11px */
+  --seat-d: max(7.4cqw, 58px);
   /* The seat is small, so the words take larger shares of it (seats.css) */
   --seat-type: calc(var(--seat-d) * 0.212);
-  --seat-word: calc(var(--seat-d) * 0.2);
-  --seat-word-wide: calc(var(--seat-d) * 0.157);
+  --seat-word: calc(var(--seat-d) * 0.204);
+  --seat-word-wide: calc(var(--seat-d) * 0.19);
+  --word-whole: none;
+  --word-short: inline;
   --seat-secs: calc(var(--seat-d) * 0.35);
   --seat-clock: calc(var(--seat-d) * 0.27);
   --tag-type: calc(var(--seat-d) * 0.245);

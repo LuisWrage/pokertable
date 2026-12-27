@@ -19,8 +19,11 @@
   --card-edge: calc(2px * var(--type));
   --card-frame: calc(2px * var(--type));
   /* A seat is small here, so the words take larger shares of it (seats.css) */
-  --seat-word: calc(var(--seat-d) * 0.185);
-  --seat-word-wide: calc(var(--seat-d) * 0.157);
+  --seat-type: calc(var(--seat-d) * 0.212);
+  --seat-word: calc(var(--seat-d) * 0.2);
+  --seat-word-wide: calc(var(--seat-d) * 0.182);
+  --word-whole: none;
+  --word-short: inline;
   --seat-clock: calc(var(--seat-d) * 0.235);
   --tag-type: calc(var(--seat-d) * 0.21);
   --win-size: calc(var(--seat-d) * 0.31);

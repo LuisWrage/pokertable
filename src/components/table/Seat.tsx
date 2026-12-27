@@ -117,7 +117,9 @@ export default function Seat({
   const winFx = seat.win && winEvent && shouldPlayWinMoment(winEvent, bigBlind) ? winEvent : undefined;
 
   const flag = seatFlag(seat);
-  const word = afk && !timed ? 'AFK' : flag && !CALLOUT_FLAGS.has(flag.kind) ? flag.text : null;
+  const state = flag && !CALLOUT_FLAGS.has(flag.kind) ? flag : null;
+  const word = afk && !timed ? 'AFK' : state && state.text;
+  const short = word === state?.text ? state?.short : undefined;
   const title = seat.isHost ? 'Host' : seat.title ? catalogItem(seat.title)?.nameDe : undefined;
   const stackText = fmtOnTable(seat.stack, bigBlind, showBB);
   const ownClock = isMe && timed;
@@ -193,12 +195,17 @@ export default function Seat({
           {word ? (
             <div className={`kyoto-player-action-tag is-${afk && !timed ? 'afk' : flag?.kind}${word.length >= LONG_WORD ? ' is-wide' : ''}`} data-qa={afk && !timed ? 'afk-tag' : undefined}>
               {afk && !timed && <Icon name="afk" size={16} />}
-              {word}
+              {short ? (
+                <>
+                  <span className="kyoto-word-whole">{word}</span>
+                  <span className="kyoto-word-short" aria-hidden>{short}</span>
+                </>
+              ) : word}
             </div>
           ) : (
-            title && !allin && <span className={`kyoto-host${title.length >= LONG_WORD ? ' is-wide' : ''}`} data-qa={seat.isHost ? undefined : 'seat-title'}>{title}</span>
+            title && !allin && <span className={`kyoto-host${title.length >= LONG_WORD ? ' is-wide' : ''}${ownClock ? ' is-off' : ''}`} data-qa={seat.isHost ? undefined : 'seat-title'}>{title}</span>
           )}
-          {/* On the own turn the seconds stand in the place of the own name; the name keeps its line. */}
+          {/* On the own turn the seconds stand in the place of the own name and what is above it; both keep their lines. */}
           <div className={`kyoto-player-name${seat.name.length >= LONG_NAME ? ' is-long' : ''}${ownClock ? ' is-off' : ''}`}>{seat.name}</div>
           {ownClock && <span className={`kyoto-seat-secs tabular-nums${urgent ? ' is-urgent' : ''}`}>{secs}</span>}
           {allin ? (

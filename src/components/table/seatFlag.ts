@@ -4,6 +4,8 @@ type FlagKind = 'check' | 'call' | 'raise' | 'allin' | 'fold' | 'hand' | 'muted'
 
 export interface SeatFlag {
   text: string;
+  /** What stands in the small seat of a phone, where the word itself would fall below a readable size. */
+  short?: string;
   kind: FlagKind;
 }
 
@@ -21,21 +23,23 @@ const HAND_NAMES: Record<string, string> = {
   'High Card': 'Hohe Karte',
 };
 
+const SHORT_HANDS: Record<string, string> = { 'Royal Flush': 'Royal', 'Full House': 'Full', 'High Card': 'Hoch' };
+
 const TIMEOUT_SUFFIX = ' (Zeit)';
 
 /** The verb of an action, and that the clock made it. */
-const verbFlag = (verb: string, label: string, kind: FlagKind): SeatFlag => ({ text: label.endsWith(TIMEOUT_SUFFIX) ? `${verb}${TIMEOUT_SUFFIX}` : verb, kind });
+const verbFlag = (verb: string, label: string, kind: FlagKind): SeatFlag => (label.endsWith(TIMEOUT_SUFFIX) ? { text: `${verb}${TIMEOUT_SUFFIX}`, short: verb, kind } : { text: verb, kind });
 
 /** The one word a seat says about its state (or null when there is nothing to say). */
 export function seatFlag(seat: PublicSeatState): SeatFlag | null {
   if (seat.place) return { text: `${seat.place}. Platz`, kind: seat.place === 1 ? 'hand' : 'muted' };
-  if (seat.status === 'away' || !seat.isConnected) return { text: 'Abwesend', kind: 'muted' };
+  if (seat.status === 'away' || !seat.isConnected) return { text: 'Abwesend', short: 'Weg', kind: 'muted' };
   if (seat.status === 'sitting_out') return { text: 'Sitzt aus', kind: 'muted' };
   const label = seat.lastActionLabel ?? '';
   if (seat.status === 'folded') return verbFlag('Fold', label, 'fold');
 
   const hand = HAND_NAMES[label];
-  if (hand) return { text: hand, kind: 'hand' };
+  if (hand) return { text: hand, short: SHORT_HANDS[label], kind: 'hand' };
 
   if (label.startsWith('Check')) return verbFlag('Check', label, 'check');
   if (label.startsWith('Call')) return verbFlag('Call', label, 'call');

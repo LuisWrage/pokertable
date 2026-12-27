@@ -13,6 +13,9 @@
   /* The word above the name, and one of eight letters or more */
   --seat-word: calc(var(--seat-d) * 0.172);
   --seat-word-wide: calc(var(--seat-d) * 0.152);
+  /* Which of the two stands there: the word itself, or its short form in the small seats of a phone */
+  --word-whole: inline;
+  --word-short: none;
   /* Own seconds in the disc, an opponent's seconds on the clock */
   --seat-secs: calc(var(--seat-d) * 0.31);
   --seat-clock: calc(var(--seat-d) * 0.21);
@@ -127,10 +130,10 @@
 .kyoto-stage .has-top .kyoto-player-name { grid-row: 2; max-width: calc(var(--seat-d) * 0.8); }
 /* Long names keep the size and take narrower letters. */
 .kyoto-stage .kyoto-player-name.is-long { font-stretch: 75%; letter-spacing: -0.035em; }
-.kyoto-stage .kyoto-player-name.is-off { opacity: 0; }
-.kyoto-stage .kyoto-player-stack { font-size: var(--seat-type); font-weight: var(--weight-strong); font-variant-numeric: tabular-nums; }
+.kyoto-stage :is(.kyoto-player-name, .kyoto-host).is-off { opacity: 0; }
+.kyoto-stage .kyoto-player-stack { font-size: var(--seat-type); font-weight: var(--weight-strong); letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
 /* Long values keep every digit: narrower letters first, then the type steps down. */
-.kyoto-stage .kyoto-player-stack:is(.is-wide, .is-long, .is-xlong) { font-stretch: 75%; letter-spacing: -0.02em; }
+.kyoto-stage .kyoto-player-stack:is(.is-wide, .is-long, .is-xlong) { font-stretch: 75%; }
 .kyoto-stage .kyoto-player-stack.is-wide { font-size: calc(var(--seat-type) * 0.91); }
 .kyoto-stage .kyoto-player-stack.is-long { font-size: calc(var(--seat-type) * 0.75); }
 .kyoto-stage .kyoto-player-stack.is-xlong { font-size: calc(var(--seat-type) * 0.68); }
@@ -139,6 +142,8 @@
 .kyoto-stage .kyoto-host,
 .kyoto-stage .kyoto-player-action-tag { font-size: var(--seat-word); font-weight: var(--weight-strong); color: var(--text-soft); }
 .kyoto-stage :is(.kyoto-host, .kyoto-player-action-tag).is-wide { font-size: var(--seat-word-wide); font-stretch: 75%; }
+.kyoto-stage .kyoto-word-whole { display: var(--word-whole); }
+.kyoto-stage .kyoto-word-short { display: var(--word-short); }
 .kyoto-stage .kyoto-player-action-tag.is-hand { color: var(--text); }
 .kyoto-stage .kyoto-player-action-tag.is-afk { display: flex; align-items: center; gap: 0.2em; }
 .kyoto-stage .kyoto-player-action-tag .ui-icon { width: 1em; height: 1em; }
