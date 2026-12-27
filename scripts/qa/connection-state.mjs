@@ -90,7 +90,13 @@ const scenes = {
       void room.table.connect('again', {});
     });
     room.pageConns.get(room.pageConnId).close({ code: 1012 });
-    check(await until(async () => /Dein Zug geht raus/.test((await page.locator('[data-qa="connection-line"]').allTextContents()).join(''))), `${id} the line says that a move is kept`);
+    check(await until(async () => /Dein Zug wird (nach)?gesendet/.test((await page.locator('[data-qa="connection-line"]').allTextContents()).join(''))), `${id} the line says that a move is kept`);
+    // Beside the table it is as wide as the time bar and stands clear of it.
+    const place = await page.evaluate(() => {
+      const [note, time] = ['.hud-lost', '.act-time'].map((s) => document.querySelector(s)?.getBoundingClientRect());
+      return note && { wider: Math.round(note.width - time.width), above: Math.round(time.top - note.bottom) };
+    });
+    if (place) check(place.wider === 0 && place.above >= 4, `${id} it is as wide as the bar and clear of the time (${place.wider} px wider, ${place.above} px above)`);
     await move.click();
     await settle(page, 1800);
     await page.getByRole('button', { name: 'Fold', exact: true }).first().click();

@@ -51,7 +51,7 @@
 
 /* ---------- Bottom right on a wide screen ----------
    CONSOLE in utils/tableLayoutMode.ts knows these measures: it decides whether the bar stands clear of every seat. */
-.hud-room { --console-w: clamp(376px, 43vw, 680px); }
+.hud-room { --bar-w: min(clamp(376px, 43vw, 680px), 100vw - 2 * var(--hud-edge-x)); }
 .kyoto-action-dock {
   position: fixed;
   right: var(--hud-edge-x);
@@ -60,7 +60,7 @@
   container-type: inline-size;
   display: grid;
   gap: var(--space-1);
-  width: min(var(--console-w), 100vw - 2 * var(--hud-edge-x));
+  width: var(--bar-w);
 }
 .kyoto-presets { display: flex; align-items: center; gap: var(--space-1) var(--space-3); }
 .kyoto-presets .ui-cell { min-width: 64px; min-height: 36px; }
@@ -78,7 +78,7 @@
    Exactly as large as the buttons that will stand there: a press at the change of the turn never meets the opposite. */
 .act-pre { display: grid; grid-auto-flow: column; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-2); }
 .act-pre .ui-toggle { min-height: calc(var(--key-l) + var(--thick-main)); padding-inline: var(--space-2); text-wrap: balance; }
-.kyoto-pre { position: fixed; right: var(--hud-edge-x); bottom: var(--hud-edge-bottom); z-index: var(--layer-console); width: min(var(--console-w), 100vw - 2 * var(--hud-edge-x)); pointer-events: none; }
+.kyoto-pre { position: fixed; right: var(--hud-edge-x); bottom: var(--hud-edge-bottom); z-index: var(--layer-console); width: var(--bar-w); pointer-events: none; }
 .kyoto-pre > * { pointer-events: auto; }
 .act-whisper { margin: 0; color: var(--text-soft); font-size: var(--text-15); font-weight: var(--weight-text); text-align: center; }
 .act-pre.act-whisper { display: block; }

@@ -11,18 +11,18 @@ interface Props {
  * last move is kept and sent as soon as the line is back (useRoomConnection).
  */
 export default function ConnectionLine({ heroTurn, dock = false }: Props) {
-  const text = heroTurn ? 'Dein Zug geht raus, sobald sie da ist.' : 'Wir verbinden dich neu …';
+  const waiting = 'Wir verbinden dich neu …';
   if (dock) {
     return (
       <p className="m-dock-line" role="status" data-qa="connection-line">
-        <strong>Keine Verbindung.</strong> {text}
+        <strong>Keine Verbindung.</strong> {heroTurn ? 'Dein Zug wird nachgesendet.' : waiting}
       </p>
     );
   }
   return (
     <div className="hud-lost">
       <Toast busy qa="connection-line">
-        Keine Verbindung. {text}
+        Keine Verbindung. {heroTurn ? 'Dein Zug wird gesendet, sobald sie wieder da ist.' : waiting}
       </Toast>
     </div>
   );

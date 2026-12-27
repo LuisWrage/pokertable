@@ -34,7 +34,7 @@
 
 /* Before the own turn: two switches below each other, where Fold and Check / Call will stand */
 .hud-room .kyoto-pre.is-column { grid-auto-flow: row; grid-template: repeat(3, calc(var(--col-lid) + var(--thick-main))) / minmax(0, 1fr); gap: var(--col-gap); }
-.hud-room .kyoto-pre.is-column .ui-toggle { min-height: 0; }
+.hud-room .kyoto-pre.is-column .ui-toggle { justify-content: start; min-height: 0; padding-inline: var(--space-3) var(--space-2); }
 
 /* Beside the column: above it stand the tools of the corner. */
 .is-mobile-landscape .kyoto-col .more-time { right: calc(100% + var(--space-3)); bottom: 0; }
@@ -55,7 +55,7 @@ html[style*='--vv-h'] .is-mobile-landscape .kyoto-col:has(.bet-amount input:focu
 
 /* ---------- Messages stand over the middle of the table; the status line keeps the middle of the screen ---------- */
 .hud-room.is-column { --table-mid: calc(var(--safe-l) + var(--space-2) + (100vw - var(--col-w) - var(--safe-l) - var(--safe-r) - 20px) / 2); }
-.hud-room.is-column .hud-lost { right: var(--col-edge); bottom: calc(var(--col-bottom) + 3 * (var(--key-l) + var(--thick-main) + var(--space-2))); width: var(--col-inner); }
+.hud-room.is-column .hud-lost { --above: calc(var(--col-bottom) + 3 * (var(--col-lid) + var(--thick-main)) + 2 * var(--col-gap)); right: var(--col-edge); width: var(--col-inner); }
 .hud-room.is-column .hud-lost .ui-toast-line { flex-direction: column; align-items: flex-start; gap: var(--space-2); }
 
 /* ---------- Phone on its side: one line of 44 px at the top ----------
