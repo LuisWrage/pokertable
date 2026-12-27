@@ -273,8 +273,8 @@
 }
 
 /* What stands on the seat: ink on ivory, sized with it. */
-.at-seat-text { position: absolute; inset: 0; display: grid; align-content: center; justify-items: center; gap: calc(var(--stool) * 0.01); color: var(--ink); line-height: var(--leading-title); white-space: nowrap; }
-.at-seat-title { color: var(--ink-soft); font-size: calc(var(--stool) * 0.1); font-weight: var(--weight-strong); }
+.at-seat-text { position: absolute; inset: 0; display: grid; align-content: center; justify-items: center; gap: calc(var(--stool) * 0.01); color: var(--text); line-height: var(--leading-title); white-space: nowrap; }
+.at-seat-title { color: var(--text-soft); font-size: calc(var(--stool) * 0.1); font-weight: var(--weight-strong); }
 .at-seat-name { font-size: calc(var(--stool) * 0.13); font-weight: var(--weight-key); }
 .at-seat-stack { font-size: calc(var(--stool) * 0.13); font-weight: var(--weight-strong); font-variant-numeric: tabular-nums; }
 

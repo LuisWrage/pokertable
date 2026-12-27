@@ -109,7 +109,7 @@ const objectExhibit = (src: string) => (
 /** A title as it stands on the seat: the small line above the player's name. */
 const titleExhibit = (title?: string) =>
   seatExhibit(
-    <span className="at-seat-text">
+    <span className="at-seat-text on-ivory">
       {title && <span className="at-seat-title">{title}</span>}
       <span className="at-seat-name">Dein Name</span>
     </span>,

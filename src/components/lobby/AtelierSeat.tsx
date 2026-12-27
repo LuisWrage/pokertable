@@ -47,7 +47,7 @@ export default function AtelierSeat({ look, play = 0, win = false, thrown = fals
         <span className="at-room-stool">
           <img className="at-over" src={stoolSrc(look.rim)} alt="" draggable={false} />
           {look.frame && <span className="at-ring" data-finish={look.frame} />}
-          <span className="at-seat-text">
+          <span className="at-seat-text on-ivory">
             {title && <span className="at-seat-title">{title}</span>}
             <span className="at-seat-name">Du</span>
             <span className="at-seat-stack">1.625</span>
