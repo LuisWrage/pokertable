@@ -29,9 +29,10 @@ interface Props {
   lookOf: (code: CardCode) => CardLook;
 }
 
-/** A card in the air is a little larger than where it lands, one on its way up a little smaller. */
+/** A card in the air is a little larger than where it lands. */
 const PEAK = 1.07;
-const LIFT_OFF = 0.78;
+/** How the pair leans at the seat (HoleCards.tsx, cards.css), so a card leaves from exactly where it lay. */
+const LEAN = { hero: 2.5, opp: 6 } as const;
 /** Up to the peak, then down onto the felt. */
 const ARC_EASE: Easing[] = ['easeOut', 'easeInOut'];
 /** Natural resting tilt on the felt. */
@@ -40,8 +41,8 @@ const REST_TILT = [-4, 5] as const;
 /**
  * Table show: every card a seat tables (Show One / Show Both after a fold-win, the all-in runout, the showdown)
  * is thrown from the hole-card position onto a collision-free landing spot on the indigo felt in front of the
- * player, for every viewer at once (driven by the broadcast table state): it starts small on its back, rises and
- * turns on its way and settles with a natural tilt. The cards stay on the felt until the next deal, then they leave
+ * player, for every viewer at once (driven by the broadcast table state): it leaves on its back from where it lay, rises
+ * and turns on its way and settles with a natural tilt. The cards stay on the felt until the next deal, then they leave
  * together with the board.
  */
 export default function TableShowCards({ handId, seatIndex, cards, tabled, from, holeFan, holeWidth, fan, width, isHero, lookOf }: Props) {
@@ -69,8 +70,8 @@ export default function TableShowCards({ handId, seatIndex, cards, tabled, from,
             const holeX = sign * holeFan * 0.5;
             const fx = from.x + holeX - landX;
             const fy = from.y;
-            const startScale = isHero ? holeWidth / width : LIFT_OFF;
-            const startRot = sign * (isHero ? 5 : 6);
+            const startScale = holeWidth / width;
+            const startRot = sign * (isHero ? LEAN.hero : LEAN.opp);
             const rest = REST_TILT[i];
             const thrown = isFreshThrow(shownCardKey(handId, seatIndex, i));
             const order = Math.max(0, leaving.indexOf(i));
@@ -96,13 +97,12 @@ export default function TableShowCards({ handId, seatIndex, cards, tabled, from,
                 key={`${handId}-${i}`}
                 className="kyoto-throw-card"
                 style={style}
-                initial={thrown && { x: `${fx}cqw`, y: `${fy}cqw`, scale: startScale, rotate: startRot, opacity: 0 }}
+                initial={thrown && { x: `${fx}cqw`, y: `${fy}cqw`, scale: startScale, rotate: startRot }}
                 animate={{
                   x: '0cqw',
                   y: '0cqw',
                   scale: [startScale, isHero ? Math.max(startScale, PEAK) : PEAK, 1],
                   rotate: [startRot, rest + sign * 9, rest],
-                  opacity: 1,
                 }}
                 transition={{
                   duration: SHOW_THROW_S,
@@ -111,7 +111,6 @@ export default function TableShowCards({ handId, seatIndex, cards, tabled, from,
                   // height and swing rest at their peak, the way over the felt runs through
                   scale: { duration: SHOW_THROW_S, delay, times: [0, 0.52, 1], ease: ARC_EASE },
                   rotate: { duration: SHOW_THROW_S, delay, times: [0, 0.52, 1], ease: ARC_EASE },
-                  opacity: { duration: 0.08, delay },
                 }}
               >
                 <motion.span
