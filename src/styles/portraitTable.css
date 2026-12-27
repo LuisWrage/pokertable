@@ -52,15 +52,6 @@
 }
 /* The blue in that light belongs to the indigo cloth; on another cloth the lamp is neutral. */
 .kyoto-stage.is-portrait .m-table.has-skin { --cloth-light: color-mix(in srgb, var(--washi-dim) 7%, transparent); }
-.kyoto-stage.is-portrait .m-table-emblem {
-  position: absolute;
-  left: 50%;
-  top: 31%;
-  width: 22cqw;
-  translate: -50% -50%;
-  opacity: 0.06;
-  mix-blend-mode: soft-light;
-}
 .kyoto-stage.is-portrait .m-table-jade {
   position: absolute;
   inset: -1px;
