@@ -1,69 +1,40 @@
-/* Konto: signing in, name, deleting. */
+/* Konto: signing in, notifications of this device, ways to sign in, deleting. The page itself: .lc-sheet, lobbyReading.css. */
 
-/* ============================================================================ Konto (account) reading view */
-/* Same law as Rangliste / Shop: type and 1px hairlines in front of the dimmed room, no card, no box. */
-/* The left edge of the other pages, lines as long as one can read. */
-.lc-account > * { max-width: 620px; }
-.lc-account-line { margin: 0 0 20px; font-size: var(--text-14); line-height: 1.45; color: var(--washi-ivory); }
-.lc-account-actions { display: flex; flex-wrap: wrap; gap: 12px; padding: 4px 0 24px; }
-/* Provider buttons wear the provider's own colours (Google white with the four-colour G, Discord blurple), not the washi
-   CTA: players recognise them at a glance. Same size for both, so neither login stands out. */
-.lc-signin {
-  flex: none;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 12px;
-  width: 240px;
-  height: 46px;
-  padding: 0 16px;
-  border: 1px solid transparent;
-  border-radius: var(--radius-tag);
-  font-family: var(--font-ui);
-  font-size: var(--text-15);
-  font-weight: 600;
-  letter-spacing: 0;
-  white-space: nowrap;
-  cursor: pointer;
-  transition: background-color var(--dur-fast) ease, transform var(--dur-press) ease;
+.lc-account { --sheet-w: var(--read-w); gap: var(--space-8); }
+.lc-account-head { display: flex; align-items: center; gap: var(--space-4); }
+.lc-account-head > .lc-sheet-head { min-width: 0; }
+.lc-account-head .lc-sheet-title { overflow-wrap: anywhere; }
+
+.lc-account-gains { display: grid; gap: var(--space-4); margin: 0; padding: 0; list-style: none; }
+.lc-account-gains li { display: flex; align-items: flex-start; gap: var(--space-4); text-wrap: pretty; }
+.lc-account-gains .ui-icon { height: 1lh; }
+
+/* Each line ends with its button; groups are apart by air. */
+.lc-account-group { display: grid; gap: var(--space-2); }
+.lc-account-group > .ui-text { margin-bottom: var(--space-1); }
+.lc-account-what { color: var(--text); font-weight: var(--weight-strong); line-height: var(--leading-title); }
+.lc-account-group .ui-row .ui-btn { min-width: 108px; }
+
+.lc-account-ways { display: grid; gap: var(--space-4); min-width: 0; }
+.lc-account-actions { display: flex; flex-wrap: wrap; gap: var(--space-3); }
+.lc-account-fine { margin: 0; color: var(--text-soft); font-size: var(--text-13); text-wrap: pretty; }
+/* 44 high to hit, without moving the line it stands in */
+.lc-account-privacy { display: inline-block; margin: calc(-1 * var(--space-3)) 0; padding: var(--space-3) 0; color: var(--text); font-weight: var(--weight-strong); text-underline-offset: 0.2em; }
+.lc-account-privacy:focus-visible { border-radius: var(--radius-tag); outline: 3px solid var(--focus); outline-offset: 0; }
+
+/* The keys of the providers wear their colours (Google white with the four-colour G, Discord blurple): players know them
+   at a glance. Body and lid are those of every key, and both are equally large, so no way in stands out. */
+.lc-signin { position: relative; flex: 1 1 240px; max-width: 360px; margin: 0; padding: 0 0 var(--thick-side); border: 0; border-radius: var(--radius-key); background: none; font-family: var(--font-ui); font-size: var(--text-15); font-weight: var(--weight-key); line-height: var(--leading-flat); white-space: nowrap; cursor: pointer; touch-action: manipulation; }
+.lc-signin::before { content: ''; position: absolute; inset: var(--thick-side) 0 0; border-radius: inherit; }
+.lc-signin-lid { position: relative; display: flex; align-items: center; justify-content: center; gap: var(--space-3); min-height: var(--key-l); padding: 0 var(--space-4); border-radius: inherit; transition: transform var(--dur-release) var(--ease-spring), background-color var(--dur-snap) var(--ease-out); }
+.lc-signin:active .lc-signin-lid { transform: translateY(var(--thick-side)); transition: transform var(--dur-press) linear; }
+.lc-signin:focus-visible { outline: 3px solid var(--focus); outline-offset: 3px; }
+.lc-signin.is-google .lc-signin-lid, .lc-signin.is-apple .lc-signin-lid { background: #FFFFFF; color: #1F1F1F; }
+.lc-signin.is-google::before, .lc-signin.is-apple::before { background: #B9BBBA; }
+.lc-signin.is-discord .lc-signin-lid { background: #5865F2; color: #FFFFFF; }
+.lc-signin.is-discord::before { background: #3C45A5; }
+@media (hover: hover) {
+  .lc-signin.is-google:hover .lc-signin-lid, .lc-signin.is-apple:hover .lc-signin-lid { background: #F2F2F2; }
+  .lc-signin.is-discord:hover .lc-signin-lid { background: #4752C4; }
 }
-.lc-signin.is-google { background: var(--white); border-color: #747775; color: #1F1F1F; }
-.lc-signin.is-google:hover { background: #F2F2F2; }
-.lc-signin.is-apple { background: var(--white); color: #000000; }
-.lc-signin.is-apple:hover { background: #F2F2F2; }
-.lc-signin.is-discord { background: #5865F2; color: var(--white); }
-.lc-signin.is-discord:hover { background: #4752C4; }
-.lc-signin:active { transform: translateY(1px); }
-.lc-signin:focus-visible { outline: 2px solid var(--washi-ivory); outline-offset: 3px; }
 .lc-signin-mark { flex: none; width: 20px; height: 20px; }
-.lc-account-fine { margin: 0; padding-top: 16px; border-top: 1px solid var(--ivory-11); font-size: var(--text-12); line-height: 1.45; color: var(--ink-muted); }
-.lc-account-fine.is-plain { border-top: 0; }
-.lc-account-privacy { color: var(--ink-mid); text-underline-offset: 3px; }
-.lc-account-rows { display: flex; flex-direction: column; border-top: 1px solid var(--ivory-11); }
-.lc-account-row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 16px;
-  min-height: 64px;
-  border-bottom: 1px solid var(--lc-hair-soft);
-  color: var(--ink-mid);
-  font-size: var(--text-14);
-}
-.lc-account-confirm { display: inline-flex; gap: 10px; }
-.lc-ghost.is-danger { border-color: color-mix(in srgb, var(--signal-loss) 55%, transparent); color: var(--signal-loss-soft); }
-.lc-ghost.is-danger:hover { border-color: var(--signal-loss); }
-.lc-ghost:disabled { opacity: 0.5; cursor: default; }
-@media (max-width: 900px) {
-  .lc-account-row { flex-wrap: wrap; padding: 10px 0; }
-  .lc-account-row .lc-ghost { min-width: 120px; min-height: 44px; }
-}
-@media (max-width: 599px) {
-  .lc-signin { width: 100%; height: 48px; }
-}
-
-/* Notifications of this device: one line per kind. */
-.lc-account-push { padding: 16px 0 24px; }
-.lc-account-push h3 { margin: 0 0 4px; font-size: var(--text-15); font-weight: 600; color: var(--washi-bright); }
-.lc-account-push p { margin: 0 0 8px; font-size: var(--text-13); line-height: 1.45; color: var(--ink-soft); text-wrap: pretty; }
-.lc-account-push .kyoto-switch-row { min-height: 60px; padding: 8px 0; border-width: 1px 0 0; border-color: var(--lc-hair-soft); border-radius: 0; background: none; }

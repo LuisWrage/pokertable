@@ -1,19 +1,20 @@
 import { useAccount } from '../../account/accountStore';
-import { LineIcon } from '../competitive/CompIcon';
+import Icon from '../ui/Icon';
 import SignIn from './SignIn';
 
 interface Props {
   title: string;
   text: string;
   qa: string;
+  className?: string;
 }
 
-/** A place that needs an account: the room stays visible in the dark, in front of it stands what is missing. */
-export default function AccountGate({ title, text, qa }: Props) {
+/** A place that needs an account: what is missing, why, and the way in. */
+export default function AccountGate({ title, text, qa, className }: Props) {
   const { providers } = useAccount();
   return (
-    <section className="lc-gate" data-qa={qa} aria-labelledby="lc-gate-title">
-      <LineIcon name="lock" size={28} className="lc-gate-lock" />
+    <section className={`${className ? `${className} ` : ''}lc-gate`} data-qa={qa} aria-labelledby="lc-gate-title">
+      <Icon name="lock" size={24} />
       <h2 className="lc-gate-title" id="lc-gate-title">
         {title}
       </h2>
