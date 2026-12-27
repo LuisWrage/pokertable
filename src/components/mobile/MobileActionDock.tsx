@@ -1,12 +1,15 @@
 import { useMemo, useRef } from 'react';
+import { AnimatePresence, motion } from 'framer-motion';
 import type { PublicSeatState, PublicTableState } from '../../../shared/types/protocol';
 import { useBetDraft } from '../../hooks/useBetDraft';
+import { useReducedMotion } from '../../hooks/useReducedMotion';
 import { fmtAmount } from '../../../shared/utils/format';
 import { clamp, computeActionOptions, isHandLive } from '../common/game';
 import ActionKeys from '../hud/ActionKeys';
 import BetSizer from '../hud/BetSizer';
 import MoreTime from '../hud/MoreTime';
 import PreActions from '../hud/PreActions';
+import { DUR, EASE } from '../ui/motion';
 
 interface Props {
   state: PublicTableState;
@@ -31,6 +34,7 @@ export default function MobileActionDock({ state, me, showBB, onMoreTime }: Prop
   const live = isHandLive(state);
   const inHand = live && (me.status === 'active' || me.status === 'allin') && me.hasCards;
   const raiseBtn = useRef<HTMLButtonElement>(null);
+  const calm = useReducedMotion();
 
   if (!inHand || !draft) return null;
 
@@ -56,20 +60,29 @@ export default function MobileActionDock({ state, me, showBB, onMoreTime }: Prop
       <div className="m-dock-over">
         {onMoreTime && <MoreTime onMoreTime={onMoreTime} />}
         {/* Only All-In is left: its button says so, there is nothing to choose. */}
-        {raiseOpen && opts.canRaise && opts.minTo < opts.maxTo && (
-          <BetSizer
-            key={draft.turnKey}
-            place="dock"
-            state={state}
-            opts={opts}
-            value={clamp(Math.round(draft.raiseTotal), opts.minTo, opts.maxTo)}
-            chosen={draft.draft > 0}
-            fmt={fmt}
-            onAmount={draft.setTotal}
-            onConfirm={draft.confirmRaise}
-            onClose={closeRaise}
-          />
-        )}
+        <AnimatePresence>
+          {raiseOpen && opts.canRaise && opts.minTo < opts.maxTo && (
+            <motion.div
+              key={draft.turnKey}
+              className="m-raise-slot"
+              initial={{ opacity: 0, y: calm ? 0 : 12 }}
+              animate={{ opacity: 1, y: 0, transition: { duration: calm ? DUR.calm : DUR.enter, ease: EASE.out } }}
+              exit={{ opacity: 0, y: calm ? 0 : 8, transition: { duration: calm ? DUR.calm : DUR.leave, ease: EASE.in } }}
+            >
+              <BetSizer
+                place="dock"
+                state={state}
+                opts={opts}
+                value={clamp(Math.round(draft.raiseTotal), opts.minTo, opts.maxTo)}
+                chosen={draft.draft > 0}
+                fmt={fmt}
+                onAmount={draft.setTotal}
+                onConfirm={draft.confirmRaise}
+                onClose={closeRaise}
+              />
+            </motion.div>
+          )}
+        </AnimatePresence>
       </div>
       <ActionKeys
         dock

@@ -16,6 +16,16 @@
   .kyoto-btn-raise .ui-btn-lid::after { content: 'R' / ''; }
 }
 
+/* The own turn begins: where the flat switches lay, the lids rise out of the floor, and the time and the amounts appear
+   above them. All of it can be pressed from the first moment. */
+.act-keys .ui-btn-lid { animation: act-rise var(--dur-release) var(--ease-spring) backwards; }
+.act-time,
+:is(.kyoto-action-dock, .kyoto-col) .bet-size { animation: act-in var(--dur-enter) var(--ease-out) backwards; }
+.act-pre > .ui-toggle { animation: act-show var(--dur-enter) var(--ease-out) backwards; }
+@keyframes act-rise { from { transform: translateY(var(--thick)); } }
+@keyframes act-in { from { opacity: 0; transform: translateY(var(--space-2)); } }
+@keyframes act-show { from { opacity: 0; } }
+
 /* ---------- Amount: quick sizes, slider, minus / field / plus ---------- */
 .bet-picks { position: relative; display: flex; align-items: center; min-width: 0; }
 .quick-sizes { flex: 1 1 auto; min-width: 0; }
@@ -84,8 +94,7 @@
 .act-pre.act-whisper { display: block; }
 
 /* ---------- The last seconds of the own turn: half a minute more ---------- */
-.more-time { position: absolute; right: 0; bottom: calc(100% + var(--space-2)); font-variant-numeric: tabular-nums; animation: more-time var(--dur-enter) var(--ease-out) both; }
-@keyframes more-time { from { opacity: 0; transform: translateY(var(--space-2)); } }
+.more-time { position: absolute; right: 0; bottom: calc(100% + var(--space-2)); font-variant-numeric: tabular-nums; animation: act-in var(--dur-enter) var(--ease-out) backwards; }
 
 /* ---------- "− amount +" above the chips staged on the cloth ---------- */
 .kyoto-stage-bar { position: relative; display: inline-flex; align-items: stretch; height: 28px; border-radius: var(--radius-stone); background: var(--ground-deep); color: var(--text); font-variant-numeric: tabular-nums lining-nums; white-space: nowrap; }
@@ -101,6 +110,10 @@
 @keyframes kyoto-stage-pulse { to { opacity: 0.6; } }
 
 @media (prefers-reduced-motion: reduce) {
-  .more-time { animation: none; }
+  .act-keys .ui-btn-lid { animation: none; }
+  .act-time,
+  :is(.kyoto-action-dock, .kyoto-col) .bet-size,
+  .act-pre > .ui-toggle,
+  .more-time { animation: act-show var(--dur-calm) linear backwards; }
   .kyoto-stage-bar-btn { transition: none; }
 }

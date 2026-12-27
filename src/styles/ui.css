@@ -584,6 +584,9 @@ button.ui-toast-line { cursor: pointer; }
 .lc-qty.is-xl .lc-num { font-size: var(--text-40); }
 .lc-qty:is(.is-l, .is-xl) .lc-qty-unit { font-size: var(--text-15); }
 
+/* What lies flat answers a press as fast as a lid sinks. */
+:is(.ui-tool, .ui-toggle, .ui-cell):active { transition-duration: var(--dur-press); }
+
 /* ---------- Less motion: what springs or slides is simply there; the rolling rim is a quiet sign ---------- */
 @media (prefers-reduced-motion: reduce) {
   .ui-btn-lid,

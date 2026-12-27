@@ -119,6 +119,7 @@ const CHECKS = [
   [SERVER, 'run-twice-local'],
   ['', 'time-reserve'],
   ['', 'status-line'],
+  ['', 'motion'],
   ['', 'lost-call'],
   [CORE + SERVER, 'tournament-local'],
   [SERVER, 'tournament-local', '844x390', '393x852'],

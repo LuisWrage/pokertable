@@ -47,6 +47,9 @@ export default function Toast({ tone = 'info', icon, busy, children, actions, on
       className="ui-toast on-ivory"
       role={tone === 'bad' ? 'alert' : 'status'}
       data-qa={qa}
+      // Where one above it leaves, the others close up.
+      layout={calm ? false : 'position'}
+      transition={{ layout: { duration: DUR.move, ease: EASE.glide } }}
       initial={{ opacity: 0, y: calm ? 0 : -12 }}
       animate={{ opacity: 1, y: 0, transition: { duration: calm ? DUR.calm : DUR.enter, ease: EASE.out } }}
       exit={{ opacity: 0, y: calm ? 0 : -8, transition: { duration: calm ? DUR.calm : DUR.leave, ease: EASE.in } }}

@@ -1,12 +1,10 @@
 import { useEffect, useMemo, useRef } from 'react';
-import { motion } from 'framer-motion';
 import type { PublicSeatState, PublicTableState } from '../../../shared/types/protocol';
 import { useBetDraft } from '../../hooks/useBetDraft';
 import { isTypingTarget, takesEnter } from '../../utils/typingTarget';
 import { isModalOpen } from '../../utils/modalOpen';
 import { fmtAmount } from '../../../shared/utils/format';
 import { clamp, computeActionOptions, isHandLive } from '../common/game';
-import { DUR, EASE } from '../ui/motion';
 import ActionKeys from './ActionKeys';
 import BetSizer from './BetSizer';
 import MoreTime from './MoreTime';
@@ -140,15 +138,8 @@ export default function ActionConsole({ state, me, showBB, onMoreTime, column = 
     );
   }
   return (
-    <motion.div
-      className={`kyoto-action-dock${armed ? ' is-armed' : ''}`}
-      role="group"
-      aria-label="Aktionen"
-      initial={{ opacity: 0, y: 12 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: DUR.enter, ease: EASE.out }}
-    >
+    <div className={`kyoto-action-dock${armed ? ' is-armed' : ''}`} role="group" aria-label="Aktionen">
       {controls}
-    </motion.div>
+    </div>
   );
 }

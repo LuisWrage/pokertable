@@ -36,8 +36,8 @@ export default function Drawer({ open, title, onClose, children, footer, sheet =
           <motion.div
             className="ui-scrim is-drawer"
             initial={{ opacity: 0 }}
-            animate={{ opacity: 1, transition: { duration: DUR.enter, ease: EASE.out } }}
-            exit={{ opacity: 0, transition: { duration: DUR.enter, ease: EASE.in } }}
+            animate={{ opacity: 1, transition: { duration: calm ? DUR.calm : DUR.enter, ease: EASE.out } }}
+            exit={{ opacity: 0, transition: { duration: calm ? DUR.calm : DUR.leave, ease: EASE.in } }}
             onClick={onClose}
           />
           <motion.aside
@@ -48,8 +48,8 @@ export default function Drawer({ open, title, onClose, children, footer, sheet =
             aria-modal="true"
             aria-label={title}
             initial={away}
-            animate={{ ...here, transition: { duration: calm ? DUR.calm : DUR.move, ease: EASE.out } }}
-            exit={{ ...away, transition: { duration: calm ? DUR.calm : DUR.enter, ease: EASE.in } }}
+            animate={{ ...here, transition: { duration: calm ? DUR.calm : DUR.move, ease: EASE.glide } }}
+            exit={{ ...away, transition: { duration: calm ? DUR.calm : DUR.leave, ease: EASE.in } }}
             drag={sheet ? 'y' : false}
             dragControls={pull}
             dragListener={false}
