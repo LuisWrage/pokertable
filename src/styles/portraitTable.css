@@ -67,7 +67,7 @@
   line-height: var(--leading-flat);
   white-space: nowrap;
 }
-.kyoto-stage.is-portrait .m-pot-label { font-family: var(--font-ui); font-size: var(--pot-word); font-weight: var(--weight-strong); color: var(--mist); }
+.kyoto-stage.is-portrait .m-pot-label { font-family: var(--font-ui); font-size: var(--pot-word); font-weight: var(--weight-strong); color: var(--text); }
 .kyoto-stage.is-portrait .m-pot-value {
   font-family: var(--font-display);
   font-weight: var(--weight-display);
