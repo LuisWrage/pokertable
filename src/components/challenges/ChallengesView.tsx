@@ -27,8 +27,8 @@ interface Props {
 
 const NO_WINS: Partial<Record<LineId, number>> = {};
 
-/** Milestones have no hand to show: a chip with a sign stands in its place. */
-const SIGN: Partial<Record<LineId, IconName>> = { bluff: 'face', knockout: 'chips', streak: 'again', stamina: 'clock' };
+/** Milestones have no hand to show: a flat disc with a sign lies in its place. */
+const SIGN: Partial<Record<LineId, IconName>> = { bluff: 'cards', knockout: 'chips', stamina: 'clock' };
 
 function Group({ title, note, className = '', children }: { title: string; note?: ReactNode; className?: string; children: ReactNode }) {
   return (
@@ -96,8 +96,8 @@ function LineRow({ line, wins }: { line: Line; wins: number }) {
         line.cards ? (
           <HandCards codes={line.cards} made={line.made} dark={wins === 0} />
         ) : (
-          <span className={`lc-goal-sign${wins === 0 ? ' is-dark' : ''}`}>
-            <Icon name={SIGN[line.id] ?? 'spade'} size={24} />
+          <span className={`lc-goal-sign${wins === 0 ? ' is-dark' : ' on-ivory'}`} aria-hidden="true">
+            {line.id === 'streak' ? '3×' : <Icon name={SIGN[line.id] ?? 'spade'} size={24} />}
           </span>
         )
       }

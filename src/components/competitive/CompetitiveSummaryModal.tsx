@@ -18,8 +18,8 @@ import LeagueSeal from '../challenges/LeagueSeal';
 import Qty from '../lobby/Qty';
 import Button from '../ui/Button';
 import Note from '../ui/Note';
-import Progress from '../ui/Progress';
 import { fmtClock, fmtInt, fmtSigned } from '../../../shared/utils/format';
+import LeagueWay from './LeagueWay';
 
 type Settlement = CompetitiveSummary['settlement'];
 
@@ -183,9 +183,7 @@ export default function CompetitiveSummaryModal({ summary, position, onClose }: 
               <span className="lc-result-name">{rank.name}</span>
               <Qty value={fmtInt(Math.round(frame.barRp))} unit="RP" qa="summary-total" />
             </p>
-            {nextRank && (
-              <Progress value={Math.round(frame.barRp) - rank.minRp} max={nextRank.minRp - rank.minRp} label={`Weg zu ${nextRank.name}`} className="lc-result-way">{null}</Progress>
-            )}
+            <LeagueWay rp={Math.round(frame.barRp)} />
             <p className={`lc-result-next${frame.revealNext ? ' is-shown' : ''}`} aria-hidden={!frame.revealNext}>
               {frame.revealNext &&
                 (nextRank ? (

@@ -2,17 +2,19 @@
 
 .lc-challenges-body { display: grid; align-items: start; gap: var(--space-12) calc(2 * var(--space-8)); margin-top: var(--space-3); }
 .lc-challenges-now { display: grid; gap: var(--space-8); }
-.lc-challenges-guest { margin-bottom: var(--space-3); }
 /* Two columns: what runs now and the milestones beside the long list of the Handbuch */
-@media (min-width: 1024px) {
+@media (min-width: 640px) {
   .lc-challenges-body { grid-template: 'now book' auto 'miles book' 1fr / minmax(0, 1fr) minmax(0, 1fr); }
   .lc-challenges-body:not(:has(.lc-challenges-now)) { grid-template: 'miles book' auto / minmax(0, 1fr) minmax(0, 1fr); }
   .lc-challenges-now { grid-area: now; }
   .lc-challenges-book { grid-area: book; }
   .lc-challenges-miles { grid-area: miles; }
 }
+@media (min-width: 640px) and (max-width: 1023px) {
+  .lc-challenges-body { column-gap: var(--space-8); }
+}
 
-.lc-goals { display: grid; gap: var(--space-5); }
+.lc-goals { display: grid; gap: var(--space-5); container-type: inline-size; }
 .lc-goals-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: var(--space-1) var(--space-4); }
 .lc-goals-note { margin: 0; color: var(--text-soft); font-size: var(--text-13); }
 
@@ -27,7 +29,7 @@
   column-gap: var(--space-4);
   min-height: 88px;
 }
-@media (min-width: 640px) {
+@container (min-width: 460px) {
   .lc-goal { --card: 60px; --picture: 168px; column-gap: var(--space-6); min-height: 104px; }
 }
 .lc-goal-picture { grid-area: 1 / 1 / -1; display: grid; align-items: center; }
@@ -37,10 +39,24 @@
 .lc-goal-stage { color: var(--text); font-weight: var(--weight-strong); }
 .lc-goal-bar { grid-area: 3 / 2 / auto / -1; margin-top: var(--space-3); }
 
-/* The sign of a milestone: a chip */
+/* Today and this week always show a pair: the words begin right behind it. */
+.lc-challenges-now .lc-goal { --picture: calc(var(--card) * 2.25); }
+
+/* The sign of a milestone: a flat disc. Not reached yet, only its place is there. */
 .lc-challenges-miles .lc-goal { --picture: 64px; }
-.lc-goal-sign { display: grid; place-items: center; width: 64px; height: 64px; border-radius: 50%; background: var(--ivory); box-shadow: inset 0 0 0 var(--space-1) var(--ivory-sand), 0 var(--thick-side) 0 var(--ivory-edge); color: var(--ink); }
-.lc-goal-sign.is-dark { opacity: 0.55; }
+.lc-goal-sign { display: grid; place-items: center; width: 64px; height: 64px; border-radius: 50%; background: var(--ivory); box-shadow: inset 0 0 0 var(--space-1) var(--ivory-sand); color: var(--text); font-family: var(--font-display); font-size: var(--text-20); font-weight: var(--weight-display); line-height: var(--leading-flat); }
+.lc-goal-sign.is-dark { background: var(--ground-recess); box-shadow: none; color: var(--text-soft); }
+
+/* ---------- A bar in a view fills once, when the view has arrived ---------- */
+@media (prefers-reduced-motion: no-preference) {
+  :is(.lc-sheet, .lc-season) .ui-progress-fill::before { animation: way-fills var(--dur-move) var(--ease-glide) var(--dur-move) backwards; }
+  :is(.lc-sheet, .lc-season) .ui-progress-bar > i.is-lit { animation: field-lights var(--dur-snap) var(--ease-out) var(--dur-move) backwards; }
+  .lc-sheet .ui-progress-bar > i:nth-child(n + 2) { animation-delay: calc(var(--dur-move) + var(--dur-press)); }
+  .lc-sheet .ui-progress-bar > i:nth-child(n + 4) { animation-delay: calc(var(--dur-move) + 2 * var(--dur-press)); }
+  .lc-sheet .ui-progress-bar > i:nth-child(n + 7) { animation-delay: calc(var(--dur-move) + 3 * var(--dur-press)); }
+}
+@keyframes way-fills { from { transform: translateX(-100%); } }
+@keyframes field-lights { from { background: var(--recess); } }
 
 /* ---------- A hand: the club's cards on a wide arc. `--card` is their width, `--turn` their place from the middle. ---------- */
 .lc-cards { --wide: var(--card); --step: calc(var(--wide) * 0.42); position: relative; display: block; width: calc(var(--wide) * 1.1 + (var(--cards) - 1) * var(--step)); height: calc(var(--wide) * 1.56); }
@@ -75,10 +91,16 @@
 .league-name { margin: 0; font-size: var(--text-17); font-weight: var(--weight-strong); line-height: var(--leading-title); }
 .league-way { grid-area: way; display: grid; gap: var(--space-2); }
 .league-next { margin: 0; color: var(--text-soft); font-size: var(--text-13); }
+/* The bar of a league, its two numbers at the ends (LeagueWay.tsx) */
+.rp-way { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: var(--space-2); color: var(--text-soft); font-size: var(--text-13); font-weight: var(--weight-strong); line-height: var(--leading-flat); }
 @media (min-width: 640px) {
   .league { grid-template: 'now text goal' auto 'now way goal' auto / auto minmax(0, 1fr) auto; gap: var(--space-3) var(--space-6); }
   .league-now { --seal: 136px; }
   .league-goal { --seal: 72px; align-self: end; }
   .league-text { align-self: end; }
   .league-way { align-self: start; }
+}
+@media (min-width: 640px) and (max-height: 520px) {
+  .league-now { --seal: 96px; }
+  .league-goal { --seal: 56px; }
 }
