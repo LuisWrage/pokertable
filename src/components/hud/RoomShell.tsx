@@ -25,7 +25,6 @@ import type { Navigate } from '../../hooks/useRoute';
 import { recordRecentRoom } from '../../utils/recentRooms';
 import { fmtAmount, fmtInt } from '../../../shared/utils/format';
 import TableStage from '../table/TableStage';
-import TableEdgeGlow from '../table/TableEdgeGlow';
 import { computeActionOptions } from '../common/game';
 import ActionConsole from './ActionConsole';
 import ChipLeaderboard from './ChipLeaderboard';
@@ -510,7 +509,6 @@ export default function RoomShell({ roomCode, inviteKey, navigate }: Props) {
       <TablePlayersContext.Provider value={tablePlayers}>
       <div className={`m-room${competitive ? ' is-competitive' : ''}${lost ? ' is-lost' : ''}`} data-qa="mobile-room" data-layout="portrait" onPointerDown={() => soundEngine.unlock()}>
         <div className="m-floor" data-room-floor aria-hidden />
-        <TableEdgeGlow state={state} me={me} mySeatIndex={mySeatIndex} />
         <MobileTopHud
           state={state}
           mySeatIndex={mySeatIndex}
@@ -620,7 +618,6 @@ export default function RoomShell({ roomCode, inviteKey, navigate }: Props) {
     <CompetitiveTableContext.Provider value={compTableApi}>
     <TablePlayersContext.Provider value={tablePlayers}>
     <div className={`hud-room${column ? ' is-column' : ''}${flat ? ' is-mobile-landscape' : ''}${competitive ? ' is-competitive' : ''}${lost ? ' is-lost' : ''}`} data-layout={layoutMode} onPointerDown={() => soundEngine.unlock()}>
-      <TableEdgeGlow state={state} me={me} mySeatIndex={mySeatIndex} />
       <TableStage
         state={state}
         mySeatIndex={mySeatIndex}
