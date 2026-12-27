@@ -2,6 +2,7 @@ import { existsSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { FIGURE_SRC, POSTURES, createFigure, type Pose } from '../src/croupier/figure';
 import data from '../src/croupier/figure.json';
+import { CARD_RATIO, HERO_CARD_W, HERO_SHOW, SEAT_D, minStageH, portraitGeometry } from '../src/config/mobileSeatAnchors';
 import { standAtButton, standAtRest, standBehindCards, standInFront, standWithQuestion, type Box, type NotePlace, type Screen, type Stand } from '../src/croupier/places';
 
 const box = (left: number, top: number, w: number, h: number): Box => ({ left, top, right: left + w, bottom: top + h });
@@ -23,11 +24,24 @@ const SCREENS: Record<string, { screen: Screen; buttons: Box[] }> = {
     screen: { layout: 'column', width: 1024, height: 768, dock: box(830, 380, 194, 388), cards: box(300, 452, 106, 72), stool: box(378, 536, 72, 72) },
     buttons: [box(840, 586, 164, 48), box(840, 642, 164, 48), box(840, 698, 164, 48)],
   },
+  'desktop 1280 x 720': {
+    screen: { layout: 'desktop', width: 1280, height: 720, dock: box(708, 586, 550, 114), cards: box(479, 456, 150, 102), stool: box(593, 575, 95, 95) },
+    buttons: [box(708, 642, 178, 58), box(894, 642, 178, 58), box(1080, 642, 178, 58)],
+  },
+  'desktop 1366 x 768': {
+    screen: { layout: 'desktop', width: 1366, height: 768, dock: box(757, 634, 587, 114), cards: box(512, 486, 160, 108), stool: box(632, 614, 101, 101) },
+    buttons: [box(757, 690, 190, 58), box(955, 690, 190, 58), box(1154, 690, 190, 58)],
+  },
   desktop: {
-    screen: { layout: 'desktop', width: 1440, height: 900, dock: box(1042, 726, 376, 154), cards: box(540, 558, 168, 114), stool: box(661, 686, 118, 118) },
-    buttons: [box(1055, 819, 103, 48), box(1166, 819, 103, 48), box(1277, 819, 128, 48)],
+    screen: { layout: 'desktop', width: 1440, height: 900, dock: box(799, 766, 619, 114), cards: box(539, 557, 169, 114), stool: box(667, 692, 107, 107) },
+    buttons: [box(799, 822, 201, 58), box(1008, 822, 201, 58), box(1217, 822, 201, 58)],
+  },
+  'desktop 1920 x 1080': {
+    screen: { layout: 'desktop', width: 1920, height: 1080, dock: box(1218, 946, 680, 114), cards: box(719, 683, 225, 152), stool: box(889, 863, 142, 142) },
+    buttons: [box(1218, 1002, 221, 58), box(1447, 1002, 221, 58), box(1677, 1002, 221, 58)],
   },
 };
+const DESKTOPS = Object.values(SCREENS).filter(({ screen }) => screen.layout === 'desktop');
 /** Two lines of text and the line with the buttons. */
 const HIGH = 122;
 const paper = (n: NotePlace): Box => box(n.left, n.grows === 'up' ? n.edge - HIGH : n.edge, n.width, HIGH);
@@ -88,7 +102,46 @@ describe.each(Object.entries(SCREENS))('Floppy and his note on a %s', (_, { scre
   });
 });
 
+describe('on the upright phone', () => {
+  it.each([[360, 640, 6], [360, 740, 9], [393, 852, 6], [430, 932, 9], [768, 1024, 2]])('the question ends above the own winning cards, %i x %i with %i seats', (width, height, seats) => {
+    for (const stageH of [minStageH(seats), minStageH(seats) + 20]) {
+      const g = portraitGeometry(stageH, seats);
+      const px = (cqw: number) => (cqw * width) / 100;
+      const stool = box(px(50 - SEAT_D / 2), height - 100 - px(SEAT_D), px(SEAT_D), px(SEAT_D));
+      const { note } = standWithQuestion({ layout: 'portrait', width, height, dock: box(0, height - 72, width, 72), cards: null, stool }, 'rest');
+      // A shown card: turned a little, lifted by 8 % and framed when it wins.
+      const tilt = (HERO_SHOW.tilt * Math.PI) / 180;
+      const high = HERO_CARD_W * HERO_SHOW.scale * ((CARD_RATIO * Math.cos(tilt) + Math.sin(tilt)) / 2 + CARD_RATIO * 0.08) + 0.6;
+      // It shrinks around a point 40 % of its height below its middle (.m-hero-card).
+      const middle = g.heroShowLand.y + 0.4 * HERO_CARD_W * CARD_RATIO * (1 - HERO_SHOW.scale);
+      const cardsTop = stool.top - px(g.hero.stool.y - SEAT_D / 2 - (middle - high));
+      expect(note!.edge).toBeLessThan(cardsTop);
+    }
+  });
+});
+
 describe('on the desktop', () => {
+  it.each(DESKTOPS)('on the own turn he and his note leave the whole bar with the buttons and the own stool free, at $screen.width x $screen.height', ({ screen, buttons }) => {
+    for (const stand of [standAtRest(screen), standInFront(screen, 'ask'), ...buttons.map((b) => standAtButton(screen, b))]) {
+      for (const free of [screen.dock!, screen.stool!]) {
+        expect(meet(body(stand), free)).toBe(false);
+        if (stand.note) expect(meet(paper(stand.note), free)).toBe(false);
+      }
+    }
+    expect(standAtRest({ ...screen, dock: null })).toEqual(standAtRest(screen));
+  });
+
+  it.each(DESKTOPS)('while others play he leaves the two switches for the next turn free, at $screen.width x $screen.height', ({ screen, buttons }) => {
+    const [, second, third] = buttons;
+    const waiting = { ...screen, dock: null };
+    for (const stand of [standAtRest(waiting), standInFront(waiting, 'rest'), standWithQuestion(waiting, 'rest')]) {
+      for (const free of [second, third]) {
+        expect(meet(body(stand), free)).toBe(false);
+        if (stand.note) expect(meet(paper(stand.note), free)).toBe(false);
+      }
+    }
+  });
+
   it('he leaves the place right of the own stool to its last action and WIN, also when the console is gone', () => {
     const { screen } = SCREENS.desktop;
     const stool = screen.stool!;

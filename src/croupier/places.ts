@@ -55,13 +55,20 @@ const EDGE = 12;
 const NARROW = 230;
 const TALLEST_NOTE = 122;
 
+/** Desktop: the bar with the own buttons reaches so far up from the lower edge (.kyoto-action-dock, CONSOLE in utils/tableLayoutMode.ts), with a hair of air. */
+const BAR_TOP = 138;
+/** Before the own turn two switches stand in the last line of the bar (.kyoto-pre). */
+const SWITCH_TOP = 82;
+/** Desktop: the note lies over the bar, right of him while there is room. Left of him are the own cards. */
+const roomSide = (screen: Screen, x: number, tall: number): 'left' | 'right' => (screen.width - EDGE - (x + tall * REACH + 4) >= NARROW ? 'right' : 'left');
+
 function tallOn(screen: Screen): number {
   if (screen.layout === 'portrait') return screen.height < 700 || screen.width < 380 ? 80 : 90;
   return screen.height < 520 ? 72 : 102;
 }
 
-/** Desktop: right of the own stool its last action and WIN light up (TableStage, calloutSide), then the cards to show. He stands beyond them. */
-const beyondStool = (stool: Box, menu: Box | null | undefined): number => Math.max(stool.right + (stool.right - stool.left) * 0.9, (menu?.right ?? 0) + 10);
+/** Desktop: right of the own stool its last action lights up (calloutSide), about as wide as the stool, then the cards to show. He stands beyond them. */
+const beyondStool = (stool: Box, menu: Box | null | undefined): number => Math.max(2 * stool.right - stool.left, (menu?.right ?? 0) + 10);
 
 /** The floor he stands on at the front. */
 function floorOf(screen: Screen): number {
@@ -72,7 +79,7 @@ function floorOf(screen: Screen): number {
 
 function noteBeside(screen: Screen, x: number, y: number, tall: number, side: 'left' | 'right', most: number): NotePlace {
   const air = tall * REACH + 4;
-  const edge = y - 5;
+  const edge = screen.layout === 'desktop' ? Math.min(y - 5, screen.height - SWITCH_TOP) : y - 5;
   if (side === 'right') {
     const left = x + air;
     return { left, width: Math.min(most, screen.width - EDGE - left), edge, grows: 'up', from: 'left' };
@@ -117,8 +124,9 @@ export function standAtButton(screen: Screen, button: Box): Stand {
   }
   if (screen.layout === 'desktop') {
     const y = (screen.dock?.top ?? button.top) - 2;
-    const x = button.left - 6;
-    return { x, y, tall, behind: false, pose: 'right', note: noteBeside(screen, x, y, tall, 'left', 304) };
+    // Fold begins right below the own stool: he stays beside the clock around it.
+    const x = Math.max(button.left - 6, (screen.stool?.right ?? 0) + tall * 0.6);
+    return { x, y, tall, behind: false, pose: 'right', note: noteBeside(screen, x, y, tall, roomSide(screen, x, tall), 304) };
   }
   // the buttons stand in a column on the right edge: he stands on its left
   const y = between(button.bottom + 6, tall + 8, screen.height - 10);
@@ -147,7 +155,7 @@ export function standInFront(screen: Screen, pose: Pose): Stand {
   if (screen.layout === 'desktop' && screen.dock) {
     const top = screen.dock.top - 2;
     const x = screen.dock.left + tall * 0.75;
-    return { x, y: top, tall, behind: false, pose, note: noteBeside(screen, x, top, tall, 'left', 324) };
+    return { x, y: top, tall, behind: false, pose, note: noteBeside(screen, x, top, tall, roomSide(screen, x, tall), 324) };
   }
   if (screen.layout === 'desktop' && screen.stool) {
     const x = beyondStool(screen.stool, screen.menu) + tall * 0.52;
@@ -158,8 +166,8 @@ export function standInFront(screen: Screen, pose: Pose): Stand {
   return { x, y, tall, behind: false, pose, note: screen.layout === 'portrait' ? noteBeside(screen, x, y, tall, 'left', 289) : noteAtColumn(screen, y, tall, true) };
 }
 
-/** The own cards reach so far above the own stool, in stools; the cards of the winning hand lie a step higher. */
-const CARDS_OVER_STOOL = 2.4;
+/** Upright phone: the own shown cards, raised and framed when they win, reach so far above the own stool, in stools (portraitGeometry, cards.css). */
+const CARDS_OVER_STOOL = 2.6;
 
 /**
  * For a question that stays open while the table plays on. The place depends on nothing that comes and goes with a
@@ -179,7 +187,7 @@ export function standWithQuestion(screen: Screen, pose: Pose): Stand {
 /** Small beside the own seat, waiting to be asked. */
 export function standAtRest(screen: Screen): Stand {
   const tall = tallOn(screen) * 0.62;
-  const y = floorOf(screen) - (screen.layout === 'portrait' ? 6 : 0);
+  const y = screen.layout === 'desktop' ? Math.min(floorOf(screen), screen.height - BAR_TOP) : floorOf(screen) - (screen.layout === 'portrait' ? 6 : 0);
   if (screen.layout === 'desktop' && screen.stool) return { x: beyondStool(screen.stool, screen.menu) + tall * 0.52, y, tall, behind: false, pose: 'rest', note: null };
   const right = screen.layout === 'portrait' ? screen.width : screen.dock?.left ?? screen.width;
   return { x: right - tall * 0.68, y, tall, behind: false, pose: 'rest', note: null };
