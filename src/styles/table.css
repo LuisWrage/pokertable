@@ -34,7 +34,6 @@
   --pot-type: max(17px, calc(30 * var(--s)));
   --pot-word: max(11px, calc(15 * var(--s)));
   --bet-type: max(12px, calc(15 * var(--s)));
-  --bet-line: var(--leading-title);
 }
 
 /* ---------- Layers ---------- */
@@ -222,7 +221,7 @@
   font-variant-numeric: tabular-nums;
   font-size: var(--bet-type);
   font-weight: var(--weight-key);
-  line-height: var(--bet-line);
+  line-height: var(--leading-flat);
   color: var(--ivory);
   white-space: nowrap;
 }
