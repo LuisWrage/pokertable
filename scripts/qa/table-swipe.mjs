@@ -126,7 +126,7 @@ try {
       await page.waitForTimeout(250);
       const scale = () => page.locator('[data-room-table]').evaluate((el) => getComputedStyle(el).scale);
       check(Number(await scale()) < 0.95, 'no other table', 'the tap answers at once: the table steps back');
-      await page.locator('[data-qa="watch-controls"]', { hasText: 'kein Tisch' }).waitFor({ timeout: 4000 });
+      await page.locator('[data-qa="watch-controls"]', { hasText: /keinen (anderen )?Tisch/ }).waitFor({ timeout: 4000 });
       await page.waitForTimeout(500);
       check(await scale() === 'none' && !(await swipe.count()), 'no other table', 'the old table comes back');
       page.errors.length = 0;
