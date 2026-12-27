@@ -144,7 +144,7 @@ offline = true;
 let app = await startApp();
 await shows(qa(app, 'lobby'), 'without a network the lobby opens');
 await app.goto(`${pages}/room/CLUB-QAZZZ`);
-await shows(app.getByText('Der Tisch antwortet gerade nicht. Wir versuchen es weiter …'), 'a table says that it does not answer', 20_000);
+await shows(app.getByText('Der Tisch antwortet nicht'), 'a table says that it does not answer', 20_000);
 offline = false;
 await shows(qa(app, 'mobile-room'), 'and opens by itself once the network is back', 20_000);
 await app.context().close();

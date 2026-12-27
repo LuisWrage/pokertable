@@ -16,6 +16,8 @@ const fields = () => [...document.querySelectorAll('input, textarea')]
   .map((el) => ({ name: el.getAttribute('aria-label') ?? (el.id || el.className), px: parseFloat(getComputedStyle(el).fontSize) }));
 
 async function look(page, where, atLeast = 1) {
+  // The page asks for them as soon as it is ready, however slow the computer is.
+  await page.waitForFunction(`(${fields})().length >= ${atLeast}`, null, { timeout: 20_000 }).catch(() => {});
   const found = await page.evaluate(fields);
   const small = found.filter((f) => f.px < LEAST_PX);
   const ok = found.length >= atLeast && !small.length;
