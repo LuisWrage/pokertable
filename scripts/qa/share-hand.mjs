@@ -31,6 +31,16 @@ const covers = () => {
   }).length;
 };
 
+/** What the open window hides of the things a player needs: own cards, what the win shows there, buttons, the status line. */
+const hides = () => {
+  const w = document.querySelector('[data-qa="share-window"]').getBoundingClientRect();
+  const needed = { 'own cards': '[data-hero-cards] .kyoto-pcard, .pt-cards--hero .kyoto-pcard', 'the win': '.is-hero .kyoto-win-rim, [data-qa="hero-win-plus"]', 'its button': '[data-qa="share-hand"]', 'the status line': '.kyoto-turn-text' };
+  return Object.entries(needed).filter(([, selector]) => [...document.querySelectorAll(selector)].some((el) => {
+    const r = el.getBoundingClientRect();
+    return r.width > 0 && Math.min(r.right, w.right) - Math.max(r.left, w.left) > 1 && Math.min(r.bottom, w.bottom) - Math.max(r.top, w.top) > 1;
+  })).map(([name]) => name);
+};
+
 /** `hidden`: the hero holds four sixes and nobody pays to see them. Otherwise the hero takes a big pot with a flush. */
 /** The page without a server behind it: nobody is signed in. */
 const noServer = (page) => page.route(/\/api\/(account|challenges|social|friends)/, (r) => r.fulfill({ status: 404, json: { error: 'ACCOUNTS_OFF' } }));
@@ -108,6 +118,8 @@ async function run([w, h], hidden) {
   }
   await page.waitForTimeout(300);
   await shot(page, `share-hand/${id}-${hidden ? 'hidden' : 'flush'}-window`);
+  const under = await page.evaluate(hides);
+  check(under.length === 0, `${what}: the window leaves free what a player needs ${under.join(', ')}`);
   const small = await page.evaluate(cramped, ['[data-qa="share-window"]', touch ? 40 : 32]);
   check(small.length === 0, `${what}: the window has room ${small.join(', ')}`);
   await press('[data-qa="share-link"]');

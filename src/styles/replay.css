@@ -14,9 +14,9 @@
 .kyoto-col-reveal .share-hand-btn { display: grid; }
 
 /* ---------- One hand and its link: in the window at the table and in "Deine letzten Hände" ---------- */
-.share-hand-window { position: fixed; z-index: var(--layer-popover); zoom: var(--hud-zoom, 1); visibility: hidden; width: 304px; max-height: calc(var(--app-h) - 2 * var(--space-3)); overflow-y: auto; overscroll-behavior: contain; }
+.share-hand-window { position: fixed; z-index: var(--layer-popover); zoom: var(--hud-zoom, 1); visibility: hidden; width: 296px; max-height: calc(var(--app-h) - 2 * var(--space-3)); overflow-y: auto; overscroll-behavior: contain; }
 .share-hand-window.is-placed { visibility: visible; animation: share-window-in var(--dur-enter) var(--ease-out); }
-/* On a phone as wide as the screen and low: down to its button. */
+/* On a phone as wide as the screen and low: it stands on the own cards. */
 @media (max-width: 639px) {
   .share-hand-window { left: var(--space-3); gap: var(--space-2); width: calc(100vw - 2 * var(--space-3)); padding: var(--space-4); }
   .share-hand-window .share-hand-form { gap: var(--space-2); }
