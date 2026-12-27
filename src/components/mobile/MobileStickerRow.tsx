@@ -6,7 +6,7 @@ import { useEmoteBar } from '../../cosmetics/loadoutStore';
 import {
   FLIGHT_MS, LANDED_FADE_MS, LANDED_HOLD_MS, ROW_GAP_PX, ROW_H_PX, ROW_TILT, rowWidth, stickerAt, swellAt,
 } from '../../utils/stickerRow';
-import HudIcon from '../hud/HudIcon';
+import Icon from '../ui/Icon';
 
 /** What the trigger tells the open row while the finger that opened it is still down. */
 export interface StickerRowHandle {
@@ -89,8 +89,8 @@ export function MobileStickerTrigger({ open, onOpenChange, row }: TriggerProps) 
         onOpenChange(!open);
       }}
     >
-      <span className="m-sticker-face"><HudIcon name="face" size={26} stroke={1.35} /></span>
-      <span className="m-sticker-close"><HudIcon name="close" size={24} stroke={1.35} /></span>
+      <span className="m-sticker-face"><Icon name="face" size={24} /></span>
+      <span className="m-sticker-close"><Icon name="close" size={24} /></span>
     </button>
   );
 }

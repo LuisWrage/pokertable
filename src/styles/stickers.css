@@ -1,4 +1,4 @@
-/* Stickers and tomatoes. */
+/* Stickers and throws. */
 
 /* ---------- Stickers on the table ---------- */
 .kyoto-stage .kyoto-emoji {
@@ -7,7 +7,6 @@
   min-width: 32px;
   aspect-ratio: 1 / 1;
   pointer-events: none;
-  filter: drop-shadow(0 8px 14px rgba(0, 0, 0, 0.6));
   animation: kyoto-sticker-pop 2.8s var(--ease-glide) forwards;
 }
 @keyframes kyoto-sticker-pop {
@@ -28,6 +27,9 @@
 
 /* ---------- Radial menu (utils/stickerMenu.ts) ---------- */
 .kyoto-sticker-menu {
+  /* The disc under a sticker, on a phone on its side the bare sticker */
+  --disc: 40px;
+  --art: 30px;
   position: fixed;
   inset: 0;
   z-index: var(--layer-popover);
@@ -51,18 +53,18 @@
   opacity: 0;
   pointer-events: none;
   transition:
-    transform var(--dur-base) cubic-bezier(0.4, 0, 0.2, 1) calc((7 - var(--i)) * 20ms),
-    opacity var(--dur-fast) cubic-bezier(0.4, 0, 0.2, 1) calc((7 - var(--i)) * 20ms);
+    transform var(--dur-snap) var(--ease-glide) calc((7 - var(--i)) * 20ms),
+    opacity var(--dur-snap) var(--ease-glide) calc((7 - var(--i)) * 20ms);
 }
 .kyoto-sticker-menu.is-open .kyoto-sticker-item {
   transform: translate(-50%, -50%);
   opacity: 1;
   pointer-events: auto;
   transition:
-    transform var(--dur-slow) cubic-bezier(0.22, 1.08, 0.36, 1) calc(var(--i) * 30ms),
-    opacity var(--dur-fast) ease calc(var(--i) * 30ms);
+    transform var(--dur-enter) var(--ease-out) calc(var(--i) * 30ms),
+    opacity var(--dur-snap) var(--ease-out) calc(var(--i) * 30ms);
 }
-/* 46px hit target (transparent); the visible disc inside scales on hover without moving any neighbour. */
+/* The hit target is transparent and larger; the visible disc inside goes down without moving any neighbour. */
 .kyoto-sticker-circle {
   display: grid;
   place-items: center;
@@ -78,31 +80,29 @@
 .kyoto-sticker-disc {
   display: grid;
   place-items: center;
-  width: 38px;
-  height: 38px;
-  background: var(--surface-0);
-  border: 1px solid color-mix(in srgb, var(--wood-hinoki) 26%, transparent);
+  width: var(--disc);
+  height: var(--disc);
+  background: var(--ivory);
   border-radius: 50%;
-  box-shadow: var(--shadow-low);
-  transition: transform var(--dur-fast) ease-out, border-color var(--dur-fast) ease-out;
+  box-shadow: 0 var(--thick-quiet) 0 var(--ivory-edge);
+  transition: transform var(--dur-release) var(--ease-spring), box-shadow var(--dur-release) var(--ease-spring);
 }
-.kyoto-sticker-disc img { width: 76%; height: 76%; object-fit: contain; display: block; pointer-events: none; }
-.kyoto-sticker-circle:hover:not(:disabled) .kyoto-sticker-disc,
-.kyoto-sticker-circle:focus-visible .kyoto-sticker-disc {
-  transform: scale(1.14);
-  border-color: var(--hinoki-pale);
-}
+.kyoto-sticker-disc img { width: var(--art); height: var(--art); object-fit: contain; display: block; pointer-events: none; }
 .kyoto-sticker-circle:focus-visible { outline: none; }
-.kyoto-sticker-circle:active:not(:disabled) .kyoto-sticker-disc { transform: scale(0.92); transition-duration: var(--dur-press); }
+.kyoto-sticker-circle:focus-visible .kyoto-sticker-disc { outline: 2px solid var(--focus); outline-offset: 4px; }
+@media (hover: hover) {
+  .kyoto-sticker-circle:hover:not(:disabled) .kyoto-sticker-disc { transform: scale(1.12); }
+}
+.kyoto-sticker-circle:active:not(:disabled) .kyoto-sticker-disc { transform: translateY(var(--thick-quiet)); box-shadow: 0 0 0 var(--ivory-edge); transition-duration: var(--dur-press); }
 .kyoto-sticker-circle:disabled { cursor: default; }
 .kyoto-sticker-circle:disabled .kyoto-sticker-disc { opacity: 0.5; }
 
-/* Phone on its side: one line of bare stickers through the own stool, on the dark floor below the table. */
-.kyoto-sticker-menu.is-row .kyoto-sticker-disc { width: 44px; height: 44px; background: none; border-color: transparent; box-shadow: none; }
-.kyoto-sticker-menu.is-row .kyoto-sticker-disc img { width: 38px; height: 38px; }
+/* Phone on its side: one line of bare stickers through the own seat, on the floor below the table. */
+.kyoto-sticker-menu.is-row { --disc: 44px; --art: 38px; }
+.kyoto-sticker-menu.is-row .kyoto-sticker-disc { background: none; box-shadow: none; }
 @media (prefers-reduced-motion: reduce) {
   .kyoto-sticker-item,
-  .kyoto-sticker-menu.is-open .kyoto-sticker-item { transform: translate(-50%, -50%); transition: opacity var(--dur-press) linear 0ms; }
+  .kyoto-sticker-menu.is-open .kyoto-sticker-item { transform: translate(-50%, -50%); transition: opacity var(--dur-calm) linear 0ms; }
   .kyoto-sticker-disc { transition: none; }
 }
 
@@ -113,15 +113,15 @@
   top: 0;
   translate: -50% -50%;
   scale: var(--unlift, 1);
-  width: 44px;
-  height: 44px;
+  width: var(--tap);
+  height: var(--tap);
   padding: 0;
   display: grid;
   place-items: center;
   border: 0;
   border-radius: 50%;
   background: none;
-  color: var(--wood-hinoki);
+  color: var(--text);
   pointer-events: auto;
   cursor: pointer;
   touch-action: none;
@@ -130,26 +130,25 @@
   -webkit-touch-callout: none;
   -webkit-tap-highlight-color: transparent;
   /* Its size runs against the table's on the same clock, so it stays the same to the eye. */
-  transition: transform var(--dur-fast) var(--ease-glide), scale var(--dur-lift) var(--ease-lift), color var(--dur-fast) ease;
+  transition: transform var(--dur-release) var(--ease-out), scale var(--dur-lift) var(--ease-lift);
 }
 .m-sticker-face, .m-sticker-close {
   grid-area: 1 / 1;
   display: grid;
   place-items: center;
-  transition: transform var(--dur-slow) var(--ease-glide), opacity var(--dur-fast) ease;
+  transition: transform var(--dur-enter) var(--ease-out), opacity var(--dur-snap) var(--ease-out);
 }
 .m-sticker-close { opacity: 0; transform: rotate(-45deg) scale(0.8); }
 .m-sticker-btn.is-on .m-sticker-face { opacity: 0; transform: rotate(45deg) scale(0.8); }
 .m-sticker-btn.is-on .m-sticker-close { opacity: 1; transform: none; }
-.kyoto-stage.is-portrait .m-sticker-btn.is-on { color: var(--washi-bright); }
-.kyoto-stage.is-portrait .m-sticker-btn:active { transform: scale(0.92); }
-.kyoto-stage.is-portrait .m-sticker-btn:focus-visible { outline: 1px solid var(--wood-hinoki); outline-offset: -2px; }
+.kyoto-stage.is-portrait .m-sticker-btn:active { transform: scale(0.92); transition-duration: var(--dur-press); }
+.kyoto-stage.is-portrait .m-sticker-btn:focus-visible { outline: 2px solid var(--focus); outline-offset: -2px; }
 
 .m-dock-zone > .m-sticker-row {
   position: absolute;
   z-index: var(--layer-dock-row);
   left: 50%;
-  bottom: calc(100% + 4px);
+  bottom: calc(100% + var(--space-1));
   translate: -50% 0;
   display: flex;
   touch-action: none;
@@ -175,27 +174,25 @@
   height: 40px;
   object-fit: contain;
   pointer-events: none;
-  transition: transform var(--dur-fast) var(--ease-glide), opacity var(--dur-fast) ease;
+  transition: transform var(--dur-snap) var(--ease-out), opacity var(--dur-snap) var(--ease-out);
 }
 .m-sticker-row.is-cooling .m-sticker-art { opacity: 0.4; }
-.m-sticker-item:focus-visible { outline: 1px solid var(--wood-hinoki); outline-offset: -3px; border-radius: var(--radius-panel); }
+.m-sticker-item:focus-visible { outline: 2px solid var(--focus); outline-offset: -3px; border-radius: var(--radius-key); }
 @media (prefers-reduced-motion: reduce) {
   .m-sticker-face, .m-sticker-close, .m-sticker-art, .kyoto-stage.is-portrait .m-sticker-btn { transition: none; }
 }
 
-/* ---------- Tomato ---------- */
-/* Post-hand action row ("Tomate werfen"): right-anchored where the tomato button
-   always sat, growing to the left, so the tomato keeps its exact place and nothing overlaps. */
+/* ---------- "Tomate werfen" ---------- */
+/* Post-hand row: its right edge keeps clear of the own sticker orbit, it grows to the left. */
 .kyoto-stage .kyoto-posthand-row {
   position: absolute;
-  /* Outside the hero's sticker orbit (--orbit-r + half a disc, see above) plus a small gap. */
   right: calc(clamp(56px, 5.65cqw, max(84px, 4.375cqw)) + clamp(26px, 2.35cqw, max(38px, 1.979cqw)) / 2 + 0.5cqw);
   top: 0;
   translate: 0 -50%;
   display: flex;
   flex-direction: row;
   align-items: center;
-  gap: 8px;
+  gap: var(--space-2);
   pointer-events: none;
 }
 .kyoto-stage .kyoto-tomato-btn {
@@ -204,62 +201,54 @@
   pointer-events: auto;
   display: inline-flex;
   align-items: center;
-  gap: clamp(4px, 0.48cqw, max(7px, 0.365cqw));
-  height: clamp(26px, 2.64cqw, max(38px, 1.979cqw));
-  padding: 0 clamp(8px, 0.9cqw, max(13px, 0.677cqw)) 2px clamp(7px, 0.76cqw, max(11px, 0.573cqw));
+  gap: var(--space-2);
+  height: calc(var(--key-s) + var(--thick-side));
+  padding: 0 var(--space-3) var(--thick-side);
   border: 0;
-  border-radius: var(--radius-ui);
-  white-space: nowrap;
+  border-radius: var(--radius-stone);
+  background: var(--fill);
+  box-shadow: inset 0 calc(-1 * var(--thick-side)) 0 var(--fill-edge);
   font-family: var(--font-ui);
-  font-size: clamp(10.5px, 0.9cqw, max(13px, 0.677cqw));
-  font-weight: 600;
-  letter-spacing: 0;
-  color: #FBEFE6;
-  background: linear-gradient(180deg, #C44339 0%, #A93128 100%);
-  /* top light edge + 2px pressure edge + soft contact shadow */
-  box-shadow:
-    inset 0 1px 0 rgba(255, 226, 210, 0.26),
-    0 2px 0 #7A2119,
-    0 6px 14px rgba(0, 0, 0, 0.4);
+  font-size: var(--text-13);
+  font-weight: var(--weight-key);
+  line-height: var(--leading-flat);
+  color: var(--text);
+  white-space: nowrap;
   overflow: hidden;
   cursor: pointer;
-  transition: background var(--dur-base) ease, box-shadow var(--dur-base) ease, transform var(--dur-fast) ease;
+  transition: background-color var(--dur-snap) var(--ease-out);
 }
-.kyoto-stage .kyoto-tomato-btn:hover { background: linear-gradient(180deg, #CC4B40 0%, #B0362C 100%); }
-.kyoto-stage .kyoto-tomato-btn:active { transform: translateY(2px); box-shadow: inset 0 1px 0 rgba(255, 226, 210, 0.2), 0 0 0 #7A2119, 0 3px 8px rgba(0, 0, 0, 0.4); }
-.kyoto-stage .kyoto-tomato-btn:focus-visible { outline: 2px solid #E25A4B; outline-offset: 2px; }
-.kyoto-stage .kyoto-tomato-btn.is-targeting {
-  background: linear-gradient(180deg, #A93128 0%, #8F2820 100%);
-  box-shadow:
-    inset 0 1px 0 rgba(255, 226, 210, 0.16),
-    inset 0 0 0 1px rgba(226, 90, 75, 0.55),
-    0 2px 0 #6A1C15,
-    0 6px 14px rgba(0, 0, 0, 0.4);
+.kyoto-stage.m-scope .kyoto-tomato-btn { height: calc(var(--key-m) + var(--thick-side)); font-size: var(--text-15); }
+@media (hover: hover) {
+  .kyoto-stage .kyoto-tomato-btn:hover { background: var(--fill-hover); }
 }
+.kyoto-stage .kyoto-tomato-btn:active { background: var(--fill-edge); }
+.kyoto-stage .kyoto-tomato-btn:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+/* Taking aim: the button is the thing in the hand. */
+.kyoto-stage .kyoto-tomato-btn.is-targeting { background: var(--ivory); box-shadow: inset 0 calc(-1 * var(--thick-side)) 0 var(--ivory-edge); color: var(--ink); }
 .kyoto-stage .kyoto-tomato-btn-icon {
+  --throw-icon: url('/assets/ui/icons/tomato.svg');
   flex: none;
-  width: clamp(12px, 1.04cqw, max(15px, 0.781cqw));
-  height: clamp(12px, 1.04cqw, max(15px, 0.781cqw));
+  width: 18px;
+  height: 18px;
   background: currentColor;
   -webkit-mask: var(--throw-icon) center / contain no-repeat;
   mask: var(--throw-icon) center / contain no-repeat;
-  --throw-icon: url('/assets/ui/icons/tomato.svg');
 }
 .kyoto-stage .kyoto-tomato-btn-icon[data-motif='poop'] { --throw-icon: url('/assets/ui/icons/poop.svg'); }
 .kyoto-stage .kyoto-tomato-btn-icon[data-motif='snowball'] { --throw-icon: url('/assets/ui/icons/snowball.svg'); }
-.kyoto-stage .kyoto-tomato-btn-label { line-height: 1; }
+/* How long the throw is on offer: runs out along the thickness of the button. */
 .kyoto-stage .kyoto-tomato-btn-timer {
   position: absolute;
   left: 0;
   right: 0;
   bottom: 0;
-  height: 2px;
-  background: rgba(60, 12, 8, 0.35);
+  height: var(--thick-side);
 }
 .kyoto-stage .kyoto-tomato-btn-timer-fill {
   position: absolute;
   inset: 0;
-  background: rgba(255, 228, 214, 0.7);
+  background: var(--now);
   transform-origin: left center;
   animation-name: kyoto-tomato-timer;
   animation-timing-function: linear;
@@ -269,12 +258,15 @@
   from { transform: scaleX(var(--tomato-from, 1)); }
   to { transform: scaleX(0); }
 }
+
+/* ---------- Taking aim, the throw, the splat ---------- */
+/* While aiming every other seat is a target. */
 .kyoto-stage .kyoto-tomato-target {
   position: absolute;
   left: 0;
   top: 0;
   translate: -50% -50%;
-  width: 7.4cqw;
+  width: calc(var(--seat-d) * 1.16);
   aspect-ratio: 1 / 1;
   padding: 0;
   border: 0;
@@ -285,23 +277,16 @@
 }
 .kyoto-stage .kyoto-tomato-target-ring {
   position: absolute;
-  inset: -0.32cqw;
+  inset: 0;
+  border: calc(var(--seat-d) * 0.05) solid var(--ivory);
   border-radius: 50%;
-  box-shadow: 0 0 0 0.2cqw color-mix(in srgb, var(--signal-alarm) 55%, transparent), 0 0 1.1cqw color-mix(in srgb, var(--signal-alarm) 19%, transparent);
-  animation: kyoto-tomato-aim 1400ms ease-in-out infinite;
-  transition: transform var(--dur-base) var(--ease-glide), box-shadow var(--dur-base) ease;
-}
-@keyframes kyoto-tomato-aim {
-  0%, 100% { opacity: 0.72; transform: scale(1); }
-  50% { opacity: 1; transform: scale(1.025); }
-}
-.kyoto-stage .kyoto-tomato-target:hover .kyoto-tomato-target-ring,
-.kyoto-stage .kyoto-tomato-target:focus-visible .kyoto-tomato-target-ring {
-  animation: none;
-  transform: scale(1.06);
-  box-shadow: 0 0 0 0.24cqw #E25A4B, 0 0 1.4cqw rgba(226, 90, 75, 0.34);
+  transition: transform var(--dur-snap) var(--ease-out), border-color var(--dur-snap) var(--ease-out);
 }
 .kyoto-stage .kyoto-tomato-target:focus-visible { outline: none; }
+.kyoto-stage .kyoto-tomato-target:is(:focus-visible, :active) .kyoto-tomato-target-ring { transform: scale(1.06); border-color: var(--now); }
+@media (hover: hover) {
+  .kyoto-stage .kyoto-tomato-target:hover .kyoto-tomato-target-ring { transform: scale(1.06); border-color: var(--now); }
+}
 .kyoto-stage .kyoto-tomato-prop,
 .kyoto-stage .kyoto-tomato-shadow {
   position: absolute;
@@ -311,10 +296,9 @@
   opacity: 0;
   will-change: transform;
 }
-.kyoto-stage .kyoto-tomato-prop { filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.4)); }
 .kyoto-stage .kyoto-tomato-shadow {
   border-radius: 50%;
-  background: radial-gradient(closest-side, color-mix(in srgb, var(--shade) 86%, transparent) 0%, color-mix(in srgb, var(--shade) 50%, transparent) 55%, transparent 100%);
+  background: radial-gradient(closest-side, color-mix(in srgb, var(--ground-edge) 70%, transparent) 0%, color-mix(in srgb, var(--ground-edge) 40%, transparent) 55%, transparent 100%);
   transform-origin: center;
 }
 .kyoto-stage .kyoto-tomato-splat {
@@ -323,15 +307,7 @@
   opacity: 0;
   transform: translate(-50%, -50%);
 }
-/* Light integration lives on the inner img, apart from the wrapper's animated fade, so the 360ms fade-out never jumps:
-   slightly dimmed and desaturated to sit in the muted gallery light above the hinoki stool. */
-.kyoto-stage .kyoto-tomato-splat img {
-  display: block;
-  width: 100%;
-  height: 100%;
-  opacity: 0.93;
-  filter: brightness(0.90) saturate(0.92) drop-shadow(0 3px 6px rgba(0, 0, 0, 0.6));
-}
+.kyoto-stage .kyoto-tomato-splat img { display: block; width: 100%; height: 100%; }
 .kyoto-stage .kyoto-tomato-drops {
   position: absolute;
   width: 0;
@@ -340,10 +316,10 @@
 }
 .kyoto-stage .kyoto-tomato-drop {
   position: absolute;
-  left: -0.28cqw;
-  top: -0.28cqw;
-  width: 0.56cqw;
-  height: 0.56cqw;
+  left: calc(var(--seat-d) * -0.038);
+  top: calc(var(--seat-d) * -0.038);
+  width: calc(var(--seat-d) * 0.076);
+  height: calc(var(--seat-d) * 0.076);
   border-radius: 50%;
   background: radial-gradient(circle at 35% 30%, #F0705E 0%, #C7392A 55%, #8E2118 100%);
   opacity: 0;
@@ -353,5 +329,5 @@
   .kyoto-stage .kyoto-tomato-btn-hint { display: none; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .kyoto-stage .kyoto-tomato-target-ring { animation: none; }
+  .kyoto-stage .kyoto-tomato-target-ring { transition: none; }
 }
