@@ -111,9 +111,10 @@ for (const [w, h] of sizes) {
   ]);
   await hit(qa('access-private'));
   await hit(qa('setup-more'));
-  await settle(page, 400);
+  await settle(page, 700);
+  const inSight = await page.locator('#setup-pw').evaluate((field) => field.getBoundingClientRect().bottom <= field.closest('.lc-set-list').getBoundingClientRect().bottom);
   await page.locator('#setup-pw').fill('geheim');
-  await step('options', 'casual-create');
+  await step('options', 'casual-create', expect(inSight, 'the opened options stay below the edge of the list'));
   await hit(qa('casual-create'));
   await qa('casual-enter').waitFor();
   const rules = opened.get(await qa('created-code').textContent());

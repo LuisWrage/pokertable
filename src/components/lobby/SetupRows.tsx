@@ -112,7 +112,8 @@ const placesIn = (form: HTMLElement | null) => ({
 
 /**
  * A choice adds or takes lines. What stays glides to its new place, in step with the table above it (useTablePlace.ts),
- * so the heading never lies on the table; a new line comes once its place is free.
+ * so the heading never lies on the table; a new line comes once its place is free. The line itself stands where it
+ * belongs at once and only what is in it glides, because the list snaps to its lines and is measured by them.
  */
 export function useRowGlide(form: RefObject<HTMLElement | null>) {
   /** Where everything stood, and in which window. */
@@ -125,11 +126,11 @@ export function useRowGlide(form: RefObject<HTMLElement | null>) {
     for (const [part, place] of now.places) {
       const was = before.places.get(part);
       if (was === undefined) {
-        part.animate({ opacity: [0, 1] }, { id: GLIDE, delay: DUR.move * 600, duration: DUR.enter * 1000, easing: cssCurve(EASE.out), fill: 'backwards' });
+        part.animate({ opacity: [0, 1] }, { delay: DUR.move * 600, duration: DUR.enter * 1000, easing: cssCurve(EASE.out), fill: 'backwards' });
       } else if (Math.abs(was - place) > 1) {
-        const onItsWay = new DOMMatrix(getComputedStyle(part).transform).m42;
-        for (const glide of part.getAnimations()) if (glide.id === GLIDE) glide.cancel();
-        part.animate({ transform: [`translateY(${was + onItsWay - place}px)`, 'none'] }, { id: GLIDE, duration: DUR.move * 1000, easing: cssCurve(EASE.glide) });
+        const onItsWay = parseFloat(getComputedStyle(part.children[0]).translate.split(' ')[1] ?? '0');
+        for (const glide of part.getAnimations({ subtree: true })) if (glide.id === GLIDE) glide.cancel();
+        for (const child of part.children) child.animate({ translate: [`0 ${was + onItsWay - place}px`, '0 0'] }, { id: GLIDE, duration: DUR.move * 1000, easing: cssCurve(EASE.glide) });
       }
     }
   });
