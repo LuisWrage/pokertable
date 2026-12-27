@@ -1,122 +1,86 @@
-/* The look back at a private round, and the ways to fill the table before it. */
+/* A private round among friends: its page before it starts, and the look back when it is over. */
 
-.evening {
-  position: fixed;
-  inset: 0;
-  z-index: var(--layer-dialog);
-  overflow-y: auto;
-  background: var(--vignette);
-  color: var(--washi-ivory);
-  font-family: var(--font-ui);
-  animation: evening-in 260ms ease both;
-}
+/* ---------- The look back ---------- */
+.evening { position: fixed; inset: 0; z-index: var(--layer-dialog); overflow-y: auto; overscroll-behavior: contain; background: var(--ground); color: var(--text); font-family: var(--font-ui); animation: evening-in var(--dur-enter) var(--ease-out) both; }
 .evening:focus { outline: none; }
-@keyframes evening-in {
-  from { opacity: 0; }
-  to { opacity: 1; }
-}
-.evening-page {
-  display: flex;
-  flex-direction: column;
-  box-sizing: border-box;
-  max-width: 528px;
-  min-height: 100%;
-  margin: 0 auto;
-  padding: max(40px, env(safe-area-inset-top, 0px)) 24px max(24px, env(safe-area-inset-bottom, 0px));
-}
-.evening-head p { margin: 0; font-size: var(--text-13); color: var(--ink-muted); }
-.evening-head h2 { margin: 6px 0 0; font-size: 28px; font-weight: 700; line-height: 1.2; letter-spacing: -0.02em; color: var(--washi-bright); text-wrap: balance; }
-.evening-rows { margin: 24px 0 0; padding: 0; list-style: none; border-bottom: 1px solid var(--line); }
-.evening-rows li { display: grid; grid-template-columns: 24px minmax(0, 1fr) auto; align-items: baseline; padding: 11px 0; border-top: 1px solid var(--line); font-size: var(--text-15); }
-.evening-place { font-family: var(--font-mono); font-size: var(--text-13); color: var(--ink-muted); }
-.evening-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.is-me > .evening-name { font-weight: 700; color: var(--washi-bright); }
-.evening-net { font-family: var(--font-mono); font-variant-numeric: tabular-nums; font-weight: 500; }
-.evening-net.is-pos { color: var(--signal-win-soft); }
-.evening-told { margin: 28px 0; }
-.evening-told h3 { margin: 0 0 10px; font-size: var(--text-15); font-weight: 600; color: var(--washi-bright); }
-.evening-told p { margin: 0; font-size: var(--text-14); line-height: 1.45; }
-.evening-cards { display: flex; gap: 6px; }
-.evening-cards img { display: block; width: 52px; border-radius: var(--radius-tag); }
-.evening-cards + p { margin-top: 10px; }
-.evening-told .is-small { display: flex; align-items: center; gap: 12px; margin-top: 18px; }
-.is-small > .evening-cards { flex: none; gap: 4px; }
-.is-small > .evening-cards img { width: 32px; }
-.is-small > .evening-cards + p { margin: 0; color: var(--ink-soft); }
-.evening-ways { display: flex; flex-direction: column; gap: 10px; margin-top: auto; }
-.evening-asked { margin: 0; font-size: var(--text-14); font-weight: 600; color: var(--washi-bright); }
-.evening-help { min-height: 20px; margin: 0; text-align: center; font-size: var(--text-13); line-height: 20px; color: var(--ink-soft); }
-.evening-ways .lc-cta { width: 100%; padding: 0 12px; }
-.evening-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-.evening-pair .lc-ghost { min-width: 0; padding: 0 12px; }
+@keyframes evening-in { from { opacity: 0; } }
+.evening-page { display: flex; flex-direction: column; gap: var(--space-6); box-sizing: border-box; max-width: calc(480px + 2 * var(--page-x)); min-height: 100%; margin: 0 auto; padding: max(var(--space-8), env(safe-area-inset-top, 0px)) var(--page-x) 0; }
+.evening-head > p { margin: 0; color: var(--text-soft); font-size: var(--text-13); }
+.evening-head h2 { margin: var(--space-1) 0 0; font-family: var(--font-display); font-size: var(--text-30); font-weight: var(--weight-display); line-height: var(--leading-title); letter-spacing: var(--tracking-display); text-wrap: balance; }
+/* What the evening was about: one large number */
+.evening-won { margin-top: var(--space-2); }
+.evening-rows { margin: 0; padding: 0; list-style: none; }
+.evening-rows .ui-row { min-height: 44px; }
+.evening-place { flex: none; min-width: 2ch; color: var(--text-soft); font-size: var(--text-13); }
+.evening-net { flex: none; font-size: var(--text-15); font-weight: var(--weight-key); }
+.evening-net.is-pos { color: var(--mark-good); }
+.evening-net.is-neg { color: var(--mark-bad); }
+.evening-told { display: grid; gap: var(--space-4); }
+.evening-told > section { display: grid; gap: var(--space-3); }
+.evening-told p { margin: 0; font-size: var(--text-15); line-height: var(--leading-text); text-wrap: pretty; }
+.evening-cards { display: grid; grid-template-columns: repeat(5, minmax(0, 72px)); gap: var(--space-2); }
+.evening-cards img { display: block; width: 100%; height: auto; }
+.evening-told > .is-small { display: flex; align-items: center; }
+.is-small > .evening-cards { flex: none; grid-template-columns: repeat(2, 34px); gap: var(--space-1); }
+.is-small > .evening-cards + p { color: var(--text-soft); }
+/* The ways on stay at hand while the rest is read. */
+.evening-ways { position: sticky; bottom: 0; display: grid; gap: var(--space-3); margin-top: auto; padding: var(--space-3) 0 max(var(--space-2), env(safe-area-inset-bottom, 0px)); background: var(--ground); }
+.evening-asked { margin: 0; font-size: var(--text-15); font-weight: var(--weight-strong); line-height: var(--leading-text); }
+.evening-help { min-height: calc(var(--text-13) * var(--leading-text)); margin: 0; color: var(--text-soft); font-size: var(--text-13); line-height: var(--leading-text); text-align: center; text-wrap: balance; }
 
-/* On a large screen the page stands in the middle instead of being pulled apart. */
-@media (min-height: 860px) and (min-width: 768px) {
-  .evening-page { justify-content: center; }
-  .evening-ways { margin-top: 0; }
-}
-
-/* Low and wide: the result on the left, what is worth telling and the buttons beside it. */
-@media (max-height: 520px) and (orientation: landscape) {
-  .evening-page { display: grid; grid-template: 'head told' auto 'rows told' 1fr 'rows ways' auto / 1fr 1fr; column-gap: 40px; max-width: 860px; padding-block: 20px; padding-inline: max(24px, env(safe-area-inset-left, 0px)) max(24px, env(safe-area-inset-right, 0px)); }
+/* Wide: the result on the left, what is worth telling and the ways on beside it. */
+@media (min-width: 1024px), (min-width: 640px) and (max-height: 520px) {
+  .evening-page { display: grid; grid-template: 'head told' auto 'rows told' 1fr 'rows ways' auto / 1fr 1fr; align-content: center; column-gap: var(--space-12); max-width: calc(880px + 2 * var(--page-x)); padding-block: var(--space-6); }
   .evening-head { grid-area: head; }
-  .evening-head h2 { font-size: 22px; }
-  .evening-rows { grid-area: rows; align-self: start; margin-top: 14px; }
-  .evening-rows li { padding: 8px 0; }
-  .evening-told { grid-area: told; margin: 0 0 10px; }
-  .evening-ways { grid-area: ways; position: sticky; bottom: 20px; }
+  .evening-rows { grid-area: rows; align-self: start; }
+  .evening-told { grid-area: told; align-self: start; }
+  .evening-ways { grid-area: ways; bottom: var(--space-2); padding-bottom: 0; }
 }
-@media (prefers-reduced-motion: reduce) {
-  .evening { animation: none; }
-}
-
-/* ---------- The waiting table ---------- */
-.hud-waiting.is-invite { display: flex; flex-direction: column; align-items: center; gap: 12px; }
-.hud-waiting-ways { display: flex; gap: 8px; }
-.hud-waiting-ways .hud-btn { white-space: nowrap; }
-@media (pointer: coarse) {
-  .hud-waiting-ways .hud-btn { min-height: 44px; }
-}
-.hud-waiting-ways .hud-btn--quiet { background: var(--plate); color: var(--washi-ivory); }
-/* Upright, the side stools leave a narrow piece of cloth: one below the other. */
-/* The line starts where a single one would stand, clear of the board. */
-.kyoto-stage.is-portrait .m-overlay:has(.is-invite) { translate: -50% -20px; }
-.is-portrait .hud-waiting-ways { flex-direction: column; min-width: 164px; }
-/* Low and wide there is room for one line between the board and the own chips. */
-@media (max-height: 520px) and (orientation: landscape) {
-  .hud-waiting.is-invite > p, .hud-waiting-ways .hud-btn--quiet { display: none; }
-}
-.qr-window { display: flex; flex-direction: column; align-items: center; gap: 16px; max-width: 320px; text-align: center; }
-.qr-code { display: block; width: min(240px, 60vh); border-radius: var(--radius-ui); background: var(--washi-bright); fill: var(--vignette); }
-.qr-words { display: flex; flex-direction: column; align-items: center; gap: 8px; }
-.qr-words p { margin: 0; }
-.qr-room { font-family: var(--font-mono); font-size: var(--text-16); font-weight: 600; letter-spacing: 0.04em; color: var(--washi-bright); }
-@media (max-height: 520px) and (orientation: landscape) {
-  .qr-window { flex-direction: row; max-width: 520px; text-align: left; }
-  .qr-words { align-items: flex-start; }
+@media (min-width: 1024px) and (min-height: 520px) {
+  .evening-page { grid-template-rows: auto auto auto; }
+  .evening-head h2 { font-size: var(--text-40); }
 }
 
 /* ---------- A planned evening (/abend/:id) ---------- */
-/* Question, answers and the small ways below them take the same room, so the table stands still. */
-.m-room.is-replay:has(.evening-dock) { --m-dock-h: 172px; }
-.evening-dock { justify-content: center; }
-.evening-dock .kd-btn { text-decoration: none; }
-.evening-date { display: flex; flex-direction: column; align-items: center; gap: 2px; text-align: center; white-space: nowrap; font-family: var(--font-ui); font-size: var(--text-14); color: var(--ink-soft); text-shadow: var(--text-shadow-soft); }
-.evening-date strong { font-size: 26px; font-weight: 700; line-height: 1.15; letter-spacing: -0.01em; font-variant-numeric: tabular-nums; color: var(--washi-bright); }
-.evening-date.is-off strong { text-decoration: line-through; color: var(--ink-soft); }
-/* Low and wide there is one line of free cloth between the board and the ring. */
-@media (max-height: 520px) and (orientation: landscape) {
-  .evening-date { flex-direction: row; align-items: baseline; gap: 8px; }
-  .evening-date strong { font-size: var(--text-20); }
+/* Who comes, the answer and the small ways below it take the same room, so the table stands still. */
+.m-room.is-replay:has(.evening-dock) { --m-dock-h: 180px; }
+.evening-dock,
+.evening-move { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-3); }
+/* A width of its own table: the words never reach the stools at the sides. */
+.evening-date { display: grid; justify-items: center; gap: var(--space-half); color: var(--text); font-family: var(--font-display); font-weight: var(--weight-display); line-height: var(--leading-title); letter-spacing: var(--tracking-display); text-align: center; white-space: nowrap; }
+.evening-date span { font-size: min(var(--text-17), 4.6cqw); }
+.evening-date strong { font-size: min(var(--text-40), 10cqw); font-weight: var(--weight-display); line-height: var(--leading-flat); }
+/* On a table lying down there is one line of free cloth between the board and the ring. */
+.hud-room .evening-date { grid-auto-flow: column; align-items: baseline; gap: var(--space-3); margin-bottom: var(--space-3); }
+.hud-room .evening-date span { font-size: min(var(--text-20), 2cqw); }
+.hud-room .evening-date strong { font-size: min(var(--text-40), 3.4cqw); }
+.evening-coming { display: flex; align-items: center; justify-content: center; gap: var(--space-3); min-height: 44px; }
+.evening-people { display: flex; flex: none; align-items: center; }
+.evening-people .ui-avatar + .ui-avatar { margin-left: calc(-1 * var(--space-2)); }
+.evening-people-more { margin-left: var(--space-1); color: var(--text-soft); font-size: var(--text-13); font-weight: var(--weight-strong); }
+.evening-line { margin: 0; color: var(--text); font-size: var(--text-17); font-weight: var(--weight-strong); line-height: var(--leading-title); text-wrap: balance; }
+.evening-note { margin: 0; color: var(--text-soft); font-size: var(--text-13); line-height: var(--leading-text); text-wrap: pretty; }
+.evening-more { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 0 var(--space-6); }
+
+/* Beside a table lying down the dock is wide and low: two lines, so it stays clear of the wood. */
+.kyoto-action-dock .evening-dock { grid-template-columns: repeat(2, minmax(0, 1fr)); max-width: none; align-items: end; gap: var(--space-2); }
+.kyoto-action-dock .evening-dock:has(.evening-more) { grid-template-columns: minmax(0, 1fr) auto; }
+.kyoto-action-dock :is(.evening-coming, .evening-move, .replay-choices) { grid-column: 1 / -1; }
+.kyoto-action-dock .evening-move { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: end; }
+.kyoto-action-dock .ui-field { margin-bottom: var(--thick-main); }
+.kyoto-action-dock .ui-field ~ .replay-choices { grid-column: 2; }
+.kyoto-action-dock .evening-dock:has(.evening-more) .evening-coming { grid-column: 1; justify-content: flex-start; }
+.kyoto-action-dock .evening-more { grid-area: 1 / 2; flex-wrap: nowrap; gap: var(--space-5); }
+
+/* In the column: narrow and tall */
+.kyoto-col .evening-coming { flex-direction: column; align-items: flex-start; gap: var(--space-2); }
+.kyoto-col .evening-line { font-size: var(--text-15); }
+/* A date with its time is wider than the column. */
+.evening-move .ui-field { grid-template-columns: minmax(0, 1fr); }
+.kyoto-col .evening-move { justify-self: end; width: calc(100% + var(--space-5)); }
+.kyoto-col .evening-move .ui-field-box { padding-right: var(--space-1); }
+.kyoto-col .evening-move input { padding-left: var(--space-2); font-size: var(--text-17); font-stretch: var(--narrow); }
+
+@media (prefers-reduced-motion: reduce) {
+  .evening { animation-duration: var(--dur-calm); }
 }
-.evening-move { display: contents; }
-.evening-field { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 48px; margin: 0 8px; border-bottom: 1px solid var(--line-strong); font-size: var(--text-14); color: var(--ink-secondary); }
-.evening-field:focus-within { border-bottom-color: var(--ivory-36); }
-.evening-field input { min-width: 0; height: 44px; padding: 0; border: 0; background: none; color: var(--washi-bright); color-scheme: dark; font-family: var(--font-ui); font-size: var(--text-16); text-align: right; }
-.evening-field input:focus { outline: none; }
-.evening-more { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; column-gap: 24px; font-size: var(--text-14); color: var(--ink-secondary); }
-.evening-more button { min-height: 44px; padding: 0 4px; border: 0; background: none; color: var(--ink-soft); font-family: var(--font-ui); font-size: var(--text-14); text-decoration: underline; text-decoration-color: var(--line-strong); text-underline-offset: 4px; }
-.evening-more button:hover:not(:disabled) { color: var(--washi-bright); }
-.kyoto-col .evening-field { flex-direction: column; align-items: stretch; gap: 0; margin: 0; }
-.kyoto-col .evening-field input { width: 100%; text-align: left; }
-.kyoto-col .evening-more { flex-direction: column; }

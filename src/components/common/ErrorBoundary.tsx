@@ -1,4 +1,6 @@
 import { Component, type ErrorInfo, type ReactNode } from 'react';
+import Button from '../ui/Button';
+import EmptyState from '../ui/EmptyState';
 
 interface Props {
   children: ReactNode;
@@ -23,16 +25,23 @@ export default class ErrorBoundary extends Component<Props, { failed: boolean }>
     if (this.props.instead !== undefined) return this.props.instead;
     return (
       <div className="hud-center-note">
-        <div className="hud-gate" role="alert" data-qa="error-gate">
-          <p className="hud-note hud-note--lg">Da ist etwas schiefgegangen. Lade die Seite neu, dann geht es weiter.</p>
-          <div className="hud-btn-row">
-            <button type="button" className="hud-btn hud-btn--call" onClick={() => window.location.reload()}>
-              Neu laden
-            </button>
-            <button type="button" className="hud-btn hud-btn--quiet" onClick={() => window.location.assign('/')}>
-              Zur Lobby
-            </button>
-          </div>
+        <div className="table-gate" role="alert" data-qa="error-gate">
+          <EmptyState
+            mark="cards"
+            title="Diese Ansicht lässt sich gerade nicht zeigen."
+            action={
+              <div className="ui-actions">
+                <Button kind="main" onClick={() => window.location.reload()}>
+                  Neu laden
+                </Button>
+                <Button kind="quiet" onClick={() => window.location.assign('/')}>
+                  Zur Lobby
+                </Button>
+              </div>
+            }
+          >
+            Lade die Seite neu, dann geht es dort weiter, wo du warst.
+          </EmptyState>
         </div>
       </div>
     );

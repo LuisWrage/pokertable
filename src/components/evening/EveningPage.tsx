@@ -4,6 +4,9 @@ import type { Navigate } from '../../hooks/useRoute';
 import { askEvening } from '../../evening/planned';
 import { preloadTables } from '../../utils/assetPreloader';
 import RoomGate from '../hud/RoomGate';
+import Button from '../ui/Button';
+import EmptyState from '../ui/EmptyState';
+import Loader from '../ui/Loader';
 import EveningRoom from './EveningRoom';
 
 type Found = PlannedEvening | 'loading' | 'gone' | 'unreachable';
@@ -35,23 +38,35 @@ export default function EveningPage({ id, navigate }: { id: string; navigate: Na
   }, [load]);
 
   if (typeof found === 'object') return <EveningRoom evening={found} onChange={setFound} navigate={navigate} />;
+  const toLobby = (kind: 'main' | 'quiet') => (
+    <Button kind={kind} onClick={() => navigate('/')}>
+      Zur Lobby
+    </Button>
+  );
   return (
     <RoomGate>
-      <div className="hud-gate" data-qa="evening-gate">
-        <p className="hud-note hud-note--lg" role="status">
-          {found === 'loading' ? 'Der Abend wird geladen …' : found === 'gone' ? 'Diesen Pokerabend gibt es nicht mehr.' : 'Der Abend lässt sich gerade nicht laden.'}
-        </p>
-        {found !== 'loading' && (
-          <div className="hud-btn-row">
-            {found === 'unreachable' && (
-              <button type="button" className="hud-btn hud-btn--call" onClick={() => { setFound('loading'); load(); }}>
-                Erneut versuchen
-              </button>
-            )}
-            <button type="button" className="hud-btn hud-btn--quiet" onClick={() => navigate('/')}>
-              Zur Lobby
-            </button>
-          </div>
+      <div className="table-gate" data-qa="evening-gate">
+        {found === 'loading' ? (
+          <Loader>Der Abend wird geladen …</Loader>
+        ) : found === 'gone' ? (
+          <EmptyState mark="seat" title="Diesen Pokerabend gibt es nicht mehr." action={<div className="ui-actions">{toLobby('main')}</div>}>
+            Der Link ist abgelaufen oder nicht vollständig. Frag noch einmal nach ihm oder plan selbst einen Abend.
+          </EmptyState>
+        ) : (
+          <EmptyState
+            mark="offline"
+            title="Der Abend lässt sich gerade nicht laden."
+            action={
+              <div className="ui-actions">
+                <Button kind="main" onClick={() => { setFound('loading'); load(); }}>
+                  Erneut versuchen
+                </Button>
+                {toLobby('quiet')}
+              </div>
+            }
+          >
+            Prüfe deine Verbindung.
+          </EmptyState>
         )}
       </div>
     </RoomGate>

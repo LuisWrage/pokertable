@@ -6,6 +6,7 @@ import { goToParty } from '../../hooks/useSocialLink';
 import { createTable } from '../lobby/createTable';
 import { DEFAULT_SETUP } from '../lobby/tableSetup';
 import { Plate } from '../social/SocialNotices';
+import Button from '../ui/Button';
 import EveningRecap from './EveningRecap';
 
 /** Whoever opens the next table a moment later joins the first one: the server says which that is. */
@@ -73,12 +74,12 @@ export function useEvening(conn: RoomConnection, navigate: Navigate, toLobby: ()
     recap: who && recap && <EveningRecap recap={recap} me={who} next={next} over={over} tournament={!!state.tournament} onNext={onNext} onLobby={toLobby} />,
     notice: !who && next && played && stayed !== next.code && (
       <Plate text={`${next.name} hat die nächste Runde eröffnet`} qa="evening-notice" onGone={() => setStayed(next.code)}>
-        <button type="button" className="friend-btn" data-qa="evening-follow" onClick={() => goTo(next.code)}>
+        <Button kind="friend" size="s" data-qa="evening-follow" onClick={() => goTo(next.code)}>
           Mitkommen
-        </button>
-        <button type="button" className="friend-btn is-quiet" onClick={() => setStayed(next.code)}>
+        </Button>
+        <Button kind="quiet" size="s" onClick={() => setStayed(next.code)}>
           Hier bleiben
-        </button>
+        </Button>
       </Plate>
     ),
   };

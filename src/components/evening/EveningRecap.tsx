@@ -1,4 +1,4 @@
-import { useRef, useState, type ReactNode } from 'react';
+import { useRef, useState } from 'react';
 import type { CardCode } from '../../../shared/types/protocol';
 import { fmtSigned } from '../../../shared/utils/format';
 import { useSuitColors } from '../../cosmetics/suitColors';
@@ -7,7 +7,10 @@ import type { Recap } from '../../evening/recap';
 import { useDialog } from '../../hooks/useDialog';
 import { sharePicture } from '../../utils/shareLink';
 import CardFace from '../common/CardFace';
+import Qty from '../lobby/Qty';
 import { germanCardName } from '../hud/handReadoutText';
+import Avatar from '../ui/Avatar';
+import Button from '../ui/Button';
 
 interface Props {
   recap: Recap;
@@ -25,7 +28,8 @@ interface Props {
 const HELP = {
   saved: 'Das Bild ist gespeichert.',
   again: 'Dein Bild ist fertig. Tipp noch einmal zum Teilen.',
-  failed: 'Das hat gerade nicht geklappt. Versuch es gleich noch einmal.',
+  failed: 'Das Bild ließ sich nicht zeichnen. Versuch es noch einmal.',
+  closed: 'Die nächste Runde ließ sich nicht öffnen. Prüfe deine Verbindung und versuch es noch einmal.',
 } as const;
 
 const Cards = ({ cards }: { cards: CardCode[] }) =>
@@ -48,15 +52,13 @@ export default function EveningRecap({ recap, me, next, over, tournament, onNext
   const goOn = async () => {
     setBusy('next');
     await onNext().catch(() => {
-      setHelp('failed');
+      setHelp('closed');
       setBusy(null);
     });
   };
-  const button = (label: ReactNode, main: boolean, onClick: () => void, qa: string) => (
-    <button type="button" className={main ? 'lc-cta' : 'lc-ghost'} data-qa={qa} disabled={busy !== null} onClick={onClick}>
-      {label}
-    </button>
-  );
+  const goesOn = over || !!next;
+  const [first] = recap.rows;
+  const won = first?.net && first.net > 0 ? first.net : null;
 
   return (
     <div className="evening" role="dialog" aria-modal="true" aria-labelledby="evening-title" data-qa="evening" ref={panel} tabIndex={-1}>
@@ -64,20 +66,24 @@ export default function EveningRecap({ recap, me, next, over, tournament, onNext
         <header className="evening-head">
           <p>{recap.when}</p>
           <h2 id="evening-title">{recap.title}</h2>
+          {won !== null && <Qty className="evening-won" value={fmtSigned(won)} unit="Chips" tone="good" size="xl" />}
         </header>
         <ol className="evening-rows">
           {recap.rows.map((row) => (
-            <li key={row.playerId} className={row.playerId === me ? 'is-me' : undefined}>
-              <span className="evening-place">{row.place}</span>
-              <span className="evening-name">{row.name}</span>
-              {row.net !== null && <span className={`evening-net${row.net > 0 ? ' is-pos' : ''}`}>{fmtSigned(row.net)}</span>}
+            <li key={row.playerId} className={`ui-row${row.playerId === me ? ' is-own on-ivory' : ''}`}>
+              <span className="evening-place num">{row.place}</span>
+              <Avatar name={row.name} size={32} />
+              <span className="ui-row-text">
+                <span className="ui-row-name evening-name">{row.name}</span>
+              </span>
+              {row.net !== null && <span className={`evening-net num${row.net > 0 ? ' is-pos' : row.net < 0 ? ' is-neg' : ''}`}>{fmtSigned(row.net)}</span>}
             </li>
           ))}
         </ol>
         <div className="evening-told">
           {recap.best && (
             <section>
-              <h3>{tournament ? 'Hand des Turniers' : 'Hand des Abends'}</h3>
+              <h3 className="ui-subheading">{tournament ? 'Hand des Turniers' : 'Hand des Abends'}</h3>
               <Cards cards={recap.best.cards} />
               <p>{recap.best.sentence}</p>
             </section>
@@ -91,10 +97,18 @@ export default function EveningRecap({ recap, me, next, over, tournament, onNext
         </div>
         <footer className="evening-ways">
           {next && <p className="evening-asked" role="status">{next.name} hat die nächste Runde eröffnet.</p>}
-          {(over || next) && button(next ? 'Zur nächsten Runde' : 'Nächste Runde mit denselben Leuten', true, () => void goOn(), 'evening-next')}
-          <div className="evening-pair">
-            {button(tournament ? 'Ergebnis teilen' : 'Abend teilen', false, () => void share(), 'evening-share')}
-            {button('Zur Lobby', false, onLobby, 'evening-lobby')}
+          {goesOn && (
+            <Button kind="main" size="l" wide data-qa="evening-next" disabled={busy === 'share'} loading={busy === 'next'} onClick={() => void goOn()}>
+              {next ? 'Zur nächsten Runde' : 'Nächste Runde mit denselben Leuten'}
+            </Button>
+          )}
+          <div className="ui-actions">
+            <Button kind={goesOn ? 'side' : 'main'} icon="share" data-qa="evening-share" disabled={busy === 'next'} loading={busy === 'share'} onClick={() => void share()}>
+              {tournament ? 'Ergebnis teilen' : 'Abend teilen'}
+            </Button>
+            <Button kind="quiet" data-qa="evening-lobby" disabled={busy === 'next'} onClick={onLobby}>
+              Zur Lobby
+            </Button>
           </div>
           <p className="evening-help" role="status">{help && HELP[help]}</p>
         </footer>
