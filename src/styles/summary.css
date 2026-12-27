@@ -1,116 +1,90 @@
-/* The screen after a Competitive table. */
-
-/* ============================================================================ post-match screen */
-/* Full-bleed and open: no sheet, no frame, no glow. One centred column on the darkened room. */
+/* The screen after a Competitive table (CompetitiveSummaryModal.tsx): the whole window is the floor of the club, one
+   open column stands on it. */
 .lc-result {
   position: fixed;
   inset: 0;
   z-index: var(--layer-dialog);
   display: flex;
-  align-items: center;
   justify-content: center;
-  padding: max(24px, env(safe-area-inset-top, 0px)) 24px max(24px, env(safe-area-inset-bottom, 0px));
+  padding: max(var(--space-8), env(safe-area-inset-top, 0px)) max(var(--page-x), env(safe-area-inset-right, 0px)) max(var(--space-5), env(safe-area-inset-bottom, 0px)) max(var(--page-x), env(safe-area-inset-left, 0px));
   overflow-y: auto;
-  background: color-mix(in srgb, var(--vignette) 90%, transparent);
-  animation: lc-result-in 260ms ease both;
+  overscroll-behavior: contain;
+  background: var(--ground) url('/assets/raster/floor-petrol.webp') center / cover;
+  color: var(--text);
+  font-family: var(--font-ui);
+  animation: lc-result-in var(--dur-enter) var(--ease-out) both;
 }
-@keyframes lc-result-in {
-  from { opacity: 0; }
-  to { opacity: 1; }
-}
-/* The room stays as a shadow behind the figures; its words would only be read through them. */
-.lc-lobby.has-result :is(.lc-top-wrap, .lc-main, .lc-dock-wrap) { visibility: hidden; }
-.lc-result-column { display: flex; flex-direction: column; align-items: center; width: 100%; max-width: 480px; margin: auto 0; text-align: center; }
-.lc-result-context { margin: 0; font-size: var(--text-13); color: var(--ink-muted); }
-.lc-result-context .lc-num { font-size: var(--text-12); }
-
-/* Hero: the sharp 56px emblem directly above the 56px figure. */
-.lc-result-hero { display: flex; flex-direction: column; align-items: center; margin-top: 30px; }
-.lc-result-emblem { display: block; width: 56px; height: 56px; animation: lc-result-pop 380ms cubic-bezier(0.2, 1.5, 0.4, 1) both; }
-.lc-result-emblem .kc-emblem { display: block; width: 56px; height: 56px; }
-/* The pop belongs to a league change only, never to the first paint. */
-.lc-result[data-phase='rest'] .lc-result-emblem { animation: none; }
-@keyframes lc-result-pop {
-  from { transform: scale(0.6); }
-  to { transform: scale(1); }
-}
-.lc-result-rp { display: flex; align-items: baseline; justify-content: center; margin: 18px 0 0; color: var(--ink-muted); white-space: nowrap; }
-.lc-result-rp.is-pos { color: var(--signal-win); }
-.lc-result-rp.is-neg { color: var(--signal-loss); }
-.lc-result-rp-value { font-size: 56px; font-weight: 700; line-height: 1; letter-spacing: -0.04em; }
-.lc-result-rp-unit { margin-left: 6px; font-size: var(--text-16); font-weight: 500; }
-.lc-result-caption { margin: 10px 0 0; font-size: var(--text-13); line-height: 1.4; color: var(--ink-muted); }
-
-.lc-result-league { width: 100%; margin: 28px 0; text-align: left; }
-.lc-result-league-line { display: flex; align-items: baseline; justify-content: space-between; margin: 0 0 9px; }
-.lc-result-league-name { font-size: var(--text-14); font-weight: 600; color: var(--lc-text-2); }
-.lc-result-league-line .lc-num { font-size: var(--text-14); font-weight: 500; color: var(--washi-ivory); }
-.lc-result-league-line .lc-qty-unit { font-size: var(--text-11); color: var(--ink-muted); }
-.lc-result-track { height: 4px; background: var(--ivory-11); overflow: hidden; }
-.lc-result-fill { display: block; height: 100%; }
-/* Reserved line: slides in only after the progress line has stopped. */
-.lc-result-next {
-  min-height: 24px;
-  margin: 0;
-  padding-top: 8px;
-  font-size: var(--text-13);
-  line-height: 16px;
-  color: var(--lc-text-2);
-  opacity: 0;
-  transform: translateY(6px);
-  transition: opacity 320ms ease, transform 320ms var(--lc-ease);
-}
-.lc-result-rim { display: flex; align-items: center; justify-content: center; gap: 10px; padding-top: 14px; }
-.lc-result-rim img { flex: none; width: 36px; height: 36px; }
-.lc-result-next.is-shown { opacity: 1; transform: translateY(0); }
-
-/* Broadcast strip: three figures side by side, divided only by fine vertical lines. */
-.lc-result-strip { display: grid; grid-template-columns: repeat(3, 1fr); width: 100%; margin: 0; }
-.lc-result-strip > div { display: flex; flex-direction: column-reverse; align-items: center; gap: 7px; min-width: 0; padding: 2px 8px; }
-.lc-result-strip > div + div { border-left: 1px solid var(--ivory-07); }
-.lc-result-strip dd { margin: 0; font-size: var(--text-20); font-weight: 600; line-height: 1.1; letter-spacing: -0.02em; color: var(--washi-bright); white-space: nowrap; }
-.lc-result-strip dt { font-size: var(--text-12); color: var(--ink-muted); white-space: nowrap; }
-.lc-result-hands-of { color: var(--ink-muted); }
-.lc-result-note { display: flex; align-items: flex-start; justify-content: center; gap: 8px; margin: 22px 0 0; font-size: var(--text-12); line-height: 1.45; color: var(--signal-loss-soft); }
-.lc-result-note + .lc-result-note { margin-top: 8px; }
-.lc-result-note.is-lock .kc-line-icon { flex: none; margin-top: 2px; color: var(--signal-loss); }
-.lc-result-continue { min-width: 190px; height: 44px; margin-top: 36px; }
 .lc-result:focus { outline: none; }
-.lc-result .lc-result-continue:focus-visible { outline-offset: 3px; }
+@keyframes lc-result-in { from { opacity: 0; } }
+/* What lies below this screen can be neither seen nor reached. */
+.lc-lobby.has-result :is(.lc-top-wrap, .lc-main, .lc-dock-wrap) { visibility: hidden; }
 
-@media (max-width: 420px) {
-  .lc-result-strip dd { font-size: var(--text-16); }
+.lc-result-column { display: flex; flex-direction: column; gap: var(--space-6); width: 100%; max-width: 480px; margin: auto; }
+/* One column; in a low window the two halves stand side by side. */
+.lc-result-story,
+.lc-result-rest { display: contents; }
+
+/* ---------- The own league and the one large number ---------- */
+.lc-result-hero { display: flex; align-items: center; gap: var(--space-5); }
+.lc-result-seal { --seal: 136px; position: relative; flex: none; }
+.lc-result-head { display: grid; gap: var(--space-2); min-width: 0; }
+.lc-result-context { margin: 0; color: var(--text-soft); font-size: var(--text-15); font-weight: var(--weight-strong); line-height: var(--leading-title); }
+.lc-result-rp { margin: 0; line-height: var(--leading-flat); }
+.lc-result-sentence { margin: 0; font-size: var(--text-17); line-height: var(--leading-text); text-wrap: pretty; }
+
+/* A new league: its rim springs into place, and the rim of a chip grows around it. */
+.lc-result-seal.has-climbed { margin: calc(var(--seal) * 0.16); animation: lc-result-climb var(--dur-move) var(--ease-spring) both; }
+.lc-result-chip { position: absolute; inset: -16%; width: 132%; height: 132%; animation: lc-result-climb var(--dur-move) var(--ease-spring) var(--dur-snap) both; }
+.lc-result-chip circle { fill: none; stroke: var(--ivory); stroke-width: 9; }
+.lc-result-chip .is-inlays { stroke: var(--ink-face); }
+@keyframes lc-result-climb {
+  from { opacity: 0; transform: scale(0.84); }
+  40% { opacity: 1; }
 }
-/* Phone on its side: the emblem and the big figure on the left, league, figures and the way on to their right. */
-@media (max-height: 520px) and (orientation: landscape) {
-  .lc-result { padding-block: 16px; }
-  .lc-result-column { display: grid; grid-template-columns: minmax(0, 4fr) minmax(0, 6fr); column-gap: 40px; max-width: 720px; }
-  .lc-result-context { grid-column: 1 / -1; margin-bottom: 14px; }
-  .lc-result-hero { grid-row: 2 / span 5; align-self: center; margin-top: 0; }
-  .lc-result-column > :not(.lc-result-context, .lc-result-hero, .lc-visually-hidden) { grid-column: 2; }
-  .lc-result-league { margin: 0 0 18px; }
-  .lc-result-note { margin-top: 14px; }
-  .lc-result-continue { justify-self: center; margin-top: 22px; }
+
+/* ---------- The way to the next league ---------- */
+.lc-result-league { display: grid; gap: var(--space-2); }
+.lc-result-line { display: flex; align-items: baseline; justify-content: space-between; margin: 0; font-size: var(--text-15); line-height: var(--leading-title); }
+.lc-result-name { font-weight: var(--weight-key); }
+/* Stands in its place from the start and fades in when the bar has stopped. */
+.lc-result-next,
+.lc-result-climb { margin: 0; line-height: var(--leading-text); text-wrap: pretty; opacity: 0; transition: opacity var(--dur-enter) var(--ease-out); }
+.lc-result-next { min-height: 1lh; color: var(--text-soft); font-size: var(--text-15); }
+:is(.lc-result-next, .lc-result-climb).is-shown { opacity: 1; }
+.lc-result-climb { font-size: var(--text-17); }
+.lc-result-climb > strong { display: block; margin-bottom: var(--space-1); font-family: var(--font-display); font-size: var(--text-24); font-weight: var(--weight-display); line-height: var(--leading-title); letter-spacing: var(--tracking-display); }
+.lc-result-climb + .lc-result-sentence { color: var(--text-soft); font-size: var(--text-15); }
+
+/* ---------- Three quiet figures ---------- */
+.lc-result-strip { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-4); margin: 0; }
+.lc-result-strip > div { display: grid; align-content: start; gap: var(--space-1); min-width: 0; }
+.lc-result-strip dt { color: var(--text-soft); font-size: var(--text-13); line-height: var(--leading-title); }
+.lc-result-strip dd { margin: 0; font-size: var(--text-17); line-height: var(--leading-title); white-space: nowrap; }
+.lc-result-hands-of { color: var(--text-soft); }
+.lc-result-continue { margin-top: var(--space-2); }
+
+/* On an upright phone the button waits where the thumb is. */
+@media (max-width: 639px) {
+  .lc-result-column { margin-block: 0; }
+  .lc-result-hero { margin-top: auto; }
+  .lc-result-continue { margin-top: auto; }
+}
+@media (min-width: 1024px) and (min-height: 521px) {
+  .lc-result-column { gap: var(--space-8); max-width: 560px; }
+  .lc-result-seal { --seal: 200px; }
+  .lc-result-hero { gap: var(--space-8); }
+}
+@media (min-width: 640px) and (max-height: 520px) {
+  .lc-result-column { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: center; gap: var(--space-12); max-width: 760px; }
+  .lc-result-story,
+  .lc-result-rest { display: grid; gap: var(--space-4); }
+  .lc-result-seal.has-climbed { --seal: 112px; }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .lc-stage,
-  .lc-signet,
-  .lc-felt-cards,
-  .lc-felt-chips,
-  .lc-room,
-  .lc-plane,
-  .lc-table,
-  .lc-stool,
-  .lc-card,
-  .lc-card-flip,
-  .lc-nav-word::after,
-  .lc-tier::before,
-  .lc-fach::before,
-  .lc-exhibit > *,
-  .lc-result-next { transition: none; }
-  .lc-signet-text,
-  .lc-sheet,
   .lc-result,
-  .lc-result-emblem { animation: none; }
+  .lc-result-seal.has-climbed,
+  .lc-result-chip { animation: lc-result-in var(--dur-calm) linear both; }
+  .lc-result-next,
+  .lc-result-climb { transition: none; }
 }

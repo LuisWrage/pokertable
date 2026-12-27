@@ -10,23 +10,37 @@ import {
   summaryRpText,
   type SummaryFrame,
 } from '../../competitive/summaryProgression';
-import { rimOf } from '../../../shared/challenges/keepsakes';
-import { betterRank, getRankForRp, getTier } from '../../../shared/competitive/tiers';
-import { RIM_SRC } from '../../../shared/cosmetics/loadout';
+import { MEISTER_TOP_N, betterRank, getRankForRp, getTier } from '../../../shared/competitive/tiers';
 import { useDialog } from '../../hooks/useDialog';
 import { useNow } from '../../hooks/useNow';
 import { prefersReducedMotion } from '../../hooks/useReducedMotion';
+import LeagueSeal from '../challenges/LeagueSeal';
 import Qty from '../lobby/Qty';
-import { Emblem, LineIcon } from './CompIcon';
+import Button from '../ui/Button';
+import Note from '../ui/Note';
+import Progress from '../ui/Progress';
 import { fmtClock, fmtInt, fmtSigned } from '../../../shared/utils/format';
 
 type Settlement = CompetitiveSummary['settlement'];
 
-function contextLabel(s: Settlement): string {
-  if (s.reason === 'afk_kick') return 'Wegen Abwesenheit entfernt';
-  if (s.reason === 'disconnect') return 'Verbindung nicht rechtzeitig zurück';
-  if (s.reason === 'broke') return 'Stack aufgebraucht';
-  return s.penaltyApplied ? 'Vorzeitiger Abbruch' : 'Tisch verlassen';
+/** How the table ended. */
+function ending(s: Settlement): string {
+  if (s.reason === 'afk_kick') return 'Du warst zu lange weg und bist nicht mehr am Tisch.';
+  if (s.reason === 'disconnect') return 'Deine Verbindung kam nicht rechtzeitig zurück.';
+  if (s.reason === 'broke') return 'Dein Stack ist aufgebraucht.';
+  return s.penaltyApplied ? 'Du bist vor deinen Pflicht-Händen gegangen.' : 'Du hast den Tisch verlassen.';
+}
+
+/** Where the RP come from. When the floor of 0 RP swallowed (part of) a penalty, it says so. */
+function origin({ settlement: s, rpBefore, rpAfter, challengeRp }: CompetitiveSummary): string | null {
+  const effective = rpAfter - rpBefore;
+  if (s.penaltyApplied && s.rpDeduction > 0) {
+    const cost = `Das kostet ${fmtInt(s.rpDeduction)} RP`;
+    return rpAfter === 0 && -effective < s.rpDeduction ? `${cost}, aber unter 0 RP geht es nicht.` : `${cost}.`;
+  }
+  if (challengeRp) return `${fmtSigned(effective - challengeRp)} RP vom Tisch, ${fmtSigned(challengeRp)} RP aus Challenges.`;
+  if (s.commitmentFulfilled && s.escrowRp > 0 && s.escrowRp < effective) return `${fmtSigned(s.escrowRp)} RP davon sind aus deinen Pflicht-Händen.`;
+  return null;
 }
 
 const TICK_EVERY_MS = 105;
@@ -78,11 +92,10 @@ function useSummaryFrames(rpBefore: number, rpAfter: number, position: number | 
 }
 
 /**
- * Session settlement back in the lobby as a full-bleed post-match screen: no sheet, no frame, no glow. One open,
- * centred column on the darkened room: context line, the league emblem above the effective RP change in monumental
- * type, one sharp progress line, three figures side by side like a broadcast strip, one compact action.
- * The big number is always what really happened to the RP balance (rpAfter - rpBefore). When the RP floor of 0
- * swallowed (part of) a penalty, the caption says so instead of showing a deduction that never landed.
+ * Session settlement back in the lobby: the whole screen, on the floor of the club. The own league with the RP change
+ * beside it as the one large number, one sentence on where it comes from, the way to the next league, three figures
+ * side by side, one yellow button. A new league is the one moment with the rim of a chip and its six inlays.
+ * The large number is always what really happened to the RP balance (rpAfter - rpBefore).
  * A click anywhere on the screen fast-forwards the reveal.
  */
 export default function CompetitiveSummaryModal({ summary, position, onClose }: { summary: CompetitiveSummary; position: number | null; onClose: () => void }) {
@@ -93,22 +106,13 @@ export default function CompetitiveSummaryModal({ summary, position, onClose }: 
   const { frame, skip } = useSummaryFrames(summary.rpBefore, summary.rpAfter, position);
 
   const effective = summary.rpAfter - summary.rpBefore;
-  const floorHit = s.penaltyApplied && s.rpDeduction > 0 && summary.rpAfter === 0 && -effective < s.rpDeduction;
-  const tone = effective > 0 ? 'is-pos' : effective < 0 ? 'is-neg' : 'is-zero';
-  let caption: string | null = null;
-  if (floorHit) caption = `Untergrenze erreicht · Strafe −${fmtInt(s.rpDeduction)} RP`;
-  else if (s.penaltyApplied && s.rpDeduction > 0) caption = 'Strafe für den vorzeitigen Abbruch';
-  else if (summary.challengeRp) caption = `Tisch ${fmtSigned(effective - summary.challengeRp)} RP · Challenges ${fmtSigned(summary.challengeRp)} RP`;
-  else if (s.commitmentFulfilled && s.escrowRp > 0 && s.escrowRp < effective) caption = `davon +${fmtInt(s.escrowRp)} RP aus den Pflicht-Händen`;
-  const forfeited = s.penaltyApplied && s.escrowForfeited > 0 ? `+${fmtInt(s.escrowForfeited)} RP aus dieser Runde verfallen` : null;
-
-  const rank = frame.rank;
-  const missing = frame.nextRank ? Math.max(0, frame.nextRank.minRp - summary.rpAfter) : 0;
-  const percent = Math.round(frame.fraction * 1000) / 10;
+  const { rank, nextRank } = frame;
+  const missing = nextRank ? Math.max(0, nextRank.minRp - summary.rpAfter) : 0;
   // A higher league brings its rim. RP and what they bring belong to an account.
   const leagueOf = (rp: number, place: number | null) => (rp > 0 ? getRankForRp(rp, place) : null);
   const [before, after] = [leagueOf(summary.rpBefore, null), leagueOf(summary.rpAfter, position)];
   const climbed = s.account && after && betterRank(before?.id ?? null, after.id) !== (before?.id ?? null) ? after : null;
+  const arrived = climbed?.id === rank.id;
 
   // Keyboard: the screen itself holds the focus (no ring around the button on arrival). Enter / Space / Escape first
   // fast-forward a running reveal, then continue.
@@ -137,102 +141,120 @@ export default function CompetitiveSummaryModal({ summary, position, onClose }: 
       onClick={skip}
     >
       <div className="lc-result-column">
-        <h2 className="lc-visually-hidden" id="kc-summary-title">
-          Session-Abrechnung
-        </h2>
-        <p className="lc-result-context">
-          {tier.name}{' '}
-          <span className="lc-num">
-            {fmtInt(tier.smallBlind)}/{fmtInt(tier.bigBlind)}
-          </span>{' '}
-          · {contextLabel(s)}
-        </p>
-
-        <div className="lc-result-hero">
-          {/* Keyed by league: a promotion swaps the emblem with one crisp scale pop. No light behind it. */}
-          <span className="lc-result-emblem" key={rank.id}>
-            <Emblem src={rank.iconPath} size={56} alt={rank.name} />
-          </span>
-          <p className={`lc-result-rp ${tone}`} aria-label={summaryRpText(effective)}>
-            <span className="lc-num lc-result-rp-value" data-qa="summary-rp">
-              {summaryCountNumber(frame.shownDelta, effective)}
+        <div className="lc-result-story">
+          <header className="lc-result-hero">
+            {/* Keyed by league: a promotion swaps the rim with one spring. */}
+            <span className={`lc-result-seal${arrived ? ' has-climbed' : ''}`} key={rank.id}>
+              {arrived && <ChipRim />}
+              <LeagueSeal league={rank.id} />
             </span>
-            <span className="lc-result-rp-unit">RP</span>
-          </p>
-          {caption && <p className="lc-result-caption">{caption}</p>}
-        </div>
-
-        <div className="lc-result-league">
-          <p className="lc-result-league-line">
-            <span className="lc-result-league-name">{rank.name}</span>
-            <Qty value={fmtInt(Math.round(frame.barRp))} unit="RP" qa="summary-total" />
-          </p>
-          <div className="lc-result-track" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(percent)}>
-            <span className="lc-result-fill" style={{ width: `${percent}%`, background: rank.accentColor }} />
-          </div>
-          <p className={`lc-result-next${frame.revealNext ? ' is-shown' : ''}`} aria-hidden={!frame.revealNext}>
-            {frame.revealNext &&
-              (frame.nextRank ? (
-                <span data-qa="summary-next">
-                  Noch <Qty value={fmtInt(missing)} unit="RP" /> bis {frame.nextRank.name}
+            <div className="lc-result-head">
+              <h2 className="lc-result-context" id="kc-summary-title">
+                {tier.name}{' '}
+                <span className="lc-num">
+                  {fmtInt(tier.smallBlind)}/{fmtInt(tier.bigBlind)}
                 </span>
-              ) : (
-                <span data-qa="summary-next">Höchste RP-Liga erreicht</span>
-              ))}
-          </p>
+              </h2>
+              <p className="lc-result-rp" aria-label={summaryRpText(effective)}>
+                <Qty
+                  value={summaryCountNumber(frame.shownDelta, effective)}
+                  unit="RP"
+                  tone={effective > 0 ? 'good' : effective < 0 ? 'bad' : undefined}
+                  size="xl"
+                  qa="summary-rp"
+                />
+              </p>
+            </div>
+          </header>
           {climbed && (
-            <p className={`lc-result-next lc-result-rim${frame.revealNext ? ' is-shown' : ''}`} aria-hidden={!frame.revealNext} data-qa="summary-rim">
-              <img src={RIM_SRC[rimOf(climbed.id)]} alt="" draggable={false} />
-              <span>Der {climbed.name}-Rand gehört dir, zu finden im Atelier.</span>
+            <p className={`lc-result-climb${frame.revealNext ? ' is-shown' : ''}`} aria-hidden={!frame.revealNext} data-qa="summary-rim">
+              <strong>Du bist jetzt in {climbed.name}</strong>
+              Der {climbed.name}-Rand gehört dir. Du findest ihn im Atelier.
             </p>
           )}
+          <p className="lc-result-sentence">
+            {ending(s)} {origin(summary)}
+          </p>
         </div>
 
-        <dl className="lc-result-strip">
-          <div>
-            <dt>Netto-Chips</dt>
-            <dd className={`lc-num ${s.netChips > 0 ? 'is-pos' : s.netChips < 0 ? 'is-neg' : ''}`}>{fmtSigned(s.netChips)}</dd>
+        <div className="lc-result-rest">
+          <div className="lc-result-league">
+            <p className="lc-result-line">
+              <span className="lc-result-name">{rank.name}</span>
+              <Qty value={fmtInt(Math.round(frame.barRp))} unit="RP" qa="summary-total" />
+            </p>
+            {nextRank && (
+              <Progress value={Math.round(frame.barRp) - rank.minRp} max={nextRank.minRp - rank.minRp} label={`Weg zu ${nextRank.name}`} children={null} className="lc-result-way" />
+            )}
+            <p className={`lc-result-next${frame.revealNext ? ' is-shown' : ''}`} aria-hidden={!frame.revealNext}>
+              {frame.revealNext &&
+                (nextRank ? (
+                  <span data-qa="summary-next">
+                    Noch <Qty value={fmtInt(missing)} unit="RP" /> bis {nextRank.name}
+                  </span>
+                ) : (
+                  <span data-qa="summary-next">{rank.id === 'meister' ? `Du stehst unter den besten ${MEISTER_TOP_N}` : `Unter den besten ${MEISTER_TOP_N} wirst du Meister`}</span>
+                ))}
+            </p>
           </div>
-          <div>
-            <dt>Deine Chips</dt>
-            <dd className="lc-num">{fmtInt(summary.bankrollAfter)}</dd>
-          </div>
-          <div>
-            <dt>Pflicht-Hände</dt>
-            <dd className="lc-result-hands">
-              <span className="lc-num">{s.activeHandsPlayed}</span>
-              <span className="lc-num lc-result-hands-of">/{s.requiredActiveHands}</span>
-            </dd>
-          </div>
-        </dl>
 
-        {(forfeited || s.severity === 'ranking_warning') && (
-          <p className="lc-result-note">
-            {forfeited}
-            {forfeited && s.severity === 'ranking_warning' ? ' · ' : ''}
-            {s.severity === 'ranking_warning' && 'Wiederholte Abbrüche wirken sich direkt auf deinen Platz in der Rangliste aus.'}
-          </p>
-        )}
-        {lockLeft > 0 && (
-          <p className="lc-result-note is-lock">
-            <LineIcon name="lock" size={13} />
-            <span>
-              Competitive pausiert · noch <span className="lc-num">{fmtClock(lockLeft)}</span> · Casual bleibt frei spielbar
-            </span>
-          </p>
-        )}
-        <button
-          type="button"
-          className="lc-cta lc-result-continue"
-          data-qa="summary-continue"
-          onClick={(e) => {
-            e.stopPropagation();
-            onClose();
-          }}
-        >
-          Weiter
-        </button>
+          <dl className="lc-result-strip">
+            <div>
+              <dt>Am Tisch</dt>
+              <dd className="lc-num">{fmtSigned(s.netChips)}</dd>
+            </div>
+            <div>
+              <dt>Deine Chips</dt>
+              <dd className="lc-num">{fmtInt(summary.bankrollAfter)}</dd>
+            </div>
+            <div>
+              <dt>Pflicht-Hände</dt>
+              <dd>
+                <span className="lc-num">{s.activeHandsPlayed}</span>
+                <span className="lc-num lc-result-hands-of">/{s.requiredActiveHands}</span>
+              </dd>
+            </div>
+          </dl>
+
+          {s.penaltyApplied && s.escrowForfeited > 0 && (
+            <Note tone="info">
+              {fmtSigned(s.escrowForfeited)} RP aus dieser Runde sind verfallen.
+            </Note>
+          )}
+          {s.severity === 'ranking_warning' && <Note tone="warn" icon="warning">Wiederholte Abbrüche wirken sich direkt auf deinen Platz in der Rangliste aus.</Note>}
+          {lockLeft > 0 && (
+            <Note tone="warn" icon="lock">
+              Competitive macht für dich noch <span className="num">{fmtClock(lockLeft)}</span> Pause. Casual kannst du sofort spielen.
+            </Note>
+          )}
+          <Button
+            kind="main"
+            size="l"
+            wide
+            className="lc-result-continue"
+            data-qa="summary-continue"
+            onClick={(e) => {
+              e.stopPropagation();
+              onClose();
+            }}
+          >
+            Weiter
+          </Button>
+        </div>
       </div>
     </div>
+  );
+}
+
+/** Six inlays on a circle that counts 36 around. */
+const INLAYS = '2.4 3.6';
+
+/** The rim of a chip around the new league, as it grows around a winner's seat. */
+function ChipRim() {
+  return (
+    <svg className="lc-result-chip" viewBox="0 0 100 100" aria-hidden="true" focusable="false">
+      <circle cx="50" cy="50" r="45" />
+      <circle className="is-inlays" cx="50" cy="50" r="45" pathLength={36} strokeDasharray={INLAYS} />
+    </svg>
   );
 }

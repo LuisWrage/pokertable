@@ -1,10 +1,12 @@
-import { useRef } from 'react';
 import { strikeConsequence } from '../../../shared/competitive/competitiveEngine';
 import type { ExitTerms } from '../../competitive/exitTerms';
 import type { CompetitiveTier } from '../../../shared/competitive/tiers';
 import type { CompetitiveSeatState } from '../../../shared/types/protocol';
-import { useDialog } from '../../hooks/useDialog';
 import { fmtInt } from '../../../shared/utils/format';
+import Qty from '../lobby/Qty';
+import Button from '../ui/Button';
+import Dialog from '../ui/Dialog';
+import Note from '../ui/Note';
 
 interface Props {
   tier: CompetitiveTier;
@@ -17,85 +19,74 @@ interface Props {
   onLeave: () => void;
 }
 
-/** Transparent exit dialog: exactly what leaving now costs or pays. */
+const signed = (rp: number) => `${rp > 0 ? '+' : rp < 0 ? '−' : ''}${fmtInt(Math.abs(rp))}`;
+
+/** What follows an early leave besides the RP, as a sentence of its own. */
+const FOLLOWS = {
+  warning_first: 'Beim nächsten Mal kommen 5 Minuten Pause dazu.',
+  lock_5m: 'Außerdem macht Competitive für dich 5 Minuten Pause.',
+  ranking_warning: 'Das ist anderthalbmal so viel wie sonst, weil du in den letzten 24 Stunden schon mehrmals früh gegangen bist.',
+} as const;
+
+/** The question before leaving a competitive table: exactly what it costs or pays right now. */
 export default function CompetitiveExitModal({ tier, comp, terms, strikesInLast24h, leaving, onStay, onLeave }: Props) {
-  const panel = useRef<HTMLDivElement>(null);
-  // While the settlement runs there is nothing left to decide.
-  const stay = leaving ? () => undefined : onStay;
-  useDialog(panel, true, stay);
   const missing = Math.max(0, comp.requiredActiveHands - comp.activeHandsPlayed);
-  const next = strikeConsequence(tier, strikesInLast24h + 1);
+  const penalty = strikeConsequence(tier, strikesInLast24h + 1);
   const escrow = Math.max(0, terms.rp);
-  const z = fmtInt(next.rpDeduction);
-  const lostEscrow = escrow > 0 ? `verfallen deine +${fmtInt(escrow)} RP aus dieser Runde und ` : '';
 
   return (
-    <div className="kc-modal-scrim" role="presentation" onClick={stay}>
-      <div className="kc-modal" ref={panel} tabIndex={-1} role="dialog" aria-modal="true" aria-labelledby="kc-exit-title" data-qa="competitive-exit" onClick={(e) => e.stopPropagation()}>
-        <h2 className="kc-modal-title" id="kc-exit-title">
-          Tisch verlassen?
-        </h2>
-        {terms.penaltyFree ? (
-          <>
-            <p className="kc-modal-text">
-              {comp.commitmentFulfilled ? 'Deine Pflicht-Hände sind gespielt.' : terms.payout <= 0 && !terms.waitsForHand ? 'Dein Stack ist aufgebraucht.' : 'Der Tisch hat weniger als drei aktive Spieler.'} Du kannst
-              straffrei gehen.
+    <Dialog
+      open
+      title="Tisch verlassen?"
+      qa="competitive-exit"
+      // While the settlement runs there is nothing left to decide.
+      onClose={leaving ? () => undefined : onStay}
+      actions={
+        <>
+          <Button kind="main" disabled={leaving} onClick={onStay}>
+            Am Tisch bleiben
+          </Button>
+          <Button kind="quiet" loading={leaving} data-qa="competitive-leave" onClick={onLeave}>
+            {terms.penaltyFree ? 'Tisch verlassen' : 'Trotzdem verlassen'}
+          </Button>
+        </>
+      }
+    >
+      {terms.penaltyFree ? (
+        <>
+          <p>
+            {comp.commitmentFulfilled ? 'Deine Pflicht-Hände sind gespielt.' : terms.payout <= 0 && !terms.waitsForHand ? 'Dein Stack ist aufgebraucht.' : 'Am Tisch sind weniger als drei aktive Spieler.'} Du kannst gehen, ohne RP zu
+            verlieren.
+          </p>
+          {terms.waitsForHand ? (
+            <Note tone="info">Deine Hand läuft noch. Abgerechnet wird, sobald sie zu Ende ist.</Note>
+          ) : (
+            <p className="comp-exit-figures">
+              <Qty value={signed(terms.rp)} unit="RP" tone={terms.rp > 0 ? 'good' : terms.rp < 0 ? 'bad' : undefined} size="l" />
+              <Qty value={fmtInt(terms.payout)} unit="Chips zurück" size="l" />
             </p>
-            <dl className="kc-summary-grid is-two">
-              <div>
-                <dt>Voraussichtlich</dt>
-                <dd className={`kc-num ${terms.waitsForHand ? '' : terms.rp > 0 ? 'is-pos' : terms.rp < 0 ? 'is-neg' : ''}`}>
-                  {terms.waitsForHand ? 'offen' : `${terms.rp > 0 ? '+' : terms.rp < 0 ? '−' : '±'}${fmtInt(Math.abs(terms.rp))} RP`}
-                </dd>
-              </div>
-              <div>
-                <dt>Zurück zu deinen Chips</dt>
-                <dd className="kc-num">{terms.waitsForHand ? 'offen' : `${fmtInt(terms.payout)} Chips`}</dd>
-              </div>
-            </dl>
-          </>
-        ) : (
-          <p className="kc-modal-text" data-qa="exit-penalty-text">
-            Noch <span className="kc-num">{missing}</span> aktive Hände bis zum straffreien Ausstieg. Wenn du jetzt gehst, {lostEscrow}
-            {next.severity === 'warning_first' && (
-              <>
-                dir werden <span className="kc-num is-neg">−{z} RP</span> abgezogen. Beim nächsten Abbruch folgt eine 5-Minuten-Pause.
-              </>
-            )}
-            {next.severity === 'lock_5m' && (
-              <>
-                dir werden <span className="kc-num is-neg">−{z} RP</span> abgezogen und Competitive wird für 5 Minuten pausiert.
-              </>
-            )}
-            {next.severity === 'ranking_warning' && (
-              <>
-                dir werden <span className="kc-num is-neg">−{z} RP</span> (1,5×) abgezogen. Wiederholte Abbrüche wirken sich direkt auf deinen
-                Platz in der Rangliste aus.
-              </>
-            )}
+          )}
+        </>
+      ) : (
+        <>
+          <p className="comp-exit-figures">
+            <Qty value={`−${fmtInt(penalty.rpDeduction)}`} unit="RP" tone="bad" size="xl" />
           </p>
-        )}
-        {terms.leftInPot > 0 && (
-          <p className="kc-modal-note is-warn" data-qa="exit-left-in-pot">
-            Deine laufende Hand wird gefoldet: <span className="kc-num">{fmtInt(terms.leftInPot)}</span> Chips bleiben im Pot.
+          <p data-qa="exit-penalty-text">
+            Dir {missing === 1 ? 'fehlt noch 1 Pflicht-Hand' : `fehlen noch ${missing} Pflicht-Hände`}. Wenn du jetzt gehst, verlierst du {fmtInt(penalty.rpDeduction)} RP. {FOLLOWS[penalty.severity]}
+            {escrow > 0 && ` Deine ${signed(escrow)} RP aus dieser Runde verfallen.`}
           </p>
-        )}
-        {terms.waitsForHand && <p className="kc-modal-note">Deine Hand läuft noch. Abgerechnet wird, sobald sie zu Ende ist.</p>}
-        {leaving ? (
-          <p className="kc-modal-note" role="status">
-            Abrechnung läuft …
-          </p>
-        ) : (
-          <div className="kc-modal-actions">
-            <button type="button" className="kc-primary" onClick={onStay} autoFocus>
-              Am Tisch bleiben
-            </button>
-            <button type="button" className={terms.penaltyFree ? 'kc-secondary' : 'kc-secondary is-alarm'} data-qa="competitive-leave" onClick={onLeave}>
-              {terms.penaltyFree ? 'Tisch verlassen' : 'Trotzdem verlassen'}
-            </button>
-          </div>
-        )}
-      </div>
-    </div>
+          {penalty.severity === 'ranking_warning' && <p>Wiederholte Abbrüche wirken sich direkt auf deinen Platz in der Rangliste aus.</p>}
+          {terms.waitsForHand && <Note tone="info">Deine Hand läuft noch. Abgerechnet wird, sobald sie zu Ende ist.</Note>}
+        </>
+      )}
+      {terms.leftInPot > 0 && (
+        <Note tone="warn" icon="chips">
+          <span data-qa="exit-left-in-pot">
+            Deine Hand wird gefoldet, <span className="num">{fmtInt(terms.leftInPot)}</span> Chips bleiben im Pot.
+          </span>
+        </Note>
+      )}
+    </Dialog>
   );
 }

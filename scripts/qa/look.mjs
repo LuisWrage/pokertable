@@ -9,6 +9,10 @@ const fails = [];
 const check = (where, ok, what) => { if (!ok) fails.push(`${where}: ${what}`); };
 const browser = await launch();
 
+/** The floor and the ivory of DESIGN.md 3, as the browser names them. */
+const PETROL = 'rgb(29, 87, 82)';
+const IVORY = 'rgb(246, 238, 220)';
+
 const SUMMARY = {
   settlement: { roomCode: 'COMP-BASALT-QA234', tierId: 'basalt', reason: 'leave', buyInTotal: 1500, payoutChips: 2380, netChips: 880, activeHandsPlayed: 14, requiredActiveHands: 6, commitmentFulfilled: true, escrowRp: 18, escrowForfeited: 0, rpDeduction: 0, rpDelta: 18, penaltyApplied: false, severity: 'none', strikeCount: 0, newLockDurationMs: 0 },
   rpBefore: 340, rpAfter: 358, bankrollAfter: 10880, lockedUntil: null,
@@ -53,7 +57,7 @@ const strays = (page, root) => page.evaluate(({ selector, CORNERS }) => [...docu
   const painted = !/,\s*0\)$/.test(cs.backgroundColor) || parseFloat(cs.borderTopWidth) > 0;
   const radius = parseFloat(cs.borderTopLeftRadius);
   const isCircle = cs.borderTopLeftRadius.endsWith('%') || radius * 2 >= Math.min(r.width, r.height) - 1;
-  const isPicture = el.closest('[data-qa="lobby-stage"], .lc-exhibit, .kyoto-switch') !== null;
+  const isPicture = el.closest('[data-qa="lobby-stage"], .at-look, .at-stage, .kyoto-switch') !== null;
   return [
     ...(painted && !CORNERS.includes(radius) && !isCircle && !isPicture ? [`corner of ${radius}px on ${name}`] : []),
     ...(cs.backdropFilter && cs.backdropFilter !== 'none' ? [`glass on ${name}`] : []),
@@ -108,18 +112,20 @@ async function lobby(w, h) {
   }));
   check(at, dim.every((o) => o >= 0.72), `locked stakes stay readable (opacity ${dim})`);
 
-  for (const [view, width] of [['rangliste', 820], ['shop', 960]]) {
+  for (const view of ['rangliste', 'shop']) {
     await open(view);
-    l = await looks(page, ['.lc-sheet', '.lc-plane', '.lc-row:not(.is-you)', '.lc-row.is-you', '.lc-exhibit']);
-    check(`${at} ${view}`, !l['.lc-sheet'].box, 'no sheet stands in front of the room');
-    check(`${at} ${view}`, l['.lc-sheet'].width <= width, `at most ${width}px wide`);
-    check(`${at} ${view}`, Number(l['.lc-plane'].opacity) < 0.05, `the table has stepped out (opacity ${l['.lc-plane'].opacity})`);
+    l = await looks(page, ['.lc-main', '.lc-sheet', '.lc-row:not(.is-you)', '.lc-own-stone', '.at-look', '.at-piece', '.at-piece-state.is-good', '.at-row.is-tray']);
+    check(`${at} ${view}`, l['.lc-main'].background === PETROL && !l['.lc-sheet'].box, `the view stands on the floor of the club, without a sheet (${l['.lc-main'].background})`);
+    const column = await page.evaluate(() => { const s = document.querySelector('.lc-sheet'); const cs = getComputedStyle(s); return s.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight); });
+    check(`${at} ${view}`, column <= 1120, `its column is at most 1120px wide (${column})`);
     if (view === 'rangliste') {
-      check(at, l['.lc-row:not(.is-you)'].radius === 0 && l['.lc-row:not(.is-you)'].shadow === 'none', 'a place in the ranking is a line, not a card');
-      check(at, /2px 0px 0px 0px inset/.test(l['.lc-row.is-you'].shadow), 'the own place carries a 2px stroke');
+      check(at, l['.lc-row:not(.is-you)'].radius === 0 && !l['.lc-row:not(.is-you)'].box, 'a place in the ranking is a line, not a card');
+      check(at, l['.lc-own-stone'].background === IVORY && l['.lc-own-stone'].radius === 10, 'the own place is a stone of ivory');
     } else {
-      check(at, !l['.lc-exhibit'].box, 'an exhibit has no spot or box behind it');
-      check(at, (await page.locator('.lc-shop .lc-exhibit svg').count()) === 0, 'exhibits are pictures, not drawn icons');
+      check(at, !l['.at-look'].box && !l['.at-piece'].box, 'a piece lies free, without a frame');
+      check(at, (await page.locator('.at-look svg').count()) === 0, 'pieces are pictures, not drawn icons');
+      check(at, l['.at-row.is-tray'].box, 'the league rims lie in a dark tray');
+      check(at, (await page.locator('.at-row .at-piece.is-worn .ui-tag').allInnerTexts()).every((word) => word.trim() === 'Angelegt') && (await page.locator('.at-piece.is-worn').count()) === 10, 'one worn piece on each of the ten shelves, marked with a word');
     }
   }
   await page.context().close();

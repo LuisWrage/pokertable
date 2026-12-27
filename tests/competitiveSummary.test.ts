@@ -178,22 +178,23 @@ describe('post-match screen', () => {
     expect(html).toContain('data-phase="rest"');
     expect(html).not.toContain('data-qa="summary-next"');
     expect(html).not.toMatch(/Noch .* bis Silber/);
-    expect(html).toMatch(/data-qa="summary-rp">\+0<\/span><span class="lc-result-rp-unit">RP</);
+    expect(html).toMatch(/data-qa="summary-rp">\+0<\/span><span class="lc-qty-unit">RP</);
     expect(html).toContain('aria-label="+46 RP"');
     expect(html).toMatch(/data-qa="summary-total">120<\/span><span class="lc-qty-unit">RP</);
   });
 
-  it('is one open column: context, 56px emblem, figure, line, strip, compact action', () => {
+  it('is one open column: the league with its rim, figure, sentence, line, strip, one main button', () => {
     const html = render(summary());
-    expect(html).toContain('Tisch verlassen');
-    expect(html).toContain('width="56" height="56"');
-    expect(html).toContain('class="lc-cta lc-result-continue"');
+    expect(html).toContain('Du hast den Tisch verlassen. +12 RP davon sind aus deinen Pflicht-Händen.');
+    expect(html).toContain('/assets/raster/stool-bronze.webp');
+    expect(html).toMatch(/<button[^>]*class="lc-result-continue ui-btn is-main/);
+    expect(html.match(/is-main/g)).toHaveLength(1);
     for (const old of ['kc-primary', 'kc-scorecard', 'kc-card', 'kc-modal-scrim', 'lc-result-glow', 'lc-result-rows', 'is-pulsing']) expect(html).not.toContain(old);
   });
 
   it('shows the three figures side by side as a strip, not as a receipt table', () => {
     const html = render(summary({ bankrollAfter: 6_850 }, { netChips: 1_850, activeHandsPlayed: 34 }));
-    for (const label of ['Netto-Chips', 'Deine Chips', 'Pflicht-Hände']) expect(html).toContain(`<dt>${label}</dt>`);
+    for (const label of ['Am Tisch', 'Deine Chips', 'Pflicht-Hände']) expect(html).toContain(`<dt>${label}</dt>`);
     expect(html.split('<dt>').length - 1).toBe(3);
     expect(html).toContain('>+1.850<');
     expect(html).toContain('>6.850<');
@@ -216,9 +217,9 @@ describe('post-match screen', () => {
       ),
     );
     expect(html).toContain('aria-label="0 RP"');
-    expect(html).toContain('Untergrenze erreicht · Strafe −15 RP');
-    expect(html).toContain('Vorzeitiger Abbruch');
+    expect(html).toContain('Du bist vor deinen Pflicht-Händen gegangen. Das kostet 15 RP, aber unter 0 RP geht es nicht.');
     // The big number never shows the deduction that did not land.
-    expect(html).toMatch(/class="lc-result-rp is-zero"[^>]*><span[^>]*data-qa="summary-rp">0<\/span>/);
+    expect(html).toMatch(/data-qa="summary-rp">0<\/span>/);
+    expect(html).not.toMatch(/lc-qty is-(good|bad)/);
   });
 });
