@@ -47,7 +47,7 @@ export function handName(cards: readonly CardCode[]): string {
   return germanHandLabel(getHeroHandHighlight(cards.slice(0, 2), cards.slice(2))?.label ?? '');
 }
 
-export const PRESENCE: Record<Presence, string> = { online: 'Online', table: 'Spielt gerade', offline: 'Offline' };
+const PRESENCE: Record<Presence, string> = { online: 'Online', table: 'Spielt gerade', offline: 'Offline' };
 
 /** One word for what a friend is up to. A Competitive table is named, because nobody can look on there. */
 export const stateWord = ({ presence, plays, busy }: Friend): string =>
