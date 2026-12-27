@@ -75,7 +75,7 @@ export default function CasualDock({ navigate, active, name, onName, onPreview, 
       const code = introRoundFor('casual') ?? (await watchCasual(undefined, controller.signal));
       if (!controller.signal.aborted) navigate('/room/' + code);
     } catch (e) {
-      if (!controller.signal.aborted) setWatchError(e instanceof Error ? e.message : 'Gerade ist kein Tisch verfügbar.');
+      if (!controller.signal.aborted) setWatchError(e instanceof Error ? e.message : 'Wir finden gerade keinen Tisch.');
     } finally {
       if (pending.current === controller) { pending.current = null; setFinding(false); }
     }
@@ -138,7 +138,7 @@ export default function CasualDock({ navigate, active, name, onName, onPreview, 
         </div>
         <div className="lc-public">
           {watchError ? (
-            <Note>{watchError} Versuch es gleich noch einmal oder eröffne einen eigenen Tisch.</Note>
+            <Note>{watchError} Versuch es gleich noch einmal oder erstelle einen eigenen Tisch.</Note>
           ) : along ? (
             <Note tone="good" icon="friends">{along}</Note>
           ) : (

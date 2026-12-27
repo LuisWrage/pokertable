@@ -51,7 +51,7 @@ export default function TableReady({ code, setup, onBack, onEnter }: Props) {
         </SetupRow>
         {hasThreeCards(setup) && (
           <SetupRow label="Drei Karten" id="ready-three">
-            Der Dealer wählt
+            Der Dealer wählt vor jeder Hand zwei oder drei
           </SetupRow>
         )}
         {password && (
@@ -60,15 +60,15 @@ export default function TableReady({ code, setup, onBack, onEnter }: Props) {
           </SetupRow>
         )}
         {byHand && (
-          <Field label="Der Link zum Kopieren" id="lobby-invite" readOnly autoFocus value={link} onChange={() => undefined} onFocus={(e) => e.currentTarget.select()} hint="Der Browser erlaubt das Kopieren nicht. Halte den Link gedrückt und kopiere ihn selbst." />
+          <Field label="Der Link zum Kopieren" id="lobby-invite" readOnly autoFocus value={link} onChange={() => undefined} onFocus={(e) => e.currentTarget.select()} hint="Dein Browser lässt das Kopieren nicht zu. Halte den Link gedrückt und kopiere ihn selbst." />
         )}
       </div>
       <div className="lc-step-foot ui-actions">
         <Button size="l" icon={copied ? 'check' : share ? 'share' : 'copy'} data-qa="casual-invite" onClick={() => void invite()} aria-live="polite">
-          {copied ? 'Kopiert' : share ? 'Link teilen' : 'Link kopieren'}
+          {copied ? 'Link kopiert' : share ? 'Link teilen' : 'Link kopieren'}
         </Button>
         <Button kind="main" size="l" display data-qa="casual-enter" onClick={onEnter}>
-          Tisch betreten
+          Zum Tisch
         </Button>
       </div>
     </div>

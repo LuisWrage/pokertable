@@ -90,9 +90,9 @@ export default function AdminDrawer({ open, onClose, state, myPlayerId, send, sh
           <Button wide icon="pizza" disabled={held} onClick={() => send({ type: 'admin:pause', paused: !state.isPaused })}>
             {state.isPaused ? 'Pizzapause beenden' : 'Pizzapause'}
           </Button>
-          {held && <p className="kd-hint">Die Pause kommt von der Abrechnung, nicht vom Host.</p>}
+          {held && <p className="kd-hint">Der Tisch wartet auf die Abrechnung. Das kann auch der Host nicht abkürzen.</p>}
           {!isPublicTable(state) && (
-            <KyotoSwitchRow checked={!!state.config.fastPace} onChange={(fast) => send({ type: 'admin:setPace', fast })} label="Schneller" note="Kürzere Pause nach jeder Hand" />
+            <KyotoSwitchRow checked={!!state.config.fastPace} onChange={(fast) => send({ type: 'admin:setPace', fast })} label="Kurze Pausen" note="Nach jeder Hand geht es schneller weiter" />
           )}
         </section>
 

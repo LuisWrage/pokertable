@@ -35,9 +35,9 @@ class ClubTestCase: XCTestCase {
         // The longest time for a turn: a slow computer must not make the server play for the app.
         try tap(options, "\"Weitere Optionen\"")
         try tap(anything(named: "60"), "60 seconds for a turn")
-        try tap(button("Tisch eröffnen"), "\"Tisch eröffnen\"")
-        let enter = button("Tisch betreten")
-        try see(enter, "\"Tisch betreten\": the server opened the table", within: 30)
+        try tap(button("Tisch erstellen"), "\"Tisch erstellen\" at the end of the form")
+        let enter = button("Zum Tisch")
+        try see(enter, "\"Zum Tisch\": the server opened the table", within: 30)
         let shown = page.staticTexts.matching(NSPredicate(format: "label MATCHES %@", ".*CLUB-[A-Z0-9]{5}.*")).firstMatch
         try see(shown, "the code of the new table", within: 10)
         guard let place = shown.label.range(of: "CLUB-[A-Z0-9]{5}", options: .regularExpression) else {
@@ -45,7 +45,7 @@ class ClubTestCase: XCTestCase {
         }
         let code = String(shown.label[place])
         photograph("Table \(code) is ready")
-        try tap(enter, "\"Tisch betreten\"")
+        try tap(enter, "\"Zum Tisch\"")
         return code
     }
 

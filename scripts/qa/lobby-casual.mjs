@@ -142,7 +142,7 @@ for (const [w, h] of sizes) {
     await settle(page, 500);
     const said = (await qa('join-error').textContent({ timeout: 1000 }).catch(() => '')) ?? '';
     return [
-      ...expect(/gibt es nicht/.test(said) && new URL(page.url()).pathname === '/', `stays silent: "${said}" at ${page.url()}`),
+      ...expect(/passt zu keinem Tisch/.test(said) && new URL(page.url()).pathname === '/', `stays silent: "${said}" at ${page.url()}`),
       ...expect((await join.inputValue()) === code, `the field does not show ${code}`),
     ];
   };

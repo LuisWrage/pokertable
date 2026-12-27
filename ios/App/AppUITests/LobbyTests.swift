@@ -8,7 +8,7 @@ final class LobbyTests: ClubTestCase {
         photograph("Lobby")
 
         try tap(button("Tisch erstellen"), "\"Tisch erstellen\"")
-        try see(button("Tisch eröffnen"), "the form of a new table", within: 10)
+        try see(anything(containing: "Weitere Optionen"), "the form of a new table", within: 10)
         photograph("New table")
         try tap(button("Zurück zur Auswahl"), "the way back from the form")
 

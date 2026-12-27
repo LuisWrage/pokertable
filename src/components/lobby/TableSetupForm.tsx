@@ -107,7 +107,7 @@ export default function TableSetupForm({ setup, tableSkin, opening, hostName, as
               labelledBy="setup-game"
               value={!!tournament}
               onChange={(on) => onChange({ tournament: on ? PRESET_LEVEL_MINUTES : null })}
-              options={[{ value: false, qa: 'game-cash', label: 'Offene Runde' }, { value: true, qa: 'game-tournament', label: 'Turnier' }]}
+              options={[{ value: false, qa: 'game-cash', label: 'Lockere Runde' }, { value: true, qa: 'game-tournament', label: 'Turnier' }]}
             />
           </SetupRow>
         )}
@@ -122,7 +122,7 @@ export default function TableSetupForm({ setup, tableSkin, opening, hostName, as
             />
           </SetupRow>
         ) : (
-          <SetupRow label="Blinds" id="setup-blinds">
+          <SetupRow label="Blinds" id="setup-blinds" note="Pflichteinsätze">
             <Choice
               labelledBy="setup-blinds"
               value={stake.id}
@@ -153,7 +153,7 @@ export default function TableSetupForm({ setup, tableSkin, opening, hostName, as
         )}
 
         {skins.length > 1 && (
-          <SetupRow label="Tisch" id="setup-skin" note="für alle">
+          <SetupRow label="Tisch" id="setup-skin" note="sehen alle">
             <Choice
               labelledBy="setup-skin"
               value={tableSkin}
@@ -181,21 +181,21 @@ export default function TableSetupForm({ setup, tableSkin, opening, hostName, as
         </button>
 
         <div className="lc-set-more" id="setup-more" hidden={!moreOpen}>
-          <SetupRow label="Zug-Timer" id="setup-timer" note="in Sekunden">
+          <SetupRow label="Bedenkzeit" id="setup-timer" note="in Sekunden">
             <Choice labelledBy="setup-timer" value={timer} onChange={(n) => onChange({ timer: n })} options={TIMER_OPTIONS.map(number)} />
           </SetupRow>
           {!isPublic && (
-            <SetupRow label="Tempo" id="setup-pace" note="der Pausen">
+            <SetupRow label="Pausen" id="setup-pace" note="nach der Hand">
               <Choice
                 labelledBy="setup-pace"
                 value={fast}
                 onChange={(on) => onChange({ fast: on })}
-                options={[{ value: false, qa: 'pace-normal', label: 'Normal' }, { value: true, qa: 'pace-fast', label: 'Schneller' }]}
+                options={[{ value: false, qa: 'pace-normal', label: 'Normal' }, { value: true, qa: 'pace-fast', label: 'Kurz' }]}
               />
             </SetupRow>
           )}
           {!isPublic && !tournament && (
-            <SetupRow label="Bei All-In" id="setup-twice" note="auf Wunsch">
+            <SetupRow label="Bei All-In" id="setup-twice" note="Board austeilen">
               <Choice
                 labelledBy="setup-twice"
                 value={runTwice}
@@ -215,7 +215,7 @@ export default function TableSetupForm({ setup, tableSkin, opening, hostName, as
       <div className="lc-step-foot">
         {problem && <Note>{problem}</Note>}
         <Button kind="main" size="l" wide display type="submit" data-qa="casual-create" loading={opening}>
-          {planned ? (opening ? 'Wird geplant' : 'Abend planen') : opening ? 'Wird eröffnet' : 'Tisch eröffnen'}
+          {planned ? (opening ? 'Wird geplant' : 'Abend planen') : opening ? 'Wird erstellt' : 'Tisch erstellen'}
         </Button>
       </div>
     </form>

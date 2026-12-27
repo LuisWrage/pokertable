@@ -59,7 +59,7 @@ export default function JoinByCode({ onBack, onJoin }: Props) {
         <Field
           ref={fieldRef}
           id="lobby-join"
-          label="Raumcode oder Einladungslink"
+          label="Code oder Link"
           value={input}
           onChange={change}
           placeholder="CLUB-XXXXX"
@@ -70,9 +70,9 @@ export default function JoinByCode({ onBack, onJoin }: Props) {
             error && (
               <span data-qa="join-error">
                 {error === 'table' ? (
-                  'Diesen Tisch gibt es nicht. Prüf den Code oder frag nach einem neuen Link.'
+                  'Der Code passt zu keinem Tisch. Prüfe ihn oder frag noch einmal nach dem Link.'
                 ) : (
-                  <>Das ist kein Code. Er sieht so aus: <span className="lc-num lc-nowrap">CLUB-XXXXX</span></>
+                  <>Das ist noch kein Code. Er sieht so aus: <span className="lc-num lc-nowrap">CLUB-XXXXX</span></>
                 )}
               </span>
             )

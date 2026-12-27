@@ -22,7 +22,7 @@ async function table(setup: { fastPace?: boolean; visibility?: 'public' } = {}) 
   return { t, send, pause };
 }
 
-describe('"Schneller" at a private table', () => {
+describe('"Kurze Pausen" at a private table', () => {
   beforeEach(() => void vi.useFakeTimers());
   afterEach(() => void vi.useRealTimers());
 

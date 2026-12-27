@@ -94,9 +94,9 @@ try {
   await b.wait(() => !!document.querySelector('[data-qa="access-public"]'), 5000);
   await b.js(() => { document.querySelector('[data-qa="access-public"]').click(); return true; });
   await b.sleep(300);
-  check(await b.clickText('button', 'Tisch eröffnen'), 'lobby: "Tisch eröffnen" pressed');
+  check(await b.clickText('[data-qa="casual-create"]', 'Tisch erstellen'), 'lobby: "Tisch erstellen" pressed');
   await b.wait(() => !!document.querySelector('[data-qa="casual-enter"]'), 10000);
-  check(await b.clickText('[data-qa="casual-enter"], button', 'Tisch betreten'), 'lobby: "Tisch betreten" pressed');
+  check(await b.clickText('[data-qa="casual-enter"], button', 'Zum Tisch'), 'lobby: "Zum Tisch" pressed');
   check(!!(await b.wait(() => !!document.querySelector('[data-qa="portrait-table"]'), 15000)), 'upright window shows the portrait table');
   await b.js(HOOK);
   await b.sleep(1200);

@@ -15,9 +15,9 @@ describe('table setup', () => {
   });
 
   it('says what the folded options are set to', () => {
-    expect(foldedSummary(DEFAULT_SETUP)).toBe('Timer 25 s, ohne Passwort');
-    expect(foldedSummary({ ...DEFAULT_SETUP, timer: 40, password: ' geheim ' })).toBe('Timer 40 s, mit Passwort');
-    expect(foldedSummary({ ...DEFAULT_SETUP, isPublic: true, password: 'geheim' })).toBe('Timer 25 s');
+    expect(foldedSummary(DEFAULT_SETUP)).toBe('25 s je Zug, ohne Passwort');
+    expect(foldedSummary({ ...DEFAULT_SETUP, timer: 40, password: ' geheim ' })).toBe('40 s je Zug, mit Passwort');
+    expect(foldedSummary({ ...DEFAULT_SETUP, isPublic: true, password: 'geheim' })).toBe('25 s je Zug');
   });
 
   it('never locks a public table with a password typed before', () => {
