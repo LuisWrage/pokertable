@@ -158,7 +158,8 @@ Für jede Aufgabe genau einer, in `src/components/ui/` mit Aussehen in `src/styl
 - `quiet` Petrol dunkel, Dicke 3. Was selten oder harmlos ist: Zurück, Schließen, Fold.
 - `friend` ruhige Fläche, mintgrünes Zeichen und Wort (luis, 24.12.: Grün ist die Farbe der Freunde). Kein grüner Block in jeder Zeile.
 - `danger` rot, nur für den letzten Schritt von etwas Endgültigem (Konto löschen, Spieler entfernen).
-- `text` ohne Fläche, unterstrichen beim Darüberfahren, für Wege aus einem Satz heraus.
+- `text` ohne Fläche, für Wege aus einem Satz heraus: immer fein unterstrichen (1px, die Farbe der Schrift mit wenig Deckung), beim Darüberfahren und Drücken kräftig, damit man
+  ihn auch am Handy als Knopf erkennt. Mit Zeichen davor ohne Strich, das Zeichen genügt. Verweise im Text (`.ui-link`) sehen genauso aus.
 - Zustände: normal · darüber (Deckel 1 heller) · gedrückt (Deckel unten) · Fokus (3px Ring in `--focus`, 3px Abstand) · aus (keine Kante, flach, Text `--text-off`; warum es
   aus ist, steht daneben) · lädt (rollender Rand vor dem Wort, Breite bleibt) · Fehler (Knopf bleibt, der Satz steht darunter).
 
@@ -177,7 +178,8 @@ Knöpfe gleich groß; gelb ist die sichere Wahl („Hier bleiben“), der andere
 **Reihenfolge überall:** Nebeneinander steht Gelb rechts, unter dem Daumen; gestapelt steht es oben.
 
 **Schublade** (`Drawer`): Petrol `--ground-deep`, Radius 20 an der offenen Seite, Gruppen durch Abstand und Überschrift getrennt, keine Kästen. Wo noch etwas
-kommt, läuft der Inhalt weich aus; am Anfang und am Ende steht er ganz da.
+kommt, läuft der Inhalt weich aus; am Anfang und am Ende steht er ganz da. Läuft dahinter der eigene Zug, steht zwischen Titel und Inhalt „Du bist am Zug“ mit den Sekunden
+über der Zeitleiste; es liegt in der Luft, die dort ist, und verschiebt nichts.
 
 **Meldung** (`Toast`): Elfenbein-Streifen mit Zeichen links, höchstens ein Satz, 5 Sekunden, ein fester Platz oben unter der Statuszeile. Sie liegt nie auf Karten, Board, Tasten
 oder einem Sitz: am Tisch steht sie neben dem obersten, hochkant tritt der Tisch darunter zurück.
@@ -268,9 +270,10 @@ bleiben, wie sie in `table-behaviour.md` stehen.
 - **Atelier:** die Stücke groß, ohne Rahmen, unter Licht. Was getragen wird, trägt die Marke „Angelegt“.
 - **Menü, Abrechnung, Host-Steuerung:** Schublade. „Mein Platz“ mit Aussetzen und Verlassen zuerst.
 - **Nach dem Spiel, Rückblick, geteilte Hand:** eine große Zahl oder eine große Hand, ein Satz, ein gelber Knopf.
-- **Geteilte Hand und Einladung** sind oft das Erste, was jemand sieht: oben links Logo und Name, die wichtigste Aussage groß („Mina lädt dich ein“).
+- **Geteilte Hand und Einladung** sind oft das Erste, was jemand sieht: oben links Logo und Name, auf derselben Kante wie in der Lobby, die wichtigste Aussage groß („Mina lädt dich ein“).
+- **Seiten ohne Tisch** (Link abgelaufen, Tisch voll, Fehler beim Zeichnen): oben links dasselbe Zeichen, und auf seiner linken Kante Bild, Satz und Knöpfe.
 - **Laden am Tisch:** Der leere Tisch mit seinen Hockern steht sofort da, der Satz auf dem Tuch.
-- **Floppy:** bleibt, wie luis ihn gemacht hat. Sein Zettel ist Elfenbein-Papier.
+- **Floppy:** bleibt, wie luis ihn gemacht hat. Sein Zettel ist Elfenbein-Papier, so flach es geht: Am Handy hochkant macht der Tisch genau so viel Platz, wie der Zettel hoch ist.
 
 ## 12. Worte
 
