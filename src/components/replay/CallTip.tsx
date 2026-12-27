@@ -3,6 +3,7 @@ import type { LostCall } from '../../../shared/replay/lostCall';
 import { useCroupierProgress } from '../../croupier/introProgress';
 import { CALL_QUESTION, callTip } from '../../replay/callTip';
 import CroupierPortrait from '../croupier/CroupierPortrait';
+import Button from '../ui/Button';
 
 /** Under a lost hand: whether the call was right, said only when somebody asks. */
 export default function CallTip({ call }: { call: LostCall }) {
@@ -11,9 +12,9 @@ export default function CallTip({ call }: { call: LostCall }) {
   const tip = useMemo(() => (asked ? callTip(call) : null), [asked, call]);
   if (!tip) {
     return (
-      <button type="button" className="kd-btn is-secondary is-wide" data-qa="call-question" onClick={() => setAsked(true)}>
+      <Button wide data-qa="call-question" onClick={() => setAsked(true)}>
         {CALL_QUESTION}
-      </button>
+      </Button>
     );
   }
   return (

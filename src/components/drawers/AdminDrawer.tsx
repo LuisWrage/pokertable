@@ -1,9 +1,15 @@
 import { useEffect, useState } from 'react';
+import { stoolSrc } from '../../../shared/cosmetics/loadout';
 import type { ClientMessage, PublicTableState } from '../../../shared/types/protocol';
-import Drawer from '../common/Drawer';
 import { fmtInt } from '../../../shared/utils/format';
 import { isPublicTable } from '../../../shared/utils/tableCodes';
+import Drawer from '../common/Drawer';
+import Avatar from '../ui/Avatar';
+import Button from '../ui/Button';
+import Dialog from '../ui/Dialog';
+import Field from '../ui/Field';
 import { KyotoSwitchRow } from '../ui/KyotoSwitch';
+import Tag from '../ui/Tag';
 
 interface Props {
   open: boolean;
@@ -15,170 +21,165 @@ interface Props {
   sheet?: boolean;
 }
 
-export default function AdminDrawer({ open, onClose, state, myPlayerId, send, sheet = false }: Props) {
-  const [sb, setSb] = useState(String(state.config.smallBlind));
-  const [bb, setBb] = useState(String(state.config.bigBlind));
-  useEffect(() => {
-    setSb(String(state.config.smallBlind));
-    setBb(String(state.config.bigBlind));
-  }, [state.config.smallBlind, state.config.bigBlind]);
+const digits = (v: string) => v.replace(/\D/g, '').slice(0, 7);
 
-  const seated = state.seats.filter((s): s is NonNullable<typeof s> => s !== null);
-  const small = Number(sb);
-  const big = Number(bb);
-  const blindsValid = Number.isInteger(small) && Number.isInteger(big) && small > 0 && big >= small;
-  const blindsChanged = small !== state.config.smallBlind || big !== state.config.bigBlind;
+function Blinds({ state, send }: Pick<Props, 'state' | 'send'>) {
+  const { smallBlind, bigBlind } = state.config;
+  const [sb, setSb] = useState(String(smallBlind));
+  const [bb, setBb] = useState(String(bigBlind));
+  useEffect(() => {
+    setSb(String(smallBlind));
+    setBb(String(bigBlind));
+  }, [smallBlind, bigBlind]);
   /** Blinds sent during a hand reach the table with the next one: until then the drawer confirms them itself. */
   const [sent, setSent] = useState<{ small: number; big: number } | null>(null);
-  const blindsSent = sent?.small === small && sent.big === big;
-  const digits = (v: string) => v.replace(/\D/g, '').slice(0, 7);
 
-  // Removing a player asks once more, in the row itself.
-  const [confirmKick, setConfirmKick] = useState<string | null>(null);
+  const small = Number(sb);
+  const big = Number(bb);
+  const valid = Number.isInteger(small) && Number.isInteger(big) && small > 0 && big >= small;
+  const changed = small !== smallBlind || big !== bigBlind;
+  const isSent = sent?.small === small && sent.big === big;
+  const wrong = !!sb && !!bb && !valid;
+  return (
+    <section className="hud-section">
+      <h3>Blinds</h3>
+      <div className="kd-blinds">
+        <Field label="Small Blind" inputMode="numeric" value={sb} onChange={(v) => setSb(digits(v))} />
+        <Field label="Big Blind" inputMode="numeric" value={bb} onChange={(v) => setBb(digits(v))} aria-invalid={wrong || undefined} />
+      </div>
+      <p className={`kd-hint${wrong ? ' is-error' : ''}`} role="status">
+        {wrong
+          ? 'Der Big Blind muss mindestens so hoch sein wie der Small Blind.'
+          : isSent ? `Übernommen: ${fmtInt(small)} / ${fmtInt(big)} ab der nächsten Hand.` : 'Neue Blinds gelten ab der nächsten Hand.'}
+      </p>
+      <Button
+        wide
+        disabled={!valid || !changed || isSent}
+        onClick={() => {
+          send({ type: 'admin:updateBlinds', smallBlind: small, bigBlind: big });
+          setSent({ small, big });
+        }}
+      >
+        Übernehmen
+      </Button>
+    </section>
+  );
+}
+
+export default function AdminDrawer({ open, onClose, state, myPlayerId, send, sheet = false }: Props) {
+  const seated = state.seats.filter((s): s is NonNullable<typeof s> => s !== null);
+  const between = state.street === 'waiting' || state.street === 'showdown';
+  /** The pause of the settlement is not the host's to end. */
+  const held = !!state.settlementError;
+
+  // Removing somebody asks once more.
+  const [kick, setKick] = useState<{ playerId: string; name: string } | null>(null);
   useEffect(() => {
-    if (open) return;
-    setConfirmKick(null);
-    setSent(null);
+    if (!open) setKick(null);
   }, [open]);
 
   return (
-    <Drawer open={open} title="Host-Steuerung" onClose={onClose} sheet={sheet}>
-      <section className="hud-section">
-        <h3>Spiel</h3>
-        <div className="kd-grid2">
-          <button type="button" className="kd-btn is-secondary" disabled={!!state.settlementError}
-            title={state.settlementError ? 'Die Pause kommt von der Abrechnung, nicht vom Host.' : undefined}
-            onClick={() => send({ type: 'admin:pause', paused: !state.isPaused })}>
-            {state.isPaused ? 'Pizzapause beenden' : 'Pizzapause'}
-          </button>
-          <button
-            type="button"
-            className="kd-btn is-secondary"
-            disabled={state.street !== 'waiting' && state.street !== 'showdown'}
-            onClick={() => send({ type: 'admin:startHand' })}
-          >
+    <>
+      <Drawer open={open} title="Host-Steuerung" onClose={() => (kick ? setKick(null) : onClose())} sheet={sheet}>
+        <section className="hud-section">
+          <h3>Spiel</h3>
+          <Button wide icon="play" disabled={!between} onClick={() => send({ type: 'admin:startHand' })}>
             Nächste Hand starten
-          </button>
-        </div>
-        {!isPublicTable(state) && (
-          <KyotoSwitchRow checked={!!state.config.fastPace} onChange={(fast) => send({ type: 'admin:setPace', fast })} label="Schneller" note="Kürzere Pause nach jeder Hand" />
+          </Button>
+          {!between && <p className="kd-hint">Geht wieder, sobald die laufende Hand vorbei ist.</p>}
+          <Button wide icon="pizza" disabled={held} onClick={() => send({ type: 'admin:pause', paused: !state.isPaused })}>
+            {state.isPaused ? 'Pizzapause beenden' : 'Pizzapause'}
+          </Button>
+          {held && <p className="kd-hint">Die Pause kommt von der Abrechnung, nicht vom Host.</p>}
+          {!isPublicTable(state) && (
+            <KyotoSwitchRow checked={!!state.config.fastPace} onChange={(fast) => send({ type: 'admin:setPace', fast })} label="Schneller" note="Kürzere Pause nach jeder Hand" />
+          )}
+        </section>
+
+        {!state.config.tournament && (
+          <>
+            <section className="hud-section">
+              <h3>Nachkauf-Anfragen</h3>
+              {state.pendingRebuys.length === 0 && <p className="kd-hint">Fragt jemand nach neuen Chips, entscheidest du hier.</p>}
+              {state.pendingRebuys.map((r) => (
+                <div key={r.playerId} className="kd-request">
+                  <div className="ui-row">
+                    <Avatar name={r.name} />
+                    <span className="ui-row-text">
+                      <span className="ui-row-name">{r.name}</span>
+                      <span className="ui-row-note num">Fragt nach {fmtInt(r.amount)} Chips</span>
+                    </span>
+                  </div>
+                  <div className="ui-actions">
+                    <Button kind="friend" icon="check" onClick={() => send({ type: 'admin:approveRebuy', playerId: r.playerId, approved: true })}>
+                      Zulassen
+                    </Button>
+                    <Button kind="quiet" onClick={() => send({ type: 'admin:approveRebuy', playerId: r.playerId, approved: false })}>
+                      Ablehnen
+                    </Button>
+                  </div>
+                </div>
+              ))}
+            </section>
+            <Blinds key={String(open)} state={state} send={send} />
+          </>
         )}
-      </section>
 
-      {!state.config.tournament && <>
-      <section className="hud-section">
-        <h3>Blinds anpassen</h3>
-        <div className="kd-blinds">
-          <label className="kd-field">
-            <span>SB</span>
-            <input type="text" inputMode="numeric" aria-label="Small Blind" value={sb} onChange={(e) => setSb(digits(e.target.value))} />
-          </label>
-          <label className="kd-field">
-            <span>BB</span>
-            <input type="text" inputMode="numeric" aria-label="Big Blind" value={bb} onChange={(e) => setBb(digits(e.target.value))} />
-          </label>
-          <button
-            type="button"
-            className="kd-btn is-primary"
-            disabled={!blindsValid || !blindsChanged || blindsSent}
-            onClick={() => {
-              send({ type: 'admin:updateBlinds', smallBlind: small, bigBlind: big });
-              setSent({ small, big });
-            }}
-          >
-            Übernehmen
-          </button>
-        </div>
-        <p className={`kd-hint${sb && bb && !blindsValid ? ' is-error' : ''}`} role="status">
-          {sb && bb && !blindsValid ? 'Der Big Blind muss mindestens so hoch sein wie der Small Blind.' : blindsSent ? `Übernommen: ${fmtInt(small)} / ${fmtInt(big)} ab der nächsten Hand.` : 'Gilt ab der nächsten Hand.'}
-        </p>
-      </section>
-
-      <section className="hud-section">
-        <h3>Nachkauf-Anfragen</h3>
-        {state.pendingRebuys.length === 0 ? (
-          <div className="kd-card kd-empty">Keine offenen Anfragen</div>
-        ) : (
-          <ul className="kd-card kd-rows">
-            {state.pendingRebuys.map((r) => (
-              <li key={r.playerId} className="kd-row">
-                <span className="kd-row-name">
-                  {r.name}
-                  <span className="kd-num kd-row-amount">{fmtInt(r.amount)}</span>
+        <section className="hud-section">
+          <h3>Spieler</h3>
+          <ul className="kd-people" data-qa="host-players">
+            {seated.map((s) => (
+              <li key={s.playerId} className="ui-row">
+                <Avatar name={s.name} rim={s.rim ? stoolSrc(s.rim) : undefined} />
+                <span className="ui-row-text">
+                  <span className="ui-row-name">{s.name}</span>
+                  <span className="ui-row-note num">
+                    {fmtInt(s.stack)} Chips{s.status === 'sitting_out' ? ' · setzt aus' : ''}
+                  </span>
                 </span>
-                <span className="kd-row-actions">
-                  <button
-                    type="button"
-                    className="kd-btn is-jade is-sm"
-                    onClick={() => send({ type: 'admin:approveRebuy', playerId: r.playerId, approved: true })}
-                  >
-                    Ja
-                  </button>
-                  <button
-                    type="button"
-                    className="kd-btn is-secondary is-sm"
-                    onClick={() => send({ type: 'admin:approveRebuy', playerId: r.playerId, approved: false })}
-                  >
-                    Nein
-                  </button>
-                </span>
+                {s.isHost && <Tag icon="host">Host</Tag>}
+                {s.playerId !== myPlayerId && !s.isBot && (
+                  <>
+                    {s.status !== 'sitting_out' && (
+                      <Button kind="quiet" size="s" aria-label={`${s.name} aussetzen lassen`} onClick={() => send({ type: 'admin:forceSitOut', playerId: s.playerId })}>
+                        Aussetzen
+                      </Button>
+                    )}
+                    <Button kind="quiet" size="s" data-qa="kick" aria-label={`${s.name} vom Tisch entfernen`} onClick={() => setKick({ playerId: s.playerId, name: s.name })}>
+                      Entfernen
+                    </Button>
+                  </>
+                )}
               </li>
             ))}
           </ul>
-        )}
-      </section>
-      </>}
-
-      <section className="hud-section">
-        <h3>Spieler</h3>
-        <ul className="kd-card kd-rows" data-qa="host-players">
-          {seated.map((s) => (
-            <li key={s.playerId} className="kd-row">
-              <span className="kd-row-name">
-                <span className="kd-row-label">{s.name}</span>
-                {s.isHost ? <span className="kd-tag">Host</span> : null}
-              </span>
-              <span className="kd-row-end">
-                {confirmKick === s.playerId ? (
-                  <span className="kd-row-actions" role="group" aria-label={`${s.name} vom Tisch entfernen?`}>
-                    <button type="button" className="kd-btn is-ghost is-sm" autoFocus onClick={() => setConfirmKick(null)}>
-                      Abbrechen
-                    </button>
-                    <button
-                      type="button"
-                      className="kd-btn is-alarm is-sm"
-                      data-qa="kick-confirm"
-                      onClick={() => {
-                        setConfirmKick(null);
-                        send({ type: 'admin:kick', playerId: s.playerId });
-                      }}
-                    >
-                      Entfernen
-                    </button>
-                  </span>
-                ) : s.playerId !== myPlayerId && !s.isBot && (
-                  <span className="kd-row-actions">
-                    {s.status === 'sitting_out' ? <span className="kd-row-note">setzt aus</span> : (
-                      <button type="button" className="kd-btn is-ghost is-sm" onClick={() => send({ type: 'admin:forceSitOut', playerId: s.playerId })}>
-                        Aussetzen
-                      </button>
-                    )}
-                    <button
-                      type="button"
-                      className="kd-btn is-ghost is-danger is-sm"
-                      data-qa="kick"
-                      onClick={() => setConfirmKick(s.playerId)}
-                    >
-                      Entfernen
-                    </button>
-                  </span>
-                )}
-                {confirmKick !== s.playerId && <span className="kd-num kd-row-stack">{fmtInt(s.stack)}</span>}
-              </span>
-            </li>
-          ))}
-        </ul>
-      </section>
-    </Drawer>
+        </section>
+      </Drawer>
+      <Dialog
+        open={open && !!kick}
+        onClose={() => setKick(null)}
+        onTop
+        title={`${kick?.name ?? ''} vom Tisch entfernen?`}
+        actions={
+          <>
+            <Button kind="main" onClick={() => setKick(null)}>
+              Am Tisch lassen
+            </Button>
+            <Button
+              kind="danger"
+              data-qa="kick-confirm"
+              onClick={() => {
+                if (kick) send({ type: 'admin:kick', playerId: kick.playerId });
+                setKick(null);
+              }}
+            >
+              Entfernen
+            </Button>
+          </>
+        }
+      >
+        <p>Der Platz wird frei. Setzt sich {kick?.name} wieder, sind die Chips noch da.</p>
+      </Dialog>
+    </>
   );
 }

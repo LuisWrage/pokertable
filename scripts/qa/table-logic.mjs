@@ -52,10 +52,10 @@ async function run(browser, [w, h]) {
   for (let i = 0; i < 30; i++) await page.keyboard.press('Tab');
   check(await page.evaluate(() => !!document.activeElement?.closest('[role="dialog"]')), `${id} Tab stays inside the open menu`);
 
-  await page.locator('button:has-text("Platz verlassen")').click();
+  await page.locator('[data-qa="stand-up"]').click();
   await page.locator('[data-qa="exit-confirm"]').waitFor({ timeout: 4000 }).catch(() => {});
   check(sent('seat:leave') === 0 && (await page.locator('[data-qa="exit-confirm"]').count()) === 1, `${id} leaving the seat in a live hand asks first`);
-  await page.locator('.kd-exit-confirm button:has-text("Abbrechen")').click();
+  await page.locator('.kd-exit-confirm button:has-text("Hier bleiben")').click();
   await settle(page, 400);
   await page.locator('button:has-text("nachkaufen")').click();
   await settle(page, 300);
@@ -73,7 +73,7 @@ async function run(browser, [w, h]) {
   await settle(page, 200);
   check(sent('admin:kick') === 1, `${id} the second press removes the player`);
   check(await page.locator('button:has-text("Übernehmen")').isDisabled(), `${id} unchanged blinds cannot be applied`);
-  await page.locator('[aria-label="Big Blind"]').fill('20');
+  await page.getByRole('textbox', { name: 'Big Blind' }).fill('20');
   check(await page.locator('button:has-text("Übernehmen")').isEnabled(), `${id} changed blinds can be applied`);
   await page.keyboard.press('Escape');
   await settle(page, 500);
