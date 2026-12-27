@@ -498,20 +498,10 @@ button.ui-toast-line { cursor: pointer; }
 .ui-time { display: block; height: 6px; overflow: hidden; border-radius: var(--radius-tag); background: var(--recess); }
 /* Yellow needs a dark ground to be seen. */
 .on-ivory .ui-time { background: var(--ink); }
-.ui-time-fill {
-  position: relative;
-  display: block;
-  height: 100%;
-  background: var(--now);
-  transform-origin: 0 50%;
-  animation: ui-time-run var(--time) linear var(--gone) both;
-}
+.ui-time-fill { position: relative; display: block; height: 100%; background: var(--now); transform-origin: 0 50%; }
 /* The last seconds: red comes over the yellow. */
-.ui-time-fill::after { content: ''; position: absolute; inset: 0; background: var(--bad-face-hover); animation: ui-time-late var(--dur-snap) var(--ease-out) var(--late) both; }
-.ui-time-fill.is-paused,
-.ui-time-fill.is-paused::after { animation-play-state: paused; }
-@keyframes ui-time-run { to { transform: scaleX(0); } }
-@keyframes ui-time-late { from { opacity: 0; } }
+.ui-time-fill::after { content: ''; position: absolute; inset: 0; background: var(--bad-face-hover); opacity: 0; transition: opacity var(--dur-snap) var(--ease-out); }
+.ui-time-fill[data-urgent]::after { opacity: 1; }
 
 /* ---------- Loading: the rim of a chip rolls ---------- */
 .ui-rim { position: relative; display: inline-block; flex: none; }
