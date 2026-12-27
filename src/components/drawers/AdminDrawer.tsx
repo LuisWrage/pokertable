@@ -11,6 +11,7 @@ import Field from '../ui/Field';
 import { KyotoSwitchRow } from '../ui/KyotoSwitch';
 import Tag from '../ui/Tag';
 import OwnTime from './OwnTime';
+import { usePanelFocus } from './usePanelFocus';
 
 interface Props {
   open: boolean;
@@ -41,6 +42,7 @@ function Blinds({ state, send }: Pick<Props, 'state' | 'send'>) {
   const changed = small !== smallBlind || big !== bigBlind;
   const isSent = sent?.small === small && sent.big === big;
   const wrong = !!sb && !!bb && !valid;
+  const off = !valid || !changed || isSent;
   return (
     <section className="hud-section">
       <h3>Blinds</h3>
@@ -55,8 +57,10 @@ function Blinds({ state, send }: Pick<Props, 'state' | 'send'>) {
       </p>
       <Button
         wide
-        disabled={!valid || !changed || isSent}
+        // Still a stop for the keyboard: the press that switches it off leaves the focus here.
+        aria-disabled={off}
         onClick={() => {
+          if (off) return;
           send({ type: 'admin:updateBlinds', smallBlind: small, bigBlind: big });
           setSent({ small, big });
         }}
@@ -70,6 +74,7 @@ function Blinds({ state, send }: Pick<Props, 'state' | 'send'>) {
 export default function AdminDrawer({ open, onClose, state, myPlayerId, send, sheet = false }: Props) {
   const seated = state.seats.filter((s): s is NonNullable<typeof s> => s !== null);
   const between = state.street === 'waiting' || state.street === 'showdown';
+  const inPanel = usePanelFocus();
   /** The pause of the settlement is not the host's to end. */
   const held = !!state.settlementError;
 
@@ -83,9 +88,9 @@ export default function AdminDrawer({ open, onClose, state, myPlayerId, send, sh
     <>
       <Drawer open={open} title="Host-Steuerung" onClose={() => (kick ? setKick(null) : onClose())} sheet={sheet}>
         <OwnTime state={state} playerId={myPlayerId} />
-        <section className="hud-section">
+        <section ref={inPanel} className="hud-section">
           <h3>Spiel</h3>
-          <Button wide icon="play" disabled={!between} onClick={() => send({ type: 'admin:startHand' })}>
+          <Button wide icon="play" aria-disabled={!between} onClick={() => between && send({ type: 'admin:startHand' })}>
             Nächste Hand starten
           </Button>
           {!between && <p className="kd-hint">Geht wieder, sobald die laufende Hand vorbei ist.</p>}
@@ -113,10 +118,10 @@ export default function AdminDrawer({ open, onClose, state, myPlayerId, send, sh
                       </span>
                     </div>
                     <div className="ui-actions">
-                      <Button kind="quiet" onClick={() => send({ type: 'admin:approveRebuy', playerId: r.playerId, approved: false })}>
+                      <Button kind="quiet" aria-label={`Ablehnen: ${r.name}`} onClick={() => send({ type: 'admin:approveRebuy', playerId: r.playerId, approved: false })}>
                         Ablehnen
                       </Button>
-                      <Button kind="friend" icon="check" onClick={() => send({ type: 'admin:approveRebuy', playerId: r.playerId, approved: true })}>
+                      <Button kind="friend" icon="check" aria-label={`Zulassen: ${r.name}`} onClick={() => send({ type: 'admin:approveRebuy', playerId: r.playerId, approved: true })}>
                         Zulassen
                       </Button>
                     </div>
@@ -142,16 +147,16 @@ export default function AdminDrawer({ open, onClose, state, myPlayerId, send, sh
                 </span>
                 {s.isHost && <Tag icon="host">Host</Tag>}
                 {s.playerId !== myPlayerId && !s.isBot && (
-                  <>
+                  <span className="kd-ways">
                     {s.status !== 'sitting_out' && (
-                      <Button kind="quiet" size="s" aria-label={`${s.name} aussetzen lassen`} onClick={() => send({ type: 'admin:forceSitOut', playerId: s.playerId })}>
+                      <Button kind="quiet" size="s" aria-label={`Aussetzen: ${s.name}`} onClick={() => send({ type: 'admin:forceSitOut', playerId: s.playerId })}>
                         Aussetzen
                       </Button>
                     )}
-                    <Button kind="text" size="s" data-qa="kick" aria-label={`${s.name} vom Tisch entfernen`} onClick={() => setKick({ playerId: s.playerId, name: s.name })}>
+                    <Button kind="text" size="s" data-qa="kick" aria-label={`Entfernen: ${s.name}`} onClick={() => setKick({ playerId: s.playerId, name: s.name })}>
                       Entfernen
                     </Button>
-                  </>
+                  </span>
                 )}
               </li>
             ))}

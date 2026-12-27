@@ -5,6 +5,7 @@ import type { ClientMessage, PublicSeatState, PublicTableState } from '../../../
 import { awaitsRebuy, requestRebuy } from '../../room/rebuy';
 import Button from '../ui/Button';
 import { KyotoSwitchRow } from '../ui/KyotoSwitch';
+import { usePanelFocus } from './usePanelFocus';
 
 interface RowProps {
   state: PublicTableState;
@@ -41,6 +42,7 @@ function Rebuy({ state, me, send }: RowProps) {
   const chips = fmtInt(state.config.startingStack);
   const open = isPublicTable(state);
   const asked = awaitsRebuy(state, me);
+  const off = asked || (open && !broke);
   return (
     <>
       <Button
@@ -48,8 +50,9 @@ function Rebuy({ state, me, send }: RowProps) {
         // Yellow only when it is what the player needs: with chips in front, buying in again is a choice.
         kind={me.stack === 0 ? 'main' : 'quiet'}
         icon="chips"
-        disabled={asked || (open && !broke)}
-        onClick={() => requestRebuy(state, me, send)}
+        // Still a stop for the keyboard: the press that switches it off leaves the focus here.
+        aria-disabled={off}
+        onClick={() => !off && requestRebuy(state, me, send)}
       >
         {asked ? 'Nachkauf angefragt' : me.isHost || open ? `${chips} Chips nachkaufen` : `Nachkauf über ${chips} Chips anfragen`}
       </Button>
@@ -71,13 +74,14 @@ interface Props {
 
 /** The first group of the menu: sitting out, getting up, leaving, and new chips. */
 export default function MySeat({ state, me, send, onStandUp, onExit, exitQa }: Props) {
+  const inPanel = usePanelFocus();
   const exit = (
     <Button icon="exit" wide data-qa={exitQa} onClick={onExit}>
       Tisch verlassen
     </Button>
   );
   return (
-    <section className="hud-section">
+    <section ref={inPanel} className="hud-section">
       <h3>{me ? 'Mein Platz' : 'Du schaust zu'}</h3>
       {me && onStandUp ? (
         <>

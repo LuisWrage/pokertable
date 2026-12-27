@@ -1,8 +1,7 @@
 /* What lies in Menü and Host-Steuerung (components/drawers/). The panel itself is `Drawer` (ui.css). Groups are apart by
    air and a heading; nothing has a box of its own but the one stone, the own row in the settlement. */
-/* What scrolls ends softly at both edges. At rest the edges lie above and below the groups, so nothing is dimmed. */
+/* What scrolls ends softly at both edges (ui.css). At rest the edges lie above and below the groups, so nothing is dimmed. */
 .ui-drawer-body > .hud-section:first-of-type { margin-top: var(--space-4); }
-.ui-drawer-body:has(> .hud-section) { -webkit-mask-image: var(--soft); mask-image: var(--soft); --soft: linear-gradient(180deg, transparent, #000 var(--space-2), #000 calc(100% - var(--space-6)), transparent); }
 /* The time of the own turn takes no room: it lies above the first group and stays there, and nothing moves when it comes. */
 .own-time { --thin: 6px; position: sticky; top: 0; z-index: 1; flex: none; margin-bottom: calc(-1 * (var(--thin) + var(--space-8))); }
 .ui-drawer-body:has(> .own-time) { --soft: linear-gradient(180deg, transparent var(--space-2), #000 0, #000 calc(var(--space-2) + 6px), transparent 0, #000 var(--space-6), #000 calc(100% - var(--space-6)), transparent); }
@@ -91,6 +90,9 @@
 /* ---------- Host-Steuerung ---------- */
 .kd-blinds { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-3); }
 .kd-request { display: grid; gap: var(--space-2); }
+/* A name is never cut short beside "Entfernen": where both do not fit, the two ways stand on the line below. */
+.kd-people .ui-row { flex-wrap: wrap; }
+.kd-ways { display: flex; flex: none; align-items: center; gap: var(--space-3); margin-left: auto; }
 
 @media (prefers-reduced-motion: reduce) {
   .played-hand .ui-icon { transition: none; }
