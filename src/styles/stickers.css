@@ -141,7 +141,7 @@
 .m-sticker-close { opacity: 0; transform: rotate(-45deg) scale(0.8); }
 .m-sticker-btn.is-on .m-sticker-face { opacity: 0; transform: rotate(45deg) scale(0.8); }
 .m-sticker-btn.is-on .m-sticker-close { opacity: 1; transform: none; }
-.kyoto-stage.is-portrait .m-sticker-btn:active { transform: scale(0.92); transition-duration: var(--dur-press); }
+.kyoto-stage.is-portrait .m-sticker-btn:active { transform: scale(0.92); transition-duration: var(--dur-press), var(--dur-lift); }
 .kyoto-stage.is-portrait .m-sticker-btn:focus-visible { outline: 2px solid var(--focus); outline-offset: -2px; }
 
 .m-dock-zone > .m-sticker-row {

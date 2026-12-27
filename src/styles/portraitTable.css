@@ -21,7 +21,7 @@
   --card-frame: calc(2px * var(--type));
   /* A seat is small here, so the words take larger shares of it (seats.css) */
   --seat-word: calc(var(--seat-d) * 0.185);
-  --seat-word-wide: calc(var(--seat-d) * 0.165);
+  --seat-word-wide: calc(var(--seat-d) * 0.157);
   --seat-clock: calc(var(--seat-d) * 0.235);
   --tag-type: calc(var(--seat-d) * 0.21);
   --win-size: calc(var(--seat-d) * 0.31);
@@ -87,8 +87,9 @@
 /* 7 to 9 seats: the chips lie left of the amount and shown hands on both sides. The amount grows to the right, away from
    the chips, and ends before the shown hand at 3 o'clock (stress.mjs): a long one takes the room of the word, then steps
    down. On a short phone the whole table is narrower than the screen, so the type follows the table. */
-.kyoto-stage.is-portrait:not(.is-roomy) { --pot-type: min(calc(24px * var(--type)), 6.1cqw); --pot-word: min(var(--text-11), 2.8cqw); }
+.kyoto-stage.is-portrait:not(.is-roomy) { --pot-type: min(calc(24px * var(--type)), 6.1cqw); --pot-word: var(--text-11); }
 .kyoto-stage.is-portrait:not(.is-roomy) .m-pot { gap: calc(4px * var(--type)); translate: max(-50%, -9.4cqw) -50%; }
+.kyoto-stage.is-portrait:not(.is-roomy) .m-pot.is-long { --pot-type: 5.3cqw; }
 .kyoto-stage.is-portrait:not(.is-roomy) .m-pot.is-long .m-pot-label { display: none; }
 .kyoto-stage.is-portrait:not(.is-roomy) .m-pot.is-xlong { --pot-type: 4.9cqw; }
 

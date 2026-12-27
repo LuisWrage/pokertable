@@ -16,7 +16,7 @@ interface Props {
 export const RIM_VIEWBOX = '-12 -12 124 124';
 
 /** The track begins under the rim (its edge lies at 49.5), so no floor shows between the two, and ends at 59.6. */
-const TRACK = { r: 54.3, width: 10.6 };
+const TRACK = { r: 53.9, width: 11.4 };
 /** The arc lies in the track with a dark line on both sides. */
 const ARC = { r: 54.8, width: 6.8 };
 const C = 2 * Math.PI * ARC.r;

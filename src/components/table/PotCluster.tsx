@@ -36,7 +36,7 @@ export default function PotCluster({ center, potTotal, pile, skin, pulseKey, wor
         <AnimatePresence>
           {potTotal > 0 && (
             <motion.div
-              className={`kyoto-pot-plate ${betsBeside && text.length >= 7 ? 'is-crowded' : ''}`}
+              className={`kyoto-pot-plate${text.length >= 7 ? ' is-long' : ''}${betsBeside && text.length >= 7 ? ' is-crowded' : ''}`}
               data-qa="pot"
               title={detail}
               initial={{ opacity: 0 }}

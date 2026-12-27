@@ -38,18 +38,23 @@
   margin: calc(var(--stage-w) * -0.0253) calc(var(--stage-w) * -0.055) calc(var(--stage-w) * -0.031);
   --seat-d: max(7.4cqw, min(50px, 12.8vh));
   /* The seat is small, so the words take larger shares of it (seats.css) */
-  --seat-type: calc(var(--seat-d) * 0.214);
+  --seat-type: calc(var(--seat-d) * 0.212);
   --seat-word: calc(var(--seat-d) * 0.2);
-  --seat-word-wide: calc(var(--seat-d) * 0.17);
+  --seat-word-wide: calc(var(--seat-d) * 0.157);
   --seat-secs: calc(var(--seat-d) * 0.35);
   --seat-clock: calc(var(--seat-d) * 0.27);
   --tag-type: calc(var(--seat-d) * 0.245);
   --win-size: calc(var(--seat-d) * 0.34);
   --own-win-size: calc(var(--seat-d) * 0.42);
   /* The amount stands close below its chips, clear of the betting line */
-  --bet-type: 12px;
-  --bet-drop: calc(13 * var(--s));
+  --bet-type: clamp(11px, calc(26 * var(--s)), 12px);
+  --bet-drop: calc(14 * var(--s));
+  --bet-line: var(--leading-flat);
 }
+/* The cloth between board and betting line is low here: the pot keeps a hair more distance from the line. */
+.hud-room.is-mobile-landscape .kyoto-stage .kyoto-pot-plate { translate: 0 -1.5px; }
+/* A long amount takes the room of the word: shown hands lie on both sides of it. */
+.hud-room.is-mobile-landscape .kyoto-stage .kyoto-pot-plate.is-long .kyoto-pot-label { display: none; }
 /* The note of a pause fits between the board and the pot. */
 .hud-room.is-mobile-landscape .kyoto-stage .kyoto-pause { padding-block: 0.15em; translate: 0 -4px; }
 /* A worn title is wider than the top of this circle. */

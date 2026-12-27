@@ -26,9 +26,9 @@ interface Props {
 const CARD_RATIO = 196 / 140;
 /** A raised card rises by this share of its height (cards.css), its frame and a little air are pixels. */
 const RISE = 0.08;
-const FRAME_PX = 7;
+const FRAME_PX = 5.5;
 /** Mean width of a letter of the bold type, and the plate around the word (cards.css), in em. */
-const LETTER = 0.58;
+const LETTER = 0.6;
 const PAD_X = 0.65;
 const PLATE_H = 1.55;
 

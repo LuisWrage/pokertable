@@ -36,6 +36,7 @@
   --bet-type: max(12px, calc(15 * var(--s)));
   /* From the middle of the lowest chip down to the amount below it */
   --bet-drop: calc(17 * var(--s));
+  --bet-line: var(--leading-title);
 }
 
 /* ---------- Layers ---------- */
@@ -243,7 +244,7 @@
   font-variant-numeric: tabular-nums;
   font-size: var(--bet-type);
   font-weight: var(--weight-key);
-  line-height: var(--leading-title);
+  line-height: var(--bet-line);
   color: var(--ivory);
   white-space: nowrap;
 }
