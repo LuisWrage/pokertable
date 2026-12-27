@@ -121,6 +121,9 @@
   /* A phone browser enlarges text on its own (turning the phone, its text zoom); the seat would not grow with it. */
   -webkit-text-size-adjust: 100%;
   text-size-adjust: 100%;
+  /* Letters exactly as wide as the share says: some systems round each of them to a whole pixel, and a long stack would
+     reach the rim. */
+  text-rendering: geometricPrecision;
   pointer-events: none;
 }
 .kyoto-stage .kyoto-stool-text.has-top { padding-top: 0; }

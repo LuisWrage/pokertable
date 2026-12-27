@@ -278,14 +278,16 @@ export function raiseThenFold(to = 25) {
   };
 }
 
+/** Letters are as wide as on phones, macOS and Windows. Without this a Linux machine may round every letter to a whole pixel, and a text that fits everywhere is cut there. */
 export async function launch() {
-  return chromium.launch();
+  return chromium.launch({ args: ['--font-render-hinting=none'] });
 }
 
 /**
  * New page at a CSS-pixel size; `touch` emulates a phone (coarse pointer, touch events). `floppy`: he `waits` beside
  * the seat of somebody who knows the game, `explains` it to somebody who has never played, or is switched `off`.
  * `suits`: the card colours somebody has chosen before; null lets Floppy ask.
+ * QA_SLOW=6 makes the page that many times slower than this computer: a check that then fails would fail on GitHub too.
  */
 export async function openPage(browser, { w, h, touch = w <= 1024 && h <= 1024 ? true : false, dpr = 1, reducedMotion = 'no-preference', floppy = 'waits', suits = 'classic' } = {}) {
   const context = await browser.newContext({
@@ -300,6 +302,8 @@ export async function openPage(browser, { w, h, touch = w <= 1024 && h <= 1024 ?
     if (!localStorage.getItem('pokerclub:suit-colors')) localStorage.setItem('pokerclub:suit-colors', colors);
   }, suits);
   const page = await context.newPage();
+  const slow = Number(process.env.QA_SLOW ?? 1);
+  if (slow > 1) await (await context.newCDPSession(page)).send('Emulation.setCPUThrottlingRate', { rate: slow });
   page.errors = [];
   page.on('pageerror', (e) => page.errors.push(String(e)));
   page.on('console', (m) => {
