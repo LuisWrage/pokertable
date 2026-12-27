@@ -231,8 +231,8 @@
 .kyoto-stage .kyoto-bet-amount.is-long { font-stretch: var(--narrow); letter-spacing: -0.02em; }
 /* Right of the last column (--reach, in chips like --ox). Another colour joins the pile: the amount makes room with it. */
 .kyoto-stage .kyoto-bet-amount.is-side {
-  top: calc(1 * var(--s));
-  transform: translate(calc((var(--reach) + 17) * var(--s)), -50%);
+  top: calc(-0.5 * var(--s));
+  transform: translate(calc((var(--reach) + var(--bet-beside, 17)) * var(--s)), -50%);
   transition: transform var(--dur-snap) var(--ease-glide);
 }
 .kyoto-stage .kyoto-flight { position: absolute; width: 0; height: 0; pointer-events: none; will-change: transform; }

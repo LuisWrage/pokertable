@@ -62,7 +62,10 @@
   /* Board, chips of the pot, its number and the betting line share a low band of cloth: the number follows the table */
   --pot-type: clamp(14px, 2.6cqw, 17px);
   --bet-type: clamp(11px, calc(25 * var(--s)), 12px);
+  --bet-beside: 15;
 }
+/* The smallest type on a small table: a long amount is as narrow as upright, so it ends before the cards of its seat. */
+.hud-room.is-mobile-landscape .kyoto-stage .kyoto-bet-amount.is-long { font-stretch: 75%; letter-spacing: -0.03em; }
 /* A long amount takes the room of the word: shown hands lie on both sides of it. */
 .hud-room.is-mobile-landscape .kyoto-stage .kyoto-pot-plate.is-long .kyoto-pot-label { display: none; }
 /* The own gain stands right of the seat: left of it stands the hand strength, above it lie the own cards. */

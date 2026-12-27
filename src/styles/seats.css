@@ -407,7 +407,7 @@
   top: 0;
   display: block;
   width: calc(29 * var(--s));
-  min-width: 14px;
+  min-width: 12px;
   height: auto;
   translate: -50% -50%;
   border-radius: 50%;
