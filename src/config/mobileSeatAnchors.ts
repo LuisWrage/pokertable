@@ -79,7 +79,7 @@ const BET_PARTS = [
 /** Any two street bets keep at least this distance (px) on the narrowest supported phone (360px). */
 export const BET_MIN_GAP_PX = 44;
 /** Amount of the pot with its word: the type steps down before it gets wider (`--pot-room`, portraitTable.css). */
-export const POT_BOX = { w: 33, h: 6 } as const;
+const POT_BOX = { w: 33, h: 6 } as const;
 /** Community cards: width 12.6cqw, gap 4px. */
 export const BOARD_CARD_W = 12.6;
 const BOARD_GAP = 1.03;
