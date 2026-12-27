@@ -1,7 +1,6 @@
-/* Dialogs over the table. */
+/* Dialogs that are not a <Dialog> yet: Tisch beitreten, Passwort, Link öffnen, QR-Code. The same sheet of ivory. */
 
-/* ---------- Dialogs ---------- */
-/* While an on-screen keyboard is open the scrim covers exactly the visible part of the screen (--vv-h / --vv-top
+/* While the keyboard of a phone is open the scrim covers exactly the visible part of the screen (--vv-h / --vv-top
    from visualViewportVars.ts), so the dialog is centred above the keys. A long dialog scrolls inside itself. */
 .hud-modal-scrim {
   position: fixed;
@@ -11,27 +10,23 @@
   z-index: var(--layer-dialog);
   display: grid;
   place-items: center;
-  padding: 16px;
+  padding: var(--space-4);
   background: var(--scrim);
 }
 /* A question from outside the table comes over whatever window is open there. */
 .hud-modal-scrim.is-on-top { z-index: var(--layer-alarm); }
 .hud-modal {
+  position: relative;
+  display: grid;
+  gap: var(--space-4);
+  width: min(400px, 100%);
   max-height: 100%;
+  padding: var(--space-5);
   overflow-y: auto;
   overscroll-behavior: contain;
-  position: relative;
-  width: min(380px, 100%);
-  display: grid;
-  gap: 14px;
-  padding: 22px;
-  background: var(--surface-0);
-  border: 1px solid var(--line-strong);
-  border-radius: var(--radius-panel);
-  box-shadow: var(--shadow-float);
+  border-radius: var(--radius-sheet);
+  background: var(--ivory);
+  color: var(--text);
 }
-.hud-modal-title { margin: 0; font-family: var(--font-ui); font-weight: 700; font-size: var(--text-20); line-height: 26px; letter-spacing: -0.01em; }
+.hud-modal-title { margin: 0; font-family: var(--font-display); font-size: var(--text-20); font-weight: var(--weight-display); line-height: var(--leading-title); letter-spacing: var(--tracking-display); }
 .hud-modal--gate { width: min(420px, 92vw); }
-@media (max-height: 520px) {
-  .hud-modal { padding: 16px; gap: 10px; }
-}

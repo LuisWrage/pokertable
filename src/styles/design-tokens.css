@@ -1,154 +1,142 @@
-/* Kyoto Indigo: the one list of colours, corners, shadows, type and motion. Every other stylesheet reads from here.
-   No gold, no brass, no glass, no pills. */
+/* "Chip in der Hand": the one list of colours, type, spacing, corners, thickness and motion (DESIGN.md 3 to 8). Every
+   other stylesheet reads from here. Components read the ROLES (--text, --fill, ...), not the materials (--ivory, --ink):
+   that is how one component stands on the floor and on ivory alike.
+
+   Widths of the window, for @media (a token cannot stand there):
+     phone below 640px · tablet from 640px · desktop from 1024px · low window (phone on its side) up to 520px height */
+
 :root {
-  /* Surfaces, dark to light. Plates and sheets step in tone, their edges stay near-invisible. */
-  --bg-stone: #121316;
-  --surface-deep: #0D0F13;
-  --surface-sheet: #111318;
-  --surface-0: #161920;
-  --surface-1: #1D212B;
-  --surface-2: #242935;
-  --surface-3: #2E3440;
-  --indigo: #24344C;
-  /* The dark behind things: shadow of cards and chips, and the room that sinks away around the table. */
-  --shade: #04080E;
-  --vignette: #090B0F;
-  --plate: color-mix(in srgb, var(--surface-0) 93%, transparent);
-  --scrim: rgba(8, 9, 12, 0.66);
-  --wash-1: rgba(255, 255, 255, 0.03);
-  --wash-2: rgba(255, 255, 255, 0.05);
-  --wash-3: rgba(255, 255, 255, 0.07);
-  --line: rgba(255, 255, 255, 0.08);
-  --line-strong: rgba(255, 255, 255, 0.12);
+  /* ---------- Materials ---------- */
+  /* Floor: petrol. The lamp lifts it to --ground-lit in the middle, never further. */
+  --ground: #1D5752;
+  --ground-lit: #245F5A;
+  --ground-deep: #184A46;
+  --ground-recess: #133D3A;
+  --ground-edge: #0E302E;
+  --ground-raised: #2C7069;
+  --ground-raised-hover: #30756D;
 
-  /* Warm ink: washi and hinoki */
-  --white: #FFFFFF;
-  --washi-bright: #F4EEE5;
-  --washi-ivory: #EDE6D8;
-  --washi-dim: #DAD2C5;
-  --hinoki-pale: #E4D6BF;
-  --wood-hinoki: #D2C2AC;
-  --gleam: #FFFAF0;
-  --hinoki-72: color-mix(in srgb, var(--wood-hinoki) 72%, transparent);
-  --hinoki-35: color-mix(in srgb, var(--wood-hinoki) 35%, transparent);
-  --ivory-36: color-mix(in srgb, var(--washi-ivory) 36%, transparent);
-  --ivory-22: color-mix(in srgb, var(--washi-ivory) 22%, transparent);
-  --ivory-16: color-mix(in srgb, var(--washi-ivory) 16%, transparent);
-  --ivory-11: color-mix(in srgb, var(--washi-ivory) 11%, transparent);
-  --ivory-07: color-mix(in srgb, var(--washi-ivory) 7%, transparent);
-  --ivory-04: color-mix(in srgb, var(--washi-ivory) 4%, transparent);
+  /* Ivory: a thing on the table, or something handed to you. Paper is the lightest: fields and stones on ivory. */
+  --ivory: #F6EEDC;
+  --ivory-paper: #FFF9EA;
+  --ivory-sand: #E8DCC1;
+  --ivory-edge: #BFAF8A;
+  --mist: #D2DED4;
+  --mist-dim: #A9C2B9;
 
-  /* Cool ink, bright to faint. --ink-muted is the darkest one for text that must be read (4.5:1 on every plate);
-     --ink-faint is for separators, placeholders and switched-off things. */
-  --ink-bright: #EFF2F6;
-  --ink-soft: #DBDFE7;
-  --ink-mid: #C4CAD4;
-  --ink-dim: #B3BAC6;
-  --ink-secondary: #9CA3AE;
-  --ink-muted: #858E9D;
-  --ink-faint: #727B8A;
+  /* Ink on ivory and yellow. The second ink is --text-soft on ivory. */
+  --ink: #1C2348;
+  --ink-off: #5C6184;
+  --ink-face: #29326A;
 
-  /* Signals */
-  --accent-vermilion: #B83B2A;
-  --accent-vermilion-hover: #C64433;
-  --signal-loss: #E86A61;
-  --signal-loss-soft: #F29F99;
-  --signal-showdown: #F05242;
-  --signal-alarm: #D9463A;
-  --signal-win: #4CC38A;
-  --signal-win-soft: #8FD3AE;
-  --signal-call: #4EA0E3;
-  --glow-win: #34C77B;
-  --glow-win-bright: #6EE7A8;
-  --glow-raise: #E67E2B;
-  --glow-lamp: #DEB27A;
-  --timer-mid: #E2B77E;
-  --terracotta: #A0583E;
-  --switch-on: #3D946B;
-  --switch-on-hover: #45A175;
-  --bb-unit: #93B3DB;
-  --frame-clay: #BBB086;
-  --frame-ink: #829CC3;
-  --frame-gold: #D8AE62;
-  --rank-gold: #DFC280;
-  --rank-up: #6FAF92;
-  --rank-down: #A9776F;
+  /* Yellow: "now". One yellow button per view, and the clock of whoever has the turn. */
+  --now: #FFD43B;
+  --now-hover: #FFDE66;
+  --now-edge: #D8A51C;
 
-  /* The croupier's note: washi, ink on it, and his seal */
-  --paper-edge: #D9CDB6;
-  --paper-shade: #3B2A18;
-  --paper-ink: #1C2A3E;
-  --paper-ink-soft: #3A4454;
-  --paper-ink-faint: #525B69;
-  --paper-seal: #9A3325;
+  /* Meanings. Each one also stands there as a word, a sign or a plus. */
+  --good: #86E3AB;
+  --good-on-ivory: #1A7045;
+  --bad: #FFBDAD;
+  --bad-on-ivory: #AE2F1B;
+  --bad-face: #C53C27;
+  --bad-face-hover: #CB402A;
+  --bad-edge: #8C2918;
+  --warn: #FFCF9A;
+  --warn-on-ivory: #8A4B00;
+  --info: #9AD4F5;
+  --info-on-ivory: #1D5F8C;
 
-  /* Action buttons (desktop console, docked column, phone dock) */
-  --action-fold: #A8433A;
-  --action-fold-edge: rgba(255, 214, 208, 0.2);
-  --action-fold-hover: #B34C42;
-  --action-fold-press: #8E362E;
-  --action-call: #3875AB;
-  --action-call-edge: rgba(214, 234, 252, 0.22);
-  --action-call-hover: #3F7FB8;
-  --action-call-press: #2F6392;
-  --action-raise: #B5561C;
-  --action-raise-edge: rgba(255, 226, 200, 0.22);
-  --action-raise-hover: #C05E22;
-  --action-raise-press: #984616;
-  /* Friends and invitations (luis, 2026-12-24: "grüne Schaltfläche") */
-  --action-friend: #2C7554;
-  --action-friend-edge: rgba(208, 240, 224, 0.2);
-  --action-friend-hover: #32805D;
-  --action-friend-press: #246246;
-  --action-shadow: 0 1px 0 rgba(0, 0, 0, 0.4), 0 4px 10px rgba(0, 0, 0, 0.32);
-  --action-shadow-pressed: inset 0 2px 5px rgba(0, 0, 0, 0.38);
+  /* Cloth of the house table and of the two heritage tables */
+  --cloth: #304C93;
+  --cloth-green: #2A7046;
+  --cloth-bordeaux: #8E2F3E;
 
-  /* Corners */
-  --radius-fine: 3px;
-  --radius-tag: 4px;
-  --radius-card: 5px;
-  --radius-ui: 6px;
-  --radius-panel: 8px;
-  --radius-sheet: 10px;
-
-  /* Shadows: small knobs, chips of text, things that float above the table, dialogs; and the halo of text on stone */
-  --shadow-low: 0 2px 6px rgba(0, 0, 0, 0.5);
-  --shadow-mid: 0 6px 14px rgba(0, 0, 0, 0.45);
-  --shadow-float: 0 10px 26px rgba(0, 0, 0, 0.5);
-  --shadow-dialog: 0 18px 44px rgba(0, 0, 0, 0.55);
-  --text-shadow-soft: 0 1px 6px rgba(0, 0, 0, 0.7);
-  --text-shadow-strong: 0 2px 12px rgba(0, 0, 0, 0.88), 0 0 2px rgba(0, 0, 0, 0.65);
-
-  /* Type: DM Sans for words, IBM Plex Mono with tabular figures for numbers and codes */
-  --font-ui: 'DM Sans Variable', -apple-system, BlinkMacSystemFont, sans-serif;
-  --font-mono: 'IBM Plex Mono', ui-monospace, monospace;
-
-  --text-10: 10px;
+  /* ---------- Type ---------- */
+  /* 'Fraction Signs' lends ½ ¾ ⅓ to the interface font, which has none (base.css). */
+  --font-ui: 'Instrument Sans Variable', 'Fraction Signs', 'Instrument Sans Fallback', system-ui, sans-serif;
+  --font-display: 'Hepta Slab Variable', 'Hepta Slab Fallback', Georgia, serif;
   --text-11: 11px;
-  --text-12: 12px;
   --text-13: 13px;
-  --text-14: 14px;
   --text-15: 15px;
-  --text-16: 16px;
+  --text-17: 17px;
   --text-20: 20px;
-  --text-22: 22px;
+  --text-24: 24px;
+  --text-30: 30px;
+  --text-40: 40px;
+  --weight-text: 500;
+  --weight-strong: 600;
+  --weight-key: 700;
+  --weight-display: 720;
+  /* Numbers and buttons, headings, text */
+  --leading-flat: 1;
+  --leading-title: 1.15;
+  --leading-text: 1.4;
+  --tracking-display: -0.02em;
+  /* font-stretch of the interface font where names must stand whole */
+  --narrow: 84%;
 
-  /* Motion of the interface: one curve, quick start and a long calm end, no overshoot. What falls, pops or is thrown
-     on the table keeps its own curve beside its keyframes. */
-  --ease-glide: cubic-bezier(0.22, 1, 0.36, 1);
-  --dur-press: 90ms;
-  --dur-fast: 140ms;
-  --dur-base: 180ms;
-  --dur-slow: 240ms;
-  --dur-card: 300ms;
-  /* The whole phone table making room (useStageLift) and what goes along with it: something this large sets off
-     softly and arrives softly, up and down alike. */
-  --ease-lift: cubic-bezier(0.4, 0, 0.2, 1);
-  --dur-lift: 420ms;
+  /* ---------- Spacing: the number times 4 ---------- */
+  --space-half: 2px;
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-8: 32px;
+  --space-12: 48px;
+  /* Edge of a view: one left edge for everything in it */
+  --page-x: 16px;
+  /* Longest line of text, widest list */
+  --read-w: 640px;
+  --list-w: 720px;
 
-  /* Layers, bottom to top. Lobby: reading view, menu, top line, plates that come by themselves. Phone: the dock, what
-     floats above it, its sticker line. Then what lies around the stage of both. The pieces on the stage have their
-     own list in table.css; inside one piece only 1, 2 and 3 are used. */
+  /* ---------- Heights ---------- */
+  /* What a finger needs */
+  --tap: 44px;
+  /* Lid of a button; its thickness comes on top */
+  --key-s: 36px;
+  --key-m: 44px;
+  --key-l: 52px;
+
+  /* ---------- Corners: tag, stone in the groove, button and field, window and drawer; round is only a real disc ---------- */
+  --radius-tag: 6px;
+  --radius-stone: 10px;
+  --radius-key: 14px;
+  --radius-sheet: 20px;
+  --radius-round: 999px;
+
+  /* ---------- Thickness: the hard edge below what can be pressed, and the upper edge inside what is sunk in ---------- */
+  --thick-quiet: 3px;
+  --thick-side: 4px;
+  --thick-main: 6px;
+  --depth: 3px;
+
+  /* The only two soft shadows: under table and seats, under windows above everything */
+  --shadow-table: 0 16px 32px rgba(7, 28, 27, 0.42);
+  --shadow-over: 0 20px 56px rgba(7, 28, 27, 0.56);
+  --scrim: rgba(9, 32, 31, 0.74);
+
+  /* ---------- Motion (the same numbers for scripts: src/components/ui/motion.ts) ---------- */
+  --dur-press: 60ms;
+  --dur-release: 160ms;
+  --dur-snap: 180ms;
+  --dur-enter: 220ms;
+  --dur-leave: 140ms;
+  --dur-move: 320ms;
+  /* One turn of the rolling rim, and the fade that stands in for flights where the device asks for less motion */
+  --dur-roll: 1200ms;
+  --dur-calm: 120ms;
+  --ease-spring: cubic-bezier(0.3, 1.5, 0.5, 1);
+  --ease-out: cubic-bezier(0.2, 0.9, 0.3, 1);
+  --ease-in: cubic-bezier(0.5, 0, 0.8, 0.4);
+  --ease-glide: cubic-bezier(0.4, 0, 0.2, 1);
+
+  /* ---------- Layers, bottom to top ---------- */
+  /* Lobby: reading view, menu, top line, plates that come by themselves. Phone: the dock, what floats above it, its
+     sticker line. Then what lies around the stage of both. The pieces on the stage have their own list in table.css;
+     inside one piece only 1, 2 and 3 are used. */
   --layer-view: 10;
   --layer-menu: 15;
   --layer-top: 20;
@@ -166,9 +154,9 @@
   --layer-popover: 90;
   --layer-alarm: 100;
 
+  /* ---------- Window ---------- */
   /* Usable height: without the address bar of phone browsers (100vh would hide the lowest row behind it) */
   --app-h: 100vh;
-
   /* Distance of the corner controls from the window edge */
   --hud-edge-x: 22px;
   --hud-edge-top: 18px;
@@ -177,6 +165,252 @@
 @supports (height: 100dvh) {
   :root { --app-h: 100dvh; }
 }
+@media (min-width: 640px) {
+  :root { --page-x: 24px; }
+}
+@media (min-width: 1024px) {
+  :root { --page-x: 32px; }
+}
 @media (max-height: 520px) {
   :root { --hud-edge-x: 14px; --hud-edge-top: 10px; --hud-edge-bottom: 12px; }
+}
+
+/* ---------- Roles ----------
+   The same names in three surroundings: the floor, a drawer of darker petrol, and ivory. */
+:root {
+  color-scheme: dark;
+  --text: var(--ivory);
+  --text-soft: var(--mist);
+  /* Switched off. Only on --quiet, --recess and --fill-off. */
+  --text-off: var(--mist-dim);
+  --line: color-mix(in srgb, var(--ivory) 18%, transparent);
+  /* A row or a tool under the pointer */
+  --wash: var(--ground-deep);
+  /* Side button */
+  --fill: var(--ground-raised);
+  --fill-hover: var(--ground-raised-hover);
+  --fill-edge: var(--ground-edge);
+  --fill-off: var(--ground-deep);
+  /* Quiet button */
+  --quiet: var(--ground-deep);
+  --quiet-hover: #1C524D;
+  --quiet-edge: var(--ground-edge);
+  /* Groove, and the stone that lies in it */
+  --recess: var(--ground-recess);
+  --recess-edge: var(--ground-edge);
+  --stone: var(--ivory);
+  --stone-edge: var(--ivory-edge);
+  /* Field for typing */
+  --field: var(--ivory);
+  --field-edge: var(--ivory-edge);
+  --mark-good: var(--good);
+  --mark-bad: var(--bad);
+  --mark-warn: var(--warn);
+  --mark-info: var(--info);
+  /* A sign on a surface of --mark-good */
+  --on-mark: var(--ground-edge);
+  --focus: var(--ivory);
+}
+.on-deep {
+  --wash: var(--ground);
+  --fill-off: var(--ground-recess);
+  --quiet: var(--ground);
+  --quiet-hover: var(--ground-lit);
+}
+.on-ivory,
+.hud-modal,
+.kyoto-stool-text {
+  color-scheme: light;
+  --ink-soft: #4C5377;
+  --text: var(--ink);
+  --text-soft: var(--ink-soft);
+  --text-off: var(--ink-off);
+  --line: color-mix(in srgb, var(--ink) 16%, transparent);
+  --wash: var(--ivory-sand);
+  --fill: var(--ivory-sand);
+  --fill-hover: #F0E6CF;
+  --fill-edge: var(--ivory-edge);
+  --fill-off: #EEE4CD;
+  --quiet: #EEE4CD;
+  --quiet-hover: #F3EAD6;
+  --quiet-edge: var(--ivory-edge);
+  --recess: var(--ivory-sand);
+  --recess-edge: var(--ivory-edge);
+  --stone: var(--ivory-paper);
+  --stone-edge: var(--ivory-edge);
+  --field: var(--ivory-paper);
+  --field-edge: var(--ivory-edge);
+  --mark-good: var(--good-on-ivory);
+  --mark-bad: var(--bad-on-ivory);
+  --mark-warn: var(--warn-on-ivory);
+  --mark-info: var(--info-on-ivory);
+  --on-mark: var(--ivory-paper);
+  --focus: var(--ink);
+}
+
+/* ==========================================================================
+   Names of the former look, each goes with the last file that reads it.
+   They point at the values above, so that a screen nobody has rebuilt yet already stands on petrol and stays legible.
+   New code never reads them. (`grep -rn "var(--name)" src` shows whether one is still needed.)
+   ========================================================================== */
+:root {
+  --bg-stone: var(--ground);
+  --surface-deep: var(--ground-recess);
+  --surface-sheet: var(--ground-deep);
+  --surface-0: var(--ground-deep);
+  --surface-1: var(--ground-raised);
+  --surface-2: var(--ground-raised);
+  --surface-3: var(--ground-raised-hover);
+  --indigo: var(--ground-raised);
+  --shade: var(--ground-edge);
+  --vignette: var(--ground-deep);
+  --plate: color-mix(in srgb, var(--ground-deep) 94%, transparent);
+  --wash-1: color-mix(in srgb, var(--ivory) 5%, transparent);
+  --wash-2: color-mix(in srgb, var(--ivory) 7%, transparent);
+  --wash-3: color-mix(in srgb, var(--ivory) 10%, transparent);
+  --line-strong: color-mix(in srgb, var(--ivory) 28%, transparent);
+
+  --white: var(--ivory);
+  --washi-bright: var(--ivory);
+  --washi-ivory: var(--ivory);
+  --washi-dim: var(--mist);
+  --hinoki-pale: var(--ivory-sand);
+  --wood-hinoki: var(--ivory-sand);
+  --gleam: var(--ivory);
+  --hinoki-72: color-mix(in srgb, var(--ivory-sand) 72%, transparent);
+  --hinoki-35: color-mix(in srgb, var(--ivory-sand) 35%, transparent);
+  --ivory-36: color-mix(in srgb, var(--ivory) 36%, transparent);
+  --ivory-22: color-mix(in srgb, var(--ivory) 22%, transparent);
+  --ivory-16: color-mix(in srgb, var(--ivory) 16%, transparent);
+  --ivory-11: color-mix(in srgb, var(--ivory) 11%, transparent);
+  --ivory-07: color-mix(in srgb, var(--ivory) 7%, transparent);
+  --ivory-04: color-mix(in srgb, var(--ivory) 4%, transparent);
+
+  /* --ink-soft was light text. Until its last reader is gone it stays light here and is the second ink only inside
+     .on-ivory; read --text-soft, which is right in both. */
+  --ink-bright: var(--ivory);
+  --ink-soft: var(--ivory);
+  --ink-mid: var(--mist);
+  --ink-dim: var(--mist);
+  --ink-secondary: var(--mist);
+  --ink-muted: var(--mist);
+  --ink-faint: var(--mist-dim);
+
+  --accent-vermilion: var(--bad-face);
+  --accent-vermilion-hover: var(--bad-face-hover);
+  --signal-loss: var(--bad);
+  --signal-loss-soft: var(--bad);
+  --signal-showdown: var(--bad-face);
+  --signal-alarm: var(--bad-face);
+  --signal-win: var(--good);
+  --signal-win-soft: var(--good);
+  --signal-call: var(--good);
+  --glow-win: var(--good);
+  --glow-win-bright: var(--good);
+  --glow-raise: var(--warn);
+  --glow-lamp: var(--ivory-sand);
+  --timer-mid: var(--now);
+  --terracotta: var(--bad-face);
+  --bb-unit: var(--mist);
+  --frame-clay: var(--ivory-edge);
+  --frame-ink: var(--info);
+  --frame-gold: var(--now);
+  --rank-gold: var(--ivory);
+  --rank-up: var(--good);
+  --rank-down: var(--bad);
+
+  --paper-edge: var(--ivory-edge);
+  --paper-shade: var(--ground-edge);
+  --paper-ink: var(--ink);
+  --paper-ink-soft: #4C5377;
+  --paper-ink-faint: var(--ink-off);
+  --paper-seal: var(--bad-on-ivory);
+
+  --action-fold: var(--ground-deep);
+  --action-fold-edge: transparent;
+  --action-fold-hover: var(--quiet-hover);
+  --action-fold-press: var(--ground-deep);
+  --action-call: var(--ground-raised);
+  --action-call-edge: transparent;
+  --action-call-hover: var(--ground-raised-hover);
+  --action-call-press: var(--ground-raised);
+  --action-raise: var(--ground-raised);
+  --action-raise-edge: transparent;
+  --action-raise-hover: var(--ground-raised-hover);
+  --action-raise-press: var(--ground-raised);
+  --action-friend: var(--ground-raised);
+  --action-friend-edge: transparent;
+  --action-friend-hover: var(--ground-raised-hover);
+  --action-friend-press: var(--ground-raised);
+  --action-shadow: 0 var(--thick-side) 0 var(--ground-edge);
+  --action-shadow-pressed: 0 0 0 transparent;
+
+  --radius-fine: var(--radius-tag);
+  --radius-card: var(--radius-tag);
+  --radius-ui: var(--radius-stone);
+  --radius-panel: var(--radius-key);
+
+  --shadow-low: 0 0 0 transparent;
+  --shadow-mid: 0 0 0 transparent;
+  --shadow-float: var(--shadow-over);
+  --shadow-dialog: var(--shadow-over);
+  --text-shadow-soft: 0 0 0 transparent;
+  --text-shadow-strong: 0 0 0 transparent;
+
+  --font-mono: var(--font-ui);
+  --text-10: var(--text-11);
+  --text-12: var(--text-13);
+  --text-14: var(--text-15);
+  --text-16: var(--text-17);
+  --text-22: var(--text-24);
+
+  --dur-fast: var(--dur-snap);
+  --dur-base: var(--dur-snap);
+  --dur-slow: var(--dur-enter);
+  --dur-card: var(--dur-move);
+  /* The phone table making room for amounts and stickers. utils/stickerRow.ts knows the same 420ms. */
+  --ease-lift: var(--ease-glide);
+  --dur-lift: 420ms;
+}
+/* The same names on ivory: light text becomes ink, dark plates become sand. */
+.on-ivory,
+.hud-modal,
+.kyoto-stool-text {
+  --surface-deep: var(--ivory);
+  --surface-sheet: var(--ivory);
+  --surface-0: var(--ivory);
+  --surface-1: var(--ivory-sand);
+  --surface-2: var(--fill-hover);
+  --surface-3: var(--fill-hover);
+  --indigo: var(--ivory-sand);
+  --plate: var(--ivory);
+  --wash-1: color-mix(in srgb, var(--ink) 4%, transparent);
+  --wash-2: color-mix(in srgb, var(--ink) 6%, transparent);
+  --wash-3: color-mix(in srgb, var(--ink) 9%, transparent);
+  --line-strong: color-mix(in srgb, var(--ink) 30%, transparent);
+  --washi-bright: var(--ink);
+  --washi-ivory: var(--ink);
+  --washi-dim: var(--text-soft);
+  --ivory-36: color-mix(in srgb, var(--ink) 36%, transparent);
+  --ivory-22: color-mix(in srgb, var(--ink) 22%, transparent);
+  --ivory-16: color-mix(in srgb, var(--ink) 16%, transparent);
+  --ivory-11: color-mix(in srgb, var(--ink) 11%, transparent);
+  --ivory-07: color-mix(in srgb, var(--ink) 7%, transparent);
+  --ivory-04: color-mix(in srgb, var(--ink) 4%, transparent);
+  --hinoki-pale: var(--ink);
+  --wood-hinoki: var(--ink);
+  --ink-bright: var(--ink);
+  --ink-mid: var(--text-soft);
+  --ink-dim: var(--text-soft);
+  --ink-secondary: var(--text-soft);
+  --ink-muted: var(--text-soft);
+  --ink-faint: var(--text-off);
+  --signal-loss: var(--bad-on-ivory);
+  --signal-loss-soft: var(--bad-on-ivory);
+  --signal-win: var(--good-on-ivory);
+  --signal-win-soft: var(--good-on-ivory);
+  --bb-unit: var(--text-soft);
+  --rank-gold: var(--ink);
+  --rank-up: var(--good-on-ivory);
+  --rank-down: var(--bad-on-ivory);
 }
