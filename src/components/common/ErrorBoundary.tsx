@@ -1,5 +1,5 @@
 import { Component, type ErrorInfo, type ReactNode } from 'react';
-import RoomGate from '../hud/RoomGate';
+import ClubGate from '../replay/ClubGate';
 import Button from '../ui/Button';
 import EmptyState from '../ui/EmptyState';
 
@@ -8,6 +8,9 @@ interface Props {
   /** What stands there after an error, for a part the page can do without. */
   instead?: ReactNode;
 }
+
+/** A new page, so that nothing of the broken one stays. */
+const toLobby = () => window.location.assign('/');
 
 /** Catches an error while drawing, so the player gets a way on instead of an empty page. */
 export default class ErrorBoundary extends Component<Props, { failed: boolean }> {
@@ -25,29 +28,27 @@ export default class ErrorBoundary extends Component<Props, { failed: boolean }>
     if (!this.state.failed) return this.props.children;
     if (this.props.instead !== undefined) return this.props.instead;
     return (
-      <RoomGate>
-        <main className="table-gate" data-qa="error-gate">
-          <div role="alert">
-            <EmptyState
-              size="page"
-              mark="cards"
-              title="Diese Ansicht lässt sich gerade nicht zeigen"
-              action={
-                <div className="ui-actions">
-                  <Button kind="main" size="l" onClick={() => window.location.reload()}>
-                    Neu laden
-                  </Button>
-                  <Button kind="quiet" size="l" onClick={() => window.location.assign('/')}>
-                    Zur Lobby
-                  </Button>
-                </div>
-              }
-            >
-              Lade die Seite neu, dann geht es dort weiter, wo du warst.
-            </EmptyState>
-          </div>
-        </main>
-      </RoomGate>
+      <ClubGate onHome={toLobby} qa="error-gate">
+        <div role="alert">
+          <EmptyState
+            size="page"
+            mark="cards"
+            title="Diese Ansicht lässt sich gerade nicht zeigen"
+            action={
+              <div className="ui-actions">
+                <Button kind="main" size="l" onClick={() => window.location.reload()}>
+                  Neu laden
+                </Button>
+                <Button kind="quiet" size="l" onClick={toLobby}>
+                  Zur Lobby
+                </Button>
+              </div>
+            }
+          >
+            Lade die Seite neu, dann geht es dort weiter, wo du warst.
+          </EmptyState>
+        </div>
+      </ClubGate>
     );
   }
 }

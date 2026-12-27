@@ -2,8 +2,15 @@
 
 .table-gate { display: grid; justify-items: center; max-width: 480px; }
 .table-gate .ui-loader { flex-direction: column; text-align: center; text-wrap: balance; }
-.table-gate .ui-empty { padding: 0 var(--space-4); }
 .table-gate .ui-actions { justify-self: stretch; }
+/* A page with the mark of the club (ClubGate): mark, picture and words stand on one left edge. In a low
+   window the words begin below the line of the mark, and the mark is picture enough. */
+.hud-center-note.is-club { justify-items: start; padding-inline: max(var(--page-x), env(safe-area-inset-left, 0px)) max(var(--page-x), env(safe-area-inset-right, 0px)); }
+.is-club > .table-gate { justify-items: stretch; width: 100%; }
+@media (max-height: 520px) {
+  .hud-center-note.is-club { padding-top: calc(var(--key-m) + var(--space-5)); }
+  .is-club .ui-empty-mark { display: none; }
+}
 
 /* Dark on ivory, as a camera wants it. On a flat screen the words stand beside it. */
 .invite-qr .ui-window-body { justify-items: center; text-align: center; }
