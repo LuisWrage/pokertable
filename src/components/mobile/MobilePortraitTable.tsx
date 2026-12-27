@@ -277,6 +277,7 @@ export default function MobilePortraitTable({
         ref={stageRef}
         data-qa="portrait-table"
         data-seat-lines={words.lines ?? undefined}
+        data-back-from={lift.backFrom}
         style={{
           width: `${fit.w}px`,
           height: `${(fit.w * H) / 100}px`,

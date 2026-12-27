@@ -104,16 +104,27 @@ function useMessageHead(zoneRef: RefObject<HTMLDivElement | null>): number {
   return head;
 }
 
+type Opened = 'raise' | 'stickers' | 'croupier';
+
+interface StageLift {
+  scale: number;
+  style?: CSSProperties;
+  /** At rest: what the table has last made room for. */
+  backFrom?: Opened;
+}
+
 /**
  * The amount row (or the sticker row, or the croupier with his note) opens above the action buttons and lies over the lower end of the table zone. The table makes room
  * with one calm transform (moved up, a little smaller) instead of being laid out again: no anchor changes, so chips
  * in flight, cards and timers keep running on their own coordinates. A message at the top gets its room the same way: the
  * highest stool ends below it.
  */
-export function useStageLift(zoneRef: RefObject<HTMLDivElement | null>, open: 'raise' | 'stickers' | 'croupier' | null, stage: { h: number; airTop: number; topStool: number }): { scale: number; style?: CSSProperties } {
+export function useStageLift(zoneRef: RefObject<HTMLDivElement | null>, open: Opened | null, stage: { h: number; airTop: number; topStool: number }): StageLift {
   const head = useMessageHead(zoneRef);
   const [measured, setNeed] = useState(0);
   const need = open === 'croupier' ? CROUPIER_ROOM : measured;
+  const [last, setLast] = useState(open);
+  if (open && open !== last) setLast(open);
   useLayoutEffect(() => {
     const room = zoneRef.current?.closest('.m-room');
     if (open === 'stickers') {
@@ -132,7 +143,7 @@ export function useStageLift(zoneRef: RefObject<HTMLDivElement | null>, open: 'r
     return () => ro.disconnect();
   }, [zoneRef, open]);
   const scale = Math.min(1, need > 0 ? (stage.h - need) / (stage.h - stage.airTop) : 1, head > 0 ? (stage.h - need - head) / (stage.h - stage.topStool) : 1);
-  if (need <= 0 && scale === 1) return { scale };
+  if (need <= 0 && scale === 1) return { scale, backFrom: last ?? undefined };
   return { scale, style: {
     transform: `translateY(${(stage.h - need - stage.h * scale).toFixed(1)}px) scale(${scale.toFixed(4)})`,
     // Undoes the scale on the sticker button, which stays a 44px target (.m-sticker-btn).

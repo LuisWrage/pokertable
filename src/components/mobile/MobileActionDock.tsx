@@ -11,6 +11,9 @@ import MoreTime from '../hud/MoreTime';
 import PreActions from '../hud/PreActions';
 import { DUR, EASE } from '../ui/motion';
 
+/** The row comes once the own stool has left its place (s, --dur-lift). */
+const STOOL_GONE = 0.24;
+
 interface Props {
   state: PublicTableState;
   me: PublicSeatState;
@@ -66,7 +69,7 @@ export default function MobileActionDock({ state, me, showBB, onMoreTime }: Prop
               key={draft.turnKey}
               className="m-raise-slot"
               initial={{ opacity: 0, y: calm ? 0 : 12 }}
-              animate={{ opacity: 1, y: 0, transition: { duration: calm ? DUR.calm : DUR.enter, ease: EASE.out } }}
+              animate={{ opacity: 1, y: 0, transition: calm ? { duration: DUR.calm } : { duration: DUR.enter, ease: EASE.out, delay: STOOL_GONE } }}
               exit={{ opacity: 0, y: calm ? 0 : 8, transition: { duration: calm ? DUR.calm : DUR.leave, ease: EASE.in } }}
             >
               <BetSizer

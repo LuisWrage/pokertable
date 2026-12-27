@@ -7,7 +7,8 @@
   transform-origin: 50% 0;
   /* One picture for the whole way: without it the browser draws the table anew as it sets off and as it arrives. */
   will-change: transform;
-  transition: transform var(--dur-lift) var(--ease-lift);
+  --lift-wait: 0s;
+  transition: transform var(--dur-lift) var(--ease-lift) var(--lift-wait);
   --chip-d: calc(24 * var(--s));
   /* The type on the table grows with it once the stage is wider than a phone (--type, 1 on every phone). */
   --text-11: calc(11px * var(--type));
@@ -31,6 +32,8 @@
   --card-push: 420ms;
   --card-push-ease: cubic-bezier(0.3, 0.15, 0.2, 1);
 }
+/* The amounts close: the table comes back once they are gone. */
+.kyoto-stage.is-portrait[data-back-from='raise'] { --lift-wait: 160ms; }
 .kyoto-stage.is-portrait .pt-at { position: absolute; }
 
 /* The desktop table on its long axis: three pieces cut from the desktop raster (scripts/build-portrait-table.py).
@@ -87,7 +90,7 @@
 /* On a small stool, and while the table steps back, the words stop at the smallest size (stoolWords.ts): the block grows
    against the stool (--words-lift), and what no longer fits is left out instead of getting smaller. */
 .kyoto-stage.is-portrait { --seat-line: calc(var(--seat-d) * 0.21 / var(--words-rest, 1)); }
-.kyoto-stage.is-portrait .kyoto-stool-text { scale: var(--words-lift, 1); transition: scale var(--dur-lift) var(--ease-lift); }
+.kyoto-stage.is-portrait .kyoto-stool-text { scale: var(--words-lift, 1); transition: scale var(--dur-lift) var(--ease-lift) var(--lift-wait); }
 .kyoto-stage[data-seat-lines] .kyoto-player-name { max-width: var(--name-room); }
 .kyoto-stage[data-seat-lines='3'] .has-top:not(:has(.kyoto-player-stack:is(.is-wide, .is-long, .is-xlong))) .kyoto-player-name { max-width: var(--name-room-between); }
 /* What is as wide as the disc stays at its share. */
@@ -117,7 +120,7 @@
 /* One line: the word, the own seconds or the stack. */
 .kyoto-stage[data-seat-lines='1'] :is(.kyoto-host, .kyoto-player-name, .kyoto-player-action-tag:has(~ .kyoto-allin-word), :is(.kyoto-player-action-tag, .kyoto-seat-secs) ~ .kyoto-player-stack) { display: none; }
 .kyoto-stage[data-seat-lines='1'] .kyoto-seat-secs { grid-row: 1; }
-.kyoto-stage.is-portrait .kyoto-seat-clock { scale: var(--words-lift, 1); transition: scale var(--dur-lift) var(--ease-lift); }
+.kyoto-stage.is-portrait .kyoto-seat-clock { scale: var(--words-lift, 1); transition: scale var(--dur-lift) var(--ease-lift) var(--lift-wait); }
 /* Seats at the edge of the screen align their tag with their outer edge; the own one stands left of the own seat,
    right above the hand strength. */
 .kyoto-stage.is-portrait .m-callout-in-right :is(.kyoto-callout-anchor, .kyoto-win-at) { left: calc(var(--seat-d) / -2); translate: none; }
