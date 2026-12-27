@@ -41,7 +41,7 @@
   /* The seat is small, so the words take larger shares of it (seats.css) */
   --seat-type: calc(var(--seat-d) * 0.212);
   --seat-word: calc(var(--seat-d) * 0.204);
-  --seat-word-wide: calc(var(--seat-d) * 0.19);
+  --seat-word-wide: max(11px, calc(var(--seat-d) * 0.186));
   /* The next stool stands higher than the own one, so the hand strength may come close to its column */
   --hand-air: 18px;
   --word-whole: none;
