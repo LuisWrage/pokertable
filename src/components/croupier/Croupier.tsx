@@ -236,10 +236,15 @@ export default function Croupier({ state, me, fmt, layout, intro, ranked, away, 
   const asksCall = asking && !topic && !tip && lostCall;
   const plain = asking || choosing || lesson?.id === 'here' || lesson?.id === 'late' || farewell;
 
+  // The button goes with its question: the keyboard stays on the note.
+  const answerCall = () => {
+    setTip(callTip(lostCall!));
+    panel.current?.focus({ preventScroll: true });
+  };
   const more = choosing ? (
     <SuitColorChoice />
   ) : asksCall ? (
-    <Button size="s" wide className="croupier-question" data-qa="croupier-call" onClick={() => setTip(callTip(lostCall))}>
+    <Button size="s" wide className="croupier-question" data-qa="croupier-call" onClick={answerCall}>
       {CALL_QUESTION}
     </Button>
   ) : null;
@@ -291,7 +296,7 @@ export default function Croupier({ state, me, fmt, layout, intro, ranked, away, 
         />
       )}
       <canvas ref={figure} className="croupier-figure" data-qa="croupier-figure" aria-hidden />
-      <div ref={panel} className="croupier-says" tabIndex={-1} {...(asking ? { role: 'dialog', 'aria-modal': true, 'aria-label': ASK.title } : { role: 'status' })}>
+      <div ref={panel} className="croupier-says" tabIndex={-1} {...(asking ? { role: 'dialog', 'aria-modal': true, 'aria-label': words?.title ?? ASK.title } : { role: 'status' })}>
         <AnimatePresence>{paper}</AnimatePresence>
       </div>
     </div>

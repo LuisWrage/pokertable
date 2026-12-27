@@ -51,6 +51,13 @@ export default function Note({ words, place, delay, calm, more, children }: Prop
     });
     return () => cancelAnimationFrame(frame);
   }, [words.title, words.text, hasMore, left, width, edge, grows, calm]);
+  // The keyboard does not leave with the sheet: it waits where the notes come.
+  useLayoutEffect(() => {
+    const el = sheet.current;
+    return () => {
+      if (el?.contains(document.activeElement)) el.closest<HTMLElement>('.croupier-says')?.focus({ preventScroll: true });
+    };
+  }, []);
 
   return (
     <div ref={sheet} className="croupier-note" data-qa="croupier-note">
