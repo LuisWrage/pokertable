@@ -67,7 +67,7 @@ export default function TableReady({ code, setup, onBack, onEnter }: Props) {
         <Button size="l" icon={copied ? 'check' : share ? 'share' : 'copy'} data-qa="casual-invite" onClick={() => void invite()} aria-live="polite">
           {copied ? 'Link kopiert' : share ? 'Link teilen' : 'Link kopieren'}
         </Button>
-        <Button kind="main" size="l" display data-qa="casual-enter" onClick={onEnter}>
+        <Button kind="main" size="l" data-qa="casual-enter" onClick={onEnter}>
           Zum Tisch
         </Button>
       </div>

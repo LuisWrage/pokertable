@@ -144,7 +144,7 @@ export default function CasualDock({ navigate, active, name, onName, onPreview, 
           ) : (
             <p className="ui-text is-soft">Schau erst zu und steig ein, wann du willst.</p>
           )}
-          <Button kind="main" size="l" wide display data-qa="casual-public" loading={finding} onClick={() => void watch()}>
+          <Button kind="main" size="l" wide data-qa="casual-public" loading={finding} onClick={() => void watch()}>
             {finding ? 'Tisch wird gesucht' : 'Öffentlicher Runde beitreten'}
           </Button>
         </div>

@@ -1,4 +1,4 @@
-import { useEffect, useRef, type ReactNode } from 'react';
+import { useEffect, useLayoutEffect, useRef, type ReactNode, type RefObject } from 'react';
 import IconButton from '../ui/IconButton';
 
 interface StepHeadProps {
@@ -44,4 +44,41 @@ export function SetupRow({ label, id, note, children }: RowProps) {
       <div className="lc-set-value">{children}</div>
     </div>
   );
+}
+
+/**
+ * A list of settings that is longer than its place ends with a whole line: nothing is cut in the middle. `data-more` on
+ * it while there is something below. Runs after every render, because a choice adds or takes lines.
+ */
+export function useWholeLines(list: RefObject<HTMLElement | null>) {
+  useLayoutEffect(() => fit(list.current));
+  useEffect(() => {
+    const el = list.current;
+    const refit = () => fit(el);
+    const mark = () => el && markMore(el);
+    window.addEventListener('resize', refit);
+    el?.addEventListener('scroll', mark, { passive: true });
+    return () => {
+      window.removeEventListener('resize', refit);
+      el?.removeEventListener('scroll', mark);
+    };
+  }, [list]);
+}
+
+const markMore = (el: HTMLElement) => el.toggleAttribute('data-more', el.scrollTop + el.clientHeight < el.scrollHeight - 1);
+
+function fit(el: HTMLElement | null) {
+  if (!el) return;
+  const at = el.scrollTop;
+  el.style.maxHeight = '';
+  const room = el.clientHeight;
+  if (el.scrollHeight > room + 1) {
+    const top = el.getBoundingClientRect().top - el.scrollTop;
+    const below = parseFloat(getComputedStyle(el).paddingBottom);
+    const lines = [...el.querySelectorAll<HTMLElement>('.lc-set, .lc-fold, .ui-row')].filter((line) => line.offsetHeight);
+    const last = lines.map((line) => line.getBoundingClientRect().bottom - top + below).filter((end) => end <= room + 1).at(-1);
+    if (last) el.style.maxHeight = `${last}px`;
+    el.scrollTop = at;
+  }
+  markMore(el);
 }

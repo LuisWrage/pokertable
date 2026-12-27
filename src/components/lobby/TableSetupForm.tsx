@@ -12,7 +12,7 @@ import Icon from '../ui/Icon';
 import Note from '../ui/Note';
 import Qty from './Qty';
 import { MAX_PLAYER_NAME } from './lobbyState';
-import { SetupRow, StepHead } from './SetupRows';
+import { SetupRow, StepHead, useWholeLines } from './SetupRows';
 import { blindsLabel, foldedSummary, MAX_PASSWORD, SEAT_OPTIONS, STAKES, stepStack, TIMER_OPTIONS, tournamentOf, type TableSetup } from './tableSetup';
 
 interface Props {
@@ -51,6 +51,7 @@ export default function TableSetupForm({ setup, tableSkin, opening, hostName, as
   const tournament = tournamentOf(setup);
   const [moreOpen, setMoreOpen] = useState(false);
   const listRef = useRef<HTMLDivElement>(null);
+  useWholeLines(listRef);
   // The opened options start below the visible rows.
   useEffect(() => {
     if (moreOpen) listRef.current?.scrollTo({ top: listRef.current.scrollHeight });
@@ -69,18 +70,15 @@ export default function TableSetupForm({ setup, tableSkin, opening, hostName, as
   return (
     <form className="lc-step" data-qa="table-setup" onSubmit={submit}>
       <StepHead title="Tisch erstellen" backLabel="Zurück zur Auswahl" onBack={onBack} />
-      <Choice
-        className="lc-access"
-        label="Zugang"
-        value={isPublic}
-        onChange={(v) => onChange({ isPublic: v })}
-        options={[
-          { value: false, qa: 'access-private', label: 'Privat', note: 'Nur mit Link' },
-          { value: true, qa: 'access-public', label: 'Öffentlich', note: 'Offen für alle' },
-        ]}
-      />
-
       <div className="lc-set-list" ref={listRef}>
+        <SetupRow label="Zugang" id="setup-access" note={isPublic ? 'offen für alle' : 'nur mit Link'}>
+          <Choice
+            labelledBy="setup-access"
+            value={isPublic}
+            onChange={(v) => onChange({ isPublic: v })}
+            options={[{ value: false, qa: 'access-private', label: 'Privat' }, { value: true, qa: 'access-public', label: 'Öffentlich' }]}
+          />
+        </SetupRow>
         {!isPublic && (
           <SetupRow label="Beginn" id="setup-start">
             <Choice
@@ -215,7 +213,7 @@ export default function TableSetupForm({ setup, tableSkin, opening, hostName, as
 
       <div className="lc-step-foot">
         {problem && <Note>{problem}</Note>}
-        <Button kind="main" size="l" wide display type="submit" data-qa="casual-create" loading={opening}>
+        <Button kind="main" size="l" wide type="submit" data-qa="casual-create" loading={opening}>
           {planned ? (opening ? 'Wird geplant' : 'Abend planen') : opening ? 'Wird erstellt' : 'Tisch erstellen'}
         </Button>
       </div>

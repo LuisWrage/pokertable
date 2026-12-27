@@ -107,7 +107,7 @@ export default function TodayList({ status, progress, onView, onNumbers, navigat
                 <li className="lc-today-row" key={id}>
                   <span className="lc-today-text">
                     {text}
-                    {gain && <span className="lc-today-gain num"> {way}</span>}
+                    {gain && <span className="lc-today-gain num">{way}</span>}
                   </span>
                   <Button
                     size="s"

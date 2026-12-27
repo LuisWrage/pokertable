@@ -3,7 +3,7 @@ import { extractRoomCode } from '../../../shared/utils/tableCodes';
 import { readRecentRooms, smartExtractRoomCode } from '../../utils/recentRooms';
 import Button from '../ui/Button';
 import Field from '../ui/Field';
-import { StepHead } from './SetupRows';
+import { StepHead, useWholeLines } from './SetupRows';
 
 interface Props {
   onBack: () => void;
@@ -21,6 +21,8 @@ export default function JoinByCode({ onBack, onJoin }: Props) {
   const [recent] = useState(() => readRecentRooms(3));
   const [mouse] = useState(() => window.matchMedia('(pointer: fine)').matches);
   const fieldRef = useRef<HTMLInputElement>(null);
+  const listRef = useRef<HTMLDivElement>(null);
+  useWholeLines(listRef);
   // With a mouse the cursor waits in the field; on a phone the keyboard only comes when the field is tapped.
   useEffect(() => {
     if (mouse) fieldRef.current?.focus({ preventScroll: true });
@@ -55,7 +57,7 @@ export default function JoinByCode({ onBack, onJoin }: Props) {
   return (
     <form className="lc-step" data-qa="join-by-code" onSubmit={submit}>
       <StepHead title="Mit Code beitreten" backLabel="Zurück zur Auswahl" onBack={onBack} focusTitle={!mouse} />
-      <div className="lc-set-list">
+      <div className="lc-set-list" ref={listRef}>
         <Field
           ref={fieldRef}
           id="lobby-join"
@@ -103,7 +105,7 @@ export default function JoinByCode({ onBack, onJoin }: Props) {
         )}
       </div>
       <div className="lc-step-foot">
-        <Button kind="main" size="l" wide display type="submit" data-qa="casual-join" disabled={asking?.listed} loading={!!asking && !asking.listed}>
+        <Button kind="main" size="l" wide type="submit" data-qa="casual-join" disabled={asking?.listed} loading={!!asking && !asking.listed}>
           {asking && !asking.listed ? 'Tisch wird gesucht' : 'Beitreten'}
         </Button>
       </div>
