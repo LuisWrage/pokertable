@@ -497,9 +497,11 @@ export default function RoomShell({ roomCode, inviteKey, navigate }: Props) {
       {sharing.window}
       {playerWindow}
       {qrOpen && <QrWindow code={inviteCode} onClose={() => setQrOpen(false)} />}
-      {evening.recap}
     </>
   );
+
+  // The look back is a page of its own in front of the table: nothing behind it can be reached or is read out.
+  const looksBack = !!evening.recap;
 
   if (mobilePortrait) {
     const halt = pauseNotice(state);
@@ -508,7 +510,7 @@ export default function RoomShell({ roomCode, inviteKey, navigate }: Props) {
       <BetDraftProvider value={betDraft}>
       <CompetitiveTableContext.Provider value={compTableApi}>
       <TablePlayersContext.Provider value={tablePlayers}>
-      <div className={`m-room${competitive ? ' is-competitive' : ''}${lost ? ' is-lost' : ''}`} data-qa="mobile-room" data-layout="portrait" onPointerDown={() => soundEngine.unlock()}>
+      <div className={`m-room${competitive ? ' is-competitive' : ''}${lost ? ' is-lost' : ''}`} data-qa="mobile-room" data-layout="portrait" inert={looksBack} onPointerDown={() => soundEngine.unlock()}>
         <div className="m-floor" data-room-floor aria-hidden />
         <MobileTopHud
           state={state}
@@ -607,6 +609,7 @@ export default function RoomShell({ roomCode, inviteKey, navigate }: Props) {
 
         {windows}
       </div>
+      {evening.recap}
       </TablePlayersContext.Provider>
       </CompetitiveTableContext.Provider>
       </BetDraftProvider>
@@ -620,7 +623,7 @@ export default function RoomShell({ roomCode, inviteKey, navigate }: Props) {
     <BetDraftProvider value={betDraft}>
     <CompetitiveTableContext.Provider value={compTableApi}>
     <TablePlayersContext.Provider value={tablePlayers}>
-    <div className={`hud-room${column ? ' is-column' : ''}${flat ? ' is-mobile-landscape' : ''}${competitive ? ' is-competitive' : ''}${lost ? ' is-lost' : ''}`} data-layout={layoutMode} data-top-stool={hasTopStool(state.config.maxSeats) ? '' : undefined} onPointerDown={() => soundEngine.unlock()}>
+    <div className={`hud-room${column ? ' is-column' : ''}${flat ? ' is-mobile-landscape' : ''}${competitive ? ' is-competitive' : ''}${lost ? ' is-lost' : ''}`} data-layout={layoutMode} data-top-stool={hasTopStool(state.config.maxSeats) ? '' : undefined} inert={looksBack} onPointerDown={() => soundEngine.unlock()}>
       <main tabIndex={-1}>
       <h1 className="kyoto-sr-only">Tisch {roomCode}</h1>
       <TableStage
@@ -723,6 +726,7 @@ export default function RoomShell({ roomCode, inviteKey, navigate }: Props) {
 
       {windows}
     </div>
+    {evening.recap}
     </TablePlayersContext.Provider>
     </CompetitiveTableContext.Provider>
     </BetDraftProvider>

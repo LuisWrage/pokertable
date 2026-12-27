@@ -66,6 +66,8 @@ for (const [w, h] of sizes) {
   await page.waitForSelector('[data-qa="evening"]', { timeout: 8000 });
   await settle(page, 700);
   await shot(page, `evening/recap-${at}`);
+  const heard = await page.evaluate(() => [...document.querySelectorAll('main, h1, button')].filter((el) => !el.closest('[inert]') && !el.closest('[data-qa="evening"]')).length);
+  check(heard === 0, `${at}: nothing of the table behind it can be reached or is read out (${heard})`);
   const recap = await page.evaluate(cramped, '[data-qa="evening"]');
   check(!recap.length, `${at}: the look back ${recap.join(', ') || 'is whole'}`);
   await page.locator('[data-qa="evening-lobby"]').scrollIntoViewIfNeeded();
