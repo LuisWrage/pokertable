@@ -30,7 +30,7 @@
 /* ---------- Phone on its side: one 30px head zone, 44px touch targets, larger name circles ---------- */
 .hud-room.is-mobile-landscape {
   --land-hud: 30px;
-  --stage-w: min(var(--avail-w) / 0.89, var(--avail-h) / 0.93 * 16 / 9);
+  --stage-w: min(var(--avail-w) / 0.89, var(--avail-h) / 0.95 * 16 / 9);
   touch-action: manipulation;
   overscroll-behavior: none;
 }
@@ -42,6 +42,8 @@
   --seat-type: calc(var(--seat-d) * 0.212);
   --seat-word: calc(var(--seat-d) * 0.204);
   --seat-word-wide: calc(var(--seat-d) * 0.19);
+  /* The next stool stands higher than the own one, so the hand strength may come close to its column */
+  --hand-air: 18px;
   --word-whole: none;
   --word-short: inline;
   --seat-secs: calc(var(--seat-d) * 0.35);
@@ -49,13 +51,13 @@
   --tag-type: calc(var(--seat-d) * 0.245);
   --win-size: calc(var(--seat-d) * 0.34);
   --own-win-size: calc(var(--seat-d) * 0.42);
+  /* Board, chips of the pot, its number and the betting line share a low band of cloth: the number follows the table */
+  --pot-type: clamp(14px, 2.6cqw, 17px);
   /* The amount stands close below its chips, clear of the betting line */
   --bet-type: clamp(11px, calc(26 * var(--s)), 12px);
   --bet-drop: calc(14 * var(--s));
   --bet-line: var(--leading-flat);
 }
-/* The cloth between board and betting line is low here: the pot keeps a hair more distance from the line. */
-.hud-room.is-mobile-landscape .kyoto-stage .kyoto-pot-plate { translate: 0 -1.5px; }
 /* A long amount takes the room of the word: shown hands lie on both sides of it. */
 .hud-room.is-mobile-landscape .kyoto-stage .kyoto-pot-plate.is-long .kyoto-pot-label { display: none; }
 /* The own gain stands right of the seat: left of it stands the hand strength, above it lie the own cards. */
@@ -81,7 +83,7 @@
 .hud-room .kyoto-stage .kyoto-hand-plate {
   min-height: 28px;
   width: max-content;
-  max-width: calc(var(--hand-room, 40) * 1cqw - 2.12 * var(--seat-r) - 24px);
+  max-width: calc(var(--hand-room, 40) * 1cqw - 2.12 * var(--seat-r) - var(--hand-air, 24px));
   flex-wrap: wrap;
   justify-content: flex-end;
   align-content: center;
