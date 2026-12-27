@@ -10,7 +10,6 @@ const TEXT: Partial<Record<SeatActionKind, string>> = {
   bet: 'Bet',
   raise: 'Raise',
   allin: 'All-In',
-  fold: 'Fold',
   win: 'Gewinnt',
 };
 
@@ -52,6 +51,7 @@ export function calloutDelay(ev: SeatActionEvent): number {
 /**
  * What the callout says: the word and, where chips were paid, the price: "Call 50" is what was added, "Raise 120" what
  * now lies in front of the seat (`bet`). A win with a gain says nothing here: its "+340" (WinPlus) stands in this place.
+ * A fold neither: the stool itself says "Fold" from the same moment on (seatFlag.ts).
  */
 export function calloutText(ev: SeatActionEvent, bet: number, fmt: (chips: number) => string): string | null {
   if (ev.kind === 'win' && (ev.net ?? 0) > 0) return null;
@@ -78,7 +78,7 @@ interface Props {
 
 /**
  * The tag at a player's stool (above it, or in the seat's own free text area, see `side`) that says the finished action
- * for humans and bots alike: "Raise 120", "Check", "Fold", "All-In". One per seat at a time (keyed
+ * for humans and bots alike: "Raise 120", "Check", "All-In". One per seat at a time (keyed
  * `${seatIndex}-${eventId}`, so a new action replaces a running one at once); the outer wrapper only positions, the inner
  * span carries the motion. Tags of a finished hand vanish when the next hand is dealt.
  */

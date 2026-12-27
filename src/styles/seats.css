@@ -138,7 +138,8 @@
 .kyoto-stage .has-top .kyoto-player-name { grid-row: 2; max-width: calc(var(--seat-d) * 0.8); }
 /* Long names keep the size and take narrower letters. */
 .kyoto-stage .kyoto-player-name.is-long { font-stretch: 75%; letter-spacing: -0.035em; }
-.kyoto-stage :is(.kyoto-player-name, .kyoto-host).is-off { opacity: 0; }
+/* The name is gone before the seconds stand in its place. */
+.kyoto-stage :is(.kyoto-player-name, .kyoto-host).is-off { opacity: 0; transition-duration: var(--dur-press); }
 .kyoto-stage .kyoto-player-stack { font-size: var(--seat-type); font-weight: var(--weight-strong); letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
 /* Long values keep every digit: narrower letters first, then the type steps down. */
 .kyoto-stage .kyoto-player-stack:is(.is-wide, .is-long, .is-xlong) { font-stretch: 75%; }
@@ -152,8 +153,9 @@
 .kyoto-stage :is(.kyoto-host, .kyoto-player-action-tag).is-wide { font-size: var(--seat-word-wide); font-stretch: 75%; }
 .kyoto-stage .kyoto-word-whole { display: var(--word-whole); }
 .kyoto-stage .kyoto-word-short { display: var(--word-short); }
-.kyoto-stage .kyoto-player-action-tag.is-hand { color: var(--text); }
-.kyoto-stage .kyoto-player-action-tag .ui-icon { width: 1em; height: 1em; }
+/* What somebody holds is said once their cards have turned over. */
+.kyoto-stage .kyoto-player-action-tag.is-hand { color: var(--text); animation: kyoto-word-in var(--dur-enter) var(--dur-move) var(--ease-out) backwards; }
+@keyframes kyoto-word-in { from { opacity: 0; } }
 /* On a set back disc the words are full ink: set back is the disc. */
 .kyoto-stage .kyoto-seat:is(.is-folded, .is-away) .kyoto-stool-text { --text-soft: var(--ink); }
 /* What lies in front of whoever folded plays no part in the hand: the stack is quieter than the name (4.9 : 1). */
@@ -230,6 +232,7 @@
   font-weight: var(--weight-display);
   font-stretch: normal;
   letter-spacing: var(--tracking-display);
+  animation: kyoto-word-in var(--dur-release) var(--dur-press) var(--ease-out) backwards;
 }
 .kyoto-stage .kyoto-player-name { grid-column: 1; }
 .kyoto-stage .has-top .kyoto-seat-secs { grid-row: 2; }
@@ -336,7 +339,6 @@
   color: var(--ink);
   animation: kyoto-callout var(--tag-life) linear both;
 }
-.kyoto-stage .kyoto-callout.is-fold { background: color-mix(in srgb, var(--ivory-sand) 68%, var(--ground-edge)); }
 .kyoto-stage .kyoto-callout.is-allin { background: var(--ink-face); font-family: var(--font-display); font-weight: var(--weight-display); letter-spacing: var(--tracking-display); color: var(--ivory); }
 @keyframes kyoto-callout {
   0% { opacity: 0; transform: translateY(6px); animation-timing-function: var(--ease-out); }

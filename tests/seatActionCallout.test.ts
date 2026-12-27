@@ -38,7 +38,8 @@ describe('seat callouts', () => {
     const fmt = (n: number) => `${n}`;
     const paid = (kind: SeatActionKind, amount: number) => ({ ...ev(kind), amount });
     expect(calloutText(ev('check'), 0, fmt)).toBe('Check');
-    expect(calloutText(ev('fold'), 20, fmt)).toBe('Fold');
+    // The stool says it.
+    expect(calloutText(ev('fold'), 20, fmt)).toBeNull();
     expect(calloutText(paid('call', 50), 70, fmt)).toBe('Call 50');
     expect(calloutText(paid('raise', 100), 120, fmt)).toBe('Raise 120');
     // The bets are already swept into the pot: what was added is all there is to say.

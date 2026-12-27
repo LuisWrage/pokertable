@@ -1,4 +1,4 @@
-import type { CSSProperties } from 'react';
+import { useState, type CSSProperties } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { useReducedMotion } from '../../hooks/useReducedMotion';
 import type { ChallengeSteps } from '../../hooks/useRoomConnection';
@@ -77,6 +77,12 @@ function bannerFor(state: PublicTableState, mySeatIndex: number | null): Banner 
 export default function TurnBanner({ state, mySeatIndex, lost, challengeSteps = null }: Props) {
   const calm = useReducedMotion();
   const pause = pauseNotice(state);
+  const b = lost || pause ? null : bannerFor(state, mySeatIndex);
+  // How long the large line is to read: the narrow line of a phone sets its width and its type by it. It stays known while
+  // that line fades, so the words leave from where they stood.
+  const [chars, setChars] = useState(0);
+  const long = b?.tone === 'hero' || b?.tone === 'won' ? b.parts.join('').length : 0;
+  if (long && long !== chars) setChars(long);
   if (pause) {
     return (
       <div className="kyoto-turn-banner-slot">
@@ -84,10 +90,8 @@ export default function TurnBanner({ state, mySeatIndex, lost, challengeSteps = 
       </div>
     );
   }
-  const b = lost ? null : bannerFor(state, mySeatIndex);
   return (
-    // How long the large line is to read: the narrow line of a phone sets its type by it.
-    <div className="kyoto-turn-banner-slot" style={b?.tone === 'hero' || b?.tone === 'won' ? ({ '--chars': b.parts.join('').length } as CSSProperties) : undefined}>
+    <div className="kyoto-turn-banner-slot" style={chars ? ({ '--chars': chars } as CSSProperties) : undefined}>
       {/* Spoken: the own turn, breaks and results. Every other player's turn would bury them. */}
       <span className="kyoto-sr-only" aria-live="polite">{b && !b.key.startsWith('opp-') ? b.parts.join('') : ''}</span>
       <AnimatePresence mode="wait" initial={false}>
