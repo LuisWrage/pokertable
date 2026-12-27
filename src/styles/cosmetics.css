@@ -263,13 +263,13 @@
 
 /* What stands on the seat: ink on ivory, sized with it. */
 .at-seat-text { position: absolute; inset: 0; display: grid; align-content: center; justify-items: center; gap: calc(var(--stool) * 0.01); color: var(--text); line-height: var(--leading-title); white-space: nowrap; }
-.at-seat-title { color: var(--text-soft); font-size: calc(var(--stool) * 0.12); font-stretch: var(--narrow); font-weight: var(--weight-strong); }
-.at-seat-name { font-size: calc(var(--stool) * 0.13); font-weight: var(--weight-key); }
+.at-seat-title { color: var(--text-soft); font-size: max(var(--text-11), var(--stool) * 0.12); font-stretch: var(--narrow); font-weight: var(--weight-strong); }
+.at-seat-name { font-size: max(var(--text-11), var(--stool) * 0.13); font-weight: var(--weight-key); }
 /* A title shown as a piece: the title is the thing, in up to two lines, the name only says where it stands. */
 .at-seat-text.is-title { grid-template-columns: 76%; justify-content: center; gap: calc(var(--stool) * 0.04); text-align: center; }
 .is-title .at-seat-title { color: var(--text); font-size: calc(var(--stool) * 0.185); font-weight: var(--weight-key); line-height: var(--leading-flat); text-wrap: balance; white-space: normal; }
-.is-title .at-seat-name { color: var(--text-soft); font-size: calc(var(--stool) * 0.1); font-weight: var(--weight-strong); }
-.at-seat-stack { font-size: calc(var(--stool) * 0.13); font-weight: var(--weight-strong); font-variant-numeric: tabular-nums; }
+.is-title .at-seat-name { color: var(--text-soft); font-size: max(var(--text-11), var(--stool) * 0.1); font-weight: var(--weight-strong); }
+.at-seat-stack { font-size: max(var(--text-11), var(--stool) * 0.13); font-weight: var(--weight-strong); font-variant-numeric: tabular-nums; }
 
 /* The clay chips of the table (same recipe as .kyoto-chip-* in table.css), sized by --s. */
 .at-chips { --s: calc(var(--look) / 68); position: relative; top: 14%; display: block; width: 0; height: 0; }

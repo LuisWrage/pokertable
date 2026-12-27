@@ -91,7 +91,7 @@ export default function AtelierTryOn({ spec, onClose }: { spec: TryOnSpec | null
             win={shown.playWin}
             thrown={shown.playThrow}
             play={play}
-            onReplay={() => setPlay((n) => n + 1)}
+            onReplay={moves ? () => setPlay((n) => n + 1) : undefined}
             label="So sieht es an deinem Platz aus"
             qa="tryon-stage"
           />

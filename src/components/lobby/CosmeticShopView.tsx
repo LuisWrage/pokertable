@@ -14,6 +14,7 @@ import {
 } from '../../../shared/cosmetics/loadout';
 import { setOthersFx, useOthersFx } from '../../cosmetics/fxPrefs';
 import { setLoadout, useLoadout } from '../../cosmetics/loadoutStore';
+import { useOneStop } from '../../hooks/useOneStop';
 import SuitColorChoice from '../common/SuitColorChoice';
 import Button from '../ui/Button';
 import Choice from '../ui/Choice';
@@ -26,13 +27,13 @@ import { lockLabel, seasonDays, setTerms, setWait, setWorn } from './atelierLabe
 import { BADGES, CHIPSETS, DECKS, FLOORS, FRAMES, RIMS, TABLES, THROWS, TITLES, WINS, pieceThumb, type Choice as Piece } from './atelierPieces';
 import { buildTryOn, wearSet, type TryTarget } from './atelierTryOnSpec';
 
-/** One part of the Atelier: its name, one quiet sentence, what lies there. */
+/** One part of the Atelier: its name, one quiet sentence, what lies there. For the keyboard a shelf is one stop (useOneStop). */
 function Shelf({ title, note, children }: { title: string; note?: ReactNode; children: ReactNode }) {
   const id = useId();
   return (
-    <section className="at-shelf" aria-labelledby={id}>
+    <section className="at-shelf" role="group" aria-labelledby={id}>
       <header className="at-shelf-head">
-        <h3 className="ui-heading" id={id}>{title}</h3>
+        <h2 className="ui-heading" id={id}>{title}</h2>
         {note && <p className="at-shelf-note">{note}</p>}
       </header>
       {children}
@@ -41,7 +42,7 @@ function Shelf({ title, note, children }: { title: string; note?: ReactNode; chi
 }
 
 /** One piece, large and without a frame. A tap opens the try-on, also for a piece that cannot be worn yet. */
-function PieceButton({ slot, piece, worn, owned, onTry }: { slot: string; piece: Piece; worn: boolean; owned: readonly string[]; onTry: () => void }) {
+function PieceButton({ slot, piece, worn, owned, onTry, tabIndex }: { slot: string; piece: Piece; worn: boolean; owned: readonly string[]; onTry: () => void; tabIndex: number }) {
   const state: EquipState = piece.itemId ? equipState(piece.itemId, undefined, owned) : 'free';
   const locked = state !== 'free' && state !== 'preview';
   const earned = state === 'free' && !!piece.itemId && !catalogItem(piece.itemId)?.isFreeBase;
@@ -51,6 +52,7 @@ function PieceButton({ slot, piece, worn, owned, onTry }: { slot: string; piece:
       aria-haspopup="dialog"
       className={`at-piece${worn ? ' is-worn' : ''}${locked ? ' is-locked' : ''}`}
       data-qa={`equip-${slot}-${piece.value ?? 'default'}`}
+      tabIndex={tabIndex}
       onClick={onTry}
     >
       {piece.exhibit}
@@ -77,10 +79,11 @@ function Pieces({ slot, pieces, worn, owned, onTry, wide }: {
   /** Wide pictures: tables and floors. */
   wide?: boolean;
 }) {
+  const { row, stop } = useOneStop(Math.max(0, pieces.findIndex((p) => p.value === worn)));
   return (
-    <div className={`at-row${wide ? ' is-wide' : ''}`}>
-      {pieces.map((p) => (
-        <PieceButton key={p.value ?? 'default'} slot={slot} piece={p} worn={worn === p.value} owned={owned} onTry={() => onTry({ kind: 'item', slot, choice: p })} />
+    <div className={`at-row${wide ? ' is-wide' : ''}`} {...row}>
+      {pieces.map((p, i) => (
+        <PieceButton key={p.value ?? 'default'} {...stop(i)} slot={slot} piece={p} worn={worn === p.value} owned={owned} onTry={() => onTry({ kind: 'item', slot, choice: p })} />
       ))}
     </div>
   );
@@ -95,6 +98,7 @@ const PLACES = Array.from({ length: EMOTE_BAR_SIZE }, (_, i) => i);
 function StickerShelf({ chosen, onChange }: { chosen: string[] | undefined; onChange: (ids: string[]) => void }) {
   const bar = emoteBar(chosen);
   const [slot, setSlot] = useState(0);
+  const { row, stop } = useOneStop();
   const put = (s: StickerDef) => {
     if (!canUseSticker(s.id)) return;
     const ids = bar.map((b) => b.id);
@@ -121,8 +125,8 @@ function StickerShelf({ chosen, onChange }: { chosen: string[] | undefined; onCh
           }))}
         />
       </div>
-      <div className="at-pool" data-qa="emote-pool">
-        {STICKERS.map((s) => {
+      <div className="at-pool" data-qa="emote-pool" {...row}>
+        {STICKERS.map((s, i) => {
           const usable = canUseSticker(s.id);
           const inBar = bar.some((b) => b.id === s.id);
           return (
@@ -132,6 +136,7 @@ function StickerShelf({ chosen, onChange }: { chosen: string[] | undefined; onCh
               className={`at-sticker${inBar ? ' is-in' : ''}${usable ? '' : ' is-locked'}`}
               aria-disabled={!usable}
               data-qa={`emote-${s.id}`}
+              {...stop(i)}
               onClick={() => put(s)}
             >
               <img src={s.src} width={64} height={64} alt="" draggable={false} />
@@ -152,23 +157,33 @@ function StickerShelf({ chosen, onChange }: { chosen: string[] | undefined; onCh
 const SETS: readonly Bundle[] = bundles.filter((b) => b.kind === 'set' && isComplete(bundleItems(b.id)));
 
 /** One theme, several pieces. A tap on the set opens the try-on, "Set anlegen" wears every piece that can be worn today. */
-function SetCard({ set, loadout, onTry }: { set: Bundle; loadout: CosmeticLoadout; onTry: () => void }) {
+function SetCard({ set, loadout, onTry, stops }: { set: Bundle; loadout: CosmeticLoadout; onTry: () => void; stops: ReadonlyArray<{ tabIndex: number }> }) {
   const items = bundleItems(set.id);
   const wait = setWait(set);
   const worn = wait ? null : setWorn(loadout, set.id);
   return (
     <li className="at-set" data-qa={`set-${set.id}`}>
-      <button type="button" className="at-set-open" aria-haspopup="dialog" data-qa={`set-open-${set.id}`} onClick={onTry}>
+      <button type="button" className="at-set-open" aria-haspopup="dialog" data-qa={`set-open-${set.id}`} {...stops[0]} onClick={onTry}>
         <span className="at-set-things">
           {items.map((id) => <span key={id} className="at-thumb">{pieceThumb(id)}</span>)}
         </span>
         <span className="at-set-name">{set.nameDe}</span>
         <span className="at-set-terms">{items.length} Stücke. {setTerms(set)}</span>
       </button>
-      <Button data-qa={`set-wear-${set.id}`} icon={wait ? 'lock' : worn ? 'check' : undefined} disabled={!!(wait ?? worn)} onClick={() => wearSet(loadout, set.id)}>
+      <Button data-qa={`set-wear-${set.id}`} aria-label={wait ?? worn ? undefined : `Set anlegen: ${set.nameDe}`} {...stops[1]} icon={wait ? 'lock' : worn ? 'check' : undefined} disabled={!!(wait ?? worn)} onClick={() => wearSet(loadout, set.id)}>
         {wait ?? worn ?? 'Set anlegen'}
       </Button>
     </li>
+  );
+}
+
+/** All sets: with the keyboard the arrows go from set to set and from its picture to its button. */
+function Sets({ loadout, onTry }: { loadout: CosmeticLoadout; onTry: (target: TryTarget) => void }) {
+  const { row, stop } = useOneStop();
+  return (
+    <ul className="at-sets" data-qa="shop-sets" {...row}>
+      {SETS.map((b, i) => <SetCard key={b.id} set={b} loadout={loadout} stops={[stop(2 * i), stop(2 * i + 1)]} onTry={() => onTry({ kind: 'set', id: b.id })} />)}
+    </ul>
   );
 }
 
@@ -208,7 +223,7 @@ export default function CosmeticShopView({ owned }: { owned: readonly string[] }
     <section className="lc-sheet lc-shop" data-qa="shop" aria-label="Atelier">
       <header className="at-head">
         <div className="lc-sheet-heading">
-          <h2 className="lc-sheet-title">Atelier</h2>
+          <h1 className="lc-sheet-title">Atelier</h1>
           <p className="lc-sheet-sub">Such dir aus, wie du am Tisch aussiehst. Tippe ein Stück an, dann siehst du es an deinem Platz.</p>
           <p className="at-free"><Icon name="gift" size={20} />Alles ohne Schloss kostet gerade nichts. Zieh an, was dir gefällt.</p>
         </div>
@@ -234,9 +249,7 @@ export default function CosmeticShopView({ owned }: { owned: readonly string[] }
       <Shelf title="Boden" note="Den Boden um den Tisch siehst nur du.">{shelf('background', FLOORS, true)}</Shelf>
       {SETS.length > 0 && (
         <Shelf title="Sets" note="Ein Thema, mehrere Stücke, später günstiger als einzeln.">
-          <ul className="at-sets" data-qa="shop-sets">
-            {SETS.map((b) => <SetCard key={b.id} set={b} loadout={loadout} onTry={() => setTarget({ kind: 'set', id: b.id })} />)}
-          </ul>
+          <Sets loadout={loadout} onTry={setTarget} />
         </Shelf>
       )}
       <SeasonNote />
