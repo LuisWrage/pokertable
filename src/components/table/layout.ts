@@ -13,13 +13,8 @@ export interface SlotLayout {
   betChips: Pt;
   stackChips: Pt;
   dealerButton: Pt;
-  /**
-   * The bet sits in the thin band between the betting line and the board (top seats, hero): the amount label
-   * stands right of a low pile (max 2 chips per column) instead of under it (scripts/compute-zone-anchors.ts).
-   */
-  betCompact?: boolean;
-  /** Chips per column of the street bet (default 6, `betCompact` 2). */
-  betPerColumn?: number;
+  /** Chips that may lie on each other in the street bet: one in the band above the board, more where the cloth is free. */
+  betPerColumn: number;
   emojiBubble: Pt;
   /** Table-show landing spot of thrown cards (scripts/compute-show-landing.mjs), with fan and card width of the landed pair (cqw). */
   showCards?: Pt & { fan: number; w: number };
@@ -57,13 +52,12 @@ export const OVERLAY_ANCHOR: Pt = { x: file.centerPot.x, y: 59.5 };
 export const STAGE_H_CQW = 56.25;
 
 /**
- * Pot zone on one vertical axis, in the 69px (at 1440) between the board and the betting line: the number, 22px high,
- * keeps 8px from the line, the collected chips stand right above it and grow up to the board. The width of the pile
- * never moves the number off the 50% axis.
+ * Pot zone on one vertical axis, in the 64px (at 1440) between the board and the own cards: the number, 22px high, and
+ * above it one low row of the collected chips, clear of both. The width of the pile never moves the number off the 50% axis.
  */
 const POT_CHIPS_DY = -3.2;
-const POT_NUMBER_DY = 0.45;
-const POT_PILE = { columns: 5, perColumn: 4 };
+const POT_NUMBER_DY = 0.65;
+const POT_PILE = { columns: 5, perColumn: 2 };
 
 function seatCount(maxSeats: number): number {
   return Math.min(9, Math.max(2, maxSeats));

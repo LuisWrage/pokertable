@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
- * 3-zone table geometry: recomputes `cards`, `stackChips`, `dealerButton`, `betChips` (+ `betCompact`) of every seat
- * slot (2..9 seats) in src/config/seat-layouts.json from the measured table contours (scripts/tableZones.ts).
+ * 3-zone table geometry: writes the height of the board and recomputes `cards`, `stackChips`, `dealerButton`, `betChips`
+ * and `betPerColumn` (how many chips may lie on each other in front of that seat) of every seat slot (2..9 seats) in src/config/seat-layouts.json from the measured table contours (scripts/tableZones.ts).
  *
  *   Zone 2 (outer felt ring, between the inner rail edge and the white betting line):
  *     Hole cards sit on the ring midline right in front of the stool (nearest ring point to the stool). The personal
@@ -11,11 +11,10 @@
  *     footprint between rail and betting line.
  *   Zone 3 (inside the betting line):
  *     The bet sits on the radial line from the stool to the table centre, as close to its player as the footprint
- *     (chips + amount label) allows: 1.6% inside the line, never touching board or pot. Where the band between line
- *     and board is thinner than a chip pile with its label below, the slot gets `betCompact` (label beside the chips,
- *     at most 2 chips per column). If the radial line itself is blocked (hero: the pot sits on it) or runs past somebody
+ *     (chips, the amount right of them) allows: 1.6% inside the line, never touching board or pot. The amount stands on
+ *     the same side of the chips at every seat. In the band between line and board the pile stays low. If the radial line itself is blocked (hero: the pot sits on it) or runs past somebody
  *     else, the bet slides sideways the minimum distance: the bets of the seats beside the hero stay nearest to their
- *     own stools. Amounts in millions on the smallest table (BET_PARTS) touch neither each other nor board, pot or cards.
+ *     own stools. Amounts in millions on the smallest table (betParts) touch neither each other nor board, pot or cards.
  *
  * Usage: node --experimental-strip-types scripts/compute-zone-anchors.ts
  * Then:  node scripts/compute-show-landing.mjs (landing spots depend on the card anchors)
@@ -26,17 +25,17 @@ import {
   BET_LINE_INNER,
   BET_LINE_OUTER,
   BOARD_BOX,
+  BOARD_Y,
   FELT,
   FOOTPRINT,
   MARGIN,
   POT_BOX,
-  POT_LINE,
   POT_PARTS,
   axisMarginReach,
+  betFootprint,
   betParts,
   boxDepth,
   boxGap,
-  boxReach,
   partsGap,
   roundBoxReach,
   CHIP_CORNER,
@@ -54,12 +53,12 @@ interface Slot {
   betChips: Pt;
   stackChips: Pt;
   dealerButton: Pt;
-  betCompact?: boolean;
+  betPerColumn: number;
   [k: string]: unknown;
 }
 
 const file = path.resolve('src/config/seat-layouts.json');
-const f = JSON.parse(fs.readFileSync(file, 'utf8')) as { centerPot: Pt; layouts: Record<string, Slot[]> };
+const f = JSON.parse(fs.readFileSync(file, 'utf8')) as { communityCards: { centerY: number }; centerPot: Pt; layouts: Record<string, Slot[]> };
 
 const CENTER: Pt = { x: 50, y: FELT.cy };
 const CLEAR = 0.3; // cqw air between footprints
@@ -69,6 +68,15 @@ const HERO_STOOL: Pt = { x: 50, y: 87 };
 const HERO_CARDS: Pt = { x: 42, y: 70.9 };
 /** Three own cards and the puck beside them reach this far from their middle (cqw). */
 const HERO_THREE_REACH = 9.4;
+/** Free cloth around a bet, to the line, the board and the pot (cqw). */
+const BET_AIR = 0.35;
+/** A bet nearer to the pot than this reads as a part of it (cqw): every cqw less costs as much as one of way. */
+const POT_CROWD = 4;
+/** The own bet lies right beside the pot number: as far away from it as the others' bets allow. */
+const HERO_ROOM = [4, 3.5, 3, 2.5, 2, 1.5, 1, BET_AIR];
+/** Chips on each other in a bet, highest pile first, and what every chip less costs in cqw of way. */
+const BET_PILES = [4, 3, 2, 1];
+const LOWER_PILE = 0.35;
 const NEIGHBOUR_AIR = 1.0; // cqw air between one seat's stack and another seat's cards / stack
 const round = (v: number) => Math.round(v * 10) / 10;
 const pct = (p: Pt): Pt => {
@@ -223,8 +231,9 @@ function solveLayout(slots: Slot[]): void {
   }
 
   // ---------- zone 3: bets on the radial line, inside the betting line, clear of board + pot ----------
-  const betBox = (c: boolean) => (c ? FOOTPRINT.betCompact : FOOTPRINT.bet);
-  const bets: Array<{ at: Pt; compact: boolean }> = new Array(n);
+  const origin = { x: 0, y: 0 };
+  const placeBets = (heroRoom: number): Array<{ at: Pt; pile: number }> | null => {
+  const bets: Array<{ at: Pt; pile: number }> = new Array(n);
   for (let i = 0; i < n; i++) {
     const st = stools[i];
     const dir = { x: CENTER.x - st.x, y: CENTER.y - st.y };
@@ -236,51 +245,52 @@ function solveLayout(slots: Slot[]): void {
     /** The seats beside the hero: the way to the centre runs past the hero's cards and the pot. */
     const below = st.y > CENTER.y + FELT.r;
     // The same with the long amounts of a small screen: an end may reach over the round of the line, never onto something else.
-    const apart = (p: Pt, compact: boolean) => {
-      const parts = betParts({ betCompact: compact });
-      const origin = { x: 0, y: 0 };
+    const apart = (p: Pt, pile: number) => {
+      const parts = betParts(pile);
       return (
-        partsGap(p, parts, origin, [BOARD_BOX]) > (compact ? 0.15 : CLEAR) &&
-        partsGap(p, parts, origin, POT_PARTS) > CLEAR &&
+        partsGap(p, parts, origin, [BOARD_BOX]) > CLEAR &&
+        partsGap(p, parts, origin, POT_PARTS) > (i === 0 ? heroRoom : BET_AIR) &&
         p.y + Math.max(...parts.map((b) => b.bottom)) < BET_LINE_INNER.cy + BET_LINE_INNER.r &&
-        bets.every((bt) => !bt || partsGap(bt.at, betParts({ betCompact: bt.compact }), p, parts) > CLEAR) &&
-        pieces.every((pc) => partsGap(p, parts, pc.at, [pc.box]) > (pc.seat === i ? 0 : CLEAR))
+        bets.every((bt) => partsGap(bt.at, betParts(bt.pile), p, parts) > CLEAR) &&
+        pieces.every((pc) => partsGap(p, parts, pc.at, [pc.box]) > (pc.seat === i ? 0.05 : CLEAR))
       );
     };
-    const fits = (p: Pt, box: Box) => {
-      const air = box === FOOTPRINT.betCompact ? 0.15 : CLEAR + 0.1;
+    const fits = (p: Pt, pile: number) => {
+      const box = betFootprint(pile);
       return (
-        (i === 0 || !below || owns(i, p, 0.1)) &&
-        boxReach(BET_LINE_INNER, p, box) < -0.15 &&
+        stadiumDistance(BET_LINE_INNER, p) < -1 &&
+        boxGap(p, box, origin, BOARD_BOX) > BET_AIR &&
+        boxGap(p, box, origin, POT_BOX) > BET_AIR &&
+        (!below || owns(i, p, 0.1)) &&
+        (i > 0 || p.x > POT_BOX.right) && // the own chips lie right of the pot, so does the own bet
+        roundBoxReach(BET_LINE_INNER, p, box, CHIP_CORNER) < -BET_AIR &&
         axisMarginReach(BET_LINE_INNER, toPct(p), MARGIN.betLine) < 0 &&
-        boxGap(p, box, { x: 0, y: 0 }, BOARD_BOX) > air &&
-        boxGap(p, box, { x: 0, y: 0 }, POT_BOX) > air &&
-        bets.every((bt) => !bt || boxGap(bt.at, betBox(bt.compact), p, box) > CLEAR) &&
-        apart(p, box === FOOTPRINT.betCompact)
+        bets.every((bt) => boxGap(bt.at, betFootprint(bt.pile), p, box) > CLEAR) &&
+        apart(p, pile)
       );
     };
     // Score: sideways offset from the radial line costs most, depth beyond the first reachable point a little,
-    // the compact label a little, sliding away from the own stack a little. Below the board every amount stands under its
-    // chips, so nobody has to guess which of two rows is whose.
-    const beside = st.y > CENTER.y ? 8 : 1.5;
-    let best: { at: Pt; compact: boolean; score: number } | null = null;
-    for (const compact of [false, true]) {
-      const box = betBox(compact);
-      for (let off = -12; off <= 12; off += 0.1) {
-        for (let t = 0; t <= len; t += compact ? 0.02 : 0.1) {
+    // sliding away from the own stack a little, a lower pile a little, room taken from the pot as much as way.
+    let best: { at: Pt; pile: number; score: number } | null = null;
+    for (const pile of BET_PILES) {
+      for (let off = -12; off <= 12; off += 0.2) {
+        for (let t = 0; t <= len; t += 0.03) {
           const p = { x: st.x + u.x * t + perp.x * off * pSign, y: st.y + u.y * t + perp.y * off * pSign };
-          if (!fits(p, box)) continue;
-          const deeper = { x: p.x + u.x * 0.35, y: p.y + u.y * 0.35 };
-          const at = !compact && fits(deeper, box) ? deeper : p; // the band above the board has no room to go deeper
-          const score = Math.abs(off) + 0.3 * Math.hypot(at.x - st.x, at.y - st.y) + (compact ? beside : 0) + (off < 0 ? 0.5 : 0);
-          if (!best || score < best.score) best = { at, compact, score };
+          if (!fits(p, pile)) continue;
+          const crowd = Math.max(0, POT_CROWD - partsGap(p, betParts(pile), origin, POT_PARTS));
+          const score = Math.abs(off) + crowd + 0.3 * Math.hypot(p.x - st.x, p.y - st.y) + (BET_PILES[0] - pile) * LOWER_PILE + (off < -0.01 ? 0.5 : 0);
+          if (!best || score < best.score) best = { at: p, pile, score };
           break; // first reachable point on this parallel line
         }
       }
     }
-    if (!best) throw new Error(`bet does not fit: ${n} seats, slot ${i}`);
-    bets[i] = { at: best.at, compact: best.compact };
+    if (!best) return null;
+    bets[i] = { at: best.at, pile: best.pile };
   }
+  return bets;
+  };
+  const bets = HERO_ROOM.map(placeBets).find((b) => b !== null);
+  if (!bets) throw new Error(`bets do not fit: ${n} seats`);
 
   // ---------- dealer puck: on the felt next to its own cards, preferably on the far side from the stack ----------
   const dealers: Pt[] = [];
@@ -299,8 +309,8 @@ function solveLayout(slots: Slot[]): void {
         if (own < CLEAR || own > 4.5) { dwhy.own = (dwhy.own ?? 0) + 1; continue; }
         let clear = Infinity;
         for (const pc of pieces) if (!(pc.seat === i && pc.kind === 'cards')) clear = Math.min(clear, boxGap(p, FOOTPRINT.dealer, pc.at, pc.box));
-        for (const bt of bets) clear = Math.min(clear, boxGap(p, FOOTPRINT.dealer, bt.at, betBox(bt.compact)), partsGap(p, [FOOTPRINT.dealer], bt.at, betParts({ betCompact: bt.compact })));
-        clear = Math.min(clear, boxGap(p, FOOTPRINT.dealer, { x: 0, y: 0 }, POT_LINE));
+        for (const bt of bets) clear = Math.min(clear, partsGap(p, [FOOTPRINT.dealer], bt.at, betParts(bt.pile)));
+        clear = Math.min(clear, partsGap(p, [FOOTPRINT.dealer], origin, POT_PARTS));
         for (const stv of stools) clear = Math.min(clear, Math.hypot(p.x - stv.x, p.y - stv.y) - 3.7 - 1.05);
         if (clear < CLEAR) { dwhy.clear = (dwhy.clear ?? 0) + 1; continue; }
         const stackSide = Math.hypot(p.x - stack.x, p.y - stack.y) < Math.hypot(cards.x - stack.x, cards.y - stack.y) ? 2 : 0;
@@ -316,7 +326,7 @@ function solveLayout(slots: Slot[]): void {
   // Bets must not touch each other.
   for (let i = 0; i < n; i++)
     for (let j = i + 1; j < n; j++) {
-      const g = boxGap(bets[i].at, betBox(bets[i].compact), bets[j].at, betBox(bets[j].compact));
+      const g = boxGap(bets[i].at, betFootprint(bets[i].pile), bets[j].at, betFootprint(bets[j].pile));
       if (g < CLEAR) console.warn(`! ${n} seats: bets ${i}/${j} gap ${g.toFixed(2)}`);
     }
 
@@ -337,11 +347,11 @@ function solveLayout(slots: Slot[]): void {
     s.stackChips = pct(zone2[i].stack);
     s.dealerButton = pct(dealers[i]);
     s.betChips = pct(bets[i].at);
-    if (bets[i].compact) s.betCompact = true;
-    else delete s.betCompact;
+    s.betPerColumn = bets[i].pile;
   }
 }
 
+f.communityCards.centerY = BOARD_Y;
 for (const [key, slots] of Object.entries(f.layouts)) {
   solveLayout(slots);
   console.log(`${key} seats: ok`);

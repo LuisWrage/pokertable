@@ -34,6 +34,7 @@ Judge looks only by screenshots (`scripts/qa/gallery.mjs`), never by reading the
 
 ## Places on the table
 - Cards, personal stacks and the puck lie on the felt between rail and betting line, bets inside the line on the way from the stool to the middle, clear of board and pot (luis, 2026-12-16). These points are computed: `node --experimental-strip-types scripts/compute-zone-anchors.ts`, then `node scripts/compute-show-landing.mjs`. Never edit `seat-layouts.json` by hand (`tests/tableChipGeometry.test.ts`).
+- On the wide table the amount of every bet stands right of its chips. The band between line and board takes one chip in height, with the same air above and below; the board lies as low as pot chips and pot number allow. The own bet lies right of the pot, never so close that it reads as a part of it.
 - Portrait: a bet lies at its owner's cards (two bets at least 44px apart at 360px), the puck fully on the blue felt, the amount of the pot and below it its chips on the middle axis. Pot, bets with their amounts, cards and puck never touch, for every number of players and with millions (`scripts/qa/clear-cloth.mjs`).
 - Text beside a stool (WIN, last action, hand strength) has its own area: never on wood, a card, a stool or the status line (`calloutSide`, `scripts/qa/text-zones.mjs`). The hand strength grows downward from the stool's centre line; in landscape it stands left of the own stool and breaks after the hand's name.
 - An opponent's "+N" stands free of everything else: beside WIN, at the crowded sides of 8 and 9 seats under the hand, at the top beside the stool (`winLabelAt`, `scripts/qa/win-label.mjs`).
@@ -48,7 +49,7 @@ Judge looks only by screenshots (`scripts/qa/gallery.mjs`), never by reading the
 - Shown cards are thrown onto the felt (`TableShowCards`), never turned over at the stool. A shown hand never lies on another hand, the board, the pot line or the wood (`scripts/qa/shown-hands.mjs`). The own one lands on the free cloth beside the own stool, as large as the number of players allows: at least a board card, always larger than the others.
 - On the wide table the own cards are at least 1.25 times a board card and lie left of the middle, puck and own chips right of them (`tests/tableChipGeometry.test.ts`).
 - The puck lies at its stool. When a shown hand needs the place, it moves to the nearest free cloth (`utils/puckSpot.ts`).
-- With side pots the pot line counts them: "3 Pots 1.250". On a small table the word gives way only while bets lie beside a long number.
+- With side pots the pot line counts them: "3 Pots 1.250". On a phone on its side the word gives way to a long number.
 - A swipe folds only past 48px on a real release, never on `pointercancel` (`scripts/qa/swipe-fold.mjs`).
 
 ## Chips

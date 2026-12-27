@@ -22,12 +22,10 @@ interface Props {
   text: string;
   /** What each pot holds. */
   detail?: string;
-  /** Bets lie left or right of the line: a long amount then takes the room of the word. */
-  betsBeside: boolean;
 }
 
 /** The largest number on the cloth, below the chips collected in the middle. */
-export default function PotCluster({ center, potTotal, pile, skin, pulseKey, word, text, detail, betsBeside }: Props) {
+export default function PotCluster({ center, potTotal, pile, skin, pulseKey, word, text, detail }: Props) {
   return (
     <>
       {/* The server clears the pot with the result; the chips lie there until they leave for the winner. */}
@@ -38,7 +36,7 @@ export default function PotCluster({ center, potTotal, pile, skin, pulseKey, wor
         <AnimatePresence>
           {potTotal > 0 && (
             <motion.div
-              className={`kyoto-pot-plate${text.length >= 7 ? ' is-long' : ''}${betsBeside && text.length >= 7 ? ' is-crowded' : ''}`}
+              className={`kyoto-pot-plate${text.length >= 7 ? ' is-long' : ''}`}
               style={{ '--digits': numberEm(text) } as CSSProperties}
               data-qa="pot"
               title={detail}

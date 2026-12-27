@@ -135,8 +135,8 @@ function column(d: ChipDenomination, count: number, seed: number): ChipColumn {
   };
 }
 
-/** Organic tight triangular/horizontal cluster offsets. */
-function clustered(cols: ChipColumn[]): ChipColumn[] {
+/** Columns close together, a little up and down like chips pushed there by hand. Low piles lie in one row (`flat`). */
+function clustered(cols: ChipColumn[], flat = false): ChipColumn[] {
   const layouts: Record<number, Array<[number, number]>> = {
     1: [[0, 0]],
     2: [[-11, 1], [11, -1]],
@@ -147,7 +147,7 @@ function clustered(cols: ChipColumn[]): ChipColumn[] {
   cols.forEach((col, i) => {
     const [ox, oy] = pattern[i] ?? [i * 18, 0];
     col.offsetX = ox;
-    col.offsetY = oy;
+    col.offsetY = flat ? 0 : oy;
   });
 
   return cols;
@@ -356,7 +356,7 @@ export function pileColumns(chips: ChipCount, max: PileMax, seed: number): ChipC
     });
     cols.unshift({ ...column(shared[0], mixed.length, seed), mixed });
   }
-  return clustered(cols);
+  return clustered(cols, max.perColumn <= 2);
 }
 
 /** Vertical step from chip to chip, in chip units (table.css, .kyoto-chip-disc). */

@@ -74,8 +74,8 @@ interface WinLabel {
 
 const REDUCED_S = 0.12;
 
-/** A street bet: at most two columns, as high as the spot allows (thin bands and the phone: 2 to 5 chips). */
-export const betPileMax = (slot: SlotLayout): PileMax => ({ columns: 2, perColumn: slot.betPerColumn ?? (slot.betCompact ? 2 : 6) });
+/** A street bet: at most two columns, as high as the spot allows. */
+export const betPileMax = (slot: SlotLayout): PileMax => ({ columns: 2, perColumn: slot.betPerColumn });
 
 interface Result {
   flights: Flight[];

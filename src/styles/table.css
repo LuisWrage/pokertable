@@ -34,8 +34,6 @@
   --pot-type: max(17px, calc(30 * var(--s)));
   --pot-word: max(11px, calc(15 * var(--s)));
   --bet-type: max(12px, calc(15 * var(--s)));
-  /* From the middle of the lowest chip down to the amount below it */
-  --bet-drop: calc(17 * var(--s));
   --bet-line: var(--leading-title);
 }
 
@@ -142,8 +140,6 @@
   from { transform: scale(1.12); }
 }
 .kyoto-stage .kyoto-pot-value .kyoto-unit { font-family: var(--font-ui); font-size: 0.55em; }
-/* Bets on both sides leave no room for the word beside a long number. */
-.kyoto-stage .kyoto-pot-plate.is-crowded .kyoto-pot-label { display: none; }
 @media (prefers-reduced-motion: reduce) {
   .kyoto-stage .kyoto-pot-value.has-grown { animation: none; }
 }
@@ -171,7 +167,8 @@
 /* A new colour joins a lying pile: the columns make room while the arriving chips fade into them. */
 .kyoto-stage .pt-at .kyoto-chip-cluster:not(.is-hero) > .kyoto-chip-col { transition: left var(--dur-snap) var(--ease-glide), top var(--dur-snap) var(--ease-glide); }
 @media (prefers-reduced-motion: reduce) {
-  .kyoto-stage .pt-at .kyoto-chip-cluster:not(.is-hero) > .kyoto-chip-col { transition: none; }
+  .kyoto-stage .pt-at .kyoto-chip-cluster:not(.is-hero) > .kyoto-chip-col,
+  .kyoto-stage .kyoto-bet-amount.is-side { transition: none; }
 }
 /* Chips staged one by one appear softly on the staged pile. */
 .kyoto-stage .kyoto-chip-cluster.is-staged .kyoto-chip-disc { animation: kyoto-chip-in var(--dur-release) var(--ease-out); }
@@ -218,7 +215,7 @@
 .kyoto-stage .kyoto-bet-amount {
   position: absolute;
   left: 0;
-  top: var(--bet-drop);
+  top: var(--bet-drop, 0);
   transform: translateX(-50%);
   font-family: var(--font-ui);
   font-variant-numeric: tabular-nums;
@@ -229,10 +226,11 @@
   white-space: nowrap;
 }
 .kyoto-stage .kyoto-bet-amount.is-long { font-stretch: var(--narrow); letter-spacing: -0.02em; }
+/* Right of the last column (--reach, in chips like --ox). Another colour joins the pile: the amount makes room with it. */
 .kyoto-stage .kyoto-bet-amount.is-side {
-  left: calc(26 * var(--s));
-  top: 0;
-  transform: translateY(-50%);
+  top: calc(1 * var(--s));
+  transform: translate(calc((var(--reach) + 17) * var(--s)), -50%);
+  transition: transform var(--dur-snap) var(--ease-glide);
 }
 .kyoto-stage .kyoto-flight { position: absolute; width: 0; height: 0; pointer-events: none; will-change: transform; }
 

@@ -100,11 +100,11 @@ for (const [w, h] of sizes) for (const seats of seatCounts) for (const [name, t]
     const air = Math.max(1, stageW * AIR);
     for (let i = 0; i < things.length; i++) for (let j = i + 1; j < things.length; j++) {
       const [a, b] = [things[i], things[j]];
-      // The chips of the pot and its number belong together, but do not cover each other.
+      // The chips of the pot and its number belong together, but do not touch each other.
       const inPot = a.of === 'pot' && b.of === 'pot' && a.chips !== b.chips;
       if (!inPot && (a.of === b.of || !(matters(a.of) || matters(b.of)))) continue;
       const g = gap(a, b);
-      const own = inPot || [a.of, b.of].includes('puck') && [a.of, b.of].includes(dealer === 0 ? 'own cards' : `cards ${dealer}`);
+      const own = [a.of, b.of].includes('puck') && [a.of, b.of].includes(dealer === 0 ? 'own cards' : `cards ${dealer}`);
       if (g >= (own ? 0 : air)) continue;
       const key = [a.of, b.of].map((of) => (of === 'puck' ? `puck of ${dealer}` : of)).join(' / ');
       if (!worst.has(key) || worst.get(key) > g) worst.set(key, g);

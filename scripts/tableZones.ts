@@ -170,41 +170,39 @@ export function boxGap(a: Pt, ab: Box, b: Pt, bb: Box): number {
 
 /**
  * Visual footprints around their anchors, measured on the live DOM at the 1440px reference stage (cqw).
- * Stacks: up to 3 clay columns of 7 chips; bets: up to 2 columns plus the mono amount label below (or beside,
- * for `betCompact` slots: label right of the chips, at most 2 chips per column).
+ * Stacks: up to 3 clay columns of 7 chips.
  */
 export const FOOTPRINT = {
   oppStack: { left: -2.15, right: 2.15, top: -1.7, bottom: 1.2 },
   heroStack: { left: -3.15, right: 3.15, top: -2.45, bottom: 1.9 },
-  bet: { left: -1.9, right: 1.9, top: -1.7, bottom: 2.25 },
-  betCompact: { left: -1.6, right: 4.3, top: -1.05, bottom: 0.8 },
   oppCards: { left: -3.2, right: 3.2, top: -2.4, bottom: 2.4 },
   heroCards: { left: -7.2, right: 7.2, top: -5.05, bottom: 5.05 },
   dealer: { left: -1.05, right: 1.05, top: -1.05, bottom: 1.05 },
 } satisfies Record<string, Box>;
 
-/** Board: 5 card slots (5.45% wide, 0.9% gaps) centred at 50% / 46.8% (cqw box). */
-export const BOARD_BOX: Box = { left: 34.5, right: 65.5, top: 22.5, bottom: 30.15 };
+/** Height of the board (stage %): as low as the chips and the number of the pot below it allow, so the bets above it have air. */
+export const BOARD_Y = 47.3;
+/** The chips of a bet: two columns, one step of 0.18cqw from chip to chip, the clay edge of the lowest one below them. */
+const betChips = (perColumn: number): Box => ({ left: -1.65, right: 1.65, top: -0.8 - 0.18 * (perColumn - 1), bottom: 1 });
+/** A bet at the 1440px reference stage: the chips and an amount of up to four digits right of them. */
+export const betFootprint = (perColumn: number): Box => ({ ...betChips(perColumn), right: 4.3 });
+
+/** Board: 5 card slots (5.45% wide, 0.9% gaps) in the middle of the stage (cqw box). */
+export const BOARD_BOX: Box = { left: 34.5, right: 65.5, top: (BOARD_Y * STAGE_H) / 100 - 3.82, bottom: (BOARD_Y * STAGE_H) / 100 + 3.82 };
 
 /** Pot zone: collected clay pile + "Pot" plate on the 50% axis (cqw box, room for a 6-digit pot). */
-export const POT_BOX: Box = { left: 46.3, right: 53.7, top: 30.0, bottom: 35.35 };
+export const POT_BOX: Box = { left: 46.3, right: 53.7, top: 30.6, bottom: 35.35 };
 
 /**
  * What really lies there on the smallest table (a phone on its side, 667px wide), where the type is largest against the
- * cloth: the chips and the digits of an amount like "640.000" or "1,25 Mio", below the chips or beside them (`betCompact`).
+ * cloth: the chips of a bet with `perColumn` chips in a column, and right of them the digits of an amount like "640.000" or "1,25 Mio".
  */
-export const BET_PARTS: Record<'below' | 'beside', Box[]> = {
-  below: [{ left: -1.65, right: 1.65, top: -1.7, bottom: 0.8 }, { left: -3.4, right: 3.4, top: 1.25, bottom: 2.75 }],
-  beside: [{ left: -1.65, right: 1.65, top: -1, bottom: 0.8 }, { left: 1.8, right: 8.5, top: -0.75, bottom: 0.75 }],
-};
-/** The same for the pot: its chips, and the number below them (.kyoto-pot-value in table.css). */
+export const betParts = (perColumn: number): Box[] => [betChips(perColumn), { left: 1.8, right: 8.5, top: -0.75, bottom: 0.75 }];
+/** The same for the pot: its chips, and below them the number with its word ("Pot 1.215", or "1,25 Mio" alone). */
 export const POT_PARTS: Box[] = [
-  { left: 46.3, right: 53.7, top: 30.3, bottom: 32.65 },
-  { left: 44.8, right: 55.2, top: 32.7, bottom: 35.1 },
+  { left: 46.9, right: 53.1, top: 30.85, bottom: 32.85 },
+  { left: 42.8, right: 57.2, top: 33.0, bottom: 35.0 },
 ];
-/** The number with its word before it ("Pot 1.215") on the same table. */
-export const POT_LINE: Box = { left: 42.8, right: 57.2, top: 32.7, bottom: 35.1 };
-export const betParts = (s: { betCompact?: boolean }): Box[] => BET_PARTS[s.betCompact ? 'beside' : 'below'];
 /** Smallest gap (cqw) between two things that are made of several boxes. */
 export const partsGap = (a: Pt, ap: Box[], b: Pt, bp: Box[]): number => Math.min(...ap.flatMap((x) => bp.map((y) => boxGap(a, x, b, y))));
 

@@ -273,10 +273,6 @@ export default function TableStage({
     };
   }, [stickerOpen, onStickerOpenChange]);
 
-  const betsBeside = state.seats.some((s) => {
-    const bet = s && s.currentBet > 0 ? slotOf(s.seatIndex)?.betChips : undefined;
-    return !!bet && Math.abs(bet.x - center.potPlaque.x) < 13 && Math.abs(bet.y - center.potPlaque.y) < 5;
-  });
   const cqwBox = (p: { x: number; y: number }, w: number, h: number, up = 0) => boxAt(p.x, (p.y * STAGE_H_CQW) / 100 - up, w, h);
   const seated = state.seats.flatMap((s) => {
     const slot = s ? slotOf(s.seatIndex) : undefined;
@@ -343,7 +339,6 @@ export default function TableStage({
           word={potWord(state.sidePots)}
           text={fmt(state.potTotal)}
           detail={potDetail(state.sidePots, bb, showBB)}
-          betsBeside={betsBeside}
         />
 
       {/* Seats */}
@@ -371,6 +366,7 @@ export default function TableStage({
         const label = winLabels.find((l) => l.playerId === seat.playerId);
         const fx = fxBySeat.get(seat.playerId) ?? NO_FX;
         const shownBet = betHold[seat.seatIndex] ?? seat.currentBet;
+        const betPile = shownBet > 0 ? pileColumns(betChips(seat.seatIndex, shownBet), betPileMax(slot), betSeed(seat.seatIndex)) : null;
         /** A won pot joins the stack when it lands, not when the server books it. */
         const shownStack = stackHold[seat.seatIndex] ?? seat.stack;
         return (
@@ -508,10 +504,10 @@ export default function TableStage({
             )}
 
             {/* Street bet: clay chips + hairline amount (chips arrive via ChipFlightLayer) */}
-            {shownBet > 0 && (
+            {betPile && (
               <div key={`bet-${state.handId}-${state.street}-${seat.playerId}`} className="pt-at kyoto-z-bet" style={at(slot.betChips)} data-bet-seat={seat.seatIndex}>
-                <ChipStack variant="streetBet" columns={pileColumns(betChips(seat.seatIndex, shownBet), betPileMax(slot), betSeed(seat.seatIndex))} skin={seat.chips} />
-                <BetTag text={fmt(shownBet)} side={!!slot.betCompact} />
+                <ChipStack variant="streetBet" columns={betPile} skin={seat.chips} />
+                <BetTag text={fmt(shownBet)} beside={betPile} />
               </div>
             )}
           </div>

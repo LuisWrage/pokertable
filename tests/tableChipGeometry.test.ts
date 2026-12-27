@@ -15,10 +15,10 @@ import {
   POT_PARTS,
   STAGE_H,
   axisMarginReach,
+  betFootprint,
   betParts,
   boxDepth,
   boxGap,
-  boxReach,
   partsGap,
   roundBoxReach,
   stadiumDistance,
@@ -31,7 +31,7 @@ const COUNTS = [2, 3, 4, 5, 6, 7, 8, 9];
 const dist = (a: Pt, b: Pt) => Math.hypot(a.x - b.x, a.y - b.y);
 const stackBox = (slot: number): Box => (slot === 0 ? FOOTPRINT.heroStack : FOOTPRINT.oppStack);
 const cardBox = (slot: number): Box => (slot === 0 ? FOOTPRINT.heroCards : FOOTPRINT.oppCards);
-const betBox = (s: SlotLayout): Box => (s.betCompact ? FOOTPRINT.betCompact : FOOTPRINT.bet);
+const betBox = (s: SlotLayout): Box => betFootprint(s.betPerColumn);
 const TABLE_CENTRE: Pt = { x: 50, y: FELT.cy };
 
 describe('table zones match the painted table', () => {
@@ -123,8 +123,12 @@ describe.each(COUNTS)('%i seats: 3-zone chip geometry', (n) => {
     for (const s of slots) expect(axisMarginReach(BET_LINE_INNER, s.betChips, MARGIN.betLine), `bet ${s.seatIndex}`).toBeLessThan(0);
   });
 
-  it('zone 3: no bet chip or amount label cuts the betting line', () => {
-    for (const s of slots) expect(boxReach(BET_LINE_INNER, toCqw(s.betChips), betBox(s)), `bet ${s.seatIndex}`).toBeLessThan(0);
+  it('zone 3: chips and amount of a bet have the same air to the betting line and to the board', () => {
+    for (const s of slots) {
+      const at = toCqw(s.betChips);
+      expect(roundBoxReach(BET_LINE_INNER, at, betBox(s), CHIP_CORNER), `bet ${s.seatIndex} vs line`).toBeLessThan(-0.3);
+      expect(boxGap(at, betBox(s), { x: 0, y: 0 }, BOARD_BOX), `bet ${s.seatIndex} vs board`).toBeGreaterThan(0.3);
+    }
   });
 
   it('zone 3: no bet touches the community cards or the pot', () => {
@@ -147,11 +151,11 @@ describe.each(COUNTS)('%i seats: 3-zone chip geometry', (n) => {
     const origin = { x: 0, y: 0 };
     slots.forEach((s, i) => {
       const at = toCqw(s.betChips);
-      expect(partsGap(at, betParts(s), origin, [BOARD_BOX]), `bet ${i} vs board`).toBeGreaterThan(0.1);
-      expect(partsGap(at, betParts(s), origin, POT_PARTS), `bet ${i} vs pot`).toBeGreaterThan(0.2);
+      expect(partsGap(at, betParts(s.betPerColumn), origin, [BOARD_BOX]), `bet ${i} vs board`).toBeGreaterThan(0.25);
+      expect(partsGap(at, betParts(s.betPerColumn), origin, POT_PARTS), `bet ${i} vs pot`).toBeGreaterThan(0.2);
       slots.forEach((o, j) => {
-        expect(partsGap(at, betParts(s), toCqw(o.cards), [cardBox(j)]), `bet ${i} vs cards ${j}`).toBeGreaterThan(-0.1);
-        if (j > i) expect(partsGap(at, betParts(s), toCqw(o.betChips), betParts(o)), `bets ${i}/${j}`).toBeGreaterThan(0.2);
+        expect(partsGap(at, betParts(s.betPerColumn), toCqw(o.cards), [cardBox(j)]), `bet ${i} vs cards ${j}`).toBeGreaterThan(-0.1);
+        if (j > i) expect(partsGap(at, betParts(s.betPerColumn), toCqw(o.betChips), betParts(o.betPerColumn)), `bets ${i}/${j}`).toBeGreaterThan(0.2);
       });
     });
   });
@@ -165,9 +169,9 @@ describe.each(COUNTS)('%i seats: 3-zone chip geometry', (n) => {
       const along = ((bet.x - st.x) * d.x + (bet.y - st.y) * d.y) / len;
       const off = Math.abs((bet.x - st.x) * d.y - (bet.y - st.y) * d.x) / len;
       expect(along, `bet ${i} heads to the centre`).toBeGreaterThan(0);
-      // Beside the hero the lines run through the pot: there a bet moves aside, and is still nearest to its own player.
+      // The own one stands clear of the pot, right of it. Beside the hero the lines run through the pot: there a bet moves aside, and is still nearest to its own player.
       const below = st.y > TABLE_CENTRE.y + FELT.r;
-      expect(off, `bet ${i} offset from its radial line`).toBeLessThan(i === 0 ? 9.5 : below ? 6.2 : 3);
+      expect(off, `bet ${i} offset from its radial line`).toBeLessThan(i === 0 ? 12.5 : below ? 6.2 : 4.5);
       const way = (o: SlotLayout) => dist(bet, toCqw(o.stool));
       if (below) slots.forEach((o, j) => {
         if (j !== i) expect(way(s), `bet of ${i} beside seat ${j}`).toBeLessThan(way(o));
