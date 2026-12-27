@@ -151,7 +151,7 @@ for (const [w, h] of [[393, 852], [852, 393], [1440, 900]]) {
   check((await text(p, 'match-status')) === 'Alle Tische voll · Platz nach der Hand ca. 45 s', 'waiting', `listing: ${await text(p, 'match-status')}`);
   await p.tapOrClick(p.locator('[data-qa="competitive-start"]'));
   await settle(p, 400);
-  check((await text(p, 'match-status')) === 'Alle Plätze sind belegt. Der nächste gehört dir: ca. 45 s.', 'waiting', `status: ${await text(p, 'match-status')}`);
+  check((await text(p, 'match-status')) === 'Alle Plätze sind belegt. Der nächste gehört dir, Wartezeit ca. 45 s.', 'waiting', `status: ${await text(p, 'match-status')}`);
   check(await p.locator('[data-qa="competitive-start"]').isDisabled(), 'waiting', 'CTA disabled while waiting');
   await shot(p, 'lobby-match/393x852-waiting');
   await p.waitForTimeout(3300);
