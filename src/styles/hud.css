@@ -6,7 +6,6 @@
 /* While the keyboard of a phone is open: the part of the screen above it (visualViewportVars.ts). */
 .hud-center-note { position: fixed; inset: 0; top: var(--vv-top, 0); height: var(--vv-h, auto); z-index: var(--layer-hud); display: grid; place-items: center; padding: var(--space-4); pointer-events: none; }
 .hud-center-note > * { pointer-events: auto; }
-.hud-gate { display: grid; justify-items: center; gap: var(--space-5); max-width: 400px; text-align: center; text-wrap: balance; }
 
 /* ---------- Large screens: the table grows with the window, so its controls grow as well ---------- */
 .hud-room .kyoto-hud-tl,
@@ -93,21 +92,9 @@
 .m-ranking-stack { font-weight: var(--weight-strong); }
 .m-ranking .m-ranking-empty { display: block; color: var(--text-soft); }
 
-/* ---------- Buttons, fields and text of the replay, the evening and the error page, until they are <Button> and <Field> ---------- */
-.hud-btn { display: inline-flex; align-items: center; justify-content: center; gap: var(--space-2); min-height: calc(var(--key-m) + var(--thick-side)); margin: 0; padding: 0 var(--space-5) var(--thick-side); border: 0; border-radius: var(--radius-key); background: var(--fill); box-shadow: inset 0 calc(-1 * var(--thick-side)) 0 var(--fill-edge); color: var(--text); font-family: var(--font-ui); font-size: var(--text-15); font-weight: var(--weight-key); line-height: var(--leading-flat); cursor: pointer; }
-.hud-btn:active:not(:disabled) { padding: var(--thick-side) var(--space-5) 0; box-shadow: none; }
-.hud-btn:disabled { background: var(--fill-off); box-shadow: none; color: var(--text-off); cursor: default; }
-.hud-btn:focus-visible,
-.hud-field:focus-visible { outline: 3px solid var(--focus); outline-offset: 3px; }
-.hud-btn--call { background: var(--now); box-shadow: inset 0 calc(-1 * var(--thick-side)) 0 var(--now-edge); color: var(--ink); }
-.hud-btn--quiet { background: var(--quiet); box-shadow: inset 0 calc(-1 * var(--thick-side)) 0 var(--quiet-edge); }
-.hud-btn-row { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--space-3); }
-.hud-field { box-sizing: border-box; width: 100%; min-height: var(--key-m); padding: 0 var(--space-4); border: 0; border-radius: var(--radius-key); background: var(--field); box-shadow: inset 0 var(--depth) 0 var(--field-edge); color: var(--ink); font-family: var(--font-ui); font-size: var(--text-17); font-weight: var(--weight-strong); }
-.hud-note { margin: 0; color: var(--text-soft); font-size: var(--text-15); line-height: var(--leading-text); }
-.hud-note--lg { color: var(--text); font-size: var(--text-17); }
+/* ---------- The blinds above a replayed hand, where they are a key ---------- */
 .m-hud-blinds:not(.hud-blinds) { min-width: var(--tap); height: var(--tap); padding: 0 var(--space-2); border: 0; border-radius: var(--radius-key); background: none; color: var(--text); font-family: var(--font-ui); font-size: var(--text-17); font-variant-numeric: tabular-nums; font-weight: var(--weight-strong); white-space: nowrap; cursor: pointer; }
 .m-hud-blinds:not(.hud-blinds):focus-visible { outline: 3px solid var(--focus); outline-offset: 0; }
-.m-hud-unit { margin-left: var(--space-1); color: var(--text-soft); font-size: var(--text-13); }
 
 @media (prefers-reduced-motion: reduce) {
   .kyoto-hud-invite,

@@ -22,7 +22,7 @@ const FRAME: Record<ChoicePlace, string> = { phone: 'm-dock m-dock--turn', conso
 /** The table waits for one of two answers: two buttons in the place where fold, call and raise stand otherwise. */
 export default function TimedChoice({ label, qa, answers, deadlineTs, totalMs, paused, place }: Props) {
   return (
-    <div className={`${FRAME[place]} deal-choice`} role="group" aria-label={label} data-qa={qa}>
+    <div className={FRAME[place]} role="group" aria-label={label} data-qa={qa}>
       <TimeBar className="act-time" deadlineTs={deadlineTs} totalMs={totalMs} />
       <div className="act-keys">
         {answers.map((answer, i) => (

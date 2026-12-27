@@ -71,8 +71,7 @@
 .kyoto-stage .m-z-sticker-btn { z-index: 30; }
 .kyoto-stage .kyoto-emoji { z-index: 32; }
 .kyoto-stage .kyoto-z-peek { z-index: 42; }
-.kyoto-stage .kyoto-z-tomato-btn,
-.kyoto-stage .kyoto-z-reveal { z-index: 44; }
+.kyoto-stage .kyoto-z-tomato-btn { z-index: 44; }
 .kyoto-stage .kyoto-z-tomato-target,
 .kyoto-stage .m-overlay { z-index: 45; }
 .kyoto-stage .kyoto-z-callout { z-index: 47; }

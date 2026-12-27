@@ -80,22 +80,6 @@ button { font: inherit; }
 
 .sticker-img { width: 100%; height: 100%; object-fit: contain; display: block; }
 
-/* Icons as masks from /assets/ui/icons, tinted with currentColor. New places take <Icon>. */
-.kyoto-ui-icon {
-  display: inline-block;
-  flex: none;
-  width: 13px;
-  height: 13px;
-  background-color: currentColor;
-  -webkit-mask: var(--icon) center / contain no-repeat;
-  mask: var(--icon) center / contain no-repeat;
-  vertical-align: -2px;
-}
-.kyoto-ui-icon--check { --icon: url('/assets/ui/icons/check.svg'); }
-.kyoto-ui-icon--user-plus { --icon: url('/assets/ui/icons/user-plus.svg'); }
-.kyoto-ui-icon--exit { --icon: url('/assets/ui/icons/exit.svg'); }
-.kyoto-ui-icon--chevron-down { --icon: url('/assets/ui/icons/chevron-down.svg'); }
-
 /* Scrollbar: a slim bar without a track */
 .kyoto-scroll { scrollbar-width: thin; scrollbar-color: var(--line) transparent; }
 

@@ -68,15 +68,6 @@ html:has(.m-room) body {
 .m-hud .kyoto-turn-text { display: flex; flex-wrap: wrap; justify-content: center; row-gap: var(--space-4); min-width: 0; height: calc(1.2em + 2 * var(--space-2)); padding: var(--space-2) 0; overflow: hidden; }
 .m-hud .kyoto-turn-text > span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
 
-/* A tool of the top line in the replay and the evening */
-.m-icon { display: grid; place-items: center; flex: none; width: var(--tap); height: var(--tap); padding: 0; border: 0; border-radius: var(--radius-key); background: none; color: var(--text); cursor: pointer; transition: background-color var(--dur-snap) var(--ease-out); }
-.m-icon:active { background: var(--wash); }
-@media (hover: hover) {
-  .m-icon:hover { background: var(--wash); }
-}
-.m-icon:focus-visible { outline: 3px solid var(--focus); outline-offset: 0; }
-.m-icon .kyoto-ui-icon { width: 24px; height: 24px; vertical-align: 0; }
-
 /* ---------- The table between them ---------- */
 .m-table-zone { position: relative; z-index: 2; flex: 1 1 auto; min-height: 0; }
 .m-stage-fit { position: absolute; inset: 0; display: flex; align-items: flex-start; justify-content: center; }

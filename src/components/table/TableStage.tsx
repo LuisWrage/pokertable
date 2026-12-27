@@ -98,8 +98,6 @@ interface TableStageProps {
   heroCaption?: ReactNode;
   /** The own hand while it has three cards (three-card rule); it stands in for the pair. */
   threeCards?: ThreeCardHand | null;
-  /** Post-hand "Zeigen" menu: right of the hero's stool (mirrors the post-hand row on the left), outside the sticker orbit. */
-  heroOverlay?: ReactNode;
   /** Click on an empty-seat medallion while the hero is already seated. */
   onInvite?: (from: HTMLElement) => void;
   /** "− Betrag +" staging bar, placed directly above the hero's staged chip pile. */
@@ -139,7 +137,7 @@ const at = (p: { x: number; y: number }): CSSProperties => ({ left: pct(p.x), to
 export default function TableStage({
   state, mySeatIndex, emojiEvents, emojiMuted, showBB, onEmptySeat, overlay,
   stickerOpen, onStickerOpenChange, onStickerPick, stickerCooling,
-  heroCaption, threeCards = null, heroOverlay, onInvite, heroStagingBar,
+  heroCaption, threeCards = null, onInvite, heroStagingBar,
   tomatoEvents, tomatoSound = true, tomatoTargeting = false, onTomatoTarget, tomatoButton,
   canRevealBoard = false, onRevealBoard,
 }: TableStageProps) {
@@ -554,11 +552,6 @@ export default function TableStage({
       {heroCaption && heroSeat && heroSlot && (
         <div className="pt-at kyoto-z-hand" style={at(heroSlot.stool)}>
           <div className="kyoto-slot-hand" style={{ ['--hand-room' as string]: handRoomCqw }}>{heroCaption}</div>
-        </div>
-      )}
-      {heroOverlay && heroSeat && (
-        <div className="pt-at kyoto-z-reveal" style={at(TOMATO_BUTTON)}>
-          <div className="kyoto-reveal-slot">{heroOverlay}</div>
         </div>
       )}
       {overlay && (

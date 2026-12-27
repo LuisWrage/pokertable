@@ -88,7 +88,10 @@
 /* The pot has this much cloth between the bets and hands left and right of it (POT_BOX in mobileSeatAnchors.ts): a longer
    number steps down until it fits beside its word. `--digits` and `--letters`: how long the two are, in em. */
 .kyoto-stage.is-portrait .m-pot { --pot-room: 33cqw; }
-.kyoto-stage.is-portrait .m-pot-value { font-size: min(var(--pot-type), (var(--pot-room) - 6px * var(--type) - var(--letters) * var(--pot-word)) / var(--digits)); }
+.kyoto-stage.is-portrait .m-pot-value {
+  --pot-fit: calc((var(--pot-room) - 6px * var(--type) - var(--letters) * var(--pot-word)) / var(--digits));
+  font-size: min(var(--pot-type), var(--pot-fit));
+}
 .kyoto-stage.is-portrait:not(.is-roomy) { --pot-type: min(calc(24px * var(--type)), 6.6cqw); --pot-word: var(--text-11); }
 
 /* A halt that needs attention, below the pot between the hands on both sides */
@@ -108,11 +111,6 @@
 }
 
 /* ---------- Seats ---------- */
-/* A worn title is wider than "Host": the smaller seats of seven to nine and of very narrow phones have no room for it. */
-.kyoto-stage.is-portrait:not(.is-roomy) .kyoto-seat-title { display: none; }
-@container (max-width: 379px) {
-  .kyoto-stage.is-portrait .kyoto-seat-title { display: none; }
-}
 /* Seats at the edge of the screen align their tag with their outer edge; the own one stands left of the own seat,
    right above the hand strength. */
 .kyoto-stage.is-portrait .m-callout-in-right :is(.kyoto-callout-anchor, .kyoto-win-at) { left: calc(var(--seat-d) / -2); translate: none; }
@@ -261,8 +259,6 @@
   justify-content: center;
   text-align: center;
 }
-.kyoto-stage.is-portrait .m-overlay .hud-waiting { position: static; transform: none; }
-.kyoto-stage.is-portrait .m-overlay p { margin: 0; font-size: var(--text-13); line-height: 1.3; color: var(--text); }
 
 /* Shared scope for desktop pieces reused outside the stage (tomato button) */
 .kyoto-stage.m-scope {
@@ -271,4 +267,10 @@
   width: auto;
   aspect-ratio: auto;
   container-type: normal;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .kyoto-stage.is-portrait .m-opp-cards,
+  .kyoto-stage.is-portrait .m-opp-card { transition-duration: 1ms; }
+  .kyoto-stage.is-portrait .m-hero-card.is-tossed .kyoto-card { animation: none; }
 }

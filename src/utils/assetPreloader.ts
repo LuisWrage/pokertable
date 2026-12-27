@@ -1,5 +1,5 @@
 import { BADGE_SRC, CHIP_SKIN_SRC, DECK_BACK_SRC, RIM_SRC, STICKERS, TABLE_SKIN_IDS, tableArt, THROW_ART } from '../../shared/cosmetics/loadout';
-import { CARD_BACK_SOURCES, EMBLEM_SRC, STONE_SRC, STOOL_SRC } from '../../shared/config/assets';
+import { CARD_BACK_SOURCES, STONE_SRC, STOOL_SRC } from '../../shared/config/assets';
 import { cardSrc } from '../components/common/game';
 import type { SuitColors } from '../cosmetics/suitColors';
 import type { CardCode } from '../../shared/types/protocol';
@@ -38,7 +38,7 @@ export function preloadTables(): void {
  */
 export function preloadClubAssets(): void {
   const art = [
-    STOOL_SRC, STONE_SRC, EMBLEM_SRC,
+    STOOL_SRC, STONE_SRC,
     ...STICKERS.map((s) => s.src),
     ...Object.values(THROW_ART).flatMap((a) => [a.flight, a.impact]),
     ...Object.values(BADGE_SRC),
