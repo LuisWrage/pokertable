@@ -46,7 +46,7 @@ export default function MobileTopHud({
       </div>
       <div className="m-hud-mid">{state && (state.street !== 'waiting' || state.dealChoice) && <TurnBanner state={state} mySeatIndex={mySeatIndex} lost={lost} challengeSteps={challengeSteps} />}</div>
       <nav className="m-hud-right" aria-label="Tischsteuerung">
-        <IconButton icon="ranking" label="Rangliste öffnen" data-qa="ranking" onClick={onRanking} />
+        <IconButton icon="ranking" label="Stand am Tisch" data-qa="ranking" onClick={onRanking} />
         <IconButton icon="menu" label="Menü öffnen" data-qa="menu" onClick={onMenu} />
       </nav>
     </header>

@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { motion } from 'framer-motion';
 import { useReducedMotion } from '../../hooks/useReducedMotion';
+import { DUR, EASE } from '../ui/motion';
 import type { TomatoCharge } from '../../hooks/useRoomConnection';
 import type { ThrowId } from '../../../shared/cosmetics/loadout';
 
@@ -18,8 +19,8 @@ interface Props {
 }
 
 /**
- * "Tomate werfen" (or whatever the hero wears as throw): appears only for the hero who earned a throw (bad beat / painful fold). Matte vermilion,
- * DM Sans, a 2px bottom bar runs down the remaining window. Click = choose a target, click again / Esc = cancel.
+ * "Tomate werfen" (or whatever the hero wears as throw): appears only for the hero who earned a throw (bad beat / painful
+ * fold). The time it is on offer runs out along its lower edge. Click = choose a target, click again / Esc = cancel.
  */
 export default function TomatoButton({ charge, motif, targeting, onToggle, onExpire }: Props) {
   const reduce = useReducedMotion();
@@ -44,7 +45,7 @@ export default function TomatoButton({ charge, motif, targeting, onToggle, onExp
       initial={reduce ? { opacity: 0 } : { opacity: 0, x: -10 }}
       animate={{ opacity: 1, x: 0 }}
       exit={reduce ? { opacity: 0 } : { opacity: 0, x: -8 }}
-      transition={{ duration: 0.32, ease: [0.22, 1, 0.36, 1] }}
+      transition={{ duration: DUR.enter, ease: EASE.out }}
     >
       <span className="kyoto-tomato-btn-icon" data-motif={motif} aria-hidden />
       <span className="kyoto-tomato-btn-label">

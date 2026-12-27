@@ -24,7 +24,7 @@ export default function CornerControls({ soundOn, emojiOn, isHost, onToggleSound
           <IconButton className="kyoto-icon-btn" icon="sticker" off={!emojiOn} label={emojiOn ? 'Sticker stummschalten' : 'Sticker einblenden'} onClick={onToggleEmoji} data-hud="stickers" />
         </>
       )}
-      {onRanking && <IconButton className="kyoto-icon-btn" icon="ranking" label="Rangliste öffnen" onClick={onRanking} data-hud="ranking" />}
+      {onRanking && <IconButton className="kyoto-icon-btn" icon="ranking" label="Stand am Tisch" onClick={onRanking} data-hud="ranking" />}
       {compact ? (
         <IconButton className="kyoto-icon-btn" icon="menu" label="Menü öffnen" onClick={onLedger} data-hud="ledger" />
       ) : (
