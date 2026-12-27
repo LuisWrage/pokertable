@@ -133,7 +133,7 @@ check(csrf === 415, `plain form post refused (${csrf})`);
 await A.page.route('**/api/account/logout', (route) => route.abort());
 await tap(A.page, '[data-qa="signout"]');
 await settle(A.page, 500);
-check((await sheetStatus(A.page)) === 'signed-in' && ((await A.page.locator('[data-qa="account-line"]').textContent()) ?? '').startsWith('Das hat nicht geklappt'), 'a failed sign-out says so and stays signed in');
+check((await sheetStatus(A.page)) === 'signed-in' && ((await A.page.locator('[data-qa="account-line"]').textContent()) ?? '').startsWith('Der Server antwortet nicht'), 'a failed sign-out says so and stays signed in');
 await A.page.unroute('**/api/account/logout');
 await tap(A.page, '[data-qa="signout"]');
 await settle(A.page, 800);

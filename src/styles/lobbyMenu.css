@@ -40,7 +40,7 @@
 .lc-own .ui-actions { margin-top: var(--space-3); }
 .lc-public { display: grid; gap: var(--space-3); }
 /* "Heute" keeps the place of its lines from the start. A single line stands at the bottom of that place. */
-.lc-today { --lines: 2; --line: 52px; display: grid; align-content: end; min-height: calc(var(--text-20) * 1.25 + var(--space-2) + var(--lines) * var(--line)); }
+.lc-today { --lines: 2; --line: 56px; display: grid; align-content: end; min-height: calc(var(--text-20) * 1.25 + var(--space-2) + var(--lines) * var(--line)); }
 .lc-today-page { display: grid; gap: var(--space-2); animation: lc-menu-fade var(--dur-enter) var(--ease-out); }
 .lc-today ul { margin: 0; padding: 0; list-style: none; }
 .lc-today-row { display: flex; align-items: center; gap: var(--space-4); height: var(--line); }
@@ -54,8 +54,7 @@
 }
 
 /* ---------- Competitive: league, stakes, buy-in, terms ---------- */
-.lc-dock--competitive { display: flex; flex-direction: column; gap: var(--space-3); max-height: 100%; }
-.lc-dock--competitive > .lc-set-list { gap: var(--space-4); }
+.lc-dock--competitive { --list-gap: var(--space-3); display: flex; flex-direction: column; gap: var(--space-3); max-height: 100%; }
 .lc-dock--competitive > .lc-step-foot { flex: none; }
 .lc-season { display: grid; grid-template: 'mark name next' auto 'mark way way' auto / auto minmax(0, 1fr) auto; align-items: center; gap: var(--space-2) var(--space-3); }
 .lc-season > .kc-emblem { grid-area: mark; }
@@ -106,6 +105,7 @@
   .lc-today-row:nth-child(n + 4) { display: none; }
 
   /* A step and Competitive: table left, menu right */
+  .lc-dock--competitive { --list-gap: var(--space-5); }
   .lc-lobby:is(.is-competitive, .is-casual:has(.lc-dock--step)) .lc-dock-wrap:not([hidden]) {
     grid-template: 'room menu' minmax(0, 1fr) / minmax(0, 1fr) minmax(0, 500px);
     column-gap: var(--space-12);
@@ -129,6 +129,7 @@
   .lc-dock-wrap > .lc-gate > .lc-gate-title { font-size: var(--text-20); }
   .lc-dock-wrap > .lc-gate > .lc-gate-text { margin: 0; font-size: var(--text-13); }
   .lc-dock--start { gap: var(--space-4); }
+  .lc-dock--competitive { --list-gap: var(--space-2); }
   .lc-dock .ui-title { font-size: var(--text-20); }
 }
 @media (max-height: 380px) {

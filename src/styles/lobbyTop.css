@@ -25,7 +25,7 @@
 .lc-nav-item.is-locked:not(.is-chosen) { color: var(--text-off); }
 
 /* The own things. Where the line gets tight the name gives way, nothing else. */
-.lc-status { grid-area: status; display: flex; align-items: center; justify-content: flex-end; gap: var(--space-3); min-width: 0; }
+.lc-status { grid-area: status; display: flex; align-items: center; min-height: calc(var(--key-m) + var(--thick-side)); justify-content: flex-end; gap: var(--space-3); min-width: 0; }
 .lc-status > * { flex: none; }
 .lc-status .ui-btn { --pad: var(--space-3); }
 /* The page behind this key is open: it wears the colour of what is chosen. */

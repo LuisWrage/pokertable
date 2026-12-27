@@ -12,6 +12,7 @@ import { useLeftTable } from '../../hooks/useLeftTable';
 import type { Navigate } from '../../hooks/useRoute';
 import { useAccountProgress } from '../../challenges/challengeStore';
 import ChallengesView from '../challenges/ChallengesView';
+import Loader from '../ui/Loader';
 import CompetitiveLobby from '../competitive/CompetitiveLobby';
 import CompetitiveSummaryModal from '../competitive/CompetitiveSummaryModal';
 import SeasonLeaderboard from '../competitive/SeasonLeaderboard';
@@ -205,7 +206,7 @@ export default function Lobby({ navigate }: Props) {
         {view === 'challenges' && <ChallengesView progress={progress} rp={profile.rp} position={position} onSignIn={guest ? () => setView('konto') : null} />}
         {view === 'rangliste' && <SeasonLeaderboard profile={profile} name={name.trim()} onOpenPlayer={guest || signedIn ? openPlayer : undefined} ownNumbers={signedIn} />}
         {view === 'shop' && (
-          <Suspense fallback={null}>
+          <Suspense fallback={<section className="lc-sheet"><Loader>Das Atelier wird geladen</Loader></section>}>
             <CosmeticShopView owned={progress?.keepsakes ?? NOTHING} />
           </Suspense>
         )}
