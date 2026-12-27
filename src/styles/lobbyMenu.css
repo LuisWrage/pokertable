@@ -29,9 +29,9 @@
 @media (min-height: 700px) {
   .lc-dock-wrap:not([hidden]) { --room-min: min(var(--app-h) * 0.186, 156px); }
 }
+@keyframes lc-menu-fade { from { opacity: 0; } }
 @media (prefers-reduced-motion: reduce) {
   .lc-dock { animation-name: lc-menu-fade; animation-duration: var(--dur-calm); }
-  @keyframes lc-menu-fade { from { opacity: 0; } }
 }
 
 /* ---------- Casual: Heute, the own table, the public round ---------- */

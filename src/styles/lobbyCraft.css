@@ -133,3 +133,11 @@
 }
 .lc-felt-chips .kyoto-chip-disc { animation: lc-signet-in var(--dur-snap) var(--ease-out); }
 .lc-felt-chips .kyoto-chip-disc img { display: block; width: 100%; height: 100%; border-radius: 50%; }
+
+/* Less motion: seats, cards and table are simply in their place. */
+@media (prefers-reduced-motion: reduce) {
+  .lc-plane,
+  .lc-stool { transition: opacity var(--dur-calm) var(--ease-out); }
+  .lc-card,
+  .lc-card-flip { transition: none; }
+}

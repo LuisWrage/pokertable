@@ -31,7 +31,7 @@
 }
 :is(.lc-step, .lc-dock--competitive) > .lc-set-list::-webkit-scrollbar { display: none; }
 .lc-set,
-.lc-fold { display: grid; grid-template-columns: var(--set-name, 100px) minmax(0, 1fr); align-items: center; column-gap: var(--space-3); min-height: 48px; }
+.lc-fold { display: grid; grid-template-columns: var(--set-name, 104px) minmax(0, 1fr); align-items: center; column-gap: var(--space-3); min-height: 48px; }
 .lc-set > .lc-set-name { display: grid; gap: var(--space-half); font-weight: var(--weight-strong); line-height: var(--leading-title); }
 .lc-set-note { color: var(--text-soft); font-size: var(--text-13); font-weight: var(--weight-text); }
 .lc-set-value { min-width: 0; font-weight: var(--weight-strong); }
