@@ -2,7 +2,6 @@
    .kyoto-stage; --s is one pixel of a 1440px wide stage. Seats: seats.css, cards: cards.css. */
 
 /* ---------- Floor ---------- */
-/* The lamp above the table is part of the picture. */
 .kyoto-viewport.kyoto-viewport--live {
   position: fixed;
   inset: 0;
@@ -13,10 +12,7 @@
   align-items: center;
   justify-content: center;
   overflow: hidden;
-  background-color: var(--ground);
-  background-image: var(--kyoto-floor, url('/assets/raster/floor-petrol.webp'));
-  background-size: cover;
-  background-position: center;
+  background: var(--floor);
   pointer-events: none;
   user-select: none;
   touch-action: manipulation;

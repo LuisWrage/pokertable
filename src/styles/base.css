@@ -44,12 +44,18 @@
   unicode-range: U+2153-2154;
 }
 
+/* ---------- The floor ----------
+   One picture of petrol with the soft lamp over its middle, laid the same way under every view: whatever fills the window
+   and has to cover what lies below takes background: var(--floor), so the light never moves from one view to the next.
+   At the table it is the floor that the player wears (useWornFloor). */
+:root { --floor: var(--ground) var(--kyoto-floor, url('/assets/raster/floor-petrol.webp')) center / cover; }
+
 /* ---------- Base ---------- */
 *, *::before, *::after { box-sizing: border-box; }
 html, body, #root { margin: 0; min-height: 100%; }
+html { background: var(--floor); }
 html, body {
   padding: 0;
-  background: var(--ground);
   color: var(--text);
   font-family: var(--font-ui);
   font-size: var(--text-15);
