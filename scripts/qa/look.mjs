@@ -192,6 +192,8 @@ async function ranking(w, h) {
   await settle(page, 1400);
   const board = page.locator('[data-qa="leaderboard"]');
   check(at, /is-open/.test((await board.getAttribute('class')) ?? ''), 'it is open on its own');
+  const cut = await board.locator('ol').evaluate((el) => el.scrollHeight - el.clientHeight);
+  check(at, cut === 0, `all six stand in it, ${cut} px are out of sight`);
   const on = await board.evaluate((el) => {
     const b = el.getBoundingClientRect();
     // [centre line left, right, height, radius] of every round thing it could touch

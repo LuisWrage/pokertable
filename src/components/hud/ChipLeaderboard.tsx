@@ -39,17 +39,16 @@ function useMedia(query: string): boolean {
 /** Measures of .kyoto-leaderboard in hud.css. */
 const WIDTH = 240;
 const HEAD = 40;
-const ROW = 28;
+const ROW = 24;
 const PAD_BOTTOM = 4;
 /** Air kept around every stool (names and rims stay readable). */
 const SEAT_MARGIN = 8;
 /** The hand strength left of the own stool ("Straight Flush König hoch"): how wide it gets, and half its height with air. */
 const HAND_LINE = { width: 220, half: 18 };
-/** Whole rows the open list shows at most and at least; the rest scrolls. */
+/** Up to MAX_ROWS players all stand in the open list. More of them scroll, in a window of MIN_ROWS to MAX_ROWS whole rows. */
 const MAX_ROWS = 6;
 const MIN_ROWS = 5;
-const listHeight = (rows: number) => rows * ROW + PAD_BOTTOM;
-const expandedHeight = (rows: number) => HEAD + listHeight(rows);
+const expandedHeight = (rows: number) => HEAD + rows * ROW + PAD_BOTTOM;
 
 /** True when the box reaches onto the table: its rail is a pill, two half circles joined by straight sides. */
 function touchesTable(box: { left: number; right: number; top: number; bottom: number }): boolean {
@@ -63,11 +62,11 @@ function touchesTable(box: { left: number; right: number; top: number; bottom: n
 }
 
 /**
- * How many rows fit bottom left without lying over the table, a stool or the own hand strength (live elements, the hero
+ * How many rows show bottom left without lying over the table, a stool or the own hand strength (live elements, the hero
  * with its sticker orbit). 0 means the board rests as the one-line preview in the same spot.
  */
 function useRowsThatFit(players: number): number {
-  const [fits, setFits] = useState(MAX_ROWS);
+  const [fits, setFits] = useState(Math.min(players, MAX_ROWS));
   useLayoutEffect(() => {
     const check = () => {
       const h = window.innerHeight;
@@ -94,7 +93,8 @@ function useRowsThatFit(players: number): number {
           return dx * dx + dy * dy < st.r * st.r;
         });
       let rows = Math.min(players, MAX_ROWS);
-      while (rows > 0 && !isFree(boxOf(rows))) rows = rows > MIN_ROWS ? rows - 1 : 0;
+      const fewest = players > MAX_ROWS ? MIN_ROWS : rows;
+      while (rows > 0 && !isFree(boxOf(rows))) rows = rows > fewest ? rows - 1 : 0;
       setFits(rows);
     };
     check();
@@ -108,17 +108,24 @@ function useRowsThatFit(players: number): number {
   return fits;
 }
 
-/** Soft mask edges only where the list actually overflows (no row is ever cut mid-text). */
-function useScrollEdges(open: boolean, rowCount: number) {
+/** Which edges the list goes on behind, and whether the own row, which always stays in sight, rests at that edge. */
+interface Edges { up: boolean; down: boolean; own: 'up' | 'down' | null }
+
+/** The row at an edge fades only where the list goes on behind it; the own row at the edge stays whole, the one next to it fades. */
+function useScrollEdges(open: boolean, rowCount: number, ownRow: number) {
   const ref = useRef<HTMLOListElement | null>(null);
-  const [edges, setEdges] = useState({ up: false, down: false });
+  const [edges, setEdges] = useState<Edges>({ up: false, down: false, own: null });
   useLayoutEffect(() => {
     const el = ref.current;
     if (!open || !el) return;
     const read = () => {
       const up = el.scrollTop > 2;
-      const down = el.scrollTop + el.clientHeight < el.scrollHeight - 2;
-      setEdges((cur) => (cur.up === up && cur.down === down ? cur : { up, down }));
+      const end = el.scrollTop + el.clientHeight;
+      const down = end < el.scrollHeight - 2;
+      const mine = el.querySelector<HTMLElement>('.is-hero');
+      const top = mine ? mine.offsetTop - el.offsetTop : 0;
+      const own = !mine ? null : up && top < el.scrollTop + ROW / 2 ? 'up' : down && top > end - ROW * 1.25 ? 'down' : null;
+      setEdges((cur) => (cur.up === up && cur.down === down && cur.own === own ? cur : { up, down, own }));
     };
     read();
     el.addEventListener('scroll', read, { passive: true });
@@ -128,7 +135,7 @@ function useScrollEdges(open: boolean, rowCount: number) {
       el.removeEventListener('scroll', read);
       ro.disconnect();
     };
-  }, [open, rowCount]);
+  }, [open, rowCount, ownRow]);
   return { ref, edges };
 }
 
@@ -145,7 +152,6 @@ export default function ChipLeaderboard({ state, mySeatIndex, showBB }: Props) {
   // Manual choice wins; without one the board shows the full list where it fits and the preview otherwise.
   const [pinned, setPinned] = useState<'open' | 'closed' | null>(null);
   const open = pinned ? pinned === 'open' : !compact && fits > 0;
-  const { ref: listRef, edges } = useScrollEdges(open, rowCount);
 
   const rows = useMemo(
     () =>
@@ -154,6 +160,7 @@ export default function ChipLeaderboard({ state, mySeatIndex, showBB }: Props) {
         .sort((a, b) => b.stack - a.stack || a.seatIndex - b.seatIndex),
     [state.seats],
   );
+  const { ref: listRef, edges } = useScrollEdges(open, rowCount, rows.findIndex((s) => s.seatIndex === mySeatIndex));
   if (rows.length === 0) return null;
 
   const bb = state.config.bigBlind;
@@ -186,8 +193,8 @@ export default function ChipLeaderboard({ state, mySeatIndex, showBB }: Props) {
       {open && (
         <ol
           ref={listRef}
-          className={`kyoto-leaderboard-list kyoto-scroll${edges.up ? ' fade-up' : ''}${edges.down ? ' fade-down' : ''}`}
-          style={{ maxHeight: listHeight(fits || MAX_ROWS) }}
+          className={`kyoto-leaderboard-list kyoto-scroll${edges.up ? ' fade-up' : ''}${edges.down ? ' fade-down' : ''}${edges.own ? ` own-${edges.own}` : ''}`}
+          style={{ maxHeight: (fits || MAX_ROWS) * ROW }}
         >
           {rows.map((s, i) => (
             <motion.li

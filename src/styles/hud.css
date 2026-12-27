@@ -71,22 +71,29 @@
 .kyoto-leaderboard-preview { display: flex; align-items: baseline; gap: var(--space-1); flex: 1; min-width: 0; color: var(--text); }
 .kyoto-leaderboard-preview-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .kyoto-leaderboard-head .ui-icon { margin-left: auto; }
-.kyoto-leaderboard-list { --lb-fade: 14px; margin: 0; padding: 0 var(--space-1) var(--space-1); overflow: hidden auto; list-style: none; }
-.kyoto-leaderboard-row { display: grid; grid-template-columns: 16px minmax(0, 1fr) auto; align-items: center; gap: var(--space-2); height: 28px; padding: 0 var(--space-2); border-radius: var(--radius-stone); font-size: var(--text-13); font-variant-numeric: tabular-nums lining-nums; }
-/* The own line is a stone. */
-/* The own place stays in sight, however long the list is; nothing fades over it. */
+.kyoto-leaderboard.is-open { padding-bottom: var(--space-1); }
+.kyoto-leaderboard-list { margin: 0; padding: 0 var(--space-1); overflow: hidden auto; list-style: none; }
+.kyoto-leaderboard-row { display: grid; grid-template-columns: 16px minmax(0, 1fr) auto; align-items: center; gap: var(--space-2); height: var(--space-6); padding: 0 var(--space-2); border-radius: var(--radius-stone); font-size: var(--text-13); font-variant-numeric: tabular-nums lining-nums; }
+/* The own line is a stone and stays in sight, however long the list is; nothing fades over it. */
 .kyoto-leaderboard-row.is-hero { position: sticky; inset-block: 0; z-index: 1; background: var(--ivory); color: var(--ink); font-weight: var(--weight-strong); }
-.kyoto-leaderboard-list:has(.is-hero) { --lb-fade: 0px; }
 .kyoto-leaderboard-rank { color: var(--text-soft); }
 .kyoto-leaderboard-row.is-hero .kyoto-leaderboard-rank { color: inherit; }
 .kyoto-leaderboard-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .kyoto-leaderboard-amount { font-weight: var(--weight-strong); text-align: right; white-space: nowrap; }
 .kyoto-leaderboard-amount.is-zero { color: var(--text-off); }
 .kyoto-leaderboard-amount .kyoto-unit { margin-left: var(--space-half); font-weight: var(--weight-text); }
-/* A list that goes on fades at its edges instead of being cut through a line. */
-.kyoto-leaderboard-list.fade-up { mask-image: linear-gradient(to bottom, transparent 0, #000 var(--lb-fade)); }
-.kyoto-leaderboard-list.fade-down { mask-image: linear-gradient(to bottom, #000 calc(100% - var(--lb-fade)), transparent 100%); }
-.kyoto-leaderboard-list.fade-up.fade-down { mask-image: linear-gradient(to bottom, transparent 0, #000 var(--lb-fade), #000 calc(100% - var(--lb-fade)), transparent 100%); }
+/* Where the list goes on, the row at the edge fades out. The own row at the edge stays whole, the one beside it fades. */
+.kyoto-leaderboard-list:is(.fade-up, .fade-down) {
+  --up: 0px;
+  --own-up: 0px;
+  --down: 100%;
+  --own-down: 100%;
+  mask-image: linear-gradient(to bottom, #000 var(--own-up), transparent var(--own-up), #000 calc(var(--own-up) + var(--up)), #000 var(--down), transparent var(--own-down), #000 var(--own-down));
+}
+.kyoto-leaderboard-list.fade-up { --up: calc(1.5 * var(--space-6)); }
+.kyoto-leaderboard-list.own-up { --own-up: var(--space-6); }
+.kyoto-leaderboard-list.fade-down { --down: calc(100% - 1.5 * var(--space-6)); }
+.kyoto-leaderboard-list.own-down { --down: calc(100% - 2.5 * var(--space-6)); --own-down: calc(100% - var(--space-6)); }
 
 /* The same list in a drawer */
 .m-ranking { display: grid; gap: var(--space-half); margin: 0; padding: 0; list-style: none; }
