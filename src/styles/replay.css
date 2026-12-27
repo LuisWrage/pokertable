@@ -32,16 +32,23 @@
 .share-hand-help { margin: 0; color: var(--text-soft); font-size: var(--text-13); line-height: var(--leading-text); text-wrap: pretty; }
 
 /* ---------- The page of a shared hand ---------- */
-/* Whose page this is, for somebody who came by a link */
-.club-mark { display: flex; flex: none; align-items: center; gap: var(--space-2); min-height: var(--tap); border-radius: var(--radius-key); color: var(--text); font-family: var(--font-display); font-size: var(--text-17); font-weight: var(--weight-display); line-height: var(--leading-flat); letter-spacing: var(--tracking-display); text-decoration: none; white-space: nowrap; -webkit-tap-highlight-color: transparent; }
+/* Whose page this is, for somebody who came by a link: on the edge where the lobby has its mark (lobbyTop.css), and where
+   no table is at the same height too */
+.club-mark { display: flex; flex: none; align-items: center; gap: var(--space-2); min-height: calc(var(--key-m) + var(--thick-side)); border-radius: var(--radius-key); color: var(--text); font-family: var(--font-display); font-size: var(--text-17); font-weight: var(--weight-display); line-height: var(--leading-flat); letter-spacing: var(--tracking-display); text-decoration: none; white-space: nowrap; -webkit-tap-highlight-color: transparent; }
 .club-mark img { display: block; width: 32px; height: 32px; }
 .club-mark:focus-visible { outline: 3px solid var(--focus); outline-offset: 0; }
-.club-mark.is-alone { position: fixed; left: max(var(--page-x), env(safe-area-inset-left, 0px)); top: max(var(--space-2), env(safe-area-inset-top, 0px)); z-index: var(--layer-hud); }
-.m-hud-left .club-mark { margin-left: var(--space-2); }
-.kyoto-hud-line .club-mark { margin: 0 var(--space-2) 0 var(--space-3); }
-@media (min-width: 640px) and (min-height: 521px) {
-  .club-mark { gap: var(--space-3); font-size: var(--text-20); }
+.club-mark.is-alone { position: fixed; left: max(var(--page-x), env(safe-area-inset-left, 0px)); top: calc(var(--space-3) + env(safe-area-inset-top, 0px)); z-index: var(--layer-hud); }
+.m-hud-left .club-mark { margin-left: max(0px, var(--page-x) - max(var(--space-1), env(safe-area-inset-left, 0px))); }
+.kyoto-hud-line .club-mark { margin: 0 var(--space-2) 0 calc(var(--page-x) - var(--hud-edge-x) + var(--space-3)); }
+.is-mobile-landscape .kyoto-hud-line .club-mark { margin-left: max(0px, var(--page-x) - var(--head-l)); }
+@media (min-width: 640px) {
   .club-mark img { width: 36px; height: 36px; }
+}
+@media (min-width: 640px) and (min-height: 521px) {
+  .club-mark { font-size: var(--text-20); }
+}
+@media (max-height: 799px) {
+  .club-mark.is-alone { top: calc(var(--space-2) + env(safe-area-inset-top, 0px)); }
 }
 /* While a hand is played, a phone needs the middle of the line for whose turn it is: the name takes two lines, and the
    blinds, which only watch here, stay away. */
@@ -85,13 +92,13 @@
 .replay-toggle .ui-icon { width: 24px; height: 24px; }
 .replay-toggle .ui-btn-label { display: none; }
 /* The stickers friends have left, how many, and a plus for the own one */
-.replay-stickers .ui-btn-label { display: flex; align-items: center; gap: var(--space-1); }
+.replay-stickers .ui-btn-label { display: flex; align-items: center; gap: var(--space-2); }
 .replay-faces { display: flex; }
 .replay-faces img { width: 28px; height: 28px; object-fit: contain; }
 .replay-faces img + img { margin-left: calc(-1 * var(--space-3)); }
 /* Equally wide, unless one word needs more room than its half. */
 .replay-choices { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(max-content, 1fr); gap: var(--space-2); }
-.replay-choices .ui-btn { --pad: var(--space-2); }
+.replay-choices .ui-btn { --pad: var(--space-4); }
 @media (max-width: 379px) {
   :is(.replay-choices, .replay-row) .ui-btn.is-l.is-display:not(.has-amount) { font-size: var(--text-17); }
 }
@@ -102,14 +109,13 @@
 }
 /* Eight stickers side by side need the whole width of a small phone. */
 .m-room.is-replay .m-dock-zone { padding: 0 max(var(--space-1), env(safe-area-inset-right, 0px)) 0 max(var(--space-1), env(safe-area-inset-left, 0px)); }
-.m-room.is-replay .replay-dock > :not(.replay-picks) { margin-inline: var(--space-2); }
+.m-room.is-replay .replay-dock > :not(.replay-picks) { margin-inline: var(--space-3); }
 
-/* In the column beside the table: narrow and tall. */
+/* In the column beside the table: tall, and wide enough for all five places of the hand in one row. */
+.hud-room.is-replay.is-column { --col-w: clamp(212px, 32vw, 236px); }
 .kyoto-col .replay-sentence { font-size: var(--text-15); }
 .kyoto-col .replay-sentence.is-question { font-size: var(--text-20); }
-.kyoto-col .replay-marks .ui-groove { display: grid; grid-template-columns: repeat(6, 1fr); }
-.kyoto-col .replay-marks .ui-cell { grid-column: span 2; }
-.kyoto-col .replay-marks .ui-cell:nth-child(n + 4) { grid-column: span 3; }
+.kyoto-col .replay-marks .ui-cell { padding-inline: 0; font-size: var(--text-13); font-stretch: var(--narrow); }
 .kyoto-col .replay-picks { grid-template-columns: repeat(4, 1fr); }
 .kyoto-col .replay-row { flex-wrap: wrap; min-height: 0; }
 .kyoto-col .replay-stickers { flex: 1 1 0; }
@@ -117,8 +123,7 @@
 .kyoto-col .replay-row [data-qa='replay-play'] { flex-basis: 100%; }
 .is-mobile-landscape .replay-dock .ui-btn.is-l { --lid: var(--col-lid); }
 .kyoto-col .replay-choices { grid-auto-flow: row; grid-auto-columns: minmax(0, 1fr); }
-/* The column is narrow: two words stand below each other. */
-.kyoto-col :is(.replay-row, .replay-choices) .ui-btn.is-l.is-display:not(.has-amount) { font-size: var(--text-17); line-height: var(--leading-title); text-align: center; text-wrap: balance; white-space: normal; }
+.kyoto-col :is(.replay-row, .replay-choices) .ui-btn.is-l.is-display:not(.has-amount) { font-size: var(--text-17); }
 
 @media (hover: hover) {
   .replay-picks button:hover { background: var(--wash); }

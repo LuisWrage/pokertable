@@ -141,7 +141,7 @@ export default function EveningRoom({ evening: e, onChange, navigate }: Props) {
   const ownWays = e.mine && (
     <>
       <Button kind="text" data-qa="evening-move" onClick={() => { setStart(toLocalInput(e.startMs)); setNote(null); setStep('move'); }}>Verschieben</Button>
-      <Button kind="text" data-qa="evening-call-off" aria-label="Absagen, für alle" onClick={() => { setNote(null); setStep('call-off'); }}>Absagen</Button>
+      <Button kind="text" data-qa="evening-call-off" onClick={() => { setNote(null); setStep('call-off'); }}>Abend absagen</Button>
     </>
   );
   let dock: ReactNode;
@@ -205,7 +205,7 @@ export default function EveningRoom({ evening: e, onChange, navigate }: Props) {
             </>
           ) : (
             <>
-              <Button size="l" data-qa="evening-calendar" href={`${__APP_SERVER__ ?? ''}/api/evenings/${e.id}/abend.ics`}>In den Kalender</Button>
+              <Button size="l" data-qa="evening-calendar" href={`${__APP_SERVER__ ?? ''}/api/evenings/${e.id}/abend.ics`} aria-label="In den Kalender eintragen">Kalender</Button>
               <Button kind="main" size="l" data-qa="evening-share" onClick={() => void share()}>Freunde einladen</Button>
             </>
           )}
