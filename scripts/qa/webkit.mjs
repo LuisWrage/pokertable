@@ -104,15 +104,15 @@ try {
   await b.shot(file('2-table-spectator'));
   check(a.out.length === 0, `spectator ${a.size}: nothing cut or covered (${a.seats} seats) ${a.out.join(' | ')}`);
   check(await b.clickText('[data-qa="casual-play"]', ''), '"Mitspielen" pressed');
-  const nameField = await b.wait(() => !!document.querySelector('.hud-modal input.hud-field'), 6000);
+  const nameField = await b.wait(() => !!document.querySelector('.hud-modal input'), 6000);
   if (nameField) {
-    const [input] = await b.find('.hud-modal input.hud-field');
+    const [input] = await b.find('.hud-modal input');
     await b.click(input);
     for (const ch of 'Webkit') { await b.type(input, ch); await b.sleep(40); }
     await b.sleep(300);
-    if (!(await b.js(() => (document.querySelector('.hud-modal input.hud-field')?.value ?? '').length > 0))) {
+    if (!(await b.js(() => (document.querySelector('.hud-modal input')?.value ?? '').length > 0))) {
       // Driver keys did not arrive: set the value the way React reads it.
-      await b.js(() => { const el = document.querySelector('.hud-modal input.hud-field'); Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(el, 'Webkit'); el.dispatchEvent(new Event('input', { bubbles: true })); return true; });
+      await b.js(() => { const el = document.querySelector('.hud-modal input'); Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(el, 'Webkit'); el.dispatchEvent(new Event('input', { bubbles: true })); return true; });
       await b.sleep(300);
     }
     await b.shot(file('3-join-dialog'));

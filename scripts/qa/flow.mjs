@@ -35,7 +35,7 @@ for (const [w, h] of sizes) {
   if (await quick.isVisible().catch(() => false)) await quick.tap();
   else await page.locator('.kyoto-empty').first().click();
   await page.waitForTimeout(500);
-  const name = page.locator('.hud-modal input.hud-field').first();
+  const name = page.locator('.hud-modal input').first();
   if (await name.isVisible().catch(() => false)) {
     await name.pressSequentially('LayoutTest');
     await settle(page, 200);

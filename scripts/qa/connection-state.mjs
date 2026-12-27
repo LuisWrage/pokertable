@@ -46,7 +46,7 @@ const scenes = {
     check(page.errors.filter((e) => !e.includes('WebSocket')).length === 0, `${id} no page errors ${page.errors.join(' | ')}`);
   },
 
-  /** The status line tells it in place of the turn, and nothing lies over the stools. */
+  /** A line at the action buttons tells it, and the status line no longer names a turn that may be over. */
   async 'lost connection'({ page, id, size }) {
     const room = await new MockRoom().init();
     await room.attach(page);
@@ -63,11 +63,12 @@ const scenes = {
     });
     room.pageConns.get(room.pageConnId).close({ code: 1012 });
     const line = async () => (await page.locator('[data-qa="turn-banner"]').allTextContents()).join('');
-    check(await until(async () => (await line()) === 'Verbinde neu …'), `${id} the status line says that the connection is gone (${await line()})`);
-    check((await page.locator('.hud-conn').count()) === 0, `${id} without a plate over the table`);
+    const lost = page.locator('[data-qa="connection-line"]');
+    check(await until(async () => /^Keine Verbindung/.test((await lost.allTextContents()).join(''))), `${id} a line says that the connection is gone (${(await lost.allTextContents()).join('')})`);
+    check(await until(async () => (await line()) === ''), `${id} the status line names no turn meanwhile (${await line()})`);
     await shot(page, `connection/${size.w}-lost`);
     away = false;
-    check(await until(async () => /am Zug/.test(await line()), 12_000), `${id} back at the table it names the turn again (${await line()})`);
+    check(await until(async () => /am Zug/.test(await line()) && (await lost.count()) === 0, 12_000), `${id} back at the table it names the turn again (${await line()})`);
   },
 
   /** A move made while the line is down arrives with the line: the last one, if there were two. */
@@ -89,7 +90,7 @@ const scenes = {
       void room.table.connect('again', {});
     });
     room.pageConns.get(room.pageConnId).close({ code: 1012 });
-    await until(async () => (await page.locator('[data-qa="turn-banner"]').allTextContents()).join('') === 'Verbinde neu …');
+    check(await until(async () => /Dein Zug geht raus/.test((await page.locator('[data-qa="connection-line"]').allTextContents()).join(''))), `${id} the line says that a move is kept`);
     await move.click();
     await settle(page, 1800);
     await page.getByRole('button', { name: 'Fold', exact: true }).first().click();
@@ -200,9 +201,9 @@ const scenes = {
     await room.seatHero(0);
     await room.start();
     let numbers = [];
-    const read = async () => (numbers = await page.locator('[data-qa="seat"] .tabular-nums').allTextContents()).some((n) => n.endsWith('s'));
+    const read = async () => (numbers = await page.locator('[data-qa="seat"] .tabular-nums').allTextContents()).includes('30');
     await until(read);
-    check(numbers.includes('30s'), `${id} the turn clock shows 30 seconds (${numbers.join(', ')})`);
+    check(numbers.includes('30'), `${id} the turn clock shows 30 seconds (${numbers.join(', ')})`);
   },
 
   /** An error while drawing is caught. */

@@ -46,7 +46,12 @@ for (const [w, h] of [[pw, ph], [lw, lh]]) {
   check(room.state().street === 'flop' && room.state().activeSeatIndex === 0, `landscape: flop, hero to act (${room.state().street})`);
   const m = await measure(page);
   check(m.problems.length === 0, `landscape flop scene measures clean${m.problems.length ? '\n     ' + m.problems.join('\n     ') : ''}`);
-  await page.locator('[data-qa="action-column"] [data-action="bet"]').tap();
+  // As on the upright phone: the first tap arms Bet, the second one sends it.
+  const bet = page.locator('[data-qa="action-column"] .kyoto-btn-raise');
+  await bet.tap();
+  await settle(page, 500);
+  check(acts(room).length === 1, `landscape: the first tap on Bet sends nothing (${acts(room)})`);
+  await bet.tap();
   await settle(page, 700);
   const a = acts(room);
   check(a.length === 2 && /^bet \d+$/.test(a[1]), `landscape Bet sends one bet (${a})`);
@@ -66,19 +71,20 @@ for (const [w, h] of [[pw, ph], [lw, lh]]) {
   await room.start();
   await room.runTo(0, defaultPolicy);
   await page.waitForTimeout(1200);
-  const secs = () => page.evaluate(() => document.querySelector('[data-qa="seat"].is-hero .kyoto-player-action-tag.tabular-nums')?.textContent ?? null);
+  const secs = () => page.evaluate(() => document.querySelector('[data-qa="seat"].is-hero .kyoto-seat-secs')?.textContent ?? null);
   const s1 = await secs();
   await shot(page, `flows/${pw}x${ph}-timer`);
   await page.waitForTimeout(2100);
   const s2 = await secs();
   check(!!s1 && !!s2 && parseInt(s2, 10) < parseInt(s1, 10), `portrait shows the remaining seconds and counts down (${s1} -> ${s2})`);
   const contrast = await page.evaluate(() => {
-    const el = document.querySelector('[data-qa="seat"].is-hero .kyoto-player-action-tag.tabular-nums');
+    const el = document.querySelector('[data-qa="seat"].is-hero .kyoto-seat-secs');
     if (!el) return null;
     const cs = getComputedStyle(el);
     return { color: cs.color, size: parseFloat(cs.fontSize) };
   });
-  check(!!contrast && contrast.size >= 10 && /255, 255, 255|244, 239, 230/.test(contrast.color), `seconds are white on the dark stool, ${contrast?.size}px (${contrast?.color})`);
+  const luma = (rgb) => rgb.match(/[\d.]+/g).slice(0, 3).reduce((sum, v, i) => sum + v * [0.2126, 0.7152, 0.0722][i], 0);
+  check(!!contrast && contrast.size >= 13 && luma(contrast.color) < 110, `seconds are dark or red on the ivory seat, ${contrast?.size}px (${contrast?.color})`);
   await page.waitForTimeout(4600);
   const me = room.state().seats[0];
   check(room.state().activeSeatIndex !== 0 || room.state().handId !== undefined, 'time is up: the server moved on');

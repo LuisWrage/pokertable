@@ -1,6 +1,6 @@
 /**
  * Rules of look that only a browser can answer, measured on the finished page: what is a box, what floats, which corner
- * is round, what stands on one edge, what a tap on the own seat does. (.claude/rules/kyoto-visual-lock.md)
+ * is round, what stands on one edge, what a tap on the own seat does. (DESIGN.md)
  *   node scripts/qa/look.mjs
  */
 import { launch, openPage, MockRoom, BASE, settle } from './harness.mjs';
@@ -44,8 +44,8 @@ const looks = (page, selectors) => page.evaluate((list) => Object.fromEntries(li
   }];
 })), selectors);
 
-/** Everything visible that breaks a rule for the whole screen: round corners on a panel or button, glass. */
-const strays = (page, root) => page.evaluate((selector) => [...document.querySelectorAll(`${selector} *`)].flatMap((el) => {
+/** Everything visible that breaks a rule for the whole screen: a corner outside the four sizes of DESIGN.md, glass. */
+const strays = (page, root) => page.evaluate(({ selector, CORNERS }) => [...document.querySelectorAll(`${selector} *`)].flatMap((el) => {
   const r = el.getBoundingClientRect();
   const cs = getComputedStyle(el);
   if (r.width < 24 || r.height < 16 || cs.visibility === 'hidden') return [];
@@ -55,10 +55,10 @@ const strays = (page, root) => page.evaluate((selector) => [...document.querySel
   const isCircle = cs.borderTopLeftRadius.endsWith('%') || radius * 2 >= Math.min(r.width, r.height) - 1;
   const isPicture = el.closest('[data-qa="lobby-stage"], .lc-exhibit, .kyoto-switch') !== null;
   return [
-    ...(painted && radius > 4 && !isCircle && !isPicture ? [`corner of ${radius}px on ${name}`] : []),
+    ...(painted && !CORNERS.includes(radius) && !isCircle && !isPicture ? [`corner of ${radius}px on ${name}`] : []),
     ...(cs.backdropFilter && cs.backdropFilter !== 'none' ? [`glass on ${name}`] : []),
   ];
-}), root);
+}), { selector: root, CORNERS: [0, 6, 10, 14, 20] });
 
 async function lobby(w, h) {
   const at = `lobby ${w}x${h}`;
@@ -83,7 +83,7 @@ async function lobby(w, h) {
   check(at, !l['.lc-tier'].box, 'a stake is a plain line, not a box');
   check(at, l['.lc-tier.is-active::before'][w > 767 ? 'cssWidth' : 'cssHeight'] === '2px', 'the chosen stake carries a 2px stroke');
   check(at, l['.lc-tier.is-locked'], 'locked stakes stay in the list');
-  check(at, /IBM Plex Mono/.test(l['.lc-qty .lc-num'].font) && /DM Sans/.test(l['.lc-qty-unit'].font), 'number in mono, unit in DM Sans');
+  check(at, [l['.lc-qty .lc-num'], l['.lc-qty-unit']].every((part) => /Instrument|Hepta/.test(part.font)), 'number and unit in the two typefaces of the house');
   check(at, l['.lc-qty'].gap === '4px', 'number and unit stand 4px apart');
   check(at, l['.lc-cta'].height >= 44, `the main button is at least 44px high, not ${l['.lc-cta'].height}`);
   if (w > 900) check(at, l['.lc-cta'].width <= l['.lc-dock--competitive'].width / 3, 'the main button is not as wide as the menu');
