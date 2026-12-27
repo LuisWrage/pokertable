@@ -39,10 +39,10 @@ const STAGGER_S = 0.09;
 const REST_TILT = [-4, 5] as const;
 
 const SHADOW = {
-  // tight contact at the seat -> far, soft floating shadow -> two-stage contact on the felt
-  start: '0 0.3cqw 0.5cqw rgba(4, 8, 14, 0.5), 0 0.06cqw 0.12cqw rgba(4, 8, 14, 0.6)',
-  mid: '0 1.7cqw 2.4cqw rgba(4, 8, 14, 0.36), 0 0.6cqw 0.9cqw rgba(4, 8, 14, 0.26)',
-  land: '0 0.42cqw 0.8cqw rgba(4, 8, 14, 0.58), 0 0.07cqw 0.14cqw rgba(4, 8, 14, 0.8)',
+  // none at the seat -> far and soft in the air -> none on the felt, there the card has its hard edge (cards.css)
+  start: '0 0.2cqw 0.3cqw rgba(7, 28, 27, 0)',
+  mid: '0 1.5cqw 2.2cqw rgba(7, 28, 27, 0.42)',
+  land: '0 0.2cqw 0.3cqw rgba(7, 28, 27, 0)',
 };
 
 /**

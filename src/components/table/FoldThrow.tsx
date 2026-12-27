@@ -12,7 +12,6 @@ import {
   HERO_FOLD,
   HERO_FOLD_LAND_SCALE,
   HERO_FOLD_SWEEP_SCALE,
-  OPP_FOLD,
   REDUCED_FOLD,
   heroCardThrow,
   heroFoldTotal,
@@ -121,7 +120,7 @@ export function HeroFoldThrow({ cards, release, toCentre, onDone }: HeroProps) {
                       <motion.div
                         className="kyoto-fold-shadow"
                         initial={{ boxShadow: FOLD_SHADOW.rest }}
-                        animate={reduce ? { boxShadow: FOLD_SHADOW.rest } : { boxShadow: [FOLD_SHADOW.rest, FOLD_SHADOW.peak, FOLD_SHADOW.flat, FOLD_SHADOW.flat] }}
+                        animate={reduce ? { boxShadow: FOLD_SHADOW.rest } : { boxShadow: [FOLD_SHADOW.rest, FOLD_SHADOW.peak, FOLD_SHADOW.rest, FOLD_SHADOW.rest] }}
                         transition={
                           reduce
                             ? { duration: 0 }
@@ -190,12 +189,6 @@ export function OppFoldMuck({ toCentre, tilt, onDone }: OppProps) {
             }
             transition={t}
           >
-            <motion.div
-              className="kyoto-fold-shadow"
-              initial={{ boxShadow: FOLD_SHADOW.rest }}
-              animate={{ boxShadow: reduce ? FOLD_SHADOW.rest : FOLD_SHADOW.flat }}
-              transition={{ duration: reduce ? 0 : OPP_FOLD.glide, ease: FOLD_EASE }}
-            />
             <MiniBack />
           </motion.div>
         );

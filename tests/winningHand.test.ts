@@ -33,8 +33,11 @@ describe('the hand somebody else wins with', () => {
       expect(lookFor(info, 'TS')).toBe('dim');
     }
   });
-  it('is not marked when the viewer wins or shares the pot', () => {
-    expect(computeShowdown(decided([['AH', '3H'], ['KD', 'QC']], [0]), 0).opponent).toBeUndefined();
+  it('is not marked when the viewer wins or shares the pot: then the own hand is named and framed', () => {
+    const won = computeShowdown(decided([['AH', '3H'], ['KD', 'QC']], [0]), 0);
+    expect(won.opponent).toBeUndefined();
+    expect(won.own?.hand).toBe('Flush');
+    expect([lookFor(won, 'AH'), lookFor(won, 'QC')]).toEqual(['lit', 'dim']);
     expect(computeShowdown(decided([['AS', 'KD'], ['AC', 'KS']], [0, 1]), 0).opponent).toBeUndefined();
   });
   it('is not marked before the result of this very hand is shown', () => {

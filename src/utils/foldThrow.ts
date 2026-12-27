@@ -111,10 +111,9 @@ function towardCentre(toCentre: Pt): Pt {
 /* ------------------------------------- shadows (2.5D height) ----------------------------------- */
 
 export const FOLD_SHADOW = {
-  rest: '0 5px 12px rgba(0, 0, 0, 0.46)',
-  peak: '0 16px 24px rgba(0, 0, 0, 0.36)',
-  flat: '0 2px 5px rgba(0, 0, 0, 0.52)',
-  gone: '0 2px 5px rgba(0, 0, 0, 0)',
+  /** On the cloth a card has only its hard edge (cards.css). */
+  rest: '0 2px 4px rgba(7, 28, 27, 0)',
+  peak: '0 16px 24px rgba(7, 28, 27, 0.42)',
 } as const;
 
 /* ---------------------------------------- keyframes -------------------------------------------- */
@@ -178,7 +177,7 @@ export function heroCardThrow(index: 0 | 1, release: Pt | null, toCentre: Pt): H
     rotate: [0, land.rotate * 0.6, land.rotate, land.rotate, land.rotate, land.rotate + Math.sign(land.rotate) * 2],
     scale: [1, 1.06, HERO_FOLD_LAND_SCALE + 0.01, HERO_FOLD_LAND_SCALE, HERO_FOLD_LAND_SCALE, HERO_FOLD_SWEEP_SCALE],
     opacity: [1, 1, 1, 1, 1, 0],
-    boxShadow: [FOLD_SHADOW.rest, FOLD_SHADOW.peak, FOLD_SHADOW.flat, FOLD_SHADOW.flat, FOLD_SHADOW.flat, FOLD_SHADOW.gone],
+    boxShadow: [FOLD_SHADOW.rest, FOLD_SHADOW.peak, FOLD_SHADOW.rest, FOLD_SHADOW.rest, FOLD_SHADOW.rest, FOLD_SHADOW.rest],
     flip: { duration: F.flip, rotateY: [0, 180], rotateX: [0, 16, 0], times: [0, 0.5, 1] },
   };
 }

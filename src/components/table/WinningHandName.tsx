@@ -36,12 +36,13 @@ const PLATE_H = 1.55;
 const TIGHT = 0.82;
 const SHORT: Record<string, string> = { 'Straight Flush': 'Str. Flush', 'High Card': 'Hohe Karte' };
 
-/** An opponent takes the pot: what they won with stands above the cards framed in red ("Flush"). */
+/** What the pot was won with ("Flush"), above the cards of that hand: red for an opponent's, green for the own one. */
 export default function WinningHandName({ handId, board, showdown, stageW, size, geom, cloth, cards, chips }: Props) {
   const reduce = useReducedMotion();
-  const hand = showdown.opponent?.hand;
+  const won = showdown.opponent ?? showdown.own;
+  const hand = won?.hand;
   const px = 100 / stageW;
-  const framed = board.map((code, i) => (showdown.opponent?.cards.has(code) ? i : -1)).filter((i) => i >= 0);
+  const framed = board.map((code, i) => (won?.cards.has(code) ? i : -1)).filter((i) => i >= 0);
   const middle = framed.length ? framed.reduce((sum, i) => sum + i, 0) / framed.length : 2;
   const cardH = geom.cardW * CARD_RATIO;
   const plate = (text: string, type: number) => ({
@@ -77,7 +78,7 @@ export default function WinningHandName({ handId, board, showdown, stageW, size,
           transition={{ duration: 0.3, delay: 0.12, ease: [0.22, 1, 0.36, 1] }}
           aria-hidden
         >
-          <span className="kyoto-hand-name" data-qa="winning-hand" style={{ fontSize: `${name.type}px` }}>{name.text}</span>
+          <span className={`kyoto-hand-name${showdown.opponent ? '' : ' is-own'}`} data-qa="winning-hand" style={{ fontSize: `${name.type}px` }}>{name.text}</span>
         </motion.div>
       )}
     </AnimatePresence>

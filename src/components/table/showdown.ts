@@ -6,6 +6,8 @@ import type { CardLook } from './PtCard';
 export interface ShowdownInfo {
   active: boolean;
   lit: ReadonlySet<CardCode>;
+  /** The own hand has won: its cards and its name in the engine's words. */
+  own?: { cards: ReadonlySet<CardCode>; hand: string };
   /** Opponents took the pot: the cards of their hand (red) and its name in the engine's words. */
   opponent?: { cards: ReadonlySet<CardCode>; hand: string };
   /** Beside `opponent`: the own beaten hand, or for whoever is not in the hand the winners of the other pots (white). */
@@ -69,26 +71,27 @@ export function computeShowdown(state: PublicTableState, heroSeatIndex: number |
   }
   if (lit.size === 0) return NONE;
 
-  const heroId = heroSeatIndex !== null ? state.seats[heroSeatIndex]?.playerId : undefined;
-  if (winners.some((w) => w.playerId === heroId)) return { active: true, lit };
-
-  // Opponents won. The biggest share comes first in the log; whoever holds an equal hand won with it too.
   const handOf = (playerId: string | undefined) => {
     const seat = state.seats.find((s) => s !== null && s.playerId === playerId);
     const hole = seat && seat.status !== 'folded' ? seat.holeCards?.filter(Boolean) ?? [] : [];
     const made = hole.length >= 2 ? getHeroHandHighlight(hole, board) : null;
     return made ? { ...made, score: evaluateHand([...hole, ...board]).score } : null;
   };
+  const cardsOf = (list: Array<{ highlightedCards: CardCode[] }>) => new Set(list.flatMap((h) => h.highlightedCards));
+
+  const heroId = heroSeatIndex !== null ? state.seats[heroSeatIndex]?.playerId : undefined;
+  const mine = handOf(heroId);
+  if (winners.some((w) => w.playerId === heroId)) return { active: true, lit, own: mine ? { cards: cardsOf([mine]), hand: mine.label } : undefined };
+
+  // Opponents won. The biggest share comes first in the log; whoever holds an equal hand won with it too.
   const hands = winners.map((w) => handOf(w.playerId)).filter((h) => h !== null);
   const top = hands[0];
   if (!top) return { active: true, lit };
-  const cardsOf = (list: typeof hands) => new Set(list.flatMap((h) => h.highlightedCards));
-  const own = handOf(heroId);
   return {
     active: true,
     lit,
     opponent: { cards: cardsOf(hands.filter((h) => h.score === top.score)), hand: top.label },
-    other: cardsOf(own ? [own] : hands.filter((h) => h.score !== top.score)),
+    other: cardsOf(mine ? [mine] : hands.filter((h) => h.score !== top.score)),
   };
 }
 

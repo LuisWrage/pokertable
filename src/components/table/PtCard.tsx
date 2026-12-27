@@ -9,9 +9,9 @@ import { germanCardName } from '../hud/handReadoutText';
 import { useHandHighlightMark } from './handHighlightContext';
 
 /**
- * - `lit` / `dim`: showdown winners' five vs the rest (dim = filter only, never opacity)
+ * - `lit` / `dim`: the own hand has won, its cards (green, raised) and the rest (dim = filter only, never opacity)
  * - `sd-hero` / `sd-opp` / `sd-both`: an opponent won the showdown: the winner's hand (red, raised), the beaten own
- *   hand (white, lies flat), cards in both hands (white + red double frame, raised)
+ *   hand (ivory, lies flat), cards in both hands (red + ivory double frame, raised)
  */
 export type CardLook = 'normal' | 'lit' | 'dim' | 'sd-hero' | 'sd-opp' | 'sd-both';
 

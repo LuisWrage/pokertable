@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  FOLD_SHADOW,
   HERO_FOLD,
   HERO_FOLD_LAND_SCALE,
   HERO_FOLD_RISE_CQW,
@@ -106,10 +107,10 @@ describe('hero throw choreography', () => {
     expect(a.opacity.at(-1)).toBe(0);
   });
 
-  it('casts a high soft shadow at the peak and a tight flat one on touch-down', () => {
+  it('casts a high soft shadow at the peak and none once it lies', () => {
     const p = heroCardThrow(0, null, TO_CENTRE);
-    expect(p.boxShadow[1]).toBe('0 16px 24px rgba(0, 0, 0, 0.36)');
-    expect(p.boxShadow[2]).toBe('0 2px 5px rgba(0, 0, 0, 0.52)');
+    expect(p.boxShadow[1]).toBe(FOLD_SHADOW.peak);
+    expect(p.boxShadow[2]).toBe(FOLD_SHADOW.rest);
   });
 
   it('totals flight + rest + sweep (+ stagger); reduced motion is a short turn and fade', () => {
