@@ -1,19 +1,9 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 140 196" fill="none">
-  <defs>
-    <linearGradient id="k_washi_KH" x1="0" y1="0" x2="140" y2="196" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="#F2ECE0"/>
-      <stop offset="55%" stop-color="#EAE2D3"/>
-      <stop offset="100%" stop-color="#E1D6C4"/>
-    </linearGradient>
-    <linearGradient id="k_ink_KH" x1="0" y1="0" x2="0" y2="196" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="#BC4130"/>
-      <stop offset="100%" stop-color="#962E20"/>
-    </linearGradient>
-  </defs>
-  <rect x="1" y="1" width="138" height="194" rx="8" fill="url(#k_washi_KH)" stroke="#C9BFA9" stroke-width="1.5"/>
-  <rect x="2.5" y="2.5" width="135" height="191" rx="6.8" fill="none" stroke="#FAF6EE" stroke-opacity="0.55" stroke-width="1"/>
-  <rect x="7" y="7" width="126" height="182" rx="4.5" fill="none" stroke="#B7AC97" stroke-opacity="0.32" stroke-width="0.9"/>
-  <path d="M18.00 19.96 L26.27 19.96 L26.27 31.67 L38.19 19.96 L47.80 19.96 L32.35 35.15 L49.38 52.04 L39.03 52.04 L26.27 39.40 L26.27 52.04 L18.00 52.04 L18.00 19.96 Z" fill="url(#k_ink_KH)"/>
-  <g transform="translate(88, 17) scale(0.35)"><path d="M50 89 C48 87 13 61 13 37 C13 22 23 12 36 12 C43 12 48 16 50 23 C52 16 57 12 64 12 C77 12 87 22 87 37 C87 61 52 87 50 89 Z" fill="url(#k_ink_KH)"/></g>
-  <g transform="translate(29, 86) scale(0.82)"><path d="M50 89 C48 87 13 61 13 37 C13 22 23 12 36 12 C43 12 48 16 50 23 C52 16 57 12 64 12 C77 12 87 22 87 37 C87 61 52 87 50 89 Z" fill="url(#k_ink_KH)"/></g>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 140 196">
+  <defs><linearGradient id="p" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#FDF9EE"/><stop offset="1" stop-color="#F8F0DD"/></linearGradient></defs>
+  <rect x="0.8" y="0.8" width="138.4" height="194.4" rx="8.2" fill="url(#p)" stroke="#CFC2A2" stroke-width="1.6"/>
+  <g fill="#D23B26">
+    <path d="M11 23.4V13.4H35.5V23.4H29.2V58H35.5V68H11V58H17.3V23.4ZM46 34.2 66.9 58H73.1V68H41.2V58H52.1L37.2 40.4ZM23.5 45.1 49.3 23.4H40.4V13.4H70.4V23.4H64.4L27.6 52.8Z"/>
+    <path transform="translate(91 13) scale(0.38)" d="M50 89C48 87 13 61 13 37C13 22 23 12 36 12C43 12 48 16 50 23C52 16 57 12 64 12C77 12 87 22 87 37C87 61 52 87 50 89Z"/>
+    <path transform="translate(26 87) scale(0.88)" d="M50 89C48 87 13 61 13 37C13 22 23 12 36 12C43 12 48 16 50 23C52 16 57 12 64 12C77 12 87 22 87 37C87 61 52 87 50 89Z"/>
+  </g>
 </svg>

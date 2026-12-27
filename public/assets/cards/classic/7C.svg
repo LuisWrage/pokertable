@@ -1,19 +1,9 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 140 196" fill="none">
-  <defs>
-    <linearGradient id="k_washi_7C" x1="0" y1="0" x2="140" y2="196" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="#F2ECE0"/>
-      <stop offset="55%" stop-color="#EAE2D3"/>
-      <stop offset="100%" stop-color="#E1D6C4"/>
-    </linearGradient>
-    <linearGradient id="k_ink_7C" x1="0" y1="0" x2="0" y2="196" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="#1D2128"/>
-      <stop offset="100%" stop-color="#12151A"/>
-    </linearGradient>
-  </defs>
-  <rect x="1" y="1" width="138" height="194" rx="8" fill="url(#k_washi_7C)" stroke="#C9BFA9" stroke-width="1.5"/>
-  <rect x="2.5" y="2.5" width="135" height="191" rx="6.8" fill="none" stroke="#FAF6EE" stroke-opacity="0.55" stroke-width="1"/>
-  <rect x="7" y="7" width="126" height="182" rx="4.5" fill="none" stroke="#B7AC97" stroke-opacity="0.32" stroke-width="0.9"/>
-  <path d="M18.00 19.96 L42.17 19.96 L42.17 24.62 L29.67 52.04 L21.61 52.04 L33.45 26.04 L18.00 26.04 L18.00 19.96 Z" fill="url(#k_ink_7C)"/>
-  <g transform="translate(88, 17) scale(0.35)"><path d="M50 11 C39 11 31 19 31 30 C31 36 34 42 38 45 C35 44 32 43 29 43 C19 43 11 51 11 61 C11 71 19 79 30 79 C38 79 44 74 47 68 C46 79 42 88 34 92 L66 92 C58 88 54 79 53 68 C56 74 62 79 70 79 C81 79 89 71 89 61 C89 51 81 43 71 43 C68 43 65 44 62 45 C66 42 69 36 69 30 C69 19 61 11 50 11 Z" fill="url(#k_ink_7C)"/></g>
-  <g transform="translate(29, 86) scale(0.82)"><path d="M50 11 C39 11 31 19 31 30 C31 36 34 42 38 45 C35 44 32 43 29 43 C19 43 11 51 11 61 C11 71 19 79 30 79 C38 79 44 74 47 68 C46 79 42 88 34 92 L66 92 C58 88 54 79 53 68 C56 74 62 79 70 79 C81 79 89 71 89 61 C89 51 81 43 71 43 C68 43 65 44 62 45 C66 42 69 36 69 30 C69 19 61 11 50 11 Z" fill="url(#k_ink_7C)"/></g>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 140 196">
+  <defs><linearGradient id="p" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#FDF9EE"/><stop offset="1" stop-color="#F8F0DD"/></linearGradient></defs>
+  <rect x="0.8" y="0.8" width="138.4" height="194.4" rx="8.2" fill="url(#p)" stroke="#CFC2A2" stroke-width="1.6"/>
+  <g fill="#1C2348">
+    <path d="M58.5 13.4 35.4 68H21.9L44.7 16.9L46.9 13.4ZM23.2 22Q23.4 17.5 24.9 15.2Q26.3 13 29.3 13Q30.7 13 32 13.3Q33.3 13.7 34.6 14.1Q35.9 14.6 37.3 15Q38.8 15.3 40.4 15.3Q42.1 15.3 44 14.8Q45.9 14.4 46.9 13.4L43 23.3L41.8 22.7Q40.6 24.1 39.1 24.8Q37.7 25.5 36 25.5Q34.8 25.5 33.6 25.2Q32.4 25 31.4 24.6Q30.3 24.3 29.3 24Q28.2 23.7 27.3 23.7Q25.3 23.7 24.1 25Q22.9 26.4 22.9 29L20.7 22ZM22.9 13.4V33.6H11V13.4Z"/>
+    <path transform="translate(91 13) scale(0.38)" d="M50 11C39 11 31 19 31 30C31 36 34 42 38 45C35 44 32 43 29 43C19 43 11 51 11 61C11 71 19 79 30 79C38 79 44 74 47 68C46 79 42 88 34 92L66 92C58 88 54 79 53 68C56 74 62 79 70 79C81 79 89 71 89 61C89 51 81 43 71 43C68 43 65 44 62 45C66 42 69 36 69 30C69 19 61 11 50 11Z"/>
+    <path transform="translate(26 87) scale(0.88)" d="M50 11C39 11 31 19 31 30C31 36 34 42 38 45C35 44 32 43 29 43C19 43 11 51 11 61C11 71 19 79 30 79C38 79 44 74 47 68C46 79 42 88 34 92L66 92C58 88 54 79 53 68C56 74 62 79 70 79C81 79 89 71 89 61C89 51 81 43 71 43C68 43 65 44 62 45C66 42 69 36 69 30C69 19 61 11 50 11Z"/>
+  </g>
 </svg>
