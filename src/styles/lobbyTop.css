@@ -11,13 +11,13 @@
   padding: calc(var(--space-3) + env(safe-area-inset-top, 0px)) max(var(--page-x), env(safe-area-inset-right, 0px)) 0 max(var(--page-x), env(safe-area-inset-left, 0px));
 }
 .lc-top {
-  --mark: 40px;
+  --mark: 32px;
   display: grid;
   grid-template: 'brand status' auto 'nav nav' auto / auto minmax(0, 1fr);
   align-items: center;
   gap: var(--space-3);
 }
-.lc-brand { grid-area: brand; display: flex; align-items: center; gap: var(--space-3); }
+.lc-brand { grid-area: brand; display: flex; align-items: center; gap: var(--space-2); }
 .lc-brand-mark { display: block; flex: none; width: var(--mark); height: var(--mark); }
 .lc-brand-name { display: none; color: var(--text); font-family: var(--font-display); font-size: var(--text-20); font-weight: var(--weight-display); line-height: var(--leading-flat); letter-spacing: var(--tracking-display); white-space: nowrap; }
 .lc-nav { grid-area: nav; min-width: 0; }
@@ -107,6 +107,7 @@
   .lc-identity-rank { display: block; }
 }
 @container lobby-top (min-width: 640px) {
+  .lc-top { --mark: 36px; }
   .lc-top-friends .ui-btn-lid { width: auto; padding: 0 var(--pad); gap: var(--space-2); }
   .lc-top-friends .ui-btn-label > .lc-top-friends-word,
   .lc-top-friends .ui-btn-label > .lc-top-friends-count { display: inline; }
@@ -121,7 +122,7 @@
   .lc-status .lc-identity { max-width: 190px; }
   .lc-brand-name { display: none; }
 }
-@container lobby-top (min-width: 1240px) {
+@container lobby-top (min-width: 1140px) {
   .lc-brand-name { display: block; }
   .lc-top { column-gap: var(--space-6); }
 }
