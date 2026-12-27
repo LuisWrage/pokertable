@@ -25,7 +25,7 @@
 /* What opens above the buttons. It ends where the time bar begins; the table makes room for its height (useStageLift). */
 .m-dock-over { position: absolute; left: 0; right: 0; bottom: calc(100% - var(--time-h)); display: grid; justify-items: end; pointer-events: none; }
 .m-dock-over > * { pointer-events: auto; }
-.m-dock-over .more-time { --pad: var(--space-2); position: static; margin-bottom: calc(var(--time-h) + var(--space-2)); }
+.m-dock-over .more-time { --pad: var(--space-2); position: relative; inset: auto; margin-bottom: calc(var(--time-h) + var(--space-2)); }
 .m-dock-over:has(.m-raise) .more-time { margin-bottom: var(--space-2); }
 .m-raise-slot { width: 100%; }
 .m-raise { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: var(--space-2) var(--space-3); width: 100%; padding-bottom: calc(var(--time-h) + var(--space-2)); }
