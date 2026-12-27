@@ -10,9 +10,10 @@ import { CALL_QUESTION, callTip } from '../../replay/callTip';
 import { useDialog } from '../../hooks/useDialog';
 import { useReducedMotion } from '../../hooks/useReducedMotion';
 import type { LostCall } from '../../../shared/replay/lostCall';
-import type { PublicSeatState, PublicTableState } from '../../../shared/types/protocol';
+import type { CardCode, PublicSeatState, PublicTableState } from '../../../shared/types/protocol';
 import type { TableLayoutMode } from '../../utils/actionSession';
 import SuitColorChoice from '../common/SuitColorChoice';
+import { germanCardName } from '../hud/handReadoutText';
 import Button from '../ui/Button';
 import Note from './Note';
 
@@ -93,9 +94,18 @@ function sceneForLesson(lesson: Lesson, screen: Screen): Scene {
   }
 }
 
-function sceneForQuestion(topic: Topic | null, screen: Screen): Scene {
+/** These cards, wherever they lie open on the table: a card is found by its name. */
+function onTable(codes: CardCode[]): Box[] {
+  const names = new Set(codes.map(germanCardName));
+  return [...document.querySelectorAll<HTMLImageElement>('.kyoto-pcard img[alt]')]
+    .filter((face) => names.has(face.alt) && (face.checkVisibility?.({ opacityProperty: true, visibilityProperty: true }) ?? true))
+    .map((face) => restingBox(face.closest('.kyoto-pcard')!));
+}
+
+/** `meant`: the cards he speaks about. */
+function sceneForQuestion(topic: Topic | null, screen: Screen, meant: Box[]): Scene {
   const thing = topic && findThing(topic);
-  if (!thing) return { stand: standInFront(screen, 'ask'), dim: 0.42, soft: screen.cards ? [screen.cards] : [], buttons: actionButtons() };
+  if (!thing) return { stand: standInFront(screen, 'ask'), dim: 0.42, soft: meant, buttons: actionButtons() };
   const boxes = thing.elements.map(restingBox);
   if (thing.button && screen.layout !== 'desktop') return { stand: standAtButton(screen, boxes[0]), dim: 0.5, soft: [], buttons: thing.elements };
   if (thing.button) return { stand: screen.dock ? standAtButton(screen, boxes[0]) : standInFront(screen, 'right'), dim: 0.5, soft: [], buttons: thing.elements };
@@ -150,7 +160,7 @@ export default function Croupier({ state, me, fmt, layout, intro, ranked, away, 
     window.addEventListener('resize', onResize);
     return () => window.removeEventListener('resize', onResize);
   }, []);
-  const subject = asking ? `ask:${topic ? JSON.stringify(topic) : ''}` : lesson ? `${lesson.id}:${lesson.since}` : 'rest';
+  const subject = asking ? `ask:${topic ? JSON.stringify(topic) : tip ? 'tip' : ''}` : lesson ? `${lesson.id}:${lesson.since}` : 'rest';
   const shownSubject = useRef('');
   const arrange = useEffectEvent(() => {
     const s = stage.current;
@@ -174,7 +184,9 @@ export default function Croupier({ state, me, fmt, layout, intro, ranked, away, 
       shownSubject.current = subject;
       return;
     }
-    const scene = asking ? sceneForQuestion(topic, screen) : sceneForLesson(lesson!, screen);
+    // Before the river he counts against the cards that were shown, on the river against every hand.
+    const told = tip && lostCall && [...lostCall.hole, ...(lostCall.board.length < 5 ? lostCall.others.flatMap((o) => o.hole) : [])];
+    const scene = asking ? sceneForQuestion(topic, screen, told ? onTable(told) : screen.cards ? [screen.cards] : []) : sceneForLesson(lesson!, screen);
     // The table moves first; the next pass works with the room it leaves.
     // A note high above the own stool needs none.
     const needsRoom = layout === 'portrait' && !scene.stand.behind && scene.stand.note?.from !== 'below';

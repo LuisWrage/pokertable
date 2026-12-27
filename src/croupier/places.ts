@@ -55,8 +55,12 @@ const EDGE = 12;
 const NARROW = 230;
 const TALLEST_NOTE = 149;
 
-/** Desktop: the bar with the own buttons reaches so far up from the lower edge (.kyoto-action-dock, CONSOLE in utils/tableLayoutMode.ts), with a hair of air. */
-const BAR_TOP = 138;
+/**
+ * Desktop: so far up from the lower edge reaches the bar with the own buttons, with a hair of air. It is worked out and not
+ * measured, because he keeps his place while the bar is away. In a narrow window its quick sizes take a line of their
+ * own (.kyoto-action-dock, CONSOLE in utils/tableLayoutMode.ts).
+ */
+const barTop = (width: number): number => (width * 0.43 < 540 ? 182 : 138);
 /** Before the own turn two switches stand in the last line of the bar (.kyoto-pre). */
 const SWITCH_TOP = 82;
 /** Desktop: the note lies over the bar, right of him while there is room. Left of him are the own cards. */
@@ -187,7 +191,7 @@ export function standWithQuestion(screen: Screen, pose: Pose): Stand {
 /** Small beside the own seat, waiting to be asked. */
 export function standAtRest(screen: Screen): Stand {
   const tall = tallOn(screen) * 0.62;
-  const y = screen.layout === 'desktop' ? Math.min(floorOf(screen), screen.height - BAR_TOP) : floorOf(screen) - (screen.layout === 'portrait' ? 6 : 0);
+  const y = screen.layout === 'desktop' ? Math.min(floorOf(screen), screen.height - barTop(screen.width)) : floorOf(screen) - (screen.layout === 'portrait' ? 6 : 0);
   if (screen.layout === 'desktop' && screen.stool) return { x: beyondStool(screen.stool, screen.menu) + tall * 0.52, y, tall, behind: false, pose: 'rest', note: null };
   const right = screen.layout === 'portrait' ? screen.width : screen.dock?.left ?? screen.width;
   return { x: right - tall * 0.68, y, tall, behind: false, pose: 'rest', note: null };

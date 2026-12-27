@@ -24,6 +24,10 @@ const SCREENS: Record<string, { screen: Screen; buttons: Box[] }> = {
     screen: { layout: 'column', width: 1024, height: 768, dock: box(830, 380, 194, 388), cards: box(300, 452, 106, 72), stool: box(378, 536, 72, 72) },
     buttons: [box(840, 586, 164, 48), box(840, 642, 164, 48), box(840, 698, 164, 48)],
   },
+  'narrow desktop, the bar in two lines': {
+    screen: { layout: 'desktop', width: 1100, height: 800, dock: box(605, 620, 473, 160), cards: box(383, 477, 157, 107), stool: box(509, 588, 81, 81) },
+    buttons: [box(605, 722, 152, 58), box(765, 722, 152, 58), box(926, 722, 152, 58)],
+  },
   'desktop 1280 x 720': {
     screen: { layout: 'desktop', width: 1280, height: 720, dock: box(708, 586, 550, 114), cards: box(479, 456, 150, 102), stool: box(593, 575, 95, 95) },
     buttons: [box(708, 642, 178, 58), box(894, 642, 178, 58), box(1080, 642, 178, 58)],
