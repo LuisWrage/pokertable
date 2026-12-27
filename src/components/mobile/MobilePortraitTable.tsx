@@ -35,7 +35,6 @@ import { useTableArt } from '../../hooks/useTableArt';
 import type { ThreeCardHand } from '../../hooks/useThreeCardHand';
 import { betSeed, buildStackPile, pileColumns, tableChips } from '../../utils/chipBreakdown';
 import { heroHandOf, heroMuckLanded, keepOnlyHeroHand, markHeroMuckLanded } from '../../utils/heroMuck';
-import { pauseNotice } from '../../utils/pauseNotice';
 import { boxAt } from '../../utils/handNamePlace';
 import { numberEm, potWord } from '../../utils/potLine';
 import type { SentSticker } from '../../utils/stickerRow';
@@ -229,7 +228,6 @@ export default function MobilePortraitTable({
     };
   }, [g]);
   const canDragFold = !!betDraft?.opts.isMyTurn && live && !state.isPaused;
-  const pause = pauseNotice(state);
 
   const t = g.table;
   const seated = state.seats.flatMap((s) => (s ? [{ s, slot: slotOf(s.seatIndex) }] : [])).filter((x) => !!x.slot);
@@ -316,13 +314,6 @@ export default function MobilePortraitTable({
             )}
           </AnimatePresence>
         </div>
-
-        {/* The host's break has its sign in the status line; only a halt that needs attention lies on the cloth. */}
-        {pause?.alert && (
-          <div className="pt-at kyoto-z-pause" style={cssAt({ x: 50, y: g.pot.y + 4 })}>
-            <div className="m-pause" role="alert">{pause.text}</div>
-          </div>
-        )}
 
         {Array.from({ length: n }, (_, seatIndex) => {
           const slot = slotOf(seatIndex);

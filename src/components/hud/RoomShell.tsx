@@ -49,6 +49,7 @@ import QrWindow from './QrWindow';
 import WaitingNote from './WaitingNote';
 import WatchControls, { WatchNote } from './WatchControls';
 import ConnectionLine from './ConnectionLine';
+import PauseSign from './PauseSign';
 import { toggleFullscreen, useMobileLayout, useTableLayoutMode } from '../../hooks/useMobileLayout';
 import MobileActionDock from '../mobile/MobileActionDock';
 import MobilePortraitTable from '../mobile/MobilePortraitTable';
@@ -59,6 +60,7 @@ import QuickSeat from '../mobile/QuickSeat';
 import { pickQuickSeat } from '../mobile/pickQuickSeat';
 import Button from '../ui/Button';
 import { KyotoSwitchRow } from '../ui/KyotoSwitch';
+import { pauseNotice } from '../../utils/pauseNotice';
 import { cardRevealMenuInput, revealTablePhase, shouldShowCardRevealMenu } from '../../utils/cardRevealMenu';
 import { getTier } from '../../../shared/competitive/tiers';
 import { useReducedMotion } from '../../hooks/useReducedMotion';
@@ -491,6 +493,7 @@ export default function RoomShell({ roomCode, inviteKey, navigate }: Props) {
   );
 
   if (mobilePortrait) {
+    const halt = pauseNotice(state);
     // In big blinds the line reads "0,5 / 1 BB": the unit always belongs to the numbers in front of it.
     const inBB = (v: number) => (v / Math.max(1, bigBlind)).toLocaleString('de-DE', { maximumFractionDigits: 2 });
     const blindsOf = showBB ? inBB : fmtInt;
@@ -549,7 +552,7 @@ export default function RoomShell({ roomCode, inviteKey, navigate }: Props) {
         </main>
 
         <footer className="m-dock-zone">
-          {connectionLine}
+          {connectionLine || (halt?.alert && <PauseSign dock alert text={halt.text} />)}
           <AnimatePresence custom={stickers.sent?.id ?? null}>
             {stickersOpen && me && <MobileStickerRow key="stickers" ref={stickerRow} cooling={stickers.cooling} onPick={stickers.pickFromRow} onLand={stickers.landed} />}
           </AnimatePresence>

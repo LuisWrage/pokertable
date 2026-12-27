@@ -30,7 +30,7 @@ export default function MobileTopHud({
   onRanking, onMenu, status, hideInvite = false, challengeSteps = null,
 }: Props) {
   const pause = state && pauseNotice(state);
-  // A halt that needs attention takes a whole sentence: it lies on the cloth (MobilePortraitTable).
+  // A halt that needs attention takes a whole sentence: it stands in the dock (RoomShell).
   const speaks = pause ? !pause.alert : !!state && (state.street !== 'waiting' || !!state.dealChoice);
   return (
     <header className="m-hud" data-qa="mobile-hud">

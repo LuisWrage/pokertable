@@ -14,7 +14,7 @@ export default function ConnectionLine({ heroTurn, dock = false }: Props) {
   const text = heroTurn ? 'Dein Zug geht raus, sobald sie da ist.' : 'Wir verbinden dich neu …';
   if (dock) {
     return (
-      <p className="m-lost" role="status" data-qa="connection-line">
+      <p className="m-dock-line" role="status" data-qa="connection-line">
         <strong>Keine Verbindung.</strong> {text}
       </p>
     );
