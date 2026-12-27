@@ -233,7 +233,7 @@ describe('the table reacts to tier and buy-in', () => {
     expect(count(high.html, 'class="kyoto-chip-disc"')).toBeGreaterThan(count(low.html, 'class="kyoto-chip-disc"'));
     // The own place carries the own name and what one sits down with; every other seat of the table is free.
     expect(high.html).toMatch(/lc-stool-name[^>]*>Luis<\/span><span class="lc-stool-stack num">2\.000</);
-    expect(count(low.html, 'class="lc-stool"')).toBe(low.scene.seats - 1);
+    expect(count(low.html, 'class="lc-stool seat-empty"')).toBe(low.scene.seats - 1);
     expect(low.html).toContain('data-chips="playerStack"');
     expect(low.html).toContain('/assets/chips/clay-100.webp');
     expect(low.html).toContain('/assets/cards/4color/AS.svg');

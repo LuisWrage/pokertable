@@ -54,8 +54,6 @@
 .party-seat { display: contents; }
 .party-chair { position: relative; display: block; width: var(--chair); height: var(--chair); }
 .party-chair .ui-avatar { --d: var(--chair); }
-/* A chair nobody has taken yet */
-.party-chair.is-free { border-radius: 50%; background: var(--recess); box-shadow: inset 0 var(--depth) 0 var(--recess-edge); }
 .party-seat.is-asked .ui-avatar { background: var(--mist-dim); box-shadow: none; }
 .party-who { display: grid; justify-items: center; min-width: 0; max-width: 100%; padding: var(--space-2) var(--space-1); font-size: var(--text-13); line-height: var(--leading-title); }
 .party-name { max-width: 100%; overflow: hidden; font-weight: var(--weight-key); text-overflow: ellipsis; white-space: nowrap; }

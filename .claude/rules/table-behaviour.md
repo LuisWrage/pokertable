@@ -148,5 +148,5 @@ Judge looks only by screenshots (`scripts/qa/gallery.mjs`), never by reading the
 - No hand of the day (luis, 2026-12-26: "komisch"): the lobby gives nobody a puzzle to solve.
 - A board that comes twice uses the one row of cards twice, one after the other. The two answers stand where fold, call and raise stand, the status line says which time it is.
 - A tournament stays the same table: the next blinds stand as one quiet line beside the running ones (on a phone only the time), places on the stool's state line, the result is the look back with places instead of amounts. No trophies, no confetti.
-- A planned evening is the real table with its date on the free cloth: whoever says yes takes a stool, the free ones carry a plus. The dock asks one thing at a time; calendar, reminder and taking back are quieter than the one main button.
+- A planned evening is the real table with its date on the free cloth: whoever says yes takes a stool, the free ones stay bare (DESIGN.md 10, "Frei"). The dock asks one thing at a time; calendar, reminder and taking back are quieter than the one main button.
 - Notifications are off until somebody switches them on, one line per kind in the account, no window that asks for them. Where a browser cannot, a sentence says what to do instead of a dead switch.

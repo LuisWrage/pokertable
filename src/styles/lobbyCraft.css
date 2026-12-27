@@ -53,24 +53,20 @@
 .lc-signet-blinds { font-family: var(--font-display); font-weight: var(--weight-display); font-variant-numeric: lining-nums tabular-nums; letter-spacing: var(--tracking-display); }
 @keyframes lc-signet-in { from { opacity: 0; } }
 
-/* A free seat is a hollow in the rail. A seat that joins or leaves fades, the others walk around the table. */
+/* Free stools look as they do at the table (.seat-empty, seats.css). One that joins or leaves fades, the others walk
+   around the table. */
 .lc-stool {
   position: absolute;
   left: 0;
   top: 0;
   width: var(--seat-d);
   height: var(--seat-d);
-  border-radius: 50%;
-  background: var(--recess);
-  box-shadow: inset 0 var(--depth) 0 var(--recess-edge);
-  color: var(--text-off);
   transform: translate(calc(var(--x, 50) * 1cqw - 50%), calc(var(--y, 50) * 0.48125cqw - 50%));
   transition: transform var(--dur-move) var(--ease-glide), opacity var(--dur-enter) var(--ease-out);
 }
 .lc-stool.is-away { opacity: 0; }
-.lc-stool > .ui-icon { position: absolute; inset: 0; width: 30%; height: 30%; margin: auto; }
 /* The own place: the disc of the table with the own name and what one sits down with. On a small table the letter. */
-.lc-stool.is-own { background: none; box-shadow: var(--shadow-table); }
+.lc-stool.is-own { border-radius: 50%; box-shadow: var(--shadow-table); }
 .lc-stool-img { position: absolute; inset: 0; display: block; width: 100%; height: 100%; }
 .lc-stool-letter,
 .lc-stool-words { position: absolute; inset: 0; display: grid; align-content: center; justify-items: center; color: var(--ink); line-height: var(--leading-flat); white-space: nowrap; }

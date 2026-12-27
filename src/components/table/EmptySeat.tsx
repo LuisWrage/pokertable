@@ -9,13 +9,14 @@ interface EmptySeatProps {
   onInvite?: (from: HTMLElement) => void;
 }
 
-/** Free seat on every table layout, a hollow in the floor: a plus to sit down ("Platz nehmen") or to invite a friend. */
+/** Free stool on every table layout (`.seat-empty`): with a plus and "Platz nehmen" for whoever can sit down there, bare for
+ *  everybody else. A seated player asks a friend over with it. */
 export function EmptySeat({ seatIndex, canSit, onSit, onInvite }: EmptySeatProps) {
   const canInvite = !canSit && !!onInvite;
   return (
     <button
       type="button"
-      className={`kyoto-empty ${canSit ? 'can-sit' : 'is-quiet'}`}
+      className={`kyoto-empty seat-empty${canSit ? ' can-sit' : canInvite ? ' can-invite' : ''}`}
       data-qa={canSit ? 'empty-seat' : canInvite ? 'empty-seat-invite' : undefined}
       data-opens-invite={canInvite ? '' : undefined}
       disabled={!canSit && !canInvite}
@@ -23,7 +24,8 @@ export function EmptySeat({ seatIndex, canSit, onSit, onInvite }: EmptySeatProps
       aria-label={canSit ? `Platz ${seatIndex + 1} nehmen` : canInvite ? 'Freund einladen' : `Platz ${seatIndex + 1} ist frei`}
       title={canInvite ? 'Freund einladen' : undefined}
     >
-      {(canSit || canInvite) && <Icon name="plus" size={24} />}
+      {canSit && <Icon name="plus" size={24} />}
+      {canInvite && <Icon name="friend-add" size={24} />}
       {canSit && <span className="kyoto-empty-word">Platz nehmen</span>}
     </button>
   );

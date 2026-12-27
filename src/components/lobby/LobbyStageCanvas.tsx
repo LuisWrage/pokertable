@@ -9,7 +9,6 @@ import { fmtInt } from '../../../shared/utils/format';
 import CardFace from '../common/CardFace';
 import CroupierPortrait from '../croupier/CroupierPortrait';
 import ChipStack from '../table/ChipStack';
-import Icon from '../ui/Icon';
 import { chipSignature, stoolSlots, type StageScene } from './stageScene';
 
 interface Props {
@@ -106,15 +105,13 @@ export default function LobbyStageCanvas({ scene, tableRef, name, stack, paralla
             <span className="lc-signet-blinds">{scene.signetBlinds}</span>
           </p>
 
-          {/* Free seats are hollows, as at the table. The first one, at the bottom in the middle, is the own place. */}
+          {/* Free stools, as at the table. The first one, at the bottom in the middle, is the own place. */}
           {Array.from({ length: MAX_SEATS }, (_, i) => {
             const slot = slots[i];
             const at = slot ? { '--x': slot.x, '--y': slot.y } : {};
             return (
-              <span key={i} className={`lc-stool${i === 0 ? ' is-own' : ''}${slot ? '' : ' is-away'}`} style={at as VarStyle}>
-                {i > 0 ? (
-                  <Icon name="plus" size={24} />
-                ) : (
+              <span key={i} className={`lc-stool${i === 0 ? ' is-own' : ' seat-empty'}${slot ? '' : ' is-away'}`} style={at as VarStyle}>
+                {i === 0 && (
                   <>
                     <img className="lc-stool-img" src={stoolSrc(rim)} alt="" draggable={false} />
                     <span className="lc-stool-letter">{own[0]?.toUpperCase()}</span>

@@ -79,7 +79,7 @@ export default function PartyPanel({ party, navigate }: { party: Party | null; n
         ))}
         {free.map((chair) => (
           <li key={chair} className={`party-seat is-${chair}`} aria-hidden="true">
-            <span className="party-chair is-free" />
+            <span className="party-chair seat-empty" />
           </li>
         ))}
       </ul>

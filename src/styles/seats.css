@@ -301,7 +301,24 @@
 }
 
 /* ---------- Free seats ---------- */
-/* A hollow with a plus. Solid, so neither rail nor floor shows through. */
+/* A free stool, wherever one stands (table, lobby, party): the rim of maple every seat has, and in it a hollow of petrol
+   instead of the disc. Size and place come from whoever sets it down. */
+.seat-empty {
+  border-radius: 50%;
+  background: url('/assets/raster/stool-topdown.webp') center / 100% 100% no-repeat;
+  box-shadow: var(--shadow-table);
+}
+/* It covers the disc of the picture up to the inner edge of the rim. */
+.seat-empty::before {
+  content: '';
+  position: absolute;
+  inset: 7.4%;
+  border-radius: 50%;
+  background: var(--ground-deep);
+  box-shadow: inset 0 var(--depth) 0 var(--ground-edge);
+  transition: background-color var(--dur-snap) var(--ease-out);
+}
+/* At the table. Whoever can sit down there sees a plus and the words; every other free stool stays bare. */
 .kyoto-stage .kyoto-empty {
   position: absolute;
   left: 0;
@@ -312,30 +329,31 @@
   display: grid;
   align-content: center;
   justify-items: center;
-  gap: 0.1em;
-  padding: 0;
+  /* The longer word stands last: the block sits a little higher, where the hollow is wide enough for it. */
+  padding: 0 0 calc(var(--seat-d) * 0.1);
   border: 0;
-  border-radius: 50%;
-  background: var(--recess);
-  box-shadow: inset 0 var(--depth) 0 var(--recess-edge);
   font-family: var(--font-ui);
-  font-size: max(var(--text-11), var(--seat-word));
+  font-size: max(var(--text-11), var(--seat-word-wide));
   font-weight: var(--weight-strong);
-  font-stretch: var(--narrow);
+  font-stretch: 75%;
   line-height: var(--leading-flat);
-  color: var(--text-soft);
+  color: var(--text);
   pointer-events: none;
-  transition: background-color var(--dur-snap) var(--ease-out), color var(--dur-snap) var(--ease-out);
 }
-.kyoto-stage .kyoto-empty .ui-icon { width: calc(var(--seat-d) * 0.3); height: auto; }
+.kyoto-stage .kyoto-empty > * { position: relative; }
+.kyoto-stage .kyoto-empty .ui-icon { width: calc(var(--seat-d) * 0.28); height: auto; }
+.kyoto-stage .kyoto-empty.can-invite { padding: 0; }
 /* "Platz nehmen" on two lines */
 .kyoto-stage .kyoto-empty-word { width: min-content; }
-.kyoto-stage .kyoto-empty.can-sit { color: var(--text); }
 .kyoto-stage .kyoto-empty:not(:disabled) { pointer-events: auto; cursor: pointer; }
-.kyoto-stage .kyoto-empty:not(:disabled):active { background: var(--ground-edge); }
+.kyoto-stage .kyoto-empty:not(:disabled):active::before { background: var(--ground-recess); }
 .kyoto-stage .kyoto-empty:focus-visible { outline: var(--thick-quiet) solid var(--focus); outline-offset: 2px; }
+/* A friend can be asked over: said by the pointer and the keyboard only, the stool itself stays quiet. */
+.kyoto-stage .kyoto-empty.can-invite .ui-icon { opacity: 0; transition: opacity var(--dur-snap) var(--ease-out); }
+.kyoto-stage .kyoto-empty.can-invite:focus-visible .ui-icon { opacity: 1; }
 @media (hover: hover) {
-  .kyoto-stage .kyoto-empty:not(:disabled):hover { background: var(--ground-deep); color: var(--text); }
+  .kyoto-stage .kyoto-empty:not(:disabled):hover::before { background: var(--ground-raised); }
+  .kyoto-stage .kyoto-empty.can-invite:hover .ui-icon { opacity: 1; }
 }
 
 /* ---------- Dealer puck ---------- */
