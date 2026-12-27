@@ -465,7 +465,6 @@ export default function RoomShell({ roomCode, inviteKey, navigate }: Props) {
   const askNameFor = joinSeat ?? conn.nameRefusal?.seatIndex ?? null;
   const joinDialog = askNameFor !== null && (
     <JoinDialog
-      seatIndex={askNameFor}
       problem={conn.nameRefusal?.message}
       startingStack={state.config.startingStack}
       onCancel={() => {

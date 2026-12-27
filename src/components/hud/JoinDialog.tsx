@@ -7,7 +7,6 @@ import Dialog from '../ui/Dialog';
 import Field from '../ui/Field';
 
 interface Props {
-  seatIndex: number;
   /** Why the last try did not work ("Dieser Name sitzt schon am Tisch."). */
   problem?: string;
   startingStack: number;
@@ -16,7 +15,7 @@ interface Props {
 }
 
 /** Whoever takes a chair says how the others shall call them. */
-export default function JoinDialog({ seatIndex, problem, startingStack, onJoin, onCancel }: Props) {
+export default function JoinDialog({ problem, startingStack, onJoin, onCancel }: Props) {
   const formId = useId();
   const [name, setName] = useState(() => deviceStore.getItem(NAME_KEY) ?? '');
   const valid = name.trim().length >= 1;
@@ -32,7 +31,7 @@ export default function JoinDialog({ seatIndex, problem, startingStack, onJoin, 
       open
       onClose={onCancel}
       className="hud-modal"
-      title={`Platz ${seatIndex + 1} einnehmen`}
+      title="Platz nehmen"
       actions={
         <>
           <Button kind="main" type="submit" form={formId} disabled={!valid}>
