@@ -8,7 +8,7 @@ import type { RoomConnection } from '../../hooks/useRoomConnection';
 import { roomUrl } from '../../hooks/useRoute';
 import { togglePlayer, type OpenPlayer } from '../../social/openPlayer';
 import { social, useSocial } from '../../social/socialStore';
-import type { KeptHand, PublicTableState } from '../../../shared/types/protocol';
+import type { HandLogEntry, KeptHand, PublicTableState } from '../../../shared/types/protocol';
 import { copyText } from '../../utils/copyText';
 import { ShareHandWindow } from '../replay/ShareHand';
 import InviteFriends from '../social/InviteFriends';
@@ -17,8 +17,8 @@ import type { TablePlayers } from '../social/playerContext';
 
 /** A ranked table is found by the server, so nobody brings friends there. */
 const PARTY_TABLE = /^(CLUB|CASUAL)-/;
-/** What a player needs while the window of somebody is open: the buttons most of all, then the own cards, the top line, the board. */
-const KEEP_CLEAR = [['.m-dock-zone, .kyoto-action-dock, .kyoto-col, .kyoto-pre', 40], [HERO_CARDS, 60], ['.kyoto-turn-text', 40], ['.kyoto-seat.is-hero', 6], ['.m-hud', 1.5], ['.kyoto-board', 0.4]] as const;
+/** What a player needs while the window of somebody is open: the buttons most of all, then the own cards, the top line, the board and the pot. */
+const KEEP_CLEAR = [['.m-dock-zone, .kyoto-action-dock, .kyoto-col, .kyoto-pre', 40], [HERO_CARDS, 60], ['.kyoto-turn-text', 40], ['.kyoto-seat.is-hero', 6], ['.m-hud', 1.5], ['.kyoto-board, [data-qa="pot"]', 0.4]] as const;
 
 /** The equipped floor: only in this player's own view, set for the room and cleared on leave. */
 export function useWornFloor(): void {
@@ -83,20 +83,23 @@ export function useInvites(inviteCode: string): { invite: (from: HTMLElement) =>
 }
 
 /** Sharing the hand that just ended. The window stays when the next hand begins, the button does not. */
-export function useShareHand({ handMoment, shareHand }: RoomConnection) {
-  const [asked, setAsked] = useState<{ hand: KeptHand; anchor: DOMRect } | null>(null);
+export function useShareHand({ state, handMoment, shareHand }: RoomConnection) {
+  const [asked, setAsked] = useState<{ hand: KeptHand; log: HandLogEntry | null; anchor: DOMRect } | null>(null);
   const close = useCallback(() => setAsked(null), []);
   // Cards shown meanwhile change what the link would show.
   const hand = asked && (handMoment?.handId === asked.hand.handId ? handMoment : asked.hand);
+  const lastLog = state?.lastHandLog ?? null;
+  /** What the table saw of this hand. The next hand to end has a log of its own. */
+  const log = asked && (lastLog?.handId === asked.hand.handId ? lastLog : asked.log);
   return {
     /** The result stands on the table and is one worth sharing. */
-    offers: (state: PublicTableState | null) => !!state && !!handMoment && state.handId === handMoment.handId && state.lastHandLog?.handId === handMoment.handId,
+    offers: (shown: PublicTableState | null) => !!shown && !!handMoment && shown.handId === handMoment.handId && shown.lastHandLog?.handId === handMoment.handId,
     open: !!asked,
     toggle: (from: HTMLElement) => {
       const anchor = from.getBoundingClientRect();
-      setAsked((now) => (now || !handMoment ? null : { hand: handMoment, anchor }));
+      setAsked((now) => (now || !handMoment ? null : { hand: handMoment, log: lastLog, anchor }));
     },
-    window: hand && <ShareHandWindow key={`${hand.handId}:${!!hand.withOwnCards}`} hand={hand} share={shareHand} anchor={asked.anchor} keepClear={KEEP_CLEAR} onClose={close} />,
+    window: hand && <ShareHandWindow key={`${hand.handId}:${!!hand.withOwnCards}`} hand={hand} log={log} share={shareHand} anchor={asked.anchor} keepClear={KEEP_CLEAR} onClose={close} />,
   };
 }
 
