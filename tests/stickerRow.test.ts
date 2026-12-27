@@ -58,6 +58,15 @@ describe('sticker row through the own stool (phone on its side)', () => {
     for (const p of l.points) expect(p.y + STICKER_ROW_PX / 2).toBeLessThanOrEqual(input.viewportH);
   });
 
+  it('runs a little lower where the own cards reach down beside the stool, as in the window of Safari', () => {
+    const l = computeStickerRow({ cx: 285, cy: 303, seatR: 31.5, viewportW: 734, viewportH: 343, obstacles: [{ left: 202, right: 281, top: 227, bottom: 282 }, { left: 56, right: 114, top: 223, bottom: 281 }, { left: 570, right: 726, top: 64, bottom: 335 }] })!;
+    expect(l.mode).toBe('row');
+    for (const p of l.points) {
+      expect(p.y - STICKER_ROW_PX / 2).toBeGreaterThanOrEqual(282);
+      expect(p.y + STICKER_ROW_PX / 2).toBeLessThanOrEqual(343);
+    }
+  });
+
   it('gives way where a stool or the screen edge is in the way', () => {
     expect(computeStickerRow({ ...input, obstacles: [{ left: 130, right: 186, top: 296, bottom: 350 }] })).toBeNull();
     expect(computeStickerRow({ ...input, cx: 150 })).toBeNull();

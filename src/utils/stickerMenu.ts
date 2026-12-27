@@ -136,25 +136,27 @@ export const STICKER_ROW_PX = 44;
 
 /**
  * Phone on its side: the eight stickers lie in one line with the own stool, four on each side, on the dark floor
- * below the table. The own cards stay free (the crown would lie on them). Null where something stands in the way
- * (a neighbour's stool, the action column, the screen edge): the crown stays the fallback there.
+ * below the table. The own cards stay free (the crown would lie on them): where cards or a neighbour's stool reach down
+ * into the line, it runs through the lower half of the stool. Null where that is not enough (8 and 9 seats, the action
+ * column, the screen edge): the crown stays the fallback there.
  */
 export function computeStickerRow(input: StickerLayoutInput): StickerLayout | null {
   const size = STICKER_ROW_PX;
   const gap = 5;
-  const y = Math.min(input.cy, input.viewportH - size / 2 - 2);
   const half = STICKER_COUNT / 2;
   const first = input.seatR + gap + size / 2;
+  const reach = first + (half - 0.5) * size;
+  if (input.cx - reach < 4 || input.cx + reach > input.viewportW - 4) return null;
+  const above = (input.obstacles ?? []).filter((r) => r.right > input.cx - reach && r.left < input.cx + reach);
+  const lowest = input.viewportH - size / 2 - 2;
+  const y = Math.max(Math.min(input.cy, lowest), ...above.map((r) => r.bottom + size / 2));
+  if (y > lowest || y - input.cy > input.seatR / 2) return null;
   const points = Array.from({ length: STICKER_COUNT }, (_, i) => {
     const left = i < half;
     const k = left ? half - 1 - i : i - half;
     return { x: input.cx + (left ? -1 : 1) * (first + k * size), y, deg: left ? 180 : 0 };
   });
-  const reach = first + (half - 0.5) * size;
-  if (input.cx - reach < 4 || input.cx + reach > input.viewportW - 4) return null;
-  const blocked = (input.obstacles ?? []).some((r) =>
-    r.right > input.cx - reach && r.left < input.cx + reach && r.bottom > y - size / 2 && r.top < y + size / 2);
-  return blocked ? null : { mode: 'row', radius: first, size, points, maxY: y };
+  return { mode: 'row', radius: first, size, points, maxY: y };
 }
 
 /** Polyline through the sticker centres for the invisible safe zone (closed for the full ring). */
