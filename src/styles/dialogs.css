@@ -1,32 +1,15 @@
-/* Dialogs that are not a <Dialog> yet: Tisch beitreten, Passwort, Link öffnen, QR-Code. The same sheet of ivory. */
+/* What stands alone in the room before the table is there, and the QR code for whoever sits beside you. */
 
-/* While the keyboard of a phone is open the scrim covers exactly the visible part of the screen (--vv-h / --vv-top
-   from visualViewportVars.ts), so the dialog is centred above the keys. A long dialog scrolls inside itself. */
-.hud-modal-scrim {
-  position: fixed;
-  inset: 0;
-  top: var(--vv-top, 0);
-  height: var(--vv-h, auto);
-  z-index: var(--layer-dialog);
-  display: grid;
-  place-items: center;
-  padding: var(--space-4);
-  background: var(--scrim);
+.table-gate { display: grid; justify-items: center; gap: var(--space-6); max-width: 400px; }
+.table-gate .ui-loader { flex-direction: column; text-align: center; text-wrap: balance; }
+.table-gate .ui-empty { padding: 0 var(--space-4); }
+.table-gate .ui-empty .ui-actions { justify-self: stretch; margin-top: var(--space-4); }
+.hud-center-note > .hud-modal { width: min(400px, 100%); }
+
+/* Dark on ivory, as a camera wants it. On a flat screen the words stand beside it. */
+.invite-qr .ui-window-body { justify-items: center; text-align: center; }
+.invite-qr-code { display: block; width: min(240px, 52vh); fill: var(--ink); }
+.invite-qr-room { color: var(--text); font-weight: var(--weight-strong); white-space: nowrap; }
+@media (max-height: 520px) {
+  .invite-qr .ui-window-body { grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: var(--space-5); text-align: left; }
 }
-/* A question from outside the table comes over whatever window is open there. */
-.hud-modal-scrim.is-on-top { z-index: var(--layer-alarm); }
-.hud-modal {
-  position: relative;
-  display: grid;
-  gap: var(--space-4);
-  width: min(400px, 100%);
-  max-height: 100%;
-  padding: var(--space-5);
-  overflow-y: auto;
-  overscroll-behavior: contain;
-  border-radius: var(--radius-sheet);
-  background: var(--ivory);
-  color: var(--text);
-}
-.hud-modal-title { margin: 0; font-family: var(--font-display); font-size: var(--text-20); font-weight: var(--weight-display); line-height: var(--leading-title); letter-spacing: var(--tracking-display); }
-.hud-modal--gate { width: min(420px, 92vw); }

@@ -1,47 +1,47 @@
 import { useState } from 'react';
 import type { CompetitiveSeatState } from '../../../shared/types/protocol';
-import { LineIcon } from './CompIcon';
 import { fmtInt } from '../../../shared/utils/format';
+import Icon from '../ui/Icon';
 
 function signedRp(n: number): string {
   return `${n > 0 ? '+' : n < 0 ? '−' : '±'}${fmtInt(Math.abs(n))} RP`;
 }
 
-/** Borderless orbit commitment / escrow readout beside the blinds (desktop corner and phone HUD). */
+/** Beside the blinds of a ranked table: how many hands are still owed, or that leaving costs nothing. A press spells it out. */
 export default function OrbitStatus({ comp, compact = false }: { comp: CompetitiveSeatState; compact?: boolean }) {
   const [open, setOpen] = useState(false);
   const missing = Math.max(0, comp.requiredActiveHands - comp.activeHandsPlayed);
-  const info = comp.commitmentFulfilled
-    ? `Pflicht erfüllt · du kannst straffrei gehen · bisher ${signedRp(comp.escrowRp)}`
-    : `Noch ${missing} aktive Hände bis zum straffreien Ausstieg · bisher ${signedRp(comp.escrowRp)}`;
+  const free = comp.commitmentFulfilled;
+  const info = free
+    ? `Pflicht erfüllt. Du kannst gehen, ohne RP zu verlieren. Bisher ${signedRp(comp.escrowRp)}.`
+    : `Noch ${missing} aktive Hände, dann kannst du gehen, ohne RP zu verlieren. Bisher ${signedRp(comp.escrowRp)}.`;
   return (
     <button
       type="button"
-      className={`kc-orbit${comp.commitmentFulfilled ? ' is-free' : ''}${compact ? ' is-compact' : ''}`}
+      className={`kc-orbit ui-tool${free ? ' is-free' : ''}`}
       data-qa="orbit-status"
-      title={info}
       aria-label={info}
       aria-expanded={open}
       onClick={() => setOpen((v) => !v)}
       onBlur={() => setOpen(false)}
     >
-      <LineIcon name="orbit" size={14} />
-      {comp.commitmentFulfilled ? (
-        <>
-          <span className="kc-orbit-word">Freier Ausstieg</span>
-          <span className="kc-num kc-orbit-rp">{signedRp(comp.escrowRp)}</span>
-        </>
+      <Icon name={free ? 'check' : 'orbit'} size={16} />
+      {free ? (
+        <span>
+          {!compact && 'Freier Ausstieg '}
+          <b className="num">{signedRp(comp.escrowRp)}</b>
+        </span>
       ) : (
         <span>
-          <span className="kc-orbit-word">Pflicht </span>
-          <span className="kc-num">{comp.activeHandsPlayed}/{comp.requiredActiveHands}</span>
+          {!compact && 'Pflicht '}
+          <b className="num">
+            {comp.activeHandsPlayed}/{comp.requiredActiveHands}
+          </b>
         </span>
       )}
-      {open && (
-        <span className="kc-orbit-tip" role="tooltip">
-          {info}
-        </span>
-      )}
+      <span className="ui-hint is-below" aria-hidden="true">
+        {info}
+      </span>
     </button>
   );
 }

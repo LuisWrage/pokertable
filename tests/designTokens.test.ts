@@ -30,31 +30,22 @@ const TABLE_FILES = new Set(['cards.css', 'cosmetics.css', 'handStatus.css', 'la
  */
 const TO_DO: Record<string, number> = {
   'account.css': 21,
-  'actionConsole.css': 29,
   'challenges.css': 35,
   'competitive.css': 7,
-  'competitiveTable.css': 17,
   'cosmetics.css': 28,
   'croupier.css': 16,
   'drawers.css': 77,
   'evening.css': 41,
-  'handStatus.css': 28,
-  'hud.css': 32,
-  'landscapeHud.css': 17,
   'lobbyCraft.css': 17,
   'lobbyMenu.css': 52,
   'lobbyPhone.css': 51,
   'lobbyReading.css': 41,
   'lobbyTop.css': 18,
-  'portrait.css': 12,
-  'portraitDock.css': 33,
-  'publicCasual.css': 6,
   'replay.css': 32,
   'social.css': 80,
   'suitChoice.css': 5,
   'summary.css': 31,
   'tableSetup.css': 53,
-  'tournament.css': 5,
 };
 
 /** Without the tokens and the safe areas in it */

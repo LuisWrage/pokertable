@@ -1,4 +1,7 @@
 import { useEffect, useState } from 'react';
+import Button from '../ui/Button';
+import EmptyState from '../ui/EmptyState';
+import Loader from '../ui/Loader';
 import RoomGate from './RoomGate';
 
 interface Props {
@@ -27,20 +30,30 @@ export default function TableGate({ roomCode, fatal, onRetry, onLobby }: Props) 
 
   return (
     <RoomGate>
-      <div className="hud-gate" data-qa="table-gate">
-        <p className="hud-note hud-note--lg" role="status">
-          {fatal ?? (slow ? 'Der Tisch antwortet gerade nicht. Wir versuchen es weiter …' : `Tisch ${roomCode} wird geladen …`)}
-        </p>
-        <div className="hud-btn-row">
-          {fatal && (
-            <button type="button" className="hud-btn hud-btn--call" onClick={onRetry}>
-              Erneut versuchen
-            </button>
-          )}
-          <button type="button" className="hud-btn hud-btn--quiet" data-qa="gate-lobby" onClick={onLobby}>
-            Zur Lobby
-          </button>
-        </div>
+      <div className="table-gate" data-qa="table-gate">
+        {fatal ? (
+          <EmptyState
+            mark="offline"
+            title={fatal}
+            action={
+              <div className="ui-actions">
+                <Button kind="main" onClick={onRetry}>
+                  Erneut versuchen
+                </Button>
+                <Button kind="quiet" data-qa="gate-lobby" onClick={onLobby}>
+                  Zur Lobby
+                </Button>
+              </div>
+            }
+          />
+        ) : (
+          <>
+            <Loader>{slow ? 'Der Tisch antwortet gerade nicht. Wir versuchen es weiter …' : `Tisch ${roomCode} wird geladen …`}</Loader>
+            <Button kind="quiet" data-qa="gate-lobby" onClick={onLobby}>
+              Zur Lobby
+            </Button>
+          </>
+        )}
       </div>
     </RoomGate>
   );

@@ -1,6 +1,8 @@
-import { useState, type FormEvent } from 'react';
-import { motion } from 'framer-motion';
+import { useId, useState, type FormEvent } from 'react';
 import type { PasswordPrompt } from '../../hooks/useRoomConnection';
+import Button from '../ui/Button';
+import Field from '../ui/Field';
+import Window from '../ui/Window';
 
 interface Props {
   roomCode: string;
@@ -18,6 +20,7 @@ const NOTES: Record<PasswordPrompt, string | null> = {
 
 /** Shown instead of the table while a password-protected room withholds its state. */
 export default function PasswordGate({ roomCode, prompt, onSubmit, onLobby }: Props) {
+  const formId = useId();
   const [password, setPassword] = useState('');
   const note = NOTES[prompt];
   const checking = prompt === 'checking';
@@ -29,30 +32,36 @@ export default function PasswordGate({ roomCode, prompt, onSubmit, onLobby }: Pr
   };
 
   return (
-    <motion.form
-      className="hud-modal hud-modal--gate"
-      onSubmit={submit}
-      initial={{ opacity: 0, y: 8, scale: 0.98 }}
-      animate={{ opacity: 1, y: 0, scale: 1 }}
-      transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
+    <Window
+      className="hud-modal"
+      title="Privater Tisch"
+      actions={
+        <>
+          <Button kind="main" type="submit" form={formId} disabled={password.length === 0} loading={checking}>
+            Tisch öffnen
+          </Button>
+          <Button kind="quiet" onClick={onLobby}>
+            Zur Lobby
+          </Button>
+        </>
+      }
     >
-      <h2 className="hud-modal-title">Privater Tisch</h2>
-      <p className="hud-note">
-        <span className="tabular-nums">{roomCode}</span> ist mit einem Passwort geschützt.
-      </p>
-      <label className="hud-label">
-        <span>Tisch-Passwort</span>
-        <input className="hud-field" type="password" autoComplete="off" autoFocus value={password} onChange={(e) => setPassword(e.target.value)} />
-      </label>
-      {note && <p className="hud-error" role="alert">{note}</p>}
-      <div className="hud-btn-row">
-        <button type="submit" className="hud-btn hud-btn--call" disabled={checking || password.length === 0}>
-          {checking ? 'Wird geprüft …' : 'Tisch öffnen'}
-        </button>
-        <button type="button" className="hud-btn hud-btn--quiet" onClick={onLobby}>
-          Zur Lobby
-        </button>
-      </div>
-    </motion.form>
+      <form id={formId} onSubmit={submit}>
+        <Field
+          label="Tisch-Passwort"
+          type="password"
+          autoFocus
+          enterKeyHint="go"
+          value={password}
+          onChange={setPassword}
+          hint={
+            <>
+              Tisch <span className="num">{roomCode}</span> ist mit einem Passwort geschützt.
+            </>
+          }
+          error={note}
+        />
+      </form>
+    </Window>
   );
 }

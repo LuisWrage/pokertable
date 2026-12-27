@@ -11,7 +11,6 @@ import PresenceOverlay from './PresenceOverlay';
 
 export interface AfkTarget {
   seatIndex: number;
-  rect: DOMRect;
 }
 
 interface Props {
@@ -59,7 +58,6 @@ export default function CompetitiveLayer({ tier, state, me, conn, exitOpen, onEx
       {afkTarget && afkSeat && me && (
         <AfkKickPopover
           seat={afkSeat}
-          rect={afkTarget.rect}
           myPlayerId={conn.playerId}
           onVote={() => send({ type: 'table:voteKickAfk', targetSeatIndex: afkSeat.seatIndex })}
           onClose={onAfkClose}

@@ -1,26 +1,34 @@
 import type { CompetitiveSeatState } from '../../../shared/types/protocol';
 import { useNow } from '../../hooks/useNow';
-import { LineIcon } from './CompIcon';
+import Button from '../ui/Button';
+import Window from '../ui/Window';
 
-/** Only for the AFK player: calm basalt card bottom centre with the grace countdown and "Ich bin da". */
+/** Only the player who seems to be away sees it: one press says that they are here. */
 export default function PresenceOverlay({ comp, onConfirm }: { comp: CompetitiveSeatState; onConfirm: () => void }) {
   const grace = comp.afkGraceDeadlineAt;
   const now = useNow(grace !== null);
   const left = grace !== null ? Math.max(0, Math.ceil((grace - now) / 1000)) : null;
   return (
-    <div className="kc-presence" role="alertdialog" aria-labelledby="kc-presence-title" data-qa="presence-overlay">
-      <p className="kc-presence-title" id="kc-presence-title">
-        <LineIcon name="afk" size={14} />
-        Noch da?{left !== null && <span className="kc-num"> · {left}s</span>}
+    <Window
+      className="table-window is-question"
+      role="alertdialog"
+      data-qa="presence-overlay"
+      title="Bist du noch da?"
+      actions={
+        <Button kind="main" size="l" data-qa="confirm-presence" onClick={onConfirm} autoFocus>
+          Ich bin da
+        </Button>
+      }
+    >
+      <p>
+        {left !== null ? (
+          <>
+            Die anderen möchten deinen Platz freigeben. Du hast noch <b className="num">{left}</b> Sekunden.
+          </>
+        ) : (
+          'Du hast zwei Hände nicht gespielt. Bis du dich meldest, wirst du automatisch gefoldet.'
+        )}
       </p>
-      <p className="kc-presence-text">
-        {left !== null
-          ? 'Die Mehrheit am Tisch möchte deinen Platz freigeben.'
-          : 'Du hast zwei Hände nicht gespielt und wirst automatisch gefoldet.'}
-      </p>
-      <button type="button" className="kc-primary" data-qa="confirm-presence" onClick={onConfirm} autoFocus>
-        Ich bin da
-      </button>
-    </div>
+    </Window>
   );
 }

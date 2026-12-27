@@ -1,19 +1,19 @@
 import { useEffect, useRef } from 'react';
 import type { PublicSeatState } from '../../../shared/types/protocol';
 import { useNow } from '../../hooks/useNow';
-import { LineIcon } from './CompIcon';
+import Button from '../ui/Button';
+import Window from '../ui/Window';
 
 interface Props {
   seat: PublicSeatState;
-  rect: DOMRect;
   myPlayerId: string | null;
   onVote: () => void;
   onClose: () => void;
 }
 
-/** Small basalt popover at an AFK seat: majority vote to free the seat. */
-export default function AfkKickPopover({ seat, rect, myPlayerId, onVote, onClose }: Props) {
-  const ref = useRef<HTMLDivElement>(null);
+/** The vote about the chair of somebody who is away: with a majority it is given to the next player. */
+export default function AfkKickPopover({ seat, myPlayerId, onVote, onClose }: Props) {
+  const ref = useRef<HTMLElement>(null);
   const comp = seat.competitive;
   const grace = comp?.afkGraceDeadlineAt ?? null;
   const now = useNow(grace !== null);
@@ -34,32 +34,41 @@ export default function AfkKickPopover({ seat, rect, myPlayerId, onVote, onClose
   }, [onClose]);
 
   if (!comp) return null;
-  const votes = comp.kickVotes.length;
-  const needed = comp.kickVotesNeeded;
   const voted = !!myPlayerId && comp.kickVotes.includes(myPlayerId);
   const left = grace !== null ? Math.max(0, Math.ceil((grace - now) / 1000)) : null;
-  const x = Math.min(window.innerWidth - 95, Math.max(95, rect.left + rect.width / 2));
-  const y = Math.min(window.innerHeight - 110, rect.bottom + 8);
-
+  const decided = comp.pendingAfkKick || left !== null;
   return (
-    <div ref={ref} className="kc-popover" style={{ left: x, top: y }} role="dialog" aria-label={`${seat.name} ist abwesend`} data-qa="afk-popover">
-      <p className="kc-popover-title">
-        <LineIcon name="afk" size={12} />
-        <span>{seat.name} ist abwesend</span>
+    <Window
+      ref={ref}
+      className="table-window"
+      role="dialog"
+      data-qa="afk-popover"
+      title={`${seat.name} ist nicht da`}
+      onClose={onClose}
+      actions={
+        <Button data-qa="afk-kick" disabled={decided || voted} onClick={onVote}>
+          {voted ? 'Du hast abgestimmt' : 'Platz freigeben'}
+        </Button>
+      }
+    >
+      <p>
+        {decided ? (
+          left !== null ? (
+            <>
+              Meldet sich {seat.name} nicht, wird der Platz in <b className="num">{left}</b> Sekunden frei.
+            </>
+          ) : (
+            'Der Platz wird nach dieser Hand frei.'
+          )
+        ) : (
+          <>
+            <b className="num">
+              {comp.kickVotes.length} von {comp.kickVotesNeeded}
+            </b>{' '}
+            nötigen Stimmen sind da.
+          </>
+        )}
       </p>
-      {comp.pendingAfkKick || left !== null ? (
-        <button type="button" className="kc-popover-btn" disabled>
-          Platz freigeben{left !== null ? <span className="kc-num"> · {left}s</span> : null}
-        </button>
-      ) : (
-        <button type="button" className="kc-popover-btn" data-qa="afk-kick" disabled={voted} onClick={onVote}>
-          Platz freigeben{' '}
-          <span className="kc-num">
-            ({votes}/{needed})
-          </span>
-        </button>
-      )}
-      <p className="kc-popover-hint">{voted ? 'Stimme abgegeben · Mehrheit nötig' : 'Mehrheit nötig'}</p>
-    </div>
+    </Window>
   );
 }
