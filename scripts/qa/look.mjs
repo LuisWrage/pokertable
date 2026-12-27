@@ -114,7 +114,7 @@ async function lobby(w, h) {
 
   for (const view of ['rangliste', 'shop']) {
     await open(view);
-    l = await looks(page, ['.lc-main', '.lc-sheet', '.lc-row:not(.is-you)', '.lc-own-stone', '.at-look', '.at-piece', '.at-piece-state.is-good', '.at-row.is-tray']);
+    l = await looks(page, ['.lc-main', '.lc-sheet', '.lc-row:not(.is-you)', '.lc-own-stone', '.at-look', '.at-piece', '.at-piece-state.is-good', '.at-row:has([data-qa="equip-rim-default"])']);
     check(`${at} ${view}`, l['.lc-main'].background === PETROL && !l['.lc-sheet'].box, `the view stands on the floor of the club, without a sheet (${l['.lc-main'].background})`);
     const column = await page.evaluate(() => { const s = document.querySelector('.lc-sheet'); const cs = getComputedStyle(s); return s.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight); });
     check(`${at} ${view}`, column <= 1120, `its column is at most 1120px wide (${column})`);
@@ -124,7 +124,7 @@ async function lobby(w, h) {
     } else {
       check(at, !l['.at-look'].box && !l['.at-piece'].box, 'a piece lies free, without a frame');
       check(at, (await page.locator('.at-look svg').count()) === 0, 'pieces are pictures, not drawn icons');
-      check(at, l['.at-row.is-tray'].box, 'the league rims lie in a dark tray');
+      check(at, !l['.at-row:has([data-qa="equip-rim-default"])'].box, 'the league rims lie free like every other piece');
       check(at, (await page.locator('.at-row .at-piece.is-worn .ui-tag').allInnerTexts()).every((word) => word.trim() === 'Angelegt') && (await page.locator('.at-piece.is-worn').count()) === 10, 'one worn piece on each of the ten shelves, marked with a word');
     }
   }

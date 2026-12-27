@@ -9,7 +9,6 @@ import AtelierSeat from './AtelierSeat';
 interface TryOnPiece {
   id: string;
   name: string;
-  /** Picture of the piece; for a title the seat it belongs to. */
   thumb: ReactNode;
   /** Empty when the piece can be worn today, else why not ("Ab April"). */
   status: string;
@@ -22,6 +21,8 @@ export interface TryOnSpec {
   title: string;
   /** The look on the stage: the own loadout with the piece(s) put on, locked ones included. */
   look: CosmeticLoadout;
+  /** The own loadout: what differs from it is put on while the stage is watched. */
+  from: CosmeticLoadout;
   /** Play the win moment / the throw on open (the piece is one, or the set holds one). */
   playWin: boolean;
   playThrow: boolean;
@@ -84,7 +85,9 @@ export default function AtelierTryOn({ spec, onClose }: { spec: TryOnSpec | null
       {shown && (
         <div className="at-try" data-qa="tryon">
           <AtelierSeat
+            key={shown.key}
             look={shown.look}
+            from={shown.from}
             win={shown.playWin}
             thrown={shown.playThrow}
             play={play}

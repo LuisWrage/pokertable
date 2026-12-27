@@ -106,14 +106,14 @@ const objectExhibit = (src: string) => (
     <img className="at-thing" src={src} alt="" draggable={false} />
   </span>
 );
-/** A title as it stands on the seat: the small line above the player's name. */
-const titleExhibit = (title?: string) =>
-  seatExhibit(
-    <span className="at-seat-text on-ivory">
-      {title && <span className="at-seat-title">{title}</span>}
-      <span className="at-seat-name">Dein Name</span>
-    </span>,
-  );
+/** A title on the seat: the title large, so it can be read in every size of the picture, the name small below it. */
+const titleOnSeat = (title: string | undefined, name?: string) => (
+  <span className={`at-seat-text on-ivory${title ? ' is-title' : ''}`}>
+    {title && <span className="at-seat-title">{title}</span>}
+    {name && <span className="at-seat-name">{name}</span>}
+  </span>
+);
+const titleExhibit = (title?: string) => seatExhibit(titleOnSeat(title, 'Dein Name'));
 const floorExhibit = (src: string) => (
   <span className="at-look">
     <img className="at-floor" src={src} alt="" draggable={false} />
@@ -169,14 +169,7 @@ export const TABLES: Choice[] = TABLE_SKIN_IDS.map((id) => {
   return id === DEFAULT_TABLE_SKIN ? { ...choice, value: undefined, itemId: undefined } : choice;
 });
 
-/** The seat in small: what a title belongs to. */
-export const SEAT_THUMB = (
-  <span className="at-mini">
-    <img src={STOOL_SRC} alt="" />
-  </span>
-);
-
-/** Small picture of a piece for the try-on list (null: a title, or art still to come). */
+/** Small picture of a piece, for the sets and the try-on list (null: art still to come). */
 export function pieceThumb(id: string): ReactNode {
   const item = catalogItem(id);
   if (!item) return null;
@@ -188,6 +181,7 @@ export function pieceThumb(id: string): ReactNode {
   );
   switch (item.category) {
     case 'deck': return (DECK_IDS as readonly string[]).includes(id) ? <img src={DECK_BACK_SRC[id as DeckId]} alt="" /> : null;
+    case 'title': return stool(titleOnSeat(item.nameDe));
     case 'rim': return stool(undefined, id as RimId);
     case 'frame': return (FRAME_IDS as readonly string[]).includes(id) ? stool(<span className="at-ring" data-finish={id} />) : null;
     case 'chips': return (CHIP_SKIN_IDS as readonly string[]).includes(id) ? (

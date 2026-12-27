@@ -9,6 +9,8 @@ const STACK = buildStackPile(1625, tableChips(5, 10), 2);
 
 interface Props {
   look: CosmeticLoadout;
+  /** What was worn before: a piece that differs from it snaps into its place. */
+  from: CosmeticLoadout;
   /** Counts up: every new number plays the win moment and the throw again. */
   play?: number;
   win?: boolean;
@@ -24,35 +26,38 @@ interface Props {
  * with rim, frame, badge, title and name. Everything is sized in the width of the picture; a lower picture shows less
  * of the table, the seat stays.
  */
-export default function AtelierSeat({ look, play = 0, win = false, thrown = false, onReplay, label, qa }: Props) {
+export default function AtelierSeat({ look, from, play = 0, win = false, thrown = false, onReplay, label, qa }: Props) {
   const back = look.deck ? DECK_BACK_SRC[look.deck] : CARD_BACK_SRC;
   const floor = look.background ? BACKGROUND_SRC[look.background] : STONE_SRC;
   const art = THROW_ART[look.throw ?? 'tomato'];
   const title = look.title ? catalogItem(look.title)?.nameDe : undefined;
+  // Keyed by the piece, so every new one arrives once.
+  const id = (slot: keyof CosmeticLoadout) => `${slot}-${String(look[slot] ?? '')}`;
+  const isNew = (slot: keyof CosmeticLoadout) => look[slot] !== from[slot] || undefined;
   return (
     <div className={`at-stage${onReplay ? ' can-replay' : ''}`} onClick={onReplay} role="img" aria-label={label} data-qa={qa}>
       <div className="at-room">
-        <img className="at-room-floor" src={floor} alt="" draggable={false} />
-        <img className="at-room-table" src={tableArt(look.tableSkin).full} alt="" draggable={false} />
-        <span className="at-room-cards">
+        <img key={id('background')} data-new={isNew('background')} className="at-room-floor" src={floor} alt="" draggable={false} />
+        <img key={id('tableSkin')} data-new={isNew('tableSkin')} className="at-room-table" src={tableArt(look.tableSkin).full} alt="" draggable={false} />
+        <span key={id('deck')} data-new={isNew('deck')} className="at-room-cards">
           <img src={back} alt="" draggable={false} />
           <img src={back} alt="" draggable={false} />
         </span>
         <span className="at-chips at-room-bet">
-          <ChipStack variant="streetBet" columns={BET} skin={look.chips} />
+          <span key={id('chips')} data-new={isNew('chips')} className="at-put"><ChipStack variant="streetBet" columns={BET} skin={look.chips} /></span>
         </span>
         <span className="at-chips at-room-stack">
-          <ChipStack variant="playerStack" columns={STACK} skin={look.chips} />
+          <span key={id('chips')} data-new={isNew('chips')} className="at-put"><ChipStack variant="playerStack" columns={STACK} skin={look.chips} /></span>
         </span>
         <span className="at-room-stool">
-          <img className="at-over" src={stoolSrc(look.rim)} alt="" draggable={false} />
-          {look.frame && <span className="at-ring" data-finish={look.frame} />}
+          <img key={id('rim')} data-new={isNew('rim')} className="at-over" src={stoolSrc(look.rim)} alt="" draggable={false} />
+          {look.frame && <span key={id('frame')} data-new={isNew('frame')} className="at-ring" data-finish={look.frame} />}
           <span className="at-seat-text on-ivory">
-            {title && <span className="at-seat-title">{title}</span>}
+            {title && <span key={id('title')} data-new={isNew('title')} className="at-seat-title">{title}</span>}
             <span className="at-seat-name">Du</span>
             <span className="at-seat-stack">1.625</span>
           </span>
-          {look.badge && <img className="at-room-badge" src={BADGE_SRC[look.badge]} alt="" draggable={false} />}
+          {look.badge && <img key={id('badge')} data-new={isNew('badge')} className="at-room-badge" src={BADGE_SRC[look.badge]} alt="" draggable={false} />}
           {win && look.win && <WinMoment key={`w${play}`} effect={look.win} delay={0.15} seed={play} subtle={false} />}
           {thrown && (
             <span key={`t${play}`} className="at-room-throw" aria-hidden>

@@ -173,9 +173,9 @@
 .at-head { display: grid; gap: var(--space-5); }
 .at-free { display: flex; align-items: center; gap: var(--space-2); margin: var(--space-2) 0 0; color: var(--text); font-size: var(--text-15); font-weight: var(--weight-strong); line-height: var(--leading-text); }
 .at-free .ui-icon { flex: none; color: var(--mark-good); }
-.at-head .at-stage { aspect-ratio: 16 / 9; }
+.at-head .at-stage { aspect-ratio: 3 / 2; }
 @media (min-width: 640px) {
-  .at-head { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: center; gap: var(--space-8); }
+  .at-head { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: start; gap: var(--space-8); }
 }
 @media (min-width: 1024px) {
   .at-head { grid-template-columns: minmax(0, 1fr) 560px; }
@@ -261,21 +261,14 @@
 }
 .at-piece:active .at-look { transform: scale(0.97); }
 
-/* Metal and cut stone need a dark ground: the rims lie in a tray of the deepest petrol. */
-.at-row.is-tray { --look: 132px; grid-auto-columns: 124px; padding-block: var(--space-5); background: var(--recess); box-shadow: inset 0 var(--depth) 0 var(--recess-edge); }
-.is-tray .at-look { --stool: calc(var(--look) * 0.88); }
-.is-tray .at-look::before { background: radial-gradient(closest-side, var(--ground), transparent); }
-@media (min-width: 640px) {
-  .at-row.is-tray { grid-template-columns: repeat(4, minmax(0, 1fr)); padding: var(--space-5) var(--space-3); border-radius: var(--radius-sheet); }
-}
-@media (min-width: 1024px) {
-  .at-row.is-tray { --look: 148px; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: var(--space-2); padding: var(--space-6) var(--space-4); }
-}
-
 /* What stands on the seat: ink on ivory, sized with it. */
 .at-seat-text { position: absolute; inset: 0; display: grid; align-content: center; justify-items: center; gap: calc(var(--stool) * 0.01); color: var(--text); line-height: var(--leading-title); white-space: nowrap; }
-.at-seat-title { color: var(--text-soft); font-size: calc(var(--stool) * 0.1); font-weight: var(--weight-strong); }
+.at-seat-title { color: var(--text-soft); font-size: calc(var(--stool) * 0.12); font-stretch: var(--narrow); font-weight: var(--weight-strong); }
 .at-seat-name { font-size: calc(var(--stool) * 0.13); font-weight: var(--weight-key); }
+/* A title shown as a piece: the title is the thing, in up to two lines, the name only says where it stands. */
+.at-seat-text.is-title { grid-template-columns: 76%; justify-content: center; gap: calc(var(--stool) * 0.04); text-align: center; }
+.is-title .at-seat-title { color: var(--text); font-size: calc(var(--stool) * 0.185); font-weight: var(--weight-key); line-height: var(--leading-flat); text-wrap: balance; white-space: normal; }
+.is-title .at-seat-name { color: var(--text-soft); font-size: calc(var(--stool) * 0.1); font-weight: var(--weight-strong); }
 .at-seat-stack { font-size: calc(var(--stool) * 0.13); font-weight: var(--weight-strong); font-variant-numeric: tabular-nums; }
 
 /* The clay chips of the table (same recipe as .kyoto-chip-* in table.css), sized by --s. */
@@ -345,9 +338,8 @@
 }
 
 /* A piece in small: in a set, and in the list of the try-on. */
-.at-thumb { --thumb: 44px; --stool: var(--thumb); display: grid; grid-template: 100% / 100%; place-items: center; flex: none; width: var(--thumb); height: var(--thumb); }
+.at-thumb { --thumb: 60px; --stool: var(--thumb); display: grid; grid-template: 100% / 100%; place-items: center; flex: none; width: var(--thumb); height: var(--thumb); }
 .at-thumb > img { max-width: 100%; max-height: 100%; object-fit: contain; }
-.at-thumb-word { font-family: var(--font-display); font-size: var(--text-15); font-weight: var(--weight-display); line-height: var(--leading-title); text-align: center; }
 .at-mini { position: relative; display: block; width: 100%; height: 100%; }
 .at-mini > img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
 
@@ -371,6 +363,17 @@
 .at-room-stool { --stool: 26cqw; position: absolute; left: 50cqw; top: 61cqw; width: var(--stool); height: var(--stool); translate: -50% -50%; }
 .at-room-stool .at-over { display: block; width: 100%; height: 100%; filter: drop-shadow(0 1.2cqw 1.8cqw rgba(7, 28, 27, 0.42)); }
 .at-room-badge { position: absolute; right: -4%; top: -4%; width: 32%; height: 32%; }
+
+/* A piece that is put on lies down onto its place and snaps in; in the try-on once the window is there. The stool never
+   leaves its place empty, and table and floor are simply others. */
+.at-stage [data-new]:not(.at-room-table, .at-room-floor) { animation: at-put var(--dur-enter) var(--ease-spring) both; }
+.at-stage .at-over[data-new] { animation-name: at-press; }
+.at-try .at-stage [data-new] { animation-delay: var(--dur-move); }
+@keyframes at-put { from { opacity: 0; transform: scale(1.18); } 50% { opacity: 1; } }
+@keyframes at-press { from { transform: scale(1.12); } }
+/* The word on a piece that has just been put on */
+.at-piece-state.ui-tag { animation: at-worn var(--dur-release) var(--ease-spring) both; }
+@keyframes at-worn { from { opacity: 0; transform: scale(0.8); } }
 
 /* Throw: flies in from the far corner of the table, lands on the stool, the impact fades. */
 .at-room-throw { position: absolute; inset: 0; pointer-events: none; z-index: 3; }
@@ -403,6 +406,9 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .at-stage [data-new]:not(.at-room-table, .at-room-floor),
+  .at-stage .at-over[data-new],
+  .at-piece-state.ui-tag { animation: none; }
   .at-room-flight { display: none; }
   .at-room-impact { animation: none; opacity: 1; }
   .at-look,

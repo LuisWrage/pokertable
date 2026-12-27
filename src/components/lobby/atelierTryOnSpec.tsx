@@ -4,7 +4,7 @@ import { catalogItem, equipBundle, equipState, tryOnLook, type CosmeticLoadout, 
 import { setLoadout } from '../../cosmetics/loadoutStore';
 import type { TryOnSpec } from './AtelierTryOn';
 import { CATEGORY_LABEL, SLOT_LABEL, lockLabel, pieceTerms, setTerms, setWait, setWorn } from './atelierLabels';
-import { SEAT_THUMB, pieceThumb, type Choice } from './atelierPieces';
+import { pieceThumb, type Choice } from './atelierPieces';
 
 /** What the try-on shows: one compartment of a shelf, or a set. */
 export type TryTarget =
@@ -34,6 +34,7 @@ export function buildTryOn(
       kicker: `Set aus ${items.length} Stücken`,
       title: b.nameDe,
       look,
+      from: loadout,
       playWin: cats.includes('win'),
       playThrow: cats.includes('throw'),
       terms: setTerms(b),
@@ -43,7 +44,7 @@ export function buildTryOn(
         return {
           id,
           name: catalogItem(id)?.nameDe ?? id,
-          thumb: pieceThumb(id) ?? SEAT_THUMB,
+          thumb: pieceThumb(id),
           status: state === 'free' || state === 'preview' ? '' : lockLabel(state, id),
         };
       }),
@@ -70,6 +71,7 @@ export function buildTryOn(
     kicker: (id ? CATEGORY_LABEL[catalogItem(id)?.category ?? ''] : SLOT_LABEL[slot]) ?? '',
     title: choice.name,
     look,
+    from: loadout,
     playWin: slot === 'win' && !!look.win,
     playThrow: slot === 'throw',
     terms: pieceTerms(id, state),

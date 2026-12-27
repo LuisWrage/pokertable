@@ -67,18 +67,18 @@ function PieceButton({ slot, piece, worn, owned, onTry }: { slot: string; piece:
 }
 
 /** The pieces of one slot side by side; on a phone the row is pushed with the finger. */
-function Pieces({ slot, pieces, worn, owned, onTry, look }: {
+function Pieces({ slot, pieces, worn, owned, onTry, wide }: {
   slot: keyof CosmeticLoadout;
   pieces: readonly Piece[];
   worn: string | undefined;
   /** Earned pieces of this account. */
   owned: readonly string[];
   onTry: (target: TryTarget) => void;
-  /** Wide pictures (tables, floors), or the dark tray in which metal shows (league rims). */
-  look?: 'wide' | 'tray';
+  /** Wide pictures: tables and floors. */
+  wide?: boolean;
 }) {
   return (
-    <div className={`at-row${look ? ` is-${look}` : ''}`}>
+    <div className={`at-row${wide ? ' is-wide' : ''}`}>
       {pieces.map((p) => (
         <PieceButton key={p.value ?? 'default'} slot={slot} piece={p} worn={worn === p.value} owned={owned} onTry={() => onTry({ kind: 'item', slot, choice: p })} />
       ))}
@@ -160,7 +160,7 @@ function SetCard({ set, loadout, onTry }: { set: Bundle; loadout: CosmeticLoadou
     <li className="at-set" data-qa={`set-${set.id}`}>
       <button type="button" className="at-set-open" aria-haspopup="dialog" data-qa={`set-open-${set.id}`} onClick={onTry}>
         <span className="at-set-things">
-          {items.map((id) => <span key={id} className="at-thumb">{pieceThumb(id) ?? <span className="at-thumb-word">{catalogItem(id)?.nameDe}</span>}</span>)}
+          {items.map((id) => <span key={id} className="at-thumb">{pieceThumb(id)}</span>)}
         </span>
         <span className="at-set-name">{set.nameDe}</span>
         <span className="at-set-terms">{items.length} Stücke. {setTerms(set)}</span>
@@ -196,9 +196,12 @@ export default function CosmeticShopView({ owned }: { owned: readonly string[] }
   const wear = (patch: Partial<CosmeticLoadout>) => setLoadout({ ...loadout, ...patch });
   const [target, setTarget] = useState<TryTarget | null>(null);
   const close = () => setTarget(null);
+  // The seat in the head remembers what it wore before, so only the piece that is new is put on.
+  const [seat, setSeat] = useState({ look: loadout, from: loadout });
+  if (seat.look !== loadout) setSeat({ look: loadout, from: seat.look });
   const spec = target ? buildTryOn(target, loadout, owned, { wear, close }) : null;
-  const shelf = (slot: keyof CosmeticLoadout, pieces: readonly Piece[], look?: 'wide' | 'tray') => (
-    <Pieces slot={slot} pieces={pieces} worn={loadout[slot] as string | undefined} owned={owned} onTry={setTarget} look={look} />
+  const shelf = (slot: keyof CosmeticLoadout, pieces: readonly Piece[], wide?: boolean) => (
+    <Pieces slot={slot} pieces={pieces} worn={loadout[slot] as string | undefined} owned={owned} onTry={setTarget} wide={wide} />
   );
 
   return (
@@ -209,13 +212,13 @@ export default function CosmeticShopView({ owned }: { owned: readonly string[] }
           <p className="lc-sheet-sub">Such dir aus, wie du am Tisch aussiehst. Tippe ein Stück an, dann siehst du es an deinem Platz.</p>
           <p className="at-free"><Icon name="gift" size={20} />Alles ohne Schloss kostet gerade nichts. Zieh an, was dir gefällt.</p>
         </div>
-        <AtelierSeat look={loadout} label="Dein Platz, wie ihn alle am Tisch sehen" />
+        <AtelierSeat look={seat.look} from={seat.from} label="Dein Platz, wie ihn alle am Tisch sehen" />
       </header>
 
       <Shelf title="Kartenrücken" note="So liegen deine Karten vor den anderen.">{shelf('deck', DECKS)}</Shelf>
       <Shelf title="Kartenfarben" note="Die siehst nur du."><div className="at-suits"><SuitColorChoice /></div></Shelf>
-      <Shelf title="Tische" note="Den Tisch sehen alle, wenn du ihn erstellst.">{shelf('tableSkin', TABLES, 'wide')}</Shelf>
-      <Shelf title="Liga-Rand" note="Den verdienst du dir mit Ranking Points. Er bleibt dir für immer.">{shelf('rim', RIMS, 'tray')}</Shelf>
+      <Shelf title="Tische" note="Den Tisch sehen alle, wenn du ihn erstellst.">{shelf('tableSkin', TABLES, true)}</Shelf>
+      <Shelf title="Liga-Rand" note="Den verdienst du dir mit Ranking Points. Er bleibt dir für immer.">{shelf('rim', RIMS)}</Shelf>
       <Shelf title="Rahmen" note="Ein Ring um deinen Namen.">{shelf('frame', FRAMES)}</Shelf>
       <Shelf title="Chip-Set" note="Deine Chips, für alle am Tisch zu sehen.">{shelf('chips', CHIPSETS)}</Shelf>
       <Shelf title="Gewinn-Moment" note="Läuft an deinem Platz, wenn du einen Showdown oder einen großen Pot gewinnst.">
@@ -228,7 +231,7 @@ export default function CosmeticShopView({ owned }: { owned: readonly string[] }
       <Shelf title="Wurf" note="Werfen darfst du nach einer bitteren Hand.">{shelf('throw', THROWS)}</Shelf>
       <Shelf title="Abzeichen" note="Steckt oben an deinem Platz.">{shelf('badge', BADGES)}</Shelf>
       <Shelf title="Titel" note="Steht über deinem Namen.">{shelf('title', TITLES)}</Shelf>
-      <Shelf title="Boden" note="Den Boden um den Tisch siehst nur du.">{shelf('background', FLOORS, 'wide')}</Shelf>
+      <Shelf title="Boden" note="Den Boden um den Tisch siehst nur du.">{shelf('background', FLOORS, true)}</Shelf>
       {SETS.length > 0 && (
         <Shelf title="Sets" note="Ein Thema, mehrere Stücke, später günstiger als einzeln.">
           <ul className="at-sets" data-qa="shop-sets">
