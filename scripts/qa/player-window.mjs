@@ -95,7 +95,7 @@ for (const [w, h] of sizes) {
   await press(page.locator('[data-qa="player-close"]'));
   await press(stools.nth(3));
   await settle(page, 450);
-  const fold = page.getByRole('button', { name: /^Fold/ }).first();
+  const fold = page.getByRole('button', { name: 'Fold', exact: true }).first();
   await press(fold);
   await settle(page, 500);
   check((await windows()) === 0 && room.sent.some((m) => m.type === 'game:action' && m.action === 'fold'), `${id}: a tap on Fold closes it and folds`);
