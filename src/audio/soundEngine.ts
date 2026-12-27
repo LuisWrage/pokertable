@@ -157,7 +157,8 @@ function browserFetch(): ((url: string) => Promise<ArrayBuffer>) | null {
   if (typeof fetch !== 'function') return null;
   return async (url) => {
     const res = await fetch(url);
-    if (!res.ok) throw new Error(`HTTP ${res.status} for ${url}`);
+    // The iOS app reads sounds out of its own package: such an answer has no HTTP status, and a missing file rejects.
+    if (!res.ok && res.status !== 0) throw new Error(`HTTP ${res.status} for ${url}`);
     return res.arrayBuffer();
   };
 }

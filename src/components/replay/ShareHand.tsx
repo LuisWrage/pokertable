@@ -1,3 +1,4 @@
+import { hasShareSheet } from '#platform/share';
 import { useRef, useState, type ReactNode } from 'react';
 import { motion } from 'framer-motion';
 import type { KeptHand } from '../../../shared/types/protocol';
@@ -5,7 +6,7 @@ import { useDialog } from '../../hooks/useDialog';
 import type { ShareHand } from '../../hooks/useRoomConnection';
 import { handUrl } from '../../hooks/useRoute';
 import type { Box } from '../../social/placeWindow';
-import { hasShareSheet, shareLink } from '../../utils/shareLink';
+import { shareLink } from '../../utils/shareLink';
 import HudIcon from '../hud/HudIcon';
 import { useWindowPlace, type KeepClear } from '../social/useWindowPlace';
 import { KyotoSwitchRow } from '../ui/KyotoSwitch';

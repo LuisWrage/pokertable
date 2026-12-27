@@ -4,7 +4,7 @@ import { useAccount } from '../../account/accountStore';
 import { answerEvening, callOffEvening, moveEvening } from '../../evening/planned';
 import { plannedTable } from '../../evening/plannedTable';
 import { comingText, toLocalInput, whenText } from '../../evening/words';
-import { eveningPath, type Navigate } from '../../hooks/useRoute';
+import { eveningUrl, type Navigate } from '../../hooks/useRoute';
 import { PUSH_HINT, usePush, wantPush } from '../../push/pushStore';
 import { NAME_KEY } from '../../room/roomSession';
 import { deviceStore } from '../../utils/browserStorage';
@@ -60,9 +60,9 @@ export default function EveningRoom({ evening: e, onChange, navigate }: Props) {
     void run(answerEvening(e.id, coming, own));
   };
   const share = async () => {
-    const done = await shareLink({ title: `Pokerabend: ${whenText(e.startMs, Date.now())}`, url: window.location.origin + eveningPath(e.id) });
+    const done = await shareLink({ title: `Pokerabend: ${whenText(e.startMs, Date.now())}`, url: eveningUrl(e.id) });
     if (done === 'copied') setNote('Link kopiert. Schick ihn deinen Freunden.');
-    if (done === 'refused') setNote(window.location.href);
+    if (done === 'refused') setNote(eveningUrl(e.id));
   };
   const remindMe = async () => {
     if (push.way !== 'open') return setNote(PUSH_HINT[push.way]);
@@ -134,7 +134,7 @@ export default function EveningRoom({ evening: e, onChange, navigate }: Props) {
             </>
           ) : (
             <>
-              <a className="kd-btn is-secondary" data-qa="evening-calendar" href={`/api/evenings/${e.id}/abend.ics`}>In den Kalender</a>
+              <a className="kd-btn is-secondary" data-qa="evening-calendar" href={`${__APP_SERVER__ ?? ''}/api/evenings/${e.id}/abend.ics`}>In den Kalender</a>
               <button type="button" className="kd-btn is-primary" data-qa="evening-share" onClick={() => void share()}>Freunde einladen</button>
             </>
           )}
@@ -142,7 +142,7 @@ export default function EveningRoom({ evening: e, onChange, navigate }: Props) {
         <div className="evening-more">
           {!open && (push.wants.evenings
             ? <span>Du wirst kurz vorher erinnert.</span>
-            : <button type="button" data-qa="evening-remind" onClick={() => void remindMe()}>Erinnere mich</button>)}
+            : (push.way === 'open' || PUSH_HINT[push.way]) && <button type="button" data-qa="evening-remind" onClick={() => void remindMe()}>Erinnere mich</button>)}
           <button type="button" data-qa="evening-out" disabled={busy} onClick={() => say(false)}>Ich kann doch nicht</button>
         </div>
       </>

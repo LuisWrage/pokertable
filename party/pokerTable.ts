@@ -42,6 +42,11 @@ export class PokerTable {
     return this.table.connections.close(connId);
   }
 
+  /** Counts one frame of this socket for the flood control. False: it sent too many. */
+  mayTalk(connId: string): boolean {
+    return this.table.connections.takeToken(connId);
+  }
+
   /** A frame as it came from the browser. */
   handleRaw(connId: string, raw: unknown): Promise<void> {
     return this.table.messages.receive(connId, raw);

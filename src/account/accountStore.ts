@@ -1,3 +1,4 @@
+import { askAccount, signIn } from '#platform/account';
 import { useSyncExternalStore } from 'react';
 import { matchPlayerId } from '../competitive/matchClient';
 import { getLoadout, setLoadout, subscribeLoadout } from '../cosmetics/loadoutStore';
@@ -6,15 +7,15 @@ import { readProfile, updateProfile } from '../hooks/useCompetitiveProfile';
 import { pushBelongsTo } from '../push/pushStore';
 import { NAME_KEY } from '../room/roomSession';
 import { deviceStore } from '../utils/browserStorage';
-import { askServer } from '../utils/ownServer';
 import { createAccountSync, type AccountState, type ProviderId, type ReturnResult } from './accountSync';
 
 export type { ProviderId, ReturnResult } from './accountSync';
 
 /**
- * The account of this page (rules in accountSync.ts). The session is an HttpOnly cookie; this module never sees it.
+ * The account of this page (rules in accountSync.ts). The session is an HttpOnly cookie, in the iOS app a key in the
+ * keychain; this module sees neither.
  *
- * Coming back from Google / Discord the URL carries `?konto=<result>`.
+ * Coming back to the website from Google / Discord the URL carries `?konto=<result>`.
  */
 const RESULTS: readonly ReturnResult[] = ['neu', 'angemeldet', 'verbunden', 'abgebrochen', 'vergeben', 'fehler', 'aus', 'abgemeldet'];
 
@@ -31,7 +32,7 @@ function takeReturnResult(): ReturnResult | null {
 const SETTLE_MS = 600;
 
 const sync = createAccountSync({
-  ask: askServer,
+  ask: askAccount,
   storage: deviceStore,
   device: {
     readLoadout: getLoadout,
@@ -76,9 +77,9 @@ function subscribe(fn: () => void): () => void {
 
 export const useAccount = (): AccountState => useSyncExternalStore(subscribe, sync.get, sync.get);
 
-/** Full-page round trip to the provider; we come back to /?konto=<result>. */
-export function signInWith(provider: ProviderId, link = false) {
-  window.location.assign(`/api/account/oauth/${provider}/start${link ? '?link=1' : ''}`);
+/** On the website the page leaves for the provider, in the app the answer comes back here. */
+export function signInWith(provider: ProviderId, link = false): void {
+  void signIn(provider, link).then((result) => result && sync.load(result));
 }
 
 export const renameAccount = (name: string) => sync.rename(name);

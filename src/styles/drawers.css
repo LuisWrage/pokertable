@@ -6,7 +6,8 @@
   right: 0;
   bottom: 0;
   z-index: var(--layer-drawer);
-  width: min(420px, 100vw);
+  width: min(calc(420px + env(safe-area-inset-right, 0px)), 100vw);
+  padding: env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px) env(safe-area-inset-bottom, 0px) 0;
   display: flex;
   flex-direction: column;
 }
@@ -314,10 +315,9 @@
   border-radius: 8px 8px 0 0;
   border-left: 0;
   border-top: 1px solid var(--line);
-  padding-bottom: max(10px, env(safe-area-inset-bottom, 0px));
+  padding: 0 0 max(10px, env(safe-area-inset-bottom, 0px));
   overscroll-behavior: contain;
 }
-.kyoto-drawer-panel.is-sheet .kyoto-drawer-foot { padding-bottom: max(14px, env(safe-area-inset-bottom, 0px)); }
 .kyoto-drawer-panel.is-sheet .kd-btn { min-height: 44px; }
 .kyoto-drawer-panel.is-sheet .kd-btn.is-sm { min-height: 34px; }
 .kyoto-drawer-panel.is-sheet .kd-ledger th, .kyoto-drawer-panel.is-sheet .kd-ledger td { padding: 0 7px; }
@@ -338,7 +338,8 @@
   .kd-btn,
   .kd-grid2 > .kd-btn,
   .kd-grid2.is-compact > .kd-btn { height: 44px; }
-  .kd-field input { height: 44px; }
+  /* An iPhone zooms into any field below 16px and the page stays zoomed. */
+  .kd-field input { height: 44px; font-size: var(--text-16); }
   .kd-btn.is-sm { height: 44px; min-width: 44px; }
   .kyoto-drawer-panel .kyoto-switch-row { min-height: 48px; }
 }

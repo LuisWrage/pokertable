@@ -1,8 +1,9 @@
+import { hasShareSheet } from '#platform/share';
 import { useState } from 'react';
 import type { PublicSeatState, PublicTableState } from '../../../shared/types/protocol';
 import { roomUrl } from '../../hooks/useRoute';
 import { winnerOf } from '../../tournament/standing';
-import { hasShareSheet, shareLink } from '../../utils/shareLink';
+import { shareLink } from '../../utils/shareLink';
 
 interface Props {
   state: PublicTableState;

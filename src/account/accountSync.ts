@@ -13,7 +13,8 @@ import type { Question, ServerAnswer } from '../utils/ownServer';
  *
  * How far somebody is with learning the game only grows: device and account always take the higher value.
  */
-export type ProviderId = 'google' | 'discord';
+/** `apple` is offered inside the iOS app only; an account made there says so everywhere. */
+export type ProviderId = 'apple' | 'google' | 'discord';
 
 export interface Account {
   id: string;

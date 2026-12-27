@@ -1,8 +1,10 @@
+import { asksForLife } from '#platform/socket';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type PartySocket from 'partysocket';
 import { getLoadout, useLoadout } from '../cosmetics/loadoutStore';
 import { tableLoadout, type ThrowId } from '../../shared/cosmetics/loadout';
 import { clearPassword, clearSession, connectQuery, forgetSeat, loadSession, NAME_KEY, savePassword, saveSession } from '../room/roomSession';
+import { askForLife } from '../room/lifeSign';
 import { CLOSED, openRoomSocket } from '../room/roomSocket';
 import { createServerClock } from '../room/serverClock';
 import type { ChallengeStep, ClientMessage, CompetitiveSessionSettlement, KeptHand, PublicTableState, ServerMessage } from '../../shared/types/protocol';
@@ -80,6 +82,7 @@ export interface RoomConnection {
   shareHand: ShareHand;
   errors: ServerError[];
   dismissError: (key: string) => void;
+  /** While the connection is lost most of it is dropped: see `MAY_WAIT`. */
   send: (msg: ClientMessage) => void;
   /** Asks for a seat, again after every reconnect, until the server gives or refuses it. */
   joinSeat: (seatIndex: number, name: string, more?: JoinExtras) => void;
@@ -117,6 +120,16 @@ const JOIN_REFUSED_ERRORS = new Set([
 ]);
 const NAME_ERRORS = new Set(['NAME_TAKEN', 'INVALID_NAME']);
 
+/**
+ * What may be said once a lost connection is back: it means the same then, or the server turns it away when its hand or
+ * turn is over. Of each kind only the last counts: whoever taps Call and then Fold wants to fold. Everything else belongs
+ * to its moment: a pause, a throw, more time to think.
+ */
+const MAY_WAIT: ReadonlySet<ClientMessage['type']> = new Set([
+  'seat:leave', 'hand:list', 'cosmetics:equip', 'evening:next',
+  'game:action', 'game:showCards', 'game:discard', 'table:runTwice',
+]);
+
 type JoinMessage = Extract<ClientMessage, { type: 'seat:join' }>;
 
 export function useRoomConnection(roomCode: string, inviteKey?: string): RoomConnection {
@@ -137,12 +150,17 @@ export function useRoomConnection(roomCode: string, inviteKey?: string): RoomCon
   const socketRef = useRef<PartySocket | null>(null);
   /** The seat request that has no answer yet. */
   const wantedSeat = useRef<JoinMessage | null>(null);
+  /** Said while the line was down, by kind. */
+  const unsaid = useRef(new Map<ClientMessage['type'], ClientMessage>());
   const counter = useRef(0);
   /** Hands on their way to a link: who waits for the answer. */
   const sharing = useRef(new Map<string, (id: string | null) => void>());
 
   const send = useCallback((msg: ClientMessage) => {
-    socketRef.current?.send(JSON.stringify(msg));
+    const socket = socketRef.current;
+    if (!socket) return;
+    if (socket.readyState === socket.OPEN) socket.send(JSON.stringify(msg));
+    else if (MAY_WAIT.has(msg.type)) unsaid.current.set(msg.type, msg);
   }, []);
 
   const shareHand = useCallback<ShareHand>((handId, own) => new Promise((done) => {
@@ -168,6 +186,7 @@ export function useRoomConnection(roomCode: string, inviteKey?: string): RoomCon
     setKeptHands([]);
     setPlayerId(loadSession(roomCode)?.playerId ?? null);
     wantedSeat.current = null;
+    unsaid.current.clear();
 
     let hasOpened = false;
     /** Last thing the server said before it closed the connection. */
@@ -195,9 +214,12 @@ export function useRoomConnection(roomCode: string, inviteKey?: string): RoomCon
     };
 
     const onOpen = () => {
+      // Back at the table, what it shows is still from before: nobody plays on it until the server has said how things stand.
+      if (!hasOpened) setStatus('open');
       hasOpened = true;
       lastError = null;
-      setStatus('open');
+      for (const msg of unsaid.current.values()) socket.send(JSON.stringify(msg));
+      unsaid.current.clear();
       const sess = loadSession(roomCode);
       if (wantedSeat.current) {
         socket.send(JSON.stringify(wantedSeat.current));
@@ -239,6 +261,7 @@ export function useRoomConnection(roomCode: string, inviteKey?: string): RoomCon
           break;
         case 'state:sync':
           setPasswordPrompt(null);
+          setStatus('open');
           setState(clock.localize(msg.state, msg.now));
           break;
         case 'competitive:sessionSettled':
@@ -289,6 +312,7 @@ export function useRoomConnection(roomCode: string, inviteKey?: string): RoomCon
           const prompt = PASSWORD_PROMPTS[msg.code];
           if (prompt) {
             if (prompt === 'wrong') clearPassword(roomCode);
+            setState(null); // what was on the table stays hidden until the password is given
             setPasswordPrompt(prompt);
             break;
           }
@@ -320,8 +344,10 @@ export function useRoomConnection(roomCode: string, inviteKey?: string): RoomCon
     socket.addEventListener('open', onOpen);
     socket.addEventListener('close', onClose);
     socket.addEventListener('message', onMessage);
+    const stopAsking = asksForLife ? askForLife(socket) : undefined;
 
     return () => {
+      stopAsking?.();
       socket.removeEventListener('open', onOpen);
       socket.removeEventListener('close', onClose);
       socket.removeEventListener('message', onMessage);

@@ -1,14 +1,21 @@
 /* The top line of the lobby: tabs, chips and RP, account. */
 
 /* ============================================================================ corner HUD (top) */
-.lc-top-wrap { position: absolute; top: 0; left: 0; right: 0; z-index: var(--layer-top); padding-top: env(safe-area-inset-top, 0px); }
+.lc-top-wrap {
+  container: lobby-top / inline-size;
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: var(--layer-top);
+  padding: env(safe-area-inset-top, 0px) max(var(--lobby-edge), env(safe-area-inset-right, 0px)) 0 max(var(--lobby-edge), env(safe-area-inset-left, 0px));
+}
 .lc-top {
   display: grid;
   grid-template-columns: minmax(max-content, 1fr) auto minmax(max-content, 1fr);
   column-gap: clamp(16px, 2.8vw, 40px);
   align-items: center;
   height: 64px;
-  padding: 0 max(var(--lobby-edge), env(safe-area-inset-right, 0px)) 0 max(var(--lobby-edge), env(safe-area-inset-left, 0px));
 }
 .lc-brand { display: flex; align-items: center; gap: 10px; min-width: 0; }
 .lc-brand-mark { display: block; flex: none; }
@@ -113,5 +120,8 @@
   .lc-nav { grid-row: 2; grid-column: 1 / -1; justify-self: stretch; justify-content: space-between; gap: 8px; }
   .lc-nav-item { padding: 8px 4px; }
   .lc-status { gap: 12px; }
+}
+/* An iPhone zooms into any field below 16px and the page stays zoomed. */
+@media (pointer: coarse), (max-width: 900px) {
   .lc-name-edit { font-size: var(--text-16); }
 }

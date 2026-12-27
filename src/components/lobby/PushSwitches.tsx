@@ -15,6 +15,7 @@ export default function PushSwitches() {
   const [failed, setFailed] = useState(false);
   const change = (id: PushTopic, on: boolean) => void wantPush({ [id]: on }).then((ok) => setFailed(!ok));
   const hint = PUSH_HINT[way] ?? (failed ? 'Das hat gerade nicht geklappt. Versuch es gleich noch einmal.' : null);
+  if (way !== 'open' && !hint) return null;
   return (
     <section className="lc-account-push" data-qa="push-switches">
       <h3>Benachrichtigungen</h3>

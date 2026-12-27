@@ -3,9 +3,12 @@
  * source). One live connection for the whole page: it stays open between lobby and table, tells friends that you are
  * around and brings every change. Without React, so the rules are testable; `useSocial` is the way in for components.
  */
+import { site } from '#platform/server';
+import { asksForLife, introduction } from '#platform/socket';
 import { useSyncExternalStore } from 'react';
 import ReconnectingWebSocket from 'partysocket/ws';
 import { checkAccount } from '../account/accountStore';
+import { askForLife } from '../room/lifeSign';
 import { askServer, type Question, type ServerAnswer } from '../utils/ownServer';
 import { NOBODY, SOCIAL_CLOSED, type PlayerRef, type SocialHello, type SocialNote, type SocialPush, type SocialState } from '../../shared/social/types';
 
@@ -123,7 +126,11 @@ async function stillSignedIn(): Promise<void> {
 
 /** The browser's own line: comes back after a lost connection, and notices one that died silently. */
 function connectLive(onMessage: (push: SocialPush) => void, onOpen: () => void): LiveLine {
-  const socket = new ReconnectingWebSocket(() => `${window.location.origin.replace(/^http/, 'ws')}/api/social/live`, [], {
+  const address = async () => {
+    const who = new URLSearchParams(await introduction()).toString();
+    return `${site().replace(/^http/, 'ws')}/api/social/live${who && `?${who}`}`;
+  };
+  const socket = new ReconnectingWebSocket(address, [], {
     minReconnectionDelay: 1000 + Math.random() * 2000,
     maxReconnectionDelay: 30_000,
     reconnectionDelayGrowFactor: 1.8,
@@ -153,6 +160,7 @@ function connectLive(onMessage: (push: SocialPush) => void, onOpen: () => void):
     socket.reconnect();
   };
   document.addEventListener('visibilitychange', back);
+  const stopAsking = asksForLife ? askForLife(socket) : undefined;
   socket.addEventListener('message', (e) => {
     if (e.data === 'pong') answered = true;
     else onMessage(JSON.parse(String(e.data)) as SocialPush);
@@ -163,6 +171,7 @@ function connectLive(onMessage: (push: SocialPush) => void, onOpen: () => void):
     },
     close: () => {
       window.clearInterval(ping);
+      stopAsking?.();
       document.removeEventListener('visibilitychange', back);
       socket.close();
     },

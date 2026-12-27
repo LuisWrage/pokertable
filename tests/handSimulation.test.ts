@@ -356,13 +356,14 @@ class RandomTable {
     }
   }
 
-  async play(hands: number): Promise<{ completed: number; showdowns: number; sidePots: number; uncalled: number }> {
+  /** At least `hands` hands, and up to three times as many until chance has brought `enough` of what is to be seen. */
+  async play(hands: number, enough = () => true): Promise<{ completed: number; showdowns: number; sidePots: number; uncalled: number }> {
     const seen = { completed: 0, showdowns: 0, sidePots: 0, uncalled: 0 };
     let last = '';
     let idle = 0;
     const host = this.table.debugServerState().seats.find((x) => x?.isHost)!;
     await this.table.handleMessage(this.connOf(host.playerId), { type: 'admin:startHand' });
-    while (seen.completed < hands) {
+    while (seen.completed < hands || (!enough() && seen.completed < 3 * hands)) {
       await this.check();
       const s = this.table.debugServerState();
       if (s.lastHandLog && s.lastHandLog.handId !== last) {
@@ -414,9 +415,9 @@ describe('random hands at a real table', () => {
   it.each([[4, false], [6, true]] as const)('%i seats with friends who come and go and people who swipe away (three-card rule: %s)', async (seats, threeCardRule) => {
     const sim = new RandomTable(seats, seats * 53, threeCardRule, true);
     await sim.open();
-    const seen = await sim.play(HANDS);
+    const seen = await sim.play(HANDS, () => sim.friendsSeated > 2 && sim.swipedAway > 5);
     sim.table.dispose();
-    expect(seen.completed).toBe(HANDS);
+    expect(seen.completed).toBeGreaterThanOrEqual(HANDS);
     expect(sim.friendsSeated).toBeGreaterThan(2);
     expect(sim.swipedAway).toBeGreaterThan(5);
   }, 600_000);

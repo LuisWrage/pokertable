@@ -141,12 +141,12 @@ function readPlan({ code, startMs, seats, sb, bb, stack }: Record<string, unknow
 const isAhead = (startMs: unknown, now: number): startMs is number => whole(startMs, now - DOORS_MS, now + PLAN_AHEAD_MS);
 
 /** `signedIn`: account id of the cookie, null for a guest, ACCOUNT_UNREACHABLE when nobody knows. */
-export async function handleEvenings(request: Request, db: D1Like | undefined, signedIn: () => Promise<string | null>, now = Date.now()): Promise<Response> {
+export async function handleEvenings(request: Request, db: D1Like | undefined, signedIn: () => Promise<string | null>, now = Date.now(), push?: PushBook): Promise<Response> {
   if (!db) return fail('EVENINGS_OFF', 404);
   const url = new URL(request.url);
   const [id, action, ...more] = url.pathname.slice('/api/evenings'.length).split('/').slice(1);
   const { method } = request;
-  const book = new EveningBook(db);
+  const book = new EveningBook(db, push);
   try {
     if (more.length || (id !== undefined && !EVENING_ID.test(id)) || (action !== undefined && action !== 'answer' && action !== 'abend.ics')) return fail('NOT_FOUND', 404);
     if (method === 'GET' && action === 'abend.ics') {
