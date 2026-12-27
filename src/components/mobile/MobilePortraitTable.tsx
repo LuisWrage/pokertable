@@ -446,7 +446,7 @@ export default function MobilePortraitTable({
                 <div key={`bet-${state.handId}-${state.street}-${seat.playerId}`} className="pt-at kyoto-z-bet" style={cssAt(betChipsAt(slot))} data-bet-seat={seat.seatIndex}>
                   <div className="m-bet" data-qa="bet">
                     <ChipStack variant="streetBet" columns={pileColumns(betChips(seat.seatIndex, shownBet), { columns: 2, perColumn: g.betPerColumn }, betSeed(seat.seatIndex))} skin={seat.chips} />
-                    <BetTag text={fmt(shownBet)} />
+                    <BetTag who={seat.name} text={fmt(shownBet)} />
                   </div>
                 </div>
               )}

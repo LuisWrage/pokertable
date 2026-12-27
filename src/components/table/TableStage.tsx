@@ -521,7 +521,7 @@ export default function TableStage({
             {betPile && (
               <div key={`bet-${state.handId}-${state.street}-${seat.playerId}`} className="pt-at kyoto-z-bet" style={at(slot.betChips)} data-bet-seat={seat.seatIndex}>
                 <ChipStack variant="streetBet" columns={betPile} skin={seat.chips} />
-                <BetTag text={fmt(shownBet)} beside={betPile} />
+                <BetTag who={seat.name} text={fmt(shownBet)} beside={betPile} />
               </div>
             )}
           </div>

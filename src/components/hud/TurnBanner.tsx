@@ -4,7 +4,9 @@ import { useReducedMotion } from '../../hooks/useReducedMotion';
 import type { ChallengeSteps } from '../../hooks/useRoomConnection';
 import type { PublicTableState } from '../../../shared/types/protocol';
 import { isPublicTable } from '../../../shared/utils/tableCodes';
+import { fmtAmount } from '../../../shared/utils/format';
 import { pauseNotice } from '../../utils/pauseNotice';
+import { spokenMove } from '../../utils/spokenTurn';
 import { winnerLine } from '../../utils/winnerLine';
 import { DUR, EASE } from '../ui/motion';
 import ChallengeNote from './ChallengeNote';
@@ -15,6 +17,8 @@ interface Props {
   mySeatIndex: number | null;
   /** The connection is gone: what the table last said may be over, so nothing is said (ConnectionLine). */
   lost: boolean;
+  /** Spoken amounts in big blinds, as on the table. */
+  showBB?: boolean;
   /** What the hand on the table counted for, shown under its result. */
   challengeSteps?: ChallengeSteps | null;
 }
@@ -74,7 +78,7 @@ function bannerFor(state: PublicTableState, mySeatIndex: number | null): Banner 
 
 /** Top centre, plain type on the floor: whose turn it is, the phase, who wins. The own turn and the own win are large, all else is quiet.
     A break has a sign of its own there, for as long as it lasts. */
-export default function TurnBanner({ state, mySeatIndex, lost, challengeSteps = null }: Props) {
+export default function TurnBanner({ state, mySeatIndex, lost, showBB = false, challengeSteps = null }: Props) {
   const calm = useReducedMotion();
   const pause = pauseNotice(state);
   const b = lost || pause ? null : bannerFor(state, mySeatIndex);
@@ -83,6 +87,10 @@ export default function TurnBanner({ state, mySeatIndex, lost, challengeSteps = 
   const [chars, setChars] = useState(0);
   const long = b?.tone === 'hero' || b?.tone === 'won' ? b.parts.join('').length : 0;
   if (long && long !== chars) setChars(long);
+  // The seat that was on the clock before this picture of the table: its move is said together with whose turn it is now.
+  const move = `${state.handId}-${state.street}-${state.actionSeq}`;
+  const [turn, setTurn] = useState({ move, handId: state.handId, seat: state.activeSeatIndex, moved: null as number | null });
+  if (turn.move !== move) setTurn({ move, handId: state.handId, seat: state.activeSeatIndex, moved: turn.handId === state.handId ? turn.seat : null });
   if (pause) {
     return (
       <div className="kyoto-turn-banner-slot">
@@ -90,10 +98,14 @@ export default function TurnBanner({ state, mySeatIndex, lost, challengeSteps = 
       </div>
     );
   }
+  const moved = b && !isResult(b.tone) ? spokenMove(state, mySeatIndex, turn.moved, (chips) => fmtAmount(chips, state.config.bigBlind, showBB)) : '';
+  const spoken = [moved, b?.parts.join('')].filter(Boolean).join('. ');
   return (
     <div className="kyoto-turn-banner-slot" style={chars ? ({ '--chars': chars } as CSSProperties) : undefined}>
-      {/* Spoken: the own turn, breaks and results. Every other player's turn would bury them. */}
-      <span className="kyoto-sr-only" aria-live="polite">{b && !b.key.startsWith('opp-') ? b.parts.join('') : ''}</span>
+      {/* Spoken: one line for each move, with the bet of whoever made it and whose turn it is now, for each break and each result. */}
+      <span className="kyoto-sr-only" aria-live="polite" data-qa="spoken">
+        <span key={`${move}-${b?.key}`}>{spoken}</span>
+      </span>
       <AnimatePresence mode="wait" initial={false}>
         {b && (
           <motion.div
