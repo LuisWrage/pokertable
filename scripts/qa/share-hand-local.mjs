@@ -65,7 +65,7 @@ await mara.waitForSelector('[data-qa="replay-stickers"] img');
 check((await mara.locator('[data-qa="replay-delete"]').count()) === 0, 'a visitor sees the sticker and cannot delete the hand');
 await luis.locator('[data-qa="replay-delete"]').click();
 await luis.locator('[data-qa="replay-delete-confirm"]').click();
-await luis.waitForSelector('text=Diese Hand gibt es nicht mehr.');
+await luis.waitForSelector('text=Diese Hand gibt es nicht mehr');
 check((await fetch(`${WORKER}/api/hands/${id}`)).status === 410, 'deleted for everybody');
 const errors = [...luis.errors, ...mara.errors].filter((e) => !/40[14]|410/.test(e));
 check(!errors.length, `no page errors ${errors[0] ?? ''}`);

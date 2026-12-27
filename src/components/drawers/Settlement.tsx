@@ -33,7 +33,7 @@ export default function Settlement({ state, myPlayerId }: { state: PublicTableSt
   return (
     // A stop for Tab although nothing can be pressed: it brings what lies further down into view.
     <section className="hud-section" data-qa="settlement" tabIndex={0} aria-labelledby={titleId}>
-      <h3 id={titleId}>{standing ? 'Stand' : 'Abrechnung'}</h3>
+      <h3 id={titleId}>{standing ? 'Stand am Tisch' : 'Abrechnung'}</h3>
       {rows.length === 0 ? (
         <p className="kd-hint">Sobald jemand Platz nimmt, steht hier, wer gewinnt und wer verliert.</p>
       ) : (
@@ -42,7 +42,7 @@ export default function Settlement({ state, myPlayerId }: { state: PublicTableSt
             <tr>
               <th>Spieler</th>
               <th>Stack</th>
-              <th>{standing ? 'Platz' : 'Netto'}</th>
+              <th>{standing ? 'Platz' : 'Ergebnis'}</th>
             </tr>
           </thead>
           <tbody>

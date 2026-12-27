@@ -73,11 +73,11 @@ check((await names(host)).includes('Mara'), 'the host sees who comes, and the ne
 await host.locator('[data-qa="evening-call-off"]').click();
 await picture(host, 'call-off');
 await host.locator('[data-qa="evening-call-off-confirm"]').click();
-await host.getByText('Dieser Pokerabend ist abgesagt.').waitFor();
+await host.getByText('Dieser Pokerabend ist abgesagt').waitFor();
 await picture(host, 'off');
 check((await (await friend.request.get(`${APP}/api/evenings${path.slice(6)}`)).json()).cancelled === true, 'and the friend can read that it is off');
 const other = await visit('/abend/ABCDEFGHJKLM');
-await other.getByText('Diesen Pokerabend gibt es nicht mehr.').waitFor();
+await other.getByText('Diesen Pokerabend gibt es nicht mehr').waitFor();
 check(errors.length === 0, `no page errors ${errors.join(' | ')}`);
 await browser.close();
 process.exit(failed ? 1 : 0);

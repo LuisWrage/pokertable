@@ -74,7 +74,7 @@ export default function ReplayDock({ hand, player, decision, choice, onChoose, o
       ) : (
         <Nav
           className="replay-marks"
-          label="Springen"
+          label="Stelle der Hand"
           value={player.mark}
           onChange={player.jump}
           items={player.marks.map((mark) => ({ value: mark, label: MARKS[mark], qa: `replay-${mark}`, className: mark === player.mark ? 'is-active' : undefined }))}

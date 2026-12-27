@@ -47,19 +47,19 @@ export default function EveningPage({ id, navigate }: { id: string; navigate: Na
     <RoomGate>
       <div className="table-gate" data-qa="evening-gate">
         {found === 'loading' ? (
-          <Loader>Der Abend wird geladen …</Loader>
+          <Loader>Der Tisch für den Abend wird gedeckt</Loader>
         ) : found === 'gone' ? (
-          <EmptyState mark="seat" title="Diesen Pokerabend gibt es nicht mehr." action={<div className="ui-actions">{toLobby('main')}</div>}>
+          <EmptyState mark="seat" title="Diesen Pokerabend gibt es nicht mehr" action={<div className="ui-actions">{toLobby('main')}</div>}>
             Der Link ist abgelaufen oder nicht vollständig. Frag noch einmal nach ihm oder plan selbst einen Abend.
           </EmptyState>
         ) : (
           <EmptyState
             mark="offline"
-            title="Der Abend lässt sich gerade nicht laden."
+            title="Der Abend lässt sich gerade nicht laden"
             action={
               <div className="ui-actions">
                 <Button kind="main" onClick={() => { setFound('loading'); load(); }}>
-                  Erneut versuchen
+                  Noch einmal
                 </Button>
                 {toLobby('quiet')}
               </div>

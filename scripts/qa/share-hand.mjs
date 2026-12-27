@@ -171,7 +171,7 @@ async function run([w, h], hidden) {
   check((await page.locator('[data-qa="replay-preflop"].is-active').count()) === 1, `${what}: starts again from the deal`);
   await press('[data-qa="replay-delete"]');
   await press('[data-qa="replay-delete-confirm"]');
-  await page.waitForSelector('text=Diese Hand gibt es nicht mehr.');
+  await page.waitForSelector('text=Diese Hand gibt es nicht mehr');
   check(!page.errors.filter((e) => !/404|410/.test(e)).length, `${what}: no page errors in the replay ${page.errors[0] ?? ''}`);
   await page.context().close();
 }

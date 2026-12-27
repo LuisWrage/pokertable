@@ -15,9 +15,9 @@ import Window from '../ui/Window';
 import { DUR, EASE } from '../ui/motion';
 
 const HELP = {
-  copied: 'Der Link ist kopiert.',
+  copied: 'Link kopiert.',
   again: 'Dein Link ist fertig. Tipp noch einmal zum Teilen.',
-  failed: 'Der Link kam nicht zustande. Prüfe deine Verbindung und versuch es noch einmal.',
+  failed: 'Der Link ließ sich nicht erstellen. Prüfe deine Verbindung und versuch es noch einmal.',
 } as const;
 
 interface FormProps {
@@ -73,7 +73,7 @@ export function ShareHandForm({ hand, share, inList }: FormProps) {
           </Button>
         )}
       </div>
-      <p className="share-hand-help" role="status">{help ? HELP[help] : 'Beim Namen nennt der Link nur dich und deine Freunde.'}</p>
+      <p className="share-hand-help" role="status">{help ? HELP[help] : 'Im Link stehen nur dein Name und die deiner Freunde.'}</p>
     </div>
   );
 }

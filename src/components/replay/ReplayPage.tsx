@@ -40,11 +40,11 @@ export default function ReplayPage({ id, navigate }: Props) {
     <RoomGate>
       <div className="table-gate" data-qa="replay-gate">
         {found === 'loading' ? (
-          <Loader>Die Hand wird geladen …</Loader>
+          <Loader>Die Hand wird noch einmal ausgeteilt</Loader>
         ) : found === 'gone' ? (
           <EmptyState
             mark="cards"
-            title="Diese Hand gibt es nicht mehr."
+            title="Diese Hand gibt es nicht mehr"
             action={
               <div className="ui-actions">
                 <Button kind="main" onClick={() => navigate('/')}>
@@ -53,16 +53,16 @@ export default function ReplayPage({ id, navigate }: Props) {
               </div>
             }
           >
-            Sie wurde gelöscht, oder dem Link fehlt ein Stück. Spiel so lange deine eigene.
+            Sie wurde gelöscht, oder dem Link fehlt ein Stück. Spiel solange deine eigene.
           </EmptyState>
         ) : (
           <EmptyState
             mark="offline"
-            title="Die Hand lässt sich gerade nicht laden."
+            title="Die Hand lässt sich gerade nicht laden"
             action={
               <div className="ui-actions">
                 <Button kind="main" onClick={() => { setFound('loading'); load(); }}>
-                  Erneut versuchen
+                  Noch einmal
                 </Button>
                 <Button kind="quiet" onClick={() => navigate('/')}>
                   Selbst spielen

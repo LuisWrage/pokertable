@@ -54,7 +54,7 @@ export default function LastHand({ log, competitive }: { log: HandLogEntry | nul
     return (
       <section className="hud-section" tabIndex={0} aria-labelledby={titleId}>
         <h3 id={titleId}>Letzte Hand</h3>
-        <p className="kd-hint">Nach der ersten Hand siehst du hier Tisch, Karten und Pot.</p>
+        <p className="kd-hint">Nach der ersten Hand siehst du hier, wer was hatte.</p>
       </section>
     );
   }

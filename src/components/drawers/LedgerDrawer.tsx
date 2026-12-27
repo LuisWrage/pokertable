@@ -78,7 +78,7 @@ export default function LedgerDrawer({ open, onClose, state, me, send, onLeave, 
         onClose={() => setAsk(null)}
         onTop
         className="kd-exit-confirm"
-        title={ask === 'stand-up' ? 'Jetzt aufstehen?' : 'Diesen Tisch verlassen?'}
+        title={ask === 'stand-up' ? 'Jetzt aufstehen?' : 'Tisch verlassen?'}
         actions={
           <>
             <Button kind="main" onClick={() => setAsk(null)}>

@@ -65,7 +65,7 @@ export default function EveningRoom({ evening: e, onChange, navigate }: Props) {
     const answer = await asking;
     setBusy(null);
     setStep('answer');
-    if (answer.kind !== 'ok') return setNote({ text: answer.kind === 'refused' && answer.code === 'FULL' ? 'Es haben schon zu viele zugesagt.' : `${failed} ${AGAIN}`, tone: 'bad' });
+    if (answer.kind !== 'ok') return setNote({ text: answer.kind === 'refused' && answer.code === 'FULL' ? `Die Gästeliste ist voll. Frag am besten ${e.host}.` : `${failed} ${AGAIN}`, tone: 'bad' });
     setNote(done ? { text: done, tone: 'good' } : null);
     onChange(answer.body as PlannedEvening);
   };
@@ -90,7 +90,7 @@ export default function EveningRoom({ evening: e, onChange, navigate }: Props) {
         <div className="table-gate" data-qa="evening-dock">
           <EmptyState
             mark="seat"
-            title="Dieser Pokerabend ist abgesagt."
+            title="Dieser Pokerabend ist abgesagt"
             action={
               <div className="ui-actions">
                 <Button kind="main" onClick={() => navigate('/')}>
