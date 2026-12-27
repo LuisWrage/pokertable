@@ -12,7 +12,8 @@ interface Props {
   title: ReactNode;
   /** One sentence that helps to answer it, or a short form. */
   children?: ReactNode;
-  /** Two buttons at most. Yellow is the safe choice ("Hier bleiben"), the other one `quiet`. */
+  /** Two buttons at most, the yellow one first: it is the safe choice ("Hier bleiben") and has the focus. The other one is
+      `quiet`, or `danger` where nothing can be undone. */
   actions?: ReactNode;
   /** Escape and a press beside the window. */
   onClose: () => void;
@@ -31,7 +32,7 @@ interface Props {
 export default function Dialog({ open, title, children, actions, onClose, closable, onTop, className, qa }: Props) {
   const panel = useRef<HTMLElement>(null);
   const calm = useReducedMotion();
-  useDialog(panel, open, onClose);
+  useDialog(panel, open, onClose, '.ui-actions > .is-main:not(:disabled)');
   return createPortal(
     <AnimatePresence>
       {open && (

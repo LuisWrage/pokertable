@@ -21,14 +21,16 @@ const FRAME: Record<ChoicePlace, string> = { phone: 'm-dock m-dock--turn', conso
 
 /** The table waits for one of two answers: two buttons in the place where fold, call and raise stand otherwise. */
 export default function TimedChoice({ label, qa, answers, deadlineTs, totalMs, paused, place }: Props) {
+  // Yellow lies at the right, below the thumb, and on top where the buttons are stacked.
+  const shown = place === 'column' ? answers : [...answers].reverse();
   return (
     <div className={FRAME[place]} role="group" aria-label={label} data-qa={qa}>
       <TimeBar className="act-time" deadlineTs={deadlineTs} totalMs={totalMs} />
       <div className="act-keys">
-        {answers.map((answer, i) => (
+        {shown.map((answer) => (
           <Button
             key={answer.qa}
-            kind={i ? 'side' : 'main'}
+            kind={answer === answers[0] ? 'main' : 'side'}
             size="l"
             display
             data-qa={answer.qa}

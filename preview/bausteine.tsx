@@ -385,7 +385,7 @@ function Windows() {
       <Part title="Fenster, Dialog, Schublade" note="Elfenbein wird dir gereicht, die Schublade ist ein Teil des Raums.">
         <div className="two">
           <div className="scene" style={{ background: 'color-mix(in srgb, var(--scrim), var(--ground) 14%)' }}>
-            <Window title="Diesen Tisch verlassen?" style={{ width: 'min(400px, 100%)', boxShadow: 'none' }} actions={<><Button kind="main">Hier bleiben</Button><Button kind="quiet">Tisch verlassen</Button></>}>
+            <Window title="Tisch verlassen?" style={{ width: 'min(400px, 100%)', boxShadow: 'none' }} actions={<><Button kind="main">Hier bleiben</Button><Button kind="quiet">Tisch verlassen</Button></>}>
               <p>Die laufende Hand geht ohne dich weiter. Deine 1.340 Chips bleiben im Spiel, bis sie vorbei ist.</p>
             </Window>
           </div>
@@ -401,7 +401,7 @@ function Windows() {
           <Button onClick={() => setOpen('drawer')}>Schublade öffnen</Button>
           <Button onClick={() => setOpen('sheet')}>Blatt öffnen</Button>
         </div>
-        <Dialog open={open === 'dialog'} onClose={close} title="Diesen Tisch verlassen?" actions={<><Button kind="main" onClick={close}>Hier bleiben</Button><Button kind="quiet" onClick={close}>Tisch verlassen</Button></>}>
+        <Dialog open={open === 'dialog'} onClose={close} title="Tisch verlassen?" actions={<><Button kind="main" onClick={close}>Hier bleiben</Button><Button kind="quiet" onClick={close}>Tisch verlassen</Button></>}>
           <p>Die laufende Hand geht ohne dich weiter.</p>
         </Dialog>
         <Drawer open={open === 'drawer' || open === 'sheet'} sheet={open === 'sheet'} title="Menü" onClose={close} footer={<Button kind="quiet" icon="exit" wide onClick={close}>Zur Lobby</Button>}>

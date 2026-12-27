@@ -16,7 +16,7 @@ export default function LinkQuestion({ toTable, onGo, onStay }: Props) {
       onTop
       onClose={onStay}
       qa="link-question"
-      title={toTable ? 'Zum anderen Tisch wechseln?' : 'Diesen Tisch verlassen?'}
+      title={toTable ? 'Zum anderen Tisch wechseln?' : 'Tisch verlassen?'}
       actions={
         <>
           <Button kind="main" onClick={onStay}>

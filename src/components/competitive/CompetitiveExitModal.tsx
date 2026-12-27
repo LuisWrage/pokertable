@@ -47,7 +47,7 @@ export default function CompetitiveExitModal({ tier, comp, terms, strikesInLast2
             Hier bleiben
           </Button>
           <Button kind="quiet" loading={leaving} data-qa="competitive-leave" onClick={onLeave}>
-            {terms.penaltyFree ? 'Tisch verlassen' : 'Trotzdem verlassen'}
+            Tisch verlassen
           </Button>
         </>
       }
