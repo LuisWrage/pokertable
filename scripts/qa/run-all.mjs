@@ -94,6 +94,7 @@ const CHECKS = [
   [CORE, 'lobby-top'],
   ['', 'lobby-match'],
   [CORE, 'lobby-sheets', '375x667,1366x768', 'lobby-ranking', 'rangliste'],
+  ['', 'lobby-reach'],
   ['', 'lobby-sheets', '375x667,1366x768'],
   ['', 'lobby-sheets', '393x852,844x390'],
   ['', 'land-states', '852x393', '9'],

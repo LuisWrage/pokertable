@@ -4,7 +4,7 @@ import { createRequire } from 'node:module';
 const sharp = createRequire(import.meta.url)('sharp');
 
 /** Set back on purpose: switched off, drawn on the cloth, behind a closed door, folded, hidden until a drag. */
-const SET_BACK = ':disabled, [aria-disabled="true"], [aria-hidden="true"], [inert], noscript, .is-locked, .is-folded, .kyoto-callout, .kyoto-croupier-dim, .lc-visually-hidden';
+const SET_BACK = ':disabled, [aria-disabled="true"], [aria-hidden="true"], [inert], noscript, .is-locked, .is-folded, .kyoto-callout, .kyoto-croupier-dim';
 
 const readTexts = (SET_BACK) => {
   const out = { texts: [], nameless: [] };

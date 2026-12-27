@@ -297,6 +297,8 @@ Der beste Zeitpunkt ist deshalb früh am Morgen. Rückgängig machen: `npx wrang
 - **Die App:** `scripts/qa/app-local.mjs` prüft ihre Seiten im Browser, GitHub startet sie bei jedem Hochladen auf einem
   simulierten iPhone und spielt dort eine Hand (`.github/workflows/ios.yml`).
 - **Lesbarkeit:** `scripts/qa/gallery.mjs` mit dem Wort `read` misst jede Schrift gegen das, was hinter ihr liegt.
+- **Erreichbarkeit:** `scripts/qa/lobby-reach.mjs` öffnet jede Ansicht der Lobby in kleinen Fenstern und misst, ob sich alles
+  drücken lässt, ob nichts zur Seite hinausläuft und ob Überschriften und Namen für Screenreader stimmen.
 - **Code:** `npm run lint` findet vergessene Antworten des Servers, Unbenutztes und verbotene Wege zwischen den Ordnern.
 
 ## Gestaltung
