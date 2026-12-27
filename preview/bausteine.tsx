@@ -190,7 +190,7 @@ function Parts() {
             <Sample name="Anfang"><Slider at={0} /></Sample>
             <Sample name="Mitte"><Slider at={0.45} /></Sample>
             <Sample name="gezogen, Ende"><Slider at={1} state="pressed" /></Sample>
-            <Sample name="Fokus"><Slider at={0.3} state="focus" /></Sample>
+            <Sample name="Fokus, Ende"><Slider at={1} state="focus" /></Sample>
             <Sample name="aus"><Slider at={0.3} off /></Sample>
           </div>
         </Part>

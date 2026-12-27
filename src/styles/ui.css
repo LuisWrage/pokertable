@@ -5,7 +5,7 @@
 .on-ivory { color: var(--text); }
 
 /* The ring of the keyboard, the same everywhere */
-:is(.ui-btn, .ui-tool, .ui-toggle, .kyoto-switch, .ui-toast-line, .ui-slider):is(:focus-visible, [data-state='focus']) { outline: 3px solid var(--focus); outline-offset: 3px; }
+:is(.ui-btn, .ui-tool, .ui-toggle, .kyoto-switch, .ui-toast-line):is(:focus-visible, [data-state='focus']) { outline: 3px solid var(--focus); outline-offset: 3px; }
 
 /* ---------- Type ---------- */
 /* One title per view, headings of groups, a smaller heading inside a group */
@@ -347,7 +347,7 @@
   padding: 0 var(--space-3) 0 0;
   border-radius: var(--radius-key);
   background: var(--field);
-  box-shadow: inset 0 var(--depth) 0 var(--field-edge), inset 0 0 0 1px var(--field-edge);
+  box-shadow: inset 0 0 0 1px var(--field-line), inset 0 var(--depth) 0 1px var(--field-edge);
   color: var(--ink);
 }
 .ui-field-box input {
@@ -397,15 +397,19 @@
 .ui-field:has(input:disabled) .ui-date > .ui-icon { color: inherit; }
 
 /* ---------- Slider: a groove, what is chosen of it, a round knob. `--frac` from 0 to 1. ---------- */
-.ui-slider { --knob: 28px; position: relative; display: flex; align-items: center; height: var(--tap); padding: 0 calc(var(--knob) / 2); overflow-x: clip; border-radius: var(--radius-key); cursor: pointer; touch-action: none; -webkit-tap-highlight-color: transparent; }
+.ui-slider { --knob: 28px; position: relative; display: flex; align-items: center; height: var(--tap); padding: 0 calc(var(--knob) / 2); border-radius: var(--radius-key); cursor: pointer; touch-action: none; -webkit-tap-highlight-color: transparent; }
 .ui-slider-track { position: relative; flex: 1; height: 12px; }
 .ui-slider-track::before { content: ''; position: absolute; inset: 0 calc(var(--knob) / -2); border-radius: var(--radius-tag); background: var(--recess); box-shadow: inset 0 var(--depth) 0 var(--recess-edge); }
 .ui-slider-fill { position: absolute; inset: var(--depth) 0 0 calc(var(--knob) / -2); overflow: hidden; border-radius: var(--radius-tag); }
 .ui-slider-fill::before { content: ''; position: absolute; inset: 0; background: var(--text); transform: translateX(calc((var(--frac, 0) - 1) * 100%)); }
-/* As wide as the track: moved by a share of its own width, the knob at its left end stands at the value. */
-.ui-slider-rail { position: absolute; inset: 0; transform: translateX(calc(var(--frac, 0) * 100%)); pointer-events: none; }
-.ui-slider-thumb { position: absolute; left: calc(var(--knob) / -2); top: -9px; width: var(--knob); height: var(--knob); border-radius: 50%; background: var(--stone); box-shadow: 0 var(--thick-side) 0 var(--stone-edge); transition: transform var(--dur-release) var(--ease-spring), box-shadow var(--dur-release) var(--ease-out); }
+/* As wide as the track and left of it: moved by a share of its own width, the knob at its right end stands at the value.
+   What reaches out to the left never makes a page scroll. */
+.ui-slider-rail { position: absolute; inset: 0 100% 0 -100%; transform: translateX(calc(var(--frac, 0) * 100%)); pointer-events: none; }
+.ui-slider-thumb { position: absolute; right: calc(var(--knob) / -2); top: -9px; width: var(--knob); height: var(--knob); border-radius: 50%; background: var(--stone); box-shadow: 0 var(--thick-side) 0 var(--stone-edge); transition: transform var(--dur-release) var(--ease-spring), box-shadow var(--dur-release) var(--ease-out); }
 .ui-slider:is(:active, .is-dragging, [data-state='pressed']) .ui-slider-thumb { transform: translateY(2px); box-shadow: 0 2px 0 var(--stone-edge); transition-duration: var(--dur-press); }
+/* The keyboard moves the knob, so the ring lies around it. */
+.ui-slider:is(:focus-visible, [data-state='focus']) { outline: 0; }
+.ui-slider:is(:focus-visible, [data-state='focus']) .ui-slider-thumb { outline: 3px solid var(--focus); outline-offset: 3px; }
 .ui-slider[aria-disabled='true'] { cursor: default; }
 .ui-slider[aria-disabled='true'] .ui-slider-thumb { background: color-mix(in srgb, var(--text-off) 50%, var(--recess)); box-shadow: none; }
 .ui-slider[aria-disabled='true'] .ui-slider-fill { visibility: hidden; }
@@ -459,7 +463,9 @@
 .ui-drawer-head { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); flex: none; padding: var(--space-4) var(--space-3) var(--space-3) var(--space-6); }
 .ui-drawer-title { margin: 0; font-family: var(--font-display); font-size: var(--text-24); font-weight: var(--weight-display); line-height: var(--leading-title); letter-spacing: var(--tracking-display); }
 /* Groups are apart by air alone. */
-.ui-drawer-body { display: flex; flex: 1 1 auto; flex-direction: column; gap: var(--space-8); min-height: 0; padding: var(--space-2) var(--space-6) var(--space-8); overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: var(--line) transparent; }
+/* What scrolls ends softly at both edges. At rest the edges lie in the padding above and below the groups, so nothing
+   is dimmed: it fades only where something follows. */
+.ui-drawer-body { --soft: linear-gradient(180deg, transparent, #000 var(--space-2), #000 calc(100% - var(--space-6)), transparent); -webkit-mask-image: var(--soft); mask-image: var(--soft); scroll-padding-block: var(--space-6); display: flex; flex: 1 1 auto; flex-direction: column; gap: var(--space-8); min-height: 0; padding: var(--space-2) var(--space-6) var(--space-8); overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: var(--line) transparent; }
 .ui-drawer-foot { flex: none; padding: var(--space-3) var(--space-6) var(--space-5); }
 .ui-drawer.is-sheet {
   /* On a tablet the sheet is as wide as the screen, what is to read in it is not. */
@@ -522,7 +528,7 @@ button.ui-toast-line { cursor: pointer; }
 .on-ivory .ui-time { background: var(--ink); }
 .ui-time-fill { position: relative; display: block; height: 100%; background: var(--now); transform-origin: 0 50%; }
 /* The last seconds: red comes over the yellow. */
-.ui-time-fill::after { content: ''; position: absolute; inset: 0; background: var(--bad-face-hover); opacity: 0; transition: opacity var(--dur-snap) var(--ease-out); }
+.ui-time-fill::after { content: ''; position: absolute; inset: 0; background: var(--bad-light); opacity: 0; transition: opacity var(--dur-snap) var(--ease-out); }
 .ui-time-fill[data-urgent]::after { opacity: 1; }
 
 /* ---------- Loading: the rim of a chip rolls ---------- */

@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest';
 import Button from '../src/components/ui/Button';
 import Choice from '../src/components/ui/Choice';
 import DateField from '../src/components/ui/DateField';
+import EmptyState from '../src/components/ui/EmptyState';
 import Field from '../src/components/ui/Field';
 import IconButton from '../src/components/ui/IconButton';
 import Nav from '../src/components/ui/Nav';
@@ -36,6 +37,13 @@ describe('components of the interface', () => {
     expect(html).toContain('aria-hidden="true">Mo, 28. Dez., 20:00</span>');
     expect(html).toMatch(/<label class="ui-field-label" for="when">Termin<\/label>.*<input [^>]*type="datetime-local" id="when" value="2026-12-28T20:00"/);
     expect(look('')).toContain('Tag und Uhrzeit wählen');
+  });
+
+  it('the sentence of an empty place is a heading: of the view where nothing else stands there, else of a part of it', () => {
+    const look = (props: Partial<Parameters<typeof EmptyState>[0]>) => renderToStaticMarkup(createElement(EmptyState, { mark: 'seat', title: 'Noch keine Hand', ...props }));
+    expect(look({ size: 'page' })).toContain('<h1 class="ui-title">Noch keine Hand</h1>');
+    expect(look({})).toContain('<h2 class="ui-empty-title">Noch keine Hand</h2>');
+    expect(look({ level: 3 })).toContain('<h3 class="ui-empty-title">Noch keine Hand</h3>');
   });
 
   it('an icon alone has a name', () => {

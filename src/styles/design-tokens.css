@@ -40,9 +40,11 @@
   --good-on-ivory: #196E44;
   --bad: #FFBDAD;
   --bad-on-ivory: #AE2F1B;
-  --bad-face: #C53C27;
+  --bad-face: #C03924;
   --bad-face-hover: #CB402A;
   --bad-edge: #8C2918;
+  /* The same red where it lies on petrol by itself, without words on it: time that runs out */
+  --bad-light: #FF7859;
   --warn: #FFCF9A;
   --warn-on-ivory: #8A4B00;
   --info: #9AD4F5;
@@ -209,6 +211,8 @@
   /* Field for typing */
   --field: var(--ivory);
   --field-edge: var(--ivory-edge);
+  /* Its outline. Petrol sets it off by itself, on ivory it has to be drawn. */
+  --field-line: var(--ivory-edge);
   --mark-good: var(--good);
   --mark-bad: var(--bad);
   --mark-warn: var(--warn);
@@ -245,6 +249,7 @@
   --stone-edge: var(--ivory-edge);
   --field: var(--ivory-paper);
   --field-edge: var(--ivory-edge);
+  --field-line: #8F7D52;
   --mark-good: var(--good-on-ivory);
   --mark-bad: var(--bad-on-ivory);
   --mark-warn: var(--warn-on-ivory);

@@ -57,6 +57,9 @@ interface Props {
   size?: 'page';
   /** What will stand here, or what went wrong. */
   title: ReactNode;
+  /** Which heading the sentence is: the title of a view that shows nothing else (1, so it is on a `page`), the heading
+      of a part of it (2, else the rule), or of a group below such a heading (3). */
+  level?: 1 | 2 | 3;
   /** How it comes to that, or what helps now. */
   children?: ReactNode;
   /** One button: the next step. */
@@ -65,9 +68,9 @@ interface Props {
 }
 
 /** A place where nothing is yet, or where something did not work: a sign from the table, one sentence, one step. */
-export default function EmptyState({ mark, size, title, children, action, className }: Props) {
+export default function EmptyState({ mark, size, level, title, children, action, className }: Props) {
   const page = size === 'page';
-  const Title = page ? 'h1' : 'p';
+  const Title = `h${level ?? (page ? 1 : 2)}` as const;
   return (
     <div className={`${className ? `${className} ` : ''}ui-empty${page ? ' is-page' : ''}`}>
       <svg className="ui-empty-mark" viewBox={`${LEFT[mark]} 0 72 56`} width="72" height="56" aria-hidden="true" focusable="false">

@@ -64,14 +64,16 @@ Alle stehen in `src/styles/design-tokens.css`. In anderen Dateien steht nie ein 
 | `--ink-face` | `#29326A` | Fläche des All-In-Sitzes |
 | `--now` | `#FFD43B` | Hauptaktion und Uhr (hover `#FFDE66`, Kante `#D8A51C`) |
 | `--good` / `--good-on-ivory` | `#86E3AB` / `#196E44` | Gewinn, geschafft, Freund ist da |
-| `--bad` / `--bad-on-ivory` / `--bad-face` | `#FFBDAD` / `#AE2F1B` / `#C53C27` | Verlust, Gefahr, Fehler; Fläche nur für endgültige Schritte |
+| `--bad` / `--bad-on-ivory` / `--bad-face` | `#FFBDAD` / `#AE2F1B` / `#C03924` | Verlust, Gefahr, Fehler; Fläche nur für endgültige Schritte |
+| `--bad-light` | `#FF7859` | dasselbe Rot ohne Worte darauf, allein auf Petrol: die Zeitleiste in den letzten Sekunden |
 | `--warn` / `--warn-on-ivory` | `#FFCF9A` / `#8A4B00` | Warnung: Verbindung wackelt, Zeit wird knapp |
 | `--info` / `--info-on-ivory` | `#9AD4F5` / `#1D5F8C` | Hinweis ohne Dringlichkeit |
 | `--cloth` | `#304C93` | Tuch des Haustischs. Heritage Grün `#2A7046`, Heritage Bordeaux `#8E2F3E` |
 
 - Kein reines Schwarz und kein reines Weiß. Dunkel ist Petrol oder Tinte, hell ist Elfenbein.
 - Jede Bedeutung steht auch als Wort, Zeichen oder Vorzeichen da: „+340“, „−170“, ein Haken, „Fold“, „All-In“.
-- Text hat mindestens 4,5:1 Kontrast (große Schrift ab 20px fett 3:1). Die Paare oben sind gerechnet und halten das ein.
+- Text hat mindestens 4,5:1 Kontrast (große Schrift ab 20px fett 3:1). Die Paare oben sind gerechnet und halten das ein. Was ohne Worte etwas
+  sagt (Rand eines Feldes, Zeitleiste, Fokus), hat 3:1; auf Elfenbein bekommt das Feld dafür eine eigene Linie (`--field-line` `#8F7D52`).
 - **Zwei Umgebungen, dieselben Namen.** Bausteine lesen nicht `--ivory` oder `--ink`, sondern Rollen: `--text`,
   `--text-soft`, `--text-off`, `--line`, `--fill`, `--fill-edge`, `--recess`, `--recess-edge`, `--mark-good`, `--mark-bad`,
   `--mark-warn`, `--mark-info`. Auf dem Boden gelten die hellen Werte, in einer Schublade (`.on-deep`) dieselben eine Stufe heller gesetzt, innerhalb von `.on-ivory` die dunklen. So gibt es jeden
@@ -174,7 +176,8 @@ durchgestrichen und sagt, warum. Die Hauptnavigation ist dieselbe Rinne. Mehrere
 Knöpfe gleich groß; gelb ist die sichere Wahl („Hier bleiben“), der andere `quiet`. Am Handy unten, am Desktop in der Mitte.
 **Reihenfolge überall:** Nebeneinander steht Gelb rechts, unter dem Daumen; gestapelt steht es oben.
 
-**Schublade** (`Drawer`): Petrol `--ground-deep`, Radius 20 an der offenen Seite, Gruppen durch Abstand und Überschrift getrennt, keine Kästen.
+**Schublade** (`Drawer`): Petrol `--ground-deep`, Radius 20 an der offenen Seite, Gruppen durch Abstand und Überschrift getrennt, keine Kästen. Wo noch etwas
+kommt, läuft der Inhalt weich aus; am Anfang und am Ende steht er ganz da.
 
 **Meldung** (`Toast`): Elfenbein-Streifen mit Zeichen links, höchstens ein Satz, 5 Sekunden, ein fester Platz oben unter der Statuszeile. Sie liegt nie auf Karten, Board oder Tasten.
 
