@@ -4,7 +4,8 @@ import Blinds from './Blinds';
 
 interface Props {
   roomCode: string;
-  blindsLabel: string;
+  smallBlind: number;
+  bigBlind: number;
   showBB: boolean;
   /** True for a moment after the invite link has been copied. */
   copied: boolean;
@@ -17,11 +18,11 @@ interface Props {
 }
 
 /** Top left, straight on the floor: the blinds, below them the way to ask friends over. */
-export default function CornerPlaque({ roomCode, blindsLabel, showBB, copied, onInvite, onToggleBB, status, hideInvite = false }: Props) {
+export default function CornerPlaque({ roomCode, smallBlind, bigBlind, showBB, copied, onInvite, onToggleBB, status, hideInvite = false }: Props) {
   return (
     <div className="kyoto-hud-tl">
       <div className="kyoto-hud-line">
-        <Blinds className="kyoto-hud-blinds kyoto-hud-toggle" label={blindsLabel} showBB={showBB} onToggleBB={onToggleBB} />
+        <Blinds className="kyoto-hud-blinds kyoto-hud-toggle" smallBlind={smallBlind} bigBlind={bigBlind} showBB={showBB} onToggleBB={onToggleBB} />
         {status}
       </div>
       {!hideInvite && (

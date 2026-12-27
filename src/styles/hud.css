@@ -24,13 +24,19 @@
 /* The marks of the tools stand on the edge, their targets reach over it. */
 .kyoto-hud-tl { position: fixed; top: calc(var(--hud-edge-top) - var(--space-3)); left: calc(var(--hud-edge-x) - var(--space-3)); z-index: var(--layer-hud); display: grid; justify-items: start; }
 .kyoto-hud-line { display: flex; align-items: center; gap: var(--space-2); }
-.hud-blinds.ui-tool { display: flex; align-items: center; justify-content: center; gap: var(--space-2); width: auto; padding: 0 var(--space-3); }
-.hud-blinds.ui-tool[aria-pressed='true']:not(:hover) { background: none; }
+.hud-blinds.ui-tool { --lid: var(--quiet); --lid-edge: var(--quiet-edge); display: flex; align-items: center; justify-content: center; gap: var(--space-2); width: auto; padding: 0 var(--space-3); background: none; }
 .hud-blinds-value { font-size: var(--text-17); font-weight: var(--weight-strong); white-space: nowrap; }
 .hud-blinds .ui-hint { left: var(--space-3); font-weight: var(--weight-text); }
-/* A stone that lies in its groove or stands on it */
-.hud-blinds-unit { padding: var(--space-1) var(--space-2); border-radius: var(--radius-tag); background: var(--recess); color: var(--text-soft); font-size: var(--text-13); font-weight: var(--weight-strong); line-height: var(--leading-flat); }
-.hud-blinds[aria-pressed='true'] .hud-blinds-unit { background: var(--ivory); color: var(--ink); }
+/* The key: small to look at, the whole line is what a finger hits. Petrol: chips; an ivory stone: big blinds are chosen. */
+.hud-blinds-key { position: relative; display: block; padding-bottom: var(--thick-quiet); border-radius: var(--radius-tag); }
+.hud-blinds-key::before { content: ''; position: absolute; inset: var(--thick-quiet) 0 0; border-radius: inherit; background: var(--lid-edge); }
+.hud-blinds-lid { position: relative; display: grid; place-items: center; height: var(--space-6); padding: 0 var(--space-2); border-radius: inherit; background: var(--lid); color: var(--text); font-size: var(--text-13); font-weight: var(--weight-key); line-height: var(--leading-flat); transition: transform var(--dur-release) var(--ease-spring), background-color var(--dur-snap) var(--ease-out); }
+.hud-blinds:active .hud-blinds-lid { transform: translateY(var(--thick-quiet)); transition: transform var(--dur-press) linear; }
+.hud-blinds.ui-tool[aria-pressed='true'] { --lid: var(--stone); --lid-edge: var(--stone-edge); }
+.hud-blinds[aria-pressed='true'] .hud-blinds-lid { color: var(--ink); }
+@media (hover: hover) {
+  .hud-blinds.ui-tool[aria-pressed='false']:hover { --lid: var(--fill); }
+}
 .kyoto-hud-invite { display: inline-flex; align-items: center; gap: var(--space-2); min-height: var(--tap); margin: 0; padding: 0 var(--space-3); border: 0; border-radius: var(--radius-key); background: none; color: var(--text-soft); font-family: var(--font-ui); font-size: var(--text-15); font-weight: var(--weight-text); line-height: var(--leading-flat); white-space: nowrap; cursor: pointer; transition: background-color var(--dur-snap) var(--ease-out), color var(--dur-snap) var(--ease-out); -webkit-tap-highlight-color: transparent; }
 .kyoto-hud-invite:active { background: var(--wash); color: var(--text); }
 @media (hover: hover) {
@@ -92,11 +98,9 @@
 .m-ranking-stack { font-weight: var(--weight-strong); }
 .m-ranking .m-ranking-empty { display: block; color: var(--text-soft); }
 
-/* ---------- The blinds above a replayed hand, where they are a key ---------- */
-.m-hud-blinds:not(.hud-blinds) { min-width: var(--tap); height: var(--tap); padding: 0 var(--space-2); border: 0; border-radius: var(--radius-key); background: none; color: var(--text); font-family: var(--font-ui); font-size: var(--text-17); font-variant-numeric: tabular-nums; font-weight: var(--weight-strong); white-space: nowrap; cursor: pointer; }
-.m-hud-blinds:not(.hud-blinds):focus-visible { outline: 3px solid var(--focus); outline-offset: 0; }
-
 @media (prefers-reduced-motion: reduce) {
   .kyoto-hud-invite,
   .kyoto-leaderboard-head { transition: none; }
+  .hud-blinds-lid,
+  .hud-blinds:active .hud-blinds-lid { transition: background-color var(--dur-calm) linear; }
 }

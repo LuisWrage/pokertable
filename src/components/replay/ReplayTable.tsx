@@ -1,6 +1,5 @@
 import { useRef, useState, type ReactNode } from 'react';
 import type { PublicTableState } from '../../../shared/types/protocol';
-import { fmtAmount, fmtInt } from '../../../shared/utils/format';
 import { soundEngine } from '../../audio/soundEngine';
 import { dealOrder, useDealLead } from '../../config/cardMotion';
 import { useTableLayoutMode } from '../../hooks/useMobileLayout';
@@ -53,8 +52,7 @@ export default function ReplayTable({ state: played, seat, own: isOwn = false, c
     <LiveHandReadout key={state.handId} state={state} hole={cards} dealOrder={dealOrder(state.seats, state.dealerSeatIndex, own!.seatIndex)} dealLead={dealLead} />
   ) : null;
 
-  const blinds = [state.config.smallBlind, state.config.bigBlind].map((v) => (showBB ? fmtAmount(v, state.config.bigBlind, true).replace(/\s*BB$/, '') : fmtInt(v))).join(' / ');
-  const blindsButton = <Blinds className="m-hud-blinds" label={blinds} showBB={showBB} onToggleBB={() => setShowBB((v) => !v)} />;
+  const blindsButton = <Blinds className="m-hud-blinds" smallBlind={state.config.smallBlind} bigBlind={state.config.bigBlind} showBB={showBB} onToggleBB={() => setShowBB((v) => !v)} />;
   const corner = (
     <nav className="replay-corner" aria-label="Diese Seite">
       <IconButton icon="sound" off={!soundOn} label={soundOn ? 'Ton ausschalten' : 'Ton einschalten'} onClick={toggleSound} />

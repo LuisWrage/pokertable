@@ -10,7 +10,8 @@ interface Props {
   state: PublicTableState | null;
   mySeatIndex: number | null;
   lost: boolean;
-  blindsLabel: string;
+  smallBlind: number;
+  bigBlind: number;
   showBB: boolean;
   onToggleBB: () => void;
   copied: boolean;
@@ -26,7 +27,7 @@ interface Props {
 
 /** The line at the top of a phone, straight on the floor: blinds and invite, whose turn it is, ranking and menu. */
 export default function MobileTopHud({
-  state, mySeatIndex, lost, blindsLabel, showBB, onToggleBB, copied, onInvite,
+  state, mySeatIndex, lost, smallBlind, bigBlind, showBB, onToggleBB, copied, onInvite,
   onRanking, onMenu, status, hideInvite = false, challengeSteps = null,
 }: Props) {
   const pause = state && pauseNotice(state);
@@ -35,7 +36,7 @@ export default function MobileTopHud({
   return (
     <header className="m-hud" data-qa="mobile-hud">
       <div className="m-hud-left">
-        <Blinds className="m-hud-blinds" label={blindsLabel} showBB={showBB} onToggleBB={onToggleBB} />
+        <Blinds className="m-hud-blinds" smallBlind={smallBlind} bigBlind={bigBlind} showBB={showBB} onToggleBB={onToggleBB} />
         {status}
         {!hideInvite && (
           <IconButton
