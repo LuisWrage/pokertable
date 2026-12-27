@@ -1,6 +1,6 @@
 /** Around an evening: its invitation, the look back, and a hand that somebody shared. Beside them the privacy page. */
 import { BASE, SHARED_ID, settle } from '../harness.mjs';
-import { AT_EDGE, noServer, NOW, openMenu, press, table } from './kit.mjs';
+import { AT_EDGE, change, noServer, NOW, openMenu, press, table } from './kit.mjs';
 import { bigWin } from './results.mjs';
 
 const HOUR = 3_600_000;
@@ -59,6 +59,13 @@ export const EVENING = {
   'evening-move': async (ctx) => { const page = await evening(ctx, OWN); await press(page, '[data-qa="evening-move"]'); await settle(page, 500); return page; },
   'evening-call-off': async (ctx) => { const page = await evening(ctx, OWN); await press(page, '[data-qa="evening-call-off"]'); await settle(page, 500); return page; },
   'evening-cancelled': (ctx) => evening(ctx, { cancelled: true }),
+  /** Somebody got up and opened the next table while the hand still runs, and it is the own turn. */
+  'evening-next': async (ctx) => {
+    const { room, page } = await table(ctx);
+    await change(room, page, (st) => ({ ...st, evening: { hands: 84, startedAt: room.clock - 2 * HOUR, endedAt: room.clock, best: null, bluff: null, next: { code: 'CLUB-QA567', name: 'Benedikt' } } }));
+    await page.waitForSelector('[data-qa="evening-notice"]');
+    return page;
+  },
   /** The look back when leaving: a full table, the best hand, a bluff, winners and losers. */
   'evening-recap': async (ctx) => {
     const { page } = await table(ctx, { before: (r) => {

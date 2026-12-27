@@ -7,6 +7,7 @@ import { createTable } from '../lobby/createTable';
 import { DEFAULT_SETUP } from '../lobby/tableSetup';
 import { Plate } from '../social/SocialNotices';
 import Button from '../ui/Button';
+import IconButton from '../ui/IconButton';
 import EveningRecap from './EveningRecap';
 
 /** Whoever opens the next table a moment later joins the first one: the server says which that is. */
@@ -73,13 +74,11 @@ export function useEvening(conn: RoomConnection, navigate: Navigate, toLobby: ()
     },
     recap: who && recap && <EveningRecap recap={recap} me={who} next={next} over={over} tournament={!!state.tournament} onNext={onNext} onLobby={toLobby} />,
     notice: !who && next && played && stayed !== next.code && (
-      <Plate text={`${next.name} hat die nächste Runde eröffnet`} qa="evening-notice" onGone={() => setStayed(next.code)}>
+      <Plate text={`Neue Runde bei ${next.name}`} qa="evening-notice" onGone={() => setStayed(next.code)}>
         <Button kind="friend" size="s" data-qa="evening-follow" onClick={() => goTo(next.code)}>
           Mitkommen
         </Button>
-        <Button kind="quiet" size="s" onClick={() => setStayed(next.code)}>
-          Hier bleiben
-        </Button>
+        <IconButton icon="close" size={20} label="Hier bleiben" data-qa="evening-stay" onClick={() => setStayed(next.code)} />
       </Plate>
     ),
   };
