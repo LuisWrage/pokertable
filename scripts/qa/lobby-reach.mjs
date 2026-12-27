@@ -8,7 +8,7 @@
 import { launch, openPage, atRest, settle, BASE } from './harness.mjs';
 import { LOBBY } from './scenes/lobby.mjs';
 
-const sizes = (process.argv[2] ?? '667x375,640x360,320x568,360x640').split(',');
+const sizes = (process.argv[2] ?? '393x660,734x343,667x375,640x360,320x568,360x640').split(',');
 const VIEWS = [
   'lobby-casual', 'lobby-today', 'lobby-create-more', 'lobby-created', 'lobby-join-recent', 'lobby-competitive', 'lobby-competitive-guest', 'lobby-competitive-locked',
   'lobby-refill', 'lobby-refill-ask', 'lobby-refill-short', 'lobby-refill-wait', 'lobby-search', 'lobby-search-broken', 'lobby-search-waiting', 'lobby-challenges', 'lobby-challenges-guest',
@@ -42,7 +42,8 @@ const look = async () => {
   const headings = [...document.querySelectorAll('h1')].filter(seen).map((h) => h.textContent.trim());
   if (!dialog && headings.length !== 1) out.push(`${headings.length} headings of the first level: ${headings.join(' | ')}`);
   const mains = [...document.querySelectorAll('main')].filter(seen);
-  if (mains.length !== 1) out.push(`${mains.length} elements <main>`);
+  if (!dialog && mains.length !== 1) out.push(`${mains.length} elements <main>`);
+  if (document.querySelector('[role="dialog"] main')) out.push('a <main> inside a dialog');
 
   for (const el of [...page.querySelectorAll(CONTROLS)].filter((e) => seen(e) && !e.closest('[inert]'))) {
     if (!dialog && !el.closest('main, header')) out.push(`"${short(el)}" stands outside <main> and the head`);
