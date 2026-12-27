@@ -23,7 +23,7 @@ const C = 2 * Math.PI * ARC.r;
 
 /**
  * The clock around the stool of whoever has the turn (own seat, opponents and bots alike): a dark track outside the
- * rim and in it one arc that gets shorter evenly, from 12 o'clock on. Yellow, red in the last seconds.
+ * rim and in it one yellow arc that gets shorter evenly, from 12 o'clock on. In the last seconds the track turns red.
  * requestAnimationFrame moves the arc on the one running clock; React renders nothing per frame.
  *
  * Soft hand-over (utils/turnHandoff.ts): mounted on every occupied stool. When the turn moves on, the clock keeps its

@@ -200,9 +200,12 @@
 
 /* ---------- The clock (TurnTimerRing, utils/turnHandoff.ts) ---------- */
 .kyoto-stage .kyoto-timer-ring { opacity: 0; }
+.kyoto-stage :is(.kyoto-timer-track, .kyoto-timer-arc) { transition: stroke var(--dur-snap) linear; }
 .kyoto-stage .kyoto-timer-track { stroke: var(--ground-edge); }
-.kyoto-stage .kyoto-timer-arc { stroke: var(--now); transition: stroke var(--dur-snap) linear; }
-.kyoto-stage .kyoto-timer-ring[data-urgent] .kyoto-timer-arc { stroke: var(--bad-face-hover); }
+.kyoto-stage .kyoto-timer-arc { stroke: var(--now); }
+/* The last seconds: hardly anything is left of the arc by then, so the whole track turns red around it. */
+.kyoto-stage .kyoto-timer-ring[data-urgent] .kyoto-timer-track { stroke: var(--bad-face); }
+.kyoto-stage .kyoto-timer-ring[data-urgent] .kyoto-timer-arc { stroke: var(--ivory); }
 .kyoto-stage .kyoto-timer-ring.is-never { visibility: hidden; }
 .kyoto-stage .kyoto-timer-ring.is-on { animation: kyoto-turn-in var(--dur-enter) var(--ease-out) both; }
 @keyframes kyoto-turn-in {
