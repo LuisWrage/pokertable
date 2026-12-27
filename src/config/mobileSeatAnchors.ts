@@ -379,7 +379,7 @@ function compactGeometry(stageH: number): PortraitGeometry {
     clock: 8,
     stool: sideStool(y8),
     cards: { x: 26.8, y: y8 - 1.5 },
-    bet: { x: 26.35, y: y8 - 11.4 },
+    bet: { x: 26.35, y: y8 - 11.1 },
     dealer: { x: 35.7, y: y8 - 2 },
   };
 
