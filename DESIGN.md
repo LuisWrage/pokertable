@@ -98,6 +98,7 @@ Alle stehen in `src/styles/design-tokens.css`. In anderen Dateien steht nie ein 
 - Zwischen Zeilen derselben Gruppe 8 bis 12, zwischen Gruppen 24 bis 32. Abstand trennt, eine Linie nur in echten Tabellen.
 - **Ziele:** mindestens 44 × 44 für den Finger, 36 hoch für die Maus mit einer Trefferfläche von 44, wo Platz ist (`--tap`).
 - Knöpfe: 36 klein (nur Maus und in Zeilen am Desktop) · 44 normal · 52 groß (`--key-s`, `--key-m`, `--key-l`), dazu die Dicke.
+- Alle Ansichten außer dem Tisch stehen in derselben Spalte: 1120 breit, mittig, mit derselben linken Kante. Beim Wechseln springt nichts seitlich.
 - Lesebreite höchstens 640, Listen höchstens 720, zwei Spalten ab 1024.
 
 ## 6. Radien, Dicken, Ebenen
@@ -122,7 +123,8 @@ Ebenen: Boden · Tisch · Bedienung · Fenster · Dialog (Boden wird mit `--scri
 
 Ein Set: Lucide-Formen auf 24er-Feld, Strich **2,25**, runde Enden, in `src/components/ui/Icon.tsx`. Größen 16 (in Zeilen und Marken), 20 (in Knöpfen),
 24 (allein). Farbe immer die des Textes. Ein Zeichen allein bekommt einen Namen (`aria-label`) und am Desktop ein kleines dunkles Hinweisschild beim
-Darüberfahren. Kein Emoji als Zeichen. Eigene Bilder bleiben, was sie sind: Sticker, Floppy, Liga-Embleme, Marken von Google und Discord.
+Darüberfahren. Kein Emoji als Zeichen. Das Logo ist der geteilte Pik mit dem roten
+Quadrat (luis, 26.12.), in Elfenbein direkt auf dem Boden, ohne Kreis. Eigene Bilder bleiben, was sie sind: Sticker, Floppy, Liga-Embleme, Marken von Google und Discord.
 
 ## 8. Bewegung
 
@@ -170,6 +172,7 @@ durchgestrichen und sagt, warum. Die Hauptnavigation ist dieselbe Rinne. Mehrere
 
 **Fenster** (`Window`): Elfenbein, Radius 20, `--shadow-over`, Titel links in Hepta 20, Schließen rechts oben. **Dialog** = Fenster mit abgedunkeltem Boden, eine Frage, ein Satz,
 Knöpfe gleich groß; gelb ist die sichere Wahl („Hier bleiben“), der andere `quiet`. Am Handy unten, am Desktop in der Mitte.
+**Reihenfolge überall:** Nebeneinander steht Gelb rechts, unter dem Daumen; gestapelt steht es oben.
 
 **Schublade** (`Drawer`): Petrol `--ground-deep`, Radius 20 an der offenen Seite, Gruppen durch Abstand und Überschrift getrennt, keine Kästen.
 
@@ -189,7 +192,9 @@ Knöpfe gleich groß; gelb ist die sichere Wahl („Hier bleiben“), der andere
 
 **Uhr** (`TurnTimerRing`): siehe Tisch.
 
-**Marke** (`Tag`): Radius 6, 13px, flach. „Host“, „Du“, „AFK“.
+**Datum und Uhrzeit** (`DateField`): sieht aus wie ein Feld und sagt „Mo, 28. Dez., 20:00“. Beim Antippen öffnet sich die Auswahl des Geräts.
+
+**Marke** (`Tag`): Radius 6, 13px, flach. „Host“, „Du“, „Abwesend“.
 
 **Vorwahl** (`Toggle`): flacher Schalter mit Kästchen, nur für „Check oder Fold“ und „Auto-Check“ vor dem eigenen Zug.
 
@@ -208,10 +213,10 @@ zum Kreis (luis, 24.12.), nie unter 11px, am Handy hochkant nie unter 12.
 - *Wartet:* ruhig, sonst nichts.
 - *Am Zug:* die Uhr wächst außen um den Rand: eine dunkle Spur, darauf **ein** dicker gelber Bogen, der gleichmäßig kürzer wird. Dazu die Sekunden in Hepta: beim
   Gegner auf einer kleinen gelben Marke oben auf der Spur, am eigenen Platz groß im Kreis an der Stelle des Namens. Name und Stapel springen dabei nicht. In den letzten 5
-  Sekunden werden Bogen und Zahl rot. Kein Pulsieren, kein Leuchten.
+  Sekunden wird die ganze Bahn rot, der Rest der Zeit steht darauf in Elfenbein, die Zahl ist rot. Kein Pulsieren, kein Leuchten.
 - *Fold:* derselbe Sitz, stumpf und dunkler, mit dem Wort. Er bleibt ein Gegenstand. Sein Stapel wird leiser.
 - *All-In:* die Scheibe ist umgedreht: Tinte, „All-In“ in Hepta.
-- *Abwesend:* blass, „ist abwesend“ oder die Marke „AFK“.
+- *Abwesend:* blass, mit dem Wort „Abwesend“, wo es eng ist „Weg“.
 - *Gewinnt:* der Chip-Rand mit sechs Einlagen wächst einmal um den Sitz, „+340“ in Grün steht daneben und bleibt, bis die nächste Hand kommt.
 - *Frei:* ein leerer Hocker: derselbe Ahorn-Rand, innen eine Vertiefung in Petrol. Kann man sich dort hinsetzen, steht ein Plus darin und das Wort „Platz nehmen“
   dabei; kann man es nicht (Lobby, Einladung, Gruppe), bleibt er ohne Zeichen. Nie ein dunkles Loch im Holz.
@@ -250,18 +255,23 @@ bleiben, wie sie in `table-behaviour.md` stehen.
 - **Lobby:** ein Raum mit dem echten Tisch darin, kein Kasten (luis, 16.12.). Kopfzeile: Zeichen, Freunde, Chips und RP, Konto; darunter die Navigation als eine Rinne. Unten der gelbe Knopf „Öffentlicher Runde beitreten“, darüber „Eigener
   Tisch“ mit zwei Nebenknöpfen. „Heute“ steht ohne Karte direkt auf dem Boden, je Zeile ein Knopf. Der Tisch zeigt Karten, Chips, leere Hocker und Floppy, keine erfundenen Leute.
 - **Tisch erstellen:** eine Zeile je Einstellung, links das Wort, rechts die Rinne, alle auf einer Kante. „Weitere Optionen“ ist eine Zeile, kein Kasten. Der Tisch darüber zeigt live, was man wählt.
+- **Tablet hochkant** ist eine eigene Zeichnung: zwei Spalten, wo das Handy stapelt, nie eine auf die volle Breite gezogene Handy-Spalte.
+- **Nicht angemeldet** sieht überall gleich aus: links ausgerichtet, ein Satz, was man bekommt, darunter die Anmeldung.
 - **Competitive:** Liga und RP oben, vier Einsätze als Reihe zur Wahl, ein gelber Knopf.
 - **Challenges:** Gruppen direkt auf dem Boden, durch Luft getrennt. Hände als freier Kartenfächer. Geschafft = Haken und Wort.
 - **Rangliste, Freunde:** Zeilen auf dem Boden, die eigene Zeile als heller Stein. Eine Person antippen öffnet ihr Fenster.
 - **Atelier:** die Stücke groß, ohne Rahmen, unter Licht. Was getragen wird, trägt die Marke „Angelegt“.
 - **Menü, Abrechnung, Host-Steuerung:** Schublade. „Mein Platz“ mit Aussetzen und Verlassen zuerst.
 - **Nach dem Spiel, Rückblick, geteilte Hand:** eine große Zahl oder eine große Hand, ein Satz, ein gelber Knopf.
+- **Geteilte Hand und Einladung** sind oft das Erste, was jemand sieht: oben links Logo und Name, die wichtigste Aussage groß („Mina lädt dich ein“).
+- **Laden am Tisch:** Der leere Tisch mit seinen Hockern steht sofort da, der Satz auf dem Tuch.
 - **Floppy:** bleibt, wie luis ihn gemacht hat. Sein Zettel ist Elfenbein-Papier.
 
 ## 12. Worte
 
 - Deutsch mit „du“, ganze kurze Sätze, keine Großbuchstaben-Wörter, keine Gedankenstriche, keine Ausrufezeichen. Pokerwörter bleiben englisch (Fold, Check, Call, Raise, All-In, Big Blind).
-- Ein Ding, ein Name: Menü · Abrechnung · Host-Steuerung · Stand am Tisch · Rangliste (nur die der Saison) · Aufstehen (zuschauen) · Tisch verlassen (weg) · Platz nehmen · Pizzapause.
+- Ein Ding, ein Name: Menü · Abrechnung · Host-Steuerung · Stand am Tisch · Rangliste (nur die der Saison) · Aufstehen (zuschauen) · Tisch verlassen (weg) · Platz nehmen · Pizzapause ·
+  Tisch erstellen · Zum Tisch · Hier bleiben · Noch einmal · Ergebnis · Hände · Bedenkzeit · Lockere Runde · Liga · Rahmen.
 - Knöpfe sagen, was passiert („Tisch erstellen“, nicht „Los geht's“).
 - Fehler: was ist passiert, was hilft jetzt. „Der Code passt zu keinem Tisch. Prüfe ihn oder frag noch einmal nach dem Link.“ Nie „Etwas ist schiefgelaufen“.
 - Leere Stellen sagen, was hier stehen wird und wie es dazu kommt.
