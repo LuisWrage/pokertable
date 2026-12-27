@@ -1,4 +1,3 @@
-import { germanHandLabel } from '../../shared/utils/handNames';
 import { evaluateHand } from '../../shared/engine/pokerEngine';
 import type { CardCode, HandLogEntry } from '../../shared/types/protocol';
 
@@ -9,10 +8,9 @@ function names(list: string[]): string {
 }
 
 /**
- * One calm line for the status area once a hand is decided: who wins and with what.
- *   one winner               "Sora gewinnt · Zwei Paare"      (own win: "Du gewinnst · Zwei Paare")
- *   win without showdown     "Sora gewinnt"
- *   tied hands, several      "Geteilter Pot · Sora und Mara · Straße"
+ * One calm line for the status area once a hand is decided: who wins. With what stands on the plate at the cards.
+ *   one winner               "Sora gewinnt"                   (own win: "Du gewinnst")
+ *   tied hands, several      "Geteilter Pot · Sora und Mara"
  *   main pot and side pots   "Sora und Mara gewinnen"         (with the viewer: "Du und Kai gewinnt")
  *   the board came twice     "Erst gewinnt Sora, dann Mara"  (the same one: "Sora gewinnt beide Male")
  * A player who wins several pots (main and side pot) is named once.
@@ -40,32 +38,22 @@ export function winnersTie(log: WinnerLineLog, playerIds: string[]): boolean {
 
 export function winnerLine(log: WinnerLineLog | null, heroPlayerId: string | null): string | null {
   if (!log) return null;
-  const byId = new Map<string, { name: string; hand?: string; amount: number }>();
+  const byId = new Map<string, string>();
   for (const w of log.winners) {
     if (w.amount <= 0) continue;
-    const e = byId.get(w.playerId);
-    if (e) e.amount += w.amount;
-    else byId.set(w.playerId, { name: w.playerId === heroPlayerId ? 'Du' : w.name, hand: w.handName, amount: w.amount });
+    byId.set(w.playerId, w.playerId === heroPlayerId ? 'Du' : w.name);
   }
   const list = [...byId.values()];
   if (list.length === 0) return null;
   if (log.twice) {
     const { first, second } = log.twice;
-    const called = (ids: string[], du: string) => ids.map((id) => (id === heroPlayerId ? du : byId.get(id)?.name ?? ''));
-    if (list.length === 1) return `${list[0].name} ${list[0].name === 'Du' ? 'gewinnst' : 'gewinnt'} beide Male`;
+    const called = (ids: string[], du: string) => ids.map((id) => (id === heroPlayerId ? du : byId.get(id) ?? ''));
+    if (list.length === 1) return `${list[0]} ${list[0] === 'Du' ? 'gewinnst' : 'gewinnt'} beide Male`;
     const verb = first.includes(heroPlayerId ?? '') ? (first.length > 1 ? 'gewinnt' : 'gewinnst') : first.length > 1 ? 'gewinnen' : 'gewinnt';
     return `Erst ${verb} ${names(called(first, 'du'))}, dann ${names(called(second, 'du'))}`;
   }
-  const hand = (h?: string) => (h ? germanHandLabel(h) : null);
-  if (list.length === 1) {
-    const w = list[0];
-    const h = hand(w.hand);
-    return `${w.name} ${w.name === 'Du' ? 'gewinnst' : 'gewinnt'}${h ? ` · ${h}` : ''}`;
-  }
-  const who = names(list.map((w) => w.name));
-  if (winnersTie(log, [...byId.keys()])) {
-    const h = hand(list[0].hand);
-    return `Geteilter Pot · ${who}${h ? ` · ${h}` : ''}`;
-  }
+  if (list.length === 1) return `${list[0]} ${list[0] === 'Du' ? 'gewinnst' : 'gewinnt'}`;
+  const who = names(list);
+  if (winnersTie(log, [...byId.keys()])) return `Geteilter Pot · ${who}`;
   return `${who} ${byId.has(heroPlayerId ?? '') ? 'gewinnt' : 'gewinnen'}`;
 }

@@ -39,13 +39,15 @@ html:has(.m-room) body {
 
 /* ---------- The line at the top: blinds and invite, whose turn it is, ranking and menu. Straight on the floor. ---------- */
 .m-hud {
+  container: hud / inline-size;
   position: relative;
   z-index: var(--layer-hud);
   flex: 0 0 var(--m-hud-h);
   height: var(--m-hud-h);
   padding: 0 max(var(--space-1), env(safe-area-inset-right, 0px)) 0 max(var(--space-1), env(safe-area-inset-left, 0px));
   display: grid;
-  /* The status is centred; long blinds push it aside instead of running under the invite button. */
+  /* The status stands in the middle of the screen, however wide the corners are; long blinds push it aside only as far as
+     they have to, instead of running under the invite button. */
   grid-template-columns: minmax(max-content, 1fr) minmax(0, auto) minmax(max-content, 1fr);
   align-items: center;
   gap: var(--space-1);
@@ -54,16 +56,21 @@ html:has(.m-room) body {
 .m-hud-right { display: flex; align-items: center; min-width: 0; }
 .m-hud-right { justify-content: flex-end; }
 .m-hud-mid { display: flex; justify-content: center; min-width: 0; }
-.m-hud-left .hud-blinds { gap: var(--space-1); padding: 0 var(--space-2); }
+.m-hud-left .hud-blinds { gap: var(--space-1); padding: 0 var(--space-half) 0 var(--space-2); }
 .m-hud-left .hud-blinds-value { font-size: var(--text-15); }
-.m-hud-left .hud-blinds-unit { padding: var(--space-1); font-size: var(--text-11); }
-.m-hud-left .is-long .hud-blinds-value { font-size: var(--text-13); }
-.m-hud-left .is-long[aria-pressed='false'] .hud-blinds-unit { display: none; }
+.m-hud-left .hud-blinds-lid { padding-inline: var(--space-1); }
+.m-hud-left .is-long .hud-blinds-value { font-size: var(--text-13); font-stretch: var(--narrow); }
 /* The status line stands in the line instead of floating. */
 .m-hud .kyoto-turn-banner-slot { position: static; transform: none; z-index: auto; min-width: 0; }
-/* The own turn is never cut off: it takes the width it needs in the middle, and steps down where long blinds leave less. */
-.m-hud .kyoto-turn-banner-slot:has(.is-hero) { --char: 0.6; justify-content: center; container-type: inline-size; width: calc(var(--chars) * var(--char) * var(--text-17)); }
-.m-hud .kyoto-turn-text.is-hero { display: block; height: auto; padding: 0; overflow: visible; font-size: min(var(--text-17), 100cqi / (var(--chars) * var(--char))); }
+/* The own turn and the own win are never cut off: they take the width they need, and step down where long blinds leave less. */
+.m-hud-mid { --large: var(--text-20); }
+/* "Du bist am Zug" would stand beside the middle of a phone next to the invite button: one step smaller it stands in it. */
+@container hud (max-width: 424px) {
+  .m-hud-left:has([data-opens-invite]) ~ .m-hud-mid:has(.is-hero) { --large: var(--text-17); }
+}
+.m-hud .kyoto-turn-banner-slot:has(.is-hero, .is-won) { --char: 0.6; justify-content: center; container-type: inline-size; width: calc(var(--chars) * var(--char) * var(--large)); }
+.m-hud .kyoto-turn-banner-slot:has(.is-won) { --char: 0.65; }
+.m-hud .kyoto-turn-text:is(.is-hero, .is-won) { display: block; height: auto; padding: 0; overflow: visible; font-size: min(var(--large), 100cqi / (var(--chars) * var(--char))); }
 /* One line between the buttons: a part without room falls to the next line, and that one is cut off. */
 .m-hud .kyoto-turn-text { display: flex; flex-wrap: wrap; justify-content: center; row-gap: var(--space-4); min-width: 0; height: calc(1.2em + 2 * var(--space-2)); padding: var(--space-2) 0; overflow: hidden; }
 .m-hud .kyoto-turn-text > span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; }

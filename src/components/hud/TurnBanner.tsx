@@ -3,7 +3,6 @@ import { AnimatePresence, motion } from 'framer-motion';
 import { useReducedMotion } from '../../hooks/useReducedMotion';
 import type { ChallengeSteps } from '../../hooks/useRoomConnection';
 import type { PublicTableState } from '../../../shared/types/protocol';
-import { germanHandLabel } from '../../../shared/utils/handNames';
 import { isPublicTable } from '../../../shared/utils/tableCodes';
 import { pauseNotice } from '../../utils/pauseNotice';
 import { winnerLine } from '../../utils/winnerLine';
@@ -24,16 +23,19 @@ interface Banner {
   key: string;
   /** One line. Where it does not fit, the parts at the end drop out, the first one always stays. */
   parts: string[];
-  tone: 'quiet' | 'hero' | 'phase' | 'result';
+  /** `hero`: the own turn. `won`: the own win. Both are large, all else is quiet. */
+  tone: 'quiet' | 'hero' | 'phase' | 'result' | 'won';
 }
+
+const isResult = (tone?: Banner['tone']) => tone === 'result' || tone === 'won';
 
 function bannerFor(state: PublicTableState, mySeatIndex: number | null): Banner | null {
   const seated = state.seats.filter((s) => s !== null).length;
-  // Hand decided: who wins and with what, in the free status area (the table itself stays clear).
+  // Hand decided: who wins. With what stands on the plate at the cards (WinningHandName).
   if (state.lastHandLog?.handId === state.handId) {
     const heroId = mySeatIndex !== null ? state.seats[mySeatIndex]?.playerId ?? null : null;
     const line = winnerLine(state.lastHandLog, heroId);
-    if (line) return { key: `win-${state.handId}`, parts: line.split(/(?= · )/), tone: 'result' };
+    if (line) return { key: `win-${state.handId}`, parts: line.split(/(?= · | beide Male$)/), tone: line === 'Du gewinnst' ? 'won' : 'result' };
   }
   if (state.dealChoice) {
     const { seatIndex, playerId } = state.dealChoice;
@@ -57,7 +59,7 @@ function bannerFor(state: PublicTableState, mySeatIndex: number | null): Banner 
     if (run === 2) return { key: `twice-2-${state.handId}`, parts: ['Zweites Mal'], tone: 'phase' };
     if (!winners) return { key: `twice-1-${state.handId}`, parts: ['Erstes Mal'], tone: 'phase' };
     const who = winners.map((w) => (w.playerId === (mySeatIndex !== null ? state.seats[mySeatIndex]?.playerId : null) ? 'du' : w.name)).join(' und ');
-    return { key: `twice-half-${state.handId}`, parts: [`Halber Pot: ${who}`, ` · ${germanHandLabel(winners[0].hand)}`], tone: 'result' };
+    return { key: `twice-half-${state.handId}`, parts: [`Halber Pot: ${who}`], tone: 'result' };
   }
   if (state.street === 'showdown') return { key: `sd-${state.handId}`, parts: ['Showdown'], tone: 'phase' };
   // Everybody who sits, and every private or competitive table, reads this on the cloth already.
@@ -70,7 +72,7 @@ function bannerFor(state: PublicTableState, mySeatIndex: number | null): Banner 
   return { key: `opp-${seat.playerId}`, parts: [seat.name, ' ist am Zug'], tone: 'quiet' };
 }
 
-/** Top centre, plain type on the floor: whose turn it is, the phase, who wins. The own turn is large, all else is quiet.
+/** Top centre, plain type on the floor: whose turn it is, the phase, who wins. The own turn and the own win are large, all else is quiet.
     A break has a sign of its own there, for as long as it lasts. */
 export default function TurnBanner({ state, mySeatIndex, lost, challengeSteps = null }: Props) {
   const calm = useReducedMotion();
@@ -84,8 +86,8 @@ export default function TurnBanner({ state, mySeatIndex, lost, challengeSteps = 
   }
   const b = lost ? null : bannerFor(state, mySeatIndex);
   return (
-    // How long the own turn is to read: the narrow line of a phone sets its type by it.
-    <div className="kyoto-turn-banner-slot" style={b?.tone === 'hero' ? ({ '--chars': b.parts.join('').length } as CSSProperties) : undefined}>
+    // How long the large line is to read: the narrow line of a phone sets its type by it.
+    <div className="kyoto-turn-banner-slot" style={b?.tone === 'hero' || b?.tone === 'won' ? ({ '--chars': b.parts.join('').length } as CSSProperties) : undefined}>
       {/* Spoken: the own turn, breaks and results. Every other player's turn would bury them. */}
       <span className="kyoto-sr-only" aria-live="polite">{b && !b.key.startsWith('opp-') ? b.parts.join('') : ''}</span>
       <AnimatePresence mode="wait" initial={false}>
@@ -94,7 +96,7 @@ export default function TurnBanner({ state, mySeatIndex, lost, challengeSteps = 
             key={b.tone === 'hero' ? 'hero' : b.key}
             aria-hidden
             className={`kyoto-turn-text is-${b.tone}`}
-            data-qa={b.tone === 'result' ? 'winner-line' : 'turn-banner'}
+            data-qa={isResult(b.tone) ? 'winner-line' : 'turn-banner'}
             initial={{ opacity: 0 }}
             animate={{ opacity: 1, transition: { duration: calm ? DUR.calm : DUR.enter, ease: EASE.out } }}
             exit={{ opacity: 0, transition: { duration: DUR.press, ease: EASE.in } }}
@@ -105,7 +107,7 @@ export default function TurnBanner({ state, mySeatIndex, lost, challengeSteps = 
           </motion.div>
         )}
       </AnimatePresence>
-      {b?.tone === 'result' && challengeSteps?.handId === state.handId && challengeSteps.steps.length > 0 && <ChallengeNote steps={challengeSteps.steps} />}
+      {isResult(b?.tone) && challengeSteps?.handId === state.handId && challengeSteps.steps.length > 0 && <ChallengeNote steps={challengeSteps.steps} />}
     </div>
   );
 }

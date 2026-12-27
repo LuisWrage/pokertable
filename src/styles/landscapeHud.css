@@ -53,15 +53,14 @@ html[style*='--vv-h'] .is-mobile-landscape .kyoto-col:has(.bet-amount input:focu
 /* Three-card hand: what to do, where the buttons stand afterwards. */
 .hud-room .kyoto-col-note { display: grid; justify-items: center; }
 
-/* ---------- Messages stand over the middle of the table, not of the window ---------- */
+/* ---------- Messages stand over the middle of the table; the status line keeps the middle of the screen ---------- */
 .hud-room.is-column { --table-mid: calc(var(--safe-l) + var(--space-2) + (100vw - var(--col-w) - var(--safe-l) - var(--safe-r) - 20px) / 2); }
-.hud-room.is-column .kyoto-turn-banner-slot { left: var(--table-mid); }
 .hud-room.is-column .hud-lost { right: var(--col-edge); bottom: calc(var(--col-bottom) + 3 * (var(--key-l) + var(--thick-main) + var(--space-2))); width: var(--col-inner); }
 .hud-room.is-column .hud-lost .ui-toast-line { flex-direction: column; align-items: flex-start; gap: var(--space-2); }
 
 /* ---------- Phone on its side: one line of 44 px at the top ----------
-   Blinds and invite on the left, the status centred over the table. Are both together wider than the room, the status moves
-   right instead of running under the invite button. */
+   Blinds and invite on the left, the tools on the right, the status in the middle of the screen. Is a corner so wide that it
+   would run into it, the status gives way just as far as it has to. */
 .is-mobile-landscape .kyoto-hud-head {
   --head-l: max(var(--space-1), var(--safe-l));
   position: fixed;
@@ -69,11 +68,11 @@ html[style*='--vv-h'] .is-mobile-landscape .kyoto-col:has(.bet-amount input:focu
   left: var(--head-l);
   z-index: var(--layer-hud);
   display: grid;
-  grid-template-columns: minmax(max-content, 1fr) auto minmax(0, 1fr);
+  grid-template-columns: minmax(max-content, 1fr) auto minmax(calc(3 * var(--tap)), 1fr);
   align-items: center;
   column-gap: var(--space-2);
   box-sizing: border-box;
-  width: calc(2 * (var(--table-mid) - var(--head-l)));
+  width: calc(100vw - 2 * var(--head-l));
   height: var(--tap);
   pointer-events: none;
 }
@@ -84,7 +83,7 @@ html[style*='--vv-h'] .is-mobile-landscape .kyoto-col:has(.bet-amount input:focu
 .is-mobile-landscape .kyoto-hud-head > .kyoto-turn-banner-slot { position: static; min-width: 0; transform: none; }
 .is-mobile-landscape .kyoto-turn-text { overflow: hidden; text-overflow: ellipsis; }
 /* The top stool of a low phone begins right under it. */
-.is-mobile-landscape .kyoto-turn-text.is-hero { overflow: visible; line-height: var(--leading-flat); }
+.is-mobile-landscape .kyoto-turn-text:is(.is-hero, .is-won) { overflow: visible; line-height: var(--leading-flat); }
 .is-mobile-landscape .kyoto-turn-text.is-quiet { max-width: 38vw; }
 .is-mobile-landscape .kyoto-turn-text.is-result { max-width: 46vw; }
 .is-mobile-landscape .hud-spectator { display: none; }

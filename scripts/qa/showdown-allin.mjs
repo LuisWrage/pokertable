@@ -133,7 +133,7 @@ for (const [w, h] of sizes) {
     check(tl.winnerLine !== null && tl.winnerLine >= tl.river + 300, `${id} the winner line waits for the river (${tl.winnerLine} vs ${tl.river})`);
     check(tl.paid !== null && tl.paid >= tl.winnerMark, `${id} the pot is paid after the win is marked (${tl.winnerMark} <= ${tl.paid})`);
   }
-  check(tl.winnerLine !== null, `${id} a winner line names winner and hand`);
+  check(tl.winnerLine !== null, `${id} a winner line names the winner`);
   check(tl.paid !== null, `${id} the pot arrives (4.000)`);
   // No double animation: every card enters once; an open hand never closes again; a board card never leaves.
   // A card may have a hidden twin in its seat slot while it lies thrown on the felt (same moment, one visible):

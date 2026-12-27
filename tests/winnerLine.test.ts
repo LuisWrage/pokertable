@@ -6,21 +6,18 @@ import { winnerLine } from '../src/utils/winnerLine';
 const w = (playerId: string, name: string, amount: number, handName?: string) => ({ playerId, name, amount, handName });
 
 describe('winner line in the status area', () => {
-  it('names the winner and the hand in German', () => {
-    expect(winnerLine({ winners: [w('s', 'Sora', 80, 'Two Pair')] }, 'h')).toBe('Sora gewinnt · Zwei Paare');
+  it('names the winner; the hand stands at the cards', () => {
+    expect(winnerLine({ winners: [w('s', 'Sora', 80, 'Two Pair')] }, 'h')).toBe('Sora gewinnt');
   });
   it('speaks to the hero directly', () => {
-    expect(winnerLine({ winners: [w('h', 'Hero', 80, 'Flush')] }, 'h')).toBe('Du gewinnst · Flush');
+    expect(winnerLine({ winners: [w('h', 'Hero', 80, 'Flush')] }, 'h')).toBe('Du gewinnst');
   });
-  it('a win without showdown has no hand', () => {
-    expect(winnerLine({ winners: [w('s', 'Sora', 30)] }, 'h')).toBe('Sora gewinnt');
-  });
-  it('a split pot names every winner once and the shared hand', () => {
+  it('a split pot names every winner once', () => {
     const board: CardCode[] = ['5C', '6D', '7H', '8S', '9C'];
     const two = { board, revealedHoleCards: { s: ['AS', 'KD'], m: ['AH', 'QC'] } as Record<string, CardCode[]> };
-    expect(winnerLine({ ...two, winners: [w('s', 'Sora', 40, 'Straight'), w('m', 'Mara', 40, 'Straight')] }, 'h')).toBe('Geteilter Pot · Sora und Mara · Straße');
+    expect(winnerLine({ ...two, winners: [w('s', 'Sora', 40, 'Straight'), w('m', 'Mara', 40, 'Straight')] }, 'h')).toBe('Geteilter Pot · Sora und Mara');
     const three = { board, revealedHoleCards: { ...two.revealedHoleCards, h: ['2S', '2D'] } as Record<string, CardCode[]> };
-    expect(winnerLine({ ...three, winners: [w('s', 'Sora', 30, 'Straight'), w('m', 'Mara', 30, 'Straight'), w('h', 'Hero', 30, 'Straight')] }, 'h')).toBe('Geteilter Pot · Sora, Mara und Du · Straße');
+    expect(winnerLine({ ...three, winners: [w('s', 'Sora', 30, 'Straight'), w('m', 'Mara', 30, 'Straight'), w('h', 'Hero', 30, 'Straight')] }, 'h')).toBe('Geteilter Pot · Sora, Mara und Du');
   });
   it('the same hand category is not a split: aces take the main pot, kings the side pot (100 / 300 / 300)', () => {
     const board: CardCode[] = ['2C', '4D', '7H', '9S', 'JC'];
@@ -46,9 +43,9 @@ describe('winner line in the status area', () => {
     expect(winnerLine({ winners: [w('s', 'Sora', 40, 'Pair'), w('m', 'Mara', 40, 'Pair')], board: ['2C', '4D', '7H', '9S', 'JC'], revealedHoleCards: { s: ['AS', 'AH'] } }, 'h')).toBe('Sora und Mara gewinnen');
   });
   it('main pot and side pot of the same player count once', () => {
-    expect(winnerLine({ winners: [w('s', 'Sora', 300, 'Full House'), w('s', 'Sora', 120, 'Full House')] }, 'h')).toBe('Sora gewinnt · Full House');
+    expect(winnerLine({ winners: [w('s', 'Sora', 300, 'Full House'), w('s', 'Sora', 120, 'Full House')] }, 'h')).toBe('Sora gewinnt');
   });
-  it('side pots with different hands name the winners without one hand', () => {
+  it('side pots with different hands name every winner', () => {
     expect(winnerLine({ winners: [w('s', 'Sora', 300, 'Full House'), w('m', 'Mara', 120, 'Pair')] }, 'h')).toBe('Sora und Mara gewinnen');
   });
   it('nothing to say without a result', () => {

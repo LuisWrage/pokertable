@@ -4,8 +4,8 @@
 /* ---------- Status line, top centre ---------- */
 .kyoto-turn-banner-slot { position: fixed; top: calc(var(--hud-edge-top) - var(--space-1)); left: 50%; z-index: var(--layer-hud); display: flex; align-items: center; height: var(--space-6); transform: translateX(-50%); pointer-events: none; }
 .kyoto-turn-text { color: var(--text-soft); font-family: var(--font-ui); font-size: var(--text-15); font-weight: var(--weight-text); line-height: var(--leading-title); white-space: pre; }
-/* The own turn and the result of a hand are what everybody looks for. */
-.kyoto-turn-text.is-hero { color: var(--text); font-family: var(--font-display); font-size: var(--text-20); font-weight: var(--weight-display); letter-spacing: var(--tracking-display); }
+/* The own turn and the own win are large; who else wins is only a little stronger than whose turn it is. */
+.kyoto-turn-text:is(.is-hero, .is-won) { color: var(--text); font-family: var(--font-display); font-size: var(--text-20); font-weight: var(--weight-display); letter-spacing: var(--tracking-display); }
 .kyoto-turn-text.is-result { color: var(--text); font-weight: var(--weight-strong); }
 /* What the won hand counted for, one quiet line under the result */
 .kyoto-challenge-note { position: absolute; top: calc(100% + var(--space-1)); left: 50%; display: flex; gap: var(--space-4); margin: 0; padding: 0; translate: -50% 0; list-style: none; color: var(--text-soft); font-size: var(--text-13); white-space: nowrap; }

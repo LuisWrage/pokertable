@@ -118,7 +118,7 @@ for (const [w, h] of sizes) {
     check(tl.callGone !== null && tl.winnerMark !== null && tl.callGone <= tl.winnerMark + 60, `${id} "Call" is gone when the win is marked (${tl.callGone} <= ${tl.winnerMark})`);
     check(tl.stacksFinal !== null && tl.winnerMark !== null && tl.winnerMark <= tl.stacksFinal, `${id} the win is marked before the pot is paid (${tl.winnerMark} <= ${tl.stacksFinal})`);
   }
-  check(tl.winnerLine !== null, `${id} a winner line names winner and hand`);
+  check(tl.winnerLine !== null, `${id} a winner line names the winner`);
   // Chip flights above the cards never cross the index corner (top left quarter) of a face-up card.
   let crossed = 0;
   for (const f of frames) for (const fl of f.above) {
