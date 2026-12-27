@@ -11,7 +11,7 @@
 .evening-read > * { flex: none; }
 .evening-result { display: grid; gap: var(--space-6); }
 .evening-head > p { margin: 0; color: var(--text-soft); font-size: var(--text-13); }
-.evening-head h2 { margin: var(--space-1) 0 0; font-family: var(--font-display); font-size: var(--text-30); font-weight: var(--weight-display); line-height: var(--leading-title); letter-spacing: var(--tracking-display); text-wrap: balance; }
+.evening-head h1 { margin: var(--space-1) 0 0; font-family: var(--font-display); font-size: var(--text-30); font-weight: var(--weight-display); line-height: var(--leading-title); letter-spacing: var(--tracking-display); text-wrap: balance; }
 /* What the evening was about: one large number, and below it how it went for the one who reads. */
 .evening-won { margin-top: var(--space-2); }
 .evening-head > .evening-mine { margin-top: var(--space-2); color: var(--text); font-size: var(--text-17); font-weight: var(--weight-strong); }
@@ -53,7 +53,7 @@
   .evening-page { grid-template-rows: 1fr auto; row-gap: var(--space-6); width: 100%; height: auto; margin: auto; padding-block: var(--space-8); }
   .evening-result,
   .evening-told { align-content: start; }
-  .evening-head h2 { font-size: var(--text-40); }
+  .evening-head h1 { font-size: var(--text-40); }
   .evening-help:empty { display: none; }
 }
 
@@ -63,20 +63,28 @@
 .m-room.is-laid { --m-dock-h: 152px; }
 .m-room.is-laid:has(.is-host) { --m-dock-h: 186px; }
 .m-room.is-laid:has(.asks-name) { --m-dock-h: 248px; }
-/* Nobody holds cards: the table takes the room that a hand leaves below it for the own cards and the own stool. */
-.is-laid .m-table-zone { container-type: size; }
+/* In a low window the hint below the name gives way; what is missing is still said there. */
+@media (max-height: 699px) {
+  .m-room.is-laid:has(.asks-name) { --m-dock-h: 222px; }
+  .asks-name .ui-field-hint { display: none; }
+}
+/* Nobody holds cards: the table takes the room that a hand leaves below it for the own cards and the own stool. In a low
+   window it keeps a size at which the names can be read, and the page scrolls. */
+.m-room.is-laid { overflow-y: auto; }
+.is-laid .m-table-zone { flex-shrink: 0; min-height: 340px; container-type: size; }
 .is-laid .m-stage-fit { bottom: calc(-1 * min(21cqw, 15.5cqh)); }
 .evening-dock,
 .evening-move { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-3); }
 .is-laid .m-dock-zone { align-items: flex-start; }
 
-/* On the cloth, in the free band between the stools at the sides: who asks, the day, the hour. */
-.evening-cloth { display: grid; flex: none; justify-items: center; gap: 1.6cqw; width: 62cqw; color: var(--text); text-align: center; translate: 0 -1cqw; }
+/* On the cloth, in the free band between the stools at the sides: who asks, the day, the hour. Each keeps to one line, for
+   the longest day too, and grows smaller with a small table. */
+.evening-cloth { display: grid; grid-template-columns: minmax(0, 1fr); flex: none; gap: 1.6cqw; width: 62cqw; color: var(--text); text-align: center; translate: 0 -1cqw; }
 .is-roomy .evening-cloth { translate: 0 3cqw; }
 .evening-cloth > * { margin: 0; line-height: var(--leading-title); }
 .evening-host { margin-bottom: 1.2cqw; font-family: var(--font-display); font-size: min(calc(var(--text-24) * var(--type)), 6.1cqw); font-weight: var(--weight-display); letter-spacing: var(--tracking-display); text-wrap: balance; animation: evening-in var(--dur-enter) var(--ease-out); }
-.evening-day { font-size: calc(var(--text-17) * var(--type)); font-weight: var(--weight-strong); white-space: nowrap; }
-.evening-clock { font-family: var(--font-display); font-size: calc(var(--text-40) * var(--type)); font-weight: var(--weight-display); letter-spacing: var(--tracking-display); white-space: nowrap; }
+.evening-day { font-size: max(var(--text-11), min(calc(var(--text-17) * var(--type)), 4.8cqw)); font-weight: var(--weight-strong); white-space: nowrap; }
+.evening-clock { font-family: var(--font-display); font-size: min(calc(var(--text-40) * var(--type)), 11.4cqw); font-weight: var(--weight-display); letter-spacing: var(--tracking-display); white-space: nowrap; }
 .evening-cloth > .evening-clock { line-height: var(--leading-flat); }
 .evening-blinds { font-size: calc(var(--text-13) * var(--type)); }
 

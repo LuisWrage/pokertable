@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { stickerById } from '../../../shared/cosmetics/loadout';
 import type { Choice, Decision } from '../../../shared/replay/decision';
 import type { ReplayFrame } from '../../../shared/replay/handReplay';
@@ -31,9 +31,23 @@ const SHOWN = 2;
 /** What happened, the way through the hand, the stickers of the friends and the way to an own game. */
 export default function ReplayDock({ hand, player, decision, choice, onChoose, onChange, onPlay }: Props) {
   const [picks, setPicks] = useState(false);
+  const row = useRef<HTMLDivElement>(null);
+  const opener = useRef<HTMLButtonElement>(null);
+  const toggle = useRef<HTMLButtonElement>(null);
+  // The keyboard goes into the open row, and after the own answer to the button that stops and goes on.
+  useEffect(() => {
+    if (picks) (row.current?.querySelector<HTMLElement>('[aria-pressed="true"]') ?? row.current?.querySelector('button'))?.focus({ preventScroll: true });
+  }, [picks]);
+  useEffect(() => {
+    if (choice) toggle.current?.focus({ preventScroll: true });
+  }, [choice]);
+  const closePicks = () => {
+    setPicks(false);
+    opener.current?.focus({ preventScroll: true });
+  };
   const bar = useEmoteBar();
   const stick = async (sticker: string) => {
-    setPicks(false);
+    closePicks();
     const answer = await askServer(`/api/hands/${hand.id}/sticker`, { method: 'POST', body: { sticker: sticker === hand.mySticker ? null : sticker, visitor: visitor() } });
     if (answer.kind === 'ok') onChange(answer.body as SharedHand);
   };
@@ -63,7 +77,7 @@ export default function ReplayDock({ hand, player, decision, choice, onChoose, o
     <div className="replay-dock" data-qa="replay-dock">
       <p className="replay-sentence" role="status">{sentence}</p>
       {picks ? (
-        <div className="replay-picks" role="group" aria-label="Sticker wählen">
+        <div ref={row} className="replay-picks" role="group" aria-label="Sticker wählen" onKeyDown={(e) => e.key === 'Escape' && closePicks()}>
           {bar.map((s) => (
             <button key={s.id} type="button" aria-label={s.label} aria-pressed={s.id === hand.mySticker} data-qa={`replay-sticker-${s.id}`} onClick={() => void stick(s.id)}>
               <img src={s.src} alt="" draggable={false} />
@@ -80,10 +94,10 @@ export default function ReplayDock({ hand, player, decision, choice, onChoose, o
         />
       )}
       <div className="replay-row">
-        <Button size="l" className="replay-toggle" icon={player.over ? 'again' : player.playing ? 'pause' : 'play'} aria-label={player.over ? 'Noch einmal' : player.playing ? 'Pause' : 'Weiter'} data-qa="replay-toggle" onClick={player.toggle}>
+        <Button ref={toggle} size="l" className="replay-toggle" icon={player.over ? 'again' : player.playing ? 'pause' : 'play'} aria-label={player.over ? 'Noch einmal' : player.playing ? 'Pause' : 'Weiter'} data-qa="replay-toggle" onClick={player.toggle}>
           {null}
         </Button>
-        <Button kind="quiet" size="l" className="replay-stickers" aria-expanded={picks} data-qa="replay-stickers" aria-label={total ? `${total} Sticker, eigenen Sticker wählen` : 'Sticker dalassen'} onClick={() => setPicks((v) => !v)}>
+        <Button ref={opener} kind="quiet" size="l" className="replay-stickers" aria-expanded={picks} data-qa="replay-stickers" aria-label={total ? `${total} Sticker, eigenen Sticker wählen` : 'Sticker dalassen'} onClick={() => setPicks((v) => !v)}>
           {hand.stickers.length > 0 ? (
             <>
               <span className="replay-faces">{hand.stickers.slice(0, SHOWN).map((s) => <img key={s.id} src={stickerById(s.id)?.src} alt="" draggable={false} />)}</span>

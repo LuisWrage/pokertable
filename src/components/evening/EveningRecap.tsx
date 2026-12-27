@@ -67,12 +67,12 @@ export default function EveningRecap({ recap, me, next, over, tournament, onNext
 
   return (
     <div className="evening" role="dialog" aria-modal="true" aria-labelledby="evening-title" data-qa="evening" ref={panel} tabIndex={-1}>
-      <div className="evening-page">
+      <main className="evening-page">
         <div className="evening-read">
           <div className="evening-result">
             <header className="evening-head">
               <p>{recap.when}</p>
-              <h2 id="evening-title">{recap.title}</h2>
+              <h1 id="evening-title">{recap.title}</h1>
               {won !== null && <Qty className="evening-won" value={fmtSigned(won)} unit="Chips" tone="good" size="xl" />}
               {mine && <p className="evening-mine" data-qa="evening-mine">{mine}</p>}
             </header>
@@ -92,7 +92,7 @@ export default function EveningRecap({ recap, me, next, over, tournament, onNext
           <div className="evening-told">
             {recap.best && (
               <section>
-                <h3 className="ui-subheading">{tournament ? 'Hand des Turniers' : 'Hand des Abends'}</h3>
+                <h2 className="ui-subheading">{tournament ? 'Hand des Turniers' : 'Hand des Abends'}</h2>
                 <Cards cards={recap.best.cards} />
                 <p>{recap.best.sentence}</p>
               </section>
@@ -122,7 +122,7 @@ export default function EveningRecap({ recap, me, next, over, tournament, onNext
           </div>
           <p className="evening-help" role="status">{help && HELP[help]}</p>
         </footer>
-      </div>
+      </main>
     </div>
   );
 }

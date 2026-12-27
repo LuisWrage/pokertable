@@ -47,6 +47,7 @@ export default function ReplayRoom({ hand, onChange, onGone, onPlay }: Props) {
   };
   return (
     <ReplayTable
+      title={`Geteilte Hand von ${hand.replay.seats.find((s) => s.seat === 0)!.name}`}
       state={player.state}
       seat={watchesFromSeat(hand.replay)}
       onHome={onPlay}

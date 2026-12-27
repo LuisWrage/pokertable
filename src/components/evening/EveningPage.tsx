@@ -1,11 +1,11 @@
 import { useCallback, useEffect, useState } from 'react';
 import type { PlannedEvening } from '../../../shared/evening/types';
+import { useLanding } from '../../hooks/useLanding';
 import type { Navigate } from '../../hooks/useRoute';
 import { askEvening } from '../../evening/planned';
 import { emptyTable } from '../../room/emptyTable';
 import { preloadTables } from '../../utils/assetPreloader';
-import RoomGate from '../hud/RoomGate';
-import ClubMark from '../replay/ClubMark';
+import ClubGate from '../replay/ClubGate';
 import ReplayTable from '../replay/ReplayTable';
 import Button from '../ui/Button';
 import EmptyState from '../ui/EmptyState';
@@ -19,6 +19,7 @@ type Found = PlannedEvening | 'loading' | 'gone' | 'unreachable';
 /** A planned evening by its link. */
 export default function EveningPage({ id, navigate }: { id: string; navigate: Navigate }) {
   const [found, setFound] = useState<Found>('loading');
+  const land = useLanding(typeof found !== 'object' ? found : found.cancelled ? 'cancelled' : 'planned');
   const load = useCallback((signal?: AbortSignal) => {
     void askEvening(id, signal).then((answer) => {
       if (signal?.aborted) return;
@@ -42,11 +43,18 @@ export default function EveningPage({ id, navigate }: { id: string; navigate: Na
     };
   }, [load]);
 
-  if (typeof found === 'object') return <EveningRoom evening={found} onChange={setFound} navigate={navigate} />;
+  if (typeof found === 'object') {
+    const change = (evening: PlannedEvening) => {
+      if (evening.cancelled) land();
+      setFound(evening);
+    };
+    return <EveningRoom evening={found} onChange={change} navigate={navigate} />;
+  }
   const home = () => navigate('/');
   if (found === 'loading') {
     return (
       <ReplayTable
+        title="Pokerabend"
         state={LAID}
         seat={null}
         laid
@@ -62,31 +70,28 @@ export default function EveningPage({ id, navigate }: { id: string; navigate: Na
     </Button>
   );
   return (
-    <RoomGate>
-      <ClubMark alone onHome={home} />
-      <div className="table-gate" data-qa="evening-gate">
-        {found === 'gone' ? (
-          <EmptyState size="page" mark="seat" title="Diesen Pokerabend gibt es nicht mehr" action={<div className="ui-actions">{toLobby('main')}</div>}>
-            Der Link ist abgelaufen oder nicht vollständig. Frag noch einmal nach ihm oder plan selbst einen Abend.
-          </EmptyState>
-        ) : (
-          <EmptyState
-            size="page"
-            mark="offline"
-            title="Der Abend lässt sich gerade nicht laden"
-            action={
-              <div className="ui-actions">
-                <Button kind="main" size="l" onClick={() => { setFound('loading'); load(); }}>
-                  Noch einmal
-                </Button>
-                {toLobby('quiet')}
-              </div>
-            }
-          >
-            Prüfe deine Verbindung.
-          </EmptyState>
-        )}
-      </div>
-    </RoomGate>
+    <ClubGate onHome={home} qa="evening-gate">
+      {found === 'gone' ? (
+        <EmptyState size="page" mark="seat" title="Diesen Pokerabend gibt es nicht mehr" action={<div className="ui-actions">{toLobby('main')}</div>}>
+          Der Link ist abgelaufen oder nicht vollständig. Frag noch einmal nach ihm oder plan selbst einen Abend.
+        </EmptyState>
+      ) : (
+        <EmptyState
+          size="page"
+          mark="offline"
+          title="Der Abend lässt sich gerade nicht laden"
+          action={
+            <div className="ui-actions">
+              <Button kind="main" size="l" onClick={() => { land(); setFound('loading'); load(); }}>
+                Noch einmal
+              </Button>
+              {toLobby('quiet')}
+            </div>
+          }
+        >
+          Prüfe deine Verbindung.
+        </EmptyState>
+      )}
+    </ClubGate>
   );
 }

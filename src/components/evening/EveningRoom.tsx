@@ -12,9 +12,8 @@ import { NAME_KEY } from '../../room/roomSession';
 import { deviceStore } from '../../utils/browserStorage';
 import type { ServerAnswer } from '../../utils/ownServer';
 import { shareLink } from '../../utils/shareLink';
-import RoomGate from '../hud/RoomGate';
 import { MAX_PLAYER_NAME } from '../lobby/lobbyState';
-import ClubMark from '../replay/ClubMark';
+import ClubGate from '../replay/ClubGate';
 import ReplayTable from '../replay/ReplayTable';
 import Button from '../ui/Button';
 import Dialog from '../ui/Dialog';
@@ -32,6 +31,8 @@ interface Props {
 }
 
 const AGAIN = 'Prüfe deine Verbindung und versuch es noch einmal.';
+const MAIN = '.replay-choices > .is-main';
+const MOVE = '[data-qa="evening-move"]';
 /** A hint that explains a way through the settings of a phone takes longer to read. */
 const HINT_MS = 12_000;
 
@@ -50,6 +51,14 @@ export default function EveningRoom({ evening: e, onChange, navigate }: Props) {
   /** Asked for a name only when there was none. */
   const [asksName] = useState(!name.trim());
   const nameField = useRef<HTMLInputElement>(null);
+  const dockRef = useRef<HTMLDivElement>(null);
+  /** Where the keyboard goes on when the button it pressed has left with its step. */
+  const next = useRef<string | null>(null);
+  useEffect(() => {
+    if (!next.current) return;
+    dockRef.current?.querySelector<HTMLElement>(next.current)?.focus({ preventScroll: true });
+    next.current = null;
+  });
   const [nameless, setNameless] = useState<string | null>(null);
   /** Said yes on this page: the own disc lands on its stool. */
   const [sat, setSat] = useState(false);
@@ -75,11 +84,15 @@ export default function EveningRoom({ evening: e, onChange, navigate }: Props) {
   const open = now >= e.startMs - DOORS_MS;
   const title = e.mine ? 'Dein Pokerabend' : e.answer === null ? `${e.host} lädt dich ein` : e.answer ? 'Du bist dabei' : `Pokerabend mit ${e.host}`;
 
+  const toAnswer = (focus: string | null) => {
+    next.current = focus;
+    setStep('answer');
+  };
   const run = async (what: NonNullable<typeof busy>, asking: Promise<ServerAnswer>, failed: string, done?: string) => {
     setBusy(what);
     const answer = await asking;
     setBusy(null);
-    setStep('answer');
+    toAnswer(what === 'move' ? MOVE : answer.kind === 'ok' && what !== 'call-off' ? MAIN : null);
     if (answer.kind !== 'ok') return setNote({ text: answer.kind === 'refused' && answer.code === 'FULL' ? `Die Gästeliste ist voll. Frag am besten ${e.host}.` : `${failed} ${AGAIN}`, tone: 'bad' });
     setNote(done ? { text: done, tone: 'good' } : null);
     onChange(answer.body as PlannedEvening);
@@ -106,32 +119,29 @@ export default function EveningRoom({ evening: e, onChange, navigate }: Props) {
 
   if (e.cancelled) {
     return (
-      <RoomGate>
-        <ClubMark alone onHome={() => navigate('/')} />
-        <div className="table-gate" data-qa="evening-dock">
-          <EmptyState
-            size="page"
-            mark="seat"
-            title="Dieser Pokerabend ist abgesagt"
-            action={
-              <div className="ui-actions">
-                <Button kind="main" size="l" onClick={() => navigate('/')}>
-                  Zur Lobby
-                </Button>
-              </div>
-            }
-          >
-            {e.mine ? 'Alle, die zugesagt haben, sehen es unter demselben Link.' : `${e.host} hatte für ${whenText(e.startMs, now)} eingeladen. In der Lobby findest du andere Tische.`}
-          </EmptyState>
-        </div>
-      </RoomGate>
+      <ClubGate onHome={() => navigate('/')} qa="evening-dock">
+        <EmptyState
+          size="page"
+          mark="seat"
+          title="Dieser Pokerabend ist abgesagt"
+          action={
+            <div className="ui-actions">
+              <Button kind="main" size="l" onClick={() => navigate('/')}>
+                Zur Lobby
+              </Button>
+            </div>
+          }
+        >
+          {e.mine ? 'Alle, die zugesagt haben, sehen es unter demselben Link.' : `${e.host} hatte für ${whenText(e.startMs, now)} eingeladen. In der Lobby findest du andere Tische.`}
+        </EmptyState>
+      </ClubGate>
     );
   }
 
   const ownWays = e.mine && (
     <>
       <Button kind="text" data-qa="evening-move" onClick={() => { setStart(toLocalInput(e.startMs)); setNote(null); setStep('move'); }}>Verschieben</Button>
-      <Button kind="text" data-qa="evening-call-off" aria-label="Abend absagen" onClick={() => { setNote(null); setStep('call-off'); }}>Absagen</Button>
+      <Button kind="text" data-qa="evening-call-off" aria-label="Absagen, für alle" onClick={() => { setNote(null); setStep('call-off'); }}>Absagen</Button>
     </>
   );
   let dock: ReactNode;
@@ -144,7 +154,7 @@ export default function EveningRoom({ evening: e, onChange, navigate }: Props) {
       <form className="evening-move" onSubmit={submit}>
         <DateField label="Neuer Termin" required autoFocus value={start} min={toLocalInput(now)} max={toLocalInput(now + PLAN_AHEAD_MS)} onChange={(value) => setStart(value || start)} />
         <div className="replay-choices">
-          <Button kind="quiet" size="l" onClick={() => setStep('answer')}>Zurück</Button>
+          <Button kind="quiet" size="l" onClick={() => toAnswer(MOVE)}>Zurück</Button>
           <Button kind="main" size="l" type="submit" data-qa="evening-move-save" loading={busy === 'move'}>Verschieben</Button>
         </div>
       </form>
@@ -227,7 +237,7 @@ export default function EveningRoom({ evening: e, onChange, navigate }: Props) {
         </div>
       }
       corner={<IconButton icon="close" label="Zur Lobby" hint="left" onClick={() => navigate('/')} />}
-      dock={<div className={`replay-dock evening-dock${asksName && !account ? ' asks-name' : e.mine ? ' is-host' : ''}`} data-qa="evening-dock">{dock}</div>}
+      dock={<div ref={dockRef} className={`replay-dock evening-dock${asksName && !account ? ' asks-name' : e.mine ? ' is-host' : ''}`} data-qa="evening-dock">{dock}</div>}
     >
       <div className="hud-top-center ui-toasts" aria-live="polite">
         <AnimatePresence>

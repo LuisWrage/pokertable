@@ -49,8 +49,16 @@
   .is-replay:not(.is-laid) .club-mark span { width: min-content; font-size: var(--text-15); white-space: normal; }
   .is-replay .hud-blinds { display: none; }
 }
-/* A sentence of two lines, the way through the hand, the buttons: the table keeps its place whatever stands there. */
+/* A sentence of two lines, the way through the hand, the buttons: the table keeps its place whatever stands there. In a
+   low window they stand closer, so that the names at the table can be read. */
 .m-room.is-replay { --m-dock-h: 172px; }
+@media (max-height: 699px) {
+  .m-room.is-replay:not(.is-laid) { --m-dock-h: 148px; }
+  .m-room:not(.is-laid) .replay-dock { gap: var(--space-1); }
+  .m-room:not(.is-laid) .replay-dock .ui-btn.is-l { --lid: var(--key-m); }
+  .m-room:not(.is-laid) .replay-row { min-height: calc(var(--key-m) + var(--thick-main)); }
+  .m-room .replay-sentence:not(.is-question) { margin-bottom: var(--space-1); font-size: var(--text-15); }
+}
 .replay-corner { display: flex; }
 .replay-dock { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-2); width: 100%; max-width: 520px; }
 .kyoto-action-dock .replay-dock { justify-self: end; }
@@ -81,6 +89,11 @@
 .replay-choices .ui-btn { --pad: var(--space-2); }
 @media (max-width: 379px) {
   :is(.replay-choices, .replay-row) .ui-btn.is-l.is-display:not(.has-amount) { font-size: var(--text-17); }
+}
+/* Too narrow for both side by side: two words stand below each other, the row stays as high. */
+@media (max-width: 359px) {
+  .replay-choices { grid-auto-columns: minmax(min-content, 1fr); }
+  :is(.replay-choices, .replay-row) .ui-btn-label { line-height: var(--leading-title); text-align: center; text-wrap: balance; white-space: normal; }
 }
 /* Eight stickers side by side need the whole width of a small phone. */
 .m-room.is-replay .m-dock-zone { padding: 0 max(var(--space-1), env(safe-area-inset-right, 0px)) 0 max(var(--space-1), env(safe-area-inset-left, 0px)); }
