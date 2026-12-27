@@ -2,7 +2,8 @@
  * An opponent takes the pot at a showdown: the five winning cards carry the red frame and the name of the hand stands
  * above them. Every opponent wins once, against the own hand; `fold` lets the own hand go first, `all` keeps
  * everybody in to the end. The name may not lie on a card, a stool, the pot, a bet, the puck, the status line or WIN.
- * Odd seats win with a short name, even ones with the longest.
+ * It belongs to the hand: at least a quarter of it stands over the winning cards of the board.
+ * Odd seats win with the longest name (one of them sits right above the board), even ones with a short one.
  *   node scripts/qa/opponent-wins.mjs <WxH,...> [seats,...] [tag] [fold|all]
  */
 import { launch, openPage, MockRoom, BASE, defaultPolicy, riggedDeck, settle, shot } from './harness.mjs';
@@ -30,6 +31,8 @@ const LOOK = () => {
   if (!name) return out;
   const n = box(name);
   if (n.l < 2 || n.r > innerWidth - 2 || n.t < 2) out.hits.push('edge of the window');
+  const won = cards.filter((c) => c.closest('[data-qa^="board"], .kyoto-board')).map(box);
+  out.over = won.length ? (Math.min(n.r, Math.max(...won.map((c) => c.r))) - Math.max(n.l, Math.min(...won.map((c) => c.l)))) / (n.r - n.l) : 1;
   const things = {
     'a card': '.kyoto-stage .kyoto-pcard', 'the pot': '[data-qa="pot"], .kyoto-pot-plate', 'a bet': '.kyoto-bet-amount',
     'the status line': '[data-qa="winner-line"]', 'a callout': '[data-qa="seat-callout"]', 'an amount': '[data-qa="win-amount"]', 'the dealer puck': '[data-qa="dealer-puck"]', 'the hand strength': '.kyoto-hand-plate',
@@ -53,7 +56,7 @@ const browser = await launch();
 const fails = [];
 async function play([w, h], seats, k) {
   const id = `${seats}-${w}x${h}-seat${k}`;
-  const win = WINS[k % 2];
+  const win = WINS[(k + 1) % 2];
   const rest = [...REST];
   // dealt from seat 1 on, the own seat last
   const holes = Array.from({ length: seats - 1 }, (_, i) => (i + 1 === k ? win.hole : rest.shift()));
@@ -78,6 +81,7 @@ async function play([w, h], seats, k) {
   if (room.state().street !== 'showdown') throw new Error(`${id}: the hand stands at ${room.state().street}, seat ${room.state().activeSeatIndex} to act, ${room.wsCount} connections`);
   await page.waitForSelector('[data-qa="winner"]', { timeout: 20000 });
   const said = [];
+  let least = 1;
   for (let i = 0; i < 6; i++) {
     await settle(page, 450);
     const seen = await page.evaluate(LOOK);
@@ -86,11 +90,13 @@ async function play([w, h], seats, k) {
     if (i === 0) continue;
     if (seen.name !== win.name && !(mode === 'all' && seen.name === win.short)) said.push(`the name of the hand reads "${seen.name}"`);
     if (seen.red !== FIVE || seen.lifted !== FIVE) said.push(`${seen.red} cards framed in red, ${seen.lifted} lifted`);
+    if (seen.over < 0.25) said.push(`only ${Math.round(seen.over * 100)} % of the name stand over the winning cards`);
+    least = Math.min(least, seen.over ?? 1);
     said.push(...seen.hits.map((hit) => `the name lies on ${hit}`));
   }
   said.push(...page.errors);
   const all = [...new Set(said)];
-  console.log(`${all.length ? 'FAIL' : 'ok  '} ${id}${all.map((s) => `\n     ${s}`).join('')}`);
+  console.log(`${all.length ? 'FAIL' : 'ok  '} ${id} ${Math.round(least * 100)} % over the cards${all.map((s) => `\n     ${s}`).join('')}`);
   if (all.length) fails.push(id);
   await page.context().close();
   room.table.dispose?.();
