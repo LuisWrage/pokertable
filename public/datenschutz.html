@@ -3,25 +3,42 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="theme-color" content="#0C0E12" />
+    <meta name="theme-color" content="#1D5752" />
     <link rel="icon" type="image/png" href="/favicon.png" />
     <title>Datenschutz · Poker Club</title>
     <style>
-      @font-face { font-family: "DM Sans Variable"; src: url(/assets/dm-sans-latin.woff2) format("woff2-variations"); font-weight: 100 1000; font-display: swap; }
-      body { margin: 0; background: #0c0e12; color: #c3c9d3; font: 15px/1.6 "DM Sans Variable", system-ui, sans-serif; }
-      main { max-width: 640px; margin: 0 auto; padding: 48px 20px 72px; }
-      h1 { margin: 24px 0 8px; font-size: 32px; line-height: 1.1; letter-spacing: -0.03em; color: #f5efe6; }
-      h2 { margin: 32px 0 8px; padding-top: 24px; border-top: 1px solid rgba(236, 228, 214, 0.1); font-size: 17px; color: #f0ece4; }
+      @font-face { font-family: "Hepta Slab"; src: url(/assets/hepta-slab-latin.woff2) format("woff2"); font-weight: 720; font-display: swap; }
+      @font-face { font-family: "Instrument Sans"; src: url(/assets/instrument-sans-latin.woff2) format("woff2"); font-weight: 400 700; font-display: swap; }
+      /* The values of src/styles/design-tokens.css: this page stands outside the app. */
+      :root { --ground: #1d5752; --ground-deep: #184a46; --ground-edge: #0e302e; --ivory: #f6eedc; --mist: #d2ded4; }
+      html { color-scheme: dark; -webkit-text-size-adjust: 100%; }
+      body { margin: 0; background: var(--ground); color: var(--ivory); font: 500 15px/1.4 "Instrument Sans", system-ui, sans-serif; }
+      main { box-sizing: border-box; max-width: 688px; margin: 0 auto; padding: 24px 24px 48px; }
+      h1, h2 { font-family: "Hepta Slab", "Rockwell", Georgia, serif; font-weight: 720; line-height: 1.15; text-wrap: balance; }
+      h1 { margin: 32px 0 8px; font-size: 24px; }
+      h2 { margin: 32px 0 8px; font-size: 17px; }
       p, ul { margin: 0 0 12px; }
       ul { padding-left: 20px; }
-      a { color: #eae2d2; text-underline-offset: 3px; }
-      a:focus-visible { outline: 1px solid #eae2d2; outline-offset: 3px; }
-      .stand { color: #9099a8; font-size: 13px; }
+      li { margin-bottom: 8px; }
+      li::marker { color: var(--mist); }
+      a { color: inherit; text-underline-offset: 3px; overflow-wrap: anywhere; }
+      a:focus-visible { outline: 3px solid var(--ivory); outline-offset: 3px; border-radius: 6px; }
+      .back { display: inline-flex; align-items: center; min-height: 44px; padding: 0 16px; border-radius: 14px; background: var(--ground-deep); box-shadow: 0 3px 0 var(--ground-edge); font-weight: 700; text-decoration: none; transition: translate 160ms cubic-bezier(.3, 1.5, .5, 1), box-shadow 160ms cubic-bezier(.3, 1.5, .5, 1); }
+      .back:active { translate: 0 3px; box-shadow: 0 0 0 var(--ground-edge); transition-duration: 60ms; }
+      .back:focus-visible { border-radius: 14px; }
+      .stand { color: var(--mist); font-size: 13px; }
+      @media (min-width: 768px) {
+        body { font-size: 17px; }
+        main { padding-block: 48px; }
+        h1 { font-size: 30px; }
+        h2 { font-size: 20px; }
+      }
+      @media (prefers-reduced-motion: reduce) { .back { transition: none; } }
     </style>
   </head>
   <body>
     <main>
-      <a href="/">Zurück zum Poker Club</a>
+      <a class="back" href="/">Zurück zum Poker Club</a>
       <h1>Datenschutz</h1>
       <p class="stand">Stand: 25. Dezember 2026</p>
       <p>Poker Club ist ein Pokerspiel mit Spielchips ohne Geldwert. Diese Seite erklärt, welche Daten dabei anfallen.</p>

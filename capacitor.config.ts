@@ -8,11 +8,11 @@ const config: CapacitorConfig = {
   appId: 'app.pokerclub.test',
   appName: 'Poker Club',
   webDir: 'dist-ios',
-  backgroundColor: '#0B0D11',
+  backgroundColor: '#1D5752',
   ios: { contentInset: 'never', scrollEnabled: false, preferredContentMode: 'mobile' },
   plugins: {
     PushNotifications: { presentationOptions: [] },
-    // Light text on the dark room; without it the status bar would follow the phone.
+    // Light text on the petrol ground; without it the status bar would follow the phone.
     SystemBars: { style: 'DARK' },
   },
 };
