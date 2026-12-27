@@ -21,7 +21,8 @@
 .lc-dock { flex: 0 1 560px; min-width: 0; pointer-events: auto; animation: lc-menu-in var(--dur-move) var(--ease-glide) both; }
 .lc-dock-wrap > .lc-gate { grid-area: menu; justify-self: center; padding: 0; }
 /* The words of the main button stay on one line, on the narrowest phones in the smaller size. */
-.lc-dock .ui-btn.is-main.is-l { --pad: var(--space-3); white-space: nowrap; }
+.lc-dock .ui-btn.is-main.is-l { --pad: var(--space-3); }
+.lc-dock .ui-btn.is-main.is-l .ui-btn-label { white-space: nowrap; }
 @media (max-width: 379px) {
   .lc-dock .ui-btn.is-main.is-l { font-size: var(--text-17); }
 }
@@ -171,22 +172,17 @@
   .lc-dock-wrap > .lc-gate { place-self: center start; }
 }
 
-/* A phone on its side: always beside the table */
+/* A phone on its side: always beside the table, which keeps the width it needs to be read (useTablePlace.ts) */
 @media (max-height: 520px) and (min-width: 640px) {
   .lc-dock-wrap:not([hidden]) {
-    grid-template: 'room menu' minmax(0, 1fr) / minmax(240px, 1fr) minmax(0, 408px);
-    column-gap: var(--space-5);
-    padding-bottom: max(var(--space-3), env(safe-area-inset-bottom, 0px));
+    grid-template: 'room menu' minmax(0, 1fr) / minmax(208px, 1fr) minmax(0, 408px);
+    column-gap: var(--space-4);
+    padding-block: var(--space-3) max(var(--space-3), env(safe-area-inset-bottom, 0px));
   }
   .lc-room { margin-right: 0; }
   .lc-menu:not([hidden]) { align-self: center; max-height: 100%; }
-  .lc-dock-wrap > .lc-gate { align-self: center; gap: var(--space-2); max-height: 100%; overflow-y: auto; }
-  .lc-dock-wrap > .lc-gate > .lc-gate-title { font-size: var(--text-20); }
-  .lc-dock-wrap > .lc-gate > .lc-gate-text { margin: 0; font-size: var(--text-13); }
-  /* Both ways in side by side */
-  .lc-dock-wrap .lc-account-actions { gap: var(--space-2); }
-  .lc-dock-wrap .lc-signin { flex-basis: 0; }
-  .lc-dock-wrap .lc-signin-lid { gap: var(--space-2); padding-inline: var(--space-2); }
+  .lc-dock-wrap > .lc-gate { align-self: center; max-height: 100%; overflow-y: auto; }
+  .lc-dock .ui-btn.is-main.is-l { font-size: var(--text-17); }
   .lc-dock--start { gap: var(--space-3); }
   .lc-today { --line: 48px; }
   .lc-public { gap: var(--space-2); }
@@ -198,17 +194,25 @@
   .lc-tier .ui-cell-label { flex-direction: row; }
   .lc-buyin,
   .lc-instead { min-height: 0; }
+  .lc-instead { gap: var(--space-1); }
+  .lc-instead-what { font-size: var(--text-24); }
+  .lc-instead-what + p { font-size: var(--text-13); }
   .lc-scale-stops { margin-bottom: calc(-1 * var(--space-1)); }
   .lc-scale-stop { font-stretch: var(--narrow); }
   /* Words left, what one presses right: as wide as its longest word needs, the slider as wide as there is room. */
   .lc-buyin { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; column-gap: var(--space-6); }
   .lc-match,
-  .lc-dock--competitive > .lc-step-foot:not(:has(.lc-go > :nth-child(2))) { --press: 42%; display: grid; grid-template-columns: minmax(0, 1fr) minmax(var(--press), max-content); align-items: center; column-gap: var(--space-4); }
-  .lc-match { --press: 54%; }
+  .lc-dock--competitive > .lc-step-foot:not(:has(.lc-go > :nth-child(2))) { display: grid; grid-template-columns: minmax(0, 1fr) max-content; align-items: center; column-gap: var(--space-4); }
+  .lc-match { grid-template-columns: minmax(0, 1fr) minmax(54%, max-content); }
   .lc-match > .ui-choice { grid-column: 2; order: 1; }
   .lc-dock--competitive .lc-go { grid-column: -2 / -1; }
   .lc-terms { font-size: var(--text-13); line-height: var(--leading-title); }
   .lc-dock .ui-title { font-size: var(--text-20); }
+}
+/* Lower still: what one chooses stands first, the way to the next league follows in the list. The own league stands at
+   the top of the page anyway. */
+@media (max-height: 420px) and (min-width: 640px) {
+  .lc-season { order: 1; }
 }
 /* Beside the slider the word stands above the number. */
 @media (min-width: 640px) and (max-width: 1023px), (min-width: 640px) and (max-height: 520px) {

@@ -18,9 +18,9 @@ export function StepHead({ title, backLabel, onBack, focusTitle = true }: StepHe
   return (
     <div className="lc-step-head">
       <IconButton icon="arrow-left" label={backLabel} data-qa="setup-back" onClick={onBack} />
-      <h2 className="ui-title" ref={ref} tabIndex={-1}>
+      <h1 className="ui-title" ref={ref} tabIndex={-1}>
         {title}
-      </h2>
+      </h1>
     </div>
   );
 }
@@ -48,7 +48,8 @@ export function SetupRow({ label, id, note, children }: RowProps) {
 
 /**
  * A list of settings that is longer than its place ends with a whole line: nothing is cut in the middle. `data-more` on
- * it while there is something below. Runs after every render, because a choice adds or takes lines.
+ * it while there is something below. Runs after every render, because a choice adds or takes lines, and when a line or
+ * the foot below the list changes its height, as they do once the type has loaded.
  */
 export function useWholeLines(list: RefObject<HTMLElement | null>) {
   useLayoutEffect(() => fit(list.current));
@@ -56,14 +57,20 @@ export function useWholeLines(list: RefObject<HTMLElement | null>) {
     const el = list.current;
     const refit = () => fit(el);
     const mark = () => el && markMore(el);
+    const watch = new ResizeObserver(refit);
+    for (const part of el ? [...el.children, el.nextElementSibling] : []) if (part) watch.observe(part);
     window.addEventListener('resize', refit);
     el?.addEventListener('scroll', mark, { passive: true });
     return () => {
+      watch.disconnect();
       window.removeEventListener('resize', refit);
       el?.removeEventListener('scroll', mark);
     };
   }, [list]);
 }
+
+/** What counts as one line: a setting, a fold, a row, and the parts of the menu of Competitive. */
+const LINES = '.lc-set, .lc-fold, .ui-row, .lc-dock--competitive > .lc-set-list > *';
 
 const markMore = (el: HTMLElement) => el.toggleAttribute('data-more', el.scrollTop + el.clientHeight < el.scrollHeight - 1);
 
@@ -75,8 +82,8 @@ function fit(el: HTMLElement | null) {
   if (el.scrollHeight > room + 1) {
     const top = el.getBoundingClientRect().top - el.scrollTop;
     const below = parseFloat(getComputedStyle(el).paddingBottom);
-    const lines = [...el.querySelectorAll<HTMLElement>('.lc-set, .lc-fold, .ui-row')].filter((line) => line.offsetHeight);
-    const last = lines.map((line) => line.getBoundingClientRect().bottom - top + below).filter((end) => end <= room + 1).at(-1);
+    const lines = [...el.querySelectorAll<HTMLElement>(LINES)].filter((line) => line.offsetHeight);
+    const last = Math.max(0, ...lines.map((line) => line.getBoundingClientRect().bottom - top + below).filter((end) => end <= room + 1));
     if (last) el.style.maxHeight = `${last}px`;
     el.scrollTop = at;
   }

@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode, type SyntheticEvent } from 'react';
+import { useEffect, useRef, useState, type ReactNode, type SyntheticEvent } from 'react';
 import {
   applyDailyReload,
   calculateRatholingMinBuyIn,
@@ -23,6 +23,7 @@ import { fmtClock, fmtInt, fmtLongClock } from '../../../shared/utils/format';
 import BuyInScale from '../lobby/BuyInScale';
 import { MAX_PLAYER_NAME, type LobbyView } from '../lobby/lobbyState';
 import Qty from '../lobby/Qty';
+import { useWholeLines } from '../lobby/SetupRows';
 import type { CompetitivePreview } from '../lobby/stageScene';
 import Button from '../ui/Button';
 import Choice from '../ui/Choice';
@@ -81,6 +82,8 @@ export default function CompetitiveLobby({ navigate, active, profile, position, 
   const [wanted, setWanted] = useState(0);
   const [refusal, setRefusal] = useState(readRefusal);
   const now = useNowUntil(active ? lastProfileDeadline(profile) : 0);
+  const listRef = useRef<HTMLDivElement>(null);
+  useWholeLines(listRef);
 
   const locked = isCompetitiveLocked(profile, now);
   const lockLeft = locked && profile.competitiveLockedUntil ? profile.competitiveLockedUntil - now : 0;
@@ -287,7 +290,8 @@ export default function CompetitiveLobby({ navigate, active, profile, position, 
 
   return (
     <section className="lc-dock lc-dock--competitive" data-qa="competitive-lobby" aria-label="Competitive">
-      <div className="lc-set-list" inert={waiting}>
+      <h1 className="kyoto-sr-only">Competitive</h1>
+      <div className="lc-set-list" ref={listRef} inert={waiting}>
         <SeasonStanding rp={profile.rp} position={position} />
 
         <div className="lc-tiers" onPointerOver={(e) => e.pointerType === 'mouse' && look(e)} onPointerLeave={() => setHovered(null)} onFocus={look} onBlur={() => setHovered(null)}>

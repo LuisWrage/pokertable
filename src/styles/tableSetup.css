@@ -77,7 +77,7 @@
 .lc-recent ul { margin: 0; padding: 0; list-style: none; }
 .lc-nowrap { white-space: nowrap; }
 
-@media (min-width: 640px) {
+@media (min-width: 640px) and (min-height: 521px) {
   .lc-step { --set-name: 136px; }
 }
 /* On a tablet the words have the left half, what one chooses the right one. */

@@ -6,16 +6,15 @@
 .lc-main { position: absolute; inset: 0; z-index: var(--layer-view); display: grid; place-items: center; padding-top: var(--lobby-top, 0px); pointer-events: none; }
 .lc-main:empty { display: none; }
 /* The room with the table steps out: only its floor is left. */
-.lc-main:has(> .lc-sheet) { background: var(--ground) url('/assets/raster/floor-petrol.webp') center / cover; }
+.lc-main:has(> .lc-sheet) { background: var(--floor); }
 
 /* Every view stands in the same column, so its left edge never moves. The view scrolls as a whole, wherever the pointer is. */
-.lc-main { --sheet-w: 1120px; }
 .lc-main > .lc-gate,
 .lc-sheet {
   width: 100%;
   height: 100%;
   min-height: 0;
-  padding: var(--space-6) max(var(--page-x), env(safe-area-inset-right, 0px), (100% - var(--sheet-w)) / 2) calc(var(--space-12) + env(safe-area-inset-bottom, 0px)) max(var(--page-x), env(safe-area-inset-left, 0px), (100% - var(--sheet-w)) / 2);
+  padding: var(--space-6) max(var(--view-x), env(safe-area-inset-right, 0px)) calc(var(--space-12) + env(safe-area-inset-bottom, 0px)) max(var(--view-x), env(safe-area-inset-left, 0px));
   overflow-y: auto;
   overscroll-behavior: contain;
   scrollbar-width: thin;
@@ -61,10 +60,20 @@
 .lc-gate-place > .lc-gate-chips { --look: calc(var(--stool) * 0.8); position: absolute; left: calc(var(--stool) * 1.96); top: 74%; }
 /* With room the picture stands large beside the words. In front of the table of the lobby the table is the picture. */
 @media (min-width: 640px) {
-  .lc-gate:not(.lc-dock) { --stool: clamp(88px, 12vw, 176px); grid-template-columns: minmax(0, 480px) minmax(0, 1fr); column-gap: var(--space-8); max-width: none; }
+  .lc-gate:not(.lc-dock) { --stool: min(12vw, 176px); grid-template-columns: minmax(0, 480px) minmax(calc(var(--stool) * 2.6), 1fr); column-gap: var(--space-8); max-width: none; }
   .lc-gate:not(.lc-dock) > * { grid-column: 1; }
   .lc-gate:not(.lc-dock) > .lc-gate-place { grid-area: 1 / 2 / span 4; align-self: center; justify-self: center; margin: 0; }
   .lc-main > .lc-gate > .lc-gate-title { font-size: var(--text-30); }
+}
+/* A low window: the words small, both ways in side by side and in sight at once */
+@media (max-height: 520px) and (min-width: 640px) {
+  .lc-gate > .lc-gate-title,
+  .lc-main > .lc-gate > .lc-gate-title { font-size: var(--text-20); }
+  .lc-gate > .lc-gate-text { font-size: var(--text-13); }
+  .lc-gate > .lc-account-ways { gap: var(--space-2); margin-top: var(--space-1); }
+  .lc-gate .lc-account-actions { gap: var(--space-2); }
+  .lc-gate .lc-signin { flex-basis: 0; font-stretch: var(--narrow); }
+  .lc-gate .lc-signin-lid { gap: var(--space-2); padding-inline: var(--space-1); }
 }
 .lc-dock-wrap .lc-gate-place { display: none; }
 
