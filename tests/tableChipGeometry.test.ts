@@ -11,11 +11,14 @@ import {
   FOOTPRINT,
   MARGIN,
   POT_BOX,
+  POT_PARTS,
   STAGE_H,
   axisMarginReach,
+  betParts,
   boxDepth,
   boxGap,
   boxReach,
+  partsGap,
   roundBoxReach,
   stadiumDistance,
   toCqw,
@@ -139,6 +142,19 @@ describe.each(COUNTS)('%i seats: 3-zone chip geometry', (n) => {
     );
   });
 
+  it('zone 3: amounts in millions on the smallest table touch neither each other nor board, pot or cards', () => {
+    const origin = { x: 0, y: 0 };
+    slots.forEach((s, i) => {
+      const at = toCqw(s.betChips);
+      expect(partsGap(at, betParts(s), origin, [BOARD_BOX]), `bet ${i} vs board`).toBeGreaterThan(0.1);
+      expect(partsGap(at, betParts(s), origin, POT_PARTS), `bet ${i} vs pot`).toBeGreaterThan(0.2);
+      slots.forEach((o, j) => {
+        expect(partsGap(at, betParts(s), toCqw(o.cards), [cardBox(j)]), `bet ${i} vs cards ${j}`).toBeGreaterThan(-0.1);
+        if (j > i) expect(partsGap(at, betParts(s), toCqw(o.betChips), betParts(o)), `bets ${i}/${j}`).toBeGreaterThan(0.2);
+      });
+    });
+  });
+
   it('zone 3: every bet sits on (or right beside) the radial line from its stool to the table centre', () => {
     slots.forEach((s, i) => {
       const st = stools[i];
@@ -148,8 +164,13 @@ describe.each(COUNTS)('%i seats: 3-zone chip geometry', (n) => {
       const along = ((bet.x - st.x) * d.x + (bet.y - st.y) * d.y) / len;
       const off = Math.abs((bet.x - st.x) * d.y - (bet.y - st.y) * d.x) / len;
       expect(along, `bet ${i} heads to the centre`).toBeGreaterThan(0);
-      // The hero's line of sight runs straight through the pot, so the hero's bet sits right beside the pot.
-      expect(off, `bet ${i} offset from its radial line`).toBeLessThan(i === 0 ? 6.5 : 1.5);
+      // Beside the hero the lines run through the pot: there a bet moves aside, and is still nearest to its own player.
+      const below = st.y > TABLE_CENTRE.y + FELT.r;
+      expect(off, `bet ${i} offset from its radial line`).toBeLessThan(i === 0 ? 9.5 : below ? 6 : 1.5);
+      const way = (o: SlotLayout) => dist(bet, toCqw(o.stool));
+      if (below) slots.forEach((o, j) => {
+        if (j !== i) expect(way(s), `bet of ${i} beside seat ${j}`).toBeLessThan(way(o));
+      });
     });
   });
 

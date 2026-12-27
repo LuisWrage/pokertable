@@ -10,3 +10,6 @@ export const potDetail = (pots: Pots, bigBlind: number, asBB: boolean) =>
   pots.length > 1
     ? pots.map((p, i) => `${i === 0 ? 'Main Pot' : `Side Pot ${i}`}: ${fmtAmount(p.amount, bigBlind, asBB)}`).join(' · ')
     : undefined;
+
+/** Width of an amount in its display type, in em: digits, separators, and the small unit behind it. */
+export const numberEm = (text: string): number => [...text].reduce((em, c) => em + (/\d/.test(c) ? 0.71 : /[.,]/.test(c) ? 0.28 : 0.33), 0);

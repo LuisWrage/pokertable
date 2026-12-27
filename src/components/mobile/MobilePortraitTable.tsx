@@ -37,7 +37,7 @@ import { betSeed, buildStackPile, pileColumns, tableChips } from '../../utils/ch
 import { heroHandOf, heroMuckLanded, keepOnlyHeroHand, markHeroMuckLanded } from '../../utils/heroMuck';
 import { pauseNotice } from '../../utils/pauseNotice';
 import { boxAt } from '../../utils/handNamePlace';
-import { potWord } from '../../utils/potLine';
+import { numberEm, potWord } from '../../utils/potLine';
 import type { SentSticker } from '../../utils/stickerRow';
 import { tabledCardMask, visibleCardMask } from '../common/game';
 import BetTag, { AmountText } from '../table/BetTag';
@@ -98,9 +98,6 @@ export interface MobilePortraitTableProps {
 
 /** Room the dealer puck takes up (cqw). */
 const PUCK_D = 7;
-
-/** Width of an amount in its display type, in em: digits, separators, and the small unit behind it. */
-const numberEm = (text: string): number => [...text].reduce((em, c) => em + (/\d/.test(c) ? 0.71 : /[.,]/.test(c) ? 0.28 : 0.33), 0);
 
 const NO_FX: SeatActionEvent[] = [];
 const noop = () => {};

@@ -150,7 +150,8 @@
 .kyoto-stage .kyoto-pot-label { font-family: var(--font-ui); font-size: var(--pot-word); font-weight: var(--weight-strong); color: var(--mist); }
 .kyoto-stage .kyoto-pot-value {
   font-family: var(--font-display);
-  font-size: var(--pot-type);
+  /* A number in millions steps down until it stands between the bets left and right of it (POT_PARTS in tableZones.ts). */
+  font-size: min(var(--pot-type), 10.4cqw / var(--digits));
   font-weight: var(--weight-display);
   letter-spacing: var(--tracking-display);
   color: var(--ivory);

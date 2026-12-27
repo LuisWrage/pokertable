@@ -189,6 +189,25 @@ export const BOARD_BOX: Box = { left: 34.5, right: 65.5, top: 22.5, bottom: 30.1
 /** Pot zone: collected clay pile + "Pot" plate on the 50% axis (cqw box, room for a 6-digit pot). */
 export const POT_BOX: Box = { left: 46.3, right: 53.7, top: 30.0, bottom: 35.35 };
 
+/**
+ * What really lies there on the smallest table (a phone on its side, 667px wide), where the type is largest against the
+ * cloth: the chips and the digits of an amount like "640.000" or "1,25 Mio", below the chips or beside them (`betCompact`).
+ */
+export const BET_PARTS: Record<'below' | 'beside', Box[]> = {
+  below: [{ left: -1.65, right: 1.65, top: -1.7, bottom: 0.8 }, { left: -3.4, right: 3.4, top: 1.25, bottom: 2.75 }],
+  beside: [{ left: -1.65, right: 1.65, top: -1, bottom: 0.8 }, { left: 1.8, right: 8.5, top: -0.75, bottom: 0.75 }],
+};
+/** The same for the pot: its chips, and the number below them (.kyoto-pot-value in table.css). */
+export const POT_PARTS: Box[] = [
+  { left: 46.3, right: 53.7, top: 30.3, bottom: 32.65 },
+  { left: 44.8, right: 55.2, top: 32.7, bottom: 35.1 },
+];
+/** The number with its word before it ("Pot 1.215") on the same table. */
+export const POT_LINE: Box = { left: 42.8, right: 57.2, top: 32.7, bottom: 35.1 };
+export const betParts = (s: { betCompact?: boolean }): Box[] => BET_PARTS[s.betCompact ? 'beside' : 'below'];
+/** Smallest gap (cqw) between two things that are made of several boxes. */
+export const partsGap = (a: Pt, ap: Box[], b: Pt, bp: Box[]): number => Math.min(...ap.flatMap((x) => bp.map((y) => boxGap(a, x, b, y))));
+
 /** Corner radius of a chip pile footprint (half a chip). */
 export const CHIP_CORNER = 0.8;
 

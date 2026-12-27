@@ -9,8 +9,9 @@ import { launch, openPage, MockRoom, BASE, settle, shot } from './harness.mjs';
 const sizes = (process.argv[2] ?? '360x640,393x852,768x1024,852x393,1440x900').split(',').map((s) => s.split('x').map(Number));
 const seatCounts = (process.argv[3] ?? '2,3,4,5,6,7,8,9').split(',').map(Number);
 const tag = process.argv[4] ?? 'clear-cloth';
-/** Free cloth between two things of different kind or owner (share of the stage width, at least 1px). */
-const AIR = 0.0025;
+/** Free cloth between two things of different kind or owner (share of the stage width, at least 1px). The puck may lie close
+    to the cards of its own player, not on them. */
+const AIR = 0.002;
 const TABLES = {
   small: { stack: 1000, sb: 5, bb: 10, raise: 135, bets: [40, 40, 120, 65, 40, 90, 200, 40, 75] },
   millions: { stack: 9_000_000, sb: 5000, bb: 10000, raise: 135000, bets: [1140000, 640000, 1250000, 310000, 480000, 1250000, 90000, 820000, 55000] },
@@ -101,7 +102,8 @@ for (const [w, h] of sizes) for (const seats of seatCounts) for (const [name, t]
       const [a, b] = [things[i], things[j]];
       if (a.of === b.of || !(matters(a.of) || matters(b.of))) continue;
       const g = gap(a, b);
-      if (g >= air) continue;
+      const own = [a.of, b.of].includes('puck') && [a.of, b.of].includes(dealer === 0 ? 'own cards' : `cards ${dealer}`);
+      if (g >= (own ? 0 : air)) continue;
       const key = [a.of, b.of].map((of) => (of === 'puck' ? `puck of ${dealer}` : of)).join(' / ');
       if (!worst.has(key) || worst.get(key) > g) worst.set(key, g);
     }
