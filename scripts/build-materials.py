@@ -87,8 +87,8 @@ def floor():
     yy, xx = np.mgrid[0:1080, 0:1920].astype(np.float32)
     far = np.hypot((xx - 960) / 1150, (yy - 430) / 800)
     tone = np.where((far < 0.55)[..., None], LIT + (GROUND - LIT) * smooth(far, 0, 0.55)[..., None], GROUND + (DIM - GROUND) * smooth(far, 0.55, 1.28)[..., None])
-    grain = threads(tone.shape[:2], 1, 1, np.random.default_rng(11))[..., None] * 1.6
-    save(np.clip(tone + grain, 0, 255).round().astype(np.uint8), 'floor-petrol', 90)
+    grain = threads(tone.shape[:2], 0.7, 0.7, np.random.default_rng(11))[..., None] * 1.2
+    save(np.clip(tone + grain, 0, 255).round().astype(np.uint8), 'floor-petrol', 92)
 
 
 PARTS = {'table': table, 'stools': stools, 'floor': floor}

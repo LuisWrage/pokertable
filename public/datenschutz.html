@@ -13,7 +13,7 @@
       :root { --ground: #1d5752; --ground-deep: #184a46; --ground-edge: #0e302e; --ivory: #f6eedc; --mist: #d2ded4; }
       html { color-scheme: dark; -webkit-text-size-adjust: 100%; }
       body { margin: 0; background: var(--ground); color: var(--ivory); font: 500 15px/1.4 "Instrument Sans", system-ui, sans-serif; }
-      main { box-sizing: border-box; max-width: 688px; margin: 0 auto; padding: 24px 24px 48px; }
+      main { box-sizing: border-box; max-width: 688px; margin: 0 auto; padding: 16px 16px 48px; }
       h1, h2 { font-family: "Hepta Slab", "Rockwell", Georgia, serif; font-weight: 720; line-height: 1.15; text-wrap: balance; }
       h1 { margin: 32px 0 8px; font-size: 24px; }
       h2 { margin: 32px 0 8px; font-size: 17px; }
@@ -23,13 +23,13 @@
       li::marker { color: var(--mist); }
       a { color: inherit; text-underline-offset: 3px; overflow-wrap: anywhere; }
       a:focus-visible { outline: 3px solid var(--ivory); outline-offset: 3px; border-radius: 6px; }
-      .back { display: inline-flex; align-items: center; min-height: 44px; padding: 0 16px; border-radius: 14px; background: var(--ground-deep); box-shadow: 0 3px 0 var(--ground-edge); font-weight: 700; text-decoration: none; transition: translate 160ms cubic-bezier(.3, 1.5, .5, 1), box-shadow 160ms cubic-bezier(.3, 1.5, .5, 1); }
+      .back { display: inline-flex; align-items: center; min-height: 44px; padding: 0 16px; border-radius: 14px; background: var(--ground-deep); box-shadow: 0 3px 0 var(--ground-edge); font-size: 15px; font-weight: 700; text-decoration: none; transition: translate 160ms cubic-bezier(.3, 1.5, .5, 1), box-shadow 160ms cubic-bezier(.3, 1.5, .5, 1); }
       .back:active { translate: 0 3px; box-shadow: 0 0 0 var(--ground-edge); transition-duration: 60ms; }
       .back:focus-visible { border-radius: 14px; }
       .stand { color: var(--mist); font-size: 13px; }
       @media (min-width: 768px) {
         body { font-size: 17px; }
-        main { padding-block: 48px; }
+        main { padding: 48px 24px; }
         h1 { font-size: 30px; }
         h2 { font-size: 20px; }
       }
