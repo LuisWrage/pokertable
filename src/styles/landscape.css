@@ -30,7 +30,9 @@
 /* ---------- Phone on its side: one 30px head zone, 44px touch targets, larger name circles ---------- */
 .hud-room.is-mobile-landscape {
   --land-hud: 30px;
-  --stage-w: min(var(--avail-w) / 0.89, var(--avail-h) / 0.95 * 16 / 9);
+  /* As wide as the room beside the column, as high as the window; in a very low window the seats keep their 58px, so the
+     first and the last one with a little air take that much before the table gets the rest (they stand 0.743 of its height apart). */
+  --stage-w: min(var(--avail-w) / 0.89, var(--avail-h) / 0.95 * 16 / 9, (var(--avail-h) - 67px) / 0.743 * 16 / 9);
   touch-action: manipulation;
   overscroll-behavior: none;
 }
