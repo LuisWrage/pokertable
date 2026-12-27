@@ -104,7 +104,7 @@ export function lessonWords(id: LessonId, state: PublicTableState, me: PublicSea
   switch (id) {
     case 'hello': return {
       title: `Ich bin ${CROUPIER_NAME}`,
-      text: ranked ? 'Hallo! Deine ersten Hände spielst du zum Üben, sie zählen noch nicht für die Ranking Points.' : 'Hallo! Ich begleite dich durch deine ersten Hände.',
+      text: ranked ? 'Hallo, deine ersten Hände spielst du zum Üben. Sie zählen noch nicht für die Ranking Points.' : 'Hallo, ich begleite dich durch deine ersten Hände.',
     };
     case 'suits': return { title: 'Wähle deine Karten', text: 'Tipp auf ein Bild. Du kannst es jederzeit wieder ändern.' };
     case 'blind': return blindWords(state, me);
@@ -142,10 +142,10 @@ export function topicWords(topic: Topic, state: PublicTableState, me: PublicSeat
     case 'checkfold': return { title: 'Check oder Fold', text: 'Vorab gewählt: Ist es kostenlos, gibst du weiter. Sonst steigst du aus.' };
     case 'autocheck': return { title: 'Auto-Check', text: 'Vorab gewählt: Du gibst kostenlos weiter, solange niemand setzt.' };
     case 'cards': return cardWords(state, me);
-    case 'hand': return { title: 'Deine Hand', text: `Das ist gerade dein bestes Blatt: ${ownHand(state, me) ?? 'deine zwei Karten'}.` };
+    case 'hand': return { title: 'Deine Hand', text: `Das ist gerade das Beste, was du hast: ${ownHand(state, me) ?? 'deine zwei Karten'}.` };
     case 'board': return BOARD[state.board.length] ?? BOARD[0];
     case 'pot': return { title: 'Pot', text: `Alle Einsätze dieser Hand, gerade ${fmt(state.potTotal)}. Wer gewinnt, bekommt sie.` };
-    case 'dealer': return { title: 'Dealer Button', text: 'Er wandert jede Hand einen Platz weiter. Die zwei Plätze danach zahlen die Blinds.' };
+    case 'dealer': return { title: 'Dealer-Button', text: 'Er wandert jede Hand einen Platz weiter. Die zwei Plätze danach zahlen die Blinds.' };
     case 'blinds': return { title: 'Small Blind und Big Blind', text: `Die zwei Pflichteinsätze jeder Hand, hier ${fmt(state.config.smallBlind)} und ${fmt(state.config.bigBlind)}.` };
     case 'bet': {
       const seat = state.seats[topic.seat];
@@ -164,7 +164,7 @@ export function topicWords(topic: Topic, state: PublicTableState, me: PublicSeat
       if (!seat) return ASK;
       if (seat.seatIndex === me.seatIndex) return { title: 'Dein Platz', text: `Unter deinem Namen stehen deine Chips. Du hast noch ${fmt(seat.stack)}.` };
       if (isHandLive(state) && seat.status === 'folded') return { title: seat.name, text: `Ist in dieser Hand ausgestiegen. Übrige Chips: ${fmt(seat.stack)}.` };
-      return { title: seat.name, text: `Unter dem Namen stehen die Chips, gerade ${fmt(seat.stack)}. Der helle Ring zeigt, wer am Zug ist.` };
+      return { title: seat.name, text: `Unter dem Namen stehen die Chips, gerade ${fmt(seat.stack)}. Der gelbe Ring zeigt, wer am Zug ist.` };
     }
   }
 }

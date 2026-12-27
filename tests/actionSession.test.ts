@@ -48,12 +48,12 @@ describe('limits that really changed while a draft was open', () => {
 
   it('a raised minimum is explained and asks for a new confirmation', () => {
     const n = boundsNotice(70, { ...OPTS, minTo: 120 }, fmt);
-    expect(n).toContain('Minimum jetzt 120');
-    expect(n).toContain('neu bestätigen');
+    expect(n).toContain('mindestens 120');
+    expect(n).toContain('Bestätige den neuen Betrag');
   });
 
   it('a lowered maximum is explained as well', () => {
-    expect(boundsNotice(900, { ...OPTS, maxTo: 600 }, fmt)).toContain('Maximum jetzt 600');
+    expect(boundsNotice(900, { ...OPTS, maxTo: 600 }, fmt)).toContain('höchstens 600');
   });
 
   it('the notice uses the display format it is given (BB is display only)', () => {

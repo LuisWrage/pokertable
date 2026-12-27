@@ -5,7 +5,7 @@ import type { PublicTableState } from '../../shared/types/protocol';
  * so the table must not suggest a break that ends with a tap. Neutral wording, no storage detail.
  */
 export function pauseNotice(state: Pick<PublicTableState, 'isPaused' | 'settlementError'>): { text: string; alert: boolean } | null {
-  if (state.settlementError === 'outbox_full') return { text: 'Tisch pausiert. Speicher voll. Es startet keine neue Hand.', alert: true };
-  if (state.settlementError) return { text: 'Tisch pausiert. Die Abrechnung muss geprüft werden.', alert: true };
+  if (state.settlementError === 'outbox_full') return { text: 'Der Tisch wartet, bis alle Hände abgerechnet sind.', alert: true };
+  if (state.settlementError) return { text: 'Der Tisch steht. Die letzte Hand ließ sich nicht abrechnen.', alert: true };
   return state.isPaused ? { text: 'Pizzapause', alert: false } : null;
 }

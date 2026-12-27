@@ -46,8 +46,8 @@ export function raiseButtonView(p: {
  */
 export function boundsNotice(total: number, opts: ActionOptions, fmt: (n: number) => string): string | null {
   const maxTo = Math.max(opts.minTo, opts.maxTo);
-  if (total > maxTo) return `Maximum jetzt ${fmt(maxTo)}. Betrag angepasst, bitte neu bestätigen.`;
-  if (total < opts.minTo) return `Minimum jetzt ${fmt(opts.minTo)}. Betrag angepasst, bitte neu bestätigen.`;
+  if (total > maxTo) return `Jetzt gehen höchstens ${fmt(maxTo)}. Bestätige den neuen Betrag.`;
+  if (total < opts.minTo) return `Jetzt sind mindestens ${fmt(opts.minTo)} nötig. Bestätige den neuen Betrag.`;
   return null;
 }
 

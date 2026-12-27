@@ -9,7 +9,7 @@ describe('pauseNotice', () => {
     expect(pauseNotice({ isPaused: true })).toEqual({ text: 'Pizzapause', alert: false });
   });
   it('replaces the break line with one neutral settlement line', () => {
-    expect(pauseNotice({ isPaused: true, settlementError: 'storage_error' })).toEqual({ text: 'Tisch pausiert. Die Abrechnung muss geprüft werden.', alert: true });
-    expect(pauseNotice({ isPaused: true, settlementError: 'outbox_full' })?.text).toContain('Speicher voll');
+    expect(pauseNotice({ isPaused: true, settlementError: 'storage_error' })).toEqual({ text: 'Der Tisch steht. Die letzte Hand ließ sich nicht abrechnen.', alert: true });
+    expect(pauseNotice({ isPaused: true, settlementError: 'outbox_full' })?.text).toContain('bis alle Hände abgerechnet sind');
   });
 });
