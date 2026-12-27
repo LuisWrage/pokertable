@@ -120,9 +120,9 @@
 /* Room below the last line. Not as padding: the pinned line would stand above it and lines would show underneath. */
 .lc-board-scroll::after { content: ''; display: block; height: calc(var(--space-4) + env(safe-area-inset-bottom, 0px)); }
 .lc-board-scroll:focus-visible { outline: 3px solid var(--focus); outline-offset: -3px; }
-.lc-own { position: sticky; z-index: 1; top: var(--space-3); bottom: 0; }
+.lc-own-line { position: sticky; z-index: 1; top: var(--space-3); bottom: 0; }
 /* Its place lies further down: it waits at the lower edge, and the lines dissolve before they reach it. */
-.lc-own.is-pinned { padding: var(--space-6) 0 calc(var(--space-4) + env(safe-area-inset-bottom, 0px)); margin-top: calc(-1 * var(--space-6)); background: linear-gradient(0deg, var(--ground) 60%, transparent); }
+.lc-own-line.is-pinned { padding: var(--space-6) 0 calc(var(--space-4) + env(safe-area-inset-bottom, 0px)); margin-top: calc(-1 * var(--space-6)); background: linear-gradient(0deg, var(--ground) 60%, transparent); }
 .lc-own-stone { padding-inline: var(--space-3); border-radius: var(--radius-stone); background: var(--ivory); }
 
 @container (min-width: 600px) {

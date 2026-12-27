@@ -204,7 +204,7 @@ export default function SeasonLeaderboard({ profile, name, onOpenPlayer, ownNumb
             r.isYou ? (
               <Fragment key={r.playerId}>
                 <span ref={ownPlace} aria-hidden="true" />
-                <div role="presentation" className={`lc-own${pinned ? ' is-pinned' : ''}`}>
+                <div role="presentation" className={`lc-own-line${pinned ? ' is-pinned' : ''}`}>
                   <div role="presentation" className="lc-own-stone on-ivory">
                     {row(r)}
                   </div>
