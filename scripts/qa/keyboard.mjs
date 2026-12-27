@@ -141,6 +141,32 @@ async function windows(browser, [w, h]) {
   await page.context().close();
 }
 
+/** The host opens the Host-Steuerung from the menu: the menu closes for it, so the focus goes back to what opened the menu. */
+async function hostFromMenu(browser, [w, h]) {
+  const where = `${w}x${h} Host-Steuerung from the menu`;
+  const room = await new MockRoom({ seats: 6 }).init();
+  const page = await openPage(browser, { w, h });
+  await room.attach(page);
+  await page.goto(`${BASE}/room/CLUB-QA234`);
+  await room.seatHero(0);
+  await settle(page, 900);
+  const menu = '[data-qa="menu"], [aria-label="Menü öffnen"]';
+  await page.locator(menu).first().focus();
+  await page.keyboard.press('Enter');
+  await settle(page, 600);
+  const host = page.locator('[data-qa="mobile-host"]');
+  if (await host.count()) {
+    await host.focus();
+    await page.keyboard.press('Enter');
+    await settle(page, 700);
+    check(await page.evaluate(() => document.querySelector('[role="dialog"][aria-label="Host-Steuerung"]')?.contains(document.activeElement) ?? false), `${where}: takes the focus`);
+    await page.keyboard.press('Escape');
+    await settle(page, 600);
+    check(await page.evaluate((s) => document.activeElement?.matches(s) ?? false, menu), `${where}: gives the focus back to the menu button`);
+  }
+  await page.context().close();
+}
+
 /** From an empty chair to the end of the own turn: the focus is always on something, and every move is said once. */
 async function playing(browser, [w, h]) {
   const where = `${w}x${h} playing`;
@@ -202,7 +228,7 @@ async function playing(browser, [w, h]) {
 
 const browser = await launch();
 const VIEWS = ['[data-qa="casual-create-open"]', '[data-qa="mode-competitive"]', '[data-qa="mode-rangliste"]', '[data-qa="mode-shop"]'];
-const scenes = sizes.flatMap((s) => [...VIEWS.map((v) => () => lobby(browser, s, v)), () => ownTurn(browser, s), () => windows(browser, s), () => waiting(browser, s), () => watching(browser, s), () => playing(browser, s)]);
+const scenes = sizes.flatMap((s) => [...VIEWS.map((v) => () => lobby(browser, s, v)), () => ownTurn(browser, s), () => windows(browser, s), () => hostFromMenu(browser, s), () => waiting(browser, s), () => watching(browser, s), () => playing(browser, s)]);
 const lane = async () => {
   for (let run = scenes.shift(); run; run = scenes.shift()) await run().catch((e) => check(false, String(e).split('\n')[0]));
 };
