@@ -67,7 +67,7 @@
 .kyoto-action-dock .evening-dock:has(.evening-more) { grid-template-columns: minmax(0, 1fr) auto; }
 .kyoto-action-dock :is(.evening-coming, .evening-move, .replay-choices) { grid-column: 1 / -1; }
 .kyoto-action-dock .evening-move { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: end; }
-.kyoto-action-dock .ui-field { margin-bottom: var(--thick-main); }
+.kyoto-action-dock .evening-dock .ui-field { margin-bottom: var(--thick-main); }
 .kyoto-action-dock .ui-field ~ .replay-choices { grid-column: 2; }
 .kyoto-action-dock .evening-dock:has(.evening-more) .evening-coming { grid-column: 1; justify-content: flex-start; }
 .kyoto-action-dock .evening-more { grid-area: 1 / 2; flex-wrap: nowrap; gap: var(--space-5); }
@@ -76,7 +76,6 @@
 .kyoto-col .evening-coming { flex-direction: column; align-items: flex-start; gap: var(--space-2); }
 .kyoto-col .evening-line { font-size: var(--text-15); }
 /* A date with its time is wider than the column. */
-.evening-move .ui-field { grid-template-columns: minmax(0, 1fr); }
 .kyoto-col .evening-move { justify-self: end; width: calc(100% + var(--space-5)); }
 .kyoto-col .evening-move .ui-field-box { padding-right: var(--space-1); }
 .kyoto-col .evening-move input { padding-left: var(--space-2); font-size: var(--text-17); font-stretch: var(--narrow); }

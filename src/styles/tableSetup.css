@@ -36,7 +36,6 @@
 .lc-set-note { color: var(--text-soft); font-size: var(--text-13); font-weight: var(--weight-text); }
 .lc-set-value { min-width: 0; font-weight: var(--weight-strong); }
 .lc-set-value .ui-cell { padding-inline: var(--space-1); }
-.lc-set-value .ui-field { grid-template-columns: minmax(0, 1fr); }
 .lc-set-more:not([hidden]) { display: grid; gap: var(--space-2); }
 
 /* Fewer and more, with the number between them, as wide as the grooves */

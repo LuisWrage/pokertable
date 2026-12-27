@@ -33,7 +33,7 @@ export const FLAT_MAX_HEIGHT = 520;
  * The bar bottom right (actionConsole.css .kyoto-action-dock): amount controls in one line, the time, the buttons. Its
  * width follows the window; below `oneLine` the quick sizes take a line of their own.
  */
-const CONSOLE = { w: (width: number) => clamp(width * 0.43, 376, 680), oneLine: 540, h: 118, hTwoLines: 166, right: 22, bottom: 20 } as const;
+const CONSOLE = { w: (width: number) => clamp(width * 0.43, 376, 680), oneLine: 540, h: 116, hTwoLines: 160, right: 22, bottom: 20 } as const;
 /**
  * Stool radius with its rim (cqw of the stage) and the reach of cards / chips around an anchor. The bar only shows on
  * the own turn, when no other stool wears the wider turn ring.
