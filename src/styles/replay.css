@@ -14,12 +14,20 @@
 .kyoto-col-reveal .share-hand-btn { display: grid; }
 
 /* ---------- One hand and its link: in the window at the table and in "Deine letzten Hände" ---------- */
-.share-hand-window { position: fixed; left: 0; top: 0; z-index: var(--layer-popover); zoom: var(--hud-zoom, 1); visibility: hidden; width: min(320px, 100vw - 2 * var(--space-3)); max-height: calc(var(--app-h) - 2 * var(--space-3)); overflow-y: auto; overscroll-behavior: contain; }
+.share-hand-window { position: fixed; z-index: var(--layer-popover); zoom: var(--hud-zoom, 1); visibility: hidden; width: 304px; max-height: calc(var(--app-h) - 2 * var(--space-3)); overflow-y: auto; overscroll-behavior: contain; }
 .share-hand-window.is-placed { visibility: visible; animation: share-window-in var(--dur-enter) var(--ease-out); }
+/* On a phone as wide as the screen and low: down to its button. */
+@media (max-width: 639px) {
+  .share-hand-window { left: var(--space-3); gap: var(--space-2); width: calc(100vw - 2 * var(--space-3)); padding: var(--space-4); }
+  .share-hand-window .share-hand-form { gap: var(--space-2); }
+}
 @keyframes share-window-in {
   from { opacity: 0; transform: translateY(var(--space-2)); }
 }
 .share-hand-form { display: grid; gap: var(--space-3); }
+/* What is sent: the five cards that took the pot, and what happened */
+.share-hand-what { display: flex; align-items: center; gap: var(--space-3); }
+.share-hand-what > .lc-cards { --card: 34px; flex: none; }
 .share-hand-sentence { margin: 0; color: var(--text); font-size: var(--text-17); font-weight: var(--weight-strong); line-height: var(--leading-title); text-wrap: pretty; }
 .share-hand-help { margin: 0; color: var(--text-soft); font-size: var(--text-13); line-height: var(--leading-text); text-wrap: pretty; }
 

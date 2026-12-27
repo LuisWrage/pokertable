@@ -1,12 +1,14 @@
 import { hasShareSheet } from '#platform/share';
 import { useRef, useState, type ReactNode } from 'react';
 import { motion } from 'framer-motion';
-import type { KeptHand } from '../../../shared/types/protocol';
+import { bestFive } from '../../../shared/social/career';
+import type { CardCode, HandLogEntry, KeptHand } from '../../../shared/types/protocol';
 import { useDialog } from '../../hooks/useDialog';
 import type { ShareHand } from '../../hooks/useRoomConnection';
 import { handUrl } from '../../hooks/useRoute';
 import type { Box } from '../../social/placeWindow';
 import { shareLink } from '../../utils/shareLink';
+import HandCards from '../challenges/HandCards';
 import { useWindowPlace, type KeepClear } from '../social/useWindowPlace';
 import Button from '../ui/Button';
 import Field from '../ui/Field';
@@ -20,15 +22,30 @@ const HELP = {
   failed: 'Der Link ließ sich nicht erstellen. Prüfe deine Verbindung und versuch es noch einmal.',
 } as const;
 
+/** Beside the own stool, clear of the rim of a winner. */
+const RIM = ['.is-hero .kyoto-win-rim', 60] as const;
+/** On an upright phone nothing fits beside the stool: the window lies over it, down to its button. */
+const PHONE = '(max-width: 639px)';
+const OVER_BUTTON = 4;
+
+/** The five cards that took the pot, if the whole table saw them. */
+function winningFive(log: HandLogEntry | null | undefined): CardCode[] {
+  if (!log || log.twice || log.winners.length !== 1 || log.board.length < 5) return [];
+  const hole = log.revealedHoleCards?.[log.winners[0].playerId]?.filter((c) => c !== null) ?? [];
+  return hole.length === 2 ? bestFive(hole, log.board) : [];
+}
+
 interface FormProps {
   hand: KeptHand;
   share: ShareHand;
+  /** What the table saw of this hand: its cards stand beside the sentence. */
+  log?: HandLogEntry | null;
   /** The line above already says what happened: only a sentence with more in it is written here. */
   inList?: boolean;
 }
 
 /** One finished hand: what happened, whether the own cards are in it, and the link. */
-export function ShareHandForm({ hand, share, inList }: FormProps) {
+export function ShareHandForm({ hand, share, log, inList }: FormProps) {
   const [own, setOwn] = useState(false);
   const [busy, setBusy] = useState(false);
   const [help, setHelp] = useState<keyof typeof HELP | null>(null);
@@ -37,6 +54,7 @@ export function ShareHandForm({ hand, share, inList }: FormProps) {
   const [links, setLinks] = useState<{ open?: string; own?: string }>({});
   const link = links[own ? 'own' : 'open'];
   const sentence = (own && hand.withOwnCards) || hand.sentence;
+  const won = log?.handId === hand.handId ? winningFive(log) : [];
 
   const send = async () => {
     setBusy(true);
@@ -51,7 +69,12 @@ export function ShareHandForm({ hand, share, inList }: FormProps) {
 
   return (
     <div className="share-hand-form">
-      {(!inList || sentence !== hand.sentence) && <p className="share-hand-sentence" data-qa="share-sentence">{sentence}</p>}
+      {(!inList || sentence !== hand.sentence) && (
+        <div className="share-hand-what">
+          {won.length > 0 && <HandCards codes={won} />}
+          <p className="share-hand-sentence" data-qa="share-sentence">{sentence}</p>
+        </div>
+      )}
       {hand.withOwnCards && (
         <KyotoSwitchRow
           checked={own}
@@ -64,7 +87,7 @@ export function ShareHandForm({ hand, share, inList }: FormProps) {
       )}
       {byHand && link && <Field label="Link zur Hand" readOnly autoFocus value={handUrl(link)} onChange={() => undefined} onFocus={(e) => e.currentTarget.select()} />}
       <div className="ui-actions">
-        <Button kind="main" icon={hasShareSheet() ? 'share' : 'link'} data-qa="share-link" loading={busy} onClick={() => void send()}>
+        <Button kind={inList ? 'side' : 'main'} icon={hasShareSheet() ? 'share' : 'link'} data-qa="share-link" loading={busy} onClick={() => void send()}>
           {hasShareSheet() ? 'Link teilen' : 'Link kopieren'}
         </Button>
         {link && (
@@ -95,14 +118,15 @@ interface WindowProps extends FormProps {
   onClose: () => void;
 }
 
-/** Stands beside the button and never locks the table: the next hand may begin while it is open. */
-export function ShareHandWindow({ hand, share, anchor, keepClear, onClose }: WindowProps): ReactNode {
+/** Stands above its button and never locks the table: the next hand may begin while it is open. */
+export function ShareHandWindow({ hand, share, log, anchor, keepClear, onClose }: WindowProps): ReactNode {
   const panel = useRef<HTMLElement>(null);
   useDialog(panel, true, onClose);
-  const at = useWindowPlace(panel, anchor, keepClear, '[data-opens-share]', onClose);
+  const at = useWindowPlace(panel, anchor, [...keepClear, RIM], '[data-opens-share]', onClose);
+  const place = window.matchMedia(PHONE).matches ? { bottom: window.innerHeight - anchor.top + OVER_BUTTON } : at;
   return (
-    <Window ref={panel} title="Hand teilen" onClose={onClose} className={`share-hand-window${at ? ' is-placed' : ''}`} style={at ?? undefined} role="dialog" tabIndex={-1} data-qa="share-window">
-      <ShareHandForm hand={hand} share={share} />
+    <Window ref={panel} title="Hand teilen" onClose={onClose} className={`share-hand-window${at ? ' is-placed' : ''}`} style={place ?? undefined} role="dialog" tabIndex={-1} data-qa="share-window">
+      <ShareHandForm hand={hand} share={share} log={log} />
     </Window>
   );
 }
