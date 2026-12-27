@@ -85,14 +85,17 @@
 .lc-instead { min-height: 104px; }
 .lc-buyin-line { display: flex; align-items: baseline; justify-content: space-between; gap: var(--space-3); margin: 0; }
 .lc-buyin-value.lc-qty.is-l .lc-num { font-size: var(--text-30); }
-/* Three marks right below the groove: the words are small, a finger hits 44. */
-.lc-scale-stops { display: flex; justify-content: space-between; margin-block: calc(-1 * var(--space-2)); }
-.lc-scale-stop { flex: 1 1 0; min-width: 0; min-height: var(--tap); margin: 0; padding: 0; border: 0; border-radius: var(--radius-stone); background: none; color: var(--text-soft); font-family: var(--font-ui); font-size: var(--text-13); font-weight: var(--weight-strong); line-height: var(--leading-flat); text-align: center; white-space: nowrap; cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; transition: color var(--dur-snap) var(--ease-out); }
-.lc-scale-stop:first-child { text-align: left; }
-.lc-scale-stop:last-child { text-align: right; }
+/* Three marks right below the groove: small words at the top of what a finger hits. The empty rest of the slider reaches
+   up under the number, the empty rest of the marks into the gap below. */
+.lc-scale > .ui-slider { margin-top: calc(-1 * var(--space-2)); }
+.lc-scale-stops { display: flex; justify-content: space-between; margin-bottom: calc(-1 * var(--space-2)); }
+.lc-scale-stop { flex: 1 1 0; display: flex; align-items: flex-start; justify-content: center; min-width: 0; min-height: var(--tap); margin: 0; padding: var(--space-half) 0 0; border: 0; border-radius: var(--radius-stone); background: none; color: var(--text-soft); font-family: var(--font-ui); font-size: var(--text-13); font-weight: var(--weight-strong); line-height: var(--leading-flat); white-space: nowrap; cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; transition: color var(--dur-snap) var(--ease-out); }
+.lc-scale-stop:first-child { justify-content: flex-start; }
+.lc-scale-stop:last-child { justify-content: flex-end; }
 .lc-scale-stop:is(.is-here, :active) { color: var(--text); }
 .lc-scale-stop:disabled { color: var(--text-off); cursor: default; }
-.lc-scale-stop:focus-visible { outline: 3px solid var(--focus); outline-offset: calc(-1 * var(--space-2)); }
+.lc-scale-stop:focus-visible { outline: 0; }
+.lc-scale-stop:focus-visible > span { border-radius: var(--radius-tag); outline: 3px solid var(--focus); outline-offset: var(--space-half); }
 @media (hover: hover) {
   .lc-scale-stop:enabled:hover { color: var(--text); text-decoration: underline 2px; text-underline-offset: 0.3em; }
 }
@@ -172,22 +175,31 @@
   .lc-dock-wrap > .lc-gate { align-self: center; gap: var(--space-2); max-height: 100%; overflow-y: auto; }
   .lc-dock-wrap > .lc-gate > .lc-gate-title { font-size: var(--text-20); }
   .lc-dock-wrap > .lc-gate > .lc-gate-text { margin: 0; font-size: var(--text-13); }
+  /* Both ways in side by side */
+  .lc-dock-wrap .lc-account-actions { gap: var(--space-2); }
+  .lc-dock-wrap .lc-signin { flex-basis: 0; }
+  .lc-dock-wrap .lc-signin-lid { gap: var(--space-2); padding-inline: var(--space-2); }
   .lc-dock--start { gap: var(--space-3); }
   .lc-today { --line: 48px; }
   .lc-public { gap: var(--space-2); }
   .lc-own .ui-actions { margin-top: var(--space-2); }
   .lc-dock--competitive { --list-gap: var(--space-2); gap: var(--space-3); }
   .lc-dock--competitive .ui-note { font-size: var(--text-13); }
+  .lc-dock--competitive > .lc-step-foot > :not(.lc-go) { font-stretch: var(--narrow); }
   .lc-tier { padding-block: var(--space-1) calc(var(--space-1) + var(--thick-quiet)); }
   .lc-tier .ui-cell-label { flex-direction: row; }
   .lc-buyin,
   .lc-instead { min-height: 0; }
-  .lc-buyin,
+  .lc-scale-stops { margin-bottom: calc(-1 * var(--space-1)); }
+  .lc-scale-stop { font-stretch: var(--narrow); }
+  /* Words left, what one presses right: as wide as its longest word needs, the slider as wide as there is room. */
+  .lc-buyin { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; column-gap: var(--space-6); }
   .lc-match,
-  .lc-dock--competitive > .lc-step-foot:not(:has(.lc-go > :nth-child(2))) { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 200px); align-items: center; column-gap: var(--space-4); }
+  .lc-dock--competitive > .lc-step-foot:not(:has(.lc-go > :nth-child(2))) { --press: 42%; display: grid; grid-template-columns: minmax(0, 1fr) minmax(var(--press), max-content); align-items: center; column-gap: var(--space-4); }
+  .lc-match { --press: 54%; }
   .lc-match > .ui-choice { grid-column: 2; order: 1; }
   .lc-dock--competitive .lc-go { grid-column: -2 / -1; }
-  .lc-terms { font-size: var(--text-13); font-stretch: var(--narrow); line-height: var(--leading-title); }
+  .lc-terms { font-size: var(--text-13); line-height: var(--leading-title); }
   .lc-dock .ui-title { font-size: var(--text-20); }
 }
 /* Beside the slider the word stands above the number. */

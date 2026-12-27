@@ -103,7 +103,9 @@ export default function BuyInScale({ min, max, step, value, onChange, disabled =
       <div className="lc-scale-stops">
         {buyInStops(min, max, step).map((s) => (
           <button key={s.id} type="button" className={`lc-scale-stop${s.value === value ? ' is-here' : ''}`} disabled={off} onClick={() => onChange(s.value)}>
-            {s.label} <span className="num">{fmtInt(s.value)}</span>
+            <span>
+              {s.label} <span className="num">{fmtInt(s.value)}</span>
+            </span>
           </button>
         ))}
       </div>

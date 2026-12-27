@@ -12,7 +12,7 @@ export const SECOND_STRIKE_LOCK_MS = 5 * 60 * 1000;
 const THIRD_STRIKE_FACTOR = 1.5;
 const RATHOLING_WINDOW_MS = 30 * 60 * 1000;
 export const DAILY_RELOAD_THRESHOLD = 1_000;
-export const DAILY_RELOAD_AMOUNT = 1_500;
+const DAILY_RELOAD_AMOUNT = 1_500;
 export const DAILY_RELOAD_COOLDOWN_MS = 24 * 60 * 60 * 1000;
 /** Fewer active players than this: leaving is always penalty-free (table is breaking up). */
 const MIN_ACTIVE_PLAYERS_FOR_PENALTY = 3;
