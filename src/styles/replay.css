@@ -112,10 +112,10 @@
 .m-room.is-replay .replay-dock > :not(.replay-picks) { margin-inline: var(--space-3); }
 
 /* In the column beside the table: tall, and wide enough for all five places of the hand in one row. */
-.hud-room.is-replay.is-column { --col-w: clamp(212px, 32vw, 236px); }
+.hud-room.is-replay.is-column { --col-w: 240px; }
 .kyoto-col .replay-sentence { font-size: var(--text-15); }
 .kyoto-col .replay-sentence.is-question { font-size: var(--text-20); }
-.kyoto-col .replay-marks .ui-cell { padding-inline: 0; font-size: var(--text-13); font-stretch: var(--narrow); }
+.kyoto-col .replay-marks .ui-cell { min-width: var(--tap); padding-inline: 0; font-size: var(--text-13); font-stretch: var(--narrow); }
 .kyoto-col .replay-picks { grid-template-columns: repeat(4, 1fr); }
 .kyoto-col .replay-row { flex-wrap: wrap; min-height: 0; }
 .kyoto-col .replay-stickers { flex: 1 1 0; }

@@ -40,12 +40,12 @@
 .croupier-words > .ui-text { font-size: var(--text-15); }
 .croupier-words > .suit-choice { margin-top: var(--space-2); }
 
-.croupier-foot { position: absolute; left: 0; bottom: 0; container-type: inline-size; box-sizing: border-box; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-2); padding: var(--space-half) var(--space-4) var(--space-2); }
+.croupier-foot { position: absolute; left: 0; bottom: 0; container-type: inline-size; box-sizing: border-box; display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); padding: var(--space-half) var(--space-4) var(--space-2); }
 .croupier-foot > .croupier-enough { font-size: var(--text-13); }
 .croupier-foot > .croupier-done { margin-left: auto; }
 /* The question about the last call shares the line with "Fertig". Only in the narrowest note it takes one of its own. */
 .croupier-foot > .croupier-question { flex: 1 1 auto; }
-.croupier-foot:has(> .croupier-question) { row-gap: var(--space-1); }
+.croupier-foot:has(> .croupier-question) { flex-wrap: wrap; row-gap: var(--space-1); }
 .croupier-foot:has(> .croupier-question) .ui-btn { --pad: var(--space-2); }
 @container (max-width: 239px) {
   .croupier-question,

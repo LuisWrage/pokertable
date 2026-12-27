@@ -478,8 +478,8 @@
 .ui-drawer-body { --soft: linear-gradient(180deg, transparent, #000 var(--space-2), #000 calc(100% - var(--space-6)), transparent); -webkit-mask-image: var(--soft); mask-image: var(--soft); scroll-padding-block: var(--space-6); display: flex; flex: 1 1 auto; flex-direction: column; gap: var(--space-8); min-height: 0; padding: var(--space-2) var(--space-6) var(--space-8); overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: var(--line) transparent; }
 /* It lies in the air between the title and the first group. What scrolls has faded out before it reaches it. */
 .ui-drawer-pinned { position: relative; z-index: 1; flex: none; height: 0; margin: 0 var(--space-6); }
-.ui-drawer-pinned > * { position: absolute; inset: calc(-1 * var(--space-3)) 0 auto; }
-.ui-drawer-pinned:not(:empty) + .ui-drawer-body { --soft: linear-gradient(180deg, transparent var(--space-3), #000 var(--space-6), #000 calc(100% - var(--space-6)), transparent); }
+.ui-drawer-pinned > * { position: absolute; inset: calc(-1 * var(--space-3)) 0 auto; pointer-events: none; }
+.ui-drawer-pinned:not(:empty) + .ui-drawer-body { --soft: linear-gradient(180deg, transparent var(--space-4), #000 calc(var(--space-6) + var(--space-1)), #000 calc(100% - var(--space-6)), transparent); }
 .ui-drawer-foot { flex: none; padding: var(--space-3) var(--space-6) var(--space-5); }
 .ui-drawer.is-sheet {
   /* On a tablet the sheet is as wide as the screen, what is to read in it is not. */
