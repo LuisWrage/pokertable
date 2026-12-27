@@ -249,16 +249,3 @@
   --on-mark: var(--ivory-paper);
   --focus: var(--ink);
 }
-
-/* Names of the former look that two drawn pictures still ask for: evening/picture.ts and croupier/stage.ts. Each goes with
-   its last reader; new code takes the values on the right. */
-:root {
-  --surface-deep: var(--ground-recess);
-  --vignette: var(--ground-deep);
-  --line-strong: color-mix(in srgb, var(--ivory) 28%, transparent);
-  --washi-bright: var(--ivory);
-  --washi-ivory: var(--ivory);
-  --ink-muted: var(--mist);
-  --signal-win-soft: var(--good);
-  --font-mono: var(--font-ui);
-}

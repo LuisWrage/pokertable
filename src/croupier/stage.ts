@@ -294,7 +294,7 @@ function paintShade(canvas: HTMLCanvasElement, soft: Box[], sharp: { box: Box; r
   canvas.height = Math.round(height * ratio);
   const c = canvas.getContext('2d')!;
   c.scale(ratio, ratio);
-  c.fillStyle = getComputedStyle(document.documentElement).getPropertyValue('--surface-deep');
+  c.fillStyle = getComputedStyle(document.documentElement).getPropertyValue('--ground-recess');
   c.fillRect(0, 0, width, height);
   c.globalCompositeOperation = 'destination-out';
   c.fillStyle = 'black';

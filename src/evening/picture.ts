@@ -34,10 +34,10 @@ export async function eveningPicture(recap: Recap, colors: SuitColors): Promise<
   const css = getComputedStyle(document.documentElement);
   const token = (name: string) => css.getPropertyValue(name).trim();
   const words = (size: number, weight: number) => `${weight} ${size}px ${token('--font-ui')}`;
-  const numbers = (size: number) => `600 ${size}px ${token('--font-mono')}`;
-  const ink = { bright: token('--washi-bright'), quiet: token('--ink-muted'), text: token('--washi-ivory'), win: token('--signal-win-soft') };
+  const large = (size: number) => `${token('--weight-display')} ${size}px ${token('--font-display')}`;
+  const ink = { text: token('--ivory'), quiet: token('--mist'), win: token('--good'), loss: token('--bad') };
   const [best, bluff] = await Promise.all([recap.best, recap.bluff].map((told) => Promise.all((told?.cards ?? []).map((c) => cardPicture(c, colors)))));
-  await Promise.all([words(40, 400), words(40, 600), words(64, 700), numbers(40)].map((font) => document.fonts.load(font)));
+  await Promise.all([words(40, 500), words(40, 600), large(72)].map((font) => document.fonts.load(font)));
 
   const canvas = document.createElement('canvas');
   const ctx = canvas.getContext('2d')!;
@@ -57,23 +57,28 @@ export async function eveningPicture(recap: Recap, colors: SuitColors): Promise<
       if (paint) list.forEach((img, i) => ctx.drawImage(img, EDGE + i * (size.width + size.gap), y, size.width, size.height));
       y += size.height + 62;
     };
-    say(recap.when, words(36, 400), ink.quiet, 88);
-    say(recap.title, words(64, 700), ink.bright, 78);
-    y += 4;
+    say(recap.when, words(36, 500), ink.quiet, 92);
+    say(recap.title, large(72), ink.text, 84);
+    const won = recap.rows[0]?.net ?? 0;
+    if (won > 0) {
+      y += 36;
+      say(fmtSigned(won), large(120), ink.win, 84);
+    }
+    y += 12;
     for (const row of recap.rows) {
       if (paint) {
-        ctx.fillStyle = token('--line-strong');
+        ctx.fillStyle = token('--line');
         ctx.fillRect(EDGE, y - 40, WIDTH - 2 * EDGE, 2);
-        ctx.font = numbers(38);
+        ctx.font = words(38, 600);
         ctx.fillStyle = ink.quiet;
         ctx.fillText(row.place === null ? '' : String(row.place), EDGE, y + 22);
         if (row.net !== null) {
           ctx.textAlign = 'right';
-          ctx.fillStyle = row.net > 0 ? ink.win : ink.text;
+          ctx.fillStyle = row.net > 0 ? ink.win : row.net < 0 ? ink.loss : ink.text;
           ctx.fillText(fmtSigned(row.net), WIDTH - EDGE, y + 22);
           ctx.textAlign = 'left';
         }
-        ctx.font = words(42, 500);
+        ctx.font = words(42, 600);
         ctx.fillStyle = ink.text;
         ctx.fillText(row.name, EDGE + 64, y + 22);
       }
@@ -81,24 +86,24 @@ export async function eveningPicture(recap: Recap, colors: SuitColors): Promise<
     }
     if (recap.best) {
       y += 44;
-      say(recap.rows[0]?.net === null ? 'Hand des Turniers' : 'Hand des Abends', words(42, 600), ink.bright, 40);
+      say(recap.rows[0]?.net === null ? 'Hand des Turniers' : 'Hand des Abends', large(44), ink.text, 40);
       cards(best, CARD);
       if (!best.length) y += 24;
-      say(recap.best.sentence, words(38, 400), ink.text, 52);
+      say(recap.best.sentence, words(38, 500), ink.text, 52);
     }
     if (recap.bluff) {
       y += 32;
       cards(bluff, SMALL);
-      say(recap.bluff.sentence, words(38, 400), ink.text, 52);
+      say(recap.bluff.sentence, words(38, 500), ink.text, 52);
     }
     y += 48;
-    say(new URL(site()).host, words(32, 400), ink.quiet, 40);
+    say(new URL(site()).host, words(32, 500), ink.quiet, 40);
     return y + 20;
   };
   canvas.width = WIDTH;
   const height = draw(false);
   canvas.height = height;
-  ctx.fillStyle = token('--vignette');
+  ctx.fillStyle = token('--ground');
   ctx.fillRect(0, 0, WIDTH, height);
   draw(true);
   return new Promise((done, failed) => canvas.toBlob((blob) => (blob ? done(blob) : failed(new Error('no picture'))), 'image/png'));
