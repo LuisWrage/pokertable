@@ -88,13 +88,13 @@
 .kyoto-stage.is-portrait .m-pot-value { font-size: min(var(--pot-type), (var(--pot-room) - 6px * var(--type) - var(--letters) * var(--pot-word)) / var(--digits)); }
 .kyoto-stage.is-portrait:not(.is-roomy) { --pot-type: min(calc(24px * var(--type)), 6.6cqw); --pot-word: var(--text-11); }
 
-/* A halt that needs attention, on the free cloth between the stools */
+/* A halt that needs attention, below the pot between the hands on both sides */
 .kyoto-stage.is-portrait .m-pause {
   position: absolute;
-  translate: -50% -50%;
+  translate: -50% 0;
   width: max-content;
-  max-width: 58cqw;
-  padding: 0.6em 0.9em;
+  max-width: 36cqw;
+  padding: var(--space-2) var(--space-3);
   border-radius: var(--radius-stone);
   background: var(--ground-deep);
   font-size: var(--text-13);

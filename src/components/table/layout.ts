@@ -52,8 +52,6 @@ export const COMMUNITY = file.communityCards;
 
 /** Where the HUD shell's centred overlay (e.g. "Hand starten") sits: below the board slots (bottom edge 53.6 %), while no pot lies there. */
 export const OVERLAY_ANCHOR: Pt = { x: file.centerPot.x, y: 59.5 };
-/** One flat line between the board slots and the pot, so neither is covered. */
-export const PAUSE_ANCHOR: Pt = { x: file.centerPot.x, y: 56.6 };
 
 /** Stage height in cqw (16:9). */
 export const STAGE_H_CQW = 56.25;

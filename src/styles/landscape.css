@@ -55,8 +55,6 @@
 .hud-room.is-mobile-landscape .kyoto-stage .kyoto-pot-plate { translate: 0 -1.5px; }
 /* A long amount takes the room of the word: shown hands lie on both sides of it. */
 .hud-room.is-mobile-landscape .kyoto-stage .kyoto-pot-plate.is-long .kyoto-pot-label { display: none; }
-/* The note of a pause fits between the board and the pot. */
-.hud-room.is-mobile-landscape .kyoto-stage .kyoto-pause { padding-block: 0.15em; translate: 0 -4px; }
 /* A worn title is wider than the top of this circle. */
 .hud-room.is-mobile-landscape .kyoto-stage .kyoto-seat-title { display: none; }
 /* The own gain stands right of the seat: left of it stands the hand strength, above it lie the own cards. */

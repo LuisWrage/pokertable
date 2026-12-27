@@ -320,10 +320,10 @@ export default function MobilePortraitTable({
           </AnimatePresence>
         </div>
 
-        {/* The host's break is named in the status line; only a halt that needs attention lies on the cloth. */}
+        {/* The host's break has its sign in the status line; only a halt that needs attention lies on the cloth. */}
         {pause?.alert && (
-          <div className="pt-at kyoto-z-pause" style={cssAt({ x: 50, y: g.pot.y + 11 })}>
-            <div className="m-pause is-alert" role="alert">{pause.text}</div>
+          <div className="pt-at kyoto-z-pause" style={cssAt({ x: 50, y: g.pot.y + 4 })}>
+            <div className="m-pause" role="alert">{pause.text}</div>
           </div>
         )}
 

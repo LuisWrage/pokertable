@@ -3,6 +3,7 @@ import type { ChallengeSteps } from '../../hooks/useRoomConnection';
 import type { PublicTableState } from '../../../shared/types/protocol';
 import Blinds from '../hud/Blinds';
 import TurnBanner from '../hud/TurnBanner';
+import { pauseNotice } from '../../utils/pauseNotice';
 import IconButton from '../ui/IconButton';
 
 interface Props {
@@ -28,6 +29,9 @@ export default function MobileTopHud({
   state, mySeatIndex, lost, blindsLabel, showBB, onToggleBB, copied, onInvite,
   onRanking, onMenu, status, hideInvite = false, challengeSteps = null,
 }: Props) {
+  const pause = state && pauseNotice(state);
+  // A halt that needs attention takes a whole sentence: it lies on the cloth (MobilePortraitTable).
+  const speaks = pause ? !pause.alert : !!state && (state.street !== 'waiting' || !!state.dealChoice);
   return (
     <header className="m-hud" data-qa="mobile-hud">
       <div className="m-hud-left">
@@ -44,7 +48,7 @@ export default function MobileTopHud({
           />
         )}
       </div>
-      <div className="m-hud-mid">{state && (state.street !== 'waiting' || state.dealChoice) && <TurnBanner state={state} mySeatIndex={mySeatIndex} lost={lost} challengeSteps={challengeSteps} />}</div>
+      <div className="m-hud-mid">{state && speaks && <TurnBanner state={state} mySeatIndex={mySeatIndex} lost={lost} challengeSteps={challengeSteps} />}</div>
       <nav className="m-hud-right" aria-label="Tischsteuerung">
         <IconButton icon="ranking" label="Stand am Tisch" data-qa="ranking" onClick={onRanking} />
         <IconButton icon="menu" label="Menü öffnen" data-qa="menu" onClick={onMenu} />

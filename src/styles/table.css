@@ -66,7 +66,6 @@
 .kyoto-stage .kyoto-z-hand-name,
 .kyoto-stage .kyoto-z-fold-hint,
 .kyoto-stage .kyoto-drag-ghost,
-.kyoto-stage .kyoto-pause,
 .kyoto-stage .kyoto-z-pause,
 .kyoto-stage .kyoto-slot-overlay,
 .kyoto-stage .m-z-sticker-btn { z-index: 30; }
@@ -395,21 +394,7 @@
   .kyoto-stage .kyoto-staged-pile { transition: none; }
 }
 
-/* ---------- Pause and overlay slot ---------- */
-.kyoto-stage .kyoto-pause {
-  position: absolute;
-  transform: translate(-50%, -50%);
-  padding: 0.4em 1em;
-  border-radius: var(--radius-stone);
-  background: var(--ground-deep);
-  font-family: var(--font-ui);
-  font-size: max(13px, calc(15 * var(--s)));
-  font-weight: var(--weight-strong);
-  line-height: var(--leading-title);
-  color: var(--text);
-  white-space: nowrap;
-  pointer-events: none;
-}
+/* ---------- Overlay slot ---------- */
 .kyoto-stage .kyoto-slot-overlay {
   position: absolute;
   translate: -50% -50%;

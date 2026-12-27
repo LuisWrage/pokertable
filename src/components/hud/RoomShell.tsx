@@ -49,7 +49,6 @@ import QrWindow from './QrWindow';
 import WaitingNote from './WaitingNote';
 import WatchControls, { WatchNote } from './WatchControls';
 import ConnectionLine from './ConnectionLine';
-import PauseSign from './PauseSign';
 import { toggleFullscreen, useMobileLayout, useTableLayoutMode } from '../../hooks/useMobileLayout';
 import MobileActionDock from '../mobile/MobileActionDock';
 import MobilePortraitTable from '../mobile/MobilePortraitTable';
@@ -60,7 +59,6 @@ import QuickSeat from '../mobile/QuickSeat';
 import { pickQuickSeat } from '../mobile/pickQuickSeat';
 import Button from '../ui/Button';
 import { KyotoSwitchRow } from '../ui/KyotoSwitch';
-import { pauseNotice } from '../../utils/pauseNotice';
 import { cardRevealMenuInput, revealTablePhase, shouldShowCardRevealMenu } from '../../utils/cardRevealMenu';
 import { getTier } from '../../../shared/competitive/tiers';
 import { useReducedMotion } from '../../hooks/useReducedMotion';
@@ -371,11 +369,7 @@ export default function RoomShell({ roomCode, inviteKey, navigate }: Props) {
   const spectatorCta = mobilePortrait && !!state && !me;
   const seatedCount = state?.seats.filter((s) => s !== null).length ?? 0;
   const waiting = !!state && state.street === 'waiting' && state.board.length === 0 && (!publicTable || (!!me && seatedCount < 2));
-  // On a wide screen the table itself names the break (TableStage).
-  const pause = mobilePortrait && state ? pauseNotice(state) : null;
-  const overlay = pause && !pause.alert ? (
-    <PauseSign text={pause.text} />
-  ) : waiting && !spectatorCta ? (
+  const overlay = waiting && !spectatorCta ? (
     <WaitingNote state={state} me={me} competitive={competitive} publicTable={publicTable} inviteCode={inviteCode} onQr={() => setQrOpen(true)} onLookBack={worthLookingBack ? lookBack : undefined} onStart={() => send({ type: 'admin:startHand' })} />
   ) : null;
 

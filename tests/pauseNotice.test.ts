@@ -6,7 +6,7 @@ describe('pauseNotice', () => {
     expect(pauseNotice({ isPaused: false })).toBeNull();
   });
   it('keeps the host break line', () => {
-    expect(pauseNotice({ isPaused: true })).toEqual({ text: 'Pizzapause. Das Spiel ist pausiert.', alert: false });
+    expect(pauseNotice({ isPaused: true })).toEqual({ text: 'Pizzapause', alert: false });
   });
   it('replaces the break line with one neutral settlement line', () => {
     expect(pauseNotice({ isPaused: true, settlementError: 'storage_error' })).toEqual({ text: 'Tisch pausiert. Die Abrechnung muss geprüft werden.', alert: true });

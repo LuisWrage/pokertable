@@ -24,12 +24,11 @@ import ThreeCards from './ThreeCards';
 import HoleCards, { heroThreeStep, HOLE_GEOMETRY, type FoldDrag } from './HoleCards';
 import TableShowCards from './TableShowCards';
 import MuckPeek from './MuckPeek';
-import { pauseNotice } from '../../utils/pauseNotice';
 import { heroHandOf, heroMuckKey, heroMuckLanded, keepOnlyHeroHand, markHeroMuckLanded, rememberHeroHand } from '../../utils/heroMuck';
 import { nextMuckedHand, shouldShowMuck, type MuckedHand } from '../../utils/dragFold';
 import WinPlus from './WinPlus';
 import TomatoThrowOverlay from './TomatoThrowOverlay';
-import { COMMUNITY, FOLD_HINT, OVERLAY_ANCHOR, PAUSE_ANCHOR, STAGE_H_CQW, TABLE_FRAME, TOMATO_BUTTON, centerFor, layoutFor, offsetCqw, slotFor } from './layout';
+import { COMMUNITY, FOLD_HINT, OVERLAY_ANCHOR, STAGE_H_CQW, TABLE_FRAME, TOMATO_BUTTON, centerFor, layoutFor, offsetCqw, slotFor } from './layout';
 import PotCluster from './PotCluster';
 import Seat from './Seat';
 import SeatActionCallout from './SeatActionCallout';
@@ -226,7 +225,6 @@ export default function TableStage({
   useEffect(() => followFold(), [state.handId, heroStatus, heroCardsKey, muckKeyStr]);
   const showMuck = shouldShowMuck(muckedHeroHand, state.handId, heroStatus);
 
-  const pause = pauseNotice(state);
 
   // ---- drag the hole cards into the centre to fold ----
   const [foldHover, setFoldHover] = useState(false);
@@ -325,13 +323,6 @@ export default function TableStage({
           detail={potDetail(state.sidePots, bb, showBB)}
           betsBeside={betsBeside}
         />
-
-        {pause && (
-          <div className={`kyoto-pause${pause.alert ? ' is-alert' : ''}`} style={at(PAUSE_ANCHOR)}
-            {...(pause.alert ? { role: 'alert' } : {})}>
-            {pause.text}
-          </div>
-        )}
 
       {/* Seats */}
       {Array.from({ length: n }, (_, seatIndex) => {

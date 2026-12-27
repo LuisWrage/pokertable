@@ -5,9 +5,11 @@ import type { ChallengeSteps } from '../../hooks/useRoomConnection';
 import type { PublicTableState } from '../../../shared/types/protocol';
 import { germanHandLabel } from '../../../shared/utils/handNames';
 import { isPublicTable } from '../../../shared/utils/tableCodes';
+import { pauseNotice } from '../../utils/pauseNotice';
 import { winnerLine } from '../../utils/winnerLine';
 import { DUR, EASE } from '../ui/motion';
 import ChallengeNote from './ChallengeNote';
+import PauseSign from './PauseSign';
 
 interface Props {
   state: PublicTableState;
@@ -33,19 +35,19 @@ function bannerFor(state: PublicTableState, mySeatIndex: number | null): Banner 
     const line = winnerLine(state.lastHandLog, heroId);
     if (line) return { key: `win-${state.handId}`, parts: line.split(/(?= · )/), tone: 'result' };
   }
-  if (state.dealChoice && !state.isPaused) {
+  if (state.dealChoice) {
     const { seatIndex, playerId } = state.dealChoice;
     const dealer = state.seats[seatIndex];
     if (dealer?.playerId !== playerId) return null;
     if (seatIndex === mySeatIndex) return { key: 'hero-deal', parts: ['2 oder 3 Karten?'], tone: 'hero' };
     return { key: `opp-deal-${playerId}`, parts: [dealer.name, ' wählt 2 oder 3 Karten'], tone: 'quiet' };
   }
-  if (state.discard && !state.isPaused) {
+  if (state.discard) {
     const mine = mySeatIndex !== null ? state.seats[mySeatIndex] : null;
     if (mine?.threeCards) return { key: `hero-discard-${state.handId}`, parts: ['Leg eine Karte weg'], tone: 'hero' };
     return { key: `opp-discard-${state.handId}`, parts: ['Alle legen eine Karte weg'], tone: 'quiet' };
   }
-  if (state.twiceOffer && !state.isPaused) {
+  if (state.twiceOffer) {
     const mine = mySeatIndex !== null ? state.seats[mySeatIndex] : null;
     if (mine && state.twiceOffer.waiting.includes(mine.playerId)) return { key: `hero-twice-${state.handId}`, parts: ['Zweimal austeilen?'], tone: 'hero' };
     return { key: `opp-twice-${state.handId}`, parts: ['Zweimal austeilen?'], tone: 'quiet' };
@@ -61,16 +63,25 @@ function bannerFor(state: PublicTableState, mySeatIndex: number | null): Banner 
   // Everybody who sits, and every private or competitive table, reads this on the cloth already.
   if (state.street === 'waiting') return seated < 2 && mySeatIndex === null && isPublicTable(state) ? { key: 'wait', parts: ['Warte auf Spieler'], tone: 'phase' } : null;
   const active = state.activeSeatIndex;
-  if (active === null || state.isPaused) return null;
+  if (active === null) return null;
   const seat = state.seats[active];
   if (!seat) return null;
   if (active === mySeatIndex) return { key: `hero-${state.handId}-${state.actionSeq}`, parts: ['Du bist am Zug'], tone: 'hero' };
   return { key: `opp-${seat.playerId}`, parts: [seat.name, ' ist am Zug'], tone: 'quiet' };
 }
 
-/** Top centre, plain type on the floor: whose turn it is, the phase, who wins. The own turn is large, all else is quiet. */
+/** Top centre, plain type on the floor: whose turn it is, the phase, who wins. The own turn is large, all else is quiet.
+    A break has a sign of its own there, for as long as it lasts. */
 export default function TurnBanner({ state, mySeatIndex, lost, challengeSteps = null }: Props) {
   const calm = useReducedMotion();
+  const pause = pauseNotice(state);
+  if (pause) {
+    return (
+      <div className="kyoto-turn-banner-slot">
+        <PauseSign text={pause.text} alert={pause.alert} />
+      </div>
+    );
+  }
   const b = lost ? null : bannerFor(state, mySeatIndex);
   return (
     // How long the own turn is to read: the narrow line of a phone sets its type by it.
