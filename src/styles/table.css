@@ -139,7 +139,7 @@
 @keyframes kyoto-pot-grow {
   from { transform: scale(1.12); }
 }
-.kyoto-stage .kyoto-pot-value .kyoto-unit { font-family: var(--font-ui); font-size: 0.55em; }
+.kyoto-stage .kyoto-pot-value .kyoto-unit { font-family: var(--font-ui); font-size: max(var(--text-11), 0.55em); }
 @media (prefers-reduced-motion: reduce) {
   .kyoto-stage .kyoto-pot-value.has-grown { animation: none; }
 }

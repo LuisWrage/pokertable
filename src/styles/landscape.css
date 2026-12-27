@@ -61,7 +61,7 @@
   --own-win-size: calc(var(--pot-type) * 1.7);
   /* Board, chips of the pot, its number and the betting line share a low band of cloth: the number follows the table */
   --pot-type: clamp(14px, 2.6cqw, 17px);
-  --bet-type: clamp(11px, calc(26 * var(--s)), 12px);
+  --bet-type: clamp(11px, calc(25 * var(--s)), 12px);
   --bet-line: var(--leading-flat);
 }
 /* A long amount takes the room of the word: shown hands lie on both sides of it. */
