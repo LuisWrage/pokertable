@@ -45,7 +45,7 @@ function FriendLine({ friend: f, table }: { friend: Friend; table: string }) {
         asked ? <Tag icon="clock">Eingeladen</Tag> : <Tag tone="good" icon="check">Kommt mit</Tag>
       ) : (
         f.presence !== 'table' && !f.busy && (
-          <Button kind="friend" size="s" data-qa="table-invite" aria-label={`Einladen: ${f.name}`} disabled={busy} onClick={() => void run(() => social.invite(f.id, { table }))}>
+          <Button kind="friend" size="s" data-qa="table-invite" aria-label={`Einladen: ${f.name}`} aria-disabled={busy} onClick={() => void run(() => social.invite(f.id, { table }))}>
             Einladen
           </Button>
         )

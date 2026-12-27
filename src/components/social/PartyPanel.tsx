@@ -63,7 +63,7 @@ function PartyTable({ party, busy, onDrop }: { party: Party | null; busy: boolea
                 className="party-drop"
                 label={m.asked ? `Einladung an ${m.name} zurückziehen` : `${m.name} aus der Party nehmen`}
                 title={m.asked ? 'Einladung zurückziehen' : 'Aus der Party nehmen'}
-                disabled={busy}
+                aria-disabled={busy}
                 onClick={() => onDrop(m)}
               />
             )}
@@ -123,7 +123,7 @@ export default function PartyPanel({ party, navigate }: { party: Party | null; n
               </Button>
             )
           )}
-          <Button kind="text" data-qa="party-leave" disabled={busy} onClick={() => void run(() => social.leaveParty())}>
+          <Button kind="text" data-qa="party-leave" aria-disabled={busy} onClick={() => void run(() => social.leaveParty())}>
             {together ? 'Party verlassen' : 'Einladung zurückziehen'}
           </Button>
         </div>

@@ -61,10 +61,10 @@ function LinePlate({ line, navigate }: { line: Line; navigate: Navigate }) {
 function Answer({ name, busy, answer }: { name: string; busy: boolean; answer: (yes: boolean) => void }) {
   return (
     <>
-      <Button kind="friend" size="s" data-qa="notice-yes" aria-label={`Annehmen: ${name}`} disabled={busy} onClick={() => answer(true)}>
+      <Button kind="friend" size="s" data-qa="notice-yes" aria-label={`Annehmen: ${name}`} aria-disabled={busy} onClick={() => answer(true)}>
         Annehmen
       </Button>
-      <IconButton icon="close" size={20} label={`Ablehnen: ${name}`} data-qa="notice-no" disabled={busy} onClick={() => answer(false)} />
+      <IconButton icon="close" size={20} label={`Ablehnen: ${name}`} data-qa="notice-no" aria-disabled={busy} onClick={() => answer(false)} />
     </>
   );
 }

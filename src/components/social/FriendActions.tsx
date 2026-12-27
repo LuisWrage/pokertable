@@ -27,7 +27,10 @@ interface Props {
   onDone: () => void;
 }
 
-/** Runs one request at a time and says what went wrong. The answer counts even when the plate that asked is gone by then. */
+/**
+ * Runs one request at a time and says what went wrong. The answer counts even when the plate that asked is gone by then.
+ * While it runs the buttons are `aria-disabled`: a second press does nothing, and the focus stays where it is.
+ */
 export function useAsk(name: string) {
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
@@ -73,7 +76,7 @@ export default function FriendActions({ who, name, known, own, refused, guest, l
     said = `${name} wirklich entfernen?`;
     buttons = (
       <>
-        <Button kind="danger" data-qa="friend-remove-yes" aria-label={`Entfernen: ${name}`} disabled={busy} onClick={() => void run(() => social.removeFriend(id)).then(close)}>
+        <Button kind="danger" data-qa="friend-remove-yes" aria-label={`Entfernen: ${name}`} aria-disabled={busy} onClick={() => void run(() => social.removeFriend(id)).then(close)}>
           Entfernen
         </Button>
         <Button onClick={() => setStep(null)}>Behalten</Button>
@@ -88,7 +91,7 @@ export default function FriendActions({ who, name, known, own, refused, guest, l
   } else if (relation === 'asked') {
     said = 'Anfrage gesendet';
     buttons = (
-      <Button kind="quiet" data-qa="friend-withdraw" aria-label={`Zurückziehen: Anfrage an ${name}`} disabled={busy} onClick={() => void run(() => social.removeFriend(id))}>
+      <Button kind="quiet" data-qa="friend-withdraw" aria-label={`Zurückziehen: Anfrage an ${name}`} aria-disabled={busy} onClick={() => void run(() => social.removeFriend(id))}>
         Zurückziehen
       </Button>
     );
@@ -96,10 +99,10 @@ export default function FriendActions({ who, name, known, own, refused, guest, l
     said = 'Möchte mit dir befreundet sein';
     buttons = (
       <>
-        <Button kind="friend" icon="check" data-qa="friend-yes" aria-label={`Annehmen: ${name}`} disabled={busy} onClick={() => void run(() => social.answerFriend(id, true))}>
+        <Button kind="friend" icon="check" data-qa="friend-yes" aria-label={`Annehmen: ${name}`} aria-disabled={busy} onClick={() => void run(() => social.answerFriend(id, true))}>
           Annehmen
         </Button>
-        <Button kind="quiet" data-qa="friend-no" aria-label={`Ablehnen: ${name}`} disabled={busy} onClick={() => void run(() => social.answerFriend(id, false))}>
+        <Button kind="quiet" data-qa="friend-no" aria-label={`Ablehnen: ${name}`} aria-disabled={busy} onClick={() => void run(() => social.answerFriend(id, false))}>
           Ablehnen
         </Button>
       </>
@@ -112,16 +115,16 @@ export default function FriendActions({ who, name, known, own, refused, guest, l
     buttons = (
       <>
         {watchable && (
-          <Button kind="friend" icon="eye" data-qa="friend-watch" aria-label={`Zuschauen: ${name}`} disabled={busy} onClick={() => void run(() => watchFriend(id, lobby.navigate)).then(close)}>
+          <Button kind="friend" icon="eye" data-qa="friend-watch" aria-label={`Zuschauen: ${name}`} aria-disabled={busy} onClick={() => void run(() => watchFriend(id, lobby.navigate)).then(close)}>
             Zuschauen
           </Button>
         )}
         {free && (
           <>
-            <Button kind="friend" data-qa="friend-invite" aria-label={`Einladen: ${name}`} disabled={busy} onClick={() => void run(() => social.invite(id)).then(close)}>
+            <Button kind="friend" data-qa="friend-invite" aria-label={`Einladen: ${name}`} aria-disabled={busy} onClick={() => void run(() => social.invite(id)).then(close)}>
               Einladen
             </Button>
-            <Button kind="quiet" data-qa="friend-duel" aria-label={`Herausfordern: ${name}`} disabled={busy} title="Eins gegen eins an einem eigenen Tisch" onClick={() => void run(() => social.invite(id, { duel: true })).then(close)}>
+            <Button kind="quiet" data-qa="friend-duel" aria-label={`Herausfordern: ${name}`} aria-disabled={busy} title="Eins gegen eins an einem eigenen Tisch" onClick={() => void run(() => social.invite(id, { duel: true })).then(close)}>
               Herausfordern
             </Button>
           </>
