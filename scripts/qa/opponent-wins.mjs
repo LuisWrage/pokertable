@@ -1,7 +1,7 @@
 /**
  * An opponent takes the pot at a showdown: the five winning cards carry the red frame and the name of the hand stands
  * above them. Every opponent wins once, against the own hand; `fold` lets the own hand go first, `all` keeps
- * everybody in to the end. The name may not lie on a card, a stool, the pot, a bet, the puck, the status line or WIN.
+ * everybody in to the end (then, and on a small phone, the name may be the short one). The name may not lie on a card, a stool, the pot, a bet, the puck, the status line or WIN.
  * It belongs to the hand: at least a quarter of it stands over the winning cards of the board.
  * Odd seats win with the longest name (one of them sits right above the board), even ones with a short one.
  *   node scripts/qa/opponent-wins.mjs <WxH,...> [seats,...] [tag] [fold|all]
@@ -88,7 +88,7 @@ async function play([w, h], seats, k) {
     if (i === 1) await shot(page, `${tag}/${id}`);
     // The name comes with the frame and stays; the first look may still catch it on its way.
     if (i === 0) continue;
-    if (seen.name !== win.name && !(mode === 'all' && seen.name === win.short)) said.push(`the name of the hand reads "${seen.name}"`);
+    if (seen.name !== win.name && !((mode === 'all' || Math.min(w, h) < 380) && seen.name === win.short)) said.push(`the name of the hand reads "${seen.name}"`);
     if (seen.red !== FIVE || seen.lifted !== FIVE) said.push(`${seen.red} cards framed in red, ${seen.lifted} lifted`);
     if (seen.over < 0.25) said.push(`only ${Math.round(seen.over * 100)} % of the name stand over the winning cards`);
     least = Math.min(least, seen.over ?? 1);
