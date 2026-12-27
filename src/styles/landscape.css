@@ -30,14 +30,20 @@
 /* ---------- Phone on its side: one 30px head zone, 44px touch targets, larger name circles ---------- */
 .hud-room.is-mobile-landscape {
   --land-hud: 30px;
-  /* As wide as the room beside the column, as high as the window; in a very low window the seats keep their 58px, so the
-     first and the last one with a little air take that much before the table gets the rest (they stand 0.743 of its height apart). */
-  --stage-w: min(var(--avail-w) / 0.89, var(--avail-h) / 0.95 * 16 / 9, (var(--avail-h) - 67px) / 0.743 * 16 / 9);
+  /* As wide as the room beside the column, as high as the window. The first and the last seat stand 0.743 of the table's
+     height apart and are 58px large, in a high window 0.074 of its width; around both runs the clock or the rim of a winner,
+     and it touches neither the line at the top nor the edge of the screen: that room comes first, the table gets the rest. */
+  --rim-room: 26px;
+  --stage-w: min(
+    var(--avail-w) / 0.89,
+    (var(--avail-h) - var(--rim-room) - 58px) / 0.743 * 16 / 9,
+    (var(--avail-h) - var(--rim-room)) / (0.743 * 9 / 16 + 0.074)
+  );
   touch-action: manipulation;
   overscroll-behavior: none;
 }
 .hud-room.is-mobile-landscape .kyoto-stage {
-  margin: calc(var(--stage-w) * -0.0253) calc(var(--stage-w) * -0.055) calc(var(--stage-w) * -0.031);
+  margin: calc(var(--stage-w) * -0.0253 + 2px) calc(var(--stage-w) * -0.055) calc(var(--stage-w) * -0.031);
   /* Never smaller: at this size name, stack and word have 11px */
   --seat-d: max(7.4cqw, 58px);
   /* The seat is small, so the words take larger shares of it (seats.css) */
