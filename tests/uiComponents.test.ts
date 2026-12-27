@@ -3,6 +3,7 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 import Button from '../src/components/ui/Button';
 import Choice from '../src/components/ui/Choice';
+import DateField from '../src/components/ui/DateField';
 import Field from '../src/components/ui/Field';
 import IconButton from '../src/components/ui/IconButton';
 import Nav from '../src/components/ui/Nav';
@@ -27,6 +28,14 @@ describe('components of the interface', () => {
 
   it('a button with an address is a link', () => {
     expect(renderToStaticMarkup(Button({ href: '/?table=CLUB-1', children: 'Zum Tisch' }))).toMatch(/^<a href="\/\?table=CLUB-1" class="ui-btn is-side is-m">/);
+  });
+
+  it('a date reads in German words, and the input of the device stays there for the keyboard and for screen readers', () => {
+    const look = (value: string) => renderToStaticMarkup(createElement(DateField, { label: 'Termin', id: 'when', value, onChange: () => {} }));
+    const html = look('2026-12-28T20:00');
+    expect(html).toContain('aria-hidden="true">Mo, 28. Dez., 20:00</span>');
+    expect(html).toMatch(/<label class="ui-field-label" for="when">Termin<\/label>.*<input [^>]*type="datetime-local" id="when" value="2026-12-28T20:00"/);
+    expect(look('')).toContain('Tag und Uhrzeit wählen');
   });
 
   it('an icon alone has a name', () => {

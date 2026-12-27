@@ -12,6 +12,7 @@ import Qty from '../src/components/lobby/Qty';
 import Avatar from '../src/components/ui/Avatar';
 import Button, { type ButtonKind } from '../src/components/ui/Button';
 import Choice from '../src/components/ui/Choice';
+import DateField from '../src/components/ui/DateField';
 import Dialog from '../src/components/ui/Dialog';
 import EmptyState from '../src/components/ui/EmptyState';
 import Field from '../src/components/ui/Field';
@@ -93,6 +94,7 @@ function Parts() {
   const [tab, setTab] = useState<(typeof TABS)[number]['value']>('competitive');
   const [on, setOn] = useState(true);
   const [name, setName] = useState('Luzie');
+  const [when, setWhen] = useState('2026-12-28T20:00');
   const [code, setCode] = useState('QA23');
   const [fold, setFold] = useState(true);
   const [size, setSize] = useState(150);
@@ -132,12 +134,12 @@ function Parts() {
           <div style={{ maxWidth: 420 }}>
             <QuickSizes presets={BETS} value={size} fmt={fmtInt} onPick={setSize} />
           </div>
-          <div className="ui-actions" style={{ maxWidth: 420, gap: 8 }}>
+          <div className="act-keys" style={{ maxWidth: 420 }}>
             <Button kind="quiet" size="l" display>Fold</Button>
             <Button size="l" display amount="50">Call</Button>
             <Button kind="main" size="l" amount={fmtInt(size)}>Raise</Button>
           </div>
-          <div className="ui-actions" style={{ maxWidth: 420, gap: 8 }}>
+          <div className="act-pre" style={{ maxWidth: 420 }}>
             <Toggle on={fold} onChange={setFold}>Check oder Fold</Toggle>
             <Toggle on={false} onChange={() => {}}>Auto-Check</Toggle>
           </div>
@@ -200,10 +202,12 @@ function Parts() {
             <Field label="Dein Name" value={name} onChange={setName} hint="So sehen dich die anderen am Tisch." />
             <Field label="Tisch-Passwort" type="password" placeholder="Passwort" value="" onChange={() => {}} />
             <Field label="Startstack" type="number" inputMode="numeric" value="1000" unit="Chips" onChange={() => {}} />
+            <DateField label="Termin" value={when} onChange={setWhen} hint="Tippen öffnet die Auswahl des Geräts, Ziffern und Pfeile gehen auch." />
           </div>
           <div className="stack" style={{ gap: 24 }}>
             <Field label="Einladungscode" value={code} onChange={setCode} action={<Button>Beitreten</Button>} error="Der Code passt zu keinem Tisch. Prüfe ihn oder frag noch einmal nach dem Link." />
-            <Field label="Wann" type="datetime-local" value="2026-12-31T20:15" onChange={() => {}} />
+            <DateField label="Termin, noch leer" value="" onChange={() => {}} />
+            <DateField label="Termin mit Fehler" value="2026-12-26T20:00" onChange={() => {}} error="Der Termin liegt in der Vergangenheit. Wähle einen späteren." />
             <Field label="Fester Wert" value="Nur der Host kann das ändern" disabled onChange={() => {}} />
           </div>
         </div>
@@ -287,11 +291,11 @@ function Parts() {
           <EmptyState mark="offline" title="Der Tisch ist gerade nicht zu erreichen" action={<Button icon="reload">Noch einmal versuchen</Button>}>Prüfe dein Internet. Dein Platz bleibt zwei Minuten frei.</EmptyState>
           <EmptyState mark="chips" title="Deine Chips sind aufgebraucht">Morgen um 8 Uhr liegen wieder 1.000 bereit.</EmptyState>
         </div>
+        <EmptyState size="page" mark="seat" title="Dieser Pokerabend ist abgesagt" action={<Button kind="main" size="l">Zur Lobby</Button>}>So steht es, wenn sonst nichts auf dem Bildschirm ist.</EmptyState>
       </Part>
     </>
   );
 }
-        <EmptyState size="page" mark="seat" title="Dieser Pokerabend ist abgesagt" action={<Button kind="main" size="l">Zur Lobby</Button>}>So steht es, wenn sonst nichts auf dem Bildschirm ist.</EmptyState>
 
 const COLOURS: Array<[string, string[]]> = [
   ['Boden', ['ground', 'ground-lit', 'ground-deep', 'ground-recess', 'ground-edge', 'ground-raised', 'ground-raised-hover']],

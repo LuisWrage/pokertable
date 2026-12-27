@@ -6,6 +6,7 @@ import { fmtInt } from '../../../shared/utils/format';
 import { toLocalInput, usualStart } from '../../evening/words';
 import Button from '../ui/Button';
 import Choice from '../ui/Choice';
+import DateField from '../ui/DateField';
 import Field from '../ui/Field';
 import Icon from '../ui/Icon';
 import Note from '../ui/Note';
@@ -92,7 +93,7 @@ export default function TableSetupForm({ setup, tableSkin, opening, hostName, as
         )}
         {planned && (
           <SetupRow label="Termin" id="setup-date-label">
-            <Field label="Termin" labelHidden id="setup-date" type="datetime-local" required value={start} min={toLocalInput(Date.now())} max={toLocalInput(Date.now() + PLAN_AHEAD_MS)} onChange={(value) => onChange({ start: value || start })} />
+            <DateField label="Termin" labelHidden id="setup-date" required value={start} min={toLocalInput(Date.now())} max={toLocalInput(Date.now() + PLAN_AHEAD_MS)} onChange={(value) => onChange({ start: value || start })} />
           </SetupRow>
         )}
         {planned && asksName && (
