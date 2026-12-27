@@ -24,8 +24,9 @@
   --mist: #D2DED4;
   --mist-dim: #A9C2B9;
 
-  /* Ink on ivory and yellow. The second ink is --text-soft on ivory. */
+  /* Ink on ivory and yellow. Read the second ink as --text-soft: that is right on the floor as well. */
   --ink: #1C2348;
+  --ink-soft: #4C5377;
   --ink-off: #5A5F82;
   --ink-face: #29326A;
 
@@ -132,6 +133,9 @@
   --ease-out: cubic-bezier(0.2, 0.9, 0.3, 1);
   --ease-in: cubic-bezier(0.5, 0, 0.8, 0.4);
   --ease-glide: cubic-bezier(0.4, 0, 0.2, 1);
+  /* The phone table making room for amounts and stickers. utils/stickerRow.ts knows the same 420ms. */
+  --ease-lift: var(--ease-glide);
+  --dur-lift: 420ms;
 
   /* ---------- Layers, bottom to top ---------- */
   /* Lobby: reading view, menu, top line, plates that come by themselves. Phone: the dock, what floats above it, its
@@ -144,7 +148,6 @@
   --layer-dock: 30;
   --layer-dock-tool: 35;
   --layer-dock-row: 40;
-  --layer-glow: 35;
   --layer-hud: 40;
   --layer-console: 45;
   --layer-croupier: 55;
@@ -221,7 +224,6 @@
 .hud-modal,
 .kyoto-stool-text {
   color-scheme: light;
-  --ink-soft: #4C5377;
   --text: var(--ink);
   --text-soft: var(--ink-soft);
   --text-off: var(--ink-off);
@@ -248,167 +250,15 @@
   --focus: var(--ink);
 }
 
-/* ==========================================================================
-   Names of the former look, each goes with the last file that reads it.
-   They point at the values above, so that a screen nobody has rebuilt yet already stands on petrol and stays legible.
-   New code never reads them. (`grep -rn "var(--name)" src` shows whether one is still needed.)
-   ========================================================================== */
+/* Names of the former look that two drawn pictures still ask for: evening/picture.ts and croupier/stage.ts. Each goes with
+   its last reader; new code takes the values on the right. */
 :root {
-  --bg-stone: var(--ground);
   --surface-deep: var(--ground-recess);
-  --surface-sheet: var(--ground-deep);
-  --surface-0: var(--ground-deep);
-  --surface-1: var(--ground-raised);
-  --surface-2: var(--ground-raised);
-  --indigo: var(--ground-raised);
-  --shade: var(--ground-edge);
   --vignette: var(--ground-deep);
-  --plate: color-mix(in srgb, var(--ground-deep) 94%, transparent);
-  --wash-1: color-mix(in srgb, var(--ivory) 5%, transparent);
-  --wash-2: color-mix(in srgb, var(--ivory) 7%, transparent);
-  --wash-3: color-mix(in srgb, var(--ivory) 10%, transparent);
   --line-strong: color-mix(in srgb, var(--ivory) 28%, transparent);
-
-  --white: var(--ivory);
   --washi-bright: var(--ivory);
   --washi-ivory: var(--ivory);
-  --washi-dim: var(--mist);
-  --hinoki-pale: var(--ivory-sand);
-  --wood-hinoki: var(--ivory-sand);
-  --gleam: var(--ivory);
-  --hinoki-72: color-mix(in srgb, var(--ivory-sand) 72%, transparent);
-  --hinoki-35: color-mix(in srgb, var(--ivory-sand) 35%, transparent);
-  --ivory-36: color-mix(in srgb, var(--ivory) 36%, transparent);
-  --ivory-22: color-mix(in srgb, var(--ivory) 22%, transparent);
-  --ivory-16: color-mix(in srgb, var(--ivory) 16%, transparent);
-  --ivory-11: color-mix(in srgb, var(--ivory) 11%, transparent);
-  --ivory-07: color-mix(in srgb, var(--ivory) 7%, transparent);
-  --ivory-04: color-mix(in srgb, var(--ivory) 4%, transparent);
-
-  /* --ink-soft was light text. Until its last reader is gone it stays light here and is the second ink only inside
-     .on-ivory; read --text-soft, which is right in both. */
-  --ink-bright: var(--ivory);
-  --ink-soft: var(--ivory);
-  --ink-mid: var(--mist);
-  --ink-dim: var(--mist);
-  --ink-secondary: var(--mist);
   --ink-muted: var(--mist);
-  --ink-faint: var(--mist-dim);
-
-  --accent-vermilion: var(--bad-face);
-  --accent-vermilion-hover: var(--bad-face-hover);
-  --signal-loss: var(--bad);
-  --signal-loss-soft: var(--bad);
-  --signal-showdown: var(--bad-face);
-  --signal-alarm: var(--bad-face);
-  --signal-win: var(--good);
   --signal-win-soft: var(--good);
-  --signal-call: var(--good);
-  --glow-win: var(--good);
-  --glow-win-bright: var(--good);
-  --glow-raise: var(--warn);
-  --glow-lamp: var(--ivory-sand);
-  --timer-mid: var(--now);
-  --terracotta: var(--bad-face);
-  --bb-unit: var(--mist);
-  --frame-clay: var(--ivory-edge);
-  --frame-ink: var(--info);
-  --frame-gold: var(--now);
-  --rank-gold: var(--ivory);
-  --rank-up: var(--good);
-  --rank-down: var(--bad);
-
-  --paper-edge: var(--ivory-edge);
-  --paper-shade: var(--ground-edge);
-  --paper-ink: var(--ink);
-  --paper-ink-soft: #4C5377;
-  --paper-ink-faint: var(--ink-off);
-  --paper-seal: var(--bad-on-ivory);
-
-  --action-fold: var(--ground-deep);
-  --action-fold-edge: transparent;
-  --action-fold-hover: var(--quiet-hover);
-  --action-fold-press: var(--ground-deep);
-  --action-call: var(--ground-raised);
-  --action-call-edge: transparent;
-  --action-call-hover: var(--ground-raised-hover);
-  --action-call-press: var(--ground-raised);
-  --action-raise: var(--ground-raised);
-  --action-raise-edge: transparent;
-  --action-raise-hover: var(--ground-raised-hover);
-  --action-raise-press: var(--ground-raised);
-  --action-friend: var(--ground-raised);
-  --action-friend-edge: transparent;
-  --action-friend-hover: var(--ground-raised-hover);
-  --action-friend-press: var(--ground-raised);
-  --action-shadow: 0 var(--thick-side) 0 var(--ground-edge);
-  --action-shadow-pressed: 0 0 0 transparent;
-
-  --radius-fine: var(--radius-tag);
-  --radius-card: var(--radius-tag);
-  --radius-ui: var(--radius-stone);
-  --radius-panel: var(--radius-key);
-
-  --shadow-low: 0 0 0 transparent;
-  --shadow-mid: 0 0 0 transparent;
-  --shadow-float: var(--shadow-over);
-  --shadow-dialog: var(--shadow-over);
-  --text-shadow-soft: 0 0 0 transparent;
-  --text-shadow-strong: 0 0 0 transparent;
-
   --font-mono: var(--font-ui);
-  --text-10: var(--text-11);
-  --text-12: var(--text-13);
-  --text-14: var(--text-15);
-  --text-16: var(--text-17);
-  --text-22: var(--text-24);
-
-  --dur-fast: var(--dur-snap);
-  --dur-base: var(--dur-snap);
-  --dur-slow: var(--dur-enter);
-  --dur-card: var(--dur-move);
-  /* The phone table making room for amounts and stickers. utils/stickerRow.ts knows the same 420ms. */
-  --ease-lift: var(--ease-glide);
-  --dur-lift: 420ms;
-}
-/* The same names on ivory: light text becomes ink, dark plates become sand. */
-.on-ivory,
-.hud-modal,
-.kyoto-stool-text {
-  --surface-deep: var(--ivory);
-  --surface-sheet: var(--ivory);
-  --surface-0: var(--ivory);
-  --surface-1: var(--ivory-sand);
-  --surface-2: var(--fill-hover);
-  --indigo: var(--ivory-sand);
-  --plate: var(--ivory);
-  --wash-1: color-mix(in srgb, var(--ink) 4%, transparent);
-  --wash-2: color-mix(in srgb, var(--ink) 6%, transparent);
-  --wash-3: color-mix(in srgb, var(--ink) 9%, transparent);
-  --line-strong: color-mix(in srgb, var(--ink) 30%, transparent);
-  --washi-bright: var(--ink);
-  --washi-ivory: var(--ink);
-  --washi-dim: var(--text-soft);
-  --ivory-36: color-mix(in srgb, var(--ink) 36%, transparent);
-  --ivory-22: color-mix(in srgb, var(--ink) 22%, transparent);
-  --ivory-16: color-mix(in srgb, var(--ink) 16%, transparent);
-  --ivory-11: color-mix(in srgb, var(--ink) 11%, transparent);
-  --ivory-07: color-mix(in srgb, var(--ink) 7%, transparent);
-  --ivory-04: color-mix(in srgb, var(--ink) 4%, transparent);
-  --hinoki-pale: var(--ink);
-  --wood-hinoki: var(--ink);
-  --ink-bright: var(--ink);
-  --ink-mid: var(--text-soft);
-  --ink-dim: var(--text-soft);
-  --ink-secondary: var(--text-soft);
-  --ink-muted: var(--text-soft);
-  --ink-faint: var(--text-off);
-  --signal-loss: var(--bad-on-ivory);
-  --signal-loss-soft: var(--bad-on-ivory);
-  --signal-win: var(--good-on-ivory);
-  --signal-win-soft: var(--good-on-ivory);
-  --bb-unit: var(--text-soft);
-  --rank-gold: var(--ink);
-  --rank-up: var(--good-on-ivory);
-  --rank-down: var(--bad-on-ivory);
 }
