@@ -23,7 +23,7 @@ export const SLOT_LABEL: Partial<Record<keyof CosmeticLoadout, string>> = {
 };
 
 const eurNum = new Intl.NumberFormat('de-DE', { style: 'currency', currency: 'EUR' });
-export const eur = (cents: number) => eurNum.format(cents / 100);
+const eur = (cents: number) => eurNum.format(cents / 100);
 
 const monthDe = new Intl.DateTimeFormat('de-DE', { month: 'long', timeZone: 'UTC' });
 const dayDe = new Intl.DateTimeFormat('de-DE', { day: 'numeric', month: 'long', timeZone: 'UTC' });
