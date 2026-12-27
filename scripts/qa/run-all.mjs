@@ -105,7 +105,7 @@ const CHECKS = [
   ['', 'lobby-sheets', '393x852,844x390'],
   ['', 'land-states', '852x393', '9'],
   ['', 'win-label', '375x667,393x852,440x956', '2,6,9'],
-  [CORE, 'player-window', '393x702,844x390,1440x900'],
+  [CORE, 'player-window', '393x702,734x343,844x390,1440x900'],
   ['', 'player-window', '375x667,360x740,667x375,932x430,1024x768,1366x768'],
   [CORE, 'share-hand', '393x852,1440x900'],
   ['', 'share-hand', '360x740,844x390,1024x768'],

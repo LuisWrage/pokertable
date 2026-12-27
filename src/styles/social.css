@@ -148,7 +148,7 @@
   .invite-window .ui-window-head { align-items: center; min-height: var(--key-m); }
   .invite-window .ui-window-head .ui-tool { margin: 0 calc(-1 * var(--space-2)) 0 0; }
   .invite-window > .ui-actions { position: absolute; top: var(--space-3); right: calc(var(--space-4) + var(--tap)); }
-  .invite-window .ui-window-body { max-height: 128px; }
+  .invite-window .ui-window-body { max-height: min(128px, calc(var(--app-h) * 0.34)); }
   .invite-list { display: grid; grid-template-columns: 1fr 1fr; column-gap: var(--space-5); }
 }
 @media (prefers-reduced-motion: reduce) {
