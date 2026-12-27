@@ -42,13 +42,14 @@ import { WinOrder, computeShowdown, lookFor } from './showdown';
  * Text area of a seat's action callout. Own seat: right of the stool (the hand strength lies left of it). Top-centre
  * seat: right of the stool (the status line lies above). Bottom row: below the stool, on the dark floor (above lie
  * the bright rail and that seat's cards). On a phone on its side the whole top row lies right below the status line:
- * on the outer side of the stool. Everyone else: above the stool.
+ * on the outer side of the stool; there the stools are large against the table, so the lower half has its place below.
+ * Everyone else: above the stool.
  */
 function calloutSide(stool: { x: number; y: number }, isMe: boolean, compact = false): 'above' | 'below' | 'left' | 'right' {
   if (isMe) return 'right';
   if (stool.y < 16 && Math.abs(stool.x - 50) < 6) return 'right';
   if (compact && stool.y < 20) return stool.x < 50 ? 'left' : 'right';
-  if (stool.y > 62) return 'below';
+  if (stool.y > (compact ? 52 : 62)) return 'below';
   return 'above';
 }
 
