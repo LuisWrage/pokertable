@@ -248,8 +248,11 @@ export function diffSeatActions(prev: PublicTableState | null, next: PublicTable
     for (const [playerId, amount] of prizes) {
       const seat = next.seats.find((s) => s !== null && s.playerId === playerId);
       if (!seat) continue;
+      // The staged showdown (utils/showdownStages.ts) names the winner before it pays: then the stack is still the old one.
+      const before = prev.seats[seat.seatIndex];
+      const paid = !before || before.playerId !== playerId || seat.stack - before.stack >= amount;
       out.push({ kind: 'win', seatIndex: seat.seatIndex, playerId, amount, delay,
-        stackBefore: Math.max(0, seat.stack - amount), net: next.lastHandLog.winnerNet?.[playerId],
+        stackBefore: paid ? Math.max(0, seat.stack - amount) : seat.stack, net: next.lastHandLog.winnerNet?.[playerId],
         handId: next.handId, roomCode: next.roomCode, showdown });
     }
   }

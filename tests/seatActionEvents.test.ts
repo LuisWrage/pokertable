@@ -85,6 +85,16 @@ describe('showdown identity and signed amounts', () => {
   });
 });
 
+describe('the stack of the winner while the pot is on its way', () => {
+  const log = { handId: 'h1', winners: [{ playerId: 'p0', amount: 300, handName: 'Flush' }] } as unknown as PublicTableState['lastHandLog'];
+  const before = table({ activeSeatIndex: null, potTotal: 300, seats: [seat(0, { stack: 850 }), null, seat(2, { stack: 850 })] });
+  const win = (stack: number) => diffSeatActions(before, table({ activeSeatIndex: null, potTotal: 300, lastHandLog: log, seats: [seat(0, { stack }), null, seat(2, { stack: 850 })] })).find((e) => e.kind === 'win');
+  it('is the old one, whether the pot is booked with the result or only after it', () => {
+    expect(win(1150)?.stackBefore).toBe(850);
+    expect(win(850)?.stackBefore).toBe(850);
+  });
+});
+
 describe('uncalled return when betting closes', () => {
   // Deep (seat 0) shoved 4000, Short (seat 2) called all-in for 1000. The server already handed 3000 back.
   const shove = table({
