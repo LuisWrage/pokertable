@@ -74,7 +74,7 @@ export default function MobileActionDock({ state, me, showBB, onMoreTime }: Prop
                 state={state}
                 opts={opts}
                 value={clamp(Math.round(draft.raiseTotal), opts.minTo, opts.maxTo)}
-                chosen={draft.draft > 0}
+                chosen={draft.draft > 0 || !!draft.commit}
                 fmt={fmt}
                 onAmount={draft.setTotal}
                 onConfirm={draft.confirmRaise}
@@ -90,6 +90,7 @@ export default function MobileActionDock({ state, me, showBB, onMoreTime }: Prop
         opts={opts}
         view={draft.raiseView}
         chosen={raiseOpen}
+        pending={draft.pending}
         fmt={fmt}
         raiseRef={raiseBtn}
         onFold={tap(draft.fold)}

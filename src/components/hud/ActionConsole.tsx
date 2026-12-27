@@ -38,7 +38,7 @@ export default function ActionConsole({ state, me, showBB, onMoreTime, column = 
   // or a resize across a layout boundary never resets them.
   const staged = draft?.draft ?? 0;
   /** Quick size, slider, field, minus, plus or chips on the cloth: an amount was touched in this turn. */
-  const armed = (draft?.raiseOpen ?? false) || staged > 0;
+  const armed = (draft?.raiseOpen ?? false) || staged > 0 || (!!draft?.commit && !draft.commit.isCall);
   const setArmed = draft?.setRaiseOpen;
   const pre = draft?.pre ?? null;
   const sliderRef = useRef<HTMLDivElement | null>(null);
@@ -122,6 +122,7 @@ export default function ActionConsole({ state, me, showBB, onMoreTime, column = 
         opts={opts}
         view={draft.raiseView}
         chosen={armed}
+        pending={draft.pending}
         fmt={fmt}
         onFold={tap(draft.fold)}
         onCheckCall={tap(draft.checkCall)}

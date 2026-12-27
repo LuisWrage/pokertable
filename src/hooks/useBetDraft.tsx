@@ -40,6 +40,8 @@ export interface PendingCommit {
   chips: ChipCount;
   /** Hero's street total after the action (what the bet pile will show). */
   total: number;
+  /** The chips were a call, not a bet or raise. */
+  isCall: boolean;
   /** Glide start (stage %); null = the staged pile. */
   from: StagePt | null;
 }
@@ -113,8 +115,8 @@ export interface BetDraftApi {
   pre: PreAction;
   setPre: (p: PreAction) => void;
   fold: () => boolean;
-  /** A fold was sent and the table has not answered yet; over after a while, then the cards go back to the player. */
-  foldPending: boolean;
+  /** What was sent and the table has not answered yet; over after a while, then the player may choose again. */
+  pending: PlayerActionType | null;
   checkCall: () => boolean;
   /** Send the draft as bet / raise / all-in (below the minimum: stays staged, the stepper pulses). */
   confirmRaise: () => boolean;
@@ -166,8 +168,8 @@ export function useBetDraftController({ state, me, send, fmt }: Params): BetDraf
   const [stepDenom, setStepDenom] = useState<number>(baseDenom);
   const [pulseKey, setPulseKey] = useState(0);
   const [commitState, setCommit] = useState<PendingCommit | null>(null);
-  /** Decision point a fold was sent in. */
-  const [foldSent, setFoldSent] = useState<string | null>(null);
+  /** The action that was sent last, and the decision point it was sent in. */
+  const [sent, setSent] = useState<{ key: string; action: PlayerActionType } | null>(null);
   const [notice, setNotice] = useState<BetNotice | null>(null);
   const [raiseOpen, setRaiseOpenState] = useState(false);
   // Queued for one hand only. The hand is part of the value: a reset in an effect would come too late, because the
@@ -184,7 +186,7 @@ export function useBetDraftController({ state, me, send, fmt }: Params): BetDraf
   const commitTimer = useRef<number | null>(null);
 
   const commit = commitState && commitState.key === turnKey ? commitState : null;
-  const foldPending = foldSent === turnKey;
+  const pending = sent?.key === turnKey ? sent.action : null;
   const enabled = opts.isMyTurn && heroStack > 0 && !commit;
   const draft = enabled ? Math.max(0, Math.min(heroStack, rawDraft)) : 0;
   const smallBlind = state?.config.smallBlind ?? 0;
@@ -198,6 +200,12 @@ export function useBetDraftController({ state, me, send, fmt }: Params): BetDraf
     setStepDenom(baseDenom);
     setRaiseOpenState(false);
   }, [turnKey, opts.isMyTurn, baseDenom, setRawDraft]);
+
+  // The table has answered: chips that were sent do not come back into the hand.
+  useEffect(() => {
+    if (commitTimer.current !== null) window.clearTimeout(commitTimer.current);
+    commitTimer.current = null;
+  }, [turnKey]);
 
   // The action buttons appear with the own turn: a tap that started before must not hit them.
   useEffect(() => {
@@ -221,10 +229,10 @@ export function useBetDraftController({ state, me, send, fmt }: Params): BetDraf
   );
 
   useEffect(() => {
-    if (!foldPending) return;
-    const timer = window.setTimeout(() => setFoldSent(null), COMMIT_TIMEOUT_MS);
+    if (!pending) return;
+    const timer = window.setTimeout(() => setSent(null), COMMIT_TIMEOUT_MS);
     return () => window.clearTimeout(timer);
-  }, [foldPending]);
+  }, [pending]);
 
   const resolve = useCallback(
     (amount: number) => resolveDraggedBetAction({ amount, currentBet, currentHighBet: highBet, minRaiseTo, heroStack }),
@@ -267,7 +275,7 @@ export function useBetDraftController({ state, me, send, fmt }: Params): BetDraf
       // The action sound plays once when the server echoes the action (useSeatActionEvents),
       // in sync with the hanko stamp and chip slide, so it is not played here as well.
       soundEngine.unlock();
-      if (action === 'fold') setFoldSent(key);
+      setSent({ key, action });
       send({
         type: 'game:action',
         handId: state.handId,
@@ -312,14 +320,15 @@ export function useBetDraftController({ state, me, send, fmt }: Params): BetDraf
             ? submit('call')
             : submit(res.actionType, res.targetTotal);
       if (sent && me) {
-        const next: PendingCommit = { id: idRef.current++, key: turnKey, amount: res.amount, chips, total: res.targetTotal, from: o.from ?? null };
+        const next: PendingCommit = { id: idRef.current++, key: turnKey, amount: res.amount, chips, total: res.targetTotal, isCall: res.actionType === 'call', from: o.from ?? null };
         ownGlideRef.current = { seatIndex: me.seatIndex, at: performance.now(), ms: reduce ? 0 : COMMIT_GLIDE_MS, amount: res.amount, chips };
         setCommit(next);
         setRawDraft(0);
         if (commitTimer.current !== null) window.clearTimeout(commitTimer.current);
         commitTimer.current = window.setTimeout(() => {
           commitTimer.current = null;
-          setCommit((c) => (c && c.id === next.id ? null : c));
+          setCommit(null);
+          setRawDraft(res.amount, chips);
         }, COMMIT_TIMEOUT_MS);
       }
       return res;
@@ -329,10 +338,12 @@ export function useBetDraftController({ state, me, send, fmt }: Params): BetDraf
 
   // ---- shared actions ----
   const maxTo = Math.max(opts.minTo, opts.maxTo);
-  const raiseTotal = draft > 0 ? Math.min(currentBet + draft, maxTo) : opts.minTo;
+  // What was sent stays on the bar until the table answers.
+  const chosen = commit && !commit.isCall ? commit.amount : draft;
+  const raiseTotal = chosen > 0 ? Math.min(currentBet + chosen, maxTo) : opts.minTo;
   const raiseView = useMemo(
-    () => raiseButtonView({ opts, draft, total: currentBet + draft, resolution: draft > 0 ? resolve(draft) : null }),
-    [opts, draft, currentBet, resolve],
+    () => raiseButtonView({ opts, draft: chosen, total: currentBet + chosen, resolution: chosen > 0 ? resolve(chosen) : null }),
+    [opts, chosen, currentBet, resolve],
   );
 
   const setRaiseOpen = useCallback((open: boolean) => {
@@ -344,7 +355,6 @@ export function useBetDraftController({ state, me, send, fmt }: Params): BetDraf
     (action: PlayerActionType, amount?: number) => {
       if (!submit(action, amount)) return false;
       setPre(null);
-      setRaiseOpenState(false);
       return true;
     },
     [submit, setPre],
@@ -355,18 +365,15 @@ export function useBetDraftController({ state, me, send, fmt }: Params): BetDraf
     [opts.canCheck, opts.callIsAllIn, act],
   );
   const confirmRaise = useCallback(() => {
-    if (!opts.canRaise || !opts.isMyTurn) return false;
+    if (!opts.canRaise || !opts.isMyTurn || commit) return false;
     if (draft > 0) {
       const res = commitAmount(draft, { aggressiveOnly: true, from: null });
       const ok = res.status === 'valid' && res.actionType !== 'call';
-      if (ok) {
-        setPre(null);
-        setRaiseOpenState(false);
-      }
+      if (ok) setPre(null);
       return ok;
     }
     return opts.minTo >= opts.maxTo ? act('allin') : act(opts.aggressiveKind, opts.minTo);
-  }, [opts, draft, commitAmount, act, setPre]);
+  }, [opts, commit, draft, commitAmount, act, setPre]);
 
   // Queued pre-actions fire as soon as it is the hero's turn (no tap involved, so no tap guard).
   useEffect(() => {
@@ -437,7 +444,7 @@ export function useBetDraftController({ state, me, send, fmt }: Params): BetDraf
       pre,
       setPre,
       fold,
-      foldPending,
+      pending,
       checkCall,
       confirmRaise,
       tapAllowed,
@@ -445,6 +452,6 @@ export function useBetDraftController({ state, me, send, fmt }: Params): BetDraf
       gestureEpoch,
     }),
     [turnKey, enabled, me, heroStack, currentBet, bigBlind, opts, draft, draftChips, stepDenom, pulseKey, commit, notice, fmt, resolve, setDraft, setTotal, addChip, stepBy, clear, submit, commitAmount,
-      raiseOpen, setRaiseOpen, raiseTotal, raiseView, pre, setPre, fold, foldPending, checkCall, confirmRaise, tapAllowed, layoutChanged, gestureEpoch],
+      raiseOpen, setRaiseOpen, raiseTotal, raiseView, pre, setPre, fold, pending, checkCall, confirmRaise, tapAllowed, layoutChanged, gestureEpoch],
   );
 }

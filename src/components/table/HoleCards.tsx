@@ -122,7 +122,7 @@ export default function HoleCards({ seat, isHero, handId, mask, tabled = NONE_TA
   const gestureEpoch = draft?.gestureEpoch ?? 0;
   useEffect(() => endDrag('cancel'), [gestureEpoch]);
   // Dropped for a fold, the pair waits for the table's answer. None, or a different one: it goes back to the player.
-  const waitsInVain = ds.dropped !== null && !folded && !draft?.foldPending;
+  const waitsInVain = ds.dropped !== null && !folded && draft?.pending !== 'fold';
   useEffect(() => {
     if (waitsInVain) endDrag('reset');
   }, [waitsInVain]);

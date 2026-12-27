@@ -163,7 +163,7 @@ export default function MobileHeroCards({ g, seat, handId, lookOf, canDragFold, 
   }, [handId, y]);
   const draft = useBetDraft();
   // The cards wait where they were let go until the table has answered. No answer, or a different one: they come back.
-  const foldPending = draft?.foldPending ?? false;
+  const foldPending = draft?.pending === 'fold';
   useEffect(() => {
     if (!foldPending && !folded && !gesture.current) void animate(y, 0, SNAP_BACK);
   }, [foldPending, folded, y]);

@@ -1,5 +1,5 @@
 import type { MouseEvent, Ref } from 'react';
-import type { PublicTableState } from '../../../shared/types/protocol';
+import type { PlayerActionType, PublicTableState } from '../../../shared/types/protocol';
 import type { RaiseButtonView } from '../../utils/actionSession';
 import type { ActionOptions } from '../common/game';
 import Button from '../ui/Button';
@@ -12,6 +12,8 @@ interface Props {
   view: RaiseButtonView;
   /** An amount was touched (phone held upright: its controls are open): from here on Raise is the button that sends it. */
   chosen: boolean;
+  /** What was sent and the table has not answered yet: its button stays down until then. */
+  pending: PlayerActionType | null;
   fmt: (n: number) => string;
   onFold: () => void;
   onCheckCall: () => void;
@@ -31,7 +33,7 @@ const keepFocus = (e: MouseEvent) => {
  * Fold, Check / Call and Bet / Raise with the time for the answer above them: the same three buttons in the same order
  * on every layout. Exactly one of them is yellow: Check / Call, or Raise once an amount was chosen that it can send.
  */
-export default function ActionKeys({ state, opts, view, chosen, fmt, onFold, onCheckCall, onRaise, raiseRef, dock = false }: Props) {
+export default function ActionKeys({ state, opts, view, chosen, pending, fmt, onFold, onCheckCall, onRaise, raiseRef, dock = false }: Props) {
   const name = (key: 'fold' | 'call' | 'raise') => (dock ? `m-btn m-btn--${key}` : `kyoto-btn kyoto-btn-${key}`);
   const amount = (n: string, qa?: string) => (
     <span className={`act-num ${dock ? 'm-btn-amt' : 'kyoto-btn-sub'}${n.length > 9 ? ' is-long' : n.length > 7 ? ' is-mid' : ''}`} data-qa={qa}>
@@ -40,11 +42,13 @@ export default function ActionKeys({ state, opts, view, chosen, fmt, onFold, onC
   );
   const shown = chosen || !dock || view.word === 'All-In';
   const sends = chosen && !view.short;
+  const calls = pending === 'check' || pending === 'call' || (pending === 'allin' && opts.callIsAllIn);
+  const down = (it: boolean) => (it ? 'pressed' : undefined);
   return (
     <>
       <TimeBar className="act-time" deadlineTs={state.turnDeadlineTs} totalMs={(state.turnTotalSec ?? state.config.turnTimerSec) * 1000} />
       <div className={`act-keys${dock ? ' m-actions' : ''}`} onMouseDown={keepFocus}>
-        <Button kind="quiet" size="l" display className={name('fold')} data-action="fold" aria-keyshortcuts={dock ? undefined : 'F'} onClick={onFold}>
+        <Button kind="quiet" size="l" display className={name('fold')} data-action="fold" data-state={down(pending === 'fold')} aria-keyshortcuts={dock ? undefined : 'F'} onClick={onFold}>
           Fold
         </Button>
         <Button
@@ -54,6 +58,7 @@ export default function ActionKeys({ state, opts, view, chosen, fmt, onFold, onC
           amount={opts.canCheck ? undefined : amount(fmt(opts.callAmount))}
           className={name('call')}
           data-action={opts.canCheck ? 'check' : opts.callIsAllIn ? 'allin' : 'call'}
+          data-state={down(calls)}
           aria-keyshortcuts={dock ? undefined : 'C'}
           onClick={onCheckCall}
         >
@@ -68,6 +73,7 @@ export default function ActionKeys({ state, opts, view, chosen, fmt, onFold, onC
             amount={shown ? amount(view.short ? `min ${fmt(opts.minTo)}` : fmt(view.total), dock ? 'raise-button-amount' : undefined) : undefined}
             className={`${name('raise')}${sends ? ' is-armed' : ''}`}
             data-action={dock && !chosen ? 'open-raise' : view.action}
+            data-state={down(!!pending && pending !== 'fold' && !calls)}
             aria-expanded={dock ? chosen : undefined}
             aria-keyshortcuts={dock ? undefined : 'R'}
             onClick={onRaise}
