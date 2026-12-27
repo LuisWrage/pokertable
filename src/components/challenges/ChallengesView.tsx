@@ -5,6 +5,7 @@ import type { ChallengeProgress } from '../../../shared/challenges/seasonProgres
 import { seasonAt } from '../../../shared/competitive/season';
 import { useNow } from '../../hooks/useNow';
 import { fmtInt, fmtTimeLeft } from '../../../shared/utils/format';
+import AccountGate from '../lobby/AccountGate';
 import Qty from '../lobby/Qty';
 import Button from '../ui/Button';
 import EmptyState from '../ui/EmptyState';
@@ -164,18 +165,11 @@ export default function ChallengesView({ progress, rp, position, onSignIn }: Pro
         <p className="lc-sheet-sub">Siege zählen an allen öffentlichen Tischen.</p>
       </header>
       {onSignIn ? (
-        <EmptyState
-          className="lc-challenges-guest"
-          mark="cards"
-          title="Ohne Konto zählt hier noch nichts"
-          action={
-            <Button kind="main" data-qa="challenges-signin" onClick={onSignIn}>
-              Anmelden
-            </Button>
-          }
-        >
-          Melde dich an, dann zählen deine Siege und bringen dir RP für deine Liga.
-        </EmptyState>
+        <AccountGate
+          qa="challenges-gate"
+          title="Für Challenges brauchst du ein Konto"
+          text="Melde dich an, dann zählt hier jeder Sieg und bringt dir Ranking Points, kurz RP, für deine Liga."
+        />
       ) : (
         <LeagueStanding rp={rp} position={position}>
           <Qty size="xl" value={fmtInt(rp)} unit="RP" />

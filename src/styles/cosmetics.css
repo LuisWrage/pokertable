@@ -167,7 +167,7 @@
    Atelier (CosmeticShopView.tsx): the pieces lie large on the floor of the club, each under its own lamp. No frames
    and no lines, the parts are apart by air.
    --------------------------------------------------------------------------------------------------------------- */
-.lc-shop { --sheet-w: 1120px; gap: var(--space-12); }
+.lc-shop { gap: var(--space-12); }
 
 /* ---------- The head: what this is, and the own seat with everything on ---------- */
 .at-head { display: grid; gap: var(--space-5); }

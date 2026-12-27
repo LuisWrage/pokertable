@@ -8,12 +8,10 @@
 /* The room with the table steps out: only its floor is left. */
 .lc-main:has(> .lc-sheet) { background: var(--ground) url('/assets/raster/floor-petrol.webp') center / cover; }
 
-/* The view scrolls as a whole, wherever the pointer is; its column (`--sheet-w`) stands in the middle. */
+/* Every view stands in the same column, so its left edge never moves. The view scrolls as a whole, wherever the pointer is. */
+.lc-main { --sheet-w: 1120px; }
+.lc-main > .lc-gate,
 .lc-sheet {
-  --sheet-w: var(--list-w);
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-6);
   width: 100%;
   height: 100%;
   min-height: 0;
@@ -22,6 +20,11 @@
   overscroll-behavior: contain;
   scrollbar-width: thin;
   scrollbar-color: var(--line) transparent;
+}
+.lc-sheet {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-6);
   -webkit-mask-image: linear-gradient(180deg, transparent 0, #000 var(--space-4));
   mask-image: linear-gradient(180deg, transparent 0, #000 var(--space-4));
   pointer-events: auto;
@@ -45,8 +48,28 @@
   @keyframes lc-sheet-calm { from { opacity: 0; } }
 }
 
+/* ---------- Without an account: the same gate wherever something needs one (AccountGate.tsx) ---------- */
+.lc-gate { --stool: 88px; display: grid; justify-items: start; align-content: start; gap: var(--space-2); max-width: 480px; pointer-events: auto; animation: lc-sheet-in var(--dur-move) var(--ease-glide) both; }
+.lc-gate-title { margin: 0; font-family: var(--font-display); font-size: var(--text-24); font-weight: var(--weight-display); line-height: var(--leading-title); letter-spacing: var(--tracking-display); text-wrap: balance; }
+.lc-gate-text { margin: 0; color: var(--text-soft); font-size: var(--text-15); line-height: var(--leading-text); text-wrap: pretty; }
+.lc-gate > .lc-account-ways { width: 100%; margin-top: var(--space-4); }
+/* A free stool, and in front of it what is dealt to whoever sits down */
+.lc-gate-place { position: relative; display: block; width: calc(var(--stool) * 2.3); height: calc(var(--stool) * 1.06); margin-bottom: var(--space-2); }
+.lc-gate-stool { position: absolute; left: 0; top: 0; width: var(--stool); height: var(--stool); }
+.lc-gate-card { position: absolute; left: calc(var(--stool) * 0.66); bottom: 0; width: calc(var(--stool) * 0.52); height: auto; border-radius: 7% / 5%; rotate: -6deg; }
+.lc-gate-card + .lc-gate-card { left: calc(var(--stool) * 1.04); rotate: 5deg; }
+.lc-gate-place > .lc-gate-chips { --look: calc(var(--stool) * 0.8); position: absolute; left: calc(var(--stool) * 1.96); top: 74%; }
+/* With room the picture stands large beside the words. In front of the table of the lobby the table is the picture. */
+@media (min-width: 640px) {
+  .lc-gate:not(.lc-dock) { --stool: clamp(88px, 12vw, 176px); grid-template-columns: minmax(0, 480px) minmax(0, 1fr); column-gap: var(--space-8); max-width: none; }
+  .lc-gate:not(.lc-dock) > * { grid-column: 1; }
+  .lc-gate:not(.lc-dock) > .lc-gate-place { grid-area: 1 / 2 / span 4; align-self: center; justify-self: center; margin: 0; }
+  .lc-main > .lc-gate > .lc-gate-title { font-size: var(--text-30); }
+}
+.lc-dock-wrap .lc-gate-place { display: none; }
+
 /* ---------- Rangliste: the own place and the first three stay, the list below or beside them scrolls ---------- */
-.lc-board { --sheet-w: 1120px; padding-bottom: 0; overflow: hidden; }
+.lc-board { padding-bottom: 0; overflow: hidden; }
 .lc-board-side { display: grid; align-content: start; gap: var(--space-5); }
 .lc-board-head { grid-template: 'title jump' auto 'sub jump' auto / minmax(0, 1fr) auto; }
 .lc-board-head .lc-sheet-title { grid-area: title; }

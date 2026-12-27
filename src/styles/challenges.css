@@ -1,6 +1,5 @@
-/* Challenges, the own league as it stands on top of Challenges and Rangliste, and the closed door of Competitive. */
+/* Challenges, and the own league as it stands on top of Challenges and Rangliste. */
 
-.lc-challenges { --sheet-w: 1120px; }
 .lc-challenges-body { display: grid; align-items: start; gap: var(--space-12) calc(2 * var(--space-8)); margin-top: var(--space-3); }
 .lc-challenges-now { display: grid; gap: var(--space-8); }
 .lc-challenges-guest { margin-bottom: var(--space-3); }
@@ -83,9 +82,3 @@
   .league-text { align-self: end; }
   .league-way { align-self: start; }
 }
-
-/* ---------- Without an account: the way in ---------- */
-.lc-gate { display: grid; justify-items: center; gap: var(--space-3); max-width: 480px; padding: var(--space-6) var(--page-x); text-align: center; pointer-events: auto; animation: lc-sheet-in var(--dur-move) var(--ease-glide) both; }
-.lc-gate-title { margin: 0; font-family: var(--font-display); font-size: var(--text-24); font-weight: var(--weight-display); line-height: var(--leading-title); letter-spacing: var(--tracking-display); text-wrap: balance; }
-.lc-gate-text { margin: 0 0 var(--space-3); color: var(--text-soft); font-size: var(--text-15); text-wrap: pretty; }
-.lc-gate .lc-account-actions { justify-content: center; }
