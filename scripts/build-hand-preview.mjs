@@ -34,23 +34,28 @@ async function card(name, { width, height }) {
 }
 const cards = await Promise.all(names.flatMap((name) => [SMALL, BIG].map((size) => card(name, size))));
 
-// One palette for all: the felt and every card in one tall picture, 255 colours, the last number means "nothing here".
+// One palette for all: the felt and every card in one tall picture, 255 colours; the last number means "nothing here".
 const all = Buffer.concat([base, ...cards.map((c) => c.rgb)]);
 const rows = Math.ceil(all.length / 3 / WIDTH);
 const sheet = Buffer.concat([all, Buffer.alloc(rows * WIDTH * 3 - all.length)]);
-const { data } = await sharp(await sharp(sheet, { raw: { width: WIDTH, height: rows, channels: 3 } }).png({ palette: true, colours: 255, dither: 0.6, effort: 10 }).toBuffer())
+const { data } = await sharp(await sharp(sheet, { raw: { width: WIDTH, height: rows, channels: 3 } }).png({ palette: true, colours: 255, dither: 0.35, effort: 10 }).toBuffer())
   .removeAlpha().raw().toBuffer({ resolveWithObject: true });
 const NOTHING = 255;
-const palette = new Map();
-const numbers = new Uint8Array(all.length / 3);
-for (let i = 0; i < numbers.length; i++) {
-  const colour = (data[i * 3] << 16) | (data[i * 3 + 1] << 8) | data[i * 3 + 2];
-  if (!palette.has(colour)) palette.set(colour, palette.size);
-  numbers[i] = palette.get(colour);
-}
-if (palette.size > NOTHING) throw new Error(`${palette.size} colours`);
+const seen = new Map();
+const colourAt = (i) => (data[i * 3] << 16) | (data[i * 3 + 1] << 8) | data[i * 3 + 2];
+const dots = all.length / 3;
+for (let i = 0; i < dots; i++) seen.set(colourAt(i), (seen.get(colourAt(i)) ?? 0) + 1);
+// The library may hand out one colour more than it was asked for: the rarest ones take the number of their nearest neighbour.
+const byUse = [...seen].sort((x, y) => y[1] - x[1]).map(([colour]) => colour);
+const kept = byUse.slice(0, NOTHING);
+const palette = new Map(kept.map((colour, n) => [colour, n]));
+const far = (x, y) => [16, 8, 0].reduce((sum, s) => sum + (((x >> s) & 255) - ((y >> s) & 255)) ** 2, 0);
+const nearest = (colour) => kept.reduce((best, k) => (far(colour, k) < far(colour, best) ? k : best));
+for (const colour of byUse.slice(NOTHING)) palette.set(colour, palette.get(nearest(colour)));
+const numbers = new Uint8Array(dots);
+for (let i = 0; i < dots; i++) numbers[i] = palette.get(colourAt(i));
 const colours = new Uint8Array(256 * 3);
-for (const [c, n] of palette) colours.set([c >> 16, (c >> 8) & 255, c & 255], n * 3);
+for (const [n, c] of kept.entries()) colours.set([c >> 16, (c >> 8) & 255, c & 255], n * 3);
 
 mkdirSync(OUT, { recursive: true });
 let total = 0;
@@ -69,4 +74,4 @@ names.forEach((name, i) => {
   });
   write(name, Buffer.concat(sizes));
 });
-console.log(`${names.length + 1} files, ${Math.round(total / 1024)} kB, ${palette.size} colours`);
+console.log(`${names.length + 1} files, ${Math.round(total / 1024)} kB, ${kept.length} colours`);
