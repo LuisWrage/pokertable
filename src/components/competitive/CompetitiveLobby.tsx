@@ -297,7 +297,7 @@ export default function CompetitiveLobby({ navigate, active, profile, position, 
               <>
                 <div role="status" data-qa="match-status">
                   <Note tone="info" icon="clock">
-                    Alle Plätze sind belegt. Der nächste gehört dir: {formatMatchWait(market.waitMs)}.
+                    Alle Plätze sind belegt. Der nächste gehört dir: <span className="lc-nowrap">{formatMatchWait(market.waitMs)}.</span>
                   </Note>
                 </div>
                 <Button kind="quiet" size="s" data-qa="match-cancel" onClick={market.cancel}>

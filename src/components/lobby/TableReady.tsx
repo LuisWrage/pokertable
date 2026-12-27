@@ -6,7 +6,7 @@ import { shareLink } from '../../utils/shareLink';
 import Button from '../ui/Button';
 import Field from '../ui/Field';
 import { SetupRow, StepHead } from './SetupRows';
-import { activePassword, blindsLabel, hasThreeCards, type TableSetup } from './tableSetup';
+import { activePassword, blindsLabel, hasThreeCards, tournamentOf, type TableSetup } from './tableSetup';
 
 interface Props {
   code: string;
@@ -47,7 +47,7 @@ export default function TableReady({ code, setup, onBack, onEnter }: Props) {
           <span className="lc-ready-value" data-qa="created-code">{code}</span>
         </p>
         <SetupRow label="Tisch" id="ready-table">
-          <span className="num">{`${blindsLabel(setup.stake)} · ${setup.seats} Plätze`}</span>
+          <span className="num">{`${tournamentOf(setup) ? 'Turnier' : blindsLabel(setup.stake)} · ${setup.seats} Plätze`}</span>
         </SetupRow>
         {hasThreeCards(setup) && (
           <SetupRow label="Drei Karten" id="ready-three">

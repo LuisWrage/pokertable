@@ -20,9 +20,14 @@
 .lc-menu:not([hidden]) { grid-area: menu; display: flex; justify-content: center; min-width: 0; min-height: 0; }
 .lc-dock { flex: 0 1 560px; min-width: 0; pointer-events: auto; animation: lc-menu-in var(--dur-move) var(--ease-glide) both; }
 .lc-dock-wrap > .lc-gate { grid-area: menu; justify-self: center; padding: 0; }
+/* The words of the main button stay on one line, on the narrowest phones in the smaller size. */
+.lc-dock .ui-btn.is-main.is-display { --pad: var(--space-3); }
+@media (max-width: 379px) {
+  .lc-dock .ui-btn.is-l.is-main.is-display { font-size: var(--text-17); }
+}
 @keyframes lc-menu-in { from { opacity: 0; transform: translateY(8px); } }
 @media (min-height: 700px) {
-  .lc-dock-wrap:not([hidden]) { --room-min: 156px; }
+  .lc-dock-wrap:not([hidden]) { --room-min: min(var(--app-h) * 0.186, 156px); }
 }
 @media (prefers-reduced-motion: reduce) {
   .lc-dock { animation-name: lc-menu-fade; animation-duration: var(--dur-calm); }
@@ -34,12 +39,6 @@
 .lc-own { display: grid; row-gap: var(--space-half); }
 .lc-own .ui-actions { margin-top: var(--space-3); }
 .lc-public { display: grid; gap: var(--space-3); }
-/* The words of the main button stay on one line, on the narrowest phone in the smaller size. */
-.lc-public .ui-btn.is-main { --pad: var(--space-3); }
-@media (max-width: 379px) {
-  .lc-public .ui-btn.is-main { font-size: var(--text-17); }
-}
-
 /* "Heute" keeps the place of its lines from the start. A single line stands at the bottom of that place. */
 .lc-today { --lines: 2; --line: 52px; display: grid; align-content: end; min-height: calc(var(--text-20) * 1.25 + var(--space-2) + var(--lines) * var(--line)); }
 .lc-today-page { display: grid; gap: var(--space-2); animation: lc-menu-fade var(--dur-enter) var(--ease-out); }
@@ -47,7 +46,7 @@
 .lc-today-row { display: flex; align-items: center; gap: var(--space-4); height: var(--line); }
 .lc-today-row:nth-child(n + 3) { display: none; }
 .lc-today-row > .ui-btn { min-width: 116px; }
-.lc-today-text { display: -webkit-box; flex: 1 1 0; min-width: 0; overflow: hidden; line-height: var(--leading-title); -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+.lc-today-text { display: -webkit-box; flex: 1 1 0; min-width: 0; overflow: hidden; line-height: var(--leading-title); -webkit-box-orient: vertical; -webkit-line-clamp: 3; }
 .lc-today-gain { color: var(--mark-good); font-weight: var(--weight-strong); white-space: nowrap; }
 @media (max-height: 659px) {
   .lc-today { --lines: 1; }
@@ -61,14 +60,14 @@
 .lc-season { display: grid; grid-template: 'mark name next' auto 'mark way way' auto / auto minmax(0, 1fr) auto; align-items: center; gap: var(--space-2) var(--space-3); }
 .lc-season > .kc-emblem { grid-area: mark; }
 .lc-season-name { grid-area: name; display: flex; align-items: baseline; gap: var(--space-2); margin: 0; line-height: var(--leading-flat); }
-.lc-season-next { grid-area: next; margin: 0; color: var(--text-soft); font-size: var(--text-13); line-height: var(--leading-flat); }
+.lc-season-next { grid-area: next; margin: 0; color: var(--text-soft); font-size: var(--text-13); font-stretch: var(--narrow); line-height: var(--leading-flat); }
 .lc-season-way { grid-area: way; }
 
 .lc-tiers { container: lobby-tiers / inline-size; }
 .lc-tier { justify-content: flex-start; padding-block: var(--space-2) calc(var(--space-2) + var(--thick-quiet)); }
 .lc-tier .ui-cell-label { flex-direction: column; }
 .lc-tier .ui-cell-note { display: grid; justify-items: center; gap: var(--space-1); }
-.lc-tier-need { display: inline-flex; align-items: center; gap: var(--space-1); color: inherit; font-size: var(--text-11); font-weight: var(--weight-strong); }
+.lc-tier-need { display: inline-flex; align-items: center; gap: var(--space-1); color: inherit; font-size: var(--text-11); font-stretch: var(--narrow); font-weight: var(--weight-strong); white-space: nowrap; }
 .lc-tier-need .ui-icon { display: none; }
 .lc-tier-need .lc-qty { gap: 0.25em; }
 .lc-tier-need .lc-qty-unit { font-size: inherit; }
@@ -97,7 +96,7 @@
 @media (min-width: 1024px) and (min-height: 521px) {
   /* Casual: the public round in the middle, on one axis with table and own place. The own table left, Heute right. */
   .lc-dock-wrap:not([hidden]) { --room-min: 0px; row-gap: var(--space-5); padding-bottom: var(--space-8); }
-  .lc-dock--start { flex-basis: 1200px; grid-template: 'own public today' auto / minmax(0, 1fr) minmax(0, 1.16fr) minmax(0, 1fr); column-gap: var(--space-12); }
+  .lc-dock--start { flex-basis: 1200px; grid-template: 'own public today' auto / minmax(0, 1fr) minmax(356px, 1.16fr) minmax(0, 1fr); column-gap: clamp(var(--space-8), 3.6vw, var(--space-12)); }
   .lc-own { grid-area: own; align-content: start; }
   .lc-own .ui-actions { flex-direction: column; align-items: stretch; }
   .lc-own .ui-btn { flex: none; }
@@ -117,9 +116,9 @@
 }
 
 /* A phone on its side: always beside the table */
-@media (max-height: 520px) and (min-width: 560px) {
+@media (max-height: 520px) and (min-width: 640px) {
   .lc-dock-wrap:not([hidden]) {
-    grid-template: 'room menu' minmax(0, 1fr) / minmax(0, 1fr) minmax(0, 408px);
+    grid-template: 'room menu' minmax(0, 1fr) / minmax(240px, 1fr) minmax(0, 408px);
     column-gap: var(--space-5);
     padding-bottom: max(var(--space-3), env(safe-area-inset-bottom, 0px));
   }
@@ -134,4 +133,8 @@
 }
 @media (max-height: 380px) {
   .lc-today { display: none; }
+  .lc-dock--start { gap: var(--space-3); }
+}
+@media (max-height: 340px) {
+  .lc-public > .ui-text { display: none; }
 }
