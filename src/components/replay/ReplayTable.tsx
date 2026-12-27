@@ -7,13 +7,14 @@ import { useTableLayoutMode } from '../../hooks/useMobileLayout';
 import { useReducedMotion } from '../../hooks/useReducedMotion';
 import { useTableSounds } from '../../hooks/useTableSounds';
 import { useStagedTableState } from '../../utils/showdownStages';
+import Blinds from '../hud/Blinds';
 import { LiveHandReadout } from '../hud/HandReadout';
 import HeroMicroBar from '../hud/HeroMicroBar';
-import HudIcon from '../hud/HudIcon';
 import TurnBanner from '../hud/TurnBanner';
 import MobilePortraitTable from '../mobile/MobilePortraitTable';
 import type { StickerRowHandle } from '../mobile/MobileStickerRow';
 import TableStage from '../table/TableStage';
+import IconButton from '../ui/IconButton';
 
 interface Props {
   state: PublicTableState;
@@ -29,13 +30,15 @@ interface Props {
   onInvite?: () => void;
   /** What stands where a player has their buttons. */
   dock: ReactNode;
+  /** Messages and questions over the table. */
+  children?: ReactNode;
 }
 
 const NONE: never[] = [];
 const nothing = () => undefined;
 
 /** The table without a player at it: a hand is played on it from the outside. */
-export default function ReplayTable({ state: played, seat, own: isOwn = false, corner: more, overlay, onInvite, dock }: Props) {
+export default function ReplayTable({ state: played, seat, own: isOwn = false, corner: more, overlay, onInvite, dock, children }: Props) {
   const reduced = useReducedMotion();
   const state = useStagedTableState(played, seat, !!reduced)!;
   const layout = useTableLayoutMode(state.config.maxSeats);
@@ -51,17 +54,10 @@ export default function ReplayTable({ state: played, seat, own: isOwn = false, c
   ) : null;
 
   const blinds = [state.config.smallBlind, state.config.bigBlind].map((v) => (showBB ? fmtAmount(v, state.config.bigBlind, true).replace(/\s*BB$/, '') : fmtInt(v))).join(' / ');
-  const blindsButton = (
-    <button type="button" className="m-hud-blinds" aria-pressed={showBB} aria-label="Zwischen Chips und BB umschalten" onClick={() => setShowBB((v) => !v)}>
-      {blinds}
-      {showBB && <span className="m-hud-unit">BB</span>}
-    </button>
-  );
+  const blindsButton = <Blinds className="m-hud-blinds" label={blinds} showBB={showBB} onToggleBB={() => setShowBB((v) => !v)} />;
   const corner = (
-    <nav className="replay-corner" aria-label="Diese Hand">
-      <button type="button" className="m-icon" aria-label={soundOn ? 'Ton ausschalten' : 'Ton einschalten'} onClick={toggleSound}>
-        <HudIcon name="sound" off={!soundOn} />
-      </button>
+    <nav className="replay-corner" aria-label="Diese Seite">
+      <IconButton icon="sound" off={!soundOn} label={soundOn ? 'Ton ausschalten' : 'Ton einschalten'} onClick={toggleSound} />
       {more}
     </nav>
   );
@@ -81,6 +77,7 @@ export default function ReplayTable({ state: played, seat, own: isOwn = false, c
           <MobilePortraitTable {...table} stickerRow={row} sentSticker={null} heroCaption={readout} />
         </main>
         <footer className="m-dock-zone">{dock}</footer>
+        {children}
       </div>
     );
   }
@@ -94,6 +91,7 @@ export default function ReplayTable({ state: played, seat, own: isOwn = false, c
       </div>
       <div className="kyoto-hud-tr">{corner}</div>
       <div className={column ? 'kyoto-col' : 'kyoto-action-dock'}>{dock}</div>
+      {children}
     </div>
   );
 }

@@ -115,7 +115,7 @@ async function run([w, h], hidden) {
   const link = await page.evaluate(() => navigator.clipboard.readText());
   check(link === `${new URL(page.url()).origin}/hand/${SHARED_ID}`, `${what}: the link is copied`);
   check(room.shared.seats[0].cards?.length === 2, `${what}: the replay holds the cards that were chosen`);
-  await press('[data-qa="share-window"] .pw-close');
+  await press('[data-qa="share-window"] [aria-label="Schließen"]');
   check(!page.errors.filter((e) => !/404/.test(e)).length, `${what}: no page errors ${page.errors[0] ?? ''}`);
 
   // Every hand can be shared later from the menu.

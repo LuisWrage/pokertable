@@ -7,23 +7,28 @@ import type { ShareHand } from '../../hooks/useRoomConnection';
 import { handUrl } from '../../hooks/useRoute';
 import type { Box } from '../../social/placeWindow';
 import { shareLink } from '../../utils/shareLink';
-import HudIcon from '../hud/HudIcon';
 import { useWindowPlace, type KeepClear } from '../social/useWindowPlace';
+import Button from '../ui/Button';
+import Field from '../ui/Field';
 import { KyotoSwitchRow } from '../ui/KyotoSwitch';
+import Window from '../ui/Window';
+import { DUR, EASE } from '../ui/motion';
 
 const HELP = {
   copied: 'Der Link ist kopiert.',
   again: 'Dein Link ist fertig. Tipp noch einmal zum Teilen.',
-  failed: 'Das hat gerade nicht geklappt. Versuch es gleich noch einmal.',
+  failed: 'Der Link kam nicht zustande. Prüfe deine Verbindung und versuch es noch einmal.',
 } as const;
 
 interface FormProps {
   hand: KeptHand;
   share: ShareHand;
+  /** The line above already says what happened: only a sentence with more in it is written here. */
+  inList?: boolean;
 }
 
 /** One finished hand: what happened, whether the own cards are in it, and the link. */
-export function ShareHandForm({ hand, share }: FormProps) {
+export function ShareHandForm({ hand, share, inList }: FormProps) {
   const [own, setOwn] = useState(false);
   const [busy, setBusy] = useState(false);
   const [help, setHelp] = useState<keyof typeof HELP | null>(null);
@@ -46,7 +51,7 @@ export function ShareHandForm({ hand, share }: FormProps) {
 
   return (
     <div className="share-hand-form">
-      <p className="share-hand-sentence" data-qa="share-sentence">{sentence}</p>
+      {(!inList || sentence !== hand.sentence) && <p className="share-hand-sentence" data-qa="share-sentence">{sentence}</p>}
       {hand.withOwnCards && (
         <KyotoSwitchRow
           checked={own}
@@ -57,15 +62,15 @@ export function ShareHandForm({ hand, share }: FormProps) {
           }}
         />
       )}
-      {byHand && link && <input className="hud-field" readOnly autoFocus aria-label="Link zur Hand" value={handUrl(link)} onFocus={(e) => e.currentTarget.select()} />}
-      <div className="share-hand-buttons">
-        <button type="button" className="kd-btn is-primary" data-qa="share-link" disabled={busy} onClick={() => void send()}>
+      {byHand && link && <Field label="Link zur Hand" readOnly autoFocus value={handUrl(link)} onChange={() => undefined} onFocus={(e) => e.currentTarget.select()} />}
+      <div className="ui-actions">
+        <Button kind="main" icon={hasShareSheet() ? 'share' : 'link'} data-qa="share-link" loading={busy} onClick={() => void send()}>
           {hasShareSheet() ? 'Link teilen' : 'Link kopieren'}
-        </button>
+        </Button>
         {link && (
-          <a className="kd-btn is-secondary" data-qa="share-watch" href={handUrl(link)} target="_blank" rel="noreferrer">
+          <Button kind="quiet" data-qa="share-watch" href={handUrl(link)} target="_blank" rel="noreferrer">
             Ansehen
-          </a>
+          </Button>
         )}
       </div>
       <p className="share-hand-help" role="status">{help ? HELP[help] : 'Beim Namen nennt der Link nur dich und deine Freunde.'}</p>
@@ -76,20 +81,11 @@ export function ShareHandForm({ hand, share }: FormProps) {
 /** Quiet button after a hand worth sharing. `below`: it stands together with the "Zeigen" menu. */
 export function ShareHandButton({ open, below, onOpen }: { open: boolean; below: boolean; onOpen: (from: HTMLElement) => void }) {
   return (
-    <motion.button
-      type="button"
-      className={`share-hand-btn${below ? ' is-below' : ''}`}
-      data-qa="share-hand"
-      data-opens-share=""
-      aria-expanded={open}
-      onClick={(e) => onOpen(e.currentTarget)}
-      initial={{ opacity: 0 }}
-      animate={{ opacity: 1 }}
-      transition={{ duration: 0.2 }}
-    >
-      <HudIcon name="share" size={18} stroke={1.6} />
-      <span>Hand teilen</span>
-    </motion.button>
+    <motion.div className={`share-hand-place${below ? ' is-below' : ''}`} initial={{ opacity: 0 }} animate={{ opacity: 1, transition: { duration: DUR.enter, ease: EASE.out } }}>
+      <Button kind="quiet" icon="share" className="share-hand-btn" data-qa="share-hand" data-opens-share="" aria-expanded={open} onClick={(e) => onOpen(e.currentTarget)}>
+        Hand teilen
+      </Button>
+    </motion.div>
   );
 }
 
@@ -101,18 +97,12 @@ interface WindowProps extends FormProps {
 
 /** Stands beside the button and never locks the table: the next hand may begin while it is open. */
 export function ShareHandWindow({ hand, share, anchor, keepClear, onClose }: WindowProps): ReactNode {
-  const panel = useRef<HTMLDivElement>(null);
+  const panel = useRef<HTMLElement>(null);
   useDialog(panel, true, onClose);
   const at = useWindowPlace(panel, anchor, keepClear, '[data-opens-share]', onClose);
   return (
-    <div ref={panel} className={`pw share-hand-window${at ? ' is-placed' : ''}`} style={at ?? undefined} role="dialog" aria-label="Hand teilen" tabIndex={-1} data-qa="share-window">
-      <header className="pw-head">
-        <h2 className="pw-name">Hand teilen</h2>
-        <button type="button" className="pw-close" aria-label="Schließen" onClick={onClose}>
-          <HudIcon name="close" size={18} stroke={1.6} />
-        </button>
-      </header>
+    <Window ref={panel} title="Hand teilen" onClose={onClose} className={`share-hand-window${at ? ' is-placed' : ''}`} style={at ?? undefined} role="dialog" tabIndex={-1} data-qa="share-window">
       <ShareHandForm hand={hand} share={share} />
-    </div>
+    </Window>
   );
 }

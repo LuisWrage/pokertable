@@ -8,7 +8,10 @@ import { useEmoteBar } from '../../cosmetics/loadoutStore';
 import { visitor } from '../../replay/ownHands';
 import type { ReplayPlayer } from '../../replay/useReplay';
 import { askServer } from '../../utils/ownServer';
-import HudIcon from '../hud/HudIcon';
+import Button from '../ui/Button';
+import Icon from '../ui/Icon';
+import IconButton from '../ui/IconButton';
+import Nav from '../ui/Nav';
 
 interface Props {
   hand: SharedHand;
@@ -17,13 +20,8 @@ interface Props {
   decision: Decision | null;
   choice: Choice | null;
   onChoose: (choice: Choice) => void;
-  /** Stands in the place of the sentence for as long as it is set. */
-  note: string | null;
   onChange: (hand: SharedHand) => void;
   onPlay: () => void;
-  asksDelete: boolean;
-  onKeep: () => void;
-  onDelete: () => void;
 }
 
 const MARKS: Record<ReplayFrame['mark'], string> = { preflop: 'Preflop', flop: 'Flop', turn: 'Turn', river: 'River', end: 'Ergebnis' };
@@ -32,7 +30,7 @@ const CHOICES: Record<Choice, string> = { fold: 'Fold', check: 'Check', call: 'C
 const SHOWN = 3;
 
 /** What happened, the way through the hand, the stickers of the friends and the way to an own game. */
-export default function ReplayDock({ hand, player, decision, choice, onChoose, note, onChange, onPlay, asksDelete, onKeep, onDelete }: Props) {
+export default function ReplayDock({ hand, player, decision, choice, onChoose, onChange, onPlay }: Props) {
   const [picks, setPicks] = useState(false);
   const bar = useEmoteBar();
   const stick = async (sticker: string) => {
@@ -41,27 +39,15 @@ export default function ReplayDock({ hand, player, decision, choice, onChoose, n
     if (answer.kind === 'ok') onChange(answer.body as SharedHand);
   };
 
-  if (asksDelete) {
-    return (
-      <div className="replay-dock">
-        <p className="replay-sentence">Hand löschen? Der Link zeigt sie dann niemandem mehr.</p>
-        <div className="kd-grid2">
-          <button type="button" className="kd-btn is-secondary" onClick={onKeep}>Behalten</button>
-          <button type="button" className="kd-btn is-alarm" data-qa="replay-delete-confirm" onClick={onDelete}>Löschen</button>
-        </div>
-      </div>
-    );
-  }
   if (player.waits && decision) {
     return (
       <div className="replay-dock" data-qa="replay-question">
-        <p className="replay-sentence" role="status">Was hättest du getan?</p>
+        <p className="replay-sentence is-question" role="status">Was hättest du getan?</p>
         <div className="replay-choices">
           {decision.options.map((o) => (
-            <button key={o} type="button" className="kd-btn is-secondary" data-qa={`choice-${o}`} onClick={() => onChoose(o)}>
+            <Button key={o} kind={o === 'fold' ? 'quiet' : 'side'} size="l" display amount={o === 'call' ? fmtInt(decision.toCall) : undefined} data-qa={`choice-${o}`} onClick={() => onChoose(o)}>
               {CHOICES[o]}
-              {o === 'call' && <span className="kd-num">{fmtInt(decision.toCall)}</span>}
-            </button>
+            </Button>
           ))}
         </div>
       </div>
@@ -76,7 +62,7 @@ export default function ReplayDock({ hand, player, decision, choice, onChoose, n
   const total = hand.stickers.reduce((sum, s) => sum + s.count, 0);
   return (
     <div className="replay-dock" data-qa="replay-dock">
-      <p className="replay-sentence" role="status">{note ?? sentence}</p>
+      <p className="replay-sentence" role="status">{sentence}</p>
       {picks ? (
         <div className="replay-picks" role="group" aria-label="Sticker wählen">
           {bar.map((s) => (
@@ -86,23 +72,23 @@ export default function ReplayDock({ hand, player, decision, choice, onChoose, n
           ))}
         </div>
       ) : (
-        <div className="replay-marks" role="group" aria-label="Springen">
-          {player.marks.map((mark) => (
-            <button key={mark} type="button" className={mark === player.mark ? 'is-active' : ''} aria-current={mark === player.mark} data-qa={`replay-${mark}`} onClick={() => player.jump(mark)}>
-              {MARKS[mark]}
-            </button>
-          ))}
-        </div>
+        <Nav
+          className="replay-marks"
+          label="Springen"
+          value={player.mark}
+          onChange={player.jump}
+          items={player.marks.map((mark) => ({ value: mark, label: MARKS[mark], qa: `replay-${mark}`, className: mark === player.mark ? 'is-active' : undefined }))}
+        />
       )}
       <div className="replay-row">
-        <button type="button" className="m-icon" data-qa="replay-toggle" aria-label={player.over ? 'Noch einmal' : player.playing ? 'Pause' : 'Weiter'} onClick={player.toggle}>
-          <HudIcon name={player.over ? 'again' : player.playing ? 'pause' : 'play'} size={24} />
+        <IconButton icon={player.over ? 'again' : player.playing ? 'pause' : 'play'} label={player.over ? 'Noch einmal' : player.playing ? 'Pause' : 'Weiter'} hint="none" data-qa="replay-toggle" onClick={player.toggle} />
+        <button type="button" className="replay-stickers ui-tool" aria-expanded={picks} data-qa="replay-stickers" aria-label={total ? `${total} Sticker, eigenen Sticker wählen` : 'Sticker dalassen'} onClick={() => setPicks((v) => !v)}>
+          {total === 0 ? <Icon name="face" /> : hand.stickers.slice(0, SHOWN).map((s) => <img key={s.id} src={stickerById(s.id)?.src} alt="" draggable={false} />)}
+          {total > 1 && <span className="num">{total}</span>}
         </button>
-        <button type="button" className={`replay-stickers${picks ? ' is-on' : ''}`} aria-expanded={picks} data-qa="replay-stickers" aria-label={total ? `${total} Sticker, eigenen Sticker wählen` : 'Sticker dalassen'} onClick={() => setPicks((v) => !v)}>
-          {total === 0 ? <HudIcon name="face" size={24} stroke={1.5} /> : hand.stickers.slice(0, SHOWN).map((s) => <img key={s.id} src={stickerById(s.id)?.src} alt="" draggable={false} />)}
-          {total > 1 && <span className="tabular-nums">{total}</span>}
-        </button>
-        <button type="button" className="kd-btn is-primary" data-qa="replay-play" onClick={onPlay}>Selbst spielen</button>
+        <Button kind="main" size="l" data-qa="replay-play" onClick={onPlay}>
+          Selbst spielen
+        </Button>
       </div>
     </div>
   );

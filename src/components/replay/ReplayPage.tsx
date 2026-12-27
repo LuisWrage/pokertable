@@ -5,6 +5,9 @@ import { knownVisitor } from '../../replay/ownHands';
 import { preloadTables, preloadTableSprites } from '../../utils/assetPreloader';
 import { askServer } from '../../utils/ownServer';
 import RoomGate from '../hud/RoomGate';
+import Button from '../ui/Button';
+import EmptyState from '../ui/EmptyState';
+import Loader from '../ui/Loader';
 import ReplayRoom from './ReplayRoom';
 
 interface Props {
@@ -35,21 +38,40 @@ export default function ReplayPage({ id, navigate }: Props) {
   if (typeof found === 'object') return <ReplayRoom hand={found} onChange={setFound} onGone={() => setFound('gone')} onPlay={() => navigate('/')} />;
   return (
     <RoomGate>
-      <div className="hud-gate" data-qa="replay-gate">
-        <p className="hud-note hud-note--lg" role="status">
-          {found === 'loading' ? 'Die Hand wird geladen …' : found === 'gone' ? 'Diese Hand gibt es nicht mehr.' : 'Die Hand lässt sich gerade nicht laden.'}
-        </p>
-        {found !== 'loading' && (
-          <div className="hud-btn-row">
-            {found === 'unreachable' && (
-              <button type="button" className="hud-btn hud-btn--call" onClick={() => { setFound('loading'); load(); }}>
-                Erneut versuchen
-              </button>
-            )}
-            <button type="button" className="hud-btn hud-btn--quiet" onClick={() => navigate('/')}>
-              Selbst spielen
-            </button>
-          </div>
+      <div className="table-gate" data-qa="replay-gate">
+        {found === 'loading' ? (
+          <Loader>Die Hand wird geladen …</Loader>
+        ) : found === 'gone' ? (
+          <EmptyState
+            mark="cards"
+            title="Diese Hand gibt es nicht mehr."
+            action={
+              <div className="ui-actions">
+                <Button kind="main" onClick={() => navigate('/')}>
+                  Selbst spielen
+                </Button>
+              </div>
+            }
+          >
+            Sie wurde gelöscht, oder dem Link fehlt ein Stück. Spiel so lange deine eigene.
+          </EmptyState>
+        ) : (
+          <EmptyState
+            mark="offline"
+            title="Die Hand lässt sich gerade nicht laden."
+            action={
+              <div className="ui-actions">
+                <Button kind="main" onClick={() => { setFound('loading'); load(); }}>
+                  Erneut versuchen
+                </Button>
+                <Button kind="quiet" onClick={() => navigate('/')}>
+                  Selbst spielen
+                </Button>
+              </div>
+            }
+          >
+            Prüfe deine Verbindung.
+          </EmptyState>
         )}
       </div>
     </RoomGate>
