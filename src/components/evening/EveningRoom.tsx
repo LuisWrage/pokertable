@@ -89,11 +89,12 @@ export default function EveningRoom({ evening: e, onChange, navigate }: Props) {
       <RoomGate>
         <div className="table-gate" data-qa="evening-dock">
           <EmptyState
+            size="page"
             mark="seat"
             title="Dieser Pokerabend ist abgesagt"
             action={
               <div className="ui-actions">
-                <Button kind="main" onClick={() => navigate('/')}>
+                <Button kind="main" size="l" onClick={() => navigate('/')}>
                   Zur Lobby
                 </Button>
               </div>

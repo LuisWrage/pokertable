@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 
-/** Flat pictures from the table, 56 high: two cards face down, a small stack of chips, a free seat, a torn line. */
+/** Flat pictures from the table, 56 high: two cards face down, a small stack of chips, an empty stool, a torn line. */
 const MARKS = {
   cards: (
     <>
@@ -31,9 +31,10 @@ const MARKS = {
   ),
   seat: (
     <>
-      <circle className="is-hollow" cx="36" cy="28" r="25" />
-      <path className="is-hollow-edge" d="M11.2 25a25 25 0 0 1 49.6 0 25 25 0 0 0-49.6 0z" />
-      <path className="is-plus" d="M36 19v18M27 28h18" />
+      <circle className="is-edge" cx="36" cy="30" r="25" />
+      <circle className="is-ivory" cx="36" cy="27" r="25" />
+      <circle className="is-hollow" cx="36" cy="27" r="19.5" />
+      <path className="is-hollow-edge" d="M16.5 27a19.5 19.5 0 0 1 39 0 19.6 17.4 0 0 0-39 0z" />
     </>
   ),
   offline: (
@@ -52,6 +53,8 @@ const LEFT: Record<keyof typeof MARKS, number> = { cards: 6, chips: 13, seat: 11
 
 interface Props {
   mark: keyof typeof MARKS;
+  /** `page`: nothing else stands on the screen. The picture is twice as large, the sentence is the title of the view. */
+  size?: 'page';
   /** What will stand here, or what went wrong. */
   title: ReactNode;
   /** How it comes to that, or what helps now. */
@@ -62,13 +65,15 @@ interface Props {
 }
 
 /** A place where nothing is yet, or where something did not work: a sign from the table, one sentence, one step. */
-export default function EmptyState({ mark, title, children, action, className }: Props) {
+export default function EmptyState({ mark, size, title, children, action, className }: Props) {
+  const page = size === 'page';
+  const Title = page ? 'h1' : 'p';
   return (
-    <div className={`${className ? `${className} ` : ''}ui-empty`}>
+    <div className={`${className ? `${className} ` : ''}ui-empty${page ? ' is-page' : ''}`}>
       <svg className="ui-empty-mark" viewBox={`${LEFT[mark]} 0 72 56`} width="72" height="56" aria-hidden="true" focusable="false">
         {MARKS[mark]}
       </svg>
-      <p className="ui-empty-title">{title}</p>
+      <Title className={page ? 'ui-title' : 'ui-empty-title'}>{title}</Title>
       {children && <p className="ui-empty-text">{children}</p>}
       {action}
     </div>

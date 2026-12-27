@@ -43,11 +43,12 @@ export default function ReplayPage({ id, navigate }: Props) {
           <Loader>Die Hand wird noch einmal ausgeteilt</Loader>
         ) : found === 'gone' ? (
           <EmptyState
+            size="page"
             mark="cards"
             title="Diese Hand gibt es nicht mehr"
             action={
               <div className="ui-actions">
-                <Button kind="main" onClick={() => navigate('/')}>
+                <Button kind="main" size="l" onClick={() => navigate('/')}>
                   Selbst spielen
                 </Button>
               </div>
@@ -57,14 +58,15 @@ export default function ReplayPage({ id, navigate }: Props) {
           </EmptyState>
         ) : (
           <EmptyState
+            size="page"
             mark="offline"
             title="Die Hand lässt sich gerade nicht laden"
             action={
               <div className="ui-actions">
-                <Button kind="main" onClick={() => { setFound('loading'); load(); }}>
+                <Button kind="main" size="l" onClick={() => { setFound('loading'); load(); }}>
                   Noch einmal
                 </Button>
-                <Button kind="quiet" onClick={() => navigate('/')}>
+                <Button kind="quiet" size="l" onClick={() => navigate('/')}>
                   Selbst spielen
                 </Button>
               </div>

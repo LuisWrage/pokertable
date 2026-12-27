@@ -1,4 +1,5 @@
 import { Component, type ErrorInfo, type ReactNode } from 'react';
+import RoomGate from '../hud/RoomGate';
 import Button from '../ui/Button';
 import EmptyState from '../ui/EmptyState';
 
@@ -24,17 +25,18 @@ export default class ErrorBoundary extends Component<Props, { failed: boolean }>
     if (!this.state.failed) return this.props.children;
     if (this.props.instead !== undefined) return this.props.instead;
     return (
-      <div className="hud-center-note">
+      <RoomGate>
         <div className="table-gate" role="alert" data-qa="error-gate">
           <EmptyState
+            size="page"
             mark="cards"
-            title="Diese Ansicht lässt sich gerade nicht zeigen."
+            title="Diese Ansicht lässt sich gerade nicht zeigen"
             action={
               <div className="ui-actions">
-                <Button kind="main" onClick={() => window.location.reload()}>
+                <Button kind="main" size="l" onClick={() => window.location.reload()}>
                   Neu laden
                 </Button>
-                <Button kind="quiet" onClick={() => window.location.assign('/')}>
+                <Button kind="quiet" size="l" onClick={() => window.location.assign('/')}>
                   Zur Lobby
                 </Button>
               </div>
@@ -43,7 +45,7 @@ export default class ErrorBoundary extends Component<Props, { failed: boolean }>
             Lade die Seite neu, dann geht es dort weiter, wo du warst.
           </EmptyState>
         </div>
-      </div>
+      </RoomGate>
     );
   }
 }

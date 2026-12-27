@@ -291,6 +291,7 @@ function Parts() {
     </>
   );
 }
+        <EmptyState size="page" mark="seat" title="Dieser Pokerabend ist abgesagt" action={<Button kind="main" size="l">Zur Lobby</Button>}>So steht es, wenn sonst nichts auf dem Bildschirm ist.</EmptyState>
 
 const COLOURS: Array<[string, string[]]> = [
   ['Boden', ['ground', 'ground-lit', 'ground-deep', 'ground-recess', 'ground-edge', 'ground-raised', 'ground-raised-hover']],
