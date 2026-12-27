@@ -175,7 +175,8 @@ export default function CompetitiveSummaryModal({ summary, position, onClose }: 
                 <Qty size="l" value={fmtInt(Math.round(frame.barRp))} unit="RP" qa="summary-total" />
               </div>
               <div className="league-way">
-                <LeagueWay rp={Math.round(frame.barRp)} />
+                {/* A new league has a bar of its own that begins at its start. */}
+                <LeagueWay key={rank.id} rp={Math.round(frame.barRp)} />
                 <p className={`league-next lc-result-next${frame.revealNext ? ' is-shown' : ''}`} aria-hidden={!frame.revealNext}>
                   {frame.revealNext && (
                     <span data-qa="summary-next">

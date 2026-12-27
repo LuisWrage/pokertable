@@ -147,6 +147,11 @@
 /* Its place lies further down: it waits at the lower edge, and the lines dissolve before they reach it. */
 .lc-own-line.is-pinned { padding: var(--space-6) 0 calc(var(--space-4) + env(safe-area-inset-bottom, 0px)); margin-top: calc(-1 * var(--space-6)); background: linear-gradient(0deg, var(--ground) 60%, transparent); }
 .lc-own-stone { padding-inline: var(--space-3); border-radius: var(--radius-stone); background: var(--ivory); }
+/* The others stand there already, the own line comes last and takes its place among them. */
+@media (prefers-reduced-motion: no-preference) {
+  .lc-own-stone { animation: own-line-in var(--dur-move) var(--ease-out) var(--dur-enter) both; }
+}
+@keyframes own-line-in { from { opacity: 0; transform: translateX(-32px); } }
 
 @container (min-width: 600px) {
   .lc-row { grid-template: 'pos face name league hands bb rp' auto / 48px 40px minmax(0, 1fr) 72px 64px 80px 56px; }
