@@ -132,7 +132,7 @@ export default function EveningRoom({ evening: e, onChange, navigate }: Props) {
             </div>
           }
         >
-          {e.mine ? 'Alle, die zugesagt haben, sehen es unter demselben Link.' : `${e.host} hatte für ${whenText(e.startMs, now)} eingeladen. In der Lobby findest du andere Tische.`}
+          {e.mine ? 'Alle, die zugesagt haben, sehen es unter demselben Link.' : `${e.host} hatte für ${whenText(e.startMs, now).replace(' Uhr', '\u00a0Uhr')} eingeladen. In der Lobby findest du andere Tische.`}
         </EmptyState>
       </ClubGate>
     );
