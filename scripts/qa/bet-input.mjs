@@ -115,6 +115,26 @@ for (const [w, h] of [[1440, 900], [852, 393]]) {
   check(`${await yellow(page)}` === 'check' || `${await yellow(page)}` === 'call', `${w}x${h} the next turn begins at Check or Call again (${await yellow(page)})`);
   await page.context().close();
 }
+
+/** Where the buttons of a turn and the switches before it stand: [left, top, right, bottom] of each. */
+const placesOf = (page, what) => page.locator(what).evaluateAll((all) => all.map((el) => { const r = el.getBoundingClientRect(); return [r.left, r.top, r.right, r.bottom].map(Math.round); }));
+for (const [w, h, touch] of [[393, 852, true], [360, 740, true], [768, 1024, true], [852, 393, true], [844, 360, true], [1024, 768, true], [1280, 720, false], [1440, 900, false]]) {
+  const { page, room } = await heroTurnScene(browser, { w, h, touch });
+  const buttons = await placesOf(page, '.act-keys .ui-btn');
+  await page.locator('[data-action="call"]').click();
+  await page.waitForSelector('[data-qa="pre-actions"]', { timeout: 6000 }).catch(() => {});
+  if (!(await page.locator('[data-qa="pre-actions"]').count())) {
+    await room.runTo(3, () => ['check', 'call']);
+    await page.waitForSelector('[data-qa="pre-actions"]', { timeout: 6000 });
+  }
+  await settle(page, 400);
+  const switches = await placesOf(page, '[data-qa="pre-actions"] button');
+  const words = await page.locator('[data-qa="pre-actions"] button').evaluateAll((all) => all.every((b) => b.scrollWidth <= b.clientWidth && b.scrollHeight <= b.clientHeight && parseFloat(getComputedStyle(b).fontSize) >= 13));
+  const near = (a, b) => a.every((v, i) => Math.abs(v - b[i]) <= 1);
+  check(switches.length === 2 && near(switches[0], buttons[0]) && near(switches[1], buttons[1]), `${w}x${h} the switches lie on Fold and Check (${JSON.stringify(switches)} on ${JSON.stringify(buttons.slice(0, 2))})`);
+  check(words, `${w}x${h} their words fit, at least 13 high`);
+  await page.context().close();
+}
 await browser.close();
 console.log(fails.length ? `\n${fails.length} FAILED` : '\nall bet input checks passed');
 process.exit(fails.length ? 1 : 0);

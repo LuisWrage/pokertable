@@ -14,9 +14,12 @@ interface Props {
 
 const CHOICES = [['checkfold', 'Check oder Fold'], ['autocheck', 'Auto-Check']] as const;
 
-/** Before the own turn, where the buttons will stand: two flat switches that only set something for later. */
+/**
+ * Before the own turn: two flat switches that only set something for later. Each stands exactly where the button will stand
+ * that does the same, "Check oder Fold" on Fold and "Auto-Check" on Check.
+ */
 export default function PreActions({ pre, onChange, allIn, dock = false, column = false }: Props) {
-  const name = dock ? 'm-dock m-dock--pre' : `kyoto-pre${column ? ' is-column' : ''}`;
+  const name = `act-pre ${dock ? 'm-dock m-dock--pre' : `kyoto-pre${column ? ' is-column' : ''}`}`;
   if (allIn) {
     return (
       <p className={`${name} act-whisper`} role="status">

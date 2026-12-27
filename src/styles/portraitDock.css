@@ -45,9 +45,11 @@ html[style*='--vv-h'] .m-dock-zone:has(.bet-amount input:focus)::before { conten
 /* Whoever only watches has no time there: the line stands above the buttons. */
 .m-dock-zone:has(.casual-watch-ways, .m-quickseat) > .m-dock-line { inset: auto 0 calc(100% + var(--space-1)); height: auto; }
 
-/* Not the hero's turn: two switches for later, at the place of the buttons */
-.m-dock--pre { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-2); }
-.m-dock.act-whisper { display: block; margin-bottom: var(--space-5); }
+/* Not the hero's turn: a third of a phone is narrow, so the words of the two switches stand in two lines. */
+@media (max-width: 639px) {
+  .m-dock--pre .ui-toggle { font-size: var(--text-13); }
+}
+.m-dock.act-whisper { margin-bottom: var(--space-5); }
 
 /* ---------- Watching: one way to a chair ---------- */
 .m-quickseat { display: grid; gap: var(--space-1); width: 100%; max-width: 340px; }

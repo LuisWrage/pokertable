@@ -74,13 +74,14 @@
   .kyoto-presets .bet-picks { flex-basis: 100%; }
 }
 
-/* ---------- Before the own turn: two flat switches where the buttons will stand ---------- */
-.kyoto-pre { position: fixed; right: var(--hud-edge-x); bottom: var(--hud-edge-bottom); z-index: var(--layer-console); display: grid; grid-auto-flow: column; grid-auto-columns: calc((var(--console-w) - 2 * var(--space-2)) / 3); gap: var(--space-2); }
-/* As high as the buttons with their edge. */
-.kyoto-pre-toggle,
-.m-pre { min-height: calc(var(--key-l) + var(--thick-main)); white-space: nowrap; }
+/* ---------- Before the own turn: two flat switches in the columns of Fold and Check / Call, Raise stays empty ----------
+   Exactly as large as the buttons that will stand there: a press at the change of the turn never meets the opposite. */
+.act-pre { display: grid; grid-auto-flow: column; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-2); }
+.act-pre .ui-toggle { min-height: calc(var(--key-l) + var(--thick-main)); padding-inline: var(--space-2); text-wrap: balance; }
+.kyoto-pre { position: fixed; right: var(--hud-edge-x); bottom: var(--hud-edge-bottom); z-index: var(--layer-console); width: min(var(--console-w), 100vw - 2 * var(--hud-edge-x)); pointer-events: none; }
+.kyoto-pre > * { pointer-events: auto; }
 .act-whisper { margin: 0; color: var(--text-soft); font-size: var(--text-15); font-weight: var(--weight-text); text-align: center; }
-.kyoto-pre.act-whisper { display: block; }
+.act-pre.act-whisper { display: block; }
 
 /* ---------- The last seconds of the own turn: half a minute more ---------- */
 .more-time { position: absolute; right: 0; bottom: calc(100% + var(--space-2)); font-variant-numeric: tabular-nums; animation: more-time var(--dur-enter) var(--ease-out) both; }

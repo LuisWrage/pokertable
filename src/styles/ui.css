@@ -317,11 +317,12 @@
   -webkit-tap-highlight-color: transparent;
   transition: background-color var(--dur-snap) var(--ease-out), color var(--dur-snap) var(--ease-out);
 }
-.ui-toggle:is(:active, [data-state='hover']) { background: var(--quiet-hover); color: var(--text); }
+/* Without an edge it would vanish into the floor if it got lighter. */
+.ui-toggle:is(:active, [data-state='hover']) { background: var(--recess); color: var(--text); }
 @media (hover: hover) {
-  .ui-toggle:hover { background: var(--quiet-hover); color: var(--text); }
+  .ui-toggle:hover { background: var(--recess); color: var(--text); }
 }
-.ui-toggle-mark { display: grid; place-items: center; width: 22px; height: 22px; border-radius: var(--radius-tag); background: var(--recess); box-shadow: inset 0 0 0 2px var(--text-off); }
+.ui-toggle-mark { flex: none; display: grid; place-items: center; width: 22px; height: 22px; border-radius: var(--radius-tag); background: var(--recess); box-shadow: inset 0 0 0 2px var(--text-off); }
 .ui-toggle[aria-pressed='true'] { color: var(--text); }
 .ui-toggle[aria-pressed='true'] .ui-toggle-mark { background: var(--mark-good); box-shadow: none; color: var(--on-mark); }
 

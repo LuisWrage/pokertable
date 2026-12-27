@@ -2,15 +2,16 @@
    the head line of a phone on its side, the corner controls. The table beside it: landscape.css. */
 
 /* ---------- The column: the same controls as the bar, below each other. Raise stands in the corner, as there. ---------- */
-.hud-room.is-column { --col-edge: calc(var(--safe-r) + var(--space-2)); --col-bottom: max(var(--space-2), var(--safe-b) - var(--space-2)); --col-inner: calc(var(--col-w) - var(--space-1)); }
+.hud-room.is-column { --col-lid: var(--key-l); --col-gap: var(--space-2); --col-edge: calc(var(--safe-r) + var(--space-2)); --col-bottom: max(var(--space-2), var(--safe-b) - var(--space-2)); --col-inner: calc(var(--col-w) - var(--space-1)); }
 .hud-room .kyoto-col,
 .hud-room .kyoto-col-reveal,
 .hud-room .kyoto-col-note,
 .hud-room .kyoto-pre.is-column { position: fixed; right: var(--col-edge); bottom: var(--col-bottom); z-index: var(--layer-console); box-sizing: border-box; width: var(--col-inner); }
-.hud-room .kyoto-col { display: grid; gap: var(--space-2); touch-action: manipulation; }
-.kyoto-col .act-keys { grid-auto-flow: row; grid-auto-columns: auto; grid-auto-rows: 1fr; }
+.hud-room .kyoto-col { display: grid; gap: var(--col-gap); touch-action: manipulation; }
+.kyoto-col .act-keys { grid-auto-flow: row; grid-auto-columns: auto; grid-auto-rows: 1fr; gap: var(--col-gap); }
+.kyoto-col .act-keys .ui-btn { --lid: var(--col-lid); }
 
-.kyoto-col-size { display: grid; gap: var(--space-2); }
+.kyoto-col-size { display: grid; gap: var(--col-gap); }
 /* Always four sizes: two rows of two. */
 .kyoto-col-size .ui-groove { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); padding: var(--space-half); }
 .kyoto-col-size .ui-cell { min-height: var(--tap); padding-inline: 0; }
@@ -19,11 +20,8 @@
 .bet-picks .bet-picks-close { display: none; }
 
 /* Phone on its side: no room for a slider above the three buttons; minus, plus and the field do its work. */
-.is-mobile-landscape .kyoto-col { --col-gap: 6px; gap: var(--col-gap); }
-.is-mobile-landscape .kyoto-col .act-keys { gap: var(--col-gap); }
-.is-mobile-landscape .kyoto-col .ui-btn { --lid: clamp(40px, 14vh - 6px, 46px); }
+.hud-room.is-mobile-landscape { --col-gap: 6px; --col-lid: clamp(40px, 14vh - 6px, 46px); }
 .is-mobile-landscape .kyoto-col .ui-btn-label { gap: 0; }
-.is-mobile-landscape .kyoto-col-size { gap: var(--col-gap); }
 .is-mobile-landscape .kyoto-col-size .ui-slider { display: none; }
 /* Too low even for that: the quick sizes swap in for the amount, in exactly the same height. */
 @media (max-height: 389px) {
@@ -34,9 +32,9 @@
   .is-mobile-landscape .bet-picks .bet-picks-close { display: inline-grid; position: absolute; right: 0; bottom: 0; }
 }
 
-/* Before the own turn: two switches below each other, where Call and Raise will stand */
-.hud-room .kyoto-pre.is-column { grid-auto-flow: row; grid-auto-columns: auto; }
-.is-mobile-landscape .kyoto-pre-toggle { gap: var(--space-2); min-height: var(--key-l); padding-inline: var(--space-2); }
+/* Before the own turn: two switches below each other, where Fold and Check / Call will stand */
+.hud-room .kyoto-pre.is-column { grid-auto-flow: row; grid-template: repeat(3, calc(var(--col-lid) + var(--thick-main))) / minmax(0, 1fr); gap: var(--col-gap); }
+.hud-room .kyoto-pre.is-column .ui-toggle { min-height: 0; }
 
 /* Beside the column: above it stand the tools of the corner. */
 .is-mobile-landscape .kyoto-col .more-time { right: calc(100% + var(--space-3)); bottom: 0; }
