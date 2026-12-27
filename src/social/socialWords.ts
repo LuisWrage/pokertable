@@ -53,6 +53,9 @@ export const PRESENCE: Record<Presence, string> = { online: 'Online', table: 'Sp
 export const stateWord = ({ presence, plays, busy }: Friend): string =>
   presence !== 'table' ? (busy ? 'Hat gerade keine Zeit' : PRESENCE[presence]) : plays === 'ranked' ? 'Spielt Competitive' : PRESENCE.table;
 
+/** The green point: online with a free moment, or at a table. The word beside it is `stateWord`. */
+export const isHere = ({ presence, busy }: Friend): boolean => presence === 'table' || (presence === 'online' && !busy);
+
 /** "Mina", "Mina und Jo", "Mina, Jo und Li". */
 export function listNames(names: readonly string[]): string {
   return names.length < 2 ? names[0] ?? '' : `${names.slice(0, -1).join(', ')} und ${names.at(-1)}`;

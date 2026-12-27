@@ -3,7 +3,7 @@ import { useDialog } from '../../hooks/useDialog';
 import { social, useSocial } from '../../social/socialStore';
 import type { Friend } from '../../../shared/social/types';
 import type { Box } from '../../social/placeWindow';
-import { PRESENCE, sortFriends } from '../../social/socialWords';
+import { isHere, sortFriends, stateWord } from '../../social/socialWords';
 import { rimOf } from '../../../shared/challenges/keepsakes';
 import { stoolSrc } from '../../../shared/cosmetics/loadout';
 import Avatar from '../ui/Avatar';
@@ -30,7 +30,7 @@ function FriendLine({ friend: f, table }: { friend: Friend; table: string }) {
   const asked = f.inParty && party?.members.some((m) => m.name === f.name && m.asked);
   return (
     <li className="ui-row">
-      <Avatar name={f.name} rim={f.league ? stoolSrc(rimOf(f.league)) : undefined} here={f.presence !== 'offline'} />
+      <Avatar name={f.name} rim={f.league ? stoolSrc(rimOf(f.league)) : undefined} here={isHere(f)} />
       <span className="ui-row-text">
         <span className="ui-row-name">{f.name}</span>
         {problem ? (
@@ -38,7 +38,7 @@ function FriendLine({ friend: f, table }: { friend: Friend; table: string }) {
             {problem}
           </span>
         ) : (
-          <span className={`friend-note presence is-${f.busy ? 'busy' : f.presence}`}>{f.busy ? 'Hat gerade keine Zeit' : PRESENCE[f.presence]}</span>
+          <span className={`friend-note presence is-${f.busy ? 'busy' : f.presence}`}>{stateWord(f)}</span>
         )}
       </span>
       {f.inParty ? (

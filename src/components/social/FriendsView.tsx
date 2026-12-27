@@ -5,14 +5,14 @@ import { watchFriend } from '../../hooks/useSocialLink';
 import type { OpenPlayer } from '../../social/openPlayer';
 import { social, useSocial, type Social, type SocialProblem } from '../../social/socialStore';
 import type { Friend, FriendRequest, PartyInvite, PlayerRef } from '../../../shared/social/types';
-import { inviteText, sortFriends, stateWord } from '../../social/socialWords';
+import { inviteText, isHere, sortFriends, stateWord } from '../../social/socialWords';
 import { rimOf } from '../../../shared/challenges/keepsakes';
 import { stoolSrc } from '../../../shared/cosmetics/loadout';
 import { fmtInt } from '../../../shared/utils/format';
 import Avatar from '../ui/Avatar';
 import Button from '../ui/Button';
 import EmptyState from '../ui/EmptyState';
-import { SkeletonRows } from '../ui/Skeleton';
+import Skeleton from '../ui/Skeleton';
 import Tag from '../ui/Tag';
 import { useAsk } from './FriendActions';
 import PartyPanel from './PartyPanel';
@@ -69,10 +69,10 @@ function FriendRow({ friend: f, state, navigate, onOpen }: { friend: Friend; sta
   const asked = f.inParty && state.party?.members.some((m) => m.name === f.name && m.asked);
   const free = f.presence !== 'table' && !f.busy && !f.inParty;
   return (
-    <Row id={f.id} name={f.name} rp={f.rp} league={f.league} sub={<span className={`presence is-${f.busy ? 'busy' : f.presence}`}>{stateWord(f)}</span>} here={f.presence !== 'offline'} onOpen={onOpen}>
+    <Row id={f.id} name={f.name} rp={f.rp} league={f.league} sub={<span className={`presence is-${f.busy ? 'busy' : f.presence}`}>{stateWord(f)}</span>} here={isHere(f)} onOpen={onOpen}>
       {(ask, busy) =>
         f.plays ? (
-          <Button size="s" icon="eye" data-qa="row-watch" disabled={busy} onClick={() => ask(() => watchFriend(f.id, navigate))}>
+          <Button kind="friend" size="s" icon="eye" data-qa="row-watch" disabled={busy} onClick={() => ask(() => watchFriend(f.id, navigate))}>
             Zuschauen
           </Button>
         ) : f.inParty ? (
@@ -135,9 +135,34 @@ function InviteRow({ invite, navigate }: { invite: PartyInvite; navigate: Naviga
 function Group({ title, children }: { title: string; children: ReactNode }) {
   return (
     <section className="friends-group" aria-label={title}>
-      <h3 className="ui-subheading">{title}</h3>
+      <h3 className="ui-heading">{title}</h3>
       <ul>{children}</ul>
     </section>
+  );
+}
+
+/** The list while it is on its way: the same group, the same lines, the same buttons. */
+function Waiting() {
+  return (
+    <div className="friends-group" role="status" aria-label="Freunde werden geladen">
+      <p className="ui-heading">
+        <Skeleton w="132px" />
+      </p>
+      <ul aria-hidden="true">
+        {[42, 30, 48, 36, 40].map((name) => (
+          <li key={name} className="ui-row friend-row">
+            <Skeleton shape="round" />
+            <span className="ui-row-text">
+              <Skeleton w={`${name}%`} />
+              <Skeleton w={`${name + 18}%`} />
+            </span>
+            <span className="friend-do">
+              <Skeleton shape="key" w="96px" />
+            </span>
+          </li>
+        ))}
+      </ul>
+    </div>
   );
 }
 
@@ -154,25 +179,19 @@ export default function FriendsView({ navigate, onOpenPlayer, onRanking }: Props
     <section className="lc-sheet friends" data-qa="friends" aria-label="Freunde" aria-busy={!ready}>
       <header className="lc-sheet-head friends-head">
         <h2 className="lc-sheet-title">Freunde</h2>
-        {friends.length > 0 && (
-          <p className="lc-sheet-sub num">
-            {around} von {friends.length} online
-          </p>
-        )}
+        <p className="lc-sheet-sub num">
+          {!ready ? <Skeleton w="104px" /> : friends.length > 0 ? `${around} von ${friends.length} online` : 'Noch niemand auf deiner Liste'}
+        </p>
         <Button kind="text" icon="person" className="friends-numbers" data-qa="my-numbers" data-opens-player="" onClick={(e) => open('me', 'me', 'Du', e.currentTarget)}>
           Meine Zahlen
         </Button>
       </header>
-      <div className={`friends-body${friends.length > 0 || party ? ' has-party' : ''}`}>
+      <div className="friends-body">
         <div className="friends-list">
-          {!ready && (
-            <div role="status" aria-label="Freunde werden geladen">
-              <SkeletonRows rows={5} action />
-            </div>
-          )}
+          {!ready && <Waiting />}
           {alone && (
             <EmptyState
-              mark="seat"
+              mark="cards"
               title="Hier stehen bald deine Freunde"
               action={
                 <Button kind="main" onClick={onRanking}>
@@ -208,7 +227,7 @@ export default function FriendsView({ navigate, onOpenPlayer, onRanking }: Props
             </Group>
           )}
         </div>
-        {(friends.length > 0 || party) && <PartyPanel party={party} navigate={navigate} />}
+        <PartyPanel party={party} navigate={navigate} />
       </div>
     </section>
   );

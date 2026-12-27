@@ -112,7 +112,7 @@ export default function FriendActions({ who, name, known, own, refused, guest, l
     buttons = (
       <>
         {watchable && (
-          <Button icon="eye" data-qa="friend-watch" disabled={busy} onClick={() => void run(() => watchFriend(id, lobby.navigate)).then(close)}>
+          <Button kind="friend" icon="eye" data-qa="friend-watch" disabled={busy} onClick={() => void run(() => watchFriend(id, lobby.navigate)).then(close)}>
             Zuschauen
           </Button>
         )}

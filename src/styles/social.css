@@ -10,29 +10,33 @@
 .player-name:focus-visible { outline: none; }
 .player-name:focus-visible::after { outline: 3px solid var(--focus); outline-offset: -3px; }
 
-/* ---------- Friends: the list, and the party beside it (phone: a party that has begun first, an empty one below) ---------- */
+/* ---------- Friends: the list, and the party beside it (phone: a party that has begun first, an empty table below) ---------- */
 .friends-head { grid-template: 'title numbers' auto 'sub numbers' auto / minmax(0, 1fr) auto; }
 .friends-head .lc-sheet-title { grid-area: title; }
 .friends-head .lc-sheet-sub { grid-area: sub; }
+/* A line of text that is still on its way keeps the height of the line. */
+.friends :is(.lc-sheet-sub, .ui-heading):has(> .ui-ghost) { display: grid; align-content: center; height: 1lh; }
 .friends-numbers { grid-area: numbers; align-self: center; }
 .friends-body { display: flex; flex-direction: column; gap: var(--space-8); }
 .friends-list { display: grid; align-content: start; gap: var(--space-8); min-width: 0; container-type: inline-size; }
 .friends-group { display: grid; gap: var(--space-3); }
 .friends-group ul { display: grid; gap: var(--space-2); margin: 0; padding: 0; list-style: none; }
 .party.is-on { order: -1; }
-@media (min-width: 1024px), (max-height: 520px) {
-  .friends-body.has-party { display: grid; grid-template-columns: minmax(0, 1fr) minmax(280px, 340px); align-items: start; gap: calc(2 * var(--space-8)); }
+@media (min-width: 640px) {
+  .friends-body { display: grid; grid-template-columns: minmax(0, 1fr) 288px; align-items: start; gap: var(--space-8); }
   .party.is-on { order: 0; }
 }
-@media (max-height: 520px) {
-  .friends-body.has-party { gap: var(--space-8); }
+@media (min-width: 1024px) {
+  .friends-body { grid-template-columns: minmax(0, 1fr) 372px; gap: calc(2 * var(--space-8)); }
 }
 
 .friend-row { position: relative; }
+.friend-row > .ui-row-text:has(> .ui-ghost) { gap: var(--space-2); }
 /* Somebody waits for an answer: the line is handed over on ivory. */
 .friend-row.is-asking { flex-wrap: wrap; padding: var(--space-3); border-radius: var(--radius-key); background: var(--ivory); }
-.friend-note { display: flex; flex-wrap: wrap; gap: 0 var(--space-2); color: var(--text-soft); font-size: var(--text-13); line-height: var(--leading-text); }
-.friend-note.is-problem { color: var(--mark-bad); font-weight: var(--weight-strong); }
+/* One line: a league that finds no room beside the state leaves as a whole. The rim around the letter still shows it. */
+.friend-note { display: flex; flex-wrap: wrap; gap: 0 var(--space-2); max-height: calc(var(--text-13) * var(--leading-text)); overflow: hidden; color: var(--text-soft); font-size: var(--text-13); line-height: var(--leading-text); }
+.friend-note.is-problem { max-height: none; color: var(--mark-bad); font-weight: var(--weight-strong); }
 .presence.is-online { color: var(--mark-good); font-weight: var(--weight-strong); }
 .presence:is(.is-table, .is-busy) { color: var(--text); font-weight: var(--weight-strong); }
 /* Above the line, which is a button as a whole. */
@@ -45,30 +49,25 @@
   .is-asking .friend-do > .ui-btn { flex: 1 1 0; }
 }
 
-/* ---------- Party: who comes along sits at a table of the club ---------- */
-.party { display: grid; gap: var(--space-5); width: 100%; min-width: 0; max-width: 420px; }
-.party-table { --chair: 64px; display: grid; grid-template: auto var(--chair) var(--space-8) var(--chair) auto / repeat(3, minmax(0, 1fr)); justify-items: center; row-gap: 0; width: 100%; max-width: 400px; margin: 0 auto; padding: 0; list-style: none; }
-/* The table: blue cloth in a rail of maple, below the middle of the chairs */
-.party-table::before { content: ''; grid-area: 2 / 1 / 5 / -1; justify-self: stretch; margin: calc(var(--chair) / 2) calc(100% / 6 - var(--space-6)); border: var(--space-2) solid var(--ivory-sand); border-radius: var(--radius-round); background: var(--cloth); box-shadow: var(--shadow-table); }
-.party-seat { display: contents; }
-.party-chair { position: relative; display: block; width: var(--chair); height: var(--chair); }
-.party-chair .ui-avatar { --d: var(--chair); }
-.party-seat.is-asked .ui-avatar { background: var(--mist-dim); box-shadow: none; }
-.party-who { display: grid; justify-items: center; min-width: 0; max-width: 100%; padding: var(--space-2) var(--space-1); font-size: var(--text-13); line-height: var(--leading-title); }
+/* ---------- Party: who comes along sits at the table of the club ---------- */
+.party { display: grid; gap: var(--space-5); width: 100%; min-width: 0; max-width: 420px; container-type: inline-size; }
+/* A share of the panel: the rest is for the seats that stand over the edge, and for the names above and below them. */
+.party-table { --table: min(88cqw, 340px); --seat: calc(var(--table) * 0.17); position: relative; width: var(--table); height: calc(var(--table) * 0.48125); margin: calc(var(--seat) * 0.6 + var(--space-8)) auto calc(var(--seat) * 0.6 + var(--space-6)); }
+.party-cloth { display: block; width: 100%; height: 100%; filter: drop-shadow(var(--shadow-table)); }
+.party-table ul { margin: 0; padding: 0; list-style: none; }
+.party-seat { position: absolute; left: calc(var(--x) * 1%); top: calc(var(--y) * 1%); width: var(--seat); height: var(--seat); translate: -50% -50%; border-radius: 50%; }
+.party-seat > .ui-avatar { --d: var(--seat); }
+.party-seat:not(.seat-empty) { box-shadow: var(--shadow-table); }
+/* No answer yet: the seat stands in the shade. */
+.party-seat.is-asked > .ui-avatar { opacity: 0.55; }
+.party-seat.is-asked { background: var(--ground-deep); }
+.party-who { position: absolute; left: 50%; display: grid; justify-items: center; width: 100px; translate: -50% 0; font-size: var(--text-13); line-height: var(--leading-title); }
+.is-above > .party-who { bottom: calc(100% + var(--space-1)); }
+.is-below > .party-who { top: calc(100% + var(--space-1)); }
 .party-name { max-width: 100%; overflow: hidden; font-weight: var(--weight-key); text-overflow: ellipsis; white-space: nowrap; }
-.party-wait { color: var(--text-soft); font-size: var(--text-11); }
-.is-above-0 > * { grid-column: 1; }
-.is-above-1 > * { grid-column: 2; }
-.is-above-2 > * { grid-column: 3; }
-.is-below-0 > * { grid-column: 1; }
-.is-below-1 > * { grid-column: 2; }
-.is-below-2 > * { grid-column: 3; }
-.party-seat:is(.is-above-0, .is-above-1, .is-above-2) > .party-chair { grid-row: 2; }
-.party-seat:is(.is-above-0, .is-above-1, .is-above-2) > .party-who { grid-row: 1; align-self: end; }
-.party-seat:is(.is-below-0, .is-below-1, .is-below-2) > .party-chair { grid-row: 4; }
-.party-seat:is(.is-below-0, .is-below-1, .is-below-2) > .party-who { grid-row: 5; }
-/* 24 to look at on the edge of the chair, 44 to hit */
-.party-drop.ui-tool { position: absolute; top: calc(-1 * var(--space-3)); right: calc(-1 * var(--space-4)); background: none; }
+.party-wait { color: var(--text-soft); }
+/* 24 to look at on the edge of the seat, 44 to hit */
+.party-drop.ui-tool { position: absolute; left: 98%; top: 22%; translate: -50% -50%; background: none; }
 .party-drop .ui-icon { box-sizing: content-box; padding: var(--space-1); border-radius: 50%; background: var(--ground-edge); }
 .party-actions { display: grid; justify-items: center; gap: var(--space-3); }
 
