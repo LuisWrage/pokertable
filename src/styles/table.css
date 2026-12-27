@@ -57,7 +57,7 @@
 .kyoto-stage .kyoto-z-puck { z-index: 18; }
 .kyoto-stage .kyoto-z-cards,
 .kyoto-stage .kyoto-z-staged { z-index: 19; }
-.kyoto-stage .kyoto-z-stool:has(.kyoto-seat.is-active) { z-index: 20; }
+.kyoto-stage .kyoto-z-stool:not(.kyoto-hero-anchor):has(.kyoto-seat.is-active) { z-index: 20; }
 .kyoto-stage .kyoto-z-plaque { z-index: 23; }
 .kyoto-stage .kyoto-z-shown,
 .kyoto-stage .kyoto-z-hero-cards { z-index: 28; }
