@@ -19,6 +19,7 @@ import ReplayTable from '../replay/ReplayTable';
 import Button from '../ui/Button';
 import Dialog from '../ui/Dialog';
 import EmptyState from '../ui/EmptyState';
+import DateField from '../ui/DateField';
 import Field from '../ui/Field';
 import IconButton from '../ui/IconButton';
 import type { Tone } from '../ui/Note';
@@ -141,7 +142,7 @@ export default function EveningRoom({ evening: e, onChange, navigate }: Props) {
     };
     dock = (
       <form className="evening-move" onSubmit={submit}>
-        <Field label="Neuer Termin" type="datetime-local" required autoFocus value={start} min={toLocalInput(now)} max={toLocalInput(now + PLAN_AHEAD_MS)} onChange={setStart} />
+        <DateField label="Neuer Termin" required autoFocus value={start} min={toLocalInput(now)} max={toLocalInput(now + PLAN_AHEAD_MS)} onChange={(value) => setStart(value || start)} />
         <div className="replay-choices">
           <Button kind="quiet" size="l" onClick={() => setStep('answer')}>Zurück</Button>
           <Button kind="main" size="l" type="submit" data-qa="evening-move-save" loading={busy === 'move'}>Verschieben</Button>
@@ -226,7 +227,7 @@ export default function EveningRoom({ evening: e, onChange, navigate }: Props) {
         </div>
       }
       corner={<IconButton icon="close" label="Zur Lobby" hint="left" onClick={() => navigate('/')} />}
-      dock={<div className={`replay-dock evening-dock${asksName && !account ? ' asks-name' : ''}`} data-qa="evening-dock">{dock}</div>}
+      dock={<div className={`replay-dock evening-dock${asksName && !account ? ' asks-name' : e.mine ? ' is-host' : ''}`} data-qa="evening-dock">{dock}</div>}
     >
       <div className="hud-top-center ui-toasts" aria-live="polite">
         <AnimatePresence>

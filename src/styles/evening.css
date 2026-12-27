@@ -61,6 +61,7 @@
    A laid table: everybody sits at the wood, the invitation stands on the cloth, the answer below the table. */
 /* Who comes, the answer and what stands below it take the same room before and after: nothing moves but who sits down. */
 .m-room.is-laid { --m-dock-h: 152px; }
+.m-room.is-laid:has(.is-host) { --m-dock-h: 186px; }
 .m-room.is-laid:has(.asks-name) { --m-dock-h: 248px; }
 /* Nobody holds cards: the table takes the room that a hand leaves below it for the own cards and the own stool. */
 .is-laid .m-table-zone { container-type: size; }
@@ -85,7 +86,7 @@
 .hud-room .evening-day { font-size: max(var(--text-11), min(var(--text-20), 1.7cqw)); }
 .hud-room .evening-clock { font-size: min(var(--text-40), 4cqw); }
 .hud-room .evening-blinds { font-size: max(var(--text-11), min(var(--text-13), 1.5cqw)); }
-@container (max-width: 760px) {
+@container (max-width: 1000px) {
   .hud-room .evening-blinds { display: none; }
 }
 
@@ -120,6 +121,9 @@
 .kyoto-col .evening-line { font-size: var(--text-15); }
 .kyoto-col .evening-dock .ui-btn.is-l { --lid: var(--col-lid); }
 .kyoto-col .replay-choices > .is-main { order: -1; }
+/* The day and the hour fit in one line without the sign. */
+.kyoto-col .ui-date-words { padding-inline: var(--space-1); font-size: var(--text-15); font-stretch: var(--narrow); text-align: center; }
+.kyoto-col .ui-date > .ui-icon { display: none; }
 .kyoto-col .evening-more { gap: 0 var(--space-2); }
 .kyoto-col .evening-more > :nth-child(-n + 2) { grid-column: 1 / -1; }
 
