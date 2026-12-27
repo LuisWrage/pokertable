@@ -45,7 +45,7 @@ const complete = {
 };
 
 describe('both workflows', () => {
-  for (const file of ['ios.yml', 'ios-testflight.yml']) {
+  for (const file of ['ios.yml', 'ios-testflight.yml', 'ios-datei.yml']) {
     it(`${file} uses other people's actions only at an exact commit, and never for a foreign pull request`, () => {
       const { all } = workflow(file);
       const used = [...all.matchAll(/uses: (\S+)/g)].map((m) => m[1]);
@@ -63,7 +63,7 @@ describe('both workflows', () => {
       // Only runners that cost nothing for a public repository.
       const runners = [...all.matchAll(/^ {4}runs-on: (.+)$/gm)].map((m) => m[1]);
       expect(runners.some((runner) => runner.includes('macos-26'))).toBe(true);
-      for (const runner of runners) expect(['ubuntu-latest', 'macos-26', "${{ inputs.mac || 'macos-26' }}"]).toContain(runner);
+      for (const runner of runners) expect(['ubuntu-latest', 'macos-26', "${{ inputs.mac || 'macos-26' }}", "${{ inputs.mac || 'macos-26-intel' }}"]).toContain(runner);
       expect(all).not.toMatch(/options:(?!.*\[macos-26, macos-26-intel\])|^[^#]*(?:-large|-xlarge)/m);
       for (const job of all.split(/^ {4}runs-on: /m).slice(1)) expect(job).toMatch(/^ {4}timeout-minutes: \d+$/m);
     });
@@ -102,6 +102,24 @@ describe('the check on every push', () => {
     expect(uploads).toHaveLength(1);
     expect(uploads[0]).toMatch(/path: \$\{\{ runner\.temp \}\}\/ios-work\/report\n/);
     expect(uploads[0]).toContain('retention-days: 7');
+  });
+});
+
+describe('the app as a file for the own iPhone', () => {
+  const { all, block, steps } = workflow('ios-datei.yml');
+
+  it('has no secrets, may only read and hands out one unsigned file for a few days', () => {
+    expect(all).not.toMatch(/secrets\.|secrets\[|environment:|toJSON\(/);
+    expect(block('permissions:').trim().split('\n').map((l) => l.trim())).toEqual(['permissions:', 'contents: read']);
+    const uploads = steps('file').filter((step) => step.includes('actions/upload-artifact@'));
+    expect(uploads).toHaveLength(1);
+    expect(uploads[0]).toMatch(/path: \$\{\{ runner\.temp \}\}\/ios-work\/file\/PokerClub\.ipa\n/);
+    expect(uploads[0]).toContain('retention-days: 7');
+  });
+
+  it('is no test run in the eyes of the gate to TestFlight', () => {
+    expect(all).toMatch(/^name: App-Datei$/m);
+    expect(fs.readFileSync(path.join(ROOT, 'scripts/ios/gate.mjs'), 'utf8')).not.toContain('ios-datei');
   });
 });
 
