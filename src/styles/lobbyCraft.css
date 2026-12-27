@@ -31,6 +31,7 @@
   container: lobby-table / inline-size;
 }
 .lc-table-img { position: absolute; inset: 0; display: block; width: 100%; height: 100%; filter: drop-shadow(var(--shadow-table)); }
+.lc-table-img.is-next { opacity: 0; filter: none; }
 
 /* Set like the pot at the table: a small word, a large number */
 .lc-signet {
@@ -54,17 +55,11 @@
 @keyframes lc-signet-in { from { opacity: 0; } }
 
 /* Free stools look as they do at the table (.seat-empty, seats.css). One that joins or leaves fades, the others walk
-   around the table. */
-.lc-stool {
-  position: absolute;
-  left: 0;
-  top: 0;
-  width: var(--seat-d);
-  height: var(--seat-d);
-  transform: translate(calc(var(--x, 50) * 1cqw - 50%), calc(var(--y, 50) * 0.48125cqw - 50%));
-  transition: transform var(--dur-move) var(--ease-glide), opacity var(--dur-enter) var(--ease-out);
-}
-.lc-stool.is-away { opacity: 0; }
+   along the rail. .lc-seat is as large as the table, so a place is a share of it: when the table grows or shrinks, the
+   stools stay on it. */
+.lc-seat { position: absolute; inset: 0; transform: translate(calc(var(--x) * 1%), calc(var(--y) * 1%)); transition: transform var(--dur-move) var(--ease-glide); }
+.lc-stool { position: absolute; left: 0; top: 0; width: var(--seat-d); height: var(--seat-d); translate: -50% -50%; animation: lc-signet-in var(--dur-enter) var(--ease-out); }
+.lc-stool.is-away { opacity: 0; transition: opacity var(--dur-leave) var(--ease-in); }
 /* The own place: the disc of the table with the own name and what one sits down with. On a small table the letter. */
 .lc-stool.is-own { border-radius: 50%; box-shadow: var(--shadow-table); }
 .lc-stool-img { position: absolute; inset: 0; display: block; width: 100%; height: 100%; }
@@ -126,8 +121,8 @@
 
 /* Less motion: seats, cards and table are simply in their place. */
 @media (prefers-reduced-motion: reduce) {
-  .lc-plane,
-  .lc-stool { transition: opacity var(--dur-calm) var(--ease-out); }
+  .lc-plane { transition: opacity var(--dur-calm) var(--ease-out); }
+  .lc-seat { transition: none; }
   .lc-card,
   .lc-card-flip { transition: none; }
 }

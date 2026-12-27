@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState, type CSSProperties } from 'react';
 import type { PlannedEvening } from '../../../shared/evening/types';
 import type { WeekHand } from '../../../shared/replay/sharedHand';
 import type { AccountStatus } from '../../account/accountSync';
@@ -26,6 +26,10 @@ export interface TodayProps {
 
 /** So long (ms) the list waits for the friends, whose line may be blocked while everything else answers. */
 const FRIENDS_PATIENCE_MS = 1500;
+/** The sentence of an empty list is as high as so many of its lines. */
+const EMPTY_LINES = 1.2;
+/** So many lines the list had when it was last seen: whoever comes back waits in front of as many. */
+let linesLastTime = 2;
 
 /**
  * "Heute": a reason to sit down, a line and a button each. How many lines there is room for is up to the stylesheet.
@@ -79,6 +83,11 @@ export default function TodayList({ status, progress, onView, onNumbers, navigat
     () => todayRows({ table, friends, progress, guest: status === 'guest', hand, weekSeen: isWeekSeen(Date.now()), evening, now: Date.now() }),
     [table, friends, progress, status, hand, evening],
   );
+  const [expected] = useState(linesLastTime);
+  const lines = waiting ? expected : rows.length || EMPTY_LINES;
+  useEffect(() => {
+    if (!waiting) linesLastTime = lines;
+  }, [waiting, lines]);
   const follow = (goal: TodayRow['goal'], from: HTMLElement) => {
     if (goal === 'numbers') onNumbers(from);
     else if ('view' in goal) onView(goal.view);
@@ -87,12 +96,12 @@ export default function TodayList({ status, progress, onView, onNumbers, navigat
     else navigate(goal.path);
   };
   return (
-    <div className="lc-today" data-qa="today" aria-busy={waiting}>
+    <div className="lc-today" data-qa="today" aria-busy={waiting} style={{ '--rows': lines } as CSSProperties}>
+      <h2 className="ui-heading">Heute</h2>
       <div className="lc-today-page" key={waiting ? 'waiting' : 'known'}>
-        <h2 className="ui-heading">Heute</h2>
         {waiting ? (
           <ul>
-            {['68%', '52%'].map((w) => (
+            {['68%', '52%', '60%'].slice(0, Math.floor(expected)).map((w) => (
               <li className="lc-today-row" key={w}>
                 <span className="lc-today-text"><Skeleton w={w} /></span>
                 <Skeleton shape="key" w="96px" h="var(--key-s)" />

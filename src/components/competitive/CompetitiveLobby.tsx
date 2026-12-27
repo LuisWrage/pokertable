@@ -78,7 +78,7 @@ export function tierLockReason(tier: CompetitiveTier, rp: number, bankroll: numb
 export default function CompetitiveLobby({ navigate, active, profile, position, name, onNeedName, onView, onPreview, leftTable }: Props) {
   const [selected, setSelected] = useState<TierId | null>(null);
   const [hovered, setHovered] = useState<TierId | null>(null);
-  const [buyIn, setBuyIn] = useState(0);
+  const [wanted, setWanted] = useState(0);
   const [refusal, setRefusal] = useState(readRefusal);
   const now = useNowUntil(active ? lastProfileDeadline(profile) : 0);
 
@@ -97,13 +97,11 @@ export default function CompetitiveLobby({ navigate, active, profile, position, 
   // New chips are offered only where nothing else is in the way.
   const refill = useChipRefill(tier, profile, active && blocked === 'bankroll' && !locked && !leftTable, now);
 
-  // Keep the chosen buy-in inside the live range (ratholing floor can expire, bankroll can change).
+  // The chosen buy-in inside the live range (ratholing floor can expire, bankroll can change), first the middle of it.
   // A tier that is only previewed (locked) leaves the chosen buy-in alone.
-  useEffect(() => {
-    if (effMax < effMin) return;
-    const middle = tier.minBuyIn + (tier.maxBuyIn - tier.minBuyIn) / 2;
-    setBuyIn((b) => Math.min(effMax, Math.max(effMin, b || middle)));
-  }, [tier, effMin, effMax]);
+  const middle = tier.minBuyIn + (tier.maxBuyIn - tier.minBuyIn) / 2;
+  const buyIn = effMax < effMin ? wanted : Math.min(effMax, Math.max(effMin, wanted || middle));
+  useEffect(() => setWanted(buyIn), [buyIn]);
 
   // The table previews the hovered tier, otherwise the chosen one; its own buy-in only for the chosen, open tier.
   const shownTier = (hovered ? COMPETITIVE_TIERS.find((t) => t.id === hovered) : null) ?? tier;
@@ -190,9 +188,7 @@ export default function CompetitiveLobby({ navigate, active, profile, position, 
 
   const rangeMin = blocked ? tier.minBuyIn : effMin;
   const rangeMax = blocked ? tier.maxBuyIn : effMax;
-  const middle = tier.minBuyIn + (tier.maxBuyIn - tier.minBuyIn) / 2;
-  // First paint (before the range effect ran) already stands on the middle of the range, never on 0.
-  const shownValue = blocked ? middle : Math.min(rangeMax, Math.max(rangeMin, buyIn || middle));
+  const shownValue = blocked ? middle : buyIn;
 
   /** What this buy-in brings when it is doubled, and takes when it is lost. */
   const rpFor = (net: number) => Math.abs(calculateSessionRpDelta(net, tier.bigBlind, rates));
@@ -329,7 +325,7 @@ export default function CompetitiveLobby({ navigate, active, profile, position, 
               <span className="ui-field-label">Dein Buy-In</span>
               <Qty className="lc-buyin-value" size="l" value={fmtInt(shownValue)} unit="Chips" qa="buyin-value" />
             </p>
-            <BuyInScale min={rangeMin} max={rangeMax} step={tier.bigBlind} value={shownValue} onChange={setBuyIn} disabled={!searchable || !!blocked || waiting} />
+            <BuyInScale min={rangeMin} max={rangeMax} step={tier.bigBlind} value={shownValue} onChange={setWanted} disabled={!searchable || !!blocked || waiting} />
           </div>
         )}
 

@@ -34,6 +34,7 @@ import {
   DEFAULT_CASUAL_PREVIEW,
   DEFAULT_COMPETITIVE_PREVIEW,
   stageSceneFor,
+  reseat,
   stoolSlots,
 } from '../src/components/lobby/stageScene';
 import { NAME_KEY } from '../src/room/roomSession';
@@ -238,6 +239,25 @@ describe('the table reacts to tier and buy-in', () => {
     expect(low.html).toContain('/assets/chips/clay-100.webp');
     expect(low.html).toContain('/assets/cards/4color/AS.svg');
     expect(low.html).toContain('/assets/cards/classic/KD.svg');
+  });
+
+  it('when the number of seats changes everybody walks to the nearest place and the own one stays', () => {
+    for (const from of [2, 4, 6, 8, 9]) for (const to of [2, 4, 6, 8, 9]) {
+      const before = reseat(null, stoolSlots(from));
+      const { stools, gone, next } = reseat(before, stoolSlots(to));
+      const stayed = before.stools.filter((s) => stools.some((t) => t.id === s.id));
+      expect(stools.map(({ x, y }) => ({ x, y }))).toEqual(stoolSlots(to));
+      expect(new Set(stools.map((s) => s.id)).size).toBe(to);
+      expect(stools[0].id).toBe(0);
+      expect(stayed).toHaveLength(Math.min(from, to));
+      expect(gone).toHaveLength(Math.max(0, from - to));
+      expect(next).toBe(from + Math.max(0, to - from));
+      // Nobody crosses the cloth: the longest way is a piece of the rail.
+      for (const s of stayed) {
+        const at = stools.find((t) => t.id === s.id)!;
+        expect(Math.hypot(at.x - s.x, (at.y - s.y) / 2)).toBeLessThan(33);
+      }
+    }
   });
 
   it('stools start at the player place bottom centre and stay around the oval', () => {

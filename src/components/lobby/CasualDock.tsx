@@ -122,7 +122,7 @@ export default function CasualDock({ navigate, active, name, onName, onPreview, 
 
   if (step === 'start') {
     return (
-      <section className="lc-dock lc-dock--casual lc-dock--start" data-qa="casual-lobby" aria-label="Casual">
+      <section key="start" className="lc-dock lc-dock--casual lc-dock--start" data-qa="casual-lobby" aria-label="Casual">
         {active && <TodayList {...today} navigate={navigate} />}
         <div className="lc-own">
           <h2 className="ui-heading">Eigener Tisch</h2>
@@ -153,7 +153,7 @@ export default function CasualDock({ navigate, active, name, onName, onPreview, 
   }
 
   return (
-    <section className="lc-dock lc-dock--casual lc-dock--step" data-qa="casual-lobby" data-step={step} aria-label="Casual">
+    <section key={step} className="lc-dock lc-dock--casual lc-dock--step" data-qa="casual-lobby" data-step={step} aria-label="Casual">
       {step === 'create' && (
         <TableSetupForm
           setup={setup}

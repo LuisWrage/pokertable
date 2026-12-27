@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, type CSSProperties, type RefObject } from 'react';
+import { useEffect, useMemo, useRef, useState, type CSSProperties, type RefObject } from 'react';
 import { soundEngine } from '../../audio/soundEngine';
 import { cardBackSrc } from '../../../shared/config/assets';
 import { stoolSrc } from '../../../shared/cosmetics/loadout';
@@ -9,7 +9,8 @@ import { fmtInt } from '../../../shared/utils/format';
 import CardFace from '../common/CardFace';
 import CroupierPortrait from '../croupier/CroupierPortrait';
 import ChipStack from '../table/ChipStack';
-import { chipSignature, stoolSlots, type StageScene } from './stageScene';
+import { cssCurve, DUR, EASE } from '../ui/motion';
+import { chipSignature, reseat, stoolSlots, type StageScene } from './stageScene';
 
 interface Props {
   scene: StageScene;
@@ -26,12 +27,30 @@ interface Props {
 
 const MAX_SHIFT_PX = 4;
 const TICK_GAP_MS = 55;
-/** Every seat the table can show; a scene uses as many as it needs. */
-const MAX_SEATS = 9;
 /** From here on a name takes narrower letters, as at the table. */
 const LONG_NAME = 9;
 
 type VarStyle = CSSProperties & Record<`--${string}`, string | number>;
+
+/** The picture of the table. Another cloth fades in over the one that lies there, once its picture has arrived. */
+function Cloth({ src, onError }: { src: string; onError: () => void }) {
+  const [laid, setLaid] = useState(src);
+  return (laid === src ? [src] : [laid, src]).map((cloth) => (
+    <img
+      key={cloth}
+      className={`lc-table-img${cloth === laid ? '' : ' is-next'}`}
+      src={cloth}
+      onLoad={({ currentTarget }) => {
+        if (cloth === laid) return;
+        const fade = currentTarget.animate({ opacity: [0, 1] }, { duration: (prefersReducedMotion() ? DUR.calm : DUR.enter) * 1000, easing: cssCurve(EASE.out), fill: 'forwards' });
+        fade.onfinish = () => setLaid(cloth);
+      }}
+      onError={onError}
+      alt=""
+      draggable={false}
+    />
+  ));
+}
 
 /**
  * The room of the lobby: the floor of the table and the real table on it, with free seats, two cards, the own chips
@@ -81,7 +100,13 @@ export default function LobbyStageCanvas({ scene, tableRef, name, stack, paralla
     soundEngine.play('chipTick');
   }, [signature, scene.focus]);
 
+  // Free stools stand as at the table; the first one, at the bottom in the middle, is the own place.
   const slots = useMemo(() => stoolSlots(scene.seats), [scene.seats]);
+  const [seating, setSeating] = useState(() => reseat(null, slots));
+  if (seating.stools.length !== slots.length) setSeating(reseat(seating, slots));
+  const away = new Set(seating.gone.map((s) => s.id));
+  // In the order of their numbers: a stool that changes its place in the document would lose its movement.
+  const stools = [...seating.stools, ...seating.gone].sort((a, b) => a.id - b.id);
   const signet = `${scene.signetName} · ${scene.signetBlinds}`;
   const own = name.trim() || 'Du';
 
@@ -97,7 +122,7 @@ export default function LobbyStageCanvas({ scene, tableRef, name, stack, paralla
     >
       <div className="lc-plane" ref={planeRef}>
         <div className="lc-table" ref={tableRef}>
-          <img className="lc-table-img" src={table.art.full} onError={table.onError} alt="" draggable={false} />
+          <Cloth src={table.art.full} onError={table.onError} />
 
           {/* The words on the cloth, set like the pot: what is played, and the blinds */}
           <p className="lc-signet" key={signet}>
@@ -105,13 +130,10 @@ export default function LobbyStageCanvas({ scene, tableRef, name, stack, paralla
             <span className="lc-signet-blinds">{scene.signetBlinds}</span>
           </p>
 
-          {/* Free stools, as at the table. The first one, at the bottom in the middle, is the own place. */}
-          {Array.from({ length: MAX_SEATS }, (_, i) => {
-            const slot = slots[i];
-            const at = slot ? { '--x': slot.x, '--y': slot.y } : {};
-            return (
-              <span key={i} className={`lc-stool${i === 0 ? ' is-own' : ' seat-empty'}${slot ? '' : ' is-away'}`} style={at as VarStyle}>
-                {i === 0 && (
+          {stools.map(({ id, x, y }) => (
+            <span key={id} className="lc-seat" style={{ '--x': x, '--y': y } as VarStyle}>
+              <span className={`lc-stool${id === 0 ? ' is-own' : ' seat-empty'}${away.has(id) ? ' is-away' : ''}`}>
+                {id === 0 && (
                   <>
                     <img className="lc-stool-img" src={stoolSrc(rim)} alt="" draggable={false} />
                     <span className="lc-stool-letter">{own[0]?.toUpperCase()}</span>
@@ -122,8 +144,8 @@ export default function LobbyStageCanvas({ scene, tableRef, name, stack, paralla
                   </>
                 )}
               </span>
-            );
-          })}
+            </span>
+          ))}
 
           <div className="lc-felt-chips">
             <ChipStack variant="playerStack" columns={scene.chips} />

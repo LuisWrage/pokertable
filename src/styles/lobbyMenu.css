@@ -25,7 +25,8 @@
 @media (max-width: 379px) {
   .lc-dock .ui-btn.is-main.is-l { font-size: var(--text-17); }
 }
-@keyframes lc-menu-in { from { opacity: 0; transform: translateY(8px); } }
+/* The table goes first, then the words come into the place it has left. */
+@keyframes lc-menu-in { 0%, 25% { opacity: 0; transform: translateY(8px); } }
 @media (min-height: 800px) {
   .lc-dock-wrap:not([hidden]) { --room-min: 150px; }
 }
@@ -39,9 +40,13 @@
 .lc-own { display: grid; align-content: start; row-gap: var(--space-half); }
 .lc-own .ui-actions { margin-top: var(--space-3); }
 .lc-public { display: grid; gap: var(--space-3); }
-/* "Heute" keeps the place of its lines from the start. A single line stands at the bottom of that place. */
-.lc-today { --lines: 2; --line: 56px; display: grid; align-content: end; min-height: calc(var(--text-20) * 1.25 + var(--space-2) + var(--lines) * var(--line)); }
-.lc-today-page { display: grid; gap: var(--space-2); animation: lc-menu-fade var(--dur-enter) var(--ease-out); }
+/* "Heute" keeps the place of its lines from the start. With fewer of them it sinks to the bottom of that place. */
+.lc-today { --lines: 2; --line: 56px; --sink: max(0px, (var(--lines) - var(--rows)) * var(--line)); display: grid; align-content: start; gap: var(--space-2); min-height: calc(var(--text-20) * 1.25 + var(--space-2) + var(--lines) * var(--line)); }
+.lc-today > * { transform: translateY(var(--sink)); transition: transform var(--dur-move) var(--ease-glide); }
+@media (prefers-reduced-motion: reduce) {
+  .lc-today > * { transition: none; }
+}
+.lc-today-page { animation: lc-menu-fade var(--dur-enter) var(--ease-out); }
 .lc-today ul { margin: 0; padding: 0; list-style: none; }
 .lc-today-row { display: flex; align-items: center; gap: var(--space-4); height: var(--line); }
 .lc-today-row:nth-child(n + 3) { display: none; }
@@ -126,7 +131,7 @@
   .lc-own { grid-area: own; }
   .lc-own .ui-actions { flex-direction: column; align-items: stretch; }
   .lc-own .ui-btn { flex: none; }
-  .lc-today { grid-area: today; align-content: start; }
+  .lc-today { --sink: 0px; grid-area: today; }
   .lc-public { grid-area: public; }
   /* The right half grows with a long word on its button. */
   .lc-public,
@@ -149,7 +154,7 @@
   .lc-own .ui-actions { flex-direction: column; align-items: stretch; }
   .lc-own .ui-btn { flex: none; }
   .lc-public { grid-area: public; align-content: start; justify-items: center; text-align: center; }
-  .lc-today { --lines: 3; grid-area: today; align-content: start; }
+  .lc-today { --lines: 3; --sink: 0px; grid-area: today; }
   .lc-today-row:nth-child(n + 3) { display: flex; }
   .lc-today-row:nth-child(n + 4) { display: none; }
 

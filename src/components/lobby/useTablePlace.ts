@@ -1,4 +1,4 @@
-import { useCallback, useLayoutEffect, useRef, useState, type RefObject } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type RefObject } from 'react';
 import { prefersReducedMotion } from '../../hooks/useReducedMotion';
 import { cssCurve, DUR, EASE } from '../ui/motion';
 
@@ -23,6 +23,15 @@ function placeIn(room: DOMRect): Place {
   };
 }
 
+/** Where the table is to be seen while it still glides: the next glide sets off from there. The lean towards the pointer
+    (.lc-plane) does not count. */
+function onItsWay(el: HTMLElement, target: Place): Place {
+  if (!el.getAnimations().length) return target;
+  const seen = el.getBoundingClientRect();
+  const plane = el.offsetParent?.getBoundingClientRect();
+  return { x: seen.left + seen.width / 2 - (plane?.left ?? 0), y: seen.top + seen.height / 2 - (plane?.top ?? 0), width: seen.width };
+}
+
 /**
  * Puts the table into the middle of the free place the layout leaves for it, as large as it fits, before anything is
  * painted. When that place changes (another view, another step) the table glides over; while the window is resized it
@@ -32,6 +41,8 @@ function placeIn(room: DOMRect): Place {
 export function useTablePlace(slot: RefObject<HTMLElement | null>, table: RefObject<HTMLElement | null>): boolean {
   const now = useRef<Place | null>(null);
   const screen = useRef('');
+  /** Somebody has seen the table: from then on it glides. */
+  const seen = useRef(false);
   const [room, setRoom] = useState(true);
 
   const put = useCallback(() => {
@@ -45,19 +56,24 @@ export function useTablePlace(slot: RefObject<HTMLElement | null>, table: RefObj
     screen.current = size;
     setRoom(next.width >= NARROWEST);
     if (next.width < NARROWEST || (before && before.x === next.x && before.y === next.y && before.width === next.width)) return;
+    const from = before && onItsWay(el, before);
     now.current = next;
     el.style.left = `${next.x}px`;
     el.style.top = `${next.y}px`;
     el.style.width = `${next.width}px`;
-    if (!before || resized || prefersReducedMotion()) return;
+    if (!from || resized || !seen.current || prefersReducedMotion()) return;
     el.animate(
-      [{ transform: `translate(${before.x - next.x}px, ${before.y - next.y}px) scale(${before.width / next.width})` }, { transform: 'none' }],
+      [{ transform: `translate(${from.x - next.x}px, ${from.y - next.y}px) scale(${from.width / next.width})` }, { transform: 'none' }],
       { duration: DUR.move * 1000, easing: cssCurve(EASE.glide) },
     );
   }, [slot, table]);
 
   // After every render, because a step or a view changes the layout; the observer sees what changes without one.
   useLayoutEffect(put);
+  useEffect(() => {
+    const frame = requestAnimationFrame(() => { seen.current = true; });
+    return () => cancelAnimationFrame(frame);
+  }, []);
   useLayoutEffect(() => {
     if (!slot.current || typeof ResizeObserver === 'undefined') return;
     const watch = new ResizeObserver(put);

@@ -205,3 +205,30 @@ export function stoolSlots(n: number, outset = 2.4): StoolSlot[] {
   }
   return slots;
 }
+
+/** A stool of the lobby table: it keeps its number while it moves from place to place. */
+interface Stool extends StoolSlot {
+  id: number;
+}
+
+export interface Seating {
+  stools: Stool[];
+  /** Those nobody needs any more, where they stood. */
+  gone: Stool[];
+  /** The number of the next new stool. */
+  next: number;
+}
+
+/**
+ * The table gets another number of seats: every stool goes to the new place nearest to it along the rail, so none
+ * crosses the cloth. What is missing comes new, what is left over goes.
+ */
+export function reseat(before: Seating | null, slots: readonly StoolSlot[]): Seating {
+  const old = before?.stools ?? [];
+  const share = slots.length / Math.max(1, old.length);
+  const from = new Map(share >= 1 ? old.map((s, i) => [Math.round(i * share), s]) : slots.map((_, j) => [j, old[Math.round(j / share)]]));
+  let next = before?.next ?? 0;
+  const stools = slots.map((slot, j) => ({ ...slot, id: from.get(j)?.id ?? next++ }));
+  const kept = new Set(stools.map((s) => s.id));
+  return { stools, gone: old.filter((s) => !kept.has(s.id)), next };
+}
