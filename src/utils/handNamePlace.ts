@@ -26,6 +26,8 @@ const ON_CARDS = 1000;
 const ON_CHIPS = 15;
 /** For every cqw of its width above a card that did not win. */
 const ON_BESIDE = 4;
+/** Cloth between the plate and a shown hand beside it: its cards lie tilted and reach a little out of their box (cqw). */
+const AIR = 0.6;
 
 const depth = (a: MBox, b: MBox): number =>
   Math.max(0, Math.min(Math.min(a.right, b.right) - Math.max(a.left, b.left), Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top)));
@@ -60,8 +62,9 @@ export function placeHandName({ w, h, bottom, over, beside, cloth, cards, chips 
   const y = bottom - h / 2;
   const cost = (x: number, wish: number) => {
     const plate = boxAt(x, y, w, h);
+    const aired = boxAt(x, y, w + 2 * AIR, h);
     return Math.abs(x - wish) +
-      cards.reduce((sum, b) => sum + (depth(plate, b) > 0 ? ON_CARDS * (1 + depth(plate, b)) : 0), 0) +
+      cards.reduce((sum, b) => sum + (depth(aired, b) > 0 ? ON_CARDS * (1 + depth(aired, b)) : 0), 0) +
       chips.reduce((sum, b) => sum + (depth(plate, b) > 0 ? ON_CHIPS : 0), 0) +
       beside.reduce((sum, [l, r]) => sum + ON_BESIDE * Math.max(0, Math.min(r, plate.right) - Math.max(l, plate.left)), 0);
   };

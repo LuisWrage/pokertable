@@ -80,7 +80,7 @@ describe('the place of that name', () => {
     expect(placeHandName({ ...room, over: [[40, 60], [66, 76]], cards: [taken] })).toMatchObject({ x: 71, above: true });
     const beside = placeHandName({ ...room, cards: [taken] });
     expect(beside).toMatchObject({ above: false, clear: true });
-    expect(Math.abs(beside.x - 50)).toBeLessThanOrEqual(11.5);
+    expect(Math.abs(beside.x - 50)).toBeLessThanOrEqual(12.1); // half the hand, half the plate and a little cloth
   });
   it('goes off the board rather than above a card that did not win', () => {
     const taken = boxAt(50, 18, 20, 6);
