@@ -4,10 +4,9 @@ import type { ClientMessage, PlayerActionType, PublicSeatState, PublicTableState
 import { soundEngine } from '../audio/soundEngine';
 import { feel } from '../utils/feel';
 import { computeActionOptions, type ActionOptions } from '../components/common/game';
-import { actionCase } from '../../shared/utils/format';
 import { clamp } from '../components/common/game';
-import { TAP_GUARD_MS, boundsNotice, raiseButtonView, type PreAction, type RaiseButtonView } from '../utils/actionSession';
-import { betResolutionText, resolveDraggedBetAction, type DraggedBetResolution } from '../utils/betRounding';
+import { TAP_GUARD_MS, boundsNotice, raiseButtonView, tooFewNotice, type PreAction, type RaiseButtonView } from '../utils/actionSession';
+import { resolveDraggedBetAction, type DraggedBetResolution } from '../utils/betRounding';
 import { addChips, baseBettingDenom, countChips, stackKinds, tableChips, withoutChips, type ChipCount, type ChipDenomination } from '../utils/chipBreakdown';
 
 /**
@@ -116,6 +115,8 @@ export interface BetDraftApi {
   fold: () => boolean;
   /** A fold was sent and the table has not answered yet; over after a while, then the cards go back to the player. */
   foldPending: boolean;
+  /** The same for any action: the own clock no longer presses. */
+  decided: boolean;
   checkCall: () => boolean;
   /** Send the draft as bet / raise / all-in (below the minimum: stays staged, the stepper pulses). */
   confirmRaise: () => boolean;
@@ -167,8 +168,8 @@ export function useBetDraftController({ state, me, send, fmt }: Params): BetDraf
   const [stepDenom, setStepDenom] = useState<number>(baseDenom);
   const [pulseKey, setPulseKey] = useState(0);
   const [commitState, setCommit] = useState<PendingCommit | null>(null);
-  /** Decision point a fold was sent in. */
-  const [foldSent, setFoldSent] = useState<string | null>(null);
+  /** The action that was sent last, and the decision point it belongs to. */
+  const [sent, setSent] = useState<{ key: string; action: PlayerActionType } | null>(null);
   const [notice, setNotice] = useState<BetNotice | null>(null);
   const [raiseOpen, setRaiseOpenState] = useState(false);
   // Queued for one hand only. The hand is part of the value: a reset in an effect would come too late, because the
@@ -185,7 +186,8 @@ export function useBetDraftController({ state, me, send, fmt }: Params): BetDraf
   const commitTimer = useRef<number | null>(null);
 
   const commit = commitState && commitState.key === turnKey ? commitState : null;
-  const foldPending = foldSent === turnKey;
+  const decided = sent?.key === turnKey;
+  const foldPending = decided && sent.action === 'fold';
   const enabled = opts.isMyTurn && heroStack > 0 && !commit;
   const draft = enabled ? Math.max(0, Math.min(heroStack, rawDraft)) : 0;
   const smallBlind = state?.config.smallBlind ?? 0;
@@ -207,13 +209,17 @@ export function useBetDraftController({ state, me, send, fmt }: Params): BetDraf
 
   // Turn ping once per own decision point (never again after a rotation).
   const pinged = useRef('');
+  // How the table is found when the page opens is heard, not felt.
+  const found = useRef(state);
+  found.current ??= state;
   useEffect(() => {
     if (!opts.isMyTurn || pinged.current === turnKey) return;
     pinged.current = turnKey;
     soundEngine.play('turnChime');
     // A decision made in advance answers for itself.
-    if (pre !== 'checkfold' && !(pre === 'autocheck' && opts.canCheck)) feel('turn');
-  }, [opts.isMyTurn, opts.canCheck, pre, turnKey]);
+    const answered = pre === 'checkfold' || (pre === 'autocheck' && opts.canCheck);
+    if (!answered && state !== found.current) feel('turn');
+  }, [opts.isMyTurn, opts.canCheck, pre, turnKey, state]);
 
   useEffect(
     () => () => {
@@ -224,10 +230,10 @@ export function useBetDraftController({ state, me, send, fmt }: Params): BetDraf
   );
 
   useEffect(() => {
-    if (!foldPending) return;
-    const timer = window.setTimeout(() => setFoldSent(null), COMMIT_TIMEOUT_MS);
+    if (!sent) return;
+    const timer = window.setTimeout(() => setSent(null), COMMIT_TIMEOUT_MS);
     return () => window.clearTimeout(timer);
-  }, [foldPending]);
+  }, [sent]);
 
   const resolve = useCallback(
     (amount: number) => resolveDraggedBetAction({ amount, currentBet, currentHighBet: highBet, minRaiseTo, heroStack }),
@@ -259,7 +265,13 @@ export function useBetDraftController({ state, me, send, fmt }: Params): BetDraf
     [moveBy],
   );
 
-  const stepBy = useCallback((dir: 1 | -1) => moveBy(stepDenom, dir), [moveBy, stepDenom]);
+  const stepBy = useCallback(
+    (dir: 1 | -1) => {
+      feel('step');
+      moveBy(stepDenom, dir);
+    },
+    [moveBy, stepDenom],
+  );
 
   const submit = useCallback(
     (action: PlayerActionType, amount?: number) => {
@@ -272,7 +284,7 @@ export function useBetDraftController({ state, me, send, fmt }: Params): BetDraf
       // in sync with the hanko stamp and chip slide, so it is not played here as well.
       soundEngine.unlock();
       feel(action === 'bet' ? 'raise' : action);
-      if (action === 'fold') setFoldSent(key);
+      setSent({ key, action });
       send({
         type: 'game:action',
         handId: state.handId,
@@ -287,6 +299,7 @@ export function useBetDraftController({ state, me, send, fmt }: Params): BetDraf
 
   const showNotice = useCallback((text: string) => {
     if (noticeTimer.current !== null) window.clearTimeout(noticeTimer.current);
+    feel('no');
     setNotice({ key: idRef.current++, text });
     noticeTimer.current = window.setTimeout(() => {
       noticeTimer.current = null;
@@ -302,12 +315,11 @@ export function useBetDraftController({ state, me, send, fmt }: Params): BetDraf
       if (res.status === 'below_min' || notARaise) {
         setRawDraft(res.amount, chips);
         setPulseKey((k) => k + 1);
-        let hint = betResolutionText(res, fmt).hint;
-        if (notARaise) {
-          const word = opts.minTo >= opts.maxTo ? 'All-In' : opts.aggressiveKind === 'bet' ? 'Bet' : 'Raise';
-          hint = `Min. ${word} ${fmt(opts.minTo)}`;
-        }
-        showNotice(`${actionCase(hint)}. Zieh weitere Chips dazu.`);
+        showNotice(
+          notARaise
+            ? tooFewNotice(opts.minTo >= opts.maxTo ? 'allin' : opts.aggressiveKind, fmt(opts.minTo))
+            : tooFewNotice(res.actionType, fmt(res.actionType === 'call' ? res.minValidAmount : res.minTotal)),
+        );
         return res;
       }
       const sent =
@@ -443,6 +455,7 @@ export function useBetDraftController({ state, me, send, fmt }: Params): BetDraf
       setPre,
       fold,
       foldPending,
+      decided,
       checkCall,
       confirmRaise,
       tapAllowed,
@@ -450,6 +463,6 @@ export function useBetDraftController({ state, me, send, fmt }: Params): BetDraf
       gestureEpoch,
     }),
     [turnKey, enabled, me, heroStack, currentBet, bigBlind, opts, draft, draftChips, stepDenom, pulseKey, commit, notice, fmt, resolve, setDraft, setTotal, addChip, stepBy, clear, submit, commitAmount,
-      raiseOpen, setRaiseOpen, raiseTotal, raiseView, pre, setPre, fold, foldPending, checkCall, confirmRaise, tapAllowed, layoutChanged, gestureEpoch],
+      raiseOpen, setRaiseOpen, raiseTotal, raiseView, pre, setPre, fold, foldPending, decided, checkCall, confirmRaise, tapAllowed, layoutChanged, gestureEpoch],
   );
 }

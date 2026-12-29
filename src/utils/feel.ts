@@ -12,6 +12,14 @@ type Beat = readonly [strength: Strength, at: number];
 const FEELS = {
   /** The finger reached the next thing in a row, the next step of the slider, a switch. */
   step: [['tick', 0]],
+  /** Something lands where it belongs, or the end of a slider: a sticker sent, a card shown, the next table. */
+  place: [['light', 0]],
+  /** It worked and it counts: a seat, a table, more time. */
+  done: [['firm', 0]],
+  /** Not like this: too small a raise, a wrong code. */
+  no: [['light', 0], ['firm', 90]],
+  /** Something small was earned. */
+  note: [['light', 0], ['light', 110]],
   /** The two own cards arrive. */
   deal: [['light', 0], ['light', 130]],
   /** Two knuckles on the table. */
@@ -48,14 +56,31 @@ export function setFeelsOn(on: boolean): void {
   feel('turn');
 }
 
+/** Steps closer together than this are one long rattle, and the same feel twice is one. */
+const GAP_MS = 40;
+/** After a quick swipe the hand has just felt `armed`: what letting go sends says nothing new. */
+const ARMED_ANSWERS_MS = 150;
+const AFTER_ARMED: ReadonlySet<Feel> = new Set(['fold', 'call', 'raise']);
+
 let rest: number[] = [];
+let last: Feel | null = null;
+let touchedAt = -Infinity;
+function beat(strength: Strength): void {
+  touchedAt = performance.now();
+  touch(strength);
+}
+
 /** A new feel ends the one before, so two of them never blur into a rattle. */
 export function feel(name: Feel): void {
   if (!canVibrate || !isOn()) return;
+  const since = performance.now() - touchedAt;
+  if (since < GAP_MS && (name === 'step' || name === last)) return;
+  if (since < ARMED_ANSWERS_MS && last === 'armed' && AFTER_ARMED.has(name)) return;
+  last = name;
   rest.forEach((t) => window.clearTimeout(t));
   rest = [];
   for (const [strength, at] of FEELS[name]) {
-    if (at === 0) touch(strength);
-    else rest.push(window.setTimeout(() => touch(strength), at));
+    if (at === 0) beat(strength);
+    else rest.push(window.setTimeout(() => beat(strength), at));
   }
 }

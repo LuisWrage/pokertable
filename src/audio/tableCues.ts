@@ -42,8 +42,10 @@ export function tableStateCues(prev: PublicTableState, next: PublicTableState, m
     const cues: TableCue[] = [];
     if (next.dealerSeatIndex !== prev.dealerSeatIndex) cues.push({ name: 'dealerMove', at: 0 });
     const lead = Math.max(cues.length > 0 ? DEAL_LEAD_MS : 0, Math.round(dealLeadS(prev, next) * 1000));
-    const dealtIn = mySeatIndex !== null && !!next.seats[mySeatIndex]?.hasCards;
-    for (let i = 0; i < impulses; i++) cues.push({ name: 'cardDeal', at: lead + i * DEAL_STEP_MS, ...(dealtIn && i === 0 ? { feel: 'deal' as const } : {}) });
+    // Whoever is first to act feels the own turn instead. With cards on the board the hand was dealt a while ago.
+    const opens = next.activeSeatIndex === mySeatIndex && !next.isPaused;
+    const felt = mySeatIndex !== null && !!next.seats[mySeatIndex]?.hasCards && !opens && next.board.length === 0;
+    for (let i = 0; i < impulses; i++) cues.push({ name: 'cardDeal', at: lead + i * DEAL_STEP_MS, ...(felt && i === 0 ? { feel: 'deal' as const } : {}) });
     return cues;
   }
 
@@ -53,7 +55,8 @@ export function tableStateCues(prev: PublicTableState, next: PublicTableState, m
   if (added > 0) {
     // The street bets are swept into the pot first (BoardSlots waits the same time), then the cards glide in and turn.
     const lead = Math.round(boardLeadS(prev, next) * 1000) + FLIP_LEAD_MS;
-    return Array.from({ length: added }, (_, i) => ({ name: 'cardFlip' as const, at: lead + i * FLIP_STEP_MS }));
+    const felt = runoutFeel(prev, next, mySeatIndex);
+    return Array.from({ length: added }, (_, i) => ({ name: 'cardFlip' as const, at: lead + i * FLIP_STEP_MS, ...(felt && i === added - 1 ? { feel: felt } : {}) }));
   }
 
   // Seats that tabled cards (Show One / Show Both / showdown): the hero's own forward toss, opponents' flips.
@@ -67,6 +70,27 @@ export function tableStateCues(prev: PublicTableState, next: PublicTableState, m
     n++;
   });
   return cues;
+}
+
+/**
+ * The board runs out after an all-in and the player still has a hand in it: every street is felt with its last card.
+ * More than one street at once is a table that catches up, for whoever was away.
+ */
+function runoutFeel(prev: PublicTableState, next: PublicTableState, mySeatIndex: number | null): Feel | null {
+  const me = mySeatIndex === null ? null : prev.seats[mySeatIndex];
+  if (!me?.hasCards || me.status === 'folded' || prev.activeSeatIndex !== null || next.activeSeatIndex !== null) return null;
+  if (next.board.length - prev.board.length !== (prev.board.length === 0 ? 3 : 1)) return null;
+  return next.board.length === 5 ? 'done' : 'place';
+}
+
+/** What happens to the player without a sound of its own: "Noch da?" and chips that were bought in again. */
+export function tableStateFeel(prev: PublicTableState, next: PublicTableState, mySeatIndex: number | null): Feel | null {
+  const me = mySeatIndex === null ? null : next.seats[mySeatIndex];
+  const before = mySeatIndex === null ? null : prev.seats[mySeatIndex];
+  if (!me || before?.playerId !== me.playerId) return null;
+  if (me.competitive?.isAfk && !before.competitive?.isAfk) return 'turn';
+  const rebuys = (s: PublicTableState) => s.ledger.find((l) => l.playerId === me.playerId)?.rebuyCount ?? 0;
+  return rebuys(next) > rebuys(prev) ? 'done' : null;
 }
 
 /** Seconds of the hero's clock that tick audibly (5, 4, 3, 2, 1). */

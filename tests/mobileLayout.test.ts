@@ -365,7 +365,7 @@ describe('spectator thumb zone (portrait phone)', () => {
     const html = renderToStaticMarkup(createElement(QuickSeat, { seats: [bot, bot, null], onSeat: () => {} }));
     expect(html.match(/data-qa="quick-seat"/g)).toHaveLength(1);
     expect(html).toContain('Mitspielen');
-    expect(html).toContain('Oder tippe direkt auf einen Platz am Tisch');
+    expect(html).toContain('Oder tipp auf einen freien Platz.');
     const free = renderToStaticMarkup(createElement(QuickSeat, { seats: [null, bot], onSeat: () => {} }));
     expect(free).toContain('Platz nehmen');
   });

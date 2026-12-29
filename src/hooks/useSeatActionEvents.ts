@@ -307,9 +307,10 @@ const useIsoLayoutEffect = typeof window === 'undefined' ? useEffect : useLayout
  */
 export function useSeatActionEvents(
   state: PublicTableState,
-  opts: { sound?: boolean; heroPlayerId?: string | null } = {},
+  opts: { sound?: boolean; heroPlayerId?: string | null; /** Somebody plays here, a hand is not only shown. */ felt?: boolean } = {},
 ): SeatActionEvent[] {
   const sound = opts.sound ?? true;
+  const felt = opts.felt ?? false;
   const heroRef = useRef<string | null>(null);
   heroRef.current = opts.heroPlayerId ?? null;
   const prevRef = useRef<PublicTableState | null>(null);
@@ -357,7 +358,7 @@ export function useSeatActionEvents(
         if (ev.kind === 'win' && heroRef.current !== null && fresh.some((w) => w.kind === 'win' && w.playerId === heroRef.current)) {
           later(at + WIN_HERO_LAG_MS, () => {
             soundEngine.play('winHero');
-            feel('win');
+            if (felt) feel('win');
           });
         }
       }
