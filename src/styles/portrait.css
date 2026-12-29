@@ -88,7 +88,10 @@ html:has(.m-room) body {
   grid-template-columns: minmax(max-content, 1fr) minmax(0, auto) minmax(max-content, 1fr);
   align-items: center;
   gap: 4px;
+  transition: opacity var(--dur-slow) var(--ease-glide);
 }
+/* Menü and Host-Steuerung reach up into this line: it steps back while they are open. */
+.m-room:has(.is-sheet .hud-section) .m-hud { opacity: 0; }
 .m-hud-left, .m-hud-right { display: flex; align-items: center; min-width: 0; }
 .m-hud-right { justify-content: flex-end; }
 .m-hud-mid { display: flex; justify-content: center; min-width: 0; }
@@ -103,6 +106,8 @@ html:has(.m-room) body {
   font-variant-numeric: tabular-nums;
   font-size: var(--text-15);
   font-weight: 600;
+  /* The line of the status beside it: both stand on one baseline. */
+  line-height: 1.2;
   white-space: nowrap;
   cursor: pointer;
 }

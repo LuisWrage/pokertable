@@ -1,4 +1,5 @@
 import type { PreAction } from '../../utils/actionSession';
+import { feel } from '../../utils/feel';
 
 interface Props {
   pre: PreAction;
@@ -18,6 +19,10 @@ export default function PreActions({ pre, onChange, allIn, column = false }: Pro
       </div>
     );
   }
+  const toggle = (action: PreAction) => {
+    feel('step');
+    onChange(pre === action ? null : action);
+  };
   return (
     <div className={`kyoto-pre${column ? ' is-column' : ''}`} role="group" aria-label="Vorab-Aktionen" data-qa="pre-actions">
       <button
@@ -25,7 +30,7 @@ export default function PreActions({ pre, onChange, allIn, column = false }: Pro
         className={`kyoto-pre-toggle ${pre === 'checkfold' ? 'is-on' : ''}`}
         data-pre="checkfold"
         aria-pressed={pre === 'checkfold'}
-        onClick={() => onChange(pre === 'checkfold' ? null : 'checkfold')}
+        onClick={() => toggle('checkfold')}
       >
         <span className="kyoto-pre-led" aria-hidden="true" />
         Check / Fold
@@ -35,7 +40,7 @@ export default function PreActions({ pre, onChange, allIn, column = false }: Pro
         className={`kyoto-pre-toggle ${pre === 'autocheck' ? 'is-on' : ''}`}
         data-pre="autocheck"
         aria-pressed={pre === 'autocheck'}
-        onClick={() => onChange(pre === 'autocheck' ? null : 'autocheck')}
+        onClick={() => toggle('autocheck')}
       >
         <span className="kyoto-pre-led" aria-hidden="true" />
         Auto-Check

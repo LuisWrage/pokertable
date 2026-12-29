@@ -1,6 +1,6 @@
 import type { PlayerActionType } from '../../shared/types/protocol';
 import type { ActionOptions } from '../components/common/game';
-import type { DraggedBetResolution } from './betRounding';
+import type { DraggedBetActionType, DraggedBetResolution } from './betRounding';
 
 /**
  * Pure rules of the hero's action session (useBetDraft): the one place that decides what the Bet / Raise button
@@ -46,9 +46,15 @@ export function raiseButtonView(p: {
  */
 export function boundsNotice(total: number, opts: ActionOptions, fmt: (n: number) => string): string | null {
   const maxTo = Math.max(opts.minTo, opts.maxTo);
-  if (total > maxTo) return `Maximum jetzt ${fmt(maxTo)}. Betrag angepasst, bitte neu bestätigen.`;
-  if (total < opts.minTo) return `Minimum jetzt ${fmt(opts.minTo)}. Betrag angepasst, bitte neu bestätigen.`;
+  if (total > maxTo) return `Mehr als ${fmt(maxTo)} geht jetzt nicht. Bitte noch einmal bestätigen.`;
+  if (total < opts.minTo) return `Es müssen jetzt mindestens ${fmt(opts.minTo)} sein. Bitte noch einmal bestätigen.`;
   return null;
+}
+
+/** Too few chips for what they were meant to be: from which amount it works. */
+export function tooFewNotice(kind: DraggedBetActionType, min: string): string {
+  const from = { call: `Ein Call kostet ${min}`, bet: `Eine Bet geht ab ${min}`, raise: `Ein Raise geht ab ${min}`, allin: `Ein All-In sind ${min}` }[kind];
+  return `${from}. Zieh noch Chips dazu.`;
 }
 
 /** Layout family of the table screen. A change between two of them is a "layout change" (rotation / resize). */

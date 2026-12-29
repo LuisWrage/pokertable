@@ -26,7 +26,7 @@ export default function SuitColorChoice() {
           data-qa={`suits-${c.colors}`}
           onClick={() => {
             soundEngine.play('uiSwitch');
-            feel('step');
+            if (c.colors !== colors) feel('step');
             chooseSuitColors(c.colors);
           }}
         >

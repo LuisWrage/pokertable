@@ -65,11 +65,11 @@ const KyotoPrecisionSlider = forwardRef<HTMLDivElement, Props>(function KyotoPre
       if (v !== valueRef.current) {
         valueRef.current = v;
         soundEngine.play('sliderTick');
-        feel('step');
+        feel(v === min || v === hi ? 'place' : 'step');
         onChange(v);
       }
     },
-    [onChange],
+    [onChange, min, hi],
   );
 
   const apply = useCallback(

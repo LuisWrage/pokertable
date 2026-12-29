@@ -46,7 +46,7 @@ function verbFlag(verb: string, label: string, kind: SeatFlag['kind']): SeatFlag
 export function seatFlag(seat: PublicSeatState): SeatFlag | null {
   if (seat.place) return { text: `${seat.place}. Platz`, kind: seat.place === 1 ? 'hand' : 'muted' };
   if (seat.status === 'away' || !seat.isConnected) return { text: 'Kurz abwesend', kind: 'muted', short: 'Abwesend' };
-  if (seat.status === 'sitting_out') return { text: 'Sitzt aus', kind: 'muted' };
+  if (seat.status === 'sitting_out') return { text: 'Setzt aus', kind: 'muted' };
   const label = seat.lastActionLabel ?? '';
   if (seat.status === 'folded') return verbFlag('Fold', label, 'fold');
 

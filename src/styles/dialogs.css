@@ -31,6 +31,13 @@
   box-shadow: var(--shadow-float);
 }
 .hud-modal-title { margin: 0; font-family: var(--font-ui); font-weight: 700; font-size: var(--text-20); line-height: 26px; letter-spacing: -0.01em; }
+/* Two answers side by side, the light one goes on. While it cannot, it is the same button in the shade. */
+.hud-modal .hud-btn-row { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); }
+.hud-modal .hud-btn { padding: 0 8px; }
+.hud-modal .hud-btn--call { border-color: transparent; background: var(--ink-bright); color: var(--surface-sheet); }
+.hud-modal .hud-btn--call:hover:not(:disabled) { background: var(--white); }
+.hud-modal .hud-btn--call:disabled { background: color-mix(in srgb, var(--ink-bright) 55%, var(--surface-0)); }
+.hud-modal .hud-btn--quiet { border-color: var(--line-strong); color: var(--ink-soft); }
 .hud-modal--gate { width: min(420px, 92vw); }
 @media (max-height: 520px) {
   .hud-modal { padding: 16px; gap: 10px; }

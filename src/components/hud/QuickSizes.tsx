@@ -24,7 +24,7 @@ export default function QuickSizes({ presets, value, fmt, buttonClass, onPick }:
         aria-pressed={p.amount === value}
         onClick={() => {
           soundEngine.play('uiSwitch');
-          feel('step');
+          if (p.amount !== value) feel('step');
           onPick(p.amount);
         }}
       >

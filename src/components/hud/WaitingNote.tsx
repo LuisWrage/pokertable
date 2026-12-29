@@ -26,8 +26,8 @@ export default function WaitingNote({ state, me, competitive, publicTable, invit
   const text = () => {
     if (competitive) {
       if (state.isPaused) return 'Tisch pausiert';
-      if (ready >= 2) return 'Die nächste Hand wird vorbereitet …';
-      return me ? 'Deine Gegner nehmen Platz, gleich geht es los.' : 'Competitive-Tisch wird vorbereitet …';
+      if (ready >= 2) return 'Gleich geht es weiter.';
+      return 'Gleich geht es los.';
     }
     if (publicTable) return state.isPaused ? 'Tisch pausiert' : 'Dein Tisch ist offen, gleich setzt sich jemand dazu.';
     return 'Warte auf den Host …';

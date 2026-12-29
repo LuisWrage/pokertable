@@ -61,7 +61,9 @@ export default function AdminDrawer({ open, onClose, state, myPlayerId, send, sh
           </button>
         </div>
         {!isPublicTable(state) && (
-          <KyotoSwitchRow checked={!!state.config.fastPace} onChange={(fast) => send({ type: 'admin:setPace', fast })} label="Schneller" note="Kürzere Pause nach jeder Hand" />
+          <div className="kd-card kd-rows">
+            <KyotoSwitchRow checked={!!state.config.fastPace} onChange={(fast) => send({ type: 'admin:setPace', fast })} label="Schneller" note="Kürzere Pause nach jeder Hand" />
+          </div>
         )}
       </section>
 
@@ -94,11 +96,9 @@ export default function AdminDrawer({ open, onClose, state, myPlayerId, send, sh
         </p>
       </section>
 
-      <section className="hud-section">
-        <h3>Nachkauf-Anfragen</h3>
-        {state.pendingRebuys.length === 0 ? (
-          <div className="kd-card kd-empty">Keine offenen Anfragen</div>
-        ) : (
+      {state.pendingRebuys.length > 0 && (
+        <section className="hud-section">
+          <h3>Nachkauf-Anfragen</h3>
           <ul className="kd-card kd-rows">
             {state.pendingRebuys.map((r) => (
               <li key={r.playerId} className="kd-row">
@@ -125,8 +125,8 @@ export default function AdminDrawer({ open, onClose, state, myPlayerId, send, sh
               </li>
             ))}
           </ul>
-        )}
-      </section>
+        </section>
+      )}
       </>}
 
       <section className="hud-section">
@@ -165,7 +165,7 @@ export default function AdminDrawer({ open, onClose, state, myPlayerId, send, sh
                     )}
                     <button
                       type="button"
-                      className="kd-btn is-ghost is-danger is-sm"
+                      className="kd-btn is-ghost is-sm"
                       data-qa="kick"
                       onClick={() => setConfirmKick(s.playerId)}
                     >

@@ -83,8 +83,8 @@
   top: 0;
   translate: -50% -50%;
   display: flex;
-  align-items: center;
-  gap: 6px;
+  align-items: baseline;
+  gap: 4px;
   white-space: nowrap;
   color: var(--washi-bright);
   text-shadow: var(--text-shadow-soft);
@@ -94,7 +94,7 @@
 /* 7 to 9 seats: the chips lie left of the amount and shown hands on both sides. A long amount grows to the right,
    away from the chips, and "8 Pots 999.999" still ends before the shown hand at 3 o'clock (stress.mjs). On a short
    phone the whole table is narrower than the screen, so the type follows the table. */
-.kyoto-stage.is-portrait:not(.is-roomy) .m-pot { gap: 4px; translate: max(-50%, -9.4cqw) -50%; }
+.kyoto-stage.is-portrait:not(.is-roomy) .m-pot { translate: max(-50%, -9.4cqw) -50%; }
 .kyoto-stage.is-portrait:not(.is-roomy) .m-pot-label { font-size: min(var(--text-12), 3.2cqw); }
 .kyoto-stage.is-portrait:not(.is-roomy) .m-pot-value { font-size: min(var(--text-13), 3.5cqw); letter-spacing: -0.05em; }
 .kyoto-stage.is-portrait .m-pause {
@@ -143,8 +143,6 @@
 }
 .kyoto-stage.is-portrait .kyoto-stool-text:has(.kyoto-player-action-tag, .is-wide, .is-long, .is-xlong) .kyoto-host { display: none; }
 .kyoto-stage.is-portrait .kyoto-takeover-hint { font-size: var(--text-10); }
-/* Free seat: the desktop ring, phone sized (the whole circle is the touch target). */
-.kyoto-stage.is-portrait .kyoto-empty { width: var(--seat-d); }
 .kyoto-stage.is-portrait .kyoto-seat.can-take:active { transform: scale(0.96); }
 
 /* Callouts right above the stool. Stools at the screen edge align theirs to the stool's outer edge; the hero's

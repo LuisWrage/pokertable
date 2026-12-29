@@ -24,8 +24,10 @@ export function useWindowPlace(panel: RefObject<HTMLElement | null>, anchor: Box
       }),
     );
     // On very large screens the controls around the table are enlarged, and lengths inside count in enlarged pixels.
-    const zoom = Number(getComputedStyle(el).zoom) || 1;
-    const spot = placeWindow(anchor, { width: el.offsetWidth * zoom, height: el.offsetHeight * zoom }, { width: window.innerWidth, height: window.innerHeight }, zones);
+    const style = getComputedStyle(el);
+    const zoom = Number(style.zoom) || 1;
+    const [top, right, bottom, left] = [style.scrollMarginTop, style.scrollMarginRight, style.scrollMarginBottom, style.scrollMarginLeft].map((px) => parseFloat(px) || 0);
+    const spot = placeWindow(anchor, { width: el.offsetWidth * zoom, height: el.offsetHeight * zoom }, { width: window.innerWidth, height: window.innerHeight }, zones, { top, right, bottom, left });
     setAt({ left: spot.left / zoom, top: spot.top / zoom });
   });
   useLayoutEffect(() => {

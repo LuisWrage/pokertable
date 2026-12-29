@@ -66,11 +66,11 @@ describe('friends', () => {
 
 describe('invitations', () => {
   it('say who asks and what for', () => {
-    expect(inviteText(invite({}))).toBe('Mina lädt dich ein');
-    expect(inviteText(invite({ names: ['Mina', 'Kenji'] }))).toBe('Mina lädt dich ein, Kenji ist auch dabei');
-    expect(inviteText(invite({ names: ['Mina', 'Kenji', 'Jo'], table: 'CLUB-ABCDE' }))).toBe('Mina lädt dich ein, Kenji und Jo sind auch dabei');
-    expect(inviteText(invite({ table: 'CLUB-ABCDE' }))).toBe('Mina lädt dich an den Tisch ein');
-    expect(inviteText(invite({ duel: true }))).toBe('Mina fordert dich heraus, eins gegen eins');
+    expect(inviteText(invite({}))).toBe('Mina lädt dich ein.');
+    expect(inviteText(invite({ names: ['Mina', 'Kenji'] }))).toBe('Mina lädt dich ein, Kenji ist auch dabei.');
+    expect(inviteText(invite({ names: ['Mina', 'Kenji', 'Jo'], table: 'CLUB-ABCDE' }))).toBe('Mina lädt dich ein, Kenji und Jo sind auch dabei.');
+    expect(inviteText(invite({ table: 'CLUB-ABCDE' }))).toBe('Mina lädt dich an den Tisch ein.');
+    expect(inviteText(invite({ duel: true }))).toBe('Mina fordert dich heraus, eins gegen eins.');
   });
 
   it('and everything around them never use a dash as punctuation', () => {

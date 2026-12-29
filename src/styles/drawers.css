@@ -67,6 +67,9 @@
   display: flex;
   flex-direction: column;
   gap: 20px;
+  /* What goes on below fades out instead of being cut through. */
+  -webkit-mask-image: linear-gradient(to top, transparent, #000 22px);
+  mask-image: linear-gradient(to top, transparent, #000 22px);
 }
 .kyoto-drawer-panel .hud-section { padding: 0; }
 .kyoto-drawer-panel .hud-section + .hud-section { border-top: none; }
@@ -89,7 +92,7 @@
   border-radius: var(--radius-sheet);
 }
 .kd-card--flush { padding: 0; overflow: hidden; }
-.kd-card-title { margin: 0 0 4px; font-size: var(--text-14); font-weight: 600; color: var(--ink-bright); }
+.kd-card-title { margin: 0 0 8px; font-size: var(--text-14); font-weight: 500; color: var(--washi-ivory); }
 .kd-empty { font-size: var(--text-13); color: var(--ink-muted); }
 .kd-row-note { padding: 0 10px; font-size: var(--text-13); color: var(--ink-muted); }
 .kd-hint { margin: 8px 0 0; font-size: var(--text-12); line-height: 1.4; color: var(--ink-muted); }
@@ -107,21 +110,6 @@
   font-weight: 500;
   color: var(--ink-muted);
 }
-
-/* ---------- KyotoSwitch row as a card ---------- */
-.kyoto-drawer-panel .kyoto-switch-row {
-  min-height: 56px;
-  padding: 12px 14px;
-  background: var(--surface-0);
-  border: 1px solid var(--wash-2);
-  border-radius: var(--radius-sheet);
-}
-.kyoto-drawer-panel .kyoto-switch-row:not(.is-disabled):hover {
-  background: var(--surface-1);
-  border-color: var(--line);
-}
-.kyoto-drawer-panel .kyoto-switch-label { font-size: var(--text-14); font-weight: 600; color: var(--ink-bright); }
-.kyoto-drawer-panel .kyoto-switch-note { font-size: var(--text-12); color: var(--ink-muted); }
 
 /* ---------- Buttons: primary / secondary / disabled / exit ---------- */
 .kd-btn {
@@ -155,7 +143,7 @@
 }
 .kd-btn.is-primary { background: var(--ink-bright); border: none; color: var(--surface-sheet); font-weight: 600; }
 .kd-btn.is-primary:hover:not(:disabled) { background: var(--white); }
-.kd-btn.is-primary:disabled { background: var(--line-strong); color: var(--ink-secondary); }
+.kd-btn.is-primary:disabled { background: transparent; border: 1px solid var(--line-strong); color: var(--ink-muted); }
 .kd-btn.is-jade { background: color-mix(in srgb, var(--signal-win) 14%, transparent); border-color: color-mix(in srgb, var(--signal-win) 32%, transparent); color: var(--signal-win-soft); }
 .kd-btn.is-jade:hover:not(:disabled) { background: color-mix(in srgb, var(--signal-win) 22%, transparent); border-color: color-mix(in srgb, var(--signal-win) 45%, transparent); color: var(--signal-win-soft); }
 .kd-btn.is-exit { color: var(--signal-loss-soft); }
@@ -164,14 +152,12 @@
 .kd-btn.is-alarm:hover:not(:disabled) { background: var(--accent-vermilion-hover); border-color: var(--action-fold-edge); }
 .kd-btn.is-ghost { background: transparent; border-color: transparent; color: var(--ink-secondary); }
 .kd-btn.is-ghost:hover:not(:disabled) { background: var(--wash-2); border-color: transparent; color: var(--ink-bright); }
-.kd-btn.is-ghost.is-danger { color: var(--signal-loss-soft); }
-.kd-btn.is-ghost.is-danger:hover:not(:disabled) { background: color-mix(in srgb, var(--signal-alarm) 14%, transparent); color: var(--signal-loss-soft); }
 .kd-btn.is-sm { height: 28px; padding: 0 9px; font-size: var(--text-12); border-radius: var(--radius-ui); }
 .kd-btn.is-wide { width: 100%; }
 .kd-btn .kyoto-ui-icon { width: 15px; height: 15px; vertical-align: 0; }
 
 .kd-grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-.kd-grid2 + .kyoto-switch-row { margin-top: 10px; }
+.kd-grid2 + .kd-card { margin-top: 8px; }
 .kd-grid2 > .kd-btn { height: 40px; }
 .kd-grid2.is-compact > .kd-btn { height: 38px; }
 .kd-stack { display: flex; flex-direction: column; gap: 8px; }
@@ -202,22 +188,46 @@
 .kd-field input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
 .kd-field input:focus { border-color: rgba(255, 255, 255, 0.28); }
 
-/* ---------- Row lists (players, rebuy requests) ---------- */
-.kd-rows { padding: 0; }
+/* ---------- Rows of one group on its card (settings, players, rebuy requests) ---------- */
+.kd-rows { padding: 0; overflow: hidden; }
+.kd-rows > * + * { border-top: 1px solid var(--wash-2); }
+/* Names, small buttons and numbers stand on one line of type, which is as tall as the row. */
 .kd-row {
+  --row-h: 42px;
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 0 14px;
+  line-height: var(--row-h);
+}
+/* The way to another drawer, as a row between the switches. */
+.kd-row-link {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 10px;
-  min-height: 42px;
-  padding: 0 12px;
+  width: 100%;
+  min-height: 52px;
+  padding: 10px 14px;
+  border: 0 solid var(--wash-2);
+  background: none;
+  color: var(--washi-ivory);
+  font-family: var(--font-ui);
+  font-size: var(--text-14);
+  font-weight: 500;
+  text-align: left;
+  cursor: pointer;
+  transition: background-color var(--dur-base) ease;
 }
-.kd-row + .kd-row { border-top: 1px solid var(--wash-2); }
+.kd-row-link:hover { background: var(--wash-1); }
+.kd-row-link:focus-visible { outline: 1.5px solid rgba(255, 255, 255, 0.55); outline-offset: -3px; }
+.kd-row-link .hud-icon { margin-right: -4px; color: var(--ink-muted); }
+.kd-colors { padding: 12px 14px 14px; }
 .kd-row-name { display: flex; align-items: baseline; min-width: 0; font-size: var(--text-14); font-weight: 500; color: var(--ink-bright); }
 .kd-row-label { min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 .kd-row-amount { margin-left: 8px; font-size: var(--text-13); color: var(--ink-dim); }
-.kd-row-end { display: flex; align-items: center; gap: 8px; flex: none; }
-.kd-row-actions { display: flex; align-items: center; gap: 4px; }
+.kd-row-end { display: flex; align-items: baseline; gap: 8px; flex: none; }
+.kd-row-actions { display: flex; align-items: baseline; gap: 4px; }
 .kd-row-stack { min-width: 56px; text-align: right; font-size: var(--text-13); color: var(--ink-dim); }
 
 /* ---------- Ledger table ---------- */
@@ -282,22 +292,9 @@
 .kyoto-drawer-panel .kyoto-ledger-rank { font-size: var(--text-11); color: var(--ink-muted); }
 
 /* ---------- Footer: Zur Lobby ---------- */
-/* Content fades out above the fixed foot instead of being cut through. */
-.kyoto-drawer-panel .kyoto-drawer-foot::before {
-  content: '';
-  position: absolute;
-  left: 0;
-  right: 0;
-  bottom: 100%;
-  height: 22px;
-  background: linear-gradient(to top, var(--surface-sheet), transparent);
-  pointer-events: none;
-}
 .kyoto-drawer-panel .kyoto-drawer-foot {
-  position: relative;
   margin-top: auto;
   padding: 14px 20px;
-  border-top: 1px solid var(--wash-2);
 }
 .kd-exit-question { margin: 0 0 8px; font-size: var(--text-13); color: var(--ink-mid); }
 
@@ -325,7 +322,7 @@
 .kyoto-drawer-panel.is-sheet .kd-ledger th:last-child, .kyoto-drawer-panel.is-sheet .kd-ledger td:last-child { padding-right: 12px; }
 
 @media (prefers-reduced-motion: reduce) {
-  .kd-btn, .kd-close, .kd-field input { transition: none; }
+  .kd-btn, .kd-row-link, .kd-close, .kd-field input { transition: none; }
   .kd-btn:active:not(:disabled) { transform: none; }
 }
 
@@ -341,7 +338,7 @@
   /* An iPhone zooms into any field below 16px and the page stays zoomed. */
   .kd-field input { height: 44px; font-size: var(--text-16); }
   .kd-btn.is-sm { height: 44px; min-width: 44px; }
-  .kyoto-drawer-panel .kyoto-switch-row { min-height: 48px; }
+  .kd-row { --row-h: 44px; }
 }
 .kd-hint.is-error { color: var(--signal-loss-soft); }
 

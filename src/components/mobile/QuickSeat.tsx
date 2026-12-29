@@ -25,7 +25,7 @@ export default function QuickSeat({ seats, onSeat }: Props) {
       <button type="button" className="m-quickseat-btn" data-qa="quick-seat" onClick={() => onSeat(target)}>
         {takesBot ? 'Mitspielen' : 'Platz nehmen'}
       </button>
-      <p className="m-quickseat-hint">Oder tippe direkt auf einen Platz am Tisch</p>
+      {seats.includes(null) && <p className="m-quickseat-hint">Oder tipp auf einen freien Platz.</p>}
     </div>
   );
 }
