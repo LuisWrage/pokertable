@@ -8,7 +8,7 @@ Wer hier weitermacht: diese Datei lesen, dann bei der ersten Phase ohne Haken an
 - [x] Phase 1, Bestandsaufnahme (2026-12-29).
 - [x] Phase 2: drei Entwürfe in `preview/modernisierung/`. **Halt 1**: luis hat am 2026-12-29 **B, „Klare Ebenen“**, gewählt.
 - [x] Phase 3, Fundament wertgleich (2026-12-29): Abstände, Schrift, Schatten und Zeiten lesen Tokens, der Token-Test hält das fest. 237 Bilder verglichen, übrig sind nur Uhr, Atmen, Tagesrangliste und Bilder mitten in einer Bewegung.
-- [ ] Phase 4, Pilot (läuft, Vertrag und Umfang in `PILOT.md`): (Casual-Lobby mit „Tisch erstellen“, eigener Zug hochkant), dann **Halt 2**.
+- [ ] Phase 4, Pilot (gebaut am 2026-12-30, Umfang in `PILOT.md`): Casual-Lobby mit „Tisch erstellen“, eigener Zug hochkant, Übergang Lobby zum Tisch. Wartet an **Halt 2** auf das Ja von luis.
 - [ ] Phase 5, iPhone ausrollen.
 - [ ] Phase 6, Abnahme iPhone, dann **Halt 3**.
 - [ ] Phase 7, Web abstimmen.
@@ -26,6 +26,18 @@ Wer hier weitermacht: diese Datei lesen, dann bei der ersten Phase ohne Haken an
 - `--space-odd-*` sind Übergangswerte zwischen den Stufen. Der Pilot und das Ausrollen lösen sie auf, danach verschwinden sie.
 - Achtung bei Token-Namen: `portraitTable.css` setzt die Schriftstufen am Tisch neu (mal `--type`). Wer eine Stufe umbenennt, muss dort mit. Der Test prüft es.
 - Zeiten für framer-motion stehen in `src/config/motion.ts` und müssen zu `design-tokens.css` passen (Test).
+
+- Vibration: höchstens ein Impuls je Ereignis, so will es der Auftrag. Der Wunsch vom selben Tag nach doppelten Impulsen ist damit abgelöst, luis erfährt es am Halt 2.
+- Das Randlicht liegt unter dem Fuß des Bildschirms (`--layer-glow`), damit Tablett und Knöpfe eine ruhige Farbe haben.
+
+## Für Phase 5 aufgeschrieben
+- Noch im alten Stil: Competitive, Challenges, Rangliste, Atelier, Fenster am Tisch (Freunde, Spieler), Menü zur Hälfte (Kartenfarben mit Unterstrich, kühle Hinweise, 20px Rand, X zu weit innen).
+- `LinkQuestion` und `PasswordGate` kommen, aber gehen noch ohne Bewegung. Fläche der Schiene rechts 3 statt 4px, wenn die letzte Zelle gewählt ist.
+- „Heute“ verspricht Gästen „+2 RP“, RP gibt es nur mit Konto. Am Desktop ragt der untere Hocker in den Satz unter „Eigener Tisch“. Beides war schon vorher so.
+
+## Pilot auf dem iPhone von luis
+- Ganz getrennt von der echten Seite: auf dem MacBook `npm run dev`, statt des Vite darin `npx vite --host`; das iPhone öffnet im selben WLAN in Safari `http://<Adresse des Mac>:5173`. Probiert mit Chromium über eine Heimnetz-Adresse, nicht auf dem echten iPhone. Safari kann nicht vibrieren, und ohne https geht „Link kopieren“ nur auf dem alten Weg.
+- Als App mit Vibration: neue Fassung über die Test-App legen (`ios-mac-install.md` im Projekt-Memory). Ohne Deploy und TestFlight, aber die App spielt am echten Server, wie die jetzige Test-App. Eine App gegen den Mac als Server geht nicht: `APP_SERVER` verlangt https.
 
 ## Werkzeuge
 - Vergleich zweier Bilderläufe: `node scripts/qa/pixel-diff.mjs <vorher> <nachher> [Prozent]`.
