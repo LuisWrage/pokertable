@@ -43,6 +43,7 @@
       s.style.cssText = `position:absolute;left:${t.x}px;top:${t.y}px;transform:translate(-50%,-50%);white-space:nowrap;line-height:1.2;font-size:${t.size}px;font-weight:${t.weight}`;
       if (t.k === 'pot') s.innerHTML = '<span class="t-label">Pot</span> <b>40</b>';
       else s.textContent = t.t;
+      if (t.k === 'name') s.style.cssText += `;max-width:${Math.max(t.w, 33)}px;overflow:hidden;text-overflow:ellipsis`;
       stage.append(s);
     }
     screen.append(stage);
