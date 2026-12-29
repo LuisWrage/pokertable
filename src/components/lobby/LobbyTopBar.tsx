@@ -1,3 +1,4 @@
+import { feel } from '../../utils/feel';
 import { useEffect, useEffectEvent, useRef, useState, type KeyboardEvent } from 'react';
 import { EMBLEM_SRC } from '../../../shared/config/assets';
 import type { SeasonRank } from '../../../shared/competitive/tiers';
@@ -91,7 +92,10 @@ export default function LobbyTopBar({ view, onNavigate, bankroll, rank, rp, name
             className={`lc-nav-item${v.id === view ? ' is-active' : ''}${v.id === lockedView ? ' is-locked' : ''}`}
             aria-current={v.id === view ? 'page' : undefined}
             data-qa={`mode-${v.id}`}
-            onClick={() => onNavigate(v.id)}
+            onClick={() => {
+              feel('step');
+              onNavigate(v.id);
+            }}
           >
             <span className="lc-nav-word">{v.label}</span>
             {v.id === lockedView && (

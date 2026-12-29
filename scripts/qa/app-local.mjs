@@ -95,7 +95,7 @@ const answers = {
 };
 const METHODS = {
   PokerClub: ['getSecret', 'setSecret', 'webSignIn', 'appleSignIn', 'keepAwake', 'pictureFile', 'features'],
-  App: [], PushNotifications: [], Haptics: ['impact'], Share: ['share'],
+  App: [], PushNotifications: [], Haptics: ['impact', 'selectionStart', 'selectionChanged'], Share: ['share'],
 };
 
 async function startApp() {
@@ -153,6 +153,7 @@ await app.context().close();
 app = await startApp();
 await shows(qa(app, 'lobby'), 'the lobby of the app opens');
 await press(app, 'Tisch erstellen');
+await app.getByRole('radio', { name: '10/20' }).click();
 await press(app, 'Tisch eröffnen');
 await press(app, 'Link teilen');
 await settle(app, 300);
@@ -165,6 +166,7 @@ await qa(app, 'quick-seat').click();
 await shows(app.locator('[data-qa="seat"].is-hero, [data-qa="hero-seat"]').or(app.getByText('Handy', { exact: true })), 'and sits down');
 check(!lastSocket(code).includes('_ticket'), 'a guest brings no ticket');
 check(native.calls.some((c) => c.call === 'PokerClub.keepAwake' && c.options.on), 'the screen stays on at the table');
+check(native.calls.some((c) => c.call === 'Haptics.selectionChanged'), 'the choices in the lobby are felt');
 
 const web = await (await browser.newContext({ viewport: { width: 1366, height: 768 } })).newPage();
 await web.addInitScript(() => localStorage.setItem('pokerclub:name', 'Web'));

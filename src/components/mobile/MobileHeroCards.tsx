@@ -7,6 +7,7 @@ import { AnimatePresence, animate, motion, useMotionValue } from 'framer-motion'
 import type { CardCode, PublicSeatState } from '../../../shared/types/protocol';
 import { CARD_FADE_S, CARD_GLIDE_EASE, CARD_THROW_EASE, CLEAR_S, DEAL_GLIDE_S, DEAL_TURN_AT_S, DEAL_TURN_S, dealDelayS } from '../../config/cardMotion';
 import { soundEngine } from '../../audio/soundEngine';
+import { feel } from '../../utils/feel';
 import { CARD_RATIO, HERO_CARD_FAN, HERO_CARD_W, HERO_SHOW, OPP_CARD_W, cssAt, type PortraitGeometry } from '../../config/mobileSeatAnchors';
 import { isDragToFoldStart, isHeroCardsTap } from '../../utils/tapHighlight';
 import { acceptsPointer, isArmed, swipeFolds, type SwipeEndKind, type SwipeGesture } from '../../utils/swipeFold';
@@ -243,7 +244,9 @@ export default function MobileHeroCards({ g, seat, handId, lookOf, canDragFold, 
     const g0 = gesture.current;
     if (!g0 || g0.pointerId !== e.pointerId) return;
     y.set(Math.min(0, e.clientY - g0.startY));
-    setArmed(isArmed(g0, e.clientY));
+    const far = isArmed(g0, e.clientY);
+    if (far !== armed) feel(far ? 'armed' : 'step');
+    setArmed(far);
   };
   const onUp = (e: ReactPointerEvent<HTMLDivElement>) => {
     const p = press.current;

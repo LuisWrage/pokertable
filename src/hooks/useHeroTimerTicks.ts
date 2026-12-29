@@ -1,9 +1,13 @@
 import { useEffect, useRef } from 'react';
 import { soundEngine } from '../audio/soundEngine';
+import { feel } from '../utils/feel';
 import { timerTickSecond } from '../audio/tableCues';
 
+const FELT_FROM_S = 3;
+
 /**
- * Hero only: a quiet tick on every whole second of the last five (5, 4, 3, 2, 1) of the own turn clock.
+ * Hero only: a quiet tick on every whole second of the last five (5, 4, 3, 2, 1) of the own turn clock, the last three
+ * are felt as well.
  * Each second ticks once; a new turn (new deadline) starts fresh.
  */
 export function useHeroTimerTicks(deadlineTs: number | null, heroTurn: boolean): void {
@@ -16,6 +20,7 @@ export function useHeroTimerTicks(deadlineTs: number | null, heroTurn: boolean):
       if (sec !== null && sec !== ticked.current.second) {
         ticked.current.second = sec;
         soundEngine.play('timerTick');
+        if (sec <= FELT_FROM_S) feel('hurry');
       }
     };
     check();

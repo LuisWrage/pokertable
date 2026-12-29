@@ -1,3 +1,4 @@
+import { feel } from '../../utils/feel';
 import { useRef, type KeyboardEvent, type PointerEvent } from 'react';
 import { fmtInt } from '../../../shared/utils/format';
 
@@ -45,7 +46,9 @@ export default function BuyInScale({ min, max, step, value, onChange, disabled =
     const rect = el.getBoundingClientRect();
     if (rect.width <= 0) return;
     const next = snapBuyIn(min, max, step, (clientX - rect.left) / rect.width);
-    if (next !== value) onChange(next);
+    if (next === value) return;
+    feel('step');
+    onChange(next);
   };
 
   const onDown = (e: PointerEvent<HTMLDivElement>) => {

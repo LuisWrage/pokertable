@@ -530,6 +530,7 @@ export default function MobilePortraitTable({
             }}
             stoolSize={SEAT_D}
             sound={tomatoSound}
+            ownSeat={mySeatIndex}
           />
         )}
 

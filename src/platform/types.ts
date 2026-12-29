@@ -14,6 +14,9 @@ export interface Introduced {
  */
 export type SheetResult = 'closed' | 'again' | 'none';
 
+/** How strong one touch is felt. `tick`: barely there, like the notches of a dial. */
+export type Strength = 'tick' | 'light' | 'firm' | 'strong';
+
 /** `home`: an iPhone, where only a page on the home screen may do this. `blocked`: refused in the settings. */
 export type PushWay = 'open' | 'home' | 'blocked' | 'none';
 

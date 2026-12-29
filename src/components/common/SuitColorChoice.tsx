@@ -1,4 +1,5 @@
 import { soundEngine } from '../../audio/soundEngine';
+import { feel } from '../../utils/feel';
 import { chooseSuitColors, useSuitColors, type SuitColors } from '../../cosmetics/suitColors';
 import { radioKeys } from '../../utils/radioKeys';
 import { cardSrc } from './game';
@@ -25,6 +26,7 @@ export default function SuitColorChoice() {
           data-qa={`suits-${c.colors}`}
           onClick={() => {
             soundEngine.play('uiSwitch');
+            feel('step');
             chooseSuitColors(c.colors);
           }}
         >

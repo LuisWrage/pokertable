@@ -2,6 +2,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import { useReducedMotion } from './useReducedMotion';
 import type { ClientMessage, PlayerActionType, PublicSeatState, PublicTableState } from '../../shared/types/protocol';
 import { soundEngine } from '../audio/soundEngine';
+import { feel } from '../utils/feel';
 import { computeActionOptions, type ActionOptions } from '../components/common/game';
 import { actionCase } from '../../shared/utils/format';
 import { clamp } from '../components/common/game';
@@ -210,7 +211,9 @@ export function useBetDraftController({ state, me, send, fmt }: Params): BetDraf
     if (!opts.isMyTurn || pinged.current === turnKey) return;
     pinged.current = turnKey;
     soundEngine.play('turnChime');
-  }, [opts.isMyTurn, turnKey]);
+    // A decision made in advance answers for itself.
+    if (pre !== 'checkfold' && !(pre === 'autocheck' && opts.canCheck)) feel('turn');
+  }, [opts.isMyTurn, opts.canCheck, pre, turnKey]);
 
   useEffect(
     () => () => {
@@ -250,6 +253,7 @@ export function useBetDraftController({ state, me, send, fmt }: Params): BetDraf
       moveBy(denom, 1);
       setStepDenom(denom);
       soundEngine.unlock();
+      feel('step');
       soundEngine.play('chipSingle', { gain: 0.8 }); // staging click (the real action's chip sound plays on the server echo)
     },
     [moveBy],
@@ -267,6 +271,7 @@ export function useBetDraftController({ state, me, send, fmt }: Params): BetDraf
       // The action sound plays once when the server echoes the action (useSeatActionEvents),
       // in sync with the hanko stamp and chip slide, so it is not played here as well.
       soundEngine.unlock();
+      feel(action === 'bet' ? 'raise' : action);
       if (action === 'fold') setFoldSent(key);
       send({
         type: 'game:action',

@@ -1,4 +1,5 @@
 import { useEffect, useRef, type ReactNode } from 'react';
+import { feel } from '../../utils/feel';
 import { radioKeys } from '../../utils/radioKeys';
 
 /** Numbers in the mono face, words in DM Sans: "10/20 · 6 Plätze". */
@@ -64,7 +65,10 @@ export function ChoiceRail<T extends string | number | boolean>({ options, value
             key={String(o.value)}
             data-qa={o.qa}
             className={`lc-rail-option${active ? ' is-active' : ''}`}
-            onClick={() => onChange(o.value)}
+            onClick={() => {
+              if (!active) feel('step');
+              onChange(o.value);
+            }}
           >
             {o.label}
           </button>

@@ -571,6 +571,7 @@ export default function TableStage({
           stageRef={stageRef}
           stoolOf={(i) => slotOf(i)?.stool}
           sound={tomatoSound}
+          ownSeat={mySeatIndex}
         />
       )}
 

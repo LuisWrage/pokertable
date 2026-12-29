@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import type { PublicSeatState, PublicTableState } from '../../../shared/types/protocol';
 import { useBetDraft } from '../../hooks/useBetDraft';
 import { getCoarseSliderStep, stepBetAmount } from '../../utils/betRounding';
+import { feel } from '../../utils/feel';
 import { fmtAmount } from '../../../shared/utils/format';
 import { buildPresets, clamp, computeActionOptions, isHandLive } from '../common/game';
 import KyotoPrecisionSlider from '../hud/KyotoPrecisionSlider';
@@ -66,7 +67,10 @@ export default function MobileActionDock({ state, me, showBB, onMoreTime }: Prop
             className={`m-pre ${pre === p ? 'is-on' : ''}`}
             data-pre={p}
             aria-pressed={pre === p}
-            onClick={() => draft.setPre(pre === p ? null : p)}
+            onClick={() => {
+              feel('step');
+              draft.setPre(pre === p ? null : p);
+            }}
           >
             <span className="m-pre-led" aria-hidden />
             {p === 'checkfold' ? 'Check / Fold' : 'Auto-Check'}
@@ -90,6 +94,7 @@ export default function MobileActionDock({ state, me, showBB, onMoreTime }: Prop
     if (!opts.canRaise) return;
     if (!raiseOpen) {
       // Opening never sends: the confirm tap is held back for a moment (double tap, layout shift).
+      feel('step');
       draft.setRaiseOpen(true);
       return;
     }
@@ -100,7 +105,10 @@ export default function MobileActionDock({ state, me, showBB, onMoreTime }: Prop
     draft.clear();
     raiseBtn.current?.focus({ preventScroll: true });
   };
-  const nudge = (dir: 1 | -1) => draft.setTotal(stepBetAmount(total, dir, opts.minTo, maxTo, step, false));
+  const nudge = (dir: 1 | -1) => {
+    feel('step');
+    draft.setTotal(stepBetAmount(total, dir, opts.minTo, maxTo, step, false));
+  };
 
   return (
     <div

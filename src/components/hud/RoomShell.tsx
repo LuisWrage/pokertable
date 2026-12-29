@@ -4,7 +4,7 @@ import { lazy, Suspense, useCallback, useEffect, useEffectEvent, useMemo, useRef
 import { AnimatePresence } from 'framer-motion';
 import { useStagedTableState } from '../../utils/showdownStages';
 import { soundEngine } from '../../audio/soundEngine';
-import { setTurnVibration, useTurnVibration } from '../../hooks/useTurnVibration';
+import { setFeelsOn, useFeelsOn } from '../../utils/feel';
 import { requestRebuy } from '../../room/rebuy';
 import { useTimeReserve } from '../../hooks/useTimeReserve';
 import { useHeroTimerTicks } from '../../hooks/useHeroTimerTicks';
@@ -244,7 +244,7 @@ export default function RoomShell({ roomCode, inviteKey, navigate }: Props) {
   const heroTurn = !!state && !!me && computeActionOptions(state, me).isMyTurn;
   const offersTime = useTimeReserve(state, me);
   useHeroTimerTicks(state?.turnDeadlineTs ?? null, heroTurn);
-  const vibrates = useTurnVibration(heroTurn && state ? `${state.handId}:${state.actionSeq}` : null);
+  const vibrates = useFeelsOn();
 
   // ---- back to the lobby (ledger drawer): remember the room, close the socket, client-side route to "/" ----
   const exitToLobby = useCallback(() => {
@@ -414,7 +414,7 @@ export default function RoomShell({ roomCode, inviteKey, navigate }: Props) {
     <section className="hud-section m-menu-settings">
       <h3>Einstellungen</h3>
       <KyotoSwitchRow checked={soundOn} onChange={toggleSound} label="Ton" />
-      {canVibrate && <KyotoSwitchRow checked={vibrates} onChange={setTurnVibration} label="Vibrieren" note="Kurz, wenn du dran bist" />}
+      {canVibrate && <KyotoSwitchRow checked={vibrates} onChange={setFeelsOn} label="Vibrieren" note="Wenn du dran bist, spielst oder gewinnst" />}
       <KyotoSwitchRow checked={stickers.on} onChange={stickers.toggle} label="Sticker und Würfe" />
       {croupierSwitch}
       {cardColors}
