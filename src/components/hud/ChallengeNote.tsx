@@ -2,6 +2,7 @@ import { motion } from 'framer-motion';
 import { useReducedMotion } from '../../hooks/useReducedMotion';
 import type { ChallengeStep } from '../../../shared/types/protocol';
 import { fmtInt } from '../../../shared/utils/format';
+import { DUR } from '../../config/motion';
 
 /** More would not be read before the next hand begins. */
 const MOST = 2;
@@ -16,7 +17,7 @@ export default function ChallengeNote({ steps }: { steps: ChallengeStep[] }) {
       data-qa="challenge-note"
       initial={{ opacity: 0, y: reduce ? 0 : -4 }}
       animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: reduce ? 0.12 : 0.24, delay: reduce ? 0 : 0.35, ease: 'easeOut' }}
+      transition={{ duration: reduce ? DUR.still : DUR.slow, delay: reduce ? 0 : 0.35, ease: 'easeOut' }}
     >
       {shown.map((s) => (
         <li key={s.name}>

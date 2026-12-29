@@ -1,6 +1,7 @@
 import { useRef, type ReactNode } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { useDialog } from '../../hooks/useDialog';
+import { DUR, EASE_GLIDE } from '../../config/motion';
 
 interface Props {
   open: boolean;
@@ -38,7 +39,7 @@ export default function Drawer({ open, title, onClose, children, footer, sheet =
             initial={sheet ? { y: '100%' } : { x: '100%' }}
             animate={sheet ? { y: 0 } : { x: 0 }}
             exit={sheet ? { y: '100%' } : { x: '100%' }}
-            transition={{ type: 'tween', duration: 0.26, ease: [0.22, 1, 0.36, 1] }}
+            transition={{ type: 'tween', duration: DUR.sheet, ease: EASE_GLIDE }}
           >
             <header className="hud-drawer-head">
               <h2 className="kd-title">{title}</h2>

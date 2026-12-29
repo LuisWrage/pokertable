@@ -6,6 +6,7 @@ import { germanHandLabel } from '../../../shared/utils/handNames';
 import { isPublicTable } from '../../../shared/utils/tableCodes';
 import { winnerLine } from '../../utils/winnerLine';
 import ChallengeNote from './ChallengeNote';
+import { DUR } from '../../config/motion';
 
 interface Props {
   state: PublicTableState;
@@ -95,7 +96,7 @@ export default function TurnBanner({ state, mySeatIndex, lost, showPause = false
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0, transition: { duration: 0.08, ease: 'easeOut' } }}
-            transition={{ duration: reduce ? 0.12 : 0.18, ease: 'easeOut' }}
+            transition={{ duration: reduce ? DUR.still : DUR.base, ease: 'easeOut' }}
           >
             {b.parts.map((part) => (
               <span key={part} className={hero ? 'kyoto-hero-turn-pulse' : undefined}>{part}</span>

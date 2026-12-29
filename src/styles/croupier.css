@@ -6,7 +6,7 @@
   width: 100%;
   height: 100%;
   opacity: 0;
-  transition: opacity 460ms var(--ease-glide);
+  transition: opacity var(--dur-room) var(--ease-glide);
 }
 .croupier-figure { position: absolute; left: 0; top: 0; transition: opacity var(--dur-fast); }
 /* While he is asked, taps land here and explain; nothing of the game is touched. */
@@ -42,11 +42,11 @@
 .croupier-paper-lit.is-none { stop-opacity: 0; }
 .croupier-paper-shade { stop-color: var(--paper-shade); stop-opacity: 0.13; }
 
-.croupier-words { position: absolute; left: 0; top: 0; box-sizing: border-box; padding: 12px 13px 0 16px; }
-.croupier-words h2 { margin: 0; font-size: 17.5px; line-height: 22px; font-weight: 600; letter-spacing: -0.015em; }
-.croupier-words p { margin: 3px 0 0; font-size: 14.5px; line-height: 20px; font-weight: 430; color: var(--paper-ink-soft); text-wrap: pretty; }
+.croupier-words { position: absolute; left: 0; top: 0; box-sizing: border-box; padding: var(--space-6) var(--space-odd-13) 0 var(--space-8); }
+.croupier-words h2 { margin: 0; font-size: var(--text-paper-title); line-height: 22px; font-weight: var(--weight-strong); letter-spacing: var(--track-step); }
+.croupier-words p { margin: var(--space-odd-3) 0 0; font-size: var(--text-paper); line-height: 20px; font-weight: var(--weight-paper); color: var(--paper-ink-soft); text-wrap: pretty; }
 
-.croupier-words .suit-choice { margin-top: 5px; }
+.croupier-words .suit-choice { margin-top: var(--space-odd-5); }
 .croupier-words .croupier-question {
   display: block;
   min-height: 44px;
@@ -54,7 +54,7 @@
   border: 0;
   background: none;
   color: var(--paper-ink);
-  font: 600 var(--text-14) var(--font-ui);
+  font: var(--weight-strong) var(--text-body) var(--font-ui);
   text-align: left;
   text-decoration: underline;
   text-decoration-thickness: 1px;
@@ -77,8 +77,8 @@
 }
 .croupier-foot button:focus-visible { outline: 1.5px solid var(--paper-ink); outline-offset: -2px; border-radius: var(--radius-ui); }
 .croupier-foot .croupier-enough {
-  font-size: var(--text-13);
-  font-weight: 480;
+  font-size: var(--text-note);
+  font-weight: var(--weight-paper-link);
   color: var(--paper-ink-faint);
   white-space: nowrap;
   text-decoration: underline;
@@ -86,18 +86,18 @@
   text-underline-offset: 4px;
 }
 .croupier-foot .croupier-next { width: 44px; display: grid; place-items: center; }
-.croupier-foot .croupier-done { width: 100%; display: flex; align-items: center; justify-content: space-between; padding-right: 5px; font-size: var(--text-14); font-weight: 600; }
+.croupier-foot .croupier-done { width: 100%; display: flex; align-items: center; justify-content: space-between; padding-right: var(--space-odd-5); font-size: var(--text-body); font-weight: var(--weight-strong); }
 .croupier-seal { overflow: visible; flex: none; transition: transform var(--dur-press); }
 .croupier-foot button:active .croupier-seal { transform: scale(0.94); }
 .croupier-seal-ground { fill: var(--paper-seal); }
 .croupier-seal-mark { fill: none; stroke: var(--washi-bright); stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
 
 @media (max-width: 379px) {
-  .croupier-words h2 { font-size: 16.5px; }
+  .croupier-words h2 { font-size: var(--text-paper-title-s); }
 }
 @media (min-width: 1100px) {
-  .croupier-words { padding: 15px 16px 0 20px; }
-  .croupier-words h2 { font-size: 19px; line-height: 24px; }
-  .croupier-words p { font-size: 15.5px; line-height: 22px; }
+  .croupier-words { padding: var(--space-odd-15) var(--space-8) 0 var(--space-9); }
+  .croupier-words h2 { font-size: var(--text-paper-title-l); line-height: 24px; }
+  .croupier-words p { font-size: var(--text-paper-l); line-height: 22px; }
   .croupier-foot { left: 20px; right: 10px; }
 }

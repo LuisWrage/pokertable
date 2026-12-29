@@ -4,12 +4,12 @@
 /* Same law as Rangliste / Shop: type and 1px hairlines in front of the dimmed room, no card, no box. */
 /* The left edge of the other pages, lines as long as one can read. */
 /* A little wider than its words on both sides, so no focus ring is cut. */
-.lc-account { width: calc(min(820px, 100%) + 12px); padding-inline: 6px; }
+.lc-account { width: calc(min(820px, 100%) + 12px); padding-inline: var(--space-3); }
 .lc-account > * { flex: none; max-width: 620px; }
 .lc-account .lc-sheet-title { text-wrap: balance; }
 .lc-account .lc-sheet-sub { text-wrap: pretty; }
-.lc-account-line { margin: 0 0 20px; font-size: var(--text-14); line-height: 1.45; color: var(--washi-ivory); }
-.lc-account-actions { display: flex; flex-wrap: wrap; gap: 12px; padding: 4px 0 24px; }
+.lc-account-line { margin: 0 0 var(--space-9); font-size: var(--text-body); line-height: 1.45; color: var(--washi-ivory); }
+.lc-account-actions { display: flex; flex-wrap: wrap; gap: var(--space-6); padding: var(--space-2) 0 var(--space-10); }
 /* Provider buttons wear the provider's own colours (Google white with the four-colour G, Discord blurple), not the washi
    CTA: players recognise them at a glance. Same size for both, so neither login stands out. */
 .lc-signin {
@@ -17,15 +17,15 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 12px;
+  gap: var(--space-6);
   width: 240px;
   height: 46px;
-  padding: 0 16px;
+  padding: 0 var(--space-8);
   border: 1px solid transparent;
   border-radius: var(--radius-tag);
   font-family: var(--font-ui);
-  font-size: var(--text-15);
-  font-weight: 600;
+  font-size: var(--text-lead);
+  font-weight: var(--weight-strong);
   letter-spacing: 0;
   white-space: nowrap;
   cursor: pointer;
@@ -40,35 +40,35 @@
 .lc-signin:active { transform: translateY(1px); }
 .lc-signin:focus-visible { outline: 2px solid var(--washi-ivory); outline-offset: 3px; }
 .lc-signin-mark { flex: none; width: 20px; height: 20px; }
-.lc-account-fine { margin: 0; padding-top: 16px; border-top: 1px solid var(--ivory-11); font-size: var(--text-12); line-height: 1.45; color: var(--ink-muted); }
+.lc-account-fine { margin: 0; padding-top: var(--space-8); border-top: 1px solid var(--ivory-11); font-size: var(--text-small); line-height: 1.45; color: var(--ink-muted); }
 .lc-account-fine.is-plain { border-top: 0; }
-.lc-account-privacy { padding-block: 15px; color: var(--ink-mid); text-underline-offset: 3px; } /* 44px to hit */
+.lc-account-privacy { padding-block: var(--space-odd-15); color: var(--ink-mid); text-underline-offset: 3px; } /* 44px to hit */
 .lc-account-rows { display: flex; flex-direction: column; border-top: 1px solid var(--ivory-11); }
 .lc-account-row {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 16px;
+  gap: var(--space-8);
   min-height: 64px;
   border-bottom: 1px solid var(--lc-hair-soft);
   color: var(--ink-mid);
-  font-size: var(--text-14);
+  font-size: var(--text-body);
 }
-.lc-account-confirm { display: inline-flex; gap: 10px; }
+.lc-account-confirm { display: inline-flex; gap: var(--space-5); }
 .lc-ghost.is-danger { border-color: color-mix(in srgb, var(--signal-loss) 55%, transparent); color: var(--signal-loss-soft); }
 .lc-ghost.is-danger:hover { border-color: var(--signal-loss); }
 .lc-ghost:disabled { opacity: 0.5; cursor: default; }
 /* The account word beside the name: plain small type, no pill. */
 .lc-account-link {
   margin-left: calc(var(--group-gap) - var(--pair-gap));
-  padding: 1px 0;
+  padding: var(--space-odd-1) 0;
   background: none;
   border: 0;
   border-radius: 0;
   color: var(--ink-secondary);
   font-family: var(--font-ui);
-  font-size: var(--text-13);
-  font-weight: 500;
+  font-size: var(--text-note);
+  font-weight: var(--weight-text);
   white-space: nowrap;
   cursor: pointer;
   text-decoration: underline 1px transparent;
@@ -77,7 +77,7 @@
 }
 .lc-account-link:hover, .lc-account-link.is-active { color: var(--washi-bright); text-decoration-color: var(--ivory-36); }
 @media (max-width: 900px) {
-  .lc-account-row { flex-wrap: wrap; padding: 10px 0; }
+  .lc-account-row { flex-wrap: wrap; padding: var(--space-5) 0; }
   .lc-account-row .lc-ghost { min-width: 136px; min-height: 44px; }
   /* The distance to the numbers belongs to its 44px target. */
   .lc-account-link { min-width: 44px; min-height: 44px; margin-left: 0; padding-left: calc(var(--group-gap) - var(--pair-gap)); text-align: right; }
@@ -88,7 +88,7 @@
   .lc-top:has(.lc-account-link) :is(.lc-brand-name, .lc-identity-rank) { display: none; }
 }
 @media (max-width: 400px) {
-  .lc-top { column-gap: 4px; }
+  .lc-top { column-gap: var(--space-2); }
   .lc-top:has(.lc-account-link) .lc-status { --pair-gap: 5px; --group-gap: 12px; }
 }
 @media (max-width: 374px) {
@@ -101,7 +101,7 @@
 }
 
 /* Notifications of this device: one line per kind. */
-.lc-account-push { padding: 16px 0 24px; }
-.lc-account-push h3 { margin: 0 0 4px; font-size: var(--text-15); font-weight: 600; color: var(--washi-bright); }
-.lc-account-push p { margin: 0 0 8px; font-size: var(--text-13); line-height: 1.45; color: var(--ink-secondary); text-wrap: pretty; }
-.lc-account-push .kyoto-switch-row { min-height: 60px; padding: 8px 0; border-width: 1px 0 0; border-color: var(--lc-hair-soft); border-radius: 0; background: none; }
+.lc-account-push { padding: var(--space-8) 0 var(--space-10); }
+.lc-account-push h3 { margin: 0 0 var(--space-2); font-size: var(--text-lead); font-weight: var(--weight-strong); color: var(--washi-bright); }
+.lc-account-push p { margin: 0 0 var(--space-4); font-size: var(--text-note); line-height: 1.45; color: var(--ink-secondary); text-wrap: pretty; }
+.lc-account-push .kyoto-switch-row { min-height: 60px; padding: var(--space-4) 0; border-width: 1px 0 0; border-color: var(--lc-hair-soft); border-radius: 0; background: none; }

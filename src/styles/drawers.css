@@ -17,7 +17,7 @@
 .hud-drawer.kyoto-drawer-panel {
   background: var(--surface-sheet);
   border-left: 1px solid var(--line);
-  box-shadow: -16px 0 42px rgba(0, 0, 0, 0.55);
+  box-shadow: var(--shadow-drawer);
   color: var(--ink-bright);
   font-family: var(--font-ui);
 }
@@ -27,17 +27,17 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
+  gap: var(--space-6);
   flex: none;
-  padding: 16px 14px 12px 20px;
+  padding: var(--space-8) var(--space-7) var(--space-6) var(--space-9);
   border-bottom: none;
 }
 .kyoto-drawer-panel .kd-title {
   margin: 0;
   font-family: var(--font-ui);
-  font-size: var(--text-20);
-  font-weight: 700;
-  letter-spacing: -0.02em;
+  font-size: var(--text-title);
+  font-weight: var(--weight-title);
+  letter-spacing: var(--track-display);
   line-height: 1.2;
   color: var(--ink-bright);
 }
@@ -63,10 +63,10 @@
   flex: 1 1 auto;
   min-height: 0;
   overflow-y: auto;
-  padding: 4px 20px 24px;
+  padding: var(--space-2) var(--space-9) var(--space-10);
   display: flex;
   flex-direction: column;
-  gap: 20px;
+  gap: var(--space-9);
   /* What goes on below fades out instead of being cut through. */
   -webkit-mask-image: linear-gradient(to top, transparent, #000 22px);
   mask-image: linear-gradient(to top, transparent, #000 22px);
@@ -74,10 +74,10 @@
 .kyoto-drawer-panel .hud-section { padding: 0; }
 .kyoto-drawer-panel .hud-section + .hud-section { border-top: none; }
 .kyoto-drawer-panel .hud-section h3 {
-  margin: 0 0 8px;
+  margin: 0 0 var(--space-4);
   font-family: var(--font-ui);
-  font-size: var(--text-12);
-  font-weight: 600;
+  font-size: var(--text-small);
+  font-weight: var(--weight-strong);
   letter-spacing: 0;
   color: var(--ink-muted);
 }
@@ -85,29 +85,29 @@
 /* ---------- Surfaces ---------- */
 .kd-card {
   margin: 0;
-  padding: 12px 14px;
+  padding: var(--space-6) var(--space-7);
   list-style: none;
   background: var(--surface-0);
   border: 1px solid var(--wash-2);
   border-radius: var(--radius-sheet);
 }
 .kd-card--flush { padding: 0; overflow: hidden; }
-.kd-card-title { margin: 0 0 8px; font-size: var(--text-14); font-weight: 500; color: var(--washi-ivory); }
-.kd-empty { font-size: var(--text-13); color: var(--ink-muted); }
-.kd-row-note { padding: 0 10px; font-size: var(--text-13); color: var(--ink-muted); }
-.kd-hint { margin: 8px 0 0; font-size: var(--text-12); line-height: 1.4; color: var(--ink-muted); }
+.kd-card-title { margin: 0 0 var(--space-4); font-size: var(--text-body); font-weight: var(--weight-text); color: var(--washi-ivory); }
+.kd-empty { font-size: var(--text-note); color: var(--ink-muted); }
+.kd-row-note { padding: 0 var(--space-5); font-size: var(--text-note); color: var(--ink-muted); }
+.kd-hint { margin: var(--space-4) 0 0; font-size: var(--text-small); line-height: 1.4; color: var(--ink-muted); }
 .kd-num {
   font-family: var(--font-mono);
   font-variant-numeric: tabular-nums;
-  font-weight: 500;
+  font-weight: var(--weight-text);
   letter-spacing: 0;
 }
 .kd-tag {
   flex: none;
-  margin-left: 6px;
+  margin-left: var(--space-3);
   font-family: var(--font-ui);
-  font-size: var(--text-11);
-  font-weight: 500;
+  font-size: var(--text-mini);
+  font-weight: var(--weight-text);
   color: var(--ink-muted);
 }
 
@@ -116,17 +116,17 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 8px;
+  gap: var(--space-4);
   height: 40px;
   min-width: 0;
-  padding: 0 14px;
+  padding: 0 var(--space-7);
   border: 1px solid var(--wash-3);
   border-radius: var(--radius-panel);
   background: var(--surface-1);
   color: var(--ink-bright);
   font-family: var(--font-ui);
-  font-size: var(--text-14);
-  font-weight: 500;
+  font-size: var(--text-body);
+  font-weight: var(--weight-text);
   letter-spacing: 0;
   white-space: nowrap;
   cursor: pointer;
@@ -141,7 +141,7 @@
   color: var(--ink-muted);
   cursor: not-allowed;
 }
-.kd-btn.is-primary { background: var(--ink-bright); border: none; color: var(--surface-sheet); font-weight: 600; }
+.kd-btn.is-primary { background: var(--ink-bright); border: none; color: var(--surface-sheet); font-weight: var(--weight-strong); }
 .kd-btn.is-primary:hover:not(:disabled) { background: var(--white); }
 .kd-btn.is-primary:disabled { background: transparent; border: 1px solid var(--line-strong); color: var(--ink-muted); }
 .kd-btn.is-jade { background: color-mix(in srgb, var(--signal-win) 14%, transparent); border-color: color-mix(in srgb, var(--signal-win) 32%, transparent); color: var(--signal-win-soft); }
@@ -152,33 +152,33 @@
 .kd-btn.is-alarm:hover:not(:disabled) { background: var(--accent-vermilion-hover); border-color: var(--action-fold-edge); }
 .kd-btn.is-ghost { background: transparent; border-color: transparent; color: var(--ink-secondary); }
 .kd-btn.is-ghost:hover:not(:disabled) { background: var(--wash-2); border-color: transparent; color: var(--ink-bright); }
-.kd-btn.is-sm { height: 28px; padding: 0 9px; font-size: var(--text-12); border-radius: var(--radius-ui); }
+.kd-btn.is-sm { height: 28px; padding: 0 var(--space-odd-9); font-size: var(--text-small); border-radius: var(--radius-ui); }
 .kd-btn.is-wide { width: 100%; }
 .kd-btn .kyoto-ui-icon { width: 15px; height: 15px; vertical-align: 0; }
 
-.kd-grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-.kd-grid2 + .kd-card { margin-top: 8px; }
+.kd-grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-4); }
+.kd-grid2 + .kd-card { margin-top: var(--space-4); }
 .kd-grid2 > .kd-btn { height: 40px; }
 .kd-grid2.is-compact > .kd-btn { height: 38px; }
-.kd-stack { display: flex; flex-direction: column; gap: 8px; }
+.kd-stack { display: flex; flex-direction: column; gap: var(--space-4); }
 
 /* ---------- Blinds: two recessed mono fields + primary, one row ---------- */
-.kd-blinds { display: flex; align-items: flex-end; gap: 8px; }
+.kd-blinds { display: flex; align-items: flex-end; gap: var(--space-4); }
 .kd-blinds .kd-btn { flex: none; }
-.kd-field { flex: 1; min-width: 0; display: grid; gap: 5px; }
-.kd-field > span { font-size: var(--text-11); font-weight: 500; color: var(--ink-muted); }
+.kd-field { flex: 1; min-width: 0; display: grid; gap: var(--space-odd-5); }
+.kd-field > span { font-size: var(--text-mini); font-weight: var(--weight-text); color: var(--ink-muted); }
 .kd-field input {
   width: 100%;
   height: 40px;
-  padding: 0 12px;
+  padding: 0 var(--space-6);
   background: var(--surface-sheet);
   border: 1px solid var(--line);
   border-radius: var(--radius-panel);
   color: var(--ink-bright);
   font-family: var(--font-mono);
   font-variant-numeric: tabular-nums;
-  font-size: var(--text-14);
-  font-weight: 500;
+  font-size: var(--text-body);
+  font-weight: var(--weight-text);
   outline: none;
   transition: border-color var(--dur-fast) ease;
   -moz-appearance: textfield;
@@ -197,8 +197,8 @@
   display: flex;
   align-items: baseline;
   justify-content: space-between;
-  gap: 10px;
-  padding: 0 14px;
+  gap: var(--space-5);
+  padding: 0 var(--space-7);
   line-height: var(--row-h);
 }
 /* The way to another drawer, as a row between the switches. */
@@ -208,37 +208,37 @@
   justify-content: space-between;
   width: 100%;
   min-height: 52px;
-  padding: 10px 14px;
+  padding: var(--space-5) var(--space-7);
   border: 0 solid var(--wash-2);
   background: none;
   color: var(--washi-ivory);
   font-family: var(--font-ui);
-  font-size: var(--text-14);
-  font-weight: 500;
+  font-size: var(--text-body);
+  font-weight: var(--weight-text);
   text-align: left;
   cursor: pointer;
   transition: background-color var(--dur-base) ease;
 }
 .kd-row-link:hover { background: var(--wash-1); }
 .kd-row-link:focus-visible { outline: 1.5px solid rgba(255, 255, 255, 0.55); outline-offset: -3px; }
-.kd-row-link .hud-icon { margin-right: -4px; color: var(--ink-muted); }
-.kd-colors { padding: 12px 14px 14px; }
-.kd-row-name { display: flex; align-items: baseline; min-width: 0; font-size: var(--text-14); font-weight: 500; color: var(--ink-bright); }
+.kd-row-link .hud-icon { margin-right: calc(-1 * var(--space-2)); color: var(--ink-muted); }
+.kd-colors { padding: var(--space-6) var(--space-7) var(--space-7); }
+.kd-row-name { display: flex; align-items: baseline; min-width: 0; font-size: var(--text-body); font-weight: var(--weight-text); color: var(--ink-bright); }
 .kd-row-label { min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
-.kd-row-amount { margin-left: 8px; font-size: var(--text-13); color: var(--ink-dim); }
-.kd-row-end { display: flex; align-items: baseline; gap: 8px; flex: none; }
-.kd-row-actions { display: flex; align-items: baseline; gap: 4px; }
-.kd-row-stack { min-width: 56px; text-align: right; font-size: var(--text-13); color: var(--ink-dim); }
+.kd-row-amount { margin-left: var(--space-4); font-size: var(--text-note); color: var(--ink-dim); }
+.kd-row-end { display: flex; align-items: baseline; gap: var(--space-4); flex: none; }
+.kd-row-actions { display: flex; align-items: baseline; gap: var(--space-2); }
+.kd-row-stack { min-width: 56px; text-align: right; font-size: var(--text-note); color: var(--ink-dim); }
 
 /* ---------- Ledger table ---------- */
 .kd-ledger { width: 100%; border-collapse: collapse; table-layout: auto; }
 .kd-ledger th {
   height: 34px;
-  padding: 0 10px;
+  padding: 0 var(--space-5);
   text-align: right;
   font-family: var(--font-ui);
-  font-size: var(--text-11);
-  font-weight: 500;
+  font-size: var(--text-mini);
+  font-weight: var(--weight-text);
   letter-spacing: 0;
   color: var(--ink-muted);
   border-bottom: 1px solid var(--wash-3);
@@ -246,61 +246,61 @@
 }
 .kd-ledger td {
   height: 38px;
-  padding: 0 10px;
+  padding: 0 var(--space-5);
   text-align: right;
-  font-size: var(--text-13);
+  font-size: var(--text-note);
   color: var(--ink-mid);
   white-space: nowrap;
 }
 .kd-ledger tbody tr + tr td { border-top: 1px solid var(--wash-2); }
-.kd-ledger th:first-child, .kd-ledger td:first-child { text-align: left; padding-left: 14px; }
-.kd-ledger th:last-child, .kd-ledger td:last-child { padding-right: 14px; }
-.kd-ledger td:first-child { max-width: 0; width: 40%; font-family: var(--font-ui); font-size: var(--text-13); font-weight: 500; color: var(--ink-bright); }
+.kd-ledger th:first-child, .kd-ledger td:first-child { text-align: left; padding-left: var(--space-7); }
+.kd-ledger th:last-child, .kd-ledger td:last-child { padding-right: var(--space-7); }
+.kd-ledger td:first-child { max-width: 0; width: 40%; font-family: var(--font-ui); font-size: var(--text-note); font-weight: var(--weight-text); color: var(--ink-bright); }
 .kd-ledger-name { display: flex; align-items: baseline; min-width: 0; }
 .kd-ledger tr.is-me td { background: var(--wash-2); }
-.kd-ledger tr.is-me td:first-child { font-weight: 600; color: var(--white); }
+.kd-ledger tr.is-me td:first-child { font-weight: var(--weight-strong); color: var(--white); }
 .kd-ledger td.is-pos { color: var(--signal-win); }
 .kd-ledger td.is-neg { color: var(--signal-loss); }
 .kd-ledger td.is-zero { color: var(--ink-muted); }
-.kd-ledger td.kd-ledger-empty { text-align: left; color: var(--ink-muted); font-size: var(--text-13); }
+.kd-ledger td.kd-ledger-empty { text-align: left; color: var(--ink-muted); font-size: var(--text-note); }
 
 /* ---------- Letzte Hand ---------- */
-.kd-last { padding: 14px; display: flex; flex-direction: column; gap: 12px; }
-.kd-last-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
-.kd-last-head + .kd-last-head { margin-top: -6px; }
+.kd-last { padding: var(--space-7); display: flex; flex-direction: column; gap: var(--space-6); }
+.kd-last-head { display: flex; align-items: baseline; justify-content: space-between; gap: var(--space-6); }
+.kd-last-head + .kd-last-head { margin-top: calc(-1 * var(--space-3)); }
 .kd-last-title {
   min-width: 0;
   overflow: hidden;
   white-space: nowrap;
   text-overflow: ellipsis;
-  font-size: var(--text-14);
-  font-weight: 600;
+  font-size: var(--text-body);
+  font-weight: var(--weight-strong);
   color: var(--ink-bright);
 }
 /* The pot a winner takes: a plain amount with its word, not a signed gain (the net result is the Netto column). */
-.kd-last-amount { flex: none; display: inline-flex; align-items: baseline; gap: 6px; font-size: var(--text-13); font-weight: 600; color: var(--ink-bright); }
-.kd-last-unit { font-size: var(--text-11); font-weight: 500; color: var(--ink-muted); }
-.kd-last-meta { margin: 0; font-size: var(--text-12); color: var(--ink-muted); }
-.kd-board { display: flex; gap: 4px; }
-.kd-board img { height: 52px; border-radius: var(--radius-tag); box-shadow: 0 3px 8px rgba(0, 0, 0, 0.4); }
+.kd-last-amount { flex: none; display: inline-flex; align-items: baseline; gap: var(--space-3); font-size: var(--text-note); font-weight: var(--weight-strong); color: var(--ink-bright); }
+.kd-last-unit { font-size: var(--text-mini); font-weight: var(--weight-text); color: var(--ink-muted); }
+.kd-last-meta { margin: 0; font-size: var(--text-small); color: var(--ink-muted); }
+.kd-board { display: flex; gap: var(--space-2); }
+.kd-board img { height: 52px; border-radius: var(--radius-tag); box-shadow: var(--shadow-print); }
 
-.kyoto-drawer-panel .kyoto-ledger-hands { margin: 0; gap: 12px 16px; }
+.kyoto-drawer-panel .kyoto-ledger-hands { margin: 0; gap: var(--space-6) var(--space-8); }
 .kyoto-drawer-panel .kyoto-ledger-board { margin: 0; }
-.kyoto-drawer-panel .kyoto-ledger-label { font-size: var(--text-11); font-weight: 500; color: var(--ink-muted); }
-.kyoto-drawer-panel .kyoto-ledger-hand.is-winner .kyoto-ledger-label { font-weight: 600; color: var(--ink-bright); }
-.kyoto-drawer-panel .kyoto-ledger-hand.is-winner .kyoto-ledger-card.is-hole { box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.22), 0 4px 10px rgba(0, 0, 0, 0.45); }
-.kyoto-drawer-panel .kyoto-ledger-rank { font-size: var(--text-11); color: var(--ink-muted); }
+.kyoto-drawer-panel .kyoto-ledger-label { font-size: var(--text-mini); font-weight: var(--weight-text); color: var(--ink-muted); }
+.kyoto-drawer-panel .kyoto-ledger-hand.is-winner .kyoto-ledger-label { font-weight: var(--weight-strong); color: var(--ink-bright); }
+.kyoto-drawer-panel .kyoto-ledger-hand.is-winner .kyoto-ledger-card.is-hole { box-shadow: var(--shadow-print-won); }
+.kyoto-drawer-panel .kyoto-ledger-rank { font-size: var(--text-mini); color: var(--ink-muted); }
 
 /* ---------- Footer: Zur Lobby ---------- */
 .kyoto-drawer-panel .kyoto-drawer-foot {
   margin-top: auto;
-  padding: 14px 20px;
+  padding: var(--space-7) var(--space-9);
 }
-.kd-exit-question { margin: 0 0 8px; font-size: var(--text-13); color: var(--ink-mid); }
+.kd-exit-question { margin: 0 0 var(--space-4); font-size: var(--text-note); color: var(--ink-mid); }
 
 /* ---------- Phone bottom sheet ---------- */
 .hud-drawer.kyoto-drawer-panel.is-sheet {
-  box-shadow: 0 -16px 42px rgba(0, 0, 0, 0.55);
+  box-shadow: var(--shadow-sheet);
   top: auto;
   left: 0;
   right: 0;
@@ -312,14 +312,14 @@
   border-radius: 8px 8px 0 0;
   border-left: 0;
   border-top: 1px solid var(--line);
-  padding: 0 0 max(10px, env(safe-area-inset-bottom, 0px));
+  padding: 0 0 max(var(--space-5), env(safe-area-inset-bottom, 0px));
   overscroll-behavior: contain;
 }
 .kyoto-drawer-panel.is-sheet .kd-btn { min-height: 44px; }
 .kyoto-drawer-panel.is-sheet .kd-btn.is-sm { min-height: 34px; }
-.kyoto-drawer-panel.is-sheet .kd-ledger th, .kyoto-drawer-panel.is-sheet .kd-ledger td { padding: 0 7px; }
-.kyoto-drawer-panel.is-sheet .kd-ledger th:first-child, .kyoto-drawer-panel.is-sheet .kd-ledger td:first-child { padding-left: 12px; }
-.kyoto-drawer-panel.is-sheet .kd-ledger th:last-child, .kyoto-drawer-panel.is-sheet .kd-ledger td:last-child { padding-right: 12px; }
+.kyoto-drawer-panel.is-sheet .kd-ledger th, .kyoto-drawer-panel.is-sheet .kd-ledger td { padding: 0 var(--space-odd-7); }
+.kyoto-drawer-panel.is-sheet .kd-ledger th:first-child, .kyoto-drawer-panel.is-sheet .kd-ledger td:first-child { padding-left: var(--space-6); }
+.kyoto-drawer-panel.is-sheet .kd-ledger th:last-child, .kyoto-drawer-panel.is-sheet .kd-ledger td:last-child { padding-right: var(--space-6); }
 
 @media (prefers-reduced-motion: reduce) {
   .kd-btn, .kd-row-link, .kd-close, .kd-field input { transition: none; }
@@ -331,33 +331,33 @@
 
 /* Touch: every control in a drawer or sheet answers on at least 44 x 44 CSS px. */
 @media (pointer: coarse), (max-width: 900px) {
-  .kd-close { width: 44px; height: 44px; margin: -6px; }
+  .kd-close { width: 44px; height: 44px; margin: calc(-1 * var(--space-3)); }
   .kd-btn,
   .kd-grid2 > .kd-btn,
   .kd-grid2.is-compact > .kd-btn { height: 44px; }
   /* An iPhone zooms into any field below 16px and the page stays zoomed. */
-  .kd-field input { height: 44px; font-size: var(--text-16); }
+  .kd-field input { height: 44px; font-size: var(--text-field); }
   .kd-btn.is-sm { height: 44px; min-width: 44px; }
   .kd-row { --row-h: 44px; }
 }
 .kd-hint.is-error { color: var(--signal-loss-soft); }
 
 /* ---------- Last hand: shown cards ---------- */
-.kyoto-ledger-hands { display: flex; flex-wrap: wrap; gap: 14px 16px; align-items: flex-start; margin: 2px 0 0; }
-.kyoto-ledger-hand { display: grid; gap: 5px; justify-items: start; min-width: 0; }
+.kyoto-ledger-hands { display: flex; flex-wrap: wrap; gap: var(--space-7) var(--space-8); align-items: flex-start; margin: var(--space-1) 0 0; }
+.kyoto-ledger-hand { display: grid; gap: var(--space-odd-5); justify-items: start; min-width: 0; }
 .kyoto-ledger-label {
   max-width: 82px;
   overflow: hidden;
   white-space: nowrap;
   text-overflow: ellipsis;
   font-family: var(--font-ui);
-  font-size: var(--text-12);
-  font-weight: 500;
+  font-size: var(--text-small);
+  font-weight: var(--weight-text);
   color: var(--ink-secondary);
 }
-.kyoto-ledger-hand.is-winner .kyoto-ledger-label { font-weight: 600; color: var(--ink-bright); }
+.kyoto-ledger-hand.is-winner .kyoto-ledger-label { font-weight: var(--weight-strong); color: var(--ink-bright); }
 .kyoto-ledger-label.is-board { max-width: none; color: var(--ink-muted); }
-.kyoto-ledger-hole { display: flex; gap: 4px; }
+.kyoto-ledger-hole { display: flex; gap: var(--space-2); }
 .kyoto-ledger-card.is-hole {
   display: block;
   width: 36px;
@@ -365,11 +365,11 @@
   height: auto;
   object-fit: cover;
   border-radius: var(--radius-tag);
-  box-shadow: 0 3px 8px rgba(0, 0, 0, 0.4);
+  box-shadow: var(--shadow-print);
 }
 /* Winner: fine light rim, so the winning hand reads first. Others stay calmer, without the rim. */
-.kyoto-ledger-hand.is-winner .kyoto-ledger-card.is-hole { box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.22), 0 4px 10px rgba(0, 0, 0, 0.45); }
+.kyoto-ledger-hand.is-winner .kyoto-ledger-card.is-hole { box-shadow: var(--shadow-print-won); }
 .kyoto-ledger-hand.is-other .kyoto-ledger-card.is-hole { opacity: 0.9; }
-.kyoto-ledger-rank { font-family: var(--font-ui); font-size: var(--text-11); color: var(--ink-secondary); }
+.kyoto-ledger-rank { font-family: var(--font-ui); font-size: var(--text-mini); color: var(--ink-secondary); }
 .kyoto-ledger-hand.is-other .kyoto-ledger-rank { color: var(--ink-muted); }
-.kyoto-ledger-board { display: grid; gap: 5px; margin-top: 12px; margin-bottom: 10px; }
+.kyoto-ledger-board { display: grid; gap: var(--space-odd-5); margin-top: var(--space-6); margin-bottom: var(--space-5); }

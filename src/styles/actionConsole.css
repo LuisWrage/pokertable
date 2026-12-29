@@ -10,8 +10,8 @@
   display: flex;
   flex-direction: column;
   /* 150px high in all (CONSOLE in utils/tableLayoutMode.ts): at 1366 x 768 it ends right below the stool above it. */
-  gap: 8px;
-  padding: 12px;
+  gap: var(--space-4);
+  padding: var(--space-6);
   background: var(--plate);
   border: 1px solid var(--line);
   border-radius: var(--radius-sheet);
@@ -25,15 +25,15 @@
   grid-auto-flow: column;
   grid-auto-columns: 1fr;
   height: 36px;
-  padding: 2px;
-  gap: 2px;
+  padding: var(--space-1);
+  gap: var(--space-1);
   background: var(--wash-2);
   border: 1px solid var(--wash-3);
   border-radius: var(--radius-ui);
 }
 .kyoto-preset-btn {
   min-width: 0;
-  padding: 0 4px;
+  padding: 0 var(--space-2);
   overflow: hidden;
   background: transparent;
   border: none;
@@ -41,29 +41,29 @@
   color: var(--ink-secondary);
   font-family: var(--font-ui);
   font-variant-numeric: tabular-nums;
-  font-size: var(--text-12);
-  font-weight: 500;
+  font-size: var(--text-small);
+  font-weight: var(--weight-text);
   white-space: nowrap;
   cursor: pointer;
   transition: background-color var(--dur-fast) ease, color var(--dur-fast) ease;
 }
 /* A quick size on every layout: the share of the pot small, the amount that is bet below it. */
-.quick-size { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; line-height: 1; white-space: nowrap; }
-.quick-size-share { color: var(--ink-secondary); font-size: var(--text-10); font-weight: 500; letter-spacing: -0.01em; }
-.quick-size-amount { color: var(--washi-ivory); font-family: var(--font-mono); font-size: var(--text-13); font-weight: 600; }
-.quick-size-amount.is-long { font-size: var(--text-11); letter-spacing: -0.03em; }
+.quick-size { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--space-1); line-height: 1; white-space: nowrap; }
+.quick-size-share { color: var(--ink-secondary); font-size: var(--text-micro); font-weight: var(--weight-text); letter-spacing: -0.01em; }
+.quick-size-amount { color: var(--washi-ivory); font-family: var(--font-mono); font-size: var(--text-note); font-weight: var(--weight-strong); }
+.quick-size-amount.is-long { font-size: var(--text-mini); letter-spacing: -0.03em; }
 .quick-size.is-active > * { color: inherit; }
 .kyoto-preset-btn:hover { background: var(--wash-3); color: var(--washi-ivory); }
-.kyoto-preset-btn.is-active { background: color-mix(in srgb, var(--wood-hinoki) 16%, transparent); color: var(--washi-bright); font-weight: 600; }
+.kyoto-preset-btn.is-active { background: color-mix(in srgb, var(--wood-hinoki) 16%, transparent); color: var(--washi-bright); font-weight: var(--weight-strong); }
 
 /* Red folds, blue checks and calls, orange bets and raises: matte fill, one fine outline, white text at 4.5:1 or
    better. The colours are shared with the phone buttons (.m-btn, portraitDock.css). */
-.kyoto-action-row { display: grid; grid-template-columns: 1fr 1fr 1.25fr; gap: 8px; }
+.kyoto-action-row { display: grid; grid-template-columns: 1fr 1fr 1.25fr; gap: var(--space-4); }
 .kyoto-action-dock.is-plain .kyoto-action-row { grid-template-columns: 1fr 1.25fr; }
 .kyoto-btn {
   min-width: 0;
   height: 48px;
-  padding: 0 8px;
+  padding: 0 var(--space-4);
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -72,8 +72,8 @@
   box-shadow: var(--action-shadow);
   color: var(--white);
   font-family: var(--font-ui);
-  font-size: var(--text-14);
-  font-weight: 600;
+  font-size: var(--text-body);
+  font-weight: var(--weight-strong);
   letter-spacing: 0;
   line-height: 1.1;
   white-space: nowrap;
@@ -81,11 +81,11 @@
   transition: background-color var(--dur-fast) ease, box-shadow var(--dur-fast) ease, transform var(--dur-press) ease, filter var(--dur-fast) ease;
 }
 .kyoto-btn-sub {
-  margin-top: 1px;
+  margin-top: var(--space-odd-1);
   color: var(--white);
   font-family: var(--font-mono);
   font-variant-numeric: tabular-nums;
-  font-size: var(--text-13);
+  font-size: var(--text-note);
 }
 .kyoto-btn-fold { background: var(--action-fold); border: 1px solid var(--action-fold-edge); }
 .kyoto-btn-call { background: var(--action-call); border: 1px solid var(--action-call-edge); }
@@ -106,25 +106,25 @@
 }
 
 /* ---------- Amount slider ---------- */
-.kyoto-slider-row { display: flex; align-items: center; gap: 10px; }
+.kyoto-slider-row { display: flex; align-items: center; gap: var(--space-5); }
 .kyoto-slider-val {
   box-sizing: border-box;
   width: calc(10ch + 10px); /* "12.500.000" with padding and border */
   height: 22px;
-  padding: 0 4px;
+  padding: 0 var(--space-2);
   text-align: right;
   background: transparent;
   border: 1px solid transparent;
   border-radius: var(--radius-ui);
   font-family: var(--font-mono);
   font-variant-numeric: tabular-nums;
-  font-size: var(--text-13);
-  font-weight: 600;
+  font-size: var(--text-note);
+  font-weight: var(--weight-strong);
   color: var(--washi-ivory);
 }
 .kyoto-slider-val:hover { border-color: var(--line); }
 .kyoto-slider-val:focus-visible { outline: none; border-color: var(--line-strong); }
-.kyoto-slider-bb { flex: none; min-width: 44px; font-family: var(--font-mono); font-size: var(--text-11); color: var(--ink-muted); text-align: right; white-space: nowrap; }
+.kyoto-slider-bb { flex: none; min-width: 44px; font-family: var(--font-mono); font-size: var(--text-mini); color: var(--ink-muted); text-align: right; white-space: nowrap; }
 .kyoto-pslider {
   position: relative;
   flex: 1;
@@ -138,7 +138,7 @@
   -webkit-tap-highlight-color: transparent;
 }
 .kyoto-pslider.is-dragging { cursor: grabbing; }
-.kyoto-pslider-track { position: relative; flex: 1; height: 2px; margin: 0 7px; background: var(--hinoki-35); }
+.kyoto-pslider-track { position: relative; flex: 1; height: 2px; margin: 0 var(--space-odd-7); background: var(--hinoki-35); }
 .kyoto-pslider-fill { position: absolute; inset: 0; background: var(--hinoki-72); transform-origin: 0 50%; transform: scaleX(var(--frac, 0)); }
 .kyoto-pslider-rail { position: absolute; inset: 0; transform: translateX(calc(var(--frac, 0) * 100%)); pointer-events: none; }
 .kyoto-pslider-thumb {
@@ -171,9 +171,9 @@
   bottom: calc(100% + 1px);
   translate: -50% 0;
   font-family: var(--font-mono);
-  font-size: 9px;
-  font-weight: 500;
-  letter-spacing: 0.01em;
+  font-size: var(--text-fine);
+  font-weight: var(--weight-text);
+  letter-spacing: var(--track-wide);
   line-height: 1;
   color: var(--washi-ivory);
   pointer-events: none;
@@ -202,7 +202,7 @@
   background: transparent;
   color: var(--wood-hinoki);
   font-family: var(--font-ui);
-  font-size: var(--text-15);
+  font-size: var(--text-lead);
   line-height: 1;
   cursor: pointer;
   touch-action: manipulation;
@@ -214,18 +214,18 @@
 .kyoto-stage-bar-btn:hover:not(:disabled) { color: var(--washi-ivory); background: var(--ivory-07); }
 .kyoto-stage-bar-btn:disabled { color: var(--ink-muted); cursor: default; }
 .kyoto-stage-bar-btn:focus-visible { outline: 1px solid var(--washi-ivory); outline-offset: -2px; }
-.kyoto-stage-bar-clear { color: var(--ink-secondary); font-size: var(--text-13); }
+.kyoto-stage-bar-clear { color: var(--ink-secondary); font-size: var(--text-note); }
 .kyoto-stage-bar-val {
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 6px;
+  gap: var(--space-3);
   min-width: 66px;
-  padding: 0 8px;
-  font-size: var(--text-13);
-  font-weight: 600;
+  padding: 0 var(--space-4);
+  font-size: var(--text-note);
+  font-weight: var(--weight-strong);
 }
-.kyoto-stage-bar-step { font-size: 9px; font-weight: 500; letter-spacing: 0.01em; color: var(--ink-muted); transition: color var(--dur-fast) ease; }
+.kyoto-stage-bar-step { font-size: var(--text-fine); font-weight: var(--weight-text); letter-spacing: 0.01em; color: var(--ink-muted); transition: color var(--dur-fast) ease; }
 .kyoto-stage-bar:hover .kyoto-stage-bar-step { color: var(--wood-hinoki); }
 /* Below-minimum attempt: one calm hinoki pulse (opacity only). */
 .kyoto-stage-bar-pulse {
@@ -236,7 +236,7 @@
   background: color-mix(in srgb, var(--wood-hinoki) 16%, transparent);
   opacity: 0;
   pointer-events: none;
-  animation: kyoto-stage-pulse 560ms ease-out 1;
+  animation: kyoto-stage-pulse var(--dur-beat) ease-out 1;
 }
 @keyframes kyoto-stage-pulse {
   0% { opacity: 0; }
@@ -248,21 +248,21 @@
 }
 
 /* ---------- Bottom right: pre-actions ---------- */
-.kyoto-pre { position: fixed; right: var(--hud-edge-x); bottom: var(--hud-edge-bottom); z-index: var(--layer-console); display: flex; gap: 8px; }
+.kyoto-pre { position: fixed; right: var(--hud-edge-x); bottom: var(--hud-edge-bottom); z-index: var(--layer-console); display: flex; gap: var(--space-4); }
 .kyoto-pre-toggle {
   display: inline-flex;
   align-items: center;
-  gap: 8px;
+  gap: var(--space-4);
   height: 32px;
-  padding: 0 13px;
+  padding: 0 var(--space-odd-13);
   background: color-mix(in srgb, var(--surface-0) 87%, transparent);
   border: 1px solid var(--wash-3);
   border-radius: var(--radius-ui);
   box-shadow: var(--shadow-mid);
   color: var(--ink-dim);
   font-family: var(--font-ui);
-  font-size: var(--text-13);
-  font-weight: 500;
+  font-size: var(--text-note);
+  font-weight: var(--weight-text);
   letter-spacing: 0;
   white-space: nowrap;
   cursor: pointer;
@@ -275,13 +275,13 @@
 /* All-in: one quiet line instead of the two toggles. */
 .kyoto-pre--whisper {
   display: block;
-  padding: 7px 12px;
+  padding: var(--space-odd-7) var(--space-6);
   background: color-mix(in srgb, var(--surface-0) 87%, transparent);
   border: 1px solid var(--wash-3);
   border-radius: var(--radius-ui);
   color: var(--ink-secondary);
-  font-size: var(--text-11);
-  letter-spacing: 0.01em;
+  font-size: var(--text-mini);
+  letter-spacing: var(--track-wide);
 }
 @media (prefers-reduced-motion: reduce) {
   .kyoto-pre-toggle { transition: none; }
@@ -293,7 +293,7 @@
   position: absolute;
   right: calc(100% + 10px);
   bottom: 0;
-  padding: 0 14px;
+  padding: 0 var(--space-7);
   white-space: nowrap;
   font-variant-numeric: tabular-nums;
   background: var(--plate);

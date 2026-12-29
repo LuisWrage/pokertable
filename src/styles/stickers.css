@@ -51,16 +51,16 @@
   opacity: 0;
   pointer-events: none;
   transition:
-    transform var(--dur-base) cubic-bezier(0.4, 0, 0.2, 1) calc((7 - var(--i)) * 20ms),
-    opacity var(--dur-fast) cubic-bezier(0.4, 0, 0.2, 1) calc((7 - var(--i)) * 20ms);
+    transform var(--dur-base) var(--ease-lift) calc((7 - var(--i)) * var(--stagger-leave)),
+    opacity var(--dur-fast) var(--ease-lift) calc((7 - var(--i)) * var(--stagger-leave));
 }
 .kyoto-sticker-menu.is-open .kyoto-sticker-item {
   transform: translate(-50%, -50%);
   opacity: 1;
   pointer-events: auto;
   transition:
-    transform var(--dur-slow) cubic-bezier(0.22, 1.08, 0.36, 1) calc(var(--i) * 30ms),
-    opacity var(--dur-fast) ease calc(var(--i) * 30ms);
+    transform var(--dur-slow) var(--ease-fan) calc(var(--i) * var(--stagger-row)),
+    opacity var(--dur-fast) ease calc(var(--i) * var(--stagger-row));
 }
 /* 46px hit target (transparent); the visible disc inside scales on hover without moving any neighbour. */
 .kyoto-sticker-circle {
@@ -195,7 +195,7 @@
   display: flex;
   flex-direction: row;
   align-items: center;
-  gap: 8px;
+  gap: var(--space-4);
   pointer-events: none;
 }
 .kyoto-stage .kyoto-tomato-btn {
@@ -212,7 +212,7 @@
   white-space: nowrap;
   font-family: var(--font-ui);
   font-size: clamp(10.5px, 0.9cqw, max(13px, 0.677cqw));
-  font-weight: 600;
+  font-weight: var(--weight-strong);
   letter-spacing: 0;
   color: #FBEFE6;
   background: linear-gradient(180deg, #C44339 0%, #A93128 100%);

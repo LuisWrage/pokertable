@@ -24,19 +24,19 @@
   pointer-events: none;
   white-space: pre;
   font-family: var(--font-ui);
-  letter-spacing: -0.01em;
+  letter-spacing: var(--track-title);
   line-height: 1.2;
   text-shadow: var(--text-shadow-strong);
 }
 /* "Du bist am Zug": white bold with the soft pulse on the inner span. */
-.kyoto-turn-text.is-hero { color: var(--white); font-size: clamp(17px, 1.45vw, 21px); font-weight: 700; }
+.kyoto-turn-text.is-hero { color: var(--white); font-size: var(--text-turn); font-weight: var(--weight-title); }
 /* "<Name> ist am Zug": same type, a step smaller and warm ink, static. */
-.kyoto-turn-text.is-quiet { color: color-mix(in srgb, var(--washi-bright) 82%, transparent); font-size: clamp(16px, 1.35vw, 19px); font-weight: 700; }
+.kyoto-turn-text.is-quiet { color: color-mix(in srgb, var(--washi-bright) 82%, transparent); font-size: var(--text-turn-quiet); font-weight: var(--weight-title); }
 /* "Showdown", "Warte auf Spieler": quietest, static. */
-.kyoto-turn-text.is-phase { color: color-mix(in srgb, var(--washi-ivory) 62%, transparent); font-size: clamp(15px, 1.2vw, 17px); font-weight: 600; }
+.kyoto-turn-text.is-phase { color: color-mix(in srgb, var(--washi-ivory) 62%, transparent); font-size: var(--text-turn-phase); font-weight: var(--weight-strong); }
 .kyoto-hero-turn-pulse {
   display: inline-block;
-  animation: kyotoHeroTurnPulse 2.1s ease-in-out infinite;
+  animation: kyotoHeroTurnPulse var(--dur-breath) ease-in-out infinite;
   will-change: transform, opacity;
 }
 @keyframes kyotoHeroTurnPulse {
@@ -44,7 +44,7 @@
   50% { transform: scale(1.055); opacity: 1; }
 }
 /* Winner line ("Sora gewinnt · Zwei Paare"): light and calm in the status area, one line, never over the table. */
-.kyoto-turn-text.is-result { color: var(--washi-bright); font-size: clamp(15px, 1.25vw, 18px); font-weight: 600; }
+.kyoto-turn-text.is-result { color: var(--washi-bright); font-size: var(--text-turn-result); font-weight: var(--weight-strong); }
 /* What the won hand counted for, one quiet line under the result. */
 .kyoto-challenge-note {
   position: absolute;
@@ -57,19 +57,19 @@
   translate: -50% 0;
   list-style: none;
   white-space: nowrap;
-  font-size: var(--text-13);
-  font-weight: 500;
+  font-size: var(--text-note);
+  font-weight: var(--weight-text);
   color: var(--washi-dim);
   text-shadow: var(--text-shadow-strong);
 }
-.kyoto-challenge-note li + li { margin-left: 12px; padding-left: 12px; border-left: 1px solid var(--ivory-36); line-height: 1; }
+.kyoto-challenge-note li + li { margin-left: var(--space-6); padding-left: var(--space-6); border-left: 1px solid var(--ivory-36); line-height: 1; }
 /* Low window, phone on its side: the top stool starts right under the line. One part stands beside the result. */
 @media (max-height: 800px) {
-  .kyoto-hud-head .kyoto-challenge-note { position: static; margin-left: 14px; translate: none; }
+  .kyoto-hud-head .kyoto-challenge-note { position: static; margin-left: var(--space-7); translate: none; }
   .kyoto-hud-head .kyoto-challenge-note li + li { display: none; }
 }
-.kyoto-challenge-count { font-family: var(--font-mono); font-size: var(--text-12); }
-.kyoto-challenge-rp { margin-left: 6px; font-weight: 600; color: color-mix(in srgb, var(--glow-win-bright) 70%, var(--white)); }
+.kyoto-challenge-count { font-family: var(--font-mono); font-size: var(--text-small); }
+.kyoto-challenge-rp { margin-left: var(--space-3); font-weight: var(--weight-strong); color: color-mix(in srgb, var(--glow-win-bright) 70%, var(--white)); }
 @media (prefers-reduced-motion: reduce) {
   .kyoto-hero-turn-pulse { animation: none; opacity: 1; transform: scale(1); }
 }
@@ -89,7 +89,7 @@ body:has(.kyoto-sticker-menu.is-open) .is-mobile-landscape .kyoto-hero-bar { opa
 .kyoto-stage .kyoto-hand-plate {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: var(--space-3);
   margin: 0;
   padding: 0;
   background: transparent;
@@ -106,9 +106,9 @@ body:has(.kyoto-sticker-menu.is-open) .is-mobile-landscape .kyoto-hero-bar { opa
   -webkit-tap-highlight-color: transparent;
 }
 .kyoto-hand-plate:focus-visible { outline: 1px solid var(--wood-hinoki); outline-offset: 2px; }
-.kyoto-stage .kyoto-hand-label { font-weight: 600; color: var(--washi-ivory); }
-.kyoto-stage .kyoto-hand-sep { font-weight: 400; color: var(--ink-faint); }
-.kyoto-stage .kyoto-hand-detail { font-weight: 400; color: var(--ink-dim); }
+.kyoto-stage .kyoto-hand-label { font-weight: var(--weight-strong); color: var(--washi-ivory); }
+.kyoto-stage .kyoto-hand-sep { font-weight: var(--weight-soft); color: var(--ink-faint); }
+.kyoto-stage .kyoto-hand-detail { font-weight: var(--weight-soft); color: var(--ink-dim); }
 .kyoto-stage .kyoto-hand-plate.is-active .kyoto-hand-label,
 .kyoto-stage .kyoto-hand-plate[aria-pressed='true'] .kyoto-hand-label { color: var(--white); }
 .kyoto-stage .kyoto-hand-plate.is-active .kyoto-hand-detail,
@@ -127,14 +127,14 @@ body:has(.kyoto-sticker-menu.is-open) .is-mobile-landscape .kyoto-hero-bar { opa
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  gap: 6px;
+  gap: var(--space-3);
   pointer-events: auto;
 }
 .kyoto-reveal-title {
-  padding-left: 2px;
+  padding-left: var(--space-1);
   font-family: var(--font-ui);
-  font-size: var(--text-12);
-  font-weight: 500;
+  font-size: var(--text-small);
+  font-weight: var(--weight-text);
   line-height: 1;
   letter-spacing: 0;
   color: var(--ink-muted);
@@ -144,7 +144,7 @@ body:has(.kyoto-sticker-menu.is-open) .is-mobile-landscape .kyoto-hero-bar { opa
 .kyoto-reveal-row {
   display: flex;
   align-items: stretch;
-  gap: 10px;
+  gap: var(--space-5);
 }
 .kyoto-reveal-btn {
   position: relative;
@@ -156,7 +156,7 @@ body:has(.kyoto-sticker-menu.is-open) .is-mobile-landscape .kyoto-hero-bar { opa
   background: color-mix(in srgb, var(--surface-0) 87%, transparent);
   border: 1px solid var(--line);
   border-radius: var(--radius-panel);
-  box-shadow: inset 0 1px 0 var(--wash-2), 0 2px 0 var(--surface-deep), 0 8px 18px rgba(0, 0, 0, 0.5);
+  box-shadow: var(--shadow-key);
   color: inherit;
   cursor: pointer;
   transition:
@@ -167,8 +167,8 @@ body:has(.kyoto-sticker-menu.is-open) .is-mobile-landscape .kyoto-hero-bar { opa
     opacity var(--dur-base) var(--ease-glide);
   -webkit-tap-highlight-color: transparent;
 }
-.kyoto-reveal-btn.is-both { min-width: 84px; padding: 8px 10px; }
-.kyoto-reveal-btn.is-single { width: 64px; padding: 8px; }
+.kyoto-reveal-btn.is-both { min-width: 84px; padding: var(--space-4) var(--space-5); }
+.kyoto-reveal-btn.is-single { width: 64px; padding: var(--space-4); }
 .kyoto-reveal-lift {
   display: flex;
   align-items: center;
@@ -185,11 +185,11 @@ body:has(.kyoto-sticker-menu.is-open) .is-mobile-landscape .kyoto-hero-bar { opa
 .kyoto-reveal-btn.is-both .kyoto-reveal-card { position: relative; width: 36px; height: 50px; }
 /* Slight fan that keeps rank + suit of both top-left corners fully readable. */
 .kyoto-reveal-card.is-left { z-index: 1; transform: rotate(-7deg); }
-.kyoto-reveal-card.is-right { z-index: 2; margin-left: -12px; transform: rotate(7deg); }
+.kyoto-reveal-card.is-right { z-index: 2; margin-left: calc(-1 * var(--space-6)); transform: rotate(7deg); }
 .kyoto-reveal-btn:focus-visible { outline: 1px solid color-mix(in srgb, var(--wood-hinoki) 72%, transparent); outline-offset: 2px; }
 .kyoto-reveal-btn:not(:disabled):active {
   transform: translateY(1.5px);
-  box-shadow: inset 0 1px 0 var(--wash-2), 0 0.5px 0 var(--surface-deep), 0 3px 8px rgba(0, 0, 0, 0.4);
+  box-shadow: var(--shadow-key-pressed);
 }
 /* Already on the felt: calm, disabled, small check top right. */
 .kyoto-reveal-btn.is-shown {
@@ -251,21 +251,21 @@ body:has(.kyoto-sticker-menu.is-open) .is-mobile-landscape .kyoto-hero-bar { opa
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 6px;
+  gap: var(--space-3);
   pointer-events: none;
 }
 .hud-top-center > * { pointer-events: auto; }
 .hud-conn, .hud-toast, .kyoto-toast {
   max-width: 100%;
-  padding: 7px 14px;
+  padding: var(--space-odd-7) var(--space-7);
   background: var(--surface-0);
   border: 1px solid var(--line-strong);
   border-radius: var(--radius-ui);
   color: var(--wood-hinoki);
   font-family: var(--font-ui);
-  font-size: var(--text-13);
-  font-weight: 500;
-  letter-spacing: 0.01em;
+  font-size: var(--text-note);
+  font-weight: var(--weight-text);
+  letter-spacing: var(--track-wide);
   text-align: left;
 }
 .hud-conn { color: var(--ink-secondary); }
@@ -293,11 +293,11 @@ body:has(.kyoto-sticker-menu.is-open) .is-mobile-landscape .kyoto-hero-bar { opa
   bottom: var(--hud-edge-bottom);
   z-index: var(--layer-hud);
   margin: 0;
-  padding: 7px 12px;
+  padding: var(--space-odd-7) var(--space-6);
   max-width: min(340px, 40vw);
   text-align: left;
-  font-size: var(--text-11);
-  letter-spacing: 0.01em;
+  font-size: var(--text-mini);
+  letter-spacing: var(--track-wide);
   color: var(--ink-secondary);
   background: var(--plate);
   border: 1px solid var(--line);

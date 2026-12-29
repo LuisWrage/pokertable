@@ -120,6 +120,24 @@
   --shadow-mid: 0 6px 14px rgba(0, 0, 0, 0.45);
   --shadow-float: 0 10px 26px rgba(0, 0, 0, 0.5);
   --shadow-dialog: 0 18px 44px rgba(0, 0, 0, 0.55);
+  --shadow-notice: 0 10px 24px rgba(0, 0, 0, 0.4);
+  --shadow-drawer: -16px 0 42px rgba(0, 0, 0, 0.55);
+  --shadow-sheet: 0 -16px 42px rgba(0, 0, 0, 0.55);
+  /* A raised key with a thick edge, and the same key pushed in */
+  --shadow-key: inset 0 1px 0 var(--wash-2), 0 2px 0 var(--surface-deep), 0 8px 18px rgba(0, 0, 0, 0.5);
+  --shadow-key-pressed: inset 0 1px 0 var(--wash-2), 0 0.5px 0 var(--surface-deep), 0 3px 8px rgba(0, 0, 0, 0.4);
+  /* A hollow that something slides in */
+  --shadow-well: inset 0 1.5px 3px rgba(0, 0, 0, 0.45), inset 0 0 0 1px var(--line);
+  --shadow-well-on: inset 0 1.5px 3px rgba(0, 0, 0, 0.23), inset 0 0 0 1px var(--line-strong);
+  --shadow-thumb: 0 2px 5px rgba(0, 0, 0, 0.35), 0 0.5px 1.5px rgba(0, 0, 0, 0.23), inset 0 1px 0 rgba(255, 255, 255, 0.92);
+  /* Keyboard focus around something that has a shadow of its own */
+  --ring-focus: 0 0 0 2px var(--surface-0), 0 0 0 4px var(--hinoki-72);
+  /* Small pictures of cards on a sheet */
+  --shadow-print-small: 0 1px 3px rgba(0, 0, 0, 0.42);
+  --shadow-print: 0 3px 8px rgba(0, 0, 0, 0.4);
+  --shadow-print-won: 0 0 0 1px rgba(255, 255, 255, 0.22), 0 4px 10px rgba(0, 0, 0, 0.45);
+  /* The own row in a list */
+  --mark-row: inset 2px 0 0 var(--washi-ivory);
   --text-shadow-soft: 0 1px 6px rgba(0, 0, 0, 0.7);
   --text-shadow-strong: 0 2px 12px rgba(0, 0, 0, 0.88), 0 0 2px rgba(0, 0, 0, 0.65);
 
@@ -127,24 +145,113 @@
   --font-ui: 'DM Sans Variable', -apple-system, BlinkMacSystemFont, sans-serif;
   --font-mono: 'IBM Plex Mono', ui-monospace, monospace;
 
-  --text-10: 10px;
-  --text-11: 11px;
-  --text-12: 12px;
-  --text-13: 13px;
-  --text-14: 14px;
-  --text-15: 15px;
-  --text-16: 16px;
-  --text-20: 20px;
-  --text-22: 22px;
+  /* Steps of size. A name says the step, not the pixels, so a value can change without a wrong name. */
+  --text-fine: 9px;
+  --text-micro: 10px;
+  --text-mini: 11px;
+  --text-small: 12px;
+  --text-note: 13px;
+  --text-body: 14px;
+  --text-lead: 15px;
+  /* Fields never go below 16px: iOS zooms into smaller ones. */
+  --text-field: 16px;
+  --text-name: 18px;
+  --text-title: 20px;
+  --text-headline: 22px;
+  --text-display-s: 26px;
+  --text-display: 28px;
+  --text-display-l: 32px;
+  --text-figure: 38px;
+  --text-figure-l: 56px;
+  /* The line above the table, growing with the window */
+  --text-turn: clamp(17px, 1.45vw, 21px);
+  --text-turn-quiet: clamp(16px, 1.35vw, 19px);
+  --text-turn-phase: clamp(15px, 1.2vw, 17px);
+  --text-turn-result: clamp(15px, 1.25vw, 18px);
+  --text-swipe: clamp(16px, 1.35vw, 20px);
+  --text-watch: clamp(11px, 2.9vw, 13px);
+  --text-watch-button: clamp(12px, 3.2vw, 15px);
+  /* The croupier's note is a piece of paper and has its own hand */
+  --text-paper: 14.5px;
+  --text-paper-l: 15.5px;
+  --text-paper-title-s: 16.5px;
+  --text-paper-title: 17.5px;
+  --text-paper-title-l: 19px;
+
+  --weight-soft: 400;
+  --weight-text: 500;
+  --weight-strong: 600;
+  --weight-title: 700;
+  --weight-paper: 430;
+  --weight-paper-link: 480;
+
+  --track-figure: -0.04em;
+  --track-dense: -0.03em;
+  --track-display: -0.02em;
+  --track-step: -0.015em;
+  --track-title: -0.01em;
+  --track-wide: 0.01em;
+  --track-code: 0.02em;
+  --track-spell: 0.04em;
+
+  /* Distances: gap, padding and margin of the interface. Shares of the stool (--s, cqw) stay beside their piece. */
+  --space-1: 2px;
+  --space-2: 4px;
+  --space-3: 6px;
+  --space-4: 8px;
+  --space-5: 10px;
+  --space-6: 12px;
+  --space-7: 14px;
+  --space-8: 16px;
+  --space-9: 20px;
+  --space-10: 24px;
+  --space-11: 32px;
+  --space-12: 40px;
+  --space-13: 48px;
+  /* Between the steps. The new look moves each of them onto a step; then this list is gone. */
+  --space-odd-1: 1px;
+  --space-odd-3: 3px;
+  --space-odd-5: 5px;
+  --space-odd-7: 7px;
+  --space-odd-9: 9px;
+  --space-odd-11: 11px;
+  --space-odd-13: 13px;
+  --space-odd-15: 15px;
+  --space-odd-18: 18px;
+  --space-odd-22: 22px;
+  --space-odd-26: 26px;
+  --space-odd-28: 28px;
+  --space-odd-30: 30px;
+  --space-odd-36: 36px;
+  --space-odd-44: 44px;
+  --space-odd-72: 72px;
+  --space-odd-88: 88px;
+  --space-odd-96: 96px;
 
   /* Motion of the interface: one curve, quick start and a long calm end, no overshoot. What falls, pops or is thrown
      on the table keeps its own curve beside its keyframes. */
   --ease-glide: cubic-bezier(0.22, 1, 0.36, 1);
+  /* The sticker menu fans out and settles */
+  --ease-fan: cubic-bezier(0.22, 1.08, 0.36, 1);
   --dur-press: 90ms;
   --dur-fast: 140ms;
+  /* Something goes: shorter than it came. */
+  --dur-leave: 160ms;
   --dur-base: 180ms;
   --dur-slow: 240ms;
+  --dur-sheet: 260ms;
   --dur-card: 300ms;
+  --dur-room: 460ms;
+  --dur-beat: 560ms;
+  /* The word "Du bist am Zug" breathes */
+  --dur-breath: 2100ms;
+  /* Rows that come one after the other, and the same rows leaving */
+  --stagger-row: 30ms;
+  --stagger-leave: 20ms;
+  /* Waits: a hint under the pointer, a word when the next table takes its time, the word "loading" */
+  --delay-tip: 160ms;
+  --delay-swipe-word: 600ms;
+  --delay-loading: 900ms;
   /* The whole phone table making room (useStageLift) and what goes along with it: something this large sets off
      softly and arrives softly, up and down alike. */
   --ease-lift: cubic-bezier(0.4, 0, 0.2, 1);

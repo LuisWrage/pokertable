@@ -113,7 +113,7 @@
 }
 .kyoto-stage .kyoto-host {
   font-size: var(--seat-host);
-  font-weight: 500;
+  font-weight: var(--weight-text);
   letter-spacing: 0;
   color: color-mix(in srgb, var(--wood-hinoki) 72%, transparent);
   line-height: 1;
@@ -127,7 +127,7 @@
   white-space: nowrap;
   font-family: var(--font-ui);
   font-size: var(--seat-name);
-  font-weight: 600;
+  font-weight: var(--weight-strong);
   letter-spacing: 0;
   line-height: 1.1;
   /* Room for the tail of a g inside the box that cuts long names. */
@@ -145,7 +145,7 @@
   font-family: var(--font-mono);
   font-variant-numeric: tabular-nums;
   font-size: var(--seat-stack);
-  font-weight: 500;
+  font-weight: var(--weight-text);
   line-height: 1.1;
   color: var(--wood-hinoki);
   white-space: nowrap;
@@ -161,7 +161,7 @@
   margin-top: calc(var(--seat-d) * 0.01);
   font-family: var(--font-ui);
   font-size: var(--seat-state);
-  font-weight: 500;
+  font-weight: var(--weight-text);
   letter-spacing: 0;
   line-height: 1.1;
   color: var(--ink-secondary);
@@ -201,13 +201,13 @@
   left: 50%;
   top: 100%;
   transform: translate(-50%, 4px);
-  padding: 2px 8px;
+  padding: var(--space-1) var(--space-4);
   border: 1px solid color-mix(in srgb, var(--wood-hinoki) 26%, transparent);
   border-radius: var(--radius-ui);
   background: var(--surface-0);
   font-family: var(--font-ui);
   font-size: clamp(8px, 0.72cqw, 11px);
-  font-weight: 400;
+  font-weight: var(--weight-soft);
   letter-spacing: 0;
   color: color-mix(in srgb, var(--wood-hinoki) 90%, transparent);
   white-space: nowrap;
@@ -550,7 +550,7 @@
   display: block;
   font-family: var(--font-ui);
   font-size: clamp(13px, 1.12cqw, max(16px, 0.833cqw));
-  font-weight: 700;
+  font-weight: var(--weight-title);
   line-height: 1;
   letter-spacing: -0.01em;
   color: var(--white);
@@ -659,7 +659,7 @@
   color: var(--wood-hinoki);
   font-family: var(--font-ui);
   font-size: clamp(10.5px, 0.83cqw, max(13px, 0.68cqw));
-  font-weight: 600;
+  font-weight: var(--weight-strong);
 }
 .kyoto-stage .kyoto-empty-plus { position: relative; width: clamp(18px, 1.4cqw, 34px); aspect-ratio: 1 / 1; color: var(--hinoki-72); }
 .kyoto-stage .kyoto-empty:not(:disabled) { pointer-events: auto; cursor: pointer; }

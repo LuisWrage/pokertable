@@ -1,21 +1,21 @@
 /* Sharing a hand at the table, and the page that plays a shared hand. */
 
 /* ---------- After the hand: the quiet button, alone or together with the "Zeigen" menu ---------- */
-.after-hand { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; }
+.after-hand { display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-3); }
 .share-hand-btn {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 8px;
+  gap: var(--space-4);
   min-height: 36px;
-  padding: 0 14px;
+  padding: 0 var(--space-7);
   border: 1px solid var(--line-strong);
   border-radius: var(--radius-ui);
   background: var(--plate);
   color: var(--washi-ivory);
   font-family: var(--font-ui);
-  font-size: var(--text-14);
-  font-weight: 600;
+  font-size: var(--text-body);
+  font-weight: var(--weight-strong);
   white-space: nowrap;
   pointer-events: auto;
   cursor: pointer;
@@ -24,25 +24,25 @@
 .share-hand-btn:hover { border-color: var(--ivory-36); color: var(--white); }
 .share-hand-btn:focus-visible { outline: 1px solid var(--wood-hinoki); outline-offset: 2px; }
 .kyoto-stage .share-hand-btn { zoom: var(--hud-zoom, 1); }
-.m-reveal .after-hand { flex-direction: row; align-items: center; justify-content: center; gap: 8px; }
+.m-reveal .after-hand { flex-direction: row; align-items: center; justify-content: center; gap: var(--space-4); }
 .m-reveal .share-hand-btn { min-height: 48px; }
 /* Upright phone, beside three card buttons: the word goes under the sign and the cards move closer. */
-.m-reveal .share-hand-btn.is-below { flex-direction: column; gap: 3px; width: 56px; min-height: 60px; padding: 0; white-space: normal; font-size: var(--text-11); line-height: 1.1; }
-.m-reveal .after-hand:has(.is-below) :is(.kyoto-reveal, .kyoto-reveal-row) { gap: 6px; }
+.m-reveal .share-hand-btn.is-below { flex-direction: column; gap: var(--space-odd-3); width: 56px; min-height: 60px; padding: 0; white-space: normal; font-size: var(--text-mini); line-height: 1.1; }
+.m-reveal .after-hand:has(.is-below) :is(.kyoto-reveal, .kyoto-reveal-row) { gap: var(--space-3); }
 .m-reveal .after-hand:has(.is-below) .kyoto-reveal-btn.is-single { width: 56px; }
 .m-reveal .after-hand:has(.is-below) .kyoto-reveal-title { display: none; }
 .kyoto-col-reveal .after-hand { align-items: stretch; }
 .kyoto-col-reveal .share-hand-btn { min-height: 44px; }
 
 /* ---------- One hand and its link: in the window at the table and in "Deine letzten Hände" ---------- */
-.share-hand-form { display: flex; flex-direction: column; gap: 12px; }
-.share-hand-window .share-hand-form { margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--line); }
-.share-hand-sentence { margin: 0; font-size: var(--text-15); font-weight: 600; line-height: 1.35; color: var(--washi-bright); text-wrap: pretty; }
+.share-hand-form { display: flex; flex-direction: column; gap: var(--space-6); }
+.share-hand-window .share-hand-form { margin-top: var(--space-6); padding-top: var(--space-6); border-top: 1px solid var(--line); }
+.share-hand-sentence { margin: 0; font-size: var(--text-lead); font-weight: var(--weight-strong); line-height: 1.35; color: var(--washi-bright); text-wrap: pretty; }
 .share-hand-form .kyoto-switch-row { min-height: 44px; padding: 0; border: 0; background: none; }
 .share-hand-form .kyoto-switch-row:not(.is-disabled):hover { background: none; }
-.share-hand-buttons { display: flex; gap: 8px; }
+.share-hand-buttons { display: flex; gap: var(--space-4); }
 .share-hand-buttons .kd-btn { flex: 1 1 0; text-decoration: none; }
-.share-hand-help { margin: 0; font-size: var(--text-12); line-height: 1.4; color: var(--ink-secondary); }
+.share-hand-help { margin: 0; font-size: var(--text-small); line-height: 1.4; color: var(--ink-secondary); }
 
 .kd-card.played-hands { margin: 0; }
 .played-hands li + li { border-top: 1px solid var(--wash-2); }
@@ -50,15 +50,15 @@
   display: grid;
   grid-template-columns: auto minmax(0, 1fr) auto;
   align-items: baseline;
-  gap: 12px;
+  gap: var(--space-6);
   width: 100%;
   min-height: 44px;
-  padding: 12px 14px;
+  padding: var(--space-6) var(--space-7);
   border: 0;
   background: none;
   color: var(--ink-bright);
   font-family: var(--font-ui);
-  font-size: var(--text-13);
+  font-size: var(--text-note);
   line-height: 1.4;
   text-align: left;
   cursor: pointer;
@@ -69,31 +69,31 @@
 .played-hand .is-pos { color: var(--signal-win-soft); }
 .played-hand .is-neg { color: var(--signal-loss-soft); }
 .played-hand .is-zero { color: var(--ink-muted); }
-.played-hand-more { display: flex; flex-direction: column; gap: 12px; padding: 2px 14px 14px; }
-.call-tip { display: flex; align-items: center; gap: 4px; }
-.call-tip .croupier-portrait { flex: none; margin-left: -8px; }
-.call-tip p { margin: 0; font-size: var(--text-14); line-height: 1.4; color: var(--ink-bright); text-wrap: pretty; }
-.call-tip .call-tip-title { font-size: var(--text-15); font-weight: 600; color: var(--washi-bright); }
+.played-hand-more { display: flex; flex-direction: column; gap: var(--space-6); padding: var(--space-1) var(--space-7) var(--space-7); }
+.call-tip { display: flex; align-items: center; gap: var(--space-2); }
+.call-tip .croupier-portrait { flex: none; margin-left: calc(-1 * var(--space-4)); }
+.call-tip p { margin: 0; font-size: var(--text-body); line-height: 1.4; color: var(--ink-bright); text-wrap: pretty; }
+.call-tip .call-tip-title { font-size: var(--text-lead); font-weight: var(--weight-strong); color: var(--washi-bright); }
 .played-hands .share-hand-sentence { display: none; }
-.played-hands-more { margin-top: 8px; }
+.played-hands-more { margin-top: var(--space-4); }
 
 /* ---------- The page of a shared hand ---------- */
 .m-room.is-replay { --m-dock-h: 152px; }
 .replay-corner { display: flex; }
-.replay-dock { display: flex; flex-direction: column; gap: 6px; width: 100%; max-width: 520px; }
-.replay-sentence { margin: 0; font-size: var(--text-15); font-weight: 600; line-height: 1.35; color: var(--washi-bright); text-align: center; text-wrap: balance; }
+.replay-dock { display: flex; flex-direction: column; gap: var(--space-3); width: 100%; max-width: 520px; }
+.replay-sentence { margin: 0; font-size: var(--text-lead); font-weight: var(--weight-strong); line-height: 1.35; color: var(--washi-bright); text-align: center; text-wrap: balance; }
 .replay-marks { display: grid; grid-auto-flow: column; grid-auto-columns: auto; border-bottom: 1px solid var(--line-strong); }
 .replay-marks button {
   position: relative;
   min-width: 44px;
   min-height: 44px;
-  padding: 0 2px;
+  padding: 0 var(--space-1);
   border: 0;
   background: none;
   color: var(--ink-secondary);
   font-family: var(--font-ui);
-  font-size: var(--text-14);
-  font-weight: 600;
+  font-size: var(--text-body);
+  font-weight: var(--weight-strong);
   cursor: pointer;
   transition: color var(--dur-fast) ease;
 }
@@ -113,36 +113,36 @@
 .replay-picks button { display: grid; place-items: center; height: 45px; padding: 0; border: 0; border-radius: var(--radius-ui); background: none; cursor: pointer; }
 .replay-picks button:hover, .replay-picks [aria-pressed='true'] { background: var(--wash-3); }
 .replay-picks img { width: 36px; height: 36px; object-fit: contain; }
-.replay-row { display: flex; align-items: center; gap: 4px; }
-.replay-row .kd-btn { flex: 1 1 auto; height: 46px; margin-left: 8px; font-size: var(--text-15); }
-.replay-choices { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 8px; }
-.replay-choices .kd-btn { gap: 6px; height: 52px; font-size: var(--text-16); }
+.replay-row { display: flex; align-items: center; gap: var(--space-2); }
+.replay-row .kd-btn { flex: 1 1 auto; height: 46px; margin-left: var(--space-4); font-size: var(--text-lead); }
+.replay-choices { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: var(--space-4); }
+.replay-choices .kd-btn { gap: var(--space-3); height: 52px; font-size: var(--text-field); }
 .replay-stickers {
   display: flex;
   align-items: center;
   justify-content: center;
   min-width: 44px;
   height: 44px;
-  padding: 0 6px;
+  padding: 0 var(--space-3);
   border: 0;
   border-radius: var(--radius-ui);
   background: none;
   color: var(--washi-dim);
-  font-size: var(--text-13);
+  font-size: var(--text-note);
   cursor: pointer;
 }
 .replay-stickers img { width: 28px; height: 28px; object-fit: contain; }
-.replay-stickers img + img { margin-left: -8px; }
-.replay-stickers span { margin-left: 5px; }
+.replay-stickers img + img { margin-left: calc(-1 * var(--space-4)); }
+.replay-stickers span { margin-left: var(--space-odd-5); }
 .replay-stickers.is-on { background: var(--wash-3); }
 .replay-dock button:focus-visible { outline: 1px solid var(--wood-hinoki); outline-offset: -2px; }
-.m-room.is-replay .m-dock-zone { padding: 0 max(4px, env(safe-area-inset-right, 0px)) 0 max(4px, env(safe-area-inset-left, 0px)); }
-.m-room.is-replay :is(.replay-sentence, .replay-row, .replay-choices, .kd-grid2) { padding: 0 8px; }
+.m-room.is-replay .m-dock-zone { padding: 0 max(var(--space-2), env(safe-area-inset-right, 0px)) 0 max(var(--space-2), env(safe-area-inset-left, 0px)); }
+.m-room.is-replay :is(.replay-sentence, .replay-row, .replay-choices, .kd-grid2) { padding: 0 var(--space-4); }
 
 /* In the column beside the table: narrow and tall. */
-.kyoto-col .replay-sentence { font-size: var(--text-14); }
+.kyoto-col .replay-sentence { font-size: var(--text-body); }
 .kyoto-col .replay-marks { grid-auto-flow: row; grid-template-columns: repeat(6, 1fr); border-bottom: 0; }
-.kyoto-col .replay-marks button { grid-column: span 2; font-size: var(--text-13); }
+.kyoto-col .replay-marks button { grid-column: span 2; font-size: var(--text-note); }
 .kyoto-col .replay-marks button:nth-child(n + 4) { grid-column: span 3; }
 .kyoto-col .replay-picks { grid-template-columns: repeat(4, 1fr); }
 .kyoto-col .replay-row { flex-wrap: wrap; justify-content: space-between; }

@@ -10,6 +10,7 @@ import { shareLink } from '../../utils/shareLink';
 import HudIcon from '../hud/HudIcon';
 import { useWindowPlace, type KeepClear } from '../social/useWindowPlace';
 import { KyotoSwitchRow } from '../ui/KyotoSwitch';
+import { DUR } from '../../config/motion';
 
 const HELP = {
   copied: 'Der Link ist kopiert.',
@@ -85,7 +86,7 @@ export function ShareHandButton({ open, below, onOpen }: { open: boolean; below:
       onClick={(e) => onOpen(e.currentTarget)}
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
-      transition={{ duration: 0.2 }}
+      transition={{ duration: DUR.window }}
     >
       <HudIcon name="share" size={18} stroke={1.6} />
       <span>Hand teilen</span>

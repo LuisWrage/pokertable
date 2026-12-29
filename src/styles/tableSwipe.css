@@ -13,10 +13,10 @@
   margin: 0;
   text-align: center;
   color: var(--washi-ivory);
-  font-size: clamp(16px, 1.35vw, 20px);
-  font-weight: 600;
+  font-size: var(--text-swipe);
+  font-weight: var(--weight-strong);
   line-height: 1.3;
   text-shadow: var(--text-shadow-soft);
-  animation: table-swipe-word var(--dur-slow) 600ms var(--ease-glide) both;
+  animation: table-swipe-word var(--dur-slow) var(--delay-swipe-word) var(--ease-glide) both;
 }
 @keyframes table-swipe-word { from { opacity: 0; } }

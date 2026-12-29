@@ -4,6 +4,7 @@ import { NAME_KEY } from '../../room/roomSession';
 import { deviceStore } from '../../utils/browserStorage';
 import { useDialog } from '../../hooks/useDialog';
 import { fmtInt } from '../../../shared/utils/format';
+import { DUR, EASE_GLIDE } from '../../config/motion';
 
 interface Props {
   seatIndex: number;
@@ -40,7 +41,7 @@ export default function JoinDialog({ seatIndex, problem, startingStack, onJoin, 
         onClick={(e) => e.stopPropagation()}
         initial={{ opacity: 0, y: 8, scale: 0.98 }}
         animate={{ opacity: 1, y: 0, scale: 1 }}
-        transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
+        transition={{ duration: DUR.window, ease: EASE_GLIDE }}
       >
         <h2 className="hud-modal-title" id={titleId}>Platz {seatIndex + 1}</h2>
         <p className="hud-note">

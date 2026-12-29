@@ -16,24 +16,24 @@
 
 /* ---------- Two or three cards ---------- */
 .deal-choice { font-variant-numeric: tabular-nums; }
-.deal-choice.m-dock .deal-time { margin-bottom: 8px; }
+.deal-choice.m-dock .deal-time { margin-bottom: var(--space-4); }
 .kyoto-action-dock.deal-choice .kyoto-action-row { grid-template-columns: 1fr 1fr; }
-.deal-choice-column { display: grid; gap: 6px; }
+.deal-choice-column { display: grid; gap: var(--space-3); }
 
 /* ---------- Which card goes ---------- */
 .discard-note {
   display: grid;
-  gap: 6px;
+  gap: var(--space-3);
   width: max-content;
   max-width: 100%;
   font-family: var(--font-ui);
-  font-size: var(--text-14);
-  font-weight: 600;
+  font-size: var(--text-body);
+  font-weight: var(--weight-strong);
   line-height: 1.25;
   color: var(--washi-ivory);
   text-shadow: var(--text-shadow-strong);
 }
-.m-dock-zone .discard-note { margin-bottom: 14px; }
+.m-dock-zone .discard-note { margin-bottom: var(--space-7); }
 
 .kyoto-stage .three-cards { position: absolute; left: 0; top: 0; width: 0; height: 0; perspective: 900px; transform-style: preserve-3d; }
 .kyoto-stage .three-card {

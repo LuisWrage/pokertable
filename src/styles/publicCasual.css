@@ -1,13 +1,13 @@
-.casual-watch { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 10px; align-items: center; width: min(94vw, 430px); margin: auto; pointer-events: auto; }
-.casual-watch span { grid-column: 1/-1; text-align: center; font-size: clamp(11px, 2.9vw, 13px); color: var(--washi-dim); }
-.casual-bb { grid-column: 1/-1; display: flex; align-items: center; justify-content: center; gap: 4px; font: 500 11px/1.2 var(--font-ui); color: var(--ink-secondary); }
-.casual-watch .casual-bb span { font-family: var(--font-mono, 'IBM Plex Mono', monospace); font-size: var(--text-11); color: inherit; }
-.casual-watch .hud-btn { font-size: clamp(12px, 3.2vw, 15px); min-height: 44px; padding: 5px 8px; }
+.casual-watch { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-3) var(--space-5); align-items: center; width: min(94vw, 430px); margin: auto; pointer-events: auto; }
+.casual-watch span { grid-column: 1/-1; text-align: center; font-size: var(--text-watch); color: var(--washi-dim); }
+.casual-bb { grid-column: 1/-1; display: flex; align-items: center; justify-content: center; gap: var(--space-2); font: var(--weight-text) var(--text-mini)/1.2 var(--font-ui); color: var(--ink-secondary); }
+.casual-watch .casual-bb span { font-family: var(--font-mono, 'IBM Plex Mono', monospace); font-size: var(--text-mini); color: inherit; }
+.casual-watch .hud-btn { font-size: var(--text-watch-button); min-height: 44px; padding: var(--space-odd-5) var(--space-4); }
 /* Where a seated player's action console floats (tableLayoutMode.ts keeps that corner clear of every seat), so the
    status line never lies on the bottom stool. Docked layouts reserve the column on the right for it. */
 .hud-room > .casual-watch { position: absolute; z-index: var(--layer-console); margin: 0; right: 22px; bottom: 22px; width: 376px; max-width: calc(100vw - 44px); }
 .hud-room.is-column > .casual-watch { grid-template-columns: 1fr; width: calc(var(--col-w) - 4px); right: calc(var(--safe-r) + 8px); bottom: max(10px, var(--safe-b)); }
 .hud-room.is-column > .casual-watch > * { grid-column: auto; }
 @media (max-height: 500px) and (orientation: landscape) {
-  .hud-room > .casual-watch > span { font-size: var(--text-11); }
+  .hud-room > .casual-watch > span { font-size: var(--text-mini); }
 }

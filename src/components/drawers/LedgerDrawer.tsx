@@ -22,6 +22,7 @@ import CardFace from '../common/CardFace';
 import { isHandLive } from '../common/game';
 import { germanCardName } from '../hud/handReadoutText';
 import { germanHandLabel } from '../../../shared/utils/handNames';
+import { DUR, EASE_GLIDE } from '../../config/motion';
 
 interface Props {
   open: boolean;
@@ -161,7 +162,7 @@ export default function LedgerDrawer({ open, onClose, state, me, send, onLeave, 
     onClose();
   };
 
-  const fade = { duration: reduce ? 0.1 : 0.2, ease: [0.22, 1, 0.36, 1] } as const;
+  const fade = { duration: reduce ? 0.1 : DUR.window, ease: EASE_GLIDE } as const;
   const competitiveFooter = competitive ? (
     <div className="kd-exit">
       <button

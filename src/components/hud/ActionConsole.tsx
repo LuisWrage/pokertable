@@ -13,6 +13,7 @@ import KyotoPrecisionSlider from './KyotoPrecisionSlider';
 import MoreTime from './MoreTime';
 import QuickSizes from './QuickSizes';
 import PreActions from './PreActions';
+import { DUR } from '../../config/motion';
 
 interface Props {
   state: PublicTableState;
@@ -209,7 +210,7 @@ export default function ActionConsole({ state, me, showBB, onMoreTime, column = 
       aria-label="Aktionen"
       initial={{ opacity: 0, y: 12 }}
       animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.22, ease: 'easeOut' }}
+      transition={{ duration: DUR.panel, ease: 'easeOut' }}
     >
       {onMoreTime && <MoreTime onMoreTime={onMoreTime} />}
       {opts.canRaise && (

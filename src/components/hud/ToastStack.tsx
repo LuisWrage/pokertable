@@ -1,6 +1,7 @@
 import { useEffect, type ReactNode } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import type { ServerError } from '../../hooks/useRoomConnection';
+import { DUR } from '../../config/motion';
 
 interface Props {
   /** No table yet. A connection lost at the table is told in the status line, in place of a turn that may be over. */
@@ -32,7 +33,7 @@ function Toast({ err, onDismiss }: { err: ServerError; onDismiss: (key: string) 
       initial={{ opacity: 0, y: -8 }}
       animate={{ opacity: 1, y: 0 }}
       exit={{ opacity: 0, y: -6 }}
-      transition={{ duration: 0.2 }}
+      transition={{ duration: DUR.window }}
     >
       {err.message}
     </motion.button>

@@ -8,6 +8,7 @@ import { placeOf } from '../../utils/ranking';
 import PlayerName from '../social/PlayerName';
 import { useTablePlayers } from '../social/playerContext';
 import { AmountText } from '../table/BetTag';
+import { DUR, EASE_GLIDE } from '../../config/motion';
 
 interface Props {
   state: PublicTableState;
@@ -18,7 +19,7 @@ interface Props {
 /** Resting distance to the left and bottom edge (px). */
 const EDGE_LEFT = 22;
 const EDGE_BOTTOM = 20;
-const ROW_GLIDE = { duration: 0.28, ease: [0.22, 1, 0.36, 1] } as const;
+const ROW_GLIDE = { duration: DUR.row, ease: EASE_GLIDE } as const;
 /** Narrow or flat viewports start with the one-line preview (a click opens the list). */
 const COMPACT_QUERY = '(max-width: 960px), (max-height: 680px)';
 
