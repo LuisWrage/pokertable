@@ -87,7 +87,7 @@
   /* The account word needs the wordmark's room: the emblem alone stands for the club, the numbers stay clear. */
   .lc-top:has(.lc-account-link) :is(.lc-brand-name, .lc-identity-rank) { display: none; }
 }
-@media (max-width: 400px) {
+@media (max-width: 430px) {
   .lc-top { column-gap: var(--space-2); }
   .lc-top:has(.lc-account-link) .lc-status { --pair-gap: 5px; --group-gap: 12px; }
 }

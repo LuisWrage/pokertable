@@ -185,7 +185,7 @@
   padding: 0;
   border: 0;
   background: none;
-  color: var(--ink-mid);
+  color: var(--washi-soft);
   font-size: var(--text-body);
   font-weight: var(--weight-strong);
   cursor: pointer;

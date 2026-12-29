@@ -121,7 +121,13 @@
 /* A phone held upright: everything in the line shares the air evenly, the identity group dissolves for that. */
 @media (max-width: 767px) and (orientation: portrait) {
   .lc-top .lc-status { justify-content: space-between; gap: var(--space-4); }
+  /* Without friends in front there are too few groups to fill the line: they stay together on the right. */
+  .lc-top .lc-status:not(:has(.lc-friends)) { justify-content: flex-end; gap: var(--group-gap); }
+  /* The picture alone takes room in the line; its 44px target reaches over the air and the number beside it. */
+  .lc-top .lc-friends { position: relative; min-width: 0; margin: 0 var(--space-2) 0 var(--space-3); }
+  .lc-top .lc-friends::after { content: ''; position: absolute; inset: 0 calc(-1 * var(--space-7)) 0 calc(-1 * var(--space-6)); }
   .lc-identity { display: contents; }
+  .lc-status .lc-account-link { padding-left: 0; }
   /* While the name is typed it needs the room of its neighbours to the right. */
   .lc-top.is-editing :is(.lc-identity-rp, .lc-account-link) { display: none; }
 }

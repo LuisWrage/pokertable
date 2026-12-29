@@ -329,7 +329,7 @@
   text-align: center;
 }
 .kyoto-stage.is-portrait .m-overlay .hud-waiting { position: static; transform: none; }
-.kyoto-stage.is-portrait .m-overlay p { font-size: var(--text-note); line-height: 17px; margin: 0; color: var(--ink-soft); text-shadow: var(--text-shadow-soft); }
+.kyoto-stage.is-portrait .m-overlay p { font-size: var(--text-note); line-height: 17px; margin: 0; color: var(--washi-soft); text-shadow: var(--text-shadow-soft); }
 .kyoto-stage.is-portrait .m-overlay .hud-btn { min-height: 48px; padding: 0 var(--space-odd-22); font-size: var(--text-lead); }
 
 /* Shared scope for desktop pieces reused outside the stage (tomato button) */

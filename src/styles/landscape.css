@@ -220,7 +220,7 @@
   --seat-host: calc(var(--seat-d) * 0.13);
 }
 /* The stool is small here: larger shares of it for the type, tight leading, so three lines fit the dark disc. */
-.hud-room.is-mobile-landscape .kyoto-stage .kyoto-player-name { line-height: 1.04; letter-spacing: -0.01em; }
+.hud-room.is-mobile-landscape .kyoto-stage .kyoto-player-name { line-height: 1.16; letter-spacing: -0.01em; }
 .hud-room.is-mobile-landscape .kyoto-stage .kyoto-player-stack { line-height: 1.04; }
 .hud-room.is-mobile-landscape .kyoto-stage .kyoto-player-stack.is-wide { letter-spacing: -0.05em; }
 .hud-room.is-mobile-landscape .kyoto-stage .kyoto-player-stack.is-wide .kyoto-unit { margin-left: 0.14em; letter-spacing: -0.02em; }

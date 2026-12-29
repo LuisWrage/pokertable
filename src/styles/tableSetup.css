@@ -184,6 +184,9 @@
 .lc-set--fold .lc-set-name { width: auto; color: inherit; }
 .lc-set-summary { font-size: var(--text-note); line-height: 1.25; color: var(--washi-quiet); transition: opacity var(--dur-slow) var(--ease-glide); }
 .lc-set--fold.is-open .lc-set-summary { opacity: 0; }
+/* Without its second line the name moves to the middle, beside the arrow. */
+.lc-fold-text .lc-set-name { transition: transform var(--dur-slow) var(--ease-glide); }
+.lc-set--fold.is-open .lc-set-name { transform: translateY(calc(var(--text-note) * 1.25 / 2)); }
 .lc-set--fold .lc-step-icon { transition: transform var(--dur-slow) var(--ease-glide); }
 .lc-set--fold.is-open .lc-step-icon { transform: rotate(180deg); }
 
@@ -268,6 +271,9 @@
   .lc-set-list { grid-area: 1 / 2 / span 2; margin-inline: 0; padding-inline: clamp(var(--space-9), 3.4vw, var(--space-13)) var(--space-4); border-left: 1px solid var(--lc-hair); }
   .lc-set-list + .lc-setup-actions { grid-area: 2 / 1; margin-right: clamp(var(--space-9), 3.4vw, var(--space-13)); }
   .lc-set-list + .lc-setup-actions .lc-cta { flex: 1 1 0; }
+  /* One line, so the last row of the list is seen whole. */
+  .lc-fold-text { flex-direction: row; align-items: baseline; gap: var(--space-5); white-space: nowrap; }
+  .lc-set--fold.is-open .lc-set-name { transform: none; }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -277,5 +283,6 @@
   .lc-setup-actions .lc-cta[aria-busy='true'] > span { animation: none; }
   .lc-setup-more.is-leaving { animation: lc-more-out 1ms forwards; }
   .lc-set-summary,
+  .lc-fold-text .lc-set-name,
   .lc-set--fold .lc-step-icon { transition: none; }
 }
