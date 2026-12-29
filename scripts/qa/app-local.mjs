@@ -106,12 +106,18 @@ async function startApp() {
   });
   await context.addInitScript((methods) => {
     const listeners = {};
+    /** Where every word and picture of the screen stands. */
+    window.places = () => [...document.querySelectorAll('#root img, #root button, #root span')].map((el) => {
+      const b = el.getBoundingClientRect();
+      return [el.tagName, el.textContent, ...[b.x, b.y, b.width, b.height].map(Math.round)].join(' ');
+    });
     window.webkit = { messageHandlers: { bridge: {} } };
     window.Capacitor = {
       PluginHeaders: Object.entries(methods).map(([name, own]) => ({
         name, methods: [...own.map((m) => ({ name: m, rtype: 'promise' })), { name: 'addListener' }, { name: 'removeListener', rtype: 'promise' }],
       })),
       nativePromise: async (plugin, method, options) => {
+        if (method === 'uncover') window.uncoveredAt = window.places();
         const answer = await window.nativeCall(plugin, method, options ?? {});
         if (answer.refused) throw Object.assign(new Error('refused'), { code: answer.refused });
         return answer;
@@ -152,6 +158,13 @@ await app.context().close();
 // ---- a guest opens a table, somebody on the website joins ----
 app = await startApp();
 await shows(qa(app, 'lobby'), 'the lobby of the app opens');
+await app.waitForFunction(() => window.uncoveredAt, null, { timeout: 5000 }).catch(() => undefined);
+await settle(app, 1500);
+const moved = await app.evaluate(() => {
+  const now = window.places();
+  return window.uncoveredAt ? [...now.filter((p) => !window.uncoveredAt.includes(p)), ...window.uncoveredAt.filter((p) => !now.includes(p))] : ['the logo never left'];
+});
+check(moved.length === 0, `the logo of the start leaves a finished lobby, nothing moves afterwards ${moved.slice(0, 4).join(' | ')}`);
 await press(app, 'Tisch erstellen');
 await app.getByRole('radio', { name: '10/20' }).click();
 await press(app, 'Tisch eröffnen');
@@ -165,7 +178,6 @@ check(shared === `${process.env.APP_SERVER}/room/${code}`, `the shared link is t
 await qa(app, 'quick-seat').click();
 await shows(app.locator('[data-qa="seat"].is-hero, [data-qa="hero-seat"]').or(app.getByText('Handy', { exact: true })), 'and sits down');
 check(!lastSocket(code).includes('_ticket'), 'a guest brings no ticket');
-check(native.calls.some((c) => c.call === 'PokerClub.uncover'), 'the logo of the start leaves once the page is painted');
 check(native.calls.some((c) => c.call === 'PokerClub.keepAwake' && c.options.on), 'the screen stays on at the table');
 check(native.calls.some((c) => c.call === 'Haptics.selectionChanged'), 'the choices in the lobby are felt');
 

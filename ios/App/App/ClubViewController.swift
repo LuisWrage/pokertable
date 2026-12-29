@@ -7,7 +7,7 @@ class ClubViewController: CAPBridgeViewController {
     static let ground = UIColor(red: 11.0 / 255.0, green: 13.0 / 255.0, blue: 17.0 / 255.0, alpha: 1)
 
     /// A page that never says it stands is shown as it is after this many seconds, with whatever it has to tell.
-    private static let longestCover = 4.0
+    private static let longestCover = 8.0
 
     /// The launch screen once more, over the web view: it stays until the page behind it is painted.
     private var cover: UIView?
