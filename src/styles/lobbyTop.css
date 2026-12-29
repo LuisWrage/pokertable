@@ -126,7 +126,7 @@
   .lc-top.is-editing :is(.lc-identity-rp, .lc-account-link) { display: none; }
 }
 /* The emblem alone stands for the club, so the numbers beside it keep their units. */
-@media (max-width: 400px) {
+@media (max-width: 430px) {
   .lc-brand-name { display: none; }
 }
 /* A long number steps its type down, it is never cut. */

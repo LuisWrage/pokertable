@@ -186,7 +186,7 @@ const scenes = {
     await page.locator('.hud-modal input').fill('Luis');
     await page.locator('.hud-modal button[type="submit"]').click();
     check(await until(() => room.state().seats.some((s) => s?.name === 'Luis')), `${id} the new name gets the seat`);
-    check((await page.locator('.hud-modal').count()) === 0, `${id} and the dialog is gone`);
+    check(await until(async () => (await page.locator('.hud-modal').count()) === 0), `${id} and the dialog is gone`);
   },
 
   /** The device clock is seven minutes ahead: the turn clock still counts the server's seconds. */

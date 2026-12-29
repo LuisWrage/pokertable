@@ -245,13 +245,15 @@
   z-index: 1;
   right: 0;
   bottom: calc(100% + var(--space-4));
-  padding: 0 var(--space-6);
+  /* From the edge to the target of the sticker button, which ends 79px beside the middle. */
+  width: min(104px, 50% - 80px);
+  padding: 0;
   border: 0;
   border-radius: var(--radius-panel);
   background: var(--key);
   box-shadow: var(--shadow-raised);
   color: var(--washi-bright);
-  font-size: var(--text-lead);
+  font-size: clamp(var(--text-note), 3.8vw, var(--text-lead));
   transition: translate var(--dur-lift) var(--ease-lift), transform var(--dur-press) var(--ease-glide), background-color var(--dur-press) var(--ease-glide);
 }
 .m-dock.is-raising .hud-btn.more-time { translate: 0 calc(-1 * (var(--m-raise-h) + var(--space-3))); }
