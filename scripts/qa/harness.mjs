@@ -119,6 +119,8 @@ export class MockRoom {
   /** Route the page's party socket into this table and (frozen clock) pin the page's Date.now to the table's. */
   async attach(page) {
     this.page = page;
+    // `seatHero` seats this page, so it waits for its connection and not for the one of a page before it.
+    this.pageConnId = null;
     if (this.o.frozen) await page.clock.setFixedTime(this.clock);
     await page.routeWebSocket(/\/parties\/main\//, (ws) => {
       const connId = `page-${++this.connSeq}`;
