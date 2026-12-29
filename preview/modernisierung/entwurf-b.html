@@ -80,7 +80,7 @@
   --titel: 24px;
   --text: 15px;
   --zahl-gross: 88px;
-  --zahl-zug: 30px;
+  --zahl-zug: 26px;
   --zahl-filz: 24px;
   --zahl: 24px;
   --fuss: 16px;
@@ -138,8 +138,8 @@ body { overflow: hidden; }
 .schiene > button:active > span { transform: scale(.93); }
 .gleiter { position: absolute; z-index: 0; left: 0; top: var(--innen); bottom: var(--innen); width: 0; border-radius: var(--ecke-innen); background: var(--element); box-shadow: var(--schatten-element); transform-origin: 0 50%; pointer-events: none; transition: opacity var(--zeit-gleiten) var(--kurve); }
 
-.reiter { position: absolute; top: calc(var(--safe-top) + 46px); left: 12px; right: 12px; height: 44px; }
-.reiter > button { flex: 1 1 auto; font-size: var(--beiwerk); }
+.reiter { position: absolute; top: calc(var(--safe-top) + 46px); left: var(--rand); right: var(--rand); height: 44px; }
+.reiter > button { flex: 1 1 auto; font-size: var(--beiwerk); letter-spacing: -.01em; }
 .reiter > button::after { inset: -4px 0; }
 
 /* ---------- Das Tablett ---------- */
@@ -160,7 +160,7 @@ body { overflow: hidden; }
 .heute { margin-top: 4px; }
 .heute div { display: flex; align-items: center; height: var(--zeile); }
 .heute p { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--ink-2); }
-.screen .heute button { height: var(--zeile); margin-right: -10px; padding: 0 10px; border-radius: var(--ecke-innen); font-weight: 650; color: var(--freund); transition: background-color var(--zeit-druck); }
+.screen .heute button { height: var(--zeile); margin-right: -10px; padding: 0 10px; border-radius: var(--ecke-innen); font-weight: 650; color: var(--ink); transition: background-color var(--zeit-druck); }
 .screen .heute button:active { background: var(--raum); }
 .start .unter { margin-top: 16px;font-size: 17px; line-height: 22px; font-weight: 650; }
 .paar { display: flex; gap: 8px; margin-top: 10px; }
@@ -197,10 +197,12 @@ body { overflow: hidden; }
 .stufen output { flex: 1; text-align: center; white-space: nowrap; font-size: 20px; font-weight: 700; letter-spacing: -.01em; }
 .stufen output small { font-size: var(--beiwerk); font-weight: 450; letter-spacing: 0; color: var(--ink-3); }
 .screen button:disabled { color: var(--ink-aus); }
-.screen button.element:disabled { background: none; box-shadow: none; }
+.screen button.element:disabled { background: #2A2E39; box-shadow: none; }
+.screen .unten > button.element { height: 36px; margin: 4px 0; position: relative; }
+.unten > button.element::after { content: ''; position: absolute; inset: -4px 0; }
 .screen button.mehr { display: flex; align-items: center; justify-content: space-between; width: 100%; height: var(--zeile); font-size: var(--text); font-weight: 500; color: var(--ink-2); text-align: left; transition: opacity var(--zeit-druck); }
 .screen button.mehr:active { opacity: .6; }
-.mehr small { margin-left: auto; padding: 0 2px 0 8px; white-space: nowrap; letter-spacing: -.015em; font-size: var(--beiwerk); font-weight: 450; color: var(--ink-3); transition: opacity var(--zeit-gleiten); }
+.mehr small { display: block; line-height: 16px; font-size: var(--beiwerk); font-weight: 450; color: var(--ink-3); transition: opacity var(--zeit-gleiten); }
 .mehr .icon { transition: transform var(--zeit-gleiten) var(--kurve); }
 .mehr[aria-expanded="true"] .icon { transform: rotate(180deg); }
 .mehr[aria-expanded="true"] small { opacity: 0; }
@@ -244,7 +246,7 @@ body { overflow: hidden; }
 .is-raise .wahl { transform: none; visibility: visible; transition: transform var(--zeit-tablett) var(--kurve), visibility 0s; }
 .oben { display: flex; align-items: center; height: 46px; }
 .betrag { flex: none; width: 80px; font-size: var(--zahl-zug); line-height: 46px; font-weight: 700; letter-spacing: -.02em; }
-.is-small .betrag { width: 74px; }
+.is-small .betrag { width: 66px; }
 .pots { flex: 1 1 auto; height: 46px; min-width: 0; }
 .pots > button { font-size: 15px; line-height: 18px; font-weight: 650; color: var(--ink); }
 .pots > button::after { inset: -4px 0; }
@@ -399,7 +401,7 @@ body { overflow: hidden; }
           <button type="button" role="radio" aria-checked="false"><span>Grün</span></button>
           <button type="button" role="radio" aria-checked="false"><span>Bordeaux</span></button>
         </div></div>
-      <button type="button" class="mehr" aria-expanded="false">Weitere Optionen<small>25 s Bedenkzeit, ohne Passwort</small><svg class="icon"><use href="#i-auf"/></svg></button>
+      <button type="button" class="mehr" aria-expanded="false"><span>Weitere Optionen<small>25 s Bedenkzeit, ohne Passwort</small></span><svg class="icon"><use href="#i-auf"/></svg></button>
       <div class="weitere" hidden>
         <div class="reihe"><span class="was">Bedenkzeit<small>in Sekunden</small></span>
           <div class="schiene" role="radiogroup" aria-label="Bedenkzeit" data-was="zeit">
