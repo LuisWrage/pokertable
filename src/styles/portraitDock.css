@@ -64,7 +64,7 @@
 /* The row at the foot of the screen runs parallel to its round corners. */
 :is(.m-actions, .m-dock--pre) > :first-child { border-bottom-left-radius: max(var(--radius-panel), var(--radius-foot)); }
 :is(.m-actions, .m-dock--pre) > :last-child { border-bottom-right-radius: max(var(--radius-panel), var(--radius-foot)); }
-.m-btn-amt { font-family: var(--font-mono); font-variant-numeric: tabular-nums; font-size: var(--text-note); font-weight: var(--weight-strong); }
+.m-btn-amt { font-family: var(--font-figure); font-variant-numeric: tabular-nums; font-size: var(--text-note); font-weight: var(--weight-strong); }
 .m-btn--fold { background: var(--action-fold); border: 1px solid var(--action-fold-edge); }
 .m-btn--call { background: var(--action-call); border: 1px solid var(--action-call-edge); }
 .m-btn--raise { background: var(--action-raise); border: 1px solid var(--action-raise-edge); }
@@ -143,7 +143,7 @@
   min-width: 60px;
   padding: 0 var(--space-2);
   text-align: right;
-  font-family: var(--font-mono);
+  font-family: var(--font-figure);
   font-variant-numeric: tabular-nums;
   font-size: var(--text-lead);
   font-weight: var(--weight-title);
@@ -236,9 +236,9 @@
   font-size: var(--text-body);
 }
 .m-ranking li.is-me { color: var(--white); font-weight: var(--weight-strong); }
-.m-ranking-pos { width: 24px; font-family: var(--font-mono); color: var(--ink-secondary); }
+.m-ranking-pos { width: 24px; font-family: var(--font-figure); color: var(--ink-secondary); }
 .m-ranking-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.m-ranking-stack { font-family: var(--font-mono); font-variant-numeric: tabular-nums; font-weight: var(--weight-strong); color: var(--hinoki-pale); }
+.m-ranking-stack { font-family: var(--font-figure); font-variant-numeric: tabular-nums; font-weight: var(--weight-strong); color: var(--hinoki-pale); }
 .m-ranking-empty { color: var(--ink-muted); }
 
 @media (prefers-reduced-motion: reduce) {

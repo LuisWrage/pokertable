@@ -179,7 +179,7 @@
   color: color-mix(in srgb, var(--ink-soft) 76%, transparent);
 }
 .kyoto-stage .kyoto-pot-value {
-  font-family: var(--font-mono);
+  font-family: var(--font-figure);
   font-variant-numeric: tabular-nums;
   font-size: clamp(10px, calc(13.5 * var(--s)), max(16px, 0.833cqw));
   font-weight: var(--weight-strong);
@@ -266,7 +266,7 @@
   left: 0;
   top: calc(16 * var(--s));
   transform: translateX(-50%);
-  font-family: var(--font-mono);
+  font-family: var(--font-figure);
   font-variant-numeric: tabular-nums;
   font-size: clamp(8px, calc(11 * var(--s)), 14px);
   font-weight: var(--weight-text);
@@ -297,7 +297,7 @@
   top: 0;
   translate: -50% -50%;
   white-space: nowrap;
-  font-family: var(--font-mono);
+  font-family: var(--font-figure);
   font-variant-numeric: tabular-nums;
   font-size: clamp(34px, 4vw, 56px);
   font-weight: var(--weight-title);
@@ -334,7 +334,7 @@
   translate: -50% -50%;
   padding: calc(3 * var(--s)) calc(9 * var(--s));
   white-space: nowrap;
-  font-family: var(--font-mono);
+  font-family: var(--font-figure);
   font-variant-numeric: tabular-nums;
   font-size: clamp(9px, calc(13 * var(--s)), max(17px, 0.885cqw));
   font-weight: var(--weight-strong);
@@ -378,7 +378,7 @@
   padding: 0 var(--space-odd-3);
   background: var(--plate);
   border-radius: var(--radius-tag);
-  font-family: var(--font-mono);
+  font-family: var(--font-figure);
   font-variant-numeric: tabular-nums;
   font-size: var(--text-micro);
   font-weight: var(--weight-text);

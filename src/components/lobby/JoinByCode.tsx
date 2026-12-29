@@ -84,7 +84,7 @@ export default function JoinByCode({ onBack, onJoin }: Props) {
               {error === 'table' ? (
                 'Diesen Tisch gibt es nicht. Prüf den Code oder frag nach einem neuen Link.'
               ) : (
-                <>Das ist kein gültiger Code. Er sieht so aus: <span className="lc-num lc-nowrap">CLUB-XXXXX</span></>
+                <>Das ist kein gültiger Code. Er sieht so aus: <span className="lc-num is-code lc-nowrap">CLUB-XXXXX</span></>
               )}
             </p>
           )}
@@ -98,7 +98,7 @@ export default function JoinByCode({ onBack, onJoin }: Props) {
                   <li key={r.code}>
                     <button type="button" className="lc-set lc-recent-row" disabled={asking} onClick={() => void join(r.code)}>
                       <span>{withNumbers(r.label.replace(/\s*\/\s*/, '/').replace(' · ', ', '))}</span>
-                      <span className="lc-recent-code lc-num">{r.code}</span>
+                      <span className="lc-recent-code lc-num is-code">{r.code}</span>
                       <span className="kyoto-ui-icon kyoto-ui-icon--chevron-down" aria-hidden="true" />
                     </button>
                   </li>

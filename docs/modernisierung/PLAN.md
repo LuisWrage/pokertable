@@ -6,9 +6,9 @@ Wer hier weitermacht: diese Datei lesen, dann bei der ersten Phase ohne Haken an
 ## Stand
 - [x] Phase 0, Ausgangslage (2026-12-29): alles grün, Safe Areas in der Galerie, Vorher-Bilder, Tempo gemessen.
 - [x] Phase 1, Bestandsaufnahme (2026-12-29).
-- [ ] Phase 2: drei Entwürfe in `preview/modernisierung/` gebaut, geprüft und luis vorgelegt (2026-12-29). **Halt 1**: seine Wahl steht noch aus. Empfehlung: B.
+- [x] Phase 2: drei Entwürfe in `preview/modernisierung/`. **Halt 1**: luis hat am 2026-12-29 **B, „Klare Ebenen“**, gewählt.
 - [x] Phase 3, Fundament wertgleich (2026-12-29): Abstände, Schrift, Schatten und Zeiten lesen Tokens, der Token-Test hält das fest. 237 Bilder verglichen, übrig sind nur Uhr, Atmen, Tagesrangliste und Bilder mitten in einer Bewegung.
-- [ ] Phase 4, Pilot (Casual-Lobby mit „Tisch erstellen“, eigener Zug hochkant), dann **Halt 2**.
+- [ ] Phase 4, Pilot (läuft, Vertrag und Umfang in `PILOT.md`): (Casual-Lobby mit „Tisch erstellen“, eigener Zug hochkant), dann **Halt 2**.
 - [ ] Phase 5, iPhone ausrollen.
 - [ ] Phase 6, Abnahme iPhone, dann **Halt 3**.
 - [ ] Phase 7, Web abstimmen.

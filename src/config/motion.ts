@@ -14,9 +14,8 @@ export const DUR = {
   base: 0.18,
   /** A window, a line of buttons, a message. */
   window: 0.2,
-  panel: 0.22,
-  slow: 0.24,
-  sheet: 0.26,
+  slow: 0.22,
+  sheet: 0.28,
   /** A row finds its new place in the ranking. */
   row: 0.28,
   /** Comes in from the side or on a sheet of paper. */

@@ -15,7 +15,7 @@ html, body {
 button { font: inherit; }
 
 /* ---------- Icons and helpers ---------- */
-.tabular-nums, .hud-room .tabular-nums { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+.tabular-nums, .hud-room .tabular-nums { font-family: var(--font-figure); font-variant-numeric: tabular-nums; }
 .kyoto-sr-only {
   position: absolute;
   width: 1px;

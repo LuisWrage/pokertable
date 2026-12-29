@@ -142,7 +142,7 @@
   padding: 0;
   border: 0;
   background: none;
-  font-family: var(--font-mono);
+  font-family: var(--font-figure);
   font-variant-numeric: tabular-nums;
   font-size: var(--seat-stack);
   font-weight: var(--weight-text);
@@ -166,7 +166,7 @@
   line-height: 1.1;
   color: var(--ink-secondary);
 }
-.kyoto-stage .kyoto-player-action-tag.tabular-nums { font-size: var(--seat-time); letter-spacing: 0; font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+.kyoto-stage .kyoto-player-action-tag.tabular-nums { font-size: var(--seat-time); letter-spacing: 0; font-family: var(--font-figure); font-variant-numeric: tabular-nums; }
 .kyoto-stage .kyoto-player-action-tag.is-raise,
 .kyoto-stage .kyoto-player-action-tag.is-allin,
 .kyoto-stage .kyoto-player-action-tag.is-urgent { color: var(--accent-vermilion-hover); }

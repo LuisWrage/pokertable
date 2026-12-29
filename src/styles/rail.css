@@ -1,0 +1,57 @@
+/* A rail: a dark hollow with equal cells, and one solid plate in it that glides to the chosen cell (`GlideMark`).
+   Everything where one of a few is chosen looks like this: the views of the lobby, a setting, the quick sizes. */
+.rail {
+  position: relative;
+  display: flex;
+  align-items: stretch;
+  min-width: 0;
+  height: var(--size-rail);
+  padding: var(--space-2);
+  border-radius: var(--radius-panel);
+  background: var(--well);
+}
+.rail > button {
+  position: relative;
+  z-index: 1;
+  flex: 1 1 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  background: none;
+  border: 0;
+  border-radius: var(--radius-ui);
+  color: var(--washi-quiet);
+  font-family: var(--font-ui);
+  font-size: var(--text-lead);
+  font-weight: var(--weight-strong);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: color var(--dur-slow) var(--ease-glide), transform var(--dur-press) var(--ease-glide);
+}
+/* The finger gets 44px and more, whatever the rail measures: the target reaches over its edge. */
+.rail > button::after { content: ''; position: absolute; inset: calc((var(--size-rail) - var(--size-row)) / 2 - var(--space-2)) 0; }
+.rail > :is([aria-checked='true'], [aria-pressed='true'], [aria-current='page']) { color: var(--washi-bright); }
+.rail > button:active { color: var(--washi-bright); transform: scale(0.94); }
+.rail > button:focus-visible { outline: 2px solid var(--washi-bright); outline-offset: -2px; }
+@media (hover: hover) {
+  .rail > button:hover { color: var(--washi-bright); }
+}
+.rail-mark {
+  position: absolute;
+  z-index: 0;
+  left: 0;
+  top: var(--space-2);
+  bottom: var(--space-2);
+  width: 0;
+  opacity: 0;
+  border-radius: var(--radius-ui);
+  background: var(--key);
+  box-shadow: var(--shadow-raised);
+  transform-origin: 0 50%;
+  pointer-events: none;
+  transition: opacity var(--dur-slow) var(--ease-glide);
+}

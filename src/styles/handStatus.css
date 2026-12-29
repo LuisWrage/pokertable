@@ -68,7 +68,7 @@
   .kyoto-hud-head .kyoto-challenge-note { position: static; margin-left: var(--space-7); translate: none; }
   .kyoto-hud-head .kyoto-challenge-note li + li { display: none; }
 }
-.kyoto-challenge-count { font-family: var(--font-mono); font-size: var(--text-small); }
+.kyoto-challenge-count { font-family: var(--font-figure); font-size: var(--text-small); }
 .kyoto-challenge-rp { margin-left: var(--space-3); font-weight: var(--weight-strong); color: color-mix(in srgb, var(--glow-win-bright) 70%, var(--white)); }
 @media (prefers-reduced-motion: reduce) {
   .kyoto-hero-turn-pulse { animation: none; opacity: 1; transform: scale(1); }

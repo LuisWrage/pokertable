@@ -57,7 +57,7 @@
   color-scheme: dark;
 }
 .hud-field:focus-visible { outline: none; border-color: var(--line-strong); }
-.hud-field.tabular-nums { font-family: var(--font-mono); }
+.hud-field.tabular-nums { font-family: var(--font-figure); }
 .hud-label { display: block; }
 .hud-label > span {
   display: block;
@@ -305,11 +305,11 @@
   border-radius: var(--radius-tag);
 }
 .kyoto-leaderboard-row.is-hero { background: color-mix(in srgb, var(--indigo) 45%, transparent); }
-.kyoto-leaderboard-rank { font-family: var(--font-mono); font-size: var(--text-mini); color: var(--ink-muted); }
+.kyoto-leaderboard-rank { font-family: var(--font-figure); font-size: var(--text-mini); color: var(--ink-muted); }
 .kyoto-leaderboard-rank.is-first { color: var(--hinoki-pale); }
 .kyoto-leaderboard-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--text-note); color: var(--washi-dim); }
 .kyoto-leaderboard-row.is-hero .kyoto-leaderboard-name { color: var(--white); }
-.kyoto-leaderboard-amount { font-family: var(--font-mono); font-variant-numeric: tabular-nums; font-size: var(--text-small); color: var(--washi-ivory); text-align: right; white-space: nowrap; }
+.kyoto-leaderboard-amount { font-family: var(--font-figure); font-variant-numeric: tabular-nums; font-size: var(--text-small); color: var(--washi-ivory); text-align: right; white-space: nowrap; }
 .kyoto-leaderboard-amount.is-zero { color: var(--ink-muted); }
 .kyoto-leaderboard-amount .kyoto-unit { margin-left: var(--space-1); font-size: 0.82em; color: var(--ink-muted); }
 

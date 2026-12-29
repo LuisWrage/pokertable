@@ -210,7 +210,7 @@ export default function ActionConsole({ state, me, showBB, onMoreTime, column = 
       aria-label="Aktionen"
       initial={{ opacity: 0, y: 12 }}
       animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: DUR.panel, ease: 'easeOut' }}
+      transition={{ duration: DUR.slow, ease: 'easeOut' }}
     >
       {onMoreTime && <MoreTime onMoreTime={onMoreTime} />}
       {opts.canRaise && (

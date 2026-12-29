@@ -28,10 +28,10 @@
 .evening-head h2 { margin: var(--space-3) 0 0; font-size: var(--text-display); font-weight: var(--weight-title); line-height: 1.2; letter-spacing: var(--track-display); color: var(--washi-bright); text-wrap: balance; }
 .evening-rows { margin: var(--space-10) 0 0; padding: 0; list-style: none; border-bottom: 1px solid var(--line); }
 .evening-rows li { display: grid; grid-template-columns: 24px minmax(0, 1fr) auto; align-items: baseline; padding: var(--space-odd-11) 0; border-top: 1px solid var(--line); font-size: var(--text-lead); }
-.evening-place { font-family: var(--font-mono); font-size: var(--text-note); color: var(--ink-muted); }
+.evening-place { font-family: var(--font-figure); font-size: var(--text-note); color: var(--ink-muted); }
 .evening-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .is-me > .evening-name { font-weight: var(--weight-title); color: var(--washi-bright); }
-.evening-net { font-family: var(--font-mono); font-variant-numeric: tabular-nums; font-weight: var(--weight-text); }
+.evening-net { font-family: var(--font-figure); font-variant-numeric: tabular-nums; font-weight: var(--weight-text); }
 .evening-net.is-pos { color: var(--signal-win-soft); }
 .evening-told { margin: var(--space-odd-28) 0; }
 .evening-told h3 { margin: 0 0 var(--space-5); font-size: var(--text-lead); font-weight: var(--weight-strong); color: var(--washi-bright); }

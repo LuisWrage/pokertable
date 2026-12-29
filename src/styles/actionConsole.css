@@ -50,7 +50,7 @@
 /* A quick size on every layout: the share of the pot small, the amount that is bet below it. */
 .quick-size { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--space-1); line-height: 1; white-space: nowrap; }
 .quick-size-share { color: var(--ink-secondary); font-size: var(--text-micro); font-weight: var(--weight-text); letter-spacing: -0.01em; }
-.quick-size-amount { color: var(--washi-ivory); font-family: var(--font-mono); font-size: var(--text-note); font-weight: var(--weight-strong); }
+.quick-size-amount { color: var(--washi-ivory); font-family: var(--font-figure); font-size: var(--text-note); font-weight: var(--weight-strong); }
 .quick-size-amount.is-long { font-size: var(--text-mini); letter-spacing: -0.03em; }
 .quick-size.is-active > * { color: inherit; }
 .kyoto-preset-btn:hover { background: var(--wash-3); color: var(--washi-ivory); }
@@ -83,7 +83,7 @@
 .kyoto-btn-sub {
   margin-top: var(--space-odd-1);
   color: var(--white);
-  font-family: var(--font-mono);
+  font-family: var(--font-figure);
   font-variant-numeric: tabular-nums;
   font-size: var(--text-note);
 }
@@ -116,7 +116,7 @@
   background: transparent;
   border: 1px solid transparent;
   border-radius: var(--radius-ui);
-  font-family: var(--font-mono);
+  font-family: var(--font-figure);
   font-variant-numeric: tabular-nums;
   font-size: var(--text-note);
   font-weight: var(--weight-strong);
@@ -124,7 +124,7 @@
 }
 .kyoto-slider-val:hover { border-color: var(--line); }
 .kyoto-slider-val:focus-visible { outline: none; border-color: var(--line-strong); }
-.kyoto-slider-bb { flex: none; min-width: 44px; font-family: var(--font-mono); font-size: var(--text-mini); color: var(--ink-muted); text-align: right; white-space: nowrap; }
+.kyoto-slider-bb { flex: none; min-width: 44px; font-family: var(--font-figure); font-size: var(--text-mini); color: var(--ink-muted); text-align: right; white-space: nowrap; }
 .kyoto-pslider {
   position: relative;
   flex: 1;
@@ -170,7 +170,7 @@
   left: 50%;
   bottom: calc(100% + 1px);
   translate: -50% 0;
-  font-family: var(--font-mono);
+  font-family: var(--font-figure);
   font-size: var(--text-fine);
   font-weight: var(--weight-text);
   letter-spacing: var(--track-wide);
@@ -189,7 +189,7 @@
   border: 1px solid var(--line-strong);
   border-radius: var(--radius-ui);
   box-shadow: var(--shadow-mid);
-  font-family: var(--font-mono);
+  font-family: var(--font-figure);
   font-variant-numeric: tabular-nums;
   color: var(--washi-ivory);
   white-space: nowrap;

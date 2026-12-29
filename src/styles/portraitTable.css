@@ -90,7 +90,7 @@
   text-shadow: var(--text-shadow-soft);
 }
 .kyoto-stage.is-portrait .m-pot-label { font-family: var(--font-ui); font-size: var(--text-note); font-weight: var(--weight-strong); color: var(--wood-hinoki); }
-.kyoto-stage.is-portrait .m-pot-value { font-family: var(--font-mono); font-variant-numeric: tabular-nums; font-size: var(--text-body); font-weight: var(--weight-title); color: var(--white); }
+.kyoto-stage.is-portrait .m-pot-value { font-family: var(--font-figure); font-variant-numeric: tabular-nums; font-size: var(--text-body); font-weight: var(--weight-title); color: var(--white); }
 /* 7 to 9 seats: the chips lie left of the amount and shown hands on both sides. A long amount grows to the right,
    away from the chips, and "8 Pots 999.999" still ends before the shown hand at 3 o'clock (stress.mjs). On a short
    phone the whole table is narrower than the screen, so the type follows the table. */
