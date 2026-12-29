@@ -107,7 +107,7 @@ async function open(browser, { w, h }, roomOpts, rate) {
   await page.addInitScript(RECORDER);
   await room.attach(page);
   await page.goto(`${BASE}/room/CLUB-QA234`);
-  await page.waitForFunction(() => !!document.querySelector('[data-qa="seat"], [data-qa="portrait-table"], .kyoto-stage'), null, { timeout: 15000 });
+  await page.waitForFunction(() => !!document.querySelector('[data-qa="seat"], [data-qa="portrait-table"], .kyoto-stage:not([data-bare])'), null, { timeout: 15000 });
   const cdp = await page.context().newCDPSession(page);
   await cdp.send('Performance.enable');
   await cdp.send('Emulation.setCPUThrottlingRate', { rate });

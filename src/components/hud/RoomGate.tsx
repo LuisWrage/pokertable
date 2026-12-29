@@ -18,7 +18,7 @@ interface Props {
 
 /**
  * The room before its table has answered: the bare table lies where the real one will lie, so stools and cards only
- * join it. Loading, password, no answer and a closed table all speak from here.
+ * join it (`data-bare` tells the two apart). Loading, password, no answer and a closed table all speak from here.
  */
 export default function RoomGate({ children, dialog }: Props) {
   const mode = useTableLayoutMode(9);
@@ -40,7 +40,7 @@ export default function RoomGate({ children, dialog }: Props) {
   return (
     <div className={`hud-room${column ? ' is-column' : ''}${mode === 'landscape' ? ' is-mobile-landscape' : ''}`} data-layout={mode}>
       <div className="kyoto-viewport kyoto-viewport--live" data-room-floor>
-        <div className="kyoto-stage" data-room-table>
+        <div className="kyoto-stage" data-room-table data-bare>
           <div className="kyoto-table-wrap" style={{ left: `${TABLE_FRAME.centerX}%`, top: `${TABLE_FRAME.centerY}%`, width: `${TABLE_FRAME.widthPct}%` }}>
             <img className="kyoto-table-img" src={tableArt(undefined).full} alt="" draggable={false} />
             {mode !== 'landscape' && <div className="table-word">{children}</div>}
@@ -58,7 +58,7 @@ function PortraitTable({ children }: { children?: ReactNode }) {
   const fit = useStageFit(zone, minStageH(SEATS));
   return (
     <div className="m-stage-fit" ref={zone}>
-      <div className="kyoto-stage is-portrait" style={{ width: `${fit.w}px`, height: `${(fit.w * fit.h) / 100}px` }}>
+      <div className="kyoto-stage is-portrait" data-bare style={{ width: `${fit.w}px`, height: `${(fit.w * fit.h) / 100}px` }}>
         <PortraitTableTop table={portraitGeometry(fit.h, SEATS).table}>
           <div className="table-word">{children}</div>
         </PortraitTableTop>

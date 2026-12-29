@@ -17,7 +17,7 @@ async function run(size) {
   await page.route(/\/api\//, (r) => r.fulfill({ status: 404, json: { error: 'ACCOUNTS_OFF' } }));
   await room.attach(page);
   await page.goto(`${BASE}/room/CLUB-QA234`);
-  await page.waitForSelector('.kyoto-stage');
+  await page.waitForSelector('.kyoto-stage:not([data-bare])');
   await room.fill(0);
   await room.seatHero(0, 'Luis');
   await room.start();

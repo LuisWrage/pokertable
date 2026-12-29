@@ -52,7 +52,7 @@ for (const mode of ['casual', 'competitive']) {
       crops.push({ name, buf: await sharp(buf).resize(CW * 2, CH * 2, { fit: 'contain', background: '#22262c' }).png().toBuffer() });
     }
   };
-  await station('1 Gegnerkarte', '.kyoto-stage');
+  await station('1 Gegnerkarte', '.kyoto-stage:not([data-bare])');
   const fold = page.locator('[data-action="fold"]').first();
   if (await page.evaluate(() => matchMedia('(pointer: coarse)').matches)) await fold.tap(); else await fold.click();
   await page.waitForTimeout(230);

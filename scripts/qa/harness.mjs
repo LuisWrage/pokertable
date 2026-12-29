@@ -119,8 +119,6 @@ export class MockRoom {
   /** Route the page's party socket into this table and (frozen clock) pin the page's Date.now to the table's. */
   async attach(page) {
     this.page = page;
-    // `seatHero` seats this page, so it waits for its connection and not for the one of a page before it.
-    this.pageConnId = null;
     if (this.o.frozen) await page.clock.setFixedTime(this.clock);
     await page.routeWebSocket(/\/parties\/main\//, (ws) => {
       const connId = `page-${++this.connSeq}`;
@@ -312,7 +310,7 @@ export async function heroTurnScene(browser, { w, h, seats = 6, touch, dpr, room
   if (init) await page.addInitScript(init);
   await room.attach(page);
   await page.goto(`${BASE}/room/CLUB-QA234`);
-  await page.waitForFunction(() => !!document.querySelector('[data-qa="seat"], [data-qa="portrait-table"], .kyoto-stage'), null, { timeout: 15000 });
+  await page.waitForFunction(() => !!document.querySelector('[data-qa="seat"], [data-qa="portrait-table"], .kyoto-stage:not([data-bare])'), null, { timeout: 15000 });
   await room.fill(0);
   await room.seatHero(0);
   await room.start();

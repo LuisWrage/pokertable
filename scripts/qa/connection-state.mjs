@@ -36,7 +36,7 @@ const scenes = {
     await page.goto(`${BASE}/`);
     await page.waitForSelector('[data-qa="lobby"]');
     await page.goto(`${BASE}/room/${ROOM}`);
-    await until(async () => (await page.locator('[data-qa="seat"], [data-qa="mobile-room"], .kyoto-stage').count()) > 0);
+    await until(async () => (await page.locator('[data-qa="seat"], [data-qa="mobile-room"], .kyoto-stage:not([data-bare])').count()) > 0);
     await room.seatHero(2, 'Luis');
     check(await until(async () => (await seatNames(page)).includes('Luis')), `${id} the player sits`);
     room.pageConns.get(room.pageConnId).close({ code: 1012 });

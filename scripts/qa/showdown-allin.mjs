@@ -67,7 +67,7 @@ for (const [w, h] of sizes) {
   await page.addInitScript(RECORDER);
   await room.attach(page);
   await page.goto(`${BASE}/room/CLUB-QA234`);
-  await page.waitForFunction(() => !!document.querySelector('[data-qa="seat"], [data-qa="portrait-table"], .kyoto-stage'), null, { timeout: 15000 });
+  await page.waitForFunction(() => !!document.querySelector('[data-qa="seat"], [data-qa="portrait-table"], .kyoto-stage:not([data-bare])'), null, { timeout: 15000 });
   await room.fill(0);
   await room.seatHero(0, 'Hero');
   await room.start();

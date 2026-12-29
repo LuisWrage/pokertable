@@ -17,7 +17,7 @@ for (const [w, h] of sizes) {
   const page = await openPage(browser, { w, h, dpr: 2 });
   await room.attach(page);
   await page.goto(`${BASE}/room/CLUB-QA234`);
-  await page.waitForFunction(() => !!document.querySelector('[data-qa="portrait-table"], .kyoto-stage'), null, { timeout: 15000 });
+  await page.waitForFunction(() => !!document.querySelector('[data-qa="portrait-table"], .kyoto-stage:not([data-bare])'), null, { timeout: 15000 });
   // One seat stays free next to the hero's so the spectator sees an empty stool.
   await room.fill(0, seats - 2);
   await settle(page, 900);

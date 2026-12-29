@@ -39,7 +39,7 @@ for (const [w, h] of sizes) {
   let guest = false;
   const live = await mockSocial(page, { state: { ...NOBODY, friends: FRIENDS }, profile: () => (guest ? { kind: 'guest', career: null, rp: null, league: null, here: { hands: 12, won: 2 } } : { here: { hands: 34, won: 8 } }) });
   await page.goto(`${BASE}/room/CLUB-QA234`);
-  await page.waitForSelector('[data-qa="seat"], [data-qa="portrait-table"], .kyoto-stage');
+  await page.waitForSelector('[data-qa="seat"], [data-qa="portrait-table"], .kyoto-stage:not([data-bare])');
   await room.fill(0);
   await room.seatHero(0);
   await room.start();

@@ -18,13 +18,13 @@ try {
     const page = await openPage(browser, { w, h });
     await room.attach(page);
     await page.goto(BASE + '/room/CLUB-QA234');
-    await page.waitForSelector('.kyoto-stage', { timeout: 10000 });
+    await page.waitForSelector('.kyoto-stage:not([data-bare])', { timeout: 10000 });
     const ids = {};
     await room.seatHero(2, 'Deep'); ids[2] = room.pageConnId;
     const page2 = await openPage(browser, { w, h });
     await room.attach(page2);
     await page2.goto(BASE + '/room/CLUB-QA234');
-    await page2.waitForSelector('.kyoto-stage', { timeout: 10000 });
+    await page2.waitForSelector('.kyoto-stage:not([data-bare])', { timeout: 10000 });
     await room.seatHero(4, 'Short'); ids[4] = room.pageConnId;
     const send = (i, msg) => room.table.handleMessage(ids[i], msg);
     await send(2, { type: 'game:requestRebuy', amount: 3000 });

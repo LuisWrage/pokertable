@@ -19,7 +19,7 @@ async function open(w, h, room = {}) {
   await mockSocial(page, { profile: () => ({ here: { hands: 3, won: 1 } }) });
   await r.attach(page);
   await page.goto(`${BASE}/room/CLUB-QA234`);
-  await page.waitForSelector('.kyoto-stage', { timeout: 15000 });
+  await page.waitForSelector('.kyoto-stage:not([data-bare])', { timeout: 15000 });
   await r.fill(0);
   await r.seatHero(0);
   await r.start();
